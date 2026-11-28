@@ -407,7 +407,7 @@ def test_tautan_langganan_dan_kartu_orang_tua_ikut_sakelar(dua, monkeypatch):
     langganan = minta_mentah(dua, "/murid/langganan", dua.a.akun)[1]
     ortu = minta_mentah(dua, "/murid/orang-tua", dua.a.akun)[1]
     assert langganan.count('href="/murid/paket"') == 1 and "Belajar bersama Guru" in teks(langganan)
-    assert 'id="ortu-paket"' in ortu and ortu.count('href="/murid/paket"') == 1
+    assert 'id="ortu-paket"' in ortu and ortu.count('href="/murid/paket/pilih"') == 1
     monkeypatch.delenv("PAKET_BELAJAR")
     assert 'href="/murid/paket"' not in minta_mentah(dua, "/murid/langganan", dua.a.akun)[1]
     assert 'id="ortu-paket"' not in minta_mentah(dua, "/murid/orang-tua", dua.a.akun)[1]

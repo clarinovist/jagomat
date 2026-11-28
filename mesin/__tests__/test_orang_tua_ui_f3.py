@@ -237,7 +237,7 @@ def test_kartu_paket_belajar_setelah_langganan_sebelum_laporan_guru():
     assert posisi == sorted(posisi)
     kartu = html[html.index('id="ortu-paket"'):]
     kartu = kartu[:kartu.index("</section>")]
-    assert 'href="/murid/paket"' in kartu and "Belajar bersama Guru" in kartu
+    assert 'href="/murid/paket/pilih"' in kartu and "Belajar dengan guru" in kartu
     for klaim in ("nilai naik", "pasti", "dijamin", "Rp"):
         assert klaim not in kartu
 

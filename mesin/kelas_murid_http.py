@@ -29,7 +29,9 @@ ditegakkan di sini, bukan di halaman:
 - Kartu jadwal pertemuan (halaman pilih, paket aktif) memakai order milik akun + anak sesi saja (`jadwal_terbaru_murid`)
   dan GAGAL-DIAM: jadwal belum dipasang/rusak = tanpa kartu, halaman dan galat tagihan tidak terpengaruh. Hanya
   lokasi dan waktu pertemuan; tidak ada guru atau id.
-- Nama anak, kontak, id order, dan jalur berkas tidak pernah dirender; pesan galat tetap, tanpa `str(galat)`.
+- Nama anak hanya dirender di layar alur pembelian (Pilih, Ringkasan, Terdaftar; GET `/murid/paket/pilih|ringkasan|terdaftar`),
+  diambil dari sesi; nama login guru hanya dari penempatan order pembeli. Kontak, id order, dan jalur berkas tidak pernah
+  dirender; pesan galat tetap, tanpa `str(galat)`.
 """
 from __future__ import annotations
 
@@ -51,17 +53,23 @@ import jadwal_private_pola_http as jpp
 import jadwal_tunggu_mini_http as jtm
 import jadwal_store
 import kalender_ics
+import kelas_alur_baca as alur_baca
 import kelas_batal
 import kelas_berkas as berkas
 import kelas_catatan as cat
 import kelas_dasar as dasar
+import kelas_langkah as langkah
 import kelas_status as ks
 import kelas_pages as halaman
+import kelas_pilih_kelas as pilih
 import kelas_private_pages as priv
+import kelas_ringkasan as ringkas
 import kelas_store as store
+import kelas_terdaftar as terdaftar
 import paket_belajar_gate
 import paket_belajar_katalog as katalog
 import pesanan_alur as alur
+import pesanan_permukaan
 import tirai_aksi
 import pesanan_dasar as d
 import pesanan_http
@@ -97,7 +105,8 @@ COPY_TIDAK_TERIMA = "Tidak ada tagihan yang sedang menerima bukti. Daftar paket 
 COPY_BATAS_BUKTI = "Batas bukti untuk tagihan ini sudah tercapai. Hubungi tim bila masih perlu bantuan."
 COPY_BERKAS = {"kosong": COPY_BERKAS_KOSONG, "besar": COPY_BERKAS_BESAR, "tipe": COPY_TIPE_TIDAK_DIDUKUNG,
                "terbaca": COPY_BERKAS_TAK_TERBACA}
-_GET = frozenset({halaman.RUTE, halaman.RUTE_TAGIHAN, halaman.RUTE_HAPUS, halaman.RUTE_KALENDER})
+_GET = frozenset({halaman.RUTE, halaman.RUTE_TAGIHAN, halaman.RUTE_HAPUS, halaman.RUTE_KALENDER,
+                  halaman.RUTE_PILIH, halaman.RUTE_RINGKASAN, halaman.RUTE_TERDAFTAR})
 _POST = frozenset({halaman.RUTE_BUAT, halaman.RUTE_BUKTI, halaman.RUTE_HAPUS, halaman.RUTE_JADWAL,
                    priv.RUTE_AJUKAN, priv.RUTE_BATAL, priv.RUTE_POLA, priv.RUTE_POLA_BATAL,
                    halaman.RUTE_TUNGGU, halaman.RUTE_TUNGGU_KELUAR})
@@ -242,7 +251,8 @@ def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_unt
         tagihan = store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, kini)
     if tagihan is None:
         raise d.PesananTidakDitemukan()
-    return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk)
+    return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk,
+                                   penanda=langkah.penanda_langkah(langkah.BAYAR))
 
 
 def _badan_hapus(principal, siswa_id: int, kode: str, token_untuk):
@@ -341,8 +351,124 @@ def _get_kalender(penangan, principal, siswa_id: int, jalur_penuh: str = "") -> 
     _kirim_kalender(penangan, isi)
 
 
+# --- GET alur pembelian: Pilih kelas, Ringkasan, Terdaftar ------------------------------------
+
+def _nama_anak(siswa_id: int) -> str:
+    with database.buka() as kon:
+        return alur_baca.nama_anak(kon, siswa_id)
+
+
+def _kabar_tirai(tertutup: bool) -> str:
+    return COPY_TIRAI_KABAR if tertutup else ""
+
+
+def _badan_pilih(principal, siswa_id: int, tertutup: bool) -> bytes:
+    kini = alur.waktu_sekarang()
+    with _buka() as kon:
+        kartu = store.kartu_paket(kon, principal.id_akun, siswa_id, kini)
+    hemat = not alur_baca.peta_lunas(principal.id_akun, siswa_id, dasar.ke_baku(kini))
+    return pilih.halaman_pilih(_nama_anak(siswa_id), kartu, hemat=hemat,
+                               tautan_peta=pesanan_permukaan.RUTE_MURID.status, kabar=_kabar_tirai(tertutup))
+
+
+def _get_pilih(penangan, principal, siswa_id: int, jalur_penuh: str = "") -> None:
+    if _rekening() is None:
+        _info(penangan, "Belum dibuka", COPY_BELUM_DIBUKA, 200)
+        return
+    tertutup = _tirai_tertutup(penangan, principal, siswa_id)
+    _kirim_get(penangan, lambda: _badan_pilih(principal, siswa_id, tertutup))
+
+
+def _kartu_kode(daftar, kode: str):
+    """Kartu paket `kode` dari daftar (selalu ada: kode sudah lolos allowlist), atau PesananTidakDitemukan."""
+    for kartu in daftar:
+        if kartu.paket.kode == kode:
+            return kartu
+    raise d.PesananTidakDitemukan()
+
+
+def _badan_ringkasan(principal, siswa_id: int, kode: str, token_untuk, tertutup: bool) -> bytes:
+    kini = alur.waktu_sekarang()
+    with _buka() as kon:
+        kartu = _kartu_kode(store.kartu_paket(kon, principal.id_akun, siswa_id, kini), kode)
+    token = None if tertutup else token_untuk(halaman.AKSI_BUAT + kode)
+    return ringkas.halaman_ringkasan(_nama_anak(siswa_id), kartu, token=token, tautan_pilih=halaman.RUTE_PILIH,
+                                     kabar=_kabar_tirai(tertutup))
+
+
+def _get_ringkasan(penangan, principal, siswa_id: int, jalur_penuh: str = "") -> None:
+    kode = _kode_kueri(jalur_penuh)
+    if kode is None:
+        _tidak_ada(penangan)
+        return
+    if _rekening() is None:
+        _info(penangan, "Belum dibuka", COPY_BELUM_DIBUKA, 200)
+        return
+    tertutup = _tirai_tertutup(penangan, principal, siswa_id)
+    token_untuk = _token_untuk(penangan, principal)
+    _kirim_get(penangan, lambda: _badan_ringkasan(principal, siswa_id, kode, token_untuk, tertutup))
+
+
+def _data_terdaftar(principal, siswa_id: int, kode: str):
+    """Isi halaman Terdaftar bila order `kode` lunas DAN berpenempatan; None bila belum. Baca-saja."""
+    kini = dasar.ke_baku(alur.waktu_sekarang())
+    with _buka() as kon:
+        order = alur_baca.order_lunas(kon, principal.id_akun, siswa_id, kode, kini)
+    if order is None:
+        return None
+    with jadwal_store.buka(admin_store.BAWAAN) as kon_jadwal:
+        jadwal = jadwal_store.jadwal_untuk_murid(kon_jadwal, order["id"])
+        guru_id = None if jadwal is None else alur_baca.guru_penempatan(kon_jadwal, order["id"])
+    if jadwal is None:
+        return None
+    return {"nama": _nama_anak(siswa_id), "paket": katalog.ambil(kode), "guru": alur_baca.nama_guru(guru_id),
+            "sesi": alur_baca.sesi_pertama(jadwal)}
+
+
+def _tujuan_belum_terdaftar(principal, siswa_id: int, kode: str) -> str:
+    """Layar tepat untuk anak yang belum terdaftar: tagihan terbuka -> bayar; lunas tanpa jadwal -> daftar; lain -> pilih."""
+    kini = dasar.ke_baku(alur.waktu_sekarang())
+    with _buka() as kon:
+        if store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, kini) is not None:
+            return halaman.RUTE_TAGIHAN + "?kode=" + kode
+        lunas = alur_baca.order_lunas(kon, principal.id_akun, siswa_id, kode, kini) is not None
+    return halaman.RUTE if lunas else halaman.RUTE_PILIH
+
+
+def _isi_terdaftar(principal, siswa_id: int, kode: str):
+    """(isi halaman, None) bila sudah terdaftar; (None, tujuan) bila belum, supaya pembeli diarahkan ke layar tepat."""
+    data = _data_terdaftar(principal, siswa_id, kode)
+    if data is None:
+        return None, _tujuan_belum_terdaftar(principal, siswa_id, kode)
+    return terdaftar.halaman_terdaftar(data["nama"], data["paket"], guru=data["guru"],
+                                       sesi_pertama=data["sesi"]), None
+
+
+def _get_terdaftar(penangan, principal, siswa_id: int, jalur_penuh: str = "") -> None:
+    kode = _kode_kueri(jalur_penuh)
+    if kode is None:
+        _tidak_ada(penangan)
+        return
+    if _rekening() is None:
+        _info(penangan, "Belum dibuka", COPY_BELUM_DIBUKA, 200)
+        return
+    if _tirai_tertutup(penangan, principal, siswa_id):
+        _info(penangan, "Untuk Ayah/Bunda", COPY_TIRAI_TERTUTUP, KODE_TIRAI)
+        return
+    try:
+        isi, tujuan = _isi_terdaftar(principal, siswa_id, kode)
+    except _GALAT_LAYANAN:
+        _info(penangan, "Belum bisa diproses", COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
+        return
+    if tujuan is not None:
+        _alihkan(penangan, tujuan)
+        return
+    penangan._kirim_privat(isi)
+
+
 _GET_HALAMAN = {halaman.RUTE: _get_halaman, halaman.RUTE_TAGIHAN: _get_tagihan, halaman.RUTE_HAPUS: _get_hapus,
-                halaman.RUTE_KALENDER: _get_kalender}
+                halaman.RUTE_KALENDER: _get_kalender, halaman.RUTE_PILIH: _get_pilih,
+                halaman.RUTE_RINGKASAN: _get_ringkasan, halaman.RUTE_TERDAFTAR: _get_terdaftar}
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
