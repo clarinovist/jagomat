@@ -15,6 +15,7 @@ dari ServerUji. Tanpa jaringan keluar dan tanpa tidur panjang.
 """
 from __future__ import annotations
 
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -536,13 +537,20 @@ def tautan_ortu_menyala(tmp_path, monkeypatch):
     laju_ortu._reset()
 
 
+def _tanpa_gaya(isi):
+    """Isi halaman tanpa blok <style> (CSS bersama berubah menurut modul yang sudah diimpor)."""
+    return re.sub(r"<style.*?</style>", "", isi, flags=re.DOTALL)
+
+
 def test_ortu_token_ngawur_anonim_404_seragam_sebelum_palang(server, tautan_ortu_menyala):
     """`/ortu/<token>` dijawab sebelum palang login: token ngawur = 404 yang sama, bukan 401 halaman masuk."""
     kode_a, isi_a, _tajuk = _minta_mentah(server, "/ortu/" + TOKEN_NGAWUR_A)
     kode_b, isi_b, _tajuk = _minta_mentah(server, "/ortu/" + TOKEN_NGAWUR_B)
     acuan_kode, acuan_isi, _tajuk = server.minta("/rute-tidak-ada", auth=("guru", SANDI_GURU))
     assert (kode_a, kode_b) == (404, 404)
-    assert isi_a == isi_b == acuan_isi and acuan_kode == 404
+    # Isi dibandingkan tanpa blok <style>: CSS bersama bergantung urutan impor modul di proses uji, bukan pada rute.
+    assert isi_a == isi_b and acuan_kode == 404
+    assert _tanpa_gaya(isi_a) == _tanpa_gaya(acuan_isi)
     assert "perlu masuk" not in isi_a.lower()
     assert NAMA_ANAK not in isi_a
 
