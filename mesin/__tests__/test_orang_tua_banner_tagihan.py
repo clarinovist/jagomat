@@ -11,6 +11,7 @@ import pytest
 
 import kelas_masa
 import kelas_store
+import pesanan_dasar
 from bukti_kit import JPEG
 from kelas_http_kit import (buat, buat_dan_unggah, buat_murid, hapus_tagihan, jam, kidup, kmati, minta_mentah,  # noqa: F401
                             pasang_catatan, server, unggah)
@@ -50,7 +51,7 @@ def test_bukti_sudah_menunggu_verifikasi_tanpa_banner(kidup, murid):
 
 def test_tagihan_kedaluwarsa_tanpa_banner(kidup, murid, jam):
     buat(kidup, murid, "mini")
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert PENANDA not in _halaman(kidup, murid)[1]
 
 

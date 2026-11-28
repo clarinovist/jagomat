@@ -62,6 +62,16 @@ def _sesi_mendatang(pertemuan: list, kini: str) -> Optional[sqlite3.Row]:
     return None
 
 
+def penempatan_order(kon, order_id: str) -> Optional[dict]:
+    """Antarmuka publik `_penempatan_order` untuk modul lain (guru dan kelompok penempatan satu order). SELECT saja."""
+    return _penempatan_order(kon, order_id)
+
+
+def penempatan_terbaru(kon, akun_id: str, siswa_id: int, kini: str) -> Optional[dict]:
+    """Antarmuka publik `_penempatan_terbaru` (penempatan order AKTIF terbaru milik akun dan anak ini). SELECT saja."""
+    return _penempatan_terbaru(kon, akun_id, siswa_id, kini)
+
+
 def order_penempatan_murid(kon, akun_id, siswa_id, kini) -> Optional[str]:
     """order_id penempatan order AKTIF terbaru milik (akun, anak) ini, atau None (pemilihan sama dengan `jadwal_terbaru_murid`).
 

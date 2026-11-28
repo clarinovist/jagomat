@@ -132,7 +132,7 @@ def skenario_satu_order_terbuka(kon):
                 (kor(2), AKUN_A, 1, "mini", KINI, SESUDAH_JENDELA), "masih terbuka")
     harus_lolos(sisip_order, kon, 3, paket="private")             # paket lain boleh
     harus_lolos(sisip_order, kon, 4, siswa=2)                     # anak lain boleh
-    harus_lolos(sisip_order, kon, 5, dibuat=SESUDAH_JENDELA, kedaluwarsa="2026-11-22T09:00:00")  # lama kedaluwarsa
+    harus_lolos(sisip_order, kon, 5, dibuat=SESUDAH_JENDELA, kedaluwarsa="2026-11-26T09:00:00")  # lama kedaluwarsa
 
 
 def skenario_order_terbuka_menunggu_tidak_lepas(kon):

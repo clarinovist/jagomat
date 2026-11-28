@@ -20,12 +20,17 @@ from typing import Dict, Optional
 
 import auth
 import form_token
+import guru_catatan_aturan as catatan_aturan
+import guru_catatan_dasar as catatan_dasar
+import guru_catatan_form as formulir
 import guru_jadwal_baca as baca
 import guru_jadwal_http as jadwal_http  # helper peran guru dan jam; modulnya tidak diubah di Fase 2
 import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as dasar
 import guru_pertemuan_pages as halaman
-import kontak_http  # `_baca_form` dipakai ulang: urlencoded, kunci tunggal, batas ukuran dan kolom
+import guru_pertemuan_tugas as tugas
+import guru_tugas_buat as gtb
+import guru_tugas_http as gth
 import lembaga_http  # `_tidak_ada` dan `_alihkan`: jawaban 404 identik dan PRG
 from learning_cycle_http import GalatForm, _batasi_laju
 from support_pages import halaman_pesan
@@ -39,12 +44,29 @@ POLA_ID = re.compile(r"[1-9][0-9]{0,17}")  # 1 sampai 18 digit tanpa nol di depa
 KUNCI_TOKEN = "token"
 KUNCI_TOPIK = "topik"
 AWALAN_ANAK = "anak_"
+KUNCI_AKSI = "aksi"
+KUNCI_MATERI = "materi"
+AWALAN_CATATAN = "catatan_"
+KUNCI_CATATAN_KELOMPOK = "catatan_kelompok"
+AKSI_DRAF = "draf"
+AKSI_KIRIM = "kirim"
+AKSI_KE_STATUS = {AKSI_DRAF: catatan_aturan.STATUS_DRAF, AKSI_KIRIM: catatan_aturan.STATUS_TERKIRIM}
+JENIS_KELOMPOK = "kelompok"
 PESAN_TERSIMPAN = "tersimpan"
+PESAN_TERKIRIM = "terkirim"
 TEKS_TERSIMPAN = "Catatan tersimpan."
+TEKS_TERKIRIM = "Catatan terkirim ke orang tua."
+TEKS_PESAN = {PESAN_TERSIMPAN: TEKS_TERSIMPAN, PESAN_TERKIRIM: TEKS_TERKIRIM}
 JUDUL_TOLAK = "Pertemuan belum bisa dicatat"
 JUDUL_GALAT_SIMPAN = "Catatan belum tersimpan"
 TEKS_GALAT_SIMPAN = "Catatan pertemuan belum bisa disimpan sekarang. Coba lagi sebentar."
+JUDUL_CATATAN_TOLAK = "Catatan belum bisa dikirim"
+JUDUL_GALAT_CATATAN = "Catatan sesi belum tersimpan"
+TEKS_GALAT_CATATAN = ("Catatan sesi belum bisa disimpan sekarang. Kehadiran dan topik sudah tersimpan; "
+                      "coba lagi sebentar.")
 TEKS_TANPA_ANAK = "Belum ada anak di pertemuan ini."
+JUDUL_TUGAS_BELUM = "Tugas belum tersimpan"
+TEKS_CATATAN_SUDAH_TERSIMPAN = "Kehadiran dan catatan sudah tersimpan."
 KETERANGAN_ALASAN = {
     aturan.ALASAN_DIBATALKAN: "Pertemuan ini dibatalkan, jadi tidak ada yang bisa dicatat.",
     aturan.ALASAN_BELUM_MULAI: "Pertemuan belum dimulai. Kehadiran dan jurnal bisa dicatat setelah pertemuan mulai.",
@@ -132,18 +154,38 @@ def _opsi_topik() -> list:
     return [(id_topik, aturan.label_topik(id_topik)) for id_topik in aturan.daftar_topik_jurnal()]
 
 
-def _anggota_tampilan(principal, pertemuan: dict, keadaan: dict, nama: dict) -> list:
-    """Anggota untuk halaman: nama, handle, status terkini, dan akses habis. Tanpa order_id maupun siswa_id."""
+def _anggota_tampilan(principal, pertemuan: dict, keadaan: dict, nama: dict, catatan: dict) -> list:
+    """Anggota untuk halaman: nama, handle, status terkini, akses habis, dan catatan terkini. Tanpa order_id/siswa_id."""
     daftar = [
         {
             "nama": nama.get(a["siswa_id"], baca.PLACEHOLDER_NAMA),
             "handle": handle_anak(principal, pertemuan["kunci"], a["order_id"]),
             "status_terkini": keadaan["hadir"].get(a["order_id"]),
             "akses_habis": a["akses_habis"],
+            "catatan": catatan.get(a["siswa_id"], {}).get("catatan_anak_ortu", ""),
         }
         for a in pertemuan["anggota"]
     ]
     return sorted(daftar, key=lambda anak: anak["nama"].casefold())
+
+
+def _catatan_terkini(pertemuan: dict) -> Dict[int, dict]:
+    """Versi catatan terkini (draf atau terkirim) per anak. Galat baca = form catatan kosong, bukan galat halaman."""
+    try:
+        return catatan_dasar.terkini_per_siswa(pertemuan["kunci"], pertemuan["mulai"],
+                                               [a["siswa_id"] for a in pertemuan["anggota"]])
+    except catatan_dasar.GalatCatatanSesi:
+        _log.warning("catatan sesi tidak terbaca; form catatan kosong ditampilkan")
+        return {}
+
+
+def _catatan_form(terkini: Dict[int, dict]) -> dict:
+    """Materi, catatan kelompok, dan status untuk form. Semua anak dalam satu pertemuan memakai status yang sama."""
+    if not terkini:
+        return {"materi": "", "kelompok": "", "status": None}
+    keadaan = next(iter(terkini.values()))
+    return {"materi": "\n".join(keadaan["materi"]), "kelompok": keadaan["catatan_kelompok"] or "",
+            "status": keadaan["status"]}
 
 
 def _judul(pertemuan: dict, nama: dict) -> str:
@@ -156,29 +198,31 @@ def _judul(pertemuan: dict, nama: dict) -> str:
 def _tampilan_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str], kini: str) -> dict:
     keterangan = _keterangan(pertemuan, kini)
     keadaan = _keadaan_terkini(pertemuan["kunci"], pertemuan["mulai"])
+    catatan = _catatan_terkini(pertemuan)
     nama = jadwal_http._nama_anak(a["siswa_id"] for a in pertemuan["anggota"])
     bisa_isi = keterangan is None
     return {
         "judul": _judul(pertemuan, nama),
+        "jenis": pertemuan["jenis"],
         "ke": pertemuan["ke"],
         "mulai": pertemuan["mulai"],
         "menit": pertemuan["menit"],
-        "anggota": _anggota_tampilan(principal, pertemuan, keadaan, nama),
+        "anggota": _anggota_tampilan(principal, pertemuan, keadaan, nama, catatan),
         "topik_terkini": keadaan["topik"],
         "opsi_topik": _opsi_topik(),
+        "catatan": _catatan_form(catatan),
         "aksi_form": f"{RUTE_PREFIX}{pertemuan['id']}" if bisa_isi else None,
         "token": _buat_token(principal, penangan._ambil_token(), pertemuan["id"]) if bisa_isi else None,
         "pesan": pesan,
         "keterangan": keterangan or "",
+        "tugas": tugas.tampilan(principal, pertemuan, kini) if bisa_isi else None,
     }
 
 
 def _pesan_get(jalur_penuh: str) -> Optional[str]:
     """Banner hanya dari kode tetap; nilai `pesan` lain diabaikan."""
     kueri = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query)
-    if (kueri.get("pesan") or [""])[0] == PESAN_TERSIMPAN:
-        return TEKS_TERSIMPAN
-    return None
+    return TEKS_PESAN.get((kueri.get("pesan") or [""])[0])
 
 
 def _kirim_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str], kini: str) -> None:
@@ -206,8 +250,23 @@ def _peta_handle(principal, pertemuan: dict) -> Dict[str, str]:
             for a in pertemuan["anggota"]}
 
 
-def _kunci_form_sah(peta: Dict[str, str]) -> frozenset:
-    return frozenset({KUNCI_TOKEN, KUNCI_TOPIK}) | frozenset(AWALAN_ANAK + handle for handle in peta)
+def _kunci_wajib(peta: Dict[str, str], kelompok: bool, ada_aksi: bool) -> frozenset:
+    """Kunci yang harus ada. Tanpa `aksi` isian lama (kehadiran dan topik) saja; dengan `aksi` ikut materi dan catatan."""
+    wajib = {KUNCI_TOKEN, KUNCI_TOPIK} | {AWALAN_ANAK + handle for handle in peta}
+    if ada_aksi:
+        wajib |= {KUNCI_MATERI} | {AWALAN_CATATAN + handle for handle in peta}
+        if kelompok:
+            wajib.add(KUNCI_CATATAN_KELOMPOK)
+    return frozenset(wajib)
+
+
+def _kunci_form_sah(data: dict, peta: Dict[str, str], kelompok: bool, tugas_berlaku: bool = False) -> bool:
+    """Semua kunci wajib ada dan tidak ada kunci asing. `tugas_topik` hanya bila bagian tugas berlaku (D2a)."""
+    ada_aksi = KUNCI_AKSI in data
+    wajib = _kunci_wajib(peta, kelompok, ada_aksi)
+    izin = wajib | {KUNCI_AKSI} | ({tugas.KUNCI_TUGAS} if tugas_berlaku else set())
+    kunci = set(data)
+    return kunci <= izin and wajib <= kunci
 
 
 def _hadir_dari_form(data: dict, peta: Dict[str, str]) -> Optional[Dict[str, str]]:
@@ -221,13 +280,78 @@ def _hadir_dari_form(data: dict, peta: Dict[str, str]) -> Optional[Dict[str, str
     return hadir
 
 
-def _jalur_tersimpan(pertemuan_id: int) -> str:
-    return f"{RUTE_PREFIX}{pertemuan_id}?pesan={PESAN_TERSIMPAN}"
+def _jalur_tersimpan(pertemuan_id: int, pesan: str = PESAN_TERSIMPAN) -> str:
+    return f"{RUTE_PREFIX}{pertemuan_id}?pesan={pesan}"
+
+
+def _baris_catatan(principal, pertemuan: dict, data: dict, peta: Dict[str, str], kelompok: bool,
+                   kini: str) -> Optional[tuple]:
+    """Baris catatan tervalidasi bila ada `aksi`; None bila tidak. Tanpa I/O: galat (ValueError) sebelum tulis apa pun."""
+    if KUNCI_AKSI not in data:
+        return None
+    status = AKSI_KE_STATUS.get(data[KUNCI_AKSI])
+    if status is None:
+        raise ValueError("Aksi catatan tidak dikenal.")
+    siswa_per_order = {a["order_id"]: a["siswa_id"] for a in pertemuan["anggota"]}
+    catatan_anak = {siswa_per_order[order_id]: data[AWALAN_CATATAN + handle] for handle, order_id in peta.items()}
+    return catatan_dasar.bentuk_baris(
+        pertemuan_ref=pertemuan["kunci"], mulai=pertemuan["mulai"], pertemuan_ke=pertemuan["ke"],
+        guru_akun=principal.id_akun, materi=catatan_aturan.baca_materi(data[KUNCI_MATERI]),
+        catatan_anak_ortu=catatan_anak,
+        catatan_kelompok=data[KUNCI_CATATAN_KELOMPOK] if kelompok else None,
+        status=status, dibuat=kini,
+    )
+
+
+def _simpan_jurnal(penangan, principal, pertemuan: dict, topik: str, hadir: dict, kini: str) -> bool:
+    """Kehadiran dan topik (jurnal lama). False bila sudah dibalas 400 atau 503."""
+    try:
+        dasar.catat(kunci=pertemuan["kunci"], pertemuan_id=pertemuan["id"], mulai=pertemuan["mulai"],
+                    topik=topik, hadir=hadir, oleh=principal.id_akun, peran="guru", pada=kini)
+    except ValueError:
+        penangan._tolak_isian()
+        return False
+    except dasar.GalatCatatan:
+        _log.warning("catatan pertemuan gagal ditulis")
+        _kirim_tolak(penangan, 503, JUDUL_GALAT_SIMPAN, TEKS_GALAT_SIMPAN)
+        return False
+    return True
+
+
+def _simpan_catatan(penangan, baris: tuple) -> bool:
+    """Catatan sesi. Titik pemicu notifikasi orang tua ada di nilai kembali `catat` (belum ada pengirim)."""
+    try:
+        catatan_dasar.catat(baris)
+    except catatan_dasar.GalatCatatanSesi:
+        _log.warning("catatan sesi gagal ditulis")
+        _kirim_tolak(penangan, 503, JUDUL_GALAT_CATATAN, TEKS_GALAT_CATATAN)
+        return False
+    return True
+
+
+def _kirim_galat_tugas(penangan, galat: gtb.GalatBuat) -> None:
+    """Galat sebelum tulis apa pun (tenggat, baca): status dan teks dari rute tugas."""
+    status, teks = gth.STATUS_GALAT_BUAT[galat.kode]
+    _kirim_tolak(penangan, status, gth.JUDUL_TOLAK, teks)
+
+
+def _buat_tugas(penangan, principal, rencana: dict, kini: str) -> bool:
+    """Tugas setelah jurnal dan catatan tersimpan. Gagal = 503 dengan pengakuan bahwa kehadiran dan catatan sudah ada."""
+    try:
+        tugas.buat(principal, rencana, kini)
+    except gtb.GalatBuat as galat:
+        _log.warning("tugas pertemuan gagal dibuat: %s", galat.kode)
+        _kirim_tolak(penangan, 503, JUDUL_TUGAS_BELUM,
+                     f"{TEKS_CATATAN_SUDAH_TERSIMPAN} {gth.STATUS_GALAT_BUAT[galat.kode][1]}")
+        return False
+    return True
 
 
 def _catat_isian(penangan, principal, pertemuan: dict, data: dict, kini: str) -> None:
     peta = _peta_handle(principal, pertemuan)
-    if set(data) != _kunci_form_sah(peta):
+    kelompok = pertemuan["jenis"] == JENIS_KELOMPOK
+    ctx_tugas = tugas.konteks(principal, pertemuan, kini)
+    if not _kunci_form_sah(data, peta, kelompok, tugas_berlaku=ctx_tugas is not None):
         penangan._tolak_isian()
         return
     topik = data[KUNCI_TOPIK]
@@ -236,16 +360,26 @@ def _catat_isian(penangan, principal, pertemuan: dict, data: dict, kini: str) ->
         penangan._tolak_isian()
         return
     try:
-        dasar.catat(kunci=pertemuan["kunci"], pertemuan_id=pertemuan["id"], mulai=pertemuan["mulai"],
-                    topik=topik, hadir=hadir, oleh=principal.id_akun, peran="guru", pada=kini)
-    except ValueError:
-        penangan._tolak_isian()
+        baris = _baris_catatan(principal, pertemuan, data, peta, kelompok, kini)
+    except ValueError as galat:
+        _kirim_tolak(penangan, 400, JUDUL_CATATAN_TOLAK, str(galat))
         return
-    except dasar.GalatCatatan:
-        _log.warning("catatan pertemuan gagal ditulis")
-        _kirim_tolak(penangan, 503, JUDUL_GALAT_SIMPAN, TEKS_GALAT_SIMPAN)
+    try:
+        rencana = tugas.rencana(data, ctx_tugas, pertemuan, kini)
+    except gtb.GalatBuat as galat:
+        _kirim_galat_tugas(penangan, galat)
         return
-    lembaga_http._alihkan(penangan, _jalur_tersimpan(pertemuan["id"]))
+    except ValueError as galat:
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
+        return
+    if not _simpan_jurnal(penangan, principal, pertemuan, topik, hadir, kini):
+        return
+    if baris is not None and not _simpan_catatan(penangan, baris):
+        return
+    if rencana is not None and not _buat_tugas(penangan, principal, rencana, kini):
+        return
+    pesan = PESAN_TERKIRIM if data.get(KUNCI_AKSI) == AKSI_KIRIM else PESAN_TERSIMPAN
+    lembaga_http._alihkan(penangan, _jalur_tersimpan(pertemuan["id"], pesan))
 
 
 def _proses_post(penangan, principal, pertemuan: dict, kini: str) -> None:
@@ -254,7 +388,7 @@ def _proses_post(penangan, principal, pertemuan: dict, kini: str) -> None:
     except GalatForm as galat:
         _kirim_galat_laju(penangan, galat)
         return
-    data = kontak_http._baca_form(penangan)
+    data = formulir.baca_isian(penangan)
     if data is None:
         penangan._tolak_isian()
         return

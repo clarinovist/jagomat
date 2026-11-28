@@ -67,7 +67,7 @@ def test_detail_admin_200_privat_memuat_ringkasan_minimal_tanpa_pii(bayar, admin
     assert order["akun_id"][:13] in isi and order["akun_id"] not in isi
     assert "QRIS" in isi and "Menunggu pembayaran" in isi
     assert "18 Nov 2026, 17.00 WIB" in isi      # dibuat 10.00 UTC
-    assert "19 Nov 2026, 17.00 WIB" in isi      # batas bayar +24 jam
+    assert "21 Nov 2026, 17.00 WIB" in isi      # batas bayar +72 jam
     for terlarang in (NAMA_A, WA_SINTETIS, MERCHANT, trx, order["idempotency_key"], "49000"):
         assert terlarang not in isi
 

@@ -13,6 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import pesanan_dasar  # noqa: E402
 import pesanan_pages  # noqa: E402
 import pesanan_rekening  # noqa: E402
 from cek_http_kit import HASIL  # noqa: E402
@@ -150,7 +151,7 @@ def test_tagihan_dibuat_nominal_persis_rekening_dan_batas_waktu_tampil(transfer)
     teks = teks_tampak(isi)
     assert "Rp%s" % format(baris[0][1], ",").replace(",", ".") in teks
     assert BANK in teks and NOMOR_LABEL in teks and ATAS_NAMA in teks
-    assert "19 November 2026 pukul 17.00 WIB" in teks and "persis" in teks.lower()
+    assert "21 November 2026 pukul 17.00 WIB" in teks and "persis" in teks.lower()
     assert 'action="/pesanan/bukti"' in isi and 'action="/pesanan/tagihan"' not in isi
     assert len(POLA_NOMINAL.findall(teks)) >= 1
     assert transfer.provider.panggilan == []
@@ -248,7 +249,7 @@ def test_kuota_kode_unik_habis_pesan_ramah_tanpa_efek(transfer, monkeypatch):
 
 def test_jendela_lewat_tagihan_baru_ditolak_ramah(transfer, jam):
     siap_order(transfer)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     kode, isi, _t = kirim_tagihan(transfer)
     assert kode == 409 and hitung("transfer_tagihan") == 0
 

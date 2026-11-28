@@ -1189,6 +1189,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     if admin_kode_anak_http.tangani_post(penangan, jalur):
         return True
+    import tautan_ortu_admin  # `/admin/tautan-ortu/putar`: putar tautan orang tua per anak (admin saja)
+    if tautan_ortu_admin.tangani_post(penangan, jalur):
+        return True
     if admin_kurikulum_cp_http.tangani_post(penangan, jalur):
         return True
     if admin_kurikulum_label_http.tangani_post(penangan, jalur):

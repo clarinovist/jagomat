@@ -71,7 +71,7 @@ def test_belum_bayar_menahan_tunggakan_sampai_order_kedaluwarsa(kon_kelas):
     sekarang = _lewat(berakhir, hari=35)
     kk.tagih(kon_kelas, 1, "mini", sekarang=sekarang)
     assert kt.daftar_tunggakan(kon_kelas, _lewat(sekarang, detik=3600)) == ()
-    assert _hari(kt.daftar_tunggakan(kon_kelas, _lewat(sekarang, hari=2))) == [37]
+    assert _hari(kt.daftar_tunggakan(kon_kelas, _lewat(sekarang, hari=4))) == [39]  # jendela 72 jam sudah lewat
 
 
 def test_bukti_menunggu_verifikasi_menahan_tunggakan(kon_kelas):
@@ -88,7 +88,7 @@ def test_bukti_ditolak_yang_masih_terbuka_menahan_tunggakan(kon_kelas):
     kelas_putusan.tolak(kon_kelas, tagihan.order_id, kk.ADMIN, "Nominal tidak cocok",
                         _lewat(sekarang, detik=1200), bukti_dilihat=bukti)
     assert kt.daftar_tunggakan(kon_kelas, _lewat(sekarang, detik=3600)) == ()
-    assert _hari(kt.daftar_tunggakan(kon_kelas, _lewat(sekarang, hari=2))) == [37]
+    assert _hari(kt.daftar_tunggakan(kon_kelas, _lewat(sekarang, hari=4))) == [39]  # jendela 72 jam sudah lewat
 
 
 def test_perpanjangan_menyambung_menutup_tunggakan_akses_lama(kon_kelas):

@@ -9,6 +9,8 @@ from test_operational_backup import backup, sumber, buat, REV, IMAGE
 import feature_switch
 import cetakan_ai_store
 import cetakan_store
+import guru_catatan_bentuk
+import guru_catatan_dasar as gcd
 import guru_jadwal_tetap_bentuk
 import guru_pertemuan_bentuk
 import guru_pertemuan_dasar
@@ -18,6 +20,8 @@ import guru_tugas_bentuk
 import jadwal_private_bentuk
 import jadwal_private_dasar as jpd
 import kurikulum_override
+import tautan_ortu_bentuk
+import tautan_ortu_dasar as tod
 
 SEED = {nama: False for nama in feature_switch.NAMA_SAKELAR}
 
@@ -114,6 +118,27 @@ def buat_jadwal_private(data, aditif=False):
     return path
 
 
+def buat_catatan_sesi(data):
+    """DB catatan guru sintetis dengan DDL minimal (user_version 1, tabel `catatan_sesi` + `tugas_pertemuan`)."""
+    ubah_sqlite(
+        data / 'guru-catatan.db',
+        'PRAGMA user_version = 1',
+        'CREATE TABLE catatan_sesi(id INTEGER PRIMARY KEY)',
+        'CREATE TABLE tugas_pertemuan(id INTEGER PRIMARY KEY)',
+    )
+    return data / 'guru-catatan.db'
+
+
+def buat_tautan_ortu(data):
+    """DB tautan orang tua sintetis dengan DDL minimal (user_version 1, tabel `tautan_ortu`); tanpa kunci server."""
+    ubah_sqlite(
+        data / 'tautan-ortu.db',
+        'PRAGMA user_version = 1',
+        'CREATE TABLE tautan_ortu(id INTEGER PRIMARY KEY)',
+    )
+    return data / 'tautan-ortu.db'
+
+
 def sahkan_ulang(target, **manifest):
     """Perbarui inventaris/hash manifest sesudah isi bundle sengaja diubah (simulasi bundle rusak)."""
     m = backup.read_json(target / backup.MANIFEST)
@@ -195,16 +220,18 @@ def test_capture_semua_opsional_terurut(sumber, tmp_path):
     buat_tugas_guru(sumber)
     buat_jadwal_tetap(sumber)
     buat_jadwal_private(sumber)
+    buat_catatan_sesi(sumber)
+    buat_tautan_ortu(sumber)
     target = buat(sumber, tmp_path)
     assert backup.OPSIONAL == (
         'sakelar.db', 'kurikulum.db', 'cetakan.db', 'cetakan_ai.db', 'guru-pertemuan.db', 'guru-tautan.db',
-        'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db')
+        'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db')
     assert backup.read_json(target / backup.MANIFEST)['optional'] == [
-        'cetakan.db', 'cetakan_ai.db', 'guru-jadwal-tetap.db', 'guru-pertemuan.db', 'guru-tautan.db',
-        'guru-tugas.db', 'jadwal-private.db', 'kurikulum.db', 'sakelar.db']
+        'cetakan.db', 'cetakan_ai.db', 'guru-catatan.db', 'guru-jadwal-tetap.db', 'guru-pertemuan.db',
+        'guru-tautan.db', 'guru-tugas.db', 'jadwal-private.db', 'kurikulum.db', 'sakelar.db', 'tautan-ortu.db']
     assert backup.validate(target)['optional'] == (
-        'cetakan.db', 'cetakan_ai.db', 'guru-jadwal-tetap.db', 'guru-pertemuan.db', 'guru-tautan.db',
-        'guru-tugas.db', 'jadwal-private.db', 'kurikulum.db', 'sakelar.db')
+        'cetakan.db', 'cetakan_ai.db', 'guru-catatan.db', 'guru-jadwal-tetap.db', 'guru-pertemuan.db',
+        'guru-tautan.db', 'guru-tugas.db', 'jadwal-private.db', 'kurikulum.db', 'sakelar.db', 'tautan-ortu.db')
 
 
 def test_capture_tanpa_catatan_pertemuan_tetap_valid_seperti_empat_opsional_lama(sumber, tmp_path):
@@ -667,3 +694,77 @@ def test_capture_opsional_dikunci_writer_ditolak(sumber, tmp_path):
             buat(sumber, tmp_path)
     pemegang.close()
     assert not (tmp_path / 'backup-uji').exists()
+
+
+def test_nama_opsional_catatan_dan_tautan_sama_dengan_nama_berkas_bentuk():
+    """Daftar OPSIONAL (literal) dan modul bentuk harus menyebut berkas yang sama; default aplikasi tetap di /data."""
+    assert guru_catatan_bentuk.NAMA_BERKAS in backup.OPSIONAL
+    assert tautan_ortu_bentuk.NAMA_BERKAS in backup.OPSIONAL
+    assert gcd.BERKAS_BAWAAN == '/data/' + guru_catatan_bentuk.NAMA_BERKAS
+    assert tod.BERKAS_BAWAAN == '/data/' + tautan_ortu_bentuk.NAMA_BERKAS
+    assert tod.VERSI_SKEMA == tautan_ortu_bentuk.VERSI_SKEMA
+
+
+def test_capture_catatan_guru_dan_tautan_ortu_lolos(sumber, tmp_path):
+    buat_catatan_sesi(sumber)
+    buat_tautan_ortu(sumber)
+    target = buat(sumber, tmp_path)
+    assert backup.validate(target)['optional'] == ('guru-catatan.db', 'tautan-ortu.db')
+
+
+def test_capture_catatan_dan_tautan_tanpa_berkasnya_dilewati(sumber, tmp_path):
+    target = buat(sumber, tmp_path)
+    optional = backup.validate(target)['optional']
+    assert 'guru-catatan.db' not in optional and 'tautan-ortu.db' not in optional
+
+
+def test_capture_tolak_catatan_guru_skema_asing_dan_tidak_meninggalkan_bundle(sumber, tmp_path):
+    ubah_sqlite(sumber / 'guru-catatan.db', 'CREATE TABLE sementara(id INTEGER)')
+    with pytest.raises(backup.Ditolak, match='schema catatan guru'):
+        buat(sumber, tmp_path)
+    assert not (tmp_path / 'backup-uji').exists()
+
+
+def test_capture_tolak_tautan_ortu_skema_asing_dan_tidak_meninggalkan_bundle(sumber, tmp_path):
+    ubah_sqlite(sumber / 'tautan-ortu.db', 'CREATE TABLE sementara(id INTEGER)')
+    with pytest.raises(backup.Ditolak, match='schema tautan orang tua'):
+        buat(sumber, tmp_path)
+    assert not (tmp_path / 'backup-uji').exists()
+
+
+def test_guru_catatan_user_version_salah_ditolak(sumber, tmp_path):
+    buat_catatan_sesi(sumber)
+    target = buat(sumber, tmp_path)
+    ubah_sqlite(target / 'opsional/guru-catatan.db', 'PRAGMA user_version = 2')
+    sahkan_ulang(target)
+    with pytest.raises(backup.Ditolak, match='schema catatan guru'):
+        backup.validate(target)
+
+
+@pytest.mark.parametrize('tabel', guru_catatan_bentuk.TABEL_SKEMA)
+def test_guru_catatan_tabel_dasar_hilang_ditolak(sumber, tmp_path, tabel):
+    buat_catatan_sesi(sumber)
+    target = buat(sumber, tmp_path)
+    ubah_sqlite(target / 'opsional/guru-catatan.db', 'DROP TABLE %s' % tabel)
+    sahkan_ulang(target)
+    with pytest.raises(backup.Ditolak, match='schema catatan guru'):
+        backup.validate(target)
+
+
+def test_tautan_ortu_user_version_salah_ditolak(sumber, tmp_path):
+    buat_tautan_ortu(sumber)
+    target = buat(sumber, tmp_path)
+    ubah_sqlite(target / 'opsional/tautan-ortu.db', 'PRAGMA user_version = 2')
+    sahkan_ulang(target)
+    with pytest.raises(backup.Ditolak, match='schema tautan orang tua'):
+        backup.validate(target)
+
+
+@pytest.mark.parametrize('tabel', tautan_ortu_bentuk.TABEL_SKEMA)
+def test_tautan_ortu_tabel_dasar_hilang_ditolak(sumber, tmp_path, tabel):
+    buat_tautan_ortu(sumber)
+    target = buat(sumber, tmp_path)
+    ubah_sqlite(target / 'opsional/tautan-ortu.db', 'DROP TABLE %s' % tabel)
+    sahkan_ulang(target)
+    with pytest.raises(backup.Ditolak, match='schema tautan orang tua'):
+        backup.validate(target)

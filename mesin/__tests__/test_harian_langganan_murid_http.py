@@ -12,6 +12,7 @@ import akses_harian
 import database
 import harian_langganan_putusan as putusan
 import harian_langganan_store as store
+import pesanan_dasar
 from bukti_kit import JPEG, PDF, PNG, TEKS_PALSU
 from harian_kit import (AWAL, BUAT, BUKTI, KOSONG, M, SANDI, TABEL, berkas_harian, buat, buat_murid, halaman, hidup,  # noqa: F401
                         hitung, jam, kirim, mati, minta_mentah, satu_order, semua_berkas, server, token, unggah)
@@ -90,7 +91,7 @@ def test_lintas_situs_post_ditolak_sebelum_efek(dua):
 def test_halaman_status_gratis_dan_dua_paket_dengan_harga_server(dua):
     isi = halaman(dua, dua.a)
     t = teks(isi)
-    assert "Belum berlangganan" in t and "Rp39.000" in t and "Rp349.000" in t
+    assert "Belum berlangganan" in t and "Rp39.000" in t and "Rp299.000" in t
     assert isi.count('action="/murid/langganan/buat"') == 2
     assert "Pilih Bulanan" in t and "Pilih Tahunan" in t
     assert "Bank Contoh" not in t  # rekening baru tampil bersama tagihan
@@ -135,7 +136,7 @@ def test_buat_tagihan_nominal_dari_server_dan_halaman_tagihan(dua):
     assert "Rp39.%03d" % order["kode_unik"] in t.replace("Rp39.0", "Rp39.0")
     assert "Bank Contoh" in t and "1234 5678 90" in t and "PT Contoh Sintetis" in t
     assert "Unggah bukti" in t and "Pilih Bulanan" not in t
-    assert "Batas waktu" in t and "24 November 2026 pukul 10.00 WIB" in t
+    assert "Batas waktu" in t and "26 November 2026 pukul 10.00 WIB" in t
     # Input berkas bukti bergaya (bukan kontrol bawaan browser): batas, tombol "Choose File", dan fokus.
     mentah = halaman(dua, dua.a)
     assert 'type="file"' in mentah
@@ -144,10 +145,10 @@ def test_buat_tagihan_nominal_dari_server_dan_halaman_tagihan(dua):
         assert aturan in mentah, aturan
 
 
-def test_tahunan_nominal_349_ribu_plus_kode(dua):
+def test_tahunan_nominal_299_ribu_plus_kode(dua):
     assert buat(dua, dua.a, "tahunan")[0] == 303
     order = satu_order(dua)
-    assert order["rupiah"] == 349000 and 349000 < order["nominal_transfer"] < 350000
+    assert order["rupiah"] == 299000 and 299000 < order["nominal_transfer"] < 300000
 
 
 def test_nominal_tidak_bisa_dari_form(dua):
@@ -265,7 +266,7 @@ def test_unggah_berkas_sama_tidak_ganda_dan_batas_lima(dua, monkeypatch):
 
 def test_unggah_setelah_jendela_habis_ditolak(dua, jam):
     buat(dua, dua.a)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert unggah(dua, dua.a)[0] == 409
     assert hitung(dua)["harian_bukti"] == 0 and semua_berkas(dua) == []
 
@@ -308,7 +309,7 @@ def test_setuju_halaman_aktif_sampai_tanggal_dan_akses_langganan(dua):
 
 def test_kedaluwarsa_tanpa_bukti_boleh_tagihan_baru(dua, jam):
     buat(dua, dua.a)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert "Pilih Bulanan" in teks(halaman(dua, dua.a))
     assert buat(dua, dua.a)[0] == 303 and hitung(dua)["harian_order"] == 2
 

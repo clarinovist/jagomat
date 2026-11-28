@@ -130,7 +130,7 @@ def test_daftar_admin_terbaru_dulu_berhalaman_dan_status_turunan(kon):
     kedua = pesanan.daftar_admin(kon, halaman=2, per_halaman=3, sekarang=SEKARANG)
     assert [i["status"] for i in kedua["items"]] == ["perlu_diperiksa", "sudah_dibayar"]
     assert kedua["items"][0]["alasan_kode"] == "nominal"
-    akhir = pesanan.daftar_admin(kon, halaman=1, per_halaman=10, sekarang="2026-11-20T00:00:00")
+    akhir = pesanan.daftar_admin(kon, halaman=1, per_halaman=10, sekarang="2026-11-22T00:00:00")
     assert "kedaluwarsa" in {i["status"] for i in akhir["items"]}
     assert pesanan.daftar_admin(kon, halaman=9, per_halaman=3, sekarang=SEKARANG)["items"] == ()
 

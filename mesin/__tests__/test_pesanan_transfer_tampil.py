@@ -33,7 +33,7 @@ def test_setelah_tagihan_nominal_persis_dan_boleh_unggah(kon):
     t = _baca(kon, order, sekarang=SEKARANG)
     assert t.nominal == tag["nominal_transfer"] == d.RUPIAH_PAKET + tag["kode_unik"]
     assert (t.boleh_tagihan, t.boleh_unggah) == (False, True)
-    assert t.kedaluwarsa == "2026-11-19T10:00:00"
+    assert t.kedaluwarsa == "2026-11-21T10:00:00"
 
 
 def test_setelah_bukti_menunggu_verifikasi_tanpa_form(kon):

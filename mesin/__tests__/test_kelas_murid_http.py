@@ -315,7 +315,7 @@ def test_berkas_yang_sudah_dipakai_murid_lain_ditolak_dan_berkas_dibuang(dua):
 
 def test_unggah_setelah_jendela_habis_ditolak(dua, jam):
     buat(dua, dua.a)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert unggah(dua, dua.a)[0] == 409
     assert hitung()["kelas_bukti"] == 0 and semua_berkas(dua) == []
 
@@ -366,7 +366,7 @@ def test_setuju_halaman_aktif_sampai_tanggal_dan_boleh_perpanjang(dua):
 
 def test_kedaluwarsa_tanpa_bukti_boleh_tagihan_baru(dua, jam):
     buat(dua, dua.a)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert "Daftar paket ini" in teks(halaman(dua, dua.a))
     assert buat(dua, dua.a)[0] == 303 and hitung()["kelas_order"] == 2
 
@@ -407,7 +407,7 @@ def test_tautan_langganan_dan_kartu_orang_tua_ikut_sakelar(dua, monkeypatch):
     langganan = minta_mentah(dua, "/murid/langganan", dua.a.akun)[1]
     ortu = minta_mentah(dua, "/murid/orang-tua", dua.a.akun)[1]
     assert langganan.count('href="/murid/paket"') == 1 and "Belajar bersama Guru" in teks(langganan)
-    assert 'id="ortu-paket"' in ortu and ortu.count('href="/murid/paket"') == 1
+    assert 'id="ortu-paket"' in ortu and ortu.count('href="/murid/paket/pilih"') == 1
     monkeypatch.delenv("PAKET_BELAJAR")
     assert 'href="/murid/paket"' not in minta_mentah(dua, "/murid/langganan", dua.a.akun)[1]
     assert 'id="ortu-paket"' not in minta_mentah(dua, "/murid/orang-tua", dua.a.akun)[1]

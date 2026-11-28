@@ -16,9 +16,9 @@ import orang_tua_pages
 from harian_kit import (buat, buat_murid, hidup, jam, mati, minta_mentah, satu_order, server,  # noqa: F401
                         unggah)
 
-T0 = "2026-11-23T03:00:00"             # order dibuat; jendela bayar 24 jam
+T0 = "2026-11-23T03:00:00"             # order dibuat; jendela bayar 72 jam
 SESUDAH_T0 = "2026-11-23T04:00:00"     # masih dalam jendela bayar
-KEDALUWARSA = "2026-11-24T03:00:00"    # tepat habis jendela bayar
+KEDALUWARSA = "2026-11-26T03:00:00"    # tepat habis jendela bayar (T0 + 72 jam)
 AKUN = "akun_" + "a" * 32
 ANAK = "Anak Sintetis"
 JALUR = "/murid/orang-tua"

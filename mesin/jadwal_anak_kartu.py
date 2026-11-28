@@ -39,6 +39,11 @@ def _nama_guru(guru_id: str) -> Optional[str]:
     return None
 
 
+def nama_guru(guru_id: str) -> Optional[str]:
+    """Antarmuka publik `_nama_guru` untuk modul lain: nama login guru aktif atau None."""
+    return _nama_guru(guru_id)
+
+
 def kartu_html(sesi: dict, nama_guru: Optional[str]) -> str:
     """Kartu satu sesi: waktu WIB, durasi, baris guru bila ada, dan penanda berlangsung. Semua teks di-escape."""
     baris = [f"<p>{html.escape(waktu_wib(sesi['mulai']))}</p>", f"<p>Durasi: {sesi['menit']} menit</p>"]

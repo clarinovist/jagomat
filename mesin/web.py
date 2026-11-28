@@ -113,6 +113,10 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/murid/paket/tagihan", "murid"),  # Paket Belajar: halaman tagihan per kode (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/hapus", "murid"),  # Paket Belajar: konfirmasi hapus tagihan (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/kalender.ics", "murid"),  # Paket Belajar: unduh jadwal pertemuan anak (.ics); tanpa jadwal = 404 murid
+    ("/murid/paket/pilih", "murid"),  # Jalur B: pilih jadwal (exact); sakelar mati = jalur murid asing
+    ("/murid/paket/ringkasan", "murid"),  # Jalur B: ringkasan sebelum bayar (?kode=); sakelar mati = jalur murid asing
+    ("/murid/paket/terdaftar", "murid"),  # Jalur B: halaman sudah terdaftar (?kode=); sakelar mati = jalur murid asing
+    ("/murid/paket/ganti", "murid"),  # Lembar ganti ke Mini Class / jeda via admin (?tujuan=); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # hanya pemilik les; selain itu 404 identik rute tak dikenal
     ("/sesi/", "guru"),
     ("/lampiran/", "guru"),
@@ -125,6 +129,8 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/pertemuan/", "guru"),  # catat kehadiran & jurnal (GET/POST): hanya peran guru; selain pemilik = 404 identik
     ("/guru/tugas", "guru"),  # Tugas untuk anak (exact, daftar anak): gerbang mati = 404 identik rute tak dikenal
     ("/guru/tugas/", "guru"),  # Tugas untuk anak (GET halaman anak): gerbang mati / selain guru tertaut = 404 identik
+    ("/guru/periksa", "guru"),  # Antrean periksa tugas (exact): gerbang mati = 404 identik rute tak dikenal
+    ("/guru/periksa/", "guru"),  # Periksa satu tugas (GET): gerbang mati / bukan guru pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # Usulan jadwal tetap (exact): gerbang mati / selain guru = 404 identik rute tak dikenal
     # Funnel Fase 2b (setelah palang sandi). `/cek-kemampuan` exact di atas tetap publik;
     # dua rute ini exact, bukan prefix. Sakelar mati: 200 "belum dibuka" (GET).
@@ -167,6 +173,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/private/pola/setujui", "admin"),  # Jadwal Private pola: setujui (guru + tanggal; id dari tinjauan)
     ("/admin/kelas/private/pola/tolak", "admin"),  # Jadwal Private pola: tolak (id dari tinjauan)
     ("/admin/kelas/kode-anak", "admin"),  # 3b-5: kode anak (buat/ganti/cabut) di detail order Paket Belajar; token + cookie, tanpa sandi ulang
+    ("/admin/tautan-ortu/putar", "admin"),  # Tautan orang tua: putar tautan anak (tinjauan konfirmasi + token form terikat aksi); tanpa GET
     ("/admin/kurikulum/cp", "admin"),  # ubah pemetaan CP per grup; tinjauan bertanda tangan + sandi ulang
     ("/admin/kurikulum/cp/kembalikan", "admin"),  # kembalikan pemetaan CP ke bawaan kode (aksi dan tinjauan sendiri)
     ("/admin/kurikulum/label", "admin"),  # ubah label awam topik; tinjauan bertanda tangan + sandi ulang
@@ -203,6 +210,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/akun/kontak", "guru"),  # guard asal dispatcher + token form; admin 404
     ("/guru/pertemuan/", "guru"),  # POST catat kehadiran & jurnal: guard asal + token per pertemuan; selain pemilik = 404 identik
     ("/guru/tugas/", "guru"),  # POST tugas untuk anak: guard asal + token per anak; gerbang mati / selain tertaut = 404 identik
+    ("/guru/periksa/", "guru"),  # POST tinjauan tugas: guard asal + token per tugas; gerbang mati / bukan pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
     ("/guru/kelas/", "guru"),  # POST tambah anak dengan kode (`/guru/kelas/<klp_id>/tautan`): guard asal + token; selain pemilik = 404 identik
     # Funnel Fase 2b: sakelar mati = tak berefek, 404 rute tak dikenal.
@@ -796,6 +804,9 @@ class Penangan(BaseHTTPRequestHandler):
         import share_http
         if share_http.tangani_tautan_get(self, jalur):
             return
+        import tautan_ortu_http  # `/ortu/<token>` tanpa login (sebelum palang); `/ortu` tetap alias guru
+        if tautan_ortu_http.tangani_get(self, jalur):
+            return
         import parent_report_http
         if parent_report_http.tangani_get(self, jalur):
             return
@@ -834,6 +845,9 @@ class Penangan(BaseHTTPRequestHandler):
                 return
             import kelas_murid_http  # Paket Belajar 1 Bulan (di balik sakelar PAKET_BELAJAR); mati = False
             if kelas_murid_http.tangani_get(self, jalur, self.path):
+                return
+            import orang_tua_ganti_http  # lembar ganti paket lewat admin (PAKET_BELAJAR + tirai PIN); bukan rute = False
+            if orang_tua_ganti_http.tangani_get(self, jalur, self.path):
                 return
             import student_http
             student_http.tangani_get(self, jalur, self.path)

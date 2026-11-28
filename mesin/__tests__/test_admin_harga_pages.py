@@ -28,7 +28,7 @@ def _produk(diubah=""):
 def _tampilan(*, terpasang=True, produk=None, riwayat=()):
     return baca.Tampilan(
         terpasang=terpasang, produk=produk or _produk(), riwayat=riwayat,
-        harian=(baca.BarisHarian("bulanan", "Bulanan", 39_000), baca.BarisHarian("tahunan", "Tahunan", 349_000)))
+        harian=(baca.BarisHarian("bulanan", "Bulanan", 39_000), baca.BarisHarian("tahunan", "Tahunan", 299_000)))
 
 
 def _tokens():
