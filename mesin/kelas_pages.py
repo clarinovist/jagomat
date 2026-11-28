@@ -21,6 +21,7 @@ import harian_langganan_dasar as h
 import harian_langganan_style
 import jadwal_tautan as jt
 import kelas_dasar as dasar
+import kelas_langkah as langkah
 import kelas_masa as km
 import paket_belajar_katalog as k
 import pesanan_murid_pages
@@ -41,6 +42,9 @@ RUTE_JADWAL = RUTE + "/jadwal"
 RUTE_TUNGGU = RUTE + "/tunggu"
 RUTE_TUNGGU_KELUAR = RUTE + "/tunggu/keluar"
 RUTE_KALENDER = RUTE + "/kalender.ics"
+RUTE_PILIH = RUTE + "/pilih"
+RUTE_RINGKASAN = RUTE + "/ringkasan"
+RUTE_TERDAFTAR = RUTE + "/terdaftar"
 AKSI_JADWAL = "jadwal_pilih:"
 AKSI_TUNGGU = "jadwal_tunggu_masuk:"
 AKSI_TUNGGU_KELUAR = "jadwal_tunggu_keluar"
@@ -265,7 +269,8 @@ def _kartu_pilih_jadwal(pilihan: Sequence, token_untuk: TokenUntuk, html_tambaha
     daftar = "".join(_form_pilih_jadwal(x, token_untuk, tunggu) for x in pilihan)
     kabar = _p(COPY_SEMUA_PENUH, "lg-kecil") if all(x.penuh for x in pilihan) else ""
     pindah = _p(COPY_TUNGGU_PINDAH, "lg-kecil") if tunggu is not None and tunggu.saya is not None else ""
-    return _kartu(f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>{_p(COPY_PENGANTAR_PILIH_JADWAL, 'lg-kecil')}"
+    return _kartu(langkah.penanda_langkah(langkah.JADWAL)
+                  + f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>{_p(COPY_PENGANTAR_PILIH_JADWAL, 'lg-kecil')}"
                   f"{daftar}{kabar}{pindah}{html_tambahan}")
 
 
@@ -391,22 +396,23 @@ def halaman_konfirmasi_hapus(tagihan: k.TagihanKelas, paket: k.PaketBelajar, tok
 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,
-                    token_untuk: TokenUntuk, galat: str = "") -> bytes:
+                    token_untuk: TokenUntuk, galat: str = "", penanda: str = "") -> bytes:
     """Halaman tagihan: rincian nominal, total transfer + kode unik, jendela bayar, status, form unggah bila perlu.
 
     `rekening` = teks polos (satu baris per bagian); selalu di-escape, bukan HTML.
+    `penanda` = penanda langkah Bayar (`kelas_langkah.penanda_langkah`); kosong = tanpa penanda.
     """
     pesan = _kartu(_p(galat)) if galat else ""
     rincian = _kartu(f"<h2>{_e(paket.nama)}</h2>{_tentang_paket(paket)}{_baris_rincian(tagihan)}")
     uang = (f'<section class="lg-kartu lg-kertas"><h2>{_e(COPY_JUDUL_TAGIHAN)}</h2>'
             f'{_isi_uang(tagihan, rekening, token_untuk)}</section>')
     kembali = f'<p class="lg-kembali"><a href="{RUTE}">{_e(COPY_KEMBALI)}</a></p>'
-    return _bungkus(pesan + _kartu_status(tagihan) + rincian + uang + kembali)
+    return _bungkus(pesan + penanda + _kartu_status(tagihan) + rincian + uang + kembali)
 
 
-COPY_LABEL_KARTU_ORTU = "Paket belajar"
-COPY_JUDUL_KARTU_ORTU = "Belajar bersama Guru"
-COPY_TOMBOL_KARTU_ORTU = "Lihat paket belajar"
+COPY_LABEL_KARTU_ORTU = "Private atau Mini Class"
+COPY_JUDUL_KARTU_ORTU = "Belajar dengan guru"
+COPY_TOMBOL_KARTU_ORTU = "Lihat kelas"
 COPY_TAUTAN_MASUK = "Belajar bersama Guru: lihat paket belajar"
 
 
@@ -416,11 +422,11 @@ def tautan_masuk() -> str:
 
 
 def kartu_orang_tua() -> str:
-    """Kartu kecil halaman orang tua yang menuju `/murid/paket`; nama paket dan jumlah pertemuan dari katalog, tanpa klaim hasil."""
+    """Kartu kecil halaman orang tua yang menuju `/murid/paket/pilih`; nama paket dan jumlah pertemuan dari katalog, tanpa klaim hasil."""
     nama = " atau ".join(p.nama for p in k.DAFTAR_PAKET)
     isi = _p(f"Pilih {nama}, {k.PERTEMUAN_PER_BULAN} pertemuan sebulan. Daftar lewat transfer, tim kami yang memeriksa.")
-    return C.kartu_navy(_e(COPY_JUDUL_KARTU_ORTU), isi, RUTE, COPY_TOMBOL_KARTU_ORTU, label=COPY_LABEL_KARTU_ORTU,
-                        id_="ortu-paket", level=2)
+    return C.kartu_navy(_e(COPY_JUDUL_KARTU_ORTU), isi, RUTE_PILIH, COPY_TOMBOL_KARTU_ORTU,
+                        label=COPY_LABEL_KARTU_ORTU, id_="ortu-paket", level=2)
 
 
 def _baris_banner(masa: km.MasaPaket, nama_anak: str) -> str:
@@ -487,3 +493,8 @@ def _bungkus(isi: str) -> bytes:
     return pesanan_murid_pages.halaman_murid(
         COPY_JUDUL, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA, pesanan_murid_pages.LABEL_ORANG_TUA,
         css_tambahan=css)
+
+
+def bungkus_alur(isi: str) -> bytes:
+    """Kerangka halaman paket untuk layar alur pembelian (Pilih, Ringkasan, Terdaftar). `isi` harus sudah di-escape pemanggil."""
+    return _bungkus(isi)
