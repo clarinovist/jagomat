@@ -1,0 +1,83 @@
+"""Tingkat berpikir per template cek untuk "Aspek berpikir" laporan Peta.
+
+DRAF, menunggu persetujuan Pemilik. Nilai awal adalah penilaian penyusun, bukan standar resmi kurikulum.
+
+Tingkat: 1 Mengingat = satu langkah atau pengenalan langsung; 2 Memahami = konsep, representasi, atau konversi
+satu langkah; 3 Menerapkan = prosedur minimal dua langkah atau cerita sederhana; 4 Menalar = cerita bertingkat
+atau analisis. Template di luar komposisi cek kelas 3-6 (kelas 1-2, pola-bilangan lama) tidak punya tingkat (None).
+
+Modul murni: tanpa DB dan tanpa impor modul cek atau snapshot, supaya pembaca proses bisa memakainya tanpa siklus impor.
+"""
+from __future__ import annotations
+
+NAMA_TINGKAT = {1: "Mengingat", 2: "Memahami", 3: "Menerapkan", 4: "Menalar"}
+
+TINGKAT_TEMPLATE = {
+    # berhitung-sekolah
+    "perkalian_dasar": 1,
+    "nilai_tempat_ribuan": 2,
+    "pembagian_dasar": 3,
+    "pecahan_bagian_dasar": 2,
+    # aritmetika-dasar
+    "urutan_operasi_1": 3,
+    "operasi_berkurung": 3,
+    "fpb_dua_bilangan": 2,
+    "pembulatan_taksiran": 3,
+    "pecahan_operasi_campuran": 4,
+    "pecahan_kali_bagi": 3,
+    "urut_pecahan_desimal_persen": 2,
+    # pengukuran
+    "satuan_waktu_lama": 1,
+    "jam_menit_detik": 1,
+    "satuan_kuantitas": 1,
+    "tangga_satuan_campuran": 4,
+    "skala_peta": 3,
+    "satuan_luas_volume": 2,
+    "jam_selesai": 3,
+    # aritmetika-lanjut
+    "satuan_konversi": 1,
+    "kecepatan_jarak_waktu": 3,
+    "debit": 3,
+    "perbandingan_senilai": 3,
+    "perbandingan_berbalik": 4,
+    "kerja_bersama": 4,
+    "persen_diskon": 3,
+    "persen_untung_rugi": 4,
+    "persen_bertingkat": 4,
+    "berpapasan": 4,
+    "menyusul": 4,
+    # statistika
+    "jangkauan_data": 1,
+    "median_modus": 2,
+    "tabel_turus": 2,
+    "diagram_batang_garis": 2,
+    "piktogram": 2,
+    "rata_rata": 3,
+    "rata_rata_gabungan": 4,
+    "diagram_lingkaran": 3,
+    # geometri-datar
+    "luas_kotak_satuan": 2,
+    "simetri_bangun": 2,
+    "keliling_luas_datar": 3,
+    "sudut_pelurus_berpenyiku": 1,
+    "jumlah_sudut_segitiga": 2,
+    "luas_segitiga_jajargenjang": 3,
+    "sudut_luar_segitiga": 4,
+    "luas_segiempat_lain": 3,
+    "lingkaran_keliling_luas": 3,
+    "luas_arsiran": 4,
+    "juring": 4,
+    "perbandingan_ukuran": 4,
+}
+
+
+def tingkat_untuk(template_id):
+    """Tingkat 1..4 untuk template cek; None bila template tidak ada di peta (termasuk None).
+
+    Selain teks atau None (mis. angka) -> ValueError, supaya tipe yang salah tidak lolos diam-diam.
+    """
+    if template_id is None:
+        return None
+    if type(template_id) is not str:
+        raise ValueError("template_id harus teks")
+    return TINGKAT_TEMPLATE.get(template_id)

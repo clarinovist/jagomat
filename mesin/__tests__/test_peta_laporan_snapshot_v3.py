@@ -44,7 +44,10 @@ GANTI = (1, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0)
 MATERI = ("Berhitung", "Pengukuran", "Geometri datar")
 MATERI_PANJANG = "Materi " + "x" * 73  # tepat 80 karakter (batas `MAKS_NAMA`)
 KUNCI_V3 = set(snap.KUNCI_ISI[snap.VERSI_ISI_V3])
+KUNCI_V4 = set(snap.KUNCI_ISI[snap.VERSI_ISI_V4])
 KUNCI_V2 = set(snap.KUNCI_ISI[snap.VERSI_ISI_V2])
+# Butir sintetis v3 (`_butir_v3`) dan butir keluaran pembaca nyata (kini versi 4, berkunci `KUNCI_SOAL`).
+KUNCI_BUTIR_V3 = set(crp.KUNCI_SOAL_V3)
 KUNCI_BUTIR = set(crp.KUNCI_SOAL)
 KATA_TERLARANG = (
     "kunci", "jawaban", "malrule", "diagnos", "alasan", "sesi_id", "soal_id", "guru", "peringkat",
@@ -136,7 +139,7 @@ def test_v3_kunci_persis_dan_butir_soal_lengkap():
     assert set(isi) == KUNCI_V3 and isi["versi"] == snap.VERSI_ISI_V3
     assert set(snap.KUNCI_ISI[snap.VERSI_ISI_V3]) == KUNCI_V3
     assert len(isi["soal"]) == isi["jumlah_soal"] == 15
-    assert all(set(butir) == KUNCI_BUTIR for butir in isi["soal"])
+    assert all(set(butir) == KUNCI_BUTIR_V3 for butir in isi["soal"])
     assert isi["grid"] == GRID_POLA
 
 
@@ -312,7 +315,8 @@ def test_v3_dari_pembaca_nyata_sama_dengan_nilai_yang_diharapkan(kon):
     ringkasan = cra.ringkasan_untuk_order(kon, anak, cek_id, ID_A, SEKARANG)
     proses = crp.proses_untuk_order(kon, anak, cek_id, ID_A)
     isi = snap.bangun(ringkasan, proses=proses)
-    assert isi["versi"] == snap.VERSI_ISI_V3 and set(isi) == KUNCI_V3
+    # Cek baru dari pembaca nyata membawa tingkat dan jenis, jadi isinya versi 4 (bukan lagi versi 3).
+    assert isi["versi"] == snap.VERSI_ISI_V4 and set(isi) == KUNCI_V4
     assert isi["grid"] == GRID_POLA and isi["dilewati"] == 2
     assert isi["rata_detik_soal"] == 26 and isi["jumlah_cepat"] == 3
     assert isi["menit_total"] == 15 and isi["rata_detik"] == 60
@@ -357,12 +361,12 @@ def test_sql_pembaca_proses_v3_tanpa_kolom_terlarang(sql):
         assert kata not in kolom, kata
 
 
-def test_jalur_otomatis_menerbitkan_laporan_versi_tiga(kon):
+def test_jalur_otomatis_menerbitkan_laporan_versi_empat(kon):
     anak = tambah_anak(kon, NAMA_ANAK, GURU, 4)
     cek_id = _cek_selesai(kon, anak)
     assert peta_otomatis.terbitkan_bila_siap(kon, _izin(anak, cek_id), SEKARANG) == peta_otomatis.TERBIT
     isi = toko.ambil(kon, anak)["isi"]
-    assert isi["versi"] == snap.VERSI_ISI_V3 and len(isi["soal"]) == isi["jumlah_soal"] == 15
+    assert isi["versi"] == snap.VERSI_ISI_V4 and len(isi["soal"]) == isi["jumlah_soal"] == 15
 
 
 # --- renderer: v3 dirender renderer v3 (F6) tanpa membocorkan kunci mentah -----------------------
@@ -382,7 +386,7 @@ def test_renderer_v3_bukan_proyeksi_v2_dan_tanpa_kunci_mentah():
 
 def test_mutasi_kunci_butir_tertangkap(tmp_path):
     uji_mutasi(tmp_path, "peta_laporan_snapshot.py",
-               [("if type(butir) is not dict or set(butir) != set(KUNCI_SOAL):",
+               [("if type(butir) is not dict or set(butir) != set(kunci):",
                  "if type(butir) is not dict:")],
                TES_V3, "test_periksa_isi_v3_menolak_butir_salah", SALIN_TES)
 
