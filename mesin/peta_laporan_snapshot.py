@@ -4,13 +4,14 @@
 diduplikasi) menjadi isi laporan versi 1. Dengan `proses` (pembaca `cek_ringkasan_proses`) hasilnya versi 2: tambahan
 grid benar/salah per nomor, jumlah dilewati, dan perkiraan waktu. Bila proses memuat detik jawaban (cek baru), hasilnya
 versi 3: tambahan daftar `soal` per nomor (benar, detik, jumlah ganti, materi), rata-rata detik soal, dan jumlah jawaban
-salah yang terlalu cepat. Hanya bahan `ada` dengan data per materi yang diterima; selain itu ValueError (tidak ada
-penebakan). Isi TANPA nama anak, kontak, teks soal, jawaban, kunci, kode diagnosis/malrule/alasan, id sesi/soal/
+salah yang terlalu cepat. Butir berkunci `KUNCI_SOAL_V4` menghasilkan versi 4 (DRAF): tambahan aspek berpikir dan jenis
+kesalahan dari `peta_laporan_snapshot_v4`. Hanya bahan `ada` dengan data per materi yang diterima; selain itu ValueError
+(tidak ada penebakan). Isi TANPA nama anak, kontak, teks soal, jawaban, kunci, kode diagnosis/malrule/alasan, id sesi/soal/
 sesi soal, nama Guru, peringkat, Tantangan/Resep/Lencana, status/bahan/hari_tersisa, atau jam selesai.
 
 `periksa_isi` adalah gerbang tunggal bentuk isi: dipakai store saat menulis dan saat membaca, dan oleh renderer
 halaman orang tua kelak. Kunci harus PERSIS `KUNCI_ISI` per versi; tipe dan batas panjang ditegakkan; hasilnya salinan
-baru. Isi versi 3 juga harus muat di kolom `peta_laporan.isi` (lihat `MAKS_KARAKTER_ISI`).
+baru. Isi versi 3 dan 4 juga harus muat di kolom `peta_laporan.isi` (lihat `MAKS_KARAKTER_ISI`).
 """
 from __future__ import annotations
 
@@ -20,14 +21,17 @@ from fractions import Fraction
 from typing import Optional
 
 import cek_waktu_soal
+import peta_laporan_snapshot_v4 as v4
 import topik_awam
 from cek_gratis_skor import RETENSI_BELUM_SELESAI_HARI, waktu_baku
 from cek_ringkasan_admin import BAHAN_ADA, KUNCI_HASIL
-from cek_ringkasan_proses import KUNCI_PROSES, KUNCI_SOAL, KUNCI_SOAL_DASAR
+from cek_ringkasan_proses import KUNCI_PROSES, KUNCI_SOAL_DASAR, KUNCI_SOAL_V3, KUNCI_SOAL_V4
+from peta_jenis_kesalahan import AMBANG_CEPAT_DETIK
 
 VERSI_ISI_V1 = 1
 VERSI_ISI_V2 = 2
 VERSI_ISI_V3 = 3
+VERSI_ISI_V4 = 4
 MAKS_DILATIH = 3
 MAKS_MATERI = 40
 MAKS_NAMA = 80
@@ -39,15 +43,14 @@ KUNCI_V1 = (
 )
 KUNCI_V2 = KUNCI_V1 + ("grid", "dilewati", "menit_total", "rata_detik")
 KUNCI_V3 = KUNCI_V2 + ("soal", "rata_detik_soal", "jumlah_cepat")
-KUNCI_ISI = {VERSI_ISI_V1: KUNCI_V1, VERSI_ISI_V2: KUNCI_V2, VERSI_ISI_V3: KUNCI_V3}
+KUNCI_V4 = KUNCI_V3 + ("aspek", "kesalahan")
+KUNCI_ISI = {VERSI_ISI_V1: KUNCI_V1, VERSI_ISI_V2: KUNCI_V2, VERSI_ISI_V3: KUNCI_V3, VERSI_ISI_V4: KUNCI_V4}
 KUNCI_MATERI = ("materi", "benar", "total")
 GRID_SALAH, GRID_BENAR, GRID_DILEWATI = 0, 1, 2
 NILAI_GRID = (GRID_SALAH, GRID_BENAR, GRID_DILEWATI)
 DETIK_PER_MENIT = 60
 # Batas wajar satu cek: sesi belum selesai disapu setelah RETENSI_BELUM_SELESAI_HARI; durasi di atasnya tak diperkirakan.
 MAKS_MENIT_TOTAL = 60 * 24 * RETENSI_BELUM_SELESAI_HARI
-# Jawaban salah yang diisi kurang dari ambang ini dihitung sebagai "terlalu cepat" (tanpa menilai anak).
-AMBANG_CEPAT_DETIK = 10
 # Jumlah ganti di atas batas ini dijepit (bukan ditolak) agar laporan tetap terbit.
 MAKS_GANTI = 99
 # Sama dengan CHECK `length(isi) BETWEEN 2 AND 8000` di `schema_peta_laporan.py` (dibaca karakter JSON yang disimpan).
@@ -90,9 +93,9 @@ def _isi_dari_ringkasan(ringkasan) -> dict:
 
 
 def bangun(ringkasan, proses=None) -> dict:
-    """Isi laporan dari `ringkasan_untuk_order`: versi 1 bila `proses` None; versi 2 atau 3 bila ada (pembaca proses).
+    """Isi laporan dari `ringkasan_untuk_order`: versi 1 bila `proses` None; versi 2, 3, atau 4 bila ada (pembaca proses).
 
-    ValueError("bahan tidak tersedia") bila bahan belum layak, atau bila untuk versi 2/3 grid tidak bisa dibentuk.
+    ValueError("bahan tidak tersedia") bila bahan belum layak, atau bila untuk versi 2/3/4 grid tidak bisa dibentuk.
     """
     isi = _isi_dari_ringkasan(ringkasan)
     if proses is not None:
@@ -101,7 +104,7 @@ def bangun(ringkasan, proses=None) -> dict:
 
 
 def _bagian_proses(proses, jumlah) -> dict:
-    """Versi 2 (grid, dilewati, waktu) atau versi 3 bila ada detik soal; ValueError bila tak lengkap."""
+    """Versi 2 (grid, dilewati, waktu), atau versi 3/4 bila ada detik soal; ValueError bila tak lengkap."""
     if type(proses) is not dict or set(proses) != set(KUNCI_PROSES):
         raise ValueError(_PESAN_BAHAN)
     if type(jumlah) is not int or jumlah < 1:
@@ -112,19 +115,31 @@ def _bagian_proses(proses, jumlah) -> dict:
              "menit_total": menit, "rata_detik": rata}
     if not _ada_detik(proses["soal"]):
         return dasar
-    return {**dasar, "versi": VERSI_ISI_V3, **_bagian_perilaku(proses["soal"], jumlah)}
+    kunci = _kunci_butir(proses["soal"])
+    versi = VERSI_ISI_V4 if kunci == KUNCI_SOAL_V4 else VERSI_ISI_V3
+    return {**dasar, "versi": versi, **_bagian_perilaku(proses["soal"], jumlah, kunci)}
 
 
 def _ada_detik(soal) -> bool:
-    """True bila ada butir berbentuk lengkap (`KUNCI_SOAL`) dengan detik terisi; cek lama tanpa detik tetap versi 2."""
-    return any(type(b) is dict and set(b) == set(KUNCI_SOAL) and b["detik"] is not None for b in soal)
+    """True bila ada butir berbentuk lengkap (versi 3 atau 4) dengan detik terisi; cek lama tanpa detik tetap versi 2."""
+    return any(type(b) is dict and set(b) in (set(KUNCI_SOAL_V3), set(KUNCI_SOAL_V4)) and b["detik"] is not None
+               for b in soal)
 
 
-def _bagian_perilaku(soal, jumlah: int) -> dict:
-    """Butir soal versi 3 dan ringkasan perilakunya; jumlah ganti di atas `MAKS_GANTI` dijepit ke batas."""
-    butir = _soal_periksa([_jepit_ganti(b) for b in soal], jumlah)
-    return {"soal": butir, "rata_detik_soal": _rata_detik_soal(butir, jumlah),
-            "jumlah_cepat": _jumlah_cepat(butir)}
+def _kunci_butir(soal) -> tuple:
+    """Kunci seragam butir perilaku (`KUNCI_SOAL_V4` atau `KUNCI_SOAL_V3`); campuran atau bentuk lain -> ValueError."""
+    for kunci in (KUNCI_SOAL_V4, KUNCI_SOAL_V3):
+        if all(type(b) is dict and set(b) == set(kunci) for b in soal):
+            return kunci
+    raise ValueError(_PESAN_BAHAN)
+
+
+def _bagian_perilaku(soal, jumlah: int, kunci: tuple) -> dict:
+    """Butir soal dan ringkasan perilakunya (versi 3), ditambah aspek dan kesalahan (versi 4); ganti dijepit ke batas."""
+    butir = _soal_periksa([_jepit_ganti(b) for b in soal], jumlah, kunci)
+    bagian = {"soal": butir, "rata_detik_soal": _rata_detik_soal(butir, jumlah),
+              "jumlah_cepat": _jumlah_cepat(butir)}
+    return {**bagian, **v4.bagian(butir)} if kunci == KUNCI_SOAL_V4 else bagian
 
 
 def _jepit_ganti(butir):
@@ -143,7 +158,7 @@ def _grid_dari_soal(soal, jumlah: int) -> list:
 
 def _nilai_grid(butir, nomor: int) -> int:
     """GRID_DILEWATI bila tak ada jawaban; selain itu benar/salah dari diagnosis (belum dinilai = galat)."""
-    if type(butir) is not dict or set(butir) not in (set(KUNCI_SOAL_DASAR), set(KUNCI_SOAL)):
+    if type(butir) is not dict or set(butir) not in (set(KUNCI_SOAL_DASAR), set(KUNCI_SOAL_V3), set(KUNCI_SOAL_V4)):
         raise ValueError(_PESAN_BAHAN)
     if type(butir["nomor"]) is not int or butir["nomor"] != nomor or type(butir["dijawab"]) is not bool:
         raise ValueError(_PESAN_BAHAN)
@@ -185,7 +200,7 @@ def _jumlah_cepat(butir) -> int:
 
 
 def _grid_dari_butir(butir) -> list:
-    """Grid yang seharusnya dari butir versi 3 (dilewati / benar / salah)."""
+    """Grid yang seharusnya dari butir versi 3/4 (dilewati / benar / salah)."""
     return [GRID_DILEWATI if not b["dijawab"] else (GRID_BENAR if b["benar"] == 1 else GRID_SALAH) for b in butir]
 
 
@@ -258,10 +273,10 @@ def periksa_isi(isi) -> dict:
         "perlu_dilatih": _daftar_teks(isi["perlu_dilatih"], MAKS_DILATIH, "perlu_dilatih"),
         "ringkasan_perlu": _daftar_teks(isi["ringkasan_perlu"], MAKS_MATERI, "ringkasan_perlu"),
     }
-    if versi in (VERSI_ISI_V2, VERSI_ISI_V3):
+    if versi in (VERSI_ISI_V2, VERSI_ISI_V3, VERSI_ISI_V4):
         bersih.update(_periksa_v2(isi, bersih["jumlah_soal"]))
-    if versi == VERSI_ISI_V3:
-        bersih.update(_periksa_v3(isi, bersih["jumlah_soal"], bersih["grid"]))
+    if versi in (VERSI_ISI_V3, VERSI_ISI_V4):
+        bersih.update(_periksa_perilaku(isi, bersih["jumlah_soal"], bersih["grid"], versi))
         _periksa_ukuran(bersih)
     return bersih
 
@@ -281,9 +296,10 @@ def _periksa_v2(isi: dict, jumlah: int) -> dict:
     return {"grid": grid, "dilewati": dilewati, "menit_total": menit, "rata_detik": rata}
 
 
-def _periksa_v3(isi: dict, jumlah: int, grid: list) -> dict:
-    """Bagian versi 3: butir soal, rata-rata detik, dan jumlah cepat; konsisten dengan grid dan dihitung ulang."""
-    soal = _soal_periksa(isi["soal"], jumlah)
+def _periksa_perilaku(isi: dict, jumlah: int, grid: list, versi: int) -> dict:
+    """Bagian versi 3 dan 4: butir soal, rata-rata detik, dan jumlah cepat; konsisten dengan grid dan dihitung ulang."""
+    kunci = KUNCI_SOAL_V4 if versi == VERSI_ISI_V4 else KUNCI_SOAL_V3
+    soal = _soal_periksa(isi["soal"], jumlah, kunci)
     if grid != _grid_dari_butir(soal):
         raise ValueError("soal tidak konsisten dengan grid")
     rata = _opsional_int(isi["rata_detik_soal"], cek_waktu_soal.BATAS_DETIK_SOAL, "rata_detik_soal")
@@ -292,24 +308,30 @@ def _periksa_v3(isi: dict, jumlah: int, grid: list) -> dict:
     cepat = _int(isi["jumlah_cepat"], 0, jumlah, "jumlah_cepat")
     if cepat != _jumlah_cepat(soal):
         raise ValueError("jumlah_cepat tidak konsisten")
-    return {"soal": soal, "rata_detik_soal": rata, "jumlah_cepat": cepat}
+    bersih = {"soal": soal, "rata_detik_soal": rata, "jumlah_cepat": cepat}
+    if versi == VERSI_ISI_V4:
+        bersih.update(v4.periksa_bagian(isi, soal))
+    return bersih
 
 
-def _soal_periksa(nilai, jumlah: int) -> list:
-    """Butir per nomor 1..jumlah berkunci `KUNCI_SOAL` persis dan bertipe ketat; ValueError bila tidak sah."""
+def _soal_periksa(nilai, jumlah: int, kunci: tuple) -> list:
+    """Butir per nomor 1..jumlah berkunci `kunci` persis dan bertipe ketat; ValueError bila tidak sah."""
     if type(nilai) is not list or len(nilai) != jumlah:
         raise ValueError("soal tidak sah")
-    return [_butir_periksa(butir, nomor) for nomor, butir in enumerate(nilai, start=1)]
+    return [_butir_periksa(butir, nomor, kunci) for nomor, butir in enumerate(nilai, start=1)]
 
 
-def _butir_periksa(butir, nomor: int) -> dict:
-    """Satu butir versi 3: dilewati berarti tanpa benar dan tanpa detik; jawaban berarti benar 0/1 (bool ditolak)."""
-    if type(butir) is not dict or set(butir) != set(KUNCI_SOAL):
+def _butir_periksa(butir, nomor: int, kunci: tuple) -> dict:
+    """Satu butir: dilewati berarti tanpa benar dan tanpa detik; jawaban berarti benar 0/1 (bool ditolak).
+
+    Butir versi 4 (`kunci` = `KUNCI_SOAL_V4`) ditambah `tingkat` dan `jenis` yang diperiksa di `peta_laporan_snapshot_v4`.
+    """
+    if type(butir) is not dict or set(butir) != set(kunci):
         raise ValueError("soal tidak sah")
     dijawab = butir["dijawab"]
     if type(dijawab) is not bool or _int(butir["nomor"], nomor, nomor, "nomor") != nomor:
         raise ValueError("soal tidak sah")
-    return {
+    bersih = {
         "nomor": nomor,
         "dijawab": dijawab,
         "benar": _benar_butir(butir["benar"], dijawab),
@@ -317,6 +339,9 @@ def _butir_periksa(butir, nomor: int) -> dict:
         "ganti": _int(butir["ganti"], 0, MAKS_GANTI, "ganti"),
         "materi": _materi_opsional(butir["materi"]),
     }
+    if kunci == KUNCI_SOAL_V4:
+        bersih.update(v4.periksa_butir(butir, bersih))
+    return bersih
 
 
 def _benar_butir(benar, dijawab: bool):
@@ -342,7 +367,7 @@ def _materi_opsional(nilai) -> Optional[str]:
 
 
 def _periksa_ukuran(bersih: dict) -> None:
-    """Isi versi 3 harus muat di kolom `peta_laporan.isi`, dihitung dari JSON yang disimpan toko."""
+    """Isi versi 3 dan 4 harus muat di kolom `peta_laporan.isi`, dihitung dari JSON yang disimpan toko."""
     if len(json.dumps(bersih, ensure_ascii=False, sort_keys=True)) > MAKS_KARAKTER_ISI:
         raise ValueError("isi laporan terlalu panjang")
 

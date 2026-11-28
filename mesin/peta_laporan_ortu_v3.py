@@ -13,6 +13,7 @@ import peta_v3_halaman1 as halaman1
 import peta_v3_halaman2 as halaman2
 import peta_v3_materi as materi
 import peta_v3_perilaku as perilaku
+import peta_v4_berpikir
 from peta_browser import SKRIP_CETAK
 
 KELAS_KARTU = "ortu-kartu-st ortu-peta-st ortu-peta-v3-st"
@@ -34,7 +35,7 @@ def _halaman_2(peta: dict, oleh_sistem: bool) -> str:
     isi = peta["isi"]
     kolom_kanan = (halaman2.bagian_rekomendasi(isi["kategori"]) + v1._catatan_bila_guru(peta, oleh_sistem)
                    + halaman2.catatan_kaki(isi))
-    return ('<div class="ortu-peta-v3-halaman2-st">' + halaman2.bagian_cara(isi)
+    return ('<div class="ortu-peta-v3-halaman2-st">' + peta_v4_berpikir.bagian_berpikir(isi) + halaman2.bagian_cara(isi)
             + '<div class="ortu-peta-v3-dua-st">' + halaman2.bagian_rumah(isi)
             + '<div class="ortu-peta-v3-kolom-st">' + kolom_kanan + "</div></div>"
             + halaman2.penutup() + "</div>")

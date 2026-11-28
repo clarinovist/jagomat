@@ -1,17 +1,21 @@
-"""Pembaca PROSES cek untuk snapshot laporan Peta (versi 2 dan 3): nomor soal, jawaban, benar, waktu, dan perilaku.
+"""Pembaca PROSES cek untuk snapshot laporan Peta (versi 2, 3, dan 4): nomor soal, jawaban, benar, waktu, dan perilaku.
 
 Pembaca MURNI SELECT pada koneksi pemanggil (DB belajar), dipakai jalur otomatis `peta_otomatis`. Kunci baris sama
 dengan `cek_ringkasan_admin`: id cek, id siswa, dan id akun dari sisi server; tidak cocok atau sesi hilang -> None.
 
 Keluaran hanya `KUNCI_PROSES`:
-- `soal`: urut nomor; tiap butir berkunci `KUNCI_SOAL`:
+- `soal`: urut nomor; tiap butir berkunci `KUNCI_SOAL` (versi 4):
   - `dijawab` = ada baris jawaban; `benar` = diagnosis.benar, None bila belum dinilai;
   - `detik` = jawaban.detik, None bila kosong (cek lama) atau dilewati; selain bilangan 0..BATAS, ValueError;
   - `ganti` = jumlah jawaban diganti (tabel aditif `cek_ganti_jawaban`; 0 bila tak ada);
-  - `materi` = nama topik awam dari template soal (pemetaan yang sama dengan ringkasan admin); None bila tak terpetakan.
+  - `materi` = nama topik awam dari template soal (pemetaan yang sama dengan ringkasan admin); None bila tak terpetakan;
+  - `tingkat` = tingkat berpikir 1..4 dari template (`peta_aspek`, DRAF); None bila di luar peta;
+  - `jenis` = jenis kesalahan awam (`peta_jenis_kesalahan`, DRAF) untuk jawaban salah yang sudah dinilai; None untuk
+    benar, dilewati, dan belum dinilai. Kode malrule dibaca dari tabel `malrule` lewat jawaban yang dipilih: hanya bila
+    tepat satu malrule soal itu cocok; selain itu kode None dan jenisnya konsep.
 - `durasi_detik`: sesi.selesai - sesi.mulai; None bila kosong, tak terbaca, atau negatif (tanpa perkiraan).
 Tanpa teks soal, penyajian, kunci, jawaban, alasan, kode diagnosis, dan id soal/sesi (id sesi soal hanya dipakai
-internal untuk mencocokkan `ganti`, tidak pernah keluar).
+internal untuk mencocokkan `ganti` dan malrule, tidak pernah keluar).
 """
 from __future__ import annotations
 
@@ -20,13 +24,18 @@ from typing import Optional
 import cek_gratis
 import cek_perilaku
 import cek_waktu_soal
+import peta_aspek
+import peta_jenis_kesalahan
 import topik_awam
 from cek_gratis_skor import periksa_id_akun, waktu_baku
 
 KUNCI_PROSES = ("soal", "durasi_detik")
-# Butir versi 2 (tanpa perilaku) dan butir versi 3 (lengkap). Pembangun menerima keduanya.
+# Butir versi 2 (tanpa perilaku), versi 3 (perilaku), dan versi 4 (+ tingkat dan jenis). Pembangun menerima ketiganya.
 KUNCI_SOAL_DASAR = ("nomor", "dijawab", "benar")
-KUNCI_SOAL = KUNCI_SOAL_DASAR + ("detik", "ganti", "materi")
+KUNCI_SOAL_V3 = KUNCI_SOAL_DASAR + ("detik", "ganti", "materi")
+KUNCI_SOAL_V4 = KUNCI_SOAL_V3 + ("tingkat", "jenis")
+# Keluaran pembaca ini adalah versi 4.
+KUNCI_SOAL = KUNCI_SOAL_V4
 
 # Kunci baris sama dengan `cek_ringkasan_admin._SQL_CEK`; hanya kolom yang dibutuhkan.
 _SQL_CEK = """SELECT sesi_id
@@ -44,6 +53,12 @@ _SQL_SOAL = """SELECT ss.id AS id, ss.nomor AS nomor, (j.id IS NOT NULL) AS dija
     LEFT JOIN diagnosis d ON d.jawaban_id = j.id
     WHERE ss.sesi_id = :sesi_id
     ORDER BY ss.nomor"""
+# Kode malrule untuk jawaban yang dipilih. `jawaban` hanya di JOIN (tidak keluar); hitungan dipegang Python.
+_SQL_KODE = """SELECT ss.id AS id, m.kode AS kode
+    FROM sesi_soal ss
+    JOIN jawaban j ON j.sesi_soal_id = ss.id
+    JOIN malrule m ON m.soal_id = ss.soal_id AND m.jawaban = j.jawaban
+    WHERE ss.sesi_id = :sesi_id"""
 
 
 def _id_sah(nilai) -> bool:
@@ -75,21 +90,41 @@ def _peta_materi() -> dict:
     return {template: topik_awam.nama(topik) for template, topik in cek_gratis._peta_template_ke_topik().items()}
 
 
-def _butir(baris, ganti: dict, materi: dict) -> dict:
+def _kode_malrule(kon, sesi_id: int) -> dict:
+    """sesi_soal id -> kode malrule bila TEPAT satu malrule soal itu cocok dengan jawabannya; selain itu tanpa entri."""
+    per_butir: dict = {}
+    for baris in kon.execute(_SQL_KODE, {"sesi_id": sesi_id}).fetchall():
+        per_butir.setdefault(baris["id"], []).append(baris["kode"])
+    return {butir: kodes[0] for butir, kodes in per_butir.items() if len(kodes) == 1}
+
+
+def _jenis(dijawab: bool, benar, kode, detik) -> Optional[str]:
+    """Jenis hanya untuk jawaban yang sudah dinilai dan salah; benar, dilewati, dan belum dinilai tanpa jenis."""
+    if not dijawab or benar != 0:
+        return None
+    return peta_jenis_kesalahan.jenis_kesalahan(kode, detik)
+
+
+def _butir(baris, ganti: dict, materi: dict, kode_butir: dict) -> dict:
+    detik = _detik_jawaban(baris["detik"])
+    dijawab = bool(baris["dijawab"])
     return {
         "nomor": baris["nomor"],
-        "dijawab": bool(baris["dijawab"]),
+        "dijawab": dijawab,
         "benar": baris["benar"],
-        "detik": _detik_jawaban(baris["detik"]),
+        "detik": detik,
         "ganti": ganti.get(baris["id"], 0),
         "materi": materi.get(baris["template_id"]),
+        "tingkat": peta_aspek.tingkat_untuk(baris["template_id"]),
+        "jenis": _jenis(dijawab, baris["benar"], kode_butir.get(baris["id"]), detik),
     }
 
 
 def _soal(kon, sesi_id: int) -> list:
     ganti = cek_perilaku.jumlah_ganti_per_sesi(kon, sesi_id)
     materi = _peta_materi()
-    return [_butir(baris, ganti, materi)
+    kode_butir = _kode_malrule(kon, sesi_id)
+    return [_butir(baris, ganti, materi, kode_butir)
             for baris in kon.execute(_SQL_SOAL, {"sesi_id": sesi_id}).fetchall()]
 
 

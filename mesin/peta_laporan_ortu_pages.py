@@ -33,6 +33,7 @@ BULAN = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustu
 _PEMISAH_PARAGRAF = re.compile(r"\n[ \t]*\n")
 VERSI_ISI_V2 = 2  # sama dengan `peta_laporan_snapshot.VERSI_ISI_V2` (tidak diimpor: renderer ini tetap murni)
 VERSI_ISI_V3 = 3  # sama dengan `peta_laporan_snapshot.VERSI_ISI_V3`
+VERSI_ISI_V4 = 4  # sama dengan `peta_laporan_snapshot.VERSI_ISI_V4`; renderer v4 belum ada, memakai renderer v3
 
 
 def _e(teks) -> str:
@@ -120,7 +121,7 @@ def blok_peta(peta) -> str:
     if peta is None:
         return ""
     versi = peta["isi"].get("versi")
-    if versi == VERSI_ISI_V3:
+    if versi in (VERSI_ISI_V3, VERSI_ISI_V4):
         import peta_laporan_ortu_v3
         return peta_laporan_ortu_v3.blok_peta_v3(peta)
     if versi == VERSI_ISI_V2:
