@@ -8,7 +8,7 @@ Gerbang `GURU_TUGAS_AKTIF` mati = semua rute periksa 404 identik. Urutan POST: l
 anak sudah selesai mengerjakan (409), token (403), isian sesuai soal (400), lalu tulis. Hanya guru pemilik yang bisa
 menulis tinjauan; komentar di-escape saat tampil dan dibatasi panjangnya saat masuk.
 
-Dipasang lewat dispatcher `guru_tugas_http` (hook satu baris) agar `web.py` tidak berubah. Lihat laporan D2a.
+Dipasang lewat dispatcher `guru_tugas_http` (hook satu baris); rute terdaftar di `web.AKSES_RUTE_GET/POST`.
 """
 from __future__ import annotations
 

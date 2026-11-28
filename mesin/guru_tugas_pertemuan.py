@@ -4,8 +4,8 @@ Tenggat otomatis = sehari sebelum pertemuan berikutnya pukul 15.00 WIB. Waktu di
 perubahan musim. Pertemuan berikutnya = `ke` terkecil yang lebih besar dan belum dibatalkan. Pertemuan terakhir tanpa
 tetangga tidak punya tenggat otomatis (None). Tenggat yang sudah lewat saat dihitung ditolak (ValueError).
 
-Pembuatan tugas dari form pertemuan BELUM tersambung: rute tugas (`guru_tugas_http`) memakai rantai guard privat
-(kepemilikan tertaut, tingkat anak, batas aktif, duplikat) yang belum bisa dipakai di sini tanpa refaktor. Lihat laporan.
+Pembuatan tugas dari form pertemuan memakai `guru_tugas_buat` (guard kepemilikan tertaut, tingkat anak, batas aktif,
+duplikat) lalu `tautkan` di sini; satu tugas per (pertemuan, anak).
 """
 
 from __future__ import annotations

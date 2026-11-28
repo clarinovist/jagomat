@@ -4,8 +4,7 @@ Urutan gerbang: sakelar PAKET_BELAJAR (mati = tidak dijawab), principal murid da
 tidak pernah dibaca untuk itu), tirai PIN (tertutup = halaman terkunci tanpa data anak). Kueri hanya dipetakan
 ke nilai sah lewat `pilih_dari_kueri`. Tidak ada penulisan DB.
 
-BELUM TERSAMBUNG: `web.py` belum memanggil `tangani_get` ini dan `AKSES_RUTE_GET` belum punya entri
-`/murid/paket/ganti`; sampai itu dipasang, rute ini tidak terjangkau.
+Dipasang di dispatcher murid `web.py` sesudah `kelas_murid_http` dan terdaftar di `AKSES_RUTE_GET`.
 """
 from __future__ import annotations
 
