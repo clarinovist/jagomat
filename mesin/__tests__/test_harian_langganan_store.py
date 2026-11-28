@@ -78,15 +78,15 @@ def test_rentang_nominal_tidak_beririsan_dengan_paket_coba_dan_antar_paket():
 
 def test_harga_paket_konstanta_server():
     assert h.PAKET["bulanan"].rupiah == 39000 and h.PAKET["bulanan"].bulan == 1
-    assert h.PAKET["tahunan"].rupiah == 349000 and h.PAKET["tahunan"].bulan == 12
+    assert h.PAKET["tahunan"].rupiah == 299000 and h.PAKET["tahunan"].bulan == 12
 
 
 # --- tagihan -------------------------------------------------------------------------
 
 def test_tagihan_nominal_dari_paket_dan_kode_unik(kon):
     t = pesan(kon, anak(kon), "tahunan", acak=lambda bebas: bebas[6])
-    assert (t["kode_unik"], t["nominal_transfer"], t["baru"]) == (7, 349007, True)
-    assert t["kedaluwarsa"] == "2026-11-24T03:00:00"
+    assert (t["kode_unik"], t["nominal_transfer"], t["baru"]) == (7, 299007, True)
+    assert t["kedaluwarsa"] == "2026-11-26T03:00:00"
 
 
 @pytest.mark.parametrize("paket", ["gratis", "", None, 39000, "BULANAN"])
@@ -129,7 +129,7 @@ def test_db_menolak_order_kedua_terbuka_walau_lewat_sql_langsung(kon):
 def test_kedaluwarsa_tanpa_bukti_boleh_tagihan_baru(kon):
     s = anak(kon)
     lama = pesan(kon, s)
-    baru = pesan(kon, s, waktu="2026-11-24T03:00:00")
+    baru = pesan(kon, s, waktu="2026-11-26T03:00:00")
     assert baru["baru"] and baru["order_id"] != lama["order_id"]
 
 
@@ -214,7 +214,7 @@ def test_bukti_setelah_jendela_ditolak(kon):
     s = anak(kon)
     pesan(kon, s)
     with pytest.raises(h.LanggananKonflik):
-        bukti(kon, s, waktu="2026-11-24T03:00:00")
+        bukti(kon, s, waktu="2026-11-26T03:00:00")
 
 
 # --- keputusan admin ----------------------------------------------------------------

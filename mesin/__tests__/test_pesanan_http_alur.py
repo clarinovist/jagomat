@@ -18,6 +18,7 @@ import cek_gratis_kit  # noqa: E402
 import funnel_pages  # noqa: E402
 import pesanan  # noqa: E402
 import pesanan_alur  # noqa: E402
+import pesanan_dasar  # noqa: E402
 import pesanan_kit  # noqa: E402
 import pesanan_pages  # noqa: E402
 from cek_http_kit import id_akun  # noqa: E402
@@ -262,7 +263,7 @@ def test_qr_404_setelah_lunas(bayar):
 
 def test_qr_404_setelah_kedaluwarsa_lokal(bayar, jam):
     _siapkan_order(bayar)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     _qr_404(bayar)
     assert bayar.provider.url_gambar == []
 
@@ -432,7 +433,7 @@ def test_ulang_saat_belum_diizinkan_tanpa_efek(bayar):
 
 def test_ulang_setelah_kedaluwarsa_order_sama_kunci_baru_dan_qr_baru(bayar, jam):
     order, trx1 = _siapkan_order(bayar)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     isi = _halaman(bayar)
     assert "Waktu pembayaran habis" in isi and f'action="{ULANG}"' in isi
     assert f'src="{QR}"' not in isi
@@ -449,7 +450,7 @@ def test_ulang_setelah_kedaluwarsa_order_sama_kunci_baru_dan_qr_baru(bayar, jam)
 
 def test_ulang_ganda_tidak_membuat_jendela_ketiga(bayar, jam):
     _siapkan_order(bayar)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert kirim(bayar, ULANG, AKUN_A)[0] == 303
     assert kirim(bayar, ULANG, AKUN_A)[0] == 303
     assert len(_jendela()) == 2 and bayar.provider.jumlah_create == 2
@@ -473,7 +474,7 @@ def test_ulang_dengan_receipt_ditolak_tanpa_efek(bayar, jam):
     order, trx = _siapkan_order(bayar)
     bayar.provider.status_data = lambda oid: settlement(oid, trx)
     _halaman(bayar)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     awal = keadaan_ledger()
     assert kirim(bayar, ULANG, AKUN_A)[0] == 303
     assert keadaan_ledger() == awal
@@ -482,7 +483,7 @@ def test_ulang_dengan_receipt_ditolak_tanpa_efek(bayar, jam):
 def test_sinyal_mati_transaksi_lama_tidak_membuka_jendela_baru(bayar, jam):
     """Jendela 2 tanpa transaksi (create gagal); provider masih melaporkan transaksi LAMA mati."""
     order, trx1 = _siapkan_order(bayar)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     bayar.provider.mode_create = "gagal"
     assert kirim(bayar, ULANG, AKUN_A)[0] == 303
     assert len(_jendela()) == 2
@@ -500,7 +501,7 @@ def test_sinyal_mati_transaksi_lama_tidak_membuka_jendela_baru(bayar, jam):
 def test_pembayaran_terlambat_transaksi_lama_tetap_dicatat_lunas(bayar, jam):
     """Uang nyata di transaksi jendela lama tidak boleh disaring."""
     order, trx1 = _siapkan_order(bayar)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     bayar.provider.mode_create = "gagal"
     kirim(bayar, ULANG, AKUN_A)
     bayar.provider.status_data = lambda oid: settlement(oid, trx1)

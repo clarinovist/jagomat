@@ -20,7 +20,7 @@ UKURAN = 120_000
 # Peta QRIS lunas pada SEKARANG; deposit berlaku 90 hari (sampai 2027-02-16T10:00:00).
 KINI = "2026-11-20T09:00:00"
 SESUDAH_UPLOAD = "2026-11-20T09:30:00"
-SESUDAH_JENDELA = "2026-11-21T09:00:00"           # tepat 24 jam sesudah KINI
+SESUDAH_JENDELA = "2026-11-23T09:00:00"           # tepat 72 jam sesudah KINI
 SESUDAH_DEPOSIT = "2027-02-17T00:00:00"
 
 

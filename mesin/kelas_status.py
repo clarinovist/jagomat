@@ -4,7 +4,7 @@ Status TIDAK disimpan; selalu diturunkan dari fakta dan waktu:
 
 * `aktif`        ada keputusan setuju (akses ada di `kelas_akses`);
 * `menunggu`     ada bukti belum diputuskan; TIDAK kedaluwarsa, admin tetap dapat memutuskan;
-* `kedaluwarsa`  jendela bayar (24 jam) lewat tanpa bukti menunggu; pembeli boleh membuat tagihan baru;
+* `kedaluwarsa`  jendela bayar (72 jam) lewat tanpa bukti menunggu; pembeli boleh membuat tagihan baru;
 * `dibatalkan`   pembeli membatalkan tagihan yang belum ada bukti selama jendela masih terbuka (lihat `kelas_catatan`);
 * `ditolak`      keputusan terakhir menolak dan jendela masih terbuka (boleh unggah ulang);
 * `belum_bayar`  jendela terbuka, belum ada bukti.

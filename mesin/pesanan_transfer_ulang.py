@@ -1,6 +1,6 @@
 """Jendela bayar ulang untuk jalur transfer rekening (domain, tanpa HTTP/env/berkas/jaringan).
 
-Saat jendela 24 jam habis TANPA bukti menunggu dan order belum lunas, guru boleh membuka jendela baru
+Saat jendela 72 jam habis TANPA bukti menunggu dan order belum lunas, guru boleh membuka jendela baru
 (maksimal `MAKS_JENDELA`, sama dengan Midtrans). Pembukaan memakai `pesanan_jendela.buka_jendela_ulang`
 (sumber kebenaran batas, kuota, receipt, bukti menunggu, lunas) sehingga jalur Midtrans tidak berubah;
 tambahan di sini hanya penyempitan khusus transfer:

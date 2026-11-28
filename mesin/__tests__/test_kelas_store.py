@@ -226,7 +226,7 @@ def test_tagihan_tidak_pernah_nol_atau_negatif_dan_rentang_tidak_tumpang_tindih_
         semua.append(tagih(kon_kelas, siswa, paket))
     assert all(t.rincian.nominal > 0 and t.total > t.rincian.nominal for t in semua)
     assert all(not (49_000 < t.total <= 49_999) and not (39_000 < t.total <= 39_999)
-               and not (349_000 < t.total <= 349_999) for t in semua)
+               and not (299_000 < t.total <= 299_999) for t in semua)
 
 
 # --- bacaan: tagihan_dari, tagihan_terbuka, berakhir_aktif -------------------------------------------

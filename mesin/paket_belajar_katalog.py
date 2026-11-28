@@ -8,7 +8,7 @@ Keputusan Pemilik 24 Nov 2026 (plan `docs/plan/2026-11-24-paket-belajar-bulanan.
 - Deposit Peta (Rp49.000) memotong bulan pertama sekali, untuk semua paket. Tidak ada diskon lain.
 
 Total transfer = nominal + kode unik 1..999, jadi semua nominal (termasuk produk lain: Peta Rp49.000,
-Latihan Harian Rp39.000 dan Rp349.000) harus berjarak lebih dari 999 satu sama lain; dijaga tes.
+Latihan Harian Rp39.000 dan Rp299.000) harus berjarak lebih dari 999 satu sama lain; dijaga tes.
 Model di bagian bawah adalah kontrak antara store, halaman, dan HTTP.
 """
 from __future__ import annotations

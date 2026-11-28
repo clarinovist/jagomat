@@ -315,7 +315,7 @@ def test_berkas_yang_sudah_dipakai_murid_lain_ditolak_dan_berkas_dibuang(dua):
 
 def test_unggah_setelah_jendela_habis_ditolak(dua, jam):
     buat(dua, dua.a)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert unggah(dua, dua.a)[0] == 409
     assert hitung()["kelas_bukti"] == 0 and semua_berkas(dua) == []
 
@@ -366,7 +366,7 @@ def test_setuju_halaman_aktif_sampai_tanggal_dan_boleh_perpanjang(dua):
 
 def test_kedaluwarsa_tanpa_bukti_boleh_tagihan_baru(dua, jam):
     buat(dua, dua.a)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert "Daftar paket ini" in teks(halaman(dua, dua.a))
     assert buat(dua, dua.a)[0] == 303 and hitung()["kelas_order"] == 2
 

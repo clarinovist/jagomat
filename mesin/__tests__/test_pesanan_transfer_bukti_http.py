@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_store  # noqa: E402
 import bukti_berkas  # noqa: E402
+import pesanan_dasar  # noqa: E402
 import pesanan_transfer  # noqa: E402
 import schema_transfer  # noqa: E402
 from bukti_kit import JPEG, PDF, PNG, TEKS_PALSU, bagian, bukti, multipart, sha256, tipe_konten  # noqa: E402
@@ -210,7 +211,7 @@ def test_tanpa_tagihan_ditolak_ramah(transfer):
 
 def test_jendela_bayar_tutup_ditolak_ramah(transfer, jam):
     siap_tagihan(transfer)
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     kode, isi, _t = kirim_bukti(transfer, JPEG)
     assert kode == 409 and "waktu" in isi.lower()
     _tanpa_efek(transfer)
@@ -334,7 +335,7 @@ def test_unggah_sukses_dan_semua_penolakan_dijawab_sekali(transfer):
 def test_unggah_ditolak_hambatan_dan_laju_dijawab_sekali(transfer, jam):
     siap_tagihan(transfer)
     tok = token(AKUN_A, "bukti")
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     _satu_respons(_mentah(transfer, bukti(tok, JPEG)), 409)
     mentah = [_mentah(transfer, bukti(tok, JPEG)) for _ in range(8)]
     assert all(jumlah_respons(m) <= 1 for m in mentah)

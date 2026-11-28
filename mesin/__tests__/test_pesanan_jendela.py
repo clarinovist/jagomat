@@ -12,8 +12,8 @@ from pesanan_kit import (AKUN_A, AKUN_B, SEKARANG, SESUDAH_KEDALUWARSA, buat, hi
                          ord_id, siapkan_db, snapshot_langganan, terapkan)
 
 PESAN_TOLAK = "jendela pembayaran tidak dapat dibuka ulang"
-SEPERTIGA_HARI = "2026-11-18T18:00:00"   # masih di dalam jendela #1 (kedaluwarsa 19 Nov 10:00)
-JENDELA_BARU = "2026-11-21T00:00:00"      # sesudah kedaluwarsa jendela #2 (20 Nov 10:00:01)
+SEPERTIGA_HARI = "2026-11-18T18:00:00"   # masih di dalam jendela #1 (kedaluwarsa 21 Nov 10:00)
+JENDELA_BARU = "2026-11-25T00:00:00"      # sesudah kedaluwarsa jendela #2 (24 Nov 10:00:01)
 
 
 @pytest.fixture
@@ -127,7 +127,7 @@ def test_buka_ulang_sukses_setelah_kedaluwarsa_order_id_tetap_sama(kon):
     hasil = buka_ulang(kon, order)
     assert hasil["baru"] is True and hasil["order_id"] == order["order_id"]
     assert hasil["urutan"] == 2 and hasil["dibuat"] == SESUDAH_KEDALUWARSA
-    assert hasil["kedaluwarsa"] == "2026-11-20T10:00:01"
+    assert hasil["kedaluwarsa"] == "2026-11-24T10:00:01"
     assert hasil["idempotency_key"] == pesanan_jendela.kunci_ulang(order["order_id"], 2)
     assert hasil["idempotency_key"] != order["idempotency_key"]
     assert 8 <= len(hasil["idempotency_key"]) <= 46
@@ -173,12 +173,12 @@ def test_ditolak_saat_jendela_masih_berlaku_dan_provider_belum_menyatakan_mati(k
 
 
 @pytest.mark.parametrize("mati", ["expire", "cancel", "deny"])
-def test_diizinkan_setelah_pengamatan_status_mati_walau_belum_24_jam(kon, mati):
+def test_diizinkan_setelah_pengamatan_status_mati_walau_belum_72_jam(kon, mati):
     order = buat(kon, 1)
     amati_mati(kon, order, 2, mati, "2026-11-18T12:00:00")
     hasil = buka_ulang(kon, order, sekarang="2026-11-18T13:00:00")
     assert hasil["urutan"] == 2 and hasil["baru"] is True
-    assert hasil["kedaluwarsa"] == "2026-11-19T13:00:00"
+    assert hasil["kedaluwarsa"] == "2026-11-21T13:00:00"
 
 
 def test_status_selain_kelas_mati_tidak_membuka(kon, db):
@@ -283,7 +283,7 @@ def test_jumlah_jendela_dibatasi_per_order(kon, db):
     waktu = SESUDAH_KEDALUWARSA
     for n in range(2, pesanan.MAKS_JENDELA + 1):
         assert buka_ulang(kon, order, 50 + n, sekarang=waktu)["urutan"] == n
-        waktu = pesanan_dasar.tambah_jam(waktu, 25)
+        waktu = pesanan_dasar.tambah_jam(waktu, pesanan_dasar.KEDALUWARSA_JAM + 1)
     sebelum = dump(db)
     with pytest.raises(pesanan.PesananBatasJendela) as galat:
         buka_ulang(kon, order, 99, sekarang=waktu)
@@ -348,7 +348,7 @@ def test_dua_order_berebut_slot_terakhir_berurutan_deterministik(kon, monkeypatc
     monkeypatch.setattr(pesanan_dasar, "KUOTA_ORDER", 1)
     satu = buat(kon, 1)
     dua = buat(kon, 2, sekarang=SESUDAH_KEDALUWARSA)
-    waktu = "2026-11-21T00:00:00"   # kedua order tanpa receipt dan kedaluwarsa
+    waktu = "2026-11-25T00:00:00"   # kedua order tanpa receipt dan kedaluwarsa
     assert pesanan_jendela.jumlah_aktif(kon, waktu) == 0
     assert buka_ulang(kon, satu, 50, sekarang=waktu)["urutan"] == 2
     with pytest.raises(pesanan.PesananKuotaHabis):
@@ -358,7 +358,7 @@ def test_dua_order_berebut_slot_terakhir_berurutan_deterministik(kon, monkeypatc
 
 def test_balapan_koneksi_pada_slot_terakhir_tidak_melampaui_kuota(db, monkeypatch):
     monkeypatch.setattr(pesanan_dasar, "KUOTA_ORDER", 1)
-    waktu = "2026-11-21T00:00:00"
+    waktu = "2026-11-25T00:00:00"
     with pesanan.buka(db, tulis_data=True) as k:
         satu = buat(k, 1)
         dua = buat(k, 2, sekarang=SESUDAH_KEDALUWARSA)

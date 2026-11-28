@@ -130,7 +130,7 @@ def test_pilih_tanpa_kartu_tidak_pecah():
 def test_tagihan_polos_memuat_harga_total_kode_unik_dan_jendela():
     teks = _teks(_tagih(_tagihan()))
     assert "Rp640.000" in teks and "Rp640.427" in teks and "427" in teks
-    assert "25 November 2026" in teks and "Bayar dalam 24 jam sejak tagihan dibuat." in teks
+    assert "25 November 2026" in teks and "Bayar dalam 72 jam sejak tagihan dibuat." in teks
 
 
 def test_tagihan_deposit_menunjukkan_potongan_tanpa_diskon():
