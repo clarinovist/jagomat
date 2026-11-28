@@ -116,6 +116,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/murid/paket/pilih", "murid"),  # Jalur B: pilih jadwal (exact); sakelar mati = jalur murid asing
     ("/murid/paket/ringkasan", "murid"),  # Jalur B: ringkasan sebelum bayar (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/terdaftar", "murid"),  # Jalur B: halaman sudah terdaftar (?kode=); sakelar mati = jalur murid asing
+    ("/murid/paket/ganti", "murid"),  # Lembar ganti ke Mini Class / jeda via admin (?tujuan=); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # hanya pemilik les; selain itu 404 identik rute tak dikenal
     ("/sesi/", "guru"),
     ("/lampiran/", "guru"),
@@ -841,6 +842,9 @@ class Penangan(BaseHTTPRequestHandler):
                 return
             import kelas_murid_http  # Paket Belajar 1 Bulan (di balik sakelar PAKET_BELAJAR); mati = False
             if kelas_murid_http.tangani_get(self, jalur, self.path):
+                return
+            import orang_tua_ganti_http  # lembar ganti paket lewat admin (PAKET_BELAJAR + tirai PIN); bukan rute = False
+            if orang_tua_ganti_http.tangani_get(self, jalur, self.path):
                 return
             import student_http
             student_http.tangani_get(self, jalur, self.path)
