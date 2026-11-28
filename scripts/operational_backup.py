@@ -32,7 +32,7 @@ MANIFEST = 'operational-manifest.json'
 CORE = tuple(admin_backup.BERKAS_WAJIB.values())
 # DB SQLite di /data yang boleh tidak ada; ditangkap bila ada, bukan bagian CORE.
 OPSIONAL = ('sakelar.db', 'kurikulum.db', 'cetakan.db', 'cetakan_ai.db', 'guru-pertemuan.db', 'guru-tautan.db',
-            'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db')
+            'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db')
 DIR_OPSIONAL = 'opsional'
 KEYS_V1 = {'version', 'id', 'cutoff', 'revision', 'image', 'coherence', 'files', 'directories', 'excluded'}
 ROOT_V1 = {'bundle', 'riset-separate.db', 'lampiran', MANIFEST}
@@ -268,6 +268,16 @@ def check_optional_schema(name, path):
         version, tables = _version_and_tables(path)
         if version != jadwal_private_bentuk.VERSI_SKEMA or not set(jadwal_private_bentuk.TABEL_SKEMA) <= tables:
             raise Ditolak('schema jadwal private tidak lengkap')
+    if name == 'guru-catatan.db':
+        import guru_catatan_bentuk
+        version, tables = _version_and_tables(path)
+        if version != guru_catatan_bentuk.VERSI_SKEMA or not set(guru_catatan_bentuk.TABEL_SKEMA) <= tables:
+            raise Ditolak('schema catatan guru tidak lengkap')
+    if name == 'tautan-ortu.db':
+        import tautan_ortu_bentuk
+        version, tables = _version_and_tables(path)
+        if version != tautan_ortu_bentuk.VERSI_SKEMA or not set(tautan_ortu_bentuk.TABEL_SKEMA) <= tables:
+            raise Ditolak('schema tautan orang tua tidak lengkap')
 
 
 def validate_optional(folder, names):

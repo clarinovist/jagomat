@@ -113,6 +113,9 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/murid/paket/tagihan", "murid"),  # Paket Belajar: halaman tagihan per kode (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/hapus", "murid"),  # Paket Belajar: konfirmasi hapus tagihan (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/kalender.ics", "murid"),  # Paket Belajar: unduh jadwal pertemuan anak (.ics); tanpa jadwal = 404 murid
+    ("/murid/paket/pilih", "murid"),  # Jalur B: pilih jadwal (exact); sakelar mati = jalur murid asing
+    ("/murid/paket/ringkasan", "murid"),  # Jalur B: ringkasan sebelum bayar (?kode=); sakelar mati = jalur murid asing
+    ("/murid/paket/terdaftar", "murid"),  # Jalur B: halaman sudah terdaftar (?kode=); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # hanya pemilik les; selain itu 404 identik rute tak dikenal
     ("/sesi/", "guru"),
     ("/lampiran/", "guru"),
@@ -167,6 +170,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/private/pola/setujui", "admin"),  # Jadwal Private pola: setujui (guru + tanggal; id dari tinjauan)
     ("/admin/kelas/private/pola/tolak", "admin"),  # Jadwal Private pola: tolak (id dari tinjauan)
     ("/admin/kelas/kode-anak", "admin"),  # 3b-5: kode anak (buat/ganti/cabut) di detail order Paket Belajar; token + cookie, tanpa sandi ulang
+    ("/admin/tautan-ortu/putar", "admin"),  # Tautan orang tua: putar tautan anak (tinjauan konfirmasi + token form terikat aksi); tanpa GET
     ("/admin/kurikulum/cp", "admin"),  # ubah pemetaan CP per grup; tinjauan bertanda tangan + sandi ulang
     ("/admin/kurikulum/cp/kembalikan", "admin"),  # kembalikan pemetaan CP ke bawaan kode (aksi dan tinjauan sendiri)
     ("/admin/kurikulum/label", "admin"),  # ubah label awam topik; tinjauan bertanda tangan + sandi ulang
@@ -795,6 +799,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import share_http
         if share_http.tangani_tautan_get(self, jalur):
+            return
+        import tautan_ortu_http  # `/ortu/<token>` tanpa login (sebelum palang); `/ortu` tetap alias guru
+        if tautan_ortu_http.tangani_get(self, jalur):
             return
         import parent_report_http
         if parent_report_http.tangani_get(self, jalur):

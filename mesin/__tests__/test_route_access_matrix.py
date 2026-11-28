@@ -26,7 +26,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import auth  # noqa: E402
+import daftar_anak_gate  # noqa: E402
 import database  # noqa: E402
+import tautan_ortu_dasar as dasar_ortu  # noqa: E402
+import tautan_ortu_laju as laju_ortu  # noqa: E402
+import tautan_ortu_token as tok_ortu  # noqa: E402
 import web  # noqa: E402
 from http_test_kit import (  # noqa: E402
     SANDI_GURU,
@@ -84,6 +88,9 @@ _PROBE_GET = {
     "/murid/paket/tagihan": "/murid/paket/tagihan?kode=mini",
     "/murid/paket/hapus": "/murid/paket/hapus?kode=mini",
     "/murid/paket/kalender.ics": "/murid/paket/kalender.ics",
+    "/murid/paket/pilih": "/murid/paket/pilih",
+    "/murid/paket/ringkasan": "/murid/paket/ringkasan?kode=mini",
+    "/murid/paket/terdaftar": "/murid/paket/terdaftar?kode=mini",
     "/lembaga": "/lembaga",
     "/guru/jadwal": "/guru/jadwal",
     "/guru/kelas": "/guru/kelas",
@@ -124,6 +131,7 @@ _PROBE_POST = {
     "/admin/kelas/penempatan": "/admin/kelas/penempatan",
     "/admin/kelas/penempatan/lepas": "/admin/kelas/penempatan/lepas",
     "/admin/kelas/kode-anak": "/admin/kelas/kode-anak",
+    "/admin/tautan-ortu/putar": "/admin/tautan-ortu/putar",
     "/admin/kelas/pertemuan": "/admin/kelas/pertemuan",
     "/admin/kelas/pertemuan/batal": "/admin/kelas/pertemuan/batal",
     "/admin/kelas/private/slot": "/admin/kelas/private/slot",
@@ -297,6 +305,12 @@ def test_tabel_akses_punya_probe():
     # Unduh jadwal anak (.ics): GET murid, tepat setelah konfirmasi hapus; tanpa entri POST.
     assert get["/murid/paket/kalender.ics"] == "murid" and "/murid/paket/kalender.ics" not in post
     assert urutan.index("/murid/paket/kalender.ics") == urutan.index("/murid/paket/hapus") + 1
+    # Jalur B Paket Belajar (pilih, ringkasan, terdaftar): GET murid, berurutan setelah kalender.ics.
+    for rute in ("/murid/paket/pilih", "/murid/paket/ringkasan", "/murid/paket/terdaftar"):
+        assert get[rute] == "murid"
+    assert urutan.index("/murid/paket/pilih") == urutan.index("/murid/paket/kalender.ics") + 1
+    # Putar tautan orang tua: POST admin di tabel POST, tanpa GET (halaman tombol belum dipasang).
+    assert post["/admin/tautan-ortu/putar"] == "admin" and "/admin/tautan-ortu/putar" not in get
     # Jadwal Private (orang tua): exact murid, tanpa entri GET; sakelar PAKET_BELAJAR mati = jalur murid asing.
     for rute in ("/murid/paket/jadwal-private/ajukan", "/murid/paket/jadwal-private/batal",
                  "/murid/paket/jadwal-private/pola", "/murid/paket/jadwal-private/pola/batal"):
@@ -505,3 +519,37 @@ def test_head_ditolak_eksplisit(server):
     assert kode == 405
     assert tajuk.get("Allow") == "GET, POST"
     assert isi == ""
+
+
+TOKEN_NGAWUR_A = "0" * 32 + "." + "0" * 32
+TOKEN_NGAWUR_B = "1" * 32 + "." + "f" * 32
+
+
+@pytest.fixture()
+def tautan_ortu_menyala(tmp_path, monkeypatch):
+    """Gerbang tautan orang tua menyala dan kunci server ada, supaya token ngawur sampai ke pemeriksaan MAC."""
+    laju_ortu._reset()
+    monkeypatch.setenv(tok_ortu.ENV_KUNCI, "ab" * 32)
+    monkeypatch.setenv(dasar_ortu.ENV_DB, str(tmp_path / "tautan-ortu.db"))
+    monkeypatch.setattr(daftar_anak_gate, "aktif", lambda: True)
+    yield
+    laju_ortu._reset()
+
+
+def test_ortu_token_ngawur_anonim_404_seragam_sebelum_palang(server, tautan_ortu_menyala):
+    """`/ortu/<token>` dijawab sebelum palang login: token ngawur = 404 yang sama, bukan 401 halaman masuk."""
+    kode_a, isi_a, _tajuk = _minta_mentah(server, "/ortu/" + TOKEN_NGAWUR_A)
+    kode_b, isi_b, _tajuk = _minta_mentah(server, "/ortu/" + TOKEN_NGAWUR_B)
+    acuan_kode, acuan_isi, _tajuk = server.minta("/rute-tidak-ada", auth=("guru", SANDI_GURU))
+    assert (kode_a, kode_b) == (404, 404)
+    assert isi_a == isi_b == acuan_isi and acuan_kode == 404
+    assert "perlu masuk" not in isi_a.lower()
+    assert NAMA_ANAK not in isi_a
+
+
+def test_alias_ortu_tetap_beranda_guru(server, tautan_ortu_menyala):
+    """`/ortu` tanpa token tetap alias lama beranda guru: guru berlogin dilayani, anonim 401 halaman masuk."""
+    kode_anonim, isi_anonim, _tajuk = _minta_mentah(server, "/ortu")
+    assert kode_anonim == 401 and "perlu masuk" in isi_anonim.lower()
+    kode_guru, _isi, _tajuk = server.minta("/ortu", auth=("guru", SANDI_GURU))
+    assert kode_guru == 200

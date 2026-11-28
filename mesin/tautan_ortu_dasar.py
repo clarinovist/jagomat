@@ -19,10 +19,10 @@ from pathlib import Path
 from typing import Iterator, Optional
 
 import tautan_ortu_token as tok
+from tautan_ortu_bentuk import NAMA_BERKAS, VERSI_SKEMA
 
 ENV_DB = "TAUTAN_ORTU_DB"
-BERKAS_BAWAAN = "/data/tautan-ortu.db"
-VERSI_SKEMA = 1
+BERKAS_BAWAAN = "/data/" + NAMA_BERKAS
 IZIN_BERKAS = 0o600
 TIMEOUT_DETIK = 5.0
 FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
