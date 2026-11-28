@@ -9,6 +9,7 @@ import re
 import pytest
 
 import kelas_langkah as langkah
+import kelas_private_pages as priv
 from kelas_alur_kit import buat_guru, buat_kelompok, lunaskan, siapkan_jadwal
 from kelas_http_kit import buat, buat_dan_unggah, buat_murid, jam, kidup, kmati, minta_mentah, server  # noqa: F401
 
@@ -63,3 +64,17 @@ def test_daftar_paket_dengan_kartu_pilih_jadwal_menampilkan_langkah_tiga(siap):
 def test_daftar_paket_tanpa_kartu_pilih_jadwal_tanpa_penanda(siap):
     kode, isi, _ = minta_mentah(siap, M, siap.a.akun)
     assert kode == 200 and "Langkah 3 dari 4" not in teks(isi)
+
+
+def test_kartu_pola_private_menandai_langkah_tiga():
+    isi = priv.kartu_pola(None, lambda aksi: "t")
+    assert "Langkah 3 dari 4 · Jadwal" in teks(isi)
+    assert '<li aria-current="step">3 Jadwal</li>' in isi
+
+
+def test_daftar_paket_private_belum_terjadwal_menampilkan_langkah_tiga(siap):
+    order_id = buat_dan_unggah(siap, siap.a, "private")
+    lunaskan(order_id)
+    kode, isi, _ = minta_mentah(siap, M, siap.a.akun)
+    assert kode == 200 and "Hari (pilih 2)" in teks(isi)
+    assert "Langkah 3 dari 4 · Jadwal" in teks(isi)

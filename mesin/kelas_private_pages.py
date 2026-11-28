@@ -13,6 +13,7 @@ import jadwal_private_dasar as dsr
 import paket_belajar_katalog as katalog
 from jadwal_private_baca import SlotTerbuka, StatusPengajuan
 from jadwal_private_pola_aturan import NAMA_HARI, Pola, teks_pola
+import kelas_langkah as langkah
 from kelas_pages import RUTE
 from pesanan_transfer_pages import waktu_wib
 
@@ -157,7 +158,8 @@ def _form_pola(token_untuk: TokenUntuk) -> str:
 
 def kartu_pola(terakhir: Optional[Pola], token_untuk: TokenUntuk,
                lama: Optional[StatusPengajuan] = None) -> str:
-    """Kartu 'Jadwal Private' pola: pengantar, kabar pilihan (pola dan slot lama), lalu form (tanpa JS)."""
-    isi = (f"<h2>{_e(COPY_JUDUL)}</h2>{_p(_ritme())}{_p(COPY_POLA_PENGANTAR)}"
+    """Kartu 'Jadwal Private' pola: penanda Langkah 3, pengantar, kabar pilihan (pola dan slot lama), lalu form (tanpa JS)."""
+    isi = (langkah.penanda_langkah(langkah.JADWAL)
+           + f"<h2>{_e(COPY_JUDUL)}</h2>{_p(_ritme())}{_p(COPY_POLA_PENGANTAR)}"
            f"{_kabar_lama(lama, token_untuk)}{_kabar_pola(terakhir, token_untuk)}{_form_pola(token_untuk)}")
     return f'<section class="lg-kartu">{isi}</section>'
