@@ -35,6 +35,7 @@ from orang_tua_style import GAYA_ORTU, RUTE
 from parent_report_page import GAYA_LO
 from peta_style_laporan_v2 import GAYA_PETA_V2
 from peta_style_laporan_v3 import GAYA_PETA_V3
+from peta_style_laporan_v4 import GAYA_PETA_V4
 from playful_style import GAYA_CERIA
 from purna import VOUCHER_AKTIF
 from style_stitch import gaya_stitch
@@ -153,7 +154,7 @@ def _kepala() -> str:
 
 def _dokumen(badan: str, ceria: bool = False) -> bytes:
     css = (gaya_stitch() + GAYA_FUNNEL + GAYA_LO + GAYA_ORTU + GAYA_PETA_V2 + GAYA_PETA_V3
-           + (GAYA_CERIA if ceria else ""))
+           + GAYA_PETA_V4 + (GAYA_CERIA if ceria else ""))
     topbar = topbar_murid(aksi_topbar("/murid", "Kembali", PANAH_KEMBALI))
     return (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'

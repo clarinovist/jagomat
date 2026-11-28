@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -369,12 +370,14 @@ def test_jalur_otomatis_v4_dan_isi_tersimpan_sama_dengan_bangun(kon):
 
 # --- renderer: versi 4 memakai renderer v3 dan bagian tambahan tidak terbaca ---------------------
 
-def test_renderer_v4_sama_byte_dengan_proyeksi_v3_tanpa_kunci_tambahan():
+def test_renderer_v4_sama_byte_dengan_proyeksi_v3_kecuali_bungkus_bagian_versi_empat():
+    # Bagian versi 4 (aspek dan jenis kesalahan) hanya satu bungkus di halaman 2; tanpa bungkus, halaman sama dengan v3.
     isi = _isi_v4()
     proyeksi = {k: isi[k] for k in snap.KUNCI_ISI[snap.VERSI_ISI_V3]}
     proyeksi["soal"] = [{k: b[k] for k in crp.KUNCI_SOAL_V3} for b in isi["soal"]]
     proyeksi["versi"] = snap.VERSI_ISI_V3
-    assert _html(isi) == _html(proyeksi)
+    tanpa_bungkus = re.sub(r'<div class="ortu-peta-v4-berpikir-st[^"]*">.*?</div>', "", _html(isi), flags=re.S)
+    assert tanpa_bungkus == _html(proyeksi)
 
 
 # --- mutasi guard baru -------------------------------------------------------------------------
