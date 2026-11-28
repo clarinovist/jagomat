@@ -9,8 +9,8 @@ Keluaran hanya `KUNCI_PROSES`:
   - `detik` = jawaban.detik, None bila kosong (cek lama) atau dilewati; selain bilangan 0..BATAS, ValueError;
   - `ganti` = jumlah jawaban diganti (tabel aditif `cek_ganti_jawaban`; 0 bila tak ada);
   - `materi` = nama topik awam dari template soal (pemetaan yang sama dengan ringkasan admin); None bila tak terpetakan;
-  - `tingkat` = tingkat berpikir 1..4 dari template (`peta_aspek`, DRAF); None bila di luar peta;
-  - `jenis` = jenis kesalahan awam (`peta_jenis_kesalahan`, DRAF) untuk jawaban salah yang sudah dinilai; None untuk
+  - `tingkat` = tingkat berpikir 1..4 dari template (`peta_aspek`); None bila di luar peta;
+  - `jenis` = jenis kesalahan awam (`peta_jenis_kesalahan`) untuk jawaban salah yang sudah dinilai; None untuk
     benar, dilewati, dan belum dinilai. Kode malrule dibaca dari tabel `malrule` lewat jawaban yang dipilih: hanya bila
     tepat satu malrule soal itu cocok; selain itu kode None dan jenisnya konsep.
 - `durasi_detik`: sesi.selesai - sesi.mulai; None bila kosong, tak terbaca, atau negatif (tanpa perkiraan).

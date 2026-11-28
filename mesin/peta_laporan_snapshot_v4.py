@@ -1,4 +1,4 @@
-"""Bagian versi 4 laporan Peta: "Aspek berpikir" dan "Jenis kesalahan" (DRAF, menunggu persetujuan Pemilik).
+"""Bagian versi 4 laporan Peta: "Aspek berpikir" dan "Jenis kesalahan" (isi disetujui Pemilik, 29 Nov 2026).
 
 Isi versi 4 = isi versi 3 ditambah `aspek` (empat tingkat berpikir: benar dan total per tingkat) dan `kesalahan`
 (empat jenis kesalahan: jumlah dan nomor soal). Keduanya DIHITUNG ULANG dari butir soal saat diperiksa, jadi tidak bisa

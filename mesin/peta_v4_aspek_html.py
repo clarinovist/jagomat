@@ -1,4 +1,4 @@
-"""Kartu "Aspek berpikir" laporan Peta versi 4 (DRAF): empat tingkat dari Menalar ke Mengingat, benar dan total per tingkat.
+"""Kartu "Aspek berpikir" laporan Peta versi 4: empat tingkat dari Menalar ke Mengingat, benar dan total per tingkat.
 
 Angka datang dari `aspek` isi versi 4 yang sudah diperiksa ulang di snapshot. Nama tingkat dibaca dari
 `peta_aspek.NAMA_TINGKAT` saat render, tidak disalin. Kalimat "Artinya" deterministik: tingkat dengan rasio tertinggi dan

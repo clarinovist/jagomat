@@ -1,4 +1,4 @@
-"""Kelas warna `<meter>` laporan Peta versi 4 (DRAF): rendah koral, sedang amber, tinggi hijau.
+"""Kelas warna `<meter>` laporan Peta versi 4: rendah koral, sedang amber, tinggi hijau.
 
 Ambang memakai `peta_v3_aturan.status_materi` (rasio tepat dengan `Fraction`: >= AMBANG_KUAT tinggi, <= AMBANG_PERLU
 rendah, di antaranya sedang), jadi warna selalu sejalan dengan label status. Pemanggil wajib menjaga total >= 1;

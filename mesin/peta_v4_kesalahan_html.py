@@ -1,4 +1,4 @@
-"""Kartu "Jenis kesalahan" laporan Peta versi 4 (DRAF): empat jenis awam dengan jumlah dan nomor soal dari `kesalahan`.
+"""Kartu "Jenis kesalahan" laporan Peta versi 4: empat jenis awam dengan jumlah dan nomor soal dari `kesalahan`.
 
 Label dibaca dari `peta_jenis_kesalahan.LABEL_JENIS_KESALAHAN` saat render. Keterangan per jenis tanpa kode diagnosis.
 Segmen tumpuk digambar sebagai SVG dengan atribut lebar (tanpa `style=`); warnanya lewat kelas di

@@ -4,7 +4,7 @@
 diduplikasi) menjadi isi laporan versi 1. Dengan `proses` (pembaca `cek_ringkasan_proses`) hasilnya versi 2: tambahan
 grid benar/salah per nomor, jumlah dilewati, dan perkiraan waktu. Bila proses memuat detik jawaban (cek baru), hasilnya
 versi 3: tambahan daftar `soal` per nomor (benar, detik, jumlah ganti, materi), rata-rata detik soal, dan jumlah jawaban
-salah yang terlalu cepat. Butir berkunci `KUNCI_SOAL_V4` menghasilkan versi 4 (DRAF): tambahan aspek berpikir dan jenis
+salah yang terlalu cepat. Butir berkunci `KUNCI_SOAL_V4` menghasilkan versi 4: tambahan aspek berpikir dan jenis
 kesalahan dari `peta_laporan_snapshot_v4`. Hanya bahan `ada` dengan data per materi yang diterima; selain itu ValueError
 (tidak ada penebakan). Isi TANPA nama anak, kontak, teks soal, jawaban, kunci, kode diagnosis/malrule/alasan, id sesi/soal/
 sesi soal, nama Guru, peringkat, Tantangan/Resep/Lencana, status/bahan/hari_tersisa, atau jam selesai.
