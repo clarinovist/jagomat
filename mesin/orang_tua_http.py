@@ -115,14 +115,31 @@ def _tampilkan(penangan, kon, ctx: _Konteks, *, kabar: str = "", galat: str = ""
     if ada_pin and not ctx.terbuka():
         _kirim(penangan, halaman.halaman_pin(), kode)
         return
-    data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id)
-    tautan = paket_belajar_gate.aktif()
-    isi = halaman.halaman_isi(data, ada_pin, kabar=kabar, galat=galat, tautan_paket=tautan,
-                              masa_paket=_masa_paket(ctx) if tautan else (),
-                              tagihan_paket=_tagihan_paket(ctx) if tautan else (),
-                              kartu_kode=_kartu_kode(ctx, ada_pin), guru=_guru_anak(kon, ctx),
-                              harga_kelas=_harga_kelas() if tautan else {})
+    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat, kartu_kode=_kartu_kode(ctx, ada_pin))
     _kirim(penangan, isi, kode)
+
+
+BLOK_PIN_TANPA_SESI = halaman._blok_pin(False, False)  # blok PIN yang disisipkan halaman_isi bila ada_pin=False
+
+
+def konteks_tautan(id_akun: str, siswa_id: int) -> _Konteks:
+    """Konteks tanpa sesi untuk halaman tautan orang tua: tanpa token, jadi tirai tidak pernah terbuka."""
+    return _Konteks(id_akun, siswa_id, None)
+
+
+def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: str = "", kartu_kode: str = "",
+                baca_saja: bool = False) -> bytes:
+    """Isi halaman orang tua untuk satu anak. Dipakai halaman murid (`_tampilkan`) dan halaman tautan tanpa login.
+
+    `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger.
+    """
+    data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
+    tautan = paket_belajar_gate.aktif()
+    return halaman.halaman_isi(data, ada_pin, kabar=kabar, galat=galat, tautan_paket=tautan,
+                               masa_paket=_masa_paket(ctx) if tautan else (),
+                               tagihan_paket=_tagihan_paket(ctx) if tautan else (),
+                               kartu_kode=kartu_kode, guru=_guru_anak(kon, ctx),
+                               harga_kelas=_harga_kelas() if tautan else {})
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:

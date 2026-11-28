@@ -186,16 +186,21 @@ def _terbitkan_bila_lunas(kon, id_akun: str, siswa_id: int, status: Optional[str
     peta_otomatis.pastikan_untuk_siswa(kon, id_akun, siswa_id, sekarang)
 
 
-def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None) -> DataOrangTua:
+def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, *,
+              baca_saja: bool = False) -> DataOrangTua:
     """Isi halaman untuk anak sesi ini; `kon` ber-row_factory Row (database.buka).
 
     `kon` harus koneksi tulis: cek yang sudah dikumpulkan tetapi belum bernilai dinilai dulu. Order sudah lunas
     memicu penerbitan laporan Peta otomatis sebelum laporan dan purna dibaca.
+    `baca_saja=True` (halaman tautan tanpa login) melewati kedua penulisan itu: tanpa penilaian dan tanpa
+    penerbitan Peta otomatis. Laporan Peta yang belum pernah terbit tidak diterbitkan lewat jalur ini.
     """
     import harian_http  # F4: ringkasan Latihan Harian; None bila sakelar LATIHAN_HARIAN mati
-    _nilai_bila_sudah_kumpul(kon, id_akun, siswa_id, sekarang)
+    if not baca_saja:
+        _nilai_bila_sudah_kumpul(kon, id_akun, siswa_id, sekarang)
     status = status_pesanan(id_akun, siswa_id, sekarang)
-    _terbitkan_bila_lunas(kon, id_akun, siswa_id, status, sekarang)
+    if not baca_saja:
+        _terbitkan_bila_lunas(kon, id_akun, siswa_id, status, sekarang)
     return DataOrangTua(
         nama_anak=_nama_anak(kon, siswa_id),
         hasil_cek=cek_gratis.hasil_siswa(kon, id_akun, siswa_id),
