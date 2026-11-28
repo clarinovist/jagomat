@@ -46,7 +46,7 @@ def test_setelah_ubah_sumber_waktu_dan_riwayat_terbaru(tmp_path):
 
 def test_latihan_harian_dibaca_dari_katalog_harian(tmp_path):
     tampilan = baca.muat(siapkan_db_harga(tmp_path))
-    assert {(b.kode, b.rupiah) for b in tampilan.harian} == {("bulanan", 39_000), ("tahunan", 349_000)}
+    assert {(b.kode, b.rupiah) for b in tampilan.harian} == {("bulanan", 39_000), ("tahunan", 299_000)}
 
 
 def test_skema_rusak_melempar_value_error(tmp_path):

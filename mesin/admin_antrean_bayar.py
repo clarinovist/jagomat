@@ -46,7 +46,7 @@ def kelas_menunggu(path_admin) -> Tuple[menunggu.TransferMenunggu, ...]:
 
 
 def belum_bayar(path_admin, sekarang_iso: str) -> int:
-    """Order tiga jalur yang sudah dibuat tetapi belum ada bukti transfer, jendela 24 jam belum lewat; galat baca = 0.
+    """Order tiga jalur yang sudah dibuat tetapi belum ada bukti transfer, jendela 72 jam belum lewat; galat baca = 0.
 
     Sumbernya pembaca "Semua pembayaran" (status turunan yang sama, jadi order kedaluwarsa tidak ikut), terbatas pada
     order terbaru per jalur. Hanya angka: tanpa nama anak atau kontak.

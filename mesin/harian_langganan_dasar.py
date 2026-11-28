@@ -57,7 +57,7 @@ class Paket:
 
 _DAFTAR_PAKET = (
     Paket(PAKET_BULANAN, "Bulanan", 39000, 1),
-    Paket(PAKET_TAHUNAN, "Tahunan", 349000, 12),
+    Paket(PAKET_TAHUNAN, "Tahunan", 299000, 12),
 )
 PAKET = MappingProxyType({p.kode: p for p in _DAFTAR_PAKET})
 

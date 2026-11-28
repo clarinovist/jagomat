@@ -7,7 +7,7 @@ import kelas_dasar as kd
 import paket_belajar_katalog as k
 
 RENTANG_KODE = 999
-HARGA_PRODUK_LAIN = (49_000, 39_000, 349_000)  # Peta (+kode 1..999), Latihan Harian bulanan, tahunan
+HARGA_PRODUK_LAIN = (49_000, 39_000, 299_000)  # Peta (+kode 1..999), Latihan Harian bulanan, tahunan
 DEPOSIT_PETA = 49_000
 PAKET_DAN_POTONGAN = tuple(itertools.product((k.KODE_PRIVATE, k.KODE_MINI), (0, DEPOSIT_PETA)))
 

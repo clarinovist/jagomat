@@ -31,8 +31,8 @@ def _ulang(kon, order, n=50, *, akun=AKUN_A, sekarang=SESUDAH_KEDALUWARSA):
 
 
 def _waktu(urutan):
-    """Waktu 1 jam sesudah jendela ke-`urutan` kedaluwarsa (jendela masing-masing 24 jam dari SEKARANG)."""
-    return pesanan_dasar.tambah_jam(SEKARANG, 24 * urutan + 1)
+    """Waktu 1 jam sesudah jendela ke-`urutan` kedaluwarsa (jendela masing-masing 72 jam dari SEKARANG)."""
+    return pesanan_dasar.tambah_jam(SEKARANG, pesanan_dasar.KEDALUWARSA_JAM * urutan + 1)
 
 
 def _tampil(kon, order, sekarang=SESUDAH_KEDALUWARSA, akun=AKUN_A):

@@ -49,14 +49,14 @@ def _maskot(html: str) -> int:
 def test_pilih_paket_dua_form_native_dengan_teks_tombol_lama():
     html = _halaman(_gratis())
     assert html.count('action="/murid/langganan/buat"') == 2 and html.count("<form") == 2
-    assert "Pilih Bulanan Rp39.000" in html and "Pilih Tahunan Rp349.000" in html
+    assert "Pilih Bulanan Rp39.000" in html and "Pilih Tahunan Rp299.000" in html
     assert 'value="tok.harian_buat:bulanan"' in html and 'value="tok.harian_buat:tahunan"' in html
     assert html.count('<button type="submit"') == 2 and "Pilih yang cocok ya, Ayah/Bunda!" in html
 
 
 def test_pilih_paket_tahunan_paling_hemat_dihitung_dari_paket():
     teks = _teks(_halaman(_gratis()))
-    assert "Paling hemat" in teks and "Setara sekitar Rp29.000/bulan" in teks and "Hemat Rp119.000" in teks
+    assert "Paling hemat" in teks and "Setara sekitar Rp25.000/bulan" in teks and "Hemat Rp169.000" in teks
     assert teks.count("Paling hemat") == 1 and teks.count("Hemat Rp") == 1
 
 
@@ -68,7 +68,7 @@ def test_hemat_dan_setara_bukan_angka_tulis_tangan(monkeypatch):
     monkeypatch.setattr(dasar, "PAKET", paket)
     teks = _teks(_halaman(_gratis()))
     assert "Hemat Rp120.000" in teks and "Setara sekitar Rp40.000/bulan" in teks
-    assert "Rp119.000" not in teks and "Rp29.000" not in teks
+    assert "Rp169.000" not in teks and "Rp25.000" not in teks
     assert "Pilih Tahunan Rp480.000" in teks
 
 
@@ -83,13 +83,13 @@ def test_tanpa_hemat_stiker_dan_angka_hemat_disembunyikan(monkeypatch, harga_tah
 
 def test_hitung_hemat_membulatkan_setara_ke_ribuan():
     tahunan = dasar.PAKET["tahunan"]
-    assert halaman.hitung_hemat(tahunan) == (29000, 119000)
+    assert halaman.hitung_hemat(tahunan) == (25000, 169000)
     assert halaman.hitung_hemat(dasar.PAKET["bulanan"]) is None
 
 
 def test_perpanjang_mengganti_teks_tombol_dan_hanya_satu_maskot():
     html = _halaman(_aktif())
-    assert "Perpanjang Bulanan Rp39.000" in html and "Perpanjang Tahunan Rp349.000" in html
+    assert "Perpanjang Bulanan Rp39.000" in html and "Perpanjang Tahunan Rp299.000" in html
     assert "Pilih Bulanan" not in html and _maskot(html) == 1  # hero aktif; "menunjuk" tidak ikut
 
 

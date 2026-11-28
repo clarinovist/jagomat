@@ -107,7 +107,7 @@ def test_pita_memakai_kandidat_bukan_harga_basi_di_harga_lain():
 
 def test_deposit_private_sama_dengan_harian_tahunan_ditolak():
     with pytest.raises(ValueError, match="beririsan"):
-        hv.validasi_harga("private", 398_000, LAIN_PRIVATE)
+        hv.validasi_harga("private", 348_000, LAIN_PRIVATE)
 
 
 def test_batas_atas_aturan_murni_dengan_kode_unik():
@@ -125,5 +125,5 @@ def test_himpunan_nominal_harga_awal_sesuai_turunan():
     entri = hv.nominal_per_modul(dict(harga.HARGA_AWAL))
     assert {nominal for _, _, nominal in entri} == {
         640_000, 591_000, 187_500, 138_500, 225_000, 176_000, 262_500, 213_500,
-        300_000, 251_000, 49_000, 39_000, 349_000,
+        300_000, 251_000, 49_000, 39_000, 299_000,
     }

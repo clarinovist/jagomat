@@ -29,7 +29,7 @@ def _kirim_ulang(server, akun=AKUN_A, **kw):
 
 
 def _kedaluwarsakan(jam):
-    jam.maju_jam(25)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
 
 
 def _jendela():

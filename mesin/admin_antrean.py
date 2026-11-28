@@ -38,7 +38,7 @@ JALUR_BELUM_DITEMPATKAN = kelas_admin_pages.RUTE
 KALIMAT_BELUM_DITEMPATKAN = ("Sudah bayar dan disetujui, tetapi jadwal belum ada. Buka Paket belajar, tempatkan anak ke kelompok atau "
                             "jadwalkan Private, atau hubungi orang tua bila jadwalnya perlu dicocokkan.")
 KALIMAT_BELUM_BAYAR = ("Peta Kemampuan, Latihan Harian, atau Paket Belajar yang sudah dipesan tetapi belum ada bukti "
-                       "transfer (jendela 24 jam belum lewat). Belum perlu diperiksa; hubungi orang tua bila lama menggantung.")
+                       "transfer (jendela 72 jam belum lewat). Belum perlu diperiksa; hubungi orang tua bila lama menggantung.")
 PERINGKAT_TINGKAT = {"mendesak": 0, "penting": 1, "tinjau": 2}
 CATATAN_TANPA_LOGIN = ("Normal: anak masuk lewat QR atau tautan HP dari guru. "
                        "Buka daftar hanya bila perlu membuat login.")

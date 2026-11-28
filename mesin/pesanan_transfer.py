@@ -5,7 +5,7 @@ metadata bukti (isi berkas disimpan pemanggil di luar DB). Semua tulis lewat
 `pesanan_dasar.tulis` (`BEGIN IMMEDIATE`), append-only (`schema_transfer`), tanpa
 menyentuh `pesanan_receipt`/`pesanan_pengamatan` dan jalur Midtrans.
 
-Aturan jendela bayar (24 jam, `pesanan_jendela`):
+Aturan jendela bayar (72 jam, `pesanan_jendela`):
 
 * Tagihan (kode unik + nominal) dibuat PER JENDELA; jendela yang dibuka ulang lewat
   `buka_jendela_ulang` memerlukan tagihan baru.

@@ -41,11 +41,11 @@ def test_nominal_mengikuti_konstanta_modul_bukan_input(kon, monkeypatch):
     assert buat(kon, 1)["rupiah"] == 51000
 
 
-def test_order_berisi_atribut_tetap_dan_kedaluwarsa_24_jam(kon):
+def test_order_berisi_atribut_tetap_dan_kedaluwarsa_72_jam(kon):
     order = buat(kon, 1)
     assert (order["currency"], order["provider"], order["channel"]) == ("IDR", "midtrans", "qris")
     assert order["merchant"] == MERCHANT
-    assert order["dibuat"] == SEKARANG and order["kedaluwarsa"] == "2026-11-19T10:00:00"
+    assert order["dibuat"] == SEKARANG and order["kedaluwarsa"] == "2026-11-21T10:00:00"
     assert order["order_id"].startswith("ord_") and len(order["order_id"]) == 36
     assert order["idempotency_key"] == "ord-" + order["order_id"][4:]
     assert 8 <= len(order["idempotency_key"]) <= 46
