@@ -31,6 +31,7 @@ import kelas_store
 import laju_masuk
 import orang_tua_data
 import orang_tua_guru
+import orang_tua_kartu_les_baca as kartu_les_baca
 import orang_tua_pages as halaman
 import orang_tua_tautan_http as tautan_kode
 import paket_belajar_gate
@@ -131,7 +132,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                 baca_saja: bool = False) -> bytes:
     """Isi halaman orang tua untuk satu anak. Dipakai halaman murid (`_tampilkan`) dan halaman tautan tanpa login.
 
-    `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger.
+    `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger. Tombol lewat admin
+    (rute berlogin baru) hanya di akun murid (`pilihan_lain`).
     """
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
     tautan = paket_belajar_gate.aktif()
@@ -139,7 +141,20 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                masa_paket=_masa_paket(ctx) if tautan else (),
                                tagihan_paket=_tagihan_paket(ctx) if tautan else (),
                                kartu_kode=kartu_kode, guru=_guru_anak(kon, ctx),
-                               harga_kelas=_harga_kelas() if tautan else {})
+                               harga_kelas=_harga_kelas() if tautan else {},
+                               les=_les_anak(ctx) if tautan else None,
+                               catatan=_catatan_anak(ctx) if tautan else None,
+                               pilihan_lain=not baca_saja)
+
+
+def _les_anak(ctx: _Konteks):
+    """Kartu les dari jadwal anak (baca-saja, anak dari sesi/token). Galat baca = None (tanpa kartu)."""
+    return kartu_les_baca.baca(ctx.id_akun, ctx.siswa_id, alur.waktu_sekarang())
+
+
+def _catatan_anak(ctx: _Konteks):
+    """Catatan les terkirim terbaru untuk anak ini (baca-saja). Galat catatan = None (tanpa kartu)."""
+    return kartu_les_baca.baca_catatan(ctx.siswa_id)
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:

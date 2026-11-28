@@ -21,6 +21,7 @@ import guru_tugas_aturan
 import harian_langganan_pages
 import harian_pages
 import kelas_pages
+import orang_tua_kartu_les as kartu_les
 import paket_belajar_katalog as katalog
 import playful_components as C
 import parent_report_page
@@ -43,7 +44,7 @@ from teacher_style import SKRIP_MATA_SANDI
 RUTE_PIN = RUTE + "/pin"
 RUTE_ATUR = RUTE_PIN + "/atur"
 RUTE_HAPUS = RUTE_PIN + "/hapus"
-RUTE_PAKET = kelas_pages.RUTE
+RUTE_PAKET = kelas_pages.RUTE_PILIH  # pintu Daftar kelas (jalur A): langsung ke pilih paket, tidak ke daftar
 
 COPY_JUDUL = "Halaman Ayah/Bunda"
 COPY_ALIS = "UNTUK AYAH/BUNDA"
@@ -434,22 +435,32 @@ def _kartu_kelas_ortu(data, tautan_paket: bool) -> str:
     return kelas_pages.kartu_orang_tua() if tautan_paket and not lunas else ""
 
 
+def _blok_les(data, les, catatan, pilihan_lain: bool) -> str:
+    """Kartu les (Les berikutnya, paket, paket selesai, catatan); kosong bila gerbang paket mati (pemanggil memberi None)."""
+    return kartu_les.blok(les, catatan, data.nama_anak, pilihan_lain=pilihan_lain)
+
+
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
-                masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None) -> bytes:
+                masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
+                les=None, catatan=None, pilihan_lain: bool = False) -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, banner paket belajar
-    (hanya bila `tautan_paket`, isi `masa_paket`), hero ringkasan, hasil cek, pesanan Peta, Peta lengkap (bila terbit dan lunas), Latihan Harian, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil), PIN (lipat).
+    (hanya bila `tautan_paket`, isi `masa_paket`), hero ringkasan, kartu les (`les`, `catatan`; hanya bila `tautan_paket`), hasil cek, pesanan Peta, Peta lengkap (bila terbit dan lunas), Latihan Harian, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil), PIN (lipat).
+
+    `pilihan_lain`: tautan "Ganti ke Mini Class" dan "Jeda atau berhenti" (rute berlogin baru) hanya di akun murid, tidak di jalur tautan.
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
     banner_paket = (kelas_pages.banner_tagihan(tagihan_paket, data.nama_anak)
                     + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak)) if tautan_paket else ""
+    bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain)
     badan = (
         '<div class="funnel-alur-st">' + _pesan(kabar, galat)
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak)
         + harian_langganan_pages.banner_tagihan(data.langganan)
         + banner_paket
         + _hero_ringkasan(data.nama_anak, data.harian)
+        + bagian_les
         + _blok_cek(data.hasil_cek, data.nama_anak)
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,
                         data.peta is not None, tautan_paket=tautan_paket, harga_kelas=harga_kelas,

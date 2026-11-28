@@ -576,6 +576,9 @@ def test_galat_tak_terduga_di_kumpulkan_tidak_menjatuhkan_halaman(dunia, monkeyp
 def test_gerbang_tugas_mati_halaman_identik_dengan_halaman_tanpa_blok_guru(dunia, monkeypatch):
     _seed_anak_a(dunia)
     monkeypatch.setattr(guru_tugas_aturan, "GURU_TUGAS_AKTIF", False)
+    # Tes ini mengisolasi gerbang tugas: kartu les (gerbang PAKET_BELAJAR, membuka DB jadwal sendiri) dimatikan.
+    monkeypatch.setattr(orang_tua_http.kartu_les_baca, "baca", lambda *a, **k: None)
+    monkeypatch.setattr(orang_tua_http.kartu_les_baca, "baca_catatan", lambda *a, **k: None)
     dibuka = []
     asli = js.buka
 
