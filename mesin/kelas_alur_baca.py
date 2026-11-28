@@ -37,12 +37,12 @@ def order_lunas(kon, akun_id: str, siswa_id: int, kode_paket: str, kini: str):
 
 
 def guru_penempatan(kon_jadwal, order_id: str) -> Optional[str]:
-    penempatan = jadwal_anak_baca._penempatan_order(kon_jadwal, order_id)
+    penempatan = jadwal_anak_baca.penempatan_order(kon_jadwal, order_id)
     return None if penempatan is None else penempatan["guru_id"]
 
 
 def nama_guru(guru_id: Optional[str]) -> Optional[str]:
-    return None if guru_id is None else jadwal_anak_kartu._nama_guru(guru_id)
+    return None if guru_id is None else jadwal_anak_kartu.nama_guru(guru_id)
 
 
 def sesi_pertama(jadwal: dict) -> Optional[dict]:
@@ -52,10 +52,10 @@ def sesi_pertama(jadwal: dict) -> Optional[dict]:
 def kode_berpenempatan_terbaru(kon, akun_id: str, siswa_id: int, kini: str) -> Optional[str]:
     """Kode paket order AKTIF terbaru milik (akun, anak) yang sudah berpenempatan, atau None. SELECT saja.
 
-    Pemilihan order sama dengan kartu jadwal (`jadwal_anak_baca._penempatan_terbaru`), sehingga kode ini adalah paket
+    Pemilihan order sama dengan kartu jadwal (`jadwal_anak_baca.penempatan_terbaru`), sehingga kode ini adalah paket
     dari kartu jadwal yang tampil di `/murid/paket`.
     """
-    penempatan = jadwal_anak_baca._penempatan_terbaru(kon, akun_id, siswa_id, dasar.ke_baku(kini))
+    penempatan = jadwal_anak_baca.penempatan_terbaru(kon, akun_id, siswa_id, dasar.ke_baku(kini))
     if penempatan is None:
         return None
     baris = kon.execute("SELECT paket FROM kelas_order WHERE id=?", (penempatan["order_id"],)).fetchone()
