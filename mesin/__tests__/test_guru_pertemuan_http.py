@@ -18,6 +18,7 @@ import pytest
 import admin_store
 import auth
 import form_token
+import guru_catatan_dasar as catatan_dasar
 import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as dasar
 import guru_pertemuan_http as gph
@@ -105,9 +106,13 @@ def _isi_contoh(server):
 
 @pytest.fixture()
 def berkas_catatan(tmp_path, monkeypatch):
-    """Berkas catatan pertemuan sementara; belum ada sampai tulis pertama (sesuai kontrak)."""
+    """Berkas catatan pertemuan sementara; belum ada sampai tulis pertama (sesuai kontrak).
+
+    DB catatan sesi (D1) juga diarahkan ke tmp_path agar tidak pernah menyentuh /data.
+    """
     berkas = tmp_path / "guru-pertemuan.db"
     monkeypatch.setenv(dasar.ENV_DB, str(berkas))
+    monkeypatch.setenv(catatan_dasar.ENV_DB, str(tmp_path / "guru-catatan.db"))
     return berkas
 
 
