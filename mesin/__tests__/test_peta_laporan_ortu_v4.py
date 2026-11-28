@@ -140,7 +140,9 @@ def test_v4_tanpa_wrapper_bagian_baru_sama_byte_dengan_proyeksi_v3():
     proyeksi["soal"] = [{k: b[k] for k in crp.KUNCI_SOAL_V3} for b in isi["soal"]]
     proyeksi["versi"] = snap.VERSI_ISI_V3
     tanpa_bagian = re.sub(r'<div class="ortu-peta-v4-berpikir-st[^"]*">.*?</div>', "", _html(isi), flags=re.S)
-    assert tanpa_bagian == _html(proyeksi)
+    # Selisih lain hanya modifier warna meter materi (versi 4 saja, lihat test_peta_v4_cetak_meter.py).
+    tanpa_modifier = re.sub(r" ortu-peta-v4-meter-(rendah|sedang|tinggi)-st", "", tanpa_bagian)
+    assert tanpa_modifier == _html(proyeksi)
 
 
 # --- isi dan urutan ------------------------------------------------------------------------------

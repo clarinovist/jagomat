@@ -10,6 +10,7 @@ import peta_ikon
 import peta_laporan_ortu_pages as v1
 import peta_laporan_snapshot as snap
 import peta_v3_aturan as aturan
+import peta_v4_meter
 from peta_laporan_ortu_v2 import COPY_URUTAN
 from peta_v3_html import e, kartu
 
@@ -87,19 +88,26 @@ def bagian_peta(daftar: list, kelas) -> str:
     return kartu("ortu-peta-v3-h-peta", COPY_PETA_JUDUL, isi, "ortu-peta-v3-peta-st")
 
 
-def _baris_detail(materi: dict) -> str:
+def _meter_detail(benar: int, total: int, berwarna: bool) -> str:
+    """Batang meter materi; modifier warna hanya untuk laporan versi 4 (`berwarna`), versi 3 tetap byte sama."""
+    kelas = f" {peta_v4_meter.kelas_meter(benar, total)}" if berwarna else ""
+    return (f'<meter class="ortu-peta-v3-meter-st{kelas}" min="0" max="{total}" value="{benar}" '
+            f'aria-hidden="true"></meter>')
+
+
+def _baris_detail(materi: dict, berwarna: bool) -> str:
     kelas = KELAS_STATUS[materi["status"]]
     benar, total, nama = materi["benar"], materi["total"], materi["materi"]
-    meter = f'<meter class="ortu-peta-v3-meter-st" min="0" max="{total}" value="{benar}" aria-hidden="true"></meter>'
+    meter = _meter_detail(benar, total, berwarna)
     return (f'<li class="ortu-peta-v3-baris-st ortu-peta-v3-{kelas}-st">'
             f'<span class="ortu-peta-v3-nama-st"><b>{e(nama)}</b>'
             f'<span class="ortu-peta-v3-label-st">{e(materi["status"])}</span></span>'
             f'{meter}<span class="ortu-peta-v3-angka-st">{e(v1.COPY_BENAR % (benar, total))}</span></li>')
 
 
-def bagian_detail(daftar: list) -> str:
+def bagian_detail(daftar: list, berwarna: bool = False) -> str:
     """Penguasaan per materi: nama, status, batang `meter`, dan angka benar dari total (tanpa pola salah)."""
-    baris = "".join(_baris_detail(materi) for materi in daftar)
+    baris = "".join(_baris_detail(materi, berwarna) for materi in daftar)
     return kartu("ortu-peta-v3-h-detail", COPY_DETAIL_JUDUL, f'<ul class="ortu-peta-v3-detail-st">{baris}</ul>')
 
 

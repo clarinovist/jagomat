@@ -8,6 +8,7 @@ jenis kesalahan, pola salah) TIDAK dibuat. Tanpa nama anak, kontak, kunci, malru
 from __future__ import annotations
 
 import peta_laporan_ortu_pages as v1
+import peta_laporan_snapshot as snap
 import peta_v3_aturan as aturan
 import peta_v3_halaman1 as halaman1
 import peta_v3_halaman2 as halaman2
@@ -24,7 +25,7 @@ def _halaman_1(isi: dict, daftar: list) -> str:
         halaman1.kepala(isi)
         + f'<div class="ortu-peta-v3-atas-st">{halaman1.hero(isi, daftar)}{halaman1.kartu_skor(isi, daftar)}</div>'
         + materi.bagian_peta(daftar, isi["kelas"])
-        + '<div class="ortu-peta-v3-bawah-st">' + materi.bagian_detail(daftar)
+        + '<div class="ortu-peta-v3-bawah-st">' + materi.bagian_detail(daftar, berwarna=isi["versi"] == snap.VERSI_ISI_V4)
         + '<div class="ortu-peta-v3-kolom-st">' + materi.bagian_temuan(daftar) + materi.bagian_urutan(daftar)
         + "</div></div>"
         + perilaku.bagian_perilaku(isi, daftar)
