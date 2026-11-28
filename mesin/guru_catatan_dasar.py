@@ -19,7 +19,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Ty
 import auth
 import guru_catatan_aturan as aturan
 import guru_pertemuan_aturan as pertemuan
-from guru_catatan_bentuk import NAMA_BERKAS, TABEL_SKEMA, VERSI_SKEMA
+from guru_catatan_bentuk import MAKS_KOMENTAR_TINJAU, NAMA_BERKAS, TABEL_SKEMA, VERSI_SKEMA
 
 _log = logging.getLogger(__name__)
 
@@ -81,6 +81,47 @@ _DDL_INDEKS = (
     "CREATE INDEX idx_catatan_sesi_siswa ON catatan_sesi(siswa_id, status, mulai, id)",
     "CREATE INDEX idx_catatan_sesi_ref ON catatan_sesi(pertemuan_ref, mulai, siswa_id, id)",
 )
+
+# Tabel tambahan (D2a, antrean periksa): aditif, IF NOT EXISTS, tanpa menaikkan user_version dan tanpa mengubah
+# TABEL_SKEMA backup. Hanya dipasang oleh penulisan tinjauan (`pasang_tambahan`), jadi tulis catatan dan tautan
+# tidak mengubah bentuk berkas. Berkas lama tanpa tabel ini tetap sah; pembaca memeriksa `ada_tabel` dulu.
+# APPEND-ONLY: grup yang sudah dirilis jangan diedit (pola `jadwal_private_dasar.DDL_TAMBAHAN`).
+_CEK_SOAL_TINJAU = "soal_ke BETWEEN 0 AND 60"
+_DDL_TINJAUAN = (
+    "CREATE TABLE IF NOT EXISTS tinjauan_tugas (\n"
+    "  id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "  sesi_id INTEGER NOT NULL CHECK(sesi_id>=1),\n"
+    "  siswa_id INTEGER NOT NULL CHECK(siswa_id>=1),\n"
+    "  guru_akun TEXT NOT NULL CHECK({guru}),\n"
+    "  soal_ke INTEGER NOT NULL CHECK({soal} AND (soal_ke>=1 OR (bahas_di_kelas=1 AND komentar=''))),\n"
+    "  bahas_di_kelas INTEGER NOT NULL CHECK(bahas_di_kelas IN (0,1)),\n"
+    "  komentar TEXT NOT NULL CHECK(length(komentar) <= {komentar_maks}),\n"
+    "  dibuat TEXT NOT NULL CHECK(dibuat GLOB {waktu})\n"
+    ")"
+).format(guru=_CEK_GURU, soal=_CEK_SOAL_TINJAU, komentar_maks=MAKS_KOMENTAR_TINJAU, waktu=_WAKTU)
+_DDL_TINJAUAN_INDEKS = (
+    "CREATE INDEX IF NOT EXISTS idx_tinjauan_tugas_sesi ON tinjauan_tugas(sesi_id, soal_ke, id)",
+)
+_DDL_TINJAUAN_TOLAK = tuple(
+    f"CREATE TRIGGER IF NOT EXISTS tinjauan_tugas_tolak_{kata} BEFORE {aksi} ON tinjauan_tugas "
+    f"BEGIN SELECT RAISE(ABORT, '{PESAN_TOLAK_UBAH}'); END"
+    for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
+)
+NAMA_TABEL_TINJAUAN = "tinjauan_tugas"
+DDL_TAMBAHAN = ((_DDL_TINJAUAN,) + _DDL_TINJAUAN_INDEKS + _DDL_TINJAUAN_TOLAK,)
+
+
+def pasang_tambahan(kon) -> None:
+    """Pasang `DDL_TAMBAHAN` (IF NOT EXISTS) di dalam transaksi tulis yang sudah berjalan."""
+    for kelompok in DDL_TAMBAHAN:
+        for ddl in kelompok:
+            kon.execute(ddl)
+
+
+def ada_tabel(kon, nama: str) -> bool:
+    """Tabel ada di berkas ini? Berkas lama belum punya tabel tambahan sampai penulisan pertamanya."""
+    return kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (nama,)).fetchone() is not None
+
 
 T = TypeVar("T")
 

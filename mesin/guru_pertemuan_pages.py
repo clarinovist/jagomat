@@ -145,6 +145,36 @@ def _tombol_aksi(status: Optional[str]) -> str:
             "</div>")
 
 
+COPY_TUGAS_JUDUL = "Tugas pertemuan {ke}"
+COPY_TUGAS_BANTU = ("Tugas dibuat saat Simpan dan kirim. Benar dan salah dinilai otomatis; "
+                    "guru melihat coretan dan menandai soal yang perlu dibahas.")
+COPY_TENGGAT = "Tenggat otomatis: {waktu}"
+COPY_TENGGAT_TANPA = "Tanpa tenggat (pertemuan terakhir)"
+COPY_TANPA_TUGAS = "Tanpa tugas"
+
+
+def _opsi_tugas(opsi) -> str:
+    return "".join(f'<option value="{_e(id_topik)}">{_e(label)}</option>' for id_topik, label in opsi)
+
+
+def _bagian_tugas(tugas: Optional[dict]) -> str:
+    """Bagian 'Tugas pertemuan N' di form. Kosong bila `tugas` None (gerbang mati, Mini, atau tak tertaut)."""
+    if tugas is None:
+        return ""
+    judul = f'<h3 class="pertemuan-tugas-judul-st">{_e(COPY_TUGAS_JUDUL.format(ke=int(tugas["ke"])))}</h3>'
+    if not tugas["bisa_pilih"]:
+        return (f'<section class="pertemuan-tugas-st" aria-label="Tugas pertemuan">{judul}'
+                f'<p class="pertemuan-meta-st">{_e(tugas["catatan"])}</p></section>')
+    waktu = (COPY_TENGGAT_TANPA if tugas["tenggat_utc"] is None
+             else COPY_TENGGAT.format(waktu=waktu_wib(tugas["tenggat_utc"])))
+    return (f'<section class="pertemuan-tugas-st" aria-label="Tugas pertemuan">{judul}'
+            '<label for="tugas_topik">Topik tugas</label>'
+            f'<select id="tugas_topik" name="tugas_topik"><option value="">{_e(COPY_TANPA_TUGAS)}</option>'
+            f'{_opsi_tugas(tugas["opsi_topik"])}</select>'
+            f'<p class="pertemuan-meta-st">{_e(waktu)}</p>'
+            f'<p class="pertemuan-meta-st">{_e(COPY_TUGAS_BANTU)}</p></section>')
+
+
 def _form(tampilan: dict) -> str:
     anak = "".join(_fieldset_anak(a) for a in tampilan["anggota"])
     return (f'<form class="pertemuan-form-st" method="post" action="{_e(tampilan["aksi_form"])}">'
@@ -154,6 +184,7 @@ def _form(tampilan: dict) -> str:
             "</select>"
             f"{_bagian_materi(tampilan['catatan'], tampilan['jenis'])}"
             f"{anak}"
+            f"{_bagian_tugas(tampilan.get('tugas'))}"
             f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
