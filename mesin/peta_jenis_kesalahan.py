@@ -1,6 +1,6 @@
 """Jenis kesalahan per jawaban salah untuk "Jenis kesalahan" laporan Peta (enum awam, tanpa kode diagnosis).
 
-DRAF, menunggu persetujuan Pemilik.
+Isi disetujui Pemilik (29 Nov 2026).
 
 Pemetaan kode malrule ke jenis: K dan T -> konsep; H -> langkah; B, E, dan N -> teliti. Kode tak dikenal atau tanpa
 kecocokan (None) -> konsep. Prioritas: jawaban salah yang diisi kurang dari AMBANG_CEPAT_DETIK detik menjadi "cepat"

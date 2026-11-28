@@ -1,4 +1,4 @@
-"""Kartu "Aspek berpikir" laporan Peta versi 4 (DRAF): empat tingkat dari Menalar ke Mengingat, benar dan total per tingkat.
+"""Kartu "Aspek berpikir" laporan Peta versi 4: empat tingkat dari Menalar ke Mengingat, benar dan total per tingkat.
 
 Angka datang dari `aspek` isi versi 4 yang sudah diperiksa ulang di snapshot. Nama tingkat dibaca dari
 `peta_aspek.NAMA_TINGKAT` saat render, tidak disalin. Kalimat "Artinya" deterministik: tingkat dengan rasio tertinggi dan
@@ -10,6 +10,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 import peta_aspek
+import peta_v4_meter
 from peta_v3_html import e, kartu
 
 ID_KARTU = "ortu-peta-v4-h-aspek"
@@ -84,8 +85,9 @@ def _angka(baris: dict) -> str:
 def _meter(baris: dict) -> str:
     if baris["total"] == 0:
         return ""
-    return (f'<meter class="ortu-peta-v3-meter-st ortu-peta-v4-meter-st" min="0" max="{baris["total"]}" '
-            f'value="{baris["benar"]}" aria-hidden="true"></meter>')
+    kelas = peta_v4_meter.kelas_meter(baris["benar"], baris["total"])
+    return (f'<meter class="ortu-peta-v3-meter-st {peta_v4_meter.KELAS_METER_V4} {kelas}" min="0" '
+            f'max="{baris["total"]}" value="{baris["benar"]}" aria-hidden="true"></meter>')
 
 
 def _baris(baris: dict) -> str:

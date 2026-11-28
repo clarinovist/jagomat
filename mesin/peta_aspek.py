@@ -1,6 +1,6 @@
 """Tingkat berpikir per template cek untuk "Aspek berpikir" laporan Peta.
 
-DRAF, menunggu persetujuan Pemilik. Nilai awal adalah penilaian penyusun, bukan standar resmi kurikulum.
+Disetujui Pemilik (29 Nov 2026). Nilai awal adalah penilaian penyusun, bukan standar resmi kurikulum.
 
 Tingkat: 1 Mengingat = satu langkah atau pengenalan langsung; 2 Memahami = konsep, representasi, atau konversi
 satu langkah; 3 Menerapkan = prosedur minimal dua langkah atau cerita sederhana; 4 Menalar = cerita bertingkat

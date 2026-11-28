@@ -1,12 +1,134 @@
-"""CSS bagian versi 4 laporan Peta (DRAF): "Aspek berpikir" dan "Jenis kesalahan" di halaman 2.
+"""CSS bagian versi 4 laporan Peta (DRAF): "Aspek berpikir" dan "Jenis kesalahan" di halaman 2, warna meter, dan cetak.
 
 Warna, jarak, dan huruf datang dari `design_tokens` (`T.*`) dan token `LAPORAN_V3_*`; tidak ada hex atau rgba di sini.
 Digabung di `orang_tua_pages` setelah `GAYA_PETA_V3`. Kelas `ortu-peta-v3-*` yang dipakai (kartu, sr-only, meter, sorot)
-didefinisikan di `peta_style_laporan_v3`. Cetak: baris dan kartu tidak terpotong (`break-inside: avoid`).
+didefinisikan di `peta_style_laporan_v3`.
+
+Cetak (K8): satu lembar A4 bolak-balik = tepat dua halaman untuk isi tipikal. Semua aturan cetak versi 4 dikunci pada
+`:has(.ortu-peta-v4-berpikir-st)`, sehingga layar dan cetak versi 1-3 tidak berubah. Halaman 1 memuat kepala sampai
+perilaku; halaman 2 dimulai dengan `break-before: page`. Kartu tidak dipotong (`break-inside: avoid`). Huruf cetak
+tidak turun di bawah .72rem (sekitar 8,6pt).
 """
 from __future__ import annotations
 
 import design_tokens as T
+
+KUNCI_LEMBAR = ".ortu-peta-v3-st:has(.ortu-peta-v4-berpikir-st)"
+KUNCI_ISI = ".ortu-peta-v3-isi-st:has(.ortu-peta-v4-berpikir-st)"
+NAMA_HALAMAN_CETAK = "laporan-v4"
+# Modifier meter (ambang di `peta_v4_meter`): rendah koral, sedang amber, tinggi hijau seperti mockup v2.
+WARNA_METER = (
+    ("rendah", T.AKSEN_MURID_KORAL),
+    ("sedang", T.AKSEN_MURID_AMBER),
+    ("tinggi", T.LAPORAN_V3_HIJAU),
+)
+BAGIAN_ISIAN_WEBKIT = ("optimum-value", "suboptimum-value", "even-less-good-value")
+KARTU_UTUH = (
+    ".ortu-peta-v3-kartu-st", ".ortu-peta-v3-pulau-st", ".ortu-peta-v3-perilaku-item-st", ".ortu-peta-v3-langkah-st",
+    ".ortu-peta-v3-baris-st", ".ortu-peta-v3-temuan-st li", ".ortu-peta-v4-tingkat-st", ".ortu-peta-v4-salah-item-st",
+    ".ortu-peta-v4-positif-st",
+)
+KARTU_UTUH_TEKS = ", ".join(KARTU_UTUH)
+# (pilihan relatif ke KUNCI_ISI, deklarasi): hanya di cetak halaman yang memuat bagian versi 4.
+ATURAN_CETAK_ISI = (
+    ("", "gap: 10px;"),
+    (" .ortu-peta-v3-kartu-st", "padding: 12px 14px;"),
+    (" .ortu-peta-v3-kartu-st > h3", "font-size: 1rem; margin-bottom: 8px;"),
+    (" .ortu-peta-v3-kepala-st", "gap: 6px 14px;"),
+    (" .ortu-peta-v3-atas-st", "grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px;"),
+    (" .ortu-peta-v3-hero-st", "grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 12px;"),
+    (" .ortu-peta-v3-hero-st p:not(.ortu-peta-v3-kategori-st)", "font-size: .88rem; margin-top: 4px;"),
+    (" .ortu-peta-v3-maskot-st", "width: 64px;"),
+    (" .ortu-peta-v3-skor-st", "grid-template-columns: 104px minmax(0, 1fr); gap: 10px;"),
+    (" .ortu-peta-v3-cincin-st", "width: 104px; height: 104px;"),
+    (" .ortu-peta-v3-cincin-angka-st b", "font-size: 2.1rem;"),
+    (" .ortu-peta-v3-legenda-st li", "grid-template-columns: 12px minmax(0, 1fr) auto; padding: 3px 0; font-size: .8rem; "
+                                    "white-space: nowrap;"),
+    (" .ortu-peta-v3-peta-st", "padding: 10px 12px 26px;"),
+    (" .ortu-peta-v3-jalur-st", "gap: 14px; margin-top: 12px;"),
+    (" .ortu-peta-v3-pulau-st", "padding: 6px 4px; gap: 4px;"),
+    (" .ortu-peta-v3-pulau-st:nth-child(even)", "transform: translateY(10px);"),
+    (" .ortu-peta-v3-ikon-st", "width: 40px; height: 40px;"),
+    (" .ortu-peta-v3-ikon-st svg", "width: 26px; height: 26px;"),
+    (" .ortu-peta-v3-bawah-st", "grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .9fr); gap: 10px;"),
+    (" .ortu-peta-v3-kolom-st", "display: contents;"),
+    (" .ortu-peta-v3-halaman2-st .ortu-peta-v3-kolom-st", "display: flex; gap: 8px;"),
+    (" .ortu-peta-v3-detail-st", "gap: 6px;"),
+    (" .ortu-peta-v3-baris-st", "grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'nama angka' 'meter meter'; "
+                               "gap: 2px 6px;"),
+    (" .ortu-peta-v3-baris-st .ortu-peta-v3-nama-st", "grid-area: nama; flex-direction: row; flex-wrap: wrap; "
+                                                     "align-items: center; gap: 2px 6px;"),
+    (" .ortu-peta-v3-baris-st .ortu-peta-v3-meter-st", "grid-area: meter;"),
+    (" .ortu-peta-v3-baris-st .ortu-peta-v3-angka-st", "grid-area: angka;"),
+    (" .ortu-peta-v3-temuan-st", "gap: 6px;"),
+    (" .ortu-peta-v3-temuan-st li", "font-size: .82rem; line-height: 1.3; gap: 6px; grid-template-columns: 20px 1fr;"),
+    (" .ortu-peta-v3-tanda-st", "width: 20px; height: 20px; font-size: .72rem;"),
+    (" .ortu-peta-v3-urutan-st", "gap: 5px;"),
+    (" .ortu-peta-v3-langkah-st", "padding: 6px 8px; grid-template-columns: 28px 1fr; font-size: .82rem;"),
+    (" .ortu-peta-v3-no-langkah-st", "width: 28px; height: 28px; font-size: .9rem;"),
+    (" .ortu-peta-v3-perilaku-st", "grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;"),
+    (" .ortu-peta-v3-perilaku-item-st", "padding: 6px 8px; gap: 4px;"),
+    (" .ortu-peta-v3-perilaku-item-st p", "font-size: .72rem; line-height: 1.3;"),
+    (" .ortu-peta-v3-ik-st", "width: 26px; height: 26px;"),
+    (" .ortu-peta-v3-atas-p-st b", "font-size: .8rem;"),
+    (" .ortu-peta-v3-halaman2-st", "gap: 6px;"),
+    (" .ortu-peta-v3-halaman2-st .ortu-peta-v3-kartu-st", "padding: 10px 12px;"),
+    (" .ortu-peta-v4-berpikir-st", "gap: 10px;"),
+    (" .ortu-peta-v4-tangga-st", "gap: 4px;"),
+    (" .ortu-peta-v4-salah-st", "gap: 5px;"),
+    (" .ortu-peta-v4-tingkat-st", "padding: 4px 8px; gap: 0 8px; grid-template-columns: 26px minmax(0, 1fr);"),
+    (" .ortu-peta-v4-lv-st", "width: 26px; height: 26px; grid-row: 1 / 3;"),
+    (" .ortu-peta-v4-meter-st", "flex: 0 1 72px; width: 72px;"),
+    (" .ortu-peta-v4-deskripsi-st", "font-size: .72rem; line-height: 1.25;"),
+    (" .ortu-peta-v3-sub-st", "margin: 0 0 6px; font-size: .8rem;"),
+    (" .ortu-peta-v3-sorot-st", "margin-top: 6px; padding: 6px 8px; font-size: .8rem;"),
+    (" .ortu-peta-v4-tumpuk-st", "height: 14px; margin: 2px 0 6px;"),
+    (" .ortu-peta-v4-salah-item-st", "font-size: .8rem; gap: 2px 6px;"),
+    (" .ortu-peta-v4-teks-st b", "font-size: .84rem;"),
+    (" .ortu-peta-v4-jml-st", "font-size: .85rem;"),
+    (" .ortu-peta-v3-ubin-st", "grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px;"),
+    (" .ortu-peta-v3-ubin-st li", "padding: 6px 8px;"),
+    (" .ortu-peta-v3-ubin-st b", "font-size: 1rem;"),
+    (" .ortu-peta-v3-waktu-st", "height: 76px; margin-top: 2px;"),
+    (" .ortu-peta-v3-leg-st", "margin-top: 4px; gap: 2px 10px; font-size: .72rem;"),
+    (" .ortu-peta-v3-dua-st", "gap: 10px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);"),
+    (" .ortu-peta-v3-saran-st", "gap: 5px;"),
+    (" .ortu-peta-v3-saran-st li", "padding: 5px 8px; font-size: .78rem; line-height: 1.3;"),
+    (" .ortu-peta-v3-rekom-kartu-st p", "font-size: .84rem;"),
+    (" .ortu-peta-v3-catatan-st", "font-size: .74rem;"),
+    (" .ortu-peta-v3-penutup-st", "padding: 8px 12px;"),
+    (" .ortu-peta-v3-penutup-st p", "font-size: .92rem;"),
+)
+
+
+def _gaya_meter() -> str:
+    """Bar meter per modifier: trek netral, isian berwarna status; WebKit lewat bagian isian, Gecko lewat `::-moz-meter-bar`."""
+    aturan = []
+    for nama, warna in WARNA_METER:
+        kelas = f".ortu-peta-v4-meter-{nama}-st"
+        aturan.append(f"{kelas} {{ -webkit-appearance: none; appearance: none; border: 0; border-radius: 999px; "
+                      f"background: {T.ANAK_NETRAL_LATAR}; }}")
+        aturan.append(f"{kelas}::-webkit-meter-bar {{ background: {T.ANAK_NETRAL_LATAR}; border: 0; border-radius: 999px; }}")
+        for bagian in BAGIAN_ISIAN_WEBKIT:
+            aturan.append(f"{kelas}::-webkit-meter-{bagian} {{ background: {warna}; border-radius: 999px; }}")
+        aturan.append(f"{kelas}::-moz-meter-bar {{ background: {warna}; border-radius: 999px; }}")
+    return "\n".join(aturan)
+
+
+def _aturan_cetak_isi() -> str:
+    return "\n".join(f"  {KUNCI_ISI}{pilihan} {{ {deklarasi} }}" for pilihan, deklarasi in ATURAN_CETAK_ISI)
+
+
+GAYA_CETAK_V4 = f"""
+@page {NAMA_HALAMAN_CETAK} {{ size: A4 portrait; margin: 10mm; }}
+@media print {{
+  {KUNCI_LEMBAR} {{ page: {NAMA_HALAMAN_CETAK}; }}
+  .murid-wadah-st:has(.ortu-peta-v4-berpikir-st) {{ max-width: none; padding-inline: 0; }}
+  {KUNCI_ISI} .ortu-peta-v3-halaman2-st {{ break-before: page; page-break-before: always; }}
+  {KUNCI_ISI} :is({KARTU_UTUH_TEKS}) {{ break-inside: avoid; page-break-inside: avoid; }}
+{_aturan_cetak_isi()}
+}}
+"""
 
 GAYA_PETA_V4 = f"""
 .ortu-peta-v4-berpikir-st > :only-child {{ grid-column: 1 / -1; }}
@@ -37,7 +159,6 @@ GAYA_PETA_V4 = f"""
 .ortu-peta-v4-warna-cepat-st {{ background: {T.LAPORAN_V3_BATANG_CEPAT}; fill: {T.LAPORAN_V3_BATANG_CEPAT}; }}
 .ortu-peta-v4-warna-langkah-st {{ background: {T.LAPORAN_V3_JENIS_LANGKAH}; fill: {T.LAPORAN_V3_JENIS_LANGKAH}; }}
 .ortu-peta-v4-warna-teliti-st {{ background: {T.LAPORAN_V3_JENIS_TELITI}; fill: {T.LAPORAN_V3_JENIS_TELITI}; }}
-@media print {{
-  .ortu-peta-v4-tingkat-st, .ortu-peta-v4-salah-item-st, .ortu-peta-v4-positif-st {{ break-inside: avoid; page-break-inside: avoid; }}
-}}
+{_gaya_meter()}
+{GAYA_CETAK_V4}
 """
