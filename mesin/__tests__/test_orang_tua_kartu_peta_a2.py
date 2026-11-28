@@ -5,6 +5,7 @@ monkeypatch atau SQLite memori. Tanpa jaringan dan tanpa DB admin nyata.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import replace
@@ -26,7 +27,9 @@ HARGA = {"private": 640000, "mini": 300000}
 KEADAAN_AKTIF = replace(KEADAAN_TERLAMBAT, terbit=None, voucher=purna.VOUCHER_AKTIF)
 KEADAAN_KEDALUWARSA = replace(KEADAAN_TERLAMBAT, terbit=None, voucher=purna.VOUCHER_KEDALUWARSA)
 RUTE_BAYAR = "/murid/pesanan"
-RUTE_PAKET = "/murid/paket"
+# Jalur A (C2): tombol Daftar kelas menaut ke pilih paket, bukan daftar. Asersi "tanpa tautan kelas" di bawah
+# sekarang mengunci rute pilih yang benar-benar dipakai tombol itu (sebelumnya "/murid/paket" tak pernah cocok).
+RUTE_PAKET = "/murid/paket/pilih"
 RUTE_LANGGANAN = "/murid/langganan"
 STATUS_BUTUH_BAYAR = (pesanan_pages.STATUS_BELUM_BAYAR, pesanan_pages.STATUS_KEDALUWARSA, pesanan_pages.STATUS_DITOLAK)
 STATUS_TANPA_BAYAR_LAGI = (pesanan_pages.STATUS_MENUNGGU_VERIFIKASI, pesanan_pages.STATUS_PERLU_DIPERIKSA,
@@ -147,7 +150,9 @@ def test_pilihan_kelas_berupa_informasi_dengan_harga_dan_satu_pintu_daftar_kelas
 def test_pilihan_kelas_tanpa_form_button_dan_tanpa_kata_terlarang():
     html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000)
     assert "<form" not in html and "<button" not in html
-    assert "pilih" not in html and "Guru" not in html and "48 jam" not in html
+    # Kata terlarang dicek di teks yang terlihat saja: URL rute pilih (`/murid/paket/pilih`) ada di atribut href.
+    teks_terlihat = re.sub(r'href="[^"]*"', "", html)
+    assert "pilih" not in teks_terlihat and "Guru" not in html and "48 jam" not in html
 
 
 def test_pilihan_kelas_galat_harga_tampil_tanpa_angka():
