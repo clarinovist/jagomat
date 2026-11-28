@@ -21,8 +21,18 @@ LABEL_STATUS = {"hadir": "Hadir", "izin": "Izin", "tidak_hadir": "Tidak hadir"}
 COPY_TOPIK_KOSONG = "Pilih topik"
 COPY_BELUM_DICATAT = "Belum dicatat"
 COPY_AKSES_HABIS = "Akses habis"
-COPY_TOMBOL = "Simpan"
+COPY_MATERI = "Materi yang dibahas"
+COPY_MATERI_BANTU = "Satu baris satu materi, maksimal lima. Tampil di halaman orang tua setelah dikirim."
+COPY_CATATAN_KELOMPOK = "Catatan materi kelompok (sama untuk semua orang tua)"
+COPY_CATATAN_ANAK = "Catatan untuk {nama} dan orang tua"
+COPY_DRAF = "Simpan draf"
+COPY_KIRIM = "Simpan dan kirim"
+COPY_STATUS = {
+    "draf": "Draf, belum terkirim ke orang tua.",
+    "terkirim": "Sudah terkirim ke orang tua.",
+}
 COPY_KEMBALI = "Kembali ke Jadwal saya"
+JENIS_KELOMPOK = "kelompok"
 
 GAYA = f"""<style>
 .pertemuan-st {{ display: grid; gap: {T.SP_4}; }}
@@ -45,6 +55,11 @@ GAYA = f"""<style>
 .pertemuan-tombol-st {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; border: 0;
   border-radius: {T.RADIUS_KECIL}; padding: {T.SP_3} {T.SP_5}; font: inherit; font-weight: 600;
   cursor: pointer; justify-self: start; }}
+.pertemuan-area-st {{ width: 100%; box-sizing: border-box; padding: {T.SP_2}; border: {T.TEBAL_GARIS} solid {T.BORDER_INTERAKTIF};
+  border-radius: {T.RADIUS_KECIL}; font: inherit; }}
+.pertemuan-aksi-st {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; }}
+.pertemuan-tombol-lunak-st {{ background: transparent; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA};
+  border-radius: {T.RADIUS_KECIL}; padding: {T.SP_3} {T.SP_5}; font: inherit; font-weight: 600; cursor: pointer; }}
 .pertemuan-tautan-st {{ color: {T.AKSEN_TEAL_TUA}; }}
 .pertemuan-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 </style>"""
@@ -95,9 +110,39 @@ def _pilihan_status(handle: str, terpilih: Optional[str]) -> str:
     return "".join(radio)
 
 
+def _area_catatan_anak(anak: dict) -> str:
+    """Catatan untuk satu anak, dikirim sebagai `catatan_<handle>` (handle buram, bukan id)."""
+    handle = _e(anak["handle"])
+    return (f'<label for="catatan_{handle}">{_e(COPY_CATATAN_ANAK.format(nama=anak["nama"]))}</label>'
+            f'<textarea id="catatan_{handle}" name="catatan_{handle}" rows="3" class="pertemuan-area-st">'
+            f'{_e(anak["catatan"])}</textarea>')
+
+
 def _fieldset_anak(anak: dict) -> str:
     return (f'<fieldset class="pertemuan-anak-st"><legend>{_e(anak["nama"])}{_e(_tanda_akses(anak))}</legend>'
-            f'{_pilihan_status(anak["handle"], anak["status_terkini"])}</fieldset>')
+            f'{_pilihan_status(anak["handle"], anak["status_terkini"])}{_area_catatan_anak(anak)}</fieldset>')
+
+
+def _bagian_materi(catatan: dict, jenis: str) -> str:
+    """Materi yang dibahas (satu baris satu materi). Catatan materi kelompok hanya untuk Mini Class."""
+    materi = (f'<label for="materi">{_e(COPY_MATERI)}</label>'
+              f'<textarea id="materi" name="materi" rows="4" class="pertemuan-area-st">{_e(catatan["materi"])}</textarea>'
+              f'<p class="pertemuan-meta-st">{_e(COPY_MATERI_BANTU)}</p>')
+    if jenis != JENIS_KELOMPOK:
+        return materi
+    return materi + (f'<label for="catatan_kelompok">{_e(COPY_CATATAN_KELOMPOK)}</label>'
+                     f'<textarea id="catatan_kelompok" name="catatan_kelompok" rows="3" class="pertemuan-area-st">'
+                     f'{_e(catatan["kelompok"])}</textarea>')
+
+
+def _tombol_aksi(status: Optional[str]) -> str:
+    """Dua tombol; 'Simpan draf' pertama di DOM supaya Enter pada isian menyimpan draf, bukan mengirim."""
+    keterangan = COPY_STATUS.get(status, "")
+    teks = f'<p class="pertemuan-meta-st">{_e(keterangan)}</p>' if keterangan else ""
+    return (f'{teks}<div class="pertemuan-aksi-st">'
+            f'<button class="pertemuan-tombol-lunak-st" type="submit" name="aksi" value="draf">{_e(COPY_DRAF)}</button>'
+            f'<button class="pertemuan-tombol-st" type="submit" name="aksi" value="kirim">{_e(COPY_KIRIM)}</button>'
+            "</div>")
 
 
 def _form(tampilan: dict) -> str:
@@ -107,8 +152,9 @@ def _form(tampilan: dict) -> str:
             '<label for="topik">Topik pertemuan</label>'
             f'<select id="topik" name="topik" required>{_opsi_topik(tampilan["opsi_topik"], tampilan["topik_terkini"])}'
             "</select>"
+            f"{_bagian_materi(tampilan['catatan'], tampilan['jenis'])}"
             f"{anak}"
-            f'<button class="pertemuan-tombol-st" type="submit">{_e(COPY_TOMBOL)}</button></form>')
+            f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
 def _badan_form(tampilan: dict) -> str:
