@@ -6,3 +6,5 @@ tanpa menarik `auth`, `topics`, atau modul aplikasi lain.
 NAMA_BERKAS = "guru-catatan.db"
 VERSI_SKEMA = 1
 TABEL_SKEMA = ("catatan_sesi", "tugas_pertemuan")
+# Antrean periksa (D2a): batas komentar per soal. Tabel `tinjauan_tugas` tambahan dipasang lazy (lihat dasar).
+MAKS_KOMENTAR_TINJAU = 500
