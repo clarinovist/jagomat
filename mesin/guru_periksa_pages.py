@@ -31,8 +31,8 @@ COPY_BAHAS = "Bahas di kelas"
 COPY_KOMENTAR = "Komentar untuk soal {nomor}"
 COPY_SIMPAN = "Simpan tanda"
 COPY_SELESAI = "Selesai diperiksa"
-COPY_SUDAH_DIPERIKSA = "Sudah ditandai selesai diperiksa. Anak melihat soal yang dibahas dan komentar Anda."
-COPY_BELUM_DIPERIKSA = "Belum ditandai selesai. Anak belum melihat tanda atau komentar dari tugas ini."
+COPY_SUDAH_DIPERIKSA = "Sudah ditandai selesai diperiksa."
+COPY_BELUM_DIPERIKSA = "Belum ditandai selesai."
 LABEL_STATUS = {
     "benar": "Benar",
     "salah": "Salah",

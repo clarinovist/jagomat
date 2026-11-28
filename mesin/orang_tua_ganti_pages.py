@@ -1,7 +1,7 @@
 """Lembar ganti ke Mini Class, jeda, atau berhenti lewat admin (C2 g): pilihan GET, pesan terisi, tautan WhatsApp.
 
 Naik paket tetap di aplikasi; turun paket, jeda, dan berhenti lewat admin supaya admin tahu konteksnya. Pesan
-hanya memuat nama anak, nama paket, tujuan, alasan (kode dikenal), dan penanda "Kode" (id anak, bukan token).
+hanya memuat nama anak, nama paket, tujuan, alasan (kode dikenal). Tanpa ID anak atau penanda internal apa pun.
 Tanpa token tautan, tanpa nomor orang tua, tanpa data lain. Nomor admin dari `support_settings` (dipanggil saja).
 """
 from __future__ import annotations
@@ -64,12 +64,11 @@ def pilih_dari_kueri(jalur_penuh: str) -> tuple:
     return tujuan, alasan
 
 
-def pesan_admin(nama_anak: str, paket_nama: str, tujuan: str, alasan: Optional[str], kode: str) -> str:
+def pesan_admin(nama_anak: str, paket_nama: str, tujuan: str, alasan: Optional[str]) -> str:
     bagian = [f"Halo admin Jagomat, saya Ayah/Bunda {nama_anak} (paket {paket_nama}).",
               f"Saya {TUJUAN_SAH[tujuan]}."]
     if alasan:
         bagian.append(f"Alasan: {alasan}.")
-    bagian.append(f"Kode: {kode}")
     return " ".join(bagian)
 
 
@@ -95,20 +94,20 @@ def _pilihan_alasan(tujuan: str) -> str:
     return f"<p>{_e(COPY_PILIH_ALASAN)}</p>" + "".join(tautan_alasan)
 
 
-def _pratinjau(nama_anak, les, tujuan, alasan, kode, nomor_url) -> str:
-    pesan = pesan_admin(nama_anak, les.paket_nama, tujuan, alasan, kode)
+def _pratinjau(nama_anak, les, tujuan, alasan, nomor_url) -> str:
+    pesan = pesan_admin(nama_anak, les.paket_nama, tujuan, alasan)
     tombol = (f'<a class="ortu-tombol-st" href="{_e(tautan_wa(nomor_url, pesan))}">{_e(COPY_KIRIM)}</a>'
               if nomor_url else f"<p>{_e(COPY_HUBUNGI_TIM)}</p>")
     return f"<p>{_e(COPY_PRATINJAU)}</p><blockquote>{_e(pesan)}</blockquote>{tombol}"
 
 
-def _isi(nama_anak, les, tujuan, alasan, kode, nomor_url) -> str:
+def _isi(nama_anak, les, tujuan, alasan, nomor_url) -> str:
     if les is None:
         return f"<p>{_e(COPY_TANPA_PAKET)}</p>"
     tujuan_tampil = _pilihan_tujuan(les)
     if tujuan is None:
         return tujuan_tampil
-    return tujuan_tampil + _pilihan_alasan(tujuan) + _pratinjau(nama_anak, les, tujuan, alasan, kode, nomor_url)
+    return tujuan_tampil + _pilihan_alasan(tujuan) + _pratinjau(nama_anak, les, tujuan, alasan, nomor_url)
 
 
 def _bungkus(isi: str) -> bytes:
@@ -118,9 +117,9 @@ def _bungkus(isi: str) -> bytes:
     return kelas_pages.bungkus_alur(badan)
 
 
-def halaman(nama_anak: str, les, tujuan, alasan, kode: str, nomor_url) -> bytes:
+def halaman(nama_anak: str, les, tujuan, alasan, nomor_url) -> bytes:
     """Lembar ganti. `les` None = tanpa paket aktif; `nomor_url` None = tanpa tombol WhatsApp (ajak hubungi tim)."""
-    return _bungkus(_isi(nama_anak, les, tujuan, alasan, kode, nomor_url))
+    return _bungkus(_isi(nama_anak, les, tujuan, alasan, nomor_url))
 
 
 def halaman_terkunci() -> bytes:

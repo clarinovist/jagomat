@@ -40,25 +40,25 @@ def test_pilih_alasan_hanya_kode_yang_dikenal():
         assert ganti.pilih_alasan(nilai) is None
 
 
-def test_pesan_terisi_memuat_nama_tujuan_alasan_dan_kode():
-    pesan = ganti.pesan_admin("Raka", "Private", "mini", "Biaya", "12")
+def test_pesan_terisi_memuat_nama_tujuan_alasan_tanpa_id_atau_kode():
+    pesan = ganti.pesan_admin("Raka", "Private", "mini", "Biaya")
     assert "saya Ayah/Bunda Raka" in pesan and "ingin ganti ke Mini Class" in pesan
-    assert "Alasan: Biaya" in pesan and pesan.endswith("Kode: 12")
+    assert "Alasan: Biaya" in pesan and "Kode" not in pesan and "12" not in pesan
 
 
 def test_pesan_tanpa_token_tanpa_tautan_dan_tanpa_kontak():
-    pesan = ganti.pesan_admin("Raka", "Private", "mini", "Biaya", "12").lower()
+    pesan = ganti.pesan_admin("Raka", "Private", "mini", "Biaya").lower()
     for terlarang in ("/ortu/", "token", "tautan", "62812", "@"):
         assert terlarang not in pesan, terlarang
 
 
 def test_pesan_jeda_tanpa_alasan_tanpa_kalimat_alasan():
-    pesan = ganti.pesan_admin("Raka", "Private", "jeda", None, "12")
+    pesan = ganti.pesan_admin("Raka", "Private", "jeda", None)
     assert "Alasan" not in pesan and "jeda atau berhenti" in pesan.lower()
 
 
 def test_tautan_wa_ter_encode_dan_bisa_dibaca_kembali_utuh():
-    pesan = ganti.pesan_admin(ANAK, "Private", "mini", "Biaya", "12")
+    pesan = ganti.pesan_admin(ANAK, "Private", "mini", "Biaya")
     tautan = ganti.tautan_wa(NOMOR, pesan)
     assert tautan.startswith(NOMOR + "?text=")
     assert urllib.parse.unquote(tautan.split("?text=", 1)[1]) == pesan
@@ -77,33 +77,33 @@ def test_pilih_dari_kueri_mengabaikan_nilai_tak_sah():
 # --- halaman ----------------------------------------------------------------------------------------
 
 def test_halaman_wa_memakai_nama_anak_ter_encode_dan_tanpa_nama_mentah():
-    html = ganti.halaman(ANAK, _les("private"), "mini", "biaya", "12", NOMOR).decode()
+    html = ganti.halaman(ANAK, _les("private"), "mini", "biaya", NOMOR).decode()
     assert "<Ani>" not in html and "%3CAni%3E" in html
     assert "wa.me/6281234567890?text=" in html
 
 
 def test_tanpa_nomor_dukungan_tanpa_tombol_wa_dan_ajak_hubungi_tim():
-    html = ganti.halaman(ANAK, _les("private"), "mini", "biaya", "12", None).decode()
+    html = ganti.halaman(ANAK, _les("private"), "mini", "biaya", None).decode()
     assert "wa.me" not in html and "hubungi tim" in html.lower()
 
 
 def test_tanpa_paket_aktif_tanpa_tombol_wa():
-    html = ganti.halaman(ANAK, None, None, None, "12", NOMOR).decode()
+    html = ganti.halaman(ANAK, None, None, None, NOMOR).decode()
     assert "wa.me" not in html and "Belum ada paket aktif" in html
 
 
 def test_mini_tidak_ditawari_ganti_ke_mini_class():
-    html = ganti.halaman(ANAK, _les("mini"), None, None, "12", NOMOR).decode()
+    html = ganti.halaman(ANAK, _les("mini"), None, None, NOMOR).decode()
     assert "tujuan=mini" not in html and "tujuan=jeda" in html
 
 
 def test_tujuan_belum_dipilih_tidak_menampilkan_wa():
-    html = ganti.halaman(ANAK, _les("private"), None, None, "12", NOMOR).decode()
+    html = ganti.halaman(ANAK, _les("private"), None, None, NOMOR).decode()
     assert "wa.me" not in html and "tujuan=mini" in html
 
 
 def test_halaman_memuat_empat_alasan_dan_pilihan_lewati():
-    html = ganti.halaman(ANAK, _les("private"), "mini", None, "12", NOMOR).decode()
+    html = ganti.halaman(ANAK, _les("private"), "mini", None, NOMOR).decode()
     for label in ("Biaya", "Jadwal tidak cocok", "Ingin belajar bareng teman", "Lainnya", "Lewati"):
         assert label in html
 

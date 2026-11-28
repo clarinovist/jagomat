@@ -58,7 +58,7 @@ def _halaman(principal, siswa_id: int, jalur_penuh: str) -> bytes:
     les = baca.baca(principal.id_akun, siswa_id, _kini())
     tujuan, alasan = ganti.pilih_dari_kueri(jalur_penuh)
     tujuan = _tujuan_berlaku(tujuan, les)
-    return ganti.halaman(_nama_anak(siswa_id), les, tujuan, alasan, str(siswa_id), _dukungan_url())
+    return ganti.halaman(_nama_anak(siswa_id), les, tujuan, alasan, _dukungan_url())
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:

@@ -28,7 +28,7 @@ COPY_CATATAN_ANAK = "Catatan untuk {nama} dan orang tua"
 COPY_DRAF = "Simpan draf"
 COPY_KIRIM = "Simpan dan kirim"
 COPY_STATUS = {
-    "draf": "Draf, belum terkirim ke orang tua.",
+    "draf": "Draf, belum terkirim ke orang tua. Catatan yang pernah terkirim tetap tampil di orang tua sampai Anda mengirim yang baru.",
     "terkirim": "Sudah terkirim ke orang tua.",
 }
 COPY_KEMBALI = "Kembali ke Jadwal saya"
