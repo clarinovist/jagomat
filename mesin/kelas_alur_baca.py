@@ -5,6 +5,7 @@
   None. Order menunggu, ditolak, kedaluwarsa, dan dibatalkan tidak lolos; paket lain tidak ikut (scoped per kode).
 - `guru_penempatan(kon_jadwal, order_id)`: id guru penempatan order ini (privat atau kelompok Mini), atau None.
 - `nama_guru(guru_id)`: nama login guru aktif, atau None (memakai pembaca kartu jadwal anak yang sudah ada).
+- `kode_berpenempatan_terbaru(kon, akun_id, siswa_id, kini)`: kode paket order aktif terbaru yang berpenempatan (sumber kartu jadwal).
 - `sesi_pertama(jadwal)`: sesi pertama yang tidak dibatalkan dari `jadwal_store.jadwal_untuk_murid`, atau None.
 - `peta_lunas(id_akun, siswa_id, kini)`: sinyal yang sama dengan halaman orang tua (`orang_tua_data.status_pesanan`).
 
@@ -46,6 +47,19 @@ def nama_guru(guru_id: Optional[str]) -> Optional[str]:
 
 def sesi_pertama(jadwal: dict) -> Optional[dict]:
     return next((sesi for sesi in jadwal["sesi"] if not sesi["dibatalkan"]), None)
+
+
+def kode_berpenempatan_terbaru(kon, akun_id: str, siswa_id: int, kini: str) -> Optional[str]:
+    """Kode paket order AKTIF terbaru milik (akun, anak) yang sudah berpenempatan, atau None. SELECT saja.
+
+    Pemilihan order sama dengan kartu jadwal (`jadwal_anak_baca._penempatan_terbaru`), sehingga kode ini adalah paket
+    dari kartu jadwal yang tampil di `/murid/paket`.
+    """
+    penempatan = jadwal_anak_baca._penempatan_terbaru(kon, akun_id, siswa_id, dasar.ke_baku(kini))
+    if penempatan is None:
+        return None
+    baris = kon.execute("SELECT paket FROM kelas_order WHERE id=?", (penempatan["order_id"],)).fetchone()
+    return None if baris is None else baris["paket"]
 
 
 def peta_lunas(id_akun: str, siswa_id: int, kini: str) -> bool:

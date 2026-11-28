@@ -1,6 +1,7 @@
 """Penanda langkah pembelian kelas: "Langkah N dari 4 · <nama>" dan daftar empat langkah. Fungsi murni, tanpa DB/HTTP.
 
-Dipakai di layar Bayar (`kelas_pages.halaman_tagihan`), Jadwal (kartu pilih kelompok), Ringkasan, dan Terdaftar.
+Dipakai di layar Bayar (`kelas_pages.halaman_tagihan`), Jadwal (kartu pilih kelompok Mini dan kartu pola Private, lewat
+`kelas_private_pages.kartu_pola`), Ringkasan, dan Terdaftar.
 Pola daftar langkah sama dengan `lg-langkah` di halaman tagihan: butir sekarang bertanda `aria-current="step"`.
 """
 from __future__ import annotations

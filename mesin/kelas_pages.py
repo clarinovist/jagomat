@@ -80,6 +80,7 @@ COPY_TOMBOL_TUNGGU_KELUAR = "Keluar dari daftar tunggu"
 COPY_TUNGGU_SAYA = "Anda di daftar tunggu kelompok %s. Urutan %d."
 COPY_TUNGGU_PINDAH = "Anak hanya bisa di satu daftar tunggu. Masuk daftar lain menggantikan daftar ini."
 COPY_SIMPAN_KALENDER = "Simpan ke kalender"
+COPY_LIHAT_RINGKASAN = "Lihat ringkasan pendaftaran"
 COPY_BAYAR_DALAM = "Bayar dalam %d jam sejak tagihan dibuat."
 COPY_TAUTAN_KELAS = "Tautan kelas"
 COPY_DIBATALKAN = "Dibatalkan"
@@ -213,12 +214,23 @@ def _tautan_kalender() -> str:
     return f'<p><a href="{RUTE_KALENDER}">{_e(COPY_SIMPAN_KALENDER)}</a></p>'
 
 
-def _kartu_jadwal(jadwal: Optional[dict]) -> str:
-    """Kartu 'Jadwal pertemuan': lokasi (atau tautan kelas), pertemuan berurut, lalu tautan kalender. Tanpa guru atau id."""
+def _tautan_terdaftar(kode: Optional[str]) -> str:
+    """Tautan ke layar Terdaftar paket `kode`; kosong bila pemanggil tidak menawarkannya (syarat belum terpenuhi)."""
+    if not kode:
+        return ""
+    return f'<p><a href="{RUTE_TERDAFTAR}?kode={_e(kode)}">{_e(COPY_LIHAT_RINGKASAN)}</a></p>'
+
+
+def _kartu_jadwal(jadwal: Optional[dict], kode_terdaftar: Optional[str] = None) -> str:
+    """Kartu 'Jadwal pertemuan': lokasi (atau tautan kelas), pertemuan berurut, tautan kalender, lalu tautan ringkasan.
+
+    Tanpa guru atau id. Tautan ringkasan hanya bila `kode_terdaftar` diberikan pemanggil yang sudah memastikan syaratnya.
+    """
     if jadwal is None:
         return ""
     sesi = "".join(_baris_pertemuan(x) for x in jadwal["sesi"])
-    return _kartu(f"<h2>{_e(COPY_JUDUL_JADWAL)}</h2>{_baris_lokasi(jadwal['lokasi'])}{sesi}{_tautan_kalender()}")
+    return _kartu(f"<h2>{_e(COPY_JUDUL_JADWAL)}</h2>{_baris_lokasi(jadwal['lokasi'])}{sesi}{_tautan_kalender()}"
+                  f"{_tautan_terdaftar(kode_terdaftar)}")
 
 
 def _baris_tunggu(pilihan, token_untuk: TokenUntuk, tunggu: Optional["StatusTunggu"]) -> str:
@@ -295,18 +307,20 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
                         token_untuk: TokenUntuk, galat: str = "", kabar: str = "",
                         jadwal: Optional[dict] = None, pilihan_jadwal: Sequence = (), privat: str = "", *,
                         dibatalkan: Optional[Mapping[str, str]] = None, boleh_hapus: bool = False,
-                        tunggu: Optional["StatusTunggu"] = None) -> bytes:
+                        tunggu: Optional["StatusTunggu"] = None, kode_terdaftar: Optional[str] = None) -> bytes:
     """Halaman /murid/paket: SELALU daftar paket; di atasnya satu kartu per tagihan terbuka.
 
     `tagihan_terbuka` = tagihan belum bayar, menunggu, atau ditolak milik anak (`kelas_store.tagihan_terbuka_semua`).
     `dibatalkan` = {kode paket: batas waktu WIB} untuk paket yang tagihannya baru dihapus (catatan pulih, tombol tetap ada).
     `boleh_hapus` = tautan hapus boleh tampil (tabel catatan terpasang dan tirai tidak menahan).
     `jadwal` (bacaan `jadwal_store.jadwal_untuk_murid`) menambah kartu jadwal pertemuan; None = tanpa kartu.
+    `kode_terdaftar` (kode paket yang layar Terdaftarnya sudah bisa dibuka) menambah tautan ringkasan di kartu jadwal.
     `pilihan_jadwal` (`jadwal_pilih.pilihan_untuk`) menambah kartu pilih kelompok; kosong = tanpa kartu.
     `tunggu` (`jadwal_tunggu_mini.status_tunggu`) menambah tombol daftar tunggu di kartu pilih; None = tanpa tombol.
     `privat` (kartu Jadwal Private dari `kelas_private_pages`) menambah kartu di bawahnya; "" = tanpa kartu.
     """
-    pesan = ((_kartu(_p(galat)) if galat else "") + (_kartu(_p(kabar)) if kabar else "") + _kartu_jadwal(jadwal)
+    pesan = ((_kartu(_p(galat)) if galat else "") + (_kartu(_p(kabar)) if kabar else "")
+             + _kartu_jadwal(jadwal, kode_terdaftar)
              + _kartu_pilih_jadwal(pilihan_jadwal, token_untuk, tunggu=tunggu) + privat)
     kartu_tagihan = "".join(_kartu_tagihan(t, boleh_hapus) for t in tagihan_terbuka)
     sapa = C.maskot_bicara("menunjuk", COPY_SAPA)

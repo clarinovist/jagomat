@@ -3,7 +3,8 @@
 Titik masuk GET `/murid/paket` (SELALU daftar paket; di atasnya satu kartu per tagihan terbuka), GET `/murid/paket/tagihan?kode=`
 (halaman tagihan satu paket), GET `/murid/paket/hapus?kode=` (konfirmasi hapus), POST `/murid/paket/buat` (buat tagihan, atau
 memulihkan tagihan yang baru dihapus), POST `/murid/paket/bukti?kode=` (unggah bukti), POST `/murid/paket/hapus` (hapus tagihan
-belum bayar) dan `/murid/paket/jadwal` (orang tua memilih kelompok Mini sekali saja; aturan di `jadwal_pilih`) dan GET
+belum bayar) dan `/murid/paket/jadwal` (orang tua memilih kelompok Mini sekali saja; aturan di `jadwal_pilih`; sukses lalu ke layar
+Terdaftar bila order sudah lunas dan berpenempatan, selain itu ke daftar paket) dan GET
 `/murid/paket/kalender.ics` (jadwal pertemuan anak sebagai berkas iCalendar; tanpa jadwal = 404 identik). Pola sama dengan
 `harian_langganan_murid_http`; beda utama: tabel `kelas_*` ada di admin-control.db (bukan DB belajar), jadi semua baca/tulis lewat
 `kelas_store.buka(admin_store.BAWAAN)` dan DB belajar hanya dipakai untuk memetakan akun murid ke siswanya. Aturan yang
@@ -38,6 +39,7 @@ from __future__ import annotations
 import hashlib
 import sqlite3
 import urllib.parse
+from typing import Optional
 
 import admin_security
 import admin_store
@@ -214,6 +216,22 @@ def _jadwal_anak(akun_id: str, siswa_id: int, kini: str):
         return None
 
 
+def _kode_terdaftar_jadwal(principal, siswa_id: int, kini: str) -> Optional[str]:
+    """Kode paket kartu jadwal bila layar Terdaftar-nya bisa dibuka (lunas dan berpenempatan); None bila tidak.
+
+    Gagal-diam: galat baca = tanpa tautan, halaman paket tetap utuh. Tautan hanya ditawarkan bila `_data_terdaftar`
+    memang menghasilkan isi, supaya tautan tidak pernah mengarah ke redirect.
+    """
+    try:
+        with jadwal_store.buka(admin_store.BAWAAN) as kon:
+            kode = alur_baca.kode_berpenempatan_terbaru(kon, principal.id_akun, siswa_id, kini)
+        if kode is None or _data_terdaftar(principal, siswa_id, kode) is None:
+            return None
+    except _GALAT_LAYANAN:
+        return None
+    return kode
+
+
 def _pilihan_jadwal(akun_id: str, siswa_id: int, kini: str):
     """Kelompok yang boleh dipilih orang tua, atau () (gagal-diam seperti kartu jadwal: tidak pernah merusak halaman)."""
     try:
@@ -239,9 +257,11 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
         pilihan = _pilihan_jadwal(principal.id_akun, siswa_id, kini)
         privat = jpp.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
+    # Tirai menahan layar Terdaftar (403), jadi tautan ringkasan ikut ditahan.
+    kode_terdaftar = None if tertutup or jadwal is None else _kode_terdaftar_jadwal(principal, siswa_id, kini)
     return halaman.halaman_pilih_paket(kartu, tagihan, token_untuk, kabar=kabar, jadwal=jadwal,
                                        pilihan_jadwal=pilihan, privat=privat, dibatalkan=dibatalkan,
-                                       boleh_hapus=tampil_hapus, tunggu=tunggu)
+                                       boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar)
 
 
 def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_untuk):
@@ -580,6 +600,19 @@ def _form_jadwal(penangan, principal):
     return kelompok
 
 
+def _tujuan_setelah_pilih(principal, siswa_id: int) -> str:
+    """Layar Terdaftar paket Mini bila order Mini anak sudah lunas dan berpenempatan; selain itu daftar paket.
+
+    Pilihan sudah tersimpan saat fungsi ini dipanggil: galat baca hanya membuat tujuan jatuh ke daftar paket,
+    tidak pernah mengubah atau membatalkan pilihan.
+    """
+    try:
+        sudah_terdaftar = _data_terdaftar(principal, siswa_id, katalog.KODE_MINI) is not None
+    except _GALAT_LAYANAN:
+        sudah_terdaftar = False
+    return f"{halaman.RUTE_TERDAFTAR}?kode={katalog.KODE_MINI}" if sudah_terdaftar else halaman.RUTE
+
+
 def _post_jadwal(penangan, principal, siswa_id: int) -> None:
     """Orang tua memilih kelompok Mini sekali saja; semua syarat dicek di transaksi penempatan."""
     if not pesanan_http._izinkan(penangan, principal):
@@ -600,7 +633,7 @@ def _post_jadwal(penangan, principal, siswa_id: int) -> None:
     except _GALAT_LAYANAN:
         _info(penangan, "Belum bisa diproses", COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
         return
-    _alihkan(penangan, halaman.RUTE)
+    _alihkan(penangan, _tujuan_setelah_pilih(principal, siswa_id))
 
 
 # --- POST: unggah bukti ----------------------------------------------------------------------

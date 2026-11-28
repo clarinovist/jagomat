@@ -83,7 +83,7 @@ def test_pilih_berhasil_menempatkan_dan_kartu_berganti_jadwal(siap):
     order_id = _aktifkan(siap, siap.a)
     kid = _kelompok()
     kode, _isi, tajuk = pilih(siap, siap.a, kid)
-    assert (kode, tajuk["Location"]) == (303, M)
+    assert (kode, tajuk["Location"]) == (303, M + "/terdaftar?kode=mini")   # lunas dan berpenempatan: layar Terdaftar
     assert _penempatan() == [{"order_id": order_id, "kelompok_id": kid, "dibuat_oleh": siap.a.id_akun}]
     t = teks(halaman(siap, siap.a))
     assert JUDUL not in t and "Pertemuan 1 · 24 November 2026 pukul 09.00 WIB" in t
