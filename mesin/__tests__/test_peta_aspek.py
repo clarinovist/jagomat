@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cek_gratis_skor  # noqa: E402
+import blueprint_versions
 import peta_aspek  # noqa: E402
 import topics  # noqa: E402
 
@@ -43,7 +44,8 @@ def test_tingkat_template_hanya_berisi_template_komposisi_kelas_3_sampai_6():
     komposisi = set(_template_komposisi_kelas_3_sampai_6())
 
     # Act
-    berlebih = sorted(set(peta_aspek.TINGKAT_TEMPLATE) - komposisi)
+    # Template blueprint kelas 4 (topik cek-blueprint) dipakai cek 20 soal, di luar komposisi topik cek lama.
+    berlebih = sorted(set(peta_aspek.TINGKAT_TEMPLATE) - komposisi - blueprint_versions.TEMPLATE_BARU)
 
     # Assert
     assert berlebih == []

@@ -53,6 +53,9 @@ IKON_MATERI = {
     "Pengukuran": "cari",
     "Pola bilangan": "bintang",
     "Statistika": "lembar",
+    "Pecahan": "bagi",
+    "Data & diagram": "lembar",
+    "Geometri": "peta",
 }
 
 

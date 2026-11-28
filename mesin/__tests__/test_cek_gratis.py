@@ -188,11 +188,12 @@ def test_sesi_gabungan_lama_tiga_topik_lama_tetap_dinilai(kon):
     cek_gratis._simpan_baris(kon, ID_A, anak, sesi_id, SEKARANG)
     jawab(kon, sesi_id, semua_benar=15)
 
-    benar, per_topik = cek_gratis._hitung_dari_sesi(kon, sesi_id, 15)
+    benar, per_topik, nama = cek_gratis._hitung_dari_sesi(kon, sesi_id, 15)
 
     assert benar == 15
     assert [t for t, _b, _n in per_topik] == sorted(TOPIK_LAMA)
     assert all(n == 5 for _t, _b, n in per_topik)
+    assert nama is None  # sesi 15 soal memakai nama topik awam
 
 
 def test_peta_template_gagal_keras_bila_template_dimiliki_dua_topik_cek(monkeypatch):

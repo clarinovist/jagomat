@@ -67,12 +67,21 @@ def _hari_tersisa(selesai_pada: str, sekarang: str) -> int:
     return max(0, (kedaluwarsa - waktu_baku(sekarang)).days)
 
 
+def _apa_adanya(nama: str) -> str:
+    """Nama materi blueprint sudah awam; dipakai apa adanya."""
+    return nama
+
+
 def _per_materi(kon, sesi_id: int):
     """(per_materi, dinilai): hitungan benar/total per topik cek; dinilai False bila ada jawaban tanpa diagnosis."""
     baris = kon.execute(_SQL_PER_SOAL, {"sesi_id": sesi_id}).fetchall()
     if not baris or any(b["dijawab"] and b["benar"] is None for b in baris):
         return [], False
-    peta = _peta_template_ke_topik()
+    import cek_materi
+
+    peta_materi = cek_materi.peta_materi_untuk_sesi(kon, sesi_id)
+    peta = peta_materi if peta_materi is not None else _peta_template_ke_topik()
+    nama = _apa_adanya if peta_materi is not None else topik_awam.nama
     hitung = {}
     for b in baris:
         topik_id = peta.get(b["template_id"])
@@ -80,7 +89,7 @@ def _per_materi(kon, sesi_id: int):
             continue
         benar, total = hitung.get(topik_id, (0, 0))
         hitung[topik_id] = (benar + (1 if b["benar"] else 0), total + 1)
-    return [{"materi": topik_awam.nama(t), "benar": v[0], "total": v[1]}
+    return [{"materi": nama(t), "benar": v[0], "total": v[1]}
             for t, v in sorted(hitung.items())], True
 
 

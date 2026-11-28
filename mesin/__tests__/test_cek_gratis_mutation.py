@@ -21,8 +21,8 @@ T_MULAI = TES + "test_cek_gratis.py::"
 T_HASIL = TES + "test_cek_gratis_hasil.py::"
 T_SAPU = TES + "test_cek_gratis_sapu.py::"
 CEK, SAPU, SKEMA = "mesin/cek_gratis.py", "mesin/cek_gratis_sapu.py", "mesin/schema_cek.py"
-SISIP_SETELAH_SESI = '        _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu)\n    except sqlite3.IntegrityError:'
-SISIP_BARU = '        _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu)\n%s\n    except sqlite3.IntegrityError:'
+SISIP_SETELAH_SESI = '        _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu, jumlah_soal)\n    except sqlite3.IntegrityError:'
+SISIP_BARU = '        _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu, jumlah_soal)\n%s\n    except sqlite3.IntegrityError:'
 UNIQUE_LAMA = "siswa_id           INTEGER NOT NULL UNIQUE REFERENCES"
 
 KASUS = (
@@ -72,7 +72,7 @@ KASUS = (
                      'VALUES (?, ?, \'cek\')", (siswa_id, sesi_id))')),),
      (T_MULAI + "test_cek_tidak_mengubah_tingkat_dan_tidak_menulis_bukti_siklus",)),
     ("M9-postkondisi-15-soal-dilewati",
-     ((CEK, "            or jumlah != JUMLAH_SOAL):", "            ):"),),
+     ((CEK, "            or jumlah != jumlah_soal):", "            ):"),),
      (T_MULAI + "test_komposisi_tidak_lengkap_gagal_tanpa_baris",)),
     ("M10-sesi-berbukti-dipaksa-hapus",
      ((SAPU, "    except sqlite3.IntegrityError:\n        kon.execute(\"ROLLBACK TO \" + _SAVEPOINT_SESI)",

@@ -287,7 +287,10 @@ def test_materi_tanpa_templat_dilewati_tanpa_galat_dan_tanpa_materi_tanpa_saran(
 
 
 def test_kunci_saran_adalah_label_awam_katalog():
-    assert set(saran.SARAN_PER_MATERI) <= set(kurikulum_katalog.label_awam().values())
+    # Kunci = label awam katalog, atau nama materi blueprint cek 20 soal (`cek_materi.NAMA_MATERI`).
+    import cek_materi
+    sah = set(kurikulum_katalog.label_awam().values()) | set(cek_materi.NAMA_MATERI.values())
+    assert set(saran.SARAN_PER_MATERI) <= sah
 
 
 def test_daftar_teks_templat_memuat_semua_saran_dan_bebas_kata_terlarang():

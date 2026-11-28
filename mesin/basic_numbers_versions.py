@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 
+import blueprint_versions
 import matematika_awal_versions
 import school_numbers_versions
 
@@ -63,6 +64,8 @@ def template_dibuka(template_id: str) -> bool:
     if not school_numbers_versions.template_dibuka(template_id):
         return False
     if not matematika_awal_versions.template_dibuka(template_id):
+        return False
+    if not blueprint_versions.template_dibuka(template_id):
         return False
     return template_id not in TEMPLATE_BARU or dasar_lengkap_aktif()
 

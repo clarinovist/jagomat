@@ -1,0 +1,114 @@
+"""Blueprint cek kemampuan 20 soal per kelas: susunan tetap 5 materi x 4 tingkat berpikir (modul data murni).
+
+Sumber tunggal urutan soal sesi blueprint dan peta template -> materi untuk laporan.
+Kelas 4 dulu (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`); kelas lain tetap
+komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
+tingkat 2, 3, 4). Dua puluh template wajib berbeda supaya generator tidak mengacak urutan.
+
+Pembeda sesi blueprint adalah id `sesi.topik` (gabungan topik pemilik), bukan jumlah soal:
+template bersama dengan sesi 15 soal lama (mis. `pecahan_bagian_dasar`) tidak boleh mengubah
+tampilan cek lama.
+"""
+from __future__ import annotations
+
+NAMA_MATERI = {
+    "bilangan": "Bilangan dasar",
+    "pecahan": "Pecahan",
+    "pengukuran": "Pengukuran",
+    "data": "Data & diagram",
+    "geometri": "Geometri",
+}
+URUTAN_MATERI = ("bilangan", "pecahan", "pengukuran", "data", "geometri")
+
+# (tingkat, materi, template_id); urut tampil.
+BLUEPRINT = {
+    4: (
+        (1, "bilangan", "perkalian_dasar"),
+        (1, "pecahan", "pecahan_baca_penyebut"),
+        (1, "pengukuran", "satuan_baku_ingat"),
+        (1, "data", "jangkauan_data"),
+        (1, "geometri", "sudut_pelurus_berpenyiku"),
+        (2, "bilangan", "nilai_tempat_ribuan"),
+        (2, "pecahan", "pecahan_bagian_dasar"),
+        (2, "pengukuran", "satuan_waktu_lama"),
+        (2, "data", "tabel_turus"),
+        (2, "geometri", "jumlah_sudut_segitiga"),
+        (3, "bilangan", "pembagian_dasar"),
+        (3, "pecahan", "pecahan_jumlah_cerita"),
+        (3, "pengukuran", "jam_selesai"),
+        (3, "data", "rata_rata"),
+        (3, "geometri", "luas_segitiga_jajargenjang"),
+        (4, "bilangan", "hitung_dua_langkah_cerita"),
+        (4, "pecahan", "pecahan_dari_jumlah_cerita"),
+        (4, "pengukuran", "tangga_satuan_campuran"),
+        (4, "data", "rata_rata_nilai_hilang"),
+        (4, "geometri", "keliling_luas_persegi_panjang_cerita"),
+    ),
+}
+LEVEL_KELAS = {4: "P4"}
+
+
+def kelas_blueprint() -> tuple:
+    """Kelas yang punya blueprint 20 soal."""
+    return tuple(sorted(BLUEPRINT))
+
+
+def urutan_template(kelas: int) -> tuple:
+    """Dua puluh template_id berurutan untuk kelas ini; KeyError bila kelas tanpa blueprint."""
+    return tuple(t for _, _, t in BLUEPRINT[kelas])
+
+
+def peta_template_materi(kelas: int) -> dict:
+    """template_id -> nama materi awam untuk kelas ini."""
+    return {t: NAMA_MATERI[m] for _, m, t in BLUEPRINT[kelas]}
+
+
+def pemilik_topik(kelas: int) -> tuple:
+    """Topik pemilik template blueprint, urut kemunculan pertama (untuk id `gabungan:`)."""
+    import topics
+
+    hasil = []
+    for t in urutan_template(kelas):
+        pemilik = topics.pemilik_template(t)
+        if pemilik is None:
+            raise ValueError("template blueprint tanpa topik pemilik")
+        if pemilik not in hasil:
+            hasil.append(pemilik)
+    return tuple(hasil)
+
+
+def id_topik_sesi(kelas: int) -> str:
+    """Nilai `sesi.topik` sesi blueprint kelas ini (id gabungan yang asli)."""
+    import topics
+
+    return topics.gabungan(list(pemilik_topik(kelas))).id
+
+
+def kelas_dari_topik_sesi(topik_sesi) -> "int | None":
+    """Kelas blueprint bila `sesi.topik` cocok dengan id sesi blueprint; selain itu None."""
+    if not isinstance(topik_sesi, str):
+        return None
+    for kelas in BLUEPRINT:
+        if topik_sesi == id_topik_sesi(kelas):
+            return kelas
+    return None
+
+
+def peta_materi_untuk_sesi(kon, sesi_id: int) -> "dict | None":
+    """Peta template -> materi bila sesi ini sesi blueprint; None untuk sesi biasa (pakai peta topik lama)."""
+    baris = kon.execute("SELECT topik FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
+    if baris is None:
+        return None
+    kelas = kelas_dari_topik_sesi(baris["topik"])
+    return None if kelas is None else peta_template_materi(kelas)
+
+
+def periksa_blueprint() -> None:
+    """Invariant: tiap kelas 20 template berbeda, tiap (materi, tingkat) tepat satu."""
+    for kelas, baris in BLUEPRINT.items():
+        template = [t for _, _, t in baris]
+        sel = {(m, tk) for tk, m, _ in baris}
+        if len(template) != 20 or len(set(template)) != 20:
+            raise ValueError(f"blueprint kelas {kelas} harus 20 template berbeda")
+        if sel != {(m, tk) for m in URUTAN_MATERI for tk in (1, 2, 3, 4)}:
+            raise ValueError(f"blueprint kelas {kelas} harus mengisi tiap materi x tingkat")

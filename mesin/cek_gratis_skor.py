@@ -34,6 +34,8 @@ AMBANG_PERLU_PENGUATAN = 40
 KATEGORI = ("Sangat baik", "Cukup baik", "Perlu penguatan", "Perlu pendampingan")
 
 MIN_SOAL_PER_TOPIK = 3
+# Blueprint 20 soal (5 materi x 4 tingkat) untuk kelas di `cek_materi.BLUEPRINT`, hanya bila OSN_CEK_BLUEPRINT=1.
+JUMLAH_SOAL_BLUEPRINT = 20
 AMBANG_KUAT = Fraction(8, 10)
 AMBANG_PERLU = Fraction(1, 2)
 MAKS_BUTIR_RINGKASAN = 2
@@ -41,6 +43,19 @@ MAKS_BUTIR_RINGKASAN = 2
 
 def _bilangan_bulat(nilai) -> bool:
     return type(nilai) is int
+
+
+def blueprint_dipakai(kelas) -> bool:
+    """True bila cek baru untuk kelas ini memakai blueprint 20 soal (kelas terdaftar dan sakelar hidup)."""
+    import blueprint_versions
+    import cek_materi
+
+    return _bilangan_bulat(kelas) and kelas in cek_materi.BLUEPRINT and blueprint_versions.blueprint_aktif()
+
+
+def jumlah_soal_untuk_kelas(kelas) -> int:
+    """Jumlah soal cek BARU untuk kelas ini; cek yang sudah ada memakai kolom `cek_gratis.jumlah_soal`."""
+    return JUMLAH_SOAL_BLUEPRINT if blueprint_dipakai(kelas) else JUMLAH_SOAL
 
 
 def topik_untuk_kelas(kelas) -> tuple:
@@ -122,7 +137,7 @@ def _nama_topik(topik_id: str) -> str:
     return topik_awam.nama(topik_id)
 
 
-def ringkas(per_topik) -> dict:
+def ringkas(per_topik, nama=None) -> dict:
     """Ringkasan awal terstruktur dari daftar `(topik_id, benar, total)`.
 
     Hanya topik dengan minimal `MIN_SOAL_PER_TOPIK` soal. Rasio >= `AMBANG_KUAT`
@@ -130,12 +145,13 @@ def ringkas(per_topik) -> dict:
     `MAKS_BUTIR_RINGKASAN` butir, urut rasio lalu id topik (deterministik).
     Mengembalikan dict baru `{"kuat": [nama], "perlu": [nama]}`.
     """
+    nama = _nama_topik if nama is None else nama
     layak = [b for b in _periksa_per_topik(per_topik) if b[2] >= MIN_SOAL_PER_TOPIK]
     kuat = sorted((b for b in layak if b[1] >= AMBANG_KUAT), key=lambda b: (-b[1], b[0]))
     perlu = sorted((b for b in layak if b[1] <= AMBANG_PERLU), key=lambda b: (b[1], b[0]))
     return {
-        "kuat": [_nama_topik(b[0]) for b in kuat[:MAKS_BUTIR_RINGKASAN]],
-        "perlu": [_nama_topik(b[0]) for b in perlu[:MAKS_BUTIR_RINGKASAN]],
+        "kuat": [nama(b[0]) for b in kuat[:MAKS_BUTIR_RINGKASAN]],
+        "perlu": [nama(b[0]) for b in perlu[:MAKS_BUTIR_RINGKASAN]],
     }
 
 

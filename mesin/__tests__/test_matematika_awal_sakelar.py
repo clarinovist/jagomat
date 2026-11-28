@@ -21,6 +21,8 @@ import sys
 
 import pytest
 
+import blueprint_versions
+
 import assistant_catalog
 import basic_numbers_versions as basic
 import generator
@@ -188,10 +190,12 @@ def test_mati_identitas_campuran_siklus_dan_penawaran_sama_dengan_sebelumnya(
 
 def test_mati_registri_dan_pembaca_hanya_bertambah_isi_topik_baru(mati):
     sekarang = sorted(topics.registri())
-    lama = [t for t in sekarang if t not in SEMUA]
-    assert len(sekarang) == JUMLAH_REGISTRI_LAMA + len(SEMUA)
+    # Topik cek-blueprint (sakelar sendiri) menambah registri pembaca; dikecualikan dari pin lama.
+    blueprint = blueprint_versions.TEMPLATE_BARU
+    lama = [t for t in sekarang if t not in SEMUA and t not in blueprint]
+    assert len(sekarang) == JUMLAH_REGISTRI_LAMA + len(SEMUA) + len(blueprint)
     assert sidik(lama) == SIDIK_REGISTRI_LAMA
-    assert [t for t in topics.daftar_topik() if t != TOPIK] == TOPIK_LAMA
+    assert [t for t in topics.daftar_topik() if t not in (TOPIK, blueprint_versions.TOPIK_ID)] == TOPIK_LAMA
     assert sidik(konteks_lama()) == SIDIK_KONTEKS_LAMA
     assert json.loads(json.dumps(lama)) == lama
 

@@ -30,6 +30,16 @@ class StatusCek:
     jumlah_soal: int
 
 
+
+def _jumlah_belum_mulai(kelas, hasil) -> int:
+    """Jumlah soal yang akan dikerjakan anak ini (20 untuk blueprint kelas 4 bila sakelar hidup)."""
+    from cek_gratis_skor import jumlah_soal_untuk_kelas
+
+    try:
+        return jumlah_soal_untuk_kelas(kelas)
+    except ValueError:
+        return hasil["jumlah_soal"]
+
 def kelas_anak(kon, siswa_id: int):
     """Kelas sekolah (int 1-6) anak ini dari profil belajar, atau None bila belum diisi."""
     baris = kon.execute(
@@ -90,5 +100,5 @@ def baca_status(kon, id_akun: str, pengguna: str) -> Optional[StatusCek]:
     anak = _anak_pertama(kon, pengguna)
     if anak is None:
         return None
-    return StatusCek(anak["nama"], kelas_anak(kon, anak["id"]), STATUS_BELUM_MULAI, 0,
-                     hasil["jumlah_soal"])
+    kelas = kelas_anak(kon, anak["id"])
+    return StatusCek(anak["nama"], kelas, STATUS_BELUM_MULAI, 0, _jumlah_belum_mulai(kelas, hasil))

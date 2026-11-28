@@ -26,7 +26,8 @@ TOPIK_CEK = (
     "berhitung-sekolah", "geometri-datar", "statistika", "pengukuran",
     "aritmetika-dasar", "aritmatika-lanjut", "pola-bilangan", "bilangan-dasar",
 )
-JEDA_SETELAH = (5, 10)
+# Jeda regang setelah soal ini; 15 hanya terpakai di cek 20 soal (soal terakhir selalu ke peta).
+JEDA_SETELAH = (5, 10, 15)
 NILAI_DI_HP_INI = "hp-ini"
 NILAI_DI_AKUN = "akun"  # cek dimulai dari akun anak (F2b): layar akhir punya jalan kembali ke /murid
 TUJUAN_BERANDA_ANAK = "/murid"
@@ -162,7 +163,23 @@ def ubin_topik(topik_id: str, ukuran: str = "") -> str:
     )
 
 
-def label_topik(template_id: str) -> str:
+def materi_blueprint(daftar: list):
+    """template_id -> nama materi bila daftar soal persis susunan blueprint 20 soal; selain itu None.
+
+    Dibaca dari urutan template saja (tanpa kunci atau DB): cek 20 soal memakai materi, bukan topik.
+    """
+    import cek_materi
+
+    urutan = tuple(e["template_id"] for e in daftar)
+    for kelas in cek_materi.kelas_blueprint():
+        if urutan == cek_materi.urutan_template(kelas):
+            return cek_materi.peta_template_materi(kelas)
+    return None
+
+
+def label_topik(template_id: str, materi=None) -> str:
+    if materi is not None:
+        return f'<span class="label-materi">{esc(materi)}</span>'
     topik_id = topik_dari_template(template_id)
     if topik_id is None:
         return ""

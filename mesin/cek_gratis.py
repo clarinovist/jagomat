@@ -19,12 +19,14 @@ import json
 import random
 import sqlite3
 
+import cek_materi
 import choice_store
 import database
 import question_context
 import topics
 from cek_gratis_skor import (
-    JUMLAH_SOAL, TOPIK_DASAR, VERSI_NOTICE, hitung_skor, kategori_dari_skor,
+    JUMLAH_SOAL, TOPIK_DASAR, VERSI_NOTICE, blueprint_dipakai, hitung_skor, jumlah_soal_untuk_kelas,
+    kategori_dari_skor,
     level_untuk_kelas, periksa_id_akun, ringkas, semua_topik_cek, topik_untuk_kelas,
     waktu_baku, waktu_teks,
 )
@@ -79,6 +81,9 @@ def _periksa_tersedia(level: str, kelas: int) -> None:
 
 def _buat_sesi(kon, siswa_id: int, kelas: int, level: str, seed: int) -> int:
     choice_store.validasi_format("pilihan_ganda")
+    if blueprint_dipakai(kelas):
+        import cek_sesi_blueprint
+        return cek_sesi_blueprint.buat_sesi(kon, siswa_id, kelas, seed)
     if kelas <= 2:
         return database.buat_sesi(
             kon, siswa_id, seed, topik=TOPIK_DASAR, level=level, mode="drill",
@@ -90,7 +95,7 @@ def _buat_sesi(kon, siswa_id: int, kelas: int, level: str, seed: int) -> int:
     )
 
 
-def _periksa_sesi_baru(kon, sesi_id: int, level: str) -> None:
+def _periksa_sesi_baru(kon, sesi_id: int, level: str, jumlah_soal: int) -> None:
     """Post-kondisi: komposisi PG utuh; bila tidak, gagal (savepoint membatalkan)."""
     sesi = kon.execute(
         "SELECT level, tujuan, jenis, format_jawaban FROM sesi WHERE id = ?", (sesi_id,)
@@ -99,25 +104,26 @@ def _periksa_sesi_baru(kon, sesi_id: int, level: str) -> None:
         "SELECT COUNT(*) FROM sesi_soal WHERE sesi_id = ?", (sesi_id,)
     ).fetchone()[0]
     if (sesi is None or tuple(sesi) != (level, "bebas", "biasa", "pilihan_ganda")
-            or jumlah != JUMLAH_SOAL):
+            or jumlah != jumlah_soal):
         raise ValueError("Cek gagal disusun; coba lagi nanti.")
 
 
-def _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu: str) -> None:
+def _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu: str, jumlah_soal: int = JUMLAH_SOAL) -> None:
     kon.execute(
         """INSERT INTO cek_gratis(siswa_id, id_akun, sesi_id, setuju_pada,
                                   versi_notice, dibuat, jumlah_soal)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (siswa_id, id_akun, sesi_id, waktu, VERSI_NOTICE, waktu, JUMLAH_SOAL),
+        (siswa_id, id_akun, sesi_id, waktu, VERSI_NOTICE, waktu, jumlah_soal),
     )
 
 
 def _susun_cek(kon, id_akun, siswa_id, kelas, level, seed, waktu) -> dict:
     kon.execute("SAVEPOINT " + _SAVEPOINT_MULAI)
     try:
+        jumlah_soal = jumlah_soal_untuk_kelas(kelas)
         sesi_id = _buat_sesi(kon, siswa_id, kelas, level, seed)
-        _periksa_sesi_baru(kon, sesi_id, level)
-        _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu)
+        _periksa_sesi_baru(kon, sesi_id, level, jumlah_soal)
+        _simpan_baris(kon, id_akun, siswa_id, sesi_id, waktu, jumlah_soal)
     except sqlite3.IntegrityError:
         kon.execute("ROLLBACK TO " + _SAVEPOINT_MULAI)
         kon.execute("RELEASE " + _SAVEPOINT_MULAI)
@@ -177,15 +183,30 @@ def _peta_template_ke_topik() -> dict:
     return peta
 
 
+def _nama_apa_adanya(nama: str) -> str:
+    return nama
+
+
+def _peta_kelompok(kon, sesi_id: int):
+    """(peta template -> kunci kelompok, fungsi nama): materi blueprint untuk sesi 20 soal, topik untuk sesi lain."""
+    peta_materi = cek_materi.peta_materi_untuk_sesi(kon, sesi_id)
+    if peta_materi is not None:
+        return peta_materi, _nama_apa_adanya
+    return _peta_template_ke_topik(), None
+
+
 def _hitung_dari_sesi(kon, sesi_id: int, jumlah: int):
-    """(benar, per_topik) dari jawaban sesi; tak dijawab atau benar NULL = salah."""
+    """(benar, per_kelompok, nama) dari jawaban sesi; tak dijawab atau benar NULL = salah.
+
+    Kelompok = topik untuk sesi 15 soal, materi blueprint untuk sesi 20 soal (`nama` None = nama topik awam).
+    """
     from reports import diagnosa_murid
 
     diagnosa_murid(kon, sesi_id)
     baris = database.isi_sesi(kon, sesi_id)
     if len(baris) != jumlah:
         raise ValueError("Isi cek tidak lengkap.")
-    peta = _peta_template_ke_topik()
+    peta, nama = _peta_kelompok(kon, sesi_id)
     per_topik = {}
     benar_total = 0
     for b in baris:
@@ -195,7 +216,7 @@ def _hitung_dari_sesi(kon, sesi_id: int, jumlah: int):
         if topik_id is not None:
             sebelumnya = per_topik.get(topik_id, (0, 0))
             per_topik[topik_id] = (sebelumnya[0] + benar, sebelumnya[1] + 1)
-    return benar_total, [(t, v[0], v[1]) for t, v in sorted(per_topik.items())]
+    return benar_total, [(t, v[0], v[1]) for t, v in sorted(per_topik.items())], nama
 
 
 _SQL_SIAP = """SELECT c.id, c.sesi_id, c.jumlah_soal, s.selesai
@@ -219,14 +240,14 @@ def selesaikan_jika_siap(kon, id_akun, sekarang) -> bool:
     waktu_baku(sekarang)
     tersimpan = False
     for baris in kon.execute(_SQL_SIAP, (id_akun,)).fetchall():
-        benar, per_topik = _hitung_dari_sesi(kon, baris["sesi_id"], baris["jumlah_soal"])
+        benar, per_topik, nama = _hitung_dari_sesi(kon, baris["sesi_id"], baris["jumlah_soal"])
         skor = hitung_skor(benar, baris["jumlah_soal"])
         kon.execute(
             """UPDATE cek_gratis
                SET selesai_pada = ?, skor = ?, kategori = ?, ringkasan = ?
                WHERE id = ? AND skor IS NULL""",
             (waktu_teks(baris["selesai"]), skor, kategori_dari_skor(skor),
-             json.dumps(ringkas(per_topik), ensure_ascii=False, sort_keys=True), baris["id"]),
+             json.dumps(ringkas(per_topik, nama), ensure_ascii=False, sort_keys=True), baris["id"]),
         )
         tersimpan = True
     return tersimpan

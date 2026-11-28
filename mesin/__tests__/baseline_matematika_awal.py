@@ -108,6 +108,8 @@ def konteks_lama() -> list:
     """Daftar konteks sekarang tanpa topik baru, urut tetap (untuk disidik)."""
     import question_context
     import topics
-    baru = set(topics.ambil(TOPIK).templates)
+    import blueprint_versions
+    # Topik cek-blueprint (sakelar sendiri, lebih baru) juga dikecualikan dari konteks lama.
+    baru = set(topics.ambil(TOPIK).templates) | blueprint_versions.TEMPLATE_BARU
     return sorted((k.template_id, k.profil_parameter)
                   for k in question_context.daftar_konteks() if k.template_id not in baru)

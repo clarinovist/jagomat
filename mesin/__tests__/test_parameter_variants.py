@@ -66,6 +66,7 @@ FRAKSI_AWAL_KHUSUS = {
 def _sakelar_bilangan_sekolah_hidup(monkeypatch):
     """Kontrak variasi menyapu semua topik terdaftar, termasuk yang pembuatannya di balik sakelar."""
     monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
 
 
 BATAS_UNIK_BARU = 200

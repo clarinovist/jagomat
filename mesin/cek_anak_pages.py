@@ -14,7 +14,7 @@ from brand import maskot
 from cek_anak_komponen import (
     DOODLE_HORE, DOODLE_KEPALA, DOODLE_PETA, DOODLE_SAPAAN, IKON_JEDA, IKON_PENSIL,
     JEDA_SETELAH, TUJUAN_BERANDA_ANAK, TUJUAN_LOGIN_HASIL, TUJUAN_ORANG_TUA, Konteks, attr, esc, kepala_teal, kerangka, konfeti,
-    label_topik, stiker, url,
+    label_topik, materi_blueprint, stiker, url,
 )
 from choice_pages import pertanyaan
 
@@ -27,6 +27,14 @@ KABAR = {
     "lewat": ("Dilewati dulu. Nanti bisa kembali.", False),
 }
 JUDUL_JEDA = {5: "Sepertiga jalan", 10: "Dua pertiga jalan"}
+# Cek 20 soal: jeda setelah soal 5, 10, 15 (seperempat, setengah, tiga perempat jalan).
+JUDUL_JEDA_20 = {5: "Seperempat jalan", 10: "Setengah jalan", 15: "Tiga perempat jalan"}
+
+
+def judul_jeda(nomor: int, jumlah: int) -> str:
+    """Judul kecil layar jeda menurut posisi soal dari seluruh cek."""
+    tabel = JUDUL_JEDA_20 if jumlah == 20 else JUDUL_JEDA
+    return tabel.get(nomor, "Tinggal sedikit lagi")
 PESAN_BELUM_PILIH = "Pilih satu jawaban dulu, atau ketuk Lewati dulu."
 
 SKRIP_PAPAN = """<script>
@@ -77,7 +85,7 @@ def lokasi_berikut(k: Konteks, nomor: int, jumlah: int, dari_peta: bool, kabar: 
     """Tujuan setelah menyimpan/melewati soal ``nomor`` (tanpa data jawaban).
 
     Dari peta selalu kembali ke peta (tanpa jeda); soal terakhir menuju peta;
-    soal 5 dan 10 menuju jeda regang; selain itu soal berikutnya.
+    soal 5, 10 (dan 15 pada cek 20 soal) menuju jeda regang; selain itu soal berikutnya.
     """
     if dari_peta or nomor >= jumlah:
         return url(k, peta=1, ok=kabar)
@@ -164,6 +172,11 @@ def _panel_istirahat() -> str:
     )
 
 
+def _materi_soal(daftar: list, entri: dict):
+    peta = materi_blueprint(daftar)
+    return None if peta is None else peta.get(entri["template_id"])
+
+
 def layar_soal(
     k: Konteks, nama: str, daftar: list, nomor: int, revisi: int,
     *, t0: int, dari_peta: bool = False, kabar: str = "", galat: str = "",
@@ -188,7 +201,7 @@ def layar_soal(
 <input type="hidden" name="revisi_pekerjaan" value="{int(revisi)}">
 <input type="hidden" name="t0" value="{int(t0)}">
 {dari}
-{label_topik(entri["template_id"])}
+{label_topik(entri["template_id"], _materi_soal(daftar, entri))}
 <div class="kertas">{teks_soal}</div>
 {_opsi(entri)}
 <div class="alat-kecil">
@@ -216,7 +229,7 @@ def layar_jeda(k: Konteks, nomor: int, jumlah: int) -> bytes:
     isi = f"""<section class="layar-cerah krem" aria-label="Jeda regang">
 <div class="tengah">
 {maskot("merayakan", 240, kelas="maskot-sedang")}
-<p class="eyebrow">{esc(JUDUL_JEDA.get(nomor, "Tinggal sedikit lagi"))}</p>
+<p class="eyebrow">{esc(judul_jeda(nomor, jumlah))}</p>
 <h1>Wah, sudah {nomor} soal!</h1>
 <p class="besar">Regangkan badan dulu bareng si Jago, yuk.</p>
 <div class="regang" aria-hidden="true"><span>Tarik</span><span>Putar</span><span>Goyang</span></div>

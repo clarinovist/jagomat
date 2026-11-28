@@ -85,8 +85,13 @@ def _detik_jawaban(nilai) -> Optional[int]:
     return nilai
 
 
-def _peta_materi() -> dict:
+def _peta_materi(kon, sesi_id: int) -> dict:
     """template_id -> nama topik awam, pemetaan yang sama dengan `cek_ringkasan_admin`; ValueError bila ambigu."""
+    import cek_materi
+
+    peta_blueprint = cek_materi.peta_materi_untuk_sesi(kon, sesi_id)
+    if peta_blueprint is not None:
+        return peta_blueprint
     return {template: topik_awam.nama(topik) for template, topik in cek_gratis._peta_template_ke_topik().items()}
 
 
@@ -122,7 +127,7 @@ def _butir(baris, ganti: dict, materi: dict, kode_butir: dict) -> dict:
 
 def _soal(kon, sesi_id: int) -> list:
     ganti = cek_perilaku.jumlah_ganti_per_sesi(kon, sesi_id)
-    materi = _peta_materi()
+    materi = _peta_materi(kon, sesi_id)
     kode_butir = _kode_malrule(kon, sesi_id)
     return [_butir(baris, ganti, materi, kode_butir)
             for baris in kon.execute(_SQL_SOAL, {"sesi_id": sesi_id}).fetchall()]

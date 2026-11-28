@@ -15,6 +15,8 @@ import sys
 
 import pytest
 
+import blueprint_versions
+
 import assistant_catalog
 import basic_numbers_versions as basic
 import generator
@@ -164,10 +166,12 @@ def test_mati_registri_hanya_bertambah_lima_template_pembaca():
     from baseline_bilangan_sekolah import sidik as _sidik
     # Registri lama (sebelum topik) = registri sekarang tanpa lima template Bilangan Sekolah.
     sekarang = sorted(topics.registri())
-    lama = [t for t in sekarang if t not in SEMUA + SEMUA_AWAL]
-    assert len(sekarang) == len(lama) + len(SEMUA) + len(SEMUA_AWAL)
+    # Topik cek-blueprint (sakelar sendiri) juga menambah registri pembaca; dikecualikan di sini.
+    blueprint = tuple(sorted(blueprint_versions.TEMPLATE_BARU))
+    lama = [t for t in sekarang if t not in SEMUA + SEMUA_AWAL + blueprint]
+    assert len(sekarang) == len(lama) + len(SEMUA) + len(SEMUA_AWAL) + len(blueprint)
     assert _sidik(lama) == "84403c14c5da72645600"
-    assert [t for t in topics.daftar_topik() if t not in (TOPIK, TOPIK_AWAL)] == [
+    assert [t for t in topics.daftar_topik() if t not in (TOPIK, TOPIK_AWAL, blueprint_versions.TOPIK_ID)] == [
         "aritmatika-lanjut", "aritmetika-dasar", "berhitung-sekolah", "bilangan-dasar",
         "campuran", "geometri-datar", "geometri-ruang", "kombinatorik", "logika",
         "pengukuran", "pola-bilangan", "statistika", "teori-bilangan"]

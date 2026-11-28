@@ -595,6 +595,14 @@ KARTU: dict[str, Kartu] = {
 # pas lebih baik tidak menampilkan apa pun. Guard test menjaga setiap nilai
 # di sini menunjuk konsep yang ADA di KARTU dan kunci yang ADA di REGISTRI.
 KONSEP_TEMPLATE: dict[str, str] = {
+    # Blueprint cek kelas 4 (topik cek-blueprint).
+    "pecahan_baca_penyebut": "pecahan",
+    "satuan_baku_ingat": "satuan_konversi",
+    "pecahan_jumlah_cerita": "pecahan",
+    "hitung_dua_langkah_cerita": "urutan_operasi",
+    "pecahan_dari_jumlah_cerita": "pecahan",
+    "rata_rata_nilai_hilang": "rata_rata",
+    "keliling_luas_persegi_panjang_cerita": "keliling_luas",
     "tambah_dasar": "tambah_dasar",
     "kurang_dasar": "kurang_dasar",
     "bilangan_hilang": "bilangan_hilang",

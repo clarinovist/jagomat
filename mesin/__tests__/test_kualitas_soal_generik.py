@@ -1,5 +1,8 @@
 """G1–G4: cakupan eksplisit dan lantai regresi, bukan skor kualitas pedagogis.
 
+Cek-blueprint (29 Nov 2026, tujuh jenis P4 untuk blueprint cek kelas 4, di balik OSN_CEK_BLUEPRINT): diukur lewat
+_ukur pada kedua versi katalog (sama); semua >= 150 tanda tangan, lembar 7 soal tujuh jenis.
+
 Baseline sintetis: SHA a96a7e16c0c427f20c014339ced46b3c4b939055, Python 3.9.6,
 writer matematika v2, seed soal 0..299 dan lembar 0..99. Batch 1 menambah
 8 pasangan terpilih tanpa menurunkan lantai lama; komposisi P4/P5 diperketat.
@@ -105,6 +108,13 @@ matematika-awal ciri_komposisi_bangun P4:68:172:ciri,ciri_empat_sisi_lain,ciri_s
 matematika-awal keliling_gabungan P5:59:270:bentuk_L,bentuk_T_U_tangga,dua_persegipanjang,jajar_genjang_belah_ketupat,lingkaran,persegi_persegipanjang,segitiga,segitiga_sama_sisi_di_persegi,trapesium
 matematika-awal pecahan_bilangan_asli_desimal P6:22:272:asli_kali,bagi_asli,bagi_asli_tak_wajar,campur_ke_biasa,cerita,cerita_kali_bagi_pecahan,desimal_ke_pecahan,desimal_ke_persen_pecahan,kali_asli,kali_asli_tak_wajar,ke_desimal,ke_desimal_berulang_dibulatkan
 matematika-awal pecahan_campur_awal P6:8:294:bagi_campur_asli,campur_kali_asli,campur_ke_tak_wajar,kali_asli_campur,tak_wajar_ke_campur
+cek-blueprint pecahan_baca_penyebut P4:2:190:pembilang,penyebut
+cek-blueprint satuan_baku_ingat P4:8:194:-
+cek-blueprint pecahan_jumlah_cerita P4:32:284:-
+cek-blueprint hitung_dua_langkah_cerita P4:4:297:-
+cek-blueprint pecahan_dari_jumlah_cerita P4:8:238:-
+cek-blueprint rata_rata_nilai_hilang P4:3:300:-
+cek-blueprint keliling_luas_persegi_panjang_cerita P4:4:257:-
 berhitung-sekolah nilai_tempat_ribuan P3:2:257:nilai_angka,selisih_nilai P4:4:298:nilai_angka,selisih_nilai
 berhitung-sekolah pecahan_bagian_dasar P3:6:162:jumlah_sama_penyebut,selisih_sama_penyebut,sisa_bagian P4:6:204:jumlah_sama_penyebut,selisih_sama_penyebut,sisa_bagian
 berhitung-sekolah pembagian_dasar P3:5:204:bagi_rata,operasi P4:5:254:bagi_rata,operasi
@@ -221,6 +231,7 @@ matematika-awal P3 10 2
 matematika-awal P4 10 3
 matematika-awal P5 10 4
 matematika-awal P6 10 3
+cek-blueprint P4 7 7
 berhitung-sekolah P3 8 4
 berhitung-sekolah P4 8 4
 aritmatika-lanjut P5 10 7
@@ -353,6 +364,7 @@ def _ukur_katalog():
 def _sakelar_bilangan_sekolah_hidup(monkeypatch):
     """Baseline menyapu semua topik terdaftar; pembuatan lembar bilangan-sekolah di balik sakelar."""
     monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
 
 
 @pytest.fixture(scope="module", params=("1", "2"))

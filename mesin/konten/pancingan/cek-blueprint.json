@@ -1,0 +1,63 @@
+{
+  "versi_format": 1,
+  "topik": "cek-blueprint",
+  "status": "draf",
+  "template": {
+    "pecahan_baca_penyebut": {
+      "pertanyaan": [
+        "Minta anak menunjuk bilangan di atas garis dan di bawah garis pecahan.",
+        "Tanya: bilangan mana yang menunjukkan banyak bagian seluruhnya?",
+        "Minta anak menggambar pita yang dibagi sama besar sesuai pecahan itu."
+      ],
+      "tindak_lanjut": "Gambar satu benda dibagi beberapa bagian sama besar. Bilangan bawah adalah banyak bagian seluruhnya, bilangan atas adalah bagian yang diambil."
+    },
+    "satuan_baku_ingat": {
+      "pertanyaan": [
+        "Tanya: 1 satuan besar itu sama dengan berapa satuan kecil?",
+        "Minta anak menyebut satu contoh benda yang panjang, berat, atau waktunya satu satuan.",
+        "Minta anak menjelaskan kenapa jawabannya dikali, bukan ditambah."
+      ],
+      "tindak_lanjut": "Hafalkan pasangan satuan baku dengan contoh nyata, lalu latih mengalikan banyaknya dengan faktor satuan itu."
+    },
+    "pecahan_jumlah_cerita": {
+      "pertanyaan": [
+        "Minta anak menggambar dua bagian pecahan itu pada satu pita yang sama.",
+        "Tanya: apakah banyak bagian seluruhnya berubah setelah dijumlah?",
+        "Minta anak membaca ulang soal dan menyebut dua bagian yang harus digabung."
+      ],
+      "tindak_lanjut": "Gambar pita dengan penyebut yang sama, arsir kedua bagian, lalu hitung semua bagian yang diarsir tanpa mengubah banyak bagian seluruhnya."
+    },
+    "hitung_dua_langkah_cerita": {
+      "pertanyaan": [
+        "Minta anak menyebut dua hal yang ditanyakan sebelum menghitung.",
+        "Tanya: apa yang dihitung dulu, banyak seluruhnya atau sisanya?",
+        "Minta anak menulis dua kalimat hitung, satu untuk tiap langkah."
+      ],
+      "tindak_lanjut": "Tulis langkah satu untuk banyak seluruhnya, lalu langkah dua untuk sisa. Periksa apakah jawaban akhir menjawab pertanyaan soal."
+    },
+    "pecahan_dari_jumlah_cerita": {
+      "pertanyaan": [
+        "Minta anak menghitung satu bagian pecahan dari jumlah itu dengan menggambar kelompok.",
+        "Tanya: berapa bagian yang sudah diberikan seluruhnya?",
+        "Minta anak menjelaskan kenapa sisa didapat dengan mengurangi."
+      ],
+      "tindak_lanjut": "Hitung setiap bagian pecahan dari jumlahnya, jumlahkan bagian yang diberikan, lalu kurangkan dari jumlah awal untuk mendapat sisa."
+    },
+    "rata_rata_nilai_hilang": {
+      "pertanyaan": [
+        "Tanya: kalau rata-ratanya sekian, berapa jumlah semua nilai?",
+        "Minta anak menjumlah nilai yang sudah diketahui.",
+        "Minta anak menjelaskan bagaimana nilai yang hilang dicari dari dua jumlah itu."
+      ],
+      "tindak_lanjut": "Kalikan rata-rata dengan banyak nilai untuk mendapat jumlah seluruhnya, lalu kurangkan jumlah nilai yang sudah diketahui."
+    },
+    "keliling_luas_persegi_panjang_cerita": {
+      "pertanyaan": [
+        "Minta anak menggambar persegi panjang dan menulis panjang serta keliling di gambar.",
+        "Tanya: keliling itu jumlah berapa sisi?",
+        "Minta anak mencari lebar dulu sebelum menghitung luas."
+      ],
+      "tindak_lanjut": "Bagi keliling dengan dua untuk mendapat panjang ditambah lebar, cari lebarnya, lalu kalikan panjang dengan lebar untuk luas."
+    }
+  }
+}

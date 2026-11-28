@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import os
 from typing import Tuple
 
+import blueprint_versions
 import matematika_awal_versions
 import school_numbers_versions
 import topics
@@ -75,7 +76,8 @@ def daftar_topik_latihan():
     return [t for t in topics.daftar_topik()
             if (aktif or not topik_dasar(t))
             and school_numbers_versions.topik_dibuka(t)
-            and matematika_awal_versions.topik_dibuka(t)]
+            and matematika_awal_versions.topik_dibuka(t)
+            and blueprint_versions.topik_dibuka(t)]
 
 
 def pastikan_materi_dibuka(topik_ids) -> None:
@@ -83,7 +85,8 @@ def pastikan_materi_dibuka(topik_ids) -> None:
     if not materi_dasar_aktif() and any(topik_dasar(t) for t in topik_ids):
         raise ValueError('Materi ini belum dibuka.')
     if not all(school_numbers_versions.topik_dibuka(t)
-               and matematika_awal_versions.topik_dibuka(t) for t in topik_ids):
+               and matematika_awal_versions.topik_dibuka(t)
+               and blueprint_versions.topik_dibuka(t) for t in topik_ids):
         raise ValueError('Materi ini belum dibuka.')
 
 

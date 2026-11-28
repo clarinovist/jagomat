@@ -18,6 +18,10 @@ SARAN_PER_MATERI = {
     "Pengukuran": "Ajak anak mengukur buku atau meja dengan penggaris, lalu minta ia menyebut satuannya dan mengubahnya, misalnya cm ke m.",
     "Aritmetika dasar": "Ajak anak menjumlahkan dan mengurangkan dengan benda nyata, misalnya kelereng, lalu minta ia menceritakan langkahnya.",
     "Aritmetika lanjut": "Ajak anak membuat soal cerita dari kejadian sehari-hari, lalu minta ia menceritakan langkah penyelesaiannya.",
+    # Materi blueprint cek 20 soal (kelas 4; `cek_materi.NAMA_MATERI`), teks mengikuti mockup laporan v2.
+    "Pecahan": "Bagi roti jadi 2, lalu 4. Tanya anak: setengah sama dengan berapa potong?",
+    "Data & diagram": "Ajak anak mencatat hal sederhana di rumah, misalnya buah kesukaan keluarga, lalu menghitung jumlah tiap jenisnya.",
+    "Geometri": "Ajak anak mencari persegi, segitiga, dan persegi panjang di sekitar rumah, lalu menyebut jumlah sisinya.",
 }
 SARAN_DILEWATI = "Ajak anak kembali ke soal yang tadi dilewati, lalu biarkan ia mencoba meski belum yakin jawabannya."
 DAFTAR_TEKS_TEMPLAT = (*SARAN_PER_MATERI.values(), SARAN_DILEWATI)
