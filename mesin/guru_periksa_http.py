@@ -118,9 +118,48 @@ def _kirim_antrean(penangan, principal, kini: str) -> None:
     penangan._kirim_privat(halaman.halaman_antrean(jadwal_http._ident(principal), daftar))
 
 
+_POLA_LAMPIRAN = re.compile(r"/guru/periksa/([1-9][0-9]{0,17})/lampiran/([1-9][0-9]{0,17})")
+
+
+def _lampiran_tugas(sesi_id: int) -> dict:
+    """Coretan + foto tugas (tanpa AI) untuk satu sesi; galat baca = kosong (halaman tetap tampil)."""
+    import tugas_lampiran
+    try:
+        with jadwal_http._buka_belajar_baca() as kon:
+            return tugas_lampiran.daftar(kon, sesi_id)
+    except (sqlite3.Error, OSError, ValueError):
+        _log.warning("lampiran tugas tidak terbaca")
+        return {"foto": [], "coretan": {}}
+
+
+def _kirim_lampiran(penangan, principal, sesi_id: int, lampiran_id: int, kini: str) -> None:
+    """Berkas lampiran tugas hanya untuk guru yang tugasnya tertaut; selain itu 404 identik. Content-Type tetap."""
+    import tugas_lampiran
+    if _detail_milik(principal, sesi_id, kini) is None:
+        lembaga_http._tidak_ada(penangan)
+        return
+    try:
+        with jadwal_http._buka_belajar_baca() as kon:
+            hasil = tugas_lampiran.ambil(kon, sesi_id, lampiran_id)
+    except (sqlite3.Error, OSError, ValueError):
+        hasil = None
+    if hasil is None:
+        lembaga_http._tidak_ada(penangan)
+        return
+    isi, mime = hasil
+    penangan.send_response(200)
+    penangan.send_header("Content-Type", mime)
+    penangan.send_header("Content-Length", str(len(isi)))
+    penangan.send_header("Cache-Control", "private, no-store")
+    penangan.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+    penangan.end_headers()
+    penangan.wfile.write(isi)
+
+
 def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
     tampilan = {
         **detail,
+        "lampiran": _lampiran_tugas(sesi_id),
         "aksi_form": f"{PREFIX}{sesi_id}",
         "token": _buat_token(principal, penangan, sesi_id) if detail["selesai"] else None,
     }
@@ -206,6 +245,10 @@ def tangani_get(penangan, jalur: str) -> bool:
     kini = jadwal_http._kini()
     if jalur == RUTE:
         _kirim_antrean(penangan, principal, kini)
+        return True
+    cocok = _POLA_LAMPIRAN.fullmatch(jalur)
+    if cocok:
+        _kirim_lampiran(penangan, principal, int(cocok.group(1)), int(cocok.group(2)), kini)
         return True
     sesi_id = _sesi_dari_jalur(jalur)
     detail = _detail_milik(principal, sesi_id, kini) if sesi_id is not None else None

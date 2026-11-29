@@ -136,7 +136,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         return
 
     if len(bagian) == 5 and bagian[2] == "tugas":
-        _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4])
+        kode_foto = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query).get("foto", [""])[0]
+        _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4], pesan_foto=KODE_FOTO.get(kode_foto))
         return
 
     if len(bagian) >= 3 and bagian[2] == "kerjakan":
@@ -161,10 +162,12 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         if students.sesi_murid(kon, siswa_id, sesi_id_kerja):
             database.tandai_mulai(kon, sesi_id_kerja)
             kon.commit()
+        tugas_kirim = _tugas_aktif(siswa_id, sesi_id_kerja)
+        ekstra = _keadaan_tugas_kerja(kon, sesi_id_kerja) if tugas_kirim else {}
         isi = student_pages.halaman_kerja_baru(
             kon, siswa_id, sesi_id_kerja, tersimpan,
             kabar_foto=kabar_foto, foto_galat=foto_galat,
-            tugas_kirim=_tugas_aktif(siswa_id, sesi_id_kerja),
+            tugas_kirim=tugas_kirim, **ekstra,
         )
         if isi is None:
             penangan._kirim(
@@ -182,6 +185,47 @@ def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:
     import guru_tugas_aturan
     import tugas_anak_baca
     return guru_tugas_aturan.guru_tugas_aktif() and tugas_anak_baca.adalah_tugas(siswa_id, sesi_id)
+
+
+def _keadaan_tugas_kerja(kon, sesi_id: int) -> dict:
+    """Tanda ragu tersimpan dan nomor soal yang sudah punya coretan, untuk halaman kerjakan sesi tugas."""
+    import tugas_lampiran
+    import tugas_ragu
+    return {"ragu": tugas_ragu.ragu_per_soal(kon, sesi_id),
+            "coretan_ada": frozenset(tugas_lampiran.daftar(kon, sesi_id)["coretan"])}
+
+
+AWALAN_CORETAN = "coretan_"
+
+
+def _pisah_isian_tugas(data: dict) -> tuple:
+    """(isian jawaban, isian ragu, isian coretan): field tugas tidak pernah sampai ke penyimpan jawaban generik."""
+    import tugas_ragu
+    ragu = tugas_ragu.ambil_dari_form(data)
+    coretan = {k: v for k, v in data.items() if k.startswith(AWALAN_CORETAN)}
+    sisa = {k: v for k, v in data.items() if k not in ragu and k not in coretan}
+    return sisa, ragu, coretan
+
+
+def _simpan_isian_tugas(kon, sesi_id: int, ragu: dict, coretan: dict) -> None:
+    """Tanda ragu + coretan sesi tugas, di transaksi yang sama dengan jawaban. Butir asing = ValueError (400).
+
+    Coretan yang ditolak (terlalu besar/rusak) dilewati supaya jawaban tetap tersimpan; layar Kirim menampilkan
+    coretan mana yang benar-benar tersimpan.
+    """
+    import logging
+    import tugas_lampiran
+    import tugas_ragu
+    tugas_ragu.simpan_dari_form(kon, sesi_id, ragu)
+    nomor = {str(b[0]): int(b[1]) for b in kon.execute("SELECT id, nomor FROM sesi_soal WHERE sesi_id=?", (sesi_id,))}
+    for nama, nilai in coretan.items():
+        ssid = nama[len(AWALAN_CORETAN):]
+        if ssid not in nomor:
+            raise ValueError("Butir bukan milik sesi ini.")
+        try:
+            tugas_lampiran.simpan_coretan(kon, sesi_id, nomor[ssid], nilai)
+        except tugas_lampiran.LampiranDitolak as galat:
+            logging.getLogger(__name__).warning("coretan tugas dilewati: %s", type(galat).__name__)
 
 
 def _alihkan(penangan, tujuan: str) -> None:
@@ -231,7 +275,7 @@ def _get_masuk_kelas(penangan, akun_id, siswa_id: int) -> None:
     penangan.end_headers()
 
 
-def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str) -> None:
+def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_foto=None) -> None:
     """GET /murid/tugas/<sesi>/kirim|terkirim. Gerbang mati, id rusak, bukan tugas anak ini = 404 identik."""
     import guru_tugas_aturan
     import tugas_anak_pages
@@ -243,7 +287,7 @@ def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str) -> None
     if layar == "terkirim":
         isi = tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id)
     elif layar == "kirim":
-        isi = tugas_anak_pages.halaman_kirim(kon, siswa_id, sesi_id)
+        isi = tugas_anak_pages.halaman_kirim(kon, siswa_id, sesi_id, pesan_foto=pesan_foto)
         if isi is None and tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id) is not None:
             _alihkan(penangan, f"/murid/tugas/{sesi_id}/terkirim")
             return
@@ -255,8 +299,49 @@ def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str) -> None
     penangan._kirim(isi)
 
 
+KODE_FOTO = {"ok": "Foto tersimpan.", "kosong": "Belum ada foto yang dipilih.",
+             "besar": "Fotonya terlalu besar (maksimal 8 MB).", "jenis": "Foto harus berupa gambar JPEG atau PNG.",
+             "rusak": "Fotonya tidak bisa dibaca. Coba foto ulang, ya.", "batas": "Fotonya sudah cukup untuk tugas ini."}
+_POLA_FOTO_TUGAS = __import__("re").compile(r"/murid/tugas/([0-9]{1,12})/foto")
+
+
+def _post_foto_tugas(penangan, sesi_id: int) -> None:
+    """POST /murid/tugas/<sesi>/foto: foto kertas tugas TANPA AI. Bukan tugas anak ini / sudah dikirim / gerbang mati = 404."""
+    import students
+    import tugas_lampiran
+    tidak_ada = _halaman("404", "<h1>Halaman tidak ada</h1>")
+    kredensial = penangan._sesi_atau_basic(peran_wajib="murid")
+    if not kredensial:
+        penangan._kirim(_halaman("Perlu masuk", "<h1>Halaman murid</h1>"), 401)
+        return
+    panjang = int(penangan.headers.get("Content-Length", 0) or 0)
+    if panjang < 0 or panjang > tugas_lampiran.BATAS_FOTO * 2:
+        penangan._kirim(_halaman("Terlalu besar", "<h1>Fotonya terlalu besar</h1>"), 413)
+        return
+    tubuh = penangan.rfile.read(panjang)
+    with database.buka() as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        siswa_id = students.siswa_dari_akun(kon, kredensial[0])
+        info = students.sesi_murid(kon, siswa_id, sesi_id) if siswa_id is not None else None
+        if not info or info.get("dibatalkan") or info.get("selesai") or not _tugas_aktif(siswa_id, sesi_id):
+            penangan._kirim(tidak_ada, 404)
+            return
+        m = __import__("re").search(r'boundary="?([^";]+)"?', penangan.headers.get("Content-Type", ""))
+        terurai = lampiran_mod._parsing_multipart(tubuh, m.group(1)) if m else None
+        try:
+            tugas_lampiran.simpan_foto(kon, sesi_id, terurai[2] if terurai else b"")
+            kode = "ok"
+        except tugas_lampiran.LampiranDitolak as galat:
+            kode = galat.kode if galat.kode in KODE_FOTO else "rusak"
+    _alihkan(penangan, f"/murid/tugas/{sesi_id}/kirim?foto={kode}#cara-mengerjakan")
+
+
 def tangani_post(penangan, jalur: str) -> bool:
     """Tangani POST jawaban/foto murid; False untuk jalur lain."""
+    cocok_foto = _POLA_FOTO_TUGAS.fullmatch(jalur)
+    if cocok_foto:
+        _post_foto_tugas(penangan, int(cocok_foto.group(1)))
+        return True
     if jalur.startswith("/murid/kerjakan/"):
         _post_kerjakan(penangan, jalur)
         return True
@@ -324,8 +409,13 @@ def _post_kerjakan(penangan, jalur: str) -> None:
             return
 
         import student_submissions as kiriman
+        isian_ragu, isian_coretan = {}, {}
+        if _tugas_aktif(siswa_id, sesi_id):
+            data, isian_ragu, isian_coretan = _pisah_isian_tugas(data)
         try:
             kiriman.validasi_versi(kon, sesi_id, data)
+            if aksi in ("simpan", "selesai", "tinjau") and (isian_ragu or isian_coretan):
+                _simpan_isian_tugas(kon, sesi_id, isian_ragu, isian_coretan)
             if aksi in ("kirim_latihan", "kembali"):
                 kiriman.simpan_refleksi(kon, sesi_id, data)
                 hasil = 0

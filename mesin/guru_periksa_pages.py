@@ -159,6 +159,24 @@ def _catatan_status(tampilan: dict) -> str:
     return f'<p class="periksa-meta-st">{_e(COPY_BELUM_DIPERIKSA)}</p>'
 
 
+COPY_JUDUL_LAMPIRAN = "Cara mengerjakan dari anak"
+COPY_TANPA_LAMPIRAN = "Anak belum melampirkan coretan atau foto untuk tugas ini."
+
+
+def _lampiran_html(tampilan: dict) -> str:
+    """Coretan papan coret per soal dan foto kertas (Ruang Anak les 1c). Gambar lewat rute periksa berkunci."""
+    lampiran = tampilan.get("lampiran") or {"foto": [], "coretan": {}}
+    sesi = int(tampilan["sesi_id"])
+    gambar = [(f"Coretan soal {int(n)}", lid) for n, lid in sorted(lampiran["coretan"].items())]
+    gambar += [(f"Foto kertas {i}", lid) for i, lid in enumerate(lampiran["foto"], 1)]
+    if not gambar:
+        return f'<p class="periksa-meta-st">{_e(COPY_TANPA_LAMPIRAN)}</p>'
+    isi = "".join(f'<figure><img src="{RUTE_PERIKSA}/{sesi}/lampiran/{int(lid)}" alt="{_e(label)}" loading="lazy" '
+                  f'style="max-width:100%;height:auto"><figcaption>{_e(label)}</figcaption></figure>'
+                  for label, lid in gambar)
+    return f'<h2>{_e(COPY_JUDUL_LAMPIRAN)}</h2>{isi}'
+
+
 def _judul_detail(tampilan: dict) -> str:
     return "Periksa tugas · " + tampilan["nama"]
 
@@ -173,6 +191,6 @@ def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None) -> bytes:
              f'<p class="periksa-meta-st">{_e(pertemuan)}{_e(jenis)}</p>'
              f"{_ringkasan(tampilan)}{_catatan_status(tampilan)}</section>"
              f'<section aria-label="Soal dan penilaian">{_form(tampilan, aktif)}'
-             f'<p class="periksa-meta-st">{_e(COPY_CORETAN)}</p></section>'
+             f'{_lampiran_html(tampilan)}</section>'
              f'<p><a class="periksa-tautan-st" href="{RUTE_PERIKSA}">{_e(COPY_KEMBALI_ANTREAN)}</a></p>')
     return _bungkus(_judul_detail(tampilan), ident, pesan, badan)

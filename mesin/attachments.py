@@ -257,6 +257,9 @@ def baca_ulang(kon, lampiran_id: int) -> str:
     lampiran = database.ambil_lampiran(kon, lampiran_id)
     if not lampiran:
         return "Lampiran tidak ditemukan."
+    if str(lampiran["nama_berkas"]).startswith("tugas-"):
+        # Lampiran tugas guru (coretan/foto anak, Ruang Anak les 1c) tidak pernah dikirim ke AI vision.
+        return "Lampiran tugas tidak dibaca AI. Periksa langsung dari gambarnya."
     berkas = (
         direktori_lampiran()
         / str(lampiran["sesi_id"])

@@ -1,0 +1,210 @@
+"""Lampiran cara mengerjakan tugas guru (Ruang Anak les 1c): coretan papan coret (PNG) dan foto kertas (JPEG/PNG).
+
+TANPA AI: berkas hanya disimpan, tidak pernah dikirim ke layanan pihak ketiga. Penyimpanan memakai tabel `lampiran` dan
+direktori lampiran yang sudah ada (ikut backup operasional dan penghapusan keluarga), dengan nama berkas buatan server
+berawalan `tugas-` (pola nama yang diterima validator backup). `attachments.baca_ulang` menolak berkas `tugas-` supaya
+tombol baca AI guru tidak pernah menyentuhnya.
+
+Validasi: magic bytes JPEG/PNG (klaim klien diabaikan), batas ukuran, metadata DIBUANG (JPEG: APP1 EXIF/XMP, APP13
+IPTC, komentar, dan APPn lain kecuali JFIF/ICC/Adobe; PNG: eXIf/tEXt/zTXt/iTXt/tIME), lalu divalidasi ulang. Berkas
+0600 di direktori sesi 0700, nama acak. Pemanggil wajib sudah memeriksa sesi milik anak dari sesi murid DAN sesi tugas.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import os
+import re
+import secrets
+import struct
+from typing import Dict, List, Optional
+
+import attachments
+import database
+
+BATAS_FOTO = attachments.BATAS_UKURAN
+BATAS_CORETAN = 200 * 1024
+MAKS_FOTO_PER_SESI = 3
+AWALAN_FOTO = "tugas-foto-"
+AWALAN_CORETAN = "tugas-coretan-"
+AWALAN_DATA_URL = "data:image/png;base64,"
+MIME_JPEG = "image/jpeg"
+MIME_PNG = "image/png"
+_POLA_CORETAN = re.compile(r"tugas-coretan-([0-9]{1,3})-[0-9a-f]{16}\.png")
+_SIG_PNG = b"\x89PNG\r\n\x1a\n"
+_JPEG_SIMPAN_APP = {0xE0, 0xE2, 0xEE}          # APP0 JFIF, APP2 ICC, APP14 Adobe
+_PNG_BUANG = {b"eXIf", b"tEXt", b"zTXt", b"iTXt", b"tIME"}
+_IZIN_DIREKTORI = 0o700
+_IZIN_BERKAS = 0o600
+
+
+class LampiranDitolak(ValueError):
+    """Berkas tidak diterima; `kode` tetap dipetakan pemanggil ke pesan (tanpa gema isi)."""
+
+    def __init__(self, pesan: str, kode: str = "rusak") -> None:
+        super().__init__(pesan)
+        self.kode = kode
+
+
+# --- buang metadata -------------------------------------------------------------------------
+
+def _jpeg_bersih(isi: bytes) -> bytes:
+    if not isi.startswith(b"\xff\xd8"):
+        raise LampiranDitolak("Berkas bukan gambar JPEG yang utuh.")
+    keluar, i = [b"\xff\xd8"], 2
+    while i + 4 <= len(isi):
+        if isi[i] != 0xFF:
+            raise LampiranDitolak("Berkas JPEG rusak.")
+        penanda = isi[i + 1]
+        if penanda == 0xD9:
+            keluar.append(isi[i:i + 2])
+            return b"".join(keluar)
+        if penanda == 0xDA:                       # SOS: sisa berkas = data gambar
+            keluar.append(isi[i:])
+            return b"".join(keluar)
+        if 0xD0 <= penanda <= 0xD7 or penanda == 0x01:
+            keluar.append(isi[i:i + 2])
+            i += 2
+            continue
+        panjang = struct.unpack(">H", isi[i + 2:i + 4])[0]
+        if panjang < 2 or i + 2 + panjang > len(isi):
+            raise LampiranDitolak("Berkas JPEG rusak.")
+        segmen = isi[i:i + 2 + panjang]
+        buang = penanda == 0xFE or (0xE0 <= penanda <= 0xEF and penanda not in _JPEG_SIMPAN_APP)
+        if not buang:
+            keluar.append(segmen)
+        i += 2 + panjang
+    raise LampiranDitolak("Berkas JPEG rusak.")
+
+
+def _png_bersih(isi: bytes) -> bytes:
+    if not isi.startswith(_SIG_PNG):
+        raise LampiranDitolak("Berkas bukan gambar PNG yang utuh.")
+    keluar, i, pertama, akhir = [_SIG_PNG], len(_SIG_PNG), True, False
+    while i + 12 <= len(isi):
+        panjang = struct.unpack(">I", isi[i:i + 4])[0]
+        jenis = isi[i + 4:i + 8]
+        ujung = i + 12 + panjang
+        if ujung > len(isi) or (pertama and jenis != b"IHDR"):
+            raise LampiranDitolak("Berkas PNG rusak.")
+        pertama = False
+        if jenis not in _PNG_BUANG:
+            keluar.append(isi[i:ujung])
+        i = ujung
+        if jenis == b"IEND":
+            akhir = True
+            break
+    if not akhir:
+        raise LampiranDitolak("Berkas PNG rusak.")
+    return b"".join(keluar)
+
+
+def bersihkan(isi: bytes) -> tuple:
+    """(isi tanpa metadata, mime) dari magic bytes; selain JPEG/PNG = LampiranDitolak."""
+    if isi.startswith(b"\xff\xd8\xff"):
+        return _jpeg_bersih(isi), MIME_JPEG
+    if isi.startswith(_SIG_PNG):
+        return _png_bersih(isi), MIME_PNG
+    raise LampiranDitolak("Foto harus berupa gambar JPEG atau PNG.", "jenis")
+
+
+# --- tulis ----------------------------------------------------------------------------------
+
+def _direktori_sesi(sesi_id: int):
+    akar = attachments.direktori_lampiran()
+    akar.mkdir(parents=True, exist_ok=True)
+    direktori = akar / str(int(sesi_id))
+    direktori.mkdir(mode=_IZIN_DIREKTORI, exist_ok=True)
+    os.chmod(direktori, _IZIN_DIREKTORI)
+    return direktori
+
+
+def _tulis(sesi_id: int, nama: str, isi: bytes) -> None:
+    tujuan = _direktori_sesi(sesi_id) / nama
+    fd = os.open(tujuan, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), _IZIN_BERKAS)
+    with os.fdopen(fd, "wb") as berkas:
+        berkas.write(isi)
+
+
+def _akhiran(mime: str) -> str:
+    return ".png" if mime == MIME_PNG else ".jpg"
+
+
+def jumlah_foto(kon, sesi_id: int) -> int:
+    return kon.execute("SELECT COUNT(*) FROM lampiran WHERE sesi_id=? AND nama_berkas LIKE 'tugas-foto-%'",
+                       (sesi_id,)).fetchone()[0]
+
+
+def simpan_foto(kon, sesi_id: int, isi: bytes) -> int:
+    """Simpan satu foto kertas. Kosong, terlalu besar, bukan JPEG/PNG, rusak, atau melewati batas = LampiranDitolak."""
+    if not isi:
+        raise LampiranDitolak("Belum ada foto yang dipilih.", "kosong")
+    if len(isi) > BATAS_FOTO:
+        raise LampiranDitolak("Fotonya terlalu besar (maksimal 8 MB).", "besar")
+    if jumlah_foto(kon, sesi_id) >= MAKS_FOTO_PER_SESI:
+        raise LampiranDitolak(f"Paling banyak {MAKS_FOTO_PER_SESI} foto untuk satu tugas.", "batas")
+    bersih, mime = bersihkan(isi)
+    nama = f"{AWALAN_FOTO}{secrets.token_hex(8)}{_akhiran(mime)}"
+    _tulis(sesi_id, nama, bersih)
+    return database.simpan_lampiran(kon, sesi_id, nama, mime=mime, hasil_json="")
+
+
+def _dekode_coretan(data_url: str) -> Optional[bytes]:
+    """Isi PNG dari data URL kanvas; kosong = None (soal tanpa coretan baru)."""
+    if data_url == "":
+        return None
+    if not data_url.startswith(AWALAN_DATA_URL):
+        raise LampiranDitolak("Coretan tidak dikenali.")
+    try:
+        isi = base64.b64decode(data_url[len(AWALAN_DATA_URL):], validate=True)
+    except (binascii.Error, ValueError):
+        raise LampiranDitolak("Coretan tidak dikenali.") from None
+    if len(isi) > BATAS_CORETAN:
+        raise LampiranDitolak("Coretan terlalu besar.")
+    return isi
+
+
+def simpan_coretan(kon, sesi_id: int, nomor: int, data_url: str) -> Optional[int]:
+    """Simpan coretan satu soal (PNG dari kanvas). Kosong = None tanpa tulis. Coretan baru tidak menghapus yang lama."""
+    isi = _dekode_coretan(data_url)
+    if isi is None:
+        return None
+    bersih = _png_bersih(isi)
+    nama = f"{AWALAN_CORETAN}{int(nomor)}-{secrets.token_hex(8)}.png"
+    _tulis(sesi_id, nama, bersih)
+    return database.simpan_lampiran(kon, sesi_id, nama, mime=MIME_PNG, hasil_json="")
+
+
+# --- baca -----------------------------------------------------------------------------------
+
+def daftar(kon, sesi_id: int) -> Dict[str, object]:
+    """`{"foto": [id...], "coretan": {nomor: id terbaru}}` untuk satu sesi (pemanggil sudah memeriksa akses)."""
+    foto: List[int] = []
+    coretan: Dict[int, int] = {}
+    for b in kon.execute("SELECT id, nama_berkas FROM lampiran WHERE sesi_id=? AND nama_berkas LIKE 'tugas-%' "
+                         "ORDER BY id", (sesi_id,)):
+        nama = b[1]
+        if nama.startswith(AWALAN_FOTO):
+            foto.append(int(b[0]))
+            continue
+        cocok = _POLA_CORETAN.fullmatch(nama)
+        if cocok:
+            coretan[int(cocok.group(1))] = int(b[0])
+    return {"foto": foto, "coretan": coretan}
+
+
+def adalah_berkas_tugas(nama_berkas) -> bool:
+    return isinstance(nama_berkas, str) and nama_berkas.startswith("tugas-")
+
+
+def ambil(kon, sesi_id: int, lampiran_id: int) -> Optional[tuple]:
+    """(isi, mime) lampiran tugas milik sesi ini, atau None. Nama berkas dari DB dicek ulang sebelum dibaca."""
+    baris = kon.execute("SELECT nama_berkas, mime FROM lampiran WHERE id=? AND sesi_id=?",
+                        (lampiran_id, sesi_id)).fetchone()
+    if baris is None or not adalah_berkas_tugas(baris[0]) or not re.fullmatch(r"[A-Za-z0-9_-]+\.(?:jpg|png)", baris[0]):
+        return None
+    try:
+        isi = (attachments.direktori_lampiran() / str(int(sesi_id)) / baris[0]).read_bytes()
+    except OSError:
+        return None
+    return isi, (MIME_PNG if baris[0].endswith(".png") else MIME_JPEG)

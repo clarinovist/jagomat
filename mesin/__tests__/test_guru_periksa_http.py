@@ -232,7 +232,7 @@ def test_detail_menampilkan_nomor_dan_benar_salah_tanpa_kunci(server, periksa):
 
     assert kode == 200
     assert "Soal 1" in isi and "Benar" in isi and "Salah" in isi
-    assert "Coretan belum tersedia" in isi
+    assert "Anak belum melampirkan coretan atau foto" in isi
     assert POLA_ID_MENTAH.search(_badan(isi)) is None
 
 
@@ -336,3 +336,49 @@ def test_sesi_yatim_setelah_tautan_gagal_404_identik(server, periksa, db_catatan
     kode, isi, _ = server.minta(RUTE, auth=AKUN_A)
     assert f'href="{RUTE}/{yatim[0]}"' not in isi
 
+
+
+# --- lampiran tugas (Ruang Anak les 1c): coretan + foto tanpa AI, lewat rute periksa berkunci -------------
+
+@pytest.fixture()
+def lampiran_periksa(periksa, tmp_path, monkeypatch):
+    import base64
+    import tugas_lampiran as tl
+    from test_tugas_lampiran import jpeg_sintetis, png_sintetis
+    monkeypatch.setenv("OSN_DIREKTORI_LAMPIRAN", str(tmp_path / "lampiran-periksa"))
+    with database.buka() as kon:
+        coretan = tl.simpan_coretan(kon, periksa["sesi"], 1,
+                                    tl.AWALAN_DATA_URL + base64.b64encode(png_sintetis()).decode())
+        foto = tl.simpan_foto(kon, periksa["sesi"], jpeg_sintetis())
+        tl._tulis(periksa["sesi"], "lembar-1-2-3.jpg", jpeg_sintetis(exif=False))
+        lama = database.simpan_lampiran(kon, periksa["sesi"], "lembar-1-2-3.jpg", mime="image/jpeg")
+    return {**periksa, "coretan": coretan, "foto": foto, "lama": lama}
+
+
+def test_detail_menampilkan_coretan_dan_foto_lewat_rute_periksa(server, lampiran_periksa):
+    sesi = lampiran_periksa["sesi"]
+    kode, isi, _ = _halaman_periksa(server, sesi)
+    assert kode == 200
+    assert f'src="{RUTE}/{sesi}/lampiran/{lampiran_periksa["coretan"]}"' in isi and "Coretan soal 1" in isi
+    assert f'src="{RUTE}/{sesi}/lampiran/{lampiran_periksa["foto"]}"' in isi and "Foto kertas 1" in isi
+    assert f'/lampiran/{lampiran_periksa["lama"]}"' not in isi
+
+
+def test_berkas_lampiran_untuk_guru_tertaut_dengan_tipe_tetap(server, lampiran_periksa):
+    sesi = lampiran_periksa["sesi"]
+    kode, _isi, tajuk = server.minta(f"{RUTE}/{sesi}/lampiran/{lampiran_periksa['foto']}", auth=AKUN_A, biner=True)
+    assert kode == 200 and tajuk["Content-Type"] == "image/jpeg" and tajuk["X-Content-Type-Options"] == "nosniff"
+    assert "no-store" in tajuk["Cache-Control"]
+
+
+def test_berkas_lampiran_guru_lain_sesi_lain_atau_bukan_tugas_404_identik(server, lampiran_periksa):
+    sesi = lampiran_periksa["sesi"]
+    acuan = server.minta(TIDAK_ADA, auth=AKUN_A)
+    hasil = [
+        server.minta(f"{RUTE}/{sesi}/lampiran/{lampiran_periksa['foto']}", auth=AKUN_B),
+        server.minta(f"{RUTE}/{sesi}/lampiran/{lampiran_periksa['lama']}", auth=AKUN_A),
+        server.minta(f"{RUTE}/{sesi + 1}/lampiran/{lampiran_periksa['foto']}", auth=AKUN_A),
+        server.minta(f"{RUTE}/{sesi}/lampiran/0", auth=AKUN_A),
+    ]
+    for kode, isi, _ in hasil:
+        assert (kode, isi) == (acuan[0], acuan[1])
