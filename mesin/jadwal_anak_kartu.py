@@ -14,6 +14,8 @@ from typing import Optional
 import admin_store
 import admin_store_core
 import auth
+import guru_pertemuan_aturan as pertemuan
+import guru_tugas_aturan
 import jadwal_anak_baca as baca
 import jadwal_store
 import paket_belajar_gate
@@ -56,11 +58,37 @@ def kartu_html(sesi: dict, nama_guru: Optional[str]) -> str:
             f'<div class="st-kartu">{"".join(baris)}</div></section>')
 
 
+JUDUL_LES = "Les berikutnya"
+
+
+def kartu_les_html(sesi: dict, nama_guru: Optional[str]) -> str:
+    """Varian "Les berikutnya" (gerbang tugas guru menyala): hari + jam WIB, pertemuan ke-N dari 8, sapaan guru.
+
+    Tanpa tautan kelas: tombol Masuk kelas (irisan 1b) hanya lewat redirect server dalam jendela waktu.
+    """
+    import les_anak_style
+    import les_anak_teks as teks
+
+    waktu = teks.hari_jam_wib(sesi["mulai"])
+    baris = [f'<p class="la-judul">{html.escape(waktu)}</p>',
+             f'<p>Pertemuan {int(sesi["ke"])} dari {pertemuan.PERTEMUAN_KE_MAKS} · bersama '
+             f'{html.escape(teks.sapaan_guru(nama_guru))}</p>',
+             f'<p class="la-redup">Durasi {int(sesi["menit"])} menit</p>']
+    if sesi["berlangsung"]:
+        baris.append(f"<p><b>{TEKS_BERLANGSUNG}</b></p>")
+    return (f'<style>{les_anak_style.GAYA_KARTU}</style>'
+            f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
+            f'<div class="murid-kepala-bagian-st"><h2 id="{ID_JUDUL}">{JUDUL_LES}</h2></div>'
+            f'<div class="st-kartu la-kartu">{"".join(baris)}</div></section>')
+
+
 def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> str:
     with jadwal_store.buka(admin_store.BAWAAN) as kon:
         sesi = baca.sesi_berikutnya_murid(kon, akun_id, siswa_id, kini)
     if sesi is None:
         return ""
+    if guru_tugas_aturan.guru_tugas_aktif():
+        return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]))
     return kartu_html(sesi, _nama_guru(sesi["guru_id"]))
 
 

@@ -1,0 +1,146 @@
+"""Halaman tugas guru untuk anak: layar Kirim tugas (ringkasan sebelum kirim) dan layar Terkirim (hasil + bintang).
+
+Data dari `tugas_anak_baca` untuk `siswa_id` sesi murid; pemanggil (`student_http`) menegakkan gerbang dan memberi
+404 identik bila halaman ini mengembalikan None. Kirim memakai aksi `selesai` yang sudah ada di
+`POST /murid/kerjakan/<sesi>` (bukan jalur kirim paralel), lengkap dengan `revisi_pekerjaan` dan `flow_kosong` supaya
+pemeriksaan versi dan halaman refleksi soal kosong tetap berlaku. Tanpa JS.
+
+Palang murid: layar Kirim hanya tahu soal mana yang sudah diisi. Layar Terkirim menampilkan skor benar/total, bintang,
+dan nomor soal yang dibahas guru (keputusan Pemilik O1, 29 Nov 2026); kunci, jawaban benar, malrule, kode diagnosis, dan
+pembahasan tidak tampil.
+"""
+from __future__ import annotations
+
+import html
+from typing import List, Optional
+
+import brand
+import guru_tugas_kartu as kartu
+import les_anak_style
+import les_anak_teks as teks
+import student_submissions
+import tugas_anak_baca as tab
+from murid_shell import PANAH_KEMBALI, aksi_topbar, kepala_murid, topbar_murid
+
+JALUR_KERJAKAN = "/murid/kerjakan/{}"
+TEKS_TIDAK_BISA_DIUBAH = "Setelah dikirim, jawaban tidak bisa diubah lagi."
+BINTANG = "★"
+BATAS_RIWAYAT = 8
+
+
+def _e(nilai) -> str:
+    return html.escape(str(nilai))
+
+
+def _halaman(judul: str, isi: str, *, kembali: str, label_kembali: str) -> bytes:
+    from style_stitch import gaya_stitch
+    return f"""<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{brand.judul(judul)}</title>{brand.tag_kepala()}
+{kepala_murid(gaya_stitch() + les_anak_style.GAYA_HALAMAN)}</head><body class="st">
+<div class="murid-wadah-st">
+{topbar_murid(aksi_topbar(kembali, label_kembali, PANAH_KEMBALI))}
+<main id="utama" class="murid-kanvas-st la-isi" aria-labelledby="judul-tugas">
+{isi}
+</main></div></body></html>""".encode()
+
+
+# --- Kirim tugas ------------------------------------------------------------------------
+
+def _nomor_html(status: List[tuple]) -> str:
+    sel = "".join(
+        f'<li class="la-nomor{"" if diisi else " kosong"}"><b>{nomor}</b><span>{"dijawab" if diisi else "kosong"}</span></li>'
+        for nomor, diisi in status)
+    return f'<ol class="la-nomor-baris" aria-label="Soal">{sel}</ol>'
+
+
+def _ajakan_kosong(sesi_id: int, kosong: List[int]) -> str:
+    if not kosong:
+        return ""
+    nomor = ", ".join(str(n) for n in kosong)
+    tautan = f'{JALUR_KERJAKAN.format(sesi_id)}#soal-{kosong[0]}'
+    return (f'<p>Soal nomor <b>{_e(nomor)}</b> masih kosong. Mau diisi dulu sebelum dikirim?</p>'
+            f'<p><a class="la-tombol sekunder" href="{tautan}">Isi soal nomor {kosong[0]}</a></p>')
+
+
+def _ajakan_cara(sesi_id: int, tanpa_cara: List[int]) -> str:
+    """Jawaban tanpa Caraku belum bisa dinilai (ditanyakan guru di kelas), jadi anak diingatkan sebelum kirim."""
+    if not tanpa_cara:
+        return ""
+    nomor = ", ".join(str(n) for n in tanpa_cara)
+    tautan = f'{JALUR_KERJAKAN.format(sesi_id)}#soal-{tanpa_cara[0]}'
+    return (f'<p>Soal nomor <b>{_e(nomor)}</b> belum ada caranya. Pilih caramu supaya jawabannya bisa dinilai.</p>'
+            f'<p><a class="la-tombol sekunder" href="{tautan}">Pilih cara soal nomor {tanpa_cara[0]}</a></p>')
+
+
+def _form_kirim(kon, sesi_id: int, sapaan: str) -> str:
+    revisi = student_submissions.revisi(kon, sesi_id)
+    return (f'<form method="post" action="{JALUR_KERJAKAN.format(sesi_id)}">'
+            '<input type="hidden" name="flow_kosong" value="1">'
+            f'<input type="hidden" name="revisi_pekerjaan" value="{_e(revisi)}">'
+            f'<button type="submit" name="aksi" value="selesai" class="la-tombol">Kirim ke {_e(sapaan)}</button>'
+            '</form>')
+
+
+def halaman_kirim(kon, siswa_id: int, sesi_id: int) -> Optional[bytes]:
+    """Layar Kirim tugas, atau None bila sesi bukan tugas anak ini atau sudah dikirim (pemanggil memberi 404/303)."""
+    item = tab.tugas_satu(kon, siswa_id, sesi_id)
+    if item is None or item["selesai"]:
+        return None
+    status = tab.status_nomor(kon, siswa_id, sesi_id)
+    kosong = [n for n, diisi in status if not diisi]
+    sapaan = teks.PenamaGuru()(item["guru_akun"])
+    judul = "Semua soal sudah dijawab!" if not kosong else f"{len(kosong)} soal masih kosong"
+    isi = (f'<header class="la-kartu"><p class="la-alis"><span>{_e(kartu.judul_tugas(item))}</span>'
+           f'<span class="la-tenggat">Siap dikirim</span></p>'
+           f'<h1 id="judul-tugas">{_e(judul)}</h1>'
+           f'<p class="la-redup">{_e(item["label"])} · {int(item["jumlah"])} soal</p></header>'
+           f'<section class="la-panel" aria-label="Ringkasan soal">{_nomor_html(status)}'
+           f'{_ajakan_kosong(sesi_id, kosong)}{_ajakan_cara(sesi_id, tab.nomor_tanpa_cara(kon, siswa_id, sesi_id))}'
+           '</section>'
+           f'<section class="la-panel" aria-label="Kirim">{_form_kirim(kon, sesi_id, sapaan)}'
+           f'<p class="la-redup">{TEKS_TIDAK_BISA_DIUBAH}</p>'
+           f'<p><a href="{JALUR_KERJAKAN.format(sesi_id)}">Kembali ke soal</a></p></section>')
+    return _halaman("Kirim tugas", isi, kembali=JALUR_KERJAKAN.format(sesi_id), label_kembali="Soal")
+
+
+# --- Terkirim ---------------------------------------------------------------------------
+
+def _bintang(jumlah: int) -> str:
+    return (f'<span class="la-bintang" aria-label="{jumlah} bintang">'
+            f'{BINTANG * jumlah}</span>')
+
+
+def _riwayat(daftar: List[dict]) -> str:
+    terkirim = [t for t in daftar if t["selesai"]][:BATAS_RIWAYAT]
+    if not terkirim:
+        return ""
+    baris = "".join(
+        f'<li><span><b>{_e(kartu.judul_tugas(t))}</b><br>{_e(t["label"])}</span>'
+        f'<span>{int(t["benar"])}/{int(t["jumlah"])} {_bintang(t["bintang"])}</span></li>'
+        for t in terkirim)
+    return (f'<section class="la-panel" aria-labelledby="judul-riwayat"><h2 id="judul-riwayat">Riwayat tugas</h2>'
+            f'<p class="la-redup">Total {tab.total_bintang(daftar)} bintang</p><ul class="la-riwayat">{baris}</ul></section>')
+
+
+def halaman_terkirim(kon, siswa_id: int, sesi_id: int) -> Optional[bytes]:
+    """Layar Terkirim, atau None bila sesi bukan tugas anak ini atau BELUM dikirim (skor hanya setelah kirim)."""
+    daftar = tab.tugas_anak(kon, siswa_id)
+    item = next((t for t in daftar if t["sesi_id"] == sesi_id), None)
+    if item is None or not item["selesai"]:
+        return None
+    sapaan = teks.PenamaGuru()(item["guru_akun"])
+    dibahas = kartu.teks_dibahas(item["belum_tepat"], sapaan)
+    isi = (f'<header class="la-kartu">{brand.maskot("merayakan", 96)}'
+           f'<p class="la-alis"><span>{_e(kartu.judul_tugas(item))}</span>'
+           f'<span class="la-terkirim">Terkirim</span></p>'
+           f'<h1 id="judul-tugas">Mantap, Jagoan!</h1>'
+           f'<p>{_e(kartu.judul_tugas(item))} sudah sampai ke {_e(sapaan)}.</p></header>'
+           f'<section class="la-panel" aria-label="Hasil">'
+           f'<p class="la-skor">{int(item["benar"])}/{int(item["jumlah"])} soal benar</p>{_bintang(item["bintang"])}'
+           + (f'<p>{_e(dibahas)}</p>' if dibahas else '') +
+           '</section>'
+           f'{_riwayat(daftar)}'
+           '<p class="la-aksi"><a class="la-tombol" href="/murid">Kembali ke beranda</a></p>')
+    return _halaman("Tugas terkirim", isi, kembali="/murid", label_kembali="Beranda")

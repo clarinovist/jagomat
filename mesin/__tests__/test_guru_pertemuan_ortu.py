@@ -422,3 +422,39 @@ def test_kunci_tidak_valid_menghasilkan_item_kosong(db, berkas, kelas, monkeypat
 
     # Assert: item tetap muncul dengan None, tidak dibaca dan tidak menggagalkan daftar
     assert hasil == [{"mulai": sesi["mulai"], "hadir": None, "topik": None}]
+
+
+# --- perjalanan les untuk beranda anak (Ruang Anak les 1a) --------------------------------------
+
+def _perjalanan(db, berkas, siswa, akun=AKUN_A, kini=KINI_LEWAT):
+    with js.buka(db) as kon:
+        return ortu.perjalanan_untuk_anak(kon, akun, siswa, kini, path_catatan=berkas)
+
+
+def test_perjalanan_semua_pertemuan_urut_ke_dan_status_anak_sendiri(db, berkas, kelas):
+    sesi = _sesi_mini(db, kelas, 1)
+    _catat(berkas, _kunci_mini(kelas, 1), sesi, {kelas["o1"]: "hadir", kelas["o2"]: "tidak_hadir"})
+    satu = _perjalanan(db, berkas, 1)
+    dua = _perjalanan(db, berkas, 2)
+    assert [t["ke"] for t in satu] == list(range(1, 9))
+    assert satu[0]["hadir"] == "hadir" and dua[0]["hadir"] == "tidak_hadir"
+    assert satu[0]["topik"] == aturan.label_topik(TOPIK)
+    assert all(t["hadir"] is None for t in satu[1:])
+    assert set(satu[0]) == {"ke", "mulai", "sudah_mulai", "hadir", "topik"}
+
+
+def test_perjalanan_pertemuan_belum_mulai_tidak_membaca_catatan(db, berkas, kelas, monkeypatch):
+    def tidak_boleh(*_a, **_k):
+        raise AssertionError("pertemuan yang belum mulai tidak boleh membaca catatan")
+
+    monkeypatch.setattr(catatan, "terkini", tidak_boleh)
+    hasil = _perjalanan(db, berkas, 3, kini=KINI)  # Private anak 3 belum mulai pada KINI
+    assert hasil and all(not t["sudah_mulai"] and t["hadir"] is None for t in hasil)
+
+
+def test_perjalanan_akun_lain_atau_tanpa_penempatan_kosong_dan_tanpa_tulis(db, berkas, kelas):
+    sebelum = _hash(db)
+    assert _perjalanan(db, berkas, 1, akun=AKUN_B) == []
+    assert _perjalanan(db, berkas, 99) == []
+    assert _hash(db) == sebelum
+    assert not berkas.exists()

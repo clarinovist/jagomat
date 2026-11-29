@@ -1,9 +1,11 @@
-"""Kartu "Tugas dari Guru" di beranda anak (`/murid`): daftar tugas dari guru, tanpa skor, nama, atau akun guru.
+"""Kartu tugas guru di beranda anak (`/murid`): "Tugas pertemuan N" dengan tenggat, progres, dan hasil setelah terkirim.
 
 Gerbang `guru_tugas_aturan.guru_tugas_aktif()`. Gerbang mati, tanpa tugas yang tampil, atau galat baca -> "" (beranda
-tidak berubah). Tugas dibaca hanya untuk `siswa_id` dari sesi murid. Dari `guru_tugas_baca.skor_ringkas` hanya
-kunci sesi dan `selesai` yang dipakai; `benar` dan `total` tidak pernah dibaca di sini (palang murid). Tugas yang
-sesinya tidak ada atau dibatalkan dibuang sebelum batas jumlah tampil, supaya tidak memakan jatah.
+tidak berubah). Tugas dibaca hanya untuk `siswa_id` dari sesi murid lewat `tugas_anak_baca`.
+
+Palang murid: tugas yang BELUM dikirim hanya menampilkan jumlah soal yang sudah diisi, tanpa skor. Skor benar/total dan
+nomor soal yang dibahas guru hanya untuk tugas yang SUDAH dikirim (keputusan Pemilik O1, 29 Nov 2026). Kunci, malrule,
+dan kode diagnosis tidak pernah dibaca. Tugas yang sesinya tidak ada atau dibatalkan dibuang sebelum batas jumlah tampil.
 """
 from __future__ import annotations
 
@@ -11,86 +13,115 @@ import html
 import logging
 import sqlite3
 from datetime import date
-from typing import Dict, FrozenSet, List, Tuple
+from typing import FrozenSet, List, Optional, Tuple
 
 import format_tanggal
-import guru_pertemuan_aturan as pertemuan
+import guru_catatan_dasar as catatan
 import guru_tugas_aturan as aturan
-import guru_tugas_baca as baca
 import guru_tugas_dasar as dasar
+import les_anak_style
+import les_anak_teks as teks
+import perjalanan_les_kartu
+import tugas_anak_baca as tab
 
 _log = logging.getLogger(__name__)
 
-GALAT_BACA = (dasar.GalatTugas, sqlite3.Error, ValueError, OSError)
+GALAT_BACA = (dasar.GalatTugas, catatan.GalatCatatanSesi, sqlite3.Error, ValueError, OSError)
 JUDUL = "Tugas dari Guru"
 ID_JUDUL = "judul-tugas-guru"
-TEKS_SELESAI = "Selesai"
-TEKS_LEWAT = "Lewat tenggat"
-TEKS_KERJAKAN = "Kerjakan"
+TEKS_TERKIRIM = "Terkirim"
+TEKS_LEWAT = "Masih bisa dikerjakan, nanti ditandai terlambat."
+TEKS_KERJAKAN = "Kerjakan sekarang"
+TEKS_LANJUTKAN = "Lanjutkan tugas"
+TEKS_LIHAT_HASIL = "Lihat hasil"
 JALUR_KERJAKAN = "/murid/kerjakan/{}"
+JALUR_TERKIRIM = "/murid/tugas/{}/terkirim"
 BATAS_BELUM_SELESAI = 5
 BATAS_SELESAI = 3
 SEMBUNYI_KOSONG: FrozenSet[int] = frozenset()
 
 
-def _selesai_per_sesi(kon, siswa_id: int, sesi_ids: List[int]) -> Dict[int, bool]:
-    """Status kirim tiap sesi yang ada dan tidak dibatalkan. Sesi yang tidak ditemukan tidak masuk hasil."""
-    hasil = baca.skor_ringkas(kon, [(sid, siswa_id) for sid in sesi_ids])
-    return {sid: bool(nilai["selesai"]) for sid, nilai in hasil.items()}
+def judul_tugas(item: dict) -> str:
+    """'Tugas pertemuan N' bila tertaut ke pertemuan; selain itu 'Tugas dari <sapaan guru>' diisi pemanggil."""
+    return "Tugas" if item["pertemuan_ke"] is None else f"Tugas pertemuan {int(item['pertemuan_ke'])}"
 
 
-def _proyeksi(tugas: List[dict], selesai: Dict[int, bool]) -> List[dict]:
-    """Hanya field yang boleh tampil, dan hanya untuk tugas yang sesinya ditemukan (yatim dan dibatalkan dibuang)."""
-    return [
-        {"sesi_id": t["sesi_id"], "topik": t["topik"], "tenggat": t["tenggat"], "selesai": selesai[t["sesi_id"]]}
-        for t in tugas if t["sesi_id"] in selesai
-    ]
+def teks_tenggat(item: dict) -> str:
+    """'Sampai Kamis, 3 Des pukul 15.00' dari tenggat pertemuan; tanggal saja untuk tugas tanpa pertemuan."""
+    if item["tenggat_waktu"] is not None:
+        return "Sampai " + teks.hari_jam_wib(item["tenggat_waktu"])
+    if item["tenggat_tanggal"] is not None:
+        return "Sampai " + format_tanggal.tanggal_dari_teks(item["tenggat_tanggal"])
+    return ""
 
 
-def _pilih(proyeksi: List[dict]) -> List[dict]:
+def teks_dibahas(nomor: Tuple[int, ...], sapaan: str) -> str:
+    """'Soal nomor 2 dan 5 akan dibahas Kak X di les berikutnya.' Kosong bila semua tepat."""
+    if not nomor:
+        return ""
+    angka = [str(n) for n in nomor]
+    daftar = angka[0] if len(angka) == 1 else ", ".join(angka[:-1]) + " dan " + angka[-1]
+    return f"Soal nomor {daftar} akan dibahas {sapaan} di les berikutnya."
+
+
+def _pilih(daftar: List[dict]) -> List[dict]:
     """Belum selesai dulu (terbaru dulu, paling banyak BATAS_BELUM_SELESAI), lalu selesai (paling banyak BATAS_SELESAI)."""
-    belum = [t for t in proyeksi if not t["selesai"]][:BATAS_BELUM_SELESAI]
-    sudah = [t for t in proyeksi if t["selesai"]][:BATAS_SELESAI]
+    belum = [t for t in daftar if not t["selesai"]][:BATAS_BELUM_SELESAI]
+    sudah = [t for t in daftar if t["selesai"]][:BATAS_SELESAI]
     return belum + sudah
 
 
-def _baris_tenggat(tenggat) -> str:
-    if tenggat is None:
-        return ""
-    return f"<p>Tenggat {html.escape(format_tanggal.tanggal_dari_teks(tenggat))}</p>"
+def _alis(item: dict, sapaan: str, keterangan: str) -> str:
+    judul = judul_tugas(item)
+    if item["pertemuan_ke"] is None:
+        judul = f"Tugas dari {sapaan}"
+    ket = f'<span class="la-tenggat">{html.escape(keterangan)}</span>' if keterangan else ""
+    return f'<p class="la-alis"><span>{html.escape(judul)}</span>{ket}</p>'
 
 
-def _penanda_lewat(item: dict, hari_ini: date) -> str:
-    """Hanya label (keputusan T4): sesi yang sudah lewat tenggat tetap bisa dikerjakan."""
-    if item["selesai"]:
-        return ""
-    if aturan.status_tenggat(item["tenggat"], hari_ini) != aturan.TENGGAT_LEWAT:
-        return ""
-    return f"<p><b>{TEKS_LEWAT}</b></p>"
+def _baris_topik(item: dict) -> str:
+    return (f'<p class="la-judul">{html.escape(item["label"])}</p>'
+            f'<p class="la-redup">{int(item["jumlah"])} soal</p>')
 
 
-def _aksi(item: dict) -> str:
-    if item["selesai"]:
-        return f'<span class="st-badge selesai">{TEKS_SELESAI}</span>'
-    jalur = JALUR_KERJAKAN.format(int(item["sesi_id"]))
-    return f'<a class="murid-tombol-utama-st" href="{jalur}">{TEKS_KERJAKAN}</a>'
+def _item_belum(item: dict, sapaan: str, hari_ini: date) -> str:
+    progres = ""
+    if item["dijawab"]:
+        progres = f'<p>{int(item["dijawab"])} dari {int(item["jumlah"])} soal sudah dijawab</p>'
+    lewat = ""
+    if aturan.status_tenggat(item["tenggat_tanggal"], hari_ini) == aturan.TENGGAT_LEWAT:
+        lewat = f'<p class="la-redup">{TEKS_LEWAT}</p>'
+    label = TEKS_LANJUTKAN if item["dijawab"] else TEKS_KERJAKAN
+    tombol = f'<a class="la-tombol" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{label}</a>'
+    return (f'<div class="la-item tugas-guru-item">{_alis(item, sapaan, teks_tenggat(item))}'
+            f'{_baris_topik(item)}{progres}{lewat}{tombol}</div>')
 
 
-def _item_html(item: dict, hari_ini: date) -> str:
-    judul = html.escape(pertemuan.label_topik(item["topik"]))
-    isi = f"<p><b>{judul}</b></p>" + _baris_tenggat(item["tenggat"]) + _penanda_lewat(item, hari_ini)
-    return f'<div class="tugas-guru-item">{isi}{_aksi(item)}</div>'
+def _item_selesai(item: dict, sapaan: str) -> str:
+    skor = f'{TEKS_TERKIRIM} · {int(item["benar"])}/{int(item["jumlah"])}'
+    dibahas = teks_dibahas(item["belum_tepat"], sapaan)
+    baris_bahas = f'<p class="la-redup">{html.escape(dibahas)}</p>' if dibahas else ""
+    tautan = (f'<a class="la-tombol sekunder" href="{JALUR_TERKIRIM.format(int(item["sesi_id"]))}">'
+              f'{TEKS_LIHAT_HASIL}</a>')
+    return (f'<div class="la-item tugas-guru-item">{_alis(item, sapaan, "")}'
+            f'<p><span class="la-terkirim">{html.escape(skor)}</span></p>{_baris_topik(item)}{baris_bahas}{tautan}</div>')
 
 
-def _kartu_html(tampil: List[dict], hari_ini: date) -> str:
-    isi = "".join(_item_html(t, hari_ini) for t in tampil)
-    return (f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
+def _item_html(item: dict, penama, hari_ini: date) -> str:
+    sapaan = penama(item["guru_akun"])
+    return _item_selesai(item, sapaan) if item["selesai"] else _item_belum(item, sapaan, hari_ini)
+
+
+def _kartu_html(tampil: List[dict], penama, hari_ini: date) -> str:
+    isi = "".join(_item_html(t, penama, hari_ini) for t in tampil)
+    return (f'<style>{les_anak_style.GAYA_KARTU}</style>'
+            f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
             f'<div class="murid-kepala-bagian-st"><h2 id="{ID_JUDUL}">{JUDUL}</h2></div>'
-            f'<div class="st-kartu">{isi}</div></section>')
+            f'<div class="st-kartu la-kartu">{isi}</div></section>')
 
 
 def _sembunyi(tampil: List[dict]) -> FrozenSet[int]:
-    """Sesi yang tampil di kartu dan BELUM selesai: disembunyikan dari daftar latihan biasa beranda.
+    """Sesi yang tampil di kartu: disembunyikan dari daftar latihan biasa beranda (belum selesai saja).
 
     Sesi selesai tetap di daftar (menunggu diperiksa/riwayat punya tautan hasil). Sesi yang tidak tampil di
     kartu (lewat batas, yatim, dibatalkan) tidak disembunyikan, supaya tidak ada sesi yang hilang dari beranda.
@@ -98,33 +129,33 @@ def _sembunyi(tampil: List[dict]) -> FrozenSet[int]:
     return frozenset(t["sesi_id"] for t in tampil if not t["selesai"])
 
 
-def _beranda_dari_db(kon, siswa_id: int, hari_ini: date) -> Tuple[str, FrozenSet[int]]:
-    tugas = dasar.daftar_siswa(siswa_id)
-    if not tugas:
-        return "", SEMBUNYI_KOSONG
-    selesai = _selesai_per_sesi(kon, siswa_id, [t["sesi_id"] for t in tugas])
-    tampil = _pilih(_proyeksi(tugas, selesai))
+def _beranda_dari_db(kon, siswa_id: int, hari_ini: date, akun_id: Optional[str]) -> Tuple[str, FrozenSet[int]]:
+    daftar = tab.tugas_anak(kon, siswa_id)
+    tampil = _pilih(daftar)
+    perjalanan = perjalanan_les_kartu.kartu_beranda_untuk(akun_id, siswa_id, tab.ringkas_per_pertemuan(daftar),
+                                                          gaya=not tampil)
     if not tampil:
-        return "", SEMBUNYI_KOSONG
-    return _kartu_html(tampil, hari_ini), _sembunyi(tampil)
+        return perjalanan, SEMBUNYI_KOSONG
+    return _kartu_html(tampil, teks.PenamaGuru(), hari_ini) + perjalanan, _sembunyi(tampil)
 
 
-def tugas_beranda_untuk(kon, siswa_id: int, hari_ini: date) -> Tuple[str, FrozenSet[int]]:
-    """(HTML kartu "Tugas dari Guru", id sesi yang harus disembunyikan dari daftar latihan biasa).
+def tugas_beranda_untuk(kon, siswa_id: int, hari_ini: date, *,
+                        akun_id: Optional[str] = None) -> Tuple[str, FrozenSet[int]]:
+    """(HTML kartu tugas + perjalanan les, id sesi yang disembunyikan dari daftar latihan biasa).
 
-    Gerbang mati, tidak ada tugas yang tampil, atau galat baca -> ("", kosong): beranda tidak berubah dan tidak
-    ada sesi yang disembunyikan. `kon` adalah koneksi DB belajar (sqlite3.Row) milik rute `/murid`; `siswa_id`
-    hanya dari sesi murid; `hari_ini` adalah tanggal WIB yang disuntik pemanggil.
+    Gerbang mati, tidak ada yang tampil, atau galat baca -> ("", kosong): beranda tidak berubah dan tidak ada sesi
+    yang disembunyikan. `kon` adalah koneksi DB belajar (sqlite3.Row) milik rute `/murid`; `siswa_id` dan `akun_id`
+    hanya dari sesi murid (`akun_id` None = tanpa kartu perjalanan); `hari_ini` adalah tanggal WIB dari pemanggil.
     """
     if not aturan.guru_tugas_aktif():
         return "", SEMBUNYI_KOSONG
     try:
-        return _beranda_dari_db(kon, siswa_id, hari_ini)
+        return _beranda_dari_db(kon, siswa_id, hari_ini, akun_id)
     except GALAT_BACA as galat:
         _log.warning("kartu tugas guru dilewati: %s", type(galat).__name__)
         return "", SEMBUNYI_KOSONG
 
 
 def kartu_beranda_untuk(kon, siswa_id: int, hari_ini: date) -> str:
-    """Hanya HTML kartu "Tugas dari Guru" (pembungkus `tugas_beranda_untuk` untuk pemanggil yang tidak butuh sembunyi)."""
+    """Hanya HTML kartu (pembungkus `tugas_beranda_untuk` untuk pemanggil yang tidak butuh sembunyi)."""
     return tugas_beranda_untuk(kon, siswa_id, hari_ini)[0]

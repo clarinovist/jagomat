@@ -96,7 +96,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         import jadwal_anak_kartu
         kartu_cek, sembunyikan_sesi = cek_murid.untuk_beranda(kon, _id_akun(kredensial[0]), siswa_id)
         kartu_jadwal = jadwal_anak_kartu.kartu_beranda_untuk(_id_akun(kredensial[0]), siswa_id)
-        kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(kon, siswa_id, domain_clock.hari_wib())
+        kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(
+            kon, siswa_id, domain_clock.hari_wib(), akun_id=_id_akun(kredensial[0]))
         penangan._kirim(student_pages.halaman_daftar_sesi_baru(
             kon, siswa_id, kredensial[0], sesi_selesai, lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
             sekarang=contest_http._sekarang(), orang_tua=orang_tua_http.tersedia(),
@@ -130,6 +131,10 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         penangan._kirim(isi)
         return
 
+    if len(bagian) == 5 and bagian[2] == "tugas":
+        _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4])
+        return
+
     if len(bagian) >= 3 and bagian[2] == "kerjakan":
         tersimpan = 0
         if jalur_penuh:
@@ -155,6 +160,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         isi = student_pages.halaman_kerja_baru(
             kon, siswa_id, sesi_id_kerja, tersimpan,
             kabar_foto=kabar_foto, foto_galat=foto_galat,
+            tugas_kirim=_tugas_aktif(siswa_id, sesi_id_kerja),
         )
         if isi is None:
             penangan._kirim(
@@ -165,6 +171,44 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         return
 
     penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+
+
+def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:
+    """Gerbang tugas guru menyala DAN sesi ini tugas guru milik anak ini (alur Kirim/Terkirim)."""
+    import guru_tugas_aturan
+    import tugas_anak_baca
+    return guru_tugas_aturan.guru_tugas_aktif() and tugas_anak_baca.adalah_tugas(siswa_id, sesi_id)
+
+
+def _alihkan(penangan, tujuan: str) -> None:
+    penangan.send_response(303)
+    penangan.send_header("Location", tujuan)
+    penangan.send_header("Content-Length", "0")
+    penangan.end_headers()
+
+
+def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str) -> None:
+    """GET /murid/tugas/<sesi>/kirim|terkirim. Gerbang mati, id rusak, bukan tugas anak ini = 404 identik."""
+    import guru_tugas_aturan
+    import tugas_anak_pages
+    tidak_ada = _halaman("404", "<h1>Halaman tidak ada</h1>")
+    if not guru_tugas_aturan.guru_tugas_aktif() or not sesi_teks.isascii() or not sesi_teks.isdigit():
+        penangan._kirim(tidak_ada, 404)
+        return
+    sesi_id = int(sesi_teks)
+    if layar == "terkirim":
+        isi = tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id)
+    elif layar == "kirim":
+        isi = tugas_anak_pages.halaman_kirim(kon, siswa_id, sesi_id)
+        if isi is None and tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id) is not None:
+            _alihkan(penangan, f"/murid/tugas/{sesi_id}/terkirim")
+            return
+    else:
+        isi = None
+    if isi is None:
+        penangan._kirim(tidak_ada, 404)
+        return
+    penangan._kirim(isi)
 
 
 def tangani_post(penangan, jalur: str) -> bool:
@@ -209,7 +253,7 @@ def _post_kerjakan(penangan, jalur: str) -> None:
     data = {nama: nilai[0] for nama, nilai in pasangan.items()}
     sesi_id = int(jalur.split("/")[3])
     aksi = data.get("aksi", "simpan")
-    if aksi not in ("simpan", "selesai", "kirim_latihan", "kembali"):
+    if aksi not in ("simpan", "selesai", "kirim_latihan", "kembali", "tinjau"):
         aksi = "simpan"
 
     with database.buka() as kon:
@@ -288,10 +332,13 @@ def _post_kerjakan(penangan, jalur: str) -> None:
         sensor_http.sesi(sesi_id, 'dikirim')
         import product_analytics_http as analitik
         analitik.aktivitas_sesi(sesi_id, "latihan_dikirim", baru=True)
-        penangan.send_response(303)
-        penangan.send_header("Location", f"/murid?selesai={sesi_id}")
-        penangan.send_header("Content-Length", "0")
-        penangan.end_headers()
+        tujuan = f"/murid?selesai={sesi_id}"
+        if _tugas_aktif(siswa_id, sesi_id):
+            tujuan = f"/murid/tugas/{sesi_id}/terkirim"
+        _alihkan(penangan, tujuan)
+        return
+    if aksi == "tinjau" and _tugas_aktif(siswa_id, sesi_id):
+        _alihkan(penangan, f"/murid/tugas/{sesi_id}/kirim")
         return
     penangan.send_response(303)
     penangan.send_header(

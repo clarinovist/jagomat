@@ -287,6 +287,7 @@ def halaman_kerja_baru(
     kon, siswa_id: int, sesi_id: int, tersimpan: int = 0,
     topik_paket: Topik | None = None, kabar_foto: str = "",
     jalur_aksi: str | None = None, akses_tautan: bool = False, foto_galat: bool = False,
+    tugas_kirim: bool = False,
 ) -> bytes | None:
     """Versi Stitch dari halaman kerja murid (S4).
 
@@ -355,6 +356,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
                 )
         t = s["terjawab"] or {}
         ssid = s["sesi_soal_id"]
+        id_soal = f' id="soal-{s["nomor"]}"' if tugas_kirim else ""
         belum = " checked" if t.get("belum_pernah") else ""
         bintang = '<span class="kerja-bintang-st">★</span>' if s["tantangan"] else ""
         nomor = f'<span class="kerja-nomor-st">{s["nomor"]}</span>'
@@ -364,7 +366,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
             restate_pg = (f'<label class="kerja-label-st" for="restate-{ssid}">Soal ini mintanya apa?</label>'
                           f'<textarea class="kerja-restate-st" id="restate-{ssid}" name="restate_{ssid}">{_escape(t.get("restatement", ""))}</textarea>'
                           if s['minta_restatement'] and not drill else '')
-            kartu.append(f'<div class="kerja-soal-st">{nomor}{bintang}{teks}'
+            kartu.append(f'<div class="kerja-soal-st"{id_soal}>{nomor}{bintang}{teks}'
                          + radio_pilihan(s['pilihan'], t.get('jawaban', ''), s['template_id']) + restate_pg
                          + f'<details class="rincian-ui-st cara-opsional-st"{" open" if t.get("cara", "").strip() else ""}>'
                          '<summary>Tambah penjelasan (opsional)</summary>'
@@ -382,7 +384,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
                     "Waktu untuk soal ini habis — lanjut ke soal berikutnya.</div>"
                 )
             kartu.append(f"""
-<div class="kerja-soal-st drill">
+<div class="kerja-soal-st drill"{id_soal}>
   {nomor}{bintang}
   {teks}
   <div class="kerja-jawab-st">
@@ -425,7 +427,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
         )
 
         kartu.append(f"""
-<div class="kerja-soal-st">
+<div class="kerja-soal-st"{id_soal}>
   {nomor}{bintang}
   {teks}
   {restate}
@@ -654,6 +656,12 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
   </form>
 </div>"""
 
+    tombol_kirim = (f'<button type="submit" name="aksi" value="selesai">Selesai &amp; kirim\n    {ikon_murid("panah")}</button>')
+    if tugas_kirim:
+        # Tugas guru: kirim lewat layar Kirim tugas (ringkasan + konfirmasi), dan foto TIDAK lewat jalur AI vision.
+        tombol_kirim = f'<button type="submit" name="aksi" value="tinjau">Lanjut ke kirim\n    {ikon_murid("panah")}</button>'
+        blok_foto = ""
+
     aksi = _escape(jalur_aksi or f"/murid/kerjakan/{sesi_id}")
     tautan_tutup = "" if akses_tautan else aksi_topbar("/murid", "Tutup", ikon_murid("tutup"))
     script_mulai = ""
@@ -695,8 +703,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
 {" ".join(kartu)}
 <div class="kerja-simpan-strip-st hanya-layar">
   <button type="submit" name="aksi" value="simpan" class="sekunder">Simpan sementara</button>
-  <button type="submit" name="aksi" value="selesai">Selesai &amp; kirim
-    {ikon_murid("panah")}</button>
+  {tombol_kirim}
 </div>
 </form>
 {blok_foto}

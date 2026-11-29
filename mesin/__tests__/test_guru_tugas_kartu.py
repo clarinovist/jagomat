@@ -33,8 +33,9 @@ TENGGAT_LEWAT = "2026-12-02"
 TENGGAT_HARI_INI = "2026-12-03"
 TENGGAT_NANTI = "2026-12-10"
 JUDUL = "Tugas dari Guru"
-LEWAT = "Lewat tenggat"
-BADGE_SELESAI = '<span class="st-badge selesai">Selesai</span>'
+LEWAT = "Masih bisa dikerjakan, nanti ditandai terlambat."
+# Tugas terkirim: penanda + skor benar/total (keputusan Pemilik O1, 29 Nov 2026). Tugas belum dikirim tetap tanpa skor.
+BADGE_SELESAI = '<span class="la-terkirim">Terkirim · '
 TERLARANG_DI_KARTU = ("benar", "total", "skor", "akun_", "kor_", "klp_", "pengajar", "malrule", "kunci", "diagnosis")
 PESAN_BACA_RAHASIA = "pesan rahasia di /data/guru-tugas.db"
 
@@ -155,8 +156,8 @@ def test_tenggat_tampil_format_indonesia_dan_tanpa_tenggat_tanpa_baris_tenggat(
         _tugas(berkas_tugas, ada, siswa, tenggat=TENGGAT_NANTI)
         _tugas(berkas_tugas, tanpa, siswa, topik=TOPIK_LAIN)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
-    assert "Tenggat 10 Des 2026" in isi
-    assert isi.count("Tenggat ") == 1
+    assert "Sampai 10 Des 2026" in isi
+    assert isi.count("Sampai ") == 1
 
 
 def test_urutan_belum_selesai_terbaru_dulu(db_belajar, berkas_tugas, gerbang_menyala):
@@ -211,7 +212,7 @@ def test_hari_tenggat_sama_dengan_hari_ini_belum_lewat(db_belajar, berkas_tugas,
         sesi = _sesi(kon, siswa, seed=11)
         _tugas(berkas_tugas, sesi, siswa, tenggat=TENGGAT_HARI_INI)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
-    assert "Tenggat 3 Des 2026" in isi
+    assert "Sampai 3 Des 2026" in isi
     assert LEWAT not in isi
 
 
@@ -273,8 +274,7 @@ def test_kartu_dengan_skor_nyata_tidak_memuat_skor_atau_identitas(db_belajar, be
         assert terlarang.lower() not in minus, terlarang
 
 
-def test_skor_yang_dibaca_tidak_dirender_walau_bernilai_janggal(db_belajar, berkas_tugas, gerbang_menyala,
-                                                                  monkeypatch):
+def test_skor_hanya_dirender_untuk_tugas_terkirim(db_belajar, berkas_tugas, gerbang_menyala, monkeypatch):
     with database.buka(db_belajar) as kon:
         siswa = _siswa(kon, "Anak Alfa")
         selesai = _sesi(kon, siswa, seed=11)
@@ -282,13 +282,16 @@ def test_skor_yang_dibaca_tidak_dirender_walau_bernilai_janggal(db_belajar, berk
         _tugas(berkas_tugas, selesai, siswa)
         _tugas(berkas_tugas, belum, siswa, topik=TOPIK_LAIN)
         sentinel = {
-            selesai: {"selesai": True, "benar": 987654, "total": 123457},
+            selesai: {"selesai": True, "benar": 98765, "total": 123457},
             belum: {"selesai": False, "benar": None, "total": 246813},
         }
         monkeypatch.setattr(baca, "skor_ringkas", lambda _kon, _pasangan: sentinel)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
-    for angka in ("987654", "123457", "246813"):
+    belum_html = isi.split(_kerjakan(belum))[0].rsplit('<div class="la-item', 1)[-1]
+    assert "98765/" in isi  # terkirim: skor tampil (O1)
+    for angka in ("123457", "246813"):  # total dari skor tidak pernah dipakai; belum dikirim tanpa skor
         assert angka not in isi
+    assert "Terkirim" not in belum_html and re.search(r"[0-9]+/[0-9]+", belum_html) is None
     assert _kerjakan(belum) in isi and BADGE_SELESAI in isi
 
 

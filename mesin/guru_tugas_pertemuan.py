@@ -115,6 +115,34 @@ def _baca_tautan(kon, pertemuan_ref: str, mulai: str, siswa_id: int) -> Optional
     return {"sesi_id": sesi_id, "pertemuan_ke": pertemuan_ke, "tenggat": tenggat, "dibuat": dibuat}
 
 
+_SQL_PERTEMUAN_SESI = ("SELECT sesi_id, pertemuan_ke, tenggat FROM tugas_pertemuan "
+                       "WHERE siswa_id = ? AND sesi_id IN ({tanda})")
+PANJANG_POTONGAN_SESI = 500
+
+
+def _pertemuan_sesi(kon, siswa_id: int, sesi_ids: list) -> dict:
+    hasil = {}
+    for awal in range(0, len(sesi_ids), PANJANG_POTONGAN_SESI):
+        potongan = sesi_ids[awal:awal + PANJANG_POTONGAN_SESI]
+        sql = _SQL_PERTEMUAN_SESI.format(tanda=", ".join("?" * len(potongan)))
+        for sesi_id, pertemuan_ke, tenggat in kon.execute(sql, (siswa_id, *potongan)).fetchall():
+            hasil[int(sesi_id)] = {"pertemuan_ke": int(pertemuan_ke), "tenggat": tenggat}
+    return hasil
+
+
+def pertemuan_untuk_sesi(siswa_id: int, sesi_ids, *, path=None) -> dict:
+    """`{sesi_id: {"pertemuan_ke", "tenggat"}}` untuk sesi tugas anak ini yang tertaut ke pertemuan. Tidak membuat berkas.
+
+    Disaring `siswa_id` di SQL: tautan anak lain tidak pernah keluar walau id sesinya diminta.
+    """
+    if type(siswa_id) is not int or siswa_id < SISWA_ID_MIN:
+        raise ValueError("ID siswa tidak sah.")
+    daftar = sorted({int(s) for s in sesi_ids})
+    if not daftar:
+        return {}
+    return dasar.baca(lambda kon: _pertemuan_sesi(kon, siswa_id, daftar), {}, path=path)
+
+
 def tugas_untuk_pertemuan(pertemuan_ref: str, mulai: str, siswa_id: int, *, path=None) -> Optional[dict]:
     """Tautan tugas untuk (pertemuan, anak), atau None. Tidak membuat berkas."""
     if not pertemuan.kunci_sah(pertemuan_ref) or not pertemuan.waktu_sah(mulai):
