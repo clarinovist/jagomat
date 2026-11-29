@@ -12,6 +12,10 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Cocok kelas guru — LIVE 30 November 2026 (704710ce)
+
+**Deploy:** controlled `deploy-v2` memasang **704710ce** (`704710ceb4e019decc4d1c74b46419bb56a89554`, digest `sha256:53151ac0…a156`) dengan recovery tetap **c1778a0**, menggantikan d97c88f7. Isi: rentang kelas yang diajar per guru (tabel aditif `guru_kelas` di jadwal-private.db, isian di `/admin/jadwal/kapasitas`) menyaring guru pengganti, penempatan Private otomatis, dan ganti guru; guru belum diisi = semua kelas. Image-swap tanpa migrasi, kontrak `352c666e…` tetap. Dispatch 46288848222 hijau. Kit `docs/plan/deploy-sisamockup3-20261130`: approval d97c88f7 diarsipkan ke `approval-consumed-d97c88f7.json`. Postcheck lulus. Approval 704710ce ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
+
 ## Ganti guru ikut memindahkan tugas + kode murid di tagihan, Ruang Anak, Laporan Perkembangan, Peta — LIVE 29 November 2026 (d97c88f7)
 
 **Deploy:** controlled `deploy-v2` memasang **d97c88f7** (`d97c88f7000d5b3ec43e220c27435ef9d1dddff7`, digest `sha256:21610937…776d`) dengan recovery tetap **c1778a0** (digest build ulang `sha256:a1547141…6541`), menggantikan 8e8a897f. Isi: guru baru hasil "Ganti guru" admin ikut tertaut untuk tugas/periksa (guru pengganti karena izin tidak), kode murid di tagihan Paket Belajar, beranda Ruang Anak, Laporan Perkembangan, dan di atas laporan Peta halaman orang tua. Image-swap tanpa migrasi, kontrak `352c666e…` tetap. Dispatch 46276464387 hijau. Kit `docs/plan/deploy-sisamockup2-20261129`: approval 8e8a897f diarsipkan ke `approval-consumed-8e8a897f.json`. Postcheck lulus (healthy, galat nol, `SISA_MOCKUP_LIVE_OK`). Security review diff e520527..d97c88f7: tanpa temuan berkepercayaan tinggi. Approval d97c88f7 ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
