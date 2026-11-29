@@ -84,6 +84,15 @@ def test_urutan_tampil_tingkat_naik(kelas):
     assert tingkat == sorted(tingkat)
 
 
+def test_faq_publik_menyebut_kelas_blueprint():
+    # Sakelar hidup di produksi: FAQ landing wajib ikut daftar kelas blueprint (teks disetujui Pemilik 29 Nov 2026).
+    import funnel_landing_pages
+
+    teks = " ".join(str(bagian) for butir in funnel_landing_pages.COPY_FAQ for bagian in butir)
+    assert cek_materi.kelas_blueprint() == (4, 5)
+    assert "20 soal untuk kelas 4 dan 5, 15 soal untuk kelas lain" in teks
+
+
 def test_blueprint_kelas_5_sesuai_tabel_disetujui():
     # docs/plan/2026-11-29-peta-b-kelas-3-5-6.md: tabel kelas 5 + penyesuaian (jangkauan_data, pecahan_dari_jumlah_cerita).
     assert cek_materi.urutan_template(5) == (
