@@ -689,8 +689,10 @@ def test_tautan_tugas_tampil_saat_gerbang_menyala(server, jadwal, monkeypatch):
 
 # --- tautan "Jadwal tetap saya" mengikuti gerbang jadwal tetap guru -------------------------
 
-def test_tautan_jadwal_tetap_tidak_tampil_saat_gerbang_mati(server, jadwal):
-    # Arrange: gerbang jadwal tetap guru MATI secara bawaan di kode.
+def test_tautan_jadwal_tetap_tidak_tampil_saat_gerbang_mati(server, jadwal, monkeypatch):
+    # Arrange: gerbang jadwal tetap guru dimatikan (rilis sisa mockup menyalakannya di kode).
+    import guru_jadwal_tetap_aturan
+    monkeypatch.setattr(guru_jadwal_tetap_aturan, "GURU_JADWAL_TETAP_AKTIF", False)
 
     # Act
     kode, isi, _ = server.minta("/guru/jadwal", auth=AKUN_A)

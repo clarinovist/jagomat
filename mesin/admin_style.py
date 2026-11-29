@@ -483,6 +483,16 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-rincian dt {{ font-weight: 600; color: {T.ADMIN_REDUP}; }}
 .admin-rincian dd {{ margin: 0; overflow-wrap: anywhere; }}
 .admin-grid-stat {{ display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: {T.SP_4}; margin-bottom: {T.SP_5}; }}
+.kap-nav {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3} {T.SP_5}; }}
+.kap-peta td {{ text-align: center; padding: {T.SP_1}; min-width: 2.75rem; }}
+.kap-peta td a {{ display: block; min-height: {T.TARGET_SENTUH}; line-height: {T.TARGET_SENTUH}; font-weight: 700; text-decoration: none; color: inherit; }}
+.kap-lega {{ background: {T.ADMIN_BAIK_LATAR}; color: {T.ADMIN_BAIK_TEKS}; }}
+.kap-tipis {{ background: {T.ADMIN_PERHATIAN_LATAR}; color: {T.ADMIN_PERHATIAN_TEKS}; }}
+.kap-penuh {{ background: {T.ADMIN_BAHAYA_LATAR}; color: {T.ADMIN_BAHAYA_TEKS}; }}
+.kap-luar {{ color: {T.ADMIN_REDUP}; }}
+.kap-pilih {{ outline: 3px solid currentColor; outline-offset: -3px; }}
+.kap-legenda {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
+.kap-legenda span {{ padding: 0 {T.SP_2}; border-radius: {T.RADIUS_KARTU}; }}
 .admin-stat h2 {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; }}
 .admin-stat > div {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; }}
 .admin-stat strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.2; font-variant-numeric: tabular-nums; }}

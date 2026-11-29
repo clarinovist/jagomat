@@ -98,13 +98,13 @@ def _pertemuan_berikut(kon, kelompok_id: str, kini: str) -> Optional[str]:
 
 
 def _pertemuan_dict(jenis: str, baris, **identitas) -> dict:
-    return {"jenis": jenis, **identitas, "ke": int(baris["ke"]), "mulai": baris["mulai"],
+    return {"jenis": jenis, **identitas, "id": int(baris["id"]), "ke": int(baris["ke"]), "mulai": baris["mulai"],
             "menit": int(baris["menit"]), "dibatalkan": bool(baris["dibatalkan"])}
 
 
 def _pertemuan_mini(kon, guru_id: str, kini: str) -> List[dict]:
     baris = kon.execute(
-        "SELECT k.id AS kelompok_id, k.nama AS nama_kelompok, s.ke, s.mulai, s.menit, s.dibatalkan "
+        "SELECT s.id, k.id AS kelompok_id, k.nama AS nama_kelompok, s.ke, s.mulai, s.menit, s.dibatalkan "
         "FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
         "WHERE k.guru_id=? AND s.mulai>=?", (guru_id, kini)).fetchall()
     return [_pertemuan_dict("kelompok", b, kelompok_id=b["kelompok_id"], nama_kelompok=b["nama_kelompok"],
@@ -113,7 +113,7 @@ def _pertemuan_mini(kon, guru_id: str, kini: str) -> List[dict]:
 
 def _pertemuan_privat(kon, guru_id: str, kini: str) -> List[dict]:
     baris = kon.execute(
-        "SELECT s.order_id, o.siswa_id, s.ke, s.mulai, s.menit, s.dibatalkan "
+        "SELECT s.id, s.order_id, o.siswa_id, s.ke, s.mulai, s.menit, s.dibatalkan "
         "FROM jadwal_pertemuan s JOIN jadwal_penempatan p ON p.order_id=s.order_id "
         "JOIN kelas_order o ON o.id=s.order_id "
         "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.mulai>=?",
@@ -126,7 +126,7 @@ def _pertemuan_privat(kon, guru_id: str, kini: str) -> List[dict]:
 def pertemuan_mendatang(kon, guru_id: str, kini) -> List[dict]:
     """Pertemuan Mini dan Private milik guru dengan `mulai >= kini`, urut waktu.
 
-    Tiap item: `jenis` ("kelompok"|"privat"), `kelompok_id`, `nama_kelompok`, `siswa_id` (hanya privat),
+    Tiap item: `jenis` ("kelompok"|"privat"), `kelompok_id`, `nama_kelompok`, `siswa_id` (hanya privat), `id`,
     `ke`, `mulai` (UTC baku), `menit`, `dibatalkan`.
     """
     waktu = dasar.ke_baku(kini)

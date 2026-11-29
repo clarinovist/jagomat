@@ -157,11 +157,12 @@ def _acuan_tak_dikenal(server, akun):
 
 # --- gerbang dan akses ------------------------------------------------------------------------
 
-def test_gerbang_bawaan_mati():
-    assert aturan.guru_jadwal_tetap_aktif() is False
+def test_gerbang_rilis_hidup():
+    assert aturan.GURU_JADWAL_TETAP_AKTIF is True
 
 
-def test_gerbang_mati_get_404_identik_dan_tanpa_berkas(server, berkas_tetap):
+def test_gerbang_mati_get_404_identik_dan_tanpa_berkas(server, berkas_tetap, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_JADWAL_TETAP_AKTIF", False)
     acuan = server.minta(TIDAK_ADA, auth=AKUN_A)
 
     kode, isi, _ = server.minta(RUTE, auth=AKUN_A)
@@ -170,7 +171,8 @@ def test_gerbang_mati_get_404_identik_dan_tanpa_berkas(server, berkas_tetap):
     assert not berkas_tetap.exists()
 
 
-def test_gerbang_mati_post_404_identik_tanpa_efek_samping(server, berkas_tetap):
+def test_gerbang_mati_post_404_identik_tanpa_efek_samping(server, berkas_tetap, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_JADWAL_TETAP_AKTIF", False)
     data = _formulir("token-apa-pun", _isian(1, "a", 480, 600))
     acuan = _acuan_tak_dikenal(server, AKUN_A)
 

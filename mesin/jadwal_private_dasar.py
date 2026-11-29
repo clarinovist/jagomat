@@ -144,7 +144,42 @@ _DDL_RUANG_GURU = (
     "CREATE TRIGGER IF NOT EXISTS ruang_guru_tolak_hapus BEFORE DELETE ON ruang_guru\n"
     "BEGIN SELECT RAISE(ABORT, 'ruang guru hanya boleh ditambah'); END",
 )
-DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU)
+# Izin guru + sesi pengganti (Fase 2 sisa mockup, K-D 29 Nov 2026): append-only, dipakai `guru_izin`.
+_DDL_IZIN_GURU = (
+    "CREATE TABLE IF NOT EXISTS guru_izin (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    guru_id TEXT NOT NULL CHECK(length(guru_id)=37 AND substr(guru_id,1,5)='akun_'),\n"
+    "    tanggal TEXT NOT NULL CHECK(length(tanggal)=10),\n"
+    "    alasan TEXT NOT NULL CHECK(length(alasan) BETWEEN 1 AND 200),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+    "CREATE INDEX IF NOT EXISTS guru_izin_guru ON guru_izin(guru_id, tanggal)",
+    "CREATE TABLE IF NOT EXISTS guru_izin_putusan (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    izin_id INTEGER NOT NULL UNIQUE REFERENCES guru_izin(id),\n"
+    "    putusan TEXT NOT NULL CHECK(putusan IN ('disetujui','ditolak','dibatalkan')),\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+    "CREATE TABLE IF NOT EXISTS sesi_pengganti (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    pertemuan_id INTEGER NOT NULL CHECK(pertemuan_id >= 1),\n"
+    "    izin_id INTEGER REFERENCES guru_izin(id),\n"
+    "    cara TEXT NOT NULL CHECK(cara IN ('pengganti','jadwal_ulang')),\n"
+    "    guru_id TEXT CHECK(guru_id IS NULL OR (length(guru_id)=37 AND substr(guru_id,1,5)='akun_')),\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
+    "    dibuat TEXT NOT NULL,\n"
+    "    CHECK(cara='pengganti' OR guru_id IS NULL)\n"
+    ")",
+    "CREATE INDEX IF NOT EXISTS sesi_pengganti_pertemuan ON sesi_pengganti(pertemuan_id, id)",
+) + tuple(
+    "CREATE TRIGGER IF NOT EXISTS %s_tolak_%s BEFORE %s ON %s BEGIN SELECT RAISE(ABORT, '%s hanya boleh ditambah'); END"
+    % (tabel, kata, aksi, tabel, tabel)
+    for tabel in ("guru_izin", "guru_izin_putusan", "sesi_pengganti")
+    for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
+)
+DDL_IZIN_GURU = _DDL_IZIN_GURU
+DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU)
 
 
 class GalatJadwalPrivate(Exception):

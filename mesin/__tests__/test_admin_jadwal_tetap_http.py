@@ -235,7 +235,8 @@ def test_mode_lokal_post_404_identik_tanpa_tulis(server, berkas_tetap, gerbang_m
     assert not berkas_tetap.exists()
 
 
-def test_gerbang_mati_404_identik_untuk_admin_dan_tanpa_berkas(server, sesi_admin, berkas_tetap):
+def test_gerbang_mati_404_identik_untuk_admin_dan_tanpa_berkas(server, sesi_admin, berkas_tetap, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_JADWAL_TETAP_AKTIF", False)
     acuan = minta_admin(server, TAK_ADA, sesi_admin)[:2]
     data = {"token": _token(sesi_admin, _aksi_tetapkan(_guru_a())), "aksi": "tetapkan"}
 

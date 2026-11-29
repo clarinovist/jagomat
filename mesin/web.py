@@ -212,6 +212,8 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/tugas/", "guru"),  # POST tugas untuk anak: guard asal + token per anak; gerbang mati / selain tertaut = 404 identik
     ("/guru/periksa/", "guru"),  # POST tinjauan tugas: guard asal + token per tugas; gerbang mati / bukan pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
+    ("/guru/izin", "guru"),  # POST ajukan izin guru (exact): guard asal + token; sakelar izin mati / selain guru = 404 identik
+    ("/guru/izin/batal", "guru"),  # POST batal izin milik sendiri (exact): token per izin; milik lain = 404 identik
     ("/guru/kelas/", "guru"),  # POST tambah anak dengan kode (`/guru/kelas/<klp_id>/tautan`): guard asal + token; selain pemilik = 404 identik
     # Funnel Fase 2b: sakelar mati = tak berefek, 404 rute tak dikenal.
     ("/cek-kemampuan/mulai", "guru"),
@@ -1041,6 +1043,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_jadwal_tetap_http  # POST usulan jadwal tetap; setelah _lolos_sandi dan guard asal
         if guru_jadwal_tetap_http.tangani_post(self, jalur):
+            return
+        import guru_izin_http  # POST ajukan/batal izin guru; setelah _lolos_sandi dan guard asal
+        if guru_izin_http.tangani_post(self, jalur):
             return
         import guru_tautan_http  # POST tambah anak dengan kode; setelah _lolos_sandi dan guard asal
         if guru_tautan_http.tangani_post(self, jalur):

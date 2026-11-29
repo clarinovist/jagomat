@@ -14,8 +14,8 @@ from typing import Iterator, Optional, Tuple
 import jadwal_dasar as jd
 
 # Gerbang rilis jadwal tetap guru. MATI = rute guru dan admin 404 identik, tidak ada peringatan. Dinyalakan di commit
-# rilis; tes yang butuh keadaan aktif menyalakannya lewat monkeypatch.
-GURU_JADWAL_TETAP_AKTIF = False
+# rilis sisa mockup (Fase 1); fitur hidup hanya bila sakelar `jadwal_tetap_aktif` di Pengaturan les juga hidup.
+GURU_JADWAL_TETAP_AKTIF = True
 
 MAKS_BLOK = 14
 MAKS_BLOK_PER_HARI = 2
@@ -42,8 +42,13 @@ _POLA_ANGKA_FORM = re.compile(r"[0-9]+")
 # --- gerbang ----------------------------------------------------------------------------
 
 def guru_jadwal_tetap_aktif() -> bool:
-    """Gerbang rilis. Konstanta dibaca saat dipanggil, bukan saat impor, supaya monkeypatch di tes berlaku."""
-    return GURU_JADWAL_TETAP_AKTIF is True
+    """Gerbang rilis: konstanta kode DAN sakelar Pengaturan les. Konstanta dibaca saat dipanggil (monkeypatch tes berlaku).
+
+    Satu-satunya I/O modul ini: `pengaturan_les.nilai` (baca-saja, gagal = nilai bawaan)."""
+    if GURU_JADWAL_TETAP_AKTIF is not True:
+        return False
+    import pengaturan_les
+    return pengaturan_les.nilai("jadwal_tetap_aktif") is True
 
 
 # --- validasi blok ----------------------------------------------------------------------

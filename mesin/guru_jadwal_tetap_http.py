@@ -22,6 +22,7 @@ import guru_jadwal_http as jadwal_http
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_dasar as dasar
 import guru_jadwal_tetap_pages as halaman
+import guru_izin_http
 import lembaga_http
 from learning_cycle_http import GalatForm, _batasi_laju
 from support_pages import halaman_pesan
@@ -85,7 +86,8 @@ def _kirim_halaman(penangan, principal, tersimpan: bool) -> None:
     keadaan = _keadaan(principal.id_akun)
     token = None if keadaan["tidak_terbaca"] else _buat_token(principal, penangan)
     tampilan = {**keadaan, "token": token, "tersimpan": tersimpan}
-    penangan._kirim_privat(halaman.halaman_tetap(jadwal_http._ident(principal), tampilan))
+    tambahan = guru_izin_http.bagian_halaman(penangan, principal)
+    penangan._kirim_privat(halaman.halaman_tetap(jadwal_http._ident(principal), tampilan, tambahan))
 
 
 # --- baca form (POST) -------------------------------------------------------------------------

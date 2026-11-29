@@ -72,11 +72,21 @@ def _ruang_private(guru_id: Optional[str]) -> Optional[str]:
         return None
 
 
-def _tautan_tujuan(kon, penempatan: dict) -> Optional[str]:
+def _guru_private(kon, penempatan: dict, ke: int) -> Optional[str]:
+    """Guru Private sesi ini: guru pengganti bila admin menetapkannya (izin guru, Fase 2), selain itu guru penempatan."""
+    import guru_pengganti
+    baris = kon.execute("SELECT id FROM jadwal_pertemuan WHERE order_id=? AND ke=?",
+                        (penempatan.get("order_id"), ke)).fetchone()
+    if baris is None:
+        return penempatan["guru_id"]
+    return guru_pengganti.peta().get(int(baris[0]), penempatan["guru_id"])
+
+
+def _tautan_tujuan(kon, penempatan: dict, ke: int) -> Optional[str]:
     if penempatan["kelompok_id"] is not None:
         lokasi = _lokasi_kelompok(kon, penempatan["kelompok_id"])
     else:
-        lokasi = _ruang_private(penempatan["guru_id"])
+        lokasi = _ruang_private(_guru_private(kon, penempatan, ke))
     return lokasi if lokasi is not None and jt.tautan_meeting_sah(lokasi) else None
 
 
@@ -86,4 +96,4 @@ def tujuan(kon_jadwal, akun_id: str, siswa_id: int, kini: str) -> Optional[str]:
     if sesi is None or keadaan(sesi["mulai"], sesi["menit"], kini, menit_buka()).status != STATUS_BUKA:
         return None
     penempatan = baca.penempatan_terbaru(kon_jadwal, akun_id, siswa_id, kini)
-    return None if penempatan is None else _tautan_tujuan(kon_jadwal, penempatan)
+    return None if penempatan is None else _tautan_tujuan(kon_jadwal, penempatan, sesi["ke"])

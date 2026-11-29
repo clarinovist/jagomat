@@ -47,10 +47,16 @@ def _form_dengan(isi: dict) -> dict:
 
 # --- gerbang ----------------------------------------------------------------------------
 
-def test_gerbang_jadwal_tetap_mati_secara_bawaan():
+def test_gerbang_jadwal_tetap_hidup_di_rilis_dan_ikut_sakelar_pengaturan(monkeypatch):
+    # Arrange: rilis sisa mockup (Fase 1) menyalakan konstanta; sakelar Pengaturan les tetap bisa mematikan.
+    import pengaturan_les
+
     # Act / Assert
-    assert A.GURU_JADWAL_TETAP_AKTIF is False
+    assert A.GURU_JADWAL_TETAP_AKTIF is True
+    monkeypatch.setattr(pengaturan_les, "nilai", lambda kunci: kunci != "jadwal_tetap_aktif")
     assert A.guru_jadwal_tetap_aktif() is False
+    monkeypatch.setattr(pengaturan_les, "nilai", lambda kunci: True)
+    assert A.guru_jadwal_tetap_aktif() is True
 
 
 def test_gerbang_dibaca_saat_dipanggil_bukan_saat_impor(monkeypatch):

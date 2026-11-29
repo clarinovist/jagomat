@@ -17,6 +17,7 @@ import admin_store
 import admin_store_core
 import database
 import guru_jadwal_baca as baca
+import guru_pengganti  # guru pengganti (izin, Fase 2): sesi yang digantikan pindah ke guru pengganti
 import guru_jadwal_pages as halaman
 import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as catatan
@@ -118,8 +119,8 @@ def _tampilan_berlangsung(pertemuan: dict, nama: dict, sudah: Set[Tuple[str, str
 
 def _halaman_jadwal(penangan, principal) -> None:
     kini = _kini()
-    pertemuan = _baca_admin(lambda kon: baca.pertemuan_mendatang(kon, principal.id_akun, kini), [])
-    berlangsung = _baca_admin(lambda kon: baca.pertemuan_dalam_jendela(kon, principal.id_akun, kini), [])
+    pertemuan = _baca_admin(lambda kon: guru_pengganti.pertemuan_mendatang(kon, principal.id_akun, kini), [])
+    berlangsung = _baca_admin(lambda kon: guru_pengganti.pertemuan_dalam_jendela(kon, principal.id_akun, kini), [])
     nama = _nama_anak(p["siswa_id"] for p in pertemuan + berlangsung if p["siswa_id"] is not None)
     sudah = _sudah_dicatat([(p["kunci"], p["mulai"]) for p in berlangsung])
     tampilan = [_tampilan_pertemuan(p, nama) for p in pertemuan]

@@ -183,7 +183,7 @@ def _isi_utama(tampilan: dict) -> str:
             + _bagian_form(tampilan["token"], tampilan["pilihan"]))
 
 
-def halaman_tetap(ident, tampilan: dict) -> bytes:
+def halaman_tetap(ident, tampilan: dict, tambahan: str = "") -> bytes:
     """Jadwal tetap aktif, usulan menunggu atau ditolak, dan formulir usulan (lihat docstring modul)."""
     isi = ('<main aria-labelledby="judul-jadwal-tetap" class="jt-st">'
            f'<header><p class="jt-alis-st">{_e(COPY_ALIS)}</p>'
@@ -191,5 +191,6 @@ def halaman_tetap(ident, tampilan: dict) -> bytes:
            f"<p>{_e(COPY_PENGANTAR)}</p></header>"
            f"{_kabar_tersimpan(tampilan['tersimpan'])}"
            f"{_isi_utama(tampilan)}"
+           f"{tambahan}"
            f'<p><a class="jt-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
     return _halaman_stitch(COPY_JUDUL, GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)

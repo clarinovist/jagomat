@@ -11,7 +11,7 @@ import re
 from typing import Iterable, Set
 
 TABEL = "wa_terkirim"
-POLA_KUNCI = re.compile(r"(daftar|catatan|tagihan|paket):[A-Za-z0-9_]{1,40}")
+POLA_KUNCI = re.compile(r"(daftar|catatan|tagihan|paket|ganti|ulang):[A-Za-z0-9_]{1,40}")
 DDL = (
     "CREATE TABLE IF NOT EXISTS wa_terkirim (\n"
     "    kunci TEXT PRIMARY KEY CHECK(length(kunci) BETWEEN 3 AND 60),\n"

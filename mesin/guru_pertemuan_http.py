@@ -24,6 +24,7 @@ import guru_catatan_aturan as catatan_aturan
 import guru_catatan_dasar as catatan_dasar
 import guru_catatan_form as formulir
 import guru_jadwal_baca as baca
+import guru_pengganti
 import guru_jadwal_http as jadwal_http  # helper peran guru dan jam; modulnya tidak diubah di Fase 2
 import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as dasar
@@ -124,7 +125,7 @@ def _muat_pertemuan(principal, jalur: str, kini: str) -> Optional[dict]:
     if principal is None or pertemuan_id is None or auth.cari_akun(principal.pengguna) is None:
         return None
     milik = jadwal_http._baca_admin(
-        lambda kon: baca.pertemuan_milik(kon, principal.id_akun, pertemuan_id, kini), None)
+        lambda kon: guru_pengganti.pertemuan_milik(kon, principal.id_akun, pertemuan_id, kini), None)
     if milik is None:
         return None
     return _lengkapi_kunci(milik)
