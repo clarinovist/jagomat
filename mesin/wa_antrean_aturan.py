@@ -5,7 +5,7 @@ tidak ada baca/tulis tabel `wa_terkirim`.
 """
 from __future__ import annotations
 
-WA_ANTREAN_AKTIF = False
+WA_ANTREAN_AKTIF = True
 
 
 def aktif() -> bool:

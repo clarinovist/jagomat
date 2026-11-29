@@ -101,6 +101,7 @@ def _beranda(server, jalur="/murid"):
 # --- gerbang dan keadaan kosong ----------------------------------------------------------------
 
 def test_gerbang_mati_kosong_dan_tidak_membaca_tugas(db_belajar, berkas_tugas, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     with database.buka(db_belajar) as kon:
         siswa = _siswa(kon, "Anak Alfa")
         sesi = _sesi(kon, siswa, seed=11)
@@ -365,6 +366,7 @@ def test_beranda_murid_menampilkan_kartu_saat_gerbang_menyala(tmp_path, monkeypa
 
 
 def test_beranda_murid_tanpa_kartu_saat_gerbang_mati_dan_tidak_membaca_tugas(tmp_path, monkeypatch, berkas_tugas):
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     monkeypatch.setattr(domain_clock, "hari_wib", lambda: HARI_INI)
     server = ServerUji(tmp_path, monkeypatch)
     try:
@@ -411,6 +413,7 @@ def _halaman(kon, siswa_id, kartu="", sembunyi=frozenset()) -> str:
 
 
 def test_tugas_beranda_gerbang_mati_kosong_tanpa_sembunyi_dan_tanpa_baca(db_belajar, berkas_tugas, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     with database.buka(db_belajar) as kon:
         siswa = _siswa(kon, "Anak Alfa")
         sesi = _sesi(kon, siswa, seed=11)

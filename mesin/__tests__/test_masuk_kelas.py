@@ -132,7 +132,8 @@ def test_ruang_guru_append_only(tmp_path):
 
 # --- HTTP murid --------------------------------------------------------------------------------
 
-def test_gerbang_mati_masuk_404_identik_dan_kartu_lama(siap, jam):  # noqa: F811
+def test_gerbang_mati_masuk_404_identik_dan_kartu_lama(siap, jam, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     _mini(siap, siap.a, _guru())
     jam.maju_jam(MAJU_DALAM_JENDELA)
     acuan = _minta(siap, siap.a, "/murid/tidak-ada")

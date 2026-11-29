@@ -242,6 +242,7 @@ def _siapkan(server, *, lain=False):
 
 
 def test_gerbang_mati_rute_tugas_404_identik_dan_alur_lama(tmp_path, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     server = _server(tmp_path, monkeypatch)
     try:
         d = _siapkan(server)
@@ -367,6 +368,7 @@ def test_foto_jalur_ai_ditolak_untuk_sesi_tugas_saat_gerbang_menyala(tmp_path, m
 
 
 def test_foto_sesi_tugas_saat_gerbang_mati_tetap_jalur_lama(tmp_path, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     server = _server(tmp_path, monkeypatch)
     dipanggil = []
     monkeypatch.setattr(attachments, "proses_upload_murid", lambda *a, **k: dipanggil.append(1) or (None, "x"))

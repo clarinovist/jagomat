@@ -17,7 +17,7 @@ import topics
 
 # Gerbang rilis tugas guru. MATI = rute tugas tidak ada (404 identik). Dinyalakan di commit rilis; tes yang butuh
 # keadaan aktif menyalakannya lewat monkeypatch.
-GURU_TUGAS_AKTIF = False
+GURU_TUGAS_AKTIF = True
 
 BATAS_TUGAS_AKTIF = 5
 JENDELA_DUPLIKAT_DETIK = 60

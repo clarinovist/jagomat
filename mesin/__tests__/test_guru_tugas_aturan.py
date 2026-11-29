@@ -22,9 +22,14 @@ def env_materi_bawaan(monkeypatch):
 
 # --- gerbang rilis ----------------------------------------------------------------------
 
-def test_gerbang_rilis_mati_secara_bawaan():
-    # Act / Assert
-    assert A.GURU_TUGAS_AKTIF is False
+def test_gerbang_rilis_menyala_secara_bawaan():
+    # Act / Assert (dinyalakan atas izin Pemilik 29 Nov 2026)
+    assert A.GURU_TUGAS_AKTIF is True
+    assert A.guru_tugas_aktif() is True
+
+
+def test_gerbang_bisa_dimatikan(monkeypatch):
+    monkeypatch.setattr(A, "GURU_TUGAS_AKTIF", False)
     assert A.guru_tugas_aktif() is False
 
 

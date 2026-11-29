@@ -37,6 +37,14 @@ WAKTU_NONAKTIF = 1_800_000_000
 MAJU_KE_SESI_BERJALAN = 23.25                # 24 Nov 02.15 UTC: sesi pertama (02.00 UTC) sedang berlangsung
 
 
+@pytest.fixture(autouse=True)
+def varian_lama(monkeypatch):
+    """Berkas ini menguji kartu "Sesi berikutnya" (gerbang tugas guru MATI). Varian "Les berikutnya" (gerbang menyala,
+    bawaan sejak 29 Nov 2026) diuji di test_masuk_kelas, test_les_anak_kartu, dan dua tes privasi di akhir berkas ini."""
+    import guru_tugas_aturan
+    monkeypatch.setattr(guru_tugas_aturan, "GURU_TUGAS_AKTIF", False)
+
+
 @pytest.fixture()
 def siap(kidup):  # noqa: F811
     schema_jadwal.migrasikan(admin_store.BAWAAN)
@@ -264,3 +272,27 @@ def test_daftar_akun_hanya_elemen_bukan_dict_beranda_200_dengan_kartu_tanpa_bari
     _pakai_daftar_akun(monkeypatch, ["rusak", None, 7])
     t = _teks(_kartu(_beranda(siap, siap.a)))
     assert "Sesi berikutnya" in t and "Guru:" not in t
+
+
+# --- varian "Les berikutnya" (gerbang tugas guru menyala): privasi yang sama ------------------------
+
+def test_les_berikutnya_anak_lain_tidak_melihat_guru_anak_lain(siap, jam, monkeypatch):  # noqa: F811
+    import guru_tugas_aturan
+    monkeypatch.setattr(guru_tugas_aturan, "GURU_TUGAS_AKTIF", True)
+    _tempat_mini(_aktifkan(siap, siap.a, "mini", JPEG), _kelompok(_guru(GURU_A), nama="Mini A"))
+    jam.maju_jam(1)
+    _tempat_mini(_aktifkan(siap, siap.b, "mini", PNG), _kelompok(_guru(GURU_B), nama="Mini B"))
+    a = _beranda(siap, siap.a)
+    b = _beranda(siap, siap.b)
+    assert "Les berikutnya" in a and "Kak pengajar-alfa" in a and "pengajar-beta" not in a
+    assert "Les berikutnya" in b and "Kak pengajar-beta" in b and "pengajar-alfa" not in b
+    assert "Ruang Melati" not in a and "Ruang Melati" not in b       # lokasi/tautan tidak pernah di HTML anak
+
+
+def test_les_berikutnya_akun_bukan_guru_tidak_ditampilkan(siap, kidup, monkeypatch):  # noqa: F811
+    import guru_tugas_aturan
+    monkeypatch.setattr(guru_tugas_aturan, "GURU_TUGAS_AKTIF", True)
+    akun_anak_lain = buat_murid(kidup, "murid-c", "Anak Gamma").id_akun
+    _tempat_mini(_aktifkan(siap, siap.a, "mini", JPEG), _kelompok(akun_anak_lain))
+    isi = _beranda(siap, siap.a)
+    assert "Les berikutnya" in isi and "murid-c" not in isi and akun_anak_lain not in isi

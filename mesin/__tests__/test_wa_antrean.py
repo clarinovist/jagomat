@@ -212,7 +212,8 @@ def _jumlah_tanda():
         return kon.execute("SELECT COUNT(*) FROM wa_terkirim").fetchone()[0] if wa_tanda.ada(kon) else 0
 
 
-def test_gerbang_mati_404_identik_untuk_admin_juga(siap):
+def test_gerbang_mati_404_identik_untuk_admin_juga(siap, monkeypatch):
+    monkeypatch.setattr(wa_antrean_aturan, "WA_ANTREAN_AKTIF", False)
     cookie = login_admin(siap)
     acuan = minta_admin(siap, "/admin/tidak-ada-sama-sekali", cookie)
     get = minta_admin(siap, RUTE, cookie)

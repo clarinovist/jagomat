@@ -10,7 +10,7 @@ import funnel_flag
 import guru_tugas_aturan
 import paket_belajar_gate
 
-CEK_ULANG_AKTIF = False
+CEK_ULANG_AKTIF = True
 
 
 def aktif() -> bool:
