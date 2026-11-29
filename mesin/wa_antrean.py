@@ -1,0 +1,167 @@
+"""Antrean "Pesan WhatsApp" admin (Fase 3, P2 semi-otomatis): momen DITURUNKAN dari data yang sudah ada.
+
+Empat momen, masing-masing dengan kunci tetap supaya penanda terkirim (`wa_tanda`) idempoten:
+- `daftar:<siswa>`    anak terdaftar lewat pendaftaran akun anak (persetujuan_daftar_anak) dalam JENDELA_HARI;
+- `catatan:<id>`      catatan les TERKIRIM terbaru per anak dalam JENDELA_HARI (guru-catatan.db; draf tidak dibaca);
+- `tagihan:<order>`   order paket kelas berstatus belum dibayar (belum kedaluwarsa);
+- `paket:<order>`     paket lunas yang pertemuan terakhirnya berakhir dalam JENDELA_HARI (detektor `lencana_les`).
+Tidak ada pengiriman dari server: admin membuka wa.me lalu menandai terkirim. Nomor hanya dari `kontak_akun` (orang
+tua pembayar, per akun anak) dan hanya dirender di halaman admin. Tautan orang tua dibentuk ulang dari handle
+tersimpan (`tautan_ortu_dasar.tautan_aktif`) dan TIDAK PERNAH dibuat/diputar dari antrean; anak tanpa tautan aktif
+ditandai "buat tautan dulu". Templat pesan = draf Claude (perlu ditinjau Pemilik), tanpa skor/diagnosis anak.
+"""
+from __future__ import annotations
+
+import logging
+import sqlite3
+import urllib.parse
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+
+import auth
+import brand
+import guru_catatan_dasar as catatan
+import guru_pertemuan_ortu as ortu
+import kelas_dasar as kd
+import kelas_status as ks
+import kontak_akun
+import lencana_les
+import students
+import tautan_ortu_dasar as tautan
+import tautan_ortu_token as tok
+import wa_tanda
+
+_log = logging.getLogger(__name__)
+JENDELA_HARI = 14
+FORMAT = "%Y-%m-%dT%H:%M:%S"
+DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
+LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai"}
+TEMPLAT = {
+    DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
+             "dilihat kapan saja lewat tautan pribadi ini: {url} . Simpan tautannya dan jangan dibagikan, ya."),
+    CATATAN: "Halo Ayah/Bunda {nama}, catatan les pertemuan {ke} dari guru sudah ada. Silakan dibaca di sini: {url}",
+    TAGIHAN: ("Halo Ayah/Bunda {nama}, tagihan paket belajar {nama} sudah terbit. Rincian dan cara bayarnya ada di "
+              "halaman orang tua: {url}"),
+    PAKET: ("Halo Ayah/Bunda {nama}, paket les {nama} sudah selesai. Terima kasih sudah belajar bersama Jagomat! "
+            "Ringkasan paket dan langkah berikutnya ada di sini: {url}"),
+}
+
+
+def _batas(kini: str) -> str:
+    return (datetime.strptime(kini, FORMAT) - timedelta(days=JENDELA_HARI)).strftime(FORMAT)
+
+
+def _akun_anak(kon_belajar, siswa_id: int) -> Optional[str]:
+    """id akun murid aktif milik anak ini (pemegang kontak orang tua), atau None."""
+    pengguna = students.akun_murid_dari_siswa(kon_belajar, siswa_id)
+    akun = None if pengguna is None else auth.cari_akun(pengguna)
+    if not akun or akun.get("peran") != "murid" or akun.get("dinonaktifkan") is True:
+        return None
+    id_akun = akun.get("id_akun")
+    return id_akun if isinstance(id_akun, str) and id_akun else None
+
+
+def _momen_daftar(kon_belajar, kini: str) -> List[dict]:
+    if kon_belajar.execute("SELECT 1 FROM sqlite_master WHERE name='persetujuan_daftar_anak'").fetchone() is None:
+        return []
+    return [{"kunci": f"{DAFTAR}:{int(b[0])}", "momen": DAFTAR, "siswa_id": int(b[0]), "akun": None, "waktu": b[1]}
+            for b in kon_belajar.execute("SELECT siswa_id, setuju_pada FROM persetujuan_daftar_anak "
+                                         "WHERE setuju_pada >= ? AND setuju_pada <= ?", (_batas(kini), kini))]
+
+
+_SQL_CATATAN = ("SELECT c.id, c.siswa_id, c.pertemuan_ke, c.dibuat FROM catatan_sesi c JOIN "
+                "(SELECT MAX(id) AS m FROM catatan_sesi WHERE status='terkirim' AND dibuat >= ? GROUP BY siswa_id) x "
+                "ON x.m = c.id")
+
+
+def _momen_catatan(kini: str) -> List[dict]:
+    def baca(kon):
+        if not catatan.ada_tabel(kon, "catatan_sesi"):
+            return []
+        return kon.execute(_SQL_CATATAN, (_batas(kini),)).fetchall()
+    return [{"kunci": f"{CATATAN}:{int(i)}", "momen": CATATAN, "siswa_id": int(s), "akun": None, "waktu": dibuat,
+             "ke": ke} for i, s, ke, dibuat in catatan.baca(baca, [])]
+
+
+def _order_kini(kon_jadwal, kini: str):
+    return kon_jadwal.execute("SELECT %s FROM kelas_order WHERE dibuat >= ? ORDER BY rowid DESC" % ks.KOLOM_ORDER,
+                              ((datetime.strptime(kini, FORMAT) - timedelta(days=120)).strftime(FORMAT),)).fetchall()
+
+
+def _paket_selesai_baru(kon_jadwal, order, kini: str) -> Optional[str]:
+    """Waktu mulai pertemuan terakhir bila paket order ini selesai dan berakhir dalam jendela, selain itu None."""
+    penempatan = ortu._penempatan_order(kon_jadwal, order["id"])
+    if penempatan is None:
+        return None
+    titik = [{"ke": int(b["ke"]), "mulai": b["mulai"], "menit": int(b["menit"]), "sudah_mulai": b["mulai"] <= kini,
+              "hadir": None, "topik": None} for b in ortu._pertemuan_semua(kon_jadwal, penempatan)]
+    if not lencana_les.paket_selesai(titik, kini):
+        return None
+    akhir = max(t["mulai"] for t in titik)
+    return akhir if akhir >= _batas(kini) else None
+
+
+def _momen_order(kon_jadwal, kini: str) -> List[dict]:
+    hasil = []
+    for order in _order_kini(kon_jadwal, kini):
+        status = ks.status_dari(order, ks.fakta_order(kon_jadwal, order["id"]), kini)
+        dasar = {"siswa_id": int(order["siswa_id"]), "akun": order["akun_id"]}
+        if status == kd.STATUS_BELUM_BAYAR:
+            hasil.append({"kunci": f"{TAGIHAN}:{order['id']}", "momen": TAGIHAN, "waktu": order["dibuat"], **dasar})
+        elif status == kd.STATUS_AKTIF:
+            akhir = _paket_selesai_baru(kon_jadwal, order, kini)
+            if akhir is not None:
+                hasil.append({"kunci": f"{PAKET}:{order['id']}", "momen": PAKET, "waktu": akhir, **dasar})
+    return hasil
+
+
+def _url_tautan(siswa_id: int) -> Optional[str]:
+    try:
+        token = tautan.tautan_aktif(siswa_id)
+    except (tok.KunciTidakAda, sqlite3.Error, OSError, ValueError):
+        return None
+    return None if token is None else f"{brand.URL_SITUS}/ortu/{token}"
+
+
+def tautan_wa(nomor: str, teks: str) -> str:
+    """https://wa.me/<angka>?text=... ; nomor dinormalkan ke angka saja (kontak_akun sudah 628...)."""
+    angka = "".join(c for c in nomor if c.isdigit())
+    return f"https://wa.me/{angka}?text={urllib.parse.quote(teks, safe='')}"
+
+
+def _lengkapi(kon_belajar, item: dict) -> Optional[dict]:
+    baris = kon_belajar.execute("SELECT nama FROM siswa WHERE id=?", (item["siswa_id"],)).fetchone()
+    if baris is None:
+        return None
+    akun = item["akun"] or _akun_anak(kon_belajar, item["siswa_id"])
+    kontak = None
+    if akun:
+        try:
+            kontak = kontak_akun.ambil(kon_belajar, akun)
+        except ValueError:
+            kontak = None
+    url = _url_tautan(item["siswa_id"])
+    teks = None
+    if url is not None:
+        teks = TEMPLAT[item["momen"]].format(nama=baris["nama"], url=url, ke=item.get("ke") or "")
+    wa = kontak["wa"] if kontak else None
+    return {**item, "nama": baris["nama"], "wa": wa, "url": url, "teks": teks,
+            "tautan_wa": tautan_wa(wa, teks) if wa and teks else None}
+
+
+def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
+    """Momen yang BELUM ditandai terkirim, terbaru dulu. Hanya membaca; tidak membuat tautan atau tabel."""
+    mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini)
+    if kon_jadwal is not None:
+        mentah += _momen_order(kon_jadwal, kini)
+    sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah])
+    hasil = [x for x in (_lengkapi(kon_belajar, m) for m in mentah if m["kunci"] not in sudah) if x is not None]
+    return sorted(hasil, key=lambda x: x["waktu"] or "", reverse=True)
+
+
+def siswa_untuk_kunci(kon_belajar, kon_jadwal, kini: str, kunci: str) -> Optional[int]:
+    """Anak pemilik momen `kunci` yang MASIH ada di antrean sekarang (dihitung ulang server), atau None."""
+    for item in antrean(kon_belajar, kon_jadwal, kini):
+        if item["kunci"] == kunci:
+            return item["siswa_id"]
+    return None

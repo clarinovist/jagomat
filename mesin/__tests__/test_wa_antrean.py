@@ -1,0 +1,247 @@
+"""Antrean Pesan WhatsApp admin (Fase 3, semi-otomatis). Data sintetis, DB temp, tanpa jaringan."""
+from __future__ import annotations
+
+import sqlite3
+import urllib.parse
+
+import pytest
+
+import admin_http
+import admin_security
+import auth
+import database
+import kelas_status as ks
+import kelas_dasar as kd
+import pesanan_alur
+import tautan_ortu_dasar as tautan
+import wa_antrean
+import wa_antrean_aturan
+import wa_tanda
+from admin_pesanan_kit import login_admin, minta_admin
+from cek_http_kit import AKUN_ADMIN
+from kelas_http_kit import buat_murid, jam, kidup, kmati, minta_mentah, server  # noqa: F401
+
+KINI = "2026-12-20T03:00:00"
+WA = "6281234567890"
+ORDER_TAGIH = "kor_" + "a" * 32
+ORDER_PAKET = "kor_" + "b" * 32
+
+
+@pytest.fixture()
+def db(tmp_path):
+    jalur = tmp_path / "belajar.db"
+    database.siapkan(jalur)
+    return jalur
+
+
+def _anak(kon, nama="Anak Alfa"):
+    return database.tambah_siswa(kon, nama, tingkat="P4", pemilik="guru")
+
+
+def _persetujuan(kon, siswa_id, waktu="2026-12-18T01:00:00"):
+    kon.execute("INSERT INTO persetujuan_daftar_anak (siswa_id, versi_notice, setuju_pada) VALUES (?, 'v', ?)",
+                (siswa_id, waktu))
+
+
+def _kontak(kon, akun):
+    kon.execute("INSERT INTO kontak_akun (id_akun, wa, dibuat, diperbarui, aktivitas_terakhir) VALUES (?, ?, ?, ?, ?)",
+                (akun, WA, KINI, KINI, KINI))
+
+
+@pytest.fixture()
+def tanpa_putar(monkeypatch):
+    """Antrean tidak boleh pernah membuat atau memutar tautan orang tua."""
+    def terlarang(*a, **k):
+        raise AssertionError("antrean membuat/memutar tautan")
+    monkeypatch.setattr(tautan, "pastikan_tautan", terlarang)
+    monkeypatch.setattr(tautan, "putar_tautan", terlarang)
+
+
+# --- murni ------------------------------------------------------------------------------------
+
+def test_tautan_wa_angka_saja_dan_teks_terenkode():
+    url = wa_antrean.tautan_wa("+62 812-3456", "Halo & ?x=1 https://jagomat.id/ortu/t")
+    assert url.startswith("https://wa.me/628123456?text=")
+    assert urllib.parse.unquote(url.split("text=", 1)[1]) == "Halo & ?x=1 https://jagomat.id/ortu/t"
+    assert "&" not in url.split("text=", 1)[1] and " " not in url
+
+
+def test_penanda_append_only_idempoten_dan_kunci_ketat(db):
+    with database.buka(db) as kon:
+        s = _anak(kon)
+        assert wa_tanda.sudah(kon, ["daftar:1"]) == set() and not wa_tanda.ada(kon)
+        assert wa_tanda.tandai(kon, f"daftar:{s}", s, "akun_admin", KINI)
+        assert not wa_tanda.tandai(kon, f"daftar:{s}", s, "akun_admin", KINI)
+        for salah in ("daftar:1;DROP", "lain:1", "", "catatan:" + "x" * 41):
+            with pytest.raises(ValueError):
+                wa_tanda.tandai(kon, salah, s, "akun_admin", KINI)
+        assert wa_tanda.sudah(kon, [f"daftar:{s}", "paket:x"]) == {f"daftar:{s}"}
+        wa_tanda.hapus_siswa(kon, [s])
+        assert wa_tanda.sudah(kon, [f"daftar:{s}"]) == set()
+
+
+def test_penghapusan_keluarga_membuang_penanda(db):
+    import family_deletion
+    with database.buka(db) as kon:
+        s = _anak(kon)
+        wa_tanda.tandai(kon, f"daftar:{s}", s, "akun_admin", KINI)
+    family_deletion._ubah_belajar(db, "guru", "akun_" + "d" * 32, "pseudonim-uji")
+    with database.buka(db) as kon:
+        assert kon.execute("SELECT COUNT(*) FROM wa_terkirim").fetchone()[0] == 0
+
+
+def _orders_db():
+    kon = sqlite3.connect(":memory:")
+    kon.row_factory = sqlite3.Row
+    kon.execute("CREATE TABLE kelas_order (id TEXT, akun_id TEXT, siswa_id INTEGER, paket TEXT, dibuat TEXT, "
+                "kedaluwarsa TEXT)")
+    for oid in (ORDER_TAGIH, ORDER_PAKET):
+        kon.execute("INSERT INTO kelas_order VALUES (?, ?, 1, 'mini', '2026-12-01T00:00:00', '2026-12-30T00:00:00')",
+                    (oid, "akun_" + "e" * 32))
+    return kon
+
+
+def test_antrean_turunan_daftar_tagihan_paket_dan_penanda(db, monkeypatch, tanpa_putar):
+    akun = "akun_" + "e" * 32
+    status = {ORDER_TAGIH: kd.STATUS_BELUM_BAYAR, ORDER_PAKET: kd.STATUS_AKTIF}
+    monkeypatch.setattr(ks, "fakta_order", lambda kon, oid: oid)
+    monkeypatch.setattr(ks, "status_dari", lambda order, fakta, kini: status[fakta])
+    monkeypatch.setattr(wa_antrean, "_paket_selesai_baru",
+                        lambda kon, order, kini: "2026-12-15T02:00:00" if order["id"] == ORDER_PAKET else None)
+    monkeypatch.setattr(wa_antrean, "_momen_catatan", lambda kini: [])
+    monkeypatch.setattr(wa_antrean, "_akun_anak", lambda kon, s: akun)
+    monkeypatch.setattr(tautan, "tautan_aktif", lambda s, **k: "tokensintetis")
+    with database.buka(db) as kon:
+        s = _anak(kon, "Alfa <b>")
+        assert s == 1
+        _persetujuan(kon, s)
+        _persetujuan(kon, _anak(kon, "Lama"), "2026-10-01T00:00:00")   # di luar jendela 14 hari
+        _kontak(kon, akun)
+        daftar = wa_antrean.antrean(kon, _orders_db(), KINI)
+        kunci = [i["kunci"] for i in daftar]
+        assert sorted(kunci) == sorted([f"daftar:{s}", f"tagihan:{ORDER_TAGIH}", f"paket:{ORDER_PAKET}"])
+        item = next(i for i in daftar if i["momen"] == "daftar")
+        assert item["wa"] == WA and "https://jagomat.id/ortu/tokensintetis" in item["teks"]
+        assert item["tautan_wa"].startswith("https://wa.me/" + WA)
+        wa_tanda.tandai(kon, f"tagihan:{ORDER_TAGIH}", s, "akun_admin", KINI)
+        assert f"tagihan:{ORDER_TAGIH}" not in [i["kunci"] for i in wa_antrean.antrean(kon, _orders_db(), KINI)]
+
+
+def test_tanpa_tautan_atau_tanpa_nomor_tidak_ada_tombol_wa(db, monkeypatch, tanpa_putar):
+    monkeypatch.setattr(wa_antrean, "_momen_catatan", lambda kini: [])
+    monkeypatch.setattr(wa_antrean, "_akun_anak", lambda kon, s: "akun_" + "e" * 32)
+    monkeypatch.setattr(tautan, "tautan_aktif", lambda s, **k: None)
+    with database.buka(db) as kon:
+        s = _anak(kon)
+        _persetujuan(kon, s)
+        _kontak(kon, "akun_" + "e" * 32)
+        item = wa_antrean.antrean(kon, None, KINI)[0]
+        assert item["teks"] is None and item["tautan_wa"] is None and item["wa"] == WA
+    monkeypatch.setattr(tautan, "tautan_aktif", lambda s, **k: "tok")
+    monkeypatch.setattr(wa_antrean, "_akun_anak", lambda kon, s: None)
+    with database.buka(db) as kon:
+        item = wa_antrean.antrean(kon, None, KINI)[0]
+        assert item["wa"] is None and item["tautan_wa"] is None
+
+
+def test_catatan_terkirim_terbaru_per_anak_draf_tidak_dibaca(tmp_path, monkeypatch):
+    import guru_catatan_dasar as gcd
+    monkeypatch.setenv(gcd.ENV_DB, str(tmp_path / "guru-catatan.db"))
+    kunci = "kor_" + "f" * 32 + ":"
+    guru = "akun_" + "a" * 32
+
+    def catat(ke, siswa, status, dibuat):
+        gcd.catat(gcd.bentuk_baris(pertemuan_ref=kunci + str(ke), mulai="2026-12-10T02:00:00", pertemuan_ke=ke,
+                                   guru_akun=guru, materi=["Pembulatan"], catatan_anak_ortu={siswa: "Catatan"},
+                                   catatan_kelompok=None, status=status, dibuat=dibuat))
+    catat(1, 1, "terkirim", "2026-12-10T05:00:00")
+    catat(2, 1, "terkirim", "2026-12-17T05:00:00")
+    catat(3, 2, "draf", "2026-12-18T05:00:00")
+    catat(1, 3, "terkirim", "2026-11-01T05:00:00")        # di luar jendela
+    hasil = wa_antrean._momen_catatan(KINI)
+    assert [(m["siswa_id"], m["ke"]) for m in hasil] == [(1, 2)]
+    assert wa_antrean._momen_catatan.__name__ and hasil[0]["kunci"].startswith("catatan:")
+
+
+def test_paket_selesai_baru_hanya_bila_pertemuan_terakhir_berakhir_dalam_jendela(monkeypatch):
+    import guru_pertemuan_ortu as ortu
+    monkeypatch.setattr(ortu, "_penempatan_order", lambda kon, oid: {"order_id": oid})
+    baris = {"isi": []}
+    monkeypatch.setattr(ortu, "_pertemuan_semua", lambda kon, p: baris["isi"])
+    order = {"id": ORDER_PAKET}
+    baris["isi"] = [{"ke": k, "mulai": f"2026-12-{k + 5:02d}T02:00:00", "menit": 90} for k in range(1, 9)]
+    assert wa_antrean._paket_selesai_baru(None, order, KINI) == "2026-12-13T02:00:00"
+    assert wa_antrean._paket_selesai_baru(None, order, "2026-12-13T03:00:00") is None   # belum berakhir
+    baris["isi"] = baris["isi"][:7]
+    assert wa_antrean._paket_selesai_baru(None, order, KINI) is None
+    baris["isi"] = [{"ke": k, "mulai": f"2026-11-{k:02d}T02:00:00", "menit": 90} for k in range(1, 9)]
+    assert wa_antrean._paket_selesai_baru(None, order, KINI) is None                      # lewat 14 hari
+
+
+# --- HTTP admin -------------------------------------------------------------------------------
+
+RUTE = "/admin/kelas/pesan-wa"
+ITEM = {"kunci": "daftar:1", "momen": "daftar", "siswa_id": 1, "akun": None, "waktu": "2026-12-18T01:00:00",
+        "nama": "Anak Alfa", "wa": WA, "url": "https://jagomat.id/ortu/tok",
+        "teks": "Halo Ayah/Bunda Anak Alfa https://jagomat.id/ortu/tok",
+        "tautan_wa": wa_antrean.tautan_wa(WA, "Halo Ayah/Bunda Anak Alfa https://jagomat.id/ortu/tok")}
+
+
+@pytest.fixture()
+def siap(kidup, monkeypatch):  # noqa: F811
+    kidup.a = buat_murid(kidup, "murid-a", "Anak Alfa")
+    monkeypatch.setattr(pesanan_alur, "waktu_sekarang", lambda: KINI)
+    antre = {"isi": [dict(ITEM, siswa_id=kidup.a.siswa_id)]}
+
+    def palsu(kon_belajar, kon_jadwal, kini):
+        tanda = wa_tanda.sudah(kon_belajar, [i["kunci"] for i in antre["isi"]])
+        return [i for i in antre["isi"] if i["kunci"] not in tanda]
+    monkeypatch.setattr(wa_antrean, "antrean", palsu)
+    return kidup
+
+
+def _token(cookie, kunci):
+    akun = auth.cari_akun(AKUN_ADMIN[0])
+    return {"csrf": admin_http._csrf(akun, cookie),
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pesan_wa_tandai", {"target_id": kunci})}
+
+
+def _jumlah_tanda():
+    with database.buka() as kon:
+        return kon.execute("SELECT COUNT(*) FROM wa_terkirim").fetchone()[0] if wa_tanda.ada(kon) else 0
+
+
+def test_gerbang_mati_404_identik_untuk_admin_juga(siap):
+    cookie = login_admin(siap)
+    acuan = minta_admin(siap, "/admin/tidak-ada-sama-sekali", cookie)
+    get = minta_admin(siap, RUTE, cookie)
+    post = minta_admin(siap, RUTE, cookie, _token(cookie, "daftar:1"))
+    assert get[0] == post[0] == acuan[0] == 404 and get[1] == acuan[1] and post[1] == acuan[1]
+    assert _jumlah_tanda() == 0
+
+
+def test_admin_melihat_antrean_privat_dan_menandai_terkirim(siap, monkeypatch):
+    monkeypatch.setattr(wa_antrean_aturan, "WA_ANTREAN_AKTIF", True)
+    cookie = login_admin(siap)
+    kode, isi, tajuk = minta_admin(siap, RUTE, cookie)
+    assert kode == 200 and "no-store" in tajuk.get("Cache-Control", "")
+    import re
+    tag = re.search(r'<a [^>]*href="https://wa\.me/' + WA + r'[^>]*>', isi).group(0)
+    assert 'rel="noopener noreferrer"' in tag and 'target="_blank"' in tag
+    assert "+62 ••• 7890" in isi and ">" + WA + "<" not in isi
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, _token(cookie, "daftar:1"))
+    assert kode == 303 and _jumlah_tanda() == 1
+    kode, isi, _ = minta_admin(siap, RUTE, cookie)
+    assert "wa.me" not in isi and "Tidak ada pesan yang menunggu" in isi
+
+
+def test_tanpa_csrf_kunci_asing_dan_bukan_admin_tanpa_tulis(siap, monkeypatch):
+    monkeypatch.setattr(wa_antrean_aturan, "WA_ANTREAN_AKTIF", True)
+    cookie = login_admin(siap)
+    assert minta_admin(siap, RUTE, cookie, {"x": "1"})[0] in (400, 403)
+    assert minta_admin(siap, RUTE, cookie, _token(cookie, "paket:" + "c" * 20))[0] == 404
+    assert minta_admin(siap, RUTE, cookie, _token(cookie, "lain:1"))[0] == 400
+    acuan = minta_mentah(siap, "/admin/tidak-ada-sama-sekali", siap.a.akun)
+    kode, isi, _ = minta_mentah(siap, RUTE, siap.a.akun)
+    assert (kode, isi) == (acuan[0], acuan[1])
+    assert _jumlah_tanda() == 0

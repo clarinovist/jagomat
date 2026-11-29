@@ -31,6 +31,7 @@ import database
 import kontak_akun
 import cek_ulang
 import lencana_anak
+import wa_tanda
 import tugas_ragu
 
 
@@ -342,6 +343,7 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
         tugas_ragu.hapus_siswa(kon, siswa_ids)
         lencana_anak.hapus_siswa(kon, siswa_ids)
         cek_ulang.hapus_siswa(kon, siswa_ids)
+        wa_tanda.hapus_siswa(kon, siswa_ids)
         if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise PenghapusanDitolak("integritas basis belajar gagal")
         return siswa_ids
