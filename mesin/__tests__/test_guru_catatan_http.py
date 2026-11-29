@@ -415,7 +415,7 @@ def test_bagian_tugas_tampil_untuk_privat_saat_gerbang_menyala(server, jadwal, g
     assert f'value="{TOPIK_TUGAS}"' in isi
 
 
-def test_bagian_tugas_tidak_tampil_untuk_mini_class(server, jadwal, gerbang_tugas_menyala, jam):
+def test_bagian_tugas_tidak_tampil_untuk_mini_tanpa_anggota_tertaut(server, jadwal, gerbang_tugas_menyala, jam):
     isi = _halaman(server, jadwal["mini_a1"])
 
     assert 'name="tugas_topik"' not in isi
@@ -463,7 +463,8 @@ def test_topik_di_luar_tingkat_anak_400_tanpa_tulis(server, jadwal, gerbang_tuga
     assert gtd.daftar_siswa(siswa) == []
 
 
-def test_tugas_untuk_mini_class_400_tanpa_tulis(server, jadwal, gerbang_tugas_menyala, db_catatan, jam):
+def test_tugas_untuk_mini_tanpa_anggota_tertaut_400_tanpa_tulis(server, jadwal, gerbang_tugas_menyala, db_catatan,
+                                                               jam):
     _mulai_privat(jam)
     isi = _halaman(server, jadwal["mini_a1"])
 
@@ -520,3 +521,99 @@ def test_tenggat_sudah_lewat_tampil_catatan_tanpa_pilihan_tugas(server, jadwal, 
     assert "sudah lewat" in isi
     assert 'name="tugas_topik"' not in isi
     assert _tenggat_tanggal(jadwal) == "2026-11-27"
+
+
+# --- tugas Mini Class: satu tugas untuk semua anggota, sesi per anak (keputusan Pemilik O4) ------------------
+
+@pytest.fixture()
+def mini_berakun(jadwal, monkeypatch):
+    """Invarian F dibuat lolos untuk semua anak; Mini Alfa diberi empat anggota tambahan (lima anak)."""
+    monkeypatch.setattr(tautan_anak, "anak_masih_ada", lambda *_a, **_k: True)
+
+
+def _siswa_mini_a(server, jadwal) -> list:
+    with js.buka(admin_store.BAWAAN) as kon:
+        return [int(b[0]) for b in kon.execute(
+            "SELECT o.siswa_id FROM jadwal_penempatan p JOIN kelas_order o ON o.id=p.order_id WHERE p.kelompok_id=? "
+            "ORDER BY o.siswa_id", (jadwal["kid_a"],)).fetchall()]
+
+
+def test_bagian_tugas_tampil_untuk_mini_dengan_anggota_tertaut(server, jadwal, gerbang_tugas_menyala, mini_berakun,
+                                                               jam):
+    isi = _halaman(server, jadwal["mini_a1"])
+
+    assert "Tugas pertemuan 1" in isi
+    assert 'name="tugas_topik"' in isi and f'value="{TOPIK_TUGAS}"' in isi
+
+
+def test_kirim_mini_membuat_satu_sesi_tugas_per_anggota(server, jadwal, gerbang_tugas_menyala, mini_berakun,
+                                                        db_catatan, jam):
+    _tambah_empat_anak(server, jadwal)
+    anggota = _siswa_mini_a(server, jadwal)
+    isi = _halaman(server, jadwal["mini_a1"])
+
+    kode, _isi, _ = _kirim(server, jadwal["mini_a1"], _form_tugas(isi, kelompok=KELOMPOK))
+
+    assert kode == 303
+    kunci = aturan.kunci_pertemuan(jadwal["kid_a"], 1)
+    sesi = set()
+    for siswa in anggota:
+        tugas_anak = gtd.daftar_siswa(siswa)
+        assert [t["topik"] for t in tugas_anak] == [TOPIK_TUGAS]
+        tautan = gtb.tautan_pertemuan(kunci, jadwal["mini_a1_mulai"], siswa)
+        assert tautan is not None and tautan["sesi_id"] == tugas_anak[0]["sesi_id"]
+        assert _sesi_aktif_anak(siswa) == [tautan["sesi_id"]]
+        sesi.add(tautan["sesi_id"])
+    assert len(sesi) == len(anggota) == 5
+    halaman_lagi = _halaman(server, jadwal["mini_a1"])
+    assert "sudah dibuat untuk semua anak di kelompok ini" in halaman_lagi
+
+
+def test_kirim_ulang_mini_hanya_membuat_untuk_anak_yang_belum(server, jadwal, gerbang_tugas_menyala, mini_berakun,
+                                                             db_catatan, jam, monkeypatch):
+    _tambah_empat_anak(server, jadwal)
+    anggota = _siswa_mini_a(server, jadwal)
+    isi = _halaman(server, jadwal["mini_a1"])
+    asli = gtb.buat_untuk_pertemuan
+    gagal_untuk = anggota[2]
+
+    def _gagal_satu(guru, siswa, *args, **kwargs):
+        if siswa == gagal_untuk:
+            raise gtb.GalatBuat(gtb.KODE_SIMPAN)
+        return asli(guru, siswa, *args, **kwargs)
+
+    monkeypatch.setattr(gtb, "buat_untuk_pertemuan", _gagal_satu)
+    kode, _isi, _ = _kirim(server, jadwal["mini_a1"], _form_tugas(isi, kelompok=KELOMPOK))
+    assert kode == 503
+    sudah = {s for s in anggota if gtd.daftar_siswa(s)}
+    assert gagal_untuk not in sudah  # anak yang sudah dibuat sebelum galat (bergantung urutan form) tetap bertugas
+
+    monkeypatch.setattr(gtb, "buat_untuk_pertemuan", asli)
+    kode, _isi, _ = _kirim(server, jadwal["mini_a1"], _form_tugas(_halaman(server, jadwal["mini_a1"]),
+                                                                    kelompok=KELOMPOK))
+    assert kode == 303
+    for siswa in anggota:
+        assert len(gtd.daftar_siswa(siswa)) == 1 and len(_sesi_aktif_anak(siswa)) == 1
+
+
+def test_mini_batas_aktif_satu_anak_penuh_tanpa_tulis_untuk_siapa_pun(server, jadwal, gerbang_tugas_menyala,
+                                                                     mini_berakun, db_catatan, jam, monkeypatch):
+    _tambah_empat_anak(server, jadwal)
+    anggota = _siswa_mini_a(server, jadwal)
+    isi = _halaman(server, jadwal["mini_a1"])
+    asli = gtb.cek_batas
+    panggilan = []
+
+    def _penuh(guru, siswa, *args, **kwargs):
+        """Anak pertama yang diperiksa lolos, anak berikutnya penuh: tanpa pra-periksa, anak pertama sudah ditulis."""
+        panggilan.append(siswa)
+        if len(panggilan) > 1:
+            raise gtb.GalatBuat(gtb.KODE_BATAS)
+        return asli(guru, siswa, *args, **kwargs)
+
+    monkeypatch.setattr(gtb, "cek_batas", _penuh)
+    kode, _isi, _ = _kirim(server, jadwal["mini_a1"], _form_tugas(isi, kelompok=KELOMPOK))
+
+    assert kode == 503
+    for siswa in anggota:
+        assert gtd.daftar_siswa(siswa) == [] and _sesi_aktif_anak(siswa) == []

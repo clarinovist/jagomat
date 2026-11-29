@@ -202,7 +202,12 @@ def tenggat_pertemuan_privat(order_id: str, ke: int, kini: str) -> Optional[str]
 
     Tenggat yang sudah lewat, atau pertemuan berikutnya yang tak terbaca, dilaporkan sebagai GalatBuat.
     """
-    mulai = _baca_jadwal(lambda kon: gtp.mulai_berikutnya(kon, JENIS_PRIVAT, order_id, ke))
+    return tenggat_pertemuan(JENIS_PRIVAT, order_id, ke, kini)
+
+
+def tenggat_pertemuan(jenis: str, id_awal: str, ke: int, kini: str) -> Optional[str]:
+    """Seperti `tenggat_pertemuan_privat` untuk Private (`id_awal` = order) atau Mini (`id_awal` = kelompok)."""
+    mulai = _baca_jadwal(lambda kon: gtp.mulai_berikutnya(kon, jenis, id_awal, ke))
     if mulai is None:
         return None
     try:

@@ -158,7 +158,7 @@ def _opsi_tugas(opsi) -> str:
 
 
 def _bagian_tugas(tugas: Optional[dict]) -> str:
-    """Bagian 'Tugas pertemuan N' di form. Kosong bila `tugas` None (gerbang mati, Mini, atau tak tertaut)."""
+    """Bagian 'Tugas pertemuan N' di form. Kosong bila `tugas` None (gerbang mati atau tidak ada anak tertaut)."""
     if tugas is None:
         return ""
     judul = f'<h3 class="pertemuan-tugas-judul-st">{_e(COPY_TUGAS_JUDUL.format(ke=int(tugas["ke"])))}</h3>'
