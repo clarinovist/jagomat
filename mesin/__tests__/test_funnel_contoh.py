@@ -58,7 +58,7 @@ def test_contoh_v1_valid_dan_sesuai_laporan_nyata():
     isi = _halaman()
     assert "data sintetis, bukan hasil anak sungguhan" in isi
     assert funnel_contoh.COPY_CONTOH_JUDUL in isi
-    assert "Contoh untuk Aisyah · Kelas 4 · 15 soal" in isi
+    assert "Contoh untuk Aisyah · Kelas 4 · 20 soal" in isi
     peta_laporan_snapshot.periksa_isi(funnel_contoh.CONTOH_PETA_V1["isi"])
     assert peta_laporan_store.periksa_catatan(funnel_contoh.CONTOH_PETA_V1["catatan"]) is None
     for wajib in ("Penguasaan per materi", "Yang paling perlu dilatih dulu", "Rp300.000 per bulan", "Rp49.000"):
@@ -66,6 +66,25 @@ def test_contoh_v1_valid_dan_sesuai_laporan_nyata():
     for lama in ("Pola kesalahan", "peringkat", "persentil", "Lencana", "/contoh-peta-kemampuan/lembar",
                  "otomatis dipotong", "otomatis memotong", "Ditinjau Guru Jagomat", "Catatan dari Guru"):
         assert lama not in isi, lama
+
+
+def test_contoh_kelas_4_blueprint_dua_puluh_soal_ringkasan_dari_fungsi_asli():
+    import cek_gratis_skor
+    import cek_materi
+    import peta_laporan_snapshot
+
+    isi = funnel_contoh.CONTOH_PETA_V1["isi"]
+    per_materi = isi["per_materi"]
+    assert isi["jumlah_soal"] == 20 == sum(m["total"] for m in per_materi)
+    assert [m["materi"] for m in per_materi] == [cek_materi.NAMA_MATERI[k] for k in cek_materi.URUTAN_MATERI]
+    assert all(m["total"] == 4 for m in per_materi)
+    benar = sum(m["benar"] for m in per_materi)
+    assert isi["skor"] == cek_gratis_skor.hitung_skor(benar, 20)
+    ringkas = cek_gratis_skor.ringkas([(m["materi"], m["benar"], m["total"]) for m in per_materi], nama=lambda x: x)
+    assert isi["kuat"] == ringkas["kuat"] and isi["ringkasan_perlu"] == ringkas["perlu"]
+    assert isi["perlu_dilatih"] == peta_laporan_snapshot._perlu_dilatih(per_materi)
+    for lemah in ringkas["perlu"]:
+        assert lemah in funnel_contoh.CONTOH_PETA_V1["catatan"]
 
 
 def test_bar_meter_dari_data_contoh():

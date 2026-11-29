@@ -106,9 +106,21 @@ def _kartu_anak(status: StatusCek) -> str:
     )
 
 
+# Perkiraan waktu kerja anak: cek 15 soal ±25 menit, cek blueprint 20 soal ±30 menit.
+MENIT_CEK_BIASA = 25
+MENIT_CEK_BLUEPRINT = 30
+SOAL_CEK_BLUEPRINT = 20
+
+
+def perkiraan_menit(jumlah_soal: int) -> int:
+    """Perkiraan menit tampil di kotak info, mengikuti jumlah soal cek."""
+    return MENIT_CEK_BLUEPRINT if jumlah_soal >= SOAL_CEK_BLUEPRINT else MENIT_CEK_BIASA
+
+
 def _info(status: StatusCek) -> str:
     butir = (
-        (f"{status.jumlah_soal} soal", "pilihan ganda"), ("±25 menit", "tanpa batas waktu"),
+        (f"{status.jumlah_soal} soal", "pilihan ganda"),
+        (f"±{perkiraan_menit(status.jumlah_soal)} menit", "tanpa batas waktu"),
         ("Boleh jeda", "jawaban tersimpan"), ("Gratis", "hasil langsung keluar"),
     )
     kotak = "".join(f"<div><b>{_e(b)}</b><span>{_e(k)}</span></div>" for b, k in butir)

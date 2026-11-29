@@ -146,6 +146,59 @@ def test_rata_rata_nilai_hilang_rata_bulat():
         assert total % (len(p["nilai"]) + 1) == 0
 
 
+# --- revisi isi setelah tinjauan Pemilik (29 Nov 2026) ----------------------
+
+def _nilai_pecahan(teks):
+    pembilang, penyebut = teks.split("/")
+    return Fraction(int(pembilang), int(penyebut))
+
+
+def test_pecahan_jumlah_cerita_kunci_dan_pengecoh_beda_nilai():
+    # 2/5 dan 4/10 sama nilainya: PG wajib empat opsi yang berbeda NILAI, bukan hanya teks.
+    for seed in range(2000):
+        soal = _soal("pecahan_jumlah_cerita", seed)
+        nilai = [_nilai_pecahan(soal.kunci)] + [_nilai_pecahan(m.jawaban) for m in soal.malrule]
+        assert len(set(nilai)) == 4, (seed, soal.parameter)
+        assert all(x > 0 for x in nilai), (seed, soal.parameter)
+
+
+def test_pecahan_jumlah_cerita_pengecoh_mengurangkan_pembilang():
+    soal = topics.ambil(TOPIK).templates["pecahan_jumlah_cerita"](nama=0, minuman=0, d=9, a=2, b=5)
+    mal = {m.id: m for m in soal.malrule}
+    assert mal["pecahan_cerita.kurang_pembilang"].jawaban == "3/9"
+    assert mal["pecahan_cerita.kurang_pembilang"].kode == "H"
+    assert "pecahan_cerita.meleset_pembilang" not in mal
+
+
+def test_satuan_baku_kunci_dan_pengecoh_dalam_batas_kelas_4():
+    terlihat = set()
+    for seed in range(1000):
+        soal = _soal("satuan_baku_ingat", seed)
+        nilai = [int(soal.kunci)] + [int(m.jawaban) for m in soal.malrule]
+        assert max(nilai) <= 10_000, (seed, soal.parameter)
+        terlihat.add(soal.parameter["pasangan"])
+    assert terlihat == set(range(8))  # semua pasangan satuan tetap muncul
+
+
+def test_pecahan_dari_jumlah_kedua_bagian_dari_semua_kelereng():
+    for seed in range(50):
+        teks = _soal("pecahan_dari_jumlah_cerita", seed).teks
+        assert teks.count("dari semua kelerengnya") == 2, teks
+        assert "bagian diberikan" not in teks
+
+
+def test_dua_langkah_tanpa_rak_telur():
+    for seed in range(300):
+        assert "rak" not in _soal("hitung_dua_langkah_cerita", seed).teks.split()
+
+
+def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
+    nama = {_soal("rata_rata_nilai_hilang", seed).teks.split(" adalah")[0].split()[-1] for seed in range(300)}
+    assert len(nama) >= 5
+    lama = topics.ambil(TOPIK).templates["rata_rata_nilai_hilang"](nilai=[80, 93], hilang=91)
+    assert "nilai ulangan Sari adalah" in lama.teks
+
+
 def test_pg_empat_opsi_tanpa_gagal(hidup):
     paket = topics.ambil(TOPIK)
     for seed in range(150):

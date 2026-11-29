@@ -2,6 +2,8 @@
 
 Cek-blueprint (29 Nov 2026, tujuh jenis P4 untuk blueprint cek kelas 4, di balik OSN_CEK_BLUEPRINT): diukur lewat
 _ukur pada kedua versi katalog (sama); semua >= 150 tanda tangan, lembar 7 soal tujuh jenis.
+Revisi isi Pemilik (29 Nov 2026 sore), diukur ulang kedua katalog (sama): satuan_baku_ingat 194 -> 92 tanda tangan
+(batas 10.000, ALASAN_RUANG), pecahan_jumlah_cerita 284 -> 285, rata_rata_nilai_hilang 3 -> 24 kerangka (nama bergilir).
 
 Baseline sintetis: SHA a96a7e16c0c427f20c014339ced46b3c4b939055, Python 3.9.6,
 writer matematika v2, seed soal 0..299 dan lembar 0..99. Batch 1 menambah
@@ -109,11 +111,11 @@ matematika-awal keliling_gabungan P5:59:270:bentuk_L,bentuk_T_U_tangga,dua_perse
 matematika-awal pecahan_bilangan_asli_desimal P6:22:272:asli_kali,bagi_asli,bagi_asli_tak_wajar,campur_ke_biasa,cerita,cerita_kali_bagi_pecahan,desimal_ke_pecahan,desimal_ke_persen_pecahan,kali_asli,kali_asli_tak_wajar,ke_desimal,ke_desimal_berulang_dibulatkan
 matematika-awal pecahan_campur_awal P6:8:294:bagi_campur_asli,campur_kali_asli,campur_ke_tak_wajar,kali_asli_campur,tak_wajar_ke_campur
 cek-blueprint pecahan_baca_penyebut P4:2:190:pembilang,penyebut
-cek-blueprint satuan_baku_ingat P4:8:194:-
-cek-blueprint pecahan_jumlah_cerita P4:32:284:-
+cek-blueprint satuan_baku_ingat P4:8:92:-
+cek-blueprint pecahan_jumlah_cerita P4:32:285:-
 cek-blueprint hitung_dua_langkah_cerita P4:4:297:-
 cek-blueprint pecahan_dari_jumlah_cerita P4:8:238:-
-cek-blueprint rata_rata_nilai_hilang P4:3:300:-
+cek-blueprint rata_rata_nilai_hilang P4:24:300:-
 cek-blueprint keliling_luas_persegi_panjang_cerita P4:4:257:-
 berhitung-sekolah nilai_tempat_ribuan P3:2:257:nilai_angka,selisih_nilai P4:4:298:nilai_angka,selisih_nilai
 berhitung-sekolah pecahan_bagian_dasar P3:6:162:jumlah_sama_penyebut,selisih_sama_penyebut,sisa_bagian P4:6:204:jumlah_sama_penyebut,selisih_sama_penyebut,sisa_bagian
@@ -303,6 +305,7 @@ ALASAN_RUANG = {
     "bilang_benda_awal": "Domain sah P1=166 (bilangan 1..10 saja; hitung 10x4, sama_banyak 10x2x4, tujuh varian); sampler memilih varian seragam, seed 0..299 mengukur 107 tanda tangan; angka tidak dilebarkan demi hitungan (bab K1 B1 hanya sampai 10); diuji enumerator.",
     "unsur_bangun_datar": "Domain sah P3=57 (sisi 5x3, sudut 5x3, sudut siku 3x3, pasang sejajar 2x3, pasang tegak lurus 2x3, istilah 2x3 gaya kalimat); sampler memilih varian seragam, seed 0..299 menutup seluruh domain; fakta bangun datar baku terbatas dan tak diperdebatkan; diuji enumerator.",
     "baca_jam_awal": "Domain sah P2=244 (jam penuh 12, setengah jam 12, jam kemudian 11 jam mulai x 4 lama, kegiatan selesai 4 kegiatan x 11 x 4; jam mulai 12 dikeluarkan dari dua varian hitung karena kunci akan sama dengan lama yang tertulis); sampler memilih varian seragam, seed 0..299 mengukur 123 tanda tangan; jam hanya 1..12 dan jam penuh/setengah (CP K2); diuji enumerator.",
+    "satuan_baku_ingat": "Domain sah P4=125 (kunci dan semua pengecoh <= 10.000, batas bilangan kelas 4: km/kg/liter hanya n=1, m-cm 10, jam-menit dan menit-detik 16, hari-jam dan tahun-bulan 40); revisi isi Pemilik 29 Nov 2026; seed 0..299 mengukur 92; angka tidak dilebarkan demi hitungan; diuji test_cek_blueprint.",
     "kali_bagi_sekolah": "Fakta P3 kali 2..10 x 2..10 dan bagi padanannya: domain sah 161; seed 0..299 mengukur 144; diuji enumerator.",
 }
 # Utang lama P4 tetap lunas. Matematika-awal P6 (2,25 -> 1,86 setelah perluasan v2) dilunasi dan dihapus.

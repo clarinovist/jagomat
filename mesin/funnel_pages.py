@@ -64,7 +64,7 @@ COPY_CATATAN_HERO = "Dikerjakan anak di HP, hasil langsung keluar. Daftar cukup 
 COPY_LANGKAH = (
     ("Daftar dengan WhatsApp",
      "Cukup nomor WhatsApp dan kelas anak, lalu setujui sebagai orang tua atau wali."),
-    ("Anak mengerjakan", "15 soal di HP, sendiri. Bunda tidak perlu duduk menemani."),
+    ("Anak mengerjakan", "15–20 soal sesuai kelas di HP, sendiri. Bunda tidak perlu duduk menemani."),
     ("Langsung tahu",
      "Skor, kategori, dan bagian yang perlu dibantu muncul begitu anak selesai."),
 )

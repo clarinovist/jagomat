@@ -29,7 +29,7 @@ _CERITA_DUA_LANGKAH = (
     ("Pak Dedi membeli", "kotak pensil", "pensil", "kotak", "dibagikan ke murid"),
     ("Bu Rina membeli", "toples kue", "kue", "toples", "dimakan saat arisan"),
     ("Sekolah menerima", "kardus buku", "buku", "kardus", "dipinjamkan ke kelas lain"),
-    ("Paman membeli", "rak telur", "telur", "rak", "dipakai untuk membuat roti"),
+    ("Paman membeli", "kotak telur", "telur", "kotak", "dipakai untuk membuat roti"),
 )
 _PASANGAN_PECAHAN = (
     ((1, 4), (1, 2)), ((1, 3), (1, 6)), ((1, 2), (1, 3)),
@@ -42,6 +42,10 @@ _SATUAN = (
     ("liter", "mL", 1000, 100), ("tahun", "bulan", 12, 10),
 )
 _OBJEK_KELILING = ("kebun", "lapangan", "kolam ikan", "halaman sekolah")
+# Batas bilangan kelas 4 (Fase B, sampai 10.000): kunci dan semua pengecoh satuan baku.
+BATAS_BILANGAN = 10_000
+N_SATUAN_MAKS = 40
+_NAMA_RATA_BAWAAN = 2  # "Sari": parameter lama tanpa `nama`
 
 
 def _pecahan(p: int, q: int) -> str:
@@ -83,20 +87,33 @@ def _param_baca_penyebut(rng: random.Random) -> dict:
 def satuan_baku_ingat(pasangan: int, n: int) -> Soal:
     """Mengingat hubungan satuan baku (km-m, kg-g, jam-menit, dan lainnya)."""
     besar, kecil, faktor, keliru = _SATUAN[pasangan]
-    kunci = n * faktor
+    j = _jawaban_satuan_baku(pasangan, n)
+    kunci = j["kunci"]
     teks = f"{n} {besar} = berapa {kecil}?"
     mal = [
-        Malrule("satuan_baku.kali_sepuluh", str(kunci * 10), "K", "memakai faktor sepuluh kali terlalu besar"),
-        Malrule("satuan_baku.faktor_tertukar", str(n * keliru), "K", f"mengira 1 {besar} = {keliru} {kecil}"),
-        Malrule("satuan_baku.dijumlah", str(n + faktor), "H", "menjumlahkan, bukan mengalikan dengan faktor satuan"),
+        Malrule("satuan_baku.kali_sepuluh", str(j["kali_sepuluh"]), "K", "memakai faktor sepuluh kali terlalu besar"),
+        Malrule("satuan_baku.faktor_tertukar", str(j["tertukar"]), "K", f"mengira 1 {besar} = {keliru} {kecil}"),
+        Malrule("satuan_baku.dijumlah", str(j["dijumlah"]), "H", "menjumlahkan, bukan mengalikan dengan faktor satuan"),
     ]
     pembahasan = f"1 {besar} = {faktor} {kecil}, jadi {n} {besar} = {n} × {faktor} = {kunci} {kecil}."
     return Soal("satuan_baku_ingat", {"pasangan": pasangan, "n": n}, teks, str(kunci),
                 saring_malrule(str(kunci), mal), pembahasan=pembahasan, bagian="B")
 
 
+def _jawaban_satuan_baku(pasangan: int, n: int) -> dict:
+    _, _, faktor, keliru = _SATUAN[pasangan]
+    return {"kunci": n * faktor, "kali_sepuluh": n * faktor * 10, "tertukar": n * keliru, "dijumlah": n + faktor}
+
+
+def n_satuan_sah(pasangan: int) -> tuple:
+    """Nilai n yang membuat kunci dan semua pengecoh <= BATAS_BILANGAN (km, kg, liter: hanya n = 1)."""
+    return tuple(n for n in range(1, N_SATUAN_MAKS + 1)
+                 if max(_jawaban_satuan_baku(pasangan, n).values()) <= BATAS_BILANGAN)
+
+
 def _param_satuan_baku(rng: random.Random) -> dict:
-    return {"pasangan": rng.randrange(len(_SATUAN)), "n": rng.randint(1, 40)}
+    pasangan = rng.randrange(len(_SATUAN))
+    return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah(pasangan))}
 
 
 # --- 3. pecahan_jumlah_cerita (tingkat 3) ------------------------------------
@@ -110,7 +127,7 @@ def pecahan_jumlah_cerita(nama: int, minuman: int, d: int, a: int, b: int) -> So
     mal = [
         Malrule("pecahan_cerita.jumlah_penyebut", _pecahan(a + b, 2 * d), "K", "ikut menjumlahkan penyebut"),
         Malrule("pecahan_cerita.satu_bagian", _pecahan(a, d), "B", "hanya mengambil minuman pagi hari"),
-        Malrule("pecahan_cerita.meleset_pembilang", _pecahan(a + b + 1, d), "H", "penyebut benar, pembilang meleset satu"),
+        Malrule("pecahan_cerita.kurang_pembilang", _pecahan(abs(a - b), d), "H", "mengurangkan pembilang, padahal minumannya dijumlahkan"),
     ]
     pembahasan = (f"Penyebutnya sama ({d}), jadi cukup jumlahkan pembilangnya: "
                   f"{a}/{d} + {b}/{d} = {a + b}/{d} liter.")
@@ -118,11 +135,17 @@ def pecahan_jumlah_cerita(nama: int, minuman: int, d: int, a: int, b: int) -> So
                 teks, kunci, saring_malrule(kunci, mal), pembahasan=pembahasan, bagian="C")
 
 
+def _pecahan_cerita_beda(d: int, a: int, b: int) -> bool:
+    """Kunci dan ketiga malrule berbeda NILAI (bukan hanya teks): 2/5 dan 4/10 dihitung sama."""
+    nilai = {Fraction(a + b, d), Fraction(a + b, 2 * d), Fraction(a, d), Fraction(abs(a - b), d)}
+    return len(nilai) == 4
+
+
 def _param_jumlah_cerita(rng: random.Random) -> dict:
     for _ in range(BATAS_UNDI):
         d = rng.randint(5, 12)
         a, b = rng.randint(1, d - 2), rng.randint(1, d - 2)
-        if a != b and a + b < d:
+        if a != b and a + b < d and _pecahan_cerita_beda(d, a, b):
             return {"nama": rng.randrange(len(_NAMA)), "minuman": rng.randrange(len(_MINUMAN)),
                     "d": d, "a": a, "b": b}
     raise RuntimeError("parameter jumlah pecahan tidak ditemukan")
@@ -183,8 +206,9 @@ def pecahan_dari_jumlah_cerita(pasangan: int, n: int, nama: int) -> Soal:
     (p1, q1, bag1), (p2, q2, bag2), sisa = _bagian_pecahan(pasangan, n)
     j = _jawaban_dari_jumlah(pasangan, n)
     teman = _NAMA[(nama + 1) % len(_NAMA)]
-    teks = (f"{_NAMA[nama]} punya {n} kelereng. {_pecahan(p1, q1)} bagian diberikan kepada {teman} dan "
-            f"{_pecahan(p2, q2)} bagian diberikan kepada adiknya. Berapa kelereng yang masih tersisa?")
+    teks = (f"{_NAMA[nama]} punya {n} kelereng. Ia memberikan {_pecahan(p1, q1)} dari semua kelerengnya kepada "
+            f"{teman} dan {_pecahan(p2, q2)} dari semua kelerengnya kepada adiknya. "
+            f"Berapa kelereng yang masih tersisa?")
     mal = [
         Malrule("pecahan_jumlah.bagian_dikira_sisa", str(j["jumlah_bagian"]), "K", "menjumlahkan bagian yang diberikan, lalu menganggapnya sisa"),
         Malrule("pecahan_jumlah.satu_bagian", str(j["kurang_satu"]), "B", "hanya mengurangkan bagian pertama"),
@@ -220,13 +244,13 @@ def _jawaban_rata_hilang(nilai: tuple, hilang: int) -> dict:
             "total": rata * m, "meleset": hilang + 10}
 
 
-def rata_rata_nilai_hilang(nilai, hilang: int) -> Soal:
+def rata_rata_nilai_hilang(nilai, hilang: int, nama: int = _NAMA_RATA_BAWAAN) -> Soal:
     """Mencari satu nilai yang hilang dari rata-rata (cerita bertingkat)."""
     nilai = tuple(nilai)
     m = len(nilai) + 1
     j = _jawaban_rata_hilang(nilai, hilang)
     daftar = ", ".join(str(x) for x in nilai)
-    teks = (f"Rata-rata {m} nilai ulangan Sari adalah {j['rata']}. Nilai yang sudah diketahui: {daftar}. "
+    teks = (f"Rata-rata {m} nilai ulangan {_NAMA[nama]} adalah {j['rata']}. Nilai yang sudah diketahui: {daftar}. "
             f"Berapa nilai ulangan yang terakhir?")
     mal = [
         Malrule("rata_hilang.rata_dikira_nilai", str(j["rata"]), "K", "menjawab rata-ratanya, bukan nilai yang dicari"),
@@ -236,7 +260,7 @@ def rata_rata_nilai_hilang(nilai, hilang: int) -> Soal:
     ]
     pembahasan = (f"Jumlah seluruh nilai = {m} × {j['rata']} = {j['total']}. Jumlah nilai yang diketahui = {sum(nilai)}. "
                   f"Nilai terakhir = {j['total']} − {sum(nilai)} = {hilang}.")
-    return Soal("rata_rata_nilai_hilang", {"nilai": list(nilai), "hilang": hilang}, teks, str(hilang),
+    return Soal("rata_rata_nilai_hilang", {"nilai": list(nilai), "hilang": hilang, "nama": nama}, teks, str(hilang),
                 saring_malrule(str(hilang), mal), pembahasan=pembahasan, bagian="F")
 
 
@@ -248,7 +272,7 @@ def _param_rata_hilang(rng: random.Random) -> dict:
         if (sum(nilai) + hilang) % m:
             continue
         if len(set(_jawaban_rata_hilang(nilai, hilang).values())) == 5:
-            return {"nilai": list(nilai), "hilang": hilang}
+            return {"nilai": list(nilai), "hilang": hilang, "nama": rng.randrange(len(_NAMA))}
     raise RuntimeError("parameter rata-rata nilai hilang tidak ditemukan")
 
 

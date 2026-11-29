@@ -199,6 +199,18 @@ def _baca_mulai(server, akun=AKUN_A):
     return isi
 
 
+def test_perkiraan_menit_mengikuti_jumlah_soal():
+    assert cek_pages_mulai.perkiraan_menit(15) == 25
+    assert cek_pages_mulai.perkiraan_menit(20) == 30
+
+
+def test_belum_mulai_kelas_4_blueprint_hidup_dua_puluh_soal_tiga_puluh_menit(keluarga, monkeypatch):
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
+    isi = _baca_mulai(keluarga)
+    assert "20 soal" in isi and "±30 menit" in isi
+    assert "15 soal" not in isi and "±25 menit" not in isi
+
+
 def test_belum_mulai_menampilkan_kartu_info_tips_centang_lipatan_dan_dua_tombol(keluarga):
     isi = _baca_mulai(keluarga)
     assert f"{NAMA_A} · kelas 4" in isi and "Belum mulai" in isi

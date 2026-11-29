@@ -28,8 +28,10 @@ COPY_CONTOH_LABEL = (
 COPY_CONTOH_JUDUL = "Beginilah laporan yang Anda terima."
 JUDUL_HALAMAN = "Contoh Peta Kemampuan"
 
-_BENAR_CONTOH = 11
-_TOTAL_CONTOH = 15
+# Contoh kelas 4 = cek blueprint 20 soal (5 materi x 4 tingkat); `kuat`/`perlu_dilatih`/`ringkasan_perlu`
+# sama dengan hasil fungsi aslinya (dikunci test_funnel_contoh).
+_BENAR_CONTOH = 15
+_TOTAL_CONTOH = 20
 _SKOR_CONTOH = cek_gratis_skor.hitung_skor(_BENAR_CONTOH, _TOTAL_CONTOH)
 
 CONTOH_PETA_V1 = {
@@ -41,17 +43,19 @@ CONTOH_PETA_V1 = {
         "kategori": cek_gratis_skor.kategori_dari_skor(_SKOR_CONTOH),
         "jumlah_soal": _TOTAL_CONTOH,
         "per_materi": [
-            {"materi": "Berhitung", "benar": 5, "total": 5},
-            {"materi": "Bangun datar", "benar": 4, "total": 5},
-            {"materi": "Pengukuran", "benar": 2, "total": 5},
+            {"materi": "Bilangan dasar", "benar": 4, "total": 4},
+            {"materi": "Pecahan", "benar": 2, "total": 4},
+            {"materi": "Pengukuran", "benar": 2, "total": 4},
+            {"materi": "Data & diagram", "benar": 3, "total": 4},
+            {"materi": "Geometri", "benar": 4, "total": 4},
         ],
-        "kuat": ["Berhitung", "Bangun datar"],
-        "perlu_dilatih": ["Pengukuran", "Bangun datar"],
-        "ringkasan_perlu": ["Pengukuran"],
+        "kuat": ["Bilangan dasar", "Geometri"],
+        "perlu_dilatih": ["Pecahan", "Pengukuran", "Data & diagram"],
+        "ringkasan_perlu": ["Pecahan", "Pengukuran"],
     },
     "catatan": (
-        "Aisyah sudah mantap di hitungan dasar. Fokus latihan berikutnya adalah Pengukuran "
-        "(terutama mengubah satuan panjang dan membaca soal cerita ukuran) sebanyak 10 menit sehari."
+        "Aisyah sudah mantap di bilangan dasar dan geometri. Fokus latihan berikutnya adalah Pecahan "
+        "(menjumlah pecahan berpenyebut sama) dan Pengukuran (mengubah satuan) sebanyak 10 menit sehari."
     ),
     "diterbitkan": "2026-11-20 10:00:00",
 }

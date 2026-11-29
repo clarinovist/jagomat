@@ -51,6 +51,11 @@ from generator import buat_lembar, buat_soal  # noqa: E402
 
 JUMLAH_SEED = 500
 FAKTA_P3 = ("bilangan-sekolah", "kali_bagi_sekolah", "P3")
+# Pengecualian sempit keempat: satuan baku cek kelas 4 dibatasi kunci dan pengecoh <= 10.000
+# (revisi isi Pemilik 29 Nov 2026): domain eksplisit 125; pasangan satuan diundi seragam lebih dulu,
+# jadi pasangan bernilai n banyak tercakup lebih jarang. Jangan melebarkan angka demi hitungan.
+SATUAN_BAKU_P4 = ("cek-blueprint", "satuan_baku_ingat", "P4")
+FRAKSI_SATUAN_BAKU = 0.8
 # Pengecualian awal tersempit: pecahan domain yang wajib tercakup, menggantikan 90% (lihat docstring).
 FRAKSI_AWAL_KHUSUS = {
     ("matematika-awal", "ukur_konversi_awal", "P3"): 0.5,
@@ -174,6 +179,11 @@ def test_template_baru_punya_cukup_kombinasi():
             assert len(domain) == 161 and unik <= domain, (
                 "sampler keluar domain", unik - domain)
             batas = min(ceil(0.9 * len(domain)), BATAS_UNIK_BARU)
+        elif (topik_id, template_id, level) == SATUAN_BAKU_P4:
+            from topic_cek_blueprint import n_satuan_sah, _SATUAN
+            domain = {_canonical({"pasangan": i, "n": n}) for i in range(len(_SATUAN)) for n in n_satuan_sah(i)}
+            assert len(domain) == 125 and unik <= domain, ("sampler keluar domain", unik - domain)
+            batas = ceil(FRAKSI_SATUAN_BAKU * len(domain))
         else:
             batas = BATAS_UNIK_BARU if template_id not in _TEMPLATE_BAWAAN else BATAS_UNIK_LAMA
         assert len(unik) >= batas, (
