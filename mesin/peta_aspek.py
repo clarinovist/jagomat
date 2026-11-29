@@ -76,6 +76,10 @@ TINGKAT_TEMPLATE = {
     "luas_arsiran": 4,
     "juring": 4,
     "perbandingan_ukuran": 4,
+    # Blueprint cek kelas 5 (disetujui Pemilik 29 Nov 2026, docs/plan/2026-11-29-peta-b-kelas-3-5-6.md).
+    "desimal_persen_ingat": 1,
+    "nilai_tempat_besar": 1,
+    "urutkan_bilangan": 2,
 }
 
 

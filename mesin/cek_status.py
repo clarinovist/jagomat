@@ -32,7 +32,7 @@ class StatusCek:
 
 
 def _jumlah_belum_mulai(kelas, hasil) -> int:
-    """Jumlah soal yang akan dikerjakan anak ini (20 untuk blueprint kelas 4 bila sakelar hidup)."""
+    """Jumlah soal yang akan dikerjakan anak ini (20 untuk kelas di `cek_materi.BLUEPRINT` bila sakelar hidup)."""
     from cek_gratis_skor import jumlah_soal_untuk_kelas
 
     try:

@@ -161,7 +161,8 @@ _BUKTI_TEMPLATE = MappingProxyType({
     "pecahan_campur_awal": ("operasi_pecahan", "Pecahan tak wajar, bilangan campur, bilangan asli, dan bentuk hasil yang diminta tertulis langsung dalam kalimat; P6 sengaja teks tanpa gambar bagian pecahan.", "Varian tak_wajar_ke_campur dan campur_ke_tak_wajar mengubah bentuk pecahan, kali_asli_campur, campur_kali_asli, dan bagi_campur_asli hanya mengganti operasi dan operan yang dihitung dengan hasil bilangan campur."),
     "pecahan_baca_penyebut": ("operasi_pecahan", "Pecahan ditulis sebagai teks a/b dan pertanyaan menyebut bagian yang dicari; mengenali pembilang dan penyebut tidak memerlukan gambar.", "Varian penyebut dan pembilang hanya mengganti bagian pecahan yang ditanyakan."),
     "satuan_baku_ingat": ("konversi_satuan", "Satuan besar, satuan kecil, dan banyaknya tertulis langsung; mengingat faktor satuan baku tidak memerlukan gambar.", "bawaan"),
-    "pecahan_jumlah_cerita": ("operasi_pecahan", "Dua pecahan berpenyebut sama tertulis dalam cerita minuman; menjumlah pembilang cukup dari teks.", "bawaan"),
+    "pecahan_jumlah_cerita": ("operasi_pecahan", "Dua pecahan (berpenyebut sama di P4, beda penyebut di P5) tertulis dalam cerita minuman; menjumlah cukup dari teks.", "bawaan"),
+    "desimal_persen_ingat": ("operasi_pecahan", "Pecahan, desimal, atau persen baku tertulis langsung; mengubah bentuknya cukup dari teks tanpa gambar.", "Varian pecahan_persen, desimal_persen, dan persen_pecahan hanya mengganti arah bentuk yang diubah."),
     "hitung_dua_langkah_cerita": ("cerita_hitung", "Banyak wadah, isi tiap wadah, dan banyak yang diberikan tertulis dalam cerita; dua langkah hitung cukup dari teks.", "bawaan"),
     "pecahan_dari_jumlah_cerita": ("operasi_pecahan", "Jumlah benda dan dua pecahan bagiannya tertulis dalam cerita; menghitung bagian dan sisa cukup dari teks.", "bawaan"),
     "rata_rata_nilai_hilang": ("data_statistik", "Rata-rata dan nilai yang diketahui tertulis sebagai daftar angka; mencari nilai yang hilang cukup dari teks.", "bawaan"),
@@ -597,12 +598,13 @@ _ROWS = [('aritmatika-lanjut', 'berpapasan', 'visual_pendamping', ('P6',), (), (
  ('matematika-awal', 'pecahan_bilangan_asli_desimal', 'sengaja_teks', ('P6',), ('varian',), ('varian=kali_asli', 'varian=bagi_asli', 'varian=asli_kali', 'varian=ke_desimal', 'varian=desimal_ke_pecahan', 'varian=cerita', 'varian=kali_asli_tak_wajar', 'varian=bagi_asli_tak_wajar', 'varian=campur_ke_biasa', 'varian=ke_desimal_berulang_dibulatkan', 'varian=desimal_ke_persen_pecahan', 'varian=cerita_kali_bagi_pecahan'), {}),
  ('matematika-awal', 'pecahan_campur_awal', 'sengaja_teks', ('P6',), ('varian',), ('varian=tak_wajar_ke_campur', 'varian=campur_ke_tak_wajar', 'varian=kali_asli_campur', 'varian=campur_kali_asli', 'varian=bagi_campur_asli'), {}),
  ('cek-blueprint', 'pecahan_baca_penyebut', 'sengaja_teks', ('P4',), ('varian',), ('varian=penyebut', 'varian=pembilang'), {}),
- ('cek-blueprint', 'satuan_baku_ingat', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
- ('cek-blueprint', 'pecahan_jumlah_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
- ('cek-blueprint', 'hitung_dua_langkah_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
- ('cek-blueprint', 'pecahan_dari_jumlah_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'satuan_baku_ingat', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_jumlah_cerita', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'hitung_dua_langkah_cerita', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_dari_jumlah_cerita', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
  ('cek-blueprint', 'rata_rata_nilai_hilang', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
- ('cek-blueprint', 'keliling_luas_persegi_panjang_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {})]
+ ('cek-blueprint', 'keliling_luas_persegi_panjang_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'desimal_persen_ingat', 'sengaja_teks', ('P5',), ('varian',), ('varian=desimal_persen', 'varian=pecahan_persen', 'varian=persen_pecahan'), {})]
 
 
 def _bekukan(nilai: Any) -> Any:

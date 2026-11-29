@@ -55,6 +55,10 @@ FAKTA_P3 = ("bilangan-sekolah", "kali_bagi_sekolah", "P3")
 # (revisi isi Pemilik 29 Nov 2026): domain eksplisit 125; pasangan satuan diundi seragam lebih dulu,
 # jadi pasangan bernilai n banyak tercakup lebih jarang. Jangan melebarkan angka demi hitungan.
 SATUAN_BAKU_P4 = ("cek-blueprint", "satuan_baku_ingat", "P4")
+# Kelas 5 (29 Nov 2026): batas 100.000, domain eksplisit 230, aturan fraksi yang sama.
+SATUAN_BAKU_P5 = ("cek-blueprint", "satuan_baku_ingat", "P5")
+# Fakta baku pecahan/desimal/persen kelas 5: domain eksplisit 16, wajib tercakup penuh.
+DESIMAL_PERSEN_P5 = ("cek-blueprint", "desimal_persen_ingat", "P5")
 FRAKSI_SATUAN_BAKU = 0.8
 # Pengecualian awal tersempit: pecahan domain yang wajib tercakup, menggantikan 90% (lihat docstring).
 FRAKSI_AWAL_KHUSUS = {
@@ -184,6 +188,17 @@ def test_template_baru_punya_cukup_kombinasi():
             domain = {_canonical({"pasangan": i, "n": n}) for i in range(len(_SATUAN)) for n in n_satuan_sah(i)}
             assert len(domain) == 125 and unik <= domain, ("sampler keluar domain", unik - domain)
             batas = ceil(FRAKSI_SATUAN_BAKU * len(domain))
+        elif (topik_id, template_id, level) == SATUAN_BAKU_P5:
+            from topic_cek_blueprint import BATAS_BILANGAN_P5, n_satuan_sah, _SATUAN
+            domain = {_canonical({"pasangan": i, "n": n}) for i in range(len(_SATUAN))
+                      for n in n_satuan_sah(i, BATAS_BILANGAN_P5)}
+            assert len(domain) == 230 and unik <= domain, ("sampler keluar domain", unik - domain)
+            batas = ceil(FRAKSI_SATUAN_BAKU * len(domain))
+        elif (topik_id, template_id, level) == DESIMAL_PERSEN_P5:
+            from topic_cek_blueprint import _INDEKS_BAKU
+            domain = {_canonical({"varian": v, "indeks": i}) for v, daftar in _INDEKS_BAKU.items() for i in daftar}
+            assert len(domain) == 16 and unik <= domain, ("sampler keluar domain", unik - domain)
+            batas = len(domain)
         else:
             batas = BATAS_UNIK_BARU if template_id not in _TEMPLATE_BAWAAN else BATAS_UNIK_LAMA
         assert len(unik) >= batas, (

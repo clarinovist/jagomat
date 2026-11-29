@@ -603,6 +603,7 @@ KONSEP_TEMPLATE: dict[str, str] = {
     "pecahan_dari_jumlah_cerita": "pecahan",
     "rata_rata_nilai_hilang": "rata_rata",
     "keliling_luas_persegi_panjang_cerita": "keliling_luas",
+    "desimal_persen_ingat": "bentuk_bilangan",
     "tambah_dasar": "tambah_dasar",
     "kurang_dasar": "kurang_dasar",
     "bilangan_hilang": "bilangan_hilang",

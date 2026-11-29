@@ -25,7 +25,7 @@
         "Tanya: apakah banyak bagian seluruhnya berubah setelah dijumlah?",
         "Minta anak membaca ulang soal dan menyebut dua bagian yang harus digabung."
       ],
-      "tindak_lanjut": "Gambar pita dengan penyebut yang sama, arsir kedua bagian, lalu hitung semua bagian yang diarsir tanpa mengubah banyak bagian seluruhnya."
+      "tindak_lanjut": "Gambar pita, arsir kedua bagian, lalu hitung bagian yang diarsir. Bila penyebutnya berbeda, potong kedua pita sama kecil dulu (samakan penyebut), baru jumlahkan."
     },
     "hitung_dua_langkah_cerita": {
       "pertanyaan": [
@@ -58,6 +58,14 @@
         "Minta anak mencari lebar dulu sebelum menghitung luas."
       ],
       "tindak_lanjut": "Bagi keliling dengan dua untuk mendapat panjang ditambah lebar, cari lebarnya, lalu kalikan panjang dengan lebar untuk luas."
+    },
+    "desimal_persen_ingat": {
+      "pertanyaan": [
+        "Tanya: persen artinya per berapa?",
+        "Minta anak menulis pecahan itu dengan penyebut 100 sebelum menulis persennya.",
+        "Minta anak menggambar kotak 10 x 10 dan mengarsir sebanyak persennya."
+      ],
+      "tindak_lanjut": "Pakai kotak 100 petak: arsir setengahnya (50%), seperempatnya (25%), dan seperlimanya (20%). Hafalkan pasangan pecahan, desimal, dan persen baku dari gambar itu."
     }
   }
 }

@@ -1,8 +1,10 @@
-"""Tujuh jenis soal blueprint cek kemampuan kelas 4 (P4), khusus cek 20 soal.
+"""Jenis soal blueprint cek kemampuan 20 soal (kelas 4 = P4, kelas 5 = P5).
 
 Topik `cek-blueprint` menampung jenis yang belum ada di bank untuk mengisi sel
-(materi x tingkat berpikir) blueprint kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`):
-pecahan tingkat 1/3/4, pengukuran tingkat 1, bilangan dasar, data, dan geometri tingkat 4.
+(materi x tingkat berpikir) blueprint per kelas (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`,
+`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`). P4: tujuh jenis kelas 4. P5: empat jenis yang sama
+dengan domain angka kelas 5 (satuan baku, jumlah pecahan beda penyebut, cerita dua langkah, pecahan
+dari suatu jumlah) plus `desimal_persen_ingat`. Sampler P4 tidak berubah (urutan undian tetap).
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
 mastery, atau Pendamping. Pembuatan soal di balik `OSN_CEK_BLUEPRINT`
@@ -21,6 +23,7 @@ from templates import Malrule, Soal, saring_malrule
 from topics import Topik, daftarkan
 
 LEVEL = "P4"
+LEVEL_P5 = "P5"
 BATAS_UNDI = 200
 
 _NAMA = ("Dinda", "Raka", "Sari", "Bimo", "Nisa", "Arif", "Tika", "Dimas")
@@ -34,7 +37,12 @@ _CERITA_DUA_LANGKAH = (
 _PASANGAN_PECAHAN = (
     ((1, 4), (1, 2)), ((1, 3), (1, 6)), ((1, 2), (1, 3)),
     ((1, 4), (1, 3)), ((1, 5), (2, 5)), ((1, 6), (1, 2)),
+    # P5 (indeks 6 ke atas): pembilang lebih dari 1; indeks lama tetap supaya parameter tersimpan terbaca.
+    ((2, 5), (1, 4)), ((3, 8), (1, 4)), ((2, 3), (1, 6)),
+    ((3, 10), (2, 5)), ((1, 3), (2, 5)), ((3, 4), (1, 6)),
 )
+_INDEKS_PASANGAN_P4 = range(6)
+_INDEKS_PASANGAN_P5 = range(6, len(_PASANGAN_PECAHAN))
 # (satuan besar, satuan kecil, faktor, faktor keliru yang sering tertukar)
 _SATUAN = (
     ("km", "m", 1000, 100), ("m", "cm", 100, 10), ("kg", "g", 1000, 100),
@@ -44,6 +52,8 @@ _SATUAN = (
 _OBJEK_KELILING = ("kebun", "lapangan", "kolam ikan", "halaman sekolah")
 # Batas bilangan kelas 4 (Fase B, sampai 10.000): kunci dan semua pengecoh satuan baku.
 BATAS_BILANGAN = 10_000
+# Batas kelas 5 (Fase C, sampai 100.000): semua pasangan satuan punya n sah.
+BATAS_BILANGAN_P5 = 100_000
 N_SATUAN_MAKS = 40
 _NAMA_RATA_BAWAAN = 2  # "Sari": parameter lama tanpa `nama`
 
@@ -105,10 +115,10 @@ def _jawaban_satuan_baku(pasangan: int, n: int) -> dict:
     return {"kunci": n * faktor, "kali_sepuluh": n * faktor * 10, "tertukar": n * keliru, "dijumlah": n + faktor}
 
 
-def n_satuan_sah(pasangan: int) -> tuple:
-    """Nilai n yang membuat kunci dan semua pengecoh <= BATAS_BILANGAN (km, kg, liter: hanya n = 1)."""
+def n_satuan_sah(pasangan: int, batas: int = BATAS_BILANGAN) -> tuple:
+    """Nilai n yang membuat kunci dan semua pengecoh <= batas (P4: km, kg, liter hanya n = 1)."""
     return tuple(n for n in range(1, N_SATUAN_MAKS + 1)
-                 if max(_jawaban_satuan_baku(pasangan, n).values()) <= BATAS_BILANGAN)
+                 if max(_jawaban_satuan_baku(pasangan, n).values()) <= batas)
 
 
 def _param_satuan_baku(rng: random.Random) -> dict:
@@ -116,10 +126,17 @@ def _param_satuan_baku(rng: random.Random) -> dict:
     return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah(pasangan))}
 
 
+def _param_satuan_baku_p5(rng: random.Random) -> dict:
+    pasangan = rng.randrange(len(_SATUAN))
+    return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah(pasangan, BATAS_BILANGAN_P5))}
+
+
 # --- 3. pecahan_jumlah_cerita (tingkat 3) ------------------------------------
 
-def pecahan_jumlah_cerita(nama: int, minuman: int, d: int, a: int, b: int) -> Soal:
-    """Cerita sederhana: menjumlah dua pecahan berpenyebut sama."""
+def pecahan_jumlah_cerita(nama: int, minuman: int, d: int, a: int, b: int, d2: int = 0) -> Soal:
+    """Cerita sederhana: menjumlah dua pecahan berpenyebut sama (P4) atau beda penyebut (`d2`, P5)."""
+    if d2:
+        return _pecahan_jumlah_beda(nama, minuman, d, a, b, d2)
     orang, isi = _NAMA[nama], _MINUMAN[minuman]
     kunci = _pecahan(a + b, d)
     teks = (f"{orang} minum {_pecahan(a, d)} liter {isi} pagi hari dan {_pecahan(b, d)} liter {isi} "
@@ -133,6 +150,60 @@ def pecahan_jumlah_cerita(nama: int, minuman: int, d: int, a: int, b: int) -> So
                   f"{a}/{d} + {b}/{d} = {a + b}/{d} liter.")
     return Soal("pecahan_jumlah_cerita", {"nama": nama, "minuman": minuman, "d": d, "a": a, "b": b},
                 teks, kunci, saring_malrule(kunci, mal), pembahasan=pembahasan, bagian="C")
+
+
+def _jawaban_jumlah_beda(d: int, a: int, b: int, d2: int) -> dict:
+    kpk = lcm(d, d2)
+    return {"kunci": Fraction(a, d) + Fraction(b, d2), "jumlah_semua": Fraction(a + b, d + d2),
+            "pembilang_tetap": Fraction(a + b, kpk), "satu_bagian": Fraction(a, d)}
+
+
+def _teks_pecahan(x: Fraction) -> str:
+    return _pecahan(x.numerator, x.denominator)
+
+
+def _pecahan_jumlah_beda(nama: int, minuman: int, d: int, a: int, b: int, d2: int) -> Soal:
+    """Beda penyebut: samakan penyebut (KPK) dulu, lalu jumlahkan; kunci bentuk paling sederhana."""
+    orang, isi = _NAMA[nama], _MINUMAN[minuman]
+    j = _jawaban_jumlah_beda(d, a, b, d2)
+    kunci = _teks_pecahan(j["kunci"])
+    teks = (f"{orang} minum {_pecahan(a, d)} liter {isi} pagi hari dan {_pecahan(b, d2)} liter {isi} "
+            f"sore hari. Berapa liter {isi} yang ia minum seluruhnya?")
+    mal = [
+        Malrule("pecahan_cerita.jumlah_semua", _pecahan(a + b, d + d2), "K",
+                "menjumlahkan pembilang dengan pembilang dan penyebut dengan penyebut"),
+        Malrule("pecahan_cerita.pembilang_tetap", _pecahan(a + b, lcm(d, d2)), "K",
+                "menyamakan penyebut tanpa mengubah pembilangnya"),
+        Malrule("pecahan_cerita.satu_bagian", _pecahan(a, d), "B", "hanya mengambil minuman pagi hari"),
+    ]
+    kpk = lcm(d, d2)
+    x, y = a * (kpk // d), b * (kpk // d2)
+    sederhana = "" if x + y == j["kunci"].numerator else f" = {kunci}"
+    ubah = [f"{p}/{q} = {p * (kpk // q)}/{kpk}" for p, q in ((a, d), (b, d2)) if q != kpk]
+    pembahasan = (f"Penyebutnya berbeda, jadi samakan dulu. KPK dari {d} dan {d2} adalah {kpk}: "
+                  f"{' dan '.join(ubah)}. "
+                  f"Jumlahnya {x}/{kpk} + {y}/{kpk} = {x + y}/{kpk}{sederhana} liter.")
+    return Soal("pecahan_jumlah_cerita", {"nama": nama, "minuman": minuman, "d": d, "a": a, "b": b, "d2": d2},
+                teks, kunci, saring_malrule(kunci, mal), pembahasan=pembahasan, bagian="C")
+
+
+_PENYEBUT_P5 = (2, 3, 4, 5, 6, 8, 10, 12)
+KPK_P5_MAKS = 24
+
+
+def _param_jumlah_cerita_p5(rng: random.Random) -> dict:
+    for _ in range(BATAS_UNDI):
+        d, d2 = rng.sample(_PENYEBUT_P5, 2)
+        if lcm(d, d2) > KPK_P5_MAKS:
+            continue
+        a, b = rng.randint(1, d - 1), rng.randint(1, d2 - 1)
+        if Fraction(a, d).denominator != d or Fraction(b, d2).denominator != d2:
+            continue  # pecahan soal sudah paling sederhana
+        j = _jawaban_jumlah_beda(d, a, b, d2)
+        if j["kunci"] < 1 and len(set(j.values())) == 4:
+            return {"nama": rng.randrange(len(_NAMA)), "minuman": rng.randrange(len(_MINUMAN)),
+                    "d": d, "a": a, "b": b, "d2": d2}
+    raise RuntimeError("parameter jumlah pecahan beda penyebut tidak ditemukan")
 
 
 def _pecahan_cerita_beda(d: int, a: int, b: int) -> bool:
@@ -187,6 +258,16 @@ def _param_dua_langkah(rng: random.Random) -> dict:
     raise RuntimeError("parameter dua langkah tidak ditemukan")
 
 
+def _param_dua_langkah_p5(rng: random.Random) -> dict:
+    """Kelas 5: perkalian dua angka x dua angka, hasil sampai ribuan."""
+    for _ in range(BATAS_UNDI):
+        a, b = rng.randint(12, 25), rng.randint(12, 40)
+        c = rng.randint(20, a * b - 20)
+        if len(set(_jawaban_dua_langkah(a, b, c).values())) == 5:
+            return {"cerita": rng.randrange(len(_CERITA_DUA_LANGKAH)), "a": a, "b": b, "c": c}
+    raise RuntimeError("parameter dua langkah kelas 5 tidak ditemukan")
+
+
 # --- 5. pecahan_dari_jumlah_cerita (tingkat 4) -------------------------------
 
 def _bagian_pecahan(pasangan: int, n: int):
@@ -222,14 +303,27 @@ def pecahan_dari_jumlah_cerita(pasangan: int, n: int, nama: int) -> Soal:
 
 
 def _param_dari_jumlah(rng: random.Random) -> dict:
+    return _undi_dari_jumlah(rng, _INDEKS_PASANGAN_P4, range(24, 97))
+
+
+def _param_dari_jumlah_p5(rng: random.Random) -> dict:
+    # P5 lebih ketat: sisa tidak sama dengan salah satu bagian, dan keempat pengecoh berbeda nilai.
+    return _undi_dari_jumlah(rng, _INDEKS_PASANGAN_P5, range(60, 241), ketat=True)
+
+
+def _undi_dari_jumlah(rng: random.Random, indeks: range, rentang_n: range, ketat: bool = False) -> dict:
     for _ in range(BATAS_UNDI):
-        pasangan = rng.randrange(len(_PASANGAN_PECAHAN))
+        pasangan = indeks[rng.randrange(len(indeks))]
         (_, q1), (_, q2) = _PASANGAN_PECAHAN[pasangan]
         kpk = lcm(q1, q2)
-        kelipatan = [n for n in range(24, 97) if n % kpk == 0]
+        kelipatan = [n for n in rentang_n if n % kpk == 0]
         n = rng.choice(kelipatan)
         j = _jawaban_dari_jumlah(pasangan, n)
         salah = {v for k, v in j.items() if k != "kunci"}
+        if ketat:
+            (_, _, bag1), (_, _, bag2), _sisa = _bagian_pecahan(pasangan, n)
+            if len(salah) != 4 or j["kunci"] in (bag1, bag2):
+                continue
         if j["kunci"] not in salah and len(salah) >= 3:
             return {"pasangan": pasangan, "n": n, "nama": rng.randrange(len(_NAMA))}
     raise RuntimeError("parameter pecahan dari jumlah tidak ditemukan")
@@ -309,6 +403,73 @@ def _param_keliling_luas(rng: random.Random) -> dict:
     raise RuntimeError("parameter keliling luas tidak ditemukan")
 
 
+# --- 8. desimal_persen_ingat (tingkat 1, P5) ---------------------------------
+
+# Pecahan baku (pembilang, penyebut); penyebut membagi 100 supaya persennya bulat.
+_PECAHAN_BAKU = ((1, 2), (1, 4), (3, 4), (1, 5), (2, 5), (1, 10))
+# 1/10 = 10% bertabrakan dengan pengecoh "penyebut jadi persen" dan "1/persen", jadi hanya dipakai di varian desimal.
+_INDEKS_BAKU = {"pecahan_persen": (0, 1, 2, 3, 4), "desimal_persen": (0, 1, 2, 3, 4, 5), "persen_pecahan": (0, 1, 2, 3, 4)}
+
+
+def _desimal(x: Fraction) -> str:
+    """Desimal berkoma (gaya Indonesia), mis. Fraction(1, 4) -> "0,25"."""
+    bulat, sisa = divmod(x.numerator * 10_000 // x.denominator, 10_000)
+    return f"{bulat},{str(sisa).rjust(4, '0').rstrip('0')}" if sisa else str(bulat)
+
+
+def _jawaban_desimal_persen(varian: str, indeks: int) -> dict:
+    p, q = _PECAHAN_BAKU[indeks]
+    persen = p * 100 // q
+    nilai = Fraction(p, q)
+    if varian == "pecahan_persen":
+        return {"kunci": f"{persen}%", "penyebut": f"{q}%", "digabung": f"{p}{q}%", "lupa_kali": f"{_desimal(nilai)}%"}
+    if varian == "desimal_persen":
+        return {"kunci": f"{persen}%", "geser_kurang": f"{_desimal(Fraction(persen, 10))}%",
+                "lupa_kali": f"{_desimal(nilai)}%", "geser_lebih": f"{persen * 10}%"}
+    return {"kunci": _pecahan(p, q), "satu_per_persen": _pecahan(1, persen), "per_sepuluh": _pecahan(persen, 10),
+            "tertukar": _pecahan(q, p)}
+
+
+def desimal_persen_ingat(varian: str, indeks: int) -> Soal:
+    """Mengingat bentuk persen dari pecahan/desimal baku (1/2, 1/4, 3/4, 1/5, 2/5, 1/10) dan sebaliknya."""
+    p, q = _PECAHAN_BAKU[indeks]
+    persen = p * 100 // q
+    j = _jawaban_desimal_persen(varian, indeks)
+    kunci = j["kunci"]
+    if varian == "pecahan_persen":
+        teks = f"Ubah pecahan {_pecahan(p, q)} ke bentuk persen."
+        mal = [
+            Malrule("desimal_persen.penyebut_jadi_persen", j["penyebut"], "K", "menjadikan penyebut sebagai persen"),
+            Malrule("desimal_persen.angka_digabung", j["digabung"], "K", "membaca pembilang dan penyebut sebagai satu bilangan"),
+            Malrule("desimal_persen.lupa_kali_seratus", j["lupa_kali"], "K", "menulis bentuk desimal lalu langsung memberi tanda persen"),
+        ]
+        pembahasan = f"{_pecahan(p, q)} = {p * (100 // q)}/100 = {persen}%."
+    elif varian == "desimal_persen":
+        teks = f"Ubah {_desimal(Fraction(p, q))} ke bentuk persen."
+        mal = [
+            Malrule("desimal_persen.geser_kurang", j["geser_kurang"], "K", "menggeser koma hanya satu tempat"),
+            Malrule("desimal_persen.lupa_kali_seratus", j["lupa_kali"], "K", "langsung memberi tanda persen tanpa mengalikan 100"),
+            Malrule("desimal_persen.geser_lebih", j["geser_lebih"], "H", "menggeser koma terlalu jauh"),
+        ]
+        pembahasan = f"{_desimal(Fraction(p, q))} = {persen}/100 = {persen}%."
+    else:
+        teks = f"Ubah {persen}% ke bentuk pecahan paling sederhana."
+        mal = [
+            Malrule("desimal_persen.persen_jadi_penyebut", j["satu_per_persen"], "K", "menjadikan angka persen sebagai penyebut"),
+            Malrule("desimal_persen.penyebut_sepuluh", j["per_sepuluh"], "K", "memakai penyebut 10, padahal persen berarti per seratus"),
+            Malrule("desimal_persen.tertukar", j["tertukar"], "H", "menukar pembilang dan penyebut"),
+        ]
+        pembahasan = (f"{persen}% = {persen}/100. Bagi pembilang dan penyebut dengan {persen // p}: "
+                      f"{persen}/100 = {_pecahan(p, q)}.")
+    return Soal("desimal_persen_ingat", {"varian": varian, "indeks": indeks}, teks, kunci,
+                saring_malrule(kunci, mal), pembahasan=pembahasan, bagian="H")
+
+
+def _param_desimal_persen(rng: random.Random) -> dict:
+    varian = rng.choice(tuple(_INDEKS_BAKU))
+    return {"varian": varian, "indeks": rng.choice(_INDEKS_BAKU[varian])}
+
+
 SAMPLER = {
     "pecahan_baca_penyebut": _param_baca_penyebut,
     "satuan_baku_ingat": _param_satuan_baku,
@@ -320,12 +481,23 @@ SAMPLER = {
 }
 
 
+SAMPLER_P5 = {
+    "desimal_persen_ingat": _param_desimal_persen,
+    "satuan_baku_ingat": _param_satuan_baku_p5,
+    "pecahan_jumlah_cerita": _param_jumlah_cerita_p5,
+    "hitung_dua_langkah_cerita": _param_dua_langkah_p5,
+    "pecahan_dari_jumlah_cerita": _param_dari_jumlah_p5,
+}
+SAMPLER_LEVEL = {LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5}
+
+
 def _parameter(template_id: str, rng: random.Random, level: str) -> dict:
-    if template_id not in SAMPLER:
+    if not any(template_id in tabel for tabel in SAMPLER_LEVEL.values()):
         raise KeyError(template_id)
-    if level != LEVEL:
-        raise ValueError("topik cek-blueprint hanya level P4")
-    return SAMPLER[template_id](rng)
+    tabel = SAMPLER_LEVEL.get(level, {})
+    if template_id not in tabel:
+        raise ValueError(f"jenis {template_id} tidak tersedia untuk level {level} di cek-blueprint")
+    return tabel[template_id](rng)
 
 
 REGISTRI_TOPIK = {
@@ -336,18 +508,19 @@ REGISTRI_TOPIK = {
     "pecahan_dari_jumlah_cerita": pecahan_dari_jumlah_cerita,
     "rata_rata_nilai_hilang": rata_rata_nilai_hilang,
     "keliling_luas_persegi_panjang_cerita": keliling_luas_persegi_panjang_cerita,
+    "desimal_persen_ingat": desimal_persen_ingat,
 }
-KOMPOSISI = {LEVEL: tuple(REGISTRI_TOPIK)}
+KOMPOSISI = {LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5)}
 
 
 daftarkan(Topik(
     id="cek-blueprint",
-    nama="Cek Kemampuan Kelas 4",
-    judul_lembar="Cek Kemampuan Kelas 4",
-    judul_penilaian="Penilaian — Cek Kemampuan Kelas 4",
+    nama="Cek Kemampuan",
+    judul_lembar="Cek Kemampuan",
+    judul_penilaian="Penilaian — Cek Kemampuan",
     templates=REGISTRI_TOPIK,
     komposisi=KOMPOSISI,
-    profil={LEVEL: {}},
+    profil={LEVEL: {}, LEVEL_P5: {}},
     judul_bagian={
         "A": "Bagian A — Mengenal pecahan",
         "B": "Bagian B — Satuan baku",
@@ -356,6 +529,7 @@ daftarkan(Topik(
         "E": "Bagian E — Pecahan dari suatu jumlah",
         "F": "Bagian F — Rata-rata dan nilai yang hilang",
         "G": "Bagian G — Keliling dan luas",
+        "H": "Bagian H — Pecahan, desimal, dan persen",
     },
     parameter_untuk=_parameter,
     hanya_manual=True,

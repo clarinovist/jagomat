@@ -1,8 +1,8 @@
 """Blueprint cek kemampuan 20 soal per kelas: susunan tetap 5 materi x 4 tingkat berpikir (modul data murni).
 
 Sumber tunggal urutan soal sesi blueprint dan peta template -> materi untuk laporan.
-Kelas 4 dulu (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`); kelas lain tetap
-komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
+Kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`) dan kelas 5
+(`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`); kelas lain tetap komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
 tingkat 2, 3, 4). Dua puluh template wajib berbeda supaya generator tidak mengacak urutan.
 
 Pembeda sesi blueprint adalah id `sesi.topik` (gabungan topik pemilik), bukan jumlah soal:
@@ -44,8 +44,30 @@ BLUEPRINT = {
         (4, "data", "rata_rata_nilai_hilang"),
         (4, "geometri", "keliling_luas_persegi_panjang_cerita"),
     ),
+    5: (
+        (1, "bilangan", "nilai_tempat_besar"),
+        (1, "pecahan", "desimal_persen_ingat"),
+        (1, "pengukuran", "satuan_baku_ingat"),
+        (1, "data", "jangkauan_data"),
+        (1, "geometri", "sudut_pelurus_berpenyiku"),
+        (2, "bilangan", "urutkan_bilangan"),
+        (2, "pecahan", "urut_pecahan_desimal_persen"),
+        (2, "pengukuran", "satuan_konversi"),
+        (2, "data", "diagram_batang_garis"),
+        (2, "geometri", "jumlah_sudut_segitiga"),
+        (3, "bilangan", "pembulatan_taksiran"),
+        (3, "pecahan", "pecahan_jumlah_cerita"),
+        (3, "pengukuran", "jam_selesai"),
+        (3, "data", "rata_rata"),
+        (3, "geometri", "luas_segiempat_lain"),
+        (4, "bilangan", "hitung_dua_langkah_cerita"),
+        (4, "pecahan", "pecahan_dari_jumlah_cerita"),
+        (4, "pengukuran", "tangga_satuan_campuran"),
+        (4, "data", "rata_rata_gabungan"),
+        (4, "geometri", "luas_arsiran"),
+    ),
 }
-LEVEL_KELAS = {4: "P4"}
+LEVEL_KELAS = {4: "P4", 5: "P5"}
 
 
 def kelas_blueprint() -> tuple:

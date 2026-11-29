@@ -1,9 +1,9 @@
-"""Sakelar blueprint cek kelas 4: pembaca mengenal topik `cek-blueprint`, pembuat dikunci.
+"""Sakelar blueprint cek 20 soal (kelas 4 dan 5): pembaca mengenal topik `cek-blueprint`, pembuat dikunci.
 
 Inventaris pembaca (`topics.PAKET`, REGISTRI, label, kartu) selalu memuat topik
 `cek-blueprint` supaya sesi cek yang kelak dibuat tetap terbaca. Topik dan
-ketujuh jenisnya hanya boleh DIBUAT bila `OSN_CEK_BLUEPRINT=1`; bawaan 0 menjaga
-cek kelas 4 tetap 15 soal seperti sebelumnya. Env-only (pola `OSN_BILANGAN_SEKOLAH`),
+jenis-jenisnya hanya boleh DIBUAT bila `OSN_CEK_BLUEPRINT=1`; bawaan 0 menjaga
+cek semua kelas tetap 15 soal seperti sebelumnya. Env-only (pola `OSN_BILANGAN_SEKOLAH`),
 dibaca tiap panggilan, sengaja tidak masuk `sakelar_registry.py`.
 
 Ini hanya sakelar pembuatan. Larangan masuk Campuran, siklus terpandu,
@@ -20,6 +20,7 @@ TEMPLATE_BARU = frozenset({
     "pecahan_baca_penyebut", "satuan_baku_ingat", "pecahan_jumlah_cerita",
     "hitung_dua_langkah_cerita", "pecahan_dari_jumlah_cerita",
     "rata_rata_nilai_hilang", "keliling_luas_persegi_panjang_cerita",
+    "desimal_persen_ingat",
 })
 PESAN_BELUM_DIBUKA = "Materi ini belum dibuka."
 
