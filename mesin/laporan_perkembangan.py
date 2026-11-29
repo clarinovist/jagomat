@@ -1,0 +1,84 @@
+"""Kartu "Laporan Perkembangan" di halaman orang tua (Fase 2): cek pertama vs cek ulang setelah paket + ringkasan paket.
+
+Data hanya dari `cek_ulang.laporan` (skor, kategori, ringkasan nama materi kedua cek, snapshot paket). Seksi yang belum
+punya data nyata (perilaku belajar, aspek berpikir, catatan guru) sengaja tidak dirender. Tanpa kunci, jawaban, malrule,
+atau kode diagnosis. Tampil di `/murid/orang-tua` dan `/ortu/<token>` (keduanya halaman orang tua, PIN tirai berlaku di
+akun murid). Cetak = dialog cetak browser (CSS print), tanpa JS. Semua teks di-escape.
+"""
+from __future__ import annotations
+
+import html
+from typing import List, Optional
+
+import design_tokens as T
+import lencana_les
+
+ID = "ortu-perkembangan"
+JUDUL = "Laporan Perkembangan"
+GAYA = f"""
+.lp-skor {{ display: grid; grid-template-columns: 1fr 1fr; gap: {T.SP_3}; margin: {T.SP_3} 0; }}
+.lp-skor div {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR}; }}
+.lp-skor b {{ display: block; font-size: {T.UKURAN_JUDUL_STITCH}; font-family: {T.FONT_HEADLINE}; }}
+.lp-skor .lp-akhir {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
+.lp-daftar {{ margin: {T.SP_2} 0; padding-left: 1.2rem; }}
+@media print {{ #{ID} {{ break-inside: avoid; }} }}
+"""
+
+
+def _e(nilai) -> str:
+    return html.escape(str(nilai))
+
+
+def teks_selisih(awal: int, akhir: int) -> str:
+    beda = akhir - awal
+    if beda > 0:
+        return f"Naik {beda} poin dari cek pertama."
+    if beda < 0:
+        return f"Turun {-beda} poin dari cek pertama. Guru akan membahas bagian yang perlu diulang."
+    return "Sama dengan cek pertama."
+
+
+def kelompok_materi(awal: dict, akhir: dict) -> dict:
+    """`naik` = dulu perlu, sekarang kuat; `masih` = masih perlu; `kuat` = kuat sekarang (selain yang naik)."""
+    naik = [m for m in akhir["kuat"] if m in awal["perlu"]]
+    return {"naik": naik, "masih": list(akhir["perlu"]), "kuat": [m for m in akhir["kuat"] if m not in naik]}
+
+
+def _daftar(judul: str, isi: List[str]) -> str:
+    if not isi:
+        return ""
+    butir = "".join(f"<li>{_e(m)}</li>" for m in isi)
+    return f'<h3 class="funnel-sub-judul-st">{_e(judul)}</h3><ul class="lp-daftar">{butir}</ul>'
+
+
+def _paket(paket: dict) -> str:
+    bagian = [f'Hadir {int(paket["hadir"])} dari {int(paket["jumlah"])} pertemuan']
+    if paket["tugas"]:
+        bagian.append(f'tugas dikirim {int(paket["tugas_terkirim"])} dari {int(paket["tugas"])}')
+    bagian.append(f'{int(paket["bintang"])} bintang')
+    teks = "; ".join(bagian) + "."
+    lencana = [lencana_les.NAMA[k] for k in paket["lencana"] if k in lencana_les.NAMA]
+    baris_lencana = f'<p>Lencana: {_e(", ".join(lencana))}.</p>' if lencana else ""
+    return (f'<h3 class="funnel-sub-judul-st">Selama paket</h3><p>{_e(teks)}</p>{baris_lencana}'
+            + _daftar("Materi yang dilatih di les", list(paket["topik"])))
+
+
+def kartu_html(data: Optional[dict], nama_anak: str) -> str:
+    """Kartu laporan, atau "" bila belum ada cek ulang berskor."""
+    if data is None:
+        return ""
+    awal, akhir = data["awal"], data["akhir"]
+    materi = kelompok_materi(awal["ringkasan"], akhir["ringkasan"])
+    berikut = materi["masih"]
+    return (f'<style>{GAYA}</style><section class="ortu-kartu-st" id="{ID}" aria-labelledby="judul-perkembangan">'
+            f'<h2 id="judul-perkembangan">{JUDUL}</h2>'
+            f'<p>Perbandingan cek kemampuan {_e(nama_anak)} sebelum dan sesudah satu paket les.</p>'
+            '<div class="lp-skor">'
+            f'<div><span>Cek pertama</span><b>{int(awal["skor"])}</b>{_e(awal["kategori"])}</div>'
+            f'<div class="lp-akhir"><span>Cek ulang</span><b>{int(akhir["skor"])}</b>{_e(akhir["kategori"])}</div>'
+            f'</div><p><strong>{_e(teks_selisih(int(awal["skor"]), int(akhir["skor"])))}</strong></p>'
+            + _daftar("Sekarang sudah kuat (dulu perlu dilatih)", materi["naik"])
+            + _daftar("Sudah kuat", materi["kuat"])
+            + _paket(data["paket"])
+            + _daftar("Urutan belajar berikutnya", berikut)
+            + '<p class="ortu-catatan-st">Simpan atau cetak laporan ini lewat menu cetak browser.</p></section>')

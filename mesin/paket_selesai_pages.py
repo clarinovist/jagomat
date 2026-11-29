@@ -65,7 +65,13 @@ def nilai_paket_selesai(kon_belajar, akun_id: str, siswa_id: int, kini: str) -> 
     if paket is None or not lencana_les.paket_selesai(paket["titik"], kini):
         return None
     nilai = pk.nilai_dan_beri(kon_belajar, siswa_id, paket, tab.tugas_anak(kon_belajar, siswa_id), kini)
-    return {**nilai, "order_id": paket["order_id"]}
+    topik = list(dict.fromkeys(t["topik"] for t in paket["titik"] if t["topik"]))
+    return {**nilai, "order_id": paket["order_id"], "topik": topik}
+
+
+def ringkas_paket(nilai: dict) -> dict:
+    """Snapshot ringkasan paket untuk cek ulang (tanpa id): hadir, tugas, bintang, lencana, topik jurnal."""
+    return {k: nilai[k] for k in ("hadir", "jumlah", "tugas", "tugas_terkirim", "bintang", "lencana", "topik")}
 
 
 def halaman(kon_belajar, akun_id: str, siswa_id: int, kini: str, *, cek_ulang_href: Optional[str] = None,

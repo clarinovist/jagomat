@@ -144,7 +144,23 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                harga_kelas=_harga_kelas() if tautan else {},
                                les=_les_anak(ctx) if tautan else None,
                                catatan=_catatan_anak(ctx) if tautan else None,
-                               pilihan_lain=not baca_saja)
+                               pilihan_lain=not baca_saja,
+                               perkembangan=_perkembangan(kon, ctx, baca_saja))
+
+
+def _perkembangan(kon, ctx: _Konteks, baca_saja: bool) -> Optional[dict]:
+    """Data Laporan Perkembangan (Fase 2) bila gerbang cek ulang hidup. Jalur tautan (baca_saja) tidak menilai/menulis."""
+    import cek_ulang
+    import cek_ulang_aturan
+    if not cek_ulang_aturan.aktif():
+        return None
+    try:
+        if not baca_saja:
+            cek_ulang.selesaikan_jika_siap(kon, ctx.siswa_id)
+        return cek_ulang.laporan(kon, ctx.siswa_id)
+    except (sqlite3.Error, ValueError) as galat:
+        _log.warning("laporan perkembangan dilewati: %s", type(galat).__name__)
+        return None
 
 
 def _les_anak(ctx: _Konteks):

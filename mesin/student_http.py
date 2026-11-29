@@ -98,6 +98,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         kartu_jadwal = jadwal_anak_kartu.kartu_beranda_untuk(_id_akun(kredensial[0]), siswa_id)
         kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(
             kon, siswa_id, domain_clock.hari_wib(), akun_id=_id_akun(kredensial[0]))
+        sembunyi_tugas = sembunyi_tugas | _sembunyi_cek_ulang(kon, siswa_id)
         penangan._kirim(student_pages.halaman_daftar_sesi_baru(
             kon, siswa_id, kredensial[0], sesi_selesai, lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
             sekarang=contest_http._sekarang(), orang_tua=orang_tua_http.tersedia(),
@@ -137,6 +138,12 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
 
     if jalur == "/murid/paket-selesai":
         _get_paket_selesai(penangan, kon, _id_akun(kredensial[0]), siswa_id)
+        return
+
+    if jalur == "/murid/cek-ulang":
+        import cek_ulang_http
+        cek_ulang_http.tangani_get(penangan, kon, _id_akun(kredensial[0]), siswa_id,
+                                   _halaman("404", "<h1>Halaman tidak ada</h1>"))
         return
 
     if len(bagian) == 5 and bagian[2] == "tugas":
@@ -326,9 +333,26 @@ def _get_paket_selesai(penangan, kon, akun_id, siswa_id: int) -> None:
     penangan._kirim(isi)
 
 
+def _sembunyi_cek_ulang(kon, siswa_id: int) -> frozenset:
+    """Sesi cek ulang (gerbang hidup): dinilai bila sudah dikumpulkan, lalu disembunyikan dari daftar latihan beranda."""
+    import cek_ulang
+    import cek_ulang_aturan
+    import logging
+    import sqlite3
+    if not cek_ulang_aturan.aktif():
+        return frozenset()
+    try:
+        cek_ulang.selesaikan_jika_siap(kon, siswa_id)
+        return cek_ulang.sesi_cek_ulang(kon, siswa_id)
+    except (sqlite3.Error, ValueError) as galat:
+        logging.getLogger(__name__).warning("cek ulang di beranda dilewati: %s", type(galat).__name__)
+        return frozenset()
+
+
 def _cek_ulang_href(kon, akun_id: str, siswa_id: int):
-    """Tautan cek ulang gratis setelah paket (Fase 2), atau None bila belum tersedia untuk anak ini."""
-    return None
+    """Tautan cek ulang gratis setelah paket (Fase 2), atau None bila gerbang mati / syarat tidak terpenuhi."""
+    import cek_ulang_http
+    return cek_ulang_http.href_untuk(kon, akun_id, siswa_id)
 
 
 def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_foto=None) -> None:
@@ -394,6 +418,10 @@ def _post_foto_tugas(penangan, sesi_id: int) -> None:
 
 def tangani_post(penangan, jalur: str) -> bool:
     """Tangani POST jawaban/foto murid; False untuk jalur lain."""
+    if jalur == "/murid/cek-ulang/mulai":
+        import cek_ulang_http
+        if cek_ulang_http.tangani_post(penangan, _id_akun, _halaman("404", "<h1>Halaman tidak ada</h1>")):
+            return True
     cocok_foto = _POLA_FOTO_TUGAS.fullmatch(jalur)
     if cocok_foto:
         _post_foto_tugas(penangan, int(cocok_foto.group(1)))

@@ -21,6 +21,7 @@ import guru_tugas_aturan
 import harian_langganan_pages
 import harian_pages
 import kelas_pages
+import laporan_perkembangan
 import orang_tua_kartu_les as kartu_les
 import paket_belajar_katalog as katalog
 import playful_components as C
@@ -443,7 +444,7 @@ def _blok_les(data, les, catatan, pilihan_lain: bool) -> str:
 
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
                 masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
-                les=None, catatan=None, pilihan_lain: bool = False) -> bytes:
+                les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None) -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, banner paket belajar
@@ -462,6 +463,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + banner_paket
         + _hero_ringkasan(data.nama_anak, data.harian)
         + bagian_les
+        + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak)
         + _blok_cek(data.hasil_cek, data.nama_anak)
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,
                         data.peta is not None, tautan_paket=tautan_paket, harga_kelas=harga_kelas,
