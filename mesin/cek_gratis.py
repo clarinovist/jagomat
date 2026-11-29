@@ -1,8 +1,8 @@
 """Cek kemampuan gratis per anak (funnel Fase 2): mulai, nilai, baca hasil, hapus.
 
-Satu cek = satu sesi biasa (`tujuan='bebas'`, pilihan ganda, 15 soal, tanpa timer)
-plus satu baris `cek_gratis` (UNIQUE per anak). Cek tidak mengubah `siswa.tingkat`
-dan tidak menulis bukti siklus belajar. Hasil gratis hanya skor, kategori, dan
+Satu cek = satu sesi biasa (`tujuan='bebas'`, pilihan ganda, 15 soal; kelas di
+`cek_materi.BLUEPRINT` 20 soal; tanpa timer) plus satu baris `cek_gratis` (UNIQUE
+per anak). Cek tidak mengubah `siswa.tingkat` dan tidak menulis bukti siklus belajar. Hasil gratis hanya skor, kategori, dan
 ringkasan nama topik; kunci, jawaban, dan data per soal tidak pernah keluar dari
 modul ini. Sapuan retensi ada di `cek_gratis_sapu.py`.
 
