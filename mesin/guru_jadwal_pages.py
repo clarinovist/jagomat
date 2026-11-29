@@ -148,6 +148,11 @@ def _tautan_tugas(tugas_aktif: bool) -> str:
     return f'<p><a class="jadwal-tautan-st" href="{RUTE_TUGAS}">{COPY_TUGAS_ANAK}</a></p>'
 
 
+def _tautan_murid(murid_aktif: bool) -> str:
+    """Tautan "Murid saya" (profil murid, Fase 5); tanpa byte tambahan bila sakelarnya mati."""
+    return f'<p><a class="jadwal-tautan-st" href="/guru/murid">Murid saya</a></p>' if murid_aktif else ""
+
+
 def _tautan_jadwal_tetap(tetap_aktif: bool) -> str:
     """Satu tautan 'Jadwal tetap saya' hanya bila gerbang jadwal tetap guru menyala; selain itu tidak ada byte tambahan."""
     if not tetap_aktif:
@@ -156,7 +161,7 @@ def _tautan_jadwal_tetap(tetap_aktif: bool) -> str:
 
 
 def halaman_jadwal(ident, pertemuan: Sequence[dict], berlangsung: Sequence[dict] = (),
-                   *, tugas_aktif: bool = False, tetap_aktif: bool = False) -> bytes:
+                   *, tugas_aktif: bool = False, tetap_aktif: bool = False, murid_aktif: bool = False) -> bytes:
     """Pertemuan mendatang milik guru, dan pertemuan yang sudah berlangsung dalam jendela catat (bila ada).
 
     `pertemuan` tiap item: `judul`, `ke`, `mulai`, `dibatalkan`, `kelas_id` (atau None).
@@ -175,6 +180,7 @@ def halaman_jadwal(ident, pertemuan: Sequence[dict], berlangsung: Sequence[dict]
            f"<h2>Pertemuan mendatang</h2>{daftar}</section>"
            f"{_tautan_tugas(tugas_aktif)}"
            f"{_tautan_jadwal_tetap(tetap_aktif)}"
+           f"{_tautan_murid(murid_aktif)}"
            '<p><a class="jadwal-tautan-st" href="/guru">Kembali ke ruang guru</a></p></main>')
     return _halaman_stitch("Jadwal saya", GAYA + isi, ident=ident,
                            kelas_bungkus=KELAS_BUNGKUS_JADWAL, privat=True)

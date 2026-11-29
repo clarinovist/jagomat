@@ -117,6 +117,11 @@ def _tampilan_berlangsung(pertemuan: dict, nama: dict, sudah: Set[Tuple[str, str
             "tercatat": (pertemuan["kunci"], pertemuan["mulai"]) in sudah, "id_pertemuan": pertemuan["id"]}
 
 
+def _profil_murid_aktif() -> bool:
+    import guru_murid_http
+    return guru_murid_http.aktif()
+
+
 def _halaman_jadwal(penangan, principal) -> None:
     kini = _kini()
     pertemuan = _baca_admin(lambda kon: guru_pengganti.pertemuan_mendatang(kon, principal.id_akun, kini), [])
@@ -127,7 +132,8 @@ def _halaman_jadwal(penangan, principal) -> None:
     tampilan_berlangsung = [_tampilan_berlangsung(p, nama, sudah) for p in berlangsung]
     penangan._kirim_privat(halaman.halaman_jadwal(
         _ident(principal), tampilan, tampilan_berlangsung,
-        tugas_aktif=tugas_aturan.guru_tugas_aktif(), tetap_aktif=tetap_aturan.guru_jadwal_tetap_aktif()))
+        tugas_aktif=tugas_aturan.guru_tugas_aktif(), tetap_aktif=tetap_aturan.guru_jadwal_tetap_aktif(),
+        murid_aktif=_profil_murid_aktif()))
 
 
 def _halaman_kelas(penangan, principal) -> None:

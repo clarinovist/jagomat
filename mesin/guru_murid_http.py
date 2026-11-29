@@ -1,0 +1,61 @@
+"""Rute guru baca-saja `/guru/murid` (daftar) dan `/guru/murid/<order_id>` (profil murid), Fase 5 sisa mockup.
+
+Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar mati, id cacat, order bukan murid guru ini
+(termasuk guru pengganti karena izin), atau order tidak aktif = 404 byte-identik dengan rute tak dikenal
+(`lembaga_http._tidak_ada`), tanpa membaca DB belajar. Tanpa tulis apa pun.
+"""
+from __future__ import annotations
+
+import logging
+import re
+
+import admin_store
+import admin_store_core
+import guru_jadwal_http as jadwal_http
+import guru_murid_baca as baca
+import guru_murid_pages as halaman
+import jadwal_store as js
+import lembaga_http
+import sqlite3
+
+_log = logging.getLogger(__name__)
+PREFIX = halaman.RUTE + "/"
+_POLA_ID = re.compile(r"kor_[0-9a-f]{32}")
+PROFIL_MURID_AKTIF = True
+_GALAT = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
+
+
+def aktif() -> bool:
+    if PROFIL_MURID_AKTIF is not True:
+        return False
+    import pengaturan_les
+    return pengaturan_les.nilai("profil_murid_guru_aktif") is True
+
+
+def tangani_get(penangan, jalur: str) -> bool:
+    if jalur != halaman.RUTE and not jalur.startswith(PREFIX):
+        return False
+    principal = jadwal_http._principal_guru(penangan)
+    if principal is None or not aktif():
+        lembaga_http._tidak_ada(penangan)
+        return True
+    kini = jadwal_http._kini()
+    ident = jadwal_http._ident(principal)
+    try:
+        with js.buka(admin_store.BAWAAN) as kon:
+            if jalur == halaman.RUTE:
+                murid = baca.murid_saya(kon, principal.id_akun, kini)
+                isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid))
+            else:
+                order_id = jalur[len(PREFIX):]
+                murid = baca.murid_milik(kon, principal.id_akun, order_id, kini) if _POLA_ID.fullmatch(order_id) else None
+                if murid is None:
+                    lembaga_http._tidak_ada(penangan)
+                    return True
+                isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini))
+    except _GALAT as galat:
+        _log.warning("profil murid guru tidak terbaca: %s", type(galat).__name__)
+        lembaga_http._tidak_ada(penangan)
+        return True
+    penangan._kirim_privat(isi)
+    return True

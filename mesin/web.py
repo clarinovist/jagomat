@@ -132,6 +132,8 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/periksa", "guru"),  # Antrean periksa tugas (exact): gerbang mati = 404 identik rute tak dikenal
     ("/guru/periksa/", "guru"),  # Periksa satu tugas (GET): gerbang mati / bukan guru pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # Usulan jadwal tetap (exact): gerbang mati / selain guru = 404 identik rute tak dikenal
+    ("/guru/murid", "guru"),  # Murid saya (exact, baca-saja): sakelar mati / selain guru = 404 identik rute tak dikenal
+    ("/guru/murid/", "guru"),  # Profil murid `/guru/murid/<order>`: bukan murid guru ini = 404 identik
     # Funnel Fase 2b (setelah palang sandi). `/cek-kemampuan` exact di atas tetap publik;
     # dua rute ini exact, bukan prefix. Sakelar mati: 200 "belum dibuka" (GET).
     ("/cek-kemampuan/mulai", "guru"),
@@ -877,6 +879,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_tugas_http  # Tugas untuk anak (peran guru); gerbang mati / selain guru tertaut = 404 identik
         if guru_tugas_http.tangani_get(self, jalur):
+            return
+        import guru_murid_http  # Murid saya + profil murid (peran guru); sakelar mati / bukan muridnya = 404 identik
+        if guru_murid_http.tangani_get(self, jalur):
             return
         import guru_jadwal_tetap_http  # Usulan jadwal tetap (peran guru); gerbang mati / selain guru = 404 identik
         if guru_jadwal_tetap_http.tangani_get(self, jalur):

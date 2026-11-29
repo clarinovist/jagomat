@@ -18,7 +18,7 @@ import kelas_kit
 import pesanan
 import schema_jadwal
 from admin_pesanan_kit import login_admin, minta_admin
-from cek_http_kit import AKUN_ADMIN, minta_mentah
+from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, minta_mentah
 from kelas_http_kit import jam, kidup, kmati, server  # noqa: F401
 
 KAPASITAS = "/admin/jadwal/kapasitas"
@@ -132,3 +132,44 @@ def test_penempatan_kunci_tinjauan_tanpa_order_400_tanpa_tulis(siap, admin):
     assert minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0] == 400
     from kelas_http_kit import baca_admin
     assert baca_admin("SELECT id FROM jadwal_pertemuan WHERE order_id=?", (oid,)) == []
+
+
+# --- Fase 5: profil murid Panel Guru ---------------------------------------------------------------
+
+@pytest.fixture()
+def profil_hidup(monkeypatch):
+    import guru_murid_http
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
+
+
+def _ditempatkan_ke_guru_b() -> str:
+    import jadwal_private_otomatis as oto
+    import jadwal_store as js
+    oid = _aktif_private()
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        assert oto.kunci_order(kon, oid, "0-2-16:00", kelas_kit.KINI) == auth.cari_akun("guru-b")["id_akun"]
+    return oid
+
+
+def test_profil_murid_untuk_guru_pemilik(siap, profil_hidup):
+    oid = _ditempatkan_ke_guru_b()
+    kode, isi, _ = minta_mentah(siap, "/guru/murid/" + oid, AKUN_B)
+    _simpan("profil-murid.html", isi)
+    assert kode == 200 and "Kehadiran pertemuan" in isi and "Ringkasan Peta" in isi
+    kode, isi, _ = minta_mentah(siap, "/guru/murid", AKUN_B)
+    assert kode == 200 and oid in isi
+
+
+def test_profil_murid_guru_lain_404_identik(siap, profil_hidup):
+    oid = _ditempatkan_ke_guru_b()
+    acuan = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_A)[:2]
+    assert minta_mentah(siap, "/guru/murid/" + oid, AKUN_A)[:2] == acuan
+    assert minta_mentah(siap, "/guru/murid/kor_" + "0" * 32, AKUN_B)[:2] == minta_mentah(
+        siap, "/guru/tidak-ada-sama-sekali", AKUN_B)[:2]
+    assert oid not in minta_mentah(siap, "/guru/murid", AKUN_A)[1]
+
+
+def test_profil_murid_sakelar_mati_404(siap):
+    oid = _ditempatkan_ke_guru_b()
+    acuan = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_B)[:2]
+    assert minta_mentah(siap, "/guru/murid/" + oid, AKUN_B)[:2] == acuan
