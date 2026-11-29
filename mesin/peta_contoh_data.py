@@ -1,7 +1,8 @@
 """Data CONTOH sintetis laporan Peta Kemampuan (Aisyah, kelas 4).
 
 Bukan anak sungguhan. Angkanya saling cocok dan diperiksa `periksa_konsisten`:
-30 soal, 22 benar, 8 salah, skor 73 ("Cukup baik"); 8 salah = 4 + 2 + 1 + 1 pola.
+20 soal (cek blueprint kelas 4: 5 materi x 4 soal), 15 benar, 5 salah, skor 75 ("Cukup baik");
+5 salah = 2 + 2 + 1 pola. Per materi sama dengan contoh laporan `funnel_contoh.CONTOH_PETA_V1`.
 Posisi tidak ditulis tangan: daftar 214 skor pembanding sintetis dibangun
 deterministik dari sebaran per sepuluh, lalu `peta_posisi.hitung_posisi` yang
 menghitung persentil dan peringkat. Daftar itu memuat skor Aisyah sendiri.
@@ -12,7 +13,7 @@ from datetime import date
 
 from peta_data import (
     Bagian, ContohSoal, Guru, LaporanPeta, Langkah, Lencana, Materi, Misi, Pilihan,
-    Pola, Resep, Susun, Tantangan, Temuan, periksa_konsisten,
+    Pola, Resep, Tantangan, Temuan, periksa_konsisten,
 )
 
 __all__ = ["DATA_CONTOH", "SEBARAN_PEMBANDING_CONTOH", "bangun_pembanding_contoh", "periksa_konsisten"]
@@ -35,49 +36,13 @@ def bangun_pembanding_contoh() -> tuple:
 
 _MATERI = (
     Materi(
-        kunci="penjumlahan", nama="Penjumlahan dan pengurangan", soal=8, benar=7,
-        ringkas="Bersusun dengan meminjam sudah lancar. Satu soal salah karena angka simpanan lupa ditambahkan.",
-        yang_dilatih="Hitungannya benar. Yang terlewat: angka simpanan di kolom satuan tidak ditambahkan ke kolom puluhan.",
-        latihan="Dua soal penjumlahan bersusun yang berpindah puluhan, diselipkan di antara soal lain. Tulis simpanan kecil di atas kolom.",
-        contoh=ContohSoal(
-            soal="58 + 27 = …", jawaban_anak="75", jawaban_benar="85",
-            langkah=(
-                Langkah("8 + 7 = 15, tulis 5, simpan 1."),
-                Langkah("5 + 2 = 7, langsung ditulis 7.", True, "Di sini salahnya: simpanan 1 belum ditambahkan (5 + 2 + 1 = 8)."),
-                Langkah("Hasil ditulis 75."),
-            ),
-        ),
+        kunci="bilangan", nama="Bilangan dasar", soal=4, benar=4,
+        ringkas="Nilai tempat, membandingkan, dan pembulatan sudah tepat. Keempat soal benar.",
+        yang_dilatih="Sudah kuat. Pertahankan dengan sesekali soal bilangan ribuan di antara latihan lain.",
+        latihan="Satu soal bilangan ribuan sebagai pemanasan, misalnya membandingkan 3.405 dan 3.450.",
     ),
     Materi(
-        kunci="perkalian", nama="Perkalian", soal=6, benar=3,
-        ringkas="Perkalian satu angka lancar. Di perkalian bersusun, angka simpanan sering lupa ditambahkan.",
-        yang_dilatih="Perkaliannya sudah benar. Angka simpanan tidak ditambahkan di kolom puluhan.",
-        latihan="Lima soal perkalian bersusun. Minta Aisyah menulis angka simpanan kecil di atas kolom puluhan, lalu mencoretnya setelah ditambahkan.",
-        contoh=ContohSoal(
-            soal="47 × 6 = …", jawaban_anak="242", jawaban_benar="282",
-            langkah=(
-                Langkah("7 × 6 = 42, tulis 2, simpan 4."),
-                Langkah("4 × 6 = 24, langsung ditulis 24.", True, "Di sini salahnya: simpanan 4 belum ditambahkan (24 + 4 = 28)."),
-                Langkah("Hasil ditulis 242."),
-            ),
-            visual=Susun(atas=47, bawah=6, simpanan=4, hasil_anak=242),
-        ),
-    ),
-    Materi(
-        kunci="pembagian", nama="Pembagian", soal=6, benar=5,
-        ringkas="Pembagian sudah kuat. Satu soal salah karena sisa tidak ditulis.",
-        yang_dilatih="Hasil baginya benar. Yang terlewat hanya menuliskan sisa pembagian.",
-        latihan="Tiga soal pembagian bersisa. Setelah dicek balik dengan perkalian, tanya: \"Masih ada sisa?\"",
-        contoh=ContohSoal(
-            soal="47 : 5 = …", jawaban_anak="9", jawaban_benar="9 sisa 2",
-            langkah=(
-                Langkah("5 × 9 = 45, hasil bagi 9."),
-                Langkah("47 − 45 = 2, sisa tidak ditulis.", True, "Di sini salahnya: sisa 2 terlewat, jawaban seharusnya 9 sisa 2."),
-            ),
-        ),
-    ),
-    Materi(
-        kunci="pecahan", nama="Pecahan", soal=6, benar=4,
+        kunci="pecahan", nama="Pecahan", soal=4, benar=2,
         ringkas="Pembilang sudah benar. Penyebut ikut dijumlahkan saat penyebutnya sama.",
         yang_dilatih="Arti penyebut sebagai ukuran potongan. Gambar membantu lebih dulu daripada aturan.",
         latihan="Gambar satu kotak, bagi empat, arsir 1 lalu 2 bagian lagi. Tanya: \"Sekarang berapa bagian dari empat?\"",
@@ -91,61 +56,65 @@ _MATERI = (
         ),
     ),
     Materi(
-        kunci="soal-cerita", nama="Soal cerita", soal=4, benar=3,
-        ringkas="Sebagian besar soal cerita benar. Satu soal salah di langkah memilih operasi.",
-        yang_dilatih="Hitungan Aisyah sudah benar. Yang tertinggal: mengubah kalimat menjadi operasi, terutama kata \"setiap\" dan \"masing-masing\".",
-        latihan="Baca soal pelan-pelan, lalu gambar dulu (3 kotak, isi 12) sebelum menulis angka. Cukup tanya: \"Ini ditambah, dikali, atau dikurang?\"",
+        kunci="pengukuran", nama="Pengukuran", soal=4, benar=2,
+        ringkas="Hitungannya benar. Satuan belum diubah dulu, misalnya m dan cm langsung dijumlahkan.",
+        yang_dilatih="Menyamakan satuan sebelum menghitung: 1 m = 100 cm.",
+        latihan="Ukur dua benda di rumah, satu dalam meter dan satu dalam cm. Minta Aisyah menulis keduanya dalam cm dulu, baru dijumlahkan.",
         contoh=ContohSoal(
-            soal="Ibu membeli 3 kotak kue. Setiap kotak berisi 12 kue. Sebanyak 8 kue dimakan. Berapa kue yang tersisa?",
-            jawaban_anak="7", jawaban_benar="28",
+            soal="Pita merah 1 m dan pita biru 35 cm. Berapa cm panjang kedua pita?",
+            jawaban_anak="36", jawaban_benar="135 cm",
             langkah=(
-                Langkah("Menemukan angka 3, 12, dan 8."),
-                Langkah("Menulis 3 + 12 − 8.", True, "Di sini salahnya: \"setiap kotak berisi\" berarti perkalian, 3 × 12."),
-                Langkah("Menghitung 15 − 8 = 7. Hitungannya benar."),
+                Langkah("Menemukan 1 m dan 35 cm."),
+                Langkah("Menulis 1 + 35 = 36.", True, "Di sini salahnya: 1 m diubah dulu menjadi 100 cm, jadi 100 + 35 = 135."),
             ),
         ),
+    ),
+    Materi(
+        kunci="data", nama="Data & diagram", soal=4, benar=3,
+        ringkas="Membaca tabel sudah lancar. Satu soal diagram batang salah karena skala dibaca per 1, padahal per 5.",
+        yang_dilatih="Melihat angka di sumbu diagram sebelum membaca tinggi batang.",
+        latihan="Gambar diagram batang sederhana dengan garis per 5. Tanya dulu: \"Satu garis ini berapa?\", baru baca batangnya.",
+        contoh=ContohSoal(
+            soal="Skala diagram naik 5 setiap garis. Batang jeruk tingginya 3 garis. Berapa banyak jeruk?",
+            jawaban_anak="3", jawaban_benar="15",
+            langkah=(
+                Langkah("Menghitung garis sampai ujung batang: 3 garis."),
+                Langkah("Menulis 3.", True, "Di sini salahnya: satu garis bernilai 5, jadi 3 garis = 15."),
+            ),
+        ),
+    ),
+    Materi(
+        kunci="geometri", nama="Geometri", soal=4, benar=4,
+        ringkas="Bangun datar, keliling, dan luas sudah tepat. Keempat soal benar.",
+        yang_dilatih="Sudah kuat. Sesekali minta Aisyah menjelaskan beda keliling dan luas.",
+        latihan="Seminggu sekali, ukur keliling dan luas meja belajar bersama.",
     ),
 )
 
 _POLA = (
     Pola(
-        kunci="p1", nama="Lupa angka simpanan", sebaran=(("perkalian", 3), ("penjumlahan", 1)),
-        asal="Perkalian, penjumlahan", contoh="47 × 6 ditulis 242, seharusnya 282.",
-        penjelasan="Hitungannya benar, tetapi angka simpanan tidak ditambahkan ke kolom berikutnya. Paling sering muncul di perkalian bersusun.",
-        simbol="×", materi_tujuan="perkalian",
-    ),
-    Pola(
-        kunci="p2", nama="Penyebut ikut dijumlahkan", sebaran=(("pecahan", 2),),
+        kunci="p1", nama="Penyebut ikut dijumlahkan", sebaran=(("pecahan", 2),),
         asal="Pecahan", contoh="1/4 + 2/4 ditulis 3/8, seharusnya 3/4.",
         penjelasan="Arti penyebut sebagai ukuran potongan perlu dibangun dengan gambar lebih dulu.",
         simbol="½", materi_tujuan="pecahan",
     ),
     Pola(
-        kunci="p3", nama="Sisa pembagian terlewat", sebaran=(("pembagian", 1),),
-        asal="Pembagian", contoh="47 : 5 ditulis 9, seharusnya 9 sisa 2.",
-        penjelasan="Hasil baginya benar; sisa belum dibiasakan untuk ditulis.",
-        simbol="÷", materi_tujuan="pembagian",
+        kunci="p2", nama="Satuan belum disamakan", sebaran=(("pengukuran", 2),),
+        asal="Pengukuran", contoh="1 m + 35 cm ditulis 36, seharusnya 135 cm.",
+        penjelasan="Hitungannya benar, tetapi satuan perlu diubah lebih dulu sebelum dijumlahkan.",
+        simbol="m", materi_tujuan="pengukuran",
     ),
     Pola(
-        kunci="p4", nama="Salah pilih operasi di soal cerita", sebaran=(("soal-cerita", 1),),
-        asal="Soal cerita", contoh="3 kotak isi 12, dimakan 8, ditulis 3 + 12 − 8.",
-        penjelasan="Hitungannya benar; langkah yang perlu dilatih adalah memilih operasi dari kalimat soal.",
-        simbol="?", materi_tujuan="soal-cerita",
+        kunci="p3", nama="Skala diagram dibaca per 1", sebaran=(("data", 1),),
+        asal="Data & diagram", contoh="Batang 3 garis berskala 5 dibaca 3, seharusnya 15.",
+        penjelasan="Cara membaca batang sudah benar; angka di sumbu perlu dilihat dulu.",
+        simbol="≡", materi_tujuan="data",
     ),
 )
 
 _MISI = (
     Misi(
-        materi_kunci="perkalian", pola_kunci="p1", judul="Perkalian bersusun: membawa simpanan",
-        catatan="Langkah kecil, cepat dibereskan.",
-        langkah=(
-            "Tulis angka simpanan kecil di atas kolom, coret setelah ditambahkan.",
-            "Mulai dari soal dua angka, lalu naik ke tiga angka.",
-        ),
-        minggu="Perkalian bersusun dengan simpanan",
-    ),
-    Misi(
-        materi_kunci="pecahan", pola_kunci="p2", judul="Pecahan: arti penyebut",
+        materi_kunci="pecahan", pola_kunci="p1", judul="Pecahan: arti penyebut",
         catatan="Mulai dari gambar, bukan aturan.",
         langkah=(
             "Pakai kertas atau roti yang dipotong sama besar.",
@@ -154,52 +123,61 @@ _MISI = (
         minggu="Pecahan berpenyebut sama, dengan gambar",
     ),
     Misi(
-        materi_kunci="soal-cerita", pola_kunci="p4", judul="Soal cerita: pilih operasi dari kalimat",
-        catatan="Gambar dulu, hitung belakangan.",
+        materi_kunci="pengukuran", pola_kunci="p2", judul="Pengukuran: samakan satuan dulu",
+        catatan="Ubah dulu, hitung belakangan.",
         langkah=(
-            "Gambar dulu, hitung belakangan.",
-            "Cari kata kunci: \"setiap\", \"masing-masing\", \"sisa\", \"dibagi rata\".",
+            "Tulis 1 m = 100 cm di pojok kertas sebelum mengerjakan.",
+            "Mulai dari m dan cm, lalu kg dan g.",
         ),
-        minggu="Soal cerita: gambar dulu, pilih operasi",
+        minggu="Mengubah satuan sebelum menghitung",
+    ),
+    Misi(
+        materi_kunci="data", pola_kunci="p3", judul="Data: baca skala dulu",
+        catatan="Lihat angka di sumbu sebelum batangnya.",
+        langkah=(
+            "Tunjuk angka di sumbu dan sebut lompatannya: 5, 10, 15.",
+            "Baru baca tinggi batangnya.",
+        ),
+        minggu="Membaca diagram batang berskala",
     ),
 )
 
 DATA_CONTOH = LaporanPeta(
     nama_anak="Aisyah", kelas=4,
-    tanggal_cek=date(2026, 11, 1), tanggal_terbit=date(2026, 11, 19),
-    jumlah_soal=30, jumlah_benar=22,
+    tanggal_cek=date(2026, 11, 18), tanggal_terbit=date(2026, 11, 20),
+    jumlah_soal=20, jumlah_benar=15,
     materi=_MATERI, pola=_POLA,
     temuan=(
-        Temuan("p1", "Perkalian bersusun: angka simpanan lupa ditambahkan."),
-        Temuan("p2", "Pecahan: penyebut ikut dijumlahkan."),
-        Temuan("p3", "Pembagian: sisa tidak ditulis."),
+        Temuan("p1", "Pecahan: penyebut ikut dijumlahkan."),
+        Temuan("p2", "Pengukuran: satuan belum diubah sebelum menghitung."),
+        Temuan("p3", "Data: skala diagram dibaca per 1, padahal per 5."),
     ),
     misi=_MISI,
     guru=Guru("Bu Contoh (sintetis)", "S1 Pendidikan Matematika (contoh)", "6 tahun mengajar SD (contoh)"),
     catatan_guru=(
-        "Aisyah teliti dan cepat di hitungan dasar, itu modal yang bagus. Salahnya banyak "
-        "berasal dari satu kebiasaan kecil: angka simpanan belum ditambahkan. Kalau itu dibereskan, "
-        "perkalian bersusun akan terasa jauh lebih ringan."
+        "Aisyah sudah mantap di bilangan dasar dan geometri, itu modal yang bagus. Salahnya di pecahan dan "
+        "pengukuran berasal dari kebiasaan kecil: penyebut ikut dijumlahkan dan satuan belum disamakan. "
+        "Kalau dua hal itu dibereskan, soal pecahan dan pengukuran akan terasa jauh lebih ringan."
     ),
     resep=Resep(
-        "10 menit sehari: perkalian bersusun",
-        "Tulis angka simpanan kecil di atas kolom puluhan, lalu coret setelah ditambahkan. "
-        "Beri tanda di lingkaran setiap hari yang sudah dicoba.",
+        "10 menit sehari: pecahan dan satuan",
+        "Hari ganjil: dua soal pecahan berpenyebut sama dengan gambar. Hari genap: dua soal mengubah m ke cm "
+        "sebelum menjumlah. Beri tanda di lingkaran setiap hari yang sudah dicoba.",
     ),
     lencana=(
-        Lencana("Jago Tambah-Kurang", "7 dari 8 benar", "tambah", True),
-        Lencana("Langkah Rapi", "Caranya mudah dilacak", "pena", True),
-        Lencana("Ahli Simpanan", "Belum didapat", "kali", False),
-        Lencana("Detektif Soal Cerita", "Belum didapat", "buku", False),
+        Lencana("Jago Bilangan", "4 dari 4 benar", "tambah", True),
+        Lencana("Jago Geometri", "4 dari 4 benar", "bintang", True),
+        Lencana("Ahli Satuan", "Belum didapat", "pena", False),
+        Lencana("Ahli Pecahan", "Belum didapat", "pecahan", False),
     ),
     tantangan=Tantangan(
-        soal="Rina punya 4 kantong. Setiap kantong berisi 5 kelereng. Berapa kelereng Rina?",
-        petunjuk="Minta Aisyah memilih operasinya dulu, sebelum menghitung.",
-        pilihan=(Pilihan("tambah", "4 + 5"), Pilihan("kali", "4 × 5"), Pilihan("kurang", "5 − 4")),
-        benar="kali",
-        umpan_benar="Tepat. \"Setiap kantong berisi 5\" berarti 4 kali 5, jadi 20 kelereng. Minta Aisyah menjelaskan kenapa memilih kali.",
-        umpan_salah="Belum tepat. Coba gambar 4 kantong, isi masing-masing 5 kelereng, lalu hitung lagi.",
-        kata_maskot="Hebat! Itu dia caranya: pilih operasinya dulu, baru menghitung.",
+        soal="Tali Rina 2 m, tali Dodi 50 cm. Berapa cm panjang kedua tali?",
+        petunjuk="Minta Aisyah mengubah satuannya dulu, sebelum menghitung.",
+        pilihan=(Pilihan("a", "52 cm"), Pilihan("b", "250 cm"), Pilihan("c", "70 cm")),
+        benar="b",
+        umpan_benar="Tepat. 2 m sama dengan 200 cm, jadi 200 + 50 = 250 cm. Minta Aisyah menjelaskan kenapa 2 m diubah dulu.",
+        umpan_salah="Belum tepat. Ingat 1 m = 100 cm. Ubah 2 m ke cm dulu, lalu jumlahkan.",
+        kata_maskot="Hebat! Itu dia caranya: samakan satuan dulu, baru menghitung.",
     ),
     skor_pembanding=bangun_pembanding_contoh(),
     ditinjau=True,

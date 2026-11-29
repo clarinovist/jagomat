@@ -40,27 +40,27 @@ def _teks_tampak(markup: str) -> str:
 
 def test_data_contoh_konsisten_dan_angka_sesuai_acuan():
     periksa_konsisten(DATA_CONTOH)
-    assert (DATA_CONTOH.jumlah_soal, DATA_CONTOH.jumlah_benar, DATA_CONTOH.jumlah_salah) == (30, 22, 8)
-    assert DATA_CONTOH.skor == hitung_skor(22, 30) == 73
-    assert DATA_CONTOH.kategori == kategori_dari_skor(73) == "Cukup baik"
+    assert (DATA_CONTOH.jumlah_soal, DATA_CONTOH.jumlah_benar, DATA_CONTOH.jumlah_salah) == (20, 15, 5)
+    assert DATA_CONTOH.skor == hitung_skor(15, 20) == 75
+    assert DATA_CONTOH.kategori == kategori_dari_skor(75) == "Cukup baik"
     assert (DATA_CONTOH.nama_anak, DATA_CONTOH.kelas) == ("Aisyah", 4)
 
 
 def test_materi_per_materi_persen_dan_label():
     hasil = {m.kunci: (m.soal, m.benar, hitung_skor(m.benar, m.soal), label_materi(m.benar, m.soal)) for m in DATA_CONTOH.materi}
     assert hasil == {
-        "penjumlahan": (8, 7, 88, "Kuat"),
-        "perkalian": (6, 3, 50, "Perlu diperkuat"),
-        "pembagian": (6, 5, 83, "Kuat"),
-        "pecahan": (6, 4, 67, "Perlu diperkuat"),
-        "soal-cerita": (4, 3, 75, "Perlu diperkuat"),
+        "bilangan": (4, 4, 100, "Kuat"),
+        "pecahan": (4, 2, 50, "Perlu diperkuat"),
+        "pengukuran": (4, 2, 50, "Perlu diperkuat"),
+        "data": (4, 3, 75, "Perlu diperkuat"),
+        "geometri": (4, 4, 100, "Kuat"),
     }
 
 
 def test_pola_jumlah_dan_total_salah():
-    assert [p.jumlah for p in DATA_CONTOH.pola] == [4, 2, 1, 1]
+    assert [p.jumlah for p in DATA_CONTOH.pola] == [2, 2, 1]
     assert sum(p.jumlah for p in DATA_CONTOH.pola) == DATA_CONTOH.jumlah_salah
-    assert dict(DATA_CONTOH.pola[0].sebaran) == {"perkalian": 3, "penjumlahan": 1}
+    assert dict(DATA_CONTOH.pola[0].sebaran) == {"pecahan": 2}
 
 
 def test_pembanding_contoh_214_deterministik_dan_memuat_skor_anak():
@@ -72,7 +72,7 @@ def test_pembanding_contoh_214_deterministik_dan_memuat_skor_anak():
 
 @pytest.mark.parametrize("ubah,pesan", [
     (lambda d: dataclasses.replace(d, jumlah_soal=31), "total soal"),
-    (lambda d: dataclasses.replace(d, jumlah_benar=21), "total benar"),
+    (lambda d: dataclasses.replace(d, jumlah_benar=14), "total benar"),
     (lambda d: dataclasses.replace(d, pola=d.pola[:-1]), "jumlah pola"),
     (lambda d: dataclasses.replace(d, temuan=(Temuan("px", "x"),)), "temuan"),
     (lambda d: dataclasses.replace(d, misi=(Misi("tak-ada", "x", "x", (), "x"),)), "misi"),
@@ -86,17 +86,17 @@ def test_periksa_konsisten_menolak_data_tidak_cocok(ubah, pesan):
 
 def test_periksa_konsisten_menolak_salah_per_materi_tidak_cocok():
     pola = list(DATA_CONTOH.pola)
-    # Pindahkan 1 jawaban salah dari perkalian ke pecahan: total tetap 8, tetapi per materi tidak cocok.
-    pola[0] = dataclasses.replace(pola[0], sebaran=(("perkalian", 2), ("penjumlahan", 1), ("pecahan", 1)))
+    # Pindahkan 1 jawaban salah dari pecahan ke pengukuran: total tetap 5, tetapi per materi tidak cocok.
+    pola[0] = dataclasses.replace(pola[0], sebaran=(("pecahan", 1), ("pengukuran", 1)))
     with pytest.raises(ValueError, match="salah materi"):
         periksa_konsisten(dataclasses.replace(DATA_CONTOH, pola=tuple(pola)))
 
 
 def test_render_menolak_data_tidak_konsisten():
     with pytest.raises(ValueError):
-        _laporan(dataclasses.replace(DATA_CONTOH, jumlah_benar=21))
+        _laporan(dataclasses.replace(DATA_CONTOH, jumlah_benar=14))
     with pytest.raises(ValueError):
-        peta_lembar.render_lembar(dataclasses.replace(DATA_CONTOH, jumlah_benar=21), contoh=True)
+        peta_lembar.render_lembar(dataclasses.replace(DATA_CONTOH, jumlah_benar=14), contoh=True)
 
 
 # ---------------------------------------------------------------- posisi
@@ -148,16 +148,16 @@ def test_histogram_ikut_data_pembanding():
 
 def test_hero_skor_kategori_label_contoh():
     isi = _laporan()
-    assert 'aria-label="Skor 73 dari 100"' in isi and ">Cukup baik<" in isi
+    assert 'aria-label="Skor 75 dari 100"' in isi and ">Cukup baik<" in isi
     assert "Laporan Aisyah · Kelas 4" in isi and "Laporan otomatis" in isi
-    assert "30 soal · 1 Nov 2026" in isi
+    assert "20 soal · 18 Nov 2026" in isi
     assert "data sintetis" in isi and "bukan hasil anak sungguhan" in isi
 
 
 def test_label_kuat_80_persen_di_laporan():
     isi = _laporan()
-    for kunci, label in (("penjumlahan", "Kuat"), ("pembagian", "Kuat"), ("perkalian", "Perlu diperkuat"),
-                         ("pecahan", "Perlu diperkuat"), ("soal-cerita", "Perlu diperkuat")):
+    for kunci, label in (("bilangan", "Kuat"), ("geometri", "Kuat"), ("pecahan", "Perlu diperkuat"),
+                         ("pengukuran", "Perlu diperkuat"), ("data", "Perlu diperkuat")):
         ringkas = re.search(rf'<details id="m-{kunci}"><summary>(.*?)</summary>', isi, re.S).group(1)
         assert label in ringkas, kunci
     assert "80% ke atas" in isi and "di bawah 80%" in isi and "kurang dari 3 soal" in isi
@@ -165,17 +165,18 @@ def test_label_kuat_80_persen_di_laporan():
 
 def test_donat_berisi_jumlah_bukan_persen():
     isi = _laporan()
-    assert isi.count('class="peta-seg-st peta-seg-w') == 4
-    for teks in ("4 dari 8", "2 dari 8", "1 dari 8", "4 dari 8 · terbanyak"):
+    assert isi.count('class="peta-seg-st peta-seg-w') == 3
+    for teks in ("2 dari 5", "1 dari 5"):
         assert teks in isi
-    assert 'data-pola="p1"' in isi and "Dari mana datangnya 8 jawaban salah?" in isi
+    assert "· terbanyak" not in isi  # dua pola seri (2 dan 2): tidak ada yang disebut terbanyak
+    assert 'data-pola="p1"' in isi and "Dari mana datangnya 5 jawaban salah?" in isi
 
 
 def test_langkah_anak_dengan_langkah_salah_ditandai():
     isi = _laporan()
-    assert isi.count('class="peta-salah-st"') == 5  # satu langkah salah per materi
-    assert "simpanan 4 belum ditambahkan (24 + 4 = 28)" in isi
-    assert 'role="img" aria-label="Jawaban anak: 242. Seharusnya 282."' in isi
+    assert isi.count('class="peta-salah-st"') == 3  # satu langkah salah per materi yang punya salah
+    assert "1 m diubah dulu menjadi 100 cm, jadi 100 + 35 = 135." in isi
+    assert "penyebut tetap 4 karena ukuran potongannya sama" in isi
 
 
 def test_lencana_dua_didapat_dua_terkunci_tanpa_aturan():
@@ -314,7 +315,7 @@ def test_gaya_peta_tanpa_literal_dan_important():
 def test_lembar_isi_wajib_panduan():
     isi = peta_lembar.halaman_lembar(DATA_CONTOH, contoh=True).decode()
     for teks in ("Lembar Hasil Peta Kemampuan", "Temuan: di langkah mana salahnya", "Resep latihan minggu ini", "Misi berikutnya", "Catatan",
-                 "Si Jago", "KEPALA SEKOLAH ★ JAGOMAT ★", ">JAGO<", "19·11·26", "Batas lembar ini",
+                 "Si Jago", "KEPALA SEKOLAH ★ JAGOMAT ★", ">JAGO<", "20·11·26", "Batas lembar ini",
                  "Contoh dengan data sintetis, bukan hasil anak sungguhan"):
         assert teks in isi, teks
     posisi = hitung_posisi(DATA_CONTOH.skor, DATA_CONTOH.skor_pembanding)
@@ -334,7 +335,7 @@ def test_lembar_posisi_sama_dengan_laporan(monkeypatch):
 def test_lembar_temuan_tiga_pola_dengan_jumlah_dan_contoh():
     isi = peta_lembar.render_lembar(DATA_CONTOH, contoh=True)
     assert isi.count('class="peta-l-hit-st"') == 3
-    for teks in ("4 dari 8 jawaban salah", "2 dari 8 jawaban salah", "1 dari 8 jawaban salah", "47 × 6 ditulis 242, seharusnya 282."):
+    for teks in ("2 dari 5 jawaban salah", "1 dari 5 jawaban salah", "1 m + 35 cm ditulis 36, seharusnya 135 cm."):
         assert teks in isi
 
 
@@ -348,7 +349,7 @@ def test_lembar_nyata_tanpa_label_sintetis():
 def _semua_benar():
     materi = tuple(dataclasses.replace(m, benar=m.soal, contoh=None) for m in DATA_CONTOH.materi)
     misi = tuple(dataclasses.replace(m, pola_kunci="") for m in DATA_CONTOH.misi)
-    return dataclasses.replace(DATA_CONTOH, jumlah_benar=30, materi=materi, pola=(), temuan=(), misi=misi)
+    return dataclasses.replace(DATA_CONTOH, jumlah_benar=20, materi=materi, pola=(), temuan=(), misi=misi)
 
 
 def test_semua_benar_tanpa_pola_tetap_render_donat_kosong():
@@ -363,7 +364,7 @@ def test_semua_benar_tanpa_pola_tetap_render_donat_kosong():
 def test_donat_satu_pola_memakai_lingkaran_penuh():
     from peta_donat import render_donat
 
-    svg = render_donat((DATA_CONTOH.pola[0],), 30, 4)
+    svg = render_donat((DATA_CONTOH.pola[0],), 20, 2)
     assert '<circle class="peta-seg-st' in svg and '<path class="peta-seg-st' not in svg
 
 
@@ -387,8 +388,27 @@ def test_tautan_lembar_sama_dengan_rute_funnel_dan_tabel_akses():
     assert dict(web.AKSES_RUTE_GET)[funnel_http.JALUR_LEMBAR_CONTOH] == "publik"
 
 
+def _dengan_perkalian_bersusun():
+    """Contoh kelas 4 tidak punya salah di Bilangan dasar; jalur visual Susun diuji lewat data sintetis tambahan."""
+    from peta_data import ContohSoal, Langkah, Pola, Susun
+
+    contoh = ContohSoal(
+        soal="47 × 6 = …", jawaban_anak="242", jawaban_benar="282",
+        langkah=(Langkah("7 × 6 = 42, tulis 2, simpan 4."),
+                 Langkah("4 × 6 = 24, langsung ditulis 24.", True, "Di sini salahnya: simpanan 4 belum ditambahkan (24 + 4 = 28).")),
+        visual=Susun(atas=47, bawah=6, simpanan=4, hasil_anak=242),
+    )
+    materi = tuple(dataclasses.replace(m, benar=3, contoh=contoh) if m.kunci == "bilangan" else m for m in DATA_CONTOH.materi)
+    pola = DATA_CONTOH.pola + (Pola("p4", "Lupa angka simpanan", (("bilangan", 1),), "Bilangan dasar",
+                                    "47 × 6 ditulis 242, seharusnya 282.", "Simpanan belum ditambahkan.", "×", "bilangan"),)
+    data = dataclasses.replace(DATA_CONTOH, jumlah_benar=14, materi=materi, pola=pola)
+    periksa_konsisten(data)
+    return data
+
+
 def test_perkalian_bersusun_digit_salah_dicoret():
-    isi = _laporan()
+    isi = _laporan(_dengan_perkalian_bersusun())
+    assert 'role="img" aria-label="Jawaban anak: 242. Seharusnya 282."' in isi
     assert isi.count('<span class="peta-x-st">4</span>') == 1  # 242 vs 282: hanya digit puluhan
     assert '<span class="peta-bawa-st">4</span>' in isi
 

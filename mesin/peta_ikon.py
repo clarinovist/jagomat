@@ -57,6 +57,11 @@ _MATERI = {
     "pembagian": ("bagi", "amber"),
     "pecahan": ("pecahan", "navy"),
     "soal-cerita": ("buku", "mint"),
+    # Materi cek blueprint (cek_materi.URUTAN_MATERI); bentuk ikon memakai ulang yang sudah ada.
+    "bilangan": ("tambah", "teal"),
+    "pengukuran": ("pena", "amber"),
+    "data": ("lembar", "mint"),
+    "geometri": ("bintang", "koral"),
 }
 _MATERI_BAWAAN = ("bintang", "navy")
 WARNA = ("teal", "koral", "amber", "navy", "mint")
