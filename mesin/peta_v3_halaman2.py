@@ -10,7 +10,7 @@ import design_tokens as T
 import peta_laporan_snapshot as snap
 import peta_v3_grafik as grafik
 from peta_laporan_ortu_v2 import TEKS_REKOMENDASI
-from peta_saran_rumah import pilih_saran
+from peta_saran_rumah import kelas_saran, pilih_saran
 from peta_v3_html import e, kartu, tanggal
 
 COPY_CARA = "Cara mengerjakan"
@@ -73,7 +73,7 @@ def bagian_cara(isi: dict) -> str:
 
 def bagian_rumah(isi: dict) -> str:
     """Saran di rumah dari templat tetap (`peta_saran_rumah`); kosong bila tak ada saran yang cocok."""
-    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"], isi.get("kelas"))
+    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"], kelas_saran(isi))
     if not saran:
         return ""
     butir = "".join(f"<li>{e(teks)}</li>" for teks in saran)

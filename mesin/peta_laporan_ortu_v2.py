@@ -13,7 +13,7 @@ import cek_gratis_skor as skor
 import peta_laporan_ortu_pages as v1
 import peta_laporan_snapshot as snap
 from peta_browser import SKRIP_CETAK
-from peta_saran_rumah import pilih_saran
+from peta_saran_rumah import kelas_saran, pilih_saran
 
 COPY_GAMBARAN_JUDUL = "Gambaran kemampuan"
 COPY_BENAR_DARI = "%d dari %d soal benar"
@@ -112,7 +112,7 @@ def _bagian_cara(isi: dict) -> str:
 
 
 def _bagian_rumah(isi: dict) -> str:
-    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"], isi.get("kelas"))
+    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"], kelas_saran(isi))
     if not saran:
         return ""
     butir = "".join(f"<li>{v1._e(teks)}</li>" for teks in saran)

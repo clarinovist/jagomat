@@ -38,12 +38,19 @@ _SARAN_KELAS_6 = {
     "Geometri": "Ajak anak mengukur jari-jari piring atau tutup panci, lalu menghitung kelilingnya dengan π = 22/7 dan mencocokkannya dengan tali.",
 }
 SARAN_PER_KELAS = {5: _SARAN_KELAS_5, 6: _SARAN_KELAS_6}
+# Teks khusus kelas hanya untuk laporan cek blueprint (20 soal); laporan cek 15 soal lama tetap teks bawaan.
+JUMLAH_SOAL_BLUEPRINT = 20
 SARAN_DILEWATI = "Ajak anak kembali ke soal yang tadi dilewati, lalu biarkan ia mencoba meski belum yakin jawabannya."
 DAFTAR_TEKS_TEMPLAT = (
     *SARAN_PER_MATERI.values(),
     *(teks for tabel in SARAN_PER_KELAS.values() for teks in tabel.values()),
     SARAN_DILEWATI,
 )
+
+
+def kelas_saran(isi: dict):
+    """Kelas untuk `pilih_saran`: kelas anak bila laporan berasal dari cek blueprint 20 soal, selain itu None."""
+    return isi.get("kelas") if isi.get("jumlah_soal") == JUMLAH_SOAL_BLUEPRINT else None
 
 
 def pilih_saran(perlu_dilatih, dilewati: int, kelas=None) -> list:

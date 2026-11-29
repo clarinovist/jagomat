@@ -304,6 +304,10 @@ def test_saran_khusus_kelas_menggantikan_teks_mockup_hanya_untuk_kelasnya():
     mockup = [saran.SARAN_PER_MATERI["Pengukuran"], saran.SARAN_PER_MATERI["Geometri"]]
     assert saran.pilih_saran(perlu, dilewati=0, kelas=4) == mockup
     assert saran.pilih_saran(perlu, dilewati=0, kelas=None) == mockup
+    # Hanya laporan cek blueprint (20 soal) yang memakai teks kelas; cek 15 soal lama tetap teks bawaan.
+    assert saran.kelas_saran({"kelas": 6, "jumlah_soal": 20}) == 6
+    assert saran.kelas_saran({"kelas": 6, "jumlah_soal": 15}) is None
+    assert saran.kelas_saran({"kelas": None, "jumlah_soal": 20}) is None
     # Materi di luar tabel kelas tetap memakai teks bawaan.
     assert saran.pilih_saran(["Berhitung"], dilewati=0, kelas=5) == [saran.SARAN_PER_MATERI["Berhitung"]]
 

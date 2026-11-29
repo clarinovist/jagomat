@@ -7,7 +7,8 @@ Revisi isi Pemilik (29 Nov 2026 sore), diukur ulang kedua katalog (sama): satuan
 Blueprint kelas 5 (29 Nov 2026): cek-blueprint P5 diukur lewat _ukur pada kedua versi katalog (sama): satuan_baku_ingat 8/158,
 pecahan_jumlah_cerita 32/276, hitung_dua_langkah_cerita 4/300, pecahan_dari_jumlah_cerita 8/184, desimal_persen_ingat 3/16
 (domain 16, ALASAN_RUANG); lembar P5 5 jenis, konsentrasi terukur 1,00.
-Blueprint kelas 6 (29 Nov 2026): cek-blueprint P6 = sampler P5 apa adanya, baseline P6 = angka P5 (diukur ulang, sama).
+Blueprint kelas 6 (29 Nov 2026): cek-blueprint P6 = sampler P5 apa adanya; baseline P6 disalin dari angka P5
+(sampler identik), lantai G1-G3 tetap diperiksa untuk P6.
 
 Baseline sintetis: SHA a96a7e16c0c427f20c014339ced46b3c4b939055, Python 3.9.6,
 writer matematika v2, seed soal 0..299 dan lembar 0..99. Batch 1 menambah
