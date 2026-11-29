@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 from datetime import datetime, timedelta
+from typing import Optional
 
 import brand
 import cek_gratis_skor
@@ -419,11 +420,12 @@ def _tiga_angka(ringkas) -> str:
     return f'<ul class="ortu-tiga-st">{isi}</ul>'
 
 
-def _hero_ringkasan(nama_anak: str, harian) -> str:
-    """Hero teal "Halo, Ayah/Bunda" + nama anak; tiga angka hanya saat Latihan Harian aktif (`harian` bukan None)."""
+def _hero_ringkasan(nama_anak: str, harian, kode: Optional[str] = None) -> str:
+    """Hero teal "Halo, Ayah/Bunda" + nama anak (+ kode murid bila ada); tiga angka hanya saat Latihan Harian aktif."""
     ringkasan = COPY_RINGKASAN_ANAK % nama_anak if nama_anak else COPY_RINGKASAN_UMUM
+    kode_html = f'<p class="ortu-kode-murid-st">Kode murid: <strong>{_e(kode)}</strong></p>' if kode else ""
     isi = (f'<p class="ceria-alis-hero">{_e(COPY_ALIS)}</p>'
-           f'<h1 id="judul-ortu" class="ortu-judul-hero-st">{_e(COPY_SAPAAN)}</h1><p>{_e(ringkasan)}</p>')
+           f'<h1 id="judul-ortu" class="ortu-judul-hero-st">{_e(COPY_SAPAAN)}</h1><p>{_e(ringkasan)}</p>{kode_html}')
     return C.hero(isi + (_tiga_angka(harian) if harian is not None else ""))
 
 
@@ -461,7 +463,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak)
         + harian_langganan_pages.banner_tagihan(data.langganan)
         + banner_paket
-        + _hero_ringkasan(data.nama_anak, data.harian)
+        + _hero_ringkasan(data.nama_anak, data.harian, getattr(data, "kode_murid", None))
         + bagian_les
         + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak)
         + _blok_cek(data.hasil_cek, data.nama_anak)

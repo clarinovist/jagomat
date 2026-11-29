@@ -19,6 +19,7 @@ import admin_store_core
 import akses_harian
 import cek_gratis
 import harian_langganan_ringkas
+import kode_murid
 import parent_report_store
 import pesanan_dasar
 import peta_laporan_store
@@ -41,6 +42,7 @@ class DataOrangTua:
     purna: Optional[object] = None  # KeadaanPurna (janji terbit laporan) atau None: belum lunas / purna belum dipasang
     peta: Optional[dict] = None  # laporan Peta TERBIT (isi, catatan, diterbitkan) bila order lunas; selain itu None
     nominal_bayar: Optional[int] = None  # rupiah order Peta lunas (pesanan_order.rupiah); None bila belum lunas
+    kode_murid: Optional[str] = None  # kode murid permanen JM-XXX-XXX (K-C; bukan rahasia) atau None bila belum dibuat
 
 
 def _sekarang_baku() -> str:
@@ -211,4 +213,5 @@ def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, 
         purna=keadaan_purna(id_akun, siswa_id, status, sekarang),
         peta=peta_terbit(kon, siswa_id, status),
         nominal_bayar=nominal_lunas(id_akun, siswa_id, status),
+        kode_murid=kode_murid.ambil(kon, siswa_id),
     )
