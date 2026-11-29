@@ -71,7 +71,8 @@ def test_harian_kedaluwarsa_dan_ditolak_memakai_status_halaman_acc(belajar, db_k
     hp.tolak(belajar, tolak, ADMIN, "Nominal tidak sesuai", T_UNGGAH, bukti_dilihat=bukti["bukti_id"])
     baris, _ = S.baca(db_kelas, "2026-11-23T04:00:00")
     assert (_status(baris, lama), _status(baris, tolak)) == (S.S_BELUM_BAYAR, S.S_DITOLAK)
-    assert _status(S.baca(db_kelas, "2026-11-25T00:00:00")[0], lama) == S.S_KEDALUWARSA
+    # Batas bayar 72 jam sejak T0 (pesanan_dasar.KEDALUWARSA_JAM): kedaluwarsa setelah 2026-11-26T03:00.
+    assert _status(S.baca(db_kelas, "2026-11-26T04:00:00")[0], lama) == S.S_KEDALUWARSA
 
 
 def test_kelas_menunggu_lalu_lunas(belajar, db_kelas, kon_kelas):
