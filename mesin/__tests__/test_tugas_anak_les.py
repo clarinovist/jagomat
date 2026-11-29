@@ -17,6 +17,7 @@ import guru_catatan_dasar as catatan
 import guru_tugas_aturan as aturan
 import guru_tugas_dasar as dasar
 import guru_tugas_pertemuan as gtp
+import attachments
 import reports
 import student_pages
 import students
@@ -346,3 +347,60 @@ def test_sesi_bukan_tugas_tetap_alur_lama_saat_gerbang_menyala(tmp_path, monkeyp
         server.berhenti()
     assert 'value="selesai"' in kerja[1] and 'value="tinjau"' not in kerja[1]
     assert tinjau[0] == 200 and "Kirim ke" not in tinjau[1]
+
+
+def test_foto_jalur_ai_ditolak_untuk_sesi_tugas_saat_gerbang_menyala(tmp_path, monkeypatch, gerbang):
+    server = _server(tmp_path, monkeypatch)
+    dipanggil = []
+    monkeypatch.setattr(attachments, "proses_upload_murid", lambda *a, **k: dipanggil.append(1) or (None, "x"))
+    monkeypatch.setattr(attachments, "penegakan_foto", lambda: False)
+    try:
+        d = _siapkan(server)
+        acuan = _minta(server, "/murid/tidak-ada")
+        foto = _minta(server, f"/murid/foto/{d['sesi']}", {"foto": "bukan-gambar"})
+        with server.buka() as kon:
+            lampiran = kon.execute("SELECT COUNT(*) FROM lampiran WHERE sesi_id=?", (d["sesi"],)).fetchone()[0]
+    finally:
+        server.berhenti()
+    assert (foto[0], foto[1]) == (404, acuan[1])
+    assert dipanggil == [] and lampiran == 0
+
+
+def test_foto_sesi_tugas_saat_gerbang_mati_tetap_jalur_lama(tmp_path, monkeypatch):
+    server = _server(tmp_path, monkeypatch)
+    dipanggil = []
+    monkeypatch.setattr(attachments, "proses_upload_murid", lambda *a, **k: dipanggil.append(1) or (None, "x"))
+    monkeypatch.setattr(attachments, "penegakan_foto", lambda: False)
+    try:
+        d = _siapkan(server)
+        _minta(server, f"/murid/foto/{d['sesi']}", {"foto": "bukan-gambar"})
+    finally:
+        server.berhenti()
+    assert dipanggil == [1]
+
+
+def test_kirim_tanpa_field_soal_tidak_mengubah_isian_tersimpan(tmp_path, monkeypatch, gerbang):
+    server = _server(tmp_path, monkeypatch)
+    try:
+        d = _siapkan(server)
+        sesi = d["sesi"]
+        with server.buka() as kon:
+            ssid = database.isi_sesi(kon, sesi)[0]["sesi_soal_id"]
+        kerja = _minta(server, f"/murid/kerjakan/{sesi}")
+        revisi = re.search(r'name="revisi_pekerjaan" value="([0-9]+)"', kerja[1]).group(1)
+        tinjau = _minta(server, f"/murid/kerjakan/{sesi}", {
+            "aksi": "tinjau", "flow_kosong": "1", "revisi_pekerjaan": revisi, f"jwb_{ssid}": "12",
+            f"pilih_{ssid}": CARA, f"cara_{ssid}": "dihitung", f"restate_{ssid}": "mencari jumlah",
+            f"blm_{ssid}": "on", f"hadir_blm_{ssid}": "1"})
+        with server.buka() as kon:
+            sebelum = dict(kon.execute("SELECT jawaban, cara, restatement, belum_pernah FROM jawaban "
+                                       "WHERE sesi_soal_id=?", (ssid,)).fetchone())
+        revisi2 = re.search(r'name="revisi_pekerjaan" value="([0-9]+)"', tinjau[1]).group(1)
+        _minta(server, f"/murid/kerjakan/{sesi}", {"aksi": "selesai", "flow_kosong": "1", "revisi_pekerjaan": revisi2})
+        with server.buka() as kon:
+            sesudah = dict(kon.execute("SELECT jawaban, cara, restatement, belum_pernah FROM jawaban "
+                                       "WHERE sesi_soal_id=?", (ssid,)).fetchone())
+    finally:
+        server.berhenti()
+    assert sebelum["belum_pernah"] and sebelum["restatement"] == "mencari jumlah" and sebelum["jawaban"] == "12"
+    assert sesudah == sebelum

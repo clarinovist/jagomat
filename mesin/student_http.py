@@ -375,7 +375,8 @@ def _post_foto(penangan, jalur: str) -> None:
         siswa_id = students.siswa_dari_akun(kon, kredensial[0])
         if siswa_id is None or not students.sesi_murid(
             kon, siswa_id, sesi_id
-        ):
+        ) or _tugas_aktif(siswa_id, sesi_id):
+            # Sesi tugas guru: foto TIDAK lewat jalur ini (berujung AI vision); foto tugas tanpa AI menyusul (1c).
             penangan._kirim(
                 _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
             )
