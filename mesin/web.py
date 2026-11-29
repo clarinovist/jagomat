@@ -134,6 +134,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/jadwal-tetap", "guru"),  # Usulan jadwal tetap (exact): gerbang mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid", "guru"),  # Murid saya (exact, baca-saja): sakelar mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid/", "guru"),  # Profil murid `/guru/murid/<order>`: bukan murid guru ini = 404 identik
+    ("/guru/catatan-akhir/", "guru"),  # Catatan akhir paket (K-F): bukan muridnya / paket belum selesai = 404 identik
     # Funnel Fase 2b (setelah palang sandi). `/cek-kemampuan` exact di atas tetap publik;
     # dua rute ini exact, bukan prefix. Sakelar mati: 200 "belum dibuka" (GET).
     ("/cek-kemampuan/mulai", "guru"),
@@ -218,6 +219,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
     ("/guru/izin", "guru"),  # POST ajukan izin guru (exact): guard asal + token; sakelar izin mati / selain guru = 404 identik
     ("/guru/izin/batal", "guru"),  # POST batal izin milik sendiri (exact): token per izin; milik lain = 404 identik
+    ("/guru/catatan-akhir/", "guru"),  # POST catatan akhir paket: token per order; bukan muridnya = 404 identik
     ("/guru/kelas/", "guru"),  # POST tambah anak dengan kode (`/guru/kelas/<klp_id>/tautan`): guard asal + token; selain pemilik = 404 identik
     # Funnel Fase 2b: sakelar mati = tak berefek, 404 rute tak dikenal.
     ("/cek-kemampuan/mulai", "guru"),
@@ -884,6 +886,9 @@ class Penangan(BaseHTTPRequestHandler):
         import guru_murid_http  # Murid saya + profil murid (peran guru); sakelar mati / bukan muridnya = 404 identik
         if guru_murid_http.tangani_get(self, jalur):
             return
+        import guru_catatan_akhir_http  # Catatan akhir paket (K-F); sakelar mati / bukan muridnya = 404 identik
+        if guru_catatan_akhir_http.tangani_get(self, jalur):
+            return
         import guru_jadwal_tetap_http  # Usulan jadwal tetap (peran guru); gerbang mati / selain guru = 404 identik
         if guru_jadwal_tetap_http.tangani_get(self, jalur):
             return
@@ -1056,6 +1061,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_izin_http  # POST ajukan/batal izin guru; setelah _lolos_sandi dan guard asal
         if guru_izin_http.tangani_post(self, jalur):
+            return
+        import guru_catatan_akhir_http  # POST catatan akhir paket (K-F); setelah _lolos_sandi dan guard asal
+        if guru_catatan_akhir_http.tangani_post(self, jalur):
             return
         import guru_tautan_http  # POST tambah anak dengan kode; setelah _lolos_sandi dan guard asal
         if guru_tautan_http.tangani_post(self, jalur):

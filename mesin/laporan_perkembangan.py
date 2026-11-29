@@ -1,7 +1,8 @@
 """Kartu "Laporan Perkembangan" di halaman orang tua (Fase 2): cek pertama vs cek ulang setelah paket + ringkasan paket.
 
-Data hanya dari `cek_ulang.laporan` (skor, kategori, ringkasan nama materi kedua cek, snapshot paket). Seksi yang belum
-punya data nyata (perilaku belajar, aspek berpikir, catatan guru) sengaja tidak dirender. Tanpa kunci, jawaban, malrule,
+Data dari `cek_ulang.laporan` (skor, kategori, ringkasan nama materi kedua cek, snapshot paket). Sejak Fase 7 (sakelar
+`laporan_lengkap_aktif`) kunci `lengkap` dari `laporan_perkembangan_data` menambah halaman 2 cetak: riwayat skor semua
+cek, aspek berpikir (hanya bila kedua cek 20 soal), perilaku belajar, dan catatan guru akhir paket (bila sudah diisi). Tanpa kunci, jawaban, malrule,
 atau kode diagnosis. Tampil di `/murid/orang-tua` dan `/ortu/<token>` (keduanya halaman orang tua, PIN tirai berlaku di
 akun murid). Cetak = dialog cetak browser (CSS print), tanpa JS. Semua teks di-escape.
 """
@@ -21,7 +22,13 @@ GAYA = f"""
 .lp-skor b {{ display: block; font-size: {T.UKURAN_JUDUL_STITCH}; font-family: {T.FONT_HEADLINE}; }}
 .lp-skor .lp-akhir {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
 .lp-daftar {{ margin: {T.SP_2} 0; padding-left: 1.2rem; }}
-@media print {{ #{ID} {{ break-inside: avoid; }} }}
+.lp-riwayat {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; padding: 0; margin: {T.SP_2} 0; }}
+.lp-riwayat li {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR}; }}
+.lp-riwayat b {{ display: block; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
+.lp-tabel {{ width: 100%; border-collapse: collapse; margin: {T.SP_2} 0; }}
+.lp-tabel th, .lp-tabel td {{ text-align: left; padding: {T.SP_1} {T.SP_2}; border-bottom: 1px solid {T.BORDER_HALUS}; }}
+.lp-catatan {{ white-space: pre-line; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_BAIK_LATAR}; }}
+@media print {{ #{ID} {{ break-inside: avoid; }} .lp-hal2 {{ break-before: page; }} }}
 """
 
 
@@ -63,6 +70,53 @@ def _paket(paket: dict) -> str:
             + _daftar("Materi yang dilatih di les", list(paket["topik"])))
 
 
+def _riwayat(riwayat) -> str:
+    if len(riwayat) < 2:
+        return ""
+    butir = "".join(f'<li>{_e(r["label"])}<b>{int(r["skor"])}</b></li>' for r in riwayat)
+    return f'<h3 class="funnel-sub-judul-st">Riwayat skor semua cek</h3><ul class="lp-riwayat">{butir}</ul>'
+
+
+def _aspek(aspek) -> str:
+    if not aspek:
+        return ""
+    from peta_aspek import NAMA_TINGKAT
+    awal, akhir = aspek
+    baris = "".join(f'<tr><td>{_e(NAMA_TINGKAT.get(a["tingkat"], a["tingkat"]))}</td><td>{a["benar"]}/{a["total"]}</td>'
+                    f'<td>{b["benar"]}/{b["total"]}</td></tr>' for a, b in zip(awal, akhir) if a["total"] or b["total"])
+    return ('<h3 class="funnel-sub-judul-st">Aspek berpikir</h3><table class="lp-tabel"><thead><tr><th>Aspek</th>'
+            f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>')
+
+
+def _perilaku(perilaku) -> str:
+    if not perilaku:
+        return ""
+    awal, akhir = perilaku
+
+    def _rata(p) -> str:
+        return "-" if p["rata_detik"] is None else "%d detik" % p["rata_detik"]
+    baris = (f'<tr><td>Soal dilewati</td><td>{awal["dilewati"]}</td><td>{akhir["dilewati"]}</td></tr>'
+             f'<tr><td>Rata-rata waktu per soal</td><td>{_rata(awal)}</td><td>{_rata(akhir)}</td></tr>'
+             f'<tr><td>Jawaban terburu-buru</td><td>{awal["cepat"]}</td><td>{akhir["cepat"]}</td></tr>')
+    return ('<h3 class="funnel-sub-judul-st">Perilaku belajar saat cek</h3><table class="lp-tabel"><thead><tr><th></th>'
+            f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>')
+
+
+def _catatan(catatan) -> str:
+    if not catatan:
+        return ""
+    return f'<h3 class="funnel-sub-judul-st">Catatan guru</h3><p class="lp-catatan">{_e(catatan["teks"])}</p>'
+
+
+def _lengkap(lengkap: Optional[dict]) -> str:
+    """Halaman 2 cetak (Fase 7): riwayat skor, aspek berpikir, perilaku, catatan guru. Kosong bila tidak ada data."""
+    if not lengkap:
+        return ""
+    isi = _riwayat(lengkap["riwayat"]) + _aspek(lengkap["aspek"]) + _perilaku(lengkap["perilaku"]) + \
+        _catatan(lengkap["catatan"])
+    return f'<div class="lp-hal2">{isi}</div>' if isi else ""
+
+
 def kartu_html(data: Optional[dict], nama_anak: str) -> str:
     """Kartu laporan, atau "" bila belum ada cek ulang berskor."""
     if data is None:
@@ -81,4 +135,5 @@ def kartu_html(data: Optional[dict], nama_anak: str) -> str:
             + _daftar("Sudah kuat", materi["kuat"])
             + _paket(data["paket"])
             + _daftar("Urutan belajar berikutnya", berikut)
+            + _lengkap(data.get("lengkap"))
             + '<p class="ortu-catatan-st">Simpan atau cetak laporan ini lewat menu cetak browser.</p></section>')

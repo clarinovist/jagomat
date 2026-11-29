@@ -187,3 +187,13 @@ def test_admin_tutup_permintaan_ganti_paket(siap, admin, monkeypatch):
     data = _token(admin, "penempatan_ganti_paket", {"target_id": pid, "target_revisi": "selesai"})
     assert minta_admin(siap, PENEMPATAN + "?aksi=ganti_paket", admin, data)[0] == 303
     assert ganti_paket.ditahan(akun, 1) is False
+
+
+def test_catatan_akhir_paket_belum_selesai_atau_guru_lain_404(siap, monkeypatch):
+    import guru_catatan_akhir_http
+    monkeypatch.setattr(guru_catatan_akhir_http, "aktif", lambda: True)
+    oid = _ditempatkan_ke_guru_b()
+    acuan_b = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_B)[:2]
+    acuan_a = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_A)[:2]
+    assert minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)[:2] == acuan_b   # 8 pertemuan belum lewat
+    assert minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_A)[:2] == acuan_a

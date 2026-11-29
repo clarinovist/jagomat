@@ -117,6 +117,11 @@ def _tampilan_berlangsung(pertemuan: dict, nama: dict, sudah: Set[Tuple[str, str
             "tercatat": (pertemuan["kunci"], pertemuan["mulai"]) in sudah, "id_pertemuan": pertemuan["id"]}
 
 
+def _perlu_catatan_akhir(guru_id: str, kini: str) -> str:
+    import guru_catatan_akhir_http
+    return guru_catatan_akhir_http.bagian_jadwal(guru_id, kini)
+
+
 def _profil_murid_aktif() -> bool:
     import guru_murid_http
     return guru_murid_http.aktif()
@@ -133,7 +138,7 @@ def _halaman_jadwal(penangan, principal) -> None:
     penangan._kirim_privat(halaman.halaman_jadwal(
         _ident(principal), tampilan, tampilan_berlangsung,
         tugas_aktif=tugas_aturan.guru_tugas_aktif(), tetap_aktif=tetap_aturan.guru_jadwal_tetap_aktif(),
-        murid_aktif=_profil_murid_aktif()))
+        murid_aktif=_profil_murid_aktif(), perlu_html=_perlu_catatan_akhir(principal.id_akun, kini)))
 
 
 def _halaman_kelas(penangan, principal) -> None:
