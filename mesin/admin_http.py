@@ -554,6 +554,9 @@ def tangani_get(penangan, jalur):
         return True
     if jadwal_admin_http.tangani_get(penangan, jalur):
         return True
+    import ruang_guru_admin_http
+    if ruang_guru_admin_http.tangani_get(penangan, jalur):
+        return True
     if jadwal_private_admin_http.tangani_get(penangan, jalur):
         return True
     if admin_jurnal_http.tangani_get(penangan, jalur):
@@ -1184,6 +1187,9 @@ def _tangani_post_admin(penangan, jalur):
     if kelas_admin_http.tangani_post(penangan, jalur):
         return True
     if jadwal_admin_http.tangani_post(penangan, jalur):
+        return True
+    import ruang_guru_admin_http
+    if ruang_guru_admin_http.tangani_post(penangan, jalur):
         return True
     if jadwal_private_admin_http.tangani_post(penangan, jalur):
         return True

@@ -43,6 +43,8 @@ COPY_HAPUS_TUNGGU = ("Hapus anak ini dari daftar tunggu? Orang tua harus masuk d
 COPY_TUNGGU_DITEMPATKAN = "sudah ditempatkan"
 COPY_TUNGGU_ANTRE = "menunggu kursi"
 RUTE_TETAP = "/admin/jadwal/tetap"
+RUTE_RUANG_GURU = "/admin/kelas/ruang-guru"
+COPY_TAUTAN_RUANG_GURU = "Ruang kelas Private per guru (tautan Zoom/Meet)"
 KUNCI_LUAR_JAM = "luar_jam"
 STRIP = "—"
 COPY_TANPA_KELOMPOK = "Belum ada kelompok Mini Class. Buat kelompok dulu di halaman antrean."
@@ -120,6 +122,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, ta
     tabel = vp._tabel("Kelompok", ("Nama", "Tautan", "Guru", "Terisi", "Pertemuan berikut", "Peringatan"),
                       baris, COPY_KOSONG)
     tautan = '<p><a class="admin-tautan" href="%s">%s</a></p>' % (pv.RUTE, _e(COPY_TAUTAN_PRIVATE))
+    tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_RUANG_GURU, _e(COPY_TAUTAN_RUANG_GURU))
     if tautan_tetap:
         tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_TETAP, _e(COPY_TAUTAN_TETAP))
     return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p>%s%s%s</section>'

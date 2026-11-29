@@ -131,6 +131,10 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         penangan._kirim(isi)
         return
 
+    if jalur == "/murid/kelas/masuk":
+        _get_masuk_kelas(penangan, _id_akun(kredensial[0]), siswa_id)
+        return
+
     if len(bagian) == 5 and bagian[2] == "tugas":
         _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4])
         return
@@ -183,6 +187,46 @@ def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:
 def _alihkan(penangan, tujuan: str) -> None:
     penangan.send_response(303)
     penangan.send_header("Location", tujuan)
+    penangan.send_header("Content-Length", "0")
+    penangan.end_headers()
+
+
+TEKS_KELAS_BELUM = ("<h1>Kelas belum bisa dimasuki</h1><p>Tombol Masuk kelas aktif 10 menit sebelum les "
+                    "dimulai sampai les selesai. Kalau sudah waktunya tetapi masih begini, kabari Ayah/Bunda.</p>"
+                    '<p><a href="/murid">Kembali ke beranda</a></p>')
+
+
+def _get_masuk_kelas(penangan, akun_id, siswa_id: int) -> None:
+    """GET /murid/kelas/masuk: 303 ke tautan meeting hanya dalam jendela waktu; selain itu halaman netral tanpa tautan.
+
+    Gerbang tugas guru atau sakelar paket mati = 404 identik. Anak, akun, dan pertemuan hanya dari sesi murid.
+    """
+    import admin_store
+    import admin_store_core
+    import guru_tugas_aturan
+    import jadwal_store
+    import masuk_kelas
+    import paket_belajar_gate
+    import pesanan_alur
+    import sqlite3
+
+    if not guru_tugas_aturan.guru_tugas_aktif() or not paket_belajar_gate.aktif():
+        penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+        return
+    tujuan = None
+    if akun_id is not None:
+        try:
+            with jadwal_store.buka(admin_store.BAWAAN) as kon:
+                tujuan = masuk_kelas.tujuan(kon, akun_id, siswa_id, pesanan_alur.waktu_sekarang())
+        except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError):
+            tujuan = None
+    if tujuan is None:
+        penangan._kirim(_halaman("Kelas belum bisa dimasuki", TEKS_KELAS_BELUM))
+        return
+    penangan.send_response(303)
+    penangan.send_header("Location", tujuan)
+    penangan.send_header("Cache-Control", "no-store")
+    penangan.send_header("Referrer-Policy", "no-referrer")
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()
 

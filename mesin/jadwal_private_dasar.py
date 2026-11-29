@@ -128,7 +128,23 @@ _DDL_TUNGGU = (
 # ekstra tidak terbaca olehnya. Berkas tanpa tabel baru tetap terbaca lewat `ada_tabel`.
 # APPEND-ONLY: grup yang sudah dirilis JANGAN diedit. IF NOT EXISTS berarti perubahan pada grup lama tidak pernah
 # sampai ke berkas yang sudah ada; fitur baru menambah grup sendiri di akhir tuple ini.
-DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU)
+# Ruang kelas tetap per guru untuk Private (keputusan Pemilik O2, 29 Nov 2026): satu tautan Zoom/Meet per guru, diisi
+# admin. Append-only: baris terbaru per guru yang berlaku; `tautan` NULL = dikosongkan. Tanpa data anak.
+_DDL_RUANG_GURU = (
+    "CREATE TABLE IF NOT EXISTS ruang_guru (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    guru_id TEXT NOT NULL CHECK(length(guru_id)=37 AND substr(guru_id,1,5)='akun_'),\n"
+    "    tautan TEXT CHECK(tautan IS NULL OR length(tautan) BETWEEN 1 AND 200),\n"
+    "    dibuat TEXT NOT NULL,\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64)\n"
+    ")",
+    "CREATE INDEX IF NOT EXISTS ruang_guru_terbaru ON ruang_guru(guru_id, id)",
+    "CREATE TRIGGER IF NOT EXISTS ruang_guru_tolak_ubah BEFORE UPDATE ON ruang_guru\n"
+    "BEGIN SELECT RAISE(ABORT, 'ruang guru hanya boleh ditambah'); END",
+    "CREATE TRIGGER IF NOT EXISTS ruang_guru_tolak_hapus BEFORE DELETE ON ruang_guru\n"
+    "BEGIN SELECT RAISE(ABORT, 'ruang guru hanya boleh ditambah'); END",
+)
+DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU)
 
 
 class GalatJadwalPrivate(Exception):

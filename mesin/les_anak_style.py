@@ -30,6 +30,7 @@ GAYA_KARTU = f"""
   background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; border: 0; border-radius: {T.RADIUS_PIL};
   box-shadow: 0 4px 0 {T.AKSEN_KORAL_TEPI}; cursor: pointer; }}
 .la-tombol:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
+.la-tombol.mati {{ background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; box-shadow: none; cursor: not-allowed; }}
 .la-tombol.sekunder {{ background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 2px solid {T.BORDER_KONTROL};
   box-shadow: none; }}
 .la-titik-baris {{ display: grid; grid-template-columns: repeat(8, 1fr); gap: {T.SP_1}; margin: 0; padding: 0;
