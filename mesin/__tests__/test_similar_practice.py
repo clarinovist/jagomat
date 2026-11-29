@@ -244,6 +244,7 @@ def test_orchestrasi_lintas_topik_level_dan_seed(db, monkeypatch):
     """Paket lama memilih template nyata; sesi dasar tidak melewati guard selevel."""
     monkeypatch.setenv('OSN_MATERI_DASAR', '1')
     monkeypatch.setenv('OSN_BILANGAN_SEKOLAH', '1')
+    monkeypatch.setenv('OSN_CEK_BLUEPRINT', '1')
     kombinasi = []
     for topik_id in topics.daftar_topik():
         if topik_id == "campuran":

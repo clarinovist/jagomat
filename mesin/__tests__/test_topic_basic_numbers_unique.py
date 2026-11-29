@@ -98,6 +98,7 @@ UNIK_PER_LEMBAR = frozenset({TOPIK, 'matematika-awal'})
 
 def test_flag_mati_mempertahankan_pemakaian_rng_lama(monkeypatch):
     monkeypatch.setenv('OSN_BILANGAN_SEKOLAH', '1')  # sapu semua topik terdaftar
+    monkeypatch.setenv('OSN_CEK_BLUEPRINT', '1')
     for nama in topics.daftar_topik():
         paket = topics.ambil(nama)
         # Domain kecil dan eksplisit memakai undian tanpa soal kembar; topik lain tetap jalur historis.

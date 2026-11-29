@@ -53,6 +53,8 @@ DATA_TOPIK = {
     TOPIK_AWAL: (SEMUA_AWAL, NAMA_AWAL, "P2", LEVEL_AWAL),
 }
 SEMUA_TOPIK_MANUAL = tuple(DATA_TOPIK)
+# Topik manual-saja lain yang palangnya diuji di berkasnya sendiri (cek-blueprint: test_cek_blueprint).
+TOPIK_MANUAL_LAIN = ("cek-blueprint",)
 # Topik yang grup auditnya WAJIB ada di `mastery_catalog.KELOMPOK` (dibaca dari
 # `kurikulum_katalog.KATALOG`); kedua topik manual-saja sudah terdaftar di katalog.
 GRUP_AUDIT_WAJIB = frozenset({TOPIK, TOPIK_AWAL})
@@ -222,9 +224,9 @@ def test_tidak_bocor_override_service(tmp_path, topik):
 
 def test_hanya_topik_ini_yang_manual_saja_dan_atribut_default_salah():
     punya = {t for t in topics.daftar_topik() if topics.ambil(t).hanya_manual}
-    assert punya == set(SEMUA_TOPIK_MANUAL)
+    assert punya == set(SEMUA_TOPIK_MANUAL) | set(TOPIK_MANUAL_LAIN)
     assert topics.daftar_topik_siklus() == [
-        t for t in topics.daftar_topik() if t not in ("campuran", *SEMUA_TOPIK_MANUAL)]
+        t for t in topics.daftar_topik() if t not in ("campuran", *SEMUA_TOPIK_MANUAL, *TOPIK_MANUAL_LAIN)]
     assert all(topics.template_hanya_manual(tid) is True for tid in SEMUA_GABUNGAN)
     assert set(topics.ambil(TOPIK).templates) == set(SEMUA)
     assert set(topics.ambil(TOPIK_AWAL).templates) == set(SEMUA_AWAL)
@@ -289,7 +291,7 @@ def test_pembaca_histori_dan_inventaris_tetap_mengenal(topik_manual):
 def test_topik_manual_saja_tetap_menyaring_remedial_dasar_tidak_berubah():
     # Topik lain tidak terdampak atribut baru.
     for t in topics.daftar_topik():
-        if t not in ("campuran", *SEMUA_TOPIK_MANUAL):
+        if t not in ("campuran", *SEMUA_TOPIK_MANUAL, *TOPIK_MANUAL_LAIN):
             assert topics.ambil(t).hanya_manual is False, t
 
 

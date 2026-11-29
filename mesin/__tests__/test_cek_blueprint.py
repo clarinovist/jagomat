@@ -256,6 +256,16 @@ def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
 
 # --- isi kelas 5 (disetujui Pemilik 29 Nov 2026) -----------------------------
 
+def test_p5_lembar_blueprint_kelas_5_selalu_tersusun(hidup):
+    # buat_sesi menolak cek ("Cek gagal disusun") bila PG atau urutan gagal: anak tidak bisa mulai.
+    import cek_sesi_blueprint
+
+    paket, _id, level = cek_sesi_blueprint.paket_blueprint(5)
+    for seed in range(300):
+        lembar = buat_lembar_pilihan(seed, level=level, topik=paket)
+        assert tuple(s.template_id for s in lembar.soal) == cek_materi.urutan_template(5), seed
+
+
 def _nilai_pilihan(teks):
     """Nilai angka satu opsi: pecahan "a/b", persen "25%", atau desimal berkoma."""
     if teks.endswith("%"):
