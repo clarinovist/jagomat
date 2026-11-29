@@ -133,6 +133,17 @@ def test_terkirim_skor_bintang_dan_nomor_belum_tepat(db):
     assert item["bintang"] == 2
 
 
+def test_bintang_mengikuti_ambang_pengaturan_les_admin(db, monkeypatch):
+    monkeypatch.setattr(tab, "ambang_bintang", lambda: (0.7, 0.5))   # 3/4 = 75% -> tiga bintang
+    with database.buka(db) as kon:
+        siswa = _siswa(kon)
+        sesi = _sesi(kon, siswa)
+        _tugas(sesi, siswa)
+        _jawab(kon, siswa, sesi, benar=(1, 2, 4), salah=(3,))
+        _kirim(kon, sesi)
+        assert tab.tugas_satu(kon, siswa, sesi)["bintang"] == 3
+
+
 def test_jawaban_tanpa_cara_tidak_terhitung_benar_dan_diingatkan_di_kirim(db):
     with database.buka(db) as kon:
         siswa = _siswa(kon)

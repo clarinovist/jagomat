@@ -37,10 +37,16 @@ def _waktu(baku: str) -> datetime:
     return datetime.strptime(baku, jd.FORMAT_BAKU)
 
 
-def keadaan(mulai: str, menit: int, kini: str) -> KeadaanMasuk:
-    """Keadaan tombol untuk satu pertemuan yang belum selesai. Murni (tanpa DB/jam)."""
+def menit_buka() -> int:
+    """Menit sebelum mulai tombol aktif, dari Pengaturan les admin (bawaan MENIT_BUKA_SEBELUM)."""
+    import pengaturan_les
+    return int(pengaturan_les.nilai("menit_buka_kelas"))
+
+
+def keadaan(mulai: str, menit: int, kini: str, buka_sebelum: int = MENIT_BUKA_SEBELUM) -> KeadaanMasuk:
+    """Keadaan tombol untuk satu pertemuan yang belum selesai. Murni (tanpa DB/jam); `buka_sebelum` dari pemanggil."""
     t_mulai, t_kini = _waktu(mulai), _waktu(kini)
-    buka = t_mulai - timedelta(minutes=MENIT_BUKA_SEBELUM)
+    buka = t_mulai - timedelta(minutes=int(buka_sebelum))
     selesai = t_mulai + timedelta(minutes=int(menit))
     buka_baku = buka.strftime(jd.FORMAT_BAKU)
     if t_kini < buka or t_kini >= selesai:
@@ -77,7 +83,7 @@ def _tautan_tujuan(kon, penempatan: dict) -> Optional[str]:
 def tujuan(kon_jadwal, akun_id: str, siswa_id: int, kini: str) -> Optional[str]:
     """Tautan meeting bila anak ini punya pertemuan yang jendelanya sedang buka dan tautannya sah; selain itu None."""
     sesi = baca.sesi_berikutnya_murid(kon_jadwal, akun_id, siswa_id, kini)
-    if sesi is None or keadaan(sesi["mulai"], sesi["menit"], kini).status != STATUS_BUKA:
+    if sesi is None or keadaan(sesi["mulai"], sesi["menit"], kini, menit_buka()).status != STATUS_BUKA:
         return None
     penempatan = baca.penempatan_terbaru(kon_jadwal, akun_id, siswa_id, kini)
     return None if penempatan is None else _tautan_tujuan(kon_jadwal, penempatan)

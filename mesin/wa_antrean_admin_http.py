@@ -39,8 +39,8 @@ SECTION = "kelas_belajar"
 JUDUL = "Pesan WhatsApp"
 SUBJUDUL = "Pesan siap kirim untuk orang tua. Buka WhatsApp, kirim, lalu tandai terkirim."
 COPY_PETUNJUK = ("Daftar ini disusun otomatis dari pendaftaran, catatan les, tagihan, dan paket selesai "
-                 f"({wa_antrean.JENDELA_HARI} hari terakhir). Server tidak mengirim apa pun: pesan baru terkirim setelah "
-                 "Anda menekan Kirim di WhatsApp.")
+                 "({hari} hari terakhir, bisa diubah di Pengaturan les). Server tidak mengirim apa pun: pesan baru "
+                 "terkirim setelah Anda menekan Kirim di WhatsApp.")
 COPY_KOSONG = "Tidak ada pesan yang menunggu."
 COPY_TANPA_WA = "Nomor WhatsApp orang tua belum ada."
 COPY_TANPA_TAUTAN = "Tautan orang tua belum dibuat. Buat dulu di menu Tautan orang tua."
@@ -94,7 +94,8 @@ def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, objec
 def halaman(daftar: List[dict], token: Mapping[str, object], templat: Mapping[str, str] = None,
             token_templat: Mapping[str, object] = None) -> str:
     baris = "".join(_baris(i, token.get(i["kunci"])) for i in daftar)
-    return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p></section>'
+    petunjuk = COPY_PETUNJUK.format(hari=wa_antrean.jendela_hari())
+    return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(petunjuk)}</p></section>'
             + vp._tabel(JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG)
             + bagian_templat(templat or wa_antrean.TEMPLAT, token_templat or {}))
 

@@ -27,6 +27,13 @@ SYARAT = {lencana_anak.RAJIN: "Hadir dan kirim tugas di semua pertemuan satu pak
           lencana_anak.TEPAT_WAKTU: "Kirim semua tugas satu paket sebelum tenggat."}
 
 
+def nama(kode: str) -> str:
+    """Nama lencana dari Pengaturan les admin; bawaan NAMA."""
+    import pengaturan_les
+    kunci = {lencana_anak.RAJIN: "nama_lencana_rajin", lencana_anak.TEPAT_WAKTU: "nama_lencana_tepat"}.get(kode)
+    return NAMA[kode] if kunci is None else str(pengaturan_les.nilai(kunci))
+
+
 def _utc_baku(teks: str) -> datetime:
     return datetime.strptime(teks, pertemuan.FORMAT_WAKTU)
 

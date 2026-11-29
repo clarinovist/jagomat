@@ -107,7 +107,7 @@ def kartu_les_html(sesi: dict, nama_guru: Optional[str], *, masuk=None, ada_taut
 
 def _kartu_les_dari_db(kon, akun_id: str, siswa_id: int, sesi: dict, kini: str) -> str:
     import masuk_kelas
-    masuk = masuk_kelas.keadaan(sesi["mulai"], sesi["menit"], kini)
+    masuk = masuk_kelas.keadaan(sesi["mulai"], sesi["menit"], kini, masuk_kelas.menit_buka())
     ada = masuk.status == masuk_kelas.STATUS_BUKA and masuk_kelas.tujuan(kon, akun_id, siswa_id, kini) is not None
     return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]), masuk=masuk, ada_tautan=ada)
 

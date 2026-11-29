@@ -41,7 +41,7 @@ def _lencana(nilai: dict, koleksi: dict) -> str:
         kali = koleksi.get(kode, 0)
         total = f' · sudah {kali} kali' if kali > 1 else ""
         baris.append(f'<li class="{"" if dapat else "belum"}"><span class="ikon" aria-hidden="true">'
-                     f'{pk.LENCANA_SIMBOL if dapat else "○"}</span><span><b>{html.escape(lencana_les.NAMA[kode])}</b>'
+                     f'{pk.LENCANA_SIMBOL if dapat else "○"}</span><span><b>{html.escape(lencana_les.nama(kode))}</b>'
                      f'<br><span class="la-redup">{html.escape(status)}{total}. '
                      f'{html.escape(lencana_les.SYARAT[kode])}</span></span></li>')
     return (f'<section class="la-panel" aria-labelledby="judul-lencana"><h2 id="judul-lencana">Lencana</h2>'

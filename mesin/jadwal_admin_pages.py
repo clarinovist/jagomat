@@ -46,6 +46,8 @@ RUTE_TETAP = "/admin/jadwal/tetap"
 RUTE_RUANG_GURU = "/admin/kelas/ruang-guru"
 COPY_TAUTAN_RUANG_GURU = "Ruang kelas Private per guru (tautan Zoom/Meet)"
 RUTE_PESAN_WA = "/admin/kelas/pesan-wa"
+RUTE_PENGATURAN_LES = "/admin/kelas/pengaturan-les"
+COPY_TAUTAN_PENGATURAN_LES = "Pengaturan les (sakelar fitur, bintang, Masuk kelas, lencana)"
 COPY_TAUTAN_PESAN_WA = "Pesan WhatsApp untuk orang tua"
 KUNCI_LUAR_JAM = "luar_jam"
 STRIP = "—"
@@ -125,6 +127,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, ta
                       baris, COPY_KOSONG)
     tautan = '<p><a class="admin-tautan" href="%s">%s</a></p>' % (pv.RUTE, _e(COPY_TAUTAN_PRIVATE))
     tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_RUANG_GURU, _e(COPY_TAUTAN_RUANG_GURU))
+    tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PENGATURAN_LES, _e(COPY_TAUTAN_PENGATURAN_LES))
     import wa_antrean_aturan
     if wa_antrean_aturan.aktif():
         tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PESAN_WA, _e(COPY_TAUTAN_PESAN_WA))

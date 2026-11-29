@@ -9,4 +9,8 @@ WA_ANTREAN_AKTIF = True
 
 
 def aktif() -> bool:
-    return WA_ANTREAN_AKTIF
+    """Konstanta kode DAN sakelar admin Pengaturan les."""
+    if not WA_ANTREAN_AKTIF:
+        return False
+    import pengaturan_les
+    return pengaturan_les.nilai("wa_antrean_aktif") is True

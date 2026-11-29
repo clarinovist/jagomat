@@ -1,0 +1,138 @@
+"""Pengaturan les admin: sakelar fitur + angka aturan (DB temp, data sintetis)."""
+from __future__ import annotations
+
+import pytest
+
+import admin_http
+import admin_security
+import auth
+import database
+import guru_tugas_aturan
+import lencana_les
+import masuk_kelas
+import pengaturan_les as pl
+import tugas_anak_baca as tab
+import wa_antrean
+import wa_antrean_aturan
+from admin_pesanan_kit import login_admin, minta_admin
+from cek_http_kit import AKUN_ADMIN
+from kelas_http_kit import buat_murid, jam, kidup, kmati, minta_mentah, server  # noqa: F401
+
+KINI = "2026-12-20T03:00:00"
+RUTE = "/admin/kelas/pengaturan-les"
+
+
+@pytest.fixture()
+def db(tmp_path, monkeypatch):
+    jalur = tmp_path / "belajar.db"
+    database.siapkan(jalur)
+    monkeypatch.setattr(database, "BAWAAN", jalur)
+    return jalur
+
+
+def _isian(**ubah):
+    dasar = {k: pl.ke_teks(d[1]) for k, d in pl.DEFINISI.items()}
+    return {**dasar, **ubah}
+
+
+def test_bawaan_tanpa_tabel_dan_tanpa_berkas(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "BAWAAN", tmp_path / "tidak-ada.db")
+    atur = pl.semua()
+    assert atur["guru_tugas_aktif"] is True and atur["bintang_tiga_persen"] == 85 and atur["menit_buka_kelas"] == 10
+    assert not (tmp_path / "tidak-ada.db").exists()
+
+
+def test_validasi_isian():
+    assert pl.ubah_nilai("guru_tugas_aktif", "0") is False and pl.ubah_nilai("jendela_wa_hari", " 7 ") == 7
+    for kunci, salah in (("guru_tugas_aktif", "ya"), ("jendela_wa_hari", "0"), ("jendela_wa_hari", "61"),
+                         ("menit_buka_kelas", "-1"), ("menit_buka_kelas", "1e1"), ("bintang_tiga_persen", "101"),
+                         ("nama_lencana_rajin", "ab"), ("nama_lencana_rajin", "<b>x</b>"), ("asing", "1")):
+        with pytest.raises(pl.PengaturanTidakSah):
+            pl.ubah_nilai(kunci, salah)
+
+
+def test_simpan_hanya_yang_berubah_append_only_dan_ambang_konsisten(db):
+    with database.buka(db) as kon:
+        assert pl.simpan(kon, _isian(), "akun_admin", KINI) == 0 and kon.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='pengaturan_les'").fetchone() is None
+        assert pl.simpan(kon, _isian(jendela_wa_hari="7", guru_tugas_aktif="0"), "akun_admin", KINI) == 2
+        assert pl.simpan(kon, _isian(jendela_wa_hari="7", guru_tugas_aktif="0"), "akun_admin", KINI) == 0
+        with pytest.raises(pl.PengaturanTidakSah):
+            pl.simpan(kon, _isian(bintang_dua_persen="90"), "akun_admin", KINI)
+        with pytest.raises(pl.PengaturanTidakSah):
+            pl.simpan(kon, {**_isian(), "asing": "1"}, "akun_admin", KINI)
+        assert kon.execute("SELECT COUNT(*) FROM pengaturan_les").fetchone()[0] == 2
+
+
+def test_nilai_tersimpan_rusak_kembali_ke_bawaan(db):
+    with database.buka(db) as kon:
+        kon.execute(pl.DDL)
+        kon.execute("INSERT INTO pengaturan_les (kunci, nilai, dibuat, oleh) VALUES ('menit_buka_kelas', '999', ?, 'x')",
+                    (KINI,))
+    assert pl.semua()["menit_buka_kelas"] == 10
+
+
+def test_pengaturan_dipakai_fitur(db):
+    with database.buka(db) as kon:
+        pl.simpan(kon, _isian(guru_tugas_aktif="0", wa_antrean_aktif="0", bintang_tiga_persen="90",
+                              bintang_dua_persen="50", menit_buka_kelas="15", jendela_wa_hari="3",
+                              nama_lencana_rajin="Bintang Kelas"), "akun_admin", KINI)
+    assert guru_tugas_aturan.guru_tugas_aktif() is False and wa_antrean_aturan.aktif() is False
+    assert tab.ambang_bintang() == (0.9, 0.5)
+    assert tab.jumlah_bintang(17, 20, tab.ambang_bintang()) == 2 and tab.jumlah_bintang(10, 20, tab.ambang_bintang()) == 2
+    assert masuk_kelas.menit_buka() == 15
+    assert masuk_kelas.keadaan("2026-12-20T03:15:00", 60, "2026-12-20T03:00:00", masuk_kelas.menit_buka()).status == "buka"
+    assert masuk_kelas.keadaan("2026-12-20T03:15:00", 60, "2026-12-20T03:00:00").status == "belum"
+    assert wa_antrean.jendela_hari() == 3 and wa_antrean._batas(KINI) == "2026-12-17T03:00:00"
+    assert lencana_les.nama("rajin") == "Bintang Kelas" and lencana_les.nama("tepat_waktu") == "Selalu Tepat Waktu"
+
+
+# --- HTTP admin ---------------------------------------------------------------------------------
+
+@pytest.fixture()
+def siap(kidup):  # noqa: F811
+    kidup.a = buat_murid(kidup, "murid-a", "Anak Alfa")
+    return kidup
+
+
+def _token(cookie, target="pengaturan"):
+    akun = auth.cari_akun(AKUN_ADMIN[0])
+    return {"csrf": admin_http._csrf(akun, cookie),
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", {"target_id": target})}
+
+
+def _jumlah():
+    with database.buka() as kon:
+        ada = kon.execute("SELECT 1 FROM sqlite_master WHERE name='pengaturan_les'").fetchone()
+        return kon.execute("SELECT COUNT(*) FROM pengaturan_les").fetchone()[0] if ada else 0
+
+
+def test_admin_mengubah_pengaturan_dan_mematikan_fitur_tanpa_rilis(siap):
+    cookie = login_admin(siap)
+    kode, isi, tajuk = minta_admin(siap, RUTE, cookie)
+    assert kode == 200 and "Pengaturan les" in isi and 'name="wa_antrean_aktif"' in isi
+    assert "no-store" in tajuk.get("Cache-Control", "")
+    assert minta_admin(siap, "/admin/kelas/pesan-wa", cookie)[0] == 200
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(wa_antrean_aktif="0")})
+    assert kode == 303 and _jumlah() == 1
+    acuan = minta_admin(siap, "/admin/tidak-ada-sama-sekali", cookie)
+    mati = minta_admin(siap, "/admin/kelas/pesan-wa", cookie)
+    assert mati[0] == 404 and mati[1] == acuan[1]
+    assert minta_admin(siap, RUTE, cookie)[0] == 200          # halaman pengaturan tetap bisa dibuka untuk menyalakan lagi
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(wa_antrean_aktif="1")})
+    assert kode == 303 and minta_admin(siap, "/admin/kelas/pesan-wa", cookie)[0] == 200
+
+
+def test_isian_buruk_tanpa_csrf_dan_bukan_admin_tanpa_tulis(siap):
+    cookie = login_admin(siap)
+    assert minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(jendela_wa_hari="99")})[0] == 400
+    assert minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(), "lain": "1"})[0] == 400
+    isian_kurang = _isian()
+    isian_kurang.pop("menit_buka_kelas")
+    assert minta_admin(siap, RUTE, cookie, {**_token(cookie), **isian_kurang})[0] == 400
+    assert minta_admin(siap, RUTE, cookie, {**_token(cookie, "lain"), **_isian(menit_buka_kelas="5")})[0] == 403
+    assert minta_admin(siap, RUTE, cookie, _isian(menit_buka_kelas="5"))[0] in (400, 403)
+    acuan = minta_mentah(siap, "/admin/tidak-ada-sama-sekali", siap.a.akun)
+    kode, isi, _ = minta_mentah(siap, RUTE, siap.a.akun)
+    assert (kode, isi) == (acuan[0], acuan[1])
+    assert _jumlah() == 0

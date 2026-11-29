@@ -78,12 +78,12 @@ def lencana_html(koleksi: Dict[str, int], nilai: Optional[dict], beruntun: int) 
     """Lencana permanen + progres "Tinggal N lagi" + beruntun tepat waktu + tautan Paket selesai. "" bila tak ada isi."""
     chip = "".join(
         f'<li class="la-lencana-chip"><span aria-hidden="true">{LENCANA_SIMBOL}</span> '
-        f'{html.escape(lencana_les.NAMA[kode])}{" ×" + str(koleksi[kode]) if koleksi[kode] > 1 else ""}</li>'
+        f'{html.escape(lencana_les.nama(kode))}{" ×" + str(koleksi[kode]) if koleksi[kode] > 1 else ""}</li>'
         for kode in lencana_anak.KODE_SAH if koleksi.get(kode))
     baris = [f'<ul class="la-lencana-baris" aria-label="Lencanamu">{chip}</ul>'] if chip else []
     if nilai is not None and nilai["rajin_mungkin"] and nilai["sisa_rajin"]:
         baris.append(f'<p class="la-redup">Tinggal {int(nilai["sisa_rajin"])} pertemuan lagi untuk lencana '
-                     f'<b>{lencana_les.NAMA[lencana_anak.RAJIN]}</b>.</p>')
+                     f'<b>{html.escape(lencana_les.nama(lencana_anak.RAJIN))}</b>.</p>')
     if beruntun >= 2:
         baris.append(f'<p class="la-redup">Tepat waktu {int(beruntun)} kali berturut-turut. Pertahankan!</p>')
     if nilai is not None and nilai["selesai"]:

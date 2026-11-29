@@ -49,8 +49,14 @@ TEMPLAT = {
 }
 
 
+def jendela_hari() -> int:
+    """Jendela antrean (hari) dari Pengaturan les admin; bawaan JENDELA_HARI."""
+    import pengaturan_les
+    return int(pengaturan_les.nilai("jendela_wa_hari"))
+
+
 def _batas(kini: str) -> str:
-    return (datetime.strptime(kini, FORMAT) - timedelta(days=JENDELA_HARI)).strftime(FORMAT)
+    return (datetime.strptime(kini, FORMAT) - timedelta(days=jendela_hari())).strftime(FORMAT)
 
 
 def _akun_anak(kon_belajar, siswa_id: int) -> Optional[str]:

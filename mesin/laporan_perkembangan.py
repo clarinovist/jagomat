@@ -57,7 +57,7 @@ def _paket(paket: dict) -> str:
         bagian.append(f'tugas dikirim {int(paket["tugas_terkirim"])} dari {int(paket["tugas"])}')
     bagian.append(f'{int(paket["bintang"])} bintang')
     teks = "; ".join(bagian) + "."
-    lencana = [lencana_les.NAMA[k] for k in paket["lencana"] if k in lencana_les.NAMA]
+    lencana = [lencana_les.nama(k) for k in paket["lencana"] if k in lencana_les.NAMA]
     baris_lencana = f'<p>Lencana: {_e(", ".join(lencana))}.</p>' if lencana else ""
     return (f'<h3 class="funnel-sub-judul-st">Selama paket</h3><p>{_e(teks)}</p>{baris_lencana}'
             + _daftar("Materi yang dilatih di les", list(paket["topik"])))

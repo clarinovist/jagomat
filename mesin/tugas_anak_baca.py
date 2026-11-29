@@ -39,14 +39,22 @@ _SQL_NOMOR_BELUM_TEPAT = (
 _SQL_WAKTU_KIRIM = "SELECT selesai FROM sesi WHERE id=? AND siswa_id=? AND dibatalkan IS NULL"
 
 
-def jumlah_bintang(benar: int, total: int) -> int:
-    """Bintang tugas terkirim: 3 bila >= 85% benar, 2 bila >= 60%, selain itu 1 (sudah mengirim tetap dihargai)."""
+def ambang_bintang() -> Tuple[float, float]:
+    """(tiga, dua) dari Pengaturan les admin; bawaan 0.85 dan 0.6."""
+    import pengaturan_les
+    atur = pengaturan_les.semua()
+    return atur["bintang_tiga_persen"] / 100, atur["bintang_dua_persen"] / 100
+
+
+def jumlah_bintang(benar: int, total: int, ambang: Optional[Tuple[float, float]] = None) -> int:
+    """Bintang tugas terkirim: 3 bila >= ambang tiga (bawaan 85%), 2 bila >= ambang dua (60%), selain itu 1."""
     if type(benar) is not int or type(total) is not int or total < 1 or not 0 <= benar <= total:
         raise ValueError("Skor tugas tidak sah.")
+    tiga, dua = (AMBANG_TIGA_BINTANG, AMBANG_DUA_BINTANG) if ambang is None else ambang
     rasio = benar / total
-    if rasio >= AMBANG_TIGA_BINTANG:
+    if rasio >= tiga:
         return 3
-    if rasio >= AMBANG_DUA_BINTANG:
+    if rasio >= dua:
         return 2
     return BINTANG_MIN_TERKIRIM
 
@@ -67,14 +75,14 @@ def _waktu_kirim(kon, siswa_id: int, sesi_id: int) -> Optional[str]:
     return None if baris is None else baris["selesai"]
 
 
-def _hasil_terkirim(kon, siswa_id: int, sesi_id: int, skor: dict) -> dict:
+def _hasil_terkirim(kon, siswa_id: int, sesi_id: int, skor: dict, ambang=None) -> dict:
     benar, total = skor["benar"], skor["total"]
-    bintang = jumlah_bintang(benar, total) if total >= 1 else 0
+    bintang = jumlah_bintang(benar, total, ambang) if total >= 1 else 0
     return {"benar": benar, "bintang": bintang, "belum_tepat": _nomor_belum_tepat(kon, siswa_id, sesi_id),
             "dikirim": _waktu_kirim(kon, siswa_id, sesi_id)}
 
 
-def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict]) -> dict:
+def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict], ambang=None) -> dict:
     sesi_id = tugas["sesi_id"]
     dijawab, jumlah = _progres(kon, siswa_id, sesi_id)
     item = {
@@ -87,7 +95,7 @@ def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict]) -
         "benar": None, "bintang": 0, "belum_tepat": (), "dikirim": None,
     }
     if skor["selesai"]:
-        item.update(_hasil_terkirim(kon, siswa_id, sesi_id, skor))
+        item.update(_hasil_terkirim(kon, siswa_id, sesi_id, skor, ambang))
     return item
 
 
@@ -105,7 +113,8 @@ def tugas_anak(kon_belajar, siswa_id: int, *, path_tugas=None, path_catatan=None
         return []
     skor = baca.skor_ringkas(kon_belajar, [(t["sesi_id"], siswa_id) for t in daftar])
     tautan = gtp.pertemuan_untuk_sesi(siswa_id, list(skor), path=path_catatan)
-    return [_item(kon_belajar, siswa_id, t, skor[t["sesi_id"]], tautan.get(t["sesi_id"]))
+    ambang = ambang_bintang()
+    return [_item(kon_belajar, siswa_id, t, skor[t["sesi_id"]], tautan.get(t["sesi_id"]), ambang)
             for t in daftar if t["sesi_id"] in skor]
 
 

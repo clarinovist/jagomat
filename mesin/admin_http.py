@@ -560,6 +560,9 @@ def tangani_get(penangan, jalur):
     import wa_antrean_admin_http
     if wa_antrean_admin_http.tangani_get(penangan, jalur):
         return True
+    import pengaturan_les_admin_http
+    if pengaturan_les_admin_http.tangani_get(penangan, jalur):
+        return True
     if jadwal_private_admin_http.tangani_get(penangan, jalur):
         return True
     if admin_jurnal_http.tangani_get(penangan, jalur):
@@ -1196,6 +1199,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     import wa_antrean_admin_http
     if wa_antrean_admin_http.tangani_post(penangan, jalur):
+        return True
+    import pengaturan_les_admin_http
+    if pengaturan_les_admin_http.tangani_post(penangan, jalur):
         return True
     if jadwal_private_admin_http.tangani_post(penangan, jalur):
         return True
