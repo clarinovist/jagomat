@@ -18,10 +18,13 @@ import guru_pertemuan_dasar as catatan
 import guru_pertemuan_ortu as ortu
 import guru_tugas_aturan as aturan
 import jadwal_store
+import lencana_anak
+import lencana_les
 import les_anak_style
 import les_anak_teks as teks
 import paket_belajar_gate
 import pesanan_alur
+import tugas_anak_baca as tab
 
 _log = logging.getLogger(__name__)
 GALAT_BACA = (admin_store_core.StoreBelumSiap, sqlite3.Error, catatan.GalatCatatan, ValueError, OSError)
@@ -67,7 +70,29 @@ def _ajakan(perjalanan: List[dict]) -> str:
     return f'<p class="la-ajak">{kalimat}</p>'
 
 
-def kartu_html(perjalanan: List[dict], tugas_per_ke: Dict[int, dict], *, gaya: bool = True) -> str:
+RUTE_PAKET_SELESAI = "/murid/paket-selesai"
+LENCANA_SIMBOL = "🏅"
+
+
+def lencana_html(koleksi: Dict[str, int], nilai: Optional[dict], beruntun: int) -> str:
+    """Lencana permanen + progres "Tinggal N lagi" + beruntun tepat waktu + tautan Paket selesai. "" bila tak ada isi."""
+    chip = "".join(
+        f'<li class="la-lencana-chip"><span aria-hidden="true">{LENCANA_SIMBOL}</span> '
+        f'{html.escape(lencana_les.NAMA[kode])}{" ×" + str(koleksi[kode]) if koleksi[kode] > 1 else ""}</li>'
+        for kode in lencana_anak.KODE_SAH if koleksi.get(kode))
+    baris = [f'<ul class="la-lencana-baris" aria-label="Lencanamu">{chip}</ul>'] if chip else []
+    if nilai is not None and nilai["rajin_mungkin"] and nilai["sisa_rajin"]:
+        baris.append(f'<p class="la-redup">Tinggal {int(nilai["sisa_rajin"])} pertemuan lagi untuk lencana '
+                     f'<b>{lencana_les.NAMA[lencana_anak.RAJIN]}</b>.</p>')
+    if beruntun >= 2:
+        baris.append(f'<p class="la-redup">Tepat waktu {int(beruntun)} kali berturut-turut. Pertahankan!</p>')
+    if nilai is not None and nilai["selesai"]:
+        baris.append(f'<p><a class="la-tombol" href="{RUTE_PAKET_SELESAI}">Paket selesai! Lihat hasilmu</a></p>')
+    return f'<div class="la-lencana">{"".join(baris)}</div>' if baris else ""
+
+
+def kartu_html(perjalanan: List[dict], tugas_per_ke: Dict[int, dict], *, gaya: bool = True,
+               tambahan: str = "") -> str:
     """`gaya` False bila kartu lain di beranda sudah menyisipkan `GAYA_KARTU` yang sama."""
     if not perjalanan:
         return ""
@@ -77,22 +102,48 @@ def kartu_html(perjalanan: List[dict], tugas_per_ke: Dict[int, dict], *, gaya: b
             f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
             f'<div class="murid-kepala-bagian-st"><h2 id="{ID_JUDUL}">{JUDUL}</h2></div>'
             f'<div class="st-kartu la-kartu"><ol class="la-titik-baris">{titik}</ol>'
-            f'{_ringkas(perjalanan, tugas_per_ke)}{_ajakan(perjalanan)}</div></section>')
+            f'{_ringkas(perjalanan, tugas_per_ke)}{_ajakan(perjalanan)}{tambahan}</div></section>')
 
 
-def _perjalanan(akun_id: str, siswa_id: int, kini: str) -> List[dict]:
+def paket_anak(akun_id: str, siswa_id: int, kini: str) -> Optional[dict]:
+    """Paket aktif terbaru anak (titik + id internal) dari DB jadwal, atau None."""
     with jadwal_store.buka(admin_store.BAWAAN) as kon:
-        return ortu.perjalanan_untuk_anak(kon, akun_id, siswa_id, kini)
+        return ortu.paket_untuk_anak(kon, akun_id, siswa_id, kini)
 
 
-def kartu_beranda_untuk(akun_id: Optional[str], siswa_id: int, tugas_per_ke: Dict[int, dict], *,
+def nilai_dan_beri(kon_belajar, siswa_id: int, paket: dict, daftar: List[dict], kini: str) -> dict:
+    """Nilai paket + catat lencana yang pantas (hanya bila paket selesai dan ada lencana). Galat tulis = dilewati."""
+    nilai = lencana_les.nilai_paket(paket["titik"], lencana_les.tugas_paket(daftar, paket["id_awal"]), kini)
+    if nilai["lencana"]:
+        try:
+            lencana_les.beri_lencana(kon_belajar, siswa_id, paket["order_id"], nilai)
+        except sqlite3.Error as galat:
+            _log.warning("lencana belum tercatat: %s", type(galat).__name__)
+    return nilai
+
+
+def _kartu_dari_db(kon_belajar, akun_id: str, siswa_id: int, daftar: List[dict], kini: str, gaya: bool) -> str:
+    paket = paket_anak(akun_id, siswa_id, kini)
+    if paket is None or not paket["titik"]:
+        return ""
+    nilai = nilai_dan_beri(kon_belajar, siswa_id, paket, daftar, kini)
+    tambahan = lencana_html(lencana_les.koleksi(kon_belajar, siswa_id), nilai, lencana_les.beruntun_tepat(daftar))
+    per_ke = tab.ringkas_per_pertemuan(daftar, paket["id_awal"])
+    return kartu_html(paket["titik"], per_ke, gaya=gaya, tambahan=tambahan)
+
+
+def kartu_beranda_untuk(akun_id: Optional[str], siswa_id: int, daftar: List[dict], kon_belajar, *,
                         sekarang: Optional[str] = None, gaya: bool = True) -> str:
-    """Kartu perjalanan; "" bila gerbang mati, akun warisan tanpa id, tanpa penempatan aktif, atau galat baca."""
+    """Kartu perjalanan + lencana; "" bila gerbang mati, akun warisan tanpa id, tanpa penempatan aktif, atau galat.
+
+    `daftar` = `tugas_anak_baca.tugas_anak` anak ini; `kon_belajar` = koneksi DB belajar rute `/murid` (lencana
+    dicatat di transaksinya). Gerbang mati = tidak membaca dan tidak menulis apa pun.
+    """
     if akun_id is None or not aturan.guru_tugas_aktif() or not paket_belajar_gate.aktif():
         return ""
     kini = pesanan_alur.waktu_sekarang() if sekarang is None else sekarang
     try:
-        return kartu_html(_perjalanan(akun_id, siswa_id, kini), tugas_per_ke, gaya=gaya)
+        return _kartu_dari_db(kon_belajar, akun_id, siswa_id, daftar, kini, gaya)
     except GALAT_BACA as galat:
         _log.warning("kartu perjalanan les dilewati: %s", type(galat).__name__)
         return ""

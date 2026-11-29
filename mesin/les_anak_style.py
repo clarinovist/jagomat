@@ -44,6 +44,10 @@ GAYA_KARTU = f"""
 .la-titik.izin b {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .la-ringkas {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; font-weight: 700; }}
 .la-ajak {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_INFO_LATAR}; color: {T.ANAK_INFO_TEKS}; }}
+.la-lencana {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
+.la-lencana-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.la-lencana-chip {{ font-weight: 800; color: {T.ANAK_PERHATIAN_TEKS}; background: {T.ANAK_PERHATIAN_LATAR};
+  padding: {T.SP_1} {T.SP_3}; border-radius: {T.RADIUS_PIL}; }}
 """
 
 GAYA_HALAMAN = GAYA_KARTU + f"""
@@ -66,4 +70,13 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
 .la-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; }}
 .la-aksi form {{ margin: 0; }}
+.la-angka {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.la-angka li {{ display: flex; flex-direction: column; align-items: center; padding: {T.SP_3}; text-align: center;
+  border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.la-angka b {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_JUDUL_STITCH}; }}
+.la-lencana-besar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.la-lencana-besar li {{ display: flex; gap: {T.SP_3}; align-items: center; padding: {T.SP_3};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
+.la-lencana-besar li.belum {{ opacity: .6; }}
+.la-lencana-besar .ikon {{ font-size: {T.UKURAN_JUDUL_STITCH}; }}
 """

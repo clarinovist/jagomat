@@ -39,8 +39,8 @@ def test_perjalanan_kosong_tanpa_kartu_dan_gaya_bisa_dilewati():
 
 def test_perjalanan_gerbang_mati_tanpa_baca(monkeypatch):
     monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
-    monkeypatch.setattr(perjalanan, "_perjalanan", lambda *a: (_ for _ in ()).throw(AssertionError("dibaca")))
-    assert perjalanan.kartu_beranda_untuk("akun_" + "a" * 32, 1, {}) == ""
+    monkeypatch.setattr(perjalanan, "paket_anak", lambda *a: (_ for _ in ()).throw(AssertionError("dibaca")))
+    assert perjalanan.kartu_beranda_untuk("akun_" + "a" * 32, 1, [], None) == ""
 
 
 def test_kartu_les_berikutnya_pertemuan_dari_delapan_tanpa_tautan():

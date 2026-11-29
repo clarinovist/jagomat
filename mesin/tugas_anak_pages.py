@@ -48,6 +48,9 @@ def _halaman(judul: str, isi: str, *, kembali: str, label_kembali: str) -> bytes
 </main></div></body></html>""".encode()
 
 
+bungkus_halaman = _halaman   # dipakai layar les anak lain (Paket selesai)
+
+
 # --- Kirim tugas ------------------------------------------------------------------------
 
 def _label_nomor(diisi: bool, ragu: bool) -> tuple:

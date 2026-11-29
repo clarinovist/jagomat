@@ -93,9 +93,9 @@ def _item_riwayat(baris, penempatan: dict, path_catatan) -> dict:
     return {"mulai": baris["mulai"], "hadir": hadir, "topik": topik}
 
 
-_SQL_SEMUA_KELOMPOK = ("SELECT ke, mulai FROM jadwal_pertemuan WHERE kelompok_id=? AND dibatalkan=0 "
+_SQL_SEMUA_KELOMPOK = ("SELECT ke, mulai, menit FROM jadwal_pertemuan WHERE kelompok_id=? AND dibatalkan=0 "
                        "AND mulai>=? ORDER BY ke ASC, id ASC")
-_SQL_SEMUA_ORDER = ("SELECT ke, mulai FROM jadwal_pertemuan WHERE order_id=? AND dibatalkan=0 "
+_SQL_SEMUA_ORDER = ("SELECT ke, mulai, menit FROM jadwal_pertemuan WHERE order_id=? AND dibatalkan=0 "
                     "AND mulai>=? ORDER BY ke ASC, id ASC")
 
 
@@ -110,8 +110,24 @@ def _titik_perjalanan(baris, penempatan: dict, waktu: str, path_catatan) -> dict
     sudah_mulai = baris["mulai"] <= waktu
     hadir, topik = (_keadaan_anak(penempatan["id_awal"], baris["ke"], baris["mulai"], penempatan["order_id"],
                                   path_catatan) if sudah_mulai else (None, None))
-    return {"ke": int(baris["ke"]), "mulai": baris["mulai"], "sudah_mulai": sudah_mulai, "hadir": hadir,
-            "topik": topik}
+    return {"ke": int(baris["ke"]), "mulai": baris["mulai"], "menit": int(baris["menit"]), "sudah_mulai": sudah_mulai,
+            "hadir": hadir, "topik": topik}
+
+
+def paket_untuk_anak(kon_jadwal, akun_id: str, siswa_id: int, kini, *, path_catatan=None) -> Optional[dict]:
+    """Paket aktif terbaru anak ini: `{"order_id", "id_awal", "titik"}` (titik = item `perjalanan_untuk_anak`), atau None.
+
+    `order_id` dan `id_awal` hanya untuk kunci internal (lencana, saringan tugas paket); tidak untuk dirender ke anak.
+    """
+    d.periksa_koneksi(kon_jadwal)
+    d.periksa_akun_id(akun_id)
+    kd.periksa_siswa_id(siswa_id)
+    waktu = kd.ke_baku(kini)
+    penempatan = _penempatan_aktif(kon_jadwal, akun_id, siswa_id, waktu)
+    if penempatan is None:
+        return None
+    titik = [_titik_perjalanan(b, penempatan, waktu, path_catatan) for b in _pertemuan_semua(kon_jadwal, penempatan)]
+    return {"order_id": penempatan["order_id"], "id_awal": penempatan["id_awal"], "titik": titik}
 
 
 def perjalanan_untuk_anak(kon_jadwal, akun_id: str, siswa_id: int, kini, *, path_catatan=None) -> List[dict]:
@@ -121,14 +137,8 @@ def perjalanan_untuk_anak(kon_jadwal, akun_id: str, siswa_id: int, kini, *, path
     atau None). Pertemuan yang belum mulai tidak membaca catatan. Tanpa penempatan aktif hasilnya [].
     `akun_id` dan `siswa_id` harus dari sesi murid; `kini` disuntik pemanggil. Galat DB jadwal dibiarkan naik.
     """
-    d.periksa_koneksi(kon_jadwal)
-    d.periksa_akun_id(akun_id)
-    kd.periksa_siswa_id(siswa_id)
-    waktu = kd.ke_baku(kini)
-    penempatan = _penempatan_aktif(kon_jadwal, akun_id, siswa_id, waktu)
-    if penempatan is None:
-        return []
-    return [_titik_perjalanan(b, penempatan, waktu, path_catatan) for b in _pertemuan_semua(kon_jadwal, penempatan)]
+    paket = paket_untuk_anak(kon_jadwal, akun_id, siswa_id, kini, path_catatan=path_catatan)
+    return [] if paket is None else paket["titik"]
 
 
 def riwayat_untuk_anak(kon_jadwal, akun_id: str, siswa_id: int, kini, *, batas: int = BATAS_BAWAAN,

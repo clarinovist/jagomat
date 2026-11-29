@@ -115,7 +115,7 @@ def _baca_tautan(kon, pertemuan_ref: str, mulai: str, siswa_id: int) -> Optional
     return {"sesi_id": sesi_id, "pertemuan_ke": pertemuan_ke, "tenggat": tenggat, "dibuat": dibuat}
 
 
-_SQL_PERTEMUAN_SESI = ("SELECT sesi_id, pertemuan_ke, tenggat FROM tugas_pertemuan "
+_SQL_PERTEMUAN_SESI = ("SELECT sesi_id, pertemuan_ke, tenggat, pertemuan_ref FROM tugas_pertemuan "
                        "WHERE siswa_id = ? AND sesi_id IN ({tanda})")
 PANJANG_POTONGAN_SESI = 500
 
@@ -125,13 +125,13 @@ def _pertemuan_sesi(kon, siswa_id: int, sesi_ids: list) -> dict:
     for awal in range(0, len(sesi_ids), PANJANG_POTONGAN_SESI):
         potongan = sesi_ids[awal:awal + PANJANG_POTONGAN_SESI]
         sql = _SQL_PERTEMUAN_SESI.format(tanda=", ".join("?" * len(potongan)))
-        for sesi_id, pertemuan_ke, tenggat in kon.execute(sql, (siswa_id, *potongan)).fetchall():
-            hasil[int(sesi_id)] = {"pertemuan_ke": int(pertemuan_ke), "tenggat": tenggat}
+        for sesi_id, pertemuan_ke, tenggat, ref in kon.execute(sql, (siswa_id, *potongan)).fetchall():
+            hasil[int(sesi_id)] = {"pertemuan_ke": int(pertemuan_ke), "tenggat": tenggat, "pertemuan_ref": ref}
     return hasil
 
 
 def pertemuan_untuk_sesi(siswa_id: int, sesi_ids, *, path=None) -> dict:
-    """`{sesi_id: {"pertemuan_ke", "tenggat"}}` untuk sesi tugas anak ini yang tertaut ke pertemuan. Tidak membuat berkas.
+    """`{sesi_id: {"pertemuan_ke", "tenggat", "pertemuan_ref"}}` untuk sesi tugas anak ini yang tertaut ke pertemuan. Tidak membuat berkas.
 
     Disaring `siswa_id` di SQL: tautan anak lain tidak pernah keluar walau id sesinya diminta.
     """

@@ -135,6 +135,10 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         _get_masuk_kelas(penangan, _id_akun(kredensial[0]), siswa_id)
         return
 
+    if jalur == "/murid/paket-selesai":
+        _get_paket_selesai(penangan, kon, _id_akun(kredensial[0]), siswa_id)
+        return
+
     if len(bagian) == 5 and bagian[2] == "tugas":
         kode_foto = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query).get("foto", [""])[0]
         _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4], pesan_foto=KODE_FOTO.get(kode_foto))
@@ -291,6 +295,40 @@ def _get_masuk_kelas(penangan, akun_id, siswa_id: int) -> None:
     penangan.send_header("Referrer-Policy", "no-referrer")
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()
+
+
+def _get_paket_selesai(penangan, kon, akun_id, siswa_id: int) -> None:
+    """GET /murid/paket-selesai. Gerbang mati, akun warisan, tanpa paket, paket belum selesai, galat = 404 identik.
+
+    Gerbang mati: tidak membaca DB jadwal dan tidak menulis lencana.
+    """
+    import admin_store_core
+    import guru_tugas_aturan
+    import logging
+    import orang_tua_http
+    import paket_belajar_gate
+    import paket_selesai_pages
+    import pesanan_alur
+    import sqlite3
+
+    isi = None
+    if akun_id is not None and guru_tugas_aturan.guru_tugas_aktif() and paket_belajar_gate.aktif():
+        try:
+            ada_ortu = orang_tua_http.tersedia()
+            isi = paket_selesai_pages.halaman(kon, akun_id, siswa_id, pesanan_alur.waktu_sekarang(),
+                                              cek_ulang_href=_cek_ulang_href(kon, akun_id, siswa_id),
+                                              orang_tua=ada_ortu)
+        except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError) as galat:
+            logging.getLogger(__name__).warning("paket selesai dilewati: %s", type(galat).__name__)
+    if isi is None:
+        penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+        return
+    penangan._kirim(isi)
+
+
+def _cek_ulang_href(kon, akun_id: str, siswa_id: int):
+    """Tautan cek ulang gratis setelah paket (Fase 2), atau None bila belum tersedia untuk anak ini."""
+    return None
 
 
 def _get_tugas(penangan, kon, siswa_id: int, sesi_teks: str, layar: str, pesan_foto=None) -> None:

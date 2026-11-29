@@ -82,6 +82,7 @@ def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict]) -
         "guru_akun": tugas["guru_akun"], "tenggat_tanggal": tugas["tenggat"],
         "pertemuan_ke": None if tautan is None else tautan["pertemuan_ke"],
         "tenggat_waktu": None if tautan is None else tautan["tenggat"],
+        "pertemuan_ref": None if tautan is None else tautan.get("pertemuan_ref"),
         "selesai": skor["selesai"], "dijawab": dijawab, "jumlah": jumlah,
         "benar": None, "bintang": 0, "belum_tepat": (), "dikirim": None,
     }
@@ -157,10 +158,21 @@ def total_bintang(daftar: List[dict]) -> int:
     return sum(t["bintang"] for t in daftar if t["selesai"])
 
 
-def ringkas_per_pertemuan(daftar: List[dict]) -> Dict[int, dict]:
-    """`{pertemuan_ke: tugas}` untuk tugas yang tertaut; bila satu pertemuan punya beberapa, yang pertama di daftar."""
+def milik_paket(tugas: dict, id_awal: str) -> bool:
+    """Tugas tertaut ke pertemuan paket `id_awal` (order Private atau kelompok Mini), bukan paket sebelumnya."""
+    ref = tugas.get("pertemuan_ref")
+    return type(ref) is str and ref.startswith(id_awal + ":")
+
+
+def ringkas_per_pertemuan(daftar: List[dict], id_awal: Optional[str] = None) -> Dict[int, dict]:
+    """`{pertemuan_ke: tugas}` untuk tugas yang tertaut; bila satu pertemuan punya beberapa, yang pertama di daftar.
+
+    `id_awal` diisi = hanya tugas paket itu (nomor pertemuan 1-8 berulang di tiap paket).
+    """
     hasil: Dict[int, dict] = {}
     for t in daftar:
+        if id_awal is not None and not milik_paket(t, id_awal):
+            continue
         if t["pertemuan_ke"] is not None and t["pertemuan_ke"] not in hasil:
             hasil[t["pertemuan_ke"]] = t
     return hasil

@@ -132,8 +132,7 @@ def _sembunyi(tampil: List[dict]) -> FrozenSet[int]:
 def _beranda_dari_db(kon, siswa_id: int, hari_ini: date, akun_id: Optional[str]) -> Tuple[str, FrozenSet[int]]:
     daftar = tab.tugas_anak(kon, siswa_id)
     tampil = _pilih(daftar)
-    perjalanan = perjalanan_les_kartu.kartu_beranda_untuk(akun_id, siswa_id, tab.ringkas_per_pertemuan(daftar),
-                                                          gaya=not tampil)
+    perjalanan = perjalanan_les_kartu.kartu_beranda_untuk(akun_id, siswa_id, daftar, kon, gaya=not tampil)
     if not tampil:
         return perjalanan, SEMBUNYI_KOSONG
     return _kartu_html(tampil, teks.PenamaGuru(), hari_ini) + perjalanan, _sembunyi(tampil)
