@@ -113,6 +113,13 @@ def test_png_teks_dan_exif_dibuang():
     assert bersih == png_sintetis(teks=False)
 
 
+def test_png_chunk_privat_atau_tak_dikenal_dibuang():
+    asli = png_sintetis(teks=False)
+    sisip = asli[:33] + _chunk(b"prVt", b"lokasi-rahasia") + _chunk(b"caNv", b"data-lain") + asli[33:]
+    bersih, _mime = tl.bersihkan(sisip)
+    assert bersih == asli and b"lokasi-rahasia" not in bersih and b"data-lain" not in bersih
+
+
 @pytest.mark.parametrize("isi", [b"bukan gambar", b"GIF89a....", b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"\x00" * 8,
                                  b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + b"\x00" * 24,
                                  b"RIFF\x00\x00\x00\x00WEBPVP8 "])
@@ -409,6 +416,7 @@ def test_foto_bukan_gambar_kembali_dengan_kode_tanpa_tulis(tmp_path, monkeypatch
 
 
 def test_foto_sesi_lain_selesai_atau_gerbang_mati_404_tanpa_tulis(tmp_path, monkeypatch):
+    monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)
     server = ServerUji(tmp_path, monkeypatch)
     try:
         d = _siapkan(server, lain=True)

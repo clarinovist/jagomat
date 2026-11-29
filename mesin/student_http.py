@@ -394,7 +394,10 @@ def _post_foto_tugas(penangan, sesi_id: int) -> None:
     if not kredensial:
         penangan._kirim(_halaman("Perlu masuk", "<h1>Halaman murid</h1>"), 401)
         return
-    panjang = int(penangan.headers.get("Content-Length", 0) or 0)
+    try:
+        panjang = int(penangan.headers.get("Content-Length", 0) or 0)
+    except ValueError:
+        panjang = -1
     if panjang < 0 or panjang > tugas_lampiran.BATAS_FOTO * 2:
         penangan._kirim(_halaman("Terlalu besar", "<h1>Fotonya terlalu besar</h1>"), 413)
         return

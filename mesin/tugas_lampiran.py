@@ -6,7 +6,8 @@ berawalan `tugas-` (pola nama yang diterima validator backup). `attachments.baca
 tombol baca AI guru tidak pernah menyentuhnya.
 
 Validasi: magic bytes JPEG/PNG (klaim klien diabaikan), batas ukuran, metadata DIBUANG (JPEG: APP1 EXIF/XMP, APP13
-IPTC, komentar, dan APPn lain kecuali JFIF/ICC/Adobe; PNG: eXIf/tEXt/zTXt/iTXt/tIME), lalu divalidasi ulang. Berkas
+IPTC, komentar, dan APPn lain kecuali JFIF/ICC/Adobe; PNG: hanya chunk daftar-putih yang disimpan), lalu divalidasi
+ulang. Berkas
 0600 di direktori sesi 0700, nama acak. Pemanggil wajib sudah memeriksa sesi milik anak dari sesi murid DAN sesi tugas.
 """
 from __future__ import annotations
@@ -34,7 +35,10 @@ _POLA_CORETAN = re.compile(r"tugas-coretan-([0-9]{1,3})-[0-9a-f]{16}\.png")
 _SIG_PNG = b"\x89PNG\r\n\x1a\n"
 _JPEG_SIMPAN_APP = {0xE0, 0xEE}                # APP0 JFIF, APP14 Adobe (APP2 hanya bila ICC)
 _ICC = b"ICC_PROFILE\x00"
-_PNG_BUANG = {b"eXIf", b"tEXt", b"zTXt", b"iTXt", b"tIME"}
+# Daftar-putih chunk PNG: chunk kritis + ancillary tampilan saja. Selain itu (eXIf, tEXt/zTXt/iTXt, tIME, chunk privat
+# atau tak dikenal yang bisa menyelipkan data) dibuang.
+_PNG_SIMPAN = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"sBIT", b"pHYs",
+               b"bKGD"}
 _IZIN_DIREKTORI = 0o700
 _IZIN_BERKAS = 0o600
 
@@ -119,7 +123,7 @@ def _png_bersih(isi: bytes) -> bytes:
         if ujung > len(isi) or (pertama and jenis != b"IHDR"):
             raise LampiranDitolak("Berkas PNG rusak.")
         pertama = False
-        if jenis not in _PNG_BUANG:
+        if jenis in _PNG_SIMPAN:
             keluar.append(isi[i:ujung])
         i = ujung
         if jenis == b"IEND":
