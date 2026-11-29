@@ -44,6 +44,7 @@ SEKSI = "kelas_belajar"
 AKSI_PUTUS = "izin_putus"
 AKSI_PENGGANTI = "izin_pengganti"
 AKSI_ULANG = "izin_jadwal_ulang"
+AKSI_KELAS = "guru_kelas"
 _POLA_SEL = re.compile(r"([1-7])-([0-9]{1,4})")
 _POLA_TGL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
@@ -81,14 +82,33 @@ def _kueri(penangan, hari_ini: date):
     return senin, pilih
 
 
-def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date) -> List[dict]:
+def _form_kelas(token, rentang) -> str:
+    """Form rentang kelas yang diajar guru (cocok kelas). Belum diisi = semua kelas."""
+    if token is None:
+        return _e("%d–%d" % rentang) if rentang else "Semua kelas"
+    a, b = rentang or (1, 6)
+    opsi = lambda pilih: "".join('<option value="%d"%s>%d</option>' % (k, " selected" if k == pilih else "", k)
+                                 for k in range(1, 10))
+    return ('<form method="post" action="%s?aksi=%s" class="admin-form-pendek">%s<label>Dari<select name="kelas_min">%s'
+            '</select></label><label>Sampai<select name="kelas_maks">%s</select></label><button class="admin-tombol '
+            'admin-tombol-sekunder" type="submit">Simpan kelas</button></form>%s'
+            % (halaman.RUTE, AKSI_KELAS, vp._hidden(token["csrf"], token["tinjauan"]), opsi(a), opsi(b),
+               "" if rentang else '<p class="admin-meta">Belum diisi: semua kelas</p>'))
+
+
+def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, penangan=None,
+                principal=None) -> List[dict]:
     import admin_jadwal_tetap_pages as tp
+    import guru_kelas
+    rentang = guru_kelas.rentang_semua()
     hasil = []
     for guru, nama in sorted(guru_map.items(), key=lambda x: x[1].casefold()):
         total, terisi = kapasitas.menit_pekan(peta, guru, senin)
         blok = peta.blok.get(guru)
         teks = "Belum ada jadwal tetap" if blok is None else tp.ringkas_blok(aturan.kanonik(blok))
-        hasil.append({"guru": guru, "nama": nama, "total": total, "terisi": terisi, "blok_teks": teks})
+        token = None if penangan is None else _token(penangan, principal, AKSI_KELAS, {"target_id": guru})
+        hasil.append({"guru": guru, "nama": nama, "total": total, "terisi": terisi, "blok_teks": teks,
+                      "kelas_html": _form_kelas(token, rentang.get(guru))})
     return hasil
 
 
@@ -109,7 +129,7 @@ def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
         perlu += len(izin_view["menunggu"]) + sum(1 for x in izin_view["terdampak"] if x["status"] is None)
         izin_html = _izin_html(izin_view, guru_map)
     return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": kapasitas.peta_pekan(peta, senin),
-            "guru": guru_map, "baris_guru": _baris_guru(peta, guru_map, senin),
+            "guru": guru_map, "baris_guru": _baris_guru(peta, guru_map, senin, penangan, principal),
             "stat": _stat(peta, guru_map, senin, sesi, perlu), "izin_html": izin_html}
 
 
@@ -158,9 +178,20 @@ def _data_izin(hari_ini: date):
     return disetujui, peta, _terdampak(disetujui, sesi, guru_izin.penanganan())
 
 
-def calon_pengganti(peta: kapasitas.Peta, item: dict) -> frozenset:
-    """Guru aktif selain guru yang izin, yang kosong di jam pertemuan itu."""
-    return frozenset(g for g in kapasitas.guru_kosong(peta, item["mulai"], item["menit"]) if g != item["izin"].guru_id)
+def calon_pengganti(peta: kapasitas.Peta, item: dict, rentang=None, kelas=()) -> frozenset:
+    """Guru aktif selain guru yang izin, yang kosong di jam pertemuan itu dan cocok dengan kelas anak-anaknya."""
+    import guru_kelas
+    rentang = {} if rentang is None else rentang
+    return frozenset(g for g in kapasitas.guru_kosong(peta, item["mulai"], item["menit"])
+                     if g != item["izin"].guru_id and guru_kelas.cocok(rentang, g, kelas))
+
+
+def _kelas_item(item: dict) -> tuple:
+    import admin_store
+    import guru_kelas
+    import jadwal_store as js
+    with js.buka(admin_store.BAWAAN) as kon:
+        return guru_kelas.kelas_pertemuan(kon, item["id"])
 
 
 def _token(penangan, principal, nama: str, isi: dict):
@@ -169,10 +200,12 @@ def _token(penangan, principal, nama: str, isi: dict):
 
 def _izin_view(penangan, principal, guru_map, hari_ini: date) -> dict:
     menunggu = [i for i in guru_izin.izin_menunggu() if i.guru_id in guru_map]
+    import guru_kelas
     _disetujui, peta, mentah = _data_izin(hari_ini)
+    rentang = guru_kelas.rentang_semua()
     terdampak = [{
         **item,
-        "calon": sorted(calon_pengganti(peta, item), key=lambda g: guru_map.get(g, "").casefold()),
+        "calon": sorted(calon_pengganti(peta, item, rentang, _kelas_item(item)), key=lambda g: guru_map.get(g, "").casefold()),
         "token_ganti": _token(penangan, principal, AKSI_PENGGANTI, {"target_id": item["id"], "target_revisi": item["izin"].id}),
         "token_ulang": _token(penangan, principal, AKSI_ULANG, {"target_id": item["id"], "target_revisi": item["izin"].id}),
     } for item in mentah]
@@ -266,7 +299,8 @@ def _post_pengganti(penangan, principal) -> None:
     aksi.wajib_field(data, frozenset({"guru_id"}))
     guru = jd.periksa_guru_id(data["guru_id"])
     item, peta = _item_terdampak(tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi"))
-    if guru not in jah.guru_map() or guru not in calon_pengganti(peta, item):
+    import guru_kelas
+    if guru not in jah.guru_map() or guru not in calon_pengganti(peta, item, guru_kelas.rentang_semua(), _kelas_item(item)):
         raise jd.JadwalKonflik("guru tidak kosong")
     guru_izin.tetapkan_pengganti(item["id"], izin_id=item["izin"].id, cara=guru_izin.CARA_PENGGANTI, guru_id=guru,
                                  oleh=principal.id_akun, kini=_kini())
@@ -280,10 +314,24 @@ def _post_ulang(penangan, principal) -> None:
                                  oleh=principal.id_akun, kini=_kini())
 
 
+def _post_kelas(penangan, principal) -> None:
+    import guru_kelas
+    tinjauan, data = jah._terima(penangan, principal, AKSI_KELAS)
+    aksi.wajib_field(data, frozenset({"kelas_min", "kelas_maks"}))
+    guru = tinjauan["data"].get("target_id")
+    if guru not in jah.guru_map():
+        raise LookupError("guru")
+    nilai = [data["kelas_min"], data["kelas_maks"]]
+    if any(not (type(v) is str and v.isascii() and v.isdigit() and len(v) == 1) for v in nilai):
+        raise ValueError("kelas")
+    guru_kelas.simpan(guru, int(nilai[0]), int(nilai[1]), oleh=principal.id_akun, kini=_kini())
+
+
 def _post(penangan, principal) -> None:
     jenis = h._query(penangan, diizinkan=frozenset({"aksi"})).get("aksi")
-    fungsi = {AKSI_PUTUS: _post_putus, AKSI_PENGGANTI: _post_pengganti, AKSI_ULANG: _post_ulang}.get(jenis)
-    if fungsi is None or not guru_izin_aturan.aktif():
+    fungsi = {AKSI_PUTUS: _post_putus, AKSI_PENGGANTI: _post_pengganti, AKSI_ULANG: _post_ulang,
+              AKSI_KELAS: _post_kelas}.get(jenis)
+    if fungsi is None or (jenis != AKSI_KELAS and not guru_izin_aturan.aktif()):
         raise LookupError("aksi")
     try:
         fungsi(penangan, principal)

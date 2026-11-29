@@ -96,10 +96,15 @@ def hitung_pilihan(peta: kapasitas.Peta, batas_akses: Optional[str], kini: str) 
     return tuple(hasil)
 
 
-def _peta_di(kon, kini: str) -> kapasitas.Peta:
+def _peta_di(kon, kini: str, order_id: Optional[str] = None) -> kapasitas.Peta:
+    """Peta kapasitas; bila `order_id` diberi, hanya guru yang cocok dengan kelas anak order itu (`guru_kelas`)."""
+    import guru_kelas
     awal = jd.tanggal_wib(kini)
     peta, _gm, _sesi = kb.baca(awal, awal + timedelta(days=HARI_CAKUPAN), kon=kon)
-    return peta
+    if order_id is None:
+        return peta
+    return kapasitas.Peta(guru_kelas.saring_blok(dict(peta.blok), guru_kelas.kelas_order(kon, order_id)),
+                          peta.sesi, peta.izin)
 
 
 def pilihan_untuk(kon_admin, akun_id, siswa_id, sekarang) -> Tuple[Optional[str], Tuple[Pilihan, ...]]:
@@ -109,7 +114,7 @@ def pilihan_untuk(kon_admin, akun_id, siswa_id, sekarang) -> Tuple[Optional[str]
     oid = bc.order_boleh_mengajukan(kon_admin, akun_id, siswa_id, kini)
     if oid is None:
         return None, ()
-    return oid, hitung_pilihan(_peta_di(kon_admin, kini), js._batas_akses_order(kon_admin, oid), kini)
+    return oid, hitung_pilihan(_peta_di(kon_admin, kini, oid), js._batas_akses_order(kon_admin, oid), kini)
 
 
 def _tulis_penempatan(kon, order_id: str, guru: str, waktu, aktor: str, kini: str) -> None:
@@ -146,7 +151,7 @@ def kunci_order(kon_admin, order_id: str, kode_pilihan: str, sekarang, *, aktor:
         js._pastikan_dalam_akses(waktu[-1], fakta.batas)
         if fakta.batas is None:
             raise jd.JadwalKonflik(js.PESAN_LEWAT_AKSES)
-        guru = kapasitas.pilih_guru(_peta_di(kon_admin, kini), waktu, dsr.MENIT_SESI)
+        guru = kapasitas.pilih_guru(_peta_di(kon_admin, kini, order_id), waktu, dsr.MENIT_SESI)
         if guru is None:
             raise jd.JadwalPenuh()
         js._pensiunkan_penempatan_lama(kon_admin, order_id, kini)

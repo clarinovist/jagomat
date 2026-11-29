@@ -121,16 +121,18 @@ def _detail(senin: date, pilih, peta: Mapping, guru: Mapping[str, str]) -> str:
 
 def _tabel_guru(baris_guru: Sequence[Mapping]) -> str:
     isi = "".join(
-        '<tr><td><a class="admin-tautan" href="%s/%s">%s</a></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+        '<tr><td><a class="admin-tautan" href="%s/%s">%s</a></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>'
+        '</tr>' % (
             RUTE_TETAP, _e(b["guru"]), _e(b["nama"]),
             _e(b["blok_teks"]), _e(_jam(b["total"])), _e(_jam(b["terisi"])),
-            _e(_jam(max(0, b["total"] - b["terisi"])))) for b in baris_guru)
+            _e(_jam(max(0, b["total"] - b["terisi"]))), b.get("kelas_html", "")) for b in baris_guru)
     if not isi:
-        isi = '<tr><td colspan="5" class="admin-kosong">Belum ada guru aktif.</td></tr>'
+        isi = '<tr><td colspan="6" class="admin-kosong">Belum ada guru aktif.</td></tr>'
     return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>Guru pekan ini</h2>'
             '</div><div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Guru pekan ini">'
             '<table class="admin-tabel"><thead><tr><th scope="col">Guru</th><th scope="col">Jadwal tetap</th>'
-            '<th scope="col">Jam tetap</th><th scope="col">Terisi</th><th scope="col">Kosong</th></tr></thead>'
+            '<th scope="col">Jam tetap</th><th scope="col">Terisi</th><th scope="col">Kosong</th>'
+            '<th scope="col">Kelas yang diajar</th></tr></thead>'
             '<tbody>%s</tbody></table></div></section>' % isi)
 
 

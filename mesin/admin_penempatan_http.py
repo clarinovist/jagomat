@@ -113,7 +113,7 @@ def _stat(orders, antrean, log, kini) -> str:
 
 
 def _pilihan_order(kon, oid: str, kini: str):
-    peta = oto._peta_di(kon, kini)
+    peta = oto._peta_di(kon, kini, oid)
     return oto.hitung_pilihan(peta, js._batas_akses_order(kon, oid), kini)
 
 
@@ -151,7 +151,9 @@ def _calon_ganti(kon, order_id: str, guru_kini: Optional[str], kini: str) -> Lis
     akhir = jd.tanggal_wib(sesi[-1]["mulai"]) + timedelta(days=1)
     peta, _gm, _s = kb.baca(awal, akhir, kon=kon)
     calon = kapasitas.guru_kosong_semua(peta, [s["mulai"] for s in sesi], sesi[0]["menit"])
-    return sorted(g for g in calon if g != guru_kini)
+    import guru_kelas
+    rentang, kelas = guru_kelas.rentang_semua(), guru_kelas.kelas_order(kon, order_id)
+    return sorted(g for g in calon if g != guru_kini and guru_kelas.cocok(rentang, g, kelas))
 
 
 def _baris_cari(penangan, principal, kon, sid, ident, orders_per_siswa, guru_map, kini) -> str:

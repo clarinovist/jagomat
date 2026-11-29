@@ -197,3 +197,29 @@ def test_catatan_akhir_paket_belum_selesai_atau_guru_lain_404(siap, monkeypatch)
     acuan_a = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_A)[:2]
     assert minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)[:2] == acuan_b   # 8 pertemuan belum lewat
     assert minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_A)[:2] == acuan_a
+
+
+def test_cocok_kelas_admin_isi_rentang_dan_penempatan_tersaring(siap, admin, monkeypatch):
+    import guru_kelas
+    import jadwal_private_otomatis as oto
+    import jadwal_store as js
+    guru = auth.cari_akun("guru-b")["id_akun"]
+    data = _token(admin, "guru_kelas", {"target_id": guru})
+    data.update({"kelas_min": "1", "kelas_maks": "2"})
+    assert minta_admin(siap, KAPASITAS + "?aksi=guru_kelas", admin, data)[0] == 303
+    assert guru_kelas.rentang_semua()[guru] == (1, 2)
+    data = _token(admin, "guru_kelas", {"target_id": guru})
+    data.update({"kelas_min": "5", "kelas_maks": "3"})
+    assert minta_admin(siap, KAPASITAS + "?aksi=guru_kelas", admin, data)[0] == 400
+    oid = _aktif_private()
+    monkeypatch.setattr(guru_kelas, "kelas_siswa", lambda ids: {int(i): 4 for i in ids})   # anak kelas 4
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        with pytest.raises(oto.jd.JadwalPenuh):
+            oto.kunci_order(kon, oid, "0-2-16:00", kelas_kit.KINI)   # satu-satunya guru hanya kelas 1-2
+    data = _token(admin, "guru_kelas", {"target_id": guru})
+    data.update({"kelas_min": "3", "kelas_maks": "6"})
+    assert minta_admin(siap, KAPASITAS + "?aksi=guru_kelas", admin, data)[0] == 303
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        assert oto.kunci_order(kon, oid, "0-2-16:00", kelas_kit.KINI) == guru
+    assert guru_kelas.cocok({guru: (1, 2)}, guru, (None,)) and not guru_kelas.cocok({guru: (1, 2)}, guru, (4,))
+    assert guru_kelas.cocok({}, guru, (4,))

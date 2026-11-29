@@ -226,7 +226,25 @@ _DDL_GANTI_PAKET = (
     for tabel in ("ganti_paket_permintaan", "ganti_paket_putusan")
     for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
 )
-DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN, _DDL_GANTI_PAKET)
+# Rentang kelas yang diajar tiap guru (cocok kelas; 30 Nov 2026). Append-only, baris terbaru per guru berlaku.
+# Guru tanpa baris = dianggap bisa mengajar semua kelas (perilaku sebelum fitur ini).
+_DDL_GURU_KELAS = (
+    "CREATE TABLE IF NOT EXISTS guru_kelas (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    guru_id TEXT NOT NULL CHECK(length(guru_id)=37 AND substr(guru_id,1,5)='akun_'),\n"
+    "    kelas_min INTEGER NOT NULL CHECK(kelas_min BETWEEN 1 AND 9),\n"
+    "    kelas_maks INTEGER NOT NULL CHECK(kelas_maks BETWEEN 1 AND 9 AND kelas_maks >= kelas_min),\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+    "CREATE INDEX IF NOT EXISTS guru_kelas_terbaru ON guru_kelas(guru_id, id)",
+    "CREATE TRIGGER IF NOT EXISTS guru_kelas_tolak_ubah BEFORE UPDATE ON guru_kelas "
+    "BEGIN SELECT RAISE(ABORT, 'guru_kelas hanya boleh ditambah'); END",
+    "CREATE TRIGGER IF NOT EXISTS guru_kelas_tolak_hapus BEFORE DELETE ON guru_kelas "
+    "BEGIN SELECT RAISE(ABORT, 'guru_kelas hanya boleh ditambah'); END",
+)
+DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN, _DDL_GANTI_PAKET,
+                _DDL_GURU_KELAS)
 
 
 class GalatJadwalPrivate(Exception):
