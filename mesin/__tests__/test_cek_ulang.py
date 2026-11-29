@@ -12,6 +12,7 @@ import cek_ulang
 import cek_ulang_aturan
 import database
 import domain_clock
+import funnel_flag
 import guru_catatan_dasar as catatan
 import guru_tugas_aturan as aturan
 import guru_tugas_dasar as dasar
@@ -136,6 +137,7 @@ def test_halaman_orang_tua_tautan_baca_saja_tidak_menilai(db, monkeypatch):
     monkeypatch.setattr(cek_ulang_aturan, "CEK_ULANG_AKTIF", True)
     monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", True)
     monkeypatch.setattr(paket_belajar_gate, "aktif", lambda: True)
+    monkeypatch.setattr(funnel_flag, "funnel_aktif", lambda: True)
     with database.buka(db) as kon:
         s = _anak(kon)
         sesi = cek_ulang.mulai(kon, s, ORDER, PAKET, KINI, seed=5)["sesi_id"]
@@ -160,7 +162,10 @@ def _titik(selesai=True):
 
 
 def _server(tmp_path, monkeypatch, *, gerbang=True, selesai=True):
+    import share_http
     monkeypatch.setattr(cek_ulang_aturan, "CEK_ULANG_AKTIF", gerbang)
+    monkeypatch.setattr(funnel_flag, "funnel_aktif", lambda: True)
+    monkeypatch.setattr(share_http, "funnel_aktif", lambda: True)   # diimpor dengan from-import
     monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", True)
     monkeypatch.setattr(paket_belajar_gate, "aktif", lambda: True)
     monkeypatch.setattr(pesanan_alur, "waktu_sekarang", lambda: KINI)
@@ -215,6 +220,7 @@ def test_mulai_cek_ulang_mengalihkan_ke_layar_cek_dan_satu_per_paket(tmp_path, m
     finally:
         server.berhenti()
     assert "/murid/cek-ulang" in paket[1] and "Ikut cek kemampuan ulang" in paket[1]
+    assert "Ayo mulai!" in satu[1] and "Aku si Jago" in satu[1]     # layar cek anak yang sama dengan cek gratis
     assert ajakan[0] == 200 and "Mulai cek ulang" in ajakan[1]
     assert jumlah == 1 and "Lanjutkan cek ulang" in lanjut[1]
     assert isian[0] == 400 and jumlah_setelah_isian == 1
@@ -245,3 +251,23 @@ def test_tanpa_cek_pertama_berskor_404(tmp_path, monkeypatch):
     finally:
         server.berhenti()
     assert get[0] == post[0] == 404 and jumlah == 0 and "cek-ulang" not in paket[1]
+
+
+def test_layar_cek_anak_dipakai_dan_kumpul_langsung_menilai_tanpa_skor_di_sisi_anak(db, monkeypatch):
+    import cek_anak_http
+    with database.buka(db) as kon:
+        s = _anak(kon)
+        sesi = cek_ulang.mulai(kon, s, ORDER, PAKET, KINI, seed=5)["sesi_id"]
+        monkeypatch.setattr(cek_ulang_aturan, "CEK_ULANG_AKTIF", False)
+        assert not cek_anak_http.adalah_sesi_cek(kon, sesi)         # gerbang mati: jalur lama
+        monkeypatch.setattr(cek_ulang_aturan, "CEK_ULANG_AKTIF", True)
+        monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", True)
+        monkeypatch.setattr(paket_belajar_gate, "aktif", lambda: True)
+        monkeypatch.setattr(funnel_flag, "funnel_aktif", lambda: True)
+        assert cek_anak_http.adalah_sesi_cek(kon, sesi)
+        _jawab_semua_lalu_kumpul(kon, sesi)
+        cek_anak_http._nilai_cek_saat_kumpul(kon, sesi)
+        assert cek_ulang.laporan(kon, s)["akhir"]["skor"] == 100
+    from cek_ulang_http import _halaman_status
+    selesai = _halaman_status(cek_ulang.SELESAI).decode().split("<main", 1)[1]
+    assert "Cek ulang selesai" in selesai and "100" not in selesai and "skor" not in selesai.lower()

@@ -344,7 +344,7 @@ def _sembunyi_cek_ulang(kon, siswa_id: int) -> frozenset:
     try:
         cek_ulang.selesaikan_jika_siap(kon, siswa_id)
         return cek_ulang.sesi_cek_ulang(kon, siswa_id)
-    except (sqlite3.Error, ValueError) as galat:
+    except Exception as galat:  # blok tambahan: galat apa pun tidak boleh menjatuhkan beranda anak
         logging.getLogger(__name__).warning("cek ulang di beranda dilewati: %s", type(galat).__name__)
         return frozenset()
 

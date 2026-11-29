@@ -48,10 +48,12 @@ _LOG = logging.getLogger(__name__)
 
 
 def adalah_sesi_cek(kon, sesi_id: int) -> bool:
-    """Sesi ini dibuat jalur cek gratis (baris `cek_gratis`)."""
-    return kon.execute(
-        "SELECT 1 FROM cek_gratis WHERE sesi_id = ?", (sesi_id,)
-    ).fetchone() is not None
+    """Sesi ini dibuat jalur cek gratis (baris `cek_gratis`), atau cek ulang setelah paket saat gerbangnya hidup."""
+    if kon.execute("SELECT 1 FROM cek_gratis WHERE sesi_id = ?", (sesi_id,)).fetchone() is not None:
+        return True
+    import cek_ulang
+    import cek_ulang_aturan
+    return cek_ulang_aturan.aktif() and cek_ulang.adalah_sesi(kon, sesi_id)
 
 
 def _tidak_ada(penangan) -> bool:
@@ -276,7 +278,9 @@ def _nilai_cek_saat_kumpul(kon, sesi_id: int) -> None:
     """
     kini = datetime.now(timezone.utc).strftime(FORMAT_WAKTU)
     try:
-        cek_gratis.selesaikan_sesi(kon, sesi_id, kini)
+        if not cek_gratis.selesaikan_sesi(kon, sesi_id, kini):
+            import cek_ulang
+            cek_ulang.selesaikan_sesi(kon, sesi_id)
     except ValueError as galat:
         _LOG.warning("penilaian cek saat kumpul gagal: %s", type(galat).__name__)
 

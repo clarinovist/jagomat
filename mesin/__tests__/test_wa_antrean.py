@@ -19,7 +19,8 @@ import wa_antrean_aturan
 import wa_tanda
 from admin_pesanan_kit import login_admin, minta_admin
 from cek_http_kit import AKUN_ADMIN
-from kelas_http_kit import buat_murid, jam, kidup, kmati, minta_mentah, server  # noqa: F401
+from kelas_http_kit import (ADMIN, AWAL, bukti_terakhir, buat, buat_murid, jam, kidup, kmati,  # noqa: F401
+                            minta_mentah, order_terakhir, server, unggah)
 
 KINI = "2026-12-20T03:00:00"
 WA = "6281234567890"
@@ -245,3 +246,27 @@ def test_tanpa_csrf_kunci_asing_dan_bukan_admin_tanpa_tulis(siap, monkeypatch):
     kode, isi, _ = minta_mentah(siap, RUTE, siap.a.akun)
     assert (kode, isi) == (acuan[0], acuan[1])
     assert _jumlah_tanda() == 0
+
+
+def test_integrasi_tagihan_dari_order_nyata_lalu_hilang_setelah_disetujui(kidup, tanpa_putar):  # noqa: F811
+    """Tanpa monkeypatch penurunan: skema kelas/jadwal nyata, akun murid nyata, kontak nyata."""
+    import admin_store
+    import kelas_putusan
+    import kelas_store
+    import kontak_akun
+    import schema_jadwal
+    import wa_antrean_admin_http
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
+    murid = buat_murid(kidup, "murid-wa", "Anak Wa")
+    assert buat(kidup, murid, "mini")[0] == 303
+    order_id = order_terakhir()["id"]
+    with database.buka() as kon:
+        kontak_akun.simpan(kon, murid.id_akun, WA, pesanan_alur.waktu_sekarang())
+    daftar = wa_antrean_admin_http._antrean(pesanan_alur.waktu_sekarang())
+    item = next(i for i in daftar if i["kunci"] == f"tagihan:{order_id}")
+    assert item["momen"] == "tagihan" and item["wa"] == WA and item["siswa_id"] == murid.siswa_id
+    assert unggah(kidup, murid, kode="mini")[0] == 303
+    with kelas_store.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        kelas_putusan.setujui(kon, order_id, ADMIN, AWAL, bukti_dilihat=bukti_terakhir(order_id))
+    kunci = [i["kunci"] for i in wa_antrean_admin_http._antrean(pesanan_alur.waktu_sekarang())]
+    assert f"tagihan:{order_id}" not in kunci and f"paket:{order_id}" not in kunci

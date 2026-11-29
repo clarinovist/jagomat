@@ -168,6 +168,19 @@ def laporan(kon, siswa_id: int) -> Optional[dict]:
     }
 
 
+def adalah_sesi(kon, sesi_id: int) -> bool:
+    """Sesi ini sesi cek ulang (layar cek anak `/mulai/<token>` dipakai untuknya). Tabel belum ada = False."""
+    return ada(kon) and kon.execute("SELECT 1 FROM cek_ulang WHERE sesi_id = ?", (sesi_id,)).fetchone() is not None
+
+
+def selesaikan_sesi(kon, sesi_id: int) -> bool:
+    """Nilai cek ulang pemilik sesi ini (dipanggil saat anak mengumpulkan); bukan sesi cek ulang = False."""
+    if not ada(kon):
+        return False
+    baris = kon.execute("SELECT siswa_id FROM cek_ulang WHERE sesi_id = ?", (sesi_id,)).fetchone()
+    return False if baris is None else selesaikan_jika_siap(kon, int(baris[0]))
+
+
 def sesi_cek_ulang(kon, siswa_id: int) -> frozenset:
     """Id sesi cek ulang anak ini (disembunyikan dari daftar latihan biasa di beranda)."""
     if not ada(kon):
