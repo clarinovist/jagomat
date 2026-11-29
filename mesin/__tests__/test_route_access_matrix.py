@@ -103,6 +103,9 @@ _PROBE_GET = {
     "/guru/periksa": "/guru/periksa",
     "/guru/periksa/": "/guru/periksa/1",
     "/guru/jadwal-tetap": "/guru/jadwal-tetap",
+    "/guru/murid": "/guru/murid",
+    "/guru/murid/": "/guru/murid/kor_" + "0" * 32,
+    "/guru/catatan-akhir/": "/guru/catatan-akhir/kor_" + "0" * 32,
     "/sesi/": "/sesi/1",
     "/lampiran/": "/lampiran/1",
     "/lembar/": "/lembar/1",
@@ -172,6 +175,8 @@ _PROBE_POST = {
     "/murid/paket/jadwal-private/batal": "/murid/paket/jadwal-private/batal",
     "/murid/paket/jadwal-private/pola": "/murid/paket/jadwal-private/pola",
     "/murid/paket/jadwal-private/pola/batal": "/murid/paket/jadwal-private/pola/batal",
+    "/murid/paket/jadwal-private/otomatis": "/murid/paket/jadwal-private/otomatis",
+    "/murid/paket/ganti": "/murid/paket/ganti",
     "/murid/paket/tunggu": "/murid/paket/tunggu",
     "/murid/paket/tunggu/keluar": "/murid/paket/tunggu/keluar",
     "/lembaga": "/lembaga/pindah",
@@ -182,6 +187,9 @@ _PROBE_POST = {
     "/guru/tugas/": "/guru/tugas/kor_" + "0" * 32,
     "/guru/periksa/": "/guru/periksa/1",
     "/guru/jadwal-tetap": "/guru/jadwal-tetap",
+    "/guru/izin": "/guru/izin",
+    "/guru/izin/batal": "/guru/izin/batal",
+    "/guru/catatan-akhir/": "/guru/catatan-akhir/kor_" + "0" * 32,
     "/guru/kelas/": "/guru/kelas/klp_" + "0" * 32 + "/tautan",
     "/cek-kemampuan/mulai": "/cek-kemampuan/mulai",
     "/cek-kemampuan/tautan": "/cek-kemampuan/tautan",
@@ -215,6 +223,7 @@ RUTE_PERMUKAAN_GURU = (
     "/cek-kemampuan/mulai", "/cek-kemampuan/hasil", "/pesanan", "/pesanan/qr", "/paket-coba/pesan",
     "/guru/jadwal", "/guru/kelas", "/guru/kelas/klp_" + "0" * 32, "/guru/pertemuan/1",
     "/guru/tugas", "/guru/tugas/kor_" + "0" * 32, "/guru/periksa", "/guru/periksa/1", "/guru/jadwal-tetap",
+    "/guru/murid", "/guru/murid/kor_" + "0" * 32, "/guru/catatan-akhir/kor_" + "0" * 32,
 )
 
 
