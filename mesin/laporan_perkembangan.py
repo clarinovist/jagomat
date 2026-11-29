@@ -117,7 +117,7 @@ def _lengkap(lengkap: Optional[dict]) -> str:
     return f'<div class="lp-hal2">{isi}</div>' if isi else ""
 
 
-def kartu_html(data: Optional[dict], nama_anak: str) -> str:
+def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] = None) -> str:
     """Kartu laporan, atau "" bila belum ada cek ulang berskor."""
     if data is None:
         return ""
@@ -127,6 +127,8 @@ def kartu_html(data: Optional[dict], nama_anak: str) -> str:
     return (f'<style>{GAYA}</style><section class="ortu-kartu-st" id="{ID}" aria-labelledby="judul-perkembangan">'
             f'<h2 id="judul-perkembangan">{JUDUL}</h2>'
             f'<p>Perbandingan cek kemampuan {_e(nama_anak)} sebelum dan sesudah satu paket les.</p>'
+            + (f'<p class="ortu-catatan-st">Kode murid: {_e(kode_murid)}</p>' if kode_murid else "")
+            + ''
             '<div class="lp-skor">'
             f'<div><span>Cek pertama</span><b>{int(awal["skor"])}</b>{_e(awal["kategori"])}</div>'
             f'<div class="lp-akhir"><span>Cek ulang</span><b>{int(akhir["skor"])}</b>{_e(akhir["kategori"])}</div>'

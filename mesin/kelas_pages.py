@@ -410,14 +410,15 @@ def halaman_konfirmasi_hapus(tagihan: k.TagihanKelas, paket: k.PaketBelajar, tok
 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,
-                    token_untuk: TokenUntuk, galat: str = "", penanda: str = "") -> bytes:
+                    token_untuk: TokenUntuk, galat: str = "", penanda: str = "", kode_murid: str = "") -> bytes:
     """Halaman tagihan: rincian nominal, total transfer + kode unik, jendela bayar, status, form unggah bila perlu.
 
     `rekening` = teks polos (satu baris per bagian); selalu di-escape, bukan HTML.
     `penanda` = penanda langkah Bayar (`kelas_langkah.penanda_langkah`); kosong = tanpa penanda.
     """
     pesan = _kartu(_p(galat)) if galat else ""
-    rincian = _kartu(f"<h2>{_e(paket.nama)}</h2>{_tentang_paket(paket)}{_baris_rincian(tagihan)}")
+    kode = _p(f"Kode murid: {kode_murid}") if kode_murid else ""  # K-C: kode murid permanen, bukan rahasia
+    rincian = _kartu(f"<h2>{_e(paket.nama)}</h2>{kode}{_tentang_paket(paket)}{_baris_rincian(tagihan)}")
     uang = (f'<section class="lg-kartu lg-kertas"><h2>{_e(COPY_JUDUL_TAGIHAN)}</h2>'
             f'{_isi_uang(tagihan, rekening, token_untuk)}</section>')
     kembali = f'<p class="lg-kembali"><a href="{RUTE}">{_e(COPY_KEMBALI)}</a></p>'

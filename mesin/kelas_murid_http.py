@@ -281,6 +281,16 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
                                        boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar)
 
 
+def _kode_murid(siswa_id: int) -> str:
+    """Kode murid anak sesi (K-C) untuk halaman tagihan; belum ada atau galat baca = "" (tanpa baris kode)."""
+    import kode_murid
+    try:
+        with database.buka() as kon:
+            return kode_murid.ambil(kon, siswa_id) or ""
+    except sqlite3.Error:
+        return ""
+
+
 def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_untuk):
     """Halaman tagihan satu paket bila tagihan terbuka milik akun dan anak ini; selain itu PesananTidakDitemukan."""
     kini = alur.waktu_sekarang()
@@ -289,7 +299,7 @@ def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_unt
     if tagihan is None:
         raise d.PesananTidakDitemukan()
     return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk,
-                                   penanda=langkah.penanda_langkah(langkah.BAYAR))
+                                   penanda=langkah.penanda_langkah(langkah.BAYAR), kode_murid=_kode_murid(siswa_id))
 
 
 def _badan_hapus(principal, siswa_id: int, kode: str, token_untuk):

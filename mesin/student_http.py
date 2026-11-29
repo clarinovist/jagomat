@@ -17,6 +17,14 @@ PESAN_SESI_HABIS = ("Sesi kamu sudah habis atau akun lain masuk di perangkat ini
                     "Masuk lagi dengan nama & sandimu, ya.")
 
 
+
+def _kode_murid_beranda(kon, siswa_id: int) -> str:
+    """Kode murid anak (K-C, bukan rahasia) di beranda Ruang Anak; belum dibuat = "" (halaman tidak berubah)."""
+    import html as _html
+    import kode_murid
+    kode = kode_murid.ambil(kon, siswa_id)
+    return '<p class="kode-murid-anak">Kode murid kamu: <strong>%s</strong></p>' % _html.escape(kode) if kode else ""
+
 def alamat_masuk_murid(penangan) -> str:
     """Tujuan 303 saat murid belum sah: pesan sesi habis hanya bila ada kuki sesi.
 
@@ -95,7 +103,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         import harian_http
         import jadwal_anak_kartu
         kartu_cek, sembunyikan_sesi = cek_murid.untuk_beranda(kon, _id_akun(kredensial[0]), siswa_id)
-        kartu_jadwal = jadwal_anak_kartu.kartu_beranda_untuk(_id_akun(kredensial[0]), siswa_id)
+        kartu_jadwal = _kode_murid_beranda(kon, siswa_id) + jadwal_anak_kartu.kartu_beranda_untuk(
+            _id_akun(kredensial[0]), siswa_id)
         kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(
             kon, siswa_id, domain_clock.hari_wib(), akun_id=_id_akun(kredensial[0]))
         sembunyi_tugas = sembunyi_tugas | _sembunyi_cek_ulang(kon, siswa_id)

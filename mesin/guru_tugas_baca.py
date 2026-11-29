@@ -21,12 +21,15 @@ PANJANG_POTONGAN_PASANGAN = 400  # dua parameter per pasangan; di bawah batas va
 
 # Satu baris per penempatan. `jadwal_penempatan.order_id` PRIMARY KEY dan `kelas_akses.order_id` UNIQUE, jadi tidak
 # ada duplikasi dan tidak perlu GROUP BY. Kepemilikan: Mini lewat `jadwal_kelompok.guru_id`, Private lewat `p.guru_id`.
-_SQL_KANDIDAT = (
+_SQL_KANDIDAT_DASAR = (
     "SELECT o.id AS order_id, o.siswa_id, o.kedaluwarsa, p.kelompok_id, a.berakhir AS berakhir "
     "FROM jadwal_penempatan p "
     "JOIN kelas_order o ON o.id=p.order_id "
     "LEFT JOIN kelas_akses a ON a.order_id=o.id "
-    "LEFT JOIN jadwal_kelompok k ON k.id=p.kelompok_id "
+    "LEFT JOIN jadwal_kelompok k ON k.id=p.kelompok_id"
+)
+_SQL_KANDIDAT = (
+    _SQL_KANDIDAT_DASAR + " "
     "WHERE ((p.kelompok_id IS NOT NULL AND k.guru_id=?) OR (p.kelompok_id IS NULL AND p.guru_id=?)) "
     "AND o.siswa_id IS NOT NULL"
 )
@@ -55,12 +58,42 @@ def _id_sah(nilai) -> bool:
 
 # --- tautan guru -> anak -----------------------------------------------------------------------
 
-def _kandidat(kon, guru_akun: str, order_id: Optional[str] = None) -> list:
-    """Penempatan yang bergguru `guru_akun` (Mini atau Private), opsional hanya satu order. Hanya SELECT."""
-    sql, parameter = _SQL_KANDIDAT, (guru_akun, guru_akun)
+def _pertemuan_dialihkan(guru_akun: str) -> List[int]:
+    """Pertemuan Private yang dialihkan admin ke guru ini lewat "Ganti guru" (Penempatan Murid, cara ganti_guru).
+
+    Guru pengganti karena IZIN tidak termasuk (hanya mengajar satu sesi). Gagal baca DB jadwal private = kosong."""
+    import guru_izin
+    import jadwal_private_dasar as dsr
+    try:
+        tangan = guru_izin.penanganan()
+    except (dsr.GalatJadwalPrivate, OSError):
+        return []
+    return sorted(pid for pid, v in tangan.items() if v["cara"] == guru_izin.CARA_GANTI_GURU and v["guru_id"] == guru_akun)
+
+
+def _kandidat_dialihkan(kon, guru_akun: str, order_id: Optional[str]) -> list:
+    """Penempatan Private yang SEBAGIAN pertemuannya dialihkan ke guru ini (tambahan; guru penempatan tetap tertaut)."""
+    pertemuan = _pertemuan_dialihkan(guru_akun)[:500]
+    if not pertemuan:
+        return []
+    sql = (_SQL_KANDIDAT_DASAR + " WHERE p.kelompok_id IS NULL AND o.siswa_id IS NOT NULL AND p.order_id IN "
+           "(SELECT DISTINCT order_id FROM jadwal_pertemuan WHERE order_id IS NOT NULL AND id IN (%s))"
+           % ",".join("?" * len(pertemuan)))
+    parameter = tuple(pertemuan)
     if order_id is not None:
         sql, parameter = sql + _SQL_SATU_ORDER, parameter + (order_id,)
     return kon.execute(sql, parameter).fetchall()
+
+
+def _kandidat(kon, guru_akun: str, order_id: Optional[str] = None) -> list:
+    """Penempatan yang bergguru `guru_akun` (Mini atau Private, atau Private hasil ganti guru admin), opsional hanya
+    satu order. Hanya SELECT. Satu baris per order."""
+    sql, parameter = _SQL_KANDIDAT, (guru_akun, guru_akun)
+    if order_id is not None:
+        sql, parameter = sql + _SQL_SATU_ORDER, parameter + (order_id,)
+    hasil = list(kon.execute(sql, parameter).fetchall())
+    ada = {b["order_id"] for b in hasil}
+    return hasil + [b for b in _kandidat_dialihkan(kon, guru_akun, order_id) if b["order_id"] not in ada]
 
 
 def _akses_habis(berakhir: Optional[str], waktu: str) -> bool:

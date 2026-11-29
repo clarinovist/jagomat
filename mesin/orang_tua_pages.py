@@ -429,6 +429,14 @@ def _hero_ringkasan(nama_anak: str, harian, kode: Optional[str] = None) -> str:
     return C.hero(isi + (_tiga_angka(harian) if harian is not None else ""))
 
 
+def _kode_di_peta(data) -> str:
+    """K-C: baris kode murid tepat di atas laporan Peta terbit (berkas Peta tidak diubah); tanpa laporan/kode = ""."""
+    kode = getattr(data, "kode_murid", None)
+    if not kode or not getattr(data, "peta", None):
+        return ""
+    return f'<p class="ortu-kaki-st">Kode murid untuk laporan ini: <strong>{_e(kode)}</strong></p>'
+
+
 def _kartu_ganti_paket(permintaan) -> str:
     """K-E: "Diproses" + "Tagihan paket berikutnya: Ditahan" bila ada permintaan ganti paket terbuka."""
     if permintaan is None:
@@ -474,11 +482,12 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + _hero_ringkasan(data.nama_anak, data.harian, getattr(data, "kode_murid", None))
         + bagian_les
         + _kartu_ganti_paket(getattr(data, "ganti_paket", None))
-        + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak)
+        + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak, getattr(data, "kode_murid", None))
         + _blok_cek(data.hasil_cek, data.nama_anak)
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,
                         data.peta is not None, tautan_paket=tautan_paket, harga_kelas=harga_kelas,
                         nominal_bayar=data.nominal_bayar)
+        + _kode_di_peta(data)
         + peta_laporan_ortu_pages.blok_peta(data.peta)
         + _blok_harian(data.harian)
         + harian_langganan_pages.kartu_orang_tua(data.langganan) + _kartu_kelas_ortu(data, tautan_paket)

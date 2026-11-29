@@ -86,3 +86,10 @@ def test_perilaku_dibandingkan_bila_kedua_sesi_ada(db):
                             "akhir": {"skor": 2, "kategori": "y", "ringkasan": {"kuat": [], "perlu": []}},
                             "paket": PAKET}, "lengkap": lengkap}, "Alfa")
     assert "Perilaku belajar saat cek" in isi
+
+
+def test_kode_murid_tampil_di_laporan_bila_ada():
+    data = {"awal": {"skor": 1, "kategori": "x", "ringkasan": {"kuat": [], "perlu": []}},
+            "akhir": {"skor": 2, "kategori": "y", "ringkasan": {"kuat": [], "perlu": []}}, "paket": PAKET}
+    assert "Kode murid: JM-K7P-4QX" in lp.kartu_html(data, "Alfa", "JM-K7P-4QX")
+    assert "Kode murid" not in lp.kartu_html(data, "Alfa")

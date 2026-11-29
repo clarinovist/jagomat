@@ -149,3 +149,22 @@ def test_jadwal_ulang_tidak_memberi_akses_siapa_pun(priv, admin_db):
     with pytest.raises(jd.JadwalTidakSah):
         guru_izin.tetapkan_pengganti(pid, izin_id=None, cara=guru_izin.CARA_JADWAL_ULANG, guru_id=GURU_B,
                                      oleh=ADMIN, kini=KINI)
+
+
+def test_ganti_guru_admin_menautkan_tugas_ke_guru_baru_bukan_pengganti_izin(priv, admin_db):
+    import guru_tugas_baca as tb
+    path, pid = admin_db
+    kini = "2026-11-21T00:00:00"
+    with js.buka(path) as kon:
+        assert tb.daftar_tertaut(kon, GURU_B, kini) == []
+    guru_izin.tetapkan_pengganti(pid, izin_id=None, cara=guru_izin.CARA_PENGGANTI, guru_id=GURU_B, oleh=ADMIN,
+                                 kini=KINI)
+    with js.buka(path) as kon:
+        assert tb.daftar_tertaut(kon, GURU_B, kini) == []          # pengganti izin: satu sesi, tanpa tugas
+    guru_izin.tetapkan_banyak([pid + 1, pid + 2], cara=guru_izin.CARA_GANTI_GURU, guru_id=GURU_C, oleh=ADMIN, kini=KINI)
+    with js.buka(path) as kon:
+        baru = tb.daftar_tertaut(kon, GURU_C, kini)
+        asal = tb.daftar_tertaut(kon, GURU_A, kini)
+        assert len(baru) == 1 and tb.anak_tertaut(kon, GURU_C, baru[0]["order_id"], kini) == baru[0]["siswa_id"]
+        assert [t["order_id"] for t in asal] == [baru[0]["order_id"]]   # guru penempatan tetap (tugas lama tetap bisa diperiksa)
+        assert tb.daftar_tertaut(kon, GURU_B, kini) == []
