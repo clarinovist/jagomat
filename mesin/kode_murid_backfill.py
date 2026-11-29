@@ -25,9 +25,11 @@ def jalankan(path: str, terapkan: bool) -> dict:
         kon.execute("PRAGMA foreign_keys = ON")
         kon.execute("BEGIN IMMEDIATE")
         ada = kode_murid.ada_tabel(kon)
-        sql = "SELECT id FROM siswa" + (" WHERE id NOT IN (SELECT siswa_id FROM kode_murid)" if ada else "")
+        # Anak keluarga yang sudah dihapus (nama samaran "Dihapus-N") TIDAK diberi kode lagi.
+        sql = "SELECT id FROM siswa WHERE nama NOT LIKE 'Dihapus-%'" + (
+            " AND id NOT IN (SELECT siswa_id FROM kode_murid)" if ada else "")
         belum = [int(b[0]) for b in kon.execute(sql + " ORDER BY id")]
-        total = kon.execute("SELECT COUNT(*) FROM siswa").fetchone()[0]
+        total = kon.execute("SELECT COUNT(*) FROM siswa WHERE nama NOT LIKE 'Dihapus-%'").fetchone()[0]
         if terapkan:
             kini = _kini()
             for siswa_id in belum:

@@ -51,3 +51,14 @@ def test_backfill_pratinjau_tanpa_tulis_lalu_terapkan_idempoten(tmp_path):
     kon = sqlite3.connect(path)
     kode = [b[0] for b in kon.execute("SELECT kode FROM kode_murid")]
     assert len(set(kode)) == 4
+
+
+def test_backfill_melewati_anak_keluarga_terhapus(tmp_path):
+    path = _db(tmp_path, n=2)
+    kon = sqlite3.connect(path)
+    kon.execute("INSERT INTO siswa (id, nama) VALUES (9, 'Dihapus-1')")
+    kon.commit()
+    kon.close()
+    assert bf.jalankan(str(path), True) == {"anak": 2, "tanpa_kode": 2, "ditulis": 2}
+    kon = sqlite3.connect(path)
+    assert kon.execute("SELECT COUNT(*) FROM kode_murid WHERE siswa_id=9").fetchone()[0] == 0

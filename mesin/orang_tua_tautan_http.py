@@ -252,6 +252,10 @@ def _jalankan_putusan(principal, siswa_id: int, permintaan_id: int, hasil: str, 
     argumen = {"permintaan_id": permintaan_id, "akun_id": principal.id_akun, "siswa_id": siswa_id,
                "oleh": principal.id_akun, "pada": kini}
     if hasil == aturan.HASIL_SETUJU:
+        import guru_tautan_aturan
+        if not guru_tautan_aturan.guru_tautan_baru_aktif():
+            # K-B (29 Nov 2026): penempatan hanya oleh sistem/admin; permintaan guru lama tidak bisa disetujui lagi.
+            raise tempat.GagalPutusan("permintaan_tak_bisa")
         tempat.setujui_permintaan(**argumen)
     else:
         tempat.tolak_permintaan(**argumen)

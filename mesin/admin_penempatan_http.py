@@ -203,7 +203,7 @@ def _bagian_ganti_paket(penangan, principal) -> str:
         info = ident.get(p.siswa_id, {"nama": "Anak", "kode": None})
         aksi_html = "".join(_form(_token(penangan, principal, AKSI_PAKET, {"target_id": p.id, "target_revisi": hasil}),
                                   AKSI_PAKET, "", label, sekunder=(hasil == "batal"))
-                            for hasil, label in (("selesai", "Selesai, terbitkan tagihan sesuai"), ("batal", "Batal")))
+                            for hasil, label in (("selesai", "Selesai (tagihan dibuka lagi)"), ("batal", "Batal")))
         baris.append("<tr><td>%s<br><span class=\"admin-meta\">%s</span></td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
             _e(info["nama"]), _e(info["kode"] or "tanpa kode"), _e(p.label), _e(waktu_wib(p.dibuat)), aksi_html))
     return vp._tabel("Permintaan ganti paket (tagihan berikut ditahan)", ("Murid", "Permintaan", "Sejak", "Tindakan"),
@@ -249,10 +249,16 @@ def _csv() -> bytes:
     tulis = csv.writer(keluar)
     tulis.writerow(["waktu_utc", "kode_murid", "paket", "guru_atau_kelompok", "asal"])
     for x in log:
-        tulis.writerow([x["dibuat"], ident.get(x["siswa_id"], {}).get("kode") or "",
+        tulis.writerow([_sel_csv(v) for v in [x["dibuat"], ident.get(x["siswa_id"], {}).get("kode") or "",
                         NAMA_PAKET.get(x["paket"], x["paket"]), _guru_label(x, guru_map, x.get("nama_kelompok")),
-                        x["asal"]])
+                        x["asal"]]])
     return keluar.getvalue().encode("utf-8")
+
+
+def _sel_csv(nilai) -> str:
+    """Netralkan sel yang bisa dibaca sebagai rumus oleh aplikasi lembar kerja."""
+    teks = str(nilai)
+    return "'" + teks if teks[:1] in ("=", "+", "-", "@") else teks
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:

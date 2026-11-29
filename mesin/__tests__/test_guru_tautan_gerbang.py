@@ -282,3 +282,20 @@ def test_admin_gerbang_mati_blok_hilang_dan_post_identik_rute_tak_dikenal(server
     kontrol = minta_mentah(server, akp.RUTE_KODE, None, data, cookie)
     assert kontrol[0] == 200, "kontrol: dengan gerbang menyala, buat kode berhasil"
     assert baris_tabel(db, "kode_anak") == 1
+
+
+def test_kb_permintaan_guru_lama_tidak_bisa_disetujui_orang_tua(monkeypatch):
+    """K-B: saat penautan baru guru mati, setuju permintaan lama ditolak SEBELUM penempatan apa pun."""
+    import orang_tua_tautan_http as oth
+    import guru_tautan_tempat as tempat
+    dipanggil = []
+    monkeypatch.setattr(tempat, "setujui_permintaan", lambda **kw: dipanggil.append(kw))
+    monkeypatch.setattr(aturan, "KODE_ANAK_AKTIF", True)
+    monkeypatch.setattr(aturan, "GURU_TAUTAN_BARU_AKTIF", False)
+
+    class P:
+        id_akun = "akun_" + "a" * 32
+    import guru_tautan_aturan
+    with pytest.raises(tempat.GagalPutusan):
+        oth._jalankan_putusan(P(), 1, 1, guru_tautan_aturan.HASIL_SETUJU, "2026-11-29T00:00:00")
+    assert dipanggil == []
