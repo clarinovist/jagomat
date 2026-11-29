@@ -184,6 +184,9 @@ def test_pg_tanpa_petunjuk_isian_eksak(hidup, monkeypatch):
     assert soal.template_id == "lingkaran_keliling_luas"
     penyajian = question_views.penyajian_dari_soal(soal)
     assert PETUNJUK_EKSAK in soal.teks
+    # Bawaan (flag mati): keluaran identik dengan recovery, petunjuk tetap tampil.
+    assert PETUNJUK_EKSAK.strip() in pertanyaan(penyajian, object(), soal.template_id)
+    monkeypatch.setenv("OSN_PG_TANPA_PETUNJUK_EKSAK", "1")
     assert PETUNJUK_EKSAK.strip() not in pertanyaan(penyajian, object(), soal.template_id)
     assert PETUNJUK_EKSAK.strip() in pertanyaan(penyajian, None, soal.template_id)
 

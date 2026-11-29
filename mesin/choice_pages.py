@@ -9,6 +9,8 @@ import pecahan
 import visual_renderer
 import design_tokens as T
 
+ENV_TANPA_PETUNJUK_EKSAK = 'OSN_PG_TANPA_PETUNJUK_EKSAK'
+
 
 def format_dari_form(data):
     from choice_store import validasi_format
@@ -32,7 +34,9 @@ def pertanyaan(penyajian, pilihan, template_id, gaya='stitch', namespace='soal')
         aman = pecahan.render(teks) if gaya != 'cetak' else html.escape(teks)
         return '<div class="teks">' + aman.replace('\n', '<br>') + '</div>'
     hasil = visual_renderer.render_pertanyaan(penyajian, gaya=gaya, namespace=namespace)
-    if pilihan is not None:
+    # Di balik flag (bawaan mati): keluaran cetak/penyajian PG di-hash pasangan rilis, jadi tanpa flag kandidat harus
+    # identik dengan recovery. Nyalakan lewat visual.conf (OSN_PG_TANPA_PETUNJUK_EKSAK=1) saat rilis yang disetujui.
+    if pilihan is not None and os.environ.get(ENV_TANPA_PETUNJUK_EKSAK) == '1':
         # Petunjuk isian eksak ("Jawab tanpa pembulatan; ...") tidak berarti saat anak memilih opsi.
         # Hanya tampilan: teks soal, sidik penyajian, dan kunci tidak berubah.
         from catalog_exact import PETUNJUK_EKSAK
