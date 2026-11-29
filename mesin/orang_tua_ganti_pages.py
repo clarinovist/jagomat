@@ -94,20 +94,53 @@ def _pilihan_alasan(tujuan: str) -> str:
     return f"<p>{_e(COPY_PILIH_ALASAN)}</p>" + "".join(tautan_alasan)
 
 
-def _pratinjau(nama_anak, les, tujuan, alasan, nomor_url) -> str:
+def _form_catat(token: str, tujuan: str, alasan: Optional[str]) -> str:
+    """K-E: tombol kirim mencatat permintaan dulu (server), lalu membuka WhatsApp admin lewat 303."""
+    kode_alasan = next((k for k, v in ALASAN_SAH.items() if v == alasan), "")
+    return (f'<form method="post" action="{RUTE_GANTI}"><input type="hidden" name="token" value="{_e(token)}">'
+            f'<input type="hidden" name="tujuan" value="{_e(tujuan)}">'
+            f'<input type="hidden" name="alasan" value="{_e(kode_alasan)}">'
+            f'<button class="ortu-tombol-st" type="submit">{_e(COPY_KIRIM)}</button></form>')
+
+
+def _pratinjau(nama_anak, les, tujuan, alasan, nomor_url, token=None) -> str:
     pesan = pesan_admin(nama_anak, les.paket_nama, tujuan, alasan)
-    tombol = (f'<a class="ortu-tombol-st" href="{_e(tautan_wa(nomor_url, pesan))}">{_e(COPY_KIRIM)}</a>'
-              if nomor_url else f"<p>{_e(COPY_HUBUNGI_TIM)}</p>")
+    if token is not None:
+        tombol = _form_catat(token, tujuan, alasan)
+    else:
+        tombol = (f'<a class="ortu-tombol-st" href="{_e(tautan_wa(nomor_url, pesan))}">{_e(COPY_KIRIM)}</a>'
+                  if nomor_url else f"<p>{_e(COPY_HUBUNGI_TIM)}</p>")
     return f"<p>{_e(COPY_PRATINJAU)}</p><blockquote>{_e(pesan)}</blockquote>{tombol}"
 
 
-def _isi(nama_anak, les, tujuan, alasan, nomor_url) -> str:
+COPY_DIPROSES = "Permintaan Anda sedang diproses admin"
+COPY_DITAHAN = ("Tagihan paket berikutnya: Ditahan. Tagihan baru belum bisa dibuat atau dibayar sampai admin selesai "
+                "memproses; admin akan menghubungi Anda lewat WhatsApp.")
+
+
+def kartu_diproses(permintaan) -> str:
+    """Status permintaan terbuka (K-E): Diproses + tagihan berikut Ditahan. Tanpa id atau data lain."""
+    if permintaan is None:
+        return ""
+    return (f'<section class="lg-kartu ortu-diproses-st"><h2>{_e(permintaan.label)}: Diproses</h2>'
+            f"<p>{_e(COPY_DIPROSES)} (sejak {_e(waktu_singkat(permintaan.dibuat))}).</p>"
+            f"<p><strong>{_e(COPY_DITAHAN)}</strong></p></section>")
+
+
+def waktu_singkat(baku: str) -> str:
+    from pesanan_transfer_pages import waktu_wib
+    return waktu_wib(baku)
+
+
+def _isi(nama_anak, les, tujuan, alasan, nomor_url, token=None, permintaan=None) -> str:
+    if permintaan is not None:
+        return kartu_diproses(permintaan)
     if les is None:
         return f"<p>{_e(COPY_TANPA_PAKET)}</p>"
     tujuan_tampil = _pilihan_tujuan(les)
     if tujuan is None:
         return tujuan_tampil
-    return tujuan_tampil + _pilihan_alasan(tujuan) + _pratinjau(nama_anak, les, tujuan, alasan, nomor_url)
+    return tujuan_tampil + _pilihan_alasan(tujuan) + _pratinjau(nama_anak, les, tujuan, alasan, nomor_url, token)
 
 
 def _bungkus(isi: str) -> bytes:
@@ -117,9 +150,11 @@ def _bungkus(isi: str) -> bytes:
     return kelas_pages.bungkus_alur(badan)
 
 
-def halaman(nama_anak: str, les, tujuan, alasan, nomor_url) -> bytes:
-    """Lembar ganti. `les` None = tanpa paket aktif; `nomor_url` None = tanpa tombol WhatsApp (ajak hubungi tim)."""
-    return _bungkus(_isi(nama_anak, les, tujuan, alasan, nomor_url))
+def halaman(nama_anak: str, les, tujuan, alasan, nomor_url, *, token=None, permintaan=None) -> bytes:
+    """Lembar ganti. `les` None = tanpa paket aktif; `nomor_url` None = tanpa tombol WhatsApp (ajak hubungi tim).
+    `token` diisi (sakelar K-E hidup) = tombol kirim berupa form POST yang mencatat permintaan; `permintaan` terbuka =
+    hanya status Diproses/Ditahan."""
+    return _bungkus(_isi(nama_anak, les, tujuan, alasan, nomor_url, token, permintaan))
 
 
 def halaman_terkunci() -> bytes:

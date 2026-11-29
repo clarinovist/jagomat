@@ -205,6 +205,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/murid/paket/jadwal-private/pola", "murid"),  # Jadwal Private pola: POST 2 hari + 1 jam (token); sakelar mati = jalur murid asing
     ("/murid/paket/jadwal-private/pola/batal", "murid"),  # Jadwal Private pola: POST batal pilihan (token); sakelar mati = jalur murid asing
     ("/murid/paket/jadwal-private/otomatis", "murid"),  # Jadwal Private otomatis (K-A): POST kunci 2 hari + jam (token); sakelar mati = 404 murid
+    ("/murid/paket/ganti", "murid"),  # Ganti paket berstatus (K-E): POST catat permintaan lalu 303 ke WhatsApp admin; sakelar mati = jalur murid asing
     ("/murid/paket/tunggu", "murid"),  # Daftar tunggu Mini (F2c): POST masuk (token + kelompok); sakelar mati = jalur murid asing
     ("/murid/paket/tunggu/keluar", "murid"),  # Daftar tunggu Mini (F2c): POST keluar (token); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # `/lembaga/pindah`: pemilik les; guard asal dispatcher
@@ -1012,6 +1013,9 @@ class Penangan(BaseHTTPRequestHandler):
         if harian_http.tangani_post(self, jalur):
             return
         import kelas_murid_http  # Paket Belajar: POST dari akun anak; setelah _asal_sama_post, mati = False
+        import orang_tua_ganti_http  # POST catat permintaan ganti paket (K-E); sakelar mati = bukan rute
+        if orang_tua_ganti_http.tangani_post(self, jalur):
+            return
         if kelas_murid_http.tangani_post(self, jalur):
             return
         import student_http

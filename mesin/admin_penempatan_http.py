@@ -12,7 +12,8 @@ POST (sesi berkuki, CSRF + tinjauan bertanda tangan; id dari TINJAUAN, `?aksi=` 
 - `ganti_guru`: Private berjadwal, guru baru untuk SEMUA pertemuan yang belum mulai (riwayat append-only
   `sesi_pengganti` cara ganti_guru). Server memeriksa ulang guru aktif dan kosong di semua pertemuan itu. Tugas/periksa
   tetap mengikuti guru penempatan sampai paket berikutnya (batas yang diketahui, dicatat di docs);
-- `kode`: buat kode murid untuk anak yang belum punya (murid lama).
+- `kode`: buat kode murid untuk anak yang belum punya (murid lama);
+- `ganti_paket`: tutup permintaan ganti/jeda paket (K-E) selesai/batal; setelah itu tagihan anak tidak lagi ditahan.
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ import admin_store
 import admin_store_core
 import admin_verifikasi_pages as vp
 import database
+import ganti_paket
 import guru_izin
 import guru_jadwal_tetap_aturan as aturan_tetap
 import jadwal_admin_http as jah
@@ -53,8 +55,9 @@ SEKSI = "kelas_belajar"
 JUDUL = "Penempatan murid"
 SUBJUDUL = "Cari murid, tangani yang perlu admin, dan lihat siapa ditempatkan ke guru mana."
 AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = "kunci", "tutup", "ganti_guru", "kode"
+AKSI_PAKET = "ganti_paket"
 _NAMA_TINJAUAN = {AKSI_KUNCI: "penempatan_kunci", AKSI_TUTUP: "penempatan_tutup", AKSI_GANTI: "penempatan_ganti_guru",
-                  AKSI_KODE: "penempatan_kode"}
+                  AKSI_KODE: "penempatan_kode", AKSI_PAKET: "penempatan_ganti_paket"}
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Jadwal sudah berubah atau jam itu penuh. Muat ulang halaman; tidak ada yang diubah."
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
@@ -189,6 +192,24 @@ def _bagian_cari(penangan, principal, kon, q, orders, guru_map, kini) -> str:
         form, vp._tabel("Hasil cari", ("Kode murid", "Nama", "Paket & guru", "Aksi"), baris, "Tidak ada yang cocok."))
 
 
+def _bagian_ganti_paket(penangan, principal) -> str:
+    """Permintaan ganti/jeda paket terbuka (K-E): selama terbuka tagihan berikut anak itu ditahan."""
+    if not ganti_paket.aktif():
+        return ""
+    daftar = ganti_paket.terbuka_semua()
+    ident = pb.identitas(p.siswa_id for p in daftar)
+    baris = []
+    for p in daftar:
+        info = ident.get(p.siswa_id, {"nama": "Anak", "kode": None})
+        aksi_html = "".join(_form(_token(penangan, principal, AKSI_PAKET, {"target_id": p.id, "target_revisi": hasil}),
+                                  AKSI_PAKET, "", label, sekunder=(hasil == "batal"))
+                            for hasil, label in (("selesai", "Selesai, terbitkan tagihan sesuai"), ("batal", "Batal")))
+        baris.append("<tr><td>%s<br><span class=\"admin-meta\">%s</span></td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+            _e(info["nama"]), _e(info["kode"] or "tanpa kode"), _e(p.label), _e(waktu_wib(p.dibuat)), aksi_html))
+    return vp._tabel("Permintaan ganti paket (tagihan berikut ditahan)", ("Murid", "Permintaan", "Sejak", "Tindakan"),
+                     "".join(baris), "Tidak ada permintaan ganti paket.")
+
+
 def _bagian_log(log, ident, guru_map) -> str:
     baris = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
         _e(waktu_wib(x["dibuat"])), _e(ident.get(x["siswa_id"], {}).get("kode") or "—"),
@@ -214,6 +235,7 @@ def _halaman(penangan, principal, q) -> str:
             + cari_html
             + vp._tabel("Perlu admin", ("Murid", "Paket", "Alasan", "Tindakan"), baris_antrean,
                         "Tidak ada yang perlu ditangani.")
+            + _bagian_ganti_paket(penangan, principal)
             + _bagian_log(log, ident, guru_map))
 
 
@@ -323,7 +345,17 @@ def _post_kode(penangan, principal) -> None:
             raise
 
 
-_POST = {AKSI_KUNCI: _post_kunci, AKSI_TUTUP: _post_tutup, AKSI_GANTI: _post_ganti, AKSI_KODE: _post_kode}
+def _post_paket(penangan, principal) -> None:
+    if not ganti_paket.aktif():
+        raise LookupError("sakelar")
+    tinjauan, data = jah._terima(penangan, principal, _NAMA_TINJAUAN[AKSI_PAKET])
+    aksi.wajib_field(data, frozenset())
+    ganti_paket.tutup(tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi"),
+                      oleh=principal.id_akun, kini=_kini())
+
+
+_POST = {AKSI_KUNCI: _post_kunci, AKSI_TUTUP: _post_tutup, AKSI_GANTI: _post_ganti, AKSI_KODE: _post_kode,
+         AKSI_PAKET: _post_paket}
 
 
 def _post(penangan, principal) -> None:

@@ -201,7 +201,32 @@ _DDL_MINTA_ADMIN = (
     "CREATE TRIGGER IF NOT EXISTS private_minta_admin_tolak_hapus BEFORE DELETE ON private_minta_admin\n"
     "BEGIN SELECT RAISE(ABORT, 'permintaan admin tidak boleh dihapus'); END",
 )
-DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN)
+# Ganti paket berstatus (Fase 6 sisa mockup, K-E): orang tua minta ganti/turun/jeda/berhenti -> "Diproses"; selama
+# terbuka, tagihan paket berikut anak itu DITAHAN (tidak bisa dibuat/dibayar). Admin menutup sekali (selesai/batal).
+_DDL_GANTI_PAKET = (
+    "CREATE TABLE IF NOT EXISTS ganti_paket_permintaan (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    akun_id TEXT NOT NULL CHECK(length(akun_id)=37 AND substr(akun_id,1,5)='akun_'),\n"
+    "    siswa_id INTEGER NOT NULL CHECK(siswa_id >= 1),\n"
+    "    tujuan TEXT NOT NULL CHECK(tujuan IN ('mini','jeda','berhenti')),\n"
+    "    alasan TEXT CHECK(alasan IS NULL OR length(alasan) BETWEEN 1 AND 40),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+    "CREATE INDEX IF NOT EXISTS ganti_paket_anak ON ganti_paket_permintaan(akun_id, siswa_id, id)",
+    "CREATE TABLE IF NOT EXISTS ganti_paket_putusan (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    permintaan_id INTEGER NOT NULL UNIQUE REFERENCES ganti_paket_permintaan(id),\n"
+    "    putusan TEXT NOT NULL CHECK(putusan IN ('selesai','batal')),\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+) + tuple(
+    "CREATE TRIGGER IF NOT EXISTS %s_tolak_%s BEFORE %s ON %s BEGIN SELECT RAISE(ABORT, '%s hanya boleh ditambah'); END"
+    % (tabel, kata, aksi, tabel, tabel)
+    for tabel in ("ganti_paket_permintaan", "ganti_paket_putusan")
+    for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
+)
+DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN, _DDL_GANTI_PAKET)
 
 
 class GalatJadwalPrivate(Exception):

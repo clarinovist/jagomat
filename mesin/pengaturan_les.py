@@ -38,6 +38,7 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "izin_guru_aktif": (BOOL, False, "Izin guru + guru pengganti", (0, 1)),
     "private_otomatis_aktif": (BOOL, False, "Jadwal Private: orang tua pilih jam kosong, guru dipilih otomatis", (0, 1)),
     "profil_murid_guru_aktif": (BOOL, False, "Panel Guru: Murid saya + profil murid", (0, 1)),
+    "ganti_paket_status_aktif": (BOOL, False, "Ganti paket berstatus Diproses + tagihan berikut Ditahan", (0, 1)),
     "izin_hari_minimal": (ANGKA, 2, "Izin guru paling lambat H-berapa", (1, 14)),
     "bintang_tiga_persen": (ANGKA, 85, "Tiga bintang bila benar minimal (%)", (51, 100)),
     "bintang_dua_persen": (ANGKA, 60, "Dua bintang bila benar minimal (%)", (1, 99)),
