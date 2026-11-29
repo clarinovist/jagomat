@@ -22,6 +22,7 @@ import sqlite3
 import cek_materi
 import choice_store
 import database
+import kode_murid
 import question_context
 import topics
 from cek_gratis_skor import (
@@ -165,7 +166,9 @@ def mulai(kon, id_akun, siswa_id, pemilik, setuju, sekarang, *, seed=None) -> di
     level = level_untuk_kelas(kelas)
     _periksa_tersedia(level, kelas)
     seed_efektif = random.randint(1, _SEED_MAKS) if seed is None else seed
-    return _susun_cek(kon, id_akun, siswa_id, kelas, level, seed_efektif, waktu)
+    hasil = _susun_cek(kon, id_akun, siswa_id, kelas, level, seed_efektif, waktu)
+    kode_murid.pastikan(kon, siswa_id, waktu)  # K-C: kode murid permanen dibuat di transaksi cek gratis pertama
+    return hasil
 
 
 def _peta_template_ke_topik() -> dict:

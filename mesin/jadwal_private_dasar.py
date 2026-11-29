@@ -165,11 +165,11 @@ _DDL_IZIN_GURU = (
     "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
     "    pertemuan_id INTEGER NOT NULL CHECK(pertemuan_id >= 1),\n"
     "    izin_id INTEGER REFERENCES guru_izin(id),\n"
-    "    cara TEXT NOT NULL CHECK(cara IN ('pengganti','jadwal_ulang')),\n"
+    "    cara TEXT NOT NULL CHECK(cara IN ('pengganti','jadwal_ulang','ganti_guru')),\n"
     "    guru_id TEXT CHECK(guru_id IS NULL OR (length(guru_id)=37 AND substr(guru_id,1,5)='akun_')),\n"
     "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
     "    dibuat TEXT NOT NULL,\n"
-    "    CHECK(cara='pengganti' OR guru_id IS NULL)\n"
+    "    CHECK((cara IN ('pengganti','ganti_guru')) = (guru_id IS NOT NULL))\n"
     ")",
     "CREATE INDEX IF NOT EXISTS sesi_pengganti_pertemuan ON sesi_pengganti(pertemuan_id, id)",
 ) + tuple(
@@ -179,7 +179,29 @@ _DDL_IZIN_GURU = (
     for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
 )
 DDL_IZIN_GURU = _DDL_IZIN_GURU
-DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU)
+# Antrean "Perlu admin" Private (Fase 3-4 sisa mockup, K-A): jam pilihan orang tua penuh saat dikunci, atau permintaan
+# lain yang harus ditangani admin. Satu baris terbuka per (order, jenis); ditutup sekali (ditutup NULL -> waktu).
+_DDL_MINTA_ADMIN = (
+    "CREATE TABLE IF NOT EXISTS private_minta_admin (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    order_id TEXT NOT NULL CHECK(length(order_id)=36 AND substr(order_id,1,4)='kor_'),\n"
+    "    jenis TEXT NOT NULL CHECK(jenis IN ('jam_penuh','ganti_guru','lainnya')),\n"
+    "    rincian TEXT NOT NULL CHECK(length(rincian) BETWEEN 1 AND 120),\n"
+    "    dibuat TEXT NOT NULL,\n"
+    "    ditutup TEXT,\n"
+    "    ditutup_oleh TEXT CHECK(ditutup_oleh IS NULL OR length(ditutup_oleh) BETWEEN 1 AND 64)\n"
+    ")",
+    "CREATE UNIQUE INDEX IF NOT EXISTS private_minta_admin_terbuka ON private_minta_admin(order_id, jenis)\n"
+    "WHERE ditutup IS NULL",
+    "CREATE TRIGGER IF NOT EXISTS private_minta_admin_tutup BEFORE UPDATE ON private_minta_admin\n"
+    "WHEN NOT (OLD.ditutup IS NULL AND NEW.ditutup IS NOT NULL AND NEW.ditutup_oleh IS NOT NULL AND NEW.id IS OLD.id\n"
+    "          AND NEW.order_id IS OLD.order_id AND NEW.jenis IS OLD.jenis AND NEW.rincian IS OLD.rincian\n"
+    "          AND NEW.dibuat IS OLD.dibuat)\n"
+    "BEGIN SELECT RAISE(ABORT, 'permintaan admin hanya boleh ditutup sekali'); END",
+    "CREATE TRIGGER IF NOT EXISTS private_minta_admin_tolak_hapus BEFORE DELETE ON private_minta_admin\n"
+    "BEGIN SELECT RAISE(ABORT, 'permintaan admin tidak boleh dihapus'); END",
+)
+DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN)
 
 
 class GalatJadwalPrivate(Exception):

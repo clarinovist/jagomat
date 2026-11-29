@@ -3,7 +3,8 @@
 GET baca-saja: kartu ringkas, peta pekan hari x jam (`?minggu=YYYY-MM-DD&sel=H-M`), daftar guru, dan (bila sakelar izin
 hidup) kartu "Pengajuan dari guru". Non-admin atau gerbang jadwal tetap mati = 404 identik (`admin_http._tidak_ada`).
 
-POST (hanya sesi berkuki, CSRF + tinjauan bertanda tangan pola `jadwal_admin_http`; id dari TINJAUAN, bukan form):
+POST (hanya sesi berkuki, CSRF + tinjauan bertanda tangan pola `jadwal_admin_http`; id dari TINJAUAN, bukan form;
+`target_id` = izin/pertemuan, `target_revisi` = putusan atau izin pemicu):
 - `izin_putus`: setujui/tolak izin yang masih menunggu (putusan dari tinjauan);
 - `izin_pengganti`: guru pengganti untuk satu pertemuan terdampak; server menghitung ulang bahwa pertemuan itu milik guru
   yang izinnya disetujui di tanggal itu, dan guru pengganti aktif, bukan guru yang izin, dan KOSONG di jam itu;
@@ -172,10 +173,10 @@ def _izin_view(penangan, principal, guru_map, hari_ini: date) -> dict:
     terdampak = [{
         **item,
         "calon": sorted(calon_pengganti(peta, item), key=lambda g: guru_map.get(g, "").casefold()),
-        "token_ganti": _token(penangan, principal, AKSI_PENGGANTI, {"target_id": item["id"], "izin": item["izin"].id}),
-        "token_ulang": _token(penangan, principal, AKSI_ULANG, {"target_id": item["id"], "izin": item["izin"].id}),
+        "token_ganti": _token(penangan, principal, AKSI_PENGGANTI, {"target_id": item["id"], "target_revisi": item["izin"].id}),
+        "token_ulang": _token(penangan, principal, AKSI_ULANG, {"target_id": item["id"], "target_revisi": item["izin"].id}),
     } for item in mentah]
-    putus = {i.id: {p: _token(penangan, principal, AKSI_PUTUS, {"target_id": i.id, "putusan": p})
+    putus = {i.id: {p: _token(penangan, principal, AKSI_PUTUS, {"target_id": i.id, "target_revisi": p})
                     for p in (guru_izin.PUTUSAN_SETUJU, guru_izin.PUTUSAN_TOLAK)} for i in menunggu}
     return {"menunggu": menunggu, "terdampak": terdampak, "token_putus": putus}
 
@@ -238,7 +239,7 @@ def _kini() -> str:
 def _post_putus(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_PUTUS)
     aksi.wajib_field(data, frozenset())
-    izin_id, putusan = tinjauan["data"].get("target_id"), tinjauan["data"].get("putusan")
+    izin_id, putusan = tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi")
     if putusan not in (guru_izin.PUTUSAN_SETUJU, guru_izin.PUTUSAN_TOLAK):
         raise ValueError("putusan")
     izin = guru_izin.ambil(izin_id)
@@ -264,7 +265,7 @@ def _post_pengganti(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_PENGGANTI)
     aksi.wajib_field(data, frozenset({"guru_id"}))
     guru = jd.periksa_guru_id(data["guru_id"])
-    item, peta = _item_terdampak(tinjauan["data"].get("target_id"), tinjauan["data"].get("izin"))
+    item, peta = _item_terdampak(tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi"))
     if guru not in jah.guru_map() or guru not in calon_pengganti(peta, item):
         raise jd.JadwalKonflik("guru tidak kosong")
     guru_izin.tetapkan_pengganti(item["id"], izin_id=item["izin"].id, cara=guru_izin.CARA_PENGGANTI, guru_id=guru,
@@ -274,7 +275,7 @@ def _post_pengganti(penangan, principal) -> None:
 def _post_ulang(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_ULANG)
     aksi.wajib_field(data, frozenset())
-    item, _peta = _item_terdampak(tinjauan["data"].get("target_id"), tinjauan["data"].get("izin"))
+    item, _peta = _item_terdampak(tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi"))
     guru_izin.tetapkan_pengganti(item["id"], izin_id=item["izin"].id, cara=guru_izin.CARA_JADWAL_ULANG, guru_id=None,
                                  oleh=principal.id_akun, kini=_kini())
 

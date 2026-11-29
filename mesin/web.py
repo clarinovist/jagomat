@@ -202,6 +202,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/murid/paket/jadwal-private/batal", "murid"),  # Jadwal Private: POST batal pengajuan (token); sakelar mati = jalur murid asing
     ("/murid/paket/jadwal-private/pola", "murid"),  # Jadwal Private pola: POST 2 hari + 1 jam (token); sakelar mati = jalur murid asing
     ("/murid/paket/jadwal-private/pola/batal", "murid"),  # Jadwal Private pola: POST batal pilihan (token); sakelar mati = jalur murid asing
+    ("/murid/paket/jadwal-private/otomatis", "murid"),  # Jadwal Private otomatis (K-A): POST kunci 2 hari + jam (token); sakelar mati = 404 murid
     ("/murid/paket/tunggu", "murid"),  # Daftar tunggu Mini (F2c): POST masuk (token + kelompok); sakelar mati = jalur murid asing
     ("/murid/paket/tunggu/keluar", "murid"),  # Daftar tunggu Mini (F2c): POST keluar (token); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # `/lembaga/pindah`: pemilik les; guard asal dispatcher

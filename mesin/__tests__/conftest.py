@@ -128,4 +128,5 @@ def gerbang_kode_anak_menyala_untuk_berkas_tautan(request, monkeypatch):
         import guru_tautan_aturan
 
         monkeypatch.setattr(guru_tautan_aturan, "KODE_ANAK_AKTIF", True)
+        monkeypatch.setattr(guru_tautan_aturan, "GURU_TAUTAN_BARU_AKTIF", True)
     yield

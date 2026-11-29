@@ -52,26 +52,31 @@ def blok_guru(guru_ids) -> Dict[str, tuple]:
     return hasil
 
 
-def sesi_jendela(awal_baku: str, akhir_baku: str) -> List[dict]:
-    """Sesi aktif dalam [awal, akhir) dengan guru efektif (pengganti diterapkan). Kunci: id, mulai, menit, guru,
-    guru_asal, kelompok_id, order_id."""
-    with js.buka(admin_store.BAWAAN) as kon:
-        baris = [dict(b) for b in kon.execute(_SQL_SESI, (awal_baku, akhir_baku)).fetchall()]
-    ganti = guru_izin.pengganti_aktif()
+def sesi_dari_kon(kon, awal_baku: str, akhir_baku: str) -> List[dict]:
+    """Sesi aktif dalam [awal, akhir) pada koneksi admin yang diberi (boleh di dalam transaksi tulis pemanggil), dengan
+    guru efektif (pengganti/ganti guru diterapkan). Kunci: id, mulai, menit, guru, guru_asal, kelompok_id, order_id."""
+    import guru_pengganti
+    baris = [dict(b) for b in kon.execute(_SQL_SESI, (awal_baku, akhir_baku)).fetchall()]
+    ganti = guru_pengganti.peta()
     return [{**b, "guru_asal": b["guru"], "guru": ganti.get(b["id"], b["guru"])} for b in baris]
+
+
+def sesi_jendela(awal_baku: str, akhir_baku: str) -> List[dict]:
+    with js.buka(admin_store.BAWAAN) as kon:
+        return sesi_dari_kon(kon, awal_baku, akhir_baku)
 
 
 def _rentang_baku(awal: date, akhir: date) -> Tuple[str, str]:
     return kapasitas.ke_baku_wib(awal, 0), kapasitas.ke_baku_wib(akhir, 0)
 
 
-def baca(awal: date, akhir: date, *, sesi: Optional[List[dict]] = None):
+def baca(awal: date, akhir: date, *, sesi: Optional[List[dict]] = None, kon=None):
     """(Peta, guru_map, sesi) untuk tanggal WIB [awal, akhir). Jendela sesi diperlebar sehari di kedua sisi supaya sesi
     yang melintas tengah malam tetap terhitung."""
     guru_map = guru_aktif()
     if sesi is None:
         a, b = _rentang_baku(awal - timedelta(days=1), akhir + timedelta(days=1))
-        sesi = sesi_jendela(a, b)
+        sesi = sesi_jendela(a, b) if kon is None else sesi_dari_kon(kon, a, b)
     izin = guru_izin.hari_izin(awal.isoformat(), akhir.isoformat())
     peta = kapasitas.bangun(blok_guru(guru_map), ((s["guru"], s["mulai"], s["menit"]) for s in sesi), izin)
     return peta, guru_map, sesi

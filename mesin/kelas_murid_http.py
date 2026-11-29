@@ -52,6 +52,7 @@ import jadwal_dasar
 import jadwal_pilih
 import jadwal_private_murid_http as jpm
 import jadwal_private_pola_http as jpp
+import jadwal_private_otomatis_http as jpo
 import jadwal_tunggu_mini_http as jtm
 import jadwal_store
 import kalender_ics
@@ -110,7 +111,7 @@ COPY_BERKAS = {"kosong": COPY_BERKAS_KOSONG, "besar": COPY_BERKAS_BESAR, "tipe":
 _GET = frozenset({halaman.RUTE, halaman.RUTE_TAGIHAN, halaman.RUTE_HAPUS, halaman.RUTE_KALENDER,
                   halaman.RUTE_PILIH, halaman.RUTE_RINGKASAN, halaman.RUTE_TERDAFTAR})
 _POST = frozenset({halaman.RUTE_BUAT, halaman.RUTE_BUKTI, halaman.RUTE_HAPUS, halaman.RUTE_JADWAL,
-                   priv.RUTE_AJUKAN, priv.RUTE_BATAL, priv.RUTE_POLA, priv.RUTE_POLA_BATAL,
+                   priv.RUTE_AJUKAN, priv.RUTE_BATAL, priv.RUTE_POLA, priv.RUTE_POLA_BATAL, priv.RUTE_OTOMATIS,
                    halaman.RUTE_TUNGGU, halaman.RUTE_TUNGGU_KELUAR})
 KUNCI_FORM_JADWAL = frozenset({"token", "kelompok"})
 _GALAT_LAYANAN = (d.PesananError, sqlite3.Error, OSError, bukti_berkas.BuktiBerkasError, ValueError,
@@ -255,7 +256,7 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
         pilihan, privat, tunggu = (), "", None
     else:
         pilihan = _pilihan_jadwal(principal.id_akun, siswa_id, kini)
-        privat = jpp.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
+        privat = jpo.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
     # Tirai menahan layar Terdaftar (403), jadi tautan ringkasan ikut ditahan.
     kode_terdaftar = None if tertutup or jadwal is None else _kode_terdaftar_jadwal(principal, siswa_id, kini)
@@ -729,7 +730,7 @@ def _post_bukti(penangan, principal, siswa_id: int) -> None:
 
 _POST_HALAMAN = {halaman.RUTE_BUAT: _post_buat, halaman.RUTE_BUKTI: _post_bukti, halaman.RUTE_HAPUS: _post_hapus,
                  halaman.RUTE_JADWAL: _post_jadwal, priv.RUTE_AJUKAN: jpm.post_ajukan, priv.RUTE_BATAL: jpm.post_batal,
-                 priv.RUTE_POLA: jpp.post_ajukan, priv.RUTE_POLA_BATAL: jpp.post_batal,
+                 priv.RUTE_POLA: jpp.post_ajukan, priv.RUTE_POLA_BATAL: jpp.post_batal, priv.RUTE_OTOMATIS: jpo.post_kunci,
                  halaman.RUTE_TUNGGU: jtm.post_masuk, halaman.RUTE_TUNGGU_KELUAR: jtm.post_keluar}
 
 

@@ -1,0 +1,134 @@
+"""Admin sisa mockup lewat HTTP nyata: peta kapasitas, izin guru, dan Penempatan Murid (Fase 1-4). Data sintetis."""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+import admin_http
+import admin_security
+import admin_store
+import auth
+import guru_izin
+import guru_izin_aturan
+import guru_jadwal_tetap_dasar as tetap
+import kelas_kit
+import pesanan
+import schema_jadwal
+from admin_pesanan_kit import login_admin, minta_admin
+from cek_http_kit import AKUN_ADMIN, minta_mentah
+from kelas_http_kit import jam, kidup, kmati, server  # noqa: F401
+
+KAPASITAS = "/admin/jadwal/kapasitas"
+PENEMPATAN = "/admin/kelas/penempatan-murid"
+TAK_ADA = "/admin/tidak-ada"
+DIBUAT = "2026-11-19T00:00:00"
+
+
+@pytest.fixture()
+def siap(kidup, tmp_path, monkeypatch):  # noqa: F811
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
+    monkeypatch.setenv("JADWAL_PRIVATE_DB", str(tmp_path / "jadwal-private.db"))
+    monkeypatch.setenv("GURU_JADWAL_TETAP_DB", str(tmp_path / "guru-jadwal-tetap.db"))
+    guru = auth.cari_akun("guru-b")["id_akun"]
+    # Senin-Sabtu 15.00-20.00 WIB
+    blok = ";".join("%d@900-1200" % h for h in range(1, 7))
+    tetap.tetapkan_admin(guru_akun=guru, blok=blok, admin_akun=auth.cari_akun(AKUN_ADMIN[0])["id_akun"], dibuat=DIBUAT)
+    return kidup
+
+
+@pytest.fixture()
+def admin(siap):
+    return login_admin(siap)
+
+
+def _token(cookie, aksi, isi):
+    akun = auth.cari_akun(AKUN_ADMIN[0])
+    return {"csrf": admin_http._csrf(akun, cookie), "tinjauan": admin_security.buat_tinjauan(akun, cookie, aksi, isi)}
+
+
+def _aktif_private(siswa=1, n=1) -> str:
+    with pesanan.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        return kelas_kit.lunas(kon, siswa, "private", n=n).order_id
+
+
+def _simpan(nama: str, isi: str) -> None:
+    folder = os.environ.get("SIMPAN_HTML_UJI")
+    if folder:
+        Path(folder, nama).write_text(isi, encoding="utf-8")
+
+
+def test_non_admin_404_identik(siap):
+    acuan = minta_mentah(siap, TAK_ADA, None)[:2]
+    for jalur in (KAPASITAS, PENEMPATAN):
+        assert minta_mentah(siap, jalur, None)[:2] == acuan
+
+
+def test_kapasitas_menampilkan_peta_dan_guru(siap, admin):
+    kode, isi, _ = minta_admin(siap, KAPASITAS + "?minggu=2026-11-23&sel=1-900", admin)
+    _simpan("kapasitas.html", isi)
+    assert kode == 200
+    assert "Peta pekan" in isi and "guru-b" in isi and "Senin" in isi
+
+
+def test_kapasitas_kueri_asing_404(siap, admin):
+    assert minta_admin(siap, KAPASITAS + "?x=1", admin)[0] == 404
+    assert minta_admin(siap, KAPASITAS + "?sel=9-0", admin)[0] == 404
+
+
+def test_izin_admin_setujui_dan_pengganti_ditolak_bila_tidak_kosong(siap, admin, monkeypatch):
+    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
+    guru = auth.cari_akun("guru-b")["id_akun"]
+    izin_id = guru_izin.ajukan(guru, "2026-11-25", "Acara keluarga", kini=kelas_kit.KINI)
+    data = _token(admin, "izin_putus", {"target_id": izin_id, "target_revisi": guru_izin.PUTUSAN_SETUJU})
+    assert minta_admin(siap, KAPASITAS + "?aksi=izin_putus", admin, data)[0] == 303
+    assert guru_izin.ambil(izin_id).status == guru_izin.PUTUSAN_SETUJU
+    kode, isi, _ = minta_admin(siap, KAPASITAS, admin)
+    _simpan("kapasitas-izin.html", isi)
+    assert kode == 200 and "Pengajuan izin dari guru" in isi
+    # Pertemuan acak bukan milik guru yang izin: 404 tanpa tulis
+    data = _token(admin, "izin_pengganti", {"target_id": 999999, "target_revisi": izin_id})
+    data["guru_id"] = guru
+    assert minta_admin(siap, KAPASITAS + "?aksi=izin_pengganti", admin, data)[0] == 404
+    assert guru_izin.penanganan() == {}
+
+
+def test_izin_post_saat_sakelar_mati_404(siap, admin):
+    data = _token(admin, "izin_putus", {"target_id": 1, "target_revisi": guru_izin.PUTUSAN_SETUJU})
+    acuan = minta_mentah(siap, TAK_ADA, None)
+    assert minta_admin(siap, KAPASITAS + "?aksi=izin_putus", admin, data)[0] == 404
+    assert acuan[0] == 404
+
+
+def test_penempatan_antrean_lalu_admin_kunci_jadwal(siap, admin):
+    oid = _aktif_private()
+    kode, isi, _ = minta_admin(siap, PENEMPATAN, admin)
+    _simpan("penempatan.html", isi)
+    assert kode == 200 and "Perlu admin" in isi and "Belum pilih jadwal" in isi
+    pilihan = re.search(r'<option value="(\d-\d-\d\d:\d\d)"', isi).group(1)
+    data = _token(admin, "penempatan_kunci", {"target_id": oid})
+    data["pilihan"] = pilihan
+    assert minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0] == 303
+    from kelas_http_kit import baca_admin
+    assert len(baca_admin("SELECT id FROM jadwal_pertemuan WHERE order_id=?", (oid,))) == 8
+    kode, isi, _ = minta_admin(siap, PENEMPATAN + "?q=Anak", admin)
+    _simpan("penempatan-cari.html", isi)
+    assert kode == 200 and "Log penempatan" in isi
+
+
+def test_penempatan_csv_tanpa_kontak(siap, admin):
+    _aktif_private()
+    kode, isi, tajuk = minta_admin(siap, PENEMPATAN + "?csv=1", admin)
+    assert kode == 200 and isi.startswith("waktu_utc,kode_murid")
+    assert "628" not in isi
+
+
+def test_penempatan_kunci_tinjauan_tanpa_order_400_tanpa_tulis(siap, admin):
+    oid = _aktif_private()
+    data = _token(admin, "penempatan_kunci", {"target_id": "bukan-order"})
+    data["pilihan"] = "0-2-16:00"
+    assert minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0] == 400
+    from kelas_http_kit import baca_admin
+    assert baca_admin("SELECT id FROM jadwal_pertemuan WHERE order_id=?", (oid,)) == []

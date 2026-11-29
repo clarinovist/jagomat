@@ -36,6 +36,9 @@ PUTUSAN_BATAL = "dibatalkan"
 PUTUSAN_SAH = (PUTUSAN_SETUJU, PUTUSAN_TOLAK, PUTUSAN_BATAL)
 CARA_PENGGANTI = "pengganti"
 CARA_JADWAL_ULANG = "jadwal_ulang"
+CARA_GANTI_GURU = "ganti_guru"
+CARA_SAH = (CARA_PENGGANTI, CARA_JADWAL_ULANG, CARA_GANTI_GURU)
+CARA_BERGURU = (CARA_PENGGANTI, CARA_GANTI_GURU)
 PESAN_TANGGAL = "Tanggal izin paling cepat H-%d dan paling jauh 90 hari lagi."
 PESAN_ALASAN = "Alasan wajib diisi, paling banyak 200 karakter."
 PESAN_SUDAH_ADA = "Sudah ada izin untuk tanggal itu."
@@ -139,9 +142,9 @@ def putus(izin_id: int, putusan: str, *, oleh: str, kini: str, guru_pemilik: Opt
 def tetapkan_pengganti(pertemuan_id: int, *, izin_id: Optional[int], cara: str, guru_id: Optional[str], oleh: str,
                        kini: str, path=None) -> None:
     """Catat penanganan satu pertemuan terdampak (pemanggil sudah memeriksa guru kosong dan cocok)."""
-    if type(pertemuan_id) is not int or pertemuan_id < 1 or cara not in (CARA_PENGGANTI, CARA_JADWAL_ULANG):
+    if type(pertemuan_id) is not int or pertemuan_id < 1 or cara not in CARA_SAH:
         raise jd.JadwalTidakSah("pertemuan tidak sah")
-    guru = _periksa_akun(guru_id, "guru") if cara == CARA_PENGGANTI else None
+    guru = _periksa_akun(guru_id, "guru") if cara in CARA_BERGURU else None
     if cara == CARA_JADWAL_ULANG and guru_id is not None:
         raise jd.JadwalTidakSah("pertemuan tidak sah")
     aktor = _periksa_oleh(oleh)
@@ -204,6 +207,22 @@ def penanganan(*, path=None) -> Dict[int, dict]:
 
 
 def pengganti_aktif(*, path=None) -> Dict[int, str]:
-    """{pertemuan_id: guru pengganti} untuk penanganan terbaru bercara 'pengganti'."""
+    """{pertemuan_id: guru efektif} untuk penanganan terbaru bercara 'pengganti' (izin) atau 'ganti_guru' (admin)."""
     return {pid: v["guru_id"] for pid, v in penanganan(path=path).items()
-            if v["cara"] == CARA_PENGGANTI and v["guru_id"]}
+            if v["cara"] in CARA_BERGURU and v["guru_id"]}
+
+
+def tetapkan_banyak(pertemuan_ids, *, cara: str, guru_id: str, oleh: str, kini: str, path=None) -> int:
+    """Satu transaksi: guru efektif baru untuk beberapa pertemuan sekaligus (ganti guru mulai sesi berikutnya)."""
+    if cara != CARA_GANTI_GURU or not pertemuan_ids:
+        raise jd.JadwalTidakSah("pertemuan tidak sah")
+    guru = _periksa_akun(guru_id, "guru")
+    aktor = _periksa_oleh(oleh)
+    ids = [int(p) for p in pertemuan_ids]
+    if any(p < 1 for p in ids):
+        raise jd.JadwalTidakSah("pertemuan tidak sah")
+    with dsr.dengan_tulis(path, buat=True) as kon:
+        for pid in ids:
+            kon.execute("INSERT INTO sesi_pengganti (pertemuan_id, izin_id, cara, guru_id, oleh, dibuat) VALUES "
+                        "(?,NULL,?,?,?,?)", (pid, cara, guru, aktor, kini))
+    return len(ids)

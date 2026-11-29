@@ -43,6 +43,10 @@ COPY_HAPUS_TUNGGU = ("Hapus anak ini dari daftar tunggu? Orang tua harus masuk d
 COPY_TUNGGU_DITEMPATKAN = "sudah ditempatkan"
 COPY_TUNGGU_ANTRE = "menunggu kursi"
 RUTE_TETAP = "/admin/jadwal/tetap"
+RUTE_KAPASITAS = "/admin/jadwal/kapasitas"
+RUTE_PENEMPATAN_MURID = "/admin/kelas/penempatan-murid"
+COPY_TAUTAN_KAPASITAS = "Jadwal guru & kapasitas (jam kosong, izin guru)"
+COPY_TAUTAN_PENEMPATAN = "Penempatan murid (cari, perlu admin, ganti guru)"
 RUTE_RUANG_GURU = "/admin/kelas/ruang-guru"
 COPY_TAUTAN_RUANG_GURU = "Ruang kelas Private per guru (tautan Zoom/Meet)"
 RUTE_PESAN_WA = "/admin/kelas/pesan-wa"
@@ -133,6 +137,8 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, ta
         tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PESAN_WA, _e(COPY_TAUTAN_PESAN_WA))
     if tautan_tetap:
         tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_TETAP, _e(COPY_TAUTAN_TETAP))
+        tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_KAPASITAS, _e(COPY_TAUTAN_KAPASITAS))
+        tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PENEMPATAN_MURID, _e(COPY_TAUTAN_PENEMPATAN))
     return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p>%s%s%s</section>'
             % (_e(JUDUL_DAFTAR), _e(COPY_PETUNJUK), tautan, tabel, form + catatan))
 

@@ -58,6 +58,7 @@ FRAGMEN_FORM_ADMIN = f'action="{akp.RUTE_KODE}"'
 
 def _gerbang(monkeypatch, nyala: bool) -> None:
     monkeypatch.setattr(aturan, "KODE_ANAK_AKTIF", nyala)
+    monkeypatch.setattr(aturan, "GURU_TAUTAN_BARU_AKTIF", nyala)
 
 
 def _respons(hasil) -> tuple:
@@ -111,6 +112,32 @@ def test_gerbang_bawaan_menyala_di_kode_rilis_dan_dibaca_saat_panggilan(monkeypa
     assert aturan.kode_anak_aktif() is True
     monkeypatch.setattr(aturan, "KODE_ANAK_AKTIF", False)
     assert aturan.kode_anak_aktif() is False
+
+
+def test_kb_guru_tautan_baru_mati_bawaan_walau_kode_anak_hidup(monkeypatch):
+    """K-B (29 Nov 2026): penautan baru oleh guru mati di kode rilis; kode anak orang tua/admin tetap hidup."""
+    assert aturan.GURU_TAUTAN_BARU_AKTIF is False
+    monkeypatch.setattr(aturan, "KODE_ANAK_AKTIF", True)
+    assert aturan.kode_anak_aktif() is True
+    assert aturan.guru_tautan_baru_aktif() is False
+    monkeypatch.setattr(aturan, "GURU_TAUTAN_BARU_AKTIF", True)
+    assert aturan.guru_tautan_baru_aktif() is True
+
+
+def test_kb_post_guru_404_identik_tanpa_efek_saat_hanya_tautan_baru_mati(server, jam, tmp_path, monkeypatch):
+    db = siapkan_db_tautan(tmp_path, monkeypatch)
+    kondisi = siapkan_kelompok_dan_order(server)
+    token = _token_guru(server, kondisi.kelompok_id, monkeypatch)
+    monkeypatch.setattr(aturan, "KODE_ANAK_AKTIF", True)      # kode anak hidup, hanya jalur guru yang mati
+    acuan = _tanpa_tema(minta_mentah(server, f"/guru/kelas/{kondisi.kelompok_id}/tidak-ada", AKUN_A))
+    sebelum = db.read_bytes() if db.exists() else None
+
+    hasil = _post_guru(server, kondisi.kelompok_id, token)
+
+    assert _tanpa_tema(hasil)[0] == 404
+    assert _tanpa_tema(hasil)[3] == acuan[3]
+    assert (db.read_bytes() if db.exists() else None) == sebelum
+    assert not POLA_FORM_TAUTAN_GURU.search(_get_guru(server, kondisi.kelompok_id))
 
 
 def test_guru_detail_tanpa_form_tautan_saat_gerbang_mati(server, jam, tmp_path, monkeypatch):

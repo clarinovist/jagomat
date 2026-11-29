@@ -163,6 +163,18 @@ def kode_penuh(jumlah_permintaan: int) -> bool:
 
 # --- gerbang -----------------------------------------------------------------------------
 
+# K-B (keputusan Pemilik 29 Nov 2026): penempatan hanya oleh sistem atau admin; guru TIDAK lagi menautkan anak baru lewat
+# kode anak. Detail (usulan Claude, menunggu konfirmasi Pemilik): tautan yang sudah ada tetap berlaku; yang dimatikan
+# hanya rute guru `POST /guru/kelas/<id>/tautan` dan bagian "Tambah anak dengan kode" di detail kelas guru. Kode anak
+# untuk orang tua/admin tetap di bawah KODE_ANAK_AKTIF.
+GURU_TAUTAN_BARU_AKTIF = False
+
+
+def guru_tautan_baru_aktif() -> bool:
+    """Guru boleh menautkan anak BARU lewat kode: KODE_ANAK_AKTIF dan GURU_TAUTAN_BARU_AKTIF, dibaca saat dipanggil."""
+    return kode_anak_aktif() and GURU_TAUTAN_BARU_AKTIF is True
+
+
 def kode_anak_aktif() -> bool:
     """Gerbang fitur kode anak. Konstanta dibaca saat dipanggil, bukan saat impor, supaya monkeypatch di tes berlaku."""
     return KODE_ANAK_AKTIF is True

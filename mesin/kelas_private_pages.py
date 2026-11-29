@@ -24,6 +24,16 @@ AKSI_AJUKAN = "jadwal_private_ajukan:"
 AKSI_BATAL = "jadwal_private_batal"
 RUTE_POLA = RUTE_PRIVATE + "/pola"
 RUTE_POLA_BATAL = RUTE_PRIVATE + "/pola/batal"
+RUTE_OTOMATIS = RUTE_PRIVATE + "/otomatis"
+AKSI_OTOMATIS = "jadwal_private_otomatis"
+COPY_OTOMATIS_PENGANTAR = ("Pilih dua hari dan satu jam yang cocok. Jam yang tampil adalah jam guru yang masih kosong; "
+                           "begitu Anda memilih, guru dipilihkan otomatis dan jadwal 8 pertemuan langsung terkunci.")
+COPY_OTOMATIS_KOSONG = ("Belum ada jam guru yang kosong untuk paket ini. Hubungi admin, kami bantu atur jadwalnya "
+                        "dalam 24 jam.")
+COPY_OTOMATIS_ADMIN = "Jam yang cocok tidak ada? Atur jadwal dengan admin"
+COPY_OTOMATIS_KUNCI = "Kunci jadwal ini"
+COPY_HAMPIR = "hampir habis"
+COPY_PENUH = "penuh"
 AKSI_POLA = "jadwal_private_pola_ajukan"
 AKSI_POLA_BATAL = "jadwal_private_pola_batal"
 COPY_JUDUL = "Jadwal Private"
@@ -154,6 +164,44 @@ def _form_pola(token_untuk: TokenUntuk) -> str:
             f'<fieldset class="lg-pilihan-grup"><legend>{_e(COPY_POLA_HARI)}</legend>{hari}</fieldset>'
             f'<fieldset class="lg-pilihan-grup"><legend>{_e(COPY_POLA_JAM)}</legend>{jam}</fieldset>'
             f"{_tombol(COPY_POLA_AJUKAN)}</form>")
+
+
+def _opsi_otomatis(p) -> str:
+    """Radio satu pilihan; 'penuh' dicoret dan tidak bisa dipilih (server tetap menolak), 'hampir' diberi label."""
+    tanda = ""
+    atribut = ""
+    if p.status == "penuh":
+        tanda = f' <s>{_e(COPY_PENUH)}</s>'
+        atribut = " disabled"
+    elif p.status == "hampir":
+        tanda = f' <strong>{_e(COPY_HAMPIR)}</strong>'
+    teks = _e(p.label) + f' <span class="lg-kecil">(mulai {_e(_tanggal_pendek(p.mulai))})</span>'
+    return (f'<label class="lg-pilihan"><input type="radio" name="pilihan" value="{_e(p.kode)}" required{atribut}> '
+            f"{teks}{tanda}</label>")
+
+
+def _tanggal_pendek(iso: str) -> str:
+    bulan = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+    tahun, nomor_bulan, hari = (int(x) for x in iso.split("-"))
+    return "%d %s" % (hari, bulan[nomor_bulan - 1])
+
+
+def kartu_otomatis(pilihan: Sequence, token_untuk: TokenUntuk, tautan_admin: Optional[str]) -> str:
+    """Kartu 'Jadwal Private' K-A: pilih 2 hari + jam dari slot guru kosong; guru dipilih sistem (tanpa nama guru)."""
+    admin = (f'<p><a class="lg-tautan" href="{_e(tautan_admin)}" target="_blank" rel="noopener noreferrer">'
+             f"{_e(COPY_OTOMATIS_ADMIN)}</a></p>") if tautan_admin else ""
+    bisa = [p for p in pilihan if p.status != "penuh"]
+    if not bisa:
+        form = _p(COPY_OTOMATIS_KOSONG)
+    else:
+        opsi = "".join(_opsi_otomatis(p) for p in pilihan)
+        form = (f'<form method="post" action="{RUTE_OTOMATIS}">'
+                f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_OTOMATIS))}">'
+                f'<fieldset class="lg-pilihan-grup"><legend>{_e(COPY_POLA_HARI)}</legend>{opsi}</fieldset>'
+                f"{_tombol(COPY_OTOMATIS_KUNCI)}</form>")
+    isi = (langkah.penanda_langkah(langkah.JADWAL)
+           + f"<h2>{_e(COPY_JUDUL)}</h2>{_p(_ritme())}{_p(COPY_OTOMATIS_PENGANTAR)}{form}{admin}")
+    return f'<section class="lg-kartu">{isi}</section>'
 
 
 def kartu_pola(terakhir: Optional[Pola], token_untuk: TokenUntuk,
