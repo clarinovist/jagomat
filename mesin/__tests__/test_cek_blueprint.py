@@ -57,12 +57,12 @@ def _jawab_semua(kon, sesi_id, benar_nomor=None):
 
 # --- data blueprint ---------------------------------------------------------
 
-KELAS_BLUEPRINT = (4, 5)
+KELAS_BLUEPRINT = (4, 5, 6)
 
 
 def test_kelas_blueprint_hanya_kelas_yang_disetujui():
     assert cek_materi.kelas_blueprint() == KELAS_BLUEPRINT
-    assert cek_materi.LEVEL_KELAS == {4: "P4", 5: "P5"}
+    assert cek_materi.LEVEL_KELAS == {4: "P4", 5: "P5", 6: "P6"}
 
 
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
@@ -89,8 +89,8 @@ def test_faq_publik_menyebut_kelas_blueprint():
     import funnel_landing_pages
 
     teks = " ".join(str(bagian) for butir in funnel_landing_pages.COPY_FAQ for bagian in butir)
-    assert cek_materi.kelas_blueprint() == (4, 5)
-    assert "20 soal untuk kelas 4 dan 5, 15 soal untuk kelas lain" in teks
+    assert cek_materi.kelas_blueprint() == (4, 5, 6)
+    assert "20 soal untuk kelas 4, 5, dan 6, 15 soal untuk kelas lain" in teks
 
 
 def test_blueprint_kelas_5_sesuai_tabel_disetujui():
@@ -102,6 +102,89 @@ def test_blueprint_kelas_5_sesuai_tabel_disetujui():
         "hitung_dua_langkah_cerita", "pecahan_dari_jumlah_cerita", "tangga_satuan_campuran", "rata_rata_gabungan",
         "luas_arsiran",
     )
+
+
+def test_blueprint_kelas_6_sesuai_tabel_disetujui():
+    # docs/plan/2026-11-29-peta-b-kelas-3-5-6.md: kelas 6 opsi b = tabel kelas 5 + kecepatan dan lingkaran (tingkat 3).
+    kelas5, kelas6 = cek_materi.BLUEPRINT[5], cek_materi.BLUEPRINT[6]
+    beda = {(tk, m): (a, b) for (tk, m, a), (_, _, b) in zip(kelas5, kelas6) if a != b}
+    assert beda == {(3, "pengukuran"): ("jam_selesai", "kecepatan_jarak_waktu"),
+                    (3, "geometri"): ("luas_segiempat_lain", "lingkaran_keliling_luas")}
+
+
+def test_kelas_5_dan_6_id_topik_sama_dibedakan_level(kon, hidup):
+    # Regresi: id gabungan kelas 5 dan 6 sama; tanpa level, sesi kelas 6 terbaca sebagai kelas 5 (lingkaran tanpa materi).
+    assert cek_materi.id_topik_sesi(5) == cek_materi.id_topik_sesi(6)
+    assert cek_materi.kelas_dari_topik_sesi(cek_materi.id_topik_sesi(6), "P6") == 6
+    assert cek_materi.kelas_dari_topik_sesi(cek_materi.id_topik_sesi(5), "P5") == 5
+    assert cek_materi.kelas_dari_topik_sesi(cek_materi.id_topik_sesi(5), "P3") is None
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 6)
+    sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=4)["sesi_id"]
+    assert cek_materi.peta_materi_untuk_sesi(kon, sesi_id) == cek_materi.peta_template_materi(6)
+
+
+def test_p6_lembar_blueprint_kelas_6_tersusun_lingkaran_bulat(hidup):
+    import cek_sesi_blueprint
+
+    paket, _id, level = cek_sesi_blueprint.paket_blueprint(6)
+    for seed in range(300):
+        lembar = buat_lembar_pilihan(seed, level=level, topik=paket)
+        assert tuple(s.template_id for s in lembar.soal) == cek_materi.urutan_template(6), seed
+        lingkaran = lembar.soal[14]
+        assert lingkaran.parameter["r"] % 7 == 0 and lingkaran.parameter["r"] <= 42, seed
+        assert "," not in lingkaran.kunci and "/" not in lingkaran.kunci, seed
+
+
+def test_syarat_lingkaran_hanya_di_paket_cek():
+    # Latihan biasa tetap memakai sampler asli (jari-jari bebas); syarat hanya membungkus paket cek.
+    import cek_sesi_blueprint
+
+    asli = topics.ambil("geometri-datar")
+    r = {asli.parameter_untuk("lingkaran_keliling_luas", random.Random(s), "P6")["r"] for s in range(200)}
+    assert any(x % 7 for x in r)
+    with pytest.raises(ValueError):
+        cek_sesi_blueprint._parameter_bersyarat(lambda *_: {"r": 5})("lingkaran_keliling_luas", random.Random(1), "P6")
+
+
+@pytest.mark.parametrize("kelas", [5, 6])
+def test_pg_konversi_dan_kecepatan_tanpa_pengecoh_nol(hidup, kelas):
+    # Keputusan Pemilik 29 Nov 2026: pengecoh 0 (pembagian bulat salah arah) dibuang, diganti kunci + 1.
+    import cek_sesi_blueprint
+    from choice_generation import kandidat
+
+    paket, _id, level = cek_sesi_blueprint.paket_blueprint(kelas)
+    for seed in range(300):
+        for soal in buat_lembar_pilihan(seed, level=level, topik=paket).soal:
+            if soal.template_id in ("satuan_konversi", "kecepatan_jarak_waktu"):
+                _k, _j, pengecoh = kandidat(soal)
+                assert "0" not in pengecoh and len(pengecoh) == 3, (seed, soal.teks, pengecoh)
+
+
+def test_pengecoh_nol_diganti_kunci_tambah_satu():
+    from choice_generation import kandidat
+
+    paket = topics.ambil("aritmatika-lanjut")
+    soal = paket.templates["satuan_konversi"](varian="km_ke_m", nilai=402)
+    assert "0" in {m.jawaban for m in soal.malrule}
+    assert kandidat(soal)[2] == ("402", "401999", "402001")
+    soal = paket.templates["kecepatan_jarak_waktu"](varian="cari_v", s=252, t=9, v=28)
+    assert set(kandidat(soal)[2]) == {"2268", "27", "29"}
+
+
+def test_pg_tanpa_petunjuk_isian_eksak(hidup, monkeypatch):
+    monkeypatch.setenv("OSN_KATALOG_VERSI", "2")  # katalog v2 menambah petunjuk isian eksak ke teks soal
+    import cek_sesi_blueprint
+    import question_views
+    from catalog_exact import PETUNJUK_EKSAK
+    from choice_pages import pertanyaan
+
+    paket, _id, level = cek_sesi_blueprint.paket_blueprint(6)
+    soal = buat_lembar_pilihan(7, level=level, topik=paket).soal[14]
+    assert soal.template_id == "lingkaran_keliling_luas"
+    penyajian = question_views.penyajian_dari_soal(soal)
+    assert PETUNJUK_EKSAK in soal.teks
+    assert PETUNJUK_EKSAK.strip() not in pertanyaan(penyajian, object(), soal.template_id)
+    assert PETUNJUK_EKSAK.strip() in pertanyaan(penyajian, None, soal.template_id)
 
 
 # --- sakelar ----------------------------------------------------------------
@@ -255,7 +338,7 @@ def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
     assert "nilai ulangan Sari adalah" in lama.teks
 
 
-@pytest.mark.parametrize("level,jumlah", [("P4", 7), ("P5", 5)])
+@pytest.mark.parametrize("level,jumlah", [("P4", 7), ("P5", 5), ("P6", 5)])
 def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
     paket = topics.ambil(TOPIK)
     for seed in range(150):
@@ -352,7 +435,7 @@ def test_sakelar_mati_kelas_4_tetap_15_soal(kon, mati):
     assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
 
 
-@pytest.mark.parametrize("kelas", [3, 6])
+@pytest.mark.parametrize("kelas", [3])
 def test_sakelar_hidup_kelas_lain_tetap_15_soal(kon, hidup, kelas):
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
     hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)

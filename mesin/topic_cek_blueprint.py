@@ -1,10 +1,11 @@
-"""Jenis soal blueprint cek kemampuan 20 soal (kelas 4 = P4, kelas 5 = P5).
+"""Jenis soal blueprint cek kemampuan 20 soal (kelas 4 = P4, kelas 5 = P5, kelas 6 = P6).
 
 Topik `cek-blueprint` menampung jenis yang belum ada di bank untuk mengisi sel
 (materi x tingkat berpikir) blueprint per kelas (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`,
 `docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`). P4: tujuh jenis kelas 4. P5: empat jenis yang sama
 dengan domain angka kelas 5 (satuan baku, jumlah pecahan beda penyebut, cerita dua langkah, pecahan
-dari suatu jumlah) plus `desimal_persen_ingat`. Sampler P4 tidak berubah (urutan undian tetap).
+dari suatu jumlah) plus `desimal_persen_ingat`. P6 memakai sampler P5 apa adanya. Sampler P4 tidak
+berubah (urutan undian tetap).
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
 mastery, atau Pendamping. Pembuatan soal di balik `OSN_CEK_BLUEPRINT`
@@ -24,6 +25,7 @@ from topics import Topik, daftarkan
 
 LEVEL = "P4"
 LEVEL_P5 = "P5"
+LEVEL_P6 = "P6"
 BATAS_UNDI = 200
 
 _NAMA = ("Dinda", "Raka", "Sari", "Bimo", "Nisa", "Arif", "Tika", "Dimas")
@@ -488,7 +490,9 @@ SAMPLER_P5 = {
     "hitung_dua_langkah_cerita": _param_dua_langkah_p5,
     "pecahan_dari_jumlah_cerita": _param_dari_jumlah_p5,
 }
-SAMPLER_LEVEL = {LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5}
+# Kelas 6 memakai sampler kelas 5 apa adanya (keputusan Pemilik 29 Nov 2026, opsi b: angka sama dengan kelas 5).
+SAMPLER_P6 = dict(SAMPLER_P5)
+SAMPLER_LEVEL = {LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5, LEVEL_P6: SAMPLER_P6}
 
 
 def _parameter(template_id: str, rng: random.Random, level: str) -> dict:
@@ -510,7 +514,7 @@ REGISTRI_TOPIK = {
     "keliling_luas_persegi_panjang_cerita": keliling_luas_persegi_panjang_cerita,
     "desimal_persen_ingat": desimal_persen_ingat,
 }
-KOMPOSISI = {LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5)}
+KOMPOSISI = {LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5), LEVEL_P6: tuple(SAMPLER_P6)}
 
 
 daftarkan(Topik(
@@ -520,7 +524,7 @@ daftarkan(Topik(
     judul_penilaian="Penilaian — Cek Kemampuan",
     templates=REGISTRI_TOPIK,
     komposisi=KOMPOSISI,
-    profil={LEVEL: {}, LEVEL_P5: {}},
+    profil={LEVEL: {}, LEVEL_P5: {}, LEVEL_P6: {}},
     judul_bagian={
         "A": "Bagian A — Mengenal pecahan",
         "B": "Bagian B — Satuan baku",

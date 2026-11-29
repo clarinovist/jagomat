@@ -23,16 +23,38 @@ SARAN_PER_MATERI = {
     "Data & diagram": "Ajak anak mencatat hal sederhana di rumah, misalnya buah kesukaan keluarga, lalu menghitung jumlah tiap jenisnya.",
     "Geometri": "Ajak anak mencari persegi, segitiga, dan persegi panjang di sekitar rumah, lalu menyebut jumlah sisinya.",
 }
+# Teks khusus kelas untuk materi blueprint (keputusan Pemilik 29 Nov 2026 lewat jawaban Jev: buat versi kelas 5;
+# kelas 6 mengikuti). Materi yang tidak tercantum memakai `SARAN_PER_MATERI` (teks mockup kelas 4).
+_SARAN_KELAS_5 = {
+    "Bilangan dasar": "Ajak anak membaca harga di brosur belanja, lalu membulatkannya ke ribuan terdekat dan menaksir totalnya.",
+    "Pecahan": "Cari tulisan diskon 25% atau 50% di toko, lalu tanya anak: itu sama dengan pecahan berapa dari harganya?",
+    "Pengukuran": "Catat jam berangkat dan jam tiba saat bepergian, lalu ajak anak menghitung lama perjalanan dalam jam dan menit.",
+    "Data & diagram": "Ajak anak mencatat uang jajan atau suhu selama seminggu, lalu menghitung rata-ratanya bersama.",
+    "Geometri": "Ajak anak mengukur meja atau taplak, lalu menghitung luasnya; bentuk lain digambar dulu di kertas.",
+}
+_SARAN_KELAS_6 = {
+    **_SARAN_KELAS_5,
+    "Pengukuran": "Saat bepergian, lihat jarak di peta ponsel dan catat lama perjalanannya, lalu ajak anak menghitung kecepatan rata-ratanya.",
+    "Geometri": "Ajak anak mengukur jari-jari piring atau tutup panci, lalu menghitung kelilingnya dengan π = 22/7 dan mencocokkannya dengan tali.",
+}
+SARAN_PER_KELAS = {5: _SARAN_KELAS_5, 6: _SARAN_KELAS_6}
 SARAN_DILEWATI = "Ajak anak kembali ke soal yang tadi dilewati, lalu biarkan ia mencoba meski belum yakin jawabannya."
-DAFTAR_TEKS_TEMPLAT = (*SARAN_PER_MATERI.values(), SARAN_DILEWATI)
+DAFTAR_TEKS_TEMPLAT = (
+    *SARAN_PER_MATERI.values(),
+    *(teks for tabel in SARAN_PER_KELAS.values() for teks in tabel.values()),
+    SARAN_DILEWATI,
+)
 
 
-def pilih_saran(perlu_dilatih, dilewati: int) -> list:
+def pilih_saran(perlu_dilatih, dilewati: int, kelas=None) -> list:
     """Saran teks (maks `MAKS_SARAN`) dari materi perlu dilatih yang punya templat, lalu saran dilewati bila ada.
+
+    `kelas` (opsional) memilih teks khusus kelas di `SARAN_PER_KELAS`; materi lain tetap `SARAN_PER_MATERI`.
 
     Slot saran dilewati disisakan lebih dulu, jadi materi mendapat `MAKS_SARAN - 1` slot saat ada soal dilewati.
     """
     ada_dilewati = dilewati > 0
     sisa_slot = MAKS_SARAN - (1 if ada_dilewati else 0)
-    materi = [SARAN_PER_MATERI[nama] for nama in perlu_dilatih if nama in SARAN_PER_MATERI][:sisa_slot]
+    tabel = {**SARAN_PER_MATERI, **SARAN_PER_KELAS.get(kelas, {})}
+    materi = [tabel[nama] for nama in perlu_dilatih if nama in tabel][:sisa_slot]
     return materi + ([SARAN_DILEWATI] if ada_dilewati else [])

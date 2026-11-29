@@ -18,13 +18,34 @@ FORMAT = "pilihan_ganda"
 _SAVEPOINT = "cek_sesi_blueprint"
 
 
+# Syarat parameter khusus cek PG (keputusan Pemilik 29 Nov 2026, kelas 6 opsi b): lingkaran hanya
+# jari-jari kelipatan 7 sampai 42 cm, jadi π = 22/7 dan kunci bulat. Parameter tetap dibuat sampler
+# topik pemilik (penanda versi katalog ikut), hanya undian yang tidak memenuhi syarat diulang.
+SYARAT_PARAMETER = {
+    "lingkaran_keliling_luas": lambda p: p["r"] % 7 == 0 and p["r"] <= 42,
+}
+BATAS_UNDI_SYARAT = 2000
+
+
+def _parameter_bersyarat(parameter_untuk):
+    def parameter(template_id, rng, level):
+        syarat = SYARAT_PARAMETER.get(template_id)
+        for _ in range(BATAS_UNDI_SYARAT if syarat else 1):
+            hasil = parameter_untuk(template_id, rng, level)
+            if syarat is None or syarat(hasil):
+                return hasil
+        raise ValueError(f"parameter {template_id} untuk cek tidak ditemukan")
+    return parameter
+
+
 def paket_blueprint(kelas: int):
     """Paket ad-hoc: gabungan topik pemilik dengan komposisi = urutan blueprint kelas ini."""
     level = cek_materi.LEVEL_KELAS[kelas]
     dasar = topics.gabungan(list(cek_materi.pemilik_topik(kelas)))
     urutan = cek_materi.urutan_template(kelas)
     return dataclasses.replace(dasar, komposisi={level: urutan}, komposisi_writer=None,
-                               profil={level: {}}), dasar.id, level
+                               profil={level: {}},
+                               parameter_untuk=_parameter_bersyarat(dasar.parameter_untuk)), dasar.id, level
 
 
 def buat_sesi(kon, siswa_id: int, kelas: int, seed: int) -> int:

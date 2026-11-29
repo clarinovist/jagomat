@@ -37,6 +37,10 @@ VARIAN = ("nilai_angka", "lengkapi_panjang", "susun_panjang")
 BATAS_BAWAH, BATAS_ATAS = 100, 999_999
 JUMLAH_ANGKA_PER_LEVEL = {"P3": (3,), "P4": (4,), "P5": (5, 6)}
 PROFIL_LEVEL = {level: {} for level in JUMLAH_ANGKA_PER_LEVEL}
+# Cek blueprint kelas 6 memakai rentang kelas 5 (5-6 angka) untuk dua jenis yang ada di blueprint;
+# P6 tidak masuk komposisi Latihan topik ini, dan jenis lain tetap menolak P6.
+LEVEL_SETARA = {"P6": "P5"}
+JENIS_LEVEL_SETARA = frozenset({TEMPLATE_ID, "urutkan_bilangan"})
 
 ID_ANGKA_SAJA = TEMPLATE_ID + ".angka_saja"
 ID_TEMPAT_TETANGGA = TEMPLATE_ID + ".tempat_tetangga"
@@ -206,6 +210,8 @@ SAMPLER = {
 def _parameter(template_id: str, rng: random.Random, level: str) -> dict:
     if template_id not in SAMPLER:
         raise KeyError(template_id)
+    if template_id in JENIS_LEVEL_SETARA:
+        level = LEVEL_SETARA.get(level, level)
     if level not in PROFIL_LEVEL:
         raise ValueError("level bilangan sekolah harus P3, P4, atau P5")
     return SAMPLER[template_id](rng, level)

@@ -73,7 +73,7 @@ def bagian_cara(isi: dict) -> str:
 
 def bagian_rumah(isi: dict) -> str:
     """Saran di rumah dari templat tetap (`peta_saran_rumah`); kosong bila tak ada saran yang cocok."""
-    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"])
+    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"], isi.get("kelas"))
     if not saran:
         return ""
     butir = "".join(f"<li>{e(teks)}</li>" for teks in saran)

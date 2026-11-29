@@ -12,6 +12,10 @@ from multiple_choice import SIMBOL_PERBANDINGAN, buat_pilihan, pilihan_tertanam,
 from topics import paket_untuk_template
 
 TERTANAM = frozenset({'benar_salah_pengandaian', 'jaring_jaring'})
+# Pembagian bulat malrule "salah arah" bisa menghasilkan 0 (mis. 402 km ke m -> 402 // 1000); di PG
+# angka 0 tampak asal. Keputusan Pemilik 29 Nov 2026: pengecoh 0 dibuang untuk jenis ini (isian tetap),
+# diganti "kunci + 1" bila pengecoh kurang (lihat `kandidat`).
+TANPA_PENGECOH_NOL = frozenset({'satuan_konversi', 'kecepatan_jarak_waktu'})
 TIGA = frozenset({'deret_geometri', 'simetri_bangun', 'prima_faktorisasi',
                   'susun_bilangan_syarat', 'unsur_bangun', 'luas_permukaan',
                   'luas_arsiran', 'jam_selesai',
@@ -159,6 +163,10 @@ def kandidat(soal, jumlah_pengecoh=None):
     elif tid == 'bandingkan_bilangan':
         # Tiga opsi tetap <, >, = ; dua pengecoh = dua simbol lain, bukan dari malrule.
         nilai += list(SIMBOL_PERBANDINGAN)
+    elif tid in TANPA_PENGECOH_NOL and soal.kunci.isdigit():
+        # Pengganti pengecoh 0 yang dibuang: meleset satu ke atas. Ditaruh paling akhir, jadi hanya
+        # terpakai bila pengecoh malrule kurang; soal tanpa pengecoh 0 tidak berubah opsinya.
+        nilai.append(str(int(soal.kunci) + 1))
     elif tid == 'median_modus' and p['varian'] == 'modus':
         # PG boleh menawarkan nilai lain yang benar-benar ada di data.
         # Tidak menambah label miskonsepsi pada malrule isian.
@@ -174,6 +182,8 @@ def kandidat(soal, jumlah_pengecoh=None):
         if isinstance(benar, tuple) and len(n) != len(benar):
             continue
         if jenis == 'angka' and benar >= 0 and n < 0:
+            continue
+        if tid in TANPA_PENGECOH_NOL and jenis == 'angka' and n == 0 and benar != 0:
             continue
         if n not in terpakai:
             bersih.append(teks)

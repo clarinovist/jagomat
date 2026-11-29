@@ -291,10 +291,26 @@ def test_kunci_saran_adalah_label_awam_katalog():
     import cek_materi
     sah = set(kurikulum_katalog.label_awam().values()) | set(cek_materi.NAMA_MATERI.values())
     assert set(saran.SARAN_PER_MATERI) <= sah
+    for tabel in saran.SARAN_PER_KELAS.values():
+        assert set(tabel) <= set(cek_materi.NAMA_MATERI.values())
+
+
+def test_saran_khusus_kelas_menggantikan_teks_mockup_hanya_untuk_kelasnya():
+    perlu = ["Pengukuran", "Geometri"]
+    for kelas in (5, 6):
+        tabel = saran.SARAN_PER_KELAS[kelas]
+        assert saran.pilih_saran(perlu, dilewati=0, kelas=kelas) == [tabel["Pengukuran"], tabel["Geometri"]]
+    assert saran.SARAN_PER_KELAS[5]["Pengukuran"] != saran.SARAN_PER_KELAS[6]["Pengukuran"]
+    mockup = [saran.SARAN_PER_MATERI["Pengukuran"], saran.SARAN_PER_MATERI["Geometri"]]
+    assert saran.pilih_saran(perlu, dilewati=0, kelas=4) == mockup
+    assert saran.pilih_saran(perlu, dilewati=0, kelas=None) == mockup
+    # Materi di luar tabel kelas tetap memakai teks bawaan.
+    assert saran.pilih_saran(["Berhitung"], dilewati=0, kelas=5) == [saran.SARAN_PER_MATERI["Berhitung"]]
 
 
 def test_daftar_teks_templat_memuat_semua_saran_dan_bebas_kata_terlarang():
-    assert saran.DAFTAR_TEKS_TEMPLAT == (*saran.SARAN_PER_MATERI.values(), saran.SARAN_DILEWATI)
+    per_kelas = tuple(t for tabel in saran.SARAN_PER_KELAS.values() for t in tabel.values())
+    assert saran.DAFTAR_TEKS_TEMPLAT == (*saran.SARAN_PER_MATERI.values(), *per_kelas, saran.SARAN_DILEWATI)
     for teks in saran.DAFTAR_TEKS_TEMPLAT + tuple(v2.TEKS_REKOMENDASI.values()):
         assert teks.strip() and "guru" not in teks.lower()
         assert not any(kata in teks.lower() for kata in KATA_TERLARANG), teks

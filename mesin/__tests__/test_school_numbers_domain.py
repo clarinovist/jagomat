@@ -377,4 +377,7 @@ def test_parameter_untuk_satu_pemilik_dan_level_asing_ditolak():
     with pytest.raises(KeyError):
         paket.parameter_untuk("template_lain", rng, "P3")
     with pytest.raises(ValueError):
-        paket.parameter_untuk(TID, rng, "P6")
+        paket.parameter_untuk(TID, rng, "P7")
+    # Cek blueprint kelas 6: nilai_tempat_besar P6 = rentang P5 (undian identik), bukan level baru Latihan.
+    assert paket.parameter_untuk(TID, random.Random(5), "P6") == paket.parameter_untuk(TID, random.Random(5), "P5")
+    assert "P6" not in paket.komposisi

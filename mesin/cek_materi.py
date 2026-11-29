@@ -1,11 +1,12 @@
 """Blueprint cek kemampuan 20 soal per kelas: susunan tetap 5 materi x 4 tingkat berpikir (modul data murni).
 
 Sumber tunggal urutan soal sesi blueprint dan peta template -> materi untuk laporan.
-Kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`) dan kelas 5
+Kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`), kelas 5 dan 6
 (`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`); kelas lain tetap komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
 tingkat 2, 3, 4). Dua puluh template wajib berbeda supaya generator tidak mengacak urutan.
 
-Pembeda sesi blueprint adalah id `sesi.topik` (gabungan topik pemilik), bukan jumlah soal:
+Pembeda sesi blueprint adalah id `sesi.topik` (gabungan topik pemilik) bersama `sesi.level`, bukan jumlah
+soal (kelas 5 dan 6 memakai topik pemilik yang sama sehingga id gabungannya sama):
 template bersama dengan sesi 15 soal lama (mis. `pecahan_bagian_dasar`) tidak boleh mengubah
 tampilan cek lama.
 """
@@ -66,8 +67,30 @@ BLUEPRINT = {
         (4, "data", "rata_rata_gabungan"),
         (4, "geometri", "luas_arsiran"),
     ),
+    6: (
+        (1, "bilangan", "nilai_tempat_besar"),
+        (1, "pecahan", "desimal_persen_ingat"),
+        (1, "pengukuran", "satuan_baku_ingat"),
+        (1, "data", "jangkauan_data"),
+        (1, "geometri", "sudut_pelurus_berpenyiku"),
+        (2, "bilangan", "urutkan_bilangan"),
+        (2, "pecahan", "urut_pecahan_desimal_persen"),
+        (2, "pengukuran", "satuan_konversi"),
+        (2, "data", "diagram_batang_garis"),
+        (2, "geometri", "jumlah_sudut_segitiga"),
+        (3, "bilangan", "pembulatan_taksiran"),
+        (3, "pecahan", "pecahan_jumlah_cerita"),
+        (3, "pengukuran", "kecepatan_jarak_waktu"),
+        (3, "data", "rata_rata"),
+        (3, "geometri", "lingkaran_keliling_luas"),
+        (4, "bilangan", "hitung_dua_langkah_cerita"),
+        (4, "pecahan", "pecahan_dari_jumlah_cerita"),
+        (4, "pengukuran", "tangga_satuan_campuran"),
+        (4, "data", "rata_rata_gabungan"),
+        (4, "geometri", "luas_arsiran"),
+    ),
 }
-LEVEL_KELAS = {4: "P4", 5: "P5"}
+LEVEL_KELAS = {4: "P4", 5: "P5", 6: "P6"}
 
 
 def kelas_blueprint() -> tuple:
@@ -106,22 +129,25 @@ def id_topik_sesi(kelas: int) -> str:
     return topics.gabungan(list(pemilik_topik(kelas))).id
 
 
-def kelas_dari_topik_sesi(topik_sesi) -> "int | None":
-    """Kelas blueprint bila `sesi.topik` cocok dengan id sesi blueprint; selain itu None."""
+def kelas_dari_topik_sesi(topik_sesi, level) -> "int | None":
+    """Kelas blueprint bila `sesi.topik` dan `sesi.level` cocok dengan sesi blueprint; selain itu None.
+
+    Level wajib ikut dicocokkan: id gabungan kelas 5 dan kelas 6 sama.
+    """
     if not isinstance(topik_sesi, str):
         return None
     for kelas in BLUEPRINT:
-        if topik_sesi == id_topik_sesi(kelas):
+        if level == LEVEL_KELAS[kelas] and topik_sesi == id_topik_sesi(kelas):
             return kelas
     return None
 
 
 def peta_materi_untuk_sesi(kon, sesi_id: int) -> "dict | None":
     """Peta template -> materi bila sesi ini sesi blueprint; None untuk sesi biasa (pakai peta topik lama)."""
-    baris = kon.execute("SELECT topik FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
+    baris = kon.execute("SELECT topik, level FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
     if baris is None:
         return None
-    kelas = kelas_dari_topik_sesi(baris["topik"])
+    kelas = kelas_dari_topik_sesi(baris["topik"], baris["level"])
     return None if kelas is None else peta_template_materi(kelas)
 
 

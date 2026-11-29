@@ -31,7 +31,13 @@ def pertanyaan(penyajian, pilihan, template_id, gaya='stitch', namespace='soal')
         teks = re.split(r'^A\.\s', penyajian.teks_soal, maxsplit=1, flags=re.M)[0].strip()
         aman = pecahan.render(teks) if gaya != 'cetak' else html.escape(teks)
         return '<div class="teks">' + aman.replace('\n', '<br>') + '</div>'
-    return visual_renderer.render_pertanyaan(penyajian, gaya=gaya, namespace=namespace)
+    hasil = visual_renderer.render_pertanyaan(penyajian, gaya=gaya, namespace=namespace)
+    if pilihan is not None:
+        # Petunjuk isian eksak ("Jawab tanpa pembulatan; ...") tidak berarti saat anak memilih opsi.
+        # Hanya tampilan: teks soal, sidik penyajian, dan kunci tidak berubah.
+        from catalog_exact import PETUNJUK_EKSAK
+        hasil = hasil.replace(html.escape(PETUNJUK_EKSAK, quote=False), '')
+    return hasil
 
 
 def radio_pilihan(pilihan, jawaban='', template_id=''):

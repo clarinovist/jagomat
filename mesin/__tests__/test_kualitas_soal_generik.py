@@ -7,6 +7,7 @@ Revisi isi Pemilik (29 Nov 2026 sore), diukur ulang kedua katalog (sama): satuan
 Blueprint kelas 5 (29 Nov 2026): cek-blueprint P5 diukur lewat _ukur pada kedua versi katalog (sama): satuan_baku_ingat 8/158,
 pecahan_jumlah_cerita 32/276, hitung_dua_langkah_cerita 4/300, pecahan_dari_jumlah_cerita 8/184, desimal_persen_ingat 3/16
 (domain 16, ALASAN_RUANG); lembar P5 5 jenis, konsentrasi terukur 1,00.
+Blueprint kelas 6 (29 Nov 2026): cek-blueprint P6 = sampler P5 apa adanya, baseline P6 = angka P5 (diukur ulang, sama).
 
 Baseline sintetis: SHA a96a7e16c0c427f20c014339ced46b3c4b939055, Python 3.9.6,
 writer matematika v2, seed soal 0..299 dan lembar 0..99. Batch 1 menambah
@@ -114,13 +115,13 @@ matematika-awal keliling_gabungan P5:59:270:bentuk_L,bentuk_T_U_tangga,dua_perse
 matematika-awal pecahan_bilangan_asli_desimal P6:22:272:asli_kali,bagi_asli,bagi_asli_tak_wajar,campur_ke_biasa,cerita,cerita_kali_bagi_pecahan,desimal_ke_pecahan,desimal_ke_persen_pecahan,kali_asli,kali_asli_tak_wajar,ke_desimal,ke_desimal_berulang_dibulatkan
 matematika-awal pecahan_campur_awal P6:8:294:bagi_campur_asli,campur_kali_asli,campur_ke_tak_wajar,kali_asli_campur,tak_wajar_ke_campur
 cek-blueprint pecahan_baca_penyebut P4:2:190:pembilang,penyebut
-cek-blueprint satuan_baku_ingat P4:8:92:- P5:8:158:-
-cek-blueprint pecahan_jumlah_cerita P4:32:285:- P5:32:276:-
-cek-blueprint hitung_dua_langkah_cerita P4:4:297:- P5:4:300:-
-cek-blueprint pecahan_dari_jumlah_cerita P4:8:238:- P5:8:184:-
+cek-blueprint satuan_baku_ingat P4:8:92:- P5:8:158:- P6:8:158:-
+cek-blueprint pecahan_jumlah_cerita P4:32:285:- P5:32:276:- P6:32:276:-
+cek-blueprint hitung_dua_langkah_cerita P4:4:297:- P5:4:300:- P6:4:300:-
+cek-blueprint pecahan_dari_jumlah_cerita P4:8:238:- P5:8:184:- P6:8:184:-
 cek-blueprint rata_rata_nilai_hilang P4:24:300:-
 cek-blueprint keliling_luas_persegi_panjang_cerita P4:4:257:-
-cek-blueprint desimal_persen_ingat P5:3:16:desimal_persen,pecahan_persen,persen_pecahan
+cek-blueprint desimal_persen_ingat P5:3:16:desimal_persen,pecahan_persen,persen_pecahan P6:3:16:desimal_persen,pecahan_persen,persen_pecahan
 berhitung-sekolah nilai_tempat_ribuan P3:2:257:nilai_angka,selisih_nilai P4:4:298:nilai_angka,selisih_nilai
 berhitung-sekolah pecahan_bagian_dasar P3:6:162:jumlah_sama_penyebut,selisih_sama_penyebut,sisa_bagian P4:6:204:jumlah_sama_penyebut,selisih_sama_penyebut,sisa_bagian
 berhitung-sekolah pembagian_dasar P3:5:204:bagi_rata,operasi P4:5:254:bagi_rata,operasi
@@ -239,6 +240,7 @@ matematika-awal P5 10 4
 matematika-awal P6 10 3
 cek-blueprint P4 7 7
 cek-blueprint P5 5 5
+cek-blueprint P6 5 5
 berhitung-sekolah P3 8 4
 berhitung-sekolah P4 8 4
 aritmatika-lanjut P5 10 7

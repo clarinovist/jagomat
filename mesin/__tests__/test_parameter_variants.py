@@ -57,8 +57,11 @@ FAKTA_P3 = ("bilangan-sekolah", "kali_bagi_sekolah", "P3")
 SATUAN_BAKU_P4 = ("cek-blueprint", "satuan_baku_ingat", "P4")
 # Kelas 5 (29 Nov 2026): batas 100.000, domain eksplisit 230, aturan fraksi yang sama.
 SATUAN_BAKU_P5 = ("cek-blueprint", "satuan_baku_ingat", "P5")
+# Kelas 6 memakai sampler kelas 5 apa adanya (keputusan Pemilik 29 Nov 2026), domain sama.
+SATUAN_BAKU_P6 = ("cek-blueprint", "satuan_baku_ingat", "P6")
 # Fakta baku pecahan/desimal/persen kelas 5: domain eksplisit 16, wajib tercakup penuh.
 DESIMAL_PERSEN_P5 = ("cek-blueprint", "desimal_persen_ingat", "P5")
+DESIMAL_PERSEN_P6 = ("cek-blueprint", "desimal_persen_ingat", "P6")
 FRAKSI_SATUAN_BAKU = 0.8
 # Pengecualian awal tersempit: pecahan domain yang wajib tercakup, menggantikan 90% (lihat docstring).
 FRAKSI_AWAL_KHUSUS = {
@@ -188,13 +191,13 @@ def test_template_baru_punya_cukup_kombinasi():
             domain = {_canonical({"pasangan": i, "n": n}) for i in range(len(_SATUAN)) for n in n_satuan_sah(i)}
             assert len(domain) == 125 and unik <= domain, ("sampler keluar domain", unik - domain)
             batas = ceil(FRAKSI_SATUAN_BAKU * len(domain))
-        elif (topik_id, template_id, level) == SATUAN_BAKU_P5:
+        elif (topik_id, template_id, level) in (SATUAN_BAKU_P5, SATUAN_BAKU_P6):
             from topic_cek_blueprint import BATAS_BILANGAN_P5, n_satuan_sah, _SATUAN
             domain = {_canonical({"pasangan": i, "n": n}) for i in range(len(_SATUAN))
                       for n in n_satuan_sah(i, BATAS_BILANGAN_P5)}
             assert len(domain) == 230 and unik <= domain, ("sampler keluar domain", unik - domain)
             batas = ceil(FRAKSI_SATUAN_BAKU * len(domain))
-        elif (topik_id, template_id, level) == DESIMAL_PERSEN_P5:
+        elif (topik_id, template_id, level) in (DESIMAL_PERSEN_P5, DESIMAL_PERSEN_P6):
             from topic_cek_blueprint import _INDEKS_BAKU
             domain = {_canonical({"varian": v, "indeks": i}) for v, daftar in _INDEKS_BAKU.items() for i in daftar}
             assert len(domain) == 16 and unik <= domain, ("sampler keluar domain", unik - domain)

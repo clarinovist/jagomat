@@ -1,4 +1,4 @@
-"""Sakelar blueprint cek 20 soal (kelas 4 dan 5): pembaca mengenal topik `cek-blueprint`, pembuat dikunci.
+"""Sakelar blueprint cek 20 soal (kelas 4, 5, dan 6): pembaca mengenal topik `cek-blueprint`, pembuat dikunci.
 
 Inventaris pembaca (`topics.PAKET`, REGISTRI, label, kartu) selalu memuat topik
 `cek-blueprint` supaya sesi cek yang kelak dibuat tetap terbaca. Topik dan

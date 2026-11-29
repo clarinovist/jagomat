@@ -598,13 +598,13 @@ _ROWS = [('aritmatika-lanjut', 'berpapasan', 'visual_pendamping', ('P6',), (), (
  ('matematika-awal', 'pecahan_bilangan_asli_desimal', 'sengaja_teks', ('P6',), ('varian',), ('varian=kali_asli', 'varian=bagi_asli', 'varian=asli_kali', 'varian=ke_desimal', 'varian=desimal_ke_pecahan', 'varian=cerita', 'varian=kali_asli_tak_wajar', 'varian=bagi_asli_tak_wajar', 'varian=campur_ke_biasa', 'varian=ke_desimal_berulang_dibulatkan', 'varian=desimal_ke_persen_pecahan', 'varian=cerita_kali_bagi_pecahan'), {}),
  ('matematika-awal', 'pecahan_campur_awal', 'sengaja_teks', ('P6',), ('varian',), ('varian=tak_wajar_ke_campur', 'varian=campur_ke_tak_wajar', 'varian=kali_asli_campur', 'varian=campur_kali_asli', 'varian=bagi_campur_asli'), {}),
  ('cek-blueprint', 'pecahan_baca_penyebut', 'sengaja_teks', ('P4',), ('varian',), ('varian=penyebut', 'varian=pembilang'), {}),
- ('cek-blueprint', 'satuan_baku_ingat', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
- ('cek-blueprint', 'pecahan_jumlah_cerita', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
- ('cek-blueprint', 'hitung_dua_langkah_cerita', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
- ('cek-blueprint', 'pecahan_dari_jumlah_cerita', 'sengaja_teks', ('P4', 'P5'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'satuan_baku_ingat', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_jumlah_cerita', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'hitung_dua_langkah_cerita', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_dari_jumlah_cerita', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
  ('cek-blueprint', 'rata_rata_nilai_hilang', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
  ('cek-blueprint', 'keliling_luas_persegi_panjang_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
- ('cek-blueprint', 'desimal_persen_ingat', 'sengaja_teks', ('P5',), ('varian',), ('varian=desimal_persen', 'varian=pecahan_persen', 'varian=persen_pecahan'), {})]
+ ('cek-blueprint', 'desimal_persen_ingat', 'sengaja_teks', ('P5', 'P6'), ('varian',), ('varian=desimal_persen', 'varian=pecahan_persen', 'varian=persen_pecahan'), {})]
 
 
 def _bekukan(nilai: Any) -> Any:

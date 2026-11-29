@@ -747,6 +747,13 @@ def test_seed_beda_bervariasi_dan_level_asing_ditolak(template_id):
     for level in LEVEL:
         assert len({_soal(template_id, level, s).tanda_tangan for s in range(60)}) >= 40
     with pytest.raises(ValueError):
-        paket.parameter_untuk(template_id, random.Random(1), "P6")
+        paket.parameter_untuk(template_id, random.Random(1), "P7")
+    if template_id == URUTKAN:
+        # Cek blueprint kelas 6: urutkan_bilangan P6 = rentang P5 (undian identik).
+        assert (paket.parameter_untuk(template_id, random.Random(1), "P6")
+                == paket.parameter_untuk(template_id, random.Random(1), "P5"))
+    else:
+        with pytest.raises(ValueError):
+            paket.parameter_untuk(template_id, random.Random(1), "P6")
     with pytest.raises(KeyError):
         paket.parameter_untuk("template_lain", random.Random(1), "P3")

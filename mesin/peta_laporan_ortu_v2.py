@@ -112,7 +112,7 @@ def _bagian_cara(isi: dict) -> str:
 
 
 def _bagian_rumah(isi: dict) -> str:
-    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"])
+    saran = pilih_saran(isi["perlu_dilatih"], isi["dilewati"], isi.get("kelas"))
     if not saran:
         return ""
     butir = "".join(f"<li>{v1._e(teks)}</li>" for teks in saran)
