@@ -14,8 +14,33 @@ from topics import paket_untuk_template
 TERTANAM = frozenset({'benar_salah_pengandaian', 'jaring_jaring'})
 # Pembagian bulat malrule "salah arah" bisa menghasilkan 0 (mis. 402 km ke m -> 402 // 1000); di PG
 # angka 0 tampak asal. Keputusan Pemilik 29 Nov 2026: pengecoh 0 dibuang untuk jenis ini (isian tetap),
-# diganti "kunci + 1" bila pengecoh kurang (lihat `kandidat`).
+# diganti kesalahan yang lebih masuk akal bila pengecoh kurang (`pengganti_pengecoh_nol`).
 TANPA_PENGECOH_NOL = frozenset({'satuan_konversi', 'kecepatan_jarak_waktu'})
+FAKTOR_KELIRU = 100
+_ARAH_KONVERSI = {'km_ke_m': 1, 'jam_ke_menit': 1, 'kg_ke_g': 1, 'liter_ke_ml': 1,
+                  'm_ke_km': -1, 'menit_ke_jam': -1, 'g_ke_kg': -1, 'ml_ke_liter': -1}
+
+
+def pengganti_pengecoh_nol(soal):
+    """Calon pengganti pengecoh 0, urut prioritas (keputusan Pemilik 29 Nov 2026: faktor salah x100).
+
+    Konversi: memakai faktor 100 alih-alih faktor sebenarnya (mis. 402 km -> 40200 m; 1 jam = 100 menit),
+    hanya bila hasilnya bulat. Kecepatan: salah operasi (mengurangkan dua besaran yang diketahui).
+    "kunci + 1" hanya cadangan terakhir.
+    """
+    p, kunci = soal.parameter, int(soal.kunci)
+    calon = []
+    if soal.template_id == 'satuan_konversi':
+        arah = _ARAH_KONVERSI.get(p['varian'])
+        if arah == 1:
+            calon.append(p['nilai'] * FAKTOR_KELIRU)
+        elif arah == -1 and p['nilai'] % FAKTOR_KELIRU == 0:
+            calon.append(p['nilai'] // FAKTOR_KELIRU)
+    elif soal.template_id == 'kecepatan_jarak_waktu':
+        pasangan = {'cari_v': ('s', 't'), 'cari_s': ('v', 't')}.get(p['varian'], ('s', 'v'))
+        calon.append(abs(p[pasangan[0]] - p[pasangan[1]]))
+    calon.append(kunci + 1)
+    return [str(c) for c in calon if c > 0 and c != kunci]
 TIGA = frozenset({'deret_geometri', 'simetri_bangun', 'prima_faktorisasi',
                   'susun_bilangan_syarat', 'unsur_bangun', 'luas_permukaan',
                   'luas_arsiran', 'jam_selesai',
@@ -164,9 +189,9 @@ def kandidat(soal, jumlah_pengecoh=None):
         # Tiga opsi tetap <, >, = ; dua pengecoh = dua simbol lain, bukan dari malrule.
         nilai += list(SIMBOL_PERBANDINGAN)
     elif tid in TANPA_PENGECOH_NOL and soal.kunci.isdigit():
-        # Pengganti pengecoh 0 yang dibuang: meleset satu ke atas. Ditaruh paling akhir, jadi hanya
-        # terpakai bila pengecoh malrule kurang; soal tanpa pengecoh 0 tidak berubah opsinya.
-        nilai.append(str(int(soal.kunci) + 1))
+        # Pengganti pengecoh 0 yang dibuang, ditaruh paling akhir: hanya terpakai bila pengecoh malrule
+        # kurang, jadi soal tanpa pengecoh 0 tidak berubah opsinya.
+        nilai += pengganti_pengecoh_nol(soal)
     elif tid == 'median_modus' and p['varian'] == 'modus':
         # PG boleh menawarkan nilai lain yang benar-benar ada di data.
         # Tidak menambah label miskonsepsi pada malrule isian.

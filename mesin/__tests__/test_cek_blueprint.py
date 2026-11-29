@@ -148,7 +148,7 @@ def test_syarat_lingkaran_hanya_di_paket_cek():
 
 @pytest.mark.parametrize("kelas", [5, 6])
 def test_pg_konversi_dan_kecepatan_tanpa_pengecoh_nol(hidup, kelas):
-    # Keputusan Pemilik 29 Nov 2026: pengecoh 0 (pembagian bulat salah arah) dibuang, diganti kunci + 1.
+    # Keputusan Pemilik 29 Nov 2026: pengecoh 0 (pembagian bulat salah arah) dibuang, diganti faktor salah x100.
     import cek_sesi_blueprint
     from choice_generation import kandidat
 
@@ -160,15 +160,16 @@ def test_pg_konversi_dan_kecepatan_tanpa_pengecoh_nol(hidup, kelas):
                 assert "0" not in pengecoh and len(pengecoh) == 3, (seed, soal.teks, pengecoh)
 
 
-def test_pengecoh_nol_diganti_kunci_tambah_satu():
+def test_pengecoh_nol_diganti_faktor_salah_dan_salah_operasi():
     from choice_generation import kandidat
 
     paket = topics.ambil("aritmatika-lanjut")
     soal = paket.templates["satuan_konversi"](varian="km_ke_m", nilai=402)
     assert "0" in {m.jawaban for m in soal.malrule}
-    assert kandidat(soal)[2] == ("402", "401999", "402001")
+    # Faktor salah x100 (402 km dianggap 402 x 100), bukan kunci + 1 yang mengapit kunci.
+    assert kandidat(soal)[2] == ("402", "401999", "40200")
     soal = paket.templates["kecepatan_jarak_waktu"](varian="cari_v", s=252, t=9, v=28)
-    assert set(kandidat(soal)[2]) == {"2268", "27", "29"}
+    assert set(kandidat(soal)[2]) == {"2268", "27", "243"}  # 243 = salah operasi 252 - 9
 
 
 def test_pg_tanpa_petunjuk_isian_eksak(hidup, monkeypatch):
