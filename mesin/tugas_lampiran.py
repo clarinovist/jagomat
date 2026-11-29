@@ -23,7 +23,7 @@ import attachments
 import database
 
 BATAS_FOTO = attachments.BATAS_UKURAN
-BATAS_CORETAN = 200 * 1024
+BATAS_CORETAN = 400 * 1024       # coretan sangat padat 600x300 = +-220 KB (diukur 29 Nov 2026)
 MAKS_FOTO_PER_SESI = 3
 AWALAN_FOTO = "tugas-foto-"
 AWALAN_CORETAN = "tugas-coretan-"
@@ -32,7 +32,8 @@ MIME_JPEG = "image/jpeg"
 MIME_PNG = "image/png"
 _POLA_CORETAN = re.compile(r"tugas-coretan-([0-9]{1,3})-[0-9a-f]{16}\.png")
 _SIG_PNG = b"\x89PNG\r\n\x1a\n"
-_JPEG_SIMPAN_APP = {0xE0, 0xE2, 0xEE}          # APP0 JFIF, APP2 ICC, APP14 Adobe
+_JPEG_SIMPAN_APP = {0xE0, 0xEE}                # APP0 JFIF, APP14 Adobe (APP2 hanya bila ICC)
+_ICC = b"ICC_PROFILE\x00"
 _PNG_BUANG = {b"eXIf", b"tEXt", b"zTXt", b"iTXt", b"tIME"}
 _IZIN_DIREKTORI = 0o700
 _IZIN_BERKAS = 0o600
@@ -48,32 +49,62 @@ class LampiranDitolak(ValueError):
 
 # --- buang metadata -------------------------------------------------------------------------
 
+def _segmen(isi: bytes, i: int) -> int:
+    """Indeks akhir segmen berpanjang yang mulai di `i` (penanda FFxx); rusak = LampiranDitolak."""
+    if i + 4 > len(isi):
+        raise LampiranDitolak("Berkas JPEG rusak.")
+    panjang = struct.unpack(">H", isi[i + 2:i + 4])[0]
+    if panjang < 2 or i + 2 + panjang > len(isi):
+        raise LampiranDitolak("Berkas JPEG rusak.")
+    return i + 2 + panjang
+
+
+def _simpan_segmen(penanda: int, segmen: bytes) -> bool:
+    """APPn/COM dibuang kecuali JFIF (APP0), ICC (APP2 berawalan ICC_PROFILE), dan Adobe (APP14). Sisanya disimpan."""
+    if penanda == 0xFE:
+        return False
+    if 0xE0 <= penanda <= 0xEF:
+        if penanda == 0xE2:
+            return segmen[4:16] == _ICC
+        return penanda in _JPEG_SIMPAN_APP
+    return True
+
+
 def _jpeg_bersih(isi: bytes) -> bytes:
+    """Salin JPEG sampai EOI pertama gambar utama; metadata dan semua data SETELAH EOI (Motion Photo, gambar MPF
+    kedua dengan EXIF-nya sendiri, gain map) dibuang. Data entropi dipindai byte demi byte (FF00, RST0-7 = data)."""
     if not isi.startswith(b"\xff\xd8"):
         raise LampiranDitolak("Berkas bukan gambar JPEG yang utuh.")
-    keluar, i = [b"\xff\xd8"], 2
-    while i + 4 <= len(isi):
+    keluar, i, dalam_scan = bytearray(b"\xff\xd8"), 2, False
+    while i < len(isi):
         if isi[i] != 0xFF:
-            raise LampiranDitolak("Berkas JPEG rusak.")
+            if not dalam_scan:
+                raise LampiranDitolak("Berkas JPEG rusak.")
+            keluar.append(isi[i])
+            i += 1
+            continue
+        if i + 1 >= len(isi):
+            break
         penanda = isi[i + 1]
-        if penanda == 0xD9:
-            keluar.append(isi[i:i + 2])
-            return b"".join(keluar)
-        if penanda == 0xDA:                       # SOS: sisa berkas = data gambar
-            keluar.append(isi[i:])
-            return b"".join(keluar)
-        if 0xD0 <= penanda <= 0xD7 or penanda == 0x01:
-            keluar.append(isi[i:i + 2])
+        if penanda == 0xFF:                       # pengisi
+            i += 1
+            continue
+        if dalam_scan and (penanda == 0x00 or 0xD0 <= penanda <= 0xD7):
+            keluar += isi[i:i + 2]
             i += 2
             continue
-        panjang = struct.unpack(">H", isi[i + 2:i + 4])[0]
-        if panjang < 2 or i + 2 + panjang > len(isi):
-            raise LampiranDitolak("Berkas JPEG rusak.")
-        segmen = isi[i:i + 2 + panjang]
-        buang = penanda == 0xFE or (0xE0 <= penanda <= 0xEF and penanda not in _JPEG_SIMPAN_APP)
-        if not buang:
-            keluar.append(segmen)
-        i += 2 + panjang
+        if penanda == 0xD9:
+            keluar += b"\xff\xd9"
+            return bytes(keluar)                  # data setelah EOI dibuang
+        if 0xD0 <= penanda <= 0xD7 or penanda == 0x01:
+            keluar += isi[i:i + 2]
+            i += 2
+            continue
+        ujung = _segmen(isi, i)
+        if _simpan_segmen(penanda, isi[i:ujung]):
+            keluar += isi[i:ujung]
+        dalam_scan = penanda == 0xDA            # data entropi hanya sah tepat setelah header SOS
+        i = ujung
     raise LampiranDitolak("Berkas JPEG rusak.")
 
 
@@ -164,12 +195,25 @@ def _dekode_coretan(data_url: str) -> Optional[bytes]:
     return isi
 
 
+def _buang_coretan_lama(kon, sesi_id: int, nomor: int) -> None:
+    """Satu coretan per soal: coretan lama soal itu (baris + berkas) diganti, supaya simpan berulang tidak menumpuk."""
+    for lid, nama in kon.execute("SELECT id, nama_berkas FROM lampiran WHERE sesi_id=? AND nama_berkas LIKE ?",
+                                 (sesi_id, f"{AWALAN_CORETAN}{int(nomor)}-%")).fetchall():
+        if _POLA_CORETAN.fullmatch(nama) and int(_POLA_CORETAN.fullmatch(nama).group(1)) == int(nomor):
+            kon.execute("DELETE FROM lampiran WHERE id=?", (lid,))
+            try:
+                (attachments.direktori_lampiran() / str(int(sesi_id)) / nama).unlink()
+            except FileNotFoundError:
+                pass
+
+
 def simpan_coretan(kon, sesi_id: int, nomor: int, data_url: str) -> Optional[int]:
-    """Simpan coretan satu soal (PNG dari kanvas). Kosong = None tanpa tulis. Coretan baru tidak menghapus yang lama."""
+    """Simpan coretan satu soal (PNG dari kanvas), MENGGANTI coretan lama soal itu. Kosong = None tanpa tulis."""
     isi = _dekode_coretan(data_url)
     if isi is None:
         return None
     bersih = _png_bersih(isi)
+    _buang_coretan_lama(kon, sesi_id, nomor)
     nama = f"{AWALAN_CORETAN}{int(nomor)}-{secrets.token_hex(8)}.png"
     _tulis(sesi_id, nama, bersih)
     return database.simpan_lampiran(kon, sesi_id, nama, mime=MIME_PNG, hasil_json="")

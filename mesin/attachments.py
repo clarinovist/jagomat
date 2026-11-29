@@ -529,6 +529,9 @@ def proses_foto_terjaga(path, sesi_id, *, principal, periksa_principal,
             nama = lamp['nama_berkas']
             if Path(nama).name != nama:
                 raise KonflikFoto('nama berkas foto tidak sah')
+            if nama.startswith('tugas-'):
+                # Lampiran tugas guru (Ruang Anak les 1c) tidak pernah dikirim ke AI vision, termasuk baca ulang terjaga.
+                return None, PESAN_FOTO_TERTAHAN
             isi = (direktori_lampiran() / str(sesi_id) / nama).read_bytes()
         if not isi or len(isi) > BATAS_UKURAN or _mime_dari_isi(isi) is None:
             return None, PESAN_FOTO_TERTAHAN

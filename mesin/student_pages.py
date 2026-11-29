@@ -291,7 +291,7 @@ def _ekstra_tugas(ssid: int, nomor: int, ragu: bool, coretan_ada: bool) -> str:
     """
     centang = " checked" if ragu else ""
     tersimpan = ('<p class="tugas-coret-tersimpan">Coretan soal ini sudah tersimpan. Coretan baru akan '
-                 'ditambahkan.</p>' if coretan_ada else "")
+                 'menggantikannya.</p>' if coretan_ada else "")
     return (f'<input type="hidden" name="hadir_ragu_{ssid}" value="1">'
             f'<label class="kerja-centang-st"><input type="checkbox" name="ragu_{ssid}"{centang}> '
             'Aku ragu dengan jawaban ini</label>'

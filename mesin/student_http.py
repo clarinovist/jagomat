@@ -187,6 +187,24 @@ def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:
     return guru_tugas_aturan.guru_tugas_aktif() and tugas_anak_baca.adalah_tugas(siswa_id, sesi_id)
 
 
+BATAS_ISIAN = 1_000_000
+BATAS_ISIAN_TUGAS = 8_000_000   # coretan papan coret (PNG base64, +-300 KB/soal saat padat) ikut form native tugas
+
+
+def _batas_isian(pengguna: str, jalur: str, panjang: int) -> int:
+    """Batas body POST kerjakan. Di atas 1 MB hanya untuk sesi tugas guru milik anak ini saat gerbang menyala."""
+    if panjang <= BATAS_ISIAN or panjang > BATAS_ISIAN_TUGAS:
+        return BATAS_ISIAN
+    import students
+    try:
+        sesi_id = int(jalur.split("/")[3])
+        with database.buka() as kon:
+            siswa_id = students.siswa_dari_akun(kon, pengguna)
+    except (ValueError, IndexError):
+        return BATAS_ISIAN
+    return BATAS_ISIAN_TUGAS if siswa_id is not None and _tugas_aktif(siswa_id, sesi_id) else BATAS_ISIAN
+
+
 def _keadaan_tugas_kerja(kon, sesi_id: int) -> dict:
     """Tanda ragu tersimpan dan nomor soal yang sudah punya coretan, untuk halaman kerjakan sesi tugas."""
     import tugas_lampiran
@@ -365,7 +383,7 @@ def _post_kerjakan(penangan, jalur: str) -> None:
         )
         return
     panjang = int(penangan.headers.get("Content-Length", 0))
-    if panjang < 0 or panjang > 1_000_000:
+    if panjang < 0 or panjang > _batas_isian(kredensial[0], jalur, panjang):
         penangan._kirim(
             _halaman("Isian terlalu besar", "<h1>Isian terlalu besar</h1>"),
             413,

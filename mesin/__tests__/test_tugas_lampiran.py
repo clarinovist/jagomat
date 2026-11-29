@@ -39,6 +39,12 @@ def png_sintetis(teks: bool = False) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + badan
 
 
+def png_besar(n: int) -> bytes:
+    """PNG berstruktur sah dengan IDAT acak sebesar n byte (meniru coretan padat yang sulit dikompres)."""
+    return (b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", struct.pack(">IIBBBBB", 600, 300, 8, 6, 0, 0, 0))
+            + _chunk(b"IDAT", os.urandom(n)) + _chunk(b"IEND", b""))
+
+
 def _seg(penanda: int, isi: bytes) -> bytes:
     return bytes([0xFF, penanda]) + struct.pack(">H", len(isi) + 2) + isi
 
@@ -73,6 +79,32 @@ def test_jpeg_exif_iptc_komentar_dibuang_jfif_dan_gambar_tetap():
     assert b"Exif" not in bersih and b"GPS" not in bersih and b"komentar" not in bersih and b"IPTC" not in bersih
     assert b"JFIF" in bersih and bersih.endswith(b"\x12\x34\x56\xff\xd9")
     assert tl.bersihkan(bersih)[0] == bersih
+
+
+def test_jpeg_data_setelah_eoi_mpf_dan_sampah_dibuang_icc_disimpan():
+    utama = jpeg_sintetis(exif=False)
+    icc = _seg(0xE2, b"ICC_PROFILE\x00\x01\x01profil")
+    mpf = _seg(0xE2, b"MPF\x00II*\x00gambar-kedua")
+    dengan = utama[:2] + icc + mpf + utama[2:]
+    kedua = jpeg_sintetis(exif=True)                       # gambar MPF/Motion Photo dengan EXIF GPS sendiri
+    bersih, _ = tl.bersihkan(dengan + kedua + b"sampah-ekor" + b"ftypmp42")
+    assert b"ICC_PROFILE" in bersih and b"MPF" not in bersih
+    assert b"Exif" not in bersih and b"GPS" not in bersih and b"sampah" not in bersih and b"mp42" not in bersih
+    assert bersih.endswith(b"\xff\xd9") and bersih.count(b"\xff\xd8") == 1
+
+
+def test_jpeg_progresif_dan_data_entropi_dengan_ff00_rst_utuh():
+    scan = b"\xab\xff\x00\xcd\xff\xd0\xef"
+    isi = (b"\xff\xd8" + _seg(0xE0, b"JFIF\x00") + _seg(0xDA, b"\x01\x01\x00\x00\x3f\x00") + scan
+           + _seg(0xC4, b"\x00" * 17) + _seg(0xE1, b"Exif\x00\x00GPS-di-tengah")
+           + _seg(0xDA, b"\x01\x01\x00\x00\x3f\x00") + scan + b"\xff\xd9")
+    bersih, _ = tl.bersihkan(isi)
+    assert bersih.count(scan) == 2 and b"GPS" not in bersih and bersih.endswith(b"\xff\xd9")
+
+
+def test_jpeg_tanpa_eoi_ditolak():
+    with pytest.raises(tl.LampiranDitolak):
+        tl.bersihkan(jpeg_sintetis()[:-2])
 
 
 def test_png_teks_dan_exif_dibuang():
@@ -148,6 +180,11 @@ def test_coretan_data_url_png_saja_dan_terbaru_per_soal(db):
         daftar = tl.daftar(kon, sesi)
         isi, mime = tl.ambil(kon, sesi, kedua)
     assert daftar["coretan"] == {2: kedua} and mime == tl.MIME_PNG and b"rahasia" not in isi
+    with database.buka(db) as kon:
+        nama = [b[0] for b in kon.execute("SELECT nama_berkas FROM lampiran WHERE sesi_id=?", (sesi,))]
+    assert len(nama) == 1  # coretan baru menggantikan yang lama (baris + berkas), tidak menumpuk
+    import os
+    assert sorted(os.listdir(attachments.direktori_lampiran() / str(sesi))) == nama
 
 
 def test_ambil_menolak_lampiran_sesi_lain_dan_bukan_tugas(db):
@@ -169,6 +206,22 @@ def test_baca_ulang_ai_ditolak_untuk_lampiran_tugas(db, monkeypatch):
         lid = tl.simpan_foto(kon, sesi, jpeg_sintetis())
         pesan = attachments.baca_ulang(kon, lid)
     assert "tidak dibaca AI" in pesan
+
+
+def test_baca_ulang_terjaga_ai_ditolak_untuk_lampiran_tugas(db, monkeypatch):
+    import llm
+    monkeypatch.setattr(llm, "ekstrak_lembar_tercatat",
+                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("AI dipanggil")))
+    monkeypatch.setattr(attachments, "penegakan_foto", lambda: True)
+    monkeypatch.setattr(attachments, "operasi_foto_sah", lambda nilai: nilai)
+    monkeypatch.setattr(attachments, "_snapshot_foto", lambda *a, **k: None)
+    monkeypatch.setattr(attachments, "_foto_transaksi", lambda path: database.buka(path))
+    with database.buka(db) as kon:
+        _s, sesi = _siswa_sesi(kon)
+        lid = tl.simpan_foto(kon, sesi, jpeg_sintetis())
+    hasil = attachments.proses_foto_terjaga(db, sesi, principal=None, periksa_principal=None, target_id=lid,
+                                            operasi_id="op-uji")
+    assert hasil == (None, attachments.PESAN_FOTO_TERTAHAN)
 
 
 def test_ragu_simpan_baca_dan_hapus_siswa(db):
@@ -305,6 +358,28 @@ def test_coretan_terlalu_besar_dilewati_jawaban_tetap_tersimpan(tmp_path, monkey
     finally:
         server.berhenti()
     assert kode == 200 and jawaban == "9" and nama == []
+
+
+def test_body_besar_hanya_diterima_untuk_sesi_tugas(tmp_path, monkeypatch, gerbang):
+    server = ServerUji(tmp_path, monkeypatch)
+    url = tl.AWALAN_DATA_URL + base64.b64encode(png_sintetis()).decode()
+    try:
+        d = _siapkan(server)
+        with server.buka() as kon:
+            biasa = database.buat_sesi(kon, d["siswa"], seed=31, level="P4", jumlah_soal=4)
+        besar = tl.AWALAN_DATA_URL + base64.b64encode(png_besar(300_000)).decode()
+        tugas = _minta(server, f"/murid/kerjakan/{d['sesi']}",
+                       {"aksi": "simpan", **{f"coretan_{x}": besar for x in d["ss"]}})
+        try:  # server menolak (413) sebelum membaca body; klien bisa melihat 413 atau pipa putus
+            lain = _minta(server, f"/murid/kerjakan/{biasa}", {"aksi": "simpan", "coretan_1": besar * 4})[0]
+        except urllib.error.URLError:
+            lain = 413
+        nama = _lampiran(server, d["sesi"])
+        with server.buka() as kon:
+            nama_biasa = [b[0] for b in kon.execute("SELECT nama_berkas FROM lampiran WHERE sesi_id=?", (biasa,))]
+    finally:
+        server.berhenti()
+    assert tugas[0] == 200 and lain == 413 and len(nama) == 4 and nama_biasa == []
 
 
 def test_foto_tugas_tersimpan_tanpa_exif_dan_tampil_di_kirim(tmp_path, monkeypatch, gerbang):

@@ -45,7 +45,9 @@ SKRIP_PAPAN_TUGAS = """<script>
       tombol.setAttribute('aria-expanded', String(!papan.hidden));
     });
     kanvas.addEventListener('pointerdown', function (e) {
-      turun = true; dicoret = true;
+      turun = true;
+      if (!dicoret) { isian.dispatchEvent(new Event('input', {bubbles: true})); }
+      dicoret = true;
       kanvas.setPointerCapture(e.pointerId);
       var p = titik(e);
       ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + 0.01, p[1]); ctx.stroke();
