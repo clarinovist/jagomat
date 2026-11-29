@@ -179,6 +179,46 @@ def test_paket_selesai_baru_hanya_bila_pertemuan_terakhir_berakhir_dalam_jendela
     assert wa_antrean._paket_selesai_baru(None, order, KINI) is None                      # lewat 14 hari
 
 
+# --- templat yang bisa diganti admin -------------------------------------------------------
+
+def test_templat_wajib_nama_dan_url_dan_penanda_asing_ditolak():
+    import wa_templat
+    assert wa_templat.periksa("  Halo {nama}, lihat {url} pertemuan {ke}.  ") == "Halo {nama}, lihat {url} pertemuan {ke}."
+    for salah in ("Halo {nama}, tanpa tautan sama sekali ya", "Halo anak, lihat {url} di sini sekarang",
+                  "Halo {nama} {url} {0.__class__} pesan", "Halo {nama} {url} {nama!r} pesan", "{nama}{url}",
+                  "Halo {nama} {url} " + "x" * 700, None):
+        with pytest.raises(wa_templat.TemplatTidakSah):
+            wa_templat.periksa(salah)
+
+
+def test_isi_templat_tanpa_format_dan_nilai_tidak_ditafsirkan_ulang():
+    import wa_templat
+    teks = wa_templat.isi("Halo {nama}, buka {url} ({ke})", {"nama": "{url}", "url": "https://x/ortu/t", "ke": 3})
+    assert teks == "Halo {url}, buka https://x/ortu/t (3)"
+
+
+def test_templat_tersimpan_dipakai_antrean_dan_riwayat_append_only(db, monkeypatch, tanpa_putar):
+    import wa_templat
+    monkeypatch.setattr(wa_antrean, "_momen_catatan", lambda kini: [])
+    monkeypatch.setattr(wa_antrean, "_akun_anak", lambda kon, s: "akun_" + "e" * 32)
+    monkeypatch.setattr(tautan, "tautan_aktif", lambda s, **k: "tok")
+    with database.buka(db) as kon:
+        s = _anak(kon, "Alfa")
+        _persetujuan(kon, s)
+        _kontak(kon, "akun_" + "e" * 32)
+        assert wa_antrean.antrean(kon, None, KINI)[0]["teks"].startswith("Halo Ayah/Bunda Alfa, terima kasih")
+        wa_templat.simpan(kon, "daftar", "Selamat datang {nama}! Tautan: {url}", "akun_admin", KINI,
+                          momen_sah=frozenset(wa_antrean.LABEL))
+        wa_templat.simpan(kon, "daftar", "Halo lagi {nama}, ini tautannya: {url}", "akun_admin", KINI,
+                          momen_sah=frozenset(wa_antrean.LABEL))
+        item = wa_antrean.antrean(kon, None, KINI)[0]
+        assert item["teks"] == "Halo lagi Alfa, ini tautannya: https://jagomat.id/ortu/tok"
+        assert kon.execute("SELECT COUNT(*) FROM wa_templat").fetchone()[0] == 2
+        with pytest.raises(wa_templat.TemplatTidakSah):
+            wa_templat.simpan(kon, "lain", "Halo {nama} tautan {url} ok", "akun_admin", KINI,
+                              momen_sah=frozenset(wa_antrean.LABEL))
+
+
 # --- HTTP admin -------------------------------------------------------------------------------
 
 RUTE = "/admin/kelas/pesan-wa"
@@ -271,3 +311,41 @@ def test_integrasi_tagihan_dari_order_nyata_lalu_hilang_setelah_disetujui(kidup,
         kelas_putusan.setujui(kon, order_id, ADMIN, AWAL, bukti_dilihat=bukti_terakhir(order_id))
     kunci = [i["kunci"] for i in wa_antrean_admin_http._antrean(pesanan_alur.waktu_sekarang())]
     assert f"tagihan:{order_id}" not in kunci and f"paket:{order_id}" not in kunci
+
+
+def _token_templat(cookie, momen):
+    akun = auth.cari_akun(AKUN_ADMIN[0])
+    return {"csrf": admin_http._csrf(akun, cookie),
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pesan_wa_templat", {"target_id": momen})}
+
+
+def _jumlah_templat():
+    import wa_templat
+    with database.buka() as kon:
+        return kon.execute("SELECT COUNT(*) FROM wa_templat").fetchone()[0] if wa_templat.ada(kon) else 0
+
+
+def test_admin_mengganti_templat_dan_isian_buruk_ditolak(siap, monkeypatch):
+    import wa_templat
+    monkeypatch.setattr(wa_antrean_aturan, "WA_ANTREAN_AKTIF", True)
+    cookie = login_admin(siap)
+    kode, isi, _ = minta_admin(siap, RUTE, cookie)
+    assert kode == 200 and "Templat pesan" in isi and 'action="/admin/kelas/pesan-wa/templat"' in isi
+    rute = RUTE + "/templat"
+    kode, _isi, tajuk = minta_admin(siap, rute, cookie, {**_token_templat(cookie, "paket"),
+                                                         "teks": "Paket {nama} selesai, lihat {url} ya"})
+    assert kode == 303 and _jumlah_templat() == 1
+    with database.buka() as kon:
+        assert wa_templat.berlaku(kon, wa_antrean.TEMPLAT)["paket"] == "Paket {nama} selesai, lihat {url} ya"
+    assert minta_admin(siap, rute, cookie, {**_token_templat(cookie, "paket"), "teks": "tanpa penanda wajib sama sekali"})[0] == 400
+    assert minta_admin(siap, rute, cookie, {**_token_templat(cookie, "asing"), "teks": "Halo {nama} lihat {url} ok"})[0] == 400
+    assert minta_admin(siap, rute, cookie, {"teks": "Halo {nama} lihat {url} ok"})[0] in (400, 403)
+    assert minta_admin(siap, rute, cookie, {**_token_templat(cookie, "paket"), "teks": "Halo {nama} {url} ok",
+                                            "momen": "daftar"})[0] == 400
+    acuan = minta_mentah(siap, "/admin/tidak-ada-sama-sekali", siap.a.akun)
+    kode, isi, _ = minta_mentah(siap, rute, siap.a.akun, {"teks": "x"})
+    assert kode == acuan[0] == 404
+    assert _jumlah_templat() == 1
+    monkeypatch.setattr(wa_antrean_aturan, "WA_ANTREAN_AKTIF", False)
+    assert minta_admin(siap, rute, cookie, {**_token_templat(cookie, "paket"), "teks": "Halo {nama} {url} lagi"})[0] == 404
+    assert _jumlah_templat() == 1

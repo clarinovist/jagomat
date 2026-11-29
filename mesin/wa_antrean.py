@@ -8,7 +8,7 @@ Empat momen, masing-masing dengan kunci tetap supaya penanda terkirim (`wa_tanda
 Tidak ada pengiriman dari server: admin membuka wa.me lalu menandai terkirim. Nomor hanya dari `kontak_akun` (orang
 tua pembayar, per akun anak) dan hanya dirender di halaman admin. Tautan orang tua dibentuk ulang dari handle
 tersimpan (`tautan_ortu_dasar.tautan_aktif`) dan TIDAK PERNAH dibuat/diputar dari antrean; anak tanpa tautan aktif
-ditandai "buat tautan dulu". Templat pesan = draf Claude (perlu ditinjau Pemilik), tanpa skor/diagnosis anak.
+ditandai "buat tautan dulu". Templat bawaan = draf; admin bisa menggantinya (`wa_templat`). Tanpa skor/diagnosis anak.
 """
 from __future__ import annotations
 
@@ -30,12 +30,14 @@ import students
 import tautan_ortu_dasar as tautan
 import tautan_ortu_token as tok
 import wa_tanda
+import wa_templat
 
 _log = logging.getLogger(__name__)
 JENDELA_HARI = 14
 FORMAT = "%Y-%m-%dT%H:%M:%S"
 DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai"}
+# Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
     DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
              "dilihat kapan saja lewat tautan pribadi ini: {url} . Simpan tautannya dan jangan dibagikan, ya."),
@@ -129,7 +131,7 @@ def tautan_wa(nomor: str, teks: str) -> str:
     return f"https://wa.me/{angka}?text={urllib.parse.quote(teks, safe='')}"
 
 
-def _lengkapi(kon_belajar, item: dict) -> Optional[dict]:
+def _lengkapi(kon_belajar, item: dict, templat: Dict[str, str]) -> Optional[dict]:
     baris = kon_belajar.execute("SELECT nama FROM siswa WHERE id=?", (item["siswa_id"],)).fetchone()
     if baris is None:
         return None
@@ -143,7 +145,7 @@ def _lengkapi(kon_belajar, item: dict) -> Optional[dict]:
     url = _url_tautan(item["siswa_id"])
     teks = None
     if url is not None:
-        teks = TEMPLAT[item["momen"]].format(nama=baris["nama"], url=url, ke=item.get("ke") or "")
+        teks = wa_templat.isi(templat[item["momen"]], {"nama": baris["nama"], "url": url, "ke": item.get("ke") or ""})
     wa = kontak["wa"] if kontak else None
     return {**item, "nama": baris["nama"], "wa": wa, "url": url, "teks": teks,
             "tautan_wa": tautan_wa(wa, teks) if wa and teks else None}
@@ -155,7 +157,8 @@ def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     if kon_jadwal is not None:
         mentah += _momen_order(kon_jadwal, kini)
     sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah])
-    hasil = [x for x in (_lengkapi(kon_belajar, m) for m in mentah if m["kunci"] not in sudah) if x is not None]
+    templat = wa_templat.berlaku(kon_belajar, TEMPLAT)
+    hasil = [x for x in (_lengkapi(kon_belajar, m, templat) for m in mentah if m["kunci"] not in sudah) if x is not None]
     return sorted(hasil, key=lambda x: x["waktu"] or "", reverse=True)
 
 

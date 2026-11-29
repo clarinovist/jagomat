@@ -25,9 +25,16 @@ import pesanan_alur as alur
 import wa_antrean
 import wa_antrean_aturan
 import wa_tanda
+import wa_templat
 
 RUTE = "/admin/kelas/pesan-wa"
+RUTE_TEMPLAT = RUTE + "/templat"
 AKSI_TANDAI = "pesan_wa_tandai"
+AKSI_TEMPLAT = "pesan_wa_templat"
+COPY_TEMPLAT = ("Ubah teks pesan per momen. Wajib memuat {nama} (nama anak) dan {url} (tautan orang tua); {ke} = nomor "
+                "pertemuan (catatan les). Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan.")
+COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} dan {url}, penanda lain hanya {ke}. "
+                      "Tidak ada yang diubah.")
 SECTION = "kelas_belajar"
 JUDUL = "Pesan WhatsApp"
 SUBJUDUL = "Pesan siap kirim untuk orang tua. Buka WhatsApp, kirim, lalu tandai terkirim."
@@ -70,10 +77,26 @@ def _baris(item: dict, token) -> str:
             f'<td><p class="admin-meta">{teks}</p></td><td>{aksi_html}{form}</td></tr>')
 
 
-def halaman(daftar: List[dict], token: Mapping[str, object]) -> str:
+def _form_templat(momen: str, teks: str, token) -> str:
+    if token is None:
+        return f'<h3>{_e(wa_antrean.LABEL[momen])}</h3><p class="admin-meta">{_e(teks)}</p>'
+    return (f'<form method="post" action="{RUTE_TEMPLAT}" class="admin-form">{vp._hidden(token["csrf"], token["tinjauan"])}'
+            f'<label>{_e(wa_antrean.LABEL[momen])}<textarea name="teks" rows="4" maxlength="{wa_templat.PANJANG_MAKS}" '
+            f'required>{_e(teks)}</textarea></label><button class="admin-tombol" type="submit">Simpan templat</button></form>')
+
+
+def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, object]) -> str:
+    isi = "".join(_form_templat(m, templat[m], token_templat.get(m)) for m in wa_antrean.LABEL)
+    return (f'<section class="admin-kartu" id="templat-pesan"><h2>Templat pesan</h2>'
+            f'<p class="admin-meta">{_e(COPY_TEMPLAT)}</p>{isi}</section>')
+
+
+def halaman(daftar: List[dict], token: Mapping[str, object], templat: Mapping[str, str] = None,
+            token_templat: Mapping[str, object] = None) -> str:
     baris = "".join(_baris(i, token.get(i["kunci"])) for i in daftar)
     return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p></section>'
-            + vp._tabel(JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG))
+            + vp._tabel(JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG)
+            + bagian_templat(templat or wa_antrean.TEMPLAT, token_templat or {}))
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
@@ -101,11 +124,15 @@ def _get(penangan, principal) -> None:
         daftar = _antrean(alur.waktu_sekarang())
         token = {i["kunci"]: jah.bentuk_token(penangan, principal, AKSI_TANDAI, {"target_id": i["kunci"]})
                  for i in daftar}
+        with database.buka() as kon:
+            templat = wa_templat.berlaku(kon, wa_antrean.TEMPLAT)
+        token_templat = {m: jah.bentuk_token(penangan, principal, AKSI_TEMPLAT, {"target_id": m})
+                         for m in wa_antrean.LABEL}
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, halaman(daftar, token))
+    _kirim(penangan, principal, halaman(daftar, token, templat, token_templat))
 
 
 def _tandai(penangan, principal) -> None:
@@ -127,6 +154,20 @@ def _tandai(penangan, principal) -> None:
     h._redirect(penangan, RUTE)
 
 
+def _simpan_templat(penangan, principal) -> None:
+    tinjauan, data = jah._terima(penangan, principal, AKSI_TEMPLAT)
+    aksi.wajib_field(data, frozenset({"teks"}))
+    momen = tinjauan["data"].get("target_id")
+    try:
+        with database.buka() as kon:
+            kon.execute("BEGIN IMMEDIATE")
+            wa_templat.simpan(kon, momen, data["teks"], principal.id_akun, alur.waktu_sekarang(),
+                              momen_sah=frozenset(wa_antrean.LABEL))
+    except _GALAT_LAYANAN as galat:
+        raise OSError("templat pesan tidak bisa ditulis") from galat
+    h._redirect(penangan, RUTE + "#templat-pesan")
+
+
 def _principal(penangan):
     """Admin DAN gerbang hidup; selain itu None (pemanggil memberi 404 identik)."""
     if not wa_antrean_aturan.aktif():
@@ -146,11 +187,15 @@ def tangani_get(penangan, jalur) -> bool:
 
 
 def tangani_post(penangan, jalur) -> bool:
-    if jalur != RUTE:
+    if jalur not in (RUTE, RUTE_TEMPLAT):
         return False
     principal = _principal(penangan)
     if principal is None:
         h._tidak_ada(penangan)
+        return True
+    if jalur == RUTE_TEMPLAT:
+        aksi.jalankan_aman(penangan, lambda: _simpan_templat(penangan, principal), copy_konflik=COPY_KONFLIK,
+                           copy_isian=COPY_ISIAN_TEMPLAT, copy_layanan=COPY_LAYANAN)
         return True
     aksi.jalankan_aman(penangan, lambda: _tandai(penangan, principal), copy_konflik=COPY_KONFLIK,
                        copy_layanan=COPY_LAYANAN)
