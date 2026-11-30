@@ -36,6 +36,7 @@ import harian_pages as P
 import harian_rakit
 import harian_tingkat as ht
 import harian_waktu
+import ulangi_http
 from support_pages import halaman_pesan_murid as _halaman
 
 DASAR = P.DASAR
@@ -113,8 +114,41 @@ def _belum_terhubung(penangan, pengguna: str) -> None:
 
 # --- GET -----------------------------------------------------------------------------------------
 
+def _rute_ulangi(jalur: str, method: str) -> Optional[tuple]:
+    """Rute `/ulangi...` (Fase E) bila kedua sakelar hidup; None bila bukan rute ulangi atau sakelar mati."""
+    rute = ulangi_http.kenali(jalur, method)
+    if rute is None or not akses_harian.aktif() or not ulangi_http.aktif():
+        return None
+    return rute
+
+
+def _get_ulangi(penangan, rute: tuple, jalur_penuh: str) -> None:
+    import students
+
+    kredensial = penangan._sesi_atau_basic(peran_wajib="murid")
+    if not kredensial:
+        return _tolak_masuk(penangan)
+    try:
+        with database.buka() as kon:
+            siswa_id = students.siswa_dari_akun(kon, kredensial[0])
+            if siswa_id is None:
+                return _belum_terhubung(penangan, kredensial[0])
+            ulangi_http.jalankan_get(penangan, kon, siswa_id, rute, jalur_penuh, _modul())
+    except (_TidakAda, hs.HarianTidakDitemukan):
+        _tidak_ada(penangan)
+
+
+def _modul():
+    import sys
+    return sys.modules[__name__]
+
+
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
     """GET `/murid/latihan-harian...`; False bila bukan milik modul atau sakelar mati."""
+    ulangi = _rute_ulangi(jalur, "GET")
+    if ulangi is not None:
+        _get_ulangi(penangan, ulangi, jalur_penuh)
+        return True
     rute = _kenali(jalur, "GET")
     if rute is None or not akses_harian.aktif():
         return False
@@ -196,7 +230,8 @@ def kartu_beranda_untuk(kon, siswa_id: int) -> str:
     sekarang = _sekarang()
     return P.kartu_beranda(hs.sesi_berjalan(kon, siswa_id), hs.tingkat_terakhir(kon, siswa_id),
                            hs.kuota(kon, siswa_id, sekarang).habis,
-                           hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(sekarang), sekarang))
+                           hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(sekarang), sekarang)) \
+        + ulangi_http.kartu_beranda(kon, siswa_id)
 
 
 def ringkasan_untuk_orang_tua(kon, siswa_id: int) -> Optional[hs.RingkasanHarian]:
@@ -218,8 +253,39 @@ def _baca_isian(penangan, kolom_sah: frozenset) -> Optional[Dict[str, str]]:
     return isian
 
 
+def _post_ulangi(penangan, rute: tuple) -> None:
+    import students
+
+    kredensial = penangan._sesi_atau_basic(peran_wajib="murid")
+    if not kredensial:
+        return penangan._kirim(_halaman("Perlu masuk", "<h1>Halaman murid</h1>"), 401)
+    nama, id_mentah = rute
+    isian = _baca_isian(penangan, ulangi_http.KOLOM_MULAI if nama == "mulai" else ulangi_http.KOLOM_JAWAB)
+    if isian is None:
+        return None
+    try:
+        with database.buka() as kon:
+            kon.execute("BEGIN IMMEDIATE")
+            siswa_id = students.siswa_dari_akun(kon, kredensial[0])
+            if siswa_id is None:
+                raise _TidakAda(kredensial[0])
+            if nama == "mulai":
+                tujuan = ulangi_http.post_mulai(penangan, kon, siswa_id, _modul())
+            else:
+                tujuan = ulangi_http.post_jawab(penangan, kon, siswa_id, _angka(_POLA_ID, id_mentah), isian, _modul())
+    except (_TidakAda, hs.HarianTidakDitemukan):
+        return _tidak_ada(penangan)
+    except hs.PilihanTidakSah:
+        return penangan._tolak_isian()
+    _alihkan(penangan, tujuan)
+
+
 def tangani_post(penangan, jalur: str) -> bool:
     """POST `/murid/latihan-harian/{mulai,sesi/<id>/jawab}`; False bila bukan milik modul atau sakelar mati."""
+    ulangi = _rute_ulangi(jalur, "POST")
+    if ulangi is not None:
+        _post_ulangi(penangan, ulangi)
+        return True
     rute = _kenali(jalur, "POST")
     if rute is None or not akses_harian.aktif():
         return False
