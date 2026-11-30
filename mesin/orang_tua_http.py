@@ -147,7 +147,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                catatan=_catatan_anak(ctx) if tautan else None,
                                pilihan_lain=not baca_saja,
                                perkembangan=_perkembangan(kon, ctx, baca_saja),
-                               riwayat=_riwayat_bayar(kon, ctx, data))
+                               riwayat=_riwayat_bayar(kon, ctx, data),
+                               nomor_wa=_nomor_wa() if les is not None else "")
 
 
 def laporan_lengkap_aktif() -> bool:
@@ -213,6 +214,13 @@ def _riwayat_bayar(kon, ctx: _Konteks, data) -> list:
     import riwayat_pembayaran
     return riwayat_pembayaran.kumpulkan(kon, ctx.id_akun, ctx.siswa_id,
                                         data.status_pesanan == pesanan_pages.STATUS_SUDAH_DIBAYAR)
+
+
+def _nomor_wa() -> str:
+    """URL wa.me admin dari Pengaturan dukungan; belum diatur atau galat = "" (tombol pindah tidak tampil)."""
+    import support_settings
+    dukungan = support_settings.baca_publik()
+    return "" if dukungan is None else dukungan.whatsapp_url
 
 
 def _les_anak(ctx: _Konteks):

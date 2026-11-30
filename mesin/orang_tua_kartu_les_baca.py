@@ -6,6 +6,7 @@ hanya bila sah; tidak ada nama anak lain. Galat baca = tanpa kartu (log hanya ti
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 import sqlite3
 from dataclasses import dataclass
@@ -45,6 +46,7 @@ class Les:
     jadwal_rutin: str  # "" bila jam pertemuan aktif tidak seragam (pola tidak ditebak)
     kelompok: Optional[str]  # nama kelompok Mini bila sah; None untuk Private
     berikutnya: Optional[dict]  # {"ke", "mulai", "menit", "berlangsung"} dari `jadwal_anak_baca`
+    terlewat: tuple = ()  # pertemuan Mini terlewat (`sesi_terlewat`); () bila tidak ada atau tak terbaca
 
     @property
     def selesai(self) -> bool:
@@ -142,10 +144,24 @@ def baca(akun_id: str, siswa_id: int, kini: str, *, path=None) -> Optional[Les]:
         return None
     try:
         with jadwal_store.buka(tujuan) as kon:
-            return baca_les(kon, akun_id, siswa_id, kini)
+            les = baca_les(kon, akun_id, siswa_id, kini)
+            if les is None:
+                return None
+            return dataclasses.replace(les, terlewat=_terlewat(kon, akun_id, siswa_id, kini))
     except GALAT_BACA as galat:
         _log.warning("kartu les halaman orang tua dilewati: %s", type(galat).__name__)
         return None
+
+
+def _terlewat(kon, akun_id: str, siswa_id: int, kini: str) -> tuple:
+    """Sesi Mini terlewat (B1). Galat catatan/jurnal = () supaya kartu les tetap tampil."""
+    import guru_pertemuan_dasar
+    import sesi_terlewat
+    try:
+        return tuple(sesi_terlewat.terlewat_untuk_anak(kon, akun_id, siswa_id, kini))
+    except GALAT_BACA + (guru_catatan_dasar.GalatCatatanSesi, guru_pertemuan_dasar.GalatCatatan) as galat:
+        _log.warning("sesi terlewat halaman orang tua dilewati: %s", type(galat).__name__)
+        return ()
 
 
 def baca_catatan(siswa_id: int, *, path=None) -> Optional[dict]:

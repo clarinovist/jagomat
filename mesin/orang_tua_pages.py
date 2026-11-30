@@ -462,15 +462,16 @@ def _kartu_kelas_ortu(data, tautan_paket: bool) -> str:
     return kartu_peta.kartu_kelas_kecil(RUTE_PAKET, pesanan_transfer_pages.rupiah(pesanan_dasar.RUPIAH_PAKET))
 
 
-def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None) -> str:
+def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None, nomor_wa: str = "") -> str:
     """Kartu les (Les berikutnya, paket, paket selesai, catatan); kosong bila gerbang paket mati (pemanggil memberi None)."""
-    return kartu_les.blok(les, catatan, data.nama_anak, pilihan_lain=pilihan_lain, selesai=selesai)
+    return kartu_les.blok(les, catatan, data.nama_anak, pilihan_lain=pilihan_lain, selesai=selesai,
+                          nomor_wa=nomor_wa, kode_murid=getattr(data, "kode_murid", None))
 
 
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
                 masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
-                riwayat=()) -> bytes:
+                riwayat=(), nomor_wa: str = "") -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, banner paket belajar
@@ -482,7 +483,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     banner_paket = (kelas_pages.banner_tagihan(tagihan_paket, data.nama_anak)
                     + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak)) if tautan_paket else ""
     bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain,
-                           selesai if tautan_paket else None)
+                           selesai if tautan_paket else None, nomor_wa)
     badan = (
         '<div class="funnel-alur-st">' + _pesan(kabar, galat)
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak)

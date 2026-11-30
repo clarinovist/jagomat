@@ -7,6 +7,7 @@ Semua nilai dinamis di-escape. Catatan ditulis sebagai "Guru" (tanpa nama guru).
 from __future__ import annotations
 
 import html
+import urllib.parse
 from datetime import datetime
 
 import format_tanggal
@@ -30,6 +31,13 @@ COPY_ANGKA_CEK_ULANG = "Angka pastinya terlihat setelah cek ulang."
 JUDUL_CEK_ULANG = "Cek kemampuan ulang"
 COPY_CEK_ULANG = "Ajak anak mengerjakan cek lagi. Hasilnya dibandingkan langsung dengan cek pertama."
 LABEL_CEK_ULANG = "Mulai cek ulang"
+COPY_TIDAK_BISA_ULANG = "Sesi Mini Class tidak bisa dijadwal ulang sendiri."
+COPY_RINGKASAN_MENYUSUL = "Ringkasan menyusul setelah guru mengisi catatan."
+STATUS_TERLEWAT_TAMPIL = {"tidak_hadir": "tidak hadir", "izin": "izin"}
+LABEL_PINDAH = {katalog.KODE_MINI: "Pindah kelompok atau jam dengan admin",
+                katalog.KODE_PRIVATE: "Pindah jam private dengan admin"}
+PESAN_PINDAH = {katalog.KODE_MINI: "pindah kelompok/jam Mini Class",
+                katalog.KODE_PRIVATE: "pindah jam Private"}
 MODE_TAMPIL = {katalog.MODE_ONLINE: "Online", katalog.MODE_OFFLINE: "Tatap muka"}
 PEMISAH = " · "
 
@@ -70,13 +78,61 @@ def kartu_les_berikutnya(les: baca.Les) -> str:
     return _kartu("ortu-les-berikutnya", "".join(isi))
 
 
-def kartu_paket(les: baca.Les, *, pilihan_lain: bool) -> str:
+def href_wa_pindah(nomor_url: str, kode_murid, paket_kode: str) -> str:
+    """Tautan WhatsApp admin berisi pesan pindah (B2/P6). Memakai KODE MURID, tidak pernah nama anak.
+
+    "" bila nomor dukungan belum diatur, kode murid belum ada, atau paket tanpa pilihan pindah.
+    """
+    if not nomor_url or not kode_murid or paket_kode not in PESAN_PINDAH:
+        return ""
+    pesan = (f"Halo Admin Jagomat, saya ingin {PESAN_PINDAH[paket_kode]} untuk anak dengan kode murid "
+             f"{kode_murid}.")
+    return f"{nomor_url}?text={urllib.parse.quote(pesan, safe='')}"
+
+
+def _tautan_pindah(href: str, paket_kode: str) -> str:
+    if not href:
+        return ""
+    return (f'<p><a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(href)}" target="_blank" '
+            f'rel="noopener noreferrer">{_e(LABEL_PINDAH[paket_kode])} →</a></p>')
+
+
+def _ringkasan_terlewat(item: dict) -> str:
+    ringkas = item["ringkasan"]
+    if ringkas is None:
+        return f"<p>{_e(COPY_RINGKASAN_MENYUSUL)}</p>"
+    isi = ""
+    if ringkas["materi"]:
+        isi += "<ul>%s</ul>" % "".join(f"<li>{_e(m)}</li>" for m in ringkas["materi"])
+    if ringkas["kelompok"]:
+        isi += f"<p>Materi kelompok: {_e(ringkas['kelompok'])}</p>"
+    return isi or f"<p>{_e(COPY_RINGKASAN_MENYUSUL)}</p>"
+
+
+def _terlewat(daftar, nama_anak: str) -> str:
+    """Sesi Mini terlewat: kalimat per sesi + <details> ringkasan materi kelompok (bukan catatan anak lain)."""
+    if not daftar:
+        return ""
+    anak = nama_anak or "Anak"
+    isi = []
+    for item in daftar:
+        status = STATUS_TERLEWAT_TAMPIL.get(item["status"], "tidak hadir")
+        isi.append(f"<p>{_e(anak)} {_e(status)} {_e(_hari_tanggal(baca.wib(item['mulai'])))} (sesi {_e(item['ke'])}).</p>"
+                   f"<details><summary>Lihat ringkasan materi sesi {_e(item['ke'])}</summary>"
+                   f"{_ringkasan_terlewat(item)}</details>")
+    isi.append(f'<p class="lg-kecil">{_e(COPY_TIDAK_BISA_ULANG)}</p>')
+    return '<div class="ortu-terlewat-st">' + "".join(isi) + "</div>"
+
+
+def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pindah: str = "") -> str:
     isi = [f"<h2>Paket {_e(les.paket_nama)}</h2>", C.lencana(COPY_LUNAS, "hijau"),
            f"<p>{_e(les.sesi_selesai)} dari {_e(les.total)} sesi selesai</p>"]
     if les.jadwal_rutin:
         isi.append(f"<p>{_e(les.jadwal_rutin)}</p>")
     if les.kelompok:
         isi.append(f"<p>Kelompok {_e(les.kelompok)}</p>")
+    isi.append(_terlewat(les.terlewat, nama_anak))
+    isi.append(_tautan_pindah(wa_pindah, les.paket_kode))
     if pilihan_lain:
         isi.append(_pilihan_lain(les.paket_kode))
     return _kartu("ortu-paket-les", "".join(isi))
@@ -138,15 +194,20 @@ def kartu_catatan(catatan: dict, nama_anak: str) -> str:
     return _kartu("ortu-catatan-les", "".join(isi))
 
 
-def _bagian_paket(les: baca.Les, nama_anak: str, pilihan_lain: bool, selesai=None) -> str:
+def _bagian_paket(les: baca.Les, nama_anak: str, pilihan_lain: bool, selesai=None, wa_pindah: str = "") -> str:
     if les.selesai:
         return kartu_selesai(les, nama_anak, pilihan_lain=pilihan_lain, selesai=selesai)
     berikutnya = kartu_les_berikutnya(les) if les.berikutnya else ""
-    return berikutnya + kartu_paket(les, pilihan_lain=pilihan_lain)
+    return berikutnya + kartu_paket(les, pilihan_lain=pilihan_lain, nama_anak=nama_anak, wa_pindah=wa_pindah)
 
 
-def blok(les, catatan, nama_anak: str, *, pilihan_lain: bool, selesai=None) -> str:
-    """Seluruh kartu les untuk satu anak; "" bila tidak ada les dan tidak ada catatan."""
-    bagian_les = "" if les is None else _bagian_paket(les, nama_anak, pilihan_lain, selesai)
+def blok(les, catatan, nama_anak: str, *, pilihan_lain: bool, selesai=None, nomor_wa: str = "",
+         kode_murid=None) -> str:
+    """Seluruh kartu les untuk satu anak; "" bila tidak ada les dan tidak ada catatan.
+
+    `nomor_wa` = URL wa.me dukungan (`support_settings`), `kode_murid` = kode anak; keduanya untuk tombol pindah.
+    """
+    wa = "" if les is None else href_wa_pindah(nomor_wa, kode_murid, les.paket_kode)
+    bagian_les = "" if les is None else _bagian_paket(les, nama_anak, pilihan_lain, selesai, wa)
     bagian_catatan = "" if catatan is None else kartu_catatan(catatan, nama_anak)
     return bagian_les + bagian_catatan

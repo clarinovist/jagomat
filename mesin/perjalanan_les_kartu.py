@@ -58,16 +58,18 @@ def _ringkas(perjalanan: List[dict], tugas_per_ke: Dict[int, dict]) -> str:
     return f'<p class="la-ringkas">{"".join(bagian)}</p>'
 
 
-def _ajakan(perjalanan: List[dict]) -> str:
-    """Pertemuan terakhir yang terlewat (tidak hadir): sebut tanggal dan materinya bila ada jurnal."""
-    terlewat = [t for t in perjalanan if t["sudah_mulai"] and t["hadir"] == TIDAK_HADIR]
-    if not terlewat:
-        return ""
-    akhir = terlewat[-1]
-    kalimat = (f"Kamu tidak ikut pertemuan {akhir['ke']} ({html.escape(teks.hari_tanggal_wib(akhir['mulai']))}).")
-    if akhir["topik"]:
-        kalimat += f" Materinya: <b>{html.escape(akhir['topik'])}</b>. Tanyakan ke gurumu di les berikutnya, ya."
+def _kalimat_terlewat(titik: dict) -> str:
+    tanggal = html.escape(teks.hari_tanggal_wib(titik["mulai"]))
+    kalimat = (f"Kamu izin di pertemuan {titik['ke']} ({tanggal})." if titik["hadir"] == IZIN
+               else f"Kamu tidak ikut pertemuan {titik['ke']} ({tanggal}).")
+    if titik["topik"]:
+        kalimat += f" Materinya: <b>{html.escape(titik['topik'])}</b>. Tanyakan ke gurumu di les berikutnya, ya."
     return f'<p class="la-ajak">{kalimat}</p>'
+
+
+def _ajakan(perjalanan: List[dict]) -> str:
+    """Tiap pertemuan yang terlewat (tidak hadir atau izin, B1 30 Nov 2026): tanggal dan materi jurnal bila ada."""
+    return "".join(_kalimat_terlewat(t) for t in perjalanan if t["sudah_mulai"] and t["hadir"] in (TIDAK_HADIR, IZIN))
 
 
 RUTE_PAKET_SELESAI = "/murid/paket-selesai"
