@@ -79,7 +79,33 @@ def test_blueprint_dua_puluh_template_berbeda_tiap_sel_satu(kelas):
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
 def test_tingkat_blueprint_sama_dengan_peta_aspek(kelas):
     for tingkat, _materi, tid in cek_materi.BLUEPRINT[kelas]:
-        assert peta_aspek.TINGKAT_TEMPLATE[tid] == tingkat, tid
+        assert peta_aspek.tingkat_untuk(tid, kelas) == tingkat, tid
+        if kelas >= 3:
+            # Kelas 3-6: peta global sama dengan sel blueprint (perilaku sebelum tingkat per kelas).
+            assert peta_aspek.TINGKAT_TEMPLATE[tid] == tingkat, tid
+
+
+def test_jenis_lama_kelas_2_tanpa_tingkat_global_sesi_15_soal_lama_tetap():
+    # Cek 15 soal kelas 1-2 lama (topik dasar) tidak boleh berubah: jenis lama tetap tanpa tingkat global.
+    lama = [tid for _, _, tid in cek_materi.BLUEPRINT[2] if tid not in blueprint_versions.TEMPLATE_BARU]
+    assert len(lama) == 12 and all(peta_aspek.tingkat_untuk(tid) is None for tid in lama)
+
+
+def test_sesi_15_soal_kelas_2_lama_tingkat_kosong(kon, mati, monkeypatch):
+    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
+    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")  # lembar lama berisi semua jenis bilangan-dasar
+    import basic_numbers_versions
+    import dataclasses
+    lengkap = dataclasses.replace(topics.PAKET["bilangan-dasar"], komposisi_writer=basic_numbers_versions.pilih_komposisi_writer())
+    monkeypatch.setitem(topics.PAKET, "bilangan-dasar", lengkap)  # writer dipilih saat impor
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 2)
+    sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=5)["sesi_id"]
+    _jawab_semua(kon, sesi_id)
+    assert cek_materi.kelas_untuk_sesi(kon, sesi_id) is None
+    soal = cek_ringkasan_proses._soal(kon, sesi_id)
+    jenis = {r["template_id"] for r in kon.execute("SELECT s.template_id FROM sesi_soal ss JOIN soal s ON s.id = ss.soal_id WHERE ss.sesi_id = ?", (sesi_id,))}
+    assert {"bandingkan_bilangan", "nilai_tempat", "bilangan_hilang"} <= jenis, jenis
+    assert soal and all(b["tingkat"] is None for b in soal), [b["tingkat"] for b in soal]
 
 
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)

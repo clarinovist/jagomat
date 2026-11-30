@@ -188,12 +188,15 @@ def kelas_dari_topik_sesi(topik_sesi, level) -> "int | None":
     return None
 
 
+def kelas_untuk_sesi(kon, sesi_id: int) -> "int | None":
+    """Kelas blueprint sesi ini (dari `sesi.topik` + `sesi.level`); None untuk sesi biasa atau sesi tak ada."""
+    baris = kon.execute("SELECT topik, level FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
+    return None if baris is None else kelas_dari_topik_sesi(baris["topik"], baris["level"])
+
+
 def peta_materi_untuk_sesi(kon, sesi_id: int) -> "dict | None":
     """Peta template -> materi bila sesi ini sesi blueprint; None untuk sesi biasa (pakai peta topik lama)."""
-    baris = kon.execute("SELECT topik, level FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
-    if baris is None:
-        return None
-    kelas = kelas_dari_topik_sesi(baris["topik"], baris["level"])
+    kelas = kelas_untuk_sesi(kon, sesi_id)
     return None if kelas is None else peta_template_materi(kelas)
 
 
