@@ -347,6 +347,11 @@ KARTU: dict[str, Kartu] = {
         inti="Baca angka pada baris yang ditanya. Lebih banyak berapa dicari dengan mengurangkan angka yang besar dengan yang kecil. Kalau dua baris digabung, tambahkan dulu, baru bandingkan dengan baris lainnya.",
         contoh="Apel 15, jeruk 9, mangga 20. Apel lebih banyak 15 - 9 = 6 daripada jeruk. Apel dan jeruk digabung 15 + 9 = 24, lebih banyak 24 - 20 = 4 daripada mangga.",
     ),
+    "hari_awal": Kartu(
+        judul="Nama hari: kemarin, hari ini, besok",
+        inti="Urutan hari: Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, Minggu, lalu kembali ke Senin. Besok berarti maju satu hari, lusa maju dua hari. Kemarin berarti mundur satu hari, kemarin lusa mundur dua hari.",
+        contoh="Hari ini Kamis. Besok Jumat, lusa Sabtu. Kemarin Rabu, kemarin lusa Selasa.",
+    ),
     "gabung_bangun_awal": Kartu(
         judul="Menyusun bangun datar dari bangun lain",
         inti="Beberapa bangun kecil yang sama besar bisa dirapatkan menjadi bangun yang lebih besar. Dua segitiga sama besar menjadi persegi atau persegi panjang, dan dua persegi sama besar menjadi persegi panjang. Untuk beberapa bangun besar, tambahkan banyak bangun kecilnya berulang kali.",
@@ -635,6 +640,16 @@ KONSEP_TEMPLATE: dict[str, str] = {
     "data_cerita_dua_langkah_awal": "tabel_data_awal",
     "lama_jam_penuh_awal": "waktu_berat_awal",
     "bangun_gabung_awal": "gabung_bangun_awal",
+    # Blueprint cek kelas 1 (Fase D, 30 Nov 2026).
+    "lebih_panjang_berat_awal": "ukur_satuan_tak_baku",
+    "turus_baca_awal": "turus_gambar_awal",
+    "urut_kejadian_waktu_awal": "hari_awal",
+    "data_terbanyak_awal": "tabel_data_awal",
+    "posisi_benda_awal": "pola_posisi",
+    "cerita_tambah_kurang_awal": "tambah_kurang_20",
+    "ukur_tak_baku_cerita": "ukur_satuan_tak_baku",
+    "data_selisih_gambar_awal": "baca_diagram_gambar",
+    "pola_bangun_awal": "pola_posisi",
     "tambah_dasar": "tambah_dasar",
     "kurang_dasar": "kurang_dasar",
     "bilangan_hilang": "bilangan_hilang",

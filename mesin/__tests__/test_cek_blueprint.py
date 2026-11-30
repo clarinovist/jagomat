@@ -340,6 +340,33 @@ def _kunci_mandiri(tid, p):
         return str(p["selesai"] - p["mulai"])
     if tid == "bangun_gabung_awal":
         return str((2, 4, 2, 2)[p["susunan"]] * p["n"])
+    if tid in ("lebih_panjang_berat_awal", "data_terbanyak_awal"):
+        pilih = max if p["besar"] else min
+        indeks = p["nilai"].index(pilih(p["nilai"]))
+        if tid == "data_terbanyak_awal":
+            return (("apel", "jeruk", "mangga", "pisang"), ("merah", "biru", "hijau", "kuning"),
+                    ("kucing", "kelinci", "ikan", "burung"))[p["data"]][indeks]
+        daftar = (("pensil", "sedotan", "krayon", "sendok", "sisir", "penggaris"),
+                  ("buku", "apel", "jeruk", "mainan", "kotak pensil", "botol"))[p["ukur"]]
+        return daftar[p["benda"][indeks]]
+    if tid == "turus_baca_awal":
+        return str(p["nilai"][p["i"]])
+    if tid == "urut_kejadian_waktu_awal":
+        geser = {"besok": 1, "lusa": 2, "kemarin": -1, "kemarin lusa": -2}[p["kata"]]
+        return ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")[(p["h"] + geser) % 7]
+    if tid == "posisi_benda_awal":
+        # Patokan di posisi kedua (arah kanan) atau ketiga (arah kiri) dari kiri.
+        benda = ("bola", "topi", "buku", "gelas", "boneka", "tas", "sepatu", "jam")
+        return benda[p["benda"][2 if p["arah"] == "kanan" else 1]]
+    if tid == "cerita_tambah_kurang_awal":
+        tanda = 1 if p["varian"] == "tambah_kurang" else -1
+        return str(p["a"] + tanda * p["b"] - tanda * p["c"])
+    if tid == "ukur_tak_baku_cerita":
+        return str(p["p"] + (p["p"] - p["s"]))
+    if tid == "data_selisih_gambar_awal":
+        return str(p["nilai"][p["i"]] + p["t"] - p["nilai"][p["j"]])
+    if tid == "pola_bangun_awal":
+        return ("segitiga", "persegi", "lingkaran", "persegi panjang")[p["urutan"][p["panjang"] % 4]]
     if tid == "pecahan_dari_jumlah_cerita":
         pasangan = ((Fraction(1, 4), Fraction(1, 2)), (Fraction(1, 3), Fraction(1, 6)),
                     (Fraction(1, 2), Fraction(1, 3)), (Fraction(1, 4), Fraction(1, 3)),
@@ -422,7 +449,7 @@ def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
     assert "nilai ulangan Sari adalah" in lama.teks
 
 
-@pytest.mark.parametrize("level,jumlah", [("P2", 8), ("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
+@pytest.mark.parametrize("level,jumlah", [("P1", 9), ("P2", 8), ("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
 def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
     paket = topics.ambil(TOPIK)
     for seed in range(150):

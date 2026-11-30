@@ -11,6 +11,8 @@ Blueprint kelas 3 (30 Nov 2026, Fase D sisa mockup): cek-blueprint P3 = empat je
 diukur lewat _ukur pada kedua versi katalog (sama); lembar P3 10 jenis, konsentrasi terukur 1,00.
 Blueprint kelas 2 (30 Nov 2026, Fase D): cek-blueprint P2 = delapan jenis baru (batas 100), diukur lewat _ukur pada kedua
 versi katalog (sama); bangun_gabung_awal 4/12 = seluruh domain (ALASAN_RUANG); lembar P2 8 jenis.
+Blueprint kelas 1 (30 Nov 2026, Fase D): cek-blueprint P1 = sembilan jenis baru (operasi <= 20, membilang <= 100), diukur lewat
+_ukur pada kedua versi katalog (sama); pola_bangun_awal domain 168 (ALASAN_RUANG); lembar P1 9 jenis.
 Blueprint kelas 6 (29 Nov 2026): cek-blueprint P6 = sampler P5 apa adanya; baseline P6 disalin dari angka P5
 (sampler identik), lantai G1-G3 tetap diperiksa untuk P6.
 
@@ -137,6 +139,15 @@ cek-blueprint pecahan_cerita_sisa_awal P2:61:176:-
 cek-blueprint lama_jam_penuh_awal P2:40:236:-
 cek-blueprint data_cerita_dua_langkah_awal P2:24:300:-
 cek-blueprint bangun_gabung_awal P2:4:12:-
+cek-blueprint lebih_panjang_berat_awal P1:266:300:-
+cek-blueprint turus_baca_awal P1:299:300:-
+cek-blueprint urut_kejadian_waktu_awal P1:164:164:-
+cek-blueprint data_terbanyak_awal P1:6:299:-
+cek-blueprint posisi_benda_awal P1:286:286:-
+cek-blueprint cerita_tambah_kurang_awal P1:63:297:kurang_tambah,tambah_kurang
+cek-blueprint ukur_tak_baku_cerita P1:12:172:-
+cek-blueprint data_selisih_gambar_awal P1:291:298:-
+cek-blueprint pola_bangun_awal P1:137:137:-
 cek-blueprint pecahan_dari_jumlah_cerita P4:8:238:- P5:8:184:- P6:8:184:-
 cek-blueprint rata_rata_nilai_hilang P4:24:300:-
 cek-blueprint keliling_luas_persegi_panjang_cerita P4:4:257:-
@@ -257,6 +268,7 @@ matematika-awal P3 10 2
 matematika-awal P4 10 3
 matematika-awal P5 10 4
 matematika-awal P6 10 3
+cek-blueprint P1 9 9
 cek-blueprint P2 8 8
 cek-blueprint P3 10 10
 cek-blueprint P4 7 7
@@ -336,6 +348,7 @@ ALASAN_RUANG = {
     "pecahan_baca_penyebut": "Domain sah P3=120 (kelas 3: penyebut 3..12, pembilang 1..q-1, q != 2p, dua varian); seed 0..299 mengukur 106; P4 190; disetujui Pemilik 30 Nov 2026; angka tidak dilebarkan demi hitungan; diuji test_parameter_variants.",
     "satuan_baku_ingat": "Domain sah P3=103 (batas 1.000 kelas 3, pasangan m-cm, jam-menit, menit-detik, hari-jam, tahun-bulan, pengecoh kali sepuluh diganti faktor saja; keputusan Pemilik 30 Nov 2026); seed 0..299 mengukur 87. Domain sah P4=125 (kunci dan semua pengecoh <= 10.000, batas bilangan kelas 4: km/kg/liter hanya n=1, m-cm 10, jam-menit dan menit-detik 16, hari-jam dan tahun-bulan 40); revisi isi Pemilik 29 Nov 2026; seed 0..299 mengukur 92; angka tidak dilebarkan demi hitungan; diuji test_cek_blueprint.",
     "desimal_persen_ingat": "Domain sah P5=16 (tiga varian atas tabel pecahan baku 1/2, 1/4, 3/4, 1/5, 2/5, 1/10; 1/10 hanya di varian desimal karena pengecohnya bertabrakan); tingkat 1 Mengingat memang hafalan fakta baku, disetujui Pemilik 29 Nov 2026; diuji test_cek_blueprint.",
+    "pola_bangun_awal": "Domain sah P1=168 (24 urutan empat bangun fase A x panjang tampil 5..11); seed 0..299 mengukur 137 tanda tangan; jenis disetujui Pemilik 30 Nov 2026; bangun tidak ditambah demi hitungan; diuji test_parameter_variants.",
     "bangun_gabung_awal": "Domain sah P2=12 (empat susunan bangun x n 2..5, dikurangi pasangan yang membuat dua jawaban sama; kunci sampai 20 lewat penjumlahan berulang, tanpa perkalian fase B); seed 0..299 menutup seluruh domain; jenis disetujui Pemilik 30 Nov 2026; angka tidak dilebarkan demi hitungan; diuji test_parameter_variants.",
     "kali_bagi_sekolah": "Fakta P3 kali 2..10 x 2..10 dan bagi padanannya: domain sah 161; seed 0..299 mengukur 144; diuji enumerator.",
 }

@@ -172,6 +172,15 @@ _BUKTI_TEMPLATE = MappingProxyType({
     "pecahan_bandingkan_cerita": ("operasi_pecahan", "Dua pecahan berpenyebut sama tertulis dalam cerita; selisihnya cukup dari teks tanpa gambar bagian.", "bawaan"),
     "ukur_campuran_cerita": ("konversi_satuan", "Panjang dalam m dan cm tertulis dalam cerita; mengubah dan menjumlah cukup dari teks.", "bawaan"),
     "data_agar_sama_banyak": ("data_statistik", "Piktogram ditulis sebagai deretan lambang bintang per kategori dengan skala tertulis; terbaca utuh dari teks.", "bawaan"),
+    "lebih_panjang_berat_awal": ("pengukuran_tak_baku", "Panjang atau berat empat benda dalam satuan buatan (klip atau kelereng) tertulis sebagai angka; membandingkan cukup dari teks.", "bawaan"),
+    "turus_baca_awal": ("diagram_turus", "Turus ditulis sebagai deretan karakter | dengan kelompok lima |||||; banyak tiap kategori terbaca dari teks.", "bawaan"),
+    "urut_kejadian_waktu_awal": ("waktu", "Nama hari ini dan kata besok, lusa, kemarin, atau kemarin lusa tertulis dalam kalimat; tanpa gambar kalender.", "bawaan"),
+    "data_terbanyak_awal": ("data_statistik", "Tabel empat kategori ditulis sebagai daftar nama dan banyaknya dalam kalimat; membandingkan cukup dari teks.", "bawaan"),
+    "posisi_benda_awal": ("bangun_gambar", "Deretan empat benda dari kiri ke kanan tertulis dalam kalimat; posisi terbaca dari urutan teks tanpa gambar.", "bawaan"),
+    "cerita_tambah_kurang_awal": ("penjumlahan_pengurangan_bersusun", "Dua langkah tambah dan kurang sampai 20 tertulis dalam cerita; dihitung dari teks.", "bawaan"),
+    "ukur_tak_baku_cerita": ("pengukuran_tak_baku", "Panjang satu benda dan selisihnya dalam satuan buatan tertulis dalam cerita; dihitung dari teks.", "bawaan"),
+    "data_selisih_gambar_awal": ("data_statistik", "Diagram gambar ditulis sebagai deretan titik hitam per kategori dalam kalimat; terbaca utuh dari teks.", "bawaan"),
+    "pola_bangun_awal": ("bangun_gambar", "Pola bangun ditulis sebagai daftar nama bangun; bangun berikutnya cukup dari teks tanpa gambar.", "bawaan"),
     "pecahan_bagian_sama": ("pecahan", "Panjang tiap potongan pita tertulis dalam kalimat; memeriksa potongan sama besar cukup dari angka di teks tanpa gambar pita.", "bawaan"),
     "pecahan_dari_kumpulan_awal": ("pecahan", "Banyak benda dan kata setengah atau seperempat tertulis dalam kalimat; tahap awal P2 sengaja teks tanpa gambar kumpulan benda.", "bawaan"),
     "pecahan_cerita_sisa_awal": ("pecahan", "Banyak benda dan bagian yang diambil (setengah atau seperempat) tertulis dalam cerita; sisa dihitung dari teks.", "bawaan"),
@@ -632,7 +641,16 @@ _ROWS = [('aritmatika-lanjut', 'berpapasan', 'visual_pendamping', ('P6',), (), (
  ('cek-blueprint', 'pecahan_cerita_sisa_awal', 'sengaja_teks', ('P2',), (), ('bawaan',), {}),
  ('cek-blueprint', 'lama_jam_penuh_awal', 'sengaja_teks', ('P2',), (), ('bawaan',), {}),
  ('cek-blueprint', 'data_cerita_dua_langkah_awal', 'sengaja_teks', ('P2',), (), ('bawaan',), {}),
- ('cek-blueprint', 'bangun_gabung_awal', 'sengaja_teks', ('P2',), (), ('bawaan',), {})]
+ ('cek-blueprint', 'bangun_gabung_awal', 'sengaja_teks', ('P2',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'lebih_panjang_berat_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'turus_baca_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'urut_kejadian_waktu_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'data_terbanyak_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'posisi_benda_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'cerita_tambah_kurang_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'ukur_tak_baku_cerita', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'data_selisih_gambar_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pola_bangun_awal', 'sengaja_teks', ('P1',), (), ('bawaan',), {})]
 
 
 def _bekukan(nilai: Any) -> Any:
