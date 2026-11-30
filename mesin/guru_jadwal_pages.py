@@ -203,7 +203,7 @@ def halaman_kelas(ident, kelas: Sequence[dict]) -> bytes:
 
 
 def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buka_pada: Optional[str] = None,
-                     catat_href: Optional[str] = None) -> str:
+                     catat_href: Optional[str] = None, usul_html: str = "") -> str:
     """Panel Guru: aksi kelompok (Masuk kelas, Isi catatan kelompok) + tabel anak (hadir, tugas, catatan)."""
     aksi = []
     if masuk:
@@ -215,15 +215,17 @@ def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buk
     if baris:
         isi = "".join(
             f"<tr><th scope=\"row\">{_e(b['nama'])}</th><td>{int(b['hadir'])} dari {int(b['sudah'])}</td>"
-            f"<td>{int(b['tugas_selesai'])} dari {int(b['tugas_total'])}</td><td>{_e(b['catatan'])}</td></tr>" for b in baris)
+            f"<td>{int(b['tugas_selesai'])} dari {int(b['tugas_total'])}</td>"
+            f"<td>{'–' if b.get('persen') is None else '%d%%' % b['persen']}</td><td>{_e(b['catatan'])}</td></tr>" for b in baris)
         tabel = ('<div class="jadwal-tabel-bungkus-st"><table class="jadwal-tabel-st"><thead><tr><th scope="col">Anak</th>'
-                 '<th scope="col">Hadir</th><th scope="col">Tugas dikerjakan</th><th scope="col">Catatan</th></tr></thead>'
+                 '<th scope="col">Hadir</th><th scope="col">Tugas dikerjakan</th><th scope="col">Benar tugas</th>'
+                 '<th scope="col">Catatan</th></tr></thead>'
                  f"<tbody>{isi}</tbody></table></div>")
     else:
         tabel = _p(COPY_KOSONG_ANAK, "jadwal-meta-st")
     return ('<section class="jadwal-kartu-st" aria-label="Anak di kelompok ini">'
             + (f'<div class="jadwal-aksi-st">{"".join(aksi)}</div>' if aksi else "")
-            + f"<h2>Anak di kelompok ini</h2>{tabel}</section>")
+            + f"<h2>Anak di kelompok ini</h2>{tabel}{usul_html}</section>")
 
 
 GAYA_TABEL = f"""<style>
@@ -237,6 +239,9 @@ GAYA_TABEL = f"""<style>
 .jadwal-tabel-st th, .jadwal-tabel-st td {{ text-align: left; padding: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS};
   vertical-align: top; }}
 .jadwal-tabel-st thead th {{ color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.jadwal-usul-st {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.RADIUS_KECIL}; background: {T.LATAR_CATATAN}; }}
+.jadwal-usul-st p {{ margin: 0; }}
+.jadwal-usul-st button {{ border: 0; cursor: pointer; }}
 </style>"""
 
 

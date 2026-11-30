@@ -155,3 +155,68 @@ def test_materi_mini_class_tidak_diisi_soal_per_anak(server, periksa):
     assert _kirim(server, sesi, _isian(token, sesi, "selesai", bahas=(1,), komentar="x"))[0] == 303
     kelompok = {**_pertemuan_berikut(periksa), "jenis": "kelompok"}
     assert guru_panel_sesi.materi_bahas(id_akun(AKUN_A), kelompok, {periksa["beta"]: "Anak Sintetis Beta"}) == []
+
+
+# --- jauh di depan + usul pindah ke admin ---------------------------------------------------------------------
+
+import re  # noqa: E402
+
+import guru_kelompok_tabel  # noqa: E402
+
+
+def test_jauh_di_depan_ambang_25_poin():
+    baris = [{"order_id": "a", "persen": 90}, {"order_id": "b", "persen": 50}, {"order_id": "c", "persen": 55},
+             {"order_id": "d", "persen": None}]
+    jauh = guru_kelompok_tabel.jauh_di_depan(baris)  # rata-rata 65
+    assert [(b["order_id"], b["rata"]) for b in jauh] == [("a", 65)]
+    assert guru_kelompok_tabel.jauh_di_depan([{"order_id": "a", "persen": 89}, *baris[1:]]) == []  # 89-65 = 24
+    assert guru_kelompok_tabel.jauh_di_depan([{"order_id": "a", "persen": 99}]) == []  # satu anak berdata
+
+
+@pytest.fixture()
+def usul(server, jadwal, jam, tmp_path, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("JADWAL_PRIVATE_DB", str(tmp_path / "jadwal-private.db"))
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    asli = guru_kelompok_tabel.tabel
+
+    def palsu(kon, kelompok_id, detail, nama, guru_id, kini):
+        baris = asli(kon, kelompok_id, detail, nama, guru_id, kini)
+        lain = [{"order_id": "kor_" + "1" * 32, "persen": 50, "nama": "Sintetis Satu"},
+                {"order_id": "kor_" + "2" * 32, "persen": 55, "nama": "Sintetis Dua"}]
+        return [{**b, "persen": 95} for b in baris] + [{**b, "hadir": 0, "sudah": 0, "tugas_selesai": 1,
+                                                       "tugas_total": 1, "catatan": "-"} for b in lain]
+    monkeypatch.setattr(guru_kelompok_tabel, "tabel", palsu)
+    return jadwal
+
+
+def test_usul_pindah_masuk_antrean_admin_sekali(server, usul):
+    import jadwal_private_otomatis as oto
+    jalur = "/guru/kelas/" + usul["kid_a"]
+    _, isi, _ = server.minta(jalur, auth=AKUN_A)
+    assert "Anak Sintetis Alfa sudah jauh di depan kelompok: 95% benar tugas, rata-rata kelompok 67%" in isi
+    token = re.search(r'name="token" value="([^"]+)"><input type="hidden" name="anak" value="([0-9a-f]+)"', isi)
+    data = {"token": token.group(1), "anak": token.group(2)}
+    kode, _, _ = server.minta(jalur + "/usul-pindah", auth=AKUN_A, data=data)
+    assert kode in (200, 303)
+    terbuka = [m for m in oto.minta_admin_terbuka() if m["rincian"].startswith("Usul guru")]
+    assert [m["order_id"] for m in terbuka] == [usul["ord_alfa"]] and "Alfa" not in terbuka[0]["rincian"]
+    server.minta(jalur + "/usul-pindah", auth=AKUN_A, data=data)  # kirim ulang: tetap satu baris
+    assert len([m for m in oto.minta_admin_terbuka() if m["rincian"].startswith("Usul guru")]) == 1
+    _, isi, _ = server.minta(jalur, auth=AKUN_A)
+    assert "Sudah diusulkan ke admin." in isi
+    from admin_pesanan_kit import login_admin, minta_admin
+    kode, isi_admin, _ = minta_admin(server, "/admin/kelas/penempatan-murid", login_admin(server))
+    assert kode == 200 and "Usul guru: pindah kelompok (benar tugas 95%" in isi_admin and "Anak Sintetis Alfa" in isi_admin
+
+
+def test_usul_pindah_guru_lain_atau_anak_palsu_tanpa_tulis(server, usul):
+    import jadwal_private_otomatis as oto
+    jalur = "/guru/kelas/" + usul["kid_a"]
+    _, isi, _ = server.minta(jalur, auth=AKUN_A)
+    token = re.search(r'name="token" value="([^"]+)"', isi).group(1)
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
+    kode, isi_b, _ = server.minta(jalur + "/usul-pindah", auth=AKUN_B, data={"token": token, "anak": "0" * 16})
+    assert (kode, isi_b) == acuan[:2]
+    kode, _, _ = server.minta(jalur + "/usul-pindah", auth=AKUN_A, data={"token": token, "anak": "0" * 16})
+    assert kode == 400
+    assert oto.minta_admin_terbuka() == []

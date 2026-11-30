@@ -113,6 +113,10 @@ def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nam
     perlu += [{"judul": "Periksa tugas %s" % a["nama"],
                "meta": "%s · pertemuan %s · %s/%s benar" % (a["jenis"], a["pertemuan_ke"], a["benar"], a["total"]),
                "href": "/guru/periksa/%d" % int(a["sesi_id"]), "aksi": "Periksa"} for a in antre]
+    import guru_usul_pindah
+    perlu += [{"judul": "%s jauh di depan kelompoknya" % u["nama"], "meta": "%s · pertimbangkan usul pindah kelompok"
+               % u["kelompok"], "href": "/guru/kelas/%s" % u["kelompok_id"], "aksi": "Lihat"}
+              for u in guru_usul_pindah.kandidat_beranda(guru_id, kini)]
     perlu += [{"judul": "Tulis catatan akhir paket %s" % m["nama"], "meta": "Paket 8 pertemuan sudah selesai",
                "href": "/guru/catatan-akhir/%s" % m["order_id"], "aksi": "Tulis"}
               for m in baca.catatan_akhir(guru_id, kini)]

@@ -115,9 +115,15 @@ def log_penempatan(kon, kini: str) -> List[dict]:
 
 def perlu_admin(orders: List[dict], kini: str) -> List[dict]:
     """Antrean: permintaan terbuka (jam penuh, dll.) + order aktif tanpa jadwal. Satu baris per order."""
-    minta = {m["order_id"]: m for m in oto.minta_admin_terbuka()}
+    import guru_usul_pindah
+    terbuka = oto.minta_admin_terbuka()
+    minta = {m["order_id"]: m for m in terbuka if not guru_usul_pindah.adalah_usul(m)}
+    usul = {m["order_id"]: m for m in terbuka if guru_usul_pindah.adalah_usul(m)}
     hasil = []
     for o in orders:
+        if o["order_id"] in usul:  # usul guru pindah kelompok: anak SUDAH ditempatkan, admin memindah lalu Tandai selesai
+            m = usul[o["order_id"]]
+            hasil.append({**o, "alasan": m["rincian"], "minta_id": m["id"], "batas": None})
         if o["penempatan"] is not None:
             continue
         m = minta.get(o["order_id"])
