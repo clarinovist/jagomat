@@ -174,12 +174,17 @@ def _info_produk(p: Pembayaran) -> str:
     return _info(nada, _e(teks)) if nada and teks else ""
 
 
+_IKON_UNGGAH = ('<svg class="by-ik-unggah" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+               '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>')
+
+
 def _form(f: FormAksi, unggah: bool) -> str:
     berkas = ""
     enctype = ""
     if unggah:
         enctype = ' enctype="multipart/form-data"'
-        berkas = (f'<label class="lg-berkas">{_e(COPY_LABEL_BERKAS)}'
+        berkas = (f'<label class="lg-berkas">{_IKON_UNGGAH}{_e(COPY_LABEL_BERKAS)}'
                   f'<input type="file" name="berkas" accept="{_ACCEPT_BUKTI}" required></label>')
     return (f'<form method="post" action="{_href(f.aksi)}"{enctype}>'
             f'<input type="hidden" name="token" value="{_e(f.token)}">{berkas}'
@@ -198,9 +203,9 @@ def _kartu_bayar(p: Pembayaran) -> str:
     if p.nominal is None:
         catatan = f'<p class="lg-kecil">{_e(p.catatan_bayar)}</p>' if p.catatan_bayar else ""
         isi = _form(p.form_tagihan, unggah=False) if p.form_tagihan is not None else ""
-        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{catatan}{isi}', "lg-kartu lg-kertas")
+        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{catatan}{isi}', "lg-kartu lg-kertas by-kertas")
     if not p.rekening:  # rekening hanya tampil bersama nominal; tanpa rekening tidak ada nominal atau unggah
-        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}', "lg-kartu lg-kertas")
+        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}', "lg-kartu lg-kertas by-kertas")
     batas = " " + _e(COPY_BATAS % waktu_wib(p.batas)) if p.batas else ""
     isi = (f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}'
            f'<p class="by-label">{_e(COPY_LABEL_NOMINAL)}</p>'
@@ -210,7 +215,7 @@ def _kartu_bayar(p: Pembayaran) -> str:
         isi += _form(p.form_unggah, unggah=True)
     if p.catatan_bayar:
         isi += f'<p class="lg-kecil">{_e(p.catatan_bayar)}</p>'
-    return _kartu(isi, "lg-kartu lg-kertas")
+    return _kartu(isi, "lg-kartu lg-kertas by-kertas")
 
 
 def _setelah_lunas(p: Pembayaran) -> str:

@@ -33,9 +33,16 @@ GAYA_PEMBAYARAN = f"""
 .by-info-koral {{ background: {T.LATAR_GALAT}; border-color: {T.BORDER_GALAT}; color: {T.TEKS_GALAT}; }}
 .by-label {{ margin: 0; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; letter-spacing: .06em; text-transform: uppercase;
   color: {T.TEKS_VARIAN}; }}
-.by-kode-unik {{ color: {T.AKSEN_KORAL_TUA}; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }}
-.by-lalu {{ display: flex; flex-direction: column; gap: 2px; margin: 0; padding: {T.SP_3}; border-radius: {T.RADIUS_SEDANG};
-  background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
+.by-kode-unik {{ padding: 0 {T.SP_1}; border-radius: {T.RADIUS_KECIL}; background: {T.ANAK_PERHATIAN_LATAR}; color: {T.TEKS_JUDUL}; }}
+.lg-kertas.by-kertas {{ background-image: none; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.by-kertas .lg-berkas {{ align-items: center; gap: {T.SP_1}; padding: {T.SP_4}; border: 2px dashed {T.BORDER_KONTROL};
+  border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.ANAK_LATAR_KARTU_HALUS}; text-align: center; font-weight: 700;
+  color: {T.TEKS_JUDUL}; }}
+.by-kertas .lg-berkas:focus-within {{ border-color: {T.AKSEN_TEAL_TUA}; background: {T.ANAK_AKSEN_LATAR}; }}
+.by-kertas .lg-berkas input {{ width: 100%; margin-top: {T.SP_2}; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+.by-ik-unggah {{ color: {T.AKSEN_TEAL_TUA}; }}
+.by-lalu {{ display: flex; flex-direction: column; gap: 2px; margin: 0; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU_BESAR};
+  background: {T.ANAK_LATAR_KARTU_HALUS}; border: 1.5px dashed {T.AKSEN_TEAL_TUA}; color: {T.AKSEN_TEAL_TUA}; }}
 .by-lalu > * {{ margin: 0; }}
 .by-lalu span {{ color: {T.TEKS_JUDUL}; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .by-tahap {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
