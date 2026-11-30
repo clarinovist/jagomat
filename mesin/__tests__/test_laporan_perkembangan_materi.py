@@ -42,6 +42,16 @@ def test_susun_dilatih_belum_dan_paket_berikut():
     assert all(b["dilatih"] == lpm.COPY_BELUM_DILATIH for b in tanpa_tagihan)
 
 
+def test_kelas_1_memakai_materi_operasi_dan_beda_himpunan_tidak_dibandingkan():
+    assert cek_materi.urutan_materi(1) == ("bilangan", "operasi", "pengukuran", "data", "geometri")
+    assert cek_materi.urutan_materi(2) == cek_materi.URUTAN_MATERI and "pecahan" in cek_materi.URUTAN_MATERI
+    nama1 = [cek_materi.NAMA_MATERI[m] for m in cek_materi.urutan_materi(1)]
+    soal = [{"materi": n, "benar": 1} for n in nama1 for _ in range(4)]
+    assert set(lpm._hitung(soal, 1)) == set(nama1) and lpm._hitung(soal, 2) is None
+    baris = lpm.susun(dict.fromkeys(nama1, 0), dict.fromkeys(nama1, 4), [[1, "statistika"]], 1, False, [])
+    assert [b["materi"] for b in baris] == nama1
+
+
 def test_snapshot_lama_tanpa_sesi_topik_tanpa_kolom_dilatih():
     baris = lpm.susun(_skor(0, 0, 0, 0, 0), _skor(1, 1, 1, 1, 1), None, 4, True, ["Pecahan"])
     assert all(b["dilatih"] is None for b in baris)

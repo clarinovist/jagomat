@@ -62,6 +62,7 @@ _MATERI = {
     "pengukuran": ("pena", "amber"),
     "data": ("lembar", "mint"),
     "geometri": ("bintang", "koral"),
+    "operasi": ("tambah", "koral"),  # kelas 1: Penjumlahan & pengurangan
 }
 _MATERI_BAWAAN = ("bintang", "navy")
 WARNA = ("teal", "koral", "amber", "navy", "mint")

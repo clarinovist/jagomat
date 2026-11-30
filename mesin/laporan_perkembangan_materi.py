@@ -45,10 +45,11 @@ def rentang(nomor: Iterable[int]) -> str:
 
 def sesi_per_materi(sesi_topik, kelas: Optional[int]) -> Dict[str, List[int]]:
     """{kunci materi: [nomor sesi]} dari snapshot; topik `lainnya`/tak terpetakan diabaikan."""
-    hasil: Dict[str, List[int]] = {m: [] for m in cek_materi.URUTAN_MATERI}
+    hasil: Dict[str, List[int]] = {m: [] for m in cek_materi.urutan_materi(kelas)}
     for ke, topik in sesi_topik:
         for materi in materi_topik.materi_untuk_topik(topik, kelas):
-            hasil[materi].append(int(ke))
+            if materi in hasil:  # materi kelas lain (kelas tanpa blueprint memetakan semua blueprint)
+                hasil[materi].append(int(ke))
     return hasil
 
 
@@ -60,9 +61,9 @@ def _status(awal: int, akhir: int, dilatih: Optional[bool]) -> str:
     return STATUS_TETAP if akhir == awal else STATUS_TURUN
 
 
-def _hitung(soal: list) -> Optional[Dict[str, int]]:
-    """{nama materi: benar} bila 20 soal blueprint lengkap (4 per materi); selain itu None."""
-    nama = [cek_materi.NAMA_MATERI[m] for m in cek_materi.URUTAN_MATERI]
+def _hitung(soal: list, kelas: Optional[int] = None) -> Optional[Dict[str, int]]:
+    """{nama materi: benar} bila 20 soal blueprint lengkap (4 per materi kelas itu); selain itu None."""
+    nama = [cek_materi.NAMA_MATERI[m] for m in cek_materi.urutan_materi(kelas)]
     if len(soal) != SOAL_PER_MATERI * len(nama) or any(b["materi"] not in nama for b in soal):
         return None
     if any(sum(1 for b in soal if b["materi"] == n) != SOAL_PER_MATERI for n in nama):
@@ -72,12 +73,12 @@ def _hitung(soal: list) -> Optional[Dict[str, int]]:
 
 def susun(awal: Dict[str, int], akhir: Dict[str, int], sesi_topik, kelas: Optional[int],
           ada_paket_berikut: bool, urutan_perlu: List[str]) -> List[dict]:
-    """Baris per materi urut `URUTAN_MATERI`: materi, awal, akhir, total, dilatih (teks atau None), status."""
+    """Baris per materi urut materi kelas cek ulang: materi, awal, akhir, total, dilatih (teks atau None), status."""
     sesi = None if sesi_topik is None else sesi_per_materi(sesi_topik, kelas)
     pertama_belum = next((n for n in urutan_perlu if sesi is not None
                           and not sesi.get(_kunci(n))), None)
     baris = []
-    for kunci in cek_materi.URUTAN_MATERI:
+    for kunci in cek_materi.urutan_materi(kelas):
         nama = cek_materi.NAMA_MATERI[kunci]
         nomor = None if sesi is None else sesi[kunci]
         if nomor is None:
@@ -103,7 +104,7 @@ def cek_berikutnya(baris: List[dict], urutan_perlu: List[str], jumlah_sesi: int)
         return COPY_BERIKUT_SEMUA
     dilatih = [b for b in belum if b["dilatih"] and b["dilatih"].startswith("Dilatih")]
     if dilatih:
-        pilih = min(dilatih, key=lambda b: (b["akhir"], cek_materi.URUTAN_MATERI.index(_kunci(b["materi"]))))["materi"]
+        pilih = min(dilatih, key=lambda b: (b["akhir"], cek_materi.URUTAN_MATERI_SEMUA.index(_kunci(b["materi"]))))["materi"]
     else:
         pilih = next((n for n in urutan_perlu if any(b["materi"] == n for b in belum)), belum[0]["materi"])
     return COPY_BERIKUT_MATERI % (jumlah_sesi, pilih)
@@ -124,12 +125,13 @@ def per_materi(kon, siswa_id: int, laporan: dict, *, ada_paket_berikut: bool = F
         dua = lpd._sesi_dua(kon, siswa_id)
         if dua is None:
             return None
-        awal, akhir = _hitung(lpd._soal(kon, dua[0])), _hitung(lpd._soal(kon, dua[1]))
-        if awal is None or akhir is None:
-            return None
+        kelas_awal, kelas_akhir = _kelas_sesi(kon, dua[0]), _kelas_sesi(kon, dua[1])
+        awal, akhir = _hitung(lpd._soal(kon, dua[0]), kelas_awal), _hitung(lpd._soal(kon, dua[1]), kelas_akhir)
+        if awal is None or akhir is None or set(awal) != set(akhir):
+            return None  # mis. cek pertama kelas 1 (operasi) dan cek ulang kelas 2 (pecahan): tidak dibandingkan
         paket = laporan["paket"]
         urutan = list(laporan["akhir"]["ringkasan"].get("perlu") or [])
-        baris = susun(awal, akhir, paket.get("sesi_topik"), _kelas_sesi(kon, dua[1]), ada_paket_berikut, urutan)
+        baris = susun(awal, akhir, paket.get("sesi_topik"), kelas_akhir, ada_paket_berikut, urutan)
         jumlah = int(paket.get("jumlah") or SESI_PAKET_BAWAAN)
         return {"baris": baris, "berikutnya": cek_berikutnya(baris, urutan, jumlah)}
     except (sqlite3.Error, ValueError, KeyError, TypeError, json.JSONDecodeError) as galat:

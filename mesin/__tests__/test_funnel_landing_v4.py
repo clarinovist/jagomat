@@ -77,7 +77,7 @@ def test_tanpa_kata_terlarang_di_teks_terlihat_dan_skrip(halaman):
     assert "25 menit" not in teks
 
 
-def test_harga_hanya_di_faq_dan_pembatalan_15_soal(halaman):
+def test_harga_hanya_di_faq_dan_jumlah_soal(halaman):
     utama = _utama(halaman)
     faq = utama.split('id="judul-faq"', 1)[1]
     assert utama.count("Rp49.000") == faq.count("Rp49.000") == 2      # harga sekali bayar + deposit, keduanya di FAQ
@@ -88,7 +88,7 @@ def test_harga_hanya_di_faq_dan_pembatalan_15_soal(halaman):
     assert "Tidak ada uang kembali otomatis" in faq and "hubungi tim lewat WhatsApp" in faq
     for lama in ("3×24 jam", "uang kembali penuh", "voucher", "memilih menunggu", "halaman pesanan", "program belajar"):
         assert lama not in faq, lama
-    assert "15 soal" in faq
+    assert "20 soal" in faq
     assert "25 menit" not in halaman
     assert "cek-tiket-st" not in utama
     assert "20 keluarga" not in utama

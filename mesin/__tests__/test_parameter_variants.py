@@ -67,6 +67,11 @@ DESIMAL_PERSEN_P6 = ("cek-blueprint", "desimal_persen_ingat", "P6")
 # Jangan melebarkan angka demi hitungan.
 BACA_PENYEBUT_P3 = ("cek-blueprint", "pecahan_baca_penyebut", "P3")
 SATUAN_BAKU_P3 = ("cek-blueprint", "satuan_baku_ingat", "P3")
+# Kelas 2 (Fase D, jenis disetujui Pemilik 30 Nov 2026): menyusun bangun, domain eksplisit 12 (angka kecil fase A,
+# penjumlahan berulang); wajib tercakup penuh. Jangan melebarkan angka demi hitungan.
+BANGUN_GABUNG_P2 = ("cek-blueprint", "bangun_gabung_awal", "P2")
+# Kelas 1: pola empat bangun fase A, domain eksplisit 168 (24 urutan x panjang 5..11), wajib >= 90%.
+POLA_BANGUN_P1 = ("cek-blueprint", "pola_bangun_awal", "P1")
 FRAKSI_SATUAN_BAKU = 0.8
 # Pengecualian awal tersempit: pecahan domain yang wajib tercakup, menggantikan 90% (lihat docstring).
 FRAKSI_AWAL_KHUSUS = {
@@ -207,6 +212,17 @@ def test_template_baru_punya_cukup_kombinasi():
                       for q in range(3, 13) for p in range(1, q) if q != 2 * p}
             assert len(domain) == 120 and unik <= domain, ("sampler keluar domain", unik - domain)
             batas = ceil(0.9 * len(domain))
+        elif (topik_id, template_id, level) == POLA_BANGUN_P1:
+            from itertools import permutations
+            domain = {_canonical({"urutan": list(u), "panjang": n}) for u in permutations(range(4)) for n in range(5, 12)}
+            assert len(domain) == 168 and unik <= domain, ("sampler keluar domain", unik - domain)
+            batas = ceil(0.9 * len(domain))
+        elif (topik_id, template_id, level) == BANGUN_GABUNG_P2:
+            from cek_blueprint_p2 import SUSUNAN_BANGUN, _beda_positif, _jawaban_gabung
+            domain = {_canonical({"susunan": i, "n": n}) for i, s in enumerate(SUSUNAN_BANGUN) for n in range(2, 6)
+                      if _beda_positif(_jawaban_gabung(s[2], n).values())}
+            assert len(domain) == 12 and unik <= domain, ("sampler keluar domain", unik - domain)
+            batas = len(domain)
         elif (topik_id, template_id, level) == SATUAN_BAKU_P3:
             from topic_cek_blueprint import PASANGAN_P3, PENGECOH_P3, n_satuan_sah_p3
             domain = {_canonical({"pasangan": i, "n": n, "pengecoh": PENGECOH_P3}) for i in PASANGAN_P3

@@ -1,8 +1,8 @@
 """Blueprint cek kemampuan 20 soal per kelas: susunan tetap 5 materi x 4 tingkat berpikir (modul data murni).
 
 Sumber tunggal urutan soal sesi blueprint dan peta template -> materi untuk laporan.
-Kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`), kelas 5 dan 6
-(`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`); kelas lain tetap komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
+Kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`), kelas 3, 5 dan 6
+(`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`), kelas 1 dan 2 (`docs/plan/2026-11-30-blueprint-kelas-1-2-usulan.md`); kelas lain tetap komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
 tingkat 2, 3, 4). Dua puluh template wajib berbeda supaya generator tidak mengacak urutan.
 
 Pembeda sesi blueprint adalah id `sesi.topik` (gabungan topik pemilik) bersama `sesi.level`, bukan jumlah
@@ -18,11 +18,69 @@ NAMA_MATERI = {
     "pengukuran": "Pengukuran",
     "data": "Data & diagram",
     "geometri": "Geometri",
+    # Kelas 1 (keputusan Pemilik 30 Nov 2026): materi Pecahan diganti Penjumlahan & pengurangan.
+    "operasi": "Penjumlahan & pengurangan",
 }
 URUTAN_MATERI = ("bilangan", "pecahan", "pengukuran", "data", "geometri")
+# Kelas dengan susunan materi sendiri; kelas lain memakai URUTAN_MATERI.
+URUTAN_MATERI_KELAS = {1: ("bilangan", "operasi", "pengukuran", "data", "geometri")}
+# Urutan gabungan semua materi (untuk mengurutkan label lintas kelas, mis. seri mayoritas kelompok).
+URUTAN_MATERI_SEMUA = ("bilangan", "operasi", "pecahan", "pengukuran", "data", "geometri")
+
+
+def urutan_materi(kelas=None) -> tuple:
+    """Lima kunci materi untuk kelas ini (kelas 1: operasi menggantikan pecahan); kelas lain/None = URUTAN_MATERI."""
+    return URUTAN_MATERI_KELAS.get(kelas, URUTAN_MATERI)
 
 # (tingkat, materi, template_id); urut tampil.
 BLUEPRINT = {
+    # Kelas 1 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; operasi <= 20, membilang <= 100;
+    # materi Pecahan diganti Penjumlahan & pengurangan; butuh materi dasar aktif).
+    1: (
+        (1, "bilangan", "bilang_benda_awal"),
+        (1, "operasi", "tambah_dasar"),
+        (1, "pengukuran", "ukur_satuan_tak_baku"),
+        (1, "data", "baca_diagram_gambar"),
+        (1, "geometri", "kenali_bentuk"),
+        (2, "bilangan", "nilai_tempat"),
+        (2, "operasi", "kurang_dasar"),
+        (2, "pengukuran", "lebih_panjang_berat_awal"),
+        (2, "data", "turus_baca_awal"),
+        (2, "geometri", "kenali_bangun_awal"),
+        (3, "bilangan", "bandingkan_bilangan"),
+        (3, "operasi", "tambah_kurang_20"),
+        (3, "pengukuran", "urut_kejadian_waktu_awal"),
+        (3, "data", "data_terbanyak_awal"),
+        (3, "geometri", "posisi_benda_awal"),
+        (4, "bilangan", "bilangan_hilang"),
+        (4, "operasi", "cerita_tambah_kurang_awal"),
+        (4, "pengukuran", "ukur_tak_baku_cerita"),
+        (4, "data", "data_selisih_gambar_awal"),
+        (4, "geometri", "pola_bangun_awal"),
+    ),
+    # Kelas 2 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; batas 100; butuh materi dasar aktif).
+    2: (
+        (1, "bilangan", "nilai_tempat"),
+        (1, "pecahan", "pecahan_setengah"),
+        (1, "pengukuran", "waktu_berat_awal"),
+        (1, "data", "turus_gambar_awal"),
+        (1, "geometri", "kenali_bentuk"),
+        (2, "bilangan", "bandingkan_bilangan"),
+        (2, "pecahan", "pecahan_bagian_sama"),
+        (2, "pengukuran", "baca_jam_awal"),
+        (2, "data", "baca_diagram_gambar"),
+        (2, "geometri", "kenali_bangun_awal"),
+        (3, "bilangan", "tambah_kurang_100"),
+        (3, "pecahan", "pecahan_dari_kumpulan_awal"),
+        (3, "pengukuran", "ukur_panjang_baku_awal"),
+        (3, "data", "data_selisih_awal"),
+        (3, "geometri", "pola_posisi"),
+        (4, "bilangan", "bilangan_hilang"),
+        (4, "pecahan", "pecahan_cerita_sisa_awal"),
+        (4, "pengukuran", "lama_jam_penuh_awal"),
+        (4, "data", "data_cerita_dua_langkah_awal"),
+        (4, "geometri", "bangun_gabung_awal"),
+    ),
     # Kelas 3 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; batas 1.000).
     3: (
         (1, "bilangan", "perkalian_dasar"),
@@ -113,7 +171,7 @@ BLUEPRINT = {
         (4, "geometri", "luas_arsiran"),
     ),
 }
-LEVEL_KELAS = {3: "P3", 4: "P4", 5: "P5", 6: "P6"}
+LEVEL_KELAS = {1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5", 6: "P6"}
 
 
 def kelas_blueprint() -> tuple:
@@ -165,12 +223,15 @@ def kelas_dari_topik_sesi(topik_sesi, level) -> "int | None":
     return None
 
 
+def kelas_untuk_sesi(kon, sesi_id: int) -> "int | None":
+    """Kelas blueprint sesi ini (dari `sesi.topik` + `sesi.level`); None untuk sesi biasa atau sesi tak ada."""
+    baris = kon.execute("SELECT topik, level FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
+    return None if baris is None else kelas_dari_topik_sesi(baris["topik"], baris["level"])
+
+
 def peta_materi_untuk_sesi(kon, sesi_id: int) -> "dict | None":
     """Peta template -> materi bila sesi ini sesi blueprint; None untuk sesi biasa (pakai peta topik lama)."""
-    baris = kon.execute("SELECT topik, level FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
-    if baris is None:
-        return None
-    kelas = kelas_dari_topik_sesi(baris["topik"], baris["level"])
+    kelas = kelas_untuk_sesi(kon, sesi_id)
     return None if kelas is None else peta_template_materi(kelas)
 
 
@@ -181,5 +242,5 @@ def periksa_blueprint() -> None:
         sel = {(m, tk) for tk, m, _ in baris}
         if len(template) != 20 or len(set(template)) != 20:
             raise ValueError(f"blueprint kelas {kelas} harus 20 template berbeda")
-        if sel != {(m, tk) for m in URUTAN_MATERI for tk in (1, 2, 3, 4)}:
+        if sel != {(m, tk) for m in urutan_materi(kelas) for tk in (1, 2, 3, 4)}:
             raise ValueError(f"blueprint kelas {kelas} harus mengisi tiap materi x tingkat")

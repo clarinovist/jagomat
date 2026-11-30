@@ -42,6 +42,10 @@ def hidup(monkeypatch):
     monkeypatch.setenv(blueprint_versions.NAMA_SAKELAR, "1")
     # Kelas 5 memakai template bilangan-sekolah (sakelar sendiri, hidup di produksi sejak 23 Nov 2026).
     monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "1")
+    # Kelas 2 memakai bilangan-dasar dan matematika-awal: cek kelas 1-2 hanya ada bila materi dasar aktif
+    # (produksi: OSN_MATERI_DASAR=1, OSN_DASAR_LENGKAP=1).
+    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
+    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
 
 
 @pytest.fixture()
@@ -57,12 +61,12 @@ def _jawab_semua(kon, sesi_id, benar_nomor=None):
 
 # --- data blueprint ---------------------------------------------------------
 
-KELAS_BLUEPRINT = (3, 4, 5, 6)
+KELAS_BLUEPRINT = (1, 2, 3, 4, 5, 6)
 
 
 def test_kelas_blueprint_hanya_kelas_yang_disetujui():
     assert cek_materi.kelas_blueprint() == KELAS_BLUEPRINT
-    assert cek_materi.LEVEL_KELAS == {3: "P3", 4: "P4", 5: "P5", 6: "P6"}
+    assert cek_materi.LEVEL_KELAS == {1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5", 6: "P6"}
 
 
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
@@ -75,7 +79,36 @@ def test_blueprint_dua_puluh_template_berbeda_tiap_sel_satu(kelas):
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
 def test_tingkat_blueprint_sama_dengan_peta_aspek(kelas):
     for tingkat, _materi, tid in cek_materi.BLUEPRINT[kelas]:
-        assert peta_aspek.TINGKAT_TEMPLATE[tid] == tingkat, tid
+        assert peta_aspek.tingkat_untuk(tid, kelas) == tingkat, tid
+        if kelas >= 3:
+            # Kelas 3-6: peta global sama dengan sel blueprint (perilaku sebelum tingkat per kelas).
+            assert peta_aspek.TINGKAT_TEMPLATE[tid] == tingkat, tid
+
+
+def test_jenis_lama_kelas_1_2_tanpa_tingkat_global_sesi_15_soal_lama_tetap():
+    # Cek 15 soal kelas 1-2 lama (topik dasar) tidak boleh berubah: jenis lama tetap tanpa tingkat global.
+    lama_1 = [tid for _, _, tid in cek_materi.BLUEPRINT[1] if tid not in blueprint_versions.TEMPLATE_BARU]
+    lama_2 = [tid for _, _, tid in cek_materi.BLUEPRINT[2] if tid not in blueprint_versions.TEMPLATE_BARU]
+    assert len(lama_1) == 11 and all(peta_aspek.tingkat_untuk(tid) is None for tid in lama_1)
+    assert len(lama_2) == 12 and all(peta_aspek.tingkat_untuk(tid) is None for tid in lama_2)
+
+
+@pytest.mark.parametrize("kelas", [1, 2])
+def test_sesi_15_soal_kelas_1_2_lama_tingkat_kosong(kon, mati, monkeypatch, kelas):
+    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
+    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")  # lembar lama berisi semua jenis bilangan-dasar
+    import basic_numbers_versions
+    import dataclasses
+    lengkap = dataclasses.replace(topics.PAKET["bilangan-dasar"], komposisi_writer=basic_numbers_versions.pilih_komposisi_writer())
+    monkeypatch.setitem(topics.PAKET, "bilangan-dasar", lengkap)  # writer dipilih saat impor
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
+    sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=5)["sesi_id"]
+    _jawab_semua(kon, sesi_id)
+    assert cek_materi.kelas_untuk_sesi(kon, sesi_id) is None
+    soal = cek_ringkasan_proses._soal(kon, sesi_id)
+    jenis = {r["template_id"] for r in kon.execute("SELECT s.template_id FROM sesi_soal ss JOIN soal s ON s.id = ss.soal_id WHERE ss.sesi_id = ?", (sesi_id,))}
+    assert {"bandingkan_bilangan", "nilai_tempat", "bilangan_hilang"} <= jenis, jenis
+    assert soal and all(b["tingkat"] is None for b in soal), [b["tingkat"] for b in soal]
 
 
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
@@ -89,8 +122,26 @@ def test_faq_publik_menyebut_kelas_blueprint():
     import funnel_landing_pages
 
     teks = " ".join(str(bagian) for butir in funnel_landing_pages.COPY_FAQ for bagian in butir)
-    assert cek_materi.kelas_blueprint() == (3, 4, 5, 6)
-    assert "20 soal untuk kelas 3, 4, 5, dan 6, 15 soal untuk kelas lain" in teks
+    assert cek_materi.kelas_blueprint() == (1, 2, 3, 4, 5, 6)
+    assert "20 soal untuk kelas 1, 2, 3, 4, 5, dan 6" in teks
+
+
+def test_blueprint_kelas_1_sesuai_tabel_disetujui():
+    # Contoh soal disetujui Pemilik 30 Nov 2026 (docs/plan/2026-11-30-blueprint-kelas-1-2-usulan.md, kelas 1).
+    assert cek_materi.urutan_template(1) == (
+        "bilang_benda_awal", "tambah_dasar", "ukur_satuan_tak_baku", "baca_diagram_gambar", "kenali_bentuk",
+        "nilai_tempat", "kurang_dasar", "lebih_panjang_berat_awal", "turus_baca_awal", "kenali_bangun_awal",
+        "bandingkan_bilangan", "tambah_kurang_20", "urut_kejadian_waktu_awal", "data_terbanyak_awal", "posisi_benda_awal",
+        "bilangan_hilang", "cerita_tambah_kurang_awal", "ukur_tak_baku_cerita", "data_selisih_gambar_awal", "pola_bangun_awal")
+
+
+def test_blueprint_kelas_2_sesuai_tabel_disetujui():
+    # Contoh soal disetujui Pemilik 30 Nov 2026 (docs/plan/2026-11-30-blueprint-kelas-1-2-usulan.md, kelas 2).
+    assert cek_materi.urutan_template(2) == (
+        "nilai_tempat", "pecahan_setengah", "waktu_berat_awal", "turus_gambar_awal", "kenali_bentuk",
+        "bandingkan_bilangan", "pecahan_bagian_sama", "baca_jam_awal", "baca_diagram_gambar", "kenali_bangun_awal",
+        "tambah_kurang_100", "pecahan_dari_kumpulan_awal", "ukur_panjang_baku_awal", "data_selisih_awal", "pola_posisi",
+        "bilangan_hilang", "pecahan_cerita_sisa_awal", "lama_jam_penuh_awal", "data_cerita_dua_langkah_awal", "bangun_gabung_awal")
 
 
 def test_blueprint_kelas_3_sesuai_tabel_disetujui():
@@ -284,6 +335,50 @@ def _kunci_mandiri(tid, p):
         return str(p["skala"] * (p["ikon"][p["i"]] - p["ikon"][p["j"]]))
     if tid == "keliling_sisi_hilang":
         return str(p["l"])
+    if tid == "pecahan_bagian_sama":
+        panjang = [[int(x) for x in potong.split("-")] for potong in p["potongan"]]
+        return str(sum(1 for cm in panjang if len(cm) == 2 and cm[0] == cm[1]))
+    if tid == "pecahan_dari_kumpulan_awal":
+        return str(p["n"] // p["d"])
+    if tid == "pecahan_cerita_sisa_awal":
+        return str(p["n"] - p["n"] // p["d"])
+    if tid == "ukur_panjang_baku_awal":
+        return str(p["b"] - p["a"])
+    if tid == "data_selisih_awal":
+        return str(p["nilai"][p["i"]] - p["nilai"][p["j"]])
+    if tid == "data_cerita_dua_langkah_awal":
+        return str(p["nilai"][p["i"]] + p["nilai"][p["j"]] - p["nilai"][p["k"]])
+    if tid == "lama_jam_penuh_awal":
+        return str(p["selesai"] - p["mulai"])
+    if tid == "bangun_gabung_awal":
+        return str((2, 4, 2, 2)[p["susunan"]] * p["n"])
+    if tid in ("lebih_panjang_berat_awal", "data_terbanyak_awal"):
+        pilih = max if p["besar"] else min
+        indeks = p["nilai"].index(pilih(p["nilai"]))
+        if tid == "data_terbanyak_awal":
+            return (("apel", "jeruk", "mangga", "pisang"), ("merah", "biru", "hijau", "kuning"),
+                    ("kucing", "kelinci", "ikan", "burung"))[p["data"]][indeks]
+        daftar = (("pensil", "sedotan", "krayon", "sendok", "sisir", "penggaris"),
+                  ("buku", "apel", "jeruk", "mainan", "kotak pensil", "botol"))[p["ukur"]]
+        return daftar[p["benda"][indeks]]
+    if tid == "turus_baca_awal":
+        return str(p["nilai"][p["i"]])
+    if tid == "urut_kejadian_waktu_awal":
+        geser = {"besok": 1, "lusa": 2, "kemarin": -1, "kemarin lusa": -2}[p["kata"]]
+        return ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")[(p["h"] + geser) % 7]
+    if tid == "posisi_benda_awal":
+        # Patokan di posisi kedua (arah kanan) atau ketiga (arah kiri) dari kiri.
+        benda = ("bola", "topi", "buku", "gelas", "boneka", "tas", "sepatu", "jam")
+        return benda[p["benda"][2 if p["arah"] == "kanan" else 1]]
+    if tid == "cerita_tambah_kurang_awal":
+        tanda = 1 if p["varian"] == "tambah_kurang" else -1
+        return str(p["a"] + tanda * p["b"] - tanda * p["c"])
+    if tid == "ukur_tak_baku_cerita":
+        return str(p["p"] + (p["p"] - p["s"]))
+    if tid == "data_selisih_gambar_awal":
+        return str(p["nilai"][p["i"]] + p["t"] - p["nilai"][p["j"]])
+    if tid == "pola_bangun_awal":
+        return ("segitiga", "persegi", "lingkaran", "persegi panjang")[p["urutan"][p["panjang"] % 4]]
     if tid == "pecahan_dari_jumlah_cerita":
         pasangan = ((Fraction(1, 4), Fraction(1, 2)), (Fraction(1, 3), Fraction(1, 6)),
                     (Fraction(1, 2), Fraction(1, 3)), (Fraction(1, 4), Fraction(1, 3)),
@@ -366,7 +461,7 @@ def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
     assert "nilai ulangan Sari adalah" in lama.teks
 
 
-@pytest.mark.parametrize("level,jumlah", [("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
+@pytest.mark.parametrize("level,jumlah", [("P1", 9), ("P2", 8), ("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
 def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
     paket = topics.ambil(TOPIK)
     for seed in range(150):
@@ -463,10 +558,19 @@ def test_sakelar_mati_kelas_4_tetap_15_soal(kon, mati):
     assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
 
 
-@pytest.mark.parametrize("kelas", [2])
-def test_sakelar_hidup_kelas_lain_tetap_15_soal(kon, hidup, kelas, monkeypatch):
-    import question_context
-    monkeypatch.setattr(question_context, "materi_dasar_aktif", lambda: True)
+@pytest.mark.parametrize("kelas", [1, 2])
+def test_kelas_1_2_materi_dasar_mati_ditolak_tanpa_menulis_sesi(kon, hidup, monkeypatch, kelas):
+    monkeypatch.setenv("OSN_MATERI_DASAR", "0")
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
+    sebelum = kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0]
+    with pytest.raises(cek_gratis.CekBelumTersedia):
+        cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
+    assert kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0] == sebelum
+
+
+@pytest.mark.parametrize("kelas", [1, 2])
+def test_sakelar_mati_kelas_1_2_tetap_15_soal(kon, mati, monkeypatch, kelas):
+    monkeypatch.setenv("OSN_MATERI_DASAR", "1")
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
     hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
     assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
@@ -509,7 +613,7 @@ def test_kelas_4_dinilai_per_materi_dan_tingkat(kon, hidup):
     assert hasil["jumlah_soal"] == 20 and hasil["skor"] == 50
     benar, per, nama = cek_gratis._hitung_dari_sesi(kon, sesi_id, 20)
     assert benar == 10
-    assert {k for k, _b, _t in per} == set(cek_materi.NAMA_MATERI.values())
+    assert {k for k, _b, _t in per} == {cek_materi.NAMA_MATERI[m] for m in cek_materi.urutan_materi(4)}
     assert all(t == 4 and b == 2 for _k, b, t in per)
     assert nama is not None
 

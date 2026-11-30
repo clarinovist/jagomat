@@ -22,6 +22,9 @@ SARAN_PER_MATERI = {
     "Pecahan": "Bagi roti jadi 2, lalu 4. Tanya anak: setengah sama dengan berapa potong?",
     "Data & diagram": "Ajak anak mencatat hal sederhana di rumah, misalnya buah kesukaan keluarga, lalu menghitung jumlah tiap jenisnya.",
     "Geometri": "Ajak anak mencari persegi, segitiga, dan persegi panjang di sekitar rumah, lalu menyebut jumlah sisinya.",
+    # Kelas 1 (materi operasi). DRAF Claude 30 Nov 2026, menunggu persetujuan Pemilik bersama contoh soal kelas 1;
+    # baru tampil setelah BLUEPRINT[1] diisi.
+    "Penjumlahan & pengurangan": "Main tambah-kurang dengan kelereng atau sendok: tambah atau ambil beberapa, lalu minta anak menyebut hasilnya dan cara menghitungnya.",
 }
 # Teks khusus kelas untuk materi blueprint (keputusan Pemilik 29 Nov 2026 lewat jawaban Jev: buat versi kelas 5;
 # kelas 6 mengikuti). Materi yang tidak tercantum memakai `SARAN_PER_MATERI` (teks mockup kelas 4).

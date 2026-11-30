@@ -76,6 +76,10 @@ TIGA = frozenset({'deret_geometri', 'simetri_bangun', 'prima_faktorisasi',
                   # piktogram_lima_awal: kunci angka; jalur K/H dari malrule selalu >= 2 jawaban berbeda per parameter
                   # domain (berapa_ikon dengan satu gambar: nilai, nilai x skala), tetapi hanya 2 pada sebagian kecil.
                   'piktogram_lima_awal'})
+# Blueprint cek kelas 1 (30 Nov 2026): jenis cek-blueprint berkunci kata (benda, hari, kategori, bangun), empat opsi
+# dari tiga malrule berbeda. Harus sama dengan cek_blueprint_p1.BERKUNCI_KATA (dikunci tes); tid lama tidak berubah.
+KATEGORI_BLUEPRINT = frozenset({'lebih_panjang_berat_awal', 'urut_kejadian_waktu_awal', 'data_terbanyak_awal',
+                                'posisi_benda_awal', 'pola_bangun_awal'})
 # Kunci kategori (nama/kata/benda) per jenis Matematika Awal; sisanya jatuh ke 'angka'.
 KATEGORI_AWAL = {
     'ukur_satuan_tak_baku': frozenset({'banding'}),
@@ -130,6 +134,8 @@ def kebijakan_soal(soal):
     if tid == 'tabel_penalaran':
         return ('tiga-v1' if len(p['urutan']) == 3 else 'empat-v1'), 'kategori'
     if tid == 'siklus_hari' or tid == 'tabel_turus' and p['varian'] == 'terbanyak':
+        return 'empat-v1', 'kategori'
+    if tid in KATEGORI_BLUEPRINT:
         return 'empat-v1', 'kategori'
     return ('tiga-v1' if tid in TIGA else 'empat-v1'), 'angka'
 

@@ -3,7 +3,7 @@
 Fokus kelompok DITENTUKAN SISTEM, tanpa isian admin:
 - kelompok yang sudah mulai: topik jurnal pertemuan terakhir yang sudah lewat dan bertopik (bukan `lainnya`);
 - belum ada jurnal: materi "perlu dilatih" pertama yang paling banyak di antara Peta terbit anggota
-  (seri: urutan label pertama kali muncul menurut `cek_materi.URUTAN_MATERI`, lalu abjad);
+  (seri: urutan label pertama kali muncul menurut `cek_materi.URUTAN_MATERI_SEMUA`, lalu abjad);
 - kelompok tanpa jurnal dan tanpa anggota ber-Peta: tanpa fokus, tanpa label (tidak pernah menebak).
 
 Cocok = materi pertama "perlu dilatih" Peta terbit anak termasuk label fokus kelompok, DAN kelas anak berada di rentang
@@ -41,7 +41,7 @@ def label_topik(topik_id: str, kelas: Optional[int] = None) -> FrozenSet[str]:
 
 def _urutan_label(label: str) -> Tuple[int, str]:
     import cek_materi
-    nama = [cek_materi.NAMA_MATERI[m] for m in cek_materi.URUTAN_MATERI]
+    nama = [cek_materi.NAMA_MATERI[m] for m in cek_materi.URUTAN_MATERI_SEMUA]
     return (nama.index(label) if label in nama else len(nama), label)
 
 

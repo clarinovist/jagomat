@@ -337,6 +337,26 @@ KARTU: dict[str, Kartu] = {
              "baru tambah/kurang (dari kiri).",
         contoh="2 + 3 × 4 = 2 + 12 = 14, bukan 20.",
     ),
+    "ukur_penggaris_awal": Kartu(
+        judul="Mengukur panjang dengan penggaris",
+        inti="Letakkan ujung benda tepat di angka 0 penggaris, lalu baca angka di ujung lainnya. Kalau ujung benda tidak di angka 0, panjangnya adalah jarak dua angka itu: angka ujung kanan dikurangi angka ujung kiri.",
+        contoh="Ujung kiri di angka 4 dan ujung kanan di angka 10: panjangnya 10 - 4 = 6 cm.",
+    ),
+    "tabel_data_awal": Kartu(
+        judul="Membaca tabel data",
+        inti="Baca angka pada baris yang ditanya. Lebih banyak berapa dicari dengan mengurangkan angka yang besar dengan yang kecil. Kalau dua baris digabung, tambahkan dulu, baru bandingkan dengan baris lainnya.",
+        contoh="Apel 15, jeruk 9, mangga 20. Apel lebih banyak 15 - 9 = 6 daripada jeruk. Apel dan jeruk digabung 15 + 9 = 24, lebih banyak 24 - 20 = 4 daripada mangga.",
+    ),
+    "hari_awal": Kartu(
+        judul="Nama hari: kemarin, hari ini, besok",
+        inti="Urutan hari: Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, Minggu, lalu kembali ke Senin. Besok berarti maju satu hari, lusa maju dua hari. Kemarin berarti mundur satu hari, kemarin lusa mundur dua hari.",
+        contoh="Hari ini Kamis. Besok Jumat, lusa Sabtu. Kemarin Rabu, kemarin lusa Selasa.",
+    ),
+    "gabung_bangun_awal": Kartu(
+        judul="Menyusun bangun datar dari bangun lain",
+        inti="Beberapa bangun kecil yang sama besar bisa dirapatkan menjadi bangun yang lebih besar. Dua segitiga sama besar menjadi persegi atau persegi panjang, dan dua persegi sama besar menjadi persegi panjang. Untuk beberapa bangun besar, tambahkan banyak bangun kecilnya berulang kali.",
+        contoh="Satu persegi dari 2 segitiga. Untuk 3 persegi: 2 + 2 + 2 = 6 segitiga.",
+    ),
     "pecahan": Kartu(
         judul="Pecahan",
         inti="Untuk menambah/mengurang, samakan penyebut dulu. "
@@ -611,6 +631,25 @@ KONSEP_TEMPLATE: dict[str, str] = {
     "ukur_campuran_cerita": "satuan_konversi",
     "data_agar_sama_banyak": "piktogram",
     "keliling_sisi_hilang": "keliling_luas",
+    # Blueprint cek kelas 2 (Fase D, 30 Nov 2026).
+    "pecahan_bagian_sama": "pecahan_setengah",
+    "pecahan_dari_kumpulan_awal": "pecahan_setengah",
+    "pecahan_cerita_sisa_awal": "pecahan_setengah",
+    "ukur_panjang_baku_awal": "ukur_penggaris_awal",
+    "data_selisih_awal": "tabel_data_awal",
+    "data_cerita_dua_langkah_awal": "tabel_data_awal",
+    "lama_jam_penuh_awal": "waktu_berat_awal",
+    "bangun_gabung_awal": "gabung_bangun_awal",
+    # Blueprint cek kelas 1 (Fase D, 30 Nov 2026).
+    "lebih_panjang_berat_awal": "ukur_satuan_tak_baku",
+    "turus_baca_awal": "turus_gambar_awal",
+    "urut_kejadian_waktu_awal": "hari_awal",
+    "data_terbanyak_awal": "tabel_data_awal",
+    "posisi_benda_awal": "pola_posisi",
+    "cerita_tambah_kurang_awal": "tambah_kurang_20",
+    "ukur_tak_baku_cerita": "ukur_satuan_tak_baku",
+    "data_selisih_gambar_awal": "baca_diagram_gambar",
+    "pola_bangun_awal": "pola_posisi",
     "tambah_dasar": "tambah_dasar",
     "kurang_dasar": "kurang_dasar",
     "bilangan_hilang": "bilangan_hilang",

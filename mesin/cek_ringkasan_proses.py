@@ -110,7 +110,7 @@ def _jenis(dijawab: bool, benar, kode, detik) -> Optional[str]:
     return peta_jenis_kesalahan.jenis_kesalahan(kode, detik)
 
 
-def _butir(baris, ganti: dict, materi: dict, kode_butir: dict) -> dict:
+def _butir(baris, ganti: dict, materi: dict, kode_butir: dict, kelas=None) -> dict:
     detik = _detik_jawaban(baris["detik"])
     dijawab = bool(baris["dijawab"])
     return {
@@ -120,7 +120,7 @@ def _butir(baris, ganti: dict, materi: dict, kode_butir: dict) -> dict:
         "detik": detik,
         "ganti": ganti.get(baris["id"], 0),
         "materi": materi.get(baris["template_id"]),
-        "tingkat": peta_aspek.tingkat_untuk(baris["template_id"]),
+        "tingkat": peta_aspek.tingkat_untuk(baris["template_id"], kelas),
         "jenis": _jenis(dijawab, baris["benar"], kode_butir.get(baris["id"]), detik),
     }
 
@@ -129,7 +129,10 @@ def _soal(kon, sesi_id: int) -> list:
     ganti = cek_perilaku.jumlah_ganti_per_sesi(kon, sesi_id)
     materi = _peta_materi(kon, sesi_id)
     kode_butir = _kode_malrule(kon, sesi_id)
-    return [_butir(baris, ganti, materi, kode_butir)
+    import cek_materi
+
+    kelas = cek_materi.kelas_untuk_sesi(kon, sesi_id)  # None = sesi lama: peta tingkat global apa adanya
+    return [_butir(baris, ganti, materi, kode_butir, kelas)
             for baris in kon.execute(_SQL_SOAL, {"sesi_id": sesi_id}).fetchall()]
 
 
