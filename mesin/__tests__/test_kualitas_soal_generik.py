@@ -118,7 +118,7 @@ matematika-awal keliling_gabungan P5:59:270:bentuk_L,bentuk_T_U_tangga,dua_perse
 matematika-awal pecahan_bilangan_asli_desimal P6:22:272:asli_kali,bagi_asli,bagi_asli_tak_wajar,campur_ke_biasa,cerita,cerita_kali_bagi_pecahan,desimal_ke_pecahan,desimal_ke_persen_pecahan,kali_asli,kali_asli_tak_wajar,ke_desimal,ke_desimal_berulang_dibulatkan
 matematika-awal pecahan_campur_awal P6:8:294:bagi_campur_asli,campur_kali_asli,campur_ke_tak_wajar,kali_asli_campur,tak_wajar_ke_campur
 cek-blueprint pecahan_baca_penyebut P3:2:106:pembilang,penyebut P4:2:190:pembilang,penyebut
-cek-blueprint satuan_baku_ingat P3:5:15:- P4:8:92:- P5:8:158:- P6:8:158:-
+cek-blueprint satuan_baku_ingat P3:5:87:- P4:8:92:- P5:8:158:- P6:8:158:-
 cek-blueprint pecahan_jumlah_cerita P3:32:268:- P4:32:285:- P5:32:276:- P6:32:276:-
 cek-blueprint hitung_dua_langkah_cerita P3:4:300:tambah_kurang P4:4:297:- P5:4:300:- P6:4:300:-
 cek-blueprint lama_kegiatan_cerita P3:40:299:-
@@ -323,7 +323,7 @@ ALASAN_RUANG = {
     "unsur_bangun_datar": "Domain sah P3=57 (sisi 5x3, sudut 5x3, sudut siku 3x3, pasang sejajar 2x3, pasang tegak lurus 2x3, istilah 2x3 gaya kalimat); sampler memilih varian seragam, seed 0..299 menutup seluruh domain; fakta bangun datar baku terbatas dan tak diperdebatkan; diuji enumerator.",
     "baca_jam_awal": "Domain sah P2=244 (jam penuh 12, setengah jam 12, jam kemudian 11 jam mulai x 4 lama, kegiatan selesai 4 kegiatan x 11 x 4; jam mulai 12 dikeluarkan dari dua varian hitung karena kunci akan sama dengan lama yang tertulis); sampler memilih varian seragam, seed 0..299 mengukur 123 tanda tangan; jam hanya 1..12 dan jam penuh/setengah (CP K2); diuji enumerator.",
     "pecahan_baca_penyebut": "Domain sah P3=120 (kelas 3: penyebut 3..12, pembilang 1..q-1, q != 2p, dua varian); seed 0..299 mengukur 106; P4 190; disetujui Pemilik 30 Nov 2026; angka tidak dilebarkan demi hitungan; diuji test_parameter_variants.",
-    "satuan_baku_ingat": "Domain sah P3=15 (batas 1.000 kelas 3, hanya pasangan sah m-cm, jam-menit, menit-detik, hari-jam, tahun-bulan; keputusan Pemilik P5 30 Nov 2026). Domain sah P4=125 (kunci dan semua pengecoh <= 10.000, batas bilangan kelas 4: km/kg/liter hanya n=1, m-cm 10, jam-menit dan menit-detik 16, hari-jam dan tahun-bulan 40); revisi isi Pemilik 29 Nov 2026; seed 0..299 mengukur 92; angka tidak dilebarkan demi hitungan; diuji test_cek_blueprint.",
+    "satuan_baku_ingat": "Domain sah P3=103 (batas 1.000 kelas 3, pasangan m-cm, jam-menit, menit-detik, hari-jam, tahun-bulan, pengecoh kali sepuluh diganti faktor saja; keputusan Pemilik 30 Nov 2026); seed 0..299 mengukur 87. Domain sah P4=125 (kunci dan semua pengecoh <= 10.000, batas bilangan kelas 4: km/kg/liter hanya n=1, m-cm 10, jam-menit dan menit-detik 16, hari-jam dan tahun-bulan 40); revisi isi Pemilik 29 Nov 2026; seed 0..299 mengukur 92; angka tidak dilebarkan demi hitungan; diuji test_cek_blueprint.",
     "desimal_persen_ingat": "Domain sah P5=16 (tiga varian atas tabel pecahan baku 1/2, 1/4, 3/4, 1/5, 2/5, 1/10; 1/10 hanya di varian desimal karena pengecohnya bertabrakan); tingkat 1 Mengingat memang hafalan fakta baku, disetujui Pemilik 29 Nov 2026; diuji test_cek_blueprint.",
     "kali_bagi_sekolah": "Fakta P3 kali 2..10 x 2..10 dan bagi padanannya: domain sah 161; seed 0..299 mengukur 144; diuji enumerator.",
 }

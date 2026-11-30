@@ -99,19 +99,30 @@ def _param_baca_penyebut(rng: random.Random, penyebut_maks: int = 20) -> dict:
 
 # --- 2. satuan_baku_ingat (tingkat 1) ----------------------------------------
 
-def satuan_baku_ingat(pasangan: int, n: int) -> Soal:
-    """Mengingat hubungan satuan baku (km-m, kg-g, jam-menit, dan lainnya)."""
+def satuan_baku_ingat(pasangan: int, n: int, pengecoh: str = "kali_sepuluh") -> Soal:
+    """Mengingat hubungan satuan baku (km-m, kg-g, jam-menit, dan lainnya).
+
+    `pengecoh="faktor_saja"` (kelas 3, keputusan Pemilik 30 Nov 2026): pengecoh "sepuluh kali terlalu besar" diganti
+    "hanya menulis faktornya", supaya batas 1.000 tetap dan n kelas 3 tidak terpaku 1. Parameter lama tanpa kunci ini
+    tetap memakai pengecoh kali sepuluh.
+    """
     besar, kecil, faktor, keliru = _SATUAN[pasangan]
     j = _jawaban_satuan_baku(pasangan, n)
     kunci = j["kunci"]
     teks = f"{n} {besar} = berapa {kecil}?"
+    pertama = (Malrule("satuan_baku.faktor_saja", str(faktor), "B",
+                       f"hanya menulis 1 {besar} = {faktor} {kecil}, lupa mengalikan dengan {n}")
+               if pengecoh == "faktor_saja" else
+               Malrule("satuan_baku.kali_sepuluh", str(j["kali_sepuluh"]), "K", "memakai faktor sepuluh kali terlalu besar"))
     mal = [
-        Malrule("satuan_baku.kali_sepuluh", str(j["kali_sepuluh"]), "K", "memakai faktor sepuluh kali terlalu besar"),
+        pertama,
         Malrule("satuan_baku.faktor_tertukar", str(j["tertukar"]), "K", f"mengira 1 {besar} = {keliru} {kecil}"),
         Malrule("satuan_baku.dijumlah", str(j["dijumlah"]), "H", "menjumlahkan, bukan mengalikan dengan faktor satuan"),
     ]
     pembahasan = f"1 {besar} = {faktor} {kecil}, jadi {n} {besar} = {n} × {faktor} = {kunci} {kecil}."
-    return Soal("satuan_baku_ingat", {"pasangan": pasangan, "n": n}, teks, str(kunci),
+    parameter = {"pasangan": pasangan, "n": n} if pengecoh == "kali_sepuluh" else {"pasangan": pasangan, "n": n,
+                                                                                   "pengecoh": pengecoh}
+    return Soal("satuan_baku_ingat", parameter, teks, str(kunci),
                 saring_malrule(str(kunci), mal), pembahasan=pembahasan, bagian="B")
 
 
@@ -136,16 +147,30 @@ def _param_baca_penyebut_p3(rng: random.Random) -> dict:
     return _param_baca_penyebut(rng, PENYEBUT_MAKS_P3)
 
 
-# Kelas 3 (keputusan Pemilik P5, 30 Nov 2026): batas 1.000 TETAP; hanya pasangan yang punya n sah:
-# m-cm, jam-menit, menit-detik (n = 1), hari-jam (n 1-4), tahun-bulan (n 1-8). km, kg, liter tidak dipakai.
+# Kelas 3 (keputusan Pemilik P5 + revisi 30 Nov 2026): batas 1.000 TETAP, pengecoh kali sepuluh diganti "faktor saja"
+# (n >= 2 supaya tidak sama dengan kunci). Pasangan dengan n sah: m-cm, jam-menit, menit-detik (n 2-10),
+# hari-jam (n 3-40), tahun-bulan (n 2-40). km, kg, liter tidak punya n sah (1.000 x 2 > 1.000).
 PASANGAN_P3 = (1, 3, 4, 5, 7)
+PENGECOH_P3 = "faktor_saja"
 BATAS_BILANGAN_P3 = p3.BATAS_BILANGAN_P3
 PENYEBUT_MAKS_P3 = 12
 
 
+def n_satuan_sah_p3(pasangan: int) -> tuple:
+    """n kelas 3: kunci, faktor tertukar, dijumlah, dan faktor saja <= 1.000 dan keempatnya berbeda."""
+    _, _, faktor, _ = _SATUAN[pasangan]
+    hasil = []
+    for n in range(2, N_SATUAN_MAKS + 1):
+        j = _jawaban_satuan_baku(pasangan, n)
+        nilai = (j["kunci"], j["tertukar"], j["dijumlah"], faktor)
+        if max(nilai) <= BATAS_BILANGAN_P3 and len(set(nilai)) == 4:
+            hasil.append(n)
+    return tuple(hasil)
+
+
 def _param_satuan_baku_p3(rng: random.Random) -> dict:
     pasangan = rng.choice(PASANGAN_P3)
-    return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah(pasangan, BATAS_BILANGAN_P3))}
+    return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah_p3(pasangan)), "pengecoh": PENGECOH_P3}
 
 
 def _param_satuan_baku_p5(rng: random.Random) -> dict:

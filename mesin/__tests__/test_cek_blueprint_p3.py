@@ -30,6 +30,13 @@ def test_kunci_dan_semua_pengecoh_paling_besar_seribu(tid):
 def test_satuan_baku_p3_hanya_pasangan_sah_dan_semua_muncul():
     pasangan = {_soal("satuan_baku_ingat", s).parameter["pasangan"] for s in SEED}
     assert pasangan == set(t.PASANGAN_P3)
+    soal = [_soal("satuan_baku_ingat", s) for s in SEED]
+    assert all(s.parameter["n"] >= 2 for s in soal)
+    assert max(s.parameter["n"] for s in soal) > 10                               # tidak terpaku n = 1
+    assert all("satuan_baku.kali_sepuluh" not in {m.id for m in s.malrule} for s in soal)
+    assert all("satuan_baku.faktor_saja" in {m.id for m in s.malrule} for s in soal)
+    lama = t.satuan_baku_ingat(pasangan=1, n=3)
+    assert "pengecoh" not in lama.parameter and "3000" in {m.jawaban for m in lama.malrule}
     assert {t._SATUAN[i][:2] for i in t.PASANGAN_P3} == {("m", "cm"), ("jam", "menit"), ("menit", "detik"),
                                                         ("hari", "jam"), ("tahun", "bulan")}
 

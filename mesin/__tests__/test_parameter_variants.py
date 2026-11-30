@@ -63,7 +63,8 @@ SATUAN_BAKU_P6 = ("cek-blueprint", "satuan_baku_ingat", "P6")
 DESIMAL_PERSEN_P5 = ("cek-blueprint", "desimal_persen_ingat", "P5")
 DESIMAL_PERSEN_P6 = ("cek-blueprint", "desimal_persen_ingat", "P6")
 # Kelas 3 (Fase D, disetujui Pemilik 30 Nov 2026): penyebut sampai 12 (domain eksplisit 120) dan satuan baku
-# hanya pasangan yang sah di batas 1.000 (domain eksplisit 15). Jangan melebarkan angka demi hitungan.
+# hanya pasangan yang sah di batas 1.000 dengan pengecoh "faktor saja" (revisi Pemilik 30 Nov 2026, domain eksplisit 103).
+# Jangan melebarkan angka demi hitungan.
 BACA_PENYEBUT_P3 = ("cek-blueprint", "pecahan_baca_penyebut", "P3")
 SATUAN_BAKU_P3 = ("cek-blueprint", "satuan_baku_ingat", "P3")
 FRAKSI_SATUAN_BAKU = 0.8
@@ -207,10 +208,11 @@ def test_template_baru_punya_cukup_kombinasi():
             assert len(domain) == 120 and unik <= domain, ("sampler keluar domain", unik - domain)
             batas = ceil(0.9 * len(domain))
         elif (topik_id, template_id, level) == SATUAN_BAKU_P3:
-            from topic_cek_blueprint import BATAS_BILANGAN_P3, PASANGAN_P3, n_satuan_sah
-            domain = {_canonical({"pasangan": i, "n": n}) for i in PASANGAN_P3 for n in n_satuan_sah(i, BATAS_BILANGAN_P3)}
-            assert len(domain) == 15 and unik <= domain, ("sampler keluar domain", unik - domain)
-            batas = len(domain)
+            from topic_cek_blueprint import PASANGAN_P3, PENGECOH_P3, n_satuan_sah_p3
+            domain = {_canonical({"pasangan": i, "n": n, "pengecoh": PENGECOH_P3}) for i in PASANGAN_P3
+                      for n in n_satuan_sah_p3(i)}
+            assert len(domain) == 103 and unik <= domain, ("sampler keluar domain", unik - domain)
+            batas = ceil(FRAKSI_SATUAN_BAKU * len(domain))
         elif (topik_id, template_id, level) in (DESIMAL_PERSEN_P5, DESIMAL_PERSEN_P6):
             from topic_cek_blueprint import _INDEKS_BAKU
             domain = {_canonical({"varian": v, "indeks": i}) for v, daftar in _INDEKS_BAKU.items() for i in daftar}
