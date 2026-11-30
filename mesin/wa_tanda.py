@@ -1,9 +1,10 @@
 """Penanda "pesan WhatsApp sudah dikirim" (Fase 3): tabel aditif append-only `wa_terkirim` di latihan.db.
 
-Antrean sendiri DITURUNKAN dari data yang sudah ada (pendaftaran, catatan les, tagihan, paket selesai); tabel ini hanya
-mencatat kunci momen yang sudah ditandai terkirim oleh admin (INSERT OR IGNORE, tidak pernah diubah). Tanpa nomor HP,
-tanpa isi pesan, tanpa token. Dipasang lazily di transaksi tulis (schema.py tidak berubah). Penghapusan akun keluarga
-membuang penanda anak itu (`hapus_siswa`).
+Antrean sendiri DITURUNKAN dari data yang sudah ada (pendaftaran, catatan les, tagihan, paket selesai, keputusan bukti
+transfer); tabel ini hanya mencatat kunci momen yang sudah ditandai terkirim oleh admin (INSERT OR IGNORE, tidak pernah
+diubah). Kunci bukti berbentuk `bukti:<order>:<setuju|tolak>`. Tanpa nomor HP, tanpa isi pesan, tanpa token. Dipasang
+lazily di transaksi tulis (schema.py tidak berubah). Penghapusan akun keluarga membuang penanda anak itu
+(`hapus_siswa`).
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ import re
 from typing import Iterable, Set
 
 TABEL = "wa_terkirim"
-POLA_KUNCI = re.compile(r"(daftar|catatan|tagihan|paket|ganti|ulang):[A-Za-z0-9_]{1,40}")
+POLA_KUNCI = re.compile(r"(daftar|catatan|tagihan|paket|ganti|ulang|bukti):[A-Za-z0-9_]{1,40}(:(setuju|tolak))?")
 DDL = (
     "CREATE TABLE IF NOT EXISTS wa_terkirim (\n"
     "    kunci TEXT PRIMARY KEY CHECK(length(kunci) BETWEEN 3 AND 60),\n"

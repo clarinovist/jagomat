@@ -4,7 +4,9 @@ Empat momen, masing-masing dengan kunci tetap supaya penanda terkirim (`wa_tanda
 - `daftar:<siswa>`    anak terdaftar lewat pendaftaran akun anak (persetujuan_daftar_anak) dalam JENDELA_HARI;
 - `catatan:<id>`      catatan les TERKIRIM terbaru per anak dalam JENDELA_HARI (guru-catatan.db; draf tidak dibaca);
 - `tagihan:<order>`   order paket kelas berstatus belum dibayar (belum kedaluwarsa);
-- `paket:<order>`     paket lunas yang pertemuan terakhirnya berakhir dalam JENDELA_HARI (detektor `lencana_les`).
+- `paket:<order>`     paket lunas yang pertemuan terakhirnya berakhir dalam JENDELA_HARI (detektor `lencana_les`);
+- `bukti:<order>:<setuju|tolak>`  keputusan admin atas bukti transfer paket kelas dalam JENDELA_HARI (dari
+  `kelas_verifikasi`; bukti yang belum diputuskan tidak punya momen).
 Tidak ada pengiriman dari server: admin membuka wa.me lalu menandai terkirim. Nomor hanya dari `kontak_akun` (orang
 tua pembayar, per akun anak) dan hanya dirender di halaman admin. Tautan orang tua dibentuk ulang dari handle
 tersimpan (`tautan_ortu_dasar.tautan_aktif`) dan TIDAK PERNAH dibuat/diputar dari antrean; anak tanpa tautan aktif
@@ -37,8 +39,10 @@ JENDELA_HARI = 14
 FORMAT = "%Y-%m-%dT%H:%M:%S"
 DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
 GANTI, ULANG = "ganti", "ulang"
+BUKTI_SETUJU, BUKTI_TOLAK = "bukti_setuju", "bukti_tolak"
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
-         GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)"}
+         GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)",
+         BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
     DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
@@ -52,6 +56,10 @@ TEMPLAT = {
             "bersama guru pengganti dari Jagomat. Jadwal lengkap ada di sini: {url}"),
     ULANG: ("Halo Ayah/Bunda {nama}, guru les pertemuan ke-{ke} berhalangan hadir. Kami ingin mengatur jadwal pengganti: "
             "mohon balas pesan ini dengan hari dan jam yang cocok. Jadwal lengkap ada di sini: {url}"),
+    BUKTI_SETUJU: ("Halo Ayah/Bunda {nama}, bukti transfer paket belajar {nama} sudah kami terima dan paketnya aktif. "
+                   "Jadwal dan catatan les ada di halaman orang tua: {url}"),
+    BUKTI_TOLAK: ("Halo Ayah/Bunda {nama}, bukti transfer paket belajar {nama} belum bisa kami terima. Silakan unggah "
+                  "ulang bukti yang benar lewat halaman orang tua: {url}"),
 }
 
 
@@ -129,8 +137,25 @@ def _momen_order(kon_jadwal, kini: str) -> List[dict]:
     return hasil
 
 
-_SQL_ANAK_SESI = (
-    "SELECT o.siswa_id, o.akun_id, s.ke FROM jadwal_pertemuan s JOIN kelas_order o ON o.id = s.order_id WHERE s.id = ? "
+_SQL_BUKTI = ("SELECT v.order_id, v.keputusan, v.dibuat, o.siswa_id, o.akun_id FROM kelas_verifikasi v "
+              "JOIN kelas_order o ON o.id=v.order_id WHERE v.dibuat >= ? AND v.dibuat <= ? ORDER BY v.id")
+
+
+def _momen_bukti(kon_jadwal, kini: str) -> List[dict]:
+    """Keputusan admin atas bukti transfer paket kelas dalam jendela: satu momen per (order, keputusan).
+
+    Hanya baris `kelas_verifikasi` (bukti yang belum diputuskan tidak punya baris). Kunci tetap
+    `bukti:<order>:<setuju|tolak>` supaya penanda terkirim idempoten; tanpa nama anak di kunci.
+    """
+    hasil = []
+    for order_id, keputusan, dibuat, siswa_id, akun_id in kon_jadwal.execute(_SQL_BUKTI, (_batas(kini), kini)).fetchall():
+        momen = BUKTI_SETUJU if keputusan == "setuju" else BUKTI_TOLAK
+        hasil.append({"kunci": f"bukti:{order_id}:{keputusan}", "momen": momen, "siswa_id": int(siswa_id),
+                      "akun": akun_id, "waktu": dibuat})
+    return hasil
+
+
+_SQL_ANAK_SESI = (    "SELECT o.siswa_id, o.akun_id, s.ke FROM jadwal_pertemuan s JOIN kelas_order o ON o.id = s.order_id WHERE s.id = ? "
     "UNION ALL SELECT o.siswa_id, o.akun_id, s.ke FROM jadwal_pertemuan s "
     "JOIN jadwal_penempatan p ON p.kelompok_id = s.kelompok_id JOIN kelas_order o ON o.id = p.order_id WHERE s.id = ?"
 )
@@ -197,7 +222,7 @@ def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     """Momen yang BELUM ditandai terkirim, terbaru dulu. Hanya membaca; tidak membuat tautan atau tabel."""
     mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini)
     if kon_jadwal is not None:
-        mentah += _momen_order(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
+        mentah += _momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
     sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah])
     templat = wa_templat.berlaku(kon_belajar, TEMPLAT)
     hasil = [x for x in (_lengkapi(kon_belajar, m, templat) for m in mentah if m["kunci"] not in sudah) if x is not None]

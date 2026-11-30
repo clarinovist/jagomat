@@ -73,9 +73,12 @@ def test_penanda_append_only_idempoten_dan_kunci_ketat(db):
         assert wa_tanda.sudah(kon, ["daftar:1"]) == set() and not wa_tanda.ada(kon)
         assert wa_tanda.tandai(kon, f"daftar:{s}", s, "akun_admin", KINI)
         assert not wa_tanda.tandai(kon, f"daftar:{s}", s, "akun_admin", KINI)
-        for salah in ("daftar:1;DROP", "lain:1", "", "catatan:" + "x" * 41):
+        for salah in ("daftar:1;DROP", "lain:1", "", "catatan:" + "x" * 41, "bukti:" + "a" * 32 + ":draft",
+                      "bukti:" + "a" * 32 + ":setuju:x"):
             with pytest.raises(ValueError):
                 wa_tanda.tandai(kon, salah, s, "akun_admin", KINI)
+        assert wa_tanda.tandai(kon, "bukti:" + "a" * 36 + ":tolak", s, "akun_admin", KINI)
+        assert wa_tanda.sudah(kon, ["bukti:" + "a" * 36 + ":tolak"]) == {"bukti:" + "a" * 36 + ":tolak"}
         assert wa_tanda.sudah(kon, [f"daftar:{s}", "paket:x"]) == {f"daftar:{s}"}
         wa_tanda.hapus_siswa(kon, [s])
         assert wa_tanda.sudah(kon, [f"daftar:{s}"]) == set()
@@ -96,6 +99,7 @@ def _orders_db():
     kon.row_factory = sqlite3.Row
     kon.execute("CREATE TABLE kelas_order (id TEXT, akun_id TEXT, siswa_id INTEGER, paket TEXT, dibuat TEXT, "
                 "kedaluwarsa TEXT)")
+    kon.execute("CREATE TABLE kelas_verifikasi (id INTEGER PRIMARY KEY, order_id TEXT, keputusan TEXT, dibuat TEXT)")
     for oid in (ORDER_TAGIH, ORDER_PAKET):
         kon.execute("INSERT INTO kelas_order VALUES (?, ?, 1, 'mini', '2026-12-01T00:00:00', '2026-12-30T00:00:00')",
                     (oid, "akun_" + "e" * 32))
@@ -177,6 +181,20 @@ def test_paket_selesai_baru_hanya_bila_pertemuan_terakhir_berakhir_dalam_jendela
     assert wa_antrean._paket_selesai_baru(None, order, KINI) is None
     baris["isi"] = [{"ke": k, "mulai": f"2026-11-{k:02d}T02:00:00", "menit": 90} for k in range(1, 9)]
     assert wa_antrean._paket_selesai_baru(None, order, KINI) is None                      # lewat 14 hari
+
+
+def test_momen_bukti_dari_keputusan_dalam_jendela_tanpa_bukti_belum_diputus():
+    kon = _orders_db()
+    kon.execute("INSERT INTO kelas_verifikasi VALUES (1, ?, 'setuju', '2026-12-18T05:00:00')", (ORDER_TAGIH,))
+    kon.execute("INSERT INTO kelas_verifikasi VALUES (2, ?, 'tolak', '2026-12-19T05:00:00')", (ORDER_PAKET,))
+    kon.execute("INSERT INTO kelas_verifikasi VALUES (3, ?, 'setuju', '2026-11-01T05:00:00')", ("kor_" + "c" * 32,))
+    hasil = wa_antrean._momen_bukti(kon, KINI)
+    assert [(m["kunci"], m["momen"], m["siswa_id"]) for m in hasil] == [
+        (f"bukti:{ORDER_TAGIH}:setuju", "bukti_setuju", 1),
+        (f"bukti:{ORDER_PAKET}:tolak", "bukti_tolak", 1),
+    ]
+    assert all(wa_tanda.kunci_sah(m["kunci"]) for m in hasil)
+    assert wa_antrean.LABEL["bukti_setuju"] and "{" in wa_antrean.TEMPLAT["bukti_tolak"]
 
 
 # --- templat yang bisa diganti admin -------------------------------------------------------
