@@ -7,6 +7,8 @@ import re
 
 import pytest
 
+import pembayaran_pages
+
 from bukti_kit import JPEG, PNG
 from kelas_http_kit import (M, baca_admin, buat, buat_murid, halaman, hitung, jam, kidup, kmati, minta_mentah, semua_berkas,  # noqa: F401
                             server, tagihan_halaman, token, unggah)
@@ -74,7 +76,7 @@ def test_tagihan_per_kode_hanya_memuat_paket_itu_dan_formulir_terikat_kode(kidup
     assert kode == 200
     assert 'action="/murid/paket/bukti?kode=private"' in isi and 'action="/murid/paket/bukti?kode=mini"' not in isi
     t = _teks(isi)
-    assert _rupiah(_total("private")) in t and _rupiah(_total("mini")) not in t
+    assert pembayaran_pages.angka_sorot(_total("private")) in isi and _rupiah(_total("mini")) not in t
     assert "Bank Contoh" in t and "kor_" not in isi
 
 

@@ -228,7 +228,7 @@ def test_tagihan_dan_unggah_bukti_tercatat_atas_akun_murid(dua):
         baris = kon.execute("SELECT diunggah_oleh, order_id FROM transfer_bukti").fetchall()
     assert [b["diunggah_oleh"] for b in baris] == [dua.a.id_akun]
     assert len(berkas_tersimpan(dua)) == 1
-    assert "Bukti diterima" in teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
+    assert "Bukti sudah kami terima" in teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
 
 
 def test_bukti_mengikuti_batas_ukuran_dan_tipe_sama_dengan_guru(dua):
@@ -312,11 +312,13 @@ def test_wa_dan_kata_terlarang_tidak_tampil_di_halaman_murid_mana_pun(dua):
             assert kata not in tampak, kata
 
 
-def test_status_murid_memuat_teks_copy_yang_sama_dengan_guru(dua):
+def test_status_murid_memakai_halaman_pembayaran_bersama_tanpa_qris(dua):
     pesan_dan_tagihan(dua, dua.a)
-    tampak = teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
-    assert pesanan_pages.COPY_STATUS_PILIH in tampak
+    isi = minta_mentah(dua, M, dua.a.akun)[1]
+    tampak = teks_tampak(isi)
+    assert "Pembayaran" in tampak and "Peta Kemampuan, sekali bayar" in tampak and "Setelah lunas" in tampak
     assert pesanan_pages.COPY_REFUND in tampak
+    assert "QRIS" not in tampak and "/murid/pesanan/qr" not in isi
 
 
 # --- gerbang pembayaran -----------------------------------------------------------------------

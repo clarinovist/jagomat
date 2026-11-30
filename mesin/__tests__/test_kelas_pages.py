@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 import kelas_pages as halaman
+import pembayaran_pages as byr
 import paket_belajar_katalog as k
 from jadwal_pilih import PilihanKelompok
 
@@ -128,16 +129,22 @@ def test_pilih_tanpa_kartu_tidak_pecah():
 # --- tagihan -----------------------------------------------------------------------------------
 
 def test_tagihan_polos_memuat_harga_total_kode_unik_dan_jendela():
-    teks = _teks(_tagih(_tagihan()))
-    assert "Rp640.000" in teks and "Rp640.427" in teks and "427" in teks
-    assert "25 November 2026" in teks and "Bayar dalam 72 jam sejak tagihan dibuat." in teks
+    html = _tagih(_tagihan())
+    teks = _teks(html)
+    assert "Rp640.000" in teks and byr.angka_sorot(640427) in html
+    assert "25 November 2026" in teks and byr.COPY_PERSIS in teks and "Pembayaran" in teks
 
 
 def test_tagihan_deposit_menunjukkan_potongan_tanpa_diskon():
-    deposit = _teks(_tagih(_tagihan(deposit=True)))
-    assert "Rp49.000" in deposit and "Rp591.427" in deposit and "Diskon" not in deposit
-    mini = _teks(_tagih(_tagihan(k.KODE_MINI, deposit=True)))
-    assert "Rp49.000" in mini and "Rp251.427" in mini and "Diskon" not in mini and "anak kedua" not in mini.lower()
+    html = _tagih(_tagihan(deposit=True))
+    deposit = _teks(html)
+    assert "−Rp49.000" in deposit and byr.angka_sorot(591427) in html and "Diskon" not in deposit
+    assert "Potongan terpasang" in deposit
+    html_mini = _tagih(_tagihan(k.KODE_MINI, deposit=True))
+    mini = _teks(html_mini)
+    assert "−Rp49.000" in mini and byr.angka_sorot(251427) in html_mini and "Diskon" not in mini
+    assert "anak kedua" not in mini.lower()
+    assert "Harga normal" in _teks(_tagih(_tagihan()))
 
 
 def test_form_unggah_bukti_hanya_saat_belum_aktif_dan_bisa_diunggah():
@@ -150,16 +157,17 @@ def test_form_unggah_bukti_hanya_saat_belum_aktif_dan_bisa_diunggah():
 
 
 def test_lencana_status_tagihan():
-    cocok = {k.STATUS_BELUM_BAYAR: "Menunggu pembayaran", k.STATUS_MENUNGGU: "Menunggu verifikasi",
-             k.STATUS_DITOLAK: "Ditolak", k.STATUS_KEDALUWARSA: "Kedaluwarsa"}
+    cocok = {k.STATUS_MENUNGGU: "Diperiksa", k.STATUS_DITOLAK: "Unggah ulang", k.STATUS_KEDALUWARSA: "Kedaluwarsa"}
     for status, label in cocok.items():
         assert label in _teks(_tagih(_tagihan(status=status)))
-    assert "Aktif sampai 23 Des 2026" in _teks(_tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR)))
+    assert 'class="by-tahap"' not in _tagih(_tagihan())  # belum bayar: cara bayar, bukan daftar tahap
+    aktif = _teks(_tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR)))
+    assert "Paket aktif sampai 23 Des 2026." in aktif and "Lunas" in aktif
 
 
 def test_tagihan_mini_menyebut_zoom_atau_meet_tanpa_lokasi_fisik():
     teks = _teks(_tagih(_tagihan(k.KODE_MINI)))
-    assert "offline" not in teks.lower() and "Kelas berlangsung online lewat Zoom atau Google Meet. Tautan dikirim setelah Anda daftar." in teks
+    assert "offline" not in teks.lower() and "Online lewat Zoom atau Google Meet" in teks
     assert "Lokasi diumumkan" not in teks
 
 
@@ -289,9 +297,10 @@ def test_kartu_jadwal_tanpa_hex_id_dan_guru():
     assert "Jadwal pertemuan" in _teks(html) and "<script" not in html
 
 
-def test_teks_aktif_lama_dipertahankan_di_kartu_status():
+def test_tagihan_aktif_lunas_dengan_satu_tombol_ke_halaman_paket():
     html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR))
-    assert "Penjadwalan pertemuan diatur tim setelah pembayaran disetujui." in _teks(html)
+    assert "Pembayaran lunas" in _teks(html) and html.count('class="ceria-tombol by-tombol" href="/murid/paket"') == 1
+    assert "<form" not in html
 
 
 # --- daftar: kartu tagihan terbuka, pemulihan, dan tautan per kode paket ------------------------------
@@ -335,7 +344,7 @@ def test_status_dibatalkan_tampil_teks_tanpa_keyerror_dan_tanpa_pembayaran():
     html = _tagih(_tagihan(k.KODE_MINI, status=k.STATUS_DIBATALKAN))
     teks = _teks(html)
     assert "Dibatalkan" in teks and "Tagihan ini sudah dihapus" in teks
-    assert "Total yang harus Anda transfer" not in teks and 'action="/murid/paket/bukti' not in html
+    assert byr.COPY_LABEL_NOMINAL not in teks and 'action="/murid/paket/bukti' not in html
 
 
 def test_konfirmasi_hapus_memuat_akibat_uang_paket_dan_tombol_post():

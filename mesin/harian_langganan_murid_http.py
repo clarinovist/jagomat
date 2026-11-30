@@ -30,6 +30,7 @@ import harian_langganan_pages as halaman
 import harian_langganan_ringkas as ringkas
 import harian_langganan_store as store
 import paket_belajar_gate
+import pembayaran_identitas
 import tirai_aksi
 import pesanan_alur as alur
 import pesanan_dasar as d
@@ -93,8 +94,9 @@ def _get_halaman(penangan, principal, siswa_id: int) -> None:
     except _GALAT_LAYANAN:
         _info(penangan, "Belum bisa diproses", halaman.COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
         return
+    identitas = None if tampil is None else pembayaran_identitas.baca(siswa_id)
     penangan._kirim_privat(halaman.halaman_langganan(r, tampil, rekening, _token_untuk(penangan, principal),
-                                                     tautan_paket=paket_belajar_gate.aktif()))
+                                                     tautan_paket=paket_belajar_gate.aktif(), identitas=identitas))
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:

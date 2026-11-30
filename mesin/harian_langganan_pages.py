@@ -13,7 +13,7 @@ Aturan isi:
 from __future__ import annotations
 
 import html
-from typing import Callable, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 
 import playful_components as C
 from format_tanggal import tanggal_pendek
@@ -22,11 +22,16 @@ import harian_langganan_dasar as h
 import harian_langganan_ringkas as ringkas
 import harian_langganan_style
 import kelas_pages
+import pembayaran_pages as byr
 import pesanan_murid_pages
 from harian_pages import teks_harga_ortu
-from pesanan_transfer_pages import (COPY_ATURAN, COPY_BERKAS_BESAR, COPY_BERKAS_KOSONG, COPY_BERKAS_TAK_TERBACA,
-                                    COPY_LABEL_BERKAS, COPY_TIPE_TIDAK_DIDUKUNG, rupiah, waktu_wib)
+from pesanan_transfer_pages import (COPY_BERKAS_BESAR, COPY_BERKAS_KOSONG, COPY_BERKAS_TAK_TERBACA,
+                                    COPY_TIPE_TIDAK_DIDUKUNG, rupiah)
+from pembayaran_style import GAYA_PEMBAYARAN
 from playful_style import GAYA_CERIA
+
+if TYPE_CHECKING:  # hanya untuk anotasi: modul render tidak menarik DB
+    from pembayaran_identitas import Identitas
 
 RUTE = "/murid/langganan"
 RUTE_BUAT = RUTE + "/buat"
@@ -36,7 +41,6 @@ AKSI_BUKTI = "harian_bukti"
 ID_JUDUL = "judul-langganan"
 COPY_JUDUL = "Langganan Latihan Harian"
 COPY_JUDUL_STATUS = "Status langganan"
-_ACCEPT_BUKTI = "image/jpeg,image/png,application/pdf"
 _PEMBULATAN_SETARA = 1000  # "sekitar": setara per bulan dibulatkan ke ribuan terdekat
 
 COPY_AKTIF = "Latihan Harian tanpa batas aktif sampai %s."
@@ -63,7 +67,6 @@ COPY_JUDUL_TAGIHAN = "Bayar lewat transfer"
 COPY_MENUNGGU_JUDUL = "Bukti sudah kami terima"
 COPY_MENUNGGU_ISI = "Tim akan memeriksanya; langganan aktif setelah bukti disetujui."
 COPY_LENCANA_MENUNGGU = "Menunggu pemeriksaan"
-COPY_SAPA_MENUNGGU = "Tenang ya, tim sedang memeriksa buktimu."
 COPY_LENCANA_BELUM_BAYAR = "Menunggu pembayaran"
 COPY_JUDUL_BELUM_BAYAR = "Tagihan sedang berjalan"
 COPY_LENCANA_DITOLAK = "Bukti perlu diperbaiki"
@@ -80,10 +83,16 @@ COPY_JUDUL_SEGERA = "Perpanjang supaya latihan tidak terputus"
 COPY_BATAS_BUKTI = "Batas bukti untuk tagihan ini sudah tercapai. Hubungi tim bila masih perlu bantuan."
 COPY_TOMBOL_UNGGAH = "Unggah bukti"
 COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
-COPY_REKENING_KOSONG = "Rekening tujuan belum tersedia. Hubungi tim sebelum mentransfer."
-COPY_TULIS_TRANSFER = "Transfer persis ya. Tiga angka terakhir = kode unik."
-COPY_LABEL_NOMINAL = "Nominal yang harus Anda transfer:"
-COPY_LANGKAH = ("Transfer", "Unggah bukti", "Aktif")
+# Halaman Pembayaran (susunan bersama `pembayaran_pages`)
+COPY_PRODUK = "Latihan Harian tanpa batas"
+COPY_KET_PAKET = "Paket %s"
+COPY_RINCI_PERIODE = "Periode"
+COPY_RINCI_ISI = "Isi"
+COPY_RINCI_ISI_NILAI = "Sesi Latihan Harian tanpa batas setiap hari"
+COPY_INFO_HEMAT = "Hemat %s dibanding %d × %s."
+COPY_LALU = ("Setelah lunas: langsung aktif", "Latihan Harian tanpa batas terbuka di akun anak begitu bukti disetujui.")
+COPY_TAHAP_AKHIR = "Langganan aktif"
+COPY_KEMBALI_ORTU = "Kembali ke halaman Ayah/Bunda"
 COPY_GAGAL_BUAT = "Tagihan belum bisa dibuat. Selesaikan tagihan yang sedang berjalan, atau coba lagi nanti."
 COPY_KODE_HABIS = "Tagihan belum bisa dibuat sekarang. Coba lagi nanti atau hubungi tim."
 COPY_TIDAK_TERIMA = "Tidak ada tagihan yang sedang menerima bukti. Buat tagihan dulu, atau waktu pembayaran sudah habis."
@@ -105,10 +114,6 @@ def _p(teks: str) -> str:
 
 def _kartu(isi: str) -> str:
     return f'<section class="lg-kartu">{isi}</section>'
-
-
-def _catatan(teks: str) -> str:
-    return f'<p class="lg-kecil">{_e(teks)}</p>'
 
 
 def _tombol(teks: str) -> str:
@@ -154,18 +159,8 @@ def _hero_aktif(r: ringkas.Ringkasan) -> str:
     return C.hero(judul + sapa + _p(kalimat_status(r)), konfeti=True)
 
 
-def _kartu_menunggu(r: ringkas.Ringkasan) -> str:
-    sapa = C.maskot_bicara("menunggu", COPY_SAPA_MENUNGGU)
-    tambahan = _p(kalimat_status(r)) if r.langganan_aktif else ""
-    kartu = C.kartu_status("kuning", COPY_LENCANA_MENUNGGU, COPY_MENUNGGU_JUDUL, _p(COPY_MENUNGGU_ISI) + tambahan,
-                           level=2)
-    return sapa + kartu
-
-
-def _status_dan_maskot(r: ringkas.Ringkasan, tampil) -> tuple:
-    """(markup status, apakah sudah memuat maskot). Menunggu didahulukan atas aktif (perpanjangan sedang diperiksa)."""
-    if tampil is not None and tampil.status == h.STATUS_MENUNGGU:
-        return _kartu_menunggu(r), True
+def _status_dan_maskot(r: ringkas.Ringkasan) -> tuple:
+    """(markup status, apakah sudah memuat maskot); hanya dipakai saat tidak ada tagihan terbuka."""
     if r.langganan_aktif:
         return _hero_aktif(r), True
     return _kartu_status_biasa(r), False
@@ -210,87 +205,77 @@ def _kartu_pilih(r: ringkas.Ringkasan, token_untuk: TokenUntuk, dengan_maskot: b
     return (f'{sapa}<div class="lg-pilih-judul"><h2>{_e(COPY_JUDUL_PILIH)}</h2>{_p(pengantar)}</div>{kartu}')
 
 
-# --- tagihan ----------------------------------------------------------------------------------
+# --- tagihan (susunan bersama `pembayaran_pages`, mockup Pembayaran 30 Nov 2026) -------------------------
 
-def _langkah(indeks_sekarang: int) -> str:
-    """Langkah mini 1 Transfer, 2 Unggah bukti, 3 Aktif; langkah sekarang bertanda aria-current dan teks."""
-    butir = []
-    for n, nama in enumerate(COPY_LANGKAH):
-        if n < indeks_sekarang:
-            butir.append(f'<li class="lg-selesai">{n + 1} {_e(nama)}<span class="ceria-sr"> (selesai)</span></li>')
-        elif n == indeks_sekarang:
-            butir.append(f'<li aria-current="step">{n + 1} {_e(nama)}<span class="ceria-sr"> (langkah sekarang)</span></li>')
-        else:
-            butir.append(f"<li>{n + 1} {_e(nama)}</li>")
-    return f'<ol class="lg-langkah" aria-label="Langkah pembayaran">{"".join(butir)}</ol>'
+class _TanpaIdentitas:
+    nama = kelas = kode_murid = ""
 
 
-def _langkah_untuk(status: str) -> int:
-    if status == h.STATUS_MENUNGGU:
-        return 2
-    return 1 if status == h.STATUS_DITOLAK else 0
+_IDENTITAS_KOSONG = _TanpaIdentitas()
+_TAHAP_HARIAN = {h.STATUS_BELUM_BAYAR: byr.TAHAP_BAYAR, h.STATUS_MENUNGGU: byr.TAHAP_PERIKSA,
+                 h.STATUS_DITOLAK: byr.TAHAP_TOLAK}
 
 
-def _rincian(tampil, rekening) -> str:
+def _periode(paket: h.Paket) -> str:
+    return "%d bulan" % paket.bulan
+
+
+def _info_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
+    hemat = hitung_hemat(paket)
+    if hemat is not None:
+        return "hijau", COPY_INFO_HEMAT % (rupiah(hemat[1]), paket.bulan, rupiah(h.PAKET[h.PAKET_BULANAN].rupiah))
+    if r.langganan_aktif:
+        return "teal", COPY_PENGANTAR_PERPANJANG
+    return "", ""
+
+
+def _rekening_baris(rekening) -> tuple:
     if rekening is None:
-        return _catatan(COPY_REKENING_KOSONG)
-    return (
-        f'<p class="lg-kecil">Paket: <strong>{_e(tampil.paket.nama)}</strong></p>'
-        f'<p class="lg-kecil">{_e(COPY_LABEL_NOMINAL)}</p>'
-        f'<p class="lg-nominal"><strong>{_e(rupiah(tampil.nominal))}</strong></p>'
-        f'<p class="lg-tulis">{_e(COPY_TULIS_TRANSFER)}</p><hr class="lg-pemisah">'
-        '<div class="lg-rincian">'
-        f"<p>Bank: <strong>{_e(rekening.nama_bank)}</strong></p>"
-        f"<p>Nomor rekening: <strong>{_e(rekening.nomor_label)}</strong></p>"
-        f"<p>Atas nama: <strong>{_e(rekening.atas_nama)}</strong></p>"
-        f"<p>Batas waktu: <strong>{_e(waktu_wib(tampil.kedaluwarsa))}</strong></p></div>")
+        return ()
+    return (("Bank", rekening.nama_bank), ("Nomor rekening", rekening.nomor_label), ("Atas nama", rekening.atas_nama))
 
 
-def _form_unggah(token: str, ulang: bool) -> str:
-    return (
-        f'<form method="post" action="{RUTE_BUKTI}" enctype="multipart/form-data">'
-        f'<input type="hidden" name="token" value="{_e(token)}">'
-        f'<label class="lg-berkas">{_e(COPY_LABEL_BERKAS)}'
-        f'<input type="file" name="berkas" accept="{_ACCEPT_BUKTI}" required></label>'
-        f'{_tombol(COPY_TOMBOL_UNGGAH_ULANG if ulang else COPY_TOMBOL_UNGGAH)}</form>')
-
-
-def _kartu_ditolak(alasan: Optional[str]) -> str:
-    isi = f"<p>{_e(COPY_ALASAN_TIM)} <strong>{_e(alasan)}</strong></p>" if alasan else ""
-    return C.kartu_status("koral", COPY_LENCANA_DITOLAK, COPY_DITOLAK_JUDUL, isi, level=2)
-
-
-def _kartu_tagihan(tampil, rekening, token_untuk: TokenUntuk) -> str:
-    ditolak = _kartu_ditolak(tampil.alasan_tolak) if tampil.status == h.STATUS_DITOLAK and tampil.alasan_tolak else ""
-    isi = f"<h2>{_e(COPY_JUDUL_TAGIHAN)}</h2>{_langkah(_langkah_untuk(tampil.status))}{_rincian(tampil, rekening)}"
-    if tampil.status != h.STATUS_MENUNGGU:
-        isi += _catatan(COPY_ATURAN)
+def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
+               identitas: Optional["Identitas"] = None) -> byr.Pembayaran:
+    """Isi halaman Pembayaran untuk tagihan langganan terbuka (`harian_langganan_store.Tampilan`)."""
+    paket = tampil.paket
+    ditolak = tampil.status == h.STATUS_DITOLAK
+    unggah = None
     if rekening is not None and tampil.boleh_unggah:
-        isi += _form_unggah(token_untuk(AKSI_BUKTI), tampil.status == h.STATUS_DITOLAK)
-    elif tampil.jumlah_bukti >= h.MAKS_BUKTI:
-        isi += _catatan(COPY_BATAS_BUKTI)
-    return ditolak + f'<section class="lg-kartu lg-kertas">{isi}</section>'
+        unggah = byr.FormAksi(RUTE_BUKTI, token_untuk(AKSI_BUKTI),
+                              COPY_TOMBOL_UNGGAH_ULANG if ditolak else COPY_TOMBOL_UNGGAH)
+    catatan = COPY_BATAS_BUKTI if unggah is None and tampil.jumlah_bukti >= h.MAKS_BUKTI else ""
+    ident = identitas if identitas is not None else _IDENTITAS_KOSONG
+    return byr.Pembayaran(
+        produk=COPY_PRODUK, keterangan=COPY_KET_PAKET % paket.nama, tahap=_TAHAP_HARIAN.get(tampil.status, byr.TAHAP_BAYAR),
+        untuk=ident.nama, kelas=ident.kelas, kode_murid=ident.kode_murid,
+        rincian=((COPY_RINCI_PERIODE, _periode(paket)), (COPY_RINCI_ISI, COPY_RINCI_ISI_NILAI)),
+        baris=(("Latihan Harian, " + _periode(paket), paket.rupiah),), info=_info_tagihan(r, paket),
+        nominal=tampil.nominal, rekening=_rekening_baris(rekening), batas=tampil.kedaluwarsa,
+        alasan_tolak=tampil.alasan_tolak or "", form_unggah=unggah, catatan_bayar=catatan,
+        setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR, tautan=((COPY_KEMBALI_ORTU, pesanan_murid_pages.TUJUAN_ORANG_TUA),))
 
 
 # --- rakitan halaman --------------------------------------------------------------------------
 
-def _badan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk) -> str:
-    status, ada_maskot = _status_dan_maskot(r, tampil)
-    if tampil is not None:
-        return status + _kartu_tagihan(tampil, rekening, token_untuk)
+def _badan(r: ringkas.Ringkasan, rekening, token_untuk: TokenUntuk) -> str:
+    """Status + pilih paket (tanpa tagihan terbuka); tagihan terbuka dirender `halaman_langganan` sebagai Pembayaran."""
+    status, ada_maskot = _status_dan_maskot(r)
     if rekening is None:
         return status + _kartu(f"<h2>{_e(COPY_JUDUL_TAGIHAN)}</h2>{_p(COPY_BELUM_DIBUKA)}")
     return status + _kartu_pilih(r, token_untuk, dengan_maskot=not ada_maskot)
 
 
 def halaman_langganan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
-                      tautan_paket: bool = False) -> bytes:
+                      tautan_paket: bool = False, identitas: Optional["Identitas"] = None) -> bytes:
     """Halaman /murid/langganan: status akses + (pilih paket | tagihan terbuka).
 
     `tautan_paket` (pemanggil menyalakannya hanya saat sakelar PAKET_BELAJAR aktif) menambah satu tautan kecil ke
     `/murid/paket`; mati = byte halaman sama dengan sebelum parameter ini ada.
     """
-    return _bungkus(_badan(r, tampil, rekening, token_untuk) + (kelas_pages.tautan_masuk() if tautan_paket else ""))
+    if tampil is not None:  # tagihan terbuka: halaman Pembayaran yang sama dengan produk lain, tanpa pilih paket
+        return _bungkus(byr.isi(pembayaran(r, tampil, rekening, token_untuk, identitas)), byr.COPY_JUDUL)
+    return _bungkus(_badan(r, rekening, token_untuk) + (kelas_pages.tautan_masuk() if tautan_paket else ""))
 
 
 def halaman_info(judul: str, teks: str) -> bytes:
@@ -300,11 +285,11 @@ def halaman_info(judul: str, teks: str) -> bytes:
     return _bungkus(isi)
 
 
-def _bungkus(isi: str) -> bytes:
-    badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}">{_e(COPY_JUDUL)}</h1>{isi}</div>'
-    css = GAYA_CERIA + harian_langganan_style.GAYA_LANGGANAN_HARIAN
+def _bungkus(isi: str, judul: str = COPY_JUDUL) -> bytes:
+    badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}">{_e(judul)}</h1>{isi}</div>'
+    css = GAYA_CERIA + harian_langganan_style.GAYA_LANGGANAN_HARIAN + GAYA_PEMBAYARAN
     return pesanan_murid_pages.halaman_murid(
-        COPY_JUDUL, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA, pesanan_murid_pages.LABEL_ORANG_TUA,
+        judul, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA, pesanan_murid_pages.LABEL_ORANG_TUA,
         css_tambahan=css)
 
 

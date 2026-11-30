@@ -7,6 +7,7 @@ import pytest
 import harian_langganan_dasar as dasar
 import harian_langganan_pages as halaman
 import harian_langganan_ringkas as ringkas
+import pembayaran_pages as byr
 import pesanan_murid_pages
 
 BERAKHIR = "2026-12-23T03:00:00"
@@ -93,14 +94,13 @@ def test_perpanjang_mengganti_teks_tombol_dan_hanya_satu_maskot():
     assert "Pilih Bulanan" not in html and _maskot(html) == 1  # hero aktif; "menunjuk" tidak ikut
 
 
-# --- tagihan -----------------------------------------------------------------------------------
+# --- tagihan: susunan Pembayaran bersama (mockup 30 Nov 2026) -------------------------------------
 
-def test_tagihan_nominal_besar_catatan_tulisan_tangan_dan_langkah():
+def test_tagihan_memakai_susunan_pembayaran_bersama_dengan_nominal_sorot():
     html = _halaman(_gratis(), _tampil())
-    assert '<p class="lg-nominal"><strong>Rp39.427</strong></p>' in html
-    assert "Transfer persis ya. Tiga angka terakhir = kode unik." in html and 'class="lg-tulis"' in html
-    assert re.findall(r"<li[^>]*>(\d [^<]+)", html) == ["1 Transfer", "2 Unggah bukti", "3 Aktif"]
-    assert 'aria-current="step"' in html and "(langkah sekarang)" in html
+    assert '<p class="lg-nominal"><strong>' + byr.angka_sorot(39427) + "</strong></p>" in html
+    assert byr.COPY_PERSIS in html and ">Pembayaran</h1>" in html and "Latihan Harian, 1 bulan" in _teks(html)
+    assert 'class="by-tahap"' not in html and "Pilih Bulanan" not in html
     assert "Bank Contoh" in html and "1234 5678 90" in html and "PT Contoh Sintetis" in html
     assert "25 November 2026 pukul 10.00 WIB" in _teks(html) and "lg-kertas" in html
 
@@ -115,20 +115,31 @@ def test_tagihan_form_unggah_tetap_fungsional():
 def test_tagihan_tanpa_rekening_tidak_menampilkan_form_dan_tidak_mengarang_rincian():
     html = _halaman(_gratis(), _tampil(), rekening=None)
     assert "Rekening tujuan belum tersedia" in html and "<form" not in html and "lg-nominal" not in html
+    assert "by-kode-unik" not in html
 
 
-def test_langkah_mengikuti_status_tagihan():
-    pos = {s: re.search(r'<li aria-current="step">(\d)', _halaman(_gratis(), _tampil(s))).group(1)
-           for s in (dasar.STATUS_BELUM_BAYAR, dasar.STATUS_DITOLAK, dasar.STATUS_MENUNGGU)}
-    assert pos == {dasar.STATUS_BELUM_BAYAR: "1", dasar.STATUS_DITOLAK: "2", dasar.STATUS_MENUNGGU: "3"}
+def test_tahap_mengikuti_status_tagihan():
+    belum = _halaman(_gratis(), _tampil())
+    assert 'aria-current="step"' not in belum
+    for status, teks in ((dasar.STATUS_DITOLAK, "Bukti belum sesuai"), (dasar.STATUS_MENUNGGU, "Diperiksa tim")):
+        html = _halaman(_gratis(), _tampil(status, jumlah_bukti=1))
+        sekarang = re.search(r'<li aria-current="step"><span class="by-bulat" aria-hidden="true">(\d)</span><span>([^<]+)',
+                             html)
+        assert sekarang.groups() == ("3", teks) and "(tahap sekarang)" in html
+
+
+def test_tahunan_menyebut_hemat_dari_paket():
+    teks = _teks(_halaman(_gratis(), _tampil(paket="tahunan")))
+    assert "Hemat Rp169.000 dibanding 12 × Rp39.000." in teks and "Latihan Harian, 12 bulan" in teks
 
 
 # --- status ------------------------------------------------------------------------------------
 
-def test_menunggu_kartu_kuning_dengan_satu_maskot_menunggu():
+def test_menunggu_kartu_kuning_tanpa_maskot_dan_tanpa_janji_whatsapp():
     html = _halaman(_gratis(), _tampil(dasar.STATUS_MENUNGGU, jumlah_bukti=1))
-    assert "ceria-status-kuning" in html and "Menunggu pemeriksaan" in html and "Bukti sudah kami terima" in html
-    assert _maskot(html) == 1 and "maskot-menunggu-v4" in html and html.count("Bukti sudah kami terima") == 1
+    assert "ceria-status-kuning" in html and ">Diperiksa<" in html and "Bukti sudah kami terima" in html
+    assert _maskot(html) == 0 and html.count("Bukti sudah kami terima") == 1 and "WhatsApp" not in _teks(html)
+    assert byr.COPY_UNGGAH_LAGI in html  # bukti lebih baru tetap boleh diunggah (perilaku lama)
 
 
 def test_ditolak_menampilkan_alasan_ter_escape_dan_unggah_ulang():
@@ -137,15 +148,21 @@ def test_ditolak_menampilkan_alasan_ter_escape_dan_unggah_ulang():
     assert "ceria-status-koral" in html and ">Unggah ulang bukti<" in html and _maskot(html) == 0
 
 
-def test_aktif_hero_dengan_maskot_merayakan_dan_konfeti_tanpa_tombol_pilih():
-    html = _halaman(_aktif(), _tampil())
+def test_aktif_tanpa_tagihan_hero_dengan_maskot_merayakan_dan_konfeti():
+    html = _halaman(_aktif())
     assert "ceria-hero" in html and "ceria-konfeti" in html and "maskot-merayakan" in html and _maskot(html) == 1
-    assert "Latihan Harian tanpa batas aktif sampai 23 Des 2026." in _teks(html) and "Pilih Bulanan" not in html
+    assert "Latihan Harian tanpa batas aktif sampai 23 Des 2026." in _teks(html)
 
 
-def test_menunggu_saat_aktif_tetap_satu_maskot_dan_menyebut_tanggal():
+def test_perpanjang_dengan_tagihan_terbuka_menjadi_halaman_pembayaran():
+    html = _halaman(_aktif(), _tampil())
+    assert "ceria-hero" not in html and _maskot(html) == 0 and "Pilih Bulanan" not in html
+    assert halaman.COPY_PENGANTAR_PERPANJANG in html and ">Pembayaran</h1>" in html
+
+
+def test_menunggu_saat_aktif_tanpa_maskot_dan_tanpa_hero():
     html = _halaman(_aktif(), _tampil(dasar.STATUS_MENUNGGU, jumlah_bukti=1))
-    assert _maskot(html) == 1 and "ceria-hero" not in html and "aktif sampai 23 Des 2026" in html
+    assert _maskot(html) == 0 and "ceria-hero" not in html and ">Diperiksa<" in html
 
 
 def test_murid_les_kartu_hijau_dan_pilih_paket_tetap_satu_maskot():

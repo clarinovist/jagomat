@@ -44,10 +44,13 @@ import admin_subscription
 import auth
 import cek_pages
 import ip_klien
+import pembayaran_identitas
+import pembayaran_pages
 import pesanan
 import pesanan_alur as alur
 import pesanan_midtrans
 import pesanan_pages as halaman
+import pesanan_pembayaran
 import pesanan_permukaan as permukaan
 import pesanan_transfer
 import pesanan_transfer_gerbang as gerbang_transfer
@@ -287,6 +290,26 @@ def _blok_transfer(penangan, principal, rekening, runtime) -> str:
         tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi), permukaan.rute_untuk(principal))
 
 
+def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
+    """Isi halaman Pembayaran bersama untuk murid (keputusan Pemilik 30 Nov 2026: tampilan seragam, transfer saja).
+
+    '' bila bukan murid, rekening belum siap, belum ada order, atau status tidak lagi dibayar (halaman status lama).
+    """
+    if principal.peran != permukaan.PERAN_MURID or rekening is None:
+        return ""
+    order_id = alur.order_id_akun(admin_store.BAWAAN, principal)
+    if order_id is None:
+        return ""
+    with pesanan_transfer.buka(admin_store.BAWAAN) as kon:
+        tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang())
+    ident = pembayaran_identitas.baca(anak["id"])
+    sesi = penangan._ambil_token()
+    data = pesanan_pembayaran.pembayaran(tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi),
+                                         permukaan.rute_untuk(principal), anak["nama"] or ident.nama, ident.kelas,
+                                         ident.kode_murid)
+    return "" if data is None else pembayaran_pages.isi(data)
+
+
 def _aksi_midtrans(tampil, runtime):
     """Aksi tombol Midtrans; tanpa runtime terbuka (transfer-only) tidak ada tombol Midtrans."""
     if runtime is None:
@@ -333,6 +356,10 @@ def _get_status(penangan, principal, runtime, rekening) -> None:
         return
     if tampil is None:
         _belum_ada_pesanan(penangan, principal, anak)
+        return
+    bayar = _pembayaran_murid(penangan, principal, rekening, anak)
+    if bayar:  # murid: satu susunan Pembayaran untuk semua produk; QRIS tidak ditampilkan (menyusul)
+        penangan._kirim_privat(halaman.halaman_pembayaran_murid(_ident(principal), bayar))
         return
     aksi = _aksi_midtrans(tampil, runtime)
     token = None if aksi is None else buat_token(principal, penangan._ambil_token(), aksi)

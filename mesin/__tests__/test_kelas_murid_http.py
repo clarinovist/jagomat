@@ -17,6 +17,7 @@ import kelas_murid_http
 import kelas_putusan
 import kelas_store
 import paket_belajar_gate
+import pembayaran_pages
 import pesanan
 import pesanan_dasar
 import pesanan_http
@@ -143,7 +144,7 @@ def test_buat_tagihan_nominal_dari_server_dan_halaman_tagihan(dua):
     t = teks(isi)
     assert "Bank Contoh" in t and "1234 5678 90" in t and "PT Contoh Sintetis" in t
     assert "Unggah bukti" in t and "Daftar paket ini" not in t and "Batas waktu" in t
-    assert "Rp300.%03d" % o["kode_unik"] in t
+    assert pembayaran_pages.angka_sorot(o["total_transfer"]) in isi
 
 
 def test_buat_dan_halaman_gagal_tertutup_bila_nominal_peta_tak_sesuai(dua, monkeypatch):
@@ -263,7 +264,7 @@ def test_unggah_catat_bukti_di_subfolder_kelas_dan_status_menunggu(dua):
     assert len(berkas_kelas(dua)) == 1 and len(semua_berkas(dua)) == 1
     assert semua_berkas(dua)[0].startswith("kelas/")
     t = teks(tagihan_halaman(dua, dua.a, "mini")[1])
-    assert "Bukti sudah kami terima" in t and "Menunggu verifikasi" in t and "rahasia-klien" not in t
+    assert "Bukti sudah kami terima" in t and "Diperiksa" in t and "rahasia-klien" not in t
 
 
 @pytest.mark.parametrize("isi,kode", [(b"", 400), (TEKS_PALSU, 415),
@@ -351,7 +352,7 @@ def test_ditolak_boleh_unggah_ulang(dua):
     with kelas_store.buka(_admin_store.BAWAAN, tulis_data=True) as kon:
         kelas_putusan.tolak(kon, oid, ADMIN, "Nominal kurang tiga digit", AWAL, bukti_dilihat=bukti_terakhir(oid))
     t = teks(tagihan_halaman(dua, dua.a, "mini")[1])
-    assert "Ditolak" in t and "Unggah ulang bukti" in t
+    assert "Bukti belum sesuai" in t and "Unggah ulang bukti" in t
     assert unggah(dua, dua.a, PNG)[0] == 303
     assert "Bukti sudah kami terima" in teks(tagihan_halaman(dua, dua.a, "mini")[1])
 
