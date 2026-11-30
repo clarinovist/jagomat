@@ -1,6 +1,7 @@
 """Dasar domain langganan Latihan Harian: paket, konstanta, galat, waktu dan kalender WIB.
 
-Tanpa jaringan, env, atau DB. Nominal paket HANYA konstanta di sini (server); tidak pernah dari form.
+Tanpa jaringan atau env. Harga awal paket = konstanta di `harga_aturan`; harga yang berlaku dibaca server dari Pengaturan les
+(`paket_berlaku`, DB baca-saja) dan dikunci di order saat tagihan dibuat; tidak pernah dari form pembeli.
 Waktu disimpan sebagai UTC naif `YYYY-MM-DDTHH:MM:SS` (format ledger pesanan) dan dihitung dalam WIB
 (UTC+7 tetap, seperti `domain_clock`) hanya untuk penambahan bulan kalender.
 
@@ -11,13 +12,15 @@ nominal transfer sebuah tagihan tidak mungkin sama dengan nominal tagihan produk
 from __future__ import annotations
 
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 import re
 import secrets
 from types import MappingProxyType
 from typing import Optional
 
+import harga_aturan
+import pengaturan_les
 import pesanan_dasar as d
 from schema_transfer import BATAS_ALASAN, BATAS_UKURAN_BUKTI, KODE_MAKS, KODE_MIN, MAKS_BUKTI, MIME_BUKTI
 
@@ -56,9 +59,10 @@ class Paket:
 
 
 _DAFTAR_PAKET = (
-    Paket(PAKET_BULANAN, "Bulanan", 39000, 1),
-    Paket(PAKET_TAHUNAN, "Tahunan", 349000, 12),
+    Paket(PAKET_BULANAN, "Bulanan", harga_aturan.RUPIAH_HARIAN_AWAL[PAKET_BULANAN], 1),
+    Paket(PAKET_TAHUNAN, "Tahunan", harga_aturan.RUPIAH_HARIAN_AWAL[PAKET_TAHUNAN], 12),
 )
+# PAKET = katalog dengan harga AWAL (kode, nama, lama). Harga yang berlaku sekarang dibaca lewat `paket_berlaku`.
 PAKET = MappingProxyType({p.kode: p for p in _DAFTAR_PAKET})
 
 
@@ -81,6 +85,17 @@ def paket_sah(kode) -> Paket:
     if type(kode) is not str or kode not in PAKET:
         raise d.PesananDataTidakSah("paket tidak sah")
     return PAKET[kode]
+
+
+def paket_berlaku(kon=None):
+    """Paket dengan harga YANG BERLAKU SEKARANG (Pengaturan les `harga_harian_*`); bawaan = harga awal `PAKET`.
+
+    `kon` = koneksi DB belajar (dipakai di dalam transaksi tulis order supaya satu snapshot); tanpa `kon` dibaca
+    dari DB belajar baca-saja. Gagal baca atau nilai tersimpan tak sah = harga awal (gagal aman). Harga yang SUDAH
+    tercatat di `harian_order` dan `harian_tagihan` tidak pernah dihitung ulang dari sini.
+    """
+    atur = pengaturan_les.semua(kon)
+    return MappingProxyType({kode: replace(paket, rupiah=int(atur[pengaturan_les.KUNCI_HARGA_HARIAN[kode]])) for kode, paket in PAKET.items()})
 
 
 def id_order_baru() -> str:
