@@ -1,0 +1,68 @@
+"""Panel Guru baru (/guru, sakelar panel_guru_aktif) lewat HTTP nyata: sakelar mati = beranda lama, hidup = beranda
+mockup tanpa data guru lain. Data sintetis dari test_guru_jadwal_http (jam AWAL 23 Nov 2026 10.00 WIB)."""
+from __future__ import annotations
+
+import pytest
+
+import admin_store
+import guru_panel_http
+import guru_pertemuan_dasar as dasar
+import schema_jadwal
+import schema_tagihan_catatan
+from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, server  # noqa: F401
+from harian_kit import jam  # noqa: F401
+from kelas_http_kit import pasang_skema
+from test_guru_jadwal_http import LOKASI_MEET, _isi_contoh
+
+PENANDA_LAMA = "tumbuh bersama"
+
+
+@pytest.fixture(autouse=True)
+def berkas_catatan(tmp_path, monkeypatch):
+    monkeypatch.setenv(dasar.ENV_DB, str(tmp_path / "guru-pertemuan-uji.db"))
+
+
+@pytest.fixture()
+def jadwal(server, jam):  # noqa: F811
+    pasang_skema(admin_store.BAWAAN)
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
+    schema_tagihan_catatan.migrasikan(admin_store.BAWAAN)
+    return _isi_contoh(server)
+
+
+@pytest.fixture()
+def hidup(monkeypatch):
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+
+
+def test_sakelar_mati_beranda_lama(server, jadwal):
+    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200 and PENANDA_LAMA in isi and "pg-tata" not in isi
+
+
+def test_sakelar_hidup_beranda_baru_tanpa_data_guru_lain(server, jadwal, jam, hidup):
+    jam.nilai = "2026-11-24T01:55:00"  # Selasa 08.55 WIB, Mini Alfa mulai 09.00
+    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200 and PENANDA_LAMA not in isi
+    for bagian in ("Halo,", "Jadwal hari ini", "Minggu ini", "Perlu kamu kerjakan", "Menu Panel Guru"):
+        assert bagian in isi, bagian
+    assert "Mini Alfa · Mini Class" in isi and "5 mnt lagi" in isi and LOKASI_MEET in isi
+    assert "Isi catatan sesi Mini Alfa" in isi  # pertemuan 21 Nov sudah lewat, belum ada jurnal
+    assert "Mini Beta" not in isi and "Anak Sintetis Delta" not in isi and "Anak Sintetis Gamma" not in isi
+    assert "kor_" not in isi and "siswa_id" not in isi
+
+    kode, isi_b, _ = server.minta("/guru", auth=AKUN_B)
+    assert kode == 200 and LOKASI_MEET not in isi_b and "Mini Alfa" not in isi_b
+
+
+def test_masuk_kelas_tidak_tampil_di_luar_jendela(server, jadwal, jam, hidup):
+    jam.nilai = "2026-11-24T00:30:00"  # 07.30 WIB: jendela 10 menit belum buka
+    _, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert "Mini Alfa · Mini Class" in isi and LOKASI_MEET not in isi and "bisa ditekan mulai 08.50" in isi
+
+
+def test_tampilan_latihan_dan_admin_tetap_lama(server, jadwal, hidup):
+    kode, isi, _ = server.minta("/guru?tampilan=latihan", auth=AKUN_A)
+    assert kode == 200 and PENANDA_LAMA in isi
+    _, isi_admin, _ = server.minta("/guru", auth=AKUN_ADMIN)  # dialihkan ke /admin seperti sebelumnya
+    assert "pg-tata" not in isi_admin and "Halo," not in isi_admin

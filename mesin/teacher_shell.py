@@ -67,7 +67,7 @@ def _tautan_aktif(kelas_bungkus: str) -> str:
         return "/guru/jadwal"
     if "kelas-guru-st" in kelas:
         return "/guru/kelas"
-    if "guru-beranda-st" in kelas:
+    if "guru-beranda-st" in kelas or "panel-guru-st" in kelas:
         return "/guru"
     if "akun-editorial-st" in kelas and "akun-sempit-st" not in kelas:
         return "/akun"
