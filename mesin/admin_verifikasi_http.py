@@ -29,6 +29,7 @@ import admin_store
 import admin_transfer_menunggu as menunggu
 import admin_verifikasi_pages as ui
 import bukti_berkas
+import nominal_kembar
 import pesanan
 import pesanan_admin_transfer as pat
 import pesanan_alur as alur
@@ -99,8 +100,10 @@ def _get_detail(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     if detail is None:
         return h._tidak_ada(penangan)
+    kembar = (detail["status"] == ui.STATUS_MENUNGGU
+              and nominal_kembar.lain("peta", detail["nominal"], alur.waktu_sekarang()))
     _kirim(penangan, principal, ui.halaman(
-        detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil))
+        detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil, kembar=kembar))
 
 
 # --- pratinjau bukti ---------------------------------------------------------

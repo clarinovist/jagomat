@@ -99,8 +99,13 @@ def periksa_batas_atas(entri):
         raise ValueError("nominal tertinggi ditambah kode unik melewati batas %d rupiah" % BATAS_RUPIAH)
 
 
-def validasi_harga(kode, rupiah, harga_lain):
-    """Lolos (None) atau ValueError berbahasa Indonesia. harga_lain: harga aktif produk lain."""
+def validasi_harga(kode, rupiah, harga_lain, harian_aktif=None):
+    """Lolos (None) atau ValueError berbahasa Indonesia. harga_lain: harga aktif produk lain.
+
+    `harian_aktif` = harga harian yang dibaca KETAT oleh pemanggil (kode paket -> rupiah). Tanpa itu, harga harian
+    dibaca lewat `paket_berlaku()` yang gagal-aman ke bawaan; jalur ubah harga kelas wajib memberi nilai ketat
+    supaya tabrakan tidak lolos saat latihan.db tak terbaca.
+    """
     periksa_kode_produk(kode)
     periksa_bisa_diubah(kode)
     periksa_tipe(rupiah)
@@ -108,7 +113,7 @@ def validasi_harga(kode, rupiah, harga_lain):
     periksa_kelipatan(rupiah)
     harga = harga_kandidat(kode, rupiah, harga_lain)
     periksa_nominal_positif(harga)
-    entri = nominal_per_modul(harga)
+    entri = nominal_per_modul(harga, harian_aktif)
     periksa_pita(entri)
     periksa_batas_atas(entri)
 

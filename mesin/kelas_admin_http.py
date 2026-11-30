@@ -41,6 +41,7 @@ import kelas_store as store
 import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
 import jadwal_store
+import nominal_kembar
 import paket_belajar_katalog as katalog
 import pesanan
 import pesanan_alur as alur
@@ -159,7 +160,9 @@ def _get_detail(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     if detail is None:
         return h._tidak_ada(penangan)
-    isi = ui.halaman_detail(*_tampilan(detail), forms, baca_saja=principal.metode != "cookie")
+    kembar = (detail["status"] == dasar.STATUS_MENUNGGU
+              and nominal_kembar.lain("kelas", detail["total"], alur.waktu_sekarang()))
+    isi = ui.halaman_detail(*_tampilan(detail), forms, baca_saja=principal.metode != "cookie", kembar=kembar)
     if principal.metode == "cookie":
         kelompok, ringkas, tersedia = [], None, False
         try:

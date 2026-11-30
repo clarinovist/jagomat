@@ -163,6 +163,26 @@ def semua(kon=None) -> Dict[str, object]:
         return _gabung({})
 
 
+def harga_harian_ketat(path=None) -> Dict[str, int]:
+    """Harga harian berlaku (kode paket -> rupiah) untuk penjaga pita nominal; galat baca = OSError.
+
+    Berbeda dari `semua()` yang gagal-aman ke bawaan, penjaga NOMINAL lintas produk tidak boleh menebak: harga live
+    yang berbeda dari bawaan bisa membuat pita beririsan lolos. Berkas tak ada = belum pernah ada nilai tersimpan,
+    sehingga bawaan memang nilai yang berlaku (bukan tebakan).
+    """
+    jalur = _path() if path is None else Path(path)
+    if not jalur.exists():
+        atur = _gabung({})
+    else:
+        try:
+            with closing(sqlite3.connect(jalur.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as k:
+                k.execute("PRAGMA query_only = ON")
+                atur = _gabung(_tersimpan(k))
+        except sqlite3.Error as galat:
+            raise OSError("harga harian tidak terbaca") from galat
+    return {kode: int(atur[kunci]) for kode, kunci in KUNCI_HARGA_HARIAN.items()}
+
+
 def nilai(kunci: str):
     return semua()[kunci]
 

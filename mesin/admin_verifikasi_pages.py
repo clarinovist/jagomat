@@ -38,6 +38,18 @@ COPY_KONFIRMASI_SETUJUI = (
 COPY_KONFIRMASI_TOLAK = (
     "Tolak bukti ini? Guru akan melihat alasannya dan dapat mengunggah ulang selama waktu pembayaran terbuka."
 )
+COPY_NOMINAL_KEMBAR = (
+    "Nominal ini juga dipakai tagihan lain yang belum selesai. Cocokkan nama pengirim, waktu transfer, dan "
+    "detail order sebelum menyetujui; nominal yang sama bisa berasal dari dua produk berbeda."
+)
+
+
+def spanduk_nominal_kembar(kembar: bool = False) -> str:
+    """Peringatan sebelum ACC bila nominal yang sama juga dipegang tagihan produk lain (kosong bila tidak)."""
+    if not kembar:
+        return ""
+    return ('<section class="admin-kartu admin-galat" role="alert"><h2>Periksa nominal kembar</h2><p>%s</p></section>'
+            % e(COPY_NOMINAL_KEMBAR))
 COPY_CATATAN_NOMINAL = (
     "Cocokkan nominal di mutasi rekening dengan angka di atas sampai tiga digit terakhir. Hanya bukti yang "
     "Anda lihat di halaman ini yang akan diputuskan; bila guru mengunggah bukti baru, buka ulang halaman ini."
@@ -164,14 +176,15 @@ def _banner_lanjut(lanjut: Optional[str]) -> str:
 
 
 def halaman(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
-            lanjut: Optional[str] = None) -> str:
+            lanjut: Optional[str] = None, kembar: bool = False) -> str:
     """Isi section detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
 
     `lanjut` = kode hasil keputusan sebelumnya (tampil sebagai banner "transfer berikutnya") atau None.
+    `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk peringatan).
     """
     sesi = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if baca_saja else ""
     bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
-    return (_banner_lanjut(lanjut) + _ringkasan(detail) + sesi
+    return (spanduk_nominal_kembar(kembar) + _banner_lanjut(lanjut) + _ringkasan(detail) + sesi
             + _tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
                      COPY_TIDAK_ADA_BUKTI)
             + _riwayat(detail["keputusan"]) + _form_keputusan(detail, forms))

@@ -124,15 +124,19 @@ def _ringkasan(detail: Mapping) -> str:
             % (e(JUDUL), e(detail["paket"]), badge, vp.nominal_sorot(detail["nominal"]), e(COPY_CATATAN_NOMINAL), RUTE))
 
 
-def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False) -> str:
-    """Isi detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None."""
+def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
+                   kembar: bool = False) -> str:
+    """Isi detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
+
+    `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
+    """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
     bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
     keputusan = ""
     if forms and detail["status"] == h.STATUS_MENUNGGU:
         keputusan = ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>Keputusan</h2>%s%s</section>'
                      % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
-    return (_ringkasan(detail) + sesi
+    return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(detail) + sesi
             + vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
                         vp.COPY_TIDAK_ADA_BUKTI)
             + _riwayat(detail["keputusan"]) + keputusan)

@@ -90,8 +90,11 @@ def harga_aktif(kon, kode) -> int:
 def _ubah_dalam_transaksi(kon, kode, rupiah_baru, diharapkan, oleh, waktu) -> HasilUbahHarga:
     if not schema_harga.validasi(kon):
         raise HargaBelumTerpasang("harga admin belum dipasang")
+    import pengaturan_les  # harga harian ada di latihan.db; dibaca KETAT (galat baca = OSError, bukan bawaan)
+    harian_aktif = pengaturan_les.harga_harian_ketat()
     aktif = harga_semua(kon)
-    validasi_harga(kode, rupiah_baru, {p: v for p, v in aktif.items() if p != kode})
+    validasi_harga(kode, rupiah_baru, {p: v for p, v in aktif.items() if p != kode},
+                   harian_aktif=harian_aktif)
     lama_aktif = aktif[kode]
     if lama_aktif != diharapkan:
         raise KonflikHarga("harga aktif %d tidak sama dengan yang diharapkan %d" % (lama_aktif, diharapkan))

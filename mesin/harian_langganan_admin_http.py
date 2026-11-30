@@ -31,6 +31,7 @@ import harian_langganan_admin_pages as ui
 import harian_langganan_berkas as berkas
 import harian_langganan_dasar as dasar
 import harian_langganan_putusan as putusan
+import nominal_kembar
 import pesanan
 import pesanan_alur as alur
 from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
@@ -98,7 +99,10 @@ def _get_detail(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     if detail is None:
         return h._tidak_ada(penangan)
-    _kirim(penangan, principal, ui.halaman_detail(detail, forms, baca_saja=principal.metode != "cookie"))
+    kembar = (detail["status"] == dasar.STATUS_MENUNGGU
+              and nominal_kembar.lain("harian", detail["nominal"], alur.waktu_sekarang()))
+    _kirim(penangan, principal, ui.halaman_detail(detail, forms, baca_saja=principal.metode != "cookie",
+                                                  kembar=kembar))
 
 
 # --- pratinjau bukti --------------------------------------------------------------------------

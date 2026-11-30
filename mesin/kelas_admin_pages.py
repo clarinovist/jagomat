@@ -152,8 +152,12 @@ def _ringkasan(item: k.ItemAntrean, tagihan: k.TagihanKelas) -> str:
 
 
 def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence[BuktiView],
-                   forms: Optional[Mapping[str, Token]] = None, *, baca_saja: bool = False) -> str:
-    """Detail verifikasi. Form hanya bila `forms` ada dan tagihan menunggu; `baca_saja` memberi catatan tanpa sesi."""
+                   forms: Optional[Mapping[str, Token]] = None, *, baca_saja: bool = False,
+                   kembar: bool = False) -> str:
+    """Detail verifikasi. Form hanya bila `forms` ada dan tagihan menunggu; `baca_saja` memberi catatan tanpa sesi.
+
+    `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
+    """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
     baris = "".join(_baris_bukti(n, b) for n, b in enumerate(bukti, 1))
     keputusan = ""
@@ -162,4 +166,4 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
                      % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
     tabel = vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Pratinjau"), baris,
                       vp.COPY_TIDAK_ADA_BUKTI)
-    return _ringkasan(item, tagihan) + sesi + tabel + keputusan
+    return vp.spanduk_nominal_kembar(kembar) + _ringkasan(item, tagihan) + sesi + tabel + keputusan
