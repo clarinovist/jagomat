@@ -220,6 +220,28 @@ def _tampilan_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str]
     }
 
 
+def _panel_isi(principal, pertemuan: dict, tampilan: dict) -> dict:
+    """Panel Guru (sakelar panel_guru_aktif): isi awal materi dari soal "Bahas di kelas" dan kelompok saran tugas.
+
+    Hanya mengubah view-model; sakelar mati = tampilan sama persis dengan sebelumnya.
+    """
+    import guru_panel_http
+    if tampilan["aksi_form"] is None or not guru_panel_http.aktif():
+        return tampilan
+    import guru_panel_sesi
+    catatan = tampilan["catatan"]
+    if catatan["status"] is None and not catatan["materi"]:
+        nama = jadwal_http._nama_anak(a["siswa_id"] for a in pertemuan["anggota"])
+        bahas = guru_panel_sesi.materi_bahas(principal.id_akun, pertemuan, nama)
+        if bahas:
+            catatan = {**catatan, "materi": "\n".join(bahas)}
+    bagian = tampilan.get("tugas")
+    if bagian and bagian.get("bisa_pilih"):
+        saran = guru_panel_sesi.disarankan(principal.id_akun, pertemuan, bagian["opsi_topik"])
+        bagian = {**bagian, "disarankan": saran} if saran else bagian
+    return {**tampilan, "catatan": catatan, "tugas": bagian}
+
+
 def _pesan_get(jalur_penuh: str) -> Optional[str]:
     """Banner hanya dari kode tetap; nilai `pesan` lain diabaikan."""
     kueri = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query)
@@ -227,7 +249,7 @@ def _pesan_get(jalur_penuh: str) -> Optional[str]:
 
 
 def _kirim_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str], kini: str) -> None:
-    tampilan = _tampilan_halaman(penangan, principal, pertemuan, pesan, kini)
+    tampilan = _panel_isi(principal, pertemuan, _tampilan_halaman(penangan, principal, pertemuan, pesan, kini))
     penangan._kirim_privat(halaman.halaman_pertemuan(jadwal_http._ident(principal), tampilan))
 
 

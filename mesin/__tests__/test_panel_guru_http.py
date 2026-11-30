@@ -112,3 +112,28 @@ def test_detail_mini_class_tabel_anak_hanya_saat_panel_hidup(server, jadwal, jam
     assert "Anak Sintetis Gamma" not in isi and "kor_" not in isi
     kode_b, isi_b, _ = server.minta(jalur, auth=AKUN_B)
     assert kode_b == 404 and "Anak Sintetis Alfa" not in isi_b
+
+
+# --- Setelah sesi: soal "Bahas di kelas" -> materi pertemuan berikut (hanya isi form, tanpa tulis) -------------
+
+from test_guru_periksa_http import _isian, _kirim, _token_halaman, db_catatan_periksa, periksa  # noqa: E402,F401
+from test_guru_tugas_http import berkas_tugas, tugas  # noqa: E402,F401
+
+
+def _pertemuan_berikut(periksa, ke=2):
+    import guru_pertemuan_aturan as aturan
+    return {"kunci": aturan.kunci_pertemuan(periksa["ord_beta"], ke), "ke": ke, "jenis": "privat",
+            "anggota": [{"siswa_id": periksa["beta"], "order_id": periksa["ord_beta"]}]}
+
+
+def test_soal_dibahas_masuk_materi_pertemuan_berikut_hanya_setelah_selesai_diperiksa(server, periksa):
+    import guru_panel_sesi
+    from cek_http_kit import id_akun
+    guru = id_akun(AKUN_A)
+    sesi = periksa["sesi"]
+    assert guru_panel_sesi.materi_bahas(guru, _pertemuan_berikut(periksa), {}) == []  # belum ditandai selesai
+    token = _token_halaman(server, sesi)
+    assert _kirim(server, sesi, _isian(token, sesi, "selesai", bahas=(1,), komentar="x"))[0] == 303
+    assert guru_panel_sesi.materi_bahas(guru, _pertemuan_berikut(periksa), {}) == ["Bahas soal 1 tugas pertemuan 1"]
+    assert guru_panel_sesi.materi_bahas(id_akun(AKUN_B), _pertemuan_berikut(periksa), {}) == []  # guru lain
+    assert guru_panel_sesi.materi_bahas(guru, _pertemuan_berikut(periksa, ke=3), {}) == []  # bukan pertemuan sesudahnya

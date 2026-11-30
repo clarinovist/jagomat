@@ -151,10 +151,23 @@ COPY_TUGAS_BANTU = ("Tugas dibuat saat Simpan dan kirim. Benar dan salah dinilai
 COPY_TENGGAT = "Tenggat otomatis: {waktu}"
 COPY_TENGGAT_TANPA = "Tanpa tenggat (pertemuan terakhir)"
 COPY_TANPA_TUGAS = "Tanpa tugas"
+COPY_DISARANKAN = "Disarankan dari Peta Kemampuan dan tugas terakhir"
+COPY_BANK_SOAL = "Bank soal"
 
 
-def _opsi_tugas(opsi) -> str:
-    return "".join(f'<option value="{_e(id_topik)}">{_e(label)}</option>' for id_topik, label in opsi)
+def _baris_opsi(daftar) -> str:
+    return "".join(f'<option value="{_e(i)}">{_e(label)}</option>' for i, label in daftar)
+
+
+def _opsi_tugas(opsi, disarankan=()) -> str:
+    """Pilihan topik tugas. `disarankan` (Panel Guru) = dua kelompok: saran dari Peta/tugas terakhir lalu Bank soal."""
+    baris = _baris_opsi
+    if not disarankan:
+        return baris(opsi)
+    saran = [(i, label) for i, label in opsi if i in disarankan]
+    lain = [(i, label) for i, label in opsi if i not in disarankan]
+    return (f'<optgroup label="{_e(COPY_DISARANKAN)}">{baris(saran)}</optgroup>'
+            + (f'<optgroup label="{_e(COPY_BANK_SOAL)}">{baris(lain)}</optgroup>' if lain else ""))
 
 
 def _bagian_tugas(tugas: Optional[dict]) -> str:
@@ -170,7 +183,7 @@ def _bagian_tugas(tugas: Optional[dict]) -> str:
     return (f'<section class="pertemuan-tugas-st" aria-label="Tugas pertemuan">{judul}'
             '<label for="tugas_topik">Topik tugas</label>'
             f'<select id="tugas_topik" name="tugas_topik"><option value="">{_e(COPY_TANPA_TUGAS)}</option>'
-            f'{_opsi_tugas(tugas["opsi_topik"])}</select>'
+            f'{_opsi_tugas(tugas["opsi_topik"], tugas.get("disarankan", ()))}</select>'
             f'<p class="pertemuan-meta-st">{_e(waktu)}</p>'
             f'<p class="pertemuan-meta-st">{_e(COPY_TUGAS_BANTU)}</p></section>')
 
