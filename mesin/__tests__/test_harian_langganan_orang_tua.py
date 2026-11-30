@@ -66,7 +66,9 @@ def test_banner_saat_sisa_tiga_hari_atau_kurang(kon, kini, sisa):
     html = isi(kon, s, kini)
     assert 'id="ortu-langganan-banner"' in html
     assert "Latihan Harian Budi berakhir %d hari lagi." % sisa in html
-    assert '<a href="/murid/langganan">Perpanjang</a>' in html
+    # Mockup Daftar Kelas langkah 4: dua pilihan perpanjang, harga dari PAKET (tahunan Rp299.000, keputusan Pemilik).
+    assert '<a href="/murid/langganan#paket-bulanan">Perpanjang 1 bulan · Rp39.000</a>' in html
+    assert '<a href="/murid/langganan#paket-tahunan">Ganti ke tahunan · Rp299.000</a>' in html
 
 
 def test_setelah_berakhir_tanpa_banner_dan_kembali_belum_berlangganan(kon):

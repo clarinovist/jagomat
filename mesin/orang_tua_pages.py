@@ -26,6 +26,7 @@ import laporan_perkembangan
 import orang_tua_kartu_les as kartu_les
 import orang_tua_peta_kartu as kartu_peta
 import paket_belajar_katalog as katalog
+import riwayat_pembayaran
 import topik_awam
 import playful_components as C
 import parent_report_page
@@ -468,7 +469,8 @@ def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None) -> str:
 
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
                 masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
-                les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None) -> bytes:
+                les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
+                riwayat=()) -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, banner paket belajar
@@ -500,6 +502,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + _blok_harian(data.harian)
         + harian_langganan_pages.kartu_orang_tua(data.langganan) + _kartu_kelas_ortu(data, tautan_paket)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan)
-        + _blok_guru(guru) + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
+        + _blok_guru(guru) + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
+        + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
     )
     return _dokumen(badan, ceria=True)

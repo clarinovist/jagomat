@@ -115,5 +115,8 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-perubahan-st > *, .ortu-cek-ulang-st > * {{ margin: 0; }}
 .ortu-perubahan-st ul {{ padding-left: {T.SP_5}; }}
 .ortu-catatan-guru-st {{ font-style: italic; overflow-wrap: anywhere; }}
+.ortu-riwayat-bayar-st {{ display: grid; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.ortu-riwayat-bayar-st li {{ display: flex; justify-content: space-between; align-items: center; gap: {T.SP_3};
+  padding-bottom: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; }}
 .ortu-fokus-st {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; color: {T.TEKS_JUDUL}; }}
 """

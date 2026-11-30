@@ -146,7 +146,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                les=les, selesai=_selesai_anak(kon, ctx, les, baca_saja),
                                catatan=_catatan_anak(ctx) if tautan else None,
                                pilihan_lain=not baca_saja,
-                               perkembangan=_perkembangan(kon, ctx, baca_saja))
+                               perkembangan=_perkembangan(kon, ctx, baca_saja),
+                               riwayat=_riwayat_bayar(kon, ctx, data))
 
 
 def laporan_lengkap_aktif() -> bool:
@@ -204,6 +205,14 @@ def _selesai_anak(kon, ctx: _Konteks, les, baca_saja: bool) -> Optional[dict]:
         import cek_ulang_http
         hasil["cek_ulang"] = cek_ulang_http.href_untuk(kon, ctx.id_akun, ctx.siswa_id)
     return hasil
+
+
+def _riwayat_bayar(kon, ctx: _Konteks, data) -> list:
+    """Pembayaran lunas milik (akun, anak) ini untuk kartu Riwayat pembayaran (baca-saja)."""
+    import pesanan_pages
+    import riwayat_pembayaran
+    return riwayat_pembayaran.kumpulkan(kon, ctx.id_akun, ctx.siswa_id,
+                                        data.status_pesanan == pesanan_pages.STATUS_SUDAH_DIBAYAR)
 
 
 def _les_anak(ctx: _Konteks):
