@@ -134,4 +134,7 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
   text-align: center; }}
 .ortu-tagihan-admin-st a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 a.ortu-lebar-st {{ width: 100%; box-sizing: border-box; }}
+.ortu-langgan-kecil-st p {{ font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
+.ortu-langgan-kecil-st .ortu-langgan-aksi-st {{ display: inline-block; min-height: {T.TARGET_SENTUH};
+  padding: {T.SP_2} 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 """

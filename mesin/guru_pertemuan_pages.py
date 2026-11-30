@@ -61,6 +61,10 @@ GAYA = f"""<style>
 .pertemuan-tombol-lunak-st {{ background: transparent; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA};
   border-radius: {T.RADIUS_KECIL}; padding: {T.SP_3} {T.SP_5}; font: inherit; font-weight: 600; cursor: pointer; }}
 .pertemuan-tautan-st {{ color: {T.AKSEN_TEAL_TUA}; }}
+.pertemuan-pratinjau-st {{ border: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; border-radius: {T.RADIUS_KECIL};
+  padding: {T.SP_3}; }}
+.pertemuan-pratinjau-st summary {{ font-weight: 600; cursor: pointer; }}
+.pertemuan-pratinjau-st p {{ margin: {T.SP_2} 0 0; }}
 .pertemuan-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 </style>"""
 
@@ -146,6 +150,10 @@ def _tombol_aksi(status: Optional[str]) -> str:
 
 
 COPY_TUGAS_JUDUL = "Tugas pertemuan {ke}"
+COPY_PRATINJAU_JUDUL = "Yang dilihat orang tua"
+COPY_PRATINJAU_ISI = ("Pratinjau dari isian tersimpan. Setelah Simpan dan kirim, orang tua melihat materi dan catatan "
+                      "untuk anaknya sendiri; nama anak lain dan catatan anak lain tidak ditampilkan ke mereka.")
+COPY_PRATINJAU_KOSONG = "Belum ada materi atau catatan yang tersimpan. Isi dulu, lalu simpan untuk melihat pratinjaunya."
 COPY_TUGAS_BANTU = ("Tugas dibuat saat Simpan dan kirim. Benar dan salah dinilai otomatis; "
                     "guru melihat coretan dan menandai soal yang perlu dibahas.")
 COPY_TENGGAT = "Tenggat otomatis: {waktu}"
@@ -201,11 +209,34 @@ def _form(tampilan: dict) -> str:
             f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
+def _pratinjau_orang_tua(tampilan: dict) -> str:
+    """Pratinjau "Yang dilihat orang tua" dari isian tersimpan (materi + catatan per anak); tanpa data anak lain.
+
+    Hanya teks yang sudah tersimpan di halaman ini (bukan isian yang belum disimpan); Mini menunjukkan materi kelompok
+    yang memang dibagikan ke semua orang tua kelompok.
+    """
+    catatan = tampilan["catatan"]
+    bagian = []
+    materi = catatan["materi"].strip()
+    if materi:
+        bagian.append(f'<p><strong>Materi yang dibahas:</strong> {_e(materi)}</p>')
+    if tampilan["jenis"] == JENIS_KELOMPOK and catatan["kelompok"].strip():
+        bagian.append(f'<p><strong>Materi kelompok:</strong> {_e(catatan["kelompok"])}</p>')
+    for anak in tampilan["anggota"]:
+        teks = anak["catatan"].strip()
+        if teks:
+            bagian.append(f'<p><strong>Catatan untuk orang tua {_e(anak["nama"])}:</strong> {_e(teks)}</p>')
+    if not bagian:
+        bagian.append(f'<p>{_e(COPY_PRATINJAU_KOSONG)}</p>')
+    return (f'<details class="pertemuan-pratinjau-st"><summary>{_e(COPY_PRATINJAU_JUDUL)}</summary>'
+            f'<p class="pertemuan-meta-st">{_e(COPY_PRATINJAU_ISI)}</p>{"".join(bagian)}</details>')
+
+
 def _badan_form(tampilan: dict) -> str:
     return ('<section class="pertemuan-kartu-st" aria-label="Catat kehadiran dan jurnal">'
             "<h2>Catat kehadiran dan jurnal</h2>"
             f'<p class="pertemuan-meta-st">Terakhir dicatat: {_e(_label_topik(tampilan))}</p>'
-            f"{_form(tampilan)}</section>")
+            f"{_form(tampilan)}{_pratinjau_orang_tua(tampilan)}</section>")
 
 
 def _baris_baca_saja(anak: dict) -> str:

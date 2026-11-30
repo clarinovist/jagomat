@@ -32,6 +32,7 @@ COPY_SR_NOMOR = "Nomor %d: %s"
 COPY_RUMAH_JUDUL = "Yang bisa dilakukan di rumah"
 COPY_REKOM_JUDUL = "Rekomendasi pendampingan"
 COPY_CETAK = "Cetak / simpan PDF"
+COPY_ULANG_CEK = "Ulangi cek kemampuan setelah sekitar 1 bulan untuk melihat perkembangannya."
 NOSCRIPT_SEMBUNYI_CETAK = "<noscript><style>.ortu-peta-cetak-baris-st{display:none}</style></noscript>"
 
 # Satu kalimat tetap per kategori skor (nilai `cek_gratis_skor.KATEGORI`); tanpa nama anak dan tanpa kata Guru.
@@ -151,6 +152,7 @@ def blok_peta_v2(peta: dict) -> str:
         + _bagian_peta(isi) + _bagian_detail(isi) + v1._bagian_latih(isi["perlu_dilatih"])
         + v1._bagian_kuat(isi["kuat"]) + _bagian_urutan(isi["perlu_dilatih"]) + _bagian_cara(isi)
         + _bagian_rumah(isi) + _bagian_rekomendasi(isi["kategori"])
+        + f'<p class="ortu-catatan-st">{v1._e(COPY_ULANG_CEK)}</p>'
         + v1._catatan_bila_guru(peta, oleh_sistem)
     )
     return (f'<section class="ortu-kartu-st ortu-peta-st ortu-peta-v2-st" id="{v1.ID_BLOK}">'

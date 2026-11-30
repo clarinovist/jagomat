@@ -288,11 +288,13 @@ def _kartu_pilih_jadwal(pilihan: Sequence, token_untuk: TokenUntuk, html_tambaha
     """Kartu 'Pilih jadwal kelas' untuk Mini aktif yang belum ditempatkan (butir QA #4); kosong = tanpa kartu.
 
     Bila semua kelompok penuh, kartu tetap tampil dengan kabar penuh. `tunggu` (F2c) menambah tombol daftar tunggu per
-    kelompok penuh; None = tanpa tombol. `html_tambahan` = titik sambung tanpa tombol.
+    kelompok penuh; None = tanpa tombol. `html_tambahan` = titik sambung tanpa tombol. Kelompok berlabel "cocok" naik ke
+    atas (urutan relatif selain itu tetap; mockup 30 Nov 2026).
     """
     if not pilihan:
         return ""
-    daftar = "".join(_form_pilih_jadwal(x, token_untuk, tunggu, cocok) for x in pilihan)
+    urut = sorted(pilihan, key=lambda x: 0 if x.kelompok_id in cocok else 1)
+    daftar = "".join(_form_pilih_jadwal(x, token_untuk, tunggu, cocok) for x in urut)
     kabar = _p(COPY_SEMUA_PENUH, "lg-kecil") if all(x.penuh for x in pilihan) else ""
     pindah = _p(COPY_TUNGGU_PINDAH, "lg-kecil") if tunggu is not None and tunggu.saya is not None else ""
     return _kartu(langkah.penanda_langkah(langkah.JADWAL)

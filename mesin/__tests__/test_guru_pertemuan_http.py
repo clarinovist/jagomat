@@ -239,6 +239,19 @@ def test_halaman_form_tidak_memuat_id_mentah(server, jadwal):
     assert POLA_ID_MENTAH.search(isi) is None
 
 
+def test_pratinjau_yang_dilihat_orang_tua_dari_isian_tersimpan(server, jadwal):
+    isi = _halaman(server, jadwal["mini_a1"])
+    data = _form_dari_halaman(isi)
+    handle = sorted(set(POLA_HANDLE.findall(isi)))[0]
+    data.update({"aksi": "draf", "materi": "Membandingkan bilangan", "catatan_kelompok": "Materi kelompok pecahan",
+                 "catatan_" + handle: "Raka sudah berani menghitung dulu."})
+    assert _kirim(server, jadwal["mini_a1"], data)[0] == 303
+    isi = _halaman(server, jadwal["mini_a1"])
+    assert "Yang dilihat orang tua" in isi
+    assert "Membandingkan bilangan" in isi and "Materi kelompok pecahan" in isi
+    assert "Raka sudah berani menghitung dulu." in isi
+
+
 def test_prefill_menampilkan_catatan_terkini(server, jadwal):
     isi = _halaman(server, jadwal["mini_a1"])
     kode, _i, _t = _kirim(server, jadwal["mini_a1"], _form_dari_halaman(isi, status="izin"))

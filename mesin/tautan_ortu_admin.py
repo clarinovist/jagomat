@@ -2,8 +2,8 @@
 
 Hanya admin (`admin_http._principal_admin`). Form wajib membawa token terikat aksi dan anak (`form_token`),
 konfirmasi eksplisit, dan lolos CSRF same-origin dari `admin_security.baca_form`. Tautan baru ditampilkan sekali
-di respons privat (tanpa cache) untuk diteruskan ke orang tua; token tidak pernah masuk log. Belum ada tombol di
-halaman admin: `form_putar` disediakan untuk dipasang nanti.
+di respons privat (tanpa cache) untuk diteruskan ke orang tua; token tidak pernah masuk log. Tombol dipasang di
+detail siswa `/admin?section=siswa&id=` lewat `kartu_putar`.
 """
 
 from __future__ import annotations
@@ -43,6 +43,13 @@ _GALAT_LAYANAN = (tok.KunciTidakAda, sqlite3.Error, OSError)
 
 def _aksi(siswa_id: int) -> str:
     return f"tautan-ortu:putar:{siswa_id}"
+
+
+def kartu_putar(principal, sesi, siswa_id: int) -> str:
+    """Kartu "Tautan orang tua" untuk halaman admin (detail siswa): penjelasan + form putar."""
+    return ('<section class="admin-kartu"><h2>Tautan orang tua</h2>'
+            '<p class="admin-meta">Satu tautan pribadi per anak. Putar mematikan tautan lama; bagikan tautan baru '
+            'hanya ke orang tua anak ini.</p>%s</section>' % form_putar(principal, sesi, siswa_id))
 
 
 def form_putar(principal, sesi, siswa_id: int) -> str:

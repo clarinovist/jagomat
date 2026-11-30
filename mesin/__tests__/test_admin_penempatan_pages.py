@@ -32,6 +32,7 @@ def _kasus(**ubah) -> dict:
 def _vm(**ubah) -> dict:
     vm = {"stat": {"total": 0, "otomatis": 0, "persen": 0, "antrean": 0, "ganti": 0},
           "cari": {"q": "", "hasil": []}, "kasus": [], "ganti_paket": None,
+          "murid_baru": {"bulan": "November", "jumlah": 0, "baris": []},
           "log": {"asal": "semua", "baris": [], "tampil": 0, "jumlah": 0}}
     vm.update(ubah)
     return vm
@@ -210,3 +211,19 @@ def test_kartu_persen_nol_tanpa_bagi_nol():
 def test_halaman_tanpa_pola_nomor_wa():
     html = pages.halaman(_vm(cari={"q": "2290", "hasil": [_murid(token_kode=TOKEN)]}))
     assert not re.search(r"\b0\d{9,12}\b|\+62|628\d{6,}", html)
+
+
+def test_kartu_murid_baru_bulan_ini_tampil():
+    html = pages.halaman(_vm(murid_baru={
+        "bulan": "November", "jumlah": 1,
+        "baris": [{"nama": "Raka", "kode": "JM-K7P-4QX", "paket": "Private", "jadwal": "Belum berjadwal"}]}))
+    assert "Murid baru November, sudah bayar kelas" in html
+    assert "JM-K7P-4QX" in html and "Belum berjadwal" in html
+
+
+def test_tombol_kirim_pilihan_jam_penuh_lewat_wa():
+    kasus = _kasus(wa_pilihan="https://wa.me/6281234567890?text=Halo")
+    html = pages.halaman(_vm(kasus=[kasus]))
+    assert "Kirim pilihan ke orang tua lewat WhatsApp" in html
+    assert 'href="https://wa.me/6281234567890?text=Halo"' in html
+    assert 'target="_blank"' in html and 'rel="noopener noreferrer"' in html

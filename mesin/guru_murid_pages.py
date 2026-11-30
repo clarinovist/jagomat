@@ -219,10 +219,21 @@ def _kepala(p) -> str:
             % (_e(p["nama"][:1].upper()), _e(p["nama"]), meta, _tombol_masuk(p.get("masuk"))))
 
 
-def halaman_profil(ident, p: Mapping, menu_html: str = "", *, laporan_aktif: bool = False) -> bytes:
+def _bagian_tautan_ortu(tautan: str) -> str:
+    """Blok "Kirim ulang tautan orang tua" (tautan yang sama, tanpa putar); kosong bila tidak berhak."""
+    if not tautan:
+        return ""
+    return ('<section class="mg-kartu"><h2>Kirim ulang tautan orang tua</h2>'
+            '<p class="mg-meta">Tautan pribadi anak ini; tautan yang sama, tidak diputar. Kirim hanya ke orang tua '
+            'anak ini.</p><p><a class="mg-tautan" href="%s">%s</a></p></section>' % (_e(tautan), _e(tautan)))
+
+
+def halaman_profil(ident, p: Mapping, menu_html: str = "", *, laporan_aktif: bool = False,
+                   tautan_ortu: str = "") -> bytes:
     isi = (_kepala(p) + '<div class="mg-dua">' + _bagian_peta(p["peta"], p["order_id"], laporan_aktif) + _bagian_tugas(
         p["tugas"], p.get("diperiksa", frozenset())) + _bagian_urutan(p["peta"]) + _bagian_titik(p["titik"])
-        + _bagian_harian(p["harian"]) + '</div><p><a class="mg-tautan" href="%s">Semua murid saya</a></p>' % RUTE)
+        + _bagian_harian(p["harian"]) + '</div>' + _bagian_tautan_ortu(tautan_ortu)
+        + '<p><a class="mg-tautan" href="%s">Semua murid saya</a></p>' % RUTE)
     return _bungkus_tanpa_judul(p["nama"], isi, ident, menu_html)
 
 

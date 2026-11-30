@@ -32,8 +32,11 @@ DOMAIN_TOKEN = b"guru-usul-pindah-v1:"
 BATAS_FORM = 2048
 
 
-def rincian(persen: int, rata: int) -> str:
-    return "%s (benar tugas %d%%, rata-rata kelompok %d%%)" % (AWALAN, persen, rata)
+def rincian(persen: int, rata: int, tujuan: Optional[str] = None, sisa: Optional[int] = None) -> str:
+    teks = "%s (benar tugas %d%%, rata-rata kelompok %d%%)" % (AWALAN, persen, rata)
+    if tujuan and sisa is not None:
+        teks += "; saran kelompok tujuan: %s (sisa %d kursi)" % (tujuan, int(sisa))
+    return teks
 
 
 def adalah_usul(minta: dict) -> bool:
@@ -56,6 +59,19 @@ def _token(principal, penangan, kelompok_id: str) -> str:
     return form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=kelompok_id)
 
 
+def _tujuan_pilihan(guru_id: str, kelompok_id: str, kini: str) -> List[dict]:
+    """Kelompok guru lain yang masih punya kursi (calon kelompok tujuan), urut nama; galat baca = []."""
+    kelas = jadwal_http._baca_admin(lambda kon: baca.daftar_kelas(kon, guru_id, kini), [])
+    return [k for k in kelas if k["id"] != kelompok_id and int(k["kuota"]) > int(k["terisi"])]
+
+
+def _pilih_tujuan(pilihan: List[dict], tujuan: str) -> Optional[dict]:
+    """Baris kelompok tujuan dari daftar yang dihitung server; None bila kosong/tidak ada di daftar."""
+    if not tujuan:
+        return None
+    return next((k for k in pilihan if k["id"] == tujuan), None)
+
+
 def bagian_detail(penangan, principal, kelompok_id: str, baris: List[dict]) -> str:
     """Kotak "jauh di depan" + tombol usul per anak di detail Mini Class; '' bila tidak ada."""
     jauh = tabel.jauh_di_depan(baris)
@@ -63,6 +79,14 @@ def bagian_detail(penangan, principal, kelompok_id: str, baris: List[dict]) -> s
         return ""
     sudah = order_diusulkan()
     token = html.escape(_token(principal, penangan, kelompok_id), quote=True)
+    kini = jadwal_http._kini()
+    pilihan = _tujuan_pilihan(principal.id_akun, kelompok_id, kini)
+    opsi = "".join('<option value="%s">%s · sisa %d kursi</option>'
+                   % (html.escape(k["id"], quote=True), html.escape(k["nama"]), int(k["kuota"]) - int(k["terisi"]))
+                   for k in pilihan)
+    select = ('<label for="usul-tujuan">Saran kelompok tujuan (boleh kosong)</label>'
+              f'<select id="usul-tujuan" name="tujuan"><option value="">Tanpa saran kelompok</option>{opsi}</select>'
+              ) if pilihan else ""
     kotak = []
     for b in jauh:
         teks = ("%s sudah jauh di depan kelompok: %d%% benar tugas, rata-rata kelompok %d%%. Admin yang mengatur pindahnya "
@@ -71,9 +95,10 @@ def bagian_detail(penangan, principal, kelompok_id: str, baris: List[dict]) -> s
             aksi = '<p class="jadwal-meta-st">Sudah diusulkan ke admin.</p>'
         else:
             aksi = ('<form method="post" action="/guru/kelas/%s%s"><input type="hidden" name="token" value="%s">'
-                    '<input type="hidden" name="anak" value="%s"><button class="jadwal-tombol-st" type="submit">'
+                    '<input type="hidden" name="anak" value="%s">%s<button class="jadwal-tombol-st" type="submit">'
                     'Usulkan pindah ke admin</button></form>'
-                    % (html.escape(kelompok_id), SUFIKS, token, html.escape(_handle(principal, kelompok_id, b["order_id"]))))
+                    % (html.escape(kelompok_id), SUFIKS, token, html.escape(_handle(principal, kelompok_id, b["order_id"])),
+                       select))
         kotak.append('<div class="jadwal-usul-st"><p>%s</p>%s</div>' % (html.escape(teks), aksi))
     return "".join(kotak)
 
@@ -111,9 +136,10 @@ def _form(penangan) -> Optional[dict]:
                                          strict_parsing=bool(tubuh), max_num_fields=3)
     except (UnicodeDecodeError, ValueError):
         return None
-    if set(pasangan) != {"token", "anak"} or any(len(v) != 1 for v in pasangan.values()):
+    if set(pasangan) not in ({"token", "anak"}, {"token", "anak", "tujuan"}) or any(len(v) != 1 for v in pasangan.values()):
         return None
-    return {k: v[0] for k, v in pasangan.items()}
+    return {"token": pasangan["token"][0], "anak": pasangan["anak"][0],
+            "tujuan": (pasangan.get("tujuan") or [""])[0]}
 
 
 def tangani_post(penangan, jalur: str) -> bool:
@@ -147,8 +173,16 @@ def tangani_post(penangan, jalur: str) -> bool:
     if not cocok:
         penangan._tolak_isian()
         return True
+    pilihan = _tujuan_pilihan(principal.id_akun, kelompok_id, kini)
+    tujuan = _pilih_tujuan(pilihan, data["tujuan"])
+    if data["tujuan"] and tujuan is None:
+        penangan._tolak_isian()
+        return True
+    sisa = None if tujuan is None else int(tujuan["kuota"]) - int(tujuan["terisi"])
     try:
-        oto.catat_minta_admin(cocok[0]["order_id"], JENIS, rincian(cocok[0]["persen"], cocok[0]["rata"]), kini)
+        oto.catat_minta_admin(cocok[0]["order_id"], JENIS,
+                              rincian(cocok[0]["persen"], cocok[0]["rata"], None if tujuan is None else tujuan["nama"], sisa),
+                              kini)
     except Exception as galat:  # noqa: BLE001 - layanan belum siap; tanpa tulis sebagian
         _log.warning("usul pindah gagal dicatat: %s", type(galat).__name__)
         penangan._tolak_isian(503)
