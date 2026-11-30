@@ -252,7 +252,7 @@ def _badan_baca_saja(tampilan: dict) -> str:
             f'<p class="pertemuan-meta-st">Topik: {_e(_label_topik(tampilan))}</p>{daftar}</section>')
 
 
-def halaman_pertemuan(ident, tampilan: dict) -> bytes:
+def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "") -> bytes:
     """Halaman form bila `aksi_form` ada; selain itu halaman baca-saja tanpa form dan tanpa token."""
     badan = _badan_form(tampilan) if tampilan["aksi_form"] is not None else _badan_baca_saja(tampilan)
     isi = ('<main aria-labelledby="judul-pertemuan" class="pertemuan-st">'
@@ -262,4 +262,6 @@ def halaman_pertemuan(ident, tampilan: dict) -> bytes:
            f' · {int(tampilan["menit"])} menit</p></header>'
            f'{_banner(tampilan["pesan"])}{badan}'
            f'<p><a class="pertemuan-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
+    if menu_html:
+        isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
     return _halaman_stitch("Catat pertemuan", GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)

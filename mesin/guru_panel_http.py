@@ -53,11 +53,23 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0) -> List[dict
     return item
 
 
-def menu_halaman(aktif_href: str) -> str:
-    """HTML menu samping untuk halaman guru lain; '' bila Panel Guru mati (tata letak lama tetap)."""
+def _lencana(principal, gerbang: dict) -> tuple:
+    """(catatan belum diisi, antrean periksa) untuk lencana menu; pembaca gagal-diam jadi 0."""
+    kini, guru_id = _kini(), principal.id_akun
+    catatan = len(baca.catatan_belum_diisi(guru_id, kini))
+    periksa = len(baca.antrean_periksa(guru_id, kini)) if gerbang["tugas"] else 0
+    return catatan, periksa
+
+
+def menu_halaman(aktif_href: str, principal=None) -> str:
+    """HTML menu samping untuk halaman guru lain; '' bila Panel Guru mati (tata letak lama tetap).
+
+    Dengan `principal` (guru dari sesi), menu memuat lencana hitungan seperti beranda."""
     if not aktif():
         return ""
-    return halaman.menu_dengan_gaya(aktif_href, item_menu(_gerbang()))
+    gerbang = _gerbang()
+    catatan, periksa = _lencana(principal, gerbang) if principal is not None else (0, 0)
+    return halaman.menu_dengan_gaya(aktif_href, item_menu(gerbang, catatan=catatan, periksa=periksa))
 
 
 def _tautan_masuk(s: dict, guru_id: str) -> Optional[str]:

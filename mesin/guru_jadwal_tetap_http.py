@@ -175,7 +175,9 @@ def _kirim_halaman(penangan, principal, tersimpan: bool, senin: date, hari_ini: 
         "izin": ketersediaan.bagian_izin(izin),
         "pengajuan": ketersediaan.bagian_pengajuan(izin, keadaan["usulan"], izin_galat),
     }
-    penangan._kirim_privat(halaman.halaman_tetap(jadwal_http._ident(principal), tampilan, bagian))
+    import guru_panel_http
+    penangan._kirim_privat(halaman.halaman_tetap(jadwal_http._ident(principal), tampilan, bagian,
+                                                 guru_panel_http.menu_halaman(halaman.RUTE, principal)))
 
 
 # --- baca form (POST) -------------------------------------------------------------------------

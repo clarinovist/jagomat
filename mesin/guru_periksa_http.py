@@ -108,6 +108,12 @@ def _detail_milik(principal, sesi_id: int, kini: str) -> Optional[dict]:
 
 # --- GET -------------------------------------------------------------------------------------------
 
+def _menu(principal) -> str:
+    """Menu samping Panel Guru ('' bila sakelar mati: halaman lama byte-sama)."""
+    import guru_panel_http
+    return guru_panel_http.menu_halaman("/guru/periksa", principal)
+
+
 def _kirim_antrean(penangan, principal, kini: str) -> None:
     try:
         daftar = baca.antrean(principal.id_akun, kini)
@@ -115,7 +121,8 @@ def _kirim_antrean(penangan, principal, kini: str) -> None:
         _log.warning("antrean periksa tidak terbaca")
         _kirim_tolak(penangan, 503, "Antrean periksa", TEKS_GALAT_BACA)
         return
-    penangan._kirim_privat(halaman.halaman_antrean(jadwal_http._ident(principal), daftar))
+    penangan._kirim_privat(halaman.halaman_antrean(jadwal_http._ident(principal), daftar,
+                                                   menu_html=_menu(principal)))
 
 
 _POLA_LAMPIRAN = re.compile(r"/guru/periksa/([1-9][0-9]{0,17})/lampiran/([1-9][0-9]{0,17})")
@@ -164,7 +171,8 @@ def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
         "token": _buat_token(principal, penangan, sesi_id) if detail["selesai"] else None,
     }
     penangan._kirim_privat(halaman.halaman_detail(jadwal_http._ident(principal), tampilan,
-                                                  TEKS_PESAN.get(_pesan_get(penangan.path) or "")))
+                                                  TEKS_PESAN.get(_pesan_get(penangan.path) or ""),
+                                                  _menu(principal)))
 
 
 # --- POST: urutan tiap langkah gagal = berhenti tanpa tulis --------------------------------------

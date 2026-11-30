@@ -102,7 +102,7 @@ def _bungkus_tanpa_judul(judul: str, isi: str, ident, menu_html: str) -> bytes:
     return _halaman_stitch(judul, GAYA + badan, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
 
 
-def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping) -> bytes:
+def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping, menu_html: str = "") -> bytes:
     if not murid:
         isi = '<section class="mg-kartu"><p class="mg-meta">Belum ada murid aktif yang ditempatkan ke Anda.</p></section>'
     else:
@@ -112,6 +112,8 @@ def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping) -> bytes
             _e(NAMA_PAKET.get(m["paket"], m["paket"]) + (" (%s)" % m["nama_kelompok"] if m.get("nama_kelompok") else "")))
             for m in murid)
         isi = '<section class="mg-kartu"><h2>Murid aktif</h2><ul class="mg-daftar">%s</ul></section>' % baris
+    if menu_html:
+        return _bungkus_tanpa_judul("Murid saya", '<header><h1>Murid saya</h1></header>%s' % isi, ident, menu_html)
     return _bungkus("Murid saya", isi, ident)
 
 

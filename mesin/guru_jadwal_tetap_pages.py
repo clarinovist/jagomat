@@ -207,7 +207,7 @@ def _isi_utama(tampilan: dict, bagian: Mapping[str, str]) -> str:
     return f'<div class="kt-dua">{bagian.get("pekan", "")}<div class="kt-kolom">{kolom}</div></div>'
 
 
-def halaman_tetap(ident, tampilan: dict, bagian: Optional[Mapping[str, str]] = None) -> bytes:
+def halaman_tetap(ident, tampilan: dict, bagian: Optional[Mapping[str, str]] = None, menu_html: str = "") -> bytes:
     """Ketersediaan minggu, jadwal tetap + form perubahan, izin, dan pengajuan (lihat docstring modul)."""
     bagian = bagian or {}
     isi = ('<main aria-labelledby="judul-jadwal-tetap" class="jt-st">'
@@ -217,5 +217,7 @@ def halaman_tetap(ident, tampilan: dict, bagian: Optional[Mapping[str, str]] = N
            f"{_kabar_tersimpan(tampilan['tersimpan'])}"
            f"{_isi_utama(tampilan, bagian)}"
            f'<p><a class="jt-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
+    if menu_html:
+        isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
     return _halaman_stitch(COPY_JUDUL, GAYA + bagian.get("gaya", "") + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS,
                            privat=True)

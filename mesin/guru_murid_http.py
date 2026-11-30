@@ -43,9 +43,9 @@ def _panel_aktif() -> bool:
     return guru_panel_http.aktif()
 
 
-def _menu(aktif_href: str) -> str:
+def _menu(aktif_href: str, principal=None) -> str:
     import guru_panel_http
-    return guru_panel_http.menu_halaman(aktif_href)
+    return guru_panel_http.menu_halaman(aktif_href, principal)
 
 
 def _halaman_laporan(ident, murid: dict) -> bytes:
@@ -94,7 +94,8 @@ def tangani_get(penangan, jalur: str) -> bool:
         with js.buka(admin_store.BAWAAN) as kon:
             if jalur == halaman.RUTE:
                 murid = baca.murid_saya(kon, principal.id_akun, kini)
-                isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid))
+                isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid),
+                                             _menu("/guru/murid", principal))
             else:
                 sisa = jalur[len(PREFIX):]
                 order_id, laporan = (sisa[:-len(AKHIRAN_LAPORAN)], True) if sisa.endswith(AKHIRAN_LAPORAN) else (sisa, False)
@@ -107,7 +108,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                     penangan._kirim_privat(isi, skrip_cetak=SKRIP_CETAK.encode() in isi)
                     return True
                 isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),
-                                             _menu("/guru/murid"), laporan_aktif=_panel_aktif(),
+                                             _menu("/guru/murid", principal), laporan_aktif=_panel_aktif(),
                                              tautan_ortu=_tautan_orang_tua(principal, murid))
     except _GALAT as galat:
         _log.warning("profil murid guru tidak terbaca: %s", type(galat).__name__)

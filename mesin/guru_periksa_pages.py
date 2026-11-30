@@ -84,7 +84,7 @@ def _baris_antrean(item: dict) -> str:
             f"{_e(pertemuan)} · {_e(skor)}</li>")
 
 
-def halaman_antrean(ident, daftar: list, pesan: Optional[str] = None) -> bytes:
+def halaman_antrean(ident, daftar: list, pesan: Optional[str] = None, menu_html: str = "") -> bytes:
     """Antrean periksa. `daftar` kosong = copy kosong; `pesan` banner tambahan (kode tetap dari pemanggil)."""
     if daftar:
         isi_daftar = f'<ol class="periksa-daftar-st">{"".join(_baris_antrean(i) for i in daftar)}</ol>'
@@ -92,15 +92,17 @@ def halaman_antrean(ident, daftar: list, pesan: Optional[str] = None) -> bytes:
         isi_daftar = f'<p class="periksa-meta-st">{_e(COPY_ANTREAN_KOSONG)}</p>'
     badan = (f'<section class="periksa-kartu-st" aria-label="Antrean periksa">'
              f"<h2>Antrean periksa {len(daftar)}</h2>{isi_daftar}</section>")
-    return _bungkus(JUDUL_ANTREAN, ident, pesan, badan)
+    return _bungkus(JUDUL_ANTREAN, ident, pesan, badan, menu_html)
 
 
-def _bungkus(judul: str, ident, pesan: Optional[str], badan: str) -> bytes:
+def _bungkus(judul: str, ident, pesan: Optional[str], badan: str, menu_html: str = "") -> bytes:
     isi = ('<main aria-labelledby="judul-periksa" class="periksa-st">'
            '<header><p class="periksa-alis-st">RUANG GURU</p>'
            f'<h1 id="judul-periksa">{_e(judul)}</h1></header>'
            f"{_banner(pesan)}{badan}"
            f'<p><a class="periksa-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
+    if menu_html:
+        isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
     return _halaman_stitch(judul, GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
 
 
@@ -181,7 +183,7 @@ def _judul_detail(tampilan: dict) -> str:
     return "Periksa tugas · " + tampilan["nama"]
 
 
-def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None) -> bytes:
+def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None, menu_html: str = "") -> bytes:
     """Halaman satu tugas. `token` None atau anak belum selesai = baca-saja tanpa form dan tanpa token."""
     aktif = tampilan["token"] is not None and tampilan["selesai"]
     pertemuan = (COPY_PERTEMUAN.format(ke=int(tampilan["pertemuan_ke"])) if tampilan["pertemuan_ke"]
@@ -193,4 +195,4 @@ def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None) -> bytes:
              f'<section aria-label="Soal dan penilaian">{_form(tampilan, aktif)}'
              f'{_lampiran_html(tampilan)}</section>'
              f'<p><a class="periksa-tautan-st" href="{RUTE_PERIKSA}">{_e(COPY_KEMBALI_ANTREAN)}</a></p>')
-    return _bungkus(_judul_detail(tampilan), ident, pesan, badan)
+    return _bungkus(_judul_detail(tampilan), ident, pesan, badan, menu_html)

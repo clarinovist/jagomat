@@ -205,7 +205,7 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     import guru_usul_pindah
     usul = guru_usul_pindah.bagian_detail(penangan, principal, kelompok_id, baris)
     return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul),
-            guru_panel_http.menu_halaman("/guru/kelas"))
+            guru_panel_http.menu_halaman("/guru/kelas", principal))
 
 
 def _boleh_isi(sesi: dict, kini: str) -> bool:
