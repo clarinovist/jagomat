@@ -80,7 +80,8 @@ def _get(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     try:
         atur = pl.semua()
-        token = jah.bentuk_token(penangan, principal, AKSI_SIMPAN, {"target_id": "pengaturan"})
+        token = jah.bentuk_token(penangan, principal, AKSI_SIMPAN,
+                                 {"target_id": "pengaturan", "target_revisi": pl.revisi()})
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     _kirim(penangan, principal, halaman(atur, token))
@@ -110,15 +111,24 @@ def _periksa_harga_harian(data) -> None:
     harga_validasi.validasi_harga_harian(kandidat, _harga_kelas_aktif())
 
 
+def _wajib_revisi_sama(revisi_form: int, revisi_kini: int) -> None:
+    """Form dibuka pada revisi lain dari keadaan sekarang = KonflikOperasi (409, tanpa tulis)."""
+    if revisi_form != revisi_kini:
+        raise admin_store.KonflikOperasi("pengaturan les berubah sejak form dibuka")
+
+
 def _simpan(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_SIMPAN, maks=len(pl.DEFINISI) + 2)
-    if tinjauan["data"].get("target_id") != "pengaturan":
+    revisi_form = tinjauan["data"].get("target_revisi")
+    if tinjauan["data"].get("target_id") != "pengaturan" or type(revisi_form) is not int:
         raise PermissionError("Tinjauan tidak cocok.")
     aksi.wajib_field(data, frozenset(pl.DEFINISI))
+    _wajib_revisi_sama(revisi_form, pl.revisi())     # form usang ditolak sebelum validasi apa pun
     _periksa_harga_harian(data)
     try:
         with database.buka() as kon:
             kon.execute("BEGIN IMMEDIATE")
+            _wajib_revisi_sama(revisi_form, pl.revisi(kon))   # ulang di dalam transaksi tulis: tidak ada penyimpanan di sela
             pl.simpan(kon, data, principal.id_akun, alur.waktu_sekarang())
     except _GALAT_LAYANAN as galat:
         raise OSError("pengaturan les tidak bisa ditulis") from galat

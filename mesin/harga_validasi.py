@@ -113,6 +113,15 @@ def validasi_harga(kode, rupiah, harga_lain):
     periksa_batas_atas(entri)
 
 
+def periksa_hubungan_paket_harian(kandidat):
+    """Penjaga salah ketik: tahunan harus lebih mahal dari bulanan, tetapi tidak lebih mahal dari 12 kali bulanan."""
+    bulanan, tahunan = kandidat[harian.PAKET_BULANAN], kandidat[harian.PAKET_TAHUNAN]
+    maks = bulanan * harian.PAKET[harian.PAKET_TAHUNAN].bulan
+    if not bulanan < tahunan <= maks:
+        raise ValueError("harga tahunan harus lebih besar dari bulanan dan tidak lebih dari %d bulan harga bulanan"
+                         % harian.PAKET[harian.PAKET_TAHUNAN].bulan)
+
+
 def validasi_harga_harian(kandidat, harga_kelas):
     """Harga Latihan Harian kandidat (kode paket -> rupiah) terhadap harga kelas dan Peta aktif; ValueError berbahasa Indonesia.
 
@@ -126,6 +135,7 @@ def validasi_harga_harian(kandidat, harga_kelas):
         periksa_tipe(rupiah)
         periksa_rentang(rupiah)
         periksa_kelipatan(rupiah)
+    periksa_hubungan_paket_harian(kandidat)
     harga = {kode: harga_kelas[kode] for kode in KODE_PRODUK}
     entri = nominal_per_modul(harga, kandidat)
     periksa_pita(entri)

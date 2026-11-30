@@ -95,10 +95,11 @@ def siap(kidup):  # noqa: F811
     return kidup
 
 
-def _token(cookie, target="pengaturan"):
+def _token(cookie, target="pengaturan", revisi=None):
     akun = auth.cari_akun(AKUN_ADMIN[0])
+    isi = {"target_id": target, "target_revisi": pl.revisi() if revisi is None else revisi}
     return {"csrf": admin_http._csrf(akun, cookie),
-            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", {"target_id": target})}
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi)}
 
 
 def _jumlah():

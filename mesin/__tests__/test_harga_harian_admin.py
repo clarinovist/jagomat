@@ -318,7 +318,6 @@ def test_harga_awal_harian_lolos_validasi_harian():
     ({"bulanan": 39_000, "tahunan": 251_000}, "beririsan"),     # sama dengan Mini 8 pertemuan setelah potongan Peta
     ({"bulanan": 39_000, "tahunan": 300_000}, "beririsan"),     # sama dengan Mini
     ({"bulanan": 49_000, "tahunan": 299_000}, "beririsan"),     # sama dengan Peta
-    ({"bulanan": 39_000, "tahunan": 39_000}, "beririsan"),      # dua paket harian sama
     ({"bulanan": 39_500, "tahunan": 299_000}, "kelipatan"),
     ({"bulanan": 9_000, "tahunan": 299_000}, "rentang"),
     ({"bulanan": 39_000.0, "tahunan": 299_000}, "bilangan bulat"),
@@ -333,7 +332,7 @@ def test_validasi_harga_harian_menolak(harian, pola):
 
 def test_harga_harian_tertinggi_masih_di_bawah_batas_bersama_kode_unik():
     assert harga_aturan.HARGA_MAKS + harga_aturan.KODE_MAKS <= harga_aturan.BATAS_RUPIAH
-    assert hv.validasi_harga_harian({"bulanan": 39_000, "tahunan": harga_aturan.HARGA_MAKS}, LAIN) is None
+    assert hv.validasi_harga_harian({"bulanan": 800_000, "tahunan": harga_aturan.HARGA_MAKS}, LAIN) is None
 
 
 def test_harga_kelas_diperiksa_terhadap_harga_harian_yang_berlaku(db):
@@ -365,10 +364,11 @@ def siap(kidup):  # noqa: F811
     return kidup
 
 
-def _token(cookie, target="pengaturan"):
+def _token(cookie, target="pengaturan", revisi=None):
     akun = auth.cari_akun(AKUN_ADMIN[0])
+    isi = {"target_id": target, "target_revisi": pl.revisi() if revisi is None else revisi}
     return {"csrf": admin_http._csrf(akun, cookie),
-            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", {"target_id": target})}
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi)}
 
 
 def _jumlah():
@@ -418,3 +418,62 @@ def test_bukan_admin_tidak_bisa_mengubah_harga_harian(siap):
     acuan = minta_mentah(siap, "/admin/tidak-ada-sama-sekali", siap.a.akun)
     kode, isi, _ = minta_mentah(siap, RUTE, siap.a.akun)
     assert (kode, isi) == (acuan[0], acuan[1]) and _jumlah() == 0
+
+
+# --- perbaikan temuan security-review 30 Nov 2026 -----------------------------------------------------------
+
+def test_form_usang_tidak_menimpa_penyimpanan_lain(siap):
+    """Admin A membuka form; admin B menyimpan harga baru; simpan A (form lama) harus ditolak 409 tanpa menimpa."""
+    cookie = login_admin(siap)
+    usang = _token(cookie)                                              # form A dibuka pada revisi 0
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(harga_harian_bulanan="55000")})
+    assert kode == 303 and pl.semua()["harga_harian_bulanan"] == 55_000
+    sebelum = _jumlah()
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**usang, **_isian(wa_antrean_aktif="0")})   # A mengubah hal lain
+    assert kode == 409
+    assert pl.semua()["harga_harian_bulanan"] == 55_000 and pl.semua()["wa_antrean_aktif"] is True and _jumlah() == sebelum
+
+
+def test_form_dengan_revisi_terkini_tetap_bisa_disimpan_berturut_turut(siap):
+    cookie = login_admin(siap)
+    for harga in ("45000", "46000", "47000"):
+        kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(harga_harian_bulanan=harga)})
+        assert kode == 303
+    assert pl.semua()["harga_harian_bulanan"] == 47_000
+
+
+def test_tinjauan_tanpa_revisi_atau_revisi_bukan_bilangan_ditolak_tanpa_tulis(siap):
+    cookie = login_admin(siap)
+    akun = auth.cari_akun(AKUN_ADMIN[0])
+    for isi in ({"target_id": "pengaturan"}, {"target_id": "pengaturan", "target_revisi": "0"}):
+        token = {"csrf": admin_http._csrf(akun, cookie),
+                 "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi)}
+        kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**token, **_isian(harga_harian_bulanan="45000")})
+        assert kode in (400, 403), isi
+    assert _jumlah() == 0 and h.paket_berlaku()["bulanan"].rupiah == 39_000
+
+
+def test_revisi_pengaturan_naik_tiap_penyimpanan_dan_nol_bila_belum_ada(db):
+    assert pl.revisi() == 0
+    _atur(db, harga_harian_bulanan="45000")
+    satu = pl.revisi()
+    assert satu >= 1
+    _atur(db, harga_harian_bulanan="45000")           # tanpa perubahan: tidak menulis, revisi tetap
+    assert pl.revisi() == satu
+    _atur(db, harga_harian_bulanan="46000")
+    assert pl.revisi() > satu
+
+
+@pytest.mark.parametrize("harian", [
+    {"bulanan": 9_000_000, "tahunan": 299_000},      # salah ketik: bulanan jauh di atas tahunan
+    {"bulanan": 39_000, "tahunan": 39_000},          # sama
+    {"bulanan": 39_000, "tahunan": 30_000},          # tahunan lebih murah dari satu bulan
+    {"bulanan": 39_000, "tahunan": 470_000},         # lebih dari 12 bulan harga bulanan (468.000)
+])
+def test_hubungan_harga_bulanan_tahunan_masuk_akal(harian):
+    with pytest.raises(ValueError, match="tahunan harus lebih besar"):
+        hv.validasi_harga_harian(harian, LAIN)
+
+
+def test_tahunan_tepat_dua_belas_bulan_masih_sah():
+    assert hv.validasi_harga_harian({"bulanan": 39_000, "tahunan": 468_000}, LAIN) is None

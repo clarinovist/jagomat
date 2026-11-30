@@ -123,6 +123,30 @@ def _gabung(mentah: Mapping[str, str]) -> Dict[str, object]:
     return hasil
 
 
+def revisi(kon=None) -> int:
+    """Penanda keadaan pengaturan: id baris terbaru (0 bila belum ada). Berubah tiap ada penyimpanan.
+
+    Dipakai halaman admin untuk menolak form usang (optimistic concurrency): form menyimpan revisi saat dibuka dan
+    simpan hanya jika revisi saat ini masih sama, supaya penyimpanan lain di tab/admin lain tidak ditimpa diam-diam.
+    Galat baca = RuntimeError (jangan menyimpan dari keadaan yang tidak terbaca).
+    """
+    def _baca(k):
+        ada = k.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (TABEL,)).fetchone()
+        return 0 if ada is None else int(k.execute("SELECT COALESCE(MAX(id), 0) FROM pengaturan_les").fetchone()[0])
+
+    if kon is not None:
+        return _baca(kon)
+    path = _path()
+    if not path.exists():
+        return 0
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as k:
+            k.execute("PRAGMA query_only = ON")
+            return _baca(k)
+    except sqlite3.Error as galat:
+        raise RuntimeError("revisi pengaturan les tidak terbaca") from galat
+
+
 def semua(kon=None) -> Dict[str, object]:
     """Semua pengaturan berlaku. `kon` diberi = baca dari koneksi itu; selain itu buka latihan.db baca-saja."""
     if kon is not None:
