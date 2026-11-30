@@ -39,7 +39,8 @@ KABAR_TERSIMPAN = "Usulan jadwal sudah diterima."
 KABAR_TIDAK_BISA_BACA = "belum bisa dibaca"
 POLA_TOKEN = re.compile(r'name="token" value="([^"]+)"')
 POLA_SELECT = re.compile(r'<select id="([^"]+)" name="\1"[^>]*>(.*?)</select>', re.S)
-POLA_OPSI = re.compile(r'<option value="([0-9]*)"( selected)?>')
+POLA_OPSI = re.compile(r'<option value="([0-9-]*)"( selected)?>')
+MULAI_SAH = "2026-11-30"  # Senin pertama yang >= KINI + 7 hari (K1: Senin, H+7)
 ISIAN_TIDAK_SAH = [
     pytest.param({"h1a_m": "485", "h1a_s": "600"}, id="bukan-kelipatan-30"),
     pytest.param({"h1a_m": "480", "h1a_s": "510"}, id="kurang-dari-60-menit"),
@@ -110,7 +111,7 @@ def _kirim(server, data: dict, akun=AKUN_A):
 def _formulir(token: str, isian: dict | None = None) -> dict:
     """28 field formulir (kosong = tidak ada blok) ditambah token. `isian` menimpa field tertentu."""
     kosong = {nama: "" for nama in aturan.KUNCI_FORM}
-    return {"token": token, **kosong, **(isian or {})}
+    return {"token": token, "mulai": MULAI_SAH, **kosong, **(isian or {})}
 
 
 def _isian(hari: int, slot: str, mulai: int, selesai: int) -> dict:
@@ -240,7 +241,7 @@ def test_guru_melihat_formulir_kosong_tanpa_jadwal(menyala, berkas_tetap):
 def test_formulir_memuat_tepat_28_field_dan_opsi_tidak_ada(menyala):
     isi = _halaman(menyala)
 
-    assert set(_terpilih(isi)) == aturan.KUNCI_FORM
+    assert set(_terpilih(isi)) == aturan.KUNCI_FORM | {"mulai"}
     assert len(aturan.KUNCI_FORM) == 28
     assert '<option value="">tidak ada</option>' in isi
     assert '<option value="480">08.00</option>' in isi
@@ -253,7 +254,7 @@ def test_tampil_aktif_dan_menunggu_dengan_isian_dari_menunggu(menyala):
     isi = _halaman(menyala)
 
     assert JUDUL_SENIN in isi
-    assert JUDUL_RABU in isi
+    assert "Tambah Rabu 16.00–18.00" in isi and "Hapus Senin 08.00–10.00" in isi
     assert "Menunggu penetapan admin" in isi
     terpilih = _terpilih(isi)
     assert terpilih["h3a_m"] == "960" and terpilih["h3a_s"] == "1080"
@@ -292,7 +293,7 @@ def test_pesan_tersimpan_dari_query_tampil_tanpa_gema(menyala):
 
 
 def test_galat_baca_tampil_halaman_aman_tanpa_formulir(menyala, monkeypatch):
-    monkeypatch.setattr(dasar, "aktif", _gagal_baca)
+    monkeypatch.setattr(dasar, "versi", _gagal_baca)
 
     kode, isi, _ = menyala.minta(RUTE, auth=AKUN_A)
 
@@ -320,7 +321,8 @@ def test_post_sukses_menulis_satu_baris_guru_dan_tampil_menunggu(menyala, berkas
     guru = id_akun(AKUN_A)
     assert _baris(berkas_tetap) == [(guru, BLOK_SENIN, "guru", guru)]
     isi = _halaman(menyala)
-    assert "Menunggu penetapan admin" in isi and JUDUL_SENIN in isi
+    assert "Menunggu penetapan admin" in isi and "Tambah Senin 08.00–10.00" in isi
+    assert "Mulai 30 Nov" in isi
 
 
 def test_kirim_ulang_identik_tidak_menambah_baris(menyala, berkas_tetap):
@@ -360,7 +362,7 @@ def test_kirim_aktif_saat_menunggu_berbeda_menjadi_usulan_baru(menyala, berkas_t
     assert menunggu["blok"] == BLOK_SENIN
 
 
-def test_nol_blok_usulan_kosong_menunggu_lalu_disetujui_mengosongkan(menyala):
+def test_nol_blok_usulan_kosong_menunggu_lalu_disetujui_mengosongkan(menyala, jam):
     _tetapkan_admin(BLOK_SENIN)
 
     kode, _, _ = _kirim(menyala, _formulir(_token(_halaman(menyala))))
@@ -370,6 +372,10 @@ def test_nol_blok_usulan_kosong_menunggu_lalu_disetujui_mengosongkan(menyala):
     assert "Menunggu penetapan admin" in isi and JUDUL_SENIN in isi
     usulan = dasar.menunggu(id_akun(AKUN_A))["usulan_id"]
     dasar.putus(usulan_id=usulan, putusan=dasar.PUTUSAN_SETUJU, admin_akun=id_akun(AKUN_ADMIN), dibuat=KINI)
+    isi = _halaman(menyala)
+    # K1: berlaku sejak Senin mulainya (30 Nov); sebelum itu jadwal lama masih berlaku.
+    assert JUDUL_SENIN in isi and "Mulai 30 Nov (sudah disetujui)" in isi and "Jadwal tetap dikosongkan" in isi
+    jam.nilai = "2026-11-30T03:00:00"
     isi = _halaman(menyala)
     assert "Jadwal tetap dikosongkan" in isi
     assert JUDUL_SENIN not in isi and "Belum ada jadwal tetap" not in isi
@@ -496,3 +502,49 @@ def test_laju_429_tanpa_tulis_setelah_batas_per_menit(menyala, berkas_tetap, mon
     assert kode == 429
     assert "Coba lagi sebentar" in isi
     assert _hash(berkas_tetap) == sebelum
+
+
+
+# --- tanggal mulai dan minggu (sisa mockup 30 Nov 2026) ----------------------------------------
+
+@pytest.mark.parametrize("mulai", ["2026-12-01", "2026-11-23", "2027-03-01", "", "besok"])
+def test_post_mulai_tidak_sah_400_tanpa_tulis(menyala, berkas_tetap, mulai):
+    data = {**_formulir(_token(_halaman(menyala)), _isian(1, "a", 480, 600)), "mulai": mulai}
+
+    kode, isi, _ = _kirim(menyala, data)
+
+    assert kode == 400
+    assert "hari Senin" in isi
+    assert _baris(berkas_tetap) == []
+
+
+def test_post_tanpa_mulai_400_tanpa_tulis(menyala, berkas_tetap):
+    data = _formulir(_token(_halaman(menyala)), _isian(1, "a", 480, 600))
+    del data["mulai"]
+
+    kode, _, _ = _kirim(menyala, data)
+
+    assert kode == 400
+    assert _baris(berkas_tetap) == []
+
+
+def test_post_menyimpan_tanggal_mulai(menyala):
+    _kirim(menyala, {**_formulir(_token(_halaman(menyala)), _isian(1, "a", 480, 600)), "mulai": "2026-12-14"})
+
+    assert dasar.menunggu(id_akun(AKUN_A))["mulai"] == "2026-12-14"
+    assert "Mulai 14 Des" in _halaman(menyala)
+
+
+@pytest.mark.parametrize("minggu, judul", [("2026-11-23", "Minggu 23–29 Nov"), ("2026-12-21", "Minggu 21–27 Des")])
+def test_minggu_sah_menampilkan_judul_minggu(menyala, minggu, judul):
+    kode, isi, _ = menyala.minta(RUTE + "?minggu=" + minggu, auth=AKUN_A)
+
+    assert kode == 200 and judul in isi
+
+
+@pytest.mark.parametrize("minggu", ["2026-11-24", "2026-11-16", "2026-12-28", "2026-13-01", "x"])
+def test_minggu_tidak_sah_404_identik(menyala, minggu):
+    kode, isi, _ = menyala.minta(RUTE + "?minggu=" + minggu, auth=AKUN_A)
+    kode_lain, isi_lain, _ = menyala.minta(TIDAK_ADA, auth=AKUN_A)
+
+    assert (kode, isi) == (kode_lain, isi_lain)

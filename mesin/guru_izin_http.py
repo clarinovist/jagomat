@@ -46,9 +46,7 @@ def _token_sah(principal, penangan, token, aksi: str) -> bool:
     return form_token.token_sah(principal, penangan._ambil_token(), token, domain=DOMAIN_TOKEN, aksi=aksi)
 
 
-def _pekan(guru: str):
-    hari_ini = kb.hari_ini()
-    senin = kapasitas.senin_dari(hari_ini)
+def _pekan(guru: str, senin):
     peta, _gm, _sesi = kb.baca_pekan(senin)
     return [(senin + timedelta(days=i), kapasitas.ruas_hari(peta, guru, senin + timedelta(days=i))) for i in range(7)]
 
@@ -56,26 +54,33 @@ def _pekan(guru: str):
 def _izin_view(penangan, principal) -> Optional[dict]:
     if not guru_izin_aturan.aktif():
         return None
+    import guru_izin_penanganan
     daftar = guru_izin.izin_guru(principal.id_akun)
     minimal = guru_izin_aturan.hari_minimal()
+    disetujui = [i.id for i in daftar if i.status == guru_izin.PUTUSAN_SETUJU]
     return {"daftar": daftar, "token_ajukan": _token(principal, penangan, AKSI_AJUKAN),
+            "penanganan": guru_izin_penanganan.teks_per_izin(disetujui),
             "token_batal": {i.id: _token(principal, penangan, "batal:%d" % i.id) for i in daftar
                             if i.status == guru_izin.STATUS_MENUNGGU},
             "hari_minimal": minimal, "tanggal_min": (kb.hari_ini() + timedelta(days=minimal)).isoformat()}
 
 
-def bagian_halaman(penangan, principal) -> str:
-    """HTML tambahan halaman jadwal tetap; galat baca = bagian itu dilewati (halaman utama tetap utuh)."""
-    hasil = halaman.GAYA
+def pekan_aman(guru: str, senin):
+    """Ruas tujuh hari pekan `senin` untuk guru; None bila galat baca (bagian itu diganti pesan aman)."""
     try:
-        hasil += halaman.bagian_pekan(_pekan(principal.id_akun))
+        return _pekan(guru, senin)
     except _GALAT_BACA as galat:
         _log.warning("ketersediaan guru tidak terbaca: %s", type(galat).__name__)
+        return None
+
+
+def izin_aman(penangan, principal):
+    """(view izin atau None bila sakelar mati, galat baca?)."""
     try:
-        hasil += halaman.bagian_izin(_izin_view(penangan, principal))
+        return _izin_view(penangan, principal), False
     except _GALAT_BACA as galat:
         _log.warning("izin guru tidak terbaca: %s", type(galat).__name__)
-    return hasil
+        return None, True
 
 
 def _tolak(penangan, kode: int, teks: str) -> None:
