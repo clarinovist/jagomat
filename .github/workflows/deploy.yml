@@ -24,7 +24,7 @@ env:
   # Harus sama dengan verifier dan deployer; recovery VPS memakai namespace ini.
   IMAGE: clarinovist/osn-mesin-latihan
   # Baseline recovery soft launch (pin migrasi 18 Nov 2026); pasang tetap tidak otomatis.
-  RECOVERY_SHA: c1778a006ec3deb055d259b3e1a38f7ce867bad5
+  RECOVERY_SHA: c576780f071740c09f9e933e01f9ffcc8a21eef5
 
 jobs:
   periksa:
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: c1778a006ec3deb055d259b3e1a38f7ce867bad5
+          ref: c576780f071740c09f9e933e01f9ffcc8a21eef5
           path: recovery
       - name: Validasi mode dan gate rilis sebelum build
         id: mode
