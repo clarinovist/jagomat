@@ -44,6 +44,7 @@ class DataOrangTua:
     nominal_bayar: Optional[int] = None  # rupiah order Peta lunas (pesanan_order.rupiah); None bila belum lunas
     kode_murid: Optional[str] = None  # kode murid permanen JM-XXX-XXX (K-C; bukan rahasia) atau None bila belum dibuat
     ganti_paket: Optional[object] = None  # permintaan ganti paket TERBUKA (K-E, sakelar hidup) atau None
+    xp: Optional[object] = None  # `xp_level.Xp` (Fase F, sakelar `xp_level_aktif`) atau None
 
 
 def _sekarang_baku() -> str:
@@ -211,6 +212,7 @@ def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, 
         status_pesanan=status,
         langganan=langganan(kon, siswa_id, _sekarang_baku() if sekarang is None else sekarang),
         harian=harian_http.ringkasan_untuk_orang_tua(kon, siswa_id),
+        xp=harian_http.xp_untuk_orang_tua(kon, siswa_id),
         purna=keadaan_purna(id_akun, siswa_id, status, sekarang),
         peta=peta_terbit(kon, siswa_id, status),
         nominal_bayar=nominal_lunas(id_akun, siswa_id, status),

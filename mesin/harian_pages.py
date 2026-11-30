@@ -315,7 +315,7 @@ def teks_persen_tepat(ringkas: hs.RingkasanHarian) -> str:
     return "-" if ringkas.persen_benar is None else "%d%%" % ringkas.persen_benar
 
 
-def blok_orang_tua(ringkas: hs.RingkasanHarian) -> str:
+def blok_orang_tua(ringkas: hs.RingkasanHarian, xp=None) -> str:
     """Kartu ringkasan halaman orang tua: kelas terakhir, hari latihan 7 hari terakhir, soal dikerjakan, persen benar.
 
     CSS komponen ceria (titik hari) dimuat oleh halaman pemanggil lewat `playful_style.GAYA_CERIA`.
@@ -329,4 +329,4 @@ def blok_orang_tua(ringkas: hs.RingkasanHarian) -> str:
                f'<p>Soal dikerjakan: <b>{ringkas.soal_dikerjakan}</b> · Persen tepat: <b>{teks_persen_tepat(ringkas)}</b></p>')
     import xp_level
     return (f'<section class="ortu-kartu-st" id="ortu-harian"><h2>{COPY_JUDUL}</h2>{isi}'
-            f'{xp_level.baris_orang_tua(getattr(ringkas, "xp", None))}</section>')
+            f'{xp_level.baris_orang_tua(xp)}</section>')

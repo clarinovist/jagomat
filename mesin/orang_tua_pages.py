@@ -383,12 +383,12 @@ def _blok_guru(guru) -> str:
     return _blok_kehadiran(guru.get("kehadiran") or []) + _blok_tugas(guru.get("tugas") or [])
 
 
-def _blok_harian(ringkas) -> str:
-    """Kartu ringkasan Latihan Harian (F4); kosong bila sakelar mati (`ringkas` None)."""
+def _blok_harian(ringkas, xp=None) -> str:
+    """Kartu ringkasan Latihan Harian (F4) + baris XP/Level bila ada; kosong bila sakelar mati (`ringkas` None)."""
     if ringkas is None:
         return ""
     import harian_pages
-    return harian_pages.blok_orang_tua(ringkas)
+    return harian_pages.blok_orang_tua(ringkas, xp)
 
 
 def _form_atur(ada_pin: bool) -> str:
@@ -500,7 +500,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                         peta=data.peta)
         + _kode_di_peta(data)
         + peta_laporan_ortu_pages.blok_peta(data.peta)
-        + _blok_harian(data.harian)
+        + _blok_harian(data.harian, getattr(data, "xp", None))
         + harian_langganan_pages.kartu_orang_tua(data.langganan) + _kartu_kelas_ortu(data, tautan_paket)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan)
         + _blok_guru(guru) + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)

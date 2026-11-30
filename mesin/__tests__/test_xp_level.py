@@ -49,4 +49,5 @@ def test_jawaban_benar_di_ulangi_ikut_dihitung_dan_halaman_orang_tua(xp_hidup, m
     with xp_hidup.buka() as kon:
         assert xp_level.hitung(kon, xp_hidup.anak_satu).total == 10
         ringkas = harian_http.ringkasan_untuk_orang_tua(kon, xp_hidup.anak_satu)
-    assert "Level 1 · 10 / 500 XP" in harian_pages.blok_orang_tua(ringkas)
+        xp = harian_http.xp_untuk_orang_tua(kon, xp_hidup.anak_satu)
+    assert "Level 1 · 10 / 500 XP" in harian_pages.blok_orang_tua(ringkas, xp)

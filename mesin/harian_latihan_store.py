@@ -119,7 +119,6 @@ class RingkasanHarian:
     hari: Tuple[Tuple[str, bool], ...]  # (tanggal WIB, ada latihan), terlama dulu
     soal_dikerjakan: int
     soal_benar: int
-    xp: Optional[object] = None  # `xp_level.Xp` bila sakelar XP hidup (diisi `harian_http`), selain itu None
 
     @property
     def jumlah_hari(self) -> int:

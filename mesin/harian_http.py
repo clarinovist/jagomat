@@ -21,7 +21,6 @@ Tanpa token form tambahan: pola murid yang ada (cookie SameSite + `_asal_sama_po
 """
 from __future__ import annotations
 
-import dataclasses
 import html
 import re
 import time
@@ -240,9 +239,14 @@ def ringkasan_untuk_orang_tua(kon, siswa_id: int) -> Optional[hs.RingkasanHarian
     """Angka aktivitas 7 hari untuk halaman orang tua; None (tanpa kartu) bila sakelar mati. Hanya membaca."""
     if not akses_harian.aktif():
         return None
-    ringkas = hs.ringkasan_harian(kon, siswa_id, _sekarang())
-    xp = xp_level.untuk(kon, siswa_id)
-    return ringkas if xp is None else dataclasses.replace(ringkas, xp=xp)
+    return hs.ringkasan_harian(kon, siswa_id, _sekarang())
+
+
+def xp_untuk_orang_tua(kon, siswa_id: int):
+    """XP/Level anak untuk kartu Latihan Harian halaman orang tua; None bila sakelar mati. Hanya membaca."""
+    if not akses_harian.aktif():
+        return None
+    return xp_level.untuk(kon, siswa_id)
 
 
 # --- POST ----------------------------------------------------------------------------------------
