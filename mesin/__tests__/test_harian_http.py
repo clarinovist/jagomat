@@ -510,12 +510,15 @@ def test_jatah_habis_tanpa_halaman_ortu_menyembunyikan_ajakan_tetapi_tetap_ramah
     assert COPY_HABIS in beranda and 'href="/murid/orang-tua"' not in beranda
 
 
-def test_beranda_murid_hero_sapaan_dan_tepat_satu_tautan_ortu_dengan_kartu_harian(server, monkeypatch):
+def test_beranda_murid_hero_sapaan_dan_tautan_ortu_dengan_kartu_harian(server, monkeypatch):
     monkeypatch.setenv("DAFTAR_AKUN_ANAK", "1")
 
     isi = _get(server, "/murid").isi
 
-    assert isi.count('href="/murid/orang-tua"') == 1
+    # Sejak E1 (mockup Ruang Anak 23 Nov) beranda punya beberapa pintu ke halaman orang tua: tautan sekunder
+    # dan kartu promo "Latihan tanpa batas"; bukan lagi tepat satu.
+    assert isi.count('href="/murid/orang-tua"') >= 1
+    assert "tanpa batas" in isi
     assert re.search(r'<h1 id="judul-sapaan">Halo, feby!</h1>', isi) and 'class="ceria-hero"' in isi
     assert isi.count("<script") == 0 and 'id="judul-harian"' in isi
 

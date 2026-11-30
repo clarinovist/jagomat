@@ -232,6 +232,7 @@ def kartu_beranda_untuk(kon, siswa_id: int) -> str:
     return P.kartu_beranda(hs.sesi_berjalan(kon, siswa_id), hs.tingkat_terakhir(kon, siswa_id),
                            hs.kuota(kon, siswa_id, sekarang).habis,
                            hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(sekarang), sekarang)) \
+        + P.kartu_beruntun(harian_beruntun.hari(kon, siswa_id, sekarang)) \
         + ulangi_http.kartu_beranda(kon, siswa_id) + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id))
 
 

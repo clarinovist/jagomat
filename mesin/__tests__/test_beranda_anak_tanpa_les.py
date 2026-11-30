@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 import akses_harian
+import harian_beruntun
 import lencana_anak
 import parent_report_store
 from harian_kit import buat_murid, hidup, jam, mati, minta_mentah, server  # noqa: F401
@@ -69,3 +70,14 @@ def test_peta_sudah_jadi_tampil_dengan_kabari_ayah_bunda(hidup, murid):
 
 def test_peta_belum_terbit_tanpa_kartu(hidup, murid):
     assert 'id="judul-peta-jadi-anak"' not in _halaman(hidup, murid)[1]
+
+
+def test_kartu_hari_beruntun_tampil_bila_ada_streak(hidup, murid, monkeypatch):
+    monkeypatch.setattr(harian_beruntun, "hari", lambda kon, siswa_id, sekarang: 5)
+    isi = _halaman(hidup, murid)[1]
+    assert 'id="judul-beruntun"' in isi and "5 hari beruntun" in isi
+
+
+def test_tanpa_streak_tanpa_kartu_beruntun(hidup, murid, monkeypatch):
+    monkeypatch.setattr(harian_beruntun, "hari", lambda kon, siswa_id, sekarang: 0)
+    assert 'id="judul-beruntun"' not in _halaman(hidup, murid)[1]

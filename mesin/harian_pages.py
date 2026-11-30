@@ -287,6 +287,16 @@ def _indeks_hari(pekan: Sequence[tuple]) -> set:
     return {datetime.date.fromisoformat(tanggal).weekday() for tanggal, ada in pekan if ada}
 
 
+def kartu_beruntun(jumlah: int) -> str:
+    """Kartu "N hari beruntun" (E2, keputusan Pemilik 30 Nov 2026: streak saja, tanpa target/bonus XP)."""
+    if jumlah < 1:
+        return ""
+    return (f'<section class="murid-latihan-lain-st" aria-labelledby="judul-beruntun">'
+            '<div class="murid-kepala-bagian-st"><h2 id="judul-beruntun">Hari beruntun</h2></div>'
+            f'<div class="st-kartu hr-kartu-beranda"><p class="hr-kelas">{jumlah} hari beruntun</p>'
+            '<p>Latihan tiap hari, sekecil apa pun, bikin kamu makin jago.</p></div></section>')
+
+
 def kartu_beranda(sesi_berjalan: Optional[hs.SesiRingkas], terakhir: Optional[str], habis: bool,
                   pekan: Sequence[tuple]) -> str:
     """Kartu "Latihan Harian" di beranda murid: kelas terpilih, hari latihan pekan ini (titik), tombol Mulai/Lanjut.
