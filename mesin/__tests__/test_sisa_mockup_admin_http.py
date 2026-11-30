@@ -223,3 +223,14 @@ def test_cocok_kelas_admin_isi_rentang_dan_penempatan_tersaring(siap, admin, mon
         assert oto.kunci_order(kon, oid, "0-2-16:00", kelas_kit.KINI) == guru
     assert guru_kelas.cocok({guru: (1, 2)}, guru, (None,)) and not guru_kelas.cocok({guru: (1, 2)}, guru, (4,))
     assert guru_kelas.cocok({}, guru, (4,))
+
+
+def test_tombol_pengganti_menyebut_kabar_orang_tua_dan_catatan_antrean():
+    import admin_kapasitas_http as kh
+    from guru_izin import Izin
+    item = {"izin": Izin(1, "akun_" + "a" * 32, "2026-12-05", "Acara", "2026-11-28T02:00:00", "disetujui"),
+            "mulai": "2026-12-05T09:00:00", "kelompok_id": None, "status": None, "calon": ["akun_" + "b" * 32],
+            "token_ganti": {"csrf": "c", "tinjauan": "t"}, "token_ulang": {"csrf": "c", "tinjauan": "t"}}
+    baris = kh._baris_terdampak(item, {"akun_" + "b" * 32: "Kak Sari"})
+    assert "Tetapkan pengganti dan kabari orang tua" in baris and "Jadwal ulang dengan orang tua" in baris
+    assert "antrean Pesan WhatsApp" in kh._izin_html({"menunggu": [], "terdampak": [], "token_putus": {}}, {})

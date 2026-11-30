@@ -50,6 +50,11 @@ _POLA_TGL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Izin atau jadwal sudah berubah, atau guru itu tidak kosong di jam tersebut. Muat ulang halaman."
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
+# F4 (sisa mockup 30 Nov 2026): pesan ke orang tua masuk antrean Pesan WhatsApp saat pengganti/jadwal ulang dipilih
+# (`wa_antrean._momen_izin`), bukan saat izin disetujui; label ditempatkan di tombol yang memang memicunya.
+COPY_TOMBOL_PENGGANTI = "Tetapkan pengganti dan kabari orang tua"
+COPY_KABAR_ORTU = ("Setelah pengganti atau jadwal ulang dipilih, pesan untuk orang tua masuk antrean Pesan WhatsApp "
+                   "(Guru pengganti / Jadwal ulang).")
 _GALAT_BACA = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError, ValueError, tetap.GalatTetap,
                dsr.GalatJadwalPrivate)
 
@@ -252,7 +257,7 @@ def _baris_terdampak(item, guru_map) -> str:
     opsi = "".join('<option value="%s">%s</option>' % (_e(g), _e(guru_map.get(g, "Guru"))) for g in item["calon"])
     pilih = ('<label>Guru pengganti<select name="guru_id" required><option value="">Pilih guru kosong</option>%s'
              '</select></label>' % opsi) if item["calon"] else '<p class="admin-meta">Tidak ada guru kosong.</p>'
-    aksi_html = (_form(item["token_ganti"], AKSI_PENGGANTI, pilih, "Tetapkan pengganti") if item["calon"] else pilih) + \
+    aksi_html = (_form(item["token_ganti"], AKSI_PENGGANTI, pilih, COPY_TOMBOL_PENGGANTI) if item["calon"] else pilih) + \
         _form(item["token_ulang"], AKSI_ULANG, "", "Jadwal ulang dengan orang tua", sekunder=True)
     jenis = "Mini Class" if item.get("kelompok_id") else "Private"
     return "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
@@ -266,7 +271,8 @@ def _izin_html(view, guru_map) -> str:
     return (vp._tabel("Pengajuan izin dari guru", ("Guru", "Tanggal", "Alasan", "Aksi"), menunggu,
                       "Tidak ada izin yang menunggu.")
             + vp._tabel("Sesi terdampak izin", ("Guru izin", "Pertemuan", "Jenis", "Status", "Tindakan"), terdampak,
-                        "Tidak ada sesi terdampak."))
+                        "Tidak ada sesi terdampak.")
+            + '<p class="admin-meta">%s</p>' % _e(COPY_KABAR_ORTU))
 
 
 # --- POST ----------------------------------------------------------------------------------------
