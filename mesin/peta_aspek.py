@@ -80,6 +80,15 @@ TINGKAT_TEMPLATE = {
     "desimal_persen_ingat": 1,
     "nilai_tempat_besar": 1,
     "urutkan_bilangan": 2,
+    # Blueprint cek kelas 3 (disetujui Pemilik 30 Nov 2026, contoh soal diperiksa).
+    "unsur_bangun_datar": 1,
+    "ukur_konversi_awal": 2,
+    "lama_kegiatan_cerita": 3,
+    "data_jumlah_selisih_p3": 3,
+    "pecahan_bandingkan_cerita": 4,
+    "ukur_campuran_cerita": 4,
+    "data_agar_sama_banyak": 4,
+    "keliling_sisi_hilang": 4,
 }
 
 

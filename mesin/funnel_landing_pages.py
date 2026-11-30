@@ -125,7 +125,7 @@ COPY_FAQ_BAYAR = (
 # (ikon, warna, pertanyaan, jawaban teks, atau None bila jawabannya daftar batas hasil)
 COPY_FAQ = (
     ("hp", "teal", "Berapa lama, dan perlu ditemani?",
-     "20 soal untuk kelas 4, 5, dan 6, 15 soal untuk kelas lain, sekitar 25–30 menit tanpa batas waktu. "
+     "20 soal untuk kelas 3, 4, 5, dan 6, 15 soal untuk kelas lain, sekitar 25–30 menit tanpa batas waktu. "
      "Dikerjakan sendiri di HP, Bunda tidak perlu duduk menemani. "
      "Jawaban tersimpan tiap soal, jadi kalau sinyal putus, cek bisa dilanjutkan."),
     ("kalender", "amber", "Untuk kelas berapa?",

@@ -23,6 +23,29 @@ URUTAN_MATERI = ("bilangan", "pecahan", "pengukuran", "data", "geometri")
 
 # (tingkat, materi, template_id); urut tampil.
 BLUEPRINT = {
+    # Kelas 3 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; batas 1.000).
+    3: (
+        (1, "bilangan", "perkalian_dasar"),
+        (1, "pecahan", "pecahan_baca_penyebut"),
+        (1, "pengukuran", "satuan_baku_ingat"),
+        (1, "data", "jangkauan_data"),
+        (1, "geometri", "unsur_bangun_datar"),
+        (2, "bilangan", "nilai_tempat_ribuan"),
+        (2, "pecahan", "pecahan_bagian_dasar"),
+        (2, "pengukuran", "ukur_konversi_awal"),
+        (2, "data", "tabel_turus"),
+        (2, "geometri", "luas_kotak_satuan"),
+        (3, "bilangan", "pembagian_dasar"),
+        (3, "pecahan", "pecahan_jumlah_cerita"),
+        (3, "pengukuran", "lama_kegiatan_cerita"),
+        (3, "data", "data_jumlah_selisih_p3"),
+        (3, "geometri", "keliling_luas_datar"),
+        (4, "bilangan", "hitung_dua_langkah_cerita"),
+        (4, "pecahan", "pecahan_bandingkan_cerita"),
+        (4, "pengukuran", "ukur_campuran_cerita"),
+        (4, "data", "data_agar_sama_banyak"),
+        (4, "geometri", "keliling_sisi_hilang"),
+    ),
     4: (
         (1, "bilangan", "perkalian_dasar"),
         (1, "pecahan", "pecahan_baca_penyebut"),
@@ -90,7 +113,7 @@ BLUEPRINT = {
         (4, "geometri", "luas_arsiran"),
     ),
 }
-LEVEL_KELAS = {4: "P4", 5: "P5", 6: "P6"}
+LEVEL_KELAS = {3: "P3", 4: "P4", 5: "P5", 6: "P6"}
 
 
 def kelas_blueprint() -> tuple:

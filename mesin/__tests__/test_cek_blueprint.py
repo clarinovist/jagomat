@@ -57,12 +57,12 @@ def _jawab_semua(kon, sesi_id, benar_nomor=None):
 
 # --- data blueprint ---------------------------------------------------------
 
-KELAS_BLUEPRINT = (4, 5, 6)
+KELAS_BLUEPRINT = (3, 4, 5, 6)
 
 
 def test_kelas_blueprint_hanya_kelas_yang_disetujui():
     assert cek_materi.kelas_blueprint() == KELAS_BLUEPRINT
-    assert cek_materi.LEVEL_KELAS == {4: "P4", 5: "P5", 6: "P6"}
+    assert cek_materi.LEVEL_KELAS == {3: "P3", 4: "P4", 5: "P5", 6: "P6"}
 
 
 @pytest.mark.parametrize("kelas", KELAS_BLUEPRINT)
@@ -89,8 +89,18 @@ def test_faq_publik_menyebut_kelas_blueprint():
     import funnel_landing_pages
 
     teks = " ".join(str(bagian) for butir in funnel_landing_pages.COPY_FAQ for bagian in butir)
-    assert cek_materi.kelas_blueprint() == (4, 5, 6)
-    assert "20 soal untuk kelas 4, 5, dan 6, 15 soal untuk kelas lain" in teks
+    assert cek_materi.kelas_blueprint() == (3, 4, 5, 6)
+    assert "20 soal untuk kelas 3, 4, 5, dan 6, 15 soal untuk kelas lain" in teks
+
+
+def test_blueprint_kelas_3_sesuai_tabel_disetujui():
+    # Contoh soal disetujui Pemilik 30 Nov 2026 (docs/plan/2026-11-29-peta-b-kelas-3-5-6.md, kelas 3).
+    assert cek_materi.urutan_template(3) == (
+        "perkalian_dasar", "pecahan_baca_penyebut", "satuan_baku_ingat", "jangkauan_data", "unsur_bangun_datar",
+        "nilai_tempat_ribuan", "pecahan_bagian_dasar", "ukur_konversi_awal", "tabel_turus", "luas_kotak_satuan",
+        "pembagian_dasar", "pecahan_jumlah_cerita", "lama_kegiatan_cerita", "data_jumlah_selisih_p3", "keliling_luas_datar",
+        "hitung_dua_langkah_cerita", "pecahan_bandingkan_cerita", "ukur_campuran_cerita", "data_agar_sama_banyak",
+        "keliling_sisi_hilang")
 
 
 def test_blueprint_kelas_5_sesuai_tabel_disetujui():
@@ -453,9 +463,17 @@ def test_sakelar_mati_kelas_4_tetap_15_soal(kon, mati):
     assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
 
 
-@pytest.mark.parametrize("kelas", [3])
-def test_sakelar_hidup_kelas_lain_tetap_15_soal(kon, hidup, kelas):
+@pytest.mark.parametrize("kelas", [2])
+def test_sakelar_hidup_kelas_lain_tetap_15_soal(kon, hidup, kelas, monkeypatch):
+    import question_context
+    monkeypatch.setattr(question_context, "materi_dasar_aktif", lambda: True)
     anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
+    hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
+    assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
+
+
+def test_sakelar_mati_kelas_3_tetap_15_soal(kon, mati):
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", 3)
     hasil = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=11)
     assert len(database.isi_sesi(kon, hasil["sesi_id"])) == 15
 
