@@ -54,6 +54,13 @@ def test_admin_http_kelas_terpisah_retry_dan_stale(server):
     assert 'student_level_update&amp;' not in isi
 
 
+def test_detail_siswa_punya_kartu_putar_tautan_orang_tua(server):
+    token = _login(server, 'Admin-Profil', SANDI_ADMIN)
+    kode, isi, _ = _minta(server, '/admin?section=siswa&id=%d' % server.sid, cookie=token)
+    assert kode == 200 and "Tautan orang tua" in isi and "Putar tautan" in isi
+    assert 'action="/admin/tautan-ortu/putar"' in isi
+
+
 @pytest.mark.parametrize('mutasi', ['revisi', 'token', 'aksi', 'kelas', 'target'])
 def test_admin_http_token_dan_payload_tidak_cocok(server, mutasi):
     token, data = _tinjau(server)

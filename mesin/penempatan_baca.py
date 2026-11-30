@@ -96,7 +96,8 @@ def order_aktif(kon, kini: str) -> List[dict]:
         p = kon.execute("SELECT kelompok_id, guru_id, dibuat, dibuat_oleh FROM jadwal_penempatan WHERE order_id=?",
                         (order["id"],)).fetchone()
         hasil.append({"order_id": order["id"], "akun_id": order["akun_id"], "siswa_id": int(order["siswa_id"]),
-                      "paket": order["paket"], "penempatan": None if p is None else dict(p)})
+                      "paket": order["paket"], "dibuat": order["dibuat"],
+                      "penempatan": None if p is None else dict(p)})
     return hasil
 
 
@@ -114,6 +115,27 @@ def identitas(siswa_ids) -> Dict[int, dict]:
         kode = kode_murid.ambil_banyak(kon, ids)
     kelas = guru_kelas.kelas_siswa(ids)
     return {i: {"nama": nama.get(i, "Anak"), "kode": kode.get(i), "kelas": kelas.get(i)} for i in ids}
+
+
+def kontak_wa(akun_ids) -> Dict[str, str]:
+    """{id_akun: nomor WhatsApp orang tua} dari kontak_akun (DB belajar, baca-saja). Galat/absen = tanpa entri."""
+    import kontak_akun
+    ids = sorted({str(a) for a in akun_ids if isinstance(a, str) and a})
+    if not ids or not Path(database.BAWAAN).exists():
+        return {}
+    hasil = {}
+    try:
+        with closing(_belajar_ro()) as kon:
+            for akun in ids:
+                try:
+                    kontak = kontak_akun.ambil(kon, akun)
+                except (ValueError, sqlite3.Error):
+                    continue
+                if kontak and isinstance(kontak.get("wa"), str) and kontak["wa"]:
+                    hasil[akun] = kontak["wa"]
+    except sqlite3.Error:
+        return {}
+    return hasil
 
 
 def _wa_cocok(kon_belajar, akun_ids, empat: str) -> set:

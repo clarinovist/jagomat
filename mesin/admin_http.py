@@ -442,7 +442,10 @@ def _render_get(penangan, principal, query):
                 isi = admin_pages.render_detail_siswa(
                     detail, tindakan=None if principal.metode == "cookie" else ""
                 )
-                if principal.metode == 'cookie':
+                if principal.metode == "cookie":
+                    import tautan_ortu_admin
+                    isi += tautan_ortu_admin.kartu_putar(
+                        principal, _wajib_cookie(penangan, principal), detail.siswa.id)
                     try:
                         snapshot = admin_students.tinjau_hapus_siswa(database.BAWAAN, auth.BERKAS_SANDI, detail.siswa.id)
                     except admin_accounts.KonflikAkun:

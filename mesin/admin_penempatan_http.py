@@ -22,7 +22,7 @@ import io
 import logging
 import sqlite3
 from contextlib import closing
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 import admin_http as h
@@ -57,6 +57,10 @@ JUDUL = "Penempatan murid"
 SUBJUDUL = "Cari murid, tangani yang perlu admin, dan lihat siapa ditempatkan ke guru mana."
 AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = pages.AKSI_KUNCI, pages.AKSI_TUTUP, pages.AKSI_GANTI, pages.AKSI_KODE
 AKSI_PAKET = pages.AKSI_PAKET
+FORMAT_BAKU = "%Y-%m-%dT%H:%M:%S"
+WIB_JAM = 7
+BULAN_PANJANG = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
+                 "November", "Desember")
 _NAMA_TINJAUAN = {AKSI_KUNCI: "penempatan_kunci", AKSI_TUTUP: "penempatan_tutup", AKSI_GANTI: "penempatan_ganti_guru",
                   AKSI_KODE: "penempatan_kode", AKSI_PAKET: "penempatan_ganti_paket"}
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
@@ -181,16 +185,28 @@ def _pilihan_kasus(ctx: dict, item: dict):
     return pilihan, not bisa, token
 
 
+def _wa_pilihan(nomor: str, nama: str, paket: str, pilihan: List[dict]) -> str:
+    """Tautan wa.me berisi pilihan jam yang sedang penuh, untuk dikirim admin ke orang tua (mockup Penempatan)."""
+    label = ", ".join(p["label"] for p in pilihan) or "belum ada jam"
+    teks = ("Halo Ayah/Bunda %s, jadwal %s %s belum bisa kami kunci karena semua pilihan jam sedang penuh: %s. "
+            "Mohon balas hari dan jam yang cocok, atau tunggu slot baru dari kami." % (nama, paket, nama, label))
+    import wa_antrean
+    return wa_antrean.tautan_wa(nomor, teks)
+
+
 def _kasus(ctx: dict, item: dict) -> dict:
     info = _info(ctx, item["siswa_id"])
     jenis_kelas, jenis_label = _JENIS[item["jenis"]]
     pilihan, tanpa_jam, token_kunci = _pilihan_kasus(ctx, item)
+    nomor = ctx["kontak_wa"].get(item["akun_id"])
+    wa_pilihan = (_wa_pilihan(nomor, info["nama"], NAMA_PAKET.get(item["paket"], item["paket"]), pilihan)
+                  if tanpa_jam and nomor else "")
     return {
         "jenis_kelas": jenis_kelas, "jenis_label": jenis_label, "nama": info["nama"],
         "kelas": _label_kelas(info["kelas"]), "kode": info["kode"],
         "paket": NAMA_PAKET.get(item["paket"], item["paket"]), "alasan": item["alasan"],
         "batas": waktu_wib(item["batas"]) if item["batas"] else "", "pilihan": pilihan, "tanpa_jam": tanpa_jam,
-        "token_kunci": token_kunci, "link_kelompok": item["paket"] != "private",
+        "token_kunci": token_kunci, "link_kelompok": item["paket"] != "private", "wa_pilihan": wa_pilihan,
         "token_tutup": (_token(ctx["penangan"], ctx["principal"], AKSI_TUTUP, {"target_id": item["minta_id"]})
                         if item["minta_id"] else None),
     }
@@ -250,6 +266,22 @@ def _murid_hasil(ctx: dict, cari_ids: List[int], orders: List[dict]) -> List[dic
     return [_murid(ctx, sid, per_siswa) for sid in cari_ids]
 
 
+def _murid_baru(ctx: dict, orders: List[dict]) -> dict:
+    """Kartu "Murid baru <bulan>, sudah bayar kelas": order aktif yang dibuat bulan ini, terbaru dulu (maks 12)."""
+    awal = pb.awal_bulan_utc(ctx["kini"])
+    baru = [o for o in orders if o.get("dibuat", "") >= awal][:12]
+    wib = datetime.strptime(ctx["kini"], FORMAT_BAKU) + timedelta(hours=WIB_JAM)
+    baris = []
+    for o in baru:
+        info = _info(ctx, o["siswa_id"])
+        jadwal = ctx["jadwal"].get(o["order_id"], {}).get("jadwal", "")
+        if o["penempatan"] and o["penempatan"].get("kelompok_id"):
+            jadwal = ctx["jadwal"].get(o["penempatan"]["kelompok_id"], {}).get("jadwal", jadwal)
+        baris.append({"nama": info["nama"], "kode": info["kode"] or "tanpa kode",
+                      "paket": NAMA_PAKET.get(o["paket"], o["paket"]), "jadwal": jadwal or "Belum berjadwal"})
+    return {"bulan": BULAN_PANJANG[wib.month - 1], "jumlah": len(baru), "baris": baris}
+
+
 def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
     kini = _kini()
     guru_map = jah.guru_map()
@@ -263,9 +295,11 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
         ident = pb.identitas(_siswa_terkait(orders, log, cari_ids, daftar_ganti))
         ctx = {"kon": kon, "kini": kini, "guru": guru_map, "rentang": guru_kelas.rentang_semua(), "ident": ident,
                "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
+               "kontak_wa": pb.kontak_wa([o["akun_id"] for o in orders]),
                "ganti": pb.ganti_terakhir(kon, [o["order_id"] for o in orders if o["siswa_id"] in cari_set])}
         return {
             "stat": _stat(kon, kini, len(antrean)),
+            "murid_baru": _murid_baru(ctx, orders),
             "cari": {"q": q or "", "hasil": _murid_hasil(ctx, cari_ids, orders)},
             "kasus": [_kasus(ctx, x) for x in antrean],
             "ganti_paket": None if daftar_ganti is None else _ganti_paket_vm(ctx, daftar_ganti),

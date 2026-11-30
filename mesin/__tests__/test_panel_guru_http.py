@@ -189,6 +189,12 @@ def usul(server, jadwal, jam, tmp_path, monkeypatch):  # noqa: F811
     return jadwal
 
 
+def test_rincian_usul_memuat_kelompok_tujuan_dan_sisa_kursi():
+    import guru_usul_pindah as up
+    assert "saran kelompok tujuan: Mini B (sisa 2 kursi)" in up.rincian(90, 60, "Mini B", 2)
+    assert "saran kelompok tujuan" not in up.rincian(90, 60)
+
+
 def test_usul_pindah_masuk_antrean_admin_sekali(server, usul):
     import jadwal_private_otomatis as oto
     jalur = "/guru/kelas/" + usul["kid_a"]

@@ -1,7 +1,8 @@
-"""Render murni halaman admin Penempatan Murid (sisa mockup, Fase A): kartu bulan ini, cari, antrean, log, dan aturan kode.
+"""Render murni halaman admin Penempatan Murid (sisa mockup, Fase A): kartu bulan ini, murid baru, cari, antrean, log, dan aturan kode.
 
 Tidak membaca DB dan tidak membuat token: `admin_penempatan_http` menyerahkan dict (view-model) yang sudah berisi token
-dan teks siap tampil. Semua nilai dari data di-escape. Nomor WhatsApp tidak pernah masuk ke sini.
+dan teks siap tampil. Semua nilai dari data di-escape. Nomor WhatsApp orang tua hanya masuk lewat tautan wa.me yang
+dibentuk server untuk tombol "Kirim pilihan ke orang tua lewat WhatsApp" (jam penuh); tidak pernah dicetak sebagai teks.
 """
 from __future__ import annotations
 
@@ -185,6 +186,9 @@ def _aksi_kasus(k: dict) -> str:
     isi = _form_kunci(k)
     if k["link_kelompok"]:
         isi += '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % RUTE_KELOMPOK
+    if k.get("wa_pilihan"):
+        isi += ('<a class="admin-tombol admin-tombol-sekunder" href="%s" target="_blank" rel="noopener noreferrer">'
+                'Kirim pilihan ke orang tua lewat WhatsApp</a>' % _e(k["wa_pilihan"]))
     isi += _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True)
     return '<div class="pen-aksi">%s</div>' % isi if isi else ""
 
@@ -302,11 +306,23 @@ def _bagian_aturan() -> str:
             % (a["panjang"], a["jumlah_karakter"], tanpa, a["juta"], kode_tertera))
 
 
+def _bagian_murid_baru(vm: dict) -> str:
+    """Kartu "Murid baru <bulan>, sudah bayar kelas" (mockup Penempatan): nama, kode, paket, jadwal."""
+    if not vm or not vm.get("baris"):
+        return ""
+    baris = "".join(
+        '<tr><td>%s</td><td><span class="pen-kode">%s</span></td><td>%s</td><td>%s</td></tr>' % (
+            _e(x["nama"]), _e(x["kode"]), _e(x["paket"]), _e(x["jadwal"])) for x in vm["baris"])
+    return vp._tabel("Murid baru %s, sudah bayar kelas" % vm["bulan"], ("Murid", "Kode", "Paket", "Jadwal"), baris,
+                     "Belum ada murid baru yang sudah bayar kelas.")
+
+
 def halaman(vm: dict) -> str:
     """HTML isi halaman Penempatan Murid dari view-model (lihat admin_penempatan_http._muat)."""
     return "".join([
         _banner(),
         _stat(vm["stat"]),
+        _bagian_murid_baru(vm.get("murid_baru") or {}),
         '<div class="pen-dua">%s%s</div>' % (_bagian_cari(vm["cari"]), _bagian_antrean(vm["kasus"])),
         _bagian_ganti_paket(vm["ganti_paket"]),
         _bagian_log(vm["log"], vm["cari"]["q"]),

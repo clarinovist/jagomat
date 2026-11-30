@@ -146,6 +146,11 @@ def test_target_berikutnya_hanya_bila_kelas_ada():
     assert "Target berikutnya" not in tanpa
 
 
+def test_kalimat_ulangi_cek_setelah_sekitar_satu_bulan_ada():
+    tampak = _tampak(halaman.blok_peta(_peta(_isi_v2())))
+    assert "Ulangi cek kemampuan setelah sekitar 1 bulan" in tampak
+
+
 def test_rekomendasi_tanpa_tautan_kelas_agar_pintu_kelas_tetap_satu():
     """Kartu lunas sudah memuat satu-satunya pintu kelas di halaman; blok laporan tidak menambah tautan ke /murid/paket."""
     html = halaman.blok_peta(_peta(_isi_v2()))

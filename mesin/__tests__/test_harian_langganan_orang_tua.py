@@ -43,10 +43,11 @@ def isi(kon, siswa, kini):
     return orang_tua_pages.halaman_isi(data, False).decode()
 
 
-def test_tanpa_langganan_kartu_belum_berlangganan_dengan_satu_tombol(kon):
+def test_tanpa_langganan_kartu_kecil_latihan_harian_dengan_satu_tautan(kon):
     html = isi(kon, anak(kon), T0)
-    assert 'id="ortu-langganan"' in html and "Belum berlangganan" in html
-    assert html.count('href="/murid/langganan"') == 1 and ">Lihat paket<" in html
+    assert 'id="ortu-langganan"' in html and "Latihan Harian" in html
+    assert html.count('href="/pembayaran?produk=langganan"') == 1
+    assert ">Dapatkan latihan tanpa batas<" in html
     assert 'id="ortu-langganan-banner"' not in html
 
 
@@ -75,7 +76,7 @@ def test_setelah_berakhir_tanpa_banner_dan_kembali_belum_berlangganan(kon):
     s = anak(kon)
     langganan(kon, s)
     html = isi(kon, s, "2026-12-23T03:00:00")
-    assert 'id="ortu-langganan-banner"' not in html and "Belum berlangganan" in html
+    assert 'id="ortu-langganan-banner"' not in html and "Latihan Harian" in html
 
 
 def test_perpanjangan_tersetujui_menghilangkan_banner(kon):
@@ -122,7 +123,7 @@ def test_halaman_orang_tua_http_memuat_kartu_hanya_saat_sakelar_hidup(hidup, mon
     monkeypatch.setenv("DAFTAR_AKUN_ANAK", "1")
     murid = buat_murid(hidup, "murid-a", "Anak Alfa")
     kode, html, _ = minta_mentah(hidup, "/murid/orang-tua", murid.akun)
-    assert kode == 200 and 'id="ortu-langganan"' in html and "Belum berlangganan" in html
+    assert kode == 200 and 'id="ortu-langganan"' in html and "Dapatkan latihan tanpa batas" in html
     assert "6281234567890" not in html
     monkeypatch.delenv("LATIHAN_HARIAN")
     assert 'id="ortu-langganan"' not in minta_mentah(hidup, "/murid/orang-tua", murid.akun)[1]
@@ -150,7 +151,7 @@ def _kartu(r):
 
 
 KEADAAN = {
-    "belum": (_r(), "Belum berlangganan", "Lihat paket"),
+    "belum": (_r(), "Latihan Harian", "Dapatkan latihan tanpa batas"),
     "menunggu": (_r(tagihan=dasar.STATUS_MENUNGGU), "Menunggu pemeriksaan", "Lihat status"),
     "aktif": (_r("langganan", BERAKHIR, 20), "Aktif", "Perpanjang"),
     "segera": (_r("langganan", BERAKHIR, 2), "Berakhir 2 hari lagi", "Perpanjang"),
@@ -167,7 +168,8 @@ def test_setiap_keadaan_berpenanda_teks_dan_paling_banyak_satu_tautan_langganan(
     teks = re.sub(r"<[^>]+>", " ", html)
     # status bukan hanya warna: penanda teks (lencana atau label kartu navy) selalu ada
     assert penanda in teks, nama
-    assert html.count('href="/murid/langganan"') == (0 if tombol is None else 1)
+    tujuan = 'href="/pembayaran?produk=langganan"' if nama == "belum" else 'href="/murid/langganan"'
+    assert html.count(tujuan) == (0 if tombol is None else 1)
     assert html.count("<a ") == (0 if tombol is None else 1)
     if tombol:
         assert ">%s<" % tombol in html
@@ -175,8 +177,9 @@ def test_setiap_keadaan_berpenanda_teks_dan_paling_banyak_satu_tautan_langganan(
 
 
 def test_nada_kartu_per_keadaan_tidak_tercampur():
-    nada = {n: re.search(r'class="(ceria-(?:status ceria-status-\w+|ortu))"', _kartu(KEADAAN[n][0])).group(1) for n in KEADAAN}
-    assert nada["belum"] == "ceria-ortu"
+    # "belum" kini kartu putih kecil (mockup 30 Nov: "Dapatkan latihan tanpa batas"), bukan kartu navy.
+    nada = {n: re.search(r'class="(ceria-(?:status ceria-status-\w+|ortu)|ortu-kartu-st[^"]*)"', _kartu(KEADAAN[n][0])).group(1) for n in KEADAAN}
+    assert nada["belum"].startswith("ortu-kartu-st")
     assert nada["menunggu"] == nada["belum_bayar"] == "ceria-status ceria-status-kuning"
     assert nada["aktif"] == nada["les"] == "ceria-status ceria-status-hijau"
     assert nada["segera"] == nada["ditolak"] == "ceria-status ceria-status-koral"

@@ -60,8 +60,15 @@ def test_label_hanya_di_kelompok_yang_fokusnya_sama_dengan_peta_anak(dua_kelompo
     t = teks(isi)
     assert JUDUL in t and t.count(LABEL) == 1
     assert LABEL in _blok(isi, "Mini Data") and LABEL not in _blok(isi, "Mini Ukur")
-    assert t.index("Mini Data") < t.index("Mini Ukur")          # urutan tidak berubah
+    assert t.index("Mini Data") < t.index("Mini Ukur")          # kelompok cocok naik ke atas (tetap pertama di sini)
     assert not caplog.records
+
+
+def test_kelompok_cocok_naik_ke_atas_dan_urutan_lain_tetap(dua_kelompok, monkeypatch):
+    monkeypatch.setattr(kc, "peta_pertama", lambda ids: {int(i): "Pengukuran" for i in ids})
+    t = teks(halaman(dua_kelompok, dua_kelompok.a))
+    assert LABEL in _blok(t, "Mini Ukur") and LABEL not in _blok(t, "Mini Data")
+    assert t.index("Mini Ukur") < t.index("Mini Data")            # cocok didahulukan dari urutan asal
 
 
 def test_anak_tanpa_peta_terbit_tanpa_label(dua_kelompok, monkeypatch, caplog):

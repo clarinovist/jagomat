@@ -50,10 +50,11 @@ COPY_AKTIF_ISI = "Anak bisa mulai sesi Latihan Harian kapan saja."
 COPY_LES = "Anak ini murid les, jadi Latihan Harian tanpa batas tanpa perlu berlangganan."
 COPY_LES_JUDUL = "Tanpa batas lewat les"
 COPY_GRATIS = "Belum berlangganan. Anak tetap bisa 1 sesi Latihan Harian gratis setiap hari."
-COPY_GRATIS_JUDUL = "Belum berlangganan"
+COPY_GRATIS_JUDUL = "Latihan Harian"
 COPY_GRATIS_ISI = "Anak tetap bisa 1 sesi Latihan Harian gratis setiap hari."
 COPY_LABEL_KARTU = "Langganan Latihan Harian"
-COPY_TOMBOL_LIHAT_PAKET = "Lihat paket"
+COPY_TOMBOL_LIHAT_PAKET = "Dapatkan latihan tanpa batas"
+RUTE_PEMBAYARAN = "/pembayaran?produk=langganan"
 COPY_TOMBOL_PERPANJANG = "Perpanjang"
 COPY_TOMBOL_LANJUT_BAYAR = "Lanjutkan pembayaran"
 COPY_TOMBOL_LIHAT_STATUS = "Lihat status"
@@ -346,11 +347,16 @@ def banner_tagihan(r: Optional[ringkas.Ringkasan]) -> str:
 
 
 def _kartu_navy_belum() -> str:
-    """Belum berlangganan: kartu navy; harga dari PAKET."""
-    isi = (f"{_p(COPY_GRATIS_ISI)}"
-           f'<p>Buka latihan {C.sorot("tanpa batas")} {_e(teks_harga_ortu())}.</p>')
-    return C.kartu_navy(_e(COPY_GRATIS_JUDUL), isi, RUTE, COPY_TOMBOL_LIHAT_PAKET, label=COPY_LABEL_KARTU,
-                        id_="ortu-langganan", level=2)
+    """Belum berlangganan (mockup 30 Nov 2026): kartu putih kecil "Latihan Harian" + tautan "Langganan →".
+
+    Pintu jalur C (`/pembayaran?produk=langganan`), bukan kartu navy besar.
+    """
+    isi = (f"<p>{_e(COPY_GRATIS_ISI)}</p>"
+           f'<p>Buka latihan {C.sorot("tanpa batas")} {_e(teks_harga_ortu())}.</p>'
+           f'<p><a class="ortu-langgan-aksi-st" href="{RUTE_PEMBAYARAN}">{_e(COPY_TOMBOL_LIHAT_PAKET)}</a></p>')
+    return (f'<section class="ortu-kartu-st ortu-langgan-kecil-st" id="ortu-langganan" '
+            f'aria-labelledby="judul-langganan-ortu"><h2 id="judul-langganan-ortu">{_e(COPY_GRATIS_JUDUL)}</h2>'
+            f'{isi}</section>')
 
 
 def _ke_langganan(teks: str) -> tuple:

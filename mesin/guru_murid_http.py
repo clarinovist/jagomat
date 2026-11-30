@@ -68,6 +68,19 @@ def _halaman_laporan(ident, murid: dict) -> bytes:
                                    _menu("/guru/murid"))
 
 
+def _tautan_orang_tua(principal, murid: dict) -> str:
+    """URL tautan orang tua yang sama untuk dikirim ulang guru (tanpa putar); '' bila tidak berhak/galat."""
+    import brand
+    import tautan_ortu_guru
+    import tautan_ortu_token
+    try:
+        token = tautan_ortu_guru.tautan_untuk_kirim_ulang(principal, int(murid["siswa_id"]))
+    except _GALAT + (tautan_ortu_token.KunciTidakAda, KeyError):
+        _log.warning("tautan orang tua untuk guru tidak terbaca")
+        return ""
+    return "" if token is None else "%s/ortu/%s" % (brand.URL_SITUS, token)
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     if jalur != halaman.RUTE and not jalur.startswith(PREFIX):
         return False
@@ -94,7 +107,8 @@ def tangani_get(penangan, jalur: str) -> bool:
                     penangan._kirim_privat(isi, skrip_cetak=SKRIP_CETAK.encode() in isi)
                     return True
                 isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),
-                                             _menu("/guru/murid"), laporan_aktif=_panel_aktif())
+                                             _menu("/guru/murid"), laporan_aktif=_panel_aktif(),
+                                             tautan_ortu=_tautan_orang_tua(principal, murid))
     except _GALAT as galat:
         _log.warning("profil murid guru tidak terbaca: %s", type(galat).__name__)
         lembaga_http._tidak_ada(penangan)
