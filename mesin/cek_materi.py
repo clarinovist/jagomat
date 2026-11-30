@@ -2,7 +2,7 @@
 
 Sumber tunggal urutan soal sesi blueprint dan peta template -> materi untuk laporan.
 Kelas 4 (`docs/plan/2026-11-29-peta-b-kelas4-blueprint.md`), kelas 3, 5 dan 6
-(`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`), kelas 2 (`docs/plan/2026-11-30-blueprint-kelas-1-2-usulan.md`); kelas lain tetap komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
+(`docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`), kelas 1 dan 2 (`docs/plan/2026-11-30-blueprint-kelas-1-2-usulan.md`); kelas lain tetap komposisi 15 soal per topik. Urutan tampil: tingkat naik (lima materi tingkat 1, lalu
 tingkat 2, 3, 4). Dua puluh template wajib berbeda supaya generator tidak mengacak urutan.
 
 Pembeda sesi blueprint adalah id `sesi.topik` (gabungan topik pemilik) bersama `sesi.level`, bukan jumlah
@@ -34,6 +34,30 @@ def urutan_materi(kelas=None) -> tuple:
 
 # (tingkat, materi, template_id); urut tampil.
 BLUEPRINT = {
+    # Kelas 1 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; operasi <= 20, membilang <= 100;
+    # materi Pecahan diganti Penjumlahan & pengurangan; butuh materi dasar aktif).
+    1: (
+        (1, "bilangan", "bilang_benda_awal"),
+        (1, "operasi", "tambah_dasar"),
+        (1, "pengukuran", "ukur_satuan_tak_baku"),
+        (1, "data", "baca_diagram_gambar"),
+        (1, "geometri", "kenali_bentuk"),
+        (2, "bilangan", "nilai_tempat"),
+        (2, "operasi", "kurang_dasar"),
+        (2, "pengukuran", "lebih_panjang_berat_awal"),
+        (2, "data", "turus_baca_awal"),
+        (2, "geometri", "kenali_bangun_awal"),
+        (3, "bilangan", "bandingkan_bilangan"),
+        (3, "operasi", "tambah_kurang_20"),
+        (3, "pengukuran", "urut_kejadian_waktu_awal"),
+        (3, "data", "data_terbanyak_awal"),
+        (3, "geometri", "posisi_benda_awal"),
+        (4, "bilangan", "bilangan_hilang"),
+        (4, "operasi", "cerita_tambah_kurang_awal"),
+        (4, "pengukuran", "ukur_tak_baku_cerita"),
+        (4, "data", "data_selisih_gambar_awal"),
+        (4, "geometri", "pola_bangun_awal"),
+    ),
     # Kelas 2 (Fase D sisa mockup, contoh soal disetujui Pemilik 30 Nov 2026; batas 100; butuh materi dasar aktif).
     2: (
         (1, "bilangan", "nilai_tempat"),
@@ -147,7 +171,7 @@ BLUEPRINT = {
         (4, "geometri", "luas_arsiran"),
     ),
 }
-LEVEL_KELAS = {2: "P2", 3: "P3", 4: "P4", 5: "P5", 6: "P6"}
+LEVEL_KELAS = {1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5", 6: "P6"}
 
 
 def kelas_blueprint() -> tuple:
