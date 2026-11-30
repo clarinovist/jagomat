@@ -284,6 +284,23 @@ def _kunci_mandiri(tid, p):
         return str(p["skala"] * (p["ikon"][p["i"]] - p["ikon"][p["j"]]))
     if tid == "keliling_sisi_hilang":
         return str(p["l"])
+    if tid == "pecahan_bagian_sama":
+        panjang = [[int(x) for x in potong.split("-")] for potong in p["potongan"]]
+        return str(sum(1 for cm in panjang if len(cm) == 2 and cm[0] == cm[1]))
+    if tid == "pecahan_dari_kumpulan_awal":
+        return str(p["n"] // p["d"])
+    if tid == "pecahan_cerita_sisa_awal":
+        return str(p["n"] - p["n"] // p["d"])
+    if tid == "ukur_panjang_baku_awal":
+        return str(p["b"] - p["a"])
+    if tid == "data_selisih_awal":
+        return str(p["nilai"][p["i"]] - p["nilai"][p["j"]])
+    if tid == "data_cerita_dua_langkah_awal":
+        return str(p["nilai"][p["i"]] + p["nilai"][p["j"]] - p["nilai"][p["k"]])
+    if tid == "lama_jam_penuh_awal":
+        return str(p["selesai"] - p["mulai"])
+    if tid == "bangun_gabung_awal":
+        return str((2, 4, 2, 2)[p["susunan"]] * p["n"])
     if tid == "pecahan_dari_jumlah_cerita":
         pasangan = ((Fraction(1, 4), Fraction(1, 2)), (Fraction(1, 3), Fraction(1, 6)),
                     (Fraction(1, 2), Fraction(1, 3)), (Fraction(1, 4), Fraction(1, 3)),
@@ -366,7 +383,7 @@ def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
     assert "nilai ulangan Sari adalah" in lama.teks
 
 
-@pytest.mark.parametrize("level,jumlah", [("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
+@pytest.mark.parametrize("level,jumlah", [("P2", 8), ("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
 def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
     paket = topics.ambil(TOPIK)
     for seed in range(150):

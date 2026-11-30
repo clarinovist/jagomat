@@ -6,7 +6,9 @@ Topik `cek-blueprint` menampung jenis yang belum ada di bank untuk mengisi sel
 dengan domain angka kelas 5 (satuan baku, jumlah pecahan beda penyebut, cerita dua langkah, pecahan
 dari suatu jumlah) plus `desimal_persen_ingat`. P6 memakai sampler P5 apa adanya. Sampler P4 tidak
 berubah (urutan undian tetap). P3 (kelas 3, Fase D 30 Nov 2026): empat jenis lama dengan domain kelas 3 (batas
-1.000, penyebut sampai 12, dua langkah tambah-kurang) plus enam jenis baru di `cek_blueprint_p3`.
+1.000, penyebut sampai 12, dua langkah tambah-kurang) plus enam jenis baru di `cek_blueprint_p3`. P2 (kelas 2, Fase D 30 Nov 2026):
+delapan jenis baru di `cek_blueprint_p2` (batas 100, pecahan hanya 1/2 dan 1/4); jenis kelas 2 lainnya dari
+`bilangan-dasar` dan `matematika-awal`.
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
 mastery, atau Pendamping. Pembuatan soal di balik `OSN_CEK_BLUEPRINT`
@@ -21,10 +23,12 @@ import random
 from fractions import Fraction
 from math import lcm
 
+import cek_blueprint_p2 as p2
 import cek_blueprint_p3 as p3
 from templates import Malrule, Soal, saring_malrule
 from topics import Topik, daftarkan
 
+LEVEL_P2 = "P2"
 LEVEL_P3 = "P3"
 LEVEL = "P4"
 LEVEL_P5 = "P5"
@@ -585,7 +589,9 @@ SAMPLER_P3 = {
     "hitung_dua_langkah_cerita": _param_dua_langkah_p3,
     **p3.SAMPLER_BARU,
 }
-SAMPLER_LEVEL = {LEVEL_P3: SAMPLER_P3, LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5, LEVEL_P6: SAMPLER_P6}
+# Kelas 2 (Fase D, jenis disetujui Pemilik 30 Nov 2026): delapan jenis baru saja.
+SAMPLER_P2 = dict(p2.SAMPLER_BARU)
+SAMPLER_LEVEL = {LEVEL_P2: SAMPLER_P2, LEVEL_P3: SAMPLER_P3, LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5, LEVEL_P6: SAMPLER_P6}
 
 
 def _parameter(template_id: str, rng: random.Random, level: str) -> dict:
@@ -607,8 +613,9 @@ REGISTRI_TOPIK = {
     "keliling_luas_persegi_panjang_cerita": keliling_luas_persegi_panjang_cerita,
     "desimal_persen_ingat": desimal_persen_ingat,
     **p3.REGISTRI_BARU,
+    **p2.REGISTRI_BARU,
 }
-KOMPOSISI = {LEVEL_P3: tuple(SAMPLER_P3), LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5), LEVEL_P6: tuple(SAMPLER_P6)}
+KOMPOSISI = {LEVEL_P2: tuple(SAMPLER_P2), LEVEL_P3: tuple(SAMPLER_P3), LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5), LEVEL_P6: tuple(SAMPLER_P6)}
 
 
 daftarkan(Topik(
@@ -618,7 +625,7 @@ daftarkan(Topik(
     judul_penilaian="Penilaian — Cek Kemampuan",
     templates=REGISTRI_TOPIK,
     komposisi=KOMPOSISI,
-    profil={LEVEL_P3: {}, LEVEL: {}, LEVEL_P5: {}, LEVEL_P6: {}},
+    profil={LEVEL_P2: {}, LEVEL_P3: {}, LEVEL: {}, LEVEL_P5: {}, LEVEL_P6: {}},
     judul_bagian={
         "A": "Bagian A — Mengenal pecahan",
         "B": "Bagian B — Satuan baku",
@@ -629,6 +636,7 @@ daftarkan(Topik(
         "G": "Bagian G — Keliling dan luas",
         "H": "Bagian H — Pecahan, desimal, dan persen",
         **p3.JUDUL_BAGIAN,
+        **p2.JUDUL_BAGIAN,
     },
     parameter_untuk=_parameter,
     hanya_manual=True,
