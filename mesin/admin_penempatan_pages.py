@@ -83,8 +83,13 @@ def _stat(stat: dict) -> str:
         % (_e(a), _e(b), _e(c)) for a, b, c in kartu)
 
 
+_IKON_GEMBOK = ('<svg class="pen-banner-ikon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+                '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')
+
+
 def _banner() -> str:
-    return ('<section class="pen-banner" aria-label="Aturan penempatan"><p><b>Guru tidak bisa menambah murid sendiri.</b> '
+    return ('<section class="pen-banner" aria-label="Aturan penempatan">' + _IKON_GEMBOK + '<p><b>Guru tidak bisa menambah murid sendiri.</b> '
             'Penempatan hanya dibuat oleh sistem atau admin, supaya kapasitas guru terkontrol dan semua murid tercatat '
             'di Jagomat.</p></section>')
 

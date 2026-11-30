@@ -750,6 +750,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 /* Penempatan murid (pen-): banner, kartu cari, antrean Perlu admin, log, dan aturan kode. */
 .pen-banner {{ display: flex; gap: {T.SP_3}; padding: {T.SP_4}; margin: 0 0 {T.SP_4}; border: 1px solid var(--admin-banner-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-banner-latar); color: var(--admin-banner-teks); }}
 .pen-banner p {{ margin: 0; }}
+.pen-banner {{ align-items: flex-start; border-color: {T.TEKS_JUDUL}; background: {T.TEKS_JUDUL}; color: {T.TEKS_DI_NAVY}; }}
+.pen-banner b {{ color: {T.TEKS_PUTIH}; }}
+.pen-banner-ikon {{ flex: none; margin-top: 2px; color: {T.AKSEN_MURID_AMBER}; }}
 .pen-dua {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
 .pen-kartu {{ min-width: 0; }}
 .pen-contoh, .pen-pilihan-baris, .pen-dipakai, .pen-tab, .pen-aksi, .pen-kode-contoh {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
