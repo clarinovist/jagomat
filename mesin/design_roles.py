@@ -242,6 +242,8 @@ AKSEN_TERANG_DIIZINKAN = MappingProxyType({
     ("funnel_landing_style", "GAYA_LANDING_CEK", ".cek-solusi-st .cek-alis-st"): "amber di atas latar navy TEKS_JUDUL",
     ("funnel_landing_style", "GAYA_LANDING_CEK", ".cek-solusi-st a"): "amber di atas latar navy TEKS_JUDUL",
     ("teacher_style", "GAYA_GURU", ".ikon-kartu"):"glyph ikon putih di teal terang: grafis 3,1:1",
+    ("admin_style", "GAYA_ADMIN", ".pen-banner-ikon"): "ikon gembok dekoratif aria-hidden amber di atas latar navy TEKS_JUDUL; makna di teks banner",
+    ("orang_tua_style_mockup", "GAYA_ORTU_MOCKUP", ".ortu-les-st h2"): "label kecil amber di atas kartu les navy TEKS_JUDUL",
     ("screen_style", "GAYA_LAYAR", ".nomor"): "lembar dibekukan gate rilis; tertimpa .lembar-editorial .nomor",
     ("screen_style", "GAYA_LAYAR", ".bintang"): "lembar dibekukan gate rilis",
 })

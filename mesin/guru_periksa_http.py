@@ -164,9 +164,7 @@ def _kirim_lampiran(penangan, principal, sesi_id: int, lampiran_id: int, kini: s
 
 
 def _antrean_samping(principal) -> list:
-    """Antrean untuk kartu samping Panel Guru (kosong bila sakelar mati atau antrean tak terbaca)."""
-    if not _menu(principal):
-        return []
+    """Antrean untuk kartu samping Panel Guru (kosong bila antrean tak terbaca); dipanggil hanya saat panel hidup."""
     try:
         return baca.antrean(principal.id_akun, jadwal_http._kini())
     except GALAT_DATA:
@@ -174,16 +172,16 @@ def _antrean_samping(principal) -> list:
 
 
 def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
+    menu = _menu(principal)
     tampilan = {
         **detail,
         "lampiran": _lampiran_tugas(sesi_id),
         "aksi_form": f"{PREFIX}{sesi_id}",
         "token": _buat_token(principal, penangan, sesi_id) if detail["selesai"] else None,
-        "antrean": _antrean_samping(principal),
+        "antrean": _antrean_samping(principal) if menu else [],
     }
     penangan._kirim_privat(halaman.halaman_detail(jadwal_http._ident(principal), tampilan,
-                                                  TEKS_PESAN.get(_pesan_get(penangan.path) or ""),
-                                                  _menu(principal)))
+                                                  TEKS_PESAN.get(_pesan_get(penangan.path) or ""), menu))
 
 
 # --- POST: urutan tiap langkah gagal = berhenti tanpa tulis --------------------------------------

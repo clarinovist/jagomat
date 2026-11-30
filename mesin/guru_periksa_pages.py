@@ -254,11 +254,12 @@ def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None, menu_html
 COPY_ANTREAN_JUDUL = "Antrean periksa"
 COPY_AKIBAT_JUDUL = "Setelah selesai diperiksa"
 COPY_AKIBAT = (
-    ("Akun anak", 'Soal yang ditandai "Bahas di kelas" beserta komentarmu tampil di layar Terkirim anak.'),
-    ("Halaman orang tua", "Kartu Tugas menampilkan status Diperiksa dan skor benar dari total."),
-    ("Catatan sesi berikutnya", 'Soal bertanda masuk otomatis ke "Materi yang dibahas".'),
+    ("Akun anak", 'Soal yang ditandai "Bahas di kelas" beserta komentar Anda tampil di layar Terkirim anak.'),
+    ("Halaman orang tua", "Kartu Tugas menampilkan skor benar dari total."),
 )
-COPY_SKOR_PENJELAS = ("Benar dan salah dinilai otomatis. Kamu cukup melihat coretan, menandai soal yang perlu dibahas di "
+# Hanya Private: materi Mini tampil ke semua orang tua kelompok, jadi tidak diisi otomatis (guru_panel_sesi).
+COPY_AKIBAT_PRIVATE = ("Catatan sesi berikutnya", 'Soal bertanda diisikan ke "Materi yang dibahas" bila belum terisi.')
+COPY_SKOR_PENJELAS = ("Benar dan salah dinilai otomatis. Anda cukup melihat coretan, menandai soal yang perlu dibahas di "
                       "kelas, dan menulis komentar bila perlu.")
 COPY_TANPA_CORETAN = "Tanpa coretan"
 
@@ -285,8 +286,9 @@ def _kartu_antrean(daftar, aktif_sesi=None) -> str:
             f"{isi}</section>")
 
 
-def _kartu_akibat() -> str:
-    baris = "".join(f"<li><strong>{_e(a)}</strong><br><span class=\"periksa-meta-st\">{_e(b)}</span></li>" for a, b in COPY_AKIBAT)
+def _kartu_akibat(jenis: str = "") -> str:
+    akibat = COPY_AKIBAT + ((COPY_AKIBAT_PRIVATE,) if jenis == "Private" else ())
+    baris = "".join(f"<li><strong>{_e(a)}</strong><br><span class=\"periksa-meta-st\">{_e(b)}</span></li>" for a, b in akibat)
     return (f'<section class="periksa-kartu-st" aria-label="Setelah selesai diperiksa"><h2>{_e(COPY_AKIBAT_JUDUL)}</h2>'
             f'<ul class="periksa-akibat-st">{baris}</ul></section>')
 
@@ -346,5 +348,5 @@ def _badan_panel(tampilan: dict, aktif: bool) -> str:
             '<div class="periksa-dua-st"><div class="periksa-utama-st">'
             f'{_skor_besar(tampilan)}{_form_panel(tampilan, aktif)}{_foto_kertas(tampilan)}</div>'
             f'<aside class="periksa-samping-st" aria-label="Antrean dan akibat">'
-            f'{_kartu_antrean(tampilan.get("antrean") or [], tampilan["sesi_id"])}{_kartu_akibat()}</aside></div>'
+            f'{_kartu_antrean(tampilan.get("antrean") or [], tampilan["sesi_id"])}{_kartu_akibat(tampilan["jenis"])}</aside></div>'
             f'<p><a class="periksa-tautan-st" href="{RUTE_PERIKSA}">{_e(COPY_KEMBALI_ANTREAN)}</a></p>')

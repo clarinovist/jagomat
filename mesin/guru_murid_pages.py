@@ -53,7 +53,7 @@ GAYA_PANEL = f"""<style>
 .pg-tata .mg-titik {{ grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr)); }}
 .pg-tata .mg-titik li {{ border-radius: 50%; width: 2rem; height: 2rem; padding: 0; min-height: 0; display: grid;
   place-items: center; background: {T.ANAK_NETRAL_LATAR}; border: 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.pg-tata .mg-titik .mg-hadir {{ background: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; }}
+.pg-tata .mg-titik .mg-hadir {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .pg-tata .mg-titik .mg-absen {{ background: {T.LATAR_UBIN_KORAL}; color: {T.AKSEN_KORAL_TUA}; border: 2px solid {T.AKSEN_MURID_KORAL}; }}
 .pg-tata .mg-angka div {{ border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG}; padding: {T.SP_2} {T.SP_3};
   background: {T.ANAK_LATAR_KARTU_HALUS}; }}
