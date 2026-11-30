@@ -13,6 +13,7 @@ import html
 from typing import Optional, Sequence
 
 import brand
+import child_beranda_ikon as ikon_beranda
 import harian_latihan_store as hs
 import harian_langganan_dasar as paket_dasar
 import harian_style
@@ -293,8 +294,9 @@ def kartu_beruntun(jumlah: int) -> str:
         return ""
     return (f'<section class="murid-latihan-lain-st" aria-labelledby="judul-beruntun">'
             '<div class="murid-kepala-bagian-st"><h2 id="judul-beruntun">Hari beruntun</h2></div>'
-            f'<div class="st-kartu hr-kartu-beranda"><p class="hr-kelas">{jumlah} hari beruntun</p>'
-            '<p>Latihan tiap hari, sekecil apa pun, bikin kamu makin jago.</p></div></section>')
+            f'<div class="st-kartu hr-kartu-beranda murid-buka-st"><span class="murid-ik-st murid-ik-api-st">{ikon_beranda.API}</span>'
+            f'<div><p class="hr-kelas">{jumlah} hari beruntun</p>'
+            '<p>Latihan tiap hari, sekecil apa pun, bikin kamu makin jago.</p></div></div></section>')
 
 
 def kartu_beranda(sesi_berjalan: Optional[hs.SesiRingkas], terakhir: Optional[str], habis: bool,

@@ -14,6 +14,7 @@ import html
 import logging
 import sqlite3
 
+import child_beranda_ikon as ikon
 import lencana_anak
 import parent_report_store
 
@@ -30,10 +31,11 @@ def _e(nilai) -> str:
     return html.escape(str(nilai))
 
 
-def _bagian(judul_id: str, judul: str, isi: str) -> str:
+def _bagian(judul_id: str, judul: str, isi: str, kelas: str = "") -> str:
+    tambahan = f" {kelas}" if kelas else ""
     return (f'<section class="murid-latihan-lain-st" aria-labelledby="{judul_id}">'
             f'<div class="murid-kepala-bagian-st"><h2 id="{judul_id}">{_e(judul)}</h2></div>'
-            f'<div class="st-kartu">{isi}</div></section>')
+            f'<div class="st-kartu{tambahan}">{isi}</div></section>')
 
 
 def jumlah_lencana(kon, siswa_id: int) -> int:
@@ -50,9 +52,10 @@ def kartu_lencana(kon, siswa_id: int) -> str:
     jumlah = jumlah_lencana(kon, siswa_id)
     if jumlah < 1:
         return ""
-    isi = (f'<p><strong>{jumlah} terkumpul</strong></p>'
-           '<p>Lencana tersimpan di akunmu, jadi bisa dikumpulkan dari paket ke paket.</p>')
-    return _bagian("judul-lencana-anak", "Lencana", isi)
+    isi = (f'<span class="murid-ik-st murid-ik-bintang-st">{ikon.BINTANG}</span><div>'
+           f'<p><strong>{jumlah} terkumpul</strong></p>'
+           '<p>Lencana tersimpan di akunmu, jadi bisa dikumpulkan dari paket ke paket.</p></div>')
+    return _bagian("judul-lencana-anak", "Lencana", isi, "murid-buka-st")
 
 
 def peta_terbit(kon, siswa_id: int) -> bool:
@@ -68,6 +71,7 @@ def kartu_peta(kon, siswa_id: int, *, ada_halaman_orang_tua: bool) -> str:
     """Kartu "Peta kemampuanmu sudah jadi" + satu tautan ke halaman orang tua; "" bila belum terbit/tak tersedia."""
     if not ada_halaman_orang_tua or not peta_terbit(kon, siswa_id):
         return ""
-    isi = (f'<p><strong>{_e(COPY_PETA_JUDUL)}</strong></p><p>{_e(COPY_PETA_ISI)}</p>'
-           f'<p><a class="st-tombol-coral" href="{RUTE_ORANG_TUA}">{_e(COPY_KABARI)}</a></p>')
-    return _bagian("judul-peta-jadi-anak", "Bisa dibuka bersama Ayah/Bunda", isi)
+    isi = (f'<span class="murid-ik-st">{ikon.PETA}</span><div><p><strong>{_e(COPY_PETA_JUDUL)}</strong></p>'
+           f'<p>{_e(COPY_PETA_ISI)}</p><a class="murid-kabari-st" href="{RUTE_ORANG_TUA}">{ikon.LONCENG}'
+           f'<span>{_e(COPY_KABARI)}</span></a></div>')
+    return _bagian("judul-peta-jadi-anak", "Bisa dibuka bersama Ayah/Bunda", isi, "murid-buka-st murid-buka-peta-st")

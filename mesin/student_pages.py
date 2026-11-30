@@ -192,11 +192,12 @@ def _kartu_lomba(kon, siswa_id: int, sekarang: int | None, besar: bool) -> str:
 
 
 def _hero_sapaan(nama: str) -> str:
-    """Sapaan beranda dalam hero teal tanpa maskot (maskot sudah ada di kartu sesi, banner, atau keadaan kosong)."""
-    return C.hero(
+    """Sapaan beranda: pita teal muda dengan maskot kecil (mockup 30 Nov 2026); markup hero dan h1 tidak berubah."""
+    hero = C.hero(
         '<p class="ceria-alis-hero">RUANG BELAJARKU</p>'
         f'<h1 id="judul-sapaan">Halo, {_escape(nama)}!</h1><p>Sedikit demi sedikit, makin mengerti.</p>'
         '<span class="ceria-hint-hero">Bukan kamu? Tekan Keluar dulu.</span>')
+    return f'<div class="murid-sapa-st">{brand.maskot("menyapa", 96, kelas="murid-sapa-maskot-st")}{hero}</div>'
 
 
 def halaman_daftar_sesi_baru(
@@ -216,6 +217,7 @@ def halaman_daftar_sesi_baru(
     from orang_tua_style import GAYA_TAUTAN_BERANDA, TAUTAN_BERANDA
     from contest_style import GAYA_BERANDA
     from playful_style import GAYA_CERIA
+    from child_beranda_style_mockup import GAYA_BERANDA_MOCKUP
     from style_stitch import gaya_stitch
     from students import beranda_murid
 
@@ -271,7 +273,7 @@ def halaman_daftar_sesi_baru(
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul("Ruang belajarku")}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else ""))}</head><body class="st murid-beranda-st">
+{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else "") + GAYA_BERANDA_MOCKUP)}</head><body class="st murid-beranda-st">
 <a class="murid-lewati-st" href="#utama">Lewati ke latihan</a>
 <div class="murid-wadah-st">
 {topbar}

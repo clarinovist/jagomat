@@ -10,10 +10,11 @@ TAUTAN_BERANDA = (
 )
 
 GAYA_TAUTAN_BERANDA = f"""
-.ortu-tautan-baris-st {{ margin: {T.SP_4} 0 0; text-align: center; }}
-.ortu-tautan-st {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3};
-  border-radius: {T.RADIUS_SEDANG}; color: {T.AKSEN_TEAL_TUA}; font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE};
-  text-decoration: underline; }}
+.ortu-tautan-baris-st {{ margin: {T.SP_4} 0 0; }}
+.ortu-tautan-st {{ display: flex; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3};
+  border: 2px solid {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA};
+  font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE}; text-decoration: none; }}
+.ortu-tautan-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-tautan-st:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 """
 
