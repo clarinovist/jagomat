@@ -93,3 +93,51 @@ def test_kode_murid_tampil_di_laporan_bila_ada():
             "akhir": {"skor": 2, "kategori": "y", "ringkasan": {"kuat": [], "perlu": []}}, "paket": PAKET}
     assert "Kode murid: JM-K7P-4QX" in lp.kartu_html(data, "Alfa", "JM-K7P-4QX")
     assert "Kode murid" not in lp.kartu_html(data, "Alfa")
+
+
+# --- Fase D mockup 28 Nov: grafik garis, legenda kategori, tanggal, cetak, penutup ----------------------
+
+def _data_dua_cek():
+    return {"awal": {"skor": 25, "kategori": "Perlu pendampingan", "ringkasan": {"kuat": [], "perlu": []},
+                     "selesai_pada": "2026-11-14T02:00:00"},
+            "akhir": {"skor": 60, "kategori": "Berkembang", "ringkasan": {"kuat": [], "perlu": []},
+                      "selesai_pada": "2026-12-26T02:00:00"},
+            "paket": {**PAKET, "jumlah": 8}}
+
+
+def test_grafik_garis_svg_dan_baris_tanggal_tanpa_js():
+    isi = lp.kartu_html(_data_dua_cek(), "Raka")
+    assert 'class="lp-grafik"' in isi and "<polyline" in isi and "<circle" in isi
+    assert 'aria-label="14 Nov skor 25; 26 Des skor 60"' in isi
+    assert "Cek 14 Nov → cek ulang 26 Des · setelah 8 sesi" in isi
+    assert "Riwayat skor" in isi and "Garis ini bertambah" in isi
+    assert "bukan ujian menyeluruh atau tes psikologi" in isi
+
+
+def test_grafik_memakai_seluruh_riwayat_bila_lengkap_ada():
+    data = {**_data_dua_cek(), "lengkap": {"riwayat": [
+        {"label": "Cek pertama", "skor": 25, "waktu": "2026-11-14T02:00:00"},
+        {"label": "Cek ulang 1", "skor": 40, "waktu": "2026-12-01T02:00:00"},
+        {"label": "Cek ulang 2", "skor": 60, "waktu": "2026-12-26T02:00:00"}], "aspek": None, "perilaku": None,
+        "catatan": None}}
+    isi = lp.kartu_html(data, "Raka")
+    assert isi.count("<circle") == 3 and "14 Nov skor 25; 1 Des skor 40; 26 Des skor 60" in isi
+
+
+def test_legenda_kategori_menghitung_awal_dan_akhir():
+    baris = [{"materi": "A", "awal": 0, "akhir": 4, "total": 4, "dilatih": None, "status": "Sekarang dikuasai"},
+             {"materi": "B", "awal": 2, "akhir": 2, "total": 4, "dilatih": None, "status": "Tetap"},
+             {"materi": "C", "awal": 3, "akhir": 3, "total": 4, "dilatih": None, "status": "Tetap"},
+             {"materi": "D", "awal": 1, "akhir": 0, "total": 4, "dilatih": None, "status": "Turun"},
+             {"materi": "E", "awal": 0, "akhir": 1, "total": 4, "dilatih": None, "status": "Mulai terbentuk"}]
+    isi = lp.kartu_html({**_data_dua_cek(), "per_materi": {"baris": baris, "berikutnya": "x"}}, "Raka")
+    assert "Dikuasai <b>0 → 1</b>" in isi
+    assert "Perlu diperkuat <b>3 → 3</b>" in isi
+    assert "Belum dikuasai <b>2 → 1</b>" in isi
+
+
+def test_tombol_cetak_memakai_skrip_cetak_yang_disetujui():
+    isi = lp.kartu_html(_data_dua_cek(), "Raka")
+    assert 'data-peta-cetak' in isi and "Cetak / simpan PDF" in isi
+    assert lp.SKRIP_CETAK in isi and "<noscript>" in isi
+    assert ".lp-cetak{display:none}" in isi
