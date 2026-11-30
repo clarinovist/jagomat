@@ -12,12 +12,19 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
-## Rilis harga Latihan Harian admin + gerbang konten sakelar — DISIAPKAN LOKAL, BELUM DIPUSH/DIDEPLOY (30 November 2026)
+## Rilis: harga Latihan Harian diatur admin + migrasi CHECK `harian_order` — LIVE 30 November 2026 (a95c3ae6)
 
-Cabang `dasar-lengkap-sakelar` (dasar origin/main e5be6110): empat gerbang konten + OSN_DASAR_LENGKAP menjadi sakelar admin, harga Latihan Harian diatur admin (Pengaturan les), migrasi bangun-ulang `harian_order` di `database.siapkan`.
-**Kontrak bergeser** 352c666e → **a4343fe8** (database.py, schema_harian_langganan.py, harian_langganan_store.py): pin recovery baru `recovery-harga-harian` **c576780f071740c09f9e933e01f9ffcc8a21eef5** (c1778a0 + enam berkas lapisan data + kontrak; sidik cocok kandidat; koleksi tes 27849 diukur).
-Branch recovery WAJIB dipush ke origin SEBELUM cabang rilis. Rehearsal migrasi pada salinan backup produksi lokal lulus (baris identik, integritas ok). Memperbaiki cacat live: CHECK `harian_order` produksi masih mengunci tahunan Rp349.000 sedangkan harga live Rp299.000.
-Security-review independen: APPROVE (ringkasan di `docs/plan/2026-11-30-ringkasan-security-review.md`, lokal). Belum ada dispatch gate pasangan, install-deployer (deployer tidak berubah), migrasi produksi, atau deploy.
+**Deploy:** controlled `deploy-v2` memasang **a95c3ae6** (`a95c3ae635421a09db4cf57077f55878d89782ec`, digest `sha256:55d6267d…0680`) dengan recovery **c576780f** (`c576780f071740c09f9e933e01f9ffcc8a21eef5`, digest `sha256:042a3faa…9b50`), menggantikan 2c303969. Branch `rilis-20261130-harga-harian` = origin/main e5be6110 + enam komit: c5019338 (empat gerbang konten env-only menjadi sakelar admin), c66b7416 (harga Latihan Harian diatur admin lewat Pengaturan les), d49f9092 (`OSN_DASAR_LENGKAP` menjadi sakelar admin; writer dasar dibaca saat dipakai), c08d9226 (pin recovery), 7fd3bc56 (form Pengaturan les usang ditolak lewat `target_revisi`/409), a95c3ae6 (catatan rilis). **Kontrak bergeser** 352c666e → **a4343fe8** (database.py, schema_harian_langganan.py, harian_langganan_store.py); deployer tetap `1be64797…`; FLAGS kosong dan `visual.conf` tidak disentuh — sakelar konten tidak diubah sama sekali. CI run 46369384107 hijau termasuk gate pasangan (`compatible`/`pair_verified` true).
+
+**Migrasi:** satu-satunya perubahan skema adalah bangun-ulang `harian_order` di `database.siapkan` — CHECK harga dari pasangan `(paket, rupiah)` tetap menjadi rentang + kelipatan (131 trigger disalin, `VERSI_SKEMA` tetap 1, aman dibaca image lama). Ini memperbaiki cacat LIVE: CHECK lama mengunci tahunan Rp349.000 sedangkan harga live Rp299.000, sehingga pembuatan tagihan tahunan Latihan Harian berisiko gagal. Karena itu rilis berjalan mode migrasi terkendali: hold total ±3,4 menit (14.18.59–14.22.25 WIB), backup lima berkas + `riset-konsumen.db` disalin ke lokal dan hash cocok (`BACKUP_LOCAL_HASH_OK`) sebelum skema disentuh, rehearsal C–B–C (`REHEARSAL_ADMIN_C_B_C_OK`), `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`.
+
+**Kit:** `docs/plan/deploy-harga-20261130` (turunan `deploy-gabungan2-20261130`; probe `HARGA_HARIAN`/`HARGA_HARIAN_LIVE`, `HARGA_BARU` untuk kandidat dan `HARGA_RECOVERY` untuk pin recovery, plus dry-run probe pasca-deploy di sandbox). Approval 2c303969 diarsipkan ke `approval-consumed-2c303969.json` sebelum `prepare`; `prepare` = `PERSIAPAN_OK` untuk kedua image.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, galat nol, `config_restored`, `history_hash_preserved`, `visual_conf_tidak_berubah`, `harga_harian_migrasi_dan_baris_utuh`, sesi sintetis kelas 1-6 = 20). Dari luar: `/`, `/daftar?jalur=cek`, `/cek-kemampuan`, `/kebijakan-privasi` = 200; Caddy tanpa 503. Di DB live: `harian_order` memakai CHECK `rupiah BETWEEN`, tanpa kunci 349000; 9 order bulanan Rp39.000 utuh. Container yang berjalan adalah image kandidat (`f429415d…`). Cleanup 4 direktori; backup disimpan di `/opt/osn/cadangan/deploy-harga-20261130` dan salinan lokal terverifikasi.
+
+**Rollback:** recovery c576780f membuka DB yang sama (CHECK longgar tidak menghalangi) dan harga kembali ke perilaku pin recovery. Data tidak berubah selain skema `harian_order` yang dilonggarkan.
+
+**Security-review:** APPROVE tanpa CRITICAL/HIGH (`docs/plan/2026-11-30-ringkasan-security-review.md`). Dua MEDIUM: nominal transfer kembar lintas dua DB **masih TERBUKA** (keputusan Pemilik; mitigasi operasional: pastikan tak ada tagihan terbuka di pita harga baru sebelum mengubah harga), dan form Pengaturan les usang (diperbaiki 7fd3bc56).
 
 ## Rilis gabungan: blueprint cek kelas 1-2 + jadwal tetap guru (tanggal mulai, Ketersediaan, kunci dampak, kabari orang tua) — LIVE 30 November 2026 (2c303969)
 
