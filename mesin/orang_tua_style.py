@@ -110,5 +110,10 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-kelas-kecil-st .ortu-tautan-st {{ padding: 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 .ortu-alis-teal-st {{ margin: 0; color: {T.AKSEN_TEAL_TUA}; font-size: {T.UKURAN_TEKS_BANTUAN}; font-weight: 800; letter-spacing: .04em; }}
 .ortu-guru-st .ceria-lencana {{ align-self: flex-start; }}
+.ortu-perubahan-st, .ortu-cek-ulang-st {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4};
+  border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_SEKUNDER_LEMBUT}; }}
+.ortu-perubahan-st > *, .ortu-cek-ulang-st > * {{ margin: 0; }}
+.ortu-perubahan-st ul {{ padding-left: {T.SP_5}; }}
+.ortu-catatan-guru-st {{ font-style: italic; overflow-wrap: anywhere; }}
 .ortu-fokus-st {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; color: {T.TEKS_JUDUL}; }}
 """
