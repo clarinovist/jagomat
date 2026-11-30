@@ -19,10 +19,11 @@ import logging
 import re
 import sqlite3
 from datetime import date, timedelta
-from typing import Dict, List, Mapping, Optional
+from typing import Dict, List, Mapping, Optional, Tuple
 
 import admin_http as h
 import admin_kapasitas_pages as halaman
+import admin_kapasitas_ringkas as ringkas
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_store_core
@@ -94,18 +95,27 @@ def _form_kelas(token, rentang) -> str:
     a, b = rentang or (1, 6)
     opsi = lambda pilih: "".join('<option value="%d"%s>%d</option>' % (k, " selected" if k == pilih else "", k)
                                  for k in range(1, 10))
-    return ('<form method="post" action="%s?aksi=%s" class="admin-form-pendek">%s<label>Dari<select name="kelas_min">%s'
+    return ('<form method="post" action="%s?aksi=%s" class="admin-form-pendek kap-kelas">%s<label>Dari<select name="kelas_min">%s'
             '</select></label><label>Sampai<select name="kelas_maks">%s</select></label><button class="admin-tombol '
             'admin-tombol-sekunder" type="submit">Simpan kelas</button></form>%s'
             % (halaman.RUTE, AKSI_KELAS, vp._hidden(token["csrf"], token["tinjauan"]), opsi(a), opsi(b),
                "" if rentang else '<p class="admin-meta">Belum diisi: semua kelas</p>'))
 
 
-def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, penangan=None,
-                principal=None) -> List[dict]:
+def _izin_pekan(peta: kapasitas.Peta, senin: date) -> Dict[str, str]:
+    """{guru: tanggal izin disetujui pertama pekan itu ("17 Des")}, dari izin yang sudah dibaca di `peta.izin`."""
+    akhir = senin + timedelta(days=kapasitas.HARI_PEKAN)
+    hasil: Dict[str, str] = {}
+    for guru, tanggal in sorted(peta.izin, key=lambda x: (x[0], x[1])):
+        if senin <= tanggal < akhir:
+            hasil.setdefault(guru, halaman.tgl_pendek(tanggal))
+    return hasil
+
+
+def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, kelas: Mapping,
+                ubah_guru: frozenset, penangan=None, principal=None) -> List[dict]:
     import admin_jadwal_tetap_pages as tp
-    import guru_kelas
-    rentang = guru_kelas.rentang_semua()
+    izin = _izin_pekan(peta, senin)
     hasil = []
     for guru, nama in sorted(guru_map.items(), key=lambda x: x[1].casefold()):
         total, terisi = kapasitas.menit_pekan(peta, guru, senin)
@@ -113,7 +123,8 @@ def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, 
         teks = "Belum ada jadwal tetap" if blok is None else tp.ringkas_blok(aturan.kanonik(blok))
         token = None if penangan is None else _token(penangan, principal, AKSI_KELAS, {"target_id": guru})
         hasil.append({"guru": guru, "nama": nama, "total": total, "terisi": terisi, "blok_teks": teks,
-                      "kelas_html": _form_kelas(token, rentang.get(guru))})
+                      "kelas_html": _form_kelas(token, kelas.get(guru)), "izin_tgl": izin.get(guru),
+                      "ajukan": guru in ubah_guru})
     return hasil
 
 
@@ -126,22 +137,42 @@ def _stat(peta, guru_map, senin, sesi, perlu, rincian="") -> dict:
             "rincian": rincian}
 
 
-def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
+def _ubah_view(guru_map: Mapping[str, str], principal) -> List[dict]:
+    """Usulan jadwal tetap yang menunggu sebagai baris ringkas. Baca-saja: tanpa token, Setujui/Tolak ada di halaman guru."""
     import admin_tetap_pengajuan as ajuan_tetap
-    peta, guru_map, sesi = kb.baca_pekan(senin)
-    ubah = ajuan_tetap.data(h._token_sesi(penangan, principal), principal, guru_map)
-    izin_html, n_izin, n_sesi = ajuan_tetap.html_kartu(ubah), 0, 0
-    if guru_izin_aturan.aktif():
-        izin_view = _izin_view(penangan, principal, guru_map, hari_ini)
-        n_izin = len(izin_view["menunggu"])
-        n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
-        izin_html += _izin_html(izin_view, guru_map)
-    rincian = "%d izin, %d perubahan jadwal" % (n_izin, len(ubah))
+    return [ringkas.ringkas_ubah(x) for x in ajuan_tetap.data(None, principal, guru_map)]
+
+
+def _bagian_izin(penangan, principal, guru_map, hari_ini: date) -> Tuple[str, int, int]:
+    """(html tabel izin, jumlah izin menunggu, jumlah sesi izin belum ditangani); kosong bila sakelar izin mati."""
+    if not guru_izin_aturan.aktif():
+        return "", 0, 0
+    izin_view = _izin_view(penangan, principal, guru_map, hari_ini)
+    n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
+    return _izin_html(izin_view, guru_map), len(izin_view["menunggu"]), n_sesi
+
+
+def _rincian(n_izin: int, n_ubah: int, n_sesi: int) -> str:
+    rincian = "%d izin, %d perubahan jadwal" % (n_izin, n_ubah)
     if n_sesi:
         rincian += ", %d sesi izin belum ditangani" % n_sesi
-    return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": kapasitas.peta_pekan(peta, senin),
-            "guru": guru_map, "baris_guru": _baris_guru(peta, guru_map, senin, penangan, principal),
-            "stat": _stat(peta, guru_map, senin, sesi, n_izin + len(ubah) + n_sesi, rincian), "izin_html": izin_html}
+    return rincian
+
+
+def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
+    import guru_kelas
+    peta, guru_map, sesi = kb.baca_pekan(senin)
+    ubah = _ubah_view(guru_map, principal)
+    izin_html, n_izin, n_sesi = _bagian_izin(penangan, principal, guru_map, hari_ini)
+    perlu = n_izin + len(ubah) + n_sesi
+    kelas = guru_kelas.rentang_semua()
+    peta_pekan = kapasitas.peta_pekan(peta, senin)
+    return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": peta_pekan, "guru": guru_map,
+            "kelas": kelas, "izin": peta.izin, "izin_html": izin_html, "ubah": ubah, "jumlah_tindakan": perlu,
+            "baris_guru": _baris_guru(peta, guru_map, senin, kelas, frozenset(x["guru"] for x in ubah),
+                                      penangan, principal),
+            "stat": _stat(peta, guru_map, senin, sesi, perlu, _rincian(n_izin, len(ubah), n_sesi)),
+            "sorotan": ringkas.kalimat_sorotan(peta_pekan)}
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
@@ -268,10 +299,10 @@ def _baris_terdampak(item, guru_map) -> str:
 def _izin_html(view, guru_map) -> str:
     menunggu = "".join(_baris_menunggu(i, guru_map, view["token_putus"].get(i.id, {})) for i in view["menunggu"])
     terdampak = "".join(_baris_terdampak(x, guru_map) for x in view["terdampak"])
-    return (vp._tabel("Pengajuan izin dari guru", ("Guru", "Tanggal", "Alasan", "Aksi"), menunggu,
-                      "Tidak ada izin yang menunggu.")
-            + vp._tabel("Sesi terdampak izin", ("Guru izin", "Pertemuan", "Jenis", "Status", "Tindakan"), terdampak,
-                        "Tidak ada sesi terdampak.")
+    return (halaman.tabel_blok("Pengajuan izin dari guru", ("Guru", "Tanggal", "Alasan", "Aksi"), menunggu,
+                               "Tidak ada izin yang menunggu.")
+            + halaman.tabel_blok("Sesi terdampak izin", ("Guru izin", "Pertemuan", "Jenis", "Status", "Tindakan"),
+                                 terdampak, "Tidak ada sesi terdampak.")
             + '<p class="admin-meta">%s</p>' % _e(COPY_KABAR_ORTU))
 
 

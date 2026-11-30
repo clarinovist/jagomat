@@ -489,7 +489,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .kap-lega {{ background: {T.ADMIN_BAIK_LATAR}; color: {T.ADMIN_BAIK_TEKS}; }}
 .kap-tipis {{ background: {T.ADMIN_PERHATIAN_LATAR}; color: {T.ADMIN_PERHATIAN_TEKS}; }}
 .kap-penuh {{ background: {T.ADMIN_BAHAYA_LATAR}; color: {T.ADMIN_BAHAYA_TEKS}; }}
-.kap-luar {{ color: {T.ADMIN_REDUP}; }}
+.kap-cukup {{ background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; }}
+.kap-banyak {{ background: {T.ADMIN_AKSEN}; color: {T.ADMIN_PERMUKAAN}; }}
+.kap-luar {{ color: {T.ADMIN_REDUP}; background: repeating-linear-gradient(135deg, {T.ADMIN_NETRAL_LATAR} 0 4px, transparent 4px 8px); }}
 .kap-pilih {{ outline: 3px solid currentColor; outline-offset: -3px; }}
 .kap-ajuan {{ border-top: 1px solid {T.BORDER_HALUS}; padding-top: {T.SP_3}; margin-top: {T.SP_3}; }}
 .kap-ajuan p {{ margin: 0 0 {T.SP_2}; }}
@@ -498,6 +500,23 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .kap-aksi button[disabled] {{ opacity: .5; cursor: not-allowed; }}
 .kap-legenda {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
 .kap-legenda span {{ padding: 0 {T.SP_2}; border-radius: {T.RADIUS_KARTU}; }}
+.kap-sorotan {{ margin: {T.SP_3} 0 0; padding: {T.SP_3} {T.SP_4}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERHATIAN_LATAR}; color: {T.ADMIN_PERHATIAN_TEKS}; }}
+.kap-daftar {{ list-style: none; margin: 0; padding: 0; }}
+.kap-daftar li {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2}; padding: {T.SP_2} 0; }}
+.kap-daftar li + li {{ border-top: 1px solid {T.ADMIN_BORDER}; }}
+.kap-daftar small {{ display: block; color: {T.ADMIN_REDUP}; }}
+.kap-judul-kecil {{ margin: {T.SP_4} 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.ADMIN_REDUP}; }}
+.kap-blok {{ margin-top: {T.SP_4}; }}
+.kap-beban {{ display: inline-flex; align-items: center; gap: {T.SP_2}; white-space: nowrap; }}
+.kap-meter {{ -webkit-appearance: none; appearance: none; width: 6rem; height: .6rem; }}
+.kap-meter::-webkit-meter-bar {{ background: {T.ADMIN_NETRAL_LATAR}; border: 0; border-radius: {T.RADIUS_PIL}; }}
+.kap-meter::-webkit-meter-optimum-value {{ background: {T.ADMIN_BAIK_TITIK}; }}
+.kap-meter::-moz-meter-bar {{ background: {T.ADMIN_BAIK_TITIK}; }}
+.kap-tanda {{ display: inline-block; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; white-space: nowrap; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; }}
+.kap-kelas {{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: {T.SP_2}; max-width: none; }}
+.admin-kartu .kap-kelas label {{ display: grid; gap: 2px; margin: 0; }}
+.kap-kelas select {{ width: auto; min-width: 4rem; }}
+.kap-kelas button, .kap-ubah {{ white-space: nowrap; }}
 .admin-stat h2 {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; }}
 .admin-stat > div {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; }}
 .admin-stat strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.2; font-variant-numeric: tabular-nums; }}
