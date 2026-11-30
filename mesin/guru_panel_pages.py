@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from typing import Mapping, Optional, Sequence
 
 import design_tokens as T
+from guru_panel_ikon import IKON_BAWAAN, IKON_MENU, ikon
 from teacher_shell import _halaman_stitch
 
 KELAS_BUNGKUS = "panel-guru-st"
@@ -19,51 +20,86 @@ _BULAN = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", 
 NAMA_PAKET = {"kelompok": "Mini Class", "privat": "Private"}
 
 GAYA = f"""<style>
-.pg-tata {{ display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: {T.SP_5}; align-items: start; }}
-.pg-menu {{ position: sticky; top: {T.SP_4}; display: grid; gap: {T.SP_1}; }}
-.pg-menu a {{ display: flex; align-items: center; justify-content: space-between; gap: {T.SP_2};
-  min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KECIL};
-  color: {T.TEKS_UTAMA}; text-decoration: none; font-weight: 600; }}
-.pg-menu a:hover {{ background: {T.LATAR_SEKUNDER_LEMBUT}; }}
-.pg-menu a[aria-current="page"] {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
-.pg-menu a:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
-.pg-lencana {{ min-width: 1.5rem; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; text-align: center;
-  background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.pg-isi {{ display: grid; gap: {T.SP_5}; min-width: 0; }}
-.pg-isi h1 {{ margin: 0; font-size: 1.75rem; }}
-.pg-isi h2 {{ margin: 0; font-size: {T.UKURAN_BAGIAN_DEWASA}; display: flex; align-items: center; gap: {T.SP_2}; }}
-.pg-meta {{ margin: 0; color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.pg-bagian {{ display: grid; gap: {T.SP_3}; }}
-.pg-kartu {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.BORDER_HALUS};
-  border-radius: {T.RADIUS_KARTU}; padding: {T.SP_4}; display: grid; gap: {T.SP_2}; }}
-.pg-sesi {{ grid-template-columns: 6rem minmax(0, 1fr); align-items: start; }}
+.pg-tata {{ display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); align-items: stretch; min-width: 0;
+  background: {T.LATAR_MURID}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR};
+  overflow: hidden; }}
 .pg-tata > * {{ min-width: 0; }}
-.pg-jam {{ font: 800 1.25rem/1.2 {T.FONT_HEADLINE}; color: {T.AKSEN_TEAL_TUA}; display: grid; gap: {T.SP_1}; }}
+.pg-tata > :not(.pg-menu) {{ padding: {T.SP_5}; }}
+.pg-menu {{ display: grid; align-content: start; gap: {T.SP_1}; padding: {T.SP_4} {T.SP_3};
+  background: {T.LATAR_KARTU}; border-right: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+.pg-menu a {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH};
+  padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; color: {T.TEKS_JUDUL}; text-decoration: none;
+  font-weight: 600; }}
+.pg-menu a > span:not(.pg-lencana) {{ flex: 1; min-width: 0; }}
+.pg-menu a:hover {{ background: {T.LATAR_SEKUNDER_LEMBUT}; }}
+.pg-menu a[aria-current="page"] {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.pg-menu a:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.pg-ik {{ flex: none; color: {T.TEKS_VARIAN}; }}
+.pg-menu a[aria-current="page"] .pg-ik {{ color: {T.AKSEN_TEAL_TUA}; }}
+.pg-lencana {{ min-width: 1.5rem; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; text-align: center;
+  background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
+.pg-isi {{ display: grid; gap: {T.SP_4}; align-content: start; }}
+.pg-isi h1 {{ margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }}
+.pg-isi h2 {{ margin: 0; font-size: {T.UKURAN_BAGIAN_DEWASA}; display: flex; align-items: center;
+  justify-content: space-between; gap: {T.SP_2}; flex-wrap: wrap; }}
+.pg-meta {{ margin: 0; color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.pg-grid2 {{ display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
+.pg-kolom {{ display: grid; gap: {T.SP_4}; min-width: 0; align-content: start; }}
+.pg-bagian {{ display: grid; gap: {T.SP_3}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_4}; min-width: 0; align-content: start; }}
+.pg-kartu {{ background: {T.ANAK_LATAR_KARTU_HALUS}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_3} {T.SP_4}; display: grid; gap: {T.SP_2}; }}
+.pg-sesi {{ grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: {T.SP_3}; }}
+.pg-sesi-kini {{ border: 2px solid {T.AKSEN_MURID_AMBER}; background: {T.ANAK_PERHATIAN_LATAR}; }}
+.pg-jam {{ font: 800 1.2rem/1.1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; display: grid; gap: {T.SP_1};
+  justify-items: center; text-align: center; }}
 .pg-pil {{ display: inline-block; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; font-size: {T.UKURAN_TEKS_LABEL};
-  background: {T.LATAR_SEKUNDER_NETRAL}; color: {T.TEKS_JUDUL}; font-weight: 700; width: fit-content;
+  background: {T.LATAR_SEKUNDER_NETRAL}; color: {T.TEKS_JUDUL}; font-weight: 600; width: fit-content;
   white-space: nowrap; }}
-.pg-pil-segera {{ background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; }}
-.pg-judul {{ margin: 0; font-weight: 700; }}
+.pg-pil-segera {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; font-weight: 700; }}
+.pg-judul {{ margin: 0; font: 800 1rem/1.3 {T.FONT_HEADLINE}; }}
 .pg-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin-top: {T.SP_1}; }}
-.pg-tombol {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4};
-  border-radius: {T.RADIUS_SEDANG}; background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font-weight: 700;
-  text-decoration: none; }}
+.pg-tombol {{ display: inline-flex; align-items: center; justify-content: center; gap: {T.SP_2};
+  min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border-radius: {T.RADIUS_SEDANG};
+  background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 800 .9rem {T.FONT_HEADLINE}; text-decoration: none;
+  white-space: nowrap; }}
 .pg-tombol:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
-.pg-tombol-garis {{ background: transparent; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
-.pg-tombol-garis:hover {{ background: {T.LATAR_SEKUNDER_LEMBUT}; }}
+.pg-tombol-amber {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; box-shadow: 0 3px 0 {T.ANAK_PERHATIAN_TEKS}; }}
+.pg-tombol-amber:hover {{ background: {T.AKSEN_MURID_AMBER}; filter: brightness(.96); }}
+.pg-tombol-garis {{ background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
+.pg-tombol-garis:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .pg-angka {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {T.SP_3}; }}
-.pg-angka strong {{ display: block; font: 800 1.75rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
-.pg-perlu {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
-.pg-perlu li {{ display: flex; align-items: center; justify-content: space-between; gap: {T.SP_3};
-  padding: {T.SP_3}; border: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; border-radius: {T.RADIUS_SEDANG};
-  background: {T.LATAR_KARTU}; }}
+.pg-angka .pg-kartu {{ border-radius: {T.RADIUS_KARTU}; gap: 0; }}
+.pg-angka strong {{ display: block; font: 800 1.5rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.pg-perlu {{ list-style: none; margin: 0; padding: 0; display: grid; }}
+.pg-perlu li {{ display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: {T.SP_3};
+  padding: {T.SP_3} 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+.pg-perlu li:first-child {{ border-top: 0; }}
 .pg-perlu li div {{ display: grid; gap: {T.SP_1}; min-width: 0; }}
+.pg-ik-ubin {{ width: 2rem; height: 2rem; border-radius: {T.RADIUS_SEDANG}; display: grid; place-items: center; }}
+.pg-ik-koral {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
+.pg-ik-teal {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
+.pg-ik-amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.pg-lnk {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_1};
+  color: {T.AKSEN_TEAL_TUA}; font: 800 .85rem {T.FONT_HEADLINE}; text-decoration: none; }}
+.pg-lnk:hover {{ text-decoration: underline; }}
+.pg-lnk:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.pg-isi h2 .pg-lencana {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
+@media (max-width: 62rem) {{
+  .pg-grid2 {{ grid-template-columns: minmax(0, 1fr); }}
+}}
 @media (max-width: {T.ANAK_BATAS_HP}) {{
-  .pg-tata {{ grid-template-columns: minmax(0, 1fr); }}
-  .pg-menu {{ position: static; display: flex; overflow-x: auto; gap: {T.SP_2}; padding-bottom: {T.SP_1}; }}
-  .pg-menu a {{ flex: none; border: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; }}
-  .pg-angka {{ grid-template-columns: minmax(0, 1fr); }}
-  .pg-perlu li {{ flex-direction: column; align-items: stretch; }}
+  .pg-tata {{ grid-template-columns: minmax(0, 1fr); border-radius: {T.RADIUS_KARTU}; }}
+  .pg-tata > :not(.pg-menu) {{ padding: {T.SP_3}; }}
+  .pg-menu {{ display: flex; overflow-x: auto; gap: {T.SP_2}; padding: {T.SP_2} {T.SP_3};
+    border-right: 0; border-bottom: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+  .pg-menu a {{ flex: none; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+  .pg-angka {{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {T.SP_2}; }}
+  .pg-angka strong {{ font-size: 1.15rem; }}
+  .pg-sesi {{ grid-template-columns: 4.75rem minmax(0, 1fr); gap: {T.SP_2}; }}
+  .pg-sesi .pg-pil {{ white-space: normal; text-align: center; }}
+  .pg-perlu li {{ grid-template-columns: 2rem minmax(0, 1fr); }}
+  .pg-perlu li .pg-lnk {{ grid-column: 2; justify-self: start; }}
 }}
 </style>"""
 
@@ -98,7 +134,8 @@ def menu(aktif: str, item: Sequence[Mapping]) -> str:
     for i in item:
         tanda = ' aria-current="page"' if i["href"] == aktif else ""
         lencana = '<span class="pg-lencana">%d</span>' % i["lencana"] if i.get("lencana") else ""
-        tautan.append('<a href="%s"%s><span>%s</span>%s</a>' % (_e(i["href"]), tanda, _e(i["label"]), lencana))
+        gambar = ikon(IKON_MENU.get(i["href"], IKON_BAWAAN))
+        tautan.append('<a href="%s"%s>%s<span>%s</span>%s</a>' % (_e(i["href"]), tanda, gambar, _e(i["label"]), lencana))
     return '<nav class="pg-menu" aria-label="Menu Panel Guru">%s</nav>' % "".join(tautan)
 
 
@@ -118,8 +155,9 @@ def _pil_waktu(s: Mapping) -> str:
 def _aksi_sesi(s: Mapping) -> str:
     aksi = []
     if s.get("masuk"):
-        aksi.append('<a class="pg-tombol" href="%s" target="_blank" rel="noopener noreferrer">Masuk kelas</a>'
-                    % _e(s["masuk"]))
+        kini = s.get("berlangsung") or s.get("menit_lagi") is not None
+        aksi.append('<a class="pg-tombol%s" href="%s" target="_blank" rel="noopener noreferrer">%sMasuk kelas</a>'
+                    % (" pg-tombol-amber" if kini else "", _e(s["masuk"]), ikon("video", 18, "pg-ik-tombol")))
     elif s.get("buka_pada"):
         aksi.append('<span class="pg-meta">Masuk kelas bisa ditekan mulai %s</span>' % _e(jam(s["buka_pada"])))
     if s.get("lihat_href"):
@@ -131,9 +169,10 @@ def _kartu_sesi(s: Mapping) -> str:
     ke = "Pertemuan %d" % s["ke"] + (" dari %d" % s["total"] if s.get("total") else "")
     meta = [ke] + ([s["anggota"]] if s.get("anggota") else [])
     pengganti = '<p class="pg-meta">Anda guru pengganti untuk sesi ini.</p>' if s.get("pengganti") else ""
-    return ('<article class="pg-kartu pg-sesi"><div class="pg-jam">%s%s</div><div>'
+    kini = " pg-sesi-kini" if s.get("berlangsung") or s.get("menit_lagi") is not None else ""
+    return ('<article class="pg-kartu pg-sesi%s"><div class="pg-jam">%s%s</div><div>'
             '<p class="pg-judul">%s</p><p class="pg-meta">%s</p>%s%s</div></article>'
-            % (_e(jam(s["mulai"])), _pil_waktu(s), _e(s["judul"]), _e(" · ".join(meta)), pengganti, _aksi_sesi(s)))
+            % (kini, _e(jam(s["mulai"])), _pil_waktu(s), _e(s["judul"]), _e(" · ".join(meta)), pengganti, _aksi_sesi(s)))
 
 
 def _bagian_jadwal(sesi: Sequence[Mapping]) -> str:
@@ -157,14 +196,24 @@ def _bagian_minggu(m: Mapping) -> str:
             '<div class="pg-angka">%s</div></section>' % isi)
 
 
+# aksi -> (ikon, warna ubin); aksi lain memakai ubin teal beriokon periksa.
+_JENIS_PERLU = {"Isi": ("catat", "koral"), "Tulis": ("catat", "koral"), "Periksa": ("periksa", "teal"),
+                "Lihat": ("kelompok", "amber")}
+
+
+def _ubin_jenis(aksi: str) -> str:
+    nama, warna = _JENIS_PERLU.get(aksi, ("periksa", "teal"))
+    return '<span class="pg-ik-ubin pg-ik-%s">%s</span>' % (warna, ikon(nama, 18, "pg-ik-isi"))
+
+
 def _bagian_perlu(perlu: Sequence[Mapping]) -> str:
     if not perlu:
         isi = '<p class="pg-meta">Semua beres. Tidak ada catatan atau tugas yang menunggu.</p>'
     else:
         isi = '<ul class="pg-perlu">%s</ul>' % "".join(
-            '<li><div><strong>%s</strong><span class="pg-meta">%s</span></div>'
-            '<a class="pg-tombol pg-tombol-garis" href="%s">%s</a></li>'
-            % (_e(p["judul"]), _e(p["meta"]), _e(p["href"]), _e(p["aksi"])) for p in perlu)
+            '<li>%s<div><strong>%s</strong><span class="pg-meta">%s</span></div>'
+            '<a class="pg-lnk" href="%s">%s</a></li>'
+            % (_ubin_jenis(p["aksi"]), _e(p["judul"]), _e(p["meta"]), _e(p["href"]), _e(p["aksi"])) for p in perlu)
     lencana = '<span class="pg-lencana">%d</span>' % len(perlu) if perlu else ""
     return ('<section class="pg-bagian" aria-labelledby="pg-perlu"><h2 id="pg-perlu">Perlu kamu kerjakan %s</h2>%s'
             '</section>' % (lencana, isi))
@@ -186,7 +235,7 @@ def halaman_beranda(ident, data: Mapping) -> bytes:
     kabar = ('<div class="st-banner-sukses" role="status"><span>%s</span></div>' % _e(data["pesan"])
              if data.get("pesan") else "")
     isi = ('<div class="pg-tata">%s<main class="pg-isi" aria-labelledby="judul-guru">'
-           '<header><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></header>%s%s%s%s%s</main></div>'
+           '<header><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></header>%s<div class="pg-grid2"><div class="pg-kolom">%s%s</div>%s</div>%s</main></div>'
            % (menu("/guru", data["menu"]), _e(data["nama"]), _e(sub), kabar, _bagian_jadwal(data["sesi"]),
-              _bagian_perlu(data["perlu"]), _bagian_minggu(data["minggu"]), _bagian_latihan(data["jumlah_anak"])))
+              _bagian_minggu(data["minggu"]), _bagian_perlu(data["perlu"]), _bagian_latihan(data["jumlah_anak"])))
     return _halaman_stitch("Panel Guru", GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
