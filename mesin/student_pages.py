@@ -203,13 +203,15 @@ def halaman_daftar_sesi_baru(
     kon, siswa_id: int, nama: str, sesi_selesai: int | None = None, lomba_aktif: bool = False,
     sekarang: int | None = None, orang_tua: bool = False,
     kartu_cek: str = "", sembunyikan_sesi: frozenset = frozenset(), kartu_harian: str = "",
-    kartu_jadwal: str = "", kartu_tugas: str = "",
+    kartu_jadwal: str = "", kartu_tugas: str = "", promo_langganan: str = "", kartu_peta: str = "",
+    kartu_lencana: str = "",
 ) -> bytes:
     """Beranda buku belajar: satu sesi utama, tugas lain, kabar, dan riwayat.
 
     `orang_tua` (sakelar DAFTAR_AKUN_ANAK hidup) menambah satu tautan sekunder "Untuk Ayah/Bunda";
-    `kartu_tugas` (kartu "Tugas dari Guru") disisipkan di kolom utama. Bawaan False/"" menghasilkan
-    halaman yang byte-identik dengan sebelumnya.
+    `kartu_tugas` (kartu "Tugas dari Guru") disisipkan di kolom utama. `promo_langganan`, `kartu_peta`, dan
+    `kartu_lencana` (Fase E1 beranda anak tanpa les) disisipkan berurutan sesudah kartu Latihan Harian. Bawaan
+    False/"" menghasilkan halaman yang byte-identik dengan sebelumnya.
     """
     from orang_tua_style import GAYA_TAUTAN_BERANDA, TAUTAN_BERANDA
     from contest_style import GAYA_BERANDA
@@ -237,7 +239,7 @@ def halaman_daftar_sesi_baru(
             kolom, kartu_lomba = kartu_lomba, ""  # kartu besar menggantikan "Siap untuk latihan pertama?"
         elif not kartu_tugas:  # kartu tugas sudah memuat sesi yang disembunyikan: tanpa keadaan kosong di sampingnya
             kolom = _keadaan_beranda(daftar, tugas, menunggu)
-    kolom = kartu_cek + kartu_harian + kartu_jadwal + kartu_tugas + kolom
+    kolom = kartu_cek + kartu_harian + promo_langganan + kartu_peta + kartu_jadwal + kartu_tugas + kartu_lencana + kolom
     if tugas:
         kolom += (
             '<section class="murid-latihan-lain-st" aria-labelledby="judul-lain">'

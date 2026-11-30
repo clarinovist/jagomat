@@ -235,6 +235,18 @@ def kartu_beranda_untuk(kon, siswa_id: int) -> str:
         + ulangi_http.kartu_beranda(kon, siswa_id) + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id))
 
 
+def promo_beranda_untuk(kon, siswa_id: int, ada_halaman_orang_tua: bool) -> str:
+    """Kartu ajakan "Latihan tanpa batas" di beranda anak (E1) bila belum tanpa batas; "" bila tak berlaku.
+
+    Syarat: sakelar Latihan Harian hidup, halaman orang tua tersedia (tautan ajakan), dan anak belum punya akses tanpa
+    batas (langganan/les). Hanya tampilan; gerbang akses tetap di `akses_harian`.
+    """
+    if not akses_harian.aktif() or not ada_halaman_orang_tua:
+        return ""
+    akses = akses_harian.akses(kon, siswa_id, harian_waktu.kini_baku(_sekarang()))
+    return "" if akses.tanpa_batas else P.kartu_ajakan_langganan()
+
+
 def ringkasan_untuk_orang_tua(kon, siswa_id: int) -> Optional[hs.RingkasanHarian]:
     """Angka aktivitas 7 hari untuk halaman orang tua; None (tanpa kartu) bila sakelar mati. Hanya membaca."""
     if not akses_harian.aktif():
