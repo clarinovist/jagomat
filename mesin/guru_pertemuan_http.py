@@ -239,7 +239,21 @@ def _panel_isi(principal, pertemuan: dict, tampilan: dict) -> dict:
     if bagian and bagian.get("bisa_pilih"):
         saran = guru_panel_sesi.disarankan(principal.id_akun, pertemuan, bagian["opsi_topik"])
         bagian = {**bagian, "disarankan": saran} if saran else bagian
-    return {**tampilan, "catatan": catatan, "tugas": bagian}
+    return {**tampilan, "catatan": catatan, "tugas": bagian, "belum_diisi": _belum_diisi(principal, pertemuan["id"])}
+
+
+def _belum_diisi(principal, pertemuan_id) -> list:
+    """Catatan sesi lain yang masih tertunggak (kartu samping Panel Guru); pembaca gagal-diam = daftar kosong."""
+    import guru_panel_baca as baca_panel
+    import guru_panel_http
+    import guru_panel_pages as pages
+    kini = guru_panel_http._kini()
+    belum = [p for p in baca_panel.catatan_belum_diisi(principal.id_akun, kini) if int(p["id"]) != int(pertemuan_id)]
+    nama = baca_panel.nama_anak(p["siswa_id"] for p in belum if p.get("siswa_id") is not None)
+    return [{"judul": guru_panel_http._judul_catatan(p, nama),
+             "meta": "%s · %s · pertemuan %d" % (pages.NAMA_PAKET.get(p["jenis"], ""), pages.tanggal_pendek(p["mulai"]),
+                                                int(p["ke"])),
+             "href": "/guru/pertemuan/%d" % int(p["id"])} for p in belum]
 
 
 def _pesan_get(jalur_penuh: str) -> Optional[str]:

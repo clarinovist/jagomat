@@ -75,3 +75,24 @@ def test_lencana_tak_muncul_bila_tidak_ada_antrean(server, jadwal, jam, hidup):
     jam.nilai = "2026-11-20T01:55:00"  # sebelum pertemuan pertama: belum ada catatan yang tertunggak
     _, isi, _ = server.minta("/guru/periksa", auth=AKUN_A)
     assert 'class="pg-lencana"' not in isi
+
+
+def _halaman_pertemuan(server, jam, jadwal, auth=AKUN_A) -> str:
+    jam.nilai = "2026-11-24T01:55:00"
+    _, kelas, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=auth)
+    pid = re.findall(r"/guru/pertemuan/(\d+)", kelas)[0]
+    return server.minta("/guru/pertemuan/" + pid, auth=auth)[1]
+
+
+def test_setelah_sesi_dua_kolom_pratinjau_terbuka_di_samping(server, jadwal, jam, hidup):
+    isi = _halaman_pertemuan(server, jam, jadwal)
+    form, samping = isi.split('<aside class="pertemuan-samping-st"', 1)
+    assert 'class="pertemuan-dua-st"' in form and 'name="aksi" value="draf"' in form
+    assert '<details class="pertemuan-pratinjau-st" open>' in samping and "Yang dilihat orang tua" in samping
+    assert "pertemuan-pratinjau-st" not in form.split('<div class="pertemuan-dua-st">', 1)[1]  # tidak ganda di kartu form
+
+
+def test_setelah_sesi_sakelar_mati_tanpa_dua_kolom(server, jadwal, jam):
+    isi = _halaman_pertemuan(server, jam, jadwal)
+    assert 'class="pertemuan-dua-st"' not in isi and "pertemuan-samping-st\"" not in isi.split("</style>", 1)[-1]
+    assert '<details class="pertemuan-pratinjau-st"><summary>' in isi

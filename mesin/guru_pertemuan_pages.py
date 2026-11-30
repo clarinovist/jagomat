@@ -51,6 +51,7 @@ GAYA = f"""<style>
   padding: {T.SP_3}; display: grid; gap: {T.SP_2}; margin: 0; }}
 .pertemuan-anak-st legend {{ font-weight: 600; padding: 0 {T.SP_1}; }}
 .pertemuan-pilihan-st {{ display: inline-flex; gap: {T.SP_2}; align-items: center; margin-right: {T.SP_3}; }}
+.pertemuan-status-st {{ display: flex; flex-wrap: wrap; align-items: center; }}
 .pertemuan-daftar-st {{ margin: 0; padding-left: {T.SP_5}; }}
 .pertemuan-tombol-st {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; border: 0;
   border-radius: {T.RADIUS_KECIL}; padding: {T.SP_3} {T.SP_5}; font: inherit; font-weight: 600;
@@ -66,6 +67,32 @@ GAYA = f"""<style>
 .pertemuan-pratinjau-st summary {{ font-weight: 600; cursor: pointer; }}
 .pertemuan-pratinjau-st p {{ margin: {T.SP_2} 0 0; }}
 .pertemuan-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+/* Panel Guru (menu samping): dua kolom form + "Yang dilihat orang tua", status berupa chip, tombol kirim koral. */
+.pg-tata .pertemuan-alis-st {{ display: none; }}
+.pertemuan-dua-st {{ display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
+.pertemuan-samping-st {{ display: grid; gap: {T.SP_4}; min-width: 0; align-content: start; }}
+.pg-tata .pertemuan-kartu-st, .pg-tata .pertemuan-pratinjau-st {{ background: {T.LATAR_KARTU};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_4}; }}
+.pg-tata .pertemuan-pratinjau-st {{ border-style: dashed; }}
+.pg-tata .pertemuan-pratinjau-st summary {{ font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
+.pg-tata .pertemuan-anak-st {{ border-color: {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ANAK_LATAR_KARTU_HALUS}; }}
+.pg-tata .pertemuan-pilihan-st {{ position: relative; margin: 0 {T.SP_2} {T.SP_2} 0; padding: {T.SP_1} {T.SP_4};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_PIL}; background: {T.LATAR_KARTU};
+  font-weight: 600; cursor: pointer; }}
+.pg-tata .pertemuan-pilihan-st input {{ position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+  cursor: pointer; }}
+.pg-tata .pertemuan-pilihan-st:has(input:checked) {{ background: {T.AKSEN_TEAL_TUA}; border-color: {T.AKSEN_TEAL_TUA};
+  color: {T.TEKS_PUTIH}; }}
+.pg-tata .pertemuan-pilihan-st:has(input:focus-visible) {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.pg-tata .pertemuan-tugas-st {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_SEDANG}; background: {T.ANAK_LATAR_KARTU_HALUS}; }}
+.pg-tata .pertemuan-tugas-judul-st {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; }}
+.pg-tata .pertemuan-tombol-st {{ background: {T.AKSEN_KORAL_TUA}; border-radius: {T.RADIUS_SEDANG};
+  box-shadow: 0 3px 0 {T.AKSEN_KORAL_TEPI}; }}
+.pg-tata .pertemuan-tombol-lunak-st {{ border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU}; }}
+.pertemuan-belum-st {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
+.pertemuan-belum-st a {{ font-weight: 700; color: {T.TEKS_JUDUL}; }}
+@media (max-width: 62rem) {{ .pertemuan-dua-st {{ grid-template-columns: minmax(0, 1fr); }} }}
 </style>"""
 
 
@@ -111,7 +138,7 @@ def _pilihan_status(handle: str, terpilih: Optional[str]) -> str:
             f'<label class="pertemuan-pilihan-st"><input type="radio" name="anak_{_e(handle)}" '
             f'value="{_e(nilai)}" required{centang}> {_e(LABEL_STATUS[nilai])}</label>'
         )
-    return "".join(radio)
+    return '<div class="pertemuan-status-st">' + "".join(radio) + "</div>"
 
 
 def _area_catatan_anak(anak: dict) -> str:
@@ -209,7 +236,7 @@ def _form(tampilan: dict) -> str:
             f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
-def _pratinjau_orang_tua(tampilan: dict) -> str:
+def _pratinjau_orang_tua(tampilan: dict, terbuka: bool = False) -> str:
     """Pratinjau "Yang dilihat orang tua" dari isian tersimpan (materi + catatan per anak); tanpa data anak lain.
 
     Hanya teks yang sudah tersimpan di halaman ini (bukan isian yang belum disimpan); Mini menunjukkan materi kelompok
@@ -228,15 +255,37 @@ def _pratinjau_orang_tua(tampilan: dict) -> str:
             bagian.append(f'<p><strong>Catatan untuk orang tua {_e(anak["nama"])}:</strong> {_e(teks)}</p>')
     if not bagian:
         bagian.append(f'<p>{_e(COPY_PRATINJAU_KOSONG)}</p>')
-    return (f'<details class="pertemuan-pratinjau-st"><summary>{_e(COPY_PRATINJAU_JUDUL)}</summary>'
+    buka = " open" if terbuka else ""
+    return (f'<details class="pertemuan-pratinjau-st"{buka}><summary>{_e(COPY_PRATINJAU_JUDUL)}</summary>'
             f'<p class="pertemuan-meta-st">{_e(COPY_PRATINJAU_ISI)}</p>{"".join(bagian)}</details>')
 
 
-def _badan_form(tampilan: dict) -> str:
+def _badan_form(tampilan: dict, panel: bool = False) -> str:
+    """Panel Guru: pratinjau "Yang dilihat orang tua" pindah ke kolom samping (lihat `_samping`)."""
     return ('<section class="pertemuan-kartu-st" aria-label="Catat kehadiran dan jurnal">'
             "<h2>Catat kehadiran dan jurnal</h2>"
             f'<p class="pertemuan-meta-st">Terakhir dicatat: {_e(_label_topik(tampilan))}</p>'
-            f"{_form(tampilan)}{_pratinjau_orang_tua(tampilan)}</section>")
+            f"{_form(tampilan)}{'' if panel else _pratinjau_orang_tua(tampilan)}</section>")
+
+
+COPY_BELUM_DIISI = "Catatan yang belum diisi"
+
+
+def _kartu_belum(daftar) -> str:
+    if not daftar:
+        return ""
+    baris = "".join(f'<li><a href="{_e(b["href"])}">{_e(b["judul"])}</a><br>'
+                    f'<span class="pertemuan-meta-st">{_e(b["meta"])}</span></li>' for b in daftar)
+    return ('<section class="pertemuan-kartu-st" aria-label="Catatan yang belum diisi">'
+            f'<h2>{_e(COPY_BELUM_DIISI)}</h2><ul class="pertemuan-belum-st">{baris}</ul></section>')
+
+
+def _dua_kolom(tampilan: dict) -> str:
+    """Panel Guru: form di kiri; pratinjau orang tua (terbuka) dan catatan tertunggak di kanan."""
+    return ('<div class="pertemuan-dua-st">' + _badan_form(tampilan, panel=True)
+            + '<aside class="pertemuan-samping-st" aria-label="Pendamping form">'
+            + _pratinjau_orang_tua(tampilan, terbuka=True) + _kartu_belum(tampilan.get("belum_diisi"))
+            + "</aside></div>")
 
 
 def _baris_baca_saja(anak: dict) -> str:
@@ -254,7 +303,10 @@ def _badan_baca_saja(tampilan: dict) -> str:
 
 def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "") -> bytes:
     """Halaman form bila `aksi_form` ada; selain itu halaman baca-saja tanpa form dan tanpa token."""
-    badan = _badan_form(tampilan) if tampilan["aksi_form"] is not None else _badan_baca_saja(tampilan)
+    if tampilan["aksi_form"] is None:
+        badan = _badan_baca_saja(tampilan)
+    else:
+        badan = _dua_kolom(tampilan) if menu_html else _badan_form(tampilan)
     isi = ('<main aria-labelledby="judul-pertemuan" class="pertemuan-st">'
            '<header><p class="pertemuan-alis-st">RUANG GURU</p>'
            f'<h1 id="judul-pertemuan">{_e(tampilan["judul"])}</h1>'
