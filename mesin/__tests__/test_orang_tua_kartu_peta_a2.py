@@ -104,7 +104,7 @@ def test_status_tanpa_bayar_lagi_tetap_kartu_status_tanpa_tawaran_beli():
 def test_lunas_terbit_menampilkan_chip_dan_jangkar_ke_blok_peta():
     html = _lunas(terbit=True)
     assert "Lunas · laporan terbit" in html
-    assert 'href="#ortu-peta">Buka laporan lengkap</a>' in html
+    assert 'href="#ortu-peta">Buka laporan lengkap' in html
 
 
 def test_lunas_belum_terbit_tanpa_chip_dan_tanpa_jangkar_ke_peta():
@@ -115,20 +115,24 @@ def test_lunas_belum_terbit_tanpa_chip_dan_tanpa_jangkar_ke_peta():
 
 def test_lunas_dengan_nominal_menampilkan_potongan_sesuai_nominal_bukan_konstanta():
     html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=55000)
-    assert "Potongan deposit Peta Rp55.000 untuk tagihan bulan pertama" in html
+    # Usulan A setelah lunas (mockup 27 Nov): harga kelas dicoret menjadi harga setelah potongan nominal Peta.
+    assert "Potongan Rp55.000 sudah aktif" in html
+    assert f"<s>{rupiah(640000)}</s> <b>{rupiah(585000)}</b>" in html
+    assert f"<s>{rupiah(300000)}</s> <b>{rupiah(245000)}</b>" in html
     assert "Rp49.000" not in html
 
 
 def test_lunas_nominal_tidak_terbaca_tanpa_kalimat_potongan_tetapi_pilihan_kelas_tetap():
     html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=None)
-    assert "Potongan deposit" not in html
+    assert "Potongan deposit" not in html and "sudah aktif" not in html and "<s>" not in html
     assert "Daftar kelas" in html
 
 
 def test_lunas_voucher_tidak_aktif_atau_purna_belum_terbaca_tanpa_kalimat_potongan():
     kedaluwarsa = _lunas(purna_=KEADAAN_KEDALUWARSA, tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000)
     tanpa_purna = _lunas(purna_=None, tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000)
-    assert "Potongan deposit" not in kedaluwarsa and "Potongan deposit" not in tanpa_purna
+    assert "sudah aktif" not in kedaluwarsa and "sudah aktif" not in tanpa_purna
+    assert "<s>" not in kedaluwarsa and "<s>" not in tanpa_purna
 
 
 def test_lunas_tanpa_tautan_paket_tanpa_pilihan_kelas_tetapi_chip_dan_laporan_tetap():
@@ -165,7 +169,7 @@ def test_halaman_isi_meneruskan_nominal_bayar_dari_data_ke_kartu():
     data = DataOrangTua("Anak Sintetis", {"status": "belum_mulai"}, None, pesanan_pages.STATUS_SUDAH_DIBAYAR,
                         purna=KEADAAN_AKTIF, nominal_bayar=55000)
     html = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA).decode()
-    assert "Potongan deposit Peta Rp55.000 untuk tagihan bulan pertama" in html
+    assert "Potongan Rp55.000 sudah aktif" in html
 
 
 # --- Pembacaan data: nominal dan harga (tanpa DB admin nyata) ---------------------------------
@@ -224,8 +228,8 @@ def test_halaman_penuh_lunas_dengan_paket_hanya_satu_pintu_kelas_tanpa_kartu_kel
     data = DataOrangTua("Anak Sintetis", {"status": "belum_mulai"}, None, pesanan_pages.STATUS_SUDAH_DIBAYAR,
                         langganan=LANGGANAN, purna=KEADAAN_AKTIF, nominal_bayar=49000)
     html = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA).decode()
-    assert _kartu_pesanan_dari(html).count(f'href="{RUTE_PAKET}"') == 1
-    assert html.count(f'href="{RUTE_PAKET}"') == 1
+    assert html.count(f'href="{RUTE_PAKET}"') == 1  # satu pintu: tombol Daftar kelas di kartu Belajar dengan guru
+    assert 'id="ortu-belajar-guru"' in html
     assert 'id="ortu-paket"' not in html  # kartu kelas lama tidak tampil ganda di samping blok kelas Peta
 
 
@@ -237,3 +241,34 @@ def test_halaman_penuh_belum_bayar_tanpa_tautan_kelas_atau_langganan_di_kartu_pe
     assert "Buka Peta Kemampuan · Rp49.000" in kartu
     assert f'href="{RUTE_PAKET}"' not in kartu and f'href="{RUTE_LANGGANAN}"' not in kartu
     assert 'id="ortu-paket"' in html  # belum lunas: kartu kelas lama tetap menjadi pintu kelas
+
+
+# --- Usulan A lengkap (mockup "Harga Peta Kemampuan" 27 Nov) ----------------------------------
+
+HASIL_SELESAI = {"status": "selesai", "skor": 25, "ringkasan": {"kuat": [], "perlu": ["Bilangan dasar"]}}
+
+
+def test_sebelum_bayar_menyambung_ke_hasil_manfaat_dan_jalur():
+    html = halaman._blok_pesanan(None, True, nama_anak="Raka", hasil=HASIL_SELESAI)
+    assert "Langkah berikutnya untuk Raka" in html
+    assert "Skor 25 baru gambaran awal." in html and "sering salah" in html
+    for poin in ("Penguasaan per materi, bukan cuma skor", "Pola salah yang paling sering muncul",
+                 "Urutan materi yang perlu dilatih dulu", "Jadi potongan Rp49.000 saat lanjut kelas"):
+        assert poin in html, poin
+    assert html.index("Cek gratis") < html.index("Kelas private / Mini Class")
+    assert html.count('class="ceria-tombol"') == 1
+
+
+def test_sebelum_bayar_cek_belum_selesai_tanpa_kalimat_skor():
+    html = halaman._blok_pesanan(pesanan_pages.STATUS_BELUM_BAYAR, False, nama_anak="Raka",
+                                 hasil={"status": "belum_mulai"})
+    assert "Skor" not in html and "Buka Peta Kemampuan · Rp49.000" in html
+
+
+def test_lunas_menyebut_fokus_dari_peta_dan_guru_mulai_dari_materi_pertama():
+    peta = {"isi": {"perlu_dilatih": ["Bilangan dasar", "Pecahan"]}}
+    html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000, nama_anak="Raka", peta=peta)
+    assert "Peta Kemampuan Raka" in html and "Fokus pertama: Bilangan dasar, lalu Pecahan." in html
+    assert "Guru mulai dari Bilangan dasar, sesuai Peta Kemampuan Raka." in html
+    assert "1 guru untuk Raka saja" in html and "Kelas kecil, maksimal 5 anak" in html
+    assert "Harga sudah termasuk potongan Rp49.000. Belajar online." in html

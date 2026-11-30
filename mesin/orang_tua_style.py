@@ -96,4 +96,19 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
   border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; border-radius: {T.RADIUS_KARTU}; color: {T.TEKS_JUDUL}; }}
 .ortu-opsi-kelas-st b {{ font: 800 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; }}
 .ortu-opsi-kelas-st span {{ font-size: {T.UKURAN_TEKS_BANTUAN}; color: {T.TEKS_VARIAN}; }}
+.ortu-opsi-kelas-st .ortu-harga-kelas-st {{ color: {T.TEKS_JUDUL}; font-size: {T.UKURAN_BADAN_LAYAR}; }}
+.ortu-harga-kelas-st s {{ color: {T.TEKS_VARIAN}; font-weight: 400; }}
+.ortu-harga-kelas-st b {{ font: 800 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.ortu-jalur-st {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none;
+  font-size: {T.UKURAN_TEKS_BANTUAN}; }}
+.ortu-jalur-st li {{ display: inline-flex; align-items: center; gap: {T.SP_1}; }}
+.ortu-jalur-st li span {{ display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: {T.RADIUS_BULAT};
+  border: {T.TEBAL_GARIS} solid currentColor; font-weight: 800; }}
+.ortu-jalur-st .ortu-jalur-selesai span {{ background: {T.AKSEN_MURID_UTAMA}; border-color: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; }}
+.ortu-kelas-kecil-st {{ border-left: 4px solid {T.AKSEN_TEAL_TUA}; }}
+.ortu-kelas-kecil-st h2 {{ margin: 0; }}
+.ortu-kelas-kecil-st .ortu-tautan-st {{ padding: 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.ortu-alis-teal-st {{ margin: 0; color: {T.AKSEN_TEAL_TUA}; font-size: {T.UKURAN_TEKS_BANTUAN}; font-weight: 800; letter-spacing: .04em; }}
+.ortu-guru-st .ceria-lencana {{ align-self: flex-start; }}
+.ortu-fokus-st {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; color: {T.TEKS_JUDUL}; }}
 """
