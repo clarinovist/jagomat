@@ -185,7 +185,8 @@ def test_nada_kartu_per_keadaan_tidak_tercampur():
 def test_kartu_belum_berlangganan_harga_dari_paket(monkeypatch):
     assert "Rp39.000/bulan" in re.sub(r"<[^>]+>", "", _kartu(_r()))
     baru = dasar.Paket("bulanan", "Bulanan", 45000, 1)
-    monkeypatch.setattr(dasar, "PAKET", MappingProxyType({"bulanan": baru, "tahunan": dasar.Paket("tahunan", "Tahunan", 400000, 12)}))
+    katalog = MappingProxyType({"bulanan": baru, "tahunan": dasar.Paket("tahunan", "Tahunan", 400000, 12)})
+    monkeypatch.setattr(dasar, "paket_berlaku", lambda kon=None: katalog)
     assert "Rp45.000/bulan" in re.sub(r"<[^>]+>", "", _kartu(_r()))
 
 

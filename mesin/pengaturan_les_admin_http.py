@@ -15,7 +15,11 @@ import admin_http as h
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_verifikasi_pages as vp
+import admin_store
 import database
+import harga
+import harga_aturan
+import harga_validasi
 import jadwal_admin_http as jah
 import pengaturan_les as pl
 import pesanan_alur as alur
@@ -43,6 +47,9 @@ def _medan(kunci: str, nilai) -> str:
         pilihan = "".join(f'<option value="{v}"{" selected" if (v == "1") == bool(nilai) else ""}>{t}</option>'
                           for v, t in (("1", "Hidup"), ("0", "Mati")))
         return f'<label>{_e(label)}<select name="{kunci}">{pilihan}</select></label>'
+    if jenis == pl.RUPIAH:
+        return (f'<label>{_e(label)}<input type="number" name="{kunci}" min="{batas[0]}" max="{batas[1]}" '
+                f'step="{harga_aturan.KELIPATAN}" value="{_e(nilai)}" required></label>')
     if jenis == pl.ANGKA:
         return (f'<label>{_e(label)}<input type="number" name="{kunci}" min="{batas[0]}" max="{batas[1]}" '
                 f'value="{_e(nilai)}" required></label>')
@@ -79,11 +86,36 @@ def _get(penangan, principal) -> None:
     _kirim(penangan, principal, halaman(atur, token))
 
 
+def _harga_kelas_aktif() -> dict:
+    """Harga aktif Private, Mini, dan Peta untuk memeriksa pita nominal; tabel harga belum dipasang = harga awal."""
+    try:
+        with admin_store.buka_baca(h._path_admin()) as kon:
+            return dict(harga.harga_semua(kon))
+    except admin_store.StoreBelumSiap:
+        return dict(harga.HARGA_AWAL)
+    except (ValueError, sqlite3.Error, OSError) as galat:
+        raise OSError("harga kelas tidak terbaca") from galat
+
+
+def _periksa_harga_harian(data) -> None:
+    """Harga harian yang berubah harus lolos aturan harga (rentang, kelipatan, pita nominal lintas produk).
+
+    Dicek sebelum menulis apa pun; ValueError = isian tidak sah (400), galat baca harga kelas = layanan (503).
+    Harga harian yang tidak berubah tidak diperiksa, supaya pengaturan lain tetap bisa disimpan.
+    """
+    sekarang = pl.semua()
+    kandidat = {kode: pl.ubah_nilai(kunci, data[kunci]) for kode, kunci in pl.KUNCI_HARGA_HARIAN.items()}
+    if all(kandidat[kode] == sekarang[kunci] for kode, kunci in pl.KUNCI_HARGA_HARIAN.items()):
+        return
+    harga_validasi.validasi_harga_harian(kandidat, _harga_kelas_aktif())
+
+
 def _simpan(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_SIMPAN, maks=len(pl.DEFINISI) + 2)
     if tinjauan["data"].get("target_id") != "pengaturan":
         raise PermissionError("Tinjauan tidak cocok.")
     aksi.wajib_field(data, frozenset(pl.DEFINISI))
+    _periksa_harga_harian(data)
     try:
         with database.buka() as kon:
             kon.execute("BEGIN IMMEDIATE")

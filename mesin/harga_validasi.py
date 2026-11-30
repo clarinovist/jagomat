@@ -69,14 +69,17 @@ def _entri_kelas(harga):
     return entri
 
 
-def _entri_harian():
-    return [("harian", paket.nama, paket.rupiah) for paket in harian.PAKET.values()]
+def _entri_harian(kandidat=None):
+    """Nominal Latihan Harian: harga berlaku sekarang, atau `kandidat` (kode paket -> rupiah) bila sedang diperiksa."""
+    if kandidat is None:
+        return [("harian", paket.nama, paket.rupiah) for paket in harian.paket_berlaku().values()]
+    return [("harian", harian.PAKET[kode].nama, rupiah) for kode, rupiah in kandidat.items()]
 
 
-def nominal_per_modul(harga):
+def nominal_per_modul(harga, harian_kandidat=None):
     """Semua nominal dasar (sebelum kode unik) per modul: kelas, peta, dan harian."""
     peta = [("peta", "Peta", harga["peta"])]
-    return _entri_kelas(harga) + peta + _entri_harian()
+    return _entri_kelas(harga) + peta + _entri_harian(harian_kandidat)
 
 
 def periksa_pita(entri):
@@ -106,5 +109,24 @@ def validasi_harga(kode, rupiah, harga_lain):
     harga = harga_kandidat(kode, rupiah, harga_lain)
     periksa_nominal_positif(harga)
     entri = nominal_per_modul(harga)
+    periksa_pita(entri)
+    periksa_batas_atas(entri)
+
+
+def validasi_harga_harian(kandidat, harga_kelas):
+    """Harga Latihan Harian kandidat (kode paket -> rupiah) terhadap harga kelas dan Peta aktif; ValueError berbahasa Indonesia.
+
+    Aturan sama dengan harga kelas (bilangan bulat, rentang, kelipatan, pita nominal tak beririsan, batas atas), supaya
+    nominal transfer sebuah tagihan tidak pernah sama dengan nominal produk lain (kode unik hanya membedakan satu produk).
+    `harga_kelas` = harga aktif private, mini, peta.
+    """
+    if set(kandidat) != set(harian.PAKET):
+        raise ValueError("harga harian harus memuat tepat paket: %s" % ", ".join(harian.PAKET))
+    for rupiah in kandidat.values():
+        periksa_tipe(rupiah)
+        periksa_rentang(rupiah)
+        periksa_kelipatan(rupiah)
+    harga = {kode: harga_kelas[kode] for kode in KODE_PRODUK}
+    entri = nominal_per_modul(harga, kandidat)
     periksa_pita(entri)
     periksa_batas_atas(entri)

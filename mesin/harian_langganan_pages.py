@@ -137,7 +137,7 @@ def kalimat_status(r: ringkas.Ringkasan) -> str:
 
 def hitung_hemat(paket: h.Paket) -> Optional[tuple]:
     """(setara per bulan terbulat, hemat) paket multi-bulan terhadap harga bulanan, atau None bila tak berhemat."""
-    bulanan = h.PAKET.get(h.PAKET_BULANAN)
+    bulanan = h.paket_berlaku().get(h.PAKET_BULANAN)
     if bulanan is None or paket.bulan <= 1 or paket.kode == bulanan.kode:
         return None
     hemat = bulanan.rupiah // bulanan.bulan * paket.bulan - paket.rupiah
@@ -203,7 +203,7 @@ def _kartu_paket(paket: h.Paket, token_untuk: TokenUntuk, perpanjang: bool) -> s
 def _kartu_pilih(r: ringkas.Ringkasan, token_untuk: TokenUntuk, dengan_maskot: bool) -> str:
     pengantar = COPY_PENGANTAR + (" " + COPY_PENGANTAR_PERPANJANG if r.langganan_aktif else "")
     sapa = C.maskot_bicara("menunjuk", COPY_SAPA_PILIH) if dengan_maskot else ""
-    kartu = "".join(_kartu_paket(p, token_untuk, r.langganan_aktif) for p in h.PAKET.values())
+    kartu = "".join(_kartu_paket(p, token_untuk, r.langganan_aktif) for p in h.paket_berlaku().values())
     return (f'{sapa}<div class="lg-pilih-judul"><h2>{_e(COPY_JUDUL_PILIH)}</h2>{_p(pengantar)}</div>{kartu}')
 
 
@@ -225,7 +225,7 @@ def _periode(paket: h.Paket) -> str:
 def _info_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
     hemat = hitung_hemat(paket)
     if hemat is not None:
-        return "hijau", COPY_INFO_HEMAT % (rupiah(hemat[1]), paket.bulan, rupiah(h.PAKET[h.PAKET_BULANAN].rupiah))
+        return "hijau", COPY_INFO_HEMAT % (rupiah(hemat[1]), paket.bulan, rupiah(h.paket_berlaku()[h.PAKET_BULANAN].rupiah))
     if r.langganan_aktif:
         return "teal", COPY_PENGANTAR_PERPANJANG
     return "", ""
@@ -312,7 +312,8 @@ def banner_orang_tua(r: Optional[ringkas.Ringkasan], nama_anak: str) -> str:
     if r is None or not r.perlu_pengingat:
         return ""
     teks = "Latihan Harian %s berakhir %d hari lagi." % (nama_anak or "anak", r.sisa_hari)
-    bulanan, tahunan = h.PAKET.get(h.PAKET_BULANAN), h.PAKET.get(h.PAKET_TAHUNAN)
+    berlaku = h.paket_berlaku()
+    bulanan, tahunan = berlaku.get(h.PAKET_BULANAN), berlaku.get(h.PAKET_TAHUNAN)
     tautan = f'<a href="{RUTE}">Perpanjang</a>'
     if bulanan is not None and tahunan is not None:  # mockup Daftar Kelas langkah 4: dua pilihan, harga dari PAKET
         tautan = (f'<a href="{RUTE}#paket-{_e(bulanan.kode)}">Perpanjang 1 bulan · {_e(rupiah(bulanan.rupiah))}</a> '

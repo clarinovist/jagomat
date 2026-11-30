@@ -16,7 +16,7 @@ juga menegakkannya. Nominal = harga paket + kode unik 1..999, unik di antara tag
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import secrets
 import sqlite3
 from typing import Optional
@@ -92,7 +92,9 @@ def _tagihan(kon, order_id: str):
 def _tampilan(kon, order, fakta: Fakta, status: str, kini: str) -> Tampilan:
     tagihan = _tagihan(kon, order["id"])
     terbuka = status in h.STATUS_TERBUKA and kini < order["kedaluwarsa"] and fakta.jumlah_bukti < h.MAKS_BUKTI
-    return Tampilan(order["id"], h.PAKET[order["paket"]], tagihan["kode_unik"], tagihan["nominal_transfer"],
+    # Harga paket = angka yang TERCATAT di order (snapshot saat tagihan dibuat), bukan harga berlaku sekarang.
+    paket = replace(h.PAKET[order["paket"]], rupiah=order["rupiah"])
+    return Tampilan(order["id"], paket, tagihan["kode_unik"], tagihan["nominal_transfer"],
                     order["kedaluwarsa"], status,
                     fakta.alasan if status == h.STATUS_DITOLAK else None, fakta.jumlah_bukti, terbuka)
 
@@ -145,11 +147,13 @@ def buat_tagihan(kon, siswa_id: int, paket, sekarang, *, acak=None) -> dict:
     """
     d.periksa_koneksi(kon)
     h.periksa_siswa_id(siswa_id)
-    pilih_paket = h.paket_sah(paket)
+    h.paket_sah(paket)
     kini = h.ke_baku(sekarang)
     pilih = secrets.choice if acak is None else acak
     with d.tulis(kon):
         _wajib_anak_ada(kon, siswa_id)
+        # Harga dibaca dari koneksi yang sama di dalam transaksi tulis: satu snapshot, lalu disimpan di order dan tagihan.
+        pilih_paket = h.paket_berlaku(kon)[paket]
         ada = _order_terbuka(kon, siswa_id, kini)
         if ada is not None:
             if ada[0]["paket"] != pilih_paket.kode:

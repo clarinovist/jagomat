@@ -1,6 +1,6 @@
 """Model baca halaman Harga admin: nilai aktif, sumber, riwayat, dan status skema (tanpa HTML, tanpa tulis).
 
-Dipakai `admin_harga_http` (GET) dan tes. Harga Latihan Harian dibaca dari katalog harian (bukan tabel harga_*).
+Dipakai `admin_harga_http` (GET) dan tes. Harga Latihan Harian dibaca dari harga yang berlaku (Pengaturan les `harga_harian_*`, bawaan katalog harian), bukan tabel harga_*.
 Skema harga_* yang rusak melempar ValueError dari `schema_harga.validasi`; pemanggil yang memetakannya ke galat layanan.
 """
 from __future__ import annotations
@@ -73,4 +73,4 @@ def _baris_produk(kode: str, rupiah: int, diubah: str) -> BarisProduk:
 
 
 def _baris_harian() -> Tuple[BarisHarian, ...]:
-    return tuple(BarisHarian(paket.kode, paket.nama, paket.rupiah) for paket in harian.PAKET.values())
+    return tuple(BarisHarian(paket.kode, paket.nama, paket.rupiah) for paket in harian.paket_berlaku().values())

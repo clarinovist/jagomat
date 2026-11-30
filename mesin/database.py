@@ -26,6 +26,7 @@ from attachment_store import (
 import outcome_presentations
 import jurnal_wal
 from context_migration import rebuild_konteks_butir
+import schema_harian_langganan
 import schema_lomba
 from question_bank_store import simpan_soal, statistik_bank
 from report_store import miskonsepsi_berulang, peta_materi_baru, ringkasan
@@ -179,6 +180,7 @@ def siapkan(path: Path | str = BAWAAN) -> None:
         rebuild_siswa_unik(kon)
         rebuild_konteks_butir(kon)
         schema_lomba.perlebar_nomor_soal(kon)
+        schema_harian_langganan.perlebar_harga_order(kon)
         _segarkan_trigger_snapshot(kon)
         _jalankan_skema(kon, SKEMA)
         # Migrasi bentuk parameter (A4): pola string per-template → list

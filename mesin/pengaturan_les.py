@@ -16,6 +16,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Dict, Mapping, Tuple
 
+import harga_aturan as _harga
+
 _log = logging.getLogger(__name__)
 TABEL = "pengaturan_les"
 DDL = (
@@ -28,7 +30,9 @@ DDL = (
     ")"
 )
 
-BOOL, ANGKA, TEKS = "bool", "angka", "teks"
+BOOL, ANGKA, TEKS, RUPIAH = "bool", "angka", "teks", "rupiah"
+KUNCI_HARGA_HARIAN = {"bulanan": "harga_harian_bulanan", "tahunan": "harga_harian_tahunan"}  # kode paket -> kunci
+DIGIT_RUPIAH_MAKS = len(str(_harga.HARGA_MAKS))
 # kunci -> (jenis, bawaan, label, (min, maks) untuk angka / panjang untuk teks)
 DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "guru_tugas_aktif": (BOOL, True, "Ruang Anak les (tugas guru, Masuk kelas, lencana, Paket selesai)", (0, 1)),
@@ -48,6 +52,10 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "bintang_dua_persen": (ANGKA, 60, "Dua bintang bila benar minimal (%)", (1, 99)),
     "menit_buka_kelas": (ANGKA, 10, "Tombol Masuk kelas aktif sebelum les (menit)", (0, 60)),
     "jendela_wa_hari": (ANGKA, 14, "Antrean WhatsApp memuat momen berapa hari terakhir", (1, 60)),
+    "harga_harian_bulanan": (RUPIAH, _harga.RUPIAH_HARIAN_AWAL["bulanan"], "Harga Latihan Harian per bulan (Rp)",
+                             (_harga.HARGA_MIN, _harga.HARGA_MAKS)),
+    "harga_harian_tahunan": (RUPIAH, _harga.RUPIAH_HARIAN_AWAL["tahunan"], "Harga Latihan Harian per tahun (Rp)",
+                             (_harga.HARGA_MIN, _harga.HARGA_MAKS)),
     "nama_lencana_rajin": (TEKS, "Jagoan Rajin", "Nama lencana hadir + tugas lengkap", (3, 40)),
     "nama_lencana_tepat": (TEKS, "Selalu Tepat Waktu", "Nama lencana tugas tepat waktu", (3, 40)),
 }
@@ -75,6 +83,11 @@ def ubah_nilai(kunci: str, teks) -> object:
     if jenis == ANGKA:
         if not bersih.isascii() or not bersih.isdigit() or len(bersih) > 3 or not batas[0] <= int(bersih) <= batas[1]:
             raise PengaturanTidakSah("Angka di luar batas.")
+        return int(bersih)
+    if jenis == RUPIAH:
+        if (not bersih.isascii() or not bersih.isdigit() or len(bersih) > DIGIT_RUPIAH_MAKS
+                or not batas[0] <= int(bersih) <= batas[1] or int(bersih) % _harga.KELIPATAN != 0):
+            raise PengaturanTidakSah("Harga di luar batas.")
         return int(bersih)
     if not batas[0] <= len(bersih) <= batas[1] or not bersih.isprintable() or any(c in bersih for c in "<>{}"):
         raise PengaturanTidakSah("Teks tidak sah.")

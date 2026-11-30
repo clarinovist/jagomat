@@ -6,8 +6,10 @@ migrat/database.
 
 Keputusan Pemilik (25 Nov 2026): Private disimpan per BULAN (Rp640.000; per pertemuan 1/8 hanya informasi),
 Mini Rp300.000 per bulan (8 pertemuan), Peta Rp49.000 hanya-baca. Rentang yang boleh disimpan admin:
-Rp10.000..Rp9.000.000, kelipatan Rp1.000. Harga Latihan Harian TIDAK di sini (konstanta modul sendiri).
+Rp10.000..Rp9.000.000, kelipatan Rp1.000. Harga Latihan Harian TIDAK di tabel harga_*: disimpan di Pengaturan les (`harga_harian_*`, latihan.db) dan divalidasi memakai aturan ini.
 """
+from types import MappingProxyType
+
 import pesanan_dasar as d
 import schema_transfer as st
 
@@ -21,6 +23,9 @@ HARGA_MAKS = 9_000_000
 KELIPATAN = 1_000
 BATAS_OLEH = 100
 KODE_PRODUK = ("private", "mini", "peta")
+# Harga awal Latihan Harian (kode paket -> rupiah): bawaan Pengaturan les `harga_harian_*` dan nilai `harian_langganan_dasar.PAKET`.
+# Keputusan Pemilik 30 Nov 2026: harga harian boleh diubah admin (Pengaturan les), harga yang sudah terbit di order tidak berubah.
+RUPIAH_HARIAN_AWAL = MappingProxyType({"bulanan": 39_000, "tahunan": 299_000})
 ALLOW_UBAH = ("private", "mini")
 
 KODE_MIN = st.KODE_MIN

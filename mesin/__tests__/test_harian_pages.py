@@ -155,7 +155,7 @@ def test_jatah_habis_banner_hangat_dan_satu_kartu_ajakan_ortu():
 def test_ajakan_harga_dihitung_dari_paket_bukan_hardcode(monkeypatch):
     paket = paket_dasar.PAKET[paket_dasar.PAKET_BULANAN]
     baru = paket_dasar.Paket(paket.kode, paket.nama, 41000, 1)
-    monkeypatch.setattr(P.paket_dasar, "PAKET", {paket.kode: baru})
+    monkeypatch.setattr(P.paket_dasar, "paket_berlaku", lambda kon=None: {paket.kode: baru})
 
     habis = _badan(P.halaman_beranda(None, True, None, None))
 
