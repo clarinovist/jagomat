@@ -38,6 +38,11 @@ def aktif() -> bool:
     return pengaturan_les.nilai("profil_murid_guru_aktif") is True
 
 
+def _panel_aktif() -> bool:
+    import guru_panel_http
+    return guru_panel_http.aktif()
+
+
 def _menu(aktif_href: str) -> str:
     import guru_panel_http
     return guru_panel_http.menu_halaman(aktif_href)
@@ -81,7 +86,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                 sisa = jalur[len(PREFIX):]
                 order_id, laporan = (sisa[:-len(AKHIRAN_LAPORAN)], True) if sisa.endswith(AKHIRAN_LAPORAN) else (sisa, False)
                 murid = baca.murid_milik(kon, principal.id_akun, order_id, kini) if _POLA_ID.fullmatch(order_id) else None
-                if murid is None:
+                if murid is None or (laporan and not _panel_aktif()):
                     lembaga_http._tidak_ada(penangan)
                     return True
                 if laporan:
@@ -89,7 +94,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                     penangan._kirim_privat(isi, skrip_cetak=SKRIP_CETAK.encode() in isi)
                     return True
                 isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),
-                                             _menu("/guru/murid"))
+                                             _menu("/guru/murid"), laporan_aktif=_panel_aktif())
     except _GALAT as galat:
         _log.warning("profil murid guru tidak terbaca: %s", type(galat).__name__)
         lembaga_http._tidak_ada(penangan)

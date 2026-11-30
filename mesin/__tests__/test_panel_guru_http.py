@@ -74,6 +74,14 @@ def profil_hidup(monkeypatch):
     monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
 
 
+def test_laporan_murid_404_saat_panel_mati_walau_profil_hidup(server, jadwal, profil_hidup):
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
+    kode, isi, _ = server.minta("/guru/murid/" + jadwal["ord_beta"] + "/laporan", auth=AKUN_A)
+    assert (kode, isi) == acuan[:2]
+    _, profil, _ = server.minta("/guru/murid/" + jadwal["ord_beta"], auth=AKUN_A)
+    assert "/laporan" not in profil and "pg-tata" not in profil
+
+
 def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal, profil_hidup, hidup):
     jalur = "/guru/murid/" + jadwal["ord_beta"]
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
@@ -83,7 +91,7 @@ def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal, profil_hidup, hi
     assert kode == 200 and "Kembali ke profil Anak Sintetis Beta" in isi and "belum terbit" in isi
 
 
-def test_laporan_murid_guru_lain_404_identik_tanpa_bocor(server, jadwal, profil_hidup):
+def test_laporan_murid_guru_lain_404_identik_tanpa_bocor(server, jadwal, profil_hidup, hidup):
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
     assert acuan[0] == 404
     for jalur in ("/guru/murid/" + jadwal["ord_beta"] + "/laporan", "/guru/murid/" + jadwal["ord_beta"],
@@ -137,3 +145,13 @@ def test_soal_dibahas_masuk_materi_pertemuan_berikut_hanya_setelah_selesai_diper
     assert guru_panel_sesi.materi_bahas(guru, _pertemuan_berikut(periksa), {}) == ["Bahas soal 1 tugas pertemuan 1"]
     assert guru_panel_sesi.materi_bahas(id_akun(AKUN_B), _pertemuan_berikut(periksa), {}) == []  # guru lain
     assert guru_panel_sesi.materi_bahas(guru, _pertemuan_berikut(periksa, ke=3), {}) == []  # bukan pertemuan sesudahnya
+
+
+def test_materi_mini_class_tidak_diisi_soal_per_anak(server, periksa):
+    import guru_panel_sesi
+    from cek_http_kit import id_akun
+    sesi = periksa["sesi"]
+    token = _token_halaman(server, sesi)
+    assert _kirim(server, sesi, _isian(token, sesi, "selesai", bahas=(1,), komentar="x"))[0] == 303
+    kelompok = {**_pertemuan_berikut(periksa), "jenis": "kelompok"}
+    assert guru_panel_sesi.materi_bahas(id_akun(AKUN_A), kelompok, {periksa["beta"]: "Anak Sintetis Beta"}) == []

@@ -115,7 +115,7 @@ def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping) -> bytes
     return _bungkus("Murid saya", isi, ident)
 
 
-def _bagian_peta(peta, order_id: str) -> str:
+def _bagian_peta(peta, order_id: str, laporan_aktif: bool = False) -> str:
     if peta is None:
         return ('<section class="mg-kartu"><h2>Peta Kemampuan</h2>'
                 '<p class="mg-meta">Laporan Peta belum terbit untuk murid ini.</p></section>')
@@ -127,8 +127,10 @@ def _bagian_peta(peta, order_id: str) -> str:
             if peta.get("pola") else "")
     return ('<section class="mg-kartu"><div class="mg-kepala-kartu"><h2>Peta Kemampuan</h2>'
             '<span class="mg-meta">Cek %s &middot; %d/100 &middot; %s</span></div><ul class="mg-meter">%s</ul>%s'
-            '<p><a class="mg-tombol mg-tombol-garis" href="%s/%s/laporan">Buka laporan lengkap</a></p></section>'
-            % (_e(_tanggal_cek(peta["tanggal"])), peta["skor"], _e(peta["kategori"]), materi, pola, RUTE, _e(order_id)))
+            '%s</section>'
+            % (_e(_tanggal_cek(peta["tanggal"])), peta["skor"], _e(peta["kategori"]), materi, pola,
+               '<p><a class="mg-tombol mg-tombol-garis" href="%s/%s/laporan">Buka laporan lengkap</a></p>'
+               % (RUTE, _e(order_id)) if laporan_aktif else ""))
 
 
 def _bagian_urutan(peta) -> str:
@@ -217,8 +219,8 @@ def _kepala(p) -> str:
             % (_e(p["nama"][:1].upper()), _e(p["nama"]), meta, _tombol_masuk(p.get("masuk"))))
 
 
-def halaman_profil(ident, p: Mapping, menu_html: str = "") -> bytes:
-    isi = (_kepala(p) + '<div class="mg-dua">' + _bagian_peta(p["peta"], p["order_id"]) + _bagian_tugas(
+def halaman_profil(ident, p: Mapping, menu_html: str = "", *, laporan_aktif: bool = False) -> bytes:
+    isi = (_kepala(p) + '<div class="mg-dua">' + _bagian_peta(p["peta"], p["order_id"], laporan_aktif) + _bagian_tugas(
         p["tugas"], p.get("diperiksa", frozenset())) + _bagian_urutan(p["peta"]) + _bagian_titik(p["titik"])
         + _bagian_harian(p["harian"]) + '</div><p><a class="mg-tautan" href="%s">Semua murid saya</a></p>' % RUTE)
     return _bungkus_tanpa_judul(p["nama"], isi, ident, menu_html)

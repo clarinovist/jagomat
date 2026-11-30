@@ -8,7 +8,8 @@ mengubah dan mengirim sendiri), dan saran tugas hanya mengelompokkan pilihan yan
   dari guru ini (lanjutan). Peta blueprint memakai nama materi sendiri, jadi bisa tidak cocok: saran lalu hanya
   topik terakhir, atau kosong (tampilan sama dengan sebelumnya).
 - Bahas di kelas: soal bertanda dibahas pada tugas pertemuan sebelumnya (paket yang sama) yang SUDAH selesai diperiksa
-  guru ini, menjadi baris "Bahas soal N tugas pertemuan K" (Mini: ditambah nama anak). Maksimal `MAKS_MATERI` baris.
+  guru ini, menjadi baris "Bahas soal N tugas pertemuan K". HANYA Private: materi Mini tampil ke semua orang tua
+  kelompok, jadi tidak diisi. Maksimal `MAKS_MATERI` baris.
 """
 from __future__ import annotations
 
@@ -62,9 +63,10 @@ def materi_bahas(guru_id: str, pertemuan: dict, nama: dict) -> List[str]:
     import guru_periksa_dasar
     import tugas_anak_baca
     ke_lalu = int(pertemuan["ke"]) - 1
-    if ke_lalu < 1:
+    # Mini Class: materi dibagikan ke SEMUA orang tua kelompok, jadi soal salah per anak tidak boleh masuk ke sana.
+    if ke_lalu < 1 or pertemuan["jenis"] == "kelompok":
         return []
-    kelompok = pertemuan["jenis"] == "kelompok"
+    kelompok = False
     baris = []
     try:
         with closing(guru_murid_baca._belajar_ro()) as kon:

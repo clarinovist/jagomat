@@ -38,7 +38,7 @@ def _gerbang() -> dict:
 
 
 def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0) -> List[dict]:
-    """Item menu samping sesuai gerbang yang hidup (dipakai juga halaman guru lain)."""
+    """Item menu samping sesuai gerbang yang hidup (dipakai juga halaman guru lain). `gerbang["lembaga"]` = pemilik les."""
     item = [{"href": "/guru", "label": "Beranda"}]
     if gerbang["murid"]:
         item.append({"href": "/guru/murid", "label": "Murid"})
@@ -48,6 +48,8 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0) -> List[dict
     item.append({"href": "/guru/kelas", "label": "Mini Class"})
     if gerbang["tetap"]:
         item.append({"href": "/guru/jadwal-tetap", "label": "Ketersediaan"})
+    if gerbang.get("lembaga"):
+        item.append({"href": "/lembaga", "label": "Lembaga les"})
     return item
 
 
@@ -83,7 +85,9 @@ def _sesi_view(s: dict, nama: dict, guru_id: str, kini: str, murid: set) -> dict
     buka = keadaan.status == masuk_kelas.STATUS_BUKA
     if s["jenis"] == "kelompok":
         judul = "%s · Mini Class" % (s.get("nama_kelompok") or "Kelompok")
-        lihat = ("/guru/kelas/%s" % s["kelompok_id"], "Lihat kelompok") if s.get("kelompok_id") else (None, None)
+        # Guru pengganti tidak punya akses detail kelompok (404), jadi tanpa tautan.
+        lihat = ("/guru/kelas/%s" % s["kelompok_id"], "Lihat kelompok") \
+            if s.get("kelompok_id") and not s.get("pengganti") else (None, None)
     else:
         anak = nama.get(s.get("siswa_id"), baca.jb.PLACEHOLDER_NAMA)
         judul = "%s · Private" % anak
@@ -125,6 +129,18 @@ def _jumlah_anak_sendiri(principal) -> int:
         return 0
 
 
+def _pemilik_lembaga(principal) -> bool:
+    """Pemilik les mendapat menu "Lembaga les" (pengganti tautan di beranda lama)."""
+    import database
+    import lembaga_store
+    try:
+        with database.buka() as kon:
+            return lembaga_store.lembaga_milik(kon, principal.pengguna or "") is not None
+    except Exception as galat:  # noqa: BLE001 - menu tanpa item lembaga saja
+        _log.warning("panel guru: lembaga tidak terbaca: %s", type(galat).__name__)
+        return False
+
+
 def _nama_guru(principal) -> str:
     from child_header import nama_akun
     return nama_akun(principal.pengguna or "") if principal.pengguna else "Guru"
@@ -144,7 +160,7 @@ def halaman_beranda(principal, pesan: str = "") -> bytes:
         "sesi": [_sesi_view(s, nama, guru_id, kini, murid) for s in sesi],
         "minggu": {**baca.minggu_ini(guru_id, kini, tugas_aktif=gerbang["tugas"]), "tugas_tampil": gerbang["tugas"]},
         "perlu": _perlu(guru_id, kini, gerbang, belum, antre, nama),
-        "menu": item_menu(gerbang, catatan=len(belum), periksa=len(antre)),
+        "menu": item_menu({**gerbang, "lembaga": _pemilik_lembaga(principal)}, catatan=len(belum), periksa=len(antre)),
         "jumlah_anak": _jumlah_anak_sendiri(principal),
     }
     return halaman.halaman_beranda((principal.pengguna, principal.peran), data)
