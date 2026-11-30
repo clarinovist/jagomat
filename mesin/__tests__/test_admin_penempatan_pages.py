@@ -1,0 +1,212 @@
+"""Penempatan murid Fase A (sisa mockup): render murni, batas bulan WIB, persen otomatis, cari, dan aturan kode.
+
+Data sintetis. Pembaca yang menyentuh berkas diuji dengan latihan.db sementara; render diuji dengan view-model buatan.
+"""
+import re
+import sqlite3
+
+import admin_penempatan_pages as pages
+import database
+import jadwal_private_pola_aturan as pola
+import kode_murid
+import penempatan_baca as pb
+
+TOKEN = {"csrf": "c", "tinjauan": "t"}
+
+
+def _murid(**ubah) -> dict:
+    murid = {"kode": "JM-K7P-4QX", "nama": "Raka", "kelas": "Kelas 4", "paket": "Private", "sesi": "",
+             "guru": "", "guru_kelas": "", "jadwal": "", "riwayat": [], "token_kode": None, "ganti": None}
+    murid.update(ubah)
+    return murid
+
+
+def _kasus(**ubah) -> dict:
+    kasus = {"jenis_kelas": "belum", "jenis_label": "Belum berjadwal", "nama": "Anak", "kelas": "", "kode": None,
+             "paket": "Private", "alasan": "Belum pilih jadwal", "batas": "", "pilihan": [], "tanpa_jam": False,
+             "token_kunci": None, "link_kelompok": False, "token_tutup": None}
+    kasus.update(ubah)
+    return kasus
+
+
+def _vm(**ubah) -> dict:
+    vm = {"stat": {"total": 0, "otomatis": 0, "persen": 0, "antrean": 0, "ganti": 0},
+          "cari": {"q": "", "hasil": []}, "kasus": [], "ganti_paket": None,
+          "log": {"asal": "semua", "baris": [], "tampil": 0, "jumlah": 0}}
+    vm.update(ubah)
+    return vm
+
+
+def _latihan_sementara(tmp_path, monkeypatch, siswa) -> None:
+    path = tmp_path / "latihan.db"
+    kon = sqlite3.connect(path)
+    kon.execute("CREATE TABLE siswa (id INTEGER PRIMARY KEY, nama TEXT)")
+    kon.executemany("INSERT INTO siswa (id, nama) VALUES (?, ?)", siswa)
+    kon.commit()
+    kon.close()
+    monkeypatch.setattr(database, "BAWAAN", str(path))
+
+
+# --- persen dan batas bulan WIB ---------------------------------------------------------------------
+
+def test_persen_otomatis_nol_saat_belum_ada_penempatan():
+    # Arrange: belum ada penempatan bulan ini
+    otomatis, total = 0, 0
+    # Act
+    persen = pb.persen_otomatis(otomatis, total)
+    # Assert
+    assert persen == 0
+
+
+def test_persen_otomatis_dibulatkan_ke_bilangan_bulat():
+    assert pb.persen_otomatis(1, 3) == 33
+    assert pb.persen_otomatis(2, 3) == 67
+    assert pb.persen_otomatis(9, 12) == 75
+
+
+def test_awal_bulan_wib_sebelum_pukul_nol_nol_masih_bulan_lama():
+    assert pb.awal_bulan_utc("2026-10-31T16:59:59") == "2026-09-30T17:00:00"
+
+
+def test_awal_bulan_wib_tepat_pukul_nol_nol_sudah_bulan_baru():
+    assert pb.awal_bulan_utc("2026-10-31T17:00:00") == "2026-10-31T17:00:00"
+
+
+def test_awal_bulan_wib_di_tengah_bulan_jatuh_di_hari_satu_utc_sebelumnya():
+    assert pb.awal_bulan_utc("2026-11-01T06:59:59") == "2026-10-31T17:00:00"
+
+
+# --- label jadwal dan cari --------------------------------------------------------------------------
+
+def test_teks_jadwal_sama_dengan_teks_pilihan_kunci_jadwal():
+    # Arrange: Senin dan Rabu pukul 16.00 WIB (09.00 UTC)
+    mulai = ["2026-11-02T09:00:00", "2026-11-04T09:00:00"]
+    # Act
+    teks = pb.teks_jadwal(mulai)
+    # Assert
+    assert teks == pola.teks_pola(0, 2, "16:00")
+
+
+def test_teks_jadwal_kosong_bila_belum_ada_pertemuan():
+    assert pb.teks_jadwal([]) == ""
+
+
+def test_kode_contoh_pencarian_huruf_kecil_tanpa_strip_dikenali():
+    assert kode_murid.normal("k7p4qx") == "JM-K7P-4QX"
+    assert kode_murid.normal("JM-P2X-7KB") == "JM-P2X-7KB"
+    assert kode_murid.normal("2290") is None
+    assert kode_murid.normal("Tara") is None
+
+
+def test_cari_nama_tetap_jalan_saat_kode_tidak_ada(tmp_path, monkeypatch):
+    # Arrange: nama 6 huruf yang semuanya ada di alfabet kode, tanpa tabel kode murid
+    _latihan_sementara(tmp_path, monkeypatch, [(1, "Rendra")])
+    # Act
+    hasil = pb.cari("Rendra", [])
+    # Assert
+    assert hasil == [1]
+
+
+def test_identitas_hanya_memuat_nama_kode_dan_kelas(tmp_path, monkeypatch):
+    _latihan_sementara(tmp_path, monkeypatch, [(1, "Anak Satu")])
+    info = pb.identitas([1])
+    assert set(info[1]) == {"nama", "kode", "kelas"}
+    assert info[1]["nama"] == "Anak Satu" and info[1]["kode"] is None
+
+
+# --- aturan kode dan tempat kode tertera -----------------------------------------------------------
+
+def test_aturan_kode_memakai_alfabet_dan_panjang_nyata():
+    aturan = pages.ringkas_aturan()
+    assert aturan["jumlah_karakter"] == len(kode_murid.ALFABET) == 31
+    assert aturan["tanpa"] == ["0", "1", "I", "L", "O"]
+    assert aturan["kombinasi"] == 31 ** 6 == 887503681
+    assert aturan["juta"] == 887
+
+
+def test_kode_tertera_hanya_di_tempat_yang_menampilkan_kode():
+    assert len(pages.KODE_TERTERA) == 5
+    assert "Laporan Peta Kemampuan" not in pages.KODE_TERTERA
+
+
+# --- render: escape, kartu, antrean, log -----------------------------------------------------------
+
+def test_halaman_escape_nama_dan_isian_cari():
+    murid = _murid(nama="<script>a</script>", token_kode=TOKEN)
+    html = pages.halaman(_vm(cari={"q": "<b>x</b>", "hasil": [murid]}))
+    assert "<script>a</script>" not in html and "&lt;script&gt;a&lt;/script&gt;" in html
+    assert "<b>x</b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
+
+
+def test_riwayat_hanya_memuat_butir_yang_dikirim():
+    murid = _murid(riwayat=["2 Nov 09.00 · Ditempatkan ke Kak Mutia"])
+    html = pages.halaman(_vm(cari={"q": "JM-K7P-4QX", "hasil": [murid]}))
+    assert "Ditempatkan ke Kak Mutia" in html and "Guru diganti admin" not in html
+
+
+def test_usul_pindah_tidak_menampilkan_form_kunci_jadwal():
+    usul = _kasus(jenis_kelas="usul", jenis_label="Usul pindah dari guru", alasan="Usul guru: pindah kelompok",
+                  paket="Mini Class", link_kelompok=True, token_tutup=TOKEN)
+    html = pages.halaman(_vm(kasus=[usul]))
+    assert 'name="pilihan"' not in html
+    assert "Tempatkan ke kelompok" in html and "Tandai selesai" in html
+
+
+def test_jam_penuh_dicoret_dan_bertulisan_penuh_dan_tidak_di_pilihan():
+    pilihan = [{"kode": "1-3-15:00", "label": "Senin & Rabu pukul 15.00 WIB", "penuh": True, "hampir": False},
+               {"kode": "1-3-17:00", "label": "Senin & Rabu pukul 17.00 WIB", "penuh": False, "hampir": False}]
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=pilihan, token_kunci=TOKEN)]))
+    assert "pen-pilihan-penuh" in html and "(penuh)" in html
+    assert '<option value="1-3-17:00">' in html and '<option value="1-3-15:00">' not in html
+
+
+def test_chip_jam_dibatasi_dan_menyebut_sisanya():
+    pilihan = [{"kode": "0-2-%d:00" % (9 + i), "label": "Senin & Rabu pukul %d.00 WIB" % (9 + i), "penuh": False,
+                "hampir": False} for i in range(12)]
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=pilihan, token_kunci=TOKEN)]))
+    assert "+4 lainnya" in html
+
+
+def test_tanpa_jam_menampilkan_pesan_dan_tanpa_form():
+    html = pages.halaman(_vm(kasus=[_kasus(tanpa_jam=True)]))
+    assert "Tidak ada jam guru kosong" in html and 'name="pilihan"' not in html
+
+
+def test_caption_log_jujur_saat_dibatasi_maks_log():
+    baris = [{"waktu": "2026-11-27T06:13:00", "kode": "JM-B4G-8WE", "nama": "Salsa", "kelas": "Kelas 3",
+              "paket": "Private", "jadwal": "Senin & Kamis pukul 15.00 WIB", "guru": "Kak Dimas",
+              "guru_kelas": "Kelas 3–6", "oleh_otomatis": True}]
+    html = pages.halaman(_vm(log={"asal": "semua", "baris": baris, "tampil": 1, "jumlah": 12}))
+    assert "Menampilkan 1 dari 12 penempatan bulan ini. Bisa diunduh sebagai CSV." in html
+
+
+def test_log_kosong_menyebut_asal_yang_dipilih():
+    html = pages.halaman(_vm(log={"asal": "otomatis", "baris": [], "tampil": 0, "jumlah": 0}))
+    assert "Tidak ada penempatan bulan ini dengan asal ini." in html
+
+
+def test_tab_asal_mempertahankan_kueri_cari():
+    murid = _murid(token_kode=TOKEN)
+    html = pages.halaman(_vm(cari={"q": "Raka", "hasil": [murid]},
+                             log={"asal": "semua", "baris": [], "tampil": 0, "jumlah": 0}))
+    assert "?asal=otomatis&amp;q=Raka" in html
+
+
+def test_tab_asal_hanya_tiga_nilai_dan_menandai_yang_aktif():
+    assert pb.ASAL_TAB == ("semua", "otomatis", "admin")
+    html = pages.halaman(_vm(log={"asal": "admin", "baris": [], "tampil": 0, "jumlah": 0}))
+    assert 'href="/admin/kelas/penempatan-murid?asal=admin" aria-current="true"' in html
+
+
+def test_waktu_pendek_tampil_dalam_wib():
+    assert pages.waktu_pendek("2026-11-27T06:13:00") == "27 Nov 13.13"
+
+
+def test_kartu_persen_nol_tanpa_bagi_nol():
+    html = pages.halaman(_vm())
+    assert "0% tanpa disentuh admin" in html
+
+
+def test_halaman_tanpa_pola_nomor_wa():
+    html = pages.halaman(_vm(cari={"q": "2290", "hasil": [_murid(token_kode=TOKEN)]}))
+    assert not re.search(r"\b0\d{9,12}\b|\+62|628\d{6,}", html)

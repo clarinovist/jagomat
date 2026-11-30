@@ -728,4 +728,36 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-sidebar, .admin-topbar, .admin-form-cari, .admin-pager, .admin-tab-baris, .kur-layar {{ display: none; }}
   .admin-layout {{ display: block; }}
 }}
+/* Penempatan murid (pen-): banner, kartu cari, antrean Perlu admin, log, dan aturan kode. */
+.pen-banner {{ display: flex; gap: {T.SP_3}; padding: {T.SP_4}; margin: 0 0 {T.SP_4}; border: 1px solid var(--admin-banner-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-banner-latar); color: var(--admin-banner-teks); }}
+.pen-banner p {{ margin: 0; }}
+.pen-dua {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
+.pen-kartu {{ min-width: 0; }}
+.pen-contoh, .pen-pilihan-baris, .pen-dipakai, .pen-tab, .pen-aksi, .pen-kode-contoh {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
+.pen-chip {{ display: inline-flex; align-items: center; padding: 2px {T.SP_3}; border: 1px solid var(--admin-border-kuat); border-radius: {T.RADIUS_PIL}; background: var(--admin-permukaan); color: var(--admin-teks); text-decoration: none; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.pen-pilihan-penuh {{ color: var(--admin-redup); text-decoration: line-through; }}
+.pen-kode {{ display: inline-block; padding: 2px {T.SP_2}; border-radius: {T.RADIUS_KECIL}; background: var(--admin-aksen-latar); color: var(--admin-aksen-teks); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }}
+.pen-kode-kosong {{ background: var(--admin-netral-latar); color: var(--admin-netral-teks); }}
+.pen-murid-daftar {{ display: grid; gap: {T.SP_3}; margin-top: {T.SP_3}; }}
+.pen-murid, .pen-kasus {{ display: grid; gap: {T.SP_3}; padding: {T.SP_4}; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-permukaan); }}
+.pen-kasus + .pen-kasus {{ margin-top: {T.SP_3}; }}
+.pen-murid-kepala, .pen-kasus-kepala {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
+.pen-murid-kepala h3, .pen-kasus-kepala h3 {{ margin: 0; }}
+.pen-murid-kepala p, .pen-kasus-kepala .admin-meta {{ margin: 0; }}
+.pen-petak-baris {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {T.SP_2}; }}
+.pen-petak {{ display: grid; gap: 2px; min-width: 0; padding: {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; background: var(--admin-netral-latar); }}
+.pen-petak-judul {{ color: var(--admin-redup); font-size: {T.UKURAN_TEKS_META}; text-transform: uppercase; letter-spacing: .04em; }}
+.pen-riwayat {{ margin: 0; padding-left: {T.SP_4}; color: var(--admin-redup); font-size: {T.UKURAN_TEKS_LABEL}; }}
+.pen-jenis, .pen-oleh {{ display: inline-block; padding: 2px {T.SP_2}; border-radius: {T.RADIUS_PIL}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; }}
+.pen-jenis-penuh {{ background: var(--admin-perhatian-latar); color: var(--admin-perhatian-teks); }}
+.pen-jenis-belum, .pen-oleh-admin {{ background: var(--admin-netral-latar); color: var(--admin-netral-teks); }}
+.pen-jenis-usul {{ background: var(--admin-aksen-latar); color: var(--admin-aksen-teks); }}
+.pen-oleh-otomatis {{ background: var(--admin-baik-latar); color: var(--admin-baik-teks); }}
+.pen-langkah {{ display: grid; gap: {T.SP_3}; margin: 0; padding: 0; list-style: none; }}
+.pen-langkah li {{ display: grid; grid-template-columns: auto minmax(0, 1fr); gap: {T.SP_3}; }}
+.pen-langkah-no {{ display: grid; place-items: center; width: 28px; height: 28px; border-radius: {T.RADIUS_BULAT}; background: var(--admin-aksen-latar); color: var(--admin-aksen-teks); font-weight: 700; }}
+.pen-langkah p {{ margin: 0 0 {T.SP_2}; }}
+.pen-poin {{ padding-left: {T.SP_5}; }}
+@media (max-width: 51.25rem) {{ .pen-dua {{ grid-template-columns: minmax(0, 1fr); }} }}
+@media (max-width: 32rem) {{ .pen-petak-baris {{ grid-template-columns: minmax(0, 1fr); }} }}
 """

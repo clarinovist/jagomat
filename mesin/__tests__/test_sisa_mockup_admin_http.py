@@ -115,7 +115,7 @@ def test_penempatan_antrean_lalu_admin_kunci_jadwal(siap, admin):
     assert len(baca_admin("SELECT id FROM jadwal_pertemuan WHERE order_id=?", (oid,))) == 8
     kode, isi, _ = minta_admin(siap, PENEMPATAN + "?q=Anak", admin)
     _simpan("penempatan-cari.html", isi)
-    assert kode == 200 and "Log penempatan" in isi
+    assert kode == 200 and "Penempatan terbaru" in isi
 
 
 def test_penempatan_csv_tanpa_kontak(siap, admin):
@@ -234,3 +234,112 @@ def test_tombol_pengganti_menyebut_kabar_orang_tua_dan_catatan_antrean():
     baris = kh._baris_terdampak(item, {"akun_" + "b" * 32: "Kak Sari"})
     assert "Tetapkan pengganti dan kabari orang tua" in baris and "Jadwal ulang dengan orang tua" in baris
     assert "antrean Pesan WhatsApp" in kh._izin_html({"menunggu": [], "terdampak": [], "token_putus": {}}, {})
+
+
+# --- Penempatan murid Fase A: kartu bulan ini, asal, COUNT vs batas log, dan privasi -----------------
+
+@pytest.fixture()
+def jam_tetap(monkeypatch):
+    import admin_penempatan_http as aph
+    monkeypatch.setattr(aph, "_kini", lambda: kelas_kit.KINI)
+    return kelas_kit.KINI
+
+
+def _akun_order(oid: str) -> str:
+    with admin_store_buka() as kon:
+        return kon.execute("SELECT akun_id FROM kelas_order WHERE id=?", (oid,)).fetchone()[0]
+
+
+def admin_store_buka():
+    import jadwal_store as js
+    return js.buka(admin_store.BAWAAN)
+
+
+def _kunci_admin(siap, admin, oid: str) -> int:
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    data = _token(admin, "penempatan_kunci", {"target_id": oid})
+    data["pilihan"] = re.search(r'<option value="(\d-\d-\d\d:\d\d)"', isi).group(1)
+    return minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0]
+
+
+def test_kartu_bulan_ini_menghitung_penempatan_oleh_admin(siap, admin, jam_tetap):
+    oid = _aktif_private()
+    assert _kunci_admin(siap, admin, oid) == 303
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    assert re.search(r"Ditempatkan bulan ini</h2><div><strong>1</strong>", isi)
+    assert "0% tanpa disentuh admin" in isi
+
+
+def test_penempatan_oleh_orang_tua_masuk_otomatis_dan_filter_asal(siap, admin, jam_tetap):
+    import jadwal_private_otomatis as oto
+    import jadwal_store as js
+    oid = _aktif_private()
+    akun = _akun_order(oid)
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        oto.kunci_order(kon, oid, "0-2-16:00", kelas_kit.KINI, aktor=akun, akun_id=akun, siswa_id=1)
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    otomatis = minta_admin(siap, PENEMPATAN + "?asal=otomatis", admin)[1]
+    oleh_admin = minta_admin(siap, PENEMPATAN + "?asal=admin", admin)[1]
+    assert "100% tanpa disentuh admin" in isi
+    assert "pukul 16.00 WIB" in otomatis
+    assert "Tidak ada penempatan bulan ini dengan asal ini." in oleh_admin
+
+
+def test_asal_penempatan_hanya_tiga_nilai_sah(siap, admin, jam_tetap):
+    for nilai in ("semua", "otomatis", "admin"):
+        assert minta_admin(siap, PENEMPATAN + "?asal=" + nilai, admin)[0] == 200
+    for nilai in ("x", ""):
+        assert minta_admin(siap, PENEMPATAN + "?asal=" + nilai, admin)[0] == 404
+
+
+def test_jumlah_bulan_ini_dihitung_penuh_meski_log_dibatasi(siap, admin, jam_tetap, monkeypatch):
+    import penempatan_baca as pb
+    monkeypatch.setattr(pb, "MAKS_LOG", 1)
+    _kunci_admin(siap, admin, _aktif_private(siswa=1))
+    _kunci_admin(siap, admin, _aktif_private(siswa=2, n=2))
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    assert "Menampilkan 1 dari 2 penempatan bulan ini. Bisa diunduh sebagai CSV." in isi
+
+
+def test_ganti_guru_bulan_ini_dihitung_per_order(siap, admin, jam_tetap):
+    import penempatan_baca as pb
+    oid = _aktif_private()
+    _kunci_admin(siap, admin, oid)
+    with admin_store_buka() as kon:
+        pertemuan = [b[0] for b in kon.execute("SELECT id FROM jadwal_pertemuan WHERE order_id=?", (oid,))]
+    guru = auth.cari_akun("guru-b")["id_akun"]
+    oleh = auth.cari_akun(AKUN_ADMIN[0])["id_akun"]
+    guru_izin.tetapkan_banyak(pertemuan, cara=guru_izin.CARA_GANTI_GURU, guru_id=guru, oleh=oleh, kini=jam_tetap)
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    assert re.search(r"Ganti guru</h2><div><strong>1</strong>", isi)
+    with admin_store_buka() as kon:
+        assert oid in pb.ganti_terakhir(kon, [oid])
+
+
+def test_riwayat_ganti_tak_terbaca_tampil_strip_bukan_503(siap, admin, jam_tetap, monkeypatch):
+    import penempatan_baca as pb
+    monkeypatch.setattr(pb, "ganti_guru_bulan", lambda kon, kini: None)
+    kode, isi, _ = minta_admin(siap, PENEMPATAN, admin)
+    assert kode == 200 and "riwayat belum terbaca" in isi
+
+
+def test_halaman_dan_csv_tidak_memuat_nomor_wa(siap, admin, jam_tetap):
+    from pesanan_http_kit import WA_SINTETIS
+    import kontak_akun
+    oid = _aktif_private()
+    with siap.buka() as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        kontak_akun.simpan(kon, _akun_order(oid), WA_SINTETIS, "2026-11-18T09:00:00")
+        kon.commit()
+    _kunci_admin(siap, admin, oid)
+    for jalur in (PENEMPATAN, PENEMPATAN + "?q=7890", PENEMPATAN + "?csv=1"):
+        isi = minta_admin(siap, jalur, admin)[1]
+        assert WA_SINTETIS not in isi and "1234567" not in isi and "+62" not in isi
+    cari = minta_admin(siap, PENEMPATAN + "?q=7890", admin)[1]
+    assert 'class="pen-murid"' in cari and "Tidak ada murid yang cocok." not in cari
+
+
+def test_aturan_kode_di_halaman_memakai_alfabet_nyata(siap, admin, jam_tetap):
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    assert "887 juta kombinasi" in isi
+    assert "Memakai 31 karakter" in isi and "tanpa 0, 1, I, L, dan O." in isi
