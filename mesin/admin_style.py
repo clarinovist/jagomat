@@ -491,6 +491,11 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .kap-penuh {{ background: {T.ADMIN_BAHAYA_LATAR}; color: {T.ADMIN_BAHAYA_TEKS}; }}
 .kap-luar {{ color: {T.ADMIN_REDUP}; }}
 .kap-pilih {{ outline: 3px solid currentColor; outline-offset: -3px; }}
+.kap-ajuan {{ border-top: 1px solid {T.BORDER_HALUS}; padding-top: {T.SP_3}; margin-top: {T.SP_3}; }}
+.kap-ajuan p {{ margin: 0 0 {T.SP_2}; }}
+.kap-aksi {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin-bottom: {T.SP_2}; }}
+.kap-aksi form, .kap-aksi button, .admin-kartu .kap-aksi form + form {{ margin: 0; }}
+.kap-aksi button[disabled] {{ opacity: .5; cursor: not-allowed; }}
 .kap-legenda {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
 .kap-legenda span {{ padding: 0 {T.SP_2}; border-radius: {T.RADIUS_KARTU}; }}
 .admin-stat h2 {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; }}

@@ -112,25 +112,31 @@ def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, 
     return hasil
 
 
-def _stat(peta, guru_map, senin, sesi, perlu) -> dict:
+def _stat(peta, guru_map, senin, sesi, perlu, rincian="") -> dict:
     akhir = kapasitas.ke_baku_wib(senin + timedelta(days=7), 0)
     awal = kapasitas.ke_baku_wib(senin, 0)
     kosong = sum(t - s for t, s in (kapasitas.menit_pekan(peta, g, senin) for g in peta.blok))
     return {"guru_aktif": len(guru_map), "guru_berjadwal": len(peta.blok), "jam_kosong": kosong // 60,
-            "sesi_terisi": sum(1 for s in sesi if awal <= s["mulai"] < akhir), "perlu_tindakan": perlu}
+            "sesi_terisi": sum(1 for s in sesi if awal <= s["mulai"] < akhir), "perlu_tindakan": perlu,
+            "rincian": rincian}
 
 
 def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
+    import admin_tetap_pengajuan as ajuan_tetap
     peta, guru_map, sesi = kb.baca_pekan(senin)
-    perlu = len(tetap.menunggu_semua())
-    izin_html = ""
+    ubah = ajuan_tetap.data(h._token_sesi(penangan, principal), principal, guru_map)
+    izin_html, n_izin, n_sesi = ajuan_tetap.html_kartu(ubah), 0, 0
     if guru_izin_aturan.aktif():
         izin_view = _izin_view(penangan, principal, guru_map, hari_ini)
-        perlu += len(izin_view["menunggu"]) + sum(1 for x in izin_view["terdampak"] if x["status"] is None)
-        izin_html = _izin_html(izin_view, guru_map)
+        n_izin = len(izin_view["menunggu"])
+        n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
+        izin_html += _izin_html(izin_view, guru_map)
+    rincian = "%d izin, %d perubahan jadwal" % (n_izin, len(ubah))
+    if n_sesi:
+        rincian += ", %d sesi izin belum ditangani" % n_sesi
     return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": kapasitas.peta_pekan(peta, senin),
             "guru": guru_map, "baris_guru": _baris_guru(peta, guru_map, senin, penangan, principal),
-            "stat": _stat(peta, guru_map, senin, sesi, perlu), "izin_html": izin_html}
+            "stat": _stat(peta, guru_map, senin, sesi, n_izin + len(ubah) + n_sesi, rincian), "izin_html": izin_html}
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:

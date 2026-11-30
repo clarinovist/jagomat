@@ -54,6 +54,28 @@ def berkas_tetap(tmp_path, monkeypatch):
 
 
 @pytest.fixture()
+def admin_jadwal(tmp_path, monkeypatch):
+    """DB admin sintetis: satu order Private guru A, pertemuan Senin/Kamis 16.30 WIB mulai 23 Nov 2026 (8 kali)."""
+    import admin_store
+    import jadwal_store as js
+    import kelas_kit
+    import schema_jadwal
+    import schema_tagihan_catatan
+    folder = tmp_path / "kelas"
+    folder.mkdir()
+    monkeypatch.setenv("JADWAL_PRIVATE_DB", str(tmp_path / "jadwal-private.db"))
+    path = kelas_kit.siapkan_db_kelas(folder)
+    schema_jadwal.migrasikan(path)
+    schema_tagihan_catatan.migrasikan(path)
+    with js.buka(path, tulis_data=True) as kon:
+        tagihan = kelas_kit.lunas(kon, 1, "private", n=1)
+        js.tempatkan(kon, "admin_sintetis", tagihan.order_id, guru_id=_guru_a(), tanggal="2026-11-23", jam="16:30",
+                     sekarang=kelas_kit.SESUDAH_UPLOAD)
+    monkeypatch.setattr(admin_store, "BAWAAN", path)
+    return path
+
+
+@pytest.fixture()
 def gerbang_menyala(monkeypatch):
     monkeypatch.setattr(aturan, "GURU_JADWAL_TETAP_AKTIF", True)
 
@@ -454,7 +476,7 @@ def test_tetapkan_menggantikan_usulan_menunggu(server, cookie, berkas_tetap):
     assert tetap.aktif(_guru_a())["blok"] == BLOK_RABU
 
 
-def test_tetapkan_identik_dengan_aktif_303_tanpa_tulis(server, cookie, berkas_tetap):
+def test_tetapkan_identik_dengan_aktif_303_tanpa_tulis(server, cookie, berkas_tetap, admin_jadwal):
     _kirim_tetapkan(server, cookie, _guru_a(), _blok_form(BLOK_SENIN))
     sebelum = _keadaan(berkas_tetap)
 
@@ -465,7 +487,7 @@ def test_tetapkan_identik_dengan_aktif_303_tanpa_tulis(server, cookie, berkas_te
     assert _keadaan(berkas_tetap) == sebelum
 
 
-def test_tetapkan_nol_blok_mengosongkan_jadwal_aktif(server, cookie, berkas_tetap):
+def test_tetapkan_nol_blok_mengosongkan_jadwal_aktif(server, cookie, berkas_tetap, admin_jadwal):
     _kirim_tetapkan(server, cookie, _guru_a(), _blok_form(BLOK_SENIN))
 
     kode, _isi, _ = _kirim_tetapkan(server, cookie, _guru_a(), {})
@@ -694,3 +716,134 @@ def test_putus_basi_setelah_halaman_dirender_tidak_mengubah_db(server, cookie, b
 
     assert kode == 409
     assert _keadaan(berkas_tetap) == sebelum
+
+
+
+# --- kunci sesi terdampak (K2 Pemilik 30 Nov 2026) ---------------------------------------------
+
+BLOK_SEN_KAM_SORE = "1@960-1080;4@960-1080"  # Senin dan Kamis 16.00-18.00: mencakup semua pertemuan fixture
+BLOK_SEN_SORE = "1@960-1080"  # Kamis dihapus
+
+
+def _baris_putusan(berkas) -> int:
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(Path(berkas).resolve().as_uri() + "?mode=ro", uri=True)) as kon:
+        return kon.execute("SELECT COUNT(*) FROM tetap_putusan").fetchone()[0]
+
+
+def _form_blok(teks: str) -> dict:
+    isian = {kunci: "" for kunci in aturan.KUNCI_FORM}
+    hitung = {}
+    for hari, mulai, selesai in aturan.urai_blok(teks):
+        slot = aturan.SLOT_FORM[hitung.get(hari, 0)]
+        hitung[hari] = hitung.get(hari, 0) + 1
+        isian[f"h{hari}{slot}_m"], isian[f"h{hari}{slot}_s"] = str(mulai), str(selesai)
+    return isian
+
+
+def _tetapkan_post(server, cookie, blok: str):
+    data = {"token": _token(cookie, _aksi_tetapkan(_guru_a())), "aksi": "tetapkan", **_form_blok(blok)}
+    return minta_admin(server, _jalur_guru(_guru_a()), cookie, data)
+
+
+def _putus_post(server, cookie, usulan_id: int, putusan: str, **tambah):
+    data = {"token": _token(cookie, _aksi_putus(usulan_id, putusan)), "aksi": "putus", "usulan_id": str(usulan_id),
+            "putusan": putusan, **tambah}
+    return minta_admin(server, _jalur_guru(_guru_a()), cookie, data)
+
+
+def _usul_mulai(blok: str, mulai: str) -> int:
+    tetap.usul(guru_akun=_guru_a(), blok=blok, dibuat=DIBUAT, mulai=mulai)
+    return tetap.menunggu(_guru_a())["usulan_id"]
+
+
+def test_tetapkan_yang_menghapus_jam_terpakai_409_tanpa_tulis(server, cookie, berkas_tetap, admin_jadwal):
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok=BLOK_SEN_KAM_SORE, admin_akun=id_admin(), dibuat=DIBUAT)
+    sebelum = _keadaan(berkas_tetap)
+
+    kode, isi, _ = _tetapkan_post(server, cookie, BLOK_SEN_SORE)
+
+    assert kode == 409
+    assert "sesi terdampak" in isi and "Private (Kamis 16.30)" in isi
+    assert _keadaan(berkas_tetap) == sebelum
+
+
+def test_tetapkan_yang_hanya_menambah_jam_selalu_boleh(server, cookie, berkas_tetap, admin_jadwal):
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok=BLOK_SEN_KAM_SORE, admin_akun=id_admin(), dibuat=DIBUAT)
+
+    kode, _isi, _ = _tetapkan_post(server, cookie, BLOK_SEN_KAM_SORE + ";6@540-720")
+
+    assert kode == 303
+    assert tetap.aktif(_guru_a())["blok"] == BLOK_SEN_KAM_SORE + ";6@540-720"
+
+
+def test_setujui_usulan_terdampak_409_tanpa_putusan_dan_tolak_tetap_boleh(server, cookie, berkas_tetap, admin_jadwal):
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok=BLOK_SEN_KAM_SORE, admin_akun=id_admin(), dibuat=DIBUAT)
+    usulan = _usul_mulai(BLOK_SEN_SORE, "2026-12-14")  # Kamis 17 Des masih ada pertemuan
+    sebelum = _baris_putusan(berkas_tetap)
+
+    kode, isi, _ = _putus_post(server, cookie, usulan, "setuju")
+
+    assert kode == 409 and "1 sesi terdampak" in isi
+    assert _baris_putusan(berkas_tetap) == sebelum
+    assert tetap.menunggu(_guru_a())["usulan_id"] == usulan
+    kode, _isi, tajuk = _putus_post(server, cookie, usulan, "tolak", kembali="kapasitas")
+    assert kode == 303 and tajuk["Location"] == "/admin/jadwal/kapasitas"
+
+
+def test_setujui_boleh_bila_tanggal_mulai_setelah_pertemuan_terakhir(server, cookie, berkas_tetap, admin_jadwal):
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok=BLOK_SEN_KAM_SORE, admin_akun=id_admin(), dibuat=DIBUAT)
+    usulan = _usul_mulai(BLOK_SEN_SORE, "2026-12-21")
+
+    kode, _isi, _ = _putus_post(server, cookie, usulan, "setuju")
+
+    assert kode == 303
+    assert tetap.versi(_guru_a())[-1] == {"usulan_id": usulan, "blok": BLOK_SEN_SORE, "mulai": "2026-12-21"}
+
+
+def test_kembali_selain_kapasitas_400_tanpa_tulis(server, cookie, berkas_tetap, admin_jadwal):
+    usulan = _usul_mulai(BLOK_SEN_SORE, "2026-12-21")
+
+    kode, _isi, _ = _putus_post(server, cookie, usulan, "tolak", kembali="https://contoh.test")
+
+    assert kode == 400
+    assert tetap.menunggu(_guru_a())["usulan_id"] == usulan
+
+
+def test_detail_dan_kapasitas_menampilkan_dampak_dan_setujui_terkunci(server, cookie, berkas_tetap, admin_jadwal):
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok=BLOK_SEN_KAM_SORE, admin_akun=id_admin(), dibuat=DIBUAT)
+    _usul_mulai(BLOK_SEN_SORE, "2026-12-14")
+
+    detail = _halaman(server, _jalur_guru(_guru_a()), cookie)
+    kapasitas = _halaman(server, "/admin/jadwal/kapasitas", cookie)
+
+    for isi in (detail, kapasitas):
+        assert "Hapus Kamis 16.00–18.00" in isi
+        assert "1 sesi terdampak: Private (Kamis 16.30)" in isi
+        assert re.search(r'value="setuju">.*?<button[^>]*disabled', isi, re.S)
+        assert "Mulai 14 Des" in isi
+    assert "ubah jadwal tetap" in kapasitas and "0 izin, 1 perubahan jadwal" in kapasitas
+    assert 'name="kembali" value="kapasitas"' in kapasitas
+    assert "Jam yang sudah dipakai murid tidak bisa dihapus" in detail
+    assert POLA_MENTAH.search(kapasitas) is None
+
+
+def test_sesi_yang_diambil_guru_pengganti_tidak_dihitung(server, cookie, berkas_tetap, admin_jadwal, monkeypatch):
+    import admin_store
+    import guru_izin
+    import guru_izin_aturan
+    import guru_jadwal_tetap_dampak as dampak
+    import jadwal_store as js
+    from datetime import date
+    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok=BLOK_SEN_KAM_SORE, admin_akun=id_admin(), dibuat=DIBUAT)
+    baru = aturan.urai_blok(BLOK_SEN_SORE)
+    assert len(dampak.sesi_terdampak(_guru_a(), baru, date(2026, 12, 14))) == 1
+    with js.buka(admin_store.BAWAAN) as kon:
+        pid = kon.execute("SELECT id FROM jadwal_pertemuan ORDER BY mulai DESC LIMIT 1").fetchone()[0]
+
+    guru_izin.tetapkan_pengganti(pid, izin_id=None, cara=guru_izin.CARA_PENGGANTI, guru_id=_guru_b(),
+                                 oleh="admin_sintetis", kini=DIBUAT)
+
+    assert dampak.sesi_terdampak(_guru_a(), baru, date(2026, 12, 14)) == []
