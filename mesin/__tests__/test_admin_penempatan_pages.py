@@ -177,7 +177,7 @@ def test_caption_log_jujur_saat_dibatasi_maks_log():
               "paket": "Private", "jadwal": "Senin & Kamis pukul 15.00 WIB", "guru": "Kak Dimas",
               "guru_kelas": "Kelas 3–6", "oleh_otomatis": True}]
     html = pages.halaman(_vm(log={"asal": "semua", "baris": baris, "tampil": 1, "jumlah": 12}))
-    assert "Menampilkan 1 dari 12 penempatan bulan ini. Bisa diunduh sebagai CSV." in html
+    assert "Menampilkan 1 dari 12 penempatan bulan ini. CSV memuat semua baris sesuai tab." in html
 
 
 def test_log_kosong_menyebut_asal_yang_dipilih():

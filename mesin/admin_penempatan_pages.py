@@ -251,14 +251,14 @@ def _bagian_log(log: dict, q: str) -> str:
     tabel = ('<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Penempatan terbaru">'
              '<table class="admin-tabel pen-log"><thead><tr><th>Waktu</th><th>Kode</th><th>Murid</th><th>Paket</th>'
              '<th>Jadwal</th><th>Guru</th><th>Oleh</th></tr></thead><tbody>%s</tbody></table></div>' % baris)
-    keterangan = ('<p class="admin-meta">Menampilkan %d dari %d penempatan bulan ini. Bisa diunduh sebagai CSV.</p>'
+    keterangan = ('<p class="admin-meta">Menampilkan %d dari %d penempatan bulan ini. CSV memuat semua baris sesuai tab.</p>'
                   % (len(log["baris"]), log["jumlah"]))
     return ('<section class="admin-kartu pen-kartu" aria-labelledby="h-log"><h2 id="h-log">Penempatan terbaru</h2>'
             '%s<p class="admin-meta">Sistem memilih guru yang kelas ajarnya cocok (bila kelas anak sudah diisi) dan '
             'kosong di semua pertemuan. Kalau ada lebih dari satu, dipilih guru dengan jam kosong paling sedikit di pekan '
             'pertama, supaya jam yang sudah padat terisi dulu dan guru yang jamnya longgar tetap tersedia.</p>%s%s'
-            '<p><a class="admin-tautan" href="%s?csv=1">Unduh log umum (CSV, tanpa kontak)</a></p></section>'
-            % (_tab_asal(log["asal"], q), tabel, keterangan, RUTE))
+            '<p><a class="admin-tautan" href="%s?csv=1&amp;asal=%s">Unduh log (CSV, tanpa kontak)</a></p></section>'
+            % (_tab_asal(log["asal"], q), tabel, keterangan, RUTE, _e(log["asal"])))
 
 
 # --- murid lama, aturan kode ---------------------------------------------------------------------

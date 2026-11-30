@@ -2,8 +2,7 @@
 
 GET: kartu bulan ini, cari murid (`?q=` kode murid bebas bentuk / 4 digit terakhir WA orang tua / potongan nama; hasil
 dibatasi, nomor tidak pernah dirender), antrean "Perlu admin" (jam pilihan penuh dengan batas hubungi 24 jam, order aktif
-tanpa jadwal, usul pindah), log penempatan bulan ini (`?asal=semua|otomatis|admin`; `?csv=1` = log umum tanpa kontak dan
-tanpa nama), dan langkah murid lama. Non-admin atau gerbang jadwal tetap mati = 404 identik. Modul ini membaca data dan
+tanpa jadwal, usul pindah), log penempatan bulan ini (`?asal=semua|otomatis|admin`; `?csv=1` = unduhan log yang sama (bulan ini, sesuai `asal`, semua baris) tanpa kontak dan tanpa nama), dan langkah murid lama. Non-admin atau gerbang jadwal tetap mati = 404 identik. Modul ini membaca data dan
 membuat token; HTML ada di `admin_penempatan_pages`.
 
 POST (sesi berkuki, CSRF + tinjauan bertanda tangan; id dari TINJAUAN, `?aksi=` hanya memilih penangan):
@@ -275,7 +274,7 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
         }
 
 
-# --- CSV (tidak berubah) -------------------------------------------------------------------------
+# --- CSV (log bulan ini, sama dengan tabel) -------------------------------------------------------------------------
 
 def _guru_label(p: Optional[dict], guru_map, kelompok_nama=None) -> str:
     if p is None:
@@ -285,11 +284,11 @@ def _guru_label(p: Optional[dict], guru_map, kelompok_nama=None) -> str:
     return guru_map.get(p.get("guru_id"), "Guru tidak aktif")
 
 
-def _csv() -> bytes:
+def _csv(asal: str) -> bytes:
     kini = _kini()
     guru_map = jah.guru_map()
     with js.buka(admin_store.BAWAAN) as kon:
-        log = pb.log_penempatan(kon, kini)
+        log = pb.log_bulan(kon, kini, asal, semua=True)
     ident = pb.identitas([x["siswa_id"] for x in log])
     keluar = io.StringIO()
     tulis = csv.writer(keluar)
@@ -333,7 +332,7 @@ def _get(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     try:
         if kueri.get("csv") == "1":
-            return _kirim_csv(penangan, _csv())
+            return _kirim_csv(penangan, _csv(asal))
         isi = pages.halaman(_muat(penangan, principal, kueri.get("q"), asal))
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)

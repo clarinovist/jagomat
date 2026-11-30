@@ -31,6 +31,7 @@ _log = logging.getLogger(__name__)
 HARI_ORDER = 400
 MAKS_HASIL_CARI = 20
 MAKS_LOG = 40
+SEMUA_BARIS = -1  # LIMIT -1 di SQLite = tanpa batas
 BATAS_IN = 500
 JUMLAH_PERTEMUAN_TAMPIL = 2
 WIB_JAM = 7
@@ -182,13 +183,14 @@ def statistik_bulan(kon, kini: str) -> Dict[str, int]:
     return {"total": jumlah_bulan(kon, kini), "otomatis": jumlah_bulan(kon, kini, ASAL_OTOMATIS)}
 
 
-def log_bulan(kon, kini: str, asal: str = ASAL_SEMUA) -> List[dict]:
-    """Penempatan bulan ini, terbaru dulu, paling banyak MAKS_LOG, dengan asalnya (tab filter)."""
+def log_bulan(kon, kini: str, asal: str = ASAL_SEMUA, semua: bool = False) -> List[dict]:
+    """Penempatan bulan ini, terbaru dulu, dengan asalnya (tab filter). Paling banyak MAKS_LOG kecuali `semua` (CSV)."""
     baris = kon.execute(
         "SELECT p.order_id, p.kelompok_id, p.guru_id, p.dibuat, p.dibuat_oleh, o.akun_id, o.siswa_id, o.paket, "
         "k.nama AS nama_kelompok FROM jadwal_penempatan p JOIN kelas_order o ON o.id = p.order_id "
         "LEFT JOIN jadwal_kelompok k ON k.id = p.kelompok_id WHERE p.dibuat >= ?" + _klausa_asal(asal) +
-        " ORDER BY p.dibuat DESC, p.order_id LIMIT ?", (awal_bulan_utc(kini), MAKS_LOG)).fetchall()
+        " ORDER BY p.dibuat DESC, p.order_id LIMIT ?",
+        (awal_bulan_utc(kini), SEMUA_BARIS if semua else MAKS_LOG)).fetchall()
     return [{**dict(b), "asal": ASAL_ORANG_TUA if b["dibuat_oleh"] == b["akun_id"] else ASAL_ADMIN} for b in baris]
 
 

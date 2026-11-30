@@ -298,7 +298,7 @@ def test_jumlah_bulan_ini_dihitung_penuh_meski_log_dibatasi(siap, admin, jam_tet
     _kunci_admin(siap, admin, _aktif_private(siswa=1))
     _kunci_admin(siap, admin, _aktif_private(siswa=2, n=2))
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
-    assert "Menampilkan 1 dari 2 penempatan bulan ini. Bisa diunduh sebagai CSV." in isi
+    assert "Menampilkan 1 dari 2 penempatan bulan ini. CSV memuat semua baris sesuai tab." in isi
 
 
 def test_ganti_guru_bulan_ini_dihitung_per_order(siap, admin, jam_tetap):
@@ -343,3 +343,41 @@ def test_aturan_kode_di_halaman_memakai_alfabet_nyata(siap, admin, jam_tetap):
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
     assert "887 juta kombinasi" in isi
     assert "Memakai 31 karakter" in isi and "tanpa 0, 1, I, L, dan O." in isi
+
+
+def _baris_csv(isi: str) -> list:
+    return [b for b in isi.splitlines()[1:] if b]
+
+
+def test_csv_memuat_semua_penempatan_bulan_ini_meski_tabel_dibatasi(siap, admin, jam_tetap, monkeypatch):
+    # Arrange
+    import penempatan_baca as pb
+    monkeypatch.setattr(pb, "MAKS_LOG", 1)
+    _kunci_admin(siap, admin, _aktif_private(siswa=1))
+    _kunci_admin(siap, admin, _aktif_private(siswa=2, n=2))
+    # Act
+    halaman = minta_admin(siap, PENEMPATAN, admin)[1]
+    kode, isi, _ = minta_admin(siap, PENEMPATAN + "?csv=1", admin)
+    # Assert
+    assert "Menampilkan 1 dari 2" in halaman
+    assert kode == 200 and len(_baris_csv(isi)) == 2
+
+
+def test_csv_mengikuti_tab_asal(siap, admin, jam_tetap):
+    # Arrange
+    _kunci_admin(siap, admin, _aktif_private())
+    # Act
+    oleh_admin = minta_admin(siap, PENEMPATAN + "?csv=1&asal=admin", admin)[1]
+    otomatis = minta_admin(siap, PENEMPATAN + "?csv=1&asal=otomatis", admin)[1]
+    # Assert
+    assert len(_baris_csv(oleh_admin)) == 1 and "Oleh admin" in oleh_admin
+    assert _baris_csv(otomatis) == []
+
+
+def test_csv_asal_tak_sah_404_dan_tautan_membawa_asal(siap, admin, jam_tetap):
+    # Arrange / Act
+    kode = minta_admin(siap, PENEMPATAN + "?csv=1&asal=x", admin)[0]
+    halaman = minta_admin(siap, PENEMPATAN + "?asal=otomatis", admin)[1]
+    # Assert
+    assert kode == 404
+    assert "?csv=1&amp;asal=otomatis" in halaman
