@@ -1,9 +1,10 @@
 """Admin Penempatan Murid (`GET`/`POST /admin/kelas/penempatan-murid`, Fase 3-4 sisa mockup, K-A/K-C).
 
-GET: kartu ringkas, cari murid (`?q=` kode murid bebas bentuk / 4 digit terakhir WA orang tua / potongan nama; hasil
+GET: kartu bulan ini, cari murid (`?q=` kode murid bebas bentuk / 4 digit terakhir WA orang tua / potongan nama; hasil
 dibatasi, nomor tidak pernah dirender), antrean "Perlu admin" (jam pilihan penuh dengan batas hubungi 24 jam, order aktif
-tanpa jadwal), log penempatan (+ `?csv=1` tanpa kontak dan tanpa nama), dan langkah murid lama. Non-admin atau gerbang
-jadwal tetap mati = 404 identik.
+tanpa jadwal, usul pindah), log penempatan bulan ini (`?asal=semua|otomatis|admin`; `?csv=1` = log umum tanpa kontak dan
+tanpa nama), dan langkah murid lama. Non-admin atau gerbang jadwal tetap mati = 404 identik. Modul ini membaca data dan
+membuat token; HTML ada di `admin_penempatan_pages`.
 
 POST (sesi berkuki, CSRF + tinjauan bertanda tangan; id dari TINJAUAN, `?aksi=` hanya memilih penangan):
 - `kunci`: admin memilih 2 hari + jam untuk order Private aktif tanpa jadwal -> guru dipilih sistem (`kunci_order`,
@@ -18,24 +19,24 @@ POST (sesi berkuki, CSRF + tinjauan bertanda tangan; id dari TINJAUAN, `?aksi=` 
 from __future__ import annotations
 
 import csv
-import html
 import io
 import logging
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timedelta
-from typing import List, Mapping, Optional
+from datetime import timedelta
+from typing import List, Optional
 
 import admin_http as h
+import admin_penempatan_pages as pages
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_store
 import admin_store_core
-import admin_verifikasi_pages as vp
 import database
 import ganti_paket
 import guru_izin
 import guru_jadwal_tetap_aturan as aturan_tetap
+import guru_kelas
 import jadwal_admin_http as jah
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
@@ -45,31 +46,30 @@ import kapasitas
 import kapasitas_baca as kb
 import kelas_dasar as kd
 import kode_murid
+import learning_profile as lp
 import penempatan_baca as pb
 import pesanan_alur as alur
 from pesanan_transfer_pages import waktu_wib
 
 _log = logging.getLogger(__name__)
-RUTE = "/admin/kelas/penempatan-murid"
+RUTE = pages.RUTE
 SEKSI = "kelas_belajar"
 JUDUL = "Penempatan murid"
 SUBJUDUL = "Cari murid, tangani yang perlu admin, dan lihat siapa ditempatkan ke guru mana."
-AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = "kunci", "tutup", "ganti_guru", "kode"
-AKSI_PAKET = "ganti_paket"
+AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = pages.AKSI_KUNCI, pages.AKSI_TUTUP, pages.AKSI_GANTI, pages.AKSI_KODE
+AKSI_PAKET = pages.AKSI_PAKET
 _NAMA_TINJAUAN = {AKSI_KUNCI: "penempatan_kunci", AKSI_TUTUP: "penempatan_tutup", AKSI_GANTI: "penempatan_ganti_guru",
                   AKSI_KODE: "penempatan_kode", AKSI_PAKET: "penempatan_ganti_paket"}
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Jadwal sudah berubah atau jam itu penuh. Muat ulang halaman; tidak ada yang diubah."
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
-COPY_MURID_LAMA = ("Murid lama (daftar lewat WhatsApp): 1) daftarkan akun anak + nomor WhatsApp orang tua di "
-                   "Pendaftaran; 2) buat kode murid dari hasil cari di bawah bila belum ada; 3) buat tagihan paket dan "
-                   "setujui pembayarannya di Paket belajar; 4) kunci jadwalnya dari antrean Perlu admin di halaman ini.")
 _GALAT_BACA = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError, ValueError, dsr.GalatJadwalPrivate)
-NAMA_PAKET = {"private": "Private", "mini": "Mini Class"}
-
-
-def _e(nilai) -> str:
-    return html.escape(str(nilai), quote=True)
+NAMA_PAKET = pages.NAMA_PAKET
+_JENIS = {
+    pb.JENIS_JAM_PENUH: ("penuh", "Jam penuh"),
+    pb.JENIS_BELUM: ("belum", "Belum berjadwal"),
+    pb.JENIS_USUL: ("usul", "Usul pindah dari guru"),
+}
 
 
 def _kini() -> str:
@@ -80,67 +80,24 @@ def _token(penangan, principal, aksi_nama: str, isi: dict):
     return jah.bentuk_token(penangan, principal, _NAMA_TINJAUAN[aksi_nama], isi)
 
 
-def _form(token, aksi_nama: str, isi: str, tombol: str, sekunder: bool = False) -> str:
-    if token is None:
+def _label_kelas(kelas) -> str:
+    return "" if kelas is None else lp.label_kelas_sekolah(kelas)
+
+
+def _label_rentang(rentang) -> str:
+    if rentang is None:
         return ""
-    kelas = "admin-tombol admin-tombol-sekunder" if sekunder else "admin-tombol"
-    return ('<form method="post" action="%s?aksi=%s" class="admin-form-pendek">%s%s<button class="%s" type="submit">'
-            '%s</button></form>' % (RUTE, aksi_nama, vp._hidden(token["csrf"], token["tinjauan"]), isi, kelas,
-                                    _e(tombol)))
+    awal, akhir = rentang
+    return "Kelas %d" % awal if awal == akhir else "Kelas %d–%d" % (awal, akhir)
 
 
-# --- GET -----------------------------------------------------------------------------------------
-
-def _guru_label(p: Optional[Mapping], guru_map, kelompok_nama=None) -> str:
-    if p is None:
-        return "Belum ditempatkan"
-    if p.get("kelompok_id"):
-        return "Mini: %s" % (kelompok_nama or "kelompok")
-    return guru_map.get(p.get("guru_id"), "Guru tidak aktif")
-
-
-def _stat(orders, antrean, log, kini) -> str:
-    batas = (datetime.strptime(kini, pb.FORMAT) - timedelta(days=7)).strftime(pb.FORMAT)
-    baru = [x for x in log if x["dibuat"] >= batas]
-    oto_n = sum(1 for x in baru if x["asal"] == pb.ASAL_ORANG_TUA)
-    sel = [("Murid berpaket aktif", len(orders), "paket lunas dalam masa akses"),
-           ("Perlu admin", len(antrean), "jam penuh / belum berjadwal"),
-           ("Ditempatkan 7 hari", len(baru), "%d otomatis" % oto_n),
-           ("Belum berjadwal", sum(1 for o in orders if o["penempatan"] is None), "order aktif")]
-    return '<div class="admin-grid-stat">%s</div>' % "".join(
-        '<section class="admin-stat"><h2>%s</h2><div><strong>%d</strong><span>%s</span></div></section>'
-        % (_e(a), b, _e(c)) for a, b, c in sel)
+def _info(ctx: dict, sid: int) -> dict:
+    return ctx["ident"].get(sid, {"nama": "Anak", "kode": None, "kelas": None})
 
 
 def _pilihan_order(kon, oid: str, kini: str):
     peta = oto._peta_di(kon, kini, oid)
     return oto.hitung_pilihan(peta, js._batas_akses_order(kon, oid), kini)
-
-
-def _baris_antrean(penangan, principal, kon, item, ident, kini) -> str:
-    info = ident.get(item["siswa_id"], {"nama": "Anak", "kode": None})
-    aksi_html = ""
-    if item["paket"] == "private":
-        pilihan = [p for p in _pilihan_order(kon, item["order_id"], kini) if p.status != oto.STATUS_PENUH]
-        if pilihan:
-            opsi = "".join('<option value="%s">%s%s</option>' % (_e(p.kode), _e(p.label),
-                                                                 " (hampir habis)" if p.status == oto.STATUS_HAMPIR
-                                                                 else "") for p in pilihan)
-            aksi_html += _form(_token(penangan, principal, AKSI_KUNCI, {"target_id": item["order_id"]}), AKSI_KUNCI,
-                               '<label>Hari &amp; jam<select name="pilihan" required>%s</select></label>' % opsi,
-                               "Kunci jadwal (guru dipilih sistem)")
-        else:
-            aksi_html += '<p class="admin-meta">Tidak ada jam guru kosong; isi jadwal tetap guru atau hubungi orang tua.</p>'
-    else:
-        aksi_html += '<a class="admin-tautan" href="/admin/kelas/kelompok">Tempatkan ke kelompok</a>'
-    if item["minta_id"]:
-        aksi_html += _form(_token(penangan, principal, AKSI_TUTUP, {"target_id": item["minta_id"]}), AKSI_TUTUP, "",
-                           "Tandai selesai", sekunder=True)
-    batas = "Hubungi sebelum %s" % waktu_wib(item["batas"]) if item["batas"] else ""
-    return "<tr><td>%s<br><span class=\"admin-meta\">%s</span></td><td>%s</td><td>%s<br><span class=\"admin-meta\">%s" \
-           "</span></td><td>%s</td></tr>" % (_e(info["nama"]), _e(info["kode"] or "tanpa kode"),
-                                           _e(NAMA_PAKET.get(item["paket"], item["paket"])), _e(item["alasan"]),
-                                           _e(batas), aksi_html)
 
 
 def _calon_ganti(kon, order_id: str, guru_kini: Optional[str], kini: str) -> List[str]:
@@ -151,94 +108,181 @@ def _calon_ganti(kon, order_id: str, guru_kini: Optional[str], kini: str) -> Lis
     akhir = jd.tanggal_wib(sesi[-1]["mulai"]) + timedelta(days=1)
     peta, _gm, _s = kb.baca(awal, akhir, kon=kon)
     calon = kapasitas.guru_kosong_semua(peta, [s["mulai"] for s in sesi], sesi[0]["menit"])
-    import guru_kelas
     rentang, kelas = guru_kelas.rentang_semua(), guru_kelas.kelas_order(kon, order_id)
     return sorted(g for g in calon if g != guru_kini and guru_kelas.cocok(rentang, g, kelas))
 
 
-def _baris_cari(penangan, principal, kon, sid, ident, orders_per_siswa, guru_map, kini) -> str:
-    info = ident.get(sid, {"nama": "Anak", "kode": None})
-    o = orders_per_siswa.get(sid)
-    aksi_html = ""
-    if info["kode"] is None:
-        aksi_html += _form(_token(penangan, principal, AKSI_KODE, {"target_id": sid}), AKSI_KODE, "", "Buat kode murid",
-                           sekunder=True)
-    status = "Tanpa paket aktif"
-    if o is not None:
-        p = o["penempatan"]
-        status = "%s &middot; %s" % (_e(NAMA_PAKET.get(o["paket"], o["paket"])), _e(_guru_label(p, guru_map)))
-        if p is not None and p.get("guru_id"):
-            calon = _calon_ganti(kon, o["order_id"], p["guru_id"], kini)
-            if calon:
-                opsi = "".join('<option value="%s">%s</option>' % (_e(g), _e(guru_map.get(g, "Guru"))) for g in calon)
-                aksi_html += _form(_token(penangan, principal, AKSI_GANTI, {"target_id": o["order_id"]}), AKSI_GANTI,
-                                   '<label>Guru baru<select name="guru_id" required>%s</select></label>' % opsi,
-                                   "Ganti guru mulai sesi berikutnya")
-    return "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        _e(info["kode"] or "—"), _e(info["nama"]), status, aksi_html)
+# --- view-model GET ------------------------------------------------------------------------------
 
-
-def _bagian_cari(penangan, principal, kon, q, orders, guru_map, kini) -> str:
-    form = ('<form method="get" action="%s" class="admin-form-cari"><label>Cari murid<input type="search" name="q" '
-            'maxlength="40" value="%s" placeholder="JM-K7P-4QX, nama, atau 4 digit akhir WhatsApp"></label>'
-            '<button class="admin-tombol" type="submit">Cari</button></form>' % (RUTE, _e(q or "")))
-    if not q:
-        return '<section class="admin-kartu"><h2>Cari murid</h2>%s</section>' % form
-    ids = pb.cari(q, orders)
-    ident = pb.identitas(ids)
-    per = {}
-    for o in orders:
-        per.setdefault(o["siswa_id"], o)
-    baris = "".join(_baris_cari(penangan, principal, kon, sid, ident, per, guru_map, kini) for sid in ids)
-    return '<section class="admin-kartu"><h2>Cari murid</h2>%s</section>%s' % (
-        form, vp._tabel("Hasil cari", ("Kode murid", "Nama", "Paket & guru", "Aksi"), baris, "Tidak ada yang cocok."))
-
-
-def _bagian_ganti_paket(penangan, principal) -> str:
-    """Permintaan ganti/jeda paket terbuka (K-E): selama terbuka tagihan berikut anak itu ditahan."""
-    if not ganti_paket.aktif():
+def _guru_penempatan(ctx: dict, p: Optional[dict]) -> str:
+    if p is None:
         return ""
-    daftar = ganti_paket.terbuka_semua()
-    ident = pb.identitas(p.siswa_id for p in daftar)
-    baris = []
-    for p in daftar:
-        info = ident.get(p.siswa_id, {"nama": "Anak", "kode": None})
-        aksi_html = "".join(_form(_token(penangan, principal, AKSI_PAKET, {"target_id": p.id, "target_revisi": hasil}),
-                                  AKSI_PAKET, "", label, sekunder=(hasil == "batal"))
-                            for hasil, label in (("selesai", "Selesai (tagihan dibuka lagi)"), ("batal", "Batal")))
-        baris.append("<tr><td>%s<br><span class=\"admin-meta\">%s</span></td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-            _e(info["nama"]), _e(info["kode"] or "tanpa kode"), _e(p.label), _e(waktu_wib(p.dibuat)), aksi_html))
-    return vp._tabel("Permintaan ganti paket (tagihan berikut ditahan)", ("Murid", "Permintaan", "Sejak", "Tindakan"),
-                     "".join(baris), "Tidak ada permintaan ganti paket.")
+    if p.get("kelompok_id"):
+        return "Kelompok Mini"
+    return ctx["guru"].get(p.get("guru_id"), "Guru tidak aktif")
 
 
-def _bagian_log(log, ident, guru_map) -> str:
-    baris = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        _e(waktu_wib(x["dibuat"])), _e(ident.get(x["siswa_id"], {}).get("kode") or "—"),
-        _e(NAMA_PAKET.get(x["paket"], x["paket"])),
-        _e(_guru_label(x, guru_map, x.get("nama_kelompok"))), _e(x["asal"])) for x in log)
-    return vp._tabel("Log penempatan", ("Waktu", "Kode murid", "Paket", "Guru / kelompok", "Asal"), baris,
-                     "Belum ada penempatan.") + \
-        '<p><a class="admin-tautan" href="%s?csv=1">Unduh log (CSV, tanpa kontak)</a></p>' % RUTE
+def _riwayat(ctx: dict, o: dict) -> List[str]:
+    butir = []
+    p = o["penempatan"]
+    if p is not None:
+        butir.append((p["dibuat"], "Ditempatkan ke %s" % _guru_penempatan(ctx, p)))
+    ganti = ctx["ganti"].get(o["order_id"])
+    if ganti is not None:
+        butir.append((ganti, "Guru diganti admin"))
+    return ["%s · %s" % (pages.waktu_pendek(w), t) for w, t in sorted(butir)]
 
 
-def _halaman(penangan, principal, q) -> str:
+def _ganti_vm(ctx: dict, o: dict) -> Optional[dict]:
+    p = o["penempatan"]
+    if p is None or not p.get("guru_id") or p.get("kelompok_id"):
+        return None
+    calon = _calon_ganti(ctx["kon"], o["order_id"], p["guru_id"], ctx["kini"])
+    if not calon:
+        return None
+    token = _token(ctx["penangan"], ctx["principal"], AKSI_GANTI, {"target_id": o["order_id"]})
+    return {"token": token, "calon": [(g, ctx["guru"].get(g, "Guru")) for g in calon]}
+
+
+def _detail_order(ctx: dict, o: dict) -> dict:
+    p = o["penempatan"]
+    kunci = p.get("kelompok_id") or o["order_id"] if p else o["order_id"]
+    jad = ctx["jadwal"].get(kunci, {})
+    total = jad.get("total", 0)
+    return {
+        "paket": NAMA_PAKET.get(o["paket"], o["paket"]),
+        "sesi": "%d dari %d sesi sudah lewat" % (jad.get("lewat", 0), total) if total else "",
+        "guru": _guru_penempatan(ctx, p),
+        "guru_kelas": _label_rentang(ctx["rentang"].get(p["guru_id"])) if p and p.get("guru_id") else "",
+        "jadwal": jad.get("jadwal", ""),
+        "riwayat": _riwayat(ctx, o),
+        "ganti": _ganti_vm(ctx, o),
+    }
+
+
+def _murid(ctx: dict, sid: int, per_siswa: dict) -> dict:
+    info = _info(ctx, sid)
+    kode = info["kode"]
+    vm = {"kode": kode, "nama": info["nama"], "kelas": _label_kelas(info["kelas"]), "paket": "", "sesi": "",
+          "guru": "", "guru_kelas": "", "jadwal": "", "riwayat": [], "ganti": None,
+          "token_kode": None if kode else _token(ctx["penangan"], ctx["principal"], AKSI_KODE, {"target_id": sid})}
+    o = per_siswa.get(sid)
+    return vm if o is None else {**vm, **_detail_order(ctx, o)}
+
+
+def _pilihan_kasus(ctx: dict, item: dict):
+    """(pilihan, tanpa_jam, token_kunci): hanya order Private yang belum berjadwal dan bukan usul."""
+    belum = item["paket"] == "private" and item["penempatan"] is None and item["jenis"] != pb.JENIS_USUL
+    if not belum:
+        return [], False, None
+    pilihan = [{"kode": p.kode, "label": p.label, "penuh": p.status == oto.STATUS_PENUH,
+                "hampir": p.status == oto.STATUS_HAMPIR} for p in _pilihan_order(ctx["kon"], item["order_id"], ctx["kini"])]
+    bisa = any(not p["penuh"] for p in pilihan)
+    token = _token(ctx["penangan"], ctx["principal"], AKSI_KUNCI, {"target_id": item["order_id"]}) if bisa else None
+    return pilihan, not bisa, token
+
+
+def _kasus(ctx: dict, item: dict) -> dict:
+    info = _info(ctx, item["siswa_id"])
+    jenis_kelas, jenis_label = _JENIS[item["jenis"]]
+    pilihan, tanpa_jam, token_kunci = _pilihan_kasus(ctx, item)
+    return {
+        "jenis_kelas": jenis_kelas, "jenis_label": jenis_label, "nama": info["nama"],
+        "kelas": _label_kelas(info["kelas"]), "kode": info["kode"],
+        "paket": NAMA_PAKET.get(item["paket"], item["paket"]), "alasan": item["alasan"],
+        "batas": waktu_wib(item["batas"]) if item["batas"] else "", "pilihan": pilihan, "tanpa_jam": tanpa_jam,
+        "token_kunci": token_kunci, "link_kelompok": item["paket"] != "private",
+        "token_tutup": (_token(ctx["penangan"], ctx["principal"], AKSI_TUTUP, {"target_id": item["minta_id"]})
+                        if item["minta_id"] else None),
+    }
+
+
+def _log_baris(ctx: dict, x: dict) -> dict:
+    info = _info(ctx, x["siswa_id"])
+    kunci = x.get("kelompok_id") or x["order_id"]
+    return {
+        "waktu": x["dibuat"], "kode": info["kode"], "nama": info["nama"], "kelas": _label_kelas(info["kelas"]),
+        "paket": NAMA_PAKET.get(x["paket"], x["paket"]), "jadwal": ctx["jadwal"].get(kunci, {}).get("jadwal", ""),
+        "guru": ("Kelompok Mini: %s" % (x.get("nama_kelompok") or "kelompok") if x.get("kelompok_id")
+                 else ctx["guru"].get(x["guru_id"], "Guru tidak aktif")),
+        "guru_kelas": _label_rentang(ctx["rentang"].get(x["guru_id"])) if x.get("guru_id") else "",
+        "oleh_otomatis": x["asal"] == pb.ASAL_ORANG_TUA,
+    }
+
+
+def _ganti_paket_vm(ctx: dict, daftar) -> List[dict]:
+    return [{
+        "nama": _info(ctx, p.siswa_id)["nama"], "kode": _info(ctx, p.siswa_id)["kode"] or "tanpa kode",
+        "label": p.label, "sejak": waktu_wib(p.dibuat),
+        "token_selesai": _token(ctx["penangan"], ctx["principal"], AKSI_PAKET,
+                                {"target_id": p.id, "target_revisi": "selesai"}),
+        "token_batal": _token(ctx["penangan"], ctx["principal"], AKSI_PAKET,
+                              {"target_id": p.id, "target_revisi": "batal"}),
+    } for p in daftar]
+
+
+def _stat(kon, kini: str, antrean: int) -> dict:
+    s = pb.statistik_bulan(kon, kini)
+    return {"total": s["total"], "otomatis": s["otomatis"], "persen": pb.persen_otomatis(s["otomatis"], s["total"]),
+            "antrean": antrean, "ganti": pb.ganti_guru_bulan(kon, kini)}
+
+
+def _siswa_terkait(orders: List[dict], log: List[dict], cari_ids: List[int], daftar_ganti) -> List[int]:
+    ganti = [p.siswa_id for p in daftar_ganti] if daftar_ganti else []
+    return [o["siswa_id"] for o in orders] + [x["siswa_id"] for x in log] + list(cari_ids) + ganti
+
+
+def _jadwal_semua(kon, orders: List[dict], log: List[dict], kini: str) -> dict:
+    """{order_id atau kelompok_id: {jadwal, lewat, total}} dengan dua kueri batch. Termasuk order yang sudah tidak aktif
+    tetapi punya penempatan bulan ini (baris log), supaya kolom Jadwal tidak kosong."""
+    order_ids = {o["order_id"] for o in orders} | {x["order_id"] for x in log if not x.get("kelompok_id")}
+    kelompok = {x["kelompok_id"] for x in log if x.get("kelompok_id")}
+    kelompok |= {o["penempatan"]["kelompok_id"] for o in orders
+                 if o["penempatan"] and o["penempatan"].get("kelompok_id")}
+    jadwal = pb.ringkas_pertemuan(kon, "order_id", sorted(order_ids), kini)
+    jadwal.update(pb.ringkas_pertemuan(kon, "kelompok_id", kelompok, kini))
+    return jadwal
+
+
+def _murid_hasil(ctx: dict, cari_ids: List[int], orders: List[dict]) -> List[dict]:
+    per_siswa: dict = {}
+    for o in orders:
+        per_siswa.setdefault(o["siswa_id"], o)
+    return [_murid(ctx, sid, per_siswa) for sid in cari_ids]
+
+
+def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
     kini = _kini()
     guru_map = jah.guru_map()
+    daftar_ganti = ganti_paket.terbuka_semua() if ganti_paket.aktif() else None
     with js.buka(admin_store.BAWAAN) as kon:
         orders = pb.order_aktif(kon, kini)
         antrean = pb.perlu_admin(orders, kini)
-        log = pb.log_penempatan(kon, kini)
-        ident = pb.identitas([o["siswa_id"] for o in orders] + [x["siswa_id"] for x in log])
-        baris_antrean = "".join(_baris_antrean(penangan, principal, kon, x, ident, kini) for x in antrean)
-        cari_html = _bagian_cari(penangan, principal, kon, q, orders, guru_map, kini)
-    return (_stat(orders, antrean, log, kini)
-            + '<section class="admin-kartu"><p class="admin-meta">%s</p></section>' % _e(COPY_MURID_LAMA)
-            + cari_html
-            + vp._tabel("Perlu admin", ("Murid", "Paket", "Alasan", "Tindakan"), baris_antrean,
-                        "Tidak ada yang perlu ditangani.")
-            + _bagian_ganti_paket(penangan, principal)
-            + _bagian_log(log, ident, guru_map))
+        cari_ids = pb.cari(q, orders) if q else []
+        cari_set = set(cari_ids)
+        log = pb.log_bulan(kon, kini, asal)
+        ident = pb.identitas(_siswa_terkait(orders, log, cari_ids, daftar_ganti))
+        ctx = {"kon": kon, "kini": kini, "guru": guru_map, "rentang": guru_kelas.rentang_semua(), "ident": ident,
+               "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
+               "ganti": pb.ganti_terakhir(kon, [o["order_id"] for o in orders if o["siswa_id"] in cari_set])}
+        return {
+            "stat": _stat(kon, kini, len(antrean)),
+            "cari": {"q": q or "", "hasil": _murid_hasil(ctx, cari_ids, orders)},
+            "kasus": [_kasus(ctx, x) for x in antrean],
+            "ganti_paket": None if daftar_ganti is None else _ganti_paket_vm(ctx, daftar_ganti),
+            "log": {"asal": asal, "baris": [_log_baris(ctx, x) for x in log], "tampil": len(log),
+                    "jumlah": pb.jumlah_bulan(kon, kini, asal)},
+        }
+
+
+# --- CSV (tidak berubah) -------------------------------------------------------------------------
+
+def _guru_label(p: Optional[dict], guru_map, kelompok_nama=None) -> str:
+    if p is None:
+        return "Belum ditempatkan"
+    if p.get("kelompok_id"):
+        return "Mini: %s" % (kelompok_nama or "kelompok")
+    return guru_map.get(p.get("guru_id"), "Guru tidak aktif")
 
 
 def _csv() -> bytes:
@@ -281,15 +325,16 @@ def _kirim_csv(penangan, isi: bytes) -> None:
 
 def _get(penangan, principal) -> None:
     try:
-        kueri = h._query(penangan, diizinkan=frozenset({"q", "csv"}))
+        kueri = h._query(penangan, diizinkan=frozenset({"q", "csv", "asal"}))
     except ValueError:
         return h._tidak_ada(penangan)
-    if kueri.get("csv") not in (None, "1"):
+    asal = kueri.get("asal", pb.ASAL_SEMUA)
+    if kueri.get("csv") not in (None, "1") or asal not in pb.ASAL_TAB:
         return h._tidak_ada(penangan)
     try:
         if kueri.get("csv") == "1":
             return _kirim_csv(penangan, _csv())
-        isi = _halaman(penangan, principal, kueri.get("q"))
+        isi = pages.halaman(_muat(penangan, principal, kueri.get("q"), asal))
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_BACA as galat:
@@ -298,7 +343,7 @@ def _get(penangan, principal) -> None:
     _kirim(penangan, principal, isi)
 
 
-# --- POST ----------------------------------------------------------------------------------------
+# --- POST (tidak berubah) ------------------------------------------------------------------------
 
 def _post_kunci(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, _NAMA_TINJAUAN[AKSI_KUNCI])
