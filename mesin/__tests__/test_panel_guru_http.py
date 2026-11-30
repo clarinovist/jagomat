@@ -220,3 +220,39 @@ def test_usul_pindah_guru_lain_atau_anak_palsu_tanpa_tulis(server, usul):
     kode, _, _ = server.minta(jalur + "/usul-pindah", auth=AKUN_A, data={"token": token, "anak": "0" * 16})
     assert kode == 400
     assert oto.minta_admin_terbuka() == []
+
+
+# --- komentar guru di akun anak (keputusan Pemilik 30 Nov 2026) ------------------------------------------------
+
+def _terkirim(siswa_id, sesi_id):
+    import sqlite3
+    import database
+    import tugas_anak_pages
+    kon = sqlite3.connect(str(database.BAWAAN))
+    kon.row_factory = sqlite3.Row
+    try:
+        isi = tugas_anak_pages.halaman_terkirim(kon, siswa_id, sesi_id)
+    finally:
+        kon.close()
+    return isi.decode() if isi else ""
+
+
+def test_komentar_guru_tampil_di_anak_hanya_setelah_selesai_dan_sakelar_hidup(server, periksa, monkeypatch):
+    import pengaturan_les
+    nilai_asli = pengaturan_les.nilai
+    hidup = {"v": False}
+    monkeypatch.setattr(pengaturan_les, "nilai",
+                        lambda k: hidup["v"] if k == "panel_guru_aktif" else nilai_asli(k))
+    sesi = periksa["sesi"]
+    token = _token_halaman(server, sesi)
+    komentar = "<b>Tabel</b> nilai tempat & satuan"
+    _kirim(server, sesi, _isian(token, sesi, "simpan", bahas=(1,), komentar=komentar))
+    hidup["v"] = True
+    assert "Catatan dari" not in _terkirim(periksa["beta"], sesi)  # disimpan, belum selesai diperiksa
+    token = _token_halaman(server, sesi)
+    _kirim(server, sesi, _isian(token, sesi, "selesai", bahas=(1,), komentar=komentar))
+    isi = _terkirim(periksa["beta"], sesi)
+    assert "Catatan dari" in isi and "<b>Soal 1</b>" in isi
+    assert "&lt;b&gt;Tabel&lt;/b&gt; nilai tempat &amp; satuan" in isi and "<b>Tabel</b>" not in isi
+    hidup["v"] = False
+    assert "Catatan dari" not in _terkirim(periksa["beta"], sesi)

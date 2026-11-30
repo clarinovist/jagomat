@@ -168,6 +168,26 @@ def _riwayat(daftar: List[dict]) -> str:
             f'<p class="la-redup">Total {tab.total_bintang(daftar)} bintang</p><ul class="la-riwayat">{baris}</ul></section>')
 
 
+def _komentar_guru(siswa_id: int, sesi_id: int, sapaan: str) -> str:
+    """Soal yang ditandai dibahas + komentar guru (keputusan Pemilik 30 Nov 2026; sakelar `panel_guru_aktif`).
+
+    Hanya setelah guru menandai selesai diperiksa (`guru_periksa_baca.tinjauan_untuk_anak`: milik anak ini dari sesi
+    murid, tertutup saat galat). Tanpa kunci, jawaban benar, malrule, atau kode diagnosis; komentar di-escape.
+    """
+    import pengaturan_les
+    if pengaturan_les.nilai("panel_guru_aktif") is not True:
+        return ""
+    import guru_periksa_baca
+    tinjauan = guru_periksa_baca.tinjauan_untuk_anak(siswa_id, sesi_id)
+    if not tinjauan:
+        return ""
+    baris = "".join(
+        f'<li><b>Soal {int(t["nomor"])}</b>: dibahas {_e(sapaan)} di les'
+        + (f'<br>{_e(t["komentar"])}' if t["komentar"] else "") + "</li>" for t in tinjauan)
+    return (f'<section class="la-panel" aria-labelledby="judul-komentar"><h2 id="judul-komentar">Catatan dari {_e(sapaan)}'
+            f'</h2><ul class="la-riwayat">{baris}</ul></section>')
+
+
 def halaman_terkirim(kon, siswa_id: int, sesi_id: int) -> Optional[bytes]:
     """Layar Terkirim, atau None bila sesi bukan tugas anak ini atau BELUM dikirim (skor hanya setelah kirim)."""
     daftar = tab.tugas_anak(kon, siswa_id)
@@ -185,6 +205,7 @@ def halaman_terkirim(kon, siswa_id: int, sesi_id: int) -> Optional[bytes]:
            f'<p class="la-skor">{int(item["benar"])}/{int(item["jumlah"])} soal benar</p>{_bintang(item["bintang"])}'
            + (f'<p>{_e(dibahas)}</p>' if dibahas else '') +
            '</section>'
+           f'{_komentar_guru(siswa_id, sesi_id, sapaan)}'
            f'{_riwayat(daftar)}'
            '<p class="la-aksi"><a class="la-tombol" href="/murid">Kembali ke beranda</a></p>')
     return _halaman("Tugas terkirim", isi, kembali="/murid", label_kembali="Beranda")
