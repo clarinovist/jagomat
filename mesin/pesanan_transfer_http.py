@@ -20,6 +20,7 @@ dan perilakunya tidak berubah: bila Midtrans terbuka, `pesan` sudah dilayani di 
 from __future__ import annotations
 
 import hashlib
+import logging
 
 import admin_store
 import bukti_berkas
@@ -37,6 +38,8 @@ from bukti_berkas import mime_dari_isi
 from cek_http import _tidak_ada
 from kontak_http import _alihkan, _baca_form, _principal_guru
 from schema_transfer import BATAS_UKURAN_BUKTI
+
+_log = logging.getLogger(__name__)
 
 RUTE_UNGGAH = teks.RUTE_BUKTI
 RUTE_TAGIHAN = teks.RUTE_TAGIHAN
@@ -114,8 +117,23 @@ def _pesan(penangan, principal) -> bool:
     except dasar._GALAT_ALUR as galat:
         dasar._galat_domain(penangan, principal, galat, post=True)
         return True
+    _tagihan_langsung(principal)
     _selesai(penangan, principal)
     return True
+
+
+def _tagihan_langsung(principal) -> None:
+    """Murid: tagihan transfer dibuat sekalian supaya rekening + nominal langsung tampil (mockup Pembayaran 30 Nov 2026).
+
+    Best-effort: pesanan sudah tercatat; bila tagihan belum bisa dibuat (mis. kode unik habis), halaman status tetap
+    menawarkan tombol "Tampilkan rekening dan nominal" (jalur lama). Guru tidak berubah.
+    """
+    if principal.peran != permukaan.PERAN_MURID:
+        return
+    try:
+        _buat_tagihan(principal)
+    except dasar._GALAT_ALUR as galat:
+        _log.warning("tagihan transfer otomatis murid belum dibuat: %s", type(galat).__name__)
 
 
 def _buat_tagihan(principal) -> None:
@@ -148,8 +166,11 @@ def _buka_ulang(principal) -> None:
 
 
 def _ulang(penangan, principal) -> bool:
-    """Jendela bayar baru lewat transfer; hanya bila Midtrans tertutup (satu aksi satu tombol)."""
-    if dasar._runtime_bila_terbuka(penangan) is not None:
+    """Jendela bayar baru lewat transfer; hanya bila Midtrans tertutup (satu aksi satu tombol).
+
+    Murid selalu transfer saja (keputusan Pemilik 30 Nov 2026), jadi jalur ini terbuka untuk murid walau Midtrans buka.
+    """
+    if dasar._runtime_bila_terbuka(penangan) is not None and principal.peran != permukaan.PERAN_MURID:
         return False
     if not _terima_form(penangan, principal, teks.AKSI_ULANG):
         return True
@@ -158,6 +179,7 @@ def _ulang(penangan, principal) -> bool:
     except dasar._GALAT_ALUR as galat:
         _galat_transfer(penangan, principal, galat, teks.COPY_ULANG_TIDAK_BISA)
         return True
+    _tagihan_langsung(principal)
     _selesai(penangan, principal)
     return True
 

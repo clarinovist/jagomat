@@ -63,6 +63,7 @@ import kelas_berkas as berkas
 import kelas_catatan as cat
 import kelas_dasar as dasar
 import kelas_langkah as langkah
+import kelas_masa as km
 import kelas_status as ks
 import kelas_pages as halaman
 import kelas_pilih_kelas as pilih
@@ -72,6 +73,8 @@ import kelas_store as store
 import kelas_terdaftar as terdaftar
 import paket_belajar_gate
 import paket_belajar_katalog as katalog
+import pembayaran_identitas
+import pembayaran_waktu
 import pesanan_alur as alur
 import pesanan_permukaan
 import tirai_aksi
@@ -295,13 +298,33 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
                                        cocok=cocok)
 
 
-def _kode_murid(siswa_id: int) -> str:
-    """Kode murid anak sesi (K-C) untuk halaman tagihan; belum ada atau galat baca = "" (tanpa baris kode)."""
-    import kode_murid
+_GALAT_BACA_LANJUTAN = _GALAT_LAYANAN + (admin_store.StoreBelumSiap,)
+
+
+def _lanjutan(principal, siswa_id: int, kode: str) -> Optional[str]:
+    """Paket lanjutan: nama guru paket yang sedang aktif ("" bila belum berpenempatan); None = paket pertama.
+
+    Baca-saja dan gagal-diam: galat baca = None (halaman bayar tetap tampil sebagai paket biasa). Slot jadwal TIDAK
+    ditahan untuk perpanjangan (penempatan melekat per order), jadi yang ditampilkan hanya guru sebagai info.
+    """
+    kini = dasar.ke_baku(alur.waktu_sekarang())
     try:
-        with database.buka() as kon:
-            return kode_murid.ambil(kon, siswa_id) or ""
-    except sqlite3.Error:
+        with _buka() as kon:
+            if not km.pernah_aktif(kon, principal.id_akun, siswa_id, kode):
+                return None
+            order = alur_baca.order_lunas(kon, principal.id_akun, siswa_id, kode, kini)
+    except _GALAT_BACA_LANJUTAN:
+        return None
+    return "" if order is None else _nama_guru_order(order["id"])
+
+
+def _nama_guru_order(order_id: str) -> str:
+    """Nama guru penempatan order; jadwal belum terpasang/galat baca = "" (paket tetap ditandai lanjutan)."""
+    try:
+        with jadwal_store.buka(admin_store.BAWAAN) as kon_jadwal:
+            guru_id = alur_baca.guru_penempatan(kon_jadwal, order_id)
+        return alur_baca.nama_guru(guru_id) or ""
+    except _GALAT_BACA_LANJUTAN:
         return ""
 
 
@@ -310,10 +333,12 @@ def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_unt
     kini = alur.waktu_sekarang()
     with _buka() as kon:
         tagihan = store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, kini)
+        waktu = pembayaran_waktu.KOSONG if tagihan is None else pembayaran_waktu.kelas(kon, tagihan.order_id)
     if tagihan is None:
         raise d.PesananTidakDitemukan()
     return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk,
-                                   penanda=langkah.penanda_langkah(langkah.BAYAR), kode_murid=_kode_murid(siswa_id))
+                                   penanda=langkah.penanda_langkah(langkah.BAYAR), identitas=pembayaran_identitas.baca(siswa_id),
+                                   guru_lanjutan=_lanjutan(principal, siswa_id, kode), waktu=waktu)
 
 
 def _badan_hapus(principal, siswa_id: int, kode: str, token_untuk):

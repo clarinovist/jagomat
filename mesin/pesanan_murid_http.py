@@ -57,6 +57,15 @@ def _tolak_tirai(penangan) -> None:
                                         % html.escape(tirai_aksi.COPY_TERTUTUP)), tirai_aksi.KODE_TERTUTUP)
 
 
+def _transfer_saja(penangan) -> bool:
+    """Keputusan Pemilik 30 Nov 2026: selama rekening transfer siap, akun anak membayar lewat transfer saja.
+
+    POST Midtrans murid (`periksa`, `ulang`, `buat`, dan `pesan` versi Midtrans) diperlakukan seperti gerbang tertutup:
+    jatuh ke jalur transfer atau 404 tanpa efek. GET QR murid ditutup di `pesanan_http.layani_get`. QRIS menyusul.
+    """
+    return pesanan_http.rekening_transfer(penangan) is not None
+
+
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
     """GET rute murid pesanan; False bila bukan milik modul, sakelar mati, atau bukan murid tertaut."""
     if jalur not in _GET:
@@ -82,7 +91,7 @@ def tangani_post(penangan, jalur: str) -> bool:
     if _tirai_tertutup(penangan, principal):  # PIN terpasang dan tirai tertutup: tanpa efek
         _tolak_tirai(penangan)
         return True
-    if pesanan_http.layani_post(penangan, kanonik, principal):
+    if not _transfer_saja(penangan) and pesanan_http.layani_post(penangan, kanonik, principal):
         return True
     if pesanan_transfer_http.layani_post(penangan, kanonik, principal):
         return True

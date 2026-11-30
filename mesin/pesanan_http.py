@@ -44,10 +44,15 @@ import admin_subscription
 import auth
 import cek_pages
 import ip_klien
+import pembayaran_identitas
+import pembayaran_pages
+import pembayaran_waktu
 import pesanan
 import pesanan_alur as alur
+import pesanan_dasar
 import pesanan_midtrans
 import pesanan_pages as halaman
+import pesanan_pembayaran
 import pesanan_permukaan as permukaan
 import pesanan_transfer
 import pesanan_transfer_gerbang as gerbang_transfer
@@ -287,6 +292,37 @@ def _blok_transfer(penangan, principal, rekening, runtime) -> str:
         tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi), permukaan.rute_untuk(principal))
 
 
+def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
+    """Isi halaman Pembayaran bersama untuk murid (keputusan Pemilik 30 Nov 2026: tampilan seragam, transfer saja).
+
+    '' bila bukan murid, rekening belum siap, belum ada order, atau status tidak lagi dibayar (halaman status lama).
+    """
+    if principal.peran != permukaan.PERAN_MURID or rekening is None:
+        return ""
+    order_id = alur.order_id_akun(admin_store.BAWAAN, principal)
+    if order_id is None:
+        return ""
+    with pesanan_transfer.buka(admin_store.BAWAAN) as kon:
+        tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang())
+        waktu = pembayaran_waktu.peta(kon, order_id)  # order sudah terbukti milik akun (baca di atas)
+    ident = pembayaran_identitas.baca(anak["id"])
+    sesi = penangan._ambil_token()
+    data = pesanan_pembayaran.pembayaran(tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi),
+                                         permukaan.rute_untuk(principal), anak["nama"] or ident.nama, ident.kelas,
+                                         ident.kode_murid)
+    return "" if data is None else pembayaran_pages.isi(replace(data, waktu=waktu))
+
+
+def _lunas_murid(principal, status, anak, voucher) -> str:
+    """Layar lunas bersama untuk murid bila laporan Peta sudah terbit, diikuti kartu deposit; '' bila tidak berlaku."""
+    if (principal.peran != permukaan.PERAN_MURID or status != pesanan_dasar.STATUS_SUDAH_DIBAYAR
+            or voucher is None or voucher.terbit is None):
+        return ""
+    ident = pembayaran_identitas.baca(anak["id"])
+    data = pesanan_pembayaran.pembayaran_lunas(anak["nama"] or ident.nama, ident.kelas, ident.kode_murid)
+    return pembayaran_pages.isi(data) + halaman.kartu_voucher(voucher)
+
+
 def _aksi_midtrans(tampil, runtime):
     """Aksi tombol Midtrans; tanpa runtime terbuka (transfer-only) tidak ada tombol Midtrans."""
     if runtime is None:
@@ -334,12 +370,19 @@ def _get_status(penangan, principal, runtime, rekening) -> None:
     if tampil is None:
         _belum_ada_pesanan(penangan, principal, anak)
         return
+    voucher = _data_voucher(principal, tampil.status)
+    bayar = (_pembayaran_murid(penangan, principal, rekening, anak)
+             or _lunas_murid(principal, tampil.status, anak, voucher))
+    if bayar:  # murid: satu susunan Pembayaran untuk semua produk; QRIS tidak ditampilkan (menyusul)
+        penangan._kirim_privat(halaman.halaman_pembayaran_murid(_ident(principal), bayar))
+        return
+    if principal.peran == permukaan.PERAN_MURID and rekening is not None:
+        runtime = None  # murid transfer saja (keputusan Pemilik 30 Nov 2026): tanpa tombol/gambar QRIS
     aksi = _aksi_midtrans(tampil, runtime)
     token = None if aksi is None else buat_token(principal, penangan._ambil_token(), aksi)
     blok = "" if rekening is None else _blok_transfer(penangan, principal, rekening, runtime)
-    voucher = _data_voucher(principal, tampil.status)
     penangan._kirim_privat(halaman.halaman_status(_ident(principal), {
-        "status": tampil.status, "nama_anak": tampil.nama_anak, "qr": tampil.qr_url is not None,
+        "status": tampil.status, "nama_anak": tampil.nama_anak, "qr": tampil.qr_url is not None and runtime is not None,
         "aksi": aksi, "boleh_ulang": tampil.boleh_ulang,
         "belum_terperiksa": tampil.belum_terperiksa,
         "blok_transfer": blok, "qris": runtime is not None,
@@ -394,6 +437,9 @@ def layani_get(penangan, jalur: str, principal) -> bool:
         return True
     if jalur == RUTE_PESAN:  # tombol kembali setelah POST: PRG ke status, tanpa efek
         _alihkan(penangan, rute.status)
+        return True
+    if jalur == RUTE_QR and principal.peran == permukaan.PERAN_MURID and rekening is not None:
+        _tidak_ada_pembeli(penangan, principal, post=False)  # murid transfer saja (keputusan Pemilik 30 Nov 2026)
         return True
     if jalur == RUTE_QR and runtime is None:  # QRIS hanya bila gerbang Midtrans terbuka
         _tidak_ada_pembeli(penangan, principal, post=False)

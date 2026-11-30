@@ -15,6 +15,7 @@ import cek_gratis
 import kontak_akun
 import pesanan
 import pesanan_dasar
+import pesanan_http
 import pesanan_pages
 import pesanan_transfer
 import pesanan_transfer_pages as teks
@@ -228,7 +229,7 @@ def test_tagihan_dan_unggah_bukti_tercatat_atas_akun_murid(dua):
         baris = kon.execute("SELECT diunggah_oleh, order_id FROM transfer_bukti").fetchall()
     assert [b["diunggah_oleh"] for b in baris] == [dua.a.id_akun]
     assert len(berkas_tersimpan(dua)) == 1
-    assert "Bukti diterima" in teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
+    assert "Bukti sudah kami terima" in teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
 
 
 def test_bukti_mengikuti_batas_ukuran_dan_tipe_sama_dengan_guru(dua):
@@ -312,11 +313,13 @@ def test_wa_dan_kata_terlarang_tidak_tampil_di_halaman_murid_mana_pun(dua):
             assert kata not in tampak, kata
 
 
-def test_status_murid_memuat_teks_copy_yang_sama_dengan_guru(dua):
+def test_status_murid_memakai_halaman_pembayaran_bersama_tanpa_qris(dua):
     pesan_dan_tagihan(dua, dua.a)
-    tampak = teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
-    assert pesanan_pages.COPY_STATUS_PILIH in tampak
+    isi = minta_mentah(dua, M, dua.a.akun)[1]
+    tampak = teks_tampak(isi)
+    assert "Pembayaran" in tampak and "Peta Kemampuan, sekali bayar" in tampak and "Setelah lunas" in tampak
     assert pesanan_pages.COPY_REFUND in tampak
+    assert "QRIS" not in tampak and "/murid/pesanan/qr" not in isi
 
 
 # --- gerbang pembayaran -----------------------------------------------------------------------
@@ -354,3 +357,58 @@ def test_qris_form_asing_dan_token_salah_ditolak_tanpa_efek(bayar, sakelar_hidup
     assert pesan_murid(bayar, a, tok=token(b.akun, "pesan"))[0] == 403       # token murid lain
     tanpa_efek()
     assert bayar.provider.panggilan == []
+
+
+# --- halaman Pembayaran seragam (keputusan Pemilik 30 Nov 2026) ----------------------------------
+
+def test_pesan_murid_langsung_membuat_tagihan_sehingga_rekening_dan_nominal_tampil(dua):
+    assert pesan_murid(dua, dua.a)[0] == 303
+    assert hitung("transfer_tagihan") == 1 and dua.provider.panggilan == []
+    isi = minta_mentah(dua, M, dua.a.akun)[1]
+    tampak = teks_tampak(isi)
+    assert BANK in tampak and NOMOR_LABEL in tampak and 'class="by-kode-unik"' in isi
+    assert 'action="/murid/pesanan/tagihan"' not in isi and 'action="/murid/pesanan/bukti"' in isi
+    assert "Tagihan dibuat" not in tampak  # belum ada bukti: cara bayar, bukan daftar tahap
+
+
+def test_daftar_tahap_menampilkan_jam_bukti_dari_ledger(dua):
+    assert pesan_murid(dua, dua.a)[0] == 303
+    tok = token(dua.a.akun, "bukti")
+    assert minta_multipart(dua, M + "/bukti", dua.a.akun, bukti(tok, JPEG))[0] == 303
+    tampak = teks_tampak(minta_mentah(dua, M, dua.a.akun)[1])
+    assert "Tagihan dibuat" in tampak and "Bukti diunggah" in tampak and tampak.count(" WIB") >= 2
+
+
+def test_dua_gerbang_terbuka_murid_tetap_transfer_saja_tanpa_qris(dua_jalur, sakelar_hidup):
+    a = buat_murid(dua_jalur, "murid-a", NAMA_ANAK_A)
+    assert pesan_murid(dua_jalur, a)[0] == 303
+    assert dua_jalur.provider.panggilan == [] and hitung("transfer_tagihan") == 1
+    isi = minta_mentah(dua_jalur, M, a.akun)[1]
+    assert "QRIS" not in teks_tampak(isi) and "/murid/pesanan/qr" not in isi
+    assert minta_mentah(dua_jalur, M + "/qr", a.akun)[:2] == tak_dikenal(dua_jalur, a.akun)
+    for jalur, aksi in (("/periksa", "periksa"), ("/buat", "buat"), ("/ulang", "ulang")):
+        assert post(dua_jalur, M + jalur, a, aksi)[0] == 404, jalur
+    assert dua_jalur.provider.panggilan == []
+
+
+def test_order_qris_lama_tidak_menampilkan_qr_setelah_transfer_terbuka(dua_jalur, sakelar_hidup, monkeypatch):
+    a = buat_murid(dua_jalur, "murid-a", NAMA_ANAK_A)
+    rekening_asli = pesanan_http.rekening_transfer
+    monkeypatch.setattr(pesanan_http, "rekening_transfer", lambda penangan: None)  # dulu: hanya Midtrans
+    assert pesan_murid(dua_jalur, a)[0] == 303 and dua_jalur.provider.panggilan
+    monkeypatch.setattr(pesanan_http, "rekening_transfer", rekening_asli)
+    assert minta_mentah(dua_jalur, M + "/qr", a.akun)[:2] == tak_dikenal(dua_jalur, a.akun)
+    isi = minta_mentah(dua_jalur, M, a.akun)[1]
+    assert "/murid/pesanan/qr" not in isi and "QRIS" not in teks_tampak(isi)
+
+
+def test_order_qris_lama_kedaluwarsa_ditawari_jendela_transfer_bukan_ulang_qris(dua_jalur, sakelar_hidup, monkeypatch, jam):
+    a = buat_murid(dua_jalur, "murid-a", NAMA_ANAK_A)
+    rekening_asli = pesanan_http.rekening_transfer
+    monkeypatch.setattr(pesanan_http, "rekening_transfer", lambda penangan: None)
+    assert pesan_murid(dua_jalur, a)[0] == 303
+    monkeypatch.setattr(pesanan_http, "rekening_transfer", rekening_asli)
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
+    isi = minta_mentah(dua_jalur, M, a.akun)[1]
+    assert 'action="/murid/pesanan/ulang"' not in isi and 'action="/murid/pesanan/periksa"' not in isi
+    assert "/murid/pesanan/qr" not in isi

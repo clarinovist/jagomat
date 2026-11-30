@@ -258,6 +258,24 @@ def halaman_status(ident, tampilan: dict, token) -> bytes:
     return _bungkus_ident(ident, isi, GAYA_CERIA if ramai else "")
 
 
+def halaman_pembayaran_murid(ident, isi_bayar: str) -> bytes:
+    """Halaman Pembayaran murid (susunan bersama `pembayaran_pages`, keputusan Pemilik 30 Nov 2026).
+
+    `isi_bayar` = HTML tepercaya dari `pembayaran_pages.isi`. Sama dengan halaman bayar Paket Belajar dan Latihan
+    Harian: judul "Pembayaran", tanpa hero/maskot dan tanpa QRIS. Catatan refund tetap tampil.
+    """
+    import harian_langganan_style
+    import pembayaran_pages
+    import pembayaran_style
+    import pesanan_murid_pages
+    badan = (f'<div class="lg-isi"><h1 id="{ID_JUDUL}">{_e(pembayaran_pages.COPY_JUDUL)}</h1>{isi_bayar}'
+             f'{_catatan_refund()}</div>')
+    css = GAYA_CERIA + harian_langganan_style.GAYA_LANGGANAN_HARIAN + pembayaran_style.GAYA_PEMBAYARAN
+    return pesanan_murid_pages.halaman_murid(
+        pembayaran_pages.COPY_JUDUL, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA,
+        pesanan_murid_pages.LABEL_ORANG_TUA, css + pesanan_murid_pages.GAYA_PESANAN_MURID)
+
+
 def halaman_belum_memesan(ident, token: str) -> bytes:
     """Murid tanpa pesanan: kartu harga + tombol pesan (GET tanpa efek; pesanan dibuat lewat POST)."""
     import pesanan_murid_pages

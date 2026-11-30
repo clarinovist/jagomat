@@ -12,6 +12,7 @@ import akses_harian
 import database
 import harian_langganan_putusan as putusan
 import harian_langganan_store as store
+import pembayaran_pages
 import pesanan_dasar
 from bukti_kit import JPEG, PDF, PNG, TEKS_PALSU
 from harian_kit import (AWAL, BUAT, BUKTI, KOSONG, M, SANDI, TABEL, berkas_harian, buat, buat_murid, halaman, hidup,  # noqa: F401
@@ -132,8 +133,9 @@ def test_buat_tagihan_nominal_dari_server_dan_halaman_tagihan(dua):
     order = satu_order(dua)
     assert (order["siswa_id"], order["paket"], order["rupiah"]) == (dua.a.siswa_id, "bulanan", 39000)
     assert order["nominal_transfer"] == 39000 + order["kode_unik"] and 1 <= order["kode_unik"] <= 999
-    t = teks(halaman(dua, dua.a))
-    assert "Rp39.%03d" % order["kode_unik"] in t.replace("Rp39.0", "Rp39.0")
+    isi = halaman(dua, dua.a)
+    t = teks(isi)
+    assert pembayaran_pages.angka_sorot(order["nominal_transfer"]) in isi
     assert "Bank Contoh" in t and "1234 5678 90" in t and "PT Contoh Sintetis" in t
     assert "Unggah bukti" in t and "Pilih Bulanan" not in t
     assert "Batas waktu" in t and "26 November 2026 pukul 10.00 WIB" in t
