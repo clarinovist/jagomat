@@ -246,6 +246,18 @@ def _pilihan_jadwal(akun_id: str, siswa_id: int, kini: str):
         return ()
 
 
+def _cocok_peta(siswa_id: int, pilihan, kini: str) -> frozenset:
+    """Id kelompok berlabel "Cocok dengan Peta Kemampuan" (P1 30 Nov 2026); gagal-diam = tanpa label."""
+    if not pilihan:
+        return frozenset()
+    import kelompok_cocok
+    try:
+        with jadwal_store.buka(admin_store.BAWAAN) as kon:
+            return kelompok_cocok.kelompok_cocok(kon, siswa_id, [p.kelompok_id for p in pilihan], kini)
+    except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError):
+        return frozenset()
+
+
 def _kartu_ganti_paket(akun_id: str, siswa_id: int) -> str:
     """Kartu "Diproses" + "Tagihan berikut: Ditahan" (K-E) bila sakelar hidup dan ada permintaan terbuka."""
     if not ganti_paket.aktif():
@@ -268,17 +280,19 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     tampil_hapus = bisa_hapus and not tertutup
     if tertutup:
         kabar = (kabar + " " if kabar else "") + COPY_TIRAI_KABAR
-        pilihan, privat, tunggu = (), "", None
+        pilihan, privat, tunggu, cocok = (), "", None, frozenset()
     else:
         pilihan = _pilihan_jadwal(principal.id_akun, siswa_id, kini)
         privat = _kartu_ganti_paket(principal.id_akun, siswa_id) + jpo.kartu_untuk(principal.id_akun, siswa_id, kini,
                                                                                   token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
+        cocok = _cocok_peta(siswa_id, pilihan, kini)
     # Tirai menahan layar Terdaftar (403), jadi tautan ringkasan ikut ditahan.
     kode_terdaftar = None if tertutup or jadwal is None else _kode_terdaftar_jadwal(principal, siswa_id, kini)
     return halaman.halaman_pilih_paket(kartu, tagihan, token_untuk, kabar=kabar, jadwal=jadwal,
                                        pilihan_jadwal=pilihan, privat=privat, dibatalkan=dibatalkan,
-                                       boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar)
+                                       boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar,
+                                       cocok=cocok)
 
 
 def _kode_murid(siswa_id: int) -> str:
