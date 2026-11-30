@@ -63,6 +63,48 @@ GAYA = f"""<style>
 .periksa-daftar-st {{ margin: 0; padding-left: {T.SP_5}; display: grid; gap: {T.SP_2}; }}
 .periksa-tautan-st {{ color: {T.AKSEN_TEAL_TUA}; }}
 .periksa-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+/* Panel Guru (menu samping): skor besar, kartu soal bernomor dengan coretan di kanan, antrean + akibat di samping. */
+.pg-tata .periksa-alis-st {{ display: none; }}
+.periksa-dua-st {{ display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
+.periksa-utama-st, .periksa-samping-st {{ display: grid; gap: {T.SP_4}; min-width: 0; align-content: start; }}
+.pg-tata .periksa-kartu-st {{ border-color: {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.periksa-skor-st {{ display: flex; gap: {T.SP_4}; align-items: center; }}
+.periksa-skor-st strong {{ font: 800 2rem/1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.periksa-skor-st p {{ margin: 0; }}
+.periksa-soal-kartu-st {{ display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: {T.SP_3}; align-items: start;
+  background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR};
+  padding: {T.SP_3}; margin: 0; min-width: 0; }}
+.periksa-soal-kartu-st legend {{ padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; background: {T.ANAK_AKSEN_LATAR};
+  color: {T.AKSEN_TEAL_TUA}; font-weight: 800; }}
+.periksa-soal-salah-st {{ border-color: {T.AKSEN_MURID_KORAL}; background: {T.LATAR_UBIN_KORAL}; }}
+.periksa-soal-salah-st legend {{ background: {T.LATAR_UBIN_KORAL}; color: {T.AKSEN_KORAL_TUA}; }}
+.periksa-soal-isi-st {{ display: grid; gap: {T.SP_2}; min-width: 0; }}
+.periksa-soal-isi-st .periksa-meta-st {{ margin: 0; }}
+.periksa-chip-st {{ display: inline-block; width: fit-content; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL};
+  background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; font-weight: 700; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.periksa-chip-benar-st {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
+.periksa-chip-salah-st {{ background: {T.LATAR_UBIN_KORAL}; color: {T.AKSEN_KORAL_TUA}; }}
+.periksa-coret-st {{ margin: 0; display: grid; gap: {T.SP_1}; justify-items: center; padding: {T.SP_2};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ANAK_LATAR_KARTU_HALUS}; }}
+.periksa-coret-st img {{ max-width: 100%; height: auto; }}
+.periksa-coret-st figcaption, .periksa-tanpa-coret-st {{ color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_META}; }}
+.periksa-tanpa-coret-st {{ margin: 0; padding: {T.SP_3}; text-align: center; border: {T.TEBAL_GARIS} dashed {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_SEDANG}; }}
+.pg-tata .periksa-tombol-st {{ background: {T.AKSEN_KORAL_TUA}; border-radius: {T.RADIUS_SEDANG};
+  box-shadow: 0 3px 0 {T.AKSEN_KORAL_TEPI}; }}
+.pg-tata .periksa-tombol-lunak-st {{ border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU}; }}
+.periksa-antre-st {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_1}; }}
+.periksa-antre-st li a {{ display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: {T.SP_3}; align-items: center;
+  padding: {T.SP_2}; border-radius: {T.RADIUS_SEDANG}; color: {T.TEKS_JUDUL}; text-decoration: none; }}
+.periksa-antre-st li a:hover, .periksa-antre-st li a[aria-current="page"] {{ background: {T.ANAK_AKSEN_LATAR}; }}
+.periksa-avatar-st {{ width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+  background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.ANAK_HEADER_AVATAR_TEKS}; }}
+.periksa-antre-st small {{ display: block; color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_META}; }}
+.periksa-akibat-st {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
+.periksa-akibat-st li {{ padding-bottom: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; }}
+.periksa-akibat-st li:last-child {{ border-bottom: 0; padding-bottom: 0; }}
+@media (max-width: 62rem) {{ .periksa-dua-st {{ grid-template-columns: minmax(0, 1fr); }}
+  .periksa-soal-kartu-st {{ grid-template-columns: minmax(0, 1fr); }} }}
 </style>"""
 
 
@@ -86,6 +128,8 @@ def _baris_antrean(item: dict) -> str:
 
 def halaman_antrean(ident, daftar: list, pesan: Optional[str] = None, menu_html: str = "") -> bytes:
     """Antrean periksa. `daftar` kosong = copy kosong; `pesan` banner tambahan (kode tetap dari pemanggil)."""
+    if menu_html:
+        return _bungkus(JUDUL_ANTREAN, ident, pesan, _kartu_antrean(daftar), menu_html)
     if daftar:
         isi_daftar = f'<ol class="periksa-daftar-st">{"".join(_baris_antrean(i) for i in daftar)}</ol>'
     else:
@@ -186,6 +230,8 @@ def _judul_detail(tampilan: dict) -> str:
 def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None, menu_html: str = "") -> bytes:
     """Halaman satu tugas. `token` None atau anak belum selesai = baca-saja tanpa form dan tanpa token."""
     aktif = tampilan["token"] is not None and tampilan["selesai"]
+    if menu_html:
+        return _bungkus(_judul_detail(tampilan), ident, pesan, _badan_panel(tampilan, aktif), menu_html)
     pertemuan = (COPY_PERTEMUAN.format(ke=int(tampilan["pertemuan_ke"])) if tampilan["pertemuan_ke"]
                  else COPY_TANPA_PERTEMUAN)
     jenis = f" · {tampilan['jenis']}" if tampilan["jenis"] else ""
@@ -196,3 +242,104 @@ def halaman_detail(ident, tampilan: dict, pesan: Optional[str] = None, menu_html
              f'{_lampiran_html(tampilan)}</section>'
              f'<p><a class="periksa-tautan-st" href="{RUTE_PERIKSA}">{_e(COPY_KEMBALI_ANTREAN)}</a></p>')
     return _bungkus(_judul_detail(tampilan), ident, pesan, badan, menu_html)
+
+
+# --- Panel Guru (menu samping): tata letak mockup 28 Nov; markup form/id/nama field sama dengan halaman lama ---------
+
+COPY_ANTREAN_JUDUL = "Antrean periksa"
+COPY_AKIBAT_JUDUL = "Setelah selesai diperiksa"
+COPY_AKIBAT = (
+    ("Akun anak", 'Soal yang ditandai "Bahas di kelas" beserta komentarmu tampil di layar Terkirim anak.'),
+    ("Halaman orang tua", "Kartu Tugas menampilkan status Diperiksa dan skor benar dari total."),
+    ("Catatan sesi berikutnya", 'Soal bertanda masuk otomatis ke "Materi yang dibahas".'),
+)
+COPY_SKOR_PENJELAS = ("Benar dan salah dinilai otomatis. Kamu cukup melihat coretan, menandai soal yang perlu dibahas di "
+                      "kelas, dan menulis komentar bila perlu.")
+COPY_TANPA_CORETAN = "Tanpa coretan"
+
+
+def _inisial(nama: str) -> str:
+    return (nama.strip()[:1] or "?").upper()
+
+
+def _kartu_antrean(daftar, aktif_sesi=None) -> str:
+    """Kartu samping/utama: satu baris per tugas (avatar, nama, jenis + pertemuan + skor)."""
+    if not daftar:
+        isi = f'<p class="periksa-meta-st">{_e(COPY_ANTREAN_KOSONG)}</p>'
+    else:
+        baris = []
+        for i in daftar:
+            sesi = int(i["sesi_id"])
+            pertemuan = COPY_PERTEMUAN.format(ke=int(i["pertemuan_ke"])).lower() if i["pertemuan_ke"] else COPY_TANPA_PERTEMUAN.lower()
+            skor = f'{int(i["benar"])}/{int(i["total"])}'
+            tanda = ' aria-current="page"' if aktif_sesi is not None and sesi == int(aktif_sesi) else ""
+            baris.append(f'<li><a href="{RUTE_PERIKSA}/{sesi}"{tanda}><span class="periksa-avatar-st">{_e(_inisial(i["nama"]))}</span>'
+                         f'<span><strong>{_e(i["nama"])}</strong><small>{_e(i["jenis"])} · {_e(pertemuan)} · {_e(skor)}</small></span></a></li>')
+        isi = f'<ul class="periksa-antre-st">{"".join(baris)}</ul>'
+    return (f'<section class="periksa-kartu-st" aria-label="Antrean periksa"><h2>{_e(COPY_ANTREAN_JUDUL)} {len(daftar)}</h2>'
+            f"{isi}</section>")
+
+
+def _kartu_akibat() -> str:
+    baris = "".join(f"<li><strong>{_e(a)}</strong><br><span class=\"periksa-meta-st\">{_e(b)}</span></li>" for a, b in COPY_AKIBAT)
+    return (f'<section class="periksa-kartu-st" aria-label="Setelah selesai diperiksa"><h2>{_e(COPY_AKIBAT_JUDUL)}</h2>'
+            f'<ul class="periksa-akibat-st">{baris}</ul></section>')
+
+
+def _kelas_status(status: str) -> str:
+    return {"benar": " periksa-chip-benar-st", "salah": " periksa-chip-salah-st"}.get(status, "")
+
+
+def _coretan_soal(tampilan: dict, nomor: int) -> str:
+    lampiran = tampilan.get("lampiran") or {"coretan": {}}
+    lid = lampiran["coretan"].get(nomor)
+    if lid is None:
+        return f'<p class="periksa-tanpa-coret-st">{_e(COPY_TANPA_CORETAN)}</p>'
+    label = f"Coretan soal {nomor}"
+    return (f'<figure class="periksa-coret-st"><img src="{RUTE_PERIKSA}/{int(tampilan["sesi_id"])}/lampiran/{int(lid)}" '
+            f'alt="{_e(label)}" loading="lazy"><figcaption>{_e(label)}</figcaption></figure>')
+
+
+def _soal_kartu(soal: dict, tampilan: dict, aktif: bool) -> str:
+    nomor = int(soal["nomor"])
+    status = LABEL_STATUS.get(soal["status"], LABEL_STATUS["belum_dinilai"])
+    salah = " periksa-soal-salah-st" if soal["status"] == "salah" else ""
+    return (f'<fieldset class="periksa-soal-st periksa-soal-kartu-st{salah}"><legend>Soal {nomor}</legend>'
+            f'<div class="periksa-soal-isi-st"><p class="periksa-meta-st"><span class="periksa-chip-st{_kelas_status(soal["status"])}">'
+            f'{_e(status)}</span></p>{_area_tinjauan(nomor, tampilan["tinjauan"].get(nomor, {}), aktif)}</div>'
+            f"{_coretan_soal(tampilan, nomor)}</fieldset>")
+
+
+def _skor_besar(tampilan: dict) -> str:
+    if not tampilan["selesai"]:
+        return f'<section class="periksa-kartu-st"><p class="periksa-meta-st">{_e(COPY_BELUM_SELESAI)}</p></section>'
+    return (f'<section class="periksa-kartu-st periksa-skor-st" aria-label="Skor tugas">'
+            f'<strong>{int(tampilan["benar"])}/{int(tampilan["total"])}</strong><p>{_e(COPY_SKOR_PENJELAS)}</p></section>')
+
+
+def _form_panel(tampilan: dict, aktif: bool) -> str:
+    soal = "".join(_soal_kartu(s, tampilan, aktif) for s in tampilan["soal"])
+    awal = (f'<form class="periksa-utama-st" method="post" action="{_e(tampilan["aksi_form"])}">'
+            f'<input type="hidden" name="token" value="{_e(tampilan["token"])}">') if aktif else '<div class="periksa-utama-st">'
+    return awal + soal + _tombol(aktif) + ("</form>" if aktif else "</div>")
+
+
+def _foto_kertas(tampilan: dict) -> str:
+    """Foto kertas anak (tanpa coretan per soal, yang sudah ada di kartu soal)."""
+    lampiran = tampilan.get("lampiran") or {"foto": []}
+    sesi = int(tampilan["sesi_id"])
+    isi = "".join(f'<figure class="periksa-coret-st"><img src="{RUTE_PERIKSA}/{sesi}/lampiran/{int(lid)}" '
+                  f'alt="Foto kertas {i}" loading="lazy"><figcaption>Foto kertas {i}</figcaption></figure>'
+                  for i, lid in enumerate(lampiran["foto"], 1))
+    return f'<section class="periksa-kartu-st" aria-label="Foto kertas"><h2>{_e(COPY_JUDUL_LAMPIRAN)}</h2>{isi}</section>' if isi else ""
+
+
+def _badan_panel(tampilan: dict, aktif: bool) -> str:
+    pertemuan = (COPY_PERTEMUAN.format(ke=int(tampilan["pertemuan_ke"])) if tampilan["pertemuan_ke"] else COPY_TANPA_PERTEMUAN)
+    jenis = f" · {tampilan['jenis']}" if tampilan["jenis"] else ""
+    return (f'<p class="periksa-meta-st">{_e(pertemuan)}{_e(jenis)} · {_e(COPY_SUDAH_DIPERIKSA if tampilan["sudah_diperiksa"] else COPY_BELUM_DIPERIKSA)}</p>'
+            '<div class="periksa-dua-st"><div class="periksa-utama-st">'
+            f'{_skor_besar(tampilan)}{_form_panel(tampilan, aktif)}{_foto_kertas(tampilan)}</div>'
+            f'<aside class="periksa-samping-st" aria-label="Antrean dan akibat">'
+            f'{_kartu_antrean(tampilan.get("antrean") or [], tampilan["sesi_id"])}{_kartu_akibat()}</aside></div>'
+            f'<p><a class="periksa-tautan-st" href="{RUTE_PERIKSA}">{_e(COPY_KEMBALI_ANTREAN)}</a></p>')
