@@ -63,6 +63,9 @@ GAYA = f"""<style>
 .periksa-daftar-st {{ margin: 0; padding-left: {T.SP_5}; display: grid; gap: {T.SP_2}; }}
 .periksa-tautan-st {{ color: {T.AKSEN_TEAL_TUA}; }}
 .periksa-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+</style>"""
+
+GAYA_PANEL = f"""<style>
 /* Panel Guru (menu samping): skor besar, kartu soal bernomor dengan coretan di kanan, antrean + akibat di samping. */
 .pg-tata .periksa-alis-st {{ display: none; }}
 .periksa-dua-st {{ display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
@@ -108,6 +111,7 @@ GAYA = f"""<style>
 </style>"""
 
 
+
 def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
@@ -147,7 +151,8 @@ def _bungkus(judul: str, ident, pesan: Optional[str], badan: str, menu_html: str
            f'<p><a class="periksa-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
     if menu_html:
         isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
-    return _halaman_stitch(judul, GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
+    return _halaman_stitch(judul, GAYA + (GAYA_PANEL if menu_html else "") + isi, ident=ident,
+                           kelas_bungkus=KELAS_BUNGKUS, privat=True)
 
 
 def _area_tinjauan(nomor: int, tinjauan: dict, aktif: bool) -> str:

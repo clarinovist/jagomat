@@ -51,7 +51,7 @@ HALAMAN = (("/guru/periksa", "/guru/periksa"), ("/guru/jadwal-tetap", "/guru/jad
 @pytest.mark.parametrize("jalur,menu_aktif", HALAMAN)
 def test_sakelar_mati_halaman_lama_tanpa_panel(server, jadwal, jalur, menu_aktif):
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
-    assert kode in (200, 404) and 'class="pg-tata"' not in isi and "Menu Panel Guru" not in isi
+    assert kode in (200, 404) and "pg-tata" not in isi and "Menu Panel Guru" not in isi
 
 
 @pytest.mark.parametrize("jalur,menu_aktif", HALAMAN)
@@ -108,3 +108,14 @@ def test_mini_class_tabel_titik_chip_meter_dan_tanpa_data_lain(server, jadwal, j
     assert tabel.count('class="jadwal-titik-st jadwal-titik-depan-st"') == 7  # 8 pertemuan, 1 sudah berlangsung
     assert "kor_" not in isi and "Anak Sintetis Gamma" not in isi
     assert "jadwal-tombol-amber-st" in isi and "Masuk kelas" in isi
+
+
+def test_profil_murid_dua_kolom_hanya_saat_panel_hidup(server, jadwal, hidup, monkeypatch):
+    jalur = "/guru/murid/" + jadwal["ord_beta"]
+    _, isi, _ = server.minta(jalur, auth=AKUN_A)
+    assert 'class="mg-dua mg-dua-kolom"' in isi and isi.count('class="mg-kolom"') == 2
+    kiri, kanan = isi.split('class="mg-kolom"')[1:3]
+    assert "Peta Kemampuan" in kiri and "Tugas" in kiri and "Kehadiran" in kanan and "Latihan Harian" in kanan
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
+    _, mati, _ = server.minta(jalur, auth=AKUN_A)
+    assert "mg-dua-kolom" not in mati and "pg-tata" not in mati

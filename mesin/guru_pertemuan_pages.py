@@ -67,6 +67,9 @@ GAYA = f"""<style>
 .pertemuan-pratinjau-st summary {{ font-weight: 600; cursor: pointer; }}
 .pertemuan-pratinjau-st p {{ margin: {T.SP_2} 0 0; }}
 .pertemuan-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+</style>"""
+
+GAYA_PANEL = f"""<style>
 /* Panel Guru (menu samping): dua kolom form + "Yang dilihat orang tua", status berupa chip, tombol kirim koral. */
 .pg-tata .pertemuan-alis-st {{ display: none; }}
 .pertemuan-dua-st {{ display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
@@ -94,6 +97,7 @@ GAYA = f"""<style>
 .pertemuan-belum-st a {{ font-weight: 700; color: {T.TEKS_JUDUL}; }}
 @media (max-width: 62rem) {{ .pertemuan-dua-st {{ grid-template-columns: minmax(0, 1fr); }} }}
 </style>"""
+
 
 
 def _e(nilai) -> str:
@@ -316,4 +320,5 @@ def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "") -> bytes:
            f'<p><a class="pertemuan-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
     if menu_html:
         isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
-    return _halaman_stitch("Catat pertemuan", GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
+    return _halaman_stitch("Catat pertemuan", GAYA + (GAYA_PANEL if menu_html else "") + isi, ident=ident,
+                           kelas_bungkus=KELAS_BUNGKUS, privat=True)

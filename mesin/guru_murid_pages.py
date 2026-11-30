@@ -10,6 +10,7 @@ from typing import Mapping, Sequence
 
 import design_tokens as T
 from datetime import datetime, timedelta
+from guru_panel_ikon import ikon
 from teacher_shell import _halaman_stitch
 
 RUTE = "/guru/murid"
@@ -34,6 +35,36 @@ GAYA = f"""<style>
   background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font-weight: 800; font-size: 1.25rem; }}
 .mg-kepala-kartu {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: {T.SP_2}; }}
 .mg-dua {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_4}; align-items: start; }}
+.mg-kolom {{ display: grid; gap: {T.SP_4}; min-width: 0; align-content: start; }}
+</style>"""
+
+GAYA_PANEL = f"""<style>
+/* Panel Guru (menu samping): kartu bersudut besar, kehadiran bulat, ubin angka Latihan Harian, tombol Masuk kelas amber. */
+.pg-tata .mg-kartu {{ border-color: {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.pg-tata .mg-dua-kolom {{ grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }}
+.pg-tata .mg-inisial {{ background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.ANAK_HEADER_AVATAR_TEKS}; width: 3.5rem; height: 3.5rem; }}
+.pg-tata .mg-kepala {{ padding: 0; border: 0; background: transparent; }}
+.pg-tata .mg-tombol {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; border-radius: {T.RADIUS_SEDANG};
+  box-shadow: 0 3px 0 {T.ANAK_PERHATIAN_TEKS}; gap: {T.SP_2}; }}
+.pg-tata .mg-tombol-garis {{ background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA}; box-shadow: none;
+  border-radius: {T.RADIUS_PIL}; }}
+.pg-tata .mg-meter li {{ grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }}
+.pg-tata .mg-meter meter {{ accent-color: {T.AKSEN_MURID_UTAMA}; }}
+.pg-tata .mg-titik {{ grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr)); }}
+.pg-tata .mg-titik li {{ border-radius: 50%; width: 2rem; height: 2rem; padding: 0; min-height: 0; display: grid;
+  place-items: center; background: {T.ANAK_NETRAL_LATAR}; border: 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.pg-tata .mg-titik .mg-hadir {{ background: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; }}
+.pg-tata .mg-titik .mg-absen {{ background: {T.LATAR_UBIN_KORAL}; color: {T.AKSEN_KORAL_TUA}; border: 2px solid {T.AKSEN_MURID_KORAL}; }}
+.pg-tata .mg-angka div {{ border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG}; padding: {T.SP_2} {T.SP_3};
+  background: {T.ANAK_LATAR_KARTU_HALUS}; }}
+.pg-tata .mg-pil-perlu {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.pg-tata .mg-pil-aktif {{ background: {T.ANAK_INFO_LATAR}; color: {T.ANAK_INFO_TEKS}; }}
+.pg-tata .mg-urutan {{ counter-reset: urut; }}
+.pg-tata .mg-urutan li {{ counter-increment: urut; border-bottom: 0; padding-bottom: 0; }}
+.pg-tata .mg-urutan li > span:first-child::before {{ content: counter(urut); display: inline-grid; place-items: center;
+  width: 1.5rem; height: 1.5rem; margin-right: {T.SP_2}; border-radius: 50%; background: {T.ANAK_NETRAL_LATAR};
+  font-weight: 800; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.pg-tata .mg-urutan li:first-child > span:first-child::before {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .mg-meter, .mg-urutan, .mg-tugas {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
 .mg-meter li {{ display: grid; grid-template-columns: 8rem minmax(0, 1fr) 2.5rem; align-items: center; gap: {T.SP_2}; }}
 .mg-meter meter {{ width: 100%; height: {T.SP_3}; }}
@@ -61,6 +92,7 @@ GAYA = f"""<style>
   .mg-meter meter {{ grid-column: 1 / -1; grid-row: 2; }}
 }}
 </style>"""
+
 
 
 _BULAN = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
@@ -99,7 +131,8 @@ def _bungkus_tanpa_judul(judul: str, isi: str, ident, menu_html: str) -> bytes:
     badan = '<main class="mg-st">%s</main>' % isi
     if menu_html:
         badan = '<div class="pg-tata">%s%s</div>' % (menu_html, badan)
-    return _halaman_stitch(judul, GAYA + badan, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
+    return _halaman_stitch(judul, GAYA + (GAYA_PANEL if menu_html else "") + badan, ident=ident,
+                           kelas_bungkus=KELAS_BUNGKUS, privat=True)
 
 
 def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping, menu_html: str = "") -> bytes:
@@ -206,8 +239,8 @@ def _tombol_masuk(masuk) -> str:
     if not masuk:
         return ""
     if masuk.get("tautan"):
-        return ('<a class="mg-tombol" href="%s" target="_blank" rel="noopener noreferrer">Masuk kelas %s</a>'
-                % (_e(masuk["tautan"]), _e(_jam(masuk["mulai"]))))
+        return ('<a class="mg-tombol" href="%s" target="_blank" rel="noopener noreferrer">%sMasuk kelas %s</a>'
+                % (_e(masuk["tautan"]), ikon("video", 18, "pg-ik-tombol"), _e(_jam(masuk["mulai"]))))
     return '<span class="mg-meta">Les berikut %s &middot; Masuk kelas bisa ditekan mulai %s</span>' % (
         _e(_pendek(masuk["mulai"])), _e(_jam(masuk["buka_pada"])))
 
@@ -232,9 +265,13 @@ def _bagian_tautan_ortu(tautan: str) -> str:
 
 def halaman_profil(ident, p: Mapping, menu_html: str = "", *, laporan_aktif: bool = False,
                    tautan_ortu: str = "") -> bytes:
-    isi = (_kepala(p) + '<div class="mg-dua">' + _bagian_peta(p["peta"], p["order_id"], laporan_aktif) + _bagian_tugas(
-        p["tugas"], p.get("diperiksa", frozenset())) + _bagian_urutan(p["peta"]) + _bagian_titik(p["titik"])
-        + _bagian_harian(p["harian"]) + '</div>' + _bagian_tautan_ortu(tautan_ortu)
+    kiri = (_bagian_peta(p["peta"], p["order_id"], laporan_aktif)
+            + _bagian_tugas(p["tugas"], p.get("diperiksa", frozenset())))
+    kanan = _bagian_urutan(p["peta"]) + _bagian_titik(p["titik"]) + _bagian_harian(p["harian"])
+    # Panel Guru: dua kolom bebas (kiri Peta + Tugas, kanan Urutan + Kehadiran + Latihan Harian) seperti mockup.
+    kolom = ('<div class="mg-dua mg-dua-kolom"><div class="mg-kolom">%s</div><div class="mg-kolom">%s</div></div>' % (kiri, kanan)
+             if menu_html else '<div class="mg-dua">' + kiri + kanan + '</div>')
+    isi = (_kepala(p) + kolom + _bagian_tautan_ortu(tautan_ortu)
         + '<p><a class="mg-tautan" href="%s">Semua murid saya</a></p>' % RUTE)
     return _bungkus_tanpa_judul(p["nama"], isi, ident, menu_html)
 
