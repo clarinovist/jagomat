@@ -27,6 +27,7 @@ TAHAP_PERIKSA = "periksa"
 TAHAP_TOLAK = "tolak"
 TAHAP_LUNAS = "lunas"
 TAHAP_SELESAI = "selesai"  # tagihan tidak lagi dibayar (kedaluwarsa/dihapus): info saja
+WAKTU_KOSONG = ("", "", "")
 TAHAP = (TAHAP_BAYAR, TAHAP_PERIKSA, TAHAP_TOLAK, TAHAP_LUNAS, TAHAP_SELESAI)
 NADA_INFO = ("hijau", "kuning", "teal", "koral")
 DIGIT_KODE = 3
@@ -49,6 +50,8 @@ COPY_TAHAP_BUKTI = "Bukti diunggah"
 COPY_TAHAP_PERIKSA = "Diperiksa tim"
 COPY_TAHAP_DITOLAK = "Bukti belum sesuai"
 COPY_TAHAP_DISETUJUI = "Disetujui"
+COPY_DITOLAK_PADA = "Ditolak"
+COPY_BIASANYA = "Tim memeriksa bukti satu per satu"
 COPY_MENUNGGU = ("Bukti sudah kami terima. Halaman ini boleh ditutup. Statusnya berubah di sini dan di halaman "
                  "Ayah/Bunda setelah tim selesai memeriksa.")
 COPY_DITOLAK = "Bukti belum sesuai. Unggah bukti yang benar sebelum batas waktu."
@@ -92,6 +95,7 @@ class Pembayaran:
     tautan: Tuple[Tuple[str, str], ...] = ()         # tautan kecil di bawah: (teks, href internal)
     label_selesai: str = ""                          # lencana tahap selesai, mis. "Kedaluwarsa"
     daftar_tahap_lunas: bool = True                  # False bila cara bayar lunas tak pasti transfer (mis. QRIS)
+    waktu: Tuple[str, str, str] = ("", "", "")       # waktu ledger (UTC naif): tagihan dibuat, bukti terakhir, putusan
 
     def __post_init__(self) -> None:
         if self.tahap not in TAHAP:
@@ -227,14 +231,31 @@ def _butir_tahap(nomor: int, teks: str, keadaan: str, kecil: str = "") -> str:
             f"<span>{_e(teks)}{sr_html}{small}</span></li>")
 
 
+def _gabung(*bagian: str) -> str:
+    return " · ".join(b for b in bagian if b)
+
+
+def _jam(baku: str) -> str:
+    return waktu_wib(baku) if baku else ""
+
+
+def _ket_putusan(p: Pembayaran) -> str:
+    putusan = p.waktu[2]
+    if p.tahap == TAHAP_LUNAS:
+        return _gabung(COPY_TAHAP_DISETUJUI, _jam(putusan))
+    if p.tahap == TAHAP_TOLAK:
+        return _gabung(COPY_DITOLAK_PADA, _jam(putusan))
+    return COPY_BIASANYA
+
+
 def _daftar_tahap(p: Pembayaran) -> str:
     lunas = p.tahap == TAHAP_LUNAS
+    dibuat, bukti, _putusan = p.waktu
     nominal = rupiah(p.nominal) if p.nominal is not None else ""
     ketiga = COPY_TAHAP_DITOLAK if p.tahap == TAHAP_TOLAK else COPY_TAHAP_PERIKSA
-    butir = (_butir_tahap(1, COPY_TAHAP_DIBUAT, "selesai", nominal)
-             + _butir_tahap(2, COPY_TAHAP_BUKTI, "selesai")
-             + _butir_tahap(3, ketiga, "selesai" if lunas else "sekarang",
-                            COPY_TAHAP_DISETUJUI if lunas else "")
+    butir = (_butir_tahap(1, COPY_TAHAP_DIBUAT, "selesai", _gabung(_jam(dibuat), nominal))
+             + _butir_tahap(2, COPY_TAHAP_BUKTI, "selesai", _jam(bukti))
+             + _butir_tahap(3, ketiga, "selesai" if lunas else "sekarang", _ket_putusan(p))
              + _butir_tahap(4, p.tahap_akhir or COPY_LENCANA[TAHAP_LUNAS][1], "selesai" if lunas else "belum"))
     return f'<ol class="by-tahap" aria-label="Tahap pembayaran">{butir}</ol>'
 

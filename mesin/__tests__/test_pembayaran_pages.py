@@ -4,7 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
+import sqlite3
+
 import pembayaran_pages as byr
+import pembayaran_waktu
 import pesanan_pembayaran
 from pesanan_dasar import STATUS_BELUM_BAYAR, STATUS_DITOLAK, STATUS_KEDALUWARSA, STATUS_MENUNGGU_VERIFIKASI
 from pesanan_permukaan import RUTE_MURID
@@ -146,3 +149,28 @@ def test_peta_lunas_satu_tombol_ke_laporan_di_halaman_orang_tua():
     assert "Laporan Anak Sintetis sudah terbit" in html and html.count('href="/murid/orang-tua"') == 1
     assert "Buka laporan Peta Kemampuan" in html and "<form" not in html
     assert "Bukti diunggah" not in html  # order lama bisa lunas lewat QRIS: tanpa daftar tahap transfer
+
+
+def test_daftar_tahap_memuat_jam_tagihan_bukti_dan_putusan():
+    waktu = ("2026-11-30T02:00:00", "2026-11-30T02:12:00", "2026-11-30T04:40:00")
+    periksa = _teks(byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None, waktu=waktu)))
+    assert "30 November 2026 pukul 09.00 WIB" in periksa and "30 November 2026 pukul 09.12 WIB" in periksa
+    assert byr.COPY_BIASANYA in periksa
+    tolak = _teks(byr.isi(_data(tahap=byr.TAHAP_TOLAK, waktu=waktu)))
+    assert "Ditolak · 30 November 2026 pukul 11.40 WIB" in tolak
+    lunas = _teks(byr.isi(_data(tahap=byr.TAHAP_LUNAS, waktu=waktu, lunas=("Lunas", ""))))
+    assert "Disetujui · 30 November 2026 pukul 11.40 WIB" in lunas
+    tanpa = _teks(byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None)))
+    assert " WIB" not in tanpa.split("Tagihan dibuat", 1)[1].split("Diperiksa tim", 1)[0]
+
+
+def test_pembaca_waktu_galat_atau_tanpa_baris_kosong():
+    kon = sqlite3.connect(":memory:")
+    assert pembayaran_waktu.kelas(kon, "kor_x") == pembayaran_waktu.KOSONG  # tabel tidak ada
+    kon.execute("CREATE TABLE harian_tagihan(order_id TEXT, dibuat TEXT)")
+    kon.execute("CREATE TABLE harian_bukti(order_id TEXT, diunggah TEXT)")
+    kon.execute("CREATE TABLE harian_verifikasi(id INTEGER PRIMARY KEY, order_id TEXT, dibuat TEXT)")
+    assert pembayaran_waktu.harian(kon, "hor_x") == pembayaran_waktu.KOSONG
+    kon.execute("INSERT INTO harian_tagihan VALUES('hor_x','2026-11-30T02:00:00')")
+    kon.execute("INSERT INTO harian_bukti VALUES('hor_x','2026-11-30T02:05:00'),('hor_x','2026-11-30T02:09:00')")
+    assert pembayaran_waktu.harian(kon, "hor_x") == ("2026-11-30T02:00:00", "2026-11-30T02:09:00", "")

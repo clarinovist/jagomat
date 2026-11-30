@@ -74,6 +74,7 @@ import kelas_terdaftar as terdaftar
 import paket_belajar_gate
 import paket_belajar_katalog as katalog
 import pembayaran_identitas
+import pembayaran_waktu
 import pesanan_alur as alur
 import pesanan_permukaan
 import tirai_aksi
@@ -318,11 +319,12 @@ def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_unt
     kini = alur.waktu_sekarang()
     with _buka() as kon:
         tagihan = store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, kini)
+        waktu = pembayaran_waktu.KOSONG if tagihan is None else pembayaran_waktu.kelas(kon, tagihan.order_id)
     if tagihan is None:
         raise d.PesananTidakDitemukan()
     return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk,
                                    penanda=langkah.penanda_langkah(langkah.BAYAR), identitas=pembayaran_identitas.baca(siswa_id),
-                                   guru_lanjutan=_lanjutan(principal, siswa_id, kode))
+                                   guru_lanjutan=_lanjutan(principal, siswa_id, kode), waktu=waktu)
 
 
 def _badan_hapus(principal, siswa_id: int, kode: str, token_untuk):

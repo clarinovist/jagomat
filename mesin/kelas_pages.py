@@ -15,6 +15,7 @@ Aturan isi:
 from __future__ import annotations
 
 import html
+from dataclasses import replace
 from typing import TYPE_CHECKING, Callable, Mapping, Optional, Sequence
 
 import harian_langganan_dasar as h
@@ -443,19 +444,21 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,
                     token_untuk: TokenUntuk, galat: str = "", penanda: str = "", kode_murid: str = "",
-                    identitas: Optional["Identitas"] = None, guru_lanjutan: Optional[str] = None) -> bytes:
+                    identitas: Optional["Identitas"] = None, guru_lanjutan: Optional[str] = None,
+                    waktu: tuple = byr.WAKTU_KOSONG) -> bytes:
     """Halaman Pembayaran satu paket dengan susunan bersama `pembayaran_pages` (mockup Pembayaran 30 Nov 2026).
 
     `rekening` = teks polos (satu baris per bagian, 'Label: nilai'); selalu di-escape, bukan HTML.
     `penanda` = penanda langkah Bayar (`kelas_langkah.penanda_langkah`); kosong = tanpa penanda.
     `identitas` (`pembayaran_identitas.baca`) mengisi baris "Untuk"; None = tanpa nama/kelas (kode murid dari `kode_murid`).
+    `waktu` (`pembayaran_waktu.kelas`) = jam di daftar tahap; kosong = tanpa jam.
     `guru_lanjutan` None = paket pertama; string = paket lanjutan (nama guru sekarang, "" bila belum berpenempatan).
     Nominal transfer = `tagihan.total` (harga - potongan + kode unik) dari ledger, tidak pernah dari form.
     """
     pesan = _kartu(_p(galat)) if galat else ""
     nama, kelas = (identitas.nama, identitas.kelas) if identitas is not None else ("", "")
     kode = identitas.kode_murid if identitas is not None and identitas.kode_murid else kode_murid
-    data = _pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode, guru_lanjutan)
+    data = replace(_pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode, guru_lanjutan), waktu=waktu)
     return _bungkus(pesan + penanda + byr.isi(data), byr.COPY_JUDUL)
 
 

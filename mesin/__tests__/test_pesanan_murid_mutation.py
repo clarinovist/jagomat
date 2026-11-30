@@ -72,7 +72,10 @@ KASUS = (
     ("R9-gerbang-pembayaran-dilewati",
      ((HTTP, "    if not pesanan.baca_gerbang(admin_store.BAWAAN, runtime.kesiapan):\n        return None\n", ""),),
      (T + "test_sakelar_hidup_gerbang_pembayaran_tertutup_halaman_jujur_dan_post_404",
-      T + "test_transfer_saja_tidak_pernah_menghubungi_provider_pembayaran")),
+      T + "test_transfer_saja_tidak_pernah_menghubungi_provider_pembayaran",
+      # Sejak 30 Nov 2026 murid dengan rekening siap tidak lewat Midtrans sama sekali (transfer saja), jadi gerbang
+      # Midtrans dibuktikan lewat permukaan guru yang masih memakai urutan Midtrans -> transfer.
+      "mesin/__tests__/test_pesanan_transfer_http.py::test_pesan_transfer_saja_membuat_satu_order_tanpa_panggilan_provider")),
     ("R10a-token-form-tidak-divalidasi-transfer",
      ((TRF, '    if not dasar.token_sah(principal, penangan._ambil_token(), aksi, data["token"]):', "    if False:"),),
      (T + "test_token_milik_murid_lain_ditolak_tanpa_efek",)),

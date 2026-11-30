@@ -13,6 +13,7 @@ Aturan isi:
 from __future__ import annotations
 
 import html
+from dataclasses import replace
 from typing import TYPE_CHECKING, Callable, Optional
 
 import playful_components as C
@@ -276,14 +277,16 @@ def _badan(r: ringkas.Ringkasan, rekening, token_untuk: TokenUntuk) -> str:
 
 
 def halaman_langganan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
-                      tautan_paket: bool = False, identitas: Optional["Identitas"] = None) -> bytes:
+                      tautan_paket: bool = False, identitas: Optional["Identitas"] = None,
+                      waktu: tuple = byr.WAKTU_KOSONG) -> bytes:
     """Halaman /murid/langganan: status akses + (pilih paket | tagihan terbuka).
 
     `tautan_paket` (pemanggil menyalakannya hanya saat sakelar PAKET_BELAJAR aktif) menambah satu tautan kecil ke
     `/murid/paket`; mati = byte halaman sama dengan sebelum parameter ini ada.
     """
     if tampil is not None:  # tagihan terbuka: halaman Pembayaran yang sama dengan produk lain, tanpa pilih paket
-        return _bungkus(byr.isi(pembayaran(r, tampil, rekening, token_untuk, identitas)), byr.COPY_JUDUL)
+        data = replace(pembayaran(r, tampil, rekening, token_untuk, identitas), waktu=waktu)
+        return _bungkus(byr.isi(data), byr.COPY_JUDUL)
     return _bungkus(_badan(r, rekening, token_untuk) + (kelas_pages.tautan_masuk() if tautan_paket else ""))
 
 
