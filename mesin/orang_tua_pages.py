@@ -474,13 +474,14 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                 riwayat=(), nomor_wa: str = "") -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
-    Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, banner paket belajar
-    (hanya bila `tautan_paket`, isi `masa_paket`), hero ringkasan, kartu les (`les`, `catatan`; hanya bila `tautan_paket`), hasil cek, pesanan Peta, Peta lengkap (bila terbit dan lunas), Latihan Harian, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil), PIN (lipat).
+    Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, kartu tagihan paket belajar
+    (hanya bila `tautan_paket`, isi `tagihan_paket`; empat keadaan mockup 30 Nov) lalu banner perpanjang paket,
+    hero ringkasan, kartu les (`les`, `catatan`; hanya bila `tautan_paket`), hasil cek, pesanan Peta, Peta lengkap (bila terbit dan lunas), Latihan Harian, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil), PIN (lipat).
 
     `pilihan_lain`: tautan "Ganti ke Mini Class" dan "Jeda atau berhenti" (rute berlogin baru) hanya di akun murid, tidak di jalur tautan.
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
-    banner_paket = (kelas_pages.banner_tagihan(tagihan_paket, data.nama_anak)
+    banner_paket = (kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa)
                     + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak)) if tautan_paket else ""
     bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain,
                            selesai if tautan_paket else None, nomor_wa)

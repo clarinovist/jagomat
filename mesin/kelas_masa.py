@@ -1,7 +1,8 @@
-"""Masa berlaku Paket Belajar per anak untuk banner perpanjang di halaman orang tua (BACA-SAJA, tanpa tulis).
+"""Masa berlaku Paket Belajar per anak untuk kartu tagihan dan banner perpanjang di halaman orang tua (BACA-SAJA).
 
 Keputusan Pemilik 25 Nov 2026: perpanjangan paket kelas bulanan (Private/Mini) hanya memakai tagihan dan notifikasi
 di dalam aplikasi. Masa diturunkan dari `kelas_akses` (sumber masa aktif); tidak ada baris yang ditulis di sini.
+Kartu tagihan empat keadaan mengikuti mockup 30 Nov 2026 (`tagihan_tampil`).
 
 Aturan:
 
@@ -40,15 +41,32 @@ _SQL_BERAKHIR = ("SELECT MAX(a.berakhir) FROM kelas_akses a JOIN kelas_order o O
                  "WHERE o.akun_id=? AND a.siswa_id=? AND o.paket=?")
 _SQL_BERAKHIR_SEMUA_PAKET = ("SELECT MAX(a.berakhir) FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
                              "WHERE o.akun_id=? AND a.siswa_id=?")
+# Jumlah order lunas (akses tertulis) milik akun/anak ini yang lebih awal dari order sekarang: nomor paket = +1.
+_SQL_LUNAS_SEBELUM = ("SELECT COUNT(*) FROM kelas_order o WHERE o.akun_id=? AND o.siswa_id=? AND o.rowid<? "
+                      "AND EXISTS(SELECT 1 FROM kelas_verifikasi v WHERE v.order_id=o.id AND v.keputusan='setuju')")
+_SQL_ORDER_TAMPIL = ("SELECT rowid AS urut,id,paket,kedaluwarsa FROM kelas_order WHERE akun_id=? AND siswa_id=? "
+                     "ORDER BY rowid DESC")
+_SQL_AKSES = "SELECT mulai FROM kelas_akses WHERE order_id=?"
+_SQL_BUKTI_TERAKHIR = "SELECT MAX(diunggah) FROM kelas_bukti WHERE order_id=?"
 
 
 @dataclass(frozen=True)
-class TagihanBelumBayar:
-    """Tagihan paket yang masih menunggu pembayaran atau unggah ulang bukti (notifikasi gantung; satu baris per tagihan)."""
+class KartuTagihan:
+    """Satu kartu tagihan paket di halaman orang tua (mockup 30 Nov 2026: empat keadaan).
+
+    `status` memakai status turunan `kelas_status`; `aktif` hanya dipakai untuk paket lanjutan yang sudah lunas tetapi
+    belum mulai (kartu "Lunas"). Paket yang sudah berjalan tidak punya kartu (masa aktifnya tampil di kartu les).
+    """
     kode_paket: str
     nama: str
-    kedaluwarsa: str
+    nomor_paket: int
     status: str
+    kedaluwarsa: str
+    nominal: int
+    total: int
+    alasan_tolak: Optional[str] = None
+    diunggah: Optional[str] = None
+    mulai: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -96,19 +114,44 @@ def _masa_paket(kon, akun_id: str, siswa_id: int, paket: katalog.PaketBelajar, k
     return MasaPaket(paket.kode, paket.nama, berakhir, sisa, _status(sisa))
 
 
-def tagihan_belum_dibayar(kon, akun_id: str, siswa_id: int, sekarang) -> Tuple[TagihanBelumBayar, ...]:
-    """Semua tagihan milik akun untuk anak ini yang perlu diingatkan: belum_bayar atau ditolak (boleh unggah ulang).
+def tagihan_tampil(kon, akun_id: str, siswa_id: int, sekarang) -> Tuple[KartuTagihan, ...]:
+    """Kartu tagihan halaman orang tua: empat keadaan mockup 30 Nov 2026, satu kartu per paket, terbaru dulu.
 
-    Tagihan menunggu verifikasi (sudah ada bukti) dan tagihan yang dibatalkan TIDAK diingatkan. Jendela bayar yang sudah lewat
-    tidak terbuka, jadi tidak ikut. Tanpa tulis; akun selalu ikut di kueri.
+    - `belum_bayar`, `menunggu` (bukti diperiksa), dan `ditolak` (perlu unggah ulang) selalu tampil;
+    - `aktif` hanya tampil sebagai kartu "Lunas" bila aksesnya BELUM mulai (paket lanjutan); paket yang sudah berjalan
+      tidak punya kartu karena masa aktifnya tampil di kartu les;
+    - kedaluwarsa/dibatalkan tidak tampil. Hanya order TERBARU per paket yang dinilai, dan akun selalu ikut di kueri
+      (order akun lain tidak pernah terbaca). Tanpa tulis.
     """
     d.periksa_koneksi(kon)
     d.periksa_akun_id(akun_id)
     k.periksa_siswa_id(siswa_id)
     kini = k.ke_baku(sekarang)
-    return tuple(TagihanBelumBayar(o["paket"], katalog.ambil(o["paket"]).nama, o["kedaluwarsa"], status)
-                 for o, _fakta, status in ks.order_terbuka_siswa(kon, akun_id, siswa_id, kini)
-                 if status in (k.STATUS_BELUM_BAYAR, k.STATUS_DITOLAK))
+    terlihat = set()
+    hasil = []
+    for order in kon.execute(_SQL_ORDER_TAMPIL, (akun_id, siswa_id)).fetchall():
+        if order["paket"] in terlihat:
+            continue
+        terlihat.add(order["paket"])
+        fakta = ks.fakta_order(kon, order["id"])
+        status = ks.status_dari(order, fakta, kini)
+        akses = kon.execute(_SQL_AKSES, (order["id"],)).fetchone()
+        if status == k.STATUS_AKTIF:
+            if akses is None or akses["mulai"] <= kini:
+                continue
+        elif status not in (k.STATUS_BELUM_BAYAR, k.STATUS_MENUNGGU, k.STATUS_DITOLAK):
+            continue
+        tagihan = ks.baris_tagihan(kon, order["id"])
+        if tagihan is None:
+            continue
+        nomor = 1 + kon.execute(_SQL_LUNAS_SEBELUM, (akun_id, siswa_id, order["urut"])).fetchone()[0]
+        diunggah = kon.execute(_SQL_BUKTI_TERAKHIR, (order["id"],)).fetchone()[0]
+        hasil.append(KartuTagihan(
+            order["paket"], katalog.ambil(order["paket"]).nama, nomor, status, order["kedaluwarsa"],
+            tagihan["nominal"], tagihan["total_transfer"],
+            fakta.alasan if status == k.STATUS_DITOLAK else None, diunggah,
+            None if akses is None else akses["mulai"]))
+    return tuple(hasil)
 
 
 def masa_paket_anak(kon, akun_id: str, siswa_id: int, sekarang) -> Tuple[MasaPaket, ...]:

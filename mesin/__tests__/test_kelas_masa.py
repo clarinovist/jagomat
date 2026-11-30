@@ -153,15 +153,18 @@ def test_dua_paket_satu_elemen_dengan_satu_baris_per_paket():
     assert isi.count("<br>") == 1 and isi.count("Perpanjang") == 2
 
 
-# --- tagihan belum dibayar (butir QA #3, notifikasi gantung) ----------------------------------------------
+# --- kartu tagihan halaman orang tua (mockup 30 Nov 2026: empat keadaan) ---------------------------------
 
-def test_tagihan_belum_dibayar_terbaca_dan_hilang_setelah_bukti_menunggu(kon_kelas):
+def test_tagihan_belum_dibayar_terbaca_dan_menunggu_menjadi_kartu_bukti_diperiksa(kon_kelas):
     from kelas_kit import tagih, unggah
     tagih(kon_kelas, paket="mini")
-    (item,) = masa.tagihan_belum_dibayar(kon_kelas, AKUN_A, 1, KINI)
-    assert (item.kode_paket, item.nama, item.status) == ("mini", "Mini Class", "belum_bayar")
+    (item,) = masa.tagihan_tampil(kon_kelas, AKUN_A, 1, KINI)
+    assert (item.kode_paket, item.nama, item.status, item.nomor_paket) == ("mini", "Mini Class", "belum_bayar", 1)
+    assert item.nominal == 300_000 and item.total > item.nominal
     unggah(kon_kelas, paket="mini", sekarang=SESUDAH_UPLOAD)
-    assert masa.tagihan_belum_dibayar(kon_kelas, AKUN_A, 1, SESUDAH_UPLOAD) == ()
+    # Perubahan kontrak yang disengaja (plan 30 Nov): bukti yang sedang diperiksa tetap tampil sebagai kartu.
+    (item,) = masa.tagihan_tampil(kon_kelas, AKUN_A, 1, SESUDAH_UPLOAD)
+    assert item.status == "menunggu" and item.diunggah == SESUDAH_UPLOAD
 
 
 def test_tagihan_ditolak_masih_terbaca_selama_jendela_terbuka(kon_kelas):
@@ -169,27 +172,38 @@ def test_tagihan_ditolak_masih_terbaca_selama_jendela_terbuka(kon_kelas):
     from kelas_kit import ADMIN
     tagihan, bukti_id = menunggu(kon_kelas, paket="mini")
     kelas_putusan.tolak(kon_kelas, tagihan.order_id, ADMIN, "Nominal kurang", SESUDAH_UPLOAD, bukti_dilihat=bukti_id)
-    (item,) = masa.tagihan_belum_dibayar(kon_kelas, AKUN_A, 1, SESUDAH_UPLOAD)
-    assert item.status == "ditolak"
+    (item,) = masa.tagihan_tampil(kon_kelas, AKUN_A, 1, SESUDAH_UPLOAD)
+    assert item.status == "ditolak" and item.alasan_tolak == "Nominal kurang"
 
 
 def test_tagihan_kedaluwarsa_dan_akun_lain_tidak_terbaca(kon_kelas):
     from kelas_kit import SESUDAH_JENDELA, tagih
     tagih(kon_kelas, paket="private")
-    assert masa.tagihan_belum_dibayar(kon_kelas, AKUN_B, 1, KINI) == ()
-    assert masa.tagihan_belum_dibayar(kon_kelas, AKUN_A, 1, SESUDAH_JENDELA) == ()
+    assert masa.tagihan_tampil(kon_kelas, AKUN_B, 1, KINI) == ()
+    assert masa.tagihan_tampil(kon_kelas, AKUN_A, 1, SESUDAH_JENDELA) == ()
 
 
-def test_banner_tagihan_kosong_dan_escape():
-    assert halaman.banner_tagihan((), "Anak") == ""
-    item = masa.TagihanBelumBayar("mini", "Mini <b>", "2026-11-21T09:00:00", "belum_bayar")
-    isi = halaman.banner_tagihan((item,), "<script>")
-    assert "<script>" not in isi and "&lt;script&gt;" in isi and "Mini &lt;b&gt;" in isi
+def test_kartu_tagihan_kosong_dan_escape():
+    assert halaman.kartu_tagihan((), "Anak") == ""
+    item = masa.KartuTagihan("mini", "Mini <b>", 1, "belum_bayar", "2026-11-21T09:00:00", 250_000, 250_007)
+    isi = halaman.kartu_tagihan((item,), "<script>")
+    assert "<script>" not in isi and 'id="ortu-tagihan-banner"' in isi
+    assert "Rp250.000" in isi and "Bayar paket 1" in isi
 
 
 def test_dua_tagihan_belum_dibayar_terbaca_keduanya(kon_kelas):
     from kelas_kit import tagih
     tagih(kon_kelas, paket="mini")
     tagih(kon_kelas, paket="private")
-    daftar = masa.tagihan_belum_dibayar(kon_kelas, AKUN_A, 1, KINI)
+    daftar = masa.tagihan_tampil(kon_kelas, AKUN_A, 1, KINI)
     assert {(t.kode_paket, t.status) for t in daftar} == {("mini", "belum_bayar"), ("private", "belum_bayar")}
+
+
+def test_paket_lunas_berjalan_tanpa_kartu_dan_lanjutan_menjadi_kartu_lunas(kon_kelas):
+    from kelas_kit import lunas
+    lunas(kon_kelas, paket="mini")                                # akses mulai = KINI: sudah berjalan
+    assert masa.tagihan_tampil(kon_kelas, AKUN_A, 1, SESUDAH_UPLOAD) == ()
+    tagihan = lunas(kon_kelas, paket="mini", n=2)                  # perpanjangan: akses mulai = akhir akses lama
+    (item,) = masa.tagihan_tampil(kon_kelas, AKUN_A, 1, SESUDAH_UPLOAD)
+    assert (item.status, item.nomor_paket, item.kode_paket) == ("aktif", 2, "mini")
+    assert item.mulai is not None and item.mulai > SESUDAH_UPLOAD and item.nominal == tagihan.rincian.nominal

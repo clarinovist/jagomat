@@ -119,4 +119,19 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-riwayat-bayar-st li {{ display: flex; justify-content: space-between; align-items: center; gap: {T.SP_3};
   padding-bottom: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; }}
 .ortu-fokus-st {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; color: {T.TEKS_JUDUL}; }}
+/* Kartu tagihan paket belajar (mockup 30 Nov 2026): empat keadaan, satu kartu per paket. */
+.ortu-tagihan-st {{ display: grid; gap: {T.SP_3}; }}
+.ortu-tagihan-kartu-st {{ display: grid; gap: {T.SP_2}; padding: {T.SP_4}; background: {T.ANAK_AKSEN_LATAR};
+  border: 2px solid {T.AKSEN_MURID_UTAMA}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.ortu-tagihan-kartu-st > * {{ margin: 0; }}
+.ortu-tagihan-kepala-st {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: {T.SP_2}; }}
+.ortu-tagihan-kepala-st h2 {{ font: 800 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.ortu-tagihan-rinci-st {{ font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
+.ortu-tagihan-nominal-st {{ font: 800 {T.UKURAN_JUDUL_STITCH}/1.2 {T.FONT_HEADLINE}; color: {T.AKSEN_TEAL_TUA}; }}
+.ortu-tagihan-isi-st {{ font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; color: {T.TEKS_UTAMA}; }}
+.ortu-tagihan-admin-st {{ font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; color: {T.TEKS_VARIAN};
+  text-align: center; }}
+.ortu-tagihan-admin-st a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+a.ortu-lebar-st {{ width: 100%; box-sizing: border-box; }}
 """
