@@ -116,6 +116,7 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-tagihan-kartu-st[data-keadaan="periksa"] {{ background: {T.ANAK_INFO_LATAR}; border-color: {T.BORDER_INTERAKTIF}; }}
 .ortu-tagihan-kartu-st[data-keadaan="tolak"] {{ background: {T.LATAR_GALAT}; border-color: {T.BORDER_GALAT}; }}
 .ortu-tagihan-kartu-st[data-keadaan="tolak"] .ceria-lencana-koral {{ background: {T.LATAR_KARTU}; border-color: {T.BORDER_GALAT}; }}
+.ortu-tagihan-kartu-st[data-keadaan="lunas"] .ceria-lencana-hijau {{ background: {T.LATAR_KARTU}; border-color: {T.BORDER_TERSIMPAN}; }}
 .ortu-tagihan-kartu-st[data-keadaan="lunas"] {{ background: {T.ANAK_BAIK_LATAR}; border-color: {T.BORDER_TERSIMPAN}; }}
 .ortu-tagihan-kepala-st h2 {{ font: 800 1.05rem/1.3 {T.FONT_HEADLINE}; }}
 .ortu-tagihan-nominal-st {{ font: 800 1.6rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; font-variant-numeric: tabular-nums; }}
