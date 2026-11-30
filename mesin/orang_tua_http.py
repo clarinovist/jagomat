@@ -137,15 +137,17 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
     """
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
     tautan = paket_belajar_gate.aktif()
+    les = _les_anak(ctx) if tautan else None
     return halaman.halaman_isi(data, ada_pin, kabar=kabar, galat=galat, tautan_paket=tautan,
                                masa_paket=_masa_paket(ctx) if tautan else (),
                                tagihan_paket=_tagihan_paket(ctx) if tautan else (),
                                kartu_kode=kartu_kode, guru=_guru_anak(kon, ctx),
                                harga_kelas=_harga_kelas() if tautan else {},
-                               les=_les_anak(ctx) if tautan else None,
+                               les=les, selesai=_selesai_anak(kon, ctx, les, baca_saja),
                                catatan=_catatan_anak(ctx) if tautan else None,
                                pilihan_lain=not baca_saja,
-                               perkembangan=_perkembangan(kon, ctx, baca_saja))
+                               perkembangan=_perkembangan(kon, ctx, baca_saja),
+                               riwayat=_riwayat_bayar(kon, ctx, data))
 
 
 def laporan_lengkap_aktif() -> bool:
@@ -171,6 +173,46 @@ def _perkembangan(kon, ctx: _Konteks, baca_saja: bool) -> Optional[dict]:
     except (sqlite3.Error, ValueError) as galat:
         _log.warning("laporan perkembangan dilewati: %s", type(galat).__name__)
         return None
+
+
+def _selesai_anak(kon, ctx: _Konteks, les, baca_saja: bool) -> Optional[dict]:
+    """Isi kartu Paket selesai (mockup 28 Nov): hadir, materi dari jurnal 8 sesi, catatan akhir guru, tautan cek ulang.
+
+    Hanya baca (tanpa lencana/tulis). Tautan cek ulang hanya di akun murid (bukan jalur tautan) dan hanya bila syarat
+    cek ulang terpenuhi. Galat baca = None (kartu selesai tampil seperti sebelumnya).
+    """
+    if les is None or not les.selesai:
+        return None
+    import perjalanan_les_kartu as pk
+    try:
+        paket = pk.paket_anak(ctx.id_akun, ctx.siswa_id, alur.waktu_sekarang())
+    except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError) as galat:
+        _log.warning("paket selesai dilewati: %s", type(galat).__name__)
+        return None
+    if paket is None:
+        return None
+    titik = paket["titik"]
+    hasil = {"hadir": sum(1 for t in titik if t.get("hadir") == "hadir"), "total": len(titik),
+             "materi": list(dict.fromkeys(t["topik"] for t in titik if t.get("topik"))),
+             "catatan_guru": None, "cek_ulang": None}
+    try:
+        import catatan_akhir_paket
+        akhir = catatan_akhir_paket.terbaru(paket["order_id"])
+        hasil["catatan_guru"] = akhir["teks"] if akhir else None
+    except Exception as galat:  # noqa: BLE001 - tanpa catatan guru saja
+        _log.warning("catatan akhir paket dilewati: %s", type(galat).__name__)
+    if not baca_saja:
+        import cek_ulang_http
+        hasil["cek_ulang"] = cek_ulang_http.href_untuk(kon, ctx.id_akun, ctx.siswa_id)
+    return hasil
+
+
+def _riwayat_bayar(kon, ctx: _Konteks, data) -> list:
+    """Pembayaran lunas milik (akun, anak) ini untuk kartu Riwayat pembayaran (baca-saja)."""
+    import pesanan_pages
+    import riwayat_pembayaran
+    return riwayat_pembayaran.kumpulkan(kon, ctx.id_akun, ctx.siswa_id,
+                                        data.status_pesanan == pesanan_pages.STATUS_SUDAH_DIBAYAR)
 
 
 def _les_anak(ctx: _Konteks):

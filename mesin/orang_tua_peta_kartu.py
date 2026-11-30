@@ -1,0 +1,112 @@
+"""Kartu Peta Kemampuan dan kelas di halaman orang tua sesuai mockup "Harga Peta Kemampuan" Usulan A (27 Nov 2026).
+
+Renderer MURNI (tanpa DB). Sebelum bayar: kartu navy menyambung ke hasil cek (skor + materi yang perlu diperkuat),
+harga sekali bayar sebagai angka terbesar, empat manfaat, jalur Cek gratis -> Peta Kemampuan -> Kelas, SATU tombol
+koral. Setelah lunas: kartu putih Peta (lencana, fokus pertama dari Peta terbit, buka laporan) lalu kartu navy
+"Belajar dengan guru" dengan harga kelas dicoret menjadi harga setelah potongan (hanya bila potongan benar-benar aktif:
+nominal Peta terbaca DAN voucher aktif; selain itu harga apa adanya, tanpa menebak). Semua nilai dinamis di-escape.
+"""
+from __future__ import annotations
+
+import html
+from typing import Mapping, Optional, Sequence
+
+COPY_LANGKAH_UNTUK = "Langkah berikutnya untuk %s"
+COPY_MANFAAT = ("Penguasaan per materi, bukan cuma skor", "Pola salah yang paling sering muncul",
+                "Urutan materi yang perlu dilatih dulu")
+COPY_MANFAAT_POTONGAN = "Jadi potongan %s saat lanjut kelas"
+COPY_JALUR = ("Cek gratis", "Peta Kemampuan", "Kelas private / Mini Class")
+COPY_KELAS_KECIL_JUDUL = "Kelas private atau Mini Class"
+COPY_KELAS_KECIL_POTONGAN = "Potongan %s setelah beli Peta Kemampuan"
+COPY_KELAS_KECIL_TOMBOL = "Lihat kelas"
+COPY_GURU_JUDUL = "Belajar dengan guru"
+COPY_POTONGAN_AKTIF = "Potongan %s sudah aktif"
+COPY_HARGA_TERMASUK = "Harga sudah termasuk potongan %s. Belajar online."
+COPY_DESKRIPSI = {"private": "1 guru untuk %s saja", "mini": "Kelas kecil, maksimal %d anak"}
+
+
+def _e(nilai) -> str:
+    return html.escape(str(nilai), quote=True)
+
+
+def _jalur(selesai: int) -> str:
+    """Tiga langkah; `selesai` langkah pertama bercentang, sisanya bernomor."""
+    butir = "".join('<li class="ortu-jalur-%s"><span aria-hidden="true">%s</span>%s</li>'
+                    % ("selesai" if i < selesai else "nanti", "&#10003;" if i < selesai else i + 1, _e(teks))
+                    for i, teks in enumerate(COPY_JALUR))
+    return '<ol class="ortu-jalur-st" aria-label="Langkah">%s</ol>' % butir
+
+
+def kalimat_hasil(hasil: Mapping, nama_perlu: Optional[str]) -> str:
+    """'Skor 25 baru gambaran awal. ...' bila cek selesai; '' bila belum."""
+    if hasil.get("status") != "selesai":
+        return ""
+    if nama_perlu:
+        return ("Skor %d baru gambaran awal. Peta Kemampuan menunjukkan kenapa %s sering salah dan apa yang perlu "
+                "dilatih dulu." % (int(hasil["skor"]), nama_perlu))
+    return ("Skor %d baru gambaran awal. Peta Kemampuan menunjukkan materi yang sudah kuat dan apa yang perlu dilatih "
+            "dulu." % int(hasil["skor"]))
+
+
+def kartu_sebelum_bayar(*, nama_anak: str, kalimat: str, harga: str, href: str, teks_tombol: str, judul: str,
+                        harga_sub: str, tidak_kembali: str, lencana_html: str = "", status_html: str = "") -> str:
+    poin = list(COPY_MANFAAT) + [COPY_MANFAAT_POTONGAN % harga]
+    daftar = "".join("<li>%s</li>" % _e(p) for p in poin)
+    return ('<section class="ceria-ortu ortu-pesanan-st" id="ortu-pesanan">%s%s<p class="ceria-alis">%s</p>'
+            '<h2 class="ceria-judul">%s</h2>%s<p class="ortu-harga-st"><b>%s</b> sekali bayar</p><p>%s</p>'
+            '<ul class="ceria-centang">%s</ul>%s<a class="ceria-tombol" href="%s">%s</a>'
+            '<p class="ortu-tidak-kembali-st">%s</p></section>'
+            % (lencana_html, status_html, _e(COPY_LANGKAH_UNTUK % (nama_anak or "anak")), _e(judul),
+               ('<p>%s</p>' % _e(kalimat)) if kalimat else "", _e(harga), _e(harga_sub), daftar, _jalur(1),
+               _e(href), _e(teks_tombol), _e(tidak_kembali)))
+
+
+def kartu_kelas_kecil(href: str, harga_peta: str) -> str:
+    """Sebelum bayar: kartu teal kecil di bawah kartu Peta, satu tautan ke pilih paket."""
+    return ('<section class="ortu-kartu-st ortu-kelas-kecil-st" id="ortu-paket"><p class="ortu-alis-teal-st">%s</p>'
+            '<h2>%s</h2><p>%s</p><a class="ortu-tautan-st" href="%s">%s &rarr;</a></section>'
+            % (_e(COPY_GURU_JUDUL), _e(COPY_KELAS_KECIL_JUDUL), _e(COPY_KELAS_KECIL_POTONGAN % harga_peta), _e(href),
+               _e(COPY_KELAS_KECIL_TOMBOL)))
+
+
+def fokus(peta) -> Sequence[str]:
+    """Urutan materi perlu dilatih dari laporan Peta terbit; () bila tidak ada."""
+    if not peta or not isinstance(peta.get("isi"), dict):
+        return ()
+    return tuple(peta["isi"].get("perlu_dilatih") or ())
+
+
+def kalimat_fokus(urutan: Sequence[str]) -> str:
+    if not urutan:
+        return ""
+    return "Fokus pertama: %s" % urutan[0] + (", lalu %s." % urutan[1] if len(urutan) > 1 else ".")
+
+
+def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan: Optional[int], rupiah) -> str:
+    if harga is None:
+        angka = ""
+    elif potongan:
+        angka = ('<span class="ortu-harga-kelas-st"><s>%s</s> <b>%s</b></span>'
+                 % (_e(rupiah(harga)), _e(rupiah(max(harga - potongan, 0)))))
+    else:
+        angka = '<span class="ortu-harga-kelas-st"><b>%s</b></span>' % _e(rupiah(harga))
+    return ('<div class="ortu-opsi-kelas-st"><b>%s</b><span>%s &middot; %s</span>%s</div>'
+            % (_e(nama), _e(deskripsi), _e(menit), angka))
+
+
+def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[Mapping], potongan: Optional[int],
+                       rupiah, href: str, teks_tombol: str) -> str:
+    """Setelah lunas: kartu navy utama. `opsi`: {kode, nama, harga, menit_teks}; `potongan` None = tidak aktif."""
+    anak = nama_anak or "anak"
+    awal = '<p>Guru mulai dari %s, sesuai Peta Kemampuan %s.</p>' % (_e(urutan[0]), _e(anak)) if urutan else ""
+    chip = ('<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_POTONGAN_AKTIF % rupiah(potongan))
+            if potongan else "")
+    baris = "".join(_opsi(o["nama"], COPY_DESKRIPSI["private"] % anak if o["kode"] == "private"
+                          else COPY_DESKRIPSI["mini"] % o.get("kuota", 5), o["menit_teks"], o["harga"], potongan, rupiah)
+                    for o in opsi)
+    catatan = '<p class="ortu-tidak-kembali-st">%s</p>' % _e(COPY_HARGA_TERMASUK % rupiah(potongan)) if potongan else ""
+    return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
+            '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s'
+            '<a class="ceria-tombol" href="%s">%s</a>%s</section>'
+            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), awal, chip, baris, _jalur(2), _e(href),
+               _e(teks_tombol), catatan))

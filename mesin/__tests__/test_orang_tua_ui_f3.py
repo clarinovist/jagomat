@@ -238,7 +238,8 @@ def test_kartu_paket_belajar_setelah_langganan_sebelum_laporan_guru():
     kartu = html[html.index('id="ortu-paket"'):]
     kartu = kartu[:kartu.index("</section>")]
     assert 'href="/murid/paket/pilih"' in kartu and "Belajar dengan guru" in kartu
-    for klaim in ("nilai naik", "pasti", "dijamin", "Rp"):
+    assert "Potongan Rp49.000 setelah beli Peta Kemampuan" in kartu  # Usulan A: satu-satunya angka di kartu kecil
+    for klaim in ("nilai naik", "pasti", "dijamin"):
         assert klaim not in kartu
 
 

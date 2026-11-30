@@ -197,7 +197,7 @@ def _kartu_paket(paket: h.Paket, token_untuk: TokenUntuk, perpanjang: bool) -> s
     hemat = hitung_hemat(paket) is not None
     stiker = C.stiker("Paling hemat", "kanan") if hemat else ""
     kelas = "lg-paket lg-paket-hemat" if hemat else "lg-paket"
-    return (f'<section class="{kelas}">{stiker}<div class="lg-paket-kepala"><div class="lg-paket-nama">'
+    return (f'<section class="{kelas}" id="paket-{_e(paket.kode)}">{stiker}<div class="lg-paket-kepala"><div class="lg-paket-nama">'
             f'<h3>{_e(paket.nama)}</h3>{_keterangan_paket(paket)}</div>'
             f'<p class="lg-harga">{_e(rupiah(paket.rupiah))}</p></div>'
             f'{_form_paket(paket, token_untuk, perpanjang)}</section>')
@@ -315,8 +315,13 @@ def banner_orang_tua(r: Optional[ringkas.Ringkasan], nama_anak: str) -> str:
     if r is None or not r.perlu_pengingat:
         return ""
     teks = "Latihan Harian %s berakhir %d hari lagi." % (nama_anak or "anak", r.sisa_hari)
+    bulanan, tahunan = h.PAKET.get(h.PAKET_BULANAN), h.PAKET.get(h.PAKET_TAHUNAN)
+    tautan = f'<a href="{RUTE}">Perpanjang</a>'
+    if bulanan is not None and tahunan is not None:  # mockup Daftar Kelas langkah 4: dua pilihan, harga dari PAKET
+        tautan = (f'<a href="{RUTE}#paket-{_e(bulanan.kode)}">Perpanjang 1 bulan · {_e(rupiah(bulanan.rupiah))}</a> '
+                  f'<a href="{RUTE}#paket-{_e(tahunan.kode)}">Ganti ke tahunan · {_e(rupiah(tahunan.rupiah))}</a>')
     return (f'<p class="ortu-banner-st" id="ortu-langganan-banner" role="status">'
-            f'{C.lencana("Segera berakhir", "koral")} {_e(teks)} <a href="{RUTE}">Perpanjang</a></p>')
+            f'{C.lencana("Segera berakhir", "koral")} {_e(teks)} {tautan}</p>')
 
 
 def _tagihan_diingatkan(r: Optional[ringkas.Ringkasan]) -> bool:

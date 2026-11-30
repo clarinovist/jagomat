@@ -318,3 +318,27 @@ def test_kartu_les_berada_setelah_hero_dan_sebelum_cek():
 def test_halaman_tanpa_les_dan_catatan_sama_dengan_sebelumnya():
     tanpa = halaman.halaman_isi(_data(), False, tautan_paket=True).decode()
     assert 'id="ortu-les-berikutnya"' not in tanpa and 'id="ortu-catatan-les"' not in tanpa
+
+
+
+# --- Paket selesai: perubahan selama paket + cek ulang (mockup 28 Nov) -----------------------------------------
+
+SELESAI = {"hadir": 7, "total": 8, "materi": ["Bilangan dasar", "Pecahan"], "catatan_guru": "Raka <b>rajin</b>.",
+           "cek_ulang": "/murid/cek-ulang"}
+
+
+def test_kartu_selesai_memuat_perubahan_catatan_guru_dan_cek_ulang():
+    html = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False, selesai=SELESAI)
+    assert "Perubahan Raka selama 8 sesi" in html and "Hadir 7 dari 8 sesi." in html
+    assert "<li>Bilangan dasar</li>" in html and "<li>Pecahan</li>" in html
+    assert "Raka &lt;b&gt;rajin&lt;/b&gt;." in html and "<b>rajin</b>" not in html
+    assert 'href="/murid/cek-ulang">Mulai cek ulang</a>' in html
+    assert "Angka pastinya terlihat setelah cek ulang." in html
+
+
+def test_kartu_selesai_tanpa_cek_ulang_di_jalur_tautan_dan_tanpa_data_seperti_lama():
+    tanpa = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False,
+                                selesai={**SELESAI, "cek_ulang": None})
+    assert "Mulai cek ulang" not in tanpa and "Perubahan Raka" in tanpa
+    lama = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False)
+    assert "Perubahan" not in lama and "Mulai cek ulang" not in lama
