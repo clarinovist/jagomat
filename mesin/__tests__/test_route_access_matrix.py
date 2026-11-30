@@ -81,6 +81,7 @@ _PROBE_GET = {
     "/guru": "/guru",
     "/ortu": "/ortu",
     "/murid": "/murid",
+    "/pembayaran": "/pembayaran?produk=tidak-dikenal",
     "/murid/orang-tua": "/murid/orang-tua",
     "/murid/pesanan": "/murid/pesanan",
     "/murid/langganan": "/murid/langganan",

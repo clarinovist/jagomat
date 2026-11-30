@@ -102,6 +102,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/aset/", "publik"),
     ("/guru", "guru"),
     ("/ortu", "guru"),  # alias lama beranda guru
+    ("/pembayaran", "murid"),  # Satu alamat Pembayaran semua produk (`?produk=`); sakelar produk tetap menutup isinya
     ("/murid", "murid"),  # sebelum palang sandi: 303 ke /masuk tanpa sesi murid
     ("/murid/orang-tua", "murid"),  # F3 halaman orang tua (exact); sakelar DAFTAR_AKUN_ANAK mati = identik rute tak dikenal
     # F2c: pesanan Peta Kemampuan dari akun anak (prefix; GET /murid/pesanan, /qr, /pesan). Sakelar
@@ -838,7 +839,10 @@ class Penangan(BaseHTTPRequestHandler):
             self, jalur, self.path, halaman_utama=halaman_utama_stitch
         ):
             return
-        if jalur == "/murid" or jalur.startswith("/murid/"):
+        if jalur == "/murid" or jalur.startswith("/murid/") or jalur == "/pembayaran":
+            import pembayaran_http  # Satu alamat Pembayaran semua produk (keputusan Pemilik 30 Nov 2026)
+            if pembayaran_http.tangani_get(self, jalur, self.path):
+                return
             import contest_http  # Latihan Lomba: harus sebelum student_http (yang menjawab 404 sisanya)
             if contest_http.tangani_get(self, jalur, self.path):
                 return
