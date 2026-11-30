@@ -1,0 +1,85 @@
+"""Struktur markup halaman orang tua yang mengikuti mockup 30 Nov 2026: titik sesi, urutan belajar, keadaan kartu tagihan,
+chip tugas, dan ubin Latihan Harian. Murni render, data sintetis, tanpa DB dan tanpa JS."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import harian_latihan_store as hs  # noqa: E402
+import harian_pages  # noqa: E402
+import kelas_masa as km  # noqa: E402
+import kelas_pages as kp  # noqa: E402
+import orang_tua_kartu_les as kartu_les  # noqa: E402
+import orang_tua_pages as op  # noqa: E402
+
+WA = "https://wa.me/628000000000"
+
+
+def _tagihan(status: str, **tambahan) -> km.KartuTagihan:
+    return km.KartuTagihan("private", "Private", 2, status, "2026-12-02T10:00:00", 640_000, 640_123,
+                           diunggah="2026-11-30T09:00:00", mulai="2026-12-05T00:00:00", **tambahan)
+
+
+def test_titik_sesi_satu_segmen_per_sesi_dan_yang_selesai_terisi():
+    html = kartu_les._titik_sesi(3, 8)
+    assert html.count("<span") == 8 and html.count('class="ortu-isi-st"') == 3
+    assert 'aria-hidden="true"' in html
+
+
+def test_titik_sesi_tanpa_sesi_selesai_semua_kosong():
+    html = kartu_les._titik_sesi(0, 4)
+    assert html.count("<span") == 4 and "ortu-isi-st" not in html
+
+
+@pytest.mark.parametrize("status,keadaan", [("belum_bayar", "belum"), ("menunggu", "periksa"),
+                                             ("ditolak", "tolak"), ("aktif", "lunas")])
+def test_kartu_tagihan_membawa_keadaan_untuk_warna(status, keadaan):
+    html = kp.kartu_tagihan([_tagihan(status)], "Raka", WA)
+    assert f'data-keadaan="{keadaan}"' in html and 'id="ortu-tagihan-banner"' in html
+
+
+def test_tombol_koral_hanya_untuk_bayar_dan_unggah_ulang():
+    assert "ortu-tombol-koral-st" in kp.kartu_tagihan([_tagihan("belum_bayar")], "Raka", WA)
+    assert "ortu-tombol-koral-st" in kp.kartu_tagihan([_tagihan("ditolak")], "Raka", WA)
+    assert "ortu-tombol-koral-st" not in kp.kartu_tagihan([_tagihan("menunggu")], "Raka", WA)
+    assert "ortu-tombol-koral-st" not in kp.kartu_tagihan([_tagihan("aktif")], "Raka", WA)
+
+
+def test_urutan_belajar_dari_laporan_peta_dengan_fokus_pertama():
+    peta = {"isi": {"perlu_dilatih": ["Bilangan dasar", "Pecahan", "Pengukuran"]}}
+    html = op._blok_urutan(peta, "Raka")
+    assert 'id="ortu-urutan"' in html and "Urutan belajar Raka" in html
+    assert html.count("<li>") == 3 and html.count("Fokus pertama") == 1 and html.count("Berikutnya") == 2
+    assert "sedang dilatih" not in html.lower()
+
+
+def test_urutan_belajar_kosong_tanpa_laporan_peta_atau_tanpa_materi():
+    assert op._blok_urutan(None, "Raka") == ""
+    assert op._blok_urutan({"isi": {"perlu_dilatih": []}}, "Raka") == ""
+
+
+def test_urutan_belajar_meng_escape_nama_materi_dan_anak():
+    html = op._blok_urutan({"isi": {"perlu_dilatih": ["<b>x</b>"]}}, "<i>Y</i>")
+    assert "<b>x</b>" not in html and "<i>Y</i>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
+
+
+def test_urutan_belajar_dibatasi_jumlahnya():
+    peta = {"isi": {"perlu_dilatih": [f"Materi {i}" for i in range(20)]}}
+    assert op._blok_urutan(peta, "Raka").count("<li>") == op.BATAS_URUTAN
+
+
+def test_chip_tugas_menghitung_selesai_dari_total():
+    tugas = [{"topik": "A", "selesai": True, "benar": 3, "total": 5, "status_tenggat": "berjalan", "tenggat": None},
+             {"topik": "B", "selesai": False, "benar": 0, "total": 5, "status_tenggat": "berjalan", "tenggat": None}]
+    assert "1 dari 2 selesai" in op._blok_tugas(tugas)
+
+
+def test_ubin_latihan_harian_tiga_angka_dari_ringkasan():
+    hari = tuple(("2027-01-%02d" % (9 + i), i in (1, 5)) for i in range(7))
+    html = harian_pages.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9))
+    assert html.count("<li><b>") == 3 and "<b>2/7</b>hari latihan" in html and "<b>75%</b>tepat" in html
+

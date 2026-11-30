@@ -46,8 +46,9 @@ def _e(teks) -> str:
     return html.escape(str(teks), quote=True)
 
 
-def _kartu(id_: str, isi: str) -> str:
-    return f'<section class="ortu-kartu-st" id="{id_}">{isi}</section>'
+def _kartu(id_: str, isi: str, kelas: str = "") -> str:
+    tambahan = f" {kelas}" if kelas else ""
+    return f'<section class="ortu-kartu-st{tambahan}" id="{id_}">{isi}</section>'
 
 
 def _hari_tanggal(waktu: datetime) -> str:
@@ -70,12 +71,13 @@ def kartu_les_berikutnya(les: baca.Les) -> str:
     sesi = les.berikutnya
     waktu = baca.wib(sesi["mulai"])
     mode = MODE_TAMPIL.get(les.mode, "")
+    chip = f'<span class="ortu-chip-st">{_e(mode)}</span>' if mode else ""
     isi = [f"<h2>{_e(JUDUL_BERIKUTNYA)}</h2>",
-           f"<p><b>{_e(_hari_tanggal(waktu))}{_e(PEMISAH)}{waktu:%H.%M}</b>{' ' + _e(mode) if mode else ''}</p>",
+           f'<p class="ortu-les-baris-st"><b>{_e(_hari_tanggal(waktu))}{_e(PEMISAH)}{waktu:%H.%M}</b>{chip}</p>',
            f"<p>Sesi {_e(sesi['ke'])} dari {_e(les.total)}</p>"]
     if sesi["berlangsung"]:
         isi.append(f"<p><b>{_e(COPY_BERLANGSUNG)}</b></p>")
-    return _kartu("ortu-les-berikutnya", "".join(isi))
+    return _kartu("ortu-les-berikutnya", "".join(isi), "ortu-les-st")
 
 
 def href_wa_pindah(nomor_url: str, kode_murid, paket_kode: str) -> str:
@@ -124,11 +126,19 @@ def _terlewat(daftar, nama_anak: str) -> str:
     return '<div class="ortu-terlewat-st">' + "".join(isi) + "</div>"
 
 
+def _titik_sesi(selesai: int, total: int) -> str:
+    """Batang bersegmen: satu segmen per sesi, yang selesai terisi (mockup 30 Nov 2026); hiasan, angkanya ada di teks."""
+    segmen = "".join('<span class="ortu-isi-st"></span>' if i < selesai else "<span></span>" for i in range(total))
+    return f'<div class="ortu-titik-sesi-st" aria-hidden="true">{segmen}</div>'
+
+
 def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pindah: str = "") -> str:
-    isi = [f"<h2>Paket {_e(les.paket_nama)}</h2>", C.lencana(COPY_LUNAS, "hijau"),
-           f"<p>{_e(les.sesi_selesai)} dari {_e(les.total)} sesi selesai</p>"]
+    isi = [f'<div class="ortu-kepala-k-st"><h2>Paket {_e(les.paket_nama)}</h2>{C.lencana(COPY_LUNAS, "hijau")}</div>',
+           _titik_sesi(les.sesi_selesai, les.total)]
+    baris = [f"<p>{_e(les.sesi_selesai)} dari {_e(les.total)} sesi selesai</p>"]
     if les.jadwal_rutin:
-        isi.append(f"<p>{_e(les.jadwal_rutin)}</p>")
+        baris.append(f"<p>{_e(les.jadwal_rutin)}</p>")
+    isi.append(f'<div class="ortu-baris-st">{"".join(baris)}</div>')
     if les.kelompok:
         isi.append(f"<p>Kelompok {_e(les.kelompok)}</p>")
     isi.append(_terlewat(les.terlewat, nama_anak))
@@ -180,16 +190,17 @@ def kartu_selesai(les: baca.Les, nama_anak: str, *, pilihan_lain: bool, selesai=
 def kartu_catatan(catatan: dict, nama_anak: str) -> str:
     """Catatan terkirim terbaru. Mini: materi kelompok + catatan khusus anak ini. Teks guru di-escape."""
     waktu = baca.wib(catatan["mulai"])
-    isi = [f"<h2>{_e(JUDUL_CATATAN)}</h2>", f"<p>Sesi {_e(catatan['ke'])} · {_e(_hari_tanggal(waktu))}</p>"]
+    isi = [f"<h2>{_e(JUDUL_CATATAN)}</h2>", f'<p class="ortu-kecil-st">Sesi {_e(catatan["ke"])} · {_e(_hari_tanggal(waktu))}</p>']
     if catatan["catatan_kelompok"] is not None:
-        isi.append(f"<p>Materi kelompok: {_e(catatan['catatan_kelompok'])}</p>")
+        isi.append(f'<p class="ortu-kotak-st">Materi kelompok: {_e(catatan["catatan_kelompok"])}</p>')
         if catatan["catatan"]:
-            isi.append(f"<p>Catatan untuk {_e(nama_anak or 'anak')}: {_e(catatan['catatan'])}</p>")
+            isi.append(f'<p class="ortu-kotak-st ortu-kotak-anak-st">Catatan untuk {_e(nama_anak or "anak")}: '
+                       f'{_e(catatan["catatan"])}</p>')
     else:
         if catatan["materi"]:
-            isi.append(f"<p>Materi: {_e('; '.join(catatan['materi']))}</p>")
+            isi.append(f'<p class="ortu-kotak-st">Materi: {_e("; ".join(catatan["materi"]))}</p>')
         if catatan["catatan"]:
-            isi.append(f"<p>{_e(catatan['catatan'])}</p>")
+            isi.append(f'<p class="ortu-catatan-isi-st">{_e(catatan["catatan"])}</p>')
     isi.append(f"<p>{_e(COPY_GURU)}</p>")
     return _kartu("ortu-catatan-les", "".join(isi))
 

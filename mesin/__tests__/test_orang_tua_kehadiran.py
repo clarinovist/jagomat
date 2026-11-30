@@ -8,6 +8,7 @@ bukan asersi di dalam pembaca yang dilempar (asersi akan ikut tertelan).
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 import urllib.error
 import urllib.parse
@@ -92,7 +93,7 @@ def _seksi(html, id_):
 
 
 def _item(seksi):
-    return seksi.split("<li>")[1:]
+    return re.split(r"<li(?: [^>]*)?>", seksi)[1:]
 
 
 def _kehadiran(*baris):

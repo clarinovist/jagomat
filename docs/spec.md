@@ -256,8 +256,9 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
   PIN (4 angka) sampai PIN benar; tirai terbuka 30 menit per sesi (hilang saat keluar), salah 5x/15 menit = "Coba lagi beberapa menit lagi."
   Pasang/ganti/hapus PIN hanya saat tirai terbuka atau belum ada PIN (hapus wajib centang konfirmasi). Nomor WhatsApp, kunci, malrule,
   kode diagnosis, dan pembahasan tidak pernah tampil; nomor hanya bisa diubah lewat tim. PIN tirai bukan batas keamanan data.
-  Tampilan gaya landing page (24 Nov 2026, presentasi saja): urutan blok = banner "berakhir N hari lagi" (bila ada), hero teal "Halo,
-  Ayah/Bunda" + nama anak (tiga angka hari latihan/soal dikerjakan/persen tepat hanya saat Latihan Harian aktif; tanpa chip kelas karena
+  Tampilan gaya landing page (24 Nov 2026, presentasi saja): urutan blok = banner "berakhir N hari lagi" (bila ada), sapaan "Halo,
+  Ayah/Bunda" + nama anak di pita teal muda dengan maskot (30 Nov 2026, sinkron mockup; tiga angka hari latihan/soal dikerjakan/persen tepat
+  pindah jadi ubin di kartu Latihan Harian, hanya saat Latihan Harian aktif; tanpa chip kelas karena
   kelas anak tidak ada di data halaman), hasil cek (cincin skor yang sudah ada; tanpa batang per bagian karena data hanya memuat skor,
   kategori, dan daftar topik), Latihan Harian (titik hari), kartu langganan, laporan Guru (kosong = kartu sabar), kartu Peta Kemampuan, lalu PIN
   dilipat dalam `<details>` (terbuka otomatis bila ada pesan PIN). Kartu langganan punya enam keadaan berlencana teks: belum berlangganan

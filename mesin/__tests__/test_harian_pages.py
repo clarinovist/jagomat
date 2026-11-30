@@ -246,7 +246,7 @@ def test_blok_orang_tua_angka_dan_kosong():
     hari = tuple(("2027-01-%02d" % (9 + i), i in (1, 5)) for i in range(7))
     isi = _teks(P.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9)).encode())
 
-    assert "Kelas 5" in isi and "2</b> dari 7" in P.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9)) \
+    assert "Kelas 5" in isi and "<b>2/7</b>hari latihan" in P.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9)) \
         and "12" in isi and "75%" in isi
     kosong = _teks(P.blok_orang_tua(hs.RingkasanHarian(None, hari, 0, 0)).encode())
     assert "Belum ada Latihan Harian" in kosong and "%" not in kosong

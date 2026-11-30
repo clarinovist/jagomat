@@ -20,7 +20,6 @@ import format_tanggal
 import guru_pertemuan_aturan as aturan
 import guru_tugas_aturan
 import harian_langganan_pages
-import harian_pages
 import kelas_pages
 import laporan_perkembangan
 import orang_tua_kartu_les as kartu_les
@@ -38,6 +37,7 @@ import peta_laporan_ortu_pages
 from funnel_style import GAYA_FUNNEL
 from murid_shell import PANAH_KEMBALI, aksi_topbar, bungkus_murid, kepala_murid, topbar_murid
 from orang_tua_style import GAYA_ORTU, RUTE
+from orang_tua_style_mockup import GAYA_ORTU_MOCKUP
 from parent_report_page import GAYA_LO
 from peta_style_laporan_v2 import GAYA_PETA_V2
 from peta_style_laporan_v3 import GAYA_PETA_V3
@@ -93,7 +93,13 @@ COPY_PESANAN_TERBIT = "Pembayaran diterima. Laporan Peta Kemampuan sudah tersedi
 COPY_PESANAN_DISIAPKAN = "Pembayaran diterima. Laporan sedang disiapkan."
 COPY_PESANAN_LIHAT_DEPOSIT = "Lihat potongan & rincian pesanan"
 COPY_KEHADIRAN_JUDUL = "Kehadiran dan jurnal"
+COPY_URUTAN_JUDUL = "Urutan belajar %s"
+COPY_URUTAN_PERTAMA = "Fokus pertama"
+COPY_URUTAN_BERIKUTNYA = "Berikutnya"
+COPY_URUTAN_LAPORAN = "Buka laporan Peta Kemampuan"
+BATAS_URUTAN = 6
 COPY_TUGAS_JUDUL = "Tugas dari Guru"
+COPY_TUGAS_HITUNG = "%d dari %d selesai"
 COPY_TENGGAT = "Tenggat %s"
 COPY_LEWAT_TENGGAT = "Lewat tenggat"
 COPY_BELUM_DIKERJAKAN = "Belum dikerjakan"
@@ -158,7 +164,7 @@ def _kepala() -> str:
 
 def _dokumen(badan: str, ceria: bool = False) -> bytes:
     css = (gaya_stitch() + GAYA_FUNNEL + GAYA_LO + GAYA_ORTU + GAYA_PETA_V2 + GAYA_PETA_V3
-           + GAYA_PETA_V4 + (GAYA_CERIA if ceria else ""))
+           + GAYA_PETA_V4 + ((GAYA_CERIA + GAYA_ORTU_MOCKUP) if ceria else ""))
     topbar = topbar_murid(aksi_topbar("/murid", "Kembali", PANAH_KEMBALI))
     return (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
@@ -343,9 +349,11 @@ def _waktu_ramah(mulai_utc: str) -> str:
 
 
 def _baris_kehadiran(item: dict) -> str:
-    status = STATUS_HADIR_TAMPIL.get(item.get("hadir"), COPY_BELUM_DICATAT)
+    hadir = item.get("hadir")
+    status = STATUS_HADIR_TAMPIL.get(hadir, COPY_BELUM_DICATAT)
+    kelas = "ortu-ok-st" if hadir == "hadir" else ("ortu-belum-st" if hadir == "tidak_hadir" else "")
     topik = f"<p>{_e(COPY_TOPIK % item['topik'])}</p>" if item.get("topik") else ""
-    return f"<li><b>{_e(_waktu_ramah(item['mulai']))}</b><p>{_e(status)}</p>{topik}</li>"
+    return f'<li class="{kelas}"><b>{_e(_waktu_ramah(item["mulai"]))}</b><p>{_e(status)}</p>{topik}</li>'
 
 
 def _blok_kehadiran(riwayat: list) -> str:
@@ -353,27 +361,30 @@ def _blok_kehadiran(riwayat: list) -> str:
         return ""
     baris = "".join(_baris_kehadiran(item) for item in riwayat)
     return (f'<section class="ortu-kartu-st" id="ortu-kehadiran"><h2>{_e(COPY_KEHADIRAN_JUDUL)}</h2>'
-            f'<ul>{baris}</ul></section>')
+            f'<ul class="ortu-daftar-st ortu-daftar-hadir-st">{baris}</ul></section>')
 
 
 def _baris_tugas(item: dict) -> str:
     tenggat = (f"<p>{_e(COPY_TENGGAT % format_tanggal.tanggal_dari_teks(item['tenggat']))}</p>"
                if item.get("tenggat") else "")
     if item["selesai"]:
-        status, lewat = COPY_SELESAI % (item["benar"], item["total"]), ""
+        status, lewat, kelas = COPY_SELESAI % (item["benar"], item["total"]), "", "ortu-ok-st"
     else:
         status = COPY_BELUM_DIKERJAKAN
-        lewat = (f"<p>{_e(COPY_LEWAT_TENGGAT)}</p>"
-                 if item["status_tenggat"] == guru_tugas_aturan.TENGGAT_LEWAT else "")
-    return f"<li><b>{_e(item['topik'])}</b>{tenggat}{lewat}<p>{_e(status)}</p></li>"
+        terlewat = item["status_tenggat"] == guru_tugas_aturan.TENGGAT_LEWAT
+        lewat = f"<p>{_e(COPY_LEWAT_TENGGAT)}</p>" if terlewat else ""
+        kelas = "ortu-belum-st" if terlewat else ""
+    return f'<li class="{kelas}"><b>{_e(item["topik"])}</b>{tenggat}{lewat}<p>{_e(status)}</p></li>'
 
 
 def _blok_tugas(tugas: list) -> str:
     if not tugas:
         return ""
     baris = "".join(_baris_tugas(item) for item in tugas)
-    return (f'<section class="ortu-kartu-st" id="ortu-tugas"><h2>{_e(COPY_TUGAS_JUDUL)}</h2>'
-            f'<ul>{baris}</ul></section>')
+    selesai = sum(1 for item in tugas if item["selesai"])
+    chip = f'<span class="ortu-chip-st">{_e(COPY_TUGAS_HITUNG % (selesai, len(tugas)))}</span>'
+    return (f'<section class="ortu-kartu-st" id="ortu-tugas"><div class="ortu-kepala-k-st">'
+            f'<h2>{_e(COPY_TUGAS_JUDUL)}</h2>{chip}</div><ul class="ortu-daftar-st ortu-daftar-tugas-st">{baris}</ul></section>')
 
 
 def _blok_guru(guru) -> str:
@@ -389,6 +400,25 @@ def _blok_harian(ringkas, xp=None) -> str:
         return ""
     import harian_pages
     return harian_pages.blok_orang_tua(ringkas, xp)
+
+
+def _blok_urutan(peta, nama_anak: str) -> str:
+    """Urutan materi dari laporan Peta terbit (mockup 30 Nov 2026): nomor bulat, materi pertama ditandai "Fokus pertama".
+
+    Hanya memakai `perlu_dilatih` dari laporan Peta yang sudah ada; tanpa laporan Peta, kartu tidak tampil. Tidak
+    menyebut "sedang dilatih": app tidak punya data materi yang sedang dikerjakan guru.
+    """
+    urutan = kartu_peta.fokus(peta)[:BATAS_URUTAN]
+    if not urutan:
+        return ""
+    baris = "".join(
+        f'<li><span class="ortu-nomor-st">{nomor}</span><span>{_e(materi)}</span>'
+        f'<span class="ortu-chip-st{" ortu-chip-biru-st" if nomor == 1 else ""}">'
+        f'{_e(COPY_URUTAN_PERTAMA if nomor == 1 else COPY_URUTAN_BERIKUTNYA)}</span></li>'
+        for nomor, materi in enumerate(urutan, 1))
+    judul = COPY_URUTAN_JUDUL % (nama_anak or "anak")
+    return (f'<section class="ortu-kartu-st" id="ortu-urutan"><h2>{_e(judul)}</h2><ol class="ortu-urut-st">{baris}</ol>'
+            f'<a class="ortu-tautan-panah-st" href="#{peta_laporan_ortu_pages.ID_BLOK}">{_e(COPY_URUTAN_LAPORAN)} &rarr;</a></section>')
 
 
 def _form_atur(ada_pin: bool) -> str:
@@ -417,21 +447,17 @@ def _blok_pin(ada_pin: bool, terbuka: bool = False) -> str:
             f'<div class="ortu-pin-isi-st"><p>{_e(status)}</p>{forms}</div></details>')
 
 
-def _tiga_angka(ringkas) -> str:
-    """Hari latihan (dari 7), soal dikerjakan, persen tepat; semuanya dari `RingkasanHarian`, tanpa angka lain."""
-    butir = ((f"{ringkas.jumlah_hari}/{len(C.HARI_PEKAN)}", "hari latihan"),
-             (str(ringkas.soal_dikerjakan), "soal dikerjakan"), (harian_pages.teks_persen_tepat(ringkas), "tepat"))
-    isi = "".join(f"<li><b>{_e(angka)}</b>{_e(nama)}</li>" for angka, nama in butir)
-    return f'<ul class="ortu-tiga-st">{isi}</ul>'
+def _hero_ringkasan(nama_anak: str, kode: Optional[str] = None) -> str:
+    """Sapaan "Halo, Ayah/Bunda" di pita teal muda dengan maskot (mockup 30 Nov 2026) + nama anak (+ kode murid bila ada).
 
-
-def _hero_ringkasan(nama_anak: str, harian, kode: Optional[str] = None) -> str:
-    """Hero teal "Halo, Ayah/Bunda" + nama anak (+ kode murid bila ada); tiga angka hanya saat Latihan Harian aktif."""
+    Tiga angka Latihan Harian tidak lagi di sini: mereka tampil sebagai ubin di kartu Latihan Harian (`harian_pages`).
+    """
     ringkasan = COPY_RINGKASAN_ANAK % nama_anak if nama_anak else COPY_RINGKASAN_UMUM
     kode_html = f'<p class="ortu-kode-murid-st">Kode murid: <strong>{_e(kode)}</strong></p>' if kode else ""
     isi = (f'<p class="ceria-alis-hero">{_e(COPY_ALIS)}</p>'
            f'<h1 id="judul-ortu" class="ortu-judul-hero-st">{_e(COPY_SAPAAN)}</h1><p>{_e(ringkasan)}</p>{kode_html}')
-    return C.hero(isi + (_tiga_angka(harian) if harian is not None else ""))
+    maskot = brand.maskot("menyapa", 96, kelas="ortu-sapa-maskot-st")
+    return f'<div class="ortu-sapa-st">{maskot}{C.hero(isi)}</div>'
 
 
 def _kode_di_peta(data) -> str:
@@ -490,7 +516,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak)
         + harian_langganan_pages.banner_tagihan(data.langganan)
         + banner_paket
-        + _hero_ringkasan(data.nama_anak, data.harian, getattr(data, "kode_murid", None))
+        + _hero_ringkasan(data.nama_anak, getattr(data, "kode_murid", None))
         + bagian_les
         + _kartu_ganti_paket(getattr(data, "ganti_paket", None))
         + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak, getattr(data, "kode_murid", None))
@@ -502,6 +528,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + _kode_di_peta(data)
         + peta_laporan_ortu_pages.blok_peta(data.peta)
         + _blok_harian(data.harian, getattr(data, "xp", None))
+        + _blok_urutan(data.peta, data.nama_anak)
         + harian_langganan_pages.kartu_orang_tua(data.langganan) + _kartu_kelas_ortu(data, tautan_paket)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan)
         + _blok_guru(guru) + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)

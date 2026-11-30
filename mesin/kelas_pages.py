@@ -522,6 +522,8 @@ def banner_orang_tua(masa: Sequence[km.MasaPaket], nama_anak: str) -> str:
 
 _NAMA_HARI = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 _BULAN_PENDEK = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+_KEADAAN_TAGIHAN = {k.STATUS_BELUM_BAYAR: "belum", k.STATUS_MENUNGGU: "periksa", k.STATUS_DITOLAK: "tolak",
+                    k.STATUS_AKTIF: "lunas"}
 _COPY_STATUS_TAGIHAN = {k.STATUS_BELUM_BAYAR: ("kuning", "Belum dibayar"),
                         k.STATUS_MENUNGGU: ("kuning", "Bukti diperiksa"),
                         k.STATUS_DITOLAK: ("koral", "Perlu unggah ulang"),
@@ -594,13 +596,14 @@ def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str)
     elif tagihan.status == k.STATUS_MENUNGGU:
         aksi = f'<a class="ortu-tombol-st ortu-tombol-pinggir-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">{_e(COPY_TAGIHAN_LIHAT)}</a>'
     elif tagihan.status == k.STATUS_DITOLAK:
-        aksi = (f'<a class="ortu-tombol-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">'
+        aksi = (f'<a class="ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">'
                 f'{_e(COPY_TOMBOL_UNGGAH_ULANG)}</a>')
     else:
-        aksi = (f'<a class="ortu-tombol-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">'
+        aksi = (f'<a class="ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">'
                 f'{_e(COPY_TAGIHAN_BAYAR % tagihan.nomor_paket)}</a>')
     admin = _tautan_admin(nomor_wa) if tagihan.status in (k.STATUS_BELUM_BAYAR, k.STATUS_DITOLAK) else ""
-    return (f'<article class="ortu-tagihan-kartu-st">'
+    keadaan = _KEADAAN_TAGIHAN.get(tagihan.status, "belum")
+    return (f'<article class="ortu-tagihan-kartu-st" data-keadaan="{keadaan}">'
             f'<div class="ortu-tagihan-kepala-st"><h2>{_e(COPY_TAGIHAN_JUDUL % tagihan.nomor_paket)}</h2>'
             f'{C.lencana(lencana, nada)}</div>'
             f'<p class="ortu-tagihan-rinci-st">{_e(rinci)}</p>'

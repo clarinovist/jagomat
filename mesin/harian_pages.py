@@ -325,18 +325,24 @@ def teks_persen_tepat(ringkas: hs.RingkasanHarian) -> str:
     return "-" if ringkas.persen_benar is None else "%d%%" % ringkas.persen_benar
 
 
+def _ubin_orang_tua(ringkas: hs.RingkasanHarian) -> str:
+    """Tiga ubin angka (mockup 30 Nov 2026): hari latihan dari 7, soal dikerjakan, persen tepat; dari `RingkasanHarian` saja."""
+    butir = ((f"{ringkas.jumlah_hari}/{len(C.HARI_PEKAN)}", "hari latihan"),
+             (str(ringkas.soal_dikerjakan), "soal dikerjakan"), (teks_persen_tepat(ringkas), "tepat"))
+    isi = "".join(f"<li><b>{_e(angka)}</b>{_e(nama)}</li>" for angka, nama in butir)
+    return f'<ul class="ortu-ubin-st">{isi}</ul>'
+
+
 def blok_orang_tua(ringkas: hs.RingkasanHarian, xp=None) -> str:
-    """Kartu ringkasan halaman orang tua: kelas terakhir, hari latihan 7 hari terakhir, soal dikerjakan, persen benar.
+    """Kartu ringkasan halaman orang tua: kelas terakhir, tiga ubin angka, dan titik 7 hari terakhir.
 
     CSS komponen ceria (titik hari) dimuat oleh halaman pemanggil lewat `playful_style.GAYA_CERIA`.
     """
     if ringkas.tingkat_terakhir is None and ringkas.soal_dikerjakan == 0:
         isi = "<p>Belum ada Latihan Harian.</p>"
     else:
-        isi = (f'<p>Terakhir berlatih: <b>{_e(_judul_tingkat(ringkas.tingkat_terakhir or ""))}</b></p>'
-               f'{C.titik_hari(_indeks_hari(ringkas.hari), latar="krem")}'
-               f'<p>Hari latihan dalam 7 hari terakhir: <b>{ringkas.jumlah_hari}</b> dari {len(C.HARI_PEKAN)}</p>'
-               f'<p>Soal dikerjakan: <b>{ringkas.soal_dikerjakan}</b> · Persen tepat: <b>{teks_persen_tepat(ringkas)}</b></p>')
+        isi = (f'<p class="ortu-kecil-st">Terakhir berlatih: <b>{_e(_judul_tingkat(ringkas.tingkat_terakhir or ""))}</b></p>'
+               f'{C.titik_hari(_indeks_hari(ringkas.hari), latar="krem")}')
     import xp_level
-    return (f'<section class="ortu-kartu-st" id="ortu-harian"><h2>{COPY_JUDUL}</h2>{isi}'
+    return (f'<section class="ortu-kartu-st" id="ortu-harian"><h2>{COPY_JUDUL}</h2>{isi}{_ubin_orang_tua(ringkas)}'
             f'{xp_level.baris_orang_tua(xp)}</section>')
