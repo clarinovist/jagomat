@@ -104,7 +104,7 @@ def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, 
     hasil = []
     for guru, nama in sorted(guru_map.items(), key=lambda x: x[1].casefold()):
         total, terisi = kapasitas.menit_pekan(peta, guru, senin)
-        blok = peta.blok.get(guru)
+        blok = kapasitas.blok_pada(peta, guru, senin)
         teks = "Belum ada jadwal tetap" if blok is None else tp.ringkas_blok(aturan.kanonik(blok))
         token = None if penangan is None else _token(penangan, principal, AKSI_KELAS, {"target_id": guru})
         hasil.append({"guru": guru, "nama": nama, "total": total, "terisi": terisi, "blok_teks": teks,

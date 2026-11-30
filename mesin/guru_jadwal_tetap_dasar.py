@@ -13,13 +13,13 @@ import os
 import sqlite3
 import stat
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 import auth
 import guru_pertemuan_aturan as pertemuan
-from guru_jadwal_tetap_bentuk import NAMA_BERKAS, TABEL_SKEMA, VERSI_SKEMA
+from guru_jadwal_tetap_bentuk import NAMA_BERKAS, TABEL_MULAI, TABEL_SKEMA, VERSI_SKEMA
 
 _log = logging.getLogger(__name__)
 
@@ -97,6 +97,21 @@ _DDL_TRIGGER = tuple(
 )
 DDL_SKEMA = (_DDL_USULAN, _DDL_PUTUSAN) + _DDL_INDEKS + _DDL_TRIGGER
 
+# Tanggal mulai berlaku usulan guru (F3, K1 Pemilik 30 Nov 2026). ADITIF seperti `jadwal_private_dasar.DDL_TAMBAHAN`:
+# dipasang IF NOT EXISTS di setiap transaksi tulis, user_version TIDAK naik (berkas lama tetap sah, validator backup
+# cukup subset, image lama mengabaikannya). Usulan tanpa baris = berlaku sejak diputus. Pembaca mode=ro mentoleransi
+# tabel yang belum ada.
+_DDL_MULAI = (
+    f"CREATE TABLE IF NOT EXISTS {TABEL_MULAI} (\n"
+    "  usulan_id INTEGER PRIMARY KEY REFERENCES tetap_usulan(id),\n"
+    "  mulai TEXT NOT NULL CHECK(mulai GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')\n"
+    ")",
+) + tuple(
+    f"CREATE TRIGGER IF NOT EXISTS {TABEL_MULAI}_tolak_{kata} BEFORE {aksi} ON {TABEL_MULAI} "
+    f"BEGIN SELECT RAISE(ABORT, '{_PESAN_TOLAK_UBAH}'); END"
+    for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
+)
+
 # Menunggu = usulan guru TERAKHIR, belum berputusan, dan lebih baru dari aktif. Usulan guru yang lebih lama dari
 # usulan terakhir itu sudah tergantikan dan tidak pernah muncul lagi, walau penggantinya ditolak.
 _SQL_MENUNGGU = (
@@ -126,6 +141,10 @@ _SQL_RIWAYAT = (
     "WHERE u.guru_akun = ? ORDER BY u.id DESC LIMIT ?"
 )
 _SQL_DAFTAR_GURU = "SELECT DISTINCT guru_akun FROM tetap_usulan ORDER BY guru_akun"
+_SQL_VERSI = (
+    "SELECT u.id, u.blok FROM tetap_putusan AS p JOIN tetap_usulan AS u ON u.id = p.usulan_id "
+    "WHERE u.guru_akun = ? AND p.putusan = 'setuju' ORDER BY p.id"
+)
 _KOLOM_AKTIF = ("usulan_id", "blok", "asal", "oleh", "dibuat", "diputus")
 _KOLOM_MENUNGGU = ("usulan_id", "blok", "dibuat")
 _KOLOM_RIWAYAT = ("usulan_id", "blok", "asal", "oleh", "dibuat", "putusan", "diputus_oleh", "diputus")
@@ -183,10 +202,23 @@ def _periksa_blok(blok) -> None:
         raise ValueError("Blok jadwal tetap tidak sah.")
 
 
-def _periksa_usul(guru_akun, blok, dibuat) -> None:
+def _periksa_mulai(mulai) -> None:
+    """None (berlaku sejak diputus) atau tanggal `YYYY-MM-DD` yang sah. Aturan Senin/H+7 dicek lapisan atas."""
+    if mulai is None:
+        return
+    try:
+        sah = type(mulai) is str and len(mulai) == 10 and date.fromisoformat(mulai).isoformat() == mulai
+    except ValueError:
+        sah = False
+    if not sah:
+        raise ValueError("Tanggal mulai jadwal tetap tidak sah.")
+
+
+def _periksa_usul(guru_akun, blok, dibuat, mulai=None) -> None:
     _periksa_guru(guru_akun)
     _periksa_blok(blok)
     _periksa_waktu(dibuat)
+    _periksa_mulai(mulai)
 
 
 def _periksa_putus(usulan_id, putusan, admin_akun, dibuat) -> None:
@@ -282,6 +314,8 @@ def _tulis(tujuan: Path, kerja: Callable[[sqlite3.Connection], object]):
         with closing(sqlite3.connect(str(tujuan), timeout=TIMEOUT_DETIK)) as kon, kon:
             kon.execute("BEGIN IMMEDIATE")
             _pastikan_skema(kon)
+            for ddl in _DDL_MULAI:
+                kon.execute(ddl)
             return kerja(kon)
     except (OSError, sqlite3.Error) as err:
         raise GalatTetap(KIND_UMUM, _PESAN_TULIS) from err
@@ -320,14 +354,17 @@ def _periksa_batas(kon, guru_akun: str, dibuat: str) -> None:
         raise GalatTetap(KIND_BATAS, _PESAN_BATAS)
 
 
-def _usul_kon(kon, guru_akun: str, blok: str, dibuat: str) -> bool:
+def _usul_kon(kon, guru_akun: str, blok: str, dibuat: str, mulai: Optional[str]) -> bool:
     _periksa_batas(kon, guru_akun, dibuat)
     aktif = _aktif_kon(kon, guru_akun)
     menunggu = _menunggu_kon(kon, guru_akun, aktif)
-    acuan = menunggu if menunggu is not None else aktif
-    if acuan is not None and acuan["blok"] == blok:
+    if menunggu is not None and menunggu["blok"] == blok and menunggu["mulai"] == mulai:
         return False
-    _sisipkan_usulan(kon, guru_akun, blok, ASAL_GURU, guru_akun, dibuat)
+    if menunggu is None and aktif is not None and aktif["blok"] == blok:
+        return False
+    usulan_id = _sisipkan_usulan(kon, guru_akun, blok, ASAL_GURU, guru_akun, dibuat)
+    if mulai is not None:
+        kon.execute(f"INSERT INTO {TABEL_MULAI} (usulan_id, mulai) VALUES (?, ?)", (usulan_id, mulai))
     return True
 
 
@@ -369,9 +406,25 @@ def _aktif_kon(kon, guru_akun: str) -> Optional[dict]:
     return None if baris is None else dict(zip(_KOLOM_AKTIF, baris))
 
 
+def _ada_tabel_mulai(kon) -> bool:
+    sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
+    return kon.execute(sql, (TABEL_MULAI,)).fetchone() is not None
+
+
+def _mulai_kon(kon, usulan_id: int) -> Optional[str]:
+    """Tanggal mulai usulan; None bila tanpa baris atau tabel belum ada (berkas lama, baca mode=ro)."""
+    if not _ada_tabel_mulai(kon):
+        return None
+    baris = kon.execute(f"SELECT mulai FROM {TABEL_MULAI} WHERE usulan_id = ?", (usulan_id,)).fetchone()
+    return None if baris is None else baris[0]
+
+
 def _menunggu_kon(kon, guru_akun: str, aktif: Optional[dict]) -> Optional[dict]:
     baris = kon.execute(_SQL_MENUNGGU, (guru_akun, _id_aktif(aktif))).fetchone()
-    return None if baris is None else dict(zip(_KOLOM_MENUNGGU, baris))
+    if baris is None:
+        return None
+    hasil = dict(zip(_KOLOM_MENUNGGU, baris))
+    return {**hasil, "mulai": _mulai_kon(kon, hasil["usulan_id"])}
 
 
 def _menunggu_terkini(kon, guru_akun: str) -> Optional[dict]:
@@ -393,7 +446,15 @@ def _ditolak_terakhir_kon(kon, guru_akun: str) -> Optional[dict]:
 
 
 def _riwayat_kon(kon, guru_akun: str, batas: int) -> List[dict]:
-    return [dict(zip(_KOLOM_RIWAYAT, baris)) for baris in kon.execute(_SQL_RIWAYAT, (guru_akun, batas)).fetchall()]
+    hasil = [dict(zip(_KOLOM_RIWAYAT, baris)) for baris in kon.execute(_SQL_RIWAYAT, (guru_akun, batas)).fetchall()]
+    return [{**baris, "mulai": _mulai_kon(kon, baris["usulan_id"])} for baris in hasil]
+
+
+def _versi_kon(kon, guru_akun: str) -> Optional[List[dict]]:
+    """Usulan berputusan 'setuju' urut putusan: {usulan_id, blok, mulai}. None bila belum ada sama sekali."""
+    hasil = [{"usulan_id": usulan_id, "blok": blok, "mulai": _mulai_kon(kon, usulan_id)}
+             for usulan_id, blok in kon.execute(_SQL_VERSI, (guru_akun,)).fetchall()]
+    return hasil or None
 
 
 def _peta_per_guru(kon, pilih: Callable[[object, str], Optional[dict]]) -> Dict[str, dict]:
@@ -408,13 +469,14 @@ def _peta_per_guru(kon, pilih: Callable[[object, str], Optional[dict]]) -> Dict[
 
 # --- API tulis --------------------------------------------------------------------------
 
-def usul(*, guru_akun: str, blok: str, dibuat: str, path=None) -> bool:
+def usul(*, guru_akun: str, blok: str, dibuat: str, mulai: Optional[str] = None, path=None) -> bool:
     """Usulan jadwal dari guru. True bila baris baru ditulis; no-op (False) bila identik dengan acuannya.
 
-    Acuannya menunggu bila ada, selain itu aktif.
+    Acuannya menunggu bila ada (blok dan tanggal mulai sama), selain itu putusan setuju terakhir (blok sama).
+    `mulai` = tanggal WIB `YYYY-MM-DD` mulai berlaku bila disetujui; None = berlaku sejak diputus.
     """
-    _periksa_usul(guru_akun, blok, dibuat)
-    return _tulis(_path_db(path), lambda kon: _usul_kon(kon, guru_akun, blok, dibuat))
+    _periksa_usul(guru_akun, blok, dibuat, mulai)
+    return _tulis(_path_db(path), lambda kon: _usul_kon(kon, guru_akun, blok, dibuat, mulai))
 
 
 def tetapkan_admin(*, guru_akun: str, blok: str, admin_akun: str, dibuat: str, path=None) -> bool:
@@ -486,6 +548,20 @@ def aktif_semua(*, path=None) -> Dict[str, dict]:
 def menunggu_semua(*, path=None) -> Dict[str, dict]:
     """Peta guru_akun -> isi `menunggu` untuk guru yang punya usulan menunggu."""
     return _baca_berkas(_path_db(path), {}, lambda kon: _peta_per_guru(kon, _menunggu_terkini))
+
+
+def versi(guru_akun: str, *, path=None) -> Optional[List[dict]]:
+    """Semua jadwal yang pernah disetujui, urut putusan: [{usulan_id, blok, mulai}]; None bila belum pernah ada.
+
+    Jadwal yang berlaku pada suatu tanggal dihitung `aturan.berlaku_pada(aturan.linimasa(...), tanggal)`.
+    """
+    _periksa_guru(guru_akun)
+    return _baca_berkas(_path_db(path), None, lambda kon: _versi_kon(kon, guru_akun))
+
+
+def versi_semua(*, path=None) -> Dict[str, List[dict]]:
+    """Peta guru_akun -> isi `versi` untuk guru yang pernah punya jadwal disetujui."""
+    return _baca_berkas(_path_db(path), {}, lambda kon: _peta_per_guru(kon, _versi_kon))
 
 
 def riwayat(guru_akun: str, *, batas: int = BATAS_RIWAYAT_BAWAAN, path=None) -> List[dict]:

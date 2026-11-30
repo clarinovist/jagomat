@@ -6,6 +6,9 @@ Masukan sudah dibaca pemanggil (`kapasitas_baca`):
   aktif yang punya jadwal tetap yang menjadi kandidat; guru tanpa jadwal tetap tidak pernah dihitung kosong.
 - `sesi`: (guru, mulai UTC baku, menit) pertemuan aktif (tidak dibatalkan), guru efektif (pengganti bila ada).
 - `izin`: (guru, tanggal WIB) seharian; guru izin tidak kosong di tanggal itu.
+- `versi` (opsional, F3 tanggal mulai berlaku): guru -> linimasa `aturan.linimasa`. Bila ada, blok guru pada suatu
+  tanggal = `aturan.berlaku_pada` (perubahan yang disetujui berlaku sejak Senin mulainya); `blok` tinggal penanda guru
+  berjadwal. Tanpa `versi`, `blok` berlaku untuk semua tanggal (perilaku lama).
 
 Kosong pada [mulai, mulai+menit) = tidak izin di tanggal WIB-nya, seluruh rentang di dalam SATU blok (aturan sama dengan
 `guru_jadwal_tetap_aturan.luar_jam`), dan tidak beririsan dengan sesi guru itu (bersentuhan tepat bukan irisan).
@@ -14,7 +17,7 @@ Hari pola Private memakai 0=Senin..5=Sabtu (`date.weekday()`); jadwal tetap mema
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Tuple
 
@@ -32,6 +35,7 @@ class Peta:
     blok: Mapping[str, tuple]
     sesi: Mapping[str, Tuple[_Interval, ...]]
     izin: FrozenSet[Tuple[str, date]]
+    versi: Mapping[str, tuple] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -68,7 +72,7 @@ def ke_baku_wib(tanggal: date, menit_hari: int) -> str:
 
 
 def bangun(blok: Mapping[str, tuple], sesi: Iterable[Tuple[str, str, int]],
-           izin: Iterable[Tuple[str, date]] = ()) -> Peta:
+           izin: Iterable[Tuple[str, date]] = (), versi: Optional[Mapping[str, tuple]] = None) -> Peta:
     """Peta dari bacaan mentah. Blok divalidasi ulang (teks rusak sudah disaring pemanggil); sesi diurutkan per guru."""
     per_guru: Dict[str, List[_Interval]] = {}
     for guru, mulai, menit in sesi:
@@ -79,7 +83,16 @@ def bangun(blok: Mapping[str, tuple], sesi: Iterable[Tuple[str, str, int]],
         blok={g: tuple(sorted(b)) for g, b in blok.items()},
         sesi={g: tuple(sorted(v)) for g, v in per_guru.items()},
         izin=frozenset(izin),
+        versi={g: tuple((m, tuple(sorted(b))) for m, b in lini) for g, lini in (versi or {}).items()},
     )
+
+
+def blok_pada(peta: Peta, guru: str, tanggal: date) -> Optional[tuple]:
+    """Blok jadwal tetap guru yang berlaku pada tanggal WIB itu; None = belum/tidak berjadwal di tanggal itu."""
+    lini = peta.versi.get(guru)
+    if lini is not None:
+        return aturan.berlaku_pada(lini, tanggal)
+    return peta.blok.get(guru)
 
 
 def _beririsan(a: _Interval, b: _Interval) -> bool:
@@ -91,10 +104,11 @@ def _sibuk(peta: Peta, guru: str, rentang: _Interval) -> bool:
 
 
 def kosong(peta: Peta, guru: str, mulai_baku: str, menit: int) -> bool:
-    blok = peta.blok.get(guru)
+    tanggal = jd.tanggal_wib(mulai_baku)
+    blok = blok_pada(peta, guru, tanggal)
     if blok is None:
         return False
-    if (guru, jd.tanggal_wib(mulai_baku)) in peta.izin:
+    if (guru, tanggal) in peta.izin:
         return False
     if aturan.luar_jam(blok, mulai_baku, menit):
         return False
@@ -123,9 +137,11 @@ def _irisan_menit(a: _Interval, b: _Interval) -> int:
 
 def _blok_tanggal(peta: Peta, guru: str, senin: date) -> List[Tuple[date, _Interval]]:
     hasil = []
-    for hari, mulai, selesai in peta.blok.get(guru, ()):
-        tanggal = senin + timedelta(days=hari - 1)
-        hasil.append((tanggal, (_wib_ke_utc(tanggal, mulai), _wib_ke_utc(tanggal, selesai))))
+    for tambah in range(HARI_PEKAN):
+        tanggal = senin + timedelta(days=tambah)
+        for hari, mulai, selesai in blok_pada(peta, guru, tanggal) or ():
+            if hari == tanggal.isoweekday():
+                hasil.append((tanggal, (_wib_ke_utc(tanggal, mulai), _wib_ke_utc(tanggal, selesai))))
     return hasil
 
 
@@ -167,7 +183,7 @@ def ruas_hari(peta: Peta, guru: str, tanggal: date) -> List[Tuple[int, int, str]
         m1 = int((akhir - nol).total_seconds() // 60)
         if m1 > 0 and m0 < aturan.MENIT_SEHARI:
             sesi_hari.append((max(0, m0), min(aturan.MENIT_SEHARI, m1)))
-    blok_hari = [(m, s) for h, m, s in peta.blok.get(guru, ()) if h == hari]
+    blok_hari = [(m, s) for h, m, s in blok_pada(peta, guru, tanggal) or () if h == hari]
     izin = (guru, tanggal) in peta.izin
     hasil: List[Tuple[int, int, str]] = []
     for m, s in blok_hari:
@@ -193,7 +209,8 @@ def ruas_hari(peta: Peta, guru: str, tanggal: date) -> List[Tuple[int, int, str]
 def awal_sel(peta: Peta, menit: int = MENIT_SESI_BAWAAN) -> Tuple[int, ...]:
     """Menit mulai (WIB, kelipatan 30) yang muat sesi `menit` di dalam setidaknya satu blok guru mana pun."""
     hasil = set()
-    for blok in peta.blok.values():
+    semua = list(peta.blok.values()) + [b for lini in peta.versi.values() for _m, b in lini]
+    for blok in semua:
         for _hari, mulai, selesai in blok:
             hasil.update(range(mulai, selesai - menit + 1, LANGKAH_MENIT))
     return tuple(sorted(hasil))
@@ -208,7 +225,7 @@ def sel(peta: Peta, tanggal: date, mulai_menit: int, menit: int = MENIT_SESI_BAW
     baku = ke_baku_wib(tanggal, mulai_menit)
     kosong_, terisi = [], []
     for guru in sorted(peta.blok):
-        if not _blok_mencakup(peta.blok[guru], hari, mulai_menit, menit):
+        if not _blok_mencakup(blok_pada(peta, guru, tanggal) or (), hari, mulai_menit, menit):
             continue
         (kosong_ if kosong(peta, guru, baku, menit) else terisi).append(guru)
     return Sel(tuple(kosong_), tuple(terisi))

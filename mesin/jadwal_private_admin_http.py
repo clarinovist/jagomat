@@ -111,7 +111,7 @@ def _slot_luar_jam(slot) -> frozenset:
 
     Jadwal tetap tiap guru dibaca sekali per permintaan.
     """
-    blok_per_guru = {guru: tetap.blok_aktif(guru) for guru in {s.guru_id for s in slot}}
+    blok_per_guru = {guru: tetap.linimasa_aktif(guru) for guru in {s.guru_id for s in slot}}
     return frozenset(s.slot_id for s in slot
                      if s.status != ui.STATUS_DIBATALKAN
                      and tetap.slot_luar_jam_dengan_blok(blok_per_guru[s.guru_id], s.mulai))
