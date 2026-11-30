@@ -66,12 +66,15 @@ def nilai_paket_selesai(kon_belajar, akun_id: str, siswa_id: int, kini: str) -> 
         return None
     nilai = pk.nilai_dan_beri(kon_belajar, siswa_id, paket, tab.tugas_anak(kon_belajar, siswa_id), kini)
     topik = list(dict.fromkeys(t["topik"] for t in paket["titik"] if t["topik"]))
-    return {**nilai, "order_id": paket["order_id"], "topik": topik}
+    sesi_topik = [[t["ke"], t["topik_id"]] for t in paket["titik"] if t.get("topik_id")]
+    return {**nilai, "order_id": paket["order_id"], "topik": topik, "sesi_topik": sesi_topik}
 
 
 def ringkas_paket(nilai: dict) -> dict:
-    """Snapshot ringkasan paket untuk cek ulang (tanpa id): hadir, tugas, bintang, lencana, topik jurnal."""
-    return {k: nilai[k] for k in ("hadir", "jumlah", "tugas", "tugas_terkirim", "bintang", "lencana", "topik")}
+    """Snapshot ringkasan paket untuk cek ulang (tanpa id anak/order): hadir, tugas, bintang, lencana, topik jurnal, dan
+    `sesi_topik` ([nomor pertemuan, id topik jurnal]) untuk "Dilatih di sesi N–M" Laporan Perkembangan."""
+    return {k: nilai[k] for k in ("hadir", "jumlah", "tugas", "tugas_terkirim", "bintang", "lencana", "topik",
+                                  "sesi_topik")}
 
 
 def halaman(kon_belajar, akun_id: str, siswa_id: int, kini: str, *, cek_ulang_href: Optional[str] = None,

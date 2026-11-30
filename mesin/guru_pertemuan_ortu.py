@@ -71,20 +71,29 @@ def _pertemuan_berlangsung(kon, penempatan: dict, kini: str, batas: int) -> list
     return kon.execute(_SQL_BERLANGSUNG_ORDER, (penempatan["order_id"], kini, dibuat, batas)).fetchall()
 
 
-def _keadaan_anak(id_awal: str, ke: int, mulai: str, order_id: str,
-                  path_catatan) -> Tuple[Optional[str], Optional[str]]:
-    """(status anak, topik berlabel) untuk satu pertemuan. (None, None) bila catatan tak bisa dibaca.
+def _keadaan_mentah(id_awal: str, ke: int, mulai: str, order_id: str,
+                    path_catatan) -> Tuple[Optional[str], Optional[str]]:
+    """(status anak, id topik mentah) untuk satu pertemuan. (None, None) bila catatan tak bisa dibaca.
 
     Hanya `order_id` anak yang diambil dari keadaan; anggota lain tidak pernah keluar dari fungsi ini.
     """
     try:
         keadaan = catatan.terkini(aturan.kunci_pertemuan(id_awal, ke), mulai, path=path_catatan)
-        topik = keadaan["topik"]
-        label = None if topik is None else aturan.label_topik(topik)
-        return keadaan["hadir"].get(order_id), label
+        return keadaan["hadir"].get(order_id), keadaan["topik"]
     except (catatan.GalatCatatan, ValueError):
         _log.warning("catatan pertemuan tidak terbaca untuk riwayat orang tua; item ditampilkan kosong")
         return None, None
+
+
+def _label(topik: Optional[str]) -> Optional[str]:
+    return None if topik is None else aturan.label_topik(topik)
+
+
+def _keadaan_anak(id_awal: str, ke: int, mulai: str, order_id: str,
+                  path_catatan) -> Tuple[Optional[str], Optional[str]]:
+    """(status anak, topik berlabel) untuk satu pertemuan. (None, None) bila catatan tak bisa dibaca."""
+    hadir, topik = _keadaan_mentah(id_awal, ke, mulai, order_id, path_catatan)
+    return hadir, _label(topik)
 
 
 def _item_riwayat(baris, penempatan: dict, path_catatan) -> dict:
@@ -107,11 +116,12 @@ def _pertemuan_semua(kon, penempatan: dict) -> list:
 
 
 def _titik_perjalanan(baris, penempatan: dict, waktu: str, path_catatan) -> dict:
+    """Satu titik; `topik_id` = id topik jurnal mentah (untuk pemetaan materi Laporan Perkembangan), tidak dirender."""
     sudah_mulai = baris["mulai"] <= waktu
-    hadir, topik = (_keadaan_anak(penempatan["id_awal"], baris["ke"], baris["mulai"], penempatan["order_id"],
-                                  path_catatan) if sudah_mulai else (None, None))
+    hadir, topik = (_keadaan_mentah(penempatan["id_awal"], baris["ke"], baris["mulai"], penempatan["order_id"],
+                                    path_catatan) if sudah_mulai else (None, None))
     return {"ke": int(baris["ke"]), "mulai": baris["mulai"], "menit": int(baris["menit"]), "sudah_mulai": sudah_mulai,
-            "hadir": hadir, "topik": topik}
+            "hadir": hadir, "topik": _label(topik), "topik_id": topik}
 
 
 def paket_untuk_anak(kon_jadwal, akun_id: str, siswa_id: int, kini, *, path_catatan=None) -> Optional[dict]:

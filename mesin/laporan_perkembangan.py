@@ -27,6 +27,9 @@ GAYA = f"""
 .lp-riwayat b {{ display: block; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
 .lp-tabel {{ width: 100%; border-collapse: collapse; margin: {T.SP_2} 0; }}
 .lp-tabel th, .lp-tabel td {{ text-align: left; padding: {T.SP_1} {T.SP_2}; border-bottom: 1px solid {T.BORDER_HALUS}; }}
+.lp-materi {{ list-style: none; padding: 0; margin: {T.SP_2} 0; }}
+.lp-materi li {{ padding: {T.SP_2} 0; border-bottom: 1px solid {T.BORDER_HALUS}; }}
+.lp-materi small {{ display: block; color: {T.TEKS_VARIAN}; }}
 .lp-catatan {{ white-space: pre-line; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_BAIK_LATAR}; }}
 @media print {{ #{ID} {{ break-inside: avoid; }} .lp-hal2 {{ break-before: page; }} }}
 """
@@ -68,6 +71,26 @@ def _paket(paket: dict) -> str:
     baris_lencana = f'<p>Lencana: {_e(", ".join(lencana))}.</p>' if lencana else ""
     return (f'<h3 class="funnel-sub-judul-st">Selama paket</h3><p>{_e(teks)}</p>{baris_lencana}'
             + _daftar("Materi yang dilatih di les", list(paket["topik"])))
+
+
+def _per_materi(per_materi: Optional[dict]) -> str:
+    """Perubahan per materi (Fase C): "Dilatih di sesi N–M", benar awal -> akhir dari 4, status. Kosong bila tak ada."""
+    if not per_materi:
+        return ""
+    butir = "".join(
+        f'<li><b>{_e(b["materi"])}</b>'
+        + (f'<small>{_e(b["dilatih"])}</small>' if b["dilatih"] else "")
+        + f'{int(b["awal"])} → {int(b["akhir"])} dari {int(b["total"])} · {_e(b["status"])}</li>'
+        for b in per_materi["baris"])
+    return (f'<h3 class="funnel-sub-judul-st">Perubahan per materi</h3>'
+            f'<p class="ortu-catatan-st">Soal benar dari 4 soal per materi: cek pertama → cek ulang.</p>'
+            f'<ul class="lp-materi">{butir}</ul>')
+
+
+def _cek_berikutnya(per_materi: Optional[dict]) -> str:
+    if not per_materi:
+        return ""
+    return f'<p><strong>Cek ulang berikutnya:</strong> {_e(per_materi["berikutnya"])}</p>'
 
 
 def _riwayat(riwayat) -> str:
@@ -133,9 +156,11 @@ def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] =
             f'<div><span>Cek pertama</span><b>{int(awal["skor"])}</b>{_e(awal["kategori"])}</div>'
             f'<div class="lp-akhir"><span>Cek ulang</span><b>{int(akhir["skor"])}</b>{_e(akhir["kategori"])}</div>'
             f'</div><p><strong>{_e(teks_selisih(int(awal["skor"]), int(akhir["skor"])))}</strong></p>'
+            + _per_materi(data.get("per_materi"))
             + _daftar("Sekarang sudah kuat (dulu perlu dilatih)", materi["naik"])
             + _daftar("Sudah kuat", materi["kuat"])
             + _paket(data["paket"])
             + _daftar("Urutan belajar berikutnya", berikut)
+            + _cek_berikutnya(data.get("per_materi"))
             + _lengkap(data.get("lengkap"))
             + '<p class="ortu-catatan-st">Simpan atau cetak laporan ini lewat menu cetak browser.</p></section>')

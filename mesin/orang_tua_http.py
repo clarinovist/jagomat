@@ -167,6 +167,10 @@ def _perkembangan(kon, ctx: _Konteks, baca_saja: bool) -> Optional[dict]:
         if not baca_saja:
             cek_ulang.selesaikan_jika_siap(kon, ctx.siswa_id)
         data = cek_ulang.laporan(kon, ctx.siswa_id)
+        if data is not None:
+            import laporan_perkembangan_materi
+            data = {**data, "per_materi": laporan_perkembangan_materi.per_materi(
+                kon, ctx.siswa_id, data, ada_paket_berikut=bool(_tagihan_paket(ctx)))}
         if data is not None and laporan_lengkap_aktif():
             import laporan_perkembangan_data
             data = {**data, "lengkap": laporan_perkembangan_data.lengkap(kon, ctx.siswa_id)}

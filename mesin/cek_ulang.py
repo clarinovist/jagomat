@@ -30,6 +30,7 @@ _SEED_MAKS = 9_999_999
 _SAVEPOINT = "cek_ulang_mulai"
 _POLA_ORDER = re.compile(r"kor_[0-9a-f]{32}")
 _KUNCI_PAKET = ("hadir", "jumlah", "tugas", "tugas_terkirim", "bintang", "lencana", "topik")
+_KUNCI_SESI_TOPIK = "sesi_topik"  # opsional sejak 30 Nov 2026 (Fase C sisa mockup)
 DDL = (
     "CREATE TABLE IF NOT EXISTS cek_ulang (\n"
     "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
@@ -90,8 +91,20 @@ def status(kon, siswa_id: int, order_id: str) -> str:
     return BERJALAN
 
 
+def _sesi_topik_sah(nilai) -> bool:
+    """[[ke 1..8, id topik teks], ...]: snapshot nomor pertemuan + topik jurnal (opsional; baris lama tanpa kunci ini)."""
+    return isinstance(nilai, list) and all(
+        isinstance(x, list) and len(x) == 2 and type(x[0]) is int and 1 <= x[0] <= 8 and isinstance(x[1], str)
+        and 0 < len(x[1]) <= 64 for x in nilai)
+
+
 def _snapshot(ringkas_paket: dict) -> str:
-    if not isinstance(ringkas_paket, dict) or set(ringkas_paket) != set(_KUNCI_PAKET):
+    if not isinstance(ringkas_paket, dict):
+        raise ValueError("Ringkasan paket tidak sah.")
+    kunci = set(ringkas_paket)
+    opsional = kunci - set(_KUNCI_PAKET)
+    if not set(_KUNCI_PAKET) <= kunci or opsional - {_KUNCI_SESI_TOPIK} or (
+            _KUNCI_SESI_TOPIK in kunci and not _sesi_topik_sah(ringkas_paket[_KUNCI_SESI_TOPIK])):
         raise ValueError("Ringkasan paket tidak sah.")
     return json.dumps(ringkas_paket, ensure_ascii=False, sort_keys=True)
 

@@ -440,7 +440,8 @@ def test_perjalanan_semua_pertemuan_urut_ke_dan_status_anak_sendiri(db, berkas, 
     assert satu[0]["hadir"] == "hadir" and dua[0]["hadir"] == "tidak_hadir"
     assert satu[0]["topik"] == aturan.label_topik(TOPIK)
     assert all(t["hadir"] is None for t in satu[1:])
-    assert set(satu[0]) == {"ke", "mulai", "menit", "sudah_mulai", "hadir", "topik"}
+    assert set(satu[0]) == {"ke", "mulai", "menit", "sudah_mulai", "hadir", "topik", "topik_id"}
+    assert satu[0]["topik_id"] == TOPIK and satu[1]["topik_id"] is None
 
 
 def test_perjalanan_pertemuan_belum_mulai_tidak_membaca_catatan(db, berkas, kelas, monkeypatch):
