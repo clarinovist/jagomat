@@ -70,7 +70,7 @@ def test_kapasitas_menampilkan_peta_dan_guru(siap, admin):
     kode, isi, _ = minta_admin(siap, KAPASITAS + "?minggu=2026-11-23&sel=1-900", admin)
     _simpan("kapasitas.html", isi)
     assert kode == 200
-    assert "Peta pekan" in isi and "guru-b" in isi and "Senin" in isi
+    assert "Peta kapasitas" in isi and "guru-b" in isi and "Senin" in isi
 
 
 def test_kapasitas_kueri_asing_404(siap, admin):

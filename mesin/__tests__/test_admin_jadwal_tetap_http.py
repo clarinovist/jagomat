@@ -821,10 +821,12 @@ def test_detail_dan_kapasitas_menampilkan_dampak_dan_setujui_terkunci(server, co
     for isi in (detail, kapasitas):
         assert "Hapus Kamis 16.00–18.00" in isi
         assert "1 sesi terdampak: Private (Kamis 16.30)" in isi
-        assert re.search(r'value="setuju">.*?<button[^>]*disabled', isi, re.S)
         assert "Mulai 14 Des" in isi
+    assert re.search(r'value="setuju">.*?<button[^>]*disabled', detail, re.S)
     assert "ubah jadwal tetap" in kapasitas and "0 izin, 1 perubahan jadwal" in kapasitas
-    assert 'name="kembali" value="kapasitas"' in kapasitas
+    # Peta kapasitas hanya menautkan ke halaman guru (Tinjau); Setujui/Tolak tidak diduplikasi di sana
+    assert 'href="%s"' % _jalur_guru(_guru_a()) in kapasitas and "Tinjau" in kapasitas
+    assert 'name="putusan"' not in kapasitas and 'name="kembali"' not in kapasitas
     assert "Jam yang sudah dipakai murid tidak bisa dihapus" in detail
     assert POLA_MENTAH.search(kapasitas) is None
 
