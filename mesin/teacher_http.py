@@ -50,6 +50,9 @@ def tangani_beranda_get(
         return True
 
     pesan = (q.get("pesan") or [""])[0][:200]
+    import guru_panel_http  # Panel Guru baru (sakelar panel_guru_aktif); mati = beranda latihan lama
+    if guru_panel_http.tangani_beranda(penangan, jalur_penuh, pesan):
+        return True
     try:
         sorot = int((q.get("sorot") or [""])[0])
     except ValueError:

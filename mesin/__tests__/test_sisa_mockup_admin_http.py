@@ -155,7 +155,7 @@ def test_profil_murid_untuk_guru_pemilik(siap, profil_hidup):
     oid = _ditempatkan_ke_guru_b()
     kode, isi, _ = minta_mentah(siap, "/guru/murid/" + oid, AKUN_B)
     _simpan("profil-murid.html", isi)
-    assert kode == 200 and "Kehadiran pertemuan" in isi and "Ringkasan Peta" in isi
+    assert kode == 200 and "<h2>Kehadiran</h2>" in isi and "<h2>Peta Kemampuan</h2>" in isi
     kode, isi, _ = minta_mentah(siap, "/guru/murid", AKUN_B)
     assert kode == 200 and oid in isi
 

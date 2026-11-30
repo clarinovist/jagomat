@@ -23,11 +23,43 @@ GAYA = f"""<style>
 .mg-kartu h2 {{ margin: 0; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
 .mg-meta {{ color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_LABEL}; margin: 0; }}
 .mg-skor {{ font-size: 2.25rem; font-weight: 800; margin: 0; }}
-.mg-titik {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: {T.SP_2};
+.mg-titik {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: {T.SP_2};
   list-style: none; margin: 0; padding: 0; }}
 .mg-titik li {{ border: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; border-radius: {T.RADIUS_KECIL}; padding: {T.SP_2}; }}
 .mg-daftar {{ margin: 0; padding-left: 1.25rem; display: grid; gap: {T.SP_1}; }}
 .mg-tautan {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.mg-st h1 {{ margin: 0; font-size: 1.5rem; }}
+.mg-kepala {{ grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }}
+.mg-inisial {{ display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: {T.RADIUS_BULAT};
+  background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font-weight: 800; font-size: 1.25rem; }}
+.mg-kepala-kartu {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: {T.SP_2}; }}
+.mg-dua {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_4}; align-items: start; }}
+.mg-meter, .mg-urutan, .mg-tugas {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
+.mg-meter li {{ display: grid; grid-template-columns: 8rem minmax(0, 1fr) 2.5rem; align-items: center; gap: {T.SP_2}; }}
+.mg-meter meter {{ width: 100%; height: {T.SP_3}; }}
+.mg-urutan li, .mg-tugas li {{ display: flex; justify-content: space-between; align-items: center; gap: {T.SP_2};
+  padding-bottom: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; }}
+.mg-pil {{ display: inline-block; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; background: {T.LATAR_SEKUNDER_NETRAL};
+  color: {T.TEKS_JUDUL}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; white-space: nowrap; text-decoration: none; }}
+.mg-pil-aktif {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.mg-pil-perlu {{ background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.mg-pola {{ margin: 0; padding: {T.SP_3}; border-radius: {T.RADIUS_KECIL}; background: {T.LATAR_CATATAN}; }}
+.mg-kotak {{ display: grid; place-items: center; min-height: 2.5rem; text-align: center; font-weight: 700; }}
+.mg-hadir {{ background: {T.LATAR_TERSIMPAN}; color: {T.TEKS_TERSIMPAN}; }}
+.mg-absen {{ background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; }}
+.mg-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+.mg-angka {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {T.SP_2}; }}
+.mg-angka strong {{ display: block; font-size: 1.25rem; }}
+.mg-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
+.mg-tombol {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4};
+  border-radius: {T.RADIUS_SEDANG}; background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font-weight: 700;
+  text-decoration: none; }}
+.mg-tombol-garis {{ background: transparent; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
+@media (max-width: {T.ANAK_BATAS_HP}) {{
+  .mg-dua, .mg-kepala {{ grid-template-columns: minmax(0, 1fr); }}
+  .mg-meter li {{ grid-template-columns: minmax(0, 1fr) 2.5rem; }}
+  .mg-meter meter {{ grid-column: 1 / -1; grid-row: 2; }}
+}}
 </style>"""
 
 
@@ -40,6 +72,19 @@ def _pendek(baku: str) -> str:
     return "%d %s %s" % (w.day, _BULAN[w.month - 1], w.strftime("%H.%M"))
 
 
+def _tanggal_cek(teks) -> str:
+    """'2026-11-14' (atau dengan jam) -> '14 Nov'; teks lain apa adanya."""
+    try:
+        tanggal = datetime.strptime(str(teks)[:10], "%Y-%m-%d")
+    except ValueError:
+        return str(teks)
+    return "%d %s" % (tanggal.day, _BULAN[tanggal.month - 1])
+
+
+def _jam(baku: str) -> str:
+    return (datetime.strptime(baku, "%Y-%m-%dT%H:%M:%S") + timedelta(hours=7)).strftime("%H.%M")
+
+
 def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
@@ -47,6 +92,13 @@ def _e(nilai) -> str:
 def _bungkus(judul: str, isi: str, ident) -> bytes:
     badan = '<main class="mg-st"><header><h1>%s</h1></header>%s<p><a class="mg-tautan" href="/guru">Kembali ke ruang ' \
             'guru</a></p></main>' % (_e(judul), isi)
+    return _halaman_stitch(judul, GAYA + badan, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
+
+
+def _bungkus_tanpa_judul(judul: str, isi: str, ident, menu_html: str) -> bytes:
+    badan = '<main class="mg-st">%s</main>' % isi
+    if menu_html:
+        badan = '<div class="pg-tata">%s%s</div>' % (menu_html, badan)
     return _halaman_stitch(judul, GAYA + badan, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
 
 
@@ -63,57 +115,120 @@ def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping) -> bytes
     return _bungkus("Murid saya", isi, ident)
 
 
-def _bagian_peta(peta) -> str:
+def _bagian_peta(peta, order_id: str, laporan_aktif: bool = False) -> str:
     if peta is None:
-        return ('<section class="mg-kartu"><h2>Ringkasan Peta Kemampuan</h2>'
+        return ('<section class="mg-kartu"><h2>Peta Kemampuan</h2>'
                 '<p class="mg-meta">Laporan Peta belum terbit untuk murid ini.</p></section>')
-    materi = "".join("<li>%s: %d/%d benar</li>" % (_e(m["materi"]), m["benar"], m["total"]) for m in peta["materi"])
-    urutan = "".join("<li>%s</li>" % _e(u) for u in peta["urutan"]) or "<li>Semua materi sudah tepat.</li>"
-    return ('<section class="mg-kartu"><h2>Ringkasan Peta Kemampuan</h2><p class="mg-skor">%d</p>'
-            '<p class="mg-meta">%s &middot; cek %s</p><h3>Materi (terlemah dulu)</h3><ul class="mg-daftar">%s</ul>'
-            '<h3>Urutan belajar</h3><ol class="mg-daftar">%s</ol></section>'
-            % (peta["skor"], _e(peta["kategori"]), _e(peta["tanggal"]), materi, urutan))
+    materi = "".join(
+        '<li><span>%s</span><meter min="0" max="%d" value="%d" aria-label="%s: %d dari %d benar"></meter>'
+        '<span class="mg-meta">%d/%d</span></li>' % (_e(m["materi"]), m["total"], m["benar"], _e(m["materi"]), m["benar"],
+                                                    m["total"], m["benar"], m["total"]) for m in peta["materi"])
+    pola = ('<p class="mg-pola"><strong>Pola salah utama:</strong> %s.</p>' % _e(", ".join(peta["pola"]))
+            if peta.get("pola") else "")
+    return ('<section class="mg-kartu"><div class="mg-kepala-kartu"><h2>Peta Kemampuan</h2>'
+            '<span class="mg-meta">Cek %s &middot; %d/100 &middot; %s</span></div><ul class="mg-meter">%s</ul>%s'
+            '%s</section>'
+            % (_e(_tanggal_cek(peta["tanggal"])), peta["skor"], _e(peta["kategori"]), materi, pola,
+               '<p><a class="mg-tombol mg-tombol-garis" href="%s/%s/laporan">Buka laporan lengkap</a></p>'
+               % (RUTE, _e(order_id)) if laporan_aktif else ""))
+
+
+def _bagian_urutan(peta) -> str:
+    if peta is None:
+        return ""
+    if not peta["urutan"]:
+        isi = '<p class="mg-meta">Semua materi Peta sudah tepat.</p>'
+    else:
+        isi = '<ol class="mg-urutan">%s</ol>' % "".join(
+            '<li><span>%s</span><span class="mg-pil%s">%s</span></li>' % (
+                _e(u), " mg-pil-aktif" if i == 0 else "", "Sedang dilatih" if i == 0 else "Berikutnya")
+            for i, u in enumerate(peta["urutan"]))
+    return '<section class="mg-kartu"><h2>Urutan belajar</h2>%s</section>' % isi
 
 
 def _bagian_titik(titik) -> str:
     if not titik:
         return '<section class="mg-kartu"><h2>Kehadiran</h2><p class="mg-meta">Belum ada pertemuan.</p></section>'
-    isi = "".join("<li><strong>Ke-%d</strong><br><span class=\"mg-meta\">%s</span><br>%s%s</li>" % (
-        t["ke"], _e(_pendek(t["mulai"])),
-        _e(LABEL_HADIR.get(t["hadir"], "Belum dicatat") if t["sudah_mulai"] else "Belum mulai"),
-        ("<br><span class=\"mg-meta\">%s</span>" % _e(t["topik"])) if t.get("topik") else "") for t in titik)
-    return '<section class="mg-kartu"><h2>Kehadiran pertemuan</h2><ul class="mg-titik">%s</ul></section>' % isi
+    hadir = sum(1 for t in titik if t["sudah_mulai"] and t["hadir"] == "hadir")
+    sudah = sum(1 for t in titik if t["sudah_mulai"])
+    kotak = []
+    for t in titik:
+        if not t["sudah_mulai"]:
+            tanda, kelas, label = str(t["ke"]), "", "Belum mulai"
+        elif t["hadir"] == "hadir":
+            tanda, kelas, label = "&#10003; %d" % t["ke"], " mg-hadir", "Hadir"
+        else:
+            tanda, kelas, label = str(t["ke"]), " mg-absen", LABEL_HADIR.get(t["hadir"], "Belum dicatat")
+        judul = "Pertemuan %d, %s: %s%s" % (t["ke"], _pendek(t["mulai"]), label,
+                                           (" (%s)" % t["topik"]) if t.get("topik") else "")
+        kotak.append('<li class="mg-kotak%s" title="%s"><span aria-hidden="true">%s</span><span class="mg-sr">%s</span></li>'
+                     % (kelas, _e(judul), tanda, _e(judul)))
+    return ('<section class="mg-kartu"><div class="mg-kepala-kartu"><h2>Kehadiran</h2><span class="mg-meta">%d dari %d'
+            '</span></div><ul class="mg-titik">%s</ul></section>' % (hadir, sudah, "".join(kotak)))
 
 
-def _bagian_tugas(tugas) -> str:
+def _status_tugas(t, diperiksa) -> str:
+    if not t["selesai"]:
+        return '<span class="mg-pil">Dikerjakan %d/%d soal</span>' % (t["dijawab"], t["jumlah"])
+    skor = "%s/%s" % (t["benar"] if t["benar"] is not None else "-", t["jumlah"])
+    if t["sesi_id"] in diperiksa:
+        return '<span class="mg-pil">Diperiksa &middot; %s</span>' % _e(skor)
+    if t.get("pertemuan_ke"):
+        return ('<a class="mg-pil mg-pil-perlu" href="/guru/periksa/%d">Perlu diperiksa &middot; %s</a>'
+                % (int(t["sesi_id"]), _e(skor)))
+    return '<span class="mg-pil">Terkirim &middot; %s</span>' % _e(skor)
+
+
+def _bagian_tugas(tugas, diperiksa=frozenset()) -> str:
     if not tugas:
         return '<section class="mg-kartu"><h2>Tugas</h2><p class="mg-meta">Belum ada tugas dari Anda.</p></section>'
     baris = []
     for t in tugas:
         ke = "Pertemuan %d &middot; " % t["pertemuan_ke"] if t.get("pertemuan_ke") else ""
-        if t["selesai"]:
-            status = "Terkirim: %s/%s benar" % (t["benar"] if t["benar"] is not None else "-", t["jumlah"])
-        else:
-            status = "Dikerjakan %d/%d soal" % (t["dijawab"], t["jumlah"])
-        baris.append("<li>%s%s &middot; %s</li>" % (ke, _e(t["label"]), _e(status)))
-    return '<section class="mg-kartu"><h2>Tugas</h2><ul class="mg-daftar">%s</ul></section>' % "".join(baris)
+        baris.append('<li><span>%s%s</span>%s</li>' % (ke, _e(t["label"]), _status_tugas(t, diperiksa)))
+    return '<section class="mg-kartu"><h2>Tugas</h2><ul class="mg-tugas">%s</ul></section>' % "".join(baris)
 
 
 def _bagian_harian(harian) -> str:
     if harian is None:
         return ""
     persen = round(100 * harian.soal_benar / harian.soal_dikerjakan) if harian.soal_dikerjakan else 0
-    hari = " ".join("&#9679;" if ada else "&#9675;" for _t, ada in harian.hari)
-    return ('<section class="mg-kartu"><h2>Latihan Harian 7 hari</h2><p>%s</p><p class="mg-meta">%d hari latihan '
-            '&middot; %d soal &middot; %d%% benar</p></section>'
-            % (hari, harian.jumlah_hari, harian.soal_dikerjakan, persen))
+    angka = (("%d hari" % harian.jumlah_hari, "dari 7 hari terakhir"), ("%d soal" % harian.soal_dikerjakan, "dikerjakan"),
+             ("%d%%" % persen, "benar"))
+    isi = "".join('<div><strong>%s</strong><span class="mg-meta">%s</span></div>' % (a, b) for a, b in angka)
+    return ('<section class="mg-kartu"><div class="mg-kepala-kartu"><h2>Latihan Harian</h2>'
+            '<span class="mg-pil">Termasuk les</span></div><div class="mg-angka">%s</div></section>' % isi)
 
 
-def halaman_profil(ident, p: Mapping) -> bytes:
-    paket = NAMA_PAKET.get(p["paket"], p["paket"]) + (" &middot; %s" % _e(p["kelompok"]) if p.get("kelompok") else "")
-    kepala = ('<section class="mg-kartu"><p class="mg-meta">%s</p><p class="mg-meta">%s</p>'
-              '<p><a class="mg-tautan" href="%s">Semua murid saya</a></p></section>'
-              % (_e(p["kode"] or "Kode murid belum dibuat"), paket, RUTE))
-    isi = kepala + _bagian_peta(p["peta"]) + _bagian_titik(p["titik"]) + _bagian_tugas(p["tugas"]) + \
-        _bagian_harian(p["harian"])
-    return _bungkus(p["nama"], isi, ident)
+def _tombol_masuk(masuk) -> str:
+    if not masuk:
+        return ""
+    if masuk.get("tautan"):
+        return ('<a class="mg-tombol" href="%s" target="_blank" rel="noopener noreferrer">Masuk kelas %s</a>'
+                % (_e(masuk["tautan"]), _e(_jam(masuk["mulai"]))))
+    return '<span class="mg-meta">Les berikut %s &middot; Masuk kelas bisa ditekan mulai %s</span>' % (
+        _e(_pendek(masuk["mulai"])), _e(_jam(masuk["buka_pada"])))
+
+
+def _kepala(p) -> str:
+    paket = NAMA_PAKET.get(p["paket"], p["paket"]) + (" (%s)" % p["kelompok"] if p.get("kelompok") else "")
+    meta = " &middot; ".join(_e(x) for x in (p.get("kelas"), paket, p.get("jadwal"), p["kode"] or "Kode murid belum dibuat")
+                             if x)
+    return ('<section class="mg-kartu mg-kepala"><span class="mg-inisial" aria-hidden="true">%s</span>'
+            '<div><h1>%s</h1><p class="mg-meta">%s</p></div><div class="mg-aksi">%s</div></section>'
+            % (_e(p["nama"][:1].upper()), _e(p["nama"]), meta, _tombol_masuk(p.get("masuk"))))
+
+
+def halaman_profil(ident, p: Mapping, menu_html: str = "", *, laporan_aktif: bool = False) -> bytes:
+    isi = (_kepala(p) + '<div class="mg-dua">' + _bagian_peta(p["peta"], p["order_id"], laporan_aktif) + _bagian_tugas(
+        p["tugas"], p.get("diperiksa", frozenset())) + _bagian_urutan(p["peta"]) + _bagian_titik(p["titik"])
+        + _bagian_harian(p["harian"]) + '</div><p><a class="mg-tautan" href="%s">Semua murid saya</a></p>' % RUTE)
+    return _bungkus_tanpa_judul(p["nama"], isi, ident, menu_html)
+
+
+def halaman_laporan(ident, nama: str, order_id: str, blok: str, gaya: str, menu_html: str = "") -> bytes:
+    """Laporan Peta lengkap yang sama dengan halaman orang tua (renderer murni `peta_laporan_ortu_pages`)."""
+    isi = ('<p><a class="mg-tautan" href="%s/%s">Kembali ke profil %s</a></p>%s'
+           % (RUTE, _e(order_id), _e(nama), blok or '<section class="mg-kartu"><p class="mg-meta">Laporan Peta belum '
+              'terbit untuk murid ini.</p></section>'))
+    return _bungkus_tanpa_judul("Peta Kemampuan " + nama, "<style>%s</style>" % gaya + isi, ident, menu_html)

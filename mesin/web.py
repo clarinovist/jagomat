@@ -1068,6 +1068,9 @@ class Penangan(BaseHTTPRequestHandler):
         import guru_tautan_http  # POST tambah anak dengan kode; setelah _lolos_sandi dan guard asal
         if guru_tautan_http.tangani_post(self, jalur):
             return
+        import guru_usul_pindah  # POST usul pindah kelompok Mini (Panel Guru); sakelar mati / bukan pemilik = 404 identik
+        if guru_usul_pindah.tangani_post(self, jalur):
+            return
 
         if share_http.tangani_guru_post(self, jalur):
             return

@@ -1,4 +1,5 @@
-"""Rute guru baca-saja `/guru/murid` (daftar) dan `/guru/murid/<order_id>` (profil murid), Fase 5 sisa mockup.
+"""Rute guru baca-saja `/guru/murid` (daftar), `/guru/murid/<order_id>` (profil murid, Fase 5 sisa mockup), dan
+`/guru/murid/<order_id>/laporan` (laporan Peta terbit, sama dengan yang dilihat orang tua; Panel Guru 30 Nov).
 
 Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar mati, id cacat, order bukan murid guru ini
 (termasuk guru pengganti karena izin), atau order tidak aktif = 404 byte-identik dengan rute tak dikenal
@@ -17,11 +18,16 @@ import guru_murid_pages as halaman
 import jadwal_store as js
 import lembaga_http
 import sqlite3
+from contextlib import closing
+
+import peta_laporan_store
+from peta_browser import SKRIP_CETAK
 
 _log = logging.getLogger(__name__)
 PREFIX = halaman.RUTE + "/"
 _POLA_ID = re.compile(r"kor_[0-9a-f]{32}")
 PROFIL_MURID_AKTIF = True
+AKHIRAN_LAPORAN = "/laporan"  # /guru/murid/<order>/laporan: kepemilikan sama persis dengan profil (murid_milik)
 _GALAT = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
 
 
@@ -30,6 +36,36 @@ def aktif() -> bool:
         return False
     import pengaturan_les
     return pengaturan_les.nilai("profil_murid_guru_aktif") is True
+
+
+def _panel_aktif() -> bool:
+    import guru_panel_http
+    return guru_panel_http.aktif()
+
+
+def _menu(aktif_href: str) -> str:
+    import guru_panel_http
+    return guru_panel_http.menu_halaman(aktif_href)
+
+
+def _halaman_laporan(ident, murid: dict) -> bytes:
+    """Laporan Peta terbit terakhir murid ini, renderer yang sama dengan halaman orang tua (baca-saja)."""
+    import peta_laporan_ortu_pages
+    from orang_tua_style import GAYA_ORTU
+    from peta_style_laporan_v3 import GAYA_PETA_V3
+    from peta_style_laporan_v4 import GAYA_PETA_V4
+    sid = int(murid["siswa_id"])
+    with closing(baca._belajar_ro()) as kon:
+        baris = kon.execute("SELECT nama FROM siswa WHERE id=?", (sid,)).fetchone()
+        try:
+            terbit = peta_laporan_store.terbit_terakhir(kon, sid)
+        except (ValueError, sqlite3.Error) as galat:
+            _log.warning("laporan Peta murid tidak terbaca: %s", type(galat).__name__)
+            terbit = None
+    nama = baris[0] if baris else "Anak"
+    blok = peta_laporan_ortu_pages.blok_peta(terbit)
+    return halaman.halaman_laporan(ident, nama, murid["order_id"], blok, GAYA_ORTU + GAYA_PETA_V3 + GAYA_PETA_V4,
+                                   _menu("/guru/murid"))
 
 
 def tangani_get(penangan, jalur: str) -> bool:
@@ -47,12 +83,18 @@ def tangani_get(penangan, jalur: str) -> bool:
                 murid = baca.murid_saya(kon, principal.id_akun, kini)
                 isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid))
             else:
-                order_id = jalur[len(PREFIX):]
+                sisa = jalur[len(PREFIX):]
+                order_id, laporan = (sisa[:-len(AKHIRAN_LAPORAN)], True) if sisa.endswith(AKHIRAN_LAPORAN) else (sisa, False)
                 murid = baca.murid_milik(kon, principal.id_akun, order_id, kini) if _POLA_ID.fullmatch(order_id) else None
-                if murid is None:
+                if murid is None or (laporan and not _panel_aktif()):
                     lembaga_http._tidak_ada(penangan)
                     return True
-                isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini))
+                if laporan:
+                    isi = _halaman_laporan(ident, murid)
+                    penangan._kirim_privat(isi, skrip_cetak=SKRIP_CETAK.encode() in isi)
+                    return True
+                isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),
+                                             _menu("/guru/murid"), laporan_aktif=_panel_aktif())
     except _GALAT as galat:
         _log.warning("profil murid guru tidak terbaca: %s", type(galat).__name__)
         lembaga_http._tidak_ada(penangan)

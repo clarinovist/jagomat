@@ -170,7 +170,42 @@ def _halaman_detail(penangan, principal, kelompok_id: str) -> None:
         "anggota": _tampilan_anggota(detail["anggota"], nama),
     }
     bagian = tautan.bagian_detail(penangan, principal, kelompok_id, kini)
-    penangan._kirim_privat(halaman.halaman_detail(_ident(principal), tampilan, bagian))
+    tabel_html, menu_html = _panel_detail(penangan, principal, kelompok_id, detail, nama, tampilan["sesi"], kini)
+    penangan._kirim_privat(halaman.halaman_detail(_ident(principal), tampilan, bagian, tabel_html=tabel_html,
+                                                  menu_html=menu_html))
+
+
+def _masuk_kelompok(detail: dict, kini: str):
+    """(tautan, buka_pada) Masuk kelas untuk pertemuan kelompok berikut yang belum selesai; tautan None di luar jendela."""
+    import jadwal_tautan as jt
+    import masuk_kelas as mk
+    from datetime import datetime, timedelta
+    for s in detail["sesi"]:
+        akhir = (datetime.strptime(s["mulai"], aturan.FORMAT_WAKTU) + timedelta(minutes=s["menit"])).strftime(aturan.FORMAT_WAKTU)
+        if s["dibatalkan"] or akhir <= kini:
+            continue
+        keadaan = mk.keadaan(s["mulai"], s["menit"], kini, mk.menit_buka())
+        if keadaan.status != mk.STATUS_BUKA:
+            return None, keadaan.buka_pada
+        lokasi = detail.get("lokasi")
+        return (lokasi if lokasi and jt.tautan_meeting_sah(lokasi) else None), None
+    return None, None
+
+
+def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dict, sesi_view: list, kini: str):
+    """('', '') bila Panel Guru mati: halaman detail byte-sama dengan sebelumnya."""
+    import guru_panel_http
+    if not guru_panel_http.aktif():
+        return "", ""
+    import guru_kelompok_tabel
+    baris = _baca_admin(lambda kon: guru_kelompok_tabel.tabel(kon, kelompok_id, detail, nama, principal.id_akun, kini), [])
+    masuk, buka_pada = _masuk_kelompok(detail, kini)
+    bisa = [s["aksi"]["id_pertemuan"] for s in sesi_view if s.get("aksi")]
+    catat = "%s%d" % (halaman.RUTE_PERTEMUAN, bisa[-1]) if bisa else None
+    import guru_usul_pindah
+    usul = guru_usul_pindah.bagian_detail(penangan, principal, kelompok_id, baris)
+    return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul),
+            guru_panel_http.menu_halaman("/guru/kelas"))
 
 
 def _boleh_isi(sesi: dict, kini: str) -> bool:

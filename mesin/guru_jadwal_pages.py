@@ -6,7 +6,7 @@ siswa_id, order_id, guru_id, atau kontak. Semua teks di-escape; waktu tampil WIB
 from __future__ import annotations
 
 import html
-from typing import Sequence
+from typing import Optional, Sequence
 
 import design_tokens as T
 from kelas_pages import _baris_lokasi
@@ -202,7 +202,50 @@ def halaman_kelas(ident, kelas: Sequence[dict]) -> bytes:
                            kelas_bungkus=KELAS_BUNGKUS_KELAS, privat=True)
 
 
-def halaman_detail(ident, kelas: dict, tautan: str = "") -> bytes:
+def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buka_pada: Optional[str] = None,
+                     catat_href: Optional[str] = None, usul_html: str = "") -> str:
+    """Panel Guru: aksi kelompok (Masuk kelas, Isi catatan kelompok) + tabel anak (hadir, tugas, catatan)."""
+    aksi = []
+    if masuk:
+        aksi.append(f'<a class="jadwal-tombol-st" href="{_e(masuk)}" target="_blank" rel="noopener noreferrer">Masuk kelas</a>')
+    elif buka_pada:
+        aksi.append(f'<span class="jadwal-meta-st">Masuk kelas bisa ditekan mulai {_e(waktu_wib(buka_pada))}</span>')
+    if catat_href:
+        aksi.append(f'<a class="jadwal-tombol-st jadwal-tombol-garis-st" href="{_e(catat_href)}">Isi catatan kelompok</a>')
+    if baris:
+        isi = "".join(
+            f"<tr><th scope=\"row\">{_e(b['nama'])}</th><td>{int(b['hadir'])} dari {int(b['sudah'])}</td>"
+            f"<td>{int(b['tugas_selesai'])} dari {int(b['tugas_total'])}</td>"
+            f"<td>{'–' if b.get('persen') is None else '%d%%' % b['persen']}</td><td>{_e(b['catatan'])}</td></tr>" for b in baris)
+        tabel = ('<div class="jadwal-tabel-bungkus-st"><table class="jadwal-tabel-st"><thead><tr><th scope="col">Anak</th>'
+                 '<th scope="col">Hadir</th><th scope="col">Tugas dikerjakan</th><th scope="col">Benar tugas</th>'
+                 '<th scope="col">Catatan</th></tr></thead>'
+                 f"<tbody>{isi}</tbody></table></div>")
+    else:
+        tabel = _p(COPY_KOSONG_ANAK, "jadwal-meta-st")
+    return ('<section class="jadwal-kartu-st" aria-label="Anak di kelompok ini">'
+            + (f'<div class="jadwal-aksi-st">{"".join(aksi)}</div>' if aksi else "")
+            + f"<h2>Anak di kelompok ini</h2>{tabel}{usul_html}</section>")
+
+
+GAYA_TABEL = f"""<style>
+.jadwal-aksi-st {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
+.jadwal-tombol-st {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4};
+  border-radius: {T.RADIUS_SEDANG}; background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font-weight: 700;
+  text-decoration: none; }}
+.jadwal-tombol-garis-st {{ background: transparent; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
+.jadwal-tabel-bungkus-st {{ overflow-x: auto; }}
+.jadwal-tabel-st {{ width: 100%; border-collapse: collapse; }}
+.jadwal-tabel-st th, .jadwal-tabel-st td {{ text-align: left; padding: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS};
+  vertical-align: top; }}
+.jadwal-tabel-st thead th {{ color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.jadwal-usul-st {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.RADIUS_KECIL}; background: {T.LATAR_CATATAN}; }}
+.jadwal-usul-st p {{ margin: 0; }}
+.jadwal-usul-st button {{ border: 0; cursor: pointer; }}
+</style>"""
+
+
+def halaman_detail(ident, kelas: dict, tautan: str = "", *, tabel_html: str = "", menu_html: str = "") -> bytes:
     """Satu kelompok: `nama`, `lokasi`, `kuota`, `terisi`, `anggota` (`nama` dan `akses_habis`), `sesi` (8 pertemuan).
 
     `tautan` berisi HTML bagian 'Tambah anak dengan kode' dari `guru_tautan_pages` (kosong = tanpa bagian itu).
@@ -214,11 +257,14 @@ def halaman_detail(ident, kelas: dict, tautan: str = "") -> bytes:
            '<section class="jadwal-kartu-st" aria-label="Ringkasan kelas"><h2>Ringkasan</h2>'
            f'<p class="jadwal-meta-st">Terisi {int(kelas["terisi"])} dari {int(kelas["kuota"])} anak.</p>'
            f"{_baris_lokasi(kelas['lokasi'])}</section>"
-           '<section class="jadwal-kartu-st" aria-label="Anak di kelas"><h2>Anak</h2>'
-           f"{_daftar_anak(kelas['anggota'])}</section>"
+           + (tabel_html or ('<section class="jadwal-kartu-st" aria-label="Anak di kelas"><h2>Anak</h2>'
+                             f"{_daftar_anak(kelas['anggota'])}</section>")) +
            '<section class="jadwal-kartu-st" aria-label="Pertemuan"><h2>Pertemuan</h2>'
            f"{sesi}</section>"
            f"{tautan}"
            f'<p><a class="jadwal-tautan-st" href="{RUTE_KELAS}">Kembali ke Kelas saya</a></p></main>')
-    return _halaman_stitch("Kelas saya", GAYA + isi, ident=ident,
+    if menu_html:
+        isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
+    gaya = GAYA + (GAYA_TABEL if tabel_html else "")
+    return _halaman_stitch("Kelas saya", gaya + isi, ident=ident,
                            kelas_bungkus=KELAS_BUNGKUS_DETAIL, privat=True)
