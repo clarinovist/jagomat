@@ -35,7 +35,7 @@ GAYA = f"""
 .lp-kartu {{ background: none; border: 0; padding: 0; gap: {T.SP_3}; }}
 .lp-kepala {{ display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: {T.SP_3}; }}
 .lp-kepala > div {{ display: grid; gap: {T.SP_1}; min-width: 0; }}
-.lp-kepala h2 {{ margin: 0; }}
+.lp-kepala h2 {{ margin: 0; font: 800 {T.UKURAN_JUDUL_STITCH}/1.2 {T.FONT_HEADLINE}; letter-spacing: -.02em; }}
 .lp-kepala p {{ margin: 0; }}
 .lp-blok {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU};
   border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; min-width: 0; }}
@@ -113,7 +113,8 @@ GAYA = f"""
   color: {T.TEKS_JUDUL}; }}
 .lp-tanggal {{ margin: 0; font-size: {T.UKURAN_TEKS_BANTUAN}; color: {T.TEKS_VARIAN}; }}
 .lp-cetak {{ margin: 0; display: flex; justify-content: flex-end; }}
-.lp-cetak .ortu-peta-cetak-st {{ white-space: nowrap; }}
+.lp-cetak .ortu-peta-cetak-st {{ white-space: nowrap; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 1px solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_PIL}; }}
 .lp-grafik {{ display: block; width: 100%; height: auto; }}
 .lp-grafik-kisi {{ stroke: {T.ANAK_BORDER}; stroke-width: 1; }}
 .lp-grafik-garis {{ fill: none; stroke: {T.LAPORAN_V3_HIJAU}; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }}
