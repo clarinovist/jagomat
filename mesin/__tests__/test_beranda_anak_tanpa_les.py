@@ -1,0 +1,71 @@
+"""Beranda anak tanpa les (Fase E1 mockup Ruang Anak 23 Nov 2026): lencana terkumpul, kartu Peta sudah jadi +
+"Kabari Ayah/Bunda", dan promo "Latihan tanpa batas" bila belum berlangganan. Data sintetis, tanpa jaringan."""
+from __future__ import annotations
+
+import pytest
+
+import akses_harian
+import lencana_anak
+import parent_report_store
+from harian_kit import buat_murid, hidup, jam, mati, minta_mentah, server  # noqa: F401
+
+JALUR = "/murid"
+
+
+@pytest.fixture()
+def murid(hidup, monkeypatch):
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "1")
+    return buat_murid(hidup, "murid-e1", "Anak E1")
+
+
+def _halaman(server_uji, pembeli):
+    kode, isi, _ = minta_mentah(server_uji, JALUR, pembeli.akun)
+    return kode, isi
+
+
+def _tanpa_batas(monkeypatch):
+    monkeypatch.setattr(akses_harian, "akses", lambda kon, siswa_id, kini: akses_harian.Akses(True, "les", None))
+
+
+def test_promo_latihan_tanpa_batas_tampil_bila_belum_berlangganan(hidup, murid):
+    kode, isi = _halaman(hidup, murid)
+    assert kode == 200 and "Latihan" in isi and "tanpa batas" in isi
+    assert 'href="/murid/orang-tua"' in isi
+
+
+def test_promo_hilang_bila_sudah_tanpa_batas(hidup, murid, monkeypatch):
+    _tanpa_batas(monkeypatch)
+    kode, isi = _halaman(hidup, murid)
+    assert kode == 200 and "tanpa batas" not in isi
+
+
+def test_lencana_terkumpul_tampil_dengan_hitungan(hidup, murid):
+    with hidup.buka() as kon:
+        lencana_anak.catat(kon, murid.siswa_id, ["rajin", "tepat_waktu"], "kor_" + "a" * 32)
+        lencana_anak.catat(kon, murid.siswa_id, ["rajin"], "kor_" + "b" * 32)
+    kode, isi = _halaman(hidup, murid)
+    assert kode == 200 and 'id="judul-lencana-anak"' in isi
+    assert "<strong>3 terkumpul</strong>" in isi
+
+
+def test_tanpa_lencana_tanpa_kartu_lencana(hidup, murid):
+    assert 'id="judul-lencana-anak"' not in _halaman(hidup, murid)[1]
+
+
+def _terbitkan_peta(server_uji, siswa_id: int) -> None:
+    with server_uji.buka() as kon:
+        lap = parent_report_store.buat_draf(kon, siswa_id, "2026-11-01", "2026-11-15",
+                                            {"topik": ["Pecahan"], "langkah": "Latih satu soal sehari."})
+        parent_report_store.terbitkan(kon, siswa_id, lap, "Bu Guru", sekarang=1_790_000_000)
+
+
+def test_peta_sudah_jadi_tampil_dengan_kabari_ayah_bunda(hidup, murid):
+    _terbitkan_peta(hidup, murid.siswa_id)
+    kode, isi = _halaman(hidup, murid)
+    assert kode == 200 and 'id="judul-peta-jadi-anak"' in isi
+    assert "Peta kemampuanmu sudah jadi!" in isi and "Kabari Ayah/Bunda" in isi
+    assert 'href="/murid/orang-tua"' in isi
+
+
+def test_peta_belum_terbit_tanpa_kartu(hidup, murid):
+    assert 'id="judul-peta-jadi-anak"' not in _halaman(hidup, murid)[1]

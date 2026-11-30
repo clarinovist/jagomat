@@ -108,12 +108,16 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(
             kon, siswa_id, domain_clock.hari_wib(), akun_id=_id_akun(kredensial[0]))
         sembunyi_tugas = sembunyi_tugas | _sembunyi_cek_ulang(kon, siswa_id)
+        import beranda_anak
+        ada_ortu = orang_tua_http.tersedia()
         penangan._kirim(student_pages.halaman_daftar_sesi_baru(
             kon, siswa_id, kredensial[0], sesi_selesai, lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
-            sekarang=contest_http._sekarang(), orang_tua=orang_tua_http.tersedia(),
+            sekarang=contest_http._sekarang(), orang_tua=ada_ortu,
             kartu_cek=kartu_cek, sembunyikan_sesi=sembunyikan_sesi | sembunyi_tugas,
             kartu_harian=harian_http.kartu_beranda_untuk(kon, siswa_id), kartu_jadwal=kartu_jadwal,
-            kartu_tugas=kartu_tugas,
+            kartu_tugas=kartu_tugas, promo_langganan=harian_http.promo_beranda_untuk(kon, siswa_id, ada_ortu),
+            kartu_peta=beranda_anak.kartu_peta(kon, siswa_id, ada_halaman_orang_tua=ada_ortu),
+            kartu_lencana=beranda_anak.kartu_lencana(kon, siswa_id),
         ))
         return
 
