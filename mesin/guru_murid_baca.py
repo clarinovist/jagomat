@@ -106,8 +106,10 @@ def _peta(kon, siswa_id: int) -> Optional[dict]:
         return None
     isi = terbit["isi"]
     materi = sorted(isi["per_materi"], key=lambda m: (m["benar"] / m["total"] if m["total"] else 1, m["materi"]))
+    import guru_murid_profil
     return {"skor": isi["skor"], "kategori": isi["kategori"], "tanggal": isi["tanggal_cek"],
-            "materi": materi[:MAKS_MATERI], "urutan": list(isi["perlu_dilatih"]), "kuat": list(isi["kuat"])}
+            "materi": materi[:MAKS_MATERI], "urutan": list(isi["perlu_dilatih"]), "kuat": list(isi["kuat"]),
+            "pola": guru_murid_profil.pola_salah(isi)}
 
 
 def _harian(kon, siswa_id: int, kini: str):
@@ -135,12 +137,18 @@ def profil(kon_jadwal, murid: dict, guru_id: str, kini) -> dict:
     except Exception as galat:  # noqa: BLE001 - kehadiran hilang, profil tetap tampil
         _log.warning("kehadiran murid tidak terbaca: %s", type(galat).__name__)
         titik = []
+    import guru_murid_profil
     hasil = {"nama": "Anak", "kode": None, "paket": murid["paket"], "kelompok": murid.get("nama_kelompok"),
-             "peta": None, "tugas": [], "titik": titik, "harian": None}
+             "peta": None, "tugas": [], "titik": titik, "harian": None, "order_id": murid["order_id"],
+             "jadwal": guru_murid_profil.jadwal_ringkas(titik), "kelas": None,
+             "masuk": guru_murid_profil.masuk_kelas(kon_jadwal, murid, guru_id, waktu), "diperiksa": set()}
     if not Path(database.BAWAAN).exists():
         return hasil
     with closing(_belajar_ro()) as kon:
         sid = int(murid["siswa_id"])
         baris = kon.execute("SELECT nama FROM siswa WHERE id=?", (sid,)).fetchone()
+        tugas = _tugas(kon, sid, guru_id)
         return {**hasil, "nama": baris[0] if baris else "Anak", "kode": kode_murid.ambil(kon, sid),
-                "peta": _peta(kon, sid), "tugas": _tugas(kon, sid, guru_id), "harian": _harian(kon, sid, waktu)}
+                "peta": _peta(kon, sid), "tugas": tugas, "harian": _harian(kon, sid, waktu),
+                "kelas": guru_murid_profil.kelas_sekolah(kon, sid),
+                "diperiksa": guru_murid_profil.sudah_diperiksa(t["sesi_id"] for t in tugas if t["selesai"])}

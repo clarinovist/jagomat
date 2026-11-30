@@ -102,6 +102,11 @@ def menu(aktif: str, item: Sequence[Mapping]) -> str:
     return '<nav class="pg-menu" aria-label="Menu Panel Guru">%s</nav>' % "".join(tautan)
 
 
+def menu_dengan_gaya(aktif: str, item: Sequence[Mapping]) -> str:
+    """Menu samping + gayanya, untuk halaman guru lain yang memakai `<div class="pg-tata">`."""
+    return GAYA + menu(aktif, item)
+
+
 def _pil_waktu(s: Mapping) -> str:
     if s.get("berlangsung"):
         return '<span class="pg-pil pg-pil-segera">Berlangsung</span>'

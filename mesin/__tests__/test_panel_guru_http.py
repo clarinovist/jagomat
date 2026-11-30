@@ -66,3 +66,35 @@ def test_tampilan_latihan_dan_admin_tetap_lama(server, jadwal, hidup):
     assert kode == 200 and PENANDA_LAMA in isi
     _, isi_admin, _ = server.minta("/guru", auth=AKUN_ADMIN)  # dialihkan ke /admin seperti sebelumnya
     assert "pg-tata" not in isi_admin and "Halo," not in isi_admin
+
+
+@pytest.fixture()
+def profil_hidup(monkeypatch):
+    import guru_murid_http
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
+
+
+def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal, profil_hidup, hidup):
+    jalur = "/guru/murid/" + jadwal["ord_beta"]
+    kode, isi, _ = server.minta(jalur, auth=AKUN_A)
+    assert kode == 200 and "Anak Sintetis Beta" in isi and "Menu Panel Guru" in isi
+    assert "Kehadiran" in isi and "Tugas" in isi and "Laporan Peta belum terbit" in isi
+    kode, isi, _ = server.minta(jalur + "/laporan", auth=AKUN_A)
+    assert kode == 200 and "Kembali ke profil Anak Sintetis Beta" in isi and "belum terbit" in isi
+
+
+def test_laporan_murid_guru_lain_404_identik_tanpa_bocor(server, jadwal, profil_hidup):
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
+    assert acuan[0] == 404
+    for jalur in ("/guru/murid/" + jadwal["ord_beta"] + "/laporan", "/guru/murid/" + jadwal["ord_beta"],
+                  "/guru/murid/kor_" + "0" * 32 + "/laporan", "/guru/murid/bukan/laporan",
+                  "/guru/murid/" + jadwal["ord_beta"] + "/laporan/x"):
+        kode, isi, _ = server.minta(jalur, auth=AKUN_B)
+        assert (kode, isi) == acuan[:2], jalur
+        assert "Anak Sintetis Beta" not in isi
+
+
+def test_laporan_murid_saat_sakelar_profil_mati_404(server, jadwal):
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
+    kode, isi, _ = server.minta("/guru/murid/" + jadwal["ord_beta"] + "/laporan", auth=AKUN_A)
+    assert (kode, isi) == acuan[:2]

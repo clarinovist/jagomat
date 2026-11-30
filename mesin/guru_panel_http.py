@@ -51,6 +51,13 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0) -> List[dict
     return item
 
 
+def menu_halaman(aktif_href: str) -> str:
+    """HTML menu samping untuk halaman guru lain; '' bila Panel Guru mati (tata letak lama tetap)."""
+    if not aktif():
+        return ""
+    return halaman.menu_dengan_gaya(aktif_href, item_menu(_gerbang()))
+
+
 def _tautan_masuk(s: dict, guru_id: str) -> Optional[str]:
     import jadwal_tautan as jt
     import ruang_guru
