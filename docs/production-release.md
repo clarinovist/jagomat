@@ -12,6 +12,10 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Panel Guru + halaman orang tua — LIVE 30 November 2026 (e7dcd38a)
+
+**Deploy:** controlled `deploy-v2` memasang **e7dcd38a** (`e7dcd38a522493d4ef3a99e598e0c1d2692fbe96`, digest `sha256:b9260809…7efd37`) dengan recovery tetap **c1778a0**, menggantikan 704710ce. Isi: Panel Guru sesuai mockup di balik sakelar `panel_guru_aktif` (bawaan MATI: beranda /guru, menu samping, tabel Mini Class + jauh di depan + usul pindah, saran tugas, materi dari soal dibahas, komentar guru di layar Terkirim anak); profil murid guru dan halaman orang tua (Usulan A kartu Peta/kelas, Paket selesai + cek ulang, riwayat pembayaran, Ganti ke tahunan) tanpa sakelar baru. Image-swap tanpa migrasi, kontrak `352c666e…` tetap. Dispatch 46338093920 hijau. Kit `docs/plan/deploy-panelortu-20261130`: approval 704710ce diarsipkan ke `approval-consumed-704710ce.json`. Postcheck lulus; smoke publik `/` 200, `/akun` 401, `/murid/` 303. Approval e7dcd38a ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
+
 ## Cocok kelas guru — LIVE 30 November 2026 (704710ce)
 
 **Deploy:** controlled `deploy-v2` memasang **704710ce** (`704710ceb4e019decc4d1c74b46419bb56a89554`, digest `sha256:53151ac0…a156`) dengan recovery tetap **c1778a0**, menggantikan d97c88f7. Isi: rentang kelas yang diajar per guru (tabel aditif `guru_kelas` di jadwal-private.db, isian di `/admin/jadwal/kapasitas`) menyaring guru pengganti, penempatan Private otomatis, dan ganti guru; guru belum diisi = semua kelas. Image-swap tanpa migrasi, kontrak `352c666e…` tetap. Dispatch 46288848222 hijau. Kit `docs/plan/deploy-sisamockup3-20261130`: approval d97c88f7 diarsipkan ke `approval-consumed-d97c88f7.json`. Postcheck lulus. Approval 704710ce ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
