@@ -258,7 +258,7 @@ def _tagihan_paket(ctx: _Konteks) -> tuple:
     """Tagihan paket belajar anak yang belum dibayar (baca-saja). Galat DB (belum dipasang, rusak) = tanpa banner."""
     try:
         with kelas_store.buka(admin_store.BAWAAN) as kon_kelas:
-            return kelas_masa.tagihan_belum_dibayar(kon_kelas, ctx.id_akun, ctx.siswa_id, alur.waktu_sekarang())
+            return kelas_masa.tagihan_tampil(kon_kelas, ctx.id_akun, ctx.siswa_id, alur.waktu_sekarang())
     except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError):
         return ()
 

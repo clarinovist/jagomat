@@ -79,7 +79,7 @@ def test_pengingat_belum_dibayar_mengabaikan_tagihan_batal_dan_menampilkan_yang_
     private = kk.tagih(kon_tagihan, 1, PRIVATE)          # terbaru: dibatalkan, jadi tidak boleh diingatkan
     batal(kon_tagihan, PRIVATE)
     kon_tagihan.commit()
-    pengingat = km.tagihan_belum_dibayar(kon_tagihan, AKUN, 1, kk.KINI)
+    pengingat = km.tagihan_tampil(kon_tagihan, AKUN, 1, kk.KINI)
     assert [(p.kode_paket, p.status) for p in pengingat] == [(MINI, k.STATUS_BELUM_BAYAR)]
     assert mini.order_id != private.order_id
 
@@ -88,7 +88,7 @@ def test_pengingat_kosong_bila_satu_satunya_tagihan_dibatalkan(kon_tagihan):
     tagihan = kk.tagih(kon_tagihan, 1, MINI)
     batal(kon_tagihan, MINI)
     kon_tagihan.commit()
-    assert km.tagihan_belum_dibayar(kon_tagihan, AKUN, 1, kk.KINI) == ()
+    assert km.tagihan_tampil(kon_tagihan, AKUN, 1, kk.KINI) == ()
 
 
 def test_antrean_verifikasi_tidak_memuat_tagihan_batal(kon_tagihan):

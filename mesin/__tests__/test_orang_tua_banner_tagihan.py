@@ -1,7 +1,8 @@
-"""Banner "tagihan belum dibayar" di halaman orang tua lewat HTTP nyata (butir QA #3, notifikasi gantung; data sintetis).
+"""Kartu tagihan paket belajar di halaman orang tua lewat HTTP nyata (mockup 30 Nov 2026: empat keadaan).
 
-Hanya untuk tagihan paket belajar yang masih menunggu pembayaran (belum_bayar) atau perlu unggah ulang (ditolak) dan
-jendela bayarnya terbuka. Tidak tampil bila bukti sudah menunggu verifikasi, tagihan habis, atau sakelar PAKET_BELAJAR mati.
+Keadaan yang tampil: Belum dibayar, Bukti diperiksa, Perlu unggah ulang, Lunas (paket lanjutan yang belum mulai).
+Paket yang sudah berjalan tanpa kartu (masa aktifnya di kartu les), tagihan kedaluwarsa/dibatalkan tidak tampil, dan
+sakelar PAKET_BELAJAR mati = tanpa kartu dan DB kelas tidak dibuka. Kartu tidak menyebut janji slot. Data sintetis.
 """
 from __future__ import annotations
 
@@ -9,12 +10,14 @@ import sqlite3
 
 import pytest
 
-import kelas_masa
+import admin_store
+import kelas_putusan
 import kelas_store
 import pesanan_dasar
 from bukti_kit import JPEG
-from kelas_http_kit import (buat, buat_dan_unggah, buat_murid, hapus_tagihan, jam, kidup, kmati, minta_mentah,  # noqa: F401
-                            pasang_catatan, server, unggah)
+from kelas_http_kit import (ADMIN, AWAL, baca_admin, bukti_terakhir, buat, buat_dan_unggah, buat_murid,  # noqa: F401
+                            hapus_tagihan, jam, kidup, kmati, minta_mentah, order_terakhir, pasang_catatan, server,
+                            unggah)
 
 JALUR = "/murid/orang-tua"
 ANAK = "Anak Sintetis"
@@ -32,30 +35,90 @@ def _halaman(server_uji, pembeli):
     return kode, isi
 
 
-def test_tagihan_belum_dibayar_menampilkan_banner_dengan_tautan_ke_halaman_bayar(kidup, murid):
+def _order_terbaru() -> str:
+    """Id order dengan rowid terbesar = order yang baru dibuat (bukan urutan teks id)."""
+    return baca_admin("SELECT id FROM kelas_order ORDER BY rowid DESC LIMIT 1")[0]["id"]
+
+
+def _putus(order_id: str, *, tolak: bool = False, alasan: str = "", sekarang: str = AWAL) -> None:
+    """Setujui/tolak bukti terakhir lewat domain admin (data sintetis)."""
+    with kelas_store.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        if tolak:
+            kelas_putusan.tolak(kon, order_id, ADMIN, alasan, sekarang, bukti_dilihat=bukti_terakhir(order_id))
+        else:
+            kelas_putusan.setujui(kon, order_id, ADMIN, sekarang, bukti_dilihat=bukti_terakhir(order_id))
+
+
+def test_belum_dibayar_kartu_dengan_nominal_dan_tombol_bayar(kidup, murid):
     buat(kidup, murid, "mini")
     kode, isi = _halaman(kidup, murid)
     assert kode == 200 and PENANDA in isi
-    assert "Tagihan Mini Class" in isi and "belum dibayar" in isi and 'href="/murid/paket/tagihan?kode=mini"' in isi
-    assert "Lanjutkan pembayaran" in isi
+    assert "Tagihan paket 1" in isi and "Belum dibayar" in isi
+    assert "8 pertemuan mini class × 60 menit" in isi and "jatuh tempo" in isi
+    assert "Rp300.000" in isi and "Bayar paket 1" in isi
+    assert 'href="/murid/paket/tagihan?kode=mini"' in isi
+    assert "Slot" not in isi                      # janji slot dihapus (keputusan Pemilik 30 Nov 2026)
 
 
-def test_tanpa_tagihan_tanpa_banner(kidup, murid):
-    assert PENANDA not in _halaman(kidup, murid)[1]
-
-
-def test_bukti_sudah_menunggu_verifikasi_tanpa_banner(kidup, murid):
+def test_bukti_diperiksa_tetap_tampil_dengan_total_dan_tautan_status(kidup, murid):
     buat_dan_unggah(kidup, murid, "mini")
+    kode, isi = _halaman(kidup, murid)
+    assert kode == 200 and PENANDA in isi
+    assert "Bukti diperiksa" in isi and "Tidak perlu bayar lagi" in isi
+    assert "Lihat status pembayaran" in isi
+    order = order_terakhir()
+    assert f"Rp{order['total_transfer']:,}".replace(",", ".") in isi
+    assert "transfer" in isi
+
+
+def test_ditolak_kartu_perlu_unggah_ulang_dengan_alasan(kidup, murid):
+    oid = buat_dan_unggah(kidup, murid, "mini")
+    _putus(oid, tolak=True, alasan="Nominal berbeda dengan tagihan")
+    kode, isi = _halaman(kidup, murid)
+    assert kode == 200 and PENANDA in isi
+    assert "Perlu unggah ulang" in isi and "Alasan dari tim: Nominal berbeda dengan tagihan." in isi
+    assert "Unggah ulang bukti" in isi
+
+
+def test_lunas_kartu_paket_lanjutan_yang_belum_mulai(kidup, murid):
+    oid = buat_dan_unggah(kidup, murid, "mini")
+    _putus(oid)
+    assert buat(kidup, murid, "mini")[0] == 303          # perpanjangan: akses mulai setelah paket pertama berakhir
+    buat_dan_unggah(kidup, murid, "mini", isi=JPEG + b"\x01")
+    _putus(_order_terbaru())
+    kode, isi = _halaman(kidup, murid)
+    assert kode == 200 and PENANDA in isi
+    assert "Tagihan paket 2" in isi and "Lunas" in isi and "sudah aktif" in isi
+    assert "Bayar paket" not in isi and "Unggah ulang bukti" not in isi
+
+
+def test_paket_yang_sudah_berjalan_tanpa_kartu(kidup, murid):
+    oid = buat_dan_unggah(kidup, murid, "mini")
+    _putus(oid)
     assert PENANDA not in _halaman(kidup, murid)[1]
 
 
-def test_tagihan_kedaluwarsa_tanpa_banner(kidup, murid, jam):
+def test_akun_lain_tidak_melihat_tagihan(kidup, murid):
+    buat(kidup, murid, "mini")
+    lain = buat_murid(kidup, "murid-lain", "Anak Lain")
+    kode, isi = _halaman(kidup, lain)
+    assert kode == 200 and PENANDA not in isi and "Rp300.000" not in isi
+
+
+def test_tagihan_kedaluwarsa_tanpa_kartu(kidup, murid, jam):
     buat(kidup, murid, "mini")
     jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
     assert PENANDA not in _halaman(kidup, murid)[1]
 
 
-def test_sakelar_mati_tanpa_banner_dan_db_kelas_tidak_dibuka(kidup, murid, monkeypatch):
+def test_tagihan_dibatalkan_tidak_diingatkan(kidup, murid):
+    pasang_catatan()
+    buat(kidup, murid, "mini")
+    assert hapus_tagihan(kidup, murid, "mini")[0] == 303
+    assert PENANDA not in _halaman(kidup, murid)[1]
+
+
+def test_sakelar_mati_tanpa_kartu_dan_db_kelas_tidak_dibuka(kidup, murid, monkeypatch):
     buat(kidup, murid, "mini")
     monkeypatch.setenv("PAKET_BELAJAR", "0")
     dibuka = []
@@ -68,42 +131,24 @@ def test_sakelar_mati_tanpa_banner_dan_db_kelas_tidak_dibuka(kidup, murid, monke
     assert PENANDA not in _halaman(kidup, murid)[1] and dibuka == []
 
 
-def test_galat_db_kelas_halaman_tetap_200_tanpa_banner(kidup, murid, monkeypatch):
+def test_galat_db_kelas_halaman_tetap_200_tanpa_kartu(kidup, murid, monkeypatch):
+    import kelas_masa
     buat(kidup, murid, "mini")
 
     def rusak(*args, **kwargs):
         raise sqlite3.OperationalError("uji: DB kelas rusak")
 
-    monkeypatch.setattr(kelas_masa, "tagihan_belum_dibayar", rusak)
+    monkeypatch.setattr(kelas_masa, "tagihan_tampil", rusak)
     kode, isi = _halaman(kidup, murid)
     assert kode == 200 and PENANDA not in isi
 
 
-def _banner(isi):
+def test_dua_tagihan_dua_kartu_masing_masing_menaut_kodenya(kidup, murid):
+    assert buat(kidup, murid, "private")[0] == 303
+    assert buat(kidup, murid, "mini")[0] == 303
+    isi = _halaman(kidup, murid)[1]
     awal = isi.index(PENANDA)
-    return isi[awal:isi.index("</p>", awal)]
-
-
-def test_dua_tagihan_belum_dibayar_dua_baris_masing_masing_menaut_kodenya(kidup, murid):
-    assert buat(kidup, murid, "private")[0] == 303
-    assert buat(kidup, murid, "mini")[0] == 303
-    banner = _banner(_halaman(kidup, murid)[1])
-    assert banner.count("<br>") == 1 and banner.count("Lanjutkan pembayaran") == 2
-    assert 'href="/murid/paket/tagihan?kode=private"' in banner and 'href="/murid/paket/tagihan?kode=mini"' in banner
-
-
-def test_tagihan_menunggu_verifikasi_tidak_diingatkan_tagihan_lain_tetap(kidup, murid):
-    assert buat(kidup, murid, "private")[0] == 303
-    assert buat(kidup, murid, "mini")[0] == 303
-    assert unggah(kidup, murid, JPEG, kode="mini")[0] == 303
-    banner = _banner(_halaman(kidup, murid)[1])
-    assert "kode=private" in banner and "kode=mini" not in banner
-
-
-def test_tagihan_dibatalkan_tidak_diingatkan(kidup, murid):
-    pasang_catatan()
-    assert buat(kidup, murid, "private")[0] == 303
-    assert buat(kidup, murid, "mini")[0] == 303
-    assert hapus_tagihan(kidup, murid, "mini")[0] == 303
-    banner = _banner(_halaman(kidup, murid)[1])
-    assert "kode=private" in banner and "kode=mini" not in banner
+    potong = isi[awal:isi.index("</section>", awal)]
+    assert potong.count("<article") == 2
+    assert 'href="/murid/paket/tagihan?kode=private"' in potong
+    assert 'href="/murid/paket/tagihan?kode=mini"' in potong
