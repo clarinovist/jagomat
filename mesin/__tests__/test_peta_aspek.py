@@ -53,7 +53,7 @@ def test_tingkat_template_hanya_berisi_template_komposisi_kelas_3_sampai_6():
     assert berlebih == []
 
 
-@pytest.mark.parametrize("template_id", ["bandingkan_bilangan", "tambah_dasar", "deret_aritmetika", None])
+@pytest.mark.parametrize("template_id", ["siklus_huruf", "tambah_dasar", "deret_aritmetika", None])
 def test_template_di_luar_peta_tidak_punya_tingkat(template_id):
     # Arrange / Act
     hasil = peta_aspek.tingkat_untuk(template_id)

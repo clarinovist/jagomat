@@ -89,6 +89,27 @@ TINGKAT_TEMPLATE = {
     "ukur_campuran_cerita": 4,
     "data_agar_sama_banyak": 4,
     "keliling_sisi_hilang": 4,
+    # Blueprint cek kelas 2 (contoh soal disetujui Pemilik 30 Nov 2026). Tingkat jenis lama = selnya di kelas 2.
+    "nilai_tempat": 1,
+    "pecahan_setengah": 1,
+    "waktu_berat_awal": 1,
+    "turus_gambar_awal": 1,
+    "kenali_bentuk": 1,
+    "bandingkan_bilangan": 2,
+    "pecahan_bagian_sama": 2,
+    "baca_jam_awal": 2,
+    "baca_diagram_gambar": 2,
+    "kenali_bangun_awal": 2,
+    "tambah_kurang_100": 3,
+    "pecahan_dari_kumpulan_awal": 3,
+    "ukur_panjang_baku_awal": 3,
+    "data_selisih_awal": 3,
+    "pola_posisi": 3,
+    "bilangan_hilang": 4,
+    "pecahan_cerita_sisa_awal": 4,
+    "lama_jam_penuh_awal": 4,
+    "data_cerita_dua_langkah_awal": 4,
+    "bangun_gabung_awal": 4,
 }
 
 
