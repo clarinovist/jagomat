@@ -46,7 +46,8 @@ COPY_SELISIH_BESAR = (
 COPY_KONFIRMASI = "Saya yakin: harga baru memang lebih dari 2 kali lipat atau kurang dari separuh harga aktif."
 COPY_HARGA_SAMA = "Harga baru sama dengan harga aktif. Tidak ada yang diubah."
 COPY_PETA = "Peta Kemampuan belum bisa diatur; harga Peta hanya dibaca."
-COPY_LATIHAN = "Harga Latihan Harian diatur di katalog Latihan Harian, bukan di halaman ini (hanya dibaca)."
+COPY_LATIHAN = "Harga Latihan Harian diatur di Pengaturan les, bukan di halaman ini (di sini hanya dibaca)."
+RUTE_PENGATURAN_LES = "/admin/kelas/pengaturan-les"
 
 Token = Tuple[str, str]
 
@@ -109,7 +110,8 @@ def _kartu_peta(produk: baca.BarisProduk) -> str:
 def _kartu_harian(harian: Sequence[baca.BarisHarian]) -> str:
     baris = "".join("<li>%s: <strong>%s</strong></li>" % (e(b.label), rupiah(b.rupiah)) for b in harian)
     return ('<section class="admin-kartu" id="latihan-harian"><h3>Latihan Harian</h3>'
-            '<p class="admin-meta">%s</p><ul>%s</ul></section>' % (e(COPY_LATIHAN), baris))
+            '<p class="admin-meta">%s</p><ul>%s</ul><p><a href="%s">Ubah di Pengaturan les</a></p></section>'
+            % (e(COPY_LATIHAN), baris, RUTE_PENGATURAN_LES))
 
 
 def _baris_riwayat(riwayat: harga.RiwayatHarga) -> str:

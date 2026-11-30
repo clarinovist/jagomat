@@ -26,6 +26,11 @@ SEED = {
     "LATIHAN_HARIAN": False,
     "PAKET_BELAJAR": False,
     "DAFTAR_GURU": False,
+    "OSN_CEK_BLUEPRINT": False,
+    "OSN_DASAR_LENGKAP": False,
+    "OSN_BILANGAN_SEKOLAH": False,
+    "OSN_MATEMATIKA_AWAL": False,
+    "OSN_MATERI_DASAR": False,
 }
 URUTAN = list(fs.NAMA_SAKELAR)
 
@@ -81,11 +86,11 @@ def _jumlah_baris_sakelar(path):
 
 # --- konstanta dan validasi nama ---
 
-def test_nama_sakelar_tepat_sembilan_tanpa_pendamping():
+def test_nama_sakelar_tepat_empat_belas_tanpa_pendamping():
     assert fs.NAMA_SAKELAR == ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF",
                               "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA",
                               "DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR",
-                              "DAFTAR_GURU")
+                              "DAFTAR_GURU", "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")
     assert "PENDAMPING_AKTIF" not in fs.NAMA_SAKELAR
 
 
@@ -196,7 +201,7 @@ def test_daftar_dengan_db_sumber_db(tmp_path):
 
     hasil = fs.daftar(seed=SEED, path=path)
 
-    assert [s.sumber for s in hasil] == ["db"] * 9
+    assert [s.sumber for s in hasil] == ["db"] * len(fs.NAMA_SAKELAR)
     assert [(s.nama, s.aktif, s.revisi) for s in hasil] == [
         ("FUNNEL_AKTIF", SEED["FUNNEL_AKTIF"], 1),
         ("PESANAN_TRANSFER_AKTIF", True, 2),
@@ -207,6 +212,11 @@ def test_daftar_dengan_db_sumber_db(tmp_path):
         ("LATIHAN_HARIAN", SEED["LATIHAN_HARIAN"], 1),
         ("PAKET_BELAJAR", SEED["PAKET_BELAJAR"], 1),
         ("DAFTAR_GURU", SEED["DAFTAR_GURU"], 1),
+        ("OSN_CEK_BLUEPRINT", SEED["OSN_CEK_BLUEPRINT"], 1),
+        ("OSN_DASAR_LENGKAP", SEED["OSN_DASAR_LENGKAP"], 1),
+        ("OSN_BILANGAN_SEKOLAH", SEED["OSN_BILANGAN_SEKOLAH"], 1),
+        ("OSN_MATEMATIKA_AWAL", SEED["OSN_MATEMATIKA_AWAL"], 1),
+        ("OSN_MATERI_DASAR", SEED["OSN_MATERI_DASAR"], 1),
     ]
 
 
@@ -240,6 +250,11 @@ def test_ubah_menyeed_semua_nama_lalu_menerapkan(tmp_path):
             "LATIHAN_HARIAN": (0, 1),
             "PAKET_BELAJAR": (0, 1),
             "DAFTAR_GURU": (0, 1),
+            "OSN_CEK_BLUEPRINT": (0, 1),
+            "OSN_DASAR_LENGKAP": (0, 1),
+            "OSN_BILANGAN_SEKOLAH": (0, 1),
+            "OSN_MATEMATIKA_AWAL": (0, 1),
+            "OSN_MATERI_DASAR": (0, 1),
         }
         assert kon.execute("SELECT nama, lama, baru, revisi, actor_id"
                            " FROM audit_sakelar").fetchall() == [

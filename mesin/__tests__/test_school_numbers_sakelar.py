@@ -2,7 +2,7 @@
 
 Pembaca histori (registri, label, kartu, inventaris) mengenal ID baru; yang
 ditolak saat mati adalah PEMBUATAN soal dan penawaran topik. Sakelar dibaca
-tiap panggilan (env-only, pola OSN_DASAR_LENGKAP), jadi kasus proses-baru
+tiap panggilan (env fallback, pola OSN_DASAR_LENGKAP), jadi kasus proses-baru
 dijalankan lewat subprocess.
 """
 from __future__ import annotations
@@ -70,10 +70,11 @@ def test_nilai_tidak_sah_ditolak_keras(nilai, monkeypatch):
         generator.buat_lembar(0, level="P3", topik=TOPIK)
 
 
-def test_sakelar_bukan_bagian_registri_admin():
+def test_sakelar_terdaftar_di_registri_admin():
+    import feature_switch
     import sakelar_registry
-    teks = Path(sakelar_registry.__file__).read_text(encoding="utf-8")
-    assert NAMA not in teks
+    assert NAMA in feature_switch.NAMA_SAKELAR
+    assert sakelar_registry.info(NAMA).dari_env is versi.dari_env
 
 
 # ── sakelar mati: pembaca mengenal, pembuat menolak ──────────────────────

@@ -152,7 +152,7 @@ def pemilih_dasar(topik, terpilih):
         return ''
     identitas = 'manual-dasar'
     paket = topics.ambil(topik)
-    keterangan = paket.keterangan_level or {}
+    keterangan = paket.keterangan_efektif() or {}
     kartu = ''.join(
         _kartu_isi(profil, (topik,), identitas, terpilih,
                    nama_field='variasi_dasar', wajib=False,

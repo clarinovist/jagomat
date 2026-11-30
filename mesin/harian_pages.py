@@ -128,8 +128,8 @@ def _kartu_berjalan(sesi: hs.SesiRingkas) -> str:
 
 
 def teks_harga_ortu() -> str:
-    """"Rp39.000/bulan", dihitung dari konstanta paket Bulanan (bukan ditulis tangan)."""
-    paket = paket_dasar.PAKET[paket_dasar.PAKET_BULANAN]
+    """"Rp39.000/bulan", dihitung dari harga paket Bulanan yang berlaku (bukan ditulis tangan)."""
+    paket = paket_dasar.paket_berlaku()[paket_dasar.PAKET_BULANAN]
     return "%s/bulan" % rupiah(paket.rupiah // paket.bulan)
 
 

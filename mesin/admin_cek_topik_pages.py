@@ -41,7 +41,8 @@ def contoh_template(topik_id: str, kelas: int) -> tuple:
     """Template unik (urutan komposisi) milik topik di level `P{kelas}`; kosong bila level tak ada."""
     level = "P%d" % kelas
     paket = topics.ambil(topik_id)
-    sumber = paket.komposisi if paket.komposisi_writer is None else paket.komposisi_writer
+    writer = paket.writer_efektif()
+    sumber = paket.komposisi if writer is None else writer
     if level not in sumber:
         return ()
     unik = tuple(dict.fromkeys(sumber[level]))

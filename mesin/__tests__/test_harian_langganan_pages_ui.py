@@ -66,7 +66,7 @@ def test_hemat_dan_setara_bukan_angka_tulis_tangan(monkeypatch):
         "bulanan": dasar.Paket("bulanan", "Bulanan", 50000, 1),
         "tahunan": dasar.Paket("tahunan", "Tahunan", 480000, 12),
     })
-    monkeypatch.setattr(dasar, "PAKET", paket)
+    monkeypatch.setattr(dasar, "paket_berlaku", lambda kon=None: paket)
     teks = _teks(_halaman(_gratis()))
     assert "Hemat Rp120.000" in teks and "Setara sekitar Rp40.000/bulan" in teks
     assert "Rp169.000" not in teks and "Rp25.000" not in teks
@@ -75,9 +75,10 @@ def test_hemat_dan_setara_bukan_angka_tulis_tangan(monkeypatch):
 
 @pytest.mark.parametrize("harga_tahunan", [600000, 650000])
 def test_tanpa_hemat_stiker_dan_angka_hemat_disembunyikan(monkeypatch, harga_tahunan):
-    monkeypatch.setattr(dasar, "PAKET", MappingProxyType({
+    katalog = MappingProxyType({
         "bulanan": dasar.Paket("bulanan", "Bulanan", 50000, 1),
-        "tahunan": dasar.Paket("tahunan", "Tahunan", harga_tahunan, 12)}))
+        "tahunan": dasar.Paket("tahunan", "Tahunan", harga_tahunan, 12)})
+    monkeypatch.setattr(dasar, "paket_berlaku", lambda kon=None: katalog)
     teks = _teks(_halaman(_gratis()))
     assert "Paling hemat" not in teks and "Hemat Rp" not in teks and "Setara sekitar" not in teks
 

@@ -51,7 +51,9 @@ class Topik:
     parameter_untuk: Callable[..., dict[str, Any]] | None = None
     # Inventaris historis tetap di komposisi. Override ini hanya untuk writer
     # default; reader konteks/laporan tidak boleh menyusut saat recovery.
-    komposisi_writer: dict[str, tuple[str, ...]] | None = None
+    # Boleh berupa penyedia tanpa argumen (dipanggil tiap dibaca lewat `writer_efektif`) untuk topik yang writer-nya
+    # mengikuti sakelar admin saat berjalan; jangan dibekukan saat impor. Pembaca memakai `writer_efektif()`.
+    komposisi_writer: dict[str, tuple[str, ...]] | Callable[[], dict[str, tuple[str, ...]] | None] | None = None
     # Domain kecil perlu undian tanpa soal kembar dalam lembar. Opt-in agar
     # urutan RNG dan identitas topik lama tidak berubah. Enumerator membedakan
     # domain benar-benar habis dari sampler yang kebetulan mengulang terus.
@@ -59,12 +61,21 @@ class Topik:
     domain_parameter: Callable[[str, str], tuple[dict, ...]] | None = None
     # Keterangan pilihan UI saat nama template sama tetapi cakupan level berbeda;
     # opsional agar paket lama tidak berubah, bukan input generator atau tingkat anak.
-    keterangan_level: dict[str, str] | None = None
+    # Sama: boleh penyedia tanpa argumen; pembaca memakai `keterangan_efektif()`.
+    keterangan_level: dict[str, str] | Callable[[], dict[str, str] | None] | None = None
     # Palang MANUAL-SAJA: topik hanya untuk Latihan manual guru dan lembar cetak.
     # Tidak ikut Campuran, siklus terpandu (pemetaan/probe/pembanding/ubah fokus),
     # mastery, dan penawaran Pendamping; pembaca histori tetap mengenalnya.
     # Dipakai topik yang belum punya grup mastery, kartu intervensi, dan playbook.
     hanya_manual: bool = False
+
+    def writer_efektif(self) -> dict[str, tuple[str, ...]] | None:
+        """Override writer yang berlaku SEKARANG: nilai tetap, atau hasil penyedia yang dibaca ulang tiap dipanggil."""
+        return self.komposisi_writer() if callable(self.komposisi_writer) else self.komposisi_writer
+
+    def keterangan_efektif(self) -> dict[str, str] | None:
+        """Keterangan pilihan level yang berlaku SEKARANG (nilai tetap atau hasil penyedia)."""
+        return self.keterangan_level() if callable(self.keterangan_level) else self.keterangan_level
 
     def komposisi_untuk(self, level: str) -> tuple[str, ...]:
         """Urutan template untuk satu lembar di level itu.
@@ -75,7 +86,8 @@ class Topik:
         pertama yang mereka dukung, bukan mencoba mengakses P3 yang tidak
         mereka miliki.
         """
-        sumber = self.komposisi if self.komposisi_writer is None else self.komposisi_writer
+        writer = self.writer_efektif()
+        sumber = self.komposisi if writer is None else writer
         bawaan = sumber.get(LEVEL_BAWAAN, next(iter(sumber.values())))
         return sumber.get(level, bawaan)
 

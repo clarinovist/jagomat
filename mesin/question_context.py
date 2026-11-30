@@ -4,11 +4,11 @@ P3–P6 tetap identitas parameter historis. Konteks yang berbeda tidak menyataka
 urutan kesulitan atau kesetaraan bukti; penetapan tuntutan memerlukan rubrik terpisah.
 """
 from dataclasses import dataclass
-import os
 from typing import Tuple
 
 import blueprint_versions
 import matematika_awal_versions
+import materi_dasar_gate
 import school_numbers_versions
 import topics
 from templates import LEVEL, LEVEL_BAWAAN, LEVEL_TINGKAT, tingkat_valid
@@ -63,11 +63,8 @@ def topik_dasar(topik_id: str) -> bool:
 
 
 def materi_dasar_aktif() -> bool:
-    """Aktivasi bukan pengesahan isi; default 0 sampai review guru dan pasangan recovery baru."""
-    nilai = os.environ.get('OSN_MATERI_DASAR', '0').strip()
-    if nilai not in ('0', '1'):
-        raise ValueError('OSN_MATERI_DASAR hanya menerima 0 atau 1')
-    return nilai == '1'
+    """Aktivasi bukan pengesahan isi; sakelar admin `OSN_MATERI_DASAR` (env hanya fallback), bawaan 0."""
+    return materi_dasar_gate.aktif()
 
 
 def daftar_topik_latihan():

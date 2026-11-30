@@ -336,12 +336,12 @@ daftarkan(Topik(
     judul_penilaian="Penilaian — Bilangan Dasar",
     templates=REGISTRI_TOPIK,
     komposisi={level: KOMPOSISI_PEMBACA for level in PROFIL_LEVEL},
-    komposisi_writer=pilih_komposisi_writer(),
+    komposisi_writer=pilih_komposisi_writer,  # penyedia: dibaca saat dipakai, bukan dibekukan saat impor
     profil=PROFIL_LEVEL,
     judul_bagian={"A": "Penjumlahan", "B": "Pengurangan", "C": "Bilangan yang hilang",
                   "D": "Nilai tempat", "E": "Membandingkan bilangan"},
     parameter_untuk=_parameter,
     unik_per_lembar=True,
     domain_parameter=domain_parameter,
-    keterangan_level=keterangan_level(),
+    keterangan_level=keterangan_level,
 ))

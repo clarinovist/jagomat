@@ -17,14 +17,19 @@ Status TIDAK disimpan, diturunkan dari fakta:
 Ledger keuangan ini dipertahankan saat keluarga dihapus (siswa hanya dianonimkan); FK ke `siswa` RESTRICT.
 Dua trigger penting lapis kedua: tepat satu order terbuka per anak, dan akses tanpa verifikasi setuju ditolak DB.
 """
+import sqlite3
+
 import harian_langganan_dasar as h
+import harga_aturan as _harga
 from schema_transfer import BATAS_ALASAN, BATAS_UKURAN_BUKTI, MIME_BUKTI
 
 _WAKTU = "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]'"
 _HEX = "NOT GLOB '*[^0-9a-f]*'"
 _PELAKU = "NOT GLOB '*[^A-Za-z0-9_.-]*'"
 _PAKET = ",".join("'%s'" % k for k in h.PAKET)
-_HARGA = " OR ".join("(paket='%s' AND rupiah=%d)" % (p.kode, p.rupiah) for p in h.PAKET.values())
+# Harga order: rentang dan kelipatan saja (harga paket bisa diatur admin lewat Pengaturan les; keputusan Pemilik 30 Nov 2026).
+# Harga yang berlaku dibaca server saat order dibuat dan dikunci di baris order (snapshot); CHECK ini hanya batas kewajaran.
+_HARGA = "rupiah BETWEEN %d AND %d AND rupiah %% %d = 0" % (_harga.HARGA_MIN, _harga.HARGA_MAKS, _harga.KELIPATAN)
 _MIME = ",".join("'%s'" % m for m in MIME_BUKTI)
 
 _TABEL = """
@@ -164,3 +169,52 @@ def _bangun():
 
 
 SKEMA_HARIAN_LANGGANAN = _bangun()
+
+
+# --- melonggarkan CHECK harga `harian_order` pada DB lama -------------------------------------------------------
+_KOLOM_ORDER = "id, siswa_id, paket, rupiah, dibuat, kedaluwarsa"
+# Hanya trigger milik skema langganan ini (bukan semua `harian_*`: tabel sesi Latihan Harian punya trigger sendiri).
+_NAMA_TRIGGER = tuple("%s_tolak_%s" % (t, a) for t in TABEL for a in ("update", "delete", "replace")) + tuple(
+    aturan[0] for aturan in _ATURAN)
+_PENANDA_HARGA_BARU = "rupiah BETWEEN"
+
+
+def _ddl_order(nama):
+    awal = _TABEL.index("CREATE TABLE IF NOT EXISTS harian_order (")
+    akhir = _TABEL.index(");", awal) + 2
+    return _TABEL[awal:akhir].replace("CREATE TABLE IF NOT EXISTS harian_order (", "CREATE TABLE %s (" % nama, 1)
+
+
+def perlebar_harga_order(kon):
+    """Bangun ulang `harian_order` bila CHECK harganya masih pasangan (paket, rupiah) tetap; True bila dibangun ulang.
+
+    DB produksi dibuat dengan CHECK lama, dan `CREATE TABLE IF NOT EXISTS` tidak mengubahnya, padahal harga paket kini
+    bisa diatur admin (Pengaturan les). Idempoten: tabel yang sudah memakai rentang harga dilewati.
+
+    Wajib dipanggil di dalam transaksi migrasi dengan foreign key NONAKTIF (`database.siapkan`), sama dengan
+    `schema_lomba.perlebar_nomor_soal`: `harian_tagihan` dan `harian_akses` punya FK ke tabel ini. Urutan: buang trigger
+    `harian_*` (SQLite menolak RENAME bila trigger memuat tabel yang sedang tidak ada; hanya trigger skema ini, lihat `_NAMA_TRIGGER`; semuanya dibuat ulang oleh
+    SKEMA yang dijalankan `siapkan` sesudahnya, `IF NOT EXISTS`), buat tabel baru, salin semua baris dengan kolom
+    eksplisit, DROP lama, RENAME baru. Jumlah baris tiga tabel dan `foreign_key_check` diperiksa sebelum kembali;
+    gagal di mana pun -> exception dan pemanggil menggulung balik seluruh transaksi. Baris lama tidak berubah.
+    """
+    baris = kon.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'harian_order'").fetchone()
+    if baris is None or _PENANDA_HARGA_BARU in baris[0]:
+        return False
+    if not kon.in_transaction or kon.execute("PRAGMA foreign_keys").fetchone()[0]:
+        raise sqlite3.IntegrityError("perlebar harian_order membutuhkan transaksi migrasi dengan FK nonaktif")
+    sebelum = tuple(kon.execute("SELECT COUNT(*) FROM %s" % t).fetchone()[0]
+                    for t in ("harian_order", "harian_tagihan", "harian_akses"))
+    for nama in _NAMA_TRIGGER:
+        kon.execute('DROP TRIGGER IF EXISTS "%s"' % nama)
+    kon.execute(_ddl_order("harian_order_baru"))
+    kon.execute("INSERT INTO harian_order_baru (%s) SELECT %s FROM harian_order" % (_KOLOM_ORDER, _KOLOM_ORDER))
+    kon.execute("DROP TABLE harian_order")
+    kon.execute("ALTER TABLE harian_order_baru RENAME TO harian_order")
+    sesudah = tuple(kon.execute("SELECT COUNT(*) FROM %s" % t).fetchone()[0]
+                    for t in ("harian_order", "harian_tagihan", "harian_akses"))
+    if sesudah != sebelum:
+        raise sqlite3.IntegrityError("perlebar harian_order mengubah jumlah baris")
+    if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise sqlite3.IntegrityError("perlebar harian_order meninggalkan foreign key rusak")
+    return True

@@ -1,9 +1,9 @@
 """Sakelar OSN_DASAR_LENGKAP: pembaca mengenal semua jenis, writer hanya tambah_dasar.
 
-Writer dan keterangan level dipilih SEKALI saat topik terdaftar (impor),
-sedangkan palang per template membaca lingkungan tiap panggilan. Karena itu
-kasus "sakelar hidup" dijalankan di proses terpisah dengan variabel terpasang
-sebelum impor; setenv di tengah test hanya membuka palang tanpa mengubah writer.
+Writer dan keterangan level adalah PENYEDIA yang dibaca tiap dipakai (`Topik.writer_efektif`, `keterangan_efektif`),
+sama dengan palang per template, jadi sakelar admin atau env yang berubah saat proses berjalan mengubah ketiganya
+bersama-sama (sebelum 30 Nov 2026 writer dibekukan saat impor dan sakelar saat berjalan membuat pembuatan soal gagal).
+Kasus proses terpisah tetap ada untuk membuktikan determinisme lintas proses dan bahwa hasilnya sama dengan bawaan.
 """
 import json
 import os
@@ -36,7 +36,7 @@ FOLDER_TEST = Path(__file__).resolve().parent
 def periksa_hanya_tambah_dasar():
     """Invarian sakelar mati; dipakai langsung dan di proses mutasi."""
     paket = topics.ambil(TOPIK)
-    assert paket.komposisi_writer is not None, "writer sakelar mati wajib terpasang"
+    assert paket.writer_efektif() is not None, "writer sakelar mati wajib terpasang"
     for level in LEVEL:
         assert paket.komposisi_untuk(level) == (LAMA,) * 10, level
         for seed in range(30):
@@ -84,7 +84,7 @@ def test_mati_pembaca_tetap_mengenal_jenis_baru():
     from templates import REGISTRI
     from visual_inventory import inventaris_template
     paket = topics.ambil(TOPIK)
-    assert paket.komposisi_writer is not None
+    assert paket.writer_efektif() is not None
     for level in LEVEL:
         assert set(paket.komposisi[level]) == {LAMA, *BARU}
     inventaris = {r["template_id"] for r in inventaris_template()}
@@ -92,7 +92,7 @@ def test_mati_pembaca_tetap_mengenal_jenis_baru():
         assert tid in REGISTRI and tid in paket.templates and tid in inventaris
         assert kartu_untuk(tid) is not None
         assert nama_tipe_soal(tid) != tid
-    assert paket.keterangan_level == versi.KETERANGAN_MATI
+    assert paket.keterangan_efektif() == versi.KETERANGAN_MATI
 
 
 def test_mati_lembar_hanya_tambah_dasar():
@@ -228,8 +228,8 @@ hasil = {{
     'jenis': {{lv: sorted({{t for n in range(21) for t in
                (s.template_id for s in generator.buat_lembar(n, level=lv, topik='bilangan-dasar').soal)}})
               for lv in ('P1', 'P2')}},
-    'writer_none': paket.komposisi_writer is None,
-    'keterangan': paket.keterangan_level,
+    'writer_none': paket.writer_efektif() is None,
+    'keterangan': paket.keterangan_efektif(),
 }}
 print(json.dumps(hasil, sort_keys=True))
 """
@@ -269,9 +269,12 @@ def test_mati_di_proses_terpisah_sama_dengan_bawaan():
     assert mati["keterangan"] == versi.KETERANGAN_MATI
 
 
-def test_nilai_salah_di_lingkungan_menggagalkan_impor_topik():
-    hasil = _jalankan("import topics; topics.ambil('bilangan-dasar')", **{NAMA: "true"})
-    assert hasil.returncode != 0 and NAMA in hasil.stderr
+def test_nilai_salah_di_lingkungan_ditolak_saat_dipakai_bukan_saat_impor():
+    """Impor topik tidak lagi membaca sakelar; salah ketik tetap terlihat keras begitu komposisi dipakai."""
+    impor = _jalankan("import topics; topics.ambil('bilangan-dasar')", **{NAMA: "true"})
+    assert impor.returncode == 0, impor.stderr
+    pakai = _jalankan("import topics; topics.ambil('bilangan-dasar').komposisi_untuk('P1')", **{NAMA: "true"})
+    assert pakai.returncode != 0 and NAMA in pakai.stderr
 
 
 SKRIP_MUTASI = """
