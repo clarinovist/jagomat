@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict
 
+import basic_numbers_versions
 import blueprint_versions
 import choice_pages
 import akses_harian
@@ -120,6 +121,16 @@ _INFO = {
                     "Yang berhenti hanya pembuatan cek 20 soal baru.",
         kelompok=KELOMPOK_BELAJAR,
         dari_env=blueprint_versions.dari_env),
+    "OSN_DASAR_LENGKAP": InfoSakelar(
+        label="Bilangan dasar lengkap (kelas 1-2)",
+        dampak="Saat aktif, soal bilangan dasar kelas 1 dan 2 boleh memakai jenis baru: pengurangan, bilangan yang hilang, "
+               "nilai tempat, dan membandingkan bilangan. "
+               "Saat mati, pembuatan soal bilangan dasar kembali hanya penjumlahan. "
+               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
+        akibat_mati="Soal dan sesi bilangan dasar yang sudah ada tidak berubah dan tetap terbaca. "
+                    "Yang kembali hanya pembuatan soal bilangan dasar, tinggal penjumlahan.",
+        kelompok=KELOMPOK_BELAJAR,
+        dari_env=basic_numbers_versions.dari_env),
     "OSN_BILANGAN_SEKOLAH": InfoSakelar(
         label="Bilangan Sekolah",
         dampak="Saat aktif, topik Bilangan Sekolah ditawarkan kepada guru dan murid, lengkap dengan lima jenis soal barunya. "

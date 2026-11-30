@@ -5,13 +5,17 @@ semua jenis supaya sesi/bank yang sudah ada tetap terbaca. Jenis baru hanya
 boleh DIBUAT bila `OSN_DASAR_LENGKAP=1`; bawaan 0 mempertahankan perilaku
 produksi (10 soal `tambah_dasar`). Recovery yang dipin saat batch ini dibuat belum mengenal jenis baru,
 jadi aktivasi menunggu ulasan guru, pasangan recovery baru, dan izin rilis.
-Gerbang ini SENGAJA tetap env-only (tidak masuk sakelar admin): komposisi writer dan keterangan level dibekukan saat impor `topic_basic_numbers` (baris ~339 dan ~346), sehingga sakelar yang diubah saat proses berjalan tidak konsisten; pindah ke admin menunggu `topic_basic_numbers`/`topics` membaca saat dipanggil.
+Sakelar admin `OSN_DASAR_LENGKAP` (baris DB menang, env hanya fallback dan nilai awal; 30 Nov 2026). Komposisi writer dan
+keterangan level TIDAK dibekukan saat impor: `topic_basic_numbers` menyerahkan `pilih_komposisi_writer` dan `keterangan_level`
+sebagai penyedia (`Topik.writer_efektif`, `Topik.keterangan_efektif`), jadi sakelar yang diubah saat proses berjalan mengubah
+writer, keterangan, dan palang pembuat bersama-sama.
 """
 from __future__ import annotations
 
 import os
 
 import blueprint_versions
+import feature_switch
 import matematika_awal_versions
 import school_numbers_versions
 
@@ -35,23 +39,28 @@ KETERANGAN_HIDUP = {
 }
 
 
-def dasar_lengkap_aktif() -> bool:
-    """Hanya "0" atau "1"; nilai lain ditolak keras agar salah ketik terlihat."""
+def dari_env() -> bool:
+    """Nilai env saja: fallback sakelar dan nilai awal (seed) halaman admin. Hanya "0" atau "1"."""
     nilai = os.environ.get(NAMA_SAKELAR, "0").strip()
     if nilai not in ("0", "1"):
         raise ValueError(f"{NAMA_SAKELAR} hanya menerima 0 atau 1")
     return nilai == "1"
 
 
+def dasar_lengkap_aktif() -> bool:
+    """Sakelar admin: baris DB menang; env hanya fallback (lihat `feature_switch.aktif`)."""
+    return feature_switch.aktif(NAMA_SAKELAR, dari_env)
+
+
 def pilih_komposisi_writer():
-    """Override writer saat registrasi: mati -> hanya tambah_dasar; hidup -> None."""
+    """Override writer, dibaca TIAP dipanggil (penyedia `Topik.komposisi_writer`): mati -> hanya tambah_dasar; hidup -> None."""
     if dasar_lengkap_aktif():
         return None
     return {level: (TEMPLATE_AWAL,) * JUMLAH_SOAL_LEMBAR for level in LEVEL_DASAR}
 
 
 def keterangan_level():
-    """Teks pilihan UI mengikuti apa yang benar-benar dibuat writer."""
+    """Teks pilihan UI mengikuti apa yang benar-benar dibuat writer; dibaca TIAP dipanggil (penyedia `Topik.keterangan_level`)."""
     return dict(KETERANGAN_HIDUP if dasar_lengkap_aktif() else KETERANGAN_MATI)
 
 

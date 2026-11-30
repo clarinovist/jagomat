@@ -17,7 +17,7 @@ DDL_AUDIT_LAMA = (
     "CREATE TABLE audit_sakelar (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, lama INTEGER, "
     "baru INTEGER NOT NULL, revisi INTEGER NOT NULL, actor_id TEXT NOT NULL, dibuat TEXT NOT NULL)")
 NAMA_TERBARU = ("DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR", "DAFTAR_GURU")  # sakelar keenam sampai kesembilan; pelebaran dari 4 nama ke atas tetap sama
-NAMA_GERBANG_KONTEN = ("OSN_CEK_BLUEPRINT", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")  # empat gerbang konten, setelah DAFTAR_GURU
+NAMA_GERBANG_KONTEN = ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")  # lima gerbang konten, setelah DAFTAR_GURU
 SEED = {nama: False for nama in NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN}
 # keadaan produksi yang masuk akal: funnel hidup (revisi 3), transfer hidup (revisi 2), sisanya mati
 KEADAAN_LAMA = {"FUNNEL_AKTIF": (1, 3), "PESANAN_TRANSFER_AKTIF": (1, 2),

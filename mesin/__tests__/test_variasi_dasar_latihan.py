@@ -140,7 +140,7 @@ def test_keterangan_rentang_dasar_tampil_di_kartu_yang_tepat(server):
         kartu = isi.split('data-contoh="bilangan-dasar:' + level + '"', 1)[1].split('</article>', 1)[0]
         assert '<span class="variasi-keterangan-level">' + teks + '</span>' in kartu
         assert all(lain not in kartu for lv, lain in keterangan.items() if lv != level)
-    assert topics.ambil('bilangan-dasar').keterangan_level == keterangan
+    assert topics.ambil('bilangan-dasar').keterangan_efektif() == keterangan
 
 
 def test_topik_tanpa_keterangan_mempertahankan_markup_kartu():
@@ -157,18 +157,21 @@ def test_topik_tanpa_keterangan_mempertahankan_markup_kartu():
 
 def test_keterangan_level_opsional_tidak_mengubah_pemilih_lama(monkeypatch):
     monkeypatch.setenv('OSN_MATERI_DASAR', '1')
+    from dataclasses import replace
     paket = topics.ambil('bilangan-dasar')
     lama = question_variants_ui.pemilih_isi(['bilangan-dasar'], 'uji', 'P2')
-    monkeypatch.setitem(paket.keterangan_level, 'P1', 'Keterangan sintetis tambahan')
+    monkeypatch.setitem(topics.PAKET, 'bilangan-dasar',
+                        replace(paket, keterangan_level={**paket.keterangan_efektif(), 'P1': 'Keterangan sintetis tambahan'}))
     assert question_variants_ui.pemilih_isi(['bilangan-dasar'], 'uji', 'P2') == lama
     assert 'Keterangan sintetis tambahan' in question_variants_ui.pemilih_dasar('bilangan-dasar', 'P2')
 
 
 def test_keterangan_di_escape_dan_kosong_tidak_menambah_elemen(monkeypatch):
     monkeypatch.setenv('OSN_MATERI_DASAR', '1')
+    from dataclasses import replace
     paket = topics.ambil('bilangan-dasar')
-    monkeypatch.setitem(paket.keterangan_level, 'P1', '<b>Hasil & batas</b>')
-    monkeypatch.delitem(paket.keterangan_level, 'P2')
+    monkeypatch.setitem(topics.PAKET, 'bilangan-dasar',
+                        replace(paket, keterangan_level={'P1': '<b>Hasil & batas</b>'}))
     markup = question_variants_ui.pemilih_dasar('bilangan-dasar', 'P2')
     assert '&lt;b&gt;Hasil &amp; batas&lt;/b&gt;' in markup
     assert '<b>Hasil & batas</b>' not in markup

@@ -1,8 +1,8 @@
-"""Empat gerbang konten dibaca lewat sakelar admin; env hanya fallback saat baris DB belum ada.
+"""Lima gerbang konten dibaca lewat sakelar admin; env hanya fallback saat baris DB belum ada.
 
 Untuk tiap gerbang: (1) tanpa berkas DB, env dibaca persis seperti sebelumnya (bawaan, "0"/"1", nilai ngawur
 ValueError); (2) baris DB menang atas env tanpa menyentuh env; (3) DB rusak atau skema salah mematikan tanpa
-menyentuh env; (4) registri memuat tiga belas nama berurutan dan tiap dari_env terhubung; (5) DB lama sembilan
+menyentuh env; (4) registri memuat empat belas nama berurutan dan tiap dari_env terhubung; (5) DB lama sembilan
 nama dimigrasi (CHECK diperlebar, baris dan audit lama utuh); (6) palang topik dan template mengikuti DB.
 Semua DB uji di tmp_path lewat SAKELAR_BERKAS_DB; data sintetis.
 """
@@ -26,12 +26,13 @@ NAMA_SEMBILAN = (
     "OSN_LOMBA", "DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR", "DAFTAR_GURU",
 )
 NAMA_GERBANG = (
-    "OSN_CEK_BLUEPRINT", "OSN_BILANGAN_SEKOLAH",
+    "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH",
     "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR",
 )
 # (nama sakelar, fungsi aktif, bawaan bila env tidak diatur)
 GERBANG = (
     ("OSN_CEK_BLUEPRINT", blueprint.blueprint_aktif, False),
+    ("OSN_DASAR_LENGKAP", dasar.dasar_lengkap_aktif, False),
     ("OSN_BILANGAN_SEKOLAH", sekolah.bilangan_sekolah_aktif, False),
     ("OSN_MATEMATIKA_AWAL", matawal.matematika_awal_aktif, True),
     ("OSN_MATERI_DASAR", question_context.materi_dasar_aktif, False),
@@ -148,9 +149,9 @@ def test_skema_db_tak_dikenal_mati_tanpa_menyentuh_env(nama, aktif_fn, bawaan, n
     assert aktif_fn() is False
 
 
-# --- (4) registri: tiga belas nama, urutan, dan dari_env terhubung --------------------------
+# --- (4) registri: empat belas nama, urutan, dan dari_env terhubung --------------------------
 
-def test_nama_sakelar_sembilan_lama_lalu_empat_gerbang_konten_berurutan():
+def test_nama_sakelar_sembilan_lama_lalu_lima_gerbang_konten_berurutan():
     assert fs.NAMA_SAKELAR == NAMA_SEMBILAN + NAMA_GERBANG
 
 
@@ -158,7 +159,7 @@ def test_versi_skema_tetap_satu_agar_kode_lama_tetap_bisa_membaca():
     assert fs.VERSI_SKEMA == 1
 
 
-def test_seed_env_memuat_tiga_belas_nama_berurutan_sebagai_bool(monkeypatch):
+def test_seed_env_memuat_empat_belas_nama_berurutan_sebagai_bool(monkeypatch):
     for nama in NAMA_GERBANG:
         monkeypatch.delenv(nama, raising=False)
     seed = reg.seed_env()
@@ -269,31 +270,13 @@ def test_palang_matematika_awal_mengikuti_baris_db(berkas, monkeypatch):
     assert matawal.topik_dibuka("matematika-awal") is True
 
 
-def test_dasar_lengkap_tetap_env_saja_sakelar_admin_tidak_memengaruhi(berkas, monkeypatch):
-    """Gerbang OSN_DASAR_LENGKAP SENGAJA env-only, bukan sakelar admin.
-
-    Alasan: komposisi writer dan keterangan level Bilangan Dasar dibekukan saat impor topic_basic_numbers
-    (baris ~339 dan ~346). Sakelar yang diubah saat proses berjalan tidak konsisten dengan writer itu, jadi
-    gerbang ini tetap di luar feature_switch sampai topic_basic_numbers/topics membaca saat dipanggil.
-    Tes ini mengunci tiga hal: nama tidak ada di NAMA_SAKELAR, DB sakelar tidak bisa menyimpannya, dan
-    dasar_lengkap_aktif() hanya mengikuti env walau DB sakelar sudah ada.
-    """
-    assert "OSN_DASAR_LENGKAP" not in fs.NAMA_SAKELAR
-    _atur(berkas, "OSN_CEK_BLUEPRINT", True)  # DB sakelar ada, tanpa baris untuk gerbang ini
+def test_palang_dasar_lengkap_mengikuti_baris_db(berkas, monkeypatch):
     monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    assert dasar.dasar_lengkap_aktif() is True
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
-    assert dasar.dasar_lengkap_aktif() is False
-    with pytest.raises(ValueError, match="tidak dikenal"):
-        _atur(berkas, "OSN_DASAR_LENGKAP", True)
-
-
-def test_palang_dasar_lengkap_mengikuti_env_saja(monkeypatch):
     tid = sorted(dasar.TEMPLATE_BARU)[0]
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    assert dasar.template_dibuka(tid) is True
-    monkeypatch.setenv("OSN_DASAR_LENGKAP", "0")
+    _atur(berkas, "OSN_DASAR_LENGKAP", False)
     assert dasar.template_dibuka(tid) is False
+    _atur(berkas, "OSN_DASAR_LENGKAP", True, revisi=1)  # False dari seed: tak ada revisi baru
+    assert dasar.template_dibuka(tid) is True
 
 
 def test_materi_dasar_mengikuti_baris_db_di_daftar_dan_pastikan(berkas, monkeypatch):

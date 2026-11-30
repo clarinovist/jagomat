@@ -60,7 +60,7 @@ def test_kelompok_penjualan_dan_belajar_mengikuti_registri():
                                   "DAFTAR_GURU")
     assert set(b.belajar) == {
         "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA", "LATIHAN_HARIAN",
-        "OSN_CEK_BLUEPRINT", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR"}
+        "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR"}
     assert set(b.penjualan) | set(b.belajar) == set(fs.NAMA_SAKELAR)
     assert tuple(n for n, _l, _a in b.status) == fs.NAMA_SAKELAR
 
@@ -206,6 +206,7 @@ def test_registry_seed_env_memetakan_semua_nama_ke_bool_dan_env_tak_sah_jadi_fal
     monkeypatch.setenv("OSN_BANK_KALIMAT", "bukan-nol-satu")
     monkeypatch.setenv("FUNNEL_AKTIF", " 1 ")
     monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
+    monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
     monkeypatch.setenv("OSN_BILANGAN_SEKOLAH", "bukan-nol-satu")
     monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "bukan-nol-satu")
     monkeypatch.delenv("PESANAN_TRANSFER_AKTIF", raising=False)
@@ -220,7 +221,7 @@ def test_registry_seed_env_memetakan_semua_nama_ke_bool_dan_env_tak_sah_jadi_fal
     assert seed == {"FUNNEL_AKTIF": True, "PESANAN_TRANSFER_AKTIF": False,
                     "OSN_CETAK_RINGKAS": True, "OSN_BANK_KALIMAT": False, "OSN_LOMBA": False,
                     "DAFTAR_AKUN_ANAK": False, "LATIHAN_HARIAN": False, "PAKET_BELAJAR": False,
-                    "DAFTAR_GURU": False, "OSN_CEK_BLUEPRINT": True,
+                    "DAFTAR_GURU": False, "OSN_CEK_BLUEPRINT": True, "OSN_DASAR_LENGKAP": True,
                     "OSN_BILANGAN_SEKOLAH": False, "OSN_MATEMATIKA_AWAL": False, "OSN_MATERI_DASAR": False}
 
 
