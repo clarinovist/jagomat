@@ -65,6 +65,10 @@ GAYA_PANEL = f"""<style>
   width: 1.5rem; height: 1.5rem; margin-right: {T.SP_2}; border-radius: 50%; background: {T.ANAK_NETRAL_LATAR};
   font-weight: 800; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .pg-tata .mg-urutan li:first-child > span:first-child::before {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+@media (max-width: {T.ANAK_BATAS_HP}) {{
+  .pg-tata .mg-dua-kolom {{ grid-template-columns: minmax(0, 1fr); }}
+  .pg-tata .mg-meter li {{ grid-template-columns: minmax(0, 1fr) 2.5rem; }}
+}}
 .mg-meter, .mg-urutan, .mg-tugas {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
 .mg-meter li {{ display: grid; grid-template-columns: 8rem minmax(0, 1fr) 2.5rem; align-items: center; gap: {T.SP_2}; }}
 .mg-meter meter {{ width: 100%; height: {T.SP_3}; }}
