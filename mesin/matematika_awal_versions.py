@@ -6,9 +6,7 @@ terbaca. Topik hanya boleh DIBUAT dan DITAWARKAN bila `OSN_MATEMATIKA_AWAL=1`.
 
 BAWAAN 1 (keputusan pemilik 21 Nov 2026), BEDA dari `school_numbers_versions`
 yang bawaan 0: topik menyala sendiri kecuali dimatikan dengan "0". Nilai selain
-"0"/"1" ditolak keras agar salah ketik terlihat. Sakelar ini env-only (pola
-`OSN_DASAR_LENGKAP`), dibaca tiap panggilan, dan sengaja tidak masuk
-`sakelar_registry.py`.
+"0"/"1" ditolak keras agar salah ketik terlihat. Sakelar admin: baris DB menang, env hanya fallback dan nilai awal.
 
 Ini hanya SAKELAR pembuatan. Larangan masuk Campuran, siklus terpandu,
 Pendamping, dan sisi murid adalah palang terpisah (`Topik.hanya_manual`), yang
@@ -24,6 +22,8 @@ eksplisit (bukan dibaca dari topik) supaya modul ini tidak mengimpor topik.
 from __future__ import annotations
 
 import os
+
+import feature_switch
 
 NAMA_SAKELAR = "OSN_MATEMATIKA_AWAL"
 TOPIK_ID = "matematika-awal"
@@ -58,12 +58,17 @@ TEMPLATE_BARU = frozenset({
 PESAN_BELUM_DIBUKA = "Materi ini belum dibuka."
 
 
-def matematika_awal_aktif() -> bool:
-    """Hanya "0" atau "1" (bawaan "1"); nilai lain ditolak keras."""
+def dari_env() -> bool:
+    """Nilai env saja: fallback sakelar dan nilai awal (seed) halaman admin. Hanya "0" atau "1"."""
     nilai = os.environ.get(NAMA_SAKELAR, BAWAAN).strip()
     if nilai not in ("0", "1"):
         raise ValueError(f"{NAMA_SAKELAR} hanya menerima 0 atau 1")
     return nilai == "1"
+
+
+def matematika_awal_aktif() -> bool:
+    """Sakelar admin: baris DB menang; env hanya fallback (lihat `feature_switch.aktif`)."""
+    return feature_switch.aktif(NAMA_SAKELAR, dari_env)
 
 
 def topik_dibuka(topik_id: str) -> bool:

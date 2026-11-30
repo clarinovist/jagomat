@@ -5,6 +5,7 @@ semua jenis supaya sesi/bank yang sudah ada tetap terbaca. Jenis baru hanya
 boleh DIBUAT bila `OSN_DASAR_LENGKAP=1`; bawaan 0 mempertahankan perilaku
 produksi (10 soal `tambah_dasar`). Recovery yang dipin saat batch ini dibuat belum mengenal jenis baru,
 jadi aktivasi menunggu ulasan guru, pasangan recovery baru, dan izin rilis.
+Gerbang ini SENGAJA tetap env-only (tidak masuk sakelar admin): komposisi writer dan keterangan level dibekukan saat impor `topic_basic_numbers` (baris ~339 dan ~346), sehingga sakelar yang diubah saat proses berjalan tidak konsisten; pindah ke admin menunggu `topic_basic_numbers`/`topics` membaca saat dipanggil.
 """
 from __future__ import annotations
 

@@ -4,7 +4,7 @@ Beda dari OSN_BILANGAN_SEKOLAH (bawaan 0): sakelar ini menyala sendiri kecuali
 dimatikan, jadi identitas "perilaku lama" hanya berlaku dengan OSN_MATEMATIKA_AWAL=0
 yang dipasang tes. Pembaca histori (registri, label, kartu, inventaris) selalu
 mengenal topik; yang ditolak saat mati adalah PEMBUATAN soal dan penawaran topik.
-Sakelar dibaca tiap panggilan (env-only), jadi kasus proses-baru lewat subprocess.
+Sakelar dibaca tiap panggilan (env fallback), jadi kasus proses-baru lewat subprocess.
 
 Topik ini memuat P3 ke atas, jadi `question_context.topik_dasar` TIDAK lagi menyembunyikannya
 (bedanya dengan saat ia hanya P1/P2): sakelar ini satu-satunya palang pembuatan. Tes di sini
@@ -81,9 +81,11 @@ def test_nilai_tidak_sah_ditolak_keras(nilai, monkeypatch):
         basic.template_dibuka("kenali_bentuk")
 
 
-def test_sakelar_bukan_bagian_registri_admin_dan_dibaca_tiap_panggilan(monkeypatch):
+def test_sakelar_terdaftar_di_registri_admin_dan_env_tetap_dibaca_tiap_panggilan(monkeypatch):
+    import feature_switch
     import sakelar_registry
-    assert NAMA not in Path(sakelar_registry.__file__).read_text(encoding="utf-8")
+    assert NAMA in feature_switch.NAMA_SAKELAR
+    assert sakelar_registry.info(NAMA).dari_env is versi.dari_env
     assert versi.matematika_awal_aktif() is True
     monkeypatch.setenv(NAMA, "0")
     assert versi.matematika_awal_aktif() is False

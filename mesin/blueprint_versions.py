@@ -3,8 +3,7 @@
 Inventaris pembaca (`topics.PAKET`, REGISTRI, label, kartu) selalu memuat topik
 `cek-blueprint` supaya sesi cek yang kelak dibuat tetap terbaca. Topik dan
 jenis-jenisnya hanya boleh DIBUAT bila `OSN_CEK_BLUEPRINT=1`; bawaan 0 menjaga
-cek semua kelas tetap 15 soal seperti sebelumnya. Env-only (pola `OSN_BILANGAN_SEKOLAH`),
-dibaca tiap panggilan, sengaja tidak masuk `sakelar_registry.py`.
+cek semua kelas tetap 15 soal seperti sebelumnya. Sakelar admin: baris DB menang, env hanya fallback dan nilai awal.
 
 Ini hanya sakelar pembuatan. Larangan masuk Campuran, siklus terpandu,
 Pendamping, dan sisi murid adalah palang `Topik.hanya_manual`. Aktivasi menunggu
@@ -13,6 +12,8 @@ persetujuan isi template oleh Pemilik dan izin rilis.
 from __future__ import annotations
 
 import os
+
+import feature_switch
 
 NAMA_SAKELAR = "OSN_CEK_BLUEPRINT"
 TOPIK_ID = "cek-blueprint"
@@ -35,12 +36,17 @@ TEMPLATE_BARU = frozenset({
 PESAN_BELUM_DIBUKA = "Materi ini belum dibuka."
 
 
-def blueprint_aktif() -> bool:
-    """Hanya "0" atau "1"; nilai lain ditolak keras agar salah ketik terlihat."""
+def dari_env() -> bool:
+    """Nilai env saja: fallback sakelar dan nilai awal (seed) halaman admin. Hanya "0" atau "1"."""
     nilai = os.environ.get(NAMA_SAKELAR, "0").strip()
     if nilai not in ("0", "1"):
         raise ValueError(f"{NAMA_SAKELAR} hanya menerima 0 atau 1")
     return nilai == "1"
+
+
+def blueprint_aktif() -> bool:
+    """Sakelar admin: baris DB menang; env hanya fallback (lihat `feature_switch.aktif`)."""
+    return feature_switch.aktif(NAMA_SAKELAR, dari_env)
 
 
 def topik_dibuka(topik_id: str) -> bool:

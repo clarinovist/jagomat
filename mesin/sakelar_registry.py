@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict
 
+import blueprint_versions
 import choice_pages
 import akses_harian
 import contest_gate
@@ -16,8 +17,11 @@ import daftar_anak_gate
 import feature_switch
 import funnel_flag
 import guru_daftar_gate
+import matematika_awal_versions
+import materi_dasar_gate
 import paket_belajar_gate
 import pesanan_transfer_gerbang
+import school_numbers_versions
 import story_frames
 
 KELOMPOK_PENJUALAN = "penjualan"
@@ -107,6 +111,42 @@ _INFO = {
                     "Akun guru yang sudah dibuat tetap bisa masuk.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=guru_daftar_gate.dari_env),
+    "OSN_CEK_BLUEPRINT": InfoSakelar(
+        label="Cek 20 soal per kelas",
+        dampak="Saat aktif, cek kelas yang sudah punya blueprint memakai 20 soal dengan jenis soal baru. "
+               "Saat mati, semua cek tetap 15 soal seperti biasa. "
+               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
+        akibat_mati="Cek yang sudah dibuat tidak berubah dan tetap terbaca. "
+                    "Yang berhenti hanya pembuatan cek 20 soal baru.",
+        kelompok=KELOMPOK_BELAJAR,
+        dari_env=blueprint_versions.dari_env),
+    "OSN_BILANGAN_SEKOLAH": InfoSakelar(
+        label="Bilangan Sekolah",
+        dampak="Saat aktif, topik Bilangan Sekolah ditawarkan kepada guru dan murid, lengkap dengan lima jenis soal barunya. "
+               "Saat mati, topik ini tidak ditawarkan. "
+               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
+        akibat_mati="Soal dan sesi Bilangan Sekolah yang sudah ada tidak berubah dan tetap terbaca. "
+                    "Yang berhenti hanya pembuatan dan penawaran topik ini.",
+        kelompok=KELOMPOK_BELAJAR,
+        dari_env=school_numbers_versions.dari_env),
+    "OSN_MATEMATIKA_AWAL": InfoSakelar(
+        label="Matematika Awal",
+        dampak="Saat aktif, topik Matematika Awal ditawarkan kepada guru dan murid, lengkap dengan jenis soal barunya. "
+               "Saat mati, topik ini tidak ditawarkan. "
+               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
+        akibat_mati="Soal dan sesi Matematika Awal yang sudah ada tidak berubah dan tetap terbaca. "
+                    "Yang berhenti hanya pembuatan dan penawaran topik ini.",
+        kelompok=KELOMPOK_BELAJAR,
+        dari_env=matematika_awal_versions.dari_env),
+    "OSN_MATERI_DASAR": InfoSakelar(
+        label="Materi dasar",
+        dampak="Saat aktif, materi dasar boleh ditawarkan di latihan dan cek. "
+               "Saat mati, materi ini tidak ditawarkan. "
+               "Nyalakan hanya setelah isi materinya disetujui dan cadangan pemulihan sudah mengenali jenis soal barunya.",
+        akibat_mati="Latihan dan cek materi dasar yang sudah ada tidak berubah dan tetap terbaca. "
+                    "Yang berhenti hanya penawaran dan pembuatan materi ini.",
+        kelompok=KELOMPOK_BELAJAR,
+        dari_env=materi_dasar_gate.dari_env),
 }
 
 if tuple(_INFO) != feature_switch.NAMA_SAKELAR:
