@@ -18,8 +18,19 @@ NAMA_MATERI = {
     "pengukuran": "Pengukuran",
     "data": "Data & diagram",
     "geometri": "Geometri",
+    # Kelas 1 (keputusan Pemilik 30 Nov 2026): materi Pecahan diganti Penjumlahan & pengurangan.
+    "operasi": "Penjumlahan & pengurangan",
 }
 URUTAN_MATERI = ("bilangan", "pecahan", "pengukuran", "data", "geometri")
+# Kelas dengan susunan materi sendiri; kelas lain memakai URUTAN_MATERI.
+URUTAN_MATERI_KELAS = {1: ("bilangan", "operasi", "pengukuran", "data", "geometri")}
+# Urutan gabungan semua materi (untuk mengurutkan label lintas kelas, mis. seri mayoritas kelompok).
+URUTAN_MATERI_SEMUA = ("bilangan", "operasi", "pecahan", "pengukuran", "data", "geometri")
+
+
+def urutan_materi(kelas=None) -> tuple:
+    """Lima kunci materi untuk kelas ini (kelas 1: operasi menggantikan pecahan); kelas lain/None = URUTAN_MATERI."""
+    return URUTAN_MATERI_KELAS.get(kelas, URUTAN_MATERI)
 
 # (tingkat, materi, template_id); urut tampil.
 BLUEPRINT = {
@@ -207,5 +218,5 @@ def periksa_blueprint() -> None:
         sel = {(m, tk) for tk, m, _ in baris}
         if len(template) != 20 or len(set(template)) != 20:
             raise ValueError(f"blueprint kelas {kelas} harus 20 template berbeda")
-        if sel != {(m, tk) for m in URUTAN_MATERI for tk in (1, 2, 3, 4)}:
+        if sel != {(m, tk) for m in urutan_materi(kelas) for tk in (1, 2, 3, 4)}:
             raise ValueError(f"blueprint kelas {kelas} harus mengisi tiap materi x tingkat")

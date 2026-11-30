@@ -1,4 +1,4 @@
-"""Pemetaan topik jurnal pertemuan -> materi cek (5 kunci `cek_materi.URUTAN_MATERI`); modul data murni.
+"""Pemetaan topik jurnal pertemuan -> materi cek (kunci `cek_materi.urutan_materi(kelas)`); modul data murni.
 
 Dipakai label "Cocok dengan Peta Kemampuan" (`kelompok_cocok`) dan "Dilatih di sesi N–M" Laporan Perkembangan.
 Sumber: blueprint kelas anak (`cek_materi.BLUEPRINT`: template -> materi) dan pemilik template

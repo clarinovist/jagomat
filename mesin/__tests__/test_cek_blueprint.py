@@ -608,7 +608,7 @@ def test_kelas_4_dinilai_per_materi_dan_tingkat(kon, hidup):
     assert hasil["jumlah_soal"] == 20 and hasil["skor"] == 50
     benar, per, nama = cek_gratis._hitung_dari_sesi(kon, sesi_id, 20)
     assert benar == 10
-    assert {k for k, _b, _t in per} == set(cek_materi.NAMA_MATERI.values())
+    assert {k for k, _b, _t in per} == {cek_materi.NAMA_MATERI[m] for m in cek_materi.urutan_materi(4)}
     assert all(t == 4 and b == 2 for _k, b, t in per)
     assert nama is not None
 
