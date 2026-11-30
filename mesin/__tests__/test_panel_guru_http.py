@@ -98,3 +98,17 @@ def test_laporan_murid_saat_sakelar_profil_mati_404(server, jadwal):
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
     kode, isi, _ = server.minta("/guru/murid/" + jadwal["ord_beta"] + "/laporan", auth=AKUN_A)
     assert (kode, isi) == acuan[:2]
+
+
+def test_detail_mini_class_tabel_anak_hanya_saat_panel_hidup(server, jadwal, jam, monkeypatch):
+    jalur = "/guru/kelas/" + jadwal["kid_a"]
+    _, mati, _ = server.minta(jalur, auth=AKUN_A)
+    assert "Anak di kelompok ini" not in mati and "pg-tata" not in mati
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    jam.nilai = "2026-11-24T01:55:00"  # 5 menit sebelum pertemuan 24 Nov 09.00 WIB
+    kode, isi, _ = server.minta(jalur, auth=AKUN_A)
+    assert kode == 200 and "Anak di kelompok ini" in isi and "Anak Sintetis Alfa" in isi
+    assert "Isi catatan kelompok" in isi and ">Masuk kelas<" in isi and "Menu Panel Guru" in isi
+    assert "Anak Sintetis Gamma" not in isi and "kor_" not in isi
+    kode_b, isi_b, _ = server.minta(jalur, auth=AKUN_B)
+    assert kode_b == 404 and "Anak Sintetis Alfa" not in isi_b
