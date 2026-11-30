@@ -79,6 +79,11 @@ def _berakhir_terakhir(kon, akun_id: str, siswa_id: int, kode_paket: str) -> Opt
     return baris[0]
 
 
+def pernah_aktif(kon, akun_id: str, siswa_id: int, kode_paket: str) -> bool:
+    """Akun ini pernah punya akses paket itu untuk anak ini (tagihan baru = paket lanjutan). SELECT saja."""
+    return _berakhir_terakhir(kon, akun_id, siswa_id, kode_paket) is not None
+
+
 def _masa_paket(kon, akun_id: str, siswa_id: int, paket: katalog.PaketBelajar, kini: str,
                 akhir_semua_paket: Optional[str]) -> Optional[MasaPaket]:
     """Masa satu paket, atau None bila tak ada akses, ada order terbuka, atau anak punya paket lain yang lebih akhir."""

@@ -49,7 +49,10 @@ GAYA_PEMBAYARAN = f"""
 .by-sukses {{ display: flex; flex-direction: column; gap: {T.SP_2}; align-items: center; text-align: center; }}
 .by-sukses > * {{ margin: 0; }}
 .by-sukses h2 {{ font: 800 {T.UKURAN_BAGIAN_STITCH}/1.25 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
-.by-tombol {{ display: block; text-align: center; text-decoration: none; }}
+.lg-isi a.by-tombol {{ display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none;
+  font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 800; line-height: 1.3; padding: {T.SP_3} {T.SP_4};
+  background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; border-radius: {T.RADIUS_PIL}; box-shadow: 0 4px 0 {T.AKSEN_KORAL_TEPI}; }}
+.lg-isi a.by-tombol:hover {{ background: {T.AKSEN_KORAL_HOVER}; color: {T.TEKS_PUTIH}; }}
 .by-tautan {{ margin: 0; text-align: center; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .by-tautan a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 """

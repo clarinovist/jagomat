@@ -160,9 +160,16 @@ def test_perpanjang_dengan_tagihan_terbuka_menjadi_halaman_pembayaran():
     assert halaman.COPY_PENGANTAR_PERPANJANG in html and ">Pembayaran</h1>" in html
 
 
-def test_menunggu_saat_aktif_tanpa_maskot_dan_tanpa_hero():
+def test_menunggu_saat_aktif_tanpa_maskot_dan_menyebut_tanggal():
     html = _halaman(_aktif(), _tampil(dasar.STATUS_MENUNGGU, jumlah_bukti=1))
     assert _maskot(html) == 0 and "ceria-hero" not in html and ">Diperiksa<" in html
+    assert "Aktif sekarang sampai 23 Des 2026" in _teks(html)
+
+
+def test_perpanjang_tahunan_tetap_menyebut_tanggal_berakhir():
+    teks = _teks(_halaman(_aktif(), _tampil(paket="tahunan")))
+    assert "Aktif sekarang sampai 23 Des 2026" in teks and "Hemat Rp169.000" in teks
+    assert "Aktif sekarang sampai" not in _teks(_halaman(_gratis(), _tampil()))
 
 
 def test_murid_les_kartu_hijau_dan_pilih_paket_tetap_satu_maskot():

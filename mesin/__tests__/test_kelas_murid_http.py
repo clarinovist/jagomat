@@ -412,3 +412,15 @@ def test_tautan_langganan_dan_kartu_orang_tua_ikut_sakelar(dua, monkeypatch):
     monkeypatch.delenv("PAKET_BELAJAR")
     assert 'href="/murid/paket"' not in minta_mentah(dua, "/murid/langganan", dua.a.akun)[1]
     assert 'id="ortu-paket"' not in minta_mentah(dua, "/murid/orang-tua", dua.a.akun)[1]
+
+
+def test_tagihan_perpanjangan_ditandai_paket_lanjutan(dua):
+    assert buat(dua, dua.a, "mini")[0] == 303
+    pertama = teks(tagihan_halaman(dua, dua.a, "mini")[1])
+    assert "Paket lanjutan" not in pertama and "Harga normal" in pertama
+    assert unggah(dua, dua.a)[0] == 303
+    setujui(order_terakhir()["id"])
+    assert buat(dua, dua.a, "mini")[0] == 303
+    t = teks(tagihan_halaman(dua, dua.a, "mini")[1])
+    assert "Paket lanjutan" in t and "Potongan Peta Kemampuan hanya untuk paket pertama." in t
+    assert "disimpan" not in t.lower()

@@ -91,6 +91,7 @@ class Pembayaran:
     tombol_lunas: Optional[Tuple[str, str]] = None   # (teks, href internal)
     tautan: Tuple[Tuple[str, str], ...] = ()         # tautan kecil di bawah: (teks, href internal)
     label_selesai: str = ""                          # lencana tahap selesai, mis. "Kedaluwarsa"
+    daftar_tahap_lunas: bool = True                  # False bila cara bayar lunas tak pasti transfer (mis. QRIS)
 
     def __post_init__(self) -> None:
         if self.tahap not in TAHAP:
@@ -301,7 +302,8 @@ def isi(p: Pembayaran) -> str:
         badan = (_kartu_status(p) + _info_tahap(p) + _kartu_produk(p) + _kartu_tagihan(p) + _setelah_lunas(p)
                  + _unggah_lagi(p))
     elif p.tahap == TAHAP_LUNAS:
-        badan = _sukses(p) + _kartu_status(p) + _tombol_lunas(p)
+        status = _kartu_status(p) if p.daftar_tahap_lunas else ""
+        badan = _sukses(p) + status + _tombol_lunas(p)
     else:
         badan = _kartu_selesai(p) + _kartu_produk(p)
     return kepala + badan + _tautan(p)

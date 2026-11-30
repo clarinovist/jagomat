@@ -354,3 +354,14 @@ def test_konfirmasi_hapus_memuat_akibat_uang_paket_dan_tombol_post():
     assert halaman.COPY_AKIBAT_HAPUS in teks and 'action="/murid/paket/hapus"' in html
     assert 'value="tok.kelas_hapus:private"' in html and 'href="/murid/paket/tagihan?kode=private"' in html
     assert "kor_" not in html
+
+
+def test_paket_lanjutan_menyebut_guru_sekarang_tanpa_janji_slot():
+    teks = _teks(_tagih(_tagihan(), guru_lanjutan="Kak Sintetis"))
+    assert "Paket lanjutan" in teks and "Guru sekarang Kak Sintetis" in teks
+    assert halaman.COPY_INFO_LANJUTAN in teks and "Harga normal" not in teks
+    assert "disimpan" not in teks.lower() and "Dipilih setelah lunas" in teks
+    tanpa_guru = _teks(_tagih(_tagihan(), guru_lanjutan=""))
+    assert "Paket lanjutan" in tanpa_guru and "Guru sekarang" not in tanpa_guru
+    pertama = _teks(_tagih(_tagihan()))
+    assert "Paket lanjutan" not in pertama and "Harga normal" in pertama

@@ -48,6 +48,7 @@ import pembayaran_identitas
 import pembayaran_pages
 import pesanan
 import pesanan_alur as alur
+import pesanan_dasar
 import pesanan_midtrans
 import pesanan_pages as halaman
 import pesanan_pembayaran
@@ -310,6 +311,16 @@ def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
     return "" if data is None else pembayaran_pages.isi(data)
 
 
+def _lunas_murid(principal, status, anak, voucher) -> str:
+    """Layar lunas bersama untuk murid bila laporan Peta sudah terbit, diikuti kartu deposit; '' bila tidak berlaku."""
+    if (principal.peran != permukaan.PERAN_MURID or status != pesanan_dasar.STATUS_SUDAH_DIBAYAR
+            or voucher is None or voucher.terbit is None):
+        return ""
+    ident = pembayaran_identitas.baca(anak["id"])
+    data = pesanan_pembayaran.pembayaran_lunas(anak["nama"] or ident.nama, ident.kelas, ident.kode_murid)
+    return pembayaran_pages.isi(data) + halaman.kartu_voucher(voucher)
+
+
 def _aksi_midtrans(tampil, runtime):
     """Aksi tombol Midtrans; tanpa runtime terbuka (transfer-only) tidak ada tombol Midtrans."""
     if runtime is None:
@@ -357,14 +368,15 @@ def _get_status(penangan, principal, runtime, rekening) -> None:
     if tampil is None:
         _belum_ada_pesanan(penangan, principal, anak)
         return
-    bayar = _pembayaran_murid(penangan, principal, rekening, anak)
+    voucher = _data_voucher(principal, tampil.status)
+    bayar = (_pembayaran_murid(penangan, principal, rekening, anak)
+             or _lunas_murid(principal, tampil.status, anak, voucher))
     if bayar:  # murid: satu susunan Pembayaran untuk semua produk; QRIS tidak ditampilkan (menyusul)
         penangan._kirim_privat(halaman.halaman_pembayaran_murid(_ident(principal), bayar))
         return
     aksi = _aksi_midtrans(tampil, runtime)
     token = None if aksi is None else buat_token(principal, penangan._ambil_token(), aksi)
     blok = "" if rekening is None else _blok_transfer(penangan, principal, rekening, runtime)
-    voucher = _data_voucher(principal, tampil.status)
     penangan._kirim_privat(halaman.halaman_status(_ident(principal), {
         "status": tampil.status, "nama_anak": tampil.nama_anak, "qr": tampil.qr_url is not None,
         "aksi": aksi, "boleh_ulang": tampil.boleh_ulang,

@@ -207,6 +207,7 @@ def test_kartu_terlambat_tanpa_tombol_dengan_kalimat_maaf_lalu_terbit_menurut_ke
     isi = kartu(hal_terbit)
     assert "Laporan sudah terbit" in teks_tampak(isi) and "<form" not in isi
     assert "sudah lewat janji" not in teks_tampak(isi)
+    assert "Buka laporan Peta Kemampuan" in teks_tampak(hal_terbit) and 'href="/murid/orang-tua"' in hal_terbit
     assert "Perkiraan terbit menyusul" not in teks_tampak(hal_terbit)
 
 

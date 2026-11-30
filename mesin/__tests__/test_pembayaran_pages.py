@@ -139,3 +139,10 @@ def test_peta_menunggu_dan_ditolak_dipetakan_status_lain_tidak():
     assert ditolak.tahap == byr.TAHAP_TOLAK and ditolak.form_unggah.teks == "Unggah ulang bukti"
     assert pesanan_pembayaran.pembayaran(_tampil(STATUS_KEDALUWARSA), REK_PETA, _token, RUTE_MURID) is None
     assert pesanan_pembayaran.pembayaran(_tampil(nominal=None, boleh_tagihan=False), REK_PETA, _token, RUTE_MURID) is None
+
+
+def test_peta_lunas_satu_tombol_ke_laporan_di_halaman_orang_tua():
+    html = byr.isi(pesanan_pembayaran.pembayaran_lunas("Anak Sintetis", "Kelas 4", "JM-AAA-111"))
+    assert "Laporan Anak Sintetis sudah terbit" in html and html.count('href="/murid/orang-tua"') == 1
+    assert "Buka laporan Peta Kemampuan" in html and "<form" not in html
+    assert "Bukti diunggah" not in html  # order lama bisa lunas lewat QRIS: tanpa daftar tahap transfer

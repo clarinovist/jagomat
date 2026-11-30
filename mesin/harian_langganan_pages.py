@@ -89,6 +89,7 @@ COPY_KET_PAKET = "Paket %s"
 COPY_RINCI_PERIODE = "Periode"
 COPY_RINCI_ISI = "Isi"
 COPY_RINCI_ISI_NILAI = "Sesi Latihan Harian tanpa batas setiap hari"
+COPY_RINCI_AKTIF_SAMPAI = "Aktif sekarang sampai"
 COPY_INFO_HEMAT = "Hemat %s dibanding %d × %s."
 COPY_LALU = ("Setelah lunas: langsung aktif", "Latihan Harian tanpa batas terbuka di akun anak begitu bukti disetujui.")
 COPY_TAHAP_AKHIR = "Langganan aktif"
@@ -229,6 +230,14 @@ def _info_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
     return "", ""
 
 
+def _rincian_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
+    """Periode dan isi; saat perpanjangan juga tanggal berakhir langganan sekarang (perpanjangan menyambung dari sana)."""
+    rincian = ((COPY_RINCI_PERIODE, _periode(paket)), (COPY_RINCI_ISI, COPY_RINCI_ISI_NILAI))
+    if r.langganan_aktif and r.berakhir:
+        rincian += ((COPY_RINCI_AKTIF_SAMPAI, tanggal_berakhir(r.berakhir)),)
+    return rincian
+
+
 def _rekening_baris(rekening) -> tuple:
     if rekening is None:
         return ()
@@ -249,7 +258,7 @@ def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
     return byr.Pembayaran(
         produk=COPY_PRODUK, keterangan=COPY_KET_PAKET % paket.nama, tahap=_TAHAP_HARIAN.get(tampil.status, byr.TAHAP_BAYAR),
         untuk=ident.nama, kelas=ident.kelas, kode_murid=ident.kode_murid,
-        rincian=((COPY_RINCI_PERIODE, _periode(paket)), (COPY_RINCI_ISI, COPY_RINCI_ISI_NILAI)),
+        rincian=_rincian_tagihan(r, paket),
         baris=(("Latihan Harian, " + _periode(paket), paket.rupiah),), info=_info_tagihan(r, paket),
         nominal=tampil.nominal, rekening=_rekening_baris(rekening), batas=tampil.kedaluwarsa,
         alasan_tolak=tampil.alasan_tolak or "", form_unggah=unggah, catatan_bayar=catatan,

@@ -3,8 +3,9 @@
 Keputusan Pemilik 30 Nov 2026: tampilan bayar semua produk diseragamkan (`pembayaran_pages`), transfer saja (QRIS
 menyusul), tanpa janji kabar WhatsApp. Ledger transfer, token, dan rute tetap milik `pesanan_transfer`/`pesanan_http`:
 modul ini hanya memetakan `TampilanTransfer` ke `Pembayaran`. Nominal hanya dari tagihan ledger (49.000 + kode unik).
-Hanya status yang masih dibayar (belum bayar, menunggu pemeriksaan, ditolak) yang dipetakan; status lain -> None
-(pemanggil memakai halaman status lama: lunas, kedaluwarsa, perlu diperiksa, refund).
+Status yang masih dibayar (belum bayar, menunggu pemeriksaan, ditolak) dipetakan `pembayaran`; lunas dengan laporan
+terbit dipetakan `pembayaran_lunas`. Status lain memakai halaman status lama (kedaluwarsa, perlu diperiksa, refund,
+lunas yang laporannya belum terbit).
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from typing import Optional
 
 import pembayaran_pages as byr
 from pesanan_dasar import RUPIAH_PAKET, STATUS_BELUM_BAYAR, STATUS_DITOLAK, STATUS_MENUNGGU_VERIFIKASI
+from pesanan_murid_pages import TUJUAN_ORANG_TUA
 from pesanan_permukaan import Rute
 from pesanan_transfer_pages import AKSI_BUKTI, AKSI_TAGIHAN, COPY_BATAS_TERCAPAI
 from schema_transfer import MAKS_BUKTI
@@ -29,7 +31,9 @@ COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
 COPY_LALU = ("Setelah lunas: buka laporan", "Laporan Peta Kemampuan langsung terbit di halaman Ayah/Bunda.")
 COPY_TAHAP_AKHIR = "Laporan terbit"
 COPY_KEMBALI_ORTU = "Kembali ke halaman Ayah/Bunda"
-TUJUAN_ORANG_TUA = "/murid/orang-tua"
+COPY_LUNAS_JUDUL = "Laporan %s sudah terbit"
+COPY_LUNAS_SUB = "Laporan Peta Kemampuan ada di halaman Ayah/Bunda."
+COPY_TOMBOL_LAPORAN = "Buka laporan Peta Kemampuan"
 
 _TAHAP = {STATUS_BELUM_BAYAR: byr.TAHAP_BAYAR, STATUS_MENUNGGU_VERIFIKASI: byr.TAHAP_PERIKSA,
           STATUS_DITOLAK: byr.TAHAP_TOLAK}
@@ -72,3 +76,11 @@ def pembayaran(tampil, rekening, token_untuk, rute: Rute, nama_anak: str = "", k
         alasan_tolak=tampil.alasan_tolak or "", form_tagihan=form_tagihan, form_unggah=unggah,
         catatan_bayar=_catatan(tampil, unggah), setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR,
         tautan=((COPY_KEMBALI_ORTU, TUJUAN_ORANG_TUA),))
+
+
+def pembayaran_lunas(nama_anak: str = "", kelas: str = "", kode_murid: str = "") -> byr.Pembayaran:
+    """Layar lunas Peta: hanya dipanggil pemanggil bila order `sudah_dibayar` DAN laporan sudah terbit (purna)."""
+    return byr.Pembayaran(
+        produk=COPY_PRODUK, tahap=byr.TAHAP_LUNAS, untuk=nama_anak, kelas=kelas, kode_murid=kode_murid,
+        tahap_akhir=COPY_TAHAP_AKHIR, lunas=(COPY_LUNAS_JUDUL % (nama_anak or "anak"), COPY_LUNAS_SUB),
+        tombol_lunas=(COPY_TOMBOL_LAPORAN, TUJUAN_ORANG_TUA), daftar_tahap_lunas=False)  # bisa lunas lewat QRIS

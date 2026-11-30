@@ -100,6 +100,9 @@ COPY_RINCI_SETELAH_LUNAS = "Dipilih setelah lunas"
 COPY_POTONGAN_PETA = "Potongan Peta Kemampuan"
 COPY_INFO_POTONGAN = "Potongan terpasang karena Peta Kemampuan %s sudah lunas."
 COPY_INFO_HARGA_NORMAL = "Harga normal, tanpa potongan Peta Kemampuan."
+COPY_INFO_LANJUTAN = "Paket lanjutan. Potongan Peta Kemampuan hanya untuk paket pertama."
+COPY_KET_LANJUTAN = "Paket lanjutan"
+COPY_RINCI_GURU_SEKARANG = "Guru sekarang"
 COPY_AWAL_LALU = "Setelah lunas: "
 COPY_LALU_PRIVATE = (COPY_AWAL_LALU + "atur jadwal", "Pilih hari dan jam belajar di halaman paket.")
 COPY_LALU_MINI = (COPY_AWAL_LALU + "pilih kelompok", "Pilih kelompok Mini Class yang masih ada kursi.")
@@ -381,10 +384,20 @@ def _baris_bayar(tagihan: k.TagihanKelas, paket: k.PaketBelajar) -> tuple:
     return tuple(baris)
 
 
-def _info_bayar(tagihan: k.TagihanKelas, nama_anak: str) -> tuple:
+def _info_bayar(tagihan: k.TagihanKelas, nama_anak: str, lanjutan: bool) -> tuple:
     if tagihan.rincian.potongan_deposit:
         return "hijau", COPY_INFO_POTONGAN % (nama_anak or "anak")
+    if lanjutan:
+        return "teal", COPY_INFO_LANJUTAN
     return "kuning", COPY_INFO_HARGA_NORMAL
+
+
+def _rincian_lanjutan(paket: k.PaketBelajar, guru_lanjutan: Optional[str]) -> tuple:
+    """Paket lanjutan: guru paket sekarang sebagai info (tanpa janji slot ditahan); paket pertama: rincian biasa."""
+    rincian = _rincian_paket(paket)
+    if not guru_lanjutan:
+        return rincian
+    return rincian + ((COPY_RINCI_GURU_SEKARANG, guru_lanjutan),)
 
 
 _TAHAP_KELAS = {k.STATUS_BELUM_BAYAR: byr.TAHAP_BAYAR, k.STATUS_MENUNGGU: byr.TAHAP_PERIKSA,
@@ -408,17 +421,20 @@ def _info_selesai(tagihan: k.TagihanKelas) -> tuple:
 
 
 def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str, token_untuk: TokenUntuk,
-                      nama_anak: str, kelas_label: str, kode_murid: str) -> byr.Pembayaran:
+                      nama_anak: str, kelas_label: str, kode_murid: str,
+                      guru_lanjutan: Optional[str] = None) -> byr.Pembayaran:
     tahap = _TAHAP_KELAS.get(tagihan.status, byr.TAHAP_SELESAI)
     unggah = None
     if tagihan.status in _BOLEH_UNGGAH:
         unggah = byr.FormAksi(f"{RUTE_BUKTI}?kode={tagihan.kode_paket}", token_untuk(AKSI_BUKTI + tagihan.kode_paket),
                               COPY_TOMBOL_UNGGAH_ULANG if tagihan.status == k.STATUS_DITOLAK else COPY_TOMBOL_UNGGAH)
-    info = _info_selesai(tagihan) if tahap == byr.TAHAP_SELESAI else _info_bayar(tagihan, nama_anak)
+    lanjutan = guru_lanjutan is not None
+    info = _info_selesai(tagihan) if tahap == byr.TAHAP_SELESAI else _info_bayar(tagihan, nama_anak, lanjutan)
     lalu = _setelah_lunas(paket)
+    keterangan = (COPY_KET_LANJUTAN + " · " if lanjutan else "") + _keterangan_paket(paket)
     return byr.Pembayaran(
-        produk=paket.nama, keterangan=_keterangan_paket(paket), tahap=tahap, untuk=nama_anak, kelas=kelas_label,
-        kode_murid=kode_murid, rincian=_rincian_paket(paket), baris=_baris_bayar(tagihan, paket), info=info,
+        produk=paket.nama, keterangan=keterangan, tahap=tahap, untuk=nama_anak, kelas=kelas_label,
+        kode_murid=kode_murid, rincian=_rincian_lanjutan(paket, guru_lanjutan), baris=_baris_bayar(tagihan, paket), info=info,
         nominal=tagihan.total, rekening=_rekening_baris(rekening), batas=tagihan.kedaluwarsa or "",
         form_unggah=unggah, setelah_lunas=lalu, tahap_akhir=lalu[0].replace(COPY_AWAL_LALU, "Lunas, "),
         lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, lalu[1])), tombol_lunas=(COPY_TOMBOL_LANJUT, RUTE),
@@ -427,18 +443,19 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,
                     token_untuk: TokenUntuk, galat: str = "", penanda: str = "", kode_murid: str = "",
-                    identitas: Optional["Identitas"] = None) -> bytes:
+                    identitas: Optional["Identitas"] = None, guru_lanjutan: Optional[str] = None) -> bytes:
     """Halaman Pembayaran satu paket dengan susunan bersama `pembayaran_pages` (mockup Pembayaran 30 Nov 2026).
 
     `rekening` = teks polos (satu baris per bagian, 'Label: nilai'); selalu di-escape, bukan HTML.
     `penanda` = penanda langkah Bayar (`kelas_langkah.penanda_langkah`); kosong = tanpa penanda.
     `identitas` (`pembayaran_identitas.baca`) mengisi baris "Untuk"; None = tanpa nama/kelas (kode murid dari `kode_murid`).
+    `guru_lanjutan` None = paket pertama; string = paket lanjutan (nama guru sekarang, "" bila belum berpenempatan).
     Nominal transfer = `tagihan.total` (harga - potongan + kode unik) dari ledger, tidak pernah dari form.
     """
     pesan = _kartu(_p(galat)) if galat else ""
     nama, kelas = (identitas.nama, identitas.kelas) if identitas is not None else ("", "")
     kode = identitas.kode_murid if identitas is not None and identitas.kode_murid else kode_murid
-    data = _pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode)
+    data = _pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode, guru_lanjutan)
     return _bungkus(pesan + penanda + byr.isi(data), byr.COPY_JUDUL)
 
 
