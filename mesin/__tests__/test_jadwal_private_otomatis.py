@@ -25,7 +25,7 @@ def lingkungan(tmp_path, monkeypatch):
     schema_tagihan_catatan.migrasikan(path)
     blok = {G1: ((1, 900, 1080), (3, 900, 1080))}
     monkeypatch.setattr(kb, "guru_aktif", lambda: {g: g[-4:] for g in blok})
-    monkeypatch.setattr(kb, "blok_guru", lambda ids: {g: b for g, b in blok.items() if g in ids})
+    monkeypatch.setattr(kb, "linimasa_guru", lambda ids: {g: ((None, b),) for g, b in blok.items() if g in ids})
     with js.buka(path, tulis_data=True) as kon:
         a = kelas_kit.lunas(kon, 1, "private", n=1).order_id
         b = kelas_kit.lunas(kon, 2, "private", n=2).order_id
@@ -74,7 +74,7 @@ def test_guru_paling_padat_dipilih(lingkungan, monkeypatch):
     path, a, _b, blok = lingkungan
     luas = {G1: ((1, 900, 1080), (3, 900, 1080), (5, 600, 1200)), G2: ((1, 900, 1080), (3, 900, 1080))}
     monkeypatch.setattr(kb, "guru_aktif", lambda: {g: g[-4:] for g in luas})
-    monkeypatch.setattr(kb, "blok_guru", lambda ids: {g: x for g, x in luas.items() if g in ids})
+    monkeypatch.setattr(kb, "linimasa_guru", lambda ids: {g: ((None, x),) for g, x in luas.items() if g in ids})
     with js.buka(path, tulis_data=True) as kon:
         assert oto.kunci_order(kon, a, KODE, KINI) == G2
 

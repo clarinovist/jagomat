@@ -638,6 +638,7 @@ def test_riwayat_urut_terbaru_dan_memuat_putusan(berkas):
             "putusan": "setuju",
             "diputus_oleh": ID_ADMIN,
             "diputus": WAKTU_3,
+            "mulai": None,
         },
         {
             "usulan_id": 1,
@@ -648,6 +649,7 @@ def test_riwayat_urut_terbaru_dan_memuat_putusan(berkas):
             "putusan": None,
             "diputus_oleh": None,
             "diputus": None,
+            "mulai": None,
         },
     ]
 

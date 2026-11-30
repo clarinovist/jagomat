@@ -2,8 +2,10 @@
 
 View-model disusun `admin_jadwal_tetap_http`:
 - daftar: list {`guru`, `nama`, `blok_aktif` (teks kanonik atau None), `menunggu` (bool)};
-- detail: {`guru`, `nama`, `pesan`, `aktif` (record atau None), `menunggu` (None atau {`usulan_id`, `blok`, `dibuat`,
-  `token`: {`setuju`, `tolak`} atau None}), `riwayat` (record `dasar.riwayat`), `bisa_isi`, `token_tetapkan`}.
+- detail: {`guru`, `nama`, `pesan`, `aktif` (record keputusan terakhir atau None), `berlaku` (teks kanonik yang berlaku
+  hari ini atau None), `terjadwal` ((tanggal, blok) perubahan disetujui yang belum berlaku, atau None), `menunggu` (None
+  atau {`usulan_id`, `blok`, `dibuat`, `mulai` (date), `selisih` (tuple teks), `dampak` (kalimat; "" = tanpa dampak;
+  None = belum terhitung), `token`: {`setuju`, `tolak`} atau None}), `riwayat`, `bisa_isi`, `token_tetapkan`}.
 Tanpa id anak, order, kontak, atau id akun pengelola; id guru hanya di URL. Form native tanpa JS. Waktu tampil WIB.
 """
 from __future__ import annotations
@@ -12,6 +14,7 @@ import html
 from typing import Mapping, Optional, Sequence
 
 import guru_jadwal_tetap_aturan as aturan
+import guru_jadwal_tetap_selisih as selisih
 from pesanan_transfer_pages import waktu_wib
 
 RUTE = "/admin/jadwal/tetap"
@@ -27,6 +30,10 @@ COPY_TIDAK_ADA_MENUNGGU = "Tidak ada usulan yang menunggu."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir pengelola untuk mengubah jadwal."
 COPY_TIDAK_ADA_PILIHAN = "Tidak ada"
 COPY_SIMPAN = "Simpan jadwal"
+COPY_EDITOR = ("Isi jam mengajar per hari dari wawancara. Jam yang sudah dipakai murid tidak bisa dihapus sebelum "
+               "muridnya dipindahkan.")
+COPY_DAMPAK_GALAT = "Sesi terdampak belum bisa dihitung sekarang. Muat ulang halaman sebelum menyetujui."
+COPY_TANPA_DAMPAK = "Tanpa sesi terdampak."
 COPY_SETUJUI = "Setujui"
 COPY_TOLAK = "Tolak"
 COPY_KEMBALI = "Kembali ke daftar guru"
@@ -123,31 +130,66 @@ def _kepala(view: Mapping) -> str:
             f'{_banner(view["pesan"])}</section>')
 
 
-def _kartu_aktif(aktif: Optional[Mapping]) -> str:
+def _kartu_aktif(view: Mapping) -> str:
+    aktif = view["aktif"]
+    berlaku = view.get("berlaku", aktif["blok"] if aktif else None)
     if aktif is None:
         isi = f'<p><strong>{_e(COPY_BELUM_ADA)}</strong></p>'
     else:
-        isi = (f'<p><strong>{_e(ringkas_blok(aktif["blok"]))}</strong></p>'
-               f'<p class="admin-meta">{_e(_label_asal(aktif["asal"]))} · dibuat {_e(_waktu(aktif["dibuat"]))}'
-               f' · diputus {_e(_waktu(aktif["diputus"]))}</p>')
+        utama = COPY_BELUM_ADA if berlaku is None else ringkas_blok(berlaku)
+        isi = (f'<p><strong>{_e(utama)}</strong></p>'
+               f'<p class="admin-meta">Keputusan terakhir: {_e(_label_asal(aktif["asal"]))} · dibuat '
+               f'{_e(_waktu(aktif["dibuat"]))} · diputus {_e(_waktu(aktif["diputus"]))}</p>')
+    terjadwal = view.get("terjadwal")
+    if terjadwal is not None:
+        mulai, blok = terjadwal
+        isi += (f'<p>Mulai {_e(selisih.tanggal_pendek(mulai))}: '
+                f'<strong>{_e(ringkas_blok(aturan.kanonik(blok)))}</strong></p>')
     return f'<section class="admin-kartu"><h2>{_e(JUDUL_AKTIF)}</h2>{isi}</section>'
 
 
-def _form_putus(guru: str, usulan_id: int, putusan: str, token: str) -> str:
-    return (f'<form method="post" action="{_e(tautan_guru(guru))}">'
+def form_putus(guru: str, usulan_id: int, putusan: str, token: str, *, terkunci: bool = False,
+               kembali: Optional[str] = None) -> str:
+    """Form Setujui/Tolak usulan. `terkunci` = tombol Setujui nonaktif (server tetap menolak 409)."""
+    kunci = " disabled" if terkunci and putusan == "setuju" else ""
+    kelas = "admin-tombol" if putusan == "setuju" else "admin-tombol admin-tombol-sekunder"
+    balik = f'<input type="hidden" name="kembali" value="{_e(kembali)}">' if kembali else ""
+    return (f'<form method="post" action="{_e(tautan_guru(guru))}" class="admin-form-pendek">'
             f'<input type="hidden" name="token" value="{_e(token)}">'
             f'<input type="hidden" name="aksi" value="putus">'
             f'<input type="hidden" name="usulan_id" value="{int(usulan_id)}">'
-            f'<input type="hidden" name="putusan" value="{_e(putusan)}">'
-            f'<button class="admin-tombol" type="submit">{_e(_LABEL_PUTUSAN[putusan])}</button></form>')
+            f'<input type="hidden" name="putusan" value="{_e(putusan)}">{balik}'
+            f'<button class="{kelas}" type="submit"{kunci}>{_e(_LABEL_PUTUSAN[putusan])}</button></form>')
+
+
+def terkunci(menunggu: Mapping) -> bool:
+    """Setujui dikunci bila ada sesi terdampak atau dampaknya belum terhitung."""
+    return menunggu.get("dampak") is None or bool(menunggu.get("dampak"))
 
 
 def _tombol_putus(view: Mapping) -> str:
     menunggu = view["menunggu"]
     if not view["bisa_isi"]:
         return f'<p class="admin-ket">{_e(COPY_BACA_SAJA)}</p>'
-    return "".join(_form_putus(view["guru"], menunggu["usulan_id"], putusan, menunggu["token"][putusan])
-                   for putusan in ("setuju", "tolak"))
+    return '<div class="kap-aksi">%s</div>' % "".join(
+        form_putus(view["guru"], menunggu["usulan_id"], putusan, menunggu["token"][putusan], terkunci=terkunci(menunggu))
+        for putusan in ("setuju", "tolak"))
+
+
+def keterangan_usulan(menunggu: Mapping) -> str:
+    """Selisih, tanggal mulai, dan dampak usulan (dipakai juga kartu Pengajuan dari guru)."""
+    teks_selisih = "; ".join(menunggu.get("selisih") or ()) or "Tanpa perubahan jam"
+    dampak = menunggu.get("dampak")
+    if dampak is None:
+        kalimat = f'<p class="admin-galat">{_e(COPY_DAMPAK_GALAT)}</p>'
+    elif dampak:
+        kalimat = f'<p class="admin-galat">{_e(dampak)}</p>'
+    else:
+        kalimat = f'<p class="admin-meta">{_e(COPY_TANPA_DAMPAK)}</p>'
+    mulai = menunggu.get("mulai")
+    kapan = f"Mulai {selisih.tanggal_pendek(mulai)} · " if mulai else ""
+    return (f'<p><strong>{_e(teks_selisih)}</strong></p>'
+            f'<p class="admin-meta">{_e(kapan)}Diusulkan {_e(_waktu(menunggu["dibuat"]))}</p>{kalimat}')
 
 
 def _kartu_menunggu(view: Mapping) -> str:
@@ -155,9 +197,9 @@ def _kartu_menunggu(view: Mapping) -> str:
     if menunggu is None:
         isi = f'<p class="admin-ket">{_e(COPY_TIDAK_ADA_MENUNGGU)}</p>'
     else:
-        isi = (f'<p><strong>{_e(ringkas_blok(menunggu["blok"]))}</strong></p>'
-               f'<p class="admin-meta">Diusulkan {_e(_waktu(menunggu["dibuat"]))}</p>'
-               f'{_tombol_putus(view)}')
+        isi = (keterangan_usulan(menunggu)
+               + f'<p class="admin-meta">Jadwal lengkap usulan: {_e(ringkas_blok(menunggu["blok"]))}</p>'
+               + _tombol_putus(view))
     return f'<section class="admin-kartu"><h2>{_e(JUDUL_USULAN)}</h2>{isi}</section>'
 
 
@@ -188,14 +230,22 @@ def _hari_tetapkan(hari: int, nama_hari: str, terpilih: Mapping) -> str:
 
 
 def _kartu_tetapkan(view: Mapping) -> str:
-    terpilih = _terpilih(view["aktif"])
+    berlaku = view.get("berlaku")
+    terpilih = _terpilih({"blok": berlaku} if berlaku is not None else view["aktif"])
+    blok_tampil = aturan.urai_blok(berlaku) if berlaku is not None else ()
+    catatan = ""
+    if view.get("terjadwal") is not None:
+        catatan = (f'<p class="admin-ket">Menyimpan di sini langsung berlaku hari ini dan menggantikan perubahan '
+                   f'terjadwal mulai {_e(selisih.tanggal_pendek(view["terjadwal"][0]))}.</p>')
     hari = "".join(_hari_tetapkan(nomor, nama, terpilih)
                    for nomor, nama in enumerate(aturan.NAMA_HARI, start=aturan.HARI_MIN))
     form = (f'<form method="post" action="{_e(tautan_guru(view["guru"]))}">'
             f'<input type="hidden" name="token" value="{_e(view["token_tetapkan"])}">'
             f'<input type="hidden" name="aksi" value="tetapkan">'
-            f'{hari}<button class="admin-tombol" type="submit">{_e(COPY_SIMPAN)}</button></form>')
-    return f'<section class="admin-kartu"><h2>{_e(JUDUL_TETAPKAN)}</h2>{form}</section>'
+            f'{hari}<p class="admin-meta">Total {_e(selisih.total_jam(blok_tampil))} jam per minggu saat ini</p>'
+            f'<button class="admin-tombol" type="submit">{_e(COPY_SIMPAN)}</button></form>')
+    return (f'<section class="admin-kartu"><h2>{_e(JUDUL_TETAPKAN)}</h2>'
+            f'<p class="admin-meta">{_e(COPY_EDITOR)}</p>{catatan}{form}</section>')
 
 
 def _kartu_tetapkan_atau_baca_saja(view: Mapping) -> str:
@@ -233,7 +283,7 @@ def halaman_detail(view: Mapping) -> str:
     """Isi halaman detail (tanpa shell admin): kepala, jadwal aktif, usulan menunggu, formulir, riwayat."""
     return "".join([
         _kepala(view),
-        _kartu_aktif(view["aktif"]),
+        _kartu_aktif(view),
         _kartu_menunggu(view),
         _kartu_tetapkan_atau_baca_saja(view),
         _kartu_riwayat(view["riwayat"]),

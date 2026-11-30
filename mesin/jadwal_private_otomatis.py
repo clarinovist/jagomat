@@ -103,8 +103,8 @@ def _peta_di(kon, kini: str, order_id: Optional[str] = None) -> kapasitas.Peta:
     peta, _gm, _sesi = kb.baca(awal, awal + timedelta(days=HARI_CAKUPAN), kon=kon)
     if order_id is None:
         return peta
-    return kapasitas.Peta(guru_kelas.saring_blok(dict(peta.blok), guru_kelas.kelas_order(kon, order_id)),
-                          peta.sesi, peta.izin)
+    blok = guru_kelas.saring_blok(dict(peta.blok), guru_kelas.kelas_order(kon, order_id))
+    return kapasitas.Peta(blok, peta.sesi, peta.izin, {g: v for g, v in peta.versi.items() if g in blok})
 
 
 def pilihan_untuk(kon_admin, akun_id, siswa_id, sekarang) -> Tuple[Optional[str], Tuple[Pilihan, ...]]:

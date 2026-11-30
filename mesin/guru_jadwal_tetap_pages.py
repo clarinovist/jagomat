@@ -1,29 +1,38 @@
-"""Render halaman guru `Jadwal tetap saya` (usulan jadwal mingguan): murni render, tanpa DB, HTTP, atau berkas.
+"""Render layar guru "Ketersediaan saya" (`/guru/jadwal-tetap`): murni render, tanpa DB, HTTP, atau berkas.
 
 View-model (`halaman_tetap`): `tidak_terbaca` (True = hanya pesan aman, tanpa data dan tanpa formulir), `aktif` (tuple
-blok atau None), `menunggu` (tuple blok atau None), `ditolak` (bool), `pilihan` (tuple blok untuk isian awal formulir),
-`token` (None = tanpa formulir), dan `tersimpan` (bool). Blok = tuple (hari, mulai, selesai) menit WIB yang sudah
-divalidasi pemanggil lewat `guru_jadwal_tetap_aturan`.
+blok yang berlaku minggu ini atau None), `terjadwal` ((tanggal mulai, blok) perubahan disetujui yang belum berlaku, atau
+None), `menunggu` (tuple blok atau None), `menunggu_mulai` (date atau None), `ditolak` (bool), `pilihan` (isian awal
+formulir), `opsi_mulai` (tuple date Senin), `mulai_terpilih` (date atau None), `token` (None = tanpa formulir),
+`tersimpan` (bool). `bagian`: HTML siap pakai {pekan, izin, pengajuan, gaya} dari `guru_ketersediaan_pages`.
 
-Tanpa id akun, id usulan, atau data anak di HTML. Semua nilai di-escape. Tanpa JS. Formulir memuat tepat
-`KUNCI_FORM` (28 select) dan tiap select punya opsi kosong "tidak ada" supaya setiap kunci selalu terkirim.
+Tanpa id akun, id usulan, atau data anak di HTML. Semua nilai di-escape. Tanpa JS: formulir dibuka lewat `<details>`.
+Formulir memuat `KUNCI_FORM` (28 select, tiap select punya opsi kosong "tidak ada") ditambah select `mulai`.
 """
 from __future__ import annotations
 
 import html
-from typing import Optional, Sequence
+from datetime import date
+from typing import Mapping, Optional, Sequence
 
 import design_tokens as T
 import guru_jadwal_tetap_aturan as aturan
+import guru_jadwal_tetap_selisih as selisih
 from teacher_shell import _halaman_stitch
 
 RUTE = "/guru/jadwal-tetap"
 RUTE_JADWAL = "/guru/jadwal"
+KUNCI_MULAI = "mulai"
 KELAS_BUNGKUS = "jadwal-tetap-guru-st"
 COPY_ALIS = "RUANG GURU"
-COPY_JUDUL = "Jadwal tetap saya"
-COPY_PENGANTAR = ("Jadwal tetap adalah jam mengajar mingguan Anda. Anda mengusulkan jadwal, "
-                  "dan admin yang menetapkannya.")
+COPY_JUDUL = "Ketersediaan saya"
+COPY_PENGANTAR = ("Jadwal tetap ini disepakati bersama admin saat wawancara. "
+                  "Jam kosong otomatis ditawarkan ke orang tua.")
+COPY_KARTU_TETAP = "Jadwal tetap"
+COPY_TOMBOL_UBAH = "Ajukan perubahan jadwal tetap"
+COPY_BANTU_UBAH = ("Perubahan berlaku setelah disetujui admin. "
+                   "Jam yang sudah dipakai murid dipindahkan admin dulu.")
+COPY_MULAI = "Mulai berlaku (Senin)"
 COPY_BELUM_ADA = "Belum ada jadwal tetap."
 COPY_AKTIF_KOSONG = "Jadwal tetap dikosongkan: tidak ada jam mengajar tetap."
 COPY_MENUNGGU = "Menunggu penetapan admin"
@@ -31,11 +40,10 @@ COPY_USULAN_KOSONG = "Usulan ini kosong: tidak ada jam mengajar."
 COPY_DITOLAK = "Usulan terakhir ditolak admin."
 COPY_TIDAK_TERBACA = "Jadwal tetap belum bisa dibaca sekarang. Muat ulang halaman nanti."
 COPY_TERSIMPAN = "Usulan jadwal sudah diterima."
-COPY_FORM_JUDUL = "Usulkan jadwal"
-COPY_FORM_PETUNJUK = ("Isi jam mulai dan selesai tiap blok. Jam dalam kelipatan 30 menit, minimal 60 menit. "
-                      "Kosongkan blok yang tidak dipakai.")
+COPY_FORM_PETUNJUK = ("Isi seluruh jadwal mingguan yang Anda inginkan. Jam dalam kelipatan 30 menit, minimal "
+                      "60 menit. Kosongkan blok yang tidak dipakai.")
 COPY_TIDAK_ADA = "tidak ada"
-COPY_TOMBOL = "Kirim usulan"
+COPY_TOMBOL = "Kirim ke admin"
 COPY_KEMBALI = "Kembali ke Jadwal saya"
 
 GAYA = f"""<style>
@@ -59,6 +67,11 @@ GAYA = f"""<style>
   border-radius: {T.RADIUS_KECIL}; padding: {T.SP_3} {T.SP_5}; font: inherit; font-weight: 600;
   cursor: pointer; justify-self: start; }}
 .jt-tautan-st {{ color: {T.AKSEN_TEAL_TUA}; }}
+.jt-ubah-st > summary {{ list-style: none; cursor: pointer; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA};
+  color: {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_KECIL}; padding: {T.SP_2} {T.SP_4}; font-weight: 600;
+  text-align: center; }}
+.jt-ubah-st > summary::-webkit-details-marker {{ display: none; }}
+.jt-ubah-st[open] > summary {{ margin-bottom: {T.SP_3}; }}
 .jt-st :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 </style>"""
 
@@ -100,29 +113,21 @@ def _isi_aktif(aktif) -> str:
     return _daftar_blok(aktif)
 
 
-def _bagian_aktif(aktif) -> str:
-    isi = _isi_aktif(aktif)
-    return ('<section class="jt-kartu-st" aria-label="Jadwal tetap saat ini">'
-            f"<h2>Jadwal tetap saat ini</h2>{isi}</section>")
-
-
-def _isi_usulan(menunggu) -> str:
-    if menunggu is None:
+def _isi_terjadwal(terjadwal) -> str:
+    if terjadwal is None:
         return ""
-    if not menunggu:
-        return _p(COPY_MENUNGGU, "jt-meta-st") + _p(COPY_USULAN_KOSONG, "jt-meta-st")
-    return _p(COPY_MENUNGGU, "jt-meta-st") + _daftar_blok(menunggu)
+    mulai, blok = terjadwal
+    judul = _p(f"Mulai {selisih.tanggal_pendek(mulai)} (sudah disetujui):", "jt-meta-st")
+    return judul + (_daftar_blok(blok) if blok else _p(COPY_AKTIF_KOSONG, "jt-meta-st"))
 
 
-def _bagian_status(menunggu, ditolak: bool) -> str:
+def _isi_status(menunggu, menunggu_mulai, ditolak: bool) -> str:
     if menunggu is not None:
-        isi = _isi_usulan(menunggu)
-    elif ditolak:
-        isi = _p(COPY_DITOLAK, "jt-meta-st")
-    else:
-        return ""
-    return ('<section class="jt-kartu-st" aria-label="Usulan jadwal">'
-            f"<h2>Usulan Anda</h2>{isi}</section>")
+        kapan = f" · mulai {selisih.tanggal_pendek(menunggu_mulai)}" if menunggu_mulai else ""
+        return _p(COPY_MENUNGGU + kapan, "jt-meta-st") + (_p(COPY_USULAN_KOSONG, "jt-meta-st") if not menunggu else "")
+    if ditolak:
+        return _p(COPY_DITOLAK, "jt-meta-st")
+    return ""
 
 
 def _opsi(menit: int, terpilih: Optional[int]) -> str:
@@ -156,16 +161,34 @@ def _hari_form(hari: int, pilihan: Sequence[tuple]) -> str:
     return f'<fieldset class="jt-hari-st"><legend>{_e(_nama_hari(hari))}</legend>{blok_html}</fieldset>'
 
 
-def _bagian_form(token: Optional[str], pilihan: Sequence[tuple]) -> str:
-    if token is None:
+def _select_mulai(opsi: Sequence[date], terpilih: Optional[date]) -> str:
+    pilih = terpilih if terpilih in opsi else (opsi[0] if opsi else None)
+    isi = "".join(f'<option value="{t.isoformat()}"{" selected" if t == pilih else ""}>'
+                  f'{_e(aturan.NAMA_HARI[t.weekday()])}, {_e(selisih.tanggal_pendek(t))} {t.year}</option>'
+                  for t in opsi)
+    return (f'<label for="{KUNCI_MULAI}">{_e(COPY_MULAI)}</label>'
+            f'<select id="{KUNCI_MULAI}" name="{KUNCI_MULAI}" required>{isi}</select>')
+
+
+def _form_ubah(tampilan: dict) -> str:
+    if tampilan["token"] is None:
         return ""
-    hari_html = "".join(_hari_form(hari, pilihan) for hari in range(aturan.HARI_MIN, aturan.HARI_MAKS + 1))
-    return ('<section class="jt-kartu-st" aria-label="Usulkan jadwal">'
-            f"<h2>{_e(COPY_FORM_JUDUL)}</h2>{_p(COPY_FORM_PETUNJUK, 'jt-meta-st')}"
+    hari_html = "".join(_hari_form(hari, tampilan["pilihan"]) for hari in range(aturan.HARI_MIN, aturan.HARI_MAKS + 1))
+    terbuka = " open" if tampilan.get("buka_form") else ""
+    return (f'<details class="jt-ubah-st"{terbuka}><summary>{_e(COPY_TOMBOL_UBAH)}</summary>'
             f'<form class="jt-form-st" method="post" action="{RUTE}">'
-            f'<input type="hidden" name="token" value="{_e(token)}">'
-            f"{hari_html}"
-            f'<button class="jt-tombol-st" type="submit">{_e(COPY_TOMBOL)}</button></form></section>')
+            f'<input type="hidden" name="token" value="{_e(tampilan["token"])}">'
+            f'{_select_mulai(tampilan["opsi_mulai"], tampilan.get("mulai_terpilih"))}'
+            f"{_p(COPY_FORM_PETUNJUK, 'jt-meta-st')}{hari_html}"
+            f'<button class="jt-tombol-st" type="submit">{_e(COPY_TOMBOL)}</button></form></details>')
+
+
+def _kartu_tetap(tampilan: dict) -> str:
+    return ('<section class="jt-kartu-st" aria-labelledby="h-tetap">'
+            f'<h2 id="h-tetap">{_e(COPY_KARTU_TETAP)}</h2>'
+            f'{_isi_aktif(tampilan["aktif"])}{_isi_terjadwal(tampilan.get("terjadwal"))}'
+            f'{_isi_status(tampilan["menunggu"], tampilan.get("menunggu_mulai"), tampilan["ditolak"])}'
+            f'{_form_ubah(tampilan)}{_p(COPY_BANTU_UBAH, "jt-meta-st")}</section>')
 
 
 def _kabar_tersimpan(tersimpan: bool) -> str:
@@ -174,23 +197,25 @@ def _kabar_tersimpan(tersimpan: bool) -> str:
     return f'<p class="jt-meta-st" role="status">{_e(COPY_TERSIMPAN)}</p>'
 
 
-def _isi_utama(tampilan: dict) -> str:
+def _isi_utama(tampilan: dict, bagian: Mapping[str, str]) -> str:
     if tampilan["tidak_terbaca"]:
-        return ('<section class="jt-kartu-st" aria-label="Galat baca">'
-                f"{_p(COPY_TIDAK_TERBACA, 'jt-meta-st')}</section>")
-    return (_bagian_aktif(tampilan["aktif"])
-            + _bagian_status(tampilan["menunggu"], tampilan["ditolak"])
-            + _bagian_form(tampilan["token"], tampilan["pilihan"]))
+        kanan = ('<section class="jt-kartu-st" aria-label="Galat baca">'
+                 f"{_p(COPY_TIDAK_TERBACA, 'jt-meta-st')}</section>")
+    else:
+        kanan = _kartu_tetap(tampilan)
+    kolom = kanan + bagian.get("izin", "") + bagian.get("pengajuan", "")
+    return f'<div class="kt-dua">{bagian.get("pekan", "")}<div class="kt-kolom">{kolom}</div></div>'
 
 
-def halaman_tetap(ident, tampilan: dict, tambahan: str = "") -> bytes:
-    """Jadwal tetap aktif, usulan menunggu atau ditolak, dan formulir usulan (lihat docstring modul)."""
+def halaman_tetap(ident, tampilan: dict, bagian: Optional[Mapping[str, str]] = None) -> bytes:
+    """Ketersediaan minggu, jadwal tetap + form perubahan, izin, dan pengajuan (lihat docstring modul)."""
+    bagian = bagian or {}
     isi = ('<main aria-labelledby="judul-jadwal-tetap" class="jt-st">'
            f'<header><p class="jt-alis-st">{_e(COPY_ALIS)}</p>'
            f'<h1 id="judul-jadwal-tetap">{_e(COPY_JUDUL)}</h1>'
            f"<p>{_e(COPY_PENGANTAR)}</p></header>"
            f"{_kabar_tersimpan(tampilan['tersimpan'])}"
-           f"{_isi_utama(tampilan)}"
-           f"{tambahan}"
+           f"{_isi_utama(tampilan, bagian)}"
            f'<p><a class="jt-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
-    return _halaman_stitch(COPY_JUDUL, GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
+    return _halaman_stitch(COPY_JUDUL, GAYA + bagian.get("gaya", "") + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS,
+                           privat=True)

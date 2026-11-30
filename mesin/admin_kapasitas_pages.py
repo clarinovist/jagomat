@@ -51,7 +51,7 @@ def _kartu_stat(stat: Mapping) -> str:
         _stat("Guru berjadwal", "%d/%d" % (stat["guru_berjadwal"], stat["guru_aktif"]), "punya jadwal tetap"),
         _stat("Jam kosong", stat["jam_kosong"], "jam guru pekan ini"),
         _stat("Sesi terisi", stat["sesi_terisi"], "pertemuan pekan ini"),
-        _stat("Perlu tindakan", stat["perlu_tindakan"], "usulan jadwal + izin guru")))
+        _stat("Perlu tindakan", stat["perlu_tindakan"], stat.get("rincian") or "usulan jadwal + izin guru")))
 
 
 def _nav(senin: date, kini: date) -> str:

@@ -37,18 +37,30 @@ def guru_aktif() -> Dict[str, str]:
             if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")}
 
 
-def blok_guru(guru_ids) -> Dict[str, tuple]:
-    """{guru: blok} jadwal tetap AKTIF untuk guru yang diminta; tanpa jadwal atau teks rusak = tidak ada."""
-    semua = tetap.aktif_semua()
+def linimasa_guru(guru_ids) -> Dict[str, tuple]:
+    """{guru: linimasa} semua jadwal tetap yang disetujui (`aturan.linimasa`) untuk guru yang diminta. Tanpa jadwal atau
+    teks rusak = tidak ada (dicatat tanpa data)."""
+    semua = tetap.versi_semua()
     hasil = {}
     for guru in guru_ids:
         baris = semua.get(guru)
-        if baris is None:
+        if not baris:
             continue
         try:
-            hasil[guru] = aturan.urai_blok(baris["blok"])
+            hasil[guru] = aturan.linimasa(baris)
         except ValueError:
             _log.warning("jadwal tetap guru rusak dilewati")
+    return hasil
+
+
+def blok_guru(guru_ids, tanggal: Optional[date] = None) -> Dict[str, tuple]:
+    """{guru: blok} jadwal tetap yang berlaku pada `tanggal` (bawaan: hari ini WIB) untuk guru yang diminta."""
+    acuan = hari_ini() if tanggal is None else tanggal
+    hasil = {}
+    for guru, lini in linimasa_guru(guru_ids).items():
+        blok = aturan.berlaku_pada(lini, acuan)
+        if blok is not None:
+            hasil[guru] = blok
     return hasil
 
 
@@ -78,7 +90,10 @@ def baca(awal: date, akhir: date, *, sesi: Optional[List[dict]] = None, kon=None
         a, b = _rentang_baku(awal - timedelta(days=1), akhir + timedelta(days=1))
         sesi = sesi_jendela(a, b) if kon is None else sesi_dari_kon(kon, a, b)
     izin = guru_izin.hari_izin(awal.isoformat(), akhir.isoformat())
-    peta = kapasitas.bangun(blok_guru(guru_map), ((s["guru"], s["mulai"], s["menit"]) for s in sesi), izin)
+    versi = linimasa_guru(guru_map)
+    # `blok` hanya penanda guru berjadwal (dipakai untuk iterasi); blok per tanggal dari `versi` lewat `blok_pada`.
+    penanda = {g: aturan.berlaku_pada(lini, awal) or lini[-1][1] for g, lini in versi.items()}
+    peta = kapasitas.bangun(penanda, ((s["guru"], s["mulai"], s["menit"]) for s in sesi), izin, versi)
     return peta, guru_map, sesi
 
 

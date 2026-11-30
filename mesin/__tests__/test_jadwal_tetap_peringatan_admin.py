@@ -357,13 +357,13 @@ def test_blok_guru_dibaca_sekali_per_permintaan_walau_banyak_slot(siap, admin, j
     _slot_baru(siap, admin, tanggal=TANGGAL_PRIVATE, jam="10:00")
     _slot_baru(siap, admin, tanggal=TANGGAL_PRIVATE, jam="13:00")
     dibaca = []
-    asli = dasar.aktif
+    asli = dasar.versi
 
     def _catat(guru_akun, **kwargs):
         dibaca.append(guru_akun)
         return asli(guru_akun, **kwargs)
 
-    monkeypatch.setattr(dasar, "aktif", _catat)
+    monkeypatch.setattr(dasar, "versi", _catat)
 
     _halaman(siap, admin, RUTE_PRIVATE)
 

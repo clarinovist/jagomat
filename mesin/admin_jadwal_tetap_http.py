@@ -13,7 +13,12 @@ Urutan POST; tiap langkah yang gagal berhenti tanpa tulis:
 5. guru ada di peta guru aktif (404);
 6. himpunan field persis dan format (400);
 7. putus: usulan harus yang sedang menunggu milik guru di URL (409, tanpa tulis);
-8. tulis: konflik = 409, galat lain = 503; sukses = PRG 303 ke `?pesan=tersimpan`.
+8. KUNCI DAMPAK (K2 Pemilik 30 Nov 2026): Setujui usulan dan Tetapkan langsung ditolak 409 tanpa tulis selama ada sesi
+   terdampak (`guru_jadwal_tetap_dampak`: sesi di dalam jadwal yang berlaku tetapi di luar blok baru, 8 minggu sejak
+   tanggal mulai usulan atau sejak hari ini untuk Tetapkan langsung). Menambah jam dan Tolak tidak pernah dikunci.
+   Galat baca saat menghitung dampak = 503 tanpa tulis;
+9. tulis: konflik = 409, galat lain = 503; sukses = PRG 303 ke `?pesan=tersimpan` (atau ke peta kapasitas bila
+   isian membawa `kembali=kapasitas`).
 """
 from __future__ import annotations
 
@@ -25,10 +30,15 @@ from typing import Optional
 import admin_http as h
 import admin_jadwal_tetap_pages as halaman
 import admin_security
+import admin_store_core
 import form_token
 import guru_jadwal_tetap_aturan as aturan
+import guru_jadwal_tetap_dampak as dampak
 import guru_jadwal_tetap_dasar as tetap
 import jadwal_admin_http as jah
+import jadwal_dasar as jd
+import jadwal_private_dasar as dsr
+import kapasitas_baca as kb
 import kelas_dasar as kd
 import pesanan_alur as alur
 
@@ -39,7 +49,7 @@ RUTE_PREFIX = halaman.RUTE + "/"
 DOMAIN_TOKEN = b"admin-jadwal-tetap-v1:"
 POLA_GURU = re.compile(r"akun_[0-9a-f]{32}")
 POLA_USULAN = re.compile(r"[1-9][0-9]{0,11}")  # 1 sampai 12 digit ASCII tanpa nol di depan
-MAKS_FIELD = len(aturan.KUNCI_FORM) + 2  # 28 blok, token, dan aksi
+MAKS_FIELD = len(aturan.KUNCI_FORM) + 3  # 28 blok, token, aksi, dan kembali
 KUNCI_TOKEN = "token"
 KUNCI_AKSI = "aksi"
 KUNCI_USULAN = "usulan_id"
@@ -47,6 +57,9 @@ KUNCI_PUTUSAN = "putusan"
 KUNCI_PESAN = "pesan"
 AKSI_TETAPKAN = "tetapkan"
 AKSI_PUTUS = "putus"
+KUNCI_KEMBALI = "kembali"
+KEMBALI_KAPASITAS = "kapasitas"
+RUTE_KAPASITAS = "/admin/jadwal/kapasitas"
 KUNCI_PUTUS = frozenset({KUNCI_TOKEN, KUNCI_AKSI, KUNCI_USULAN, KUNCI_PUTUSAN})
 KUNCI_TETAPKAN = aturan.KUNCI_FORM | frozenset({KUNCI_TOKEN, KUNCI_AKSI})
 PESAN_TERSIMPAN = "tersimpan"
@@ -54,7 +67,10 @@ COPY_TOKEN = "Form kedaluwarsa atau tidak sah. Muat ulang halaman, lalu coba lag
 COPY_ISIAN = "Isian jadwal tetap tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Usulan sudah berubah, muat ulang halaman. Tidak ada yang diubah."
 COPY_LAYANAN = "Jadwal tetap belum bisa disimpan sekarang. Coba lagi sebentar. Tidak ada yang diubah."
-_GALAT_BACA = (tetap.GalatTetap, sqlite3.Error, OSError, ValueError)
+COPY_TERDAMPAK = ("Jam yang sudah dipakai murid tidak bisa dihapus sebelum muridnya dipindahkan. Tidak ada yang "
+                  "diubah. ")
+_GALAT_BACA = (tetap.GalatTetap, sqlite3.Error, OSError, ValueError, admin_store_core.StoreBelumSiap,
+               dsr.GalatJadwalPrivate)
 
 
 class _Tolak(Exception):
@@ -140,7 +156,22 @@ def _daftar_view(peta_guru: dict) -> list:
     ]
 
 
-def _menunggu_view(menunggu: Optional[dict], principal, sesi: Optional[str]) -> Optional[dict]:
+def keterangan_usulan(guru: str, menunggu: dict, lini) -> dict:
+    """Mulai, selisih terhadap jadwal yang berlaku pada tanggal mulai, dan kalimat dampak (None = belum terhitung)."""
+    import guru_jadwal_tetap_selisih as selisih
+    mulai = mulai_usulan(menunggu)
+    baru = aturan.urai_blok(menunggu["blok"])
+    try:
+        terdampak = dampak.sesi_terdampak(guru, baru, mulai)
+        kalimat = dampak.kalimat(terdampak)
+    except _GALAT_BACA as galat:
+        _log.warning("dampak jadwal tetap tidak terhitung: %s", type(galat).__name__)
+        kalimat = None
+    return {"mulai": mulai, "selisih": selisih.ringkas_selisih(aturan.berlaku_pada(lini, mulai), baru),
+            "dampak": kalimat}
+
+
+def _menunggu_view(guru: str, menunggu: Optional[dict], principal, sesi: Optional[str], lini) -> Optional[dict]:
     if menunggu is None:
         return None
     token = None
@@ -148,16 +179,27 @@ def _menunggu_view(menunggu: Optional[dict], principal, sesi: Optional[str]) -> 
         token = {putusan: _token(principal, sesi, _aksi_putus(menunggu["usulan_id"], putusan))
                  for putusan in tetap.PUTUSAN_SAH}
     return {"usulan_id": menunggu["usulan_id"], "blok": menunggu["blok"], "dibuat": menunggu["dibuat"],
-            "token": token}
+            "token": token, **keterangan_usulan(guru, menunggu, lini)}
+
+
+def token_putus(principal, sesi: str, usulan_id: int) -> dict:
+    """Token Setujui/Tolak untuk satu usulan (dipakai juga kartu Pengajuan dari guru di peta kapasitas)."""
+    return {putusan: _token(principal, sesi, _aksi_putus(usulan_id, putusan)) for putusan in tetap.PUTUSAN_SAH}
 
 
 def _detail_view(principal, sesi: Optional[str], guru: str, nama: str, pesan: Optional[str]) -> dict:
+    versi = tetap.versi(guru)
+    lini = aturan.linimasa(versi) if versi else ()
+    hari_ini = kb.hari_ini()
+    berlaku = aturan.berlaku_pada(lini, hari_ini) if lini else None
     return {
         "guru": guru,
         "nama": nama,
         "pesan": pesan,
         "aktif": tetap.aktif(guru),
-        "menunggu": _menunggu_view(tetap.menunggu(guru), principal, sesi),
+        "berlaku": None if berlaku is None else aturan.kanonik(berlaku),
+        "terjadwal": aturan.blok_terjadwal(lini, hari_ini),
+        "menunggu": _menunggu_view(guru, tetap.menunggu(guru), principal, sesi, lini),
         "riwayat": tetap.riwayat(guru, batas=tetap.BATAS_RIWAYAT_BAWAAN),
         "bisa_isi": sesi is not None,
         "token_tetapkan": _token(principal, sesi, _aksi_tetapkan(guru)) if sesi is not None else None,
@@ -250,8 +292,17 @@ def _baca_isian(penangan) -> dict:
         raise _Tolak(400, COPY_ISIAN) from None
 
 
+def _kembali(data: dict) -> Optional[str]:
+    """Nilai `kembali` opsional: hanya "kapasitas" (kartu Pengajuan dari guru). Nilai lain = 400."""
+    if KUNCI_KEMBALI not in data:
+        return None
+    if data[KUNCI_KEMBALI] != KEMBALI_KAPASITAS:
+        raise _Tolak(400, COPY_ISIAN)
+    return KEMBALI_KAPASITAS
+
+
 def _isian_putus(data: dict) -> tuple:
-    if set(data) != KUNCI_PUTUS:
+    if set(data) - {KUNCI_KEMBALI} != KUNCI_PUTUS:
         raise _Tolak(400, COPY_ISIAN)
     if POLA_USULAN.fullmatch(data[KUNCI_USULAN]) is None or data[KUNCI_PUTUSAN] not in tetap.PUTUSAN_SAH:
         raise _Tolak(400, COPY_ISIAN)
@@ -268,25 +319,41 @@ def _blok_dari_isian(data: dict) -> str:
         raise _Tolak(400, COPY_ISIAN) from None
 
 
-def _pastikan_usulan_menunggu(guru: str, usulan_id: int) -> None:
+def _pastikan_usulan_menunggu(guru: str, usulan_id: int) -> dict:
     """Usulan yang diputus harus yang sedang menunggu milik guru di URL. Selain itu 409 tanpa tulis."""
     menunggu = tetap.menunggu(guru)
     if menunggu is None or menunggu["usulan_id"] != usulan_id:
         raise _Tolak(409, COPY_KONFLIK)
+    return menunggu
+
+
+def mulai_usulan(menunggu: dict):
+    """Tanggal mulai berlaku usulan; usulan lama tanpa tanggal = berlaku sejak hari ini (WIB)."""
+    return aturan.tanggal_mulai(menunggu.get("mulai")) or kb.hari_ini()
+
+
+def _pastikan_tanpa_dampak(guru: str, blok_teks: str, mulai) -> None:
+    """K2: tolak 409 tanpa tulis bila ada sesi di dalam jadwal yang berlaku yang akan berada di luar blok baru."""
+    terdampak = dampak.sesi_terdampak(guru, aturan.urai_blok(blok_teks), mulai)
+    if terdampak:
+        raise _Tolak(409, COPY_TERDAMPAK + dampak.kalimat(terdampak))
 
 
 def _putus(principal, guru: str, data: dict) -> None:
     usulan_id, putusan = _isian_putus(data)
-    _pastikan_usulan_menunggu(guru, usulan_id)
+    menunggu = _pastikan_usulan_menunggu(guru, usulan_id)
+    if putusan == tetap.PUTUSAN_SETUJU:
+        _pastikan_tanpa_dampak(guru, menunggu["blok"], mulai_usulan(menunggu))
     tetap.putus(usulan_id=usulan_id, putusan=putusan, admin_akun=principal.id_akun, dibuat=_kini())
 
 
 def _tetapkan(principal, guru: str, data: dict) -> None:
     blok = _blok_dari_isian(data)
+    _pastikan_tanpa_dampak(guru, blok, kb.hari_ini())
     tetap.tetapkan_admin(guru_akun=guru, blok=blok, admin_akun=principal.id_akun, dibuat=_kini())
 
 
-def _jalankan_post(penangan, principal, guru: str) -> None:
+def _jalankan_post(penangan, principal, guru: str) -> Optional[str]:
     sesi = _sesi_berkuki(penangan, principal)
     data = _baca_isian(penangan)
     if not _token_sah(principal, sesi, guru, data):
@@ -294,9 +361,11 @@ def _jalankan_post(penangan, principal, guru: str) -> None:
     if _nama_guru(guru) is None:
         raise _Tolak(404)
     if data[KUNCI_AKSI] == AKSI_PUTUS:
+        kembali = _kembali(data)
         _putus(principal, guru, data)
-    else:
-        _tetapkan(principal, guru, data)
+        return kembali
+    _tetapkan(principal, guru, data)
+    return None
 
 
 def _kirim_tolak(penangan, tolak: _Tolak) -> None:
@@ -316,7 +385,7 @@ def _kirim_galat_tulis(penangan, galat: tetap.GalatTetap) -> None:
 
 def _post(penangan, principal, guru: str) -> None:
     try:
-        _jalankan_post(penangan, principal, guru)
+        kembali = _jalankan_post(penangan, principal, guru)
     except _Tolak as tolak:
         _kirim_tolak(penangan, tolak)
     except tetap.GalatTetap as galat:
@@ -325,7 +394,10 @@ def _post(penangan, principal, guru: str) -> None:
         _log.warning("jadwal tetap guru tidak terbaca: %s", type(galat).__name__)
         h._galat(penangan, 503, COPY_LAYANAN)
     else:
-        h._redirect(penangan, f"{halaman.tautan_guru(guru)}?{KUNCI_PESAN}={PESAN_TERSIMPAN}")
+        if kembali == KEMBALI_KAPASITAS:
+            h._redirect(penangan, RUTE_KAPASITAS)
+        else:
+            h._redirect(penangan, f"{halaman.tautan_guru(guru)}?{KUNCI_PESAN}={PESAN_TERSIMPAN}")
 
 
 def tangani_post(penangan, jalur) -> bool:

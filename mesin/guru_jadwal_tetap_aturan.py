@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import datetime, timezone
-from typing import Iterator, Optional, Tuple
+from datetime import date, datetime, timedelta, timezone
+from typing import Iterator, Optional, Sequence, Tuple
 
 import jadwal_dasar as jd
 
@@ -35,7 +35,13 @@ PANJANG_MAKS_ANGKA_FORM = len(str(MENIT_SEHARI))
 SLOT_FORM = ("a", "b")
 UJUNG_FORM = ("m", "s")
 
+# Tanggal mulai berlaku usulan guru (K1 Pemilik 30 Nov 2026): hari Senin, paling cepat H+7, paling jauh 12 minggu.
+HARI_MULAI_MINIMAL = 7
+MINGGU_MULAI_MAKS = 12
+HARI_SENIN = 0
+
 _POLA_BLOK = re.compile(r"([0-9]+)@([0-9]+)-([0-9]+)")
+_POLA_TANGGAL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _POLA_ANGKA_FORM = re.compile(r"[0-9]+")
 
 
@@ -275,3 +281,56 @@ def luar_jam(blok, mulai_baku, menit) -> bool:
     if akhir > MENIT_SEHARI * DETIK_PER_MENIT:
         return True
     return not any(_pertemuan_dalam_blok(item, hari, awal, akhir) for item in blok_urut)
+
+
+# --- tanggal mulai berlaku dan linimasa versi -------------------------------------------
+
+def senin_berlaku(hari_ini: date) -> Tuple[date, ...]:
+    """Pilihan tanggal mulai berlaku: Senin pertama yang >= hari_ini + 7 hari, lalu Senin berikutnya (12 pilihan)."""
+    awal = hari_ini + timedelta(days=HARI_MULAI_MINIMAL)
+    awal += timedelta(days=(HARI_SENIN - awal.weekday()) % 7)
+    return tuple(awal + timedelta(weeks=i) for i in range(MINGGU_MULAI_MAKS))
+
+
+def periksa_mulai(teks, hari_ini: date) -> date:
+    """Tanggal mulai dari formulir (`YYYY-MM-DD`) yang termasuk `senin_berlaku(hari_ini)`. Selain itu ValueError."""
+    if type(teks) is not str or _POLA_TANGGAL.fullmatch(teks) is None:
+        raise ValueError("Tanggal mulai tidak sah.")
+    try:
+        tanggal = date.fromisoformat(teks)
+    except ValueError:
+        raise ValueError("Tanggal mulai tidak sah.") from None
+    if tanggal not in senin_berlaku(hari_ini):
+        raise ValueError("Tanggal mulai harus hari Senin, paling cepat 7 hari lagi.")
+    return tanggal
+
+
+def tanggal_mulai(teks) -> Optional[date]:
+    """Tanggal mulai tersimpan; None (tanpa baris) = berlaku sejak diputus."""
+    return None if teks is None else date.fromisoformat(teks)
+
+
+def linimasa(versi: Sequence[dict]) -> tuple:
+    """Baris `dasar.versi` (urut putusan) menjadi tuple (mulai: date atau None, blok terurut). Teks rusak = ValueError."""
+    return tuple((tanggal_mulai(baris.get("mulai")), urai_blok(baris["blok"])) for baris in versi)
+
+
+def berlaku_pada(lini: Sequence[tuple], tanggal: date) -> Optional[tuple]:
+    """Blok yang berlaku pada `tanggal` WIB: putusan TERAKHIR yang mulainya kosong atau <= tanggal. None bila tak ada.
+
+    Putusan yang lebih baru menggantikan yang lama sejak tanggal mulainya; ketetapan admin (tanpa tanggal) langsung.
+    """
+    for mulai, blok in reversed(tuple(lini)):
+        if mulai is None or mulai <= tanggal:
+            return blok
+    return None
+
+
+def blok_terjadwal(lini: Sequence[tuple], tanggal: date) -> Optional[Tuple[date, tuple]]:
+    """Perubahan yang sudah disetujui dan mulai berlaku SETELAH `tanggal`: (mulai, blok) terdekat; None bila tak ada."""
+    calon = sorted({mulai for mulai, _ in lini if mulai is not None and mulai > tanggal})
+    for mulai in calon:
+        blok = berlaku_pada(lini, mulai)
+        if blok != berlaku_pada(lini, tanggal):
+            return mulai, blok
+    return None

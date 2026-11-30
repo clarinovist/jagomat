@@ -50,6 +50,11 @@ _POLA_TGL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Izin atau jadwal sudah berubah, atau guru itu tidak kosong di jam tersebut. Muat ulang halaman."
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
+# F4 (sisa mockup 30 Nov 2026): pesan ke orang tua masuk antrean Pesan WhatsApp saat pengganti/jadwal ulang dipilih
+# (`wa_antrean._momen_izin`), bukan saat izin disetujui; label ditempatkan di tombol yang memang memicunya.
+COPY_TOMBOL_PENGGANTI = "Tetapkan pengganti dan kabari orang tua"
+COPY_KABAR_ORTU = ("Setelah pengganti atau jadwal ulang dipilih, pesan untuk orang tua masuk antrean Pesan WhatsApp "
+                   "(Guru pengganti / Jadwal ulang).")
 _GALAT_BACA = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError, ValueError, tetap.GalatTetap,
                dsr.GalatJadwalPrivate)
 
@@ -104,7 +109,7 @@ def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, 
     hasil = []
     for guru, nama in sorted(guru_map.items(), key=lambda x: x[1].casefold()):
         total, terisi = kapasitas.menit_pekan(peta, guru, senin)
-        blok = peta.blok.get(guru)
+        blok = kapasitas.blok_pada(peta, guru, senin)
         teks = "Belum ada jadwal tetap" if blok is None else tp.ringkas_blok(aturan.kanonik(blok))
         token = None if penangan is None else _token(penangan, principal, AKSI_KELAS, {"target_id": guru})
         hasil.append({"guru": guru, "nama": nama, "total": total, "terisi": terisi, "blok_teks": teks,
@@ -112,25 +117,31 @@ def _baris_guru(peta: kapasitas.Peta, guru_map: Mapping[str, str], senin: date, 
     return hasil
 
 
-def _stat(peta, guru_map, senin, sesi, perlu) -> dict:
+def _stat(peta, guru_map, senin, sesi, perlu, rincian="") -> dict:
     akhir = kapasitas.ke_baku_wib(senin + timedelta(days=7), 0)
     awal = kapasitas.ke_baku_wib(senin, 0)
     kosong = sum(t - s for t, s in (kapasitas.menit_pekan(peta, g, senin) for g in peta.blok))
     return {"guru_aktif": len(guru_map), "guru_berjadwal": len(peta.blok), "jam_kosong": kosong // 60,
-            "sesi_terisi": sum(1 for s in sesi if awal <= s["mulai"] < akhir), "perlu_tindakan": perlu}
+            "sesi_terisi": sum(1 for s in sesi if awal <= s["mulai"] < akhir), "perlu_tindakan": perlu,
+            "rincian": rincian}
 
 
 def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
+    import admin_tetap_pengajuan as ajuan_tetap
     peta, guru_map, sesi = kb.baca_pekan(senin)
-    perlu = len(tetap.menunggu_semua())
-    izin_html = ""
+    ubah = ajuan_tetap.data(h._token_sesi(penangan, principal), principal, guru_map)
+    izin_html, n_izin, n_sesi = ajuan_tetap.html_kartu(ubah), 0, 0
     if guru_izin_aturan.aktif():
         izin_view = _izin_view(penangan, principal, guru_map, hari_ini)
-        perlu += len(izin_view["menunggu"]) + sum(1 for x in izin_view["terdampak"] if x["status"] is None)
-        izin_html = _izin_html(izin_view, guru_map)
+        n_izin = len(izin_view["menunggu"])
+        n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
+        izin_html += _izin_html(izin_view, guru_map)
+    rincian = "%d izin, %d perubahan jadwal" % (n_izin, len(ubah))
+    if n_sesi:
+        rincian += ", %d sesi izin belum ditangani" % n_sesi
     return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": kapasitas.peta_pekan(peta, senin),
             "guru": guru_map, "baris_guru": _baris_guru(peta, guru_map, senin, penangan, principal),
-            "stat": _stat(peta, guru_map, senin, sesi, perlu), "izin_html": izin_html}
+            "stat": _stat(peta, guru_map, senin, sesi, n_izin + len(ubah) + n_sesi, rincian), "izin_html": izin_html}
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
@@ -246,7 +257,7 @@ def _baris_terdampak(item, guru_map) -> str:
     opsi = "".join('<option value="%s">%s</option>' % (_e(g), _e(guru_map.get(g, "Guru"))) for g in item["calon"])
     pilih = ('<label>Guru pengganti<select name="guru_id" required><option value="">Pilih guru kosong</option>%s'
              '</select></label>' % opsi) if item["calon"] else '<p class="admin-meta">Tidak ada guru kosong.</p>'
-    aksi_html = (_form(item["token_ganti"], AKSI_PENGGANTI, pilih, "Tetapkan pengganti") if item["calon"] else pilih) + \
+    aksi_html = (_form(item["token_ganti"], AKSI_PENGGANTI, pilih, COPY_TOMBOL_PENGGANTI) if item["calon"] else pilih) + \
         _form(item["token_ulang"], AKSI_ULANG, "", "Jadwal ulang dengan orang tua", sekunder=True)
     jenis = "Mini Class" if item.get("kelompok_id") else "Private"
     return "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
@@ -260,7 +271,8 @@ def _izin_html(view, guru_map) -> str:
     return (vp._tabel("Pengajuan izin dari guru", ("Guru", "Tanggal", "Alasan", "Aksi"), menunggu,
                       "Tidak ada izin yang menunggu.")
             + vp._tabel("Sesi terdampak izin", ("Guru izin", "Pertemuan", "Jenis", "Status", "Tindakan"), terdampak,
-                        "Tidak ada sesi terdampak."))
+                        "Tidak ada sesi terdampak.")
+            + '<p class="admin-meta">%s</p>' % _e(COPY_KABAR_ORTU))
 
 
 # --- POST ----------------------------------------------------------------------------------------
