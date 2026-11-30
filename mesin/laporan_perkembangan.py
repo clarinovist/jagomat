@@ -12,8 +12,10 @@ import html
 from datetime import datetime
 from typing import List, Optional
 
+import brand
 import design_tokens as T
 import harian_langganan_dasar as h
+import laporan_perkembangan_materi as lpm
 import lencana_les
 from peta_browser import SKRIP_CETAK
 
@@ -28,35 +30,113 @@ COPY_DISCLAIMER = ("Laporan otomatis dari dua kali cek kemampuan. Hasil ini memb
 COPY_GRAFIK = "Riwayat skor"
 COPY_GRAFIK_KET = "Garis ini bertambah setiap kali anak cek ulang."
 NOSCRIPT_CETAK = "<noscript><style>.lp-cetak{display:none}</style></noscript>"
+PANJANG_CINCIN = 87.96  # keliling lingkaran r=14
 GAYA = f"""
-.lp-skor {{ display: grid; grid-template-columns: 1fr 1fr; gap: {T.SP_3}; margin: {T.SP_3} 0; }}
-.lp-skor div {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR}; }}
-.lp-skor b {{ display: block; font-size: {T.UKURAN_JUDUL_STITCH}; font-family: {T.FONT_HEADLINE}; }}
-.lp-skor .lp-akhir {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
-.lp-daftar {{ margin: {T.SP_2} 0; padding-left: 1.2rem; }}
-.lp-riwayat {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; padding: 0; margin: {T.SP_2} 0; }}
-.lp-riwayat li {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR}; }}
-.lp-riwayat b {{ display: block; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
-.lp-tabel {{ width: 100%; border-collapse: collapse; margin: {T.SP_2} 0; }}
-.lp-tabel th, .lp-tabel td {{ text-align: left; padding: {T.SP_1} {T.SP_2}; border-bottom: 1px solid {T.BORDER_HALUS}; }}
-.lp-materi {{ list-style: none; padding: 0; margin: {T.SP_2} 0; }}
-.lp-materi li {{ padding: {T.SP_2} 0; border-bottom: 1px solid {T.BORDER_HALUS}; }}
-.lp-materi small {{ display: block; color: {T.TEKS_VARIAN}; }}
-.lp-catatan {{ white-space: pre-line; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_BAIK_LATAR}; }}
+.lp-kartu {{ background: none; border: 0; padding: 0; gap: {T.SP_3}; }}
+.lp-kepala {{ display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: {T.SP_3}; }}
+.lp-kepala > div {{ display: grid; gap: {T.SP_1}; min-width: 0; }}
+.lp-kepala h2 {{ margin: 0; }}
+.lp-kepala p {{ margin: 0; }}
+.lp-blok {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU};
+  border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; min-width: 0; }}
+.lp-blok > :is(h3, p, ul, ol, table, svg, div) {{ margin: 0; }}
+.lp-blok h3 {{ font: 800 {T.UKURAN_BAGIAN_DEWASA}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lp-sosok {{ display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "img kepala" "teks teks"; gap: {T.SP_2} {T.SP_3};
+  align-items: end; background: linear-gradient(135deg, {T.LAPORAN_TINT_MINT}, {T.ANAK_LATAR_KARTU_HALUS} 75%);
+  border-color: {T.LAPORAN_BORDER_MINT}; }}
+.lp-maskot {{ grid-area: img; width: 72px; height: auto; display: block; }}
+.lp-sosok-kepala {{ grid-area: kepala; display: grid; gap: {T.SP_2}; }}
+.lp-sosok-teks {{ grid-area: teks; margin: 0; color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; }}
+.lp-gelembung {{ justify-self: start; padding: 5px {T.SP_3}; background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA};
+  border: 1px solid {T.LAPORAN_BORDER_MINT}; border-radius: {T.RADIUS_KARTU} {T.RADIUS_KARTU} {T.RADIUS_KARTU} 4px;
+  font: 700 {T.UKURAN_TEKS_CATATAN}/1.3 {T.FONT_HEADLINE}; }}
+.lp-kat {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; font-family: {T.FONT_HEADLINE}; margin: 0; }}
+.lp-kat-lama {{ font-weight: 700; color: {T.TEKS_VARIAN}; text-decoration: line-through; text-decoration-color: {T.LAPORAN_V3_RATA}; }}
+.lp-kat-baru {{ font: 800 1.4rem/1.1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL};
+  background: linear-gradient(transparent 58%, {T.ANAK_BAIK_LATAR} 58%); padding: 0 4px; }}
+.lp-skor {{ display: grid; grid-template-columns: 1fr 1fr; gap: {T.SP_3}; align-items: start; justify-items: center; }}
+.lp-cincin-kolom {{ display: grid; gap: 2px; justify-items: center; text-align: center; }}
+.lp-cincin-kolom p {{ margin: 0; }}
+.lp-cincin {{ position: relative; width: 5.25rem; height: 5.25rem; }}
+.lp-cincin svg {{ width: 100%; height: 100%; transform: rotate(-90deg); }}
+.lp-cincin-alas {{ fill: none; stroke: {T.ANAK_NETRAL_LATAR}; stroke-width: 4.2; }}
+.lp-cincin-isi {{ fill: none; stroke: {T.LAPORAN_V3_HIJAU}; stroke-width: 4.2; stroke-linecap: round; }}
+.lp-lama .lp-cincin-isi {{ stroke: {T.LAPORAN_V3_RATA}; }}
+.lp-cincin span {{ position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }}
+.lp-cincin b {{ font: 800 1.6rem/1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lp-lama .lp-cincin b {{ color: {T.TEKS_VARIAN}; }}
+.lp-cincin small {{ margin-top: 3px; font: 700 {T.UKURAN_TEKS_META}/1 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
+.lp-cincin-ket {{ font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
+.lp-kat-kecil {{ font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+.lp-naik {{ grid-column: 1 / -1; display: grid; gap: {T.SP_1}; justify-self: start; }}
+.lp-naik p {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.lp-besar {{ font: 800 1.9rem/1 {T.FONT_HEADLINE}; color: {T.LAPORAN_V3_HIJAU}; font-variant-numeric: tabular-nums; }}
+.lp-turun {{ color: {T.TEKS_GALAT}; }}
+.lp-daftar {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; margin: 0; padding: 0; }}
+.lp-daftar li {{ padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL}; background: {T.ANAK_AKSEN_LATAR}; color: {T.TEKS_JUDUL};
+  font: 700 {T.UKURAN_TEKS_CATATAN}/1.4 {T.FONT_HEADLINE}; }}
+.lp-riwayat {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; padding: 0; margin: 0; }}
+.lp-riwayat li {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_LATAR_KARTU_HALUS};
+  border: 1px solid {T.ANAK_BORDER}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.lp-riwayat b {{ display: block; font: 800 {T.UKURAN_BAGIAN_DEWASA}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lp-tabel {{ width: 100%; border-collapse: collapse; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.lp-tabel th {{ font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
+.lp-tabel th, .lp-tabel td {{ text-align: left; padding: {T.SP_2} {T.SP_2}; border-bottom: 1px solid {T.ANAK_BORDER}; }}
+.lp-materi {{ list-style: none; padding: 0; margin: 0; display: grid; }}
+.lp-materi li {{ display: grid; grid-template-columns: 1fr auto; grid-template-areas: "nm angka" "jalur jalur" "status status";
+  gap: {T.SP_2} {T.SP_3}; align-items: center; padding: {T.SP_3} 0; border-top: 1px solid {T.ANAK_BORDER}; }}
+.lp-materi li:first-child {{ border-top: 0; }}
+.lp-nm {{ grid-area: nm; display: grid; gap: 2px; }}
+.lp-nm b {{ font: 800 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lp-materi small {{ font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.TEKS_VARIAN}; }}
+.lp-jalur {{ grid-area: jalur; display: block; width: 100%; max-width: 24rem; height: auto; }}
+.lp-jalur-alas {{ fill: {T.ANAK_NETRAL_LATAR}; }}
+.lp-jalur-bar-kuasai {{ fill: {T.LAPORAN_V3_HIJAU}; }}
+.lp-jalur-bar-perlu {{ fill: {T.AKSEN_MURID_AMBER}; }}
+.lp-jalur-awal {{ fill: {T.LATAR_KARTU}; stroke: {T.LAPORAN_V3_RATA}; stroke-width: 3; }}
+.lp-jalur-akhir-kuasai {{ fill: {T.LAPORAN_V3_HIJAU}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
+.lp-jalur-akhir-perlu {{ fill: {T.AKSEN_MURID_AMBER}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
+.lp-angka {{ grid-area: angka; font: 800 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums;
+  white-space: nowrap; color: {T.TEKS_JUDUL}; }}
+.lp-status {{ grid-area: status; justify-self: start; padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL};
+  font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; }}
+.lp-s-kuasai {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
+.lp-s-perlu {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.lp-s-turun {{ background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; }}
+.lp-leg {{ display: flex; flex-wrap: wrap; gap: {T.SP_1} {T.SP_4}; font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.TEKS_VARIAN}; }}
+.lp-leg span {{ display: inline-flex; align-items: center; gap: {T.SP_2}; }}
+.lp-leg i {{ display: inline-block; width: 12px; height: 12px; border-radius: {T.RADIUS_BULAT}; }}
+.lp-leg .lp-i-awal {{ background: {T.LATAR_KARTU}; border: 3px solid {T.LAPORAN_V3_RATA}; }}
+.lp-leg .lp-i-kuasai {{ background: {T.LAPORAN_V3_HIJAU}; }}
+.lp-leg .lp-i-perlu {{ background: {T.AKSEN_MURID_AMBER}; }}
+.lp-catatan {{ white-space: pre-line; margin: 0; padding: 2px 0 2px {T.SP_3}; border-left: 3px solid {T.AKSEN_MURID_UTAMA};
+  color: {T.TEKS_JUDUL}; }}
 .lp-tanggal {{ margin: 0; font-size: {T.UKURAN_TEKS_BANTUAN}; color: {T.TEKS_VARIAN}; }}
-.lp-cetak {{ margin: {T.SP_2} 0; display: flex; justify-content: flex-end; }}
-.lp-grafik {{ display: block; width: 100%; height: auto; margin: {T.SP_2} 0; }}
-.lp-grafik-kisi {{ stroke: {T.BORDER_HALUS}; stroke-width: 1; }}
-.lp-grafik-garis {{ fill: none; stroke: {T.AKSEN_MURID_UTAMA}; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }}
-.lp-grafik-titik {{ fill: {T.AKSEN_MURID_UTAMA}; }}
+.lp-cetak {{ margin: 0; display: flex; justify-content: flex-end; }}
+.lp-cetak .ortu-peta-cetak-st {{ white-space: nowrap; }}
+.lp-grafik {{ display: block; width: 100%; height: auto; }}
+.lp-grafik-kisi {{ stroke: {T.ANAK_BORDER}; stroke-width: 1; }}
+.lp-grafik-garis {{ fill: none; stroke: {T.LAPORAN_V3_HIJAU}; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }}
+.lp-grafik-titik {{ fill: {T.LAPORAN_V3_HIJAU}; }}
 .lp-grafik-nilai {{ font-family: {T.FONT_HEADLINE}; font-weight: 800; fill: {T.TEKS_JUDUL}; }}
 .lp-grafik-label {{ fill: {T.TEKS_VARIAN}; }}
-.lp-legenda {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; padding: 0; margin: {T.SP_2} 0; }}
-.lp-legenda li {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR};
-  font-size: {T.UKURAN_TEKS_BANTUAN}; color: {T.TEKS_JUDUL}; }}
-.lp-legenda b {{ font-family: {T.FONT_HEADLINE}; }}
+.lp-kotak-grafik {{ display: grid; gap: {T.SP_1}; padding: {T.SP_2} {T.SP_3}; background: {T.ANAK_LATAR_KARTU_HALUS};
+  border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
+.lp-kotak-grafik > * {{ margin: 0; }}
+.lp-kotak-grafik h3 {{ font: 700 {T.UKURAN_TEKS_CATATAN}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
+.lp-legenda {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; list-style: none; padding: 0; margin: 0; }}
+.lp-legenda li {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_LATAR_KARTU_HALUS};
+  border: 1px solid {T.ANAK_BORDER}; font-size: {T.UKURAN_TEKS_CATATAN}; line-height: 1.3; color: {T.TEKS_VARIAN}; }}
+.lp-legenda b {{ display: block; font: 800 {T.UKURAN_TEKS_LABEL}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lp-titik {{ display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: {T.RADIUS_BULAT}; }}
+.lp-t-hijau {{ background: {T.LAPORAN_V3_HIJAU}; }}
+.lp-t-amber {{ background: {T.AKSEN_MURID_AMBER}; }}
+.lp-t-koral {{ background: {T.AKSEN_MURID_KORAL}; }}
+.lp-hal2 {{ display: grid; gap: {T.SP_3}; }}
+.lp-penutup {{ margin: 0; }}
 .lp-disclaimer {{ font-size: {T.UKURAN_TEKS_CATATAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
-@media print {{ #{ID} {{ break-inside: avoid; }} .lp-hal2 {{ break-before: page; }} .lp-cetak {{ display: none; }} }}
+@media print {{ #{ID} {{ break-inside: avoid; }} .lp-sosok, .lp-materi li, .lp-kotak-grafik {{ break-inside: avoid; }} .lp-hal2 {{ break-before: page; }}
+  .lp-cetak {{ display: none; }} }}
 """
 
 
@@ -115,12 +195,12 @@ def _grafik(data: dict) -> str:
                    f'{_e(label)}</text>')
     garis = " ".join(f"{_x(i):.1f},{_y(p['skor']):.1f}" for i, p in enumerate(poin))
     aria = "; ".join(f"{p['tanggal'] or p['label']} skor {p['skor']}" for p in poin)
-    return (f'<h3 class="funnel-sub-judul-st">{_e(COPY_GRAFIK)}</h3>'
+    return (f'<div class="lp-kotak-grafik"><h3 class="funnel-sub-judul-st">{_e(COPY_GRAFIK)}</h3>'
             f'<svg class="lp-grafik" viewBox="0 0 320 120" role="img" aria-label="{_e(aria)}">'
             f'<title>{_e(aria)}</title>'
             f'<line class="lp-grafik-kisi" x1="{kiri}" y1="92" x2="{kanan}" y2="92"/>'
             f'<polyline class="lp-grafik-garis" points="{garis}"/>{"".join(isi)}</svg>'
-            f'<p class="ortu-catatan-st">{_e(COPY_GRAFIK_KET)}</p>')
+            f'<p class="ortu-catatan-st">{_e(COPY_GRAFIK_KET)}</p></div>')
 
 
 def _legenda(per_materi: Optional[dict]) -> str:
@@ -128,11 +208,11 @@ def _legenda(per_materi: Optional[dict]) -> str:
     baris = (per_materi or {}).get("baris") or []
     if not baris:
         return ""
-    kelompok = (("Dikuasai", lambda b: b["akhir"] >= b["total"], lambda b: b["awal"] >= b["total"]),
-                ("Perlu diperkuat", lambda b: 0 < b["akhir"] < b["total"], lambda b: 0 < b["awal"] < b["total"]),
-                ("Belum dikuasai", lambda b: b["akhir"] == 0, lambda b: b["awal"] == 0))
-    butir = "".join(f'<li>{_e(nama)} <b>{sum(1 for b in baris if awal(b))} → {sum(1 for b in baris if kini(b))}</b></li>'
-                    for nama, kini, awal in kelompok)
+    kelompok = (("Dikuasai", "lp-t-hijau", lambda b: b["akhir"] >= b["total"], lambda b: b["awal"] >= b["total"]),
+                ("Perlu diperkuat", "lp-t-amber", lambda b: 0 < b["akhir"] < b["total"], lambda b: 0 < b["awal"] < b["total"]),
+                ("Belum dikuasai", "lp-t-koral", lambda b: b["akhir"] == 0, lambda b: b["awal"] == 0))
+    butir = "".join(f'<li><i class="lp-titik {titik}"></i>{_e(nama)} <b>{sum(1 for b in baris if awal(b))} → {sum(1 for b in baris if kini(b))}</b></li>'
+                    for nama, titik, kini, awal in kelompok)
     return f'<ul class="lp-legenda">{butir}</ul>'
 
 
@@ -189,18 +269,56 @@ def _paket(paket: dict) -> str:
             + _daftar("Materi yang dilatih di les", list(paket["topik"])))
 
 
+def _jalur(awal: int, akhir: int, total: int) -> str:
+    """Jalur geser awal -> akhir dalam SVG server-side (tanpa JS dan tanpa atribut gaya): titik awal berongga, titik akhir
+    berwarna (hijau bila dikuasai, amber bila belum). Angkanya ada di teks, jadi SVG hanya hiasan."""
+    total = max(1, int(total))
+
+    def _x(n: int) -> float:
+        return 10 + 300 * max(0, min(total, int(n))) / total
+    kuasai = int(akhir) >= total
+    kiri, kanan = sorted((_x(awal), _x(akhir)))
+    bar = (f'<rect class="{"lp-jalur-bar-kuasai" if kuasai else "lp-jalur-bar-perlu"}" x="{kiri:.1f}" y="7" '
+           f'width="{kanan - kiri:.1f}" height="8" rx="4"/>' if kanan > kiri else "")
+    return ('<svg class="lp-jalur" viewBox="0 0 320 22" aria-hidden="true" focusable="false">'
+            '<rect class="lp-jalur-alas" x="10" y="7" width="300" height="8" rx="4"/>' + bar
+            + f'<ellipse class="lp-jalur-awal" cx="{_x(awal):.1f}" cy="11" rx="7" ry="7"/>'
+            f'<ellipse class="{"lp-jalur-akhir-kuasai" if kuasai else "lp-jalur-akhir-perlu"}" cx="{_x(akhir):.1f}" '
+            'cy="11" rx="7" ry="7"/></svg>')
+
+
+def _kelas_status(status: str) -> str:
+    if status == lpm.STATUS_DIKUASAI:
+        return "lp-s-kuasai"
+    if status in (lpm.STATUS_TERBENTUK, lpm.STATUS_IKUT_NAIK):
+        return "lp-s-perlu"
+    return "lp-s-turun" if status == lpm.STATUS_TURUN else ""
+
+
+def _baris_materi(b: dict) -> str:
+    kecil = f'<small>{_e(b["dilatih"])}</small>' if b["dilatih"] else ""
+    return (f'<li><span class="lp-nm"><b>{_e(b["materi"])}</b>{kecil}</span>'
+            f'<span class="lp-angka">{int(b["awal"])} → {int(b["akhir"])} dari {int(b["total"])}</span>'
+            f'{_jalur(b["awal"], b["akhir"], b["total"])}'
+            f'<span class="lp-status {_kelas_status(b["status"])}">{_e(b["status"])}</span></li>')
+
+
+COPY_LEG_AWAL = "Cek pertama"
+COPY_LEG_KUASAI = "Cek ulang, dikuasai"
+COPY_LEG_PERLU = "Cek ulang, perlu diperkuat"
+
+
 def _per_materi(per_materi: Optional[dict]) -> str:
-    """Perubahan per materi (Fase C): "Dilatih di sesi N–M", benar awal -> akhir dari 4, status. Kosong bila tak ada."""
+    """Perubahan per materi (Fase C): "Dilatih di sesi N–M", benar awal -> akhir dari 4, jalur, status. Kosong bila tak ada."""
     if not per_materi:
         return ""
-    butir = "".join(
-        f'<li><b>{_e(b["materi"])}</b>'
-        + (f'<small>{_e(b["dilatih"])}</small>' if b["dilatih"] else "")
-        + f'{int(b["awal"])} → {int(b["akhir"])} dari {int(b["total"])} · {_e(b["status"])}</li>'
-        for b in per_materi["baris"])
-    return (f'<h3 class="funnel-sub-judul-st">Perubahan per materi</h3>'
+    butir = "".join(_baris_materi(b) for b in per_materi["baris"])
+    legenda = (f'<div class="lp-leg"><span><i class="lp-i-awal"></i>{_e(COPY_LEG_AWAL)}</span>'
+               f'<span><i class="lp-i-kuasai"></i>{_e(COPY_LEG_KUASAI)}</span>'
+               f'<span><i class="lp-i-perlu"></i>{_e(COPY_LEG_PERLU)}</span></div>')
+    return (f'<div class="lp-blok"><h3 class="funnel-sub-judul-st">Perubahan per materi</h3>'
             f'<p class="ortu-catatan-st">Soal benar dari 4 soal per materi: cek pertama → cek ulang.</p>'
-            f'<ul class="lp-materi">{butir}</ul>')
+            f'<ul class="lp-materi">{butir}</ul>{legenda}</div>')
 
 
 def _cek_berikutnya(per_materi: Optional[dict]) -> str:
@@ -253,33 +371,70 @@ def _lengkap(lengkap: Optional[dict]) -> str:
         return ""
     isi = _riwayat(lengkap["riwayat"]) + _aspek(lengkap["aspek"]) + _perilaku(lengkap["perilaku"]) + \
         _catatan(lengkap["catatan"])
-    return f'<div class="lp-hal2">{isi}</div>' if isi else ""
+    return f'<div class="lp-hal2"><div class="lp-blok">{isi}</div></div>' if isi else ""
+
+
+def _gabung(butir: List[str]) -> str:
+    """["A", "B", "C"] -> "A, B dan C" (sudah di-escape)."""
+    aman = [_e(b) for b in butir]
+    return aman[0] if len(aman) == 1 else ", ".join(aman[:-1]) + " dan " + aman[-1]
+
+
+def _sosok(data: dict, materi: dict) -> str:
+    """Kartu sapaan hasil: maskot, "Perubahan setelah N sesi", kategori lama -> baru, satu kalimat dari data."""
+    awal, akhir = data["awal"], data["akhir"]
+    try:
+        gelembung = f'Perubahan setelah {int((data.get("paket") or {})["jumlah"])} sesi'
+    except (KeyError, TypeError, ValueError):
+        gelembung = "Perubahan setelah satu paket"
+    kalimat = (f'{_gabung(materi["naik"])} yang dulu perlu dilatih sekarang sudah kuat.' if materi["naik"]
+               else _e(teks_selisih(int(awal["skor"]), int(akhir["skor"]))))
+    maskot = brand.maskot("merayakan", 96, kelas="lp-maskot")
+    return (f'<div class="lp-blok lp-sosok">{maskot}<div class="lp-sosok-kepala"><span class="lp-gelembung">{_e(gelembung)}</span>'
+            f'<p class="lp-kat"><span class="lp-kat-lama">{_e(awal["kategori"])}</span><span aria-hidden="true">→</span>'
+            f'<span class="lp-kat-baru">{_e(akhir["kategori"])}</span></p></div><p class="lp-sosok-teks">{kalimat}</p></div>')
+
+
+def _cincin(skor: int, kelas: str, label: str, tanggal: str, kategori: str) -> str:
+    """Donat skor 0-100 (SVG server-side): alas + busur berisi, angka di tengah."""
+    isi = round(max(0, min(100, int(skor))) / 100 * PANJANG_CINCIN, 2)
+    ket = f"{label} · {tanggal}" if tanggal else label
+    return (f'<div class="lp-cincin-kolom {kelas}"><div class="lp-cincin">'
+            '<svg viewBox="0 0 36 36" aria-hidden="true" focusable="false">'
+            '<ellipse class="lp-cincin-alas" cx="18" cy="18" rx="14" ry="14"/>'
+            f'<ellipse class="lp-cincin-isi" cx="18" cy="18" rx="14" ry="14" stroke-dasharray="{isi} {PANJANG_CINCIN}"/>'
+            f'</svg><span><b>{int(skor)}</b><small>/100</small></span></div>'
+            f'<p class="lp-cincin-ket">{_e(ket)}</p><p class="lp-kat-kecil">{_e(kategori)}</p></div>')
+
+
+def _blok_skor(data: dict) -> str:
+    awal, akhir = data["awal"], data["akhir"]
+    beda = int(akhir["skor"]) - int(awal["skor"])
+    besar = f"+{beda} poin" if beda > 0 else (f"−{-beda} poin" if beda < 0 else "Sama")
+    kelas_besar = " lp-turun" if beda < 0 else ""
+    return ('<div class="lp-blok"><div class="lp-skor">'
+            + _cincin(awal["skor"], "lp-lama", COPY_LEG_AWAL, _tanggal(awal.get("selesai_pada")), awal["kategori"])
+            + _cincin(akhir["skor"], "lp-baru", "Cek ulang", _tanggal(akhir.get("selesai_pada")), akhir["kategori"])
+            + f'<div class="lp-naik"><span class="lp-besar{kelas_besar}">{_e(besar)}</span>'
+            f'<p><strong>{_e(teks_selisih(int(awal["skor"]), int(akhir["skor"])))}</strong></p></div></div>'
+            + _grafik(data) + _legenda(data.get("per_materi")) + '</div>')
 
 
 def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] = None) -> str:
-    """Kartu laporan, atau "" bila belum ada cek ulang berskor."""
+    """Kartu laporan, atau "" bila belum ada cek ulang berskor. Susunan mengikuti mockup 30 Nov 2026."""
     if data is None:
         return ""
     awal, akhir = data["awal"], data["akhir"]
     materi = kelompok_materi(awal["ringkasan"], akhir["ringkasan"])
-    berikut = materi["masih"]
-    return (f'<style>{GAYA}</style><section class="ortu-kartu-st" id="{ID}" aria-labelledby="judul-perkembangan">'
-            f'<h2 id="judul-perkembangan">{JUDUL}</h2>'
-            f'<p>Perbandingan cek kemampuan {_e(nama_anak)} sebelum dan sesudah satu paket les.</p>'
-            + (f'<p class="ortu-catatan-st">Kode murid: {_e(kode_murid)}</p>' if kode_murid else "")
-            + _tanggal_baris(data) + _tombol_cetak()
-            + '<div class="lp-skor">'
-            f'<div><span>Cek pertama</span><b>{int(awal["skor"])}</b>{_e(awal["kategori"])}</div>'
-            f'<div class="lp-akhir"><span>Cek ulang</span><b>{int(akhir["skor"])}</b>{_e(akhir["kategori"])}</div>'
-            f'</div><p><strong>{_e(teks_selisih(int(awal["skor"]), int(akhir["skor"])))}</strong></p>'
-            + _grafik(data)
-            + _legenda(data.get("per_materi"))
-            + _per_materi(data.get("per_materi"))
-            + _daftar("Sekarang sudah kuat (dulu perlu dilatih)", materi["naik"])
-            + _daftar("Sudah kuat", materi["kuat"])
-            + _paket(data["paket"])
-            + _daftar("Urutan belajar berikutnya", berikut)
-            + _cek_berikutnya(data.get("per_materi"))
-            + _lengkap(data.get("lengkap"))
-            + f'<p>{_e(COPY_PENUTUP)}</p><p class="lp-disclaimer">{_e(COPY_DISCLAIMER)}</p>'
+    kepala = (f'<div class="lp-kepala"><div><h2 id="judul-perkembangan">{JUDUL}</h2>'
+              f'<p>Perbandingan cek kemampuan {_e(nama_anak)} sebelum dan sesudah satu paket les.</p>'
+              + (f'<p class="ortu-catatan-st">Kode murid: {_e(kode_murid)}</p>' if kode_murid else "")
+              + _tanggal_baris(data) + '</div>' + _tombol_cetak() + '</div>')
+    lain = (_daftar("Sekarang sudah kuat (dulu perlu dilatih)", materi["naik"]) + _daftar("Sudah kuat", materi["kuat"])
+            + _paket(data["paket"]) + _daftar("Urutan belajar berikutnya", materi["masih"])
+            + _cek_berikutnya(data.get("per_materi")))
+    return (f'<style>{GAYA}</style><section class="ortu-kartu-st lp-kartu" id="{ID}" aria-labelledby="judul-perkembangan">'
+            + kepala + _sosok(data, materi) + _blok_skor(data) + _per_materi(data.get("per_materi"))
+            + f'<div class="lp-blok">{lain}</div>' + _lengkap(data.get("lengkap"))
+            + f'<p class="lp-penutup">{_e(COPY_PENUTUP)}</p><p class="lp-disclaimer">{_e(COPY_DISCLAIMER)}</p>'
             + f'<script>{SKRIP_CETAK}</script></section>')
