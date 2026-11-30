@@ -604,6 +604,13 @@ KONSEP_TEMPLATE: dict[str, str] = {
     "rata_rata_nilai_hilang": "rata_rata",
     "keliling_luas_persegi_panjang_cerita": "keliling_luas",
     "desimal_persen_ingat": "bentuk_bilangan",
+    # Blueprint cek kelas 3 (Fase D, 30 Nov 2026).
+    "lama_kegiatan_cerita": "jam_selesai",
+    "data_jumlah_selisih_p3": "diagram",
+    "pecahan_bandingkan_cerita": "pecahan",
+    "ukur_campuran_cerita": "satuan_konversi",
+    "data_agar_sama_banyak": "piktogram",
+    "keliling_sisi_hilang": "keliling_luas",
     "tambah_dasar": "tambah_dasar",
     "kurang_dasar": "kurang_dasar",
     "bilangan_hilang": "bilangan_hilang",

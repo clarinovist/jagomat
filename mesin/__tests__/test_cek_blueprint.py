@@ -259,7 +259,21 @@ def _kunci_mandiri(tid, p):
             return f"{pecahan.numerator}/{pecahan.denominator}"
         return f"{int(pecahan * 100)}%"
     if tid == "hitung_dua_langkah_cerita":
+        if p.get("varian") == "tambah_kurang":
+            return str(p["a"] + p["b"] - p["c"])
         return str(p["a"] * p["b"] - p["c"])
+    if tid == "lama_kegiatan_cerita":
+        return str(p["selesai"] - p["mulai"])
+    if tid == "data_jumlah_selisih_p3":
+        return str(p["nilai"][p["i"]] - p["nilai"][p["j"]])
+    if tid == "pecahan_bandingkan_cerita":
+        return f'{p["b"] - p["a"]}/{p["d"]}'
+    if tid == "ukur_campuran_cerita":
+        return str(p["m"] * 100 + p["cm"])
+    if tid == "data_agar_sama_banyak":
+        return str(p["skala"] * (p["ikon"][p["i"]] - p["ikon"][p["j"]]))
+    if tid == "keliling_sisi_hilang":
+        return str(p["l"])
     if tid == "pecahan_dari_jumlah_cerita":
         pasangan = ((Fraction(1, 4), Fraction(1, 2)), (Fraction(1, 3), Fraction(1, 6)),
                     (Fraction(1, 2), Fraction(1, 3)), (Fraction(1, 4), Fraction(1, 3)),
@@ -342,7 +356,7 @@ def test_rata_rata_nilai_hilang_nama_bergilir_dan_parameter_lama_terbaca():
     assert "nilai ulangan Sari adalah" in lama.teks
 
 
-@pytest.mark.parametrize("level,jumlah", [("P4", 7), ("P5", 5), ("P6", 5)])
+@pytest.mark.parametrize("level,jumlah", [("P3", 10), ("P4", 7), ("P5", 5), ("P6", 5)])
 def test_pg_empat_opsi_tanpa_gagal(hidup, level, jumlah):
     paket = topics.ambil(TOPIK)
     for seed in range(150):

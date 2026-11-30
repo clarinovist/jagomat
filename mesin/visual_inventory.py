@@ -167,6 +167,12 @@ _BUKTI_TEMPLATE = MappingProxyType({
     "pecahan_dari_jumlah_cerita": ("operasi_pecahan", "Jumlah benda dan dua pecahan bagiannya tertulis dalam cerita; menghitung bagian dan sisa cukup dari teks.", "bawaan"),
     "rata_rata_nilai_hilang": ("data_statistik", "Rata-rata dan nilai yang diketahui tertulis sebagai daftar angka; mencari nilai yang hilang cukup dari teks.", "bawaan"),
     "keliling_luas_persegi_panjang_cerita": ("keliling_luas", "Keliling dan panjang persegi panjang tertulis dalam cerita; lebar dan luas dihitung dari teks tanpa gambar.", "bawaan"),
+    "lama_kegiatan_cerita": ("waktu", "Jam mulai dan jam selesai tertulis sebagai angka pukul; lama kegiatan dihitung dari teks tanpa gambar jam.", "bawaan"),
+    "data_jumlah_selisih_p3": ("data_statistik", "Tabel empat kategori ditulis sebagai daftar nama dan banyaknya dalam kalimat; selisih cukup dari teks.", "bawaan"),
+    "pecahan_bandingkan_cerita": ("operasi_pecahan", "Dua pecahan berpenyebut sama tertulis dalam cerita; selisihnya cukup dari teks tanpa gambar bagian.", "bawaan"),
+    "ukur_campuran_cerita": ("konversi_satuan", "Panjang dalam m dan cm tertulis dalam cerita; mengubah dan menjumlah cukup dari teks.", "bawaan"),
+    "data_agar_sama_banyak": ("data_statistik", "Piktogram ditulis sebagai deretan lambang bintang per kategori dengan skala tertulis; terbaca utuh dari teks.", "bawaan"),
+    "keliling_sisi_hilang": ("keliling_luas", "Keliling dan panjang persegi panjang tertulis dalam cerita; lebar dihitung dari teks tanpa gambar.", "bawaan"),
     "nilai_tempat_besar": ("nilai_tempat", "Bilangan tiga sampai enam angka dan tempat yang ditanya atau bagian bentuk panjangnya tertulis langsung; tahap A kelas 3 sampai 5 sengaja teks tanpa kartu nilai tempat visual.", "Cabang nilai_angka, lengkapi_panjang, dan susun_panjang menanyakan nilai satu angka, bagian yang hilang, atau bilangan hasil gabungan bagian."),
     "urutkan_bilangan": ("urutan", "Empat bilangan beserta pertanyaan terbesar atau terkecil tertulis langsung dengan titik ribuan; kelas 3 sampai 5 sengaja teks tanpa garis bilangan visual.", "Cabang terbesar dan terkecil hanya membalik ujung urutan yang dicari."),
     "tambah_kurang_bersusun": ("penjumlahan_pengurangan_bersusun", "Dua bilangan dan tanda tambah atau kurang tertulis lengkap sebagai hitungan bersusun; kelas 3 sampai 5 sengaja teks tanpa kolom visual berwarna.", "Cabang tambah dan kurang memilih operasi yang dikerjakan bersusun."),
@@ -597,14 +603,20 @@ _ROWS = [('aritmatika-lanjut', 'berpapasan', 'visual_pendamping', ('P6',), (), (
  ('matematika-awal', 'keliling_gabungan', 'sengaja_teks', ('P5',), ('varian',), ('varian=persegi_persegipanjang', 'varian=dua_persegipanjang', 'varian=bentuk_L', 'varian=segitiga_sama_sisi_di_persegi', 'varian=segitiga', 'varian=jajar_genjang_belah_ketupat', 'varian=trapesium', 'varian=lingkaran', 'varian=bentuk_T_U_tangga'), {}),
  ('matematika-awal', 'pecahan_bilangan_asli_desimal', 'sengaja_teks', ('P6',), ('varian',), ('varian=kali_asli', 'varian=bagi_asli', 'varian=asli_kali', 'varian=ke_desimal', 'varian=desimal_ke_pecahan', 'varian=cerita', 'varian=kali_asli_tak_wajar', 'varian=bagi_asli_tak_wajar', 'varian=campur_ke_biasa', 'varian=ke_desimal_berulang_dibulatkan', 'varian=desimal_ke_persen_pecahan', 'varian=cerita_kali_bagi_pecahan'), {}),
  ('matematika-awal', 'pecahan_campur_awal', 'sengaja_teks', ('P6',), ('varian',), ('varian=tak_wajar_ke_campur', 'varian=campur_ke_tak_wajar', 'varian=kali_asli_campur', 'varian=campur_kali_asli', 'varian=bagi_campur_asli'), {}),
- ('cek-blueprint', 'pecahan_baca_penyebut', 'sengaja_teks', ('P4',), ('varian',), ('varian=penyebut', 'varian=pembilang'), {}),
- ('cek-blueprint', 'satuan_baku_ingat', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
- ('cek-blueprint', 'pecahan_jumlah_cerita', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
- ('cek-blueprint', 'hitung_dua_langkah_cerita', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_baca_penyebut', 'sengaja_teks', ('P3', 'P4'), ('varian',), ('varian=penyebut', 'varian=pembilang'), {}),
+ ('cek-blueprint', 'satuan_baku_ingat', 'sengaja_teks', ('P3', 'P4', 'P5', 'P6'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_jumlah_cerita', 'sengaja_teks', ('P3', 'P4', 'P5', 'P6'), (), ('bawaan',), {}),
+ ('cek-blueprint', 'hitung_dua_langkah_cerita', 'sengaja_teks', ('P3', 'P4', 'P5', 'P6'), (), ('bawaan',), {}),
  ('cek-blueprint', 'pecahan_dari_jumlah_cerita', 'sengaja_teks', ('P4', 'P5', 'P6'), (), ('bawaan',), {}),
  ('cek-blueprint', 'rata_rata_nilai_hilang', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
  ('cek-blueprint', 'keliling_luas_persegi_panjang_cerita', 'sengaja_teks', ('P4',), (), ('bawaan',), {}),
- ('cek-blueprint', 'desimal_persen_ingat', 'sengaja_teks', ('P5', 'P6'), ('varian',), ('varian=desimal_persen', 'varian=pecahan_persen', 'varian=persen_pecahan'), {})]
+ ('cek-blueprint', 'desimal_persen_ingat', 'sengaja_teks', ('P5', 'P6'), ('varian',), ('varian=desimal_persen', 'varian=pecahan_persen', 'varian=persen_pecahan'), {}),
+ ('cek-blueprint', 'lama_kegiatan_cerita', 'sengaja_teks', ('P3',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'data_jumlah_selisih_p3', 'sengaja_teks', ('P3',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'pecahan_bandingkan_cerita', 'sengaja_teks', ('P3',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'ukur_campuran_cerita', 'sengaja_teks', ('P3',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'data_agar_sama_banyak', 'sengaja_teks', ('P3',), (), ('bawaan',), {}),
+ ('cek-blueprint', 'keliling_sisi_hilang', 'sengaja_teks', ('P3',), (), ('bawaan',), {})]
 
 
 def _bekukan(nilai: Any) -> Any:

@@ -21,6 +21,9 @@ TEMPLATE_BARU = frozenset({
     "hitung_dua_langkah_cerita", "pecahan_dari_jumlah_cerita",
     "rata_rata_nilai_hilang", "keliling_luas_persegi_panjang_cerita",
     "desimal_persen_ingat",
+    # Kelas 3 (Fase D, 30 Nov 2026).
+    "lama_kegiatan_cerita", "data_jumlah_selisih_p3", "pecahan_bandingkan_cerita", "ukur_campuran_cerita",
+    "data_agar_sama_banyak", "keliling_sisi_hilang",
 })
 PESAN_BELUM_DIBUKA = "Materi ini belum dibuka."
 

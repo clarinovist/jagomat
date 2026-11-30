@@ -5,7 +5,8 @@ Topik `cek-blueprint` menampung jenis yang belum ada di bank untuk mengisi sel
 `docs/plan/2026-11-29-peta-b-kelas-3-5-6.md`). P4: tujuh jenis kelas 4. P5: empat jenis yang sama
 dengan domain angka kelas 5 (satuan baku, jumlah pecahan beda penyebut, cerita dua langkah, pecahan
 dari suatu jumlah) plus `desimal_persen_ingat`. P6 memakai sampler P5 apa adanya. Sampler P4 tidak
-berubah (urutan undian tetap).
+berubah (urutan undian tetap). P3 (kelas 3, Fase D 30 Nov 2026): empat jenis lama dengan domain kelas 3 (batas
+1.000, penyebut sampai 12, dua langkah tambah-kurang) plus enam jenis baru di `cek_blueprint_p3`.
 
 Palang: topik ini `hanya_manual`, jadi tidak ikut Campuran, siklus terpandu,
 mastery, atau Pendamping. Pembuatan soal di balik `OSN_CEK_BLUEPRINT`
@@ -20,9 +21,11 @@ import random
 from fractions import Fraction
 from math import lcm
 
+import cek_blueprint_p3 as p3
 from templates import Malrule, Soal, saring_malrule
 from topics import Topik, daftarkan
 
+LEVEL_P3 = "P3"
 LEVEL = "P4"
 LEVEL_P5 = "P5"
 LEVEL_P6 = "P6"
@@ -85,9 +88,9 @@ def pecahan_baca_penyebut(varian: str, p: int, q: int) -> Soal:
                 saring_malrule(str(kunci), mal), pembahasan=pembahasan, bagian="A")
 
 
-def _param_baca_penyebut(rng: random.Random) -> dict:
+def _param_baca_penyebut(rng: random.Random, penyebut_maks: int = 20) -> dict:
     for _ in range(BATAS_UNDI):
-        q = rng.randint(3, 20)
+        q = rng.randint(3, penyebut_maks)
         p = rng.randint(1, q - 1)
         if q != 2 * p:
             return {"varian": rng.choice(("penyebut", "pembilang")), "p": p, "q": q}
@@ -126,6 +129,23 @@ def n_satuan_sah(pasangan: int, batas: int = BATAS_BILANGAN) -> tuple:
 def _param_satuan_baku(rng: random.Random) -> dict:
     pasangan = rng.randrange(len(_SATUAN))
     return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah(pasangan))}
+
+
+def _param_baca_penyebut_p3(rng: random.Random) -> dict:
+    """Kelas 3: penyebut sampai 12 (q = 2 selalu ditolak karena q = 2p)."""
+    return _param_baca_penyebut(rng, PENYEBUT_MAKS_P3)
+
+
+# Kelas 3 (keputusan Pemilik P5, 30 Nov 2026): batas 1.000 TETAP; hanya pasangan yang punya n sah:
+# m-cm, jam-menit, menit-detik (n = 1), hari-jam (n 1-4), tahun-bulan (n 1-8). km, kg, liter tidak dipakai.
+PASANGAN_P3 = (1, 3, 4, 5, 7)
+BATAS_BILANGAN_P3 = p3.BATAS_BILANGAN_P3
+PENYEBUT_MAKS_P3 = 12
+
+
+def _param_satuan_baku_p3(rng: random.Random) -> dict:
+    pasangan = rng.choice(PASANGAN_P3)
+    return {"pasangan": pasangan, "n": rng.choice(n_satuan_sah(pasangan, BATAS_BILANGAN_P3))}
 
 
 def _param_satuan_baku_p5(rng: random.Random) -> dict:
@@ -214,14 +234,19 @@ def _pecahan_cerita_beda(d: int, a: int, b: int) -> bool:
     return len(nilai) == 4
 
 
-def _param_jumlah_cerita(rng: random.Random) -> dict:
+def _param_jumlah_cerita(rng: random.Random, penyebut=(5, 12)) -> dict:
     for _ in range(BATAS_UNDI):
-        d = rng.randint(5, 12)
+        d = rng.randint(*penyebut)
         a, b = rng.randint(1, d - 2), rng.randint(1, d - 2)
         if a != b and a + b < d and _pecahan_cerita_beda(d, a, b):
             return {"nama": rng.randrange(len(_NAMA)), "minuman": rng.randrange(len(_MINUMAN)),
                     "d": d, "a": a, "b": b}
     raise RuntimeError("parameter jumlah pecahan tidak ditemukan")
+
+
+def _param_jumlah_cerita_p3(rng: random.Random) -> dict:
+    """Kelas 3: penyebut sama 4-10 (usulan kelas 3)."""
+    return _param_jumlah_cerita(rng, (4, 10))
 
 
 # --- 4. hitung_dua_langkah_cerita (tingkat 4) --------------------------------
@@ -233,8 +258,32 @@ def _jawaban_dua_langkah(a: int, b: int, c: int) -> dict:
     return {"kunci": kunci, "lupa": a * b, "tambah": a * b + c, "meleset": meleset, "tanpa_kali": tanpa_kali}
 
 
-def hitung_dua_langkah_cerita(cerita: int, a: int, b: int, c: int) -> Soal:
-    """Cerita dua langkah: perkalian lalu pengurangan."""
+def _jawaban_tambah_kurang(a: int, b: int, c: int) -> dict:
+    kunci = a + b - c
+    return {"kunci": kunci, "lupa": a + b, "semua_tambah": a + b + c, "meleset": kunci + 10 if c % 10 else kunci - 10}
+
+
+def _dua_langkah_tambah_kurang(cerita: int, a: int, b: int, c: int) -> Soal:
+    """Kelas 3: dua langkah tambah lalu kurang, semua bilangan sampai 1.000 (tanpa perkalian besar)."""
+    subjek, _wadah_penuh, benda, _wadah, aksi = _CERITA_DUA_LANGKAH[cerita]
+    kerja = subjek.split()[-1]
+    j = _jawaban_tambah_kurang(a, b, c)
+    teks = (f"{subjek} {a} {benda}, lalu {kerja} lagi {b} {benda}. Sebanyak {c} {benda} {aksi}. "
+            f"Berapa {benda} yang tersisa?")
+    mal = [
+        Malrule("dua_langkah.lupa_kurang", str(j["lupa"]), "B", "berhenti setelah penjumlahan, lupa langkah kedua"),
+        Malrule("dua_langkah.tambah_bukan_kurang", str(j["semua_tambah"]), "K", "menambahkan semuanya, padahal yang diberikan berkurang"),
+        Malrule("dua_langkah.meleset_puluhan", str(j["meleset"]), "H", "langkah benar, hasil hitung meleset sepuluh"),
+    ]
+    pembahasan = (f"Langkah 1: {a} + {b} = {a + b} {benda}. Langkah 2: sisa = {a + b} − {c} = {j['kunci']} {benda}.")
+    return Soal("hitung_dua_langkah_cerita", {"cerita": cerita, "a": a, "b": b, "c": c, "varian": "tambah_kurang"},
+                teks, str(j["kunci"]), saring_malrule(str(j["kunci"]), mal), pembahasan=pembahasan, bagian="D")
+
+
+def hitung_dua_langkah_cerita(cerita: int, a: int, b: int, c: int, varian: str = "kali") -> Soal:
+    """Cerita dua langkah: perkalian lalu pengurangan (P4-P6), atau tambah lalu kurang (`varian`, P3)."""
+    if varian == "tambah_kurang":
+        return _dua_langkah_tambah_kurang(cerita, a, b, c)
     subjek, wadah_penuh, benda, wadah, aksi = _CERITA_DUA_LANGKAH[cerita]
     j = _jawaban_dua_langkah(a, b, c)
     teks = (f"{subjek} {a} {wadah_penuh}, tiap {wadah} berisi {b} {benda}. Sebanyak {c} {benda} {aksi}. "
@@ -258,6 +307,17 @@ def _param_dua_langkah(rng: random.Random) -> dict:
         if len(set(_jawaban_dua_langkah(a, b, c).values())) == 5:
             return {"cerita": rng.randrange(len(_CERITA_DUA_LANGKAH)), "a": a, "b": b, "c": c}
     raise RuntimeError("parameter dua langkah tidak ditemukan")
+
+
+def _param_dua_langkah_p3(rng: random.Random) -> dict:
+    """Kelas 3: tambah lalu kurang; kunci dan semua pengecoh <= 1.000."""
+    for _ in range(BATAS_UNDI):
+        a, b = rng.randint(120, 450), rng.randint(60, 300)
+        c = rng.randint(40, a + b - 40)
+        j = _jawaban_tambah_kurang(a, b, c)
+        if len(set(j.values())) == 4 and max(j.values()) <= BATAS_BILANGAN_P3 and min(j.values()) > 0:
+            return {"cerita": rng.randrange(len(_CERITA_DUA_LANGKAH)), "a": a, "b": b, "c": c, "varian": "tambah_kurang"}
+    raise RuntimeError("parameter dua langkah kelas 3 tidak ditemukan")
 
 
 def _param_dua_langkah_p5(rng: random.Random) -> dict:
@@ -492,7 +552,15 @@ SAMPLER_P5 = {
 }
 # Kelas 6 memakai sampler kelas 5 apa adanya (keputusan Pemilik 29 Nov 2026, opsi b: angka sama dengan kelas 5).
 SAMPLER_P6 = dict(SAMPLER_P5)
-SAMPLER_LEVEL = {LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5, LEVEL_P6: SAMPLER_P6}
+# Kelas 3 (Fase D, disetujui Pemilik 30 Nov 2026): empat jenis lama dengan domain kelas 3 + enam jenis baru.
+SAMPLER_P3 = {
+    "pecahan_baca_penyebut": _param_baca_penyebut_p3,
+    "satuan_baku_ingat": _param_satuan_baku_p3,
+    "pecahan_jumlah_cerita": _param_jumlah_cerita_p3,
+    "hitung_dua_langkah_cerita": _param_dua_langkah_p3,
+    **p3.SAMPLER_BARU,
+}
+SAMPLER_LEVEL = {LEVEL_P3: SAMPLER_P3, LEVEL: SAMPLER, LEVEL_P5: SAMPLER_P5, LEVEL_P6: SAMPLER_P6}
 
 
 def _parameter(template_id: str, rng: random.Random, level: str) -> dict:
@@ -513,8 +581,9 @@ REGISTRI_TOPIK = {
     "rata_rata_nilai_hilang": rata_rata_nilai_hilang,
     "keliling_luas_persegi_panjang_cerita": keliling_luas_persegi_panjang_cerita,
     "desimal_persen_ingat": desimal_persen_ingat,
+    **p3.REGISTRI_BARU,
 }
-KOMPOSISI = {LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5), LEVEL_P6: tuple(SAMPLER_P6)}
+KOMPOSISI = {LEVEL_P3: tuple(SAMPLER_P3), LEVEL: tuple(SAMPLER), LEVEL_P5: tuple(SAMPLER_P5), LEVEL_P6: tuple(SAMPLER_P6)}
 
 
 daftarkan(Topik(
@@ -524,7 +593,7 @@ daftarkan(Topik(
     judul_penilaian="Penilaian — Cek Kemampuan",
     templates=REGISTRI_TOPIK,
     komposisi=KOMPOSISI,
-    profil={LEVEL: {}, LEVEL_P5: {}, LEVEL_P6: {}},
+    profil={LEVEL_P3: {}, LEVEL: {}, LEVEL_P5: {}, LEVEL_P6: {}},
     judul_bagian={
         "A": "Bagian A — Mengenal pecahan",
         "B": "Bagian B — Satuan baku",
@@ -534,6 +603,7 @@ daftarkan(Topik(
         "F": "Bagian F — Rata-rata dan nilai yang hilang",
         "G": "Bagian G — Keliling dan luas",
         "H": "Bagian H — Pecahan, desimal, dan persen",
+        **p3.JUDUL_BAGIAN,
     },
     parameter_untuk=_parameter,
     hanya_manual=True,
