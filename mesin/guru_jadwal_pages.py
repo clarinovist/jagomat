@@ -9,6 +9,7 @@ import html
 from typing import Optional, Sequence
 
 import design_tokens as T
+from guru_panel_ikon import ikon
 from kelas_pages import _baris_lokasi
 from pesanan_transfer_pages import waktu_wib
 from teacher_shell import _halaman_stitch
@@ -202,21 +203,56 @@ def halaman_kelas(ident, kelas: Sequence[dict]) -> bytes:
                            kelas_bungkus=KELAS_BUNGKUS_KELAS, privat=True)
 
 
+_KELAS_HADIR = {"hadir": ("jadwal-titik-hadir-st", "hadir"), "izin": ("jadwal-titik-tidak-st", "izin"),
+                "tidak_hadir": ("jadwal-titik-tidak-st", "tidak hadir")}
+
+
+def _titik_hadir(b: dict, total: Optional[int]) -> str:
+    """Titik per pertemuan (terisi = hadir, bergaris koral = izin/tidak hadir, putus-putus = belum), plus teks sr-only."""
+    riwayat = b.get("riwayat") or []
+    titik = [f'<i class="jadwal-titik-st {_KELAS_HADIR.get(s, ("jadwal-titik-belum-st", ""))[0]}"></i>' for s in riwayat]
+    titik += ['<i class="jadwal-titik-st jadwal-titik-depan-st"></i>'] * max((total or len(riwayat)) - len(riwayat), 0)
+    return (f'<span class="jadwal-titik-baris-st" aria-hidden="true">{"".join(titik)}</span>'
+            f'<span class="jadwal-sr-st">{int(b["hadir"])} dari {int(b["sudah"])}</span>')
+
+
+def _chip_tugas(b: dict) -> str:
+    selesai, total = int(b["tugas_selesai"]), int(b["tugas_total"])
+    kelas = "jadwal-chip-netral-st" if not total else ("jadwal-chip-baik-st" if selesai >= total else "jadwal-chip-amber-st")
+    return f'<span class="jadwal-chip-st {kelas}">{selesai} dari {total}</span>'
+
+
+def _meter_persen(persen: Optional[int]) -> str:
+    if persen is None:
+        return "–"
+    return (f'<span class="jadwal-persen-st"><meter min="0" max="100" value="{int(persen)}" '
+            f'aria-label="Benar tugas {int(persen)}%"></meter>{int(persen)}%</span>')
+
+
+def _baris_tabel_anak(b: dict, total: Optional[int]) -> str:
+    jauh = ' <span class="jadwal-chip-st jadwal-chip-amber-st">Jauh di depan</span>' if b.get("jauh") else ""
+    awal = _e((b["nama"].strip()[:1] or "?").upper())
+    return (f'<tr><th scope="row"><span class="jadwal-nama-st"><span class="jadwal-avatar-st" aria-hidden="true">{awal}</span>'
+            f'{_e(b["nama"])}</span></th>'
+            f"<td>{_titik_hadir(b, total)}</td><td>{_chip_tugas(b)}</td><td>{_meter_persen(b.get('persen'))}</td>"
+            f"<td>{_e(b['catatan'])}{jauh}</td></tr>")
+
+
 def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buka_pada: Optional[str] = None,
-                     catat_href: Optional[str] = None, usul_html: str = "") -> str:
-    """Panel Guru: aksi kelompok (Masuk kelas, Isi catatan kelompok) + tabel anak (hadir, tugas, catatan)."""
+                     catat_href: Optional[str] = None, usul_html: str = "", total: Optional[int] = None) -> str:
+    """Panel Guru: aksi kelompok (Masuk kelas, Isi catatan kelompok) + tabel anak (hadir, tugas, catatan).
+
+    `total` = jumlah pertemuan paket (titik hadir yang belum berlangsung digambar putus-putus)."""
     aksi = []
     if masuk:
-        aksi.append(f'<a class="jadwal-tombol-st" href="{_e(masuk)}" target="_blank" rel="noopener noreferrer">Masuk kelas</a>')
+        aksi.append(f'<a class="jadwal-tombol-st jadwal-tombol-amber-st" href="{_e(masuk)}" target="_blank" '
+                    f'rel="noopener noreferrer">{ikon("video", 18, "pg-ik-tombol")}Masuk kelas</a>')
     elif buka_pada:
         aksi.append(f'<span class="jadwal-meta-st">Masuk kelas bisa ditekan mulai {_e(waktu_wib(buka_pada))}</span>')
     if catat_href:
         aksi.append(f'<a class="jadwal-tombol-st jadwal-tombol-garis-st" href="{_e(catat_href)}">Isi catatan kelompok</a>')
     if baris:
-        isi = "".join(
-            f"<tr><th scope=\"row\">{_e(b['nama'])}</th><td>{int(b['hadir'])} dari {int(b['sudah'])}</td>"
-            f"<td>{int(b['tugas_selesai'])} dari {int(b['tugas_total'])}</td>"
-            f"<td>{'–' if b.get('persen') is None else '%d%%' % b['persen']}</td><td>{_e(b['catatan'])}</td></tr>" for b in baris)
+        isi = "".join(_baris_tabel_anak(b, total) for b in baris)
         tabel = ('<div class="jadwal-tabel-bungkus-st"><table class="jadwal-tabel-st"><thead><tr><th scope="col">Anak</th>'
                  '<th scope="col">Hadir</th><th scope="col">Tugas dikerjakan</th><th scope="col">Benar tugas</th>'
                  '<th scope="col">Catatan</th></tr></thead>'
@@ -234,12 +270,35 @@ GAYA_TABEL = f"""<style>
   border-radius: {T.RADIUS_SEDANG}; background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font-weight: 700;
   text-decoration: none; }}
 .jadwal-tombol-garis-st {{ background: transparent; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
+.jadwal-tombol-amber-st {{ gap: {T.SP_2}; background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL};
+  box-shadow: 0 3px 0 {T.ANAK_PERHATIAN_TEKS}; }}
 .jadwal-tabel-bungkus-st {{ overflow-x: auto; }}
 .jadwal-tabel-st {{ width: 100%; border-collapse: collapse; }}
+.jadwal-nama-st {{ display: flex; align-items: center; gap: {T.SP_2}; }}
+.jadwal-avatar-st {{ flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center;
+  font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800; background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.ANAK_HEADER_AVATAR_TEKS}; }}
+.jadwal-titik-baris-st {{ display: inline-flex; gap: {T.SP_1}; align-items: center; }}
+.jadwal-titik-st {{ width: .875rem; height: .875rem; border-radius: 50%; display: inline-block; box-sizing: border-box; }}
+.jadwal-titik-hadir-st {{ background: {T.AKSEN_MURID_UTAMA}; }}
+.jadwal-titik-tidak-st {{ border: 2px solid {T.AKSEN_MURID_KORAL}; background: {T.LATAR_UBIN_KORAL}; }}
+.jadwal-titik-belum-st {{ border: 2px solid {T.BORDER_INTERAKTIF}; }}
+.jadwal-titik-depan-st {{ border: 1px dashed {T.AKSEN_TEAL_TUA}; }}
+.jadwal-sr-st {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+.jadwal-chip-st {{ display: inline-block; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; font-size: {T.UKURAN_TEKS_LABEL};
+  font-weight: 700; white-space: nowrap; }}
+.jadwal-chip-netral-st {{ background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; }}
+.jadwal-chip-baik-st {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
+.jadwal-chip-amber-st {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.jadwal-persen-st {{ display: inline-flex; align-items: center; gap: {T.SP_2}; font-weight: 700; white-space: nowrap; }}
+.jadwal-persen-st meter {{ width: 6rem; height: {T.SP_2}; accent-color: {T.AKSEN_MURID_UTAMA}; }}
 .jadwal-tabel-st th, .jadwal-tabel-st td {{ text-align: left; padding: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS};
   vertical-align: top; }}
 .jadwal-tabel-st thead th {{ color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.jadwal-usul-st {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.RADIUS_KECIL}; background: {T.LATAR_CATATAN}; }}
+.jadwal-usul-st {{ display: grid; grid-template-columns: auto minmax(0, 1fr); gap: {T.SP_3}; padding: {T.SP_3} {T.SP_4};
+  border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.ANAK_PERHATIAN_LATAR}; border: {T.TEBAL_GARIS} solid {T.ANAK_PERHATIAN_BORDER};
+  color: {T.ANAK_PERHATIAN_TEKS}; }}
+.jadwal-usul-ikon-st {{ color: {T.ANAK_PERHATIAN_TEKS}; margin-top: 2px; }}
+.jadwal-usul-isi-st {{ display: grid; gap: {T.SP_2}; min-width: 0; }}
 .jadwal-usul-st p {{ margin: 0; }}
 .jadwal-usul-st button {{ border: 0; cursor: pointer; }}
 </style>"""

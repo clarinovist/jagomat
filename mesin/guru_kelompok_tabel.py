@@ -74,7 +74,10 @@ def _catatan(order_id: str, hadir: list, tugas: List[dict]) -> str:
 
 
 def tabel(kon_jadwal, kelompok_id: str, detail: dict, nama: Dict[int, str], guru_id: str, kini: str) -> List[dict]:
-    """Baris {nama, hadir, sudah, tugas_selesai, tugas_total, persen, catatan} untuk anggota aktif, urut nama.
+    """Baris {nama, hadir, sudah, tugas_selesai, tugas_total, persen, catatan, riwayat, jauh} untuk anggota aktif, urut nama.
+
+    `riwayat` = status per sesi yang sudah mulai ("hadir", "izin", "tidak_hadir", "" = belum dicatat); `jauh` = tanda
+    "jauh di depan" (aturan yang sama dengan `jauh_di_depan`).
 
     `persen` = benar / jumlah soal semua tugas guru ini di paket kelompok ini yang sudah dikirim (None = belum ada).
     `order_id` hanya untuk pemakaian internal (usul pindah), tidak pernah dirender.
@@ -93,5 +96,8 @@ def tabel(kon_jadwal, kelompok_id: str, detail: dict, nama: Dict[int, str], guru
                       if soal else None, "nama": nama.get(a["siswa_id"], jb.PLACEHOLDER_NAMA),
                       "hadir": sum(1 for s in dicatat if s[a["order_id"]] == "hadir"), "sudah": len(hadir),
                       "tugas_selesai": sum(1 for t in tugas if t["selesai"]), "tugas_total": len(tugas),
-                      "catatan": _catatan(a["order_id"], hadir, tugas)})
-    return sorted(baris, key=lambda b: b["nama"].casefold())
+                      "catatan": _catatan(a["order_id"], hadir, tugas),
+                      "riwayat": [s.get(a["order_id"], "") for _ke, s in hadir]})
+    urut = sorted(baris, key=lambda b: b["nama"].casefold())
+    jauh = {b["order_id"] for b in jauh_di_depan(urut)}
+    return [{**b, "jauh": b["order_id"] in jauh} for b in urut]

@@ -51,7 +51,7 @@ HALAMAN = (("/guru/periksa", "/guru/periksa"), ("/guru/jadwal-tetap", "/guru/jad
 @pytest.mark.parametrize("jalur,menu_aktif", HALAMAN)
 def test_sakelar_mati_halaman_lama_tanpa_panel(server, jadwal, jalur, menu_aktif):
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
-    assert kode in (200, 404) and "pg-tata" not in isi and "Menu Panel Guru" not in isi
+    assert kode in (200, 404) and 'class="pg-tata"' not in isi and "Menu Panel Guru" not in isi
 
 
 @pytest.mark.parametrize("jalur,menu_aktif", HALAMAN)
@@ -96,3 +96,15 @@ def test_setelah_sesi_sakelar_mati_tanpa_dua_kolom(server, jadwal, jam):
     isi = _halaman_pertemuan(server, jam, jadwal)
     assert 'class="pertemuan-dua-st"' not in isi and "pertemuan-samping-st\"" not in isi.split("</style>", 1)[-1]
     assert '<details class="pertemuan-pratinjau-st"><summary>' in isi
+
+
+def test_mini_class_tabel_titik_chip_meter_dan_tanpa_data_lain(server, jadwal, jam, hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    kode, isi, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=AKUN_A)
+    tabel = isi.split('aria-label="Anak di kelompok ini"', 1)[1].split("</table>", 1)[0]
+    assert kode == 200 and 'class="jadwal-titik-baris-st"' in tabel and 'class="jadwal-sr-st">0 dari 1<' in tabel
+    assert 'class="jadwal-chip-st' in tabel and 'class="jadwal-avatar-st"' in tabel
+    assert 'jadwal-titik-belum-st' in tabel  # sesi 21 Nov sudah mulai tetapi belum dicatat
+    assert tabel.count('class="jadwal-titik-st jadwal-titik-depan-st"') == 7  # 8 pertemuan, 1 sudah berlangsung
+    assert "kor_" not in isi and "Anak Sintetis Gamma" not in isi
+    assert "jadwal-tombol-amber-st" in isi and "Masuk kelas" in isi

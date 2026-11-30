@@ -204,7 +204,8 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     catat = "%s%d" % (halaman.RUTE_PERTEMUAN, bisa[-1]) if bisa else None
     import guru_usul_pindah
     usul = guru_usul_pindah.bagian_detail(penangan, principal, kelompok_id, baris)
-    return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul),
+    return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul,
+                                      total=len(detail["sesi"])),
             guru_panel_http.menu_halaman("/guru/kelas", principal))
 
 

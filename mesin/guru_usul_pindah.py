@@ -21,6 +21,7 @@ import guru_jadwal_http as jadwal_http
 import guru_kelompok_tabel as tabel
 import guru_pertemuan_http
 import jadwal_private_otomatis as oto
+from guru_panel_ikon import ikon
 import lembaga_http
 from learning_cycle_http import GalatForm, _batasi_laju
 
@@ -99,7 +100,8 @@ def bagian_detail(penangan, principal, kelompok_id: str, baris: List[dict]) -> s
                     'Usulkan pindah ke admin</button></form>'
                     % (html.escape(kelompok_id), SUFIKS, token, html.escape(_handle(principal, kelompok_id, b["order_id"])),
                        select))
-        kotak.append('<div class="jadwal-usul-st"><p>%s</p>%s</div>' % (html.escape(teks), aksi))
+        kotak.append('<div class="jadwal-usul-st"><span class="jadwal-usul-ikon-st">%s</span><div class="jadwal-usul-isi-st">'
+                     '<p>%s</p>%s</div></div>' % (ikon("tren", 20), html.escape(teks), aksi))
     return "".join(kotak)
 
 

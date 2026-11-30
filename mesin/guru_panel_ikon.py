@@ -11,6 +11,7 @@ _ISI = {
                  '<circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 4 4" stroke-linecap="round"/>'),
     "kalender": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke-linecap="round"/>',
     "video": '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3" stroke-linejoin="round"/>',
+    "tren": '<path d="M3 17l6-6 4 4 8-8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h6v6" stroke-linecap="round" stroke-linejoin="round"/>',
 }
 # href menu -> ikon; href yang tak dikenal memakai ikon kelompok.
 IKON_MENU = {
