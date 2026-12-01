@@ -65,6 +65,11 @@ TEMPLAT = {
 }
 
 
+# Jangkar di halaman orang tua per momen: tagihan dan bukti ditolak langsung membuka kartu tagihan
+# (`kelas_pages.kartu_tagihan`, id `ortu-tagihan-banner`); keputusan Pemilik K3 1 Des 2026 = tagihan hanya di halaman orang tua.
+JANGKAR = {TAGIHAN: "#ortu-tagihan-banner", BUKTI_TOLAK: "#ortu-tagihan-banner"}
+
+
 def jendela_hari() -> int:
     """Jendela antrean (hari) dari Pengaturan les admin; bawaan JENDELA_HARI."""
     import pengaturan_les
@@ -234,7 +239,8 @@ def _lengkapi(kon_belajar, item: dict, templat: Dict[str, str]) -> Optional[dict
     url = _url_tautan(item["siswa_id"])
     teks = None
     if url is not None:
-        teks = wa_templat.isi(templat[item["momen"]], {"nama": baris["nama"], "url": url, "ke": item.get("ke") or ""})
+        url_pesan = url + JANGKAR.get(item["momen"], "")
+        teks = wa_templat.isi(templat[item["momen"]], {"nama": baris["nama"], "url": url_pesan, "ke": item.get("ke") or ""})
     wa = kontak["wa"] if kontak else None
     return {**item, "nama": baris["nama"], "wa": wa, "url": url, "teks": teks,
             "tautan_wa": tautan_wa(wa, teks) if wa and teks else None}

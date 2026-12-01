@@ -128,6 +128,11 @@ def test_antrean_turunan_daftar_tagihan_paket_dan_penanda(db, monkeypatch, tanpa
         item = next(i for i in daftar if i["momen"] == "daftar")
         assert item["wa"] == WA and "https://jagomat.id/ortu/tokensintetis" in item["teks"]
         assert item["tautan_wa"].startswith("https://wa.me/" + WA)
+        assert "#" not in item["teks"]
+        # Pesan tagihan langsung membuka kartu tagihan di halaman orang tua (keputusan Pemilik K3, 1 Des 2026).
+        tagih = next(i for i in daftar if i["momen"] == "tagihan")
+        assert "https://jagomat.id/ortu/tokensintetis#ortu-tagihan-banner" in tagih["teks"]
+        assert tagih["url"] == "https://jagomat.id/ortu/tokensintetis"
         wa_tanda.tandai(kon, f"tagihan:{ORDER_TAGIH}", s, "akun_admin", KINI)
         assert f"tagihan:{ORDER_TAGIH}" not in [i["kunci"] for i in wa_antrean.antrean(kon, _orders_db(), KINI)]
 
