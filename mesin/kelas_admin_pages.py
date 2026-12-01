@@ -206,12 +206,9 @@ def _rincian(tagihan: k.TagihanKelas) -> str:
     return "".join(baris)
 
 
-def _ringkasan(item: k.ItemAntrean, tagihan: k.TagihanKelas) -> str:
-    """Ringkasan order di bawah kepala halaman (nama anak ada di kepala, nominal di kolom keputusan)."""
-    badge = '<span class="admin-badge">%s</span>' % e(COPY_STATUS.get(tagihan.status, tagihan.status))
-    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s'
-            '<p><a class="admin-tautan" href="%s">Kembali ke daftar menunggu verifikasi</a></p></section>'
-            % (e(JUDUL), e(_nama_paket(item.kode_paket)), badge, _rincian(tagihan), RUTE))
+def _status(tagihan: k.TagihanKelas) -> str:
+    """Lencana status tagihan di kolom keputusan (dulu di kartu ringkasan yang dibuang)."""
+    return '<p><span class="admin-badge">%s</span></p>' % e(COPY_STATUS.get(tagihan.status, tagihan.status))
 
 
 def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence[BuktiView],
@@ -242,7 +239,7 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
                             form_setujui=_form_setujui(forms["setujui"]) if isian else "",
                             form_tolak=_form_tolak(forms["tolak"]) if isian else "",
                             hasil_html=vp.kartu_hasil(_diputuskan(tagihan.status)),
-                            catatan_nominal_html='<p class="admin-meta">%s</p>%s' % (
-                                e(COPY_CATATAN_NOMINAL), _rincian(tagihan)),
+                            catatan_nominal_html='%s<p class="admin-meta">%s</p>%s' % (
+                                _status(tagihan), e(COPY_CATATAN_NOMINAL), _rincian(tagihan)),
                             alasan_tolak=alasan_tolak, lanjut=bukti_berikut)
             + kembali + sesi)
