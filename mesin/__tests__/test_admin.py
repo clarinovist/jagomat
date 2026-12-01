@@ -51,10 +51,13 @@ def test_admin_melihat_daftar_keluarga(server):
     assert "ortu-a" in isi
     assert "BimaA" in isi
     assert "Panel Pengelola" in isi
-    kode, keluarga, _ = server.minta(
-        "/admin?section=keluarga", auth=("pengelola", SANDI_ADMIN)
+    from cek_http_kit import minta_mentah
+    kode, _kosong, tajuk = minta_mentah(server, "/admin?section=keluarga", ("pengelola", SANDI_ADMIN))
+    assert kode == 303 and tajuk["Location"] == "/admin?section=siswa&filter=akun_lama"
+    kode, anak, _ = server.minta(
+        "/admin?section=siswa", auth=("pengelola", SANDI_ADMIN)
     )
-    assert kode == 200 and "guru" in keluarga
+    assert kode == 200 and "BimaA" in anak
 
 
 def test_post_admin_lama_tidak_bisa_membuat_akun_orang_tua(server):

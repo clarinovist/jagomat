@@ -13,6 +13,8 @@ import urllib.parse
 from pathlib import Path
 
 import admin_accounts
+import admin_anak_baca
+import admin_anak_pages
 import admin_antrean
 import admin_antrean_pages
 import admin_bulk
@@ -32,6 +34,7 @@ import database
 import guru_status
 import guru_status_jurnal
 import laju_masuk
+import pesanan_alur as alur
 import sessions
 from admin_contracts import (
     AKSI_BUAT_GURU,
@@ -361,7 +364,7 @@ def _render_get(penangan, principal, query):
     if section not in _SECTION:
         section = "ringkasan"
     halaman = _angka(query.get("halaman"), 1)
-    sinyal = subjudul = None
+    sinyal = judul = subjudul = None
     with database.buka() as kon:
         konteks = _konteks(kon)
         if section == "ringkasan":
@@ -403,74 +406,93 @@ def _render_get(penangan, principal, query):
                 status_layanan=ringkas_layanan, antrean=antrean,
             )
         elif section == "keluarga":
-            if query.get("id"):
-                detail = admin_queries.detail_keluarga(
-                    kon, konteks, query["id"], halaman=halaman
-                )
-                if detail is None:
-                    return _tidak_ada(penangan)
-                isi = admin_pages.render_detail_keluarga(
-                    detail, tindakan=None if principal.metode == "cookie" else ""
-                )
-            else:
-                csrf = (
-                    _csrf(_akun_principal(principal), _token_sesi(penangan, principal))
-                    if principal.metode == "cookie" else ""
-                )
-                isi = admin_pages.render_keluarga(
-                    admin_queries.daftar_keluarga(
-                        kon, konteks,
-                        status=query.get("status", "semua"),
-                        memiliki_anak=query.get("memiliki_anak", "semua"),
-                        kategori=query.get("kategori", "semua"),
-                        aktivitas=query.get("aktivitas", "kapan_saja"),
-                        halaman=halaman,
-                    ),
-                    csrf=csrf, tampilkan_aksi=principal.metode == "cookie",
-                )
-                if principal.metode == "cookie":
-                    token_bulk = admin_security.buat_tinjauan(
-                        _akun_principal(principal), _wajib_cookie(penangan, principal),
-                        "bulk_teacher_create", {"section": "keluarga"},
-                    )
-                    isi += admin_pages.render_bulk_awal(csrf, token_bulk)
+            if not query.get("id"):
+                # Daftar Keluarga diganti "Anak & orang tua › Akun lama" (P11); detail akun lama tetap hidup.
+                return _redirect(penangan, "/admin?section=siswa&filter=akun_lama")
+            detail = admin_queries.detail_keluarga(
+                kon, konteks, query["id"], halaman=halaman
+            )
+            if detail is None:
+                return _tidak_ada(penangan)
+            isi = admin_pages.render_detail_keluarga(
+                detail, tindakan=None if principal.metode == "cookie" else ""
+            )
+            judul = "Anak & orang tua \u00b7 Akun lama"
+            subjudul = "Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026). Baca-saja."
         elif section == "siswa":
             if query.get("id"):
                 detail = admin_queries.detail_siswa(kon, konteks, _angka(query["id"]))
                 if detail is None:
                     return _tidak_ada(penangan)
-                isi = admin_pages.render_detail_siswa(
-                    detail, tindakan=None if principal.metode == "cookie" else ""
-                )
-                if principal.metode == "cookie":
+                csrf = ""
+                form_kelas = kartu_tautan = form_login = ""
+                boleh_aksi = principal.metode == "cookie"
+                if boleh_aksi:
                     import tautan_ortu_admin
-                    isi += tautan_ortu_admin.kartu_putar(
-                        principal, _wajib_cookie(penangan, principal), detail.siswa.id)
-                    try:
-                        snapshot = admin_students.tinjau_hapus_siswa(database.BAWAAN, auth.BERKAS_SANDI, detail.siswa.id)
-                    except admin_accounts.KonflikAkun:
-                        snapshot = None
-                    if snapshot is not None:
-                        isi += '<p><a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=student_delete&amp;id=%d">Tinjau hapus siswa kosong</a></p>' % detail.siswa.id
+                    akun_admin = _akun_principal(principal)
+                    sesi = _wajib_cookie(penangan, principal)
+                    csrf = _csrf(akun_admin, sesi)
+                    token_kelas = admin_security.buat_tinjauan(
+                        akun_admin, sesi, AKSI_UBAH_KELAS_SEKOLAH,
+                        {"siswa_id": detail.siswa.id, "revisi_profil": detail.siswa.revisi_profil,
+                         "section": "siswa"},
+                    )
+                    form_kelas = admin_pages.form_kelas_sekolah(detail, csrf, token_kelas)
+                    kartu_tautan = tautan_ortu_admin.kartu_putar(principal, sesi, detail.siswa.id)
+                    if detail.siswa.login_id:
+                        target = _target_akun(detail.siswa.login_id)
+                        if (target is not None and target.get("peran") == "murid"
+                                and target.get("siswa_id") == detail.siswa.id):
+                            isi_token = {
+                                "target_id": target["id_akun"], "target_revisi": auth.revisi_auth(target),
+                                "target_peran": "murid", "section": "siswa",
+                            }
+                            tokens = {
+                                nama: admin_security.buat_tinjauan(akun_admin, sesi, nama, isi_token)
+                                for nama in (AKSI_RESET_SANDI, AKSI_CABUT_SESI)
+                            }
+                            form_login = admin_pages.form_tindakan_akun(
+                                target["pengguna"], "murid", csrf, tokens,
+                                kembali="/admin?section=siswa&id=%d&tab=login" % detail.siswa.id,
+                            )
+                try:
+                    snapshot = admin_students.tinjau_hapus_siswa(
+                        database.BAWAAN, auth.BERKAS_SANDI, detail.siswa.id)
+                except admin_accounts.KonflikAkun:
+                    snapshot = None
+                data_anak = admin_anak_baca.baca_detail(
+                    kon, konteks, detail, auth.muat_akun(), path_admin=_path_admin(),
+                    sekarang=alur.waktu_sekarang(),
+                )
+                isi = admin_anak_pages.render_detail(
+                    data_anak, tab=query.get("tab", "ringkasan"), form_kelas=form_kelas,
+                    kartu_tautan=kartu_tautan, form_login=form_login, boleh_aksi=boleh_aksi,
+                    boleh_hapus=boleh_aksi and snapshot is not None,
+                )
+                judul = detail.siswa.nama
+                subjudul = admin_anak_pages.judul_detail(data_anak)
             else:
                 csrf = (
                     _csrf(_akun_principal(principal), _token_sesi(penangan, principal))
                     if principal.metode == "cookie" else ""
                 )
-                keluarga = admin_queries.daftar_keluarga(
-                    kon, konteks, per_halaman=100
-                ).item
-                isi = admin_pages.render_siswa(
-                    admin_queries.daftar_siswa(
-                        kon, konteks, tingkat=query.get("tingkat", ""),
-                        status=query.get("status", "semua"),
-                        keluarga_id=query.get("keluarga_id", ""), halaman=halaman,
-                    ),
-                    keluarga,
-                    csrf=csrf,
+                data_anak = admin_anak_baca.baca_daftar(
+                    kon, konteks, auth.muat_akun(), auth.muat_sandi(),
+                    path_admin=_path_admin(), filter=query.get("filter", "semua"),
+                    cari="", status_lama=query.get("status", "semua"), halaman=halaman,
+                    sekarang=alur.waktu_sekarang(),
                 )
+                token_bulk = ""
                 if principal.metode == "cookie":
-                    isi += '<p><a class="admin-tautan" href="/admin/bulk/pilih?peran=murid">Kelola akun murid terpilih</a></p>'
+                    token_bulk = admin_security.buat_tinjauan(
+                        _akun_principal(principal), _wajib_cookie(penangan, principal),
+                        "bulk_teacher_create", {"section": "siswa"},
+                    )
+                isi = admin_anak_pages.render_daftar(data_anak, csrf=csrf, token_bulk=token_bulk)
+                if data_anak.filter == "akun_lama":
+                    judul = "Anak & orang tua \u00b7 Akun lama"
+                    subjudul = ("Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026). "
+                                "Baca-saja; yang bisa dilakukan hanya reset atau hapus login.")
         else:
             if query.get("sumber", "panel") == "ai":
                 import ai_service
@@ -514,7 +536,8 @@ def _render_get(penangan, principal, query):
     skrip = principal.metode == "cookie" and section == "keluarga"
     _kirim_privat(
         penangan,
-        _halaman_admin(principal, section, isi, penangan=penangan, skrip=skrip, subjudul=subjudul, sinyal=sinyal),
+        _halaman_admin(principal, section, isi, penangan=penangan, skrip=skrip, judul=judul,
+                       subjudul=subjudul, sinyal=sinyal),
         skrip=skrip,
     )
 
@@ -645,7 +668,9 @@ def tangani_get(penangan, jalur):
             return True
         query = _query(
             penangan,
-            diizinkan={"section", "id", "halaman", "status", "memiliki_anak", "kategori", "aktivitas", "tingkat", "keluarga_id", "actor_id", "aksi", "mulai", "selesai", "sumber", "bulan", "dukungan", "pesan"},
+            diizinkan={"section", "id", "halaman", "status", "memiliki_anak", "kategori", "aktivitas", "tingkat",
+                       "keluarga_id", "filter", "tab", "actor_id", "aksi", "mulai", "selesai", "sumber", "bulan",
+                       "dukungan", "pesan"},
         )
         _render_get(penangan, principal, query)
     except LookupError:
@@ -1074,36 +1099,30 @@ def _post_cari(penangan, principal, data):
     with database.buka() as kon:
         konteks = _konteks(kon)
         if section == "keluarga":
+            # Form pencarian alias lama tetap diterima; hasilnya halaman Akun lama (baca-saja).
             diizinkan = {"cari", "status", "memiliki_anak", "kategori", "aktivitas"}
             if set(data) - diizinkan:
                 raise ValueError("Field tidak dikenal.")
-            hasil = admin_queries.daftar_keluarga(
-                kon, konteks, cari=data.get("cari", ""),
-                status=data.get("status", "semua"),
-                memiliki_anak=data.get("memiliki_anak", "semua"),
-                kategori=data.get("kategori", "semua"),
-                aktivitas=data.get("aktivitas", "kapan_saja"),
-                halaman=halaman,
+            hasil = admin_anak_baca.baca_daftar(
+                kon, konteks, auth.muat_akun(), auth.muat_sandi(), path_admin=_path_admin(),
+                filter="akun_lama", cari=data.get("cari", ""), halaman=halaman,
+                sekarang=alur.waktu_sekarang(),
             )
-            isi = admin_pages.render_keluarga(
-                hasil, csrf=_csrf(akun, token_sesi)
-            )
+            isi = admin_anak_pages.render_akun_lama(hasil, csrf=_csrf(akun, token_sesi))
         else:
-            diizinkan = {"cari", "tingkat", "keluarga_id", "status"}
+            diizinkan = {"cari", "tingkat", "keluarga_id", "status", "filter"}
             if set(data) - diizinkan:
                 raise ValueError("Field tidak dikenal.")
-            keluarga = admin_queries.daftar_keluarga(
-                kon, konteks, per_halaman=100
-            ).item
-            hasil = admin_queries.daftar_siswa(
-                kon, konteks, cari=data.get("cari", ""),
-                tingkat=data.get("tingkat", ""),
-                keluarga_id=data.get("keluarga_id", ""),
-                status=data.get("status", "semua"), halaman=halaman,
+            hasil = admin_anak_baca.baca_daftar(
+                kon, konteks, auth.muat_akun(), auth.muat_sandi(), path_admin=_path_admin(),
+                filter=data.get("filter", "semua"), cari=data.get("cari", ""),
+                status_lama=data.get("status", "semua"), halaman=halaman,
+                sekarang=alur.waktu_sekarang(),
             )
-            isi = admin_pages.render_siswa(
-                hasil, keluarga, csrf=_csrf(akun, token_sesi),
+            token_bulk = admin_security.buat_tinjauan(
+                akun, token_sesi, "bulk_teacher_create", {"section": "siswa"},
             )
+            isi = admin_anak_pages.render_daftar(hasil, csrf=_csrf(akun, token_sesi), token_bulk=token_bulk)
     _kirim_privat(penangan, _halaman_admin(principal, section, isi, penangan=penangan))
 
 

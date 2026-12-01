@@ -163,7 +163,7 @@ def test_get_admin_tidak_membuat_store_yang_hilang(server):
 
 def test_admin_sections_privat_dan_nonadmin_404_identik(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    for section in ("ringkasan", "keluarga", "siswa", "riwayat"):
+    for section in ("ringkasan", "siswa", "riwayat"):
         kode, isi, header = _minta(
             server, "/admin?section=" + section, cookie=token
         )
@@ -173,6 +173,9 @@ def test_admin_sections_privat_dan_nonadmin_404_identik(server):
         assert header["X-Frame-Options"] == "DENY"
         assert "noindex" in header["X-Robots-Tag"]
         assert "frame-ancestors 'none'" in header["Content-Security-Policy"]
+    kode, _, header = _minta(server, "/admin?section=keluarga", cookie=token)
+    assert kode == 303 and header["Location"] == "/admin?section=siswa&filter=akun_lama"
+    assert header["Cache-Control"] == "no-store" and header["X-Frame-Options"] == "DENY"
     anonim = _minta(server, "/admin")[0:2]
     guru = _minta(server, "/admin", auth_basic=("guru", SANDI_GURU))[0:2]
     murid = _minta(server, "/admin", auth_basic=("feby", SANDI_MURID))[0:2]
@@ -228,7 +231,7 @@ def test_ringkasan_hierarki_baca_total_antrean_dan_tanpa_mutasi(server, monkeypa
 
 def test_search_post_tidak_menaruh_nama_di_url_dan_tanpa_write(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    _, awal, _ = _minta(server, "/admin?section=keluarga", cookie=token)
+    _, awal, _ = _minta(server, "/admin?section=siswa", cookie=token)
     csrf = _hidden(awal, "csrf")
     akun_sebelum = auth.BERKAS_SANDI.read_bytes()
     admin_sebelum = admin_store.BAWAAN.read_bytes()
@@ -249,7 +252,7 @@ def test_search_post_tidak_menaruh_nama_di_url_dan_tanpa_write(server):
 
 def test_admin_post_menolak_cross_site_duplikat_asing_tanpa_efek(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    _, halaman, _ = _minta(server, "/admin?section=keluarga", cookie=token)
+    _, halaman, _ = _minta(server, "/admin?section=siswa", cookie=token)
     csrf = _hidden(halaman, "csrf")
     sebelum_auth = auth.BERKAS_SANDI.read_bytes()
     sebelum_admin = admin_store.BAWAAN.read_bytes()
@@ -554,7 +557,7 @@ def test_ubah_kelas_dan_create_login_murid_actual_domain(server):
 
 def test_bulk_csv_invalid_ditolak_sebelum_batch_atau_akun(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    _, halaman, _ = _minta(server, "/admin?section=keluarga", cookie=token)
+    _, halaman, _ = _minta(server, "/admin?section=siswa", cookie=token)
     csrf = re.findall(r'name="csrf" value="([^"]+)"', halaman)[-1]
     tinjauan = re.findall(r'name="tinjauan" value="([^"]+)"', halaman)[-1]
     sebelum_auth = auth.BERKAS_SANDI.read_bytes()
@@ -571,7 +574,7 @@ def test_bulk_csv_invalid_ditolak_sebelum_batch_atau_akun(server):
 
 def test_bulk_create_dua_akun_tampil_sekali_dan_replay_tanpa_credential(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    _, halaman, _ = _minta(server, "/admin?section=keluarga", cookie=token)
+    _, halaman, _ = _minta(server, "/admin?section=siswa", cookie=token)
     # Form bulk berada setelah form pencarian; ambil pasangan token terakhir.
     csrf = re.findall(r'name="csrf" value="([^"]+)"', halaman)[-1]
     tinjauan = re.findall(r'name="tinjauan" value="([^"]+)"', halaman)[-1]
@@ -767,8 +770,10 @@ def test_akun_admin_lama_tidak_menyediakan_bypass_lintas_keluarga(server):
 
 
 def test_filter_lanjutan_keluarga_post_dan_get_menerima_kategori_aktivitas(server):
+    # Daftar Keluarga diganti halaman Anak & orang tua (P11): form pencarian alias lama tetap
+    # diterima dan hasilnya halaman Akun lama; GET daftar lama dialihkan 303.
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    _, awal, _ = _minta(server, "/admin?section=keluarga", cookie=token)
+    _, awal, _ = _minta(server, "/admin?section=siswa", cookie=token)
     csrf = _hidden(awal, "csrf")
     kode, isi, _ = _minta(
         server, "/admin", cookie=token,
@@ -779,14 +784,14 @@ def test_filter_lanjutan_keluarga_post_dan_get_menerima_kategori_aktivitas(serve
             "kategori": "orang_tua", "aktivitas": "belum_pernah",
         },
     )
-    assert kode == 200 and 'value="belum_pernah" selected' in isi
-    kode, isi, _ = _minta(
+    assert kode == 200 and "Akun lama" in isi and "Akun ini tidak dimigrasi" in isi
+    kode, _, tajuk = _minta(
         server, "/admin?section=keluarga&kategori=orang_tua&aktivitas=30_hari", cookie=token
     )
-    assert kode == 200 and "<details class=\"admin-filter-lanjutan\" open>" in isi
+    assert kode == 303 and tajuk["Location"] == "/admin?section=siswa&filter=akun_lama"
     kode_status, _, _ = _minta(server, "/admin?section=keluarga&status=asing", cookie=token)
     kode, _, _ = _minta(server, "/admin?section=keluarga&kategori=asing", cookie=token)
-    assert kode == kode_status != 200
+    assert kode == kode_status == 303
 
 
 def test_badge_sidebar_di_cache_antar_halaman_dan_segar_setelah_post_admin(server, monkeypatch):
@@ -803,7 +808,7 @@ def test_badge_sidebar_di_cache_antar_halaman_dan_segar_setelah_post_admin(serve
     monkeypatch.setattr(ai_service, "siap", lambda: False)
     kode, isi, _ = _minta(server, "/admin", cookie=token)  # Ringkasan: hitung penuh sekali, isi cache
     assert kode == 200 and len(panggilan) == 1
-    for section in ("siswa", "keluarga", "riwayat"):
+    for section in ("siswa", "riwayat"):
         assert _minta(server, "/admin?section=" + section, cookie=token)[0] == 200
     assert len(panggilan) == 1  # badge dari cache, tanpa antrean penuh
     _minta(server, "/admin/akun", data={"x": "1"}, cookie=token)  # POST admin (walau ditolak) -> kosong

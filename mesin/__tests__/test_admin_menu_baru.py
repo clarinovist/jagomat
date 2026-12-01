@@ -31,7 +31,7 @@ BATAS_BUTIR_INTI = 18  # menu P0: 1 Hari ini + 2 Pembayaran + 5 Kelas & jadwal +
 RUTE_ADMIN = (
     ("/admin", 200),
     ("/admin?section=perhatian", 200),
-    ("/admin?section=keluarga", 200),
+    ("/admin?section=keluarga", 303),  # daftar Keluarga dialihkan ke Anak & orang tua › Akun lama (P11)
     ("/admin?section=guru", 200),
     ("/admin?section=siswa", 200),
     ("/admin?section=pendaftaran", 303),

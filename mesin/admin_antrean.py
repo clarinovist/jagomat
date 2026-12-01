@@ -21,7 +21,7 @@ from admin_antrean_pages import AntreanAdmin, BATAS_BARIS, ItemAntrean
 from pesanan_transfer_pages import rupiah
 
 JALUR_PERHATIAN = "/admin?section=perhatian"
-JALUR_KELUARGA = "/admin?section=keluarga&status=perlu_perhatian"
+JALUR_KELUARGA = "/admin?section=siswa&status=perlu_perhatian"  # daftar Keluarga diganti Anak & orang tua
 STATUS_LOGIN_ANTREAN = ("legacy_same_name_ambiguous", "orphan_login", "legacy_orphan_login")
 PERINGATAN_LUNAS = "Periksa hasil operasinya; jangan mengulang atau memaksa status lunas."
 CATATAN_BACKUP = "Bukti ini tidak menyatakan jadwal atau salinan di luar server."

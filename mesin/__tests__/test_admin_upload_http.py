@@ -21,7 +21,7 @@ def _multipart(data):
 
 def test_ukuran_body_multipart_dibatasi_sebelum_parse_csv_valid(server):
     token = _login(server, 'Admin-C', SANDI_ADMIN)
-    _, halaman, _ = _minta(server, '/admin?section=keluarga', cookie=token)
+    _, halaman, _ = _minta(server, '/admin?section=siswa', cookie=token)
     parts = [('csrf', _hidden(halaman, 'csrf').encode(), False),
              ('tinjauan', _hidden(halaman, 'tinjauan').encode(), False),
              ('reauth', SANDI_ADMIN.encode(), False), ('aksi', b'bulk_teacher_create', False),
@@ -37,7 +37,7 @@ def test_ukuran_body_multipart_dibatasi_sebelum_parse_csv_valid(server):
 @pytest.mark.parametrize('kasus', ['dua_file', 'dua_csrf', 'field_asing', 'file_reauth', 'tanpa_file', 'boundary_rusak', 'epilogue', 'encoding'])
 def test_multipart_ambigu_ditolak_tanpa_mutasi(server, kasus):
     token = _login(server, 'Admin-C', SANDI_ADMIN)
-    _, halaman, _ = _minta(server, '/admin?section=keluarga', cookie=token)
+    _, halaman, _ = _minta(server, '/admin?section=siswa', cookie=token)
     parts = [('csrf', _hidden(halaman, 'csrf').encode(), False),
              ('tinjauan', _hidden(halaman, 'tinjauan').encode(), False),
              ('reauth', SANDI_ADMIN.encode(), False),

@@ -419,6 +419,7 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-sel-teks {{ display: flex; flex-direction: column; min-width: 0; }}
 .admin-sel-sub {{ display: block; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 400; color: {T.ADMIN_REDUP}; }}
 .admin-tautan-kecil {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; font-weight: 500; }}
+.admin-wa-samar {{ white-space: nowrap; }}
 .admin-banner-info {{ margin: 0 0 {T.SP_4}; padding: {T.SP_3} {T.SP_4}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_NETRAL_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-lipat-kecil {{ margin: 0 0 {T.SP_4}; }}
 .admin-lipat-kecil > summary {{ display: flex; align-items: center; min-height: {T.TARGET_SENTUH}; cursor: pointer; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.ADMIN_REDUP}; }}

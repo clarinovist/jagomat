@@ -56,7 +56,7 @@ def test_admin_http_kelas_terpisah_retry_dan_stale(server):
 
 def test_detail_siswa_punya_kartu_putar_tautan_orang_tua(server):
     token = _login(server, 'Admin-Profil', SANDI_ADMIN)
-    kode, isi, _ = _minta(server, '/admin?section=siswa&id=%d' % server.sid, cookie=token)
+    kode, isi, _ = _minta(server, '/admin?section=siswa&id=%d&tab=orang_tua' % server.sid, cookie=token)
     assert kode == 200 and "Tautan orang tua" in isi and "Putar tautan" in isi
     assert 'action="/admin/tautan-ortu/putar"' in isi
 

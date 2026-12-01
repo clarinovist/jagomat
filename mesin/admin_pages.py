@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 import admin_queries as Q
 import admin_labels as L
+import admin_pola
 from admin_antrean_pages import AntreanAdmin, SinyalNav, render_antrean
 from admin_ikon import ikon
 from admin_labels import LABEL_STATUS
@@ -104,8 +105,11 @@ LABEL_KATEGORI = {
 
 
 def _judul_section(section: str) -> Tuple[str, str]:
-    if section in ("keluarga", "siswa"):
-        return "Anak & orang tua", "Identitas anak, orang tua, kelas, dan status login."
+    if section == "keluarga":
+        return ("Anak & orang tua", "Akun dan tindakan akun orang tua lama.")
+    if section == "siswa":
+        return ("Anak & orang tua",
+                "Setiap anak dengan kontak orang tua, paket, dan gurunya. Orang tua tidak punya akun sendiri.")
     if section == "guru":
         return "Guru", "Guru yang bisa masuk ke aplikasi, lembaga tempatnya, dan tindakan akun."
     if section == "pemakaian":
@@ -407,23 +411,27 @@ def render_detail_keluarga(
     keluarga = data.keluarga
     siswa = data.siswa
     baris = "".join(
-        '<tr><td><a href="/admin?section=siswa&amp;id=%d">%s</a></td>'
-        '<td>%s</td><td data-angka>%d</td><td>%s</td></tr>'
+        '<tr><td data-l="Siswa"><a href="/admin?section=siswa&amp;id=%d">%s</a></td>'
+        '<td data-l="Kelas sekolah">%s</td><td data-l="Sesi" data-angka>%d</td>'
+        '<td data-l="Kondisi">%s</td></tr>'
         % (item.id, _e(item.nama), _e(label_kelas_sekolah(item.kelas_sekolah)), item.jumlah_sesi, _badge_status(item.status))
         for item in siswa.item
     ) or '<tr><td colspan="4" class="admin-kosong">Keluarga ini belum memiliki siswa.</td></tr>'
     if tindakan is None and keluarga.kategori == "orang_tua" and keluarga.id_akun:
         target = _e(keluarga.id_akun)
-        tindakan = (
-            '<p class="admin-aksi-baca">'
+        tindakan = admin_pola.zona_bahaya(
+            "Zona bahaya",
+            '<p class="admin-meta">Hanya akses login orang tua yang dihapus. Data siswa dan riwayat tetap '
+            'tersimpan; akun login murid tidak ikut dihapus.</p>'
+            '<div class="admin-aksi-baca">'
             '<a class="admin-tautan" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">Reset sandi</a>'
             '<a class="admin-tautan" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">Keluarkan perangkat</a>'
-            '<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">Tinjau penghapusan login</a></p>'
-            '<p class="admin-meta">Hanya akses login orang tua yang dihapus. Data siswa dan riwayat tetap tersimpan; akun login murid tidak ikut dihapus.</p>'
-            % (target, target, target)
+            '<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">Tinjau penghapusan login</a>'
+            '</div>' % (target, target, target),
         )
     return (
-        '<p class="admin-jejak"><a href="/admin?section=keluarga">← Kembali ke daftar keluarga</a></p>'
+        '<p class="admin-jejak"><a href="/admin?section=siswa&amp;filter=akun_lama">← Anak &amp; orang tua '
+        '· Akun lama</a></p>'
         '<section class="admin-kartu"><h2>Identitas keluarga</h2><dl class="admin-rincian">'
         '<dt>Alias akun</dt><dd>%s</dd><dt>ID generasi</dt><dd>%s</dd>'
         '<dt>Kategori</dt><dd>%s</dd><dt>Jumlah siswa</dt><dd>%d</dd>'
@@ -437,8 +445,10 @@ def render_detail_keluarga(
         )
         + (tindakan or '')
         + '<section class="admin-kartu"><h2>Siswa dalam keluarga</h2>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Siswa dalam keluarga"><table class="admin-tabel">'
-        '<thead><tr><th scope="col">Siswa</th><th scope="col">Kelas sekolah</th><th scope="col">Sesi</th><th scope="col">Kondisi</th></tr></thead>'
+        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Siswa dalam keluarga">'
+        '<table class="admin-tabel admin-tabel-kartu">'
+        '<thead><tr><th scope="col">Siswa</th><th scope="col">Kelas sekolah</th><th scope="col">Sesi</th>'
+        '<th scope="col">Kondisi</th></tr></thead>'
         '<tbody>%s</tbody></table></div>%s</section>'
         % (
             baris,

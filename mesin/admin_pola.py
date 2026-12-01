@@ -41,6 +41,14 @@ def kosong(judul: str, kalimat: str, aksi_html: str = "") -> str:
     )
 
 
+def galat(judul: str, kalimat: str) -> str:
+    """Kotak galat baca: menyebut apa yang gagal tanpa menyamar sebagai daftar kosong (role=alert)."""
+    return (
+        '<section class="admin-kartu admin-catatan" role="alert">'
+        '<h2>%s</h2><p>%s</p></section>' % (_e(judul), _e(kalimat))
+    )
+
+
 def chip(label: str, nada: str = "netral") -> str:
     """Chip status kecil; nada asing jatuh ke netral agar tidak menambah warna liar."""
     nada = nada if nada in NADA_CHIP else "netral"
