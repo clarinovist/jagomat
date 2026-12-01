@@ -43,9 +43,9 @@ def isi(kon, siswa, kini):
     return orang_tua_pages.halaman_isi(data, False).decode()
 
 
-def test_tanpa_langganan_kartu_kecil_latihan_harian_dengan_satu_tautan(kon):
+def test_tanpa_langganan_ajakan_tanpa_batas_digabung_ke_kartu_latihan_harian(kon):
     html = isi(kon, anak(kon), T0)
-    assert 'id="ortu-langganan"' in html and "Latihan Harian" in html
+    assert 'id="ortu-harian"' in html and 'id="ortu-langganan"' not in html
     assert html.count('href="/pembayaran?produk=langganan"') == 1
     assert ">Dapatkan latihan tanpa batas<" in html
     assert 'id="ortu-langganan-banner"' not in html
@@ -119,14 +119,16 @@ def test_data_tanpa_langganan_bawaan_none_untuk_pembuat_lama():
     assert halaman.kartu_orang_tua(None) == "" and halaman.banner_orang_tua(None, "A") == ""
 
 
-def test_halaman_orang_tua_http_memuat_kartu_hanya_saat_sakelar_hidup(hidup, monkeypatch):
+def test_halaman_orang_tua_http_memuat_ajakan_hanya_saat_sakelar_hidup(hidup, monkeypatch):
     monkeypatch.setenv("DAFTAR_AKUN_ANAK", "1")
     murid = buat_murid(hidup, "murid-a", "Anak Alfa")
     kode, html, _ = minta_mentah(hidup, "/murid/orang-tua", murid.akun)
-    assert kode == 200 and 'id="ortu-langganan"' in html and "Dapatkan latihan tanpa batas" in html
+    assert kode == 200 and 'id="ortu-harian"' in html and "Dapatkan latihan tanpa batas" in html
+    assert 'id="ortu-langganan"' not in html  # digabung ke kartu Latihan Harian (K4), bukan kartu kedua
     assert "6281234567890" not in html
     monkeypatch.delenv("LATIHAN_HARIAN")
-    assert 'id="ortu-langganan"' not in minta_mentah(hidup, "/murid/orang-tua", murid.akun)[1]
+    mati = minta_mentah(hidup, "/murid/orang-tua", murid.akun)[1]
+    assert 'id="ortu-langganan"' not in mati and "Dapatkan latihan tanpa batas" not in mati
 
 
 # --- F3: kartu enam keadaan (murni render, tanpa DB) ----------------------------------------------
