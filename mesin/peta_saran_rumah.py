@@ -22,8 +22,7 @@ SARAN_PER_MATERI = {
     "Pecahan": "Bagi roti jadi 2, lalu 4. Tanya anak: setengah sama dengan berapa potong?",
     "Data & diagram": "Ajak anak mencatat hal sederhana di rumah, misalnya buah kesukaan keluarga, lalu menghitung jumlah tiap jenisnya.",
     "Geometri": "Ajak anak mencari persegi, segitiga, dan persegi panjang di sekitar rumah, lalu menyebut jumlah sisinya.",
-    # Kelas 1 (materi operasi). DRAF Claude 30 Nov 2026, menunggu persetujuan Pemilik bersama contoh soal kelas 1;
-    # baru tampil setelah BLUEPRINT[1] diisi.
+    # Teks bawaan materi operasi; laporan kelas 1 blueprint memakai `_SARAN_KELAS_1`.
     "Penjumlahan & pengurangan": "Main tambah-kurang dengan kelereng atau sendok: tambah atau ambil beberapa, lalu minta anak menyebut hasilnya dan cara menghitungnya.",
 }
 # Teks khusus kelas untuk materi blueprint (keputusan Pemilik 29 Nov 2026 lewat jawaban Jev: buat versi kelas 5;
@@ -40,7 +39,22 @@ _SARAN_KELAS_6 = {
     "Pengukuran": "Saat bepergian, lihat jarak di peta ponsel dan catat lama perjalanannya, lalu ajak anak menghitung kecepatan rata-ratanya.",
     "Geometri": "Ajak anak mengukur jari-jari piring atau tutup panci, lalu menghitung kelilingnya dengan π = 22/7 dan mencocokkannya dengan tali.",
 }
-SARAN_PER_KELAS = {5: _SARAN_KELAS_5, 6: _SARAN_KELAS_6}
+# Kelas 1–2: teks disetujui Pemilik 1 Des 2026 (K1, draf LPV-1). Kunci mengikuti materi `cek_materi.BLUEPRINT[1/2]`.
+_SARAN_KELAS_1 = {
+    "Bilangan dasar": "Ajak anak menghitung sendok atau mainan sampai 20, lalu minta ia menunjukkan mana yang lebih banyak.",
+    "Penjumlahan & pengurangan": "Main tambah-kurang dengan kelereng sampai 20: tambah beberapa, ambil beberapa, lalu minta anak menyebut hasilnya.",
+    "Pengukuran": "Ajak anak membandingkan panjang dua benda dengan jengkal atau tali, lalu menyebut mana yang lebih panjang.",
+    "Data & diagram": "Ajak anak mengelompokkan mainan berdasarkan warna, lalu menghitung jumlah tiap kelompok.",
+    "Geometri": "Ajak anak mencari benda berbentuk persegi, segitiga, dan lingkaran di sekitar rumah.",
+}
+_SARAN_KELAS_2 = {
+    "Bilangan dasar": "Ajak anak membaca dan membandingkan angka sampai 100, lalu menyusunnya dari yang terkecil.",
+    "Pecahan": "Bagi roti atau buah menjadi 2 dan 4 bagian; tanya anak setengah dan seperempat itu berapa bagian.",
+    "Pengukuran": "Ajak anak membaca jam analog dan mencatat lama kegiatan sederhana, misalnya dari makan sampai mandi.",
+    "Data & diagram": "Ajak anak mencatat banyak anggota keluarga atau buah, lalu menggambarnya sebagai turus atau diagram.",
+    "Geometri": "Ajak anak menyusun bangun dari kertas atau balok, lalu menyebut bentuk yang terbentuk.",
+}
+SARAN_PER_KELAS = {1: _SARAN_KELAS_1, 2: _SARAN_KELAS_2, 5: _SARAN_KELAS_5, 6: _SARAN_KELAS_6}
 # Teks khusus kelas hanya untuk laporan cek blueprint (20 soal); laporan cek 15 soal lama tetap teks bawaan.
 JUMLAH_SOAL_BLUEPRINT = 20
 SARAN_DILEWATI = "Ajak anak kembali ke soal yang tadi dilewati, lalu biarkan ia mencoba meski belum yakin jawabannya."

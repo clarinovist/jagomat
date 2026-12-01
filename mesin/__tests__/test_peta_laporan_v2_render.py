@@ -317,6 +317,21 @@ def test_saran_khusus_kelas_menggantikan_teks_mockup_hanya_untuk_kelasnya():
     assert saran.pilih_saran(["Berhitung"], dilewati=0, kelas=5) == [saran.SARAN_PER_MATERI["Berhitung"]]
 
 
+def test_saran_kelas_1_dan_2_mencakup_materi_blueprintnya_dan_dipakai_laporan_kelasnya():
+    import cek_materi
+    for kelas in (1, 2):
+        tabel = saran.SARAN_PER_KELAS[kelas]
+        materi = {cek_materi.NAMA_MATERI[m] for m in cek_materi.urutan_materi(kelas)}
+        assert set(tabel) == materi
+        perlu = sorted(materi)[:2]
+        assert saran.pilih_saran(perlu, dilewati=0, kelas=kelas) == [tabel[m] for m in perlu]
+    assert "sampai 20" in saran.SARAN_PER_KELAS[1]["Bilangan dasar"]
+    assert "jam analog" in saran.SARAN_PER_KELAS[2]["Pengukuran"]
+    assert saran.SARAN_PER_KELAS[1]["Pengukuran"] != saran.SARAN_PER_MATERI["Pengukuran"]
+    # Laporan cek 15 soal lama untuk kelas 1–2 tetap teks bawaan.
+    assert saran.kelas_saran({"kelas": 1, "jumlah_soal": 15}) is None
+
+
 def test_daftar_teks_templat_memuat_semua_saran_dan_bebas_kata_terlarang():
     per_kelas = tuple(t for tabel in saran.SARAN_PER_KELAS.values() for t in tabel.values())
     assert saran.DAFTAR_TEKS_TEMPLAT == (*saran.SARAN_PER_MATERI.values(), *per_kelas, saran.SARAN_DILEWATI)
