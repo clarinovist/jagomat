@@ -37,7 +37,7 @@ COPY_TEMPLAT = ("Ubah teks pesan per momen. Wajib memuat {nama} (nama anak) dan 
                 "pertemuan (catatan les). Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan.")
 COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} dan {url}, penanda lain hanya {ke}. "
                       "Tidak ada yang diubah.")
-SECTION = "kelas_belajar"
+SECTION = "pesan_wa"
 JUDUL = "Pesan WhatsApp"
 SUBJUDUL = "Pesan siap kirim untuk orang tua. Buka WhatsApp, kirim, lalu tandai terkirim."
 COPY_PETUNJUK = ("Daftar ini disusun otomatis dari pendaftaran, catatan les, tagihan, dan paket selesai "

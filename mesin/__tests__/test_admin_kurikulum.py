@@ -60,11 +60,11 @@ def test_cek_topik_memuat_bar_tab_dengan_topik_cek_aktif(server):
     assert '<a class="admin-tab" href="%s">Detail CP</a>' % RUTE in isi
 
 
-def test_menu_menyorot_topik_cek_dan_jumlah_butir_tetap(server):
+def test_menu_menyorot_butir_kurikulum(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
     menu = POLA_NAV.search(_minta(server, RUTE, cookie=token)[1]).group(1)
-    assert '<a href="/admin/cek-topik" aria-current="page">' in menu
-    assert "/admin/kurikulum" not in menu
+    assert '<a href="/admin/kurikulum" aria-current="page">' in menu
+    assert '<a href="/admin/cek-topik" aria-current="page">' not in menu
 
 
 def test_setiap_grup_katalog_tepat_sekali_di_bagian_topik():

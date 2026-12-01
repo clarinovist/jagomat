@@ -21,7 +21,8 @@ def test_admin_panel_terbuka_dan_privat(server,section):
     assert code==200
     assert 'aria-current="page"' in body and 'Panel Pengelola' in body
     assert headers['Cache-Control']=='no-store' and headers['Referrer-Policy']=='no-referrer'
-    assert '/admin?section=kpi' in body
+    assert 'Hari ini' in body and 'href="/admin/pesanan"' in body
+    assert '/admin?section=kpi' not in body  # KPI keluar dari menu (plan 20 Nov)
 
 
 @pytest.mark.parametrize('section',['langganan','perhatian','operasional','kpi'])

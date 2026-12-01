@@ -667,6 +667,27 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .riset-matriks q {{ display: block; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .riset-grid-ringkas {{ display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: {T.SP_4}; }}
 .sensor-tabel {{ min-width: 50rem; }}
+/* Pola bersama P0: zona bahaya, keadaan kosong, chip status, dan tabel kartu di HP. */
+.admin-zona-bahaya {{ border: 1px solid {T.ADMIN_BAHAYA_BORDER}; background: {T.ADMIN_BAHAYA_LATAR}; }}
+.admin-zona-bahaya h2 {{ margin-top: 0; color: {T.ADMIN_BAHAYA_TEKS}; }}
+.admin-kosong-langkah {{ border-style: dashed; }}
+.admin-kosong-langkah h2 {{ margin: 0; }}
+.admin-chip {{ display: inline-flex; align-items: center; padding: 2px {T.SP_3}; border-radius: {T.RADIUS_PIL}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.admin-chip-netral {{ color: {T.ADMIN_NETRAL_TEKS}; background: {T.ADMIN_NETRAL_LATAR}; }}
+.admin-chip-baik {{ color: {T.ADMIN_BAIK_TEKS}; background: {T.ADMIN_BAIK_LATAR}; }}
+.admin-chip-perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; background: {T.ADMIN_PERHATIAN_LATAR}; }}
+.admin-chip-bahaya {{ color: {T.ADMIN_BAHAYA_TEKS}; background: {T.ADMIN_BAHAYA_LATAR}; }}
+.admin-tabel.admin-tabel-kartu {{ min-width: 0; }}
+@media (max-width: 40rem) {{
+  .admin-tabel.admin-tabel-kartu thead {{ display: none; }}
+  .admin-tabel.admin-tabel-kartu, .admin-tabel.admin-tabel-kartu tbody, .admin-tabel.admin-tabel-kartu tr, .admin-tabel.admin-tabel-kartu td {{ display: block; width: 100%; }}
+  .admin-tabel.admin-tabel-kartu tbody tr {{ margin-bottom: {T.SP_3}; padding: {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; }}
+  .admin-tabel.admin-tabel-kartu tbody tr:hover {{ background: {T.ADMIN_PERMUKAAN}; }}
+  .admin-tabel.admin-tabel-kartu td {{ padding: {T.SP_2} 0; border: 0; }}
+  .admin-tabel.admin-tabel-kartu td::before {{ content: attr(data-l); display: block; margin-bottom: {T.SP_1}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+  .admin-tabel.admin-tabel-kartu td[data-l=""]::before {{ content: none; }}
+  .admin-tabel.admin-tabel-kartu td[data-angka] {{ text-align: left; }}
+}}
 @media (max-width: 70rem) {{
   .admin-utama {{ padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}
   .admin-grid-stat {{ grid-template-columns: repeat(2,minmax(0,1fr)); }}

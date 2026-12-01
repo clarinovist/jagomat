@@ -96,10 +96,10 @@ def test_non_admin_404_identik_rute_tak_dikenal_sakelar_mati_atau_hidup(kmati, k
             assert minta_mentah(kidup, aksi, akun, {"x": "1"})[:2] == asing, (aksi, akun)
 
 
-def test_menu_admin_memuat_butir_paket_belajar(kidup):
+def test_menu_admin_memuat_butir_kelompok_mini(kidup):
     cookie = login_admin(kidup)
     kode, isi, _ = minta_admin(kidup, DAFTAR, cookie)
-    assert kode == 200 and 'href="/admin/kelas"' in isi and 'aria-current="page"' in isi and "Paket belajar" in isi
+    assert kode == 200 and 'href="/admin/kelas"' in isi and 'aria-current="page"' in isi and "Kelompok Mini" in isi
 
 
 # --- antrean, detail, pratinjau --------------------------------------------------------------------

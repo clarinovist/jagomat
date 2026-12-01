@@ -41,7 +41,7 @@ import pesanan_alur as alur
 from pesanan_transfer_pages import waktu_wib
 
 _log = logging.getLogger(__name__)
-SEKSI = "kelas_belajar"
+SEKSI = "ketersediaan"
 AKSI_PUTUS = "izin_putus"
 AKSI_PENGGANTI = "izin_pengganti"
 AKSI_ULANG = "izin_jadwal_ulang"

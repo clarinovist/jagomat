@@ -28,25 +28,32 @@ from templates import LEVEL_TINGKAT
 
 
 SECTION = (
-    ("ringkasan", "Ringkasan", "/admin"),
+    ("ringkasan", "Hari ini", "/admin"),
     ("perhatian", "Perlu ditangani", "/admin?section=perhatian"),
     ("pembayaran", "Semua pembayaran", "/admin/pembayaran"),
-    ("pesanan", "Pesanan & transfer", "/admin/pesanan"),
+    ("pesanan", "Kotak masuk", "/admin/pesanan"),
+    ("harga", "Harga & rekening", "/admin/harga"),
     ("rekening", "Rekening transfer", "/admin/sakelar#rekening"),
     ("langganan_harian", "Langganan Harian", "/admin/langganan"),
     ("kelas_belajar", "Paket belajar", "/admin/kelas"),
+    ("kelompok_mini", "Kelompok Mini", "/admin/kelas"),
+    ("penempatan", "Penempatan & peserta", "/admin/kelas/penempatan-murid"),
     ("jadwal_private", "Jadwal Private", "/admin/kelas/private"),
+    ("ketersediaan", "Ketersediaan guru", "/admin/jadwal/kapasitas"),
+    ("pesan_wa", "Pesan WhatsApp", "/admin/kelas/pesan-wa"),
     ("cek-topik", "Topik Cek Kemampuan", "/admin/cek-topik"),
-    ("kurikulum", "Peta kurikulum", "/admin/kurikulum"),
+    ("kurikulum", "Kurikulum", "/admin/kurikulum"),
+    ("templat", "Templat pesan", "/admin/kelas/pesan-wa#templat-pesan"),
     ("keluarga", "Keluarga", "/admin?section=keluarga"),
-    ("guru", "Akun guru", "/admin?section=guru"),
-    ("siswa", "Siswa", "/admin?section=siswa"),
-    ("lembaga", "Lembaga les", "/admin/lembaga"),
+    ("guru", "Guru", "/admin?section=guru"),
+    ("siswa", "Anak & orang tua", "/admin?section=siswa"),
+    ("lembaga", "Lembaga", "/admin/lembaga"),
     ("pemakaian", "Guru & pemakaian", "/admin/pemakaian"),
-    ("profil_guru", "Profil guru peninjau", "/admin/profil-guru"),
+    ("profil_guru", "Profil guru publik", "/admin/profil-guru"),
     ("riset", "Riset konsumen", "/admin/riset"),
     ("operasional", "Pengaturan layanan", "/admin/sakelar"),
     ("sakelar", "Sakelar fitur", "/admin/sakelar"),
+    ("aturan_les", "Aturan les", "/admin/kelas/pengaturan-les"),
     ("riwayat", "Riwayat admin", "/admin?section=riwayat"),
     ("pendaftaran", "Pendaftaran mandiri", "/admin/sakelar#pendaftaran"),
     ("langganan", "Langganan lama", "/admin?section=langganan"),
@@ -54,19 +61,29 @@ SECTION = (
     ("ai", "AI", "/admin/ai"),
 )
 GRUP_LAINNYA = "Lainnya"
-# "Riset konsumen" SEMENTARA di grup Pengguna selama masa wawancara mulai 23 Nov 2026
-# (plan redesign-admin E4); setelah masa itu pindahkan ke GRUP_LAINNYA.
+# Grup pertama sengaja tanpa judul: butir "Hari ini" tampil sebagai menu utama.
 GRUP_SECTION = (
-    ("Pusat kendali", ("ringkasan",)),
-    ("Penjualan", ("pesanan", "langganan_harian", "kelas_belajar", "jadwal_private", "rekening", "cek-topik")),
-    ("Pengguna", ("keluarga", "siswa", "lembaga", "pemakaian", "riset")),
-    ("Sistem", ("operasional", "riwayat")),
-    (GRUP_LAINNYA, ("langganan", "kpi", "ai")),
+    ("", ("ringkasan",)),
+    ("Pembayaran", ("pesanan", "harga")),
+    ("Kelas & jadwal", ("penempatan", "kelompok_mini", "jadwal_private", "ketersediaan", "pesan_wa")),
+    ("Orang", ("siswa", "guru", "lembaga")),
+    ("Konten", ("kurikulum", "cek-topik", "templat", "profil_guru")),
+    ("Sistem", ("sakelar", "aturan_les", "riwayat")),
+    (GRUP_LAINNYA, ("riset", "langganan")),
 )
 # Id section yang valid tetapi tidak punya butir menu sendiri: menyorot butir menu induknya.
 MENU_INDUK = {
-    "perhatian": "ringkasan", "profil_guru": "pemakaian", "sakelar": "operasional", "kurikulum": "cek-topik",
-    "pendaftaran": "operasional", "pembayaran": "pesanan", "guru": "pemakaian",
+    "perhatian": "ringkasan",      # digabung ke Hari ini (F1)
+    "pembayaran": "pesanan",       # semua pembayaran jadi bagian Kotak masuk (F2)
+    "langganan_harian": "pesanan",  # antrean bukti latihan harian masuk Kotak masuk (F2)
+    "rekening": "harga",           # rekening pindah ke Harga & rekening (F9)
+    "kelas_belajar": "kelompok_mini",
+    "keluarga": "siswa",           # Anak & orang tua (F4)
+    "pemakaian": "guru",           # pemakaian jadi bagian Guru (F5/F12)
+    "operasional": "sakelar",
+    "pendaftaran": "sakelar",
+    "kpi": "ringkasan",
+    "ai": "sakelar",
 }
 # Fitur yang dijadwalkan mati (docs/plan/2026-11-20-matikan-kpi-dan-ai.md): diberi tanda kecil di menu.
 SECTION_AKAN_DIMATIKAN = frozenset(("kpi", "ai"))
@@ -87,12 +104,12 @@ LABEL_KATEGORI = {
 
 
 def _judul_section(section: str) -> Tuple[str, str]:
-    if section == "keluarga":
-        return "Keluarga", "Daftar akun orang tua dan kepemilikan siswa."
+    if section in ("keluarga", "siswa"):
+        return "Anak & orang tua", "Identitas anak, orang tua, kelas, dan status login."
     if section == "guru":
-        return "Akun guru", "Guru yang bisa masuk ke aplikasi, lembaga tempatnya, dan tindakan akun."
-    if section == "siswa":
-        return "Siswa", "Identitas administratif, kelas, keluarga, dan status login."
+        return "Guru", "Guru yang bisa masuk ke aplikasi, lembaga tempatnya, dan tindakan akun."
+    if section == "pemakaian":
+        return "Guru", "Pemakaian guru dan tindakan akun."
     if section == "pendaftaran":
         return "Pendaftaran", "Status pengaturan pendaftaran mandiri."
     if section == "riwayat":
@@ -100,8 +117,17 @@ def _judul_section(section: str) -> Tuple[str, str]:
     if section == "riset":
         return "Riset konsumen", "Data wawancara eksploratif anonim untuk keputusan produk."
     judul, subjudul = {
-        'ringkasan': ('Ringkasan', L.hari_ini()),
+        'ringkasan': ('Hari ini', L.hari_ini()),
         'perhatian': ('Perlu ditangani', 'Periksa hasil operasi yang memerlukan keputusan.'),
+        'pesanan': ('Kotak masuk', 'Antrean pembayaran yang perlu diperiksa.'),
+        'harga': ('Harga & rekening', 'Harga produk dan rekening transfer.'),
+        'penempatan': ('Penempatan & peserta', 'Cari murid, tangani yang perlu admin, dan lihat penempatan.'),
+        'kelompok_mini': ('Kelompok Mini', 'Kelompok Mini beserta pertemuannya.'),
+        'ketersediaan': ('Ketersediaan guru', 'Jadwal tetap dan peta kapasitas guru.'),
+        'pesan_wa': ('Pesan WhatsApp', 'Antrean pesan yang siap dikirim.'),
+        'templat': ('Templat pesan', 'Templat pesan WhatsApp.'),
+        'aturan_les': ('Aturan les', 'Angka aturan dan pengaturan les.'),
+        'sakelar': ('Sakelar fitur', 'Sakelar fitur dan kesiapan layanan.'),
         'langganan': ('Langganan lama', 'Model berlangganan lama. Akan jadi baca-saja lalu pensiun setelah langganan aktif terakhir habis.'),
         'operasional': ('Pengaturan layanan', 'Sakelar fitur, rekening transfer, dan kesiapan layanan di satu tempat.'),
         'kpi': ('KPI uji coba', 'Angka agregat untuk memahami penggunaan, bukan menilai anak.'),
@@ -110,20 +136,32 @@ def _judul_section(section: str) -> Tuple[str, str]:
     return judul, subjudul
 
 
+def _badge_satuan(jumlah: int, keterangan: str) -> str:
+    return ('<span class="admin-nav-badge">%d<span class="admin-sr"> %s</span></span>'
+            % (jumlah, keterangan))
+
+
 def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
+    """Lencana per butir menu. Angka antrean pembayaran belum disatukan (itu tugas F1)."""
     if sinyal is None:
         return ""
     if sid == "ringkasan" and sinyal.total:
         return ('<span class="admin-nav-badge">%d<span class="admin-sr"> hal menunggu keputusan</span></span>'
                 % sinyal.total)
-    jumlah_menunggu = {"pesanan": sinyal.transfer_menunggu, "langganan_harian": sinyal.harian_menunggu,
-                       "kelas_belajar": sinyal.kelas_menunggu, "jadwal_private": sinyal.private_menunggu}.get(sid, 0)
-    if jumlah_menunggu:
-        keterangan = ("pengajuan jadwal Private menunggu" if sid == "jadwal_private"
-                      else "transfer menunggu verifikasi")
-        return ('<span class="admin-nav-badge">%d<span class="admin-sr"> %s</span></span>'
-                % (jumlah_menunggu, keterangan))
-    if sid == "operasional" and sinyal.operasional_perhatian:
+    pasangan = []
+    if sid == "pesanan":
+        pasangan.append((sinyal.transfer_menunggu, "transfer menunggu verifikasi"))
+        pasangan.append((sinyal.harian_menunggu, "transfer menunggu verifikasi"))
+    elif sid == "langganan_harian":
+        pasangan.append((sinyal.harian_menunggu, "transfer menunggu verifikasi"))
+    elif sid in ("kelompok_mini", "kelas_belajar"):
+        pasangan.append((sinyal.kelas_menunggu, "bukti Paket Belajar menunggu verifikasi"))
+    elif sid == "jadwal_private":
+        pasangan.append((sinyal.private_menunggu, "pengajuan jadwal Private menunggu"))
+    lencana = "".join(_badge_satuan(jumlah, keterangan) for jumlah, keterangan in pasangan if jumlah)
+    if lencana:
+        return lencana
+    if sid in ("sakelar", "operasional") and sinyal.operasional_perhatian:
         return '<span class="admin-nav-titik" role="img" aria-label="Perlu perhatian"></span>'
     return ""
 
@@ -138,7 +176,7 @@ def _tautan_nav(sid: str, label: str, jalur: str, aktif: bool, sinyal: Optional[
 
 def _grup_nav(label_grup: str, tautan: str, jumlah: int, terbuka: bool) -> str:
     """Satu grup menu: butir utama tanpa judul, grup biasa berjudul, Lainnya terlipat (native)."""
-    if label_grup == "Pusat kendali":
+    if not label_grup:
         return ('<li class="admin-nav-utama"><ul class="admin-nav-pilihan" '
                 'aria-label="Menu utama">%s</ul></li>' % tautan)
     if label_grup == GRUP_LAINNYA:

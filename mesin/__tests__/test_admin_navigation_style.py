@@ -31,8 +31,9 @@ def test_menu_dua_permukaan_satu_aktif_dan_lainnya_terlipat_kecuali_aktif(sectio
         assert nav.count('<details') == 1
         assert nav.count('aria-current="page"') == 1
         assert {href for href in re.findall(r'href="([^"]+)"', nav)} == {jalur[sid] for sid in BUTIR_MENU}
-        for label in ('Penjualan', 'Pengguna', 'Sistem'):
+        for label in ('Pembayaran', 'Kelas &amp; jadwal', 'Orang', 'Konten', 'Sistem'):
             assert '<p class="admin-nav-label">%s</p>' % label in nav
+        assert '<li class="admin-nav-utama">' in nav  # Hari ini tanpa judul grup
         assert ('<details open>' in nav) == (aktif in LAINNYA)
     assert html.count('Tampilan privat · Data operasional') == 1
     assert '<script' not in html

@@ -137,8 +137,8 @@ def test_status_flag_materi_dasar_mengikuti(server, monkeypatch, aktif):
     assert ui.LABEL_AKTIF in _ringkasan(isi, 3) and ui.LABEL_BELUM_TERSEDIA not in _kartu_kelas(isi, 3)
 
 
-def test_menu_memuat_entri_di_grup_layanan(server):
+def test_menu_memuat_entri_di_grup_konten(server):
     assert ("cek-topik", "Topik Cek Kemampuan", "/admin/cek-topik") in admin_pages.SECTION
-    assert "cek-topik" in dict(admin_pages.GRUP_SECTION)["Penjualan"]
+    assert "cek-topik" in dict(admin_pages.GRUP_SECTION)["Konten"]
     token = _login(server, "Admin-C", SANDI_ADMIN)
     assert 'href="/admin/cek-topik"' in _minta(server, "/admin", cookie=token)[1]

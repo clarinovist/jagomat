@@ -225,17 +225,18 @@ def test_registry_seed_env_memetakan_semua_nama_ke_bool_dan_env_tak_sah_jadi_fal
                     "OSN_BILANGAN_SEKOLAH": False, "OSN_MATEMATIKA_AWAL": False, "OSN_MATERI_DASAR": False}
 
 
-def test_navigasi_admin_memuat_pengaturan_layanan_di_grup_sistem():
+def test_navigasi_admin_memuat_sakelar_fitur_di_grup_sistem():
     import admin_pages
     assert ("operasional", "Pengaturan layanan", "/admin/sakelar") in admin_pages.SECTION
     assert ("sakelar", "Sakelar fitur", "/admin/sakelar") in admin_pages.SECTION
-    assert "operasional" in dict(admin_pages.GRUP_SECTION)["Sistem"]
+    assert "sakelar" in dict(admin_pages.GRUP_SECTION)["Sistem"]
+    assert "operasional" not in [sid for _g, daftar in admin_pages.GRUP_SECTION for sid in daftar]
     assert "sakelar" in admin_pages.SECTION_LOKAL
-    # Id lama "sakelar" tetap sah dan menyorot butir Pengaturan layanan (satu butir untuk dua halaman lama).
+    # Id lama "operasional" tetap sah dan menyorot butir Sakelar fitur.
     for section in ("sakelar", "operasional"):
         isi = admin_pages.halaman_admin(section, "", pengguna="Pengelola").decode()
         assert isi.count('<a href="/admin/sakelar" aria-current="page">') == 2  # desktop + seluler
-        assert '<strong>Pengaturan layanan</strong>' in isi
+        assert '<strong>Sakelar fitur</strong>' in isi
 
 
 def test_registry_info_lengkap_dan_nama_asing_ditolak():

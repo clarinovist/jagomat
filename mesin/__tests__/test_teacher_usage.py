@@ -134,7 +134,7 @@ def test_halaman_admin_menampilkan_guru_tanpa_nama_anak(data):
     assert "Waktu persiapan belum bisa diukur." in isi
     assert "perkiraan" in isi and "<script" not in isi
     assert header["Cache-Control"] == "no-store"
-    assert 'href="/admin/pemakaian"' in _minta(data, "/admin", cookie=token)[1]
+    assert 'href="/admin?section=guru"' in _minta(data, "/admin", cookie=token)[1]
 
 
 def test_halaman_tertutup_untuk_selain_admin_sama_dengan_404_admin_lain(data):

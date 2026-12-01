@@ -58,14 +58,14 @@ def admin(server):  # noqa: F811
 
 # --- navigasi, status penyimpanan ----------------------------------------------
 
-def test_nav_admin_profil_guru_satu_butir_dengan_pemakaian_dan_tab(server, admin):
+def test_nav_admin_profil_guru_butir_sendiri_dan_tab_tetap(server, admin):
     body = _minta(server, "/admin", cookie=admin)[1]
     nav = body.split('<nav class="admin-nav admin-menu"', 1)[1].split("</nav>", 1)[0]
-    assert 'href="/admin/pemakaian"' in nav and "Guru &amp; pemakaian" in nav
-    assert 'href="/admin/profil-guru"' not in nav  # tidak lagi butir menu sendiri
+    assert 'href="/admin?section=guru"' in nav and "Guru" in nav
+    assert 'href="/admin/profil-guru"' in nav and "Profil guru publik" in nav
     halaman = _minta(server, RUTE, cookie=admin)[1]
     menu = halaman.split('<nav class="admin-nav admin-menu"', 1)[1].split("</nav>", 1)[0]
-    assert '<a href="/admin/pemakaian" aria-current="page">' in menu  # butir menu aktif di halaman profil
+    assert '<a href="/admin/profil-guru" aria-current="page">' in menu
     assert '<a class="admin-tab" href="/admin/profil-guru" aria-current="page">Profil guru peninjau</a>' in halaman
     assert '<a class="admin-tab" href="/admin/pemakaian">Pemakaian</a>' in halaman
 

@@ -25,7 +25,7 @@ from pesanan_transfer_http_kit import NOMOR, minta_mentah, server, tertutup, tra
 PENGATURAN = "/admin/sakelar"
 REKENING = "/admin/pesanan/rekening"
 POLA_NAV = re.compile(r'<nav class="admin-nav admin-menu"[^>]*>(.*?)</nav>', re.S)
-BATAS_BUTIR_INTI = 14  # 12 + "Paket belajar" (24 Nov 2026) + "Jadwal Private" (1 Des 2026)
+BATAS_BUTIR_INTI = 18  # menu P0: 1 Hari ini + 2 Pembayaran + 5 Kelas & jadwal + 3 Orang + 4 Konten + 3 Sistem
 
 # Rute admin yang lama dan baru: (jalur, status langsung). 303 diikuti sekali dan harus berakhir 200.
 RUTE_ADMIN = (
@@ -112,7 +112,7 @@ def test_post_ke_rute_operasional_lama_tidak_dialihkan(transfer, admin):
 
 # --- menu ------------------------------------------------------------------------------
 
-def test_menu_inti_tidak_lebih_dari_empat_belas_butir_di_luar_lainnya():
+def test_menu_inti_sesuai_mockup_di_luar_lainnya():
     inti = [sid for grup, daftar in admin_pages.GRUP_SECTION if grup != admin_pages.GRUP_LAINNYA for sid in daftar]
     assert len(inti) <= BATAS_BUTIR_INTI
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola").decode()
@@ -121,17 +121,18 @@ def test_menu_inti_tidak_lebih_dari_empat_belas_butir_di_luar_lainnya():
     assert di_luar_lainnya.count("<a href=") == len(inti)
 
 
-def test_grup_lainnya_berisi_tiga_butir_dan_dua_bertanda_akan_dimatikan():
-    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("langganan", "kpi", "ai")
+def test_grup_lainnya_berisi_dua_butir_tanpa_kpi_dan_ai():
+    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("riset", "langganan")
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola").decode()
     lainnya = _menu(html).split('<li class="admin-nav-grup admin-nav-lainnya">', 1)[1]
-    assert lainnya.count('<span class="admin-nav-tanda">akan dimatikan</span>') == 2
-    assert "<summary" in lainnya and "Lainnya (3)" in lainnya
+    assert lainnya.count('<span class="admin-nav-tanda">akan dimatikan</span>') == 0
+    assert "<summary" in lainnya and "Lainnya (2)" in lainnya
+    assert "KPI" not in lainnya and ">AI<" not in lainnya
 
 
 @pytest.mark.parametrize("section,terbuka", [
     ("ringkasan", False), ("keluarga", False), ("operasional", False), ("pemakaian", False),
-    ("pendaftaran", False), ("langganan", True), ("kpi", True), ("ai", True),
+    ("pendaftaran", False), ("langganan", True), ("riset", True), ("kpi", False), ("ai", False),
 ])
 def test_lainnya_terlipat_dan_terbuka_otomatis_bila_section_aktif_di_dalamnya(section, terbuka):
     html = admin_pages.halaman_admin(section, "", pengguna="Pengelola").decode()
@@ -140,28 +141,27 @@ def test_lainnya_terlipat_dan_terbuka_otomatis_bila_section_aktif_di_dalamnya(se
         assert nav.count("<details>") == (0 if terbuka else 1)
 
 
-def test_riset_konsumen_sementara_di_grup_pengguna():
-    # Sementara selama wawancara mulai 23 Nov 2026 (plan redesign-admin E4): pindah ke Lainnya sesudahnya.
-    assert "riset" in dict(admin_pages.GRUP_SECTION)["Pengguna"]
-    assert "riset" not in dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA]
+def test_riset_konsumen_di_grup_lainnya():
+    assert "riset" in dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA]
+    assert "riset" not in dict(admin_pages.GRUP_SECTION)["Konten"]
 
 
-def test_titik_perhatian_menempel_di_pengaturan_layanan_bukan_butir_lain():
+def test_titik_perhatian_menempel_di_sakelar_fitur_bukan_butir_lain():
     from admin_antrean_pages import SinyalNav
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola",
                                      sinyal=SinyalNav(total=1, operasional_perhatian=True)).decode()
     menu = _menu(html)
     butir = re.search(r'<li><a href="/admin/sakelar">.*?</a></li>', menu, re.S).group(0)
-    assert "Pengaturan layanan" in butir and 'aria-label="Perlu perhatian"' in butir
+    assert "Sakelar fitur" in butir and 'aria-label="Perlu perhatian"' in butir
     assert menu.count('aria-label="Perlu perhatian"') == 1
 
 
-def test_badge_transfer_menunggu_menempel_di_pesanan_dan_transfer():
+def test_badge_transfer_menunggu_menempel_di_kotak_masuk():
     from admin_antrean_pages import SinyalNav
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola",
                                      sinyal=SinyalNav(total=2, transfer_menunggu=2)).decode()
     butir = re.search(r'<li><a href="/admin/pesanan">.*?</a></li>', _menu(html), re.S).group(0)
-    assert "Pesanan &amp; transfer" in butir and "2<span" in butir
+    assert "Kotak masuk" in butir and "2<span" in butir
 
 
 def test_butir_jadwal_private_di_penjualan_dengan_penanda_jumlah():
@@ -175,21 +175,21 @@ def test_butir_jadwal_private_di_penjualan_dengan_penanda_jumlah():
     assert menu.index('href="/admin/kelas"') < menu.index('href="/admin/kelas/private"')
 
 
-def test_butir_rekening_menaut_ke_anchor_pengaturan_dan_aktif_di_halaman_ubah_rekening(transfer, admin):
+def test_id_lama_rekening_menyorot_butir_harga_dan_rekening(transfer, admin):
     butir = admin_pages.halaman_admin("ringkasan", "", pengguna="P").decode()
-    assert 'href="/admin/sakelar#rekening"' in _menu(butir)
+    assert 'href="/admin/harga"' in _menu(butir)
     halaman = minta_admin(transfer, REKENING, admin)[1]
-    assert '<a href="/admin/sakelar#rekening" aria-current="page">' in _menu(halaman)
+    assert '<a href="/admin/harga" aria-current="page">' in _menu(halaman)
 
 
 # --- tab Guru & pemakaian ---------------------------------------------------------------
 
-@pytest.mark.parametrize("jalur,tab_aktif,tab_lain", [
-    ("/admin/pemakaian", "/admin/pemakaian", "/admin/profil-guru"),
-    ("/admin/profil-guru", "/admin/profil-guru", "/admin/pemakaian"),
-    ("/admin?section=guru", "/admin?section=guru", "/admin/pemakaian"),
+@pytest.mark.parametrize("jalur,tab_aktif,tab_lain,menu_aktif", [
+    ("/admin/pemakaian", "/admin/pemakaian", "/admin/profil-guru", "/admin?section=guru"),
+    ("/admin/profil-guru", "/admin/profil-guru", "/admin/pemakaian", "/admin/profil-guru"),
+    ("/admin?section=guru", "/admin?section=guru", "/admin/pemakaian", "/admin?section=guru"),
 ])
-def test_tab_guru_dan_pemakaian_di_kedua_halaman_dengan_butir_menu_aktif(transfer, admin, jalur, tab_aktif, tab_lain):
+def test_tab_guru_dan_pemakaian_di_kedua_halaman_dengan_butir_menu_aktif(transfer, admin, jalur, tab_aktif, tab_lain, menu_aktif):
     isi = minta_admin(transfer, jalur, admin)[1]
     utama = _utama(isi)
     assert utama.count('class="admin-tab-baris"') == 1
@@ -197,7 +197,7 @@ def test_tab_guru_dan_pemakaian_di_kedua_halaman_dengan_butir_menu_aktif(transfe
     assert re.search(r'<a class="admin-tab" href="%s" aria-current="page">' % re.escape(tab_aktif), utama)
     assert re.search(r'<a class="admin-tab" href="%s">' % re.escape(tab_lain), utama)
     menu = _menu(isi)
-    assert '<a href="/admin/pemakaian" aria-current="page">' in menu and "Guru &amp; pemakaian" in menu
+    assert '<a href="%s" aria-current="page">' % menu_aktif in menu and "Guru" in menu
     assert menu.count('aria-current="page"') == 1
 
 

@@ -98,21 +98,21 @@ def test_frame_enam_menu_privasi_dan_fallback_section():
     assert '<main id="konten-admin" tabindex="-1" aria-labelledby="judul-admin">' in html
     assert '<aside class="admin-sidebar">' in html
     assert '<details class="admin-nav-mobile">' in html
-    assert '<strong>Ringkasan</strong>' in html
+    assert '<strong>Hari ini</strong>' in html
     assert 'aria-label="Bagian panel pengelola"' in html
     navigasi = html.split('<nav class="admin-nav admin-menu"', 1)[1].split("</nav>", 1)[0]
     assert navigasi.count('aria-current="page"') == 1
     assert '<a href="/admin" aria-current="page"><svg' in navigasi
-    assert '<span class="admin-nav-label-menu">Ringkasan</span></a>' in navigasi
+    assert '<span class="admin-nav-label-menu">Hari ini</span></a>' in navigasi
     for label in (
-        "Ringkasan", "Keluarga", "Siswa", "AI", "Riwayat admin"
+        "Hari ini", "Anak &amp; orang tua", "Guru", "Riwayat admin"
     ):
         assert label in html
-    for label_grup in ("Penjualan", "Pengguna", "Sistem", "Lainnya"):
+    for label_grup in ("Pembayaran", "Kelas &amp; jadwal", "Orang", "Konten", "Sistem", "Lainnya"):
         assert label_grup in navigasi
-    for label_lama in ("Layanan", "Analitik"):  # grup lama sudah dibubarkan
+    for label_lama in ("Layanan", "Analitik", "Penjualan", "Pengguna"):  # grup lama sudah dibubarkan
         assert '<p class="admin-nav-label">%s</p>' % label_lama not in navigasi
-    assert 'href="/admin/ai"' in html
+    assert 'href="/admin/ai"' not in navigasi  # KPI/AI keluar dari menu (plan 20 Nov)
     assert '<meta name="robots" content="noindex,nofollow,noarchive">' in html
     assert '<meta name="referrer" content="no-referrer">' in html
     assert "https://" not in html
@@ -216,10 +216,11 @@ def test_ringkasan_bagian_lama_tetap_ada_sampai_diputuskan():
 def test_nav_badge_titik_dan_label_persis_mockup():
     isi = pages.halaman_admin('ringkasan', '', pengguna='Pengelola',
                               sinyal=SinyalNav(total=4, mendesak=1, operasional_perhatian=True)).decode()
-    for label in ('Ringkasan', 'Pesanan &amp; transfer', 'Rekening transfer', 'Topik Cek Kemampuan',
-                  'Keluarga', 'Siswa', 'Lembaga les', 'Guru &amp; pemakaian', 'Riset konsumen',
-                  'Pengaturan layanan', 'Riwayat admin', 'Langganan lama',
-                  'KPI uji coba', 'AI'):
+    for label in ('Hari ini', 'Kotak masuk', 'Harga &amp; rekening', 'Penempatan &amp; peserta',
+                  'Kelompok Mini', 'Jadwal Private', 'Ketersediaan guru', 'Pesan WhatsApp',
+                  'Anak &amp; orang tua', 'Guru', 'Lembaga', 'Kurikulum',
+                  'Topik Cek Kemampuan', 'Templat pesan', 'Profil guru publik',
+                  'Sakelar fitur', 'Aturan les', 'Riwayat admin', 'Riset konsumen', 'Langganan lama'):
         assert '<span class="admin-nav-label-menu">%s</span>' % label in isi
     assert isi.count('<svg') >= 20  # ikon per menu, desktop + seluler
     assert 'admin-nav-badge">4<span class="admin-sr"> hal menunggu keputusan' in isi
@@ -551,7 +552,7 @@ def test_bagian_pendaftaran_di_pengaturan_layanan_punya_id_dan_pratinjau_dalam_d
     assert '<details><summary>Pratinjau saat ditutup</summary>' in isi
     assert isi.index('<form') < isi.index('<details>')  # form selalu terlihat, pratinjau terlipat
     assert "pendaftaran" not in [sid for _g, daftar in pages.GRUP_SECTION for sid in daftar]
-    assert pages.MENU_INDUK["pendaftaran"] == "operasional"
+    assert pages.MENU_INDUK["pendaftaran"] == "sakelar"
 
 
 def test_pendaftaran_status_teks_dan_pratinjau_mengikuti_keadaan():

@@ -26,7 +26,7 @@ import pesanan_alur as alur
 
 RUTE = "/admin/kelas/pengaturan-les"
 AKSI_SIMPAN = "pengaturan_les_simpan"
-SECTION = "kelas_belajar"
+SECTION = "aturan_les"
 JUDUL = "Pengaturan les"
 SUBJUDUL = "Sakelar fitur Ruang Anak les dan angka aturannya. Berlaku di permintaan berikutnya, tanpa rilis."
 COPY_PETUNJUK = ("Mematikan sakelar langsung menyembunyikan fiturnya (rute jadi tidak ada) tanpa menghapus data. "

@@ -123,10 +123,10 @@ def test_sakelar_mati_non_admin_tetap_404_identik_rute_tak_dikenal(mati, jalur):
         assert minta_mentah(mati, aksi, None, {"x": "1"})[:2] == minta_mentah(mati, TAK_ADA, None, {"x": "1"})[:2]
 
 
-def test_menu_admin_memuat_butir_langganan_harian(hidup):
+def test_menu_admin_memuat_butir_kotak_masuk(hidup):
     cookie = login_admin(hidup)
     kode, isi, _ = minta_admin(hidup, DAFTAR, cookie)
-    assert kode == 200 and 'href="/admin/langganan"' in isi and 'aria-current="page"' in isi
+    assert kode == 200 and 'href="/admin/pesanan"' in isi and 'aria-current="page"' in isi and "Kotak masuk" in isi
 
 
 @pytest.mark.parametrize("jalur", [DAFTAR, DETAIL + "?order=" + ORDER_ASING, BUKTI + "?id=1"])
@@ -353,7 +353,7 @@ def test_bukti_menunggu_muncul_di_lencana_sidebar_dan_perlu_ditangani(hidup, men
     """Regresi: bukti Latihan Harian sempat tak terlihat di mana pun selain halamannya sendiri (tanpa lencana)."""
     _, oid = menunggu
     pesanan = minta_admin(hidup, "/admin/pesanan", admin)[1]
-    menu = pesanan[pesanan.index('href="/admin/langganan"'):]
+    menu = pesanan[pesanan.index('href="/admin/pesanan" aria-current="page"'):]
     menu = menu[:menu.index("</a>")]
     assert 'class="admin-nav-badge">1<' in menu and " transfer menunggu verifikasi" in menu
     perhatian = minta_admin(hidup, "/admin", admin)[1]

@@ -24,7 +24,7 @@ import harga_aturan as a
 import harga_validasi as hv
 import schema_harga
 
-SECTION = "operasional"  # butir Pengaturan layanan: halaman ini menyorot menu induk, tanpa butir menu baru
+SECTION = "harga"  # butir "Harga & rekening" di grup Pembayaran
 FORM_HARGA = frozenset({ui.FIELD_KODE, ui.FIELD_HARGA})
 FORM_HARGA_KONFIRMASI = FORM_HARGA | {ui.FIELD_KONFIRMASI}
 BATAS_RASIO = 2  # harga baru di luar [lama / 2, lama * 2] butuh konfirmasi eksplisit (jaga salah ketik)
