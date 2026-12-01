@@ -74,12 +74,12 @@ def _buka(*, tulis: bool = False):
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, *, section: str = SECTION_VERIFIKASI,
            judul: Optional[str] = ui.JUDUL, subjudul: Optional[str] = ui.SUBJUDUL,
-           aksi_header: str = "") -> None:
+           aksi_header: str = "", jejak: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, section, isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
-        aksi_header=aksi_header,
+        aksi_header=aksi_header, jejak=jejak,
     ), kode, skrip=True)
 
 
@@ -230,7 +230,8 @@ def _get_detail(penangan, principal) -> None:
                                              detail["status"] == dasar.STATUS_AKTIF, tokens,
                                              kini=alur.waktu_sekarang())
     isi += kode_anak.blok_html(penangan, principal, order_id)
-    _kirim(penangan, principal, isi)
+    anak = verifikasi_ui.label_anak(nama_anak.get(detail["siswa_id"]), detail["siswa_id"])
+    _kirim(penangan, principal, isi, jejak=verifikasi_ui.remah_bukti(anak))
 
 
 # --- pratinjau bukti --------------------------------------------------------------------------

@@ -32,7 +32,11 @@ COPY_POLA_KOSONG = "Belum ada pola dari orang tua."
 COPY_TOLAK_POLA = "Tolak pola ini? Orang tua bisa memilih hari dan jam lain."
 JUDUL_DAFTAR = "Daftar slot"
 COPY_PETUNJUK = ("Orang tua hanya melihat waktu, bukan nama guru. "
-                 "Bentrok ditandai oleh tim di halaman kelas; tidak diblokir.")
+                 "Pengajuan yang bentrok tidak bisa disetujui; tawarkan jam lain.")
+COPY_BENTROK = "bentrok dengan %s"
+COPY_BENTROK_SETUJUI = ("Setujui dikunci: pengajuan bentrok dengan jadwal guru ini. Tawarkan jam lain.")
+COPY_TOLAK_BENTROK = ("Pengajuan tidak bisa disetujui: slotnya bentrok dengan jadwal guru ini. "
+                      "Tawarkan jam lain atau tolak pengajuannya. Tidak ada yang diubah.")
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum membuat slot."
 COPY_ANTREAN_KOSONG = "Belum ada pengajuan dari orang tua."
 COPY_SLOT_KOSONG = "Belum ada slot Private."
@@ -93,13 +97,19 @@ def _kartu_slot_baru(guru: Mapping[str, str], token: Mapping) -> str:
         % (JUDUL_SLOT, RUTE_SLOT, _hidden(token), _opsi_guru(guru)))
 
 
+def _badge_bentrok(entri) -> str:
+    """Chip bentrok per nama jadwal (mis. "bentrok dengan Mini Kelas 4-5 Pagi"); kosong bila tidak bentrok."""
+    return "".join(admin_pola.chip(COPY_BENTROK % nama, "bahaya") for nama in entri.bentrok)
+
+
 def _tombol_setujui(entri, token: Mapping) -> str:
-    """Tombol Setujui hanya untuk pengajuan yang masih hidup; pengajuan basi harus ditolak."""
+    """Tombol Setujui hanya untuk pengajuan hidup dan TIDAK bentrok; pengajuan basi/bentrok harus ditolak."""
     if entri.basi:
         return ""
+    kunci = ' disabled title="%s"' % _e(COPY_BENTROK_SETUJUI) if entri.bentrok else ""
     return ('<form method="post" action="%s">%s<input type="hidden" name="id" value="%d">'
-            '<button class="admin-tombol" type="submit">Setujui</button></form>'
-            % (RUTE_SETUJUI, _hidden(token["setujui"][entri.pengajuan_id]), entri.pengajuan_id))
+            '<button class="admin-tombol" type="submit"%s>Setujui</button></form>'
+            % (RUTE_SETUJUI, _hidden(token["setujui"][entri.pengajuan_id]), entri.pengajuan_id, kunci))
 
 
 def _tombol_tolak(entri, token: Mapping) -> str:
@@ -117,10 +127,11 @@ def _badge_basi(entri) -> str:
 def _baris_antrean(entri, guru: Mapping[str, str], token: Mapping) -> str:
     return ('<tr><td data-l="Order"><a class="admin-tautan" href="%s?order=%s">%s</a></td><td data-l="Guru">%s</td>'
             '<td data-l="Mulai (WIB)">%s</td><td data-l="Diajukan">%s</td>'
-            '<td data-l="Aksi">%s<div class="admin-aksi-sesi-baris">%s%s</div></td></tr>'
+            '<td data-l="Aksi">%s%s<div class="admin-aksi-sesi-baris">%s%s</div></td></tr>'
             % (RUTE_ORDER, _e(entri.order_id), L.referensi(entri.order_id),
                _e(_nama_guru(guru, entri.guru_id)), _e(_tanggal(entri.mulai)), _e(_tanggal(entri.dibuat)),
-               _badge_basi(entri), _tombol_setujui(entri, token), _tombol_tolak(entri, token)))
+               _badge_basi(entri), _badge_bentrok(entri), _tombol_setujui(entri, token),
+               _tombol_tolak(entri, token)))
 
 
 def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping) -> str:

@@ -56,11 +56,12 @@ _HASIL_DETAIL = frozenset({HASIL_SETUJU, HASIL_TOLAK})
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, jejak: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "pesanan", isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL,
+        jejak=jejak,
     ), kode, skrip=True)
 
 
@@ -142,10 +143,13 @@ def _get_detail(penangan, principal) -> None:
     kini = alur.waktu_sekarang()
     kembar = (detail["status"] == ui.STATUS_MENUNGGU
               and nominal_kembar.lain("peta", detail["nominal"], kini))
+    nama_anak = bayar_semua.nama_anak((detail.get("siswa_id"),))
+    anak = ui.label_anak(nama_anak.get(detail.get("siswa_id")), detail.get("siswa_id"))
     _kirim(penangan, principal, ui.halaman(
         detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil, kembar=kembar,
-        sekarang=_sekarang_epoch(kini), nama_anak=bayar_semua.nama_anak((detail.get("siswa_id"),)),
-        bukti_id=bukti_id, bukti_berikut=bukti_berikutnya(h._path_admin(), kini, order_id)))
+        sekarang=_sekarang_epoch(kini), nama_anak=nama_anak,
+        bukti_id=bukti_id, bukti_berikut=bukti_berikutnya(h._path_admin(), kini, order_id)),
+        jejak=ui.remah_bukti(anak))
 
 
 # --- pratinjau bukti ---------------------------------------------------------

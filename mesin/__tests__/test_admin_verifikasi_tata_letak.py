@@ -82,7 +82,7 @@ def test_kepala_memuat_anak_umur_dan_jenis_paket():
     teks = _teks(peta)
     assert "Periksa bukti · Aisyah (#48)" in teks
     assert "Peta Kemampuan · menunggu" in teks
-    assert "Kotak masuk" in teks and "Bukti · Aisyah (#48)" in teks       # jejak
+    assert "admin-remah" not in peta                 # jejak kini dirender di atas <h1> oleh admin_pages
     harian = _teks(harian_ui.halaman_detail(_harian(), FORMS, sekarang=SEKARANG, nama_anak={3: "Bima"}))
     assert "Latihan Harian Bulanan · menunggu" in harian and "Periksa bukti · Bima (#3)" in harian
     kelas = _teks(kelas_ui.halaman_detail(*_kelas(), FORMS, sekarang=SEKARANG, nama_anak={7: "Citra"}))

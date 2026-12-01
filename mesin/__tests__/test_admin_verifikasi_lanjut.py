@@ -128,7 +128,8 @@ def test_detail_dengan_hasil_sah_menampilkan_banner_status(transfer, admin, hasi
     assert kode == 200
     assert kalimat in teks_halaman(isi)
     assert re.search(r'<p class="admin-kartu admin-catatan" role="status"[^>]*>%s</p>' % re.escape(kalimat), isi)
-    assert isi.index(kalimat) < isi.index('class="admin-remah"')             # banner di atas jejak/tata letak
+    # Jejak halaman kini di atas <h1> (admin_pages), jadi banner cukup muncul sebelum tata letak bukti.
+    assert isi.index(kalimat) < isi.index('class="admin-verif"')
 
 
 def test_detail_tanpa_hasil_tidak_menampilkan_banner(transfer, admin):

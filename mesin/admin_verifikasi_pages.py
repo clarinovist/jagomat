@@ -304,15 +304,24 @@ def _tautan_lanjut(lanjut: Optional[Tuple[str, int]]) -> str:
     return '<p><a class="admin-tautan" href="%s">%s</a></p>' % (e(jalur), COPY_LANJUT_BUKTI % max(1, int(jumlah)))
 
 
+def remah_bukti(anak: Optional[str]) -> str:
+    """Jejak halaman di atas judul: "Kotak masuk › Bukti · <anak>" (label ter-escape).
+
+    Dipakai tiga halaman verifikasi (Peta, Latihan Harian, Paket Belajar); detail tagihan punya jalurnya sendiri.
+    """
+    label = COPY_JEJAK_BUKTI + (" · %s" % anak if anak else "")
+    return admin_pola.jejak(((JUDUL_JEJAK, RUTE_KOTAK_MASUK), (label, None)))
+
+
 def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: str,
                nominal: Optional[int], ringkasan_html: str = "", anak: Optional[str] = None,
                jenis_paket: str = "", terpilih=None, sekarang: Optional[float] = None,
                form_setujui: str = "", form_tolak: str = "", hasil_html: str = "",
                catatan_nominal_html: str = "", alasan_tolak: Optional[Mapping] = None,
                lanjut: Optional[Tuple[str, int]] = None) -> str:
-    """Tata letak bersama halaman verifikasi bukti (Peta, Latihan Harian, Paket Belajar).
+    """Tata letak bersama halaman verifikasi bukti (Peta, Latihan Harian, Paket Belajar); jejak di atas h1 terpisah.
 
-    Urutan: jejak "Kotak masuk › Bukti · <anak>", kepala "Periksa bukti · <anak>" + "<jenis> <paket> · menunggu
+    Urutan: kepala "Periksa bukti · <anak>" + "<jenis> <paket> · menunggu
     <umur>" (+ chip "lewat 24 jam"), ringkasan pemanggil, lalu dua kolom: bukti besar kiri (tab bukti lama, catatan
     penolakan pembanding) dan nominal + form keputusan kanan (sticky lewat CSS, tanpa JS). Bukti lama yang ditolak
     menyembunyikan form keputusan: keputusan hanya atas bukti terbaru yang dilihat admin (penegakan tetap di server).
@@ -329,9 +338,6 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
     terakhir = terbaru.waktu if terbaru is not None else None
     umur, telat = umur_bukti(terakhir, sekarang)
     anak_label = " · %s" % e(anak) if anak else ""
-    jejak = ('<nav class="admin-remah" aria-label="Jejak halaman"><a class="admin-tautan" href="%s">%s</a>'
-             ' <span aria-hidden="true">›</span> <span>%s%s</span></nav>'
-             % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK), e(COPY_JEJAK_BUKTI), anak_label))
     bagian = [p for p in (jenis_paket, ("menunggu %s" % umur) if terakhir else "") if p]
     chip = admin_pola.chip(COPY_LEWAT, "bahaya") if telat else ""
     kepala = ('<div class="admin-kepala-bukti"><h2>%s%s</h2><p class="admin-meta">%s%s</p></div>'
@@ -348,7 +354,7 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
              % (e(COPY_JUDUL_KEPUTUSAN), e(COPY_NOMINAL_JUDUL), nominal_sorot(nominal) if nominal else "&mdash;",
                 catatan_nominal_html, hasil_html, isian, _tautan_lanjut(lanjut),
                 RUTE_TAGIHAN, e(order_id), e(COPY_DETAIL_TAGIHAN)))
-    return jejak + kepala + (ringkasan_html or "") + '<div class="admin-verif">%s%s</div>' % (kiri, kanan)
+    return kepala + (ringkasan_html or "") + '<div class="admin-verif">%s%s</div>' % (kiri, kanan)
 
 
 COPY_BUKTI_TERBARU = "Bukti terbaru"

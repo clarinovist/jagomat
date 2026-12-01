@@ -30,6 +30,10 @@ from jadwal_private_baca import (  # noqa: F401  (re-ekspor: satu pintu untuk pe
 )
 
 
+class BentrokJadwal(jd.JadwalKonflik):
+    """Slot pengajuan beririsan dengan pertemuan lain milik guru yang sama: Setujui ditolak tanpa perubahan."""
+
+
 def buat_slot(admin_id, guru_id, tanggal, jam, sekarang, guru_sah, path=None) -> int:
     """Buat slot private (guru aktif, waktu WIB belum lewat). Hanya tindakan ini yang boleh membuat berkas DB."""
     aktor = d.periksa_pelaku(admin_id)
@@ -160,6 +164,9 @@ def setujui(kon_admin, admin_id, pengajuan_id, sekarang, guru_sah, path=None) ->
         if pengajuan["status"] != dsr.STATUS_DIAJUKAN:
             raise jd.JadwalKonflik("pengajuan sudah diputuskan")
         slot = dsr.ambil_slot(kon_p, pengajuan["slot_id"])
+        bentrok = bc.bentrok_slot(kon_admin, slot, pengajuan["order_id"])
+        if bentrok:
+            raise BentrokJadwal("pengajuan bentrok dengan " + ", ".join(bentrok))
         keadaan = bc.keadaan_penempatan(kon_admin, pengajuan["order_id"], slot)
         if keadaan == "lain":
             raise jd.JadwalKonflik("paket sudah punya jadwal lain; lepas dulu")
