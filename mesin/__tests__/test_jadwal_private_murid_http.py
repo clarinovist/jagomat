@@ -346,5 +346,5 @@ def test_db_private_rusak_halaman_tetap_utuh_tanpa_kartu(siap):
     s = _slot()
     Path(_berkas_private()).write_bytes(b"bukan berkas sqlite " * 64)
     t = _teks(halaman(siap, siap.a))
-    assert "Pilih paket" in t and JUDUL not in t
+    assert ("Pilih paket" in t or "Lihat paket lain" in t) and JUDUL not in t
     assert kirim(siap, AJUKAN, siap.a, _form_ajukan(siap.a, s))[0] == 503

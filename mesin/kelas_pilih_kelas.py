@@ -16,7 +16,7 @@ from pesanan_transfer_pages import rupiah
 COPY_JUDUL = "Pilih kelas untuk %s"
 COPY_JUDUL_TANPA_NAMA = "Pilih kelas"
 COPY_PENGANTAR = "Harga normal. Potongan Peta Kemampuan hanya berlaku bila Peta anak sudah lunas."
-COPY_TOMBOL = "Lanjut ke ringkasan"
+COPY_TOMBOL = "Lanjut"
 COPY_HEMAT = ("Mau hemat %s? Beli Peta Kemampuan dulu. Guru langsung tahu harus mulai dari mana, "
               "dan %s jadi potongan saat daftar kelas.")
 COPY_LIHAT_PETA = "Lihat Peta Kemampuan →"
@@ -48,10 +48,11 @@ def _keterangan(paket: k.PaketBelajar, nama_anak: str) -> str:
 
 
 def _pilihan(kartu: k.KartuPaket, nama_anak: str) -> str:
-    """Satu pilihan kelas: radio `kode` (wajib dipilih), nama, keterangan, dan harga normal."""
+    """Satu pilihan kelas: seluruh kartu bisa diklik (label), radio `kode` wajib; tanda centang besar saat dipilih."""
     paket = kartu.paket
-    return ('<label class="lg-paket lg-pilihan">'
+    return ('<label class="lg-paket lg-pilihan lg-pilih-kartu">'
             f'<input type="radio" name="kode" value="{_e(paket.kode)}" required>'
+            '<span class="lg-centang" aria-hidden="true"></span>'
             f'<span class="lg-paket-nama"><strong>{_e(paket.nama)}</strong>'
             f'<span class="lg-ket">{_e(_keterangan(paket, nama_anak))}</span></span>'
             f'<span class="lg-harga">{_e(rupiah(paket.harga))}</span></label>')

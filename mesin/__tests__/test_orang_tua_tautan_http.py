@@ -94,8 +94,8 @@ def _buka_tirai(d, nama="raka-m", sandi=SANDI_A, pin=PIN_A):
 
 
 def _kirim(d, cookie, tindakan, **tambahan):
-    """POST `/murid/orang-tua/kode` dengan token tindakan dari halaman yang baru dirender."""
-    isi = _req(d.server, RUTE, cookie=cookie)[1]
+    """POST `/murid/orang-tua/kode` dengan token tindakan dari kartu kode yang baru dirender."""
+    isi = _kartu_langsung(d, cookie)
     masukan = _form_kode(isi, tindakan)
     data = {"tindakan": tindakan, "token": masukan["token"], **tambahan}
     if tindakan != "buat":
@@ -103,6 +103,14 @@ def _kirim(d, cookie, tindakan, **tambahan):
     if "kode_id" in masukan:
         data.setdefault("kode_id", masukan["kode_id"])
     return _req(d.server, RUTE_KODE, data=data, cookie=cookie)
+
+
+def _kartu_langsung(d, cookie) -> str:
+    """Kartu kode dirender langsung: sejak 1 Des 2026 (maintenance #2) kartu tidak lagi tampil di halaman orang tua,
+    tetapi domain dan rute POST-nya tetap ada dan tetap diuji di sini."""
+    principal = sessions.ambil_principal(cookie)
+    siswa = {d.akun_a.id_akun: d.a, d.akun_b.id_akun: d.b}[principal.id_akun]
+    return tautan_http.kartu_kode(principal, cookie, siswa)
 
 
 def _token_langsung(cookie, tindakan, domain=tautan_http.DOMAIN_TOKEN_KODE):
@@ -293,7 +301,7 @@ def test_buat_menampilkan_kode_sekali_lalu_halaman_hanya_memuat_tanggal_dan_pera
 
     kode_status, isi, _ = _kirim(dunia, cookie, "buat")
     kode_tampil = KODE_TAMPIL.findall(isi)[0]
-    halaman = _req(dunia.server, RUTE, cookie=cookie)[1]
+    halaman = _kartu_langsung(dunia, cookie)
 
     assert kode_status == 200 and "Catat sekarang" in isi
     assert kode_tampil not in halaman
@@ -307,7 +315,7 @@ def test_buat_menampilkan_kode_sekali_lalu_halaman_hanya_memuat_tanggal_dan_pera
 def test_kirim_ulang_buat_persis_sama_tidak_membuat_kode_kedua(dunia):
     _pasang_pin(dunia, dunia.a, PIN_A)
     cookie = _buka_tirai(dunia)
-    isi = _req(dunia.server, RUTE, cookie=cookie)[1]
+    isi = _kartu_langsung(dunia, cookie)
     token = _form_kode(isi, "buat")["token"]
     sukses = _req(dunia.server, RUTE_KODE, data={"tindakan": "buat", "token": token}, cookie=cookie)
     sebelum = _data_berkas(dunia)
@@ -323,7 +331,7 @@ def test_ganti_mematikan_kode_lama_dan_kirim_ulang_tidak_mengubah_apa_pun(dunia)
     _pasang_pin(dunia, dunia.a, PIN_A)
     cookie = _buka_tirai(dunia)
     kode_lama = KODE_TAMPIL.findall(_kirim(dunia, cookie, "buat")[1])[0]
-    isi = _req(dunia.server, RUTE, cookie=cookie)[1]
+    isi = _kartu_langsung(dunia, cookie)
     form = _form_kode(isi, "ganti")
     data = {"tindakan": "ganti", "konfirmasi": "1", "kode_id": form["kode_id"], "token": form["token"]}
     sukses = _req(dunia.server, RUTE_KODE, data=data, cookie=cookie)
@@ -334,7 +342,7 @@ def test_ganti_mematikan_kode_lama_dan_kirim_ulang_tidak_mengubah_apa_pun(dunia)
     assert sukses[0] == 200
     kode_baru = KODE_TAMPIL.findall(sukses[1])[0]
     assert kode_baru != kode_lama
-    assert kode_lama not in _req(dunia.server, RUTE, cookie=cookie)[1]
+    assert kode_lama not in _kartu_langsung(dunia, cookie)
     assert dasar.cari_kode_aktif(aturan.hash_kode(kode_lama.replace("-", ""))) is None
     assert ulang[0] == 409 and KODE_TAMPIL.search(ulang[1]) is None
     assert _data_berkas(dunia) == sebelum
@@ -345,8 +353,8 @@ def test_dua_tab_ganti_dengan_kode_id_sama_yang_kedua_basi_tanpa_efek(dunia):
     _pasang_pin(dunia, dunia.a, PIN_A)
     cookie = _buka_tirai(dunia)
     _kirim(dunia, cookie, "buat")
-    tab_satu = _form_kode(_req(dunia.server, RUTE, cookie=cookie)[1], "ganti")
-    tab_dua = _form_kode(_req(dunia.server, RUTE, cookie=cookie)[1], "ganti")
+    tab_satu = _form_kode(_kartu_langsung(dunia, cookie), "ganti")
+    tab_dua = _form_kode(_kartu_langsung(dunia, cookie), "ganti")
     _req(dunia.server, RUTE_KODE, data={"tindakan": "ganti", "konfirmasi": "1", "kode_id": tab_satu["kode_id"],
                                         "token": tab_satu["token"]}, cookie=cookie)
     sebelum = _data_berkas(dunia)
@@ -363,7 +371,7 @@ def test_cabut_lalu_kirim_ulang_tidak_mencabut_kedua_kali(dunia):
     _pasang_pin(dunia, dunia.a, PIN_A)
     cookie = _buka_tirai(dunia)
     _kirim(dunia, cookie, "buat")
-    isi = _req(dunia.server, RUTE, cookie=cookie)[1]
+    isi = _kartu_langsung(dunia, cookie)
     form = _form_kode(isi, "cabut")
     data = {"tindakan": "cabut", "konfirmasi": "1", "kode_id": form["kode_id"], "token": form["token"]}
 
@@ -373,14 +381,14 @@ def test_cabut_lalu_kirim_ulang_tidak_mencabut_kedua_kali(dunia):
     assert pertama[0] == 200 and KODE_TAMPIL.search(pertama[1]) is None
     assert kedua[0] == 409
     assert baris_tabel(dunia.berkas, "kode_cabut") == 1
-    assert "Belum ada kode aktif" in _req(dunia.server, RUTE, cookie=cookie)[1]
+    assert "Belum ada kode aktif" in _kartu_langsung(dunia, cookie)
 
 
 def test_ganti_dengan_kode_id_tidak_sah_ditolak_400(dunia):
     _pasang_pin(dunia, dunia.a, PIN_A)
     cookie = _buka_tirai(dunia)
     _kirim(dunia, cookie, "buat")
-    token = _form_kode(_req(dunia.server, RUTE, cookie=cookie)[1], "ganti")["token"]
+    token = _form_kode(_kartu_langsung(dunia, cookie), "ganti")["token"]
 
     for kode_id in ("abc", "0", "-1", ""):
         kode_status, _, _ = _req(dunia.server, RUTE_KODE,
@@ -397,7 +405,7 @@ def test_anak_dihapus_buat_dan_ganti_ditolak_cabut_tetap_bisa(dunia):
         kon.execute("UPDATE siswa SET nama = ? WHERE id = ?", ("Dihapus-sintetis", dunia.a))
         kon.commit()
     sebelum = _data_berkas(dunia)
-    isi = _req(dunia.server, RUTE, cookie=cookie)[1]
+    isi = _kartu_langsung(dunia, cookie)
     form_ganti = _form_kode(isi, "ganti")
 
     ganti = _req(dunia.server, RUTE_KODE,
@@ -424,9 +432,10 @@ def test_kartu_gagal_baca_tidak_menjatuhkan_halaman_orang_tua(dunia, monkeypatch
     _kirim(dunia, cookie, "buat")
     monkeypatch.setattr(kode, "kode_aktif", _meledak)
 
-    kode_status, isi, _ = _req(dunia.server, RUTE, cookie=cookie)
+    kode_status, halaman_ortu, _ = _req(dunia.server, RUTE, cookie=cookie)
+    isi = _kartu_langsung(dunia, cookie)
 
-    assert kode_status == 200
+    assert kode_status == 200 and FRAGMEN_KARTU not in halaman_ortu
     assert halaman_kode.COPY_TAK_TERBACA in isi and FRAGMEN_KARTU in isi
     assert RUTE_KODE not in isi and "name=\"token\"" not in isi.split(FRAGMEN_KARTU)[1].split("</section>")[0]
 
@@ -437,21 +446,22 @@ def _meledak(*_args, **_kwargs):
 
 # --- kartu di halaman orang tua ---------------------------------------------------------------
 
-def test_kartu_tersembunyi_tanpa_pin_tirai_tertutup_atau_sakelar_mati(dunia):
+def test_kartu_tidak_pernah_tampil_di_halaman_orang_tua(dunia):
+    """Maintenance #2 (1 Des 2026): kartu dihapus dari halaman orang tua, juga saat PIN terpasang dan tirai terbuka."""
     cookie = _login(dunia.server, "raka-m", SANDI_A)
     tanpa_pin = _req(dunia.server, RUTE, cookie=cookie)[1]
     _pasang_pin(dunia, dunia.a, PIN_A)
     tirai_tertutup = _req(dunia.server, RUTE, cookie=cookie)[1]
     cookie_buka = _buka_tirai(dunia)
-    dunia.monkeypatch.delenv("PAKET_BELAJAR")
-    sakelar_mati = _req(dunia.server, RUTE, cookie=cookie_buka)[1]
+    tirai_terbuka = _req(dunia.server, RUTE, cookie=cookie_buka)[1]
 
+    assert FRAGMEN_KARTU in _kartu_langsung(dunia, cookie_buka), "kontrol: domain kartu tetap jalan"
     assert FRAGMEN_KARTU not in tanpa_pin
     assert FRAGMEN_KARTU not in tirai_tertutup and "Masukkan PIN" in tirai_tertutup
-    assert FRAGMEN_KARTU not in sakelar_mati
+    assert FRAGMEN_KARTU not in tirai_terbuka and "ortu-kode-guru" not in tirai_terbuka
 
 
-def test_atur_pin_gagal_saat_tirai_terbuka_tetap_render_dengan_kartu(dunia):
+def test_atur_pin_gagal_saat_tirai_terbuka_tetap_render_tanpa_kartu(dunia):
     _pasang_pin(dunia, dunia.a, PIN_A)
     cookie = _buka_tirai(dunia)
 
@@ -459,7 +469,7 @@ def test_atur_pin_gagal_saat_tirai_terbuka_tetap_render_dengan_kartu(dunia):
                                data={"pin": "1234", "pin_ulang": "9999"}, cookie=cookie)
 
     assert kode_status == 400
-    assert FRAGMEN_KARTU in isi and "Belum ada kode aktif" in isi
+    assert FRAGMEN_KARTU not in isi and "Belum ada kode aktif" not in isi
 
 
 def test_kode_tidak_pernah_masuk_log(dunia, caplog):
@@ -548,7 +558,7 @@ def test_buat_dan_ganti_mencatat_oleh_dan_peran_dari_sesi(dunia):
 
     assert buat[0] == 200
     assert _baris_terakhir(dunia.berkas, SQL_KODE_TERAKHIR) == (akun, akun, "orang_tua")
-    form = _form_kode(_req(dunia.server, RUTE, cookie=cookie)[1], "ganti")
+    form = _form_kode(_kartu_langsung(dunia, cookie), "ganti")
     ganti = _req(dunia.server, RUTE_KODE,
                  data={"tindakan": "ganti", "konfirmasi": "1", "kode_id": form["kode_id"], "token": form["token"]}, cookie=cookie)
 

@@ -33,7 +33,6 @@ import orang_tua_data
 import orang_tua_guru
 import orang_tua_kartu_les_baca as kartu_les_baca
 import orang_tua_pages as halaman
-import orang_tua_tautan_http as tautan_kode
 import paket_belajar_gate
 import paket_belajar_katalog as katalog
 import pesanan_alur as alur
@@ -117,7 +116,8 @@ def _tampilkan(penangan, kon, ctx: _Konteks, *, kabar: str = "", galat: str = ""
     if ada_pin and not ctx.terbuka():
         _kirim(penangan, halaman.halaman_pin(), kode)
         return
-    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat, kartu_kode=_kartu_kode(ctx, ada_pin))
+    # Kartu "Kode anak untuk guru" tidak lagi tampil (keputusan Pemilik 1 Des 2026, maintenance #2); kode dibuat admin.
+    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat)
     _kirim(penangan, isi, kode)
 
 
@@ -248,13 +248,6 @@ def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:
     except Exception as galat:  # blok tambahan: galat apa pun tidak boleh menjatuhkan halaman orang tua
         _log.warning("blok guru di halaman orang tua dilewati: %s", type(galat).__name__)
         return None
-
-
-def _kartu_kode(ctx: _Konteks, ada_pin: bool) -> str:
-    """Kartu kode anak untuk guru hanya bila PIN terpasang dan tirai terbuka untuk sesi cookie ini (tanpa DB baru)."""
-    if not ada_pin or not ctx.terbuka() or ctx.principal is None:
-        return ""
-    return tautan_kode.kartu_kode(ctx.principal, ctx.token, ctx.siswa_id)
 
 
 def _tagihan_paket(ctx: _Konteks) -> tuple:

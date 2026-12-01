@@ -275,6 +275,7 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     token_untuk = _token_untuk(penangan, principal)
     with _buka() as kon:
         tagihan, kartu, dibatalkan, bisa_hapus, kabar = _bacaan_daftar(kon, principal.id_akun, siswa_id, kini)
+    ada_paket_aktif = bool(kabar)  # `_kabar_aktif` hanya berisi kalimat "Paket ... aktif sampai ..."
     jadwal = _jadwal_anak(principal.id_akun, siswa_id, kini)
     tertutup = _tirai_tertutup(penangan, principal, siswa_id)
     tampil_hapus = bisa_hapus and not tertutup
@@ -292,7 +293,7 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     return halaman.halaman_pilih_paket(kartu, tagihan, token_untuk, kabar=kabar, jadwal=jadwal,
                                        pilihan_jadwal=pilihan, privat=privat, dibatalkan=dibatalkan,
                                        boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar,
-                                       cocok=cocok)
+                                       cocok=cocok, ada_paket_aktif=ada_paket_aktif)
 
 
 def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_untuk):

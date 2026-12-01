@@ -59,6 +59,7 @@ COPY_JUDUL = "Paket belajar 1 bulan"
 COPY_PENGANTAR = ("Pilih paket, lalu transfer ke rekening kami dan unggah bukti transfernya. "
                   "Tim akan memeriksa bukti Anda.")
 COPY_SAPA = "Pilih yang cocok ya, Ayah/Bunda!"
+COPY_PAKET_LAIN = "Lihat paket lain"
 COPY_TOMBOL_DAFTAR = "Daftar paket ini"
 COPY_TOMBOL_UNGGAH = "Unggah bukti"
 COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
@@ -324,8 +325,13 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
                         jadwal: Optional[dict] = None, pilihan_jadwal: Sequence = (), privat: str = "", *,
                         dibatalkan: Optional[Mapping[str, str]] = None, boleh_hapus: bool = False,
                         tunggu: Optional["StatusTunggu"] = None, kode_terdaftar: Optional[str] = None,
-                        cocok: frozenset = frozenset()) -> bytes:
-    """Halaman /murid/paket: SELALU daftar paket; di atasnya satu kartu per tagihan terbuka.
+                        cocok: frozenset = frozenset(), ada_paket_aktif: bool = False) -> bytes:
+    """Halaman /murid/paket: kartu yang sedang berjalan di atas, daftar paket di bawah.
+
+    Bila ada yang sedang berjalan (tagihan terbuka, jadwal, pilih jadwal, kartu Private, atau `ada_paket_aktif`),
+    daftar paket lain dilipat dalam `<details>` tanpa maskot/judul supaya tidak mengalihkan dari paket yang sedang dibayar
+    atau diikuti (maintenance #4, 1 Des 2026; mockup Pembayaran: "Tidak ada pilihan produk di sini"). Tanpa itu,
+    daftar tampil penuh seperti biasa.
 
     `tagihan_terbuka` = tagihan belum bayar, menunggu, atau ditolak milik anak (`kelas_store.tagihan_terbuka_semua`).
     `dibatalkan` = {kode paket: batas waktu WIB} untuk paket yang tagihannya baru dihapus (catatan pulih, tombol tetap ada).
@@ -341,10 +347,15 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
              + _kartu_jadwal(jadwal, kode_terdaftar)
              + _kartu_pilih_jadwal(pilihan_jadwal, token_untuk, tunggu=tunggu, cocok=cocok) + privat)
     kartu_tagihan = "".join(_kartu_tagihan(t, boleh_hapus) for t in tagihan_terbuka)
-    sapa = C.maskot_bicara("menunjuk", COPY_SAPA)
-    judul = f'<div class="lg-pilih-judul"><h2>Pilih paket</h2>{_p(COPY_PENGANTAR)}</div>'
     tanda = dibatalkan or {}
     daftar = "".join(_kartu_paket(x, token_untuk, tanda.get(x.paket.kode)) for x in kartu)
+    sedang_berjalan = bool(tagihan_terbuka or jadwal or pilihan_jadwal or privat or ada_paket_aktif)
+    if sedang_berjalan:
+        lipat = (f'<details class="lg-lain"><summary>{_e(COPY_PAKET_LAIN)}</summary>'
+                 f'<div class="lg-lain-isi">{daftar}</div></details>') if daftar else ""
+        return _bungkus(pesan + kartu_tagihan + lipat)
+    sapa = C.maskot_bicara("menunjuk", COPY_SAPA)
+    judul = f'<div class="lg-pilih-judul"><h2>Pilih paket</h2>{_p(COPY_PENGANTAR)}</div>'
     return _bungkus(pesan + kartu_tagihan + sapa + judul + daftar)
 
 

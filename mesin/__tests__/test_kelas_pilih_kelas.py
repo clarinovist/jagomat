@@ -42,7 +42,7 @@ def test_render_menampilkan_nama_anak_dan_dua_kelas_dengan_harga_normal():
     assert "Pilih kelas untuk Raka" in teks(isi)
     assert 'method="get"' in isi and 'action="/murid/paket/ringkasan"' in isi
     assert 'value="private"' in isi and 'value="mini"' in isi
-    assert "Rp640.000" in teks(isi) and "Rp300.000" in teks(isi) and "Lanjut ke ringkasan" in teks(isi)
+    assert "Rp640.000" in teks(isi) and "Rp300.000" in teks(isi) and "Lanjut ke ringkasan" not in teks(isi) and ">Lanjut</button>" in isi
 
 
 def test_render_tanpa_hemat_tanpa_teks_potongan_dan_tanpa_form_token():
@@ -54,7 +54,7 @@ def test_render_tanpa_hemat_tanpa_teks_potongan_dan_tanpa_form_token():
 def test_render_dengan_hemat_menaut_ke_peta_tanpa_menghalangi_pilihan():
     isi = pilih.halaman_pilih("Raka", [kartu("private")], hemat=True, tautan_peta="/murid/pesanan").decode()
     assert "Mau hemat Rp49.000? Beli Peta Kemampuan dulu" in teks(isi)
-    assert 'href="/murid/pesanan"' in isi and "Lanjut ke ringkasan" in teks(isi)
+    assert 'href="/murid/pesanan"' in isi and "Lanjut ke ringkasan" not in teks(isi) and ">Lanjut</button>" in isi
 
 
 def test_render_meng_escape_nama_anak():
@@ -113,3 +113,12 @@ def test_tirai_tertutup_tampil_kabar_tanpa_aksi(dua, monkeypatch):
 def test_anonim_tidak_melihat_isi(server):  # noqa: F811
     kode, isi, _ = minta_mentah(server, PILIH, None)
     assert "Pilih kelas untuk" not in teks(isi)
+
+
+def test_kartu_pilihan_bisa_diklik_dengan_centang_dan_radio_tetap_wajib():
+    """Maintenance #3 (1 Des 2026): seluruh kartu = label, ada tanda centang besar, radio tetap required."""
+    isi = pilih.halaman_pilih("Raka", [kartu("private"), kartu("mini")], hemat=False,
+                              tautan_peta="/murid/pesanan").decode()
+    pilihan = isi.split('<label class="lg-paket lg-pilihan lg-pilih-kartu">')[1:]
+    assert len(pilihan) == 2
+    assert all('type="radio" name="kode"' in x and " required" in x and 'class="lg-centang"' in x for x in pilihan)

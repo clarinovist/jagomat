@@ -36,6 +36,18 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-paket-nama > * {{ margin: 0; }}
 .lg-paket-nama h3 {{ font: 800 {T.UKURAN_BAGIAN_STITCH}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .lg-ket {{ font-size: {_UKURAN_KET}; color: {T.TEKS_VARIAN}; }}
+.lg-pilih-kartu {{ cursor: pointer; padding-right: calc({T.SP_4} + 2.25rem); }}
+.lg-pilih-kartu input[type=radio] {{ position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }}
+.lg-pilih-kartu .lg-centang {{ position: absolute; top: {T.SP_4}; right: {T.SP_4}; width: 1.75rem; height: 1.75rem;
+  border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: 50%; background: {T.LATAR_KARTU}; }}
+.lg-pilih-kartu input[type=radio]:checked ~ .lg-centang {{ background: {T.ANAK_AKSEN}; border-color: {T.ANAK_AKSEN}; }}
+.lg-pilih-kartu input[type=radio]:checked ~ .lg-centang::after {{ content: ""; position: absolute; left: 0.55rem; top: 0.25rem;
+  width: 0.45rem; height: 0.85rem; border: solid {T.TEKS_PUTIH}; border-width: 0 3px 3px 0; transform: rotate(45deg); }}
+.lg-pilih-kartu:has(input[type=radio]:checked) {{ border-color: {T.ANAK_AKSEN}; background: {T.ANAK_AKSEN_LATAR}; }}
+.lg-pilih-kartu input[type=radio]:focus-visible ~ .lg-centang {{ outline: 3px solid {T.ANAK_AKSEN}; outline-offset: 2px; }}
+.lg-lain {{ border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_3} {T.SP_4}; }}
+.lg-lain summary {{ cursor: pointer; font-weight: 700; color: {T.TEKS_VARIAN}; }}
+.lg-lain-isi {{ display: flex; flex-direction: column; gap: {T.SP_3}; margin-top: {T.SP_3}; }}
 .lg-hemat {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; color: {T.TEKS_TERSIMPAN}; }}
 .lg-harga {{ margin: 0; white-space: nowrap; font: 800 {T.UKURAN_ANGKA_DEWASA}/1.2 {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums;
   color: {T.TEKS_JUDUL}; }}

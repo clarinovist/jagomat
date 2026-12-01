@@ -23,7 +23,9 @@ import database
 import guru_tautan_aturan as aturan
 import jadwal_store as js
 import kelas_store as store
+import orang_tua_tautan_http as tautan_http
 import pin_orang_tua_store as pin_store
+import sessions
 import tirai_orang_tua as tirai
 from cek_http_kit import AKUN_ADMIN, AKUN_A, ambil_token, minta_mentah, server  # noqa: F401
 from guru_tautan_kit import (
@@ -188,7 +190,7 @@ def ortu(tmp_path, monkeypatch):
         siswa = database.tambah_siswa(kon, "Anak Gerbang", "P4", pemilik="koordinator-sintetis")
         pin_store.simpan(kon, siswa, PIN, 1_800_000_000)
     auth.tambah_akun_dan_principal(NAMA_MURID, SANDI_MURID, "murid", siswa_id=siswa)
-    yield SimpleNamespace(server=server_ortu, berkas=berkas)
+    yield SimpleNamespace(server=server_ortu, berkas=berkas, siswa=siswa)
     tirai._reset()
     server_ortu.berhenti()
 
@@ -203,10 +205,12 @@ def _buka_tirai(ortu) -> str:
 def test_orang_tua_gerbang_mati_kartu_hilang_dan_post_identik_rute_tak_dikenal(ortu, monkeypatch):
     cookie = _buka_tirai(ortu)
     _gerbang(monkeypatch, True)
-    menyala = req(ortu.server, RUTE, cookie=cookie)[1]
+    # Sejak maintenance #2 (1 Des 2026) kartu tidak tampil di halaman orang tua; dirender langsung untuk kontrol.
+    menyala = tautan_http.kartu_kode(sessions.ambil_principal(cookie), cookie, ortu.siswa)
     token = form_kode(menyala, "buat").get("token")
     _gerbang(monkeypatch, False)
-    mati = req(ortu.server, RUTE, cookie=cookie)[1]
+    mati = tautan_http.kartu_kode(sessions.ambil_principal(cookie), cookie, ortu.siswa)
+    mati += req(ortu.server, RUTE, cookie=cookie)[1]
 
     assert FRAGMEN_KARTU in menyala and token, "kontrol: kartu dan form buat ada saat menyala"
     assert FRAGMEN_KARTU not in mati

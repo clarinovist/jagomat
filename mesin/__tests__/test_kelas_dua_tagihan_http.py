@@ -65,7 +65,8 @@ def test_kembali_dari_halaman_tagihan_menuju_daftar_yang_selalu_tampil(kidup, du
     _kode, isi, _ = tagihan_halaman(kidup, dua, "mini")
     assert 'href="/murid/paket"' in isi and "Kembali ke pilih paket" in _teks(isi)
     kode, daftar, _ = minta_mentah(kidup, M, dua.akun)
-    assert kode == 200 and "Pilih paket" in _teks(daftar)
+    # Maintenance #4: ada tagihan berjalan, daftar paket dilipat di bawah "Lihat paket lain" (tetap ada).
+    assert kode == 200 and "Lihat paket lain" in _teks(daftar)
     assert TAUTAN_MINI in daftar and TAUTAN_PRIVATE in daftar
 
 

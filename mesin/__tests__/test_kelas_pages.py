@@ -365,3 +365,23 @@ def test_paket_lanjutan_menyebut_guru_sekarang_tanpa_janji_slot():
     assert "Paket lanjutan" in tanpa_guru and "Guru sekarang" not in tanpa_guru
     pertama = _teks(_tagih(_tagihan()))
     assert "Paket lanjutan" not in pertama and "Harga normal" in pertama
+
+
+# --- maintenance #4 (1 Des 2026): daftar paket dilipat saat ada yang sedang berjalan -------------
+
+def test_tanpa_yang_berjalan_daftar_paket_tampil_penuh_dengan_maskot():
+    isi = _pilih([_kartu(k.KODE_PRIVATE), _kartu(k.KODE_MINI)])
+    assert "Pilih paket" in _teks(isi) and halaman.COPY_SAPA in _teks(isi)
+    assert "<details" not in isi
+
+
+def test_tagihan_terbuka_melipat_daftar_paket_tanpa_maskot():
+    isi = _pilih([_kartu(k.KODE_PRIVATE), _kartu(k.KODE_MINI)], _tagihan())
+    assert halaman.COPY_SAPA not in _teks(isi) and "Pilih paket" not in _teks(isi)
+    lipat = isi.split('<details class="lg-lain">')[1].split("</details>")[0]
+    assert halaman.COPY_PAKET_LAIN in lipat and 'class="lg-paket"' in lipat
+
+
+def test_paket_aktif_melipat_daftar_paket():
+    isi = _pilih([_kartu(k.KODE_PRIVATE), _kartu(k.KODE_MINI)], ada_paket_aktif=True)
+    assert '<details class="lg-lain">' in isi and halaman.COPY_SAPA not in _teks(isi)
