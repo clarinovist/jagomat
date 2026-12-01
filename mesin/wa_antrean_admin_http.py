@@ -29,8 +29,10 @@ import wa_templat
 
 RUTE = "/admin/kelas/pesan-wa"
 RUTE_TEMPLAT = RUTE + "/templat"
+RUTE_GURU = RUTE + "/guru"
 AKSI_TANDAI = "pesan_wa_tandai"
 AKSI_TEMPLAT = "pesan_wa_templat"
+AKSI_TANDAI_GURU = "pesan_wa_guru_tandai"
 COPY_TEMPLAT = ("Ubah teks pesan per momen. Wajib memuat {nama} (nama anak) dan {url} (tautan orang tua); {ke} = nomor "
                 "pertemuan (catatan les). Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan.")
 COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} dan {url}, penanda lain hanya {ke}. "
@@ -114,6 +116,92 @@ def _antrean(kini: str) -> List[dict]:
             return wa_antrean.antrean(kon_belajar, None, kini)
 
 
+def _antrean_guru(kon_belajar) -> List[dict]:
+    import auth
+    import guru_honor_dasar as hd
+    import guru_izin
+    import guru_notifikasi_dasar as nd
+    import guru_pengganti_tawar as gpt
+    import kontak_akun
+    if not nd.aktif():
+        return []
+    sudah = nd.wa_guru_sudah()
+    nama_guru = {a["id_akun"]: a.get("pengguna", "Guru") for a in auth.muat_akun() if a.get("id_akun")}
+    calon: List[dict] = []
+
+    try:
+        for t in gpt.semua_tawaran():
+            if t["status"] == gpt.STATUS_DITAWARKAN:
+                calon.append({
+                    "kunci": f"tawar:{t['id']}", "guru_id": t["guru_id"], "momen": "Tawaran pengganti",
+                    "teks": f"Halo Kak {nama_guru.get(t['guru_id'], 'Guru')}, ada tawaran kelas pengganti di Panel Guru Jagomat.",
+                })
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        for a in auth.muat_akun():
+            gid = a.get("id_akun")
+            if a.get("peran") != "guru" or not gid:
+                continue
+            for iz in guru_izin.izin_guru(gid):
+                if iz.status in (guru_izin.PUTUSAN_SETUJU, guru_izin.PUTUSAN_TOLAK):
+                    label = "disetujui" if iz.status == guru_izin.PUTUSAN_SETUJU else "ditolak"
+                    calon.append({
+                        "kunci": f"izin:{iz.id}:{iz.status}", "guru_id": gid, "momen": "Keputusan izin",
+                        "teks": f"Halo Kak {nama_guru.get(gid, 'Guru')}, izin tanggal {iz.tanggal} telah {label}.",
+                    })
+            for st in nd.serah_terima_untuk_guru(gid):
+                calon.append({
+                    "kunci": f"serah:{st['id']}", "guru_id": gid, "momen": "Serah terima murid",
+                    "teks": f"Halo Kak {nama_guru.get(gid, 'Guru')}, ada ringkasan serah terima murid baru di Panel Guru.",
+                })
+            for h_row in hd.riwayat_bayar_guru(gid):
+                if h_row["status"] == "dibayar":
+                    calon.append({
+                        "kunci": f"honor:{gid}:{h_row['periode']}", "guru_id": gid, "momen": "Honor dibayar",
+                        "teks": f"Halo Kak {nama_guru.get(gid, 'Guru')}, honor periode {h_row['periode']} telah dibayar.",
+                    })
+    except Exception:  # noqa: BLE001
+        pass
+
+    hasil = []
+    for c in calon:
+        if c["kunci"] in sudah:
+            continue
+        kontak = kontak_akun.ambil(kon_belajar, c["guru_id"])
+        wa = kontak["wa"] if kontak else None
+        tautan = wa_antrean.tautan_wa(wa, c["teks"]) if wa else None
+        hasil.append({
+            **c,
+            "nama_guru": nama_guru.get(c["guru_id"], "Guru"),
+            "wa": wa,
+            "tautan_wa": tautan,
+        })
+    return hasil
+
+
+def _bagian_guru(daftar_guru: List[dict], token_guru: Mapping[str, object]) -> str:
+    baris = ""
+    for i in daftar_guru:
+        if i["wa"] is None:
+            aksi_html = '<span class="admin-meta">Nomor WhatsApp guru belum ada.</span>'
+        else:
+            aksi_html = (f'<a class="admin-tombol" href="{_e(i["tautan_wa"])}" target="_blank" '
+                         f'rel="noopener noreferrer">Buka WhatsApp</a>')
+        tok = token_guru.get(i["kunci"])
+        form = ""
+        if tok is not None:
+            form = (f'<form method="post" action="{RUTE_GURU}" class="admin-form-pendek">'
+                    f'{vp._hidden(tok["csrf"], tok["tinjauan"])}'
+                    '<button class="admin-tombol" type="submit">Tandai terkirim</button></form>')
+        wa = nomor_samar(i["wa"]) if i["wa"] else "-"
+        baris += (f'<tr><td>{_e(i["momen"])}</td><td>{_e(i["nama_guru"])}<br><span class="admin-meta">{_e(wa)}</span></td>'
+                  f'<td><p class="admin-meta">{_e(i["teks"])}</p></td><td>{aksi_html}{form}</td></tr>')
+    return vp._tabel("Pesan WhatsApp ke Guru", ("Momen", "Guru", "Pesan", "Kirim"),
+                     baris, "Tidak ada pesan guru yang menunggu.")
+
+
 def _get(penangan, principal) -> None:
     if principal.metode != "cookie":
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
@@ -122,18 +210,26 @@ def _get(penangan, principal) -> None:
     except ValueError:
         return h._tidak_ada(penangan)
     try:
-        daftar = _antrean(alur.waktu_sekarang())
+        import guru_notifikasi_dasar as nd
+        ortu_aktif = wa_antrean_aturan.aktif()
+        daftar = _antrean(alur.waktu_sekarang()) if ortu_aktif else []
         token = {i["kunci"]: jah.bentuk_token(penangan, principal, AKSI_TANDAI, {"target_id": i["kunci"]})
                  for i in daftar}
         with database.buka() as kon:
             templat = wa_templat.berlaku(kon, wa_antrean.TEMPLAT)
+            daftar_guru = _antrean_guru(kon) if nd.aktif() else []
         token_templat = {m: jah.bentuk_token(penangan, principal, AKSI_TEMPLAT, {"target_id": m})
                          for m in wa_antrean.LABEL}
+        token_guru = {i["kunci"]: jah.bentuk_token(penangan, principal, AKSI_TANDAI_GURU, {"target_id": i["kunci"]})
+                      for i in daftar_guru}
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, halaman(daftar, token, templat, token_templat))
+    isi = halaman(daftar, token, templat, token_templat) if ortu_aktif else ""
+    if nd.aktif():
+        isi += _bagian_guru(daftar_guru, token_guru)
+    _kirim(penangan, principal, isi)
 
 
 def _tandai(penangan, principal) -> None:
@@ -169,9 +265,26 @@ def _simpan_templat(penangan, principal) -> None:
     h._redirect(penangan, RUTE + "#templat-pesan")
 
 
+def _tandai_guru(penangan, principal) -> None:
+    import guru_notifikasi_dasar as nd
+    tinjauan, data = jah._terima(penangan, principal, AKSI_TANDAI_GURU)
+    aksi.wajib_field(data, frozenset())
+    kunci = tinjauan["data"].get("target_id")
+    if not kunci or len(kunci) > 80:
+        raise ValueError("kunci tidak sah")
+    with database.buka() as kon:
+        daftar = _antrean_guru(kon)
+    item = next((i for i in daftar if i["kunci"] == kunci), None)
+    if item is None:
+        raise LookupError("momen guru tidak ada di antrean")
+    nd.tandai_wa_guru(kunci, item["guru_id"], item["momen"], principal.id_akun, alur.waktu_sekarang())
+    h._redirect(penangan, RUTE)
+
+
 def _principal(penangan):
-    """Admin DAN gerbang hidup; selain itu None (pemanggil memberi 404 identik)."""
-    if not wa_antrean_aturan.aktif():
+    """Admin DAN minimal satu gerbang (WA orang tua atau notifikasi guru) hidup; selain itu None."""
+    import guru_notifikasi_dasar as nd
+    if not (wa_antrean_aturan.aktif() or nd.aktif()):
         return None
     return h._principal_admin(penangan)
 
@@ -188,9 +301,21 @@ def tangani_get(penangan, jalur) -> bool:
 
 
 def tangani_post(penangan, jalur) -> bool:
-    if jalur not in (RUTE, RUTE_TEMPLAT):
+    import guru_notifikasi_dasar as nd
+    if jalur == RUTE_GURU:
+        principal = h._principal_admin(penangan)
+        if principal is None or not nd.aktif():
+            h._tidak_ada(penangan)
+            return True
+        aksi.jalankan_aman(penangan, lambda: _tandai_guru(penangan, principal), copy_konflik=COPY_KONFLIK,
+                           copy_layanan=COPY_LAYANAN)
+        return True
+    if jalur not in (RUTE, RUTE_TEMPLAT) or not wa_antrean_aturan.aktif():
+        if jalur in (RUTE, RUTE_TEMPLAT):
+            h._tidak_ada(penangan)
+            return True
         return False
-    principal = _principal(penangan)
+    principal = h._principal_admin(penangan)
     if principal is None:
         h._tidak_ada(penangan)
         return True

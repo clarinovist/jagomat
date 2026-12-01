@@ -244,12 +244,15 @@ def _tab_asal(asal: str, q: str) -> str:
 
 
 def _baris_log(x: dict) -> str:
+    import guru_notifikasi_dasar as nd
     oleh = ('<span class="pen-oleh pen-oleh-otomatis">Otomatis</span>' if x["oleh_otomatis"]
             else '<span class="pen-oleh pen-oleh-admin">Admin</span>')
+    serah = (' <a class="admin-tautan" href="/admin/kelas/serah-terima?order_id=%s">Ringkasan serah terima</a>'
+             % _e(x["order_id"]) if nd.aktif() and x.get("order_id") else "")
     return ('<tr><td>%s</td><td><span class="pen-kode">%s</span></td><td>%s<br><span class="admin-meta">%s</span></td>'
-            '<td>%s</td><td>%s</td><td>%s<br><span class="admin-meta">%s</span></td><td>%s</td></tr>' % (
+            '<td>%s</td><td>%s</td><td>%s<br><span class="admin-meta">%s</span></td><td>%s%s</td></tr>' % (
                 _e(waktu_pendek(x["waktu"])), _e(x["kode"] or "—"), _e(x["nama"]), _e(x["kelas"] or ""),
-                _e(x["paket"]), _e(x["jadwal"] or "—"), _e(x["guru"]), _e(x["guru_kelas"] or ""), oleh))
+                _e(x["paket"]), _e(x["jadwal"] or "—"), _e(x["guru"]), _e(x["guru_kelas"] or ""), oleh, serah))
 
 
 def _bagian_log(log: dict, q: str) -> str:

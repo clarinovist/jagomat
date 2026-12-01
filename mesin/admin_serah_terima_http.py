@@ -1,0 +1,143 @@
+"""Rute admin Ringkasan Serah Terima Murid (`/admin/kelas/serah-terima`, Fase 6 K8)."""
+from __future__ import annotations
+
+import html
+import sqlite3
+
+import admin_http as h
+import admin_pesanan_aksi as aksi
+import admin_security
+import admin_store
+import admin_store_core
+import admin_verifikasi_pages as vp
+import auth
+import database
+import guru_notifikasi_dasar as nd
+import guru_serah_terima as st_mod
+import jadwal_dasar as jd
+import jadwal_store as js
+import kelas_store as ks
+import pesanan_alur as alur
+
+RUTE = "/admin/kelas/serah-terima"
+SEKSI = "kelas_belajar"
+AKSI_SIMPAN = "serah_terima_simpan"
+JUDUL = "Ringkasan Serah Terima Murid"
+SUBJUDUL = "Sunting draf otomatis dan terbitkan ke guru pengganti/tujuan (K8)."
+
+
+def _e(nilai) -> str:
+    return html.escape(str(nilai), quote=True)
+
+
+def _kini() -> str:
+    return alur.waktu_sekarang()
+
+
+def _kirim(penangan, principal, isi: str) -> None:
+    h._kirim_privat(penangan, h._halaman_admin(
+        principal, SEKSI, isi, penangan=penangan, skrip=True, judul=JUDUL, subjudul=SUBJUDUL), skrip=True)
+
+
+def tangani_get(penangan, jalur: str) -> bool:
+    if jalur != RUTE:
+        return False
+    principal = h._principal_admin(penangan)
+    if principal is None or not nd.aktif():
+        h._tidak_ada(penangan)
+        return True
+    try:
+        query = h._query(penangan, diizinkan=frozenset({"order_id", "pesan"}))
+    except ValueError:
+        h._tidak_ada(penangan)
+        return True
+    order_id = query.get("order_id", "")
+    if not order_id:
+        h._tidak_ada(penangan)
+        return True
+
+    try:
+        with js.buka(admin_store.BAWAAN) as kon_j, ks.buka(admin_store.BAWAAN) as kon_k, database.buka() as kon_b:
+            draf = st_mod.susun_draf(kon_j, kon_k, kon_b, order_id)
+    except admin_store_core.StoreBelumSiap:
+        draf = None
+    if draf is None:
+        h._tidak_ada(penangan)
+        return True
+
+    tersimpan = nd.ambil_serah_terima_order(order_id)
+    teks_awal = tersimpan["ringkasan_teks"] if tersimpan else draf["draf_teks"]
+    tujuan_awal = tersimpan["guru_tujuan"] if tersimpan else ""
+    status_label = tersimpan["status"] if tersimpan else "baru (draf otomatis)"
+
+    opsi_guru = "".join(
+        '<option value="%s"%s>%s</option>'
+        % (_e(a["id_akun"]), ' selected' if a["id_akun"] == tujuan_awal else "", _e(a.get("pengguna", "Guru")))
+        for a in auth.muat_akun()
+        if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")
+    )
+
+    form_html = ""
+    if principal.metode == "cookie":
+        akun = h._akun_principal(principal)
+        sesi = h._wajib_cookie(penangan, principal)
+        csrf = h._csrf(akun, sesi)
+        tinjauan = admin_security.buat_tinjauan(akun, sesi, AKSI_SIMPAN, {"target_id": order_id})
+        form_html = (
+            '<form method="post" action="%s" class="admin-form">%s'
+            '<label>Guru tujuan<select name="guru_tujuan" required>%s</select></label>'
+            '<label>Ringkasan serah terima<textarea name="ringkasan_teks" rows="7" maxlength="4000" required>%s</textarea></label>'
+            '<label>Tindakan<select name="terbit">'
+            '<option value="0">Simpan sebagai draf</option>'
+            '<option value="1" selected>Terbitkan ke guru tujuan</option>'
+            '</select></label>'
+            '<label>Kata sandi admin<input type="password" name="reauth" autocomplete="current-password" required></label>'
+            '<button class="admin-tombol" type="submit">Simpan ringkasan</button></form>'
+            % (RUTE, vp._hidden(csrf, tinjauan), opsi_guru, _e(teks_awal))
+        )
+    pesan = "Ringkasan serah terima disimpan." if query.get("pesan") == "simpan" else ""
+    banner = ('<section class="admin-kartu"><p><strong>%s</strong></p></section>' % _e(pesan)) if pesan else ""
+    isi = banner + (
+        '<section class="admin-kartu"><h2>Murid: %s</h2>'
+        '<p class="admin-meta">Status: %s · Pesanan: %s</p>%s</section>'
+        % (_e(draf["nama"]), _e(status_label), _e(order_id), form_html)
+    )
+    _kirim(penangan, principal, isi)
+    return True
+
+
+def tangani_post(penangan, jalur: str) -> bool:
+    if jalur != RUTE:
+        return False
+    principal = h._principal_admin(penangan)
+    if principal is None or not nd.aktif():
+        h._tidak_ada(penangan)
+        return True
+    try:
+        data = admin_security.baca_form(penangan, maksimum_field=8)
+        _akun, tinjauan, _tok = h._token_final(penangan, principal, data, AKSI_SIMPAN)
+        aksi.wajib_field(data, frozenset({"guru_tujuan", "ringkasan_teks", "terbit"}))
+        order_id = tinjauan["data"]["target_id"]
+        with js.buka(admin_store.BAWAAN) as kon_j, ks.buka(admin_store.BAWAAN) as kon_k, database.buka() as kon_b:
+            draf = st_mod.susun_draf(kon_j, kon_k, kon_b, order_id)
+        if draf is None:
+            raise LookupError("Order tidak ditemukan.")
+        guru_asal = draf["guru_asal"] or data["guru_tujuan"]
+        nd.simpan_serah_terima(
+            order_id, draf["siswa_id"], guru_asal, data["guru_tujuan"],
+            data["ringkasan_teks"], data["terbit"] == "1", principal.id_akun, _kini(),
+        )
+    except PermissionError:
+        h._galat(penangan, 403, "Masuk melalui formulir untuk tindakan ini.")
+        return True
+    except LookupError:
+        h._tidak_ada(penangan)
+        return True
+    except (jd.JadwalTidakSah, ValueError, KeyError, TypeError) as galat:
+        h._galat(penangan, 400, str(galat) or "Isian tidak sah.")
+        return True
+    except (nd.GalatNotifikasi, admin_store_core.StoreBelumSiap, sqlite3.Error, OSError):
+        h._galat(penangan, 503, "Layanan serah terima belum siap.")
+        return True
+    h._redirect(penangan, f"{RUTE}?order_id={order_id}&pesan=simpan")
+    return True

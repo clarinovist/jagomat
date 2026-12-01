@@ -56,6 +56,9 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = F
             item.append({"href": "/guru/tugas-penilaian", "label": "Tugas & Penilaian", "lencana": periksa})
         if gerbang["tetap"]:
             item.append({"href": "/guru/jadwal-tetap", "label": "Ketersediaan"})
+        import guru_honor_dasar
+        if guru_honor_dasar.aktif():
+            item.append({"href": "/guru/honor", "label": "Riwayat & Honor"})
         if gerbang.get("lembaga"):
             item.append({"href": "/lembaga", "label": "Lembaga les"})
         return item
@@ -206,7 +209,41 @@ def _wa_guru(principal) -> Optional[str]:
         return None
 
 
-def halaman_beranda(principal, pesan: str = "") -> bytes:
+def _tawaran_pengganti_view(principal, penangan) -> List[dict]:
+    import guru_pengganti_http as gph
+    import guru_pengganti_tawar as gpt
+    if penangan is None or not gpt.aktif():
+        return []
+    tawaran = [t for t in gpt.tawaran_untuk_guru(principal.id_akun) if t["status"] == gpt.STATUS_DITAWARKAN]
+    if not tawaran:
+        return []
+    import admin_store
+    import jadwal_store as js
+    hasil = []
+    try:
+        with js.buka(admin_store.BAWAAN) as kon:
+            for t in tawaran:
+                b = kon.execute(
+                    "SELECT s.mulai, s.ke, k.nama AS nama_klp FROM jadwal_pertemuan s "
+                    "LEFT JOIN jadwal_kelompok k ON k.id=s.kelompok_id WHERE s.id=?",
+                    (int(t["pertemuan_id"]),),
+                ).fetchone()
+                if b is None:
+                    continue
+                judul = ("Mini Class %s · Pertemuan %d" % (b["nama_klp"], int(b["ke"]))
+                         if b["nama_klp"] else "Private · Pertemuan %d" % int(b["ke"]))
+                hasil.append({
+                    "id": t["id"],
+                    "judul": judul,
+                    "waktu": "%s %s" % (halaman.tanggal_pendek(b["mulai"]), halaman.jam(b["mulai"])),
+                    "token": gph.buat_token_tawar(principal, penangan, int(t["id"])),
+                })
+    except Exception:  # noqa: BLE001
+        return []
+    return hasil
+
+
+def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
     kini = _kini()
     guru_id = principal.id_akun
     gerbang = _gerbang()
@@ -217,12 +254,34 @@ def halaman_beranda(principal, pesan: str = "") -> bytes:
     nama = baca.nama_anak(p["siswa_id"] for p in sesi + belum if p.get("siswa_id") is not None)
     murid = _order_murid(gerbang, guru_id, kini)
     tugas_konteks = baca.tugas_terakhir_untuk_sesi(guru_id, sesi) if (v2 and gerbang["tugas"]) else {}
+    tawaran = _tawaran_pengganti_view(principal, penangan) if v2 else []
+    notifikasi_list, token_notif = [], ""
+    perlu_list = _perlu(guru_id, kini, gerbang, belum, antre, nama, v2=v2)
+    if v2:
+        import guru_notifikasi_baca as nb
+        import guru_notifikasi_dasar as nd
+        import guru_notifikasi_http as nh
+        if nd.aktif():
+            notifikasi_list = nb.daftar_notifikasi(guru_id)
+            if penangan is not None:
+                token_notif = nh.buat_token_notif(principal, penangan)
+            for st in nd.serah_terima_untuk_guru(guru_id):
+                if not st["dibaca_pada"]:
+                    perlu_list.append({
+                        "href": "/guru/murid/%s" % st["order_id"],
+                        "judul": "Baca ringkasan serah terima",
+                        "meta": "Murid baru dialihkan ke Anda",
+                        "aksi": "Baca",
+                    })
     data = {
         "nama": _nama_guru(principal), "kini": kini, "pesan": pesan, "v2": v2,
         "sesi": [_sesi_view(s, nama, guru_id, kini, murid, tugas_konteks) for s in sesi],
         "minggu": {**baca.minggu_ini(guru_id, kini, tugas_aktif=gerbang["tugas"]), "tugas_tampil": gerbang["tugas"]},
         "ringkas_v2": baca.ringkasan_v2(guru_id, kini, tugas_aktif=gerbang["tugas"]) if v2 else None,
-        "perlu": _perlu(guru_id, kini, gerbang, belum, antre, nama, v2=v2),
+        "tawaran_pengganti": tawaran,
+        "notifikasi": notifikasi_list,
+        "token_notif": token_notif,
+        "perlu": perlu_list,
         "menu": item_menu({**gerbang, "lembaga": _pemilik_lembaga(principal)},
                           catatan=len(belum), periksa=len(antre), v2=v2),
         "jumlah_anak": _jumlah_anak_sendiri(principal),
@@ -240,7 +299,7 @@ def tangani_beranda(penangan, jalur_penuh: str, pesan: str) -> bool:
     q = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query)
     if (q.get("tampilan") or [""])[0] == TAMPILAN_LATIHAN:
         return False
-    penangan._kirim_privat(halaman_beranda(principal, pesan), beranda_guru=True)
+    penangan._kirim_privat(halaman_beranda(principal, pesan, penangan=penangan), beranda_guru=True)
     return True
 
 
@@ -336,6 +395,10 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
                 if detail is None:
                     lembaga_http._tidak_ada(penangan)
                     return True
+                import guru_pengganti_http as gph
+                import guru_pengganti_tawar as gpt
+                if gpt.aktif() and not detail.get("pengganti"):
+                    detail = {**detail, "token_persiapan": gph.buat_token_persiapan(principal, penangan, detail["id"])}
             sesi_list = kb.daftar_sesi(kon, principal.id_akun, awal, akhir, kini, saring=f)
     except kb._GALAT_JADWAL as galat:
         _log.warning("kalender guru tidak terbaca: %s", type(galat).__name__)

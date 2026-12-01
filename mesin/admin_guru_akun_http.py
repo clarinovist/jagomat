@@ -47,9 +47,20 @@ def get(penangan, principal, query) -> None:
             if guru is None:
                 return h._tidak_ada(penangan)
             kontak_token = _kontak_token(penangan, principal, guru)
+            import guru_honor_dasar as hd
+            rek_token, rek_data = None, None
+            if hd.aktif() and principal.metode == "cookie":
+                akun_a = h._akun_principal(principal)
+                sesi_a = h._wajib_cookie(penangan, principal)
+                rek_token = (
+                    h._csrf(akun_a, sesi_a),
+                    admin_security.buat_tinjauan(akun_a, sesi_a, "honor_rekening", {"target_id": guru.id_akun}),
+                )
+                rek_data = hd.ambil_rekening(guru.id_akun)
             return _kirim(penangan, principal, ui.render_detail(
                 guru, tindakan=None if principal.metode == "cookie" else "",
-                kontak_token=kontak_token, pesan=query.get("pesan", "")))
+                kontak_token=kontak_token, rekening_token=rek_token,
+                rekening_data=rek_data, pesan=query.get("pesan", "")))
         saring = query.get("status", "semua")
         daftar = G.daftar_guru(kon, akun, mentah, saring)
         hitungan = G.hitung_per_saring(kon, akun, mentah)

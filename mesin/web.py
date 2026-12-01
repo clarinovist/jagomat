@@ -84,6 +84,10 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/admin/kelas", "admin"),  # Paket Belajar: antrean bukti (+ /verifikasi, /bukti); admin tetap terbuka walau sakelar mati
     ("/admin/kelas/kelompok", "admin"),  # Jadwal: detail kelompok Mini Class (GET) dan buat/ubah (POST)
     ("/admin/kelas/private", "admin"),  # Jadwal Private: halaman slot dan pengajuan orang tua (GET)
+    ("/admin/jadwal/pengganti", "admin"),  # Panel Guru v2 Fase 5: kelola tawaran guru pengganti (GET)
+    ("/admin/honor", "admin"),  # Panel Guru v2 Fase 5b: aturan & rekap honor guru (GET)
+    ("/admin/honor/csv", "admin"),  # Panel Guru v2 Fase 5b: ekspor CSV honor guru (GET)
+    ("/admin/kelas/serah-terima", "admin"),  # Panel Guru v2 Fase 6 K8: ringkasan serah terima murid (GET)
     ("/admin/kurikulum", "admin"),  # Kurikulum Merdeka: tabel materi per kelas (exact; tanpa query)
     ("/admin/kurikulum/cp-detail", "admin"),  # Detail CP: ringkasan CP, celah, per fase, per topik (exact)
     ("/admin/kurikulum/buat", "admin"),  # Buat soal per bab (`?kelas=&bab=&jumlah=&seed=`); tidak menulis DB
@@ -139,6 +143,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/murid/", "guru"),  # Profil murid `/guru/murid/<order>`: bukan murid guru ini = 404 identik
     ("/guru/cari", "guru"),  # Panel Guru v2: cari murid milik guru (`?q=`); sakelar v2 mati / bukan guru = 404 identik
     ("/guru/jadwal-mengajar", "guru"),  # Panel Guru v2: kalender Jadwal Mengajar; sakelar v2 mati / bukan guru = 404 identik
+    ("/guru/honor", "guru"),  # Panel Guru v2 Fase 5b: Riwayat & Honor guru; sakelar mati / bukan guru = 404 identik
     ("/guru/catatan-akhir/", "guru"),  # Catatan akhir paket (K-F): bukan muridnya / paket belum selesai = 404 identik
     # Funnel Fase 2b (setelah palang sandi). `/cek-kemampuan` exact di atas tetap publik;
     # dua rute ini exact, bukan prefix. Sakelar mati: 200 "belum dibuka" (GET).
@@ -182,6 +187,14 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/private/pola/tolak", "admin"),  # Jadwal Private pola: tolak (id dari tinjauan)
     ("/admin/kelas/kode-anak", "admin"),  # 3b-5: kode anak (buat/ganti/cabut) di detail order Paket Belajar; token + cookie, tanpa sandi ulang
     ("/admin/guru/kontak", "admin"),  # Fase 0b: admin sunting/hapus nomor WA guru (tinjauan + CSRF + sandi ulang)
+    ("/admin/jadwal/pengganti/tawar", "admin"),  # Panel Guru v2 Fase 5: tawar sesi ke guru pengganti
+    ("/admin/jadwal/pengganti/konfirmasi", "admin"),  # Panel Guru v2 Fase 5: konfirmasi tawaran diterima
+    ("/admin/jadwal/pengganti/batal", "admin"),  # Panel Guru v2 Fase 5: batalkan penawaran / pengalihan guru pengganti
+    ("/admin/honor/aturan", "admin"),  # Panel Guru v2 Fase 5b: simpan aturan persentase & tanggal bayar honor
+    ("/admin/honor/bayar", "admin"),  # Panel Guru v2 Fase 5b: tandai honor guru periode tertentu dibayar
+    ("/admin/guru/rekening", "admin"),  # Panel Guru v2 Fase 5b: sunting/hapus rekening honor guru
+    ("/admin/kelas/pesan-wa/guru", "admin"),  # Panel Guru v2 Fase 6 K9: tandai WA admin->guru terkirim
+    ("/admin/kelas/serah-terima", "admin"),  # Panel Guru v2 Fase 6 K8: simpan/terbitkan ringkasan serah terima
     ("/admin/tautan-ortu/putar", "admin"),  # Tautan orang tua: putar tautan anak (tinjauan konfirmasi + token form terikat aksi); tanpa GET
     ("/admin/kurikulum/cp", "admin"),  # ubah pemetaan CP per grup; tinjauan bertanda tangan + sandi ulang
     ("/admin/kurikulum/cp/kembalikan", "admin"),  # kembalikan pemetaan CP ke bawaan kode (aksi dan tinjauan sendiri)
@@ -226,6 +239,10 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
     ("/guru/izin", "guru"),  # POST ajukan izin guru (exact): guard asal + token; sakelar izin mati / selain guru = 404 identik
     ("/guru/izin/batal", "guru"),  # POST batal izin milik sendiri (exact): token per izin; milik lain = 404 identik
+    ("/guru/pengganti/terima", "guru"),  # Panel Guru v2 Fase 5: guru terima tawaran pengganti
+    ("/guru/pengganti/tolak", "guru"),  # Panel Guru v2 Fase 5: guru tolak tawaran pengganti
+    ("/guru/notifikasi/baca", "guru"),  # Panel Guru v2 Fase 6: tandai notifikasi guru dibaca
+    ("/guru/serah-terima/baca", "guru"),  # Panel Guru v2 Fase 6 K8: tandai ringkasan serah terima dibaca
     ("/guru/catatan-akhir/", "guru"),  # POST catatan akhir paket: token per order; bukan muridnya = 404 identik
     ("/guru/kelas/", "guru"),  # POST tambah anak dengan kode (`/guru/kelas/<klp_id>/tautan`): guard asal + token; selain pemilik = 404 identik
     # Funnel Fase 2b: sakelar mati = tak berefek, 404 rute tak dikenal.
@@ -902,6 +919,9 @@ class Penangan(BaseHTTPRequestHandler):
         import guru_panel_http  # Panel Guru v2: kalender Jadwal Mengajar; sakelar v2 mati / selain guru = 404 identik
         if guru_panel_http.tangani_kalender_get(self, jalur):
             return
+        import guru_honor_http  # Panel Guru v2 Fase 5b: Riwayat & Honor guru; sakelar mati / selain guru = 404 identik
+        if guru_honor_http.tangani_get(self, jalur):
+            return
         import guru_catatan_akhir_http  # Catatan akhir paket (K-F); sakelar mati / bukan muridnya = 404 identik
         if guru_catatan_akhir_http.tangani_get(self, jalur):
             return
@@ -1065,6 +1085,12 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import lembaga_http
         if lembaga_http.tangani_post(self, jalur):
+            return
+        import guru_pengganti_http  # Panel Guru v2 Fase 5: terima/tolak tawaran & simpan persiapan (sebelum guru_pertemuan_http)
+        if guru_pengganti_http.tangani_post(self, jalur):
+            return
+        import guru_notifikasi_http  # Panel Guru v2 Fase 6: tandai notifikasi & serah terima dibaca
+        if guru_notifikasi_http.tangani_post(self, jalur):
             return
         import guru_pertemuan_http  # POST catat kehadiran & jurnal; setelah _lolos_sandi dan guard asal
         if guru_pertemuan_http.tangani_post(self, jalur):

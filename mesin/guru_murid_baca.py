@@ -375,6 +375,9 @@ def data_tab_v2(kon_jadwal, murid: dict, guru_id: str, kini) -> dict:
     """Data lengkap untuk 5 tab profil murid v2 (order sudah diverifikasi milik `guru_id`)."""
     waktu = kd.ke_baku(kini)
     dasar_profil = profil(kon_jadwal, murid, guru_id, waktu)
+    import guru_serah_terima as st_mod
+    serah = st_mod.untuk_guru_order(guru_id, murid["order_id"])
+    dasar_profil["serah_terima"] = serah
     sesi_list = _daftar_hadir_v2(kon_jadwal, murid, guru_id, waktu)
     program = _riwayat_program(kon_jadwal, murid["akun_id"], int(murid["siswa_id"]))
     return {

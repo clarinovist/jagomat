@@ -138,10 +138,16 @@ def tangani_get(penangan, jalur: str) -> bool:
                 if v2:
                     q = _query(penangan)
                     tab = (q.get("tab") or ["ringkasan"])[0]
+                    data_v2 = baca.data_tab_v2(kon, murid, principal.id_akun, kini)
+                    tok_serah = ""
+                    if data_v2.get("serah_terima") and not data_v2["serah_terima"].get("dibaca_pada"):
+                        import guru_notifikasi_http as nh
+                        tok_serah = nh.buat_token_serah(principal, penangan, int(data_v2["serah_terima"]["id"]))
                     isi = tab_v2.halaman_profil_v2(
-                        ident, baca.data_tab_v2(kon, murid, principal.id_akun, kini),
+                        ident, data_v2,
                         tab, _menu("/guru/murid", principal),
                         laporan_aktif=_panel_aktif(), tautan_ortu=_tautan_orang_tua(principal, murid),
+                        token_serah=tok_serah,
                     )
                 else:
                     isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),

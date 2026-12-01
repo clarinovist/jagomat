@@ -172,7 +172,28 @@ def halaman_daftar_v2(ident, semua_murid: Sequence[Mapping], *, kelas_aktif: str
                            ident=ident, kelas_bungkus=mp.KELAS_BUNGKUS, privat=True)
 
 
-def _tab_ringkasan(p: Mapping, laporan_aktif: bool, tautan_ortu: str) -> str:
+def _kartu_serah_terima(st: Optional[Mapping], token_serah: str) -> str:
+    if not st:
+        return ""
+    tombol = ""
+    if not st.get("dibaca_pada") and token_serah:
+        tombol = (
+            '<form method="post" action="/guru/serah-terima/baca" style="margin-top:8px">'
+            '<input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="id" value="%d">'
+            '<button class="mg-tombol" type="submit">Tandai sudah dibaca</button></form>'
+            % (_e(token_serah), int(st["id"]))
+        )
+    elif st.get("dibaca_pada"):
+        tombol = '<p class="mg-meta">Sudah dibaca.</p>'
+    return (
+        '<section class="mg-kartu"><h2>Ringkasan serah terima</h2>'
+        '<pre style="white-space:pre-wrap;font-family:inherit;margin:0">%s</pre>%s</section>'
+        % (_e(st["ringkasan_teks"]), tombol)
+    )
+
+
+def _tab_ringkasan(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_serah: str = "") -> str:
     penguasaan = p.get("penguasaan_topik")
     if not penguasaan:
         kartu_topik = ('<section class="mg-kartu"><h2>Penguasaan per topik</h2>'
@@ -194,7 +215,7 @@ def _tab_ringkasan(p: Mapping, laporan_aktif: bool, tautan_ortu: str) -> str:
                      '<p><strong>Dikuasai:</strong> %s</p>'
                      '<p><strong>Perlu ditingkatkan:</strong> %s</p></section>' % (_e(kuat), _e(perlu)))
 
-    kiri = mp._bagian_peta(p["peta"], p["order_id"], laporan_aktif) + kartu_topik + kuat_blok
+    kiri = _kartu_serah_terima(p.get("serah_terima"), token_serah) + mp._bagian_peta(p["peta"], p["order_id"], laporan_aktif) + kartu_topik + kuat_blok
     kanan = mp._bagian_urutan(p["peta"]) + mp._bagian_harian(p["harian"])
     return ('<div class="mg-dua mg-dua-kolom"><div class="mg-kolom">%s</div><div class="mg-kolom">%s</div></div>'
             % (kiri, kanan)) + mp._bagian_tautan_ortu(tautan_ortu)
@@ -230,22 +251,27 @@ def _tab_hadir(p: Mapping) -> str:
     sesi = p.get("sesi_hadir") or []
     if not sesi:
         return '<section class="mg-kartu"><h2>Kehadiran</h2><p class="mg-meta">Belum ada pertemuan.</p></section>'
+    sudah = sum(1 for s in sesi if s["sudah_mulai"] and not s["dibatalkan"])
+    hadir = sum(1 for s in sesi if s["sudah_mulai"] and not s["dibatalkan"] and s["status_hadir"] == "hadir")
+    persen = ("%d%% (%d dari %d sesi)" % (round(100 * hadir / sudah), hadir, sudah)) if sudah else "–"
     baris = "".join(
         '<tr><td>Pertemuan %d</td><td>%s</td><td>%s</td><td>%s</td></tr>'
         % (
             int(s["ke"]),
             _e(mp._pendek(s["mulai"])),
             _e("Dibatalkan" if s["dibatalkan"] else ("Jadwal ulang" if s["jadwal_ulang"]
-               else (mp.LABEL_HADIR.get(s["status_hadir"], "Belum dicatat") if s["sudah_mulai"] else "Belum mulai"))),
+               else ("Tidak hadir (Tanpa kabar)" if s["sudah_mulai"] and s["status_hadir"] in ("absen", "tidak_hadir")
+                     else (mp.LABEL_HADIR.get(s["status_hadir"], "Belum dicatat") if s["sudah_mulai"] else "Belum mulai")))),
             _e(s["guru_pelaksana"]),
         )
         for s in sesi
     )
     return (
-        '<section class="mg-kartu"><h2>Kehadiran &amp; guru pelaksana</h2>'
+        '<section class="mg-kartu"><div class="mg-kepala-kartu"><h2>Kehadiran &amp; guru pelaksana</h2>'
+        '<span class="mg-meta">Kehadiran paket: %s</span></div>'
         '<div class="mv2-tabel-wrap"><table class="mv2-tabel">'
         '<thead><tr><th>Pertemuan</th><th>Waktu</th><th>Status</th><th>Guru pelaksana</th></tr></thead>'
-        '<tbody>%s</tbody></table></div></section>' % baris
+        '<tbody>%s</tbody></table></div></section>' % (_e(persen), baris)
     )
 
 
@@ -273,7 +299,7 @@ def _tab_tugas(p: Mapping) -> str:
 
 
 def halaman_profil_v2(ident, p: Mapping, tab: str, menu_html: str = "", *, laporan_aktif: bool = False,
-                      tautan_ortu: str = "") -> bytes:
+                      tautan_ortu: str = "", token_serah: str = "") -> bytes:
     """Profil murid v2 dengan 5 tab server-side."""
     if tab not in TAB_SAH:
         tab = "ringkasan"
@@ -292,10 +318,16 @@ def halaman_profil_v2(ident, p: Mapping, tab: str, menu_html: str = "", *, lapor
     elif tab == "tugas":
         konten = _tab_tugas(p)
     else:
-        konten = _tab_ringkasan(p, laporan_aktif, tautan_ortu)
+        konten = _tab_ringkasan(p, laporan_aktif, tautan_ortu, token_serah=token_serah)
 
+    import guru_tugas_aturan as tugas_aturan
+    beri_tugas = (
+        '<p><a class="mg-tombol mg-tombol-garis" href="/guru/tugas-penilaian?tab=buat&amp;untuk=privat:%s">'
+        'Beri tugas</a></p>' % _e(p["order_id"])
+        if tugas_aturan.guru_tugas_aktif() else ""
+    )
     isi = (
-        mp._kepala(p) + nav + konten
+        mp._kepala(p) + beri_tugas + nav + konten
         + '<p><a class="mg-tautan" href="%s">Semua murid Private</a></p>' % RUTE
     )
     badan = '<main class="mg-st">%s</main>' % isi

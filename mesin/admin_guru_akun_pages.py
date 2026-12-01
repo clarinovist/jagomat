@@ -145,10 +145,31 @@ def _form_kontak(g: G.GuruRingkas, kontak_token) -> str:
         % (e(RUTE_KONTAK), e(csrf), e(tinjauan), e(g.wa or "")))
 
 
+def _form_rekening(rekening_token, rek: Optional[dict] = None) -> str:
+    if rekening_token is None:
+        return ""
+    csrf, tinjauan = rekening_token
+    bank = (rek or {}).get("bank") or ""
+    nomor = (rek or {}).get("nomor_rekening") or ""
+    pemilik = (rek or {}).get("nama_pemilik") or ""
+    return (
+        '<section class="admin-kartu"><h2>Rekening honor guru</h2>'
+        '<p class="admin-meta">Hanya admin yang bisa melihat dan mengubah nomor penuh; di Panel Guru nomor disamarkan.</p>'
+        '<form method="post" action="/admin/guru/rekening" class="admin-form">'
+        '<input type="hidden" name="csrf" value="%s"><input type="hidden" name="tinjauan" value="%s">'
+        '<label>Bank<input type="text" name="bank" maxlength="40" value="%s" placeholder="BCA / BRI / Mandiri"></label>'
+        '<label>Nomor rekening<input type="text" name="nomor_rekening" maxlength="24" value="%s" placeholder="Kosongkan untuk hapus"></label>'
+        '<label>Nama pemilik rekening<input type="text" name="nama_pemilik" maxlength="80" value="%s"></label>'
+        '<label>Sandi admin<input type="password" name="reauth" autocomplete="current-password" required></label>'
+        '<button class="admin-tombol" type="submit">Simpan rekening</button></form></section>'
+        % (e(csrf), e(tinjauan), e(bank), e(nomor), e(pemilik)))
+
+
 def render_detail(g: G.GuruRingkas, *, tindakan: Optional[str] = None, sekarang=None,
-                  kontak_token=None, pesan: str = "") -> str:
+                  kontak_token=None, rekening_token=None, rekening_data=None, pesan: str = "") -> str:
     """Identitas guru + tindakan. `tindakan` (formulir dari alur tinjauan) menggantikan tautan aksi."""
-    banner = ('<p class="admin-pesan" role="status">%s</p>' % e(COPY_PESAN_KONTAK) if pesan == "kontak" else "")
+    banner_teks = COPY_PESAN_KONTAK if pesan == "kontak" else ("Rekening honor guru diperbarui." if pesan == "rekening" else "")
+    banner = ('<p class="admin-pesan" role="status">%s</p>' % e(banner_teks) if banner_teks else "")
     return (
         tab_guru(TAB_AKUN)
         + '<p class="admin-jejak"><a href="%s">← Kembali ke daftar guru</a></p>' % e(RUTE)
@@ -161,4 +182,5 @@ def render_detail(g: G.GuruRingkas, *, tindakan: Optional[str] = None, sekarang=
            g.jumlah_siswa, g.jumlah_sesi, sel_aktivitas(g.aktivitas_terakhir, sekarang))
         + _tautan_jurnal(g)
         + _form_kontak(g, kontak_token)
+        + _form_rekening(rekening_token, rekening_data)
         + (tindakan if tindakan is not None else _tautan_aksi(g)))

@@ -370,6 +370,10 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   membuka waktu pembayaran baru (maks 5 jendela) bila waktu habis tanpa bukti dan Midtrans tertutup. Satu akun hanya boleh punya satu
   pesanan menunggu verifikasi; admin melihat penanda "Menunggu > 72 jam", "Dibayar lewat dua jalur" (QRIS + transfer, cek refund), dan
   peringatan bila berkas bukti identik muncul di order lain. Bukti dihapus 30 hari sesudah keputusan lewat CLI operator dan tidak ikut backup.
+- **Panel Guru v2 (Rilis R2, 1 Des 2026, di balik sakelar bawaan MATI)**:
+  - `pengganti_tawar_aktif`: alur tawaran kelas pengganti (`tawar -> terima/tolak -> konfirmasi`, tunjuk langsung K4 tetap berlaku) di `/admin/jadwal/pengganti` dan Panel Guru; akses terbatas K5 (target, nama anak, topik lemah Peta, catatan persiapan guru utama) dicabut otomatis setelah laporan sesi berstatus `terkirim`.
+  - `honor_guru_aktif`: aturan persentase honor (bawaan 50% Private, 25% Mini Class, tanggal bayar 5) di `/admin/honor`, hitung berbasis `kelas_tagihan.nominal / 8` hanya untuk sesi `hadir` dan laporan `terkirim` (pengganti dibayar satu kali ke guru pelaksana), sunting rekening guru di detail guru admin (`/admin/guru/rekening`), ekspor CSV aman (`/admin/honor/csv`), dan halaman `/guru/honor` dengan nomor rekening tersamar (`****1234 — ubah lewat admin`).
+  - `notifikasi_guru_aktif`: notifikasi in-app Panel Guru (`/guru/notifikasi/baca`), antrean WhatsApp admin ke guru (K9) di `/admin/kelas/pesan-wa/guru`, serta ringkasan serah terima murid (K8) di `/admin/kelas/serah-terima` dan `/guru/serah-terima/baca` (hanya `guru_tujuan` yang berhak melihat dan menandai dibaca).
 - [Backup operasional](operational-backup.md) manual mencakup core, riset dan foto;
   scheduler/off-site otomatis belum tersedia, bukan janji pemulihan seluruh VPS.
 

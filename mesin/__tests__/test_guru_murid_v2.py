@@ -107,3 +107,42 @@ def test_mutation_guard_murid_milik_di_tab(server, jadwal, jam, v2_murid_hidup, 
                         lambda kon, gid, oid, kini: asli(kon, guru_a_id, oid, kini))
     kode_mutan, _, _ = server.minta("/guru/murid/%s?tab=hadir" % jadwal["ord_beta"], auth=AKUN_B)
     assert kode_mutan == 200
+
+
+def test_profil_tombol_beri_tugas_dan_persentase_hadir(server, jadwal, jam, v2_murid_hidup, monkeypatch):
+    import guru_pertemuan_aturan as aturan_p
+    import guru_tugas_aturan
+    monkeypatch.setattr(guru_tugas_aturan, "guru_tugas_aktif", lambda: True)
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    k, isi, _ = server.minta("/guru/murid/%s?tab=ringkasan" % ord_beta, auth=AKUN_A)
+    assert k == 200
+    assert f"/guru/tugas-penilaian?tab=buat&amp;untuk=privat:{ord_beta}" in isi
+    assert "Beri tugas" in isi
+
+    import jadwal_store as js
+    with js.buka(admin_store.BAWAAN) as kon:
+        row = kon.execute(
+            "SELECT id, ke, mulai FROM jadwal_pertemuan WHERE order_id=? ORDER BY mulai LIMIT 1",
+            (ord_beta,),
+        ).fetchone()
+    dasar.catat(
+        kunci=aturan_p.kunci_pertemuan(ord_beta, int(row["ke"])),
+        pertemuan_id=int(row["id"]),
+        mulai=row["mulai"],
+        topik=next(iter(aturan_p.daftar_topik_jurnal())),
+        hadir={ord_beta: "tidak_hadir"},
+        oleh=auth.cari_akun(AKUN_A[0])["id_akun"],
+        peran="guru",
+        pada=jam.nilai,
+    )
+
+    jam.nilai = "2026-11-25T11:00:00"
+    k2, isi2, _ = server.minta("/guru/murid/%s?tab=hadir" % ord_beta, auth=AKUN_A)
+    assert k2 == 200
+    assert "Kehadiran paket:" in isi2
+    assert "Tidak hadir (Tanpa kabar)" in isi2
+
+    k_klp, isi_klp, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=AKUN_A)
+    assert k_klp == 200
+    assert f"/guru/tugas-penilaian?tab=buat&amp;untuk=kelompok:{jadwal['kid_a']}" in isi_klp

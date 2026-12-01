@@ -310,18 +310,42 @@ def _badan_baca_saja(tampilan: dict) -> str:
             f'<p class="pertemuan-meta-st">Topik: {_e(_label_topik(tampilan))}</p>{daftar}</section>')
 
 
+def _kartu_info_pengganti(info_pg: Optional[dict]) -> str:
+    if info_pg is None:
+        return ""
+    if info_pg.get("terkirim"):
+        return ('<section class="pertemuan-kartu-st" aria-label="Info pengganti">'
+                '<h2>Info terbatas pengganti</h2>'
+                '<p class="pertemuan-meta-st">Akses persiapan berakhir setelah laporan sesi dikirim.</p></section>')
+    anak_li = "".join(
+        '<li><strong>%s</strong>: %s</li>' % (
+            _e(a["nama"]),
+            _e(", ".join(a["lemah"]) if a.get("lemah") else "Belum ada catatan materi lemah"),
+        )
+        for a in info_pg.get("anak") or ()
+    )
+    cat_p = ('<p><strong>Catatan persiapan guru utama:</strong> %s</p>' % _e(info_pg["catatan_persiapan"])
+             if info_pg.get("catatan_persiapan") else "")
+    return ('<section class="pertemuan-kartu-st" aria-label="Info pengganti">'
+            '<h2>Info terbatas pengganti</h2>'
+            '<p class="pertemuan-meta-st">Target: %s</p>%s'
+            '<ul class="pertemuan-daftar-st">%s</ul></section>'
+            % (_e(info_pg.get("target") or ""), cat_p, anak_li))
+
+
 def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "", *, v2: bool = False) -> bytes:
     """Halaman form bila `aksi_form` ada; selain itu halaman baca-saja tanpa form dan tanpa token."""
     if tampilan["aksi_form"] is None:
         badan = _badan_baca_saja(tampilan)
     else:
         badan = _dua_kolom(tampilan, v2=v2) if menu_html else _badan_form(tampilan, v2=v2)
+    info_pg = _kartu_info_pengganti(tampilan.get("info_pengganti"))
     isi = ('<main aria-labelledby="judul-pertemuan" class="pertemuan-st">'
            '<header><p class="pertemuan-alis-st">RUANG GURU</p>'
            f'<h1 id="judul-pertemuan">{_e(tampilan["judul"])}</h1>'
            f'<p class="pertemuan-meta-st">Pertemuan {int(tampilan["ke"])} · {_e(waktu_wib(tampilan["mulai"]))}'
            f' · {int(tampilan["menit"])} menit</p></header>'
-           f'{_banner(tampilan["pesan"])}{badan}'
+           f'{_banner(tampilan["pesan"])}{info_pg}{badan}'
            f'<p><a class="pertemuan-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
     if menu_html:
         isi = f'<div class="pg-tata">{menu_html}{isi}</div>'

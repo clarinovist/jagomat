@@ -18,7 +18,7 @@ _ISI = {
 IKON_MENU = {
     "/guru": "rumah", "/guru/murid": "murid", "/guru/jadwal": "catat", "/guru/periksa": "periksa",
     "/guru/kelas": "kelompok", "/guru/jadwal-tetap": "kalender",
-    "/guru/jadwal-mengajar": "kalender", "/guru/tugas-penilaian": "periksa",
+    "/guru/jadwal-mengajar": "kalender", "/guru/tugas-penilaian": "periksa", "/guru/honor": "tren",
 }
 IKON_BAWAAN = "kelompok"
 

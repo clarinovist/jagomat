@@ -605,6 +605,15 @@ def tangani_get(penangan, jalur):
         return True
     if admin_metrik_http.tangani_get(penangan, jalur):
         return True
+    import admin_pengganti_http
+    if admin_pengganti_http.tangani_get(penangan, jalur):
+        return True
+    import admin_honor_http
+    if admin_honor_http.tangani_get(penangan, jalur):
+        return True
+    import admin_serah_terima_http
+    if admin_serah_terima_http.tangani_get(penangan, jalur):
+        return True
     if jalur not in ("/admin", "/admin/tinjau", "/admin/bulk/pilih", "/admin/bulk/hasil", "/admin/bulk/templat"):
         return False
     principal = _principal_admin(penangan)
@@ -1275,6 +1284,15 @@ def _tangani_post_admin(penangan, jalur):
     if admin_guru_status_http.tangani_post(penangan, jalur):
         return True
     if admin_guru_kontak_http.tangani_post(penangan, jalur):
+        return True
+    import admin_pengganti_http
+    if admin_pengganti_http.tangani_post(penangan, jalur):
+        return True
+    import admin_honor_http
+    if admin_honor_http.tangani_post(penangan, jalur):
+        return True
+    import admin_serah_terima_http
+    if admin_serah_terima_http.tangani_post(penangan, jalur):
         return True
     if admin_sakelar_http.tangani_post(penangan, jalur):
         return True

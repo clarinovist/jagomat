@@ -224,6 +224,15 @@ def detail_sesi(kon, guru_id: str, pertemuan_id: int, kini: str) -> Optional[dic
 
     profil_href = None
     peta_ringkas = None
+    info_pengganti = None
+    persiapan_tersimpan = None
+    import guru_pengganti_tawar as gpt
+    if gpt.aktif():
+        if pengganti:
+            info_pengganti = gpt.akses_terbatas_pengganti(kon, guru_id, pertemuan_id, kini)
+        else:
+            persiapan_tersimpan = gpt.ambil_persiapan(pertemuan_id)
+
     if not pengganti and milik["jenis"] != "kelompok" and guru_murid_http.aktif():
         profil_href = "/guru/murid/%s" % milik["id_awal"]
         if milik["anggota"]:
@@ -251,6 +260,8 @@ def detail_sesi(kon, guru_id: str, pertemuan_id: int, kini: str) -> Optional[dic
         "laporan_href": "/guru/pertemuan/%d" % milik["id"] if boleh_catat else None,
         "profil_href": profil_href,
         "peta_ringkas": peta_ringkas,
+        "info_pengganti": info_pengganti,
+        "persiapan_tersimpan": persiapan_tersimpan,
     }
 
 

@@ -1,0 +1,358 @@
+"""Alur kelas pengganti v2 (Fase 5): tawar -> terima/tolak -> konfirmasi + akses terbatas K5.
+
+DB terpisah `/data/guru-pengganti.db` (env `GURU_PENGGANTI_DB`, lazy 0600, `user_version=1`, tanpa WAL).
+Nama modul bebas `*store*/*schema*/*migrat*/database*` agar kontrak recovery tidak bergeser.
+
+Invarian K5:
+- Kepemilikan efektif (`guru_pengganti.peta()`) hanya berubah saat admin KONFIRMASI tawaran.
+- Akses terbatas pengganti (target sesi, nama anak, ringkasan lemah Peta, catatan persiapan guru utama)
+  berakhir otomatis saat laporan sesi terkirim (`catatan_sesi.status == 'terkirim'`).
+"""
+from __future__ import annotations
+
+from contextlib import closing
+from datetime import datetime, timedelta
+import logging
+import os
+from pathlib import Path
+import sqlite3
+from typing import Dict, List, Optional
+
+import auth
+import guru_catatan_dasar as catatan_sesi
+import guru_izin
+import guru_pengganti
+import guru_pertemuan_aturan as aturan_p
+import jadwal_dasar as jd
+
+_log = logging.getLogger(__name__)
+ENV_BERKAS_DB = "GURU_PENGGANTI_DB"
+BERKAS_BAWAAN = "/data/guru-pengganti.db"
+VERSI_SKEMA = 1
+TIMEOUT_DETIK = 5.0
+SAKELAR = "pengganti_tawar_aktif"
+
+STATUS_DITAWARKAN = "ditawarkan"
+STATUS_DITERIMA = "diterima"
+STATUS_DITOLAK = "ditolak"
+STATUS_DIKONFIRMASI = "dikonfirmasi"
+STATUS_BATAL = "batal"
+STATUS_SAH = (STATUS_DITAWARKAN, STATUS_DITERIMA, STATUS_DITOLAK, STATUS_DIKONFIRMASI, STATUS_BATAL)
+CATATAN_MAKS = 500
+
+_DDL = (
+    "CREATE TABLE IF NOT EXISTS pengganti_tawaran (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    pertemuan_id INTEGER NOT NULL,\n"
+    "    izin_id INTEGER,\n"
+    "    guru_asal TEXT NOT NULL,\n"
+    "    guru_id TEXT NOT NULL,\n"
+    "    status TEXT NOT NULL CHECK(status IN ('ditawarkan','diterima','ditolak','dikonfirmasi','batal')),\n"
+    "    ditawarkan_pada TEXT NOT NULL,\n"
+    "    direspons_pada TEXT,\n"
+    "    dikonfirmasi_pada TEXT,\n"
+    "    dibatal_pada TEXT,\n"
+    "    oleh TEXT NOT NULL\n"
+    ")",
+    "CREATE TABLE IF NOT EXISTS sesi_persiapan (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    pertemuan_id INTEGER NOT NULL,\n"
+    "    guru_id TEXT NOT NULL,\n"
+    "    catatan TEXT NOT NULL CHECK(length(catatan) BETWEEN 1 AND 500),\n"
+    "    dibuat TEXT NOT NULL\n"
+    ")",
+)
+
+
+class GalatTawaran(Exception):
+    """Berkas tawaran pengganti tidak bisa dibaca/ditulis."""
+
+
+def aktif() -> bool:
+    import pengaturan_les
+    return pengaturan_les.nilai(SAKELAR) is True
+
+
+def _path_db(path) -> Path:
+    if path is not None:
+        return Path(path)
+    return Path(os.environ.get(ENV_BERKAS_DB, BERKAS_BAWAAN))
+
+
+def _buka_tulis(path: Path) -> sqlite3.Connection:
+    baru = not path.exists()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kon = sqlite3.connect(str(path), timeout=TIMEOUT_DETIK, isolation_level=None)
+    try:
+        if baru:
+            os.chmod(path, 0o600)
+        kon.row_factory = sqlite3.Row
+        kon.execute("PRAGMA busy_timeout = 5000")
+        versi = kon.execute("PRAGMA user_version").fetchone()[0]
+        if versi not in (0, VERSI_SKEMA):
+            raise GalatTawaran("Versi skema pengganti tidak dikenal.")
+        ada = kon.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pengganti_tawaran'"
+        ).fetchone()
+        if ada is None:
+            kon.execute("BEGIN IMMEDIATE")
+            for ddl in _DDL:
+                kon.execute(ddl)
+            kon.execute(f"PRAGMA user_version = {VERSI_SKEMA}")
+            kon.execute("COMMIT")
+        return kon
+    except sqlite3.Error as galat:
+        kon.close()
+        raise GalatTawaran("DB pengganti tidak bisa dibuka.") from galat
+
+
+def _baca(path, fungsi, kosong):
+    tujuan = _path_db(path)
+    if not tujuan.exists():
+        return kosong
+    try:
+        uri = tujuan.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=TIMEOUT_DETIK)) as kon:
+            kon.row_factory = sqlite3.Row
+            kon.execute("PRAGMA query_only = ON")
+            ada = kon.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pengganti_tawaran'"
+            ).fetchone()
+            if ada is None:
+                return kosong
+            return fungsi(kon)
+    except sqlite3.Error:
+        return kosong
+
+
+def tawarkan(pertemuan_id: int, izin_id: Optional[int], guru_asal: str, guru_id: str,
+             oleh: str, kini: str, *, path=None) -> int:
+    if type(pertemuan_id) is not int or pertemuan_id < 1:
+        raise jd.JadwalTidakSah("pertemuan tidak sah")
+    if not auth.id_akun_sah(guru_asal) or not auth.id_akun_sah(guru_id) or guru_asal == guru_id:
+        raise jd.JadwalTidakSah("guru tidak sah")
+    with closing(_buka_tulis(_path_db(path))) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        ada = kon.execute(
+            "SELECT 1 FROM pengganti_tawaran WHERE pertemuan_id=? AND guru_id=? "
+            "AND status IN ('ditawarkan','diterima','dikonfirmasi')",
+            (pertemuan_id, guru_id),
+        ).fetchone()
+        if ada is not None:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalKonflik("Guru ini sudah punya tawaran aktif untuk sesi tersebut.")
+        konf = kon.execute(
+            "SELECT 1 FROM pengganti_tawaran WHERE pertemuan_id=? AND status='dikonfirmasi'",
+            (pertemuan_id,),
+        ).fetchone()
+        if konf is not None:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalKonflik("Sesi ini sudah punya guru pengganti terkonfirmasi.")
+        tid = kon.execute(
+            "INSERT INTO pengganti_tawaran (pertemuan_id, izin_id, guru_asal, guru_id, status, ditawarkan_pada, oleh) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (pertemuan_id, izin_id, guru_asal, guru_id, STATUS_DITAWARKAN, kini, oleh),
+        ).lastrowid
+        kon.execute("COMMIT")
+        return int(tid)
+
+
+def respons_guru(tawaran_id: int, guru_id: str, terima: bool, kini: str, *, path=None) -> dict:
+    """Guru penerima merespons tawaran `ditawarkan`. Milik guru lain = JadwalTidakDitemukan (404)."""
+    if type(tawaran_id) is not int or tawaran_id < 1 or not auth.id_akun_sah(guru_id):
+        raise jd.JadwalTidakDitemukan()
+    status_baru = STATUS_DITERIMA if terima else STATUS_DITOLAK
+    with closing(_buka_tulis(_path_db(path))) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
+        if b is None or b["guru_id"] != guru_id:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalTidakDitemukan()
+        if b["status"] != STATUS_DITAWARKAN:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalKonflik("Tawaran ini sudah direspons.")
+        kon.execute(
+            "UPDATE pengganti_tawaran SET status=?, direspons_pada=? WHERE id=?",
+            (status_baru, kini, tawaran_id),
+        )
+        b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+        kon.execute("COMMIT")
+        return b2
+
+
+def konfirmasi_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_izin=None) -> dict:
+    """Admin mengonfirmasi tawaran `diterima` -> mengubah `guru_pengganti` efektif."""
+    if type(tawaran_id) is not int or tawaran_id < 1:
+        raise jd.JadwalTidakDitemukan()
+    with closing(_buka_tulis(_path_db(path))) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
+        if b is None:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalTidakDitemukan()
+        if b["status"] != STATUS_DITERIMA:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalKonflik("Tawaran harus berstatus diterima sebelum dikonfirmasi.")
+        kon.execute(
+            "UPDATE pengganti_tawaran SET status=?, dikonfirmasi_pada=?, oleh=? WHERE id=?",
+            (STATUS_DIKONFIRMASI, kini, oleh, tawaran_id),
+        )
+        kon.execute(
+            "UPDATE pengganti_tawaran SET status=?, dibatal_pada=? WHERE pertemuan_id=? AND id!=? "
+            "AND status IN ('ditawarkan','diterima')",
+            (STATUS_BATAL, kini, int(b["pertemuan_id"]), tawaran_id),
+        )
+        b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+        kon.execute("COMMIT")
+    guru_izin.tetapkan_pengganti(
+        int(b2["pertemuan_id"]), izin_id=b2["izin_id"], cara=guru_izin.CARA_PENGGANTI,
+        guru_id=b2["guru_id"], oleh=oleh, kini=kini, path=path_izin,
+    )
+    return b2
+
+
+def batalkan_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_izin=None) -> dict:
+    """Batalkan tawaran; bila tadinya `dikonfirmasi`, pulihkan kepemilikan ke `guru_asal`."""
+    if type(tawaran_id) is not int or tawaran_id < 1:
+        raise jd.JadwalTidakDitemukan()
+    with closing(_buka_tulis(_path_db(path))) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
+        if b is None:
+            kon.execute("ROLLBACK")
+            raise jd.JadwalTidakDitemukan()
+        if b["status"] in (STATUS_DITOLAK, STATUS_BATAL):
+            kon.execute("ROLLBACK")
+            raise jd.JadwalKonflik("Tawaran sudah tidak aktif.")
+        tadinya_konfirmasi = b["status"] == STATUS_DIKONFIRMASI
+        kon.execute(
+            "UPDATE pengganti_tawaran SET status=?, dibatal_pada=?, oleh=? WHERE id=?",
+            (STATUS_BATAL, kini, oleh, tawaran_id),
+        )
+        b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+        kon.execute("COMMIT")
+    if tadinya_konfirmasi:
+        guru_izin.tetapkan_pengganti(
+            int(b2["pertemuan_id"]), izin_id=b2["izin_id"], cara=guru_izin.CARA_PENGGANTI,
+            guru_id=b2["guru_asal"], oleh=oleh, kini=kini, path=path_izin,
+        )
+    return b2
+
+
+def simpan_persiapan(pertemuan_id: int, guru_id: str, catatan: str, kini: str, *, path=None) -> int:
+    bersih = " ".join((catatan or "").split())
+    if not 1 <= len(bersih) <= CATATAN_MAKS or any(ord(c) < 32 for c in bersih):
+        raise jd.JadwalTidakSah("Catatan persiapan wajib 1–500 karakter.")
+    with closing(_buka_tulis(_path_db(path))) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        rid = kon.execute(
+            "INSERT INTO sesi_persiapan (pertemuan_id, guru_id, catatan, dibuat) VALUES (?, ?, ?, ?)",
+            (pertemuan_id, guru_id, bersih, kini),
+        ).lastrowid
+        kon.execute("COMMIT")
+        return int(rid)
+
+
+def ambil_persiapan(pertemuan_id: int, *, path=None) -> Optional[str]:
+    def _f(kon):
+        b = kon.execute(
+            "SELECT catatan FROM sesi_persiapan WHERE pertemuan_id=? ORDER BY id DESC LIMIT 1",
+            (pertemuan_id,),
+        ).fetchone()
+        return b["catatan"] if b else None
+    return _baca(path, _f, None)
+
+
+def tawaran_untuk_guru(guru_id: str, *, path=None) -> List[dict]:
+    if not auth.id_akun_sah(guru_id):
+        return []
+    return _baca(path, lambda kon: [
+        dict(b) for b in kon.execute(
+            "SELECT * FROM pengganti_tawaran WHERE guru_id=? ORDER BY id DESC", (guru_id,)
+        ).fetchall()
+    ], [])
+
+
+def semua_tawaran(*, path=None) -> List[dict]:
+    return _baca(path, lambda kon: [
+        dict(b) for b in kon.execute("SELECT * FROM pengganti_tawaran ORDER BY id DESC LIMIT 200").fetchall()
+    ], [])
+
+
+def calon_pengganti(kon_jadwal, pertemuan_id: int, guru_asal: str, kini: str) -> List[dict]:
+    """Daftar calon pengganti: guru aktif selain `guru_asal`, tidak punya sesi beririsan, urut beban teringan."""
+    baris = kon_jadwal.execute("SELECT mulai, menit FROM jadwal_pertemuan WHERE id=?", (pertemuan_id,)).fetchone()
+    if baris is None:
+        return []
+    mulai, menit = baris["mulai"], int(baris["menit"])
+    selesai = (datetime.strptime(mulai, "%Y-%m-%dT%H:%M:%S") + timedelta(minutes=menit)).strftime("%Y-%m-%dT%H:%M:%S")
+
+    calon = []
+    for a in auth.muat_akun():
+        gid = a.get("id_akun")
+        if a.get("peran") != "guru" or a.get("dinonaktifkan") or not gid or gid == guru_asal:
+            continue
+        # Cek bentrok sesi aktif guru pada jam yang sama
+        semua_sesi = kon_jadwal.execute(
+            "SELECT s.mulai, s.menit FROM jadwal_pertemuan s LEFT JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
+            "LEFT JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+            "WHERE (k.guru_id=? OR (p.guru_id=? AND p.kelompok_id IS NULL)) AND s.dibatalkan=0",
+            (gid, gid),
+        ).fetchall()
+        bentrok = False
+        beban = len(semua_sesi)
+        for s in semua_sesi:
+            s_awal = s["mulai"]
+            s_akhir = (datetime.strptime(s_awal, "%Y-%m-%dT%H:%M:%S")
+                       + timedelta(minutes=int(s["menit"]))).strftime("%Y-%m-%dT%H:%M:%S")
+            if s_awal < selesai and mulai < s_akhir:
+                bentrok = True
+                break
+        if not bentrok:
+            calon.append({"id_akun": gid, "nama": a.get("pengguna", "Guru"), "beban": beban})
+    return sorted(calon, key=lambda c: (c["beban"], c["nama"].casefold()))
+
+
+def akses_terbatas_pengganti(kon_jadwal, guru_id: str, pertemuan_id: int, kini: str, *, path=None) -> Optional[dict]:
+    """K5: ringkasan terbatas untuk guru pengganti terkonfirmasi, dicabut otomatis saat laporan sesi terkirim."""
+    if not aktif():
+        return None
+    peta = guru_pengganti.peta()
+    if peta.get(pertemuan_id) != guru_id:
+        return None
+    asal = guru_pengganti.guru_asal(kon_jadwal, pertemuan_id)
+    if asal is None or asal == guru_id:
+        return None
+    milik = guru_pengganti.pertemuan_milik(kon_jadwal, guru_id, pertemuan_id, kini)
+    if milik is None:
+        return None
+    kunci = aturan_p.kunci_pertemuan(milik["id_awal"], milik["ke"])
+    siswa_ids = [int(a["siswa_id"]) for a in milik["anggota"]]
+    try:
+        terkini = catatan_sesi.terkini_per_siswa(kunci, milik["mulai"], siswa_ids)
+    except Exception:  # noqa: BLE001
+        terkini = {}
+    if any(v.get("status") == "terkirim" for v in terkini.values()):
+        return {"terkirim": True}
+
+    import guru_jadwal_http
+    import guru_murid_baca
+    nama_map = guru_jadwal_http._nama_anak(siswa_ids)
+    anak_info = []
+    if Path(guru_murid_baca.database.BAWAAN).exists():
+        with closing(guru_murid_baca._belajar_ro()) as kon_b:
+            for sid in siswa_ids:
+                peta_anak = guru_murid_baca._peta(kon_b, sid)
+                lemah = list(peta_anak["urutan"])[:3] if peta_anak else []
+                anak_info.append({"nama": nama_map.get(sid, "Anak"), "lemah": lemah})
+    else:
+        for sid in siswa_ids:
+            anak_info.append({"nama": nama_map.get(sid, "Anak"), "lemah": []})
+
+    return {
+        "terkirim": False,
+        "target": "Mini Class %s · Pertemuan %d" % (milik.get("nama_kelompok") or "", milik["ke"])
+        if milik["jenis"] == "kelompok" else "Private · Pertemuan %d" % milik["ke"],
+        "catatan_persiapan": ambil_persiapan(pertemuan_id, path=path),
+        "anak": anak_info,
+    }

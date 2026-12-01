@@ -226,14 +226,16 @@ def _render_tab_semua(semua: List[dict], saring: str) -> str:
     )
 
 
-def _render_tab_buat(principal, penangan, kini: str) -> str:
+def _render_tab_buat(principal, penangan, kini: str, untuk_terpilih: str = "") -> str:
     opsi_u = _opsi_untuk(principal.id_akun, kini)
     if not opsi_u:
         return '<section class="pg-bagian"><h2>Buat tugas</h2><p class="pg-meta">Belum ada murid atau kelompok aktif.</p></section>'
     token = form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN)
     hari_ini = gth.hari_ini_wib(kini)
     topik_opsi = aturan.daftar_topik_tugas()
-    opt_u = "".join('<option value="%s">%s</option>' % (_e(k), _e(lbl)) for k, lbl in opsi_u)
+    opt_u = "".join('<option value="%s"%s>%s</option>' % (
+        _e(k), " selected" if k == untuk_terpilih else "", _e(lbl)
+    ) for k, lbl in opsi_u)
     opt_t = "".join('<option value="%s">%s</option>' % (_e(k), _e(lbl)) for k, lbl in topik_opsi)
     jumlah_radio = "".join(
         '<label><input type="radio" name="jumlah" value="%d"%s required> %d soal</label>'
@@ -273,7 +275,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     if tab == "semua":
         isi_tab = _render_tab_semua(semua, saring)
     elif tab == "buat":
-        isi_tab = _render_tab_buat(principal, penangan, kini)
+        isi_tab = _render_tab_buat(principal, penangan, kini, (params.get("untuk") or [""])[0])
     else:
         isi_tab = _render_tab_perlu(principal.id_akun, kini, semua)
 

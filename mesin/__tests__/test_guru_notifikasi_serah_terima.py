@@ -1,0 +1,196 @@
+"""Fase 6 Panel Guru v2: Notifikasi in-app, WA Admin->Guru (K9), Serah Terima Murid (K8), & mutation test."""
+from __future__ import annotations
+
+import re
+import pytest
+
+import admin_store
+import auth
+import guru_catatan_dasar as cat_dasar
+import guru_honor_dasar as hd
+import guru_izin
+import guru_izin_aturan
+import guru_murid_http
+import guru_notifikasi_dasar as nd
+import guru_panel_http
+import guru_pertemuan_dasar as dasar
+import guru_serah_terima as st_mod
+import jadwal_private_dasar as dsr
+import kontak_akun
+import schema_jadwal
+import schema_tagihan_catatan
+import wa_antrean_aturan
+from cek_http_kit import AKUN_A, AKUN_B, AKUN_ADMIN, minta_mentah, server  # noqa: F401
+from harian_kit import jam  # noqa: F401
+from kelas_http_kit import pasang_skema
+from test_admin_http_c import _hidden, _login, _minta
+from test_guru_jadwal_http import _isi_contoh
+
+ORIGIN = {"Sec-Fetch-Site": "same-origin"}
+
+
+@pytest.fixture(autouse=True)
+def berkas_ekstra(tmp_path, monkeypatch):
+    monkeypatch.setenv(dasar.ENV_DB, str(tmp_path / "guru-pertemuan-uji.db"))
+    monkeypatch.setenv(cat_dasar.ENV_DB, str(tmp_path / "guru-catatan-uji.db"))
+    monkeypatch.setenv(dsr.ENV_BERKAS_DB, str(tmp_path / "jadwal-private-uji.db"))
+    monkeypatch.setenv(hd.ENV_BERKAS_DB, str(tmp_path / "guru-honor-uji.db"))
+    monkeypatch.setenv(nd.ENV_BERKAS_DB, str(tmp_path / "guru-panel-v2-uji.db"))
+
+
+@pytest.fixture()
+def jadwal(server, jam):  # noqa: F811
+    pasang_skema(admin_store.BAWAAN)
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
+    schema_tagihan_catatan.migrasikan(admin_store.BAWAAN)
+    return _isi_contoh(server)
+
+
+@pytest.fixture()
+def notif_hidup(monkeypatch):
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
+    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
+    monkeypatch.setattr(nd, "aktif", lambda: True)
+    monkeypatch.setattr(wa_antrean_aturan, "aktif", lambda: False)
+
+
+def _hidden_form(isi: str, action: str, nama: str) -> str:
+    m = re.search(r'<form[^>]*action="%s"[^>]*>(.*?)</form>' % re.escape(action), isi, re.S)
+    assert m, (action, isi[:500])
+    return _hidden(m.group(1), nama)
+
+
+def test_sakelar_notifikasi_mati_rute_404_identik(server, jadwal):
+    acuan_admin = server.minta("/admin/tidak-ada", auth=AKUN_ADMIN)
+    assert server.minta(f"/admin/kelas/serah-terima?order_id={jadwal['ord_beta']}", auth=AKUN_ADMIN)[:2] == acuan_admin[:2]
+    k_wg, _, _ = minta_mentah(
+        server, "/admin/kelas/pesan-wa/guru", akun=AKUN_ADMIN,
+        data={"csrf": "x", "tinjauan": "y"},
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_wg == acuan_admin[0]
+    acuan_guru = server.minta("/guru/tidak-ada", auth=AKUN_A)
+    k_n, _, _ = minta_mentah(
+        server, "/guru/notifikasi/baca", akun=AKUN_A,
+        data={"token": "x", "kunci": "izin:1:disetujui"},
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_n == acuan_guru[0]
+
+
+def test_notifikasi_in_app_dan_wa_admin_ke_guru(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-23T01:55:00"
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+
+    # Simpan nomor WA guru A di belajar.db
+    with server.buka() as kon:
+        kontak_akun.simpan(kon, guru_a, "6281234567890", jam.nilai)
+        kon.commit()
+
+    # Izin guru A disetujui -> muncul notifikasi di Beranda & antrean WA guru K9
+    iz_id = guru_izin.ajukan(guru_a, "2026-11-25", "Sakit", kini=jam.nilai)
+    guru_izin.putus(iz_id, guru_izin.PUTUSAN_SETUJU, oleh="admin-uji", kini=jam.nilai)
+
+    k_ber, isi_ber, _ = server.minta("/guru", auth=AKUN_A)
+    assert k_ber == 200 and "Notifikasi" in isi_ber and "Izin tanggal 2026-11-25 disetujui" in isi_ber
+
+    # Tandai dibaca -> hilang dari kartu Notifikasi
+    k_baca, _, _ = minta_mentah(
+        server, "/guru/notifikasi/baca", akun=AKUN_A,
+        data={
+            "token": _hidden_form(isi_ber, "/guru/notifikasi/baca", "token"),
+            "kunci": _hidden_form(isi_ber, "/guru/notifikasi/baca", "kunci"),
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_baca == 303
+    _, isi_ber2, _ = server.minta("/guru", auth=AKUN_A)
+    assert "Izin tanggal 2026-11-25 disetujui" not in isi_ber2
+
+    # WA Admin -> Guru K9 di /admin/kelas/pesan-wa
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    k_wa, isi_wa, _ = _minta(server, "/admin/kelas/pesan-wa", cookie=c_admin)
+    assert k_wa == 200
+    assert "Pesan WhatsApp ke Guru" in isi_wa
+    assert "+62 ••• 7890" in isi_wa and "wa.me/6281234567890" in isi_wa
+
+    k_tnd, _, _ = _minta(
+        server, "/admin/kelas/pesan-wa/guru", cookie=c_admin,
+        data={
+            "csrf": _hidden_form(isi_wa, "/admin/kelas/pesan-wa/guru", "csrf"),
+            "tinjauan": _hidden_form(isi_wa, "/admin/kelas/pesan-wa/guru", "tinjauan"),
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_tnd == 303
+    _, isi_wa2, _ = _minta(server, "/admin/kelas/pesan-wa", cookie=c_admin)
+    assert "Tidak ada pesan guru yang menunggu." in isi_wa2
+
+
+def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, notif_hidup, monkeypatch):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    guru_b = auth.cari_akun(AKUN_B[0])["id_akun"]
+
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    k_get, isi_get, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_beta}", cookie=c_admin)
+    assert k_get == 200 and "Anak Sintetis Beta" in isi_get
+
+    # Admin terbitkan ringkasan serah terima untuk guru_a
+    k_post, _, _ = _minta(
+        server, "/admin/kelas/serah-terima", cookie=c_admin,
+        data={
+            "csrf": _hidden_form(isi_get, "/admin/kelas/serah-terima", "csrf"),
+            "tinjauan": _hidden_form(isi_get, "/admin/kelas/serah-terima", "tinjauan"),
+            "guru_tujuan": guru_a,
+            "ringkasan_teks": "Anak perlu pendalaman pecahan dan soal cerita.",
+            "terbit": "1",
+            "reauth": AKUN_ADMIN[1],
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_post == 303
+
+    # Guru A melihat di Beranda (Perlu kamu kerjakan) & tab ringkasan murid
+    _, isi_ber, _ = server.minta("/guru", auth=AKUN_A)
+    assert "Baca ringkasan serah terima" in isi_ber
+
+    k_m, isi_m, _ = server.minta(f"/guru/murid/{ord_beta}?tab=ringkasan", auth=AKUN_A)
+    assert k_m == 200
+    assert "Ringkasan serah terima" in isi_m
+    assert "Anak perlu pendalaman pecahan dan soal cerita." in isi_m
+
+    # Guru B tidak bisa menandai dibaca (404 identik) & tidak berhak membaca via untuk_guru_order
+    acuan_b = server.minta("/guru/tidak-ada", auth=AKUN_B)
+    st_id = nd.ambil_serah_terima_order(ord_beta)["id"]
+    k_b_baca, _, _ = minta_mentah(
+        server, "/guru/serah-terima/baca", akun=AKUN_B,
+        data={
+            "token": _hidden_form(isi_m, "/guru/serah-terima/baca", "token"),
+            "id": str(st_id),
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_b_baca == acuan_b[0]
+    assert st_mod.untuk_guru_order(guru_b, ord_beta) is None
+
+    # Mutation test: matikan guard guru_tujuan -> guru B bisa membaca ringkasan serah terima
+    asli_ambil = nd.ambil_serah_terima_order
+    monkeypatch.setattr(st_mod, "untuk_guru_order", lambda _gid, oid: asli_ambil(oid))
+    assert st_mod.untuk_guru_order(guru_b, ord_beta) is not None
+
+    # Guru A menandai dibaca -> sukses & tidak lagi muncul di Perlu kamu kerjakan
+    k_a_baca, _, _ = minta_mentah(
+        server, "/guru/serah-terima/baca", akun=AKUN_A,
+        data={
+            "token": _hidden_form(isi_m, "/guru/serah-terima/baca", "token"),
+            "id": str(st_id),
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_a_baca == 303
+    _, isi_ber_akhir, _ = server.minta("/guru", auth=AKUN_A)
+    assert "Baca ringkasan serah terima" not in isi_ber_akhir

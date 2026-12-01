@@ -156,6 +156,37 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
     if detail.get("peta_ringkas"):
         p = detail["peta_ringkas"]
         peta = '<p class="pg-meta">Ringkasan Peta: %d/100 (%s)</p>' % (int(p["skor"]), _e(p["kategori"]))
+
+    blok_pengganti = ""
+    info_pg = detail.get("info_pengganti")
+    if info_pg is not None:
+        if info_pg.get("terkirim"):
+            blok_pengganti = '<p class="pg-meta">Akses persiapan berakhir setelah laporan sesi dikirim.</p>'
+        else:
+            anak_li = "".join(
+                '<li><strong>%s</strong>: %s</li>' % (
+                    _e(a["nama"]),
+                    _e(", ".join(a["lemah"]) if a.get("lemah") else "Belum ada catatan materi lemah"),
+                )
+                for a in info_pg.get("anak") or ()
+            )
+            cat_p = ('<p><strong>Catatan guru utama:</strong> %s</p>' % _e(info_pg["catatan_persiapan"])
+                     if info_pg.get("catatan_persiapan") else "")
+            blok_pengganti = (
+                '<div class="pg-kartu"><strong>Info terbatas pengganti</strong>'
+                '<p class="pg-meta">Target: %s</p>%s<ul>%s</ul></div>'
+                % (_e(info_pg.get("target") or ""), cat_p, anak_li)
+            )
+    elif detail.get("token_persiapan"):
+        blok_pengganti = (
+            '<form method="post" action="/guru/pertemuan/%d/persiapan" class="pg-isi">'
+            '<input type="hidden" name="token" value="%s">'
+            '<label>Catatan persiapan untuk pengganti'
+            '<textarea name="catatan" rows="2" maxlength="500" required>%s</textarea></label>'
+            '<button class="pg-tombol pg-tombol-garis" type="submit">Simpan persiapan</button></form>'
+            % (int(detail["id"]), _e(detail["token_persiapan"]), _e(detail.get("persiapan_tersimpan") or ""))
+        )
+
     waktu = "%s, %s (%d mnt)" % (panel_pages.tanggal_panjang(detail["mulai"]), detail["wib"].strftime("%H.%M"),
                                  int(detail["menit"]))
     return (
@@ -167,7 +198,7 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
         '<dt>Guru utama</dt><dd>%s%s</dd>'
         '<dt>Status</dt><dd>%s</dd>'
         '<dt>Target / topik</dt><dd>%s</dd>'
-        '</dl>%s'
+        '</dl>%s%s'
         '<div class="pg-aksi">%s</div></aside>'
         % (
             _e(detail["judul"]), _e(waktu),
@@ -175,7 +206,7 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
             _e(detail["guru_utama"]), " (Anda pengganti)" if detail.get("pengganti") else "",
             _e(_LABEL_STATUS.get(detail["status"], detail["status"])),
             _e(detail.get("topik") or "Belum dicatat"),
-            peta, "".join(aksi),
+            peta, blok_pengganti, "".join(aksi),
         )
     )
 

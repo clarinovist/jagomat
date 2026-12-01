@@ -287,6 +287,54 @@ def _bagian_ringkas_v2(r: Optional[Mapping]) -> str:
     return '<section class="pg-angka-v2" aria-label="Ringkasan Panel Guru">%s</section>' % isi
 
 
+def _bagian_tawaran_pengganti(tawaran: Sequence[Mapping]) -> str:
+    if not tawaran:
+        return ""
+    kartu = []
+    for t in tawaran:
+        form_terima = (
+            '<form method="post" action="/guru/pengganti/terima" style="display:inline">'
+            '<input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="tawaran_id" value="%d">'
+            '<button class="pg-tombol" type="submit">Terima</button></form>'
+            % (_e(t["token"]), int(t["id"]))
+        )
+        form_tolak = (
+            '<form method="post" action="/guru/pengganti/tolak" style="display:inline">'
+            '<input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="tawaran_id" value="%d">'
+            '<button class="pg-tombol pg-tombol-garis" type="submit">Tolak</button></form>'
+            % (_e(t["token"]), int(t["id"]))
+        )
+        kartu.append(
+            '<article class="pg-kartu"><strong>%s</strong><p class="pg-meta">%s</p>'
+            '<div class="pg-aksi">%s%s</div></article>'
+            % (_e(t["judul"]), _e(t["waktu"]), form_terima, form_tolak)
+        )
+    return ('<section class="pg-bagian" aria-labelledby="pg-tawaran">'
+            '<h2 id="pg-tawaran">Kelas pengganti</h2>%s</section>' % "".join(kartu))
+
+
+def _bagian_notifikasi(notifikasi: Sequence[Mapping], token_notif: str) -> str:
+    belum = [n for n in notifikasi if not n.get("dibaca")]
+    if not belum:
+        return ""
+    butir = []
+    for n in belum:
+        tombol = (
+            '<form method="post" action="/guru/notifikasi/baca" style="display:inline">'
+            '<input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="kunci" value="%s">'
+            '<button class="pg-tombol-kecil" type="submit">Tandai dibaca</button></form>'
+            % (_e(token_notif), _e(n["kunci"]))
+        ) if token_notif else ""
+        butir.append(
+            '<li class="pg-sesi"><div><a class="pg-tautan" href="%s">%s</a></div><div>%s</div></li>'
+            % (_e(n["tautan"]), _e(n["judul"]), tombol)
+        )
+    return '<section class="pg-kartu"><h2>Notifikasi</h2><ul class="pg-daftar">%s</ul></section>' % "".join(butir)
+
+
 def halaman_beranda(ident, data: Mapping) -> bytes:
     """`data`: nama, kini, sesi (list), minggu (dict), perlu (list), menu (list item), jumlah_anak, pesan."""
     v2 = bool(data.get("v2"))
@@ -300,9 +348,11 @@ def halaman_beranda(ident, data: Mapping) -> bytes:
         if v2 else '<header><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></header>' % (_e(data["nama"]), _e(sub))
     )
     ringkas = _bagian_ringkas_v2(data.get("ringkas_v2")) if v2 else ""
+    tawaran = _bagian_tawaran_pengganti(data.get("tawaran_pengganti") or ()) if v2 else ""
+    notif = _bagian_notifikasi(data.get("notifikasi") or (), data.get("token_notif") or "") if v2 else ""
     isi = ('<div class="pg-tata">%s<main class="pg-isi" aria-labelledby="judul-guru">'
-           '%s%s%s<div class="pg-grid2"><div class="pg-kolom">%s%s</div>%s</div>%s</main></div>'
+           '%s%s%s<div class="pg-grid2"><div class="pg-kolom">%s%s%s%s</div>%s</div>%s</main></div>'
            % (menu("/guru", data["menu"], nama=data["nama"], wa=data.get("wa")), kepala, kabar, ringkas,
-              _bagian_jadwal(data["sesi"], v2=v2), _bagian_minggu(data["minggu"]),
+              notif, tawaran, _bagian_jadwal(data["sesi"], v2=v2), _bagian_minggu(data["minggu"]),
               _bagian_perlu(data["perlu"]), _bagian_latihan(data["jumlah_anak"])))
     return _halaman_stitch("Panel Guru", GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)

@@ -241,8 +241,11 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     target = _topik_kelompok_terakhir(kelompok_id, detail["sesi"]) if v2 else None
     if v2 and not target:
         target = "Latihan sesuai topik pertemuan berjalan"
+    beri_tugas_href = ("/guru/tugas-penilaian?tab=buat&untuk=kelompok:%s" % kelompok_id
+                       if v2 and tugas_aturan.guru_tugas_aktif() else None)
     return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul,
-                                      total=len(detail["sesi"]), v2=v2, target_kelompok=target),
+                                      total=len(detail["sesi"]), v2=v2, target_kelompok=target,
+                                      beri_tugas_href=beri_tugas_href),
             guru_panel_http.menu_halaman("/guru/kelas", principal))
 
 

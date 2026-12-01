@@ -269,7 +269,8 @@ def _baris_tabel_anak(b: dict, total: Optional[int], *, v2: bool = False) -> str
 
 def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buka_pada: Optional[str] = None,
                      catat_href: Optional[str] = None, usul_html: str = "", total: Optional[int] = None,
-                     v2: bool = False, target_kelompok: Optional[str] = None) -> str:
+                     v2: bool = False, target_kelompok: Optional[str] = None,
+                     beri_tugas_href: Optional[str] = None) -> str:
     """Panel Guru: aksi kelompok (Masuk kelas, Isi catatan kelompok) + tabel anak (hadir, tugas, catatan).
 
     `total` = jumlah pertemuan paket (titik hadir yang belum berlangsung digambar putus-putus)."""
@@ -281,6 +282,8 @@ def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buk
         aksi.append(f'<span class="jadwal-meta-st">Masuk kelas bisa ditekan mulai {_e(waktu_wib(buka_pada))}</span>')
     if catat_href:
         aksi.append(f'<a class="jadwal-tombol-st jadwal-tombol-garis-st" href="{_e(catat_href)}">Isi catatan kelompok</a>')
+    if v2 and beri_tugas_href:
+        aksi.append(f'<a class="jadwal-tombol-st jadwal-tombol-garis-st" href="{_e(beri_tugas_href)}">Beri tugas</a>')
     if baris:
         isi = "".join(_baris_tabel_anak(b, total, v2=v2) for b in baris)
         kode_th = '<th scope="col">Kode</th>' if v2 else ""

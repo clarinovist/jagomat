@@ -265,6 +265,13 @@ def _pesan_get(jalur_penuh: str) -> Optional[str]:
 def _kirim_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str], kini: str) -> None:
     tampilan = _panel_isi(principal, pertemuan, _tampilan_halaman(penangan, principal, pertemuan, pesan, kini))
     import guru_panel_http
+    import guru_pengganti_tawar as gpt
+    if gpt.aktif():
+        info_pg = jadwal_http._baca_admin(
+            lambda kon: gpt.akses_terbatas_pengganti(kon, principal.id_akun, int(pertemuan["id"]), kini), None
+        )
+        if info_pg is not None:
+            tampilan = {**tampilan, "info_pengganti": info_pg}
     penangan._kirim_privat(halaman.halaman_pertemuan(jadwal_http._ident(principal), tampilan,
                                                      guru_panel_http.menu_halaman("/guru/jadwal", principal),
                                                      v2=guru_panel_http.v2_aktif()))
