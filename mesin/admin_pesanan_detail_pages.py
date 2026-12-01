@@ -139,9 +139,13 @@ def _ringkasan(detail: Mapping) -> str:
     badge = '<span class="admin-badge%s">%s</span>' % (
         ui.KELAS_BADGE.get(status, ""), e(ui.COPY_STATUS.get(status, status)))
     nominal = nominal_sorot(detail["nominal"]) if detail["nominal"] else "—"
+    akun_html = (
+        '%s <code class="admin-id">%s</code>' % (e(detail["akun_nama"]), e(detail["akun"]))
+        if detail.get("akun_nama") else '<code class="admin-id">%s</code>' % e(detail["akun"])
+    )
     rincian = "".join((
         _baris_rincian("Produk", e(PRODUK)),
-        _baris_rincian("Akun", '<code class="admin-id">%s</code>' % e(detail["akun"])),
+        _baris_rincian("Akun", akun_html),
         _baris_rincian("Nominal transfer", "<strong>%s</strong>" % nominal),
         _baris_rincian("Dibayar lewat", e(COPY_CARA.get(detail["cara"], COPY_CARA[po.CARA_QRIS]))),
         _baris_rincian("Dibuat", _waktu(detail["dibuat"])),

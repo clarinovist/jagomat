@@ -104,3 +104,17 @@ def test_tanpa_konsep_keluarga_di_halaman_admin():
     assert "keluarga" not in html.lower() and "anak kedua" not in html.lower()
     assert not hasattr(ui, "form_keluarga") and not hasattr(ui, "RUTE_KELUARGA")
     assert not hasattr(ui, "AKSI_KELUARGA")
+
+
+def test_peserta_dan_detail_menampilkan_nama_anak_terescape_dan_fallback():
+    import kelas_peserta
+    p1 = kelas_peserta.PesertaAktif("kor_" + "1" * 32, 48, k.KODE_MINI, "Mini Class", "2026-12-25T16:59:59", False)
+    p2 = kelas_peserta.PesertaAktif("kor_" + "2" * 32, 49, k.KODE_PRIVATE, "Private", "2026-12-25T16:59:59", True)
+    html_peserta = ui.blok_peserta([p1, p2], nama_anak={48: "Aisyah <b>"})
+    assert "Aisyah &lt;b&gt; (#48)" in html_peserta
+    assert "<b>" not in html_peserta
+    assert "Anak #49" in html_peserta
+
+    html_detail = ui.halaman_detail(_item(siswa=48), _tagihan(), [_bukti()], FORMS, nama_anak={48: "Aisyah <b>"})
+    assert "Aisyah &lt;b&gt; (#48)" in html_detail
+    assert "<b>" not in html_detail

@@ -211,11 +211,13 @@ def _sel_aksi(item: Mapping) -> str:
     return '<a class="admin-tautan" href="%s?id=%s">%s</a>' % (RUTE_ORDER, e(item["order_id"]), e(COPY_DETAIL))
 
 
-def _baris(item: Mapping, transfer: Mapping, laporan: Optional[Mapping] = None) -> str:
+def _baris(item: Mapping, transfer: Mapping, laporan: Optional[Mapping] = None,
+           nama_akun: Optional[Mapping] = None) -> str:
     ringkas = transfer.get(item["order_id"], {})
     teks = teks_laporan((laporan or {}).get(item["order_id"]))
+    akun = (nama_akun or {}).get(item["order_id"]) or item["akun"]
     return ("<tr>" + "".join("<td>%s</td>" % sel for sel in (
-        _sel_order(item), e(item["akun"]), _sel_nominal(item, ringkas), _sel_bukti(ringkas),
+        _sel_order(item), e(akun), _sel_nominal(item, ringkas), _sel_bukti(ringkas),
         _sel_status(item), e(teks), _sel_aksi(item))) + "</tr>")
 
 
@@ -272,17 +274,18 @@ def umpan_balik(hasil: Optional[str]) -> str:
 def halaman(daftar: Mapping, *, halaman: int, gerbang_terbuka: bool, hasil: Optional[str],
             transfer: Optional[Mapping] = None, saring: Optional[str] = None,
             hitungan: Optional[Mapping] = None, rekening_terisi: Optional[bool] = None,
-            laporan: Optional[Mapping] = None) -> str:
+            laporan: Optional[Mapping] = None, nama_akun: Optional[Mapping] = None) -> str:
     """Isi section pesanan: tanpa form (tindakan ada di Detail order).
 
     `transfer` = {order_id: {nominal, jumlah_bukti, diunggah}} dari `pesanan_admin_transfer.ringkasan`;
     `saring` = kunci `KODE_SARING` atau None (semua); `hitungan` = {kelompok|semua: n} atau None (tanpa angka);
     `rekening_terisi` = True/False/None (None = tidak ditampilkan);
-    `laporan` = {order_id: `pesanan_admin_order.purna_ringkas`} untuk kolom Laporan (None/kosong = "—").
+    `laporan` = {order_id: `pesanan_admin_order.purna_ringkas`} untuk kolom Laporan (None/kosong = "—");
+    `nama_akun` = {order_id: username} opsional (None = fallback ke potongan akun_id).
     """
     ringkas = transfer or {}
     kosong = COPY_KOSONG_SARING.get(saring, COPY_KOSONG)
-    baris = "".join(_baris(i, ringkas, laporan) for i in daftar["items"]) or (
+    baris = "".join(_baris(i, ringkas, laporan, nama_akun) for i in daftar["items"]) or (
         '<tr><td colspan="%d" class="admin-kosong">%s</td></tr>' % (len(_KOLOM), e(kosong)))
     kepala = tuple('<th scope="col">%s</th>' % x for x in _KOLOM)
     return (umpan_balik(hasil) + _strip_layanan(gerbang_terbuka, rekening_terisi) + _catatan_jalur_lain() + _chips(saring, hitungan or {})

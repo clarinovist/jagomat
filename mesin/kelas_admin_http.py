@@ -23,6 +23,7 @@ import sqlite3
 from typing import Optional
 
 import admin_http as h
+import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_security
@@ -102,7 +103,8 @@ def _get_antrean(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_BACA:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    isi = ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, "")) + ui.blok_peserta(peserta)
+    nama_anak = bayar_semua._nama_anak(frozenset(p.siswa_id for p in peserta))
+    isi = ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, "")) + ui.blok_peserta(peserta, nama_anak=nama_anak)
     if kelompok is not None and token_jadwal is not None:
         try:
             guru = jadwal_http.guru_map()
@@ -162,13 +164,16 @@ def _get_detail(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
               and nominal_kembar.lain("kelas", detail["total"], alur.waktu_sekarang()))
-    isi = ui.halaman_detail(*_tampilan(detail), forms, baca_saja=principal.metode != "cookie", kembar=kembar)
+    nama_anak = bayar_semua._nama_anak((detail["siswa_id"],))
+    isi = ui.halaman_detail(*_tampilan(detail), forms, baca_saja=principal.metode != "cookie",
+                            kembar=kembar, nama_anak=nama_anak)
     if principal.metode == "cookie":
         kelompok, ringkas, tersedia = [], None, False
         try:
             with jadwal_http._buka() as kon_jadwal:
                 kelompok = jadwal_store.daftar_kelompok(kon_jadwal, alur.waktu_sekarang())
                 ringkas = jadwal_store.ringkas_order(kon_jadwal, order_id)
+                berakhir_order = jadwal_store._batas_akses_order(kon_jadwal, order_id)
                 tersedia = True
         except (admin_store.StoreBelumSiap, sqlite3.Error, ValueError):
             pass
@@ -186,7 +191,8 @@ def _get_detail(penangan, principal) -> None:
                                               ("lepas", jadwal_http.AKSI_LEPAS, isi_lepas),
                                               ("sesi_ubah", jadwal_http.AKSI_SESI_UBAH, {"order_id": order_id}),
                                               ("sesi_batal", jadwal_http.AKSI_SESI_BATAL, {"order_id": order_id}))}
-            isi += jadwal_ui.blok_penempatan({"paket": detail["kode_paket"]}, ringkas, kelompok, guru,
+            isi += jadwal_ui.blok_penempatan({"paket": detail["kode_paket"], "berakhir": berakhir_order},
+                                             ringkas, kelompok, guru,
                                              detail["status"] == dasar.STATUS_AKTIF, tokens,
                                              kini=alur.waktu_sekarang())
     isi += kode_anak.blok_html(penangan, principal, order_id)

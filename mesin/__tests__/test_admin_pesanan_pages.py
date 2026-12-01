@@ -265,3 +265,16 @@ def test_penanda_dua_jalur_dan_menunggu_lama_tampil_di_sel_status():
 def test_tanpa_penanda_bila_kunci_tidak_ada_atau_salah():
     isi = _render(_item(), _item(order_id="ord_" + "b" * 32, dua_jalur=False, menunggu_lama=False))
     assert pg.e(pg.COPY_DUA_JALUR) not in isi and pg.e(pg.COPY_MENUNGGU_LAMA) not in isi
+
+
+def test_kolom_akun_menampilkan_username_terescape_dan_fallback_potongan_id():
+    order_b = "ord_" + "b" * 32
+    isi = _render(
+        _item(),
+        _item(order_id=order_b, akun="akun_b2b2b2b2"),
+        nama_akun={ORDER: 'budi<script>1</script>'},
+    )
+    assert "budi&lt;script&gt;1&lt;/script&gt;" in isi
+    assert "<script>1</script>" not in isi
+    assert "akun_a1a1a1a1" not in isi
+    assert "akun_b2b2b2b2" in isi

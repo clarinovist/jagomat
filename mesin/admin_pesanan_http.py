@@ -43,6 +43,7 @@ import admin_rekening_http
 import admin_security
 import admin_store
 import admin_verifikasi_http
+import auth
 import cek_ringkasan_admin
 import database
 import pesanan
@@ -132,8 +133,24 @@ def _kirim(penangan, principal, isi, kode=200, *, judul=ui.JUDUL, subjudul=ui.SU
     ), kode, skrip=True)
 
 
+def _peta_username(kon, order_ids) -> dict:
+    """{order_id: pengguna} baca-saja untuk tampilan privat admin; fail-safe kosong bila akun/DB tidak terbaca."""
+    if not order_ids:
+        return {}
+    try:
+        baris = kon.execute(
+            "SELECT order_id, akun_id FROM pesanan_order WHERE order_id IN (%s)" % ",".join("?" * len(order_ids)),
+            tuple(order_ids),
+        ).fetchall()
+        akun = {a.get("id_akun"): a.get("pengguna") for a in auth.muat_akun()
+                if a.get("id_akun") and isinstance(a.get("pengguna"), str) and a.get("pengguna").strip()}
+    except (sqlite3.Error, OSError, ValueError):
+        return {}
+    return {b["order_id"]: akun[b["akun_id"]] for b in baris if b["akun_id"] in akun}
+
+
 def _baca_daftar(halaman, saring):
-    """(daftar tersaring + hitungan, ringkasan transfer per order, ringkasan purna per order) dalam satu koneksi baca.
+    """(daftar tersaring + hitungan, ringkasan transfer per order, ringkasan purna per order, nama_akun) dalam satu koneksi baca.
 
     Kolom Laporan memanggil `purna_ringkas` per baris halaman (N+1 sengaja: paling banyak `ui.PER_HALAMAN` = 25 baris,
     batas keras domain 100, tiap panggilan hanya SELECT kecil pada SQLite lokal), supaya turunan voucher/terlambat
@@ -145,7 +162,7 @@ def _baca_daftar(halaman, saring):
             kon, halaman=halaman, per_halaman=ui.PER_HALAMAN, sekarang=kini, kelompok=saring)
         ids = [i["order_id"] for i in daftar["items"]]
         laporan = {oid: pesanan_admin_order.purna_ringkas(kon, oid, kini) for oid in ids}
-        return daftar, pesanan_admin_transfer.ringkasan(kon, ids), laporan
+        return daftar, pesanan_admin_transfer.ringkasan(kon, ids), laporan, _peta_username(kon, ids)
 
 
 def _rekening_terisi() -> bool:
@@ -155,7 +172,11 @@ def _rekening_terisi() -> bool:
 
 def _baca_detail(order_id):
     with pesanan.buka(h._path_admin()) as kon:
-        return pesanan.detail_order(kon, order_id, alur._sekarang())
+        detail = pesanan.detail_order(kon, order_id, alur._sekarang())
+        if detail is None:
+            return None
+        nama = _peta_username(kon, (order_id,)).get(order_id)
+        return {**detail, "akun_nama": nama} if nama else detail
 
 
 def _baca_cek(order_id):
@@ -223,7 +244,7 @@ def tangani_get(penangan, jalur) -> bool:
         h._tidak_ada(penangan)
         return True
     try:
-        daftar, transfer, laporan = _baca_daftar(halaman, saring)
+        daftar, transfer, laporan, nama_akun = _baca_daftar(halaman, saring)
         gerbang = _runtime_periksa(penangan) is not None
         rekening = _rekening_terisi()
     except _GALAT_BACA:
@@ -231,7 +252,7 @@ def tangani_get(penangan, jalur) -> bool:
         return True
     _kirim(penangan, principal, ui.halaman(
         daftar, halaman=halaman, gerbang_terbuka=gerbang, hasil=hasil, transfer=transfer, saring=saring,
-        hitungan=daftar["hitungan"], rekening_terisi=rekening, laporan=laporan))
+        hitungan=daftar["hitungan"], rekening_terisi=rekening, laporan=laporan, nama_akun=nama_akun))
     return True
 
 

@@ -21,8 +21,8 @@ JUDUL_DAFTAR = "Kelompok Mini Class & jadwal"
 COPY_KOSONG = "Belum ada kelompok Mini Class."
 COPY_TAUTAN_PRIVATE = "Jadwal Private: slot guru dan pengajuan orang tua"
 COPY_PETUNJUK = ("Mini Class dijadwalkan per kelompok (maksimal 5 anak): satu tautan Zoom atau Google Meet, "
-                 "satu guru, delapan pertemuan, dua kali seminggu selama empat pekan (selesai dalam masa akses 1 bulan). "
-                 "Private dijadwalkan per anak dari halaman detail order.")
+                 "satu guru, delapan pertemuan, dua kali seminggu selama empat pekan. "
+                 "Private dijadwalkan per anak dari halaman detail order (delapan pertemuan dalam masa akses 1 bulan).")
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum menjadwalkan."
 COPY_KUOTA_PENUH = ("Semua kelompok sudah penuh, selesai, atau ditutup (pendaftaran ditutup setelah dua pertemuan "
                     "mulai); buat kelompok baru atau lepaskan anggota.")
@@ -218,8 +218,14 @@ def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping]) -
     return vp._tabel(COPY_TUNGGU_JUDUL, ("Urutan", "Order", "Masuk", "Keadaan", ""), baris, COPY_TUNGGU_KOSONG)
 
 
+def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    nama = (nama_anak or {}).get(siswa_id)
+    return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
+
+
 def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, *,
-                     kini: Optional[str] = None, tunggu: Optional[Sequence] = ()) -> str:
+                     kini: Optional[str] = None, tunggu: Optional[Sequence] = (),
+                     nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Detail kelompok: ringkasan, form ubah, anggota, daftar tunggu, dan delapan pertemuan.
 
     `tunggu` = entri daftar tunggu (`jadwal_tunggu_mini.daftar_admin`); None = berkas tak terbaca (pesan jujur, halaman utuh).
@@ -237,8 +243,9 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
         % (RUTE_KELOMPOK, _hidden(tokens["ubah"]), _e(b["nama"]), _e(b["lokasi"]),
            _opsi_guru(guru, b["guru_id"]), b["kuota"]))
     anggota = "".join(
-        '<tr><td><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td><td>%d</td>'
-        "<td>%s</td></tr>" % (_e(a["order_id"]), _e(a["order_id"]), a["siswa_id"], _e(_waktu(a["berakhir"])))
+        '<tr><td><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td><td>%s</td>'
+        "<td>%s</td></tr>" % (_e(a["order_id"]), _e(a["order_id"]),
+                              _e(_label_anak(a["siswa_id"], nama_anak)), _e(_waktu(a["berakhir"])))
         for a in detail["anggota"])
     tabel_anggota = vp._tabel("Anggota", ("Order", "Anak", "Akses berakhir"), anggota, COPY_TANPA_ANGGOTA)
     return (
@@ -251,14 +258,31 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
         + _baris_sesi(detail["sesi"], tokens["sesi_ubah"], tokens["sesi_batal"], bisa_ubah=True, kini=kini))
 
 
-def _sisa_kelompok(daftar: Sequence[Mapping]) -> str:
+def _tanggal_ringkas(baku: str) -> str:
+    tgl, _ = jd.tanggal_jam_wib(baku)
+    tahun, bulan, hari = (int(x) for x in tgl.split("-"))
+    return "%d %s %d" % (hari, L.BULAN[bulan - 1], tahun)
+
+
+def _label_kelompok(b: Mapping, sisa: int, berakhir: Optional[str]) -> str:
+    label = "%s — sisa %d anak" % (b["nama"], sisa)
+    awal, akhir = b.get("mulai_awal"), b.get("terakhir")
+    if awal and akhir:
+        label += " (%s – %s)" % (_tanggal_ringkas(awal), _tanggal_ringkas(akhir))
+    elif akhir:
+        label += " (selesai %s)" % _tanggal_ringkas(akhir)
+    if berakhir and akhir and akhir > berakhir:
+        label += " · selesai melewati masa akses"
+    return label
+
+
+def _sisa_kelompok(daftar: Sequence[Mapping], berakhir: Optional[str] = None) -> str:
     """Opsi kelompok yang masih bisa dimasuki: belum penuh, belum selesai, dan belum ditutup (`terbuka`)."""
     opsi = []
     for b in daftar:
         sisa = b["kuota"] - b["terisi"]
         if sisa > 0 and b.get("berikut") and b.get("terbuka", True):
-            opsi.append('<option value="%s">%s — sisa %d anak</option>'
-                        % (_e(b["id"]), _e(b["nama"]), sisa))
+            opsi.append('<option value="%s">%s</option>' % (_e(b["id"]), _e(_label_kelompok(b, sisa, berakhir))))
     return "".join(opsi)
 
 
@@ -275,7 +299,7 @@ def blok_penempatan(order: Mapping, ringkas: Optional[Mapping], kelompok: Sequen
                 return ('<section class="admin-kartu"><h2>Penempatan & jadwal</h2><p class="admin-meta">%s</p>'
                         '<p><a class="admin-tautan" href="/admin/kelas">Buka antrean & kelompok</a></p></section>'
                         % _e(COPY_TANPA_KELOMPOK))
-            opsi = _sisa_kelompok(kelompok)
+            opsi = _sisa_kelompok(kelompok, order.get("berakhir"))
             if not opsi:
                 return ('<section class="admin-kartu"><h2>Penempatan & jadwal</h2><p class="admin-meta">%s</p>'
                         '<p><a class="admin-tautan" href="/admin/kelas">Buka antrean & kelompok</a></p></section>'

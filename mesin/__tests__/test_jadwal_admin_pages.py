@@ -143,3 +143,32 @@ def test_konfirmasi_lepas_menjelaskan_aturan_private_mini_dan_perpanjangan():
     isi = ui.blok_penempatan({"paket": "private"}, ringkas, [], GURU, True, tokens)
     assert "hanya bisa dilepas sebelum pertemuan pertama" in isi
     assert "Mini Class bisa dilepas kapan saja" in isi and "dipensiunkan otomatis" in isi
+
+
+def test_dropdown_mini_tampilkan_rentang_tanggal_dan_penanda_lewat_akses():
+    tokens = {"tempatkan": TOKEN}
+    kelompok = [{
+        "id": "klp_" + "a" * 32, "nama": "Minion", "kuota": 5, "terisi": 1,
+        "berikut": "2026-12-07T09:00:00", "mulai_awal": "2026-12-07T09:00:00",
+        "terakhir": "2026-12-31T09:00:00", "terbuka": True,
+    }]
+    isi = ui.blok_penempatan({"paket": "mini", "berakhir": "2026-12-25T16:59:59"}, None, kelompok, GURU, True, tokens)
+    assert "Minion — sisa 4 anak (7 Des 2026 – 31 Des 2026) · selesai melewati masa akses" in isi
+
+
+def test_halaman_kelompok_menampilkan_nama_anak_anggota_dan_fallback():
+    detail = {
+        "kelompok": {"id": "klp_" + "a" * 32, "paket": "mini", "nama": "Minion",
+                     "lokasi": "https://zoom.us/j/1", "guru_id": "akun_" + "9" * 32, "kuota": 5},
+        "terisi": 2,
+        "anggota": [
+            {"order_id": "kor_" + "1" * 32, "siswa_id": 48, "paket": "mini", "berakhir": "2026-12-25T16:59:59"},
+            {"order_id": "kor_" + "2" * 32, "siswa_id": 49, "paket": "mini", "berakhir": "2026-12-25T16:59:59"},
+        ],
+        "sesi": [],
+    }
+    tokens = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
+    isi = ui.halaman_kelompok(detail, GURU, tokens, nama_anak={48: "Budi <script>"})
+    assert "Budi &lt;script&gt; (#48)" in isi
+    assert "<script>" not in isi
+    assert "Anak #49" in isi

@@ -61,11 +61,14 @@ def test_kelompok_penuh_tetap_tampil_bertanda_penuh_dan_tidak_bisa_dipilih(kon):
     assert jumlah_penempatan(kon) == 1
 
 
-def test_kelompok_ditutup_atau_selesai_atau_lewat_akses_tidak_ditawarkan(kon):
+def test_kelompok_ditutup_atau_selesai_tidak_ditawarkan_namun_lewat_akses_tetap_ditawarkan(kon):
     kelas_kit.lunas(kon, siswa=7)
     kelompok(kon, nama="Sudah berjalan", **TANGGAL_LAMPAU)
-    kelompok(kon, nama="Lewat akses", tanggal="2026-12-10")         # pertemuan terakhir jatuh setelah akses berakhir
-    assert jp.pilihan_untuk(kon, AKUN_A, 7, KINI) == ()
+    kid_lewat = kelompok(kon, nama="Lewat akses", tanggal="2026-12-10")  # selesai setelah akses berakhir
+    pilihan = jp.pilihan_untuk(kon, AKUN_A, 7, KINI)
+    assert [p.kelompok_id for p in pilihan] == [kid_lewat]
+    jp.pilih_kelompok(kon, AKUN_A, 7, kid_lewat, KINI)
+    assert jumlah_penempatan(kon) == 1
 
 
 @pytest.mark.parametrize("keadaan", ["tanpa_order", "menunggu", "private", "akun_lain", "sudah_ditempatkan"])

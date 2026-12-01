@@ -215,16 +215,11 @@ def test_mini_kelompok_masih_punya_pertemuan_mendatang_boleh_dimasuki(kon):
     assert js.detail_kelompok(kon, kid)["terisi"] == 1
 
 
-def test_mini_pertemuan_aktif_terakhir_melewati_akses_ditolak(kon):
+def test_mini_pertemuan_aktif_terakhir_melewati_akses_diizinkan(kon):
+    """Aturan #12: kelompok Mini yang selesai melewati masa akses order tetap boleh ditempati."""
     kid = js.buat_kelompok(kon, "admin_sintetis", nama="Mini Z", lokasi="Ruang 1", guru_id=GURU, kuota=5,
-                           tanggal="2026-11-26", jam="16:31", sekarang=kelas_kit.KINI)   # ke-8 lewat 1 menit
+                           tanggal="2026-12-07", jam="16:30", sekarang=kelas_kit.KINI)   # ke-8 = 31 Des, akses berakhir 20 Des
     mini = kelas_kit.lunas(kon, 1, "mini")
-    with pytest.raises(jd.JadwalTidakSah, match="masa akses"):
-        js.tempatkan(kon, "admin_sintetis", mini.order_id, kelompok_id=kid,
-                     sekarang=kelas_kit.SESUDAH_UPLOAD)
-    assert js.detail_kelompok(kon, kid)["terisi"] == 0
-    terakhir = js.detail_kelompok(kon, kid)["sesi"][-1]            # yang dibatalkan tidak dihitung
-    js.batalkan_pertemuan(kon, "admin_sintetis", terakhir["id"], batal=True, sekarang=kelas_kit.KINI)
     js.tempatkan(kon, "admin_sintetis", mini.order_id, kelompok_id=kid, sekarang=kelas_kit.SESUDAH_UPLOAD)
     assert js.detail_kelompok(kon, kid)["terisi"] == 1
 
@@ -243,21 +238,18 @@ def test_ubah_pertemuan_private_tidak_boleh_melewati_akses(kon):
     assert js.pertemuan_dari(kon, sesi["id"])["mulai"] == AKSES_AKHIR
 
 
-def test_ubah_pertemuan_kelompok_dibatasi_akses_anggota_terpendek(kon):
+def test_ubah_pertemuan_kelompok_boleh_melewati_akses_anggota(kon):
+    """Aturan #12: geser pertemuan kelompok Mini tidak dibatasi oleh berakhir akses anggota."""
     kid = _kelompok(kon)
-    pendek = kelas_kit.lunas(kon, 1, "mini")                                   # akses sampai AKSES_AKHIR
-    panjang = kelas_kit.lunas(kon, 2, "mini", n=2, putus="2026-11-20T23:00:00")  # akses lebih lama
+    pendek = kelas_kit.lunas(kon, 1, "mini")
+    panjang = kelas_kit.lunas(kon, 2, "mini", n=2, putus="2026-11-20T23:00:00")
     for tagihan in (pendek, panjang):
         js.tempatkan(kon, "admin_sintetis", tagihan.order_id, kelompok_id=kid,
                      sekarang=kelas_kit.SESUDAH_UPLOAD)
     sesi = js.detail_kelompok(kon, kid)["sesi"][7]
-    asal = sesi["mulai"]
-    with pytest.raises(jd.JadwalTidakSah, match="masa akses"):
-        js.ubah_pertemuan(kon, "admin_sintetis", sesi["id"], tanggal="2026-12-20", jam="16:31",
-                          sekarang=kelas_kit.SESUDAH_UPLOAD)
-    assert js.pertemuan_dari(kon, sesi["id"])["mulai"] == asal
-    js.ubah_pertemuan(kon, "admin_sintetis", sesi["id"], tanggal="2026-12-20", jam="16:30",
+    js.ubah_pertemuan(kon, "admin_sintetis", sesi["id"], tanggal="2026-12-31", jam="16:30",
                       sekarang=kelas_kit.SESUDAH_UPLOAD)
+    assert js.pertemuan_dari(kon, sesi["id"])["mulai"] == "2026-12-31T09:30:00"
 
 
 def test_ubah_pertemuan_kelompok_tanpa_anggota_tanpa_batas_akses(kon):

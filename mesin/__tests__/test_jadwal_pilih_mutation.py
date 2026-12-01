@@ -40,11 +40,7 @@ KASUS = (
     ("daftar_menawarkan_kelompok_ditutup", DOMAIN, [
         ("    if berikut is None or js._jumlah_sudah_mulai(kon, kid, kini) >= js.TUTUP_SETELAH_PERTEMUAN_MULAI:\n        return None",
          "    if berikut is None:\n        return None"),
-    ], TES_DOMAIN, "test_kelompok_ditutup_atau_selesai_atau_lewat_akses_tidak_ditawarkan"),
-    ("daftar_menawarkan_kelompok_lewat_akses", DOMAIN, [
-        ("    if terakhir is not None and batas is not None and terakhir > batas:\n        return None\n",
-         "    if False:\n        return None\n"),
-    ], TES_DOMAIN, "test_kelompok_ditutup_atau_selesai_atau_lewat_akses_tidak_ditawarkan"),
+    ], TES_DOMAIN, "test_kelompok_ditutup_atau_selesai_tidak_ditawarkan_namun_lewat_akses_tetap_ditawarkan"),
     ("pilih_menerima_paket_bukan_mini", DOMAIN, [
         ("            \"SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? AND paket=? ORDER BY dibuat DESC,id DESC\"\n            % ks.KOLOM_ORDER, (akun_id, siswa_id, schema_jadwal.KODE_PAKET_MINI)).fetchall():",
          "            \"SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? AND paket<>? ORDER BY dibuat DESC,id DESC\"\n            % ks.KOLOM_ORDER, (akun_id, siswa_id, schema_jadwal.KODE_PAKET_MINI)).fetchall():"),

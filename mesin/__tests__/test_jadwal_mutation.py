@@ -63,17 +63,9 @@ KASUS = (
     ("akses-private-tempatkan",
      ((STORE, "        _pastikan_dalam_akses(jd.delapan_pertemuan(mulai)[-1], _batas_akses_order(kon, order_id))\n", ""),),
      (S + "test_private_pertemuan_terakhir_melewati_akses_ditolak_tanpa_tulis",)),
-    ("akses-mini-tempatkan",
-     ((STORE, "            _pastikan_dalam_akses(_pertemuan_aktif_terakhir(kon, kid), _batas_akses_order(kon, order_id))\n",
-       ""),),
-     (S + "test_mini_pertemuan_aktif_terakhir_melewati_akses_ditolak",)),
     ("akses-ubah-pertemuan",
      ((STORE, "        _pastikan_dalam_akses(mulai, _batas_akses_sesi(kon, sesi), PESAN_GESER_LEWAT_AKSES)\n", ""),),
-     (S + "test_ubah_pertemuan_private_tidak_boleh_melewati_akses",
-      S + "test_ubah_pertemuan_kelompok_dibatasi_akses_anggota_terpendek")),
-    ("akses-kelompok-anggota-terpendek",
-     ((STORE, "SELECT MIN(akhir) FROM (SELECT MAX(a.berakhir)", "SELECT MAX(akhir) FROM (SELECT MAX(a.berakhir)"),),
-     (S + "test_ubah_pertemuan_kelompok_dibatasi_akses_anggota_terpendek",)),
+     (S + "test_ubah_pertemuan_private_tidak_boleh_melewati_akses",)),
     ("kelompok-selesai-ditolak",
      ((STORE, '''            if _pertemuan_mendatang(kon, kid, kini) is None:
                 raise jd.JadwalKonflik("kelompok sudah selesai")

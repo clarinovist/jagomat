@@ -338,10 +338,11 @@ def test_rute_keluarga_sudah_dihapus_sama_dengan_rute_tak_dikenal_tanpa_efek(kid
 
 # --- XSS dan privasi -------------------------------------------------------------------------------
 
-def test_detail_admin_tanpa_nama_anak_atau_akun(kidup, menunggu, admin):
+def test_detail_admin_menampilkan_nama_anak_tanpa_akun_atau_kontak(kidup, menunggu, admin):
     _, oid = menunggu
     isi = minta_admin(kidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
-    for rahasia in ("Anak Alfa", "murid-a", "6281"):
+    assert "Anak Alfa" in isi
+    for rahasia in ("murid-a", "6281"):
         assert rahasia not in isi
 
 
@@ -354,8 +355,7 @@ def test_daftar_memuat_peserta_aktif_belum_ditempatkan_setelah_disetujui(kidup, 
     assert putus(kidup, admin, SETUJUI, oid)[0] == 303
     isi = minta_admin(kidup, DAFTAR, admin)[1]
     assert "Peserta paket aktif" in isi and "Belum ditempatkan" in isi
-    assert "Anak #%d" % murid.siswa_id in isi and "%s?order=%s" % (DETAIL, oid) in isi
-    assert "Anak Alfa" not in isi
+    assert "Anak Alfa (#%d)" % murid.siswa_id in isi and "%s?order=%s" % (DETAIL, oid) in isi
 
 
 def test_daftar_peserta_aktif_kosong_pesan_jujur(kidup, admin):

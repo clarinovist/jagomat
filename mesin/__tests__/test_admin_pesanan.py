@@ -60,7 +60,7 @@ def test_daftar_memuat_kolom_minimal_tanpa_pii(bayar, admin):
     kode, isi, _t = minta_admin(bayar, HALAMAN, admin)
     assert kode == 200
     assert order["order_id"] in isi
-    assert order["akun_id"][:13] in isi and order["akun_id"] not in isi
+    assert AKUN_A[0] in isi and order["akun_id"] not in isi
     assert "Menunggu pembayaran" in isi
     for terlarang in (NAMA_A, WA_SINTETIS, MERCHANT, trx, order["idempotency_key"], "49000"):
         assert terlarang not in isi

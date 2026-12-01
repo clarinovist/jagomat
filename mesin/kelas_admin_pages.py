@@ -82,16 +82,21 @@ def _baris_antrean(item: k.ItemAntrean) -> str:
     return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
 
 
-def _baris_peserta(peserta) -> str:
+def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    nama = (nama_anak or {}).get(siswa_id)
+    return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
+
+
+def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     tautan = '<a class="admin-tautan" href="%s?order=%s">Buka</a>' % (RUTE_VERIFIKASI, e(peserta.order_id))
-    sel = ("Anak #%d" % peserta.siswa_id, e(_nama_paket(peserta.kode_paket)), vp._waktu(peserta.berakhir),
-           e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan)
+    sel = (e(_label_anak(peserta.siswa_id, nama_anak)), e(_nama_paket(peserta.kode_paket)),
+           vp._waktu(peserta.berakhir), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan)
     return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
 
 
-def blok_peserta(daftar: Sequence) -> str:
-    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu. Hanya nomor anak (tanpa nama atau kontak)."""
-    baris = "".join(_baris_peserta(p) for p in daftar)
+def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu."""
+    baris = "".join(_baris_peserta(p, nama_anak) for p in daftar)
     return vp._tabel(JUDUL_PESERTA, ("Anak", "Paket", "Aktif sampai", "Penempatan", "Aksi"), baris, COPY_PESERTA_KOSONG)
 
 
@@ -142,18 +147,21 @@ def _rincian(tagihan: k.TagihanKelas) -> str:
     return "".join(baris)
 
 
-def _ringkasan(item: k.ItemAntrean, tagihan: k.TagihanKelas) -> str:
+def _ringkasan(item: k.ItemAntrean, tagihan: k.TagihanKelas,
+               nama_anak: Optional[Mapping[int, str]] = None) -> str:
     badge = '<span class="admin-badge">%s</span>' % e(COPY_STATUS.get(tagihan.status, tagihan.status))
-    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s'
+    baris_anak = ("<p>Anak: <strong>%s</strong></p>" % e(_label_anak(item.siswa_id, nama_anak))
+                  if nama_anak is not None else "")
+    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s%s'
             '<p>Nominal yang harus masuk: <strong>%s</strong></p><p class="admin-meta">%s</p>'
             '<p><a class="admin-tautan" href="%s">Kembali ke daftar menunggu verifikasi</a></p></section>'
-            % (e(JUDUL), e(_nama_paket(item.kode_paket)), badge, _rincian(tagihan), vp.nominal_sorot(tagihan.total),
-               e(COPY_CATATAN_NOMINAL), RUTE))
+            % (e(JUDUL), e(_nama_paket(item.kode_paket)), badge, baris_anak, _rincian(tagihan),
+               vp.nominal_sorot(tagihan.total), e(COPY_CATATAN_NOMINAL), RUTE))
 
 
 def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence[BuktiView],
                    forms: Optional[Mapping[str, Token]] = None, *, baca_saja: bool = False,
-                   kembar: bool = False) -> str:
+                   kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Detail verifikasi. Form hanya bila `forms` ada dan tagihan menunggu; `baca_saja` memberi catatan tanpa sesi.
 
     `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
@@ -166,4 +174,4 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
                      % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
     tabel = vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Pratinjau"), baris,
                       vp.COPY_TIDAK_ADA_BUKTI)
-    return vp.spanduk_nominal_kembar(kembar) + _ringkasan(item, tagihan) + sesi + tabel + keputusan
+    return vp.spanduk_nominal_kembar(kembar) + _ringkasan(item, tagihan, nama_anak) + sesi + tabel + keputusan

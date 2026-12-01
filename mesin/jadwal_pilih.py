@@ -1,8 +1,8 @@
 """Orang tua memilih kelompok Mini sendiri (butir QA #4): penempatan mandiri, sekali saja, hanya untuk Mini.
 
-Aturan penempatan sama dengan `jadwal_store.tempatkan` (kuota, kelompok ditutup setelah dua pertemuan mulai, pertemuan
-tidak boleh melewati masa akses, satu penempatan per anak); modul ini meminjam primitifnya dan menambah syarat orang tua:
-anak milik akun, order Mini aktif, dan order itu BELUM punya penempatan. Semua dalam SATU transaksi, jadi penempatan admin
+Aturan penempatan sama dengan `jadwal_store.tempatkan` (kuota, kelompok ditutup setelah dua pertemuan mulai, satu
+penempatan per anak; kelompok Mini boleh selesai melewati masa akses order); modul ini meminjam primitifnya dan menambah
+syarat orang tua: anak milik akun, order Mini aktif, dan order itu BELUM punya penempatan. Semua dalam SATU transaksi, jadi penempatan admin
 yang masuk bersamaan tidak pernah tertimpa dan dua orang tua tidak bisa merebut kursi terakhir sekaligus. Mengubah atau
 melepas penempatan tetap lewat admin. Private tidak ditangani: butuh guru, tanggal, dan jam yang ditentukan admin.
 Modul sengaja bukan berkas `*store*` (kontrak recovery tidak bergeser). Pilihan untuk orang tua tanpa guru atau lokasi.
@@ -73,17 +73,13 @@ def order_mini_belum_ditempatkan(kon, akun_id, siswa_id, sekarang) -> Optional[s
 
 
 def _kelompok_terbuka(kon, kelompok: dict, order_id: str, kini: str) -> Optional[str]:
-    """Pertemuan berikutnya kelompok bila order ini boleh melihatnya (belum ditutup, muat dalam akses), selain itu None.
+    """Pertemuan berikutnya kelompok bila order ini boleh melihatnya (belum ditutup), selain itu None.
 
     Kursi TIDAK diperiksa di sini: kelompok penuh tetap tampil (`penuh`), dan `pilih_kelompok` tetap menolaknya.
     """
     kid = kelompok["id"]
     berikut = js._pertemuan_mendatang(kon, kid, kini)
     if berikut is None or js._jumlah_sudah_mulai(kon, kid, kini) >= js.TUTUP_SETELAH_PERTEMUAN_MULAI:
-        return None
-    batas = js._batas_akses_order(kon, order_id)
-    terakhir = js._pertemuan_aktif_terakhir(kon, kid)
-    if terakhir is not None and batas is not None and terakhir > batas:
         return None
     return berikut
 
@@ -142,7 +138,6 @@ def pilih_kelompok(kon, akun_id, siswa_id, kelompok_id, sekarang, *, guru_dihara
             raise jd.JadwalKonflik("kelompok sudah selesai")
         if js._jumlah_sudah_mulai(kon, kid, kini) >= js.TUTUP_SETELAH_PERTEMUAN_MULAI:
             raise jd.JadwalKonflik(js.PESAN_DITUTUP)
-        js._pastikan_dalam_akses(js._pertemuan_aktif_terakhir(kon, kid), js._batas_akses_order(kon, order["id"]))
         js._pensiunkan_penempatan_lama(kon, order["id"], kini)
         if js._isi_kelompok(kon, kid) >= kelompok["kuota"]:
             raise jd.JadwalPenuh()

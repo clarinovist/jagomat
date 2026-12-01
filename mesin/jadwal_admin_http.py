@@ -12,6 +12,7 @@ import sqlite3
 
 import admin_guru_akun
 import admin_http as h
+import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_security
@@ -50,6 +51,8 @@ COPY_KONFLIK = ("Jadwal tidak dapat disimpan: kelompok mungkin penuh, sudah sele
 COPY_ISIAN = ("Isian jadwal tidak sah: periksa nama, tautan Zoom/Google Meet, guru, kuota (1-5), tanggal, dan jam; pertemuan "
               "tidak boleh sudah lewat atau melewati masa akses paket (delapan pertemuan memakan 24 hari). "
               "Tidak ada yang diubah.")
+COPY_ISIAN_MINI = ("Isian penempatan Mini Class tidak sah: pilih kelompok yang tersedia. "
+                   "Tidak ada yang diubah.")
 COPY_LAYANAN = "Jadwal belum siap di server. Coba lagi beberapa saat; tidak ada yang diubah."
 MAKS_FIELD = 12
 _GALAT_LAYANAN = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError, ValueError)
@@ -98,8 +101,8 @@ def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
         subjudul="Kelompok, guru, tautan pertemuan, dan jadwal pertemuan."), kode, skrip=True)
 
 
-def _jalankan(penangan, fungsi) -> None:
-    aksi.jalankan_aman(penangan, fungsi, copy_konflik=COPY_KONFLIK, copy_isian=COPY_ISIAN,
+def _jalankan(penangan, fungsi, *, copy_isian: str = COPY_ISIAN) -> None:
+    aksi.jalankan_aman(penangan, fungsi, copy_konflik=COPY_KONFLIK, copy_isian=copy_isian,
                        copy_layanan=COPY_LAYANAN)
 
 
@@ -162,7 +165,9 @@ def _get_kelompok(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(), tunggu=entri))
+    nama_anak = bayar_semua._nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
+    _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
+                                                   tunggu=entri, nama_anak=nama_anak))
 
 
 def tangani_get(penangan, jalur) -> bool:
@@ -210,17 +215,22 @@ def _tempatkan(penangan, principal) -> None:
     tinjauan, data = _terima(penangan, principal, AKSI_TEMPATKAN)
     order_id = dasar.periksa_order_id(tinjauan["data"].get("order_id"))
     if set(data) == {"kelompok_id"}:
-        kelompok_id, guru_id, tanggal, jam = jd.periksa_kelompok_id(data["kelompok_id"]), None, None, None
-    elif set(data) == {"guru_id", "tanggal", "jam"}:
-        kelompok_id = None
+        def _simpan_mini():
+            kid = jd.periksa_kelompok_id(data["kelompok_id"])
+            with _buka(tulis=True) as kon:
+                js.tempatkan(kon, principal.id_akun, order_id, kelompok_id=kid, sekarang=alur.waktu_sekarang())
+            h._redirect(penangan, "/admin/kelas/verifikasi?order=%s" % order_id)
+        _jalankan(penangan, _simpan_mini, copy_isian=COPY_ISIAN_MINI)
+        return
+    if set(data) == {"guru_id", "tanggal", "jam"}:
         guru_id = _guru_sah(guru_map(), data["guru_id"])
         tanggal, jam = data["tanggal"], data["jam"]
-    else:
-        raise ValueError("isian penempatan tidak sah")
-    with _buka(tulis=True) as kon:
-        js.tempatkan(kon, principal.id_akun, order_id, kelompok_id=kelompok_id, guru_id=guru_id,
-                     tanggal=tanggal, jam=jam, sekarang=alur.waktu_sekarang())
-    h._redirect(penangan, "/admin/kelas/verifikasi?order=%s" % order_id)
+        with _buka(tulis=True) as kon:
+            js.tempatkan(kon, principal.id_akun, order_id, guru_id=guru_id,
+                         tanggal=tanggal, jam=jam, sekarang=alur.waktu_sekarang())
+        h._redirect(penangan, "/admin/kelas/verifikasi?order=%s" % order_id)
+        return
+    raise ValueError("isian penempatan tidak sah")
 
 
 def _lepas(penangan, principal) -> None:
