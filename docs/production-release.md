@@ -12,6 +12,16 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: pesan WhatsApp tagihan langsung ke kartu tagihan — LIVE 1 Desember 2026 (6bbdd310)
+
+**Deploy:** controlled `deploy-v2` memasang **6bbdd310** (`6bbdd310d677cf425115648a683a18eb20f3cfd2`, digest `sha256:35a67776…0597`) dengan recovery tetap **c576780f**, menggantikan 6fb9fa13. Isi: satu commit, tautan di pesan antrean WhatsApp "Tagihan terbit" dan "Bukti perlu diunggah ulang" memakai jangkar `#ortu-tagihan-banner` (keputusan Pemilik K3: tagihan hanya di halaman orang tua). Image-swap tanpa migrasi.
+
+**CI & Kit:** push hijau; dispatch `46590182986` hijau (`compatible`/`pair_verified` true, kontrak `a4343fe8`). Kit `docs/plan/deploy-jangkar-20261201` (turunan `deploy-sisamockup-20261201`): approval `6fb9fa13` (sudah kedaluwarsa) diarsipkan ke `approval-consumed-6fb9fa13.json` sebelum `prepare`. Backup + hash cocok, rehearsal C-B-C lulus, `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup server dijalankan (4 folder rehearsal, backup induk tetap).
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, 32 jalur smoke tanpa 5xx, galat nol, `config_restored`, `cron_cek`, `history_hash_preserved`, `visual_conf_tidak_berubah`). Smoke publik: `/ 200`, `/akun 401`, `/murid/ 303`, `/cek-kemampuan 200`. Tes WA 22 lolos (tes jangkar merah sebelum fix).
+
+**Rollback:** recovery `c576780f` membuka DB yang sama. Approval rilis ini (`6bbdd310`) ada di `/opt/osn/rollout-approval.json`; arsipkan ke `approval-consumed-6bbdd310.json` sebelum `prepare` berikutnya.
+
 ## Rilis: sisa selisih mockup (cetak 2 halaman, tagihan hanya di orang tua, guru/kelompok, tautan baca-saja, asal tugas, lencana materi, saran kelas 1–2) — LIVE 1 Desember 2026 (6fb9fa13)
 
 **Deploy:** controlled `deploy-v2` memasang **6fb9fa13** (`6fb9fa13550ba84741baf32bee9980b8467cb1da`, digest `sha256:46a75610…fddf`) dengan recovery tetap **c576780f** (digest build ulang `sha256:145f058d…e47d`), menggantikan 3267d908. Isi (17 commit, plan lokal `docs/plan/2026-12-01-sisa-selisih-mockup.md`): Laporan Perkembangan tercetak tepat 2 halaman A4 (Peta v4 sudah 2 halaman); nominal dan ajakan bayar dihapus dari layar anak; tautan WhatsApp "Minta ganti guru"; nama guru, "Kelompok X · N anak" dan "Sisa N sesi" di kartu les; perilaku "Memeriksa ulang"/total waktu dan dumbbell aspek di Laporan Perkembangan; jalur `/ortu/<token>` hanya tautan WhatsApp untuk "Pilihan lain"; penanda "Dibuka dari akun"; tabel aditif `tugas_sumber` di `guru-tugas.db` (dibuat pada tulis pertama, tanpa menaikkan `VERSI_SKEMA`; skema di `guru_tugas_dasar.py`, bukan berkas kontrak) untuk "Disiapkan khusus untuk <nama>"; momen WhatsApp tenggat tugas Mini; kartu "Belajar bareng guru"; lencana materi "Jago <materi>" (≥80%, dihitung saat baca); saran rumah kelas 1–2; plus maintenance penguji (kartu kode anak dihapus dari halaman orang tua, pilih kelas bercentang, daftar paket dilipat, rute `/murid/orang-tua/peta`). Image-swap tanpa migrasi DB yang dibackup.
