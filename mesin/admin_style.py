@@ -517,6 +517,15 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-kartu .kap-kelas label {{ display: grid; gap: 2px; margin: 0; }}
 .kap-kelas select {{ width: auto; min-width: 4rem; }}
 .kap-kelas button, .kap-ubah {{ white-space: nowrap; }}
+.kap-pilih-guru {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
+.kap-pilih-guru-butir {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_PIL}; text-decoration: none; color: inherit; background: {T.ADMIN_PERMUKAAN}; }}
+.kap-pilih-guru-butir[aria-current="true"] {{ border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; font-weight: 700; }}
+.admin-tabel.admin-grid-ketersediaan {{ min-width: 0; table-layout: fixed; }}
+.admin-grid-ketersediaan th, .admin-grid-ketersediaan td {{ padding: {T.SP_1}; text-align: center; border: 1px solid {T.ADMIN_PEMISAH}; }}
+.admin-grid-ketersediaan th[scope="row"] {{ width: 3.6rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; white-space: nowrap; }}
+.admin-grid-ketersediaan thead th {{ background: {T.ADMIN_LATAR}; }}
+.admin-grid-sel {{ display: flex; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; cursor: pointer; }}
+.admin-grid-sel input {{ width: 1.3rem; height: 1.3rem; margin: 0; accent-color: {T.ADMIN_AKSEN}; }}
 .admin-stat h2 {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; }}
 .admin-stat > div {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; }}
 .admin-stat strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.2; font-variant-numeric: tabular-nums; }}

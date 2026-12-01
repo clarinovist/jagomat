@@ -181,12 +181,13 @@ def _token_tema(penangan, principal) -> str:
     return admin_security.buat_tinjauan(akun, sesi, "tema_admin", {"section": "tema"})
 
 
-def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False):
+def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_tambahan=""):
+    """Kirim HTML privat. `skrip_tambahan` ikut digabung ke skrip berhash yang sudah ada."""
     penangan.send_response(kode)
     penangan.send_header("Content-Type", "text/html; charset=utf-8")
     penangan.send_header("Content-Length", str(len(isi)))
     for nama, nilai in admin_security.header_privat(
-        skrip_sandi=(SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else ""
+        skrip_sandi=((SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "") + skrip_tambahan
     ).items():
         penangan.send_header(nama, nilai)
     penangan.send_header("Vary", "Cookie")
@@ -315,11 +316,11 @@ def _hitung_sinyal_nav():
     return admin_antrean_pages.sinyal_dari(antrean)
 
 
-def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header=""):
+def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header="", skrip_tambahan=""):
     return admin_pages.halaman_admin(
         section, isi, pengguna=principal.pengguna, judul=judul,
         subjudul=subjudul,
-        skrip_sandi=(SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "",
+        skrip_sandi=((SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "") + skrip_tambahan,
         sinyal=sinyal_nav() if sinyal is None else sinyal,
         aksi_header=aksi_header,
         tema=_tema_cookie(penangan) if penangan is not None else "sistem",

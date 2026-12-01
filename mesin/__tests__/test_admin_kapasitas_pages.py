@@ -79,7 +79,7 @@ def test_tabel_guru_memuat_lencana_izin_ajukan_ubah_dan_tautan_ubah_jadwal():
     isi = halaman.tabel_guru(baris)
 
     assert "Izin 17 Des" in isi and "Ajukan ubah" in isi
-    assert 'href="/admin/jadwal/tetap/%s"' % G_SARI in isi and "Ubah jadwal" in isi
+    assert 'href="/admin/jadwal/kapasitas?guru=%s"' % G_SARI in isi and "Isi jadwal" in isi
     assert '<meter' in isi and 'value="60"' in isi and 'max="120"' in isi
     assert "1 jam" in isi
 
@@ -90,7 +90,7 @@ def test_tabel_guru_tanpa_jam_tetap_tidak_memakai_meter():
 
     isi = halaman.tabel_guru(baris)
 
-    assert "<meter" not in isi and "Ubah jadwal" in isi
+    assert "<meter" not in isi and "Isi jadwal" in isi
 
 
 def test_kartu_pengajuan_menggabungkan_izin_dan_usulan_dengan_lencana_dan_tinjau():

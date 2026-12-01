@@ -22,7 +22,9 @@ from datetime import date, timedelta
 from typing import Dict, List, Mapping, Optional, Tuple
 
 import admin_http as h
+import admin_jadwal_tetap_http as ajt
 import admin_kapasitas_pages as halaman
+import admin_ketersediaan_browser
 import admin_kapasitas_ringkas as ringkas
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -40,6 +42,8 @@ import kapasitas_baca as kb
 import pesanan_alur as alur
 from pesanan_transfer_pages import waktu_wib
 
+SKRIP_KETERSEDIAAN = admin_ketersediaan_browser.SKRIP_KETERSEDIAAN
+
 _log = logging.getLogger(__name__)
 SEKSI = "ketersediaan"
 AKSI_PUTUS = "izin_putus"
@@ -48,6 +52,7 @@ AKSI_ULANG = "izin_jadwal_ulang"
 AKSI_KELAS = "guru_kelas"
 _POLA_SEL = re.compile(r"([1-7])-([0-9]{1,4})")
 _POLA_TGL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_POLA_GURU = re.compile(r"akun_[0-9a-f]{32}")
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Izin atau jadwal sudah berubah, atau guru itu tidak kosong di jam tersebut. Muat ulang halaman."
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
@@ -71,7 +76,7 @@ def _gerbang() -> bool:
 # --- GET -----------------------------------------------------------------------------------------
 
 def _kueri(penangan, hari_ini: date):
-    kueri = h._query(penangan, diizinkan=frozenset({"minggu", "sel"}))
+    kueri = h._query(penangan, diizinkan=frozenset({"minggu", "sel", "guru"}))
     senin = kapasitas.senin_dari(hari_ini)
     if "minggu" in kueri:
         if _POLA_TGL.fullmatch(kueri["minggu"]) is None:
@@ -85,7 +90,12 @@ def _kueri(penangan, hari_ini: date):
         if cocok is None or int(cocok.group(2)) >= aturan.MENIT_SEHARI:
             raise ValueError("sel")
         pilih = (int(cocok.group(1)), int(cocok.group(2)))
-    return senin, pilih
+    guru = None
+    if "guru" in kueri:
+        if _POLA_GURU.fullmatch(kueri["guru"]) is None:
+            raise ValueError("guru")
+        guru = kueri["guru"]
+    return senin, pilih, guru
 
 
 def _form_kelas(token, rentang) -> str:
@@ -159,7 +169,29 @@ def _rincian(n_izin: int, n_ubah: int, n_sesi: int) -> str:
     return rincian
 
 
-def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
+def _grid_view(penangan, principal, guru, guru_map: Mapping[str, str]):
+    """Grid satu guru: blok yang berlaku hari ini dan token tetapkan (None tanpa sesi berkuki)."""
+    if guru is None:
+        return None
+    if guru not in guru_map:
+        raise LookupError("guru")
+    versi = tetap.versi(guru)
+    lini = aturan.linimasa(versi) if versi else ()
+    blok = aturan.berlaku_pada(lini, kb.hari_ini()) if lini else None
+    sesi = h._token_sesi(penangan, principal)
+    return {"guru": guru, "nama": guru_map[guru],
+            "blok": None if blok is None else aturan.kanonik(blok),
+            "token": None if sesi is None else ajt.token_tetapkan(principal, sesi, guru)}
+
+
+def _guru_terpilih(guru, guru_map: Mapping[str, str]):
+    """Guru dari kueri; tanpa kueri = guru pertama urut nama (None bila belum ada guru aktif)."""
+    if guru is not None:
+        return guru
+    return next(iter(sorted(guru_map, key=lambda g: guru_map[g].casefold())), None)
+
+
+def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None) -> dict:
     import guru_kelas
     peta, guru_map, sesi = kb.baca_pekan(senin)
     ubah = _ubah_view(guru_map, principal)
@@ -167,34 +199,40 @@ def _view(penangan, principal, senin: date, pilih, hari_ini: date) -> dict:
     perlu = n_izin + len(ubah) + n_sesi
     kelas = guru_kelas.rentang_semua()
     peta_pekan = kapasitas.peta_pekan(peta, senin)
+    dipilih = _guru_terpilih(guru, guru_map)
     return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": peta_pekan, "guru": guru_map,
             "kelas": kelas, "izin": peta.izin, "izin_html": izin_html, "ubah": ubah, "jumlah_tindakan": perlu,
             "baris_guru": _baris_guru(peta, guru_map, senin, kelas, frozenset(x["guru"] for x in ubah),
                                       penangan, principal),
+            "daftar_guru": sorted(guru_map.items(), key=lambda item: item[1].casefold()),
+            "guru_pilih": dipilih, "grid": _grid_view(penangan, principal, dipilih, guru_map),
             "stat": _stat(peta, guru_map, senin, sesi, perlu, _rincian(n_izin, len(ubah), n_sesi)),
             "sorotan": ringkas.kalimat_sorotan(peta_pekan)}
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, skrip_tambahan: str = "") -> None:
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, SEKSI, isi, penangan=penangan, skrip=True, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL),
-        kode, skrip=True)
+        principal, SEKSI, isi, penangan=penangan, skrip=True, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL,
+        skrip_tambahan=skrip_tambahan), kode, skrip=True, skrip_tambahan=skrip_tambahan)
 
 
 def _get(penangan, principal) -> None:
     hari_ini = kb.hari_ini()
     try:
-        senin, pilih = _kueri(penangan, hari_ini)
+        senin, pilih, guru = _kueri(penangan, hari_ini)
     except ValueError:
         return h._tidak_ada(penangan)
     try:
-        view = _view(penangan, principal, senin, pilih, hari_ini)
+        view = _view(penangan, principal, senin, pilih, hari_ini, guru)
+    except LookupError:
+        return h._tidak_ada(penangan)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_BACA as galat:
         _log.warning("kapasitas guru tidak terbaca: %s", type(galat).__name__)
         return _kirim(penangan, principal, halaman.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, halaman.halaman(view))
+    skrip = SKRIP_KETERSEDIAAN if view.get("grid") else ""
+    _kirim(penangan, principal, halaman.halaman(view), skrip_tambahan=skrip)
 
 
 # --- izin: data ----------------------------------------------------------------------------------
