@@ -316,10 +316,35 @@ def _hitung_sinyal_nav():
             antrean = admin_antrean.kumpulkan(_konteks(kon), _path_admin(), sekarang=time.time())
     except (admin_store.StoreBelumSiap, sqlite3.Error, OSError, RuntimeError, ValueError):
         return None
-    return admin_antrean_pages.sinyal_dari(antrean)
+    sinyal = admin_antrean_pages.sinyal_dari(antrean)
+    return admin_antrean_pages.SinyalNav(**{**sinyal.__dict__, "wa_siap": _hitung_wa_siap()})
 
 
-def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header="", skrip_tambahan=""):
+def _hitung_wa_siap() -> int:
+    """Jumlah antrean Pesan WA yang SIAP kirim (nomor + tautan orang tua ada); galat baca = 0.
+
+    Dipanggil hanya saat cache sinyal diisi (TTL 15 detik / setelah POST admin), bukan tiap halaman.
+    """
+    import jadwal_store
+    import wa_antrean
+    import wa_antrean_aturan
+    try:
+        if not wa_antrean_aturan.aktif():
+            return 0
+        kini = alur.waktu_sekarang()
+        with database.buka() as kon_belajar:
+            try:
+                with jadwal_store.buka(admin_store.BAWAAN) as kon_jadwal:
+                    daftar = wa_antrean.antrean(kon_belajar, kon_jadwal, kini)
+            except admin_store.StoreBelumSiap:
+                daftar = wa_antrean.antrean(kon_belajar, None, kini)
+        return sum(1 for item in daftar if item["wa"] and item["tautan_wa"])
+    except Exception:  # noqa: BLE001  lencana tidak boleh mematahkan halaman admin mana pun
+        _log.warning("Antrean Pesan WA tidak terbaca; lencana WA dilewati")
+        return 0
+
+
+def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header="", skrip_tambahan="", jejak=""):
     return admin_pages.halaman_admin(
         section, isi, pengguna=principal.pengguna, judul=judul,
         subjudul=subjudul,
@@ -328,6 +353,7 @@ def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul
         aksi_header=aksi_header,
         tema=_tema_cookie(penangan) if penangan is not None else "sistem",
         csrf_tema=_token_tema(penangan, principal) if penangan is not None else "",
+        jejak=jejak,
     )
 
 

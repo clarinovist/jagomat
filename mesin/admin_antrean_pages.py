@@ -51,6 +51,7 @@ class SinyalNav:
     kelas_menunggu: int = 0  # bukti Paket belajar menunggu; ikut lencana Kotak masuk, bukan menu Kelompok Mini
     private_menunggu: int = 0  # badge menu Jadwal Private
     penempatan_menunggu: int = 0  # badge menu Penempatan & peserta
+    wa_siap: int = 0  # badge menu Pesan WA: antrean siap kirim (nomor + tautan ada)
 
 
 def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:

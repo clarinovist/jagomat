@@ -6,8 +6,10 @@ Penentu basi dan terbuka ada di `dasar.alasan_basi`; modul ini hanya mengumpulka
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import FrozenSet, Optional, Tuple
+from datetime import datetime, timedelta
+from typing import Dict, FrozenSet, Optional, Tuple
 
+import jadwal_dasar as jd
 import jadwal_pilih as jp
 import jadwal_private_dasar as dsr
 import jadwal_store as js
@@ -17,6 +19,8 @@ import kelas_store
 import pesanan_dasar as d
 
 MAKS_TAMPIL_BAWAAN = 20
+DURASI_MAKS_MENIT = 180  # sama dengan schema_jadwal.MENIT_MAKS; jendela bawah kueri bentrok
+LABEL_JADWAL_PRIVATE = "jadwal Private"
 STATUS_SLOT_DIBATALKAN = "dibatalkan"
 STATUS_SLOT_TERISI = "terisi"
 STATUS_SLOT_DIAJUKAN = "diajukan"
@@ -44,6 +48,7 @@ class EntriAntrean:
     dibuat: str
     basi: bool
     alasan_basi: Optional[str]
+    bentrok: Tuple[str, ...] = ()  # nama kelompok/jadwal yang beririsan (guru sama); () = tidak bentrok
 
 
 @dataclass(frozen=True)
@@ -183,12 +188,70 @@ def slot_terbuka_untuk(kon_admin, order_id, sekarang, guru_sah, path=None, maks=
     return dsr.dengan_baca(path, lambda kon_p: _slot_terbuka(kon_admin, kon_p, oid, kini, sah, maks), ())
 
 
-def _entri_antrean(kon_admin, baris, kini: str, guru_sah, terisi) -> EntriAntrean:
+def _entri_antrean(kon_admin, baris, kini: str, guru_sah, terisi, bentrok: Tuple[str, ...] = ()) -> EntriAntrean:
     slot = dsr.BarisSlot(int(baris["id_slot"]), baris["guru_id"], baris["mulai"], int(baris["menit"]),
                          bool(baris["dibatalkan"]))
     alasan = _basi_pengajuan(kon_admin, baris["order_id"], slot, kini, guru_sah, terisi)
     return EntriAntrean(baris["id"], baris["order_id"], slot.id, slot.mulai, slot.guru_id, baris["dibuat"],
-                        alasan is not None, alasan)
+                        alasan is not None, alasan, bentrok)
+
+
+def _geser(mulai: str, menit: int) -> str:
+    """Waktu baku UTC naif digeser `menit` (boleh negatif)."""
+    return (datetime.strptime(mulai, jd.FORMAT_BAKU) + timedelta(minutes=menit)).strftime(jd.FORMAT_BAKU)
+
+
+def _sesi_guru(kon_admin, guru_ids, awal: str, akhir: str) -> list:
+    """Pertemuan aktif milik guru-guru itu yang MULAI di [awal, akhir): guru efektif kelompok atau penempatan.
+
+    Bentrok ditentukan di Python dari `menit` tiap sesi; jendela bawah sudah memakai durasi maksimum, jadi sesi yang
+    mulai lebih awal tetapi masih beririsan tetap ikut terbaca. Hanya SELECT.
+    """
+    if not guru_ids:
+        return []
+    tanda = ",".join("?" for _ in guru_ids)
+    return kon_admin.execute(
+        "SELECT s.mulai AS mulai, s.menit AS menit, s.order_id AS order_id, "
+        "COALESCE(k.guru_id,p.guru_id) AS guru, k.nama AS nama "
+        "FROM jadwal_pertemuan s LEFT JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
+        "LEFT JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+        "WHERE s.dibatalkan=0 AND COALESCE(k.guru_id,p.guru_id) IN (%s) AND s.mulai>=? AND s.mulai<?"
+        % tanda, tuple(sorted(guru_ids)) + (awal, akhir)).fetchall()
+
+
+def _nama_sesi(baris) -> str:
+    return baris["nama"] or LABEL_JADWAL_PRIVATE
+
+
+def _bentrok_dari_sesi(sesi, guru: str, mulai: str, menit: int,
+                       kecuali_order: Optional[str] = None) -> Tuple[str, ...]:
+    """Nama sesi yang beririsan dengan [mulai, mulai+menit) milik guru itu; bersentuhan tepat bukan bentrok.
+
+    `kecuali_order` = order pengajuan yang sedang disetujui: penempatan identiknya sendiri bukan bentrok (idempoten).
+    """
+    akhir = _geser(mulai, menit)
+    return tuple(_nama_sesi(s) for s in sesi
+                 if s["guru"] == guru and s["mulai"] < akhir
+                 and (kecuali_order is None or s["order_id"] != kecuali_order)
+                 and _geser(s["mulai"], int(s["menit"])) > mulai)
+
+
+def _bentrok_antrean(kon_admin, baris) -> Dict[int, Tuple[str, ...]]:
+    """{pengajuan_id: nama bentrok} untuk seluruh baris antrean; satu kueri sesi per permintaan."""
+    if not baris:
+        return {}
+    guru_ids = {b["guru_id"] for b in baris}
+    awal = min(_geser(b["mulai"], -DURASI_MAKS_MENIT) for b in baris)
+    akhir = max(_geser(b["mulai"], dsr.MENIT_SESI) for b in baris)
+    sesi = _sesi_guru(kon_admin, guru_ids, awal, akhir)
+    return {b["id"]: _bentrok_dari_sesi(sesi, b["guru_id"], b["mulai"], dsr.MENIT_SESI) for b in baris}
+
+
+def bentrok_slot(kon_admin, slot: dsr.BarisSlot, kecuali_order: Optional[str] = None) -> Tuple[str, ...]:
+    """Nama kelompok/jadwal yang bentrok dengan slot (guru sama, waktu beririsan); () = aman disetujui."""
+    sesi = _sesi_guru(kon_admin, {slot.guru_id}, _geser(slot.mulai, -DURASI_MAKS_MENIT),
+                      _geser(slot.mulai, slot.menit))
+    return _bentrok_dari_sesi(sesi, slot.guru_id, slot.mulai, slot.menit, kecuali_order)
 
 
 def _antrean(kon_admin, kon_p, kini: str, guru_sah) -> Tuple[EntriAntrean, ...]:
@@ -197,7 +260,8 @@ def _antrean(kon_admin, kon_p, kini: str, guru_sah) -> Tuple[EntriAntrean, ...]:
         "SELECT p.id, p.order_id, p.dibuat, s.id AS id_slot, s.guru_id, s.mulai, s.menit, s.dibatalkan "
         "FROM private_pengajuan p JOIN private_slot s ON s.id=p.slot_id WHERE p.status=? ORDER BY p.dibuat,p.id",
         (dsr.STATUS_DIAJUKAN,)).fetchall()
-    return tuple(_entri_antrean(kon_admin, b, kini, guru_sah, terisi) for b in baris)
+    bentrok = _bentrok_antrean(kon_admin, baris)
+    return tuple(_entri_antrean(kon_admin, b, kini, guru_sah, terisi, bentrok.get(b["id"], ())) for b in baris)
 
 
 def antrean_admin(kon_admin, sekarang, guru_sah, path=None) -> Tuple[EntriAntrean, ...]:

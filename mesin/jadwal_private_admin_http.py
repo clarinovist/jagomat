@@ -159,8 +159,12 @@ def _setujui(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_SETUJUI)
     aksi.wajib_field(data, FORM_ID)
     pid = _target(tinjauan, data)
-    with _buka(tulis=True) as kon:
-        jp.setujui(kon, principal.id_akun, pid, alur.waktu_sekarang(), _guru_sah())
+    try:
+        with _buka(tulis=True) as kon:
+            jp.setujui(kon, principal.id_akun, pid, alur.waktu_sekarang(), _guru_sah())
+    except jp.BentrokJadwal:
+        # Diperiksa ulang di server (tidak percaya tombol disabled): slot bentrok tidak pernah disetujui.
+        return h._galat(penangan, 409, ui.COPY_TOLAK_BENTROK)
     h._redirect(penangan, ui.RUTE)
 
 

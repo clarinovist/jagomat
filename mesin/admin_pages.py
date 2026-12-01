@@ -169,6 +169,9 @@ def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
         pasangan.append((sinyal.penempatan_menunggu, "anak menunggu ditempatkan"))
     elif sid == "jadwal_private":
         pasangan.append((sinyal.private_menunggu, "pengajuan jadwal Private menunggu"))
+    elif sid == "pesan_wa":
+        # Antrean pesan WhatsApp yang siap kirim (nomor + tautan orang tua ada); dihitung di cache sinyal.
+        pasangan.append((sinyal.wa_siap, "pesan siap dikirim"))
     lencana = "".join(_badge_satuan(jumlah, keterangan) for jumlah, keterangan in pasangan if jumlah)
     if lencana:
         return lencana
@@ -240,6 +243,7 @@ def halaman_admin(
     aksi_header: str = "",
     tema: str = "sistem",
     csrf_tema: str = "",
+    jejak: str = "",
 ) -> bytes:
     """Frame privat tanpa aset eksternal atau JS.
 
@@ -247,6 +251,8 @@ def halaman_admin(
     yang ditetapkan lapisan HTTP, bukan menyisipkan input request ke ``head``.
     Frame readonly ini sengaja tidak menetapkan CSP yang akan memblokir kontrak
     tersebut diam-diam.
+
+    ``jejak`` = HTML jejak halaman yang SUDAH aman (dibangun ``admin_pola.jejak``); dirender di atas ``<h1>``.
     """
     if section not in SECTION_LOKAL and section != "ai":
         section = "ringkasan"
@@ -278,6 +284,8 @@ def halaman_admin(
                   f'<p class="admin-sub">{_e(subjudul)}</p></div>{pencarian}{blok_aksi}</header>')
     else:
         kepala = f'<header class="admin-kepala"><h1 id="judul-admin">{_e(judul)}</h1><p class="admin-sub">{_e(subjudul)}</p></header>'
+    if jejak:
+        kepala = jejak + kepala
     dokumen = f"""<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">

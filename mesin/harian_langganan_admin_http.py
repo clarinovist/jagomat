@@ -32,6 +32,7 @@ import admin_pesanan_pages as daftar_ui
 import admin_security
 import admin_store
 import admin_verifikasi_http as bukti_umum
+import admin_verifikasi_pages as vp
 import bukti_berkas
 import database
 import harian_langganan_admin_pages as ui
@@ -50,11 +51,12 @@ _AKSI_POST = {ui.RUTE_SETUJUI: ui.AKSI_SETUJUI, ui.RUTE_TOLAK: ui.AKSI_TOLAK}
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, jejak: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, ui.SECTION, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL,
+        jejak=jejak,
     ), kode, skrip=True)
 
 
@@ -114,10 +116,12 @@ def _get_detail(penangan, principal) -> None:
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
               and nominal_kembar.lain("harian", detail["nominal"], kini))
     nama = bayar_semua.nama_anak((detail["siswa_id"],))
+    anak = vp.label_anak(nama.get(detail["siswa_id"]), detail["siswa_id"])
     _kirim(penangan, principal, ui.halaman_detail(
         detail, forms, baca_saja=principal.metode != "cookie", kembar=kembar, nama_anak=nama,
         sekarang=bukti_umum._sekarang_epoch(kini), bukti_id=bukti_id,
-        bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id)))
+        bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id)),
+        jejak=vp.remah_bukti(anak))
 
 
 # --- pratinjau bukti --------------------------------------------------------------------------
