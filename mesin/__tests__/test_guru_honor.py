@@ -56,7 +56,7 @@ def honor_hidup(monkeypatch):
 
 def _nominal_tagihan(order_id: str) -> int:
     with ks.buka(admin_store.BAWAAN) as kon:
-        r = kon.execute("SELECT nominal FROM kelas_tagihan WHERE order_id=?", (order_id,)).fetchone()
+        r = kon.execute("SELECT nominal + potongan_deposit AS nominal FROM kelas_tagihan WHERE order_id=?", (order_id,)).fetchone()
         return int(r["nominal"]) if r else 0
 
 
@@ -202,3 +202,20 @@ def test_mutation_masking_dan_isolasi_guru_honor(server, jadwal, jam, honor_hidu
                         lambda kon_j, kon_k, _gid, per: asli_hitung(kon_j, kon_k, guru_a, per))
     _, isi_b_mutan, _ = server.minta("/guru/honor?periode=2026-11", auth=AKUN_B)
     assert "Sudah dibayar" in isi_b_mutan and "Mandiri" in isi_b_mutan
+
+
+def test_dasar_honor_menghitung_deposit_peta_tapi_tidak_diskon():
+    """Opsi B (Pemilik 1 Des 2026): uang muka Peta ikut dasar honor, diskon promo tidak."""
+    kon = sqlite3.connect(":memory:")
+    kon.row_factory = sqlite3.Row
+    kon.executescript(
+        "CREATE TABLE kelas_order (id TEXT, siswa_id INTEGER);"
+        "CREATE TABLE kelas_tagihan (order_id TEXT, nominal INTEGER, potongan_deposit INTEGER);"
+        "INSERT INTO kelas_order VALUES ('o_dep', 1), ('o_diskon', 2), ('o_polos', 3);"
+        "INSERT INTO kelas_tagihan VALUES ('o_dep', 591000, 49000), "
+        "('o_diskon', 600000, 0), ('o_polos', 640000, 0);"
+    )
+    peta = hitung._peta_order(kon)
+    assert peta["o_dep"]["nominal"] == 640000
+    assert peta["o_diskon"]["nominal"] == 600000
+    assert peta["o_polos"]["nominal"] == 640000

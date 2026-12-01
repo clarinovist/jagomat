@@ -1,7 +1,9 @@
 """Perhitungan honor guru per periode (Fase 5b).
 
 Aturan dari `docs/plan/2026-12-01-panel-guru-v2.md`:
-- Dasar hitung dari `kelas_tagihan.nominal` dibagi 8 sesi standar paket.
+- Dasar hitung = `nominal + potongan_deposit` (harga paket dikurangi diskon saja) dibagi 8 sesi standar.
+  Uang muka Peta Kemampuan yang dipotong dari tagihan tetap dihitung karena klien sudah membayarnya
+  (keputusan Pemilik 1 Des 2026, opsi B); diskon promo tetap mengurangi honor; kode unik tidak dihitung.
 - Private: hanya dihitung bila anak `hadir` DAN laporan sesi `terkirim`.
 - Mini Class: tiap anak yang `hadir` pada sesi berlaporan `terkirim` dihitung `tarif_per_sesi * persen_mini // 100`.
 - Pengganti: dibayar sekali ke guru pelaksana efektif (`guru_pengganti.peta()`), bukan dobel ke guru utama.
@@ -41,10 +43,11 @@ def periode_kini(kini_utc: str) -> str:
 
 
 def _peta_order(kon_kelas) -> Dict[str, dict]:
-    """{order_id: {'nominal': int, 'siswa_id': int}} dari `kelas_order` + `kelas_tagihan`."""
+    """{order_id: {'nominal': int, 'siswa_id': int}}; nominal = dasar honor (deposit Peta ikut)."""
     try:
         rows = kon_kelas.execute(
-            "SELECT o.id AS order_id, o.siswa_id, COALESCE(t.nominal, 0) AS nominal "
+            "SELECT o.id AS order_id, o.siswa_id, "
+            "COALESCE(t.nominal + t.potongan_deposit, 0) AS nominal "
             "FROM kelas_order o LEFT JOIN kelas_tagihan t ON t.order_id = o.id"
         ).fetchall()
         return {
