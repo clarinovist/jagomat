@@ -18,6 +18,10 @@ from test_subscription_store import dump
 def test_admin_panel_terbuka_dan_privat(server,section):
     token=_login(server,'Admin-C',SANDI_ADMIN)
     code,body,headers=_minta(server,'/admin?section='+section,cookie=token)
+    if section == 'perhatian':
+        # Ringkasan + Perlu ditangani sudah digabung jadi Hari ini; rute lama tetap hidup lewat 303.
+        assert code == 303 and headers['Location'] == '/admin'
+        code,body,headers=_minta(server,headers['Location'],cookie=token)
     assert code==200
     assert 'aria-current="page"' in body and 'Panel Pengelola' in body
     assert headers['Cache-Control']=='no-store' and headers['Referrer-Policy']=='no-referrer'

@@ -523,6 +523,12 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-stat span {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-ringkasan {{ display: flex; flex-direction: column; gap: {T.SP_5}; }}
 .admin-ringkasan > .admin-kartu {{ margin-bottom: 0; }}
+.admin-hari-ini {{ display: flex; flex-direction: column; gap: {T.SP_5}; }}
+.admin-hari-angka {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_4}; }}
+.admin-hari-angka .admin-stat {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; }}
+.admin-hari-angka .admin-stat > div {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; }}
+.admin-hari-angka .admin-stat .admin-tautan {{ align-self: flex-start; }}
+.admin-umur-telat {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 600; }}
 .admin-kartu.admin-prioritas {{ padding: 0; background: {T.ADMIN_PERMUKAAN}; overflow: hidden; }}
 .admin-prioritas-kepala, .admin-seksi-kepala {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: {T.SP_2}; }}
 .admin-prioritas-kepala {{ padding: {T.SP_5} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_BORDER}; }}
@@ -721,6 +727,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-rincian dd {{ margin-bottom: {T.SP_3}; }}
   .admin-antrean-item, .admin-prioritas-kepala, .admin-aktivitas .admin-seksi-kepala, .admin-aktivitas li {{ padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}
   .admin-grid-stat {{ gap: {T.SP_3}; }}
+  .admin-hari-angka {{ grid-template-columns: 1fr; gap: {T.SP_3}; }}
   .admin-stat {{ padding: {T.SP_4}; }}
   .admin-stepper {{ grid-template-columns: 1fr 1fr; }}
   .riset-kode-baris {{ grid-template-columns: 1fr 1fr; }}

@@ -17,7 +17,7 @@ import admin_antrean
 import admin_antrean_pages
 import admin_bulk
 import admin_bulk_http
-import admin_labels
+import admin_hari_ini
 import admin_upload
 import admin_pages
 import admin_queries
@@ -27,6 +27,7 @@ import admin_sinyal_cache
 import admin_service
 import admin_store
 import admin_students
+import admin_transfer_menunggu
 import auth
 import database
 import guru_status
@@ -347,9 +348,52 @@ def _isi_riwayat_guru(query, halaman) -> str:
     return admin_pages.render_riwayat_guru(jurnal, nama_akun=_nama_guru_akun(), filter_id=id_akun)
 
 
+def _status_layanan_hari_ini(antrean) -> dict:
+    """Empat chip kondisi layanan untuk papan Hari ini; sumber gagal tampil "belum terbaca", bukan nol."""
+    hasil = {}
+    try:
+        registrasi = admin_registration.status(_path_admin())
+        hasil["Pendaftaran"] = (("Pendaftaran dibuka", "baik") if registrasi.dibuka
+                               else ("Pendaftaran ditutup", "netral"))
+    except admin_store.StoreBelumSiap:
+        hasil["Pendaftaran"] = ("Pendaftaran belum tersedia", "perhatian")
+    try:
+        import feature_switch
+        import sakelar_registry
+        hidup = feature_switch.aktif(
+            "PESANAN_TRANSFER_AKTIF",
+            lambda: sakelar_registry.seed_env()["PESANAN_TRANSFER_AKTIF"],
+        )
+        hasil["Transfer rekening"] = (("Transfer rekening hidup", "baik") if hidup
+                                      else ("Transfer rekening mati", "netral"))
+    except (OSError, ValueError):
+        hasil["Transfer rekening"] = ("Transfer rekening belum terbaca", "perhatian")
+    try:
+        import admin_launch_pages
+        import admin_launch_service
+        with admin_store.buka_baca(_path_admin()) as layanan:
+            tahap = admin_launch_service.konfigurasi_pembayaran(layanan)["tahap"]
+        hasil["QRIS"] = (("QRIS tutup", "netral") if tahap in admin_launch_pages.TAHAP_QRIS_TUTUP
+                         else ("QRIS terbuka", "baik"))
+    except (admin_store.StoreBelumSiap, KeyError, TypeError):
+        hasil["QRIS"] = ("QRIS belum siap", "perhatian")
+    if antrean is None:
+        hasil["Cadangan"] = ("Cadangan belum terbaca", "perhatian")
+    elif antrean.backup_terverifikasi:
+        hasil["Cadangan"] = ("Cadangan terverifikasi", "baik")
+    elif antrean.bukti_backup == "Bukti backup tidak valid":
+        hasil["Cadangan"] = ("Cadangan tidak valid", "bahaya")
+    else:
+        hasil["Cadangan"] = ("Cadangan belum terverifikasi", "perhatian")
+    return hasil
+
+
 def _render_get(penangan, principal, query):
     section = query.get("section", "ringkasan")
     import admin_launch_http
+    if section == "perhatian":
+        # Ringkasan + Perlu ditangani sudah jadi satu papan Hari ini; bookmark lama tetap hidup.
+        return _redirect(penangan, "/admin")
     if section in admin_launch_http.SECTION:
         return admin_launch_http.get(penangan, principal, query)
     if section == "guru":
@@ -365,42 +409,30 @@ def _render_get(penangan, principal, query):
     with database.buka() as kon:
         konteks = _konteks(kon)
         if section == "ringkasan":
-            try:
-                registrasi = admin_registration.status(_path_admin())
-                teks_registrasi = "dibuka" if registrasi.dibuka else "ditutup"
-            except admin_store.StoreBelumSiap:
-                teks_registrasi = "belum tersedia"
-            status_ai = "siap" if __import__("ai_service").siap() else "belum siap"
+            sekarang = time.time()
             generasi_cache = admin_sinyal_cache.generasi()
-            antrean = admin_antrean.kumpulkan(konteks, _path_admin(), sekarang=time.time())
-            ringkas_layanan = {
-                "Pendaftaran": (teks_registrasi, "baik" if teks_registrasi == "dibuka" else "netral"),
-                "AI": (status_ai + " · akan dimatikan", "baik" if status_ai == "siap" else "netral"),
-                "Pembayaran": ("belum tersedia", "netral"),
-                "Backup": (
-                    ("terverifikasi", "baik") if antrean.backup_terverifikasi else
-                    ("bukti tidak valid" if antrean.bukti_backup == "Bukti backup tidak valid"
-                     else "belum terverifikasi", "perhatian")
-                ),
-            }
+            galat_antrean = False
             try:
-                import admin_launch_service
-                with admin_store.buka_baca(_path_admin()) as layanan:
-                    konfigurasi = admin_launch_service.konfigurasi_pembayaran(layanan)
-                if konfigurasi:
-                    ringkas_layanan["Pembayaran"] = ("Tahap " + konfigurasi["tahap"], "netral")
-            except admin_store.StoreBelumSiap:
-                pass  # Sumber hilang tetap dibedakan dari konfigurasi kosong.
-            sinyal = admin_antrean_pages.sinyal_dari(antrean)
-            admin_sinyal_cache.simpan(sinyal, generasi_cache)  # Ringkasan selalu segar; badge ikut segar.
-            subjudul = "%s · %s" % (
-                admin_labels.hari_ini(),
-                "%d hal menunggu keputusan" % antrean.perlu_keputusan if antrean.perlu_keputusan
-                else "tidak ada hal yang menunggu keputusan",
-            )
+                antrean = admin_antrean.kumpulkan(konteks, _path_admin(), sekarang=sekarang)
+            except admin_transfer_menunggu.GALAT_BACA + (ValueError, RuntimeError) as galat:
+                _log.warning("Antrean Hari ini tidak terbaca: %s", type(galat).__name__)
+                antrean = None
+                galat_antrean = True
+            hari_ini = admin_hari_ini.baca(_path_admin(), sekarang)
+            ringkas_layanan = _status_layanan_hari_ini(antrean)
+            if galat_antrean:
+                # Lencana menu disembunyikan (bukan nol) selama antrean belum terbaca.
+                sinyal = admin_antrean_pages.SinyalNav()
+                subjudul = admin_hari_ini.subjudul(sekarang, 0, galat=True)
+                antrean_render = None
+            else:
+                sinyal = admin_antrean_pages.sinyal_dari(antrean)
+                admin_sinyal_cache.simpan(sinyal, generasi_cache)  # Hari ini selalu segar; badge ikut segar.
+                subjudul = admin_hari_ini.subjudul(sekarang, sinyal.total)
+                antrean_render = antrean
             isi = admin_pages.render_ringkasan(
-                admin_queries.ringkasan_admin(kon, konteks),
-                status_layanan=ringkas_layanan, antrean=antrean,
+                None, status_layanan=ringkas_layanan, antrean=antrean_render,
+                hari_ini=hari_ini, galat_antrean=galat_antrean,
             )
         elif section == "keluarga":
             if query.get("id"):

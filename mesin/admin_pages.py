@@ -13,9 +13,9 @@ from urllib.parse import urlencode
 
 import admin_queries as Q
 import admin_labels as L
-from admin_antrean_pages import AntreanAdmin, SinyalNav, render_antrean
+import admin_hari_ini
+from admin_antrean_pages import AntreanAdmin, SinyalNav
 from admin_ikon import ikon
-from admin_labels import LABEL_STATUS
 from admin_komponen import badge_aktif as _badge_aktif, lipat_aksi as _lipat_aksi, badge_status as _badge_status, e as _e, hidden_filter as _hidden_filter, opsi as _opsi, pager as _pager, pisah_kepala_cari as _pisah_kepala_cari, waktu as _waktu
 from admin_daftar_pages import render_keluarga, render_siswa  # noqa: F401 (API publik admin_pages)
 from admin_riwayat_pages import nav_riwayat, render_audit_batch, render_riwayat, render_riwayat_ai, render_riwayat_guru  # noqa: F401 (API publik admin_pages)
@@ -347,57 +347,19 @@ def _aktivitas_ringkasan(items):
 
 
 def render_ringkasan(
-    data: Q.RingkasanAdmin, *, status_layanan: Optional[Mapping[str, object]] = None,
-    antrean: Optional[AntreanAdmin] = None,
+    data: Optional[Q.RingkasanAdmin] = None, *, status_layanan: Optional[Mapping[str, object]] = None,
+    antrean: Optional[AntreanAdmin] = None, hari_ini: Optional[admin_hari_ini.RingkasHariIni] = None,
+    galat_antrean: bool = False,
 ) -> str:
-    """Hierarki keputusan dengan data proyeksi; tidak mengklaim layanan online."""
-    stat = "".join(
-        '<div><dt>%s</dt><dd>%d</dd></div>' % (_e(label), jumlah)
-        for jumlah, label in (
-            (data.jumlah_keluarga, "Akun orang tua"),
-            (data.jumlah_siswa, "Siswa terdaftar"),
-            (data.jumlah_login_murid, "Login murid"),
-            (data.sesi_7_hari, "Sesi 7 hari terakhir"),
-        )
-    )
-    aktivitas = _aktivitas_ringkasan(data.aktivitas_terbaru)
-    login_detail = ""
-    if data.login_bermasalah:
-        baris = "".join('<li><strong>%s</strong><span>%s · %d kandidat nama</span></li>' % (
-            _e(item.pengguna), _e(LABEL_STATUS.get(item.status, "Perlu ditinjau")), item.jumlah_kandidat)
-            for item in data.login_bermasalah)
-        login_detail = (
-            '<details class="admin-kartu admin-login-detail" id="login-perlu-perhatian">'
-            '<summary>Login perlu perhatian</summary>'
-            '<p class="admin-meta">Maksimal 25 login ditampilkan. Daftar ini tidak memperbaiki atau mengaitkan akun otomatis.</p>'
-            '<ul>%s</ul></details>' % baris
-        )
-    return (
-        '<div class="admin-ringkasan">'
-        + render_antrean(antrean if antrean is not None else AntreanAdmin())
-        + '<section class="admin-layanan" aria-labelledby="judul-layanan"><header class="admin-seksi-kepala">'
-        '<h2 id="judul-layanan">Kondisi layanan</h2>'
-        '<span class="admin-meta">Konfigurasi bukan jaminan provider sedang online. '
-        'Bukti backup tidak menyatakan jadwal atau salinan luar server.</span></header>'
-        '<dl>%s</dl>' % _kartu_layanan(status_layanan)
-        + '<a class="admin-layanan-cta" href="/admin/sakelar">Buka pengaturan layanan <span aria-hidden="true">→</span></a></section>'
-        '<div class="admin-pendukung"><section class="admin-kartu admin-angka-kartu" aria-labelledby="judul-angka">'
-        '<h2 id="judul-angka">Jumlah administratif</h2>'
-        '<dl class="admin-angka-daftar" aria-label="Jumlah administratif">%s</dl>' % stat
-        + '<p class="admin-meta">Angka adalah konteks, bukan target. '
-        'Data administratif tidak menyatakan anak sedang online, sudah belajar, atau lulus.</p></section>'
-        '<section class="admin-kartu admin-aktivitas" aria-labelledby="judul-aktivitas">'
-        '<header class="admin-seksi-kepala"><h2 id="judul-aktivitas">Aktivitas sesi terbaru</h2>'
-        '<span class="admin-meta">Maksimal 10 catatan · dikelompokkan per siswa/hari</span></header>'
-        '<ul>%s</ul></section></div>' % aktivitas
-        + login_detail
-        + '<details class="admin-kartu admin-catatan admin-definisi"><summary>Tentang angka ringkasan</summary>'
-        '<p>Catatan sesi mencakup sesi dibatalkan. Jendela 7/30 hari memakai '
-        '<code>selesai → mulai → dibuat → tanggal</code> dalam waktu WIB. '
-        'Jumlah login adalah akun murid, bukan jumlah siswa yang sudah bisa masuk.</p>'
-        '<p>Seluruh catatan sesi: <strong>%d</strong> · <strong>%d</strong> dalam 7 hari · '
-        '<strong>%d</strong> dalam 30 hari · <strong>%d</strong> dibatalkan.</p></details></div>'
-        % (data.jumlah_sesi, data.sesi_7_hari, data.sesi_30_hari, data.sesi_dibatalkan)
+    """Papan "Hari ini": tiga kartu K6, antrean per grup, dan satu baris kondisi layanan.
+
+    ``data`` (proyeksi sesi lama) tidak dipakai lagi oleh halaman ini; parameter dipertahankan agar
+    pemanggil lama dan tes renderer tetap sah. Angka kartu datang dari ``hari_ini``; tanpa data itu
+    kartu tampil "—" (belum terbaca), bukan nol.
+    """
+    return admin_hari_ini.render(
+        hari_ini if hari_ini is not None else admin_hari_ini.RingkasHariIni(),
+        antrean=antrean, status_layanan=status_layanan, galat_antrean=galat_antrean,
     )
 
 

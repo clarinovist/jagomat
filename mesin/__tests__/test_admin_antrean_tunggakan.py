@@ -88,7 +88,7 @@ def test_hitungan_tinjau_tidak_dihitung_penting_dihitung(monkeypatch, tanpa_oper
     hasil = _kumpulkan(tmp_path / "belum-ada.db")
     assert hasil.total == 3 and hasil.mendesak == 0
     assert hasil.perlu_keputusan == 1
-    assert AP.sinyal_dari(hasil).total == 1
+    assert AP.sinyal_dari(hasil).total == 3  # semua item, termasuk dua tinjau
     assert hasil.transfer_menunggu == 0 and hasil.kelas_menunggu == 0
 
 

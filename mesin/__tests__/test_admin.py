@@ -48,13 +48,14 @@ def test_bukan_admin_ditolak(server):
 def test_admin_melihat_daftar_keluarga(server):
     kode, isi, _ = server.minta("/admin", auth=("pengelola", SANDI_ADMIN))
     assert kode == 200
-    assert "ortu-a" in isi
-    assert "BimaA" in isi
+    assert '<h1 id="judul-admin">Hari ini</h1>' in isi
     assert "Panel Pengelola" in isi
+    kode, siswa, _ = server.minta("/admin?section=siswa", auth=("pengelola", SANDI_ADMIN))
+    assert kode == 200 and "BimaA" in siswa
     kode, keluarga, _ = server.minta(
         "/admin?section=keluarga", auth=("pengelola", SANDI_ADMIN)
     )
-    assert kode == 200 and "guru" in keluarga
+    assert kode == 200 and "ortu-a" in keluarga and "guru" in keluarga
 
 
 def test_post_admin_lama_tidak_bisa_membuat_akun_orang_tua(server):

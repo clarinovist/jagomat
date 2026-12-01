@@ -40,9 +40,9 @@ class AntreanAdmin:
 
 @dataclass(frozen=True)
 class SinyalNav:
-    """Penanda sidebar; dihitung dari antrean yang sama dengan Ringkasan."""
+    """Penanda sidebar; dihitung dari antrean yang sama dengan papan Hari ini."""
 
-    total: int = 0  # badge Ringkasan: hanya mendesak + penting
+    total: int = 0  # badge Hari ini: jumlah seluruh item antrean (sebelum dipotong tampilan)
     mendesak: int = 0
     operasional_perhatian: bool = False
     transfer_menunggu: int = 0  # badge menu Pesanan
@@ -53,7 +53,7 @@ class SinyalNav:
 
 def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
     return SinyalNav(
-        total=antrean.perlu_keputusan,
+        total=antrean.total,  # satu angka: jumlah item antrean sebelum dipotong 4 baris
         mendesak=antrean.mendesak,
         operasional_perhatian=antrean.mendesak > 0 or not antrean.backup_terverifikasi,
         transfer_menunggu=antrean.transfer_menunggu,

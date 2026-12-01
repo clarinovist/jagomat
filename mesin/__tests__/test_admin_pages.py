@@ -123,18 +123,14 @@ def test_frame_enam_menu_privasi_dan_fallback_section():
     assert "&lt;script&gt;RAHASIA-XSS&lt;/script&gt;" in html
 
 
-def test_ringkasan_tidak_menyebut_progres_dan_escape_nama():
-    isi = pages.render_ringkasan(_ringkasan())
+def test_ringkasan_hari_ini_tanpa_aktivitas_dan_teks_developer():
+    isi = pages.render_ringkasan(_ringkasan(), antrean=AntreanAdmin())
 
-    assert "Ari <b>" not in isi
-    assert "Ari &lt;b&gt;" in isi
-    assert "keluarga&amp;aman" in isi
-    assert "Dibatalkan" in isi
-    assert "tidak menyatakan anak sedang online, sudah belajar, atau lulus" in isi
-    assert '<details class="admin-kartu admin-catatan admin-definisi">' in isi
-    assert isi.index("Perlu ditangani") < isi.index('aria-label="Jumlah administratif"')
-    assert 'href="/anak/7?section=riwayat"' in isi
-    assert 'href="/sesi/9"' in isi
+    assert "Jumlah administratif" not in isi
+    assert "Aktivitas sesi terbaru" not in isi
+    assert "Tentang angka ringkasan" not in isi
+    assert "Antrean beres" in isi
+    assert "Tidak ada bukti, penempatan, atau pesan yang menunggu. Angka di menu ikut nol." in isi
 
 
 ANTREAN_DEMO = AntreanAdmin(
@@ -150,46 +146,42 @@ ANTREAN_DEMO = AntreanAdmin(
 )
 
 
-def test_ringkasan_hierarki_dengan_cta_dan_angka_dari_proyeksi():
+def test_ringkasan_hierarki_grup_prioritas_dan_escape_nama():
     isi = pages.render_ringkasan(
-        _ringkasan(), status_layanan={"Pendaftaran": "ditutup", "AI": "belum siap"}, antrean=ANTREAN_DEMO,
+        _ringkasan(), status_layanan={"Pendaftaran": ("Pendaftaran ditutup", "netral")}, antrean=ANTREAN_DEMO,
     )
-    assert isi.index('Perlu ditangani') < isi.index('Kondisi layanan')
-    assert isi.index('Kondisi layanan') < isi.index('aria-label="Jumlah administratif"')
-    assert isi.index('aria-label="Jumlah administratif"') < isi.index('Aktivitas sesi terbaru')
+    assert isi.index("Akun (1)") < isi.index("Sistem (2)")
     assert isi.count('<li class="admin-antrean-item">') == 3
-    assert isi.index('Mendesak') < isi.index('Penting') < isi.index('Tinjau<')
-    assert '<code class="admin-ref">inv_87e4…6dfec9</code>' in isi
-    assert '<span class="admin-umur admin-umur-mendesak">23 hari</span>' in isi
-    assert 'Umur tidak tersedia' in isi
-    assert 'Penanggung jawab' not in isi and 'Belum ditugaskan' not in isi
-    assert 'type="search"' not in isi and 'Lihat semua' not in isi
-    # Hanya item paling mendesak yang solid; sisanya outline.
-    assert isi.count('class="admin-tombol"') == 1
-    assert isi.count('class="admin-antrean-cta"') == 2
-    assert 'class="admin-tombol" href="/admin?section=perhatian">Periksa invoice' in isi
-    assert 'href="/admin?section=siswa&amp;id=7"' in isi
+    assert '<span aria-hidden="true">●</span> Mendesak' in isi
+    assert '<span aria-hidden="true">●</span> Penting' in isi
+    assert '<span aria-hidden="true">●</span> Ringan' in isi
+    assert "lewat 24 jam · 23 hari" in isi
     assert 'Ari &lt;b&gt; belum punya login' in isi and 'Ari <b> belum' not in isi
-    assert 'Kondisi layanan' in isi and 'Ditutup' in isi and 'Belum siap' in isi
-    assert 'Akses cepat' not in isi
-    assert 'Sesi 7 hari terakhir' in isi and 'Seluruh catatan sesi: <strong>4</strong>' in isi
-    assert 'Semua normal' not in isi and 'Data contoh' not in isi
+    assert 'href="/admin?section=siswa&amp;id=7"' in isi
+    assert "Kondisi layanan" in isi and "Pendaftaran ditutup" in isi
+    assert "Jumlah administratif" not in isi and "Aktivitas sesi terbaru" not in isi
+    assert "Lihat semua" not in isi  # tiap grup masih <= 4 baris
 
 
-def test_ringkasan_antrean_memotong_dan_menyebut_sisa():
-    banyak = AntreanAdmin(item=ANTREAN_DEMO.item, total=57, mendesak=1)
+def test_ringkasan_antrean_memotong_per_grup_dan_tombol_lihat_semua():
+    butir = tuple(
+        ItemAntrean("mendesak", "Bukti %d" % n, "Keterangan.", "/admin/pesanan/verifikasi?order=ord_%d" % n, "Periksa")
+        for n in range(5)
+    )
+    banyak = AntreanAdmin(item=butir, total=57, mendesak=5)
     isi = pages.render_ringkasan(_ringkasan(), antrean=banyak)
-    assert 'dan 54 lainnya' in isi
+    assert "Bukti transfer (5)" in isi
+    assert isi.count('<li class="admin-antrean-item">') == 4
+    assert "Lihat semua 5" in isi and "1 lainnya, terlama di atas." in isi
 
 
 def test_ringkasan_kosong_tidak_mengarang_kasus_atau_panel_login():
     data = replace(_ringkasan(), perhatian=(), login_bermasalah=(), aktivitas_terbaru=())
     isi = pages.render_ringkasan(data, antrean=AntreanAdmin())
-    assert 'Tidak ada kondisi administratif yang perlu perhatian' in isi
-    assert 'Belum ada aktivitas sesi' in isi
+    assert 'Antrean beres' in isi
     assert 'id="login-perlu-perhatian"' not in isi
     assert 'Prioritas 1' not in isi
-    assert 'Kondisi layanan' in isi and 'Belum tersedia' in isi
+    assert 'Kondisi layanan' in isi
 
 
 def test_ringkasan_layanan_nada_dan_escape_dan_sumber_hilang():
@@ -199,18 +191,17 @@ def test_ringkasan_layanan_nada_dan_escape_dan_sumber_hilang():
         antrean=AntreanAdmin(layanan_tersedia=False),
     )
     assert '&lt;belum siap&gt;' in isi and '<belum siap>' not in isi
-    assert 'admin-layanan-perhatian' in isi and 'admin-layanan-baik' in isi
-    assert isi.count('admin-layanan-netral') == 2  # nada asing jatuh ke netral
-    assert 'Jumlah antrean layanan belum tersedia' in isi
+    assert 'admin-chip-perhatian' in isi and 'admin-chip-baik' in isi
+    assert isi.count('admin-chip-netral') == 2  # '<belum siap>' tanpa nada + nada asing
 
 
-def test_ringkasan_bagian_lama_tetap_ada_sampai_diputuskan():
+def test_ringkasan_bagian_lama_diganti_grup_antrean_dan_sakelar_fitur():
     isi = pages.render_ringkasan(_ringkasan(), antrean=ANTREAN_DEMO)
-    assert 'id="login-perlu-perhatian"' in isi
-    assert '<details class="admin-kartu admin-catatan admin-definisi">' in isi
-    assert 'href="/admin?section=operasional">Buka operasional' in isi  # item antrean sintetis (jalur adalah data)
-    assert 'href="/admin/sakelar">Buka pengaturan layanan' in isi  # CTA kondisi layanan ke halaman kanonis
-    assert 'Maksimal 10 catatan' in isi
+    assert 'id="login-perlu-perhatian"' not in isi
+    assert '<details class="admin-kartu admin-catatan admin-definisi">' not in isi
+    assert 'href="/admin?section=operasional">Buka operasional' in isi  # jalur item berasal dari data
+    assert 'href="/admin/sakelar">Sakelar fitur' in isi  # satu CTA kondisi layanan
+    assert 'Maksimal 10 catatan' not in isi
 
 
 def test_nav_badge_titik_dan_label_persis_mockup():

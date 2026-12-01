@@ -97,9 +97,16 @@ class BarisBayar:
         return "%s/order?id=%s" % (RUTE_PETA, self.order_id)
 
 
-def _peta(path_admin, kini: str) -> Tuple[BarisBayar, ...]:
+def _peta(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
     with pesanan.buka(path_admin) as kon:
-        item = pesanan.daftar_admin(kon, halaman=1, per_halaman=BATAS_PER_JENIS, sekarang=kini)["items"]
+        item, halaman = [], 1
+        while len(item) < batas:
+            per_halaman = min(pesanan_admin.BATAS_PER_HALAMAN, batas - len(item))
+            daftar = pesanan.daftar_admin(kon, halaman=halaman, per_halaman=per_halaman, sekarang=kini)
+            item.extend(daftar["items"])
+            if len(item) >= daftar["total"] or not daftar["items"]:
+                break
+            halaman += 1
         ids = tuple(i["order_id"] for i in item)
         ringkas = pesanan_admin_transfer.ringkasan(kon, ids)
         ledger = _ledger_peta(kon, ids)
@@ -119,35 +126,39 @@ def _ledger_peta(kon, ids) -> list:
                        % ",".join("?" * len(ids)), ids).fetchall()
 
 
-def _harian(kini: str) -> Tuple[BarisBayar, ...]:
+def _harian(kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
     with database.buka() as kon:
         baris = kon.execute(
             "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,t.nominal_transfer AS nominal FROM harian_order o "
             "LEFT JOIN harian_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
-            (BATAS_PER_JENIS,)).fetchall()
+            (batas,)).fetchall()
         status = {b["id"]: harian_langganan_store.status_dari(
             b, harian_langganan_store.fakta_order(kon, b["id"]), kini) for b in baris}
     return tuple(BarisBayar(JENIS_HARIAN, b["id"], b["nominal"], _HARIAN.get(status[b["id"]], status[b["id"]]),
                             b["dibuat"], siswa_id=b["siswa_id"]) for b in baris)
 
 
-def _kelas(path_admin, kini: str) -> Tuple[BarisBayar, ...]:
+def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
     with kelas_store.buka(path_admin) as kon:
         baris = kon.execute(
             "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,t.total_transfer AS nominal FROM kelas_order o "
             "LEFT JOIN kelas_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
-            (BATAS_PER_JENIS,)).fetchall()
+            (batas,)).fetchall()
         status = {b["id"]: kelas_status.status_dari(b, kelas_status.fakta_order(kon, b["id"]), kini) for b in baris}
     return tuple(BarisBayar(JENIS_KELAS, b["id"], b["nominal"], _KELAS.get(status[b["id"]], status[b["id"]]),
                             b["dibuat"], siswa_id=b["siswa_id"]) for b in baris)
 
 
-def baca(path_admin, sekarang_iso: str):
-    """(baris terbaru dulu, jenis yang tidak terbaca). Galat baca satu jenis tidak menggagalkan jenis lain."""
+def baca(path_admin, sekarang_iso: str, *, batas: int = BATAS_PER_JENIS):
+    """(baris terbaru dulu, jenis yang tidak terbaca). Galat baca satu jenis tidak menggagalkan jenis lain.
+
+    `batas` = jumlah order terbaru per jenis (bawaan `BATAS_PER_JENIS`); pemakai yang menjumlahkan
+    periode lebih panjang boleh meminta lebih banyak tanpa mengubah perilaku pemanggil lama.
+    """
     hasil, gagal = [], []
-    for jenis, ambil in ((JENIS_PETA, lambda: _peta(path_admin, sekarang_iso)),
-                         (JENIS_HARIAN, lambda: _harian(sekarang_iso)),
-                         (JENIS_KELAS, lambda: _kelas(path_admin, sekarang_iso))):
+    for jenis, ambil in ((JENIS_PETA, lambda: _peta(path_admin, sekarang_iso, batas)),
+                         (JENIS_HARIAN, lambda: _harian(sekarang_iso, batas)),
+                         (JENIS_KELAS, lambda: _kelas(path_admin, sekarang_iso, batas))):
         try:
             hasil.extend(ambil())
         except menunggu.GALAT_BACA:

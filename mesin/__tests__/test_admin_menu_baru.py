@@ -30,7 +30,7 @@ BATAS_BUTIR_INTI = 18  # menu P0: 1 Hari ini + 2 Pembayaran + 5 Kelas & jadwal +
 # Rute admin yang lama dan baru: (jalur, status langsung). 303 diikuti sekali dan harus berakhir 200.
 RUTE_ADMIN = (
     ("/admin", 200),
-    ("/admin?section=perhatian", 200),
+    ("/admin?section=perhatian", 303),
     ("/admin?section=keluarga", 200),
     ("/admin?section=guru", 200),
     ("/admin?section=siswa", 200),

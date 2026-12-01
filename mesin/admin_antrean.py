@@ -21,6 +21,7 @@ from admin_antrean_pages import AntreanAdmin, BATAS_BARIS, ItemAntrean
 from pesanan_transfer_pages import rupiah
 
 JALUR_PERHATIAN = "/admin?section=perhatian"
+JALUR_ANAK = "/admin?section=siswa"
 JALUR_KELUARGA = "/admin?section=keluarga&status=perlu_perhatian"
 STATUS_LOGIN_ANTREAN = ("legacy_same_name_ambiguous", "orphan_login", "legacy_orphan_login")
 PERINGATAN_LUNAS = "Periksa hasil operasinya; jangan mengulang atau memaksa status lunas."
@@ -294,7 +295,7 @@ def item_pengguna(konteks: Q.KonteksAdmin) -> Tuple[ItemAntrean, ...]:
             "tinjau", "Login %s perlu ditinjau" % masalah.pengguna,
             "%s · %d kandidat nama. Daftar ini tidak memperbaiki atau mengaitkan akun otomatis."
             % (L.label_status(masalah.status), masalah.jumlah_kandidat),
-            "#login-perlu-perhatian", "Lihat rincian login",
+            JALUR_ANAK, "Buka anak & orang tua",
         )
         for masalah in konteks.login_bermasalah if masalah.status in STATUS_LOGIN_ANTREAN
     ]

@@ -145,7 +145,7 @@ def test_cta_backup_spesifik_dan_ringkasan_tanpa_duplikat_buka_pengaturan_layana
         assert item.jalur == '/admin/sakelar#kesiapan'
     antrean = AP.AntreanAdmin(item=(item,), total=1)
     isi = P.render_ringkasan(_ringkasan(), antrean=antrean)
-    assert isi.count('>Buka pengaturan layanan') == 1
+    assert isi.count('>Sakelar fitur') == 1
     assert '>Periksa backup<' in isi
 
 

@@ -180,7 +180,7 @@ def test_belum_bayar_dua_jalur_jadi_satu_butir_tinjau_tanpa_mengubah_hitungan_me
     assert (antrean.mendesak, antrean.perlu_keputusan) == (0, 0)
     assert (antrean.transfer_menunggu, antrean.harian_menunggu, antrean.kelas_menunggu) == (0, 0, 0)
     assert antrean.total == 1
-    assert AP.sinyal_dari(antrean).total == 0
+    assert AP.sinyal_dari(antrean).total == 1  # butir tinjau tetap tampil di Hari ini
 
 
 def test_belum_bayar_kedaluwarsa_dan_sudah_ada_bukti_tidak_dihitung(belajar, db_kelas, kon_kelas):

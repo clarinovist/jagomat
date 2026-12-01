@@ -78,7 +78,7 @@ def test_login_bermasalah_per_login_hanya_status_antrean():
              Q.LoginBermasalah("a3", "login-lain", None, "legacy_login_unverified", 1))
     item = A.item_pengguna(_konteks([], login=login))
     assert [i.judul for i in item] == ["Login login-yatim perlu ditinjau", "Login login-lama perlu ditinjau"]
-    assert all(i.jalur == "#login-perlu-perhatian" for i in item)
+    assert all(i.jalur == "/admin?section=siswa" for i in item)  # grup Akun -> Anak & orang tua
     assert "2 kandidat nama" in item[1].deskripsi
 
 
@@ -148,20 +148,20 @@ def test_sinyal_nav_dari_antrean_yang_sama(monkeypatch, tanpa_operasi):
     konteks = _konteks([_siswa(1, "Ani", "ortu")])
     hasil = A.kumpulkan(konteks, "/tmp/x", sekarang=SEKARANG)
     sinyal = AP.sinyal_dari(hasil)
-    # Keluarga tanpa akun (penting) dihitung; ringkasan siswa tanpa login (tinjau) tidak.
+    # Lencana Hari ini menghitung semua item antrean, termasuk tinjau ringan.
     assert hasil.total == 2 and hasil.perlu_keputusan == 1
-    assert sinyal.total == 1 and sinyal.mendesak == 0 and sinyal.transfer_menunggu == 0
+    assert sinyal.total == 2 and sinyal.mendesak == 0 and sinyal.transfer_menunggu == 0
     assert sinyal.operasional_perhatian is False  # backup valid, tanpa operasi mendesak
     assert AP.sinyal_dari(AP.AntreanAdmin()).operasional_perhatian is True  # backup belum terverifikasi
 
 
-def test_badge_tidak_menghitung_tinjau_ringan(tanpa_operasi):
+def test_badge_menghitung_semua_item_antrean(tanpa_operasi):
     siswa = [_siswa(n, "Anak %d" % n, "ortu") for n in range(1, 21)]
     login = (Q.LoginBermasalah("a1", "login-yatim", 9, "orphan_login", 0),)
     konteks = _konteks(siswa, akun=[_akun("ortu")], login=login)
     hasil = A.kumpulkan(konteks, "/tmp/x", sekarang=SEKARANG)
     assert {i.tingkat for i in hasil.item} == {"tinjau"} and hasil.total == 2
-    assert hasil.perlu_keputusan == 0 and AP.sinyal_dari(hasil).total == 0
+    assert hasil.perlu_keputusan == 0 and AP.sinyal_dari(hasil).total == 2
 
 
 def test_perlu_keputusan_menghitung_mendesak_dan_penting_penuh(monkeypatch):
@@ -200,7 +200,7 @@ def test_transfer_menunggu_jadi_item_mendesak_pertama_dengan_nominal_dan_jalur(m
     assert hasil.transfer_menunggu == 2 and hasil.mendesak == 2
     assert hasil.perlu_keputusan == 3  # 2 transfer + keluarga tanpa akun
     sinyal = AP.sinyal_dari(hasil)
-    assert sinyal.transfer_menunggu == 2 and sinyal.mendesak == 2 and sinyal.total == 3
+    assert sinyal.transfer_menunggu == 2 and sinyal.mendesak == 2 and sinyal.total == 4
 
 
 def test_transfer_tanpa_nama_anak_atau_kontak_dan_urutan_sebelum_operasi(monkeypatch):

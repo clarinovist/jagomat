@@ -197,19 +197,17 @@ def test_ringkasan_hierarki_baca_total_antrean_dan_tanpa_mutasi(server, monkeypa
         sebelum_db = tuple(kon.iterdump())
     kode, isi, header = _minta(server, '/admin', cookie=token)
     assert kode == 200
-    # Total 31 dari proyeksi (bukan panjang halaman 25) + backup + keluarga bermasalah (mendesak + penting saja;
-    # tinjauan ringan tidak masuk subjudul maupun badge).
+    # Total 31 dari proyeksi (bukan panjang halaman 25) + backup + keluarga bermasalah; angka kepala =
+    # lencana menu = jumlah item antrean (semua tingkat, sebelum dipotong 4 baris per grup).
     import re
     total = int(re.search(r'· (\d+) hal menunggu keputusan', isi).group(1))
     assert total >= 32
     assert 'admin-nav-badge">%d<' % total in isi
-    ringan = int(re.search(r'Tinjauan ringan \((\d+)\)', isi).group(1))
-    # "dan N lainnya" menghitung semua item tersisa, termasuk tinjauan ringan yang tampil dalam <details>.
-    assert 'dan %d lainnya' % (total + ringan - isi.count('<li class="admin-antrean-item">')) in isi
-    assert 'AI</dt><dd><span class="admin-titik" aria-hidden="true"></span>Belum siap · akan dimatikan' in isi
-    assert 'Konfigurasi AI' not in isi
-    assert 'Pembayaran</dt><dd><span class="admin-titik" aria-hidden="true"></span>Tahap nonaktif' in isi
-    assert 'Backup</dt><dd><span class="admin-titik" aria-hidden="true"></span>Belum terverifikasi' in isi
+    assert re.search(r'Sistem \(\d+\)', isi)
+    assert 'Backup belum terverifikasi' in isi
+    for chip in ('Pendaftaran', 'Transfer rekening', 'QRIS', 'Cadangan'):
+        assert chip in isi, chip
+    assert 'Kondisi layanan' in isi and 'Sakelar fitur' in isi
     assert 'Semua normal' not in isi
     assert '<script' not in isi and header['Cache-Control'] == 'no-store'
     assert len(panggilan) == 1 and panggilan[0][0] == admin_store.BAWAAN
