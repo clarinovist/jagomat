@@ -261,7 +261,7 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
   Ayah/Bunda" + nama anak di pita teal muda dengan maskot (30 Nov 2026, sinkron mockup; tiga angka hari latihan/soal dikerjakan/persen tepat
   pindah jadi ubin di kartu Latihan Harian, hanya saat Latihan Harian aktif; tanpa chip kelas karena
   kelas anak tidak ada di data halaman), hasil cek (cincin skor yang sudah ada; tanpa batang per bagian karena data hanya memuat skor,
-  kategori, dan daftar topik), Latihan Harian (titik hari), kartu langganan, laporan Guru (kosong = kartu sabar), kartu Peta Kemampuan, lalu PIN
+  kategori, dan daftar topik; keadaan belum pernah mulai = kartu sambutan bermaskot dengan satu tombol "Mulai cek kemampuan", keputusan Pemilik 1 Des 2026), Latihan Harian (titik hari; saat belum berlangganan, ajakan "tanpa batas" digabung ke kartu ini sehingga tidak ada dua kartu berjudul "Latihan Harian"), kartu langganan, laporan Guru (kosong = kartu sabar), kartu Peta Kemampuan, lalu PIN
   dilipat dalam `<details>` (terbuka otomatis bila ada pesan PIN). Kartu langganan punya enam keadaan berlencana teks: belum berlangganan
   (navy, "Rp39.000/bulan" dihitung dari paket), menunggu pemeriksaan (kuning), aktif (hijau, "Tanpa batas sampai ..."), segera berakhir
   (sisa <= 3 hari, koral lembut, Perpanjang), bukti ditolak (alasan + Unggah ulang bukti), murid les (hijau, tanpa tombol); tombol selalu ke

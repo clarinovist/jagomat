@@ -113,6 +113,63 @@ def test_latihan_harian_mati_tanpa_kartu():
     assert 'id="ortu-harian"' not in _isi(_data(harian=None))
 
 
+# --- keadaan kosong (K4 1 Des 2026) ------------------------------------------------------------
+
+GRATIS = ringkas.Ringkasan("gratis", None, 0, None)
+HARI_NOL = tuple((tanggal, False) for tanggal, _ in HARI)
+BELUM = hs.RingkasanHarian(None, HARI_NOL, 0, 0)
+BELUM_MULAI = {"status": "belum_mulai", "skor": None, "kategori": None, "ringkasan": {}, "jumlah_soal": 15}
+
+
+def _kosong() -> str:
+    return _badan(_isi(_data(hasil=BELUM_MULAI, harian=BELUM, langganan=GRATIS)))
+
+
+def test_keadaan_kosong_satu_kartu_latihan_harian_dengan_ajakan_tanpa_batas():
+    html = _kosong()
+    assert html.count(">Latihan Harian</h2>") == 1 and 'id="ortu-langganan"' not in html
+    kartu = html[html.index('id="ortu-harian"'):]
+    kartu = kartu[:kartu.index("</section>")]
+    assert "<b>0/7</b>hari latihan" in kartu and "<b>0</b>soal dikerjakan" in kartu and "<b>-</b>tepat" in kartu
+    assert "Belum ada Latihan Harian." in kartu and "Dapatkan latihan tanpa batas" in kartu
+    assert 'href="/pembayaran?produk=langganan"' in kartu
+
+
+def test_keadaan_kosong_kartu_sambutan_bermaskot_dengan_satu_cta():
+    html = _kosong()
+    kartu = _dari_seksi(html, "ortu-hasil-cek")
+    kartu = kartu[:kartu.index("</section>")]
+    assert "ortu-sambutan-st" in kartu and "Cek kemampuan belum dikerjakan." in kartu
+    assert "Mulai cek kemampuan" in kartu and "Lanjutkan cek" not in kartu
+    assert kartu.count("<a ") == 1 and 'href="/murid#judul-cek-murid"' in kartu
+    assert "ceria-maskot" in kartu
+    assert _kosong().count('class="ceria-maskot"') == 1  # satu maskot per layar: laporan kosong ikut tanpa maskot
+
+
+def test_keadaan_berisi_tidak_menggabung_kartu_langganan():
+    html = _badan(_isi(_data(harian=hs.RingkasanHarian("t5", HARI, 12, 9), langganan=ringkas.Ringkasan(
+        "langganan", "2026-12-23T03:00:00", 22, None))))
+    assert 'id="ortu-harian"' in html and 'id="ortu-langganan"' in html
+    kartu = html[html.index('id="ortu-harian"'):]
+    kartu = kartu[:kartu.index("</section>")]
+    assert "Dapatkan latihan tanpa batas" not in kartu
+
+
+def test_sudah_berlatih_tanpa_langganan_tetap_satu_kartu_latihan_harian():
+    html = _badan(_isi(_data(harian=hs.RingkasanHarian("t5", HARI, 12, 9), langganan=GRATIS)))
+    assert html.count(">Latihan Harian</h2>") == 1 and 'id="ortu-langganan"' not in html
+    kartu = html[html.index('id="ortu-harian"'):]
+    kartu = kartu[:kartu.index("</section>")]
+    assert "<b>2/7</b>hari latihan" in kartu and "Dapatkan latihan tanpa batas" in kartu
+
+
+def test_cek_belum_selesai_tetap_tombol_lanjutkan_cek():
+    html = _badan(_isi(_data(hasil={"status": "belum_selesai", "skor": None, "kategori": None,
+                                    "ringkasan": {}, "jumlah_soal": 15})))
+    assert "Cek kemampuan belum selesai dikerjakan." in html and "Lanjutkan cek" in html
+    assert "ortu-sambutan-st" not in html
+
+
 # --- laporan Guru dan pesanan ------------------------------------------------------------------
 
 def test_laporan_kosong_kartu_sabar_dengan_satu_kalimat_dan_satu_maskot():

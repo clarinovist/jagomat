@@ -66,6 +66,9 @@ COPY_CEK_JUDUL = "Hasil cek kemampuan"
 COPY_CEK_BELUM = "Cek kemampuan belum dikerjakan."
 COPY_CEK_BELUM_SELESAI = "Cek kemampuan belum selesai dikerjakan."
 COPY_CEK_LANJUT = "Lanjutkan cek"
+COPY_CEK_MULAI = "Mulai cek kemampuan"
+COPY_CEK_SAMBUT = ("Cek kemampuan belum dikerjakan. Mulai cek singkat supaya Ayah/Bunda tahu materi mana "
+                   "yang perlu dilatih lebih dulu.")
 RUTE_BERANDA_ANAK = "/murid#judul-cek-murid"  # kartu cek ada di beranda; tombolnya POST, jadi tautan mengarah ke kartu
 COPY_LAPORAN_JUDUL = "Laporan dari Guru"
 COPY_LAPORAN_KOSONG = "Belum ada laporan dari Guru."
@@ -201,10 +204,21 @@ def _tautan_lanjut_cek() -> str:
             f'{_e(COPY_CEK_LANJUT)}</a>')
 
 
+def _kartu_sambutan_cek() -> str:
+    """Keadaan kosong (K4 1 Des 2026): kartu sambutan bermaskot dengan satu CTA "Mulai cek kemampuan".
+
+    Menggantikan paragraf polos + tombol "Lanjutkan cek" saat anak belum pernah mulai cek kemampuan.
+    """
+    maskot = brand.maskot("menyapa", C.UKURAN_MASKOT_BICARA, kelas="ceria-maskot")
+    return (f'<section class="ortu-kartu-st ortu-sambutan-st" id="ortu-hasil-cek">{maskot}'
+            f'<h2>{_e(COPY_CEK_JUDUL)}</h2><p>{_e(COPY_CEK_SAMBUT)}</p>'
+            f'<a class="ortu-tombol-st" href="{RUTE_BERANDA_ANAK}">{_e(COPY_CEK_MULAI)}</a></section>')
+
+
 def _blok_cek(hasil: dict, nama_anak: str) -> str:
     if hasil["status"] == "belum_mulai":
-        isi = f'<p>{_e(COPY_CEK_BELUM)}</p>' + _tautan_lanjut_cek()
-    elif hasil["status"] != "selesai":
+        return _kartu_sambutan_cek()
+    if hasil["status"] != "selesai":
         isi = f'<p>{_e(COPY_CEK_BELUM_SELESAI)}</p>' + _tautan_lanjut_cek()
     else:
         isi = (
@@ -217,16 +231,16 @@ def _blok_cek(hasil: dict, nama_anak: str) -> str:
             f'{isi}</section>')
 
 
-def _kartu_laporan_kosong() -> str:
-    """Kartu sabar: satu kalimat. Satu-satunya tempat di halaman ini yang membawa maskot."""
-    maskot = brand.maskot("membaca", C.UKURAN_MASKOT_BICARA, kelas="ceria-maskot")
+def _kartu_laporan_kosong(bermaskot: bool = True) -> str:
+    """Kartu sabar: satu kalimat. Maskot membaca hanya bila layar belum membawa maskot sambutan cek (satu per layar)."""
+    maskot = brand.maskot("membaca", C.UKURAN_MASKOT_BICARA, kelas="ceria-maskot") if bermaskot else ""
     return (f'<section class="ortu-kartu-st ortu-kosong-st" id="ortu-laporan">{maskot}'
             f'<h2>{_e(COPY_LAPORAN_JUDUL)}</h2><p>{_e(COPY_LAPORAN_KOSONG)}</p></section>')
 
 
-def _blok_laporan(laporan) -> str:
+def _blok_laporan(laporan, bermaskot: bool = True) -> str:
     if laporan is None:
-        return _kartu_laporan_kosong()
+        return _kartu_laporan_kosong(bermaskot)
     isi = parent_report_page.isi_laporan(
         nama=laporan["nama"], isi=laporan["isi"], catatan=laporan["catatan"], guru=laporan["guru"],
         periode=laporan["periode"], diterbitkan=laporan["diterbitkan"], judul_tag="h3",
@@ -282,11 +296,11 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     return kartu
 
 
-def _blok_laporan_lama(laporan, status_pesanan) -> str:
+def _blok_laporan_lama(laporan, status_pesanan, bermaskot: bool = True) -> str:
     """Laporan Guru jalur lama. Kartu kosong tidak tampil bagi pesanan lunas (laporan Peta tanpa Guru)."""
     if laporan is None and status_pesanan == pesanan_pages.STATUS_SUDAH_DIBAYAR:
         return ""
-    return _blok_laporan(laporan)
+    return _blok_laporan(laporan, bermaskot)
 
 
 def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None) -> str:
@@ -399,12 +413,24 @@ def _blok_guru(guru) -> str:
     return _blok_kehadiran(guru.get("kehadiran") or []) + _blok_tugas(guru.get("tugas") or [])
 
 
-def _blok_harian(ringkas, xp=None) -> str:
-    """Kartu ringkasan Latihan Harian (F4) + baris XP/Level bila ada; kosong bila sakelar mati (`ringkas` None)."""
+def _blok_harian(ringkas, xp=None, ajakan: str = "") -> str:
+    """Kartu ringkasan Latihan Harian (F4) + baris XP/Level bila ada; kosong bila sakelar mati (`ringkas` None).
+
+    `ajakan` = isi ajakan "tanpa batas" yang digabung ke kartu yang sama saat keadaan kosong (K4).
+    """
     if ringkas is None:
         return ""
     import harian_pages
-    return harian_pages.blok_orang_tua(ringkas, xp)
+    return harian_pages.blok_orang_tua(ringkas, xp, ajakan)
+
+
+def _gabung_harian_tanpa_batas(data) -> bool:
+    """True bila kartu langganan hanyalah ajakan "tanpa batas" dan kartu Latihan Harian tampil.
+
+    K4 (1 Des 2026): dua kartu berjudul "Latihan Harian" digabung jadi satu; ajakan ikut di kartu ringkasan
+    (keadaan kosong maupun sudah berlatih). Anak les atau yang sudah berlangganan tidak digabung: kartunya lain.
+    """
+    return data.harian is not None and harian_langganan_pages.tanpa_batas_belum(data.langganan)
 
 
 def _blok_urutan(peta, nama_anak: str, href_peta: str = RUTE_PETA) -> str:
@@ -547,8 +573,13 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
 
     `pilihan_lain`: di akun murid berisi tautan "Ganti ke Mini Class"/"Jeda atau berhenti"; di jalur tautan
     (`baca_saja=True`) hanya tautan WhatsApp admin, tanpa rute tulis. `dibuka_dari_akun` menambah penanda asal halaman.
+    Saat belum ada latihan dan anak belum berlangganan, ajakan "tanpa batas" digabung ke kartu Latihan Harian sehingga
+    tidak ada dua kartu berjudul sama (K4 1 Des 2026).
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
+    gabung_harian = _gabung_harian_tanpa_batas(data)
+    ajakan_harian = harian_langganan_pages.ajakan_tanpa_batas() if gabung_harian else ""
+    sambutan_cek = data.hasil_cek.get("status") == "belum_mulai"
     banner_paket = (kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa)
                     + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak)) if tautan_paket else ""
     bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain,
@@ -573,10 +604,11 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                         nominal_bayar=data.nominal_bayar, nama_anak=data.nama_anak, hasil=data.hasil_cek,
                         peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta)
         + blok_peta_isi
-        + _blok_harian(data.harian, getattr(data, "xp", None))
+        + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)
-        + harian_langganan_pages.kartu_orang_tua(data.langganan) + _kartu_kelas_ortu(data, tautan_paket)
-        + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan)
+        + ("" if gabung_harian else harian_langganan_pages.kartu_orang_tua(data.langganan))
+        + _kartu_kelas_ortu(data, tautan_paket)
+        + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan, bermaskot=not sambutan_cek)
         + _blok_guru(guru) + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
         + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
     )

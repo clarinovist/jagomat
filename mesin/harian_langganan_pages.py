@@ -351,12 +351,26 @@ def _kartu_navy_belum() -> str:
 
     Pintu jalur C (`/pembayaran?produk=langganan`), bukan kartu navy besar.
     """
-    isi = (f"<p>{_e(COPY_GRATIS_ISI)}</p>"
-           f'<p>Buka latihan {C.sorot("tanpa batas")} {_e(teks_harga_ortu())}.</p>'
-           f'<p><a class="ortu-langgan-aksi-st" href="{RUTE_PEMBAYARAN}">{_e(COPY_TOMBOL_LIHAT_PAKET)}</a></p>')
     return (f'<section class="ortu-kartu-st ortu-langgan-kecil-st" id="ortu-langganan" '
             f'aria-labelledby="judul-langganan-ortu"><h2 id="judul-langganan-ortu">{_e(COPY_GRATIS_JUDUL)}</h2>'
-            f'{isi}</section>')
+            f'{ajakan_tanpa_batas()}</section>')
+
+
+def tanpa_batas_belum(r: Optional[ringkas.Ringkasan]) -> bool:
+    """True bila kartu langganan halaman orang tua yang tampil adalah ajakan "tanpa batas".
+
+    Syarat sama dengan `kartu_orang_tua`: bukan lewat les, tidak ada tagihan terbuka, dan belum berlangganan aktif.
+    Dipakai halaman orang tua untuk menggabungkan ajakan ke kartu Latihan Harian saat belum ada latihan (K4).
+    """
+    return (r is not None and r.sumber != "les" and r.status_tagihan is None
+            and not (r.langganan_aktif and r.berakhir))
+
+
+def ajakan_tanpa_batas() -> str:
+    """Isi ajakan "tanpa batas" tanpa bingkai kartu; dipakai kartu langganan dan kartu Latihan Harian gabungan."""
+    return (f"<p>{_e(COPY_GRATIS_ISI)}</p>"
+            f'<p>Buka latihan {C.sorot("tanpa batas")} {_e(teks_harga_ortu())}.</p>'
+            f'<p><a class="ortu-langgan-aksi-st" href="{RUTE_PEMBAYARAN}">{_e(COPY_TOMBOL_LIHAT_PAKET)}</a></p>')
 
 
 def _ke_langganan(teks: str) -> tuple:

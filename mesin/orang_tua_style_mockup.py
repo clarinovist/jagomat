@@ -97,6 +97,19 @@ GAYA_ORTU_MOCKUP = f"""
   font-size: {T.UKURAN_TEKS_META}; line-height: 1.25; color: {T.TEKS_VARIAN}; }}
 .ortu-ubin-st b {{ font: 800 1.15rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 
+/* Kartu sambutan cek kemampuan (keadaan kosong, K4): pita teal muda, maskot, satu CTA utama. */
+.ortu-sambutan-st {{ justify-items: center; gap: {T.SP_2}; padding: {T.SP_4}; text-align: center;
+  background: {T.ANAK_AKSEN_LATAR}; border: 0; }}
+.ortu-sambutan-st .ceria-maskot {{ width: 72px; }}
+.ortu-sambutan-st h2 {{ margin: 0; }}
+.ortu-sambutan-st p {{ margin: 0; max-width: 32rem; color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.ortu-sambutan-st a.ortu-tombol-st {{ justify-self: stretch; width: 100%; }}
+
+/* Ajakan "tanpa batas" yang digabung ke kartu Latihan Harian (K4) tetap gaya aksi, bukan tautan biru bawaan. */
+.ortu-kartu-st .ortu-langgan-aksi-st {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH};
+  color: {T.AKSEN_TEAL_TUA}; font-weight: 700; text-decoration: none; }}
+.ortu-kartu-st .ortu-langgan-aksi-st:hover {{ text-decoration: underline; }}
+
 /* Urutan belajar: nomor bulat + chip. */
 .ortu-urut-st {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_2}; }}
 .ortu-urut-st li {{ display: grid; grid-template-columns: 24px 1fr auto; gap: {T.SP_2}; align-items: center;

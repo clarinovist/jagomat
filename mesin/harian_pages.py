@@ -338,9 +338,11 @@ def _ubin_orang_tua(ringkas: hs.RingkasanHarian) -> str:
     return f'<ul class="ortu-ubin-st">{isi}</ul>'
 
 
-def blok_orang_tua(ringkas: hs.RingkasanHarian, xp=None) -> str:
+def blok_orang_tua(ringkas: hs.RingkasanHarian, xp=None, ajakan: str = "") -> str:
     """Kartu ringkasan halaman orang tua: kelas terakhir, tiga ubin angka, dan titik 7 hari terakhir.
 
+    `ajakan` = markup tambahan di dalam kartu yang sama (dipakai saat keadaan kosong: ajakan "tanpa batas" dari
+    `harian_langganan_pages.ajakan_tanpa_batas`), supaya tidak ada dua kartu berjudul "Latihan Harian".
     CSS komponen ceria (titik hari) dimuat oleh halaman pemanggil lewat `playful_style.GAYA_CERIA`.
     """
     if ringkas.tingkat_terakhir is None and ringkas.soal_dikerjakan == 0:
@@ -350,4 +352,4 @@ def blok_orang_tua(ringkas: hs.RingkasanHarian, xp=None) -> str:
                f'{C.titik_hari(_indeks_hari(ringkas.hari), latar="krem")}')
     import xp_level
     return (f'<section class="ortu-kartu-st" id="ortu-harian"><h2>{COPY_JUDUL}</h2>{isi}{_ubin_orang_tua(ringkas)}'
-            f'{xp_level.baris_orang_tua(xp)}</section>')
+            f'{ajakan}{xp_level.baris_orang_tua(xp)}</section>')
