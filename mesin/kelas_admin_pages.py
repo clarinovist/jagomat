@@ -146,6 +146,15 @@ def _pratinjau(bukti: BuktiView) -> str:
                      '<a class="admin-tautan" href="%s&amp;unduh=1">Unduh</a></p>' % (alamat, alamat))
 
 
+def _bukti_terbaru(bukti: Sequence[BuktiView]) -> str:
+    """Kartu bukti terakhir yang id-nya sah (urutan ledger), tampil sebelum tabel."""
+    sah = [b for b in bukti if _ID_BUKTI.fullmatch(b.id)]
+    if not sah:
+        return ""
+    b = sah[-1]
+    return vp.kartu_bukti_terbaru("%s?id=%s" % (RUTE_BUKTI, b.id), b.mime, vp._waktu(b.waktu), "Bukti transfer")
+
+
 def _baris_bukti(nomor: int, bukti: BuktiView) -> str:
     ukuran = max(1, -(-bukti.ukuran // vp.BYTE_PER_KB))
     sel = (nomor, vp._waktu(bukti.waktu), e(_LABEL_MIME.get(bukti.mime, bukti.mime)), "%d KB" % ukuran,
@@ -188,4 +197,5 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
                      % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
     tabel = vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Pratinjau"), baris,
                       vp.COPY_TIDAK_ADA_BUKTI)
-    return vp.spanduk_nominal_kembar(kembar) + _ringkasan(item, tagihan, nama_anak) + sesi + tabel + keputusan
+    return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(item, tagihan, nama_anak) + sesi + _bukti_terbaru(bukti)
+            + tabel + keputusan)

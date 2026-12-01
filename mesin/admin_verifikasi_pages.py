@@ -127,6 +127,42 @@ def _pratinjau(bukti: Mapping) -> str:
                      '<a class="admin-tautan" href="%s&amp;unduh=1">Unduh</a></p>' % (alamat, alamat))
 
 
+COPY_BUKTI_TERBARU = "Bukti terbaru"
+COPY_BUKTI_TERBARU_CATATAN = "Cocokkan bukti ini dengan nominal di atas sebelum memutuskan. Semua bukti ada di tabel di bawah."
+COPY_BUKTI_PDF = "Bukti berupa PDF. Buka untuk melihat isinya sebelum memutuskan."
+
+
+def kartu_bukti_terbaru(alamat: Optional[str], mime: str, waktu_html: str, alt: str) -> str:
+    """Bukti terbaru tampil besar SEBELUM tabel bukti.
+
+    Di lebar HP kolom Pratinjau ada di bagian tabel yang harus digeser; kartu ini memastikan bukti terlihat sebelum
+    tombol Setujui. `alamat` = rute bukti yang sudah divalidasi pemanggil (None = tidak ada bukti yang bisa dibuka);
+    `waktu_html` sudah di-escape (hasil `_waktu`). Rute dan otorisasi berkas tidak berubah.
+    """
+    if not alamat:
+        return ""
+    if mime.startswith("image/"):
+        isi = ('<a href="%s" target="_blank" rel="noopener noreferrer"><img src="%s" alt="%s" '
+               'class="admin-bukti-utama-gambar"></a>' % (alamat, alamat, e(alt)))
+    else:
+        isi = "<p>%s</p>" % e(COPY_BUKTI_PDF)
+    return ('<section class="admin-kartu admin-bukti-utama" aria-label="%s"><h2>%s</h2>'
+            '<p class="admin-meta">Diunggah %s</p>%s'
+            '<p><a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">Buka</a> '
+            '<a class="admin-tautan" href="%s&amp;unduh=1">Unduh</a></p><p class="admin-meta">%s</p></section>'
+            % (e(COPY_BUKTI_TERBARU), e(COPY_BUKTI_TERBARU), waktu_html, isi, alamat, alamat,
+               e(COPY_BUKTI_TERBARU_CATATAN)))
+
+
+def bukti_terbaru_map(daftar, rute: str, alt: str) -> str:
+    """Kartu untuk bukti ber-id terbesar yang belum dihapus (bentuk Mapping: id, diunggah, mime, keadaan)."""
+    hidup = [b for b in daftar if b["keadaan"] != "dihapus" and isinstance(b["id"], int)]
+    if not hidup:
+        return ""
+    b = max(hidup, key=lambda x: x["id"])
+    return kartu_bukti_terbaru("%s?id=%d" % (rute, b["id"]), b["mime"], _waktu(b["diunggah"]), "%s nomor %d" % (alt, b["id"]))
+
+
 def _baris_bukti(bukti: Mapping) -> str:
     ukuran = max(1, -(-bukti["ukuran"] // BYTE_PER_KB))
     return "<tr>%s</tr>" % "".join("<td>%s</td>" % sel for sel in (
@@ -185,6 +221,7 @@ def halaman(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = Fals
     sesi = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if baca_saja else ""
     bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
     return (spanduk_nominal_kembar(kembar) + _banner_lanjut(lanjut) + _ringkasan(detail) + sesi
+            + bukti_terbaru_map(detail["bukti"], RUTE_BUKTI, "Bukti transfer")
             + _tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
                      COPY_TIDAK_ADA_BUKTI)
             + _riwayat(detail["keputusan"]) + _form_keputusan(detail, forms))

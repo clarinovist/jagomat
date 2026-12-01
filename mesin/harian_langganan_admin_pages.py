@@ -152,6 +152,7 @@ def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool
         keputusan = ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>Keputusan</h2>%s%s</section>'
                      % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
     return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(detail, nama_anak) + sesi
+            + vp.bukti_terbaru_map(detail["bukti"], RUTE_BUKTI, "Bukti transfer")
             + vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
                         vp.COPY_TIDAK_ADA_BUKTI)
             + _riwayat(detail["keputusan"]) + keputusan)
