@@ -94,14 +94,21 @@ def test_semua_sakelar_tampil_sekali_di_tabel_per_area(transfer, admin):
 
 
 def test_form_tiap_sakelar_identik_dengan_sebelumnya(transfer, admin):
+    """S3: sakelar hidup tetap form baris lama; sakelar mati dikumpulkan satu form simpan per area."""
     utama = _utama(minta_admin(transfer, SAKELAR, admin)[1])
     formulir = re.findall(r'<form class="admin-form-bagian admin-form-pendek" method="post" action="([^"]+)"[^>]*>(.*?)</form>',
                           utama, re.S)
     fitur = [(aksi, isi) for aksi, isi in formulir if aksi == SAKELAR]
     les = [(aksi, isi) for aksi, isi in formulir if aksi == RUTE_LES]
-    assert len(fitur) == len(fs.NAMA_SAKELAR)
+    hidup = [s.nama for s in fs.daftar(seed=sakelar_registry.seed_env()) if s.aktif]
+    assert len(fitur) == len(hidup)
     for _aksi, isi in fitur:
         assert sorted(re.findall(r'name="(\w+)"', isi)) == ["csrf", "reauth", "tinjauan"]
+    area = re.findall(r'<form class="admin-area-simpan".*?</form>', utama, re.S)
+    assert area
+    for isi in area:
+        assert sorted(set(nama for nama, _v in POLA_HIDDEN.findall(isi))) == ["aksi", "csrf", "tinjauan"]
+        assert isi.count('name="reauth"') == 1 and "Simpan perubahan area ini" in isi
     assert len(les) == len([k for k, d in pl.DEFINISI.items() if d[0] == pl.BOOL])
     for _aksi, isi in les:
         assert sorted(re.findall(r'name="(\w+)"', isi)) == sorted(["csrf", "tinjauan"] + list(pl.DEFINISI))

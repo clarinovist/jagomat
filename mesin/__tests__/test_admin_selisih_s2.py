@@ -103,17 +103,20 @@ def test_satu_tabel_per_area_dan_bukan_satu_tabel_panjang():
     assert 'id="sakelar"' in isi
 
 
-def test_simpan_tetap_per_baris_karena_handler_hanya_satu_sakelar_per_post():
-    """Handler `/admin/sakelar` menerima tepat satu target per tinjauan dan menolak field tambahan."""
+def test_simpan_area_satu_form_dan_handler_lama_tetap_menerima_satu_sakelar():
+    """S3: menyalakan beberapa sakelar = satu form area; handler lama tetap satu target per tinjauan."""
     import admin_sakelar_http as http_ui
     tinjauan = {"data": {"target_id": "FUNNEL_AKTIF", "aktif": 1, "target_revisi": 0}}
     assert http_ui._perintah(tinjauan) == ("FUNNEL_AKTIF", True, 0)
-    isi = _bagian().tabel
+    tokens = {n: ("csrf", "tinjauan") for n in fs.NAMA_SAKELAR}
+    token_area = {id_area: ("csrf", "tinjauan") for id_area, _judul, _anggota in sak.AREA}
+    isi = sak.bagian(_daftar(), tokens, token_area=token_area).tabel
     form = re.findall(r'<form[^>]*action="%s"[^>]*>(.*?)</form>' % re.escape(sak.RUTE), isi, re.S)
-    assert len(form) == len(fs.NAMA_SAKELAR)
+    assert len(form) == len([1 for _i, _j, a in sak.AREA
+                             if any(n in fs.NAMA_SAKELAR for n in a)])
     for potongan in form:
-        assert sorted(re.findall(r'name="(\w+)"', potongan)) == ["csrf", "reauth", "tinjauan"]
-        assert potongan.count("<button") == 1
+        assert sorted(re.findall(r'name="(\w+)"', potongan)) == ["aksi", "csrf", "reauth", "tinjauan"]
+        assert potongan.count("<button") == 1 and 'value="%s"' % sak.AKSI_AREA in potongan
 
 
 def test_halaman_sakelar_tanpa_ringkasan_aktif_langkah_transfer_dan_stepper_qris():
@@ -223,13 +226,16 @@ def test_kode_murid_memakai_kode_jm_yang_sudah_ada_bukan_nomor_anak():
 
 # --- 6. Daftar anak ------------------------------------------------------------------------
 
-def test_daftar_anak_tidak_punya_checkbox_pilih_palsu():
-    """Alur bulk (`admin_bulk_http`) memilih AKUN lewat POST /admin/bulk/pilih dengan token halaman;
-    tabel anak tidak membawa token itu, jadi tidak ada centang per baris di sini."""
+def test_daftar_anak_punya_kolom_pilih_yang_masuk_alur_bulk_yang_sama():
+    """S3: kolom Pilih mengirim pilihan ke POST /admin/bulk/pilih lewat token halaman dari penerbit yang sama."""
     import inspect
 
     import admin_bulk_http
     sumber = inspect.getsource(admin_bulk_http)
     assert 'action="/admin/bulk/pilih"' in sumber and "halaman_token" in sumber
-    assert '"Pilih"' not in inspect.getsource(anak_ui._baris_anak)
-    assert 'type="checkbox"' not in inspect.getsource(anak_ui._baris_anak)
+    baris = inspect.getsource(anak_ui._baris_anak)
+    assert 'data-l="Pilih"' in baris and "_sel_pilih" in baris
+    assert 'type="checkbox"' in inspect.getsource(anak_ui._sel_pilih)
+    form = inspect.getsource(anak_ui._form_pilih)
+    assert 'action="/admin/bulk/pilih"' in form and 'name="halaman_token"' in form
+    assert 'name="mode" value="tambah"' in form

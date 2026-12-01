@@ -1,0 +1,94 @@
+"""Pembaca tab Riwayat di Detail anak: saring jurnal admin yang merujuk satu anak.
+
+Modul ini hanya MEMBACA lewat ``admin_store.daftar_riwayat`` (proyeksi jurnal yang sudah aman, tanpa payload
+mentah) dan menyaring baris di Python: baris dianggap milik anak bila ``target_id``/``hasil_id`` atau salah satu
+nilai perubahannya menyebut id siswa (``student_<id>``/``<id>``) atau id akun murid anak itu. Tidak ada berkas
+baru, tidak ada migrasi, dan store tidak diubah.
+
+Hasil dibatasi ``BATAS`` baris terbaru dan pemindaian dibatasi ``PINDAI_MAKS`` baris terbaru supaya halaman detail
+tidak membaca seluruh jurnal. Bila jurnal belum siap dibaca, ``gagal`` diisi dan halaman menampilkan kotak galat
+jujur, bukan daftar kosong yang menyesatkan.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable, Mapping, Optional, Tuple
+
+import admin_store
+
+BATAS = 50
+PINDAI_MAKS = 500
+PER_HALAMAN = 100
+_GALAT_BACA = (admin_store.StoreBelumSiap, OSError, ValueError)
+LABEL_AKSI = {
+    "student_level_update": "Ubah tingkat",
+    "student_school_grade_update": "Ubah kelas sekolah",
+    "student_delete": "Hapus anak",
+    "student_login_create": "Buat login murid",
+    "account_password_reset": "Setel ulang sandi",
+    "account_session_revoke": "Keluarkan perangkat",
+    "account_login_delete": "Hapus login",
+    "registration_config_update": "Ubah pendaftaran mandiri",
+}
+
+
+@dataclass(frozen=True)
+class BarisRiwayat:
+    """Satu baris tab Riwayat: waktu epoch, kode tindakan, dan pelaku (sudah aman ditampilkan)."""
+
+    waktu: int
+    aksi: str
+    oleh: str
+
+
+@dataclass(frozen=True)
+class HasilRiwayat:
+    baris: Tuple[BarisRiwayat, ...]
+    dipindai: int
+    gagal: bool = False
+
+
+def _rujukan(siswa_id: int, akun_ids: Iterable[str]) -> frozenset:
+    """Semua teks yang dianggap merujuk anak ini (id siswa polos, target siswa, dan id akun murid)."""
+    teks = {"%d" % siswa_id, "student_%d" % siswa_id}
+    teks.update(str(x) for x in akun_ids if x)
+    return frozenset(teks)
+
+
+def _merujuk(entri, rujukan: frozenset) -> bool:
+    if entri.target_id in rujukan or (entri.hasil_id and entri.hasil_id in rujukan):
+        return True
+    return any(p.nilai_lama in rujukan or p.nilai_baru in rujukan for p in entri.perubahan)
+
+
+def _nama_aksi(kode: str) -> str:
+    return LABEL_AKSI.get(kode, kode)
+
+
+def baca(path_admin, siswa_id: int, akun_ids: Iterable[str] = (), *,
+         nama_akun: Optional[Mapping[str, str]] = None) -> HasilRiwayat:
+    """Baris jurnal terbaru yang merujuk satu anak; maksimal `BATAS` baris dari `PINDAI_MAKS` terbaru."""
+    rujukan = _rujukan(int(siswa_id), akun_ids)
+    nama = nama_akun or {}
+    hasil = []
+    dipindai = 0
+    halaman = 1
+    try:
+        while dipindai < PINDAI_MAKS and len(hasil) < BATAS:
+            daftar = admin_store.daftar_riwayat(path_admin, halaman=halaman, per_halaman=PER_HALAMAN)
+            dipindai += len(daftar.item)
+            for entri in daftar.item:
+                if not _merujuk(entri, rujukan):
+                    continue
+                hasil.append(BarisRiwayat(
+                    int(entri.dibuat), _nama_aksi(entri.aksi),
+                    nama.get(entri.actor_id) or entri.actor_id,
+                ))
+                if len(hasil) >= BATAS:
+                    break
+            if halaman >= daftar.jumlah_halaman or not daftar.item:
+                break
+            halaman += 1
+    except _GALAT_BACA:
+        return HasilRiwayat((), dipindai, gagal=True)
+    return HasilRiwayat(tuple(hasil), dipindai)

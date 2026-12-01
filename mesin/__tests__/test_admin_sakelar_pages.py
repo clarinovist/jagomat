@@ -40,8 +40,19 @@ def _tokens(*nama):
     return {n: ("csrf-" + n, "tinjauan-" + n) for n in nama}
 
 
+AREA_FITUR = tuple(id_area for id_area, _judul, anggota in ui.AREA
+                   if any(nama in fs.NAMA_SAKELAR for nama in anggota))
+
+
+def _token_area():
+    """Satu tinjauan per area, seperti yang diterbitkan `admin_sakelar_http._token_area`."""
+    return {id_area: ("csrf-" + id_area, "tinjauan-" + id_area) for id_area, _judul, _anggota in ui.AREA}
+
+
 def _semua(daftar, tokens, *, les=None, token_les=None, **kw):
     """Seluruh isi bagian sakelar (umpan balik, catatan, galat les, tabel, catatan teknis)."""
+    if tokens is not None and "token_area" not in kw:
+        kw["token_area"] = _token_area()
     b = ui.bagian(daftar, tokens, les=_nilai_les() if les is None else les,
                   token_les=token_les, **kw)
     return b.umpan_balik + b.catatan + b.galat_les + b.tabel + b.catatan_teknis
@@ -100,15 +111,19 @@ def test_tanpa_token_tampilan_baca_saja_tanpa_form():
     assert "Masuk melalui formulir untuk mengubah" in isi
 
 
-def test_form_per_baris_membawa_tepat_csrf_tinjauan_reauth_dan_tombol_target():
+def test_form_baris_hanya_untuk_sakelar_hidup_dan_form_area_untuk_yang_mati():
+    """S3: mematikan tetap form baris (konfirmasi); menyalakan dikumpulkan satu form per area."""
     daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db"))
     isi = _semua(daftar, _tokens(*fs.NAMA_SAKELAR), token_les=("csrf-les", "tinjauan-les"))
     formulir = _forms(isi, ui.RUTE)
-    assert len(formulir) == len(fs.NAMA_SAKELAR)
-    for f in formulir:
+    mati = [f for f in formulir if "Matikan</button>" in f]
+    area = [f for f in formulir if 'name="aksi" value="%s"' % ui.AKSI_AREA in f]
+    assert len(mati) == 1 and "Hidupkan</button>" not in "".join(formulir)
+    assert len(area) == len(AREA_FITUR)
+    for f in mati:
         assert sorted(re.findall(r'name="(\w+)"', f)) == ["csrf", "reauth", "tinjauan"]
-    assert sum("Hidupkan</button>" in f for f in formulir) == len(fs.NAMA_SAKELAR) - 1
-    assert sum("Matikan</button>" in f for f in formulir) == 1
+    for f in area:
+        assert sorted(re.findall(r'name="(\w+)"', f)) == ["aksi", "csrf", "reauth", "tinjauan"]
     # Sakelar Pengaturan les tetap satu form per baris ke handler lamanya, dengan semua kunci DEFINISI.
     les = _forms(isi, ui.RUTE_LES)
     assert len(les) == len(ui.KUNCI_LES)
@@ -129,13 +144,17 @@ def test_sakelar_les_mengirim_nilai_lain_apa_adanya_dan_membalik_baris_ini():
 
 
 def test_sandi_hanya_di_dalam_details_yang_terlipat():
-    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
+    daftar = _daftar(FUNNEL_AKTIF=fs.Sakelar("FUNNEL_AKTIF", True, 2, "db"))
+    isi = _semua(daftar, _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
     kartu = _kartu(isi, ui.FUNNEL)
-    assert re.search(r'<details class="admin-aksi-ubah"><summary class="admin-tombol">Hidupkan fitur ini…</summary>'
+    assert re.search(r'<details class="admin-aksi-ubah"><summary class="admin-tombol">Matikan fitur ini…</summary>'
                      r'<form[^>]*>.*name="reauth".*</form></details>', kartu, re.S)
     assert "<details class=\"admin-aksi-ubah\" open" not in isi  # terlipat bawaan
+    # Sandi di luar form baris hanya milik form simpan area (satu sandi per area).
     sisa = re.sub(r'<details class="admin-aksi-ubah">.*?</details>', "", isi, flags=re.S)
-    assert 'name="reauth"' not in sisa
+    area = re.findall(r'<form class="admin-area-simpan".*?</form>', sisa, re.S)
+    assert len(area) == len(AREA_FITUR) and all(f.count('name="reauth"') == 1 for f in area)
+    assert sisa.count('name="reauth"') == len(area)
 
 
 def test_mematikan_fitur_aktif_tetap_memakai_konfirmasi_tanpa_gaya_bahaya():
@@ -183,7 +202,8 @@ def test_prasyarat_belum_terpenuhi_tanpa_form_dan_tombol_nyalakan_nonaktif():
     assert "Funnel harus aktif." in baris and ui.COPY_BELUM_REKENING in baris
     assert 'href="/admin/pesanan/rekening"' in baris  # prasyarat rekening memberi tautan
     assert "disabled" in baris and "<form" not in baris
-    assert len(_forms(isi, ui.RUTE)) == len(fs.NAMA_SAKELAR) - 1
+    assert 'name="PESANAN_TRANSFER_AKTIF"' not in isi  # tanpa centang untuk yang prasyaratnya belum
+    assert len(_forms(isi, ui.RUTE)) == len(AREA_FITUR)  # satu form simpan per area bersakelar fitur
 
 
 def test_nilai_dinamis_di_escape():

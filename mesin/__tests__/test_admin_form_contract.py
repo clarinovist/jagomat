@@ -96,8 +96,14 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         # fitur (rute POST /admin/sakelar tidak berubah) dan tidak ada form rekening (ubah rekening di rutenya).
         tambahan = [form for form in form_domain if form['action'] == '/admin/sakelar']
         form_domain = [form for form in form_domain if form['action'] != '/admin/sakelar']
-        assert tambahan and all(
-            {f['name'] for f in form['fields']} == {'csrf', 'tinjauan', 'reauth'} for form in tambahan)
+        # S3: form baris (mematikan sakelar hidup) tetap csrf/tinjauan/reauth; form area menambah aksi dan
+        # centang sakelar yang terhubung lewat atribut `form`.
+        baris = [form for form in tambahan if 'aksi' not in {f['name'] for f in form['fields']}]
+        area = [form for form in tambahan if 'aksi' in {f['name'] for f in form['fields']}]
+        assert baris and all(
+            {f['name'] for f in form['fields']} == {'csrf', 'tinjauan', 'reauth'} for form in baris)
+        assert area and all(
+            {'csrf', 'tinjauan', 'reauth', 'aksi'} <= {f['name'] for f in form['fields']} for form in area)
         # F12: sakelar Pengaturan les pindah ke halaman ini dan tetap POST ke handler lamanya dengan
         # form yang sama (semua kunci pengaturan les + csrf/tinjauan).
         import pengaturan_les

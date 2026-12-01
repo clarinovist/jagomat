@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_http  # noqa: E402
 import admin_sakelar_http  # noqa: E402
+import admin_sakelar_pages as sak  # noqa: E402
 import admin_security  # noqa: E402
 import admin_store  # noqa: E402
 import auth  # noqa: E402
@@ -26,6 +27,7 @@ from admin_transfer_kit import (  # noqa: E402
     LINTAS_SITUS, TAK_ADA, id_admin, login_admin, minta_admin, token_rekening,
 )
 from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN  # noqa: E402
+
 from http_test_kit import SANDI_GURU, SANDI_MURID  # noqa: E402
 from pesanan_transfer_http_kit import (  # noqa: E402
     isi_rekening, jam, keluarga, minta_mentah, server, tertutup,
@@ -37,6 +39,16 @@ FUNNEL, TRANSFER = "FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF"
 CETAK, KALIMAT = "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT"
 POLA_FORM = re.compile(r'<form[^>]*action="/admin/sakelar"[^>]*>(.*?)</form>', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="(\w+)" value="([^"]*)"')
+AREA_FITUR = len([1 for _i, _j, _a in sak.AREA if any(n in fs.NAMA_SAKELAR for n in _a)])
+
+
+def _jumlah_form(peta=None):
+    """Form ke /admin/sakelar = form baris (sakelar hidup) + satu form simpan per area bersakelar fitur mati."""
+    peta = {s.nama: s for s in fs.daftar(seed=sakelar_registry.seed_env())} if peta is None else peta
+    hidup = sum(1 for s in peta.values() if s.aktif)
+    area = sum(1 for _i, _j, anggota in sak.AREA
+               if any(nama in peta and not peta[nama].aktif for nama in anggota))
+    return hidup + area
 AKUN_GURU = ("guru", SANDI_GURU)
 AKUN_MURID = ("feby", SANDI_MURID)
 
@@ -134,7 +146,7 @@ def test_halaman_admin_memuat_semua_sakelar_dengan_form_dan_tanpa_rahasia(tertut
         assert html.escape(sakelar_registry.info(nama).label) in isi
     for nama_field in ("csrf", "tinjauan", "reauth"):
         assert 'name="%s"' % nama_field in isi
-    assert len(POLA_FORM.findall(isi)) == len(fs.NAMA_SAKELAR) - 1  # transfer terkunci: funnel mati
+    assert len(POLA_FORM.findall(isi)) == _jumlah_form()  # form baris (hidup) + satu form per area
     assert "nilai bawaan server, belum pernah diubah di sini" in isi
     assert SANDI_ADMIN not in isi and str(tmp_path) not in isi and "sakelar.db" not in isi
     assert 'href="/admin/sakelar" aria-current="page"' in isi
@@ -173,7 +185,9 @@ def test_baris_transfer_dapat_dinyalakan_saat_prasyarat_terpenuhi(tertutup, admi
     _funnel(monkeypatch, True)
     _rekening(True)
     isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    assert len(POLA_FORM.findall(isi)) == len(fs.NAMA_SAKELAR) and "disabled" not in _badan(isi)
+    assert len(POLA_FORM.findall(isi)) == _jumlah_form()
+    assert 'name="PESANAN_TRANSFER_AKTIF"' in isi  # transfer ikut bisa dinyalakan lewat form area
+    assert "disabled" not in _badan(isi)
 
 
 # --- ubah -----------------------------------------------------------------------------
@@ -189,14 +203,19 @@ def test_nyalakan_sah_redirect_tersimpan_db_menang_dan_audit_satu_baris(tertutup
     assert audit[0]["actor_id"] == id_admin()
 
 
-def test_form_dari_halaman_dapat_dikirim_apa_adanya(tertutup, admin):
+def test_form_area_dari_halaman_dapat_dikirim_apa_adanya(tertutup, admin):
     isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    form = next(f for f in POLA_FORM.findall(isi) if "Hidupkan" in f)
-    data = {k: html.unescape(v) for k, v in POLA_HIDDEN.findall(form)}
-    assert set(data) == {"csrf", "tinjauan"}
-    kode, _i, tajuk = minta_admin(tertutup, SAKELAR, admin, {**data, "reauth": SANDI_ADMIN})
+    form = re.search(r'<form class="admin-area-simpan" id="(form-area-[^"]+)"[^>]*>(.*?)</form>', isi, re.S)
+    assert form
+    data = {k: html.unescape(v) for k, v in POLA_HIDDEN.findall(form.group(2))}
+    assert set(data) == {"csrf", "tinjauan", "aksi"} and data["aksi"] == sak.AKSI_AREA
+    nama = re.search(r'<input type="checkbox" form="%s" name="(\w+)" value="1">'
+                     % re.escape(form.group(1)), isi).group(1)
+    kode, _i, tajuk = minta_admin(tertutup, SAKELAR, admin,
+                                  {**data, "reauth": SANDI_ADMIN, nama: "1"})
     assert kode == 303 and tajuk["Location"].endswith("hasil=tersimpan")
-    assert any(s.sumber == "db" and s.aktif for s in fs.daftar(seed=sakelar_registry.seed_env()))
+    assert any(s.nama == nama and s.sumber == "db" and s.aktif
+               for s in fs.daftar(seed=sakelar_registry.seed_env()))
 
 
 def test_kirim_ulang_form_sama_konflik_ramah_tanpa_ubah_ulang(tertutup, admin):
@@ -460,8 +479,10 @@ def test_checklist_qris_terbuka_belum_selesai_walau_transfer_menyala(tertutup, a
 def test_sandi_tiap_form_hanya_di_dalam_details_terlipat(tertutup, admin):
     isi = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
     sisa = re.sub(r'<details class="admin-aksi-ubah">.*?</details>', "", isi, flags=re.S)
-    assert 'name="reauth"' not in sisa and 'type="password"' not in sisa
-    assert isi.count('name="reauth"') >= 5  # empat sakelar bisa dinyalakan + QRIS + pendaftaran + dukungan
+    area = re.findall(r'<form class="admin-area-simpan".*?</form>', sisa, re.S)
+    assert len(area) == AREA_FITUR and all(f.count('name="reauth"') == 1 for f in area)
+    tanpa_form = re.sub(r"<form\b.*?</form>", "", isi, flags=re.S)
+    assert 'name="reauth"' not in tanpa_form and 'type="password"' not in tanpa_form
     assert '<details class="admin-aksi-ubah" open' not in isi
 
 

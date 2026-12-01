@@ -341,13 +341,15 @@ def _get_tagihan(penangan, principal) -> None:
     aksi = ("" if detail["status"] != bayar_semua.S_MENUNGGU else
             '<a class="admin-tombol" href="%s">%s</a>' % (
                 _e(bayar_semua.jalur_verifikasi(detail["jenis"], detail["order_id"])), _e(masuk_ui.COPY_PERIKSA)))
+    bahaya_html = _zona_tagihan(detail, gerbang, token)
     _kirim(penangan, principal,
            tagihan_ui.halaman(kode=detail["order_id"], nama_anak=nama, siswa_id=siswa_id,
                               status=detail["status"], label_status=label,
                               pasangan_ringkasan=_pasangan_tagihan(detail, nama),
                               daftar_bukti=detail["bukti"], langkah=detail["langkah"],
-                              aksi_html=aksi, bahaya_html=_zona_tagihan(detail, gerbang, token)),
-           judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL, skrip=False)
+                              aksi_html=aksi, bahaya_html=bahaya_html),
+           judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL,
+           skrip="data-konfirmasi" in bahaya_html)
 
 
 def tangani_get(penangan, jalur) -> bool:

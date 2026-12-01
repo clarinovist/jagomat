@@ -8,7 +8,7 @@ bukti yang harus digeser. Istilah UI: Anak, Guru, Orang tua, Paket Belajar.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Mapping, Sequence
+from typing import Mapping, Optional, Sequence
 
 import admin_anak_baca as B
 import admin_labels as L
@@ -20,6 +20,7 @@ TAB = (
     ("ringkasan", "Ringkasan"),
     ("paket", "Paket & tagihan"),
     ("belajar", "Belajar"),
+    ("riwayat", "Riwayat"),
     ("orang_tua", "Orang tua"),
     ("login", "Login"),
 )
@@ -33,6 +34,12 @@ COPY_TAUTAN_AKTIF = "Tautan orang tua aktif."
 COPY_KOSONG_ANAK = "Anak muncul setelah orang tua mendaftar lewat Cek Kemampuan."
 COPY_KOSONG_FILTER = "Ganti filter atau kata kunci."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir untuk mencari dan mengelola akun."
+COPY_RIWAYAT_KOSONG = "Belum ada tindakan admin yang tercatat untuk anak ini."
+COPY_RIWAYAT_GAGAL = "Riwayat admin belum bisa dibaca sekarang. Tidak ada data yang ditampilkan sebagian."
+ID_FORM_PILIH = "form-pilih-anak"
+COPY_PILIH = ("Centang anak yang sudah punya akun murid, lalu tambahkan ke pilihan massal. Anak tanpa akun "
+              "murid tidak bisa dicentang.")
+COPY_PILIH_KOSONG = "Belum ada akun murid"
 _GAGAL_PAKET = "Paket dan tagihan belum bisa dibaca sekarang; daftar di bawah belum lengkap."
 _GAGAL_TAUTAN = "Status tautan orang tua belum bisa dibaca sekarang."
 _STATUS_PAKET = {
@@ -156,9 +163,19 @@ def _orang_tua_sel(item: B.BarisAnak) -> str:
     return '%s<span class="admin-sel-sub">%s</span>' % (wa, tautan)
 
 
-def _baris_anak(item: B.BarisAnak) -> str:
+def _sel_pilih(item: B.BarisAnak, akun_murid: Optional[str]) -> str:
+    """Centang pilihan baris: hanya akun murid yang ada; tanpa akun = nonaktif + keterangan."""
+    if not akun_murid:
+        return ('<input type="checkbox" disabled aria-label="%s tidak bisa dipilih">'
+                '<span class="admin-meta">%s</span>' % (e(item.nama), e(COPY_PILIH_KOSONG)))
+    return ('<input type="checkbox" form="%s" name="target" value="%s" aria-label="Pilih %s">'
+            % (ID_FORM_PILIH, e(akun_murid), e(item.nama)))
+
+
+def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None) -> str:
     return (
         '<tr>'
+        '<td data-l="Pilih" class="aksi">%s</td>'
         '<td data-l="Anak"><div class="admin-sel-nama"><span class="admin-avatar" aria-hidden="true">%s</span>'
         '<span class="admin-sel-teks"><a href="/admin?section=siswa&amp;id=%d">%s</a>'
         '<span class="admin-sel-sub">%s</span></span></div></td>'
@@ -170,10 +187,26 @@ def _baris_anak(item: B.BarisAnak) -> str:
         ' aria-label="Buka anak %s">Buka</a></td>'
         '</tr>'
         % (
+            _sel_pilih(item, akun_murid),
             e((item.nama or "?")[:1].upper()), item.id, e(item.nama), e(_kode_kelas(item)),
             e(_kelas(item.kelas_sekolah)), _paket_sel(item),
             e(item.guru or "\u2014"), _orang_tua_sel(item), item.id, e(item.nama),
         )
+    )
+
+
+def _form_pilih(csrf: str, token_pilih: str, token_halaman: str) -> str:
+    """Form native ke alur bulk yang sudah ada: token pilihan + token halaman dari penerbit yang sama."""
+    return (
+        '<form class="admin-area-simpan" id="%s" method="post" action="/admin/bulk/pilih">'
+        '<input type="hidden" name="csrf" value="%s">'
+        '<input type="hidden" name="pilihan" value="%s">'
+        '<input type="hidden" name="halaman_token" value="%s">'
+        '<input type="hidden" name="mode" value="tambah">'
+        '<input type="hidden" name="halaman" value="1">'
+        '<p class="admin-meta">%s</p>'
+        '<button class="admin-tombol" type="submit">Tambahkan yang dicentang ke pilihan</button></form>'
+        % (ID_FORM_PILIH, e(csrf), e(token_pilih), e(token_halaman), e(COPY_PILIH))
     )
 
 
@@ -209,11 +242,15 @@ def render_daftar(
     *,
     csrf: str = "",
     token_bulk: str = "",
+    token_pilih: str = "",
+    token_halaman: str = "",
+    akun_murid: Optional[Mapping[int, str]] = None,
 ) -> str:
     """Halaman daftar anak atau daftar akun lama (satu filter yang sama)."""
     if data.filter == "akun_lama":
         return render_akun_lama(data, csrf=csrf)
-    baris = "".join(_baris_anak(item) for item in data.item)
+    akun_murid = akun_murid or {}
+    baris = "".join(_baris_anak(item, akun_murid.get(item.id)) for item in data.item)
     if not baris:
         if data.cari:
             kosong = admin_pola.kosong("Tidak ada anak di filter ini", COPY_KOSONG_FILTER,
@@ -226,7 +263,7 @@ def render_daftar(
     else:
         isi_tabel = _kartu_tabel(
             "Daftar anak",
-            ('<th scope="col">Anak</th>', '<th scope="col" data-angka>Kelas</th>',
+            ('<th scope="col">Pilih</th>', '<th scope="col">Anak</th>', '<th scope="col" data-angka>Kelas</th>',
              '<th scope="col">Paket</th>', '<th scope="col">Guru / kelompok</th>',
              '<th scope="col">Orang tua</th>', '<th scope="col">Aksi</th>'),
             baris,
@@ -239,6 +276,8 @@ def render_daftar(
             ),
             keterangan="Diurutkan menurut nama. %d anak per halaman." % data.per_halaman,
         )
+        if csrf and token_pilih and token_halaman:
+            isi_tabel += _form_pilih(csrf, token_pilih, token_halaman)
     catatan_cari = (
         '<p class="admin-meta">%d hasil pencarian. Chip menampilkan daftar tanpa kata kunci.</p>' % data.total
         if data.cari else ""
@@ -514,6 +553,28 @@ def _zona_bahaya(data: B.DetailAnak, boleh_aksi: bool, boleh_hapus: bool) -> str
     return admin_pola.zona_bahaya("Zona bahaya", isi)
 
 
+def _riwayat(hasil) -> str:
+    """Tabel Waktu (WIB), Tindakan, Oleh; tanpa kontak, sandi, atau token."""
+    if hasil is None or getattr(hasil, "gagal", True):
+        return _kartu("Riwayat", '<p class="admin-kartu admin-galat" role="alert">%s</p>'
+                      % e(COPY_RIWAYAT_GAGAL))
+    if not hasil.baris:
+        return admin_pola.kosong("Belum ada riwayat", COPY_RIWAYAT_KOSONG)
+    baris = "".join(
+        '<tr><td data-l="Waktu">%s</td><td data-l="Tindakan">%s</td><td data-l="Oleh">%s</td></tr>'
+        % (e(admin_pola.tanggal_wib(item.waktu)), e(item.aksi), e(item.oleh))
+        for item in hasil.baris
+    )
+    return (
+        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
+        '<h2>Riwayat</h2><span class="admin-meta">%d tindakan terbaru</span></div>'
+        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Riwayat anak">'
+        '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Waktu</th>'
+        '<th scope="col">Tindakan</th><th scope="col">Oleh</th></tr></thead>'
+        '<tbody>%s</tbody></table></div></section>' % (len(hasil.baris), baris)
+    )
+
+
 def render_detail(
     data: B.DetailAnak,
     *,
@@ -523,6 +584,7 @@ def render_detail(
     form_login: str = "",
     boleh_aksi: bool = False,
     boleh_hapus: bool = False,
+    riwayat=None,
 ) -> str:
     """Detail anak bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
     aktif = tab if tab in TAB_DIKENAL else "ringkasan"
@@ -531,6 +593,7 @@ def render_detail(
         + _kartu("Terakhir", _terakhir(data)),
         "paket": _paket(data),
         "belajar": _belajar(data),
+        "riwayat": _riwayat(riwayat),
         "orang_tua": _orang_tua(data, kartu_tautan, boleh_aksi),
         "login": _login(data, form_login, boleh_aksi),
     }[aktif]

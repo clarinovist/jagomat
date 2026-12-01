@@ -735,11 +735,20 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-kursi {{ width: 12px; height: 12px; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_KECIL}; background: {T.ADMIN_PERMUKAAN}; }}
 .admin-kursi-isi {{ border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN}; }}
 .admin-kursi-angka {{ font-variant-numeric: tabular-nums; }}
-/* Sakelar geser dekoratif (status hidup/mati); tindakan tetap tombol per baris. */
+/* Sakelar geser: dekoratif untuk status, dan kontrol centang di form area (tanpa JavaScript). */
 .admin-saklar {{ display: inline-flex; align-items: center; width: 28px; height: 16px; margin-left: {T.SP_2}; padding: 1px; border-radius: {T.RADIUS_PIL}; border: 1px solid {T.ADMIN_BORDER_KUAT}; background: {T.ADMIN_NETRAL_LATAR}; vertical-align: middle; }}
 .admin-saklar-tuas {{ width: 12px; height: 12px; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_NETRAL_TITIK}; }}
 .admin-saklar.admin-saklar-hidup {{ justify-content: flex-end; border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN}; }}
 .admin-saklar.admin-saklar-hidup .admin-saklar-tuas {{ background: {T.ADMIN_PERMUKAAN}; }}
+/* Centang form area: kotak asli disembunyikan secara visual, bukan dari pembaca layar/fokus. */
+.admin-saklar-label {{ position: relative; display: inline-flex; align-items: center; cursor: pointer; }}
+.admin-saklar-label input {{ position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }}
+.admin-saklar-label input:focus-visible + .admin-saklar {{ outline: 2px solid {T.ADMIN_AKSEN}; outline-offset: 2px; }}
+.admin-saklar-label input:checked + .admin-saklar {{ justify-content: flex-end; border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN}; }}
+.admin-saklar-label input:checked + .admin-saklar .admin-saklar-tuas {{ background: {T.ADMIN_PERMUKAAN}; }}
+.admin-area-simpan {{ display: grid; gap: {T.SP_2}; margin-top: {T.SP_3}; padding-top: {T.SP_3}; border-top: 1px solid {T.ADMIN_BORDER}; }}
+.admin-area-simpan label {{ display: grid; gap: {T.SP_1}; justify-items: start; }}
+.admin-area-simpan .admin-tombol {{ justify-self: start; }}
 .admin-daftar-area {{ display: grid; gap: {T.SP_4}; }}
 /* Baris sakelar dirapatkan supaya halaman tidak panjang: keterangan tetap terlipat, bukan baris baru. */
 .admin-daftar-area .admin-area {{ padding: {T.SP_4}; }}

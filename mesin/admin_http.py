@@ -500,10 +500,26 @@ def _render_get(penangan, principal, query):
                     kon, konteks, detail, auth.muat_akun(), path_admin=_path_admin(),
                     sekarang=alur.waktu_sekarang(),
                 )
+                tab = query.get("tab", "ringkasan")
+                riwayat = None
+                if tab == "riwayat":
+                    import admin_anak_riwayat
+                    import students
+                    akun_mentah = auth.muat_akun()
+                    try:
+                        akun_murid = students.id_akun_murid_banyak(
+                            kon, [detail.siswa.id], akun=akun_mentah).get(detail.siswa.id)
+                    except (sqlite3.Error, OSError, ValueError):
+                        akun_murid = None
+                    akun_ids = tuple(x for x in (akun_murid, detail.siswa.login_id) if x)
+                    nama_akun = {a.get("id_akun"): a.get("pengguna") for a in akun_mentah
+                                 if a.get("id_akun") and a.get("pengguna")}
+                    riwayat = admin_anak_riwayat.baca(
+                        _path_admin(), detail.siswa.id, akun_ids, nama_akun=nama_akun)
                 isi = admin_anak_pages.render_detail(
-                    data_anak, tab=query.get("tab", "ringkasan"), form_kelas=form_kelas,
+                    data_anak, tab=tab, form_kelas=form_kelas,
                     kartu_tautan=kartu_tautan, form_login=form_login, boleh_aksi=boleh_aksi,
-                    boleh_hapus=boleh_aksi and snapshot is not None,
+                    boleh_hapus=boleh_aksi and snapshot is not None, riwayat=riwayat,
                 )
                 judul = detail.siswa.nama
                 subjudul = admin_anak_pages.judul_detail(data_anak)
@@ -519,12 +535,34 @@ def _render_get(penangan, principal, query):
                     sekarang=alur.waktu_sekarang(),
                 )
                 token_bulk = ""
+                token_pilih = token_halaman = ""
+                murid_peta = {}
                 if principal.metode == "cookie":
+                    import students as siswa_mod
+                    akun_admin = _akun_principal(principal)
+                    sesi = _wajib_cookie(penangan, principal)
                     token_bulk = admin_security.buat_tinjauan(
-                        _akun_principal(principal), _wajib_cookie(penangan, principal),
-                        "bulk_teacher_create", {"section": "siswa"},
+                        akun_admin, sesi, "bulk_teacher_create", {"section": "siswa"},
                     )
-                isi = admin_anak_pages.render_daftar(data_anak, csrf=csrf, token_bulk=token_bulk)
+                    # Pilihan per baris memakai alur bulk yang sudah ada: token pilihan + token halaman
+                    # diterbitkan dengan fungsi penerbit yang sama seperti halaman bulk.
+                    akun_mentah = auth.muat_akun()
+                    murid_peta = siswa_mod.id_akun_murid_banyak(
+                        kon, [item.id for item in data_anak.item], akun=akun_mentah)
+                    indeks_murid = {a["id_akun"]: a for a in akun_mentah
+                                    if a.get("peran") == "murid" and a.get("id_akun") in murid_peta.values()}
+                    snapshot = [[indeks_murid[akun_id]["id_akun"], auth.revisi_auth(indeks_murid[akun_id]), "murid"]
+                                for akun_id in dict.fromkeys(murid_peta.values()) if akun_id in indeks_murid]
+                    token_pilih = admin_security.buat_tinjauan(
+                        akun_admin, sesi, "bulk_selection", {"pilihan": [], "target_peran": "murid"},
+                    )
+                    token_halaman = admin_security.buat_tinjauan(
+                        akun_admin, sesi, "bulk_page", {"pilihan": snapshot, "target_peran": "murid"},
+                    )
+                isi = admin_anak_pages.render_daftar(
+                    data_anak, csrf=csrf, token_bulk=token_bulk, token_pilih=token_pilih,
+                    token_halaman=token_halaman, akun_murid=murid_peta,
+                )
                 if data_anak.filter == "akun_lama":
                     judul = "Anak & orang tua \u00b7 Akun lama"
                     subjudul = ("Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026). "

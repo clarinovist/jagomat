@@ -210,13 +210,13 @@ def test_http_riwayat_dikelompokkan_per_hari_rentang_get_dan_tanpa_alias(server)
 
 
 def test_http_keluarga_dan_siswa_memakai_kolom_dan_pil_baru(server):
-    # Keluarga (daftar) diganti Anak & orang tua (P11); kolom baru: Anak/Kelas/Paket/Guru/Orang tua/Aksi.
+    # Keluarga (daftar) diganti Anak & orang tua (P11); S3 menambah kolom Pilih untuk alur bulk.
     token = _login(server, "Admin-C", SANDI_ADMIN)
     kode, _kosong, tajuk = _minta(server, "/admin?section=keluarga", cookie=token)
     assert kode == 303 and tajuk["Location"] == "/admin?section=siswa&filter=akun_lama"
     kode, siswa, _ = _minta(server, "/admin?section=siswa", cookie=token)
-    assert kode == 200 and siswa.count('<th scope="col"') == 6 and ">Buka</a>" in siswa
-    for kolom in ("Anak", "Kelas", "Paket", "Guru / kelompok", "Orang tua", "Aksi"):
+    assert kode == 200 and siswa.count('<th scope="col"') == 7 and ">Buka</a>" in siswa
+    for kolom in ("Pilih", "Anak", "Kelas", "Paket", "Guru / kelompok", "Orang tua", "Aksi"):
         assert ">%s</th>" % kolom in siswa
     assert "Cara masuk" not in siswa and "Profil parameter" not in siswa
 

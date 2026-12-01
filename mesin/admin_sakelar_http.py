@@ -19,6 +19,7 @@ sakelar dibaca. Aturan:
 from __future__ import annotations
 
 import sqlite3
+import threading
 from typing import Dict, Optional, Tuple, Union
 
 import admin_http as h
@@ -39,8 +40,12 @@ import sakelar_registry
 
 TRANSFER = "PESANAN_TRANSFER_AKTIF"
 HASIL_TERSIMPAN = "tersimpan"
+HASIL_TETAP = "tetap"
 BATAS_ACTOR = 100
 REVISI_SEED = 1  # baris yang belum ada di DB dibuat feature_switch.ubah dengan revisi 1
+# Kunci proses untuk simpan area: periksa revisi + tulis berurutan tidak disela simpan area lain di proses ini.
+_KUNCI_AREA = threading.Lock()
+AREA_NAMA = {id_area: tuple(anggota) for id_area, _judul, anggota in ui.AREA}
 COPY_BELUM_FUNNEL = ui.COPY_BELUM_FUNNEL
 COPY_BELUM_REKENING = ui.COPY_BELUM_REKENING
 _GALAT_REKENING = (admin_store.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
@@ -92,6 +97,31 @@ def _tokens(penangan, principal, daftar, prasyarat) -> Dict[str, Tuple[str, str]
     return {s.nama: (csrf, _tinjauan(akun, sesi, s)) for s in daftar if s.aktif or not prasyarat.get(s.nama)}
 
 
+def _token_area(akun, sesi, daftar, prasyarat) -> Dict[str, Tuple[str, str]]:
+    """{id area: (csrf, tinjauan)} untuk form simpan area; hanya area yang punya sakelar mati & boleh dinyalakan.
+
+    Tinjauan mengikat area (`section`) dan daftar (nama, revisi saat dirender) di `item_ids`, sehingga kiriman
+    dari halaman lain atau setelah revisi berubah ditolak seluruhnya.
+    """
+    peta = {s.nama: s for s in daftar}
+    csrf = h._csrf(akun, sesi)
+    hasil = {}
+    for id_area, _judul, anggota in ui.AREA:
+        item = []
+        for nama in anggota:
+            sakelar = peta.get(nama)
+            if sakelar is None or sakelar.aktif or prasyarat.get(nama):
+                continue
+            item.append((nama, _revisi_harapan(sakelar)))
+        if not item:
+            continue
+        hasil[id_area] = (csrf, admin_security.buat_tinjauan(akun, sesi, ui.AKSI_AREA, {
+            "section": id_area,
+            "item_ids": ",".join("%s:%d" % (nama, revisi) for nama, revisi in item),
+        }))
+    return hasil
+
+
 KUNCI_QUERY = frozenset({"hasil", "dukungan"})
 KODE_DUKUNGAN = frozenset(launch.FEEDBACK_DUKUNGAN)
 
@@ -133,10 +163,16 @@ def bagian_sakelar(penangan, principal, hasil: Optional[str]) -> Tuple[Union[ui.
         daftar = feature_switch.daftar(seed=sakelar_registry.seed_env())
         prasyarat = {s.nama: _prasyarat_belum(s.nama) for s in daftar if not s.aktif}
         tokens = _tokens(penangan, principal, daftar, prasyarat) if principal.metode == "cookie" else None
+        token_area = None
+        if tokens is not None:
+            akun = h._akun_principal(principal)
+            sesi = h._wajib_cookie(penangan, principal)
+            token_area = _token_area(akun, sesi, daftar, prasyarat)
     except _GALAT_BACA:
         return ui.halaman_galat(), 503
     les, token_les = _pengaturan_les(penangan, principal)
-    return ui.bagian(daftar, tokens, prasyarat=prasyarat, hasil=hasil, les=les, token_les=token_les), 200
+    return ui.bagian(daftar, tokens, prasyarat=prasyarat, hasil=hasil, les=les, token_les=token_les,
+                     token_area=token_area), 200
 
 
 def status_pendaftaran():
@@ -225,8 +261,14 @@ def _ubah(principal, nama: str, nyala: bool, revisi: int) -> None:
         raise admin_store.StoreBelumSiap("db sakelar tidak siap") from None
 
 
-def _simpan(penangan, principal) -> None:
-    tinjauan, data = aksi.terima_form(penangan, principal, ui.AKSI_UBAH)
+def _terima(penangan, principal, data, aksi_nama):
+    """(tinjauan, data) setelah CSRF + tinjauan bertanda tangan + sandi ulang diperiksa `h._token_final`."""
+    _akun, tinjauan, _token = h._token_final(penangan, principal, data, aksi_nama)
+    return tinjauan, data
+
+
+def _simpan(penangan, principal, data) -> None:
+    tinjauan, data = _terima(penangan, principal, data, ui.AKSI_UBAH)
     aksi.wajib_field(data, frozenset())
     nama, nyala, revisi = _perintah(tinjauan)
     try:
@@ -236,6 +278,115 @@ def _simpan(penangan, principal) -> None:
     h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, HASIL_TERSIMPAN))
 
 
+def _perintah_area(tinjauan) -> Tuple[str, Tuple[Tuple[str, int], ...]]:
+    """(id area, ((nama, revisi), ...)) dari tinjauan bertanda tangan; bentuk/area asing = ValueError."""
+    meta = tinjauan["data"]
+    id_area = meta.get("section")
+    daftar_teks = meta.get("item_ids")
+    if id_area not in AREA_NAMA or type(daftar_teks) is not str:
+        raise ValueError("perintah area tidak sah")
+    anggota = AREA_NAMA[id_area]
+    item = []
+    for potongan in daftar_teks.split(","):
+        nama, _pemisah, revisi_teks = potongan.rpartition(":")
+        if not nama or nama not in anggota or nama not in feature_switch.NAMA_SAKELAR:
+            raise ValueError("nama sakelar di luar area")
+        if not revisi_teks.isdigit() or len(revisi_teks) > 9:
+            raise ValueError("revisi sakelar tidak sah")
+        item.append((nama, int(revisi_teks)))
+    if not item or len({nama for nama, _r in item}) != len(item):
+        raise ValueError("daftar sakelar area tidak sah")
+    return id_area, tuple(item)
+
+
+def _perubahan_area(data, item) -> Tuple[Tuple[str, bool], ...]:
+    """Pasangan (nama, nyala) yang diminta form area; field asing/nilai selain "1" = ValueError.
+
+    `item` hanya berisi sakelar yang sedang mati (dibangun `_token_area`), jadi centang berarti menyalakan.
+    """
+    harap = {nama for nama, _revisi in item}
+    if set(data) - harap:
+        raise ValueError("field di luar area")
+    if any(nilai != "1" for nilai in data.values()):
+        raise ValueError("nilai sakelar tidak sah")
+    return tuple((nama, True) for nama, _revisi in item if nama in data)
+
+
+def _pastikan_revisi(item, daftar) -> None:
+    """Semua revisi harus sama dengan yang dirender; satu saja berubah = KonflikOperasi (tanpa tulis)."""
+    peta = {s.nama: s for s in daftar}
+    for nama, revisi in item:
+        sakelar = peta.get(nama)
+        if sakelar is None or _revisi_harapan(sakelar) != revisi or sakelar.aktif:
+            raise admin_store.KonflikOperasi("revisi sakelar berubah")
+
+
+def _kembalikan(tertulis, principal) -> None:
+    """Batalkan tulisan yang sudah terjadi bila kiriman gagal di tengah (kompensasi, bukan transaksi lintas DB).
+
+    Dibutuhkan karena `feature_switch.ubah` satu sakelar = satu transaksi; kegagalan di sakelar ke-N tidak bisa
+    digulung oleh satu transaksi. Kegagalan kompensasi = layanan belum siap (503), bukan perubahan separuh diam.
+    """
+    try:
+        for nama, lama, revisi_baru in reversed(tertulis):
+            feature_switch.ubah(nama, lama, actor_id=_actor(principal), revisi_diharapkan=revisi_baru,
+                                seed=sakelar_registry.seed_env())
+    except (feature_switch.KonflikRevisi, feature_switch.GalatSakelar):
+        raise admin_store.StoreBelumSiap("kompensasi sakelar gagal") from None
+
+
+def _simpan_area(penangan, principal, data) -> None:
+    """Simpan beberapa sakelar fitur satu area: semua revisi diperiksa dulu, hanya yang berubah ditulis."""
+    tinjauan, data = _terima(penangan, principal, data, ui.AKSI_AREA)
+    _id_area, item = _perintah_area(tinjauan)
+    perubahan = _perubahan_area(data, item)
+    if not perubahan:
+        return h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, HASIL_TETAP))
+    for nama, _nyala in perubahan:
+        belum = _prasyarat_belum(nama)
+        if belum:
+            raise _PrasyaratBelumTerpenuhi(belum)
+    with _KUNCI_AREA:
+        daftar = feature_switch.daftar(seed=sakelar_registry.seed_env())
+        _pastikan_revisi(item, daftar)
+        tertulis = []
+        try:
+            for nama, nyala in perubahan:
+                revisi = dict(item)[nama]
+                hasil = feature_switch.ubah(nama, nyala, actor_id=_actor(principal),
+                                            revisi_diharapkan=revisi, seed=sakelar_registry.seed_env())
+                tertulis.append((nama, not nyala, hasil.revisi))
+        except feature_switch.KonflikRevisi:
+            _kembalikan(tertulis, principal)
+            raise admin_store.KonflikOperasi("revisi sakelar berubah") from None
+        except feature_switch.GalatSakelar:
+            _kembalikan(tertulis, principal)
+            raise admin_store.StoreBelumSiap("db sakelar tidak siap") from None
+    h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, HASIL_TERSIMPAN))
+
+
+MAKS_FIELD = 3 + max(len(anggota) for anggota in AREA_NAMA.values())
+
+
+def _post(penangan, principal) -> None:
+    """Baca form sekali, lalu pilih jalur dari field `aksi` (bawaan = jalur lama satu sakelar).
+
+    Semua field dibaca dengan batas yang sama, jadi handler lama tetap menerima form lama (csurf/tinjauan/reauth)
+    dan handler area menerima satu field tambahan `aksi`.
+    """
+    data = admin_security.baca_form(penangan, maksimum_field=MAKS_FIELD)
+    jalur = data.pop("aksi", "")
+    try:
+        if jalur == ui.AKSI_AREA:
+            _simpan_area(penangan, principal, data)
+            return
+        if jalur != "":
+            raise ValueError("aksi tidak dikenal")
+        _simpan(penangan, principal, data)
+    except _PrasyaratBelumTerpenuhi as galat:
+        h._galat(penangan, 409, " ".join((ui.COPY_PRASYARAT,) + galat.belum))
+
+
 def tangani_post(penangan, jalur) -> bool:
     if jalur != ui.RUTE:
         return False
@@ -243,6 +394,6 @@ def tangani_post(penangan, jalur) -> bool:
     if principal is None:
         h._tidak_ada(penangan)
         return True
-    aksi.jalankan_aman(penangan, lambda: _simpan(penangan, principal), copy_konflik=ui.COPY_GALAT_KONFLIK,
+    aksi.jalankan_aman(penangan, lambda: _post(penangan, principal), copy_konflik=ui.COPY_GALAT_KONFLIK,
                        copy_isian=ui.COPY_GALAT_ISIAN, copy_layanan=ui.COPY_TIDAK_SIAP)
     return True
