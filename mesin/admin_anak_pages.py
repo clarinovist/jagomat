@@ -121,10 +121,14 @@ def _chip_filter(data: B.HalamanAnak) -> str:
     return '<nav class="admin-chip-baris" aria-label="Filter anak">%s</nav>' % "".join(chip)
 
 
+COPY_KODE_BELUM = "Belum dibuat"
+
+
 def _kode_kelas(item: B.BarisAnak) -> str:
+    """Kode murid `JM-XXX-XXX` (pembentuk `kode_murid.buat_kode`); tanpa kode = nomor anak, bukan kode karangan."""
     if item.kode:
         return item.kode
-    return "#%d" % item.id
+    return "Anak #%d" % item.id
 
 
 def _paket_sel(item: B.BarisAnak) -> str:
@@ -367,7 +371,7 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
         '<a class="admin-tautan" href="/anak/%d?section=rencana">Buka profil</a>'
         '<a class="admin-tautan" href="/anak/%d?section=perkembangan">Buka laporan</a></div>'
         % (
-            e(data.kode) if data.kode else "#%d" % anak.id,
+            e(data.kode) if data.kode else COPY_KODE_BELUM,
             e(_kelas(anak.kelas_sekolah)), tautan_kelas,
             e(data.guru or "Belum ditempatkan"), paket, e(catatan_paket), e(anak.tingkat),
             anak.jumlah_sesi, anak.id, anak.id,

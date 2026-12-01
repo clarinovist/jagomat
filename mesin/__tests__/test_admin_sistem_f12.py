@@ -71,12 +71,14 @@ def _semua_hidden(form: str):
 
 # --- Sakelar satu halaman ----------------------------------------------------------------
 
-def test_semua_sakelar_tampil_sekali_di_satu_tabel_dan_dikelompokkan(transfer, admin):
+def test_semua_sakelar_tampil_sekali_di_tabel_per_area(transfer, admin):
+    """S2: satu tabel per area (7 area) menggantikan satu tabel panjang."""
     kode, isi, _t = minta_admin(transfer, SAKELAR, admin)
     assert kode == 200
     utama = _utama(isi)
     tabel = utama.split('id="sakelar"', 1)[1]
-    assert tabel.count("<table") == 1 and 'class="admin-tabel admin-tabel-kartu"' in tabel
+    import admin_sakelar_pages as _sak
+    assert tabel.count("<table") == len(_sak.AREA) and 'class="admin-tabel admin-tabel-kartu"' in tabel
     # Sakelar fitur Pengaturan layanan + sakelar Pengaturan les, masing-masing tepat sekali.
     for nama in fs.NAMA_SAKELAR:
         assert utama.count('id="s-%s"' % nama.lower()) == 1, nama
@@ -84,8 +86,8 @@ def test_semua_sakelar_tampil_sekali_di_satu_tabel_dan_dikelompokkan(transfer, a
         assert utama.count('id="s-les-%s"' % kunci) == 1, kunci
     # Judul area muncul sekali, berurutan.
     for _id, judul, _anggota in __import__("admin_sakelar_pages").AREA:
-        assert tabel.count(">%s<span" % html.escape(judul)) == 1, judul
-    assert 'aria-label="Sakelar fitur per area"' in utama
+        assert tabel.count(">%s</h2>" % html.escape(judul)) == 1, judul
+    assert 'aria-label="Sakelar %s"' % html.escape(_sak.AREA[0][1]) in utama
     # Kesiapan layanan tampil di atas tabel.
     assert utama.index('id="kesiapan"') < utama.index('id="sakelar"')
     assert "Kesiapan layanan" in utama and "Cadangan" in utama

@@ -77,8 +77,9 @@ def test_sakelar_mati_antrean_detail_pratinjau_dan_putusan_admin_tetap_terbuka(k
     _, oid = menunggu
     monkeypatch.delenv("PAKET_BELAJAR")
     assert not paket_belajar_gate.aktif()
+    # S2: rute daftar kelompok tetap terbuka walau sakelar mati (antrean bukti kini di Kotak masuk).
     kode, isi, _ = minta_admin(kidup, DAFTAR, admin)
-    assert kode == 200 and oid in isi
+    assert kode == 200 and "Kelompok Mini" in isi
     assert minta_admin(kidup, "%s?order=%s" % (DETAIL, oid), admin)[0] == 200
     kode, _, tajuk = minta_admin(kidup, "%s?id=%d" % (BUKTI, bukti_terakhir(oid)), admin)
     assert kode == 200 and tajuk["Content-Type"] == "image/jpeg"
@@ -105,21 +106,29 @@ def test_menu_admin_memuat_butir_kelompok_mini(kidup):
 
 # --- antrean, detail, pratinjau --------------------------------------------------------------------
 
-def test_antrean_memuat_nama_anak_paket_nominal_persis_dan_tautan_tanpa_akun(kidup, menunggu, admin):
+def test_antrean_tidak_lagi_di_daftar_kelompok_tetapi_di_kotak_masuk(kidup, menunggu, admin):
+    """S2: antrean bukti Paket Belajar dipindah ke Kotak masuk; rute daftar tidak lagi memuat order."""
     murid, oid = menunggu
     isi = minta_admin(kidup, DAFTAR, admin)[1]
-    assert "Mini Class" in isi and 'href="%s?order=%s"' % (DETAIL, oid) in isi
+    assert "Menunggu verifikasi" not in isi and '?order=%s"' % oid not in isi
+    kotak = minta_admin(kidup, "/admin/pesanan", admin)[1]
+    assert oid in kotak
+    # Renderer antrean tetap membawa nama anak, nominal persis, dan tautan detail tanpa akun orang tua.
+    import kelas_admin_pages as ui
+    import paket_belajar_katalog as katalog
     unik = order_terakhir()["kode_unik"]
-    assert 'Rp300.<mark class="admin-digit-unik">%03d</mark>' % unik in isi
-    assert "Anak Alfa (#%d)" % murid.siswa_id in isi
-    assert "murid-a" not in isi and str(murid.id_akun) not in isi
-
-
-def test_antrean_kosong_pesan_jujur(kidup, admin):
-    assert "Tidak ada bukti paket belajar yang menunggu" in minta_admin(kidup, DAFTAR, admin)[1]
+    item = katalog.ItemAntrean(oid, murid.siswa_id, "mini", 300000 + unik, AWAL)
+    fragmen = ui.halaman_antrean([item], nama_anak={murid.siswa_id: "Anak Alfa"})
+    assert 'href="%s?order=%s"' % (DETAIL, oid) in fragmen
+    assert 'Rp300.<mark class="admin-digit-unik">%03d</mark>' % unik in fragmen
+    assert "Anak Alfa (#%d)" % murid.siswa_id in fragmen
+    assert "murid-a" not in fragmen and str(murid.id_akun) not in fragmen
+    assert "Tidak ada bukti paket belajar yang menunggu" in ui.halaman_antrean([])
 
 
 def test_antrean_terlama_dulu(kidup, admin, jam):
+    """Urutan antrean (bukti terlama dulu) tetap ada di pembacanya, `kelas_store.antrean`."""
+    import kelas_store
     a = buat_murid(kidup, "murid-a", "Anak A")
     b = buat_murid(kidup, "murid-b", "Anak B")
     buat(kidup, a)
@@ -129,8 +138,9 @@ def test_antrean_terlama_dulu(kidup, admin, jam):
     jam.maju_jam(1)
     unggah(kidup, a, PNG)
     oid = {r["siswa_id"]: r["id"] for r in baca_admin("SELECT id,siswa_id FROM kelas_order")}
-    isi = minta_admin(kidup, DAFTAR, admin)[1]
-    assert isi.index(oid[b.siswa_id]) < isi.index(oid[a.siswa_id])
+    with kelas_store.buka(admin_http._path_admin()) as kon:
+        urutan = [i.order_id for i in kelas_store.antrean(kon)]
+    assert urutan.index(oid[b.siswa_id]) < urutan.index(oid[a.siswa_id])
 
 
 def test_detail_dua_form_token_dan_pratinjau_tanpa_form_keluarga(kidup, menunggu, admin):
@@ -376,7 +386,11 @@ def test_antrean_dan_detail_nama_anak_di_escape_tanpa_akun_atau_kontak(kidup, ad
     murid = buat_murid(kidup, "murid-x", "<script>alert(1)</script>")
     oid = buat_dan_unggah(kidup, murid, "mini", JPEG)
     aman = "&lt;script&gt;alert(1)&lt;/script&gt; (#%d)" % murid.siswa_id
-    antrean = minta_admin(kidup, DAFTAR, admin)[1]
+    # S2: renderer antrean tetap harus meng-escape nama anak walau tidak lagi dipasang di /admin/kelas.
+    import kelas_admin_pages as ui
+    import paket_belajar_katalog as katalog
+    antrean = ui.halaman_antrean([katalog.ItemAntrean(oid, murid.siswa_id, "mini", 300000, AWAL)],
+                                 nama_anak={murid.siswa_id: "<script>alert(1)</script>"})
     assert "<script>alert(1)</script>" not in antrean and aman in antrean
     detail = minta_admin(kidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
     assert "<script>alert(1)</script>" not in detail and aman in detail

@@ -320,22 +320,66 @@ def _form_kelas(data: B.DetailGuru, token) -> str:
     )
 
 
+def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool,
+                     lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
+    """Kartu "Perlu perhatian" Ringkasan: hanya peringatan yang datanya SUDAH dibaca ringkasan ini.
+
+    Butir: belum masuk lembaga (form masukkan ke lembaga yang sudah ada tetap di sini), jadwal tetap belum
+    diisi, dan pemakaian turun. Tanpa butir, kartu tidak dirender sama sekali.
+    """
+    butir = []
+    if data.baris.lembaga is None:
+        isi = "<p>%s</p>" % e(COPY_BELUM_LEMBAGA)
+        if boleh_aksi:
+            isi += _form_lembaga(data, lembaga)
+        butir.append((B.COPY_TANPA_LEMBAGA, isi))
+    if data.jadwal_tersedia and not data.jadwal and not data.jadwal_menunggu:
+        butir.append(("Jadwal tetap belum diisi",
+                      '<p>Belum ada jam tetap, jadi tawaran kelas pengganti tidak bisa memakai jadwal ini. '
+                      '<a class="admin-tautan" href="%s">Atur ketersediaan guru</a>.</p>' % e(RUTE_KETERSEDIAAN)))
+    if data.baris.sinyal == heat.SINYAL_TURUN:
+        butir.append(("Pemakaian turun",
+                      '<p>Pemakaian delapan minggu terakhir lebih rendah dari periode sebelumnya. '
+                      '<a class="admin-tautan" href="%s">Lihat ringkasan pemakaian</a>.</p>' % e(RUTE_PEMAKAIAN)))
+    if not butir:
+        return ""
+    item = "".join(
+        '<div class="admin-catatan-baris">%s%s</div>' % (_chip(judul, "perhatian"), isi)
+        for judul, isi in butir
+    )
+    return '<section class="admin-kartu admin-catatan"><h2>Perlu perhatian</h2>%s</section>' % item
+
+
+def _tindakan_akun(guru: G.GuruRingkas) -> str:
+    """Kartu "Tindakan" tanpa Reset sandi/Keluarkan perangkat yang sudah ada di kepala halaman.
+
+    Dua aksi itu hanya dirender sekali (aksi kepala, tautan yang sama ke halaman tinjau); butir lain
+    (hapus login, tambah ke lembaga, lihat anak, nonaktifkan) tetap di sini supaya tidak ada aksi yang hilang.
+    """
+    hapus = (
+        '<p class="admin-meta">%s</p>' % e(lama.COPY_TAHAN_HAPUS % (
+            "pemilik" if guru.peran_lembaga == G.PERAN_KOORDINATOR else "anggota", guru.lembaga))
+        if guru.lembaga else
+        '<a class="admin-tautan admin-bahaya" href="%s">Tinjau penghapusan login</a>' % e(
+            lama.alamat_tinjau("account_login_delete", guru.id_akun)))
+    lembaga = "" if guru.lembaga else '<a class="admin-tautan" href="%s">Tambah ke lembaga</a>' % e(RUTE_LEMBAGA)
+    siswa = ('<a class="admin-tautan" href="/admin?section=keluarga&amp;id=%s">Lihat anak</a>' % e(guru.id_akun)
+             if guru.jumlah_siswa else "")
+    return (
+        '<section class="admin-kartu"><h2>Tindakan</h2><p class="admin-aksi-baca">%s%s%s</p>'
+        '<p class="admin-meta">Setiap tindakan meminta sandi admin dan tercatat di Riwayat admin.</p></section>'
+        % (hapus, lembaga, siswa))
+
+
 def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_token,
                lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
     baris = data.baris
-    peringatan = ""
-    if baris.lembaga is None and boleh_aksi:
-        peringatan = (
-            '<section class="admin-kartu admin-catatan"><h2>Belum masuk lembaga</h2><p>%s</p>%s</section>'
-            % (e(COPY_BELUM_LEMBAGA), _form_lembaga(data, lembaga))
-        )
-    elif baris.lembaga is None:
-        peringatan = ('<section class="admin-kartu admin-catatan"><h2>Belum masuk lembaga</h2><p>%s</p></section>'
-                      % e(COPY_BELUM_LEMBAGA))
-    jadwal = data.jadwal or B.COPY_TANPA_JADWAL
+    peringatan = _perlu_perhatian(data, boleh_aksi=boleh_aksi, lembaga=lembaga)
     stat = '<div class="admin-grid-stat">%s</div>' % "".join((
         _stat("Anak dipegang", "%d" % data.total_anak, "penempatan dan milik sendiri"),
-        _stat("Jadwal tetap", jadwal, "menunggu putusan" if data.jadwal_menunggu else "berlaku"),
+        _stat("Jadwal tetap", data.jadwal or B.COPY_TANPA_JADWAL,
+              ("menunggu putusan" if data.jadwal_menunggu else "berlaku") if data.jadwal
+              else "belum diatur"),
         _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
     ))
     kontak = (
@@ -350,7 +394,7 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
     return (
         peringatan + stat
         + _kartu("Kontak & ruang kelas", kontak + _form_ruang(data, ruang_token))
-        + (lama._tautan_aksi(data.guru) if boleh_aksi and not baris.nonaktif else "")
+        + (_tindakan_akun(data.guru) if boleh_aksi and not baris.nonaktif else "")
         + lama._tautan_jurnal(data.guru)
     )
 
@@ -524,7 +568,8 @@ def aksi_kepala(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
 
 def ringkas_kepala(data: B.DetailGuru) -> str:
     """Subjudul kepala detail: lembaga, kelas, dan aktivitas terakhir (teks biasa)."""
-    bagian = [data.baris.lembaga or B.COPY_TANPA_LEMBAGA, "kelas " + _kelas(data.baris.kelas)]
+    bagian = [data.baris.lembaga or B.COPY_TANPA_LEMBAGA,
+              "kelas " + _kelas(data.baris.kelas) if data.baris.kelas else "semua kelas"]
     if data.baris.nonaktif:
         bagian.append("nonaktif")
     return " \u00b7 ".join(bagian)

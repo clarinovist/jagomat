@@ -73,11 +73,13 @@ def _buka(*, tulis: bool = False):
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, *, section: str = SECTION_VERIFIKASI,
-           judul: Optional[str] = ui.JUDUL, subjudul: Optional[str] = ui.SUBJUDUL) -> None:
+           judul: Optional[str] = ui.JUDUL, subjudul: Optional[str] = ui.SUBJUDUL,
+           aksi_header: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, section, isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
+        aksi_header=aksi_header,
     ), kode, skrip=True)
 
 
@@ -93,10 +95,11 @@ def _token_form(penangan, principal, kode_aksi: str, isi: dict):
 # --- antrean dan detail -----------------------------------------------------------------------
 
 def _get_antrean(penangan, principal) -> None:
-    """Daftar kelompok Mini dulu (dengan chip filter GET), lalu antrean bukti yang menunggu verifikasi.
+    """Halaman daftar kelompok Mini (chip filter GET) dengan tombol buat di kepala halaman.
 
-    Peserta paket aktif sudah pindah ke Penempatan & peserta; antrean bukti dipertahankan karena rute ini juga
-    tujuan PRG Setujui/Tolak (`?hasil=`) dan Kotak masuk menautkan detail verifikasinya.
+    Antrean bukti Paket Belajar TIDAK lagi dirender di sini: isinya sudah tampil di Kotak masuk
+    (`admin_pembayaran_semua` membaca ledger kelas). Rute ini tetap tujuan PRG Setujui/Tolak, jadi banner
+    `?hasil=` tetap dirender.
     """
     try:
         kueri = h._query(penangan, diizinkan={"hasil", "mini"})
@@ -126,17 +129,18 @@ def _get_antrean(penangan, principal) -> None:
     except _GALAT_BACA:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503, section=SECTION_DAFTAR,
                       judul=None, subjudul=None)
-    nama_anak = bayar_semua.nama_anak(frozenset(i.siswa_id for i in daftar if i.siswa_id is not None))
     # Satu baris jumlah pengajuan Private menunggu (dengan tautan ke Jadwal Private) tetap ada di sini.
     isi = ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
+    aksi_header = ""
     if kelompok is not None and token_jadwal is not None:
         try:
             guru = jadwal_http.guru_map()
         except (OSError, ValueError):
             guru = {}
+        aksi_header = jadwal_ui.aksi_kepala(token_jadwal, guru)
         isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu)
-    isi += ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, ""), nama_anak=nama_anak)
-    _kirim(penangan, principal, isi, section=SECTION_DAFTAR, judul=None, subjudul=None)
+    _kirim(penangan, principal, jadwal_ui.umpan_hasil(PESAN_HASIL.get(hasil, "")) + isi,
+           section=SECTION_DAFTAR, judul=None, subjudul=None, aksi_header=aksi_header)
 
 
 def _order_query(penangan):

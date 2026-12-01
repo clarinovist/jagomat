@@ -75,9 +75,10 @@ def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
         assert jargon not in isi
 
 
-def test_satu_tabel_memuat_semua_sakelar_sekali_dan_berkelompok_per_area():
+def test_satu_tabel_per_area_memuat_semua_sakelar_sekali():
+    """S2: satu tabel per area (bukan satu tabel panjang) supaya halaman lebih pendek dan mudah dipindai."""
     isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
-    assert isi.count("<table") == 1 and isi.count("<tbody>") == 1
+    assert isi.count("<table") == len(ui.AREA) and isi.count("<tbody>") == len(ui.AREA)
     assert tuple(nama for _i, _j, daftar in ui.AREA for nama in daftar) == ui.URUTAN
     assert len(set(ui.URUTAN)) == len(ui.URUTAN) == len(fs.NAMA_SAKELAR) + len(ui.KUNCI_LES)
     for id_area, judul, _anggota in ui.AREA:

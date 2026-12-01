@@ -201,15 +201,6 @@ def _kartu_dukungan(r,form_dukungan):
                 support.sla_respons_hari,support.sla_status_hari,ubah,support.revisi)
 
 
-def _stepper(tahap):
-    kartu=''
-    for nomor,kode in enumerate(TAHAP_PEMBAYARAN,1):
-        aktif=kode==tahap
-        kartu+=('<li%s class="admin-tahap%s"><span class="admin-meta">Langkah %d%s</span><strong>%s</strong>'
-                '<span class="admin-tahap-hint">%s</span></li>')%(' aria-current="step"' if aktif else '',' admin-tahap-aktif' if aktif else '',nomor,' · saat ini' if aktif else '',e(LABEL_TAHAP[kode]),e(DAMPAK_TAHAP[kode]))
-    return '<ol class="admin-stepper" aria-label="Status pembayaran QRIS">%s</ol>'%kartu
-
-
 def _syarat_qris(kesiapan):
     siap=sum(1 for k,_ in PRASYARAT_QRIS if kesiapan.get(k))
     baris=''.join(_baris_status(label,'Siap' if kesiapan.get(k) else 'Belum siap',not kesiapan.get(k)) for k,label in PRASYARAT_QRIS)
@@ -230,37 +221,16 @@ def _kartu_pembayaran(r,form_pembayaran):
     kesiapan=r.get('pembayaran_kesiapan',{})
     ubah=lipat_aksi('Ubah status QRIS…','admin-tombol',form_pembayaran) if form_pembayaran else ''
     teknis=('<details class="admin-detail-teknis"><summary>Detail teknis</summary><p class="admin-meta">Tahap internal: %s · revisi %d.</p></details>'%(e(tahap),cfg['revisi'])) if cfg else ''
+    # Stepper empat tahap dibuang (S2); tahap saat ini tetap terbaca sebagai badge di kepala kartu ini.
     return ('<section class="admin-kartu admin-kartu-fitur" id="pembayaran"><div class="admin-fitur-kepala"><h3>Pembayaran QRIS (Midtrans)</h3>%s</div>'
-            '<p>%s</p>%s%s%s%s<p class="admin-meta">%s</p></section>')%(
+            '<p>%s</p>%s%s%s<p class="admin-meta">%s</p></section>')%(
                 _kepala_qris(tahap),e(DAMPAK_TAHAP.get(tahap,'Status pembayaran QRIS tidak tersedia.')),
-                _stepper(tahap),_syarat_qris(kesiapan),ubah,teknis,e(COPY_ATURAN_QRIS))
-
-
-def _item_ringkasan(label,badge,href):
-    return '<li class="admin-ringkasan-item"><a class="admin-tautan-teks" href="#%s">%s</a>%s</li>'%(href,e(label),badge)
-
-
-def _ringkasan_aktif(sakelar,cfg,pendaftaran_dibuka,ada_pendaftaran):
-    """Ringkasan "Yang aktif sekarang": satu baris per layanan dengan penanda Aktif/Mati, bahasa awam."""
-    tahap=cfg['tahap'] if cfg else None
-    status={nama:(label,aktif) for nama,label,aktif in sakelar.status} if isinstance(sakelar,sak.BagianSakelar) else {}
-    def baris_sakelar(nama):
-        label,aktif=status[nama]
-        return _item_ringkasan(label,sak.badge_status(aktif),sak.id_kartu(nama))
-    baris=[]
-    if sak.FUNNEL in status: baris.append(baris_sakelar(sak.FUNNEL))
-    baris.append(_item_ringkasan('Pembayaran QRIS (Midtrans)',_kepala_qris(tahap),'pembayaran'))
-    if sak.TRANSFER in status: baris.append(baris_sakelar(sak.TRANSFER))
-    if ada_pendaftaran:
-        badge='<span class="admin-badge admin-status-besar">Tidak bisa dibaca</span>' if pendaftaran_dibuka is None else sak.badge_status(pendaftaran_dibuka,teks_aktif='Dibuka',teks_mati='Ditutup')
-        baris.append(_item_ringkasan('Pendaftaran mandiri',badge,'pendaftaran'))
-    baris+=[baris_sakelar(n) for n in status if n not in (sak.FUNNEL,sak.TRANSFER)]
-    return '<section class="admin-kartu admin-ringkasan" id="ringkasan"><h2>Yang aktif sekarang</h2><ul class="admin-ringkasan-daftar">%s</ul></section>'%''.join(baris)
+                _syarat_qris(kesiapan),ubah,teknis,e(COPY_ATURAN_QRIS))
 
 
 def _navigasi_bagian(ada_sakelar,pendaftaran=False):
     """Tautan lompat ke bagian; butir yang tidak tampil tidak ditautkan."""
-    tautan=[('kesiapan','Kesiapan layanan'),('ringkasan','Yang aktif sekarang')]
+    tautan=[('kesiapan','Kesiapan layanan')]
     tautan+=[('sakelar','Sakelar per area')] if ada_sakelar else []
     tautan+=[('pembayaran','Pembayaran QRIS'),('rekening','Rekening transfer')]
     tautan+=[('pendaftaran','Pendaftaran mandiri')] if pendaftaran else []
@@ -268,33 +238,24 @@ def _navigasi_bagian(ada_sakelar,pendaftaran=False):
     return '<nav class="admin-navigasi-bagian" aria-label="Bagian pengaturan layanan"><span>Lompat ke</span>'+''.join('<a href="#%s">%s</a>'%(sid,label) for sid,label in tautan)+'</nav>'
 
 
-def _checklist(r,sakelar,status_rekening):
-    """Langkah buka transfer hanya dari data server; tanpa status sakelar tidak ditampilkan."""
-    status={nama:aktif for nama,_l,aktif in sakelar.status}
-    if sak.TRANSFER not in status:
-        return ''
-    cfg=r.get('pembayaran_config')
-    return sak.checklist_transfer(rekening=status_rekening,
-        qris_tutup=None if not cfg else cfg['tahap'] in TAHAP_QRIS_TUTUP,
-        transfer_aktif=status.get(sak.TRANSFER,False))
-
 
 def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',rekening='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None):
-    """Halaman Sakelar fitur. Urutan: Kesiapan layanan (status + langkah buka transfer), Yang aktif sekarang,
-    satu tabel semua sakelar per area, Pembayaran QRIS, rekening, Pendaftaran mandiri, Dukungan pengguna.
+    """Halaman Sakelar fitur. Urutan: Kesiapan layanan, satu tabel per area, Pembayaran QRIS, rekening,
+    Pendaftaran mandiri, Dukungan pengguna.
 
-    `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` dan `rekening` sudah dirender modul pemiliknya
-    (kartu ringkas; form ubah tetap di rutenya). `status_rekening` = keadaan rekening untuk checklist transfer."""
+    S2 membuang tiga blok lama supaya halaman jauh lebih pendek: "Yang aktif sekarang" (duplikat tabel),
+    langkah buka transfer (hanya tautan rujukan), dan stepper tahap QRIS (tahap saat ini tetap terbaca di
+    kepala kartu QRIS). `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` dan `rekening` sudah
+    dirender modul pemiliknya. `status_rekening`/`pendaftaran_dibuka` tetap diterima pemanggil lama walau
+    tidak lagi dipakai render."""
     status='<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>'%e(feedback) if feedback else ''
     bagian=sakelar if isinstance(sakelar,sak.BagianSakelar) else None
     umpan=bagian.umpan_balik if bagian else ''
     catatan=bagian.catatan if bagian else ''
     teknis=bagian.catatan_teknis if bagian else ''
     tabel=(bagian.galat_les+bagian.tabel) if bagian else sakelar
-    checklist=_checklist(r,bagian,status_rekening) if bagian else ''
     navigasi=_navigasi_bagian(bool(bagian),bool(pendaftaran))
-    return (umpan+status+_kartu_kesiapan(r)+checklist
-            +_ringkasan_aktif(sakelar,r.get('pembayaran_config'),pendaftaran_dibuka,bool(pendaftaran))
+    return (umpan+status+_kartu_kesiapan(r)
             +navigasi+catatan+tabel+teknis
             +_kartu_pembayaran(r,form_pembayaran)+rekening+hg.tautan_pengaturan()
             +pendaftaran+_kartu_dukungan(r,form_dukungan))
