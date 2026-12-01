@@ -23,6 +23,8 @@ JUDUL_CATATAN = "Catatan les terakhir"
 LABEL_LANJUT = "Lanjut ke paket berikutnya"
 LABEL_GANTI_MINI = "Ganti ke Mini Class dengan admin"
 LABEL_JEDA = "Jeda atau berhenti dulu dengan admin"
+LABEL_GANTI_GURU = "Minta ganti guru"
+PESAN_GANTI_GURU = "Halo Admin Jagomat, saya ingin minta ganti guru untuk anak dengan kode murid %s."
 COPY_PILIHAN = "Pilihan lain"
 COPY_LUNAS = "Lunas"
 COPY_BERLANGSUNG = "Sedang berlangsung"
@@ -99,6 +101,20 @@ def _tautan_pindah(href: str, paket_kode: str) -> str:
             f'rel="noopener noreferrer">{_e(LABEL_PINDAH[paket_kode])} →</a></p>')
 
 
+def href_wa_ganti_guru(nomor_url: str, kode_murid) -> str:
+    """Tautan WhatsApp admin "Minta ganti guru" (keputusan Pemilik 1 Des 2026). Memakai KODE MURID, bukan nama anak."""
+    if not nomor_url or not kode_murid:
+        return ""
+    return f"{nomor_url}?text={urllib.parse.quote(PESAN_GANTI_GURU % kode_murid, safe='')}"
+
+
+def _tautan_ganti_guru(href: str) -> str:
+    if not href:
+        return ""
+    return (f'<p><a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(href)}" target="_blank" '
+            f'rel="noopener noreferrer">{_e(LABEL_GANTI_GURU)} →</a></p>')
+
+
 def _ringkasan_terlewat(item: dict) -> str:
     ringkas = item["ringkasan"]
     if ringkas is None:
@@ -132,7 +148,8 @@ def _titik_sesi(selesai: int, total: int) -> str:
     return f'<div class="ortu-titik-sesi-st" aria-hidden="true">{segmen}</div>'
 
 
-def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pindah: str = "") -> str:
+def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pindah: str = "",
+                wa_ganti_guru: str = "") -> str:
     isi = [f'<div class="ortu-kepala-k-st"><h2>Paket {_e(les.paket_nama)}</h2>{C.lencana(COPY_LUNAS, "hijau")}</div>',
            _titik_sesi(les.sesi_selesai, les.total)]
     baris = [f"<p>{_e(les.sesi_selesai)} dari {_e(les.total)} sesi selesai</p>"]
@@ -143,6 +160,7 @@ def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pi
         isi.append(f"<p>Kelompok {_e(les.kelompok)}</p>")
     isi.append(_terlewat(les.terlewat, nama_anak))
     isi.append(_tautan_pindah(wa_pindah, les.paket_kode))
+    isi.append(_tautan_ganti_guru(wa_ganti_guru))
     if pilihan_lain:
         isi.append(_pilihan_lain(les.paket_kode))
     return _kartu("ortu-paket-les", "".join(isi))
@@ -205,11 +223,13 @@ def kartu_catatan(catatan: dict, nama_anak: str) -> str:
     return _kartu("ortu-catatan-les", "".join(isi))
 
 
-def _bagian_paket(les: baca.Les, nama_anak: str, pilihan_lain: bool, selesai=None, wa_pindah: str = "") -> str:
+def _bagian_paket(les: baca.Les, nama_anak: str, pilihan_lain: bool, selesai=None, wa_pindah: str = "",
+                  wa_ganti_guru: str = "") -> str:
     if les.selesai:
         return kartu_selesai(les, nama_anak, pilihan_lain=pilihan_lain, selesai=selesai)
     berikutnya = kartu_les_berikutnya(les) if les.berikutnya else ""
-    return berikutnya + kartu_paket(les, pilihan_lain=pilihan_lain, nama_anak=nama_anak, wa_pindah=wa_pindah)
+    return berikutnya + kartu_paket(les, pilihan_lain=pilihan_lain, nama_anak=nama_anak, wa_pindah=wa_pindah,
+                                    wa_ganti_guru=wa_ganti_guru)
 
 
 def blok(les, catatan, nama_anak: str, *, pilihan_lain: bool, selesai=None, nomor_wa: str = "",
@@ -219,6 +239,7 @@ def blok(les, catatan, nama_anak: str, *, pilihan_lain: bool, selesai=None, nomo
     `nomor_wa` = URL wa.me dukungan (`support_settings`), `kode_murid` = kode anak; keduanya untuk tombol pindah.
     """
     wa = "" if les is None else href_wa_pindah(nomor_wa, kode_murid, les.paket_kode)
-    bagian_les = "" if les is None else _bagian_paket(les, nama_anak, pilihan_lain, selesai, wa)
+    wa_ganti = "" if les is None else href_wa_ganti_guru(nomor_wa, kode_murid)
+    bagian_les = "" if les is None else _bagian_paket(les, nama_anak, pilihan_lain, selesai, wa, wa_ganti)
     bagian_catatan = "" if catatan is None else kartu_catatan(catatan, nama_anak)
     return bagian_les + bagian_catatan

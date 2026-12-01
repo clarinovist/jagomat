@@ -45,8 +45,10 @@ NAMA_B = "Dina Sintetis"
 UNTUK_AYAH_BUNDA = "Untuk Ayah/Bunda"
 KALIMAT_ORTU = "Halaman ini untuk Ayah/Bunda. Nomor WhatsApp untuk tagihan hanya bisa diubah lewat tim Jagomat."
 # Daftar khusus halaman orang tua (terpisah dari KATA_TERLARANG halaman anak cek).
+# `wa.me` TIDAK terlarang di sini sejak GANTI-GURU-1 (1 Des 2026): halaman orang tua boleh memuat tautan WhatsApp admin
+# "Minta ganti guru"; nomor orang tua sendiri tetap diuji tidak pernah dirender (`test_kontak_wa_tidak_pernah_dirender`).
 KATA_TERLARANG_ORTU = (
-    "kunci", "malrule", "diagnos", "kode_final", "kode_usulan", "pembahasan", "jawaban benar", "tel:", "wa.me",
+    "kunci", "malrule", "diagnos", "kode_final", "kode_usulan", "pembahasan", "jawaban benar", "tel:",
 )
 
 

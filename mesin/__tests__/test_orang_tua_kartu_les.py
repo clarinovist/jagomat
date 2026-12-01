@@ -288,6 +288,24 @@ def test_blok_tanpa_data_kosong_dan_tanpa_form_button_input():
     assert html and "<form" not in html and "<button" not in html and "<input" not in html
 
 
+def test_tautan_minta_ganti_guru_wa_memakai_kode_murid_tanpa_nama():
+    nomor = "https://wa.me/6281234567890"
+    href = kartu.href_wa_ganti_guru(nomor, "JM-K7P-4QX")
+    assert href.startswith(nomor + "?text=") and "JM-K7P-4QX" in href
+    html = kartu.kartu_paket(_les_mini(), pilihan_lain=False, wa_ganti_guru=href)
+    assert "Minta ganti guru" in html and 'rel="noopener noreferrer"' in html
+    assert "Raka" not in href and "Sintetis" not in href
+
+
+def test_tautan_minta_ganti_guru_hilang_tanpa_nomor_atau_kode():
+    assert kartu.href_wa_ganti_guru("", "JM-K7P-4QX") == ""
+    assert kartu.href_wa_ganti_guru("https://wa.me/6281234567890", None) == ""
+    assert "Minta ganti guru" not in kartu.kartu_paket(_les_mini(), pilihan_lain=False)
+    html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa="https://wa.me/6281234567890",
+                      kode_murid="JM-K7P-4QX")
+    assert "Minta ganti guru" in html
+
+
 def test_pilihan_lain_hanya_untuk_akun_dan_mini_tanpa_ganti_ke_mini():
     tanpa_akun = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=False)
     assert "/murid/paket/ganti" not in tanpa_akun
