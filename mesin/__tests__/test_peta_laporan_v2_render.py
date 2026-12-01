@@ -246,7 +246,7 @@ def _csp_untuk(isi: bytes, **kwargs) -> str:
 def _halaman_orang_tua(peta: dict) -> bytes:
     data = DataOrangTua("Anak Sintetis", {"status": "belum_mulai"}, None, pesanan_pages.STATUS_SUDAH_DIBAYAR,
                         peta=peta, nominal_bayar=49000)
-    return orang_tua_pages.halaman_isi(data, False)
+    return orang_tua_pages.halaman_peta(data)
 
 
 def _csp_lewat_rute_orang_tua(isi: bytes) -> str:

@@ -20,6 +20,8 @@ COPY_KELAS_KECIL_JUDUL = "Kelas private atau Mini Class"
 COPY_KELAS_KECIL_POTONGAN = "Potongan %s setelah beli Peta Kemampuan"
 COPY_KELAS_KECIL_TOMBOL = "Lihat kelas"
 COPY_GURU_JUDUL = "Belajar dengan guru"
+COPY_KELAS_AKTIF_ALIS = "Kelas sedang diikuti"
+COPY_PAKET_AKTIF_LENCANA = "Paket aktif"
 COPY_POTONGAN_AKTIF = "Potongan %s sudah aktif"
 COPY_HARGA_TERMASUK = "Harga sudah termasuk potongan %s. Belajar online."
 COPY_DESKRIPSI = {"private": "1 guru untuk %s saja", "mini": "Kelas kecil, maksimal %d anak"}
@@ -95,10 +97,17 @@ def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan:
 
 
 def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[Mapping], potongan: Optional[int],
-                       rupiah, href: str, teks_tombol: str) -> str:
+                       rupiah, href: str, teks_tombol: str, paket_aktif: Optional[Mapping] = None) -> str:
     """Setelah lunas: kartu navy utama. `opsi`: {kode, nama, harga, menit_teks}; `potongan` None = tidak aktif."""
     anak = nama_anak or "anak"
     awal = '<p>Guru mulai dari %s, sesuai Peta Kemampuan %s.</p>' % (_e(urutan[0]), _e(anak)) if urutan else ""
+    if paket_aktif is not None:
+        lencana = '<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_PAKET_AKTIF_LENCANA)
+        rincian = '<span>%s</span>' % _e(paket_aktif["rincian"]) if paket_aktif.get("rincian") else ""
+        ringkas = '<div class="ortu-opsi-kelas-st"><b>Paket %s</b>%s</div>' % (_e(paket_aktif["nama"]), rincian)
+        return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
+                '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s</section>'
+                % (_e(COPY_KELAS_AKTIF_ALIS), _e(COPY_GURU_JUDUL), awal, lencana, ringkas, _jalur(3)))
     chip = ('<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_POTONGAN_AKTIF % rupiah(potongan))
             if potongan else "")
     baris = "".join(_opsi(o["nama"], COPY_DESKRIPSI["private"] % anak if o["kode"] == "private"

@@ -248,3 +248,29 @@ def test_alur_guru_lama_tidak_berubah_saat_sakelar_anak_hidup(server, gerbang_hi
         token = share_links.buat(kon, sesi_id)
     kode, isi, _ = kirim(server, "/mulai/" + token)
     assert kode == 200 and "Anak Guru Lama" in isi
+
+
+@pytest.mark.parametrize("kelas", [1, 2, 3, 4, 5, 6])
+def test_kartu_html_jumlah_soal_mengikuti_blueprint_per_kelas(monkeypatch, kelas):
+    import cek_murid
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
+    assert "20 soal pilihan ganda" in cek_murid.kartu_html(cek_murid.BELUM, kelas)
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "0")
+    assert "15 soal pilihan ganda" in cek_murid.kartu_html(cek_murid.BELUM, kelas)
+
+
+@pytest.mark.parametrize("kelas", [None, 7])
+def test_kartu_html_tanpa_blueprint_tetap_lima_belas_soal(monkeypatch, kelas):
+    import cek_murid
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
+    assert "15 soal pilihan ganda" in cek_murid.kartu_html(cek_murid.BELUM, kelas)
+
+
+def test_beranda_anak_kelas_blueprint_tampil_20_soal_saat_aktif(server, gerbang_hidup, monkeypatch):
+    anak = Anak(server, "raka-bp4", kelas="4")
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "1")
+    kode, isi_aktif, _ = anak.get("/murid")
+    assert kode == 200 and "20 soal pilihan ganda" in isi_aktif and "15 soal pilihan ganda" not in isi_aktif
+    monkeypatch.setenv("OSN_CEK_BLUEPRINT", "0")
+    kode, isi_mati, _ = anak.get("/murid")
+    assert kode == 200 and "15 soal pilihan ganda" in isi_mati and "20 soal pilihan ganda" not in isi_mati

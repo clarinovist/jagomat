@@ -52,6 +52,6 @@ def halaman_terdaftar(nama_anak: str, paket: k.PaketBelajar, *, guru: Optional[s
     judul = COPY_SUDAH % nama_anak if nama_anak else COPY_SUDAH_CADANGAN
     kartu = _kartu(f"<h2>{_e(judul)}</h2>{_p(COPY_LUNAS % paket.nama)}{_baris_guru(guru)}"
                    f"{_baris_sesi(sesi_pertama)}")
-    tautan = (f'<p><a class="ceria-tombol" href="{RUTE_ORANG_TUA}">{_e(COPY_TOMBOL_ORTU)}</a></p>'
+    tautan = (f'<p><a class="ceria-tombol by-tombol" href="{RUTE_ORANG_TUA}">{_e(COPY_TOMBOL_ORTU)}</a></p>'
               f'<p><a href="{halaman.RUTE_KALENDER}">{_e(COPY_KALENDER)}</a></p>')
     return halaman.bungkus_alur(langkah.penanda_langkah(langkah.TERDAFTAR) + kartu + tautan)

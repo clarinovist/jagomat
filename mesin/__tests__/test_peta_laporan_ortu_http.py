@@ -24,6 +24,7 @@ from test_orang_tua_http import (  # noqa: F401  (dunia = fixture bersama)
 )
 import admin_store
 
+RUTE_PETA = "/murid/orang-tua/peta"
 GURU = "guru-rahasia-sintetis"
 CATATAN_A = "Catatan sintetis untuk anak A: makin lancar berhitung."
 CATATAN_B = "CATATAN KHUSUS ANAK B"
@@ -66,10 +67,16 @@ def _halaman(dunia, nama="raka-m", sandi=SANDI_A):
     return isi, header
 
 
+def _halaman_peta(dunia, nama="raka-m", sandi=SANDI_A):
+    kode, isi, header = _req(dunia.server, RUTE_PETA, cookie=_login(dunia.server, nama, sandi))
+    assert kode == 200
+    return isi, header
+
+
 def test_terbit_dan_lunas_menampilkan_blok_lengkap(dunia):
     _lunas(dunia)
     _peta(dunia, dunia.a)
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     blok = BLOK.search(isi).group(0)
     assert "Peta Kemampuan lengkap" in blok and "Ditinjau Guru Jagomat" in blok and CATATAN_A in blok
     assert len(re.findall(r"<meter\b", blok)) == 2 and "Catatan dari Guru" in blok
@@ -77,14 +84,20 @@ def test_terbit_dan_lunas_menampilkan_blok_lengkap(dunia):
 
 
 def test_urutan_blok_cek_pesanan_peta_laporan(dunia):
-    # Perbaikan 24 Nov 2026 memindahkan kartu pesanan Peta ke atas Peta/laporan; urutan ini yang dijaga.
+    # Laporan Peta lengkap dipindah ke /murid/orang-tua/peta; halaman orang tua tetap memuat hasil cek -> pesanan -> laporan Guru.
     _lunas(dunia)
     _seed_cek(dunia, dunia.a, dunia.akun_a.id_akun, 72, "Cukup baik", ["Pecahan"], ["Pengukuran"])
     _peta(dunia, dunia.a)
     _seed_laporan(dunia, dunia.a, "Catatan laporan Guru lama, sintetis.")
     isi, _ = _halaman(dunia)
-    posisi = [isi.index(f'id="{x}"') for x in ("ortu-hasil-cek", "ortu-pesanan", "ortu-peta", "ortu-laporan")]
-    assert posisi == sorted(posisi) and isi.count('id="ortu-peta"') == 1
+    posisi = [isi.index(f'id="{x}"') for x in ("ortu-hasil-cek", "ortu-pesanan", "ortu-laporan")]
+    assert posisi == sorted(posisi)
+    assert 'id="ortu-peta"' not in isi and CATATAN_A not in isi
+    assert f'href="{RUTE_PETA}">Buka laporan lengkap' in isi
+    assert f'href="{RUTE_PETA}">Buka laporan Peta Kemampuan' in isi
+    isi_peta, _ = _halaman_peta(dunia)
+    assert isi_peta.count('id="ortu-peta"') == 1
+    assert f'href="{RUTE}"' in isi_peta and "Halaman Ayah/Bunda" in isi_peta
 
 
 def test_lunas_tanpa_laporan_guru_tidak_menampilkan_kartu_kosong(dunia):
@@ -98,7 +111,7 @@ def test_lunas_tanpa_laporan_guru_tidak_menampilkan_kartu_kosong(dunia):
 def test_draf_tidak_tampil_walau_lunas(dunia):
     _lunas(dunia)
     _peta(dunia, dunia.a, terbit=False)
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     assert 'id="ortu-peta"' not in isi and CATATAN_A not in isi
 
 
@@ -106,13 +119,13 @@ def test_terbit_tetapi_belum_bayar_tidak_tampil(dunia):
     _siapkan_pesanan(dunia)
     _buat_order(dunia, dunia.a, dunia.akun_a.id_akun, bayar=False)
     _peta(dunia, dunia.a)
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     assert 'id="ortu-peta"' not in isi and CATATAN_A not in isi
 
 
 def test_terbit_tanpa_order_atau_penyimpanan_pesanan_belum_siap_tidak_tampil(dunia):
     _peta(dunia, dunia.a)
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     assert 'id="ortu-peta"' not in isi and CATATAN_A not in isi
 
 
@@ -124,14 +137,14 @@ def test_terbit_tetapi_direfund_tidak_tampil(dunia):
         hasil = pesanan_admin.catat_refund(kon, order_id, operasi(90), "admin-sintetis", "lainnya", now)
     assert hasil["status"] == pesanan_dasar.STATUS_DIREFUND
     _peta(dunia, dunia.a)
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     assert 'id="ortu-peta"' not in isi and CATATAN_A not in isi
 
 
 def test_order_milik_akun_lain_tidak_membuka_peta(dunia):
     _lunas(dunia, akun=dunia.akun_b.id_akun)
     _peta(dunia, dunia.a)
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     assert 'id="ortu-peta"' not in isi
 
 
@@ -140,8 +153,8 @@ def test_anak_keluarga_lain_tidak_pernah_muncul(dunia):
     _lunas_kedua(dunia)
     _peta(dunia, dunia.a)
     _peta(dunia, dunia.b, CATATAN_B, isi=ISI_B)
-    isi_a, _ = _halaman(dunia)
-    isi_b, _ = _halaman(dunia, "dina-m", SANDI_B)
+    isi_a, _ = _halaman_peta(dunia)
+    isi_b, _ = _halaman_peta(dunia, "dina-m", SANDI_B)
     assert CATATAN_A in isi_a and "Pengukuran" in isi_a
     for bocor in (CATATAN_B, "Geometri Anak B", NAMA_B, 'value="1"'):
         assert bocor not in isi_a, bocor
@@ -153,11 +166,11 @@ def test_anak_keluarga_lain_tidak_pernah_muncul(dunia):
 def test_tirai_pin_tertutup_menyembunyikan_blok_dan_terbuka_atau_tanpa_pin_sama(dunia):
     _lunas(dunia)
     _peta(dunia, dunia.a)
-    tanpa_pin = BLOK.search(_halaman(dunia)[0]).group(0)
+    tanpa_pin = BLOK.search(_halaman_peta(dunia)[0]).group(0)
     _pasang_pin(dunia, dunia.a, PIN_A)
-    tertutup = _req(dunia.server, RUTE, cookie=_login(dunia.server, "raka-m", SANDI_A))[1]
+    tertutup = _req(dunia.server, RUTE_PETA, cookie=_login(dunia.server, "raka-m", SANDI_A))[1]
     assert 'id="ortu-peta"' not in tertutup and CATATAN_A not in tertutup and 'id="ortu-pin-masuk"' in tertutup
-    terbuka = _req(dunia.server, RUTE, cookie=_buka_tirai(dunia))[1]
+    terbuka = _req(dunia.server, RUTE_PETA, cookie=_buka_tirai(dunia))[1]
     assert BLOK.search(terbuka).group(0) == tanpa_pin
 
 
@@ -169,15 +182,15 @@ def test_tirai_tertutup_tidak_membaca_peta(dunia, monkeypatch):
     def terlarang(*a, **k):
         raise AssertionError("peta dibaca saat tirai tertutup")
     monkeypatch.setattr(store, "terbit_terakhir", terlarang)
-    kode, isi, _ = _req(dunia.server, RUTE, cookie=_login(dunia.server, "raka-m", SANDI_A))
+    kode, isi, _ = _req(dunia.server, RUTE_PETA, cookie=_login(dunia.server, "raka-m", SANDI_A))
     assert kode == 200 and CATATAN_A not in isi
 
 
 def test_tanpa_skrip_baru_dan_hash_csp_tidak_berubah(dunia):
     _lunas(dunia)
-    sebelum = _halaman(dunia)[1]["Content-Security-Policy"]
+    sebelum = _halaman_peta(dunia)[1]["Content-Security-Policy"]
     _peta(dunia, dunia.a)
-    isi, header = _halaman(dunia)
+    isi, header = _halaman_peta(dunia)
     assert re.findall(r"<script[^>]*>(.*?)</script>", isi, flags=re.S) == [teacher_style.SKRIP_MATA_SANDI]
     assert "<script" not in BLOK.search(isi).group(0).lower()
     hash_skrip = base64.b64encode(hashlib.sha256(teacher_style.SKRIP_MATA_SANDI.encode()).digest()).decode()
@@ -189,7 +202,7 @@ def test_tanpa_kata_terlarang_nama_guru_dan_kontak_pada_halaman_dengan_peta(duni
     _lunas(dunia)
     _seed_cek(dunia, dunia.a, dunia.akun_a.id_akun, 72, "Cukup baik", ["Pecahan"], ["Pengukuran"])
     _peta(dunia, dunia.a)
-    badan = _tanpa_gaya(_halaman(dunia)[0]).lower()
+    badan = _tanpa_gaya(_halaman_peta(dunia)[0]).lower()
     assert 'id="ortu-peta"' in badan
     for kata in KATA_TERLARANG_ORTU + ("peringkat", "persentil", GURU):
         assert kata not in badan, kata
@@ -198,7 +211,7 @@ def test_tanpa_kata_terlarang_nama_guru_dan_kontak_pada_halaman_dengan_peta(duni
 def test_catatan_html_dan_skrip_tampil_ter_escape_di_halaman(dunia):
     _lunas(dunia)
     _peta(dunia, dunia.a, '<script>alert(1)</script><b onclick="x">tebal</b>')
-    isi, _ = _halaman(dunia)
+    isi, _ = _halaman_peta(dunia)
     assert "<script>alert(1)" not in isi and '<b onclick' not in isi
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in BLOK.search(isi).group(0)
     assert len(re.findall(r"<script", isi)) == 1
@@ -212,8 +225,8 @@ def test_isi_rusak_menyembunyikan_blok_tanpa_500_dan_log_tanpa_data(dunia, caplo
         kon.execute("DROP TRIGGER peta_laporan_isi_tetap")
         kon.execute("UPDATE peta_laporan SET isi = '{rusak' WHERE siswa_id = ?", (dunia.a,))
     with caplog.at_level(logging.WARNING):
-        kode, isi, _ = _req(dunia.server, RUTE, cookie=_login(dunia.server, "raka-m", SANDI_A))
-    assert kode == 200 and 'id="ortu-peta"' not in isi and 'id="ortu-hasil-cek"' in isi
+        kode, isi, _ = _req(dunia.server, RUTE_PETA, cookie=_login(dunia.server, "raka-m", SANDI_A))
+    assert kode == 200 and 'id="ortu-peta"' not in isi and "Laporan Peta Kemampuan belum tersedia." in isi
     assert CATATAN_A not in caplog.text
 
 
@@ -221,5 +234,34 @@ def test_tabel_peta_hilang_halaman_tetap_200_tanpa_blok(dunia):
     _lunas(dunia)
     with dunia.server.buka() as kon:
         kon.execute("DROP TABLE peta_laporan")
-    kode, isi, _ = _req(dunia.server, RUTE, cookie=_login(dunia.server, "raka-m", SANDI_A))
+    kode, isi, _ = _req(dunia.server, RUTE_PETA, cookie=_login(dunia.server, "raka-m", SANDI_A))
     assert kode == 200 and 'id="ortu-peta"' not in isi
+
+
+def test_halaman_peta_sakelar_mati_identik_rute_tak_dikenal(dunia, monkeypatch):
+    cookie = _login(dunia.server, "raka-m", SANDI_A)
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "0")
+    kode, isi, _ = _req(dunia.server, RUTE_PETA, cookie=cookie)
+    kode_asing, isi_asing, _ = _req(dunia.server, "/murid/tidak-ada", cookie=cookie)
+    assert (kode, isi) == (kode_asing, isi_asing)
+
+
+def test_halaman_peta_anonim_303_ke_masuk(dunia):
+    kode, _, header = _req(dunia.server, RUTE_PETA)
+    assert kode == 303 and header["Location"].startswith("/masuk")
+
+
+def test_halaman_peta_siswa_dari_query_diabaikan(dunia):
+    _lunas(dunia)
+    _lunas_kedua(dunia)
+    _peta(dunia, dunia.a)
+    _peta(dunia, dunia.b, CATATAN_B, isi=ISI_B)
+    kode, isi, _ = _req(dunia.server, f"{RUTE_PETA}?siswa_id={dunia.b}", cookie=_login(dunia.server, "raka-m", SANDI_A))
+    assert kode == 200 and CATATAN_A in isi and CATATAN_B not in isi
+
+
+def test_halaman_peta_tanpa_laporan_tampil_pesan_belum_tersedia_dan_tautan_kembali(dunia):
+    isi, _ = _halaman_peta(dunia)
+    assert 'id="ortu-peta"' not in isi
+    assert "Laporan Peta Kemampuan belum tersedia." in isi
+    assert f'href="{RUTE}">Kembali ke Halaman Ayah/Bunda</a>' in isi

@@ -22,7 +22,7 @@ P = "test_peta_laporan_ortu_pages.py::"
 D = "test_peta_laporan_ortu_data.py::"
 H = "test_peta_laporan_ortu_http.py::"
 HALAMAN, DATA, STORE = "mesin/peta_laporan_ortu_pages.py", "mesin/orang_tua_data.py", "mesin/peta_laporan_store.py"
-ORTU = "mesin/orang_tua_pages.py"
+ORTU, ORTU_HTTP = "mesin/orang_tua_pages.py", "mesin/orang_tua_http.py"
 _SQL_TERBIT = 'WHERE siswa_id = ? AND diterbitkan IS NOT NULL",'
 _SELECT = '"SELECT isi, catatan, diterbitkan FROM peta_laporan ' + _SQL_TERBIT
 _KEMBALI = 'return {"isi": isi, "catatan": baris[1], "diterbitkan": baris[2]}'
@@ -70,12 +70,15 @@ KASUS = (
     ("M7-kepemilikan-anak-lain",
      ((DATA, "return peta_laporan_store.terbit_terakhir(kon, siswa_id)", "return peta_laporan_store.terbit_terakhir(kon, siswa_id + 1)"),),
      (D + "test_laporan_anak_lain_tidak_pernah_terbaca", H + "test_anak_keluarga_lain_tidak_pernah_muncul")),
-    ("M8-urutan-blok-dipindah",
-     ((ORTU, " + peta_laporan_ortu_pages.blok_peta(data.peta)\n        + _blok_harian", "\n        + _blok_harian"),
-      (ORTU, "+ _blok_pin(ada_pin, pin_terbuka)", "+ peta_laporan_ortu_pages.blok_peta(data.peta) + _blok_pin(ada_pin, pin_terbuka)")),
+    ("M8-tirai-peta-dimatikan",
+     ((ORTU_HTTP, "    if pin_store.ada_pin(kon, ctx.siswa_id) and not ctx.terbuka():", "    if False:"),),
+     (H + "test_tirai_pin_tertutup_menyembunyikan_blok_dan_terbuka_atau_tanpa_pin_sama",
+      H + "test_tirai_tertutup_tidak_membaca_peta")),
+    ("M8b-blok-peta-bocor-ke-ortu",
+     ((ORTU_HTTP, "sertakan_peta=baca_saja", "sertakan_peta=True"),),
      (H + "test_urutan_blok_cek_pesanan_peta_laporan",)),
     ("M9-blok-tidak-dirender",
-     ((ORTU, "peta_laporan_ortu_pages.blok_peta(data.peta)", '""'),),
+     ((ORTU, "+ _kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)", '+ ""'),),
      (H + "test_terbit_dan_lunas_menampilkan_blok_lengkap",)),
 )
 

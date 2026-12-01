@@ -473,6 +473,8 @@ def test_hore_varian_akun_punya_tautan_beranda_dan_kalimat_orang_tua(cek):
     assert 'href="/murid">Kembali ke beranda</a>' in isi
     # Butir QA #12: tombol Tanya Ayah/Bunda langsung ke halaman orang tua (form PIN bila anak punya PIN).
     assert 'href="/murid/orang-tua">Tanya Ayah/Bunda</a>' in isi
+    assert 'class="serah"' not in isi
+    assert "Ayah/Bunda membuka hasilnya lewat Halaman Ayah/Bunda." not in isi
     assert "Tunjukkan layar ini" not in isi and "/masuk" not in isi
 
 

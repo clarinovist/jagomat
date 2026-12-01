@@ -83,6 +83,7 @@ _PROBE_GET = {
     "/murid": "/murid",
     "/pembayaran": "/pembayaran?produk=tidak-dikenal",
     "/murid/orang-tua": "/murid/orang-tua",
+    "/murid/orang-tua/peta": "/murid/orang-tua/peta",
     "/murid/pesanan": "/murid/pesanan",
     "/murid/langganan": "/murid/langganan",
     "/murid/latihan-harian": "/murid/latihan-harian",
@@ -297,12 +298,14 @@ def test_tabel_akses_punya_probe():
     assert get["/murid"] == "murid" and get["/admin"] == "admin"
     # F3 halaman orang tua: exact, murid, tepat sesudah /murid (sebelum palang sandi guru `/sesi/`).
     assert get["/murid/orang-tua"] == "murid" and urutan.index("/murid/orang-tua") == urutan.index("/murid") + 1
+    assert get["/murid/orang-tua/peta"] == "murid" and "/murid/orang-tua/peta" not in post
+    assert urutan.index("/murid/orang-tua/peta") == urutan.index("/murid/orang-tua") + 1
     for rute in ("/murid/orang-tua/pin", "/murid/orang-tua/pin/atur", "/murid/orang-tua/pin/hapus",
                  "/murid/orang-tua/kode", "/murid/orang-tua/tautan"):
         assert post[rute] == "murid" and rute not in get
     # F2c: pesanan dari akun anak; tepat setelah /murid (sebelum palang sandi), POST di bawah prefix /murid/.
     assert get["/murid/pesanan"] == post["/murid/pesanan"] == "murid"
-    assert urutan.index("/murid/pesanan") == urutan.index("/murid/orang-tua") + 1
+    assert urutan.index("/murid/pesanan") == urutan.index("/murid/orang-tua/peta") + 1
     # Rute pilihan terlambat (uang kembali) sudah dihapus: tidak ada entri tabel tersendiri.
     assert "/murid/pesanan/pilih" not in get and "/murid/pesanan/pilih" not in post
     # F5: langganan Latihan Harian dari akun anak; tepat setelah /murid/pesanan, GET exact dan POST di bawahnya.

@@ -67,8 +67,12 @@ def test_render_meng_escape_nama_dan_guru():
 
 
 def test_render_tautan_halaman_orang_tua_dan_kalender():
+    import design_tokens as T
     isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None).decode()
-    assert 'href="/murid/orang-tua"' in isi and 'href="/murid/paket/kalender.ics"' in isi
+    assert 'class="ceria-tombol by-tombol" href="/murid/orang-tua"' in isi
+    assert 'href="/murid/paket/kalender.ics"' in isi
+    assert f".lg-isi a.by-tombol {{" in isi
+    assert f"color: {T.TEKS_PUTIH};" in isi
 
 
 # --- HTTP: arahkan bila belum terdaftar ------------------------------------------------------------

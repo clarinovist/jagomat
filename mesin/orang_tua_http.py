@@ -45,6 +45,7 @@ from support_pages import halaman_pesan_murid
 
 _log = logging.getLogger(__name__)
 RUTE_POST = (halaman.RUTE_PIN, halaman.RUTE_ATUR, halaman.RUTE_HAPUS)
+RUTE_PETA = halaman.RUTE_PETA
 RUANG_LAJU = "pin-orang-tua"
 BATAS_FORM = 1024
 BATAS_KOLOM_FORM = 8
@@ -148,7 +149,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                pilihan_lain=not baca_saja,
                                perkembangan=_perkembangan(kon, ctx, baca_saja),
                                riwayat=_riwayat_bayar(kon, ctx, data),
-                               nomor_wa=_nomor_wa() if les is not None else "")
+                               nomor_wa=_nomor_wa() if les is not None else "",
+                               sertakan_peta=baca_saja)
 
 
 def laporan_lengkap_aktif() -> bool:
@@ -294,6 +296,24 @@ def tangani_get(penangan, kon, siswa_id: int) -> bool:
         return False
     ctx = _konteks(penangan, principal, siswa_id)
     _tampilkan(penangan, kon, ctx, kabar=_kode_kabar(penangan.path))
+    return True
+
+
+def _tampilkan_peta(penangan, kon, ctx: _Konteks) -> None:
+    """Form PIN bila anak punya PIN dan tirai tertutup (tanpa membaca peta); selain itu halaman laporan Peta."""
+    if pin_store.ada_pin(kon, ctx.siswa_id) and not ctx.terbuka():
+        _kirim(penangan, halaman.halaman_pin())
+        return
+    data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id)
+    _kirim(penangan, halaman.halaman_peta(data))
+
+
+def tangani_get_peta(penangan, kon, siswa_id: int) -> bool:
+    """GET `/murid/orang-tua/peta` untuk murid yang sudah sah dan terhubung; False bila gerbang mati."""
+    principal = penangan._principal() if tersedia() else None
+    if principal is None:
+        return False
+    _tampilkan_peta(penangan, kon, _konteks(penangan, principal, siswa_id))
     return True
 
 

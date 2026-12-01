@@ -84,6 +84,8 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
     import orang_tua_http
     if jalur == orang_tua_http.RUTE and orang_tua_http.tangani_get(penangan, kon, siswa_id):
         return
+    if jalur == orang_tua_http.RUTE_PETA and orang_tua_http.tangani_get_peta(penangan, kon, siswa_id):
+        return
 
     if jalur == "/murid":
         sesi_selesai = None

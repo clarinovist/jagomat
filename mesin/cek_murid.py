@@ -23,7 +23,7 @@ import cek_gratis
 import daftar_anak_gate
 import daftar_anak_store
 import funnel_flag
-from cek_gratis_skor import JUMLAH_SOAL, VERSI_NOTICE, periksa_id_akun
+from cek_gratis_skor import JUMLAH_SOAL, VERSI_NOTICE, jumlah_soal_untuk_kelas, periksa_id_akun
 
 RUTE_MULAI = "/murid/cek/mulai"
 BELUM = "belum"
@@ -93,13 +93,17 @@ def status(kon, id_akun, siswa_id) -> Optional[str]:
     return BERJALAN
 
 
-def kartu_html(keadaan: Optional[str]) -> str:
+def kartu_html(keadaan: Optional[str], kelas: Optional[int] = None) -> str:
     """Kartu beranda; kosong bila cek sudah selesai atau kartu tidak berlaku. Tanpa tautan, skrip, atau skor."""
     if keadaan not in (BELUM, BERJALAN):
         return ""
     lanjut = keadaan == BERJALAN
     label = "Lanjutkan cek kemampuan" if lanjut else "Mulai cek kemampuan"
-    teks = "Lanjutkan dari soal yang tadi, ya." if lanjut else f"{JUMLAH_SOAL} soal pilihan ganda. Santai saja, jawab sebisamu."
+    if lanjut:
+        teks = "Lanjutkan dari soal yang tadi, ya."
+    else:
+        jumlah = jumlah_soal_untuk_kelas(kelas)
+        teks = f"{jumlah} soal pilihan ganda. Santai saja, jawab sebisamu."
     return (
         f'{PENANDA_AWAL}<section class="murid-latihan-lain-st" aria-labelledby="judul-cek-murid" '
         'style="margin-block-end: 1rem">'
@@ -129,4 +133,4 @@ def untuk_beranda(kon, id_akun, siswa_id):
         return "", SEMBUNYI_KOSONG
     sesi = kon.execute("SELECT sesi_id FROM cek_gratis WHERE siswa_id = ?", (siswa_id,)).fetchone()
     sembunyi = SEMBUNYI_KOSONG if sesi is None or sesi["sesi_id"] is None else frozenset({sesi["sesi_id"]})
-    return kartu_html(keadaan), sembunyi
+    return kartu_html(keadaan, cek_gratis._kelas_siswa(kon, siswa_id)), sembunyi

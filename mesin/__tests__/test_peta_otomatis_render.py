@@ -147,10 +147,18 @@ def test_halaman_belum_bayar_tetap_menampilkan_kartu_kosong_laporan_guru_lama():
 
 
 def test_halaman_laporan_sistem_bagian_peta_dan_pesanan_bebas_guru():
-    halaman_html = _halaman_dengan(peta=_peta_sistem(), purna=None)
-    for id_bagian in ("ortu-peta", "ortu-pesanan"):
-        bagian = _bagian(halaman_html, id_bagian)
-        assert bagian, id_bagian
-        assert "Guru" not in bagian and "48 jam" not in bagian, id_bagian
-    assert "Laporan Peta Kemampuan sudah tersedia di halaman ini." in _bagian(halaman_html, "ortu-pesanan")
-    assert CATATAN_SISTEM_UJI not in halaman_html
+    peta = _peta_sistem()
+    halaman_html = _halaman_dengan(peta=peta, purna=None)
+    assert 'id="ortu-peta"' not in halaman_html
+    pesanan = _bagian(halaman_html, "ortu-pesanan")
+    assert pesanan and "Guru" not in pesanan and "48 jam" not in pesanan
+    assert "Lunas · laporan terbit" in pesanan and 'href="/murid/orang-tua/peta"' in pesanan
+    tanpa_fokus = _bagian(_halaman_dengan(peta={**peta, "isi": {**peta["isi"], "perlu_dilatih": []}}, purna=None),
+                          "ortu-pesanan")
+    assert "Laporan Peta Kemampuan sudah tersedia." in tanpa_fokus
+    data = DataOrangTua("Anak Sintetis", {"status": "belum_mulai"}, None, pesanan_pages.STATUS_SUDAH_DIBAYAR,
+                        peta=peta)
+    peta_html = halaman.halaman_peta(data).decode("utf-8")
+    bagian_peta = _bagian(peta_html, "ortu-peta")
+    assert bagian_peta and "Guru" not in bagian_peta and "48 jam" not in bagian_peta
+    assert CATATAN_SISTEM_UJI not in halaman_html and CATATAN_SISTEM_UJI not in peta_html

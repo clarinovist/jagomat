@@ -101,15 +101,15 @@ def test_status_tanpa_bayar_lagi_tetap_kartu_status_tanpa_tawaran_beli():
 
 # --- Setelah lunas: A2 ------------------------------------------------------------------------
 
-def test_lunas_terbit_menampilkan_chip_dan_jangkar_ke_blok_peta():
+def test_lunas_terbit_menampilkan_chip_dan_tautan_ke_halaman_peta():
     html = _lunas(terbit=True)
     assert "Lunas · laporan terbit" in html
-    assert 'href="#ortu-peta">Buka laporan lengkap' in html
+    assert 'href="/murid/orang-tua/peta">Buka laporan lengkap' in html
 
 
-def test_lunas_belum_terbit_tanpa_chip_dan_tanpa_jangkar_ke_peta():
+def test_lunas_belum_terbit_tanpa_chip_dan_tanpa_tautan_ke_peta():
     html = _lunas(purna_=KEADAAN_AKTIF, terbit=False)
-    assert "Lunas · laporan terbit" not in html and "#ortu-peta" not in html
+    assert "Lunas · laporan terbit" not in html and "/murid/orang-tua/peta" not in html and "#ortu-peta" not in html
     assert "Pembayaran diterima. Laporan sedang disiapkan." in html
 
 
@@ -272,3 +272,44 @@ def test_lunas_menyebut_fokus_dari_peta_dan_guru_mulai_dari_materi_pertama():
     assert "Guru mulai dari Bilangan dasar, sesuai Peta Kemampuan Raka." in html
     assert "1 guru untuk Raka saja" in html and "Kelas kecil, maksimal 5 anak" in html
     assert "Harga sudah termasuk potongan Rp49.000. Belajar online." in html
+
+
+def test_lunas_dengan_paket_aktif_mencentang_tahap_tiga_dan_ringkasan_kelas():
+    peta = {"isi": {"perlu_dilatih": ["Bilangan dasar"]}}
+    paket = {"nama": "Mini Class", "rincian": "3 dari 8 sesi selesai · Selasa & Kamis, 16.00 · Kelompok Alfa"}
+    html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000, nama_anak="Raka", peta=peta,
+                  paket_aktif=paket)
+    assert html.count('class="ortu-jalur-selesai"') == 3 and "ortu-jalur-nanti" not in html
+    assert "Paket aktif" in html and "Paket Mini Class" in html
+    assert "3 dari 8 sesi selesai · Selasa &amp; Kamis, 16.00 · Kelompok Alfa" in html
+    assert "Daftar kelas" not in html and f'href="{RUTE_PAKET}"' not in html
+    assert rupiah(640000) not in html and rupiah(300000) not in html and "<s>" not in html
+
+
+def test_halaman_isi_meneruskan_paket_aktif_dari_les_masa_atau_tagihan():
+    import kelas_masa as km
+    from orang_tua_kartu_les_baca import Les
+
+    data = DataOrangTua("Raka", {"status": "belum_mulai"}, None, pesanan_pages.STATUS_SUDAH_DIBAYAR,
+                        purna=KEADAAN_AKTIF, nominal_bayar=49000)
+    les = Les("mini", "Mini Class", "online", 2, 8, "Senin & Rabu, 15.00", "Kelompok <X>", None)
+    html_les = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA, les=les).decode()
+    assert html_les.count('class="ortu-jalur-selesai"') == 3
+    assert "Paket Mini Class" in html_les and "Kelompok &lt;X&gt;" in html_les
+    assert "Daftar kelas" not in html_les
+
+    masa_aktif = (km.MasaPaket("private", "Private", "2026-12-30T17:00:00", 10, km.STATUS_AKTIF),)
+    html_masa = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA, masa_paket=masa_aktif).decode()
+    assert html_masa.count('class="ortu-jalur-selesai"') == 3 and "Paket Private" in html_masa
+    assert "Aktif sampai " in html_masa and "Daftar kelas" not in html_masa
+
+    masa_habis = (km.MasaPaket("private", "Private", "2026-11-01T17:00:00", 0, km.STATUS_HABIS),)
+    html_habis = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA, masa_paket=masa_habis).decode()
+    assert html_habis.count('class="ortu-jalur-selesai"') == 2 and "Daftar kelas" in html_habis
+
+    tagihan_aktif = (km.KartuTagihan("mini", "Mini Class", 2, "aktif", "2026-12-02T10:00:00", 300_000, 300_123,
+                                     mulai="2026-12-05T00:00:00"),)
+    html_tagihan = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA,
+                                       tagihan_paket=tagihan_aktif).decode()
+    assert html_tagihan.count('class="ortu-jalur-selesai"') == 3 and "Paket Mini Class" in html_tagihan
+    assert "Aktif mulai " in html_tagihan and "Daftar kelas" not in html_tagihan
