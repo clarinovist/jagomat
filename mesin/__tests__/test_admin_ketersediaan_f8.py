@@ -51,6 +51,16 @@ def admin(siap):
     return login_admin(siap)
 
 
+def test_css_baris_grid_dirapatkan_tanpa_mengecilkan_checkbox():
+    """F13: satu baris grid ±38 px (dulu ±78 px); checkbox tetap 24 px agar nyaman disentuh."""
+    from admin_style import GAYA_ADMIN
+    assert (".admin-kartu .admin-grid-ketersediaan label.admin-grid-sel { min-height: 1.75rem; padding: 0;"
+            in GAYA_ADMIN)
+    assert ".admin-grid-sel input { width: 1.5rem; height: 1.5rem;" in GAYA_ADMIN
+    # 1.5rem = 24 px dan 1.75rem = 28 px pada akar 16 px: baris = 28 + padding sel 8 + garis 2 = 38 px.
+    assert (1.5 * 16, 1.75 * 16) == (24, 28)
+
+
 def _guru() -> str:
     return auth.cari_akun("guru-b")["id_akun"]
 

@@ -7,6 +7,7 @@ belum bisa dikirim, halaman Templat pesan baru (form identik, pratinjau, menu me
 """
 from __future__ import annotations
 
+import html
 import os
 import re
 import sqlite3
@@ -126,6 +127,11 @@ def _nama_field(form: str) -> set:
     return set(re.findall(r'name="([^"]+)"', form))
 
 
+def _href(jalur: str) -> str:
+    """Atribut href seperti yang dirender (``&`` menjadi ``&amp;``)."""
+    return 'href="%s"' % html.escape(jalur, quote=True)
+
+
 # --- Jadwal Private: daftar dulu, form di balik details -----------------------------------------
 
 def test_urutan_daftar_dulu_dan_form_aksi_tetap_identik(siap, admin):
@@ -202,17 +208,33 @@ def test_baris_wa_tanpa_tautan_atau_nomor_sebab_dan_tombol_nonaktif(siap, admin,
 
     tanpa_tautan = _baris_tabel(isi, "Anak Tanpa Tautan")
     assert wa_http.COPY_TANPA_TAUTAN in tanpa_tautan
-    assert 'href="%s"' % wa_http.RUTE_DAFTAR_ANAK in tanpa_tautan
+    assert _href(wa_http.alamat_perbaikan({"siswa_id": 1})) in tanpa_tautan
     assert "Tandai terkirim</button>" in tanpa_tautan and " disabled>" in tanpa_tautan
     assert "Buka WhatsApp" not in tanpa_tautan
 
     tanpa_nomor = _baris_tabel(isi, "Anak Tanpa Nomor")
     assert wa_http.COPY_TANPA_WA in tanpa_nomor
-    assert 'href="%s"' % wa_http.RUTE_DAFTAR_ANAK in tanpa_nomor
+    assert _href(wa_http.alamat_perbaikan({"siswa_id": 1})) in tanpa_nomor
     assert "Tandai terkirim</button>" in tanpa_nomor and " disabled>" in tanpa_nomor
 
     assert "18 Des 2026, 08.00 WIB" in isi
     assert "2026-12-18T01:00:00" not in isi
+
+
+def test_tautan_perbaikan_menuju_detail_anak_tab_orang_tua_atau_daftar(siap, admin, monkeypatch):
+    """F13: baris tanpa tautan orang tua menaut ke detail anak tab Orang tua; tanpa siswa_id ke daftar anak."""
+    _siapkan_antrean(monkeypatch, [
+        _item("catatan:2", "catatan", "Anak Berid", tautan=None, teks=None),
+        {"kunci": "catatan:3", "momen": "catatan", "siswa_id": None, "akun": None,
+         "waktu": "2026-12-18T01:00:00", "nama": "Anak Tanpa Id", "wa": WA, "url": None, "teks": None,
+         "tautan_wa": None},
+    ])
+    kode, isi, _ = minta_admin(siap, RUTE_WA, admin)
+    assert kode == 200
+    berid = _baris_tabel(isi, "Anak Berid")
+    assert 'href="/admin?section=siswa&amp;id=1&amp;tab=orang_tua"' in berid
+    tanpa_id = _baris_tabel(isi, "Anak Tanpa Id")
+    assert _href(wa_http.RUTE_DAFTAR_ANAK) in tanpa_id
 
 
 def test_pesan_wa_tidak_lagi_memuat_form_templat_dan_menautkan_halaman_baru(siap, admin, monkeypatch):

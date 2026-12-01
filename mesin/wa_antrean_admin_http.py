@@ -79,8 +79,19 @@ def _tanggal(nilai) -> str:
     return admin_pola.tanggal_wib(str(nilai) + "Z") if nilai else "—"
 
 
+def alamat_perbaikan(item: dict) -> str:
+    """Tautan perbaikan: detail anak tab Orang tua bila `siswa_id` ada, selain itu daftar anak.
+
+    Tab Orang tua (F4) memuat nomor WA dan tombol putar tautan, jadi admin bisa memperbaiki tepat di sana.
+    """
+    siswa_id = item.get("siswa_id")
+    if type(siswa_id) is int and siswa_id > 0:
+        return "%s&id=%d&tab=orang_tua" % (RUTE_DAFTAR_ANAK, siswa_id)
+    return RUTE_DAFTAR_ANAK
+
+
 def _sebab(item: dict) -> str:
-    """Sebab baris belum bisa dikirim + tautan perbaikan (daftar anak; tab Orang tua F4 belum ada di worktree)."""
+    """Sebab baris belum bisa dikirim + tautan perbaikan ke detail anak (tab Orang tua) atau daftar anak."""
     sebab = []
     if item["wa"] is None:
         sebab.append(COPY_TANPA_WA)
@@ -89,7 +100,7 @@ def _sebab(item: dict) -> str:
     if not sebab:
         return ""
     return ('<p class="admin-meta">%s</p><a class="admin-tautan" href="%s">%s</a>'
-            % (_e(" ".join(sebab)), RUTE_DAFTAR_ANAK, _e(COPY_PERBAIKAN)))
+            % (_e(" ".join(sebab)), _e(alamat_perbaikan(item)), _e(COPY_PERBAIKAN)))
 
 
 def _form_tandai(token, aktif: bool = True) -> str:

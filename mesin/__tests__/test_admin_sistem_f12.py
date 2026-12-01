@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_pages  # noqa: E402
 import feature_switch as fs  # noqa: E402
 import pengaturan_les as pl  # noqa: E402
+import pengaturan_les_admin_http as pl_http  # noqa: E402
 import sakelar_registry  # noqa: E402
 from admin_riwayat_pages import LABEL_AKSI  # noqa: E402
 from admin_transfer_kit import TAK_ADA, login_admin, minta_admin  # noqa: E402
@@ -31,6 +32,14 @@ LAPORAN = "/admin/laporan"
 POLA_NAV = re.compile(r'<nav class="admin-nav admin-menu"[^>]*>(.*?)</nav>', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="(\w+)" value="([^"]*)"')
 AKUN_NON_ADMIN = (None, ("guru", SANDI_GURU), ("feby", SANDI_MURID))
+
+
+def test_tautan_aturan_honor_hanya_bila_modul_honor_hidup():
+    hidup = pl_http._kartu_tautan({"honor_guru_aktif": True})
+    assert 'href="/admin/honor/aturan"' in hidup and 'href="/admin/sakelar"' in hidup
+    mati = pl_http._kartu_tautan({"honor_guru_aktif": False})
+    assert 'href="/admin/honor/aturan"' not in mati and 'href="/admin/sakelar"' in mati
+    assert pl_http.COPY_HONOR_MATI in mati
 
 
 @pytest.fixture(autouse=True)
@@ -145,7 +154,9 @@ def test_aturan_les_hanya_angka_teks_tanpa_sakelar_dan_tanpa_harga(transfer, adm
     for kunci in ("nama_lencana_rajin", "nama_lencana_tepat"):
         assert 'type="text" name="%s"' % kunci in utama, kunci
     assert 'href="/admin/sakelar"' in utama and 'href="/admin/harga"' in utama
-    assert 'href="/admin/honor/aturan"' in utama
+    # F13: tautan honor hanya tampil bila modul honor hidup; saat mati halamannya 404 (tautan mati dihilangkan).
+    assert 'href="/admin/honor/aturan"' not in utama
+    assert pl.semua()["honor_guru_aktif"] is False
 
 
 # --- Riwayat: filter Jenis --------------------------------------------------------------

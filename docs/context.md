@@ -27,6 +27,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - Email transaksional E1 (25 Nov 2026, belum dipasang): `mesin/surel_resend.py` (pengirim Resend stdlib; gagal tertutup bila env `RESEND_API_KEY` kosong, `SUREL_PENGIRIM` opsional) dan `mesin/surel_tunggakan_admin.py` (CLI `--database`, ringkasan agregat tunggakan kelas ke env `SUREL_ADMIN`, DB dibuka baca-saja). E1 tanpa DB atau tabel baru; pemasangan env di server dan baris cron host adalah tindakan terpisah.
 - `scripts/`: palang repo, shard CI, build/probe/pair/deployer, katalog desain luring, ekspor token untuk alat desain, dan eksperimen sintetis. Modul `release_*_pair.py` adalah data probe; bentuknya (konstanta wajib + penanda unik) dijaga `release_pair_common.py` dan test kontrak, bukan disalin manual.
 - `docs/`: kontrak permanen; `docs/plan/` lokal/gitignored, bukan satu-satunya sumber keputusan.
+  Aturan penempatan fitur admin baru (tujuh titik sambung, grup Laporan, hak akses per grup, pohon
+  keputusan): [admin-penempatan-fitur.md](admin-penempatan-fitur.md).
 - Empat DB durable inti: belajar, Pendamping, kontrol AI, kontrol admin; auth
   `sandi.json` ikut bundle backup. Riset konsumen mempunyai DB/retensi/backup terpisah.
   Sesi/transient bukan pengganti state durable; detail inventaris di runbook.

@@ -531,7 +531,10 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-grid-ketersediaan th[scope="row"] {{ width: 3.6rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; white-space: nowrap; }}
 .admin-grid-ketersediaan thead th {{ background: {T.ADMIN_LATAR}; }}
 .admin-grid-sel {{ display: flex; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; cursor: pointer; }}
-.admin-grid-sel input {{ width: 1.3rem; height: 1.3rem; margin: 0; accent-color: {T.ADMIN_AKSEN}; }}
+/* Grid 30 menit dirapatkan (F13): label 44 px + padding kartu dulu membuat satu baris ±78 px.
+   Kini satu baris ±38 px, checkbox tetap 24 px supaya nyaman disentuh. Markup dan form tidak berubah. */
+.admin-kartu .admin-grid-ketersediaan label.admin-grid-sel {{ min-height: 1.75rem; padding: 0; background: none; border-radius: 0; }}
+.admin-grid-sel input {{ width: 1.5rem; height: 1.5rem; margin: 0; accent-color: {T.ADMIN_AKSEN}; }}
 .admin-stat h2 {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; }}
 .admin-stat > div {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; }}
 .admin-stat strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.2; font-variant-numeric: tabular-nums; }}

@@ -80,7 +80,7 @@ def _bukti_query(query) -> Optional[str]:
     if "bukti" not in query:
         return None
     nilai = query["bukti"]
-    if not nilai.isascii() or not nilai.isdigit() or len(nilai) > MAKS_DIGIT_ID or int(nilai) < 1:
+    if not (nilai.isascii() and nilai.isdigit()) or len(nilai) > MAKS_DIGIT_ID or int(nilai) < 1:
         raise ValueError("bukti tidak sah")
     return nilai
 

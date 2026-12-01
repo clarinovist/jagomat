@@ -39,6 +39,7 @@ COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis
                  "Sakelar fitur; harga diatur di Harga & rekening.")
 COPY_SAKELAR_PINDAH = "Sakelar fitur Ruang Anak, Panel Guru, dan lainnya diatur di halaman Sakelar fitur."
 COPY_HONOR = "Persentase honor guru dan tanggal bayar diatur di halaman Aturan honor guru."
+COPY_HONOR_MATI = "Modul honor sedang mati, jadi halaman Aturan honor belum bisa dibuka. Nyalakan sakelarnya di Sakelar fitur."
 # Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
 ATURAN_AREA = (
     ("ruang-anak", "Ruang Anak", ("bintang_tiga_persen", "bintang_dua_persen", "menit_buka_kelas")),
@@ -123,12 +124,17 @@ def slug(judul: str) -> str:
     return judul.lower().replace(" ", "-")
 
 
-def _kartu_tautan() -> str:
+def _kartu_tautan(atur: Mapping[str, object]) -> str:
+    """Tautan ke halaman lain; tautan honor hanya bila modul honor hidup (kalau mati halamannya 404 = tautan mati)."""
+    if atur.get("honor_guru_aktif") is True:
+        honor = ('<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>'
+                 % (_e(COPY_HONOR), RUTE_HONOR))
+    else:
+        honor = '<p class="admin-meta">%s</p>' % _e(COPY_HONOR_MATI)
     return ('<section class="admin-kartu" id="aturan-pindah"><h2>Diatur di halaman lain</h2>'
             '<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Sakelar fitur</a></p>'
-            '<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>'
-            '<p class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</p></section>'
-            % (_e(COPY_SAKELAR_PINDAH), RUTE_SAKELAR, _e(COPY_HONOR), RUTE_HONOR))
+            '%s<p class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</p></section>'
+            % (_e(COPY_SAKELAR_PINDAH), RUTE_SAKELAR, honor))
 
 
 def _kartu_harga() -> str:
@@ -147,7 +153,7 @@ def halaman(atur: Mapping[str, object], token) -> str:
         form = (f'<form method="post" action="{RUTE}" class="admin-form">{vp._hidden(token["csrf"], token["tinjauan"])}'
                 f'{tersembunyi}{area}<button class="admin-tombol" type="submit">Simpan aturan</button></form>')
     return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p></section>'
-            + form + _kartu_tautan() + _kartu_harga())
+            + form + _kartu_tautan(atur) + _kartu_harga())
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
