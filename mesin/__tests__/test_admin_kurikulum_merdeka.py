@@ -30,8 +30,8 @@ POLA_DIPAKAI = re.compile(r"Dipakai: ([^<]*)")
 
 
 def _dipakai(sel) -> str:
-    """Nilai "Dipakai" dari sel Jumlah soal (indeks 3)."""
-    return POLA_DIPAKAI.search(sel[3]).group(1)
+    """Nilai "Dipakai" dari sel Bab (indeks 0) sejak tabel diringkas jadi empat kolom (S2)."""
+    return POLA_DIPAKAI.search(sel[0]).group(1)
 BATAS_RENDER_DETIK = 2.0
 
 
@@ -59,12 +59,12 @@ def _admin(server):
 
 
 def _baris(isi: str, kelas: int, bab: int) -> list:
-    """Sel-sel baris tabel untuk (kelas, bab)."""
+    """Sel-sel baris tabel untuk (kelas, bab). Kolom S2: [Bab, Jenis soal, Status, Aksi]."""
     kartu = isi[isi.index('id="kelas-%d"' % kelas):]
     kartu = kartu[:kartu.index("</section>")]
     for baris in kartu.split("<tr>")[1:]:
         sel = POLA_SEL.findall(baris)
-        if sel and sel[0] == str(bab):
+        if sel and sel[0].startswith('<strong>%d.' % bab):
             return sel
     raise AssertionError((kelas, bab))
 
@@ -107,8 +107,8 @@ def _tabel(server, kelas: int = 1) -> str:
 def test_papan_merender_satu_kelas_per_tab_dan_kolom_lengkap(server):
     isi = _tabel(server)
     assert len(re.findall(r'<h2 id="kelas-\d">Kelas \d</h2>', isi)) == 1
-    assert 'id="kelas-1"' in isi and len(re.findall(r'<tr><td data-l="No">\d+</td>', isi)) == len(kk.KELAS[0].bab)
-    for kolom in ("No", "Materi dan sub-materi", "Soal Jagomat", "Jumlah soal", "Status", "Aksi"):
+    assert 'id="kelas-1"' in isi and len(re.findall(r'<tr><td data-l="Bab">', isi)) == len(kk.KELAS[0].bab)
+    for kolom in ("Bab", "Jenis soal", "Status", "Aksi"):
         assert isi.count('<th scope="col">%s</th>' % kolom) == 1
     assert kk.SUMBER_BAB in isi and "Bab Kurikulum Merdeka" in isi and ">40<" in isi
     assert len(re.findall(r'class="admin-chip" role="tab"', isi)) == 6
@@ -117,7 +117,7 @@ def test_papan_merender_satu_kelas_per_tab_dan_kolom_lengkap(server):
     assert "admin-tabel-kartu" in isi
     kelas3 = _tabel(server, 3)
     assert 'id="kelas-3"' in kelas3 and 'id="kelas-1"' not in kelas3
-    assert len(re.findall(r'<tr><td data-l="No">\d+</td>', kelas3)) == len(kk.KELAS[2].bab)
+    assert len(re.findall(r'<tr><td data-l="Bab">', kelas3)) == len(kk.KELAS[2].bab)
 
 
 def test_query_kelas_tak_sah_atau_asing_404(server):
@@ -130,48 +130,48 @@ def test_query_kelas_tak_sah_atau_asing_404(server):
 def test_status_dihitung_dari_level_kelas(server):
     isi = _tabel(server)
     # K1 B4 naik "ada" (22 Nov 2026) lewat kenali_bangun_awal (bentuk bergambar, adegan_awal `bentuk`).
-    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 4)[4]
+    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 4)[2]
     assert "Perlu disempurnakan" not in isi  # data nyata 40 bab "ada"
     assert "Belum ada soal" not in isi  # tak ada bab "belum" di data nyata
-    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 2)[4]
+    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 2)[2]
     # K1 B6 naik ke "ada" lewat tambah_kurang_20; K1 B7 naik lewat satuan tak baku bergambar (adegan_awal).
-    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 6)[4]
-    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 7)[4]
+    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 6)[2]
+    assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 7)[2]
 
 
 def test_status_belum_ada_soal_untuk_bab_tanpa_pelatih(server, bab_tanpa_pelatih):
     sel = _baris(_tabel(server), 1, 4)
-    assert "<strong>Belum ada soal</strong>" in sel[4] and "Pratinjau soal" not in sel[5]
+    assert "<strong>Belum ada soal</strong>" in sel[2] and "Pratinjau soal" not in sel[3]
 
 
 def test_pelatih_yang_belum_ada_di_kelas_itu_diberi_catatan(server):
     # K2 B4: pelatih lama (pola-bilangan/siklus) baru ada di kelas 3+, pelatih baru (pola_posisi) ada di
     # kelas 2 dan menaikkan bab ke "Sudah ada soal" (keputusan pemilik 21 Nov 2026); catatan kelas lain tetap tampil.
     sel = _baris(_tabel(server, 2), 2, 4)
-    assert "baru ada di kelas 3, 4, 5, 6" in sel[2] and "Matematika Awal" in sel[2]
-    assert "Sudah ada soal" in sel[4] and "Perlu disempurnakan" not in sel[4] and "Belum ada soal" not in sel[4]
+    assert "baru ada di kelas 3, 4, 5, 6" in sel[0] and "Matematika Awal" in sel[0]
+    assert "Sudah ada soal" in sel[2] and "Perlu disempurnakan" not in sel[2] and "Belum ada soal" not in sel[2]
 
 
 def test_aksi_buat_soal_hanya_bila_ada_jenis_yang_bisa_dibuat(server, bab_tanpa_pelatih, monkeypatch):
     monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "0")  # K1 bab 1: jenis lama dan baru sama-sama tertutup
     isi = _tabel(server, 3)
-    assert 'href="/admin/kurikulum/buat?kelas=3&amp;bab=1"' in _baris(isi, 3, 1)[5]
-    assert "Pratinjau soal" not in _baris(_tabel(server), 1, 4)[5]
+    assert 'href="/admin/kurikulum/buat?kelas=3&amp;bab=1"' in _baris(isi, 3, 1)[3]
+    assert "Pratinjau soal" not in _baris(_tabel(server), 1, 4)[3]
     # K1 bab 1 hanya punya jenis yang sakelarnya mati: tidak ada tautan, variasi jujur 0 + catatan.
     sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" not in sel[5] and "belum dinyalakan" in sel[3]
+    assert "Pratinjau soal" not in sel[3] and "belum dinyalakan" in sel[1]
 
 
 def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(server):
     # Sakelar matematika-awal bawaan 1: bilang_benda_awal terbuka walau bilangan-dasar masih tertutup.
     sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" in sel[5] and "<strong>Sudah ada soal</strong>" in sel[4]
+    assert "Pratinjau soal" in sel[3] and "<strong>Sudah ada soal</strong>" in sel[2]
 
 
 def test_sakelar_menyala_membuka_variasi_dan_tautan(server, monkeypatch):
     monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
     sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" in sel[5] and "belum dinyalakan" not in sel[3]
+    assert "Pratinjau soal" in sel[3] and "belum dinyalakan" not in sel[1]
 
 
 def test_sudah_dipakai_menghitung_template_dan_level_yang_tepat(server):
@@ -212,8 +212,12 @@ def _tab_aktif(isi: str) -> list:
 
 
 def test_tab_aktif_benar_di_semua_halaman(server):
+    """S2: halaman Kurikulum tidak lagi memakai bar tab lama; tautan Detail CP tetap ada di halaman itu."""
     admin = _admin(server)
-    for jalur, nama in ((RUTE, "Kurikulum Merdeka"), (RUTE_DETAIL, "Detail CP"),
+    isi = _minta(server, RUTE, cookie=admin)[1]
+    assert _tab_aktif(isi) == [] and isi.count('class="admin-tab"') == 0
+    assert 'href="%s"' % RUTE_DETAIL in isi
+    for jalur, nama in ((RUTE_DETAIL, "Detail CP"),
                         (RUTE_BUAT + "?kelas=3&bab=1", "Kurikulum Merdeka"),
                         (RUTE_EDIT_CP, "Detail CP")):
         isi = _minta(server, jalur, cookie=admin)[1]

@@ -189,10 +189,22 @@ def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
     info = sakelar_registry.info(sakelar.nama)
     akibat = ('<p class="admin-meta">Bila dimatikan: %s</p>' % e(info.akibat_mati)) if sakelar.aktif else ""
     return (
-        '<details class="admin-lipat-kecil"><summary>Kenapa?</summary>'
+        '<details class="admin-sakelar-ket"><summary>Kenapa?</summary>'
         '<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p></details>'
         % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi)
     )
+
+
+def _saklar_geser(aktif: bool, teks_aktif: str = "Hidup", teks_mati: str = "Mati") -> str:
+    """Status satu baris: badge teks ditambah gambar saklar geser CSS (dekoratif, tanpa JavaScript).
+
+    Gambar geser TIDAK bisa diklik: handler POST hanya menerima satu sakelar per kiriman dan menolak field
+    tambahan, jadi tindakan tetap tombol per baris yang meminta sandi admin. Gambar ini hanya mempercepat
+    membaca keadaan hidup/mati.
+    """
+    return ('%s <span class="admin-saklar%s" aria-hidden="true"><span class="admin-saklar-tuas"></span></span>'
+            % (badge_status(aktif, teks_aktif=teks_aktif, teks_mati=teks_mati),
+               " admin-saklar-hidup" if aktif else ""))
 
 
 def _baris_fitur(sakelar: feature_switch.Sakelar, tokens: Optional[Mapping[str, Token]],
@@ -202,8 +214,7 @@ def _baris_fitur(sakelar: feature_switch.Sakelar, tokens: Optional[Mapping[str, 
     return (
         '<tr id="%s"><td data-l="Fitur"><strong>%s</strong>%s</td>'
         '<td data-l="Status">%s</td><td data-l="Ubah" class="aksi">%s</td></tr>'
-        % (id_kartu(sakelar.nama), e(info.label), _penjelasan_fitur(sakelar),
-           badge_status(sakelar.aktif, teks_aktif="Hidup", teks_mati="Mati"),
+        % (id_kartu(sakelar.nama), e(info.label), _penjelasan_fitur(sakelar), _saklar_geser(sakelar.aktif),
            _tindakan(sakelar, tokens, belum))
     )
 
@@ -232,10 +243,9 @@ def _tindakan_les(kunci: str, les: Optional[Mapping[str, object]], token_les: Op
     if les is None:
         return ('<span class="admin-badge">Tidak bisa dibaca</span>', "")
     aktif = bool(les[kunci])
-    badge = badge_status(aktif, teks_aktif="Hidup", teks_mati="Mati")
     if token_les is None:
-        return (badge, '<span class="admin-meta">Masuk melalui formulir untuk mengubah</span>')
-    return (badge, _form_les(kunci, les, token_les, aktif))
+        return (_saklar_geser(aktif), '<span class="admin-meta">Masuk melalui formulir untuk mengubah</span>')
+    return (_saklar_geser(aktif), _form_les(kunci, les, token_les, aktif))
 
 
 def _baris_les(kunci: str, les: Optional[Mapping[str, object]], token_les: Optional[Token]) -> str:
@@ -250,16 +260,11 @@ def _baris_les(kunci: str, les: Optional[Mapping[str, object]], token_les: Optio
 
 def _penjelasan_les() -> str:
     return (
-        '<details class="admin-lipat-kecil"><summary>Kenapa?</summary>'
+        '<details class="admin-sakelar-ket"><summary>Kenapa?</summary>'
         '<p class="admin-meta">Mati berarti fiturnya tersembunyi; data yang sudah ada tidak dihapus. '
         'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p></details>'
         % RUTE_LES
     )
-
-def _judul_area(id_area: str, judul: str, metrik: str) -> str:
-    return ('<tr class="admin-tabel-area" id="%s"><th colspan="3" scope="colgroup">%s'
-            '<span class="admin-meta">%s</span></th></tr>' % (e(id_area), e(judul), e(metrik)))
-
 
 def _hitung(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]]) -> Tuple[int, int]:
     jumlah_aktif = sum(1 for s in daftar if s.aktif)
@@ -272,27 +277,34 @@ def _hitung(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str,
 def _tabel(daftar: Sequence[feature_switch.Sakelar], tokens: Optional[Mapping[str, Token]],
            prasyarat: Mapping[str, Sequence[str]], les: Optional[Mapping[str, object]],
            token_les: Optional[Token]) -> str:
-    """Satu tabel semua sakelar, satu baris per fitur, dikelompokkan per area."""
+    """Satu tabel per area (bukan satu tabel panjang); setiap baris tetap satu sakelar.
+
+    Handler POST hanya menerima SATU sakelar per kiriman (nama, target, dan revisi hidup di tinjauan
+    bertanda tangan), jadi simpan tetap per baris: tidak ada tombol Simpan per area dan tidak ada checkbox
+    yang tidak bisa mengirim apa pun tanpa JavaScript.
+    """
     peta_fitur = {s.nama: s for s in daftar}
     jumlah, hidup = _hitung(daftar, les)
-    isi = []
+    tabel_area = []
     for id_area, judul, anggota in AREA:
-        isi.append(_judul_area(id_area, judul, "%d sakelar · %d hidup" % (
-            len(anggota), sum(1 for n in anggota if _hidup(n, peta_fitur, les)))))
+        baris = []
         for nama in anggota:
             if nama in peta_fitur:
-                isi.append(_baris_fitur(peta_fitur[nama], tokens, prasyarat))
+                baris.append(_baris_fitur(peta_fitur[nama], tokens, prasyarat))
             else:
-                isi.append(_baris_les(nama, les, token_les))
-    return (
-        '<section class="admin-kartu admin-kartu-tabel" id="sakelar"><div class="admin-kartu-kepala">'
-        '<h2>%s</h2><span class="admin-meta">%s</span></div>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Sakelar fitur per area">'
-        '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Fitur</th>'
-        '<th scope="col">Status</th><th scope="col"><span class="admin-meta">Ubah</span></th></tr></thead>'
-        '<tbody>%s</tbody></table></div></section>'
-        % (e(JUDUL), e(KETERANGAN_TABEL % (jumlah, hidup)), "".join(isi))
-    )
+                baris.append(_baris_les(nama, les, token_les))
+        hidup_area = sum(1 for n in anggota if _hidup(n, peta_fitur, les))
+        tabel_area.append(
+            '<section class="admin-kartu admin-kartu-tabel admin-area" id="%s">'
+            '<div class="admin-kartu-kepala"><h2>%s</h2><span class="admin-meta">%d sakelar \u00b7 %d hidup</span></div>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Sakelar %s">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Fitur</th>'
+            '<th scope="col">Status</th><th scope="col"><span class="admin-meta">Ubah</span></th></tr></thead>'
+            '<tbody>%s</tbody></table></div></section>'
+            % (e(id_area), e(judul), len(anggota), hidup_area, e(judul), "".join(baris)))
+    return ('<div id="sakelar" class="admin-daftar-area"><div class="admin-kartu-kepala"><h2>%s</h2>'
+            '<span class="admin-meta">%s</span></div>%s</div>'
+            % (e(JUDUL), e(KETERANGAN_TABEL % (jumlah, hidup)), "".join(tabel_area)))
 
 
 def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],

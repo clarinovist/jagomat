@@ -14,14 +14,25 @@ def _kelompok(nama="Mini A", kuota=5, terisi=1, berikut="2026-11-28T02:00:00"):
             "guru_id": "akun_" + "9" * 32, "kuota": kuota, "terisi": terisi, "berikut": berikut}
 
 
-def test_blok_daftar_memuat_kelompok_form_dan_escape():
+def test_blok_daftar_memuat_kelompok_dan_escape():
     isi = ui.blok_daftar([_kelompok(nama="<b>Mini</b>")], GURU, TOKEN)
     assert "&lt;b&gt;Mini&lt;/b&gt;" in isi and "<b>Mini</b>" not in isi
     assert "1/5" in isi and "guru-satu" in isi
+    assert 'name="reauth"' not in isi
+
+
+def test_aksi_kepala_membawa_form_buat_kelompok_yang_sama():
+    """S2: tombol "+ Buat kelompok" pindah ke kepala halaman; form/aksi tidak berubah."""
+    isi = ui.aksi_kepala(TOKEN, GURU)
+    assert ui.COPY_BUAT_TOMBOL in isi and ui.COPY_JEJAK_BUAT in isi
+    assert 'action="%s"' % ui.RUTE_KELOMPOK in isi
     assert 'name="nama"' in isi and 'name="jumlah"' not in isi
     assert 'name="kuota"' in isi and 'name="tanggal"' in isi and 'name="jam"' in isi
     assert "Buat kelompok + 8 pertemuan" in isi
     assert 'name="reauth"' not in isi
+    # Tanpa akun guru aktif tidak ada tombol buat (sama seperti sebelumnya).
+    assert ui.aksi_kepala(TOKEN, {}) == ""
+    assert "Buat kelompok" not in ui.blok_daftar([], {}, TOKEN)
 
 
 def test_blok_daftar_tanpa_guru_tidak_menampilkan_form():

@@ -113,8 +113,9 @@ def test_chip_filter_aktif_ditandai_dan_filter_asing_jatuh_ke_semua():
     assert 'aria-current="true" href="%s"' % DAFTAR in asing
 
 
-def test_form_buat_kelompok_ada_di_balik_details_dengan_jejak():
-    isi = ui.blok_daftar([], {GURU: "guru-satu"}, TOKEN)
+def test_form_buat_kelompok_ada_di_kepala_halaman_dengan_jejak():
+    """S2: tombol "+ Buat kelompok" pindah dari bawah tabel ke kanan atas kepala halaman."""
+    isi = ui.aksi_kepala(TOKEN, {GURU: "guru-satu"})
     assert "+ Buat kelompok" in isi and ui.COPY_JEJAK_BUAT in isi
     assert "<details" in isi and "<summary" in isi
     # form buat kelompok yang sudah ada: field dan tombolnya tidak berubah
@@ -122,8 +123,9 @@ def test_form_buat_kelompok_ada_di_balik_details_dengan_jejak():
                   'name="jam"'):
         assert field in isi
     assert "Buat kelompok + 8 pertemuan" in isi and 'name="reauth"' not in isi
-    # daftar dulu: tabel/kosong muncul sebelum form
-    assert isi.index("Belum ada kelompok Mini Class") < isi.index("+ Buat kelompok")
+    # daftar dulu: tabel/kosong tidak lagi memuat tombol buat
+    daftar = ui.blok_daftar([], {GURU: "guru-satu"}, TOKEN)
+    assert "Belum ada kelompok Mini Class" in daftar and "+ Buat kelompok" not in daftar
 
 
 def test_tombol_bertumpuk_lama_tidak_dirender_lagi():
@@ -274,7 +276,8 @@ def test_tombol_bertumpuk_lama_tidak_ada_di_isi_admin_kelas(siap, admin):
     utama = _utama(isi)
     for jalur in RUTE_BERTUMPUK:
         assert 'href="%s"' % jalur not in utama, jalur
-    assert "+ Buat kelompok" in utama and "Mini Class dijadwalkan per kelompok" in utama
+    # S2: aksi kepala (kanan atas) sehingga berada sebelum <main>, bukan di dalamnya.
+    assert "+ Buat kelompok" in isi and "Mini Class dijadwalkan per kelompok" in utama
 
 
 def test_peserta_paket_aktif_tampil_di_penempatan_bukan_di_kelompok_mini(siap, admin):
@@ -302,12 +305,16 @@ def test_non_admin_404_identik_untuk_halaman_f6(siap):
             assert minta_mentah(siap, jalur, akun)[:2] == acuan, (jalur, akun)
 
 
-def test_daftar_kelompok_dan_antrean_bukti_tetap_satu_halaman(siap, admin):
-    """Antrean bukti dipertahankan karena rute ini tujuan PRG Setujui/Tolak (`?hasil=`)."""
+def test_daftar_kelompok_tanpa_antrean_bukti_dan_banner_hasil_tetap(siap, admin):
+    """S2: antrean bukti Paket Belajar tampil di Kotak masuk; rute ini tetap tujuan PRG Setujui/Tolak."""
     murid = buat_murid(siap, "murid-f6", "Anak F6")
     from kelas_http_kit import buat_dan_unggah
     from bukti_kit import JPEG
     oid = buat_dan_unggah(siap, murid, "mini", JPEG)
     _, isi, _ = minta_admin(siap, DAFTAR, admin)
-    assert "Menunggu verifikasi" in isi and "%s?order=%s" % (DETAIL, oid) in isi
+    assert "Menunggu verifikasi" not in _utama(isi)
+    _, kotak, _ = minta_admin(siap, "/admin/pesanan", admin)
+    assert "Menunggu verifikasi" in kotak and oid in kotak
+    _, hasil, _ = minta_admin(siap, "%s?hasil=kelas_setuju" % DAFTAR, admin)
+    assert "Bukti disetujui. Paket langsung aktif." in hasil
     assert len(baca_admin("SELECT id FROM kelas_order WHERE id=?", (oid,))) == 1

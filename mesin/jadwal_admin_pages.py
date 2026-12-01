@@ -20,7 +20,10 @@ RUTE_KELOMPOK = "/admin/kelas/kelompok"
 # Halaman daftar kelompok = butir menu "Kelompok Mini".
 RUTE_DAFTAR = "/admin/kelas"
 JUDUL_DAFTAR = "Kelompok Mini"
-KEPALA_DAFTAR = ("Kelompok", "Guru", "Pertemuan berikut", "Kursi", "Peringatan", "Aksi")
+# Jadwal ringkas (hari & jam WIB) dan kotak kursi masuk tabel supaya satu kelompok terbaca tanpa membuka detail.
+KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Pertemuan berikut", "Kursi", "Peringatan", "Aksi")
+HARI_WIB = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+COPY_JADWAL_KOSONG = "Belum dijadwalkan"
 # Filter GET daftar kelompok; hanya yang datanya memang sudah dibaca (terisi/kuota dan daftar tunggu).
 FILTER_MINI = (("semua", "Semua"), ("kursi", "Ada kursi"), ("penuh", "Penuh"),
                ("tunggu", "Ada daftar tunggu"))
@@ -141,16 +144,47 @@ def _baris_saring(daftar: Sequence[Mapping], tunggu: Mapping, filter: str) -> st
     return '<nav class="admin-chip-baris" aria-label="Saring kelompok">%s</nav>' % chip
 
 
+def jadwal_ringkas(kelompok: Mapping) -> str:
+    """Hari dan jam WIB pertemuan kelompok (mis. "Sen & Kam 16.00"), dari pertemuan pertama yang sudah dibaca.
+
+    Delapan pertemuan Mini selalu 2x seminggu dengan offset 0 dan 3 hari, jadi dua hari pertama cukup untuk
+    meringkas jadwal. Data tak terbaca = strip, bukan tebakan.
+    """
+    awal = kelompok.get("mulai_awal")
+    if not awal:
+        return STRIP
+    try:
+        _tanggal, jam = jd.tanggal_jam_wib(awal)
+        hari = jd.tanggal_wib(awal).weekday()
+        hari_kedua = jd.tanggal_wib(jd.delapan_pertemuan(awal)[1]).weekday()
+    except (ValueError, TypeError, KeyError, IndexError):
+        return STRIP
+    return "%s &amp; %s %s" % (HARI_WIB[hari], HARI_WIB[hari_kedua], jam.replace(":", "."))
+
+
+def kotak_kursi(terisi, kuota) -> str:
+    """Kotak kursi visual (CSS, tanpa JS) plus angka terisi/kuota; angka tetap terbaca pembaca layar."""
+    try:
+        isi, batas = max(0, int(terisi)), max(0, int(kuota))
+    except (TypeError, ValueError):
+        return STRIP
+    kotak = "".join('<span class="admin-kursi%s"></span>' % (" admin-kursi-isi" if n < isi else "")
+                    for n in range(batas))
+    return ('<span class="admin-kursi-baris" aria-hidden="true">%s</span>'
+            '<span class="admin-kursi-angka">%d/%d</span>' % (kotak, isi, batas))
+
+
 def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping) -> str:
     """Satu baris tabel kelompok dengan `data-l` (jadi kartu di lebar HP lewat `admin-tabel-kartu`)."""
     menunggu = int(tunggu.get(kelompok["id"], 0))
-    kursi = "%d/%d" % (kelompok["terisi"], kelompok["kuota"])
+    kursi = kotak_kursi(kelompok["terisi"], kelompok["kuota"])
     if menunggu:
         kursi += " " + admin_pola.chip(COPY_MENUNGGU % menunggu, "perhatian")
     tautan = "%s?id=%s" % (RUTE_KELOMPOK, _e(kelompok["id"]))
     sel = (
         '<a class="admin-tautan" href="%s">%s</a>' % (tautan, _e(kelompok["nama"])),
         _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
+        jadwal_ringkas(kelompok),
         _e(_waktu(kelompok["berikut"])),
         kursi,
         _e(_peringatan_kelompok(kelompok)),
@@ -181,9 +215,28 @@ def _kelompok_kosong(guru: Mapping[str, str], filter: str) -> str:
     return admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH)
 
 
+def aksi_kepala(token, guru: Mapping[str, str]) -> str:
+    """Aksi kepala "+ Buat kelompok": form buat yang sama, dilipat di kanan atas kepala halaman.
+
+    Tanpa akun guru aktif tidak ada tombol (kartu kosong tabel sudah menyebut sebabnya).
+    """
+    if not guru:
+        return ""
+    return ('<details class="admin-aksi-ubah"><summary class="admin-tombol">%s</summary>'
+            '<p class="admin-meta">%s</p>%s</details>'
+            % (_e(COPY_BUAT_TOMBOL), _e(COPY_JEJAK_BUAT), _form_buat(token, guru)))
+
+
+def umpan_hasil(pesan: str) -> str:
+    """Banner hasil PRG Setujui/Tolak; rute ini tetap tujuan 303 walau antrean bukti ada di Kotak masuk."""
+    if not pesan:
+        return ""
+    return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % _e(pesan)
+
+
 def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, filter: str = "semua",
                 tunggu: Optional[Mapping] = None) -> str:
-    """Daftar kelompok dulu (dengan chip filter GET), formulir buat di balik "+ Buat kelompok".
+    """Daftar kelompok (chip filter GET) dan tabelnya; tombol buat kelompok ada di kepala halaman.
 
     `tunggu` = {kelompok_id: jumlah anak menunggu kursi} (`jadwal_tunggu_mini.hitung_per_kelompok`); `None`
     berarti belum/tidak terbaca, jadi chip "Ada daftar tunggu" menghitung 0 tanpa mengarang angka.
@@ -193,15 +246,9 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, fi
     tampil = [b for b in daftar if _cocok_filter(b, filter, peta_tunggu)]
     baris = "".join(_baris_kelompok(b, guru, peta_tunggu) for b in tampil)
     tabel = _tabel_kelompok(baris, len(tampil)) if tampil else _kelompok_kosong(guru, filter)
-    if guru:
-        buat = ('<details class="admin-aksi-ubah"><summary class="admin-tombol">%s</summary>'
-                '<p class="admin-meta">%s</p>%s</details>'
-                % (_e(COPY_BUAT_TOMBOL), _e(COPY_JEJAK_BUAT), _form_buat(token, guru)))
-    else:
-        # Tanpa akun guru aktif, kartu kosong sudah menyebut sebabnya; jangan ulangi di bawah tabel.
-        buat = "" if not tampil else '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_GURU)
+    catatan = "<p class=\"admin-meta\">%s</p>" % _e(COPY_TANPA_GURU) if tampil and not guru else ""
     return ('<p class="admin-kartu admin-catatan">%s</p>%s%s%s'
-            % (_e(COPY_PETUNJUK), _baris_saring(daftar, peta_tunggu, filter), tabel, buat))
+            % (_e(COPY_PETUNJUK), _baris_saring(daftar, peta_tunggu, filter), tabel, catatan))
 
 
 def _aksi_sesi(sesi: Mapping, token_ubah, token_batal, *, rinci: bool = False) -> str:

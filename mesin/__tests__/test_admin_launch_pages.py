@@ -214,32 +214,6 @@ def _kartu(isi, sid):
     return isi.split('id="%s"' % sid, 1)[1].split("</section>", 1)[0]
 
 
-def test_operasional_ringkasan_aktif_di_atas_dengan_badge_awam():
-    bagian = _bagian(aktif=(sak.FUNNEL,))
-    isi = ui.operasional(_ringkas("penegakan"), "", "", sakelar=bagian, pendaftaran='<section id="pendaftaran">P</section>',
-                         pendaftaran_dibuka=False)
-
-    ringkasan = _kartu(isi, "ringkasan")
-    assert "Yang aktif sekarang" in ringkasan
-    assert isi.index('id="ringkasan"') < isi.index('id="sakelar"') < isi.index('id="penjualan"')
-    baris = re.findall(r'<li class="admin-ringkasan-item"><a class="admin-tautan-teks" href="#([^"]+)">(.*?)</a>(.*?)</li>', ringkasan)
-    assert [b[0] for b in baris] == [sak.id_kartu(sak.FUNNEL), "pembayaran", sak.id_kartu(sak.TRANSFER), "pendaftaran",
-                                     "s-osn_cetak_ringkas", "s-osn_bank_kalimat", "s-osn_lomba",
-                                     "s-daftar_akun_anak", "s-latihan_harian", "s-paket_belajar", "s-daftar_guru",
-                                         "s-osn_cek_blueprint", "s-osn_dasar_lengkap", "s-osn_bilangan_sekolah", "s-osn_matematika_awal", "s-osn_materi_dasar"]
-    status = {b[1]: re.sub(r"<[^>]+>", "", b[2]) for b in baris}
-    assert status["Cek Kemampuan dan Paket Coba"] == "Aktif"
-    assert status["Pembayaran QRIS (Midtrans)"] == "Buka + akses berbayar"
-    assert status["Pembayaran transfer rekening"] == "Mati"
-    assert status["Pendaftaran mandiri"] == "Ditutup"
-    assert status["Latihan Lomba (Grand Final)"] == "Mati"
-    # Sakelar yang bertambah harus ikut tampil di ringkasan, bukan hanya di kartunya.
-    assert status["Pendaftaran akun anak"] == "Mati"
-    assert status["Latihan Harian"] == "Mati"
-    assert status["Paket Belajar 1 Bulan"] == "Mati"
-    assert ringkasan.count("admin-status-besar bien") == 2  # funnel + QRIS terbuka
-
-
 def test_operasional_ringkasan_qris_untuk_setiap_tahap_dengan_value_select_tetap():
     for tahap, teks in (("nonaktif", "Tutup"), ("rekonsiliasi", "Tutup untuk pesanan baru"), ("checkout", "Buka"),
                         ("penegakan", "Buka + akses berbayar")):
@@ -256,9 +230,9 @@ def test_operasional_kartu_qris_awam_tanpa_jargon_dan_prasyarat_satu_kolom():
     kartu = _kartu(isi, "pembayaran")
 
     assert "<h3>Pembayaran QRIS (Midtrans)</h3>" in kartu and "Sakelar pembayaran" not in isi
-    assert isi.count('aria-current="step"') == 1 and "Langkah 3 · saat ini" in isi
-    for label in ui.LABEL_TAHAP.values():
-        assert "<strong>%s</strong>" % label in kartu
+    # S2: stepper empat langkah dibuang; tahap saat ini tetap terbaca di badge kepala kartu.
+    assert 'aria-current="step"' not in isi and 'class="admin-stepper"' not in isi
+    assert '<span class="admin-badge admin-status-besar bien">Buka</span>' in kartu
     for jargon in ("Key/provider produksi", "Recovery exact-pair", "Kebijakan D8/D9", "Prasyarat tepercaya",
                    "Callback dan rekonsiliasi", "Penegakan", "Nonaktif"):
         assert jargon not in isi, jargon
@@ -285,8 +259,9 @@ def test_operasional_urutan_bagian_dan_id_tetap_ada():
                          pendaftaran='<section id="pendaftaran">P</section>', status_rekening="terisi",
                          pendaftaran_dibuka=True)
 
-    # F12: Kesiapan layanan di atas, lalu satu tabel semua sakelar per area, lalu kartu pendukung.
-    urutan = [isi.index(t) for t in ('id="kesiapan"', 'id="buka-transfer"', 'id="ringkasan"', 'id="sakelar"',
+    # S2: Kesiapan layanan di atas, lalu satu tabel per area, lalu kartu pendukung. Blok "Yang aktif
+    # sekarang", langkah buka transfer, dan stepper QRIS dibuang supaya halaman jauh lebih pendek.
+    urutan = [isi.index(t) for t in ('id="kesiapan"', 'id="sakelar"',
                                      'id="penjualan"', 'id="s-funnel_aktif"', 'id="s-pesanan_transfer_aktif"',
                                      'id="belajar"', 'id="pembayaran"', 'id="rekening"',
                                      'id="pendaftaran"', 'id="dukungan"')]
@@ -294,14 +269,17 @@ def test_operasional_urutan_bagian_dan_id_tetap_ada():
     tabel = isi.split('id="sakelar"', 1)[1].split('id="pembayaran"', 1)[0]
     assert '<table class="admin-tabel admin-tabel-kartu">' in tabel
     assert "Penjualan dan pembayaran" in tabel and "Fitur belajar" in tabel
-    for sid in ("ringkasan", "kesiapan", "sakelar", "pembayaran", "rekening", "pendaftaran", "dukungan"):
+    for sid in ("kesiapan", "sakelar", "pembayaran", "rekening", "pendaftaran", "dukungan"):
         assert 'href="#%s"' % sid in isi and isi.count('id="%s"' % sid) == 1
+    for sid in ("ringkasan", "buka-transfer"):
+        assert 'id="%s"' % sid not in isi and 'href="#%s"' % sid not in isi
 
 
 def test_operasional_tanpa_bagian_isian_tidak_menautkan_bagian_kosong():
     isi = ui.operasional(_ringkas(), "", "")
 
     assert 'href="#sakelar"' not in isi and 'id="sakelar"' not in isi and 'id="buka-transfer"' not in isi
+    assert 'href="#ringkasan"' not in isi
     assert 'href="#pendaftaran"' not in isi
     assert 'id="pembayaran"' in isi and 'href="#pembayaran"' in isi and 'href="#kesiapan"' in isi
 
@@ -311,36 +289,6 @@ def test_operasional_sakelar_galat_tetap_tampil_tanpa_ringkasan_sakelar_dan_chec
 
     assert 'role="alert"' in isi and 'id="buka-transfer"' not in isi and 'id="pembayaran"' in isi
     assert isi.index('role="alert"') < isi.index('id="pembayaran"')
-
-
-def _langkah(isi):
-    kartu = _kartu(isi, "buka-transfer")
-    return re.findall(r'<li class="admin-langkah-item (\S+)">', kartu)
-
-
-def test_operasional_checklist_transfer_status_dari_rekening_qris_dan_sakelar():
-    kasus = (
-        (dict(status_rekening="kosong", tahap="checkout", aktif=()), ["belum", "belum", "belum"]),
-        (dict(status_rekening="terisi", tahap="nonaktif", aktif=()), ["selesai", "selesai", "belum"]),
-        (dict(status_rekening="terisi", tahap="rekonsiliasi", aktif=(sak.TRANSFER,)), ["selesai", "selesai", "selesai"]),
-        (dict(status_rekening="terisi", tahap="penegakan", aktif=(sak.TRANSFER,)), ["selesai", "belum", "selesai"]),
-        (dict(status_rekening="belum_dipasang", tahap="nonaktif", aktif=()), ["belum", "selesai", "belum"]),
-    )
-    for param, harapan in kasus:
-        isi = ui.operasional(_ringkas(param["tahap"]), "", "", sakelar=_bagian(aktif=param["aktif"]),
-                             status_rekening=param["status_rekening"])
-        assert _langkah(isi) == harapan, param
-    isi = ui.operasional(_ringkas("nonaktif"), "", "", sakelar=_bagian(), status_rekening="belum_dipasang")
-    assert "belum dipasang operator" in _kartu(isi, "buka-transfer")
-
-
-def test_operasional_checklist_tanpa_config_pembayaran_atau_rekening_tak_terbaca_bukan_selesai():
-    ringkas = _ringkas()
-    ringkas["pembayaran_config"] = None
-    isi = ui.operasional(ringkas, "", "", sakelar=_bagian(), status_rekening=None)
-
-    assert _langkah(isi) == ["tak-tahu", "tak-tahu", "belum"]
-    assert 'class="admin-badge admin-status-besar">Tidak bisa dibaca<' in isi  # QRIS di ringkasan
 
 
 def test_operasional_kesiapan_dan_dukungan_terbuka_dengan_badge_perlu_dilihat():

@@ -730,6 +730,25 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-tabel .admin-tabel-area th .admin-meta {{ margin-left: {T.SP_2}; font-weight: 500; }}
 .admin-tabel td.aksi form {{ margin: 0; }}
 .admin-jenis-riwayat {{ align-items: center; }}
+/* Kotak kursi kelompok Mini: terisi/kapasitas terlihat tanpa JavaScript, angka tetap terbaca. */
+.admin-kursi-baris {{ display: inline-flex; gap: 3px; margin-right: {T.SP_2}; vertical-align: middle; }}
+.admin-kursi {{ width: 12px; height: 12px; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_KECIL}; background: {T.ADMIN_PERMUKAAN}; }}
+.admin-kursi-isi {{ border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN}; }}
+.admin-kursi-angka {{ font-variant-numeric: tabular-nums; }}
+/* Sakelar geser dekoratif (status hidup/mati); tindakan tetap tombol per baris. */
+.admin-saklar {{ display: inline-flex; align-items: center; width: 28px; height: 16px; margin-left: {T.SP_2}; padding: 1px; border-radius: {T.RADIUS_PIL}; border: 1px solid {T.ADMIN_BORDER_KUAT}; background: {T.ADMIN_NETRAL_LATAR}; vertical-align: middle; }}
+.admin-saklar-tuas {{ width: 12px; height: 12px; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_NETRAL_TITIK}; }}
+.admin-saklar.admin-saklar-hidup {{ justify-content: flex-end; border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN}; }}
+.admin-saklar.admin-saklar-hidup .admin-saklar-tuas {{ background: {T.ADMIN_PERMUKAAN}; }}
+.admin-daftar-area {{ display: grid; gap: {T.SP_4}; }}
+/* Baris sakelar dirapatkan supaya halaman tidak panjang: keterangan tetap terlipat, bukan baris baru. */
+.admin-daftar-area .admin-area {{ padding: {T.SP_4}; }}
+.admin-daftar-area .admin-area .admin-kartu-kepala {{ padding: 0 0 {T.SP_2}; border-bottom: 0; }}
+.admin-sakelar-ket {{ margin: 0; }}
+.admin-sakelar-ket > summary {{ display: inline; min-height: 0; padding: 0; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; cursor: pointer; color: {T.ADMIN_REDUP}; }}
+.admin-catatan-baris {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}
+.admin-catatan-baris:last-child {{ margin-bottom: 0; }}
+.admin-catatan-baris p {{ flex: 1 1 16rem; min-width: 0; margin: 0; }}
 @media (max-width: 40rem) {{
   .admin-tabel.admin-tabel-kartu tbody tr.admin-tabel-area {{ margin-bottom: {T.SP_2}; padding: {T.SP_2} 0; border: 0; background: none; }}
   .admin-tabel.admin-tabel-kartu tbody tr.admin-tabel-area th {{ display: block; padding: 0; }}
