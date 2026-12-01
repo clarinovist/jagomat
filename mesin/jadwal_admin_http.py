@@ -21,6 +21,7 @@ import auth
 import guru_jadwal_tetap_peringatan as tetap
 import jadwal_admin_pages as ui
 import jadwal_dasar as jd
+import jadwal_mini_aksi
 import jadwal_private_dasar as dsr
 import jadwal_tunggu_mini as jtg
 import kelas_dasar as dasar
@@ -218,7 +219,8 @@ def _tempatkan(penangan, principal) -> None:
         def _simpan_mini():
             kid = jd.periksa_kelompok_id(data["kelompok_id"])
             with _buka(tulis=True) as kon:
-                js.tempatkan(kon, principal.id_akun, order_id, kelompok_id=kid, sekarang=alur.waktu_sekarang())
+                jadwal_mini_aksi.tempatkan_mini(kon, principal.id_akun, order_id, kelompok_id=kid,
+                                                sekarang=alur.waktu_sekarang())
             h._redirect(penangan, "/admin/kelas/verifikasi?order=%s" % order_id)
         _jalankan(penangan, _simpan_mini, copy_isian=COPY_ISIAN_MINI)
         return
@@ -271,8 +273,13 @@ def _ubah_sesi(penangan, principal) -> None:
     induk = _induk(tinjauan)
     with _buka(tulis=True) as kon:
         _sesi_sah(kon, data, induk)
-        js.ubah_pertemuan(kon, principal.id_akun, data["pertemuan_id"], tanggal=data["tanggal"],
-                          jam=data["jam"], sekarang=alur.waktu_sekarang())
+        if induk[0] == "kelompok_id":
+            jadwal_mini_aksi.ubah_pertemuan_kelompok(kon, principal.id_akun, data["pertemuan_id"],
+                                                     tanggal=data["tanggal"], jam=data["jam"],
+                                                     sekarang=alur.waktu_sekarang())
+        else:
+            js.ubah_pertemuan(kon, principal.id_akun, data["pertemuan_id"], tanggal=data["tanggal"],
+                              jam=data["jam"], sekarang=alur.waktu_sekarang())
     h._redirect(penangan, _kembali_sesi(induk))
 
 

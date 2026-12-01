@@ -9,8 +9,8 @@ hanya untuk order yang statusnya `aktif`; satu penempatan per order dan per anak
 LAMA anak yang sama dipensiunkan (baris penempatan dihapus, sesi Private tetap sebagai riwayat) bila akses order
 lamanya sudah berakhir pada waktu penempatan, atau menyambung ke akses order baru dan semua pertemuan lamanya sudah
 lewat/dibatalkan; selain itu lepas dulu.
-Pertemuan Private tidak boleh jatuh setelah akses paket berakhir (`_batas_akses_order`); Mini Class boleh ditempatkan
-ke kelompok yang selesai melewati masa akses order. Pendaftaran kelompok ditutup begitu dua pertemuan aktif sudah mulai.
+Pertemuan tidak boleh jatuh setelah akses paket berakhir (`_batas_akses_*`): delapan pertemuan harus selesai
+dalam masa akses satu bulan. Pendaftaran kelompok ditutup begitu dua pertemuan aktif sudah mulai.
 Bentrok jadwal guru (sesi aktif guru yang sama beririsan waktu) hanya DITANDAI untuk peringatan; tidak pernah menolak.
 Lepas penempatan wajib membawa `versi` (= `dibuat` penempatan saat halaman dibuka) supaya form lama tidak bisa diputar ulang.
 """
@@ -64,6 +64,15 @@ def _isi_kelompok(kon, kelompok_id) -> int:
 def _batas_akses_order(kon, order_id) -> Optional[str]:
     """Akhir akses terjauh order (UTC baku); None bila belum ada akses."""
     return kon.execute("SELECT MAX(berakhir) FROM kelas_akses WHERE order_id=?", (order_id,)).fetchone()[0]
+
+
+def _batas_akses_kelompok(kon, kelompok_id) -> Optional[str]:
+    """Batas terkecil di antara anggota yang punya akses; None bila tidak ada anggota berakses (tanpa batas)."""
+    return kon.execute(
+        """SELECT MIN(akhir) FROM (SELECT MAX(a.berakhir) AS akhir FROM jadwal_penempatan p
+                                    JOIN kelas_akses a ON a.order_id=p.order_id
+                                   WHERE p.kelompok_id=? GROUP BY p.order_id)""",
+        (kelompok_id,)).fetchone()[0]
 
 
 def _pertemuan_aktif_terakhir(kon, kelompok_id) -> Optional[str]:
@@ -235,10 +244,6 @@ def daftar_kelompok(kon, sekarang) -> List[dict]:
                   (SELECT COUNT(*) FROM jadwal_penempatan p WHERE p.kelompok_id=k.id) AS terisi,
                   (SELECT MIN(s.mulai) FROM jadwal_pertemuan s
                     WHERE s.kelompok_id=k.id AND s.dibatalkan=0 AND s.mulai>=?) AS berikut,
-                  (SELECT MIN(s.mulai) FROM jadwal_pertemuan s
-                    WHERE s.kelompok_id=k.id AND s.dibatalkan=0) AS mulai_awal,
-                  (SELECT MAX(s.mulai) FROM jadwal_pertemuan s
-                    WHERE s.kelompok_id=k.id AND s.dibatalkan=0) AS terakhir,
                   (SELECT COUNT(*) FROM jadwal_pertemuan s
                     WHERE s.kelompok_id=k.id AND s.dibatalkan=0 AND s.mulai<?) AS sudah_mulai
              FROM jadwal_kelompok k ORDER BY k.nama,k.id""", (kini, kini))
@@ -310,6 +315,7 @@ def tempatkan(kon, admin_id, order_id, *, kelompok_id=None, guru_id=None, tangga
                 raise jd.JadwalKonflik("kelompok sudah selesai")
             if _jumlah_sudah_mulai(kon, kid, kini) >= TUTUP_SETELAH_PERTEMUAN_MULAI:
                 raise jd.JadwalKonflik(PESAN_DITUTUP)
+            _pastikan_dalam_akses(_pertemuan_aktif_terakhir(kon, kid), _batas_akses_order(kon, order_id))
             _pensiunkan_penempatan_lama(kon, order_id, kini)
             if _isi_kelompok(kon, kid) >= kelompok["kuota"]:
                 raise jd.JadwalPenuh()
@@ -473,7 +479,7 @@ def pertemuan_dari(kon, pertemuan_id) -> Optional[dict]:
 def _batas_akses_sesi(kon, sesi: dict) -> Optional[str]:
     if sesi["order_id"] is not None:
         return _batas_akses_order(kon, sesi["order_id"])
-    return None
+    return _batas_akses_kelompok(kon, sesi["kelompok_id"])
 
 
 def ubah_pertemuan(kon, admin_id, pertemuan_id, *, tanggal, jam, sekarang) -> None:

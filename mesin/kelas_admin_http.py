@@ -41,6 +41,7 @@ import kelas_putusan as putusan
 import kelas_store as store
 import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
+import jadwal_mini_aksi
 import jadwal_store
 import nominal_kembar
 import paket_belajar_katalog as katalog
@@ -94,7 +95,7 @@ def _get_antrean(penangan, principal) -> None:
             daftar = store.antrean(kon)
             peserta = kelas_peserta.daftar_peserta_aktif(kon, alur.waktu_sekarang())
             try:
-                kelompok = jadwal_store.daftar_kelompok(kon, alur.waktu_sekarang())
+                kelompok = jadwal_mini_aksi.daftar_kelompok(kon, alur.waktu_sekarang())
             except (sqlite3.OperationalError, ValueError):
                 kelompok = None
         # Token dibuat di dalam try: bentuk_token bisa melempar PermissionError (sesi cookie tanpa token) -> 403.
@@ -171,7 +172,7 @@ def _get_detail(penangan, principal) -> None:
         kelompok, ringkas, tersedia = [], None, False
         try:
             with jadwal_http._buka() as kon_jadwal:
-                kelompok = jadwal_store.daftar_kelompok(kon_jadwal, alur.waktu_sekarang())
+                kelompok = jadwal_mini_aksi.daftar_kelompok(kon_jadwal, alur.waktu_sekarang())
                 ringkas = jadwal_store.ringkas_order(kon_jadwal, order_id)
                 berakhir_order = jadwal_store._batas_akses_order(kon_jadwal, order_id)
                 tersedia = True
