@@ -141,8 +141,41 @@ def _halaman_jadwal(penangan, principal) -> None:
         murid_aktif=_profil_murid_aktif(), perlu_html=_perlu_catatan_akhir(principal.id_akun, kini)))
 
 
+def _topik_kelompok_terakhir(kelompok_id: str, sesi_list: list) -> str:
+    for s in sorted(sesi_list, key=lambda x: x["mulai"], reverse=True):
+        if s["dibatalkan"]:
+            continue
+        try:
+            topik_id = catatan.terkini(aturan.kunci_pertemuan(kelompok_id, int(s["ke"])), s["mulai"]).get("topik")
+            if topik_id:
+                return aturan.label_topik(topik_id)
+        except (catatan.GalatCatatan, ValueError, OSError, sqlite3.Error):
+            pass
+    return ""
+
+
+def _perkaya_kelas_v2(kon, kelas: list, kini: str) -> list:
+    hasil = []
+    for k in kelas:
+        sesi = kon.execute("SELECT ke, mulai, dibatalkan FROM jadwal_pertemuan WHERE kelompok_id=? ORDER BY ke",
+                           (k["id"],)).fetchall()
+        sesi_d = [{"ke": int(s["ke"]), "mulai": s["mulai"], "dibatalkan": bool(s["dibatalkan"])} for s in sesi]
+        berjalan = sum(1 for s in sesi_d if not s["dibatalkan"] and s["mulai"] <= kini)
+        total = len(sesi_d) or 8
+        status = "Selesai" if total > 0 and berjalan >= total else "Aktif"
+        topik = _topik_kelompok_terakhir(k["id"], sesi_d)
+        hasil.append({**k, "berjalan": berjalan, "total_sesi": total, "status": status, "topik": topik})
+    return hasil
+
+
 def _halaman_kelas(penangan, principal) -> None:
+    import guru_panel_http
     kini = _kini()
+    if guru_panel_http.v2_aktif():
+        kelas = _baca_admin(lambda kon: _perkaya_kelas_v2(kon, baca.daftar_kelas(kon, principal.id_akun, kini), kini), [])
+        penangan._kirim_privat(halaman.halaman_kelas(
+            _ident(principal), kelas, menu_html=guru_panel_http.menu_halaman("/guru/kelas", principal), v2=True))
+        return
     kelas = _baca_admin(lambda kon: baca.daftar_kelas(kon, principal.id_akun, kini), [])
     penangan._kirim_privat(halaman.halaman_kelas(_ident(principal), kelas))
 
@@ -204,8 +237,12 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     catat = "%s%d" % (halaman.RUTE_PERTEMUAN, bisa[-1]) if bisa else None
     import guru_usul_pindah
     usul = guru_usul_pindah.bagian_detail(penangan, principal, kelompok_id, baris)
+    v2 = guru_panel_http.v2_aktif()
+    target = _topik_kelompok_terakhir(kelompok_id, detail["sesi"]) if v2 else None
+    if v2 and not target:
+        target = "Latihan sesuai topik pertemuan berjalan"
     return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul,
-                                      total=len(detail["sesi"])),
+                                      total=len(detail["sesi"]), v2=v2, target_kelompok=target),
             guru_panel_http.menu_halaman("/guru/kelas", principal))
 
 

@@ -182,7 +182,9 @@ def _form_batal(token: str) -> str:
 
 
 def _item_izin(i, izin: Mapping) -> dict:
-    sub = [i.alasan] + list(izin.get("penanganan", {}).get(i.id, ()))
+    dampak = izin.get("dampak", {}).get(i.id)
+    baris_dampak = ["%d sesi terdampak" % dampak] if dampak else []
+    sub = [i.alasan] + baris_dampak + list(izin.get("penanganan", {}).get(i.id, ()))
     aksi = _form_batal(izin["token_batal"][i.id]) if i.id in izin["token_batal"] else ""
     return {"judul": "Izin %s" % _tgl(date.fromisoformat(i.tanggal)), "status": LABEL_IZIN.get(i.status, i.status),
             "kelas": KELAS_STATUS.get(i.status, ""), "sub": sub, "aksi": aksi, "waktu": i.dibuat}

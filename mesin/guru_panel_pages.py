@@ -38,6 +38,27 @@ GAYA = f"""<style>
 .pg-menu a[aria-current="page"] .pg-ik {{ color: {T.AKSEN_TEAL_TUA}; }}
 .pg-lencana {{ min-width: 1.5rem; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL}; text-align: center;
   background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
+.pg-profil-menu {{ margin-top: auto; padding: {T.SP_3}; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; display: grid; gap: {T.SP_1}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.pg-profil-menu a {{ min-height: auto; padding: 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.pg-kepala-v2 {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: {T.SP_3}; }}
+.pg-cari {{ position: relative; display: flex; gap: {T.SP_2}; align-items: center; max-width: 24rem; width: 100%; }}
+.pg-cari input {{ flex: 1; min-width: 0; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU}; font: inherit; }}
+.pg-cari button {{ min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; border: 0; border-radius: {T.RADIUS_SEDANG};
+  background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 .85rem {T.FONT_HEADLINE}; cursor: pointer; }}
+.pg-cari-hasil {{ position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
+  background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG};
+  display: grid; max-height: 16rem; overflow-y: auto; }}
+.pg-cari-item {{ display: grid; gap: 2px; padding: {T.SP_2} {T.SP_3}; text-decoration: none; color: {T.TEKS_JUDUL};
+  border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+.pg-cari-item:first-child {{ border-top: 0; }}
+.pg-cari-item:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
+.pg-cari-item span {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.pg-angka-v2 {{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: {T.SP_3}; }}
+.pg-angka-v2 .pg-kartu {{ border-radius: {T.RADIUS_KARTU}; gap: 2px; }}
+.pg-angka-v2 strong {{ display: block; font: 800 1.25rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.pg-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+@media (max-width: 62rem) {{ .pg-angka-v2 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 .pg-isi {{ display: grid; gap: {T.SP_4}; align-content: start; }}
 .pg-isi h1 {{ margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }}
 .pg-isi h2 {{ margin: 0; font-size: {T.UKURAN_BAGIAN_DEWASA}; display: flex; align-items: center;
@@ -128,7 +149,16 @@ def jam(baku: str) -> str:
     return _wib(baku).strftime("%H.%M")
 
 
-def menu(aktif: str, item: Sequence[Mapping]) -> str:
+def _blok_profil_menu(nama: Optional[str], wa: Optional[str]) -> str:
+    if not nama:
+        return ""
+    teks_wa = _e(wa) if wa else "Belum diisi"
+    return ('<div class="pg-profil-menu"><strong>%s</strong>'
+            '<span class="pg-meta">WA: %s</span>'
+            '<a href="/akun/kontak">Ubah nomor WA</a></div>' % (_e(nama), teks_wa))
+
+
+def menu(aktif: str, item: Sequence[Mapping], *, nama: Optional[str] = None, wa: Optional[str] = None) -> str:
     """Menu samping. `item`: {href, label, lencana (int|None)}; `aktif` = href halaman ini."""
     tautan = []
     for i in item:
@@ -136,7 +166,7 @@ def menu(aktif: str, item: Sequence[Mapping]) -> str:
         lencana = '<span class="pg-lencana">%d</span>' % i["lencana"] if i.get("lencana") else ""
         gambar = ikon(IKON_MENU.get(i["href"], IKON_BAWAAN))
         tautan.append('<a href="%s"%s>%s<span>%s</span>%s</a>' % (_e(i["href"]), tanda, gambar, _e(i["label"]), lencana))
-    return '<nav class="pg-menu" aria-label="Menu Panel Guru">%s</nav>' % "".join(tautan)
+    return '<nav class="pg-menu" aria-label="Menu Panel Guru">%s%s</nav>' % ("".join(tautan), _blok_profil_menu(nama, wa))
 
 
 def menu_dengan_gaya(aktif: str, item: Sequence[Mapping]) -> str:
@@ -169,15 +199,20 @@ def _kartu_sesi(s: Mapping) -> str:
     ke = "Pertemuan %d" % s["ke"] + (" dari %d" % s["total"] if s.get("total") else "")
     meta = [ke] + ([s["anggota"]] if s.get("anggota") else [])
     pengganti = '<p class="pg-meta">Anda guru pengganti untuk sesi ini.</p>' if s.get("pengganti") else ""
+    tugas_k = '<p class="pg-meta">%s</p>' % _e(s["konteks_tugas"]) if s.get("konteks_tugas") else ""
     kini = " pg-sesi-kini" if s.get("berlangsung") or s.get("menit_lagi") is not None else ""
     return ('<article class="pg-kartu pg-sesi%s"><div class="pg-jam">%s%s</div><div>'
-            '<p class="pg-judul">%s</p><p class="pg-meta">%s</p>%s%s</div></article>'
-            % (kini, _e(jam(s["mulai"])), _pil_waktu(s), _e(s["judul"]), _e(" · ".join(meta)), pengganti, _aksi_sesi(s)))
+            '<p class="pg-judul">%s</p><p class="pg-meta">%s</p>%s%s%s</div></article>'
+            % (kini, _e(jam(s["mulai"])), _pil_waktu(s), _e(s["judul"]), _e(" · ".join(meta)),
+               pengganti, tugas_k, _aksi_sesi(s)))
 
 
-def _bagian_jadwal(sesi: Sequence[Mapping]) -> str:
-    isi = "".join(_kartu_sesi(s) for s in sesi) or \
-        '<p class="pg-meta">Tidak ada kelas lagi hari ini. Jadwal lengkap ada di <a href="/guru/jadwal">Jadwal saya</a>.</p>'
+def _bagian_jadwal(sesi: Sequence[Mapping], *, v2: bool = False) -> str:
+    tujuan = "/guru/jadwal-mengajar" if v2 else "/guru/jadwal"
+    label = "Jadwal Mengajar" if v2 else "Jadwal saya"
+    isi = "".join(_kartu_sesi(s) for s in sesi) or (
+        '<p class="pg-meta">Tidak ada kelas lagi hari ini. Jadwal lengkap ada di <a href="%s">%s</a>.</p>'
+        % (tujuan, label))
     return ('<section class="pg-bagian" aria-labelledby="pg-jadwal"><h2 id="pg-jadwal">Jadwal hari ini</h2>%s'
             '</section>' % isi)
 
@@ -228,14 +263,46 @@ def _bagian_latihan(jumlah_anak: int) -> str:
             '</div></section>' % jumlah_anak)
 
 
+def kotak_cari(q: str = "") -> str:
+    """Kotak cari murid bilah atas v2; fallback form GET native, enhancement JS K11 via `data-cari-murid-v2`."""
+    return ('<form class="pg-cari" method="get" action="/guru/cari" data-cari-murid-v2 role="search">'
+            '<label class="pg-sr" for="pg-cari-q">Cari murid</label>'
+            '<input id="pg-cari-q" type="search" name="q" value="%s" placeholder="Cari nama atau kode JM…" maxlength="60" autocomplete="off">'
+            '<button type="submit">Cari</button>'
+            '<div class="pg-cari-hasil" data-hasil-cari-v2 hidden></div></form>' % _e(q))
+
+
+def _bagian_ringkas_v2(r: Optional[Mapping]) -> str:
+    if not r:
+        return ""
+    kartu = (
+        (str(int(r["kelas_hari_ini"])), "kelas hari ini"),
+        ("%d Private · %d Mini" % (int(r["murid_private"]), int(r["murid_mini"])), "murid aktif"),
+        (str(int(r["kelas_pengganti"])), "kelas pengganti"),
+        (str(int(r["perlu_periksa"])), "tugas perlu diperiksa"),
+        (str(int(r["sesi_selesai_bulan"])), "sesi selesai bulan ini"),
+    )
+    isi = "".join('<div class="pg-kartu"><strong>%s</strong><span class="pg-meta">%s</span></div>'
+                  % (_e(a), _e(b)) for a, b in kartu)
+    return '<section class="pg-angka-v2" aria-label="Ringkasan Panel Guru">%s</section>' % isi
+
+
 def halaman_beranda(ident, data: Mapping) -> bytes:
     """`data`: nama, kini, sesi (list), minggu (dict), perlu (list), menu (list item), jumlah_anak, pesan."""
+    v2 = bool(data.get("v2"))
     jumlah = len(data["sesi"])
     sub = tanggal_panjang(data["kini"]) + (" · %d kelas hari ini" % jumlah if jumlah else " · tidak ada kelas hari ini")
     kabar = ('<div class="st-banner-sukses" role="status"><span>%s</span></div>' % _e(data["pesan"])
              if data.get("pesan") else "")
+    kepala = (
+        '<header class="pg-kepala-v2"><div><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></div>%s</header>'
+        % (_e(data["nama"]), _e(sub), kotak_cari())
+        if v2 else '<header><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></header>' % (_e(data["nama"]), _e(sub))
+    )
+    ringkas = _bagian_ringkas_v2(data.get("ringkas_v2")) if v2 else ""
     isi = ('<div class="pg-tata">%s<main class="pg-isi" aria-labelledby="judul-guru">'
-           '<header><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></header>%s<div class="pg-grid2"><div class="pg-kolom">%s%s</div>%s</div>%s</main></div>'
-           % (menu("/guru", data["menu"]), _e(data["nama"]), _e(sub), kabar, _bagian_jadwal(data["sesi"]),
-              _bagian_minggu(data["minggu"]), _bagian_perlu(data["perlu"]), _bagian_latihan(data["jumlah_anak"])))
+           '%s%s%s<div class="pg-grid2"><div class="pg-kolom">%s%s</div>%s</div>%s</main></div>'
+           % (menu("/guru", data["menu"], nama=data["nama"], wa=data.get("wa")), kepala, kabar, ringkas,
+              _bagian_jadwal(data["sesi"], v2=v2), _bagian_minggu(data["minggu"]),
+              _bagian_perlu(data["perlu"]), _bagian_latihan(data["jumlah_anak"])))
     return _halaman_stitch("Panel Guru", GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)

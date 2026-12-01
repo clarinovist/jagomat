@@ -45,6 +45,7 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "ganti_paket_status_aktif": (BOOL, False, "Ganti paket berstatus Diproses + tagihan berikut Ditahan", (0, 1)),
     "laporan_lengkap_aktif": (BOOL, False, "Laporan Perkembangan lengkap + catatan guru akhir paket", (0, 1)),
     "panel_guru_aktif": (BOOL, False, "Panel Guru baru: beranda Halo, jadwal hari ini, Perlu kamu kerjakan, menu samping", (0, 1)),
+    "panel_guru_v2_aktif": (BOOL, False, "Panel Guru v2: menu baru, Jadwal Mengajar, Murid Private tabel, Tugas & Penilaian, cari murid", (0, 1)),
     "ulangi_soal_aktif": (BOOL, False, "Ulangi soal salah Latihan Harian (pelanggan Jagoan Plus)", (0, 1)),
     "xp_level_aktif": (BOOL, False, "XP dan Level anak dari jawaban benar Latihan Harian", (0, 1)),
     "izin_hari_minimal": (ANGKA, 2, "Izin guru paling lambat H-berapa", (1, 14)),

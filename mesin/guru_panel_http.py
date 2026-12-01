@@ -17,12 +17,19 @@ import pesanan_alur as alur
 
 _log = logging.getLogger(__name__)
 SAKELAR = "panel_guru_aktif"
+SAKELAR_V2 = "panel_guru_v2_aktif"
 TAMPILAN_LATIHAN = "latihan"
 
 
 def aktif() -> bool:
     import pengaturan_les
     return pengaturan_les.nilai(SAKELAR) is True
+
+
+def v2_aktif() -> bool:
+    """Sakelar Panel Guru v2: aktif hanya bila `panel_guru_aktif` DAN `panel_guru_v2_aktif` keduanya hidup."""
+    import pengaturan_les
+    return aktif() and pengaturan_les.nilai(SAKELAR_V2) is True
 
 
 def _kini() -> str:
@@ -37,8 +44,21 @@ def _gerbang() -> dict:
             "tetap": tetap.guru_jadwal_tetap_aktif()}
 
 
-def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0) -> List[dict]:
+def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = False) -> List[dict]:
     """Item menu samping sesuai gerbang yang hidup (dipakai juga halaman guru lain). `gerbang["lembaga"]` = pemilik les."""
+    if v2:
+        item = [{"href": "/guru", "label": "Beranda"},
+                {"href": "/guru/jadwal-mengajar", "label": "Jadwal Mengajar"}]
+        if gerbang["murid"]:
+            item.append({"href": "/guru/murid", "label": "Murid Private"})
+        item.append({"href": "/guru/kelas", "label": "Mini Class"})
+        if gerbang["tugas"]:
+            item.append({"href": "/guru/tugas-penilaian", "label": "Tugas & Penilaian", "lencana": periksa})
+        if gerbang["tetap"]:
+            item.append({"href": "/guru/jadwal-tetap", "label": "Ketersediaan"})
+        if gerbang.get("lembaga"):
+            item.append({"href": "/lembaga", "label": "Lembaga les"})
+        return item
     item = [{"href": "/guru", "label": "Beranda"}]
     if gerbang["murid"]:
         item.append({"href": "/guru/murid", "label": "Murid"})
@@ -68,8 +88,11 @@ def menu_halaman(aktif_href: str, principal=None) -> str:
     if not aktif():
         return ""
     gerbang = _gerbang()
+    v2 = v2_aktif()
+    if principal is not None:
+        gerbang["lembaga"] = _pemilik_lembaga(principal)
     catatan, periksa = _lencana(principal, gerbang) if principal is not None else (0, 0)
-    return halaman.menu_dengan_gaya(aktif_href, item_menu(gerbang, catatan=catatan, periksa=periksa))
+    return halaman.menu_dengan_gaya(aktif_href, item_menu(gerbang, catatan=catatan, periksa=periksa, v2=v2))
 
 
 def _tautan_masuk(s: dict, guru_id: str) -> Optional[str]:
@@ -91,7 +114,8 @@ def _order_murid(gerbang: dict, guru_id: str, kini: str) -> set:
     return baca._baca_jadwal(lambda kon: {m["order_id"] for m in guru_murid_baca.murid_saya(kon, guru_id, kini)}, set())
 
 
-def _sesi_view(s: dict, nama: dict, guru_id: str, kini: str, murid: set) -> dict:
+def _sesi_view(s: dict, nama: dict, guru_id: str, kini: str, murid: set,
+               tugas_konteks: Optional[dict] = None) -> dict:
     import masuk_kelas
     keadaan = masuk_kelas.keadaan(s["mulai"], int(s["menit"]), kini, masuk_kelas.menit_buka())
     buka = keadaan.status == masuk_kelas.STATUS_BUKA
@@ -108,17 +132,20 @@ def _sesi_view(s: dict, nama: dict, guru_id: str, kini: str, murid: set) -> dict
             "pengganti": bool(s.get("pengganti")), "berlangsung": buka and keadaan.menit_lagi is None and s["mulai"] <= kini,
             "menit_lagi": keadaan.menit_lagi if buka else None,
             "masuk": _tautan_masuk(s, guru_id) if buka else None,
-            "buka_pada": None if buka else keadaan.buka_pada, "lihat_href": lihat[0], "lihat_label": lihat[1]}
+            "buka_pada": None if buka else keadaan.buka_pada, "lihat_href": lihat[0], "lihat_label": lihat[1],
+            "konteks_tugas": (tugas_konteks or {}).get(s["id"])}
 
 
-def _judul_catatan(p: dict, nama: dict) -> str:
+def _judul_catatan(p: dict, nama: dict, *, v2: bool = False) -> str:
+    awalan = "Isi laporan sesi" if v2 else "Isi catatan sesi"
     if p["jenis"] == "kelompok":
-        return "Isi catatan sesi %s" % (p.get("nama_kelompok") or "kelompok")
-    return "Isi catatan sesi %s" % nama.get(p.get("siswa_id"), baca.jb.PLACEHOLDER_NAMA)
+        return "%s %s" % (awalan, p.get("nama_kelompok") or "kelompok")
+    return "%s %s" % (awalan, nama.get(p.get("siswa_id"), baca.jb.PLACEHOLDER_NAMA))
 
 
-def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nama: dict) -> List[dict]:
-    perlu = [{"judul": _judul_catatan(p, nama),
+def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nama: dict, *,
+           v2: bool = False) -> List[dict]:
+    perlu = [{"judul": _judul_catatan(p, nama, v2=v2),
               "meta": "%s · %s · pertemuan %d · orang tua menunggu" % (
                   halaman.NAMA_PAKET.get(p["jenis"], ""), halaman.tanggal_pendek(p["mulai"]), int(p["ke"])),
               "href": "/guru/pertemuan/%d" % int(p["id"]), "aksi": "Isi"} for p in belum]
@@ -162,22 +189,44 @@ def _nama_guru(principal) -> str:
     return nama_akun(principal.pengguna or "") if principal.pengguna else "Guru"
 
 
+def _wa_guru(principal) -> Optional[str]:
+    """Nomor WA milik guru sesi sendiri dari `kontak_akun`; None bila belum diisi atau gagal baca."""
+    import sqlite3
+    import guru_jadwal_http
+    import kontak_akun
+    if not principal or not principal.id_akun:
+        return None
+    try:
+        with guru_jadwal_http._buka_belajar_baca() as kon:
+            if kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kontak_akun'").fetchone() is None:
+                return None
+            baris = kontak_akun.ambil(kon, principal.id_akun)
+            return baris["wa"] if baris else None
+    except (sqlite3.Error, ValueError, OSError):
+        return None
+
+
 def halaman_beranda(principal, pesan: str = "") -> bytes:
     kini = _kini()
     guru_id = principal.id_akun
     gerbang = _gerbang()
+    v2 = v2_aktif()
     sesi = baca.jadwal_hari_ini(guru_id, kini)
     belum = baca.catatan_belum_diisi(guru_id, kini)
     antre = baca.antrean_periksa(guru_id, kini) if gerbang["tugas"] else []
     nama = baca.nama_anak(p["siswa_id"] for p in sesi + belum if p.get("siswa_id") is not None)
     murid = _order_murid(gerbang, guru_id, kini)
+    tugas_konteks = baca.tugas_terakhir_untuk_sesi(guru_id, sesi) if (v2 and gerbang["tugas"]) else {}
     data = {
-        "nama": _nama_guru(principal), "kini": kini, "pesan": pesan,
-        "sesi": [_sesi_view(s, nama, guru_id, kini, murid) for s in sesi],
+        "nama": _nama_guru(principal), "kini": kini, "pesan": pesan, "v2": v2,
+        "sesi": [_sesi_view(s, nama, guru_id, kini, murid, tugas_konteks) for s in sesi],
         "minggu": {**baca.minggu_ini(guru_id, kini, tugas_aktif=gerbang["tugas"]), "tugas_tampil": gerbang["tugas"]},
-        "perlu": _perlu(guru_id, kini, gerbang, belum, antre, nama),
-        "menu": item_menu({**gerbang, "lembaga": _pemilik_lembaga(principal)}, catatan=len(belum), periksa=len(antre)),
+        "ringkas_v2": baca.ringkasan_v2(guru_id, kini, tugas_aktif=gerbang["tugas"]) if v2 else None,
+        "perlu": _perlu(guru_id, kini, gerbang, belum, antre, nama, v2=v2),
+        "menu": item_menu({**gerbang, "lembaga": _pemilik_lembaga(principal)},
+                          catatan=len(belum), periksa=len(antre), v2=v2),
         "jumlah_anak": _jumlah_anak_sendiri(principal),
+        "wa": _wa_guru(principal),
     }
     return halaman.halaman_beranda((principal.pengguna, principal.peran), data)
 
@@ -192,4 +241,114 @@ def tangani_beranda(penangan, jalur_penuh: str, pesan: str) -> bool:
     if (q.get("tampilan") or [""])[0] == TAMPILAN_LATIHAN:
         return False
     penangan._kirim_privat(halaman_beranda(principal, pesan), beranda_guru=True)
+    return True
+
+
+def _parse_minggu(teks: str, fallback_tgl):
+    import re
+    from datetime import date
+    if re.fullmatch(r"[0-9]{4}-W[0-9]{2}", teks):
+        try:
+            tahun, minggu = int(teks[:4]), int(teks[6:])
+            return date.fromisocalendar(tahun, minggu, 1)
+        except ValueError:
+            pass
+    return fallback_tgl - __import__("datetime").timedelta(days=fallback_tgl.weekday())
+
+
+def _parse_bulan(teks: str, fallback_tgl):
+    import re
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}", teks):
+        tahun, bulan = int(teks[:4]), int(teks[5:])
+        if 1970 <= tahun <= 2100 and 1 <= bulan <= 12:
+            return tahun, bulan
+    return fallback_tgl.year, fallback_tgl.month
+
+
+def tangani_kalender_get(penangan, jalur: str) -> bool:
+    """GET `/guru/jadwal-mengajar` (Fase 2 Panel Guru v2). Sakelar v2 mati / selain guru / ?sesi= asing = 404 identik."""
+    import re
+    import urllib.parse
+    from datetime import date, timedelta
+    import admin_store
+    import guru_jadwal_http as jadwal_http
+    import guru_kalender_baca as kb
+    import guru_kalender_pages as kp
+    import jadwal_store as js
+    import lembaga_http
+
+    if jalur != kp.RUTE:
+        return False
+    principal = jadwal_http._principal_guru(penangan)
+    if principal is None or not v2_aktif():
+        lembaga_http._tidak_ada(penangan)
+        return True
+
+    kini = _kini()
+    hari_ini = kb.ke_wib(kini).date()
+    params = urllib.parse.parse_qs(urllib.parse.urlparse(penangan.path).query)
+    tampil = (params.get("tampil") or ["minggu"])[0]
+    if tampil not in ("minggu", "bulan"):
+        tampil = "minggu"
+    f = (params.get("f") or ["semua"])[0]
+    if f not in kb.FILTER_SAH:
+        f = "semua"
+
+    sesi_param = (params.get("sesi") or [""])[0]
+    sesi_id = None
+    if sesi_param:
+        if not re.fullmatch(r"[1-9][0-9]{0,17}", sesi_param):
+            lembaga_http._tidak_ada(penangan)
+            return True
+        sesi_id = int(sesi_param)
+
+    senin = _parse_minggu((params.get("minggu") or [""])[0], hari_ini)
+    tahun, bulan = _parse_bulan((params.get("bulan") or [""])[0], hari_ini)
+    minggu_str = "%04d-W%02d" % senin.isocalendar()[:2]
+    bulan_str = "%04d-%02d" % (tahun, bulan)
+    minggu_kini = "%04d-W%02d" % hari_ini.isocalendar()[:2]
+    bulan_kini = "%04d-%02d" % (hari_ini.year, hari_ini.month)
+
+    if tampil == "minggu":
+        awal, akhir = kb.rentang_minggu(senin)
+        seb = senin - timedelta(days=7)
+        ses = senin + timedelta(days=7)
+        nav_seb = kp._url("minggu", f, minggu="%04d-W%02d" % seb.isocalendar()[:2])
+        nav_ses = kp._url("minggu", f, minggu="%04d-W%02d" % ses.isocalendar()[:2])
+        nav_ini = kp._url("minggu", f, minggu=minggu_kini)
+        judul_periode = "Minggu %s" % minggu_str
+    else:
+        awal, akhir = kb.rentang_bulan(tahun, bulan)
+        bt = date(tahun, bulan, 1)
+        seb = (bt - timedelta(days=1))
+        ses = (bt + timedelta(days=32)).replace(day=1)
+        nav_seb = kp._url("bulan", f, bulan="%04d-%02d" % (seb.year, seb.month))
+        nav_ses = kp._url("bulan", f, bulan="%04d-%02d" % (ses.year, ses.month))
+        nav_ini = kp._url("bulan", f, bulan=bulan_kini)
+        judul_periode = "%s %d" % (kp._BULAN_PENUH[bulan - 1], tahun)
+
+    detail = None
+    sesi_list = []
+    try:
+        with js.buka(admin_store.BAWAAN) as kon:
+            if sesi_id is not None:
+                detail = kb.detail_sesi(kon, principal.id_akun, sesi_id, kini)
+                if detail is None:
+                    lembaga_http._tidak_ada(penangan)
+                    return True
+            sesi_list = kb.daftar_sesi(kon, principal.id_akun, awal, akhir, kini, saring=f)
+    except kb._GALAT_JADWAL as galat:
+        _log.warning("kalender guru tidak terbaca: %s", type(galat).__name__)
+        if sesi_id is not None:
+            lembaga_http._tidak_ada(penangan)
+            return True
+
+    data = {
+        "tampil": tampil, "f": f, "senin": senin, "tahun": tahun, "bulan": bulan,
+        "minggu_str": minggu_str, "bulan_str": bulan_str,
+        "minggu_kini": minggu_kini, "bulan_kini": bulan_kini,
+        "nav_sebelum": nav_seb, "nav_sesudah": nav_ses, "nav_ini": nav_ini,
+        "judul_periode": judul_periode, "sesi": sesi_list, "detail": detail,
+    }
+    penangan._kirim_privat(kp.halaman_kalender(jadwal_http._ident(principal), data, menu_halaman(kp.RUTE, principal)))
     return True

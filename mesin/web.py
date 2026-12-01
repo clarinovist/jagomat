@@ -133,9 +133,12 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/tugas/", "guru"),  # Tugas untuk anak (GET halaman anak): gerbang mati / selain guru tertaut = 404 identik
     ("/guru/periksa", "guru"),  # Antrean periksa tugas (exact): gerbang mati = 404 identik rute tak dikenal
     ("/guru/periksa/", "guru"),  # Periksa satu tugas (GET): gerbang mati / bukan guru pemilik = 404 identik
+    ("/guru/tugas-penilaian", "guru"),  # Panel Guru v2: hub Tugas & Penilaian (3 tab); sakelar v2 mati / selain guru = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # Usulan jadwal tetap (exact): gerbang mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid", "guru"),  # Murid saya (exact, baca-saja): sakelar mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid/", "guru"),  # Profil murid `/guru/murid/<order>`: bukan murid guru ini = 404 identik
+    ("/guru/cari", "guru"),  # Panel Guru v2: cari murid milik guru (`?q=`); sakelar v2 mati / bukan guru = 404 identik
+    ("/guru/jadwal-mengajar", "guru"),  # Panel Guru v2: kalender Jadwal Mengajar; sakelar v2 mati / bukan guru = 404 identik
     ("/guru/catatan-akhir/", "guru"),  # Catatan akhir paket (K-F): bukan muridnya / paket belum selesai = 404 identik
     # Funnel Fase 2b (setelah palang sandi). `/cek-kemampuan` exact di atas tetap publik;
     # dua rute ini exact, bukan prefix. Sakelar mati: 200 "belum dibuka" (GET).
@@ -178,6 +181,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/private/pola/setujui", "admin"),  # Jadwal Private pola: setujui (guru + tanggal; id dari tinjauan)
     ("/admin/kelas/private/pola/tolak", "admin"),  # Jadwal Private pola: tolak (id dari tinjauan)
     ("/admin/kelas/kode-anak", "admin"),  # 3b-5: kode anak (buat/ganti/cabut) di detail order Paket Belajar; token + cookie, tanpa sandi ulang
+    ("/admin/guru/kontak", "admin"),  # Fase 0b: admin sunting/hapus nomor WA guru (tinjauan + CSRF + sandi ulang)
     ("/admin/tautan-ortu/putar", "admin"),  # Tautan orang tua: putar tautan anak (tinjauan konfirmasi + token form terikat aksi); tanpa GET
     ("/admin/kurikulum/cp", "admin"),  # ubah pemetaan CP per grup; tinjauan bertanda tangan + sandi ulang
     ("/admin/kurikulum/cp/kembalikan", "admin"),  # kembalikan pemetaan CP ke bawaan kode (aksi dan tinjauan sendiri)
@@ -217,7 +221,8 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/akun/kontak", "guru"),  # guard asal dispatcher + token form; admin 404
     ("/guru/pertemuan/", "guru"),  # POST catat kehadiran & jurnal: guard asal + token per pertemuan; selain pemilik = 404 identik
     ("/guru/tugas/", "guru"),  # POST tugas untuk anak: guard asal + token per anak; gerbang mati / selain tertaut = 404 identik
-    ("/guru/periksa/", "guru"),  # POST tinjauan tugas: guard asal + token per tugas; gerbang mati / bukan pemilik = 404 identik
+    ("/guru/periksa/", "guru"),
+    ("/guru/tugas-penilaian/buat", "guru"),  # Panel Guru v2: buat tugas minimal K1; sakelar v2 mati / selain guru = 404 identik  # POST tinjauan tugas: guard asal + token per tugas; gerbang mati / bukan pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
     ("/guru/izin", "guru"),  # POST ajukan izin guru (exact): guard asal + token; sakelar izin mati / selain guru = 404 identik
     ("/guru/izin/batal", "guru"),  # POST batal izin milik sendiri (exact): token per izin; milik lain = 404 identik
@@ -890,6 +895,12 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_murid_http  # Murid saya + profil murid (peran guru); sakelar mati / bukan muridnya = 404 identik
         if guru_murid_http.tangani_get(self, jalur):
+            return
+        import guru_cari  # Panel Guru v2: cari murid milik guru; sakelar v2 mati / selain guru = 404 identik
+        if guru_cari.tangani_get(self, jalur):
+            return
+        import guru_panel_http  # Panel Guru v2: kalender Jadwal Mengajar; sakelar v2 mati / selain guru = 404 identik
+        if guru_panel_http.tangani_kalender_get(self, jalur):
             return
         import guru_catatan_akhir_http  # Catatan akhir paket (K-F); sakelar mati / bukan muridnya = 404 identik
         if guru_catatan_akhir_http.tangani_get(self, jalur):

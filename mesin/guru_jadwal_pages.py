@@ -49,6 +49,7 @@ GAYA = f"""<style>
 .jadwal-meta-st {{ color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_LABEL}; margin: 0; }}
 .jadwal-tautan-st {{ color: {T.AKSEN_TEAL_TUA}; }}
 .jadwal-tautan-st:focus-visible {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
+.jadwal-grid-v2 {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: {T.SP_3}; }}
 </style>"""
 
 
@@ -189,8 +190,35 @@ def halaman_jadwal(ident, pertemuan: Sequence[dict], berlangsung: Sequence[dict]
                            kelas_bungkus=KELAS_BUNGKUS_JADWAL, privat=True)
 
 
-def halaman_kelas(ident, kelas: Sequence[dict]) -> bytes:
+def _kartu_kelas_v2(k: dict) -> str:
+    berikut = k.get("berikut")
+    info_berikut = f"Berikutnya: {waktu_wib(berikut)}" if berikut else COPY_TIDAK_ADA_BERIKUT
+    status = k.get("status") or "Aktif"
+    topik = k.get("topik") or "Belum ada topik"
+    jalan = int(k.get("berjalan", 0))
+    total = int(k.get("total_sesi", 8))
+    return (
+        f'<article class="jadwal-kartu-st"><h2><a class="jadwal-tautan-st" href="{RUTE_KELAS}/{_e(k["id"])}">'
+        f'{_e(k["nama"])}</a></h2>'
+        f'<p class="jadwal-meta-st">{_e(status)} &middot; Kursi {int(k["terisi"])}/{int(k["kuota"])} '
+        f'&middot; Pertemuan {jalan}/{total}</p>'
+        f'<p class="jadwal-meta-st">Topik: {_e(topik)}</p>'
+        f'<p class="jadwal-meta-st">{_e(info_berikut)}</p></article>'
+    )
+
+
+def halaman_kelas(ident, kelas: Sequence[dict], *, menu_html: str = "", v2: bool = False) -> bytes:
     """Kelompok Mini Class milik guru. Tiap item: `id` (untuk href), `nama`, `kuota`, `terisi`, `berikut` (atau None)."""
+    if v2:
+        kartu = "".join(_kartu_kelas_v2(k) for k in kelas) or _p(COPY_KOSONG_KELAS, "jadwal-meta-st")
+        isi = ('<main aria-labelledby="judul-kelas" class="jadwal-st">'
+               '<header><h1 id="judul-kelas">Mini Class</h1>'
+               '<p class="jadwal-meta-st">Kelompok yang Anda ajar. Buka kartu untuk target dan daftar anak.</p></header>'
+               f'<div class="jadwal-grid-v2">{kartu}</div></main>')
+        if menu_html:
+            isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
+        return _halaman_stitch("Mini Class", GAYA + isi, ident=ident,
+                               kelas_bungkus=KELAS_BUNGKUS_KELAS, privat=True)
     daftar = _daftar_atau_kosong([_baris_kelas(k) for k in kelas], COPY_KOSONG_KELAS)
     isi = ('<main aria-labelledby="judul-kelas" class="jadwal-st">'
            '<header><p class="jadwal-alis-st">RUANG GURU</p>'
@@ -229,17 +257,19 @@ def _meter_persen(persen: Optional[int]) -> str:
             f'aria-label="Benar tugas {int(persen)}%"></meter>{int(persen)}%</span>')
 
 
-def _baris_tabel_anak(b: dict, total: Optional[int]) -> str:
+def _baris_tabel_anak(b: dict, total: Optional[int], *, v2: bool = False) -> str:
     jauh = ' <span class="jadwal-chip-st jadwal-chip-amber-st">Jauh di depan</span>' if b.get("jauh") else ""
     awal = _e((b["nama"].strip()[:1] or "?").upper())
+    kode_td = f"<td>{_e(b.get('kode') or '–')}</td>" if v2 else ""
     return (f'<tr><th scope="row"><span class="jadwal-nama-st"><span class="jadwal-avatar-st" aria-hidden="true">{awal}</span>'
-            f'{_e(b["nama"])}</span></th>'
+            f'{_e(b["nama"])}</span></th>{kode_td}'
             f"<td>{_titik_hadir(b, total)}</td><td>{_chip_tugas(b)}</td><td>{_meter_persen(b.get('persen'))}</td>"
             f"<td>{_e(b['catatan'])}{jauh}</td></tr>")
 
 
 def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buka_pada: Optional[str] = None,
-                     catat_href: Optional[str] = None, usul_html: str = "", total: Optional[int] = None) -> str:
+                     catat_href: Optional[str] = None, usul_html: str = "", total: Optional[int] = None,
+                     v2: bool = False, target_kelompok: Optional[str] = None) -> str:
     """Panel Guru: aksi kelompok (Masuk kelas, Isi catatan kelompok) + tabel anak (hadir, tugas, catatan).
 
     `total` = jumlah pertemuan paket (titik hadir yang belum berlangsung digambar putus-putus)."""
@@ -252,16 +282,19 @@ def bagian_tabel_anak(baris: Sequence[dict], *, masuk: Optional[str] = None, buk
     if catat_href:
         aksi.append(f'<a class="jadwal-tombol-st jadwal-tombol-garis-st" href="{_e(catat_href)}">Isi catatan kelompok</a>')
     if baris:
-        isi = "".join(_baris_tabel_anak(b, total) for b in baris)
+        isi = "".join(_baris_tabel_anak(b, total, v2=v2) for b in baris)
+        kode_th = '<th scope="col">Kode</th>' if v2 else ""
         tabel = ('<div class="jadwal-tabel-bungkus-st"><table class="jadwal-tabel-st"><thead><tr><th scope="col">Anak</th>'
-                 '<th scope="col">Hadir</th><th scope="col">Tugas dikerjakan</th><th scope="col">Benar tugas</th>'
+                 f'{kode_th}<th scope="col">Hadir</th><th scope="col">Tugas dikerjakan</th><th scope="col">Benar tugas</th>'
                  '<th scope="col">Catatan</th></tr></thead>'
                  f"<tbody>{isi}</tbody></table></div>")
     else:
         tabel = _p(COPY_KOSONG_ANAK, "jadwal-meta-st")
+    target_html = (f'<p class="jadwal-meta-st"><strong>Target kelompok:</strong> {_e(target_kelompok)}</p>'
+                   if v2 and target_kelompok else "")
     return ('<section class="jadwal-kartu-st" aria-label="Anak di kelompok ini">'
             + (f'<div class="jadwal-aksi-st">{"".join(aksi)}</div>' if aksi else "")
-            + f"<h2>Anak di kelompok ini</h2>{tabel}{usul_html}</section>")
+            + f"<h2>Anak di kelompok ini</h2>{target_html}{tabel}{usul_html}</section>")
 
 
 GAYA_TABEL = f"""<style>

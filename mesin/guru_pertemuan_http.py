@@ -266,7 +266,8 @@ def _kirim_halaman(penangan, principal, pertemuan: dict, pesan: Optional[str], k
     tampilan = _panel_isi(principal, pertemuan, _tampilan_halaman(penangan, principal, pertemuan, pesan, kini))
     import guru_panel_http
     penangan._kirim_privat(halaman.halaman_pertemuan(jadwal_http._ident(principal), tampilan,
-                                                     guru_panel_http.menu_halaman("/guru/jadwal", principal)))
+                                                     guru_panel_http.menu_halaman("/guru/jadwal", principal),
+                                                     v2=guru_panel_http.v2_aktif()))
 
 
 # --- POST: urutan wajib, tiap langkah gagal = berhenti tanpa tulis -------------------------------

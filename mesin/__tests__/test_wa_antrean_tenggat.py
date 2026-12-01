@@ -58,10 +58,12 @@ def test_tenggat_lewat_tetapi_sudah_dikirim_bukan_momen(db):
         assert wa_antrean._momen_tenggat(kon, KINI) == []
 
 
-def test_tenggat_privat_atau_belum_lewat_bukan_momen(db):
+def test_tenggat_privat_juga_momen_dan_belum_lewat_bukan_momen(db):
     with database.buka(db) as kon:
         siswa, sesi_privat = _sesi(kon, "Anak Privat", seed=12)
         _tautkan(sesi_privat, siswa, ref=PRIVAT)
         siswa2, sesi_nanti = _sesi(kon, "Anak Nanti", seed=13)
         _tautkan(sesi_nanti, siswa2, ref=MINI, tenggat="2026-12-25T08:00:00", ke=4)
-        assert wa_antrean._momen_tenggat(kon, KINI) == []
+        hasil = wa_antrean._momen_tenggat(kon, KINI)
+    assert hasil == [{"kunci": f"tenggat:{sesi_privat}:{siswa}", "momen": "tenggat", "siswa_id": siswa,
+                      "akun": None, "waktu": TENGGAT, "ke": 3}]

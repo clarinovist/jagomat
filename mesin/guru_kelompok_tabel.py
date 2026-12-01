@@ -86,13 +86,21 @@ def tabel(kon_jadwal, kelompok_id: str, detail: dict, nama: Dict[int, str], guru
     anggota = jb._anggota_pertemuan(kon_jadwal, kon_jadwal.execute(jb._SQL_ANGGOTA_KELOMPOK, (kelompok_id,)).fetchall(),
                                     waktu, waktu)
     hadir = _status_hadir(kelompok_id, detail["sesi"], waktu)
+    import kode_murid
+    import guru_murid_baca
+    try:
+        with closing(guru_murid_baca._belajar_ro()) as kon_b:
+            kode_map = kode_murid.ambil_banyak(kon_b, [int(a["siswa_id"]) for a in anggota])
+    except Exception:  # noqa: BLE001
+        kode_map = {}
     baris = []
     for a in anggota:
         tugas = _tugas_anak(int(a["siswa_id"]), guru_id, kelompok_id)
         dicatat = [s for _ke, s in hadir if a["order_id"] in s]
         selesai = [t for t in tugas if t["selesai"] and t["jumlah"] and t["benar"] is not None]
         soal = sum(int(t["jumlah"]) for t in selesai)
-        baris.append({"order_id": a["order_id"], "persen": round(100 * sum(int(t["benar"]) for t in selesai) / soal)
+        baris.append({"order_id": a["order_id"], "kode": kode_map.get(int(a["siswa_id"])) or "–",
+                      "persen": round(100 * sum(int(t["benar"]) for t in selesai) / soal)
                       if soal else None, "nama": nama.get(a["siswa_id"], jb.PLACEHOLDER_NAMA),
                       "hadir": sum(1 for s in dicatat if s[a["order_id"]] == "hadir"), "sudah": len(hadir),
                       "tugas_selesai": sum(1 for t in tugas if t["selesai"]), "tugas_total": len(tugas),

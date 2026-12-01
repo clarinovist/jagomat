@@ -18,6 +18,9 @@ RUTE_BUAT = "/admin/tinjau?aksi=account_teacher_create&dari=guru"
 RUTE_LEMBAGA = "/admin/lembaga"
 RUTE_NONAKTIFKAN = "/admin/guru/nonaktifkan"
 RUTE_AKTIFKAN = "/admin/guru/aktifkan"
+RUTE_KONTAK = "/admin/guru/kontak"
+COPY_BELUM_WA = "Belum diisi"
+COPY_PESAN_KONTAK = "Nomor WhatsApp guru tersimpan."
 JUDUL = "Akun guru"
 SUBJUDUL = "Guru yang bisa masuk ke aplikasi, lembaga tempatnya, dan tindakan akun."
 CATATAN_KELUARGA = "Akun orang tua dari pendaftaran lama ada di menu Keluarga, bukan di sini."
@@ -58,20 +61,25 @@ def _lencana_nonaktif(g: G.GuruRingkas) -> str:
     return ' <span class="admin-badge">Nonaktif</span>' if g.nonaktif else ""
 
 
+def _wa_teks(wa: Optional[str]) -> str:
+    return e(wa) if wa else '<span class="admin-redup">%s</span>' % e(COPY_BELUM_WA)
+
+
 def _baris(g: G.GuruRingkas, sekarang) -> str:
     return (
-        '<tr><td>%s</td><td>%s</td><td data-angka>%d</td><td>%s</td><td><a class="admin-tautan" href="%s" '
+        '<tr><td>%s</td><td>%s</td><td>%s</td><td data-angka>%d</td><td>%s</td><td><a class="admin-tautan" href="%s" '
         'aria-label="Kelola guru %s">Kelola</a></td></tr>' % (
-            sel_nama(g.pengguna, None, sub=G.LABEL_ASAL[g.asal]) + _lencana_nonaktif(g), _lembaga(g), g.jumlah_siswa,
-            sel_aktivitas(g.aktivitas_terakhir, sekarang), e(alamat_guru(g.id_akun)), e(g.pengguna)))
+            sel_nama(g.pengguna, None, sub=G.LABEL_ASAL[g.asal]) + _lencana_nonaktif(g), _lembaga(g), _wa_teks(g.wa),
+            g.jumlah_siswa, sel_aktivitas(g.aktivitas_terakhir, sekarang), e(alamat_guru(g.id_akun)), e(g.pengguna)))
 
 
 def render_daftar(daftar: Sequence[G.GuruRingkas], saring: str, hitungan: dict, *, sekarang=None,
                   tampilkan_aksi: bool = True) -> str:
     baris = "".join(_baris(g, sekarang) for g in daftar) or (
-        '<tr><td colspan="5" class="admin-kosong">%s</td></tr>' % e(COPY_KOSONG))
-    kepala = ('<th scope="col">Guru</th>', '<th scope="col">Lembaga</th>', '<th scope="col" data-angka>Anak</th>',
-              '<th scope="col">Aktivitas terakhir</th>', '<th scope="col">Tindakan</th>')
+        '<tr><td colspan="6" class="admin-kosong">%s</td></tr>' % e(COPY_KOSONG))
+    kepala = ('<th scope="col">Guru</th>', '<th scope="col">Lembaga</th>', '<th scope="col">Nomor WA</th>',
+              '<th scope="col" data-angka>Anak</th>', '<th scope="col">Aktivitas terakhir</th>',
+              '<th scope="col">Tindakan</th>')
     buat = ('<p><a class="admin-tautan admin-tautan-kecil" href="%s">Buat akun guru</a></p>' % e(RUTE_BUAT)
             if tampilkan_aksi else "")
     return (tab_guru(TAB_AKUN) + buat + '<div class="admin-chip-baris">%s</div>' % _chip(saring, hitungan, saring)
@@ -122,15 +130,35 @@ def _tautan_jurnal(g: G.GuruRingkas) -> str:
         "/admin?section=riwayat&sumber=guru&id=%s" % g.id_akun)
 
 
-def render_detail(g: G.GuruRingkas, *, tindakan: Optional[str] = None, sekarang=None) -> str:
+def _form_kontak(g: G.GuruRingkas, kontak_token) -> str:
+    if kontak_token is None:
+        return ""
+    csrf, tinjauan = kontak_token
+    return (
+        '<section class="admin-kartu"><h2>Nomor WhatsApp guru</h2>'
+        '<p class="admin-meta">Dipakai untuk tawaran kelas pengganti dan notifikasi guru. Tidak pernah tampil ke murid atau orang tua.</p>'
+        '<form method="post" action="%s" class="admin-form">'
+        '<input type="hidden" name="csrf" value="%s"><input type="hidden" name="tinjauan" value="%s">'
+        '<label>Nomor WhatsApp<input type="tel" name="wa" maxlength="32" value="%s" placeholder="0812... atau 628..."></label>'
+        '<label>Sandi admin<input type="password" name="reauth" autocomplete="current-password" required></label>'
+        '<button class="admin-tombol" type="submit">Simpan nomor WA</button></form></section>'
+        % (e(RUTE_KONTAK), e(csrf), e(tinjauan), e(g.wa or "")))
+
+
+def render_detail(g: G.GuruRingkas, *, tindakan: Optional[str] = None, sekarang=None,
+                  kontak_token=None, pesan: str = "") -> str:
     """Identitas guru + tindakan. `tindakan` (formulir dari alur tinjauan) menggantikan tautan aksi."""
+    banner = ('<p class="admin-pesan" role="status">%s</p>' % e(COPY_PESAN_KONTAK) if pesan == "kontak" else "")
     return (
         tab_guru(TAB_AKUN)
         + '<p class="admin-jejak"><a href="%s">← Kembali ke daftar guru</a></p>' % e(RUTE)
+        + banner
         + '<section class="admin-kartu"><h2>Identitas guru</h2><dl class="admin-rincian">'
           '<dt>Nama pengguna</dt><dd>%s</dd><dt>Asal akun</dt><dd>%s</dd><dt>Lembaga</dt><dd>%s</dd>'
+          '<dt>Nomor WhatsApp</dt><dd>%s</dd>'
           '<dt>Jumlah anak</dt><dd>%d</dd><dt>Jumlah sesi</dt><dd>%d</dd><dt>Aktivitas terakhir</dt><dd>%s</dd></dl></section>'
-        % (e(g.pengguna) + _lencana_nonaktif(g), e(G.LABEL_ASAL[g.asal]), _lembaga(g), g.jumlah_siswa, g.jumlah_sesi,
-           sel_aktivitas(g.aktivitas_terakhir, sekarang))
+        % (e(g.pengguna) + _lencana_nonaktif(g), e(G.LABEL_ASAL[g.asal]), _lembaga(g), _wa_teks(g.wa),
+           g.jumlah_siswa, g.jumlah_sesi, sel_aktivitas(g.aktivitas_terakhir, sekarang))
         + _tautan_jurnal(g)
+        + _form_kontak(g, kontak_token)
         + (tindakan if tindakan is not None else _tautan_aksi(g)))

@@ -1,0 +1,115 @@
+"""Fase 1 Panel Guru v2: sakelar panel_guru_v2_aktif, menu v2, 5 angka ringkas, dan /guru/cari (HTML + JSON + K11 CSP)."""
+from __future__ import annotations
+
+import json
+import pytest
+
+import admin_store
+import guru_cari
+import guru_murid_baca
+import guru_panel_http
+import guru_panel_v2_browser as browser_v2
+import guru_pertemuan_dasar as dasar
+import kode_murid
+import schema_jadwal
+import schema_tagihan_catatan
+from cek_http_kit import AKUN_A, AKUN_B, server  # noqa: F401
+from harian_kit import jam  # noqa: F401
+from kelas_http_kit import pasang_skema
+from test_guru_jadwal_http import _isi_contoh
+
+
+@pytest.fixture(autouse=True)
+def berkas_catatan(tmp_path, monkeypatch):
+    monkeypatch.setenv(dasar.ENV_DB, str(tmp_path / "guru-pertemuan-uji.db"))
+
+
+@pytest.fixture()
+def jadwal(server, jam):  # noqa: F811
+    pasang_skema(admin_store.BAWAAN)
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
+    schema_tagihan_catatan.migrasikan(admin_store.BAWAAN)
+    return _isi_contoh(server)
+
+
+@pytest.fixture()
+def v1_hidup(monkeypatch):
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+
+
+@pytest.fixture()
+def v2_hidup(monkeypatch, v1_hidup):
+    import guru_murid_http
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
+
+
+def test_sakelar_v2_mati_menu_v1_utuh_dan_cari_404_identik(server, jadwal, v1_hidup):
+    item = guru_panel_http.item_menu({"murid": True, "tugas": True, "tetap": True}, catatan=1, periksa=2)
+    assert [i["label"] for i in item] == ["Beranda", "Murid", "Setelah sesi", "Periksa tugas", "Mini Class", "Ketersediaan"]
+    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200 and "Jadwal Mengajar" not in isi and "data-cari-murid-v2" not in isi
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
+    cari = server.minta("/guru/cari?q=Alfa", auth=AKUN_A)
+    assert cari[:2] == acuan[:2]
+
+
+def test_v2_hidup_menu_beranda_lima_angka_dan_csp_cari(server, jadwal, jam, v2_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    kode, isi, hdr = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200
+    for label in ("Jadwal Mengajar", "Murid Private", "Mini Class", "Tugas &amp; Penilaian", "Ketersediaan"):
+        assert label in isi, label
+    for angka in ("kelas hari ini", "murid aktif", "kelas pengganti", "tugas perlu diperiksa", "sesi selesai bulan ini"):
+        assert angka in isi, angka
+    assert "data-cari-murid-v2" in isi
+    csp = hdr.get("Content-Security-Policy", "")
+    assert browser_v2.HASH_CARI_MURID in csp
+    assert "connect-src 'self'" in csp
+
+
+def test_cari_murid_nama_dan_kode_tanpa_bocor_guru_lain(server, jadwal, jam, v2_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    with server.buka() as kon:
+        sid_beta = kon.execute("SELECT id FROM siswa WHERE nama='Anak Sintetis Beta'").fetchone()[0]
+        kode_beta = kode_murid.pastikan(kon, sid_beta, "2026-11-24T01:55:00")
+        kon.commit()
+
+    k1, h1, _ = server.minta("/guru/cari?q=Beta", auth=AKUN_A)
+    assert k1 == 200 and "Anak Sintetis Beta" in h1 and kode_beta in h1
+    assert "Anak Sintetis Gamma" not in h1
+
+    k2, j2, _ = server.minta("/guru/cari?format=json&q=" + kode_beta, auth=AKUN_A)
+    assert k2 == 200
+    data = json.loads(j2)
+    assert len(data["hasil"]) == 1 and data["hasil"][0]["nama"] == "Anak Sintetis Beta"
+
+    # Murid guru B tidak pernah muncul di guru A; respons identik dengan tidak ada
+    _, j_lain, _ = server.minta("/guru/cari?format=json&q=Gamma", auth=AKUN_A)
+    _, j_nihil, _ = server.minta("/guru/cari?format=json&q=TidakAdaSamaSekali", auth=AKUN_A)
+    assert json.loads(j_lain) == json.loads(j_nihil) == {"hasil": []}
+
+    _, h_lain, _ = server.minta("/guru/cari?q=Gamma", auth=AKUN_A)
+    _, h_nihil, _ = server.minta("/guru/cari?q=TidakAdaSamaSekali", auth=AKUN_A)
+    assert "Anak Sintetis Gamma" not in h_lain and "Tidak ada murid yang cocok." in h_lain
+    assert "Tidak ada murid yang cocok." in h_nihil
+
+
+def test_mutation_guard_cari_tanpa_filter_guru(server, jadwal, jam, v2_hidup, monkeypatch):
+    """Mutation test: jika filter guru di pembaca cari dimatikan, murid guru B bocor ke guru A."""
+    jam.nilai = "2026-11-24T01:55:00"
+    _, j_awal, _ = server.minta("/guru/cari?format=json&q=Gamma", auth=AKUN_A)
+    assert json.loads(j_awal)["hasil"] == []
+
+    asli = guru_murid_baca.murid_saya
+
+    def bocor(kon_jadwal, guru_id, kini):
+        return asli(kon_jadwal, guru_id, kini) + asli(kon_jadwal, AKUN_B[0] if False else _guru_b_id(), kini)
+
+    def _guru_b_id():
+        import auth
+        return auth.cari_akun(AKUN_B[0])["id_akun"]
+
+    monkeypatch.setattr(guru_cari.murid_baca, "murid_saya", bocor)
+    _, j_mutan, _ = server.minta("/guru/cari?format=json&q=Gamma", auth=AKUN_A)
+    assert len(json.loads(j_mutan)["hasil"]) >= 1

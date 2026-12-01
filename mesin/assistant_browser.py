@@ -497,6 +497,17 @@ def lengkapi_respons(isi: bytes):
     if memiliki_latihan(isi):
         skrip.append(SKRIP_LATIHAN)
         hash_skrip.append(HASH_LATIHAN)
+    from guru_panel_v2_browser import (
+        HASH_CARI_MURID, HASH_FILTER_MURID, SKRIP_CARI_MURID, SKRIP_FILTER_MURID,
+        memiliki_cari_murid, memiliki_filter_murid,
+    )
+    if memiliki_cari_murid(isi):
+        skrip.append(SKRIP_CARI_MURID)
+        hash_skrip.append(HASH_CARI_MURID)
+        izin_koneksi = "connect-src 'self'; "
+    if memiliki_filter_murid(isi):
+        skrip.append(SKRIP_FILTER_MURID)
+        hash_skrip.append(HASH_FILTER_MURID)
     if not skrip:
         return isi, ""
     markup = ''.join('<script>' + item + '</script>' for item in skrip).encode("utf-8")

@@ -24,6 +24,20 @@ def _kirim(penangan, principal, isi: str) -> None:
         principal, SECTION, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL), skrip=True)
 
 
+def _kontak_token(penangan, principal, guru: G.GuruRingkas):
+    if principal.metode != "cookie":
+        return None
+    akun = h._akun_principal(principal)
+    sesi = h._wajib_cookie(penangan, principal)
+    target = h._target_akun(guru.id_akun)
+    if akun is None or target is None or target.get("peran") != "guru":
+        return None
+    tinjauan = admin_security.buat_tinjauan(akun, sesi, "admin_guru_kontak", {
+        "target_id": target["id_akun"], "target_revisi": auth.revisi_auth(target),
+        "target_peran": "guru", "section": SECTION})
+    return h._csrf(akun, sesi), tinjauan
+
+
 def get(penangan, principal, query) -> None:
     """Daftar (dengan filter `status`) atau kelola satu guru (`id`)."""
     akun, mentah = auth.muat_akun(), auth.muat_sandi()
@@ -32,8 +46,10 @@ def get(penangan, principal, query) -> None:
             guru = G.satu_guru(kon, akun, mentah, query["id"])
             if guru is None:
                 return h._tidak_ada(penangan)
+            kontak_token = _kontak_token(penangan, principal, guru)
             return _kirim(penangan, principal, ui.render_detail(
-                guru, tindakan=None if principal.metode == "cookie" else ""))
+                guru, tindakan=None if principal.metode == "cookie" else "",
+                kontak_token=kontak_token, pesan=query.get("pesan", "")))
         saring = query.get("status", "semua")
         daftar = G.daftar_guru(kon, akun, mentah, saring)
         hitungan = G.hitung_per_saring(kon, akun, mentah)

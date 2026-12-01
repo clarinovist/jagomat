@@ -113,11 +113,11 @@ def _momen_catatan(kini: str) -> List[dict]:
 
 
 _SQL_TENGGAT = ("SELECT sesi_id, siswa_id, pertemuan_ke, tenggat FROM tugas_pertemuan "
-                "WHERE tenggat IS NOT NULL AND tenggat < ? AND pertemuan_ref LIKE 'klp_%'")
+                "WHERE tenggat IS NOT NULL AND tenggat < ?")
 
 
 def _momen_tenggat(kon_belajar, kini: str) -> List[dict]:
-    """Tugas Mini yang tenggatnya sudah lewat dan sesinya belum dikirim (satu momen per sesi/anak)."""
+    """Tugas Mini dan Private yang tenggatnya sudah lewat dan sesinya belum dikirim (satu momen per sesi/anak)."""
     def baca(kon):
         if not catatan.ada_tabel(kon, "tugas_pertemuan"):
             return []

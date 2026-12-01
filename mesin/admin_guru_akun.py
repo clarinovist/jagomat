@@ -39,6 +39,7 @@ class GuruRingkas:
     nonaktif: bool = False
     nonaktif_oleh: Optional[str] = None
     nonaktif_pada: Optional[int] = None
+    wa: Optional[str] = None
 
 
 def id_orang_tua_lama(mentah) -> frozenset:
@@ -63,6 +64,13 @@ def _peta_lembaga(kon) -> dict:
     return peta
 
 
+def _peta_wa(kon) -> dict:
+    """Baca nomor WA dari `kontak_akun` bila tabel tersedia."""
+    if kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kontak_akun'").fetchone() is None:
+        return {}
+    return {b[0]: b[1] for b in kon.execute("SELECT id_akun, wa FROM kontak_akun").fetchall()}
+
+
 def _semua_guru(kon, akun_mentah: Iterable[Mapping], mentah) -> Tuple[GuruRingkas, ...]:
     """Semua guru bukan orang tua alur lama, urut nama (tanpa pemotongan). Nonaktif-admin ikut (bertanda), tombstone tidak."""
     akun_mentah = [a for a in akun_mentah if not a.get("dinonaktifkan") or guru_status.nonaktif_admin(a)]
@@ -73,6 +81,7 @@ def _semua_guru(kon, akun_mentah: Iterable[Mapping], mentah) -> Tuple[GuruRingka
                       for a in akun_mentah if guru_status.nonaktif_admin(a)}
     keluarga = {k.id_akun: k for k in Q._keluarga_semua(kon, konteks) if k.id_akun}
     lembaga = _peta_lembaga(kon)
+    wa_map = _peta_wa(kon)
     hasil = []
     for akun in konteks.akun:
         if akun.peran != "guru" or akun.id_akun is None or akun.id_akun in lama:
@@ -84,7 +93,8 @@ def _semua_guru(kon, akun_mentah: Iterable[Mapping], mentah) -> Tuple[GuruRingka
             akun.id_akun, akun.pengguna, ASAL_MANDIRI if akun.id_akun in mandiri else ASAL_ADMIN,
             nama_lembaga, peran, ringkas.jumlah_siswa if ringkas else 0, ringkas.jumlah_sesi if ringkas else 0,
             ringkas.aktivitas_terakhir if ringkas else None,
-            marka is not None, nama_akun.get(marka[0], marka[0]) if marka else None, marka[1] if marka else None))
+            marka is not None, nama_akun.get(marka[0], marka[0]) if marka else None, marka[1] if marka else None,
+            wa_map.get(akun.id_akun)))
     hasil.sort(key=lambda g: (g.pengguna.casefold(), g.pengguna))
     return tuple(hasil)
 

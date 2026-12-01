@@ -12,11 +12,13 @@ _ISI = {
     "kalender": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke-linecap="round"/>',
     "video": '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3" stroke-linejoin="round"/>',
     "tren": '<path d="M3 17l6-6 4 4 8-8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h6v6" stroke-linecap="round" stroke-linejoin="round"/>',
+    "cari": '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/>',
 }
 # href menu -> ikon; href yang tak dikenal memakai ikon kelompok.
 IKON_MENU = {
     "/guru": "rumah", "/guru/murid": "murid", "/guru/jadwal": "catat", "/guru/periksa": "periksa",
     "/guru/kelas": "kelompok", "/guru/jadwal-tetap": "kalender",
+    "/guru/jadwal-mengajar": "kalender", "/guru/tugas-penilaian": "periksa",
 }
 IKON_BAWAAN = "kelompok"
 

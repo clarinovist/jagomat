@@ -287,12 +287,18 @@ def _proses_post(penangan, principal, order_id: str, kini: str) -> None:
 def _tangani_periksa_get(penangan, jalur: str) -> bool:
     """Antrean periksa (D2a) memakai dispatcher ini agar `web.py` tidak berubah. Impor lokal: hindari siklus."""
     import guru_periksa_http
-    return guru_periksa_http.tangani_get(penangan, jalur)
+    if guru_periksa_http.tangani_get(penangan, jalur):
+        return True
+    import guru_tugas_penilaian_http
+    return guru_tugas_penilaian_http.tangani_get(penangan, jalur)
 
 
 def _tangani_periksa_post(penangan, jalur: str) -> bool:
     import guru_periksa_http
-    return guru_periksa_http.tangani_post(penangan, jalur)
+    if guru_periksa_http.tangani_post(penangan, jalur):
+        return True
+    import guru_tugas_penilaian_http
+    return guru_tugas_penilaian_http.tangani_post(penangan, jalur)
 
 
 def tangani_get(penangan, jalur: str) -> bool:

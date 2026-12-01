@@ -193,5 +193,88 @@ def nama_anak(ids) -> Dict[int, str]:
     return guru_jadwal_http._nama_anak(ids)
 
 
+def _batas_bulan(kini: str) -> Tuple[str, str]:
+    """(tanggal 1 pukul 00.00 WIB bulan ini, `kini`) dalam UTC baku."""
+    hari = ke_wib(kini).date()
+    awal = datetime(hari.year, hari.month, 1)
+    return _baku(awal), kini
+
+
+def _sesi_selesai_bulan_ini(kon, guru_id: str, kini: str) -> int:
+    awal, _ = _batas_bulan(kini)
+    baris = kon.execute(
+        "SELECT s.mulai, s.menit FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id=s.kelompok_id "
+        "WHERE k.guru_id=? AND s.dibatalkan=0 AND s.mulai>=? AND s.mulai<=? "
+        "UNION ALL SELECT s.mulai, s.menit FROM jadwal_pertemuan s "
+        "JOIN jadwal_penempatan p ON p.order_id=s.order_id "
+        "WHERE p.guru_id=? AND p.kelompok_id IS NULL AND s.kelompok_id IS NULL AND s.dibatalkan=0 "
+        "AND s.mulai>=? AND s.mulai<=?",
+        (guru_id, awal, kini, guru_id, awal, kini),
+    ).fetchall()
+    return sum(1 for b in baris if _baku(ke_wib(b["mulai"]) + timedelta(minutes=int(b["menit"]))) <= kini)
+
+
+def ringkasan_v2(guru_id: str, kini: str, *, tugas_aktif: bool) -> Dict[str, int]:
+    """Lima angka ringkas beranda v2 dari data yang sudah ada (gagal-diam = 0)."""
+    import guru_murid_baca
+    kelas_hari_ini = len(jadwal_hari_ini(guru_id, kini))
+
+    def _muat_murid_dan_bulan(kon) -> Tuple[int, int, int, int]:
+        murid = guru_murid_baca.murid_saya(kon, guru_id, kini)
+        privat = sum(1 for m in murid if m["paket"] == "private")
+        mini = sum(1 for m in murid if m["paket"] == "mini")
+        pengganti = sum(1 for p in guru_pengganti.pertemuan_mendatang(kon, guru_id, kini) if p.get("pengganti"))
+        selesai = _sesi_selesai_bulan_ini(kon, guru_id, kini)
+        return privat, mini, pengganti, selesai
+
+    privat, mini, pengganti, selesai = _baca_jadwal(_muat_murid_dan_bulan, (0, 0, 0, 0))
+    periksa = len(antrean_periksa(guru_id, kini)) if tugas_aktif else 0
+    return {
+        "kelas_hari_ini": kelas_hari_ini,
+        "murid_private": privat,
+        "murid_mini": mini,
+        "kelas_pengganti": pengganti,
+        "perlu_periksa": periksa,
+        "sesi_selesai_bulan": selesai,
+    }
+
+
+def tugas_terakhir_untuk_sesi(guru_id: str, sesi_list: List[dict]) -> Dict[int, str]:
+    """{pertemuan_id: teks ringkas tugas terakhir} untuk kartu jadwal hari ini (Private milik guru). Gagal-diam = {}."""
+    import guru_pertemuan_aturan as pa
+    import guru_tugas_buat as gtb
+    import guru_tugas_dasar as tugas_dasar
+    siswa_ids = sorted({int(s["siswa_id"]) for s in sesi_list if s.get("siswa_id") and not s.get("pengganti")})
+    if not siswa_ids:
+        return {}
+    try:
+        terbaru = {}
+        for sid in siswa_ids:
+            milik = [t for t in tugas_dasar.daftar_siswa(sid) if t["guru_akun"] == guru_id]
+            if milik:
+                terbaru[sid] = milik[0]
+        if not terbaru:
+            return {}
+        skor = gtb.skor_sesi(list(terbaru.values()))
+    except Exception as galat:  # noqa: BLE001
+        _log.warning("panel guru: tugas terakhir tidak terbaca: %s", type(galat).__name__)
+        return {}
+    hasil = {}
+    for s in sesi_list:
+        sid = s.get("siswa_id")
+        if not sid or s.get("pengganti") or int(sid) not in terbaru:
+            continue
+        t = terbaru[int(sid)]
+        info = skor.get(t["sesi_id"])
+        if info is None:
+            continue
+        label = pa.label_topik(t["topik"])
+        if info["selesai"]:
+            hasil[s["id"]] = "Tugas terakhir: %s (%s/%s benar)" % (label, info["benar"], info["total"])
+        else:
+            hasil[s["id"]] = "Tugas terakhir: %s (belum selesai)" % label
+    return hasil
+
+
 __all__ = ["jadwal_hari_ini", "minggu_ini", "catatan_belum_diisi", "antrean_periksa", "catatan_akhir", "nama_anak",
            "batas_hari", "batas_minggu", "ke_wib", "jb"]

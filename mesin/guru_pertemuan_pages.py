@@ -209,7 +209,7 @@ def _opsi_tugas(opsi, disarankan=()) -> str:
             + (f'<optgroup label="{_e(COPY_BANK_SOAL)}">{baris(lain)}</optgroup>' if lain else ""))
 
 
-def _bagian_tugas(tugas: Optional[dict]) -> str:
+def _bagian_tugas(tugas: Optional[dict], *, v2: bool = False) -> str:
     """Bagian 'Tugas pertemuan N' di form. Kosong bila `tugas` None (gerbang mati atau tidak ada anak tertaut)."""
     if tugas is None:
         return ""
@@ -219,15 +219,17 @@ def _bagian_tugas(tugas: Optional[dict]) -> str:
                 f'<p class="pertemuan-meta-st">{_e(tugas["catatan"])}</p></section>')
     waktu = (COPY_TENGGAT_TANPA if tugas["tenggat_utc"] is None
              else COPY_TENGGAT.format(waktu=waktu_wib(tugas["tenggat_utc"])))
+    atur_v2 = ('<p class="pertemuan-meta-st"><a class="pertemuan-tautan-st" href="/guru/tugas-penilaian?tab=buat">'
+               'Atur sendiri di Tugas &amp; Penilaian</a></p>' if v2 else "")
     return (f'<section class="pertemuan-tugas-st" aria-label="Tugas pertemuan">{judul}'
             '<label for="tugas_topik">Topik tugas</label>'
             f'<select id="tugas_topik" name="tugas_topik"><option value="">{_e(COPY_TANPA_TUGAS)}</option>'
             f'{_opsi_tugas(tugas["opsi_topik"], tugas.get("disarankan", ()))}</select>'
             f'<p class="pertemuan-meta-st">{_e(waktu)}</p>'
-            f'<p class="pertemuan-meta-st">{_e(COPY_TUGAS_BANTU)}</p></section>')
+            f'<p class="pertemuan-meta-st">{_e(COPY_TUGAS_BANTU)}</p>{atur_v2}</section>')
 
 
-def _form(tampilan: dict) -> str:
+def _form(tampilan: dict, *, v2: bool = False) -> str:
     anak = "".join(_fieldset_anak(a) for a in tampilan["anggota"])
     return (f'<form class="pertemuan-form-st" method="post" action="{_e(tampilan["aksi_form"])}">'
             f'<input type="hidden" name="token" value="{_e(tampilan["token"])}">'
@@ -236,7 +238,7 @@ def _form(tampilan: dict) -> str:
             "</select>"
             f"{_bagian_materi(tampilan['catatan'], tampilan['jenis'])}"
             f"{anak}"
-            f"{_bagian_tugas(tampilan.get('tugas'))}"
+            f"{_bagian_tugas(tampilan.get('tugas'), v2=v2)}"
             f"{_tombol_aksi(tampilan['catatan']['status'])}</form>")
 
 
@@ -264,31 +266,34 @@ def _pratinjau_orang_tua(tampilan: dict, terbuka: bool = False) -> str:
             f'<p class="pertemuan-meta-st">{_e(COPY_PRATINJAU_ISI)}</p>{"".join(bagian)}</details>')
 
 
-def _badan_form(tampilan: dict, panel: bool = False) -> str:
+def _badan_form(tampilan: dict, panel: bool = False, *, v2: bool = False) -> str:
     """Panel Guru: pratinjau "Yang dilihat orang tua" pindah ke kolom samping (lihat `_samping`)."""
+    judul_form = "Laporan sesi" if v2 else "Catat kehadiran dan jurnal"
     return ('<section class="pertemuan-kartu-st" aria-label="Catat kehadiran dan jurnal">'
-            "<h2>Catat kehadiran dan jurnal</h2>"
+            f"<h2>{judul_form}</h2>"
             f'<p class="pertemuan-meta-st">Terakhir dicatat: {_e(_label_topik(tampilan))}</p>'
-            f"{_form(tampilan)}{'' if panel else _pratinjau_orang_tua(tampilan)}</section>")
+            f"{_form(tampilan, v2=v2)}{'' if panel else _pratinjau_orang_tua(tampilan)}</section>")
 
 
 COPY_BELUM_DIISI = "Catatan yang belum diisi"
+COPY_BELUM_DIISI_V2 = "Laporan yang belum dikirim"
 
 
-def _kartu_belum(daftar) -> str:
+def _kartu_belum(daftar, *, v2: bool = False) -> str:
     if not daftar:
         return ""
+    judul = COPY_BELUM_DIISI_V2 if v2 else COPY_BELUM_DIISI
     baris = "".join(f'<li><a href="{_e(b["href"])}">{_e(b["judul"])}</a><br>'
                     f'<span class="pertemuan-meta-st">{_e(b["meta"])}</span></li>' for b in daftar)
     return ('<section class="pertemuan-kartu-st" aria-label="Catatan yang belum diisi">'
-            f'<h2>{_e(COPY_BELUM_DIISI)}</h2><ul class="pertemuan-belum-st">{baris}</ul></section>')
+            f'<h2>{_e(judul)}</h2><ul class="pertemuan-belum-st">{baris}</ul></section>')
 
 
-def _dua_kolom(tampilan: dict) -> str:
+def _dua_kolom(tampilan: dict, *, v2: bool = False) -> str:
     """Panel Guru: form di kiri; pratinjau orang tua (terbuka) dan catatan tertunggak di kanan."""
-    return ('<div class="pertemuan-dua-st">' + _badan_form(tampilan, panel=True)
+    return ('<div class="pertemuan-dua-st">' + _badan_form(tampilan, panel=True, v2=v2)
             + '<aside class="pertemuan-samping-st" aria-label="Pendamping form">'
-            + _pratinjau_orang_tua(tampilan, terbuka=True) + _kartu_belum(tampilan.get("belum_diisi"))
+            + _pratinjau_orang_tua(tampilan, terbuka=True) + _kartu_belum(tampilan.get("belum_diisi"), v2=v2)
             + "</aside></div>")
 
 
@@ -305,12 +310,12 @@ def _badan_baca_saja(tampilan: dict) -> str:
             f'<p class="pertemuan-meta-st">Topik: {_e(_label_topik(tampilan))}</p>{daftar}</section>')
 
 
-def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "") -> bytes:
+def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "", *, v2: bool = False) -> bytes:
     """Halaman form bila `aksi_form` ada; selain itu halaman baca-saja tanpa form dan tanpa token."""
     if tampilan["aksi_form"] is None:
         badan = _badan_baca_saja(tampilan)
     else:
-        badan = _dua_kolom(tampilan) if menu_html else _badan_form(tampilan)
+        badan = _dua_kolom(tampilan, v2=v2) if menu_html else _badan_form(tampilan, v2=v2)
     isi = ('<main aria-labelledby="judul-pertemuan" class="pertemuan-st">'
            '<header><p class="pertemuan-alis-st">RUANG GURU</p>'
            f'<h1 id="judul-pertemuan">{_e(tampilan["judul"])}</h1>'
@@ -320,5 +325,6 @@ def halaman_pertemuan(ident, tampilan: dict, menu_html: str = "") -> bytes:
            f'<p><a class="pertemuan-tautan-st" href="{RUTE_JADWAL}">{_e(COPY_KEMBALI)}</a></p></main>')
     if menu_html:
         isi = f'<div class="pg-tata">{menu_html}{isi}</div>'
-    return _halaman_stitch("Catat pertemuan", GAYA + (GAYA_PANEL if menu_html else "") + isi, ident=ident,
+    judul_tab = "Laporan sesi" if v2 else "Catat pertemuan"
+    return _halaman_stitch(judul_tab, GAYA + (GAYA_PANEL if menu_html else "") + isi, ident=ident,
                            kelas_bungkus=KELAS_BUNGKUS, privat=True)

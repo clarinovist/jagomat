@@ -9,16 +9,18 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
+import urllib.parse
+from contextlib import closing
 
 import admin_store
 import admin_store_core
 import guru_jadwal_http as jadwal_http
 import guru_murid_baca as baca
 import guru_murid_pages as halaman
+import guru_murid_tab as tab_v2
 import jadwal_store as js
 import lembaga_http
-import sqlite3
-from contextlib import closing
 
 import peta_laporan_store
 from peta_browser import SKRIP_CETAK
@@ -81,6 +83,19 @@ def _tautan_orang_tua(principal, murid: dict) -> str:
     return "" if token is None else "%s/ortu/%s" % (brand.URL_SITUS, token)
 
 
+def _v2_aktif() -> bool:
+    import guru_panel_http
+    return guru_panel_http.v2_aktif()
+
+
+def _query(penangan) -> dict:
+    return urllib.parse.parse_qs(urllib.parse.urlparse(penangan.path).query)
+
+
+def _int_aman(teks: str, bawaan: int) -> int:
+    return int(teks) if re.fullmatch(r"[1-9][0-9]{0,5}", teks) else bawaan
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     if jalur != halaman.RUTE and not jalur.startswith(PREFIX):
         return False
@@ -90,12 +105,25 @@ def tangani_get(penangan, jalur: str) -> bool:
         return True
     kini = jadwal_http._kini()
     ident = jadwal_http._ident(principal)
+    v2 = _v2_aktif()
     try:
         with js.buka(admin_store.BAWAAN) as kon:
             if jalur == halaman.RUTE:
-                murid = baca.murid_saya(kon, principal.id_akun, kini)
-                isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid),
-                                             _menu("/guru/murid", principal))
+                if v2:
+                    q = _query(penangan)
+                    daftar = baca.daftar_tabel_v2(kon, principal.id_akun, kini)
+                    isi = tab_v2.halaman_daftar_v2(
+                        ident, daftar,
+                        kelas_aktif=(q.get("kelas") or [""])[0],
+                        status_aktif=(q.get("status") or [""])[0],
+                        per=_int_aman((q.get("per") or ["10"])[0], 10),
+                        hal=_int_aman((q.get("hal") or ["1"])[0], 1),
+                        menu_html=_menu("/guru/murid", principal),
+                    )
+                else:
+                    murid = baca.murid_saya(kon, principal.id_akun, kini)
+                    isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid),
+                                                 _menu("/guru/murid", principal))
             else:
                 sisa = jalur[len(PREFIX):]
                 order_id, laporan = (sisa[:-len(AKHIRAN_LAPORAN)], True) if sisa.endswith(AKHIRAN_LAPORAN) else (sisa, False)
@@ -107,9 +135,18 @@ def tangani_get(penangan, jalur: str) -> bool:
                     isi = _halaman_laporan(ident, murid)
                     penangan._kirim_privat(isi, skrip_cetak=SKRIP_CETAK.encode() in isi)
                     return True
-                isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),
-                                             _menu("/guru/murid", principal), laporan_aktif=_panel_aktif(),
-                                             tautan_ortu=_tautan_orang_tua(principal, murid))
+                if v2:
+                    q = _query(penangan)
+                    tab = (q.get("tab") or ["ringkasan"])[0]
+                    isi = tab_v2.halaman_profil_v2(
+                        ident, baca.data_tab_v2(kon, murid, principal.id_akun, kini),
+                        tab, _menu("/guru/murid", principal),
+                        laporan_aktif=_panel_aktif(), tautan_ortu=_tautan_orang_tua(principal, murid),
+                    )
+                else:
+                    isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),
+                                                 _menu("/guru/murid", principal), laporan_aktif=_panel_aktif(),
+                                                 tautan_ortu=_tautan_orang_tua(principal, murid))
     except _GALAT as galat:
         _log.warning("profil murid guru tidak terbaca: %s", type(galat).__name__)
         lembaga_http._tidak_ada(penangan)

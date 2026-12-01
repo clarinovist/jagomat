@@ -55,11 +55,15 @@ def _izin_view(penangan, principal) -> Optional[dict]:
     if not guru_izin_aturan.aktif():
         return None
     import guru_izin_penanganan
+    import guru_kalender_baca
     daftar = guru_izin.izin_guru(principal.id_akun)
     minimal = guru_izin_aturan.hari_minimal()
     disetujui = [i.id for i in daftar if i.status == guru_izin.PUTUSAN_SETUJU]
+    kini = jadwal_http._kini()
+    dampak = {i.id: guru_kalender_baca.hitung_sesi_terdampak(principal.id_akun, i.tanggal, kini) for i in daftar}
     return {"daftar": daftar, "token_ajukan": _token(principal, penangan, AKSI_AJUKAN),
             "penanganan": guru_izin_penanganan.teks_per_izin(disetujui),
+            "dampak": dampak,
             "token_batal": {i.id: _token(principal, penangan, "batal:%d" % i.id) for i in daftar
                             if i.status == guru_izin.STATUS_MENUNGGU},
             "hari_minimal": minimal, "tanggal_min": (kb.hari_ini() + timedelta(days=minimal)).isoformat()}
