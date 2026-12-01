@@ -240,10 +240,11 @@ def halaman_status(ident, tampilan: dict, token) -> bytes:
               if tampilan["status"] == STATUS_SUDAH_DIBAYAR and not pilih_cara else "")
     # Penawaran ramai di atas (lead magnet, butir QA #9/#10); blok bayar di bawahnya tetap tenang.
     ramai = _murid(ident) and tampilan["status"] == STATUS_BELUM_BAYAR
+    lencana_lunas = '<p class="trf-lencana-lunas">Lunas</p>' if tampilan["status"] == STATUS_SUDAH_DIBAYAR else ""
     isi = (
         _kepala_ident(ident, tampilan["nama_anak"])
         + (hero_peta() if ramai else "")
-        + _kartu(f"{maskot}<h2>{_e(judul)}</h2><p>{_e(kalimat)}</p>"
+        + _kartu(f"{maskot}{lencana_lunas}<h2>{_e(judul)}</h2><p>{_e(kalimat)}</p>"
                  f'<p class="funnel-catatan-st">{_kalimat_harga(ident)}</p>')
     )
     isi += transfer

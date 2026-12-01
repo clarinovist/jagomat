@@ -118,8 +118,8 @@ def _form_unggah(token: str, ulang: bool, rute: Rute) -> str:
     return (
         f'<form method="post" action="{rute.bukti}" enctype="multipart/form-data">'
         f'<input type="hidden" name="token" value="{_a(token)}">'
-        f'<p><label>{_e(COPY_LABEL_BERKAS)}<br>'
-        f'<input type="file" name="berkas" accept="{_ACCEPT_BUKTI}" required></label></p>'
+        f'<label class="trf-berkas"><span>{_e(COPY_LABEL_BERKAS)}</span>'
+        f'<input type="file" name="berkas" accept="{_ACCEPT_BUKTI}" required></label>'
         f'{_tombol(COPY_TOMBOL_UNGGAH_ULANG if ulang else COPY_TOMBOL_UNGGAH)}</form>')
 
 
@@ -128,12 +128,16 @@ def _rincian(tampilan, rekening, rute: Rute = RUTE_GURU) -> str:
     # Penekanan nominal hanya untuk murid (CSS-nya hanya dimuat di shell murid); markup guru tidak berubah.
     sorot = "" if rute is RUTE_GURU else ' class="pesanan-nominal"'
     return (
-        f"<p>Bank: <strong>{_e(rekening.nama_bank)}</strong></p>"
-        f"<p>Nomor rekening: <strong>{_e(rekening.nomor_label)}</strong></p>"
-        f"<p>Atas nama: <strong>{_e(rekening.atas_nama)}</strong></p>"
+        '<dl class="trf-rinci">'
+        f'<div><dt>Bank</dt><dd><strong>{_e(rekening.nama_bank)}</strong></dd></div>'
+        f'<div><dt>Nomor rekening</dt><dd><strong>{_e(rekening.nomor_label)}</strong></dd></div>'
+        f'<div><dt>Atas nama</dt><dd><strong>{_e(rekening.atas_nama)}</strong></dd></div>'
+        f'<div><dt>Batas waktu</dt><dd><strong>{_e(waktu_wib(tampilan.kedaluwarsa))}</strong></dd></div>'
+        '</dl>'
+        '<div class="trf-nominal-box">'
         f'<p class="funnel-catatan-st">Nominal yang harus Anda transfer: <strong{sorot}>{_e(nominal)}</strong>. '
         "Nominal harus persis sama sampai tiga digit terakhir; jangan dibulatkan.</p>"
-        f"<p>Batas waktu: <strong>{_e(waktu_wib(tampilan.kedaluwarsa))}</strong></p>"
+        '</div>'
     )
 
 

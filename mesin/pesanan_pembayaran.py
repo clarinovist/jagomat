@@ -81,6 +81,8 @@ def pembayaran(tampil, rekening, token_untuk, rute: Rute, nama_anak: str = "", k
 def pembayaran_lunas(nama_anak: str = "", kelas: str = "", kode_murid: str = "") -> byr.Pembayaran:
     """Layar lunas Peta: hanya dipanggil pemanggil bila order `sudah_dibayar` DAN laporan sudah terbit (purna)."""
     return byr.Pembayaran(
-        produk=COPY_PRODUK, tahap=byr.TAHAP_LUNAS, untuk=nama_anak, kelas=kelas, kode_murid=kode_murid,
+        produk=COPY_PRODUK, keterangan=COPY_KETERANGAN % (nama_anak or "anak"),
+        tahap=byr.TAHAP_LUNAS, untuk=nama_anak, kelas=kelas, kode_murid=kode_murid,
+        rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),), info=("hijau", COPY_INFO),
         tahap_akhir=COPY_TAHAP_AKHIR, lunas=(COPY_LUNAS_JUDUL % (nama_anak or "anak"), COPY_LUNAS_SUB),
         tombol_lunas=(COPY_TOMBOL_LAPORAN, TUJUAN_ORANG_TUA), daftar_tahap_lunas=False)  # bisa lunas lewat QRIS

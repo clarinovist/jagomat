@@ -22,7 +22,22 @@ TUJUAN_ORANG_TUA = "/murid/orang-tua"
 LABEL_ORANG_TUA = "Halaman Ayah/Bunda"
 # Penekanan nominal bayar Peta: hanya dimuat di shell murid (kelas `pesanan-nominal` tidak ada di halaman guru).
 GAYA_PESANAN_MURID = f"""
-.pesanan-nominal {{ font-size: {T.UKURAN_BAGIAN_STITCH}; font-weight: 800; }}
+.pesanan-nominal {{ font-size: {T.UKURAN_BAGIAN_STITCH}; font-weight: 800; color: {T.TEKS_JUDUL}; }}
+.trf-rinci {{ display: grid; grid-template-columns: 1fr; gap: {T.SP_2}; margin: {T.SP_3} 0; padding: {T.SP_3};
+  border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ANAK_LATAR_KARTU_HALUS}; }}
+.trf-rinci > div {{ display: flex; justify-content: space-between; align-items: baseline; gap: {T.SP_3}; flex-wrap: wrap; }}
+.trf-rinci dt {{ color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_META}; }}
+.trf-rinci dd {{ margin: 0; color: {T.TEKS_JUDUL}; text-align: right; }}
+.trf-nominal-box {{ margin: {T.SP_3} 0; padding: {T.SP_3}; border: 1.5px dashed {T.AKSEN_TEAL_TUA};
+  border-radius: {T.RADIUS_SEDANG}; background: {T.ANAK_AKSEN_LATAR}; }}
+.trf-nominal-box p {{ margin: 0; color: {T.TEKS_JUDUL}; }}
+.trf-berkas {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: {T.SP_3} 0; padding: {T.SP_3};
+  border: 2px dashed {T.BORDER_KONTROL}; border-radius: {T.RADIUS_SEDANG}; background: {T.ANAK_LATAR_KARTU_HALUS};
+  font-weight: 700; color: {T.TEKS_JUDUL}; }}
+.trf-berkas input {{ width: 100%; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+.trf-lencana-lunas {{ display: inline-block; margin: 0 0 {T.SP_2}; padding: 2px {T.SP_3}; border-radius: {T.RADIUS_PIL};
+  background: {T.LATAR_TERSIMPAN}; border: 1px solid {T.BORDER_TERSIMPAN}; color: {T.TEKS_TERSIMPAN};
+  font: 700 {T.UKURAN_TEKS_META}/1.4 {T.FONT_HEADLINE}; }}
 """
 
 

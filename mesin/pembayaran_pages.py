@@ -283,8 +283,9 @@ def _sukses(p: Pembayaran) -> str:
     judul, ket = p.lunas
     if not judul:
         return ""
+    lencana = C.lencana(COPY_LENCANA[TAHAP_LUNAS][1], COPY_LENCANA[TAHAP_LUNAS][0])
     sub = f'<p class="lg-kecil">{_e(ket)}</p>' if ket else ""
-    return _kartu(f'<div class="by-sukses"><h2>{_e(judul)}</h2>{sub}</div>')
+    return _kartu(f'<div class="by-sukses">{lencana}<h2>{_e(judul)}</h2>{sub}</div>')
 
 
 def _tombol_lunas(p: Pembayaran) -> str:
@@ -329,7 +330,7 @@ def isi(p: Pembayaran) -> str:
                  + _unggah_lagi(p))
     elif p.tahap == TAHAP_LUNAS:
         status = _kartu_status(p) if p.daftar_tahap_lunas else ""
-        badan = _sukses(p) + status + _tombol_lunas(p)
+        badan = _sukses(p) + _kartu_produk(p) + _kartu_tagihan(p) + _info_produk(p) + status + _tombol_lunas(p)
     else:
         badan = _kartu_selesai(p) + _kartu_produk(p)
     return kepala + badan + _tautan(p)
