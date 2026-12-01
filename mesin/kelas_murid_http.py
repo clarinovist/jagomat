@@ -46,6 +46,7 @@ import admin_store
 import admin_store_core
 import bukti_berkas
 import bukti_multipart
+import bukti_tolak_log
 import database
 import jadwal_anak_baca
 import jadwal_dasar
@@ -109,9 +110,12 @@ COPY_TIRAI_KABAR = ("Halaman ini terkunci PIN. Minta Ayah/Bunda membuka Halaman 
 COPY_DEPOSIT_TIDAK_SAH = "Tagihan belum bisa dibuat sekarang. Coba lagi nanti atau hubungi tim."
 COPY_KODE_HABIS = "Tagihan belum bisa dibuat sekarang. Coba lagi nanti atau hubungi tim."
 COPY_TIDAK_TERIMA = "Tidak ada tagihan yang sedang menerima bukti. Daftar paket dulu, atau waktu pembayaran sudah habis."
+COPY_BERKAS_DUPLIKAT = "Berkas ini sudah pernah diunggah untuk tagihan lain. Pakai bukti transfer yang baru untuk tagihan ini."
 COPY_BATAS_BUKTI = "Batas bukti untuk tagihan ini sudah tercapai. Hubungi tim bila masih perlu bantuan."
 COPY_BERKAS = {"kosong": COPY_BERKAS_KOSONG, "besar": COPY_BERKAS_BESAR, "tipe": COPY_TIPE_TIDAK_DIDUKUNG,
                "terbaca": COPY_BERKAS_TAK_TERBACA}
+ALASAN_BERKAS = {KODE_BERKAS_KOSONG: "kosong", KODE_BERKAS_BESAR: "besar", KODE_TIPE_TIDAK_DIDUKUNG: "tipe"}
+ALASAN_HAMBATAN = {COPY_TIDAK_TERIMA: "tak_ada_tagihan", COPY_BATAS_BUKTI: "batas_bukti"}
 _GET = frozenset({halaman.RUTE, halaman.RUTE_TAGIHAN, halaman.RUTE_HAPUS, halaman.RUTE_KALENDER,
                   halaman.RUTE_PILIH, halaman.RUTE_RINGKASAN, halaman.RUTE_TERDAFTAR})
 _POST = frozenset({halaman.RUTE_BUAT, halaman.RUTE_BUKTI, halaman.RUTE_HAPUS, halaman.RUTE_JADWAL,
@@ -154,6 +158,12 @@ def _rekening():
 
 def _info(penangan, judul: str, teks: str, kode: int) -> None:
     penangan._kirim_privat(halaman.halaman_info(judul, teks), kode)
+
+
+def _tolak_bukti(penangan, kode: int, alasan: str, judul: str, teks: str) -> None:
+    """Catat alasan penolakan jalur bukti SEBELUM pesan dikirim: klien bisa membaca respons seketika."""
+    bukti_tolak_log.catat(halaman.RUTE_BUKTI, kode, alasan)
+    _info(penangan, judul, teks, kode)
 
 
 def _tidak_ada(penangan) -> None:
@@ -673,13 +683,15 @@ def _baca_unggahan(penangan, principal, kode: str):
     tubuh = penangan._baca_tubuh(BATAS_BODY_UNGGAH)
     if tubuh is None:
         penangan.close_connection = True
+        bukti_tolak_log.catat(halaman.RUTE_BUKTI, KODE_BERKAS_BESAR, "besar")
         penangan._tolak_isian(KODE_BERKAS_BESAR)
         return None
     form = bukti_multipart.parse(tubuh, penangan.headers.get("Content-Type", ""))
     if form is None:
-        _info(penangan, "Berkas tidak terbaca", COPY_BERKAS["terbaca"], 400)
+        _tolak_bukti(penangan, 400, "terbaca", "Berkas tidak terbaca", COPY_BERKAS["terbaca"])
         return None
     if not pesanan_http.token_sah(principal, penangan._ambil_token(), halaman.AKSI_BUKTI + kode, form.token):
+        bukti_tolak_log.catat(halaman.RUTE_BUKTI, 403, "token")
         penangan._tolak_isian(403)
         return None
     return form
@@ -708,13 +720,13 @@ def _hambatan(tagihan):
 def _unggah_sah(penangan, akun_id: str, siswa_id: int, kode: str, form) -> None:
     kode_galat, pesan, mime = _periksa_isi(form.isi)
     if kode_galat is not None:
-        _info(penangan, "Berkas belum bisa diterima", pesan, kode_galat)
+        _tolak_bukti(penangan, kode_galat, ALASAN_BERKAS.get(kode_galat, "lain"), "Berkas belum bisa diterima", pesan)
         return
     kini = alur.waktu_sekarang()
     with _buka(tulis=True) as kon:
         hambatan = _hambatan(store.tagihan_terbuka(kon, akun_id, siswa_id, kode, kini))
         if hambatan is not None:
-            _info(penangan, "Bukti belum bisa diterima", hambatan, KODE_BENTROK)
+            _tolak_bukti(penangan, KODE_BENTROK, ALASAN_HAMBATAN[hambatan], "Bukti belum bisa diterima", hambatan)
             return
         _simpan_dan_catat(kon, akun_id, siswa_id, kode, form.isi, mime, kini)
     _alihkan(penangan, halaman.RUTE)
@@ -724,29 +736,34 @@ def _post_bukti(penangan, principal, siswa_id: int) -> None:
     kode = _kode_kueri(penangan.path)
     if kode is None:
         penangan.close_connection = True  # body belum dibaca: tutup koneksi agar tidak tersisa di soket
+        bukti_tolak_log.catat(halaman.RUTE_BUKTI, 404, "lain")
         _tidak_ada(penangan)
         return
     if not pesanan_http._izinkan(penangan, principal, ketat=True, ember=EMBER_BUKTI):
         penangan.close_connection = True
+        bukti_tolak_log.catat(halaman.RUTE_BUKTI, 429, "laju")
         pesanan_http._tolak_laju(penangan)
         return
     if ganti_paket.ditahan(principal.id_akun, siswa_id):
         penangan.close_connection = True  # body belum dibaca
-        _info(penangan, JUDUL_DITAHAN, COPY_DITAHAN, KODE_BENTROK)
+        _tolak_bukti(penangan, KODE_BENTROK, "ditahan", JUDUL_DITAHAN, COPY_DITAHAN)
         return
     form = _baca_unggahan(penangan, principal, kode)
     if form is None:
         return
     try:
         _unggah_sah(penangan, principal.id_akun, siswa_id, kode, form)
+    except dasar.BerkasSudahDipakai:
+        _tolak_bukti(penangan, KODE_BENTROK, "duplikat", "Berkas belum bisa diterima", COPY_BERKAS_DUPLIKAT)
     except dasar.BatasBukti:
-        _info(penangan, "Batas bukti tercapai", COPY_BATAS_BUKTI, KODE_BENTROK)
+        _tolak_bukti(penangan, KODE_BENTROK, "batas_bukti", "Batas bukti tercapai", COPY_BATAS_BUKTI)
     except d.PesananTidakDitemukan:
+        bukti_tolak_log.catat(halaman.RUTE_BUKTI, 404, "lain")
         _tidak_ada(penangan)
     except dasar.KelasKonflik:
-        _info(penangan, "Bukti belum bisa diterima", COPY_TIDAK_TERIMA, KODE_BENTROK)
+        _tolak_bukti(penangan, KODE_BENTROK, "tak_ada_tagihan", "Bukti belum bisa diterima", COPY_TIDAK_TERIMA)
     except _GALAT_LAYANAN:
-        _info(penangan, "Belum bisa diproses", COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
+        _tolak_bukti(penangan, KODE_TIDAK_SIAP, "lain", "Belum bisa diproses", COPY_BELUM_SIAP)
 
 
 _POST_HALAMAN = {halaman.RUTE_BUAT: _post_buat, halaman.RUTE_BUKTI: _post_bukti, halaman.RUTE_HAPUS: _post_hapus,
@@ -766,6 +783,8 @@ def tangani_post(penangan, jalur: str) -> bool:
         _tidak_ada(penangan)
         return True
     if _tirai_tertutup(penangan, *pembeli):  # PIN terpasang dan tirai tertutup: tanpa efek
+        if jalur == halaman.RUTE_BUKTI:
+            bukti_tolak_log.catat(halaman.RUTE_BUKTI, KODE_TIRAI, "tirai")
         _info(penangan, "Untuk Ayah/Bunda", COPY_TIRAI_TERTUTUP, KODE_TIRAI)
         return True
     _POST_HALAMAN[jalur](penangan, *pembeli)

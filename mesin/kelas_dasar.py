@@ -62,6 +62,13 @@ class BatasBukti(KelasKonflik):
         super().__init__("batas bukti paket belajar tercapai")
 
 
+class BerkasSudahDipakai(KelasKonflik):
+    """Berkas bukti yang SHA-nya sudah dipakai bukti lain (kelas atau Peta); pesan tetap tanpa data."""
+
+    def __init__(self):
+        super().__init__("berkas bukti sudah pernah dipakai")
+
+
 class DepositTidakAktif(KelasKonflik):
     """Deposit yang dipotongkan di tagihan tidak lagi bisa dipakai saat lunas; tidak ada yang ditulis."""
 

@@ -4,6 +4,8 @@ Efek (atau ketiadaannya) dibuktikan dari DB admin sintetis dan folder berkas, bu
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import sqlite3
 import time
@@ -14,6 +16,7 @@ import admin_store as _admin_store
 import database
 import kelas_dasar
 import kelas_murid_http
+import kelas_pages
 import kelas_putusan
 import kelas_store
 import paket_belajar_gate
@@ -312,6 +315,50 @@ def test_berkas_yang_sudah_dipakai_murid_lain_ditolak_dan_berkas_dibuang(dua):
     awal = hitung()
     assert unggah(dua, dua.b, JPEG)[0] == 409
     assert hitung() == awal and len(berkas_kelas(dua)) == 1
+
+
+def test_duplikat_lintas_murid_pesan_berkas_sudah_dipakai_bukan_pesan_lama(dua):
+    buat(dua, dua.a)
+    buat(dua, dua.b)
+    assert unggah(dua, dua.a, JPEG)[0] == 303
+    awal = hitung()
+    kode, isi, _ = unggah(dua, dua.b, JPEG)
+    assert kode == 409
+    assert kelas_murid_http.COPY_BERKAS_DUPLIKAT in isi
+    assert kelas_murid_http.COPY_TIDAK_TERIMA not in isi
+    assert hitung() == awal and len(berkas_kelas(dua)) == 1
+
+
+def test_tanpa_tagihan_tetap_pesan_lama_tidak_pesan_duplikat(dua):
+    kode, isi, _ = unggah(dua, dua.a, JPEG)
+    assert kode == 409
+    assert kelas_murid_http.COPY_TIDAK_TERIMA in isi
+    assert kelas_murid_http.COPY_BERKAS_DUPLIKAT not in isi
+
+
+def _baris_tolak(keluaran: str) -> list:
+    return [json.loads(baris) for baris in keluaran.splitlines() if "tolak_bukti" in baris]
+
+
+def test_duplikat_dicatat_alasan_tanpa_berkas_sha_atau_token(dua, capsys):
+    buat(dua, dua.a)
+    buat(dua, dua.b)
+    assert unggah(dua, dua.a, JPEG)[0] == 303
+    capsys.readouterr()
+    assert unggah(dua, dua.b, JPEG)[0] == 409
+    keluaran = capsys.readouterr().out
+    assert _baris_tolak(keluaran) == [
+        {"tolak_bukti": {"rute": kelas_pages.RUTE_BUKTI, "kode": 409, "alasan": "duplikat"}}]
+    assert hashlib.sha256(JPEG).hexdigest() not in keluaran
+    assert not any(re.search(r"[0-9a-f]{32}", baris) for baris in keluaran.splitlines() if "tolak_bukti" in baris)
+    assert all(nama not in keluaran for nama in semua_berkas(dua))
+
+
+def test_tanpa_tagihan_dicatat_alasan_tak_ada_tagihan(dua, capsys):
+    capsys.readouterr()
+    assert unggah(dua, dua.a, JPEG)[0] == 409
+    assert _baris_tolak(capsys.readouterr().out) == [
+        {"tolak_bukti": {"rute": kelas_pages.RUTE_BUKTI, "kode": 409, "alasan": "tak_ada_tagihan"}}]
 
 
 def test_unggah_setelah_jendela_habis_ditolak(dua, jam):

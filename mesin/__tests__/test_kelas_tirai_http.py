@@ -6,6 +6,7 @@ sesi itu (termasuk sesi Basic, yang tidak pernah membuka tirai), tindakan ditola
 from __future__ import annotations
 
 import http.cookies
+import json
 
 import pytest
 
@@ -58,6 +59,14 @@ def test_pin_terpasang_basic_tidak_bisa_daftar_paket_dan_tanpa_efek(kidup, murid
     kode, isi, _ = buat(kidup, murid, "mini")
     assert kode == 403 and "PIN" in isi
     assert hitung() == sebelum
+
+
+def test_unggah_saat_tirai_tertutup_dicatat_alasan_tirai_tanpa_data(kidup, murid, capsys):
+    _pasang_pin(murid)
+    capsys.readouterr()
+    assert unggah(kidup, murid, JPEG)[0] == 403
+    baris = [json.loads(b) for b in capsys.readouterr().out.splitlines() if "tolak_bukti" in b]
+    assert baris == [{"tolak_bukti": {"rute": KM.halaman.RUTE_BUKTI, "kode": 403, "alasan": "tirai"}}]
 
 
 def test_halaman_paket_memberi_kabar_terkunci_dan_menyembunyikan_pilihan_jadwal(kidup, murid):
