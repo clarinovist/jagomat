@@ -12,6 +12,16 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: Ketersediaan guru 09.00-20.00 + daftar Murid berupa kartu — LIVE 1 Desember 2026 (2f5cda7e)
+
+**Deploy:** controlled `deploy-v2` memasang **2f5cda7e** (`2f5cda7e59ec6be7e1a8d73f8426c7549b7fe037`, digest `sha256:b13923b9…022e`) dengan recovery tetap **c576780f** (digest build ulang `sha256:6be4595f…6e0d`), menggantikan 72f436fa. Isi: satu commit tampilan: grid Ketersediaan selalu 09.00-20.00 (melebar bila ada ruas di luar itu) dengan sel kosong bergaris putus, dan daftar Murid Panel Guru berupa kartu. Image-swap tanpa migrasi: kontrak `a4343fe8…` tetap, deployer tetap, FLAGS kosong, `visual.conf` tidak disentuh.
+
+**CI:** push 46554885298 dan dispatch 46554968271 hijau (`compatible`/`pair_verified` true). Kit `docs/plan/deploy-ketersediaan-20261201` (turunan `deploy-panelguru-20261201`): approval 72f436fa diarsipkan ke `approval-consumed-72f436fa.json` sebelum `prepare` (`PERSIAPAN_OK`). Hold ±3 menit; backup dan hash cocok, rehearsal C-B-C lulus, `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, galat nol, `config_restored`, `history_hash_preserved`, `visual_conf_tidak_berubah`). Dari luar: / 000, /akun 000, /murid/ 000, /pembayaran 000, /guru 000, /guru/murid 000, /guru/jadwal-tetap 000, /cek-kemampuan 000. Tes terarah 1132 lulus; render dicek di desktop; perubahan hanya render (semua nilai di-escape), tanpa pembacaan data baru. Guard `test_aksen_terang_bukan_teks_kecuali_tercatat` tetap merah karena 5 pelanggaran lama.
+
+**Rollback:** recovery c576780f membuka DB yang sama; tanpa perubahan skema atau data. Approval rilis ini (2f5cda7e) ada di `/opt/osn/rollout-approval.json`; arsipkan ke `approval-consumed-2f5cda7e.json` sebelum `prepare` berikutnya.
+
 ## Rilis: restyle Panel Guru sisa (menu berlencana, Setelah sesi, Periksa tugas, Mini Class, profil murid) — LIVE 1 Desember 2026 (72f436fa)
 
 **Deploy:** controlled `deploy-v2` memasang **72f436fa** (`72f436fa5840c4e9a59e365fdb0b73223289b2e4`, digest `sha256:b407d559…a50d`) dengan recovery tetap **c576780f** (digest build ulang `sha256:144b9db9…05a8`), menggantikan 3c3f1b94. Isi: tujuh commit tampilan Panel Guru (397d858b..72f436fa): Setelah sesi, Periksa tugas, Ketersediaan, dan Murid memakai panel + menu berlencana; Setelah sesi dua kolom; Periksa tugas kartu soal + antrean; tabel Mini Class bertitik/chip/batang + kartu usul amber; profil murid dua kolom. `panel_guru_aktif` sudah hidup di produksi (revisi pengaturan 5), jadi perubahan langsung terlihat guru. Image-swap tanpa migrasi: kontrak `a4343fe8…` tetap, deployer tetap, FLAGS kosong, `visual.conf` tidak disentuh.
