@@ -312,7 +312,9 @@ def test_field_asing_tetap_ditolak_walau_ada_konfirmasi(harga_terpasang, admin):
 
 def test_form_memuat_kotak_konfirmasi_selisih(harga_terpasang, admin):
     kode, isi, _ = minta_mentah(harga_terpasang, RUTE, None, None, {"Cookie": "osn_sesi=" + admin})
-    assert kode == 200 and isi.count('name="konfirmasi_selisih"') == 2  # satu per produk yang bisa diubah
+    # F9: nama field centang konfirmasi jadi `yakin=1`; satu per baris yang bisa diubah (Private, Mini,
+    # Latihan Harian Bulanan, Latihan Harian Tahunan).
+    assert kode == 200 and isi.count('name="yakin"') == 4
 
 
 def test_harga_sama_dengan_harga_aktif_ditolak_tanpa_riwayat_palsu(harga_terpasang, admin):

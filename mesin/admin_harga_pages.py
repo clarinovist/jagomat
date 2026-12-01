@@ -1,25 +1,37 @@
-"""Renderer halaman admin Harga (murni: tanpa I/O, tanpa JS). Semua nilai dinamis di-escape.
+"""Renderer halaman admin Harga & rekening (murni: tanpa I/O, tanpa JS).
 
-Form ubah hanya untuk Private dan Mini Class; Peta dan Latihan Harian hanya dibaca. Field form: csrf, tinjauan,
-reauth (sandi), kode (harus sama dengan tinjauan), dan harga_baru (teks rupiah). Batas angka dari harga_aturan.
+Satu tabel semua produk: Private, Mini Class, Latihan Harian (Bulanan dan Tahunan), dan Peta Kemampuan. Produk
+yang boleh diubah admin punya form di dalam `<details>` per baris:
+
+- Private/Mini Class: form harga lama, POST ke `/admin/harga` (csrf, tinjauan, kode, harga_baru, yakin, reauth).
+- Latihan Harian: form POST ke `/admin/kelas/pengaturan-les` yang sama dengan Pengaturan les (semua kunci
+  pengaturan dikirim apa adanya sebagai field tersembunyi), sandi per aksi mengikuti handler itu.
+- Peta Kemampuan: harga tetap di kode, tampil baca-saja dengan catatan "diatur lewat rilis".
+
+Kolom "Berlaku sejak" memakai tanggal manusiawi WIB (`admin_pola.tanggal_wib`); waktu UTC mentah tetap ada di
+atribut `title`/`datetime` elemen `<time>`. Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
 
 from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_harga_baca as baca
+import admin_pola
 import harga
 import harga_aturan as a
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
 
 RUTE = "/admin/harga"
-JUDUL = "Harga Private dan Mini Class"
-SUBJUDUL = "Harga aktif, riwayat perubahan, dan Peta serta Latihan Harian yang hanya dibaca."
+RUTE_HARIAN = "/admin/kelas/pengaturan-les"
+JUDUL = "Harga & rekening"
+SUBJUDUL = "Semua harga produk di satu tempat. Harga baru hanya berlaku untuk tagihan baru."
 AKSI_UBAH = "ubah_harga"
 FIELD_KODE = "kode"
 FIELD_HARGA = "harga_baru"
-FIELD_KONFIRMASI = "konfirmasi_selisih"
+FIELD_YAKIN = "yakin"
+NILAI_YAKIN = "1"
+FIELD_KONFIRMASI = "konfirmasi_selisih"  # nama field form versi lama; tetap diterima handler
 NILAI_KONFIRMASI = "ya"
 HASIL_TERSIMPAN = "tersimpan"
 COPY_HASIL = {HASIL_TERSIMPAN: "Harga tersimpan. Harga baru berlaku untuk tagihan BARU."}
@@ -41,13 +53,15 @@ COPY_LAYANAN = "Layanan harga belum bisa menyelesaikan tindakan ini. Tidak ada y
 COPY_FORMAT = "Harga harus angka bulat tanpa pemisah ribuan, spasi, tanda, atau desimal. Tidak ada yang diubah."
 COPY_SELISIH_BESAR = (
     "Harga baru lebih dari 2 kali lipat atau kurang dari separuh harga aktif. Periksa angkanya (salah ketik nol?). "
-    "Bila sudah benar, centang konfirmasi di bawah kolom harga lalu simpan lagi. Tidak ada yang diubah."
+    "Bila sudah benar, centang konfirmasi \"Saya yakin\" di form lalu simpan lagi. Tidak ada yang diubah."
 )
-COPY_KONFIRMASI = "Saya yakin: harga baru memang lebih dari 2 kali lipat atau kurang dari separuh harga aktif."
+COPY_KONFIRMASI = "Saya yakin, harga ini memang benar (bisa jadi lebih dari 2 kali atau kurang dari separuh harga aktif)."
 COPY_HARGA_SAMA = "Harga baru sama dengan harga aktif. Tidak ada yang diubah."
-COPY_PETA = "Peta Kemampuan belum bisa diatur; harga Peta hanya dibaca."
-COPY_LATIHAN = "Harga Latihan Harian diatur di Pengaturan les, bukan di halaman ini (di sini hanya dibaca)."
-RUTE_PENGATURAN_LES = "/admin/kelas/pengaturan-les"
+COPY_PETA = "Harga Peta Kemampuan diatur lewat rilis, bukan dari admin. Di sini hanya dibaca."
+COPY_HARIAN = (
+    "Harga Latihan Harian Bulanan dan Tahunan diatur di sini (dulu di Pengaturan les). Tagihan yang sudah terbit "
+    "tetap pada harga yang tersimpan."
+)
 
 Token = Tuple[str, str]
 
@@ -63,73 +77,134 @@ def _rentang_teks() -> str:
 
 
 def _hidden(nama: str, nilai: str) -> str:
-    return '<input type="hidden" name="%s" value="%s">' % (nama, e(nilai))
+    return '<input type="hidden" name="%s" value="%s">' % (e(nama), e(nilai))
 
 
-def _form(produk: baca.BarisProduk, token: Token) -> str:
+def _time(nilai: str) -> str:
+    """Waktu UTC naif dari store sebagai tanggal WIB manusiawi; UTC mentah tetap di title/datetime."""
+    if not nilai:
+        return "—"
+    teks = admin_pola.tanggal_wib(nilai if nilai.endswith("Z") or "+" in nilai else nilai + "Z")
+    return '<time datetime="%s" title="%s">%s</time>' % (e(nilai), e(nilai), e(teks))
+
+
+def _kunci_sandi() -> str:
+    return ('<label>Sandi admin saat ini<input type="password" name="reauth" required '
+            'autocomplete="current-password"></label>')
+
+
+def _centang_yakin() -> str:
+    return ('<label class="admin-meta"><input type="checkbox" name="%s" value="%s"> %s</label>'
+            % (FIELD_YAKIN, NILAI_YAKIN, e(COPY_KONFIRMASI)))
+
+
+def _kolom_harga(label: str, nama: str, nilai, *, wajib: bool) -> str:
+    """Isian harga: teks + inputmode numeric (bukan type=number) dan pola digit dari harga_aturan."""
+    return ('<label>%s (rupiah, tanpa titik)<input type="text" name="%s" inputmode="numeric" pattern="%s" '
+            'value="%s"%s autocomplete="off"></label>'
+            % (e(label), e(nama), e(pola_isian_harga()), e(nilai), " required" if wajib else ""))
+
+
+def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
     csrf, tinjauan = token
     return (
+        '<details class="admin-lipat-kecil"><summary>Ubah</summary>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
-        '<label>Harga baru per bulan (rupiah, tanpa titik)<input type="text" name="%s" inputmode="numeric" '
-        'pattern="%s" required autocomplete="off"></label>'
-        '<label class="admin-meta"><input type="checkbox" name="%s" value="%s"> %s</label>'
-        '<label>Sandi admin saat ini<input type="password" name="reauth" required '
-        'autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
+        '%s%s%s'
+        '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
         % (RUTE, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _hidden(FIELD_KODE, produk.kode),
-           FIELD_HARGA, e(pola_isian_harga()), FIELD_KONFIRMASI, NILAI_KONFIRMASI, e(COPY_KONFIRMASI)))
+           _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi())
+    )
+
+
+def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token) -> str:
+    # Tanpa sandi ulang: handler Pengaturan les tidak memintanya, dan form lama rute itu harus tetap diterima apa adanya.
+    csrf, tinjauan = token
+    tetap = "".join(_hidden(kunci, nilai) for kunci, nilai in isian.nilai.items() if kunci != baris.medan)
+    return (
+        '<details class="admin-lipat-kecil"><summary>Ubah</summary>'
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
+        '%s%s'
+        '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
+        % (RUTE_HARIAN, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), tetap,
+           _kolom_harga("Harga %s" % baris.label, baris.medan, isian.nilai.get(baris.medan, ""), wajib=True),
+           _centang_yakin())
+    )
+
+
+def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
+    if not produk.bisa_diubah:
+        aksi = '%s<p class="admin-meta">%s</p>' % (admin_pola.chip("Belum bisa diatur"), e(COPY_PETA))
+    elif token is not None:
+        aksi = _form_produk(produk, token)
+    else:
+        aksi = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
+    return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk), aksi, _keterangan_produk(produk))
+
+
+def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optional[Token]) -> str:
+    aksi = (_form_harian(baris, isian, token) if token is not None
+            else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI))
+    sumber = "diubah pada %s" % _time(baris.diubah) if baris.diubah else "nilai awal"
+    return _baris(baris.label, rupiah(baris.rupiah), sumber, aksi, "")
+
+
+def _baris(label: str, harga_teks: str, sumber: str, aksi: str, keterangan: str) -> str:
+    return (
+        '<tr><td data-l="Produk"><b>%s</b>%s</td><td data-l="Harga" data-angka><strong>%s</strong></td>'
+        '<td data-l="Berlaku sejak">%s</td><td data-l="Aksi">%s</td></tr>'
+        % (e(label), keterangan, e(harga_teks), sumber, aksi)
+    )
+
+
+def _keterangan_produk(produk: baca.BarisProduk) -> str:
+    if produk.setelah_deposit is None:
+        return ""
+    return ('<br><small class="admin-meta">Tagihan setelah potongan deposit Peta (info): %s</small>'
+            % rupiah(produk.setelah_deposit))
 
 
 def _sumber(produk: baca.BarisProduk) -> str:
     if not produk.diubah:
         return "nilai awal"
-    return "diubah admin pada %s" % e(produk.diubah)
+    return "diubah admin pada %s" % _time(produk.diubah)
 
 
-def _kartu_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
-    setelah = ""
-    if produk.setelah_deposit is not None:
-        setelah = '<p class="admin-meta">Tagihan setelah potongan deposit Peta (info): %s</p>' % (
-            rupiah(produk.setelah_deposit))
-    form = _form(produk, token) if token else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
+def _tabel(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]],
+           harian: Optional[Token]) -> str:
+    baris = [_sel_produk(p, tokens.get(p.kode) if tokens else None)
+             for p in tampilan.produk if p.bisa_diubah]
+    if tampilan.harian:
+        isian = tampilan.isian_harian
+        token_harian = harian if isian is not None else None
+        baris.extend(_sel_harian(b, isian, token_harian) for b in tampilan.harian)
+    baris.extend(_sel_produk(p, None) for p in tampilan.produk if not p.bisa_diubah)
     return (
-        '<section class="admin-kartu admin-kartu-fitur" id="h-%s"><div class="admin-fitur-kepala">'
-        '<h3>%s</h3></div><p>Harga aktif: <strong>%s</strong> per bulan. <span class="admin-meta">%s</span></p>'
-        '%s%s</section>'
-        % (e(produk.kode), e(produk.label), rupiah(produk.rupiah), _sumber(produk), setelah, form))
-
-
-def _kartu_peta(produk: baca.BarisProduk) -> str:
-    return (
-        '<section class="admin-kartu admin-kartu-fitur" id="h-%s"><div class="admin-fitur-kepala">'
-        '<h3>%s</h3><span class="admin-badge">Belum bisa diatur</span></div>'
-        '<p>Harga: <strong>%s</strong> (hanya dibaca)</p><p class="admin-meta">%s</p></section>'
-        % (e(produk.kode), e(produk.label), rupiah(produk.rupiah), e(COPY_PETA)))
-
-
-def _kartu_harian(harian: Sequence[baca.BarisHarian]) -> str:
-    baris = "".join("<li>%s: <strong>%s</strong></li>" % (e(b.label), rupiah(b.rupiah)) for b in harian)
-    return ('<section class="admin-kartu" id="latihan-harian"><h3>Latihan Harian</h3>'
-            '<p class="admin-meta">%s</p><ul>%s</ul><p><a href="%s">Ubah di Pengaturan les</a></p></section>'
-            % (e(COPY_LATIHAN), baris, RUTE_PENGATURAN_LES))
+        '<section class="admin-kartu" id="produk"><h2>Harga produk</h2>'
+        '<p class="admin-meta">%s</p><div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu">'
+        '<thead><tr><th>Produk</th><th data-angka>Harga</th><th>Berlaku sejak</th><th>Aksi</th></tr></thead>'
+        '<tbody>%s</tbody></table></div><p class="admin-meta">%s</p></section>'
+        % (e(_rentang_teks()), "".join(baris), e(COPY_HARIAN))
+    )
 
 
 def _baris_riwayat(riwayat: harga.RiwayatHarga) -> str:
     lama = "nilai awal" if riwayat.lama is None else rupiah(riwayat.lama)
-    return "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        e(riwayat.waktu), e(baca.LABEL_PRODUK.get(riwayat.kode, riwayat.kode)), lama,
-        rupiah(riwayat.baru), e(riwayat.oleh))
+    return ('<tr><td data-l="Waktu">%s</td><td data-l="Produk">%s</td><td data-l="Perubahan">%s → %s</td>'
+            '<td data-l="Oleh">%s</td></tr>'
+            % (_time(riwayat.waktu), e(baca.LABEL_PRODUK.get(riwayat.kode, riwayat.kode)), e(lama),
+               rupiah(riwayat.baru), e(riwayat.oleh)))
 
 
 def _riwayat(riwayat: Sequence[harga.RiwayatHarga]) -> str:
     if not riwayat:
-        return ('<section class="admin-kartu" id="riwayat"><h3>Riwayat perubahan</h3>'
+        return ('<section class="admin-kartu" id="riwayat"><h2>Riwayat perubahan harga</h2>'
                 '<p class="admin-meta">Belum ada perubahan harga oleh admin.</p></section>')
     baris = "".join(_baris_riwayat(r) for r in riwayat)
-    return ('<section class="admin-kartu" id="riwayat"><h3>Riwayat perubahan</h3>'
+    return ('<section class="admin-kartu" id="riwayat"><h2>Riwayat perubahan harga</h2>'
             '<p class="admin-meta">Terbaru dulu, paling banyak %d baris.</p><div class="admin-tabel-wrap">'
-            '<table class="admin-tabel"><thead><tr><th>Waktu (UTC)</th><th>Produk</th><th>Lama</th>'
-            '<th>Baru</th><th>Oleh</th></tr></thead><tbody>%s</tbody></table></div></section>'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th>Waktu</th><th>Produk</th>'
+            '<th>Perubahan</th><th>Oleh</th></tr></thead><tbody>%s</tbody></table></div></section>'
             % (harga.BATAS_RIWAYAT_BAWAAN, baris))
 
 
@@ -144,20 +219,23 @@ def _catatan(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]]) -> 
         return '<p class="admin-kartu admin-catatan" role="note">%s</p>' % e(COPY_BELUM_DIPASANG)
     if tokens is None:
         return '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
-    return '<p class="admin-meta">%s</p><p class="admin-meta">%s</p>' % (e(COPY_TAGIHAN_BARU), e(_rentang_teks()))
+    return '<p class="admin-meta">%s</p>' % e(COPY_TAGIHAN_BARU)
 
 
-def _kartu(produk: baca.BarisProduk, tokens: Optional[Mapping[str, Token]]) -> str:
-    if not produk.bisa_diubah:
-        return _kartu_peta(produk)
-    return _kartu_produk(produk, tokens.get(produk.kode) if tokens else None)
+def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasil: Optional[str],
+            *, harian: Optional[Token] = None, rekening: str = "") -> str:
+    """Isi section halaman Harga & rekening (tanpa kerangka admin).
 
-
-def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasil: Optional[str]) -> str:
-    """Isi section halaman Harga (tanpa kerangka admin). `tokens` None = baca-saja tanpa form."""
-    kartu = "".join(_kartu(p, tokens if tampilan.terpasang else None) for p in tampilan.produk)
-    return "".join((_umpan_balik(hasil), _catatan(tampilan, tokens), kartu,
-                    _kartu_harian(tampilan.harian), _riwayat(tampilan.riwayat)))
+    `tokens` None = baca-saja tanpa form harga; `harian` = token form Pengaturan les untuk harga Latihan Harian;
+    `rekening` = kartu rekening transfer yang sudah dirakit pemanggil (dengan atau tanpa form).
+    """
+    return "".join((
+        _umpan_balik(hasil),
+        _catatan(tampilan, tokens),
+        _tabel(tampilan, tokens if tampilan.terpasang else None, harian if tampilan.terpasang else None),
+        _riwayat(tampilan.riwayat),
+        rekening,
+    ))
 
 
 def _galat_kartu(judul: str, pesan: str) -> str:
@@ -182,6 +260,5 @@ def galat_layanan() -> str:
 
 
 def tautan_pengaturan() -> str:
-    return ('<p class="admin-meta">Harga Private dan Mini Class: <a class="admin-tautan-teks" href="%s">'
-            'buka halaman harga</a>.</p>' % RUTE)
-
+    return ('<p class="admin-meta">Harga produk dan rekening transfer: <a class="admin-tautan-teks" href="%s">'
+            'buka Harga &amp; rekening</a>.</p>' % RUTE)

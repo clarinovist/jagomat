@@ -1,8 +1,8 @@
 """Renderer murni halaman admin pengaturan rekening tujuan transfer (tanpa I/O, tanpa JS baru).
 
 Nomor rekening hanya tampil ter-mask (empat digit terakhir) dan tidak pernah dipantulkan kembali di form:
-admin mengetik ulang nomor setiap perubahan. Halaman menjelaskan bahwa transfer tetap tertutup bagi guru
-sampai rekening diisi. Semua nilai dinamis di-escape; waktu ditampilkan dalam WIB.
+admin mengetik ulang nomor setiap perubahan (handler memang menuntut field itu). Copy menyebut semua produk,
+tanpa nama sakelar/env dan tanpa istilah lama. Semua nilai dinamis di-escape; waktu ditampilkan dalam WIB.
 """
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from admin_komponen import badge_aktif, e
 from admin_pesanan_pages import RUTE, RUTE_REKENING
 from pesanan_rekening import BATAS_ATAS_NAMA, BATAS_NAMA_BANK, BATAS_NOMOR
 
-JUDUL = "Rekening transfer"
-SUBJUDUL = "Rekening tujuan transfer Paket Coba. Nomor tampil ter-mask; perubahan tercatat di audit hanya sebagai sidik."
+JUDUL = "Rekening tujuan transfer"
+SUBJUDUL = ("Rekening tujuan transfer untuk semua produk. Nomor tampil ter-mask; perubahan tercatat di audit "
+            "hanya sebagai sidik.")
 AKSI_UBAH = "ubah_rekening"
 KEADAAN_TERISI = "terisi"
 KEADAAN_KOSONG = "kosong"
@@ -25,7 +26,7 @@ KARAKTER_TOPENG = "*"
 COPY_HASIL = {"tersimpan": "Rekening tersimpan. Nomor lengkap tidak ditampilkan lagi di halaman ini."}
 KODE_HASIL = frozenset(COPY_HASIL)
 COPY_BELUM_DIISI = (
-    "Rekening belum diisi. Transfer tetap tertutup bagi guru sampai rekening diisi di sini dan sakelar "
+    "Rekening belum diisi. Pembayaran lewat transfer tetap tertutup sampai rekening diisi di sini dan sakelar "
     "transfer dinyalakan operator."
 )
 COPY_TIDAK_SIAP = (
@@ -93,20 +94,27 @@ def _umpan_balik(hasil: Optional[str]) -> str:
 
 
 def _sakelar(aktif: bool) -> str:
-    teks = ("Sakelar transfer: aktif (PESANAN_TRANSFER_AKTIF=1). Pembayaran baru dibuka hanya setelah funnel, runtime "
-            "produksi, dan rekening terisi." if aktif else
-            "Sakelar transfer: mati (PESANAN_TRANSFER_AKTIF bukan 1). Guru tidak melihat jalur transfer.")
+    teks = ("Sakelar transfer: aktif. Pembayaran baru dibuka hanya setelah funnel, runtime produksi, dan rekening "
+            "terisi." if aktif else
+            "Sakelar transfer: mati. Pembayaran lewat transfer belum dibuka untuk orang tua.")
     return '<p class="admin-meta">%s</p>' % e(teks)
 
 
 def halaman(keadaan: Mapping, token: Optional[Tuple[str, str]], *, hasil: Optional[str] = None,
             sakelar_aktif: bool = False) -> str:
     """Isi section rekening. `token` = (csrf, tinjauan) atau None (baca-saja, tanpa form)."""
-    form = _form(keadaan, token) if token else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
-    return (_umpan_balik(hasil) + '<section class="admin-kartu"><h2>%s</h2>%s%s</section>'
-            % (e(JUDUL), _ringkasan(keadaan), _sakelar(sakelar_aktif))
-            + '<section class="admin-kartu admin-form-tindakan">%s</section>' % form
+    return (kartu_ubah(keadaan, token, sakelar_aktif=sakelar_aktif, hasil=hasil)
             + '<p class="admin-meta"><a class="admin-tautan" href="%s">Kembali ke pesanan</a></p>' % RUTE)
+
+
+def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_aktif: bool = False,
+               hasil: Optional[str] = None) -> str:
+    """Satu kartu rekening lengkap (ringkasan, status sakelar, form ubah) untuk rutenya dan halaman Harga."""
+    form = _form(keadaan, token) if token else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
+    return (_umpan_balik(hasil)
+            + '<section class="admin-kartu" id="rekening"><h2>%s</h2>%s%s'
+              '<div class="admin-form-tindakan">%s</div></section>'
+            % (e(JUDUL), _ringkasan(keadaan), _sakelar(sakelar_aktif), form))
 
 
 def kartu_ringkas(keadaan: Mapping) -> str:
