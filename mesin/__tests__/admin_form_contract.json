@@ -41,7 +41,7 @@
     {"action": "/keluar","method": "post","fields": []}
   ],
   "riwayat": [
-    {"action": "/admin","method": "get","fields": [{"name": "actor_id","type": "text","required": false,"disabled": false,"min": "","max": "","step": ""},{"name": "aksi","type": "select-one","required": false,"disabled": false},{"name": "mulai","type": "date","required": false,"disabled": false,"min": "","max": "","step": ""},{"name": "section","type": "hidden","required": false,"disabled": false,"min": "","max": "","step": ""},{"name": "selesai","type": "date","required": false,"disabled": false,"min": "","max": "","step": ""}]},
+    {"action": "/admin","method": "get","fields": [{"name": "actor_id","type": "text","required": false,"disabled": false,"min": "","max": "","step": ""},{"name": "mulai","type": "date","required": false,"disabled": false,"min": "","max": "","step": ""},{"name": "section","type": "hidden","required": false,"disabled": false,"min": "","max": "","step": ""},{"name": "selesai","type": "date","required": false,"disabled": false,"min": "","max": "","step": ""}]},
     {"action": "/keluar","method": "post","fields": []}
   ],
   "siswa": [

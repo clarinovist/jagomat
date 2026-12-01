@@ -1,13 +1,12 @@
-"""Rute admin Pengaturan les (/admin/kelas/pengaturan-les): sakelar fitur Ruang Anak les dan angka aturannya.
+"""Rute admin Aturan les (/admin/kelas/pengaturan-les): angka dan teks aturan les saja.
 
-Non-admin = 404 identik. Satu form berisi semua pengaturan (`pengaturan_les.DEFINISI`); simpan memakai CSRF + tinjauan
-bertanda tangan (pola `ruang_guru_admin_http`), isian harus persis kunci yang dikenal, hanya nilai yang berubah yang
-dicatat (append-only, siapa dan kapan tersimpan). Halaman ini sendiri TIDAK di balik sakelar yang diaturnya, supaya
-fitur yang dimatikan selalu bisa dinyalakan lagi. Galat dipetakan ke pesan tetap tanpa gema isian.
-
-Harga Latihan Harian (Bulanan/Tahunan) TIDAK lagi punya isian di halaman ini: form dan handler yang sama dipakai
-halaman Harga & rekening (`/admin/harga`), jadi di sini keduanya dikirim sebagai field tersembunyi bernilai apa
-adanya dan diganti tautan. Handler tetap menerima form lama tanpa field `yakin`.
+Non-admin = 404 identik. Sakelar fitur Pengaturan les sudah pindah ke halaman Sakelar fitur (/admin/sakelar) dan
+harga Latihan Harian ke Harga & rekening (/admin/harga); di sini keduanya hanya tautan. Form tetap satu form berisi
+kunci `pengaturan_les.DEFINISI`: sakelar dan harga dikirim sebagai field tersembunyi bernilai apa adanya (handler
+tetap menuntut semua kunci itu), sedangkan angka dan teks aturan tampil dikelompokkan per area. Simpan memakai
+CSRF + tinjauan bertanda tangan (pola `ruang_guru_admin_http`), isian harus persis kunci yang dikenal, hanya nilai
+yang berubah yang dicatat (append-only, siapa dan kapan tersimpan). Halaman ini sendiri TIDAK di balik sakelar yang
+diaturnya, supaya fitur yang dimatikan selalu bisa dinyalakan lagi. Galat dipetakan ke pesan tetap tanpa gema isian.
 """
 from __future__ import annotations
 
@@ -32,10 +31,34 @@ import pesanan_alur as alur
 RUTE = "/admin/kelas/pengaturan-les"
 AKSI_SIMPAN = "pengaturan_les_simpan"
 SECTION = "aturan_les"
-JUDUL = "Pengaturan les"
-SUBJUDUL = "Sakelar fitur Ruang Anak les dan angka aturannya. Berlaku di permintaan berikutnya, tanpa rilis."
-COPY_PETUNJUK = ("Mematikan sakelar langsung menyembunyikan fiturnya (rute jadi tidak ada) tanpa menghapus data. "
-                 "Batas keamanan foto dan coretan tidak diatur di sini.")
+JUDUL = "Aturan les"
+SUBJUDUL = "Angka dan nama aturan les. Berlaku di permintaan berikutnya, tanpa rilis."
+RUTE_SAKELAR = "/admin/sakelar"
+RUTE_HONOR = "/admin/honor/aturan"
+COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis. Sakelar fitur diatur di halaman "
+                 "Sakelar fitur; harga diatur di Harga & rekening.")
+COPY_SAKELAR_PINDAH = "Sakelar fitur Ruang Anak, Panel Guru, dan lainnya diatur di halaman Sakelar fitur."
+COPY_HONOR = "Persentase honor guru dan tanggal bayar diatur di halaman Aturan honor guru."
+# Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
+ATURAN_AREA = (
+    ("ruang-anak", "Ruang Anak", ("bintang_tiga_persen", "bintang_dua_persen", "menit_buka_kelas")),
+    ("guru", "Guru", ("izin_hari_minimal",)),
+    ("pesan", "Pesan", ("jendela_wa_hari",)),
+    ("lencana", "Lencana", ("nama_lencana_rajin", "nama_lencana_tepat")),
+)
+KUNCI_SAKELAR = tuple(kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL)
+KUNCI_HARGA = tuple(pl.KUNCI_HARGA_HARIAN.values())
+
+
+def _periksa_area() -> None:
+    """Semua kunci DEFINISI harus tampil sebagai angka/teks di satu area, atau tersembunyi; tidak ada yang hilang."""
+    tampil = tuple(kunci for _id, _judul, daftar in ATURAN_AREA for kunci in daftar)
+    if set(tampil) & (set(KUNCI_SAKELAR) | set(KUNCI_HARGA)) or \
+            set(tampil) | set(KUNCI_SAKELAR) | set(KUNCI_HARGA) != set(pl.DEFINISI):
+        raise RuntimeError("Aturan les harus memuat semua kunci angka/teks; sakelar dan harga hanya tersembunyi.")
+
+
+_periksa_area()
 COPY_ISIAN = "Isian tidak sah: periksa batas angka dan panjang nama. Tidak ada yang diubah."
 COPY_KONFLIK = "Pengaturan berubah di tab lain. Muat ulang halaman."
 COPY_LAYANAN = "Pengaturan belum bisa disimpan. Coba lagi beberapa saat; tidak ada yang diubah."
@@ -71,9 +94,7 @@ def _e(nilai) -> str:
 def _medan(kunci: str, nilai) -> str:
     jenis, _bawaan, label, batas = pl.DEFINISI[kunci]
     if jenis == pl.BOOL:
-        pilihan = "".join(f'<option value="{v}"{" selected" if (v == "1") == bool(nilai) else ""}>{t}</option>'
-                          for v, t in (("1", "Hidup"), ("0", "Mati")))
-        return f'<label>{_e(label)}<select name="{kunci}">{pilihan}</select></label>'
+        raise ValueError("sakelar diatur di halaman Sakelar fitur")
     if jenis == pl.RUPIAH:
         raise ValueError("harga diatur di halaman Harga & rekening")
     if jenis == pl.ANGKA:
@@ -84,9 +105,30 @@ def _medan(kunci: str, nilai) -> str:
 
 
 def _harga_tersembunyi(atur: Mapping[str, object]) -> str:
-    """Harga harian dikirim apa adanya sebagai field tersembunyi; isian yang persis kunci DEFINISI tetap utuh."""
-    return "".join(f'<input type="hidden" name="{kunci}" value="{_e(pl.ke_teks(atur[kunci]))}">'
-                   for kunci in pl.KUNCI_HARGA_HARIAN.values())
+    """Harga harian dan sakelar dikirim apa adanya sebagai field tersembunyi; isian tepat kunci DEFINISI tetap utuh."""
+    return _tersembunyi(atur, KUNCI_HARGA + KUNCI_SAKELAR)
+
+
+def _tersembunyi(atur: Mapping[str, object], kunci) -> str:
+    return "".join(f'<input type="hidden" name="{nama}" value="{_e(pl.ke_teks(atur[nama]))}">' for nama in kunci)
+
+
+def _kartu_area(judul: str, kunci, atur: Mapping[str, object]) -> str:
+    medan = "".join(_medan(k, atur[k]) for k in kunci)
+    return ('<section class="admin-kartu" id="aturan-%s"><h2>%s</h2><div class="admin-form">%s</div></section>'
+            % (slug(judul), _e(judul), medan))
+
+
+def slug(judul: str) -> str:
+    return judul.lower().replace(" ", "-")
+
+
+def _kartu_tautan() -> str:
+    return ('<section class="admin-kartu" id="aturan-pindah"><h2>Diatur di halaman lain</h2>'
+            '<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Sakelar fitur</a></p>'
+            '<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>'
+            '<p class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</p></section>'
+            % (_e(COPY_SAKELAR_PINDAH), RUTE_SAKELAR, _e(COPY_HONOR), RUTE_HONOR))
 
 
 def _kartu_harga() -> str:
@@ -96,15 +138,16 @@ def _kartu_harga() -> str:
 
 
 def halaman(atur: Mapping[str, object], token) -> str:
-    kunci_harga = tuple(pl.KUNCI_HARGA_HARIAN.values())
-    medan = "".join(_medan(k, atur[k]) for k in pl.DEFINISI if k not in kunci_harga) + _harga_tersembunyi(atur)
+    """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + tautan."""
+    tersembunyi = _harga_tersembunyi(atur)
+    area = "".join(_kartu_area(judul, kunci, atur) for _id, judul, kunci in ATURAN_AREA)
     if token is None:
-        form = f'<div class="admin-form">{medan}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
+        form = f'<div class="admin-form">{area}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
     else:
         form = (f'<form method="post" action="{RUTE}" class="admin-form">{vp._hidden(token["csrf"], token["tinjauan"])}'
-                f'{medan}<button class="admin-tombol" type="submit">Simpan pengaturan</button></form>')
-    return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p>'
-            f'{form}</section>' + _kartu_harga())
+                f'{tersembunyi}{area}<button class="admin-tombol" type="submit">Simpan aturan</button></form>')
+    return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p></section>'
+            + form + _kartu_tautan() + _kartu_harga())
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:

@@ -111,7 +111,10 @@ def _jumlah():
 def test_admin_mengubah_pengaturan_dan_mematikan_fitur_tanpa_rilis(siap):
     cookie = login_admin(siap)
     kode, isi, tajuk = minta_admin(siap, RUTE, cookie)
-    assert kode == 200 and "Pengaturan les" in isi and 'name="wa_antrean_aktif"' in isi
+    # F12: halaman ini bernama Aturan les; sakelar Pengaturan les hanya field tersembunyi (pindah ke /admin/sakelar).
+    assert kode == 200 and "Aturan les" in isi and 'name="wa_antrean_aktif"' in isi
+    assert '<input type="hidden" name="wa_antrean_aktif"' in isi and 'name="bintang_tiga_persen"' in isi
+    assert 'href="/admin/sakelar"' in isi and 'href="/admin/honor/aturan"' in isi
     assert "no-store" in tajuk.get("Cache-Control", "")
     assert minta_admin(siap, "/admin/kelas/pesan-wa", cookie)[0] == 200
     kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(wa_antrean_aktif="0")})

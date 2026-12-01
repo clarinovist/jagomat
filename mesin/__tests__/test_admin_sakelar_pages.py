@@ -1,4 +1,9 @@
-"""Renderer murni halaman admin sakelar fitur: escape, status, sumber, form per baris, baca-saja."""
+"""Renderer murni halaman admin sakelar fitur: satu tabel per area (fitur + Pengaturan les), escape, status,
+sumber, form per baris, baca-saja, dan prasyarat.
+
+F12: kartu per sakelar diganti satu tabel per area; kontrak form tidak berubah (sakelar fitur tetap
+csrf/tinjauan/reauth ke /admin/sakelar, sakelar Pengaturan les tetap form penuh ke rutenya).
+"""
 from __future__ import annotations
 
 import html
@@ -12,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_sakelar_pages as ui  # noqa: E402
 import feature_switch as fs  # noqa: E402
+import pengaturan_les as pl  # noqa: E402
 import sakelar_registry as reg  # noqa: E402
 from admin_rekening_pages import KEADAAN_BELUM_DIPASANG, KEADAAN_TERISI  # noqa: E402
 
@@ -24,19 +30,33 @@ def _daftar(**ganti):
     return tuple(dasar[nama] for nama in fs.NAMA_SAKELAR)
 
 
+def _nilai_les(**ganti):
+    dasar = {kunci: data[1] for kunci, data in pl.DEFINISI.items()}
+    dasar.update(ganti)
+    return dasar
+
+
 def _tokens(*nama):
     return {n: ("csrf-" + n, "tinjauan-" + n) for n in nama}
 
 
-def _semua(daftar, tokens, **kw):
-    """Semua kartu sakelar berurutan sebagai satu HTML (tanpa pengelompokan halaman induk)."""
-    b = ui.bagian(daftar, tokens, **kw)
-    return (b.umpan_balik + b.catatan + "".join(b.penjualan.values()) + "".join(b.belajar.values())
-            + b.catatan_teknis)
+def _semua(daftar, tokens, *, les=None, token_les=None, **kw):
+    """Seluruh isi bagian sakelar (umpan balik, catatan, galat les, tabel, catatan teknis)."""
+    b = ui.bagian(daftar, tokens, les=_nilai_les() if les is None else les,
+                  token_les=token_les, **kw)
+    return b.umpan_balik + b.catatan + b.galat_les + b.tabel + b.catatan_teknis
+
+
+def _baris(isi, sid):
+    return isi.split('id="%s"' % sid, 1)[1].split("</tr>", 1)[0]
 
 
 def _kartu(isi, nama):
-    return isi.split('id="%s"' % ui.id_kartu(nama), 1)[1].split("</section>", 1)[0]
+    return _baris(isi, ui.id_kartu(nama))
+
+
+def _forms(isi, aksi):
+    return re.findall(r'<form[^>]*action="%s"[^>]*>(.*?)</form>' % re.escape(aksi), isi, re.S)
 
 
 def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
@@ -44,70 +64,94 @@ def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
     isi = _semua(daftar, None)
     for nama in fs.NAMA_SAKELAR:
         assert reg.info(nama).label in isi and reg.info(nama).dampak in isi
-    assert isi.count('admin-badge admin-status-besar bien">Aktif<') == 1
-    assert isi.count('admin-badge admin-status-besar">Mati<') == len(fs.NAMA_SAKELAR) - 1
-    # Sumber dan revisi hanya di detail teknis kecil, bukan di baris status.
+    hidup_bawaan = {kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL and data[1] is True}
+    assert len(hidup_bawaan) == 4  # Ruang Anak les, cek ulang, jadwal tetap, antrean WA
+    assert isi.count('admin-badge admin-status-besar bien">Hidup<') == 1 + len(hidup_bawaan)
+    assert isi.count('admin-badge admin-status-besar">Mati<') == len(ui.URUTAN) - 1 - len(hidup_bawaan)
+    # Sumber dan revisi hanya di lipatan "Kenapa?", bukan di baris status.
     assert "diatur admin di halaman ini. Revisi 3." in _kartu(isi, "OSN_CETAK_RINGKAS")
     assert isi.count("nilai bawaan server, belum pernah diubah di sini. Revisi 0.") == len(fs.NAMA_SAKELAR) - 1
-    assert isi.count('<details class="admin-detail-teknis"><summary>Detail teknis</summary>') == len(fs.NAMA_SAKELAR)
     for jargon in ("Admin (DB)", "Env (belum diatur admin)", "Sumber:"):
         assert jargon not in isi
 
 
-def test_kelompok_penjualan_dan_belajar_mengikuti_registri():
-    b = ui.bagian(_daftar(), None)
-    assert tuple(b.penjualan) == (ui.FUNNEL, ui.TRANSFER, "DAFTAR_AKUN_ANAK", "PAKET_BELAJAR",
-                                  "DAFTAR_GURU")
-    assert set(b.belajar) == {
-        "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA", "LATIHAN_HARIAN",
-        "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR"}
-    assert set(b.penjualan) | set(b.belajar) == set(fs.NAMA_SAKELAR)
-    assert tuple(n for n, _l, _a in b.status) == fs.NAMA_SAKELAR
+def test_satu_tabel_memuat_semua_sakelar_sekali_dan_berkelompok_per_area():
+    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
+    assert isi.count("<table") == 1 and isi.count("<tbody>") == 1
+    assert tuple(nama for _i, _j, daftar in ui.AREA for nama in daftar) == ui.URUTAN
+    assert len(set(ui.URUTAN)) == len(ui.URUTAN) == len(fs.NAMA_SAKELAR) + len(ui.KUNCI_LES)
+    for id_area, judul, _anggota in ui.AREA:
+        assert 'id="%s"' % id_area in isi and judul in isi
+    for nama in fs.NAMA_SAKELAR:
+        assert isi.count('id="%s"' % ui.id_kartu(nama)) == 1
+    for kunci in ui.KUNCI_LES:
+        assert isi.count('id="%s"' % ui.id_baris(kunci)) == 1
+    # Urutan baris mengikuti urutan area, bukan urutan registri saja.
+    posisi = [isi.index('id="%s"' % ui.id_baris(nama)) if nama in ui.KUNCI_LES
+              else isi.index('id="%s"' % ui.id_kartu(nama)) for nama in ui.URUTAN]
+    assert posisi == sorted(posisi)
 
 
 def test_tanpa_token_tampilan_baca_saja_tanpa_form():
     isi = _semua(_daftar(), None)
     assert "<form" not in isi and "baca-saja" in isi.lower()
-    assert "<details class=\"admin-aksi-ubah\"" not in isi and "<button" not in isi  # tanpa tombol sama sekali
+    assert "<button" not in isi and 'name="reauth"' not in isi
+    assert "Masuk melalui formulir untuk mengubah" in isi
 
 
 def test_form_per_baris_membawa_tepat_csrf_tinjauan_reauth_dan_tombol_target():
     daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 2, "db"))
-    isi = _semua(daftar, _tokens(*fs.NAMA_SAKELAR))
-    formulir = re.findall(r"<form.*?</form>", isi, re.S)
+    isi = _semua(daftar, _tokens(*fs.NAMA_SAKELAR), token_les=("csrf-les", "tinjauan-les"))
+    formulir = _forms(isi, ui.RUTE)
     assert len(formulir) == len(fs.NAMA_SAKELAR)
     for f in formulir:
         assert sorted(re.findall(r'name="(\w+)"', f)) == ["csrf", "reauth", "tinjauan"]
-        assert 'action="/admin/sakelar"' in f and 'method="post"' in f
-    assert sum("Nyalakan</button>" in f for f in formulir) == len(fs.NAMA_SAKELAR) - 1 and sum("Matikan</button>" in f for f in formulir) == 1
+    assert sum("Hidupkan</button>" in f for f in formulir) == len(fs.NAMA_SAKELAR) - 1
+    assert sum("Matikan</button>" in f for f in formulir) == 1
+    # Sakelar Pengaturan les tetap satu form per baris ke handler lamanya, dengan semua kunci DEFINISI.
+    les = _forms(isi, ui.RUTE_LES)
+    assert len(les) == len(ui.KUNCI_LES)
+    for f in les:
+        assert sorted(re.findall(r'name="(\w+)"', f)) == sorted(
+            ["csrf", "tinjauan"] + list(pl.DEFINISI))
+
+
+def test_sakelar_les_mengirim_nilai_lain_apa_adanya_dan_membalik_baris_ini():
+    les = _nilai_les(wa_antrean_aktif=True, jendela_wa_hari=7)
+    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), les=les, token_les=("csrf-les", "tinjauan-les"))
+    form = next(f for f in _forms(isi, ui.RUTE_LES) if 'name="wa_antrean_aktif" value="0"' in f)
+    assert '<input type="hidden" name="jendela_wa_hari" value="7">' in form
+    assert '<input type="hidden" name="guru_tugas_aktif" value="1">' in form
+    assert 'name="wa_antrean_aktif" value="0"' in form and ">Matikan</button>" in form
+    baris = _baris(isi, ui.id_baris("xp_level_aktif"))
+    assert 'name="xp_level_aktif" value="1"' in baris and ">Hidupkan</button>" in baris
 
 
 def test_sandi_hanya_di_dalam_details_yang_terlipat():
-    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR))
+    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
     kartu = _kartu(isi, ui.FUNNEL)
-    assert re.search(r'<details class="admin-aksi-ubah"><summary class="admin-tombol">Nyalakan fitur ini…</summary>'
+    assert re.search(r'<details class="admin-aksi-ubah"><summary class="admin-tombol">Hidupkan fitur ini…</summary>'
                      r'<form[^>]*>.*name="reauth".*</form></details>', kartu, re.S)
     assert "<details class=\"admin-aksi-ubah\" open" not in isi  # terlipat bawaan
-    # Tidak ada kolom sandi di luar <details> tindakan.
     sisa = re.sub(r'<details class="admin-aksi-ubah">.*?</details>', "", isi, flags=re.S)
     assert 'name="reauth"' not in sisa
 
 
-def test_mematikan_fitur_aktif_gaya_peringatan_dan_konfirmasi_menyebut_akibat():
+def test_mematikan_fitur_aktif_tetap_memakai_konfirmasi_tanpa_gaya_bahaya():
     daftar = _daftar(FUNNEL_AKTIF=fs.Sakelar("FUNNEL_AKTIF", True, 4, "db"))
-    isi = _semua(daftar, _tokens(*fs.NAMA_SAKELAR))
+    isi = _semua(daftar, _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
     kartu = _kartu(isi, ui.FUNNEL)
     info = reg.info("FUNNEL_AKTIF")
     form = re.search(r"<form[^>]*>", kartu).group(0)
     konfirmasi = html.unescape(re.search(r'data-konfirmasi="([^"]*)"', form).group(1))
     assert konfirmasi == "Matikan %s? %s" % (info.label, info.akibat_mati)
     assert "belum dibuka" in konfirmasi and "semua pengunjung" in konfirmasi
-    assert '<button class="admin-tombol admin-bahaya" type="submit">Matikan</button>' in kartu
-    assert 'class="admin-tombol admin-bahaya-garis">Matikan fitur ini…' in kartu
+    assert '<button class="admin-tombol" type="submit">Matikan</button>' in kartu
     assert html.escape(info.akibat_mati) in kartu  # akibat juga terbaca sebelum form dibuka sandinya
-    # Menyalakan tidak memakai konfirmasi maupun gaya peringatan.
-    mati = _kartu(_semua(_daftar(), _tokens(*fs.NAMA_SAKELAR)), ui.FUNNEL)
-    assert "data-konfirmasi" not in mati and "admin-bahaya" not in mati
+    # Tombol netral: tidak ada kelas bahaya di seluruh tabel, termasuk mematikan.
+    assert "admin-bahaya" not in isi
+    mati = _kartu(_semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t")), ui.FUNNEL)
+    assert "data-konfirmasi" not in mati
 
 
 def test_setiap_sakelar_punya_akibat_mati_dan_kelompok_di_registri():
@@ -118,15 +162,15 @@ def test_setiap_sakelar_punya_akibat_mati_dan_kelompok_di_registri():
                                                                          "DAFTAR_GURU"}
 
 
-def test_status_aktif_mati_menonjol_dan_istilah_teknis_hilang():
-    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR))
+def test_status_hidup_mati_menonjol_dan_istilah_teknis_hilang():
+    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
     for jargon in ("runtime produksi", "funnel", "Funnel", "env", "Perubahan pertama menyimpan nilai env"):
         assert jargon not in re.sub(r'(name|id|value)="[^"]*"', "", isi), jargon
 
 
 def test_nama_dan_target_tidak_pernah_menjadi_field_form():
-    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR))
-    for terlarang in ('name="nama"', 'name="aktif"', 'name="revisi"'):
+    isi = _semua(_daftar(), _tokens(*fs.NAMA_SAKELAR), token_les=("c", "t"))
+    for terlarang in ('name="nama"', 'name="aktif"', 'name="revisi"', 'name="target_id"'):
         assert terlarang not in isi
 
 
@@ -138,11 +182,11 @@ def test_prasyarat_belum_terpenuhi_tanpa_form_dan_tombol_nyalakan_nonaktif():
     assert "Funnel harus aktif." in baris and ui.COPY_BELUM_REKENING in baris
     assert 'href="/admin/pesanan/rekening"' in baris  # prasyarat rekening memberi tautan
     assert "disabled" in baris and "<form" not in baris
-    assert len(re.findall(r"<form", isi)) == len(fs.NAMA_SAKELAR) - 1
+    assert len(_forms(isi, ui.RUTE)) == len(fs.NAMA_SAKELAR) - 1
 
 
 def test_nilai_dinamis_di_escape():
-    isi = _semua(_daftar(), {"FUNNEL_AKTIF": (XSS, XSS)},
+    isi = _semua(_daftar(), {"FUNNEL_AKTIF": (XSS, XSS)}, token_les=(XSS, XSS),
                  prasyarat={"PESANAN_TRANSFER_AKTIF": (XSS,)}, hasil="tersimpan")
     assert "<script>" not in isi and "&lt;script&gt;" in isi
 
@@ -150,6 +194,14 @@ def test_nilai_dinamis_di_escape():
 def test_hasil_tak_dikenal_tidak_menampilkan_umpan_balik():
     assert 'role="status"' not in _semua(_daftar(), None, hasil=XSS)
     assert 'role="status"' in _semua(_daftar(), None, hasil="tersimpan")
+
+
+def test_les_tak_terbaca_jujur_tanpa_menebak_mati():
+    b = ui.bagian(_daftar(), None, les=None)
+    assert ui.COPY_LES_TIDAK_TERBACA in b.galat_les and 'role="alert"' in b.galat_les
+    assert "admin-galat" not in b.tabel
+    assert b.tabel.count("Tidak bisa dibaca") == len(ui.KUNCI_LES)  # data tak terbaca bukan "Mati"
+    assert ui.COPY_LES_TIDAK_TERBACA not in _semua(_daftar(), None) and b.galat_les != ""
 
 
 def _checklist(rekening, qris_tutup, transfer_aktif):

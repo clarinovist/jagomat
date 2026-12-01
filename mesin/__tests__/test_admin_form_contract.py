@@ -98,6 +98,15 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         form_domain = [form for form in form_domain if form['action'] != '/admin/sakelar']
         assert tambahan and all(
             {f['name'] for f in form['fields']} == {'csrf', 'tinjauan', 'reauth'} for form in tambahan)
+        # F12: sakelar Pengaturan les pindah ke halaman ini dan tetap POST ke handler lamanya dengan
+        # form yang sama (semua kunci pengaturan les + csrf/tinjauan).
+        import pengaturan_les
+        sakelar_les = [form for form in form_domain if form['action'] == '/admin/kelas/pengaturan-les']
+        form_domain = [form for form in form_domain if form['action'] != '/admin/kelas/pengaturan-les']
+        assert len(sakelar_les) == len(
+            [k for k, d in pengaturan_les.DEFINISI.items() if d[0] == pengaturan_les.BOOL])
+        for form in sakelar_les:
+            assert {f['name'] for f in form['fields']} == set(pengaturan_les.DEFINISI) | {'csrf', 'tinjauan'}
     assert _kanonis(form_domain) == _kanonis(baseline[nama])
 
 

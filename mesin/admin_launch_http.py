@@ -19,7 +19,7 @@ import product_analytics as d
 import product_analytics_store as kpi
 
 SECTION = {'langganan','perhatian','operasional','kpi'}
-JUDUL = {'langganan':'Langganan lama','perhatian':'Perlu ditangani','operasional':'Pengaturan layanan','kpi':'KPI uji coba'}
+JUDUL = {'langganan':'Langganan lama','perhatian':'Perlu ditangani','operasional':'Sakelar fitur','kpi':'KPI uji coba'}
 RUTE_PENGATURAN = '/admin/sakelar'  # halaman kanonis Pengaturan layanan (dulu ?section=operasional)
 FEEDBACK_DUKUNGAN = {'tersimpan': 'Pengaturan dukungan tersimpan dan siap dipakai halaman publik.'}
 

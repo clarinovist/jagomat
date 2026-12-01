@@ -162,7 +162,7 @@ def test_umpan_balik_tersimpan_hanya_dari_kode_dikenal(tertutup, admin):
 
 def test_baris_transfer_menampilkan_prasyarat_dan_tombol_nonaktif_saat_belum_terpenuhi(tertutup, admin):
     isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    baris = isi.split('id="s-pesanan_transfer_aktif"', 1)[1].split("</section>", 1)[0]
+    baris = _kartu(isi, "s-pesanan_transfer_aktif")
     assert html.escape(sakelar_registry.info(TRANSFER).label) in baris
     assert "cek kemampuan" in baris.lower() and "rekening" in baris.lower()
     assert 'href="/admin/pesanan/rekening"' in baris  # prasyarat rekening menautkan halaman rekening
@@ -191,7 +191,7 @@ def test_nyalakan_sah_redirect_tersimpan_db_menang_dan_audit_satu_baris(tertutup
 
 def test_form_dari_halaman_dapat_dikirim_apa_adanya(tertutup, admin):
     isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    form = next(f for f in POLA_FORM.findall(isi) if "Nyalakan" in f)
+    form = next(f for f in POLA_FORM.findall(isi) if "Hidupkan" in f)
     data = {k: html.unescape(v) for k, v in POLA_HIDDEN.findall(form)}
     assert set(data) == {"csrf", "tinjauan"}
     kode, _i, tajuk = minta_admin(tertutup, SAKELAR, admin, {**data, "reauth": SANDI_ADMIN})
@@ -356,7 +356,9 @@ def _utama(isi: str) -> str:
 
 
 def _kartu(isi: str, sid: str) -> str:
-    return isi.split('id="%s"' % sid, 1)[1].split("</section>", 1)[0]
+    """Isi satu baris tabel sakelar (atau kartu biasa) untuk sid yang dicari."""
+    sisa = isi.split('id="%s"' % sid, 1)[1]
+    return sisa.split("</tr>", 1)[0] if "</tr>" in sisa.split("</section>", 1)[0] else sisa.split("</section>", 1)[0]
 
 
 def _langkah(isi: str):
@@ -387,16 +389,32 @@ def test_ringkasan_aktif_menampilkan_status_semua_layanan_di_atas(tertutup, admi
     assert badge(CETAK) == "Aktif"
 
 
-def test_kelompok_dan_urutan_kartu_di_halaman(tertutup, admin):
+def test_tabel_sakelar_berkelompok_per_area_dan_kesiapan_di_atas(tertutup, admin):
     utama = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
-    penjualan = utama.split('id="penjualan"', 1)[1].split('id="belajar"', 1)[0]
-    belajar = utama.split('id="belajar"', 1)[1].split('id="pendaftaran"', 1)[0]
-    urutan = [penjualan.index(t) for t in ('id="s-funnel_aktif"', 'id="pembayaran"', 'id="s-pesanan_transfer_aktif"',
-                                           'id="buka-transfer"', 'id="rekening"')]
-    assert urutan == sorted(urutan)
+    penjualan = utama.split('id="penjualan"', 1)[1].split('id="pendaftaran-layanan"', 1)[0]
+    belajar = utama.split('id="belajar"', 1)[1].split('id="latihan-harian"', 1)[0]
+    for nama in (ui_name("FUNNEL_AKTIF"), ui_name("PESANAN_TRANSFER_AKTIF"), ui_name("PAKET_BELAJAR")):
+        assert 'id="%s"' % nama in penjualan
     for nama in ("OSN_LOMBA", "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT"):
         assert 'id="s-%s"' % nama.lower() in belajar
-    assert "Kesehatan sistem" in utama and utama.index('id="kesehatan"') > utama.index('id="pendaftaran"')
+    # Area "belajar" tidak memuat sakelar penjualan.
+    assert 'id="%s"' % ui_name("FUNNEL_AKTIF") not in belajar
+    # Kesiapan layanan (dengan langkah buka transfer) tampil sebelum tabel sakelar.
+    assert utama.index('id="kesiapan"') < utama.index('id="sakelar"') < utama.index('id="pembayaran"')
+    assert 'id="buka-transfer"' in utama.split('id="sakelar"', 1)[0]
+    # 16 sakelar Pengaturan les ikut di tabel yang sama, sekali masing-masing.
+    for kunci in ui_kunci_les():
+        assert utama.count('id="s-les-%s"' % kunci) == 1
+    assert "Dukungan pengguna" in utama and utama.index('id="dukungan"') > utama.index('id="pendaftaran"')
+
+
+def ui_name(nama):
+    return "s-" + nama.lower()
+
+
+def ui_kunci_les():
+    import pengaturan_les
+    return tuple(k for k, v in pengaturan_les.DEFINISI.items() if v[0] == pengaturan_les.BOOL)
 
 
 def test_checklist_transfer_skema_rekening_belum_dipasang(tertutup, admin):
@@ -455,7 +473,8 @@ def test_mematikan_fitur_aktif_memakai_konfirmasi_dengan_akibat_dan_form_tetap_s
     form = re.search(r"<form[^>]*>", kartu).group(0)
     assert html.unescape(re.search(r'data-konfirmasi="([^"]*)"', form).group(1)) == \
         "Matikan %s? %s" % (info.label, info.akibat_mati)
-    assert 'class="admin-tombol admin-bahaya" type="submit">Matikan</button>' in kartu
+    assert 'class="admin-tombol" type="submit">Matikan</button>' in kartu
+    assert "admin-bahaya" not in kartu  # tombol netral (bukan merah)
     assert "data-konfirmasi" not in _kartu(isi, "s-osn_bank_kalimat")  # fitur mati: tanpa konfirmasi
     # Skrip konfirmasi yang sudah ada dimuat; tidak ada skrip baru pada halaman ini.
     assert "form[data-konfirmasi" in isi and isi.count("<script") == 1

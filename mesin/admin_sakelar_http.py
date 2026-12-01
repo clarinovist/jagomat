@@ -1,8 +1,9 @@
-"""Rute admin Pengaturan layanan: GET/POST `/admin/sakelar` (lima sakelar fitur, DB sakelar terpisah).
+"""Rute admin Pengaturan layanan: GET/POST `/admin/sakelar` (sakelar fitur + sakelar Pengaturan les satu tabel).
 
-GET menampilkan halaman Pengaturan layanan lengkap (sakelar fitur, tahap pembayaran, rekening, kesiapan,
-dukungan, baris AI); bagian sakelar dirender di sini, bagian lain oleh pemiliknya masing-masing. POST di
-rute ini tetap hanya mengubah sakelar fitur dan tidak berubah.
+GET menampilkan halaman Sakelar fitur lengkap (kesiapan layanan, satu tabel semua sakelar per area, tahap
+pembayaran, rekening, pendaftaran mandiri, dukungan); bagian sakelar dirender di sini, bagian lain oleh
+pemiliknya masing-masing. POST di rute ini tetap hanya mengubah sakelar fitur dan tidak berubah; sakelar
+Pengaturan les tetap POST ke rutenya sendiri (`/admin/kelas/pengaturan-les`) dengan form yang sama.
 
 Dijawab `admin_http` sebelum palang guru: anonim/murid/guru = 404 identik rute admin tak dikenal sebelum DB
 sakelar dibaca. Aturan:
@@ -31,6 +32,8 @@ import admin_security
 import admin_store
 import feature_switch
 import funnel_flag
+import pengaturan_les as pl
+import pengaturan_les_admin_http as les_http
 import pesanan_rekening
 import sakelar_registry
 
@@ -104,16 +107,36 @@ def _query_halaman(penangan) -> Tuple[Optional[str], str]:
     return hasil, dukungan or ""
 
 
+def _pengaturan_les(penangan, principal):
+    """(nilai semua kunci Pengaturan les, (csrf, tinjauan) atau None) — nilai None = tak terbaca.
+
+    `pl.revisi()` dibaca lebih dulu: revisi yang tak terbaca berarti nilai bawaan tidak boleh ditampilkan
+    seolah-olah berlaku. Sesi tanpa kuki tetap mendapat nilai (baca-saja, tanpa form)."""
+    try:
+        revisi = pl.revisi()
+        nilai = pl.semua()
+    except (RuntimeError, sqlite3.Error, OSError):
+        return None, None
+    if principal.metode != "cookie":
+        return nilai, None
+    akun = h._akun_principal(principal)
+    sesi = h._wajib_cookie(penangan, principal)
+    return nilai, (h._csrf(akun, sesi), admin_security.buat_tinjauan(
+        akun, sesi, les_http.AKSI_SIMPAN, {"target_id": "pengaturan", "target_revisi": revisi}))
+
+
 def bagian_sakelar(penangan, principal, hasil: Optional[str]) -> Tuple[Union[ui.BagianSakelar, str], int]:
     """(bagian sakelar, kode HTTP). DB sakelar tak terbaca = HTML kartu galat + 503, tanpa membuang bagian
-    halaman lain; PermissionError (sesi berkuki tak sah) diteruskan ke pemanggil."""
+    halaman lain; PermissionError (sesi berkuki tak sah) diteruskan ke pemanggil. Nilai Pengaturan les yang
+    tak terbaca hanya menggugurkan barisnya sendiri, bukan seluruh halaman."""
     try:
         daftar = feature_switch.daftar(seed=sakelar_registry.seed_env())
         prasyarat = {s.nama: _prasyarat_belum(s.nama) for s in daftar if not s.aktif}
         tokens = _tokens(penangan, principal, daftar, prasyarat) if principal.metode == "cookie" else None
     except _GALAT_BACA:
         return ui.halaman_galat(), 503
-    return ui.bagian(daftar, tokens, prasyarat=prasyarat, hasil=hasil), 200
+    les, token_les = _pengaturan_les(penangan, principal)
+    return ui.bagian(daftar, tokens, prasyarat=prasyarat, hasil=hasil, les=les, token_les=token_les), 200
 
 
 def status_pendaftaran():
