@@ -38,6 +38,12 @@ GAYA_PESANAN_MURID = f"""
 .trf-lencana-lunas {{ display: inline-block; margin: 0 0 {T.SP_2}; padding: 2px {T.SP_3}; border-radius: {T.RADIUS_PIL};
   background: {T.LATAR_TERSIMPAN}; border: 1px solid {T.BORDER_TERSIMPAN}; color: {T.TEKS_TERSIMPAN};
   font: 700 {T.UKURAN_TEKS_META}/1.4 {T.FONT_HEADLINE}; }}
+.funnel-halaman-st .kartu-st {{ background: {T.LATAR_KARTU}; border: 1px solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_4} {T.SP_5}; margin-bottom: {T.SP_4}; }}
+.funnel-halaman-st .lg-isi .kartu-st {{ margin-bottom: 0; }}
+.funnel-halaman-st .kartu-st > h2 {{ margin: 0 0 {T.SP_2};
+  font: 800 {T.UKURAN_BAGIAN_STITCH}/1.25 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.funnel-halaman-st .kartu-st > p:last-child {{ margin-bottom: 0; }}
 """
 
 

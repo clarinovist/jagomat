@@ -632,3 +632,20 @@ def test_buat_akun_guru_dari_lembaga_kembali_ke_lembaga(siap):
     assert "Simpan akses sekarang" in hasil
     assert 'href="/admin/lembaga">Selesai</a>' in hasil
     assert auth.cari_akun("guru-baru-les") is not None
+
+
+def test_buat_akun_guru_alias_duplikat_menampilkan_pesan_jelas(siap):
+    """Regresi #6 (image7): alias yang sudah dipakai memberi pesan 409 yang jelas, bukan 'Data berubah'."""
+    _, review, _ = _minta(siap, "/admin/tinjau?aksi=account_teacher_create&dari=lembaga", cookie=siap.token)
+    form = {
+        "aksi": "account_teacher_create",
+        "csrf": _hidden(review, "csrf"),
+        "tinjauan": _hidden(review, "tinjauan"),
+        "alias": "guru-bebas",
+        "sandi_baru": "sandi-guru-baru-1234",
+        "reauth": SANDI_ADMIN,
+    }
+    kode, isi, _ = _post(siap, "/admin/akun", form)
+    assert kode == 409
+    assert "Alias akun sudah dipakai akun lain" in isi
+    assert "Data berubah. Buka ulang tinjauan." not in isi

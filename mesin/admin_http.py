@@ -881,10 +881,18 @@ def _post_akun(penangan, principal, data):
             tinjauan["op"], akun["id_akun"], auth.revisi_auth(akun), aksi,
             meta["target_id"], "guru", alias, token_domain(token),
         )
-        hasil = _pastikan_sukses(admin_service.buat_akun(
+        hasil = admin_service.buat_akun(
             _path_admin(), auth.BERKAS_SANDI, database.BAWAAN,
             perintah, sandi_baru=sandi,
-        ))
+        )
+        if hasil.hasil.status != "succeeded":
+            if any(a.get("pengguna", "").strip().casefold() == alias.strip().casefold() for a in auth.muat_akun()):
+                raise _AkunDitahan("Alias akun sudah dipakai akun lain. Pilih alias lain lalu buka ulang form buat akun guru.")
+            import admin_registration
+            with database.buka() as kon:
+                if admin_registration.alias_pemilik_ada(kon, alias):
+                    raise _AkunDitahan("Alias masih terikat sebagai pemilik siswa lama dan tidak boleh diambil alih. Pilih alias lain lalu buka ulang form buat akun guru.")
+        hasil = _pastikan_sukses(hasil)
         if hasil.credential_sekali is not None:
             section, kembali, _ = _TUJUAN_BUAT_GURU.get(
                 meta.get("section", ""), _TUJUAN_BUAT_GURU["keluarga"]
@@ -909,10 +917,18 @@ def _post_akun(penangan, principal, data):
             meta["target_id"], "murid", alias, token_domain(token),
             siswa_id=int(meta["siswa_id"]),
         )
-        hasil = _pastikan_sukses(admin_service.buat_akun(
+        hasil = admin_service.buat_akun(
             _path_admin(), auth.BERKAS_SANDI, database.BAWAAN,
             perintah, sandi_baru=sandi,
-        ))
+        )
+        if hasil.hasil.status != "succeeded":
+            if any(a.get("pengguna", "").strip().casefold() == alias.strip().casefold() for a in auth.muat_akun()):
+                raise _AkunDitahan("Alias akun sudah dipakai akun lain. Pilih alias lain lalu buka ulang form buat akun guru.")
+            import admin_registration
+            with database.buka() as kon:
+                if admin_registration.alias_pemilik_ada(kon, alias):
+                    raise _AkunDitahan("Alias masih terikat sebagai pemilik siswa lama dan tidak boleh diambil alih. Pilih alias lain lalu buka ulang form buat akun guru.")
+        hasil = _pastikan_sukses(hasil)
         if hasil.credential_sekali is not None:
             isi = admin_pages.render_hasil_credential(alias, hasil.credential_sekali)
             return _kirim_privat(
