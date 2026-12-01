@@ -61,8 +61,17 @@ def _lencana_nonaktif(g: G.GuruRingkas) -> str:
     return ' <span class="admin-badge">Nonaktif</span>' if g.nonaktif else ""
 
 
+def samar_wa(wa: Optional[str]) -> str:
+    """Nomor WhatsApp guru yang disamarkan: hanya empat digit terakhir (pola sama dengan kontak orang tua)."""
+    angka = "".join(c for c in str(wa or "") if c.isdigit())
+    if not angka:
+        return "\u2014"
+    return "+62 \u2022\u2022\u2022 " + angka[-4:]
+
+
 def _wa_teks(wa: Optional[str]) -> str:
-    return e(wa) if wa else '<span class="admin-redup">%s</span>' % e(COPY_BELUM_WA)
+    return ('<span class="admin-wa-samar">%s</span>' % e(samar_wa(wa)) if wa
+            else '<span class="admin-redup">%s</span>' % e(COPY_BELUM_WA))
 
 
 def _baris(g: G.GuruRingkas, sekarang) -> str:
@@ -131,6 +140,8 @@ def _tautan_jurnal(g: G.GuruRingkas) -> str:
 
 
 def _form_kontak(g: G.GuruRingkas, kontak_token) -> str:
+    """Form sunting nomor WA guru (hanya admin). Isian terisi nomor tersimpan supaya Simpan tanpa mengetik ulang
+    tidak menghapus nomor; di luar form nomor hanya tampil disamarkan."""
     if kontak_token is None:
         return ""
     csrf, tinjauan = kontak_token

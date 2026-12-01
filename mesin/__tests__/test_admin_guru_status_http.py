@@ -4,13 +4,17 @@ import sqlite3
 
 import pytest
 
+import admin_registration as reg
+import admin_store
 import auth
+import database
 import guru_status_jurnal as J
 import lembaga_store
 from test_admin_http_c import SANDI_ADMIN, SANDI_ORANG_TUA, _hidden, _login, _minta, server  # noqa: F401
 
 ORIGIN = {"Sec-Fetch-Site": "same-origin"}
 GURU = "Ortu-C"
+GURU_LES = "guru-les-nonaktif"
 KOORD = "Koordinator-C"
 NONAKTIFKAN = "/admin/guru/nonaktifkan"
 AKTIFKAN = "/admin/guru/aktifkan"
@@ -72,12 +76,19 @@ def test_nonaktifkan_mengunci_cookie_lama_basic_dan_login_baru(isi):
 
 
 def test_daftar_dan_detail_menampilkan_status_nonaktif_dan_chip(isi):
+    # K1: daftar Guru hanya guru les; akun orang tua lama (GURU) tetap punya halaman detail sendiri.
+    reg.daftar_publik(
+        admin_store.BAWAAN, auth.BERKAS_SANDI, database.BAWAAN,
+        operasi_id="op-" + "e" * 28, alias=GURU_LES, sandi="sandi-guru-les-123",
+        token_form="e" * 64, sekarang=1_800_000_000,
+    )
     token = _admin(isi)
     _nonaktifkan(isi, token)
+    assert _nonaktifkan(isi, token, nama=GURU_LES)[0] == 303
     _, semua, _ = _minta(isi, "/admin?section=guru", cookie=token)
-    assert "Ortu-C" not in semua.split("Daftar guru", 1)[1] and "Nonaktif" in semua
+    assert GURU_LES not in semua.split("Daftar guru", 1)[1] and "Nonaktif" in semua
     _, daftar, _ = _minta(isi, "/admin?section=guru&status=nonaktif", cookie=token)
-    assert "Ortu-C" in daftar.split("Daftar guru", 1)[1]
+    assert GURU_LES in daftar.split("Daftar guru", 1)[1]
     _, detail, _ = _minta(isi, "/admin?section=guru&id=" + _id(GURU), cookie=token)
     assert "Akun nonaktif" in detail and "Aktifkan kembali" in detail and "Admin-C" in detail
     assert "account_password_reset" not in detail and NONAKTIFKAN not in detail

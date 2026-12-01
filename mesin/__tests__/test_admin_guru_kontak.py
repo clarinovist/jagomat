@@ -43,10 +43,12 @@ def _post_kontak(server, cookie, data):
 def test_daftar_dan_detail_menampilkan_kolom_wa(guru_siap):
     token = _login(guru_siap, "Admin-C", SANDI_ADMIN)
     kode, isi, _ = _minta(guru_siap, "/admin?section=guru", cookie=token)
-    assert kode == 200 and "Nomor WA" in isi and "Belum diisi" in isi
+    # P12: kolom WA di daftar diganti kartu "Kontak & ruang kelas" di detail guru.
+    assert kode == 200 and "Daftar guru" in isi
+    assert "Nomor WA" not in isi
 
     kode, detail, _ = _minta(guru_siap, "/admin?section=guru&id=" + _id(GURU_BARU), cookie=token)
-    assert kode == 200 and "Nomor WhatsApp" in detail and 'action="/admin/guru/kontak"' in detail
+    assert kode == 200 and "WhatsApp guru" in detail and 'action="/admin/guru/kontak"' in detail
 
 
 def test_admin_sunting_dan_hapus_wa_tercatat_di_jurnal_tanpa_nomor(guru_siap):

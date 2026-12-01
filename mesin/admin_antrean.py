@@ -32,7 +32,7 @@ JALUR_BELUM_BAYAR = "/admin/pembayaran?status=belum_bayar"
 JALUR_PETA_BELUM_TERBIT = "/admin/pembayaran?status=dibayar"
 KALIMAT_PETA_BELUM_TERBIT = "Laporan belum terbit otomatis; periksa bahan cek atau terbitkan manual."
 JALUR_GURU_BARU = "/admin?section=guru&status=belum_lembaga"
-KALIMAT_GURU_BARU = ("Guru ini mendaftar sendiri dan belum dimasukkan ke lembaga mana pun. Buka Akun guru, lalu pakai Tambah ke "
+KALIMAT_GURU_BARU = ("Guru ini mendaftar sendiri dan belum dimasukkan ke lembaga mana pun. Buka Guru, lalu pakai Tambah ke "
                      "lembaga bila perlu; boleh dibiarkan bila memang tidak bergabung.")
 JALUR_BELUM_DITEMPATKAN = kelas_admin_pages.RUTE
 KALIMAT_BELUM_DITEMPATKAN = ("Sudah bayar dan disetujui, tetapi jadwal belum ada. Buka Paket belajar, tempatkan anak ke kelompok atau "

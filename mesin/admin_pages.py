@@ -111,7 +111,7 @@ def _judul_section(section: str) -> Tuple[str, str]:
         return ("Anak & orang tua",
                 "Setiap anak dengan kontak orang tua, paket, dan gurunya. Orang tua tidak punya akun sendiri.")
     if section == "guru":
-        return "Guru", "Guru yang bisa masuk ke aplikasi, lembaga tempatnya, dan tindakan akun."
+        return "Guru", "Guru les yang bisa masuk ke aplikasi, lembaganya, jadwal, dan pemakaiannya."
     if section == "pemakaian":
         return "Guru", "Pemakaian guru dan tindakan akun."
     if section == "pendaftaran":
@@ -715,7 +715,7 @@ def render_bagian_pendaftaran(status, *, csrf: str, token: str) -> str:
 def render_bulk_awal(csrf: str, token: str) -> str:
     return (
         '<p><a class="admin-tautan" href="/admin/bulk/pilih?peran=guru">Kelola akun guru terpilih</a></p>'
-        '<details class="admin-kartu"><summary>Buat akun guru massal</summary>'
+        '<details class="admin-kartu"><summary>Buat banyak akun sekaligus (CSV)</summary>'
         '<p class="admin-meta">CSV UTF-8 satu kolom <code>pengguna</code>; maksimal 100 akun dan 64 KiB. Tahap ini hanya meninjau alias, bukan membuat akun.</p>'
         '<p><a class="admin-tautan" href="/admin/bulk/templat">Unduh templat CSV kosong</a></p>'
         '<form method="post" action="/admin/bulk/impor" enctype="multipart/form-data">'

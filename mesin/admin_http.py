@@ -670,7 +670,7 @@ def tangani_get(penangan, jalur):
             penangan,
             diizinkan={"section", "id", "halaman", "status", "memiliki_anak", "kategori", "aktivitas", "tingkat",
                        "keluarga_id", "filter", "tab", "actor_id", "aksi", "mulai", "selesai", "sumber", "bulan",
-                       "dukungan", "pesan"},
+                       "dukungan", "pesan", "buat"},
         )
         _render_get(penangan, principal, query)
     except LookupError:

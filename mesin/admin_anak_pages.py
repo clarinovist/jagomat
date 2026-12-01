@@ -194,7 +194,7 @@ def _blok_massal(csrf: str, token_bulk: str) -> str:
         'yang bergantung pada centang di tabel ini.</p>'
         '<p><a class="admin-tautan" href="/admin/bulk/pilih?peran=murid">Kelola akun murid terpilih</a> '
         '<a class="admin-tautan" href="/admin/bulk/pilih?peran=guru">Kelola akun guru terpilih</a> '
-        '<a class="admin-tautan" href="/admin/tinjau?aksi=account_teacher_create">Buat akun guru</a></p>'
+        '<a class="admin-tautan" href="/admin?section=guru&amp;buat=1">Buat akun guru</a></p>'
         '%s</details>'
         % (P.render_bulk_awal(csrf, token_bulk) if csrf and token_bulk else "")
     )

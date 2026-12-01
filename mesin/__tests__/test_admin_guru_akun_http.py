@@ -37,9 +37,12 @@ def test_daftar_menampilkan_guru_dengan_asal_dan_lembaga_tanpa_kredensial(isi_gu
     token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
     kode, isi, _ = _minta(isi_guru, "/admin?section=guru", cookie=token)
     assert kode == 200
-    for harap in (GURU_BARU, "Daftar sendiri", "Ortu-C", "Koordinator-C", "Jagomat", "Koordinator", "Belum masuk lembaga",
+    for harap in (GURU_BARU, "Daftar sendiri", "Koordinator-C", "Jagomat", "Koordinator", "Belum masuk lembaga",
                   'href="/admin?section=guru&amp;id=' + _id(GURU_BARU)):
         assert harap in isi, harap
+    # K1: akun orang tua lama (peran guru tanpa lembaga, bukan daftar sendiri) tidak tampil di Guru.
+    assert "Ortu-C" not in isi.split("Daftar guru", 1)[1]
+    assert 'href="/admin?section=siswa&amp;filter=akun_lama"' in isi
     for rahasia in ("sandi-guru-mandiri-1", SANDI_ORANG_TUA, "garam", "pbkdf2", SANDI_ADMIN):
         assert rahasia not in isi
 
