@@ -92,7 +92,7 @@ def test_aspek_berpikir_tampil_sebagai_dumbbell_dengan_tabel_sr():
     data = {**_data_dua_cek(), "lengkap": {"riwayat": [], "aspek": aspek, "perilaku": None, "catatan": None}}
     html = lp.kartu_html(data, "Raka")
     assert 'class="lp-aspek-daftar"' in html and "lp-aspek-awal" in html and "lp-aspek-akhir" in html
-    assert 'class="lp-tabel lp-sr-only"' in html and "<caption>Aspek berpikir</caption>" in html
+    assert 'class="lp-tabel lp-sr-only"' in html and "<thead><tr><th>Aspek</th>" in html
     assert "1/2 → 2/2" in html and "2/2 → 2/2" in html
 
 

@@ -142,6 +142,7 @@ GAYA = f"""
 .lp-aspek-nama {{ font: 700 {T.UKURAN_TEKS_LABEL}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .lp-aspek-angka {{ font: 700 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL};
   font-variant-numeric: tabular-nums; white-space: nowrap; }}
+.lp-aspek-svg {{ display: block; width: 100%; max-width: 24rem; height: auto; }}
 .lp-aspek-garis {{ stroke: {T.LAPORAN_V3_RATA}; stroke-width: 4; stroke-linecap: round; }}
 .lp-aspek-awal {{ fill: {T.LATAR_KARTU}; stroke: {T.LAPORAN_V3_RATA}; stroke-width: 3; }}
 .lp-aspek-akhir-kuasai {{ fill: {T.LAPORAN_V3_HIJAU}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
@@ -391,7 +392,7 @@ def _dumbbell(awal: int, akhir: int, total: int) -> str:
     garis = (f'<line class="lp-aspek-garis" x1="{kiri:.1f}" y1="11" x2="{kanan:.1f}" y2="11"/>'
              if kanan > kiri else "")
     kelas_akhir = "lp-aspek-akhir-kuasai" if int(akhir) >= total else "lp-aspek-akhir-perlu"
-    return ('<svg class="lp-jalur" viewBox="0 0 320 22" aria-hidden="true" focusable="false">' + garis
+    return ('<svg class="lp-aspek-svg" viewBox="0 0 320 22" aria-hidden="true" focusable="false">' + garis
             + f'<ellipse class="lp-aspek-awal" cx="{_x(awal):.1f}" cy="11" rx="7" ry="7"/>'
             f'<ellipse class="{kelas_akhir}" cx="{_x(akhir):.1f}" cy="11" rx="7" ry="7"/></svg>')
 
@@ -414,7 +415,7 @@ def _aspek(aspek) -> str:
                       f'<span class="lp-aspek-angka">{a["benar"]}/{a["total"]} → {b["benar"]}/{b["total"]}</span></li>')
     if not teks:
         return ""
-    tabel = ('<table class="lp-tabel lp-sr-only"><caption>Aspek berpikir</caption><thead><tr><th>Aspek</th>'
+    tabel = ('<table class="lp-tabel lp-sr-only"><thead><tr><th>Aspek</th>'
              f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{"".join(teks)}</tbody></table>')
     daftar = f'<ul class="lp-aspek-daftar" aria-hidden="true">{"".join(visual)}</ul>'
     return ('<h3 class="funnel-sub-judul-st">Aspek berpikir</h3>' + daftar + tabel)
