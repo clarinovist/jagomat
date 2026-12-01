@@ -5,8 +5,6 @@ modul ini hanya merender halaman tinjauan untuk target guru yang tampil di dafta
 """
 from __future__ import annotations
 
-import time
-
 import admin_guru_akun as G
 import admin_guru_akun_pages as ui
 import admin_http as h
@@ -35,12 +33,12 @@ def get(penangan, principal, query) -> None:
             if guru is None:
                 return h._tidak_ada(penangan)
             return _kirim(penangan, principal, ui.render_detail(
-                guru, tindakan=None if principal.metode == "cookie" else "", sekarang=time.time()))
+                guru, tindakan=None if principal.metode == "cookie" else ""))
         saring = query.get("status", "semua")
         daftar = G.daftar_guru(kon, akun, mentah, saring)
         hitungan = G.hitung_per_saring(kon, akun, mentah)
     _kirim(penangan, principal, ui.render_daftar(
-        daftar, saring, hitungan, sekarang=time.time(), tampilkan_aksi=principal.metode == "cookie"))
+        daftar, saring, hitungan, tampilkan_aksi=principal.metode == "cookie"))
 
 
 def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi, csrf) -> None:
@@ -62,4 +60,4 @@ def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi,
         tindakan = admin_pages.form_tindakan_akun(
             target["pengguna"], "guru", csrf, {aksi: token}, kembali=ui.alamat_guru(guru.id_akun),
             jumlah_siswa=guru.jumlah_siswa, jumlah_sesi=guru.jumlah_sesi)
-    _kirim(penangan, principal, ui.render_detail(guru, tindakan=tindakan, sekarang=time.time()))
+    _kirim(penangan, principal, ui.render_detail(guru, tindakan=tindakan))

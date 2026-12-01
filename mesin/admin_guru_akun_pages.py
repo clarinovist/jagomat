@@ -14,7 +14,7 @@ from admin_guru_tab import TAB_AKUN, tab_guru
 from admin_komponen import e
 
 RUTE = "/admin?section=guru"
-RUTE_BUAT = "/admin/tinjau?aksi=account_teacher_create"
+RUTE_BUAT = "/admin/tinjau?aksi=account_teacher_create&dari=guru"
 RUTE_LEMBAGA = "/admin/lembaga"
 RUTE_NONAKTIFKAN = "/admin/guru/nonaktifkan"
 RUTE_AKTIFKAN = "/admin/guru/aktifkan"

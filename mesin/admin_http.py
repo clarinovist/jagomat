@@ -656,19 +656,29 @@ def _target_akun(id_akun):
     return cocok[0] if len(cocok) == 1 else None
 
 
+_TUJUAN_BUAT_GURU = {
+    "lembaga": ("lembaga", "/admin/lembaga", "Kembali ke Lembaga les"),
+    "guru": ("guru", "/admin?section=guru", "Kembali ke daftar guru"),
+    "keluarga": ("keluarga", "/admin?section=keluarga", "Kembali ke daftar keluarga"),
+}
+
+
 def _render_tinjauan(penangan, principal, query):
     aksi = query.get("aksi", "")
     akun = _akun_principal(principal)
     token_sesi = _wajib_cookie(penangan, principal)
     csrf = _csrf(akun, token_sesi)
     if aksi == AKSI_BUAT_GURU:
+        section, kembali, label_kembali = _TUJUAN_BUAT_GURU.get(
+            query.get("dari", ""), _TUJUAN_BUAT_GURU["keluarga"]
+        )
         token = admin_security.buat_tinjauan(
             akun, token_sesi, aksi,
-            {"target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": "keluarga"},
+            {"target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": section},
         )
-        isi = admin_pages.form_buat_keluarga(csrf, token)
+        isi = admin_pages.form_buat_keluarga(csrf, token, kembali=kembali, label_kembali=label_kembali)
         return _kirim_privat(
-            penangan, _halaman_admin(principal, "keluarga", isi, penangan=penangan, skrip=True),
+            penangan, _halaman_admin(principal, section, isi, penangan=penangan, skrip=True),
             skrip=True,
         )
     if query.get("dari") == "guru":
@@ -876,13 +886,16 @@ def _post_akun(penangan, principal, data):
             perintah, sandi_baru=sandi,
         ))
         if hasil.credential_sekali is not None:
+            section, kembali, _ = _TUJUAN_BUAT_GURU.get(
+                meta.get("section", ""), _TUJUAN_BUAT_GURU["keluarga"]
+            )
             isi = admin_pages.render_hasil_credential(
-                alias, hasil.credential_sekali
+                alias, hasil.credential_sekali, kembali=kembali
             )
             return _kirim_privat(
                 penangan,
                 _halaman_admin(
-                    principal, "keluarga", isi, penangan=penangan, skrip=True,
+                    principal, section, isi, penangan=penangan, skrip=True,
                     judul="Akses baru", subjudul="Simpan akses sebelum meninggalkan halaman.",
                 ),
                 skrip=True,

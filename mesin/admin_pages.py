@@ -463,9 +463,12 @@ def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) 
     )
 
 
-def form_buat_keluarga(csrf: str, token: str) -> str:
+def form_buat_keluarga(
+    csrf: str, token: str, *, kembali: str = "/admin?section=keluarga",
+    label_kembali: str = "Kembali ke daftar keluarga",
+) -> str:
     return (
-        '<p class="admin-jejak"><a href="/admin?section=keluarga">← Kembali ke daftar keluarga</a></p>'
+        '<p class="admin-jejak"><a href="%s">← %s</a></p>'
         '<section class="admin-kartu admin-form-pendek"><h2>Buat akun guru</h2>'
         '<p class="admin-meta">Alias baru tidak boleh mengambil alih keluarga lama. Setelah dibuat, ikat guru ke lembaga di Lembaga les.</p>'
         '<form method="post" action="/admin/akun">'
@@ -476,7 +479,7 @@ def form_buat_keluarga(csrf: str, token: str) -> str:
         '<label>Sandi baru<input type="password" name="sandi_baru" required minlength="12" autocomplete="new-password"></label>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Buat akun guru</button>'
-        '</form></section>' % (_e(csrf), _e(token))
+        '</form></section>' % (_e(kembali), _e(label_kembali), _e(csrf), _e(token))
     )
 
 

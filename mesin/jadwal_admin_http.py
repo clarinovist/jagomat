@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
+import admin_guru_akun
 import admin_http as h
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -55,9 +56,11 @@ _GALAT_LAYANAN = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Erro
 
 
 def guru_map() -> dict:
-    """Akun guru aktif: id -> nama pengguna. Akun nonaktif tidak bisa dipilih."""
+    """Akun guru aktif (bukan orang tua alur lama): id -> nama pengguna. Akun nonaktif tidak bisa dipilih."""
+    lama = admin_guru_akun.id_orang_tua_lama(auth.muat_sandi())
     return {a["id_akun"]: a["pengguna"] for a in auth.muat_akun()
-            if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")}
+            if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")
+            and a["id_akun"] not in lama}
 
 
 def bentuk_token(penangan, principal, aksi_nama: str, isi: dict):

@@ -414,3 +414,19 @@ def test_halaman_admin_memuat_isian_tautan_zoom_atau_meet(siap, admin):
         assert "Tautan Zoom atau Google Meet" in isi
         assert "<label>Lokasi<input" not in isi
         assert re.search(r'<input[^>]*type="url"[^>]*name="lokasi"', isi)
+
+
+def test_guru_map_menyaring_akun_orang_tua_lama(siap):
+    """Regresi #6: akun orang tua alur lama tidak muncul di dropdown guru Jadwal."""
+    import json
+    auth.tambah_akun("ortu-jadwal", "sandi-ortu-jadwal-123", "guru")
+    id_ortu = auth.cari_akun("ortu-jadwal")["id_akun"]
+    mentah = auth.muat_sandi()
+    mentah.setdefault("operasi_registrasi", {})["op_lama_j"] = {
+        "hasil_kode": "teacher_created", "hasil_id": id_ortu,
+    }
+    mentah.setdefault("registrasi_profil", {})["op_lama_j"] = {"nama": "Anak Jadwal"}
+    auth.BERKAS_SANDI.write_text(json.dumps(mentah), encoding="utf-8")
+    peta = ah.guru_map()
+    assert _guru() in peta
+    assert id_ortu not in peta

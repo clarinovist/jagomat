@@ -11,6 +11,7 @@ import re
 import sqlite3
 from typing import Optional
 
+import admin_guru_akun
 import admin_http as h
 import admin_lembaga_pages as ui
 import admin_security
@@ -31,19 +32,21 @@ _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
 
 
 def nama_guru_aktif() -> tuple:
-    """Nama kanonis akun berperan guru dan tidak dinonaktifkan, urut abjad."""
+    """Nama kanonis akun berperan guru aktif (bukan orang tua alur lama), urut abjad."""
+    lama = admin_guru_akun.id_orang_tua_lama(auth.muat_sandi())
     return tuple(sorted(
         a["pengguna"] for a in auth.muat_akun()
-        if a.get("peran", "guru") == "guru" and not a.get("dinonaktifkan")
+        if a.get("peran", "guru") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun") not in lama
     ))
 
 
 def _guru_sah(nama: str) -> str:
-    """Nama kanonis akun guru aktif; selain itu ValueError (admin/murid ditolak)."""
+    """Nama kanonis akun guru aktif (bukan orang tua alur lama); selain itu ValueError (admin/murid ditolak)."""
     if not isinstance(nama, str) or not nama.strip():
         raise ValueError("guru tidak sah")
     akun = auth.cari_akun(nama)
-    if akun is None or akun.get("peran", "guru") != "guru" or akun.get("dinonaktifkan"):
+    lama = admin_guru_akun.id_orang_tua_lama(auth.muat_sandi())
+    if akun is None or akun.get("peran", "guru") != "guru" or akun.get("dinonaktifkan") or akun.get("id_akun") in lama:
         raise ValueError("guru tidak sah")
     return akun["pengguna"]
 

@@ -100,7 +100,7 @@ def _bagian_anggota(token: TokenLembaga, lembaga_id: int, anggota: Tuple[str, ..
 
 
 # Tombol "Tambah guru" hanya mengikat akun guru yang sudah ada; akun barunya dibuat lewat alur Buat akun guru (butir QA #5).
-_TAUTAN_BUAT_GURU = '<a class="admin-tautan" href="/admin/tinjau?aksi=account_teacher_create">Buat akun guru baru</a>'
+_TAUTAN_BUAT_GURU = '<a class="admin-tautan" href="/admin/tinjau?aksi=account_teacher_create&amp;dari=lembaga">Buat akun guru baru</a>'
 
 
 def _form_tambah(token: TokenLembaga, lembaga_id: int, calon: Sequence[str]) -> str:

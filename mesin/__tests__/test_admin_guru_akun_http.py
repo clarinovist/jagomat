@@ -132,3 +132,26 @@ def test_hapus_login_guru_mandiri_end_to_end_dan_pemilik_lembaga_tetap_ditolak_s
     kode, _, _ = _post(isi_guru, token, {**data, "csrf": _hidden(review2, "csrf"), "tinjauan": _hidden(review2, "tinjauan")})
     assert kode in (400, 403, 409)
     assert auth.cari_akun("Koordinator-C") is not None
+
+
+def test_daftar_kelola_dan_tinjauan_guru_dengan_aktivitas_tidak_500(isi_guru):
+    """Regresi #5: guru yang punya sesi aktif tidak boleh memicu AttributeError (time.time() -> astimezone)."""
+    with isi_guru.buka() as kon:
+        kon.execute(
+            "INSERT INTO siswa(nama,tingkat,pemilik,dibuat) VALUES('Murid Aktif','P3',?,?)",
+            (GURU_BARU, "2026-11-30T10:00:00"),
+        )
+        sid = kon.execute("SELECT last_insert_rowid()").fetchone()[0]
+        kon.execute(
+            "INSERT INTO sesi(siswa_id,seed,tanggal,mulai) VALUES(?,12345,'2026-11-30','2026-11-30T10:00:00')",
+            (sid,),
+        )
+    token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
+    for alamat in (
+        "/admin?section=guru",
+        "/admin?section=guru&id=" + _id(GURU_BARU),
+        "/admin/tinjau?aksi=account_password_reset&id=%s&dari=guru" % _id(GURU_BARU),
+    ):
+        kode, isi, _ = _minta(isi_guru, alamat, cookie=token)
+        assert kode == 200, (alamat, kode)
+        assert GURU_BARU in isi

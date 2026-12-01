@@ -582,8 +582,53 @@ def test_hapus_login_guru_diizinkan_setelah_dilepas(data):
 def test_form_tambah_guru_menaut_ke_buat_akun_guru_baik_ada_calon_maupun_kosong():
     import admin_lembaga_pages as P
     token = P.TokenLembaga(csrf="c", buat="b", tambah={1: "tinjauan"})
-    tautan = 'href="/admin/tinjau?aksi=account_teacher_create">Buat akun guru baru</a>'
+    tautan = 'href="/admin/tinjau?aksi=account_teacher_create&amp;dari=lembaga">Buat akun guru baru</a>'
     assert tautan in P._form_tambah(token, 1, ["guru-a"])
     kosong = P._form_tambah(token, 1, [])
     assert "Semua guru sudah terikat pada lembaga." in kosong and tautan in kosong
     assert P._form_tambah(P.TokenLembaga(csrf="c", buat="b"), 1, ["guru-a"]) == ""
+
+
+def test_akun_orang_tua_lama_tidak_masuk_calon_dan_ditolak_saat_post(siap):
+    """Regresi #6: akun orang tua alur lama (teacher_created + registrasi_profil) disaring dari Lembaga."""
+    import json
+    auth.tambah_akun("ortu-lama", SANDI_ORANG_TUA + "lama", "guru")
+    id_ortu = auth.cari_akun("ortu-lama")["id_akun"]
+    mentah = auth.muat_sandi()
+    mentah.setdefault("operasi_registrasi", {})["op_lama_1"] = {
+        "hasil_kode": "teacher_created", "hasil_id": id_ortu,
+    }
+    mentah.setdefault("registrasi_profil", {})["op_lama_1"] = {"nama": "Anak Lama"}
+    auth.BERKAS_SANDI.write_text(json.dumps(mentah), encoding="utf-8")
+
+    isi = _halaman(siap)
+    assert 'value="guru-bebas"' in isi
+    assert 'value="ortu-lama"' not in isi
+
+    sebelum = _keadaan(siap)
+    form_anggota = _sah(siap, ANGGOTA, lid=siap.satu, guru="guru-bebas")
+    form_anggota["guru"] = "ortu-lama"
+    assert _post(siap, ANGGOTA, form_anggota)[0] == 400
+    assert _post(siap, BUAT, _sah(siap, BUAT, nama="Les Ortu", pemilik="ortu-lama"))[0] == 400
+    assert _keadaan(siap) == sebelum
+
+
+def test_buat_akun_guru_dari_lembaga_kembali_ke_lembaga(siap):
+    """Regresi #6: klik 'Buat akun guru baru' dari Lembaga mengarah dan kembali ke /admin/lembaga."""
+    kode, review, _ = _minta(siap, "/admin/tinjau?aksi=account_teacher_create&dari=lembaga", cookie=siap.token)
+    assert kode == 200
+    assert 'href="/admin/lembaga"' in review
+    assert "Kembali ke Lembaga les" in review
+    form = {
+        "aksi": "account_teacher_create",
+        "csrf": _hidden(review, "csrf"),
+        "tinjauan": _hidden(review, "tinjauan"),
+        "alias": "guru-baru-les",
+        "sandi_baru": "sandi-guru-baru-1234",
+        "reauth": SANDI_ADMIN,
+    }
+    kode2, hasil, _ = _post(siap, "/admin/akun", form)
+    assert kode2 == 200
+    assert "Simpan akses sekarang" in hasil
+    assert 'href="/admin/lembaga">Selesai</a>' in hasil
+    assert auth.cari_akun("guru-baru-les") is not None
