@@ -34,6 +34,7 @@ class AntreanAdmin:
     transfer_menunggu: int = 0
     harian_menunggu: int = 0  # bukti Latihan Harian menunggu (halaman /admin/langganan)
     kelas_menunggu: int = 0  # bukti Paket Belajar menunggu (halaman /admin/kelas)
+    private_menunggu: int = 0  # pengajuan jadwal Private menunggu (halaman /admin/kelas/private)
     perlu_keputusan: int = 0  # mendesak + penting penuh (tidak terpotong, tanpa tinjau ringan)
 
 
@@ -47,6 +48,7 @@ class SinyalNav:
     transfer_menunggu: int = 0  # badge menu Pesanan
     harian_menunggu: int = 0  # badge menu Langganan Harian
     kelas_menunggu: int = 0  # badge menu Paket belajar
+    private_menunggu: int = 0  # badge menu Jadwal Private
 
 
 def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
@@ -57,6 +59,7 @@ def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
         transfer_menunggu=antrean.transfer_menunggu,
         harian_menunggu=antrean.harian_menunggu,
         kelas_menunggu=antrean.kelas_menunggu,
+        private_menunggu=antrean.private_menunggu,
     )
 
 

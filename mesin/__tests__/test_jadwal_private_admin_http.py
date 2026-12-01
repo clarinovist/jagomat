@@ -170,6 +170,23 @@ def test_halaman_kelas_menautkan_jadwal_private(siap, admin):
     assert kode == 200 and 'href="/admin/kelas/private"' in isi
 
 
+def test_halaman_private_menyorot_butir_sidebar_sendiri(siap, admin):
+    kode, isi, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200
+    assert '<a href="/admin/kelas/private" aria-current="page">' in isi
+    assert '<a href="/admin/kelas" aria-current="page">' not in isi
+
+
+def test_halaman_kelas_menampilkan_jumlah_pengajuan_private_menunggu(siap, admin):
+    _aktif(1)
+    _ajukan(1, _buat_slot(siap, admin))
+    isi = minta_admin(siap, "/admin/kelas", admin)[1]
+    assert "1 pengajuan jadwal Private menunggu" in isi and 'href="/admin/kelas/private"' in isi
+    _aktif(2)
+    _ajukan(2, _buat_slot(siap, admin, pukul="11:00"))
+    assert "2 pengajuan jadwal Private menunggu" in minta_admin(siap, "/admin/kelas", admin)[1]
+
+
 # --- slot ------------------------------------------------------------------------------------
 
 def test_slot_tidak_sah_ditolak_tanpa_efek(siap, admin):

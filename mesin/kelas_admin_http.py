@@ -23,6 +23,7 @@ import sqlite3
 from typing import Optional
 
 import admin_http as h
+import admin_antrean_private
 import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -105,7 +106,8 @@ def _get_antrean(penangan, principal) -> None:
     except _GALAT_BACA:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     nama_anak = bayar_semua._nama_anak(frozenset(p.siswa_id for p in peserta))
-    isi = ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, "")) + ui.blok_peserta(peserta, nama_anak=nama_anak)
+    isi = (ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
+           + ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, "")) + ui.blok_peserta(peserta, nama_anak=nama_anak))
     if kelompok is not None and token_jadwal is not None:
         try:
             guru = jadwal_http.guru_map()

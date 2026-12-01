@@ -132,13 +132,16 @@ KALIMAT_PRIVATE = "Orang tua memilih slot Private; setujui yang masih hidup, tol
 JALUR_PRIVATE = "/admin/kelas/private"
 
 
-def _item_pengajuan_private(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
+def _butir_pengajuan_private(jumlah: int) -> Tuple[ItemAntrean, ...]:
     """Satu butir tinjau bila ada pengajuan jadwal Private yang masih hidup; tanpa nama anak atau guru."""
-    jumlah = admin_antrean_private.jumlah(path_admin, sekarang)
     if not jumlah:
         return ()
     return (ItemAntrean("tinjau", "%d pengajuan jadwal Private menunggu" % jumlah, KALIMAT_PRIVATE,
                         JALUR_PRIVATE, "Lihat jadwal"),)
+
+
+def _item_pengajuan_private(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
+    return _butir_pengajuan_private(admin_antrean_private.jumlah(path_admin, sekarang))
 
 
 KALIMAT_TUNGGU_MINI = "Anak menunggu kursi di kelompok Mini Class yang penuh; tempatkan bila ada kursi, atau hapus dari daftar."
@@ -310,7 +313,8 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     tunggakan = _item_tunggakan(path_admin, sekarang)
     belum_bayar = _item_belum_bayar(path_admin, sekarang)
     belum_tempat = _item_belum_ditempatkan(path_admin, sekarang)
-    privat = _item_pengajuan_private(path_admin, sekarang)
+    jumlah_privat = admin_antrean_private.jumlah(path_admin, sekarang)
+    privat = _butir_pengajuan_private(jumlah_privat)
     guru_baru = _item_guru_baru()
     peta_belum = _item_peta_belum_terbit(path_admin, sekarang)
     lain = item_pengguna(konteks)
@@ -330,5 +334,6 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
         transfer_menunggu=len(transfer),
         harian_menunggu=len(harian),
         kelas_menunggu=len(kelas),
+        private_menunggu=jumlah_privat,
         perlu_keputusan=mendesak + penting,
     )

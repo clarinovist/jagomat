@@ -24,12 +24,15 @@ RUTE_VERIFIKASI = RUTE + "/verifikasi"
 RUTE_BUKTI = RUTE + "/bukti"
 RUTE_SETUJUI = RUTE + "/setujui"
 RUTE_TOLAK = RUTE + "/tolak"
+RUTE_PRIVATE = RUTE + "/private"  # antrean pola Jadwal Private (jadwal_private_admin_pages.RUTE)
 SECTION = "kelas_belajar"
 JUDUL = "Paket Belajar 1 Bulan"
 SUBJUDUL = "Periksa bukti transfer paket Private/Mini Class terhadap nominal persis, lalu setujui atau tolak."
 AKSI_SETUJUI = "setujui_kelas"
 AKSI_TOLAK = "tolak_kelas"
 COPY_ANTREAN_KOSONG = "Tidak ada bukti paket belajar yang menunggu verifikasi."
+COPY_PRIVATE_MENUNGGU = "%d pengajuan jadwal Private menunggu"
+COPY_PRIVATE_LIHAT = "Lihat"
 JUDUL_PESERTA = "Peserta paket aktif"
 COPY_PESERTA_KOSONG = "Belum ada paket aktif."
 LABEL_PENEMPATAN = {True: "Sudah ditempatkan", False: "Belum ditempatkan", None: "Tidak diketahui"}
@@ -105,6 +108,14 @@ def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "") -> str:
     baris = "".join(_baris_antrean(i) for i in daftar)
     return _banner(pesan) + vp._tabel("Menunggu verifikasi", ("Paket", "Nominal", "Bukti terakhir", "Aksi"), baris,
                                       COPY_ANTREAN_KOSONG)
+
+
+def tautan_private(menunggu: int) -> str:
+    """Tautan kepala ke antrean pola Jadwal Private bila ada yang menunggu (hanya angka, tanpa nama anak)."""
+    if menunggu < 1:
+        return ""
+    return ('<p class="admin-kartu admin-catatan">%s &rarr; <a class="admin-tautan" href="%s">%s</a></p>'
+            % (e(COPY_PRIVATE_MENUNGGU % menunggu), RUTE_PRIVATE, e(COPY_PRIVATE_LIHAT)))
 
 
 def _form_setujui(token: Token) -> str:

@@ -25,7 +25,7 @@ from pesanan_transfer_http_kit import NOMOR, minta_mentah, server, tertutup, tra
 PENGATURAN = "/admin/sakelar"
 REKENING = "/admin/pesanan/rekening"
 POLA_NAV = re.compile(r'<nav class="admin-nav admin-menu"[^>]*>(.*?)</nav>', re.S)
-BATAS_BUTIR_INTI = 13  # 12 + butir "Paket belajar" (Penjualan, 24 Nov 2026)
+BATAS_BUTIR_INTI = 14  # 12 + "Paket belajar" (24 Nov 2026) + "Jadwal Private" (1 Des 2026)
 
 # Rute admin yang lama dan baru: (jalur, status langsung). 303 diikuti sekali dan harus berakhir 200.
 RUTE_ADMIN = (
@@ -112,7 +112,7 @@ def test_post_ke_rute_operasional_lama_tidak_dialihkan(transfer, admin):
 
 # --- menu ------------------------------------------------------------------------------
 
-def test_menu_inti_tidak_lebih_dari_tiga_belas_butir_di_luar_lainnya():
+def test_menu_inti_tidak_lebih_dari_empat_belas_butir_di_luar_lainnya():
     inti = [sid for grup, daftar in admin_pages.GRUP_SECTION if grup != admin_pages.GRUP_LAINNYA for sid in daftar]
     assert len(inti) <= BATAS_BUTIR_INTI
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola").decode()
@@ -162,6 +162,17 @@ def test_badge_transfer_menunggu_menempel_di_pesanan_dan_transfer():
                                      sinyal=SinyalNav(total=2, transfer_menunggu=2)).decode()
     butir = re.search(r'<li><a href="/admin/pesanan">.*?</a></li>', _menu(html), re.S).group(0)
     assert "Pesanan &amp; transfer" in butir and "2<span" in butir
+
+
+def test_butir_jadwal_private_di_penjualan_dengan_penanda_jumlah():
+    from admin_antrean_pages import SinyalNav
+    html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola",
+                                     sinyal=SinyalNav(total=2, private_menunggu=2)).decode()
+    menu = _menu(html)
+    assert "Jadwal Private" in menu and "jadwal_private" not in menu
+    butir = re.search(r'<li><a href="/admin/kelas/private">.*?</a></li>', menu, re.S).group(0)
+    assert 'class="admin-nav-badge">2<' in butir and "pengajuan jadwal Private menunggu" in butir
+    assert menu.index('href="/admin/kelas"') < menu.index('href="/admin/kelas/private"')
 
 
 def test_butir_rekening_menaut_ke_anchor_pengaturan_dan_aktif_di_halaman_ubah_rekening(transfer, admin):

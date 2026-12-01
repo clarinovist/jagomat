@@ -29,6 +29,7 @@ import pesanan_alur as alur
 _log = logging.getLogger(__name__)
 
 SECTION = "kelas_belajar"
+SECTION_MENU = "jadwal_private"  # butir sidebar sendiri; token form tetap memakai SECTION (kontrak tes/tinjauan lama)
 AKSI_SLOT_BUAT = "jadwal_private_slot_buat"
 AKSI_SLOT_BATAL = "jadwal_private_slot_batal"
 AKSI_SETUJUI = "jadwal_private_setujui"
@@ -75,7 +76,7 @@ def _target(tinjauan, data) -> int:
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, SECTION, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL),
+        principal, SECTION_MENU, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL),
         kode, skrip=True)
 
 

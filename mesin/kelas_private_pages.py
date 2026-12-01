@@ -121,6 +121,8 @@ COPY_POLA_DITOLAK = "Pilihan sebelumnya tidak bisa dipakai. Silakan pilih hari d
 COPY_POLA_HARI = "Hari (pilih 2)"
 COPY_POLA_JAM = "Jam"
 COPY_POLA_AJUKAN = "Ajukan"
+COPY_POLA_GANTI = "Ganti pilihan"
+COPY_POLA_GANTI_PERINGATAN = "Mengajukan pilihan baru akan membatalkan pilihan sebelumnya."
 COPY_LAMA_MENUNGGU = ("Pilihan waktu sebelumnya: {waktu} — menunggu persetujuan tim. "
                       "Memilih hari dan jam baru akan membatalkannya.")
 
@@ -149,21 +151,33 @@ def _kabar_pola(terakhir: Optional[Pola], token_untuk: TokenUntuk) -> str:
     return ""
 
 
-def _pilihan(nama: str, nilai: str, label: str, tipe: str, wajib: bool = False) -> str:
+def _pilihan(nama: str, nilai: str, label: str, tipe: str, wajib: bool = False,
+             terpilih: bool = False) -> str:
     atribut = " required" if wajib else ""
-    return (f'<label class="lg-pilihan"><input type="{tipe}" name="{nama}" value="{_e(nilai)}"{atribut}> '
+    centang = " checked" if terpilih else ""
+    return (f'<label class="lg-pilihan"><input type="{tipe}" name="{nama}" value="{_e(nilai)}"{atribut}{centang}> '
             f"{_e(label)}</label>")
 
 
-def _form_pola(token_untuk: TokenUntuk) -> str:
-    hari = "".join(_pilihan(f"hari_{nomor}", "1", NAMA_HARI[nomor], "checkbox") for nomor in sorted(dsr.HARI_BOLEH))
-    jam = "".join(_pilihan("jam", waktu, waktu.replace(":", ".") + " WIB", "radio", wajib=True)
+def _form_pola(token_untuk: TokenUntuk, terpilih: Optional[Pola] = None) -> str:
+    """Form hari+jam; `terpilih` = pola yang sedang menunggu (dicentang awal supaya tidak terganti tanpa sadar)."""
+    hari_terpilih = {terpilih.hari_a, terpilih.hari_b} if terpilih is not None else set()
+    hari = "".join(_pilihan(f"hari_{nomor}", "1", NAMA_HARI[nomor], "checkbox", terpilih=nomor in hari_terpilih)
+                   for nomor in sorted(dsr.HARI_BOLEH))
+    jam = "".join(_pilihan("jam", waktu, waktu.replace(":", ".") + " WIB", "radio", wajib=True,
+                           terpilih=terpilih is not None and waktu == terpilih.jam)
                   for waktu in dsr.JAM_BOLEH)
     return (f'<form method="post" action="{RUTE_POLA}">'
             f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_POLA))}">'
             f'<fieldset class="lg-pilihan-grup"><legend>{_e(COPY_POLA_HARI)}</legend>{hari}</fieldset>'
             f'<fieldset class="lg-pilihan-grup"><legend>{_e(COPY_POLA_JAM)}</legend>{jam}</fieldset>'
             f"{_tombol(COPY_POLA_AJUKAN)}</form>")
+
+
+def _form_ganti(token_untuk: TokenUntuk, terpilih: Pola) -> str:
+    """Form ganti hanya terbuka lewat `<details>` native; tanpa JS, pilihan menunggu tetap dicentang."""
+    return (f'<details class="lg-lain lg-ganti-st"><summary>{_e(COPY_POLA_GANTI)}</summary>'
+            f'{_p(COPY_POLA_GANTI_PERINGATAN, "lg-kecil")}{_form_pola(token_untuk, terpilih)}</details>')
 
 
 def _opsi_otomatis(p) -> str:
@@ -206,8 +220,15 @@ def kartu_otomatis(pilihan: Sequence, token_untuk: TokenUntuk, tautan_admin: Opt
 
 def kartu_pola(terakhir: Optional[Pola], token_untuk: TokenUntuk,
                lama: Optional[StatusPengajuan] = None) -> str:
-    """Kartu 'Jadwal Private' pola: penanda Langkah 3, pengantar, kabar pilihan (pola dan slot lama), lalu form (tanpa JS)."""
+    """Kartu 'Jadwal Private' pola: penanda Langkah 3, pengantar, kabar pilihan (pola dan slot lama), lalu form.
+
+    Saat ada pola `diajukan`, form tidak tampil langsung: status + "Batalkan pilihan" + `<details>` "Ganti pilihan`
+    (dicentang sesuai pilihan menunggu) supaya satu aksi satu entry point dan pilihan tidak terganti tanpa sadar.
+    Tanpa pengajuan atau setelah ditolak, form tampil seperti biasa.
+    """
+    menunggu = terakhir is not None and terakhir.status == dsr.STATUS_DIAJUKAN
+    form = _form_ganti(token_untuk, terakhir) if menunggu else _form_pola(token_untuk)
     isi = (langkah.penanda_langkah(langkah.JADWAL)
            + f"<h2>{_e(COPY_JUDUL)}</h2>{_p(_ritme())}{_p(COPY_POLA_PENGANTAR)}"
-           f"{_kabar_lama(lama, token_untuk)}{_kabar_pola(terakhir, token_untuk)}{_form_pola(token_untuk)}")
+           f"{_kabar_lama(lama, token_untuk)}{_kabar_pola(terakhir, token_untuk)}{form}")
     return f'<section class="lg-kartu">{isi}</section>'

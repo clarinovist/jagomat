@@ -152,6 +152,10 @@ def test_pola_ajukan_dua_hari_menunggu_lalu_pilihan_kedua_menggantikan(siap):
         (oid, 1, 3, "16:00", "diajukan")]
     t = _teks(halaman(siap, siap.a))
     assert "Selasa &amp; Kamis pukul 16.00 WIB" in t and "menunggu persetujuan tim" in t and "Batalkan pilihan" in t
+    isi = halaman(siap, siap.a)
+    assert '<details class="lg-lain lg-ganti-st"><summary>Ganti pilihan</summary>' in isi  # form hanya lewat details
+    assert 'name="hari_1" value="1" checked>' in isi and 'name="hari_3" value="1" checked>' in isi
+    assert 'name="jam" value="16:00" required checked>' in isi
     assert kirim(siap, POLA, siap.a, _form_pola(siap.a, (0, 5), "19:00"))[0] == 303
     assert [p["status"] for p in _pola()] == ["dibatalkan", "diajukan"]
 

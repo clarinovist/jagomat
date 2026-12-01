@@ -35,6 +35,7 @@ SECTION = (
     ("rekening", "Rekening transfer", "/admin/sakelar#rekening"),
     ("langganan_harian", "Langganan Harian", "/admin/langganan"),
     ("kelas_belajar", "Paket belajar", "/admin/kelas"),
+    ("jadwal_private", "Jadwal Private", "/admin/kelas/private"),
     ("cek-topik", "Topik Cek Kemampuan", "/admin/cek-topik"),
     ("kurikulum", "Peta kurikulum", "/admin/kurikulum"),
     ("keluarga", "Keluarga", "/admin?section=keluarga"),
@@ -57,7 +58,7 @@ GRUP_LAINNYA = "Lainnya"
 # (plan redesign-admin E4); setelah masa itu pindahkan ke GRUP_LAINNYA.
 GRUP_SECTION = (
     ("Pusat kendali", ("ringkasan",)),
-    ("Penjualan", ("pesanan", "langganan_harian", "kelas_belajar", "rekening", "cek-topik")),
+    ("Penjualan", ("pesanan", "langganan_harian", "kelas_belajar", "jadwal_private", "rekening", "cek-topik")),
     ("Pengguna", ("keluarga", "siswa", "lembaga", "pemakaian", "riset")),
     ("Sistem", ("operasional", "riwayat")),
     (GRUP_LAINNYA, ("langganan", "kpi", "ai")),
@@ -116,10 +117,12 @@ def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
         return ('<span class="admin-nav-badge">%d<span class="admin-sr"> hal menunggu keputusan</span></span>'
                 % sinyal.total)
     jumlah_menunggu = {"pesanan": sinyal.transfer_menunggu, "langganan_harian": sinyal.harian_menunggu,
-                       "kelas_belajar": sinyal.kelas_menunggu}.get(sid, 0)
+                       "kelas_belajar": sinyal.kelas_menunggu, "jadwal_private": sinyal.private_menunggu}.get(sid, 0)
     if jumlah_menunggu:
-        return ('<span class="admin-nav-badge">%d<span class="admin-sr"> transfer menunggu verifikasi</span></span>'
-                % jumlah_menunggu)
+        keterangan = ("pengajuan jadwal Private menunggu" if sid == "jadwal_private"
+                      else "transfer menunggu verifikasi")
+        return ('<span class="admin-nav-badge">%d<span class="admin-sr"> %s</span></span>'
+                % (jumlah_menunggu, keterangan))
     if sid == "operasional" and sinyal.operasional_perhatian:
         return '<span class="admin-nav-titik" role="img" aria-label="Perlu perhatian"></span>'
     return ""
