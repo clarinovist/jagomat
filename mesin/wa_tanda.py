@@ -54,3 +54,20 @@ def hapus_siswa(kon, siswa_ids) -> None:
     if not siswa_ids or not ada(kon):
         return
     kon.execute("DELETE FROM wa_terkirim WHERE siswa_id IN (%s)" % ",".join("?" for _ in siswa_ids), tuple(siswa_ids))
+
+
+def riwayat(kon, batas_iso: str, batas: int = 200) -> list:
+    """Penanda terkirim sejak ``batas_iso`` (UTC naif), terbaru dulu; maksimal ``batas`` baris.
+
+    Baca-saja dan hanya kunci/waktu/oleh: tanpa nomor, isi pesan, atau token. Tabel belum ada = kosong.
+    """
+    if not ada(kon):
+        return []
+    try:
+        batas = max(1, int(batas))
+    except (TypeError, ValueError):
+        batas = 200
+    return [{"kunci": b[0], "siswa_id": int(b[1]), "ditandai": b[2], "oleh": b[3]}
+            for b in kon.execute("SELECT kunci, siswa_id, ditandai, oleh FROM wa_terkirim "
+                                 "WHERE ditandai >= ? ORDER BY ditandai DESC, kunci ASC LIMIT ?",
+                                 (str(batas_iso), batas))]

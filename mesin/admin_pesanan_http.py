@@ -103,22 +103,38 @@ def _runtime_periksa(penangan):
 # --- GET -------------------------------------------------------------------
 
 def _halaman_query(penangan):
-    """(halaman, hasil, status, jenis) dari query Kotak masuk.
+    """(halaman, hasil, status, jenis, q) dari query Kotak masuk.
 
     `status` bawaan = "menunggu" (Menunggu verifikasi); kunci lama (`menunggu`, `belum_bayar`, `dibayar`, `ditolak`)
     sengaja dipertahankan supaya tautan lama tetap menunjuk filter yang sama. `?halaman=` lama tetap dibaca.
+    `?q=` = kotak cari GET (nama anak atau kode tagihan), disaring setelah daftar dibaca.
     """
-    query = h._query(penangan, diizinkan={"hal", "halaman", "hasil", "status", "jenis"})
+    query = h._query(penangan, diizinkan={"hal", "halaman", "hasil", "status", "jenis", "q"})
     halaman = h._angka(query.get("hal", query.get("halaman")), 1)
     hasil, jenis = query.get("hasil"), query.get("jenis")
     saring = query.get("status", bayar_semua.STATUS_BAWAAN)
+    q = (query.get("q") or "").strip()[:60]
     if halaman > MAKS_HALAMAN or (hasil is not None and hasil not in masuk_ui.KODE_HASIL):
         raise ValueError("query tidak sah")
     if saring not in bayar_semua.KODE_STATUS:
         raise ValueError("query tidak sah")
     if jenis is not None and jenis not in bayar_semua.KODE_JENIS:
         raise ValueError("query tidak sah")
-    return halaman, hasil, saring, jenis
+    return halaman, hasil, saring, jenis, q
+
+
+def _saring_cari(baris, q: str):
+    """Saring daftar yang sudah dibaca dengan `q` (nama anak atau kode tagihan); tanpa kueri baru.
+
+    Nama anak diisi dulu untuk baris yang sudah dibaca (satu bacaan siswa), lalu dicocokkan tanpa peduli
+    besar-kecil huruf. Kode tagihan dicocokkan utuh atau sebagai potongan.
+    """
+    if not q:
+        return baris
+    kunci = q.lower()
+    kaya = bayar_semua.lengkapi_anak_akun(baris, auth.BERKAS_SANDI)
+    return tuple(b for b in kaya
+                 if kunci in (b.nama_anak or "").lower() or kunci in (b.order_id or "").lower())
 
 
 def _tagihan_query(penangan) -> str:
@@ -350,7 +366,7 @@ def tangani_get(penangan, jalur) -> bool:
         _get_tagihan(penangan, principal)
         return True
     try:
-        halaman, hasil, saring, jenis = _halaman_query(penangan)
+        halaman, hasil, saring, jenis, q = _halaman_query(penangan)
     except ValueError:
         h._tidak_ada(penangan)
         return True
@@ -361,8 +377,13 @@ def tangani_get(penangan, jalur) -> bool:
             _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
                    judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
             return True
-        tampil = bayar_semua.lengkapi_anak_akun(
-            bayar_semua.halaman_baris(terpilih, halaman, masuk_ui.PER_HALAMAN), auth.BERKAS_SANDI)
+        if q:
+            # Sudah diisi nama oleh _saring_cari; jangan baca ulang.
+            terpilih = _saring_cari(tuple(terpilih), q)
+            tampil = bayar_semua.halaman_baris(terpilih, halaman, masuk_ui.PER_HALAMAN)
+        else:
+            tampil = bayar_semua.lengkapi_anak_akun(
+                bayar_semua.halaman_baris(terpilih, halaman, masuk_ui.PER_HALAMAN), auth.BERKAS_SANDI)
         gerbang = _runtime_periksa(penangan) is not None
         rekening = _rekening_terisi()
         sekarang = _sekarang_epoch()
@@ -373,7 +394,7 @@ def tangani_get(penangan, jalur) -> bool:
     _kirim(penangan, principal, masuk_ui.halaman(
         tampil, jenis=jenis, status=saring, halaman=halaman, total=len(terpilih),
         hitungan_jenis=hitung_jenis, hitungan_status=hitung_status, sekarang=sekarang, gagal=gagal, hasil=hasil,
-        gerbang_terbuka=gerbang, rekening_terisi=rekening),
+        gerbang_terbuka=gerbang, rekening_terisi=rekening, q=q),
         judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
     return True
 

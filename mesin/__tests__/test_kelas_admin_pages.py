@@ -74,8 +74,9 @@ def test_detail_rincian_nominal_dan_bukti():
     html = ui.halaman_detail(_item(), _tagihan(), bukti, FORMS)
     teks = _teks(html)
     assert "Rp640.000" in teks and "Rp49.000" in teks and "Rp591." + SOROT in html
-    assert "3 KB" in teks and "PNG" in teks and "PDF" in teks
-    assert f"/admin/kelas/bukti?id={BUKTI_ID}" in html
+    # S1: tabel bukti bawah dibuang; bukti terpilih tampil di kolom kiri dengan tab Bukti 1/Bukti 2.
+    assert "PDF" in teks and "Bukti 1" in html and "Bukti 2" in html
+    assert f"/admin/kelas/bukti?id=124" in html
 
 
 def test_detail_id_bukti_bukan_hex_tidak_dirender_mentah():

@@ -288,11 +288,11 @@ def test_peserta_paket_aktif_tampil_di_penempatan_bukan_di_kelompok_mini(siap, a
     assert JUDUL_PAKET_AKTIF not in _utama(minta_admin(siap, DAFTAR, admin)[1])
 
 
-def test_penempatan_memuat_aturan_kode_dan_langkah_murid_lama_di_dalam_details(siap, admin):
+def test_penempatan_memuat_langkah_murid_lama_tanpa_blok_kenapa(siap, admin):
+    # S1: blok "Kenapa?"/banner dibuang sesuai mockup; langkah + aksi "Masukkan murid lama" tetap ada.
     _, isi, _ = minta_admin(siap, PENEMPATAN, admin)
-    assert "<details" in isi and "<summary>Kenapa?</summary>" in isi
-    assert isi.index("Kenapa?") < isi.index("Aturan kode murid")
-    assert isi.index("Kenapa?") < isi.index("Masukkan murid lama")
+    assert "Kenapa?" not in isi and 'class="pen-banner"' not in isi
+    assert "Masukkan murid lama" in isi and "Aturan kode murid" in isi and "pen-langkah" in isi
 
 
 def test_non_admin_404_identik_untuk_halaman_f6(siap):

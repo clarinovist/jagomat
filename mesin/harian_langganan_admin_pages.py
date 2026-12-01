@@ -182,19 +182,24 @@ def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool
     "menunggu"; `bukti_id` = `?bukti=` yang dipilih; `bukti_berikut` = (jalur, jumlah) item menunggu berikutnya.
     """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
-    bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
     label = _label_anak(detail.get("siswa_id"), nama_anak)
     anak = None if label == "-" else label
     isian = bool(forms and detail["status"] == h.STATUS_MENUNGGU)
+    # Kartu ringkasan lama dan tabel bukti bawah dibuang (mockup): bukti tampil di kolom kiri, tab ?bukti=
+    # untuk bukti lama, dan riwayat keputusan tetap SATU kali di bawah. Tautan "Kembali" tetap ada.
+    kembali = ('<p class="admin-aksi-baca"><a class="admin-tautan" href="%s">%s</a></p>'
+               % (RUTE, e(vp.COPY_KEMBALI_DAFTAR)))
+    # Bukti yang sudah dihapus retensi tidak punya pratinjau; keadaannya tetap disebut (bukan hilang diam-diam).
+    dihapus = sum(1 for b in detail["bukti"] if b.get("keadaan") == "dihapus")
+    catatan_hapus = ('<p class="admin-meta">%s</p>' % e(vp.COPY_BUKTI_DIHAPUS)) if dihapus else ""
     return (vp.spanduk_nominal_kembar(kembar)
             + vp.tata_letak(_daftar_bukti(detail), order_id=detail["order_id"], rute_verifikasi=RUTE_VERIFIKASI,
-                            nominal=detail["nominal"], ringkasan_html=_ringkasan(detail), anak=anak,
+                            nominal=detail["nominal"], ringkasan_html="", anak=anak,
                             jenis_paket="Latihan Harian %s" % detail["paket"], terpilih=bukti_id, sekarang=sekarang,
                             form_setujui=_form_setujui(forms["setujui"]) if isian else "",
                             form_tolak=_form_tolak(forms["tolak"]) if isian else "",
                             hasil_html=vp.kartu_hasil(_diputuskan(detail["status"])),
                             catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
                             alasan_tolak=vp.tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
-            + sesi
-            + vp._tabel("Bukti transfer", KEPALA_TABEL_BUKTI, bukti, vp.COPY_TIDAK_ADA_BUKTI, kartu=True)
+            + kembali + catatan_hapus + sesi
             + _riwayat(detail["keputusan"]))

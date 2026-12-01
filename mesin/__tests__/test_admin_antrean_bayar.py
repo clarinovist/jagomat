@@ -141,12 +141,18 @@ def test_badge_menu_langganan_harian_dan_paket_belajar_masing_masing(belajar):
     harian = admin_pages._badge_nav(sinyal, "langganan_harian")
     assert 'class="admin-nav-badge">2<' in harian and " transfer menunggu verifikasi" in harian
     assert admin_pages._badge_nav(sinyal, "kelas_belajar") == ""
-    assert 'class="admin-nav-badge">1<' in admin_pages._badge_nav(sinyal, "pesanan")
+    # S1: satu angka gabungan (transfer 1 + harian 2) di lencana Kotak masuk.
+    assert 'class="admin-nav-badge">3<' in admin_pages._badge_nav(sinyal, "pesanan")
+    # S1: bukti Paket Belajar ikut lencana Kotak masuk, bukan butir Kelompok Mini/Paket belajar.
     kelas = admin_pages._badge_nav(AP.SinyalNav(total=1, kelas_menunggu=1), "kelas_belajar")
-    assert 'class="admin-nav-badge">1<' in kelas
+    assert kelas == "" and admin_pages._badge_nav(AP.SinyalNav(total=1, kelas_menunggu=1), "kelompok_mini") == ""
+    assert 'class="admin-nav-badge">1<' in admin_pages._badge_nav(
+        AP.SinyalNav(total=1, kelas_menunggu=1), "pesanan")
     assert admin_pages._badge_nav(None, "langganan_harian") == ""
     nav = admin_pages._nav("ringkasan", sinyal)
-    assert nav.count("transfer menunggu verifikasi") == 2  # pesanan + langganan harian; kelas 0
+    # Hanya butir Kotak masuk yang tampil (Langganan Harian memakai induk itu); kelas 0 di Kelompok Mini.
+    assert nav.count("bukti menunggu verifikasi") == 1
+    assert nav.count("bukti Paket Belajar menunggu verifikasi") == 0
 
 
 # --- halaman Pesanan menunjuk ke jalur lain ----------------------------------------------------

@@ -55,7 +55,7 @@ from pesanan_transfer_pages import waktu_wib
 _log = logging.getLogger(__name__)
 RUTE = pages.RUTE
 SEKSI = "penempatan"
-JUDUL = "Penempatan murid"
+JUDUL = "Penempatan & peserta"
 SUBJUDUL = "Cari murid, tangani yang perlu admin, dan lihat siapa ditempatkan ke guru mana."
 AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = pages.AKSI_KUNCI, pages.AKSI_TUTUP, pages.AKSI_GANTI, pages.AKSI_KODE
 AKSI_PAKET = pages.AKSI_PAKET

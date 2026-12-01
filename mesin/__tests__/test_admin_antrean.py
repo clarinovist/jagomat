@@ -308,10 +308,10 @@ def test_tidak_ada_data_contoh_mockup_di_kode_produksi():
 def test_badge_menu_pesanan_hanya_bila_ada_transfer_menunggu_dan_badge_ringkasan_tidak_berubah():
     import admin_pages
     ada = admin_pages._badge_nav(AP.SinyalNav(total=3, mendesak=2, transfer_menunggu=2), "pesanan")
-    assert 'class="admin-nav-badge">2<' in ada and " transfer menunggu verifikasi" in ada
+    assert 'class="admin-nav-badge">2<' in ada and "bukti menunggu verifikasi" in ada
     assert admin_pages._badge_nav(AP.SinyalNav(total=3), "pesanan") == ""
     assert admin_pages._badge_nav(None, "pesanan") == ""
     ringkasan = admin_pages._badge_nav(AP.SinyalNav(total=3, transfer_menunggu=2), "ringkasan")
     assert ">3<" in ringkasan and " hal menunggu keputusan" in ringkasan
     nav = admin_pages._nav("ringkasan", AP.SinyalNav(total=3, transfer_menunggu=2))
-    assert nav.count("transfer menunggu verifikasi") == 1
+    assert nav.count("bukti menunggu verifikasi") == 1

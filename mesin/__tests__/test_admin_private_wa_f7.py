@@ -2,7 +2,7 @@
 
 Data sintetis lewat kit HTTP yang sudah dipakai tes admin lain; tanpa kontak nyata, tanpa berkas produksi.
 Yang diuji: urutan blok (pengajuan slot, pengajuan pola, daftar slot, form "+ Buat slot" terlipat), field/action
-form aksi yang tidak berubah, sebab + tautan perbaikan dan tombol Tandai terkirim nonaktif untuk baris WA yang
+form aksi yang tidak berubah, sebab + tautan perbaikan, dan tanpa form Tandai terkirim untuk baris WA yang
 belum bisa dikirim, halaman Templat pesan baru (form identik, pratinjau, menu menyorot), serta 404 non-admin.
 """
 from __future__ import annotations
@@ -209,13 +209,14 @@ def test_baris_wa_tanpa_tautan_atau_nomor_sebab_dan_tombol_nonaktif(siap, admin,
     tanpa_tautan = _baris_tabel(isi, "Anak Tanpa Tautan")
     assert wa_http.COPY_TANPA_TAUTAN in tanpa_tautan
     assert _href(wa_http.alamat_perbaikan({"siswa_id": 1})) in tanpa_tautan
-    assert "Tandai terkirim</button>" in tanpa_tautan and " disabled>" in tanpa_tautan
+    # S1: butir tertahan tidak menampilkan form "Tandai terkirim" sama sekali (bukan sekadar nonaktif).
+    assert "Tandai terkirim</button>" not in tanpa_tautan
     assert "Buka WhatsApp" not in tanpa_tautan
 
     tanpa_nomor = _baris_tabel(isi, "Anak Tanpa Nomor")
     assert wa_http.COPY_TANPA_WA in tanpa_nomor
     assert _href(wa_http.alamat_perbaikan({"siswa_id": 1})) in tanpa_nomor
-    assert "Tandai terkirim</button>" in tanpa_nomor and " disabled>" in tanpa_nomor
+    assert "Tandai terkirim</button>" not in tanpa_nomor
 
     assert "18 Des 2026, 08.00 WIB" in isi
     assert "2026-12-18T01:00:00" not in isi

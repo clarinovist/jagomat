@@ -148,7 +148,11 @@ def _badge_satuan(jumlah: int, keterangan: str) -> str:
 
 
 def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
-    """Lencana per butir menu. Angka antrean pembayaran belum disatukan (itu tugas F1)."""
+    """Lencana per butir menu.
+
+    Bukti Paket Belajar yang menunggu ikut lencana **Kotak masuk** (satu sumber dengan daftar Kotak masuk),
+    dan menu Penempatan menunjukkan jumlah anak yang belum ditempatkan.
+    """
     if sinyal is None:
         return ""
     if sid == "ringkasan" and sinyal.total:
@@ -156,12 +160,13 @@ def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
                 % sinyal.total)
     pasangan = []
     if sid == "pesanan":
-        pasangan.append((sinyal.transfer_menunggu, "transfer menunggu verifikasi"))
-        pasangan.append((sinyal.harian_menunggu, "transfer menunggu verifikasi"))
+        # Satu angka: semua bukti yang menunggu diperiksa (sumber yang sama dengan daftar Kotak masuk).
+        pasangan.append((sinyal.transfer_menunggu + sinyal.harian_menunggu + sinyal.kelas_menunggu,
+                         "bukti menunggu verifikasi"))
     elif sid == "langganan_harian":
         pasangan.append((sinyal.harian_menunggu, "transfer menunggu verifikasi"))
-    elif sid in ("kelompok_mini", "kelas_belajar"):
-        pasangan.append((sinyal.kelas_menunggu, "bukti Paket Belajar menunggu verifikasi"))
+    elif sid == "penempatan":
+        pasangan.append((sinyal.penempatan_menunggu, "anak menunggu ditempatkan"))
     elif sid == "jadwal_private":
         pasangan.append((sinyal.private_menunggu, "pengajuan jadwal Private menunggu"))
     lencana = "".join(_badge_satuan(jumlah, keterangan) for jumlah, keterangan in pasangan if jumlah)

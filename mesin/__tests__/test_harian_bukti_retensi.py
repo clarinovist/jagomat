@@ -113,7 +113,8 @@ def test_detail_dan_halaman_admin_bukti_terhapus_retensi_tanpa_tautan_atau_prati
     assert [b["keadaan"] for b in rinci_lama["bukti"]] == ["dihapus"]
     html_lama = halaman.halaman_detail(rinci_lama, None)
     assert "/admin/langganan/bukti" not in html_lama and "<img" not in html_lama
-    assert "Sudah dihapus (retensi 30 hari)" in html_lama and "Sudah diputuskan" not in html_lama
+    # S1: tabel bukti bawah dibuang; keadaan terhapus tetap disebut di catatan (tanpa tabel).
+    assert "Berkas sudah dihapus sesuai retensi." in html_lama
     rinci_baru = putusan.detail(kon, order_baru, sekarang)
     assert [b["keadaan"] for b in rinci_baru["bukti"]] == ["diputuskan"]
     html_baru = halaman.halaman_detail(rinci_baru, None)

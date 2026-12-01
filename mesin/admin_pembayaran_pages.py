@@ -54,6 +54,11 @@ COPY_KOSONG_JUDUL = "Tidak ada pembayaran di filter ini"
 COPY_KOSONG_SARING = "Ganti filter, atau tunggu orang tua mengunggah bukti."
 COPY_KOSONG_SEMUA = "Belum ada pembayaran sama sekali. Tagihan muncul setelah orang tua memilih paket."
 COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
+COPY_CARI_LABEL = "Cari nama anak atau kode tagihan"
+COPY_CARI_CONTOH = "Anak Contoh Dua, kor_15cc, 0002"
+COPY_CARI_KOSONG_JUDUL = "Tidak ada yang cocok"
+COPY_CARI_KOSONG = "Tidak ada pembayaran yang cocok dengan pencarian itu. Hapus kata kuncinya untuk melihat semua."
+COPY_CARI_HAPUS = "Hapus pencarian"
 COPY_GERBANG_BUKA = "Pembayaran dibuka"
 COPY_GERBANG_TUTUP = "Pembayaran ditutup (verifikasi bukti tetap bisa)"
 COPY_REKENING_TERISI = "Rekening transfer terisi"
@@ -72,11 +77,22 @@ COPY_HASIL = {
 KODE_HASIL = frozenset(COPY_HASIL)
 
 
-def _alamat(jenis: Optional[str] = None, status: Optional[str] = None, hal: Optional[int] = None) -> str:
-    pasangan = [(k, v) for k, v in (("jenis", jenis), ("status", status)) if v]
+def _alamat(jenis: Optional[str] = None, status: Optional[str] = None, hal: Optional[int] = None,
+            q: str = "") -> str:
+    pasangan = [(k, v) for k, v in (("jenis", jenis), ("status", status), ("q", q)) if v]
     if hal and hal > 1:
         pasangan.append(("hal", str(hal)))
     return RUTE + ("?" + urlencode(pasangan) if pasangan else "")
+
+
+def form_cari(q: str, jenis: Optional[str], status: str) -> str:
+    """Kotak cari GET: menyaring daftar yang sudah dibaca (nama anak atau kode tagihan), tanpa kueri baru."""
+    sembunyi = "".join('<input type="hidden" name="%s" value="%s">' % (k, e(v))
+                       for k, v in (("jenis", jenis), ("status", status)) if v)
+    return ('<form class="admin-form-cari" method="get" action="%s" role="search">%s'
+            '<label>%s<input type="search" name="q" value="%s" maxlength="60" autocomplete="off" '
+            'placeholder="%s"></label><button class="admin-tombol" type="submit">Cari</button></form>'
+            % (RUTE, sembunyi, e(COPY_CARI_LABEL), e(q), e(COPY_CARI_CONTOH)))
 
 
 def _chip(label: str, alamat: str, jumlah, aktif: bool) -> str:
@@ -191,7 +207,11 @@ def _strip_layanan(gerbang_terbuka: Optional[bool], rekening_terisi: Optional[bo
     return '<p class="admin-meta">%s · %s</p>' % (e(" · ".join(bagian)), " · ".join(tautan))
 
 
-def _kosong(jenis: Optional[str], status: str) -> str:
+def _kosong(jenis: Optional[str], status: str, q: str = "") -> str:
+    if q:
+        tautan = '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (
+            e(_alamat(jenis, status)), e(COPY_CARI_HAPUS))
+        return admin_pola.kosong(COPY_CARI_KOSONG_JUDUL, COPY_CARI_KOSONG, tautan)
     if status == "semua" and jenis is None:
         return admin_pola.kosong(COPY_KOSONG_JUDUL, COPY_KOSONG_SEMUA)
     tautan = '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (
@@ -199,9 +219,9 @@ def _kosong(jenis: Optional[str], status: str) -> str:
     return admin_pola.kosong(COPY_KOSONG_JUDUL, COPY_KOSONG_SARING, tautan)
 
 
-def _pager(halaman: int, total: int, jenis: Optional[str], status: str) -> str:
+def _pager(halaman: int, total: int, jenis: Optional[str], status: str, q: str = "") -> str:
     jumlah = max(1, -(-total // PER_HALAMAN))
-    kontrol = "".join('<a class="admin-tautan" href="%s">%s</a>' % (e(_alamat(jenis, status, nomor)), e(label))
+    kontrol = "".join('<a class="admin-tautan" href="%s">%s</a>' % (e(_alamat(jenis, status, nomor, q)), e(label))
                       for nomor, label in ((halaman - 1, "Sebelumnya"), (halaman + 1, "Berikutnya"))
                       if 1 <= nomor <= jumlah)
     aksi = '<div class="admin-aksi-baca">%s</div>' % kontrol if kontrol else ""
@@ -212,7 +232,7 @@ def _pager(halaman: int, total: int, jenis: Optional[str], status: str) -> str:
 def halaman(baris_tampil: Sequence[S.BarisBayar], *, jenis: Optional[str], status: str, halaman: int,
             total: int, hitungan_jenis: Mapping, hitungan_status: Mapping, sekarang: float,
             gagal: Sequence[str] = (), hasil: Optional[str] = None, gerbang_terbuka: Optional[bool] = None,
-            rekening_terisi: Optional[bool] = None) -> str:
+            rekening_terisi: Optional[bool] = None, q: str = "") -> str:
     """Isi section Kotak masuk. `baris_tampil` sudah disaring, diurutkan, dan dipotong pemanggil."""
     kepala = "".join('<th scope="col"%s>%s</th>' % (atribut, e(label)) for label, atribut in _KOLOM)
     if baris_tampil:
@@ -224,10 +244,11 @@ def halaman(baris_tampil: Sequence[S.BarisBayar], *, jenis: Optional[str], statu
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Pembayaran">'
             '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<div class="admin-kartu-kaki">%s</div></section>'
-            % (len(baris_tampil), kepala, isi, _pager(halaman, total, jenis, status)))
+            % (len(baris_tampil), kepala, isi, _pager(halaman, total, jenis, status, q)))
     else:
-        tabel = _kosong(jenis, status)
+        tabel = _kosong(jenis, status, q)
     return (_umpan_balik(hasil) + _strip_layanan(gerbang_terbuka, rekening_terisi) + _peringatan_gagal(gagal)
+            + form_cari(q, jenis, status)
             + chip_jenis(jenis, hitungan_jenis) + chip_status(jenis, status, hitungan_status) + tabel)
 
 

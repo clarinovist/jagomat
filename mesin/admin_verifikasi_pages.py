@@ -162,6 +162,7 @@ COPY_CATATAN_LAMA = "Ditolak %s: %s. Hanya untuk dibandingkan."
 COPY_CATATAN_LAMA_TANPA_WAKTU = "Ditolak: %s. Hanya untuk dibandingkan."
 COPY_CATATAN_LAMA_TANPA_ALASAN = "Bukti lama yang sudah diputuskan. Hanya untuk dibandingkan."
 COPY_TANPA_BUKTI_BARU = "Belum ada bukti transfer yang bisa diperiksa."
+COPY_KEMBALI_DAFTAR = "Kembali ke daftar menunggu verifikasi"
 
 
 @dataclass(frozen=True)
@@ -251,12 +252,13 @@ def _isi_bukti(bukti: Optional[BuktiTampil], alt: str = "Bukti transfer") -> str
 def _baris_aksi(bukti: Optional[BuktiTampil]) -> str:
     if bukti is None or bukti.keadaan == "dihapus" or not bukti.alamat:
         return ""
+    ukuran = max(1, -(-int(bukti.ukuran or 0) // BYTE_PER_KB))
     return ('<div class="admin-aksi-baca">'
             '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
             '<a class="admin-tautan" href="%s&amp;unduh=1">%s</a>'
-            '<span class="admin-meta">%s · diunggah %s</span></div>'
+            '<span class="admin-meta">%s · %d KB · diunggah %s</span></div>'
             % (bukti.alamat, e(COPY_BUKA_PENUH), bukti.alamat, e(COPY_UNDUH),
-               e(label_berkas(bukti.mime)), _waktu(bukti.waktu)))
+               e(label_berkas(bukti.mime)), ukuran, _waktu(bukti.waktu)))
 
 
 def _tab_bukti(daftar: Sequence[BuktiTampil], dipilih: Optional[BuktiTampil], order_id: str,
@@ -468,20 +470,23 @@ def halaman(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = Fals
     terlama berikutnya lintas jenis (sumber Kotak masuk F2).
     """
     sesi = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if baca_saja else ""
-    bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
     anak = label_anak((nama_anak or {}).get(detail.get("siswa_id")), detail.get("siswa_id"))
     isian = bool(forms and detail["status"] == STATUS_MENUNGGU)
+    # Kartu ringkasan lama dibuang (mockup: jejak + kepala + dua kolom). Tautan "Kembali" tetap ada
+    # di bawah dua kolom supaya aksinya tidak hilang; tabel bukti bawah juga dibuang karena bukti sudah
+    # tampil di kolom kiri (tab ?bukti= untuk bukti lama). Riwayat keputusan tetap SATU kali di bawah.
+    kembali = '<p class="admin-aksi-baca"><a class="admin-tautan" href="%s?status=menunggu">%s</a></p>' % (
+        RUTE, e(COPY_KEMBALI_DAFTAR))
     return (spanduk_nominal_kembar(kembar) + _banner_lanjut(lanjut)
             + tata_letak(daftar_bukti(detail), order_id=detail["order_id"], rute_verifikasi=RUTE_VERIFIKASI,
-                         nominal=detail["nominal"], ringkasan_html=_ringkasan(detail), anak=anak,
+                         nominal=detail["nominal"], ringkasan_html="", anak=anak,
                          jenis_paket="Peta Kemampuan", terpilih=bukti_id, sekarang=sekarang,
                          form_setujui=_form_setujui(forms["setujui"]) if isian else "",
                          form_tolak=_form_tolak(forms["tolak"]) if isian else "",
                          hasil_html=kartu_hasil(_diputuskan(detail["status"])),
                          catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
                          alasan_tolak=tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
-            + sesi
-            + _tabel("Bukti transfer", KEPALA_TABEL_BUKTI, bukti, COPY_TIDAK_ADA_BUKTI, kartu=True)
+            + kembali + sesi
             + _riwayat(detail["keputusan"]))
 
 

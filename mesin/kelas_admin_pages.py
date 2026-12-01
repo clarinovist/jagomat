@@ -228,18 +228,21 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
     (dict `alasan`,`dibuat`) untuk catatan pembanding saat bukti lama dilihat.
     """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
-    baris = "".join(_baris_bukti(n, b) for n, b in enumerate(bukti, 1))
     anak = _label_anak(item.siswa_id, nama_anak) if nama_anak is not None else None
     isian = bool(forms and tagihan.status == k.STATUS_MENUNGGU)
-    tabel = vp._tabel("Bukti transfer", KEPALA_TABEL_BUKTI, baris, vp.COPY_TIDAK_ADA_BUKTI, kartu=True)
+    # Kartu ringkasan lama ("Paket Belajar 1 Bulan") dan tabel bukti bawah dibuang (mockup): bukti
+    # tampil di kolom kiri dengan tab ?bukti= untuk bukti lama. Tautan "Kembali" tetap ada.
+    kembali = ('<p class="admin-aksi-baca"><a class="admin-tautan" href="%s">%s</a></p>'
+               % (RUTE, e(vp.COPY_KEMBALI_DAFTAR)))
     return (vp.spanduk_nominal_kembar(kembar)
             + vp.tata_letak(_daftar_bukti(bukti), order_id=item.order_id, rute_verifikasi=RUTE_VERIFIKASI,
-                            nominal=tagihan.total, ringkasan_html=_ringkasan(item, tagihan), anak=anak,
+                            nominal=tagihan.total, ringkasan_html="", anak=anak,
                             jenis_paket="Paket Belajar %s" % _nama_paket(item.kode_paket), terpilih=bukti_id,
                             sekarang=sekarang,
                             form_setujui=_form_setujui(forms["setujui"]) if isian else "",
                             form_tolak=_form_tolak(forms["tolak"]) if isian else "",
                             hasil_html=vp.kartu_hasil(_diputuskan(tagihan.status)),
-                            catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
+                            catatan_nominal_html='<p class="admin-meta">%s</p>%s' % (
+                                e(COPY_CATATAN_NOMINAL), _rincian(tagihan)),
                             alasan_tolak=alasan_tolak, lanjut=bukti_berikut)
-            + sesi + tabel)
+            + kembali + sesi)

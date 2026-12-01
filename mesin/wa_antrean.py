@@ -205,6 +205,22 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
     return hasil
 
 
+AWALAN_KUNCI = {DAFTAR: DAFTAR, CATATAN: CATATAN, TAGIHAN: TAGIHAN, PAKET: PAKET,
+                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT}
+
+
+def momen_dari_kunci(kunci: str) -> Optional[str]:
+    """Momen (kunci `LABEL`) dari kunci penanda terkirim; bentuk tak dikenal = None."""
+    if not isinstance(kunci, str):
+        return None
+    bagian = kunci.split(":")
+    if not bagian:
+        return None
+    if bagian[0] == "bukti":
+        return BUKTI_SETUJU if bagian[-1] == "setuju" else BUKTI_TOLAK
+    return AWALAN_KUNCI.get(bagian[0])
+
+
 def _url_tautan(siswa_id: int) -> Optional[str]:
     try:
         token = tautan.tautan_aktif(siswa_id)

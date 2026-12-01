@@ -120,9 +120,10 @@ def _item_belum_bayar(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
                         JALUR_BELUM_BAYAR, "Lihat daftar"),)
 
 
-def _item_belum_ditempatkan(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
+def _item_belum_ditempatkan(path_admin, sekarang: float, jumlah: Optional[int] = None) -> Tuple[ItemAntrean, ...]:
     """Satu butir penting bila ada paket aktif tanpa jadwal: pembeli sudah membayar dan menunggu tindak lanjut."""
-    jumlah = admin_antrean_bayar.belum_ditempatkan(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
+    if jumlah is None:
+        jumlah = admin_antrean_bayar.belum_ditempatkan(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
     if not jumlah:
         return ()
     return (ItemAntrean("penting", "%d paket aktif belum ditempatkan" % jumlah, KALIMAT_BELUM_DITEMPATKAN,
@@ -313,7 +314,8 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     backup, bukti, terverifikasi = _item_backup(sekarang)
     tunggakan = _item_tunggakan(path_admin, sekarang)
     belum_bayar = _item_belum_bayar(path_admin, sekarang)
-    belum_tempat = _item_belum_ditempatkan(path_admin, sekarang)
+    belum_tempat_jumlah = admin_antrean_bayar.belum_ditempatkan(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
+    belum_tempat = _item_belum_ditempatkan(path_admin, sekarang, belum_tempat_jumlah)
     jumlah_privat = admin_antrean_private.jumlah(path_admin, sekarang)
     privat = _butir_pengajuan_private(jumlah_privat)
     guru_baru = _item_guru_baru()
@@ -336,5 +338,6 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
         harian_menunggu=len(harian),
         kelas_menunggu=len(kelas),
         private_menunggu=jumlah_privat,
+        belum_ditempatkan=belum_tempat_jumlah,
         perlu_keputusan=mendesak + penting,
     )

@@ -424,9 +424,10 @@ def test_daftar_strip_rekening_kosong_jujur(bayar, admin):
     assert "Rekening transfer belum diisi" in isi and "1234567890" not in isi
 
 
-def test_daftar_tanpa_kotak_cari(bayar, admin):
+def test_daftar_punya_kotak_cari_get_tanpa_form_tindakan(bayar, admin):
+    # S1: Kotak masuk punya kotak cari GET (nama anak / kode tagihan); tanpa form POST di daftar.
     isi = minta_admin(bayar, HALAMAN, admin)[1]
-    assert 'type="search"' not in isi and 'name="cari"' not in isi and 'name="q"' not in isi
+    assert 'method="get"' in isi and 'type="search"' in isi and 'name="q"' in isi
 
 
 def test_dua_jalur_detail_dan_daftar_menandai_cek_refund_dan_status_perlu_diperiksa(transfer, admin):

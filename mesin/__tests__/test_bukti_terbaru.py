@@ -9,7 +9,8 @@ import kelas_admin_pages as kelas_ui
 import paket_belajar_katalog as k
 
 KARTU = 'class="admin-kartu admin-bukti-utama"'
-TABEL = 'class="admin-tabel-wrap"'
+# S1: tabel bukti bawah dibuang (dobel dengan kolom bukti); patokan urutan sekarang kolom keputusan.
+TABEL = 'class="admin-kartu admin-keputusan-bukti"'
 
 
 def _sebelum_tabel(html: str) -> bool:

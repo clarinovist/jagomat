@@ -299,7 +299,7 @@ def _langkah(nomor: int, judul: str, isi: str, tautan: str, label: str) -> str:
             '<a class="admin-tautan" href="%s">%s</a></div></li>' % (nomor, _e(judul), _e(isi), _e(tautan), _e(label)))
 
 
-def _bagian_murid_lama() -> str:
+def _bagian_murid_lama(cari: dict) -> str:
     langkah = "".join([
         _langkah(1, "Data anak", "Akun anak dibuat orang tua sendiri lewat Tambah anak di halaman Akun, dan nomor "
                  "WhatsApp diisi orang tua di akunnya; admin tidak bisa mengisi nomor itu di sini. Admin bisa membuat "
@@ -310,9 +310,14 @@ def _bagian_murid_lama() -> str:
         _langkah(3, "Sambungkan", "Setelah lunas dan belum berjadwal, kunci jadwalnya dari antrean Perlu admin.",
                  "#perlu-admin", "Ke antrean Perlu admin"),
     ])
+    # Blok "Cari" dipindah ke dalam kartu ini: hasil carinya memuat aksi "Buat kode murid" dan "Ganti guru",
+    # jadi aksinya tidak boleh hilang saat kartu cari terpisah dibuang (mockup tidak punya blok itu).
     return ('<section class="admin-kartu pen-kartu" aria-labelledby="h-lama" id="murid-lama"><h2 id="h-lama">Masukkan murid '
             'lama</h2><p class="admin-meta">Untuk murid dari sebelum aplikasi ada, atau yang daftar lewat WhatsApp. Kode '
-            'dibuat sistem, admin tidak mengetik kode sendiri.</p><ol class="pen-langkah">%s</ol></section>' % langkah)
+            'dibuat sistem, admin tidak mengetik kode sendiri.</p><p class="admin-meta">Cari kode murid, nama anak, '
+            'atau 4 angka terakhir WhatsApp orang tua. Huruf kecil dan tanpa strip tetap ketemu.</p>%s%s'
+            '<ol class="pen-langkah">%s</ol>%s</section>'
+            % (_form_cari(cari["q"]), _hasil_cari(cari), langkah, _bagian_aturan()))
 
 
 def _bagian_aturan() -> str:
@@ -360,12 +365,11 @@ def _bagian_kenapa() -> str:
 def halaman(vm: dict) -> str:
     """HTML isi halaman Penempatan & peserta dari view-model (lihat admin_penempatan_http._muat)."""
     return "".join([
-        _banner(),
         _stat(vm["stat"]),
         _bagian_murid_baru(vm.get("murid_baru") or {}),
-        '<div class="pen-dua">%s%s</div>' % (_bagian_cari(vm["cari"]), _bagian_antrean(vm["kasus"])),
+        _bagian_antrean(vm["kasus"]),
         _bagian_ganti_paket(vm["ganti_paket"]),
         _bagian_log(vm["log"], vm["cari"]["q"]),
         _bagian_peserta(vm.get("peserta") or (), vm.get("nama_peserta") or {}),
-        _bagian_kenapa(),
+        _bagian_murid_lama(vm["cari"]),
     ])

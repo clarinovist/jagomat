@@ -35,6 +35,7 @@ class AntreanAdmin:
     harian_menunggu: int = 0  # bukti Latihan Harian menunggu (halaman /admin/langganan)
     kelas_menunggu: int = 0  # bukti Paket Belajar menunggu (halaman /admin/kelas)
     private_menunggu: int = 0  # pengajuan jadwal Private menunggu (halaman /admin/kelas/private)
+    belum_ditempatkan: int = 0  # paket aktif tanpa jadwal (halaman /admin/kelas/penempatan-murid)
     perlu_keputusan: int = 0  # mendesak + penting penuh (tidak terpotong, tanpa tinjau ringan)
 
 
@@ -47,8 +48,9 @@ class SinyalNav:
     operasional_perhatian: bool = False
     transfer_menunggu: int = 0  # badge menu Pesanan
     harian_menunggu: int = 0  # badge menu Langganan Harian
-    kelas_menunggu: int = 0  # badge menu Paket belajar
+    kelas_menunggu: int = 0  # bukti Paket belajar menunggu; ikut lencana Kotak masuk, bukan menu Kelompok Mini
     private_menunggu: int = 0  # badge menu Jadwal Private
+    penempatan_menunggu: int = 0  # badge menu Penempatan & peserta
 
 
 def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
@@ -60,6 +62,7 @@ def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
         harian_menunggu=antrean.harian_menunggu,
         kelas_menunggu=antrean.kelas_menunggu,
         private_menunggu=antrean.private_menunggu,
+        penempatan_menunggu=antrean.belum_ditempatkan,
     )
 
 
