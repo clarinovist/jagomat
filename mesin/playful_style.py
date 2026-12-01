@@ -64,6 +64,8 @@ GAYA_CERIA = f"""
 .ceria-stiker.ceria-miring-kanan {{ transform: rotate(1.2deg); }}
 .ceria-sorot {{ color: {T.AKSEN_MURID_AMBER}; text-decoration: underline; text-decoration-color: {T.AKSEN_MURID_KORAL};
   text-decoration-thickness: 3px; text-underline-offset: 3px; }}
+/* Di hero teal tua amber hanya memenuhi 3:1 (teks besar tebal), jadi sorot dibuat >= 18,66px tebal. */
+.ceria-hero .ceria-sorot {{ font-size: 1.2rem; font-weight: 800; }}
 
 /* Kartu navy ajakan untuk orang dewasa pembayar: satu tautan saja. */
 .ceria-ortu {{ display: flex; flex-direction: column; gap: {T.SP_3}; padding: {T.SP_5}; background: {T.TEKS_JUDUL}; color: {T.TEKS_DI_NAVY};

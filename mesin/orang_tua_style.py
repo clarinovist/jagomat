@@ -105,7 +105,7 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-jalur-st li {{ display: inline-flex; align-items: center; gap: {T.SP_1}; }}
 .ortu-jalur-st li span {{ display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: {T.RADIUS_BULAT};
   border: {T.TEBAL_GARIS} solid currentColor; font-weight: 800; }}
-.ortu-jalur-st .ortu-jalur-selesai span {{ background: {T.AKSEN_MURID_UTAMA}; border-color: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; }}
+.ortu-jalur-st .ortu-jalur-selesai span {{ background: {T.AKSEN_TEAL_TUA}; border-color: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .ortu-kelas-kecil-st {{ border-left: 4px solid {T.AKSEN_TEAL_TUA}; }}
 .ortu-kelas-kecil-st h2 {{ margin: 0; }}
 .ortu-kelas-kecil-st .ortu-tautan-st {{ padding: 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
@@ -136,6 +136,7 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-tagihan-admin-st a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 a.ortu-lebar-st {{ width: 100%; box-sizing: border-box; }}
 .ortu-langgan-kecil-st p {{ font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
+.ortu-langgan-kecil-st .ceria-sorot {{ color: {T.AKSEN_AMBER_TUA}; font-weight: 800; }}
 .ortu-langgan-kecil-st .ortu-langgan-aksi-st {{ display: inline-block; min-height: {T.TARGET_SENTUH};
   padding: {T.SP_2} 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 """

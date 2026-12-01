@@ -64,7 +64,7 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-nomor b {{ font-size: {T.UKURAN_BAGIAN_STITCH}; }}
 .la-nomor.kosong {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .la-skor {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_JUDUL_STITCH}; font-weight: 800; color: {T.TEKS_JUDUL}; }}
-.la-bintang {{ color: {T.AKSEN_MURID_AMBER}; letter-spacing: .1em; font-size: {T.UKURAN_BAGIAN_STITCH}; }}
+.la-bintang {{ color: {T.AKSEN_AMBER_TUA}; letter-spacing: .1em; font-size: {T.UKURAN_BAGIAN_STITCH}; }}
 .la-riwayat {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .la-riwayat li {{ display: flex; justify-content: space-between; gap: {T.SP_3}; padding: {T.SP_3};
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
