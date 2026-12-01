@@ -1,26 +1,33 @@
-"""Renderer HTML murni halaman admin "Kurikulum Merdeka" (tabel materi per kelas; tanpa JS, tanpa I/O).
+"""Renderer HTML murni halaman admin "Kurikulum Merdeka" (papan P14: satu kelas per tab; tanpa JS, tanpa I/O).
 
 Data (status, jenis, variasi, pemakaian) dihitung `kurikulum_kelas_hitung` dan disuntikkan pemanggil.
+Hanya bab kelas terpilih yang dirender, jadi halaman tidak lagi 8.700 px. Tiap baris membawa aksi
+"Pemetaan CP" (`<details>` berisi form CP yang ada), "Pratinjau soal", dan "Cetakan"; form CP dan
+cetakan merender N+1 baris (terisi + satu baris kosong), bukan 12/4/5 slot kosong.
 Halaman hanya menampilkan agregat; tidak ada data atau jawaban anak.
 """
 from __future__ import annotations
 
-from typing import Sequence, Tuple
+from typing import Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlencode
 
 import admin_kurikulum_cetakan_ai_pages as ui_ai
-import kurikulum_kelas as kk
-import kurikulum_kelas_hitung as hitung
+import admin_kurikulum_cp_pages as cp_ui
+import admin_kurikulum_pages as peta_ui
 from admin_komponen import e
 from admin_kurikulum_tab import TAB_KURIKULUM, tab_kurikulum
+import kurikulum_kelas as kk
+import kurikulum_kelas_hitung as hitung
 from template_labels import nama_tipe_soal
 
 RUTE = "/admin/kurikulum"
 RUTE_BUAT = "/admin/kurikulum/buat"
 RUTE_CETAKAN = "/admin/kurikulum/cetakan"
 TANPA_DATA = "–"
-# Lima kolom agar Status dan tombol Buat soal tetap terlihat di layar 1280 px tanpa gulir samping.
-KOLOM = ("No", "Materi dan sub-materi", "Soal Jagomat", "Jumlah soal", "Status")
+# Satu-satunya kurikulum yang ada di `kurikulum_katalog` saat ini (sumbu kurikulum, T6).
+KURIKULUM_ADA = ("Merdeka",)
+# Enam kolom: aksi pindah ke kolom sendiri, dan di HP tabel menjadi kartu (`admin-tabel-kartu`).
+KOLOM = ("No", "Materi dan sub-materi", "Soal Jagomat", "Jumlah soal", "Status", "Aksi")
 KETERANGAN_KOLOM = (
     ("Materi dan sub-materi", "Judul bab di buku siswa kelas itu, lalu pokok bahasan di dalamnya."),
     ("Soal Jagomat", "Jenis soal Jagomat yang melatih bab itu; baris \"Cetakan\" = cetakan berpola aktif buatan admin."),
@@ -28,17 +35,27 @@ KETERANGAN_KOLOM = (
     ("Jumlah soal: variasi", "Perkiraan banyaknya soal berbeda yang bisa dibuat: angka tanpa tanda itu tepat, \"±\" perkiraan "
                 "dari %d contoh, \"banyak\" berarti lebih dari itu." % hitung.JUMLAH_SAMPEL),
     ("Jumlah soal: dipakai", "Berapa soal bab ini yang pernah dibuat untuk latihan di aplikasi (jumlahnya saja)."),
-    ("Status", "Sudah ada soal, perlu disempurnakan (soal ada tetapi belum pas), atau belum ada soal. "
-               "Tautan Buat soal membuat contoh soal dari bab itu, hanya untuk dilihat; Kelola cetakan membuka cetakan berpola bab itu."),
+    ("Status", "Sudah ada soal, perlu disempurnakan (soal ada tetapi belum pas), atau belum ada soal."),
+    ("Aksi", "Pemetaan CP membuka form butir CP grup soal bab ini; Pratinjau soal membuat contoh soal dari bab itu, "
+             "hanya untuk dilihat; Cetakan membuka cetakan berpola bab itu."),
 )
 CATATAN_TUTUP = (
     "Jenis soal bertanda \"belum dinyalakan\" sudah ada di kode tetapi sakelar rilisnya masih mati di server ini, "
     "jadi belum dihitung dalam variasi dan belum bisa dibuatkan contoh."
 )
+TokenCP = Mapping[Tuple[str, str], Tuple[str, str]]
 
 
 def url_buat(kelas: int, bab: int) -> str:
     return "%s?%s" % (RUTE_BUAT, urlencode({"kelas": kelas, "bab": bab}))
+
+
+def url_cetakan(kelas: int, bab: int) -> str:
+    return "%s?%s" % (RUTE_CETAKAN, urlencode({"kelas": kelas, "bab": bab}))
+
+
+def url_kelas(kelas: int) -> str:
+    return "%s?%s" % (RUTE, urlencode({"kelas": kelas}))
 
 
 def _nama_pelatih(p: hitung.PelatihKelas) -> str:
@@ -50,10 +67,6 @@ def _nama_pelatih(p: hitung.PelatihKelas) -> str:
     if p.kecocokan == "sebagian":
         isi += ' <span class="admin-meta">(sebagian)</span>'
     return isi
-
-
-def url_cetakan(kelas: int, bab: int) -> str:
-    return "%s?%s" % (RUTE_CETAKAN, urlencode({"kelas": kelas, "bab": bab}))
 
 
 def _sel_soal(b: hitung.RingkasanBab) -> str:
@@ -78,26 +91,65 @@ def _sel_variasi(b: hitung.RingkasanBab) -> str:
     return isi
 
 
-def _sel_aksi(kelas: int, b: hitung.RingkasanBab, draf_ai: bool) -> str:
-    kelola = '<br><a href="%s">Kelola cetakan</a>' % e(url_cetakan(kelas, b.nomor))
+def _pemetaan_cp(b: hitung.RingkasanBab, per_grup: Mapping[Tuple[str, str], object],
+                 token_cp: Optional[TokenCP]) -> str:
+    """`<details>` per baris berisi form CP yang ADA untuk tiap grup soal yang melatih bab ini."""
+    if not b.pelatih:
+        return '<p class="admin-meta">Belum ada grup soal untuk dipetakan.</p>'
+    bagian = []
+    for p in b.pelatih:
+        kunci = (p.topik_id, p.kode)
+        item = per_grup.get(kunci)
+        if item is None:
+            continue
+        if token_cp is None or kunci not in token_cp:
+            isi = '<p class="admin-meta">%s</p>' % e(cp_ui.COPY_TANPA_SESI)
+        else:
+            isi = cp_ui._form_ubah(item, token_cp[kunci])
+        bagian.append(
+            '<li><p class="kurikulum-kepala">%s · %s <code>%s</code></p>%s'
+            '<p class="admin-meta"><a href="%s">Riwayat &amp; kembalikan</a></p></li>' % (
+                e(p.nama_topik), e(p.nama_grup), e(p.kode), isi,
+                e(peta_ui.url_ubah(p.topik_id, p.kode))))
+    if not bagian:
+        return '<p class="admin-meta">Grup bab ini belum ada di katalog CP.</p>'
+    return (
+        '<details class="kur-cp"><summary>Pemetaan CP <span class="admin-meta">%d grup</span></summary>'
+        '<ul class="kurikulum-daftar" aria-label="Butir CP grup bab ini">%s</ul></details>'
+    ) % (len(bagian), "".join(bagian))
+
+
+def _sel_aksi(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mapping[Tuple[str, str], object],
+              token_cp: Optional[TokenCP]) -> str:
+    aksi = []
+    if b.jenis - len(b.variasi.tertutup) > 0:
+        aksi.append('<a class="admin-tautan admin-tautan-kecil" href="%s">Pratinjau soal</a>'
+                    % e(url_buat(kelas, b.nomor)))
     if draf_ai and b.status in (hitung.STATUS_BELUM, hitung.STATUS_SEBAGIAN):
         # Tautan GET ke halaman cetakan bab itu; tombol POST (dengan sandi ulang) hanya ada di sana.
-        kelola = '<br><a href="%s">%s</a>' % (e(url_cetakan(kelas, b.nomor)), e(ui_ai.LABEL_TAUTAN_TABEL)) + kelola
-    if b.jenis - len(b.variasi.tertutup) <= 0:
-        return kelola
-    return '<br><a href="%s">Buat soal</a>' % e(url_buat(kelas, b.nomor)) + kelola
+        aksi.append('<a class="admin-tautan admin-tautan-kecil" href="%s">%s</a>'
+                    % (e(url_cetakan(kelas, b.nomor)), e(ui_ai.LABEL_TAUTAN_TABEL)))
+    aksi.append('<a class="admin-tautan admin-tautan-kecil" href="%s">Cetakan</a>'
+                % e(url_cetakan(kelas, b.nomor)))
+    return (_pemetaan_cp(b, per_grup, token_cp)
+            + '<div class="admin-aksi-baca">%s</div>' % "".join(aksi))
 
 
-def _baris(kelas: int, b: hitung.RingkasanBab, draf_ai: bool) -> str:
+def _baris(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mapping[Tuple[str, str], object],
+           token_cp: Optional[TokenCP]) -> str:
     sub = "<br>".join("• " + e(x) for x in b.sub_materi)
     pakai = TANPA_DATA if b.terpakai is None else str(b.terpakai)
     jumlah = "Jenis: %d<br>Variasi: %s<br>Dipakai: %s" % (b.jenis, _sel_variasi(b), e(pakai))
     return (
-        "<tr><td>%d</td><td><strong>%s</strong><br>%s</td><td>%s</td><td>%s</td><td><strong>%s</strong>%s</td></tr>"
-    ) % (b.nomor, e(b.judul), sub, _sel_soal(b), jumlah, e(hitung.LABEL_STATUS[b.status]), _sel_aksi(kelas, b, draf_ai))
+        '<tr><td data-l="No">%d</td><td data-l="Materi dan sub-materi"><strong>%s</strong><br>%s</td>'
+        '<td data-l="Soal Jagomat">%s</td><td data-l="Jumlah soal">%s</td>'
+        '<td data-l="Status"><strong>%s</strong></td><td data-l="Aksi">%s</td></tr>'
+    ) % (b.nomor, e(b.judul), sub, _sel_soal(b), jumlah, e(hitung.LABEL_STATUS[b.status]),
+         _sel_aksi(kelas, b, draf_ai, per_grup, token_cp))
 
 
-def _kartu_kelas(kelas: int, bab: Sequence[hitung.RingkasanBab], draf_ai: bool) -> str:
+def _kartu_kelas(kelas: int, bab: Sequence[hitung.RingkasanBab], draf_ai: bool,
+                 per_grup: Mapping[Tuple[str, str], object], token_cp: Optional[TokenCP]) -> str:
     st = [b.status for b in bab]
     kepala = "".join('<th scope="col">%s</th>' % e(k) for k in KOLOM)
     return (
@@ -105,24 +157,51 @@ def _kartu_kelas(kelas: int, bab: Sequence[hitung.RingkasanBab], draf_ai: bool) 
         '<h2 id="kelas-%d">Kelas %d</h2><span class="admin-meta">%d bab · %d sudah ada soal · '
         '%d perlu disempurnakan · %d belum ada soal</span></div>'
         '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-labelledby="kelas-%d">'
-        '<table class="admin-tabel kur-tabel"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></section>'
+        '<table class="admin-tabel kur-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+        '</div></section>'
     ) % (kelas, kelas, kelas, len(st), st.count(hitung.STATUS_ADA), st.count(hitung.STATUS_SEBAGIAN),
-         st.count(hitung.STATUS_BELUM), kelas, kepala, "".join(_baris(kelas, b, draf_ai) for b in bab))
+         st.count(hitung.STATUS_BELUM), kelas, kepala,
+         "".join(_baris(kelas, b, draf_ai, per_grup, token_cp) for b in bab))
 
 
-def _kepala(semua: Sequence[hitung.RingkasanBab], pemakaian_terbaca: bool) -> str:
+def _tab_kelas(kelas_aktif: int) -> str:
+    """Tab Kelas 1–6 sebagai tautan GET biasa; kelas aktif ditandai `aria-current`."""
+    return '<div class="admin-chip-baris" role="tablist" aria-label="Kelas Kurikulum Merdeka">%s</div>' % "".join(
+        '<a class="admin-chip" role="tab" href="%s" aria-selected="%s"%s>Kelas %d</a>' % (
+            e(url_kelas(k.kelas)), "true" if k.kelas == kelas_aktif else "false",
+            ' aria-current="true"' if k.kelas == kelas_aktif else "", k.kelas)
+        for k in kk.KELAS)
+
+
+def _chip_kurikulum() -> str:
+    chip = "".join(
+        '<span class="admin-chip" aria-current="true">%s</span>' % e(nama) for nama in KURIKULUM_ADA)
+    return '<div class="admin-chip-baris"><span class="admin-meta">Kurikulum</span>%s</div>' % chip
+
+
+def _angka(judul: str, angka: str, catatan: str) -> str:
+    return ('<div class="admin-stat"><h2>%s</h2><div><strong>%s</strong><span>%s</span></div></div>'
+            % (e(judul), e(angka), e(catatan)))
+
+
+def _kepala(semua: Sequence[hitung.RingkasanBab], pemakaian_terbaca: bool, cetakan_aktif: int) -> str:
     st = [b.status for b in semua]
-    ringkas = "Total %d bab · %d sudah ada soal · %d perlu disempurnakan · %d belum ada soal." % (
-        len(st), st.count(hitung.STATUS_ADA), st.count(hitung.STATUS_SEBAGIAN), st.count(hitung.STATUS_BELUM))
+    ada = st.count(hitung.STATUS_ADA)
+    kartu = (
+        '<div class="admin-ringkas">%s%s%s</div>' % (
+            _angka("Bab Kurikulum Merdeka", str(len(st)), "kelas 1–6"),
+            _angka("Sudah ada soal", str(ada), "%d perlu disempurnakan" % st.count(hitung.STATUS_SEBAGIAN)),
+            _angka("Cetakan aktif", str(cetakan_aktif), "dipakai tabel dan Pratinjau soal"))
+    )
     keterangan = "".join("<dt>%s</dt><dd>%s</dd>" % (e(k), e(v)) for k, v in KETERANGAN_KOLOM)
     catatan = "" if pemakaian_terbaca else (
         '<p class="admin-meta">Data pemakaian belum bisa dibaca saat ini, jadi kolom "Sudah dipakai" kosong (%s).</p>'
         % TANPA_DATA)
     tutup = any(b.variasi.tertutup for b in semua)
     return (
-        '<section class="admin-kartu"><h2>Kurikulum Merdeka per kelas</h2><p class="admin-meta">Sumber bab: %s. %s</p>'
-        '%s%s<details><summary>Arti tiap kolom</summary><dl class="admin-rincian">%s</dl></details></section>'
-    ) % (e(kk.SUMBER_BAB), e(ringkas), catatan,
+        '<section class="admin-kartu"><h2>Kurikulum Merdeka per kelas</h2><p class="admin-meta">Sumber bab: %s.</p>'
+        '%s%s%s<details><summary>Arti tiap kolom</summary><dl class="admin-rincian">%s</dl></details></section>'
+    ) % (e(kk.SUMBER_BAB), kartu, catatan,
          '<p class="admin-meta">%s</p>' % e(CATATAN_TUTUP) if tutup else "", keterangan)
 
 
@@ -138,13 +217,19 @@ def _pengayaan() -> str:
 
 
 def halaman(per_kelas: Sequence[Tuple[int, Sequence[hitung.RingkasanBab]]], pemakaian_terbaca: bool,
-            draf_ai: bool = False) -> str:
+            draf_ai: bool = False, *, kelas_aktif: int = 1, cp: Sequence[object] = (),
+            token_cp: Optional[TokenCP] = None, cetakan_aktif: int = 0) -> str:
     """Isi halaman; `per_kelas` = ((kelas, ringkasan bab), ...) urut kelas.
 
-    `draf_ai` (diputuskan pemanggil sekali per render: kunci ada dan kuota tersisa) menambah tautan "Buatkan
-    draf cetakan" di bab berstatus belum/sebagian."""
+    `kelas_aktif` menentukan satu-satunya kartu kelas yang dirender. `cp` = ItemCP efektif per grup
+    (dari `kurikulum_override.daftar_cp()`), `token_cp` = token form CP per grup (None = baca-saja).
+    `cetakan_aktif` = jumlah cetakan berstatus aktif (dari `cetakan_store.daftar`).
+    `draf_ai` (diputuskan pemanggil sekali per render) menambah tautan "Buatkan draf cetakan"."""
     semua = [b for _k, bab in per_kelas for b in bab]
+    per_grup = {(i.topik_id, i.grup_kode): i for i in cp}
+    bab_aktif = next((bab for k, bab in per_kelas if k == kelas_aktif), ())
     return (
-        tab_kurikulum(TAB_KURIKULUM) + _kepala(semua, pemakaian_terbaca)
-        + "".join(_kartu_kelas(k, bab, draf_ai) for k, bab in per_kelas) + _pengayaan()
+        tab_kurikulum(TAB_KURIKULUM) + _kepala(semua, pemakaian_terbaca, cetakan_aktif)
+        + _chip_kurikulum() + _tab_kelas(kelas_aktif)
+        + _kartu_kelas(kelas_aktif, bab_aktif, draf_ai, per_grup, token_cp) + _pengayaan()
     )

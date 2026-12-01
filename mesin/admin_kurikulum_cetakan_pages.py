@@ -131,15 +131,47 @@ def _baris_variabel(no: int, nilai: Dict[str, str]) -> str:
     return "<li>%s</li>" % kolom
 
 
+def _baris_variabel_hidden(no: int) -> str:
+    return "".join('<input type="hidden" name="var_%d_%s" value="">' % (no, b)
+                   for b in ("nama", "min", "max"))
+
+
+def _syarat_hidden(no: int) -> str:
+    return '<input type="hidden" name="syarat_%d" value="">' % no
+
+
+def _maks_variabel(nilai: Dict[str, str]) -> int:
+    """Indeks variabel terakhir yang terisi (0 bila kosong): dasar render N+1."""
+    terpakai = [no for no in range(1, form.BANYAK_VARIABEL + 1)
+                if any(nilai["var_%d_%s" % (no, b)].strip() for b in ("nama", "min", "max"))]
+    return max(terpakai) if terpakai else 0
+
+
+def _maks_syarat(nilai: Dict[str, str]) -> int:
+    terpakai = [no for no in range(1, form.BANYAK_SYARAT + 1) if nilai["syarat_%d" % no].strip()]
+    return max(terpakai) if terpakai else 0
+
+
 def _bidang_isi(nilai: Dict[str, str]) -> str:
-    variabel = "".join(_baris_variabel(no, nilai) for no in range(1, form.BANYAK_VARIABEL + 1))
+    maks_var = _maks_variabel(nilai)
+    tampil_var = min(maks_var + 1, form.BANYAK_VARIABEL)
+    variabel = "".join(_baris_variabel(no, nilai) for no in range(1, tampil_var + 1))
+    if maks_var < form.BANYAK_VARIABEL:
+        variabel += '<li><p class="admin-meta">+ Tambah variabel</p></li>'
+    variabel_hidden = "".join(_baris_variabel_hidden(no)
+                              for no in range(tampil_var + 1, form.BANYAK_VARIABEL + 1))
+    maks_syarat = _maks_syarat(nilai)
+    tampil_syarat = min(maks_syarat + 1, form.BANYAK_SYARAT)
     syarat = "".join("<li>%s</li>" % _teks("syarat_%d" % no, "Syarat %d" % no, nilai, wajib=False)
-                     for no in range(1, form.BANYAK_SYARAT + 1))
+                     for no in range(1, tampil_syarat + 1))
+    if maks_syarat < form.BANYAK_SYARAT:
+        syarat += '<li><p class="admin-meta">+ Tambah syarat</p></li>'
+    syarat_hidden = "".join(_syarat_hidden(no) for no in range(tampil_syarat + 1, form.BANYAK_SYARAT + 1))
     return (
         _teks("judul", "Judul", nilai) + _area("teks", "Teks soal", nilai) + _pilih_nama(nilai)
-        + '<ul class="kurikulum-daftar" aria-label="Variabel">%s</ul>' % variabel
+        + '<ul class="kurikulum-daftar" aria-label="Variabel">%s</ul>%s' % (variabel, variabel_hidden)
         + _teks("kunci", "Rumus kunci jawaban", nilai)
-        + '<ul class="kurikulum-daftar" aria-label="Syarat">%s</ul>' % syarat
+        + '<ul class="kurikulum-daftar" aria-label="Syarat">%s</ul>%s' % (syarat, syarat_hidden)
         + _area("pembahasan", "Pembahasan (boleh kosong)", nilai, wajib=False))
 
 
@@ -195,7 +227,8 @@ def halaman_daftar(kelas: int, bab: kk.Bab, items: Sequence[store.ItemCetakan], 
     daftar = ('<ul class="kurikulum-daftar" aria-label="Cetakan bab ini">%s</ul>' % "".join(
         _baris_daftar(i) for i in items)) if items else '<p class="admin-meta">Belum ada cetakan untuk bab ini.</p>'
     return (
-        tab_kurikulum(TAB_KURIKULUM) + _balik("Kembali ke Kurikulum Merdeka", RUTE_KURIKULUM) + atas
+        tab_kurikulum(TAB_KURIKULUM)
+        + '<p class="admin-jejak"><a href="%s">Kurikulum</a> \u203a Cetakan</p>' % e(RUTE_KURIKULUM) + atas
         + '<section class="admin-kartu">%s<p><a class="admin-tombol" href="%s">Buat cetakan baru</a></p></section>'
         % (_kepala_bab(kelas, bab), e(url_baru(kelas, bab.nomor))) + ai
         + '<section class="admin-kartu"><h2>Cetakan bab ini</h2>%s</section>' % daftar)

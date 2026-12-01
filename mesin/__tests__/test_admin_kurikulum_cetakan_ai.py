@@ -551,12 +551,17 @@ def _bab_belum_atau_sebagian() -> int:
 
 
 def test_tabel_menautkan_draf_ai_hanya_di_bab_belum_atau_sebagian(tertutup, admin, bab_sebagian_simulasi):
-    isi = minta_admin(tertutup, "/admin/kurikulum", admin)[1]
+    # F11: satu kelas per tab, jadi tiap kelas diminta sendiri dan jumlahnya dibandingkan per kelas.
     jumlah = _bab_belum_atau_sebagian()
     assert 0 < jumlah < sum(len(k.bab) for k in kk.KELAS)
-    assert isi.count(">%s</a>" % ui_ai.LABEL_TAUTAN_TABEL) == jumlah
-    assert isi.count(">Kelola cetakan</a>") == sum(len(k.bab) for k in kk.KELAS)  # tautan lama tetap
-    assert 'href="/admin/kurikulum/cetakan?kelas=2&amp;bab=3">%s</a>' % ui_ai.LABEL_TAUTAN_TABEL in isi
+    for k in kk.KELAS:
+        isi = minta_admin(tertutup, "/admin/kurikulum?kelas=%d" % k.kelas, admin)[1]
+        per_kelas = sum(1 for b in hitung.ringkasan_kelas(k, None)
+                        if b.status in (hitung.STATUS_BELUM, hitung.STATUS_SEBAGIAN))
+        assert isi.count(">%s</a>" % ui_ai.LABEL_TAUTAN_TABEL) == per_kelas, k.kelas
+        assert isi.count(">Cetakan</a>") == len(k.bab)  # satu aksi Cetakan per baris
+    isi2 = minta_admin(tertutup, "/admin/kurikulum?kelas=2", admin)[1]
+    assert 'href="/admin/kurikulum/cetakan?kelas=2&amp;bab=3">%s</a>' % ui_ai.LABEL_TAUTAN_TABEL in isi2
 
 
 def test_tabel_memanggil_db_kuota_sekali_per_render(tertutup, admin, monkeypatch):

@@ -72,9 +72,15 @@ def _baris(isi: str, kelas: int, bab: int) -> list:
 
 
 def _tabel(server, cookie, kelas, bab) -> list:
-    kode, isi, _t = minta_admin(server, RUTE_TABEL, cookie)
+    kode, isi, _t = minta_admin(server, "%s?kelas=%d" % (RUTE_TABEL, kelas), cookie)
     assert kode == 200
     return _baris(isi, kelas, bab)
+
+
+def _isi_tabel(server, cookie, kelas: int = 1) -> str:
+    kode, isi, _t = minta_admin(server, "%s?kelas=%d" % (RUTE_TABEL, kelas), cookie)
+    assert kode == 200
+    return isi
 
 
 def _buat_soal(server, cookie, bab=BAB_BELUM, jumlah=10, seed=7):
@@ -88,12 +94,14 @@ def _aktif(judul=JUDUL_PENANDA, bab=BAB_BELUM, **kw):
 # --- tabel ----------------------------------------------------------------------------------
 
 def test_tabel_tanpa_cetakan_tidak_berubah_dan_semua_bab_punya_tautan_kelola(tertutup, admin):
-    isi = minta_admin(tertutup, RUTE_TABEL, admin)[1]
+    isi = _isi_tabel(tertutup, admin, BAB_BELUM[0])
     assert "Cetakan:" not in isi.split('<section class="admin-kartu admin-kartu-tabel"', 1)[1]
-    assert len(re.findall(r'href="%s\?kelas=\d&amp;bab=\d"' % ui.RUTE, isi)) == 40  # 40 bab
+    # Tab kelas: satu kelas per halaman, jadi tautan Cetakan sebanyak bab kelas itu (bukan 40).
+    kelas_bab = kk.KELAS[BAB_BELUM[0] - 1].bab
+    assert len(re.findall(r'href="%s\?kelas=\d&amp;bab=\d"' % ui.RUTE, isi)) == len(kelas_bab)
     sel = _baris(isi, *BAB_BELUM)
-    assert "Belum ada soal" in sel[4] and "Jenis: 0" in sel[3] and "Buat soal" not in sel[4]
-    assert 'href="%s?kelas=2&amp;bab=3"' % ui.RUTE in sel[4]
+    assert "Belum ada soal" in sel[4] and "Jenis: 0" in sel[3] and "Pratinjau soal" not in sel[5]
+    assert 'href="%s?kelas=2&amp;bab=3"' % ui.RUTE in sel[5]
 
 
 def test_cetakan_aktif_menjadikan_bab_belum_menjadi_sebagian_dengan_jenis_variasi_dan_tautan(tertutup, admin):
@@ -102,7 +110,7 @@ def test_cetakan_aktif_menjadikan_bab_belum_menjadi_sebagian_dengan_jenis_varias
     assert "Perlu disempurnakan" in sel[4] and "Belum ada soal" not in sel[4]
     assert "Cetakan: %s" % JUDUL_PENANDA in sel[2]
     assert "Jenis: 1" in sel[3] and "Variasi: banyak" in sel[3] and "Dipakai: 0" in sel[3]
-    assert "Buat soal" in sel[4] and "Kelola cetakan" in sel[4]
+    assert "Pratinjau soal" in sel[5] and "Cetakan" in sel[5]
 
 
 def test_bab_yang_sudah_ada_soal_kode_tetap_ada_dan_jenis_bertambah(tertutup, admin):
@@ -131,7 +139,7 @@ def test_draf_dan_nonaktif_tidak_pernah_tampil_di_tabel_dan_buat_soal(tertutup, 
     buat_langsung(bab=BAB_BELUM, judul="Judul draf rahasia aaa")
     item = aktifkan_langsung(buat_langsung(bab=BAB_BELUM, judul="Judul nonaktif bbb"))
     store.nonaktifkan(item.id, actor_id="a", revisi_diharapkan=item.revisi)
-    isi = minta_admin(tertutup, RUTE_TABEL, admin)[1]
+    isi = _isi_tabel(tertutup, admin, BAB_BELUM[0])
     assert "Judul draf rahasia aaa" not in isi and "Judul nonaktif bbb" not in isi
     sel = _baris(isi, *BAB_BELUM)
     assert "Belum ada soal" in sel[4] and "Jenis: 0" in sel[3]
@@ -228,7 +236,7 @@ def test_buat_soal_tetap_get_dan_tidak_menulis_db_cetakan(tertutup, admin):
 def test_db_cetakan_rusak_tabel_dan_buat_soal_tetap_200_dengan_soal_kode_saja(tertutup, admin, isi_berkas):
     store._path_db(None).write_bytes(isi_berkas)
     store.bersihkan_cache()
-    kode, isi, _t = minta_admin(tertutup, RUTE_TABEL, admin)
+    kode, isi, _t = minta_admin(tertutup, "%s?kelas=%d" % (RUTE_TABEL, BAB_ADA[0]), admin)
     assert kode == 200 and "Cetakan:" not in isi.split('<section class="admin-kartu admin-kartu-tabel"', 1)[1]
     sel = _baris(isi, *BAB_ADA)
     assert "Sudah ada soal" in sel[4]
@@ -257,7 +265,7 @@ def test_karakter_html_di_isi_cetakan_ter_escape_di_semua_permukaan(tertutup, ad
     halaman = {
         "daftar": minta_admin(tertutup, "%s?kelas=2&bab=3" % ui.RUTE, admin)[1],
         "periksa": minta_admin(tertutup, "%s?id=%d" % (ui.RUTE_PERIKSA, item.id), admin)[1],
-        "tabel": minta_admin(tertutup, RUTE_TABEL, admin)[1],
+        "tabel": minta_admin(tertutup, "%s?kelas=%d" % (RUTE_TABEL, BAB_BELUM[0]), admin)[1],
         "buat": _buat_soal(tertutup, admin)[1],
     }
     for nama, isi in halaman.items():
