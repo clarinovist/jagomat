@@ -52,12 +52,15 @@ def test_query_apa_pun_404(server):
     assert _minta(server, RUTE + "?x=1", cookie=token)[0] == 404
 
 
-def test_cek_topik_memuat_bar_tab_dengan_topik_cek_aktif(server):
+def test_cek_topik_tanpa_bar_tab_dan_menautkan_kurikulum(server):
+    """F10: tab kurikulum lama dipindah dari Topik Cek ke Kurikulum; halaman ini hanya menautkan."""
     token = _login(server, "Admin-C", SANDI_ADMIN)
     isi = _minta(server, "/admin/cek-topik", cookie=token)[1]
-    assert '<a class="admin-tab" href="/admin/cek-topik" aria-current="page">Topik cek</a>' in isi
-    assert '<a class="admin-tab" href="%s">Kurikulum Merdeka</a>' % RUTE_UTAMA in isi
-    assert '<a class="admin-tab" href="%s">Detail CP</a>' % RUTE in isi
+    assert 'class="admin-tab-baris"' not in isi
+    assert '<a class="admin-tautan admin-tautan-kecil" href="%s">Buka Kurikulum</a>' % RUTE_UTAMA in isi
+    menu = POLA_NAV.search(isi).group(1)
+    assert '<a href="/admin/cek-topik" aria-current="page">' in menu
+    assert '<a href="%s" aria-current="page">' % RUTE_UTAMA not in menu
 
 
 def test_menu_menyorot_butir_kurikulum(server):

@@ -383,16 +383,16 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .kur-soal svg {{ max-width: 100%; height: auto; }}
 .kur-kunci {{ margin: {T.SP_3} 0 0; }}
 .kur-aksi-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; align-items: center; margin: {T.SP_3} 0; }}
-.admin-lembaga-anggota {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; margin: 0; padding: {T.SP_4} {T.SP_5} 0; }}
-.admin-lembaga-anggota .admin-badge {{ margin: 0; }}
-.admin-lembaga-kelola {{ margin: {T.SP_4} {T.SP_5} {T.SP_5}; }}
-.admin-lembaga-kelola > .admin-bagian {{ margin-top: {T.SP_4}; }}
-.admin-lembaga-bahaya {{ margin: {T.SP_5} 0 0; padding: 0 {T.SP_4} {T.SP_4}; border: 1px solid {T.ADMIN_BAHAYA_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_BAHAYA_LATAR}; }}
-.admin-lembaga-bahaya > summary {{ color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-lembaga-lepas {{ padding-bottom: {T.SP_4}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
-.admin-lembaga-nama {{ flex: 1 1 10rem; align-self: center; font-weight: 600; overflow-wrap: anywhere; }}
-.admin-lembaga-buat > summary {{ padding: 0; }}
-.admin-lembaga-buat[open] > summary {{ margin-bottom: {T.SP_4}; }}
+.admin-tombol-kecil {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; }}
+.admin-pihak {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_3} 0; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
+.admin-pihak:last-child {{ border-bottom: 0; padding-bottom: 0; }}
+.admin-pihak-peran {{ flex: none; min-width: 6rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.admin-pihak-isi {{ flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: 2px; }}
+.admin-lembaga .admin-bagian, .admin-profil .admin-bagian {{ margin: 0; padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}
+.admin-lembaga > .admin-bagian:last-child, .admin-profil > .admin-bagian:last-child {{ padding-bottom: {T.SP_5}; }}
+.admin-lembaga-buat > summary, .admin-profil-baru > summary {{ display: flex; align-items: center; min-height: {T.TINGGI_KONTROL}; padding: 0; cursor: pointer; font-weight: 600; color: {T.ADMIN_AKSEN}; }}
+.admin-lembaga-buat[open] > summary, .admin-profil-baru[open] > summary {{ margin-bottom: {T.SP_4}; }}
 .admin-ringkas {{ display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12.5rem),1fr)); gap: {T.SP_3}; margin-bottom: {T.SP_4}; }}
 .admin-ringkas-kartu {{ display: flex; flex-direction: column; gap: 2px; padding: {T.SP_4} {T.SP_5}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; }}
 .admin-ringkas-kartu strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.1; }}
@@ -433,6 +433,11 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-topik-kepala h3 {{ margin: 0; }}
 .admin-topik-daftar {{ list-style: none; margin: 0 0 {T.SP_3}; padding: 0; }}
 .admin-topik-item {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_2} 0; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
+.admin-topik-baris {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2} {T.SP_4}; width: 100%; }}
+.admin-topik-nama {{ display: flex; flex-direction: column; gap: 2px; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }}
+.admin-topik-baris .admin-aksi-ubah {{ margin: 0; flex: 0 1 auto; }}
+.admin-topik-label {{ flex: 1 1 100%; margin: {T.SP_3} 0 0; }}
+.admin-topik-label .admin-form-bagian {{ margin-top: {T.SP_3}; padding-top: {T.SP_4}; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-form-cari, .admin-filtre-periode {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; align-items: end; }}
 .admin-form-cari > label {{ flex: 1 1 160px; }}
 .admin-form-cari > label:first-of-type {{ flex-basis: 260px; }}

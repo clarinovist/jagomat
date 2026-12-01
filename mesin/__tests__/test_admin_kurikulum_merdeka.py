@@ -196,10 +196,17 @@ def test_tab_aktif_benar_di_semua_halaman(server):
     admin = _admin(server)
     for jalur, nama in ((RUTE, "Kurikulum Merdeka"), (RUTE_DETAIL, "Detail CP"),
                         (RUTE_BUAT + "?kelas=3&bab=1", "Kurikulum Merdeka"),
-                        ("/admin/cek-topik", "Topik cek"), (RUTE_EDIT_CP, "Detail CP")):
+                        (RUTE_EDIT_CP, "Detail CP")):
         isi = _minta(server, jalur, cookie=admin)[1]
         assert _tab_aktif(isi) == [nama], jalur
         assert isi.count('class="admin-tab"') == 3
+
+
+def test_cek_topik_tidak_lagi_memakai_bar_tab(server):
+    """F10: Topik Cek Kemampuan keluar dari tab Kurikulum; hanya tautan ke Kurikulum."""
+    isi = _minta(server, "/admin/cek-topik", cookie=_admin(server))[1]
+    assert _tab_aktif(isi) == [] and isi.count('class="admin-tab"') == 0
+    assert 'href="/admin/kurikulum"' in isi
 
 
 def test_detail_cp_memuat_isi_lama_dan_tautan_ubah(server):

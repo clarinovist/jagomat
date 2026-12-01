@@ -157,20 +157,23 @@ def test_setiap_form_tulis_membawa_csrf_tinjauan_dan_sandi(siap):
         assert 'type="password" name="reauth"' in blok and "required" in blok
 
 
-def test_kartu_ringkas_dengan_panel_kelola_tertutup_dan_satu_select_guru(siap):
+def test_kartu_ringkas_satu_baris_anggota_dan_zona_bahaya_terpisah(siap):
     isi = _halaman(siap)
     kartu = [k for k in isi.split('<section class="admin-kartu admin-lembaga">')[1:]]
     assert len(kartu) == 2
     satu = next(k for k in kartu if "Les Satu" in k)
-    assert "Pemilik les: pemilik-x · 1 guru" in satu
-    assert '<li class="admin-badge">guru-x1</li>' in satu
-    # Panel kelola dan zona bahaya tertutup bawaan (tanpa atribut open).
-    assert '<details class="admin-lembaga-kelola">' in satu
-    assert '<details class="admin-lembaga-bahaya">' in satu
-    assert " open" not in satu.split("<summary>Kelola</summary>")[0].rsplit("<details", 1)[-1]
+    assert '<span class="admin-meta">2 guru · 0 anak</span>' in satu
+    assert '<strong>pemilik-x</strong>' in satu  # baris koordinator
+    assert '<strong>guru-x1</strong>' in satu  # baris anggota
+    # Lepas per baris di balik <details>, tertutup bawaan (tanpa atribut open).
+    assert '<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">Lepas…</summary>' in satu
+    assert " open" not in satu
     # Satu select guru (Tambah) per kartu; Lepas memakai input tersembunyi, bukan select.
     assert satu.count('<select name="guru"') == 1
-    assert 'name="konfirmasi_nama"' in satu
+    # Bubarkan ada di kotak zona bahaya terpisah, bukan di dalam kartu lembaga.
+    zona = isi.split('<section class="admin-kartu admin-zona-bahaya" aria-label="Bubarkan Les Satu">')[1]
+    assert zona.startswith("<h2>Bubarkan Les Satu</h2>")
+    assert 'action="/admin/lembaga/bubarkan"' in zona and 'name="konfirmasi_nama"' in zona
 
 
 def test_nav_admin_lembaga_ada_di_semua_halaman_admin(data):
