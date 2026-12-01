@@ -12,6 +12,16 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: pagar aksen terang lunas (kontras bintang, nomor jalur, sorot, label amber) — LIVE 1 Desember 2026 (23d5fe9b)
+
+**Deploy:** controlled `deploy-v2` memasang **23d5fe9b** (`23d5fe9b3ae4c2923fbcd4678cae2c2bdf5fa952`, digest `sha256:5e2e9db1…f7c3`) dengan recovery tetap **c576780f** (digest build ulang `sha256:ad3535c0…8b46`), menggantikan 2f5cda7e. Isi: satu commit CSS (kontras): bintang riwayat tugas anak amber tua, nomor jalur selesai halaman orang tua teal tua, sorot amber di kartu putih Latihan Harian orang tua amber tua tebal (sebelumnya amber terang di atas putih), sorot hero teal tua sebagai teks besar tebal, dan pendaftaran amber-di-atas-navy di `design_roles`. Image-swap tanpa migrasi: kontrak `a4343fe8…` tetap, deployer tetap, FLAGS kosong, `visual.conf` tidak disentuh.
+
+**CI:** push 46557504014 dan dispatch 46557592222 hijau (`compatible`/`pair_verified` true). Kit `docs/plan/deploy-aksen-20261201` (turunan `deploy-ketersediaan-20261201`): approval 2f5cda7e diarsipkan ke `approval-consumed-2f5cda7e.json` sebelum `prepare` (`PERSIAPAN_OK`). Hold ±3 menit; backup dan hash cocok, rehearsal C-B-C lulus, `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, galat nol, `config_restored`, `history_hash_preserved`, `visual_conf_tidak_berubah`). Smoke publik lewat curl dari server ke https://jagomat.id: / 200, /akun 401, /murid/ 303, /pembayaran 303, /guru 401, /guru/murid 401, /guru/jadwal-tetap 401, /cek-kemampuan 200. Pagar `test_aksen_terang_bukan_teks_kecuali_tercatat` hijau; 1910 tes terarah lulus; tiga tes gagal sudah gagal di 2f5cda7e (F6c, dan dua tes hash byte-identik v2/v3 yang basi sejak kalimat "Ulangi cek kemampuan" ditambah).
+
+**Rollback:** recovery c576780f membuka DB yang sama; tanpa perubahan skema atau data. Approval rilis ini (23d5fe9b) ada di `/opt/osn/rollout-approval.json`; arsipkan ke `approval-consumed-23d5fe9b.json` sebelum `prepare` berikutnya.
+
 ## Rilis: Ketersediaan guru 09.00-20.00 + daftar Murid berupa kartu — LIVE 1 Desember 2026 (2f5cda7e)
 
 **Deploy:** controlled `deploy-v2` memasang **2f5cda7e** (`2f5cda7e59ec6be7e1a8d73f8426c7549b7fe037`, digest `sha256:b13923b9…022e`) dengan recovery tetap **c576780f** (digest build ulang `sha256:6be4595f…6e0d`), menggantikan 72f436fa. Isi: satu commit tampilan: grid Ketersediaan selalu 09.00-20.00 (melebar bila ada ruas di luar itu) dengan sel kosong bergaris putus, dan daftar Murid Panel Guru berupa kartu. Image-swap tanpa migrasi: kontrak `a4343fe8…` tetap, deployer tetap, FLAGS kosong, `visual.conf` tidak disentuh.
