@@ -66,6 +66,9 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         code, _body, kepala = _minta(server, jalur, cookie=token)
         assert code == 303 and kepala['Location'] == '/admin/sakelar#pendaftaran'
         jalur = '/admin/sakelar'
+    if nama in ('siswa', 'keluarga'):
+        _kontrak_anak_ortu(server, token, nama, baseline[nama])
+        return
     code, body, _ = _minta(server, jalur, cookie=token)
     assert code == 200
     parser = KontrakForm(); parser.feed(body)
@@ -91,3 +94,37 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         assert tambahan and all(
             {f['name'] for f in form['fields']} == {'csrf', 'tinjauan', 'reauth'} for form in tambahan)
     assert _kanonis(form_domain) == _kanonis(baseline[nama])
+
+
+def _form_halaman(server, token, jalur):
+    code, body, _ = _minta(server, jalur, cookie=token)
+    assert code == 200
+    parser = KontrakForm(); parser.feed(body)
+    return [form for form in parser.forms if form['action'] != '/admin/tema']
+
+
+def _kontrak_anak_ortu(server, token, nama, baseline):
+    """P11 (admin baru F4): daftar Keluarga + Siswa diganti "Anak & orang tua".
+
+    Daftar Keluarga lama hanya 303 ke filter Akun lama. Form cari (POST /admin, Keputusan 20 Nov #3) boleh kehilangan
+    filter lanjutan lama dan mendapat `filter`; field lain tidak boleh bertambah. Form domain lain (impor CSV bulk,
+    keluar) harus tetap ada dan identik dengan baseline.
+    """
+    if nama == 'keluarga':
+        code, _body, kepala = _minta(server, '/admin?section=keluarga', cookie=token)
+        assert code == 303 and kepala['Location'] == '/admin?section=siswa&filter=akun_lama'
+        halaman = (_form_halaman(server, token, '/admin?section=siswa')
+                   + _form_halaman(server, token, kepala['Location']))
+    else:
+        halaman = _form_halaman(server, token, '/admin?section=siswa')
+    kini = set(_kanonis(halaman))
+    for form in baseline:
+        nama_field = {f['name'] for f in form['fields']}
+        if form['action'] == '/admin' and 'cari' in nama_field:
+            cari = [f for f in halaman if f['action'] == '/admin' and any(x['name'] == 'cari' for x in f['fields'])]
+            assert cari, 'form cari hilang'
+            for baru in cari:
+                assert baru['method'] == 'post'
+                assert {f['name'] for f in baru['fields']} - nama_field <= {'filter'}
+            continue
+        assert _kanonis([form])[0] in kini, form['action']
