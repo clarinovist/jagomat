@@ -94,12 +94,13 @@ def _buka(*, tulis: bool = False):
     return js.buka(h._path_admin(), tulis_data=tulis)
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, judul: str = "Paket Belajar 1 Bulan",
+           subjudul: str = "Kelompok, guru, tautan pertemuan, dan jadwal pertemuan.") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "kelas_belajar", isi, penangan=penangan, skrip=True, judul="Paket Belajar 1 Bulan",
-        subjudul="Kelompok, guru, tautan pertemuan, dan jadwal pertemuan."), kode, skrip=True)
+        principal, "kelas_belajar", isi, penangan=penangan, skrip=True, judul=judul,
+        subjudul=subjudul), kode, skrip=True)
 
 
 def _jalankan(penangan, fungsi, *, copy_isian: str = COPY_ISIAN) -> None:
@@ -145,8 +146,12 @@ def _get_kelompok(penangan, principal) -> None:
     if principal.metode != "cookie":
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     try:
-        kid = jd.periksa_kelompok_id(h._query(penangan, diizinkan={"id"}).get("id"))
+        kueri = h._query(penangan, diizinkan={"id", "tab"})
+        kid = jd.periksa_kelompok_id(kueri.get("id"))
+        tab = kueri.get("tab", "pertemuan")
     except (ValueError, pesanan.PesananDataTidakSah):
+        return h._tidak_ada(penangan)
+    if tab not in ui.TAB_KELOMPOK_SAH:
         return h._tidak_ada(penangan)
     try:
         guru = guru_map()
@@ -168,7 +173,8 @@ def _get_kelompok(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
-                                                   tunggu=entri, nama_anak=nama_anak))
+                                                   tunggu=entri, nama_anak=nama_anak, tab=tab),
+           judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK)
 
 
 def tangani_get(penangan, jalur) -> bool:

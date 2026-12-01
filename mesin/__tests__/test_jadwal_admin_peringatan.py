@@ -39,7 +39,7 @@ def test_daftar_kolom_peringatan_menyebut_jumlah_pertemuan_bentrok_dengan_teks()
 def test_daftar_tanpa_bentrok_atau_tanpa_kunci_menampilkan_strip():
     for kelompok in (_kelompok(bentrok=0), _kelompok()):
         isi = ui.blok_daftar([kelompok], GURU, TOKEN)
-        assert "Peringatan" in isi and "<td>—</td>" in isi and "Bentrok jadwal guru" not in isi
+        assert "Peringatan" in isi and 'data-l="Peringatan">—</td>' in isi and "Bentrok jadwal guru" not in isi
 
 
 def test_halaman_kelompok_menandai_sesi_bentrok_dengan_teks_dan_satu_baris_peringatan():

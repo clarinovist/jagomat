@@ -220,6 +220,27 @@ def _jumlah_antre(kon_p, kon_admin) -> int:
     return len(antrean(orders, _ditempatkan(kon_admin, orders)))
 
 
+def hitung_per_kelompok(kon_admin, path=None) -> dict:
+    """{kelompok_id: jumlah anak menunggu kursi} untuk daftar kelompok admin, satu kali buka berkas private.
+
+    Hanya entri 'menunggu' yang ordernya BELUM ditempatkan yang dihitung, sama dengan `antrean`; kelompok tanpa
+    antre tidak muncul di peta. Galat baca ditangani pemanggil (bawaan: peta kosong).
+    """
+    return dsr.dengan_baca(path, lambda kon_p: _hitung_semua(kon_p, kon_admin), {})
+
+
+def _hitung_semua(kon_p, kon_admin) -> dict:
+    if not _ada(kon_p):
+        return {}
+    baris = kon_p.execute("SELECT kelompok_id,order_id FROM %s WHERE status=? ORDER BY dibuat,id" % TABEL,
+                          (STATUS_MENUNGGU,)).fetchall()
+    per: dict = {}
+    for b in baris:
+        per.setdefault(b["kelompok_id"], []).append(b["order_id"])
+    ditempatkan = _ditempatkan(kon_admin, [oid for daftar in per.values() for oid in daftar])
+    return {kid: len(antrean(daftar, ditempatkan)) for kid, daftar in per.items()}
+
+
 def jumlah_menunggu_kursi(kon_admin, path=None) -> int:
     """Jumlah anak yang menunggu kursi Mini (entri 'menunggu' dengan order belum ditempatkan). Galat baca ditangani pemanggil."""
     return dsr.dengan_baca(path, lambda kon_p: _jumlah_antre(kon_p, kon_admin), 0)

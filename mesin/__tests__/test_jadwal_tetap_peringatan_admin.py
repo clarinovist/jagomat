@@ -35,6 +35,10 @@ SLOT = pv.RUTE_SLOT
 SLOT_BATAL = pv.RUTE_SLOT_BATAL
 RUTE_PRIVATE = pv.RUTE
 RUTE_TETAP = "/admin/jadwal/tetap"
+# Tujuh tombol bertumpuk lama di halaman Paket belajar; semuanya kini punya butir menu sendiri.
+RUTE_BERTUMPUK_LAMA = (RUTE_TETAP, "/admin/jadwal/kapasitas", "/admin/kelas/penempatan-murid",
+                       "/admin/kelas/private", "/admin/kelas/ruang-guru", "/admin/kelas/pesan-wa",
+                       "/admin/kelas/pengaturan-les")
 TAUTAN = "https://zoom.us/j/123456789"
 WAKTU_TETAP = "2026-11-23T03:00:00"
 BLOK_SELASA = "2@480-600"                    # Selasa 08.00-10.00 WIB
@@ -197,17 +201,16 @@ def test_luar_jam_dan_bentrok_masing_masing_punya_catatan_sendiri_sekali():
     assert isi.count(ui.COPY_LUAR_JAM_SESI) == 1 and isi.count(ui.COPY_BENTROK_SESI) == 1
 
 
-def test_blok_daftar_tautan_tetap_hanya_bila_diminta_dan_tanpa_id_di_tautan():
+def test_blok_daftar_tidak_lagi_memuat_tombol_bertumpuk_ke_butir_menu_lain():
+    """F6: pintu ke Penempatan/Jadwal Private/Ketersediaan/Pesan WA/Aturan les kini butir menu, bukan tombol di sini."""
     kelompok = {"id": "klp_" + "a" * 32, "nama": "Mini A", "lokasi": TAUTAN, "guru_id": "akun_" + "9" * 32,
                 "kuota": 5, "terisi": 0, "berikut": "2026-11-28T02:00:00"}
-    biasa = ui.blok_daftar([kelompok], GURU_RENDER, TOKEN)
+    isi = ui.blok_daftar([kelompok], GURU_RENDER, TOKEN)
 
-    assert biasa == ui.blok_daftar([kelompok], GURU_RENDER, TOKEN, tautan_tetap=False)
-    assert ('href="%s"' % RUTE_TETAP) not in biasa
-    dengan = ui.blok_daftar([kelompok], GURU_RENDER, TOKEN, tautan_tetap=True)
-    assert ('href="%s"' % RUTE_TETAP) in dengan and ui.COPY_TAUTAN_TETAP in dengan
-    tautan = dengan[dengan.index('href="%s"' % RUTE_TETAP):][:80]
-    assert "akun_" not in tautan and "klp_" not in tautan and "kor_" not in tautan
+    for jalur in RUTE_BERTUMPUK_LAMA:
+        assert ('href="%s"' % jalur) not in isi, jalur
+    assert "Mini A" in isi and "Buat kelompok + 8 pertemuan" in isi
+    assert "kor_" not in isi
 
 
 def _slot_render(slot_id, status="terbuka", guru="akun_" + "9" * 32, mulai="2026-11-25T03:00:00"):
@@ -328,15 +331,18 @@ def test_gerbang_menyala_tanpa_jadwal_guru_tanpa_peringatan_dan_tanpa_berkas(sia
     assert not berkas_guru.exists()
 
 
-def test_tautan_statis_jadwal_tetap_hanya_saat_gerbang_menyala(siap, admin, berkas_guru, monkeypatch):
+def test_tombol_bertumpuk_lama_tidak_ada_di_isi_halaman_dua_keadaan_gerbang(siap, admin, berkas_guru,
+                                                                            monkeypatch):
+    """Gerbang jadwal tetap tidak lagi mengubah isi halaman: tombolnya sudah pindah ke butir menu."""
     monkeypatch.setattr(aturan, "GURU_JADWAL_TETAP_AKTIF", False)
     mati = _halaman(siap, admin, DAFTAR)
     monkeypatch.setattr(aturan, "GURU_JADWAL_TETAP_AKTIF", True)
     menyala = _halaman(siap, admin, DAFTAR)
 
-    assert ('href="%s"' % RUTE_TETAP) not in mati
-    assert ('href="%s"' % RUTE_TETAP) in menyala
-    assert ui.COPY_TAUTAN_TETAP in menyala
+    for isi in (mati, menyala):
+        utama = isi.split('id="konten-admin"', 1)[1]
+        for jalur in RUTE_BERTUMPUK_LAMA:
+            assert ('href="%s"' % jalur) not in utama, jalur
 
 
 # --- penyimpanan tidak berubah oleh GET, dan baca hanya sekali per guru ------------------------

@@ -10,16 +10,29 @@ from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
 import admin_labels as L
+import admin_pola
 import admin_verifikasi_pages as vp
 import jadwal_dasar as jd
-import jadwal_private_admin_pages as pv
 import paket_belajar_katalog as katalog
 from pesanan_transfer_pages import waktu_wib
 
 RUTE_KELOMPOK = "/admin/kelas/kelompok"
-JUDUL_DAFTAR = "Kelompok Mini Class & jadwal"
+# Halaman daftar kelompok = butir menu "Kelompok Mini".
+RUTE_DAFTAR = "/admin/kelas"
+JUDUL_DAFTAR = "Kelompok Mini"
+KEPALA_DAFTAR = ("Kelompok", "Guru", "Pertemuan berikut", "Kursi", "Peringatan", "Aksi")
+# Filter GET daftar kelompok; hanya yang datanya memang sudah dibaca (terisi/kuota dan daftar tunggu).
+FILTER_MINI = (("semua", "Semua"), ("kursi", "Ada kursi"), ("penuh", "Penuh"),
+               ("tunggu", "Ada daftar tunggu"))
+FILTER_MINI_SAH = frozenset(kode for kode, _label in FILTER_MINI)
 COPY_KOSONG = "Belum ada kelompok Mini Class."
-COPY_TAUTAN_PRIVATE = "Jadwal Private: slot guru dan pengajuan orang tua"
+COPY_KOSONG_SARING = "Tidak ada kelompok Mini Class di filter ini."
+COPY_KOSONG_LANGKAH = "Buat kelompok pertama supaya anak Mini Class bisa ditempatkan."
+COPY_GANTI_FILTER = "Ganti filter untuk melihat kelompok lain."
+COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
+COPY_BUAT_TOMBOL = "+ Buat kelompok"
+COPY_JEJAK_BUAT = "Kelompok Mini › Buat kelompok"
+COPY_MENUNGGU = "%d menunggu"
 COPY_PETUNJUK = ("Mini Class dijadwalkan per kelompok (maksimal 5 anak): satu tautan Zoom atau Google Meet, "
                  "satu guru, delapan pertemuan, dua kali seminggu selama empat pekan. "
                  "Private dijadwalkan per anak dari halaman detail order (delapan pertemuan dalam masa akses 1 bulan).")
@@ -33,7 +46,6 @@ COPY_BENTROK_KOLOM = "Bentrok jadwal guru: %d pertemuan"
 COPY_LUAR_JAM_SESI = "Di luar jam tetap guru"
 COPY_LUAR_JAM_PERINGATAN = ("Ada pertemuan di luar jam tetap guru. "
                             "Jadwal tetap hanya acuan; penyimpanan tidak diblokir.")
-COPY_TAUTAN_TETAP = "Jadwal tetap guru"
 RUTE_TUNGGU_HAPUS = RUTE_KELOMPOK + "/tunggu/hapus"
 COPY_TUNGGU_JUDUL = "Daftar tunggu Mini Class"
 COPY_TUNGGU_KOSONG = "Belum ada anak di daftar tunggu kelompok ini."
@@ -42,17 +54,6 @@ COPY_HAPUS_TUNGGU = ("Hapus anak ini dari daftar tunggu? Orang tua harus masuk d
                      "kursi di kelompok ini.")
 COPY_TUNGGU_DITEMPATKAN = "sudah ditempatkan"
 COPY_TUNGGU_ANTRE = "menunggu kursi"
-RUTE_TETAP = "/admin/jadwal/tetap"
-RUTE_KAPASITAS = "/admin/jadwal/kapasitas"
-RUTE_PENEMPATAN_MURID = "/admin/kelas/penempatan-murid"
-COPY_TAUTAN_KAPASITAS = "Jadwal guru & kapasitas (jam kosong, izin guru)"
-COPY_TAUTAN_PENEMPATAN = "Penempatan murid (cari, perlu admin, ganti guru)"
-RUTE_RUANG_GURU = "/admin/kelas/ruang-guru"
-COPY_TAUTAN_RUANG_GURU = "Ruang kelas Private per guru (tautan Zoom/Meet)"
-RUTE_PESAN_WA = "/admin/kelas/pesan-wa"
-RUTE_PENGATURAN_LES = "/admin/kelas/pengaturan-les"
-COPY_TAUTAN_PENGATURAN_LES = "Pengaturan les (sakelar fitur, bintang, Masuk kelas, lencana)"
-COPY_TAUTAN_PESAN_WA = "Pesan WhatsApp untuk orang tua"
 KUNCI_LUAR_JAM = "luar_jam"
 STRIP = "—"
 COPY_TANPA_KELOMPOK = "Belum ada kelompok Mini Class. Buat kelompok dulu di halaman antrean."
@@ -63,6 +64,7 @@ COPY_LEPAS = ("Lepas penempatan anak ini? Private hanya bisa dilepas sebelum per
               "Mini Class bisa dilepas kapan saja; sesi kelompok tetap milik kelompok. "
               "Perpanjangan tidak perlu dilepas dulu: penempatan lama yang aksesnya sudah berakhir dipensiunkan otomatis.")
 COPY_BATAL = "Batalkan pertemuan ini? Pertemuan tetap tercatat sebagai dibatalkan dan bisa diaktifkan lagi."
+COPY_BATAL_DETAIL = "Batalkan pertemuan"
 COPY_AKTIFKAN = "Aktifkan lagi pertemuan yang dibatalkan ini?"
 RUTE_JURNAL = "/admin/jadwal/jurnal/%d"
 COPY_TAUTAN_JURNAL = "Jurnal dan kehadiran"
@@ -112,57 +114,125 @@ def _form_buat(token, guru: Mapping[str, str]) -> str:
         % (RUTE_KELOMPOK, _hidden(token), _opsi_guru(guru)))
 
 
-def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, tautan_tetap: bool = False) -> str:
-    """Blok di halaman antrean: petunjuk, tabel kelompok, dan form buat."""
+def _alamat_filter(kode: str) -> str:
+    """Alamat chip filter daftar kelompok (GET, tanpa JS)."""
+    return RUTE_DAFTAR if kode == "semua" else "%s?mini=%s" % (RUTE_DAFTAR, kode)
+
+
+def _cocok_filter(kelompok: Mapping, kode: str, tunggu: Mapping) -> bool:
+    if kode == "kursi":
+        return kelompok["terisi"] < kelompok["kuota"]
+    if kode == "penuh":
+        return kelompok["terisi"] >= kelompok["kuota"]
+    if kode == "tunggu":
+        return int(tunggu.get(kelompok["id"], 0)) > 0
+    return True
+
+
+def _chip_filter(kode: str, label: str, jumlah: int, aktif: bool) -> str:
+    return '<a class="admin-chip"%s href="%s">%s<span class="admin-cnt">%d</span></a>' % (
+        ' aria-current="true"' if aktif else "", _e(_alamat_filter(kode)), _e(label), jumlah)
+
+
+def _baris_saring(daftar: Sequence[Mapping], tunggu: Mapping, filter: str) -> str:
+    """Chip Semua / Ada kursi / Penuh / Ada daftar tunggu; jumlah dihitung atas seluruh kelompok."""
+    chip = "".join(_chip_filter(kode, label, sum(1 for b in daftar if _cocok_filter(b, kode, tunggu)), kode == filter)
+                   for kode, label in FILTER_MINI)
+    return '<nav class="admin-chip-baris" aria-label="Saring kelompok">%s</nav>' % chip
+
+
+def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping) -> str:
+    """Satu baris tabel kelompok dengan `data-l` (jadi kartu di lebar HP lewat `admin-tabel-kartu`)."""
+    menunggu = int(tunggu.get(kelompok["id"], 0))
+    kursi = "%d/%d" % (kelompok["terisi"], kelompok["kuota"])
+    if menunggu:
+        kursi += " " + admin_pola.chip(COPY_MENUNGGU % menunggu, "perhatian")
+    tautan = "%s?id=%s" % (RUTE_KELOMPOK, _e(kelompok["id"]))
+    sel = (
+        '<a class="admin-tautan" href="%s">%s</a>' % (tautan, _e(kelompok["nama"])),
+        _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
+        _e(_waktu(kelompok["berikut"])),
+        kursi,
+        _e(_peringatan_kelompok(kelompok)),
+        '<a class="admin-tombol admin-tombol-sekunder" href="%s">Buka</a>' % tautan,
+    )
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi)
+                                    for label, isi in zip(KEPALA_DAFTAR, sel))
+
+
+def _tabel_kelompok(baris: str, jumlah: int) -> str:
+    kepala = "".join('<th scope="col">%s</th>' % _e(label) for label in KEPALA_DAFTAR)
+    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>%s</h2>'
+            '<span class="admin-meta">%d tampil</span></div>'
+            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+            '</div></section>' % (_e(JUDUL_DAFTAR), jumlah, _e(JUDUL_DAFTAR), kepala, baris))
+
+
+def _kelompok_kosong(guru: Mapping[str, str], filter: str) -> str:
+    """Keadaan kosong dengan langkah berikutnya: ganti filter, tambah akun guru, atau buat kelompok pertama."""
+    if filter != "semua":
+        tautan = '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (
+            _e(_alamat_filter("semua")), _e(COPY_TAMPILKAN_SEMUA))
+        return admin_pola.kosong(COPY_KOSONG_SARING, COPY_GANTI_FILTER, tautan)
+    if not guru:
+        return admin_pola.kosong(COPY_KOSONG, COPY_TANPA_GURU)
+    return admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH)
+
+
+def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, filter: str = "semua",
+                tunggu: Optional[Mapping] = None) -> str:
+    """Daftar kelompok dulu (dengan chip filter GET), formulir buat di balik "+ Buat kelompok".
+
+    `tunggu` = {kelompok_id: jumlah anak menunggu kursi} (`jadwal_tunggu_mini.hitung_per_kelompok`); `None`
+    berarti belum/tidak terbaca, jadi chip "Ada daftar tunggu" menghitung 0 tanpa mengarang angka.
+    """
+    filter = filter if filter in FILTER_MINI_SAH else "semua"
+    peta_tunggu = tunggu or {}
+    tampil = [b for b in daftar if _cocok_filter(b, filter, peta_tunggu)]
+    baris = "".join(_baris_kelompok(b, guru, peta_tunggu) for b in tampil)
+    tabel = _tabel_kelompok(baris, len(tampil)) if tampil else _kelompok_kosong(guru, filter)
     if guru:
-        form = _form_buat(token, guru)
-        catatan = ""
+        buat = ('<details class="admin-aksi-ubah"><summary class="admin-tombol">%s</summary>'
+                '<p class="admin-meta">%s</p>%s</details>'
+                % (_e(COPY_BUAT_TOMBOL), _e(COPY_JEJAK_BUAT), _form_buat(token, guru)))
     else:
-        form = ""
-        catatan = '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_GURU)
-    baris = "".join(
-        "<tr><td><a class=\"admin-tautan\" href=\"%s?id=%s\">%s</a></td><td>%s</td><td>%s</td>"
-        "<td>%d/%d</td><td>%s</td><td>%s</td></tr>"
-        % (RUTE_KELOMPOK, _e(b["id"]), _e(b["nama"]), _e(b["lokasi"]),
-           _e(guru.get(b["guru_id"], "Akun guru tidak aktif")), b["terisi"], b["kuota"],
-           _waktu(b["berikut"]), _e(_peringatan_kelompok(b)))
-        for b in daftar)
-    tabel = vp._tabel("Kelompok", ("Nama", "Tautan", "Guru", "Terisi", "Pertemuan berikut", "Peringatan"),
-                      baris, COPY_KOSONG)
-    tautan = '<p><a class="admin-tautan" href="%s">%s</a></p>' % (pv.RUTE, _e(COPY_TAUTAN_PRIVATE))
-    tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_RUANG_GURU, _e(COPY_TAUTAN_RUANG_GURU))
-    tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PENGATURAN_LES, _e(COPY_TAUTAN_PENGATURAN_LES))
-    import wa_antrean_aturan
-    if wa_antrean_aturan.aktif():
-        tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PESAN_WA, _e(COPY_TAUTAN_PESAN_WA))
-    if tautan_tetap:
-        tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_TETAP, _e(COPY_TAUTAN_TETAP))
-        tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_KAPASITAS, _e(COPY_TAUTAN_KAPASITAS))
-        tautan += '<p><a class="admin-tautan" href="%s">%s</a></p>' % (RUTE_PENEMPATAN_MURID, _e(COPY_TAUTAN_PENEMPATAN))
-    return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p>%s%s%s</section>'
-            % (_e(JUDUL_DAFTAR), _e(COPY_PETUNJUK), tautan, tabel, form + catatan))
+        # Tanpa akun guru aktif, kartu kosong sudah menyebut sebabnya; jangan ulangi di bawah tabel.
+        buat = "" if not tampil else '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_GURU)
+    return ('<p class="admin-kartu admin-catatan">%s</p>%s%s%s'
+            % (_e(COPY_PETUNJUK), _baris_saring(daftar, peta_tunggu, filter), tabel, buat))
 
 
-def _aksi_sesi(sesi: Mapping, token_ubah, token_batal) -> str:
-    """Dua form aksi satu pertemuan (simpan waktu, batalkan/aktifkan) dalam satu baris."""
+def _aksi_sesi(sesi: Mapping, token_ubah, token_batal, *, rinci: bool = False) -> str:
+    """Dua form aksi satu pertemuan (simpan waktu, batalkan/aktifkan) dalam satu baris.
+
+    `rinci=True` membungkus keduanya dalam `<details>` "Ubah" dan menaruh pembatalan di kotak bahaya; field,
+    action, token, dan teks konfirmasi tidak berubah.
+    """
     dibatalkan = bool(sesi["dibatalkan"])
     tanggal, jam = jd.tanggal_jam_wib(sesi["mulai"])
     kelas_tombol = "admin-tombol" if dibatalkan else "admin-tombol admin-bahaya"
-    return (
-        '<div class="admin-aksi-sesi-baris">'
+    ubah = (
         '<form method="post" action="/admin/kelas/pertemuan" class="admin-form-baris">%s'
         '<input type="hidden" name="pertemuan_id" value="%d">'
         '<input type="date" name="tanggal" value="%s" required>'
         '<input type="time" name="jam" value="%s" required>'
         '<button class="admin-tombol" type="submit">Simpan</button></form>'
+        % (_hidden(token_ubah), sesi["id"], _e(tanggal), _e(jam)))
+    batal = (
         '<form method="post" action="/admin/kelas/pertemuan/batal" class="admin-form-baris" '
         'data-konfirmasi="%s">%s'
         '<input type="hidden" name="pertemuan_id" value="%d">'
         '<input type="hidden" name="batal" value="%d">'
-        '<button class="%s" type="submit">%s</button></form></div>'
-        % (_hidden(token_ubah), sesi["id"], _e(tanggal), _e(jam),
-           _e(COPY_AKTIFKAN if dibatalkan else COPY_BATAL), _hidden(token_batal), sesi["id"],
+        '<button class="%s" type="submit">%s</button></form>'
+        % (_e(COPY_AKTIFKAN if dibatalkan else COPY_BATAL), _hidden(token_batal), sesi["id"],
            0 if dibatalkan else 1, kelas_tombol, "Aktifkan" if dibatalkan else "Batalkan"))
+    if not rinci:
+        return '<div class="admin-aksi-sesi-baris">%s%s</div>' % (ubah, batal)
+    return ('<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder">Ubah</summary>'
+            '<div class="admin-aksi-sesi-baris">%s%s</div></details>'
+            % (ubah, admin_pola.zona_bahaya(COPY_BATAL_DETAIL, batal)))
 
 
 def _waktu_baku(baku: str) -> datetime:
@@ -177,7 +247,9 @@ def _tautan_jurnal(sesi: Mapping, kini: Optional[str]) -> str:
 
 
 def _baris_sesi(sesi: Sequence[Mapping], token_ubah, token_batal, *, bisa_ubah: bool,
-                kini: Optional[str] = None) -> str:
+                kini: Optional[str] = None, rinci: bool = False) -> str:
+    """Delapan pertemuan. `rinci=True` (detail kelompok): tiap baris jadi kartu di HP dan form ubah/batal
+    ada di balik `<details>` "Ubah" per baris; tombol dan field-nya tetap sama."""
     baris = []
     for s in sesi:
         status = "Dibatalkan" if s["dibatalkan"] else "Aktif"
@@ -185,15 +257,20 @@ def _baris_sesi(sesi: Sequence[Mapping], token_ubah, token_batal, *, bisa_ubah: 
             status += " · " + COPY_BENTROK_SESI
         if s.get(KUNCI_LUAR_JAM):
             status += " · " + COPY_LUAR_JAM_SESI
-        aksi = (_aksi_sesi(s, token_ubah, token_batal) if bisa_ubah else "") + _tautan_jurnal(s, kini)
-        baris.append("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>"
-                     % (s["ke"], _e(_waktu(s["mulai"])), _e(status), aksi))
+        aksi = (_aksi_sesi(s, token_ubah, token_batal, rinci=rinci) if bisa_ubah else "") + _tautan_jurnal(s, kini)
+        if rinci:
+            baris.append('<tr><td data-l="Ke">%d</td><td data-l="Waktu (WIB)">%s</td><td data-l="Status">%s</td>'
+                         '<td data-l="Aksi">%s</td></tr>'
+                         % (s["ke"], _e(_waktu(s["mulai"])), _e(status), aksi))
+        else:
+            baris.append("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>"
+                         % (s["ke"], _e(_waktu(s["mulai"])), _e(status), aksi))
     peringatan = ('<p class="admin-catatan" role="note">%s</p>' % _e(COPY_BENTROK_PERINGATAN)
                   if any(s.get("bentrok") for s in sesi) else "")
     peringatan_luar = ('<p class="admin-catatan" role="note">%s</p>' % _e(COPY_LUAR_JAM_PERINGATAN)
                        if any(s.get(KUNCI_LUAR_JAM) for s in sesi) else "")
     return peringatan + peringatan_luar + vp._tabel("Delapan pertemuan", ("Ke", "Waktu (WIB)", "Status", "Aksi"),
-                                                    "".join(baris), COPY_SESI_KOSONG)
+                                                    "".join(baris), COPY_SESI_KOSONG, kartu=rinci)
 
 
 def _baris_tunggu(entri, token: Optional[Mapping]) -> str:
@@ -205,8 +282,9 @@ def _baris_tunggu(entri, token: Optional[Mapping]) -> str:
                 % (RUTE_TUNGGU_HAPUS, _e(COPY_HAPUS_TUNGGU), _hidden(token)))
     urutan = STRIP if entri.urutan is None else str(entri.urutan)
     keadaan = COPY_TUNGGU_DITEMPATKAN if entri.sudah_ditempatkan else COPY_TUNGGU_ANTRE
-    return ("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
-            % (_e(urutan), L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)), _e(keadaan), aksi))
+    sel = (_e(urutan), L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)), _e(keadaan), aksi)
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi) for label, isi in zip(
+        ("Urutan", "Order", "Masuk", "Keadaan", "Aksi"), sel))
 
 
 def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping]) -> str:
@@ -215,7 +293,36 @@ def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping]) -
         return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p></section>'
                 % (_e(COPY_TUNGGU_JUDUL), _e(COPY_TUNGGU_GAGAL)))
     baris = "".join(_baris_tunggu(x, token_hapus.get(x.id)) for x in entri)
-    return vp._tabel(COPY_TUNGGU_JUDUL, ("Urutan", "Order", "Masuk", "Keadaan", ""), baris, COPY_TUNGGU_KOSONG)
+    return vp._tabel(COPY_TUNGGU_JUDUL, ("Urutan", "Order", "Masuk", "Keadaan", "Aksi"), baris,
+                     COPY_TUNGGU_KOSONG, kartu=True)
+
+
+TAB_KELOMPOK = ("pertemuan", "anggota", "tunggu")
+TAB_KELOMPOK_SAH = frozenset(TAB_KELOMPOK)
+JUDUL_DETAIL_KELOMPOK = ("Kelompok Mini Class: maksimal 5 anak, satu guru, delapan pertemuan dua kali seminggu "
+                         "selama empat pekan.")
+COPY_TAB_PERTEMUAN = "Pertemuan"
+COPY_TAB_ANGGOTA = "Anggota (%d)"
+COPY_TAB_TUNGGU = "Daftar tunggu (%d)"
+COPY_TAB_TUNGGU_GAGAL = "Daftar tunggu"
+COPY_JEJAK_DAFTAR = "Kelompok Mini"
+COPY_UBAH_RINGKAS = "Ubah kelompok"
+JUDUL_DAFTAR_ANGGOTA = "Anggota"
+
+
+def _tab_kelompok(kid: str, tab: str, jumlah_anggota: int, jumlah_tunggu) -> str:
+    """Tiga tab GET (chip bertaut, tetap bisa dipakai di HP): Pertemuan / Anggota (n) / Daftar tunggu (n)."""
+    label = {
+        "pertemuan": COPY_TAB_PERTEMUAN,
+        "anggota": COPY_TAB_ANGGOTA % jumlah_anggota,
+        "tunggu": (COPY_TAB_TUNGGU_GAGAL if jumlah_tunggu is None else COPY_TAB_TUNGGU % jumlah_tunggu),
+    }
+    chip = []
+    for nilai in TAB_KELOMPOK:
+        alamat = "%s?id=%s" % (RUTE_KELOMPOK, _e(kid)) + ("" if nilai == "pertemuan" else "&amp;tab=" + nilai)
+        chip.append('<a class="admin-chip"%s href="%s">%s</a>' % (
+            ' aria-current="true"' if nilai == tab else "", alamat, _e(label[nilai])))
+    return '<nav class="admin-chip-baris" aria-label="Bagian kelompok">%s</nav>' % "".join(chip)
 
 
 def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
@@ -225,37 +332,49 @@ def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) ->
 
 def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, *,
                      kini: Optional[str] = None, tunggu: Optional[Sequence] = (),
-                     nama_anak: Optional[Mapping[int, str]] = None) -> str:
-    """Detail kelompok: ringkasan, form ubah, anggota, daftar tunggu, dan delapan pertemuan.
+                     nama_anak: Optional[Mapping[int, str]] = None, tab: str = "pertemuan") -> str:
+    """Detail kelompok: jejak, ringkasan, ubah kelompok, dan tiga tab GET (Pertemuan/Anggota/Daftar tunggu).
 
-    `tunggu` = entri daftar tunggu (`jadwal_tunggu_mini.daftar_admin`); None = berkas tak terbaca (pesan jujur, halaman utuh).
+    `tunggu` = entri daftar tunggu (`jadwal_tunggu_mini.daftar_admin`); None = berkas tak terbaca (pesan jujur, halaman
+    utuh). Tab tidak dikenal jatuh ke Pertemuan supaya tautan lama tetap menampilkan sesuatu.
     """
+    tab = tab if tab in TAB_KELOMPOK_SAH else "pertemuan"
     b = detail["kelompok"]
+    jumlah_tunggu = None if tunggu is None else len([x for x in tunggu if not x.sudah_ditempatkan])
     ubah = (
-        '<section class="admin-kartu admin-form-pendek"><h2>Ubah kelompok</h2>'
+        '<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder">%s</summary>'
+        '<section class="admin-kartu admin-form-pendek"><h2>%s</h2>'
         '<form method="post" action="%s/ubah">%s'
         '<label>Nama kelompok<input type="text" name="nama" value="%s" required maxlength="80"></label>'
         '<label>Tautan Zoom atau Google Meet<input type="url" inputmode="url" name="lokasi" value="%s" required '
         'maxlength="200" placeholder="https://..."></label>'
         '<label>Guru<select name="guru_id" required>%s</select></label>'
         '<label>Kuota<input type="number" name="kuota" min="1" max="5" value="%d" required></label>'
-        '<button class="admin-tombol" type="submit">Simpan perubahan</button></form></section>'
-        % (RUTE_KELOMPOK, _hidden(tokens["ubah"]), _e(b["nama"]), _e(b["lokasi"]),
-           _opsi_guru(guru, b["guru_id"]), b["kuota"]))
-    anggota = "".join(
-        '<tr><td><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td><td>%s</td>'
-        "<td>%s</td></tr>" % (_e(a["order_id"]), _e(a["order_id"]),
-                              _e(_label_anak(a["siswa_id"], nama_anak)), _e(_waktu(a["berakhir"])))
-        for a in detail["anggota"])
-    tabel_anggota = vp._tabel("Anggota", ("Order", "Anak", "Akses berakhir"), anggota, COPY_TANPA_ANGGOTA)
+        '<button class="admin-tombol" type="submit">Simpan perubahan</button></form></section></details>'
+        % (_e(COPY_UBAH_RINGKAS), _e(COPY_UBAH_RINGKAS), RUTE_KELOMPOK, _hidden(tokens["ubah"]), _e(b["nama"]),
+           _e(b["lokasi"]), _opsi_guru(guru, b["guru_id"]), b["kuota"]))
+    if tab == "pertemuan":
+        isi = _baris_sesi(detail["sesi"], tokens["sesi_ubah"], tokens["sesi_batal"], bisa_ubah=True, kini=kini,
+                          rinci=True)
+    elif tab == "anggota":
+        anggota = "".join(
+            '<tr><td data-l="Order"><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td>'
+            '<td data-l="Anak">%s</td><td data-l="Akses berakhir">%s</td></tr>'
+            % (_e(a["order_id"]), _e(a["order_id"]), _e(_label_anak(a["siswa_id"], nama_anak)),
+               _e(_waktu(a["berakhir"])))
+            for a in detail["anggota"])
+        isi = vp._tabel(JUDUL_DAFTAR_ANGGOTA, ("Order", "Anak", "Akses berakhir"), anggota, COPY_TANPA_ANGGOTA,
+                        kartu=True)
+    else:
+        isi = blok_tunggu(tunggu, tokens.get("hapus_tunggu", {}))
     return (
+        '<p class="admin-meta"><a class="admin-tautan" href="%s">%s</a> &rsaquo; %s</p>'
         '<section class="admin-kartu"><h2>%s</h2>'
-        '<p>%s · Tautan: %s · Guru %s · %d/%d anak</p>'
-        '<p><a class="admin-tautan" href="/admin/kelas">Kembali ke antrean</a></p></section>'
-        % (_e(b["nama"]), _e(b["lokasi"]), _e(katalog.ambil(b["paket"]).nama),
-           _e(guru.get(b["guru_id"], "Akun guru tidak aktif")), detail["terisi"], b["kuota"])
-        + ubah + tabel_anggota + blok_tunggu(tunggu, tokens.get("hapus_tunggu", {}))
-        + _baris_sesi(detail["sesi"], tokens["sesi_ubah"], tokens["sesi_batal"], bisa_ubah=True, kini=kini))
+        '<p>%s · Tautan: %s · Guru %s · %d/%d anak</p></section>'
+        % (RUTE_DAFTAR, _e(COPY_JEJAK_DAFTAR), _e(b["nama"]), _e(b["nama"]), _e(b["lokasi"]),
+           _e(katalog.ambil(b["paket"]).nama), _e(guru.get(b["guru_id"], "Akun guru tidak aktif")),
+           detail["terisi"], b["kuota"])
+        + ubah + _tab_kelompok(b["id"], tab, detail["terisi"], jumlah_tunggu) + isi)
 
 
 def _tanggal_ringkas(baku: str) -> str:

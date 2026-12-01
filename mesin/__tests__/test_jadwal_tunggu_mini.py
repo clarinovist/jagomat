@@ -396,7 +396,8 @@ def test_admin_hapus_entri_dengan_tinjauan_bertanda_tangan(siap, server, jam):
     kid = _siapkan_penuh(siap, server, jam)
     assert _masuk(server, siap.b, kid)[0] == 303
     cookie = login_admin(siap)
-    kode, isi, _ = minta_admin(server, "%s?id=%s" % (KELOMPOK_ADMIN, kid), cookie)
+    # F6: daftar tunggu punya tab sendiri di detail kelompok (`?tab=tunggu`), bukan blok di bawah halaman.
+    kode, isi, _ = minta_admin(server, "%s?id=%s&tab=tunggu" % (KELOMPOK_ADMIN, kid), cookie)
     assert kode == 200 and "Daftar tunggu Mini Class" in isi and "menunggu kursi" in isi
     assert "Anak Beta" not in isi and "murid-b" not in isi        # tanpa nama anak di halaman admin
     form = re.search(r'<form method="post" action="%s"[^>]*>(.*?)</form>' % re.escape(HAPUS_ADMIN), isi, re.S)

@@ -43,9 +43,10 @@ def test_halaman_kelompok_memuat_anggota_dan_delapan_sesi_dengan_aksi():
     assert "Mini A" in isi and "Ruang 1" in isi and "guru-satu" in isi
     assert isi.count('action="/admin/kelas/pertemuan"') == 8
     assert isi.count('action="/admin/kelas/pertemuan/batal"') == 8
-    assert "kor_" + "b" * 32 in isi
     assert "Ubah kelompok" in isi and "Lepas" not in isi
     assert 'name="reauth"' not in isi
+    # Anggota punya tab sendiri sejak F6 (tab GET), jadi order anggota diambil dari tab Anggota.
+    assert "kor_" + "b" * 32 in ui.halaman_kelompok(detail, GURU, tokens, tab="anggota")
 
 
 def test_petunjuk_menyebut_dua_kali_seminggu_selama_empat_pekan_bukan_mingguan():
@@ -168,7 +169,7 @@ def test_halaman_kelompok_menampilkan_nama_anak_anggota_dan_fallback():
         "sesi": [],
     }
     tokens = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
-    isi = ui.halaman_kelompok(detail, GURU, tokens, nama_anak={48: "Budi <script>"})
+    isi = ui.halaman_kelompok(detail, GURU, tokens, nama_anak={48: "Budi <script>"}, tab="anggota")
     assert "Budi &lt;script&gt; (#48)" in isi
     assert "<script>" not in isi
     assert "Anak #49" in isi

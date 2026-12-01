@@ -24,6 +24,7 @@ from kelas_http_kit import (AWAL, KOSONG, TABEL, baca_admin, berkas_kelas, bukti
                             semua_berkas, server, unggah)
 
 DAFTAR = "/admin/kelas"
+PENEMPATAN = "/admin/kelas/penempatan-murid"
 DETAIL = DAFTAR + "/verifikasi"
 BUKTI = DAFTAR + "/bukti"
 SETUJUI = DAFTAR + "/setujui"
@@ -384,16 +385,20 @@ def test_antrean_dan_detail_nama_anak_di_escape_tanpa_akun_atau_kontak(kidup, ad
 
 
 # --- butir QA #7: peserta yang sudah bayar tetap terlihat di daftar admin -----------------------
+# F6: tabel peserta pindah dari /admin/kelas (kini Kelompok Mini) ke halaman Penempatan & peserta.
 
-def test_daftar_memuat_peserta_aktif_belum_ditempatkan_setelah_disetujui(kidup, menunggu, admin):
+def test_peserta_aktif_belum_ditempatkan_tampil_di_penempatan_setelah_disetujui(kidup, menunggu, admin):
     import schema_jadwal
     schema_jadwal.migrasikan(admin_http._path_admin())   # produksi sudah punya tabel jadwal_*
     murid, oid = menunggu
     assert putus(kidup, admin, SETUJUI, oid)[0] == 303
-    isi = minta_admin(kidup, DAFTAR, admin)[1]
+    isi = minta_admin(kidup, PENEMPATAN, admin)[1]
     assert "Peserta paket aktif" in isi and "Belum ditempatkan" in isi
     assert "Anak Alfa (#%d)" % murid.siswa_id in isi and "%s?order=%s" % (DETAIL, oid) in isi
+    assert "Peserta paket aktif" not in minta_admin(kidup, DAFTAR, admin)[1]
 
 
-def test_daftar_peserta_aktif_kosong_pesan_jujur(kidup, admin):
-    assert "Belum ada paket aktif." in minta_admin(kidup, DAFTAR, admin)[1]
+def test_peserta_aktif_kosong_pesan_jujur_di_penempatan(kidup, admin):
+    import schema_jadwal
+    schema_jadwal.migrasikan(admin_http._path_admin())
+    assert "Belum ada paket aktif." in minta_admin(kidup, PENEMPATAN, admin)[1]

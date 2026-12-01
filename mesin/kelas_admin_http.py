@@ -26,7 +26,6 @@ import sqlite3
 from typing import Optional
 
 import admin_http as h
-import admin_antrean_private
 import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -36,18 +35,18 @@ import admin_kode_anak_http as kode_anak
 import admin_verifikasi_http as bukti_umum
 import admin_verifikasi_pages as verifikasi_ui
 import bukti_berkas
-import guru_jadwal_tetap_aturan as tetap_aturan
 import guru_jadwal_tetap_peringatan as tetap
 import kelas_admin_pages as ui
 import kelas_berkas as berkas
 import kelas_dasar as dasar
-import kelas_peserta
 import kelas_putusan as putusan
 import kelas_store as store
 import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
 import jadwal_mini_aksi
+import jadwal_private_dasar as jadwal_dsr
 import jadwal_store
+import jadwal_tunggu_mini as jadwal_tunggu
 import nominal_kembar
 import paket_belajar_katalog as katalog
 import pesanan
@@ -60,6 +59,9 @@ PESAN_HASIL = {HASIL_SETUJU: "Bukti disetujui. Paket langsung aktif.",
                HASIL_TOLAK: "Bukti ditolak. Pembeli dapat mengunggah ulang selama waktu pembayaran terbuka."}
 COPY_DEPOSIT_TIDAK_AKTIF = ("Deposit pembeli tidak lagi berlaku; tolak bukti ini dan minta pembeli mendaftar ulang "
                             "(nominal baru). Tidak ada yang disetujui.")
+# Halaman daftar kelompok Mini = butir menu "Kelompok Mini"; verifikasi bukti = bagian "Kotak masuk".
+SECTION_DAFTAR = "kelompok_mini"
+SECTION_VERIFIKASI = "pesanan"
 RUTE_GET = frozenset({ui.RUTE, ui.RUTE_VERIFIKASI, ui.RUTE_BUKTI})
 _AKSI_POST = {ui.RUTE_SETUJUI: ui.AKSI_SETUJUI, ui.RUTE_TOLAK: ui.AKSI_TOLAK}
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
@@ -69,11 +71,12 @@ def _buka(*, tulis: bool = False):
     return store.buka(h._path_admin(), tulis_data=tulis)
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, section: str = SECTION_VERIFIKASI,
+           judul: Optional[str] = ui.JUDUL, subjudul: Optional[str] = ui.SUBJUDUL) -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, ui.SECTION, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL,
+        principal, section, isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
     ), kode, skrip=True)
 
 
@@ -89,39 +92,49 @@ def _token_form(penangan, principal, kode_aksi: str, isi: dict):
 # --- antrean dan detail -----------------------------------------------------------------------
 
 def _get_antrean(penangan, principal) -> None:
+    """Daftar kelompok Mini dulu (dengan chip filter GET), lalu antrean bukti yang menunggu verifikasi.
+
+    Peserta paket aktif sudah pindah ke Penempatan & peserta; antrean bukti dipertahankan karena rute ini juga
+    tujuan PRG Setujui/Tolak (`?hasil=`) dan Kotak masuk menautkan detail verifikasinya.
+    """
     try:
-        hasil = h._query(penangan, diizinkan={"hasil"}).get("hasil")
+        kueri = h._query(penangan, diizinkan={"hasil", "mini"})
+        hasil = kueri.get("hasil")
         if hasil is not None and hasil not in PESAN_HASIL:
             raise ValueError("hasil tidak sah")
+        mini = kueri.get("mini", "semua")
+        if mini not in jadwal_ui.FILTER_MINI_SAH:
+            raise ValueError("filter tidak sah")
     except ValueError:
         return h._tidak_ada(penangan)
     try:
         with _buka() as kon:
             daftar = store.antrean(kon)
-            peserta = kelas_peserta.daftar_peserta_aktif(kon, alur.waktu_sekarang())
             try:
                 kelompok = jadwal_mini_aksi.daftar_kelompok(kon, alur.waktu_sekarang())
             except (sqlite3.OperationalError, ValueError):
                 kelompok = None
+            try:
+                tunggu = jadwal_tunggu.hitung_per_kelompok(kon)
+            except (sqlite3.Error, OSError, ValueError, jadwal_dsr.GalatJadwalPrivate):
+                tunggu = {}       # daftar tunggu tak terbaca: chip menghitung 0, tabel kelompok tetap tampil
         # Token dibuat di dalam try: bentuk_token bisa melempar PermissionError (sesi cookie tanpa token) -> 403.
         token_jadwal = jadwal_http.bentuk_token(penangan, principal, jadwal_http.AKSI_BUAT, {"section": ui.SECTION})
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_BACA:
-        return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    nama_anak = bayar_semua.nama_anak(frozenset(
-        [p.siswa_id for p in peserta] + [i.siswa_id for i in daftar if i.siswa_id is not None]))
-    isi = (ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
-           + ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, ""), nama_anak=nama_anak)
-           + ui.blok_peserta(peserta, nama_anak=nama_anak))
+        return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503, section=SECTION_DAFTAR,
+                      judul=None, subjudul=None)
+    nama_anak = bayar_semua.nama_anak(frozenset(i.siswa_id for i in daftar if i.siswa_id is not None))
+    isi = ""
     if kelompok is not None and token_jadwal is not None:
         try:
             guru = jadwal_http.guru_map()
         except (OSError, ValueError):
             guru = {}
-        isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal,
-                                     tautan_tetap=tetap_aturan.guru_jadwal_tetap_aktif())
-    _kirim(penangan, principal, isi)
+        isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu)
+    isi += ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, ""), nama_anak=nama_anak)
+    _kirim(penangan, principal, isi, section=SECTION_DAFTAR, judul=None, subjudul=None)
 
 
 def _order_query(penangan):

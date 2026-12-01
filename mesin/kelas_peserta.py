@@ -1,6 +1,7 @@
 """Peserta Paket Belajar yang aktif: paket sudah dibayar dan disetujui admin, akses belum habis (baca-saja, tanpa tulis).
 
-Untuk halaman admin `/admin/kelas`. Setelah bukti disetujui, order keluar dari antrean "Menunggu verifikasi"; tanpa daftar
+Untuk halaman admin Penempatan & peserta (`/admin/kelas/penempatan-murid`, papan P6; dulu di `/admin/kelas`).
+Setelah bukti disetujui, order keluar dari antrean "Menunggu verifikasi"; tanpa daftar
 ini admin tidak punya tempat untuk menemukan anak yang sudah bayar tetapi belum ditempatkan. Hanya `siswa_id`, tanpa
 nama anak, akun pembeli, atau kontak. Status penempatan dibaca dari `jadwal_penempatan`; bila tabel itu belum ada (image
 lama atau rollback), penempatan = None (tidak diketahui) dan peserta tetap tampil.

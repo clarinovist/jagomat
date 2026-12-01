@@ -7,6 +7,8 @@ Bukti hanya referensi (`BuktiView`, id = bilangan ledger `kelas_bukti`, sama den
 Nominal disorot persis (tiga digit terakhir = kode unik). Form Setujui (tanpa alasan) dan Tolak (alasan wajib) hanya
 untuk status menunggu dan sesi berkuki; token tinjauan terikat ke order dan bukti yang dilihat dibuat pemanggil
 (`forms = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)}`). Semua nilai dinamis di-escape.
+
+`blok_peserta` tetap di modul ini tetapi sejak F6 dirender halaman Penempatan & peserta, bukan `/admin/kelas`.
 """
 from __future__ import annotations
 

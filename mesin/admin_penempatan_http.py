@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional
 
 import admin_http as h
+import admin_pembayaran_semua as bayar_semua
 import admin_penempatan_pages as pages
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -44,6 +45,7 @@ import jadwal_store as js
 import kapasitas
 import kapasitas_baca as kb
 import kelas_dasar as kd
+import kelas_peserta
 import kode_murid
 import learning_profile as lp
 import penempatan_baca as pb
@@ -293,12 +295,15 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
         cari_set = set(cari_ids)
         log = pb.log_bulan(kon, kini, asal)
         ident = pb.identitas(_siswa_terkait(orders, log, cari_ids, daftar_ganti))
+        peserta = kelas_peserta.daftar_peserta_aktif(kon, kini)
         ctx = {"kon": kon, "kini": kini, "guru": guru_map, "rentang": guru_kelas.rentang_semua(), "ident": ident,
                "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
                "kontak_wa": pb.kontak_wa([o["akun_id"] for o in orders]),
                "ganti": pb.ganti_terakhir(kon, [o["order_id"] for o in orders if o["siswa_id"] in cari_set])}
         return {
             "stat": _stat(kon, kini, len(antrean)),
+            "peserta": peserta,
+            "nama_peserta": bayar_semua.nama_anak(frozenset(p.siswa_id for p in peserta)),
             "murid_baru": _murid_baru(ctx, orders),
             "cari": {"q": q or "", "hasil": _murid_hasil(ctx, cari_ids, orders)},
             "kasus": [_kasus(ctx, x) for x in antrean],
