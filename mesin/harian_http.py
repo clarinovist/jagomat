@@ -8,6 +8,7 @@ dikenal (404 identik). Dipanggil sebelum `_lolos_sandi`; POST sesudah `_asal_sam
 Rute:
 - GET  `/murid/latihan-harian`                  beranda tingkat (saran, lanjutkan sesi, atau jatah habis)
 - POST `/murid/latihan-harian/mulai`            form `tingkat`; mulai/lanjutkan -> 303 ke soal
+- POST `/murid/latihan-harian/ganti`            form `token`, `sesi`; buang sesi berjalan TANPA jawaban -> 303 ke beranda
 - GET  `/murid/latihan-harian/sesi/<id>?no=<n>` soal ke-n (tanpa kunci/pembahasan bila belum dijawab)
 - POST `/murid/latihan-harian/sesi/<id>/jawab`  form `no`, `pilihan`; mengunci jawaban -> 303 ke soal yang sama
 - GET  `/murid/latihan-harian/sesi/<id>/ringkasan` hasil (jumlah benar dari 10, tanpa peringkat)
@@ -17,7 +18,9 @@ Palang: `siswa_id` HANYA dari sesi server (`students.siswa_dari_akun`); id sesi/
 semuanya = 404 byte-identik dengan jalur tak dikenal, tanpa efek samping. Waktu dari jam server (`_sekarang`).
 Jawab kedua untuk soal yang sama tidak mengubah apa pun dan dialihkan kembali ke soal itu (aman untuk klik ganda).
 Jatah gratis habis saat mulai = 303 ke beranda tanpa menulis; beranda menampilkan pesan ramah.
-Tanpa token form tambahan: pola murid yang ada (cookie SameSite + `_asal_sama_post`), seperti `contest_http`.
+Ganti latihan memakai token form (akun+sesi+aksi) dan hanya membuang sesi berjalan tanpa jawaban milik anak sesi;
+sesi berjawaban atau milik anak lain = 404 identik tanpa efek (lihat `harian_ganti`).
+Selain itu tanpa token form: pola murid yang ada (cookie SameSite + `_asal_sama_post`), seperti `contest_http`.
 """
 from __future__ import annotations
 
@@ -31,11 +34,13 @@ import akses_harian
 import daftar_anak_gate
 import database
 import harian_beruntun
+import harian_ganti
 import harian_latihan_store as hs
 import harian_pages as P
 import harian_rakit
 import harian_tingkat as ht
 import harian_waktu
+import pesanan_http
 import ulangi_http
 import xp_level
 from support_pages import halaman_pesan_murid as _halaman
@@ -45,9 +50,10 @@ MAKS_DIGIT_ID = 12
 _POLA_ID = re.compile(r"[0-9]{1,%d}" % MAKS_DIGIT_ID)
 _POLA_NOMOR = re.compile(r"[0-9]{1,2}")
 _GET_AWAL, _GET_SESI, _GET_RINGKASAN = "awal", "sesi", "ringkasan"
-_POST_MULAI, _POST_JAWAB = "mulai", "jawab"
+_POST_MULAI, _POST_JAWAB, _POST_GANTI = "mulai", "jawab", "ganti"
 KOLOM_MULAI = frozenset({"tingkat"})
 KOLOM_JAWAB = frozenset({"no", "pilihan"})
+KOLOM_GANTI = frozenset({"token", "sesi"})
 
 
 class _TidakAda(Exception):
@@ -74,6 +80,8 @@ def _kenali(jalur: str, method: str) -> Optional[tuple]:
         return None
     if sisa == ["mulai"]:
         return _POST_MULAI, None
+    if sisa == ["ganti"]:
+        return _POST_GANTI, None
     if len(sisa) == 3 and sisa[0] == "sesi" and sisa[2] == "jawab":
         return _POST_JAWAB, sisa[1]
     return None
@@ -190,8 +198,12 @@ def _get_awal(penangan, kon, siswa_id: int) -> None:
     sekarang = _sekarang()
     berjalan = hs.sesi_berjalan(kon, siswa_id)
     habis = hs.kuota(kon, siswa_id, sekarang).habis
+    principal = penangan._principal()
+    token_ganti = (pesanan_http.buat_token(principal, penangan._ambil_token(), P.AKSI_GANTI)
+                   if principal is not None and berjalan is not None and berjalan.terjawab == 0 else "")
     penangan._kirim_privat(P.halaman_beranda(berjalan, habis, ht.saran_tingkat(kon, siswa_id),
-                                             hs.tingkat_terakhir(kon, siswa_id), ada_ortu=_ada_halaman_ortu()))
+                                             hs.tingkat_terakhir(kon, siswa_id), ada_ortu=_ada_halaman_ortu(),
+                                             token_ganti=token_ganti))
 
 
 def _nomor_dari_query(jalur_penuh: str) -> Optional[int]:
@@ -315,6 +327,15 @@ def tangani_post(penangan, jalur: str) -> bool:
         penangan._kirim(_halaman("Perlu masuk", "<h1>Halaman murid</h1>"), 401)
         return True
     nama, id_mentah = rute
+    if nama == _POST_GANTI:
+        isian = _baca_isian(penangan, KOLOM_GANTI)
+        if isian is None:
+            return True
+        try:
+            _post_ganti(penangan, kredensial[0], isian)
+        except (_TidakAda, hs.HarianTidakDitemukan):
+            _tidak_ada(penangan)
+        return True
     isian = _baca_isian(penangan, KOLOM_MULAI if nama == _POST_MULAI else KOLOM_JAWAB)
     if isian is None:
         return True
@@ -347,6 +368,24 @@ def _post_mulai(penangan, pengguna: str, isian: Dict[str, str]) -> None:
     except harian_rakit.TingkatKosong:
         return penangan._kirim_privat(P.halaman_gagal_siapkan(), 503)
     _alihkan(penangan, tujuan)
+
+
+def _post_ganti(penangan, pengguna: str, isian: Dict[str, str]) -> None:
+    """Buang sesi berjalan tanpa jawaban milik anak sesi; token CSRF terikat akun+sesi+aksi wajib."""
+    import students
+
+    principal = pesanan_http.principal_murid(penangan)
+    if principal is None or not pesanan_http.token_sah(
+            principal, penangan._ambil_token(), P.AKSI_GANTI, isian["token"]):
+        return penangan._tolak_isian(403)
+    sesi_id = _angka(_POLA_ID, isian["sesi"])
+    with database.buka() as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        siswa_id = students.siswa_dari_akun(kon, pengguna)
+        if siswa_id is None:
+            raise _TidakAda(pengguna)
+        harian_ganti.buang_sesi_kosong(kon, siswa_id, sesi_id)
+    _alihkan(penangan, P.ALAMAT_AWAL)
 
 
 def _post_jawab(penangan, pengguna: str, sesi_id: int, isian: Dict[str, str]) -> None:

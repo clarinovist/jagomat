@@ -29,8 +29,12 @@ from style_stitch import gaya_stitch
 DASAR = "/murid/latihan-harian"
 ALAMAT_AWAL = DASAR
 ALAMAT_MULAI = DASAR + "/mulai"
+ALAMAT_GANTI = DASAR + "/ganti"
+AKSI_GANTI = "harian_ganti"  # token form "Ganti latihan" (terikat akun+sesi+aksi)
 ALAMAT_ORANG_TUA = "/murid/orang-tua"  # halaman orang tua (di balik PIN tirai) memuat kartu langganan F5
 COPY_JUDUL = "Latihan Harian"
+COPY_GANTI = "Ganti latihan"
+COPY_GANTI_TAUTAN = "Salah pilih kelas? Ganti latihan."
 COPY_HABIS = "Jatah latihan gratis hari ini sudah dipakai"
 COPY_HABIS_JUDUL = "Hebat, latihan hari ini selesai!"
 COPY_HABIS_BESOK = "Besok kamu bisa latihan lagi."
@@ -122,10 +126,19 @@ def _sapaan_pilih(saran: Optional[str]) -> str:
     return C.maskot_bicara("semangat", COPY_PILIH_NETRAL)
 
 
-def _kartu_berjalan(sesi: hs.SesiRingkas) -> str:
+def _form_ganti(sesi: hs.SesiRingkas, token_ganti: str) -> str:
+    """Tombol sekunder "Ganti latihan": hanya sesi dengan 0 jawaban (tidak ada jawaban yang hilang, tanpa confirm)."""
+    return (f'<form method="post" action="{ALAMAT_GANTI}">'
+            f'<input type="hidden" name="token" value="{_e(token_ganti)}">'
+            f'<input type="hidden" name="sesi" value="{int(sesi.id)}">'
+            f'<button type="submit" class="hr-tombol sekunder">{_e(COPY_GANTI)}</button></form>')
+
+
+def _kartu_berjalan(sesi: hs.SesiRingkas, token_ganti: str = "") -> str:
+    ganti = _form_ganti(sesi, token_ganti) if sesi.terjawab == 0 and token_ganti else ""
     return (f'<section class="hr-kartu" aria-labelledby="judul-berjalan"><h2 id="judul-berjalan">Latihanmu masih berjalan</h2>'
             f'<p>{_e(_judul_tingkat(sesi.tingkat))} · {sesi.terjawab} dari {sesi.jumlah_soal} soal sudah kamu jawab</p>'
-            f'<a class="hr-tombol" href="{alamat_sesi(sesi.id, sesi.nomor_berikut)}">Lanjutkan</a></section>')
+            f'<a class="hr-tombol" href="{alamat_sesi(sesi.id, sesi.nomor_berikut)}">Lanjutkan</a>{ganti}</section>')
 
 
 def teks_harga_ortu() -> str:
@@ -149,14 +162,15 @@ def _kartu_habis(ada_ortu: bool) -> str:
 
 
 def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran: Optional[str],
-                    terakhir: Optional[str], ada_ortu: bool = True) -> bytes:
+                    terakhir: Optional[str], ada_ortu: bool = True, token_ganti: str = "") -> bytes:
     """Beranda tingkat: lanjutkan sesi berjalan, atau jatah habis, atau pilih kelas (dengan saran).
 
     `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan tampil di keadaan jatah habis;
-    tampilan saja, bukan gerbang akses.
+    tampilan saja, bukan gerbang akses. `token_ganti` membuka tombol "Ganti latihan" untuk sesi berjalan tanpa
+    jawaban; kosong = tanpa tombol (render murni/tanpa sesi).
     """
     if sesi_berjalan is not None:
-        badan = _kartu_berjalan(sesi_berjalan)
+        badan = _kartu_berjalan(sesi_berjalan, token_ganti)
     elif habis:
         badan = _kartu_habis(ada_ortu)
     else:
@@ -306,8 +320,9 @@ def kartu_beranda(sesi_berjalan: Optional[hs.SesiRingkas], terakhir: Optional[st
                   pekan: Sequence[tuple]) -> str:
     """Kartu "Latihan Harian" di beranda murid: kelas terpilih, hari latihan pekan ini (titik), tombol Mulai/Lanjut.
 
-    Tanpa tautan ke halaman orang tua (beranda murid punya tepat satu). CSS komponen ceria (titik hari) dimuat
-    oleh halaman pemanggil lewat `playful_style.GAYA_CERIA`.
+    Tanpa tautan ke halaman orang tua (beranda murid punya tepat satu). Sesi berjalan tanpa jawaban diberi tautan kecil
+    "Ganti latihan" ke halaman harian; aksinya sendiri hanya form di halaman itu (satu entry point). CSS komponen ceria
+    (titik hari) dimuat oleh halaman pemanggil lewat `playful_style.GAYA_CERIA`.
     """
     if sesi_berjalan is not None:
         tingkat, tombol, teks = sesi_berjalan.tingkat, ("Lanjutkan", alamat_sesi(sesi_berjalan.id, sesi_berjalan.nomor_berikut)), \
@@ -316,13 +331,15 @@ def kartu_beranda(sesi_berjalan: Optional[hs.SesiRingkas], terakhir: Optional[st
         tingkat = terakhir
         teks = "Jatah latihan gratis hari ini sudah dipakai." if habis else "10 soal pilihan ganda, langsung tahu benar atau salah."
         tombol = ("Lihat latihan", ALAMAT_AWAL) if habis else ("Mulai latihan", ALAMAT_AWAL)
+    ganti = (f'<a class="hr-tautan-sekunder" href="{ALAMAT_AWAL}">{_e(COPY_GANTI_TAUTAN)}</a>'
+             if sesi_berjalan is not None and sesi_berjalan.terjawab == 0 else "")
     nama = _judul_tingkat(tingkat) if tingkat else "Pilih kelasmu"
     return (f'<style>{harian_style.GAYA_KARTU}</style>'
             '<section class="murid-latihan-lain-st" aria-labelledby="judul-harian" style="margin-block-end: 1rem">'
             f'<div class="murid-kepala-bagian-st"><h2 id="judul-harian">{COPY_JUDUL}</h2></div>'
             f'<div class="st-kartu hr-kartu-beranda"><p class="hr-kelas">{_e(nama)}</p><p>{_e(teks)}</p>'
             f'{C.titik_hari(_indeks_hari(pekan), latar="krem")}'
-            f'<a class="hr-tombol" href="{tombol[1]}">{_e(tombol[0])}</a></div></section>')
+            f'<a class="hr-tombol" href="{tombol[1]}">{_e(tombol[0])}</a>{ganti}</div></section>')
 
 
 def teks_persen_tepat(ringkas: hs.RingkasanHarian) -> str:

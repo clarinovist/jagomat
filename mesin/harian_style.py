@@ -26,6 +26,9 @@ GAYA_KARTU = f"""
 .hr-kartu-beranda .hr-kelas {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_BAGIAN_STITCH}; font-weight: 800; color: {T.TEKS_JUDUL}; }}
 .hr-tombol.sekunder {{ background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 2px solid {T.BORDER_KONTROL}; box-shadow: none; }}
 .hr-tombol.sekunder:hover {{ border-color: {T.ANAK_AKSEN}; }}
+.hr-tautan-sekunder {{ align-self: center; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700;
+  color: {T.AKSEN_TEAL_TUA}; text-decoration: underline; text-underline-offset: 3px; }}
+.hr-tautan-sekunder:hover {{ color: {T.TEKS_JUDUL}; }}
 """
 
 GAYA_HARIAN = GAYA_KARTU + f"""

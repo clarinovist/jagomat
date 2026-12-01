@@ -538,7 +538,8 @@ def test_sesi_penuh_tidak_mengubah_satu_pun_tabel_non_harian(kon):
 
 
 def test_modul_harian_tidak_menyebut_learning_cycle_atau_tabel_bukti():
-    for nama in ("harian_latihan_store.py", "harian_http.py", "harian_pages.py", "harian_rakit.py", "harian_pg.py"):
+    for nama in ("harian_latihan_store.py", "harian_http.py", "harian_ganti.py", "harian_pages.py", "harian_rakit.py",
+                 "harian_pg.py"):
         jalur = AKAR / nama
         if not jalur.exists():
             continue
