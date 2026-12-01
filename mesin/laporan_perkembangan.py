@@ -136,8 +136,34 @@ GAYA = f"""
 .lp-hal2 {{ display: grid; gap: {T.SP_3}; }}
 .lp-penutup {{ margin: 0; }}
 .lp-disclaimer {{ font-size: {T.UKURAN_TEKS_CATATAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
-@media print {{ #{ID} {{ break-inside: avoid; }} .lp-sosok, .lp-materi li, .lp-kotak-grafik {{ break-inside: avoid; }} .lp-hal2 {{ break-before: page; }}
-  .lp-cetak {{ display: none; }} }}
+@page {{ size: A4 portrait; margin: 8mm; }}
+@media print {{
+  #{ID} {{ break-inside: avoid; }}
+  .lp-sosok, .lp-materi li, .lp-kotak-grafik {{ break-inside: avoid; }}
+  .lp-hal2 {{ break-before: page; }}
+  .lp-cetak {{ display: none; }}
+  /* CETAK-1: halaman 1 dipadatkan supaya "Perubahan per materi" tidak meluber ke halaman 2 dan total tetap 2 halaman. */
+  .lp-kartu {{ gap: 5px; }}
+  .lp-kepala {{ gap: 2px 8px; }}
+  .lp-kepala h2 {{ font-size: 1.2rem; }}
+  .lp-blok {{ padding: 5px 9px; gap: 3px; border-radius: 10px; }}
+  .lp-sosok {{ grid-template-columns: 40px 1fr; gap: 3px 8px; }}
+  .lp-maskot {{ width: 40px; }}
+  .lp-kat-baru {{ font-size: 1.1rem; }}
+  .lp-skor {{ grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }}
+  .lp-naik {{ grid-column: auto; justify-self: stretch; padding-left: 4px; }}
+  .lp-cincin {{ width: 3.4rem; height: 3.4rem; }}
+  .lp-cincin b {{ font-size: 1.15rem; }}
+  .lp-besar {{ font-size: 1.4rem; }}
+  .lp-kotak-grafik {{ padding: 3px 7px; }}
+  .lp-grafik {{ max-width: 280px; margin-inline: auto; }}
+  .lp-materi li {{ padding: 4px 0; gap: 2px 8px; }}
+  .lp-jalur {{ max-width: 16rem; }}
+  .lp-legenda li {{ padding: 2px 5px; }}
+  .lp-lain {{ display: block; column-count: 2; column-gap: 18px; }}
+  .lp-lain > * {{ break-inside: avoid; }}
+  .lp-lain h3 {{ margin: 0 0 2px; break-after: avoid; }}
+}}
 """
 
 
@@ -436,6 +462,6 @@ def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] =
             + _cek_berikutnya(data.get("per_materi")))
     return (f'<style>{GAYA}</style><section class="ortu-kartu-st lp-kartu" id="{ID}" aria-labelledby="judul-perkembangan">'
             + kepala + _sosok(data, materi) + _blok_skor(data) + _per_materi(data.get("per_materi"))
-            + f'<div class="lp-blok">{lain}</div>' + _lengkap(data.get("lengkap"))
+            + f'<div class="lp-blok lp-lain">{lain}</div>' + _lengkap(data.get("lengkap"))
             + f'<p class="lp-penutup">{_e(COPY_PENUTUP)}</p><p class="lp-disclaimer">{_e(COPY_DISCLAIMER)}</p>'
             + f'<script>{SKRIP_CETAK}</script></section>')

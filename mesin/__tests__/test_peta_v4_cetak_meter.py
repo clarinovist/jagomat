@@ -93,8 +93,8 @@ def test_warna_meter_per_modifier_sesuai_mockup_dan_ada_di_gaya():
 
 def test_cetak_v4_halaman_dua_mulai_baru_dan_ukuran_a4():
     css = gaya4.GAYA_PETA_V4
-    assert "@page laporan-v4 { size: A4 portrait; margin: 10mm; }" in css
-    assert f"{gaya4.KUNCI_LEMBAR} {{ page: laporan-v4; }}" in css
+    assert "@page laporan-v4 { size: A4 portrait; margin: 8mm; }" in css
+    assert f"{gaya4.KUNCI_LEMBAR} {{ page: laporan-v4;" in css
     assert f"{gaya4.KUNCI_ISI} .ortu-peta-v3-halaman2-st {{ break-before: page; page-break-before: always; }}" in css
 
 

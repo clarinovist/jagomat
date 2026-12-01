@@ -40,9 +40,10 @@ KATA_TERLARANG = (
     "pasti", "dijamin", "menjamin", "tel:", "wa.me", "/sesi/", "raka", "kode",
 )
 # Sidik HTML v1-v3 dari kode SEBELUM bagian versi 4 ada (dihitung dari `t3` pada basis bab4175).
+# V2 diperbarui 1 Des 2026: 7b5ed5cf menambah kalimat "Ulangi cek kemampuan setelah sekitar 1 bulan" (perubahan disengaja).
 HASH_V1_PLAIN = "41f3d538d08b1c3413fa8c80c75e319315653e99bed511712e215d8fded57286"
-HASH_V2_PLAIN = "825b4d6d38711ff762176b9b995857a2efed7460b0c252b33dedbea1ddc8995c"
-HASH_V2_SISTEM = "3327e11b6afcfd6d92dd40f538dfbccfb6324d84257ea725b88d7e7483d46cdf"
+HASH_V2_PLAIN = "ae02831d90202403aca5e012daa7c8b8a7720cf435a8c48f4efc00238b2a8a74"
+HASH_V2_SISTEM = "6fe7c5fbc7ab03cecceaa25ae727a0a4c6b40e7b02060dae498bf859f1155b94"
 HASH_V3_PLAIN = "86cf3918f3a0c6a703e65ce7f850f614926209f268e48a1ab241cb2bd23e1322"
 HASH_V3_SISTEM = "a3254ef3433e08ab803c698ca8cb8edf5dc4d0ab41509a11dbdebe6f88ba1053"
 
