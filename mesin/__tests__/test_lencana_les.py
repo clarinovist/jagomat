@@ -82,6 +82,18 @@ def test_paket_selesai_butuh_pertemuan_ke_delapan_dan_sudah_berakhir():
     assert not lencana_les.paket_selesai([], KINI)
 
 
+def test_lencana_materi_hanya_semua_terkirim_dan_minimal_80_persen():
+    tugas = [
+        {"topik": "a", "label": "A", "selesai": True, "benar": 4, "jumlah": 5},
+        {"topik": "a", "label": "A", "selesai": True, "benar": 4, "jumlah": 5},
+        {"topik": "b", "label": "B", "selesai": True, "benar": 3, "jumlah": 5},
+        {"topik": "c", "label": "C", "selesai": False, "benar": 0, "jumlah": 5},
+        {"topik": "c", "label": "C", "selesai": True, "benar": 5, "jumlah": 5},
+    ]
+    assert lencana_les.lencana_materi(tugas) == [{"kode": "a", "label": "A", "benar": 8, "total": 10}]
+    assert lencana_les.lencana_materi([]) == []
+
+
 def test_lencana_rajin_dan_tepat_waktu():
     nilai = lencana_les.nilai_paket(_delapan(), [_tugas(), _tugas(ref=ORDER + ":4")], KINI)
     assert nilai["lencana"] == ["rajin", "tepat_waktu"] and nilai["bintang"] == 4
@@ -214,6 +226,7 @@ def test_paket_selesai_menampilkan_hasil_dan_mencatat_lencana_sekali(tmp_path, m
     isi = pertama[1]
     assert "Paket selesai, Jagoan!" in isi and "8/8" in isi and "1/1" in isi
     assert "Jagoan Rajin" in isi and "Selalu Tepat Waktu" in isi and "Kamu dapat lencana ini" in isi
+    assert "Lencana materi" in isi and "Jago Pola Bilangan" in isi
     assert ORDER not in isi and "kor_" not in isi
     assert koleksi == {"rajin": 1, "tepat_waktu": 1}
     assert dipanggil and all(a == AKUN for a, _ in dipanggil)

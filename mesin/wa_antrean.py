@@ -38,10 +38,10 @@ _log = logging.getLogger(__name__)
 JENDELA_HARI = 14
 FORMAT = "%Y-%m-%dT%H:%M:%S"
 DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
-GANTI, ULANG = "ganti", "ulang"
+GANTI, ULANG, TENGGAT = "ganti", "ulang", "tenggat"
 BUKTI_SETUJU, BUKTI_TOLAK = "bukti_setuju", "bukti_tolak"
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
-         GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)",
+         GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)", TENGGAT: "Tenggat tugas lewat",
          BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
@@ -56,6 +56,8 @@ TEMPLAT = {
             "bersama guru pengganti dari Jagomat. Jadwal lengkap ada di sini: {url}"),
     ULANG: ("Halo Ayah/Bunda {nama}, guru les pertemuan ke-{ke} berhalangan hadir. Kami ingin mengatur jadwal pengganti: "
             "mohon balas pesan ini dengan hari dan jam yang cocok. Jadwal lengkap ada di sini: {url}"),
+    TENGGAT: ("Halo Ayah/Bunda {nama}, tenggat tugas pertemuan ke-{ke} sudah lewat dan tugasnya belum dikirim. "
+              "Anak masih bisa mengerjakannya; lihat di halaman orang tua: {url}"),
     BUKTI_SETUJU: ("Halo Ayah/Bunda {nama}, bukti transfer paket belajar {nama} sudah kami terima dan paketnya aktif. "
                    "Jadwal dan catatan les ada di halaman orang tua: {url}"),
     BUKTI_TOLAK: ("Halo Ayah/Bunda {nama}, bukti transfer paket belajar {nama} belum bisa kami terima. Silakan unggah "
@@ -103,6 +105,26 @@ def _momen_catatan(kini: str) -> List[dict]:
         return kon.execute(_SQL_CATATAN, (_batas(kini),)).fetchall()
     return [{"kunci": f"{CATATAN}:{int(i)}", "momen": CATATAN, "siswa_id": int(s), "akun": None, "waktu": dibuat,
              "ke": ke} for i, s, ke, dibuat in catatan.baca(baca, [])]
+
+
+_SQL_TENGGAT = ("SELECT sesi_id, siswa_id, pertemuan_ke, tenggat FROM tugas_pertemuan "
+                "WHERE tenggat IS NOT NULL AND tenggat < ? AND pertemuan_ref LIKE 'klp_%'")
+
+
+def _momen_tenggat(kon_belajar, kini: str) -> List[dict]:
+    """Tugas Mini yang tenggatnya sudah lewat dan sesinya belum dikirim (satu momen per sesi/anak)."""
+    def baca(kon):
+        if not catatan.ada_tabel(kon, "tugas_pertemuan"):
+            return []
+        return kon.execute(_SQL_TENGGAT, (kini,)).fetchall()
+    hasil = []
+    for sesi_id, siswa_id, ke, tenggat in catatan.baca(baca, []):
+        belum = kon_belajar.execute("SELECT 1 FROM sesi WHERE id=? AND siswa_id=? AND selesai IS NULL "
+                                    "AND dibatalkan IS NULL", (int(sesi_id), int(siswa_id))).fetchone()
+        if belum is not None:
+            hasil.append({"kunci": f"{TENGGAT}:{int(sesi_id)}:{int(siswa_id)}", "momen": TENGGAT,
+                          "siswa_id": int(siswa_id), "akun": None, "waktu": tenggat, "ke": int(ke)})
+    return hasil
 
 
 def _order_kini(kon_jadwal, kini: str):
@@ -220,7 +242,7 @@ def _lengkapi(kon_belajar, item: dict, templat: Dict[str, str]) -> Optional[dict
 
 def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     """Momen yang BELUM ditandai terkirim, terbaru dulu. Hanya membaca; tidak membuat tautan atau tabel."""
-    mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini)
+    mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini) + _momen_tenggat(kon_belajar, kini)
     if kon_jadwal is not None:
         mentah += _momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
     sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah])

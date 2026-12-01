@@ -138,6 +138,19 @@ def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> str:
     return kartu_html(sesi, _nama_guru(sesi["guru_id"]))
 
 
+def ada_paket_aktif(akun_id, siswa_id, *, sekarang=None) -> bool:
+    """True bila anak punya penempatan paket AKTIF (walau sesi berikutnya belum/ sudah habis). Gagal baca = False."""
+    if akun_id is None or not paket_belajar_gate.aktif():
+        return False
+    kini = pesanan_alur.waktu_sekarang() if sekarang is None else sekarang
+    try:
+        with jadwal_store.buka(admin_store.BAWAAN) as kon:
+            return baca.ada_order_aktif(kon, akun_id, siswa_id, kini)
+    except GALAT_BACA as galat:
+        _log.warning("status paket anak tidak terbaca: %s", type(galat).__name__)
+        return False
+
+
 def kartu_beranda_untuk(akun_id, siswa_id, *, sekarang=None) -> str:
     """Kartu "Sesi berikutnya" untuk beranda anak; "" (tanpa kartu) bila sakelar mati, akun tidak ada, atau galat baca."""
     if akun_id is None or not paket_belajar_gate.aktif():

@@ -114,6 +114,12 @@ def _sisip_penempatan(kon, order_id, kid):
 
 # --- sesi berikutnya dan status pertemuan ----------------------------------------------------------
 
+def test_ada_order_aktif_termasuk_yang_belum_berpenempatan(kon):
+    kelas_kit.lunas(kon, 1, "mini", n=1)
+    assert baca.ada_order_aktif(kon, AKUN_A, 1, KINI) is True
+    assert baca.ada_order_aktif(kon, AKUN_B, 1, KINI) is False
+
+
 def test_mini_sebelum_sesi_pertama_memilih_pertemuan_pertama(kon):
     order = kelas_kit.lunas(kon, 1, "mini", n=1)
     kid = _kelompok(kon)

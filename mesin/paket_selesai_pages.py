@@ -49,6 +49,22 @@ def _lencana(nilai: dict, koleksi: dict) -> str:
             f'<ul class="la-lencana-besar">{"".join(baris)}</ul></section>')
 
 
+def _lencana_materi(nilai: dict) -> str:
+    """Lencana materi yang dihitung saat baca (tanpa tabel baru); kosong bila belum ada yang memenuhi 80%."""
+    daftar = nilai.get("lencana_materi") or []
+    if not daftar:
+        return ""
+    baris = "".join(
+        f'<li><span class="ikon" aria-hidden="true">{pk.LENCANA_SIMBOL}</span><span>'
+        f'<b>Jago {html.escape(item["label"])}</b><br><span class="la-redup">'
+        f'Semua tugas materi ini benar minimal {lencana_les.MATERI_MIN_PERSEN}% '
+        f'({int(item["benar"])}/{int(item["total"])}).</span></span></li>' for item in daftar)
+    return ('<section class="la-panel" aria-labelledby="judul-lencana-materi">'
+            '<h2 id="judul-lencana-materi">Lencana materi</h2>'
+            '<p class="la-redup">Diraih dari tugas yang sudah dikirim di paket ini.</p>'
+            f'<ul class="la-lencana-besar">{baris}</ul></section>')
+
+
 def _aksi(cek_ulang_href: Optional[str], orang_tua: bool) -> str:
     tombol = []
     if cek_ulang_href:
@@ -89,5 +105,5 @@ def halaman(kon_belajar, akun_id: str, siswa_id: int, kini: str, *, cek_ulang_hr
            '<h1 id="judul-tugas">Paket selesai, Jagoan!</h1>'
            f'<p>Kamu sudah menjalani {int(nilai["jumlah"])} pertemuan bersama gurumu.</p></header>'
            f'<section class="la-panel" aria-label="Hasil paket">{_angka(nilai)}</section>'
-           f'{_lencana(nilai, koleksi)}{_aksi(cek_ulang_href, orang_tua)}')
+           f'{_lencana(nilai, koleksi)}{_lencana_materi(nilai)}{_aksi(cek_ulang_href, orang_tua)}')
     return tugas_anak_pages.bungkus_halaman("Paket selesai", isi, kembali="/murid", label_kembali="Beranda")

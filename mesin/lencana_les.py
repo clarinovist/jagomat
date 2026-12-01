@@ -25,6 +25,34 @@ MENIT_BAWAAN = 90
 NAMA = {lencana_anak.RAJIN: "Jagoan Rajin", lencana_anak.TEPAT_WAKTU: "Selalu Tepat Waktu"}
 SYARAT = {lencana_anak.RAJIN: "Hadir dan kirim tugas di semua pertemuan satu paket.",
           lencana_anak.TEPAT_WAKTU: "Kirim semua tugas satu paket sebelum tenggat."}
+MATERI_MIN_PERSEN = 80
+
+
+def lencana_materi(tugas_paket: List[dict]) -> List[dict]:
+    """Lencana materi yang pantas: semua tugas satu topik sudah dikirim dan total benar >= 80% soal topik itu.
+
+    Dihitung dari data tugas yang ada (tanpa tabel/penanda baru). Topik tanpa tugas selesai tidak pernah dapat lencana.
+    """
+    kelompok = {}
+    for tugas in tugas_paket:
+        kunci = tugas.get("topik") or tugas.get("label")
+        if not kunci:
+            continue
+        baris = kelompok.setdefault(kunci, {"label": tugas.get("label") or kunci, "tugas": 0, "selesai": 0,
+                                           "benar": 0, "total": 0})
+        baris["tugas"] += 1
+        if tugas.get("selesai"):
+            baris["selesai"] += 1
+            baris["benar"] += int(tugas.get("benar") or 0)
+            baris["total"] += int(tugas.get("jumlah") or 0)
+    hasil = []
+    for kunci, baris in kelompok.items():
+        if baris["selesai"] != baris["tugas"] or baris["total"] < 1:
+            continue
+        if baris["benar"] * 100 < MATERI_MIN_PERSEN * baris["total"]:
+            continue
+        hasil.append({"kode": kunci, "label": baris["label"], "benar": baris["benar"], "total": baris["total"]})
+    return sorted(hasil, key=lambda x: x["label"])
 
 
 def nama(kode: str) -> str:
@@ -84,8 +112,8 @@ def nilai_paket(titik: List[dict], tugas_paket: List[dict], kini: str) -> dict:
     absen = any(t["hadir"] not in (None, HADIR) for t in berlalu)
     return {"jumlah": len(titik), "berlalu": len(berlalu), "hadir": hadir, "tugas": len(tugas_paket),
             "tugas_terkirim": len(terkirim), "bintang": tab.total_bintang(tugas_paket), "selesai": selesai,
-            "lencana": lencana, "rajin_mungkin": not absen and not selesai,
-            "sisa_rajin": max(0, len(titik) - hadir)}
+            "lencana": lencana, "lencana_materi": lencana_materi(tugas_paket),
+            "rajin_mungkin": not absen and not selesai, "sisa_rajin": max(0, len(titik) - hadir)}
 
 
 def beruntun_tepat(daftar: List[dict]) -> int:

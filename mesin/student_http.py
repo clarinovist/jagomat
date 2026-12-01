@@ -97,6 +97,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
                 sesi_selesai = int(q.get("selesai", ["0"])[0]) or None
             except (ValueError, TypeError):
                 sesi_selesai = None
+        import beranda_anak
         import cek_murid
         import contest_gate
         import contest_http
@@ -104,14 +105,15 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         import guru_tugas_kartu
         import harian_http
         import jadwal_anak_kartu
-        kartu_cek, sembunyikan_sesi = cek_murid.untuk_beranda(kon, _id_akun(kredensial[0]), siswa_id)
-        kartu_jadwal = _kode_murid_beranda(kon, siswa_id) + jadwal_anak_kartu.kartu_beranda_untuk(
-            _id_akun(kredensial[0]), siswa_id)
-        kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(
-            kon, siswa_id, domain_clock.hari_wib(), akun_id=_id_akun(kredensial[0]))
-        sembunyi_tugas = sembunyi_tugas | _sembunyi_cek_ulang(kon, siswa_id)
-        import beranda_anak
+        akun_id = _id_akun(kredensial[0])
         ada_ortu = orang_tua_http.tersedia()
+        kartu_cek, sembunyikan_sesi = cek_murid.untuk_beranda(kon, akun_id, siswa_id)
+        kartu_jadwal = _kode_murid_beranda(kon, siswa_id) + jadwal_anak_kartu.kartu_beranda_untuk(akun_id, siswa_id)
+        kartu_tugas, sembunyi_tugas = guru_tugas_kartu.tugas_beranda_untuk(
+            kon, siswa_id, domain_clock.hari_wib(), akun_id=akun_id)
+        sembunyi_tugas = sembunyi_tugas | _sembunyi_cek_ulang(kon, siswa_id)
+        kartu_belajar = beranda_anak.kartu_belajar_bareng(
+            ada_paket=jadwal_anak_kartu.ada_paket_aktif(akun_id, siswa_id), ada_ortu=ada_ortu)
         penangan._kirim(student_pages.halaman_daftar_sesi_baru(
             kon, siswa_id, kredensial[0], sesi_selesai, lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
             sekarang=contest_http._sekarang(), orang_tua=ada_ortu,
@@ -119,7 +121,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
             kartu_harian=harian_http.kartu_beranda_untuk(kon, siswa_id), kartu_jadwal=kartu_jadwal,
             kartu_tugas=kartu_tugas, promo_langganan=harian_http.promo_beranda_untuk(kon, siswa_id, ada_ortu),
             kartu_peta=beranda_anak.kartu_peta(kon, siswa_id, ada_halaman_orang_tua=ada_ortu),
-            kartu_lencana=beranda_anak.kartu_lencana(kon, siswa_id),
+            kartu_lencana=beranda_anak.kartu_lencana(kon, siswa_id), kartu_belajar=kartu_belajar,
         ))
         return
 

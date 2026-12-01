@@ -28,7 +28,8 @@ def test_perjalanan_titik_ringkasan_dan_ajakan_tidak_hadir():
     assert "Pertemuan 4: belum" in isi
     assert "Hadir 1 dari 3" in isi and "Tugas selesai 1 dari 2" in isi
     assert "Kamu tidak ikut pertemuan 2 (Kamis, 3 Des)" in isi
-    assert "Nilai tempat &lt;ribuan&gt;" in isi and "<ribuan>" not in isi
+    assert "Yang dibahas: <b>Nilai tempat &lt;ribuan&gt;</b>. Tanyakan ke gurumu di les berikutnya, ya." in isi
+    assert "<ribuan>" not in isi
 
 
 def test_perjalanan_kosong_tanpa_kartu_dan_gaya_bisa_dilewati():

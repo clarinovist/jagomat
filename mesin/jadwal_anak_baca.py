@@ -85,6 +85,19 @@ def order_penempatan_murid(kon, akun_id, siswa_id, kini) -> Optional[str]:
     return None if penempatan is None else penempatan["order_id"]
 
 
+def ada_order_aktif(kon, akun_id, siswa_id, kini) -> bool:
+    """True bila anak punya order paket AKTIF, termasuk yang belum berpenempatan. Hanya SELECT."""
+    d.periksa_koneksi(kon)
+    d.periksa_akun_id(akun_id)
+    dasar.periksa_siswa_id(siswa_id)
+    waktu = dasar.ke_baku(kini)
+    for order in kon.execute("SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? "
+                             "ORDER BY dibuat DESC,id DESC" % ks.KOLOM_ORDER, (akun_id, siswa_id)).fetchall():
+        if ks.status_dari(order, ks.fakta_order(kon, order["id"]), waktu) == dasar.STATUS_AKTIF:
+            return True
+    return False
+
+
 def sesi_berikutnya_murid(kon, akun_id, siswa_id, kini) -> Optional[dict]:
     """`{"guru_id", "ke", "mulai", "menit", "berlangsung", "kelompok", "anggota"}` untuk sesi berikutnya anak ini, atau None.
 

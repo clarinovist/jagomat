@@ -16,10 +16,15 @@ import sqlite3
 
 import child_beranda_ikon as ikon
 import lencana_anak
+import paket_belajar_gate
 import parent_report_store
 
 _log = logging.getLogger(__name__)
 RUTE_ORANG_TUA = "/murid/orang-tua"
+COPY_GURU_JUDUL = "Belajar bareng guru"
+COPY_GURU_ISI = ("Kalau mau belajar lebih rutin, Ayah/Bunda bisa melihat kelas Private atau Mini Class di halaman "
+                 "orang tua.")
+COPY_GURU_TOMBOL = "Buka halaman Ayah/Bunda"
 COPY_PETA_JUDUL = "Peta kemampuanmu sudah jadi!"
 COPY_PETA_ISI = ("Kamu sudah menyelesaikan cek kemampuan. Peta lengkapnya menunjukkan bagian mana yang sudah jago "
                  "dan mana yang perlu dilatih.")
@@ -56,6 +61,16 @@ def kartu_lencana(kon, siswa_id: int) -> str:
            f'<p><strong>{jumlah} terkumpul</strong></p>'
            '<p>Lencana tersimpan di akunmu, jadi bisa dikumpulkan dari paket ke paket.</p></div>')
     return _bagian("judul-lencana-anak", "Lencana", isi, "murid-buka-st")
+
+
+def kartu_belajar_bareng(*, ada_paket: bool, ada_ortu: bool) -> str:
+    """Kartu "Belajar bareng guru" tanpa paket aktif: ajakan netral ke halaman orang tua, tanpa harga (RA-1)."""
+    if ada_paket or not ada_ortu or not paket_belajar_gate.aktif():
+        return ""
+    isi = (f'<p>{_e(COPY_GURU_ISI)}</p>'
+           f'<a class="murid-kabari-st" href="{RUTE_ORANG_TUA}">{ikon.LONCENG}'
+           f'<span>{_e(COPY_GURU_TOMBOL)}</span></a>')
+    return _bagian("judul-belajar-guru", COPY_GURU_JUDUL, isi)
 
 
 def peta_terbit(kon, siswa_id: int) -> bool:

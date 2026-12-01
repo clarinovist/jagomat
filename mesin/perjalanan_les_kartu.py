@@ -63,7 +63,7 @@ def _kalimat_terlewat(titik: dict) -> str:
     kalimat = (f"Kamu izin di pertemuan {titik['ke']} ({tanggal})." if titik["hadir"] == IZIN
                else f"Kamu tidak ikut pertemuan {titik['ke']} ({tanggal}).")
     if titik["topik"]:
-        kalimat += f" Materinya: <b>{html.escape(titik['topik'])}</b>. Tanyakan ke gurumu di les berikutnya, ya."
+        kalimat += f" Yang dibahas: <b>{html.escape(titik['topik'])}</b>. Tanyakan ke gurumu di les berikutnya, ya."
     return f'<p class="la-ajak">{kalimat}</p>'
 
 

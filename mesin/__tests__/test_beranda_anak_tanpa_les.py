@@ -7,8 +7,10 @@ import re
 import pytest
 
 import akses_harian
+import beranda_anak
 import harian_beruntun
 import lencana_anak
+import paket_belajar_gate
 import parent_report_store
 from harian_kit import buat_murid, hidup, jam, mati, minta_mentah, server  # noqa: F401
 
@@ -28,6 +30,15 @@ def _halaman(server_uji, pembeli):
 
 def _tanpa_batas(monkeypatch):
     monkeypatch.setattr(akses_harian, "akses", lambda kon, siswa_id, kini: akses_harian.Akses(True, "les", None))
+
+
+def test_kartu_belajar_bareng_tanpa_paket_dan_tanpa_harga(monkeypatch):
+    monkeypatch.setattr(paket_belajar_gate, "aktif", lambda: True)
+    html = beranda_anak.kartu_belajar_bareng(ada_paket=False, ada_ortu=True)
+    assert "Belajar bareng guru" in html and 'href="/murid/orang-tua"' in html
+    assert "Rp" not in html and "/bulan" not in html
+    assert beranda_anak.kartu_belajar_bareng(ada_paket=True, ada_ortu=True) == ""
+    assert beranda_anak.kartu_belajar_bareng(ada_paket=False, ada_ortu=False) == ""
 
 
 def test_promo_latihan_tanpa_batas_tampil_bila_belum_berlangganan(hidup, murid):
