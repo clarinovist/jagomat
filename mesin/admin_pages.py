@@ -58,6 +58,7 @@ SECTION = (
     ("riwayat", "Riwayat admin", "/admin?section=riwayat"),
     ("pendaftaran", "Pendaftaran mandiri", "/admin/sakelar#pendaftaran"),
     ("langganan", "Langganan lama", "/admin?section=langganan"),
+    ("laporan", "Laporan", "/admin/laporan"),
     ("kpi", "KPI uji coba", "/admin?section=kpi"),
     ("ai", "AI", "/admin/ai"),
 )
@@ -70,7 +71,7 @@ GRUP_SECTION = (
     ("Orang", ("siswa", "guru", "lembaga")),
     ("Konten", ("kurikulum", "cek-topik", "templat", "profil_guru")),
     ("Sistem", ("sakelar", "aturan_les", "riwayat")),
-    (GRUP_LAINNYA, ("riset", "langganan")),
+    (GRUP_LAINNYA, ("riset", "langganan", "laporan")),
 )
 # Id section yang valid tetapi tidak punya butir menu sendiri: menyorot butir menu induknya.
 MENU_INDUK = {
@@ -131,9 +132,10 @@ def _judul_section(section: str) -> Tuple[str, str]:
         'pesan_wa': ('Pesan WhatsApp', 'Antrean pesan yang siap dikirim.'),
         'templat': ('Templat pesan', 'Templat pesan WhatsApp.'),
         'aturan_les': ('Aturan les', 'Angka aturan dan pengaturan les.'),
-        'sakelar': ('Sakelar fitur', 'Sakelar fitur dan kesiapan layanan.'),
+        'sakelar': ('Sakelar fitur', 'Semua sakelar dalam satu halaman, dikelompokkan per area.'),
+        'laporan': ('Laporan', 'Rekap lintas fitur tanpa dasbor terpisah.'),
         'langganan': ('Langganan lama', 'Model berlangganan lama. Akan jadi baca-saja lalu pensiun setelah langganan aktif terakhir habis.'),
-        'operasional': ('Pengaturan layanan', 'Sakelar fitur, rekening transfer, dan kesiapan layanan di satu tempat.'),
+        'operasional': ('Sakelar fitur', 'Semua sakelar per area, kesiapan layanan, rekening transfer, dan pendaftaran mandiri.'),
         'kpi': ('KPI uji coba', 'Angka agregat untuk memahami penggunaan, bukan menilai anak.'),
         'ai': ('Pengaturan AI', 'Kesiapan, batas biaya, dan pemakaian panggilan Jagomat.'),
     }.get(section, ('Ringkasan', L.hari_ini()))

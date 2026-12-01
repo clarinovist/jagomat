@@ -185,10 +185,16 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - `cetakan_pola.py` + `cetakan_store.py` (C1 plan cetakan-ai; stdlib; dipakai halaman admin C2, belum sesi anak): cetakan soal berpola = data JSON; validator AST
   bertipe + evaluator sendiri (tanpa `eval`), bangkitan deterministik, `uji_kelayakan`. DB terpisah `/data/cetakan.db` (env `CETAKAN_BERKAS_DB`; draf/aktif/
   nonaktif, revisi + audit, `setujui` wajib lolos kelayakan dalam transaksi); baca rusak = kosong. Di luar penutupan impor `generator`; ikut backup opsional.
-- `admin_sakelar_pages.py` → `admin_sakelar_http.py` untuk `/admin/sakelar`: lima sakelar di
+- `admin_sakelar_pages.py` → `admin_sakelar_http.py` untuk `/admin/sakelar`: sakelar di
   `feature_switch.py` (DB terpisah, fail-closed, env fallback; `VERSI_SKEMA` tetap 1, `ubah()` memperlebar CHECK nama DB lama dalam satu transaksi sehingga kode lama tetap bisa membaca) + `sakelar_registry.py`; guard aksi sama
   dengan panel rekening (tinjauan bertanda tangan, sandi ulang, konflik revisi, audit). Database sakelar
-  rusak = 503 jujur. GET `/admin/sakelar` kini halaman Pengaturan layanan (menggabungkan Operasional:
+  rusak = 503 jujur. **F12:** `admin_sakelar_pages.AREA`/`URUTAN` menyusun SATU tabel (`admin-tabel-kartu`, satu baris
+  per fitur, judul area) berisi 14 sakelar fitur + 16 sakelar Pengaturan les (`pengaturan_les.DEFINISI` bool, tampil
+  lewat `admin_sakelar_http._pengaturan_les`); sakelar les tetap POST ke `/admin/kelas/pengaturan-les` dengan form
+  lama (semua kunci DEFINISI, nilai lain sebagai field tersembunyi, nilai baris ini dibalik), jadi CSRF, tinjauan,
+  dan konflik revisi tidak berubah. Tombol netral (tanpa `admin-bahaya`), konfirmasi mati menyebut akibat, prasyarat
+  transfer tetap ditegakkan server. Kesiapan layanan tampil di atas tabel. GET `/admin/sakelar` halaman Sakelar fitur
+  (menggabungkan Operasional:
   `admin_launch_http.halaman_pengaturan` + kartu rekening `admin_rekening_http.bagian_pengaturan`; rombak 23 Nov 2026: `admin_sakelar_pages.bagian`
   mengembalikan `BagianSakelar` (kartu per kelompok dari `sakelar_registry.kelompok`, plus `akibat_mati` untuk konfirmasi), `admin_launch_pages.operasional` menyusun ringkasan,
   kelompok, checklist transfer (`admin_sakelar_pages.checklist_transfer`, bahan: `admin_rekening_http.status_keadaan`, tahap QRIS, sakelar transfer), dan Kesehatan sistem terlipat;
@@ -199,6 +205,18 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `admin_queries.butuh_perhatian` (`student_without_login` netral). Menu: `admin_pages.GRUP_SECTION`/`MENU_INDUK`;
   bar lintas halaman `admin_guru_tab.py` (Guru · Pemakaian · Profil guru publik) tampil di daftar Guru,
   `/admin/pemakaian`, dan `/admin/profil-guru`, sedangkan detail Guru punya tab sendiri (`?tab=`).
+- `pengaturan_les_admin_http.py` (Aturan les, `/admin/kelas/pengaturan-les`, section `aturan_les`; F12): hanya
+  angka/teks `pengaturan_les.DEFINISI` yang tampil, dikelompokkan `ATURAN_AREA` (Ruang Anak, Guru, Pesan, Lencana);
+  sakelar dan harga ikut terkirim sebagai field tersembunyi (handler lama tetap menuntut semua kunci) dan diganti
+  tautan ke `/admin/sakelar`, `/admin/harga`, dan `/admin/honor/aturan`. `_medan` menolak BOOL dan RUPIAH supaya
+  kendali itu tidak kembali tanpa sengaja. Handler POST, CSRF, tinjauan, dan penjaga harga tidak berubah.
+- `admin_laporan_pages.py` → `admin_laporan_http.py` untuk `/admin/laporan` (section baru `laporan`, grup Lainnya;
+  F12): keadaan kosong `admin_pola.kosong("Belum ada laporan", "Rekap lintas fitur akan tampil di sini sebagai kartu.")`,
+  tanpa store dan tanpa angka. Query apa pun 404; `?section=laporan` 303 ke rute kanonis; non-admin 404 identik.
+- `admin_riwayat_pages.render_riwayat` (F12) menambah filter chip **Jenis** (`_chip_jenis`: tautan GET
+  `/admin?section=riwayat&aksi=<kode>` dari `LABEL_AKSI`, mempertahankan pelaku/tanggal) menggantikan select Aksi;
+  form tanggal menyimpan `aksi` sebagai field tersembunyi. `admin_research_pages.tab_riset` menjadikan Matriks tab
+  GET di halaman daftar (bukan tautan kepala), dan formulir "+ Mulai wawancara" ada di balik `<details>`.
 - `admin_profil_guru_pages.py` → `admin_profil_guru_http.py` + `profil_guru_settings.py` untuk
   `/admin/profil-guru`; `funnel_http._profil_guru` membaca `tampil=1` dengan cache 30 detik dan
   mengoper kartu ke halaman contoh/paket coba.

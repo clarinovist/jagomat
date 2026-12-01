@@ -157,7 +157,7 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
   Harga & rekening); Kelas & jadwal (Penempatan & peserta, Kelompok Mini, Jadwal Private, Ketersediaan guru,
   Pesan WhatsApp); Orang (Anak & orang tua, Guru, Lembaga); Konten (Kurikulum, Topik Cek Kemampuan, Templat
   pesan, Profil guru publik); Sistem (Sakelar fitur, Aturan les, Riwayat admin); Lainnya terlipat (Riset
-  konsumen, Langganan lama; grup Laporan disiapkan kosong). Semua id section lama tetap sah dan menyorot butir
+  konsumen, Langganan lama, Laporan). Semua id section lama tetap sah dan menyorot butir
   induknya; Pendaftaran mandiri menjadi bagian `#pendaftaran` di Pengaturan layanan
   (`/admin?section=pendaftaran` mengalihkan 303). Menu Keluarga hilang: `section=keluarga` tanpa `id`
   mengalihkan 303 ke Anak & orang tua › Akun lama, sedangkan detail akun lama tetap di rute itu.
@@ -191,6 +191,33 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
   Seluruh handler POST (buat akun, bulk CSV, tambah/lepas lembaga, ruang kelas, kontak/rekening guru,
   nonaktifkan/aktifkan, reset sandi, keluarkan sesi, honor) tidak berubah: form hanya dipindah dan field,
   action, CSRF, serta sandi admin identik.
+- **Harga & rekening, Lembaga, Konten, dan Kurikulum per kelas** (F9–F11): Harga & rekening
+  (`/admin/harga`) memuat semua produk dalam satu tabel + riwayat, harga Latihan Harian dari Pengaturan les
+  (K4) diubah dari sini; penjaga harga di server menolak lonjakan lebih dari 2 kali atau kurang dari separuh
+  harga lama tanpa centang "Saya yakin", serta menolak nominal di luar Rp10.000–9.000.000 yang bukan kelipatan
+  1.000 atau beririsan dengan pita produk lain. Rekening transfer tetap satu kartu di halaman itu dan di
+  Pengaturan layanan (nomor ter-mask; perubahan hanya lewat rutenya dengan sandi ulang). Lembaga les memakai
+  zona bahaya untuk bubarkan (ketik nama), Topik Cek Kemampuan mengubah label orang tua inline, dan Profil
+  guru publik pindah ke Konten. Kurikulum per kelas (Kelas 1–6) memakai chip kurikulum, pemetaan CP dan
+  cetakan "+ Tambah butir" (render N+1), serta Pratinjau soal dan Cetakan sebagai halaman sendiri dengan
+  pratinjau sebelum simpan draf; Templat pesan memakai satu editor + pratinjau gelembung.
+- **Riset, Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`, grup Lainnya)
+  menampilkan daftar dulu dengan tab GET Wawancara/Matriks (bukan butir menu kedua), formulir "+ Mulai
+  wawancara" di balik `<details>`, status per topik di detail, dan zona bahaya tarik consent tetap apa adanya.
+  Sakelar fitur (`/admin/sakelar`, K3) memuat SATU tabel berisi semua sakelar per area: 14 sakelar
+  `feature_switch` (form lama ke `/admin/sakelar`, CSRF + tinjauan + sandi ulang) dan 16 sakelar Pengaturan
+  les (form lama ke `/admin/kelas/pengaturan-les`, semua kunci `pengaturan_les.DEFINISI` ikut terkirim dengan
+  nilai yang tidak diubah sebagai field tersembunyi). Penjelasan (dampak, akibat mati, sumber, revisi)
+  dilipat; tombol Hidup/Mati netral, sedangkan konfirmasi mematikan fitur yang sedang hidup tetap menyebut
+  akibatnya. Kesiapan layanan (penyimpanan, pembayaran, cadangan, langkah buka transfer) tampil di atas
+  tabel; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
+  (`/admin/kelas/pengaturan-les`, section `aturan_les`) hanya memuat angka/teks aturan yang dikelompokkan per
+  area (bintang, menit Masuk kelas, izin guru, jendela WA, nama lencana); sakelar dan harga hanya field
+  tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. Riwayat admin menambah
+  filter chip **Jenis** (GET, memakai filter `aksi` yang sudah ada) di samping filter tanggal dan pelaku;
+  tanggal tetap manusiawi. Laporan (`/admin/laporan`, section baru `laporan`, grup Lainnya) hanya berisi
+  keadaan kosong `admin_pola.kosong("Belum ada laporan", …)` tanpa data; `?section=laporan` mengalihkan 303.
+  Rute baru 404 identik untuk anonim/guru/murid.
 - Admin melihat **Pemakaian guru** (`/admin/pemakaian`, baca-saja; satu butir menu **Guru**, K8, plus tab
   Pemakaian di detail tiap guru): per akun guru per minggu
   WIB, 8 minggu terakhir: minggu aktif, sesi dibuat/selesai/dikonfirmasi, median lama anak,

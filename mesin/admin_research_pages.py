@@ -53,15 +53,23 @@ def _badge(status) -> str:
 
 
 def aksi_data(*, csrf: str, token_ekspor: dict) -> str:
-    """Aksi data riset untuk kepala halaman; ekspor tetap POST signed."""
+    """Aksi data riset untuk kepala halaman; ekspor tetap POST signed. Matriks pindah ke tab di halaman daftar."""
     return (
         '<nav class="riset-aksi-atas" aria-label="Aksi data riset">'
-        '<a class="admin-tautan" href="/admin/riset/matriks">Buka matriks lintas responden</a>'
         '<form method="post" action="/admin/riset/ekspor">%s%s<input type="hidden" name="format" value="csv"><button class="admin-tautan" type="submit">Ekspor CSV anonim</button></form>'
         '<form method="post" action="/admin/riset/ekspor">%s%s<input type="hidden" name="format" value="json"><button class="admin-tautan" type="submit">Ekspor JSON anonim</button></form></nav>'
         % (_hidden("csrf", csrf), _hidden("tinjauan", token_ekspor["csv"]),
            _hidden("csrf", csrf), _hidden("tinjauan", token_ekspor["json"]))
     )
+
+
+def tab_riset(aktif: str) -> str:
+    """Tab GET Wawancara / Matriks (tautan biasa, tanpa JS); `aktif` = 'wawancara' atau 'matriks'."""
+    tab = (("wawancara", "Wawancara", "/admin/riset"), ("matriks", "Matriks", "/admin/riset/matriks"))
+    return '<div class="admin-tab-baris" role="group" aria-label="Tampilan riset konsumen">%s</div>' % "".join(
+        '<a class="admin-tab" href="%s"%s>%s</a>' % (
+            e(jalur), ' aria-current="page"' if kode == aktif else "", e(label))
+        for kode, label, jalur in tab)
 
 
 def _kartu_ringkasan(ringkas) -> str:
@@ -114,8 +122,10 @@ def _pager(halaman, status_filter: str) -> str:
 
 
 def _kartu_mulai(csrf: str, token_buat: str) -> str:
+    """Form wawancara yang sudah ada, di balik `<details>` (+ Mulai wawancara): daftar tetap tampil dulu."""
     return (
-        '<section class="admin-kartu riset-mulai"><h2>Mulai wawancara</h2>'
+        '<details class="admin-kartu riset-mulai" id="mulai-wawancara"><summary>+ Mulai wawancara</summary>'
+        '<h2>Mulai wawancara</h2>'
         '<p class="admin-kartu admin-catatan">Gunakan kode anonim. Jangan masukkan nama orang tua, nama anak, sekolah, kontak, foto, atau jawaban soal anak.</p>'
         '<form method="post" action="/admin/riset/buat">%s%s'
         '<div class="riset-grid-form"><label>Kode responden<input name="kode_responden" maxlength="32" '
@@ -125,7 +135,7 @@ def _kartu_mulai(csrf: str, token_buat: str) -> str:
         '<fieldset class="riset-persetujuan"><legend>Persetujuan</legend>'
         '<label><input type="checkbox" name="consent_wawancara" value="1" required> Responden setuju mengikuti wawancara.</label>'
         '<label><input type="checkbox" name="consent_rekaman" value="1"> Responden secara terpisah setuju direkam. Berkas rekaman tidak disimpan di Jagomat.</label>'
-        '</fieldset><div><button class="admin-tombol" type="submit">Buat draf wawancara</button></div></form></section>'
+        '</fieldset><div><button class="admin-tombol" type="submit">Buat draf wawancara</button></div></form></details>'
         % (_hidden("csrf", csrf), _hidden("tinjauan", token_buat), ''.join(
             '<option value="%s">%s</option>' % (e(k), e(v)) for k, v in SUMBER_LABEL.items()
         ))
@@ -134,15 +144,17 @@ def _kartu_mulai(csrf: str, token_buat: str) -> str:
 
 def dashboard(data, *, csrf: str, token_buat: str, token_ekspor: dict,
               status_filter: str = "") -> str:
-    """Isi <main>; aksi data dipasang di kepala halaman lewat ``aksi_data``."""
+    """Isi <main>; aksi data dipasang di kepala halaman lewat ``aksi_data``. Daftar dulu, formulir di balik
+    "+ Mulai wawancara"; Matriks jadi tab, bukan halaman menu terpisah."""
     halaman = data["daftar"]
     return (
-        _kartu_ringkasan(data["ringkasan"])
-        + '<div class="admin-dua-kolom">%s'
+        tab_riset("wawancara")
+        + _kartu_ringkasan(data["ringkasan"])
+        + '<div class="admin-dua-kolom">'
         '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala riset-kepala-filter">'
         '<h2>Wawancara</h2>%s</div>%s%s</section></div>'
-        % (_kartu_mulai(csrf, token_buat), _form_filter(status_filter),
-           _daftar_sesi(halaman), _pager(halaman, status_filter))
+        % (_form_filter(status_filter), _daftar_sesi(halaman), _pager(halaman, status_filter))
+        + _kartu_mulai(csrf, token_buat)
     )
 
 
@@ -261,7 +273,8 @@ def formulir_pertanyaan(detail, kode_q, *, csrf, token, readonly=False) -> str:
 
 def matriks(data) -> str:
     if not data["wawancara"]:
-        return ('<p class="admin-jejak"><a href="/admin/riset">← Kembali ke riset konsumen</a></p>'
+        return (tab_riset("matriks")
+                + '<p class="admin-jejak"><a href="/admin/riset">← Kembali ke riset konsumen</a></p>'
                 '<section class="admin-kartu"><p class="admin-kosong">Belum ada wawancara final untuk dibandingkan.</p></section>')
     kepala = ''.join('<th scope="col">%s</th>' % e(label) for _kode,label in data["kolom"])
     rows = []
@@ -283,7 +296,8 @@ def matriks(data) -> str:
         counts.append('<section class="admin-kartu"><h3>%s</h3><p>Denominator: %d responden yang menjawab.</p><ul>%s</ul></section>' % (
             e(label), denominator, ''.join('<li>%s: <strong>%d</strong></li>'%(e(k),n) for k,n in pairs) or '<li>Belum ada kode.</li>'
         ))
-    return ('<p class="admin-jejak"><a href="/admin/riset">← Kembali ke riset konsumen</a></p>'
+    return (tab_riset("matriks")
+            + '<p class="admin-jejak"><a href="/admin/riset">← Kembali ke riset konsumen</a></p>'
             '<section class="admin-kartu admin-catatan"><strong>Batas pembacaan</strong><p>Studi eksploratif; tidak mewakili seluruh orang tua Indonesia dan bukan bukti PMF. Hitungan memakai denominator yang menjawab tiap topik.</p></section>'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Perbandingan wawancara"><table class="admin-tabel riset-matriks"><thead><tr><th scope="col">Responden</th>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<div class="riset-grid-ringkas">%s</div>' % (kepala,''.join(rows),''.join(counts)))

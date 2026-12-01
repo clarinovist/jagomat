@@ -390,18 +390,22 @@ def _entri(aksi, dibuat, actor="admin-demo", target="akun_1", jenis="account"):
     )
 
 
-def test_riwayat_tanpa_chip_duplikat_aksi_tetap_bisa_dipilih_lewat_select_dan_lolos_xss():
+def test_riwayat_filter_jenis_berupa_chip_get_tanpa_select_dan_lolos_xss():
     isi = pages.render_riwayat(
         _riwayat_contoh(),
         filter_data={"aksi": "account_password_reset", "actor_id": 'jahat"><script>'},
         sekarang=SEKARANG_RIWAYAT,
     )
-    assert "Filter cepat aksi" not in isi and "admin-cepat-aksi" not in isi
-    # Chip yang tersisa hanya tiga rentang cepat; nilai aksi hanya lewat select.
+    # F12: filter Jenis = chip GET (satu chip per jenis tindakan + Semua), bukan select.
+    assert 'name="aksi"' not in isi.split("<form", 1)[0]
+    assert "admin-jenis-riwayat" in isi and 'aria-label="Jenis tindakan"' in isi
+    assert isi.count('class="admin-chip admin-chip-jenis"') == len(rw_label_aksi()) + 1
+    assert '<option value="account_password_reset" selected>Reset sandi</option>' not in isi
+    assert 'aria-current="true" href="/admin?section=riwayat&amp;aksi=account_password_reset' in isi
+    assert re.search(r'&amp;aksi=account_password_reset[^"]*">Reset sandi</a>', isi)
+    # Tiga chip rentang cepat tetap ada dan tidak tercampur chip jenis.
     assert isi.count('class="admin-chip"') == 3
-    for kode in rw_label_aksi():
-        assert 'value="%s"' % kode in isi
-    assert '<option value="account_password_reset" selected>Reset sandi</option>' in isi
+    assert 'name="aksi" value="account_password_reset"' in isi  # filter jenis ikut tersimpan di form tanggal
     assert '<script>' not in isi
     assert '%3Cscript%3E' in isi  # actor_id lolos urlencode di tautan rentang
     assert 'class="admin-tombol admin-tombol-sekunder">Saring riwayat<' in isi
@@ -412,13 +416,14 @@ def rw_label_aksi():
     return tuple(rw.LABEL_AKSI)
 
 
-def test_riwayat_satu_baris_filter_get_tanpa_aksi_aktif_saat_kosong():
+def test_riwayat_satu_baris_filter_get_tanpa_jenis_aktif_saat_kosong():
     isi = pages.render_riwayat(_riwayat_contoh(), filter_data={}, sekarang=SEKARANG_RIWAYAT)
     assert isi.count('<form method="get"') == 1
-    for nama in ("aksi", "actor_id", "mulai", "selesai"):
+    for nama in ("actor_id", "mulai", "selesai"):
         assert 'name="%s"' % nama in isi
-    assert '<option value="" selected>Semua aksi</option>' in isi
-    assert 'aria-current="true"' not in isi
+    assert 'name="aksi"' not in isi  # tanpa filter jenis, tidak ada field aksi
+    assert 'aria-current="true" href="/admin?section=riwayat">Semua' in isi
+    assert 'aria-current="true"' not in isi.replace('aria-current="true" href="/admin?section=riwayat">Semua', "")
 
 
 def test_riwayat_rentang_cepat_mengisi_mulai_selesai_dan_mempertahankan_filter_lain():

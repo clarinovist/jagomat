@@ -361,6 +361,9 @@ def _render_get(penangan, principal, query):
     if section == "pendaftaran":
         # Pendaftaran mandiri pindah ke Pengaturan layanan (sakelar ke-6); bookmark lama tetap sampai.
         return _redirect(penangan, "/admin/sakelar#pendaftaran")
+    if section == "laporan":
+        # Halaman Laporan punya rute sendiri; bookmark ?section=laporan tetap sampai.
+        return _redirect(penangan, "/admin/laporan")
     if section not in _SECTION:
         section = "ringkasan"
     halaman = _angka(query.get("halaman"), 1)
@@ -550,6 +553,7 @@ def tangani_get(penangan, jalur):
     import admin_kurikulum_label_http
     import admin_kurikulum_merdeka_http
     import admin_lembaga_http
+    import admin_laporan_http
     import admin_metrik_http
     import admin_pembayaran_http
     import admin_pesanan_http
@@ -627,6 +631,8 @@ def tangani_get(penangan, jalur):
     if admin_lembaga_http.tangani_get(penangan, jalur):
         return True
     if admin_metrik_http.tangani_get(penangan, jalur):
+        return True
+    if admin_laporan_http.tangani_get(penangan, jalur):
         return True
     import admin_pengganti_http
     if admin_pengganti_http.tangani_get(penangan, jalur):

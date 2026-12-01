@@ -75,13 +75,17 @@ def test_ekspor_tetap_post_signed_tanpa_tautan_get():
     assert '<form method="post" action="/admin/riset/ekspor">' in html
 
 
-def test_aksi_data_ada_di_header_dan_matriks_tautan_biasa():
+def test_aksi_data_ada_di_header_dan_matriks_jadi_tab_di_konten():
     html = _halaman()
     kepala = html.split('<header class="admin-kepala', 1)[1].split("</header>", 1)[0]
     assert "admin-kepala-aksi" in html.split('<header class="admin-kepala', 1)[1][:40]
-    assert 'href="/admin/riset/matriks"' in kepala
     assert kepala.count('action="/admin/riset/ekspor"') == 2
     assert "Ekspor CSV anonim" in kepala and "Ekspor JSON anonim" in kepala
+    # F12: Matriks jadi tab GET di konten (bukan tautan kepala halaman).
+    assert 'href="/admin/riset/matriks"' not in kepala
+    assert 'role="group" aria-label="Tampilan riset konsumen"' in _konten(html)
+    assert re.search(r'<a class="admin-tab" href="/admin/riset" aria-current="page">Wawancara</a>', _konten(html))
+    assert re.search(r'<a class="admin-tab" href="/admin/riset/matriks">Matriks</a>', _konten(html))
 
 
 def test_kepala_tanpa_aksi_tidak_berubah():

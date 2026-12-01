@@ -7,8 +7,9 @@ import product_analytics as d
 import support_settings as dukungan
 import admin_labels as L
 import admin_harga_pages as hg
+import admin_pola
 import admin_sakelar_pages as sak
-from admin_daftar_pages import kartu_tabel, sel_nama
+from admin_daftar_pages import sel_nama
 from admin_komponen import kartu_akan_dimatikan, kepala_cari, lipat_aksi  # noqa: F401 (dipakai admin_launch_http)
 
 
@@ -64,21 +65,36 @@ def _pager_langganan(halaman,total,cari,csrf):
     return '<div class="admin-aksi-baca">%s</div>'%kontrol if kontrol else ''
 
 
+def _tabel_langganan(baris, keterangan):
+    """Tabel kartu di HP: tidak ada tautan atau status yang perlu digeser di lebar 390 px."""
+    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
+            '<h2>Langganan keluarga</h2><span class="admin-meta">%s</span></div>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Langganan keluarga">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Keluarga</th>'
+            '<th scope="col">Mulai</th><th scope="col">Peserta promo</th><th scope="col">Sumber</th>'
+            '</tr></thead><tbody>%s</tbody></table></div></section>' % (e(keterangan), baris))
+
+
 def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None):
-    baris=''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>'%(
-        sel_nama(r['alias'],'/admin?section=langganan&id=%s'%r['akun_id']),tanggal(r['mulai']),
-        '<span class="admin-badge bien">Ya</span>' if r['peserta_promo'] else '<span class="admin-badge">Tidak</span>',
-        e(L.label_status(r['asal']))) for r in rows) or '<tr><td colspan="4" class="admin-kosong">Belum ada catatan untuk tampilan ini.</td></tr>'
+    """Daftar langganan lama (baca-saja): tanggal manusiawi, chip status, dan keadaan kosong berpola admin."""
+    baris=''.join('<tr><td data-l="Keluarga">%s</td><td data-l="Mulai">%s</td><td data-l="Peserta promo">%s</td>'
+                  '<td data-l="Sumber">%s</td></tr>'%(
+        sel_nama(r['alias'],'/admin?section=langganan&id=%s'%r['akun_id']),admin_pola.tanggal_wib(r['mulai']),
+        admin_pola.chip('Ya','baik') if r['peserta_promo'] else admin_pola.chip('Tidak'),
+        e(L.label_status(r['asal']))) for r in rows)
+    daftar=(_tabel_langganan(baris,'%d tercatat · Halaman %d'%(total,halaman))
+            +_pager_langganan(halaman,total,cari,csrf)) if rows else admin_pola.kosong(
+        'Belum ada langganan lama','Model berlangganan lama baca-saja sampai langganan aktif terakhir habis, '
+        'lalu butir ini pensiun.')
     kartu_kandidat=''
     if cari and kandidat:
         baris_k=''.join('<tr><td>%s</td><td>%s</td></tr>'%(e(k['alias']),(forms or {}).get(k['akun_id'],'Tidak ada tindakan')) for k in kandidat)
         kartu_kandidat=('<section class="admin-kartu"><h2>Belum terdaftar di langganan · %d</h2>'%len(kandidat)
                         +tabel(('Keluarga','Tindakan'),baris_k,label='Keluarga calon transisi')
                         +'<p class="admin-meta">Jalur transisi untuk akun lama sebelum sinkron registrasi publik. Satu aksi melengkapi enrollment dan paket v2 akun; tidak membuat pembayaran dan tidak mengaktifkan paywall.</p></section>')
-    kepala=tuple('<th scope="col">%s</th>'%x for x in ('Keluarga','Mulai','Peserta promo','Sumber'))
     stat='<section class="admin-grid-stat" aria-label="Ringkasan langganan"><div class="admin-stat"><h2>Keluarga tercatat</h2><div><strong>%d</strong></div></div></section>'%total
     return (_form_cari_langganan(csrf,cari)+stat
-            +kartu_tabel('Langganan keluarga',kepala,baris,_pager_langganan(halaman,total,cari,csrf),keterangan='%d tercatat · Halaman %d'%(total,halaman))
+            +daftar
             +kartu_kandidat
             +'<p class="admin-meta">Akun yang belum diikutkan tidak dianggap kedaluwarsa. Panel ini tidak mengaktifkan paywall.</p>')
 
@@ -155,21 +171,27 @@ def _baris_status(nama,nilai,perhatian=False):
 
 
 def _kartu_kesiapan(r):
+    """Kesiapan layanan di atas tabel sakelar: penyimpanan, pembayaran, cadangan, dan langkah buka transfer."""
     baris=''.join(_baris_status(k,r[v],v=='backup' and r['backup_cutoff'] is None) for k,v in [('Penyimpanan admin','admin'),('Pembayaran','pembayaran'),('Cadangan','backup')])
     cutoff='belum tercatat' if r['backup_cutoff'] is None else tanggal(r['backup_cutoff'])
-    return ('<section class="admin-sub-bagian" id="kesiapan"><h3>Kesiapan layanan</h3>'
+    perlu=int(r['backup_cutoff'] is None)+int(not r.get('dukungan_config'))
+    badge=('<span class="admin-badge perhatian">%d perlu dilihat</span>'%perlu if perlu else
+           '<span class="admin-badge bien">Semua siap</span>')
+    return ('<section class="admin-kartu admin-sub-bagian" id="kesiapan">'
+            '<div class="admin-fitur-kepala"><h3>Kesiapan layanan</h3>%s</div>'
             '<ul class="admin-daftar-status">%s</ul><div class="admin-kaki-garis"><p>Cadangan mencakup data sampai: %s</p>'
-            '<p class="admin-meta">Cadangan yang valid belum tentu terjadwal, tersalin ke luar server, atau sudah dilatih pemulihannya.</p></div></section>')%(baris,cutoff)
+            '<p class="admin-meta">Cadangan yang valid belum tentu terjadwal, tersalin ke luar server, atau sudah dilatih pemulihannya.</p></div></section>')%(badge,baris,cutoff)
 
 
 def _kartu_dukungan(r,form_dukungan):
+    """Dukungan pengguna (dulu bagian dari lipatan Kesehatan sistem); form ubah tetap di rutenya sendiri."""
     support=r.get('dukungan_config')
     if not support:
-        return ('<section class="admin-sub-bagian" id="dukungan"><h3>Dukungan pengguna</h3>'
+        return ('<section class="admin-kartu admin-sub-bagian" id="dukungan"><h3>Dukungan pengguna</h3>'
                 '<p><span class="admin-badge">Belum siap</span></p><p>%s</p></section>')%e(COPY_DUKUNGAN_BELUM)
     publik=dukungan.proyeksi_publik(support)
     ubah=lipat_aksi('Ubah kontak dukungan…','admin-tombol admin-tombol-sekunder',form_dukungan) if form_dukungan else ''
-    return ('<section class="admin-sub-bagian" id="dukungan"><div class="admin-fitur-kepala"><h3>Dukungan pengguna</h3>'
+    return ('<section class="admin-kartu admin-sub-bagian" id="dukungan"><div class="admin-fitur-kepala"><h3>Dukungan pengguna</h3>'
             '<span class="admin-badge bien">Siap</span></div>'
             '<dl class="admin-rincian"><dt>WhatsApp Business</dt><dd>%s</dd><dt>Jam layanan</dt><dd>%s</dd>'
             '<dt>Respons awal</dt><dd>Maksimal %d hari kerja</dd><dt>Status awal</dt><dd>Maksimal %d hari kerja</dd></dl>%s'
@@ -236,42 +258,30 @@ def _ringkasan_aktif(sakelar,cfg,pendaftaran_dibuka,ada_pendaftaran):
     return '<section class="admin-kartu admin-ringkasan" id="ringkasan"><h2>Yang aktif sekarang</h2><ul class="admin-ringkasan-daftar">%s</ul></section>'%''.join(baris)
 
 
-def _navigasi_bagian(punya_belajar,pendaftaran=''):
-    tautan=[('ringkasan','Yang aktif sekarang'),('penjualan','Penjualan dan pembayaran')]
-    tautan+=[('belajar','Fitur belajar')] if punya_belajar else []
+def _navigasi_bagian(ada_sakelar,pendaftaran=False):
+    """Tautan lompat ke bagian; butir yang tidak tampil tidak ditautkan."""
+    tautan=[('kesiapan','Kesiapan layanan'),('ringkasan','Yang aktif sekarang')]
+    tautan+=[('sakelar','Sakelar per area')] if ada_sakelar else []
+    tautan+=[('pembayaran','Pembayaran QRIS'),('rekening','Rekening transfer')]
     tautan+=[('pendaftaran','Pendaftaran mandiri')] if pendaftaran else []
-    tautan+=[('kesehatan','Kesehatan sistem')]
+    tautan+=[('dukungan','Dukungan pengguna')]
     return '<nav class="admin-navigasi-bagian" aria-label="Bagian pengaturan layanan"><span>Lompat ke</span>'+''.join('<a href="#%s">%s</a>'%(sid,label) for sid,label in tautan)+'</nav>'
 
 
-def _kelompok(sid,judul,isi):
-    return '<section class="admin-kelompok" id="%s"><h2 class="admin-kelompok-judul">%s</h2>%s</section>'%(sid,e(judul),isi)
-
-
-def _kelompok_penjualan(r,sakelar,pembayaran,rekening,status_rekening):
-    if not isinstance(sakelar,sak.BagianSakelar):
-        return _kelompok('penjualan',sak.LABEL_KELOMPOK['penjualan'],sakelar+pembayaran+rekening)
-    cfg=r.get('pembayaran_config')
+def _checklist(r,sakelar,status_rekening):
+    """Langkah buka transfer hanya dari data server; tanpa status sakelar tidak ditampilkan."""
     status={nama:aktif for nama,_l,aktif in sakelar.status}
-    checklist=sak.checklist_transfer(rekening=status_rekening,
+    if sak.TRANSFER not in status:
+        return ''
+    cfg=r.get('pembayaran_config')
+    return sak.checklist_transfer(rekening=status_rekening,
         qris_tutup=None if not cfg else cfg['tahap'] in TAHAP_QRIS_TUTUP,
-        transfer_aktif=status.get(sak.TRANSFER,False)) if sak.TRANSFER in status else ''
-    kartu=dict(sakelar.penjualan)
-    isi=kartu.pop(sak.FUNNEL,'')+pembayaran+kartu.pop(sak.TRANSFER,'')+checklist+''.join(kartu.values())+rekening+hg.tautan_pengaturan()
-    return _kelompok('penjualan',sak.LABEL_KELOMPOK['penjualan'],isi)
-
-
-def _kesehatan(r,form_dukungan,buka):
-    perlu=int(r['backup_cutoff'] is None)+int(not r.get('dukungan_config'))
-    badge='<span class="admin-badge perhatian">%d perlu dilihat</span>'%perlu if perlu else '<span class="admin-badge bien">Semua siap</span>'
-    return ('<details class="admin-kartu admin-kesehatan" id="kesehatan"%s><summary><h2>Kesehatan sistem</h2>%s'
-            '<span class="admin-meta">Penyimpanan, cadangan, dan dukungan pengguna</span></summary>%s%s</details>')%(
-                ' open' if buka else '',badge,_kartu_kesiapan(r),_kartu_dukungan(r,form_dukungan))
+        transfer_aktif=status.get(sak.TRANSFER,False))
 
 
 def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',rekening='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None):
-    """Halaman Pengaturan layanan. Urutan: ringkasan "Yang aktif sekarang", Penjualan dan pembayaran (Cek Kemampuan,
-    QRIS, transfer + checklist, rekening), Fitur belajar, Pendaftaran mandiri, Kesehatan sistem (terlipat).
+    """Halaman Sakelar fitur. Urutan: Kesiapan layanan (status + langkah buka transfer), Yang aktif sekarang,
+    satu tabel semua sakelar per area, Pembayaran QRIS, rekening, Pendaftaran mandiri, Dukungan pengguna.
 
     `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` dan `rekening` sudah dirender modul pemiliknya
     (kartu ringkas; form ubah tetap di rutenya). `status_rekening` = keadaan rekening untuk checklist transfer."""
@@ -279,13 +289,15 @@ def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',r
     bagian=sakelar if isinstance(sakelar,sak.BagianSakelar) else None
     umpan=bagian.umpan_balik if bagian else ''
     catatan=bagian.catatan if bagian else ''
-    belajar=_kelompok('belajar',sak.LABEL_KELOMPOK['belajar'],''.join(bagian.belajar.values())) if bagian and bagian.belajar else ''
     teknis=bagian.catatan_teknis if bagian else ''
-    penjualan=_kelompok_penjualan(r,sakelar,_kartu_pembayaran(r,form_pembayaran),rekening,status_rekening)
-    wadah='<div id="sakelar">' if sakelar else '<div>'
-    return (umpan+status+_ringkasan_aktif(sakelar,r.get('pembayaran_config'),pendaftaran_dibuka,bool(pendaftaran))
-            +_navigasi_bagian(bool(belajar),pendaftaran)+catatan+wadah+penjualan+belajar+teknis+'</div>'
-            +pendaftaran+_kesehatan(r,form_dukungan,bool(feedback)))
+    tabel=(bagian.galat_les+bagian.tabel) if bagian else sakelar
+    checklist=_checklist(r,bagian,status_rekening) if bagian else ''
+    navigasi=_navigasi_bagian(bool(bagian),bool(pendaftaran))
+    return (umpan+status+_kartu_kesiapan(r)+checklist
+            +_ringkasan_aktif(sakelar,r.get('pembayaran_config'),pendaftaran_dibuka,bool(pendaftaran))
+            +navigasi+catatan+tabel+teknis
+            +_kartu_pembayaran(r,form_pembayaran)+rekening+hg.tautan_pengaturan()
+            +pendaftaran+_kartu_dukungan(r,form_dukungan))
 
 
 def _hero_manfaat(m,judul,bantuan,angka,persen):

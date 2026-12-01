@@ -641,6 +641,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-aksi-header .riset-aksi-atas {{ margin: 0; justify-content: flex-end; }}
 .riset-stat .admin-stat > div {{ flex-direction: column; align-items: flex-start; gap: 2px; }}
 .riset-mulai form {{ display: flex; flex-direction: column; gap: {T.SP_4}; }}
+.riset-mulai > summary {{ display: flex; align-items: center; min-height: {T.TARGET_SENTUH}; cursor: pointer; color: {T.ADMIN_AKSEN}; font-weight: 600; }}
+.riset-mulai[open] > summary {{ margin-bottom: {T.SP_3}; }}
+.riset-mulai > h2 {{ margin-top: 0; }}
 .riset-mulai label {{ margin: 0; font-weight: 600; }}
 .riset-mulai .admin-catatan {{ margin: 0 0 {T.SP_4}; padding: {T.SP_4} {T.SP_4}; font-size: {T.UKURAN_TEKS_LABEL}; line-height: 1.5; }}
 .admin-kartu fieldset.riset-persetujuan {{ display: flex; flex-direction: column; gap: {T.SP_3}; margin: 0; padding: 0; border: 0; }}
@@ -684,7 +687,13 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-chip-perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; background: {T.ADMIN_PERHATIAN_LATAR}; }}
 .admin-chip-bahaya {{ color: {T.ADMIN_BAHAYA_TEKS}; background: {T.ADMIN_BAHAYA_LATAR}; }}
 .admin-tabel.admin-tabel-kartu {{ min-width: 0; }}
+.admin-tabel .admin-tabel-area th {{ padding: {T.SP_3} {T.SP_4}; background: {T.ADMIN_NAV_HOVER}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; text-align: left; }}
+.admin-tabel .admin-tabel-area th .admin-meta {{ margin-left: {T.SP_2}; font-weight: 500; }}
+.admin-tabel td.aksi form {{ margin: 0; }}
+.admin-jenis-riwayat {{ align-items: center; }}
 @media (max-width: 40rem) {{
+  .admin-tabel.admin-tabel-kartu tbody tr.admin-tabel-area {{ margin-bottom: {T.SP_2}; padding: {T.SP_2} 0; border: 0; background: none; }}
+  .admin-tabel.admin-tabel-kartu tbody tr.admin-tabel-area th {{ display: block; padding: 0; }}
   .admin-tabel.admin-tabel-kartu thead {{ display: none; }}
   .admin-tabel.admin-tabel-kartu, .admin-tabel.admin-tabel-kartu tbody, .admin-tabel.admin-tabel-kartu tr, .admin-tabel.admin-tabel-kartu td {{ display: block; width: 100%; }}
   .admin-tabel.admin-tabel-kartu tbody tr {{ margin-bottom: {T.SP_3}; padding: {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; }}

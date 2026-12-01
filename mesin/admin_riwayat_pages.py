@@ -79,6 +79,24 @@ def _rentang_cepat(dasar, filter_data, sekarang=None) -> str:
     return '<nav class="admin-chip-baris admin-rentang-cepat" aria-label="Rentang cepat">%s</nav>' % "".join(tautan)
 
 
+def _chip_jenis(filter_data) -> str:
+    """Filter chip Jenis tindakan (GET); mempertahankan filter tanggal dan pelaku yang sedang aktif.
+
+    Jenis entri riwayat = aksi yang tercatat (`LABEL_AKSI`), jadi chip memakai kunci filter `aksi` yang sudah
+    dilayani server. Bila data tidak mengenal aksi itu, tindakan tak bisa disaring lewat chip ini."""
+    kini = (filter_data or {}).get("aksi", "")
+    lain = [(kunci, nilai) for kunci, nilai in (filter_data or {}).items()
+            if nilai and kunci in ("actor_id", "mulai", "selesai")]
+    tautan = [("Semua", "")] + [(label, kode) for kode, label in LABEL_AKSI.items()]
+    chip = []
+    for label, kode in tautan:
+        query = [("section", "riwayat")] + ([("aksi", kode)] if kode else []) + lain
+        chip.append('<a class="admin-chip admin-chip-jenis"%s href="/admin?%s">%s</a>' % (
+            ' aria-current="true"' if kode == kini else "", e(urlencode(query)), e(label)))
+    return ('<nav class="admin-chip-baris admin-jenis-riwayat" aria-label="Jenis tindakan">'
+            '<span class="admin-meta">Jenis</span>%s</nav>' % "".join(chip))
+
+
 def _form_filter(tersembunyi, isi, tombol, rentang="") -> str:
     """Satu baris filter GET; penyaring selalu aksi sekunder (aksi utama halaman tetap satu)."""
     return (
@@ -153,19 +171,19 @@ def _opsi_aksi(label, kini, semua="Semua aksi") -> str:
 def render_riwayat(data, *, filter_data=None, sekarang=None) -> str:
     filter_data = _filter_bersih(filter_data, ("actor_id", "aksi", "status", "mulai", "selesai"))
     isi = _kelompok_per_hari(data.item, sekarang) or '<p class="admin-kosong admin-kartu-catatan">Belum ada tindakan admin.</p>'
+    aksi = filter_data.get("aksi", "")
     form = _form_filter(
-        _hidden(section="riwayat"),
-        '<label>Aksi<select name="aksi">%s</select></label>'
+        _hidden(section="riwayat") + (_hidden(aksi=aksi) if aksi else ""),
         '<label>ID pengelola<input name="actor_id" value="%s" maxlength="80"></label>'
         '<label>Mulai (WIB)<input type="date" name="mulai" value="%s"></label>'
         '<label>Sampai (WIB)<input type="date" name="selesai" value="%s"></label>' % (
-            _opsi_aksi(LABEL_AKSI, filter_data.get("aksi", "")), e(filter_data.get("actor_id", "")),
+            e(filter_data.get("actor_id", "")),
             e(filter_data.get("mulai", "")), e(filter_data.get("selesai", ""))),
         "Saring riwayat",
         _rentang_cepat((("section", "riwayat"),), filter_data, sekarang),
     )
     return (
-        nav_riwayat("tindakan") + form
+        nav_riwayat("tindakan") + _chip_jenis(filter_data) + form
         + _kartu_kelompok(
             "Riwayat tindakan", "%d hasil" % data.total, isi,
             pager(section="riwayat", halaman=data.halaman, jumlah_halaman=data.jumlah_halaman,

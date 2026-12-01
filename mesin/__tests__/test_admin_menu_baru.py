@@ -121,12 +121,14 @@ def test_menu_inti_sesuai_mockup_di_luar_lainnya():
     assert di_luar_lainnya.count("<a href=") == len(inti)
 
 
-def test_grup_lainnya_berisi_dua_butir_tanpa_kpi_dan_ai():
-    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("riset", "langganan")
+def test_grup_lainnya_berisi_tiga_butir_tanpa_kpi_dan_ai():
+    # F12: Laporan jadi butir baru di Lainnya (Riset, Langganan lama, Laporan).
+    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("riset", "langganan", "laporan")
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola").decode()
     lainnya = _menu(html).split('<li class="admin-nav-grup admin-nav-lainnya">', 1)[1]
     assert lainnya.count('<span class="admin-nav-tanda">akan dimatikan</span>') == 0
-    assert "<summary" in lainnya and "Lainnya (2)" in lainnya
+    assert "<summary" in lainnya and "Lainnya (3)" in lainnya
+    assert 'href="/admin/laporan"' in lainnya and "Laporan" in lainnya
     assert "KPI" not in lainnya and ">AI<" not in lainnya
 
 
@@ -217,14 +219,15 @@ def test_pengaturan_layanan_urutan_bagian_dan_menu_aktif(transfer, admin):
     kode, isi, _t = minta_admin(transfer, PENGATURAN, admin)
     assert kode == 200
     utama = _utama(isi)
-    urutan = [utama.index(t) for t in ('id="ringkasan"', 'id="sakelar"', 'id="pembayaran"', 'id="rekening"',
-                                       'id="pendaftaran"', 'id="kesehatan"', 'id="kesiapan"', 'id="dukungan"')]
+    # F12: kesiapan layanan di atas tabel sakelar; kartu QRIS/rekening/pendaftaran/dukungan menyusul.
+    urutan = [utama.index(t) for t in ('id="kesiapan"', 'id="buka-transfer"', 'id="ringkasan"', 'id="sakelar"',
+                                       'id="pembayaran"', 'id="rekening"', 'id="pendaftaran"', 'id="dukungan"')]
     assert urutan == sorted(urutan)
-    assert '<h1 id="judul-admin">Pengaturan layanan</h1>' in isi
+    assert '<h1 id="judul-admin">Sakelar fitur</h1>' in isi
     assert '<a href="/admin/sakelar" aria-current="page">' in _menu(isi)
-    for sid in ("ringkasan", "sakelar", "pembayaran", "rekening", "pendaftaran", "kesehatan", "kesiapan", "dukungan"):
+    for sid in ("ringkasan", "sakelar", "pembayaran", "rekening", "pendaftaran", "kesiapan", "dukungan"):
         assert utama.count('id="%s"' % sid) == 1, sid
-    for sid in ("ringkasan", "penjualan", "belajar", "pendaftaran", "kesehatan"):
+    for sid in ("ringkasan", "kesiapan", "sakelar", "pembayaran", "rekening", "pendaftaran", "dukungan"):
         assert 'href="#%s"' % sid in utama, sid
     assert 'id="ai"' not in utama and 'href="#ai"' not in utama
 
@@ -235,7 +238,9 @@ def test_kendali_pembayaran_dan_sakelar_masing_masing_sekali_dan_tidak_ada_form_
     # Dua kendali pembayaran berbeda (transfer rekening = sakelar fitur; tahap Midtrans = rute layanan): sekali masing-masing.
     assert utama.count('action="/admin/layanan/pembayaran"') == 1
     assert utama.count('action="/admin/layanan/dukungan"') == 1
-    assert utama.count("<h3>Pembayaran transfer rekening</h3>") == 1  # satu kartu; ringkasan/checklist hanya menautkan
+    # Sakelar transfer tampil satu kali sebagai baris tabel; ringkasan & checklist hanya menautkannya.
+    assert utama.count("<strong>Pembayaran transfer rekening</strong>") == 1
+    assert utama.count("Pembayaran transfer rekening") == 3  # ringkasan + checklist + baris tabel
     assert len(re.findall(r'<form[^>]*action="/admin/sakelar"', utama)) == len(fs.NAMA_SAKELAR)  # satu form per sakelar
     assert 'action="/admin/pesanan/rekening"' not in utama  # form berkata sandi tetap hanya di rutenya
     assert utama.count('>Ubah rekening</a>') == 1  # satu tautan ubah di kartu rekening (checklist menautkan terpisah)
@@ -269,7 +274,7 @@ def test_pengaturan_basic_auth_baca_saja_tanpa_form_bagian_lain_tampil(transfer)
     assert kode == 200
     utama = _utama(isi)
     assert 'name="reauth"' not in utama and 'name="tinjauan"' not in utama
-    for sid in ("ringkasan", "sakelar", "rekening", "pendaftaran", "kesehatan", "kesiapan", "dukungan"):
+    for sid in ("ringkasan", "sakelar", "rekening", "pendaftaran", "kesiapan", "dukungan"):
         assert 'id="%s"' % sid in utama
     assert "<form" not in utama and "<button" not in utama
 

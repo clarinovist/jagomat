@@ -26,8 +26,9 @@ def test_daftar_langganan_tabel_pill_dan_angka_tercatat():
     assert '<div class="admin-stat"><h2>Keluarga tercatat</h2><div><strong>2</strong></div></div>' in isi
     assert 'href="/admin?section=langganan&amp;id=akun_a"' in isi
     assert "Edi&lt;x&gt;" in isi and "Edi<x>" not in isi
-    assert '<span class="admin-badge bien">Ya</span>' in isi
-    assert '<span class="admin-badge">Tidak</span>' in isi
+    # Pola bersama P0: status kecil memakai chip admin, bukan lencana lama.
+    assert '<span class="admin-chip admin-chip-baik">Ya</span>' in isi
+    assert '<span class="admin-chip admin-chip-netral">Tidak</span>' in isi
     assert "2 tercatat · Halaman 1" in isi
     assert "Diurutkan menurut nama" not in isi
     assert "Panel ini tidak mengaktifkan paywall." in isi
@@ -277,32 +278,32 @@ def test_operasional_sandi_di_dalam_details_untuk_qris_dan_dukungan():
     assert 'Ubah kontak dukungan…</summary><form method="post" action="/admin/layanan/dukungan"' in isi
 
 
-def test_operasional_urutan_kelompok_dan_id_lama_tetap_ada():
+def test_operasional_urutan_bagian_dan_id_tetap_ada():
     bagian = _bagian(tokens=None)
     isi = ui.operasional(_ringkas(), _form_pembayaran(), "", sakelar=bagian,
                          rekening='<section id="rekening">REKENING</section>',
                          pendaftaran='<section id="pendaftaran">P</section>', status_rekening="terisi",
                          pendaftaran_dibuka=True)
 
-    urutan = [isi.index(t) for t in ('id="ringkasan"', 'id="sakelar"', 'id="penjualan"', 'id="s-funnel_aktif"',
-                                     'id="pembayaran"', 'id="s-pesanan_transfer_aktif"', 'id="buka-transfer"',
-                                     'id="rekening"', 'id="belajar"', 'id="pendaftaran"', 'id="kesehatan"',
-                                     'id="kesiapan"', 'id="dukungan"')]
+    # F12: Kesiapan layanan di atas, lalu satu tabel semua sakelar per area, lalu kartu pendukung.
+    urutan = [isi.index(t) for t in ('id="kesiapan"', 'id="buka-transfer"', 'id="ringkasan"', 'id="sakelar"',
+                                     'id="penjualan"', 'id="s-funnel_aktif"', 'id="s-pesanan_transfer_aktif"',
+                                     'id="belajar"', 'id="pembayaran"', 'id="rekening"',
+                                     'id="pendaftaran"', 'id="dukungan"')]
     assert urutan == sorted(urutan)
-    penjualan = isi.split('id="penjualan"', 1)[1].split('id="belajar"', 1)[0]
-    assert "Penjualan dan pembayaran" in isi and 'id="pembayaran"' in penjualan and 'id="rekening"' in penjualan
-    belajar = isi.split('id="belajar"', 1)[1].split('id="pendaftaran"', 1)[0]
-    assert "Fitur belajar" in belajar and "Latihan Lomba" in belajar and "Cek Kemampuan" not in belajar
-    for sid in ("ringkasan", "penjualan", "belajar", "pendaftaran", "kesehatan"):
+    tabel = isi.split('id="sakelar"', 1)[1].split('id="pembayaran"', 1)[0]
+    assert '<table class="admin-tabel admin-tabel-kartu">' in tabel
+    assert "Penjualan dan pembayaran" in tabel and "Fitur belajar" in tabel
+    for sid in ("ringkasan", "kesiapan", "sakelar", "pembayaran", "rekening", "pendaftaran", "dukungan"):
         assert 'href="#%s"' % sid in isi and isi.count('id="%s"' % sid) == 1
 
 
 def test_operasional_tanpa_bagian_isian_tidak_menautkan_bagian_kosong():
     isi = ui.operasional(_ringkas(), "", "")
 
-    assert 'href="#belajar"' not in isi and 'href="#pendaftaran"' not in isi and 'id="belajar"' not in isi
-    assert 'id="sakelar"' not in isi and 'id="buka-transfer"' not in isi
-    assert 'id="pembayaran"' in isi and 'href="#penjualan"' in isi
+    assert 'href="#sakelar"' not in isi and 'id="sakelar"' not in isi and 'id="buka-transfer"' not in isi
+    assert 'href="#pendaftaran"' not in isi
+    assert 'id="pembayaran"' in isi and 'href="#pembayaran"' in isi and 'href="#kesiapan"' in isi
 
 
 def test_operasional_sakelar_galat_tetap_tampil_tanpa_ringkasan_sakelar_dan_checklist():
@@ -342,15 +343,19 @@ def test_operasional_checklist_tanpa_config_pembayaran_atau_rekening_tak_terbaca
     assert 'class="admin-badge admin-status-besar">Tidak bisa dibaca<' in isi  # QRIS di ringkasan
 
 
-def test_operasional_kesehatan_sistem_terlipat_memuat_kesiapan_dan_dukungan():
+def test_operasional_kesiapan_dan_dukungan_terbuka_dengan_badge_perlu_dilihat():
     isi = ui.operasional(_ringkas(siap=False), "", ui.formulir_dukungan("c", "t", _config()))
 
-    kesehatan = isi.split('<details class="admin-kartu admin-kesehatan" id="kesehatan">', 1)[1].split("</details>", 1)[0]
-    assert "Kesehatan sistem" in kesehatan and 'id="kesiapan"' in kesehatan and 'id="dukungan"' in kesehatan
-    assert "Cadangan mencakup data sampai: belum tercatat" in isi
-    assert '<span class="admin-badge perhatian">1 perlu dilihat</span>' in kesehatan  # hanya cadangan
-    terbuka = ui.operasional(_ringkas(), "", "", feedback="Pengaturan dukungan tersimpan.")
-    assert '<details class="admin-kartu admin-kesehatan" id="kesehatan" open>' in terbuka  # umpan balik terlihat
+    # F12: kesiapan dipisah ke atas (bukan lagi terlipat di dalam Kesehatan sistem).
+    kesiapan = isi.split('id="kesiapan"', 1)[1].split("</section>", 1)[0]
+    dukungan = isi.split('id="dukungan"', 1)[1].split("</section>", 1)[0]
+    assert "Kesiapan layanan" in kesiapan and "Dukungan pengguna" in dukungan
+    assert "Cadangan mencakup data sampai: belum tercatat" in kesiapan
+    assert '<span class="admin-badge perhatian">1 perlu dilihat</span>' in kesiapan  # hanya cadangan
+    assert isi.index('id="kesiapan"') < isi.index('id="sakelar"') if 'id="sakelar"' in isi else True
+    terbuka = ui.operasional({**_ringkas(), "backup_cutoff": 1790000000}, "", "",
+                             feedback="Pengaturan dukungan tersimpan.")
+    assert 'role="status"' in terbuka and '<span class="admin-badge bien">Semua siap</span>' in terbuka
 
 
 def test_operasional_tidak_ada_baris_ai_dan_tidak_ada_tautan_pengaturan_ai():
