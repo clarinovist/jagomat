@@ -180,13 +180,17 @@ def lengkapi_anak_akun(baris, path_auth) -> Tuple[BarisBayar, ...]:
     atau kontak.
     """
     siswa_ids = frozenset(b.siswa_id for b in baris if b.siswa_id is not None)
-    nama = _nama_anak(siswa_ids)
+    nama = nama_anak(siswa_ids)
     akun = _akun_murid(siswa_ids, nama, path_auth)
     return tuple(replace(b, nama_anak=nama.get(b.siswa_id), akun=akun.get(b.siswa_id)) for b in baris)
 
 
-def _nama_anak(siswa_ids) -> dict:
-    """{siswa_id: nama} untuk id yang ada; galat baca DB = kosong (semua nama tampil "-")."""
+def nama_anak(siswa_ids) -> dict:
+    """{siswa_id: nama} untuk id yang ada; galat baca DB = kosong (semua nama tampil "-").
+
+    Fungsi publik bersama: dipakai halaman pembayaran dan antrean verifikasi admin
+    (`harian_langganan_admin_http`, `kelas_admin_http`). Tanpa kontak atau akun.
+    """
     if not siswa_ids:
         return {}
     try:

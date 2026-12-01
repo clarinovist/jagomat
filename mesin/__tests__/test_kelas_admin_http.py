@@ -104,13 +104,14 @@ def test_menu_admin_memuat_butir_paket_belajar(kidup):
 
 # --- antrean, detail, pratinjau --------------------------------------------------------------------
 
-def test_antrean_memuat_paket_nominal_persis_dan_tautan_tanpa_nama_anak(kidup, menunggu, admin):
+def test_antrean_memuat_nama_anak_paket_nominal_persis_dan_tautan_tanpa_akun(kidup, menunggu, admin):
     murid, oid = menunggu
     isi = minta_admin(kidup, DAFTAR, admin)[1]
     assert "Mini Class" in isi and 'href="%s?order=%s"' % (DETAIL, oid) in isi
     unik = order_terakhir()["kode_unik"]
     assert 'Rp300.<mark class="admin-digit-unik">%03d</mark>' % unik in isi
-    assert "Anak Alfa" not in isi and "murid-a" not in isi and str(murid.id_akun) not in isi
+    assert "Anak Alfa (#%d)" % murid.siswa_id in isi
+    assert "murid-a" not in isi and str(murid.id_akun) not in isi
 
 
 def test_antrean_kosong_pesan_jujur(kidup, admin):
@@ -339,11 +340,23 @@ def test_rute_keluarga_sudah_dihapus_sama_dengan_rute_tak_dikenal_tanpa_efek(kid
 # --- XSS dan privasi -------------------------------------------------------------------------------
 
 def test_detail_admin_menampilkan_nama_anak_tanpa_akun_atau_kontak(kidup, menunggu, admin):
-    _, oid = menunggu
+    murid, oid = menunggu
     isi = minta_admin(kidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
-    assert "Anak Alfa" in isi
+    assert "Anak Alfa (#%d)" % murid.siswa_id in isi
     for rahasia in ("murid-a", "6281"):
         assert rahasia not in isi
+
+
+def test_antrean_dan_detail_nama_anak_di_escape_tanpa_akun_atau_kontak(kidup, admin):
+    murid = buat_murid(kidup, "murid-x", "<script>alert(1)</script>")
+    oid = buat_dan_unggah(kidup, murid, "mini", JPEG)
+    aman = "&lt;script&gt;alert(1)&lt;/script&gt; (#%d)" % murid.siswa_id
+    antrean = minta_admin(kidup, DAFTAR, admin)[1]
+    assert "<script>alert(1)</script>" not in antrean and aman in antrean
+    detail = minta_admin(kidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
+    assert "<script>alert(1)</script>" not in detail and aman in detail
+    for rahasia in ("murid-x", "6281"):
+        assert rahasia not in antrean and rahasia not in detail
 
 
 # --- butir QA #7: peserta yang sudah bayar tetap terlihat di daftar admin -----------------------

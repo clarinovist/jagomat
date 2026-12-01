@@ -42,9 +42,15 @@ def test_antrean_kosong_dan_pesan_ter_escape():
     assert "<script>x" not in html and "&lt;script&gt;" in html
 
 
-def test_antrean_dan_detail_tidak_memuat_id_anak():
-    assert "7654321" not in ui.halaman_antrean([_item()])
+def test_antrean_fallback_nama_anak_dan_detail_tanpa_id_tanpa_peta():
+    assert "Anak #7654321" in ui.halaman_antrean([_item()])
     assert "7654321" not in ui.halaman_detail(_item(), _tagihan(), [_bukti()], FORMS)
+
+
+def test_antrean_menampilkan_nama_anak_terescape_dan_fallback():
+    html = ui.halaman_antrean([_item(siswa=48)], nama_anak={48: "Aisyah <b>"})
+    assert "Aisyah &lt;b&gt; (#48)" in html and "<b>" not in html
+    assert "Anak #49" in ui.halaman_antrean([_item(siswa=49)])
 
 
 def test_detail_menunggu_punya_form_setujui_tanpa_alasan_dan_tolak_wajib_alasan():

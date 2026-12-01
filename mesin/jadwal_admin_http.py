@@ -166,7 +166,7 @@ def _get_kelompok(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    nama_anak = bayar_semua._nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
+    nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
                                                    tunggu=entri, nama_anak=nama_anak))
 

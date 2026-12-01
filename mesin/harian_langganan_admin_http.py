@@ -20,6 +20,7 @@ from __future__ import annotations
 import sqlite3
 
 import admin_http as h
+import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_security
@@ -64,7 +65,8 @@ def _get_antrean(penangan, principal) -> None:
             antrean = putusan.antrean(kon, alur.waktu_sekarang())
     except _GALAT_BACA:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, ui.halaman_antrean(antrean, hasil=hasil))
+    nama = bayar_semua.nama_anak(frozenset(i["siswa_id"] for i in antrean if i.get("siswa_id") is not None))
+    _kirim(penangan, principal, ui.halaman_antrean(antrean, hasil=hasil, nama_anak=nama))
 
 
 def _order_query(penangan) -> str:
@@ -101,8 +103,9 @@ def _get_detail(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
               and nominal_kembar.lain("harian", detail["nominal"], alur.waktu_sekarang()))
+    nama = bayar_semua.nama_anak((detail["siswa_id"],))
     _kirim(penangan, principal, ui.halaman_detail(detail, forms, baca_saja=principal.metode != "cookie",
-                                                  kembar=kembar))
+                                                  kembar=kembar, nama_anak=nama))
 
 
 # --- pratinjau bukti --------------------------------------------------------------------------

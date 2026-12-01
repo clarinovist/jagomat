@@ -139,14 +139,14 @@ def test_anonim_guru_dan_murid_404_identik_tanpa_menyentuh_data(hidup, jalur):
 
 # --- antrean, detail, pratinjau --------------------------------------------------------------------
 
-def test_antrean_memuat_paket_nominal_persis_dan_tautan_tanpa_nama_anak(hidup, menunggu, admin):
-    _, oid = menunggu
+def test_antrean_memuat_nama_anak_paket_nominal_persis_dan_tautan_tanpa_kontak(hidup, menunggu, admin):
+    murid, oid = menunggu
     isi = minta_admin(hidup, DAFTAR, admin)[1]
     assert "Bulanan" in isi and 'href="%s?order=%s"' % (DETAIL, oid) in isi
     with hidup.buka() as kon:
         nominal = kon.execute("SELECT nominal_transfer FROM harian_tagihan").fetchone()[0]
     assert 'Rp39.<mark class="admin-digit-unik">%03d</mark>' % (nominal - 39000) in isi
-    assert "Anak Alfa" not in isi and "murid-a" not in isi
+    assert "Anak Alfa (#%d)" % murid.siswa_id in isi and "murid-a" not in isi
     # Tabel bisa digeser di layar sempit: ada petunjuk visual (hanya tampil di layar sempit lewat CSS).
     assert 'class="admin-geser"' in isi and "Geser tabel ke samping" in isi
     assert ".admin-geser {" in isi and "@media (max-width: 51.25rem) {\n  .admin-geser { display: block; }" in isi
@@ -175,13 +175,27 @@ def test_antrean_terlama_dulu(hidup, admin, jam):
 
 
 def test_detail_dua_form_dengan_token_dan_pratinjau(hidup, menunggu, admin):
-    _, oid = menunggu
+    murid, oid = menunggu
     kode, isi, _ = minta_admin(hidup, "%s?order=%s" % (DETAIL, oid), admin)
     assert kode == 200
     assert 'action="%s"' % SETUJUI in isi and 'action="%s"' % TOLAK in isi
     assert isi.count('name="reauth"') >= 2 and 'name="tinjauan"' in isi and 'name="csrf"' in isi
     assert "%s?id=%d" % (BUKTI, bukti_terakhir(hidup, oid)) in isi
     assert "Menunggu verifikasi" in isi
+    assert "Anak Alfa (#%d)" % murid.siswa_id in isi and "murid-a" not in isi
+
+
+def test_nama_anak_di_escape_di_antrean_dan_detail_tanpa_kontak(hidup, admin):
+    murid = buat_murid(hidup, "murid-x", "<script>alert(1)</script>")
+    assert buat(hidup, murid)[0] == 303
+    assert unggah(hidup, murid, JPEG)[0] == 303
+    oid = order_id(hidup)
+    aman = "&lt;script&gt;alert(1)&lt;/script&gt; (#%d)" % murid.siswa_id
+    antrean = minta_admin(hidup, DAFTAR, admin)[1]
+    assert "<script>alert(1)</script>" not in antrean and aman in antrean
+    detail = minta_admin(hidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
+    assert "<script>alert(1)</script>" not in detail and aman in detail
+    assert "murid-x" not in antrean and "murid-x" not in detail
 
 
 @pytest.mark.parametrize("query", ["", "?order=x", "?order=" + ORDER_ASING, "?order=ord_" + "0" * 32,

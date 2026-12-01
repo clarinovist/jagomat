@@ -6,7 +6,8 @@ Masa aktif: mulai = max(sekarang, akhir akses terakhir anak) supaya perpanjangan
 JANGKAR rantai akses yang tersambung (mulai akses pertama dalam rantai): jangkar + bulan paket seluruh rantai (termasuk
 paket baru) dalam bulan kalender WIB (`harian_langganan_dasar.tambah_bulan_wib`), sehingga hari jangkar tidak bergeser
 oleh jepit akhir bulan (31 Jan -> 28 Feb -> 31 Mar). Akses terakhir sudah berakhir = rantai baru, jangkar = sekarang.
-Tanpa nama anak atau kontak.
+Tanpa kontak. `siswa_id` ikut pada antrean/detail supaya lapisan admin bisa menampilkan nama anak (keputusan Pemilik
+1 Des 2026); modul ini sendiri tidak membaca tabel siswa.
 """
 from __future__ import annotations
 
@@ -22,15 +23,18 @@ _KOLOM_BUKTI = ("id", "diunggah", "mime", "ukuran")
 
 
 def antrean(kon, sekarang) -> tuple:
-    """Order menunggu verifikasi, bukti terakhir paling lama menunggu dulu: tuple dict {order_id, paket, nominal, diunggah}."""
+    """Order menunggu verifikasi, bukti terakhir paling lama menunggu dulu.
+
+    Tuple dict {order_id, siswa_id, paket, nominal, diunggah}; `siswa_id` dipakai admin untuk label nama anak.
+    """
     d.periksa_koneksi(kon)
     h.ke_baku(sekarang)
     baris = kon.execute(
-        "SELECT o.id AS order_id,o.paket,t.nominal_transfer AS nominal,"
+        "SELECT o.id AS order_id,o.siswa_id,o.paket,t.nominal_transfer AS nominal,"
         "(SELECT MAX(b.diunggah) FROM harian_bukti b WHERE b.order_id=o.id) AS diunggah "
         "FROM harian_order o JOIN harian_tagihan t ON t.order_id=o.id "
         "WHERE NOT %s AND %s ORDER BY diunggah,o.id" % (sk.SQL_SUDAH_LUNAS, sk.SQL_BELUM_DIPUTUSKAN))
-    return tuple({k: b[k] for k in ("order_id", "paket", "nominal", "diunggah")} for b in baris)
+    return tuple({k: b[k] for k in ("order_id", "siswa_id", "paket", "nominal", "diunggah")} for b in baris)
 
 
 def _order(kon, order_id: str):
@@ -66,9 +70,10 @@ def detail(kon, order_id: str, sekarang) -> Optional[dict]:
     nominal = kon.execute("SELECT nominal_transfer FROM harian_tagihan WHERE order_id=?", (order_id,)).fetchone()[0]
     keputusan = tuple({"keputusan": k["keputusan"], "alasan": k["alasan"], "dibuat": k["dibuat"]} for k in kon.execute(
         "SELECT keputusan,alasan,dibuat FROM harian_verifikasi WHERE order_id=? ORDER BY id", (order_id,)))
-    return {"order_id": order_id, "paket": h.PAKET[order["paket"]].nama, "nominal": nominal,
-            "status": store.status_dari(order, fakta, kini), "bukti": _bukti(kon, order_id, hingga),
-            "keputusan": keputusan, "bukti_terakhir_id": fakta.bukti_terakhir_id}
+    return {"order_id": order_id, "siswa_id": order["siswa_id"], "paket": h.PAKET[order["paket"]].nama,
+            "nominal": nominal, "status": store.status_dari(order, fakta, kini),
+            "bukti": _bukti(kon, order_id, hingga), "keputusan": keputusan,
+            "bukti_terakhir_id": fakta.bukti_terakhir_id}
 
 
 def bukti_meta(kon, bukti_id) -> Optional[dict]:

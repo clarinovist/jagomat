@@ -1,6 +1,8 @@
 """Renderer murni halaman admin langganan Latihan Harian: antrean bukti menunggu dan detail verifikasi (tanpa I/O).
 
-Tanpa nama anak, kontak, id anak, nama berkas, atau sha256; nominal disorot persis (harga paket + kode unik).
+Tanpa kontak, id akun, nama berkas, atau sha256; nominal disorot persis (harga paket + kode unik). Nama anak
+(`nama (#id)`, fallback `Anak #id`) ikut di antrean dan detail sesuai keputusan Pemilik 1 Des 2026, dari peta
+`nama_anak` yang disiapkan lapisan HTTP; tanpa nomor WhatsApp atau email.
 Form Setujui/Tolak hanya untuk status menunggu dan sesi berkuki; sandi admin diminta tiap aksi (token tinjauan terikat
 ke order dan bukti terakhir yang dilihat). Memakai ulang potongan renderer verifikasi transfer (tabel, sorot nominal,
 kolom sandi) supaya admin melihat bentuk yang sama; semua nilai dinamis di-escape, waktu ledger ditampilkan dalam WIB.
@@ -21,7 +23,7 @@ RUTE_SETUJUI = RUTE + "/setujui"
 RUTE_TOLAK = RUTE + "/tolak"
 SECTION = "langganan_harian"
 JUDUL = "Langganan Latihan Harian"
-SUBJUDUL = "Periksa bukti transfer paket Bulanan/Tahunan terhadap nominal persis, lalu setujui atau tolak. Tanpa nama anak dan kontak."
+SUBJUDUL = "Periksa bukti transfer paket Bulanan/Tahunan terhadap nominal persis, lalu setujui atau tolak. Tanpa kontak."
 AKSI_SETUJUI = "setujui_langganan"
 AKSI_TOLAK = "tolak_langganan"
 HASIL_SETUJU = "verifikasi_setuju"
@@ -57,18 +59,28 @@ def _banner(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _baris_antrean(item: Mapping) -> str:
+def _label_anak(siswa_id, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """`nama (#id)`, fallback `Anak #id`; id kosong (data lama) = "-"."""
+    if siswa_id is None:
+        return "-"
+    nama = (nama_anak or {}).get(siswa_id)
+    return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
+
+
+def _baris_antrean(item: Mapping, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     nama = h.PAKET[item["paket"]].nama
     tautan = '<a class="admin-tautan" href="%s?order=%s">Periksa bukti</a>' % (RUTE_VERIFIKASI, e(item["order_id"]))
-    sel = (e(nama), vp.nominal_sorot(item["nominal"]), vp._waktu(item["diunggah"]), tautan)
+    sel = (e(_label_anak(item.get("siswa_id"), nama_anak)), e(nama), vp.nominal_sorot(item["nominal"]),
+           vp._waktu(item["diunggah"]), tautan)
     return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
 
 
-def halaman_antrean(antrean, *, hasil: Optional[str] = None) -> str:
+def halaman_antrean(antrean, *, hasil: Optional[str] = None,
+                    nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Daftar bukti menunggu, bukti terakhir paling lama dulu."""
-    baris = "".join(_baris_antrean(i) for i in antrean)
-    return _banner(hasil) + vp._tabel("Menunggu verifikasi", ("Paket", "Nominal", "Bukti terakhir", "Aksi"), baris,
-                                      COPY_ANTREAN_KOSONG)
+    baris = "".join(_baris_antrean(i, nama_anak) for i in antrean)
+    return _banner(hasil) + vp._tabel("Menunggu verifikasi", ("Anak", "Paket", "Nominal", "Bukti terakhir", "Aksi"),
+                                      baris, COPY_ANTREAN_KOSONG)
 
 
 def _hidden(token: Token) -> str:
@@ -115,20 +127,23 @@ def _riwayat(keputusan) -> str:
     return vp._tabel("Riwayat keputusan", ("Keputusan", "Alasan", "Waktu"), baris, vp.COPY_TIDAK_ADA_KEPUTUSAN)
 
 
-def _ringkasan(detail: Mapping) -> str:
+def _ringkasan(detail: Mapping, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     status = detail["status"]
     badge = '<span class="admin-badge">%s</span>' % e(COPY_STATUS.get(status, status))
-    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>'
+    baris_anak = '<p>Anak: <strong>%s</strong></p>' % e(_label_anak(detail.get("siswa_id"), nama_anak))
+    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s'
             '<p>Nominal yang harus masuk: <strong>%s</strong></p><p class="admin-meta">%s</p>'
             '<p><a class="admin-tautan" href="%s">Kembali ke daftar menunggu verifikasi</a></p></section>'
-            % (e(JUDUL), e(detail["paket"]), badge, vp.nominal_sorot(detail["nominal"]), e(COPY_CATATAN_NOMINAL), RUTE))
+            % (e(JUDUL), e(detail["paket"]), badge, baris_anak, vp.nominal_sorot(detail["nominal"]),
+               e(COPY_CATATAN_NOMINAL), RUTE))
 
 
 def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
-                   kembar: bool = False) -> str:
+                   kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Isi detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
 
     `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
+    `nama_anak` = peta siswa_id -> nama dari lapisan HTTP (tanpa kontak).
     """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
     bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
@@ -136,7 +151,7 @@ def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool
     if forms and detail["status"] == h.STATUS_MENUNGGU:
         keputusan = ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>Keputusan</h2>%s%s</section>'
                      % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
-    return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(detail) + sesi
+    return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(detail, nama_anak) + sesi
             + vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
                         vp.COPY_TIDAK_ADA_BUKTI)
             + _riwayat(detail["keputusan"]) + keputusan)

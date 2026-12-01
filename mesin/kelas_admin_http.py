@@ -105,9 +105,11 @@ def _get_antrean(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_BACA:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    nama_anak = bayar_semua._nama_anak(frozenset(p.siswa_id for p in peserta))
+    nama_anak = bayar_semua.nama_anak(frozenset(
+        [p.siswa_id for p in peserta] + [i.siswa_id for i in daftar if i.siswa_id is not None]))
     isi = (ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
-           + ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, "")) + ui.blok_peserta(peserta, nama_anak=nama_anak))
+           + ui.halaman_antrean(daftar, PESAN_HASIL.get(hasil, ""), nama_anak=nama_anak)
+           + ui.blok_peserta(peserta, nama_anak=nama_anak))
     if kelompok is not None and token_jadwal is not None:
         try:
             guru = jadwal_http.guru_map()
@@ -167,7 +169,7 @@ def _get_detail(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
               and nominal_kembar.lain("kelas", detail["total"], alur.waktu_sekarang()))
-    nama_anak = bayar_semua._nama_anak((detail["siswa_id"],))
+    nama_anak = bayar_semua.nama_anak((detail["siswa_id"],))
     isi = ui.halaman_detail(*_tampilan(detail), forms, baca_saja=principal.metode != "cookie",
                             kembar=kembar, nama_anak=nama_anak)
     if principal.metode == "cookie":

@@ -1,8 +1,9 @@
 """Renderer murni halaman admin Paket Belajar: antrean bukti menunggu dan detail verifikasi (tanpa I/O).
 
 Mengikuti `harian_langganan_admin_pages`: mengembalikan fragmen HTML (str) yang dibungkus `admin_http._halaman_admin`
-oleh pemanggil. Tanpa id anak di antrean/detail (kecuali `blok_peserta`: nomor anak, seperti antrean tunggakan), nama anak, kontak, nama berkas, atau sha256; bukti hanya referensi (`BuktiView`,
-id = bilangan ledger `kelas_bukti`, sama dengan `kelas_putusan.bukti_meta`).
+oleh pemanggil. Nama anak (`nama (#id)`, fallback `Anak #id`) tampil di antrean, peserta, dan detail verifikasi sesuai
+keputusan Pemilik 1 Des 2026, dari peta `nama_anak` yang disiapkan lapisan HTTP; tanpa kontak, nama berkas, atau sha256.
+Bukti hanya referensi (`BuktiView`, id = bilangan ledger `kelas_bukti`, sama dengan `kelas_putusan.bukti_meta`).
 Nominal disorot persis (tiga digit terakhir = kode unik). Form Setujui (tanpa alasan) dan Tolak (alasan wajib) hanya
 untuk status menunggu dan sesi berkuki; token tinjauan terikat ke order dan bukti yang dilihat dibuat pemanggil
 (`forms = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)}`). Semua nilai dinamis di-escape.
@@ -79,9 +80,10 @@ def _nama_paket(kode: str) -> str:
         return kode
 
 
-def _baris_antrean(item: k.ItemAntrean) -> str:
+def _baris_antrean(item: k.ItemAntrean, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     tautan = '<a class="admin-tautan" href="%s?order=%s">Periksa bukti</a>' % (RUTE_VERIFIKASI, e(item.order_id))
-    sel = (e(_nama_paket(item.kode_paket)), vp.nominal_sorot(item.total), vp._waktu(item.bukti_terakhir), tautan)
+    sel = (e(_label_anak(item.siswa_id, nama_anak)), e(_nama_paket(item.kode_paket)), vp.nominal_sorot(item.total),
+           vp._waktu(item.bukti_terakhir), tautan)
     return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
 
 
@@ -103,11 +105,12 @@ def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = N
     return vp._tabel(JUDUL_PESERTA, ("Anak", "Paket", "Aktif sampai", "Penempatan", "Aksi"), baris, COPY_PESERTA_KOSONG)
 
 
-def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "") -> str:
-    """Daftar bukti menunggu verifikasi (urutan dari pemanggil)."""
-    baris = "".join(_baris_antrean(i) for i in daftar)
-    return _banner(pesan) + vp._tabel("Menunggu verifikasi", ("Paket", "Nominal", "Bukti terakhir", "Aksi"), baris,
-                                      COPY_ANTREAN_KOSONG)
+def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "",
+                    nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """Daftar bukti menunggu verifikasi (urutan dari pemanggil) dengan nama anak bila tersedia."""
+    baris = "".join(_baris_antrean(i, nama_anak) for i in daftar)
+    return _banner(pesan) + vp._tabel("Menunggu verifikasi", ("Anak", "Paket", "Nominal", "Bukti terakhir", "Aksi"),
+                                      baris, COPY_ANTREAN_KOSONG)
 
 
 def tautan_private(menunggu: int) -> str:
