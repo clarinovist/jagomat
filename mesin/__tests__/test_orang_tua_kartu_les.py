@@ -226,6 +226,7 @@ def test_jalur_tautan_merender_kartu_les_tanpa_tulis_dan_tanpa_tombol_admin(tmp_
     kartu_les = isi[isi.index('id="ortu-les-berikutnya"'):isi.index('id="ortu-hasil-cek"')]
     assert "<form" not in kartu_les and "<button" not in kartu_les and "<input" not in kartu_les
     assert "/murid/paket/ganti" not in isi  # tombol lewat admin hanya di akun murid, tidak di tautan
+    assert "Dibuka dari akun" not in isi  # penanda asal hanya di akun murid (HOT-1)
 
 
 # --- render kartu (data sintetis langsung) -----------------------------------------------------------
@@ -333,6 +334,36 @@ def test_tautan_minta_ganti_guru_hilang_tanpa_nomor_atau_kode():
     html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa="https://wa.me/6281234567890",
                       kode_murid="JM-K7P-4QX")
     assert "Minta ganti guru" in html
+
+
+def test_pilihan_lain_jalur_tautan_hanya_wa_admin_tanpa_rute_tulis():
+    nomor = "https://wa.me/6281234567890"
+    html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa=nomor,
+                      kode_murid="JM-K7P-4QX", baca_saja=True)
+    assert "Pilihan lain" in html and "Hubungi admin lewat WhatsApp" in html and "wa.me" in html
+    assert "/murid/paket/ganti" not in html and "Ganti ke Mini Class" not in html and "Jeda atau berhenti" not in html
+
+
+def test_pilihan_lain_akun_murid_tetap_menampilkan_rute_tulis():
+    html = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True,
+                      nomor_wa="https://wa.me/6281234567890", kode_murid="JM-K7P-4QX", baca_saja=False)
+    assert "/murid/paket/ganti" in html and "Ganti ke Mini Class" in html
+    assert "Hubungi admin lewat WhatsApp" not in html
+
+
+def test_paket_selesai_jalur_tautan_mengganti_tombol_cek_ulang_dengan_teks():
+    selesai = {"hadir": 8, "total": 8, "materi": [], "catatan_guru": None, "cek_ulang": None}
+    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak", pilihan_lain=True, selesai=selesai,
+                               wa_pindah="https://wa.me/6281234567890", baca_saja=True)
+    assert "Minta anak membuka akunnya untuk cek ulang." in html
+    assert "Mulai cek ulang" not in html and "/murid/paket/ganti" not in html
+    assert "Hubungi admin lewat WhatsApp" in html
+
+
+def test_paket_selesai_akun_murid_tetap_menampilkan_tombol_cek_ulang():
+    selesai = {"hadir": 8, "total": 8, "materi": [], "catatan_guru": None, "cek_ulang": "/murid/cek-ulang"}
+    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak", pilihan_lain=True, selesai=selesai)
+    assert "Mulai cek ulang" in html and 'href="/murid/cek-ulang"' in html
 
 
 def test_pilihan_lain_hanya_untuk_akun_dan_mini_tanpa_ganti_ke_mini():

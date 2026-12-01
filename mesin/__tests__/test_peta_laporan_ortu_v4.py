@@ -135,6 +135,14 @@ def test_v3_tidak_memuat_wrapper_bagian_versi_empat():
     assert "ortu-peta-v4-berpikir-st" not in _html(t3._isi_v3())
 
 
+def test_v4_semua_tingkat_tanpa_soal_tidak_menampilkan_kartu_v4():
+    """LPV-3a: snapshot v4 yang semua templatnya tanpa tingkat tidak menampilkan kartu kosong."""
+    isi = {**_isi(), "aspek": [{"tingkat": t, "benar": 0, "total": 0} for t in (1, 2, 3, 4)]}
+    html = _html(isi)
+    assert "ortu-peta-v4-berpikir-st" not in html
+    assert "Aspek berpikir" not in html and "Jenis kesalahan" not in html
+
+
 def test_v4_tanpa_wrapper_bagian_baru_sama_byte_dengan_proyeksi_v3():
     isi = _isi()
     proyeksi = {k: isi[k] for k in snap.KUNCI_ISI[snap.VERSI_ISI_V3]}
@@ -214,10 +222,11 @@ def test_artinya_tanpa_jawaban_benar_menyebut_belum_ada():
 
 # --- kondisi kosong dan sembunyi --------------------------------------------------------------
 
-def test_aspek_total_nol_disembunyikan_dan_kesalahan_tetap_tampil():
+def test_aspek_total_nol_semua_tingkat_tanpa_soal_sembunyikan_kedua_kartu():
+    """LPV-3a: semua templat tanpa tingkat = tidak ada aspek maupun jenis kesalahan yang ditampilkan."""
     html = _html(_isi(tingkat=(None,) * 15))
     assert "Aspek berpikir" not in _tampak(html)
-    assert "Jenis kesalahan" in _tampak(html)
+    assert "Jenis kesalahan" not in _tampak(html)
 
 
 def test_tingkat_tanpa_soal_ditulis_teks_tanpa_meter_nol():

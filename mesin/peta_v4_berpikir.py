@@ -16,6 +16,9 @@ def bagian_berpikir(isi: dict) -> str:
     """Satu bungkus HTML untuk isi versi 4; string kosong untuk versi lain."""
     if isi.get("versi") != snap.VERSI_ISI_V4:
         return ""
+    # LPV-3a: snapshot v4 yang semua templatnya tanpa tingkat tidak menampilkan kartu kosong (aspek maupun kesalahan).
+    if not any(baris["total"] > 0 for baris in isi.get("aspek") or ()):
+        return ""
     kartu_aspek = aspek_html.bagian_aspek(isi)
     kartu_salah = kesalahan_html.bagian_kesalahan(isi)
     return f'<div class="{KELAS_BUNGKUS}">{kartu_aspek}{kartu_salah}</div>'

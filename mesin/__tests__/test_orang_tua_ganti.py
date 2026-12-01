@@ -76,6 +76,14 @@ def test_pilih_dari_kueri_mengabaikan_nilai_tak_sah():
 
 # --- halaman ----------------------------------------------------------------------------------------
 
+def test_halaman_menampilkan_yang_bisa_dibicarakan_dan_tombol_batal():
+    html = ganti.halaman(ANAK, _les("private"), None, None, NOMOR).decode()
+    assert "Yang bisa dibicarakan" in html
+    for label in ganti.ALASAN_SAH.values():
+        assert label in html
+    assert ">Batal</a>" in html and 'href="/murid/orang-tua"' in html
+
+
 def test_halaman_wa_memakai_nama_anak_ter_encode_dan_tanpa_nama_mentah():
     html = ganti.halaman(ANAK, _les("private"), "mini", "biaya", NOMOR).decode()
     assert "<Ani>" not in html and "%3CAni%3E" in html

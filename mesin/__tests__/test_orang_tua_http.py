@@ -228,6 +228,12 @@ def test_tanpa_pin_langsung_isi(dunia):
     assert KALIMAT_ORTU in isi and header["Cache-Control"] == "no-store"
 
 
+def test_penanda_dibuka_dari_akun_di_halaman_anak(dunia):
+    token = _login(dunia.server, "raka-m", SANDI_A)
+    kode, isi, _ = _req(dunia.server, RUTE, cookie=token)
+    assert kode == 200 and f"Dibuka dari akun {NAMA_A}" in isi
+
+
 def test_dengan_pin_form_dulu_tanpa_isi(dunia):
     _pasang_pin(dunia, dunia.a, PIN_A)
     _seed_cek(dunia, dunia.a, dunia.akun_a.id_akun, 72, "Cukup baik", ["Pecahan"], [])

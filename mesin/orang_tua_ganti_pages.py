@@ -31,7 +31,8 @@ COPY_PRATINJAU = "Pesan yang akan terkirim"
 COPY_KIRIM = "Lanjut ke WhatsApp admin"
 COPY_HUBUNGI_TIM = "Nomor WhatsApp admin belum tersedia. Hubungi tim lewat aplikasi."
 COPY_TERKUNCI = "Halaman ini terkunci PIN. Minta Ayah/Bunda membuka Halaman Ayah/Bunda dulu."
-COPY_KEMBALI = "Kembali ke halaman Ayah/Bunda"
+COPY_BICARAKAN = "Yang bisa dibicarakan"
+COPY_BATAL = "Batal"
 LABEL_TUJUAN = {TUJUAN_MINI: "Ganti ke Mini Class", TUJUAN_JEDA: "Jeda atau berhenti"}
 RUTE = orang_tua_style.RUTE
 
@@ -143,10 +144,17 @@ def _isi(nama_anak, les, tujuan, alasan, nomor_url, token=None, permintaan=None)
     return tujuan_tampil + _pilihan_alasan(tujuan) + _pratinjau(nama_anak, les, tujuan, alasan, nomor_url, token)
 
 
+def _bicarakan() -> str:
+    """Topik yang bisa dibicarakan dengan admin (label alasan yang sudah ada; tanpa data baru)."""
+    butir = "".join(f"<li>{_e(label)}</li>" for label in ALASAN_SAH.values())
+    return f'<h3>{_e(COPY_BICARAKAN)}</h3><ul>{butir}</ul>'
+
+
 def _bungkus(isi: str) -> bytes:
     """`isi` masuk ke kerangka paket murid (`kelas_pages.bungkus_alur` sudah memasang judul halaman)."""
-    badan = (f"<h2>{_e(JUDUL)}</h2><p>{_e(COPY_PENGANTAR)}</p>{isi}"
-             f'<p class="lg-kembali"><a href="{_e(RUTE)}">{_e(COPY_KEMBALI)}</a></p>')
+    badan = (f"<h2>{_e(JUDUL)}</h2><p>{_e(COPY_PENGANTAR)}</p>{_bicarakan()}{isi}"
+             f'<p class="lg-kembali"><a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(RUTE)}">'
+             f'{_e(COPY_BATAL)}</a></p>')
     return kelas_pages.bungkus_alur(badan)
 
 

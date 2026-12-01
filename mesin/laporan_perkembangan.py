@@ -136,6 +136,18 @@ GAYA = f"""
 .lp-hal2 {{ display: grid; gap: {T.SP_3}; }}
 .lp-penutup {{ margin: 0; }}
 .lp-disclaimer {{ font-size: {T.UKURAN_TEKS_CATATAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
+.lp-aspek-daftar {{ list-style: none; padding: 0; margin: 0; display: grid; gap: {T.SP_2}; }}
+.lp-aspek-baris {{ display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: {T.SP_2} {T.SP_3};
+  align-items: center; }}
+.lp-aspek-nama {{ font: 700 {T.UKURAN_TEKS_LABEL}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lp-aspek-angka {{ font: 700 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL};
+  font-variant-numeric: tabular-nums; white-space: nowrap; }}
+.lp-aspek-garis {{ stroke: {T.LAPORAN_V3_RATA}; stroke-width: 4; stroke-linecap: round; }}
+.lp-aspek-awal {{ fill: {T.LATAR_KARTU}; stroke: {T.LAPORAN_V3_RATA}; stroke-width: 3; }}
+.lp-aspek-akhir-kuasai {{ fill: {T.LAPORAN_V3_HIJAU}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
+.lp-aspek-akhir-perlu {{ fill: {T.AKSEN_MURID_AMBER}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
+.lp-sr-only {{ position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }}
 @page {{ size: A4 portrait; margin: 8mm; }}
 @media print {{
   #{ID} {{ break-inside: avoid; }}
@@ -163,6 +175,9 @@ GAYA = f"""
   .lp-lain {{ display: block; column-count: 2; column-gap: 18px; }}
   .lp-lain > * {{ break-inside: avoid; }}
   .lp-lain h3 {{ margin: 0 0 2px; break-after: avoid; }}
+  .lp-aspek-daftar {{ display: none; }}
+  .lp-sr-only {{ position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto;
+    white-space: normal; }}
 }}
 """
 
@@ -362,15 +377,47 @@ def _riwayat(riwayat) -> str:
     return f'<h3 class="funnel-sub-judul-st">Riwayat skor semua cek</h3><ul class="lp-riwayat">{butir}</ul>'
 
 
+def _dumbbell(awal: int, akhir: int, total: int) -> str:
+    """Dumbbell awal -> akhir untuk satu aspek: titik awal berongga, titik akhir berwarna, garis penghubung.
+
+    Angka ada di teks; SVG hanya hiasan (aria-hidden). Skala memakai total terbesar kedua cek.
+    """
+    total = max(1, int(total))
+
+    def _x(n: int) -> float:
+        return 10 + 300 * max(0, min(total, int(n))) / total
+
+    kiri, kanan = sorted((_x(awal), _x(akhir)))
+    garis = (f'<line class="lp-aspek-garis" x1="{kiri:.1f}" y1="11" x2="{kanan:.1f}" y2="11"/>'
+             if kanan > kiri else "")
+    kelas_akhir = "lp-aspek-akhir-kuasai" if int(akhir) >= total else "lp-aspek-akhir-perlu"
+    return ('<svg class="lp-jalur" viewBox="0 0 320 22" aria-hidden="true" focusable="false">' + garis
+            + f'<ellipse class="lp-aspek-awal" cx="{_x(awal):.1f}" cy="11" rx="7" ry="7"/>'
+            f'<ellipse class="{kelas_akhir}" cx="{_x(akhir):.1f}" cy="11" rx="7" ry="7"/></svg>')
+
+
 def _aspek(aspek) -> str:
     if not aspek:
         return ""
     from peta_aspek import NAMA_TINGKAT
     awal, akhir = aspek
-    baris = "".join(f'<tr><td>{_e(NAMA_TINGKAT.get(a["tingkat"], a["tingkat"]))}</td><td>{a["benar"]}/{a["total"]}</td>'
-                    f'<td>{b["benar"]}/{b["total"]}</td></tr>' for a, b in zip(awal, akhir) if a["total"] or b["total"])
-    return ('<h3 class="funnel-sub-judul-st">Aspek berpikir</h3><table class="lp-tabel"><thead><tr><th>Aspek</th>'
-            f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>')
+    teks, visual = [], []
+    for a, b in zip(awal, akhir):
+        if not (a["total"] or b["total"]):
+            continue
+        nama = NAMA_TINGKAT.get(a["tingkat"], a["tingkat"])
+        teks.append(f'<tr><td>{_e(nama)}</td><td>{a["benar"]}/{a["total"]}</td>'
+                    f'<td>{b["benar"]}/{b["total"]}</td></tr>')
+        total = max(int(a["total"]), int(b["total"]), 1)
+        visual.append(f'<li class="lp-aspek-baris"><span class="lp-aspek-nama">{_e(nama)}</span>'
+                      f'{_dumbbell(a["benar"], b["benar"], total)}'
+                      f'<span class="lp-aspek-angka">{a["benar"]}/{a["total"]} → {b["benar"]}/{b["total"]}</span></li>')
+    if not teks:
+        return ""
+    tabel = ('<table class="lp-tabel lp-sr-only"><caption>Aspek berpikir</caption><thead><tr><th>Aspek</th>'
+             f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{"".join(teks)}</tbody></table>')
+    daftar = f'<ul class="lp-aspek-daftar" aria-hidden="true">{"".join(visual)}</ul>'
+    return ('<h3 class="funnel-sub-judul-st">Aspek berpikir</h3>' + daftar + tabel)
 
 
 def _durasi_teks(detik) -> str:

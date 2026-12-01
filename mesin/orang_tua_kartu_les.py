@@ -33,6 +33,8 @@ COPY_ANGKA_CEK_ULANG = "Angka pastinya terlihat setelah cek ulang."
 JUDUL_CEK_ULANG = "Cek kemampuan ulang"
 COPY_CEK_ULANG = "Ajak anak mengerjakan cek lagi. Hasilnya dibandingkan langsung dengan cek pertama."
 LABEL_CEK_ULANG = "Mulai cek ulang"
+COPY_CEK_ULANG_TAUTAN = "Minta anak membuka akunnya untuk cek ulang."
+LABEL_HUBUNGI_ADMIN = "Hubungi admin lewat WhatsApp"
 COPY_TIDAK_BISA_ULANG = "Sesi Mini Class tidak bisa dijadwal ulang sendiri."
 COPY_RINGKASAN_MENYUSUL = "Ringkasan menyusul setelah guru mengisi catatan."
 STATUS_TERLEWAT_TAMPIL = {"tidak_hadir": "tidak hadir", "izin": "izin"}
@@ -62,8 +64,14 @@ def _tautan_ganti(tujuan: str, label: str) -> str:
     return f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(ganti.tautan(tujuan))}">{_e(label)}</a>'
 
 
-def _pilihan_lain(paket_kode: str) -> str:
-    """Dua pilihan lewat admin; Ganti ke Mini Class hanya untuk Private (Mini tidak punya tujuan itu)."""
+def _pilihan_lain(paket_kode: str, wa_admin: str = "", baca_saja: bool = False) -> str:
+    """Pilihan lain: di akun murid dua rute tulis; di jalur tautan hanya satu tautan WhatsApp admin."""
+    if baca_saja:
+        if not wa_admin:
+            return ""
+        return (f'<div class="ortu-pilihan-st"><p>{_e(COPY_PILIHAN)}</p>'
+                f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(wa_admin)}" target="_blank" '
+                f'rel="noopener noreferrer">{_e(LABEL_HUBUNGI_ADMIN)} →</a></div>')
     tautan = [_tautan_ganti(ganti.TUJUAN_MINI, LABEL_GANTI_MINI)] if paket_kode == katalog.KODE_PRIVATE else []
     tautan.append(_tautan_ganti(ganti.TUJUAN_JEDA, LABEL_JEDA))
     return f'<div class="ortu-pilihan-st"><p>{_e(COPY_PILIHAN)}</p>{"".join(tautan)}</div>'
@@ -149,7 +157,7 @@ def _titik_sesi(selesai: int, total: int) -> str:
 
 
 def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pindah: str = "",
-                wa_ganti_guru: str = "") -> str:
+                wa_ganti_guru: str = "", baca_saja: bool = False) -> str:
     isi = [f'<div class="ortu-kepala-k-st"><h2>Paket {_e(les.paket_nama)}</h2>{C.lencana(COPY_LUNAS, "hijau")}</div>',
            _titik_sesi(les.sesi_selesai, les.total)]
     sisa = max(0, int(les.total) - int(les.sesi_selesai))
@@ -166,7 +174,7 @@ def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pi
     isi.append(_tautan_pindah(wa_pindah, les.paket_kode))
     isi.append(_tautan_ganti_guru(wa_ganti_guru))
     if pilihan_lain:
-        isi.append(_pilihan_lain(les.paket_kode))
+        isi.append(_pilihan_lain(les.paket_kode, wa_admin=wa_pindah, baca_saja=baca_saja))
     return _kartu("ortu-paket-les", "".join(isi))
 
 
@@ -188,24 +196,28 @@ def _perubahan(selesai: dict, nama_anak: str) -> str:
     return '<div class="ortu-perubahan-st">' + "".join(isi) + "</div>"
 
 
-def _cek_ulang(href) -> str:
+def _cek_ulang(href, baca_saja: bool = False) -> str:
     if not href:
-        return ""
+        if not baca_saja:
+            return ""
+        return (f'<div class="ortu-cek-ulang-st"><h3>{_e(JUDUL_CEK_ULANG)}</h3>'
+                f'<p>{_e(COPY_CEK_ULANG_TAUTAN)}</p></div>')
     return (f'<div class="ortu-cek-ulang-st"><h3>{_e(JUDUL_CEK_ULANG)}</h3><p>{_e(COPY_CEK_ULANG)}</p>'
             f'<a class="ortu-tombol-st" href="{_e(href)}">{_e(LABEL_CEK_ULANG)}</a></div>')
 
 
-def kartu_selesai(les: baca.Les, nama_anak: str, *, pilihan_lain: bool, selesai=None) -> str:
+def kartu_selesai(les: baca.Les, nama_anak: str, *, pilihan_lain: bool, selesai=None,
+                  wa_pindah: str = "", baca_saja: bool = False) -> str:
     """Layar paket selesai (8 dari 8): perubahan selama paket (bila terbaca), ajakan cek ulang, lanjut, pilihan lain."""
     isi = [f"<h2>Paket {_e(les.paket_nama)} selesai</h2>",
            f"<p>Selamat, Ayah/Bunda. {_e(nama_anak or 'Anak')} menyelesaikan {_e(les.total)} sesi.</p>"]
     if selesai:
-        isi.append(_perubahan(selesai, nama_anak) + _cek_ulang(selesai.get("cek_ulang")))
+        isi.append(_perubahan(selesai, nama_anak) + _cek_ulang(selesai.get("cek_ulang"), baca_saja))
     isi.append(f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(RUTE_PILIH)}">{_e(LABEL_LANJUT)}</a>'
                if selesai and selesai.get("cek_ulang") else
                f'<a class="ortu-tombol-st" href="{_e(RUTE_PILIH)}">{_e(LABEL_LANJUT)}</a>')
     if pilihan_lain:
-        isi.append(_pilihan_lain(les.paket_kode))
+        isi.append(_pilihan_lain(les.paket_kode, wa_admin=wa_pindah, baca_saja=baca_saja))
     return _kartu("ortu-paket-selesai", "".join(isi))
 
 
@@ -228,22 +240,24 @@ def kartu_catatan(catatan: dict, nama_anak: str) -> str:
 
 
 def _bagian_paket(les: baca.Les, nama_anak: str, pilihan_lain: bool, selesai=None, wa_pindah: str = "",
-                  wa_ganti_guru: str = "") -> str:
+                  wa_ganti_guru: str = "", baca_saja: bool = False) -> str:
     if les.selesai:
-        return kartu_selesai(les, nama_anak, pilihan_lain=pilihan_lain, selesai=selesai)
+        return kartu_selesai(les, nama_anak, pilihan_lain=pilihan_lain, selesai=selesai,
+                             wa_pindah=wa_pindah, baca_saja=baca_saja)
     berikutnya = kartu_les_berikutnya(les) if les.berikutnya else ""
     return berikutnya + kartu_paket(les, pilihan_lain=pilihan_lain, nama_anak=nama_anak, wa_pindah=wa_pindah,
-                                    wa_ganti_guru=wa_ganti_guru)
+                                    wa_ganti_guru=wa_ganti_guru, baca_saja=baca_saja)
 
 
 def blok(les, catatan, nama_anak: str, *, pilihan_lain: bool, selesai=None, nomor_wa: str = "",
-         kode_murid=None) -> str:
+         kode_murid=None, baca_saja: bool = False) -> str:
     """Seluruh kartu les untuk satu anak; "" bila tidak ada les dan tidak ada catatan.
 
     `nomor_wa` = URL wa.me dukungan (`support_settings`), `kode_murid` = kode anak; keduanya untuk tombol pindah.
+    `baca_saja` = jalur tautan: "Pilihan lain" hanya tautan WhatsApp admin, tanpa rute tulis.
     """
     wa = "" if les is None else href_wa_pindah(nomor_wa, kode_murid, les.paket_kode)
     wa_ganti = "" if les is None else href_wa_ganti_guru(nomor_wa, kode_murid)
-    bagian_les = "" if les is None else _bagian_paket(les, nama_anak, pilihan_lain, selesai, wa, wa_ganti)
+    bagian_les = "" if les is None else _bagian_paket(les, nama_anak, pilihan_lain, selesai, wa, wa_ganti, baca_saja)
     bagian_catatan = "" if catatan is None else kartu_catatan(catatan, nama_anak)
     return bagian_les + bagian_catatan

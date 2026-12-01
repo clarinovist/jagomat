@@ -133,8 +133,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                 baca_saja: bool = False) -> bytes:
     """Isi halaman orang tua untuk satu anak. Dipakai halaman murid (`_tampilkan`) dan halaman tautan tanpa login.
 
-    `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger. Tombol lewat admin
-    (rute berlogin baru) hanya di akun murid (`pilihan_lain`).
+    `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger. "Pilihan lain" di sana
+    hanya tautan WhatsApp admin (tanpa rute tulis); penanda "Dibuka dari akun" hanya di akun murid.
     """
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
     tautan = paket_belajar_gate.aktif()
@@ -146,11 +146,12 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                harga_kelas=_harga_kelas() if tautan else {},
                                les=les, selesai=_selesai_anak(kon, ctx, les, baca_saja),
                                catatan=_catatan_anak(ctx) if tautan else None,
-                               pilihan_lain=not baca_saja,
+                               pilihan_lain=True,
                                perkembangan=_perkembangan(kon, ctx, baca_saja),
                                riwayat=_riwayat_bayar(kon, ctx, data),
                                nomor_wa=_nomor_wa() if les is not None else "",
-                               sertakan_peta=baca_saja)
+                               sertakan_peta=baca_saja, baca_saja=baca_saja,
+                               dibuka_dari_akun=not baca_saja)
 
 
 def laporan_lengkap_aktif() -> bool:

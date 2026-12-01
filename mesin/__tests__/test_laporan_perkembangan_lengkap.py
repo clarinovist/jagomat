@@ -86,6 +86,16 @@ def test_perilaku_menghitung_ganti_dan_durasi():
     }
 
 
+def test_aspek_berpikir_tampil_sebagai_dumbbell_dengan_tabel_sr():
+    aspek = ([{"tingkat": 4, "benar": 1, "total": 2}, {"tingkat": 3, "benar": 2, "total": 2}],
+             [{"tingkat": 4, "benar": 2, "total": 2}, {"tingkat": 3, "benar": 2, "total": 2}])
+    data = {**_data_dua_cek(), "lengkap": {"riwayat": [], "aspek": aspek, "perilaku": None, "catatan": None}}
+    html = lp.kartu_html(data, "Raka")
+    assert 'class="lp-aspek-daftar"' in html and "lp-aspek-awal" in html and "lp-aspek-akhir" in html
+    assert 'class="lp-tabel lp-sr-only"' in html and "<caption>Aspek berpikir</caption>" in html
+    assert "1/2 → 2/2" in html and "2/2 → 2/2" in html
+
+
 def test_render_perilaku_memuat_periksa_ulang_dan_total_waktu():
     perilaku = (
         {"dilewati": 1, "rata_detik": 20, "cepat": 2, "ganti": 1, "maks_ganti": 1, "durasi_detik": 600},

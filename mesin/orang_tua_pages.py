@@ -58,6 +58,7 @@ COPY_ALIS = "UNTUK AYAH/BUNDA"
 COPY_SAPAAN = "Halo, Ayah/Bunda"
 COPY_RINGKASAN_ANAK = "Ringkasan belajar %s"
 COPY_RINGKASAN_UMUM = "Ringkasan belajar anak"
+COPY_DIBUKA_AKUN = "Dibuka dari akun %s"
 COPY_KALIMAT = (
     "Halaman ini untuk Ayah/Bunda. Nomor WhatsApp untuk tagihan hanya bisa diubah lewat tim Jagomat."
 )
@@ -511,10 +512,11 @@ def _paket_aktif(les, masa_paket, tagihan_paket) -> Optional[dict]:
     return None
 
 
-def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None, nomor_wa: str = "") -> str:
+def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None, nomor_wa: str = "",
+              baca_saja: bool = False) -> str:
     """Kartu les (Les berikutnya, paket, paket selesai, catatan); kosong bila gerbang paket mati (pemanggil memberi None)."""
     return kartu_les.blok(les, catatan, data.nama_anak, pilihan_lain=pilihan_lain, selesai=selesai,
-                          nomor_wa=nomor_wa, kode_murid=getattr(data, "kode_murid", None))
+                          nomor_wa=nomor_wa, kode_murid=getattr(data, "kode_murid", None), baca_saja=baca_saja)
 
 
 def halaman_peta(data) -> bytes:
@@ -535,20 +537,22 @@ def halaman_peta(data) -> bytes:
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
                 masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
-                riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False) -> bytes:
+                riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False, baca_saja: bool = False,
+                dibuka_dari_akun: bool = False) -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, kartu tagihan paket belajar
     (hanya bila `tautan_paket`, isi `tagihan_paket`; empat keadaan mockup 30 Nov) lalu banner perpanjang paket,
     hero ringkasan, kartu les (`les`, `catatan`; hanya bila `tautan_paket`), hasil cek, pesanan Peta, Peta lengkap (hanya bila `sertakan_peta` True, mis. jalur tautan), Latihan Harian, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil), PIN (lipat).
 
-    `pilihan_lain`: tautan "Ganti ke Mini Class" dan "Jeda atau berhenti" (rute berlogin baru) hanya di akun murid, tidak di jalur tautan.
+    `pilihan_lain`: di akun murid berisi tautan "Ganti ke Mini Class"/"Jeda atau berhenti"; di jalur tautan
+    (`baca_saja=True`) hanya tautan WhatsApp admin, tanpa rute tulis. `dibuka_dari_akun` menambah penanda asal halaman.
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
     banner_paket = (kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa)
                     + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak)) if tautan_paket else ""
     bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain,
-                           selesai if tautan_paket else None, nomor_wa)
+                           selesai if tautan_paket else None, nomor_wa, baca_saja)
     paket_aktif = _paket_aktif(les, masa_paket, tagihan_paket) if tautan_paket else None
     tujuan_peta = f"#{peta_laporan_ortu_pages.ID_BLOK}" if sertakan_peta else RUTE_PETA
     blok_peta_isi = (_kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)) if sertakan_peta else ""
@@ -557,6 +561,8 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak)
         + harian_langganan_pages.banner_tagihan(data.langganan)
         + banner_paket
+        + ((f'<p class="ortu-kecil-st">{_e(COPY_DIBUKA_AKUN % data.nama_anak)}</p>')
+           if dibuka_dari_akun and data.nama_anak else "")
         + _hero_ringkasan(data.nama_anak, getattr(data, "kode_murid", None))
         + bagian_les
         + _kartu_ganti_paket(getattr(data, "ganti_paket", None))
