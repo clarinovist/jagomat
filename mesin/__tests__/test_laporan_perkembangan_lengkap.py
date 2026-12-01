@@ -11,6 +11,7 @@ import database
 import guru_catatan_dasar as catatan
 import laporan_perkembangan as lp
 import laporan_perkembangan_data as lpd
+import paket_guru_baca
 from test_cek_ulang import AKUN, KINI, ORDER, PAKET, _anak, _jawab_semua_lalu_kumpul  # noqa: F401
 
 GURU = "akun_" + "c" * 32
@@ -60,6 +61,41 @@ def test_riwayat_skor_dan_render_halaman_dua(db):
     assert "Catatan guru" in isi and "&lt;b&gt;pecahan&lt;/b&gt;" in isi
     assert 'class="lp-hal2"' in isi and "break-before: page" in isi
     assert "kunci" not in isi.lower()
+
+
+def test_laporan_menampilkan_guru_paket(db, monkeypatch):
+    monkeypatch.setattr(paket_guru_baca, "nama_guru_order", lambda order_id: "Bu Guru")
+    with database.buka(db) as kon:
+        s = _anak(kon)
+        sesi = cek_ulang.mulai(kon, s, ORDER, PAKET, KINI, seed=5)["sesi_id"]
+        _jawab_semua_lalu_kumpul(kon, sesi)
+        cek_ulang.selesaikan_jika_siap(kon, s)
+        data = cek_ulang.laporan(kon, s)
+    assert data["guru"] == "Bu Guru"
+    assert "Guru: Bu Guru" in lp.kartu_html(data, "Alfa")
+    assert "Guru:" not in lp.kartu_html({**data, "guru": None}, "Alfa")
+
+
+def test_perilaku_menghitung_ganti_dan_durasi():
+    soal = [{"dijawab": True, "detik": 10, "ganti": 1, "jenis": None},
+            {"dijawab": False, "detik": None, "ganti": 0, "jenis": None},
+            {"dijawab": True, "detik": 20, "ganti": 2, "jenis": "cepat"}]
+    assert lpd._perilaku(soal, 900) == {
+        "dilewati": 1, "jumlah": 3, "rata_detik": 15, "cepat": 1,
+        "ganti": 3, "maks_ganti": 2, "durasi_detik": 900,
+    }
+
+
+def test_render_perilaku_memuat_periksa_ulang_dan_total_waktu():
+    perilaku = (
+        {"dilewati": 1, "rata_detik": 20, "cepat": 2, "ganti": 1, "maks_ganti": 1, "durasi_detik": 600},
+        {"dilewati": 0, "rata_detik": 25, "cepat": 1, "ganti": 3, "maks_ganti": 2, "durasi_detik": 750},
+    )
+    data = {**_data_dua_cek(), "lengkap": {"riwayat": [], "aspek": None, "perilaku": perilaku, "catatan": None}}
+    html = lp.kartu_html(data, "Raka")
+    assert "Memeriksa ulang" in html and "1 kali" in html and "3 kali" in html
+    assert "Total waktu" in html and "10 menit" in html and "12 menit 30 detik" in html
+    assert "Mengubah jawaban 3 kali, paling banyak 2 kali di satu soal." in html
 
 
 def test_tanpa_lengkap_tampilan_lama_tetap(db):

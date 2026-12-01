@@ -1,6 +1,6 @@
 """Kartu "Laporan Perkembangan" di halaman orang tua (Fase 2): cek pertama vs cek ulang setelah paket + ringkasan paket.
 
-Data dari `cek_ulang.laporan` (skor, kategori, ringkasan nama materi kedua cek, snapshot paket). Sejak Fase 7 (sakelar
+Data dari `cek_ulang.laporan` (skor, kategori, ringkasan nama materi kedua cek, snapshot paket, nama guru paket). Sejak Fase 7 (sakelar
 `laporan_lengkap_aktif`) kunci `lengkap` dari `laporan_perkembangan_data` menambah halaman 2 cetak: riwayat skor semua
 cek, aspek berpikir (hanya bila kedua cek 20 soal), perilaku belajar, dan catatan guru akhir paket (bila sudah diisi). Tanpa kunci, jawaban, malrule,
 atau kode diagnosis. Tampil di `/murid/orang-tua` dan `/ortu/<token>` (keduanya halaman orang tua, PIN tirai berlaku di
@@ -284,7 +284,7 @@ def _daftar(judul: str, isi: List[str]) -> str:
     return f'<h3 class="funnel-sub-judul-st">{_e(judul)}</h3><ul class="lp-daftar">{butir}</ul>'
 
 
-def _paket(paket: dict) -> str:
+def _paket(paket: dict, guru: Optional[str] = None) -> str:
     bagian = [f'Hadir {int(paket["hadir"])} dari {int(paket["jumlah"])} pertemuan']
     if paket["tugas"]:
         bagian.append(f'tugas dikirim {int(paket["tugas_terkirim"])} dari {int(paket["tugas"])}')
@@ -292,7 +292,8 @@ def _paket(paket: dict) -> str:
     teks = "; ".join(bagian) + "."
     lencana = [lencana_les.nama(k) for k in paket["lencana"] if k in lencana_les.NAMA]
     baris_lencana = f'<p>Lencana: {_e(", ".join(lencana))}.</p>' if lencana else ""
-    return (f'<h3 class="funnel-sub-judul-st">Selama paket</h3><p>{_e(teks)}</p>{baris_lencana}'
+    baris_guru = f'<p>Guru: {_e(guru)}</p>' if guru else ""
+    return (f'<h3 class="funnel-sub-judul-st">Selama paket</h3><p>{_e(teks)}</p>{baris_guru}{baris_lencana}'
             + _daftar("Materi yang dilatih di les", list(paket["topik"])))
 
 
@@ -372,18 +373,47 @@ def _aspek(aspek) -> str:
             f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>')
 
 
+def _durasi_teks(detik) -> str:
+    """Detik menjadi teks ramah ("12 menit 5 detik"); None/tak terbaca = "-" (tanpa perkiraan)."""
+    if detik is None:
+        return "-"
+    try:
+        total = int(detik)
+    except (TypeError, ValueError):
+        return "-"
+    if total < 0:
+        return "-"
+    menit, sisa = divmod(total, 60)
+    if menit and sisa:
+        return f"{menit} menit {sisa} detik"
+    if menit:
+        return f"{menit} menit"
+    return f"{sisa} detik"
+
+
 def _perilaku(perilaku) -> str:
     if not perilaku:
         return ""
+    from peta_v3_perilaku import _kalimat_periksa
+
     awal, akhir = perilaku
 
     def _rata(p) -> str:
-        return "-" if p["rata_detik"] is None else "%d detik" % p["rata_detik"]
+        return "-" if p.get("rata_detik") is None else "%d detik" % p["rata_detik"]
+
+    def _kali(p) -> str:
+        return "%d kali" % int(p.get("ganti") or 0)
+
     baris = (f'<tr><td>Soal dilewati</td><td>{awal["dilewati"]}</td><td>{akhir["dilewati"]}</td></tr>'
              f'<tr><td>Rata-rata waktu per soal</td><td>{_rata(awal)}</td><td>{_rata(akhir)}</td></tr>'
-             f'<tr><td>Jawaban terburu-buru</td><td>{awal["cepat"]}</td><td>{akhir["cepat"]}</td></tr>')
+             f'<tr><td>Jawaban terburu-buru</td><td>{awal["cepat"]}</td><td>{akhir["cepat"]}</td></tr>'
+             f'<tr><td>Memeriksa ulang</td><td>{_kali(awal)}</td><td>{_kali(akhir)}</td></tr>'
+             f'<tr><td>Total waktu</td><td>{_durasi_teks(awal.get("durasi_detik"))}</td>'
+             f'<td>{_durasi_teks(akhir.get("durasi_detik"))}</td></tr>')
+    kalimat = _kalimat_periksa(int(akhir.get("ganti") or 0), int(akhir.get("maks_ganti") or 0))
     return ('<h3 class="funnel-sub-judul-st">Perilaku belajar saat cek</h3><table class="lp-tabel"><thead><tr><th></th>'
-            f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>')
+            f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>'
+            f'<p class="ortu-catatan-st">{_e(kalimat)}</p>')
 
 
 def _catatan(catatan) -> str:
@@ -458,7 +488,7 @@ def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] =
               + (f'<p class="ortu-catatan-st">Kode murid: {_e(kode_murid)}</p>' if kode_murid else "")
               + _tanggal_baris(data) + '</div>' + _tombol_cetak() + '</div>')
     lain = (_daftar("Sekarang sudah kuat (dulu perlu dilatih)", materi["naik"]) + _daftar("Sudah kuat", materi["kuat"])
-            + _paket(data["paket"]) + _daftar("Urutan belajar berikutnya", materi["masih"])
+            + _paket(data["paket"], data.get("guru")) + _daftar("Urutan belajar berikutnya", materi["masih"])
             + _cek_berikutnya(data.get("per_materi")))
     return (f'<style>{GAYA}</style><section class="ortu-kartu-st lp-kartu" id="{ID}" aria-labelledby="judul-perkembangan">'
             + kepala + _sosok(data, materi) + _blok_skor(data) + _per_materi(data.get("per_materi"))

@@ -19,6 +19,7 @@ import sqlite3
 from typing import Optional
 
 import cek_gratis
+import paket_guru_baca
 from cek_gratis_skor import (hitung_skor, jumlah_soal_untuk_kelas, kategori_dari_skor, level_untuk_kelas, ringkas,
                              waktu_teks)
 
@@ -167,8 +168,9 @@ def laporan(kon, siswa_id: int) -> Optional[dict]:
     """Data Laporan Perkembangan dari cek ulang berskor TERBARU + cek gratis pembanding, atau None. Hanya membaca."""
     if not ada(kon):
         return None
-    akhir = kon.execute("SELECT skor, kategori, ringkasan, jumlah_soal, selesai_pada, ringkas_paket FROM cek_ulang "
-                        "WHERE siswa_id = ? AND skor IS NOT NULL ORDER BY id DESC LIMIT 1", (siswa_id,)).fetchone()
+    akhir = kon.execute("SELECT skor, kategori, ringkasan, jumlah_soal, selesai_pada, ringkas_paket, order_id "
+                        "FROM cek_ulang WHERE siswa_id = ? AND skor IS NOT NULL ORDER BY id DESC LIMIT 1",
+                        (siswa_id,)).fetchone()
     awal = pembanding(kon, siswa_id)
     if akhir is None or awal is None:
         return None
@@ -178,6 +180,7 @@ def laporan(kon, siswa_id: int) -> Optional[dict]:
         "akhir": {"skor": akhir["skor"], "kategori": akhir["kategori"], "ringkasan": _urai(akhir["ringkasan"]),
                   "selesai_pada": akhir["selesai_pada"]},
         "paket": json.loads(akhir["ringkas_paket"]),
+        "guru": paket_guru_baca.nama_guru_order(akhir["order_id"]),
     }
 
 

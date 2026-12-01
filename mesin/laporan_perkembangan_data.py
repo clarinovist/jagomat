@@ -4,7 +4,8 @@ perilaku belajar, dan catatan guru akhir paket. Hanya SELECT di latihan.db (+ gu
 - Riwayat skor: cek gratis pertama + SETIAP cek ulang berskor (K-F2), urut waktu.
 - Aspek berpikir: hanya bila cek pertama DAN cek ulang terakhir sama-sama 20 soal (blueprint) dan butirnya bertingkat;
   dihitung ulang dari butir soal lewat pembaca proses yang sudah dipakai Peta (`cek_ringkasan_proses`, hanya dipanggil).
-- Perilaku belajar: soal dilewati, rata-rata detik per soal dijawab, dan jumlah jawaban terburu-buru (jenis "cepat").
+- Perilaku belajar: soal dilewati, rata-rata detik per soal dijawab, jumlah jawaban terburu-buru (jenis "cepat"),
+  jumlah jawaban diganti (dan maksimum per soal), serta total waktu sesi (selesai - mulai).
 Tanpa kunci, jawaban benar, malrule, atau kode diagnosis di hasil. Galat baca bagian tertentu = bagian itu None.
 """
 from __future__ import annotations
@@ -55,12 +56,24 @@ def _aspek(soal: list) -> Optional[list]:
     return hitung_aspek(soal)
 
 
-def _perilaku(soal: list) -> dict:
+def _perilaku(soal: list, durasi_detik: Optional[int] = None) -> dict:
     dijawab = [b for b in soal if b["dijawab"]]
     detik = [b["detik"] for b in dijawab if b["detik"] is not None]
+    ganti = [int(b.get("ganti") or 0) for b in soal]
     return {"dilewati": sum(1 for b in soal if not b["dijawab"]), "jumlah": len(soal),
             "rata_detik": round(sum(detik) / len(detik)) if detik else None,
-            "cepat": sum(1 for b in soal if b.get("jenis") == "cepat")}
+            "cepat": sum(1 for b in soal if b.get("jenis") == "cepat"),
+            "ganti": sum(ganti), "maks_ganti": max(ganti, default=0),
+            "durasi_detik": durasi_detik}
+
+
+def _durasi(kon, sesi_id: int) -> Optional[int]:
+    """Total detik sesi (selesai - mulai), atau None bila waktu kosong/tak terbaca."""
+    import cek_ringkasan_proses
+    baris = kon.execute("SELECT mulai, selesai FROM sesi WHERE id=?", (sesi_id,)).fetchone()
+    if baris is None:
+        return None
+    return cek_ringkasan_proses._durasi_detik(baris["mulai"], baris["selesai"])
 
 
 def _order_cek_ulang(kon, siswa_id: int) -> Optional[str]:
@@ -84,7 +97,8 @@ def _banding(kon, siswa_id: int):
     if not soal_awal or not soal_akhir:
         return None, None
     a, b = _aspek(soal_awal), _aspek(soal_akhir)
-    return ((a, b) if a is not None and b is not None else None), (_perilaku(soal_awal), _perilaku(soal_akhir))
+    perilaku = (_perilaku(soal_awal, _durasi(kon, dua[0])), _perilaku(soal_akhir, _durasi(kon, dua[1])))
+    return ((a, b) if a is not None and b is not None else None), perilaku
 
 
 def lengkap(kon, siswa_id: int) -> dict:

@@ -16,12 +16,14 @@ import admin_store
 import database
 import guru_catatan_dasar
 import jadwal_store as js
+import kelas_alur_baca
 import kelas_kit
 import orang_tua_data as data_modul
 import orang_tua_http
 import orang_tua_kartu_les as kartu
 import orang_tua_kartu_les_baca as baca_modul
 import orang_tua_pages as halaman
+import paket_guru_baca
 import schema_jadwal
 import schema_tagihan_catatan
 from pesanan_kit import AKUN_A, AKUN_B
@@ -286,6 +288,24 @@ def test_blok_tanpa_data_kosong_dan_tanpa_form_button_input():
     html = kartu.blok(_les_mini(), {"ke": 1, "mulai": "2026-12-01T09:00:00", "materi": ["a"], "catatan": "b",
                                    "catatan_kelompok": None, "nama_guru": None}, "Anak", pilihan_lain=True)
     assert html and "<form" not in html and "<button" not in html and "<input" not in html
+
+
+def test_paket_guru_baca_mengembalikan_guru_kelompok_dan_jumlah_anggota(db, monkeypatch):
+    monkeypatch.setattr(admin_store, "BAWAAN", db)
+    monkeypatch.setattr(kelas_alur_baca, "nama_guru", lambda guru_id: "Bu Guru" if guru_id else None)
+    with js.buka(db, tulis_data=True) as kon:
+        oid_mini, _kid = _mini(kon)
+    assert paket_guru_baca.ringkas_order(oid_mini) == {
+        "guru": "Bu Guru", "kelompok": NAMA_KELOMPOK, "anggota": 1}
+    assert paket_guru_baca.ringkas_order("kor_" + "0" * 32) == {"guru": None, "kelompok": None, "anggota": 0}
+
+
+def test_paket_guru_baca_private_tanpa_kelompok(db, monkeypatch):
+    monkeypatch.setattr(admin_store, "BAWAAN", db)
+    monkeypatch.setattr(kelas_alur_baca, "nama_guru", lambda guru_id: "Bu Guru" if guru_id else None)
+    with js.buka(db, tulis_data=True) as kon:
+        oid = _privat(kon)
+    assert paket_guru_baca.ringkas_order(oid) == {"guru": "Bu Guru", "kelompok": None, "anggota": 0}
 
 
 def test_tautan_minta_ganti_guru_wa_memakai_kode_murid_tanpa_nama():
