@@ -2,6 +2,8 @@
 "Kabari Ayah/Bunda", dan promo "Latihan tanpa batas" bila belum berlangganan. Data sintetis, tanpa jaringan."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 import akses_harian
@@ -32,6 +34,15 @@ def test_promo_latihan_tanpa_batas_tampil_bila_belum_berlangganan(hidup, murid):
     kode, isi = _halaman(hidup, murid)
     assert kode == 200 and "Latihan" in isi and "tanpa batas" in isi
     assert 'href="/murid/orang-tua"' in isi
+
+
+def test_beranda_anak_tanpa_nominal_atau_tombol_bayar(hidup, murid):
+    """K3: tagihan, harga, dan tombol bayar hanya di halaman orang tua, bukan layar anak."""
+    kode, isi = _halaman(hidup, murid)
+    assert kode == 200
+    tampak = re.sub(r"<(style|script)\b.*?</\1>", " ", isi, flags=re.S)
+    for terlarang in ("Rp", "/bulan", "bayar", "Bayar", "/pembayaran", "/murid/paket", "/murid/langganan"):
+        assert terlarang not in tampak, terlarang
 
 
 def test_promo_hilang_bila_sudah_tanpa_batas(hidup, murid, monkeypatch):

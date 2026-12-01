@@ -150,16 +150,19 @@ def test_jatah_habis_banner_hangat_dan_satu_kartu_ajakan_ortu():
     assert "Hebat, latihan hari ini selesai!" in habis and "Besok kamu bisa latihan lagi." in habis
     assert P.COPY_HABIS in _teks(habis.encode())
     assert _jumlah_tautan_ortu(habis) == 1 and _jumlah_maskot(habis) == 1 and "Untuk Ayah/Bunda · lihat paket" in habis
+    # K3: layar anak hanya ajakan netral, tanpa nominal atau tombol bayar.
+    assert "Rp" not in habis and "/bulan" not in habis and "Bayar" not in habis
 
 
-def test_ajakan_harga_dihitung_dari_paket_bukan_hardcode(monkeypatch):
+def test_ajakan_tanpa_nominal_walau_harga_paket_berubah(monkeypatch):
     paket = paket_dasar.PAKET[paket_dasar.PAKET_BULANAN]
     baru = paket_dasar.Paket(paket.kode, paket.nama, 41000, 1)
     monkeypatch.setattr(P.paket_dasar, "paket_berlaku", lambda kon=None: {paket.kode: baru})
 
     habis = _badan(P.halaman_beranda(None, True, None, None))
 
-    assert "Rp41.000/bulan" in habis and "mulai" not in habis and "Rp39.000" not in habis
+    assert "Latihan" in habis and "tanpa batas" in habis and 'href="/murid/orang-tua"' in habis
+    assert "Rp" not in habis and "41.000" not in habis and "/bulan" not in habis and "mulai" not in habis
 
 
 def test_teks_persen_tepat_strip_bila_belum_ada_soal_dan_persen_bila_ada():

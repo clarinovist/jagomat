@@ -135,8 +135,11 @@ def teks_harga_ortu() -> str:
 
 
 def kartu_ajakan_langganan() -> str:
-    """Kartu navy "Untuk Ayah/Bunda": satu-satunya tautan ke halaman orang tua di layar yang memakainya."""
-    return C.kartu_ajakan_ortu(ALAMAT_ORANG_TUA, COPY_TOMBOL_ORTU, teks_harga_ortu(), poin=COPY_POIN_ORTU, level=2)
+    """Kartu navy "Untuk Ayah/Bunda": satu-satunya tautan ke halaman orang tua di layar anak (K3: tanpa nominal).
+
+    Harga dan tombol bayar hanya boleh tampil di halaman orang tua; di sini cukup ajakan netral + tautan.
+    """
+    return C.kartu_ajakan_ortu(ALAMAT_ORANG_TUA, COPY_TOMBOL_ORTU, "", poin=COPY_POIN_ORTU, level=2)
 
 
 def _kartu_habis(ada_ortu: bool) -> str:

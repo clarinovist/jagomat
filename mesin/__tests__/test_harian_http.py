@@ -535,7 +535,8 @@ def test_batas_gratis_satu_sesi_dimulai_per_hari_wib_dengan_halaman_ramah(server
 
     assert kedua.kode == 303 and kedua.lokasi == DASAR
     assert COPY_HABIS in beranda.isi and beranda.isi.count('href="/murid/orang-tua"') == 1
-    assert "Hebat, latihan hari ini selesai!" in beranda.isi and "Rp39.000/bulan" in beranda.isi and "mulai Rp" not in beranda.isi
+    assert "Hebat, latihan hari ini selesai!" in beranda.isi
+    assert "Rp" not in beranda.isi and "/bulan" not in beranda.isi  # K3: tanpa nominal di layar anak
     assert 'name="tingkat"' not in beranda.isi
     assert _db(server, "SELECT COUNT(*) FROM harian_sesi")[0][0] == 1
     jam.t = T0 + 9 * 3600 + 60  # 00:01 WIB hari berikutnya (literal; T0 = 15:00 WIB)

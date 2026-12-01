@@ -105,7 +105,9 @@ def kartu_ajakan_ortu(href: str, teks_tombol: str, teks_harga: str, poin: Sequen
     """
     daftar = "".join(f"<li>{_e(p)}</li>" for p in poin)
     centang = f'<ul class="ceria-centang">{daftar}</ul>' if daftar else ""
-    judul = f'{_e(judul_awal)} {sorot(judul_sorot)} {_e(teks_harga)}'
+    judul = f'{_e(judul_awal)} {sorot(judul_sorot)}'
+    if teks_harga:  # layar anak memakai teks_harga kosong: tanpa nominal (K3)
+        judul += f' {_e(teks_harga)}'
     return kartu_navy(judul, centang, href, teks_tombol, label=label, level=level)
 
 
