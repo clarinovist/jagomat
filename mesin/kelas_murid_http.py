@@ -166,6 +166,14 @@ def _tolak_bukti(penangan, kode: int, alasan: str, judul: str, teks: str) -> Non
     _info(penangan, judul, teks, kode)
 
 
+def _tolak_konflik_bukti(penangan, galat) -> None:
+    """409 `KelasKonflik` jalur bukti: berkas duplikat dibedakan dari 'tidak ada tagihan yang menerima bukti'."""
+    if dasar.berkas_sudah_dipakai(galat):
+        _tolak_bukti(penangan, KODE_BENTROK, "duplikat", "Berkas belum bisa diterima", COPY_BERKAS_DUPLIKAT)
+        return
+    _tolak_bukti(penangan, KODE_BENTROK, "tak_ada_tagihan", "Bukti belum bisa diterima", COPY_TIDAK_TERIMA)
+
+
 def _tidak_ada(penangan) -> None:
     from support_pages import halaman_pesan_murid
     penangan._kirim(halaman_pesan_murid("404", "<h1>Halaman tidak ada</h1>"), 404)
@@ -753,15 +761,13 @@ def _post_bukti(penangan, principal, siswa_id: int) -> None:
         return
     try:
         _unggah_sah(penangan, principal.id_akun, siswa_id, kode, form)
-    except dasar.BerkasSudahDipakai:
-        _tolak_bukti(penangan, KODE_BENTROK, "duplikat", "Berkas belum bisa diterima", COPY_BERKAS_DUPLIKAT)
     except dasar.BatasBukti:
         _tolak_bukti(penangan, KODE_BENTROK, "batas_bukti", "Batas bukti tercapai", COPY_BATAS_BUKTI)
     except d.PesananTidakDitemukan:
         bukti_tolak_log.catat(halaman.RUTE_BUKTI, 404, "lain")
         _tidak_ada(penangan)
-    except dasar.KelasKonflik:
-        _tolak_bukti(penangan, KODE_BENTROK, "tak_ada_tagihan", "Bukti belum bisa diterima", COPY_TIDAK_TERIMA)
+    except dasar.KelasKonflik as galat:
+        _tolak_konflik_bukti(penangan, galat)
     except _GALAT_LAYANAN:
         _tolak_bukti(penangan, KODE_TIDAK_SIAP, "lain", "Belum bisa diproses", COPY_BELUM_SIAP)
 

@@ -62,11 +62,17 @@ class BatasBukti(KelasKonflik):
         super().__init__("batas bukti paket belajar tercapai")
 
 
-class BerkasSudahDipakai(KelasKonflik):
-    """Berkas bukti yang SHA-nya sudah dipakai bukti lain (kelas atau Peta); pesan tetap tanpa data."""
+PESAN_BERKAS_SUDAH_DIPAKAI = "berkas bukti sudah pernah dipakai"
 
-    def __init__(self):
-        super().__init__("berkas bukti sudah pernah dipakai")
+
+def berkas_sudah_dipakai(galat) -> bool:
+    """True bila `galat` adalah penolakan SHA yang sudah dipakai bukti lain (kelas atau Peta).
+
+    Dibedakan lewat pesan tetap, BUKAN subkelas: `kelas_store.py` masuk fingerprint kontrak image
+    (`deploy.PROBE_KONTRAK` memuat berkas ber-nama `store`), jadi mengubah `raise` di sana menggeser kontrak
+    dan CI menolak pasangan dengan recovery. Tes mengunci kesamaan pesan di kedua sisi.
+    """
+    return isinstance(galat, KelasKonflik) and galat.args == (PESAN_BERKAS_SUDAH_DIPAKAI,)
 
 
 class DepositTidakAktif(KelasKonflik):

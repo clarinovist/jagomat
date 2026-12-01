@@ -258,7 +258,7 @@ def catat_bukti(kon, akun_id, siswa_id, kode_paket, mime, ukuran, sha256, nama_t
         if sama is not None:
             return {"bukti_id": sama, "status": status, "baru": False}
         if _sha_sudah_dipakai(kon, sha256):
-            raise k.BerkasSudahDipakai()
+            raise k.KelasKonflik("berkas bukti sudah pernah dipakai")
         if fakta.jumlah_bukti >= k.MAKS_BUKTI:
             raise k.BatasBukti()
         try:

@@ -55,10 +55,10 @@ def test_berkas_yang_sudah_dipakai_tagihan_lain_ditolak(kon_kelas):
     kk.tagih(kon_kelas, siswa=1, paket="mini")
     kk.tagih(kon_kelas, siswa=2, paket="mini", akun=kk.AKUN_B)
     _catat(kon_kelas, n=1, siswa=1)
-    with pytest.raises(k.BerkasSudahDipakai) as galat:
+    with pytest.raises(k.KelasKonflik) as galat:
         _catat(kon_kelas, n=1, siswa=2, akun=kk.AKUN_B)
-    assert type(galat.value) is k.BerkasSudahDipakai
-    assert issubclass(k.BerkasSudahDipakai, k.KelasKonflik)
+    assert k.berkas_sudah_dipakai(galat.value)
+    assert galat.value.args == (k.PESAN_BERKAS_SUDAH_DIPAKAI,)
     assert len(_bukti(kon_kelas)) == 1
 
 
@@ -67,7 +67,7 @@ def test_tanpa_tagihan_anak_bukan_berkas_sudah_dipakai(kon_kelas):
     _catat(kon_kelas, n=1, siswa=1)
     with pytest.raises(k.KelasKonflik) as galat:
         _catat(kon_kelas, n=1, siswa=2)
-    assert type(galat.value) is k.KelasKonflik
+    assert not k.berkas_sudah_dipakai(galat.value)
     assert len(_bukti(kon_kelas)) == 1
 
 
@@ -75,7 +75,7 @@ def test_jendela_habis_bukan_berkas_sudah_dipakai(kon_kelas):
     kk.tagih(kon_kelas, paket="mini")
     with pytest.raises(k.KelasKonflik) as galat:
         _catat(kon_kelas, sekarang=kk.SESUDAH_JENDELA)
-    assert type(galat.value) is k.KelasKonflik
+    assert not k.berkas_sudah_dipakai(galat.value)
 
 
 def test_batas_bukti_tercapai_melempar_batas_bukti(kon_kelas):
