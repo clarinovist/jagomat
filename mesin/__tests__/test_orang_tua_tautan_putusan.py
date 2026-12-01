@@ -105,12 +105,19 @@ def _buka_tirai(server, cookie: str, pin: str = PIN) -> None:
 
 
 def _halaman(server, cookie: str) -> str:
+    """Halaman orang tua sungguhan (dipakai tes gerbang: kartu kode tidak boleh tampil di sana)."""
     return req(server, RUTE, cookie=cookie)[1]
 
 
-def _buat_kode(server, cookie: str) -> str:
-    """Kode anak dibuat lewat halaman orang tua; mengembalikan kode bentuk tampil (dengan tanda hubung)."""
-    masukan = form_kode(_halaman(server, cookie), "buat")
+def _kartu(siswa_id: int, cookie: str) -> str:
+    """Kartu kode dirender langsung: sejak 1 Des 2026 (maintenance #2) kartu tidak lagi tampil di halaman orang tua,
+    tetapi domain dan rute POST kode/putusan tetap ada dan tetap diuji di sini."""
+    return tautan_http.kartu_kode(sessions.ambil_principal(cookie), cookie, siswa_id)
+
+
+def _buat_kode(server, cookie: str, siswa_id: int) -> str:
+    """Kode anak dibuat lewat rute POST kode; mengembalikan kode bentuk tampil (dengan tanda hubung)."""
+    masukan = form_kode(_kartu(siswa_id, cookie), "buat")
     status, isi, _ = req(server, RUTE_KODE, data={"tindakan": "buat", "token": masukan["token"]}, cookie=cookie)
     assert status == 200
     return KODE_TAMPIL.findall(isi)[0]
@@ -132,7 +139,7 @@ def _siapkan_permintaan(d: Dunia) -> Tuple[str, int, str]:
     _pasang_pin(d.server, d.kondisi.siswa_id)
     cookie = login(d.server, LOGIN_ANAK, SANDI_ANAK)
     _buka_tirai(d.server, cookie)
-    kode_tampil = _buat_kode(d.server, cookie)
+    kode_tampil = _buat_kode(d.server, cookie, d.kondisi.siswa_id)
     diajukan = _ajukan_guru(d.server, d.kondisi.kelompok_id, kode_tampil)
     assert diajukan[0] == 200 and LOGIN_ANAK in diajukan[1]
     return cookie, _menunggu(d)[0]["id"], kode_tampil
@@ -176,7 +183,7 @@ def _form_putusan(isi: str, permintaan_id: int, hasil: str) -> dict:
 
 def _putuskan(d: Dunia, cookie: str, permintaan_id: int, hasil: str):
     """POST putusan dengan token dari halaman yang baru dirender, seperti tombol di browser."""
-    token = _form_putusan(_halaman(d.server, cookie), permintaan_id, hasil)["token"]
+    token = _form_putusan(_kartu(d.kondisi.siswa_id, cookie), permintaan_id, hasil)["token"]
     return _kirim_putusan(d, cookie, permintaan_id, hasil, token)
 
 
@@ -239,7 +246,7 @@ def test_kartu_dengan_tirai_tertutup_tidak_menampilkan_permintaan(d):
 def test_kartu_tampil_permintaan_menunggu_tanpa_id_akun_anak_kelompok_atau_kode(d):
     cookie, permintaan_id, kode_tampil = _siapkan_permintaan(d)
 
-    isi = _halaman(d.server, cookie)
+    isi = _kartu(d.kondisi.siswa_id, cookie)
 
     assert JUDUL_MENUNGGU in isi
     assert _form_putusan(isi, permintaan_id, "setuju")
@@ -256,7 +263,7 @@ def test_kartu_tanpa_permintaan_menampilkan_copy_belum_ada(d):
     cookie = login(d.server, LOGIN_ANAK, SANDI_ANAK)
     _buka_tirai(d.server, cookie)
 
-    isi = _halaman(d.server, cookie)
+    isi = _kartu(d.kondisi.siswa_id, cookie)
 
     assert COPY_BELUM_ADA in isi
     assert JALUR_PUTUSAN not in isi
@@ -360,7 +367,7 @@ def test_setuju_menempatkan_anak_dan_mencatat_putusan_oleh_anak(d):
 
 def test_kirim_ulang_setuju_hanya_satu_penempatan_dan_satu_putusan(d):
     cookie, permintaan_id, _ = _siapkan_permintaan(d)
-    token = _form_putusan(_halaman(d.server, cookie), permintaan_id, "setuju")["token"]
+    token = _form_putusan(_kartu(d.kondisi.siswa_id, cookie), permintaan_id, "setuju")["token"]
     assert _kirim_putusan(d, cookie, permintaan_id, "setuju", token)[0] == 200
 
     kedua = _kirim_putusan(d, cookie, permintaan_id, "setuju", token)
@@ -372,7 +379,7 @@ def test_kirim_ulang_setuju_hanya_satu_penempatan_dan_satu_putusan(d):
 
 def test_setuju_lalu_tolak_dari_tab_kedua_gagal_dan_putusan_tidak_berubah(d):
     cookie, permintaan_id, _ = _siapkan_permintaan(d)
-    isi = _halaman(d.server, cookie)
+    isi = _kartu(d.kondisi.siswa_id, cookie)
     token_setuju = _form_putusan(isi, permintaan_id, "setuju")["token"]
     token_tolak = _form_putusan(isi, permintaan_id, "tolak")["token"]
     assert _kirim_putusan(d, cookie, permintaan_id, "setuju", token_setuju)[0] == 200
@@ -433,7 +440,7 @@ def test_kelompok_penuh_gagal_tanpa_putusan_dan_permintaan_tetap_menunggu(server
 @pytest.mark.parametrize("tindakan", ["ganti", "cabut"])
 def test_ganti_dan_cabut_tanpa_konfirmasi_ditolak_400_tanpa_efek(d, tindakan):
     cookie, _, _ = _siapkan_permintaan(d)
-    masukan = form_kode(_halaman(d.server, cookie), tindakan)
+    masukan = form_kode(_kartu(d.kondisi.siswa_id, cookie), tindakan)
     sebelum = _keadaan(d)
 
     jawaban = req(d.server, RUTE_KODE,
@@ -449,7 +456,7 @@ def test_ganti_dan_cabut_tanpa_konfirmasi_ditolak_400_tanpa_efek(d, tindakan):
 def test_ganti_dan_cabut_dengan_konfirmasi_bukan_satu_ditolak_400_tanpa_efek(d, tindakan, nilai):
     """Field `konfirmasi` ada tetapi nilainya bukan "1": ditolak, kode aktif tetap, tidak ada kode baru."""
     cookie, _, _ = _siapkan_permintaan(d)
-    masukan = form_kode(_halaman(d.server, cookie), tindakan)
+    masukan = form_kode(_kartu(d.kondisi.siswa_id, cookie), tindakan)
     kode_sebelum = dasar.kode_aktif(d.kondisi.murid_id, d.kondisi.siswa_id)["id"]
     baris_sebelum = baris_tabel(d.db, "kode_anak")
     sebelum = _keadaan(d)
@@ -466,7 +473,7 @@ def test_ganti_dan_cabut_dengan_konfirmasi_bukan_satu_ditolak_400_tanpa_efek(d, 
 
 def test_cabut_dengan_konfirmasi_membatalkan_permintaan_menunggu(d):
     cookie, permintaan_id, _ = _siapkan_permintaan(d)
-    isi = _halaman(d.server, cookie)
+    isi = _kartu(d.kondisi.siswa_id, cookie)
     masukan = form_kode(isi, "cabut")
     token_setuju = _form_putusan(isi, permintaan_id, "setuju")["token"]
 

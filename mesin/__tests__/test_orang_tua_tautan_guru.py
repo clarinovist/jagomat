@@ -14,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
+import orang_tua_tautan_http as tautan_http
 import pin_orang_tua_store as pin_store
+import sessions
 import tirai_orang_tua as tirai
 from cek_http_kit import AKUN_A, ambil_token, minta_mentah, server  # noqa: F401  (fixture server)
 from guru_tautan_kit import (JALUR_TAUTAN, LOGIN_ANAK, SANDI_ANAK, baris_tabel, siapkan_db_tautan,
@@ -48,8 +50,14 @@ def _buka_tirai(server) -> str:
     return cookie
 
 
-def _kode_dari_post(server, cookie, tindakan: str, **tambahan) -> str:
-    masukan = form_kode(req(server, RUTE, cookie=cookie)[1], tindakan)
+def _kartu(siswa_id: int, cookie: str) -> str:
+    """Kartu kode dirender langsung: sejak 1 Des 2026 (maintenance #2) kartu tidak tampil di halaman orang tua;
+    rute POST kode tetap ada dan diuji di sini."""
+    return tautan_http.kartu_kode(sessions.ambil_principal(cookie), cookie, siswa_id)
+
+
+def _kode_dari_post(server, cookie, siswa_id: int, tindakan: str, **tambahan) -> str:
+    masukan = form_kode(_kartu(siswa_id, cookie), tindakan)
     data = {"tindakan": tindakan, "token": masukan["token"], **tambahan}
     if tindakan != "buat":
         data.setdefault("konfirmasi", "1")
@@ -60,8 +68,8 @@ def _kode_dari_post(server, cookie, tindakan: str, **tambahan) -> str:
     return KODE_TAMPIL.findall(isi)[0]
 
 
-def _cabut(server, cookie) -> None:
-    masukan = form_kode(req(server, RUTE, cookie=cookie)[1], "cabut")
+def _cabut(server, cookie, siswa_id: int) -> None:
+    masukan = form_kode(_kartu(siswa_id, cookie), "cabut")
     kode_status, _, _ = req(server, RUTE_KODE,
                             data={"tindakan": "cabut", "kode_id": masukan["kode_id"], "token": masukan["token"], "konfirmasi": "1"},
                             cookie=cookie)
@@ -83,16 +91,16 @@ def _bentuk_jawaban(jawaban) -> tuple:
 def test_kode_lama_yang_sudah_diganti_atau_dicabut_identik_dengan_kode_salah(anak, server, tindakan):
     kondisi, db = anak
     cookie = _buka_tirai(server)
-    kode_lama = _kode_dari_post(server, cookie, "buat")
+    kode_lama = _kode_dari_post(server, cookie, kondisi.siswa_id, "buat")
 
     positif = _ajukan_guru(server, kondisi.kelompok_id, kode_lama)
     assert positif[0] == 200 and LOGIN_ANAK in positif[1]
     permintaan_sebelum = baris_tabel(db, "permintaan")
 
     if tindakan == "ganti":
-        _kode_dari_post(server, cookie, "ganti")
+        _kode_dari_post(server, cookie, kondisi.siswa_id, "ganti")
     else:
-        _cabut(server, cookie)
+        _cabut(server, cookie, kondisi.siswa_id)
     lama = _ajukan_guru(server, kondisi.kelompok_id, kode_lama)
     salah = _ajukan_guru(server, kondisi.kelompok_id, KODE_SALAH)
 
