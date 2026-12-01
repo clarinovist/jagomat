@@ -43,8 +43,10 @@ KATA_TERLARANG = (
     "pasti", "dijamin", "menjamin", "tel:", "wa.me", "/sesi/", "raka", "guru",
 )
 # Hash keluaran versi 1 dan 2 dari kode sebelum F6 (dihitung sekali dari masukan di `_isi_v2_lama`).
-HASH_V2_PLAIN = "825b4d6d38711ff762176b9b995857a2efed7460b0c252b33dedbea1ddc8995c"
-HASH_V2_SISTEM = "3327e11b6afcfd6d92dd40f538dfbccfb6324d84257ea725b88d7e7483d46cdf"
+# V2 diperbarui setelah 7b5ed5cf: satu-satunya selisih HTML adalah paragraf sengaja
+# "Ulangi cek kemampuan setelah sekitar 1 bulan untuk melihat perkembangannya."; v1 dan gaya tetap.
+HASH_V2_PLAIN = "ae02831d90202403aca5e012daa7c8b8a7720cf435a8c48f4efc00238b2a8a74"
+HASH_V2_SISTEM = "6fe7c5fbc7ab03cecceaa25ae727a0a4c6b40e7b02060dae498bf859f1155b94"
 HASH_V1_PLAIN = "41f3d538d08b1c3413fa8c80c75e319315653e99bed511712e215d8fded57286"
 HASH_GAYA_V2 = "c852b0583710128d1c5136e2e547ada5e472396b42cecf80ccb0af7668f3c664"
 
