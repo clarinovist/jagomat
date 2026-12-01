@@ -4,6 +4,7 @@ Data sintetis. Tanpa jaringan, tanpa data anak nyata.
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -125,3 +126,14 @@ def test_penanganan_jadwal_ulang_dan_izin_lain_tidak_bocor(dunia):
     assert penanganan.teks_per_izin([izin_id])[izin_id][0].endswith("dijadwal ulang dengan orang tua.")
     assert penanganan.teks_per_izin([izin_id + 1]) == {}
     assert penanganan.teks_per_izin([]) == {}
+
+
+def test_grid_selalu_09_sampai_20_dan_meluas_bila_ada_ruas_di_luar():
+    senin = date(2026, 12, 14)
+    pekan = [(date(2026, 12, 14 + i), [(960, 1020, "terisi")] if i == 0 else []) for i in range(7)]
+    isi = kp.bagian_pekan(pekan, senin)
+    jam = re.findall(r'<th scope="row" class="kt-jam">(\d\d\.\d\d)</th>', isi)
+    assert jam[0] == "09.00" and jam[-1] == "20.00" and len(jam) == 12
+    luas = kp.bagian_pekan([(date(2026, 12, 14), [(420, 480, "terisi"), (1260, 1320, "kosong")])], senin)
+    jam = re.findall(r'<th scope="row" class="kt-jam">(\d\d\.\d\d)</th>', luas)
+    assert jam[0] == "07.00" and jam[-1] == "21.00"

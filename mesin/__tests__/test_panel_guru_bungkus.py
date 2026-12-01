@@ -119,3 +119,12 @@ def test_profil_murid_dua_kolom_hanya_saat_panel_hidup(server, jadwal, hidup, mo
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     _, mati, _ = server.minta(jalur, auth=AKUN_A)
     assert "mg-dua-kolom" not in mati and "pg-tata" not in mati
+
+
+def test_daftar_murid_panel_berupa_kartu_dengan_tautan_profil(server, jadwal, hidup):
+    _, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
+    bagian = isi.split('<main class="mg-st">', 1)[1].split("</main>", 1)[0]
+    assert 'class="mg-daftar-kartu"' in bagian and "2 murid aktif" in bagian
+    assert bagian.count('class="mg-murid-st"') == 2 and 'href="/guru/murid/%s"' % jadwal["ord_beta"] in bagian
+    assert "Anak Sintetis Beta" in bagian and "tanpa kode" in bagian and "Private" in bagian
+    assert "kor_" not in bagian.replace(jadwal["ord_beta"], "").replace(jadwal["ord_alfa"], "")

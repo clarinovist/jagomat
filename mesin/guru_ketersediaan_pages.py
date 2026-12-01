@@ -22,6 +22,9 @@ RUTE = "/guru/jadwal-tetap"
 RUTE_IZIN = "/guru/izin"
 RUTE_IZIN_BATAL = "/guru/izin/batal"
 MENIT_PER_JAM = 60
+# Grid selalu menampilkan jam kerja lazim (09.00-20.00, seperti mockup); jam di luar itu hanya ditambah bila ada ruas.
+JAM_AWAL_TAMPIL = 9
+JAM_AKHIR_TAMPIL = 21  # eksklusif: baris terakhir 20.00-21.00
 LABEL_SEL = {"isi": "Terisi murid", "kosong": "Kosong, ditawarkan ke orang tua", "izin": "Izin",
              "luar": "Di luar jadwal"}
 LABEL_IZIN = {"menunggu": "Menunggu admin", "disetujui": "Disetujui", "ditolak": "Ditolak", "dibatalkan": "Dibatalkan"}
@@ -48,7 +51,7 @@ GAYA = f"""<style>
 .kt-grid th.kt-jam{{text-align:right;padding-right:{T.SP_2};white-space:nowrap}}
 .kt-grid td{{height:1.75rem;border-radius:{T.RADIUS_KECIL}}}
 .kt-isi{{background:{T.AKSEN_TEAL_TUA}}}
-.kt-kosong{{background:{T.ANAK_AKSEN_LATAR};box-shadow:inset 0 0 0 1px {T.BORDER_TERSIMPAN}}}
+.kt-kosong{{background:{T.ANAK_AKSEN_LATAR};border:1px dashed {T.BORDER_TERSIMPAN}}}
 .kt-izin{{background:{T.LATAR_REVIEW};box-shadow:inset 0 0 0 1px {T.BORDER_CATATAN}}}
 .kt-luar{{background:{T.LATAR_SEKUNDER_LEMBUT}}}
 .kt-legenda{{display:flex;flex-wrap:wrap;gap:{T.SP_3};font-size:{T.UKURAN_TEKS_META};color:{T.TEKS_SUBTLE}}}
@@ -87,7 +90,7 @@ def _rentang_jam(pekan: Sequence) -> range:
         return range(0)
     awal = min(m for m, _s in semua) // MENIT_PER_JAM
     akhir = -(-max(s for _m, s in semua) // MENIT_PER_JAM)
-    return range(awal, akhir)
+    return range(min(awal, JAM_AWAL_TAMPIL), max(akhir, JAM_AKHIR_TAMPIL))
 
 
 def status_sel(ruas: Sequence, jam: int) -> str:

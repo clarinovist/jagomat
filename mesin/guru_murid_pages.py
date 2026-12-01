@@ -41,6 +41,14 @@ GAYA = f"""<style>
 GAYA_PANEL = f"""<style>
 /* Panel Guru (menu samping): kartu bersudut besar, kehadiran bulat, ubin angka Latihan Harian, tombol Masuk kelas amber. */
 .pg-tata .mg-kartu {{ border-color: {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.mg-daftar-kartu {{ list-style: none; margin: 0; padding: 0; display: grid; gap: {T.SP_3};
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }}
+.mg-murid-st {{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: {T.SP_3}; align-items: center;
+  padding: {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU_BESAR}; color: {T.TEKS_JUDUL}; text-decoration: none; }}
+.mg-murid-st:hover {{ border-color: {T.AKSEN_TEAL_TUA}; background: {T.ANAK_AKSEN_LATAR}; }}
+.mg-murid-st:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.mg-murid-teks {{ display: grid; gap: {T.SP_1}; min-width: 0; overflow-wrap: anywhere; }}
 .pg-tata .mg-dua-kolom {{ grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }}
 .pg-tata .mg-inisial {{ background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.ANAK_HEADER_AVATAR_TEKS}; width: 3.5rem; height: 3.5rem; }}
 .pg-tata .mg-kepala {{ padding: 0; border: 0; background: transparent; }}
@@ -139,6 +147,28 @@ def _bungkus_tanpa_judul(judul: str, isi: str, ident, menu_html: str) -> bytes:
                            kelas_bungkus=KELAS_BUNGKUS, privat=True)
 
 
+def _kartu_murid(m: Mapping, identitas: Mapping) -> str:
+    info = identitas.get(m["siswa_id"], {})
+    nama = info.get("nama", "Anak")
+    paket = NAMA_PAKET.get(m["paket"], m["paket"]) + (" (%s)" % m["nama_kelompok"] if m.get("nama_kelompok") else "")
+    return ('<li><a class="mg-murid-st" href="%s/%s"><span class="mg-inisial" aria-hidden="true">%s</span>'
+            '<span class="mg-murid-teks"><strong>%s</strong><span class="mg-meta">%s &middot; %s</span></span>'
+            '<span class="mg-pil">%s</span></a></li>'
+            % (RUTE, _e(m["order_id"]), _e(nama[:1].upper()), _e(nama), _e(info.get("kode") or "tanpa kode"), _e(paket),
+               _e(NAMA_PAKET.get(m["paket"], m["paket"]))))
+
+
+def _daftar_panel(murid: Sequence[Mapping], identitas: Mapping) -> str:
+    """Panel Guru: kartu per murid (avatar, nama, kode, paket) seperti kepala profil di mockup."""
+    if not murid:
+        isi = '<section class="mg-kartu"><p class="mg-meta">Belum ada murid aktif yang ditempatkan ke Anda.</p></section>'
+        sub = "Belum ada murid aktif"
+    else:
+        isi = '<ul class="mg-daftar-kartu">%s</ul>' % "".join(_kartu_murid(m, identitas) for m in murid)
+        sub = "%d murid aktif" % len(murid)
+    return ('<header><h1>Murid saya</h1><p class="mg-meta">%s</p></header>%s' % (sub, isi))
+
+
 def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping, menu_html: str = "") -> bytes:
     if not murid:
         isi = '<section class="mg-kartu"><p class="mg-meta">Belum ada murid aktif yang ditempatkan ke Anda.</p></section>'
@@ -150,7 +180,7 @@ def halaman_daftar(ident, murid: Sequence[Mapping], identitas: Mapping, menu_htm
             for m in murid)
         isi = '<section class="mg-kartu"><h2>Murid aktif</h2><ul class="mg-daftar">%s</ul></section>' % baris
     if menu_html:
-        return _bungkus_tanpa_judul("Murid saya", '<header><h1>Murid saya</h1></header>%s' % isi, ident, menu_html)
+        return _bungkus_tanpa_judul("Murid saya", _daftar_panel(murid, identitas), ident, menu_html)
     return _bungkus("Murid saya", isi, ident)
 
 
