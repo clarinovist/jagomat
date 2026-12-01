@@ -1,10 +1,12 @@
-"""Rute admin Harga (/admin/harga): GET tampilan dan POST ubah harga Private dan Mini Class.
+"""Rute admin Harga & rekening (/admin/harga): GET tampilan dan POST ubah harga Private serta Mini Class.
 
 Non-admin = 404 identik rute tak dikenal sebelum DB dibaca. POST memakai pola uang admin
 (`aksi.terima_form` -> `h._token_final`: CSRF, tinjauan terikat aksi dan sesi, sandi ulang). Produk hanya dari
-tinjauan (field `kode` di form harus sama). Nilai harga di-parse ketat, divalidasi di handler, lalu
-`harga.ubah_harga` memvalidasi ulang di dalam transaksi (harga lama berbeda = 409). Sukses = PRG ke
-`/admin/harga?hasil=tersimpan`. Skema belum dipasang = 409, rusak = 503, tanpa path atau detail internal.
+tinjauan (field `kode` di form harus sama). Nilai harga di-parse ketat, divalidasi di handler (termasuk penjaga
+selisih besar yang butuh centang `yakin=1`), lalu `harga.ubah_harga` memvalidasi ulang di dalam transaksi (harga lama
+berbeda = 409). Sukses = PRG ke `/admin/harga?hasil=tersimpan`. Harga Latihan Harian diedit di halaman ini tetapi
+POST-nya ke handler Pengaturan les yang lama (`/admin/kelas/pengaturan-les`), jadi GET ikut membentuk tokennya.
+Skema belum dipasang = 409, rusak = 503, tanpa path atau detail internal.
 """
 from __future__ import annotations
 
@@ -17,16 +19,17 @@ import admin_harga_baca as baca
 import admin_harga_pages as ui
 import admin_http as h
 import admin_pesanan_aksi as aksi
+import admin_rekening_http as rekening_http
 import admin_security
 import admin_store
 import harga
 import harga_aturan as a
 import harga_validasi as hv
+import pengaturan_les_admin_http as pengaturan
 import schema_harga
 
 SECTION = "harga"  # butir "Harga & rekening" di grup Pembayaran
 FORM_HARGA = frozenset({ui.FIELD_KODE, ui.FIELD_HARGA})
-FORM_HARGA_KONFIRMASI = FORM_HARGA | {ui.FIELD_KONFIRMASI}
 BATAS_RASIO = 2  # harga baru di luar [lama / 2, lama * 2] butuh konfirmasi eksplisit (jaga salah ketik)
 POLA_HARGA = re.compile(ui.pola_isian_harga())
 KUNCI_QUERY = frozenset({"hasil"})
@@ -88,6 +91,18 @@ def _tokens(penangan, principal, tampilan: baca.Tampilan) -> Optional[Mapping[st
     return {b.kode: (csrf, _tinjauan(akun, sesi, b)) for b in tampilan.produk if b.bisa_diubah}
 
 
+def _token_harian(penangan, principal, tampilan: baca.Tampilan) -> Optional[Token]:
+    """Token form harga Latihan Harian: aksi dan revisi milik handler Pengaturan les (POST-nya ke sana)."""
+    isian = tampilan.isian_harian
+    if not tampilan.terpasang or isian is None or principal.metode != "cookie":
+        return None
+    akun = h._akun_principal(principal)
+    sesi = h._wajib_cookie(penangan, principal)
+    return (h._csrf(akun, sesi),
+            admin_security.buat_tinjauan(akun, sesi, pengaturan.AKSI_SIMPAN,
+                                         {"target_id": "pengaturan", "target_revisi": isian.revisi}))
+
+
 def _get(penangan, principal) -> None:
     try:
         hasil = _hasil_query(penangan)
@@ -97,6 +112,7 @@ def _get(penangan, principal) -> None:
     try:
         tampilan = baca.muat(h._path_admin())
         tokens = _tokens(penangan, principal, tampilan)
+        harian = _token_harian(penangan, principal, tampilan)
     except PermissionError:
         h._galat(penangan, 403, ui.COPY_TANPA_SESI)
         return
@@ -106,7 +122,11 @@ def _get(penangan, principal) -> None:
     except (admin_store.StoreBelumSiap, sqlite3.Error, OSError):
         _kirim_halaman(penangan, principal, ui.galat_layanan(), 503)
         return
-    _kirim_halaman(penangan, principal, ui.halaman(tampilan, tokens, hasil))
+    # Rekening hanya memakai form bila halaman ini memang menampilkan form (skema harga terpasang, sesi cookie).
+    kartu_rekening = (rekening_http.kartu_harga(penangan, principal) if tokens is not None
+                      else rekening_http.bagian_pengaturan())
+    _kirim_halaman(penangan, principal, ui.halaman(tampilan, tokens, hasil, harian=harian,
+                                                  rekening=kartu_rekening))
 
 
 def tangani_get(penangan, jalur) -> bool:
@@ -148,13 +168,25 @@ def _harga_untuk_ubah(path) -> Mapping[str, int]:
 
 
 def _periksa_selisih(data, rupiah: int, lama: int) -> None:
-    """Selisih besar (lebih dari BATAS_RASIO kali atau kurang dari 1/BATAS_RASIO) butuh konfirmasi persis "ya"."""
-    konfirmasi = data.get(ui.FIELD_KONFIRMASI)
+    """Selisih besar (lebih dari BATAS_RASIO kali atau kurang dari 1/BATAS_RASIO) butuh konfirmasi admin."""
+    konfirmasi = _konfirmasi(data)
     if konfirmasi is not None and konfirmasi != ui.NILAI_KONFIRMASI:
         raise _PesanTolak(ui.COPY_ISIAN)
-    besar = rupiah * BATAS_RASIO < lama or rupiah > lama * BATAS_RASIO
+    besar = a.selisih_besar(lama, rupiah, BATAS_RASIO)
     if besar and konfirmasi is None:
         raise _PesanTolak(ui.COPY_SELISIH_BESAR)
+
+
+def _konfirmasi(data) -> Optional[str]:
+    """Nilai konfirmasi selisih besar: centang `yakin=1` (form sekarang) atau `konfirmasi_selisih=ya` (form lama)."""
+    yakin = data.get(ui.FIELD_YAKIN)
+    if yakin is not None and ui.FIELD_KONFIRMASI in data:
+        raise _PesanTolak(ui.COPY_ISIAN)
+    if yakin is not None:
+        if yakin != ui.NILAI_YAKIN:
+            raise _PesanTolak(ui.COPY_ISIAN)
+        return ui.NILAI_KONFIRMASI
+    return data.get(ui.FIELD_KONFIRMASI)
 
 
 def _validasi_pra(kode: str, rupiah: int, lama: int, aktif: Mapping[str, int]) -> None:
@@ -179,9 +211,18 @@ def _ubah(principal, kode: str, rupiah: int, lama: int) -> None:
         raise _PesanTolak(str(galat)) from None
 
 
+def _wajib_isian(data) -> None:
+    """Isian harus tepat field form harga, ditambah centang konfirmasi bila dikirim (bentuk baru atau lama)."""
+    harap = FORM_HARGA
+    for nama in (ui.FIELD_YAKIN, ui.FIELD_KONFIRMASI):
+        if nama in data:
+            harap = harap | {nama}
+    aksi.wajib_field(data, harap)
+
+
 def _simpan(penangan, principal) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, ui.AKSI_UBAH)
-    aksi.wajib_field(data, FORM_HARGA_KONFIRMASI if ui.FIELD_KONFIRMASI in data else FORM_HARGA)
+    _wajib_isian(data)
     kode, lama = _perintah(tinjauan, data)
     rupiah = parse_rupiah(data[ui.FIELD_HARGA])
     aktif = _harga_untuk_ubah(h._path_admin())

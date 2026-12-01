@@ -31,7 +31,7 @@ BATAS_BUTIR_INTI = 18  # menu P0: 1 Hari ini + 2 Pembayaran + 5 Kelas & jadwal +
 RUTE_ADMIN = (
     ("/admin", 200),
     ("/admin?section=perhatian", 303),
-    ("/admin?section=keluarga", 200),
+    ("/admin?section=keluarga", 303),  # daftar Keluarga dialihkan ke Anak & orang tua › Akun lama (P11)
     ("/admin?section=guru", 200),
     ("/admin?section=siswa", 200),
     ("/admin?section=pendaftaran", 303),
@@ -185,8 +185,7 @@ def test_id_lama_rekening_menyorot_butir_harga_dan_rekening(transfer, admin):
 # --- tab Guru & pemakaian ---------------------------------------------------------------
 
 @pytest.mark.parametrize("jalur,tab_aktif,tab_lain,menu_aktif", [
-    ("/admin/pemakaian", "/admin/pemakaian", "/admin/profil-guru", "/admin?section=guru"),
-    ("/admin/profil-guru", "/admin/profil-guru", "/admin/pemakaian", "/admin/profil-guru"),
+    ("/admin/pemakaian", "/admin/pemakaian", "/admin?section=guru", "/admin?section=guru"),
     ("/admin?section=guru", "/admin?section=guru", "/admin/pemakaian", "/admin?section=guru"),
 ])
 def test_tab_guru_dan_pemakaian_di_kedua_halaman_dengan_butir_menu_aktif(transfer, admin, jalur, tab_aktif, tab_lain, menu_aktif):
@@ -199,6 +198,17 @@ def test_tab_guru_dan_pemakaian_di_kedua_halaman_dengan_butir_menu_aktif(transfe
     menu = _menu(isi)
     assert '<a href="%s" aria-current="page">' % menu_aktif in menu and "Guru" in menu
     assert menu.count('aria-current="page"') == 1
+
+
+def test_profil_guru_publik_pindah_ke_konten_tanpa_tab_guru(transfer, admin):
+    """F10: Profil guru publik bagian Konten; tidak lagi tab "Guru & pemakaian"."""
+    isi = minta_admin(transfer, "/admin/profil-guru", admin)[1]
+    utama = _utama(isi)
+    assert utama.count('class="admin-tab-baris"') == 0
+    assert "Profil guru peninjau" not in isi
+    menu = _menu(isi)
+    assert '<a href="/admin/profil-guru" aria-current="page">' in menu and menu.count('aria-current="page"') == 1
+    assert menu.count('href="/admin?section=guru"') == 1  # Guru tetap butir tersendiri di grup Orang
 
 
 # --- Pengaturan layanan: satu halaman, tiap kendali sekali --------------------------------

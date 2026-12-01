@@ -4,6 +4,9 @@ Semua aksi tulis memakai pola yang sama dengan halaman admin lain (`h._token_fin
 bertanda tangan per aksi yang terikat sesi, dan sandi admin (`reauth`). Target (id lembaga, guru yang
 dilepas) diikat di dalam tinjauan; isian form hanya boleh mengulang nilai itu. Galat sandi/tinjauan/CSRF
 ditolak 403 sebelum isian dibaca, jadi tidak ada perubahan data.
+
+GET hanya membaca. `?baru=1` membuka form buat di `<details>` tanpa JavaScript; jumlah anak per lembaga
+dihitung dari pembaca yang sudah ada (`lembaga_store.jumlah_anak_guru`), tanpa nama anak.
 """
 from __future__ import annotations
 
@@ -21,7 +24,8 @@ import lembaga_store as toko
 
 RUTE = "/admin/lembaga"
 JUDUL = "Lembaga les"
-SUBJUDUL = "Pemilik les, guru anggota, dan batasnya. Tanpa nama anak."
+SUBJUDUL = "Pemilik les dan guru anggotanya. Setiap aksi meminta sandi admin. Tanpa nama anak."
+KUNCI_QUERY = frozenset({"baru"})
 AKSI_POST = {
     "/admin/lembaga/buat": ui.AKSI_BUAT,
     "/admin/lembaga/anggota": ui.AKSI_TAMBAH,
@@ -55,6 +59,15 @@ def _id_lembaga(nilai: str) -> int:
     if not _POLA_ID.fullmatch(nilai or ""):
         raise ValueError("lembaga tidak sah")
     return int(nilai)
+
+
+def _buka_buat(query: dict) -> bool:
+    """`?baru=1` membuka form buat (tautan \"+ Buat lembaga\" tanpa JavaScript); nilai lain ditolak."""
+    if "baru" not in query:
+        return False
+    if query["baru"] != "1":
+        raise ValueError("baru tidak sah")
+    return True
 
 
 class NamaTidakCocok(ValueError):
@@ -92,11 +105,16 @@ def tangani_get(penangan, jalur) -> bool:
         h._tidak_ada(penangan)
         return True
     try:
-        h._query(penangan, diizinkan=set())
+        query = h._query(penangan, diizinkan=KUNCI_QUERY)
+        buka_buat = _buka_buat(query)
         with database.buka() as kon:
             lembaga = toko.daftar_lembaga(kon)
             terikat = toko.guru_terikat(kon)
             anak_guru = {g: toko.jumlah_anak_guru(kon, g) for _, anggota in lembaga for g in anggota}
+            anak_lembaga = {
+                int(b["id"]): sum(toko.jumlah_anak_guru(kon, g) for g in (b["pemilik"],) + a)
+                for b, a in lembaga
+            }
         calon = tuple(g for g in nama_guru_aktif() if g not in terikat)
         token = _token_form(penangan, principal, lembaga, anak_guru)
     except ValueError:
@@ -106,8 +124,10 @@ def tangani_get(penangan, jalur) -> bool:
         h._galat(penangan, 503, "Layanan admin belum siap.")
         return True
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "lembaga", ui.halaman(lembaga, calon, token), penangan=penangan,
-        judul=JUDUL, subjudul=SUBJUDUL, skrip=True,
+        principal, "lembaga",
+        ui.halaman(lembaga, calon, token, buka_buat=buka_buat, anak_lembaga=anak_lembaga),
+        penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL, skrip=True,
+        aksi_header=ui.aksi_kepala(token),
     ), skrip=True)
     return True
 

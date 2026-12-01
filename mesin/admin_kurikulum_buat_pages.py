@@ -1,5 +1,6 @@
-"""Renderer HTML halaman admin "Buat soal" per bab Kurikulum Merdeka (tanpa JS; soal tidak disimpan).
+"""Renderer HTML halaman admin "Pratinjau soal" per bab Kurikulum Merdeka (tanpa JS; soal tidak disimpan).
 
+Dulu bernama "Buat soal"; rute `/admin/kurikulum/buat` tetap sama supaya bookmark lama tidak putus.
 Badan soal memakai renderer lembar cetak yang ada (`render._badan_soal`), bukan renderer baru.
 """
 from __future__ import annotations
@@ -78,11 +79,11 @@ def _isi_soal(kelas: int, hasil: buat.HasilBuat) -> str:
 
 
 def halaman(kelas: int, bab: kk.Bab, hasil: buat.HasilBuat, jumlah: int, seed: int) -> str:
-    """Isi halaman Buat soal untuk satu bab; `seed` sudah final (diundi pemanggil bila tak diberikan)."""
+    """Isi halaman Pratinjau soal untuk satu bab; `seed` sudah final (diundi pemanggil bila tak diberikan)."""
     sub = "".join("<li>%s</li>" % e(x) for x in bab.sub_materi)
     return (
         tab_kurikulum(TAB_KURIKULUM)
-        + '<p class="kur-layar"><a href="%s">&larr; Kembali ke Kurikulum Merdeka</a></p>' % RUTE_UTAMA
+        + '<p class="admin-jejak"><a href="%s">Kurikulum</a> \u203a Pratinjau soal</p>' % RUTE_UTAMA
         + '<section class="admin-kartu"><h2>Kelas %d · Bab %d: %s</h2><ul>%s</ul>'
           '<p class="admin-meta">%s</p><p class="admin-meta kur-layar">%s</p>'
           '<div class="kur-aksi-baris kur-layar"><span class="admin-meta">Seed: %d</span>'

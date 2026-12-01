@@ -1,6 +1,8 @@
 """Renderer HTML murni halaman admin "Ubah pemetaan CP" satu grup (tanpa JS, tanpa DB, tanpa I/O).
 
-Form edit memuat 12 baris tetap (`butir_N` + `cocok_N`); baris dengan butir kosong dilewati saat simpan.
+Form edit merender N+1 baris (`butir_N` + `cocok_N`): semua butir terisi ditambah SATU baris kosong
+"+ Tambah butir", bukan 12 slot kosong. Sisa slot dikirim sebagai hidden kosong supaya handler lama yang
+mewajibkan semua baris tetap menerima form ini apa adanya; baris tanpa butir dilewati saat simpan.
 Form hanya membawa csrf, tinjauan, sandi ulang, dan isian baris: grup target dan revisi hidup di tinjauan
 bertanda tangan, bukan di field. Semua nilai dinamis di-escape.
 """
@@ -95,14 +97,26 @@ def _baris_form(no: int, isi: Sequence[Tuple[str, str]]) -> str:
     return "<li>%s%s</li>" % (_select_butir(no, butir), _select_cocok(no, cocok))
 
 
+def _baris_hidden(no: int) -> str:
+    """Slot kosong sisanya: tetap dikirim supaya himpunan field yang diterima handler tidak berubah."""
+    return ('<input type="hidden" name="butir_%d" value="">'
+            '<input type="hidden" name="cocok_%d" value="">' % (no, no))
+
+
 def _form_ubah(item: ItemCP, token: Token) -> str:
-    baris = "".join(_baris_form(no, item.efektif) for no in range(1, MAKS_PASANGAN_CP + 1))
+    terisi = len(item.efektif)
+    baris = "".join(_baris_form(no, item.efektif) for no in range(1, min(terisi, MAKS_PASANGAN_CP) + 1))
+    if terisi < MAKS_PASANGAN_CP:
+        baris += '<li><p class="admin-meta">+ Tambah butir</p>%s</li>' % _baris_form(terisi + 1, item.efektif)
+        sisa = "".join(_baris_hidden(no) for no in range(terisi + 2, MAKS_PASANGAN_CP + 1))
+    else:
+        sisa = ""
     return (
         '<form class="admin-form-bagian" method="post" action="%s">%s'
-        '<ul class="kurikulum-daftar" aria-label="Butir CP grup ini">%s</ul>'
+        '<ul class="kurikulum-daftar" aria-label="Butir CP grup ini">%s</ul>%s'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required '
         'autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">Simpan</button></form>' % (RUTE, _hidden(*token), baris))
+        '<button class="admin-tombol" type="submit">Simpan</button></form>' % (RUTE, _hidden(*token), baris, sisa))
 
 
 def _form_kembalikan(token: Token) -> str:

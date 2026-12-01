@@ -189,7 +189,7 @@ def test_selection_field_lintas_mode_ditolak_tanpa_write(server):
 def test_upload_multipart_invalid_semua_ditolak_tanpa_draft_atau_echo(server):
     import sqlite3
     token = _login(server, 'Admin-C', SANDI_ADMIN)
-    _, isi, _ = _minta(server, '/admin?section=keluarga', cookie=token)
+    _, isi, _ = _minta(server, '/admin?section=siswa', cookie=token)
     data = {'csrf': _hidden(isi, 'csrf'), 'tinjauan': _hidden(isi, 'tinjauan'), 'reauth': SANDI_ADMIN, 'aksi': 'bulk_teacher_create'}
     before = auth.BERKAS_SANDI.read_bytes()
     for csv in (b'pengguna,sandi\nX,rahasia-sintetis\n', b'pengguna\n=SUM(A1)\n', b'pengguna\n\xff\n',
@@ -207,7 +207,7 @@ def test_native_origin_null_same_origin_tetap_wajib_token_dan_search_pager(serve
     token = _login(server, 'Admin-C', SANDI_ADMIN)
     for i in range(27):
         auth.tambah_akun('Pager-%02d' % i, 'sandi-pager-sintetis', 'guru')
-    _, body, _ = _minta(server, '/admin?section=keluarga', cookie=token)
+    _, body, _ = _minta(server, '/admin?section=siswa', cookie=token)
     data = {'mode': 'cari', 'section': 'keluarga', 'csrf': _hidden(body, 'csrf'), 'cari': 'Pager-'}
     headers = {'Origin': 'null', 'Sec-Fetch-Site': 'same-origin'}
     assert _minta(server, '/admin', cookie=token, headers=headers, data={**data, 'csrf': 'palsu'})[0] == 403
@@ -216,7 +216,7 @@ def test_native_origin_null_same_origin_tetap_wajib_token_dan_search_pager(serve
     forms = re.findall(r'<form method="post" action="/admin">(.*?)</form>', body, re.S)
     assert forms
     pager = forms[-1]
-    data = {name: _hidden(pager, name) for name in ('mode', 'section', 'csrf', 'cari', 'halaman')}
+    data = {name: _hidden(pager, name) for name in ('mode', 'section', 'csrf', 'cari', 'halaman', 'filter')}
     kode, body, _ = _minta(server, '/admin', cookie=token, headers=headers, data=data)
     assert kode == 200 and 'Pager-26' in body and 'Pager-00' not in body
     assert not re.search(r'href="[^"]*Pager-', body)
@@ -242,7 +242,7 @@ def test_semua_rute_admin_nonadmin_privat_dan_tanpa_efek(server):
 
 
 def _impor_preview(server, token, nama):
-    _, isi, _ = _minta(server, '/admin?section=keluarga', cookie=token)
+    _, isi, _ = _minta(server, '/admin?section=siswa', cookie=token)
     kode, preview, _ = _unggah(server, token, {
         'csrf': _hidden(isi, 'csrf'), 'tinjauan': _hidden(isi, 'tinjauan'),
         'reauth': SANDI_ADMIN, 'aksi': 'bulk_teacher_create',
@@ -414,7 +414,7 @@ def test_bulk_handover_tidak_boleh_mengubah_item_di_luar_tinjauan(server):
 
 def test_bulk_upload101_ditolak_sebelum_draft(server):
     token = _login(server, 'Admin-C', SANDI_ADMIN)
-    _, isi, _ = _minta(server, '/admin?section=keluarga', cookie=token)
+    _, isi, _ = _minta(server, '/admin?section=siswa', cookie=token)
     before = auth.BERKAS_SANDI.read_bytes()
     kode, _, _ = _unggah(server, token, {
         'csrf': _hidden(isi, 'csrf'), 'tinjauan': _hidden(isi, 'tinjauan'),

@@ -59,7 +59,11 @@ def test_admin_melihat_topik_tiap_kelas_dengan_nama_ramah_dan_id_di_rincian(serv
         assert topik_awam.nama(skor.TOPIK_DASAR) in _bagian_tampak(_kartu_kelas(isi, kelas))
     assert "5 soal</span>" in _bagian_tampak(_kartu_kelas(isi, 4))
     assert "15 soal</span>" in _bagian_tampak(_kartu_kelas(isi, 1))
-    assert "Topik diubah lewat rilis, bukan dari sini." in isi
+    assert "Topik diubah lewat rilis; label yang dilihat orang tua bisa diubah di sini." in isi
+    assert "Soal, jumlah soal, dan topik per kelas diubah lewat rilis." in isi
+    # Tab kurikulum lama dipindah: halaman ini hanya menautkan ke Kurikulum.
+    assert '<a class="admin-tautan admin-tautan-kecil" href="/admin/kurikulum">Buka Kurikulum</a>' in isi
+    assert 'class="admin-tab-baris"' not in isi
 
 
 def test_ringkasan_per_kelas_memuat_jumlah_topik_dan_pil_status(server):

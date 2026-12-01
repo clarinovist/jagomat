@@ -1,0 +1,530 @@
+"""Renderer halaman "Guru" (P12): daftar guru les, buat akun guru, dan detail guru bertab.
+
+Murni: masukan DTO ``admin_guru_baca`` dan token formulir yang sudah dibentuk lapisan HTTP;
+keluaran ``str`` HTML tanpa I/O dan tanpa JavaScript. Semua nilai dinamis di-escape di sini.
+
+Tabel daftar memakai kelas ``admin-tabel admin-tabel-kartu`` dengan ``data-l`` per sel supaya di
+lebar 390 px tidak ada aksi yang harus digeser. Istilah UI: Guru, Anak, Lembaga, Paket Belajar.
+Form yang dipindah ke sini adalah form yang sudah ada: kontak WhatsApp guru, rekening honor,
+kelas yang diajar, ruang kelas Private, dan tambah guru ke lembaga. Field, action, CSRF, dan sandi
+admin tidak berubah; modul ini hanya menaruhnya di tempat baru.
+"""
+from __future__ import annotations
+
+from typing import Optional, Sequence, Tuple
+
+import admin_guru_akun as G
+import admin_guru_akun_pages as lama
+import admin_guru_baca as B
+import admin_labels as L
+import admin_pola
+import admin_usage_heatmap as heat
+from admin_guru_tab import TAB_AKUN, tab_guru
+from admin_komponen import e
+from learning_profile import label_kelas_sekolah
+
+RUTE = "/admin?section=guru"
+RUTE_BUAT = RUTE + "&buat=1"
+RUTE_PEMAKAIAN = "/admin/pemakaian"
+RUTE_HONOR = "/admin/honor"
+RUTE_KETERSEDIAAN = "/admin/jadwal/kapasitas"
+RUTE_RUANG = "/admin/kelas/ruang-guru"
+RUTE_LEMBAGA = "/admin/lembaga"
+RUTE_ANAK = "/admin?section=siswa"
+RUTE_AKUN_LAMA = RUTE_ANAK + "&filter=akun_lama"
+JUDUL = "Guru"
+SUBJUDUL = "Guru les yang bisa masuk ke aplikasi, lembaganya, jadwal, dan pemakaiannya."
+JUDUL_BUAT = "Buat akun guru"
+SUBJUDUL_BUAT = "Akun untuk guru les. Guru langsung bisa masuk setelah dimasukkan ke lembaga."
+COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir pengelola untuk mengubah data."
+COPY_KOSONG = "Belum ada guru les"
+COPY_KOSONG_LANGKAH = "Buat akun guru pertama, lalu masukkan ke lembaga."
+COPY_KOSONG_FILTER = "Tidak ada guru di filter ini. Ganti filter."
+COPY_AKUN_LAMA = "akun lama (sebelum 23 Nov) tidak ada di sini."
+COPY_AKUN_LAMA_TAUTAN = "Lihat di Anak & orang tua \u203a Akun lama"
+COPY_TANPA_JADWAL = "Jadwal tetap belum bisa dibaca sekarang."
+COPY_TANPA_PEMAKAIAN = "Pemakaian belum bisa dibaca sekarang."
+COPY_TANPA_HONOR = "Honor belum bisa dibaca sekarang."
+COPY_HONOR_MATI = "Sakelar honor sedang mati. Rekap dan rekening diatur di Pengaturan les."
+COPY_BELUM_LEMBAGA = "Guru ini belum masuk lembaga, jadi belum bisa menerima murid."
+COPY_TANPA_MURID = "Belum ada anak yang dipegang. Anak muncul setelah ditempatkan lewat Penempatan."
+COPY_TANPA_JURNAL = "Belum ada perubahan status untuk guru ini."
+COPY_RUANG_BELUM = "Belum diisi"
+COPY_WA_PETUNJUK = "Dipakai untuk tawaran kelas pengganti dan notifikasi guru. Tidak pernah tampil ke murid atau orang tua."
+LABEL_TAB = (
+    ("ringkasan", "Ringkasan"),
+    ("kelas", "Kelas & jadwal"),
+    ("murid", "Murid"),
+    ("honor", "Honor"),
+    ("pemakaian", "Pemakaian"),
+    ("riwayat", "Riwayat"),
+)
+TAB_DIKENAL = frozenset(kode for kode, _label in LABEL_TAB)
+_LABEL_STATUS_HONOR = {"dihitung": "Dihitung", "dibayar": "Sudah dibayar"}
+_LABEL_JURNAL = {"nonaktifkan": "Nonaktifkan", "aktifkan": "Aktifkan kembali"}
+
+
+def samar_wa(wa: Optional[str]) -> str:
+    """Nomor WhatsApp guru yang disamarkan (helper yang sama dengan halaman guru lama)."""
+    return lama.samar_wa(wa)
+
+
+def _rp(nilai) -> str:
+    if type(nilai) is not int:
+        return "\u2014"
+    return "Rp{:,}".format(nilai).replace(",", ".")
+
+
+def _kelas(rentang: Optional[Tuple[int, int]]) -> str:
+    if not rentang:
+        return B.COPY_SEMUA_KELAS
+    return "%d\u2013%d" % (rentang[0], rentang[1])
+
+
+def _kelas_anak(nilai) -> str:
+    try:
+        return label_kelas_sekolah(nilai)
+    except ValueError:
+        return "Kelas belum diisi"
+
+
+def _hidden(nama: str, nilai) -> str:
+    return '<input type="hidden" name="%s" value="%s">' % (e(nama), e(nilai))
+
+
+def _sandi() -> str:
+    return ('<label>Sandi admin saat ini<input type="password" name="reauth" required '
+            'autocomplete="current-password"></label>')
+
+
+def _kartu(judul: str, isi: str) -> str:
+    return '<section class="admin-kartu"><h2>%s</h2>%s</section>' % (e(judul), isi)
+
+
+def _kartu_tabel(judul: str, kepala: Sequence[str], baris: str, kaki: str, keterangan: str) -> str:
+    return (
+        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
+        '<h2>%s</h2><span class="admin-meta">%s</span></div>'
+        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s">'
+        '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
+        '<div class="admin-kartu-kaki">%s</div></section>'
+        % (e(judul), e(keterangan), e(judul), "".join(kepala), baris, kaki)
+    )
+
+
+def _chip(label: str, nada: str = "netral") -> str:
+    return admin_pola.chip(label, nada)
+
+
+def _lembaga(baris: B.BarisGuru) -> str:
+    if baris.lembaga is None:
+        return _chip(B.COPY_TANPA_LEMBAGA, "perhatian")
+    nada = "baik" if baris.peran_lembaga == G.PERAN_KOORDINATOR else "netral"
+    return _chip(baris.lembaga, nada)
+
+
+def _sinyal(baris: B.BarisGuru) -> str:
+    if baris.sinyal is None:
+        return '<span class="admin-redup">\u2014</span>'
+    return _chip(B.LABEL_SINYAL.get(baris.sinyal, baris.sinyal), B.NADA_SINYAL.get(baris.sinyal, "netral"))
+
+
+def _jadwal_cell(baris: B.BarisGuru, tersedia: bool) -> str:
+    if not tersedia:
+        return '<span class="admin-redup">\u2014</span>'
+    teks = baris.jadwal or B.COPY_TANPA_JADWAL
+    if teks == B.COPY_TANPA_JADWAL:
+        return '<span class="admin-redup">%s</span>' % e(teks)
+    return e(teks)
+
+
+def alamat_guru(id_akun: str) -> str:
+    return "%s&id=%s" % (RUTE, id_akun)
+
+
+def lencana_nonaktif(baris: B.BarisGuru) -> str:
+    return " " + _chip("Nonaktif", "netral") if baris.nonaktif else ""
+
+
+def _chip_filter(data: B.HalamanGuru) -> str:
+    jumlah = dict(data.jumlah_filter)
+    item = []
+    for kode, label in B.LABEL_FILTER.items():
+        if kode == "jadwal_belum" and not data.jadwal_tersedia:
+            continue
+        href = RUTE if kode == "semua" else "%s&status=%s" % (RUTE, kode)
+        item.append(
+            '<a class="admin-chip"%s href="%s">%s<span class="admin-cnt">%d</span></a>'
+            % (' aria-current="true"' if data.saring == kode else "", e(href), e(label), jumlah.get(kode, 0))
+        )
+    return '<nav class="admin-chip-baris" aria-label="Filter guru">%s</nav>' % "".join(item)
+
+
+def _baris_tabel(baris: B.BarisGuru, tersedia: bool) -> str:
+    return (
+        '<tr>'
+        '<td data-l="Guru"><a href="%s">%s</a>%s<span class="admin-sel-sub">%s</span></td>'
+        '<td data-l="Lembaga">%s</td>'
+        '<td data-l="Kelas">%s</td>'
+        '<td data-l="Anak" data-angka>%d</td>'
+        '<td data-l="Jadwal tetap">%s</td>'
+        '<td data-l="Pemakaian">%s</td>'
+        '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="%s" aria-label="Buka guru %s">Buka</a></td>'
+        '</tr>'
+        % (
+            e(alamat_guru(baris.id_akun)), e(baris.pengguna), lencana_nonaktif(baris),
+            e(G.LABEL_ASAL.get(baris.asal, baris.asal)),
+            _lembaga(baris), e(_kelas(baris.kelas)), baris.jumlah_anak,
+            _jadwal_cell(baris, tersedia), _sinyal(baris),
+            e(alamat_guru(baris.id_akun)), e(baris.pengguna),
+        )
+    )
+
+
+def _catatan_akun_lama(jumlah: int) -> str:
+    if not jumlah:
+        return ""
+    return (
+        '<p class="admin-meta">%d %s <a class="admin-tautan" href="%s">%s</a></p>'
+        % (jumlah, e(COPY_AKUN_LAMA), e(RUTE_AKUN_LAMA), e(COPY_AKUN_LAMA_TAUTAN))
+    )
+
+
+def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
+    """Daftar guru les: tombol satu pintu, chip filter (GET), tabel kartu, dan catatan akun lama."""
+    buat = ('<p class="admin-aksi-baca"><a class="admin-tombol" href="%s">+ Buat akun guru</a></p>' % e(RUTE_BUAT)
+            if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA))
+    baris = "".join(_baris_tabel(item, data.jadwal_tersedia) for item in data.item)
+    if baris:
+        tabel = _kartu_tabel(
+            "Daftar guru",
+            ('<th scope="col">Guru</th>', '<th scope="col">Lembaga</th>', '<th scope="col">Kelas</th>',
+             '<th scope="col" data-angka>Anak</th>', '<th scope="col">Jadwal tetap</th>',
+             '<th scope="col">Pemakaian</th>', '<th scope="col">Aksi</th>'),
+            baris, _catatan_akun_lama(data.jumlah_lama),
+            "Diurutkan menurut nama. %d guru les." % data.total,
+        )
+    else:
+        if data.saring == "semua":
+            kosong = admin_pola.kosong(
+                COPY_KOSONG, COPY_KOSONG_LANGKAH,
+                ('<a class="admin-tautan" href="%s">+ Buat akun guru</a>' % e(RUTE_BUAT)) if boleh_aksi else "",
+            )
+        else:
+            kosong = admin_pola.kosong("Tidak ada guru di filter ini", COPY_KOSONG_FILTER,
+                                       '<a class="admin-tautan" href="%s">Tampilkan semua guru</a>' % e(RUTE))
+        tabel = kosong + _catatan_akun_lama(data.jumlah_lama)
+    catatan = (
+        '<p class="admin-meta">Guru les = punya lembaga atau mendaftar sendiri. Akun orang tua lama '
+        'dibaca di <a class="admin-tautan" href="%s">Anak &amp; orang tua</a>. Pemakaian semua guru ada di '
+        '<a class="admin-tautan" href="%s">Pemakaian</a>.</p>' % (e(RUTE_ANAK), e(RUTE_PEMAKAIAN))
+    )
+    peringatan = ("<p class=\"admin-meta\">%s</p>" % e(COPY_TANPA_PEMAKAIAN)) if data.gagal_pemakaian else ""
+    return tab_guru(TAB_AKUN) + buat + peringatan + _chip_filter(data) + tabel + catatan
+
+
+def render_buat(*, form: str, bulk: str, boleh_aksi: bool) -> str:
+    """Halaman "Buat akun guru": jejak, form lama apa adanya, dan alur CSV yang sudah ada."""
+    jejak = ('<p class="admin-jejak"><a href="%s">\u2190 Guru</a> \u203a Buat akun guru</p>' % e(RUTE))
+    if not boleh_aksi:
+        return jejak + '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
+    return jejak + form + bulk
+
+
+def _chip_kepala(data: B.DetailGuru) -> str:
+    kelas = "Kelas " + _kelas(data.baris.kelas) if data.baris.kelas else B.COPY_SEMUA_KELAS
+    item = [_lembaga(data.baris), _chip(kelas, "netral")]
+    if data.baris.nonaktif:
+        item.append(_chip("Nonaktif", "netral"))
+    return '<div class="admin-chip-baris" aria-label="Status guru">%s</div>' % "".join(item)
+
+
+def _tabs(id_akun: str, aktif: str) -> str:
+    return '<div class="admin-tab-baris" role="group" aria-label="Bagian detail guru">%s</div>' % "".join(
+        '<a class="admin-tab" href="%s&amp;tab=%s"%s>%s</a>'
+        % (e(alamat_guru(id_akun)), e(kode), ' aria-current="page"' if kode == aktif else "", e(label))
+        for kode, label in LABEL_TAB
+    )
+
+
+def _stat(label: str, nilai: str, keterangan: str) -> str:
+    return ('<div class="admin-stat"><h2>%s</h2><div><strong>%s</strong><span>%s</span></div></div>'
+            % (e(label), e(nilai), e(keterangan)))
+
+
+def _form_lembaga(data: B.DetailGuru, lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
+    if not lembaga:
+        return ('<p class="admin-meta">Belum ada lembaga yang bisa menerima guru ini. '
+                '<a class="admin-tautan" href="%s">Buka Lembaga</a></p>' % e(RUTE_LEMBAGA))
+    form = "".join(
+        '<form method="post" action="/admin/lembaga/anggota" class="admin-form-pendek">%s%s%s%s'
+        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Masukkan ke %s</button></form>'
+        % (_hidden("csrf", csrf), _hidden("tinjauan", tinjauan),
+           _hidden("lembaga_id", lembaga_id) + _hidden("guru", data.guru.pengguna), _sandi(), e(nama))
+        for lembaga_id, nama, csrf, tinjauan in lembaga
+    )
+    return ('<p class="admin-meta">Masukkan guru ke lembaga yang sudah ada. Setiap aksi meminta sandi admin.</p>'
+            '%s' % form)
+
+
+def _form_wa(data: B.DetailGuru, token) -> str:
+    """Form sunting nomor WA guru (field/action sama dengan form lama). Isian terisi nomor tersimpan supaya Simpan
+    tanpa mengetik ulang tidak menghapus nomor; di luar form nomor hanya tampil disamarkan."""
+    if token is None:
+        return ""
+    csrf, tinjauan = token
+    tersimpan = '<p class="admin-meta">Kosongkan lalu simpan untuk menghapus nomor.</p>' if data.baris.wa else ""
+    return (
+        '%s<form method="post" action="/admin/guru/kontak" class="admin-form-pendek">%s%s'
+        '<label>Nomor WhatsApp<input type="tel" name="wa" maxlength="32" value="%s" placeholder="0812... atau 628..."></label>'
+        '<label>Sandi admin saat ini<input type="password" name="reauth" autocomplete="current-password" required></label>'
+        '<button class="admin-tombol" type="submit">Simpan nomor WA</button></form>'
+        % (tersimpan, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), e(data.baris.wa or ""))
+    )
+
+
+def _form_rekening(data: B.DetailGuru, token) -> str:
+    return lama._form_rekening(token, data.rekening)
+
+
+def _form_ruang(data: B.DetailGuru, token) -> str:
+    if token is None:
+        return '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
+    csrf, tinjauan = token
+    nilai = data.ruang_kelas or ""
+    return (
+        '<form method="post" action="%s" class="admin-form-pendek">%s%s'
+        '<label>Tautan ruang kelas Private<input type="url" inputmode="url" name="tautan" maxlength="200" '
+        'autocomplete="off" placeholder="https://..." value="%s"></label>'
+        '<button class="admin-tombol" type="submit">Simpan tautan</button></form>'
+        % (e(RUTE_RUANG), _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), e(nilai))
+    )
+
+
+def _form_kelas(data: B.DetailGuru, token) -> str:
+    if token is None:
+        catatan = COPY_BACA_SAJA if data.kelas_tersedia else ""
+        return '<p class="admin-meta">Kelas diajar: %s. %s</p>' % (e(_kelas(data.kelas)), e(catatan))
+    csrf, tinjauan = token
+    a, b = data.kelas or (1, 6)
+    opsi = lambda pilih: "".join(
+        '<option value="%d"%s>%d</option>' % (k, " selected" if k == pilih else "", k) for k in range(1, 10)
+    )
+    return (
+        '<form method="post" action="%s?aksi=guru_kelas" class="admin-form-pendek">%s%s'
+        '<label>Kelas diajar dari<select name="kelas_min">%s</select></label>'
+        '<label>sampai<select name="kelas_maks">%s</select></label>'
+        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Simpan kelas</button></form>%s'
+        % (e(RUTE_KETERSEDIAAN), _hidden("csrf", csrf), _hidden("tinjauan", tinjauan),
+           opsi(a), opsi(b), "" if data.kelas else '<p class="admin-meta">Belum diisi: semua kelas.</p>')
+    )
+
+
+def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_token,
+               lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
+    baris = data.baris
+    peringatan = ""
+    if baris.lembaga is None and boleh_aksi:
+        peringatan = (
+            '<section class="admin-kartu admin-catatan"><h2>Belum masuk lembaga</h2><p>%s</p>%s</section>'
+            % (e(COPY_BELUM_LEMBAGA), _form_lembaga(data, lembaga))
+        )
+    elif baris.lembaga is None:
+        peringatan = ('<section class="admin-kartu admin-catatan"><h2>Belum masuk lembaga</h2><p>%s</p></section>'
+                      % e(COPY_BELUM_LEMBAGA))
+    jadwal = data.jadwal or B.COPY_TANPA_JADWAL
+    stat = '<div class="admin-grid-stat">%s</div>' % "".join((
+        _stat("Anak dipegang", "%d" % data.total_anak, "penempatan dan milik sendiri"),
+        _stat("Jadwal tetap", jadwal, "menunggu putusan" if data.jadwal_menunggu else "berlaku"),
+        _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
+    ))
+    kontak = (
+        '<dl class="admin-rincian"><dt>WhatsApp guru</dt><dd>%s <span class="admin-meta">(disamarkan)</span></dd>'
+        '<dt>Ruang kelas Private</dt><dd>%s</dd></dl>'
+        '<p class="admin-meta">%s</p>'
+        % (e(samar_wa(baris.wa)), e(data.ruang_kelas or COPY_RUANG_BELUM), e(COPY_WA_PETUNJUK))
+    )
+    if boleh_aksi and kontak_token is not None:
+        kontak += ('<details class="admin-lipat-kecil"><summary>Ubah nomor WhatsApp guru\u2026</summary>%s</details>'
+                   % _form_wa(data, kontak_token))
+    return (
+        peringatan + stat
+        + _kartu("Kontak & ruang kelas", kontak + _form_ruang(data, ruang_token))
+        + (lama._tautan_aksi(data.guru) if boleh_aksi and not baris.nonaktif else "")
+        + lama._tautan_jurnal(data.guru)
+    )
+
+
+def _kelas_jadwal(data: B.DetailGuru, kelas_token) -> str:
+    if not data.jadwal_tersedia:
+        isi_jadwal = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_JADWAL)
+    else:
+        isi_jadwal = (
+            '<dl class="admin-rincian"><dt>Jadwal tetap</dt><dd>%s</dd>'
+            '<dt>Usulan menunggu</dt><dd>%s</dd></dl>'
+            '<p class="admin-meta"><a class="admin-tautan" href="%s">Buka Ketersediaan guru</a> '
+            'untuk melihat dan mengubah grid minggu.</p>'
+            % (e(data.jadwal or B.COPY_TANPA_JADWAL), "Ya" if data.jadwal_menunggu else "Tidak",
+               e(RUTE_KETERSEDIAAN))
+        )
+    return _kartu("Kelas yang diajar", _form_kelas(data, kelas_token)) + _kartu("Jadwal tetap", isi_jadwal)
+
+
+def _murid(data: B.DetailGuru) -> str:
+    if not data.anak:
+        return admin_pola.kosong("Belum ada murid", COPY_TANPA_MURID,
+                                 '<a class="admin-tautan" href="/admin/kelas/penempatan-murid">Buka penempatan</a>')
+    baris = "".join(
+        '<tr><td data-l="Anak"><a href="%s&amp;id=%d">%s</a></td>'
+        '<td data-l="Kelas">%s</td>'
+        '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="%s&amp;id=%d" aria-label="Buka anak %s">Buka</a></td>'
+        '</tr>'
+        % (e(RUTE_ANAK), item.id, e(item.nama), e(_kelas_anak(item.kelas)),
+           e(RUTE_ANAK), item.id, e(item.nama))
+        for item in data.anak
+    )
+    return _kartu_tabel(
+        "Anak yang dipegang",
+        ('<th scope="col">Anak</th>', '<th scope="col">Kelas</th>', '<th scope="col">Aksi</th>'),
+        baris, "", "%d anak." % data.total_anak,
+    )
+
+
+def _honor(data: B.DetailGuru, rekening_token) -> str:
+    if not data.honor_aktif:
+        return (_kartu("Honor", '<p class="admin-meta">%s</p>' % e(COPY_HONOR_MATI))
+                + _kartu("Rekening honor", '<p class="admin-meta">Rekening diisi setelah sakelar honor hidup.</p>'))
+    rekap = data.honor
+    if rekap is None:
+        kartu = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_HONOR)
+    else:
+        kartu = '<div class="admin-grid-stat">%s</div>' % "".join((
+            _stat("Sesi dihitung", "%d" % int(rekap.get("jumlah_sesi") or 0), "periode %s" % rekap.get("periode", "")),
+            _stat("Total honor", _rp(rekap.get("total_rupiah")), "aturan honor yang sudah ada"),
+            _stat("Status", _LABEL_STATUS_HONOR.get(rekap.get("status", ""), str(rekap.get("status", ""))),
+                  "tanggal bayar %s" % rekap.get("tanggal_bayar", "")),
+        ))
+    riwayat = "".join(
+        '<tr><td data-l="Periode">%s</td><td data-l="Sesi" data-angka>%d</td>'
+        '<td data-l="Total" data-angka>%s</td><td data-l="Status">%s</td></tr>'
+        % (e(item.get("periode", "")), int(item.get("jumlah_sesi") or 0), e(_rp(item.get("total_rupiah"))),
+           e(_LABEL_STATUS_HONOR.get(item.get("status", ""), str(item.get("status", "")))))
+        for item in data.honor_riwayat
+    )
+    tabel = (_kartu_tabel(
+        "Riwayat pembayaran honor",
+        ('<th scope="col">Periode</th>', '<th scope="col" data-angka>Sesi</th>',
+         '<th scope="col" data-angka>Total</th>', '<th scope="col">Status</th>'),
+        riwayat, "", "Dari halaman Honor yang sudah ada.",
+    ) if riwayat else _kartu("Riwayat pembayaran honor", '<p class="admin-meta">Belum ada pembayaran tercatat.</p>'))
+    return (
+        kartu
+        + '<p class="admin-meta"><a class="admin-tautan" href="%s">Buka Honor Guru</a> untuk aturan, rekap semua '
+        'guru, dan CSV.</p>' % e(RUTE_HONOR)
+        + (_form_rekening(data, rekening_token) if rekening_token is not None
+           else _kartu("Rekening honor", '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)))
+        + tabel
+    )
+
+
+def _pemakaian(data: B.DetailGuru) -> str:
+    if data.pemakaian is None:
+        return _kartu("Pemakaian", '<p class="admin-meta">%s</p>' % e(COPY_TANPA_PEMAKAIAN))
+    return (
+        _kartu("Pemakaian", '<p class="admin-meta">Sinyal: %s. <a class="admin-tautan" href="%s">Ringkasan '
+              'semua guru</a>.</p>' % (e(B.LABEL_SINYAL.get(data.sinyal or "", "\u2014")), e(RUTE_PEMAKAIAN)))
+        + heat.heatmap([data.pemakaian])
+    )
+
+
+def _riwayat(data: B.DetailGuru) -> str:
+    if data.gagal_jurnal:
+        return admin_pola.galat("Jurnal status guru belum terbaca", "Coba lagi beberapa saat.")
+    if not data.jurnal:
+        return admin_pola.kosong("Belum ada riwayat", COPY_TANPA_JURNAL,
+                                 '<a class="admin-tautan" href="%s">Buka Riwayat admin</a>'
+                                 % e("/admin?section=riwayat&sumber=guru"))
+    baris = "".join(
+        '<tr><td data-l="Waktu">%s</td><td data-l="Aksi">%s</td><td data-l="Oleh">%s</td>'
+        '<td data-l="Revisi" data-angka>%d</td></tr>'
+        % (e(admin_pola.tanggal_wib(item.pada)),
+           e(_LABEL_JURNAL.get(item.aksi, item.aksi)), L.referensi(item.oleh), item.revisi)
+        for item in data.jurnal
+    )
+    return _kartu_tabel(
+        "Riwayat status guru",
+        ('<th scope="col">Waktu</th>', '<th scope="col">Aksi</th>', '<th scope="col">Oleh</th>',
+         '<th scope="col" data-angka>Revisi</th>'),
+        baris,
+        '<p class="admin-meta"><a class="admin-tautan" href="%s">Lihat semua riwayat status guru</a></p>'
+        % e("/admin?section=riwayat&sumber=guru&id=" + data.guru.id_akun),
+        "Jejak nonaktifkan dan aktifkan kembali.",
+    )
+
+
+def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool) -> str:
+    if not boleh_aksi:
+        return ""
+    if data.baris.nonaktif:
+        isi = lama._kartu_nonaktif(data.guru)
+    else:
+        isi = ('<p>Nonaktifkan: guru keluar dari semua perangkat dan tidak muncul di penempatan baru. '
+               'Anak dan jadwal tidak dihapus, dan tindakan bisa dibatalkan.</p>%s'
+               % lama._tautan_nonaktifkan(data.guru))
+    return admin_pola.zona_bahaya("Zona bahaya", isi)
+
+
+def render_detail(
+    data: B.DetailGuru,
+    *,
+    tab: str = "ringkasan",
+    boleh_aksi: bool = False,
+    kontak_token=None,
+    rekening_token=None,
+    kelas_token=None,
+    ruang_token=None,
+    lembaga: Sequence[Tuple[int, str, str, str]] = (),
+    pesan: str = "",
+) -> str:
+    """Detail guru bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
+    aktif = tab if tab in TAB_DIKENAL else "ringkasan"
+    isi = {
+        "ringkasan": lambda: _ringkasan(data, boleh_aksi=boleh_aksi, kontak_token=kontak_token,
+                                        ruang_token=ruang_token, lembaga=lembaga),
+        "kelas": lambda: _kelas_jadwal(data, kelas_token),
+        "murid": lambda: _murid(data),
+        "honor": lambda: _honor(data, rekening_token),
+        "pemakaian": lambda: _pemakaian(data),
+        "riwayat": lambda: _riwayat(data),
+    }[aktif]()
+    banner = ""
+    if pesan == "kontak":
+        banner = '<p class="admin-pesan" role="status">Nomor WhatsApp guru tersimpan.</p>'
+    elif pesan == "rekening":
+        banner = '<p class="admin-pesan" role="status">Rekening honor guru diperbarui.</p>'
+    return (
+        '<p class="admin-jejak"><a href="%s">\u2190 Guru</a> \u203a %s</p>'
+        % (e(RUTE), e(data.baris.pengguna))
+        + banner + _chip_kepala(data) + _tabs(data.guru.id_akun, aktif) + isi
+        + _zona_bahaya(data, boleh_aksi)
+    )
+
+
+def aksi_kepala(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
+    """Aksi kepala detail: reset sandi dan keluarkan perangkat memakai halaman tinjau yang sudah ada."""
+    if not boleh_aksi or data.baris.nonaktif:
+        return ""
+    return (
+        '<a class="admin-tombol admin-tombol-sekunder" href="%s">Reset sandi</a>'
+        '<a class="admin-tombol admin-tombol-sekunder" href="%s">Keluarkan perangkat</a>'
+        % (e(lama.alamat_tinjau("account_password_reset", data.guru.id_akun)),
+           e(lama.alamat_tinjau("account_session_revoke", data.guru.id_akun)))
+    )
+
+
+def ringkas_kepala(data: B.DetailGuru) -> str:
+    """Subjudul kepala detail: lembaga, kelas, dan aktivitas terakhir (teks biasa)."""
+    bagian = [data.baris.lembaga or B.COPY_TANPA_LEMBAGA, "kelas " + _kelas(data.baris.kelas)]
+    if data.baris.nonaktif:
+        bagian.append("nonaktif")
+    return " \u00b7 ".join(bagian)

@@ -197,7 +197,7 @@ def test_query_tak_sah_404_identik(tertutup, admin, query):
 
 # --- tampilan -------------------------------------------------------------------------------
 
-def test_halaman_edit_memuat_judul_pola_nilai_efektif_dan_form_dua_belas_baris(tertutup, admin, tmp_path):
+def test_halaman_edit_memuat_judul_pola_nilai_efektif_dan_form_n_plus_satu_baris(tertutup, admin, tmp_path):
     kode, isi, tajuk = _edit(tertutup, admin)
     assert kode == 200 and tajuk["Cache-Control"] == "no-store" and "<script" not in _badan(isi)
     assert "<h2>Bilangan Dasar · Nilai tempat puluhan dan satuan <code>nilai_tempat</code></h2>" in isi
@@ -208,7 +208,10 @@ def test_halaman_edit_memuat_judul_pola_nilai_efektif_dan_form_dua_belas_baris(t
     assert len([k for k in form if k.startswith("butir_")]) == ko.MAKS_PASANGAN_CP
     assert (form["butir_1"], form["cocok_1"]) == BAWAAN[0] and (form["butir_2"], form["cocok_2"]) == BAWAAN[1]
     assert form["butir_3"] == "" and form["cocok_3"] == "sebagian"
-    assert isi.count("<optgroup") == 12 * len({(b.fase, b.elemen) for b in cp.CAPAIAN})
+    # N+1: dua butir terisi + satu baris kosong "+ Tambah butir"; sisa slot jadi hidden kosong.
+    assert isi.count("<optgroup") == (len(BAWAAN) + 1) * len({(b.fase, b.elemen) for b in cp.CAPAIAN})
+    assert isi.count('<input type="hidden" name="butir_') == ko.MAKS_PASANGAN_CP - (len(BAWAAN) + 1)
+    assert "+ Tambah butir" in isi
     assert 'name="reauth"' in _badan(isi) and 'action="%s"' % KEMBALIKAN not in isi  # sumber bawaan: tanpa kembalikan
     assert SANDI_ADMIN not in isi and str(tmp_path) not in isi and "kurikulum.db" not in isi
     assert not _db().exists()

@@ -146,7 +146,7 @@ def test_hitung_honor_private_mini_pengganti_rekening_dan_csv(server, jadwal, ja
 
     # Admin isi rekening guru_a lewat /admin?section=guru&id=... -> /admin/guru/rekening
     c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
-    k_det, isi_det, _ = _minta(server, f"/admin?section=guru&id={guru_a}", cookie=c_admin)
+    k_det, isi_det, _ = _minta(server, f"/admin?section=guru&id={guru_a}&tab=honor", cookie=c_admin)
     assert k_det == 200 and "/admin/guru/rekening" in isi_det
     k_rek, _, _ = _minta(
         server, "/admin/guru/rekening", cookie=c_admin,

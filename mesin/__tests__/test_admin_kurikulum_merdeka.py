@@ -1,4 +1,7 @@
-"""Halaman admin `/admin/kurikulum` (tabel Kurikulum Merdeka) dan `/admin/kurikulum/buat` (Buat soal). Data sintetis."""
+"""Halaman admin `/admin/kurikulum` (papan Kurikulum Merdeka per kelas) dan `/admin/kurikulum/buat` (Pratinjau soal).
+
+F11: satu tab kelas per halaman (bawaan kelas 1), jadi tes meminta `?kelas=` untuk kelas lain. Data sintetis.
+"""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -97,18 +100,35 @@ def test_admin_200_tanpa_skrip_dan_privat(server, jalur):
 
 # --- tabel ---------------------------------------------------------------------------------
 
-def test_tabel_memuat_enam_kelas_empat_puluh_bab_dan_kolom_lengkap(server):
-    isi = _minta(server, RUTE, cookie=_admin(server))[1]
-    assert len(re.findall(r'<h2 id="kelas-\d">Kelas \d</h2>', isi)) == 6
-    assert len(re.findall(r"<tr><td>\d+</td>", isi)) == 40
-    for kolom in ("No", "Materi dan sub-materi", "Soal Jagomat", "Jumlah soal", "Status"):
-        assert isi.count('<th scope="col">%s</th>' % kolom) == 6
-    assert kk.SUMBER_BAB in isi and "Total 40 bab" in isi
+def _tabel(server, kelas: int = 1) -> str:
+    return _minta(server, RUTE + "?kelas=%d" % kelas, cookie=_admin(server))[1]
+
+
+def test_papan_merender_satu_kelas_per_tab_dan_kolom_lengkap(server):
+    isi = _tabel(server)
+    assert len(re.findall(r'<h2 id="kelas-\d">Kelas \d</h2>', isi)) == 1
+    assert 'id="kelas-1"' in isi and len(re.findall(r'<tr><td data-l="No">\d+</td>', isi)) == len(kk.KELAS[0].bab)
+    for kolom in ("No", "Materi dan sub-materi", "Soal Jagomat", "Jumlah soal", "Status", "Aksi"):
+        assert isi.count('<th scope="col">%s</th>' % kolom) == 1
+    assert kk.SUMBER_BAB in isi and "Bab Kurikulum Merdeka" in isi and ">40<" in isi
+    assert len(re.findall(r'class="admin-chip" role="tab"', isi)) == 6
+    assert 'aria-current="true">Kelas 1</a>' in isi
     assert "Pengayaan di luar buku" in isi and '<div class="admin-tabel-wrap"' in isi
+    assert "admin-tabel-kartu" in isi
+    kelas3 = _tabel(server, 3)
+    assert 'id="kelas-3"' in kelas3 and 'id="kelas-1"' not in kelas3
+    assert len(re.findall(r'<tr><td data-l="No">\d+</td>', kelas3)) == len(kk.KELAS[2].bab)
+
+
+def test_query_kelas_tak_sah_atau_asing_404(server):
+    admin = _admin(server)
+    assert _minta(server, RUTE + "?kelas=1", cookie=admin)[0] == 200
+    for query in ("?kelas=0", "?kelas=7", "?kelas=", "?kelas=abc", "?kelas=01", "?kelas=1&kelas=1"):
+        assert _minta(server, RUTE + query, cookie=admin)[0] == 404, query
 
 
 def test_status_dihitung_dari_level_kelas(server):
-    isi = _minta(server, RUTE, cookie=_admin(server))[1]
+    isi = _tabel(server)
     # K1 B4 naik "ada" (22 Nov 2026) lewat kenali_bangun_awal (bentuk bergambar, adegan_awal `bentuk`).
     assert "<strong>Sudah ada soal</strong>" in _baris(isi, 1, 4)[4]
     assert "Perlu disempurnakan" not in isi  # data nyata 40 bab "ada"
@@ -120,49 +140,49 @@ def test_status_dihitung_dari_level_kelas(server):
 
 
 def test_status_belum_ada_soal_untuk_bab_tanpa_pelatih(server, bab_tanpa_pelatih):
-    sel = _baris(_minta(server, RUTE, cookie=_admin(server))[1], 1, 4)
-    assert "<strong>Belum ada soal</strong>" in sel[4] and "Buat soal" not in sel[4]
+    sel = _baris(_tabel(server), 1, 4)
+    assert "<strong>Belum ada soal</strong>" in sel[4] and "Pratinjau soal" not in sel[5]
 
 
 def test_pelatih_yang_belum_ada_di_kelas_itu_diberi_catatan(server):
     # K2 B4: pelatih lama (pola-bilangan/siklus) baru ada di kelas 3+, pelatih baru (pola_posisi) ada di
     # kelas 2 dan menaikkan bab ke "Sudah ada soal" (keputusan pemilik 21 Nov 2026); catatan kelas lain tetap tampil.
-    sel = _baris(_minta(server, RUTE, cookie=_admin(server))[1], 2, 4)
+    sel = _baris(_tabel(server, 2), 2, 4)
     assert "baru ada di kelas 3, 4, 5, 6" in sel[2] and "Matematika Awal" in sel[2]
     assert "Sudah ada soal" in sel[4] and "Perlu disempurnakan" not in sel[4] and "Belum ada soal" not in sel[4]
 
 
 def test_aksi_buat_soal_hanya_bila_ada_jenis_yang_bisa_dibuat(server, bab_tanpa_pelatih, monkeypatch):
     monkeypatch.setenv("OSN_MATEMATIKA_AWAL", "0")  # K1 bab 1: jenis lama dan baru sama-sama tertutup
-    isi = _minta(server, RUTE, cookie=_admin(server))[1]
-    assert 'href="/admin/kurikulum/buat?kelas=3&amp;bab=1"' in _baris(isi, 3, 1)[4]
-    assert "Buat soal" not in _baris(isi, 1, 4)[4]
+    isi = _tabel(server, 3)
+    assert 'href="/admin/kurikulum/buat?kelas=3&amp;bab=1"' in _baris(isi, 3, 1)[5]
+    assert "Pratinjau soal" not in _baris(_tabel(server), 1, 4)[5]
     # K1 bab 1 hanya punya jenis yang sakelarnya mati: tidak ada tautan, variasi jujur 0 + catatan.
-    sel = _baris(isi, 1, 1)
-    assert "Buat soal" not in sel[4] and "belum dinyalakan" in sel[3]
+    sel = _baris(_tabel(server), 1, 1)
+    assert "Pratinjau soal" not in sel[5] and "belum dinyalakan" in sel[3]
 
 
 def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(server):
     # Sakelar matematika-awal bawaan 1: bilang_benda_awal terbuka walau bilangan-dasar masih tertutup.
-    sel = _baris(_minta(server, RUTE, cookie=_admin(server))[1], 1, 1)
-    assert "Buat soal" in sel[4] and "<strong>Sudah ada soal</strong>" in sel[4]
+    sel = _baris(_tabel(server), 1, 1)
+    assert "Pratinjau soal" in sel[5] and "<strong>Sudah ada soal</strong>" in sel[4]
 
 
 def test_sakelar_menyala_membuka_variasi_dan_tautan(server, monkeypatch):
     monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    sel = _baris(_minta(server, RUTE, cookie=_admin(server))[1], 1, 1)
-    assert "Buat soal" in sel[4] and "belum dinyalakan" not in sel[3]
+    sel = _baris(_tabel(server), 1, 1)
+    assert "Pratinjau soal" in sel[5] and "belum dinyalakan" not in sel[3]
 
 
 def test_sudah_dipakai_menghitung_template_dan_level_yang_tepat(server):
     admin = _admin(server)
-    awal = int(_dipakai(_baris(_minta(server, RUTE, cookie=admin)[1], 1, 2)))
-    awal_k2 = int(_dipakai(_baris(_minta(server, RUTE, cookie=admin)[1], 2, 2)))
+    awal = int(_dipakai(_baris(_tabel(server), 1, 2)))
+    awal_k2 = int(_dipakai(_baris(_tabel(server, 2), 2, 2)))
     _sisip_soal(server, "tambah_dasar", "P1", 3)
     _sisip_soal(server, "tambah_dasar", "P2", 2)
-    isi = _minta(server, RUTE, cookie=admin)[1]
+    isi = _tabel(server)
     assert int(_dipakai(_baris(isi, 1, 2))) == awal + 3  # level P2 tidak ikut
-    assert int(_dipakai(_baris(isi, 2, 2))) == awal_k2 + 2  # level P1 tidak ikut
+    assert int(_dipakai(_baris(_tabel(server, 2), 2, 2))) == awal_k2 + 2  # level P1 tidak ikut
 
 
 def test_db_rusak_sudah_dipakai_strip_dan_halaman_tetap_200(server):
@@ -173,7 +193,6 @@ def test_db_rusak_sudah_dipakai_strip_dan_halaman_tetap_200(server):
     assert "belum bisa dibaca" in isi
     assert str(server.db) not in isi
 
-
 def test_waktu_render_di_bawah_batas(server):
     admin = _admin(server)
     _minta(server, RUTE, cookie=admin)  # pemanasan cache variasi
@@ -182,7 +201,7 @@ def test_waktu_render_di_bawah_batas(server):
     assert time.perf_counter() - mulai < BATAS_RENDER_DETIK
 
 
-def test_query_apa_pun_di_tabel_404(server):
+def test_query_apa_pun_di_papan_404(server):
     assert _minta(server, RUTE + "?x=1", cookie=_admin(server))[0] == 404
 
 
@@ -196,10 +215,17 @@ def test_tab_aktif_benar_di_semua_halaman(server):
     admin = _admin(server)
     for jalur, nama in ((RUTE, "Kurikulum Merdeka"), (RUTE_DETAIL, "Detail CP"),
                         (RUTE_BUAT + "?kelas=3&bab=1", "Kurikulum Merdeka"),
-                        ("/admin/cek-topik", "Topik cek"), (RUTE_EDIT_CP, "Detail CP")):
+                        (RUTE_EDIT_CP, "Detail CP")):
         isi = _minta(server, jalur, cookie=admin)[1]
         assert _tab_aktif(isi) == [nama], jalur
         assert isi.count('class="admin-tab"') == 3
+
+
+def test_cek_topik_tidak_lagi_memakai_bar_tab(server):
+    """F10: Topik Cek Kemampuan keluar dari tab Kurikulum; hanya tautan ke Kurikulum."""
+    isi = _minta(server, "/admin/cek-topik", cookie=_admin(server))[1]
+    assert _tab_aktif(isi) == [] and isi.count('class="admin-tab"') == 0
+    assert 'href="/admin/kurikulum"' in isi
 
 
 def test_detail_cp_memuat_isi_lama_dan_tautan_ubah(server):

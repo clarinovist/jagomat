@@ -1,8 +1,9 @@
-"""Rute admin baca-saja `/admin/kurikulum` (tabel materi Kurikulum Merdeka per kelas) dan `/admin/kurikulum/buat`.
+"""Rute admin baca-saja `/admin/kurikulum` (papan Kurikulum Merdeka per kelas) dan `/admin/kurikulum/buat`.
 
-Keduanya hanya membaca: tabel memakai agregat COUNT tabel `soal` (DB tak terbaca = kolom "–", halaman tetap 200),
-sedangkan Buat soal membangkitkan contoh dari generator tanpa menulis apa pun. Non-admin mendapat 404 identik.
-Query di luar kunci yang dikenal atau bernilai tak sah = 404.
+Papan hanya merender bab kelas terpilih (`?kelas=`, bawaan 1) dan menyiapkan token form CP per grup bila
+sesinya berkuki; `Pratinjau soal` (dulu "Buat soal") membangkitkan contoh dari generator tanpa menulis apa pun.
+Semua hanya membaca DB (agregat COUNT tabel `soal`, cetakan aktif, peta CP): DB tak terbaca = kolom "–",
+halaman tetap 200. Non-admin mendapat 404 identik. Query di luar kunci yang dikenal atau bernilai tak sah = 404.
 """
 from __future__ import annotations
 
@@ -11,19 +12,24 @@ from typing import Dict, Optional, Tuple
 
 import admin_http as h
 import admin_kurikulum_buat_pages as buat_ui
+import admin_kurikulum_cp_http as cp_http
+import admin_kurikulum_cp_pages as cp_ui
 import admin_kurikulum_merdeka_pages as ui
 import cetakan_ai
 import cetakan_ai_store as kuota_ai
+import cetakan_store as cetakan
 import kurikulum_buat_soal as buat
 import kurikulum_kelas as kk
 import kurikulum_kelas_hitung as hitung
+import kurikulum_override as override
 
 RUTE = ui.RUTE
 RUTE_BUAT = buat_ui.RUTE
 JUDUL = "Kurikulum Merdeka"
 SUBJUDUL = "Materi per kelas sesuai buku siswa Kurikulum Merdeka, dan jenis soal Jagomat yang melatihnya."
-JUDUL_BUAT = "Buat soal"
+JUDUL_BUAT = "Pratinjau soal"
 SUBJUDUL_BUAT = "Contoh soal dari satu bab, hanya untuk dilihat. Tidak disimpan."
+KUNCI_QUERY_PAPAN = frozenset({"kelas"})
 KUNCI_QUERY_BUAT = frozenset({"kelas", "bab", "jumlah", "seed"})
 MAKS_DIGIT = 10
 PESAN_GAGAL_BUAT = "Soal belum dapat dibuat untuk bab ini."
@@ -58,12 +64,41 @@ def _draf_ai_tersedia() -> bool:
     return cetakan_ai.aktif() and (kuota_ai.sisa_hari_ini() or 0) > 0
 
 
-def _tabel(penangan, principal) -> None:
+def _kelas_dari_query(query: Dict[str, str]) -> int:
+    """Kelas aktif dari `?kelas=` (bawaan 1); nilai di luar 1–6 atau bentuk tak sah = ValueError (404)."""
+    if "kelas" not in query:
+        return kk.KELAS[0].kelas
+    kelas = _angka_ketat(query["kelas"])
+    if not any(k.kelas == kelas for k in kk.KELAS):
+        raise ValueError("kelas tidak ada")
+    return kelas
+
+
+def _tokens_cp(penangan, principal, items):
+    """{(topik, grup): (csrf, tinjauan)} untuk form CP per baris; None = sesi baca-saja (tanpa kuki)."""
+    if principal.metode != "cookie":
+        return None
+    hasil = {}
+    for item in items:
+        kunci = (item.topik_id, item.grup_kode)
+        try:
+            tokens = cp_http._tokens(penangan, principal, kunci, item.revisi)
+        except PermissionError:
+            return None
+        if tokens:
+            hasil[kunci] = tokens[cp_ui.AKSI_UBAH_CP]
+    return hasil
+
+
+def _tabel(penangan, principal, kelas_aktif: int) -> None:
     pemakaian = hitung.pemakaian_per_template_level()
     per_kelas = tuple((k.kelas, hitung.ringkasan_kelas(k, pemakaian)) for k in kk.KELAS)
+    peta_cp = override.daftar_cp()
+    aktif = len(cetakan.daftar(status=cetakan.STATUS_AKTIF))
+    isi = ui.halaman(per_kelas, pemakaian is not None, _draf_ai_tersedia(), kelas_aktif=kelas_aktif,
+                     cp=peta_cp, token_cp=_tokens_cp(penangan, principal, peta_cp), cetakan_aktif=aktif)
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "kurikulum", ui.halaman(per_kelas, pemakaian is not None, _draf_ai_tersedia()), penangan=penangan,
-        judul=JUDUL, subjudul=SUBJUDUL))
+        principal, "kurikulum", isi, penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL))
 
 
 def _halaman_buat(penangan, principal) -> None:
@@ -95,9 +130,9 @@ def tangani_get(penangan, jalur) -> bool:
         _halaman_buat(penangan, principal)
         return True
     try:
-        h._query(penangan, diizinkan=set())
+        kelas_aktif = _kelas_dari_query(h._query(penangan, diizinkan=KUNCI_QUERY_PAPAN))
     except ValueError:
         h._tidak_ada(penangan)
         return True
-    _tabel(penangan, principal)
+    _tabel(penangan, principal, kelas_aktif)
     return True

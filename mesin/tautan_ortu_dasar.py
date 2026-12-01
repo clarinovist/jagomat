@@ -202,6 +202,30 @@ def tautan_aktif(siswa_id: int, *, path=None) -> Optional[str]:
     return None if baris is None else tok.bentuk_token(kunci, baris["handle"])
 
 
+def tautan_aktif_banyak(siswa_ids, *, path=None) -> dict:
+    """{siswa_id: dibuat} tautan aktif beberapa anak sekaligus (baca-saja, tanpa kunci server).
+
+    Dipakai admin untuk status tautan di daftar anak. Berkas belum ada atau versi skema lain = {}. Tidak
+    pernah membuat berkas dan tidak pernah membentuk token.
+    """
+    ids = sorted({i for i in siswa_ids if type(i) is int and i >= 1})
+    if not ids:
+        return {}
+    kon = _buka_baca(path)
+    if kon is None:
+        return {}
+    hasil = {}
+    with closing(kon):
+        for awal in range(0, len(ids), 500):
+            potong = ids[awal:awal + 500]
+            for baris in kon.execute(
+                "SELECT siswa_id, dibuat FROM tautan_ortu WHERE dicabut IS NULL AND siswa_id IN (%s)"
+                % ",".join("?" * len(potong)), potong,
+            ):
+                hasil[int(baris["siswa_id"])] = str(baris["dibuat"])
+    return hasil
+
+
 def mac_token_sah(token) -> bool:
     """True bila bentuk dan MAC token benar. Tidak menyentuh basis data; melempar `KunciTidakAda` bila kunci tak ada."""
     pecah = tok.pecah_token(token)

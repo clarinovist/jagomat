@@ -1,8 +1,9 @@
-"""Rute admin `/admin/profil-guru`: daftar + tambah/ubah/hapus profil guru peninjau.
+"""Rute admin `/admin/profil-guru`: daftar + tambah/ubah/hapus profil guru publik (grup Konten).
 
 Pola mengikuti `atur_dukungan`: CSRF, tinjauan bertanda tangan, reauth sandi,
 revisi/sidik optimistic lock. Non-admin menerima 404 identik. Penyimpanan belum
-disiapkan -> halaman menjelaskan dan semua POST ditolak tanpa menulis.
+disiapkan -> halaman menjelaskan dan semua POST ditolak tanpa menulis. `?baru=1`
+membuka form tambah tanpa JavaScript.
 """
 from __future__ import annotations
 
@@ -18,8 +19,9 @@ import profil_guru_settings as pg
 from funnel_http import TTL_PROFIL_DETIK
 
 RUTE = "/admin/profil-guru"
-JUDUL = "Profil guru peninjau"
-SUBJUDUL = "Nama, latar pendidikan, dan lama mengajar guru yang tampil di halaman publik."
+JUDUL = ui.JUDUL
+SUBJUDUL = ui.SUBJUDUL
+KUNCI_QUERY = frozenset({"status", "baru"})
 AKSI_POST = {
     ui.AKSI_TAMBAH: "tambah_profil_guru",
     ui.AKSI_UBAH: "ubah_profil_guru",
@@ -33,6 +35,15 @@ FEEDBACK = {
 }
 _ISIAN_WAJIB = frozenset(("nama", "latar", "lama_mengajar", "urutan"))
 _ISIAN_BOLEH = _ISIAN_WAJIB | {"tampil"}
+
+
+def _buka_tambah(kueri: dict) -> bool:
+    """`?baru=1` membuka form tambah di `<details>` tanpa JavaScript; nilai lain ditolak."""
+    if "baru" not in kueri:
+        return False
+    if kueri["baru"] != "1":
+        raise ValueError("baru tidak sah")
+    return True
 
 
 def _token_form(penangan, principal, profil):
@@ -64,15 +75,18 @@ def tangani_get(penangan, jalur) -> bool:
         h._tidak_ada(penangan)
         return True
     try:
-        kueri = h._query(penangan, diizinkan={"status"})
+        kueri = h._query(penangan, diizinkan=KUNCI_QUERY)
+        buka_tambah = _buka_tambah(kueri)
         profil = pg.baca(h._path_admin())
         token = _token_form(penangan, principal, profil)
     except ValueError:
         h._tidak_ada(penangan)
         return True
-    isi = ui.halaman(profil, token, FEEDBACK.get(kueri.get("status", ""), ""))
+    isi = ui.halaman(profil, token, FEEDBACK.get(kueri.get("status", ""), ""),
+                     buka_tambah=buka_tambah)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "profil_guru", isi, penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL, skrip=True,
+        aksi_header=ui.aksi_kepala(token),
     ), skrip=True)
     return True
 

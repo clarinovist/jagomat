@@ -22,7 +22,7 @@ from pesanan_transfer_pages import rupiah
 
 JALUR_PERHATIAN = "/admin?section=perhatian"
 JALUR_ANAK = "/admin?section=siswa"
-JALUR_KELUARGA = "/admin?section=keluarga&status=perlu_perhatian"
+JALUR_KELUARGA = "/admin?section=siswa&status=perlu_perhatian"  # daftar Keluarga diganti Anak & orang tua
 STATUS_LOGIN_ANTREAN = ("legacy_same_name_ambiguous", "orphan_login", "legacy_orphan_login")
 PERINGATAN_LUNAS = "Periksa hasil operasinya; jangan mengulang atau memaksa status lunas."
 CATATAN_BACKUP = "Bukti ini tidak menyatakan jadwal atau salinan di luar server."
@@ -33,7 +33,7 @@ JALUR_BELUM_BAYAR = "/admin/pesanan?status=belum_bayar"
 JALUR_PETA_BELUM_TERBIT = "/admin/pesanan?status=dibayar"
 KALIMAT_PETA_BELUM_TERBIT = "Laporan belum terbit otomatis; periksa bahan cek atau terbitkan manual."
 JALUR_GURU_BARU = "/admin?section=guru&status=belum_lembaga"
-KALIMAT_GURU_BARU = ("Guru ini mendaftar sendiri dan belum dimasukkan ke lembaga mana pun. Buka Akun guru, lalu pakai Tambah ke "
+KALIMAT_GURU_BARU = ("Guru ini mendaftar sendiri dan belum dimasukkan ke lembaga mana pun. Buka Guru, lalu pakai Tambah ke "
                      "lembaga bila perlu; boleh dibiarkan bila memang tidak bergabung.")
 JALUR_BELUM_DITEMPATKAN = kelas_admin_pages.RUTE
 KALIMAT_BELUM_DITEMPATKAN = ("Sudah bayar dan disetujui, tetapi jadwal belum ada. Buka Paket belajar, tempatkan anak ke kelompok atau "

@@ -20,7 +20,6 @@ import urllib.parse
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
-import auth
 import brand
 import guru_catatan_dasar as catatan
 import guru_pertemuan_ortu as ortu
@@ -82,12 +81,7 @@ def _batas(kini: str) -> str:
 
 def _akun_anak(kon_belajar, siswa_id: int) -> Optional[str]:
     """id akun murid aktif milik anak ini (pemegang kontak orang tua), atau None."""
-    pengguna = students.akun_murid_dari_siswa(kon_belajar, siswa_id)
-    akun = None if pengguna is None else auth.cari_akun(pengguna)
-    if not akun or akun.get("peran") != "murid" or akun.get("dinonaktifkan") is True:
-        return None
-    id_akun = akun.get("id_akun")
-    return id_akun if isinstance(id_akun, str) and id_akun else None
+    return students.id_akun_murid_banyak(kon_belajar, [int(siswa_id)]).get(int(siswa_id))
 
 
 def _momen_daftar(kon_belajar, kini: str) -> List[dict]:

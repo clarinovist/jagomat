@@ -1,0 +1,277 @@
+"""Halaman Guru (P12) lewat HTTP nyata: satu rumah guru les, filter + jumlah chip, form yang dipindah, tab, WA
+disamarkan, dan URL lama.
+
+Data SINTETIS di tmp_path: guru daftar sendiri (receipt publik), guru anggota lembaga, akun orang tua lama, satu
+anak dengan sesi lama (sinyal pemakaian Turun), dan satu lembaga. Semua aksi memakai rute POST yang sudah ada;
+tes ini memeriksa bahwa field/action/CSRF/sandi form tidak berubah saat dipindah.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+import admin_guru_akun as G
+import admin_guru_akun_pages as lama
+import admin_pages
+import admin_registration as reg
+import admin_store
+import auth
+import database
+import guru_honor_dasar as honor_dasar
+import guru_status
+import lembaga_store
+from test_admin_http_c import SANDI_ADMIN, _hidden, _login, _minta, server  # noqa: F401
+
+ORIGIN = {"Sec-Fetch-Site": "same-origin"}
+SANDI_GURU = "sandi-guru-rumah-123"
+MANDIRI = "guru-mandiri-rumah"
+LEMBAGA_GURU = "guru-lembaga-rumah"
+AKUN_LAMA = "akun-lama-rumah"
+ZONA_WIB = timezone(timedelta(hours=7))
+RUTE = "/admin?section=guru"
+RUTE_BUAT = RUTE + "&buat=1"
+POLA_CHIP = re.compile(r'<a class="admin-chip"[^>]*>([^<]+)<span class="admin-cnt">(\d+)</span></a>')
+POLA_FORM = re.compile(r'<form method="post" action="([^"]+)"[^>]*>(.*?)</form>', re.S)
+POLA_ISIAN = re.compile(r'<(?:input|select|textarea)\b[^>]*name="(\w+)"', re.S)
+
+
+def _id(nama: str) -> str:
+    akun = auth.cari_akun(nama)
+    assert akun is not None, nama
+    return akun["id_akun"]
+
+
+def _form(isi: str, action: str):
+    """(potongan form, himpunan nama isian) untuk action tertentu; gagal bila form tidak ada."""
+    for cocok in POLA_FORM.finditer(isi):
+        if cocok.group(1) == action:
+            return cocok.group(0), set(POLA_ISIAN.findall(cocok.group(0)))
+    raise AssertionError("form %s tidak ada" % action)
+
+
+def _nilai(potongan: str, nama: str) -> str:
+    """Nilai satu isian di dalam potongan form (bukan isian pertama di halaman)."""
+    cocok = re.search(r'name="%s" value="([^"]*)"' % re.escape(nama), potongan)
+    assert cocok, nama
+    return cocok.group(1)
+
+
+def _guru_ringkas(nama: str) -> G.GuruRingkas:
+    akun = auth.cari_akun(nama)
+    assert akun is not None, nama
+    return G.GuruRingkas(akun["id_akun"], nama, G.ASAL_ADMIN, None, None, 0, 0, None)
+
+
+def _minggu_lalu(minggu: int) -> str:
+    hari = datetime.now(ZONA_WIB).date()
+    senin = hari - timedelta(days=hari.weekday())
+    return (senin - timedelta(weeks=minggu)).strftime("%Y-%m-%dT09:00:00")
+
+
+@pytest.fixture()
+def siap(server):
+    """Guru mandiri, guru anggota lembaga, akun orang tua lama, dan satu anak dengan sesi lama."""
+    reg.daftar_publik(
+        admin_store.BAWAAN, auth.BERKAS_SANDI, database.BAWAAN,
+        operasi_id="op-" + "a" * 28, alias=MANDIRI, sandi=SANDI_GURU,
+        token_form="b" * 64, sekarang=1_800_000_000,
+    )
+    auth.tambah_akun(LEMBAGA_GURU, SANDI_GURU, "guru")
+    auth.tambah_akun(AKUN_LAMA, SANDI_GURU, "guru")
+    with server.buka() as kon:
+        lembaga_store.buat_lembaga(kon, nama="Lembaga Rumah", pemilik=LEMBAGA_GURU)
+        anak = database.tambah_siswa(kon, "Anak Rumah", "P3", pemilik=MANDIRI)
+        database.tambah_siswa(kon, "Anak Lama", "P3", pemilik=AKUN_LAMA)
+        for minggu in (5, 6):
+            kon.execute(
+                "INSERT INTO sesi(siswa_id,seed,tanggal,mulai,dibuat) VALUES(?,1,?,?,?)",
+                (anak, _minggu_lalu(minggu)[:10], _minggu_lalu(minggu), _minggu_lalu(minggu)),
+            )
+    return server
+
+
+def _admin(siap):
+    return _login(siap, "Admin-C", SANDI_ADMIN)
+
+
+def test_daftar_hanya_guru_les_table_kartu_dan_jumlah_chip(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, RUTE, cookie=token)
+    assert kode == 200
+    tabel = isi.split("Daftar guru", 1)[1]
+    assert MANDIRI in tabel and LEMBAGA_GURU in tabel
+    # K1: akun orang tua lama (tanpa lembaga, bukan daftar sendiri) tidak ikut; hanya dihitung di catatan.
+    assert AKUN_LAMA not in tabel
+    assert "akun lama" in isi and "section=siswa&amp;filter=akun_lama" in isi
+    assert "admin-tabel admin-tabel-kartu" in isi
+    for label in ("Guru", "Lembaga", "Kelas", "Anak", "Jadwal tetap", "Pemakaian", "Aksi"):
+        assert '<th scope="col">%s</th>' % label in isi or 'data-l="%s"' % label in isi
+    chip = dict(POLA_CHIP.findall(isi))
+    assert chip["Semua"] == "2"
+    assert chip["Belum masuk lembaga"] == "1"
+    assert chip["Nonaktif"] == "0"
+    assert chip["Pemakaian turun"] == "1"
+    assert 'href="%s&amp;buat=1"' % RUTE.replace("&", "&amp;") in isi
+
+
+def test_filter_chip_dan_nilai_lama_tetap_sah(siap):
+    token = _admin(siap)
+    _, semua, _ = _minta(siap, RUTE + "&status=belum_lembaga", cookie=token)
+    tabel = semua.split("Daftar guru", 1)[1]
+    assert MANDIRI in tabel and LEMBAGA_GURU not in tabel
+    assert ('<a class="admin-chip" aria-current="true" href="%s&amp;status=belum_lembaga">'
+            % RUTE.replace("&", "&amp;")) in semua
+    _, turun, _ = _minta(siap, RUTE + "&status=pemakaian_turun", cookie=token)
+    tabel = turun.split("Daftar guru", 1)[1]
+    assert MANDIRI in tabel and LEMBAGA_GURU not in tabel
+    # Nilai filter lama (tautan antrean/tes) tetap menjawab dan menyaring sama seperti dulu.
+    _, mandiri, _ = _minta(siap, RUTE + "&status=mandiri", cookie=token)
+    assert MANDIRI in mandiri.split("Daftar guru", 1)[1] and LEMBAGA_GURU not in mandiri.split("Daftar guru", 1)[1]
+    _, di_lembaga, _ = _minta(siap, RUTE + "&status=di_lembaga", cookie=token)
+    assert LEMBAGA_GURU in di_lembaga.split("Daftar guru", 1)[1] and MANDIRI not in di_lembaga.split("Daftar guru", 1)[1]
+    assert _minta(siap, RUTE + "&status=aneh", cookie=token)[0] == 404
+
+
+def test_nonaktif_hanya_di_chip_nonaktif(siap):
+    token = _admin(siap)
+    akun = auth.cari_akun(LEMBAGA_GURU)
+    guru_status.nonaktifkan(akun["id_akun"], auth.revisi_auth(akun), "akun_admin_uji", 1_800_000_000)
+    _, semua, _ = _minta(siap, RUTE, cookie=token)
+    assert LEMBAGA_GURU not in semua.split("Daftar guru", 1)[1]
+    chip = dict(POLA_CHIP.findall(semua))
+    assert chip["Semua"] == "1" and chip["Nonaktif"] == "1"
+    _, nonaktif, _ = _minta(siap, RUTE + "&status=nonaktif", cookie=token)
+    assert LEMBAGA_GURU in nonaktif.split("Daftar guru", 1)[1]
+    _, detail, _ = _minta(siap, "%s&id=%s" % (RUTE, akun["id_akun"]), cookie=token)
+    assert "Akun nonaktif" in detail and "Aktifkan kembali" in detail
+    assert "account_password_reset" not in detail and "guru/nonaktifkan" not in detail
+
+
+def test_buat_akun_guru_satu_pintu_memakai_form_lama(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, RUTE_BUAT, cookie=token)
+    assert kode == 200 and "Buat akun guru" in isi
+    potongan, isian = _form(isi, "/admin/akun")
+    acuan = admin_pages.form_buat_keluarga("c", "t")
+    assert isian == set(POLA_ISIAN.findall(acuan))
+    assert 'method="post"' in potongan
+    assert 'name="aksi" value="account_teacher_create"' in potongan
+    # Alur bulk CSV yang sudah ada, di balik <details>.
+    _, isian_bulk = _form(isi, "/admin/bulk/impor")
+    acuan_bulk = admin_pages.render_bulk_awal("c", "t")
+    assert isian_bulk == set(POLA_ISIAN.findall(acuan_bulk))
+    assert "Buat banyak akun sekaligus (CSV)" in isi
+
+    # Pintu itu benar-benar membuat akun guru les (tanpa lembaga) lewat handler lama.
+    data = {
+        "aksi": "account_teacher_create", "csrf": _hidden(isi, "csrf"), "tinjauan": _hidden(isi, "tinjauan"),
+        "alias": "guru-baru-pintu", "sandi_baru": "sandi-guru-baru-123", "reauth": SANDI_ADMIN,
+    }
+    kode, hasil, _ = _minta(siap, "/admin/akun", cookie=token, data=data,
+                            headers={"Origin": siap.alamat, **ORIGIN})
+    assert kode == 200 and "Simpan akses sekarang" in hasil
+    # K1: akun baru tanpa lembaga belum masuk daftar Guru; setelah dimasukkan ke lembaga, ia muncul.
+    baru = auth.cari_akun("guru-baru-pintu")
+    assert baru is not None
+    _, sebelum, _ = _minta(siap, RUTE + "&status=belum_lembaga", cookie=token)
+    assert "guru-baru-pintu" not in sebelum.split("Daftar guru", 1)[1]
+    with siap.buka() as kon:
+        lembaga_id = int(lembaga_store.daftar_lembaga(kon)[0][0]["id"])
+        lembaga_store.tambah_anggota(kon, lembaga_id=lembaga_id, guru="guru-baru-pintu")
+    _, sesudah, _ = _minta(siap, RUTE, cookie=token)
+    assert "guru-baru-pintu" in sesudah.split("Daftar guru", 1)[1]
+
+
+def test_tab_tidak_dikenal_jatuh_ke_ringkasan(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, "%s&id=%s&tab=ngawur" % (RUTE, _id(MANDIRI)), cookie=token)
+    assert kode == 200
+    assert "Anak dipegang" in isi and "Ringkasan" in isi
+    assert "Riwayat status guru" not in isi
+
+
+def test_detail_tidak_ada_dan_non_admin_404_identik(siap):
+    token = _admin(siap)
+    acuan = _minta(siap, "/admin/tidak-ada-sama-sekali", cookie=token)
+    kode, isi, _ = _minta(siap, "%s&id=akun_%s" % (RUTE, "f" * 32), cookie=token)
+    assert (kode, isi) == acuan[:2]
+    guru_cookie = _login(siap, MANDIRI, SANDI_GURU)
+    acuan_guru = _minta(siap, "/admin/tidak-ada-sama-sekali", cookie=guru_cookie)
+    assert _minta(siap, RUTE, cookie=guru_cookie)[:2] == acuan_guru[:2]
+
+
+def test_wa_guru_disamarkan_di_detail(siap):
+    token = _admin(siap)
+    _, detail, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    potongan, _isian = _form(detail, "/admin/guru/kontak")
+    kode, _, tajuk = _minta(siap, "/admin/guru/kontak", cookie=token, data={
+        "csrf": _nilai(potongan, "csrf"), "tinjauan": _nilai(potongan, "tinjauan"),
+        "wa": "081234567890", "reauth": SANDI_ADMIN,
+    }, headers={"Origin": siap.alamat, **ORIGIN})
+    assert kode == 303 and "pesan=kontak" in tajuk["Location"]
+    _, detail2, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    form_kontak, _ = _form(detail2, "/admin/guru/kontak")
+    di_luar_form = detail2.replace(form_kontak, "")
+    assert "+62 \u2022\u2022\u2022 7890" in di_luar_form
+    assert "6281234567890" not in di_luar_form and "081234567890" not in di_luar_form
+    # Form sunting tetap terisi nomor tersimpan: Simpan tanpa mengetik ulang tidak boleh menghapus nomor.
+    assert re.search(r'name="wa"[^>]*value="6281234567890"', form_kontak)
+
+
+def test_form_kontak_dan_rekening_identik_dengan_fungsi_lama(siap, tmp_path, monkeypatch):
+    monkeypatch.setenv(honor_dasar.ENV_BERKAS_DB, str(tmp_path / "honor.db"))
+    monkeypatch.setattr(honor_dasar, "aktif", lambda: True)
+    token = _admin(siap)
+    guru = _guru_ringkas(MANDIRI)
+    _, ringkasan, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    _, honor, _ = _minta(siap, "%s&id=%s&tab=honor" % (RUTE, _id(MANDIRI)), cookie=token)
+
+    _, isian_kontak = _form(ringkasan, "/admin/guru/kontak")
+    assert isian_kontak == set(POLA_ISIAN.findall(lama._form_kontak(guru, ("c", "t"))))
+    assert isian_kontak == {"csrf", "tinjauan", "wa", "reauth"}
+
+    potongan, isian_rekening = _form(honor, "/admin/guru/rekening")
+    assert isian_rekening == set(POLA_ISIAN.findall(lama._form_rekening(("c", "t"), None)))
+    assert isian_rekening == {"csrf", "tinjauan", "bank", "nomor_rekening", "nama_pemilik", "reauth"}
+    assert 'method="post"' in potongan and "Sandi admin" in potongan
+
+
+def test_form_ruang_kelas_dan_kelas_dipindah_dengan_field_sama(siap, monkeypatch):
+    import guru_jadwal_tetap_aturan as tetap_aturan
+
+    monkeypatch.setattr(tetap_aturan, "guru_jadwal_tetap_aktif", lambda: True)
+    token = _admin(siap)
+    _, ringkasan, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    _, kelas, _ = _minta(siap, "%s&id=%s&tab=kelas" % (RUTE, _id(MANDIRI)), cookie=token)
+    potongan, isian = _form(ringkasan, "/admin/kelas/ruang-guru")
+    assert isian == {"csrf", "tinjauan", "tautan"} and 'method="post"' in potongan
+    potongan, isian = _form(kelas, "/admin/jadwal/kapasitas?aksi=guru_kelas")
+    assert isian == {"csrf", "tinjauan", "kelas_min", "kelas_maks"}
+    assert "Ketersediaan guru" in kelas
+
+
+def test_form_tambah_ke_lembaga_dari_detail_memakai_handler_lama(siap):
+    token = _admin(siap)
+    _, detail, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    potongan, isian = _form(detail, "/admin/lembaga/anggota")
+    assert isian == {"csrf", "tinjauan", "lembaga_id", "guru", "reauth"}
+    assert "Lembaga Rumah" in detail and 'value="%s"' % MANDIRI in potongan
+    kode, _, tajuk = _minta(siap, "/admin/lembaga/anggota", cookie=token, data={
+        "csrf": _nilai(potongan, "csrf"), "tinjauan": _nilai(potongan, "tinjauan"),
+        "lembaga_id": re.search(r'name="lembaga_id" value="(\d+)"', potongan).group(1),
+        "guru": MANDIRI, "reauth": SANDI_ADMIN,
+    }, headers={"Origin": siap.alamat, **ORIGIN})
+    assert kode == 303 and tajuk["Location"] == "/admin/lembaga"
+    with siap.buka() as kon:
+        assert MANDIRI in lembaga_store.guru_terikat(kon)
+
+
+def test_ruang_guru_get_lama_303_dan_pemakaian_tetap_ringkasan(siap):
+    token = _admin(siap)
+    kode, _isi, tajuk = _minta(siap, "/admin/kelas/ruang-guru", cookie=token)
+    assert kode == 303 and tajuk["Location"].startswith(RUTE)
+    kode, pemakaian, _ = _minta(siap, "/admin/pemakaian", cookie=token)
+    assert kode == 200 and "Pemakaian guru" in pemakaian
+    assert '<a href="%s" aria-current="page">' % RUTE.replace("&", "&amp;") in pemakaian

@@ -167,6 +167,29 @@ def semua(kon=None) -> Dict[str, object]:
         return _gabung({})
 
 
+def waktu_harga_harian() -> Dict[str, str]:
+    """Waktu (UTC naif) penyimpanan terakhir tiap harga harian (kunci -> dibuat) untuk kolom "Berlaku sejak".
+
+    Hanya baca, tanpa menulis apa pun dan tanpa memakai cache. Kunci yang belum pernah disimpan tidak muncul
+    (berarti harganya masih nilai bawaan). Galat baca = OSError supaya pemanggil bisa jujur, bukan menebak.
+    """
+    jalur = _path()
+    if not jalur.exists():
+        return {}
+    try:
+        with closing(sqlite3.connect(jalur.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as k:
+            k.execute("PRAGMA query_only = ON")
+            if k.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (TABEL,)).fetchone() is None:
+                return {}
+            baris = k.execute(
+                "SELECT p.kunci, p.dibuat FROM pengaturan_les p JOIN (SELECT kunci, MAX(id) AS id FROM pengaturan_les "
+                "GROUP BY kunci) t ON t.id = p.id").fetchall()
+    except sqlite3.Error as galat:
+        raise OSError("waktu harga harian tidak terbaca") from galat
+    kunci_harga = set(KUNCI_HARGA_HARIAN.values())
+    return {kunci: dibuat for kunci, dibuat in baris if kunci in kunci_harga}
+
+
 def harga_harian_ketat(path=None) -> Dict[str, int]:
     """Harga harian berlaku (kode paket -> rupiah) untuk penjaga pita nominal; galat baca = OSError.
 

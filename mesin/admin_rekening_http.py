@@ -86,6 +86,25 @@ def bagian_pengaturan() -> str:
     return ui.kartu_ringkas(keadaan)
 
 
+def kartu_harga(penangan, principal) -> str:
+    """Kartu rekening (ringkasan + form ubah) untuk halaman Harga & rekening.
+
+    Form dan handler-nya sama dengan rute rekening; token dibuat dari pembacaan yang sama dengan ringkasannya.
+    Sesi bukan cookie = baca-saja tanpa form. Skema/DB belum siap = kartu "belum siap" tanpa form.
+    """
+    try:
+        keadaan = _keadaan(h._path_admin())
+    except _GALAT_BACA:
+        return ui.kartu_tidak_siap()
+    if keadaan["status"] == ui.KEADAAN_BELUM_DIPASANG:
+        return ui.kartu_tidak_siap()
+    try:
+        token = _token(penangan, principal, keadaan)
+    except PermissionError:
+        token = None
+    return ui.kartu_ubah(keadaan, token, sakelar_aktif=gerbang.transfer_aktif())
+
+
 def status_keadaan():
     """Keadaan rekening (`ui.KEADAAN_*`) untuk checklist transfer di Pengaturan layanan; None bila tak terbaca."""
     try:

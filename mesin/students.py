@@ -418,6 +418,51 @@ def siswa_dari_akun(kon, pengguna: str) -> int | None:
         return None
     return int(baris[0]["id"])
 
+def akun_murid_banyak(kon, siswa_ids, *, akun=None) -> dict:
+    """{siswa_id: nama login akun murid} untuk banyak anak dengan satu bacaan akun.
+
+    Aturan sama dengan ``akun_murid_dari_siswa``: ``siswa_id`` eksplisit menang (akun
+    pertama di berkas), akun warisan tanpa ``siswa_id`` dicocokkan lewat nama anak
+    (akun terakhir di berkas). ``akun`` boleh snapshot ``auth.muat_akun()`` yang sudah
+    dibaca pemanggil supaya satu halaman tidak membaca berkas akun berkali-kali.
+    Tidak memeriksa ``dinonaktifkan``; pemakai yang butuh akun aktif memakai
+    ``id_akun_murid_banyak``.
+    """
+    ids = sorted({int(i) for i in siswa_ids if type(i) is int and i >= 1})
+    if not ids:
+        return {}
+    baris = kon.execute(
+        "SELECT id,nama FROM siswa WHERE id IN (%s)" % ",".join("?" * len(ids)), ids
+    ).fetchall()
+    nama = {int(b["id"]): (b["nama"] or "").strip().lower() for b in baris}
+    daftar = list(auth.muat_akun() if akun is None else akun)
+    eksplisit = {}
+    warisan = {}
+    for a in daftar:
+        if a.get("peran") != "murid":
+            continue
+        pengguna = a.get("pengguna")
+        if type(pengguna) is not str:
+            continue
+        sid = a.get("siswa_id")
+        if sid is not None:
+            try:
+                sid = int(sid)
+            except (TypeError, ValueError):
+                continue
+            if sid in ids:
+                eksplisit.setdefault(sid, pengguna)
+        else:
+            warisan[pengguna.strip().lower()] = pengguna
+    hasil = {}
+    for sid in ids:
+        if sid in eksplisit:
+            hasil[sid] = eksplisit[sid]
+        elif nama.get(sid) and nama[sid] in warisan:
+            hasil[sid] = warisan[nama[sid]]
+    return hasil
+
+
 def akun_murid_dari_siswa(kon, siswa_id: int) -> str | None:
     """Nama login akun murid yang terikat ke siswa ini, atau None.
 
@@ -438,6 +483,31 @@ def akun_murid_dari_siswa(kon, siswa_id: int) -> str | None:
         elif nama and a["pengguna"].strip().lower() == nama:
             warisan = a["pengguna"]
     return warisan
+
+
+def id_akun_murid_banyak(kon, siswa_ids, *, akun=None) -> dict:
+    """{siswa_id: id akun murid AKTIF} (peran murid, bukan dinonaktifkan).
+
+    Sumber kontak orang tua bersama untuk antrean WhatsApp dan admin. Satu bacaan
+    akun; nama login dicocokkan seperti ``auth.cari_akun`` (case-insensitive, akun
+    pertama di berkas).
+    """
+    daftar = list(auth.muat_akun() if akun is None else akun)
+    pengguna = akun_murid_banyak(kon, siswa_ids, akun=daftar)
+    indeks = {}
+    for a in daftar:
+        nama = a.get("pengguna")
+        if type(nama) is str:
+            indeks.setdefault(nama.strip().lower(), a)
+    hasil = {}
+    for sid, nama in pengguna.items():
+        akun_cocok = indeks.get(nama.strip().lower())
+        if akun_cocok is None or akun_cocok.get("peran") != "murid" or akun_cocok.get("dinonaktifkan") is True:
+            continue
+        id_akun = akun_cocok.get("id_akun")
+        if isinstance(id_akun, str) and id_akun:
+            hasil[sid] = id_akun
+    return hasil
 
 PILIHAN_CARA: tuple[tuple[str, str], ...] = (
     ("hitung_kertas", "Aku hitung di kertas / di kepala"),

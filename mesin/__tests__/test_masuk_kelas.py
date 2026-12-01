@@ -217,8 +217,12 @@ def _token_admin(cookie, guru_id):
 def test_admin_mengisi_dan_mengosongkan_ruang_guru(siap):
     guru = _guru()
     cookie = login_admin(siap)
-    kode, isi, _ = minta_admin(siap, RUTE_ADMIN, cookie)
+    # P12: daftar ruang kelas pindah ke detail guru; GET lama dialihkan 303 ke daftar Guru.
+    kode, _isi, tajuk = minta_admin(siap, RUTE_ADMIN, cookie)
+    assert kode == 303 and tajuk["Location"].startswith("/admin?section=guru")
+    kode, isi, _ = minta_admin(siap, "/admin?section=guru&id=" + guru, cookie)
     assert kode == 200 and GURU_A in isi and "Belum diisi" in isi
+    assert 'action="%s"' % RUTE_ADMIN in isi
     kode, _isi, tajuk = minta_admin(siap, RUTE_ADMIN, cookie, {**_token_admin(cookie, guru), "tautan": TAUTAN_PRIVAT})
     assert kode == 303 and ruang_guru.tautan_guru(guru) == TAUTAN_PRIVAT
     kode, _isi, _ = minta_admin(siap, RUTE_ADMIN, cookie, {**_token_admin(cookie, guru), "tautan": ""})

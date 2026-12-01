@@ -377,13 +377,17 @@ def _jumlah():
         return kon.execute("SELECT COUNT(*) FROM pengaturan_les").fetchone()[0] if ada else 0
 
 
-def test_halaman_pengaturan_memuat_medan_harga_harian(siap):
+def test_halaman_pengaturan_memuat_harga_harian_sebagai_nilai_tersembunyi_dan_tautan(siap):
+    # F9: isian harga harian pindah ke /admin/harga; di Pengaturan les tinggal field tersembunyi (supaya isian
+    # lain tetap bisa disimpan) dan tautan ke halaman Harga & rekening.
     cookie = login_admin(siap)
     kode, isi, _ = minta_admin(siap, RUTE, cookie)
     assert kode == 200
     for kunci in pl.KUNCI_HARGA_HARIAN.values():
-        assert 'name="%s"' % kunci in isi
-    assert 'name="harga_harian_bulanan" min="10000" max="9000000" step="1000" value="39000"' in isi
+        assert '<input type="hidden" name="%s" value="' % kunci in isi
+        assert 'type="number" name="%s"' % kunci not in isi
+    assert 'name="harga_harian_bulanan" min=' not in isi
+    assert 'href="/admin/harga"' in isi and "Harga diatur di Harga &amp; rekening" in isi
 
 
 def test_admin_mengubah_harga_harian_dan_berlaku_tanpa_rilis(siap):

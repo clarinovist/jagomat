@@ -1,21 +1,26 @@
 """Renderer HTML murni halaman admin "Lembaga les" (tanpa JS, tanpa data anak).
 
 Setiap aksi tulis membawa token CSRF, tinjauan bertanda tangan per aksi, dan kolom sandi
-admin (`reauth`). Panel "Kelola" per lembaga tertutup secara bawaan, jadi kolom sandi
-tidak terlihat bersamaan di halaman daftar.
+admin (`reauth`), mengikuti Keputusan Pemilik 20 Nov #1. Satu kartu = satu lembaga:
+koordinator, anggota (Lepas per baris di balik `<details>`), form tambah guru, lalu
+zona bahaya Bubarkan di kotak merah terpisah. Hanya jumlah anak yang ditampilkan;
+tidak ada nama anak di halaman ini.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Mapping, Optional, Sequence, Tuple
 
-from admin_komponen import e
+import admin_pola
+from admin_komponen import e, lipat_aksi
 
 BATAS_NAMA = 80
 AKSI_BUAT = "lembaga_buat"
 AKSI_TAMBAH = "lembaga_tambah"
 AKSI_LEPAS = "lembaga_lepas"
 AKSI_BUBARKAN = "lembaga_bubarkan"
+RUTE = "/admin/lembaga"
+RUTE_BUAT_BARU = "/admin/lembaga?baru=1"
 COPY_NAMA_TIDAK_COCOK = "Nama lembaga yang diketik tidak cocok. Tidak ada yang dibubarkan."
 COPY_LEPAS_SESI_BERJALAN = (
     "Guru ini belum bisa dilepas: masih ada anaknya dengan sesi yang sedang berjalan atau belum "
@@ -24,6 +29,14 @@ COPY_LEPAS_SESI_BERJALAN = (
 COPY_LEPAS_NAMA_HABIS = (
     "Guru ini belum bisa dilepas: nama salah satu anaknya sudah terlalu banyak kembar di pemilik "
     "les, sehingga nomor pembeda habis. Ubah nama anak itu dulu. Tidak ada yang diubah."
+)
+COPY_CATATAN = (
+    "Pemilik les melihat ringkasan agregat dan boleh memindahkan anak antar guru lembaganya, tanpa "
+    "akses ke isi belajar anak. Satu guru hanya boleh masuk satu lembaga; akun admin tidak bisa "
+    "menjadi pemilik atau anggota. Setiap perubahan meminta sandi admin."
+)
+COPY_KOSONG = (
+    "Buat lembaga supaya guru bisa dikelompokkan dan anak pendaftar punya koordinator."
 )
 
 
@@ -63,19 +76,22 @@ def _kolom_sandi() -> str:
             'autocomplete="current-password"></label>')
 
 
-def _form_buat(token: Optional[TokenLembaga], calon: Sequence[str]) -> str:
+def _form_buat(token: Optional[TokenLembaga], calon: Sequence[str], buka: bool = False) -> str:
     if token is None:
         return ""
     if not calon:
         return ('<section class="admin-kartu"><h2>Buat lembaga</h2>'
                 '<p class="admin-meta">Belum ada akun guru yang bebas untuk dijadikan pemilik.</p></section>')
     return (
-        '<details class="admin-kartu admin-lembaga-buat"><summary>Buat lembaga</summary>'
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="/admin/lembaga/buat">%s'
+        '<details class="admin-kartu admin-lembaga-buat"%s><summary>+ Buat lembaga</summary>'
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s/buat">%s'
         '<label>Nama lembaga (maksimal %d huruf)<input name="nama" maxlength="%d" required></label>'
         '<label>Pemilik les (akun guru)<select name="pemilik" required>%s</select></label>%s'
         '<button class="admin-tombol" type="submit">Buat lembaga</button></form></details>'
-    ) % (_tersembunyi(token.csrf, token.buat), BATAS_NAMA, BATAS_NAMA, _pilihan(calon), _kolom_sandi())
+    ) % (
+        " open" if buka else "", RUTE, _tersembunyi(token.csrf, token.buat), BATAS_NAMA, BATAS_NAMA,
+        _pilihan(calon), _kolom_sandi(),
+    )
 
 
 def _form_lepas(token: TokenLembaga, lembaga_id: int, guru: str) -> str:
@@ -83,20 +99,36 @@ def _form_lepas(token: TokenLembaga, lembaga_id: int, guru: str) -> str:
     if tinjauan is None:
         return ""
     return (
-        '<form class="admin-form-cari admin-lembaga-lepas" method="post" action="/admin/lembaga/lepas" '
+        '<form class="admin-form-cari admin-lembaga-lepas" method="post" action="%s/lepas" '
         'data-konfirmasi="%s">%s<input type="hidden" name="guru" value="%s">'
-        '<span class="admin-lembaga-nama">%s</span>%s'
+        '<p class="admin-meta">%s</p>%s'
         '<button class="admin-tombol admin-tombol-sekunder" type="submit">Lepas</button></form>'
     ) % (
+        RUTE,
         e(teks_konfirmasi_lepas(guru, token.anak_guru.get(guru, 0))),
-        _tersembunyi(token.csrf, tinjauan, lembaga_id), e(guru), e(guru), _kolom_sandi(),
+        _tersembunyi(token.csrf, tinjauan, lembaga_id), e(guru),
+        e(COPY_LEPAS_BARIS), _kolom_sandi(),
+    )
+
+
+COPY_LEPAS_BARIS = (
+    "Anak yang dipegang guru ini tetap miliknya; ia tidak lagi muncul di penempatan lembaga ini."
+)
+
+
+def _baris_anggota(token: TokenLembaga, lembaga_id: int, guru: str) -> str:
+    form = _form_lepas(token, lembaga_id, guru)
+    aksi = lipat_aksi("Lepas…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", form) if form else ""
+    return (
+        '<div class="admin-pihak"><span class="admin-pihak-peran">Anggota</span>'
+        '<div class="admin-pihak-isi"><strong>%s</strong></div>%s</div>' % (e(guru), aksi)
     )
 
 
 def _bagian_anggota(token: TokenLembaga, lembaga_id: int, anggota: Tuple[str, ...]) -> str:
-    isi = "".join(_form_lepas(token, lembaga_id, g) for g in anggota) or (
-        '<p class="admin-kosong">Belum ada anggota.</p>')
-    return '<div class="admin-bagian"><h3>Anggota</h3>%s</div>' % isi
+    isi = "".join(_baris_anggota(token, lembaga_id, g) for g in anggota) or (
+        '<p class="admin-meta">Belum ada anggota.</p>')
+    return '<div class="admin-bagian admin-lembaga-bagian"><h3>Anggota</h3>%s</div>' % isi
 
 
 # Tombol "Tambah guru" hanya mengikat akun guru yang sudah ada; akun barunya dibuat lewat alur Buat akun guru (butir QA #5).
@@ -112,63 +144,110 @@ def _form_tambah(token: TokenLembaga, lembaga_id: int, calon: Sequence[str]) -> 
                 '<p class="admin-meta">Semua guru sudah terikat pada lembaga. %s</p></div>' % _TAUTAN_BUAT_GURU)
     return (
         '<div class="admin-bagian"><h3>Tambah guru</h3>'
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="/admin/lembaga/anggota">%s'
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s/anggota">%s'
         '<label>Guru yang belum bergabung<select name="guru" required>%s</select></label>%s'
         '<button class="admin-tombol admin-tombol-sekunder" type="submit">Tambah guru</button></form>'
         '<p class="admin-meta">Guru belum ada di daftar? %s</p></div>'
-    ) % (_tersembunyi(token.csrf, tinjauan, lembaga_id), _pilihan(calon), _kolom_sandi(), _TAUTAN_BUAT_GURU)
+    ) % (RUTE, _tersembunyi(token.csrf, tinjauan, lembaga_id), _pilihan(calon), _kolom_sandi(),
+         _TAUTAN_BUAT_GURU)
 
 
-def _zona_bahaya(token: TokenLembaga, lembaga_id: int, nama: str) -> str:
+def _form_bubarkan(token: TokenLembaga, lembaga_id: int, nama: str) -> str:
     tinjauan = token.bubarkan.get(lembaga_id)
     if tinjauan is None:
         return ""
     return (
-        '<details class="admin-lembaga-bahaya"><summary>Bubarkan lembaga</summary>'
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="/admin/lembaga/bubarkan" '
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s/bubarkan" '
         'data-konfirmasi="%s">%s'
         '<p class="admin-meta">Keanggotaan dihapus; akun guru tidak ikut terhapus, anak tetap milik gurunya, '
         'dan jejak pemindahan tetap tersimpan. Ketik nama lembaga persis (<strong>%s</strong>) untuk memastikan.</p>'
         '<label>Nama lembaga<input name="konfirmasi_nama" autocomplete="off" required></label>%s'
-        '<button class="admin-tombol admin-bahaya" type="submit">Bubarkan lembaga</button></form></details>'
+        '<button class="admin-tombol admin-bahaya" type="submit">Bubarkan lembaga</button></form>'
     ) % (
+        RUTE,
         e("Bubarkan lembaga %s? Keanggotaan dihapus; anak tetap milik gurunya masing-masing "
           "dan jejak pemindahan tetap tersimpan." % nama),
         _tersembunyi(token.csrf, tinjauan, lembaga_id), e(nama), _kolom_sandi(),
     )
 
 
-def _kelola(token: Optional[TokenLembaga], baris, anggota: Tuple[str, ...], calon: Sequence[str]) -> str:
+def _zona_bahaya(token: Optional[TokenLembaga], baris) -> str:
+    """Kotak merah terpisah per lembaga (pola layar 50); pola ketik nama dipertahankan."""
     if token is None:
         return ""
-    lembaga_id = int(baris["id"])
+    form = _form_bubarkan(token, int(baris["id"]), baris["nama"])
+    if not form:
+        return ""
+    return admin_pola.zona_bahaya("Bubarkan %s" % baris["nama"], form)
+
+
+def _koordinator(baris) -> str:
     return (
-        '<details class="admin-lembaga-kelola"><summary>Kelola</summary>%s%s%s</details>'
-    ) % (_bagian_anggota(token, lembaga_id, anggota), _form_tambah(token, lembaga_id, calon),
-         _zona_bahaya(token, lembaga_id, baris["nama"]))
+        '<div class="admin-pihak"><span class="admin-pihak-peran">Koordinator</span>'
+        '<div class="admin-pihak-isi"><strong>%s</strong>'
+        '<span class="admin-meta">Pemilik les · melihat ringkasan lembaga dan boleh memindahkan '
+        'anak antar guru lembaganya</span></div></div>' % e(baris["pemilik"])
+    )
 
 
-def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon: Sequence[str]) -> str:
-    chip = "".join('<li class="admin-badge">%s</li>' % e(g) for g in anggota) or (
-        '<li class="admin-kosong">Belum ada guru anggota.</li>')
+def _meta_guru(jumlah_guru: int, jumlah_anak: Optional[int]) -> str:
+    teks = "%d guru" % jumlah_guru
+    if jumlah_anak is not None:
+        teks += " · %d anak" % jumlah_anak
+    return teks
+
+
+def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon: Sequence[str],
+           jumlah_anak: Optional[int]) -> str:
+    lembaga_id = int(baris["id"])
+    kelola = _bagian_anggota(token, lembaga_id, anggota) if token is not None else (
+        '<div class="admin-bagian admin-lembaga-bagian"><h3>Anggota</h3>%s</div>'
+        % (_baris_anggota_baca(anggota)))
     return (
         '<section class="admin-kartu admin-lembaga"><div class="admin-kartu-kepala"><h2>%s</h2>'
-        '<span class="admin-meta">Pemilik les: %s · %d guru</span></div>'
-        '<ul class="admin-lembaga-anggota">%s</ul>%s</section>'
-    ) % (e(baris["nama"]), e(baris["pemilik"]), len(anggota), chip, _kelola(token, baris, anggota, calon))
+        '<span class="admin-meta">%s</span></div>'
+        '<div class="admin-bagian admin-lembaga-bagian"><h3>Koordinator</h3>%s</div>'
+        '%s%s</section>'
+    ) % (
+        e(baris["nama"]), e(_meta_guru(1 + len(anggota), jumlah_anak)),
+        _koordinator(baris), kelola, _form_tambah(token, lembaga_id, calon) if token is not None else "",
+    )
 
 
-def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[TokenLembaga]) -> str:
+def _baris_anggota_baca(anggota: Tuple[str, ...]) -> str:
+    if not anggota:
+        return '<p class="admin-meta">Belum ada anggota.</p>'
+    return "".join(
+        '<div class="admin-pihak"><span class="admin-pihak-peran">Anggota</span>'
+        '<div class="admin-pihak-isi"><strong>%s</strong></div></div>' % e(g)
+        for g in anggota
+    )
+
+
+def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[TokenLembaga],
+            *, buka_buat: bool = False, anak_lembaga: Optional[Mapping[int, int]] = None) -> str:
     """``lembaga`` = [(baris, anggota)], ``calon`` = guru yang belum terikat.
 
     ``token`` None (sesi bukan cookie) = halaman hanya-baca tanpa form tulis.
+    ``anak_lembaga`` = jumlah anak per id lembaga (None = jumlah tidak ditampilkan).
     """
-    isi = "".join(_kartu(b, a, token, calon) for b, a in lembaga) or (
-        '<section class="admin-kartu"><p class="admin-kosong">Belum ada lembaga.</p></section>')
-    catatan = (
-        '<section class="admin-kartu admin-catatan"><p class="admin-meta">Pemilik les melihat '
-        "ringkasan agregat dan boleh memindahkan anak antar guru lembaganya, tanpa akses ke "
-        "isi belajar anak. Satu guru hanya boleh masuk satu lembaga; akun admin tidak bisa "
-        "menjadi pemilik atau anggota. Setiap perubahan meminta sandi admin.</p></section>"
-    )
-    return _form_buat(token, calon) + isi + catatan
+    def jumlah(baris) -> Optional[int]:
+        return None if anak_lembaga is None else anak_lembaga.get(int(baris["id"]))
+
+    aksi_kosong = ""
+    if token is not None:
+        aksi_kosong = '<a class="admin-tautan" href="%s">+ Buat lembaga</a>' % RUTE_BUAT_BARU
+    if lembaga:
+        isi = "".join(
+            _kartu(b, a, token, calon, jumlah(b)) + _zona_bahaya(token, b) for b, a in lembaga)
+    else:
+        isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG, aksi_kosong)
+    catatan = '<section class="admin-kartu admin-catatan"><p class="admin-meta">%s</p></section>' % e(COPY_CATATAN)
+    return _form_buat(token, calon, buka_buat) + isi + catatan
+
+
+def aksi_kepala(token: Optional[TokenLembaga]) -> str:
+    """Tautan "+ Buat lembaga" untuk kepala halaman; membuka `<details>` form buat lewat `?baru=1`."""
+    if token is None:
+        return ""
+    return '<a class="admin-tombol" href="%s">+ Buat lembaga</a>' % RUTE_BUAT_BARU
