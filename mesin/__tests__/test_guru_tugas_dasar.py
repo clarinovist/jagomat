@@ -209,7 +209,7 @@ def test_daftar_guru_hanya_memuat_tugas_milik_guru_itu_urut_terbaru(berkas):
     assert all(baris["guru_akun"] == ID_GURU_A for baris in hasil)
 
 
-def test_baris_baca_memuat_kunci_tepat_tujuh_tanpa_data_lain(berkas):
+def test_baris_baca_memuat_kunci_tepat_delapan_tanpa_data_lain(berkas):
     # Arrange
     _catat(berkas)
 
@@ -217,7 +217,7 @@ def test_baris_baca_memuat_kunci_tepat_tujuh_tanpa_data_lain(berkas):
     baris = D.daftar_siswa(SISWA_A, path=berkas)[0]
 
     # Assert
-    assert set(baris) == {"id", "sesi_id", "siswa_id", "guru_akun", "topik", "tenggat", "dibuat"}
+    assert set(baris) == {"id", "sesi_id", "siswa_id", "guru_akun", "topik", "tenggat", "dibuat", "sumber"}
     assert baris == {
         "id": 1,
         "sesi_id": SESI_1,
@@ -226,6 +226,7 @@ def test_baris_baca_memuat_kunci_tepat_tujuh_tanpa_data_lain(berkas):
         "topik": TOPIK,
         "tenggat": TENGGAT,
         "dibuat": DIBUAT,
+        "sumber": "bank",
     }
 
 

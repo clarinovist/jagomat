@@ -1,8 +1,9 @@
 """Penyimpanan tugas guru: DB SQLite terpisah (`guru-tugas.db`), append-only.
 
-Hanya id sesi, id anak, id akun guru, topik tertutup, tenggat, dan waktu buat yang disimpan: tanpa nama, kontak,
-atau teks bebas. catat() membuat berkas (privat 0600) dan skema pada tulis pertama. daftar_siswa() dan
-daftar_guru() tidak pernah membuat berkas.
+Hanya id sesi, id anak, id akun guru, topik tertutup, tenggat, waktu buat, dan asal tugas (`peta`/`bank`, tabel
+aditif `tugas_sumber`) yang disimpan: tanpa nama, kontak, atau teks bebas. catat() membuat berkas (privat 0600) dan
+skema pada tulis pertama. daftar_siswa() dan daftar_guru() tidak pernah membuat berkas; DB lama tanpa tabel sumber
+dibaca `bank`.
 """
 
 from __future__ import annotations
@@ -80,12 +81,35 @@ _DDL_TRIGGER = tuple(
     for tabel in TABEL_SKEMA
     for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
 )
-DDL_SKEMA = (_DDL_TUGAS,) + _DDL_INDEKS + _DDL_TRIGGER
+# Asal tugas (RA-3a, keputusan Pemilik 1 Des 2026): aditif, tanpa menaikkan VERSI_SKEMA. Baris lama tanpa entri
+# dibaca `bank`; tidak ada asal yang ditebak. Tabel dibuat pada tulis pertama versi kode ini.
+SUMBER_PETA = "peta"
+SUMBER_BANK = "bank"
+SUMBER_SAH = (SUMBER_PETA, SUMBER_BANK)
+_DDL_SUMBER = (
+    "CREATE TABLE IF NOT EXISTS tugas_sumber (\n"
+    "  sesi_id INTEGER PRIMARY KEY REFERENCES tugas_guru(sesi_id),\n"
+    "  sumber TEXT NOT NULL CHECK(sumber IN ('peta','bank')),\n"
+    "  dibuat TEXT NOT NULL CHECK(dibuat GLOB {waktu})\n"
+    ")"
+).format(waktu=_WAKTU)
+DDL_TAMBAHAN = (_DDL_SUMBER,) + tuple(
+    f"CREATE TRIGGER IF NOT EXISTS tugas_sumber_tolak_{kata} BEFORE {aksi} ON tugas_sumber "
+    f"BEGIN SELECT RAISE(ABORT, '{_PESAN_TOLAK_UBAH}'); END"
+    for kata, aksi in (("ubah", "UPDATE"), ("hapus", "DELETE"))
+)
+DDL_SKEMA = (_DDL_TUGAS,) + _DDL_INDEKS + _DDL_TRIGGER + DDL_TAMBAHAN
 
-_KOLOM_BACA = "id, sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat"
-_NAMA_KOLOM_BACA = ("id", "sesi_id", "siswa_id", "guru_akun", "topik", "tenggat", "dibuat")
-_SQL_PER_SISWA = "SELECT " + _KOLOM_BACA + " FROM tugas_guru WHERE siswa_id = ? ORDER BY id DESC"
-_SQL_PER_GURU = "SELECT " + _KOLOM_BACA + " FROM tugas_guru WHERE guru_akun = ? ORDER BY id DESC"
+_KOLOM_BACA = "t.id, t.sesi_id, t.siswa_id, t.guru_akun, t.topik, t.tenggat, t.dibuat"
+_NAMA_KOLOM_BACA = ("id", "sesi_id", "siswa_id", "guru_akun", "topik", "tenggat", "dibuat", "sumber")
+_SQL_PER_SISWA_SUMBER = ("SELECT " + _KOLOM_BACA + ", COALESCE(s.sumber,'bank') AS sumber FROM tugas_guru t "
+                         "LEFT JOIN tugas_sumber s ON s.sesi_id=t.sesi_id WHERE t.siswa_id=? ORDER BY t.id DESC")
+_SQL_PER_GURU_SUMBER = ("SELECT " + _KOLOM_BACA + ", COALESCE(s.sumber,'bank') AS sumber FROM tugas_guru t "
+                        "LEFT JOIN tugas_sumber s ON s.sesi_id=t.sesi_id WHERE t.guru_akun=? ORDER BY t.id DESC")
+_SQL_PER_SISWA_LAMA = ("SELECT " + _KOLOM_BACA + ", 'bank' AS sumber FROM tugas_guru t "
+                       "WHERE t.siswa_id=? ORDER BY t.id DESC")
+_SQL_PER_GURU_LAMA = ("SELECT " + _KOLOM_BACA + ", 'bank' AS sumber FROM tugas_guru t "
+                      "WHERE t.guru_akun=? ORDER BY t.id DESC")
 
 
 class GalatTugas(Exception):
@@ -102,6 +126,7 @@ class _Tugas:
     topik: str
     tenggat: Optional[str]
     dibuat: str
+    sumber: str
 
 
 # --- validasi ---------------------------------------------------------------------------
@@ -132,9 +157,15 @@ def _periksa_tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat) -> None
         raise ValueError("Waktu pembuatan tugas tidak sah.")
 
 
-def _bentuk_tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat) -> _Tugas:
+def _periksa_sumber(sumber) -> None:
+    if sumber not in SUMBER_SAH:
+        raise ValueError("Asal tugas tidak sah.")
+
+
+def _bentuk_tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, sumber) -> _Tugas:
     _periksa_tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat)
-    return _Tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat)
+    _periksa_sumber(sumber)
+    return _Tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, sumber)
 
 
 # --- skema dan berkas -------------------------------------------------------------------
@@ -153,6 +184,24 @@ def _pastikan_skema(kon) -> None:
     for ddl in DDL_SKEMA:
         kon.execute(ddl)
     kon.execute(f"PRAGMA user_version = {VERSI_SKEMA}")
+
+
+def _pastikan_tambahan(kon) -> None:
+    """Pasang tabel aditif `tugas_sumber` pada DB versi 1 yang belum memilikinya (tulis pertama versi kode ini)."""
+    for ddl in DDL_TAMBAHAN:
+        kon.execute(ddl)
+
+
+def _ada_sumber(kon) -> bool:
+    return kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tugas_sumber'").fetchone() is not None
+
+
+def _sql_per_siswa(kon) -> str:
+    return _SQL_PER_SISWA_SUMBER if _ada_sumber(kon) else _SQL_PER_SISWA_LAMA
+
+
+def _sql_per_guru(kon) -> str:
+    return _SQL_PER_GURU_SUMBER if _ada_sumber(kon) else _SQL_PER_GURU_LAMA
 
 
 def _siapkan_berkas(tujuan: Path) -> bool:
@@ -203,12 +252,15 @@ def _sisipkan_tugas(kon, tugas: _Tugas) -> int:
         "INSERT INTO tugas_guru (sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat) VALUES (?, ?, ?, ?, ?, ?)",
         (tugas.sesi_id, tugas.siswa_id, tugas.guru_akun, tugas.topik, tugas.tenggat, tugas.dibuat),
     )
-    return kursor.lastrowid
+    sesi_id = kursor.lastrowid
+    kon.execute("INSERT INTO tugas_sumber (sesi_id, sumber, dibuat) VALUES (?, ?, ?)",
+                (sesi_id, tugas.sumber, tugas.dibuat))
+    return sesi_id
 
 
-def catat(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, *, path=None) -> int:
+def catat(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, *, sumber=SUMBER_BANK, path=None) -> int:
     """Tambah satu tugas dan kembalikan id barunya. Semua argumen divalidasi sebelum berkas disentuh."""
-    tugas = _bentuk_tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat)
+    tugas = _bentuk_tugas(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, sumber)
     tujuan = _path_db(path)
     dibuat_di_sini = False
     try:
@@ -216,6 +268,7 @@ def catat(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, *, path=None) ->
         with closing(sqlite3.connect(str(tujuan), timeout=TIMEOUT_DETIK)) as kon, kon:
             kon.execute("BEGIN IMMEDIATE")
             _pastikan_skema(kon)
+            _pastikan_tambahan(kon)
             return _sisipkan_tugas(kon, tugas)
     except (OSError, sqlite3.Error) as err:
         raise GalatTugas(_PESAN_TULIS) from err
@@ -254,11 +307,11 @@ def _ambil(kon, sql: str, nilai) -> List[Dict[str, object]]:
 def daftar_siswa(siswa_id: int, *, path=None) -> List[Dict[str, object]]:
     """Tugas milik seorang anak, terbaru dulu. Tidak membuat berkas."""
     _periksa_id(siswa_id, SISWA_ID_MIN, "ID siswa tidak sah.")
-    return _baca_berkas(_path_db(path), lambda kon: _ambil(kon, _SQL_PER_SISWA, siswa_id))
+    return _baca_berkas(_path_db(path), lambda kon: _ambil(kon, _sql_per_siswa(kon), siswa_id))
 
 
 def daftar_guru(guru_akun: str, *, path=None) -> List[Dict[str, object]]:
     """Tugas yang dibuat seorang guru, terbaru dulu. Tidak membuat berkas."""
     if not auth.id_akun_sah(guru_akun):
         raise ValueError("ID akun guru tidak sah.")
-    return _baca_berkas(_path_db(path), lambda kon: _ambil(kon, _SQL_PER_GURU, guru_akun))
+    return _baca_berkas(_path_db(path), lambda kon: _ambil(kon, _sql_per_guru(kon), guru_akun))

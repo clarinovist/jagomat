@@ -225,12 +225,12 @@ def _tautkan(sesi_id: int, siswa_id: int, pertemuan_pilihan: dict, kini: str) ->
 
 
 def _sesi_dan_catatan(guru_akun: str, siswa_id: int, topik: str, tenggat, kini: str,
-                      pertemuan_pilihan: Optional[dict]) -> Optional[int]:
+                      pertemuan_pilihan: Optional[dict], sumber: str) -> Optional[int]:
     """sesi_id bila semua baris tercatat; None bila gagal dan sesinya sudah dibatalkan (di luar blok commit)."""
     with database.buka() as kon:
         sesi_id = teacher_pages.buat_sesi_seed_baru(kon, siswa_id, topik=topik)
         try:
-            dasar.catat(sesi_id, siswa_id, guru_akun, topik, tenggat, kini)
+            dasar.catat(sesi_id, siswa_id, guru_akun, topik, tenggat, kini, sumber=sumber)
             if pertemuan_pilihan is not None:
                 _tautkan(sesi_id, siswa_id, pertemuan_pilihan, kini)
         except GALAT_CATAT_SESI:
@@ -240,10 +240,10 @@ def _sesi_dan_catatan(guru_akun: str, siswa_id: int, topik: str, tenggat, kini: 
 
 
 def buat_sesi_dan_catat(guru_akun: str, siswa_id: int, topik: str, tenggat: Optional[str], kini: str, *,
-                        pertemuan: Optional[dict] = None) -> int:
+                        pertemuan: Optional[dict] = None, sumber: str = dasar.SUMBER_BANK) -> int:
     """Sesi latihan dan baris tugas (dan tautan bila `pertemuan` diberikan). Mengembalikan id sesi."""
     try:
-        sesi_id = _sesi_dan_catatan(guru_akun, siswa_id, topik, tenggat, kini, pertemuan)
+        sesi_id = _sesi_dan_catatan(guru_akun, siswa_id, topik, tenggat, kini, pertemuan, sumber)
     except GALAT_SIMPAN as galat:
         _log.error("tugas guru gagal dibuat: %s", type(galat).__name__)
         raise GalatBuat(KODE_SIMPAN) from galat
@@ -252,7 +252,8 @@ def buat_sesi_dan_catat(guru_akun: str, siswa_id: int, topik: str, tenggat: Opti
     return sesi_id
 
 
-def buat_untuk_pertemuan(guru_akun: str, siswa_id: int, topik: str, pertemuan_pilihan: dict, kini: str) -> int:
+def buat_untuk_pertemuan(guru_akun: str, siswa_id: int, topik: str, pertemuan_pilihan: dict, kini: str, *,
+                         sumber: str = dasar.SUMBER_BANK) -> int:
     """Tugas untuk satu (pertemuan, anak). `pertemuan_pilihan`: pertemuan_ref, mulai, pertemuan_ke, tenggat (UTC baku
     atau None). Tautan yang sudah ada menghasilkan sesinya tanpa tulis baru. Tenggat dihitung pemanggil."""
     sudah = tautan_pertemuan(pertemuan_pilihan["pertemuan_ref"], pertemuan_pilihan["mulai"], siswa_id)
@@ -261,7 +262,8 @@ def buat_untuk_pertemuan(guru_akun: str, siswa_id: int, topik: str, pertemuan_pi
     tenggat = None if pertemuan_pilihan["tenggat"] is None else gtp.tanggal_tenggat_wib(pertemuan_pilihan["tenggat"])
     cek_batas(guru_akun, siswa_id, topik, tenggat, kini, cek_duplikat=False)
     try:
-        return buat_sesi_dan_catat(guru_akun, siswa_id, topik, tenggat, kini, pertemuan=pertemuan_pilihan)
+        return buat_sesi_dan_catat(guru_akun, siswa_id, topik, tenggat, kini, pertemuan=pertemuan_pilihan,
+                                   sumber=sumber)
     except GalatBuat as galat:
         if galat.kode != KODE_SIMPAN:
             raise

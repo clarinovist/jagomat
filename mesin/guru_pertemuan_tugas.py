@@ -19,6 +19,7 @@ from typing import List, Optional, Tuple
 
 import guru_tugas_aturan as gta
 import guru_tugas_buat as gtb
+import guru_tugas_dasar as dasar
 
 _log = logging.getLogger(__name__)
 KUNCI_TUGAS = "tugas_topik"
@@ -119,7 +120,21 @@ def tampilan(principal, pertemuan: dict, kini: str) -> Optional[dict]:
         return None
 
 
-def rencana(data: dict, ctx: Optional[dict], pertemuan: dict, kini: str) -> Optional[dict]:
+def _sumber(principal, pertemuan: dict, topik: str, opsi) -> str:
+    """Asal tugas saat dibuat: `peta` hanya bila Panel Guru hidup dan topik ada di himpunan "Disarankan" yang tampil."""
+    try:
+        import pengaturan_les
+        if pengaturan_les.nilai("panel_guru_aktif") is not True:
+            return dasar.SUMBER_BANK
+        import guru_panel_sesi
+        return (dasar.SUMBER_PETA if topik in set(guru_panel_sesi.disarankan(principal.id_akun, pertemuan, opsi))
+                else dasar.SUMBER_BANK)
+    except Exception as galat:  # noqa: BLE001 - tanpa saran = bank, jangan mengklaim Peta
+        _log.warning("asal tugas tidak terbaca: %s", type(galat).__name__)
+        return dasar.SUMBER_BANK
+
+
+def rencana(principal, data: dict, ctx: Optional[dict], pertemuan: dict, kini: str) -> Optional[dict]:
     """Rencana tugas dari form bila diminta saat kirim dan masih ada anak tanpa tugas; None bila tidak ada yang dibuat.
 
     Dipanggil SEBELUM tulis apa pun. Raises GalatBuat (baca atau tenggat) atau ValueError (topik di luar daftar).
@@ -130,10 +145,11 @@ def rencana(data: dict, ctx: Optional[dict], pertemuan: dict, kini: str) -> Opti
     belum = _belum_bertugas(ctx["siswa_ids"], pertemuan)
     if not belum:
         return None
-    if topik not in {id_topik for id_topik, _label in _opsi_bersama(belum)}:
+    opsi = _opsi_bersama(belum)
+    if topik not in {id_topik for id_topik, _label in opsi}:
         raise ValueError(TEKS_TOPIK_TIDAK_SAH)
     tenggat_utc = _tenggat(pertemuan, kini)
-    return {"topik": topik, "siswa_ids": tuple(belum),
+    return {"topik": topik, "siswa_ids": tuple(belum), "sumber": _sumber(principal, pertemuan, topik, opsi),
             "pertemuan": {"pertemuan_ref": pertemuan["kunci"], "mulai": pertemuan["mulai"],
                           "pertemuan_ke": pertemuan["ke"], "tenggat": tenggat_utc}}
 
@@ -144,8 +160,9 @@ def buat(principal, hasil: dict, kini: str) -> None:
     Galat = GalatBuat; pemanggil memetakan kodenya ke respons. Anak yang sudah dibuat sebelum galat tetap bertugas.
     """
     pilihan = hasil["pertemuan"]
+    sumber = hasil.get("sumber", dasar.SUMBER_BANK)
     tenggat = None if pilihan["tenggat"] is None else gtb.gtp.tanggal_tenggat_wib(pilihan["tenggat"])
     for siswa_id in hasil["siswa_ids"]:
         gtb.cek_batas(principal.id_akun, siswa_id, hasil["topik"], tenggat, kini, cek_duplikat=False)
     for siswa_id in hasil["siswa_ids"]:
-        gtb.buat_untuk_pertemuan(principal.id_akun, siswa_id, hasil["topik"], pilihan, kini)
+        gtb.buat_untuk_pertemuan(principal.id_akun, siswa_id, hasil["topik"], pilihan, kini, sumber=sumber)

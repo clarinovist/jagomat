@@ -34,6 +34,7 @@ TEKS_LEWAT = "Masih bisa dikerjakan, nanti ditandai terlambat."
 TEKS_KERJAKAN = "Kerjakan sekarang"
 TEKS_LANJUTKAN = "Lanjutkan tugas"
 TEKS_LIHAT_HASIL = "Lihat hasil"
+COPY_KHUSUS = "Disiapkan khusus untuk %s"
 JALUR_KERJAKAN = "/murid/kerjakan/{}"
 JALUR_TERKIRIM = "/murid/tugas/{}/terkirim"
 BATAS_BELUM_SELESAI = 5
@@ -84,7 +85,23 @@ def _baris_topik(item: dict) -> str:
             f'<p class="la-redup">{int(item["jumlah"])} soal</p>')
 
 
-def _item_belum(item: dict, sapaan: str, hari_ini: date) -> str:
+def _nama_anak(kon, siswa_id: int) -> str:
+    """Nama anak untuk kalimat khusus; galat baca = "" (kalimat tidak ditampilkan, kartu tetap)."""
+    try:
+        baris = kon.execute("SELECT nama FROM siswa WHERE id=?", (siswa_id,)).fetchone()
+        return "" if baris is None else str(baris[0])
+    except sqlite3.Error:
+        return ""
+
+
+def _khusus(item: dict, nama_anak: str) -> str:
+    """Kalimat "Disiapkan khusus" hanya untuk tugas ber-asal `peta`; bank/None tidak pernah diklaim Peta."""
+    if item.get("sumber") != "peta" or not nama_anak:
+        return ""
+    return f'<p class="la-redup">{html.escape(COPY_KHUSUS % nama_anak)}</p>'
+
+
+def _item_belum(item: dict, sapaan: str, hari_ini: date, nama_anak: str = "") -> str:
     progres = ""
     if item["dijawab"]:
         progres = f'<p>{int(item["dijawab"])} dari {int(item["jumlah"])} soal sudah dijawab</p>'
@@ -94,26 +111,28 @@ def _item_belum(item: dict, sapaan: str, hari_ini: date) -> str:
     label = TEKS_LANJUTKAN if item["dijawab"] else TEKS_KERJAKAN
     tombol = f'<a class="la-tombol" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{label}</a>'
     return (f'<div class="la-item tugas-guru-item">{_alis(item, sapaan, teks_tenggat(item))}'
-            f'{_baris_topik(item)}{progres}{lewat}{tombol}</div>')
+            f'{_baris_topik(item)}{_khusus(item, nama_anak)}{progres}{lewat}{tombol}</div>')
 
 
-def _item_selesai(item: dict, sapaan: str) -> str:
+def _item_selesai(item: dict, sapaan: str, nama_anak: str = "") -> str:
     skor = f'{TEKS_TERKIRIM} · {int(item["benar"])}/{int(item["jumlah"])}'
     dibahas = teks_dibahas(item["belum_tepat"], sapaan)
     baris_bahas = f'<p class="la-redup">{html.escape(dibahas)}</p>' if dibahas else ""
     tautan = (f'<a class="la-tombol sekunder" href="{JALUR_TERKIRIM.format(int(item["sesi_id"]))}">'
               f'{TEKS_LIHAT_HASIL}</a>')
     return (f'<div class="la-item tugas-guru-item">{_alis(item, sapaan, "")}'
-            f'<p><span class="la-terkirim">{html.escape(skor)}</span></p>{_baris_topik(item)}{baris_bahas}{tautan}</div>')
+            f'<p><span class="la-terkirim">{html.escape(skor)}</span></p>{_baris_topik(item)}'
+            f'{_khusus(item, nama_anak)}{baris_bahas}{tautan}</div>')
 
 
-def _item_html(item: dict, penama, hari_ini: date) -> str:
+def _item_html(item: dict, penama, hari_ini: date, nama_anak: str = "") -> str:
     sapaan = penama(item["guru_akun"])
-    return _item_selesai(item, sapaan) if item["selesai"] else _item_belum(item, sapaan, hari_ini)
+    return (_item_selesai(item, sapaan, nama_anak) if item["selesai"]
+            else _item_belum(item, sapaan, hari_ini, nama_anak))
 
 
-def _kartu_html(tampil: List[dict], penama, hari_ini: date) -> str:
-    isi = "".join(_item_html(t, penama, hari_ini) for t in tampil)
+def _kartu_html(tampil: List[dict], penama, hari_ini: date, nama_anak: str = "") -> str:
+    isi = "".join(_item_html(t, penama, hari_ini, nama_anak) for t in tampil)
     return (f'<style>{les_anak_style.GAYA_KARTU}</style>'
             f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
             f'<div class="murid-kepala-bagian-st"><h2 id="{ID_JUDUL}">{JUDUL}</h2></div>'
@@ -135,7 +154,7 @@ def _beranda_dari_db(kon, siswa_id: int, hari_ini: date, akun_id: Optional[str])
     perjalanan = perjalanan_les_kartu.kartu_beranda_untuk(akun_id, siswa_id, daftar, kon, gaya=not tampil)
     if not tampil:
         return perjalanan, SEMBUNYI_KOSONG
-    return _kartu_html(tampil, teks.PenamaGuru(), hari_ini) + perjalanan, _sembunyi(tampil)
+    return _kartu_html(tampil, teks.PenamaGuru(), hari_ini, _nama_anak(kon, siswa_id)) + perjalanan, _sembunyi(tampil)
 
 
 def tugas_beranda_untuk(kon, siswa_id: int, hari_ini: date, *,

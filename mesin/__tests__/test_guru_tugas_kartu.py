@@ -11,6 +11,7 @@ from datetime import date
 
 import pytest
 
+from harian_mutasi_kit import uji_mutasi
 import database
 import domain_clock
 import guru_tugas_aturan as aturan
@@ -73,9 +74,9 @@ def _sesi(kon, siswa_id, seed):
     return database.buat_sesi(kon, siswa_id, seed=seed, level="P4", jumlah_soal=4)
 
 
-def _tugas(berkas, sesi_id, siswa_id, *, topik=TOPIK, tenggat=None, guru=GURU):
+def _tugas(berkas, sesi_id, siswa_id, *, topik=TOPIK, tenggat=None, guru=GURU, sumber=dasar.SUMBER_BANK):
     return dasar.catat(sesi_id=sesi_id, siswa_id=siswa_id, guru_akun=guru, topik=topik,
-                       tenggat=tenggat, dibuat=DIBUAT, path=berkas)
+                       tenggat=tenggat, dibuat=DIBUAT, sumber=sumber, path=berkas)
 
 
 def _kerjakan(sesi_id) -> str:
@@ -99,6 +100,29 @@ def _beranda(server, jalur="/murid"):
 
 
 # --- gerbang dan keadaan kosong ----------------------------------------------------------------
+
+def test_kalimat_disiapkan_khusus_hanya_untuk_tugas_sumber_peta(db_belajar, berkas_tugas, gerbang_menyala):
+    with database.buka(db_belajar) as kon:
+        anak_peta = _siswa(kon, "Anak Peta")
+        anak_bank = _siswa(kon, "Anak Bank")
+        sesi_peta = _sesi(kon, anak_peta, seed=31)
+        sesi_bank = _sesi(kon, anak_bank, seed=32)
+        _tugas(berkas_tugas, sesi_peta, anak_peta, sumber=dasar.SUMBER_PETA)
+        _tugas(berkas_tugas, sesi_bank, anak_bank, sumber=dasar.SUMBER_BANK)
+        isi_peta = kartu_guru.kartu_beranda_untuk(kon, anak_peta, HARI_INI)
+        isi_bank = kartu_guru.kartu_beranda_untuk(kon, anak_bank, HARI_INI)
+    assert "Disiapkan khusus untuk Anak Peta" in isi_peta
+    assert "Disiapkan khusus" not in isi_bank
+    assert "Anak Bank" not in isi_peta
+
+
+def test_mutasi_label_peta_tertangkap(tmp_path):
+    """Matikan syarat sumber `peta`: kalimat muncul untuk bank dan tes label harus merah."""
+    uji_mutasi(tmp_path, "guru_tugas_kartu.py",
+               [('if item.get("sumber") != "peta" or not nama_anak:', "if False:")],
+               "test_guru_tugas_kartu.py", "test_kalimat_disiapkan_khusus_hanya_untuk_tugas_sumber_peta",
+               ("harian_mutasi_kit.py", "http_test_kit.py", "test_guru_tugas_kartu.py"))
+
 
 def test_gerbang_mati_kosong_dan_tidak_membaca_tugas(db_belajar, berkas_tugas, monkeypatch):
     monkeypatch.setattr(aturan, "GURU_TUGAS_AKTIF", False)

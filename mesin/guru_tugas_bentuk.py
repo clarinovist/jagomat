@@ -6,3 +6,6 @@ Dipisah dari `guru_tugas_dasar` supaya validator skema backup operasional (yang 
 NAMA_BERKAS = "guru-tugas.db"
 VERSI_SKEMA = 1
 TABEL_SKEMA = ("tugas_guru",)
+# Tabel aditif (tanpa menaikkan VERSI_SKEMA): asal tugas `peta`/`bank`. Dibuat pada tulis pertama versi kode yang
+# mengenalnya; berkas lama tanpa tabel ini tetap sah, jadi TIDAK masuk TABEL_SKEMA (syarat validator backup).
+TABEL_TAMBAHAN = ("tugas_sumber",)

@@ -93,6 +93,7 @@ def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict], a
         "pertemuan_ref": None if tautan is None else tautan.get("pertemuan_ref"),
         "selesai": skor["selesai"], "dijawab": dijawab, "jumlah": jumlah,
         "benar": None, "bintang": 0, "belum_tepat": (), "dikirim": None,
+        "sumber": tugas.get("sumber") or "bank",
     }
     if skor["selesai"]:
         item.update(_hasil_terkirim(kon, siswa_id, sesi_id, skor, ambang))

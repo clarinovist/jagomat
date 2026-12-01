@@ -404,7 +404,7 @@ def _catat_isian(penangan, principal, pertemuan: dict, data: dict, kini: str) ->
         _kirim_tolak(penangan, 400, JUDUL_CATATAN_TOLAK, str(galat))
         return
     try:
-        rencana = tugas.rencana(data, ctx_tugas, pertemuan, kini)
+        rencana = tugas.rencana(principal, data, ctx_tugas, pertemuan, kini)
     except gtb.GalatBuat as galat:
         _kirim_galat_tugas(penangan, galat)
         return
