@@ -175,7 +175,7 @@ def test_dua_form_tetap_terpisah_dengan_token_tinjauan_berbeda_dan_atribut_keama
     assert forms[SETUJUI]["tinjauan"] != forms[TOLAK]["tinjauan"] and forms[SETUJUI]["csrf"] == forms[TOLAK]["csrf"]
     kartu = _keputusan(isi)
     assert kartu.count("<form ") == 2 and kartu.count("data-konfirmasi=") == 2
-    assert kartu.count('type="password"') == 2 and kartu.count(" required") == 3   # 2 sandi + alasan
+    assert kartu.count('type="password"') == 2 and kartu.count(" required") == 4   # 2 sandi + alasan + centang
     assert kartu.count('name="csrf"') == 2 and kartu.count('name="tinjauan"') == 2
 
 
@@ -193,9 +193,10 @@ def test_tiga_digit_terakhir_nominal_disorot_dan_teks_tetap_utuh(transfer, admin
         nominal = kon.execute("SELECT nominal_transfer FROM transfer_tagihan WHERE order_id=?", (order_id,)).fetchone()[0]
     isi = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, order_id), admin)[1]
     kode = "%03d" % (nominal - 49000)
-    assert '<strong>Rp49.<mark class="admin-digit-unik">%s</mark></strong>' % kode in isi
+    assert '<span class="admin-meta">Nominal yang harus masuk</span>' not in isi
+    assert 'Rp49.<mark class="admin-digit-unik">%s</mark>' % kode in isi   # F3: nominal di kolom keputusan
     utuh = re.sub(r"<[^>]+>", "", isi[isi.index("Nominal yang harus masuk"):])
-    assert utuh.startswith("Nominal yang harus masuk: Rp49.%s" % kode)      # tanpa jeda sisipan
+    assert utuh.startswith("Nominal yang harus masukRp49.%s" % kode)       # tanpa jeda sisipan
 
 
 def test_halaman_baca_saja_tanpa_form_tidak_punya_details_tolak(transfer):

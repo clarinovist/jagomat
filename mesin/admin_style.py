@@ -555,7 +555,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-antrean-catatan, .admin-antrean-kosong {{ margin: 0; padding: {T.SP_4} {T.SP_5}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-antrean-tinjau {{ border-top: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-antrean-tinjau > summary {{ padding: {T.SP_3} {T.SP_5}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.admin-digit-unik {{ background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; border-radius: {T.RADIUS_KECIL}; padding: 0 {T.SP_1}; }}
+.admin-digit-unik {{ background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; border-radius: {T.RADIUS_KECIL}; padding: 0; }}
 .admin-form-tolak {{ margin-top: {T.SP_5}; }}
 .admin-form-tolak summary {{ color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-order-rincian {{ margin: 0; }}
@@ -635,6 +635,24 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-bukti-gambar {{ display: block; max-width: 100%; height: auto; }}
 .admin-tabel .admin-bukti-gambar {{ max-height: 8rem; width: auto; }}
 .admin-bukti-utama-gambar {{ display: block; width: 100%; max-width: 36rem; max-height: 75vh; height: auto; object-fit: contain; margin: {T.SP_3} 0; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; }}
+/* Tata letak verifikasi bukti (F3): satu kolom di HP, dua kolom dengan keputusan sticky di desktop (tanpa JS). */
+.admin-verif {{ display: grid; grid-template-columns: minmax(0, 1fr); gap: {T.SP_5}; align-items: start; }}
+.admin-verif > .admin-kartu {{ margin-bottom: 0; }}
+.admin-kepala-bukti {{ margin: 0 0 {T.SP_4}; }}
+.admin-kepala-bukti h2 {{ margin: 0 0 {T.SP_1}; }}
+.admin-kepala-bukti .admin-meta {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0; }}
+.admin-tab-bukti {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}
+.admin-tab-bukti .admin-tab {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_PIL}; color: {T.ADMIN_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; text-decoration: none; }}
+.admin-tab-bukti .admin-tab[aria-current="true"] {{ border-color: {T.ADMIN_AKSEN_BORDER}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; font-weight: 700; }}
+.admin-catatan-tolak {{ margin: 0 0 {T.SP_3}; padding: {T.SP_3} {T.SP_4}; border: 1px solid {T.ADMIN_BAHAYA_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_BAHAYA_LATAR}; color: {T.ADMIN_BAHAYA_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-nominal-besar {{ margin: 0 0 {T.SP_3}; font-size: {T.UKURAN_ANGKA_DEWASA}; font-weight: 800; font-variant-numeric: tabular-nums; }}
+.admin-hasil-bukti {{ margin: 0 0 {T.SP_3}; padding: {T.SP_3} {T.SP_4}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.admin-hasil-baik {{ background: {T.ADMIN_BAIK_LATAR}; border-color: {T.ADMIN_AKSEN_BORDER}; color: {T.ADMIN_BAIK_TEKS}; }}
+.admin-hasil-bahaya {{ background: {T.ADMIN_BAHAYA_LATAR}; border-color: {T.ADMIN_BAHAYA_BORDER}; color: {T.ADMIN_BAHAYA_TEKS}; }}
+.admin-cek-nominal {{ display: flex; align-items: flex-start; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; padding: {T.SP_3} {T.SP_4}; border: 1px solid {T.ADMIN_PERHATIAN_TEKS}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERHATIAN_LATAR}; color: {T.ADMIN_PERHATIAN_TEKS}; font-weight: 600; }}
+.admin-cek-nominal input {{ flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }}
+.admin-keputusan-bukti .admin-tombol, .admin-keputusan-bukti .admin-form-tolak {{ margin-bottom: {T.SP_3}; }}
+.admin-bukti-kosong h2, .admin-keputusan-bukti h2 {{ margin: 0 0 {T.SP_2}; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
 .riset-grid-form {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_4}; }}
 .admin-dua-kolom .riset-grid-form {{ grid-template-columns: 1fr; }}
 .riset-aksi-atas form {{ margin: 0; }}
@@ -696,6 +714,10 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-tabel.admin-tabel-kartu td::before {{ content: attr(data-l); display: block; margin-bottom: {T.SP_1}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
   .admin-tabel.admin-tabel-kartu td[data-l=""]::before {{ content: none; }}
   .admin-tabel.admin-tabel-kartu td[data-angka] {{ text-align: left; }}
+}}
+@media (min-width: 56.25rem) {{
+  .admin-verif {{ grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }}
+  .admin-keputusan-bukti {{ position: sticky; top: {T.SP_5}; }}
 }}
 @media (max-width: 70rem) {{
   .admin-utama {{ padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}

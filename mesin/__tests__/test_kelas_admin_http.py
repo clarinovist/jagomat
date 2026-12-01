@@ -151,6 +151,30 @@ def test_detail_tidak_sah_atau_tak_dikenal_404_identik(kidup, admin, query):
     assert (kode, isi) == acuan[:2]
 
 
+def test_tab_bukti_lama_lewat_query_bukti_menyembunyikan_form(kidup, menunggu, admin):
+    """F3: `?bukti=<id>` hanya untuk membandingkan bukti lama; keputusan tetap wajib atas bukti terbaru."""
+    _, oid = menunggu
+    assert putus(kidup, admin, TOLAK, oid)[0] == 303
+    assert unggah(kidup, kidup.murid, PNG)[0] == 303
+    lama = baca_admin("SELECT id FROM kelas_bukti ORDER BY id")[0]["id"]
+    terbaru = bukti_terakhir(oid)
+    assert lama != terbaru
+    kode, isi, _ = minta_admin(kidup, "%s?order=%s&bukti=%d" % (DETAIL, oid, lama), admin)
+    assert kode == 200
+    assert 'action="%s"' % SETUJUI not in isi and 'action="%s"' % TOLAK not in isi
+    assert "%s?id=%d" % (BUKTI, lama) in isi and "Ditolak" in isi
+    bawaan = minta_admin(kidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
+    assert 'action="%s"' % SETUJUI in bawaan and "%s?id=%d" % (BUKTI, terbaru) in bawaan
+
+
+@pytest.mark.parametrize("nilai", ["", "x", "0", "-1", "1.5", "%2e%2e%2f", "9" * 40, "1&bukti=2"])
+def test_query_bukti_tak_sah_404_identik(kidup, menunggu, admin, nilai):
+    _, oid = menunggu
+    acuan = minta_admin(kidup, TAK_ADA, admin)
+    kode, isi, _ = minta_admin(kidup, "%s?order=%s&bukti=%s" % (DETAIL, oid, nilai), admin)
+    assert (kode, isi) == acuan[:2] and kode == 404
+
+
 def test_pratinjau_bukti_tipe_header_dan_isi(kidup, menunggu, admin):
     _, oid = menunggu
     kode, isi, tajuk = minta_admin(kidup, "%s?id=%d" % (BUKTI, bukti_terakhir(oid)), admin)

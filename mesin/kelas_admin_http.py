@@ -15,6 +15,9 @@ yang sama dengan verifikasi transfer dan Latihan Harian):
   lagi berlaku = pesan jelas khusus (tolak bukti, minta pembeli mendaftar ulang); TIDAK ada yang disetujui.
 - Pratinjau memakai pembaca berkas dan header yang sama dengan bukti Paket Coba (tipe dari ledger dan magic bytes,
   `nosniff`, CSP ketat, nama unduhan generik); berkas dari subfolder `kelas`. Id bukti = bilangan ledger.
+- Detail GET menerima `?bukti=<id>` (F3): memilih bukti lama untuk DIBANDINGKAN lewat tautan tab. Hanya render;
+  `?bukti=` tidak pernah ikut ke form keputusan (token tinjauan tetap terikat bukti terbaru), dan form keputusan
+  disembunyikan saat bukti lama yang dilihat. "Lanjut ke bukti berikutnya" dibaca dari sumber Kotak masuk F2.
 - Tidak ada `str(galat)` di respons; PRG 303 dengan kode hasil dari enum tetap.
 """
 from __future__ import annotations
@@ -31,6 +34,7 @@ import admin_security
 import admin_store
 import admin_kode_anak_http as kode_anak
 import admin_verifikasi_http as bukti_umum
+import admin_verifikasi_pages as verifikasi_ui
 import bukti_berkas
 import guru_jadwal_tetap_aturan as tetap_aturan
 import guru_jadwal_tetap_peringatan as tetap
@@ -120,9 +124,10 @@ def _get_antrean(penangan, principal) -> None:
     _kirim(penangan, principal, isi)
 
 
-def _order_query(penangan) -> str:
-    query = h._query(penangan, diizinkan={"order"})
-    return dasar.periksa_order_id(query.get("order"))
+def _order_query(penangan):
+    """(order_id, bukti_id) dari query; `?bukti=` opsional, hanya untuk tab bukti lama (render)."""
+    query = h._query(penangan, diizinkan={"order", "bukti"})
+    return dasar.periksa_order_id(query.get("order")), bukti_umum._bukti_query(query)
 
 
 def _forms(penangan, principal, detail):
@@ -141,7 +146,8 @@ def _tampilan(detail):
     item = katalog.ItemAntrean(detail["order_id"], detail["siswa_id"], detail["kode_paket"], detail["total"], terakhir)
     tagihan = katalog.TagihanKelas(detail["order_id"], detail["kode_paket"], detail["rincian"], detail["kode_unik"],
                                    detail["total"], detail["status"], None, len(bukti), None)
-    return item, tagihan, [ui.BuktiView(str(b["id"]), b["diunggah"], b["ukuran"], b["mime"]) for b in bukti]
+    return item, tagihan, [ui.BuktiView(str(b["id"]), b["diunggah"], b["ukuran"], b["mime"], b.get("keadaan", ""))
+                           for b in bukti]
 
 
 def _tandai_penempatan(ringkas: Optional[dict]) -> Optional[dict]:
@@ -154,12 +160,13 @@ def _tandai_penempatan(ringkas: Optional[dict]) -> Optional[dict]:
 
 def _get_detail(penangan, principal) -> None:
     try:
-        order_id = _order_query(penangan)
+        order_id, bukti_id = _order_query(penangan)
     except (ValueError, pesanan.PesananDataTidakSah):
         return h._tidak_ada(penangan)
+    kini = alur.waktu_sekarang()
     try:
         with _buka() as kon:
-            detail = putusan.detail(kon, order_id, alur.waktu_sekarang())
+            detail = putusan.detail(kon, order_id, kini)
         forms = None if detail is None else _forms(penangan, principal, detail)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
@@ -168,10 +175,13 @@ def _get_detail(penangan, principal) -> None:
     if detail is None:
         return h._tidak_ada(penangan)
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
-              and nominal_kembar.lain("kelas", detail["total"], alur.waktu_sekarang()))
+              and nominal_kembar.lain("kelas", detail["total"], kini))
     nama_anak = bayar_semua.nama_anak((detail["siswa_id"],))
     isi = ui.halaman_detail(*_tampilan(detail), forms, baca_saja=principal.metode != "cookie",
-                            kembar=kembar, nama_anak=nama_anak)
+                            kembar=kembar, nama_anak=nama_anak,
+                            sekarang=bukti_umum._sekarang_epoch(kini), bukti_id=bukti_id,
+                            bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id),
+                            alasan_tolak=verifikasi_ui.tolak_terakhir(detail["keputusan"]))
     if principal.metode == "cookie":
         kelompok, ringkas, tersedia = [], None, False
         try:

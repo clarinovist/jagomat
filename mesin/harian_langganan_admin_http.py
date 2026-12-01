@@ -3,7 +3,9 @@
 
 Sejak F2 daftar `/admin/langganan` tidak dirender lagi: antrean bukti Latihan Harian sudah masuk Kotak masuk, jadi URL
 itu 303 ke `/admin/pesanan?jenis=harian` (invariant: URL lama tetap menjawab). **Rute detail/verifikasi, pratinjau bukti,
-dan kedua aksi TETAP hidup** — keputusan bukti tidak berubah sama sekali.
+dan kedua aksi TETAP hidup** — keputusan bukti tidak berubah sama sekali. Sejak F3 detail memakai tata letak bersama
+(`admin_verifikasi_pages.tata_letak`) dan menerima `?bukti=<id>` untuk membandingkan bukti lama (hanya render; form
+keputusan disembunyikan saat bukti lama dilihat, dan `?bukti=` tidak pernah ikut ke form).
 
 Dijawab `admin_http` sebelum palang guru, jadi anonim, murid, dan guru menerima 404 yang sama dengan rute admin tak
 dikenal SEBELUM DB atau berkas disentuh. Rute admin TIDAK bergantung pada sakelar `LATIHAN_HARIAN`: antrean tetap
@@ -75,9 +77,10 @@ def _get_antrean(penangan, principal) -> None:
     h._redirect(penangan, _alamat_kotak_masuk(hasil))
 
 
-def _order_query(penangan) -> str:
-    query = h._query(penangan, diizinkan={"order"})
-    return dasar.periksa_order_id(query.get("order"))
+def _order_query(penangan):
+    """(order_id, bukti_id) dari query; `?bukti=` opsional, hanya untuk tab bukti lama (render)."""
+    query = h._query(penangan, diizinkan={"order", "bukti"})
+    return dasar.periksa_order_id(query.get("order")), bukti_umum._bukti_query(query)
 
 
 def _forms(penangan, principal, detail):
@@ -94,12 +97,13 @@ def _forms(penangan, principal, detail):
 
 def _get_detail(penangan, principal) -> None:
     try:
-        order_id = _order_query(penangan)
+        order_id, bukti_id = _order_query(penangan)
     except (ValueError, pesanan.PesananDataTidakSah):
         return h._tidak_ada(penangan)
+    kini = alur.waktu_sekarang()
     try:
         with database.buka() as kon:
-            detail = putusan.detail(kon, order_id, alur.waktu_sekarang())
+            detail = putusan.detail(kon, order_id, kini)
         forms = None if detail is None else _forms(penangan, principal, detail)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
@@ -108,10 +112,12 @@ def _get_detail(penangan, principal) -> None:
     if detail is None:
         return h._tidak_ada(penangan)
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
-              and nominal_kembar.lain("harian", detail["nominal"], alur.waktu_sekarang()))
+              and nominal_kembar.lain("harian", detail["nominal"], kini))
     nama = bayar_semua.nama_anak((detail["siswa_id"],))
-    _kirim(penangan, principal, ui.halaman_detail(detail, forms, baca_saja=principal.metode != "cookie",
-                                                  kembar=kembar, nama_anak=nama))
+    _kirim(penangan, principal, ui.halaman_detail(
+        detail, forms, baca_saja=principal.metode != "cookie", kembar=kembar, nama_anak=nama,
+        sekarang=bukti_umum._sekarang_epoch(kini), bukti_id=bukti_id,
+        bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id)))
 
 
 # --- pratinjau bukti --------------------------------------------------------------------------

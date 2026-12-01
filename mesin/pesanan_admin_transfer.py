@@ -83,8 +83,8 @@ def _riwayat(kon, order_id) -> tuple:
 def detail(kon, order_id, sekarang) -> Optional[dict]:
     """Detail verifikasi satu order (dict baru) atau None bila order tak dikenal / transfer belum dipasang.
 
-    Kunci: order_id, akun (awalan), status, dibuat, nominal, bukti (tuple dict tanpa berkas/sha256),
-    keputusan (riwayat), bukti_terakhir_id (None bila belum ada bukti).
+    Kunci: order_id, akun (awalan), siswa_id (untuk label nama anak di render admin), status, dibuat, nominal,
+    bukti (tuple dict tanpa berkas/sha256), keputusan (riwayat), bukti_terakhir_id (None bila belum ada bukti).
     """
     d.periksa_koneksi(kon)
     d.periksa_order_id(order_id)
@@ -93,7 +93,7 @@ def detail(kon, order_id, sekarang) -> Optional[dict]:
     if baris is None or not tb.terpasang(kon):
         return None
     bukti = _bukti_order(kon, order_id)
-    return {"order_id": order_id, "akun": baris["akun_id"][:_PANJANG_AKUN_SINGKAT],
+    return {"order_id": order_id, "akun": baris["akun_id"][:_PANJANG_AKUN_SINGKAT], "siswa_id": baris["siswa_id"],
             "status": st.status_dari_db(kon, st.dict_order(baris), kini), "dibuat": baris["dibuat"],
             "nominal": ringkasan(kon, (order_id,))[order_id]["nominal"],
             "bukti": bukti, "keputusan": _riwayat(kon, order_id),

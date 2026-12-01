@@ -14,14 +14,20 @@ admin tetap dapat memutuskan bukti yang menunggu setelah sakelar dimatikan. Atur
   `bukti_berkas.buka_berkas` (nama divalidasi, symlink ditolak), tipe harus cocok dengan magic bytes dan tipe
   tersimpan. Respons: tipe dari ledger, `nosniff`, `no-store`, CSP `default-src 'none'; sandbox`, nama unduhan
   generik. Bukti terhapus/hilang = 404 ramah; berkas rusak = 503 tanpa isi.
+- Detail GET menerima `?bukti=<id>` (F3): memilih bukti lama untuk DIBANDINGKAN lewat tautan tab. Hanya render —
+  `?bukti=` tidak pernah ikut ke form keputusan (token tinjauan tetap terikat bukti terbaru), dan form disembunyikan
+  saat bukti lama yang dilihat. "Lanjut ke bukti berikutnya" dibaca dari sumber yang sama dengan Kotak masuk F2.
 - Tidak ada `str(galat)` di respons; PRG 303 dengan kode hasil dari enum tetap: ke detail transfer menunggu tertua
   berikutnya (`?order=&hasil=`), ke daftar menunggu bila habis, atau ke daftar lama bila pencarian berikutnya gagal.
 """
 from __future__ import annotations
 
 import sqlite3
+from typing import Optional
 
 import admin_http as h
+import admin_labels as L
+import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_security
@@ -61,12 +67,45 @@ def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
 # --- detail ------------------------------------------------------------------
 
 def _order_query(penangan):
-    """(order_id, hasil) dari query; `hasil` hanya kode keputusan sah (banner lanjut) atau None."""
-    query = h._query(penangan, diizinkan={"order", "hasil"})
+    """(order_id, hasil, bukti_id) dari query; `hasil`/`bukti_id` hanya nilai sah atau None."""
+    query = h._query(penangan, diizinkan={"order", "hasil", "bukti"})
     hasil = query.get("hasil")
     if hasil is not None and hasil not in _HASIL_DETAIL:
         raise ValueError("hasil tidak sah")
-    return aksi.periksa_order(query.get("order")), hasil
+    return aksi.periksa_order(query.get("order")), hasil, _bukti_query(query)
+
+
+def _bukti_query(query) -> Optional[str]:
+    """`?bukti=<id>` opsional: hanya digit ASCII 1..12 angka; kosong/tak sah = ValueError (404)."""
+    if "bukti" not in query:
+        return None
+    nilai = query["bukti"]
+    if not nilai.isascii() or not nilai.isdigit() or len(nilai) > MAKS_DIGIT_ID or int(nilai) < 1:
+        raise ValueError("bukti tidak sah")
+    return nilai
+
+
+def _sekarang_epoch(sekarang_iso: str) -> float:
+    """ISO UTC naif (`alur.waktu_sekarang`) menjadi epoch detik untuk umur "menunggu"."""
+    return L.waktu(sekarang_iso + "Z").timestamp()
+
+
+def bukti_berikutnya(path_admin, sekarang_iso: str, kecuali: str):
+    """(jalur, jumlah) item menunggu verifikasi TERLAMA berikutnya lintas jenis, atau None.
+
+    Sumbernya sama dengan Kotak masuk F2 (`admin_pembayaran_semua.baca` + `urutkan`), jadi urutannya identik dengan
+    daftar. `kecuali` = order yang sedang dibuka (tidak pernah menunjuk dirinya sendiri). Galat baca = None supaya
+    halaman tetap tampil (tautan "tidak ada bukti lain" bukan klaim kuat saat ledger tak terbaca).
+    """
+    try:
+        baris, _gagal = bayar_semua.baca(path_admin, sekarang_iso)
+    except menunggu.GALAT_BACA:
+        return None
+    menunggu_semua = [b for b in bayar_semua.urutkan(baris) if b.status == bayar_semua.S_MENUNGGU]
+    lain = [b for b in menunggu_semua if b.order_id != kecuali]
+    if not lain:
+        return None
+    return bayar_semua.jalur_verifikasi(lain[0].jenis, lain[0].order_id), len(lain)
 
 
 def _forms(penangan, principal, detail):
@@ -88,7 +127,7 @@ def _baca_detail(order_id: str):
 
 def _get_detail(penangan, principal) -> None:
     try:
-        order_id, hasil = _order_query(penangan)
+        order_id, hasil, bukti_id = _order_query(penangan)
     except ValueError:
         return h._tidak_ada(penangan)
     try:
@@ -100,10 +139,13 @@ def _get_detail(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     if detail is None:
         return h._tidak_ada(penangan)
+    kini = alur.waktu_sekarang()
     kembar = (detail["status"] == ui.STATUS_MENUNGGU
-              and nominal_kembar.lain("peta", detail["nominal"], alur.waktu_sekarang()))
+              and nominal_kembar.lain("peta", detail["nominal"], kini))
     _kirim(penangan, principal, ui.halaman(
-        detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil, kembar=kembar))
+        detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil, kembar=kembar,
+        sekarang=_sekarang_epoch(kini), nama_anak=bayar_semua.nama_anak((detail.get("siswa_id"),)),
+        bukti_id=bukti_id, bukti_berikut=bukti_berikutnya(h._path_admin(), kini, order_id)))
 
 
 # --- pratinjau bukti ---------------------------------------------------------

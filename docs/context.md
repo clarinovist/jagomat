@@ -180,6 +180,21 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `admin_http._post_pendaftaran` tidak berubah; `?section=pendaftaran` = 303). "Perlu perhatian" memakai
   `admin_queries.butuh_perhatian` (`student_without_login` netral). Menu: `admin_pages.GRUP_SECTION`/`MENU_INDUK`; tab
   guru di `admin_guru_tab.py`.
+- Panel admin baru R1 (F0–F3; kode lokal, belum dirilis; tanpa skema atau tabel baru): `admin_pola.py` (pola markup
+  bersama: `zona_bahaya`, `kosong` + langkah, `chip`, `tanggal_wib`, `id_pendek`; tabel kartu HP lewat kelas
+  `admin-tabel-kartu`), `admin_hari_ini.py` (satu antrean "Hari ini" yang mengelompokkan item `admin_antrean.kumpulkan`
+  + tiga kartu K6; pemasukan bulan WIB dijumlahkan dari `admin_pembayaran_semua.baca`),
+  `admin_pembayaran_semua.py` (pembaca "Semua pembayaran" dan penyaring/urutan Kotak masuk: `saring_jenis`,
+  `saring_status`, `urutkan` — menunggu verifikasi terlama di atas —, `hitung_jenis`, `hitung_status`,
+  `label_jenis`/`label_status`, `jalur_verifikasi`/`jalur_tagihan` sebagai satu sumber tautan),
+  `admin_pembayaran_pages.py` + `admin_pembayaran_http.py` (Kotak masuk `/admin/pesanan`: satu tabel dengan chip
+  Jenis + Status, `nama (#id)`, tombol Periksa atau Detail), `admin_tagihan_pages.py` (detail tagihan
+  `/admin/pesanan/tagihan?kode=`), dan `admin_verifikasi_pages.py` + `admin_verifikasi_http.py` (tata letak verifikasi
+  bukti bersama untuk Peta, Latihan Harian, dan Paket Belajar: jejak + kepala "Periksa bukti · <anak> (#id)", kolom
+  bukti dengan tab `?bukti=<id>`, nominal tiga digit terakhir disorot, centang wajib di form Setujui, dan "Lanjut ke
+  bukti berikutnya" dari `admin_pembayaran_semua.baca`; detail Peta menambah kunci baca `siswa_id` untuk label anak).
+  URL lama tetap menjawab (`/admin/pembayaran` 303 ke Kotak masuk, `/admin/langganan` 303 dengan filter jenis);
+  handler POST, CSRF, sandi per aksi, dan `confirm()` tidak berubah.
 - `admin_profil_guru_pages.py` → `admin_profil_guru_http.py` + `profil_guru_settings.py` untuk
   `/admin/profil-guru`; `funnel_http._profil_guru` membaca `tampil=1` dengan cache 30 detik dan
   mengoper kartu ke halaman contoh/paket coba.

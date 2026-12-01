@@ -25,6 +25,8 @@ from admin_verifikasi_pages import nominal_sorot
 RUTE = S.RUTE_KOTAK_MASUK
 RUTE_TAGIHAN = S.RUTE_TAGIHAN
 RUTE_PENGATURAN_REKENING = "/admin/sakelar#rekening"
+RUTE_SAKELAR = "/admin/sakelar"
+RUTE_HARGA = "/admin/harga"
 PER_HALAMAN = 25
 JUDUL = "Kotak masuk"
 SUBJUDUL = "Semua pembayaran dalam satu daftar, terlama di atas. Periksa bukti langsung dari sini."
@@ -57,6 +59,8 @@ COPY_GERBANG_TUTUP = "Pembayaran ditutup (verifikasi bukti tetap bisa)"
 COPY_REKENING_TERISI = "Rekening transfer terisi"
 COPY_REKENING_KOSONG = "Rekening transfer belum diisi"
 COPY_ATUR_LAYANAN = "Atur di Pengaturan layanan"
+COPY_SAKELAR_FITUR = "Sakelar fitur"
+COPY_HARGA_REKENING = "Harga & rekening"
 COPY_TIDAK_SIAP = "Data pembayaran belum bisa dibaca di server ini. Tidak ada yang diubah."
 # Kode `?hasil=` yang diteruskan halaman verifikasi jenis (PRG) supaya keputusannya tetap terlihat di Kotak masuk.
 COPY_HASIL = {
@@ -173,7 +177,7 @@ def _umpan_balik(hasil: Optional[str]) -> str:
 
 
 def _strip_layanan(gerbang_terbuka: Optional[bool], rekening_terisi: Optional[bool]) -> str:
-    """Satu baris ringkas status pembayaran + rekening (informasi yang dulu ada di daftar Peta)."""
+    """Satu baris ringkas status pembayaran + rekening, dengan tautan ke Sakelar fitur dan Harga & rekening."""
     if gerbang_terbuka is None and rekening_terisi is None:
         return ""
     bagian = []
@@ -181,8 +185,10 @@ def _strip_layanan(gerbang_terbuka: Optional[bool], rekening_terisi: Optional[bo
         bagian.append(COPY_GERBANG_BUKA if gerbang_terbuka else COPY_GERBANG_TUTUP)
     if rekening_terisi is not None:
         bagian.append(COPY_REKENING_TERISI if rekening_terisi else COPY_REKENING_KOSONG)
-    return '<p class="admin-meta">%s · <a class="admin-tautan" href="%s">%s</a></p>' % (
-        e(" · ".join(bagian)), RUTE_PENGATURAN_REKENING, e(COPY_ATUR_LAYANAN))
+    tautan = ['<a class="admin-tautan" href="%s">%s</a>' % (RUTE_SAKELAR, e(COPY_SAKELAR_FITUR))]
+    if rekening_terisi is False:
+        tautan.insert(0, '<a class="admin-tautan" href="%s">%s</a>' % (RUTE_HARGA, e(COPY_HARGA_REKENING)))
+    return '<p class="admin-meta">%s · %s</p>' % (e(" · ".join(bagian)), " · ".join(tautan))
 
 
 def _kosong(jenis: Optional[str], status: str) -> str:

@@ -415,7 +415,8 @@ def test_daftar_strip_rekening_dan_gerbang_satu_baris_dengan_tautan_pengaturan(t
     admin = login_admin(transfer)
     isi = minta_admin(transfer, HALAMAN, admin)[1]
     assert "Rekening transfer terisi" in isi and "Pembayaran ditutup" in isi
-    assert 'href="/admin/sakelar#rekening"' in isi
+    # F3 (catatan evaluator render F2): label tautan "Sakelar fitur" ke halaman sakelar, bukan "Atur di Pengaturan layanan".
+    assert 'href="/admin/sakelar"' in isi and "Sakelar fitur" in isi
 
 
 def test_daftar_strip_rekening_kosong_jujur(bayar, admin):

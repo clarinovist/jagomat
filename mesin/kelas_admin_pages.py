@@ -61,12 +61,14 @@ Token = Tuple[str, str]
 class BuktiView:
     """Referensi satu bukti: id ledger (bilangan bulat dalam teks), waktu UTC naif, ukuran byte, mime.
 
-    Tanpa isi berkas dan tanpa nama berkas tersimpan.
+    Tanpa isi berkas dan tanpa nama berkas tersimpan. `keadaan` (`menunggu`/`diputuskan`) HANYA dipakai render
+    (label tab bukti lama); kolom lain tidak berubah supaya pemanggil dan tes lama tetap sah.
     """
     id: str
     waktu: str
     ukuran: int
     mime: str
+    keadaan: str = ""
 
 
 def _banner(pesan: str) -> str:
@@ -80,11 +82,16 @@ def _nama_paket(kode: str) -> str:
         return kode
 
 
+KEPALA_ANTREAN = ("Anak", "Paket", "Nominal", "Bukti terakhir", "Aksi")
+
+
 def _baris_antrean(item: k.ItemAntrean, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """Satu baris antrean dengan `data-l` (tabel jadi kartu di HP supaya tautan tidak perlu digeser)."""
     tautan = '<a class="admin-tautan" href="%s?order=%s">Periksa bukti</a>' % (RUTE_VERIFIKASI, e(item.order_id))
     sel = (e(_label_anak(item.siswa_id, nama_anak)), e(_nama_paket(item.kode_paket)), vp.nominal_sorot(item.total),
            vp._waktu(item.bukti_terakhir), tautan)
-    return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
+                                    for label, isi in zip(KEPALA_ANTREAN, sel))
 
 
 def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
@@ -92,25 +99,28 @@ def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) ->
     return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
 
 
+KEPALA_PESERTA = ("Anak", "Paket", "Aktif sampai", "Penempatan", "Aksi")
+
+
 def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     tautan = '<a class="admin-tautan" href="%s?order=%s">Buka</a>' % (RUTE_VERIFIKASI, e(peserta.order_id))
     sel = (e(_label_anak(peserta.siswa_id, nama_anak)), e(_nama_paket(peserta.kode_paket)),
            vp._waktu(peserta.berakhir), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan)
-    return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
+                                    for label, isi in zip(KEPALA_PESERTA, sel))
 
 
 def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu."""
     baris = "".join(_baris_peserta(p, nama_anak) for p in daftar)
-    return vp._tabel(JUDUL_PESERTA, ("Anak", "Paket", "Aktif sampai", "Penempatan", "Aksi"), baris, COPY_PESERTA_KOSONG)
+    return vp._tabel(JUDUL_PESERTA, KEPALA_PESERTA, baris, COPY_PESERTA_KOSONG, kartu=True)
 
 
 def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "",
                     nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Daftar bukti menunggu verifikasi (urutan dari pemanggil) dengan nama anak bila tersedia."""
     baris = "".join(_baris_antrean(i, nama_anak) for i in daftar)
-    return _banner(pesan) + vp._tabel("Menunggu verifikasi", ("Anak", "Paket", "Nominal", "Bukti terakhir", "Aksi"),
-                                      baris, COPY_ANTREAN_KOSONG)
+    return _banner(pesan) + vp._tabel("Menunggu verifikasi", KEPALA_ANTREAN, baris, COPY_ANTREAN_KOSONG, kartu=True)
 
 
 def tautan_private(menunggu: int) -> str:
@@ -122,9 +132,10 @@ def tautan_private(menunggu: int) -> str:
 
 
 def _form_setujui(token: Token) -> str:
-    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s'
+    """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), vp._hidden(*token), vp._SANDI))
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), vp._hidden(*token), vp._SANDI, vp.cek_nominal()))
 
 
 def _form_tolak(token: Token) -> str:
@@ -155,11 +166,34 @@ def _bukti_terbaru(bukti: Sequence[BuktiView]) -> str:
     return vp.kartu_bukti_terbaru("%s?id=%s" % (RUTE_BUKTI, b.id), b.mime, vp._waktu(b.waktu), "Bukti transfer")
 
 
+KEPALA_TABEL_BUKTI = ("No.", "Diunggah", "Jenis", "Ukuran", "Pratinjau")
+
+
 def _baris_bukti(nomor: int, bukti: BuktiView) -> str:
+    """Satu baris tabel bukti dengan `data-l` (jadi kartu di HP lewat `admin-tabel-kartu`)."""
     ukuran = max(1, -(-bukti.ukuran // vp.BYTE_PER_KB))
     sel = (nomor, vp._waktu(bukti.waktu), e(_LABEL_MIME.get(bukti.mime, bukti.mime)), "%d KB" % ukuran,
            _pratinjau(bukti))
-    return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
+                                    for label, isi in zip(KEPALA_TABEL_BUKTI, sel))
+
+
+def _daftar_bukti(bukti: Sequence[BuktiView]) -> Tuple[vp.BuktiTampil, ...]:
+    """Bukti halaman ini sebagai `vp.BuktiTampil`; id yang tidak sah tidak punya alamat pratinjau."""
+    daftar = []
+    for b in bukti:
+        alamat = "%s?id=%s" % (RUTE_BUKTI, b.id) if _ID_BUKTI.fullmatch(b.id) else ""
+        daftar.append(vp.BuktiTampil(b.id, b.waktu, b.mime, b.ukuran, b.keadaan or "menunggu", alamat))
+    return tuple(daftar)
+
+
+def _diputuskan(status: str) -> Optional[bool]:
+    """True = disetujui, False = ditolak, None = belum diputuskan."""
+    if status == k.STATUS_AKTIF:
+        return False
+    if status == k.STATUS_DITOLAK:
+        return True
+    return None
 
 
 def _rincian(tagihan: k.TagihanKelas) -> str:
@@ -170,32 +204,40 @@ def _rincian(tagihan: k.TagihanKelas) -> str:
     return "".join(baris)
 
 
-def _ringkasan(item: k.ItemAntrean, tagihan: k.TagihanKelas,
-               nama_anak: Optional[Mapping[int, str]] = None) -> str:
+def _ringkasan(item: k.ItemAntrean, tagihan: k.TagihanKelas) -> str:
+    """Ringkasan order di bawah kepala halaman (nama anak ada di kepala, nominal di kolom keputusan)."""
     badge = '<span class="admin-badge">%s</span>' % e(COPY_STATUS.get(tagihan.status, tagihan.status))
-    baris_anak = ("<p>Anak: <strong>%s</strong></p>" % e(_label_anak(item.siswa_id, nama_anak))
-                  if nama_anak is not None else "")
-    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s%s'
-            '<p>Nominal yang harus masuk: <strong>%s</strong></p><p class="admin-meta">%s</p>'
+    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s'
             '<p><a class="admin-tautan" href="%s">Kembali ke daftar menunggu verifikasi</a></p></section>'
-            % (e(JUDUL), e(_nama_paket(item.kode_paket)), badge, baris_anak, _rincian(tagihan),
-               vp.nominal_sorot(tagihan.total), e(COPY_CATATAN_NOMINAL), RUTE))
+            % (e(JUDUL), e(_nama_paket(item.kode_paket)), badge, _rincian(tagihan), RUTE))
 
 
 def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence[BuktiView],
                    forms: Optional[Mapping[str, Token]] = None, *, baca_saja: bool = False,
-                   kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+                   kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None,
+                   sekarang: Optional[float] = None, bukti_id: Optional[str] = None,
+                   bukti_berikut: Optional[Tuple[str, int]] = None,
+                   alasan_tolak: Optional[Mapping] = None) -> str:
     """Detail verifikasi. Form hanya bila `forms` ada dan tagihan menunggu; `baca_saja` memberi catatan tanpa sesi.
 
-    `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
+    `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC). `sekarang` = epoch untuk
+    umur "menunggu"; `bukti_id` = `?bukti=` yang dipilih (None = bukti terbaru); `bukti_berikut` = (jalur, jumlah)
+    item menunggu terlama berikutnya lintas jenis (sumber Kotak masuk F2); `alasan_tolak` = keputusan tolak terakhir
+    (dict `alasan`,`dibuat`) untuk catatan pembanding saat bukti lama dilihat.
     """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
     baris = "".join(_baris_bukti(n, b) for n, b in enumerate(bukti, 1))
-    keputusan = ""
-    if forms and tagihan.status == k.STATUS_MENUNGGU:
-        keputusan = ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>Keputusan</h2>%s%s</section>'
-                     % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
-    tabel = vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Pratinjau"), baris,
-                      vp.COPY_TIDAK_ADA_BUKTI)
-    return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(item, tagihan, nama_anak) + sesi + _bukti_terbaru(bukti)
-            + tabel + keputusan)
+    anak = _label_anak(item.siswa_id, nama_anak) if nama_anak is not None else None
+    isian = bool(forms and tagihan.status == k.STATUS_MENUNGGU)
+    tabel = vp._tabel("Bukti transfer", KEPALA_TABEL_BUKTI, baris, vp.COPY_TIDAK_ADA_BUKTI, kartu=True)
+    return (vp.spanduk_nominal_kembar(kembar)
+            + vp.tata_letak(_daftar_bukti(bukti), order_id=item.order_id, rute_verifikasi=RUTE_VERIFIKASI,
+                            nominal=tagihan.total, ringkasan_html=_ringkasan(item, tagihan), anak=anak,
+                            jenis_paket="Paket Belajar %s" % _nama_paket(item.kode_paket), terpilih=bukti_id,
+                            sekarang=sekarang,
+                            form_setujui=_form_setujui(forms["setujui"]) if isian else "",
+                            form_tolak=_form_tolak(forms["tolak"]) if isian else "",
+                            hasil_html=vp.kartu_hasil(_diputuskan(tagihan.status)),
+                            catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
+                            alasan_tolak=alasan_tolak, lanjut=bukti_berikut)
+            + sesi + tabel)

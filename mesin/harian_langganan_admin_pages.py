@@ -67,20 +67,24 @@ def _label_anak(siswa_id, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
 
 
+KEPALA_ANTREAN = ("Anak", "Paket", "Nominal", "Bukti terakhir", "Aksi")
+
+
 def _baris_antrean(item: Mapping, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """Satu baris antrean dengan `data-l` (tabel jadi kartu di HP supaya tautan tidak perlu digeser)."""
     nama = h.PAKET[item["paket"]].nama
     tautan = '<a class="admin-tautan" href="%s?order=%s">Periksa bukti</a>' % (RUTE_VERIFIKASI, e(item["order_id"]))
     sel = (e(_label_anak(item.get("siswa_id"), nama_anak)), e(nama), vp.nominal_sorot(item["nominal"]),
            vp._waktu(item["diunggah"]), tautan)
-    return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
+                                    for label, isi in zip(KEPALA_ANTREAN, sel))
 
 
 def halaman_antrean(antrean, *, hasil: Optional[str] = None,
                     nama_anak: Optional[Mapping[int, str]] = None) -> str:
     """Daftar bukti menunggu, bukti terakhir paling lama dulu."""
     baris = "".join(_baris_antrean(i, nama_anak) for i in antrean)
-    return _banner(hasil) + vp._tabel("Menunggu verifikasi", ("Anak", "Paket", "Nominal", "Bukti terakhir", "Aksi"),
-                                      baris, COPY_ANTREAN_KOSONG)
+    return _banner(hasil) + vp._tabel("Menunggu verifikasi", KEPALA_ANTREAN, baris, COPY_ANTREAN_KOSONG, kartu=True)
 
 
 def _hidden(token: Token) -> str:
@@ -88,9 +92,10 @@ def _hidden(token: Token) -> str:
 
 
 def _form_setujui(token: Token) -> str:
-    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s'
+    """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(token), vp._SANDI))
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(token), vp._SANDI, vp.cek_nominal()))
 
 
 def _form_tolak(token: Token) -> str:
@@ -112,47 +117,84 @@ def _pratinjau(bukti: Mapping) -> str:
                      '<a class="admin-tautan" href="%s&amp;unduh=1">Unduh</a></p>' % (alamat, alamat))
 
 
+KEPALA_TABEL_BUKTI = ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau")
+
+
 def _baris_bukti(bukti: Mapping) -> str:
+    """Satu baris tabel bukti dengan `data-l` (jadi kartu di HP lewat `admin-tabel-kartu`)."""
     ukuran = max(1, -(-bukti["ukuran"] // vp.BYTE_PER_KB))
     keadaan = COPY_KEADAAN_BUKTI[bukti["keadaan"]]
     sel = (bukti["id"], vp._waktu(bukti["diunggah"]), e(vp._LABEL_MIME.get(bukti["mime"], bukti["mime"])),
            "%d KB" % ukuran, e(keadaan), _pratinjau(bukti))
-    return "<tr>%s</tr>" % "".join("<td>%s</td>" % s for s in sel)
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
+                                    for label, isi in zip(KEPALA_TABEL_BUKTI, sel))
+
+
+KEPALA_TABEL_RIWAYAT = ("Keputusan", "Alasan", "Waktu")
 
 
 def _riwayat(keputusan) -> str:
-    baris = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        e(vp._LABEL_KEPUTUSAN.get(k["keputusan"], k["keputusan"])), e(k["alasan"] or "—"), vp._waktu(k["dibuat"]))
+    """Riwayat keputusan sebagai tabel kartu di HP (tanpa tombol atau bukti yang perlu digeser)."""
+    baris = "".join("<tr>%s</tr>" % "".join(
+        '<td data-l="%s">%s</td>' % (e(label), isi) for label, isi in zip(KEPALA_TABEL_RIWAYAT, (
+            e(vp._LABEL_KEPUTUSAN.get(k["keputusan"], k["keputusan"])), e(k["alasan"] or "—"), vp._waktu(k["dibuat"]))))
         for k in keputusan)
-    return vp._tabel("Riwayat keputusan", ("Keputusan", "Alasan", "Waktu"), baris, vp.COPY_TIDAK_ADA_KEPUTUSAN)
+    return vp._tabel("Riwayat keputusan", KEPALA_TABEL_RIWAYAT, baris, vp.COPY_TIDAK_ADA_KEPUTUSAN, kartu=True)
 
 
-def _ringkasan(detail: Mapping, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+def _ringkasan(detail: Mapping) -> str:
+    """Ringkasan order di bawah kepala halaman (nama anak dan nominal besar ada di kepala/kolom keputusan)."""
     status = detail["status"]
     badge = '<span class="admin-badge">%s</span>' % e(COPY_STATUS.get(status, status))
-    baris_anak = '<p>Anak: <strong>%s</strong></p>' % e(_label_anak(detail.get("siswa_id"), nama_anak))
-    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>%s'
-            '<p>Nominal yang harus masuk: <strong>%s</strong></p><p class="admin-meta">%s</p>'
+    return ('<section class="admin-kartu"><h2>%s</h2><p>Paket %s · %s</p>'
             '<p><a class="admin-tautan" href="%s">Kembali ke daftar menunggu verifikasi</a></p></section>'
-            % (e(JUDUL), e(detail["paket"]), badge, baris_anak, vp.nominal_sorot(detail["nominal"]),
-               e(COPY_CATATAN_NOMINAL), RUTE))
+            % (e(JUDUL), e(detail["paket"]), badge, RUTE))
+
+
+def _diputuskan(status: str) -> Optional[bool]:
+    """True = disetujui, False = ditolak, None = belum diputuskan."""
+    if status == h.STATUS_AKTIF:
+        return False
+    if status == h.STATUS_DITOLAK:
+        return True
+    return None
+
+
+def _daftar_bukti(detail: Mapping) -> tuple:
+    """Bukti detail sebagai `vp.BuktiTampil` (id ledger bilangan bulat; bukti terhapus tanpa alamat)."""
+    daftar = []
+    for b in detail["bukti"]:
+        if not isinstance(b.get("id"), int):
+            continue
+        alamat = "" if b["keadaan"] == "dihapus" else "%s?id=%d" % (RUTE_BUKTI, b["id"])
+        daftar.append(vp.BuktiTampil(str(b["id"]), b["diunggah"], b["mime"], b["ukuran"], b["keadaan"], alamat))
+    return tuple(daftar)
 
 
 def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
-                   kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+                   kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None,
+                   sekarang: Optional[float] = None, bukti_id: Optional[str] = None,
+                   bukti_berikut: Optional[Tuple[str, int]] = None) -> str:
     """Isi detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
 
     `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
-    `nama_anak` = peta siswa_id -> nama dari lapisan HTTP (tanpa kontak).
+    `nama_anak` = peta siswa_id -> nama dari lapisan HTTP (tanpa kontak). `sekarang` = epoch untuk umur
+    "menunggu"; `bukti_id` = `?bukti=` yang dipilih; `bukti_berikut` = (jalur, jumlah) item menunggu berikutnya.
     """
     sesi = '<p class="admin-meta">%s</p>' % e(vp.COPY_TANPA_SESI) if baca_saja else ""
     bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
-    keputusan = ""
-    if forms and detail["status"] == h.STATUS_MENUNGGU:
-        keputusan = ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>Keputusan</h2>%s%s</section>'
-                     % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
-    return (vp.spanduk_nominal_kembar(kembar) + _ringkasan(detail, nama_anak) + sesi
-            + vp.bukti_terbaru_map(detail["bukti"], RUTE_BUKTI, "Bukti transfer")
-            + vp._tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
-                        vp.COPY_TIDAK_ADA_BUKTI)
-            + _riwayat(detail["keputusan"]) + keputusan)
+    label = _label_anak(detail.get("siswa_id"), nama_anak)
+    anak = None if label == "-" else label
+    isian = bool(forms and detail["status"] == h.STATUS_MENUNGGU)
+    return (vp.spanduk_nominal_kembar(kembar)
+            + vp.tata_letak(_daftar_bukti(detail), order_id=detail["order_id"], rute_verifikasi=RUTE_VERIFIKASI,
+                            nominal=detail["nominal"], ringkasan_html=_ringkasan(detail), anak=anak,
+                            jenis_paket="Latihan Harian %s" % detail["paket"], terpilih=bukti_id, sekarang=sekarang,
+                            form_setujui=_form_setujui(forms["setujui"]) if isian else "",
+                            form_tolak=_form_tolak(forms["tolak"]) if isian else "",
+                            hasil_html=vp.kartu_hasil(_diputuskan(detail["status"])),
+                            catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
+                            alasan_tolak=vp.tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
+            + sesi
+            + vp._tabel("Bukti transfer", KEPALA_TABEL_BUKTI, bukti, vp.COPY_TIDAK_ADA_BUKTI, kartu=True)
+            + _riwayat(detail["keputusan"]))

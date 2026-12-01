@@ -3,13 +3,22 @@
 Isi: nominal yang harus masuk (49.000 + kode unik, persis), daftar bukti dengan pratinjau lewat rute
 admin-saja (`/admin/pesanan/bukti?id=`), riwayat keputusan, dan dua form (Setujui, Tolak) hanya bila
 status `menunggu_verifikasi` dan sesi berkuki (form Tolak dilipat dalam `<details>`; token tinjauan tetap per aksi). Tidak menampilkan nama berkas tersimpan, nama berkas klien,
-sha256, kontak, atau nama anak. Semua nilai dinamis di-escape; waktu ledger (UTC naif) ditampilkan dalam WIB.
+sha256, atau kontak. Nama anak (`nama (#id)`) tampil di halaman verifikasi sesuai keputusan Pemilik 1 Des 2026
+untuk antrean Harian/Paket Belajar dan tampilan Kotak masuk (F2), dari peta `nama_anak` lapisan HTTP.
+
+Sejak F3 modul ini juga memuat SATU tata letak bersama (:func:`tata_letak`) untuk tiga halaman verifikasi bukti
+(Peta, Latihan Harian, Paket Belajar): jejak "Kotak masuk › Bukti · <anak>", dua kolom di desktop (bukti besar kiri,
+nominal + keputusan kanan) yang menumpuk satu kolom di HP, tab bukti lama lewat `?bukti=<id>`, dan tautan
+"Lanjut ke bukti berikutnya". Hanya render: handler POST, CSRF, sandi per aksi, dan validasinya tidak berubah.
+Semua nilai dinamis di-escape; waktu ledger (UTC naif) ditampilkan dalam WIB.
 """
 from __future__ import annotations
 
-from typing import Mapping, Optional, Tuple
+from dataclasses import dataclass
+from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_labels as L
+import admin_pola
 from admin_komponen import e
 from admin_pesanan_pages import COPY_STATUS, RUTE, KELAS_BADGE
 from pesanan_transfer_pages import rupiah
@@ -95,9 +104,10 @@ _SANDI = ('<label>Sandi admin saat ini<input type="password" name="reauth" requi
 
 
 def _form_setujui(token: Tuple[str, str]) -> str:
-    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s'
+    """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(*token), _SANDI))
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(*token), _SANDI, cek_nominal()))
 
 
 def _form_tolak(token: Tuple[str, str]) -> str:
@@ -127,31 +137,238 @@ def _pratinjau(bukti: Mapping) -> str:
                      '<a class="admin-tautan" href="%s&amp;unduh=1">Unduh</a></p>' % (alamat, alamat))
 
 
+# --- tata letak bersama tiga halaman verifikasi bukti (F3) -------------------------------------
+# Rute Kotak masuk F2 dan detail tagihan F2 (sengaja literal: modul ini murni, tanpa impor pembaca DB).
+RUTE_KOTAK_MASUK = "/admin/pesanan"
+RUTE_TAGIHAN = RUTE + "/tagihan"
+JUDUL_PERIKSA = "Periksa bukti"
+JUDUL_JEJAK = "Kotak masuk"
+COPY_JEJAK_BUKTI = "Bukti"
+COPY_BUKTI_N = "Bukti %d"
+COPY_BUKTI_BARU = "baru"
+COPY_BUKTI_DITOLAK = "ditolak"
+COPY_NOMINAL_JUDUL = "Nominal yang harus masuk"
+COPY_JUDUL_KEPUTUSAN = "Keputusan"
+COPY_CEK_NOMINAL = "Nominal di mutasi rekening sama persis, sampai 3 digit terakhir"
+COPY_BUKA_PENUH = "Buka ukuran penuh"
+COPY_UNDUH = "Unduh"
+COPY_DETAIL_TAGIHAN = "Detail tagihan"
+COPY_LEWAT = "lewat 24 jam"
+COPY_LANJUT_BUKTI = "Lanjut ke bukti berikutnya (%d) ›"
+COPY_TIDAK_ADA_LANJUT = "Tidak ada bukti lain yang menunggu."
+COPY_HASIL_SETUJU = "Disetujui. Keputusan sudah dicatat dan tidak dapat dibatalkan."
+COPY_HASIL_TOLAK = "Ditolak. Orang tua melihat alasannya dan dapat mengunggah ulang."
+COPY_CATATAN_LAMA = "Ditolak %s: %s. Hanya untuk dibandingkan."
+COPY_CATATAN_LAMA_TANPA_WAKTU = "Ditolak: %s. Hanya untuk dibandingkan."
+COPY_CATATAN_LAMA_TANPA_ALASAN = "Bukti lama yang sudah diputuskan. Hanya untuk dibandingkan."
+COPY_TANPA_BUKTI_BARU = "Belum ada bukti transfer yang bisa diperiksa."
+
+
+@dataclass(frozen=True)
+class BuktiTampil:
+    """Satu bukti di kolom kiri halaman verifikasi (tanpa berkas, sha256, atau nama berkas).
+
+    `id` = id ledger sebagai teks (dipakai tautan `?bukti=`), `waktu` = waktu unggah UTC naif,
+    `alamat` = rute pratinjau yang SUDAH divalidasi pemanggil (kosong = tidak bisa dibuka).
+    """
+
+    id: str
+    waktu: str
+    mime: str
+    ukuran: int = 0
+    keadaan: str = "menunggu"
+    alamat: str = ""
+
+
+def label_berkas(mime: str) -> str:
+    """Jenis berkas versi UI ("JPEG"/"PNG"/"PDF"); mime asing tampil apa adanya."""
+    return _LABEL_MIME.get(mime, mime or "Berkas")
+
+
+def label_anak(nama: Optional[str], siswa_id) -> Optional[str]:
+    """`nama (#id)` seperti daftar admin lain; tanpa nama = `Anak #id`; tanpa id = nama apa adanya/None."""
+    if isinstance(siswa_id, int) and not isinstance(siswa_id, bool):
+        return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
+    return nama or None
+
+
+def umur_bukti(diunggah: Optional[str], sekarang: Optional[float]) -> Tuple[str, bool]:
+    """(teks umur, lewat 24 jam) sejak bukti terakhir diunggah; tanpa waktu/epoch = ("—", False)."""
+    if not diunggah or sekarang is None:
+        return "—", False
+    waktu = L.waktu(str(diunggah) + "Z")
+    if waktu is None:
+        return "—", False
+    jam = max(0, int((sekarang - waktu.timestamp()) // 3600))
+    if jam >= 24:
+        return "%d hari" % (jam // 24), True
+    if jam >= 1:
+        return "%d jam" % jam, False
+    return "baru saja", False
+
+
+def tolak_terakhir(keputusan) -> Optional[Mapping]:
+    """Keputusan tolak terakhir (dict `alasan`,`dibuat`) atau None; toleran pada data tanpa kunci itu."""
+    hasil = None
+    for k in keputusan or ():
+        if k.get("keputusan") == "tolak":
+            hasil = k
+    return hasil
+
+
+def cek_nominal() -> str:
+    """Centang wajib di dalam form Setujui (validasi native browser; server tidak berubah).
+
+    Tidak punya `name`, jadi tidak menambah field kiriman: form lama tetap diterima server apa adanya.
+    """
+    return ('<label class="admin-cek-nominal"><input type="checkbox" required> %s</label>'
+            % e(COPY_CEK_NOMINAL))
+
+
+def kartu_hasil(ditolak: Optional[bool]) -> str:
+    """Hasil keputusan sebagai pengganti form setelah diputuskan; None = belum diputuskan (tanpa kartu)."""
+    if ditolak is None:
+        return ""
+    nada = "bahaya" if ditolak else "baik"
+    teks = COPY_HASIL_TOLAK if ditolak else COPY_HASIL_SETUJU
+    return '<p class="admin-hasil-bukti admin-hasil-%s" role="status">%s</p>' % (nada, e(teks))
+
+
+def _isi_bukti(bukti: Optional[BuktiTampil], alt: str = "Bukti transfer") -> str:
+    """Gambar bukti (atau catatan PDF/terhapus/tidak tersedia) untuk kolom bukti."""
+    if bukti is None:
+        return '<p class="admin-meta">%s</p>' % e(COPY_TANPA_BUKTI_BARU)
+    if bukti.keadaan == "dihapus":
+        return '<p class="admin-meta">%s</p>' % e(COPY_BUKTI_DIHAPUS)
+    if not bukti.alamat:
+        return '<p class="admin-meta">%s</p>' % e(COPY_BUKTI_TIDAK_TERSEDIA)
+    if bukti.mime.startswith("image/"):
+        return ('<a href="%s" target="_blank" rel="noopener noreferrer"><img src="%s" alt="%s" '
+                'class="admin-bukti-utama-gambar"></a>' % (bukti.alamat, bukti.alamat, e(alt)))
+    return "<p>%s</p>" % e(COPY_BUKTI_PDF)
+
+
+def _baris_aksi(bukti: Optional[BuktiTampil]) -> str:
+    if bukti is None or bukti.keadaan == "dihapus" or not bukti.alamat:
+        return ""
+    return ('<div class="admin-aksi-baca">'
+            '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
+            '<a class="admin-tautan" href="%s&amp;unduh=1">%s</a>'
+            '<span class="admin-meta">%s · diunggah %s</span></div>'
+            % (bukti.alamat, e(COPY_BUKA_PENUH), bukti.alamat, e(COPY_UNDUH),
+               e(label_berkas(bukti.mime)), _waktu(bukti.waktu)))
+
+
+def _tab_bukti(daftar: Sequence[BuktiTampil], dipilih: Optional[BuktiTampil], order_id: str,
+               rute_verifikasi: str, ada_tolak: bool) -> str:
+    """Tautan tab GET `?bukti=<id>` bila ada lebih dari satu bukti; terbaru di kiri.
+
+    Bukti lama disebut "ditolak" bila ada keputusan tolak atau bukti itu sudah diputuskan (bukti baru hanya
+    diunggah setelah penolakan); selain itu "baru".
+    """
+    if len(daftar) < 2:
+        return ""
+    jumlah = len(daftar)
+    tautan = []
+    for nomor, b in reversed(list(enumerate(daftar, 1))):
+        lama = nomor < jumlah
+        ditolak = lama and (ada_tolak or b.keadaan == "diputuskan")
+        status = COPY_BUKTI_DITOLAK if ditolak else COPY_BUKTI_BARU
+        alamat = "%s?order=%s&amp;bukti=%s" % (rute_verifikasi, e(order_id), e(b.id))
+        tautan.append('<a class="admin-tab"%s href="%s">%s · %s</a>'
+                      % (' aria-current="true"' if b is dipilih else "", alamat,
+                         e(COPY_BUKTI_N % nomor), e(status)))
+    return '<nav class="admin-tab-bukti" aria-label="Pilih bukti">%s</nav>' % "".join(tautan)
+
+
+def _catatan_lama(lihat_lama: bool, alasan_tolak: Optional[Mapping]) -> str:
+    """Catatan pembanding di atas bukti lama; kosong bila yang dilihat bukti terbaru."""
+    if not lihat_lama:
+        return ""
+    alasan = (alasan_tolak or {}).get("alasan")
+    if not alasan:
+        return '<p class="admin-catatan-tolak">%s</p>' % e(COPY_CATATAN_LAMA_TANPA_ALASAN)
+    if (alasan_tolak or {}).get("dibuat"):
+        teks = COPY_CATATAN_LAMA % (_waktu(alasan_tolak["dibuat"]), e(alasan))
+    else:
+        teks = COPY_CATATAN_LAMA_TANPA_WAKTU % e(alasan)
+    return '<p class="admin-catatan-tolak" role="status">%s</p>' % teks
+
+
+def _tautan_lanjut(lanjut: Optional[Tuple[str, int]]) -> str:
+    if not lanjut:
+        return '<p class="admin-meta">%s</p>' % e(COPY_TIDAK_ADA_LANJUT)
+    jalur, jumlah = lanjut
+    return '<p><a class="admin-tautan" href="%s">%s</a></p>' % (e(jalur), COPY_LANJUT_BUKTI % max(1, int(jumlah)))
+
+
+def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: str,
+               nominal: Optional[int], ringkasan_html: str = "", anak: Optional[str] = None,
+               jenis_paket: str = "", terpilih=None, sekarang: Optional[float] = None,
+               form_setujui: str = "", form_tolak: str = "", hasil_html: str = "",
+               catatan_nominal_html: str = "", alasan_tolak: Optional[Mapping] = None,
+               lanjut: Optional[Tuple[str, int]] = None) -> str:
+    """Tata letak bersama halaman verifikasi bukti (Peta, Latihan Harian, Paket Belajar).
+
+    Urutan: jejak "Kotak masuk › Bukti · <anak>", kepala "Periksa bukti · <anak>" + "<jenis> <paket> · menunggu
+    <umur>" (+ chip "lewat 24 jam"), ringkasan pemanggil, lalu dua kolom: bukti besar kiri (tab bukti lama, catatan
+    penolakan pembanding) dan nominal + form keputusan kanan (sticky lewat CSS, tanpa JS). Bukti lama yang ditolak
+    menyembunyikan form keputusan: keputusan hanya atas bukti terbaru yang dilihat admin (penegakan tetap di server).
+    `form_setujui`/`form_tolak`/`hasil_html`/`catatan_nominal_html` sudah HTML aman dari pemanggil.
+    """
+    daftar = [b for b in bukti if b.keadaan != "dihapus" and b.alamat]
+    terbaru = daftar[-1] if daftar else None
+    dipilih = None
+    if terpilih not in (None, ""):
+        dipilih = next((b for b in daftar if str(b.id) == str(terpilih)), None)
+    if dipilih is None:
+        dipilih = terbaru
+    lihat_lama = terbaru is not None and dipilih is not None and dipilih is not terbaru
+    terakhir = terbaru.waktu if terbaru is not None else None
+    umur, telat = umur_bukti(terakhir, sekarang)
+    anak_label = " · %s" % e(anak) if anak else ""
+    jejak = ('<nav class="admin-remah" aria-label="Jejak halaman"><a class="admin-tautan" href="%s">%s</a>'
+             ' <span aria-hidden="true">›</span> <span>%s%s</span></nav>'
+             % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK), e(COPY_JEJAK_BUKTI), anak_label))
+    bagian = [p for p in (jenis_paket, ("menunggu %s" % umur) if terakhir else "") if p]
+    chip = admin_pola.chip(COPY_LEWAT, "bahaya") if telat else ""
+    kepala = ('<div class="admin-kepala-bukti"><h2>%s%s</h2><p class="admin-meta">%s%s</p></div>'
+              % (e(JUDUL_PERIKSA), anak_label, e(" · ".join(bagian)) if bagian else "",
+                 (" " + chip) if chip else ""))
+    kiri = ('<section class="%s" aria-label="Bukti transfer">%s%s%s%s</section>'
+            % ("admin-kartu admin-bukti-utama" if dipilih else "admin-kartu admin-bukti-kosong",
+               _tab_bukti(daftar, dipilih, order_id, rute_verifikasi, alasan_tolak is not None),
+               _catatan_lama(lihat_lama, alasan_tolak), _isi_bukti(dipilih), _baris_aksi(dipilih)))
+    isian = "" if lihat_lama else (form_setujui + form_tolak)
+    kanan = ('<section class="admin-kartu admin-keputusan-bukti" aria-label="Keputusan">'
+             '<h2>%s</h2><p class="admin-meta">%s</p><p class="admin-nominal-besar">%s</p>%s%s%s%s'
+             '<p><a class="admin-tautan" href="%s?kode=%s">%s</a></p></section>'
+             % (e(COPY_JUDUL_KEPUTUSAN), e(COPY_NOMINAL_JUDUL), nominal_sorot(nominal) if nominal else "&mdash;",
+                catatan_nominal_html, hasil_html, isian, _tautan_lanjut(lanjut),
+                RUTE_TAGIHAN, e(order_id), e(COPY_DETAIL_TAGIHAN)))
+    return jejak + kepala + (ringkasan_html or "") + '<div class="admin-verif">%s%s</div>' % (kiri, kanan)
+
+
 COPY_BUKTI_TERBARU = "Bukti terbaru"
 COPY_BUKTI_TERBARU_CATATAN = "Cocokkan bukti ini dengan nominal di atas sebelum memutuskan. Semua bukti ada di tabel di bawah."
 COPY_BUKTI_PDF = "Bukti berupa PDF. Buka untuk melihat isinya sebelum memutuskan."
 
 
 def kartu_bukti_terbaru(alamat: Optional[str], mime: str, waktu_html: str, alt: str) -> str:
-    """Bukti terbaru tampil besar SEBELUM tabel bukti.
+    """Kartu bukti besar (kontrak 4b93c07e) SEBELUM tabel bukti.
 
     Di lebar HP kolom Pratinjau ada di bagian tabel yang harus digeser; kartu ini memastikan bukti terlihat sebelum
-    tombol Setujui. `alamat` = rute bukti yang sudah divalidasi pemanggil (None = tidak ada bukti yang bisa dibuka);
-    `waktu_html` sudah di-escape (hasil `_waktu`). Rute dan otorisasi berkas tidak berubah.
+    tombol Setujui. Sejak F3 halaman verifikasi memakai `tata_letak` (kolom bukti + tab), jadi helper ini hanya
+    dipakai pemanggil lama; potongan markupnya sama (`_isi_bukti`/`_baris_aksi`). `alamat` = rute bukti yang sudah
+    divalidasi pemanggil (None = tidak ada bukti yang bisa dibuka); `waktu_html` sudah di-escape (hasil `_waktu`).
     """
     if not alamat:
         return ""
-    if mime.startswith("image/"):
-        isi = ('<a href="%s" target="_blank" rel="noopener noreferrer"><img src="%s" alt="%s" '
-               'class="admin-bukti-utama-gambar"></a>' % (alamat, alamat, e(alt)))
-    else:
-        isi = "<p>%s</p>" % e(COPY_BUKTI_PDF)
+    bukti = BuktiTampil("", "", mime, 0, "menunggu", alamat)
     return ('<section class="admin-kartu admin-bukti-utama" aria-label="%s"><h2>%s</h2>'
-            '<p class="admin-meta">Diunggah %s</p>%s'
-            '<p><a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">Buka</a> '
-            '<a class="admin-tautan" href="%s&amp;unduh=1">Unduh</a></p><p class="admin-meta">%s</p></section>'
-            % (e(COPY_BUKTI_TERBARU), e(COPY_BUKTI_TERBARU), waktu_html, isi, alamat, alamat,
-               e(COPY_BUKTI_TERBARU_CATATAN)))
+            '<p class="admin-meta">Diunggah %s</p>%s%s<p class="admin-meta">%s</p></section>'
+            % (e(COPY_BUKTI_TERBARU), e(COPY_BUKTI_TERBARU), waktu_html, _isi_bukti(bukti, alt),
+               _baris_aksi(bukti), e(COPY_BUKTI_TERBARU_CATATAN)))
 
 
 def bukti_terbaru_map(daftar, rute: str, alt: str) -> str:
@@ -163,20 +380,27 @@ def bukti_terbaru_map(daftar, rute: str, alt: str) -> str:
     return kartu_bukti_terbaru("%s?id=%d" % (rute, b["id"]), b["mime"], _waktu(b["diunggah"]), "%s nomor %d" % (alt, b["id"]))
 
 
+KEPALA_TABEL_BUKTI = ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau")
+
+
 def _baris_bukti(bukti: Mapping) -> str:
+    """Satu baris tabel bukti; `data-l` membuatnya jadi kartu di HP (`admin-tabel-kartu`)."""
     ukuran = max(1, -(-bukti["ukuran"] // BYTE_PER_KB))
-    return "<tr>%s</tr>" % "".join("<td>%s</td>" % sel for sel in (
-        bukti["id"], _waktu(bukti["diunggah"]), e(_LABEL_MIME.get(bukti["mime"], bukti["mime"])),
-        "%d KB" % ukuran, e(_LABEL_KEADAAN[bukti["keadaan"]]), _pratinjau(bukti)))
+    sel = (bukti["id"], _waktu(bukti["diunggah"]), e(_LABEL_MIME.get(bukti["mime"], bukti["mime"])),
+           "%d KB" % ukuran, e(_LABEL_KEADAAN[bukti["keadaan"]]), _pratinjau(bukti))
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
+                                    for label, isi in zip(KEPALA_TABEL_BUKTI, sel))
 
 
-def _tabel(judul: str, kepala: Tuple[str, ...], baris: str, kosong: str) -> str:
+def _tabel(judul: str, kepala: Tuple[str, ...], baris: str, kosong: str, *, kartu: bool = False) -> str:
     th = "".join('<th scope="col">%s</th>' % k for k in kepala)
     isi = baris or '<tr><td colspan="%d" class="admin-kosong">%s</td></tr>' % (len(kepala), e(kosong))
+    kelas = "admin-tabel admin-tabel-kartu" if kartu else "admin-tabel"
     return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>%s</h2></div>'
             '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
-            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s"><table class="admin-tabel">'
-            '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></section>' % (e(judul), e(judul), th, isi))
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s"><table class="%s">'
+            '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></section>'
+            % (e(judul), e(judul), kelas, th, isi))
 
 
 def _riwayat(keputusan) -> str:
@@ -187,22 +411,42 @@ def _riwayat(keputusan) -> str:
 
 
 def _ringkasan(detail: Mapping) -> str:
+    """Ringkasan order di bawah kepala halaman (nominal besar ada di kolom keputusan)."""
     status = detail["status"]
     badge = '<span class="admin-badge%s">%s</span>' % (KELAS_BADGE.get(status, ""), e(COPY_STATUS.get(status, status)))
-    nominal = nominal_sorot(detail["nominal"]) if detail["nominal"] else "—"
     return ('<section class="admin-kartu"><h2>%s</h2>'
             '<p>Order %s · Akun <code class="admin-id">%s</code> · %s</p>'
-            '<p>Nominal yang harus masuk: <strong>%s</strong></p><p class="admin-meta">%s</p>'
             '<p><a class="admin-tautan" href="%s?status=menunggu">Kembali ke daftar menunggu verifikasi</a></p>'
-            '</section>' % (e(JUDUL), L.referensi(detail["order_id"]), e(detail["akun"]), badge, nominal,
-                            e(COPY_CATATAN_NOMINAL), RUTE))
+            '</section>' % (e(JUDUL), L.referensi(detail["order_id"]), e(detail["akun"]), badge, RUTE))
 
 
 def _form_keputusan(detail: Mapping, forms: Optional[Mapping]) -> str:
+    """Dua form keputusan (tanpa bingkai kartu; kolom keputusan yang membungkusnya)."""
     if detail["status"] != STATUS_MENUNGGU or not forms:
         return ""
-    return ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>Keputusan</h2>%s%s</section>'
-            % (_form_setujui(forms["setujui"]), _form_tolak(forms["tolak"])))
+    return _form_setujui(forms["setujui"]) + _form_tolak(forms["tolak"])
+
+
+def _diputuskan(status: str) -> Optional[bool]:
+    """True = disetujui, False = ditolak, None = belum diputuskan (status lain tanpa keputusan)."""
+    if status == STATUS_MENUNGGU:
+        return None
+    if status == "ditolak":
+        return True
+    if status in ("sudah_dibayar", "perlu_diperiksa", "direfund"):
+        return False
+    return None
+
+
+def daftar_bukti(detail: Mapping) -> Tuple[BuktiTampil, ...]:
+    """Bukti detail peta sebagai `BuktiTampil` (id ledger bilangan bulat; bukti terhapus tanpa alamat)."""
+    daftar = []
+    for b in detail["bukti"]:
+        if not isinstance(b.get("id"), int):
+            continue
+        alamat = "" if b["keadaan"] == "dihapus" else "%s?id=%d" % (RUTE_BUKTI, b["id"])
+        daftar.append(BuktiTampil(str(b["id"]), b["diunggah"], b["mime"], b["ukuran"], b["keadaan"], alamat))
+    return tuple(daftar)
 
 
 def _banner_lanjut(lanjut: Optional[str]) -> str:
@@ -212,19 +456,33 @@ def _banner_lanjut(lanjut: Optional[str]) -> str:
 
 
 def halaman(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
-            lanjut: Optional[str] = None, kembar: bool = False) -> str:
+            lanjut: Optional[str] = None, kembar: bool = False, sekarang: Optional[float] = None,
+            nama_anak: Optional[Mapping[int, str]] = None, bukti_id: Optional[str] = None,
+            bukti_berikut: Optional[Tuple[str, int]] = None) -> str:
     """Isi section detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
 
     `lanjut` = kode hasil keputusan sebelumnya (tampil sebagai banner "transfer berikutnya") atau None.
     `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk peringatan).
+    `sekarang` = epoch untuk umur "menunggu"; `nama_anak` = peta siswa_id -> nama (tanpa kontak);
+    `bukti_id` = `?bukti=` yang dipilih (None = bukti terbaru); `bukti_berikut` = (jalur, jumlah) item menunggu
+    terlama berikutnya lintas jenis (sumber Kotak masuk F2).
     """
     sesi = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if baca_saja else ""
     bukti = "".join(_baris_bukti(b) for b in detail["bukti"])
-    return (spanduk_nominal_kembar(kembar) + _banner_lanjut(lanjut) + _ringkasan(detail) + sesi
-            + bukti_terbaru_map(detail["bukti"], RUTE_BUKTI, "Bukti transfer")
-            + _tabel("Bukti transfer", ("No.", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Pratinjau"), bukti,
-                     COPY_TIDAK_ADA_BUKTI)
-            + _riwayat(detail["keputusan"]) + _form_keputusan(detail, forms))
+    anak = label_anak((nama_anak or {}).get(detail.get("siswa_id")), detail.get("siswa_id"))
+    isian = bool(forms and detail["status"] == STATUS_MENUNGGU)
+    return (spanduk_nominal_kembar(kembar) + _banner_lanjut(lanjut)
+            + tata_letak(daftar_bukti(detail), order_id=detail["order_id"], rute_verifikasi=RUTE_VERIFIKASI,
+                         nominal=detail["nominal"], ringkasan_html=_ringkasan(detail), anak=anak,
+                         jenis_paket="Peta Kemampuan", terpilih=bukti_id, sekarang=sekarang,
+                         form_setujui=_form_setujui(forms["setujui"]) if isian else "",
+                         form_tolak=_form_tolak(forms["tolak"]) if isian else "",
+                         hasil_html=kartu_hasil(_diputuskan(detail["status"])),
+                         catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
+                         alasan_tolak=tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
+            + sesi
+            + _tabel("Bukti transfer", KEPALA_TABEL_BUKTI, bukti, COPY_TIDAK_ADA_BUKTI, kartu=True)
+            + _riwayat(detail["keputusan"]))
 
 
 def halaman_bukti_tidak_tersedia() -> str:
