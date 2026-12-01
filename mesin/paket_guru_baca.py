@@ -25,6 +25,22 @@ _SQL_PENEMPATAN = """SELECT COALESCE(k.guru_id, p.guru_id) AS guru_id, p.kelompo
 _KOSONG = {"guru": None, "kelompok": None, "anggota": 0}
 
 
+def ringkas_penempatan(kon, order_id) -> dict:
+    """Sama seperti `ringkas_order`, tetapi memakai koneksi jadwal `kon` yang sudah dibuka pemanggil (tanpa buka baru)."""
+    hasil = dict(_KOSONG)
+    if not order_id:
+        return hasil
+    baris = kon.execute(_SQL_PENEMPATAN, (order_id,)).fetchone()
+    if baris is None:
+        return hasil
+    hasil["guru"] = kelas_alur_baca.nama_guru(baris["guru_id"])
+    nama = (baris["kelompok_nama"] or "").strip()
+    if baris["kelompok_id"] is not None and nama:
+        hasil["kelompok"] = nama
+        hasil["anggota"] = int(baris["anggota"] or 0)
+    return hasil
+
+
 def ringkas_order(order_id) -> dict:
     """`{"guru": nama atau None, "kelompok": nama Mini atau None, "anggota": jumlah angka}` untuk satu order.
 
@@ -35,14 +51,7 @@ def ringkas_order(order_id) -> dict:
         return hasil
     try:
         with jadwal_store.buka(admin_store.BAWAAN) as kon:
-            baris = kon.execute(_SQL_PENEMPATAN, (order_id,)).fetchone()
-        if baris is None:
-            return hasil
-        hasil["guru"] = kelas_alur_baca.nama_guru(baris["guru_id"])
-        nama = (baris["kelompok_nama"] or "").strip()
-        if baris["kelompok_id"] is not None and nama:
-            hasil["kelompok"] = nama
-            hasil["anggota"] = int(baris["anggota"] or 0)
+            return ringkas_penempatan(kon, order_id)
     except GALAT_BACA as galat:
         _log.warning("guru/kelompok paket tidak terbaca: %s", type(galat).__name__)
     return hasil

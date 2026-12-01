@@ -139,10 +139,12 @@ def test_jadwal_rutin_diambil_dari_hari_dan_jam_wib_pertemuan(kon):
     assert les.jadwal_rutin == harapan
 
 
-def test_mini_membawa_nama_kelompok_sah(kon):
+def test_mini_membawa_nama_kelompok_dan_jumlah_anggota(kon, monkeypatch):
+    monkeypatch.setattr(kelas_alur_baca, "nama_guru", lambda guru_id: "Bu Guru" if guru_id else None)
     _mini(kon)
     les = baca_modul.baca_les(kon, AKUN_A, 1, KINI)
     assert les.paket_kode == "mini" and les.kelompok == NAMA_KELOMPOK
+    assert les.guru == "Bu Guru" and les.anggota_kelompok == 1
     assert NAMA_ANAK_LAIN not in repr(les)
 
 
@@ -241,6 +243,13 @@ def test_les_berikutnya_menandai_sesi_yang_sedang_berlangsung():
 def test_paket_menampilkan_lunas_progres_dan_jadwal_rutin():
     html = kartu.kartu_paket(_les_mini(), pilihan_lain=False)
     assert "Lunas" in html and "3 dari 8 sesi selesai" in html and "Selasa &amp; Kamis, 16.00" in html
+
+
+def test_paket_mini_menampilkan_guru_sisa_sesi_dan_jumlah_anak():
+    html = kartu.kartu_paket(_les_mini(guru="Bu Guru", anggota_kelompok=4), pilihan_lain=False)
+    assert "Guru: Bu Guru" in html
+    assert "3 dari 8 sesi selesai · Sisa 5 sesi" in html
+    assert f"Kelompok {NAMA_KELOMPOK} · 4 anak" in html
 
 
 def test_mini_menampilkan_kelompok_dan_private_tidak():

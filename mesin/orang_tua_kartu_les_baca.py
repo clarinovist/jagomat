@@ -23,6 +23,7 @@ import jadwal_dasar as jd
 import jadwal_store
 import kelas_dasar as dasar
 import paket_belajar_katalog as katalog
+import paket_guru_baca
 import pesanan_transfer_pages
 
 _log = logging.getLogger(__name__)
@@ -47,6 +48,8 @@ class Les:
     kelompok: Optional[str]  # nama kelompok Mini bila sah; None untuk Private
     berikutnya: Optional[dict]  # {"ke", "mulai", "menit", "berlangsung"} dari `jadwal_anak_baca`
     terlewat: tuple = ()  # pertemuan Mini terlewat (`sesi_terlewat`); () bila tidak ada atau tak terbaca
+    guru: Optional[str] = None  # nama guru penempatan (Mini dari kelompok, Private dari penempatan); None = tak terbaca
+    anggota_kelompok: int = 0  # jumlah anak di kelompok Mini (angka saja); 0 untuk Private/tak terbaca
 
     @property
     def selesai(self) -> bool:
@@ -131,10 +134,12 @@ def baca_les(kon, akun_id: str, siswa_id: int, kini: str) -> Optional[Les]:
     paket = katalog.ambil(_paket_order(kon, order_id))
     kelompok_id = _kelompok_order(kon, order_id)
     pertemuan = _pertemuan(kon, order_id, kelompok_id)
+    ringkas = paket_guru_baca.ringkas_penempatan(kon, order_id)
     return Les(paket_kode=paket.kode, paket_nama=paket.nama, mode=paket.mode,
                sesi_selesai=_sesi_selesai(pertemuan, waktu), total=paket.pertemuan,
                jadwal_rutin=_jadwal_rutin(pertemuan), kelompok=_nama_kelompok(kon, kelompok_id),
-               berikutnya=_berikutnya(kon, akun_id, siswa_id, waktu))
+               berikutnya=_berikutnya(kon, akun_id, siswa_id, waktu),
+               guru=ringkas["guru"], anggota_kelompok=ringkas["anggota"])
 
 
 def baca(akun_id: str, siswa_id: int, kini: str, *, path=None) -> Optional[Les]:

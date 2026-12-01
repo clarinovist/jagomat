@@ -31,7 +31,7 @@ TANGGAL_MINI = "2026-11-21"                 # 09.00 WIB = 02.00 UTC
 KEDALUWARSA_KINI = "2026-11-25T00:00:00"    # jauh sesudah kedaluwarsa tagihan yang dibuat pada KINI
 BARU_SEKARANG = "2026-11-20T10:00:00"
 BARU_PUTUS = "2026-11-20T10:30:00"
-KUNCI_HASIL = {"guru_id", "ke", "mulai", "menit", "berlangsung"}
+KUNCI_HASIL = {"guru_id", "ke", "mulai", "menit", "berlangsung", "kelompok", "anggota"}
 
 
 @pytest.fixture()
@@ -120,7 +120,7 @@ def test_mini_sebelum_sesi_pertama_memilih_pertemuan_pertama(kon):
     _mini(kon, order.order_id, kid)
     pertama = _pertemuan(kon, kelompok_id=kid)[0]
     assert _baca(kon) == {"guru_id": GURU, "ke": 1, "mulai": pertama["mulai"], "menit": pertama["menit"],
-                          "berlangsung": False}
+                          "berlangsung": False, "kelompok": "Mini A", "anggota": 1}
 
 
 def test_sedang_berlangsung_ditandai_dan_tetap_sesi_berikutnya(kon):
@@ -175,6 +175,7 @@ def test_private_memakai_sesi_order_dan_guru_penempatan(kon):
     hasil = _baca(kon)
     assert set(hasil) == KUNCI_HASIL
     assert hasil["guru_id"] == GURU_B and hasil["ke"] == 1 and hasil["mulai"] == pertama["mulai"]
+    assert hasil["kelompok"] is None and hasil["anggota"] == 0
 
 
 def test_mini_mengambil_guru_dari_kelompok(kon):

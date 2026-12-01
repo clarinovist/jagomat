@@ -48,4 +48,12 @@ def test_kartu_les_berikutnya_pertemuan_dari_delapan_tanpa_tautan():
     isi = jadwal_kartu.kartu_les_html(sesi, "Mutia & <b>")
     assert "Les berikutnya" in isi and "Kamis, 3 Des pukul 16.00" in isi
     assert "Pertemuan 4 dari 8 · bersama Kak Mutia &amp; &lt;b&gt;" in isi
-    assert "href" not in isi and "akun_" not in isi
+    assert "href" not in isi and "akun_" not in isi and "Kelompok" not in isi
+
+
+def test_kartu_les_mini_menampilkan_kelompok_dan_jumlah_teman():
+    sesi = {"guru_id": "akun_" + "a" * 32, "ke": 4, "mulai": MULAI, "menit": 60, "berlangsung": False,
+            "kelompok": "Kelompok Bilangan <A>", "anggota": 4}
+    isi = jadwal_kartu.kartu_les_html(sesi, "Mutia")
+    assert "Kelompok Bilangan &lt;A&gt; · 4 teman" in isi and "<A>" not in isi
+    assert "akun_" not in isi

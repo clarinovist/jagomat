@@ -46,11 +46,24 @@ def nama_guru(guru_id: str) -> Optional[str]:
     return _nama_guru(guru_id)
 
 
+def _baris_kelompok(sesi: dict) -> str:
+    """Baris "Kelompok X · N teman" untuk Mini; "" untuk Private/tanpa nama. Hanya nama kelompok dan angka teman."""
+    nama = (sesi.get("kelompok") or "").strip()
+    if not nama:
+        return ""
+    anggota = int(sesi.get("anggota") or 0)
+    ekor = f" · {anggota} teman" if anggota > 0 else ""
+    return f"<p>Kelompok {html.escape(nama)}{ekor}</p>"
+
+
 def kartu_html(sesi: dict, nama_guru: Optional[str]) -> str:
     """Kartu satu sesi: waktu WIB, durasi, baris guru bila ada, dan penanda berlangsung. Semua teks di-escape."""
     baris = [f"<p>{html.escape(waktu_wib(sesi['mulai']))}</p>", f"<p>Durasi: {sesi['menit']} menit</p>"]
     if nama_guru is not None:
         baris.append(f"<p>Guru: {html.escape(nama_guru)}</p>")
+    kelompok = _baris_kelompok(sesi)
+    if kelompok:
+        baris.append(kelompok)
     if sesi["berlangsung"]:
         baris.append(f"<p><b>{TEKS_BERLANGSUNG}</b></p>")
     return (f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
@@ -94,8 +107,11 @@ def kartu_les_html(sesi: dict, nama_guru: Optional[str], *, masuk=None, ada_taut
     waktu = teks.hari_jam_wib(sesi["mulai"])
     baris = [f'<p class="la-judul">{html.escape(waktu)}</p>',
              f'<p>Pertemuan {int(sesi["ke"])} dari {pertemuan.PERTEMUAN_KE_MAKS} · bersama '
-             f'{html.escape(teks.sapaan_guru(nama_guru))}</p>',
-             f'<p class="la-redup">Durasi {int(sesi["menit"])} menit</p>']
+             f'{html.escape(teks.sapaan_guru(nama_guru))}</p>']
+    kelompok = _baris_kelompok(sesi)
+    if kelompok:
+        baris.append(kelompok)
+    baris.append(f'<p class="la-redup">Durasi {int(sesi["menit"])} menit</p>')
     if sesi["berlangsung"]:
         baris.append(f"<p><b>{TEKS_BERLANGSUNG}</b></p>")
     baris.append(_tombol_masuk(masuk, ada_tautan))

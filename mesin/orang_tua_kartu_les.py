@@ -152,12 +152,16 @@ def kartu_paket(les: baca.Les, *, pilihan_lain: bool, nama_anak: str = "", wa_pi
                 wa_ganti_guru: str = "") -> str:
     isi = [f'<div class="ortu-kepala-k-st"><h2>Paket {_e(les.paket_nama)}</h2>{C.lencana(COPY_LUNAS, "hijau")}</div>',
            _titik_sesi(les.sesi_selesai, les.total)]
-    baris = [f"<p>{_e(les.sesi_selesai)} dari {_e(les.total)} sesi selesai</p>"]
+    sisa = max(0, int(les.total) - int(les.sesi_selesai))
+    baris = [f"<p>{_e(les.sesi_selesai)} dari {_e(les.total)} sesi selesai · Sisa {sisa} sesi</p>"]
     if les.jadwal_rutin:
         baris.append(f"<p>{_e(les.jadwal_rutin)}</p>")
     isi.append(f'<div class="ortu-baris-st">{"".join(baris)}</div>')
+    if les.guru:
+        isi.append(f"<p>Guru: {_e(les.guru)}</p>")
     if les.kelompok:
-        isi.append(f"<p>Kelompok {_e(les.kelompok)}</p>")
+        anak = f" · {int(les.anggota_kelompok)} anak" if les.anggota_kelompok > 0 else ""
+        isi.append(f"<p>Kelompok {_e(les.kelompok)}{anak}</p>")
     isi.append(_terlewat(les.terlewat, nama_anak))
     isi.append(_tautan_pindah(wa_pindah, les.paket_kode))
     isi.append(_tautan_ganti_guru(wa_ganti_guru))

@@ -13,6 +13,7 @@ from typing import Optional
 import jadwal_dasar as jd
 import kelas_dasar as dasar
 import kelas_status as ks
+import paket_guru_baca
 import pesanan_dasar as d
 
 
@@ -85,7 +86,7 @@ def order_penempatan_murid(kon, akun_id, siswa_id, kini) -> Optional[str]:
 
 
 def sesi_berikutnya_murid(kon, akun_id, siswa_id, kini) -> Optional[dict]:
-    """`{"guru_id", "ke", "mulai", "menit", "berlangsung"}` untuk sesi berikutnya anak ini, atau None.
+    """`{"guru_id", "ke", "mulai", "menit", "berlangsung", "kelompok", "anggota"}` untuk sesi berikutnya anak ini, atau None.
 
     `akun_id` dan `siswa_id` harus dari sesi murid; order akun/anak lain tidak pernah terbaca. `berlangsung`
     True bila pertemuan sudah mulai (mulai <= kini) tetapi belum selesai.
@@ -100,5 +101,7 @@ def sesi_berikutnya_murid(kon, akun_id, siswa_id, kini) -> Optional[dict]:
     sesi = _sesi_mendatang(_pertemuan_penempatan(kon, penempatan), waktu)
     if sesi is None:
         return None
+    ringkas = paket_guru_baca.ringkas_penempatan(kon, penempatan["order_id"])
     return {"guru_id": penempatan["guru_id"], "ke": sesi["ke"], "mulai": sesi["mulai"],
-            "menit": sesi["menit"], "berlangsung": sesi["mulai"] <= waktu}
+            "menit": sesi["menit"], "berlangsung": sesi["mulai"] <= waktu,
+            "kelompok": ringkas["kelompok"], "anggota": ringkas["anggota"]}
