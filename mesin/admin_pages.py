@@ -43,7 +43,7 @@ SECTION = (
     ("pesan_wa", "Pesan WhatsApp", "/admin/kelas/pesan-wa"),
     ("cek-topik", "Topik Cek Kemampuan", "/admin/cek-topik"),
     ("kurikulum", "Kurikulum", "/admin/kurikulum"),
-    ("templat", "Templat pesan", "/admin/kelas/pesan-wa#templat-pesan"),
+    ("templat", "Templat pesan", "/admin/templat-pesan"),
     ("keluarga", "Keluarga", "/admin?section=keluarga"),
     ("guru", "Guru", "/admin?section=guru"),
     ("siswa", "Anak & orang tua", "/admin?section=siswa"),

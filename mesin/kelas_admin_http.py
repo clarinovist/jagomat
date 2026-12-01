@@ -50,6 +50,7 @@ import jadwal_tunggu_mini as jadwal_tunggu
 import nominal_kembar
 import paket_belajar_katalog as katalog
 import pesanan
+import admin_antrean_private
 import pesanan_alur as alur
 from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
 
@@ -126,7 +127,8 @@ def _get_antrean(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503, section=SECTION_DAFTAR,
                       judul=None, subjudul=None)
     nama_anak = bayar_semua.nama_anak(frozenset(i.siswa_id for i in daftar if i.siswa_id is not None))
-    isi = ""
+    # Satu baris jumlah pengajuan Private menunggu (dengan tautan ke Jadwal Private) tetap ada di sini.
+    isi = ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
     if kelompok is not None and token_jadwal is not None:
         try:
             guru = jadwal_http.guru_map()

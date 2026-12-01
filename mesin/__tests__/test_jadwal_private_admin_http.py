@@ -132,7 +132,8 @@ def test_admin_buat_slot_lalu_tampil_di_daftar(siap, admin):
     assert kode == 303 and tajuk["Location"] == RUTE
     kode, isi, _ = minta_admin(siap, RUTE, admin)
     assert kode == 200
-    assert "Terbuka" in isi and "guru-b" in isi and "pukul 10.00 WIB" in isi
+    # Admin baru (F7): tanggal manusiawi "25 Nov 2026, 10.00 WIB" (admin_pola.tanggal_wib).
+    assert "Terbuka" in isi and "guru-b" in isi and ", 10.00 WIB" in isi
     assert len(_baris_privat("SELECT * FROM private_slot")) == 1
 
 

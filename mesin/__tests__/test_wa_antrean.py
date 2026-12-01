@@ -353,6 +353,9 @@ def test_admin_mengganti_templat_dan_isian_buruk_ditolak(siap, monkeypatch):
     monkeypatch.setattr(wa_antrean_aturan, "WA_ANTREAN_AKTIF", True)
     cookie = login_admin(siap)
     kode, isi, _ = minta_admin(siap, RUTE, cookie)
+    assert kode == 200 and "Templat pesan dipindah ke Konten" in isi
+    assert 'action="/admin/kelas/pesan-wa/templat"' not in isi
+    kode, isi, _ = minta_admin(siap, "/admin/templat-pesan", cookie)
     assert kode == 200 and "Templat pesan" in isi and 'action="/admin/kelas/pesan-wa/templat"' in isi
     rute = RUTE + "/templat"
     kode, _isi, tajuk = minta_admin(siap, rute, cookie, {**_token_templat(cookie, "paket"),

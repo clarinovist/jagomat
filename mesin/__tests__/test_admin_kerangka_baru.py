@@ -38,7 +38,7 @@ STRUKTUR = (
     ("Konten", (
         ("kurikulum", "Kurikulum", "/admin/kurikulum"),
         ("cek-topik", "Topik Cek Kemampuan", "/admin/cek-topik"),
-        ("templat", "Templat pesan", "/admin/kelas/pesan-wa#templat-pesan"),
+        ("templat", "Templat pesan", "/admin/templat-pesan"),
         ("profil_guru", "Profil guru publik", "/admin/profil-guru"),
     )),
     ("Sistem", (
