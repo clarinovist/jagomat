@@ -34,6 +34,17 @@ def test_sumber_peta_dan_bank_tertulis_dan_terbaca():
     assert [r["sumber"] for r in dasar.daftar_guru(GURU)] == ["bank", "peta"]
 
 
+def test_sumber_dikunci_sesi_id_bukan_id_baris():
+    """Regresi: sesi_id (bersama semua sesi) berbeda dari id baris tugas_guru; sumber harus ikut sesinya."""
+    baris_pertama = _catat(501, 1, sumber=dasar.SUMBER_BANK)
+    _catat(1, 2, sumber=dasar.SUMBER_BANK)
+    _catat(7, 3, sumber=dasar.SUMBER_PETA)
+    assert baris_pertama == 1
+    assert dasar.daftar_siswa(1)[0]["sumber"] == "bank"
+    assert dasar.daftar_siswa(2)[0]["sumber"] == "bank"
+    assert dasar.daftar_siswa(3)[0]["sumber"] == "peta"
+
+
 def test_default_bank_dan_sumber_tak_sah_ditolak_tanpa_berkas(tmp_path):
     path = tmp_path / "baru.db"
     _catat(1, 1, path=path)

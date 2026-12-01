@@ -252,10 +252,9 @@ def _sisipkan_tugas(kon, tugas: _Tugas) -> int:
         "INSERT INTO tugas_guru (sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat) VALUES (?, ?, ?, ?, ?, ?)",
         (tugas.sesi_id, tugas.siswa_id, tugas.guru_akun, tugas.topik, tugas.tenggat, tugas.dibuat),
     )
-    sesi_id = kursor.lastrowid
     kon.execute("INSERT INTO tugas_sumber (sesi_id, sumber, dibuat) VALUES (?, ?, ?)",
-                (sesi_id, tugas.sumber, tugas.dibuat))
-    return sesi_id
+                (tugas.sesi_id, tugas.sumber, tugas.dibuat))
+    return kursor.lastrowid
 
 
 def catat(sesi_id, siswa_id, guru_akun, topik, tenggat, dibuat, *, sumber=SUMBER_BANK, path=None) -> int:
