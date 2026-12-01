@@ -1,104 +1,231 @@
-"""Renderer murni halaman admin "Semua pembayaran": satu daftar read-only untuk tiga jalur pembayaran.
+"""Renderer murni "Kotak masuk" admin (`/admin/pesanan`): satu daftar semua pembayaran (F2).
 
-Tanpa I/O, tanpa form, tanpa JS. Hanya order, nominal, waktu, status, tautan ke halaman ACC, serta nama anak dan akun
-login murid (keputusan Pemilik 26 Nov 2026; diisi `lengkapi_anak_akun`, "-" bila tidak ada). Tanpa kontak (nomor
-WhatsApp) dan tanpa sandi. Semua nilai dinamis di-escape; waktu ledger (UTC naif) ditampilkan dalam WIB.
+Halaman ini menggantikan daftar Peta Kemampuan, daftar "Semua pembayaran", dan antrean Langganan Harian: Peta
+Kemampuan, Latihan Harian, dan Paket Belajar tampil dalam satu tabel. Dua baris chip menjadi saringan tautan GET —
+**Jenis** (Semua / Paket Belajar / Latihan Harian / Peta Kemampuan) dan **Status** (Menunggu verifikasi / Menunggu
+pembayaran / Lunas / Ditolak / Kedaluwarsa / Semua) — dengan jumlah per chip dari data yang sama.
+
+Tanpa I/O, tanpa form tindakan, tanpa JavaScript. Tombol "Periksa" (status menunggu verifikasi) menuju halaman
+verifikasi yang SUDAH ada untuk jenis baris itu; tombol lain menuju halaman Detail tagihan (`/admin/pesanan/tagihan`,
+pola layar 48). Tanpa kontak orang tua: modul ini tidak pernah membaca nomor WhatsApp. Semua nilai dinamis di-escape;
+waktu ledger (UTC naif) ditampilkan sebagai umur dan tanggal WIB manusiawi.
 """
 from __future__ import annotations
 
 from typing import Mapping, Optional, Sequence
+from urllib.parse import urlencode
 
 import admin_labels as L
 import admin_pembayaran_semua as S
-from admin_daftar_pages import kartu_tabel
+import admin_pola
+import admin_tagihan_pages as tagihan_pages
 from admin_komponen import e
-from pesanan_transfer_pages import rupiah
+from admin_verifikasi_pages import nominal_sorot
 
-RUTE = "/admin/pembayaran"
-JUDUL = "Semua pembayaran"
-SUBJUDUL = "Peta Kemampuan, Latihan Harian, dan Paket Belajar dalam satu daftar. Baca-saja; ACC lewat halaman masing-masing."
-_KOLOM = ("Jenis", "Order", "Anak", "Akun", "Nominal", "Dibuat", "Status", "Aksi")
-COPY_TANPA_NILAI = "-"  # nama anak/akun tidak ada, ambigu, atau galat baca
-
+RUTE = S.RUTE_KOTAK_MASUK
+RUTE_TAGIHAN = S.RUTE_TAGIHAN
+RUTE_PENGATURAN_REKENING = "/admin/sakelar#rekening"
+PER_HALAMAN = 25
+JUDUL = "Kotak masuk"
+SUBJUDUL = "Semua pembayaran dalam satu daftar, terlama di atas. Periksa bukti langsung dari sini."
+_KOLOM = (("Anak", ""), ("Jenis", ""), ("Nominal", ' data-angka'), ("Menunggu", ""), ("Status", ""),
+          ("Aksi", ' class="admin-aksi"'))
 COPY_JENIS = {S.JENIS_PETA: "Peta Kemampuan", S.JENIS_HARIAN: "Latihan Harian", S.JENIS_KELAS: "Paket Belajar"}
 COPY_STATUS = {
     S.S_BELUM_BAYAR: "Menunggu pembayaran",
     S.S_MENUNGGU: "Menunggu verifikasi",
-    S.S_LUNAS: "Dibayar",
+    S.S_LUNAS: "Lunas",
     S.S_DITOLAK: "Ditolak (menunggu unggah ulang)",
     S.S_KEDALUWARSA: "Kedaluwarsa",
     S.S_DIBATALKAN: "Dibatalkan oleh orang tua",
     S.S_PERLU_DIPERIKSA: "Perlu diperiksa",
     S.S_DIREFUND: "Direfund (dicatat)",
 }
-KELAS_BADGE = {S.S_LUNAS: " bien", S.S_PERLU_DIPERIKSA: " perhatian", S.S_MENUNGGU: " perhatian"}
-COPY_SARING = (
-    ("Menunggu verifikasi", "menunggu"),
-    ("Belum bayar", "belum_bayar"),
-    ("Dibayar", "dibayar"),
-    ("Ditolak / kedaluwarsa / dibatalkan", "ditolak"),
-    ("Semua", None),
-)
-KODE_SARING = frozenset(nilai for _label, nilai in COPY_SARING if nilai is not None)
-COPY_KOSONG = {
-    "menunggu": "Tidak ada transfer yang menunggu verifikasi.",
-    "belum_bayar": "Tidak ada tagihan yang menunggu pembayaran.",
-    "dibayar": "Belum ada pembayaran yang lunas.",
-    "ditolak": "Tidak ada order yang ditolak, kedaluwarsa, atau dibatalkan.",
-}
-COPY_KOSONG_SEMUA = "Belum ada order pembayaran."
-COPY_PERIKSA_BUKTI = "Periksa bukti"
+# Nada chip mengikuti arti status, bukan jenisnya.
+NADA_STATUS = {S.S_LUNAS: "baik", S.S_MENUNGGU: "perhatian", S.S_PERLU_DIPERIKSA: "perhatian",
+               S.S_DITOLAK: "bahaya", S.S_KEDALUWARSA: "bahaya", S.S_DIBATALKAN: "bahaya"}
+COPY_PERIKSA = "Periksa"
 COPY_DETAIL = "Detail"
-COPY_GAGAL = "Belum bisa membaca: %s. Daftar di bawah belum lengkap; buka halaman jenis itu langsung."
+COPY_BUKTI_KE = "bukti ke-%d"
+COPY_GAGAL = "Belum bisa membaca: %s. Daftar di bawah belum lengkap; coba lagi sebentar lagi."
+COPY_KOSONG_JUDUL = "Tidak ada pembayaran di filter ini"
+COPY_KOSONG_SARING = "Ganti filter, atau tunggu orang tua mengunggah bukti."
+COPY_KOSONG_SEMUA = "Belum ada pembayaran sama sekali. Tagihan muncul setelah orang tua memilih paket."
+COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
+COPY_GERBANG_BUKA = "Pembayaran dibuka"
+COPY_GERBANG_TUTUP = "Pembayaran ditutup (verifikasi bukti tetap bisa)"
+COPY_REKENING_TERISI = "Rekening transfer terisi"
+COPY_REKENING_KOSONG = "Rekening transfer belum diisi"
+COPY_ATUR_LAYANAN = "Atur di Pengaturan layanan"
 COPY_TIDAK_SIAP = "Data pembayaran belum bisa dibaca di server ini. Tidak ada yang diubah."
-COPY_CATATAN = ("Menampilkan %d order terbaru per jenis. Tagihan tanpa bukti ikut tampil; bukti yang menunggu "
-                "diputuskan di halaman jenisnya.")
+# Kode `?hasil=` yang diteruskan halaman verifikasi jenis (PRG) supaya keputusannya tetap terlihat di Kotak masuk.
+COPY_HASIL = {
+    "verifikasi_setuju": "Bukti transfer disetujui. Keputusan sudah dicatat.",
+    "verifikasi_tolak": "Bukti transfer ditolak. Orang tua dapat mengunggah ulang.",
+    "kelas_setuju": "Bukti transfer disetujui. Keputusan sudah dicatat.",
+    "kelas_tolak": "Bukti transfer ditolak. Orang tua dapat mengunggah ulang.",
+}
+KODE_HASIL = frozenset(COPY_HASIL)
 
 
-def _chip(label: str, nilai: Optional[str], saring: Optional[str], hitungan: Mapping) -> str:
-    jumlah = hitungan.get("semua" if nilai is None else nilai)
-    cnt = "" if jumlah is None else '<span class="admin-cnt">%d</span>' % jumlah
+def _alamat(jenis: Optional[str] = None, status: Optional[str] = None, hal: Optional[int] = None) -> str:
+    pasangan = [(k, v) for k, v in (("jenis", jenis), ("status", status)) if v]
+    if hal and hal > 1:
+        pasangan.append(("hal", str(hal)))
+    return RUTE + ("?" + urlencode(pasangan) if pasangan else "")
+
+
+def _chip(label: str, alamat: str, jumlah, aktif: bool) -> str:
+    angka = "" if jumlah is None else '<span class="admin-cnt">%d</span>' % int(jumlah)
     return '<a class="admin-chip"%s href="%s">%s%s</a>' % (
-        ' aria-current="true"' if nilai == saring else "",
-        RUTE if nilai is None else "%s?status=%s" % (RUTE, nilai), e(label), cnt)
+        ' aria-current="true"' if aktif else "", e(alamat), e(label), angka)
 
 
-def _chips(saring: Optional[str], hitungan: Mapping) -> str:
-    return '<nav class="admin-chip-baris" aria-label="Saring status">%s</nav>' % "".join(
-        _chip(label, nilai, saring, hitungan) for label, nilai in COPY_SARING)
+def _baris_chip(judul: str, isi: Sequence[str]) -> str:
+    return ('<nav class="admin-chip-baris" aria-label="Saring %s"><span class="admin-meta">%s</span>%s</nav>'
+            % (e(judul), e(judul), "".join(isi)))
 
 
-def _baris(item: S.BarisBayar) -> str:
-    status = '<span class="admin-badge%s">%s</span>' % (
-        KELAS_BADGE.get(item.status, ""), e(COPY_STATUS.get(item.status, item.status)))
-    nominal = rupiah(item.nominal) if item.nominal else "—"
-    cta = COPY_PERIKSA_BUKTI if item.status == S.S_MENUNGGU else COPY_DETAIL
-    sel = (e(COPY_JENIS.get(item.jenis, item.jenis)), L.referensi_pendek(item.order_id),
-           e(item.nama_anak or COPY_TANPA_NILAI), e(item.akun or COPY_TANPA_NILAI),
-           e(nominal), e(L.tanggal(item.dibuat + "Z")), status,
-           '<a class="admin-tautan" href="%s">%s</a>' % (e(item.jalur), e(cta)))
-    return "<tr>" + "".join("<td>%s</td>" % s for s in sel) + "</tr>"
+def chip_jenis(jenis: Optional[str], hitungan: Mapping) -> str:
+    """Baris chip Jenis; jumlah per jenis dihitung atas semua baris (bukan atas status terpilih)."""
+    return _baris_chip("Jenis", [_chip(label, _alamat(kode), hitungan.get(kode), kode == jenis)
+                                 for kode, label in S.JENIS_FILTER])
+
+
+def chip_status(jenis: Optional[str], status: str, hitungan: Mapping) -> str:
+    """Baris chip Status; jumlah per kelompok dihitung atas jenis terpilih (sama dengan isi tabel)."""
+    return _baris_chip("Status", [_chip(label, _alamat(jenis, kode), hitungan.get(kode), kode == status)
+                                  for kode, label in S.STATUS_FILTER])
+
+
+def umur(dibuat, sekarang: float, *, telat: bool = False) -> str:
+    """Umur baris ("2 jam", "3 hari"); `telat` menonjolkan "lewat 24 jam" untuk menunggu verifikasi."""
+    waktu = L.waktu(dibuat + "Z") if isinstance(dibuat, str) and dibuat else None
+    if waktu is None:
+        return '<span class="admin-sr">Umur tidak tersedia</span>'
+    jam = max(0, int((sekarang - waktu.timestamp()) // 3600))
+    if jam >= 24:
+        teks = "%d hari" % (jam // 24)
+    elif jam >= 1:
+        teks = "%d jam" % jam
+    else:
+        teks = "baru saja"
+    if telat and jam >= 24:
+        return '<span class="admin-umur admin-umur-telat">lewat 24 jam · %s</span>' % e(teks)
+    return '<span class="admin-umur">%s</span>' % e(teks)
+
+
+def _sel_anak(item: S.BarisBayar) -> str:
+    """`nama (#id)` seperti daftar admin lain + kode tagihan pendek (kode penuh di `title`)."""
+    return ("<strong>%s</strong>" % e(tagihan_pages.label_anak(item.nama_anak, item.siswa_id))
+            + "<br>" + admin_pola.id_pendek(item.order_id))
+
+
+def _sel_jenis(item: S.BarisBayar) -> str:
+    teks = e(COPY_JENIS.get(item.jenis, S.label_jenis(item.jenis)))
+    if item.paket:
+        teks += '<br><span class="admin-meta">%s</span>' % e(item.paket)
+    return teks
+
+
+def _sel_nominal(item: S.BarisBayar) -> str:
+    """Nominal persis (tiga digit kode unik disorot) rata kanan + jumlah bukti bila ada."""
+    teks = nominal_sorot(item.nominal) if item.nominal else "—"
+    if item.jumlah_bukti:
+        teks += '<br><span class="admin-meta">%s</span>' % e(COPY_BUKTI_KE % item.jumlah_bukti)
+    return teks
+
+
+def _sel_status(item: S.BarisBayar) -> str:
+    return admin_pola.chip(COPY_STATUS.get(item.status, item.status), NADA_STATUS.get(item.status, "netral"))
+
+
+def _sel_aksi(item: S.BarisBayar) -> str:
+    """Satu tautan per baris: verifikasi bukti (menunggu) atau Detail tagihan; keduanya rute yang sudah ada."""
+    if item.status == S.S_MENUNGGU:
+        return '<a class="admin-tombol" href="%s">%s</a>' % (
+            e(S.jalur_verifikasi(item.jenis, item.order_id)), e(COPY_PERIKSA))
+    return '<a class="admin-tautan" href="%s">%s</a>' % (
+        e(S.jalur_tagihan(item.order_id)), e(COPY_DETAIL))
+
+
+def baris(item: S.BarisBayar, sekarang: float) -> str:
+    """Satu baris tabel Kotak masuk dengan `data-l` per sel (tabel jadi kartu di lebar HP)."""
+    sel = (_sel_anak(item), _sel_jenis(item), _sel_nominal(item),
+           umur(S.waktu_tunggu(item), sekarang, telat=item.status == S.S_MENUNGGU),
+           _sel_status(item), _sel_aksi(item))
+    return "<tr>%s</tr>" % "".join('<td data-l="%s"%s>%s</td>' % (e(label), atribut, isi)
+                                   for (label, atribut), isi in zip(_KOLOM, sel))
 
 
 def _peringatan_gagal(gagal: Sequence[str]) -> str:
+    """Jenis yang gagal dibaca dilaporkan di atas tabel (bukan diam-diam kosong)."""
     if not gagal:
         return ""
-    jenis = ", ".join(COPY_JENIS.get(j, j) for j in gagal)
-    return '<p class="admin-kartu admin-catatan" role="alert">%s</p>' % e(COPY_GAGAL % jenis)
+    return '<p class="admin-kartu admin-catatan" role="alert">%s</p>' % e(
+        COPY_GAGAL % ", ".join(COPY_JENIS.get(j, j) for j in gagal))
 
 
-def halaman(baris: Sequence[S.BarisBayar], *, saring: Optional[str], hitungan: Mapping,
-            gagal: Sequence[str] = ()) -> str:
-    """Isi section: peringatan jenis tak terbaca, chip saringan, tabel. `baris` sudah disaring pemanggil."""
-    kosong = COPY_KOSONG.get(saring, COPY_KOSONG_SEMUA)
-    isi = "".join(_baris(b) for b in baris) or (
-        '<tr><td colspan="%d" class="admin-kosong">%s</td></tr>' % (len(_KOLOM), e(kosong)))
-    kepala = tuple('<th scope="col">%s</th>' % x for x in _KOLOM)
-    return (_peringatan_gagal(gagal) + _chips(saring, hitungan)
-            + kartu_tabel("Pembayaran", kepala, isi, "", keterangan="%d tampil" % len(baris),
-                          catatan='<p class="admin-meta">%s</p>' % e(COPY_CATATAN % S.BATAS_PER_JENIS)))
+def _umpan_balik(hasil: Optional[str]) -> str:
+    if hasil not in COPY_HASIL:
+        return ""
+    return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
+
+
+def _strip_layanan(gerbang_terbuka: Optional[bool], rekening_terisi: Optional[bool]) -> str:
+    """Satu baris ringkas status pembayaran + rekening (informasi yang dulu ada di daftar Peta)."""
+    if gerbang_terbuka is None and rekening_terisi is None:
+        return ""
+    bagian = []
+    if gerbang_terbuka is not None:
+        bagian.append(COPY_GERBANG_BUKA if gerbang_terbuka else COPY_GERBANG_TUTUP)
+    if rekening_terisi is not None:
+        bagian.append(COPY_REKENING_TERISI if rekening_terisi else COPY_REKENING_KOSONG)
+    return '<p class="admin-meta">%s · <a class="admin-tautan" href="%s">%s</a></p>' % (
+        e(" · ".join(bagian)), RUTE_PENGATURAN_REKENING, e(COPY_ATUR_LAYANAN))
+
+
+def _kosong(jenis: Optional[str], status: str) -> str:
+    if status == "semua" and jenis is None:
+        return admin_pola.kosong(COPY_KOSONG_JUDUL, COPY_KOSONG_SEMUA)
+    tautan = '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (
+        e(_alamat(jenis, "semua")), e(COPY_TAMPILKAN_SEMUA))
+    return admin_pola.kosong(COPY_KOSONG_JUDUL, COPY_KOSONG_SARING, tautan)
+
+
+def _pager(halaman: int, total: int, jenis: Optional[str], status: str) -> str:
+    jumlah = max(1, -(-total // PER_HALAMAN))
+    kontrol = "".join('<a class="admin-tautan" href="%s">%s</a>' % (e(_alamat(jenis, status, nomor)), e(label))
+                      for nomor, label in ((halaman - 1, "Sebelumnya"), (halaman + 1, "Berikutnya"))
+                      if 1 <= nomor <= jumlah)
+    aksi = '<div class="admin-aksi-baca">%s</div>' % kontrol if kontrol else ""
+    return ('<div class="admin-pager"><span>Halaman %d dari %d · %d pembayaran</span>%s</div>'
+            % (halaman, jumlah, total, aksi))
+
+
+def halaman(baris_tampil: Sequence[S.BarisBayar], *, jenis: Optional[str], status: str, halaman: int,
+            total: int, hitungan_jenis: Mapping, hitungan_status: Mapping, sekarang: float,
+            gagal: Sequence[str] = (), hasil: Optional[str] = None, gerbang_terbuka: Optional[bool] = None,
+            rekening_terisi: Optional[bool] = None) -> str:
+    """Isi section Kotak masuk. `baris_tampil` sudah disaring, diurutkan, dan dipotong pemanggil."""
+    kepala = "".join('<th scope="col"%s>%s</th>' % (atribut, e(label)) for label, atribut in _KOLOM)
+    if baris_tampil:
+        isi = "".join(baris(item, sekarang) for item in baris_tampil)
+        tabel = (
+            '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
+            '<h2>Pembayaran</h2><span class="admin-meta">%d tampil</span></div>'
+            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Pembayaran">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
+            '<div class="admin-kartu-kaki">%s</div></section>'
+            % (len(baris_tampil), kepala, isi, _pager(halaman, total, jenis, status)))
+    else:
+        tabel = _kosong(jenis, status)
+    return (_umpan_balik(hasil) + _strip_layanan(gerbang_terbuka, rekening_terisi) + _peringatan_gagal(gagal)
+            + chip_jenis(jenis, hitungan_jenis) + chip_status(jenis, status, hitungan_status) + tabel)
 
 
 def halaman_tidak_siap() -> str:
+    """Kartu jujur bila ketiga ledger tidak terbaca (503)."""
     return ('<section class="admin-kartu admin-galat" role="alert"><h2>Belum siap</h2><p>%s</p></section>'
             % e(COPY_TIDAK_SIAP))

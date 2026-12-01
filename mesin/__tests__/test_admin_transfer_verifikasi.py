@@ -65,34 +65,37 @@ def test_daftar_memuat_nominal_persis_jumlah_bukti_waktu_unggah_dan_status(trans
     baris = [b for b in re.findall(r"<tr>.*?</tr>", isi, re.S) if order_id in b]
     assert len(baris) == 1
     teks = teks_halaman(baris[0])
-    assert "Rp49.%03d" % (_nominal(order_id) - 49000) in teks
-    assert "Menunggu verifikasi" in teks and "Periksa bukti" in teks
-    assert "18 Nov 2026, 17.00 WIB" in teks                     # waktu unggah (10.00 UTC)
+    assert "Rp49." in teks                                       # nominal persis (tiga digit disorot)
+    assert '%03d' % (_nominal(order_id) - 49000) in teks
+    assert "Menunggu verifikasi" in teks and "Periksa" in teks
     assert 'href="%s?order=%s"' % (VERIFIKASI, order_id) in baris[0]
+    # F2: waktu unggah bukti pindah ke halaman Detail tagihan (kolom daftar = umur menunggu).
+    tagihan = minta_admin(transfer, HALAMAN + "/tagihan?kode=" + order_id, admin)[1]
+    assert "18 Nov 2026, 17.00 WIB" in tagihan                    # waktu unggah (10.00 UTC)
 
 
 def test_daftar_baris_tanpa_transfer_tidak_menampilkan_nominal_atau_bukti(bayar):
     from admin_pesanan_kit import order_bayar
     order, _trx = order_bayar(bayar)
-    isi = minta_admin(bayar, HALAMAN, login_admin(bayar))[1]
+    isi = minta_admin(bayar, HALAMAN + "?status=semua", login_admin(bayar))[1]
     baris = [b for b in re.findall(r"<tr>.*?</tr>", isi, re.S) if order["order_id"] in b][0]
-    assert "Periksa bukti" not in baris and "Lihat bukti" not in baris
+    assert "Periksa" not in baris and "Lihat bukti" not in baris and "Detail" in baris
 
 
 def test_tab_menunggu_hanya_menampilkan_order_menunggu_verifikasi(transfer, admin):
     order_id = order_menunggu(transfer)
     isi = minta_admin(transfer, HALAMAN + "?status=menunggu", admin)[1]
     assert order_id in isi and "Menunggu verifikasi" in isi
-    assert 'href="/admin/pesanan?status=menunggu"' in isi and 'href="/admin/pesanan"' in isi
+    assert 'href="/admin/pesanan?status=menunggu"' in isi and 'href="/admin/pesanan?status=semua"' in isi
     kode, _i, tajuk = kirim_putusan(transfer, admin, SETUJUI, order_id)
     assert kode == 303
     assert order_id not in minta_admin(transfer, HALAMAN + "?status=menunggu", admin)[1]
-    assert order_id in minta_admin(transfer, HALAMAN, admin)[1]
+    assert order_id in minta_admin(transfer, HALAMAN + "?status=dibayar", admin)[1]
 
 
 def test_tab_menunggu_kosong_pesan_jujur(transfer, admin):
     isi = minta_admin(transfer, HALAMAN + "?status=menunggu", admin)[1]
-    assert "Tidak ada transfer yang menunggu verifikasi" in isi
+    assert "Tidak ada pembayaran di filter ini" in isi
 
 
 @pytest.mark.parametrize("query", ["?status=lain", "?status=", "?status=menunggu&status=menunggu",
@@ -106,9 +109,9 @@ def test_tab_status_tak_sah_404_identik(transfer, admin, query):
 def test_daftar_label_ditolak(transfer, admin):
     order_id = order_menunggu(transfer)
     assert kirim_putusan(transfer, admin, TOLAK, order_id)[0] == 303
-    isi = minta_admin(transfer, HALAMAN, admin)[1]
+    isi = minta_admin(transfer, HALAMAN + "?status=ditolak", admin)[1]
     baris = [b for b in re.findall(r"<tr>.*?</tr>", isi, re.S) if order_id in b][0]
-    assert "Ditolak" in baris and "Detail" in baris and "Periksa bukti" not in baris
+    assert "Ditolak" in baris and "Detail" in baris and "Periksa" not in baris
 
 
 # --- detail ------------------------------------------------------------------------------
@@ -270,7 +273,7 @@ def test_setujui_sukses_lunas_dicatat_oleh_admin_sesi_dan_guru_melihat_diterima(
     (lunas,) = tabel("transfer_lunas")
     assert lunas["order_id"] == order_id and lunas["rupiah"] == 49000
     assert "Pembayaran diterima" in minta_mentah(transfer, STATUS, AKUN_A)[1]
-    assert "Dibayar" in minta_admin(transfer, HALAMAN, admin)[1]
+    assert "Lunas" in minta_admin(transfer, HALAMAN + "?status=dibayar", admin)[1]
     assert transfer.provider.panggilan == []                            # tidak ada panggilan provider
 
 
@@ -461,7 +464,7 @@ def test_refund_order_lunas_transfer_tampil_dan_dicatat_ke_transfer_refund(trans
     (baris,) = tabel("transfer_refund")
     assert (baris["order_id"], baris["dicatat_oleh"]) == (order_id, id_admin())
     assert tabel("pesanan_refund") == []
-    assert "Direfund" in minta_admin(transfer, HALAMAN, admin)[1]
+    assert "Direfund" in minta_admin(transfer, HALAMAN + "?status=dibayar", admin)[1]
     assert "Pembayaran dikembalikan" in minta_mentah(transfer, STATUS, AKUN_A)[1]
 
 

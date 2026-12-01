@@ -162,7 +162,7 @@ def test_halaman_pesanan_menautkan_langganan_harian_dan_paket_belajar():
 # diperiksa), tetapi admin perlu melihat bahwa ada pembeli yang menggantung. Satu butir tinjau, terpisah dari
 # hitungan menunggu verifikasi, tanpa nama atau kontak.
 
-TAUTAN_BELUM_BAYAR = "/admin/pembayaran?status=belum_bayar"
+TAUTAN_BELUM_BAYAR = "/admin/pesanan?status=belum_bayar"  # F2: Kotak masuk (URL lama 303 ke sini)
 KINI_BELUM_BAYAR = "2026-11-23T20:00:00"  # 4 jam sebelum SEKARANG: jendela 24 jam masih terbuka
 
 

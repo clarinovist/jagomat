@@ -20,6 +20,8 @@ from harian_kit import (AWAL, KOSONG, buat, buat_murid, hidup, hitung, jam, mati
                         server, unggah)
 
 DAFTAR = "/admin/langganan"
+# F2: daftar antrean pindah ke Kotak masuk; rute detail/verifikasi/bukti/aksi tetap di `/admin/langganan/...`.
+KOTAK = "/admin/pesanan?jenis=harian"
 DETAIL = DAFTAR + "/verifikasi"
 BUKTI = DAFTAR + "/bukti"
 SETUJUI = DAFTAR + "/setujui"
@@ -87,7 +89,7 @@ def test_sakelar_mati_antrean_detail_dan_pratinjau_admin_tetap_terbuka(hidup, me
     _, oid = menunggu
     _matikan_sakelar(monkeypatch)
     assert not akses_harian.aktif()
-    kode, isi, _ = minta_admin(hidup, DAFTAR, admin)
+    kode, isi, _ = minta_admin(hidup, KOTAK, admin)
     assert kode == 200 and oid in isi
     kode, isi, _ = minta_admin(hidup, "%s?order=%s" % (DETAIL, oid), admin)
     assert kode == 200 and 'action="%s"' % SETUJUI in isi
@@ -99,7 +101,7 @@ def test_sakelar_mati_admin_tetap_bisa_setujui_bukti_yang_sudah_masuk(hidup, men
     murid, oid = menunggu
     _matikan_sakelar(monkeypatch)
     kode, _, tajuk = putus(hidup, admin, SETUJUI, oid)
-    assert (kode, tajuk["Location"]) == (303, DAFTAR + "?hasil=verifikasi_setuju")
+    assert (kode, tajuk["Location"]) == (303, KOTAK + "&hasil=verifikasi_setuju")
     with hidup.buka() as kon:
         assert kon.execute("SELECT COUNT(*) FROM harian_akses WHERE siswa_id=?", (murid.siswa_id,)).fetchone()[0] == 1
 
@@ -108,7 +110,7 @@ def test_sakelar_mati_admin_tetap_bisa_tolak_bukti_yang_sudah_masuk(hidup, menun
     _, oid = menunggu
     _matikan_sakelar(monkeypatch)
     kode, _, tajuk = putus(hidup, admin, TOLAK, oid)
-    assert (kode, tajuk["Location"]) == (303, DAFTAR + "?hasil=verifikasi_tolak")
+    assert (kode, tajuk["Location"]) == (303, KOTAK + "&hasil=verifikasi_tolak")
     with hidup.buka() as kon:
         assert kon.execute("SELECT keputusan FROM harian_verifikasi").fetchall()[0][0] == "tolak"
 
@@ -125,7 +127,7 @@ def test_sakelar_mati_non_admin_tetap_404_identik_rute_tak_dikenal(mati, jalur):
 
 def test_menu_admin_memuat_butir_kotak_masuk(hidup):
     cookie = login_admin(hidup)
-    kode, isi, _ = minta_admin(hidup, DAFTAR, cookie)
+    kode, isi, _ = minta_admin(hidup, KOTAK, cookie)
     assert kode == 200 and 'href="/admin/pesanan"' in isi and 'aria-current="page"' in isi and "Kotak masuk" in isi
 
 
@@ -141,7 +143,7 @@ def test_anonim_guru_dan_murid_404_identik_tanpa_menyentuh_data(hidup, jalur):
 
 def test_antrean_memuat_nama_anak_paket_nominal_persis_dan_tautan_tanpa_kontak(hidup, menunggu, admin):
     murid, oid = menunggu
-    isi = minta_admin(hidup, DAFTAR, admin)[1]
+    isi = minta_admin(hidup, KOTAK, admin)[1]
     assert "Bulanan" in isi and 'href="%s?order=%s"' % (DETAIL, oid) in isi
     with hidup.buka() as kon:
         nominal = kon.execute("SELECT nominal_transfer FROM harian_tagihan").fetchone()[0]
@@ -153,7 +155,7 @@ def test_antrean_memuat_nama_anak_paket_nominal_persis_dan_tautan_tanpa_kontak(h
 
 
 def test_antrean_kosong_pesan_jujur(hidup, admin):
-    assert "Tidak ada bukti langganan yang menunggu" in minta_admin(hidup, DAFTAR, admin)[1]
+    assert "Tidak ada pembayaran di filter ini" in minta_admin(hidup, KOTAK, admin)[1]
 
 
 def test_antrean_terlama_dulu(hidup, admin, jam):
@@ -167,7 +169,7 @@ def test_antrean_terlama_dulu(hidup, admin, jam):
     unggah(hidup, a, PNG)
     with hidup.buka() as kon:
         urut = [r[0] for r in kon.execute("SELECT o.siswa_id FROM harian_order o ORDER BY o.siswa_id")]
-    isi = minta_admin(hidup, DAFTAR, admin)[1]
+    isi = minta_admin(hidup, KOTAK, admin)[1]
     with hidup.buka() as kon:
         oid_b = kon.execute("SELECT id FROM harian_order WHERE siswa_id=?", (b.siswa_id,)).fetchone()[0]
         oid_a = kon.execute("SELECT id FROM harian_order WHERE siswa_id=?", (a.siswa_id,)).fetchone()[0]
@@ -191,7 +193,7 @@ def test_nama_anak_di_escape_di_antrean_dan_detail_tanpa_kontak(hidup, admin):
     assert unggah(hidup, murid, JPEG)[0] == 303
     oid = order_id(hidup)
     aman = "&lt;script&gt;alert(1)&lt;/script&gt; (#%d)" % murid.siswa_id
-    antrean = minta_admin(hidup, DAFTAR, admin)[1]
+    antrean = minta_admin(hidup, KOTAK, admin)[1]
     assert "<script>alert(1)</script>" not in antrean and aman in antrean
     detail = minta_admin(hidup, "%s?order=%s" % (DETAIL, oid), admin)[1]
     assert "<script>alert(1)</script>" not in detail and aman in detail
@@ -226,14 +228,14 @@ def test_setujui_tulis_verifikasi_dan_akses_tanggal_benar(hidup, menunggu, admin
     murid, oid = menunggu
     jam.maju_jam(2)
     kode, _, tajuk = putus(hidup, admin, SETUJUI, oid)
-    assert (kode, tajuk["Location"]) == (303, DAFTAR + "?hasil=verifikasi_setuju")
+    assert (kode, tajuk["Location"]) == (303, KOTAK + "&hasil=verifikasi_setuju")
     with hidup.buka() as kon:
         baris = kon.execute("SELECT mulai,berakhir,siswa_id FROM harian_akses").fetchone()
         assert tuple(baris) == ("2026-11-23T05:00:00", "2026-12-23T05:00:00", murid.siswa_id)
         akses = akses_harian.akses(kon, murid.siswa_id, "2026-11-23T06:00:00")
         assert (akses.sumber, akses.tanpa_batas) == ("langganan", True)
         assert akses_harian.akses(kon, murid.siswa_id, "2026-12-23T05:00:00").sumber == "gratis"
-    assert "disetujui" in minta_admin(hidup, DAFTAR + "?hasil=verifikasi_setuju", admin)[1]
+    assert "disetujui" in minta_admin(hidup, KOTAK + "&hasil=verifikasi_setuju", admin)[1]
 
 
 def test_setujui_dua_kali_konflik_tanpa_efek_baru(hidup, menunggu, admin):
@@ -261,7 +263,7 @@ def test_perpanjangan_menyambung_lewat_admin(hidup, menunggu, admin, jam):
 def test_tolak_alasan_tampil_ke_murid_dan_bisa_unggah_ulang(hidup, menunggu, admin):
     murid, oid = menunggu
     kode, _, tajuk = putus(hidup, admin, TOLAK, oid, alasan="Nominal kurang tiga digit")
-    assert (kode, tajuk["Location"]) == (303, DAFTAR + "?hasil=verifikasi_tolak")
+    assert (kode, tajuk["Location"]) == (303, KOTAK + "&hasil=verifikasi_tolak")
     assert keadaan(hidup)[1] == ()
     isi = minta_mentah(hidup, "/murid/langganan", murid.akun)[1]
     assert "Nominal kurang tiga digit" in isi and "Unggah ulang bukti" in isi

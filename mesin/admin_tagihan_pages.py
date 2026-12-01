@@ -1,0 +1,155 @@
+"""Kerangka render bersama halaman "Detail tagihan" (pola layar 48) untuk tiga jenis pembayaran admin.
+
+Satu bentuk untuk Peta Kemampuan, Latihan Harian, dan Paket Belajar: jejak "Kotak masuk › Tagihan <kode>", kepala
+"Tagihan · <anak>" dengan chip status, lalu tiga bagian berurutan tanpa JavaScript: Ringkasan, Bukti, Perjalanan.
+Aksi yang tidak bisa dibatalkan (mis. catat pengembalian dana) ditaruh pemanggil di `admin_pola.zona_bahaya`.
+
+Modul ini murni: tanpa I/O dan tanpa form sendiri (token tetap dibuat modul pemanggil dengan pola yang sudah ada).
+Semua teks dari pemanggil di-escape; `bahaya_html` sengaja sudah aman. Waktu manusiawi lewat
+`admin_pola.tanggal_wib`, chip lewat `admin_pola.chip`, dan tabel bukti memakai `admin-tabel-kartu` supaya di lebar
+390 px tidak ada tautan bukti yang harus digeser.
+"""
+from __future__ import annotations
+
+from typing import Mapping, Optional, Sequence
+
+import admin_pola
+from admin_komponen import e
+from pesanan_transfer_pages import rupiah
+
+RUTE_KOTAK_MASUK = "/admin/pesanan"
+JUDUL = "Tagihan"
+SUBJUDUL = "Ringkasan, bukti, dan perjalanan satu tagihan. Tanpa kontak dan tanpa nama berkas."
+JUDUL_JEJAK = "Kotak masuk"
+COPY_JUDUL = "Tagihan · %s"
+COPY_ANAK_KOSONG = "Anak tidak tercatat"
+COPY_BUKTI_KOSONG = "Belum ada bukti transfer yang diunggah."
+COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
+COPY_BUKA = "Buka"
+# Nada chip per status seragam (`admin_pembayaran_semua.S_*`); status asing tampil netral.
+NADA_STATUS = {
+    "menunggu": "perhatian",
+    "belum_bayar": "netral",
+    "dibayar": "baik",
+    "ditolak": "bahaya",
+    "kedaluwarsa": "bahaya",
+}
+KEADAAN_BUKTI = {"menunggu": "Menunggu keputusan", "diputuskan": "Sudah diputuskan", "dihapus": "Dihapus (retensi)"}
+LABEL_MIME = {"image/jpeg": "JPEG", "image/png": "PNG", "application/pdf": "PDF"}
+BYTE_PER_KB = 1024
+_KOLOM_BUKTI = ("Bukti", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Aksi")
+
+
+def label_anak(nama: Optional[str], siswa_id) -> str:
+    """`nama (#id)` seperti daftar admin lain; tanpa nama = `Anak #id`, tanpa keduanya = "Anak tidak tercatat"."""
+    if nama and siswa_id is not None:
+        return "%s (#%d)" % (nama, siswa_id)
+    if nama:
+        return str(nama)
+    if isinstance(siswa_id, int) and not isinstance(siswa_id, bool):
+        return "Anak #%d" % siswa_id
+    return COPY_ANAK_KOSONG
+
+
+def tanggal(nilai) -> str:
+    """Tanggal WIB manusiawi untuk nilai ledger UTC naif; nilai kosong = "—"."""
+    return admin_pola.tanggal_wib(nilai + "Z") if nilai else "—"
+
+
+def id_tagihan(kode: str) -> str:
+    """Kode tagihan penuh dalam `<code>` (bagian Ringkasan); potongan pendek dipakai jejak."""
+    return '<code class="admin-id">%s</code>' % e(kode)
+
+
+def jejak(kode: str) -> str:
+    """Jejak ringkas di atas kepala halaman: Kotak masuk › Tagihan <kode pendek>."""
+    return ('<nav class="admin-remah" aria-label="Jejak halaman"><a class="admin-tautan" href="%s">%s</a>'
+            ' <span aria-hidden="true">›</span> <span>Tagihan %s</span></nav>'
+            % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK), admin_pola.id_pendek(kode, 12)))
+
+
+def kepala(nama_anak: Optional[str], siswa_id, status: str, label_status: str, aksi_html: str = "") -> str:
+    """Kepala "Tagihan · <anak>" + chip status (nada mengikuti status seragam) + aksi tambahan pemanggil."""
+    nada = NADA_STATUS.get(status, "netral")
+    return ('<div class="admin-kepala-aksi"><h2>%s</h2><div class="admin-aksi-baca">%s%s</div></div>'
+            % (e(COPY_JUDUL % label_anak(nama_anak, siswa_id)), admin_pola.chip(label_status, nada), aksi_html or ""))
+
+
+def _baris(label: str, nilai_html: str) -> str:
+    return "<div><dt>%s</dt><dd>%s</dd></div>" % (e(label), nilai_html)
+
+
+def ringkasan(pasangan: Sequence) -> str:
+    """Bagian Ringkasan dari pasangan (label, nilai_html); nilai_html sudah di-escape pemanggil."""
+    return ('<section class="admin-kartu"><h2>Ringkasan</h2><dl class="admin-order-rincian">%s</dl></section>'
+            % "".join(_baris(label, nilai) for label, nilai in pasangan))
+
+
+def nominal_persis(nominal: Optional[int]) -> str:
+    """Nominal persis (tebal di ringkasan); tanpa tagihan tercatat = "—"."""
+    return "<strong>%s</strong>" % e(rupiah(nominal)) if nominal else "—"
+
+
+def _ukuran(bukti: Mapping) -> str:
+    ukuran = bukti.get("ukuran")
+    if not isinstance(ukuran, int) or isinstance(ukuran, bool) or ukuran < 1:
+        return "—"
+    return "%d KB" % max(1, -(-ukuran // BYTE_PER_KB))
+
+
+def _sel_bukti(bukti: Mapping) -> tuple:
+    keadaan = bukti.get("keadaan") or "menunggu"
+    tautan = ""
+    if keadaan != "dihapus" and bukti.get("jalur"):
+        tautan = '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (
+            e(bukti["jalur"]), e(COPY_BUKA))
+    return (e("Bukti %d" % bukti.get("nomor", 0)), tanggal(bukti.get("waktu")),
+            e(LABEL_MIME.get(bukti.get("mime") or "", "Berkas")), e(_ukuran(bukti)),
+            e(KEADAAN_BUKTI.get(keadaan, "Menunggu keputusan")), tautan)
+
+
+def bukti(daftar: Sequence[Mapping]) -> str:
+    """Bagian Bukti: satu baris per bukti + statusnya, tautan Buka ke rute bukti yang sudah ada per jenis.
+
+    Di lebar HP tabel berubah menjadi kartu per bukti (`admin-tabel-kartu`), jadi tombol Buka tidak perlu digeser.
+    """
+    if not daftar:
+        baris = '<tr><td colspan="%d" class="admin-kosong">%s</td></tr>' % (len(_KOLOM_BUKTI), e(COPY_BUKTI_KOSONG))
+    else:
+        baris = "".join(
+            "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(nama), nilai)
+                                    for nama, nilai in zip(_KOLOM_BUKTI, _sel_bukti(b)))
+            for b in daftar)
+    kepala_tabel = "".join('<th scope="col">%s</th>' % e(nama) for nama in _KOLOM_BUKTI)
+    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>Bukti</h2></div>'
+            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Bukti transfer">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+            '</div></section>' % (kepala_tabel, baris))
+
+
+def _satu_langkah(langkah: Mapping) -> str:
+    nada = langkah.get("nada") or ""
+    keterangan = (' · <span class="admin-meta">%s</span>' % e(langkah["keterangan"])
+                  if langkah.get("keterangan") else "")
+    waktu = ('<br><span class="admin-meta">%s</span>' % e(tanggal(langkah["waktu"]))
+             if langkah.get("waktu") else "")
+    return ('<li%s><span class="admin-titik"></span><span><strong>%s</strong>%s%s</span></li>'
+            % (' class="admin-langkah-%s"' % e(nada) if nada else "", e(langkah["judul"]), keterangan, waktu))
+
+
+def perjalanan(langkah: Sequence[Mapping]) -> str:
+    """Bagian Perjalanan: garis waktu langkah yang datanya ada (dibangun pembaca, bukan di sini)."""
+    if not langkah:
+        return ('<section class="admin-kartu"><h2>Perjalanan</h2><p class="admin-meta">%s</p></section>'
+                % e(COPY_PERJALANAN_KOSONG))
+    return ('<section class="admin-kartu"><h2>Perjalanan</h2><ol class="admin-perjalanan">%s</ol></section>'
+            % "".join(_satu_langkah(x) for x in langkah))
+
+
+def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label_status: str,
+            pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
+            aksi_html: str = "", bahaya_html: str = "") -> str:
+    """Susun satu halaman detail tagihan: jejak, kepala, Ringkasan, Bukti, Perjalanan, lalu zona bahaya (opsional)."""
+    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html)
+            + ringkasan(pasangan_ringkasan) + bukti(daftar_bukti) + perjalanan(langkah) + (bahaya_html or ""))

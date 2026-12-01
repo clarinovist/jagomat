@@ -1,4 +1,4 @@
-"""Rute admin `/admin/pesanan` (daftar), `/admin/pesanan/order` (detail order), dan aksi periksa/refund (Fase C).
+"""Rute admin `/admin/pesanan` (Kotak masuk), `/admin/pesanan/tagihan` (detail tagihan), dan `/admin/pesanan/order`.
 
 Satu permukaan kecil di bawah `/admin/`: sudah dijawab `admin_http` sebelum palang guru, jadi
 anonim, murid, dan guru menerima 404 yang sama dengan rute admin tak dikenal (`h._tidak_ada`)
@@ -25,9 +25,13 @@ SEBELUM ledger dibaca. Aturan yang ditegakkan di sini:
   dengan kode hasil dari enum tetap. `order_id` di pengalihan berasal dari tinjauan bertanda tangan.
 - Daftar tanpa form tindakan: form periksa dan refund hanya ada di Detail order (token per aksi dibuat di sana,
   hanya untuk sesi berkuki). Detail order: admin saja, id divalidasi persis, order tak ada = 404 identik rute tak dikenal.
-- Daftar menerima `?status=` dari allowlist `ui.KODE_SARING` (menunggu, belum_bayar, dibayar, ditolak) dan
-  menampilkan ringkasan transfer (`pesanan_admin_transfer`); rute detail/pratinjau/keputusan dan rekening didelegasikan ke
-  `admin_verifikasi_http` dan `admin_rekening_http` (tidak bergantung pada gerbang transfer maupun Midtrans).
+- Sejak F2 `/admin/pesanan` adalah **Kotak masuk**: satu daftar semua pembayaran (Peta Kemampuan, Latihan Harian,
+  Paket Belajar) dari `admin_pembayaran_semua.baca` + `lengkapi_anak_akun`, disaring `?jenis=` dan `?status=`, diurutkan
+  (menunggu verifikasi terlama dulu), dipotong `?hal=` 25 baris. Kunci `?status=` lama (`menunggu`, `belum_bayar`,
+  `dibayar`, `ditolak`) tetap diterima supaya tautan lama tidak putus; `?halaman=` lama juga masih dibaca.
+  Hanya render + kueri baca: tombol "Periksa" menuju halaman verifikasi jenis yang sudah ada, tombol lain ke
+  `/admin/pesanan/tagihan?kode=` (kerangka Detail tagihan untuk ketiga jenis, baca-saja).
+- Tidak ada kontak orang tua di halaman ini: pembaca hanya mengisi `nama_anak`/`akun`, tanpa nomor WhatsApp.
 """
 from __future__ import annotations
 
@@ -37,11 +41,17 @@ import re
 import sqlite3
 
 import admin_http as h
+import admin_labels as L
+import admin_pembayaran_pages as masuk_ui
+import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_detail_pages as dui
 import admin_pesanan_pages as ui
+import admin_pola
 import admin_rekening_http
 import admin_security
 import admin_store
+import admin_tagihan_baca as tagihan_baca
+import admin_tagihan_pages as tagihan_ui
 import admin_verifikasi_http
 import auth
 import cek_ringkasan_admin
@@ -55,6 +65,7 @@ import pesanan_rekening
 import pesanan_admin_order
 import pesanan_status as st
 import purna
+from admin_komponen import e as _e
 from admin_pesanan_aksi import periksa_order
 from schema_pesanan import CATATAN_REFUND
 from schema_purna import CATATAN_PAKAI
@@ -64,6 +75,7 @@ RUTE_PERIKSA = ui.RUTE_PERIKSA
 RUTE_REFUND = ui.RUTE_REFUND
 RUTE_VOUCHER = ui.RUTE_VOUCHER
 RUTE_ORDER = ui.RUTE_ORDER
+RUTE_TAGIHAN = bayar_semua.RUTE_TAGIHAN
 AKSI_PERIKSA = "periksa_pesanan"
 AKSI_REFUND = "catat_refund_pesanan"
 AKSI_VOUCHER = "catat_voucher_pakai"
@@ -91,14 +103,27 @@ def _runtime_periksa(penangan):
 # --- GET -------------------------------------------------------------------
 
 def _halaman_query(penangan):
-    query = h._query(penangan, diizinkan={"halaman", "hasil", "status"})
-    halaman = h._angka(query.get("halaman"), 1)
-    hasil, saring = query.get("hasil"), query.get("status")
-    if halaman > MAKS_HALAMAN or (hasil is not None and hasil not in ui.KODE_HASIL):
+    """(halaman, hasil, status, jenis) dari query Kotak masuk.
+
+    `status` bawaan = "menunggu" (Menunggu verifikasi); kunci lama (`menunggu`, `belum_bayar`, `dibayar`, `ditolak`)
+    sengaja dipertahankan supaya tautan lama tetap menunjuk filter yang sama. `?halaman=` lama tetap dibaca.
+    """
+    query = h._query(penangan, diizinkan={"hal", "halaman", "hasil", "status", "jenis"})
+    halaman = h._angka(query.get("hal", query.get("halaman")), 1)
+    hasil, jenis = query.get("hasil"), query.get("jenis")
+    saring = query.get("status", bayar_semua.STATUS_BAWAAN)
+    if halaman > MAKS_HALAMAN or (hasil is not None and hasil not in masuk_ui.KODE_HASIL):
         raise ValueError("query tidak sah")
-    if saring is not None and saring not in ui.KODE_SARING:
+    if saring not in bayar_semua.KODE_STATUS:
         raise ValueError("query tidak sah")
-    return halaman, hasil, saring
+    if jenis is not None and jenis not in bayar_semua.KODE_JENIS:
+        raise ValueError("query tidak sah")
+    return halaman, hasil, saring, jenis
+
+
+def _tagihan_query(penangan) -> str:
+    """Kode tagihan dari query Detail tagihan; bentuk tak dikenal (`ord_`/`hor_`/`kor_` + 32 hex) = 404."""
+    return tagihan_baca.periksa_kode(h._query(penangan, diizinkan={"kode"}).get("kode"))
 
 
 def _detail_query(penangan):
@@ -125,12 +150,12 @@ def _token_detail(penangan, principal, detail, gerbang_terbuka):
         for nama in tersedia}
 
 
-def _kirim(penangan, principal, isi, kode=200, *, judul=ui.JUDUL, subjudul=ui.SUBJUDUL):
+def _kirim(penangan, principal, isi, kode=200, *, judul=ui.JUDUL, subjudul=ui.SUBJUDUL, skrip=True):
     if _admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "pesanan", isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
-    ), kode, skrip=True)
+        principal, "pesanan", isi, penangan=penangan, skrip=skrip, judul=judul, subjudul=subjudul,
+    ), kode, skrip=skrip)
 
 
 def _peta_username(kon, order_ids) -> dict:
@@ -149,20 +174,20 @@ def _peta_username(kon, order_ids) -> dict:
     return {b["order_id"]: akun[b["akun_id"]] for b in baris if b["akun_id"] in akun}
 
 
-def _baca_daftar(halaman, saring):
-    """(daftar tersaring + hitungan, ringkasan transfer per order, ringkasan purna per order, nama_akun) dalam satu koneksi baca.
+def _baca_kotak_masuk(jenis, saring):
+    """(semua baris, jenis gagal, baris terpilih terurut, jumlah per jenis, jumlah per status).
 
-    Kolom Laporan memanggil `purna_ringkas` per baris halaman (N+1 sengaja: paling banyak `ui.PER_HALAMAN` = 25 baris,
-    batas keras domain 100, tiap panggilan hanya SELECT kecil pada SQLite lokal), supaya turunan voucher/terlambat
-    memakai satu sumber dengan Detail order dan tidak ada salinan logikanya di SQL daftar.
+    Batas baca per jenis = `BATAS_BARIS` (jauh di atas 25 baris satu halaman) supaya angka chip dan paginasi masuk akal;
+    tiap jenis tetap dibaca terpisah sehingga satu ledger rusak tidak mengosongkan yang lain (dilaporkan di `gagal`).
     """
-    with pesanan.buka(h._path_admin()) as kon:
-        kini = alur._sekarang()
-        daftar = pesanan.daftar_tersaring(
-            kon, halaman=halaman, per_halaman=ui.PER_HALAMAN, sekarang=kini, kelompok=saring)
-        ids = [i["order_id"] for i in daftar["items"]]
-        laporan = {oid: pesanan_admin_order.purna_ringkas(kon, oid, kini) for oid in ids}
-        return daftar, pesanan_admin_transfer.ringkasan(kon, ids), laporan, _peta_username(kon, ids)
+    baris, gagal = bayar_semua.baca(h._path_admin(), alur.waktu_sekarang(), batas=bayar_semua.BATAS_BARIS)
+    terpilih = bayar_semua.saring_status(bayar_semua.saring_jenis(baris, jenis), saring)
+    return (baris, gagal, bayar_semua.urutkan(terpilih),
+            bayar_semua.hitung_jenis(baris), bayar_semua.hitung_status(baris, jenis))
+
+
+def _sekarang_epoch() -> float:
+    return L.waktu(alur.waktu_sekarang() + "Z").timestamp()
 
 
 def _rekening_terisi() -> bool:
@@ -175,8 +200,12 @@ def _baca_detail(order_id):
         detail = pesanan.detail_order(kon, order_id, alur._sekarang())
         if detail is None:
             return None
+        bukti = pesanan_admin_transfer.detail(kon, order_id, alur._sekarang())
+        baris = kon.execute("SELECT siswa_id FROM pesanan_order WHERE order_id=?", (order_id,)).fetchone()
         nama = _peta_username(kon, (order_id,)).get(order_id)
-        return {**detail, "akun_nama": nama} if nama else detail
+    hasil = {**detail, "akun_nama": nama} if nama else detail
+    return {**hasil, "siswa_id": baris["siswa_id"] if baris else None,
+            "bukti": (bukti or {}).get("bukti") or ()}
 
 
 def _baca_cek(order_id):
@@ -221,15 +250,94 @@ def _get_detail(penangan, principal) -> None:
     if detail is None:
         return h._tidak_ada(penangan)
     detail = _dengan_cek(detail)
+    siswa_id = detail.get("siswa_id")
+    nama = bayar_semua.nama_anak(frozenset([siswa_id]) if siswa_id is not None else ()).get(siswa_id)
     _kirim(penangan, principal, dui.halaman(
-        detail, gerbang_terbuka=gerbang, forms=forms, hasil=hasil, baca_saja=principal.metode != "cookie"),
+        detail, gerbang_terbuka=gerbang, forms=forms, hasil=hasil, baca_saja=principal.metode != "cookie",
+        nama_anak=nama, siswa_id=siswa_id),
         judul=dui.JUDUL, subjudul=dui.SUBJUDUL)
+
+
+def _token_refund(penangan, principal, detail):
+    """Token refund untuk Detail tagihan (hanya sesi berkuki & aksi yang memang tampil di halaman itu)."""
+    if principal.metode != "cookie" or not detail.get("bisa_refund"):
+        return None
+    akun = h._akun_principal(principal)
+    sesi = h._wajib_cookie(penangan, principal)
+    return (h._csrf(akun, sesi),
+            admin_security.buat_tinjauan(akun, sesi, AKSI_REFUND, {"target_id": detail["order_id"]}))
+
+
+def _pasangan_tagihan(detail, nama) -> tuple:
+    """Ringkasan Detail tagihan untuk semua jenis: anak, produk, nominal persis, status, waktu, kode."""
+    label = masuk_ui.COPY_STATUS.get(detail["status"], detail["status"])
+    produk = detail["produk"] + (" · " + detail["paket"] if detail.get("paket") else "")
+    pasangan = [
+        ("Anak", _e(tagihan_ui.label_anak(nama, detail.get("siswa_id")))),
+        ("Produk", _e(produk)),
+    ]
+    if detail.get("akun"):
+        pasangan.append(("Akun", '<code class="admin-id">%s</code>' % _e(detail["akun"])))
+    pasangan.extend((
+        ("Nominal persis", tagihan_ui.nominal_persis(detail.get("nominal"))),
+        ("Status", admin_pola.chip(label, tagihan_ui.NADA_STATUS.get(detail["status"], "netral"))),
+        ("Dibuat", _e(tagihan_ui.tanggal(detail.get("dibuat")))),
+        ("Batas bayar", _e(tagihan_ui.tanggal(detail.get("kedaluwarsa")))),
+        ("Kode tagihan", tagihan_ui.id_tagihan(detail["order_id"])),
+    ))
+    return tuple(pasangan)
+
+
+def _zona_tagihan(detail, gerbang, token) -> str:
+    """Zona bahaya pengembalian dana: form yang sudah ada untuk Peta, catatan jujur untuk jenis lain."""
+    if detail["jenis"] == bayar_semua.JENIS_PETA:
+        aksi = ui.aksi_tersedia({"status": detail.get("status_mentah"), "purna": detail.get("purna") or {}},
+                                gerbang)
+        if ui.AKSI_REFUND in aksi:
+            return dui.zona_refund(dui.form_refund(token) if token else "")
+        return ""
+    if detail["status"] != bayar_semua.S_LUNAS:
+        return ""
+    catatan = ('<p class="admin-meta">Pengembalian dana baru tersedia untuk Peta Kemampuan. '
+               'Untuk paket ini, catat di luar aplikasi dan hubungi pemilik.</p>')
+    return admin_pola.zona_bahaya("Pengembalian dana", catatan)
+
+
+def _get_tagihan(penangan, principal) -> None:
+    try:
+        kode = _tagihan_query(penangan)
+    except (ValueError, pesanan.PesananDataTidakSah):
+        return h._tidak_ada(penangan)
+    try:
+        detail = tagihan_baca.baca(h._path_admin(), kode, alur.waktu_sekarang())
+        if detail is None:
+            return h._tidak_ada(penangan)
+        siswa_id = detail.get("siswa_id")
+        nama = bayar_semua.nama_anak(frozenset([siswa_id]) if siswa_id is not None else ()).get(siswa_id)
+        gerbang = _runtime_periksa(penangan) is not None
+        token = _token_refund(penangan, principal, detail)
+    except PermissionError:
+        return h._galat(penangan, 403, ui.COPY_GALAT_FORM)
+    except _GALAT_BACA:
+        return _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
+                      judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
+    label = masuk_ui.COPY_STATUS.get(detail["status"], detail["status"])
+    aksi = ("" if detail["status"] != bayar_semua.S_MENUNGGU else
+            '<a class="admin-tombol" href="%s">%s</a>' % (
+                _e(bayar_semua.jalur_verifikasi(detail["jenis"], detail["order_id"])), _e(masuk_ui.COPY_PERIKSA)))
+    _kirim(penangan, principal,
+           tagihan_ui.halaman(kode=detail["order_id"], nama_anak=nama, siswa_id=siswa_id,
+                              status=detail["status"], label_status=label,
+                              pasangan_ringkasan=_pasangan_tagihan(detail, nama),
+                              daftar_bukti=detail["bukti"], langkah=detail["langkah"],
+                              aksi_html=aksi, bahaya_html=_zona_tagihan(detail, gerbang, token)),
+           judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL, skrip=False)
 
 
 def tangani_get(penangan, jalur) -> bool:
     if admin_verifikasi_http.tangani_get(penangan, jalur) or admin_rekening_http.tangani_get(penangan, jalur):
         return True
-    if jalur not in (RUTE, RUTE_ORDER):
+    if jalur not in (RUTE, RUTE_ORDER, RUTE_TAGIHAN):
         return False
     principal = _admin(penangan)
     if principal is None:
@@ -238,21 +346,35 @@ def tangani_get(penangan, jalur) -> bool:
     if jalur == RUTE_ORDER:
         _get_detail(penangan, principal)
         return True
+    if jalur == RUTE_TAGIHAN:
+        _get_tagihan(penangan, principal)
+        return True
     try:
-        halaman, hasil, saring = _halaman_query(penangan)
+        halaman, hasil, saring, jenis = _halaman_query(penangan)
     except ValueError:
         h._tidak_ada(penangan)
         return True
     try:
-        daftar, transfer, laporan, nama_akun = _baca_daftar(halaman, saring)
+        baris, gagal, terpilih, hitung_jenis, hitung_status = _baca_kotak_masuk(jenis, saring)
+        # Ketiga ledger tak terbaca: jangan tampilkan halaman kosong yang menyesatkan.
+        if set(gagal) == bayar_semua.KODE_JENIS:
+            _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
+                   judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
+            return True
+        tampil = bayar_semua.lengkapi_anak_akun(
+            bayar_semua.halaman_baris(terpilih, halaman, masuk_ui.PER_HALAMAN), auth.BERKAS_SANDI)
         gerbang = _runtime_periksa(penangan) is not None
         rekening = _rekening_terisi()
+        sekarang = _sekarang_epoch()
     except _GALAT_BACA:
-        _kirim(penangan, principal, ui.halaman_tidak_siap(), 503)
+        _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
+               judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
         return True
-    _kirim(penangan, principal, ui.halaman(
-        daftar, halaman=halaman, gerbang_terbuka=gerbang, hasil=hasil, transfer=transfer, saring=saring,
-        hitungan=daftar["hitungan"], rekening_terisi=rekening, laporan=laporan, nama_akun=nama_akun))
+    _kirim(penangan, principal, masuk_ui.halaman(
+        tampil, jenis=jenis, status=saring, halaman=halaman, total=len(terpilih),
+        hitungan_jenis=hitung_jenis, hitungan_status=hitung_status, sekarang=sekarang, gagal=gagal, hasil=hasil,
+        gerbang_terbuka=gerbang, rekening_terisi=rekening),
+        judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
     return True
 
 

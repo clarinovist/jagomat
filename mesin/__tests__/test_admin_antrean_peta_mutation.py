@@ -37,7 +37,8 @@ KASUS = (
         ("for i in backup + tunggakan + belum_tempat + peta_belum + lain if", "for i in backup + tunggakan + belum_tempat + lain if"),
     ], "test_antrean_peta_belum_terbit_selalu_penting_tanpa_masa_tunggu"),
     ("butir_tidak_ikut_total", A, [
-        ("len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain),", "len(belum_tempat) + len(guru_baru) + len(privat) + len(lain),"),
+        ("len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),",
+         "len(belum_tempat) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),"),
     ], "test_antrean_peta_belum_terbit_selalu_penting_tanpa_masa_tunggu"),
 )
 

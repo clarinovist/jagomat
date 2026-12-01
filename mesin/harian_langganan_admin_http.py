@@ -1,6 +1,10 @@
 """Rute admin langganan Latihan Harian: antrean `/admin/langganan`, detail `/verifikasi`, pratinjau `/bukti`, aksi
 `/setujui` dan `/tolak`.
 
+Sejak F2 daftar `/admin/langganan` tidak dirender lagi: antrean bukti Latihan Harian sudah masuk Kotak masuk, jadi URL
+itu 303 ke `/admin/pesanan?jenis=harian` (invariant: URL lama tetap menjawab). **Rute detail/verifikasi, pratinjau bukti,
+dan kedua aksi TETAP hidup** — keputusan bukti tidak berubah sama sekali.
+
 Dijawab `admin_http` sebelum palang guru, jadi anonim, murid, dan guru menerima 404 yang sama dengan rute admin tak
 dikenal SEBELUM DB atau berkas disentuh. Rute admin TIDAK bergantung pada sakelar `LATIHAN_HARIAN`: antrean tetap
 terbuka walau sakelar mati supaya bukti transfer yang sudah masuk tetap bisa diputuskan (hanya rute murid yang
@@ -37,7 +41,9 @@ import pesanan
 import pesanan_alur as alur
 from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
 
-RUTE_GET = frozenset({ui.RUTE, ui.RUTE_VERIFIKASI, ui.RUTE_BUKTI})
+RUTE_GET = frozenset({ui.RUTE_VERIFIKASI, ui.RUTE_BUKTI})
+RUTE_KOTAK_MASUK = bayar_semua.RUTE_KOTAK_MASUK
+JENIS_KOTAK_MASUK = bayar_semua.JENIS_HARIAN
 _AKSI_POST = {ui.RUTE_SETUJUI: ui.AKSI_SETUJUI, ui.RUTE_TOLAK: ui.AKSI_TOLAK}
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 
@@ -50,23 +56,23 @@ def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
     ), kode, skrip=True)
 
 
-# --- antrean dan detail -----------------------------------------------------------------------
+# --- antrean (dialihkan) dan detail ----------------------------------------------------
+
+def _alamat_kotak_masuk(hasil=None) -> str:
+    """Alamat Kotak masuk untuk antrean Latihan Harian; `hasil` meneruskan banner keputusan (PRG)."""
+    alamat = "%s?jenis=%s" % (RUTE_KOTAK_MASUK, JENIS_KOTAK_MASUK)
+    return alamat + ("&hasil=%s" % hasil if hasil else "")
+
 
 def _get_antrean(penangan, principal) -> None:
+    """`/admin/langganan` lama: 303 ke Kotak masuk dengan filter jenis Latihan Harian (banner `?hasil=` ikut)."""
     try:
-        query = h._query(penangan, diizinkan={"hasil"})
-        hasil = query.get("hasil")
+        hasil = h._query(penangan, diizinkan={"hasil"}).get("hasil")
         if hasil is not None and hasil not in (ui.HASIL_SETUJU, ui.HASIL_TOLAK):
             raise ValueError("hasil tidak sah")
     except ValueError:
         return h._tidak_ada(penangan)
-    try:
-        with database.buka() as kon:
-            antrean = putusan.antrean(kon, alur.waktu_sekarang())
-    except _GALAT_BACA:
-        return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    nama = bayar_semua.nama_anak(frozenset(i["siswa_id"] for i in antrean if i.get("siswa_id") is not None))
-    _kirim(penangan, principal, ui.halaman_antrean(antrean, hasil=hasil, nama_anak=nama))
+    h._redirect(penangan, _alamat_kotak_masuk(hasil))
 
 
 def _order_query(penangan) -> str:
@@ -148,6 +154,13 @@ def _get_bukti(penangan, principal) -> None:
 
 
 def tangani_get(penangan, jalur) -> bool:
+    if jalur == ui.RUTE:
+        principal = h._principal_admin(penangan)
+        if principal is None:
+            h._tidak_ada(penangan)
+            return True
+        _get_antrean(penangan, principal)
+        return True
     if jalur not in RUTE_GET:
         return False
     principal = h._principal_admin(penangan)
@@ -183,7 +196,7 @@ def _putuskan(penangan, principal, jalur: str) -> None:
         else:
             putusan.tolak(kon, order_id, principal.id_akun, data["alasan"], alur.waktu_sekarang(),
                           bukti_dilihat=dilihat)
-    h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, ui.HASIL_SETUJU if setuju else ui.HASIL_TOLAK))
+    h._redirect(penangan, _alamat_kotak_masuk(ui.HASIL_SETUJU if setuju else ui.HASIL_TOLAK))
 
 
 def tangani_post(penangan, jalur) -> bool:

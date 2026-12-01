@@ -29,8 +29,8 @@ CATATAN_BACKUP = "Bukti ini tidak menyatakan jadwal atau salinan di luar server.
 JALUR_KESIAPAN = "/admin/sakelar#kesiapan"  # Pengaturan layanan, bagian Kesiapan layanan
 JALUR_SISWA_TANPA_LOGIN = "/admin?section=siswa&status=student_without_login"
 KALIMAT_TINDAK_LANJUT_TUNGGAKAN = "Hubungi orang tua: ajak ikut kelas lagi atau tanyakan umpan balik."
-JALUR_BELUM_BAYAR = "/admin/pembayaran?status=belum_bayar"
-JALUR_PETA_BELUM_TERBIT = "/admin/pembayaran?status=dibayar"
+JALUR_BELUM_BAYAR = "/admin/pesanan?status=belum_bayar"
+JALUR_PETA_BELUM_TERBIT = "/admin/pesanan?status=dibayar"
 KALIMAT_PETA_BELUM_TERBIT = "Laporan belum terbit otomatis; periksa bahan cek atau terbitkan manual."
 JALUR_GURU_BARU = "/admin?section=guru&status=belum_lembaga"
 KALIMAT_GURU_BARU = ("Guru ini mendaftar sendiri dan belum dimasukkan ke lembaga mana pun. Buka Akun guru, lalu pakai Tambah ke "

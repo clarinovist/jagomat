@@ -566,6 +566,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-perjalanan {{ list-style: none; margin: 0 0 {T.SP_4}; padding: 0; }}
 .admin-perjalanan li {{ display: flex; align-items: flex-start; gap: {T.SP_4}; padding: {T.SP_3} 0; }}
 .admin-perjalanan .admin-titik {{ margin-top: {T.SP_2}; }}
+.admin-perjalanan .admin-langkah-merah strong {{ color: {T.ADMIN_URGEN_TEKS}; }}
+.admin-perjalanan .admin-langkah-abu strong {{ color: {T.ADMIN_REDUP}; }}
+.admin-remah {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-kartu.admin-lipat {{ padding: 0 {T.SP_5}; }}
 .admin-lipat > summary {{ min-height: {T.TARGET_SENTUH}; display: flex; align-items: center; font-weight: 700; cursor: pointer; }}
 .admin-lipat-isi {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_4}; padding-bottom: {T.SP_5}; max-width: {T.LEBAR_KONTEN}; }}

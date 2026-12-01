@@ -74,8 +74,8 @@ def test_keputusan_terakhir_ke_daftar_menunggu_kosong_dengan_pesan_hasil(transfe
     kode, isi, _t = minta_admin(transfer, _lokasi(tajuk), admin)
     assert kode == 200
     teks = teks_halaman(isi)
-    assert "Transfer disetujui. Pesanan ini sekarang tercatat lunas." in teks
-    assert "Tidak ada transfer yang menunggu verifikasi" in teks
+    assert "Bukti transfer disetujui" in teks
+    assert "Tidak ada pembayaran di filter ini" in teks
     assert 'role="status"' in isi
 
 
@@ -83,7 +83,7 @@ def test_tolak_terakhir_ke_daftar_menunggu_dengan_pesan_tolak(transfer, admin):
     order_id = order_menunggu(transfer)
     kode, _i, tajuk = kirim_putusan(transfer, admin, TOLAK, order_id)
     assert (kode, _lokasi(tajuk)) == (303, DAFTAR_HABIS + "verifikasi_tolak")
-    assert "Bukti ditolak beserta alasannya" in teks_halaman(minta_admin(transfer, _lokasi(tajuk), admin)[1])
+    assert "Bukti transfer ditolak" in teks_halaman(minta_admin(transfer, _lokasi(tajuk), admin)[1])
 
 
 def test_galat_baca_saat_mencari_berikutnya_kembali_ke_daftar_lama_keputusan_tetap_tersimpan(

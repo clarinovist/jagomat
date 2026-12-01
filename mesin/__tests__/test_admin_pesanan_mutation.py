@@ -75,7 +75,7 @@ KASUS = (
        "    return order_id\n"),),
      (D + "test_detail_query_tak_sah_404_identik_rute_tak_dikenal",)),
     ("N-allowlist-saringan-daftar-dilepas",
-     ((HTTP, '    if saring is not None and saring not in ui.KODE_SARING:\n        raise ValueError("query tidak sah")\n', ""),),
+     ((HTTP, '    if saring not in bayar_semua.KODE_STATUS:\n        raise ValueError("query tidak sah")\n', ""),),
      (D + "test_daftar_saringan_asing_404_identik",)),
     ("O-form-detail-untuk-sesi-non-kuki",
      ((HTTP, '    if principal.metode != "cookie":\n        return {}\n    tersedia = ui.aksi_tersedia(detail, gerbang_terbuka)\n',

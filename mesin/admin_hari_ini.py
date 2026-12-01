@@ -258,7 +258,7 @@ def grup_item(item) -> str:
     """
     jalur = item.jalur or ""
     judul = item.judul or ""
-    if "verifikasi?order=" in jalur or jalur.startswith("/admin/pembayaran?status=belum_bayar"):
+    if "verifikasi?order=" in jalur or jalur.startswith("/admin/pesanan?status=belum_bayar"):
         return "bukti"
     if jalur.startswith("/admin/kelas/private") or jalur.startswith("/admin/jadwal/jurnal"):
         return "jadwal"

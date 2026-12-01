@@ -1,13 +1,13 @@
-"""Renderer murni halaman admin "Detail order" `/admin/pesanan/order?id=` (Fase C): tanpa I/O, tanpa JS baru.
+"""Renderer murni halaman admin "Detail order" `/admin/pesanan/order?id=` (Fase C, dirapikan F2): tanpa I/O.
 
-Isi: ringkasan (nominal persis dengan tiga digit unik disorot, cara bayar, waktu WIB), urutan perjalanan order
-(hanya langkah yang datanya ada), tautan ke bukti transfer, kartu "Voucher dan laporan" (keadaan purna dan dua
-status laporan, dan tindakan catat voucher dipakai), lalu dua tindakan berisiko dalam `<details>`:
-"Periksa status ke penyedia pembayaran" dan "Pengecualian: catat uang kembali". Semua form tetap memakai token
-final admin (csrf + tinjauan terikat aksi dan sesi + sandi ulang) dan hanya muncul untuk sesi berkuki.
+Sejak F2 halaman ini memakai kerangka "Detail tagihan" yang sama dengan `/admin/pesanan/tagihan` (pola layar 48):
+jejak "Kotak masuk › Tagihan <kode>", kepala "Tagihan · <anak>" + chip status, lalu Ringkasan, Bukti, dan Perjalanan.
+Tindakan yang tidak bisa dibatalkan (catat uang kembali) pindah ke `admin_pola.zona_bahaya`; form, token, dan handler-nya
+tidak berubah (csrf + tinjauan terikat aksi dan sesi + sandi ulang, hanya untuk sesi berkuki).
 
-Data hanya proyeksi minimal dari `pesanan_admin_order.detail_order`: tanpa kontak, nama anak, siswa_id,
-transaksi_id, atau payload. Semua nilai dinamis di-escape; waktu ledger (UTC naif) ditampilkan dalam WIB.
+Data hanya proyeksi minimal dari `pesanan_admin_order.detail_order` + daftar bukti `pesanan_admin_transfer.detail`:
+tanpa kontak, nama berkas, sha256, transaksi_id, atau payload. Semua nilai dinamis di-escape; waktu ledger (UTC naif)
+ditampilkan dalam WIB.
 """
 from __future__ import annotations
 
@@ -16,15 +16,18 @@ from typing import Mapping, Optional, Tuple
 import admin_labels as L
 import admin_pesanan_cek_pages as cek_pages
 import admin_pesanan_pages as ui
+import admin_pola
+import admin_tagihan_pages as tp
 import pesanan_admin_order as po
 import purna
 from admin_komponen import e
+import admin_verifikasi_pages
 from admin_verifikasi_pages import nominal_sorot
 
-JUDUL = "Detail order"
-SUBJUDUL = "Ringkasan, perjalanan, dan tindakan untuk satu order. Tanpa kontak dan nama anak."
+JUDUL = "Tagihan"
+SUBJUDUL = "Ringkasan, bukti, dan perjalanan satu tagihan. Tanpa kontak dan tanpa nama berkas."
 PRODUK = "Peta Kemampuan"
-COPY_KEMBALI = "← Pesanan & transfer"
+COPY_KEMBALI = "← Kotak masuk"
 COPY_LIHAT_BUKTI = "Lihat bukti transfer"
 COPY_CARA = {po.CARA_TRANSFER: "Transfer rekening", po.CARA_QRIS: "QRIS (penyedia pembayaran)"}
 COPY_LANGKAH = {
@@ -62,6 +65,9 @@ COPY_KONFIRMASI_REFUND = (
     "dan tidak dapat dibatalkan."
 )
 COPY_SATU_CATATAN = "Satu order hanya bisa punya satu catatan uang kembali."
+COPY_PERIKSA_TAGIHAN = "Periksa bukti"
+# Status Peta yang masih menunggu keputusan admin (`pesanan_dasar.STATUS_MENUNGGU_VERIFIKASI`).
+STATUS_MENUNGGU = "menunggu_verifikasi"
 # Enum `catatan_kode` yang diterima server tidak berubah. `kebijakan` (pengecualian yang diputuskan tim,
 # mis. laporan terlambat) menjadi pilihan pertama (bawaan <select>).
 URUTAN_ALASAN_REFUND = ("kebijakan", "kesalahan_sistem", "permintaan_pembeli", "lainnya")
@@ -134,24 +140,41 @@ def _baris_rincian(label: str, nilai: str) -> str:
     return "<div><dt>%s</dt><dd>%s</dd></div>" % (e(label), nilai)
 
 
-def _ringkasan(detail: Mapping) -> str:
+def _akun_html(detail: Mapping) -> str:
+    return ('%s <code class="admin-id">%s</code>' % (e(detail["akun_nama"]), e(detail["akun"]))
+            if detail.get("akun_nama") else '<code class="admin-id">%s</code>' % e(detail["akun"]))
+
+
+def _ringkasan(detail: Mapping, nama_anak: Optional[str] = None, siswa_id=None) -> str:
+    """Bagian Ringkasan kerangka Detail tagihan: anak, produk, akun, nominal persis, status, waktu, kode."""
     status = detail["status"]
     badge = '<span class="admin-badge%s">%s</span>' % (
         ui.KELAS_BADGE.get(status, ""), e(ui.COPY_STATUS.get(status, status)))
     nominal = nominal_sorot(detail["nominal"]) if detail["nominal"] else "—"
-    akun_html = (
-        '%s <code class="admin-id">%s</code>' % (e(detail["akun_nama"]), e(detail["akun"]))
-        if detail.get("akun_nama") else '<code class="admin-id">%s</code>' % e(detail["akun"])
+    pasangan = (
+        ("Anak", e(tp.label_anak(nama_anak, siswa_id))),
+        ("Produk", e(PRODUK)),
+        ("Akun", _akun_html(detail)),
+        ("Nominal transfer", "<strong>%s</strong>" % nominal),
+        ("Dibayar lewat", e(COPY_CARA.get(detail["cara"], COPY_CARA[po.CARA_QRIS]))),
+        ("Status", badge),
+        ("Dibuat", _waktu(detail["dibuat"])),
+        ("Batas bayar", _waktu(detail["kedaluwarsa"])),
+        ("Kode tagihan", tp.id_tagihan(detail["order_id"])),
     )
-    rincian = "".join((
-        _baris_rincian("Produk", e(PRODUK)),
-        _baris_rincian("Akun", akun_html),
-        _baris_rincian("Nominal transfer", "<strong>%s</strong>" % nominal),
-        _baris_rincian("Dibayar lewat", e(COPY_CARA.get(detail["cara"], COPY_CARA[po.CARA_QRIS]))),
-        _baris_rincian("Dibuat", _waktu(detail["dibuat"])),
-        _baris_rincian("Batas bayar", _waktu(detail["kedaluwarsa"]))))
-    return ('<section class="admin-kartu"><div class="admin-kepala-aksi"><h2>Order %s</h2>%s</div>'
-            '<dl class="admin-order-rincian">%s</dl></section>' % (L.referensi(detail["order_id"]), badge, rincian))
+    return tp.ringkasan(pasangan)
+
+
+def _bukti(detail: Mapping) -> str:
+    """Bagian Bukti: daftar bukti transfer (dari `pesanan_admin_transfer.detail`) + tautan Buka.
+
+    Kunci `bukti` tidak wajib: pemanggil lama tanpa daftar bukti menampilkan keadaan kosong yang jujur.
+    """
+    daftar = tuple({"nomor": nomor, "waktu": b.get("diunggah"), "mime": b.get("mime"),
+                    "ukuran": b.get("ukuran"), "keadaan": b.get("keadaan") or "menunggu",
+                    "jalur": "%s?id=%s" % (admin_verifikasi_pages.RUTE_BUKTI, b.get("id"))}
+                   for nomor, b in enumerate(detail.get("bukti") or (), 1))
+    return tp.bukti(daftar)
 
 
 def _status_laporan(pur: Mapping) -> str:
@@ -248,28 +271,66 @@ def _catatan(teks: str) -> str:
 
 
 def _refund(detail: Mapping, gerbang_terbuka: bool, forms: Mapping) -> str:
-    """Hanya untuk order yang boleh dicatat uang kembalinya; selain itu kosong (tidak ada pintu samping).
+    """Zona bahaya "Pengembalian dana": hanya untuk order yang boleh dicatat uang kembalinya.
 
-    Voucher sudah dipakai = catatan pengganti (penegakan sebenarnya di domain).
+    Voucher sudah dipakai = catatan pengganti (penegakan sebenarnya di domain). Form dan handler tidak berubah.
     """
     pur = detail.get("purna") or {}
     if ui.AKSI_REFUND not in ui.aksi_tersedia(detail, gerbang_terbuka):
         return _catatan(COPY_REFUND_VOUCHER_DIPAKAI) if pur.get("dipakai") else ""
-    form = _form_refund(forms[ui.AKSI_REFUND]) if ui.AKSI_REFUND in forms else ""
-    isi = '<p>%s</p>%s<p class="admin-meta">%s</p>' % (e(COPY_KEBIJAKAN_REFUND), form, e(COPY_SATU_CATATAN))
-    return _lipat(COPY_RINGKAS_REFUND, isi)
+    form = form_refund(forms[ui.AKSI_REFUND]) if ui.AKSI_REFUND in forms else ""
+    return zona_refund(form)
+
+
+def form_refund(token: Tuple[str, str]) -> str:
+    """Form "Catat uang kembali" (token final admin); dipakai halaman Detail order dan Detail tagihan."""
+    return _form_refund(token)
+
+
+def zona_refund(form_html: str = "") -> str:
+    """Zona bahaya pengembalian dana untuk kerangka Detail tagihan (kartu merah terpisah, pola layar 49/50)."""
+    isi = ('<p>%s</p>%s<p class="admin-meta">%s</p>'
+           % (e(COPY_KEBIJAKAN_REFUND), form_html or "", e(COPY_SATU_CATATAN)))
+    return admin_pola.zona_bahaya(COPY_RINGKAS_REFUND, isi)
+
+
+def _aksi_periksa(detail: Mapping) -> str:
+    """Tombol "Periksa" di kepala tagihan bila masih menunggu verifikasi (rute verifikasi yang sudah ada)."""
+    if detail["status"] != STATUS_MENUNGGU:
+        return ""
+    return ('<a class="admin-tombol" href="%s?order=%s">%s</a>'
+            % (ui.RUTE_VERIFIKASI, e(detail["order_id"]), e(COPY_PERIKSA_TAGIHAN)))
 
 
 def halaman(detail: Mapping, *, gerbang_terbuka: bool, forms: Optional[Mapping] = None,
-            hasil: Optional[str] = None, baca_saja: bool = False) -> str:
-    """Isi section Detail order. `forms` = {aksi: (csrf, tinjauan)} hanya untuk aksi yang tampil; kosong = tanpa form.
+            hasil: Optional[str] = None, baca_saja: bool = False,
+            nama_anak: Optional[str] = None, siswa_id=None) -> str:
+    """Isi section Detail tagihan Peta. `forms` = {aksi: (csrf, tinjauan)} hanya untuk aksi yang tampil.
 
-    `hasil` = kode hasil aksi sebelumnya (banner) atau None; `baca_saja` = sesi bukan kuki (tanpa tombol).
+    `hasil` = kode hasil aksi sebelumnya (banner) atau None; `baca_saja` = sesi bukan kuki (tanpa tombol);
+    `nama_anak`/`siswa_id` = label anak "nama (#id)" dari lapisan HTTP (tanpa kontak).
     """
     token = forms or {}
-    sesi = '<p class="admin-meta">%s</p>' % e(ui.COPY_TANPA_SESI) if baca_saja else ""
-    kembali = '<p><a class="admin-tautan" href="%s">%s</a></p>' % (ui.RUTE, e(COPY_KEMBALI))
-    umpan = ui.umpan_balik(hasil if hasil in ui.KODE_HASIL_DETAIL else None)
-    return (kembali + umpan + sesi + _peringatan(detail) + _ringkasan(detail)
-            + _kartu_purna(detail, gerbang_terbuka, token) + _kartu_cek(detail) + _perjalanan(detail)
+    return (tp.jejak(detail["order_id"])
+            + tp.kepala(nama_anak, siswa_id, detail["status"],
+                        ui.COPY_STATUS.get(detail["status"], detail["status"]), _aksi_periksa(detail))
+            + _banner_form(baca_saja)
+            + _umpan(hasil)
+            + _peringatan(detail) + _kembali()
+            + _ringkasan(detail, nama_anak, siswa_id)
+            + _kartu_purna(detail, gerbang_terbuka, token) + _kartu_cek(detail)
+            + _bukti(detail)
+            + _perjalanan(detail)
             + _periksa(detail, gerbang_terbuka, token) + _refund(detail, gerbang_terbuka, token))
+
+
+def _banner_form(baca_saja: bool) -> str:
+    return '<p class="admin-meta">%s</p>' % e(ui.COPY_TANPA_SESI) if baca_saja else ""
+
+
+def _umpan(hasil: Optional[str]) -> str:
+    return ui.umpan_balik(hasil if hasil in ui.KODE_HASIL_DETAIL else None)
+
+
+def _kembali() -> str:
+    return '<p><a class="admin-tautan" href="%s">%s</a></p>' % (ui.RUTE, e(COPY_KEMBALI))

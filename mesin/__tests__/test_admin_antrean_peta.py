@@ -101,7 +101,7 @@ def test_antrean_peta_belum_terbit_selalu_penting_tanpa_masa_tunggu(db_kelas, ko
     assert item.tingkat == "penting"
     assert item.judul == "2 Peta dibayar, laporan belum terbit"
     assert item.deskripsi == A.KALIMAT_PETA_BELUM_TERBIT
-    assert item.jalur == "/admin/pembayaran?status=dibayar"
+    assert item.jalur == "/admin/pesanan?status=dibayar"  # F2: Kotak masuk (URL lama 303 ke sini)
     assert antrean.perlu_keputusan == 1 and antrean.mendesak == 0
     assert antrean.total == 1
     teks = (item.judul + " " + item.deskripsi).lower()

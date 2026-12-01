@@ -51,26 +51,29 @@ def test_daftar_kosong_200_privat_dan_nav_terdaftar(bayar, admin):
     kode, isi, tajuk = minta_admin(bayar, HALAMAN, admin)
     assert kode == 200
     assert tajuk["Cache-Control"] == "no-store"
-    assert "Pesanan &amp; transfer" in isi and 'href="/admin/pesanan"' in isi
-    assert "Belum ada pesanan" in isi
+    assert "Kotak masuk" in isi and 'href="/admin/pesanan"' in isi
+    assert "Tidak ada pembayaran di filter ini" in isi
 
 
 def test_daftar_memuat_kolom_minimal_tanpa_pii(bayar, admin):
     order, trx = order_bayar(bayar)
-    kode, isi, _t = minta_admin(bayar, HALAMAN, admin)
+    kode, isi, _t = minta_admin(bayar, HALAMAN + "?status=semua", admin)
     assert kode == 200
-    assert order["order_id"] in isi
-    assert AKUN_A[0] in isi and order["akun_id"] not in isi
+    assert order["order_id"] in isi                       # kode penuh di atribut title sel pendek
+    assert order["akun_id"] not in isi                     # akun login hanya di halaman Detail tagihan
     assert "Menunggu pembayaran" in isi
-    for terlarang in (NAMA_A, WA_SINTETIS, MERCHANT, trx, order["idempotency_key"], "49000"):
+    assert NAMA_A + " (#1)" in isi                        # F2: nama anak + id tampil di Kotak masuk
+    for terlarang in (WA_SINTETIS, MERCHANT, trx, order["idempotency_key"], "49000"):
         assert terlarang not in isi
 
 
 def test_daftar_waktu_wib_bukan_utc_mentah(bayar, admin):
-    order_bayar(bayar)
-    isi = minta_admin(bayar, HALAMAN, admin)[1]
-    assert "18 Nov 2026, 17.00 WIB" in isi  # dibuat 10.00 UTC (kolom kedaluwarsa pindah ke Detail order)
-    assert "19 Nov 2026, 17.00 WIB" not in isi
+    order, _trx = order_bayar(bayar)
+    isi = minta_admin(bayar, HALAMAN + "?status=semua", admin)[1]
+    assert "2026-11-18T10:00:00" not in isi                # tidak ada UTC mentah di daftar
+    detail = minta_admin(bayar, "/admin/pesanan/tagihan?kode=" + order["order_id"], admin)[1]
+    assert "18 Nov 2026, 17.00 WIB" in detail               # dibuat 10.00 UTC
+    assert "21 Nov 2026, 17.00 WIB" in detail               # batas bayar +72 jam
 
 
 def test_daftar_paginasi_25_per_halaman_terbaru_dulu(bayar, admin):
@@ -78,12 +81,12 @@ def test_daftar_paginasi_25_per_halaman_terbaru_dulu(bayar, admin):
     with ledger() as kon:
         for n in range(1, 31):  # jarak 2 hari: order lama sudah kedaluwarsa, kuota 20 tidak kena
             pesanan_kit.buat(kon, n, sekarang=(awal + timedelta(days=2 * n)).strftime("%Y-%m-%dT%H:%M:%S"))
-    h1 = minta_admin(bayar, HALAMAN, admin)[1]
-    h2 = minta_admin(bayar, HALAMAN + "?halaman=2", admin)[1]
-    assert h1.count("<tr><td>") == 25 and h2.count("<tr><td>") == 5
+    h1 = minta_admin(bayar, HALAMAN + "?status=semua", admin)[1]
+    h2 = minta_admin(bayar, HALAMAN + "?status=semua&hal=2", admin)[1]
+    assert h1.count('<tr><td data-l="Anak"') == 25 and h2.count('<tr><td data-l="Anak"') == 5
     assert pesanan_kit.ord_id(30) in h1 and pesanan_kit.ord_id(30) not in h2
     assert pesanan_kit.ord_id(1) in h2
-    assert "halaman=2" in h1 and "halaman=1" in h2
+    assert "hal=2" in h1 and "Sebelumnya" in h2
 
 
 @pytest.mark.parametrize("query", ["?halaman=0", "?halaman=abc", "?hasil=sembarang", "?x=1", "?halaman=1&halaman=2"])
@@ -96,7 +99,7 @@ def test_daftar_query_tak_sah_404_identik(bayar, admin, query):
 def test_daftar_gerbang_tertutup_tetap_tampil_tanpa_tombol_periksa(bayar, admin):
     order, _trx = order_bayar(bayar)
     atur_tahap("rekonsiliasi")
-    kode, isi, _t = minta_admin(bayar, HALAMAN, admin)
+    kode, isi, _t = minta_admin(bayar, HALAMAN + "?status=semua", admin)
     assert kode == 200 and order["order_id"] in isi
     assert "Pembayaran ditutup" in isi
     assert PERIKSA not in isi and 'type="password"' not in markup(isi)
@@ -109,8 +112,11 @@ def test_daftar_tanpa_runtime_tetap_tampil(tertutup):
 
 
 def test_daftar_skema_pesanan_belum_dipasang_kartu_jujur_503(keluarga):
+    # F2: Kotak masuk membaca tiga ledger. Server tanpa skema Peta/Paket Belajar tapi dengan ledger Latihan Harian
+    # yang terbaca kosong = halaman jujur yang menyebut jenis mana yang belum terbaca (503 hanya bila ketiganya
+    # gagal; kasus itu diuji test_admin_kotak_masuk.py). Tidak ada jejak galat mentah di respons.
     kode, isi, _t = minta_admin(keluarga, HALAMAN, login_admin(keluarga))
-    assert kode == 503 and "belum siap" in isi.lower()
+    assert kode == 200 and "Belum bisa membaca" in isi and "Peta Kemampuan" in isi
     assert "Traceback" not in isi and "sqlite" not in isi.lower()
 
 
@@ -126,7 +132,7 @@ def test_periksa_gerbang_terbuka_menerapkan_status_provider_ke_ledger(bayar, adm
     assert bayar.provider.jumlah_status == sebelum + 1
     with ledger() as kon:
         assert kon.execute("SELECT COUNT(*) FROM pesanan_receipt").fetchone()[0] == 1
-    assert "Dibayar" in minta_admin(bayar, HALAMAN, admin)[1]
+    assert "Lunas" in minta_admin(bayar, HALAMAN + "?status=semua", admin)[1]
 
 
 def test_periksa_akun_id_dari_ledger_form_dengan_akun_id_ditolak(bayar, admin):
@@ -198,7 +204,7 @@ def test_refund_sukses_dicatat_oleh_admin_sesi_tanpa_panggilan_provider(bayar, a
         order["order_id"], id_admin(), "permintaan_pembeli")
     assert baris["operasi_id"].startswith("rfd_")
     assert jumlah_panggilan(bayar) == panggilan
-    assert "Direfund" in minta_admin(bayar, HALAMAN, admin)[1]
+    assert "Direfund" in minta_admin(bayar, HALAMAN + "?status=dibayar", admin)[1]
 
 
 def test_refund_idempoten_replay_form_sama(bayar, admin):

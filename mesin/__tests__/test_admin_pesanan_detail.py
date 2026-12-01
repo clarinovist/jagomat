@@ -63,12 +63,13 @@ def test_detail_admin_200_privat_memuat_ringkasan_minimal_tanpa_pii(bayar, admin
     order, trx = order_bayar(bayar)
     kode, isi, tajuk = minta_admin(bayar, alamat_detail(order["order_id"]), admin)
     assert kode == 200 and tajuk["Cache-Control"] == "no-store"
-    assert "Detail order" in isi and order["order_id"] in isi and "Peta Kemampuan" in isi
+    assert "Tagihan" in isi and order["order_id"] in isi and "Peta Kemampuan" in isi
     assert order["akun_id"][:13] in isi and order["akun_id"] not in isi
     assert "QRIS" in isi and "Menunggu pembayaran" in isi
     assert "18 Nov 2026, 17.00 WIB" in isi      # dibuat 10.00 UTC
     assert "21 Nov 2026, 17.00 WIB" in isi      # batas bayar +72 jam
-    for terlarang in (NAMA_A, WA_SINTETIS, MERCHANT, trx, order["idempotency_key"], "49000"):
+    assert NAMA_A in isi                        # F2: bagian Ringkasan menyebut anak (tanpa kontak)
+    for terlarang in (WA_SINTETIS, MERCHANT, trx, order["idempotency_key"], "49000"):
         assert terlarang not in isi
 
 
@@ -369,11 +370,11 @@ def test_tinjauan_periksa_dari_detail_ditolak_di_rute_refund(bayar, admin):
 
 def test_daftar_tanpa_type_password_dan_tanpa_form_tindakan(bayar, admin):
     order, _trx = order_lunas(bayar, admin)
-    isi = minta_admin(bayar, HALAMAN, admin)[1]
+    isi = minta_admin(bayar, HALAMAN + "?status=semua", admin)[1]
     assert order["order_id"] in isi
     assert 'type="password"' not in markup(isi) and 'name="reauth"' not in markup(isi)
     assert form_order(isi) == {} and 'action="/admin/pesanan/' not in isi
-    assert "Detail" in isi and 'href="/admin/pesanan/order?id=%s"' % order["order_id"] in isi
+    assert "Detail" in isi and 'href="/admin/pesanan/tagihan?kode=%s"' % order["order_id"] in isi
 
 
 @pytest.mark.parametrize("status", ["menunggu", "belum_bayar", "dibayar", "ditolak"])
@@ -384,8 +385,9 @@ def test_daftar_saringan_baru_200_dan_chip_aktif(bayar, admin, status):
     assert re.search(r'<a class="admin-chip" aria-current="true" href="/admin/pesanan\?status=%s">' % status, isi)
 
 
-@pytest.mark.parametrize("query", ["?status=sembarang", "?status=semua", "?status=MENUNGGU", "?status=dibayar%20",
-                                   "?status=dibayar&status=ditolak", "?status=lunas", "?status=%27--"])
+@pytest.mark.parametrize("query", ["?status=sembarang", "?status=MENUNGGU", "?status=dibayar%20",
+                                   "?status=dibayar&status=ditolak", "?status=lunas", "?status=%27--",
+                                   "?jenis=cambridge"])
 def test_daftar_saringan_asing_404_identik(bayar, admin, query):
     acuan = minta_admin(bayar, TAK_ADA, admin)
     kode, isi, _t = minta_admin(bayar, HALAMAN + query, admin)
@@ -398,15 +400,15 @@ def test_daftar_saringan_memilah_order_menurut_status(bayar, admin):
     assert order["order_id"] in belum
     for status in ("menunggu", "dibayar", "ditolak"):
         assert order["order_id"] not in minta_admin(bayar, "%s?status=%s" % (HALAMAN, status), admin)[1]
-    assert order["order_id"] in minta_admin(bayar, HALAMAN, admin)[1]
+    assert order["order_id"] in minta_admin(bayar, HALAMAN + "?status=semua", admin)[1]
 
 
 def test_daftar_hitungan_chip_dari_data_yang_sama(bayar, admin):
     order_bayar(bayar)
     isi = minta_admin(bayar, HALAMAN, admin)[1]
     angka = dict((m[0], int(m[1])) for m in re.findall(
-        r'href="/admin/pesanan(?:\?status=([a-z_]+))?">[^<]+<span class="admin-cnt">(\d+)</span>', isi))
-    assert angka == {"menunggu": 0, "belum_bayar": 1, "dibayar": 0, "ditolak": 0, "": 1}
+        r'href="/admin/pesanan\?status=([a-z_]+)">[^<]+<span class="admin-cnt">(\d+)</span>', isi))
+    assert angka == {"menunggu": 0, "belum_bayar": 1, "dibayar": 0, "ditolak": 0, "kedaluwarsa": 0, "semua": 1}
 
 
 def test_daftar_strip_rekening_dan_gerbang_satu_baris_dengan_tautan_pengaturan(transfer):
@@ -437,5 +439,7 @@ def test_dua_jalur_detail_dan_daftar_menandai_cek_refund_dan_status_perlu_diperi
                                         pesanan_alur._sekarang(), "op-dua-jalur-0001")
     isi = _detail(transfer, admin, order_id)
     assert dui.COPY_DUA_JALUR in isi and "Perlu diperiksa" in isi
-    kode, daftar, _t = minta_admin(transfer, HALAMAN, admin)
-    assert kode == 200 and dui.ui.COPY_DUA_JALUR in daftar and "Perlu diperiksa" in daftar
+    # F2: penanda "dua jalur" tinggal di Detail tagihan (tidak ada kolomnya di Kotak masuk); daftar menandai
+    # statusnya sebagai chip "Perlu diperiksa" pada baris yang sama.
+    kode, daftar, _t = minta_admin(transfer, HALAMAN + "?status=semua", admin)
+    assert kode == 200 and "Perlu diperiksa" in daftar and order_id in daftar

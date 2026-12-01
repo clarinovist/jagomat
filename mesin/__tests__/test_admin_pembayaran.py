@@ -47,6 +47,18 @@ def _status(baris, order_id):
     return next(b.status for b in baris if b.order_id == order_id)
 
 
+SEKARANG = 1_800_000_000.0
+
+
+def _render(baris, **ganti):
+    """Render Kotak masuk dengan saringan bawaan test (semua jenis, semua status)."""
+    arg = {"jenis": None, "status": "semua", "halaman": 1, "total": len(baris),
+           "hitungan_jenis": S.hitung_jenis(baris), "hitungan_status": S.hitung_status(baris),
+           "sekarang": SEKARANG}
+    arg.update(ganti)
+    return ui.halaman(tuple(baris), **arg)
+
+
 # --- pembaca -----------------------------------------------------------------------------------
 
 def test_harian_tagihan_tanpa_bukti_tetap_tampil_lalu_menunggu_lalu_lunas(belajar, db_kelas):
@@ -180,9 +192,9 @@ def test_galat_baca_auth_dan_db_membuat_strip_tanpa_menggagalkan_halaman(tmp_pat
 
     monkeypatch.setattr(S.database, "buka", db_rusak)
     hasil = S.lengkapi_anak_akun(baris, berkas)
-    isi = ui.halaman(hasil, saring=None, hitungan=S.hitung(hasil))
+    isi = _render(hasil)
     assert (hasil[0].nama_anak, hasil[0].akun) == (None, None)
-    assert "<td>-</td><td>-</td>" in isi and str(tmp_path) not in isi
+    assert "Anak #%d" % siswa in isi and str(tmp_path) not in isi
 
 
 def test_galat_berjalur_di_pesan_tidak_bocor_ke_halaman(tmp_path, belajar, monkeypatch):
@@ -199,9 +211,9 @@ def test_galat_berjalur_di_pesan_tidak_bocor_ke_halaman(tmp_path, belajar, monke
     monkeypatch.setattr(S.auth, "muat_akun", auth_rusak)
     monkeypatch.setattr(S.database, "buka", db_rusak)
     hasil = S.lengkapi_anak_akun(baris, berkas)
-    isi = ui.halaman(hasil, saring=None, hitungan=S.hitung(hasil))
+    isi = _render(hasil)
     assert len(hasil) == 1 and (hasil[0].nama_anak, hasil[0].akun) == (None, None)
-    assert "<td>-</td><td>-</td>" in isi
+    assert "Anak #%d" % siswa in isi
     assert "/sintetis/rahasia" not in isi and "/sintetis/rahasia" not in repr(hasil)
 
 
@@ -221,27 +233,28 @@ def test_hasil_lengkapi_tidak_memuat_sandi_atau_hash(tmp_path, belajar):
 
 def test_render_escape_status_asing_dan_cta_menurut_status():
     item = [S.BarisBayar(S.JENIS_HARIAN, "hor_<b>x</b>", 39798, "aneh<script>", T0),
-            S.BarisBayar(S.JENIS_KELAS, "kel_1", 250007, S.S_MENUNGGU, T0)]
-    isi = ui.halaman(item, saring=None, hitungan=S.hitung(item))
+            S.BarisBayar(S.JENIS_KELAS, "kor_" + "1" * 32, 250007, S.S_MENUNGGU, T0)]
+    isi = _render(item)
     assert "<b>x</b>" not in isi and "<script>" not in isi
-    assert "Rp39.798" in isi and "Periksa bukti" in isi and ">Detail<" in isi
+    assert "Rp39." in isi and 'class="admin-digit-unik"' in isi      # nominal persis, kode unik disorot
+    assert ui.COPY_PERIKSA in isi and ui.COPY_DETAIL in isi
     assert "Latihan Harian" in isi and "Paket Belajar" in isi
 
 
 def test_render_kosong_peringatan_gagal_dan_chip_aktif():
-    isi = ui.halaman((), saring="menunggu", hitungan=S.hitung(()), gagal=(S.JENIS_HARIAN,))
-    assert "Tidak ada transfer yang menunggu verifikasi." in isi
+    isi = _render((), status="menunggu", gagal=(S.JENIS_HARIAN,))
+    assert ui.COPY_KOSONG_JUDUL in isi and ui.COPY_TAMPILKAN_SEMUA in isi
     assert 'role="alert"' in isi and "Latihan Harian" in isi and 'aria-current="true"' in isi
 
 
-def test_render_nama_anak_dan_akun_di_escape_dan_strip_bila_kosong():
-    item = [S.BarisBayar(S.JENIS_HARIAN, "hor_1", 39798, S.S_LUNAS, T0,
+def test_render_nama_anak_di_escape_dan_anak_tanpa_nama_diberi_label():
+    item = [S.BarisBayar(S.JENIS_HARIAN, "hor_" + "1" * 32, 39798, S.S_LUNAS, T0,
                          nama_anak="<img src=x onerror=1>", akun="murid-x"),
-            S.BarisBayar(S.JENIS_PETA, "ord_1", 49000, S.S_LUNAS, T0)]
-    isi = ui.halaman(item, saring=None, hitungan=S.hitung(item))
+            S.BarisBayar(S.JENIS_PETA, "ord_" + "2" * 32, 49000, S.S_LUNAS, T0)]
+    isi = _render(item)
     assert "<img src=x" not in isi and "&lt;img src=x onerror=1&gt;" in isi
-    assert "<td>murid-x</td>" in isi and "<td>-</td><td>-</td>" in isi
-    assert ">Anak<" in isi and ">Akun<" in isi
+    assert ">Anak<" in isi and "Latihan Harian" in isi and "Peta Kemampuan" in isi
+    assert "murid-x" not in isi                       # akun login tidak tampil di daftar
 
 
 def test_semua_pembayaran_anak_menu_pesanan_tanpa_menambah_butir_menu():
@@ -261,23 +274,26 @@ def test_halaman_pesanan_menautkan_semua_pembayaran():
 # --- HTTP --------------------------------------------------------------------------------------
 
 def test_http_admin_melihat_tagihan_tanpa_bukti_dan_bukti_menunggu(hidup):
+    # F2: `/admin/pembayaran` kini 303 ke Kotak masuk; isi daftar dilihat di `/admin/pesanan`.
     admin = login_admin(hidup)
     murid = buat_murid(hidup, "murid-a", "Anak Alfa")
     assert buat(hidup, murid)[0] == 303
-    kode, isi, _ = minta_admin(hidup, "/admin/pembayaran", admin)
-    assert kode == 200 and "Menunggu pembayaran" in isi and "Anak Alfa" in isi and "murid-a" in isi
+    kode, isi, _ = minta_admin(hidup, "/admin/pesanan?status=semua", admin)
+    assert kode == 200 and "Menunggu pembayaran" in isi and "Anak Alfa" in isi
+    detail = minta_admin(hidup, "/admin/pesanan?jenis=harian&status=semua", admin)[1]
+    assert "murid-a" not in detail                    # akun login tampil di halaman Detail tagihan saja
     assert unggah(hidup, murid, JPEG)[0] == 303
-    isi = minta_admin(hidup, "/admin/pembayaran?status=menunggu", admin)[1]
-    assert "Menunggu verifikasi" in isi and "Periksa bukti" in isi and "/admin/langganan/verifikasi?order=" in isi
-    assert "Menunggu pembayaran" not in isi
-    assert "murid-a" in isi and "Anak Alfa" in isi
+    isi = minta_admin(hidup, "/admin/pesanan?status=menunggu", admin)[1]
+    assert "Menunggu verifikasi" in isi and "Periksa" in isi and "/admin/langganan/verifikasi?order=" in isi
+    assert 'admin-chip admin-chip-netral">Menunggu pembayaran' not in isi   # chip status di baris, bukan filternya
+    assert "Anak Alfa" in isi
 
 
 def test_http_nama_anak_di_escape_dan_sandi_serta_hash_tidak_bocor(hidup):
     admin = login_admin(hidup)
     murid = buat_murid(hidup, "murid-esc", "<b>Anak Esc</b>")
     assert buat(hidup, murid)[0] == 303
-    isi = minta_admin(hidup, "/admin/pembayaran", admin)[1]
+    isi = minta_admin(hidup, "/admin/pesanan?status=semua", admin)[1]
     assert "&lt;b&gt;Anak Esc&lt;/b&gt;" in isi and "<b>Anak Esc</b>" not in isi
     assert SANDI_HARIAN not in isi
     akun = next(a for a in auth.muat_akun() if a["pengguna"] == "murid-esc")

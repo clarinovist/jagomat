@@ -1,51 +1,42 @@
-"""Rute admin `/admin/pembayaran` ("Semua pembayaran"): daftar baca-saja tiga jalur pembayaran.
+"""Rute lama admin `/admin/pembayaran` ("Semua pembayaran"): kini 303 ke Kotak masuk (`/admin/pesanan`).
 
-Dijawab `admin_http` sebelum palang guru: anonim, murid, dan guru menerima 404 yang sama dengan rute admin tak dikenal
-SEBELUM ledger disentuh. Hanya GET; query hanya `status` (allowlist kelompok). Tidak ada aksi tulis, tanpa
-`str(galat)` di respons; jenis yang tidak terbaca dilaporkan di halaman, bukan diam-diam kosong.
+Sejak F2 daftar tiga jalur pembayaran tinggal satu di Kotak masuk, jadi URL lama tidak dirender lagi — tapi tetap
+menjawab (invariant: tidak ada 404 baru). Saringan `?status=` lama dipetakan apa adanya karena kunci kelompoknya
+sengaja dipertahankan (`menunggu`, `belum_bayar`, `dibayar`, `ditolak`); tanpa `?status=` dulu tampil semua baris,
+jadi dialihkan ke `?status=semua`.
+
+Dijawab `admin_http` sebelum palang guru: anonim, murid, dan guru tetap menerima 404 yang sama dengan rute admin tak
+dikenal SEBELUM apa pun dibaca. Query selain `status` (atau `status` ganda/tak dikenal) tetap 404 seperti dulu.
 """
 from __future__ import annotations
 
 import admin_http as h
-import admin_pembayaran_pages as ui
 import admin_pembayaran_semua as semua
-import admin_transfer_menunggu as menunggu
-import auth
-import pesanan_alur as alur
 
-RUTE = ui.RUTE
-
-
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
-    if h._principal_admin(penangan) != principal:
-        return h._tidak_ada(penangan)
-    h._kirim_privat(penangan, h._halaman_admin(
-        principal, "pembayaran", isi, penangan=penangan, judul=ui.JUDUL, subjudul=ui.SUBJUDUL), kode)
+RUTE = "/admin/pembayaran"
+RUTE_TUJUAN = semua.RUTE_KOTAK_MASUK
+# Peta status lama -> kunci status Kotak masuk. Nilai lama dipertahankan; tanpa status = dulu "semua".
+PETA_STATUS = {None: "semua", "menunggu": "menunggu", "belum_bayar": "belum_bayar",
+               "dibayar": "dibayar", "ditolak": "ditolak"}
 
 
-def _saring(penangan):
+def _status(penangan) -> str:
     nilai = h._query(penangan, diizinkan={"status"}).get("status")
-    if nilai is not None and nilai not in ui.KODE_SARING:
+    if nilai not in PETA_STATUS:
         raise ValueError("status tidak sah")
-    return nilai
+    return PETA_STATUS[nilai]
 
 
 def tangani_get(penangan, jalur) -> bool:
     if jalur != RUTE:
         return False
-    principal = h._principal_admin(penangan)
-    if principal is None:
+    if h._principal_admin(penangan) is None:
         h._tidak_ada(penangan)
         return True
     try:
-        saring = _saring(penangan)
+        status = _status(penangan)
     except ValueError:
         h._tidak_ada(penangan)
         return True
-    baris, gagal = semua.baca(h._path_admin(), alur.waktu_sekarang())
-    if len(gagal) == 3:
-        _kirim(penangan, principal, ui.halaman_tidak_siap(), 503)
-        return True
-    tampil = semua.lengkapi_anak_akun(semua.saring(baris, saring), auth.BERKAS_SANDI)
-    _kirim(penangan, principal, ui.halaman(tampil, saring=saring, hitungan=semua.hitung(baris), gagal=gagal))
+    h._redirect(penangan, "%s?status=%s" % (RUTE_TUJUAN, status))
     return True

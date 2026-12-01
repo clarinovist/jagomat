@@ -47,11 +47,6 @@ def _detail(server, cookie, order_id, hasil=""):
     return isi
 
 
-def _sel_laporan(isi: str) -> str:
-    (baris,) = BARIS.findall(isi)
-    return html.unescape(SEL.findall(baris)[5])
-
-
 def _rute_dan_isian(jalur):
     return {VOUCHER: {"catatan_kode": "kelas"}}[jalur]
 
@@ -326,7 +321,7 @@ def test_kartu_purna_order_lunas_memuat_kode_status_dan_tanggal_di_antara_ringka
     assert kode in isi and "Aktif" in isi and "Belum terbit" in isi and "Belum memilih" not in isi
     assert "20 Nov 2026, 17.00 WIB" in isi or "20 Nov 2026, 19.00 WIB" in isi   # janji: transfer lunas 12.00 UTC
     assert "16 Feb 2027" in isi
-    assert isi.index("<h2>Order ") < isi.index(dui.COPY_JUDUL_PURNA) < isi.index("Perjalanan order")
+    assert isi.index("<h2>Ringkasan</h2>") < isi.index(dui.COPY_JUDUL_PURNA) < isi.index("Perjalanan")
 
 
 def test_form_voucher_membawa_data_konfirmasi_konsekuensi_persis(lunas):
@@ -398,39 +393,41 @@ def test_kartu_purna_tanpa_pii_dan_tanpa_akun_penuh(lunas):
     assert akun_penuh not in isi and operasi not in isi and id_admin() not in isi
 
 
-# --- kolom Laporan pada daftar ------------------------------------------------------------------
+# --- keadaan purna pada Detail tagihan (dulu kolom Laporan di daftar) ----------------------------
 
-def test_daftar_kolom_laporan_semua_keadaan(lunas, jam):
+def test_detail_purna_menampilkan_janji_lalu_terlambat_lalu_batal_sesudah_refund(lunas, jam):
     server, admin, oid = lunas
-    daftar = lambda: minta_admin(server, HALAMAN, admin)[1]  # noqa: E731
-    assert "<th scope=\"col\">Laporan</th>" in daftar()
-    assert re.fullmatch(r"Janji 20 Nov 2026, \d\d\.00 WIB", _sel_laporan(daftar()))
+    isi = _detail(server, admin, oid)
+    assert "Janji terbit" in isi and "20 Nov 2026" in isi and "Belum terbit" in isi
     jam.maju_jam(JAM_LEWAT_BATAS)
-    assert _sel_laporan(daftar()) == "Terlambat"
+    assert "Terlambat sejak" in _detail(server, admin, oid)
     assert kirim_aksi(server, admin, REFUND, oid)[0] == 303
-    assert _sel_laporan(daftar()) == "—"                              # direfund tanpa terbit: tidak ada janji lagi
+    isi = _detail(server, admin, oid)
+    assert dui.COPY_VOUCHER["batal"] in isi                     # direfund: voucher batal, janji tidak berlaku
 
 
-def test_daftar_kolom_laporan_terbit_mengalahkan_janji(lunas, jam):
+def test_detail_purna_terbit_mengalahkan_terlambat(lunas, jam):
     server, admin, oid = lunas
     catat_terbit_ledger(oid, jam())
-    assert _sel_laporan(minta_admin(server, HALAMAN, admin)[1]) == "Terbit"
+    isi = _detail(server, admin, oid)
+    assert "Sudah terbit" in isi and "Terlambat sejak" not in isi
 
 
-def test_daftar_kolom_laporan_belum_lunas_strip_dan_tanpa_tombol_aksi_baru(bayar_purna):
+def test_daftar_tanpa_kolom_laporan_tanpa_form_dan_tanpa_tautan_voucher(bayar_purna):
+    # F2: kolom Laporan pindah ke kartu "Voucher dan laporan" di Detail tagihan; daftar Kotak masuk tanpa form.
     admin = login_admin(bayar_purna)
     order_bayar(bayar_purna)
-    isi = minta_admin(bayar_purna, HALAMAN, admin)[1]
-    assert _sel_laporan(isi) == "—"
+    isi = minta_admin(bayar_purna, HALAMAN + "?status=semua", admin)[1]
+    assert "<th scope=\"col\">Laporan</th>" not in isi
     assert form_order(isi) == {} and 'action="/admin/pesanan/' not in isi
     assert 'href="/admin/pesanan/voucher' not in isi
 
 
-def test_daftar_purna_belum_terpasang_tetap_tampil_dengan_strip(bayar):
+def test_daftar_purna_belum_terpasang_tetap_tampil(bayar):
     admin = login_admin(bayar)
     order_lunas(bayar, admin)
-    kode, isi, _t = minta_admin(bayar, HALAMAN, admin)
-    assert kode == 200 and _sel_laporan(isi) == "—"
+    kode, isi, _t = minta_admin(bayar, HALAMAN + "?status=semua", admin)
+    assert kode == 200 and "Lunas" in isi
 
 
 # --- order ditahan (H-1): lunas tetapi perlu_diperiksa; refund tetap bisa --------------------------------
@@ -468,7 +465,8 @@ def test_daftar_kolom_laporan_order_ditahan_perlu_diperiksa(lunas, jam):
     server, admin, oid = lunas
     jam.maju_jam(JAM_LEWAT_BATAS)
     jadikan_ditahan(server, oid, jam)
-    assert _sel_laporan(minta_admin(server, HALAMAN, admin)[1]) == "Perlu diperiksa"
+    assert "Perlu diperiksa" in _detail(server, admin, oid)      # status di Detail tagihan
+    assert "Perlu diperiksa" in minta_admin(server, HALAMAN + "?status=semua", admin)[1]
 
 
 # --- kartu admin: terbit dicatat jalur Guru mengalahkan terlambat -------------------------------------

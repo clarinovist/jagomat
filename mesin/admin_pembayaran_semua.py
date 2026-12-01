@@ -9,6 +9,10 @@ lewat `lengkapi_anak_akun`: baca-saja, satu bacaan siswa dan satu bacaan akun un
 
 Tiap jenis dibaca terpisah dan paling banyak `BATAS_PER_JENIS` order terbaru. Jenis yang tidak terbaca dilaporkan di
 `gagal` (bukan diam-diam kosong), supaya admin tahu daftarnya belum lengkap.
+
+Sejak F2 modul ini juga menjadi sumber data Kotak masuk (`/admin/pesanan`): selain status seragam, tiap baris membawa
+nama paket yang dibeli dan jumlah bukti yang sudah diunggah (kueri baca kecil, bukan pembaca baru). Saringan jenis dan
+status serta urutan tampilan Kotak masuk ada di sini supaya halaman detail/verifikasi tidak perlu menyalin logikanya.
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ import harian_langganan_store
 import kelas_dasar
 import kelas_status
 import kelas_store
+import paket_belajar_katalog as katalog
 import pesanan
 import pesanan_admin
 import pesanan_admin_transfer
@@ -66,6 +71,35 @@ _KELAS = {kelas_dasar.STATUS_MENUNGGU: S_MENUNGGU, kelas_dasar.STATUS_AKTIF: S_L
 RUTE_PETA = "/admin/pesanan"
 RUTE_HARIAN = "/admin/langganan"
 RUTE_KELAS = "/admin/kelas"
+RUTE_KOTAK_MASUK = "/admin/pesanan"
+RUTE_TAGIHAN = RUTE_KOTAK_MASUK + "/tagihan"
+
+# Saringan Kotak masuk (F2). Kunci `?status=` lama dipertahankan supaya tautan/bookmark lama tetap menunjuk filter
+# yang sama; labelnya mengikuti istilah UI baru ("Lunas", bukan "Dibayar"). Tiap status ada di tepat satu kelompok.
+STATUS_FILTER = (
+    ("menunggu", "Menunggu verifikasi"),
+    ("belum_bayar", "Menunggu pembayaran"),
+    ("dibayar", "Lunas"),
+    ("ditolak", "Ditolak"),
+    ("kedaluwarsa", "Kedaluwarsa"),
+    ("semua", "Semua"),
+)
+STATUS_BAWAAN = "menunggu"
+KELOMPOK_FILTER = {
+    "menunggu": (S_MENUNGGU,),
+    "belum_bayar": (S_BELUM_BAYAR,),
+    "dibayar": (S_LUNAS, S_PERLU_DIPERIKSA, S_DIREFUND),
+    "ditolak": (S_DITOLAK, S_DIBATALKAN),
+    "kedaluwarsa": (S_KEDALUWARSA,),
+}
+JENIS_FILTER = (
+    (None, "Semua"),
+    (JENIS_KELAS, "Paket Belajar"),
+    (JENIS_HARIAN, "Latihan Harian"),
+    (JENIS_PETA, "Peta Kemampuan"),
+)
+KODE_JENIS = frozenset(kode for kode, _label in JENIS_FILTER if kode is not None)
+KODE_STATUS = frozenset(kode for kode, _label in STATUS_FILTER)
 
 
 @dataclass(frozen=True)
@@ -84,6 +118,9 @@ class BarisBayar:
     siswa_id: Optional[int] = None
     nama_anak: Optional[str] = None
     akun: Optional[str] = None
+    paket: Optional[str] = None      # nama paket yang dibeli ("Bulanan", "Private"); None = produk tanpa paket
+    jumlah_bukti: Optional[int] = None  # banyak bukti yang sudah diunggah; None = tidak terbaca/pembaca lama
+    diunggah: Optional[str] = None     # waktu bukti terakhir diunggah (UTC naif); None = belum ada bukti
 
     @property
     def jalur(self) -> str:
@@ -115,7 +152,9 @@ def _peta(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBay
     return tuple(BarisBayar(JENIS_PETA, i["order_id"],
                             ringkas.get(i["order_id"], {}).get("nominal") or rupiah.get(i["order_id"]),
                             _PETA.get(i["status"], i["status"]), i["dibuat"],
-                            siswa_id=siswa.get(i["order_id"])) for i in item)
+                            siswa_id=siswa.get(i["order_id"]),
+                            jumlah_bukti=ringkas.get(i["order_id"], {}).get("jumlah_bukti"),
+                            diunggah=ringkas.get(i["order_id"], {}).get("diunggah")) for i in item)
 
 
 def _ledger_peta(kon, ids) -> list:
@@ -129,24 +168,44 @@ def _ledger_peta(kon, ids) -> list:
 def _harian(kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
     with database.buka() as kon:
         baris = kon.execute(
-            "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,t.nominal_transfer AS nominal FROM harian_order o "
+            "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,o.paket,t.nominal_transfer AS nominal,"
+            "(SELECT COUNT(*) FROM harian_bukti b WHERE b.order_id=o.id) AS jumlah_bukti,"
+            "(SELECT MAX(b.diunggah) FROM harian_bukti b WHERE b.order_id=o.id) AS diunggah FROM harian_order o "
             "LEFT JOIN harian_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
             (batas,)).fetchall()
         status = {b["id"]: harian_langganan_store.status_dari(
             b, harian_langganan_store.fakta_order(kon, b["id"]), kini) for b in baris}
     return tuple(BarisBayar(JENIS_HARIAN, b["id"], b["nominal"], _HARIAN.get(status[b["id"]], status[b["id"]]),
-                            b["dibuat"], siswa_id=b["siswa_id"]) for b in baris)
+                            b["dibuat"], siswa_id=b["siswa_id"], paket=_paket_harian(b["paket"]),
+                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"]) for b in baris)
 
 
 def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
     with kelas_store.buka(path_admin) as kon:
         baris = kon.execute(
-            "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,t.total_transfer AS nominal FROM kelas_order o "
+            "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,o.paket,t.total_transfer AS nominal,"
+            "(SELECT COUNT(*) FROM kelas_bukti b WHERE b.order_id=o.id) AS jumlah_bukti,"
+            "(SELECT MAX(b.diunggah) FROM kelas_bukti b WHERE b.order_id=o.id) AS diunggah FROM kelas_order o "
             "LEFT JOIN kelas_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
             (batas,)).fetchall()
         status = {b["id"]: kelas_status.status_dari(b, kelas_status.fakta_order(kon, b["id"]), kini) for b in baris}
     return tuple(BarisBayar(JENIS_KELAS, b["id"], b["nominal"], _KELAS.get(status[b["id"]], status[b["id"]]),
-                            b["dibuat"], siswa_id=b["siswa_id"]) for b in baris)
+                            b["dibuat"], siswa_id=b["siswa_id"], paket=_paket_kelas(b["paket"]),
+                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"]) for b in baris)
+
+
+def _paket_harian(kode) -> str:
+    """Nama paket Latihan Harian ("Bulanan"/"Tahunan"); kode asing = kode apa adanya."""
+    paket = hd.PAKET.get(kode) if isinstance(kode, str) else None
+    return paket.nama if paket is not None else str(kode or "-")
+
+
+def _paket_kelas(kode) -> str:
+    """Nama paket Paket Belajar ("Private"/"Mini Class"); kode asing = kode apa adanya."""
+    try:
+        return katalog.ambil(kode).nama
+    except ValueError:
+        return str(kode or "-")
 
 
 def baca(path_admin, sekarang_iso: str, *, batas: int = BATAS_PER_JENIS):
@@ -181,6 +240,103 @@ def saring(baris, kelompok: Optional[str]):
     if kelompok not in KELOMPOK:
         raise ValueError("kelompok tidak sah")
     return tuple(b for b in baris if b.status in KELOMPOK[kelompok])[:BATAS_BARIS]
+
+
+# --- Kotak masuk (F2): label, saringan jenis/status, urutan ------------------------------------
+
+def status_seragam(jenis: str, status: str) -> str:
+    """Status satu jenis diterjemahkan ke nama seragam (`S_*`); status asing dikembalikan apa adanya.
+
+    Dibagi dengan pembaca Kotak masuk supaya halaman detail tagihan dan daftar memakai satu terjemahan.
+    """
+    return {JENIS_PETA: _PETA, JENIS_HARIAN: _HARIAN, JENIS_KELAS: _KELAS}.get(jenis, {}).get(status, status)
+
+
+def label_jenis(jenis: str) -> str:
+    """Nama jenis yang dipakai UI; jenis asing dikembalikan apa adanya."""
+    return dict(JENIS_FILTER).get(jenis) or str(jenis)
+
+
+def label_status(status: str) -> str:
+    """Nama status seragam versi UI ("Lunas" untuk `dibayar`); status tak dikenal apa adanya."""
+    return dict(STATUS_FILTER).get(status) or str(status)
+
+
+def jalur_tagihan(order_id: str) -> str:
+    """Halaman detail tagihan (pola layar 48) untuk semua jenis, dari kode order."""
+    return "%s?kode=%s" % (RUTE_TAGIHAN, order_id)
+
+
+def jalur_verifikasi(jenis: str, order_id: str) -> str:
+    """Halaman verifikasi bukti yang SUDAH ada untuk tiap jenis (dipakai tombol "Periksa")."""
+    if jenis == JENIS_HARIAN:
+        return "%s/verifikasi?order=%s" % (RUTE_HARIAN, order_id)
+    if jenis == JENIS_KELAS:
+        return "%s/verifikasi?order=%s" % (RUTE_KELAS, order_id)
+    return "%s/verifikasi?order=%s" % (RUTE_PETA, order_id)
+
+
+def status_kelompok(status: str) -> Optional[str]:
+    """Kunci `?status=` yang memuat status seragam ini; None bila status di luar empat kelompok."""
+    for kunci, daftar in KELOMPOK_FILTER.items():
+        if status in daftar:
+            return kunci
+    return None
+
+
+def hitung_jenis(baris) -> dict:
+    """{jenis|None: n} jumlah baris per jenis; kunci None = seluruh baris."""
+    jumlah = {kode: sum(1 for b in baris if b.jenis == kode) for kode, _label in JENIS_FILTER if kode is not None}
+    jumlah[None] = len(baris)
+    return jumlah
+
+
+def hitung_status(baris, jenis: Optional[str] = None) -> dict:
+    """{kunci status: n} untuk baris (opsional hanya satu jenis); "semua" = seluruh baris terpilih."""
+    dipilih = [b for b in baris if jenis is None or b.jenis == jenis]
+    jumlah = {kunci: sum(1 for b in dipilih if b.status in daftar) for kunci, daftar in KELOMPOK_FILTER.items()}
+    jumlah["semua"] = len(dipilih)
+    return jumlah
+
+
+def saring_jenis(baris, jenis: Optional[str]):
+    """Baris satu jenis (None = semua jenis). Jenis tak dikenal = ValueError."""
+    if jenis is None:
+        return tuple(baris)
+    if jenis not in KODE_JENIS:
+        raise ValueError("jenis tidak sah")
+    return tuple(b for b in baris if b.jenis == jenis)
+
+
+def saring_status(baris, status: str):
+    """Baris dalam satu kelompok status; "semua" = seluruh baris. Kunci tak dikenal = ValueError."""
+    if status == "semua":
+        return tuple(baris)
+    if status not in KELOMPOK_FILTER:
+        raise ValueError("status tidak sah")
+    daftar = KELOMPOK_FILTER[status]
+    return tuple(b for b in baris if b.status in daftar)
+
+
+def waktu_tunggu(item: BarisBayar) -> str:
+    """Waktu yang dipakai kolom "Menunggu": saat bukti terakhir diunggah (menunggu verifikasi), selain itu dibuat."""
+    if item.status == S_MENUNGGU and item.diunggah:
+        return item.diunggah
+    return item.dibuat
+
+
+def urutkan(baris) -> Tuple[BarisBayar, ...]:
+    """Menunggu verifikasi terlama di atas (bukti paling lama menunggu), status lain terbaru di atas."""
+    menunggu = sorted((b for b in baris if b.status == S_MENUNGGU), key=lambda b: (waktu_tunggu(b), b.order_id))
+    lain = sorted((b for b in baris if b.status != S_MENUNGGU),
+                  key=lambda b: (b.dibuat, b.order_id), reverse=True)
+    return tuple(menunggu + lain)
+
+
+def halaman_baris(baris, halaman: int, per_halaman: int) -> Tuple[BarisBayar, ...]:
+    """Potongan satu halaman (1-based); halaman di luar jangkauan = kosong."""
+    mulai = (max(1, int(halaman)) - 1) * max(1, int(per_halaman))
+    return tuple(baris[mulai:mulai + max(1, int(per_halaman))])
 
 
 def lengkapi_anak_akun(baris, path_auth) -> Tuple[BarisBayar, ...]:
