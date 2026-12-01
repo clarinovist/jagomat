@@ -225,7 +225,8 @@ def test_capture_semua_opsional_terurut(sumber, tmp_path):
     target = buat(sumber, tmp_path)
     assert backup.OPSIONAL == (
         'sakelar.db', 'kurikulum.db', 'cetakan.db', 'cetakan_ai.db', 'guru-pertemuan.db', 'guru-tautan.db',
-        'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db')
+        'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db',
+        'guru-honor.db', 'guru-pengganti.db', 'guru-panel-v2.db', 'guru-kontak-jurnal.db', 'guru-status-jurnal.db')
     assert backup.read_json(target / backup.MANIFEST)['optional'] == [
         'cetakan.db', 'cetakan_ai.db', 'guru-catatan.db', 'guru-jadwal-tetap.db', 'guru-pertemuan.db',
         'guru-tautan.db', 'guru-tugas.db', 'jadwal-private.db', 'kurikulum.db', 'sakelar.db', 'tautan-ortu.db']

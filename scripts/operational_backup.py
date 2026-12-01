@@ -32,7 +32,8 @@ MANIFEST = 'operational-manifest.json'
 CORE = tuple(admin_backup.BERKAS_WAJIB.values())
 # DB SQLite di /data yang boleh tidak ada; ditangkap bila ada, bukan bagian CORE.
 OPSIONAL = ('sakelar.db', 'kurikulum.db', 'cetakan.db', 'cetakan_ai.db', 'guru-pertemuan.db', 'guru-tautan.db',
-            'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db')
+            'guru-tugas.db', 'guru-jadwal-tetap.db', 'jadwal-private.db', 'guru-catatan.db', 'tautan-ortu.db',
+            'guru-honor.db', 'guru-pengganti.db', 'guru-panel-v2.db', 'guru-kontak-jurnal.db', 'guru-status-jurnal.db')
 DIR_OPSIONAL = 'opsional'
 KEYS_V1 = {'version', 'id', 'cutoff', 'revision', 'image', 'coherence', 'files', 'directories', 'excluded'}
 ROOT_V1 = {'bundle', 'riset-separate.db', 'lampiran', MANIFEST}
@@ -221,6 +222,16 @@ def _version_and_tables(path):
     return version, tables
 
 
+# DB Panel Guru v2 + jurnal guru: nama berkas -> (modul bentuk konstanta saja, label galat).
+_BENTUK_PANEL_GURU = {
+    'guru-honor.db': ('guru_honor_bentuk', 'honor guru'),
+    'guru-pengganti.db': ('guru_pengganti_bentuk', 'guru pengganti'),
+    'guru-panel-v2.db': ('guru_panel_v2_bentuk', 'panel guru v2'),
+    'guru-kontak-jurnal.db': ('guru_kontak_jurnal_bentuk', 'jurnal kontak guru'),
+    'guru-status-jurnal.db': ('guru_status_jurnal_bentuk', 'jurnal status guru'),
+}
+
+
 def check_optional_schema(name, path):
     """Skema minimal per DB opsional (sesudah sqlite_check)."""
     if name == 'sakelar.db':
@@ -278,6 +289,13 @@ def check_optional_schema(name, path):
         version, tables = _version_and_tables(path)
         if version != tautan_ortu_bentuk.VERSI_SKEMA or not set(tautan_ortu_bentuk.TABEL_SKEMA) <= tables:
             raise Ditolak('schema tautan orang tua tidak lengkap')
+    bentuk_baru = _BENTUK_PANEL_GURU.get(name)
+    if bentuk_baru:
+        import importlib
+        modul = importlib.import_module(bentuk_baru[0])
+        version, tables = _version_and_tables(path)
+        if version != modul.VERSI_SKEMA or not set(modul.TABEL_SKEMA) <= tables:
+            raise Ditolak('schema %s tidak lengkap' % bentuk_baru[1])
 
 
 def validate_optional(folder, names):
