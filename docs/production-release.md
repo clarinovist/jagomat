@@ -12,6 +12,16 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: Panel Guru v2 Rilis 1+2 + dasar honor — LIVE 1 Desember 2026 (601d5e68)
+
+**Deploy:** controlled `deploy-v2` memasang **601d5e68** (`601d5e68e367a1d90f93fe65de0e1bc45496d8c7`, digest `sha256:040787a4…68ec`) dengan recovery tetap **c576780f** (digest build ulang `sha256:df1db1f8…31a3`), menggantikan 6bbdd310. Isi: 37dacf4d (Panel Guru v2 R1: Fase 0b, 1–4), c02cab18 (R2: Fase 5 pengganti, 5b honor, 6 notifikasi/WA guru/serah terima), 601d5e68 (dasar honor = nominal + potongan deposit Peta; keputusan Pemilik opsi B). Empat sakelar baru bawaan MATI: `panel_guru_v2_aktif`, `pengganti_tawar_aktif`, `honor_guru_aktif`, `notifikasi_guru_aktif`. Image-swap tanpa migrasi; DB baru (`guru-pengganti.db`, `guru-honor.db`, `guru-panel-v2.db`, `guru-kontak-jurnal.db`) dibuat lazy saat sakelar dipakai dan belum masuk bundle backup.
+
+**CI & Kit:** push hijau; dispatch `46606284087` hijau (`compatible`/`pair_verified` true, kontrak `a4343fe8`, dicek lokal juga identik). Kit `docs/plan/deploy-panelguru-v2-20261201` (turunan `deploy-jangkar-20261201`). Percobaan pertama salah menjalankan kit lama `deploy-panelguru-20261201` (nama bentrok dengan rilis pagi 72f436fa); berhenti di `arsip-approval` (`arsip_sudah_ada`), sebelum `prepare`, produksi tidak berubah. Run kit baru: approval `6bbdd310` diarsipkan ke `approval-consumed-6bbdd310.json`; SSH lokal putus saat `prepare` tetapi `prepared.json` sudah tertulis (Caddy/cron utuh, tanpa hold), dilanjutkan dari `hold-backup`. Backup + hash cocok, rehearsal C-B-C lulus, `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup server 4 folder rehearsal, backup induk tetap.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, 32 jalur smoke tanpa 5xx, galat nol, `config_restored`, `cron_cek`, `history_hash_preserved`, semua cek sintetis true). Smoke publik: `/ 200`, `/akun 401`, `/murid/ 303`, `/cek-kemampuan 200`, `/guru/honor 401`.
+
+**Rollback:** recovery `c576780f` membuka DB yang sama. Approval rilis ini (`601d5e68`) ada di `/opt/osn/rollout-approval.json`; arsipkan ke `approval-consumed-601d5e68.json` sebelum `prepare` berikutnya.
+
 ## Rilis: pesan WhatsApp tagihan langsung ke kartu tagihan — LIVE 1 Desember 2026 (6bbdd310)
 
 **Deploy:** controlled `deploy-v2` memasang **6bbdd310** (`6bbdd310d677cf425115648a683a18eb20f3cfd2`, digest `sha256:35a67776…0597`) dengan recovery tetap **c576780f**, menggantikan 6fb9fa13. Isi: satu commit, tautan di pesan antrean WhatsApp "Tagihan terbit" dan "Bukti perlu diunggah ulang" memakai jangkar `#ortu-tagihan-banner` (keputusan Pemilik K3: tagihan hanya di halaman orang tua). Image-swap tanpa migrasi.
