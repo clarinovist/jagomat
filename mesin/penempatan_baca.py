@@ -117,9 +117,8 @@ def identitas(siswa_ids) -> Dict[int, dict]:
     return {i: {"nama": nama.get(i, "Anak"), "kode": kode.get(i), "kelas": kelas.get(i)} for i in ids}
 
 
-def kontak_wa(akun_ids) -> Dict[str, str]:
-    """{id_akun: nomor WhatsApp orang tua} dari kontak_akun (DB belajar, baca-saja). Galat/absen = tanpa entri."""
-    import kontak_akun
+def _peta_per_akun(akun_ids, ambil) -> Dict[str, str]:
+    """{id_akun: nilai} dari `ambil(kon, id_akun)` pada DB belajar (baca-saja). Galat/kosong = tanpa entri."""
     ids = sorted({str(a) for a in akun_ids if isinstance(a, str) and a})
     if not ids or not Path(database.BAWAAN).exists():
         return {}
@@ -128,14 +127,26 @@ def kontak_wa(akun_ids) -> Dict[str, str]:
         with closing(_belajar_ro()) as kon:
             for akun in ids:
                 try:
-                    kontak = kontak_akun.ambil(kon, akun)
+                    nilai = ambil(kon, akun)
                 except (ValueError, sqlite3.Error):
                     continue
-                if kontak and isinstance(kontak.get("wa"), str) and kontak["wa"]:
-                    hasil[akun] = kontak["wa"]
+                if nilai:
+                    hasil[akun] = nilai
     except sqlite3.Error:
         return {}
     return hasil
+
+
+def kontak_wa(akun_ids) -> Dict[str, str]:
+    """{id_akun: nomor WhatsApp orang tua} dari kontak_akun (DB belajar, baca-saja). Galat/absen = tanpa entri."""
+    import kontak_akun
+    return _peta_per_akun(akun_ids, lambda kon, akun: (kontak_akun.ambil(kon, akun) or {}).get("wa"))
+
+
+def nama_ortu(akun_ids) -> Dict[str, str]:
+    """{id_akun: nama orang tua} dari kontak_nama (DB belajar, baca-saja, admin saja). Galat/absen = tanpa entri."""
+    import kontak_nama
+    return _peta_per_akun(akun_ids, kontak_nama.ambil)
 
 
 def _wa_cocok(kon_belajar, akun_ids, empat: str) -> set:

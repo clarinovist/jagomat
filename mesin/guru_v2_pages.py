@@ -1075,6 +1075,12 @@ def ketersediaan(tampilan: Mapping, bagian: Mapping, *, menu: list, nama_guru: s
 # Tugas & Penilaian (Fase 5)
 # ─────────────────────────────────────────────────────────────────────
 
+def _chip_kesulitan(t: Mapping) -> str:
+    """Chip label relatif kesulitan tugas; kosong bila tidak ada label (level sesi tidak terbaca)."""
+    label = t.get("kesulitan")
+    return (" " + S.chip(label, "netral")) if label else ""
+
+
 def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
     import guru_tugas_penilaian_http as tp
     semua = list(data["semua"])
@@ -1107,7 +1113,7 @@ def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
         ) or '<li><p class="%ssub">Belum ada tugas yang selesai dan menunggu diperiksa.</p></li>' % P
         belum = "".join(
             '<li><div><strong>%s</strong><small>%s · Tenggat %s</small></div>%s</li>'
-            % (_e(b["nama"]), _e(b["topik"]), _e(b["tenggat"]),
+            % (_e(b["nama"]), _e(b["topik"]) + _chip_kesulitan(b), _e(b["tenggat"]),
                S.chip(tp.LABEL_STATUS_TUGAS[b["status"]],
                       "koral" if b["status"] == "terlambat" else "biru"))
             for b in perlu
@@ -1132,7 +1138,7 @@ def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
         baris = "".join(
             '<tr><td><div class="%snm"><span class="%sav">%s</span>%s</div></td><td>%s</td><td>%s</td>'
             '<td class="%sangka-r">%s</td></tr>'
-            % (P, P, S.inisial(t["nama"]), _e(t["nama"]), _e(t["topik"]),
+            % (P, P, S.inisial(t["nama"]), _e(t["nama"]), _e(t["topik"]) + _chip_kesulitan(t),
                S.chip(tp.LABEL_STATUS_TUGAS[t["status"]],
                       "hijau" if t["selesai"] else "netral"), P,
                _e(("%d/%d" % (int(t["benar"]), int(t["total"]))) if t["selesai"] else "–"))

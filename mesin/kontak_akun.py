@@ -20,6 +20,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from auth import id_akun_sah
+import kontak_nama
 
 PANJANG_MASUKAN_MAKS = 32
 RETENSI_HARI = 365  # 12 bulan sejak aktivitas terakhir akun
@@ -98,9 +99,14 @@ def ambil(kon, id_akun) -> dict | None:
 
 
 def hapus(kon, id_akun) -> bool:
-    """Hapus kontak akun di transaksi pemanggil; True bila ada baris terhapus."""
+    """Hapus kontak akun di transaksi pemanggil; True bila ada baris terhapus.
+
+    Nama orang tua (`kontak_nama`) ikut terhapus dalam transaksi yang sama.
+    """
     _periksa_id_akun(id_akun)
-    return kon.execute("DELETE FROM kontak_akun WHERE id_akun = ?", (id_akun,)).rowcount > 0
+    terhapus = kon.execute("DELETE FROM kontak_akun WHERE id_akun = ?", (id_akun,)).rowcount > 0
+    kontak_nama.hapus(kon, id_akun)
+    return terhapus
 
 
 def _tabel_kontak_ada(kon) -> bool:
@@ -218,6 +224,7 @@ def sapu_kontak(kon, id_akun_hidup, sekarang, *, tenggang_yatim_detik=0, batas_y
             "kedaluwarsa": _hapus_kedaluwarsa(kon, waktu),
             "yatim": _hapus_yatim(kon, id_akun_hidup, waktu, tenggang_yatim_detik, batas_yatim),
         }
+        kontak_nama.hapus_tanpa_kontak(kon)
     except Exception:
         kon.execute("ROLLBACK TO " + _SAVEPOINT_SAPU)
         kon.execute("RELEASE " + _SAVEPOINT_SAPU)

@@ -6,6 +6,8 @@ didelegasikan ke render/alamat lama, jadi hasilnya identik; alamat lama tetap hi
 """
 from __future__ import annotations
 
+import re
+
 import pytest
 
 import admin_store
@@ -20,6 +22,13 @@ from pesanan_murid_kit import NAMA_ANAK_A, buat_murid as buat_murid_peta, sakela
 from pesanan_transfer_http_kit import transfer  # noqa: F401
 
 RUTE = "/pembayaran"
+# Token form berformat "<detik epoch>.<hmac>": dua GET yang jatuh di detik berbeda memuat token berbeda (flaky ~1 dari 20),
+# padahal isi halamannya identik. Hanya nilai token itu yang dinormalkan; selebihnya dibandingkan byte per byte.
+POLA_TOKEN_WAKTU = re.compile(r'\d{9,11}\.[0-9a-f]{64}')
+
+
+def _sama(a, b) -> bool:
+    return POLA_TOKEN_WAKTU.sub("TOKEN", a) == POLA_TOKEN_WAKTU.sub("TOKEN", b)
 
 
 def _get(server_uji, produk, murid, jalur_penuh=None):
@@ -50,11 +59,11 @@ def test_private_dan_mini_sama_dengan_alamat_lama(kidup, monkeypatch):  # noqa: 
     assert buat(kidup, murid, "mini")[0] == 303
     baru = minta_mentah(kidup, RUTE + "?produk=mini", murid.akun)
     lama = minta_mentah(kidup, "/murid/paket/tagihan?kode=mini", murid.akun)
-    assert baru[0] == lama[0] == 200 and baru[1] == lama[1]
+    assert baru[0] == lama[0] == 200 and _sama(baru[1], lama[1])
     assert buat(kidup, murid, "private")[0] == 303
     baru = minta_mentah(kidup, RUTE + "?produk=private", murid.akun)
     lama = minta_mentah(kidup, "/murid/paket/tagihan?kode=private", murid.akun)
-    assert baru[0] == lama[0] == 200 and baru[1] == lama[1]
+    assert baru[0] == lama[0] == 200 and _sama(baru[1], lama[1])
 
 
 def test_lanjut_menemukan_tagihan_paket_yang_pernah_berakses(kidup, monkeypatch):  # noqa: F811
@@ -65,7 +74,7 @@ def test_lanjut_menemukan_tagihan_paket_yang_pernah_berakses(kidup, monkeypatch)
     assert buat(kidup, murid, "mini")[0] == 303            # perpanjangan
     baru = minta_mentah(kidup, RUTE + "?produk=lanjut", murid.akun)
     lama = minta_mentah(kidup, "/murid/paket/tagihan?kode=mini", murid.akun)
-    assert baru[0] == lama[0] == 200 and baru[1] == lama[1]
+    assert baru[0] == lama[0] == 200 and _sama(baru[1], lama[1])
 
 
 def test_lanjut_tanpa_akses_sebelumnya_404_identik(kidup, monkeypatch):  # noqa: F811
@@ -92,7 +101,7 @@ def test_langganan_sama_dengan_alamat_lama(hidup, monkeypatch):  # noqa: F811
     murid = buat_murid_harian(hidup, "murid-langganan", "Anak Langganan")
     baru = minta_mentah(hidup, RUTE + "?produk=langganan", murid.akun)
     lama = minta_mentah(hidup, "/murid/langganan", murid.akun)
-    assert baru[0] == lama[0] == 200 and baru[1] == lama[1]
+    assert baru[0] == lama[0] == 200 and _sama(baru[1], lama[1])
 
 
 def test_peta_sama_dengan_alamat_lama(transfer, sakelar_hidup, monkeypatch):  # noqa: F811
@@ -102,7 +111,7 @@ def test_peta_sama_dengan_alamat_lama(transfer, sakelar_hidup, monkeypatch):  # 
     assert kirim(transfer, "/murid/pesanan/tagihan", murid.akun, aksi="tagihan")[0] == 303
     baru = minta_mentah(transfer, RUTE + "?produk=peta", murid.akun)
     lama = minta_mentah(transfer, "/murid/pesanan", murid.akun)
-    assert baru[0] == lama[0] == 200 and baru[1] == lama[1]
+    assert baru[0] == lama[0] == 200 and _sama(baru[1], lama[1])
 
 
 # --- validasi rute ----------------------------------------------------------------------------

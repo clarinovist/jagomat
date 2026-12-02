@@ -33,12 +33,12 @@ KASUS = [
     (HTTP, POST_AMAN,
      "        data.pop('csrf', None); data.pop('tinjauan', None); data.pop('reauth', None)\n"
      "        tinjauan = {'data': {'target_id': int(data.get('lembaga_id') or 0), 'akun': data.get('guru')}}\n"
-     "        akun = {'pengguna': 'mutan', 'id_akun': 'mutan'}\n",
+     "        akun = {'pengguna': 'mutan', 'id_akun': 'akun_00000000000000000000000000000000'}\n",
      "test_tanpa_sandi_admin_ditolak_403_tanpa_efek", "failed"),
     (HTTP, POST_AMAN,
      "        data.pop('csrf', None); data.pop('tinjauan', None); data.pop('reauth', None)\n"
      "        tinjauan = {'data': {'target_id': int(data.get('lembaga_id') or 0), 'akun': data.get('guru')}}\n"
-     "        akun = {'pengguna': 'mutan', 'id_akun': 'mutan'}\n",
+     "        akun = {'pengguna': 'mutan', 'id_akun': 'akun_00000000000000000000000000000000'}\n",
      "test_sandi_salah_ditolak_403_tanpa_efek", "failed"),
     # (c) CSRF dan aksi tinjauan
     ("admin_http.py", '_cek_csrf(akun, token_sesi, data.pop("csrf", None))\n    token = data.pop("tinjauan", None)',
@@ -50,7 +50,7 @@ KASUS = [
     (HTTP, 'if meta.get("target_id") != lembaga_id or (guru is not None and meta.get("akun") != guru):',
      "if False:", "test_tinjauan_lembaga_lain_atau_guru_lain_ditolak_tanpa_efek", "failed"),
     # (e) konfirmasi ketik nama divalidasi di server
-    (HTTP, "if konfirmasi != nama:", "if False:",
+    (HTTP, 'if konfirmasi != baris["nama"]:', "if False:",
      "test_bubarkan_nama_salah_ditolak_400_tanpa_efek", "failed"),
 ]
 
@@ -132,7 +132,7 @@ def test_mutasi_guard_lepas_dan_pembeda_nama(tmp_path, lama, baru, berkas, uji, 
 
 
 # Jejak aksi lepas (log server, karena jurnal admin belum mencakup lembaga) tidak boleh hilang diam-diam.
-CATAT_LEPAS = '        _catat_lepas(meta["target_id"], data["guru"], oleh, hasil)\n'
+CATAT_LEPAS = '        _catat_lepas(meta["target_id"], data["guru"], oleh, jejak.jumlah_anak)\n'
 
 
 def test_mutasi_jejak_log_lepas_dimatikan_tes_http_merah(tmp_path):

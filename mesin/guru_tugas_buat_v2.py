@@ -1,9 +1,10 @@
 """Form "Buat tugas" Panel Guru v2 mengikuti mockup (P6f): Untuk, Kelas, Topik, Kompetensi, Tingkat kesulitan,
 Jumlah soal, Tenggat.
 
-Server tetap hanya menerima `token, untuk, topik, jumlah, tenggat` (`guru_tugas_penilaian_http.KUNCI_FORM`).
-Kompetensi dan Tingkat kesulitan belum ada di katalog, jadi tampil nonaktif dengan "segera" tanpa `name` (label tidak
-dikarang; keputusan 2 Des: label kesulitan tidak dibangun sekarang). Kelas hanya tampilan: diisi dari `data-kelas`
+Server menerima `token, untuk, topik, jumlah, tenggat` dan `kesulitan` (`guru_tugas_penilaian_http.KUNCI_FORM_V2`).
+Tingkat kesulitan (keputusan Pemilik 3 Des 2026): Mudah, Sedang, Sulit dengan label relatif kelas anak; label itu
+hanya untuk panel guru. Campur belum dibangun dan tampil nonaktif dengan "segera" tanpa `name`. Kompetensi belum ada
+di katalog, jadi juga nonaktif dengan "segera". Kelas hanya tampilan: diisi dari `data-kelas`
 opsi Untuk yang dipilih (`guru_panel_v2_browser.SKRIP_KELAS_UNTUK`); nilai awal dari opsi terpilih, jadi tanpa JS
 pun benar untuk pilihan awal.
 """
@@ -11,13 +12,13 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
+import guru_tugas_kesulitan as gtk
 import guru_v2_shell as S
 
 P = S.P
 _e = S._e
 JUMLAH_PILIHAN = (5, 8, 10)
 JUMLAH_BAWAAN = 8
-KESULITAN = ("Mudah", "Sedang", "Sulit", "Campur")
 KELAS_KELOMPOK = "Sesuai anggota kelompok"
 ID_KELAS = "bt-kelas"
 
@@ -44,9 +45,15 @@ def _jumlah() -> str:
 
 
 def _kesulitan() -> str:
-    tombol = "".join('<button class="%spil" type="button" disabled>%s</button>' % (P, _e(k)) for k in KESULITAN)
-    return ('<div class="%sf">Tingkat kesulitan <small>segera</small><div class="%spil-grup">%s</div></div>'
-            % (P, P, tombol))
+    pil = "".join(
+        '<label class="%spil %spil-r"><input type="radio" name="kesulitan" value="%s"%s>%s <small>%s</small></label>'
+        % (P, P, kode, " checked" if kode == gtk.BAWAAN else "", gtk.LABEL_FORM[kode],
+           gtk.LABEL_PER_SELISIH[gtk.GESERAN_LEVEL[kode]])
+        for kode in gtk.KODE_SAH
+    )
+    campur = '<button class="%spil" type="button" disabled>Campur <small>segera</small></button>' % P
+    return ('<div class="%sf">Tingkat kesulitan<div class="%spil-grup" role="radiogroup" aria-label="Tingkat kesulitan">'
+            '%s%s</div></div>' % (P, P, pil, campur))
 
 
 def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tuple], terpilih: str,

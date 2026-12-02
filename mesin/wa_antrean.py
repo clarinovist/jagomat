@@ -7,6 +7,7 @@ Empat momen, masing-masing dengan kunci tetap supaya penanda terkirim (`wa_tanda
 - `paket:<order>`     paket lunas yang pertemuan terakhirnya berakhir dalam JENDELA_HARI (detektor `lencana_les`);
 - `bukti:<order>:<setuju|tolak>`  keputusan admin atas bukti transfer paket kelas dalam JENDELA_HARI (dari
   `kelas_verifikasi`; bukti yang belum diputuskan tidak punya momen).
+- `tawar_jam:<id>`  tawaran jam Private yang masih berlaku (`jadwal_private_tawaran`, F2).
 Tidak ada pengiriman dari server: admin membuka wa.me lalu menandai terkirim. Nomor hanya dari `kontak_akun` (orang
 tua pembayar, per akun anak) dan hanya dirender di halaman admin. Tautan orang tua dibentuk ulang dari handle
 tersimpan (`tautan_ortu_dasar.tautan_aktif`) dan TIDAK PERNAH dibuat/diputar dari antrean; anak tanpa tautan aktif
@@ -39,9 +40,11 @@ FORMAT = "%Y-%m-%dT%H:%M:%S"
 DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
 GANTI, ULANG, TENGGAT = "ganti", "ulang", "tenggat"
 BUKTI_SETUJU, BUKTI_TOLAK = "bukti_setuju", "bukti_tolak"
+TAWAR_JAM = "tawar_jam"  # tawaran jam Private (F2): teks dibentuk `jadwal_private_tawaran_antrean`, bukan TEMPLAT
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
          GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)", TENGGAT: "Tenggat tugas lewat",
-         BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang"}
+         BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang",
+         TAWAR_JAM: "Tawaran jam"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
     DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
@@ -226,7 +229,7 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
 
 
 AWALAN_KUNCI = {DAFTAR: DAFTAR, CATATAN: CATATAN, TAGIHAN: TAGIHAN, PAKET: PAKET,
-                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT}
+                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT, TAWAR_JAM: TAWAR_JAM}
 
 
 def momen_dari_kunci(kunci: str) -> Optional[str]:
@@ -276,14 +279,28 @@ def _lengkapi(kon_belajar, item: dict, templat: Dict[str, str]) -> Optional[dict
             "tautan_wa": tautan_wa(wa, teks) if wa and teks else None}
 
 
+def _momen_tawaran(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
+    """Tawaran jam Private yang masih berlaku (F2). Galat baca berkas Private = tanpa momen; hanya tipenya dicatat."""
+    import jadwal_private_dasar as dsr
+    import jadwal_private_tawaran_antrean as jta
+    try:
+        return jta.momen(kon_belajar, kon_jadwal, kini)
+    except (dsr.GalatJadwalPrivate, OSError, sqlite3.Error) as galat:
+        _log.warning("tawaran jam tidak terbaca: %s", type(galat).__name__)
+        return []
+
+
 def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     """Momen yang BELUM ditandai terkirim, terbaru dulu. Hanya membaca; tidak membuat tautan atau tabel."""
     mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini) + _momen_tenggat(kon_belajar, kini)
+    tawaran = []
     if kon_jadwal is not None:
         mentah += _momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
-    sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah])
+        tawaran = _momen_tawaran(kon_belajar, kon_jadwal, kini)
+    sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah + tawaran])
     templat = wa_templat.berlaku(kon_belajar, TEMPLAT)
     hasil = [x for x in (_lengkapi(kon_belajar, m, templat) for m in mentah if m["kunci"] not in sudah) if x is not None]
+    hasil += [t for t in tawaran if t["kunci"] not in sudah]
     return sorted(hasil, key=lambda x: x["waktu"] or "", reverse=True)
 
 

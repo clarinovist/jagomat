@@ -30,6 +30,7 @@ import guru_tugas_baca as tb
 import guru_tugas_buat as gtb
 import guru_tugas_dasar as dasar
 import guru_tugas_http as gth
+import guru_tugas_kesulitan as gtk
 import jadwal_store as js
 import kontak_http
 import lembaga_http
@@ -54,6 +55,9 @@ JUMLAH_SOAL_SAH = frozenset({5, 8, 10})
 POLA_ORDER = re.compile(r"kor_[0-9a-f]{32}")
 POLA_KELOMPOK = re.compile(r"klp_[0-9a-f]{32}")
 KUNCI_FORM = frozenset({"token", "untuk", "topik", "jumlah", "tenggat"})
+KUNCI_FORM_V2 = KUNCI_FORM | frozenset({"kesulitan"})
+TEKS_KESULITAN_TAK_SAH = "Pilih tingkat kesulitan Mudah, Sedang, atau Sulit."
+TEKS_KESULITAN_TIDAK_TERSEDIA = "Tingkat kesulitan ini tidak tersedia untuk kelas anak."
 
 
 
@@ -94,6 +98,37 @@ def _status_tugas(t: dict, skor_info: dict, sudah_periksa: set, dijawab: int, ha
     return "dikirim"
 
 
+def _level_sesi_banyak(sesi_ids: List[int]) -> Dict[int, str]:
+    """`{sesi_id: level}` dari latihan.db mode ro. Baca saja."""
+    if not sesi_ids:
+        return {}
+    tanda = ",".join("?" * len(sesi_ids))
+    with jadwal_http._buka_belajar_baca() as kon:
+        rows = kon.execute(f"SELECT id, level FROM sesi WHERE id IN ({tanda})", tuple(sesi_ids)).fetchall()
+    return {int(r[0]): r[1] for r in rows}
+
+
+def _tingkat_siswa_banyak(siswa_ids: List[int]) -> Dict[int, str]:
+    """`{siswa_id: tingkat}` dari latihan.db mode ro. Baca saja."""
+    if not siswa_ids:
+        return {}
+    tanda = ",".join("?" * len(siswa_ids))
+    with jadwal_http._buka_belajar_baca() as kon:
+        rows = kon.execute(f"SELECT id, tingkat FROM siswa WHERE id IN ({tanda})", tuple(siswa_ids)).fetchall()
+    return {int(r[0]): r[1] for r in rows}
+
+
+def _label_kesulitan(valid: List[dict]) -> Dict[int, Optional[str]]:
+    """`{sesi_id: label relatif}` untuk tabel. Galat baca = tanpa label; tabel tetap tampil."""
+    try:
+        levels = _level_sesi_banyak([t["sesi_id"] for t in valid])
+        tingkats = _tingkat_siswa_banyak([t["siswa_id"] for t in valid])
+    except (sqlite3.Error, OSError) as galat:
+        _log.warning("label kesulitan tugas tidak terbaca: %s", type(galat).__name__)
+        return {}
+    return {t["sesi_id"]: gtk.label_relatif(levels.get(t["sesi_id"]), tingkats.get(t["siswa_id"])) for t in valid}
+
+
 def _muat_semua_tugas(guru_id: str, kini: str) -> List[dict]:
     hari_ini = gth.hari_ini_wib(kini)
     try:
@@ -110,6 +145,7 @@ def _muat_semua_tugas(guru_id: str, kini: str) -> List[dict]:
         _log.warning("tugas-penilaian tidak terbaca: %s", type(galat).__name__)
         return []
 
+    kesulitan = _label_kesulitan(valid)
     hasil = []
     for t in valid:
         info = skor[t["sesi_id"]]
@@ -123,6 +159,7 @@ def _muat_semua_tugas(guru_id: str, kini: str) -> List[dict]:
             "selesai": bool(info["selesai"]),
             "benar": info["benar"],
             "total": info["total"],
+            "kesulitan": kesulitan.get(t["sesi_id"]),
         })
     return hasil
 
@@ -237,6 +274,41 @@ def _target_siswa(guru_id: str, untuk: str, kini: str) -> Optional[List[int]]:
     return None
 
 
+def _level_anak(tingkat: Optional[str], topik: str, kesulitan: str) -> Tuple[Optional[str], Optional[str]]:
+    """(level, teks_tolak) untuk satu anak. `sedang` memakai jalur lama: level None, topik diperiksa pada kelas anak."""
+    if kesulitan == gtk.BAWAAN:
+        if not gtb.topik_untuk_tingkat(topik, tingkat):
+            return None, gth.TEKS_TOPIK_TIDAK_SAH
+        return None, None
+    target = gtk.level_target(tingkat, kesulitan)
+    if target is None:
+        return None, TEKS_KESULITAN_TIDAK_TERSEDIA
+    if not gtb.topik_untuk_tingkat(topik, target):
+        return None, gth.TEKS_TOPIK_TIDAK_SAH
+    return target, None
+
+
+def _sasaran_buat(penangan, guru_id: str, siswa_ids: List[int], topik: str, kesulitan: str, tenggat,
+                  kini: str) -> Optional[List[Tuple[int, Optional[str]]]]:
+    """(siswa_id, level) tiap anak bila SEMUA lolos; None bila ada yang ditolak (respons sudah dikirim, tanpa efek)."""
+    sasaran = []
+    for sid in siswa_ids:
+        try:
+            level, teks = _level_anak(gtb.tingkat_anak(sid), topik, kesulitan)
+            if teks is not None:
+                _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, teks)
+                return None
+            gtb.cek_batas(guru_id, sid, topik, tenggat, kini, cek_duplikat=False)
+        except gtb.GalatBuat as galat:
+            gth._kirim_galat_buat(penangan, galat.kode)
+            return None
+        except gth.GALAT_BACA_TUGAS:
+            _kirim_tolak(penangan, 503, gth.JUDUL_TOLAK, gth.TEKS_GALAT_BACA)
+            return None
+        sasaran.append((sid, level))
+    return sasaran
+
+
 def tangani_post(penangan, jalur: str) -> bool:
     if jalur != RUTE_BUAT:
         return False
@@ -250,7 +322,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         gth._kirim_galat_laju(penangan, galat)
         return True
     data = kontak_http._baca_form(penangan)
-    if data is None or set(data) != KUNCI_FORM:
+    if data is None or set(data) not in (KUNCI_FORM, KUNCI_FORM_V2):
         penangan._tolak_isian()
         return True
     kini = jadwal_http._kini()
@@ -267,6 +339,10 @@ def tangani_post(penangan, jalur: str) -> bool:
         _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, "Pilih jumlah soal 5, 8, atau 10.")
         return True
     jumlah = int(jumlah_teks)
+    kesulitan = data.get("kesulitan", gtk.BAWAAN)
+    if kesulitan not in gtk.KODE_SAH:
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, TEKS_KESULITAN_TAK_SAH)
+        return True
     topik = data["topik"]
     try:
         if not aturan.topik_tugas_sah(topik):
@@ -277,23 +353,13 @@ def tangani_post(penangan, jalur: str) -> bool:
         _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
         return True
 
-    for sid in siswa_ids:
-        try:
-            tingkat = gtb.tingkat_anak(sid)
-            if not gtb.topik_untuk_tingkat(topik, tingkat):
-                _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, gth.TEKS_TOPIK_TIDAK_SAH)
-                return True
-            gtb.cek_batas(principal.id_akun, sid, topik, tenggat, kini, cek_duplikat=False)
-        except gtb.GalatBuat as galat:
-            gth._kirim_galat_buat(penangan, galat.kode)
-            return True
-        except gth.GALAT_BACA_TUGAS:
-            _kirim_tolak(penangan, 503, gth.JUDUL_TOLAK, gth.TEKS_GALAT_BACA)
-            return True
+    sasaran = _sasaran_buat(penangan, principal.id_akun, siswa_ids, topik, kesulitan, tenggat, kini)
+    if sasaran is None:
+        return True
 
-    for sid in siswa_ids:
+    for sid, level in sasaran:
         try:
-            gtb.buat_sesi_dan_catat(principal.id_akun, sid, topik, tenggat, kini, jumlah_soal=jumlah)
+            gtb.buat_sesi_dan_catat(principal.id_akun, sid, topik, tenggat, kini, jumlah_soal=jumlah, level=level)
         except gtb.GalatBuat as galat:
             gth._kirim_galat_buat(penangan, galat.kode)
             return True

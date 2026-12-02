@@ -37,6 +37,7 @@ STRUKTUR = (
     )),
     ("Konten", (
         ("kurikulum", "Kurikulum", "/admin/kurikulum"),
+        ("lomba", "Lomba", "/admin/lomba"),  # P9-0 (6951db9a): butir Lomba di grup Konten
         ("cek-topik", "Topik Cek Kemampuan", "/admin/cek-topik"),
         ("templat", "Templat pesan", "/admin/templat-pesan"),
         ("profil_guru", "Profil guru publik", "/admin/profil-guru"),

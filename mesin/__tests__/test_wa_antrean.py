@@ -242,6 +242,29 @@ def test_templat_tersimpan_dipakai_antrean_dan_riwayat_append_only(db, monkeypat
                               momen_sah=frozenset(wa_antrean.LABEL))
 
 
+def test_semua_momen_bertemplat_bisa_disimpan_termasuk_bergaris_bawah(db):
+    # Regresi: pola momen lama [a-z]{1,20} menolak bukti_setuju/bukti_tolak walau momen itu bertemplat.
+    import wa_templat
+    momen_sah = frozenset(wa_antrean.TEMPLAT)
+    with database.buka(db) as kon:
+        for momen in sorted(momen_sah):
+            wa_templat.simpan(kon, momen, "Halo {nama}, lihat tautan {url} ya", "akun_admin", KINI, momen_sah=momen_sah)
+        berlaku = wa_templat.berlaku(kon, wa_antrean.TEMPLAT)
+    assert {"bukti_setuju", "bukti_tolak"} <= momen_sah
+    assert all(berlaku[m] == "Halo {nama}, lihat tautan {url} ya" for m in momen_sah)
+
+
+def test_momen_berpola_asing_tetap_ditolak_walau_ada_di_daftar_sah(db):
+    import wa_templat
+    asing = ["Bukti_setuju", "_awal", "a-b", "a b", "a" * 21, "", "bukti1"]
+    with database.buka(db) as kon:
+        for momen in asing:
+            with pytest.raises(wa_templat.TemplatTidakSah):
+                wa_templat.simpan(kon, momen, "Halo {nama} tautan {url} ok", "akun_admin", KINI,
+                                  momen_sah=frozenset(asing))
+        assert not wa_templat.ada(kon) or kon.execute("SELECT COUNT(*) FROM wa_templat").fetchone()[0] == 0
+
+
 # --- HTTP admin -------------------------------------------------------------------------------
 
 RUTE = "/admin/kelas/pesan-wa"
