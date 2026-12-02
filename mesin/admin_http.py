@@ -818,7 +818,10 @@ def _render_tinjauan(penangan, principal, query):
             akun, token_sesi, aksi,
             {"target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": section},
         )
-        isi = admin_pages.form_buat_keluarga(csrf, token, kembali=kembali, label_kembali=label_kembali)
+        import guru_buat_tambahan
+        isi = admin_pages.form_buat_keluarga(
+            csrf, token, kembali=kembali, label_kembali=label_kembali,
+            lembaga=guru_buat_tambahan.daftar_pilihan())
         return _kirim_privat(
             penangan, _halaman_admin(principal, section, isi, penangan=penangan, skrip=True),
             skrip=True,
@@ -1017,6 +1020,9 @@ def _post_akun(penangan, principal, data):
         raise ValueError("Konfirmasi wajib.")
     if aksi == AKSI_BUAT_GURU:
         alias = data.pop("alias", "")
+        # Field baru divalidasi SEMUA sebelum akun dibuat; form lama tanpa field tetap diterima.
+        import guru_buat_tambahan
+        tambahan = guru_buat_tambahan.siapkan(data)
         if data:
             raise ValueError("Field tidak dikenal.")
         perintah = PerintahPembuatanAkun(
@@ -1039,9 +1045,15 @@ def _post_akun(penangan, principal, data):
             section, kembali, _ = _TUJUAN_BUAT_GURU.get(
                 meta.get("section", ""), _TUJUAN_BUAT_GURU["keluarga"]
             )
+            akun_baru = auth.cari_akun(alias)
+            id_baru = akun_baru["id_akun"] if akun_baru is not None else ""
+            gagal = guru_buat_tambahan.tulis_lanjutan(
+                id_baru, tambahan, alias=alias)
             isi = admin_pages.render_hasil_credential(
                 alias, hasil.credential_sekali, kembali=kembali
             )
+            if gagal:
+                isi += guru_buat_tambahan.render_gagal(gagal, id_baru)
             return _kirim_privat(
                 penangan,
                 _halaman_admin(
