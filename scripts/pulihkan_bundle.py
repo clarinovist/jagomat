@@ -19,6 +19,7 @@ sakelar.db, lomba-contoh.db, tautan-ortu.db, kurikulum.db, cetakan*.db, riset-ko
 ada snapshot pelengkap (dibuat SETELAH hold, container mati; dry-run bawaan):
     python3 -B pulihkan_bundle.py --root <kit> --buat-pelengkap [--terapkan]   # -> <kit>/pelengkap/ + manifest.json
     python3 -B pulihkan_bundle.py --root <kit> --pelengkap [--hanya a.db,b.db] [--terapkan]   # pulihkan dari snapshot itu
+riset-konsumen.db DIKECUALIKAN (retensi/backup sendiri; DB_DIKECUALIKAN): tidak disalin, ditolak di manifest dan --hanya.
 Snapshot memakai sqlite backup() dari sumber mode=ro (konsisten, -wal ikut terbaca) dan menolak symlink, nama DB aneh,
 dan -journal panas. Restore pelengkap memakai guard yang sama dengan bundle (hash manifest, integrity/FK, container mati,
 tmp yatim, arsip pra-pulih) dan melaporkan *.db live yang TIDAK tercakup. Berkas hasil sapuan retensi (bukti transfer,
@@ -58,6 +59,9 @@ POLA_SHA = re.compile(r"[0-9a-f]{64}")
 KUNCI_BACKUP = {"bundle_id", "cutoff", "files"}
 MODE_BARU = 0o600
 DIR_PELENGKAP = "pelengkap"
+# DB riset konsumen punya retensi dan backup sendiri (CLAUDE.md §7); rilis ini tidak mengubahnya, jadi tidak ikut snapshot
+# pelengkap, tidak boleh ada di manifest, dan tidak boleh disebut di --hanya.
+DB_DIKECUALIKAN = frozenset({"riset-konsumen.db"})
 POLA_NAMA_DB = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\.db")
 KUNCI_MANIFEST = {"snapshot_id", "cutoff", "files"}
 KELUAR_OK, KELUAR_DITOLAK, KELUAR_GAGAL_TULIS = 0, 1, 2
@@ -99,15 +103,20 @@ def _baca_json_kecil(jalur, awalan):
         raise Ditolak(awalan + "_tidak_sah")
 
 
+def nama_pelengkap_sah(nama):
+    """Nama .db polos (tanpa path), bukan salah satu dari lima berkas bundle, dan bukan DB yang dikecualikan."""
+    return (isinstance(nama, str) and POLA_NAMA_DB.fullmatch(nama) is not None
+            and nama not in BERKAS and nama not in DB_DIKECUALIKAN)
+
+
 def baca_manifest_pelengkap(root):
-    """Manifest snapshot pelengkap: DB non-bundle. Nama harus .db polos (tanpa path) dan bukan salah satu dari lima berkas bundle."""
+    """Manifest snapshot pelengkap: DB non-bundle. Nama lolos nama_pelengkap_sah (bukan bundle, bukan DB dikecualikan)."""
     isi = _baca_json_kecil(root / DIR_PELENGKAP / "manifest.json", "manifest_pelengkap")
     if not isinstance(isi, dict) or set(isi) != KUNCI_MANIFEST:
         raise Ditolak("manifest_pelengkap_kunci_tidak_sah")
     berkas = isi["files"]
     if (not isinstance(isi["snapshot_id"], str) or not isinstance(berkas, dict)
-            or not all(isinstance(n, str) and POLA_NAMA_DB.fullmatch(n) and n not in BERKAS
-                       and isinstance(v, str) and POLA_SHA.fullmatch(v) for n, v in berkas.items())):
+            or not all(nama_pelengkap_sah(n) and isinstance(v, str) and POLA_SHA.fullmatch(v) for n, v in berkas.items())):
         raise Ditolak("manifest_pelengkap_berkas_tidak_sah")
     return isi["snapshot_id"], isi["cutoff"], dict(berkas)
 
@@ -467,7 +476,8 @@ def daftar_db_pelengkap(data):
     """*.db reguler di data selain lima berkas bundle. Fail-closed: symlink/bukan-berkas/nama aneh/journal panas ditolak."""
     if not data.is_dir() or data.is_symlink():
         raise Ditolak("data_bukan_direktori")
-    nama_db = sorted(p.name for p in data.iterdir() if p.name.endswith(".db") and p.name not in BERKAS)
+    nama_db = sorted(p.name for p in data.iterdir() if p.name.endswith(".db") and p.name not in BERKAS
+                     and p.name not in DB_DIKECUALIKAN)
     for nama in nama_db:
         if not POLA_NAMA_DB.fullmatch(nama):
             raise Ditolak("nama_db_tidak_didukung")
@@ -561,8 +571,8 @@ def _urai_hanya(ap, args):
     if not args.pelengkap:
         ap.error("--hanya hanya berlaku bersama --pelengkap")
     nama = tuple(sorted({n.strip() for n in args.hanya.split(",")}))
-    if not nama or not all(POLA_NAMA_DB.fullmatch(n) and n not in BERKAS for n in nama):
-        ap.error("--hanya harus berisi nama .db polos non-bundle dipisah koma")
+    if not nama or not all(nama_pelengkap_sah(n) for n in nama):
+        ap.error("--hanya harus berisi nama .db polos non-bundle (bukan riset-konsumen.db) dipisah koma")
     return nama
 
 

@@ -350,7 +350,7 @@ def test_manifest_path_traversal_dengan_berkas_dan_hash_sah_tetap_ditolak(dunia)
     assert _foto(data) == sebelum and not (data.parent / "luar.db").exists()
 
 
-@pytest.mark.parametrize("nama", ["latihan.db", "../luar.db", "sub/dir.db", "ada spasi.db", "sandi.json", ""])
+@pytest.mark.parametrize("nama", ["latihan.db", "riset-konsumen.db", "../luar.db", "sub/dir.db", "ada spasi.db", "sandi.json", ""])
 def test_manifest_dengan_nama_berkas_berbahaya_ditolak(dunia, nama):
     root, data = _dengan_snapshot(dunia)
     manifest = _manifest(root)
@@ -474,3 +474,23 @@ def test_cli_hanya_memulihkan_subset(dunia):
     assert pulih.main([*dasar, "--pelengkap", "--hanya", "sakelar.db, guru-a.db", "--terapkan"], runner=_runner()) == 0
     assert _teks(data / "sakelar.db") == ISI_LIVE + "sakelar.db"
     assert _teks(data / "jadwal-private.db") == ISI_BARU + "jadwal-private.db"
+
+
+def test_riset_konsumen_db_tidak_ikut_snapshot_dan_dilaporkan_tidak_tercakup(dunia):
+    root, data = dunia
+    _db(data / "riset-konsumen.db", "RAHASIA-RISET")
+    kode, log = _buat(root, data, terapkan=False)
+    assert kode == 0 and "riset-konsumen.db" not in log
+    assert _buat(root, data, terapkan=True)[0] == 0
+    assert "riset-konsumen.db" not in _manifest(root)["files"] and not (root / "pelengkap" / "riset-konsumen.db").exists()
+    _ubah_live(data)
+    kode, log = _pulih(root, data, terapkan=True)
+    assert kode == 0 and "db_live_tidak_tercakup=1 riset-konsumen.db" in log
+    assert _teks(data / "riset-konsumen.db") == "RAHASIA-RISET"
+
+
+@pytest.mark.parametrize("hanya", ["riset-konsumen.db", "guru-a.db,riset-konsumen.db"])
+def test_cli_hanya_menolak_riset_konsumen(dunia, hanya):
+    root, data = dunia
+    with pytest.raises(SystemExit):
+        pulih.main(["--root", str(root), "--data", str(data), "--pelengkap", "--hanya", hanya], runner=_runner())
