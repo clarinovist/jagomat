@@ -133,5 +133,5 @@ def test_bug3_label_periode_rentang_tanggal_bukan_kode_iso(server, jadwal, jam, 
     assert kode == 200
     assert "23–29 Nov 2026" in isi
     import re
-    periode = re.search(r'<p class="pg-meta">([^<]*)</p>', isi)
+    periode = re.search(r'<p>([^<]*)</p>', isi)
     assert periode and "-W" not in periode.group(1), periode.group(1) if periode else None

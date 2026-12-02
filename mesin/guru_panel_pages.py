@@ -338,6 +338,9 @@ def _bagian_notifikasi(notifikasi: Sequence[Mapping], token_notif: str) -> str:
 def halaman_beranda(ident, data: Mapping) -> bytes:
     """`data`: nama, kini, sesi (list), minggu (dict), perlu (list), menu (list item), jumlah_anak, pesan."""
     v2 = bool(data.get("v2"))
+    if v2:
+        import guru_v2_pages
+        return guru_v2_pages.beranda(data, ident)
     jumlah = len(data["sesi"])
     sub = tanggal_panjang(data["kini"]) + (" · %d kelas hari ini" % jumlah if jumlah else " · tidak ada kelas hari ini")
     kabar = ('<div class="st-banner-sukses" role="status"><span>%s</span></div>' % _e(data["pesan"])

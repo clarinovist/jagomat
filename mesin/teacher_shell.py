@@ -176,6 +176,21 @@ def _halaman(
 <body><div class="bungkus">{batang}{isi}</div><script>{SKRIP_OFFLINE}</script><script>{SKRIP_MATA_SANDI}</script><script>{SKRIP_CEGAH_KIRIM_GANDA}</script></body></html>""".encode()
 
 
+KELAS_SHELL_GURU_V2 = "panel-guru-v2-st"
+
+
+def halaman_guru_v2(judul: str, isi: str, *, kelas_bungkus: str = "") -> bytes:
+    """Bingkai Panel Guru v2: gaya mockup sekali, tanpa topbar lama (K5).
+
+    Topbar lama sengaja tidak dirender (`ident=None`); merek dan profil guru ada
+    di sidebar yang dibuat `guru_v2_shell`. `v1` tidak memanggil fungsi ini.
+    """
+    import guru_v2_style
+    kelas = " ".join(x for x in (KELAS_SHELL_GURU_V2, kelas_bungkus) if x)
+    return _halaman_stitch(judul, guru_v2_style.GAYA + isi, ident=None,
+                           kelas_bungkus=kelas, privat=True)
+
+
 def _halaman_stitch(
     judul: str, isi: str, ident: tuple[str, str] | None = None,
     kelas_bungkus: str = "", privat: bool = False, bantuan_topbar: str = "",

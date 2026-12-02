@@ -1,0 +1,143 @@
+"""Bingkai bersama Panel Guru v2: sidebar, bilah atas, menu, kartu profik guru.
+
+K5: saat v2 aktif topbar lama tidak dirender; merek dan profil guru pindah ke
+sidebar, bilah cari + lonceng tampil di semua halaman. Pencarian memakai form GET
+`/guru/cari` yang sudah ada dan skrip berhash `guru_panel_v2_browser`.
+"""
+from __future__ import annotations
+
+import html
+
+import guru_v2_style as G
+import guru_panel_ikon as ikon_modul
+import design_tokens as T
+
+P = G.P
+
+_LABEL_HP = {
+    "/guru": "Beranda",
+    "/guru/jadwal-mengajar": "Jadwal",
+    "/guru/murid": "Murid",
+    "/guru/kelas": "Kelas",
+    "/guru/tugas-penilaian": "Tugas",
+    "/guru/jadwal-tetap": "Sedia",
+    "/guru/honor": "Honor",
+}
+
+
+def _e(nilai) -> str:
+    return html.escape(str(nilai), quote=True)
+
+
+def inisial(nama: str) -> str:
+    return (nama or "G").strip()[:1].upper()
+
+
+def merek() -> str:
+    return (
+        '<div class="%smerek"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" '
+        'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">'
+        '<path d="M2 14c4-9 7 6 11-3s6 4 11-6"/></svg>'
+        '<span>Jagomat<small>Panel Guru</small></span></div>' % P
+    )
+
+
+def _item_menu(item: dict, aktif: str) -> str:
+    href = item["href"]
+    tanda = ' aria-current="page"' if href == aktif else ""
+    lencana = ('<span class="%sbadge">%d</span>' % (P, int(item["lencana"]))) if item.get("lencana") else ""
+    gambar = ikon_modul.ikon(ikon_modul.IKON_MENU.get(href, ikon_modul.IKON_BAWAAN), 20, P + "ik")
+    pendek = _LABEL_HP.get(href, item["label"].split()[0])
+    return (
+        '<a href="%s"%s>%s<span class="%slbl-d">%s</span><span class="%slbl-hp">%s</span>%s</a>'
+        % (_e(href), tanda, gambar, P, _e(item["label"]), P, _e(pendek), lencana)
+    )
+
+
+def samping(aktif: str, item: list, *, nama: str, wa: str = "", sub: str = "") -> str:
+    profil = (
+        '<div class="%sprofil-g"><span class="%sav">%s</span><div><b>%s</b><small>%s</small></div></div>'
+        % (P, P, _e(inisial(nama)), _e(nama), _e(sub or "Guru les"))
+    )
+    return (
+        '<nav class="%ssamping" aria-label="Menu Panel Guru">%s<div class="%smenu">%s</div>%s</nav>'
+        % (P, merek(), P, "".join(_item_menu(i, aktif) for i in item), profil)
+    )
+
+
+def bilah_hp(nama: str) -> str:
+    return (
+        '<div class="%sbilah-hp">%s<span class="%sav">%s</span></div>'
+        % (P, merek(), P, _e(inisial(nama)))
+    )
+
+
+def bilah_atas(nama: str, belum_notif: int = 0, q: str = "") -> str:
+    cari = (
+        '<form class="%scari-g" method="get" action="/guru/cari" data-cari-murid-v2 role="search">'
+        '<label class="%ssr" for="pg-cari-q">Cari murid</label>'
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/>'
+        '<path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>'
+        '<input id="pg-cari-q" type="search" name="q" value="%s" '
+        'placeholder="Cari murid: nama atau kode" maxlength="60" autocomplete="off">'
+        '<div class="%shasil-cari" data-hasil-cari-v2 hidden></div></form>'
+        % (P, P, _e(q), P)
+    )
+    lencana = '<span class="%sbadge">%d</span>' % (P, int(belum_notif)) if belum_notif else ""
+    lonceng = (
+        '<a class="%slonceng" href="/guru/notifikasi" aria-label="Notifikasi">'
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" aria-hidden="true">'
+        '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/>'
+        '<path d="M10 21h4"/></svg>%s</a>' % (P, lencana)
+    )
+    return '<div class="%satas-isi">%s%s</div>' % (P, cari, lonceng)
+
+
+def halaman(aktif: str, item: list, isi: str, *, judul: str, nama: str, wa: str = "",
+             sub_profil: str = "", belum_notif: int = 0, q: str = "") -> bytes:
+    """Bungkus isi satu layar v2 menjadi halaman lengkap (tanpa topbar lama)."""
+    from teacher_shell import halaman_guru_v2
+    utama = (
+        '<div class="%sbingkai"><div class="%sapp">%s%s<main class="%sisi">%s%s</main></div></div>'
+        % (P, P, samping(aktif, item, nama=nama, wa=wa, sub=sub_profil),
+           bilah_hp(nama), P, bilah_atas(nama, belum_notif, q), isi)
+    )
+    return halaman_guru_v2(judul, utama)
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Komponen bersama — kartu, chip, tombol, judul halaman.
+# ─────────────────────────────────────────────────────────────────────
+
+def kartu(isi: str, kelas: str = "") -> str:
+    return '<section class="%sk %s">%s</section>' % (P, _e(kelas), isi)
+
+
+def judul(teks: str, sub: str = "", kanan: str = "") -> str:
+    kanan = '<div>%s</div>' % kanan if kanan else ""
+    return (
+        '<header class="%sjudul-l %sjudul-baris"><div><h1>%s</h1>%s</div>%s</header>'
+        % (P, P, _e(teks), ('<p>%s</p>' % _e(sub)) if sub else "", kanan)
+    )
+
+
+def kembali(href: str, label: str) -> str:
+    return '<a class="%skembali-l" href="%s">← %s</a>' % (P, _e(href), _e(label))
+
+
+def chip(teks: str, warna: str = "netral") -> str:
+    return '<span class="%schip %sc-%s">%s</span>' % (P, P, _e(warna), _e(teks))
+
+
+def tombol(label: str, href: str = "", *, gaya: str = "teal", kecil: bool = False,
+           atribut: str = "") -> str:
+    kelas = "%st %st-%s" % (P, P, _e(gaya)) + (" %st-kecil" % P if kecil else "")
+    if href:
+        return '<a class="%s" href="%s"%s>%s</a>' % (kelas, _e(href), atribut, _e(label))
+    return '<button class="%s" type="button"%s>%s</button>' % (kelas, atribut, _e(label))
+
+
+def pct(nilai) -> str:
+    return "–" if nilai is None else "%d%%" % int(nilai)
