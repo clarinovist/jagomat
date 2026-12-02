@@ -114,3 +114,24 @@ chip.forEach(function (a) {
 })();"""
 
 HASH_FILTER_MURID = _hash(SKRIP_FILTER_MURID)
+
+
+def memiliki_hitung_karakter(isi: bytes) -> bool:
+    return bool(re.search(rb'<textarea\b[^>]*\bdata-hitung-karakter(?:\s|=|>)', isi))
+
+
+# 3. `SKRIP_HITUNG_KARAKTER` (P6a, JS bebas 2 Des): penghitung "n/maks karakter" untuk textarea bertanda
+#    `data-hitung-karakter="<id span>"`; hanya textContent, tanpa network/storage. Server tetap memvalidasi panjang.
+SKRIP_HITUNG_KARAKTER = r"""(function () {
+'use strict';
+var daftar = document.querySelectorAll('textarea[data-hitung-karakter]');
+Array.prototype.forEach.call(daftar, function (ta) {
+  var sasaran = document.getElementById(ta.getAttribute('data-hitung-karakter'));
+  if (!sasaran) return;
+  function perbarui() { sasaran.textContent = String(ta.value.length); }
+  ta.addEventListener('input', perbarui);
+  perbarui();
+});
+})();"""
+
+HASH_HITUNG_KARAKTER = _hash(SKRIP_HITUNG_KARAKTER)

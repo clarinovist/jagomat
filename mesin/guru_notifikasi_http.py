@@ -36,7 +36,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         lembaga_http._tidak_ada(penangan)
         return True
     import guru_notifikasi_baca as nb
-    gerbang = panel_http._gerbang()
+    gerbang = panel_http._gerbang(principal)
     gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
     cat, periksa = panel_http._lencana(principal, gerbang)
     penangan._kirim_privat(ui.halaman(

@@ -91,7 +91,8 @@ di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut t
 dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu "Latihan mandiri" (bila ada anak di
 akun guru) yang menaut ke "Anak di akunmu", bukan ke daftar latihan lama. Lonceng v2 membuka layar Notifikasi
 `/guru/notifikasi` (hanya guru, v2 + `notifikasi_guru_aktif` hidup, selain itu 404 identik; tombol Tandai dibaca memakai
-POST lama lalu kembali ke layar itu); jejak Laporan sesi dan catatan akhir paket v2 tidak lagi menaut ke "Setelah sesi" v1.
+POST lama lalu kembali ke layar itu); jejak Laporan sesi dan catatan akhir paket v2 tidak lagi menaut ke "Setelah sesi" v1. Catatan akhir paket tampil di shell v2
+(subjudul jenis + sesi selesai, penghitung 0/600; server tetap membatasi 600, field form sama).
 Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 

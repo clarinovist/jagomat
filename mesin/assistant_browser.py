@@ -508,6 +508,10 @@ def lengkapi_respons(isi: bytes):
     if memiliki_filter_murid(isi):
         skrip.append(SKRIP_FILTER_MURID)
         hash_skrip.append(HASH_FILTER_MURID)
+    from guru_panel_v2_browser import HASH_HITUNG_KARAKTER, SKRIP_HITUNG_KARAKTER, memiliki_hitung_karakter
+    if memiliki_hitung_karakter(isi):
+        skrip.append(SKRIP_HITUNG_KARAKTER)
+        hash_skrip.append(HASH_HITUNG_KARAKTER)
     if not skrip:
         return isi, ""
     markup = ''.join('<script>' + item + '</script>' for item in skrip).encode("utf-8")

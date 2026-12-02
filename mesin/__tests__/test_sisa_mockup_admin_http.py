@@ -374,3 +374,52 @@ def test_csv_asal_tak_sah_404_dan_tautan_membawa_asal(siap, admin, jam_tetap):
     # Assert
     assert kode == 404
     assert "?csv=1&amp;asal=otomatis" in halaman
+
+
+# --- P6a: Catatan akhir paket di shell Panel Guru v2 ------------------------------------------------
+
+SELESAI_PAKET = "2027-01-15T02:00:00"  # sesudah 8 pertemuan Private Senin+Rabu 16.00 sejak KINI
+
+
+@pytest.fixture()
+def catatan_v2(monkeypatch, tmp_path):
+    import guru_catatan_dasar
+    monkeypatch.setenv(guru_catatan_dasar.ENV_DB, str(tmp_path / "guru-catatan-uji.db"))
+    import guru_catatan_akhir_http
+    import guru_jadwal_http
+    import guru_panel_http
+    monkeypatch.setattr(guru_catatan_akhir_http, "aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_jadwal_http, "_kini", lambda: SELESAI_PAKET)
+
+
+def test_catatan_akhir_v2_shell_subjudul_penghitung_dan_simpan(siap, catatan_v2):
+    oid = _ditempatkan_ke_guru_b()
+    kode, isi, hdr = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
+    _simpan("catatan-akhir-v2.html", isi)
+    assert kode == 200 and "Catatan akhir paket:" in isi and "Catatan untuk orang tua" in isi
+    assert "Private · 8 dari 8 sesi selesai" in isi
+    assert 'data-hitung-karakter="catatan-akhir-hitung"' in isi and "/600 karakter" in isi
+    import guru_panel_v2_browser as br
+    assert br.HASH_HITUNG_KARAKTER in hdr.get("Content-Security-Policy", "")
+    assert 'href="/guru/jadwal"' not in isi and "Beranda" in isi
+    token = re.search(r'name="token" value="([^"]+)"', isi).group(1)
+    k, _, h = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B, data={"token": token, "teks": "Rajin berlatih."},
+                           headers={"Origin": siap.alamat, "Sec-Fetch-Site": "same-origin"})
+    assert k == 303 and h.get("Location", "").endswith("/guru")
+    assert "Rajin berlatih." in minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)[1]
+
+
+def test_catatan_akhir_v2_guru_lain_404_identik(siap, catatan_v2):
+    oid = _ditempatkan_ke_guru_b()
+    acuan = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_A)[:2]
+    assert minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_A)[:2] == acuan
+
+
+def test_catatan_akhir_v1_tanpa_shell_v2(siap, catatan_v2, monkeypatch):
+    import guru_panel_http
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    oid = _ditempatkan_ke_guru_b()
+    kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
+    assert kode == 200 and 'href="/guru/jadwal"' in isi and "data-hitung-karakter" not in isi

@@ -42,8 +42,15 @@ def aktif() -> bool:
     return orang_tua_http.laporan_lengkap_aktif()
 
 
+def _titik(kon, murid: dict, kini: str) -> list:
+    return ortu.perjalanan_untuk_anak(kon, murid["akun_id"], int(murid["siswa_id"]), kini)
+
+
 def _selesai(kon, murid: dict, kini: str) -> bool:
-    titik = ortu.perjalanan_untuk_anak(kon, murid["akun_id"], int(murid["siswa_id"]), kini)
+    return _paket_selesai(_titik(kon, murid, kini), kini)
+
+
+def _paket_selesai(titik: list, kini: str) -> bool:
     return bool(titik) and lencana_les.paket_selesai(titik, kini)
 
 
@@ -81,9 +88,12 @@ def _muat(principal, jalur: str, kini: str) -> Optional[dict]:
         return None
     with js.buka(admin_store.BAWAAN) as kon:
         murid = murid_baca.murid_milik(kon, principal.id_akun, order_id, kini)
-        if murid is None or not _selesai(kon, murid, kini):
+        if murid is None:
             return None
-    return murid
+        titik = _titik(kon, murid, kini)
+        if not _paket_selesai(titik, kini):
+            return None
+    return {**murid, "titik": titik}
 
 
 def _token(principal, penangan, order_id: str) -> str:
@@ -98,9 +108,28 @@ def _tujuan_kembali() -> tuple:
     return "/guru/jadwal", "Kembali ke jadwal"
 
 
+def _halaman_v2(principal, penangan, murid: dict, nama: str, lama: Optional[dict]) -> bytes:
+    import guru_catatan_akhir_pages as ui
+    import guru_panel_http as panel_http
+    from guru_panel_pages import tanggal_pendek
+    selesai = [t for t in murid["titik"] if t.get("sudah_mulai")]
+    data = {"nama": nama, "mini": bool(murid.get("kelompok_id")), "titik": murid["titik"],
+            "tanggal_akhir": tanggal_pendek(selesai[-1]["mulai"]) if selesai else "",
+            "aksi": PREFIX + murid["order_id"], "token": _token(principal, penangan, murid["order_id"]),
+            "maks": cap.MAKS, "teks": lama["teks"] if lama else ""}
+    gerbang = panel_http._gerbang(principal)
+    gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
+    cat, periksa = panel_http._lencana(principal, gerbang)
+    return ui.halaman(data, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+                      nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or "")
+
+
 def _halaman(principal, penangan, murid: dict) -> bytes:
     lama = cap.terbaru(murid["order_id"])
     nama = murid_baca.nama_dan_kode([murid["siswa_id"]]).get(int(murid["siswa_id"]), {}).get("nama", "Anak")
+    import guru_panel_http
+    if guru_panel_http.v2_aktif():
+        return _halaman_v2(principal, penangan, murid, nama, lama)
     isi = ('<main class="jt-st"><h1>Catatan akhir paket: %s</h1><p>Tulis satu catatan ringkas untuk orang tua: kemajuan, '
            'kebiasaan belajar, dan saran berikutnya. Tanpa nomor telepon atau data pribadi. Maks. %d karakter.</p>'
            '<form method="post" action="%s%s"><input type="hidden" name="token" value="%s">'
