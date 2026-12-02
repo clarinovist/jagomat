@@ -170,7 +170,7 @@ def test_kelompokkan_memakai_enam_grup_tanpa_menambah_atau_menghapus_item():
         _item("T", "/admin/pesanan/verifikasi?order=ord_1"),
         _item("P", "/admin/kelas/penempatan-murid"),
         _item("Paket Mini Class anak #2 belum diperpanjang", "/admin/kelas"),
-        _item("J", "/admin/jadwal/jurnal"),
+        _item("2 pertemuan lewat tanpa jurnal", "/admin/kelas"),
         _item("G", "/admin?section=guru&status=belum_lembaga"),
         _item("A", "#login-perlu-perhatian"),
         _item("S", "/admin/sakelar#kesiapan"),
@@ -183,7 +183,8 @@ def test_kelompokkan_memakai_enam_grup_tanpa_menambah_atau_menghapus_item():
     assert jumlah == len(butir)  # tidak ada item yang hilang atau digandakan
     assert [i.judul for i in dict((k, b) for k, _j, _r, b in grup)["penempatan"]] == [
         "P", "Paket Mini Class anak #2 belum diperpanjang"]
-    assert [i.judul for i in dict((k, b) for k, _j, _r, b in grup)["jadwal"]] == ["J", "G"]
+    assert [i.judul for i in dict((k, b) for k, _j, _r, b in grup)["jadwal"]] == [
+        "2 pertemuan lewat tanpa jurnal", "G"]
 
 
 def test_render_maksimal_empat_baris_per_grup_dan_tombol_lihat_semua():

@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 import html
 from typing import Iterable, Optional, Sequence, Tuple
 
+import admin_antrean
 import admin_labels as L
 import admin_pola
 import admin_pembayaran_semua as bayar
@@ -260,7 +261,9 @@ def grup_item(item) -> str:
     judul = item.judul or ""
     if "verifikasi?order=" in jalur or jalur.startswith("/admin/pesanan?status=belum_bayar"):
         return "bukti"
-    if jalur.startswith("/admin/kelas/private") or jalur.startswith("/admin/jadwal/jurnal"):
+    if jalur.startswith("/admin/kelas/private"):
+        return "jadwal"
+    if jalur == admin_antrean.JALUR_JURNAL and admin_antrean.PENANDA_JUDUL_JURNAL in judul:
         return "jadwal"
     if jalur.startswith("/admin?section=guru"):
         return "jadwal"

@@ -61,7 +61,6 @@ URL_LAMA = (
     "/admin/harga",
     "/admin/honor",
     "/admin/honor/csv",
-    "/admin/jadwal/jurnal",
     "/admin/jadwal/kapasitas",
     "/admin/jadwal/pengganti",
     "/admin/jadwal/tetap",

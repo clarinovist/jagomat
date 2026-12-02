@@ -159,7 +159,9 @@ def _item_tunggu_mini(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
                         JALUR_TUNGGU_MINI, "Lihat kelompok"),)
 
 
-JALUR_JURNAL = "/admin/jadwal/jurnal"
+# Daftar jurnal khusus sudah dihapus (P2-E, 2 Des 2026); koreksi per pertemuan dibuka dari detail kelompok.
+JALUR_JURNAL = "/admin/kelas"
+PENANDA_JUDUL_JURNAL = "tanpa jurnal"
 KALIMAT_JURNAL = ("Guru belum mencatat kehadiran dan jurnal untuk pertemuan yang sudah lewat. "
                   "Guru masih bisa mengisinya sampai 7 hari setelah pertemuan.")
 
@@ -169,8 +171,8 @@ def _item_jurnal(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
     jumlah = admin_antrean_jurnal.jumlah(path_admin, sekarang)
     if not jumlah:
         return ()
-    return (ItemAntrean("tinjau", "%d pertemuan lewat tanpa jurnal" % jumlah, KALIMAT_JURNAL,
-                        JALUR_JURNAL, "Lihat daftar"),)
+    return (ItemAntrean("tinjau", "%d pertemuan lewat %s" % (jumlah, PENANDA_JUDUL_JURNAL), KALIMAT_JURNAL,
+                        JALUR_JURNAL, "Lihat kelompok"),)
 
 
 def _item_peta_belum_terbit(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:

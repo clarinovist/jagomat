@@ -692,7 +692,6 @@ def tangani_get(penangan, jalur):
     import kelas_admin_http
     import jadwal_admin_http
     import jadwal_private_admin_http
-    import admin_jurnal_http
     import admin_jurnal_koreksi_http
     if admin_jurnal_koreksi_http.tangani_get(penangan, jalur):
         return True
@@ -725,8 +724,6 @@ def tangani_get(penangan, jalur):
     if pengaturan_les_admin_http.tangani_get(penangan, jalur):
         return True
     if jadwal_private_admin_http.tangani_get(penangan, jalur):
-        return True
-    if admin_jurnal_http.tangani_get(penangan, jalur):
         return True
     if admin_kurikulum_http.tangani_get(penangan, jalur):
         return True

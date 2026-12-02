@@ -35,7 +35,8 @@ JUDUL_RIWAYAT = "Riwayat"
 COPY_RIWAYAT_KOSONG = "Belum ada riwayat untuk pertemuan ini."
 COPY_KOREKSI_ADMIN = "Koreksi admin"
 COPY_CATATAN_GURU = "Catatan guru: "
-COPY_KEMBALI = "Kembali ke jurnal pertemuan"
+COPY_KEMBALI = "Kembali ke kelas belajar"
+RUTE_KEMBALI = "/admin/kelas"
 COPY_TIDAK_SIAP = "Jurnal pertemuan belum bisa dibaca di server. Coba lagi beberapa saat."
 
 
@@ -148,7 +149,7 @@ def halaman(view: Mapping) -> str:
         _kepala(view),
         _kartu_koreksi(view),
         _kartu_riwayat(view),
-        f'<p><a class="admin-tautan" href="{_e(RUTE)}">{_e(COPY_KEMBALI)}</a></p>',
+        f'<p><a class="admin-tautan" href="{_e(RUTE_KEMBALI)}">{_e(COPY_KEMBALI)}</a></p>',
     ])
 
 

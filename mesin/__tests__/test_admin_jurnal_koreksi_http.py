@@ -347,9 +347,12 @@ def test_query_selain_pesan_tersimpan_404(server, jadwal, admin, query):
     assert (kode, isi) == acuan[:2]
 
 
-def test_rute_lama_jurnal_tetap_200_untuk_admin_dan_menolak_query(server, jadwal, admin):
-    assert minta_admin(server, RUTE_LAMA, admin)[0] == 200
-    assert minta_admin(server, RUTE_LAMA + "?x=1", admin)[0] == 404
+def test_daftar_jurnal_lama_dihapus_404_identik_untuk_admin(server, jadwal, admin):
+    """P2-E: halaman daftar `/admin/jadwal/jurnal` dibuang; hanya `/admin/jadwal/jurnal/<id>` yang tersisa."""
+    acuan = minta_admin(server, TAK_ADA, admin)
+    assert acuan[0] == 404
+    for jalur in (RUTE_LAMA, RUTE_LAMA + "?x=1", RUTE_LAMA + "/"):
+        assert minta_admin(server, jalur, admin)[:2] == acuan[:2]
 
 
 # --- tampilan admin (GET) -----------------------------------------------------------------------
@@ -362,6 +365,13 @@ def test_admin_melihat_form_topik_dan_tiga_radio_per_anak(server, jadwal, admin)
     assert "Anak Sintetis Alfa" in isi
     assert isi.count('type="radio"') == 3
     assert len(set(POLA_HANDLE.findall(isi))) == 1
+
+
+def test_tautan_kembali_menuju_kelas_belajar_bukan_daftar_jurnal_lama(server, jadwal, admin):
+    isi = _halaman_admin(server, jadwal["mini_a1"], admin)
+
+    assert 'href="/admin/kelas">Kembali ke kelas belajar</a>' in isi
+    assert 'href="/admin/jadwal/jurnal"' not in isi
 
 
 def test_form_mini_hanya_memuat_anggota_kelompok_itu(server, jadwal, admin):

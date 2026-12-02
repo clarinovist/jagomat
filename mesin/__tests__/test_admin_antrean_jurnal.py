@@ -360,15 +360,16 @@ def test_db_admin_rusak_menghasilkan_nol_dan_daftar_melempar_galat_baca(tmp_path
 def test_kumpulkan_menambah_butir_tinjau_tanpa_mengubah_perlu_keputusan(db, skenario, monkeypatch):
     monkeypatch.setattr(aturan, "PERTEMUAN_WAJIB_SEJAK", None)
     tanpa = A.kumpulkan(Q.KonteksAdmin((), (), ()), db, sekarang=SEKARANG)
-    assert not [i for i in tanpa.item if i.jalur == A.JALUR_JURNAL]
+    assert not [i for i in tanpa.item if A.PENANDA_JUDUL_JURNAL in i.judul]
     monkeypatch.setattr(aturan, "PERTEMUAN_WAJIB_SEJAK", CUTOFF)
     dengan = A.kumpulkan(Q.KonteksAdmin((), (), ()), db, sekarang=SEKARANG)
     assert dengan.total == tanpa.total + 1
     assert dengan.perlu_keputusan == tanpa.perlu_keputusan
     assert dengan.mendesak == tanpa.mendesak
-    (butir,) = [i for i in dengan.item if i.jalur == A.JALUR_JURNAL]
+    (butir,) = [i for i in dengan.item if A.PENANDA_JUDUL_JURNAL in i.judul]
+    assert butir.jalur == A.JALUR_JURNAL == "/admin/kelas"  # daftar khusus sudah dihapus
     assert butir.tingkat == "tinjau"
     assert butir.judul == "2 pertemuan lewat tanpa jurnal"
     assert butir.deskripsi == A.KALIMAT_JURNAL
-    assert butir.cta == "Lihat daftar"
+    assert butir.cta == "Lihat kelompok"
     assert "akun_" not in butir.deskripsi and "kor_" not in butir.deskripsi
