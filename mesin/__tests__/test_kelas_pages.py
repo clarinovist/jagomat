@@ -173,6 +173,7 @@ def test_tagihan_mini_menyebut_zoom_atau_meet_tanpa_lokasi_fisik():
 
 def test_rekening_ter_escape_dan_galat_tampil():
     html = _tagih(_tagihan(), rekening="<img src=x onerror=1>", galat="<script>")
+    html = html.replace(byr.SKRIP_BERKAS, "")  # skrip nama berkas bawaan halaman bayar, bukan masukan
     assert "<img src=x" not in html and "<script>" not in html
 
 
@@ -194,7 +195,9 @@ def test_tanpa_kata_terlarang_dan_tanpa_klaim():
 def test_modul_tanpa_hex_warna_dan_tanpa_skrip_baru():
     sumber = Path(halaman.__file__).read_text()
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", sumber)
-    assert "<script" not in _pilih(_dua_kartu()) and "<script" not in _tagih(_tagihan())
+    assert "<script" not in _pilih(_dua_kartu())
+    tanpa_unggah = _tagih(_tagihan()).replace(byr.SKRIP_BERKAS, '')
+    assert "<script" not in tanpa_unggah
 
 
 def test_rute():

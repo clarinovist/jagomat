@@ -13,17 +13,16 @@ from typing import Optional
 
 import pembayaran_pages as byr
 from pesanan_dasar import RUPIAH_PAKET, STATUS_BELUM_BAYAR, STATUS_DITOLAK, STATUS_MENUNGGU_VERIFIKASI
-from pesanan_murid_pages import TUJUAN_ORANG_TUA
 from pesanan_permukaan import Rute
-from pesanan_transfer_pages import AKSI_BUKTI, AKSI_TAGIHAN, COPY_BATAS_TERCAPAI
+from pesanan_transfer_pages import AKSI_BUKTI, AKSI_TAGIHAN, COPY_BATAS_TERCAPAI, rupiah
 from schema_transfer import MAKS_BUKTI
 
 COPY_PRODUK = "Peta Kemampuan"
 COPY_KETERANGAN = "Laporan lengkap dari cek kemampuan %s"
-COPY_RINCIAN = (("Isi", "Peta materi, pola salah, urutan belajar"), ("Bentuk", "Halaman web, bisa dicetak"),
+COPY_RINCIAN = (("Isi", "Peta materi, pola salah, urutan belajar"), ("Bentuk", "Halaman web dan PDF"),
                 ("Terbit", "Otomatis setelah lunas"))
 COPY_BARIS = "Peta Kemampuan, sekali bayar"
-COPY_INFO = "Bukan langganan. Nominal ini jadi potongan saat anak daftar kelas pertama dalam 90 hari."
+COPY_INFO = "Bukan langganan. %s ini jadi potongan saat %s daftar kelas pertama dalam 90 hari."
 COPY_TOMBOL_TAGIHAN = "Tampilkan rekening dan nominal"
 COPY_PENGANTAR_TAGIHAN = "Tekan tombol di bawah untuk melihat rekening dan nominal persis yang harus Anda transfer."
 COPY_TOMBOL_UNGGAH = "Unggah bukti"
@@ -42,7 +41,7 @@ _TAHAP = {STATUS_BELUM_BAYAR: byr.TAHAP_BAYAR, STATUS_MENUNGGU_VERIFIKASI: byr.T
 def _rekening(rekening) -> tuple:
     if rekening is None:
         return ()
-    return (("Bank", rekening.nama_bank), ("Nomor rekening", rekening.nomor_label), ("Atas nama", rekening.atas_nama))
+    return (("Bank", rekening.nama_bank), ("Nomor", rekening.nomor_label), ("Atas nama", rekening.atas_nama))
 
 
 def _form_unggah(tampil, token_untuk, rute: Rute) -> Optional[byr.FormAksi]:
@@ -69,20 +68,24 @@ def pembayaran(tampil, rekening, token_untuk, rute: Rute, nama_anak: str = "", k
     form_tagihan = (byr.FormAksi(rute.tagihan, token_untuk(AKSI_TAGIHAN), COPY_TOMBOL_TAGIHAN)
                     if tampil.boleh_tagihan else None)
     unggah = _form_unggah(tampil, token_untuk, rute)
+    anak = nama_anak or "anak"
+    info_teks = COPY_INFO % (rupiah(RUPIAH_PAKET), anak)
     return byr.Pembayaran(
-        produk=COPY_PRODUK, keterangan=COPY_KETERANGAN % (nama_anak or "anak"), tahap=tahap, untuk=nama_anak,
-        kelas=kelas, kode_murid=kode_murid, rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),),
-        info=("hijau", COPY_INFO), nominal=tampil.nominal, rekening=_rekening(rekening), batas=tampil.kedaluwarsa,
+        produk=COPY_PRODUK, keterangan=COPY_KETERANGAN % anak, tahap=tahap, untuk=nama_anak,
+        kelas=kelas, kode_murid=kode_murid, ikon="peta", rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),),
+        info=("hijau", info_teks), nominal=tampil.nominal, rekening=_rekening(rekening), batas=tampil.kedaluwarsa,
         alasan_tolak=tampil.alasan_tolak or "", form_tagihan=form_tagihan, form_unggah=unggah,
-        catatan_bayar=_catatan(tampil, unggah), setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR,
-        tautan=((COPY_KEMBALI_ORTU, TUJUAN_ORANG_TUA),))
+        catatan_bayar=_catatan(tampil, unggah), setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR)
 
 
 def pembayaran_lunas(nama_anak: str = "", kelas: str = "", kode_murid: str = "") -> byr.Pembayaran:
     """Layar lunas Peta: hanya dipanggil pemanggil bila order `sudah_dibayar` DAN laporan sudah terbit (purna)."""
+    from pesanan_murid_pages import TUJUAN_ORANG_TUA
+    anak = nama_anak or "anak"
     return byr.Pembayaran(
-        produk=COPY_PRODUK, keterangan=COPY_KETERANGAN % (nama_anak or "anak"),
-        tahap=byr.TAHAP_LUNAS, untuk=nama_anak, kelas=kelas, kode_murid=kode_murid,
-        rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),), info=("hijau", COPY_INFO),
-        tahap_akhir=COPY_TAHAP_AKHIR, lunas=(COPY_LUNAS_JUDUL % (nama_anak or "anak"), COPY_LUNAS_SUB),
+        produk=COPY_PRODUK, keterangan=COPY_KETERANGAN % anak,
+        tahap=byr.TAHAP_LUNAS, untuk=nama_anak, kelas=kelas, kode_murid=kode_murid, ikon="peta",
+        rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),),
+        info=("hijau", COPY_INFO % (rupiah(RUPIAH_PAKET), anak)),
+        tahap_akhir=COPY_TAHAP_AKHIR, lunas=(COPY_LUNAS_JUDUL % anak, COPY_LUNAS_SUB),
         tombol_lunas=(COPY_TOMBOL_LAPORAN, TUJUAN_ORANG_TUA), daftar_tahap_lunas=False)  # bisa lunas lewat QRIS

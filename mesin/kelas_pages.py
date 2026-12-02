@@ -384,6 +384,8 @@ def _rekening_baris(rekening: str) -> tuple:
         if not baris.strip():
             continue
         label, pisah, nilai = baris.partition(": ")
+        if pisah and label == "Nomor rekening":
+            label = "Nomor"
         hasil.append((label, nilai) if pisah else ("", baris))
     return tuple(hasil)
 
@@ -457,13 +459,15 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
     info = _info_selesai(tagihan) if tahap == byr.TAHAP_SELESAI else _info_bayar(tagihan, nama_anak, lanjutan)
     lalu = _setelah_lunas(paket)
     keterangan = (COPY_KET_LANJUTAN + " · " if lanjutan else "") + _keterangan_paket(paket)
+    tautan = () if lanjutan else (("Ganti pilihan kelas", RUTE),)
     return byr.Pembayaran(
         produk=paket.nama, keterangan=keterangan, tahap=tahap, untuk=nama_anak, kelas=kelas_label,
-        kode_murid=kode_murid, rincian=_rincian_lanjutan(paket, guru_lanjutan), baris=_baris_bayar(tagihan, paket), info=info,
-        nominal=tagihan.total, rekening=_rekening_baris(rekening), batas=tagihan.kedaluwarsa or "",
-        form_unggah=unggah, setelah_lunas=lalu, tahap_akhir=lalu[0].replace(COPY_AWAL_LALU, "Lunas, "),
+        kode_murid=kode_murid, ikon="kelas", rincian=_rincian_lanjutan(paket, guru_lanjutan),
+        baris=_baris_bayar(tagihan, paket), info=info, nominal=tagihan.total, rekening=_rekening_baris(rekening),
+        batas=tagihan.kedaluwarsa or "", form_unggah=unggah, setelah_lunas=lalu,
+        tahap_akhir=lalu[0].replace(COPY_AWAL_LALU, "Lunas, "),
         lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, lalu[1])), tombol_lunas=(COPY_TOMBOL_LANJUT, RUTE),
-        tautan=((COPY_KEMBALI, RUTE),), label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "")
+        tautan=tautan, label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "")
 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,
@@ -483,7 +487,7 @@ def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: st
     nama, kelas = (identitas.nama, identitas.kelas) if identitas is not None else ("", "")
     kode = identitas.kode_murid if identitas is not None and identitas.kode_murid else kode_murid
     data = replace(_pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode, guru_lanjutan), waktu=waktu)
-    return _bungkus(pesan + penanda + byr.isi(data), byr.COPY_JUDUL)
+    return _bungkus(pesan + penanda + byr.isi(data), byr.COPY_JUDUL, topbar_produk=data.produk)
 
 
 COPY_LABEL_KARTU_ORTU = "Private atau Mini Class"
@@ -645,12 +649,14 @@ def halaman_info(judul: str, teks: str) -> bytes:
     return _bungkus(isi)
 
 
-def _bungkus(isi: str, judul: str = COPY_JUDUL) -> bytes:
-    badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}">{_e(judul)}</h1>{isi}</div>'
+def _bungkus(isi: str, judul: str = COPY_JUDUL, topbar_produk: Optional[str] = None) -> bytes:
+    kelas_h1 = ' class="ceria-sr"' if topbar_produk is not None else ""
+    badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}"{kelas_h1}>{_e(judul)}</h1>{isi}</div>'
     css = GAYA_CERIA + harian_langganan_style.GAYA_LANGGANAN_HARIAN + GAYA_PEMBAYARAN
+    topbar = pesanan_murid_pages.topbar_pembayaran(topbar_produk, judul) if topbar_produk is not None else None
     return pesanan_murid_pages.halaman_murid(
         judul, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA, pesanan_murid_pages.LABEL_ORANG_TUA,
-        css_tambahan=css)
+        css_tambahan=css, topbar_kustom=topbar)
 
 
 def bungkus_alur(isi: str) -> bytes:

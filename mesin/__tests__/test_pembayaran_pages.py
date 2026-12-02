@@ -39,7 +39,7 @@ def test_angka_sorot_tiga_digit_terakhir_tanpa_mengubah_nominal():
 def test_bayar_memuat_urutan_mockup_dan_total_dari_baris():
     html = byr.isi(_data())
     urutan = [html.index(x) for x in ("Untuk", "Isi paket", "Potongan Peta Kemampuan", "Potongan terpasang.",
-                                       "Transfer ke", "Nominal persis", "Unggah bukti", "Setelah lunas")]
+                                       "Transfer ke", "Nominal persis", "Setelah lunas", "Unggah bukti")]
     assert urutan == sorted(urutan)
     teks = _teks(html)
     assert "−Rp49.000" in teks and "Total Rp591.000" in teks and byr.angka_sorot(591017) in html
@@ -57,20 +57,21 @@ def test_rekening_kosong_tanpa_nominal_dan_tanpa_form():
 def test_periksa_daftar_tahap_tiga_sekarang_dan_tanpa_janji_whatsapp():
     html = byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None))
     assert html.count('aria-current="step"') == 1 and "(tahap sekarang)" in html and "Diperiksa tim" in html
-    assert byr.COPY_MENUNGGU in html and "WhatsApp" not in _teks(html) and "<form" not in html
+    assert byr.COPY_MENUNGGU in _teks(html) and "WhatsApp" not in _teks(html) and "<form" not in html
     assert 'class="by-belum"' in html and "Lunas, atur jadwal" in html
 
 
-def test_periksa_dengan_form_unggah_menawarkan_unggah_bukti_lebih_baru():
+def test_periksa_tanpa_form_unggah_dan_ada_tautan_orang_tua():
     html = byr.isi(_data(tahap=byr.TAHAP_PERIKSA))
-    assert byr.COPY_UNGGAH_LAGI in html and html.count("<form") == 1
+    assert "<form" not in html and 'href="/murid/orang-tua"' in html and byr.COPY_TOMBOL_ORTU in html
+    assert "Isi paket" not in html and "Setelah lunas" not in html
 
 
 def test_tolak_alasan_ter_escape_lalu_cara_bayar_dan_unggah_ulang():
     html = byr.isi(_data(tahap=byr.TAHAP_TOLAK, alasan_tolak="<b>nominal beda</b>",
                          form_unggah=byr.FormAksi("/murid/paket/bukti?kode=private", "tok.b", "Unggah ulang bukti")))
     assert "&lt;b&gt;nominal beda&lt;/b&gt;" in html and "<b>nominal beda</b>" not in html
-    assert "Bukti belum sesuai" in html and ">Unggah ulang bukti<" in html and "ceria-status-koral" in html
+    assert "Bukti belum sesuai" in html and ">Unggah ulang bukti<" in html and "by-chip-koral" in html
 
 
 def test_lunas_judul_sukses_semua_tahap_selesai_dan_satu_tombol():
@@ -148,6 +149,37 @@ def test_peta_lunas_satu_tombol_ke_laporan_di_halaman_orang_tua():
     html = byr.isi(pesanan_pembayaran.pembayaran_lunas("Anak Sintetis", "Kelas 4", "JM-AAA-111"))
     assert "Laporan Anak Sintetis sudah terbit" in html and html.count('href="/murid/orang-tua"') == 1
     assert "Buka laporan Peta Kemampuan" in html and "<form" not in html
+
+
+@pytest.mark.parametrize("tahap", [byr.TAHAP_BAYAR, byr.TAHAP_TOLAK])
+def test_form_unggah_satu_form_multipart_bayar_dan_ditolak(tahap):
+    html = byr.isi(_data(tahap=tahap))
+    m = re.search(r'<form\b[^>]*enctype="multipart/form-data"[^>]*>(.*?)</form>', html, re.S)
+    assert m is not None
+    isi_form = m.group(1)
+    assert 'name="berkas"' in isi_form and 'name="token"' in isi_form and 'type="submit"' in isi_form
+    assert "display:none" not in html
+
+
+def test_halaman_bayar_tanpa_paragraf_refund():
+    import pesanan_pages
+    ident = SimpleNamespace(nama="Raka", kelas="Kelas 4", kode_murid="JM-AAA-111", order_id="ord_1",
+                            role="murid", akun="akun-1")
+    isi_peta = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, "Raka"))
+    html_peta = pesanan_pages.halaman_pembayaran_murid(ident, isi_peta).decode()
+    assert "tidak dapat dikembalikan" not in html_peta and "Tidak ada uang kembali" not in html_peta
+    assert "by-topbar" in html_peta and "Kembali ke halaman Ayah/Bunda" not in html_peta
+
+
+def test_halaman_murid_non_bayar_memakai_topbar_bawaan_bukan_topbar_bayar():
+    import pesanan_pages
+    import pesanan_dasar as d
+    from pesanan_permukaan import PERAN_MURID
+    html = pesanan_pages.halaman_status(("akun-uji", PERAN_MURID), {
+        "status": d.STATUS_BELUM_BAYAR, "nama_anak": "Raka", "qr": False, "aksi": None,
+        "boleh_ulang": False, "belum_terperiksa": False,
+    }, "tok").decode()
+    assert "by-topbar" not in html and "Halaman Ayah/Bunda" in html
     assert "Bukti diunggah" not in html  # order lama bisa lunas lewat QRIS: tanpa daftar tahap transfer
 
 
@@ -174,3 +206,13 @@ def test_pembaca_waktu_galat_atau_tanpa_baris_kosong():
     kon.execute("INSERT INTO harian_tagihan VALUES('hor_x','2026-11-30T02:00:00')")
     kon.execute("INSERT INTO harian_bukti VALUES('hor_x','2026-11-30T02:05:00'),('hor_x','2026-11-30T02:09:00')")
     assert pembayaran_waktu.harian(kon, "hor_x") == ("2026-11-30T02:00:00", "2026-11-30T02:09:00", "")
+
+
+def test_skrip_nama_berkas_tanpa_atribut_supaya_ikut_hash_csp():
+    # web.csp_tautan sengaja tidak meng-hash <script> beratribut; skrip beratribut akan diblokir CSP.
+    assert byr.SKRIP_BERKAS.startswith("<script>(") and byr.SKRIP_BERKAS in byr.isi(_data())
+
+
+def test_info_peta_tetap_menyebut_batas_90_hari():
+    html = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, "Raka"))
+    assert "Rp49.000 ini jadi potongan saat Raka daftar kelas pertama dalam 90 hari." in _teks(html)

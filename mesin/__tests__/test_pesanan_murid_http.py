@@ -318,7 +318,7 @@ def test_status_murid_memakai_halaman_pembayaran_bersama_tanpa_qris(dua):
     isi = minta_mentah(dua, M, dua.a.akun)[1]
     tampak = teks_tampak(isi)
     assert "Pembayaran" in tampak and "Peta Kemampuan, sekali bayar" in tampak and "Setelah lunas" in tampak
-    assert pesanan_pages.COPY_REFUND in tampak
+    assert pesanan_pages.COPY_REFUND not in tampak
     assert "QRIS" not in tampak and "/murid/pesanan/qr" not in isi
 
 

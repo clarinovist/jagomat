@@ -138,15 +138,15 @@ def test_tahunan_menyebut_hemat_dari_paket():
 
 def test_menunggu_kartu_kuning_tanpa_maskot_dan_tanpa_janji_whatsapp():
     html = _halaman(_gratis(), _tampil(dasar.STATUS_MENUNGGU, jumlah_bukti=1))
-    assert "ceria-status-kuning" in html and ">Diperiksa<" in html and "Bukti sudah kami terima" in html
+    assert "by-chip-biru" in html and ">Bukti diperiksa<" in html and "Bukti sudah kami terima" in html
     assert _maskot(html) == 0 and html.count("Bukti sudah kami terima") == 1 and "WhatsApp" not in _teks(html)
-    assert byr.COPY_UNGGAH_LAGI in html  # bukti lebih baru tetap boleh diunggah (perilaku lama)
+    assert "<form" not in html and 'href="/murid/orang-tua"' in html
 
 
 def test_ditolak_menampilkan_alasan_ter_escape_dan_unggah_ulang():
     html = _halaman(_gratis(), _tampil(dasar.STATUS_DITOLAK, alasan="<i>kurang</i>", jumlah_bukti=1))
     assert "&lt;i&gt;kurang&lt;/i&gt;" in html and "<i>kurang</i>" not in html
-    assert "ceria-status-koral" in html and ">Unggah ulang bukti<" in html and _maskot(html) == 0
+    assert "by-chip-koral" in html and ">Unggah ulang bukti<" in html and _maskot(html) == 0
 
 
 def test_aktif_tanpa_tagihan_hero_dengan_maskot_merayakan_dan_konfeti():
@@ -163,8 +163,8 @@ def test_perpanjang_dengan_tagihan_terbuka_menjadi_halaman_pembayaran():
 
 def test_menunggu_saat_aktif_tanpa_maskot_dan_menyebut_tanggal():
     html = _halaman(_aktif(), _tampil(dasar.STATUS_MENUNGGU, jumlah_bukti=1))
-    assert _maskot(html) == 0 and "ceria-hero" not in html and ">Diperiksa<" in html
-    assert "Aktif sekarang sampai 23 Des 2026" in _teks(html)
+    assert _maskot(html) == 0 and "ceria-hero" not in html and ">Bukti diperiksa<" in html
+    assert "Ke halaman orang tua" in html and "<form" not in html
 
 
 def test_perpanjang_tahunan_tetap_menyebut_tanggal_berakhir():
@@ -187,7 +187,8 @@ def test_paket_belum_dibuka_tanpa_form():
                                       (_gratis(), _tampil(dasar.STATUS_MENUNGGU))])
 def test_semua_keadaan_tanpa_skrip_dan_tanpa_data_terlarang(r, tampil):
     html = _halaman(r, tampil)
-    assert "<script" not in html and html.count('id="judul-langganan"') == 1
+    tanpa_unggah = html.replace(byr.SKRIP_BERKAS, '')
+    assert "<script" not in tanpa_unggah and html.count('id="judul-langganan"') == 1
     for terlarang in ("wa.me", "tel:", "hor_", "diagnos", "malrule"):
         assert terlarang not in html.lower()
 

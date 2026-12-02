@@ -6,6 +6,8 @@ kartu "Pesan" untuk anak yang belum punya pesanan. Tidak ada kontak orang tua di
 """
 from __future__ import annotations
 
+from typing import Optional
+
 import brand
 import design_tokens as T
 from account_style import GAYA_AKUN
@@ -47,14 +49,26 @@ GAYA_PESANAN_MURID = f"""
 """
 
 
+def topbar_pembayaran(nama_produk: str, judul: str = "Pembayaran") -> str:
+    """Bilah atas khusus halaman Pembayaran: logo Jagomat di kiri, kanan dua baris 'Pembayaran' + nama produk."""
+    kanan = (f'<span class="by-topbar-kanan"><b>{_e(judul)}</b>'
+             f'<span>{_e(nama_produk)}</span></span>')
+    return (
+        '<header class="murid-topbar-st by-topbar">'
+        f'<span class="murid-brand-st">{brand.mark("topbar")}<span>{_e(T.NAMA_PRODUK)}</span></span>'
+        f'{kanan}</header>'
+    )
+
+
 def halaman_murid(judul: str, id_judul: str, isi: str, beranda: str, label_beranda: str,
-                  css_tambahan: str = "") -> bytes:
+                  css_tambahan: str = "", topbar_kustom: Optional[str] = None) -> bytes:
     """Halaman pesanan dalam shell murid; `isi` adalah markup tepercaya dari renderer pesanan.
 
     `css_tambahan` (CSS tepercaya dari modul gaya, bukan masukan pengguna) ditambahkan setelah `GAYA_AKUN`;
     kosong (bawaan) berarti byte halaman sama dengan sebelum parameter ini ada (halaman Peta pesanan).
+    `topbar_kustom` mengganti bilah atas hanya bila diberikan (dipakai halaman Pembayaran).
     """
-    topbar = topbar_murid(aksi_topbar(beranda, label_beranda, PANAH_KEMBALI))
+    topbar = topbar_kustom if topbar_kustom is not None else topbar_murid(aksi_topbar(beranda, label_beranda, PANAH_KEMBALI))
     utama = f'<main class="{KELAS_UTAMA}" aria-labelledby="{_a(id_judul)}">{isi}</main>'
     return f"""<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

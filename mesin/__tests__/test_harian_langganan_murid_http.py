@@ -225,7 +225,7 @@ def test_unggah_catat_bukti_di_subfolder_khusus_dan_status_menunggu(dua):
     assert semua_berkas(dua)[0].startswith("harian/")
     t = teks(halaman(dua, dua.a))
     assert "Bukti sudah kami terima" in t and "rahasia-klien" not in t
-    assert "Unggah bukti" in t  # tetap boleh unggah bukti lebih baru (admin melihat yang terbaru)
+    assert "Ke halaman orang tua" in t and "Unggah bukti" not in t  # tahap diperiksa tanpa form unggah (mockup 30 Nov)
 
 
 @pytest.mark.parametrize("isi,kode", [(b"", 400), (TEKS_PALSU, 415), (b"\xff\xd8\xff" + b"0" * (5 * 1024 * 1024 + 10), 413)])

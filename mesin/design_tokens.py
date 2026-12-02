@@ -483,6 +483,10 @@ FONT_HEADLINE = (
 FONT_BODY = (
     '"Be Vietnam Pro", -apple-system, "Segoe UI", Roboto, sans-serif'
 )
+FONT_MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+
+BAYAR_CHIP_BIRU_LATAR = "#E3E9F6"
+BAYAR_CHIP_BIRU_TEKS = "#23408e"
 
 LATAR_SEKUNDER_LEMBUT = "#f6f3f2"   # surface-container-low (bg blok murid, grid halus)
 LATAR_SEKUNDER_NETRAL = "#f0edec"   # surface-container (elemen di dalam kartu)

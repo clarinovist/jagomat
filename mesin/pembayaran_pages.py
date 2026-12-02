@@ -5,7 +5,8 @@ Murni render: tanpa DB, HTTP, berkas, atau token buatan sendiri. Pemanggil (Peta
 2026: alamat lama tetap, yang diseragamkan hanya tampilan.
 
 Susunan selalu sama: untuk siapa, produk dan rinciannya, baris tagihan + total, info, cara bayar (rekening + nominal
-persis, tiga digit terakhir disorot), unggah bukti, lalu "Setelah lunas". Setelah bukti masuk: daftar empat tahap.
+persis, tiga digit terakhir disorot), kotak unggah terpisah, "Setelah lunas", lalu tombol aksi. Setelah bukti masuk:
+kartu status empat tahap + kotak info + satu tombol.
 
 Aturan isi:
 
@@ -20,7 +21,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 import playful_components as C
-from pesanan_transfer_pages import COPY_LABEL_BERKAS, rupiah, waktu_wib
+from pesanan_transfer_pages import rupiah, waktu_wib
 
 TAHAP_BAYAR = "bayar"
 TAHAP_PERIKSA = "periksa"
@@ -30,6 +31,7 @@ TAHAP_SELESAI = "selesai"  # tagihan tidak lagi dibayar (kedaluwarsa/dihapus): i
 WAKTU_KOSONG = ("", "", "")
 TAHAP = (TAHAP_BAYAR, TAHAP_PERIKSA, TAHAP_TOLAK, TAHAP_LUNAS, TAHAP_SELESAI)
 NADA_INFO = ("hijau", "kuning", "teal", "koral")
+IKON_PRODUK = ("", "peta", "kelas", "lh")
 DIGIT_KODE = 3
 _ACCEPT_BUKTI = "image/jpeg,image/png,application/pdf"
 
@@ -41,10 +43,17 @@ COPY_PERSIS = "Harus persis sampai tiga digit terakhir supaya cepat dicocokkan."
 COPY_BATAS = "Batas waktu %s."
 COPY_REKENING_KOSONG = "Rekening tujuan belum tersedia. Hubungi tim sebelum mentransfer."
 COPY_TOTAL = "Total"
+COPY_UNGGAH_JUDUL = "Pilih foto atau PDF bukti transfer"
+COPY_UNGGAH_SUB = "JPEG, PNG, atau PDF, maksimal 5 MB"
 COPY_TOMBOL_UNGGAH = "Unggah bukti"
 COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
-COPY_LENCANA = {TAHAP_BAYAR: ("kuning", "Menunggu pembayaran"), TAHAP_PERIKSA: ("kuning", "Diperiksa"),
-                TAHAP_TOLAK: ("koral", "Unggah ulang"), TAHAP_LUNAS: ("hijau", "Lunas")}
+COPY_TOMBOL_ORTU = "Ke halaman orang tua"
+COPY_LENCANA = {
+    TAHAP_BAYAR: ("kuning", "Menunggu pembayaran"),
+    TAHAP_PERIKSA: ("biru", "Bukti diperiksa"),
+    TAHAP_TOLAK: ("koral", "Perlu unggah ulang"),
+    TAHAP_LUNAS: ("hijau", "Lunas"),
+}
 COPY_TAHAP_DIBUAT = "Tagihan dibuat"
 COPY_TAHAP_BUKTI = "Bukti diunggah"
 COPY_TAHAP_PERIKSA = "Diperiksa tim"
@@ -54,11 +63,45 @@ COPY_DITOLAK_PADA = "Ditolak"
 COPY_BIASANYA = "Tim memeriksa bukti satu per satu"
 COPY_MENUNGGU = ("Bukti sudah kami terima. Halaman ini boleh ditutup. Statusnya berubah di sini dan di halaman "
                  "Ayah/Bunda setelah tim selesai memeriksa.")
-COPY_DITOLAK = "Bukti belum sesuai. Unggah bukti yang benar sebelum batas waktu."
+COPY_MENUNGGU_JUDUL = "Bukti sudah kami terima."
+COPY_DITOLAK_JUDUL = "Bukti belum sesuai."
+COPY_DITOLAK = "Unggah bukti yang benar sebelum batas waktu."
 COPY_ALASAN = "Alasan dari tim:"
-COPY_UNGGAH_LAGI = "Salah kirim bukti? Unggah bukti yang benar di sini."
 COPY_SR_SELESAI = " (selesai)"
 COPY_SR_SEKARANG = " (tahap sekarang)"
+
+_IKON_CEK = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+             'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+             '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+_IKON_CEK_BESAR = ('<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                   'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" '
+                   'focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+_IKON_KUNCI = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               'stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">'
+               '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>')
+_IKON_PANAH = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" '
+               'focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')
+_IKON_UNGGAH = ('<svg class="by-ik-unggah" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+                '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>')
+_IKON_MAP_PRODUK = {
+    "peta": ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+             'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+             '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>'),
+    "kelas": ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+              'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+              '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/>'
+              '<path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>'),
+    "lh": ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+           '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>'),
+}
+SKRIP_BERKAS = (
+    '<script>(function(){document.querySelectorAll(\'.by-input-berkas\').forEach(function(i){'
+    "i.addEventListener('change',function(){var n=i.closest('.by-unggah').querySelector('.by-unggah-nama');"
+    "if(n){n.textContent=i.files&&i.files[0]?i.files[0].name:'';}});});})();</script>"
+)
 
 
 @dataclass(frozen=True)
@@ -78,6 +121,7 @@ class Pembayaran:
     untuk: str = ""                                  # nama anak
     kelas: str = ""                                  # mis. "Kelas 4"
     kode_murid: str = ""
+    ikon: str = ""                                   # "", "peta", "kelas", "lh"
     rincian: Tuple[Tuple[str, str], ...] = ()        # (label, nilai)
     baris: Tuple[Tuple[str, int], ...] = ()          # (label, rupiah); negatif = potongan
     info: Tuple[str, str] = ("", "")                 # (nada, teks)
@@ -92,6 +136,7 @@ class Pembayaran:
     tahap_akhir: str = ""                            # label tahap 4, mis. "Lunas, lanjut pilih jadwal"
     lunas: Tuple[str, str] = ("", "")                # (judul, keterangan) saat lunas
     tombol_lunas: Optional[Tuple[str, str]] = None   # (teks, href internal)
+    tujuan_ortu: Tuple[str, str] = (COPY_TOMBOL_ORTU, "/murid/orang-tua")
     tautan: Tuple[Tuple[str, str], ...] = ()         # tautan kecil di bawah: (teks, href internal)
     label_selesai: str = ""                          # lencana tahap selesai, mis. "Kedaluwarsa"
     daftar_tahap_lunas: bool = True                  # False bila cara bayar lunas tak pasti transfer (mis. QRIS)
@@ -102,6 +147,8 @@ class Pembayaran:
             raise ValueError("tahap pembayaran tidak dikenal: %r" % (self.tahap,))
         if self.info[0] and self.info[0] not in NADA_INFO:
             raise ValueError("nada info tidak dikenal: %r" % (self.info[0],))
+        if self.ikon not in IKON_PRODUK:
+            raise ValueError("ikon produk tidak dikenal: %r" % (self.ikon,))
         if self.tahap == TAHAP_SELESAI and self.info[0] not in C.NADA_STATUS:
             raise ValueError("tahap selesai butuh info bernada kuning/hijau/koral")
 
@@ -110,7 +157,7 @@ def _e(teks: object) -> str:
     return html.escape(str(teks), quote=True)
 
 
-def _kartu(isi: str, kelas: str = "lg-kartu") -> str:
+def _kartu(isi: str, kelas: str = "lg-kartu by-kartu") -> str:
     return f'<section class="{kelas}">{isi}</section>'
 
 
@@ -141,12 +188,14 @@ def _rincian(p: Pembayaran) -> str:
     if not p.rincian:
         return ""
     isi = "".join(f"<dt>{_e(a)}</dt><dd>{_e(b)}</dd>" for a, b in p.rincian)
-    return f'<dl class="by-rinci">{isi}</dl>'
+    return f'<dl class="by-rinci by-rinci-pisah">{isi}</dl>'
 
 
 def _kartu_produk(p: Pembayaran) -> str:
-    ket = f'<p class="lg-kecil">{_e(p.keterangan)}</p>' if p.keterangan else ""
-    return _kartu(f'<div class="by-produk"><h2>{_e(p.produk)}</h2>{ket}</div>{_rincian(p)}')
+    ikon = f'<span class="by-ikon by-ikon-{p.ikon}" aria-hidden="true">{_IKON_MAP_PRODUK[p.ikon]}</span>' if p.ikon else ""
+    ket = f"<small>{_e(p.keterangan)}</small>" if p.keterangan else ""
+    kepala = f'<div class="by-produk-k">{ikon}<div class="by-produk-teks"><h2>{_e(p.produk)}</h2>{ket}</div></div>'
+    return _kartu(kepala + _rincian(p))
 
 
 def _baris_tagihan(label: str, nilai: int) -> str:
@@ -166,63 +215,74 @@ def _kartu_tagihan(p: Pembayaran) -> str:
 
 
 def _info(nada: str, isi_html: str) -> str:
-    return f'<p class="by-info by-info-{nada}">{isi_html}</p>'
+    ikon = _IKON_CEK if nada in ("hijau", "teal") else _IKON_KUNCI
+    return f'<div class="by-info by-info-{nada}">{ikon}<span>{isi_html}</span></div>'
 
 
 def _info_produk(p: Pembayaran) -> str:
     nada, teks = p.info
-    return _info(nada, _e(teks)) if nada and teks else ""
+    if not nada or not teks:
+        return ""
+    if nada == "hijau" and ". " in teks:
+        awal, sisa = teks.split(". ", 1)
+        return _info(nada, f"<b>{_e(awal)}.</b> {_e(sisa)}")
+    if nada == "hijau":
+        return _info(nada, f"<b>{_e(teks)}</b>")
+    return _info(nada, _e(teks))
 
 
-_IKON_UNGGAH = ('<svg class="by-ik-unggah" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-               '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>')
+def _form_tagihan(f: FormAksi) -> str:
+    return (f'<form method="post" action="{_href(f.aksi)}">'
+            f'<input type="hidden" name="token" value="{_e(f.token)}">'
+            f'<button type="submit" class="ceria-tombol by-tombol-aksi">{_e(f.teks)}</button></form>')
 
 
-def _form(f: FormAksi, unggah: bool) -> str:
-    berkas = ""
-    enctype = ""
-    if unggah:
-        enctype = ' enctype="multipart/form-data"'
-        berkas = (f'<label class="lg-berkas">{_IKON_UNGGAH}{_e(COPY_LABEL_BERKAS)}'
-                  f'<input type="file" name="berkas" accept="{_ACCEPT_BUKTI}" required></label>')
-    return (f'<form method="post" action="{_href(f.aksi)}"{enctype}>'
-            f'<input type="hidden" name="token" value="{_e(f.token)}">{berkas}'
-            f'<button type="submit" class="ceria-tombol">{_e(f.teks)}</button></form>')
+def _form_unggah(f: FormAksi, bawah_html: str = "") -> str:
+    return (f'<form class="by-form-unggah" method="post" action="{_href(f.aksi)}" enctype="multipart/form-data">'
+            f'<input type="hidden" name="token" value="{_e(f.token)}">'
+            f'<label class="by-unggah">'
+            f'<input class="by-input-berkas" type="file" name="berkas" accept="{_ACCEPT_BUKTI}" required>'
+            f'{_IKON_UNGGAH}<b>{_e(COPY_UNGGAH_JUDUL)}</b>'
+            f'<span>{_e(COPY_UNGGAH_SUB)}</span>'
+            f'<span class="by-unggah-nama" aria-live="polite"></span>'
+            f'</label>{bawah_html}'
+            f'<button type="submit" class="ceria-tombol by-tombol-aksi">{_e(f.teks)}</button></form>{SKRIP_BERKAS}')
 
 
 def _rekening(p: Pembayaran) -> str:
     if not p.rekening:
         return f'<p class="lg-kecil">{_e(COPY_REKENING_KOSONG)}</p>'
     isi = "".join(f"<dt>{_e(a)}</dt><dd>{_e(b)}</dd>" for a, b in p.rekening)
-    return f'<dl class="by-rinci">{isi}</dl>'
-
-
-def _kartu_bayar(p: Pembayaran) -> str:
-    """Cara bayar: rekening + nominal persis + batas, atau tombol buat tagihan bila nominal belum ada."""
-    if p.nominal is None:
-        catatan = f'<p class="lg-kecil">{_e(p.catatan_bayar)}</p>' if p.catatan_bayar else ""
-        isi = _form(p.form_tagihan, unggah=False) if p.form_tagihan is not None else ""
-        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{catatan}{isi}', "lg-kartu lg-kertas by-kertas")
-    if not p.rekening:  # rekening hanya tampil bersama nominal; tanpa rekening tidak ada nominal atau unggah
-        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}', "lg-kartu lg-kertas by-kertas")
-    batas = " " + _e(COPY_BATAS % waktu_wib(p.batas)) if p.batas else ""
-    isi = (f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}'
-           f'<p class="by-label">{_e(COPY_LABEL_NOMINAL)}</p>'
-           f'<p class="lg-nominal"><strong>{angka_sorot(p.nominal)}</strong></p>'
-           f'<p class="lg-kecil">{_e(COPY_PERSIS)}{batas}</p>')
-    if p.form_unggah is not None:
-        isi += _form(p.form_unggah, unggah=True)
-    if p.catatan_bayar:
-        isi += f'<p class="lg-kecil">{_e(p.catatan_bayar)}</p>'
-    return _kartu(isi, "lg-kartu lg-kertas by-kertas")
+    return f'<dl class="by-rinci by-rek">{isi}</dl>'
 
 
 def _setelah_lunas(p: Pembayaran) -> str:
     judul, ket = p.setelah_lunas
     if not judul:
         return ""
-    return f'<p class="by-lalu"><b>{_e(judul)}</b><span>{_e(ket)}</span></p>'
+    return f'<div class="by-lalu">{_IKON_PANAH}<span><b>{_e(judul)}</b><span>{_e(ket)}</span></span></div>'
+
+
+def _kartu_bayar(p: Pembayaran, dengan_lalu: bool = True) -> str:
+    """Cara bayar: kartu Transfer ke + kotak unggah mandiri (di luar kartu) + Setelah lunas + tombol submit."""
+    lalu = _setelah_lunas(p) if dengan_lalu else ""
+    if p.nominal is None:
+        catatan = f'<p class="lg-kecil">{_e(p.catatan_bayar)}</p>' if p.catatan_bayar else ""
+        isi = _form_tagihan(p.form_tagihan) if p.form_tagihan is not None else ""
+        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{catatan}{isi}', "lg-kartu lg-kertas by-kertas") + lalu
+    if not p.rekening:  # rekening hanya tampil bersama nominal; tanpa rekening tidak ada nominal atau unggah
+        return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}', "lg-kartu lg-kertas by-kertas") + lalu
+    batas = " " + _e(COPY_BATAS % waktu_wib(p.batas)) if p.batas else ""
+    isi = (f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}'
+           f'<p class="by-label">{_e(COPY_LABEL_NOMINAL)}</p>'
+           f'<p class="lg-nominal"><strong>{angka_sorot(p.nominal)}</strong></p>'
+           f'<p class="lg-kecil">{_e(COPY_PERSIS)}{batas}</p>')
+    if p.catatan_bayar:
+        isi += f'<p class="lg-kecil">{_e(p.catatan_bayar)}</p>'
+    kartu = _kartu(isi, "lg-kartu lg-kertas by-kertas")
+    if p.form_unggah is not None:
+        return kartu + _form_unggah(p.form_unggah, lalu)
+    return kartu + lalu
 
 
 def _butir_tahap(nomor: int, teks: str, keadaan: str, kecil: str = "") -> str:
@@ -267,25 +327,31 @@ def _daftar_tahap(p: Pembayaran) -> str:
 
 def _kartu_status(p: Pembayaran) -> str:
     nada, teks = COPY_LENCANA[p.tahap]
-    return C.kartu_status(nada, teks, p.produk, _daftar_tahap(p), level=2)
+    kepala = f'<div class="by-kepala-k"><h2>{_e(p.produk)}</h2><span class="by-chip by-chip-{nada}">{_e(teks)}</span></div>'
+    return _kartu(kepala + _daftar_tahap(p))
 
 
 def _info_tahap(p: Pembayaran) -> str:
     if p.tahap == TAHAP_PERIKSA:
-        return _info("teal", _e(COPY_MENUNGGU))
+        sisa = COPY_MENUNGGU[len(COPY_MENUNGGU_JUDUL):].lstrip()
+        return _info("teal", f"<b>{_e(COPY_MENUNGGU_JUDUL)}</b> {_e(sisa)}")
     if p.tahap == TAHAP_TOLAK:
-        alasan = f" {_e(COPY_ALASAN)} <strong>{_e(p.alasan_tolak)}</strong>" if p.alasan_tolak else ""
-        return _info("kuning", _e(COPY_DITOLAK) + alasan)
+        alasan = f" {_e(COPY_ALASAN)} <strong>{_e(p.alasan_tolak)}</strong>." if p.alasan_tolak else ""
+        return _info("kuning", f"<b>{_e(COPY_DITOLAK_JUDUL)}</b>{alasan} {_e(COPY_DITOLAK)}")
     return ""
+
+
+def _tombol_ortu(p: Pembayaran) -> str:
+    teks, href = p.tujuan_ortu
+    return f'<a class="by-tombol-garis" href="{_href(href)}">{_e(teks)}</a>'
 
 
 def _sukses(p: Pembayaran) -> str:
     judul, ket = p.lunas
     if not judul:
         return ""
-    lencana = C.lencana(COPY_LENCANA[TAHAP_LUNAS][1], COPY_LENCANA[TAHAP_LUNAS][0])
     sub = f'<p class="lg-kecil">{_e(ket)}</p>' if ket else ""
-    return _kartu(f'<div class="by-sukses">{lencana}<h2>{_e(judul)}</h2>{sub}</div>')
+    return f'<div class="by-sukses"><span class="by-sukses-ikon" aria-hidden="true">{_IKON_CEK_BESAR}</span><h2>{_e(judul)}</h2>{sub}</div>'
 
 
 def _tombol_lunas(p: Pembayaran) -> str:
@@ -302,35 +368,25 @@ def _tautan(p: Pembayaran) -> str:
     return f'<p class="by-tautan">{isi}</p>'
 
 
-def _unggah_lagi(p: Pembayaran) -> str:
-    """Saat diperiksa: unggah bukti yang lebih baru hanya bila produk mengizinkan (pemanggil memberi `form_unggah`)."""
-    if p.form_unggah is None or not p.rekening:
-        return ""
-    return _kartu(f'<p class="lg-kecil">{_e(COPY_UNGGAH_LAGI)}</p>{_form(p.form_unggah, unggah=True)}')
-
-
 def _kartu_selesai(p: Pembayaran) -> str:
     nada, teks = p.info
     return C.kartu_status(nada, p.label_selesai or teks, p.produk, f"<p>{_e(teks)}</p>", level=2)
 
 
 def _bagian_bayar(p: Pembayaran) -> str:
-    return _kartu_produk(p) + _kartu_tagihan(p) + _info_produk(p) + _kartu_bayar(p) + _setelah_lunas(p)
+    return _kartu_produk(p) + _kartu_tagihan(p) + _info_produk(p) + _kartu_bayar(p, dengan_lalu=True)
 
 
 def isi(p: Pembayaran) -> str:
     """HTML isi halaman Pembayaran (tanpa bingkai) sesuai tahap."""
     kepala = _untuk(p)
     if p.tahap == TAHAP_BAYAR:
-        badan = _bagian_bayar(p)
-    elif p.tahap == TAHAP_TOLAK:
-        badan = _kartu_status(p) + _info_tahap(p) + _bagian_bayar(p)
-    elif p.tahap == TAHAP_PERIKSA:
-        badan = (_kartu_status(p) + _info_tahap(p) + _kartu_produk(p) + _kartu_tagihan(p) + _setelah_lunas(p)
-                 + _unggah_lagi(p))
-    elif p.tahap == TAHAP_LUNAS:
+        return kepala + _bagian_bayar(p) + _tautan(p)
+    if p.tahap == TAHAP_TOLAK:
+        return kepala + _kartu_status(p) + _info_tahap(p) + _kartu_bayar(p, dengan_lalu=False)
+    if p.tahap == TAHAP_PERIKSA:
+        return kepala + _kartu_status(p) + _info_tahap(p) + _tombol_ortu(p)
+    if p.tahap == TAHAP_LUNAS:
         status = _kartu_status(p) if p.daftar_tahap_lunas else ""
-        badan = _sukses(p) + _kartu_produk(p) + _kartu_tagihan(p) + _info_produk(p) + status + _tombol_lunas(p)
-    else:
-        badan = _kartu_selesai(p) + _kartu_produk(p)
-    return kepala + badan + _tautan(p)
+        return kepala + _sukses(p) + status + _tombol_lunas(p) + _tautan(p)
+    return kepala + _kartu_selesai(p) + _kartu_produk(p) + _tautan(p)

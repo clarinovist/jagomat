@@ -243,7 +243,7 @@ def _rincian_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
 def _rekening_baris(rekening) -> tuple:
     if rekening is None:
         return ()
-    return (("Bank", rekening.nama_bank), ("Nomor rekening", rekening.nomor_label), ("Atas nama", rekening.atas_nama))
+    return (("Bank", rekening.nama_bank), ("Nomor", rekening.nomor_label), ("Atas nama", rekening.atas_nama))
 
 
 def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
@@ -259,12 +259,12 @@ def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
     ident = identitas if identitas is not None else _IDENTITAS_KOSONG
     return byr.Pembayaran(
         produk=COPY_PRODUK, keterangan=COPY_KET_PAKET % paket.nama, tahap=_TAHAP_HARIAN.get(tampil.status, byr.TAHAP_BAYAR),
-        untuk=ident.nama, kelas=ident.kelas, kode_murid=ident.kode_murid,
+        untuk=ident.nama, kelas=ident.kelas, kode_murid=ident.kode_murid, ikon="lh",
         rincian=_rincian_tagihan(r, paket),
         baris=(("Latihan Harian, " + _periode(paket), paket.rupiah),), info=_info_tagihan(r, paket),
         nominal=tampil.nominal, rekening=_rekening_baris(rekening), batas=tampil.kedaluwarsa,
         alasan_tolak=tampil.alasan_tolak or "", form_unggah=unggah, catatan_bayar=catatan,
-        setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR, tautan=((COPY_KEMBALI_ORTU, pesanan_murid_pages.TUJUAN_ORANG_TUA),))
+        setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR)
 
 
 # --- rakitan halaman --------------------------------------------------------------------------
@@ -287,7 +287,7 @@ def halaman_langganan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: Token
     """
     if tampil is not None:  # tagihan terbuka: halaman Pembayaran yang sama dengan produk lain, tanpa pilih paket
         data = replace(pembayaran(r, tampil, rekening, token_untuk, identitas), waktu=waktu)
-        return _bungkus(byr.isi(data), byr.COPY_JUDUL)
+        return _bungkus(byr.isi(data), byr.COPY_JUDUL, topbar_produk=f"{COPY_PRODUK} · {tampil.paket.nama}")
     return _bungkus(_badan(r, rekening, token_untuk) + (kelas_pages.tautan_masuk() if tautan_paket else ""))
 
 
@@ -298,12 +298,14 @@ def halaman_info(judul: str, teks: str) -> bytes:
     return _bungkus(isi)
 
 
-def _bungkus(isi: str, judul: str = COPY_JUDUL) -> bytes:
-    badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}">{_e(judul)}</h1>{isi}</div>'
+def _bungkus(isi: str, judul: str = COPY_JUDUL, topbar_produk: Optional[str] = None) -> bytes:
+    kelas_h1 = ' class="ceria-sr"' if topbar_produk is not None else ""
+    badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}"{kelas_h1}>{_e(judul)}</h1>{isi}</div>'
     css = GAYA_CERIA + harian_langganan_style.GAYA_LANGGANAN_HARIAN + GAYA_PEMBAYARAN
+    topbar = pesanan_murid_pages.topbar_pembayaran(topbar_produk, judul) if topbar_produk is not None else None
     return pesanan_murid_pages.halaman_murid(
         judul, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA, pesanan_murid_pages.LABEL_ORANG_TUA,
-        css_tambahan=css)
+        css_tambahan=css, topbar_kustom=topbar)
 
 
 # --- halaman orang tua: banner dan kartu enam keadaan -----------------------------------------
