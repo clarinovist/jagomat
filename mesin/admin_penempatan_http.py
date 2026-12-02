@@ -40,6 +40,7 @@ import jadwal_admin_http as jah
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import jadwal_private_otomatis as oto
+import jadwal_private_tawar_pages as tawar_ui
 import jadwal_store as js
 import kapasitas
 import kapasitas_baca as kb
@@ -202,6 +203,17 @@ def _calon_kunci(ctx: dict, item: dict, token_kunci) -> List[dict]:
             for g, menit in oto.calon_manual(ctx["kon"], item["order_id"], ctx["kini"])]
 
 
+def _tawar_minta(ctx: dict, item: dict, pilihan: list, tanpa_jam: bool):
+    """Form "Tawarkan jam ini" untuk jam penuh: hanya kode grid yang tidak penuh. None bila tak ada (tautan lama dipakai)."""
+    if item["jenis"] != pb.JENIS_JAM_PENUH or item["minta_id"] is None or tanpa_jam:
+        return None
+    token = jah.bentuk_token(ctx["penangan"], ctx["principal"], tawar_ui.AKSI_TAWAR_MINTA,
+                             {"target_id": item["minta_id"]})
+    if token is None:
+        return None
+    return {"id": item["minta_id"], "pilihan": [p for p in pilihan if not p["penuh"]], "token": token}
+
+
 def _kasus(ctx: dict, item: dict) -> dict:
     info = _info(ctx, item["siswa_id"])
     jenis_kelas, jenis_label = _JENIS[item["jenis"]]
@@ -216,6 +228,7 @@ def _kasus(ctx: dict, item: dict) -> dict:
         "batas": waktu_wib(item["batas"]) if item["batas"] else "", "pilihan": pilihan, "tanpa_jam": tanpa_jam,
         "token_kunci": token_kunci, "calon": _calon_kunci(ctx, item, token_kunci),
         "link_kelompok": item["paket"] != "private", "wa_pilihan": wa_pilihan,
+        "tawar_minta": _tawar_minta(ctx, item, pilihan, tanpa_jam),
         "token_tutup": (_token(ctx["penangan"], ctx["principal"], AKSI_TUTUP, {"target_id": item["minta_id"]})
                         if item["minta_id"] else None),
     }

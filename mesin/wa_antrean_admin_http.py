@@ -170,7 +170,7 @@ def _editor_templat(momen: str, teks: str, token) -> str:
 
 
 def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, object]) -> str:
-    isi = "".join(_editor_templat(m, templat[m], token_templat.get(m)) for m in wa_antrean.LABEL)
+    isi = "".join(_editor_templat(m, templat[m], token_templat.get(m)) for m in wa_antrean.TEMPLAT)
     return (f'<section class="admin-kartu"><h2>{_e(JUDUL_TEMPLAT)}</h2>'
             f'<p class="admin-meta">{_e(COPY_TEMPLAT)}</p>{isi}</section>')
 
@@ -409,7 +409,7 @@ def _get_templat(penangan, principal) -> None:
         with database.buka() as kon:
             templat = wa_templat.berlaku(kon, wa_antrean.TEMPLAT)
         token_templat = {m: jah.bentuk_token(penangan, principal, AKSI_TEMPLAT, {"target_id": m})
-                         for m in wa_antrean.LABEL}
+                         for m in wa_antrean.TEMPLAT}
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
@@ -447,7 +447,7 @@ def _simpan_templat(penangan, principal) -> None:
         with database.buka() as kon:
             kon.execute("BEGIN IMMEDIATE")
             wa_templat.simpan(kon, momen, data["teks"], principal.id_akun, alur.waktu_sekarang(),
-                              momen_sah=frozenset(wa_antrean.LABEL))
+                              momen_sah=frozenset(wa_antrean.TEMPLAT))
     except _GALAT_LAYANAN as galat:
         raise OSError("templat pesan tidak bisa ditulis") from galat
     h._redirect(penangan, RUTE_TEMPLAT_HALAMAN)

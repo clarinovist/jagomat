@@ -16,6 +16,7 @@ import admin_pola
 import admin_verifikasi_pages as vp
 import kelas_admin_pages as kelas_ui
 import kode_murid
+import jadwal_private_tawar_pages as tawar_ui
 
 RUTE = "/admin/kelas/penempatan-murid"
 RUTE_SISWA = "/admin?section=siswa"
@@ -204,6 +205,9 @@ def _form_kunci(k: dict) -> str:
 
 def _aksi_kasus(k: dict) -> str:
     isi = _form_kunci(k)
+    if k.get("tawar_minta"):
+        tm = k["tawar_minta"]
+        isi += tawar_ui.form_tawar_minta(tm["id"], tm["pilihan"], tm["token"])
     if k["link_kelompok"]:
         isi += '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % RUTE_KELOMPOK
     if k.get("wa_pilihan"):

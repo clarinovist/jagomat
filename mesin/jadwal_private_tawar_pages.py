@@ -1,7 +1,8 @@
-"""Render admin "Tawarkan jam lain" (Private): pilih guru + chip jam kosong, lalu kartu pesan WhatsApp siap kirim.
+"""Render admin "Tawarkan jam lain" (Private): pilih guru + chip jam kosong (P9-5), dan form tawaran jam kosong untuk
+permintaan jam penuh (F2). Tombol mencatat tawaran lalu kembali ke antrean Pesan WhatsApp; pesan dan nomor orang tua
+hanya tampil di antrean admin itu.
 
-Murni render, semua nilai di-escape. Nomor orang tua hanya dirender sebagai `href` wa.me di halaman respons admin (pola
-antrean WA); tidak pernah di query, redirect, atau teks lain. Tanpa nama atau kontak orang tua selain itu.
+Murni render, semua nilai di-escape.
 """
 from __future__ import annotations
 
@@ -13,19 +14,21 @@ from jadwal_private_pola_aturan import teks_pola
 from jadwal_private_tawar import Chip, tanggal_teks
 
 RUTE = "/admin/kelas/private/tawar"
+RUTE_MINTA = "/admin/kelas/private/tawar-minta"
 RUTE_KEMBALI = "/admin/kelas/private"
+AKSI_TAWAR_MINTA = "jadwal_private_tawar_minta"
 JUDUL = "Tawarkan jam lain"
-SUBJUDUL = "Pilih jam kosong guru, lalu kirim tawaran ke orang tua lewat WhatsApp."
+SUBJUDUL = "Pilih jam kosong guru, lalu catat tawaran. Pesan WhatsApp muncul di antrean Pesan WhatsApp."
 COPY_TOMBOL = "Tawarkan jam lain"
+COPY_TOMBOL_MINTA = "Tawarkan jam ini"
 COPY_PILIH_GURU = "Pilih guru"
 COPY_LIHAT = "Lihat jam kosong"
 COPY_TANPA_CHIP = ("Tidak ada jam kosong untuk guru ini pada dua hari pilihan orang tua (bentrok dengan jadwal guru, "
                    "di luar jam tetap guru, atau melewati masa akses paket). Coba guru lain atau tolak pola ini.")
-COPY_CATATAN = ("Tidak ada yang disimpan: pesan hanya disiapkan. Orang tua membalas dengan mengajukan pola baru di "
-                "halaman orang tua.")
-COPY_TANPA_WA = "Orang tua belum punya nomor WhatsApp tersimpan; pesan tidak bisa dibuka di WhatsApp."
-COPY_TANPA_URL = "Anak ini belum punya tautan orang tua aktif: buat tautan dulu; pesan tidak bisa dibuka di WhatsApp."
-COPY_BUKA_WA = "Buka WhatsApp"
+COPY_CATATAN = ("Tawaran dicatat setelah dipilih, dan pesannya belum dikirim. Kirim dari antrean Pesan WhatsApp, lalu "
+                "tandai terkirim. Orang tua membalas dengan mengajukan pola baru di halaman orang tua.")
+COPY_MINTA = ("Pilih salah satu jam yang masih kosong. Tawaran dicatat dan pesannya muncul di antrean Pesan WhatsApp; "
+              "tanpa nama guru. Orang tua memilih jam itu sendiri di halaman orang tua.")
 
 
 def _e(nilai) -> str:
@@ -60,7 +63,7 @@ def _form_chip(pola_id: int, guru_id: str, chip: Chip, token: Mapping) -> str:
 
 def halaman_pilih(pola, label_anak: str, guru: Mapping[str, str], guru_id: str, chip: Optional[Sequence[Chip]],
                   token: Mapping) -> str:
-    """`chip` None = guru belum dipilih; kosong = tidak ada jam kosong."""
+    """chip None = guru belum dipilih; kosong = tidak ada jam kosong."""
     pilih = ('<section class="admin-kartu admin-form-pendek"><form method="get" action="%s">'
              '<input type="hidden" name="id" value="%d">'
              '<label>Guru<select name="guru" required>%s</select></label>'
@@ -77,18 +80,12 @@ def halaman_pilih(pola, label_anak: str, guru: Mapping[str, str], guru_id: str, 
     return _ringkas(pola, label_anak) + pilih + hasil
 
 
-def halaman_pesan(pola, label_anak: str, chip: Chip, teks: str, tautan_wa: Optional[str], ada_wa: bool,
-                  ada_url: bool) -> str:
-    """Kartu pesan siap kirim. Tombol WhatsApp hanya bila `tautan_wa` ada; selain itu sebabnya disebut."""
-    if tautan_wa:
-        aksi = ('<a class="admin-tombol" href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
-                % (_e(tautan_wa), _e(COPY_BUKA_WA)))
-    else:
-        aksi = '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_WA if not ada_wa else COPY_TANPA_URL)
-    kartu = ('<section class="admin-kartu"><h2>Pesan tawaran</h2>'
-             '<p>Jam tawaran: %s WIB, mulai %s.</p><blockquote class="admin-pesan">%s</blockquote>%s'
-             '<p class="admin-meta">%s</p>'
-             '<p class="admin-meta"><a class="admin-tautan" href="%s">Kembali ke Jadwal Private</a></p></section>'
-             % (_e(chip.jam.replace(":", ".")), _e(tanggal_teks(chip.tanggal_mulai)), _e(teks), aksi, _e(COPY_CATATAN),
-                RUTE_KEMBALI))
-    return _ringkas(pola, label_anak) + kartu
+def form_tawar_minta(minta_id: int, pilihan: Sequence[Mapping], token: Mapping) -> str:
+    """Form tawaran jam penuh: pilih satu kode grid yang masih tidak penuh (dicek ulang di server)."""
+    opsi = "".join('<option value="%s">%s%s</option>'
+                   % (_e(p["kode"]), _e(p["label"]), " (hampir habis)" if p["hampir"] else "") for p in pilihan)
+    return ('<form method="post" action="%s" class="admin-form-pendek"><p class="admin-meta">%s</p>%s'
+            '<input type="hidden" name="id" value="%d">'
+            '<label>Jam kosong<select name="kode" required>%s</select></label>'
+            '<button class="admin-tombol admin-tombol-sekunder" type="submit">%s</button></form>'
+            % (RUTE_MINTA, _e(COPY_MINTA), _hidden(token), minta_id, opsi, _e(COPY_TOMBOL_MINTA)))

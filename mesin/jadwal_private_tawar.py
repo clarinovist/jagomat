@@ -55,24 +55,32 @@ class Penerima:
     url: Optional[str]
 
 
-def pola_diajukan(pola_id, path=None) -> aturan.Pola:
-    """Pola yang masih 'diajukan'. Tidak ada = JadwalTidakDitemukan; sudah diputuskan = JadwalKonflik. Hanya membaca."""
-    pid = dsr.periksa_id(pola_id, "pola")
-
-    def baca(kon):
-        if not dsr.ada_tabel(kon, jpp.TABEL):
-            return None
-        return jpp.baca_pola(kon, pid)
-
+def _baca_pola_ada(kon, pid) -> Optional[aturan.Pola]:
+    if not dsr.ada_tabel(kon, jpp.TABEL):
+        return None
     try:
-        pola = dsr.dengan_baca(path, baca, None)
+        return jpp.baca_pola(kon, pid)
     except jd.JadwalTidakDitemukan:
-        pola = None
+        return None
+
+
+def _pastikan_diajukan(pola: Optional[aturan.Pola]) -> aturan.Pola:
     if pola is None:
         raise jd.JadwalTidakDitemukan()
     if pola.status != jpp.STATUS_DIAJUKAN:
         raise jd.JadwalKonflik(jpp.PESAN_SUDAH_DIPUTUSKAN)
     return pola
+
+
+def pola_diajukan(pola_id, path=None) -> aturan.Pola:
+    """Pola yang masih diajukan. Tidak ada = JadwalTidakDitemukan; sudah diputuskan = JadwalKonflik. Hanya membaca."""
+    pid = dsr.periksa_id(pola_id, "pola")
+    return _pastikan_diajukan(dsr.dengan_baca(path, lambda kon: _baca_pola_ada(kon, pid), None))
+
+
+def pola_diajukan_dalam(kon, pola_id) -> aturan.Pola:
+    """Sama dengan pola_diajukan, tetapi dibaca dalam koneksi yang sudah ada (transaksi tulis pemanggil)."""
+    return _pastikan_diajukan(_baca_pola_ada(kon, dsr.periksa_id(pola_id, "pola")))
 
 
 def periksa_guru(guru_id, guru_sah: Mapping[str, str]) -> str:
