@@ -226,6 +226,18 @@ def _ubah_lembaga(kon, pemilik: str, pseudonim: str) -> None:
                     (pseudonim, pemilik))
 
 
+def _ubah_jurnal_lembaga(kon, target_id: str, pseudonim: str) -> None:
+    """Pseudonimkan id akun guru di jurnal lembaga (append-only: hanya kolom identitas yang boleh berubah).
+
+    Jurnal menyimpan id akun, bukan nama login, jadi kuncinya target_id. Kolom inti (aksi, lembaga,
+    jumlah, waktu) dijaga trigger lembaga_jurnal_tolak_ubah_inti; baris tidak dihapus.
+    """
+    if not _tabel(kon, "lembaga_jurnal"):
+        return
+    for kolom in ("guru_akun", "oleh"):
+        kon.execute('UPDATE lembaga_jurnal SET "%s"=? WHERE "%s"=?' % (kolom, kolom), (pseudonim, target_id))
+
+
 def _hapus_kontak(kon, target_id: str) -> None:
     """Hapus kontak WhatsApp milik keluarga target (kunci ``id_akun``).
 
@@ -342,6 +354,7 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
                 kon.execute("UPDATE siswa SET nama=?,pemilik=? WHERE id=?",
                             ("Dihapus-%d" % urutan, pseudonim, siswa_id))
         _ubah_lembaga(kon, pemilik, pseudonim)
+        _ubah_jurnal_lembaga(kon, target_id, pseudonim)
         _hapus_kontak(kon, target_id)
         _hapus_cek(kon, target_id, siswa_ids)
         contest_ragu.hapus_siswa(kon, siswa_ids)     # sebelum sesi lomba dihapus (urutan: tanda ragu dulu)

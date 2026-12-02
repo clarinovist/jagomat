@@ -3,7 +3,7 @@
 Setiap aksi tulis membawa token CSRF, tinjauan bertanda tangan per aksi, dan kolom sandi
 admin (`reauth`), mengikuti Keputusan Pemilik 20 Nov #1. Satu kartu = satu lembaga:
 koordinator, anggota (Lepas per baris di balik `<details>`), form tambah guru, lalu
-zona bahaya Bubarkan di kotak merah terpisah. Hanya jumlah anak yang ditampilkan;
+riwayat aksi (20 terakhir), lalu zona bahaya Bubarkan di kotak merah terpisah. Hanya jumlah anak yang ditampilkan;
 tidak ada nama anak di halaman ini.
 """
 from __future__ import annotations
@@ -23,6 +23,15 @@ AKSI_GANTI_KOORDINATOR = "lembaga_koordinator_ganti"
 RUTE = "/admin/lembaga"
 RUTE_BUAT_BARU = "/admin/lembaga?baru=1"
 RUTE_GANTI_KOORDINATOR = "/admin/lembaga/koordinator"
+NAMA_GURU_TIDAK_DIKENAL = "Guru tidak dikenal"
+NAMA_ADMIN_TIDAK_DIKENAL = "Admin tidak dikenal"
+AKSI_RIWAYAT = {
+    "buat": "Buat lembaga",
+    "tambah": "Tambah anggota",
+    "lepas": "Lepas anggota",
+    "bubarkan": "Bubarkan lembaga",
+    "koordinator_ganti": "Ganti koordinator",
+}
 KUNCI_TINJAU_KOORDINATOR = "tinjau_koordinator"
 COPY_NAMA_TIDAK_COCOK = "Nama lembaga yang diketik tidak cocok. Tidak ada yang dibubarkan."
 COPY_CATATAN = (
@@ -238,8 +247,32 @@ def _meta_guru(jumlah_guru: int, jumlah_anak: Optional[int]) -> str:
     return teks
 
 
+@dataclass(frozen=True)
+class BarisRiwayat:
+    """Satu baris Riwayat aksi; nama guru dan admin sudah diisi pemanggil. Tanpa data anak."""
+    waktu: str
+    aksi: str
+    guru: str
+    jumlah_anak: int
+    oleh: str
+
+
+def _riwayat(baris: Sequence[BarisRiwayat]) -> str:
+    """Bagian "Riwayat aksi" di kartu lembaga (20 terakhir dari jurnal); tanpa JavaScript."""
+    if not baris:
+        isi = '<p class="admin-meta">Belum ada aksi tercatat.</p>'
+    else:
+        isi = ('<table class="admin-tabel"><thead><tr><th>Waktu</th><th>Aksi</th><th>Guru</th>'
+               '<th>Jumlah anak</th><th>Oleh</th></tr></thead><tbody>%s</tbody></table>') % "".join(
+            "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d</td><td>%s</td></tr>" % (
+                e(admin_pola.tanggal_wib(b.waktu)), e(AKSI_RIWAYAT.get(b.aksi, b.aksi)),
+                e(b.guru), b.jumlah_anak, e(b.oleh))
+            for b in baris)
+    return '<div class="admin-bagian admin-lembaga-bagian"><h3>Riwayat aksi</h3>%s</div>' % isi
+
+
 def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon: Sequence[str],
-           jumlah_anak: Optional[int]) -> str:
+           jumlah_anak: Optional[int], riwayat: Sequence[BarisRiwayat] = ()) -> str:
     lembaga_id = int(baris["id"])
     kelola = _bagian_anggota(token, lembaga_id, anggota) if token is not None else (
         '<div class="admin-bagian admin-lembaga-bagian"><h3>Anggota</h3>%s</div>'
@@ -248,10 +281,10 @@ def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon
         '<section class="admin-kartu admin-lembaga"><div class="admin-kartu-kepala"><h2>%s</h2>'
         '<span class="admin-meta">%s</span></div>'
         '<div class="admin-bagian admin-lembaga-bagian"><h3>Koordinator</h3>%s</div>'
-        '%s%s</section>'
+        '%s%s%s</section>'
     ) % (
         e(baris["nama"]), e(_meta_guru(1 + len(anggota), jumlah_anak)),
-        _koordinator(baris, lembaga_id, anggota), kelola,
+        _koordinator(baris, lembaga_id, anggota), kelola, _riwayat(riwayat),
         _form_tambah(token, lembaga_id, calon) if token is not None else "",
     )
 
@@ -267,11 +300,13 @@ def _baris_anggota_baca(anggota: Tuple[str, ...]) -> str:
 
 
 def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[TokenLembaga],
-            *, buka_buat: bool = False, anak_lembaga: Optional[Mapping[int, int]] = None) -> str:
+            *, buka_buat: bool = False, anak_lembaga: Optional[Mapping[int, int]] = None,
+            riwayat: Optional[Mapping[int, Sequence[BarisRiwayat]]] = None) -> str:
     """``lembaga`` = [(baris, anggota)], ``calon`` = guru yang belum terikat.
 
     ``token`` None (sesi bukan cookie) = halaman hanya-baca tanpa form tulis.
     ``anak_lembaga`` = jumlah anak per id lembaga (None = jumlah tidak ditampilkan).
+    riwayat = Riwayat aksi per id lembaga (None = kosong).
     """
     def jumlah(baris) -> Optional[int]:
         return None if anak_lembaga is None else anak_lembaga.get(int(baris["id"]))
@@ -281,7 +316,8 @@ def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[Toke
         aksi_kosong = '<a class="admin-tautan" href="%s">+ Buat lembaga</a>' % RUTE_BUAT_BARU
     if lembaga:
         isi = "".join(
-            _kartu(b, a, token, calon, jumlah(b)) + _zona_bahaya(token, b) for b, a in lembaga)
+            _kartu(b, a, token, calon, jumlah(b), (riwayat or {}).get(int(b["id"]), ()))
+            + _zona_bahaya(token, b) for b, a in lembaga)
     else:
         isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG, aksi_kosong)
     catatan = '<section class="admin-kartu admin-catatan"><p class="admin-meta">%s</p></section>' % e(COPY_CATATAN)
