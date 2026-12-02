@@ -695,14 +695,19 @@ def test_cli_subprocess_request_injection_tanpa_docker(tmp_path):
     assert not marker.exists()
 
 
-@pytest.mark.parametrize("versi,ledger,expected,riset_ada", [(4, True, 0, True), (3, True, 1, True),
-                                                  (5, True, 1, True), (4, False, 1, True),
-                                                  (4, True, 0, False)])
-def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, versi, ledger, expected, riset_ada):
+@pytest.mark.parametrize("versi,ledger,expected,riset_ada,sisa_tahap_c", [
+    (5, True, 0, True, False),   # pasca-DROP tahap C: lolos
+    (5, True, 1, True, True),    # tabel tahap C masih ada: ditolak
+    (4, True, 1, True, True),    # skema sebelum DROP: ditolak
+    (3, True, 1, True, True),
+    (5, False, 1, True, False),  # ledger/eksekusi_pendamping hilang: ditolak
+    (5, True, 0, False, False),  # riset-konsumen.db opsional-absent: tetap lolos
+])
+def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, versi, ledger, expected, riset_ada, sisa_tahap_c):
     # Paths hanya diganti dalam string probe yang dijalankan di proses Python sintetis.
     # Tidak import aplikasi sehingga tidak mungkin menjalankan startup/migrasi.
     schema = tmp_path / "assistant_schema.py"
-    schema.write_text("VERSI_SKEMA = 4\nraise RuntimeError('jangan import')\n")
+    schema.write_text("VERSI_SKEMA = 5\nraise RuntimeError('jangan import')\n")
     ai_schema = tmp_path / "ai_store.py"
     ai_schema.write_text("VERSI_SKEMA = 2\nraise RuntimeError('jangan import')\n")
     (tmp_path / 'admin_store.py').write_text("VERSI_SKEMA = 7\nraise RuntimeError('jangan import')\n")
@@ -713,9 +718,15 @@ def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, versi, ledger, 
     privat = tmp_path / "pendamping.db"
     belajar = tmp_path / "latihan.db"
     ai = tmp_path / "ai-control.db"
-    with sqlite3.connect(privat) as kon:
-        kon.execute("PRAGMA user_version = " + str(versi))
-        kon.execute("CREATE TABLE tinjauan_usulan (id TEXT)")
+    if versi == 5 and not sisa_tahap_c:
+        # Keluaran nyata tahap C: siapkan membangun v4 lalu DROP, bukan tabel tiruan.
+        import assistant_schema
+        assistant_schema.siapkan(privat)
+    else:
+        with sqlite3.connect(privat) as kon:
+            kon.execute("PRAGMA user_version = " + str(versi))
+            if sisa_tahap_c:
+                kon.execute("CREATE TABLE tinjauan_usulan (id TEXT)")
     with sqlite3.connect(belajar) as kon:
         kon.execute("CREATE TABLE sesi (id INTEGER)")
         kon.execute("CREATE TABLE operasi_admin_siswa (id TEXT)")
