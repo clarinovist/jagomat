@@ -13,6 +13,8 @@ import admin_labels as L
 import admin_pola
 import admin_verifikasi_pages as vp
 import jadwal_dasar as jd
+import jadwal_libur as libur
+import jadwal_mini_pola as pola
 import paket_belajar_katalog as katalog
 from pesanan_transfer_pages import waktu_wib
 
@@ -24,6 +26,7 @@ JUDUL_DAFTAR = "Kelompok Mini"
 KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Pertemuan berikut", "Kursi", "Peringatan", "Aksi")
 HARI_WIB = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 COPY_JADWAL_KOSONG = "Belum dijadwalkan"
+COPY_PRATINJAU = "Pratinjau pertemuan"
 # Filter GET daftar kelompok; hanya yang datanya memang sudah dibaca (terisi/kuota dan daftar tunggu).
 FILTER_MINI = (("semua", "Semua"), ("kursi", "Ada kursi"), ("penuh", "Penuh"),
                ("tunggu", "Ada daftar tunggu"))
@@ -84,6 +87,8 @@ SKRIP_CEK_JADWAL = r"""
     guru: "Pilih guru yang masih aktif.",
     kuota: "Kuota harus bilangan bulat 1 sampai 5.",
     tanggal: "Tanggal mulai tidak sah (YYYY-MM-DD).",
+    hari: "Pilih dua hari pertemuan yang berbeda.",
+    tanggalHari: "Tanggal mulai harus jatuh pada Hari 1 atau Hari 2.",
     jam: "Jam mulai tidak sah (HH.MM).",
     lewat: "Waktu mulai sudah lewat. Pilih tanggal dan jam yang akan datang.",
     jauh: "Tanggal mulai terlalu jauh, maksimal 366 hari dari hari ini."
@@ -97,16 +102,65 @@ SKRIP_CEK_JADWAL = r"""
     if (host === "meet.google.com") return cocok[2].replace(/^\/+|\/+$/g, "").length > 0;
     return /^[a-z0-9.-]*zoom\.us$/.test(host) && /^[a-z0-9.-]+$/.test(host);
   }
+  var NAMA_HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+  var NAMA_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  function hariKe(tgl) { return (tgl.getUTCDay() + 6) % 7; }
+  function libur(form) {
+    var peta = {};
+    (form.getAttribute("data-libur-tetap") || "").split(";").forEach(function (butir) {
+      var bagian = butir.split("=");
+      if (bagian.length === 2) peta[bagian[0]] = bagian[1];
+    });
+    return peta;
+  }
+  function polaSah(form) {
+    var h1 = form.querySelector('[name="hari1"]'), h2 = form.querySelector('[name="hari2"]');
+    if (!h1 || !h2) return null;
+    if (!/^[0-6]$/.test(h1.value) || !/^[0-6]$/.test(h2.value) || h1.value === h2.value) return false;
+    return [Number(h1.value), Number(h2.value)];
+  }
+  function tanggalPertemuan(awal, pola) {
+    var hasil = [], tgl = new Date(awal.getTime());
+    while (hasil.length < 8) {
+      if (pola.indexOf(hariKe(tgl)) >= 0) hasil.push(new Date(tgl.getTime()));
+      tgl.setUTCDate(tgl.getUTCDate() + 1);
+    }
+    return hasil;
+  }
+  function pratinjau(form, nilai) {
+    var daftar = form.querySelector("[data-pratinjau-jadwal]");
+    if (!daftar) return null;
+    var kartu = form.querySelector("[data-kartu-pratinjau]");
+    while (daftar.firstChild) daftar.removeChild(daftar.firstChild);
+    var pola = polaSah(form), awal = new Date(nilai + "T00:00:00Z");
+    var sah = pola && !isNaN(awal.getTime()) && pola.indexOf(hariKe(awal)) >= 0;
+    if (kartu) kartu.hidden = !sah;
+    if (!sah) return [];
+    var tanda = libur(form), teks = form.getAttribute("data-teks-libur") || "Libur nasional · cek ulang";
+    var tanggalnya = tanggalPertemuan(awal, pola);
+    tanggalnya.forEach(function (tgl, urut) {
+      var iso = tgl.toISOString().slice(0, 10), nama = tanda[iso.slice(5)];
+      var butir = document.createElement("li");
+      butir.textContent = NAMA_HARI[hariKe(tgl)] + ", " + tgl.getUTCDate() + " " + NAMA_BULAN[tgl.getUTCMonth()] +
+        " " + tgl.getUTCFullYear() + (nama ? " · " + teks + " (" + nama + ")" : "");
+      if (nama) butir.className = "admin-pratinjau-libur";
+      daftar.appendChild(butir);
+    });
+    return tanggalnya;
+  }
   function ringkas(form) {
     var sasaran = form.querySelector("[data-ringkas-jadwal]");
     var tanggal = form.querySelector('[name="tanggal"]');
     if (!sasaran || !tanggal) return;
     var nilai = tanggal.value.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(nilai)) { sasaran.textContent = ""; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nilai)) { sasaran.textContent = ""; pratinjau(form, nilai); return; }
+    var daftar = pratinjau(form, nilai);
     var akhir = new Date(nilai + "T00:00:00Z");
-    akhir.setUTCDate(akhir.getUTCDate() + 24);
+    if (daftar && daftar.length) akhir = daftar[daftar.length - 1];
+    else if (daftar === null) akhir.setUTCDate(akhir.getUTCDate() + 24);
+    else { sasaran.textContent = ""; return; }
     sasaran.textContent = "Delapan pertemuan: " + nilai + " s.d. " + akhir.toISOString().slice(0, 10) +
-      " (24 hari). Pastikan semuanya masuk masa akses paket.";
+      ". Pastikan semuanya masuk masa akses paket.";
   }
   function periksa(form) {
     var galat = [], rusak = [];
@@ -119,6 +173,8 @@ SKRIP_CEK_JADWAL = r"""
     if (guru && !guru.value) tandai(guru, pesan.guru);
     var kuota = form.querySelector('[name="kuota"]');
     if (kuota && !/^[1-5]$/.test(kuota.value.trim())) tandai(kuota, pesan.kuota);
+    var pola = polaSah(form);
+    if (pola === false) tandai(form.querySelector('[name="hari2"]'), pesan.hari);
     var tanggal = form.querySelector('[name="tanggal"]');
     var jam = form.querySelector('[name="jam"]');
     var kini = form.getAttribute("data-sekarang") || "";
@@ -132,6 +188,8 @@ SKRIP_CEK_JADWAL = r"""
         if (t > batas.toISOString().slice(0, 10)) tandai(tanggal, pesan.jauh);
       }
     }
+    if (pola && tanggal && /^\d{4}-\d{2}-\d{2}$/.test(tanggal.value.trim()) &&
+        pola.indexOf(hariKe(new Date(tanggal.value.trim() + "T00:00:00Z"))) < 0) tandai(tanggal, pesan.tanggalHari);
     if (jam && !/^([01]\d|2[0-3]):[0-5]\d$/.test(jam.value.trim())) tandai(jam, pesan.jam);
     if (tanggal && jam && kini && /^\d{4}-\d{2}-\d{2}$/.test(tanggal.value.trim()) &&
         /^([01]\d|2[0-3]):[0-5]\d$/.test(jam.value.trim()) && tanggal.value.trim() === kini.slice(0, 10) &&
@@ -201,21 +259,34 @@ def _peringatan_kelompok(kelompok: Mapping) -> str:
     return COPY_BENTROK_KOLOM % jumlah if jumlah > 0 else STRIP
 
 
+def _opsi_hari() -> str:
+    """Pilihan hari Senin..Minggu (nilai 0..6, sama dengan `date.weekday()`)."""
+    return '<option value="">Pilih hari</option>' + "".join(
+        '<option value="%d">%s</option>' % (nilai, _e(nama)) for nilai, nama in enumerate(pola.NAMA_HARI))
+
+
 def _form_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
     sekarang = _data_sekarang(kini)
     return (
         '<section class="admin-kartu admin-form-pendek"><h2>Buat kelompok Mini Class</h2>'
-        '<form method="post" action="%s" data-cek-jadwal="1" data-sekarang="%s">%s'
+        '<form method="post" action="%s" data-cek-jadwal="1" data-sekarang="%s" data-libur-tetap="%s" '
+        'data-teks-libur="%s">%s'
         '<label>Nama kelompok<input type="text" name="nama" required maxlength="80" autocomplete="off"></label>'
         '<label>Tautan Zoom atau Google Meet<input type="url" inputmode="url" name="lokasi" required maxlength="200" '
         'autocomplete="off" placeholder="https://..."></label>'
         '<label>Guru<select name="guru_id" required>%s</select></label>'
         '<label>Kuota<input type="number" name="kuota" min="1" max="5" value="5" required></label>'
+        '<label>Hari 1<select name="hari1" required>%s</select></label>'
+        '<label>Hari 2<select name="hari2" required>%s</select></label>'
         '<label>Tanggal mulai<input type="date" name="tanggal" min="%s" required></label>'
         '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
         '<p class="admin-meta" data-ringkas-jadwal></p>'
+        '<section class="admin-kartu" data-kartu-pratinjau hidden><h3>%s</h3>'
+        '<ol class="admin-pratinjau" data-pratinjau-jadwal></ol><p class="admin-meta">%s</p></section>'
         '<button class="admin-tombol" type="submit">Buat kelompok + 8 pertemuan</button></form></section>'
-        % (RUTE_KELOMPOK, _e(sekarang), _hidden(token), _opsi_guru(guru), _e(sekarang[:10])))
+        % (RUTE_KELOMPOK, _e(sekarang), _e(libur.atribut_data()), _e(libur.COPY_LIBUR), _hidden(token),
+           _opsi_guru(guru), _opsi_hari(), _opsi_hari(), _e(sekarang[:10]), _e(COPY_PRATINJAU),
+           _e(libur.COPY_LIBUR_CATATAN)))
 
 
 def _alamat_filter(kode: str) -> str:
@@ -248,8 +319,8 @@ def _baris_saring(daftar: Sequence[Mapping], tunggu: Mapping, filter: str) -> st
 def jadwal_ringkas(kelompok: Mapping) -> str:
     """Hari dan jam WIB pertemuan kelompok (mis. "Sen & Kam 16.00"), dari pertemuan pertama yang sudah dibaca.
 
-    Delapan pertemuan Mini selalu 2x seminggu dengan offset 0 dan 3 hari, jadi dua hari pertama cukup untuk
-    meringkas jadwal. Data tak terbaca = strip, bukan tebakan.
+    Delapan pertemuan Mini selalu 2x seminggu, jadi dua pertemuan aktif pertama cukup untuk meringkas jadwal
+    (`mulai_kedua`; tanpa itu dipakai offset lama 3 hari). Data tak terbaca = strip, bukan tebakan.
     """
     awal = kelompok.get("mulai_awal")
     if not awal:
@@ -257,7 +328,8 @@ def jadwal_ringkas(kelompok: Mapping) -> str:
     try:
         _tanggal, jam = jd.tanggal_jam_wib(awal)
         hari = jd.tanggal_wib(awal).weekday()
-        hari_kedua = jd.tanggal_wib(jd.delapan_pertemuan(awal)[1]).weekday()
+        kedua = kelompok.get("mulai_kedua") or jd.delapan_pertemuan(awal)[1]
+        hari_kedua = jd.tanggal_wib(kedua).weekday()
     except (ValueError, TypeError, KeyError, IndexError):
         return STRIP
     return "%s &amp; %s %s" % (HARI_WIB[hari], HARI_WIB[hari_kedua], jam.replace(":", "."))
@@ -406,6 +478,10 @@ def _baris_sesi(sesi: Sequence[Mapping], token_ubah, token_batal, *, bisa_ubah: 
             status += " · " + COPY_BENTROK_SESI
         if s.get(KUNCI_LUAR_JAM):
             status += " · " + COPY_LUAR_JAM_SESI
+        if rinci and not s["dibatalkan"]:
+            nama_libur = libur.nama_libur(jd.tanggal_jam_wib(s["mulai"])[0])
+            if nama_libur:
+                status += " · %s (%s)" % (libur.COPY_LIBUR, nama_libur)
         aksi = (_aksi_sesi(s, token_ubah, token_batal, rinci=rinci, kini=kini or "")
                 if bisa_ubah else "") + _tautan_jurnal(s, kini)
         if rinci:

@@ -2,6 +2,7 @@
 
 Menyediakan:
 - `daftar_kelompok(kon, sekarang)`: menambahkan `mulai_awal` dan `terakhir` pertemuan aktif pada hasil `jadwal_store.daftar_kelompok`.
+- `buat_kelompok_pola(...)`: buat kelompok Mini dengan pola dua hari bebas (hari 1 + hari 2); `js.buat_kelompok` (offset tetap) tetap untuk isian lama.
 - `tempatkan_mini(...)`: menempatkan order Mini aktif ke kelompok tanpa membatasi tanggal selesai terhadap `kelas_akses.berakhir` (#12).
 - `ubah_pertemuan_kelompok(...)`: menggeser satu pertemuan kelompok Mini tanpa membatasi terhadap `kelas_akses.berakhir` anggota (#12).
 """
@@ -11,8 +12,10 @@ import sqlite3
 from typing import List
 
 import jadwal_dasar as jd
+import jadwal_mini_pola as pola
 import jadwal_store as js
 import kelas_dasar as dasar
+import paket_belajar_katalog as katalog
 import pesanan_dasar as d
 import schema_jadwal
 
@@ -23,16 +26,48 @@ def daftar_kelompok(kon, sekarang) -> List[dict]:
     if not daftar:
         return daftar
     rentang = {
-        b["kelompok_id"]: (b["mulai_awal"], b["terakhir"])
+        b["kelompok_id"]: (b["mulai_awal"], b["terakhir"], b["mulai_kedua"])
         for b in kon.execute(
-            "SELECT kelompok_id, MIN(mulai) AS mulai_awal, MAX(mulai) AS terakhir "
-            "FROM jadwal_pertemuan WHERE kelompok_id IS NOT NULL AND dibatalkan=0 GROUP BY kelompok_id"
+            "SELECT kelompok_id, MIN(mulai) AS mulai_awal, MAX(mulai) AS terakhir, "
+            "(SELECT s2.mulai FROM jadwal_pertemuan s2 WHERE s2.kelompok_id=s.kelompok_id AND s2.dibatalkan=0 "
+            "ORDER BY s2.mulai LIMIT 1 OFFSET 1) AS mulai_kedua "
+            "FROM jadwal_pertemuan s WHERE kelompok_id IS NOT NULL AND dibatalkan=0 GROUP BY kelompok_id"
         ).fetchall()
     }
     return [
-        {**b, "mulai_awal": rentang.get(b["id"], (None, None))[0], "terakhir": rentang.get(b["id"], (None, None))[1]}
+        {**b, "mulai_awal": rentang.get(b["id"], (None, None, None))[0],
+         "terakhir": rentang.get(b["id"], (None, None, None))[1],
+         "mulai_kedua": rentang.get(b["id"], (None, None, None))[2]}
         for b in daftar
     ]
+
+
+def buat_kelompok_pola(kon, admin_id, *, nama, lokasi, guru_id, kuota, tanggal, jam, hari1, hari2, sekarang) -> str:
+    """Buat kelompok Mini + delapan pertemuan pada pola dua hari (atomik); kelompok kembar ditolak; mengembalikan id.
+
+    Tanggal mulai harus jatuh pada hari 1 atau hari 2 (`jadwal_mini_pola.rencana`); tanpa itu JadwalTidakSah dan
+    tidak ada yang ditulis.
+    """
+    d.periksa_koneksi(kon)
+    aktor = d.periksa_pelaku(admin_id)
+    nama = jd.periksa_teks(nama, "nama kelompok", 80)
+    lokasi = jd.periksa_teks(lokasi, "lokasi", 200)
+    guru = jd.periksa_guru_id(guru_id)
+    kuota = jd.periksa_kuota(kuota)
+    waktu = pola.rencana(tanggal, jam, hari1, hari2, sekarang)
+    kid, kini = jd.id_kelompok_baru(), dasar.ke_baku(sekarang)
+    menit = katalog.ambil(schema_jadwal.KODE_PAKET_MINI).menit
+    with d.tulis(kon):
+        js._tolak_kelompok_kembar(kon, nama, waktu[0])
+        kon.execute(
+            "INSERT INTO jadwal_kelompok(id,paket,nama,lokasi,guru_id,kuota,dibuat,diubah,"
+            "dibuat_oleh,diubah_oleh) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (kid, schema_jadwal.KODE_PAKET_MINI, nama, lokasi, guru, kuota, kini, kini, aktor, aktor))
+        for ke, mulai in enumerate(waktu, start=1):
+            kon.execute(
+                "INSERT INTO jadwal_pertemuan(kelompok_id,order_id,ke,mulai,menit,dibatalkan,diubah,diubah_oleh) "
+                "VALUES(?,?,?,?,?,0,?,?)", (kid, None, ke, mulai, menit, kini, aktor))
+    return kid
 
 
 def tempatkan_mini(kon, admin_id, order_id, *, kelompok_id, sekarang) -> dict:

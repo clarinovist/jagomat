@@ -49,13 +49,16 @@ COPY_KONFLIK = ("Jadwal tidak dapat disimpan: kelompok mungkin penuh, sudah sele
                 "pernah dijadwalkan, Private sudah mulai berlangsung (tidak bisa dilepas), atau paket belum aktif. "
                 "Lepas penempatan lama / pilih kelompok lain. Bila ini form Lepas: penempatan sudah berubah sejak halaman "
                 "dibuka, muat ulang halaman. Tidak ada yang diubah.")
-COPY_ISIAN = ("Isian jadwal tidak sah: periksa nama, tautan Zoom/Google Meet, guru, kuota (1-5), tanggal, dan jam; pertemuan "
-              "tidak boleh sudah lewat atau melewati masa akses paket (delapan pertemuan memakan 24 hari). "
+COPY_ISIAN = ("Isian jadwal tidak sah: periksa nama, tautan Zoom/Google Meet, guru, kuota (1-5), tanggal, jam, dan dua hari "
+              "pertemuan yang berbeda (tanggal mulai harus jatuh pada salah satunya); pertemuan "
+              "tidak boleh sudah lewat atau melewati masa akses paket (delapan pertemuan memakan sekitar 24 hari). "
               "Tidak ada yang diubah.")
 COPY_ISIAN_MINI = ("Isian penempatan Mini Class tidak sah: pilih kelompok yang tersedia. "
                    "Tidak ada yang diubah.")
 COPY_LAYANAN = "Jadwal belum siap di server. Coba lagi beberapa saat; tidak ada yang diubah."
 MAKS_FIELD = 12
+FIELD_BUAT = frozenset({"nama", "lokasi", "guru_id", "kuota", "tanggal", "jam"})
+FIELD_BUAT_POLA = FIELD_BUAT | {"hari1", "hari2"}
 _GALAT_LAYANAN = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError, ValueError)
 
 
@@ -195,14 +198,20 @@ def tangani_get(penangan, jalur) -> bool:
 # tanpa lokasi fisik). Nama field HTTP tetap `lokasi` agar whitelist dan wajib_field tidak berubah.
 def _buat(penangan, principal) -> None:
     _tinjauan, data = _terima(penangan, principal, AKSI_BUAT)
-    aksi.wajib_field(data, frozenset({"nama", "lokasi", "guru_id", "kuota", "tanggal", "jam"}))
+    dengan_pola = "hari1" in data or "hari2" in data
+    aksi.wajib_field(data, FIELD_BUAT_POLA if dengan_pola else FIELD_BUAT)
     tautan = jt.periksa_tautan_meeting(data["lokasi"])
     guru = guru_map()
+    dasar_isi = dict(nama=data["nama"], lokasi=tautan, guru_id=_guru_sah(guru, data["guru_id"]),
+                     kuota=_angka(data["kuota"]), tanggal=data["tanggal"], jam=data["jam"],
+                     sekarang=alur.waktu_sekarang())
     with _buka(tulis=True) as kon:
-        kid = js.buat_kelompok(
-            kon, principal.id_akun, nama=data["nama"], lokasi=tautan,
-            guru_id=_guru_sah(guru, data["guru_id"]), kuota=_angka(data["kuota"]),
-            tanggal=data["tanggal"], jam=data["jam"], sekarang=alur.waktu_sekarang())
+        if dengan_pola:
+            kid = jadwal_mini_aksi.buat_kelompok_pola(
+                kon, principal.id_akun, hari1=_angka(data["hari1"], minimum=0, maksimum=6),
+                hari2=_angka(data["hari2"], minimum=0, maksimum=6), **dasar_isi)
+        else:
+            kid = js.buat_kelompok(kon, principal.id_akun, **dasar_isi)
     h._redirect(penangan, "%s?id=%s" % (RUTE_KELOMPOK, kid))
 
 
