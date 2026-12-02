@@ -252,6 +252,21 @@ def test_form_ruang_kelas_dan_kelas_dipindah_dengan_field_sama(siap, monkeypatch
     assert "Ketersediaan guru" in kelas
 
 
+def test_daftar_guru_ringkas_jadwal_tetap_tanpa_500(siap, monkeypatch):
+    """Jadwal tetap aktif mengubah teks di daftar Guru; pemanggilan ringkas_blok tidak boleh menjatuhkan halaman."""
+    import guru_jadwal_tetap_aturan as tetap_aturan
+    import guru_jadwal_tetap_dasar as tetap
+
+    monkeypatch.setattr(tetap_aturan, "guru_jadwal_tetap_aktif", lambda: True)
+    monkeypatch.setattr(tetap, "aktif_semua", lambda: {_id(MANDIRI): {"blok": "1@480-600"}})
+    monkeypatch.setattr(tetap, "menunggu_semua", lambda: {})
+
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, RUTE, cookie=token)
+    assert kode == 200
+    assert "Senin 08.00–10.00" in isi
+
+
 def test_form_tambah_ke_lembaga_dari_detail_memakai_handler_lama(siap):
     token = _admin(siap)
     _, detail, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)

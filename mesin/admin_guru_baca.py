@@ -27,6 +27,7 @@ from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_antrean_guru
 import admin_guru_akun as G
+import admin_jadwal_tetap_pages as tetap_pages
 import admin_queries as Q
 import admin_store
 import admin_store_core
@@ -35,7 +36,6 @@ import guru_honor_dasar as honor_dasar
 import guru_honor_hitung as honor_hitung
 import guru_jadwal_tetap_aturan as tetap_aturan
 import guru_jadwal_tetap_dasar as tetap
-import guru_jadwal_tetap_pages as tetap_pages
 import guru_kelas
 import guru_status
 import guru_status_jurnal
