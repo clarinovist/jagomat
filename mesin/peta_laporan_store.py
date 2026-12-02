@@ -196,6 +196,18 @@ def hapus_draf(kon, siswa_id: int) -> bool:
     ).rowcount == 1
 
 
+def siswa_dengan_draf(kon, siswa_ids) -> set:
+    """Subset `siswa_ids` yang punya DRAF (belum terbit); hanya id, tanpa isi. Daftar kosong = himpunan kosong."""
+    ids = sorted({int(i) for i in siswa_ids})
+    if not ids:
+        return set()
+    baris = kon.execute(
+        "SELECT siswa_id FROM peta_laporan WHERE diterbitkan IS NULL AND siswa_id IN (%s)" % ",".join("?" * len(ids)),
+        ids,
+    ).fetchall()
+    return {int(b[0]) for b in baris}
+
+
 def terbit_terakhir(kon, siswa_id: int):
     """Laporan TERBIT untuk halaman orang tua: isi tervalidasi, catatan, waktu terbit; None bila draf/tidak ada.
 

@@ -561,6 +561,9 @@ def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_s
     if peta and peta.get("pola"):
         kiri.append(S.kartu('<h3>Pola salah utama</h3><p class="%ssub">%s</p>'
                             % (P, _e(", ".join(peta["pola"])))))
+    if peta and p.get("siswa_id") is not None:  # 6d: editor Peta (draf, catatan, terbit) di shell v2
+        kiri.append(S.kartu('<a class="%st %st-garis" href="/anak/%d/peta">Kelola Peta Kemampuan</a>'
+                            % (P, P, int(p["siswa_id"]))))
     if laporan_aktif:
         kiri.append(S.kartu('<a class="%st %st-garis" href="/guru/murid/%s/laporan">Buka laporan Peta Kemampuan</a>'
                             % (P, P, _e(p["order_id"]))))

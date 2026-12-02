@@ -512,10 +512,6 @@ def lengkapi_respons(isi: bytes):
     if memiliki_hitung_karakter(isi):
         skrip.append(SKRIP_HITUNG_KARAKTER)
         hash_skrip.append(HASH_HITUNG_KARAKTER)
-    from penghitung_karakter_browser import HASH_HITUNG, SKRIP_HITUNG, memiliki_hitung
-    if memiliki_hitung(isi):
-        skrip.append(SKRIP_HITUNG)
-        hash_skrip.append(HASH_HITUNG)
     from lembaga_browser import HASH_HITUNG_CENTANG, SKRIP_HITUNG_CENTANG, memiliki_hitung_centang
     if memiliki_hitung_centang(isi):
         skrip.append(SKRIP_HITUNG_CENTANG)

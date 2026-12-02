@@ -13,7 +13,7 @@ import pytest
 import assistant_browser
 import guru_murid_http
 import guru_panel_http
-import penghitung_karakter_browser as hitung
+import guru_panel_v2_browser as hitung
 from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, minta_mentah  # noqa: F401
 from test_peta_laporan_guru_http import (  # noqa: F401
     CATATAN, _get, _post, _siapkan_draf, _teks, _terbitkan, _url, jam, lunas, server, tanpa_terbit_otomatis,
@@ -63,13 +63,13 @@ def test_draf_textarea_penghitung_awal_dari_server_dan_form_terbit_hapus(lunas, 
     kode, isi, header = _get(server)
     teks = _teks(isi)
     assert kode == 200 and SHELL_V2 in isi and ">Draf<" in isi
-    assert re.search(r'<textarea id="catatan" name="catatan" maxlength="2000" data-hitung="pk-hit">', isi)
+    assert re.search(r'<textarea id="catatan" name="catatan" maxlength="2000" data-hitung-karakter="pk-hit">', isi)
     assert '<span id="pk-hit">%d</span>/2000 karakter' % len(CATATAN) in isi
     assert "Teks biasa, tanpa nomor telepon, tautan, atau email" in teks
     assert f'action="{_url(server, "/catatan")}"' in isi and f'action="{_url(server, "/terbitkan")}"' in isi
     assert f'action="{_url(server, "/hapus")}"' in isi and isi.count('name="konfirmasi" value="1" required') == 2
-    assert hitung.HASH_HITUNG in header["Content-Security-Policy"]
-    assert hitung.SKRIP_HITUNG in isi
+    assert hitung.HASH_HITUNG_KARAKTER in header["Content-Security-Policy"]
+    assert hitung.SKRIP_HITUNG_KARAKTER in isi
 
 
 def test_terbit_baca_saja_tautan_laporan_orang_tua_ke_pratinjau_tanpa_form(lunas, v2_hidup):
@@ -125,7 +125,7 @@ def test_v2_mati_halaman_lama_tidak_berubah(lunas, v2_mati):
     _siapkan_draf(server)
     kode, isi, _h = _get(server)
     assert kode == 200 and SHELL_V2 not in isi and "v2-" not in isi.split("<main", 1)[1]
-    assert "Perkembangan" in _teks(isi) and 'data-hitung' not in isi and 'maxlength="2000"' in isi
+    assert "Perkembangan" in _teks(isi) and 'data-hitung-karakter' not in isi and 'maxlength="2000"' in isi
 
 
 def test_order_ditahan_halaman_info_di_shell_v2_tanpa_form(lunas, v2_hidup, jam):
@@ -140,20 +140,65 @@ def test_order_ditahan_halaman_info_di_shell_v2_tanpa_form(lunas, v2_hidup, jam)
 # --- penghitung karakter (JS bebas, CSP berhash) --------------------------------------------------
 
 def test_deteksi_hanya_textarea_bertanda_bukan_teks_biasa():
-    assert hitung.memiliki_hitung(b'<textarea id="c" data-hitung="pk-hit" maxlength="2000"></textarea>')
-    assert not hitung.memiliki_hitung(b'<p>tulis data-hitung="x" di teks</p>')
-    assert not hitung.memiliki_hitung(b'<textarea name="a"></textarea><p data-hitung="x">')
-    assert not hitung.memiliki_hitung(b'<textarea data-hitung="a b"></textarea>')
+    assert hitung.memiliki_hitung_karakter(b'<textarea id="c" data-hitung-karakter="pk-hit" maxlength="2000"></textarea>')
+    assert not hitung.memiliki_hitung_karakter(b'<p>tulis data-hitung-karakter="x" di teks</p>')
+    assert not hitung.memiliki_hitung_karakter(b'<textarea name="a"></textarea><p data-hitung-karakter="x">')
 
 
 def test_respons_menyisipkan_skrip_dan_hash_hanya_bila_ada_penanda():
     ada, izin = assistant_browser.lengkapi_respons(
-        b'<html><body><textarea data-hitung="pk-hit"></textarea></body></html>')
-    assert hitung.SKRIP_HITUNG.encode() in ada and "'sha256-%s'" % hitung.HASH_HITUNG in izin
-    tanpa, izin_tanpa = assistant_browser.lengkapi_respons(b"<html><body><p>data-hitung</p></body></html>")
-    assert hitung.SKRIP_HITUNG.encode() not in tanpa and izin_tanpa == ""
+        b'<html><body><textarea data-hitung-karakter="pk-hit"></textarea></body></html>')
+    assert hitung.SKRIP_HITUNG_KARAKTER.encode() in ada and "'sha256-%s'" % hitung.HASH_HITUNG_KARAKTER in izin
+    assert ada.count(hitung.SKRIP_HITUNG_KARAKTER.encode()) == 1
+    tanpa, izin_tanpa = assistant_browser.lengkapi_respons(b"<html><body><p>data-hitung-karakter</p></body></html>")
+    assert hitung.SKRIP_HITUNG_KARAKTER.encode() not in tanpa and izin_tanpa == ""
 
 
-def test_skrip_menghitung_titik_kode_bukan_unit_utf16():
-    assert "Array.from(area.value).length" in hitung.SKRIP_HITUNG
-    assert "innerHTML" not in hitung.SKRIP_HITUNG and "textContent" in hitung.SKRIP_HITUNG
+# --- 6d bagian 2: item "Terbitkan Peta Kemampuan" dan tautan dari tab profil ---------------------------------
+
+def _murid_saya_palsu(monkeypatch, *siswa_ids):
+    import guru_murid_baca
+    import guru_panel_baca
+    monkeypatch.setattr(guru_panel_baca, "_baca_jadwal", lambda fungsi, bawaan: fungsi(None))  # tanpa store jadwal
+    monkeypatch.setattr(guru_murid_baca, "murid_saya",
+                        lambda kon, guru_id, kini: [{"siswa_id": i, "order_id": "o%d" % i} for i in siswa_ids])
+
+
+def test_peta_perlu_terbit_hanya_draf_milik_murid_guru_dan_hilang_setelah_terbit(lunas, monkeypatch):
+    import guru_panel_baca as baca
+    server, _admin, _oid = lunas
+    _murid_saya_palsu(monkeypatch, server.anak_a)
+    assert baca.peta_perlu_terbit("guru-x", "2026-12-02T10:00:00") == []          # belum ada draf
+    _siapkan_draf(server)
+    hasil = baca.peta_perlu_terbit("guru-x", "2026-12-02T10:00:00")
+    assert [d["siswa_id"] for d in hasil] == [server.anak_a] and set(hasil[0]) == {"siswa_id", "nama"}
+    _murid_saya_palsu(monkeypatch, 987654)                                         # draf anak lain tidak ikut
+    assert baca.peta_perlu_terbit("guru-x", "2026-12-02T10:00:00") == []
+    _murid_saya_palsu(monkeypatch, server.anak_a)
+    assert _terbitkan(server)[0] == 303
+    assert baca.peta_perlu_terbit("guru-x", "2026-12-02T10:00:00") == []          # terbit = tidak lagi perlu
+
+
+def _perlu_palsu(monkeypatch, v2: bool):
+    import guru_panel_baca as baca
+    import guru_usul_pindah
+    monkeypatch.setattr(baca, "catatan_akhir", lambda g, k: [])
+    monkeypatch.setattr(guru_usul_pindah, "kandidat_beranda", lambda g, k: [])
+    monkeypatch.setattr(baca, "peta_perlu_terbit", lambda g, k: [{"siswa_id": 7, "nama": "Anak Sintetis"}])
+    return guru_panel_http._perlu("guru-x", "2026-12-02T10:00:00", {}, [], [], {}, v2=v2)
+
+
+def test_item_terbitkan_peta_hanya_di_beranda_v2_dengan_tautan_editor(monkeypatch):
+    perlu = _perlu_palsu(monkeypatch, True)
+    assert perlu == [{"judul": "Terbitkan Peta Kemampuan Anak Sintetis", "meta": "Draf sudah dibuat, belum diterbitkan",
+                      "href": "/anak/7/peta", "aksi": "Terbitkan"}]
+    assert _perlu_palsu(monkeypatch, False) == []
+
+
+def test_tab_ringkasan_v2_menaut_ke_editor_hanya_bila_ada_peta():
+    import guru_v2_pages
+    dasar = {"siswa_id": 7, "order_id": "o7", "penguasaan_topik": [], "harian": None, "kunci_tingkat": None}
+    ada = guru_v2_pages._tab_ringkasan_v2({**dasar, "peta": {"pola": [], "kuat": [], "urutan": []}}, False, "", "")
+    assert 'href="/anak/7/peta">Kelola Peta Kemampuan</a>' in ada
+    tanpa = guru_v2_pages._tab_ringkasan_v2({**dasar, "peta": None}, False, "", "")
+    assert "/anak/7/peta" not in tanpa

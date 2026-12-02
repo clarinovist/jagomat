@@ -3,7 +3,7 @@
 Hanya tampilan, memakai data dan aturan yang sama dengan `peta_laporan_guru_pages`/`peta_laporan_guru_http` (form, nama
 field, rute POST, dan semua penegakan tetap di server). Dipakai hanya bila `guru_kembali.profil_v2` memberi tujuan kembali
 (guru, Panel Guru v2 hidup); selain itu halaman lama (v1) yang dirender. Semua nilai dinamis di-escape; warna token `T.*`.
-Penghitung karakter memakai `penghitung_karakter_browser` (JS bebas; tanpa JS angka awal dari server tetap tampil).
+Penghitung karakter memakai `guru_panel_v2_browser.SKRIP_HITUNG_KARAKTER` (JS bebas; tanpa JS angka awal dari server tetap tampil).
 """
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ def _kartu_draf(sid: int, laporan, catatan_kiriman) -> str:
         '<h3>Catatan untuk orang tua %s</h3>'
         '<form method="post" action="%s/catatan">'
         '<label class="%slbl" for="catatan">Catatan untuk orang tua (teks ini dibaca orang tua)</label>'
-        '<textarea id="catatan" name="catatan" maxlength="%d" data-hitung="%s">%s</textarea>'
+        '<textarea id="catatan" name="catatan" maxlength="%d" data-hitung-karakter="%s">%s</textarea>'
         '<p class="%sbantu"><span id="%s">%d</span>/%d karakter · %s</p>'
         '<p class="%sbantu">%s</p>'
         '<div class="%sbaris-aksi" style="justify-content:flex-start"><button class="%st %st-teal %st-kecil" type="submit">'

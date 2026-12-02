@@ -188,6 +188,28 @@ def catatan_akhir(guru_id: str, kini: str) -> List[dict]:
         return []
 
 
+def peta_perlu_terbit(guru_id: str, kini: str) -> List[dict]:
+    """Murid guru ini yang drafnya Peta Kemampuan belum diterbitkan (6d): [{"siswa_id", "nama"}], urut nama.
+
+    Kepemilikan = murid_saya (sumber yang sama dengan daftar Murid); hanya id dan nama, tanpa isi draf.
+    """
+    import guru_murid_baca
+    import peta_laporan_store
+    murid = _baca_jadwal(lambda kon: guru_murid_baca.murid_saya(kon, guru_id, kini), [])
+    ids = {int(m["siswa_id"]) for m in murid}
+    if not ids:
+        return []
+    try:
+        import database
+        with database.buka() as kon:
+            draf = peta_laporan_store.siswa_dengan_draf(kon, ids)
+    except (sqlite3.Error, ValueError, OSError) as galat:
+        _log.warning("panel guru: draf Peta tidak terbaca: %s", type(galat).__name__)
+        return []
+    nama = nama_anak(draf)
+    return sorted(({"siswa_id": i, "nama": nama.get(i, jb.PLACEHOLDER_NAMA)} for i in draf), key=lambda d: (d["nama"], d["siswa_id"]))
+
+
 def nama_anak(ids) -> Dict[int, str]:
     import guru_jadwal_http
     return guru_jadwal_http._nama_anak(ids)

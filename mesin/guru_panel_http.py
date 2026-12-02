@@ -166,6 +166,10 @@ def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nam
     perlu += [{"judul": "Tulis catatan akhir paket %s" % m["nama"], "meta": "Paket 8 pertemuan sudah selesai",
                "href": "/guru/catatan-akhir/%s" % m["order_id"], "aksi": "Tulis"}
               for m in baca.catatan_akhir(guru_id, kini)]
+    if v2:  # 6d: draf Peta Kemampuan yang belum diterbitkan (editor di shell v2)
+        perlu += [{"judul": "Terbitkan Peta Kemampuan %s" % d["nama"], "meta": "Draf sudah dibuat, belum diterbitkan",
+                   "href": "/anak/%d/peta" % d["siswa_id"], "aksi": "Terbitkan"}
+                  for d in baca.peta_perlu_terbit(guru_id, kini)]
     return perlu
 
 
