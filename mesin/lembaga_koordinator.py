@@ -69,11 +69,12 @@ def pemulihan_terikat(kon, pemilik_lama: str, path_auth=None) -> bool:
     import admin_registration
     mentah = auth.muat_sandi(path_auth)
     if not isinstance(mentah, dict):
-        return False
+        # Gagal tertutup: data pendaftaran tidak terbaca = jangan ganti koordinator.
+        raise PemulihanTertunda("Data pendaftaran tidak bisa dibaca; coba lagi nanti.")
     try:
         intent = admin_registration._intent_profil(mentah)
     except (ValueError, TypeError, KeyError):
-        return False
+        raise PemulihanTertunda("Data pendaftaran tidak bisa dibaca; coba lagi nanti.") from None
     sidik = admin_registration._sidik_registrasi(pemilik_lama.casefold())
     return any(
         isinstance(r, dict) and r.get("status") == "pending" and r.get("pemilik_sidik") == sidik

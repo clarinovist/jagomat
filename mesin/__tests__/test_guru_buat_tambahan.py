@@ -103,7 +103,8 @@ def test_sukses_penuh_menulis_wa_kelas_dan_lembaga(siap):
     (guru_kelas, "simpan", T.BAGIAN_KELAS),
     (L, "tambah_anggota", T.BAGIAN_LEMBAGA),
 ])
-def test_tulisan_lanjutan_gagal_akun_tetap_ada(siap, monkeypatch, modul, nama, label):
+def test_tulisan_lanjutan_gagal_akun_tetap_ada(siap, monkeypatch, caplog, modul, nama, label):
+    caplog.set_level("WARNING", logger="guru_buat_tambahan")
     def gagal(*args, **kwargs):
         raise RuntimeError("tulisan lanjutan gagal")
 
@@ -122,6 +123,9 @@ def test_tulisan_lanjutan_gagal_akun_tetap_ada(siap, monkeypatch, modul, nama, l
         assert terikat if label != T.BAGIAN_LEMBAGA else not terikat
     ada_kelas = akun["id_akun"] in guru_kelas.rentang_semua()
     assert ada_kelas if label != T.BAGIAN_KELAS else not ada_kelas
+    log = "\n".join(r.getMessage() for r in caplog.records if r.name == "guru_buat_tambahan")
+    assert label in log and "RuntimeError" in log and akun["id_akun"] in log  # jejak operator
+    assert "8123456789" not in log  # nomor WA tidak masuk log
 
 
 def test_field_asing_ditolak_tanpa_akun(siap):

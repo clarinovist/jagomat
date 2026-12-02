@@ -202,3 +202,16 @@ def test_nama_kembar_diberi_pembeda_di_koordinator_baru(basis):
     with basis.buka() as kon:
         nama = sorted(r[0] for r in kon.execute("SELECT nama FROM siswa WHERE pemilik=?", (BARU,)))
     assert nama == ["Anak Uji Dua", "Anak Uji Satu", "Anak Uji Satu (2)"]
+
+
+@pytest.mark.parametrize("isi", ["bukan json {", "[1, 2, 3]"])
+def test_data_pendaftaran_tak_terbaca_gagal_tertutup(basis, isi):
+    """Review keamanan 2 Des: berkas auth rusak/bukan dict -> ganti koordinator ditolak, bukan diloloskan."""
+    asli = auth.BERKAS_SANDI.read_text()
+    try:
+        auth.BERKAS_SANDI.write_text(isi)
+        with basis.buka() as kon:
+            with pytest.raises(K.PemulihanTertunda):
+                K.pemulihan_terikat(kon, LAMA)
+    finally:
+        auth.BERKAS_SANDI.write_text(asli)

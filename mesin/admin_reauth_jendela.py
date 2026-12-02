@@ -29,8 +29,9 @@ AKSI_JADWAL = frozenset((
     "jadwal_pertemuan_ubah", "jadwal_pertemuan_batal",
     "jadwal_private_setujui", "jadwal_private_tolak",
     "jadwal_private_pola_setujui", "jadwal_private_pola_tolak",
-    "kunci", "tutup", "ganti_guru",                  # penempatan (nama aksi dari query)
 ))
+# Catatan: aksi jadwal/penempatan saat ini tidak meminta sandi sama sekali (jalur `jah._terima`), jadi daftar
+# ini hanya berlaku bila suatu hari aksi itu lewat `_token_final`. Jangan menambah nama generik (mis. "kunci").
 AKSI_DIINGATKAN = AKSI_BUKTI | AKSI_JADWAL
 
 _JENDELA = {}

@@ -11,6 +11,7 @@ dibuat. Kegagalan satu bagian hanya dilaporkan, bukan dijadikan 500.
 """
 from __future__ import annotations
 
+import logging
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ import database
 import guru_kelas
 import kontak_akun
 import lembaga_store
+
+_log = logging.getLogger(__name__)
 from admin_komponen import e
 
 NAMA_WA = "wa"
@@ -146,17 +149,20 @@ def tulis_lanjutan(id_akun: str, tambahan: TambahanGuru, *, alias: str = "",
     if tambahan.wa is not None:
         try:
             _tulis_wa(id_akun, tambahan.wa, when)
-        except Exception:
+        except Exception as galat:  # akun tetap ada; bagian ini dilaporkan ke admin
+            _log.warning("buat akun guru: tulis %s gagal id_akun=%s (%s)", BAGIAN_WA, id_akun, type(galat).__name__)
             gagal.append(BAGIAN_WA)
     if tambahan.kelas_min is not None:
         try:
             guru_kelas.simpan(id_akun, tambahan.kelas_min, tambahan.kelas_maks, oleh=alias or id_akun, kini=when)
-        except Exception:
+        except Exception as galat:  # akun tetap ada; bagian ini dilaporkan ke admin
+            _log.warning("buat akun guru: tulis %s gagal id_akun=%s (%s)", BAGIAN_KELAS, id_akun, type(galat).__name__)
             gagal.append(BAGIAN_KELAS)
     if tambahan.lembaga_id is not None:
         try:
             _tulis_lembaga(id_akun, tambahan.lembaga_id, alias)
-        except Exception:
+        except Exception as galat:  # akun tetap ada; bagian ini dilaporkan ke admin
+            _log.warning("buat akun guru: tulis %s gagal id_akun=%s (%s)", BAGIAN_LEMBAGA, id_akun, type(galat).__name__)
             gagal.append(BAGIAN_LEMBAGA)
     return tuple(gagal)
 

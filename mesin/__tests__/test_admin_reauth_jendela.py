@@ -343,3 +343,10 @@ def menunggu_kelas(kidup):
 @pytest.fixture()
 def admin_kelas(kidup):  # noqa: F811
     return login_admin(kidup)
+
+
+def test_daftar_putih_tanpa_nama_aksi_generik():
+    """Review keamanan 2 Des: nama generik bisa tanpa sengaja cocok dengan aksi berat baru."""
+    import admin_reauth_jendela as J
+    assert not ({"kunci", "tutup", "ganti_guru"} & J.AKSI_DIINGATKAN)
+    assert all("_" in a for a in J.AKSI_DIINGATKAN)
