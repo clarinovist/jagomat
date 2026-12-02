@@ -3188,9 +3188,10 @@ hasil kandidat sebelum meminta approval cutover.
 `verify_release_image.py` menjalankan probe stdlib lewat stdin ke image digest
 tertentu, non-root, filesystem read-only, tmpfs sintetis dan `--network none`.
 Tidak bind-mount source host, Docker socket, atau volume produksi. Uji meliputi
-migrasi sintetis v3→v4 berulang/parsial, preservation/FK/integrity, tinjauan,
-crash setelah commit belajar, retry satu sesi, hasil batal/hapus, perubahan
-pemilik/izin, invariansi bukti dan HTTP/aset. Output hanya ringkasan teknis.
+startup skema Pendamping dari v4 pra-DROP ke v5 tanpa tabel tahap C (startup
+ulang harus idempoten), migrasi additive dan provenance pengiriman pada data
+sintetis, HTTP (termasuk `/pendamping` yang harus identik dengan jalur tak
+dikenal), dan aset. Output hanya ringkasan teknis.
 Lolos probe sintetis bukan pengganti rehearsal backup keluarga saat B2.
 
 ## Artefak deployer dan kontrak jalur migrasi
