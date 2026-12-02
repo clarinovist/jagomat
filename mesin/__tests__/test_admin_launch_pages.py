@@ -204,10 +204,11 @@ import feature_switch as fs
 import sakelar_registry as reg
 
 
-def _bagian(aktif=(), tokens=None, hasil=None):
+def _bagian(aktif=(), hasil=None):
+    """Bagian sakelar baca-saja (tanpa token): KP-36 hanya merender form bila token diberikan."""
     daftar = tuple(fs.Sakelar(n, n in aktif, 2 if n in aktif else 0, "db" if n in aktif else "env")
                    for n in fs.NAMA_SAKELAR)
-    return sak.bagian(daftar, tokens, hasil=hasil)
+    return sak.bagian(daftar, hasil=hasil)
 
 
 def _kartu(isi, sid):
@@ -253,7 +254,7 @@ def test_operasional_sandi_di_dalam_details_untuk_qris_dan_dukungan():
 
 
 def test_operasional_urutan_bagian_dan_id_tetap_ada():
-    bagian = _bagian(tokens=None)
+    bagian = _bagian()
     isi = ui.operasional(_ringkas(), _form_pembayaran(), "", sakelar=bagian,
                          rekening='<section id="rekening">REKENING</section>',
                          pendaftaran='<section id="pendaftaran">P</section>', status_rekening="terisi",
@@ -332,7 +333,7 @@ def test_operasional_tanpa_config_dukungan_netral_bukan_kotak_merah():
 
 
 def test_operasional_baca_saja_tanpa_form_walau_semua_bagian_ada():
-    bagian = _bagian(tokens=None)
+    bagian = _bagian()
     isi = ui.operasional(_ringkas(), "", "", sakelar=bagian, pendaftaran=sak.halaman_pendaftaran_baca(True),
                          status_rekening="terisi", pendaftaran_dibuka=True)
 

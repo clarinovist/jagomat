@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 import admin_anak_pages as anak_ui
 import admin_guru_akun as G
 import admin_guru_baca as B
@@ -91,8 +93,7 @@ def _daftar():
 
 def _bagian(daftar=None):
     return sak.bagian(_daftar() if daftar is None else daftar,
-                      {n: ("csrf", "tinjauan") for n in fs.NAMA_SAKELAR},
-                      token_les=("csrf-les", "tinjauan-les"))
+                      boleh=frozenset(fs.NAMA_SAKELAR), token=("csrf", "tinjauan"))
 
 
 def test_satu_tabel_per_area_dan_bukan_satu_tabel_panjang():
@@ -103,20 +104,15 @@ def test_satu_tabel_per_area_dan_bukan_satu_tabel_panjang():
     assert 'id="sakelar"' in isi
 
 
-def test_simpan_area_satu_form_dan_handler_lama_tetap_menerima_satu_sakelar():
-    """S3: menyalakan beberapa sakelar = satu form area; handler lama tetap satu target per tinjauan."""
+def test_satu_form_untuk_semua_area_dan_perintah_tanpa_bagian_simpan_ditolak():
+    """KP-36: satu form #form-sakelar untuk semua area; tinjauan lama satu-sakelar atau bagian asing ditolak."""
     import admin_sakelar_http as http_ui
-    tinjauan = {"data": {"target_id": "FUNNEL_AKTIF", "aktif": 1, "target_revisi": 0}}
-    assert http_ui._perintah(tinjauan) == ("FUNNEL_AKTIF", True, 0)
-    tokens = {n: ("csrf", "tinjauan") for n in fs.NAMA_SAKELAR}
-    token_area = {id_area: ("csrf", "tinjauan") for id_area, _judul, _anggota in sak.AREA}
-    isi = sak.bagian(_daftar(), tokens, token_area=token_area).tabel
-    form = re.findall(r'<form[^>]*action="%s"[^>]*>(.*?)</form>' % re.escape(sak.RUTE), isi, re.S)
-    assert len(form) == len([1 for _i, _j, a in sak.AREA
-                             if any(n in fs.NAMA_SAKELAR for n in a)])
-    for potongan in form:
-        assert sorted(re.findall(r'name="(\w+)"', potongan)) == ["aksi", "csrf", "reauth", "tinjauan"]
-        assert potongan.count("<button") == 1 and 'value="%s"' % sak.AKSI_AREA in potongan
+    assert len(re.findall(r'<form id="form-sakelar"', _bagian().tabel)) == 1
+    tinjauan_lama = {"data": {"target_id": "FUNNEL_AKTIF", "aktif": 1, "target_revisi": 0}}
+    with pytest.raises(ValueError):
+        http_ui._perintah(tinjauan_lama)
+    tinjauan = {"data": {"section": sak.AKSI_SIMPAN, "item_ids": "FUNNEL_AKTIF:0:1"}}
+    assert http_ui._perintah(tinjauan) == (("FUNNEL_AKTIF", 0, True),)
 
 
 def test_halaman_sakelar_tanpa_ringkasan_aktif_langkah_transfer_dan_stepper_qris():

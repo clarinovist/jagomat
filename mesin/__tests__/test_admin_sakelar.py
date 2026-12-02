@@ -87,18 +87,8 @@ def _stempel():
                 [dict(r) for r in kon.execute("SELECT * FROM audit_sakelar ORDER BY id")])
 
 
-def _token(cookie, nama, aktif, revisi=1, aksi=AKSI):
-    akun = auth.cari_akun(AKUN_ADMIN[0])
-    return {"csrf": admin_http._csrf(akun, cookie), "reauth": SANDI_ADMIN,
-            "tinjauan": admin_security.buat_tinjauan(
-                akun, cookie, aksi, {"target_id": nama, "aktif": int(aktif), "target_revisi": revisi})}
 
 
-def _kirim(server, cookie, nama, aktif, revisi=1, *, ganti=None, hapus=(), ekstra=None, headers=None, aksi=AKSI):
-    data = {**_token(cookie, nama, aktif, revisi, aksi), **(ekstra or {}), **(ganti or {})}
-    for kunci in hapus:
-        data.pop(kunci, None)
-    return minta_mentah(server, SAKELAR, None, data, {"Cookie": "osn_sesi=" + cookie, **(headers or {})})
 
 
 def _funnel(monkeypatch, nyala: bool):
@@ -114,27 +104,10 @@ def _rekening(terisi: bool):
         isi_rekening(admin_store.BAWAAN)
 
 
-def _kondisi(nama):
-    return next(s for s in fs.daftar(seed=sakelar_registry.seed_env()) if s.nama == nama)
 
 
 # --- akses ----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("akun", [None, AKUN_GURU, AKUN_MURID], ids=["anonim", "guru", "murid"])
-def test_nonadmin_404_identik_rute_tak_dikenal_tanpa_menyentuh_db_sakelar(tertutup, admin, akun, monkeypatch):
-    def gagal(*_a, **_k):
-        raise AssertionError("DB sakelar tidak boleh disentuh")
-
-    acuan_get = minta_mentah(tertutup, TAK_ADA, akun)
-    acuan_post = minta_mentah(tertutup, TAK_ADA, akun, {"x": "1"})
-    assert acuan_get[0] == acuan_post[0] == 404
-    with monkeypatch.context() as ctx:
-        ctx.setattr(admin_sakelar_http.feature_switch, "daftar", gagal)
-        ctx.setattr(admin_sakelar_http.feature_switch, "ubah", gagal)
-        assert minta_mentah(tertutup, SAKELAR, akun)[:2] == acuan_get[:2]
-        assert minta_mentah(tertutup, SAKELAR, akun, {})[:2] == acuan_post[:2]
-        assert minta_mentah(tertutup, SAKELAR, akun, _token(admin, FUNNEL, True))[:2] == acuan_post[:2]
-    assert _stempel() == ([], [])
 
 
 # --- tampilan -------------------------------------------------------------------------
@@ -146,7 +119,7 @@ def test_halaman_admin_memuat_semua_sakelar_dengan_form_dan_tanpa_rahasia(tertut
         assert html.escape(sakelar_registry.info(nama).label) in isi
     for nama_field in ("csrf", "tinjauan", "reauth"):
         assert 'name="%s"' % nama_field in isi
-    assert len(POLA_FORM.findall(isi)) == _jumlah_form()  # form baris (hidup) + satu form per area
+    assert len(POLA_FORM.findall(isi)) == 1  # satu form untuk semua area (KP-36)
     assert "nilai bawaan server, belum pernah diubah di sini" in isi
     assert SANDI_ADMIN not in isi and str(tmp_path) not in isi and "sakelar.db" not in isi
     assert 'href="/admin/sakelar" aria-current="page"' in isi
@@ -185,154 +158,47 @@ def test_baris_transfer_dapat_dinyalakan_saat_prasyarat_terpenuhi(tertutup, admi
     _funnel(monkeypatch, True)
     _rekening(True)
     isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    assert len(POLA_FORM.findall(isi)) == _jumlah_form()
-    assert 'name="PESANAN_TRANSFER_AKTIF"' in isi  # transfer ikut bisa dinyalakan lewat form area
+    assert len(POLA_FORM.findall(isi)) == 1
+    assert 'name="PESANAN_TRANSFER_AKTIF"' in isi  # transfer ikut bisa dinyalakan lewat form tunggal
     assert "disabled" not in _badan(isi)
 
 
 # --- ubah -----------------------------------------------------------------------------
 
-def test_nyalakan_sah_redirect_tersimpan_db_menang_dan_audit_satu_baris(tertutup, admin):
-    kode, isi, tajuk = _kirim(tertutup, admin, CETAK, True)
-    assert (kode, isi, tajuk["Location"]) == (303, "", SAKELAR + "?hasil=tersimpan")
-    kondisi = _kondisi(CETAK)
-    assert (kondisi.aktif, kondisi.sumber, kondisi.revisi) == (True, "db", 2)
-    baris, audit = _stempel()
-    assert len(baris) == len(fs.NAMA_SAKELAR) and len(audit) == 1
-    assert (audit[0]["nama"], audit[0]["lama"], audit[0]["baru"]) == (CETAK, 0, 1)
-    assert audit[0]["actor_id"] == id_admin()
 
 
-def test_form_area_dari_halaman_dapat_dikirim_apa_adanya(tertutup, admin):
-    isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    form = re.search(r'<form class="admin-area-simpan" id="(form-area-[^"]+)"[^>]*>(.*?)</form>', isi, re.S)
-    assert form
-    data = {k: html.unescape(v) for k, v in POLA_HIDDEN.findall(form.group(2))}
-    assert set(data) == {"csrf", "tinjauan", "aksi"} and data["aksi"] == sak.AKSI_AREA
-    nama = re.search(r'<input type="checkbox" form="%s" name="(\w+)" value="1">'
-                     % re.escape(form.group(1)), isi).group(1)
-    kode, _i, tajuk = minta_admin(tertutup, SAKELAR, admin,
-                                  {**data, "reauth": SANDI_ADMIN, nama: "1"})
-    assert kode == 303 and tajuk["Location"].endswith("hasil=tersimpan")
-    assert any(s.nama == nama and s.sumber == "db" and s.aktif
-               for s in fs.daftar(seed=sakelar_registry.seed_env()))
 
 
-def test_kirim_ulang_form_sama_konflik_ramah_tanpa_ubah_ulang(tertutup, admin):
-    assert _kirim(tertutup, admin, CETAK, True)[0] == 303
-    sebelum = _stempel()
-    kode, isi, _t = _kirim(tertutup, admin, CETAK, True)
-    assert kode == 409 and "Buka ulang" in isi and "Traceback" not in isi
-    assert _stempel() == sebelum
 
 
-def test_revisi_basi_konflik_409_tanpa_menimpa(tertutup, admin):
-    assert _kirim(tertutup, admin, CETAK, True)[0] == 303
-    assert _kirim(tertutup, admin, CETAK, False, revisi=2)[0] == 303
-    sebelum = _stempel()
-    assert _kirim(tertutup, admin, CETAK, True, revisi=2)[0] == 409
-    assert _stempel() == sebelum
 
 
-def test_mematikan_selalu_berhasil_walau_funnel_mati_dan_rekening_kosong(tertutup, admin, monkeypatch):
-    monkeypatch.setenv(TRANSFER, "1")
-    assert _kondisi(TRANSFER).aktif is True
-    assert _kirim(tertutup, admin, TRANSFER, False)[0] == 303
-    assert _kondisi(TRANSFER).aktif is False and _kondisi(TRANSFER).sumber == "db"
 
 
-def test_mematikan_funnel_boleh_walau_transfer_menyala(tertutup, admin, monkeypatch):
-    _funnel(monkeypatch, True)
-    monkeypatch.setenv(TRANSFER, "1")
-    assert _kirim(tertutup, admin, FUNNEL, False)[0] == 303
-    assert _kondisi(FUNNEL).aktif is False
 
 
 # --- prasyarat transfer (ditegakkan di server saat POST) --------------------------------
 
-def test_nyalakan_transfer_ditolak_saat_funnel_mati(tertutup, admin, monkeypatch):
-    _funnel(monkeypatch, False)
-    _rekening(True)
-    kode, isi, _t = _kirim(tertutup, admin, TRANSFER, True)
-    assert kode == 409 and "cek kemampuan" in isi.lower() and "Traceback" not in isi
-    assert _stempel() == ([], [])
 
 
-def test_nyalakan_transfer_ditolak_saat_rekening_kosong(tertutup, admin, monkeypatch):
-    _funnel(monkeypatch, True)
-    _rekening(False)
-    kode, isi, _t = _kirim(tertutup, admin, TRANSFER, True)
-    assert kode == 409 and "rekening" in isi.lower()
-    assert _stempel() == ([], [])
 
 
-def test_nyalakan_transfer_ditolak_saat_rekening_tak_terbaca(tertutup, admin, monkeypatch):
-    """Skema rekening belum dipasang = galat baca = tolak, bukan 500."""
-    _funnel(monkeypatch, True)
-    kode, isi, _t = _kirim(tertutup, admin, TRANSFER, True)
-    assert kode == 409 and "rekening" in isi.lower()
-    assert _stempel() == ([], [])
 
 
-def test_nyalakan_transfer_berhasil_saat_funnel_dan_rekening_terpenuhi(tertutup, admin, monkeypatch):
-    _funnel(monkeypatch, True)
-    _rekening(True)
-    assert _kirim(tertutup, admin, TRANSFER, True)[0] == 303
-    assert _kondisi(TRANSFER).aktif is True and _kondisi(TRANSFER).sumber == "db"
 
 
-def test_sakelar_lain_dinyalakan_tanpa_prasyarat(tertutup, admin):
-    for nama in (FUNNEL, CETAK, KALIMAT):
-        revisi = _kondisi(nama).revisi or 1
-        assert _kirim(tertutup, admin, nama, True, revisi)[0] == 303
-        assert _kondisi(nama).aktif is True
 
 
 # --- guard ----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("kasus", ["tanpa_csrf", "csrf_salah", "tinjauan_palsu", "tanpa_tinjauan",
-                                   "reauth_salah", "tanpa_reauth"])
-def test_token_cacat_403_tanpa_mengubah_db(tertutup, admin, kasus):
-    ganti, hapus = {
-        "tanpa_csrf": ({}, ("csrf",)), "csrf_salah": ({"csrf": "rusak"}, ()),
-        "tinjauan_palsu": ({"tinjauan": "palsu.palsu"}, ()), "tanpa_tinjauan": ({}, ("tinjauan",)),
-        "reauth_salah": ({"reauth": "salah-sandi"}, ()), "tanpa_reauth": ({}, ("reauth",)),
-    }[kasus]
-    assert _kirim(tertutup, admin, CETAK, True, ganti=ganti, hapus=hapus)[0] == 403
-    assert _stempel() == ([], [])
 
 
-def test_tinjauan_aksi_lain_atau_sesi_lain_ditolak(tertutup, admin):
-    assert _kirim(tertutup, admin, CETAK, True, aksi="ubah_rekening")[0] == 403
-    data = {**token_rekening(admin, 0, "a" * 64)}
-    assert minta_admin(tertutup, SAKELAR, admin, data)[0] == 403
-    asing = _token("sesi-lain-sintetis", CETAK, True)
-    assert minta_admin(tertutup, SAKELAR, admin, asing)[0] == 403
-    assert minta_mentah(tertutup, SAKELAR, AKUN_ADMIN, _token(admin, CETAK, True))[0] == 403
-    assert _stempel() == ([], [])
 
 
-def test_permintaan_lintas_situs_403_tanpa_efek(tertutup, admin):
-    assert _kirim(tertutup, admin, CETAK, True, headers=LINTAS_SITUS)[0] == 403
-    assert _stempel() == ([], [])
 
 
-@pytest.mark.parametrize("ekstra", [{"nama": KALIMAT}, {"aktif": "1"}, {"revisi": "9"},
-                                    {"nama": KALIMAT, "aktif": "0", "revisi": "1"}])
-def test_nama_target_revisi_tak_bisa_diganti_lewat_field_form(tertutup, admin, ekstra):
-    kode, _i, _t = _kirim(tertutup, admin, CETAK, True, ekstra=ekstra)
-    assert kode == 400
-    assert _stempel() == ([], [])
 
 
-@pytest.mark.parametrize("nama,aktif,revisi", [("PENDAMPING_AKTIF", 1, 1), (CETAK, 2, 1), (CETAK, 1, -1)])
-def test_isi_tinjauan_tak_sah_400_bukan_500(tertutup, admin, nama, aktif, revisi):
-    akun = auth.cari_akun(AKUN_ADMIN[0])
-    data = {"csrf": admin_http._csrf(akun, admin), "reauth": SANDI_ADMIN,
-            "tinjauan": admin_security.buat_tinjauan(
-                akun, admin, AKSI, {"target_id": nama, "aktif": aktif, "target_revisi": revisi})}
-    assert minta_admin(tertutup, SAKELAR, admin, data)[0] == 400
-    assert _stempel() == ([], [])
 
 
 # --- DB sakelar rusak -----------------------------------------------------------------
@@ -351,11 +217,6 @@ def test_db_rusak_halaman_503_jujur_tanpa_path_dan_tanpa_form(tertutup, admin, t
     assert 'id="kesiapan"' in isi and 'id="rekening"' in isi
 
 
-def test_db_rusak_post_503_tanpa_path_dan_tanpa_efek(tertutup, admin, tmp_path):
-    _rusakkan()
-    kode, isi, _t = _kirim(tertutup, admin, CETAK, True)
-    assert kode == 503 and str(tmp_path) not in isi and "sakelar.db" not in isi
-    assert _db().read_bytes() == b"bukan sqlite"
 
 
 def test_skema_db_tak_dikenal_503(tertutup, admin):
@@ -423,34 +284,8 @@ def ui_kunci_les():
     return tuple(k for k, v in pengaturan_les.DEFINISI.items() if v[0] == pengaturan_les.BOOL)
 
 
-def test_sandi_tiap_form_hanya_di_dalam_details_terlipat(tertutup, admin):
-    isi = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
-    sisa = re.sub(r'<details class="admin-aksi-ubah">.*?</details>', "", isi, flags=re.S)
-    area = re.findall(r'<form class="admin-area-simpan".*?</form>', sisa, re.S)
-    assert len(area) == AREA_FITUR and all(f.count('name="reauth"') == 1 for f in area)
-    tanpa_form = re.sub(r"<form\b.*?</form>", "", isi, flags=re.S)
-    assert 'name="reauth"' not in tanpa_form and 'type="password"' not in tanpa_form
-    assert '<details class="admin-aksi-ubah" open' not in isi
 
 
-def test_mematikan_fitur_aktif_memakai_konfirmasi_dengan_akibat_dan_form_tetap_sama(tertutup, admin):
-    assert _kirim(tertutup, admin, CETAK, True)[0] == 303
-    isi = minta_admin(tertutup, SAKELAR, admin)[1]
-    kartu = _kartu(isi, "s-osn_cetak_ringkas")
-    info = sakelar_registry.info(CETAK)
-    form = re.search(r"<form[^>]*>", kartu).group(0)
-    assert html.unescape(re.search(r'data-konfirmasi="([^"]*)"', form).group(1)) == \
-        "Matikan %s? %s" % (info.label, info.akibat_mati)
-    assert 'class="admin-tombol" type="submit">Matikan</button>' in kartu
-    assert "admin-bahaya" not in kartu  # tombol netral (bukan merah)
-    assert "data-konfirmasi" not in _kartu(isi, "s-osn_bank_kalimat")  # fitur mati: tanpa konfirmasi
-    # Skrip konfirmasi yang sudah ada dimuat; tidak ada skrip baru pada halaman ini.
-    assert "form[data-konfirmasi" in isi and isi.count("<script") == 1
-    # Form dari halaman tetap bisa dikirim apa adanya (nama field tidak berubah).
-    data = {k: html.unescape(v) for k, v in POLA_HIDDEN.findall(kartu)}
-    assert set(data) == {"csrf", "tinjauan"}
-    kode, _i, tajuk = minta_admin(tertutup, SAKELAR, admin, {**data, "reauth": SANDI_ADMIN})
-    assert kode == 303 and _kondisi(CETAK).aktif is False
 
 
 def test_tidak_ada_baris_ai_dan_jargon_lama_di_halaman(tertutup, admin):

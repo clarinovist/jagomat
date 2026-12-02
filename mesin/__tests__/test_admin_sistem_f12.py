@@ -17,7 +17,6 @@ import admin_pages  # noqa: E402
 import feature_switch as fs  # noqa: E402
 import pengaturan_les as pl  # noqa: E402
 import pengaturan_les_admin_http as pl_http  # noqa: E402
-import sakelar_registry  # noqa: E402
 from admin_riwayat_pages import LABEL_AKSI  # noqa: E402
 from admin_transfer_kit import TAK_ADA, login_admin, minta_admin  # noqa: E402
 from cek_http_kit import AKUN_ADMIN  # noqa: E402
@@ -93,46 +92,24 @@ def test_semua_sakelar_tampil_sekali_di_tabel_per_area(transfer, admin):
     assert "Kesiapan layanan" in utama and "Cadangan" in utama
 
 
-def test_form_tiap_sakelar_identik_dengan_sebelumnya(transfer, admin):
-    """S3: sakelar hidup tetap form baris lama; sakelar mati dikumpulkan satu form simpan per area."""
+def test_satu_form_sakelar_memuat_semua_centang_dan_satu_sandi(transfer, admin):
+    """KP-36: satu form #form-sakelar untuk fitur dan Pengaturan les, satu sandi, satu tombol simpan."""
     utama = _utama(minta_admin(transfer, SAKELAR, admin)[1])
-    formulir = re.findall(r'<form class="admin-form-bagian admin-form-pendek" method="post" action="([^"]+)"[^>]*>(.*?)</form>',
-                          utama, re.S)
-    fitur = [(aksi, isi) for aksi, isi in formulir if aksi == SAKELAR]
-    les = [(aksi, isi) for aksi, isi in formulir if aksi == RUTE_LES]
-    hidup = [s.nama for s in fs.daftar(seed=sakelar_registry.seed_env()) if s.aktif]
-    assert len(fitur) == len(hidup)
-    for _aksi, isi in fitur:
-        assert sorted(re.findall(r'name="(\w+)"', isi)) == ["csrf", "reauth", "tinjauan"]
-    area = re.findall(r'<form class="admin-area-simpan".*?</form>', utama, re.S)
-    assert area
-    for isi in area:
-        assert sorted(set(nama for nama, _v in POLA_HIDDEN.findall(isi))) == ["aksi", "csrf", "tinjauan"]
-        assert isi.count('name="reauth"') == 1 and "Simpan perubahan area ini" in isi
-    assert len(les) == len([k for k, d in pl.DEFINISI.items() if d[0] == pl.BOOL])
-    for _aksi, isi in les:
-        assert sorted(re.findall(r'name="(\w+)"', isi)) == sorted(["csrf", "tinjauan"] + list(pl.DEFINISI))
+    formulir = re.findall(r'<form id="form-sakelar"[^>]*action="([^"]+)"[^>]*>(.*?)</form>', utama, re.S)
+    assert [aksi for aksi, _isi in formulir] == [SAKELAR]
+    tubuh = formulir[0][1]
+    assert tubuh.count('name="reauth"') == 1 and tubuh.count("Simpan perubahan sakelar") == 1
+    centang = set(re.findall(r'<input type="checkbox" name="(\w+)"', tubuh))
+    les_bool = {kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL}
+    assert les_bool <= centang
+    assert set(fs.NAMA_SAKELAR) - centang <= {"PESANAN_TRANSFER_AKTIF"}  # hanya prasyarat yang boleh tak tercentang
 
 
 def test_tombol_sakelar_netral_bukan_merah(transfer, admin):
     utama = _utama(minta_admin(transfer, SAKELAR, admin)[1])
     assert "admin-bahaya" not in utama
     assert "admin-tombol admin-bahaya" not in utama
-    assert ">Matikan</button>" in utama and ">Hidupkan</button>" in utama
-
-
-def test_sakelar_les_dari_halaman_sakelar_tersimpan_lewat_handler_lama(transfer, admin):
-    utama = _utama(minta_admin(transfer, SAKELAR, admin)[1])
-    form = next(f for f in re.findall(r'<form[^>]*action="%s"[^>]*>(.*?)</form>' % re.escape(RUTE_LES), utama, re.S)
-                if 'name="xp_level_aktif" value="1"' in f)
-    data = _semua_hidden(form)
-    assert set(data) == set(pl.DEFINISI) | {"csrf", "tinjauan"}
-    assert pl.semua()["xp_level_aktif"] is False
-    kode, _isi, tajuk = minta_admin(transfer, RUTE_LES, admin, data)
-    assert kode == 303 and tajuk["Location"] == RUTE_LES
-    assert pl.semua()["xp_level_aktif"] is True
-    # Form yang sama dikirim ulang setelah sukses = konflik ramah, bukan ubah ulang.
-    assert minta_admin(transfer, RUTE_LES, admin, data)[0] == 409
+    assert "Simpan perubahan sakelar" in utama
 
 
 def test_basic_auth_baca_saja_tanpa_form_sakelar(transfer):

@@ -241,7 +241,8 @@ def test_kendali_pembayaran_dan_sakelar_masing_masing_sekali_dan_tidak_ada_form_
     assert utama.count('action="/admin/layanan/dukungan"') == 1
     # Sakelar transfer tampil satu kali sebagai baris tabel; catatan hanya menautkannya.
     assert utama.count("<strong>Pembayaran transfer rekening</strong>") == 1
-    assert utama.count("Pembayaran transfer rekening") == 2  # catatan + baris tabel
+    # Catatan, baris tabel, dan atribut data-akibat konfirmasi (hanya untuk sakelar yang sedang hidup).
+    assert utama.count("Pembayaran transfer rekening") == 3
     for nama in fs.NAMA_SAKELAR:  # tiap sakelar tepat satu baris (bukan dobel di ringkasan/checklist)
         assert utama.count('id="s-%s"' % nama.lower()) == 1, nama
     assert 'action="/admin/pesanan/rekening"' not in utama  # form berkata sandi tetap hanya di rutenya

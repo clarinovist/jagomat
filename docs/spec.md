@@ -222,10 +222,9 @@ Satu guard
 - **Riset, Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`, grup Lainnya)
   menampilkan daftar dulu dengan tab GET Wawancara/Matriks (bukan butir menu kedua), formulir "+ Mulai
   wawancara" di balik `<details>`, status per topik di detail, dan zona bahaya tarik consent tetap apa adanya.
-  Sakelar fitur (`/admin/sakelar`, K3) memuat SATU tabel berisi semua sakelar per area: 14 sakelar
-  `feature_switch` (form lama ke `/admin/sakelar`, CSRF + tinjauan + sandi ulang) dan 16 sakelar Pengaturan
-  les (form lama ke `/admin/kelas/pengaturan-les`, semua kunci `pengaturan_les.DEFINISI` ikut terkirim dengan
-  nilai yang tidak diubah sebagai field tersembunyi). Penjelasan (dampak, akibat mati, sumber, revisi)
+  Sakelar fitur (`/admin/sakelar`, K3; KP-36 P9-5) memuat SATU tabel per area dalam SATU form `#form-sakelar`:
+  14 sakelar `feature_switch` dan 16 sakelar Pengaturan les, satu sandi ulang, satu tombol simpan. Hanya sakelar
+  yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Penjelasan (dampak, akibat mati, sumber, revisi)
   dilipat; tombol Hidup/Mati netral, sedangkan konfirmasi mematikan fitur yang sedang hidup tetap menyebut
   akibatnya. Kesiapan layanan (penyimpanan, pembayaran, cadangan, langkah buka transfer) tampil di atas
   tabel; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
@@ -281,8 +280,9 @@ Satu guard
 - **Pengaturan layanan** (`/admin/sakelar`, satu halaman; `/admin?section=operasional` mengalihkan 303 ke
   sini), dirombak 23 Nov 2026 agar terbaca Pemilik: ringkasan "Yang aktif sekarang" (badge Aktif/Mati), lalu kelompok Penjualan dan pembayaran
   (Cek Kemampuan, pembayaran QRIS Midtrans dengan label tahap awam Tutup/Buka, transfer rekening + checklist tiga langkah membukanya, kartu rekening; ubah di `/admin/pesanan/rekening`),
-  Fitur belajar, pendaftaran mandiri (form lama, POST tetap ke `/admin/pendaftaran`), dan Kesehatan sistem terlipat (kesiapan, dukungan). Kolom sandi tiap form baru tampil
-  setelah `<details>` tindakan dibuka; mematikan fitur aktif memakai konfirmasi yang menyebut akibatnya (`akibat_mati` di registri). Baris status AI sudah dihapus dari halaman ini. Admin mengubah **sakelar fitur**: `FUNNEL_AKTIF`, `PESANAN_TRANSFER_AKTIF`,
+  Fitur belajar, pendaftaran mandiri (form lama, POST tetap ke `/admin/pendaftaran`), dan Kesehatan sistem terlipat (kesiapan, dukungan). Sakelar fitur dan Pengaturan les disimpan lewat satu form `#form-sakelar` (KP-36):
+  satu kolom sandi ulang dan satu tombol simpan di bawah tabel, tanpa sandi per baris atau per area. Kolom sandi form
+  lain tampil setelah `<details>` tindakan dibuka; mematikan fitur aktif memakai konfirmasi yang menyebut akibatnya (`akibat_mati` di registri). Baris status AI sudah dihapus dari halaman ini. Admin mengubah **sakelar fitur**: `FUNNEL_AKTIF`, `PESANAN_TRANSFER_AKTIF`,
   `OSN_CETAK_RINGKAS`, `OSN_BANK_KALIMAT`, `OSN_LOMBA`, `DAFTAR_AKUN_ANAK`, `LATIHAN_HARIAN` (bawaan mati; kontrak `akses_harian.py`: tanpa batas bila langganan aktif atau anak dipegang guru anggota lembaga antrean, selain itu 1 sesi gratis per hari; sakelar ini juga membuka rute MURID langganan di bawah, mati = 404 rute tak dikenal; antrean admin `/admin/langganan` tetap terbuka walau mati supaya bukti yang sudah masuk bisa diputuskan). Nilai disimpan di DB terpisah `/data/sakelar.db` (dibuat saat
   perubahan pertama; env tetap fallback; DB lama dengan empat nama diperlebar saat perubahan pertama tanpa menaikkan versi skema), dengan tinjauan bertanda tangan, sandi ulang, optimistic
   concurrency, dan audit. DB sakelar rusak = kartu galat + status 503, bagian lain halaman tetap tampil; menyalakan transfer ditolak bila funnel

@@ -95,27 +95,19 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         # Bagian Pendaftaran mandiri ikut di halaman ini; kontraknya dijaga oleh kasus 'pendaftaran'.
         assert len(form_pendaftaran) == 1
         form_domain = [form for form in form_domain if form['action'] != '/admin/pendaftaran']
-        # Form pembayaran dan dukungan harus identik dengan baseline; satu-satunya tambahan adalah form sakelar
-        # fitur (rute POST /admin/sakelar tidak berubah) dan tidak ada form rekening (ubah rekening di rutenya).
+        # Form pembayaran dan dukungan harus identik dengan baseline. KP-36: satu-satunya tambahan adalah satu form
+        # #form-sakelar (csrf, tinjauan, reauth, dan centang sakelar fitur serta Pengaturan les). Form les terpisah
+        # tidak ada lagi di halaman ini; tidak ada form rekening (ubah rekening di rutenya).
+        import feature_switch
+        import pengaturan_les
+        les_bool = {k for k, d in pengaturan_les.DEFINISI.items() if d[0] == pengaturan_les.BOOL}
         tambahan = [form for form in form_domain if form['action'] == '/admin/sakelar']
         form_domain = [form for form in form_domain if form['action'] != '/admin/sakelar']
-        # S3: form baris (mematikan sakelar hidup) tetap csrf/tinjauan/reauth; form area menambah aksi dan
-        # centang sakelar yang terhubung lewat atribut `form`.
-        baris = [form for form in tambahan if 'aksi' not in {f['name'] for f in form['fields']}]
-        area = [form for form in tambahan if 'aksi' in {f['name'] for f in form['fields']}]
-        assert baris and all(
-            {f['name'] for f in form['fields']} == {'csrf', 'tinjauan', 'reauth'} for form in baris)
-        assert area and all(
-            {'csrf', 'tinjauan', 'reauth', 'aksi'} <= {f['name'] for f in form['fields']} for form in area)
-        # F12: sakelar Pengaturan les pindah ke halaman ini dan tetap POST ke handler lamanya dengan
-        # form yang sama (semua kunci pengaturan les + csrf/tinjauan).
-        import pengaturan_les
-        sakelar_les = [form for form in form_domain if form['action'] == '/admin/kelas/pengaturan-les']
-        form_domain = [form for form in form_domain if form['action'] != '/admin/kelas/pengaturan-les']
-        assert len(sakelar_les) == len(
-            [k for k, d in pengaturan_les.DEFINISI.items() if d[0] == pengaturan_les.BOOL])
-        for form in sakelar_les:
-            assert {f['name'] for f in form['fields']} == set(pengaturan_les.DEFINISI) | {'csrf', 'tinjauan'}
+        assert len(tambahan) == 1
+        nama_field = {f['name'] for f in tambahan[0]['fields']}
+        assert {'csrf', 'tinjauan', 'reauth'} <= nama_field
+        assert nama_field - {'csrf', 'tinjauan', 'reauth'} <= set(feature_switch.NAMA_SAKELAR) | les_bool
+        assert not [form for form in form_domain if form['action'] == '/admin/kelas/pengaturan-les']
     assert _kanonis(form_domain) == _kanonis(baseline[nama])
 
 

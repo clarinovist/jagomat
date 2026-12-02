@@ -30,10 +30,10 @@ def _form(penangan,p,aksi,meta):
     return h._csrf(akun,token_sesi),admin_security.buat_tinjauan(akun,token_sesi,aksi,meta)
 
 
-def _kirim(penangan,p,section,isi,kode=200):
+def _kirim(penangan,p,section,isi,kode=200,skrip_tambahan=""):
     if h._principal_admin(penangan) != p:
         return h._tidak_ada(penangan)
-    h._kirim_privat(penangan,h._halaman_admin(p,section,isi,penangan=penangan,skrip=True,judul=JUDUL[section],subjudul=None),kode,skrip=True)
+    h._kirim_privat(penangan,h._halaman_admin(p,section,isi,penangan=penangan,skrip=True,judul=JUDUL[section],subjudul=None,skrip_tambahan=skrip_tambahan),kode,skrip=True,skrip_tambahan=skrip_tambahan)
 
 
 def halaman_pengaturan(penangan,p,*,kode_dukungan='',sakelar='',rekening='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None):

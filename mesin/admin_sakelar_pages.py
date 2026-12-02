@@ -1,51 +1,50 @@
-"""Renderer murni halaman admin sakelar fitur (tanpa I/O, tanpa JS baru).
+"""Renderer murni halaman admin sakelar fitur (tanpa I/O, tanpa JS baru selain skrip konfirmasi kecil).
 
 Satu tabel memuat semua sakelar — sakelar fitur Pengaturan layanan dan sakelar Pengaturan les — dengan satu baris
 per fitur, dikelompokkan per area (baris judul area). Penjelasan (dampak, akibat mati, sumber, revisi) dilipat di
-``<details>`` supaya tabel tetap rapat. Tombol ubah netral (tidak merah); mematikan fitur yang sedang hidup tetap
-memakai konfirmasi ``data-konfirmasi`` yang menyebut akibatnya (skrip konfirmasi admin yang sudah ada).
+``<details>`` supaya tabel tetap rapat.
 
-Kontrak form:
+Kontrak form (satu form untuk semua area):
 
-- Sakelar fitur yang sedang HIDUP tetap POST satu per satu ke ``/admin/sakelar`` dengan tepat ``csrf``, ``tinjauan``,
-  ``reauth``, dan ``aksi`` (jalur lama) supaya konfirmasi mematikan tidak hilang.
-- Sakelar fitur yang sedang MATI dan boleh dinyalakan dikumpulkan menjadi SATU form per area: centang geser CSS
-  (tanpa JavaScript) yang terhubung ke form lewat atribut ``form``, satu sandi, satu tombol "Simpan perubahan area
-  ini". Handler area (aksi ``simpan_area_sakelar``) memeriksa CSRF, tinjauan bertanda tangan yang mengikat area dan
-  daftar (nama, revisi), sandi ulang, lalu hanya menulis sakelar yang nilainya berubah.
-- Sakelar Pengaturan les tetap POST ke ``/admin/kelas/pengaturan-les`` dengan form yang sama seperti halaman
-  Aturan les: semua kunci ``pengaturan_les.DEFINISI`` ikut terkirim; nilai yang tidak diubah dikirim apa adanya
-  sebagai field tersembunyi, dan satu sakelar baris ini dikirim dengan nilai tujuan (kebalikan keadaannya).
-  Handler lama yang memutuskan, jadi CSRF + tinjauan + optimistic concurrency tetap sama.
+- Semua sakelar yang bisa diubah dirender sebagai centang di SATU form ``#form-sakelar``. Centang berarti hidup
+  (nilai ``1``); tidak dicentang berarti mati. Field tersembunyi ``csrf`` dan ``tinjauan`` (bertanda tangan) membawa
+  daftar (nama, revisi, keadaan saat dirender) untuk setiap centang, jadi kiriman hanya bisa memilih nilai di dalam
+  daftar yang dilihat admin.
+- Satu sandi (``reauth``) dan satu tombol "Simpan perubahan sakelar" untuk semua perubahan. Handler menulis hanya
+  sakelar yang nilainya berubah, satu baris riwayat per sakelar; kegagalan di tengah dikembalikan (kompensasi).
+- Sakelar yang prasyaratnya belum terpenuhi tidak dirender sebagai centang (tidak bisa dinyalakan dari sini).
+- Sakelar yang sedang hidup dan akan dimatikan memakai atribut ``data-akibat``; skrip kecil meminta konfirmasi
+  yang menyebut akibatnya sebelum form dikirim (penegakan tetap di server).
+- Sakelar Pengaturan les juga masuk form ini; angka dan teks Aturan les tetap di halamannya sendiri.
 
-Prasyarat yang belum terpenuhi hanya ditampilkan di sini sebagai kenyamanan; penegakannya di server.
 Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping, Optional, Sequence, Tuple
+from typing import AbstractSet, Mapping, Optional, Sequence, Tuple
 
 import feature_switch
 import pengaturan_les as pl
-import pengaturan_les_admin_http as les_http
 import sakelar_registry
 from admin_komponen import badge_aktif, e, lipat_aksi
 from admin_rekening_pages import KEADAAN_KOSONG, KEADAAN_TERISI, RUTE_REKENING
 
 RUTE = "/admin/sakelar"
-RUTE_LES = les_http.RUTE
-AKSI_LES = les_http.AKSI_SIMPAN
+RUTE_LES = "/admin/kelas/pengaturan-les"
 JUDUL = "Sakelar fitur"
 SUBJUDUL = "Semua sakelar dalam satu halaman, dikelompokkan per area. Mati berarti fiturnya tersembunyi, datanya tidak dihapus."
-AKSI_UBAH = "ubah_sakelar"
-AKSI_AREA = "simpan_area_sakelar"
+AKSI_SIMPAN = "simpan_sakelar"
+ID_FORM = "form-sakelar"
 FUNNEL = "FUNNEL_AKTIF"
 TRANSFER = "PESANAN_TRANSFER_AKTIF"
 KETERANGAN_TABEL = "Keterangan: %d sakelar · %d hidup"
-COPY_AREA_SIMPAN = (
-    "Centang fitur yang ingin dinyalakan, lalu simpan sekali untuk area ini. Fitur yang sedang hidup dimatikan "
-    "lewat tombol Matikan di barisnya supaya konfirmasi akibatnya tetap muncul."
+COPY_SIMPAN = (
+    "Centang fitur yang ingin hidup; yang tidak dicentang akan mati. Semua perubahan disimpan sekaligus dengan "
+    "satu sandi. Jika ada yang gagal, tidak ada yang berubah."
+)
+COPY_KONFIRMASI_SEMUA = (
+    "Simpan dan matikan fitur berikut? Fitur yang dimatikan disembunyikan; datanya tidak dihapus."
 )
 
 COPY_HASIL = {
@@ -76,7 +75,7 @@ COPY_GALAT_ISIAN = "Permintaan ubah sakelar tidak sah. Tidak ada yang diubah."
 COPY_PRASYARAT = "Sakelar belum bisa dinyalakan karena prasyarat belum terpenuhi. Tidak ada yang diubah."
 COPY_BELUM_FUNNEL = "Cek Kemampuan dan Paket Coba harus dibuka lebih dulu."
 COPY_BELUM_REKENING = "Rekening transfer harus diisi dulu di halaman Rekening transfer (atau belum bisa diperiksa)."
-COPY_KONFIRMASI_MATI = "Matikan %s? %s"
+COPY_TANPA_FORM = "Masuk melalui formulir untuk mengubah"
 LABEL_SUMBER = {
     "db": "diatur admin di halaman ini",
     "env": "nilai bawaan server, belum pernah diubah di sini",
@@ -150,29 +149,6 @@ def _hidden(csrf: str, tinjauan: str) -> str:
             % (e(csrf), e(tinjauan)))
 
 
-def _label_aksi(aktif: bool) -> Tuple[str, str]:
-    """(teks tombol, teks ringkasan terlipat) netral untuk kedua arah."""
-    return ("Matikan", "Matikan fitur ini…") if aktif else ("Hidupkan", "Hidupkan fitur ini…")
-
-
-def _form(sakelar: feature_switch.Sakelar, token: Token) -> str:
-    info = sakelar_registry.info(sakelar.nama)
-    aktif = sakelar.aktif
-    teks, ringkasan = _label_aksi(aktif)
-    konfirmasi = ' data-konfirmasi="%s"' % e(COPY_KONFIRMASI_MATI % (info.label, info.akibat_mati)) if aktif else ""
-    form = (
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s"%s>%s'
-        '<label>Sandi admin saat ini<input type="password" name="reauth" required '
-        'autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">%s</button></form>'
-        % (RUTE, konfirmasi, _hidden(*token), teks))
-    return lipat_aksi(ringkasan, "admin-tombol", form)
-
-
-def _tombol_terkunci(teks: str) -> str:
-    return '<button class="admin-tombol" type="button" disabled>%s</button>' % e(teks)
-
-
 def _tautan_prasyarat(teks: str) -> str:
     if teks != COPY_BELUM_REKENING:
         return ""
@@ -184,14 +160,8 @@ def _prasyarat(belum: Sequence[str]) -> str:
     return '<p class="admin-meta">Belum bisa dinyalakan karena:</p><ul class="admin-meta">%s</ul>' % daftar
 
 
-def _tindakan(sakelar: feature_switch.Sakelar, tokens: Optional[Mapping[str, Token]],
-              belum: Sequence[str]) -> str:
-    if tokens is None:
-        return '<span class="admin-meta">Masuk melalui formulir untuk mengubah</span>'
-    if sakelar.nama in tokens:
-        return _form(sakelar, tokens[sakelar.nama])
-    teks = _label_aksi(sakelar.aktif)[0]
-    return _tombol_terkunci(teks + " fitur ini") + (_prasyarat(belum) if belum else "")
+def _tombol_terkunci(teks: str) -> str:
+    return '<button class="admin-tombol" type="button" disabled>%s</button>' % e(teks)
 
 
 def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
@@ -206,106 +176,44 @@ def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
 
 
 def _saklar_geser(aktif: bool, teks_aktif: str = "Hidup", teks_mati: str = "Mati") -> str:
-    """Status satu baris: badge teks ditambah gambar saklar geser CSS (dekoratif, tanpa JavaScript).
-
-    Gambar geser TIDAK bisa diklik: handler POST hanya menerima satu sakelar per kiriman dan menolak field
-    tambahan, jadi tindakan tetap tombol per baris yang meminta sandi admin. Gambar ini hanya mempercepat
-    membaca keadaan hidup/mati.
-    """
+    """Status satu baris: badge teks ditambah gambar saklar geser CSS (dekoratif, tanpa JavaScript)."""
     return ('%s <span class="admin-saklar%s" aria-hidden="true"><span class="admin-saklar-tuas"></span></span>'
             % (badge_status(aktif, teks_aktif=teks_aktif, teks_mati=teks_mati),
                " admin-saklar-hidup" if aktif else ""))
 
 
-def _baris_fitur(sakelar: feature_switch.Sakelar, tokens: Optional[Mapping[str, Token]],
-                 prasyarat: Mapping[str, Sequence[str]], token_area: Optional[Mapping[str, Token]] = None,
-                 id_area: str = "") -> str:
+def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
+    """Centang satu sakelar di dalam form tunggal; nilai "1" hanya terkirim bila dicentang (= hidup).
+
+    `akibat` diisi hanya untuk sakelar yang sedang hidup; skrip konfirmasi membacanya saat ada yang akan dimatikan.
+    """
+    atribut = " checked" if aktif else ""
+    if akibat:
+        atribut += ' data-akibat="%s"' % e("%s: %s" % (label, akibat))
+    return ('<label class="admin-saklar-label"><input type="checkbox" name="%s" value="1"%s>'
+            '<span class="admin-saklar" aria-hidden="true"><span class="admin-saklar-tuas"></span></span>'
+            '<span class="admin-sr">%s</span></label>' % (e(nama), atribut, e(label)))
+
+
+def _baris(id_: str, label: str, penjelasan: str, badge: str, tindakan: str) -> str:
+    return ('<tr id="%s"><td data-l="Fitur"><strong>%s</strong>%s</td>'
+            '<td data-l="Status">%s</td><td data-l="Ubah" class="aksi">%s</td></tr>'
+            % (id_, e(label), penjelasan, badge, tindakan))
+
+
+def _baris_fitur(sakelar: feature_switch.Sakelar, bisa_ubah: bool, boleh: AbstractSet[str],
+                 belum: Sequence[str]) -> str:
     info = sakelar_registry.info(sakelar.nama)
-    belum = () if sakelar.aktif else tuple(prasyarat.get(sakelar.nama, ()))
-    boleh = tokens is not None and sakelar.nama in tokens
-    if tokens is None:
-        tindakan = '<span class="admin-meta">Masuk melalui formulir untuk mengubah</span>'
-    elif sakelar.aktif:
-        # Mematikan tetap jalur lama: konfirmasi akibatnya ikut terbawa di form baris.
-        tindakan = _form(sakelar, tokens[sakelar.nama])
+    if not bisa_ubah:
+        tindakan = '<span class="admin-meta">%s</span>' % e(COPY_TANPA_FORM)
+    elif sakelar.nama in boleh:
+        tindakan = _kontrol(sakelar.nama, info.label, sakelar.aktif, info.akibat_mati if sakelar.aktif else "")
     elif belum:
-        tindakan = _tombol_terkunci(_label_aksi(False)[0] + " fitur ini") + _prasyarat(belum)
-    elif boleh and token_area is not None and id_area in token_area:
-        tindakan = _saklar_centang(sakelar.nama, id_area, info.label)
+        tindakan = _tombol_terkunci("Hidupkan fitur ini") + _prasyarat(belum)
     else:
         tindakan = '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
-    return (
-        '<tr id="%s"><td data-l="Fitur"><strong>%s</strong>%s</td>'
-        '<td data-l="Status">%s</td><td data-l="Ubah" class="aksi">%s</td></tr>'
-        % (id_kartu(sakelar.nama), e(info.label), _penjelasan_fitur(sakelar), _saklar_geser(sakelar.aktif),
-           tindakan)
-    )
-
-
-def _nilai_les(les: Mapping[str, object], kunci: str) -> str:
-    return pl.ke_teks(les[kunci])
-
-
-def _form_les(kunci: str, les: Mapping[str, object], token: Token, aktif: bool) -> str:
-    """Form satu sakelar Pengaturan les: semua kunci DEFINISI terkirim, hanya kunci baris ini yang berubah."""
-    tersembunyi = "".join(
-        '<input type="hidden" name="%s" value="%s">' % (e(nama), e(_nilai_les(les, nama)))
-        for nama in pl.DEFINISI if nama != kunci)
-    tujuan = "0" if aktif else "1"
-    teks = _label_aksi(aktif)[0]
-    return (
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s'
-        '<input type="hidden" name="%s" value="%s">'
-        '<button class="admin-tombol" type="submit">%s</button></form>'
-        % (RUTE_LES, _hidden(*token), tersembunyi, e(kunci), tujuan, teks)
-    )
-
-
-def _tindakan_les(kunci: str, les: Optional[Mapping[str, object]], token_les: Optional[Token]) -> Tuple[str, str]:
-    """(badge status, sel tindakan) satu sakelar Pengaturan les; data tak terbaca = jujur, bukan "mati"."""
-    if les is None:
-        return ('<span class="admin-badge">Tidak bisa dibaca</span>', "")
-    aktif = bool(les[kunci])
-    if token_les is None:
-        return (_saklar_geser(aktif), '<span class="admin-meta">Masuk melalui formulir untuk mengubah</span>')
-    return (_saklar_geser(aktif), _form_les(kunci, les, token_les, aktif))
-
-
-def id_form_area(id_area: str) -> str:
-    """Id form simpan satu area; centang di baris tabel terhubung lewat atribut ``form``."""
-    return "form-area-" + id_area
-
-
-def _saklar_centang(nama: str, id_area: str, label: str) -> str:
-    """Centang saklar geser (CSS) milik form area; tanpa JavaScript, nilai hanya dikirim bila dicentang."""
-    return (
-        '<label class="admin-saklar-label"><input type="checkbox" form="%s" name="%s" value="1">'
-        '<span class="admin-saklar" aria-hidden="true"><span class="admin-saklar-tuas"></span></span>'
-        '<span class="admin-sr">Hidupkan %s</span></label>'
-        % (e(id_form_area(id_area)), e(nama), e(label))
-    )
-
-
-def _form_area_html(id_area: str, token: Token) -> str:
-    return (
-        '<form class="admin-area-simpan" id="%s" method="post" action="%s">%s'
-        '<input type="hidden" name="aksi" value="%s">'
-        '<p class="admin-meta">%s</p>'
-        '<label>Sandi admin saat ini<input type="password" name="reauth" required '
-        'autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">Simpan perubahan area ini</button></form>'
-        % (e(id_form_area(id_area)), RUTE, _hidden(*token), AKSI_AREA, e(COPY_AREA_SIMPAN))
-    )
-
-
-def _baris_les(kunci: str, les: Optional[Mapping[str, object]], token_les: Optional[Token]) -> str:
-    _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
-    badge, tindakan = _tindakan_les(kunci, les, token_les)
-    return (
-        '<tr id="%s"><td data-l="Fitur"><strong>%s</strong>%s</td>'
-        '<td data-l="Status">%s</td><td data-l="Ubah" class="aksi">%s</td></tr>'
-        % (id_baris(kunci), e(label), _penjelasan_les(), badge, tindakan)
-    )
+    return _baris(id_kartu(sakelar.nama), info.label, _penjelasan_fitur(sakelar), _saklar_geser(sakelar.aktif),
+                  tindakan)
 
 
 def _penjelasan_les() -> str:
@@ -316,6 +224,23 @@ def _penjelasan_les() -> str:
         % RUTE_LES
     )
 
+
+def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool, boleh: AbstractSet[str]) -> str:
+    _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
+    if les is None:
+        badge, tindakan = '<span class="admin-badge">Tidak bisa dibaca</span>', ""
+    else:
+        aktif = bool(les[kunci])
+        badge = _saklar_geser(aktif)
+        if not bisa_ubah:
+            tindakan = '<span class="admin-meta">%s</span>' % e(COPY_TANPA_FORM)
+        elif kunci in boleh:
+            tindakan = _kontrol(kunci, label, aktif)
+        else:
+            tindakan = '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
+    return _baris(id_baris(kunci), label, _penjelasan_les(), badge, tindakan)
+
+
 def _hitung(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]]) -> Tuple[int, int]:
     jumlah_aktif = sum(1 for s in daftar if s.aktif)
     if les is not None:
@@ -324,50 +249,55 @@ def _hitung(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str,
     return len(daftar), jumlah_aktif
 
 
-def _tabel(daftar: Sequence[feature_switch.Sakelar], tokens: Optional[Mapping[str, Token]],
-           prasyarat: Mapping[str, Sequence[str]], les: Optional[Mapping[str, object]],
-           token_les: Optional[Token], token_area: Optional[Mapping[str, Token]] = None) -> str:
-    """Satu tabel per area (bukan satu tabel panjang); setiap baris tetap satu sakelar.
-
-    Sakelar fitur yang hidup memakai form baris lama (konfirmasi mematikan), sedangkan sakelar fitur yang mati
-    dikumpulkan pada satu form area berisi centang geser CSS. Sakelar Pengaturan les tetap form baris ke
-    rutenya sendiri.
-    """
-    peta_fitur = {s.nama: s for s in daftar}
-    jumlah, hidup = _hitung(daftar, les)
-    tabel_area = []
-    for id_area, judul, anggota in AREA:
-        baris = []
-        bisa_centang = False
-        for nama in anggota:
-            if nama in peta_fitur:
-                if (tokens is not None and nama in tokens and not peta_fitur[nama].aktif
-                        and not prasyarat.get(nama) and token_area is not None and id_area in token_area):
-                    bisa_centang = True
-                baris.append(_baris_fitur(peta_fitur[nama], tokens, prasyarat, token_area, id_area))
-            else:
-                baris.append(_baris_les(nama, les, token_les))
-        hidup_area = sum(1 for n in anggota if _hidup(n, peta_fitur, les))
-        form_area = (_form_area_html(id_area, token_area[id_area])
-                     if bisa_centang and token_area is not None and id_area in token_area else "")
-        tabel_area.append(
-            '<section class="admin-kartu admin-kartu-tabel admin-area" id="%s">'
-            '<div class="admin-kartu-kepala"><h2>%s</h2><span class="admin-meta">%d sakelar \u00b7 %d hidup</span></div>'
-            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Sakelar %s">'
-            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Fitur</th>'
-            '<th scope="col">Status</th><th scope="col"><span class="admin-meta">Ubah</span></th></tr></thead>'
-            '<tbody>%s</tbody></table></div>%s</section>'
-            % (e(id_area), e(judul), len(anggota), hidup_area, e(judul), "".join(baris), form_area))
-    return ('<div id="sakelar" class="admin-daftar-area"><div class="admin-kartu-kepala"><h2>%s</h2>'
-            '<span class="admin-meta">%s</span></div>%s</div>'
-            % (e(JUDUL), e(KETERANGAN_TABEL % (jumlah, hidup)), "".join(tabel_area)))
-
-
 def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],
            les: Optional[Mapping[str, object]]) -> bool:
     if nama in peta_fitur:
         return peta_fitur[nama].aktif
     return bool(les[nama]) if les is not None and nama in les else False
+
+
+def _kartu_simpan(token: Token) -> str:
+    """Satu sandi dan satu tombol untuk semua centang di atas; penegakannya di server."""
+    return ('<div class="admin-area-simpan"><p class="admin-meta">%s</p>'
+            '<label>Sandi admin saat ini<input type="password" name="reauth" required '
+            'autocomplete="current-password"></label>'
+            '<button class="admin-tombol" type="submit">Simpan perubahan sakelar</button> '
+            '<a class="admin-tautan" href="%s">Batal</a></div>' % (e(COPY_SIMPAN), RUTE))
+
+
+def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les, bisa_ubah, boleh, prasyarat) -> str:
+    baris = []
+    for nama in anggota:
+        if nama in peta_fitur:
+            sakelar = peta_fitur[nama]
+            belum = () if sakelar.aktif else tuple(prasyarat.get(nama, ()))
+            baris.append(_baris_fitur(sakelar, bisa_ubah, boleh, belum))
+        else:
+            baris.append(_baris_les(nama, les, bisa_ubah, boleh))
+    hidup_area = sum(1 for n in anggota if _hidup(n, peta_fitur, les))
+    return ('<section class="admin-kartu admin-kartu-tabel admin-area" id="%s">'
+            '<div class="admin-kartu-kepala"><h2>%s</h2><span class="admin-meta">%d sakelar · %d hidup</span></div>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Sakelar %s">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Fitur</th>'
+            '<th scope="col">Status</th><th scope="col"><span class="admin-meta">Ubah</span></th></tr></thead>'
+            '<tbody>%s</tbody></table></div></section>'
+            % (e(id_area), e(judul), len(anggota), hidup_area, e(judul), "".join(baris)))
+
+
+def _tabel(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]],
+           prasyarat: Mapping[str, Sequence[str]], boleh: AbstractSet[str], token: Optional[Token]) -> str:
+    """Satu tabel per area di dalam satu form; `token` None = baca-saja (tanpa form dan tanpa centang)."""
+    peta_fitur = {s.nama: s for s in daftar}
+    jumlah, hidup = _hitung(daftar, les)
+    bisa_ubah = token is not None
+    area = "".join(_area_html(id_area, judul, anggota, peta_fitur, les, bisa_ubah, boleh, prasyarat)
+                   for id_area, judul, anggota in AREA)
+    if bisa_ubah and boleh:
+        area = ('<form id="%s" method="post" action="%s">%s%s%s</form>'
+                % (ID_FORM, RUTE, _hidden(*token), area, _kartu_simpan(token)))
+    return ('<div id="sakelar" class="admin-daftar-area"><div class="admin-kartu-kepala"><h2>%s</h2>'
+            '<span class="admin-meta">%s</span></div>%s</div>'
+            % (e(JUDUL), e(KETERANGAN_TABEL % (jumlah, hidup)), area))
 
 
 def _umpan_balik(hasil: Optional[str]) -> str:
@@ -387,26 +317,30 @@ def _galat_les(les: Optional[Mapping[str, object]]) -> str:
     return ('<p class="admin-kartu admin-galat" role="alert">%s</p>' % e(COPY_LES_TIDAK_TERBACA))
 
 
-def bagian(daftar: Sequence[feature_switch.Sakelar], tokens: Optional[Mapping[str, Token]], *,
-           prasyarat: Optional[Mapping[str, Sequence[str]]] = None, hasil: Optional[str] = None,
-           les: Optional[Mapping[str, object]] = None,
-           token_les: Optional[Token] = None,
-           token_area: Optional[Mapping[str, Token]] = None) -> BagianSakelar:
-    """Bagian sakelar. `tokens` = {nama: (csrf, tinjauan)} untuk form baris (mematikan fitur hidup), atau None
-    (baca-saja, tanpa form); baris tanpa token memakai tombol nonaktif dan menampilkan `prasyarat`.
+SKRIP_KONFIRMASI_SAKELAR = (
+    "document.querySelectorAll('form#%s').forEach(function(f){"
+    "f.addEventListener('submit',function(e){"
+    "var mati=[];"
+    "f.querySelectorAll('input[type=checkbox][data-akibat]').forEach(function(c){"
+    "if(!c.checked){mati.push(c.getAttribute('data-akibat'));}});"
+    "if(mati.length&&!window.confirm('%s\\n\\n- '+mati.join('\\n- '))){e.preventDefault();}"
+    "});});" % (ID_FORM, COPY_KONFIRMASI_SEMUA)
+)
 
-    `les` = nilai berlaku semua kunci Pengaturan les (None = tak terbaca), `token_les` = (csrf, tinjauan) form
-    Pengaturan les atau None (baca-saja). `token_area` = {id area: (csrf, tinjauan)} untuk form simpan area
-    berisi centang sakelar fitur yang sedang mati."""
+
+def bagian(daftar: Sequence[feature_switch.Sakelar], *, boleh: AbstractSet[str] = frozenset(),
+           token: Optional[Token] = None, prasyarat: Optional[Mapping[str, Sequence[str]]] = None,
+           hasil: Optional[str] = None, les: Optional[Mapping[str, object]] = None) -> BagianSakelar:
+    """Bagian sakelar. `boleh` = nama sakelar yang dirender sebagai centang (ikut daftar tinjauan); `token` =
+    (csrf, tinjauan) untuk form tunggal, atau None (baca-saja). `les` = nilai berlaku Pengaturan les (None = tak
+    terbaca); `prasyarat` = teks belum terpenuhi per sakelar fitur yang mati."""
     sisa = {} if prasyarat is None else prasyarat
-    token_les_aktif = token_les if les is not None and tokens is not None else None
-    token_area_aktif = token_area if tokens is not None else None
     return BagianSakelar(
-        tabel=_tabel(daftar, tokens, sisa, les, token_les_aktif, token_area_aktif),
+        tabel=_tabel(daftar, les, sisa, boleh, token),
         status=tuple((s.nama, sakelar_registry.info(s.nama).label, s.aktif) for s in daftar),
         umpan_balik=_umpan_balik(hasil),
-        catatan='<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if tokens is None else "",
-        catatan_teknis=_catatan_teknis() if tokens is not None else "",
+        catatan='<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if token is None else "",
+        catatan_teknis=_catatan_teknis() if token is not None else "",
         galat_les=_galat_les(les))
 
 

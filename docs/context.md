@@ -190,12 +190,18 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - `admin_sakelar_pages.py` → `admin_sakelar_http.py` untuk `/admin/sakelar`: sakelar di
   `feature_switch.py` (DB terpisah, fail-closed, env fallback; `VERSI_SKEMA` tetap 1, `ubah()` memperlebar CHECK nama DB lama dalam satu transaksi sehingga kode lama tetap bisa membaca) + `sakelar_registry.py`; guard aksi sama
   dengan panel rekening (tinjauan bertanda tangan, sandi ulang, konflik revisi, audit). Database sakelar
-  rusak = 503 jujur. **F12:** `admin_sakelar_pages.AREA`/`URUTAN` menyusun SATU tabel (`admin-tabel-kartu`, satu baris
-  per fitur, judul area) berisi 14 sakelar fitur + 16 sakelar Pengaturan les (`pengaturan_les.DEFINISI` bool, tampil
-  lewat `admin_sakelar_http._pengaturan_les`); sakelar les tetap POST ke `/admin/kelas/pengaturan-les` dengan form
-  lama (semua kunci DEFINISI, nilai lain sebagai field tersembunyi, nilai baris ini dibalik), jadi CSRF, tinjauan,
-  dan konflik revisi tidak berubah. Tombol netral (tanpa `admin-bahaya`), konfirmasi mati menyebut akibat, prasyarat
-  transfer tetap ditegakkan server. Kesiapan layanan tampil di atas tabel. GET `/admin/sakelar` halaman Sakelar fitur
+  rusak = 503 jujur. **F12 / KP-36 (P9-5):** `admin_sakelar_pages.AREA`/`URUTAN` menyusun SATU tabel per area
+  (`admin-tabel-kartu`, satu baris per fitur) berisi 14 sakelar fitur + 16 sakelar Pengaturan les (`pengaturan_les.DEFINISI`
+  bool), semua di DALAM satu form `#form-sakelar`. `admin_sakelar_http._simpan` (POST `/admin/sakelar`) berurutan:
+  `h._token_final` (CSRF, tinjauan bertanda tangan `aksi=simpan_sakelar`, sandi ulang); `_perintah` membaca daftar item
+  bertanda tangan (`nama:revisi:aktif` untuk setiap sakelar yang dirender); `_perubahan` hanya mengambil centang yang
+  berbeda dari keadaan yang dirender (field asing atau nilai selain 1 = 400); `_pastikan_prasyarat` (transfer butuh funnel
+  dan rekening) = 409. Lalu di bawah `_KUNCI_AREA`: `_pastikan_fitur` dan `_pastikan_les` (revisi) = 409 tanpa tulis;
+  sakelar fitur ditulis satu per satu lewat `feature_switch.ubah` (satu baris `audit_sakelar` per sakelar; gagal di tengah
+  = `_kembalikan`); Pengaturan les ditulis terakhir dalam satu transaksi `pengaturan_les`; galat DB/IO = 503 tanpa path.
+  Tombol netral (tanpa `admin-bahaya`), konfirmasi mati menyebut akibat lewat `data-akibat` + `SKRIP_KONFIRMASI_SAKELAR`
+  (`skrip_tambahan`), prasyarat transfer tetap ditegakkan server. Kesiapan layanan tampil di atas tabel. Handler
+  `pengaturan_les_admin_http.py` (Aturan les) tetap terpisah dan tidak lagi dipanggil dari halaman ini. GET `/admin/sakelar` halaman Sakelar fitur
   (menggabungkan Operasional:
   `admin_launch_http.halaman_pengaturan` + kartu rekening `admin_rekening_http.bagian_pengaturan`; rombak 23 Nov 2026: `admin_sakelar_pages.bagian`
   mengembalikan `BagianSakelar` (kartu per kelompok dari `sakelar_registry.kelompok`, plus `akibat_mati` untuk konfirmasi), `admin_launch_pages.operasional` menyusun ringkasan,

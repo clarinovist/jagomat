@@ -12,8 +12,6 @@ from types import SimpleNamespace
 import pytest
 
 import admin_http
-import admin_sakelar_http
-import admin_sakelar_pages as sak
 import admin_security
 import admin_store
 import admin_verifikasi_pages as vp
@@ -21,7 +19,6 @@ import admin_anak_baca as anak_baca
 import admin_anak_riwayat as riwayat_ui
 import auth
 import database
-import feature_switch as fs
 import harian_langganan_admin_pages as harian_ui
 import harian_langganan_dasar as h
 import jadwal_admin_http as jah
@@ -32,17 +29,15 @@ import jadwal_private_dasar as dsr
 import jadwal_store as js
 import kelas_kit
 import pesanan
-import sakelar_registry
 import schema_jadwal
 import students
 import wa_antrean_admin_http as wa_http
 from admin_pesanan_kit import login_admin, minta_admin
-from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN, minta_mentah
+from cek_http_kit import AKUN_ADMIN
 from kelas_http_kit import jam, kidup, kmati, server  # noqa: F401
 from pesanan_http_kit import keluarga, tertutup  # noqa: F401
 from pesanan_kit import AKUN_A as AKUN_ORANG_TUA
 
-RUTE_SAKELAR = "/admin/sakelar"
 SEKARANG = "2026-11-23T03:00:00"
 TANGGAL = "2026-11-27"       # Jumat: pertemuan ke-2 Private jatuh Senin 30 Nov
 PUKUL_PRIVATE = "16:00"
@@ -207,90 +202,6 @@ def test_bentrok_private_pertemuan_kedua_terdeteksi_di_render_dan_post_409(siap,
     assert _status(pid) == "diajukan" and _penempatan(order_id) == 0
     halaman = minta_admin(siap, pv.RUTE, admin_jadwal)[1]
     assert "bentrok dengan Mini Senin Sore" in halaman and "disabled" in halaman
-
-
-# --- A3. MAKS_FIELD memberi ruang untuk semua centang area --------------------------------
-
-@pytest.fixture()
-def db_sakelar(tmp_path, monkeypatch):
-    monkeypatch.setenv(fs.ENV_BERKAS_DB, str(tmp_path / "sakelar.db"))
-    for nama in fs.NAMA_SAKELAR:
-        monkeypatch.delenv(nama, raising=False)
-    fs.bersihkan_cache()
-    yield tmp_path / "sakelar.db"
-    fs.bersihkan_cache()
-
-
-@pytest.fixture()
-def admin_sakelar(tertutup):
-    return login_admin(tertutup)
-
-
-def _akun_admin():
-    return auth.cari_akun(AKUN_ADMIN[0])
-
-
-def _csrf(cookie):
-    return admin_http._csrf(_akun_admin(), cookie)
-
-
-def _token_area(cookie, id_area, item):
-    return admin_security.buat_tinjauan(_akun_admin(), cookie, sak.AKSI_AREA, {
-        "section": id_area,
-        "item_ids": ",".join("%s:%d" % (nama, revisi) for nama, revisi in item),
-    })
-
-
-def _kirim_area(server, cookie, id_area, item, *, nyala=()):
-    data = {"csrf": _csrf(cookie), "tinjauan": _token_area(cookie, id_area, item),
-            "reauth": SANDI_ADMIN, "aksi": sak.AKSI_AREA}
-    for nama in nyala:
-        data[nama] = "1"
-    return minta_mentah(server, RUTE_SAKELAR, None, data, {"Cookie": "osn_sesi=" + cookie})
-
-
-def _kondisi(nama):
-    return next(s for s in fs.daftar(seed=sakelar_registry.seed_env()) if s.nama == nama)
-
-
-def _revisi(s) -> int:
-    return s.revisi if s.sumber == "db" else 1
-
-
-def _matikan_semua_area(db_sakelar, anggota):
-    for nama in anggota:
-        s = _kondisi(nama)
-        if s.aktif:
-            fs.ubah(nama, False, actor_id="uji_s5", revisi_diharapkan=_revisi(s),
-                    seed=sakelar_registry.seed_env())
-
-
-def test_centang_semua_delapan_sakelar_area_belajar_sekaligus_sukses(tertutup, admin_sakelar, db_sakelar):
-    anggota = dict((i, a) for i, _j, a in sak.AREA)["belajar"]
-    assert len(anggota) == 8
-    _matikan_semua_area(db_sakelar, anggota)
-    item = tuple((nama, _revisi(_kondisi(nama))) for nama in anggota)
-    kode, isi, tajuk = _kirim_area(tertutup, admin_sakelar, "belajar", item, nyala=anggota)
-    assert kode == 303 and tajuk["Location"] == RUTE_SAKELAR + "?hasil=tersimpan", isi
-    assert all(_kondisi(nama).aktif for nama in anggota)
-
-
-# --- A4. Galat baca/tulis sakelar area = 503, bukan 500 -----------------------------------
-
-def test_galat_baca_daftar_sakelar_area_503_tanpa_500(tertutup, admin_sakelar, db_sakelar, monkeypatch):
-    item = (("OSN_LOMBA", 1),)
-    token = _token_area(admin_sakelar, "belajar", item)
-    sebelum = _kondisi("OSN_LOMBA").aktif
-
-    def gagal(*_a, **_k):
-        raise OSError("berkas sakelar tidak terbaca")
-
-    monkeypatch.setattr(admin_sakelar_http.feature_switch, "daftar", gagal)
-    data = {"csrf": _csrf(admin_sakelar), "tinjauan": token, "reauth": SANDI_ADMIN,
-            "aksi": sak.AKSI_AREA, "OSN_LOMBA": "1"}
-    kode, isi, _t = minta_mentah(tertutup, RUTE_SAKELAR, None, data,
-                                 {"Cookie": "osn_sesi=" + admin_sakelar})
-    assert kode == 503 and "Traceback" not in isi and sebelum is False
 
 
 # --- A5. Tandai pesan WA menolak butir yang tertahan --------------------------------------

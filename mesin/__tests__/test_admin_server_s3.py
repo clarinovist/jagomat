@@ -88,109 +88,22 @@ def _csrf(cookie):
     return admin_http._csrf(_akun_admin(), cookie)
 
 
-def _token_area(cookie, id_area, item):
-    return admin_security.buat_tinjauan(_akun_admin(), cookie, sak.AKSI_AREA, {
-        "section": id_area,
-        "item_ids": ",".join("%s:%d" % (nama, revisi) for nama, revisi in item),
-    })
 
 
-def _kirim_area(server, cookie, id_area, item, *, nyala=(), ganti=None, hapus=(), aksi=sak.AKSI_AREA):
-    data = {"csrf": _csrf(cookie), "tinjauan": _token_area(cookie, id_area, item),
-            "reauth": SANDI_ADMIN, "aksi": aksi}
-    for nama in nyala:
-        data[nama] = "1"
-    data.update(ganti or {})
-    for kunci in hapus:
-        data.pop(kunci, None)
-    return minta_mentah(server, RUTE, None, data, {"Cookie": "osn_sesi=" + cookie})
 
 
-def test_simpan_area_dua_sakelar_sekaligus_menulis_hanya_yang_berubah(tertutup, admin, db_sakelar):
-    item = (("OSN_BANK_KALIMAT", 1), ("OSN_LOMBA", 1))
-    kode, isi, tajuk = _kirim_area(tertutup, admin, "belajar", item,
-                                   nyala=("OSN_BANK_KALIMAT", "OSN_LOMBA"))
-    assert kode == 303 and tajuk["Location"] == RUTE + "?hasil=tersimpan"
-    bank, lomba = _kondisi("OSN_BANK_KALIMAT"), _kondisi("OSN_LOMBA")
-    assert (bank.aktif, bank.sumber, bank.revisi) == (True, "db", 2)
-    assert (lomba.aktif, lomba.sumber, lomba.revisi) == (True, "db", 2)
-    _baris, audit = _stempel()
-    assert [(a["nama"], a["lama"], a["baru"]) for a in audit] == [
-        ("OSN_BANK_KALIMAT", 0, 1), ("OSN_LOMBA", 0, 1)]  # urutan tetap sesuai area
 
 
-def test_revisi_basi_menolak_seluruh_kiriman_tanpa_perubahan_sebagian(tertutup, admin, db_sakelar):
-    fs.ubah("OSN_BANK_KALIMAT", True, actor_id="admin_lain", revisi_diharapkan=1,
-            seed=sakelar_registry.seed_env())
-    sebelum = _stempel()
-    kode, isi, _t = _kirim_area(tertutup, admin, "belajar",
-                                (("OSN_BANK_KALIMAT", 1), ("OSN_LOMBA", 1)),
-                                nyala=("OSN_BANK_KALIMAT", "OSN_LOMBA"))
-    assert kode == 409 and "Buka ulang" in isi and "Traceback" not in isi
-    assert _stempel() == sebelum
-    assert _kondisi("OSN_LOMBA").aktif is False  # tidak ada perubahan sebagian
 
 
-def test_nama_asing_atau_area_lain_ditolak_tanpa_menulis(tertutup, admin, db_sakelar):
-    # Field di luar daftar area.
-    kode, _i, _t = _kirim_area(tertutup, admin, "belajar", (("OSN_LOMBA", 1),),
-                               nyala=("OSN_LOMBA",), ganti={"FUNNEL_AKTIF": "1"})
-    assert kode == 400 and _stempel() == ([], [])
-    # Tinjauan mengaku area penjualan tetapi memuat nama area belajar.
-    token = _token_area(admin, "penjualan", (("OSN_LOMBA", 1),))
-    kode, _i, _t = minta_mentah(tertutup, RUTE, None,
-                                {"csrf": _csrf(admin), "tinjauan": token, "reauth": SANDI_ADMIN,
-                                 "aksi": sak.AKSI_AREA, "OSN_LOMBA": "1"},
-                                {"Cookie": "osn_sesi=" + admin})
-    assert kode == 400 and _stempel() == ([], [])
-    # Aksi asing juga ditolak, bukan jatuh ke jalur lama.
-    kode, _i, _t = _kirim_area(tertutup, admin, "belajar", (("OSN_LOMBA", 1),),
-                               nyala=("OSN_LOMBA",), aksi="aksi_asing")
-    assert kode == 400 and _stempel() == ([], [])
 
 
-@pytest.mark.parametrize("kasus", ["tanpa_csrf", "csrf_salah", "tinjauan_palsu", "tanpa_tinjauan",
-                                   "reauth_salah", "tanpa_reauth", "tanpa_aksi"])
-def test_token_area_cacat_403_tanpa_mengubah_db(tertutup, admin, db_sakelar, kasus):
-    ganti, hapus = {
-        "tanpa_csrf": ({}, ("csrf",)), "csrf_salah": ({"csrf": "rusak"}, ()),
-        "tinjauan_palsu": ({"tinjauan": "palsu.palsu"}, ()), "tanpa_tinjauan": ({}, ("tinjauan",)),
-        "reauth_salah": ({"reauth": "salah-sandi"}, ()), "tanpa_reauth": ({}, ("reauth",)),
-        "tanpa_aksi": ({}, ("aksi",)),
-    }[kasus]
-    kode, _i, _t = _kirim_area(tertutup, admin, "belajar", (("OSN_LOMBA", 1),),
-                               nyala=("OSN_LOMBA",), ganti=ganti, hapus=hapus)
-    assert kode == 403
-    assert _stempel() == ([], [])
 
 
-def test_tanpa_perubahan_tidak_menulis_apa_pun(tertutup, admin, db_sakelar):
-    kode, _i, tajuk = _kirim_area(tertutup, admin, "belajar", (("OSN_LOMBA", 1),))
-    assert kode == 303 and tajuk["Location"] == RUTE + "?hasil=tetap"
-    assert _stempel() == ([], [])
 
 
-@pytest.mark.parametrize("akun", [None, AKUN_GURU, AKUN_MURID], ids=["anonim", "guru", "murid"])
-def test_nonadmin_404_identik_rute_area(tertutup, admin, db_sakelar, akun):
-    acuan = minta_mentah(tertutup, TAK_ADA, akun)
-    data = {"csrf": _csrf(admin), "tinjauan": _token_area(admin, "belajar", (("OSN_LOMBA", 1),)),
-            "reauth": SANDI_ADMIN, "aksi": sak.AKSI_AREA, "OSN_LOMBA": "1"}
-    jawab = minta_mentah(tertutup, RUTE, akun, data)
-    assert jawab[:2] == acuan[:2] and jawab[0] == 404
-    assert _stempel() == ([], [])
 
 
-def test_halaman_menyediakan_satu_form_area_dan_centang_terhubung_atribut_form(tertutup, admin, db_sakelar):
-    isi = minta_admin(tertutup, RUTE, admin)[1]
-    for id_area, _judul, anggota in sak.AREA:
-        if not any(nama in fs.NAMA_SAKELAR for nama in anggota):
-            continue
-        assert 'id="%s"' % sak.id_form_area(id_area) in isi
-        assert 'action="%s"' % RUTE in isi
-    assert ('<input type="checkbox" form="%s" name="OSN_LOMBA" value="1">'
-            % sak.id_form_area("belajar")) in isi
-    # Sakelar yang hidup tetap lewat form baris lama (konfirmasi mematikan), bukan centang area.
-    assert 'name="OSN_CEK_BLUEPRINT"' not in isi or _kondisi("OSN_CEK_BLUEPRINT").aktif is False
 
 
 # --- 4. Detail tagihan: skrip konfirmasi ----------------------------------------------------
