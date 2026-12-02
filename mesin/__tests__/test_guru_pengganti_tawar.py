@@ -9,6 +9,7 @@ import auth
 import guru_catatan_dasar as cat_dasar
 import guru_izin
 import guru_izin_aturan
+import guru_jadwal_tetap_dasar as tetap
 import guru_panel_http
 import guru_pengganti
 import guru_pengganti_tawar as tawar_db
@@ -33,6 +34,7 @@ def berkas_ekstra(tmp_path, monkeypatch):
     monkeypatch.setenv(cat_dasar.ENV_DB, str(tmp_path / "guru-catatan-uji.db"))
     monkeypatch.setenv(dsr.ENV_BERKAS_DB, str(tmp_path / "jadwal-private-uji.db"))
     monkeypatch.setenv(tawar_db.ENV_BERKAS_DB, str(tmp_path / "guru-pengganti-uji.db"))
+    monkeypatch.setenv(tetap.ENV_DB, str(tmp_path / "guru-jadwal-tetap-uji.db"))
 
 
 @pytest.fixture()
@@ -46,7 +48,6 @@ def jadwal(server, jam):  # noqa: F811
 @pytest.fixture()
 def v2_pengganti_hidup(monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
     monkeypatch.setattr(tawar_db, "aktif", lambda: True)
 
@@ -58,6 +59,13 @@ def _pertemuan_pertama(jadwal):
             (jadwal["ord_beta"],),
         ).fetchone()
         return dict(row)
+
+
+def _guru_kosong_sepekan(guru_id: str) -> None:
+    """Jadwal tetap luas untuk calon pengganti: P9-3 memeriksa ulang calon KOSONG di jam sesi saat Konfirmasi."""
+    blok = ";".join("%d@420-1260" % hari for hari in range(1, 8))
+    tetap.tetapkan_admin(guru_akun=guru_id, blok=blok, admin_akun=auth.cari_akun(AKUN_ADMIN[0])["id_akun"],
+                         dibuat="2026-11-19T00:00:00")
 
 
 def _login_cookie(server, akun):
@@ -99,6 +107,7 @@ def test_alur_tawar_terima_konfirmasi_dan_k5_terbatas_lalu_cabut(server, jadwal,
     pid = int(sesi["id"])
     guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
     guru_b = auth.cari_akun(AKUN_B[0])["id_akun"]
+    _guru_kosong_sepekan(guru_b)
 
     # Guru A mengajukan izin H-2 agar sesi muncul di daftar admin/jadwal/pengganti
     iz_id = guru_izin.ajukan(guru_a, "2026-11-25", "Sakit", kini=jam.nilai)
@@ -146,7 +155,10 @@ def test_alur_tawar_terima_konfirmasi_dan_k5_terbatas_lalu_cabut(server, jadwal,
         headers={"Origin": server.alamat, **ORIGIN},
     )
     assert k_ter == 303
-    assert [t for t in tawar_db.semua_tawaran() if t["pertemuan_id"] == pid][0]["status"] == tawar_db.STATUS_DITERIMA
+    # P9-3: terima = langsung terjadwal bila syarat (izin disetujui, calon kosong + aktif + cocok kelas) dihitung ulang
+    # server lolos; tidak perlu Konfirmasi admin lagi.
+    assert [t for t in tawar_db.semua_tawaran() if t["pertemuan_id"] == pid][0]["status"] == tawar_db.STATUS_DIKONFIRMASI
+    assert guru_pengganti.peta().get(pid) == guru_b
 
     # Guru A tidak bisa merespons tawaran milik Guru B (404 identik)
     acuan_a = server.minta("/guru/tidak-ada", auth=AKUN_A)
@@ -159,20 +171,9 @@ def test_alur_tawar_terima_konfirmasi_dan_k5_terbatas_lalu_cabut(server, jadwal,
     )
     assert k_a == acuan_a[0]
 
-    # Admin konfirmasi tawaran -> guru_pengganti efektif berpindah ke guru_b
+    # Tidak ada lagi tawaran yang menunggu Konfirmasi admin untuk sesi ini
     _, isi_adm2, _ = _minta(server, "/admin/jadwal/pengganti", cookie=c_admin)
-    k_konf, _, _ = _post_cookie(
-        server,
-        "/admin/jadwal/pengganti/konfirmasi",
-        c_admin,
-        {
-            "csrf": _hidden_form(isi_adm2, "/admin/jadwal/pengganti/konfirmasi", "csrf"),
-            "tinjauan": _hidden_form(isi_adm2, "/admin/jadwal/pengganti/konfirmasi", "tinjauan"),
-            "reauth": AKUN_ADMIN[1],
-        },
-    )
-    assert k_konf == 303
-    assert guru_pengganti.peta().get(pid) == guru_b
+    assert 'action="/admin/jadwal/pengganti/konfirmasi"' not in isi_adm2
 
     # K5: Guru B mendapat akses terbatas di halaman pertemuan, bukan profil penuh murid
     k_p, isi_p, _ = server.minta(f"/guru/pertemuan/{pid}", auth=AKUN_B)

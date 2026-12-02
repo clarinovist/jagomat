@@ -86,7 +86,8 @@ def tangani_post(penangan, jalur: str) -> bool:
 
 
 def _v2_hidup() -> bool:
-    return guru_murid_http.aktif() and guru_murid_http._v2_aktif()
+    import guru_panel_http
+    return guru_murid_http.aktif() and guru_panel_http.aktif()
 
 
 def _baca_isian(penangan):

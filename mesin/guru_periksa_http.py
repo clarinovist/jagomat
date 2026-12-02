@@ -35,6 +35,7 @@ from support_pages import halaman_pesan
 
 _log = logging.getLogger(__name__)
 RUTE = "/guru/periksa"
+RUTE_TUGAS_PENILAIAN = "/guru/tugas-penilaian"
 PREFIX = RUTE + "/"
 DOMAIN_TOKEN_PERIKSA = b"guru-periksa-form-v1:"
 POLA_SESI = re.compile(r"[1-9][0-9]{0,17}")  # 1 sampai 18 digit tanpa nol di depan
@@ -181,7 +182,7 @@ def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
         "antrean": _antrean_samping(principal) if menu else [],
     }
     import guru_panel_http
-    if guru_panel_http.v2_aktif():
+    if guru_panel_http.aktif():
         import guru_v2_periksa
         tampilan["soal_lengkap"] = baca.soal_tinjauan(sesi_id)
         gerbang = guru_panel_http._gerbang(principal)
@@ -189,7 +190,7 @@ def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_periksa.periksa(
             tampilan,
-            menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
             nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
         return
     penangan._kirim_privat(halaman.halaman_detail(jadwal_http._ident(principal), tampilan,
@@ -263,6 +264,15 @@ def _proses_post(penangan, principal, sesi_id: int, kini: str) -> None:
 
 # --- dispatcher ----------------------------------------------------------------------------------
 
+def _antrean_atau_alih(penangan, principal, kini: str) -> None:
+    """Panel Guru hidup: daftar periksa pindah ke Tugas & Penilaian; sakelar mati = daftar lama."""
+    import guru_panel_http
+    if guru_panel_http.aktif():
+        lembaga_http._alihkan(penangan, RUTE_TUGAS_PENILAIAN)
+        return
+    _kirim_antrean(penangan, principal, kini)
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     """GET `/guru/periksa` dan `/guru/periksa/<sesi>`. False untuk jalur di luar awalan."""
     if not _jalur_periksa(jalur):
@@ -273,7 +283,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         return True
     kini = jadwal_http._kini()
     if jalur == RUTE:
-        _kirim_antrean(penangan, principal, kini)
+        _antrean_atau_alih(penangan, principal, kini)
         return True
     cocok = _POLA_LAMPIRAN.fullmatch(jalur)
     if cocok:

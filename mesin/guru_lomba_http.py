@@ -58,7 +58,7 @@ class _Tolak(Exception):
 
 
 def _hidup() -> bool:
-    return guru_panel_http.v2_aktif() and contest_gate.aktif()
+    return guru_panel_http.aktif() and contest_gate.aktif()
 
 
 def _sekarang() -> int:
@@ -86,7 +86,7 @@ def _menu(principal) -> list:
     gerbang = guru_panel_http._gerbang(principal)
     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
     catatan, periksa = guru_panel_http._lencana(principal, gerbang)
-    return guru_panel_http.item_menu(gerbang, catatan=catatan, periksa=periksa, v2=True)
+    return guru_panel_http.item_menu(gerbang, catatan=catatan, periksa=periksa)
 
 
 def _parameter(jalur_penuh: str) -> Dict[str, str]:

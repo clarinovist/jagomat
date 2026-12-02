@@ -106,7 +106,7 @@ def _token_halaman(s) -> str:
 @pytest.fixture()
 def s(tmp_path, monkeypatch):
     monkeypatch.setenv("OSN_LOMBA", "1")
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     monkeypatch.setattr(lomba_http, "_sekarang", lambda: EPOCH_UJI)
     server = ServerUji(tmp_path, monkeypatch)
     auth.tambah_akun("guru-lain", SANDI_LAIN, "guru", path=auth.BERKAS_SANDI)
@@ -158,7 +158,7 @@ def test_get_lomba_404_identik_tanpa_anak_ditugaskan(s):
 def test_get_lomba_404_identik_saat_sakelar_v2_mati(s, monkeypatch):
     _aktifkan(s, s.a1)
     acuan = _tidak_ada(s)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
 
     kode, _, isi = raw(s, "/guru/lomba")
 

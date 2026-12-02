@@ -36,7 +36,6 @@ def jadwal(server, jam):  # noqa: F811
 @pytest.fixture()
 def v2_hidup(monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
 
 
 def test_sakelar_v2_mati_kalender_404_identik(server, jadwal):

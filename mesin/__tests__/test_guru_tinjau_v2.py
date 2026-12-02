@@ -48,9 +48,8 @@ PESAN_CABUT = "Tautan sesi dicabut — sesi #%d tidak bisa lagi dibuka dari link
 
 
 def _ganti_sakelar(monkeypatch, v2: bool) -> None:
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: v2)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: v2)
 
 
 @pytest.fixture()

@@ -24,7 +24,6 @@ WA_BAKU = "6281234567890"
 @pytest.fixture()
 def v2_hidup(monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
 
 
 def _wa_tersimpan(server, akun):
@@ -65,7 +64,7 @@ def test_akun_v2_semua_skrip_inline_diizinkan_csp(server, keluarga, v2_hidup):
 def test_akun_v2_mati_dan_admin_tetap_halaman_lama(server, keluarga, v2_hidup, monkeypatch):
     _, admin, _ = minta_mentah(server, "/akun", AKUN_ADMIN)
     assert "Nomor WhatsApp" not in admin
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     _, lama, _ = minta_mentah(server, "/akun", AKUN_A)
     assert "Nomor WhatsApp" not in lama and "Daftar anak" not in lama
 

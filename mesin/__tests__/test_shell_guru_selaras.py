@@ -34,7 +34,7 @@ def halaman(tmp_path_factory):
             anak = database.tambah_siswa(kon, NAMA_ANAK, "P5", pemilik="guru")
             sesi = database.buat_sesi(kon, anak, seed=42, level="P5", jumlah_soal=2)
         rute = {"guru": "/guru", "sesi": f"/sesi/{sesi}",
-                "laporan-ortu": f"/anak/{anak}/laporan-ortu", "lomba": f"/anak/{anak}/lomba"}
+                "lomba": f"/anak/{anak}/lomba"}
         rute.update({f"anak-{s}": f"/anak/{anak}?section={s}"
                      for s in ("rencana", "latihan", "riwayat", "perkembangan")})
         rute.update({f"akun-{s}": f"/akun?section={s}" for s in ("akun", "siswa", "langganan")})

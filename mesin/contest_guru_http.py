@@ -3,7 +3,7 @@
 Kontrak dengan `web.py`: `tangani_get(penangan, jalur, jalur_penuh)` dipanggil setelah `_lolos_sandi` dan sebelum
 penangkap `/anak/...`; True bila jalur milik modul ini dan sudah dijawab, False bila bukan atau gerbang mati
 (sehingga jawabannya identik dengan jalur `/anak/...` lain yang tidak dikenal). `tangani_post(penangan, jalur)`
-dipasang setelah `_lolos_sandi` dan `_asal_sama_post`, di samping `parent_report_http.tangani_guru_post`.
+dipasang setelah `_lolos_sandi` dan `_asal_sama_post`.
 
 Rute: ``/anak/<siswa_id>/lomba`` (kartu Mode Lomba + progress), ``/anak/<siswa_id>/lomba/<sesi_id>`` (detail sesi
 selesai), dan POST ``/anak/<siswa_id>/lomba/pengaturan`` (aktifkan/matikan Mode Lomba, target harian, hitung mundur,
@@ -12,7 +12,7 @@ waktu Latihan/Simulasi dalam menit 5-180; kosong = bawaan; tanggal_lomba YYYY-MM
 303 ke `?galat=durasi|tanggal|nama` tanpa tulis).
 Id hanya angka ASCII 1-12 digit. Anak tidak ada, bukan milik pemanggil (`_bisa_lihat_siswa`), sesi bukan
 milik anak itu, sesi masih berjalan, id tidak sah, dan sakelar induk mati semuanya dijawab 404 yang sama dengan
-`parent_report_http` (tubuh dan header identik); POST dengan 404 tidak menulis apa pun. Isian POST dibaca SETELAH
+rute `/anak/...` tak dikenal (tubuh dan header identik); POST dengan 404 tidak menulis apa pun. Isian POST dibaca SETELAH
 kepemilikan terbukti, jadi bukan pemilik tidak bisa membedakan 404 dari 400. Satu-satunya tulisan DB di GET adalah
 penutupan malas sesi yang batas waktunya sudah lewat (lewat `contest_results`).
 """

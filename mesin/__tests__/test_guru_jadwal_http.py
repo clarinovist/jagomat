@@ -720,7 +720,6 @@ def test_detail_kelompok_v2_form_laporan_sama_dengan_halaman_pertemuan(server, j
     import guru_panel_http
     import jadwal_store as js
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     jam.nilai = "2026-11-23T03:00:00"
     with js.buka(admin_store.BAWAAN) as kon:
         pid = kon.execute("SELECT id FROM jadwal_pertemuan WHERE kelompok_id=? ORDER BY ke LIMIT 1",

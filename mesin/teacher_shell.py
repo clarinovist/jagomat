@@ -79,6 +79,12 @@ def _item_menu(href: str, label: str, aktif: str) -> str:
     return f'<a href="{href}"{atribut}>{label}</a>'
 
 
+def _tujuan_jadwal_guru() -> str:
+    """Panel Guru hidup: "Jadwal saya" menuju Jadwal Mengajar (v2); sakelar mati = jadwal lama."""
+    import guru_panel_http
+    return "/guru/jadwal-mengajar" if guru_panel_http.aktif() else "/guru/jadwal"
+
+
 def _topbar_stitch(
     pengguna: str, peran: str, *, bantuan: str = "", keluar: bool = True, aktif: str = "",
 ) -> str:
@@ -98,7 +104,7 @@ def _topbar_stitch(
         brand_href = "/guru"
         item = (
             _item_menu("/guru", "Ruang guru", aktif)
-            + _item_menu("/guru/jadwal", "Jadwal saya", aktif)
+            + _item_menu(_tujuan_jadwal_guru(), "Jadwal saya", aktif)
             + _item_menu("/guru/kelas", "Kelas saya", aktif)
             + _item_menu("/akun", "Akun &amp; Siswa", aktif)
         )

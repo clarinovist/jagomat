@@ -713,15 +713,6 @@ def halaman_sesi_stitch(
                 f'{review_pages.ikon_status("selesai")}'
                 '<div><b>Hasil sudah dikonfirmasi</b>'
                 '<p>Hasil ini sudah final dan tercatat dalam perjalanan belajar anak.</p>'
-                + (
-                    # Rantai satu alur sesi: langsung ke halaman laporan orang tua
-                    # (keputusan pemilik 6 Nov, K3); kartu di tab Perkembangan menuju
-                    # halaman yang sama, jadi tetap satu tujuan.
-                    f'<p><a href="/anak/{int(info["siswa_id"])}/laporan-ortu">'
-                    'Siapkan laporan untuk orang tua</a>. Laporan berlaku per periode; '
-                    'tidak wajib dikirim setiap sesi.</p>'
-                    if peran == 'guru' else ''
-                )
                 + '</div></div>'
                 if sudah_dikonfirmasi
                 else (

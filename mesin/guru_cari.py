@@ -1,7 +1,7 @@
 """Cari murid milik guru untuk Panel Guru v2: `GET /guru/cari?q=...` (HTML atau `format=json`).
 
 Kepemilikan HANYA dari sesi (`principal.id_akun` peran guru) lewat `guru_murid_baca.murid_saya` (Private + Mini;
-guru pengganti karena izin tidak mendapat akses murid). Sakelar `panel_guru_v2_aktif` mati atau bukan guru = 404
+guru pengganti karena izin tidak mendapat akses murid). Panel Guru mati atau bukan guru = 404
 byte-identik dengan rute tak dikenal (`lembaga_http._tidak_ada`). Jawaban kosong identik untuk "tidak ada" dan
 "milik guru lain". Tanpa kontak, tanpa `siswa_id`.
 """
@@ -92,7 +92,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     if jalur != RUTE:
         return False
     principal = jadwal_http._principal_guru(penangan)
-    if principal is None or not panel_http.v2_aktif():
+    if principal is None or not panel_http.aktif():
         lembaga_http._tidak_ada(penangan)
         return True
     parsed = urllib.parse.urlparse(penangan.path)

@@ -136,7 +136,8 @@ def tangani_profil_get(
 ) -> bool:
     """Tangani workspace dan laporan anak setelah palang guru utama lolos."""
     if not (
-        (jalur.startswith("/anak/") and jalur.count("/") >= 2)
+        # P8c: hanya /anak/<id> persis; subrute tak dikenal jatuh ke 404 umum web (dulu merender profil).
+        (jalur.startswith("/anak/") and jalur.count("/") == 2)
         or jalur.startswith("/laporan/")
     ):
         return False
@@ -167,6 +168,12 @@ def tangani_profil_get(
                     penangan._kirim(
                         halaman_galat("404", "<h1>Halaman tidak ada</h1>"), 404
                     )
+                    return True
+                import guru_anak_alih  # P8d: guru dengan v2 hidup → profil v2 (guard di atas tetap berlaku)
+                alih = guru_anak_alih.tujuan(penangan._principal(), jalur, jalur_penuh)
+                if alih is not None:
+                    import lembaga_http
+                    lembaga_http._alihkan(penangan, alih)
                     return True
                 ident = penangan._identitas()
                 # Query tetap divalidasi (galat sintaks = 404); tidak ada lagi pemicu ?bantuan=.

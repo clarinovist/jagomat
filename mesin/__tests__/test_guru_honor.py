@@ -49,7 +49,6 @@ def jadwal(server, jam):  # noqa: F811
 @pytest.fixture()
 def honor_hidup(monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
     monkeypatch.setattr(hd, "aktif", lambda: True)
 

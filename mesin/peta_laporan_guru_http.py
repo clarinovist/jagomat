@@ -1,6 +1,6 @@
 """Rute Guru laporan Peta Kemampuan untuk orang tua (D1-2): `/anak/<id>/peta` (GET) dan POST buat/catatan/terbitkan/hapus.
 
-Pola `parent_report_http` (sisi Guru): dipasang SESUDAH palang login dan cek asal POST, SEBELUM penangkap `/anak/`.
+Pola rute guru (sisi Guru): dipasang SESUDAH palang login dan cek asal POST, SEBELUM penangkap `/anak/`.
 - Kepemilikan: anak bukan milik Guru, anak tak ada, ATAU anak tanpa order Peta = satu halaman 404 identik, tanpa efek.
   Order dicari lewat `siswa_id` di ledger admin HANYA sesudah kepemilikan terbukti; kunci cek/akun dibaca server dari
   ledger, bukan dari URL atau form.
@@ -27,7 +27,6 @@ from datetime import datetime, timedelta
 import admin_store
 import cek_ringkasan_admin
 import database
-import parent_report_http as dasar
 import pesanan
 import pesanan_admin_order as po
 import pesanan_alur as alur
@@ -66,7 +65,7 @@ PESAN_CATATAN_KOSONG = "Isi catatan untuk orang tua dan simpan dulu sebelum mene
 PESAN_FORM = "Isian tidak sah atau terlalu besar."
 PESAN_KONFIRMASI = "Centang kotak konfirmasi dulu. Tidak ada yang diubah."
 # Batas tubuh form: catatan 2000 karakter terburuk 12 byte terkirim per karakter (UTF-8 4 byte, tiap byte `%XX`),
-# ditambah nama field dan sedikit sisa; batas umum `dasar.BATAS_FORM` (20.000) menolak 2000 emoji.
+# ditambah nama field dan sedikit sisa; batas umum 20.000 byte menolak 2000 emoji.
 BATAS_FORM_CATATAN = toko.BATAS_CATATAN * 12 + 1024
 _MAKS_FIELD_FORM = 16
 _log = logging.getLogger(__name__)
@@ -81,6 +80,19 @@ def _buka_admin(tulis: bool = False):
     """Satu-satunya pintu ke ledger admin. `admin_store.BAWAAN` dibaca saat dipanggil (bukan salinan impor)."""
     with pesanan.buka(admin_store.BAWAAN, tulis_data=tulis) as kon:
         yield kon
+
+
+def _tidak_ada(penangan) -> None:
+    from support_pages import halaman_pesan
+
+    penangan._kirim(halaman_pesan("404", "<h1>Halaman tidak ada</h1>"), 404)
+
+
+def _alihkan(penangan, tujuan: str) -> None:
+    penangan.send_response(303)
+    penangan.send_header("Location", tujuan)
+    penangan.send_header("Content-Length", "0")
+    penangan.end_headers()
 
 
 def _baca_form(penangan):
@@ -237,7 +249,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     with database.buka() as kon:
         konteks = None if aksi else _konteks(penangan, kon, anak_id)
         if konteks is None:
-            dasar._tidak_ada(penangan)
+            _tidak_ada(penangan)
             return True
         siswa, ident = konteks
         kini = _kini()
@@ -246,7 +258,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         except OrderTakTerbaca:
             return _kirim_belum_bisa(penangan, siswa, ident)
         if order is None:
-            dasar._tidak_ada(penangan)
+            _tidak_ada(penangan)
             return True
         if purna_ringkas is None:
             return _kirim_info(penangan, siswa, ident, order["status"])
@@ -261,7 +273,7 @@ def tangani_post(penangan, jalur: str) -> bool:
     with database.buka() as kon:
         konteks = None if aksi is None else _konteks(penangan, kon, anak_id)
         if konteks is None:
-            dasar._tidak_ada(penangan)
+            _tidak_ada(penangan)
             return True
         siswa, ident = konteks
         if not ident or ident[1] != "guru":
@@ -275,7 +287,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         except OrderTakTerbaca:
             return _kirim_belum_bisa(penangan, siswa, ident)
         if order is None:
-            dasar._tidak_ada(penangan)
+            _tidak_ada(penangan)
             return True
         if purna_ringkas is None:
             return _kirim_info(penangan, siswa, ident, order["status"], 409)
@@ -302,7 +314,7 @@ def _jalankan(penangan, kon, siswa, ident, order, purna_ringkas, kini, aksi) -> 
 
 
 def _alihkan_peta(penangan, siswa) -> bool:
-    dasar._alihkan(penangan, hal.RUTE_DASAR % int(siswa["id"]))
+    _alihkan(penangan, hal.RUTE_DASAR % int(siswa["id"]))
     return True
 
 

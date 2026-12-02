@@ -104,6 +104,7 @@ def test_tolak_nomor_tidak_sah_dan_non_admin_404_identik(guru_siap):
 
 
 def test_panel_guru_hanya_menampilkan_wa_sendiri(guru_siap, monkeypatch):
+    # Sejak P8c (v1 pensiun) nomor WA guru tampil di Akun Panel Guru v2 (/akun), bukan di beranda /guru.
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     with guru_siap.buka() as kon:
         kon.execute("BEGIN IMMEDIATE")
@@ -113,7 +114,7 @@ def test_panel_guru_hanya_menampilkan_wa_sendiri(guru_siap, monkeypatch):
         kon.commit()
 
     cookie_baru = _login(guru_siap, GURU_BARU, "sandi-guru-kontak-1")
-    kode, isi, _ = _minta(guru_siap, "/guru", cookie=cookie_baru)
+    kode, isi, _ = _minta(guru_siap, "/akun", cookie=cookie_baru)
     assert kode == 200
     assert "628111222333" in isi
     assert "628999888777" not in isi

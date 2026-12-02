@@ -1,6 +1,5 @@
-"""Satu alur per sesi (blok D, 5 Nov 2026): tinjauan terkonfirmasi menautkan tab
-Perkembangan (satu-satunya pintu masuk laporan orang tua), dan lembar persiapan menyebut
-langkah sesudah sesi. Tidak menyentuh laporan orang tua atau bukti belajar."""
+"""Satu alur per sesi (blok D, 5 Nov 2026): lembar persiapan menyebut langkah sesudah sesi,
+dan hasil terkonfirmasi tidak lagi menautkan laporan orang tua (rute lama dihapus). Tidak menyentuh laporan orang tua atau bukti belajar."""
 from __future__ import annotations
 
 import sys
@@ -34,9 +33,9 @@ def db(tmp_path, monkeypatch):
     return p
 
 
-def test_hasil_dikonfirmasi_menautkan_laporan_ortu_hanya_untuk_guru(db):
+def test_hasil_dikonfirmasi_tidak_lagi_menautkan_laporan_ortu(db):
     with database.buka(db) as kon:
-        anak, sesi = _sesi_terkonfirmasi(kon)
+        _, sesi = _sesi_terkonfirmasi(kon)
         html_guru = teacher_session_pages.halaman_sesi_stitch(kon, sesi).decode()
         html_admin = teacher_session_pages.halaman_sesi_stitch(kon, sesi, peran="admin").decode()
         anak2 = database.tambah_siswa(kon, "Anak Belum", pemilik="guru")
@@ -45,12 +44,10 @@ def test_hasil_dikonfirmasi_menautkan_laporan_ortu_hanya_untuk_guru(db):
         database.simpan_jawaban(kon, b["sesi_soal_id"], "1", "cara")
         database.tandai_selesai(kon, sesi2)
         html_belum = teacher_session_pages.halaman_sesi_stitch(kon, sesi2).decode()
-    # Keputusan pemilik 6 Nov (K3): tautan langsung ke halaman laporan, satu tautan saja.
-    assert f'href="/anak/{anak}/laporan-ortu"' in html_guru and "Siapkan laporan untuk orang tua" in html_guru
-    assert html_guru.count("/laporan-ortu") == 1
+    # Rute laporan orang tua lama dihapus: tautan "Siapkan laporan" hilang di semua peran.
+    assert "/laporan-ortu" not in html_guru and "Siapkan laporan untuk orang tua" not in html_guru
+    assert "/laporan-ortu" not in html_admin and "/laporan-ortu" not in html_belum
     assert "Snapshot" not in html_guru
-    assert "Siapkan laporan untuk orang tua" not in html_admin
-    assert "Siapkan laporan untuk orang tua" not in html_belum
 
 
 def test_lembar_persiapan_menyebut_langkah_setelah_sesi(db):
@@ -230,13 +227,3 @@ def test_ringkasan_wajib_sama_dengan_yang_ditolak_server(db):
         assert kon.execute("SELECT dikonfirmasi_guru FROM sesi WHERE id=?", (sesi,)).fetchone()[0]
         html = teacher_session_pages.halaman_sesi_stitch(kon, sesi).decode()
         assert "Sudah dikonfirmasi" in html and "Siap dikonfirmasi" not in html
-
-
-def test_tautan_laporan_sesudah_konfirmasi_langsung_ke_halaman_laporan(db):
-    with database.buka(db) as kon:
-        anak, sesi = _sesi_terkonfirmasi(kon, nama="Anak Lapor")
-        html = teacher_session_pages.halaman_sesi_stitch(kon, sesi).decode()
-        html_admin = teacher_session_pages.halaman_sesi_stitch(kon, sesi, peran="admin").decode()
-    assert f'href="/anak/{anak}/laporan-ortu"' in html
-    assert html.count("Siapkan laporan untuk orang tua") == 1
-    assert "/laporan-ortu" not in html_admin

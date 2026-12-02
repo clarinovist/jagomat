@@ -214,9 +214,13 @@ def test_http_tanpa_login_dan_murid_tidak_bisa_membuka(server):
     )
 
 
-def test_jalur_lain_di_bawah_anak_tetap_merender_profil(server):
+def test_subrute_tak_dikenal_di_bawah_anak_404_identik_jalur_tak_dikenal(server):
+    """P8c: dulu /anak/<id>/<asing> merender profil; kini sama dengan jalur tak dikenal (status dan isi)."""
     s, anak, _ = server
-    kode, isi, _ = s.minta(f"/anak/{anak}/apa", auth=("guru", SANDI_GURU))
-    assert kode == 200
-    assert "Yang perlu dilakukan sekarang" in isi
-    assert "Untuk guru — jangan diberikan ke anak" not in isi
+    acuan = s.minta("/tidak-dikenal-xyz", auth=("guru", SANDI_GURU))
+    for jalur in (f"/anak/{anak}/apa", f"/anak/{anak}/laporan-ortu", f"/anak/{anak}/a/b"):
+        kode, isi, _ = s.minta(jalur, auth=("guru", SANDI_GURU))
+        assert (kode, isi) == acuan[:2], jalur
+        assert kode == 404 and "Yang perlu dilakukan sekarang" not in isi
+    kode, isi, _ = s.minta(f"/anak/{anak}", auth=("guru", SANDI_GURU))
+    assert kode == 200 and "Yang perlu dilakukan sekarang" in isi

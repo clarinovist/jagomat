@@ -103,7 +103,7 @@ def _token(principal, penangan, order_id: str) -> str:
 def _tujuan_kembali() -> tuple:
     """(href, label) kembali: beranda Panel Guru v2 bila hidup (P8a), selain itu "Setelah sesi" v1 seperti semula."""
     import guru_panel_http
-    if guru_panel_http.v2_aktif():
+    if guru_panel_http.aktif():
         return "/guru", "Kembali ke beranda"
     return "/guru/jadwal", "Kembali ke jadwal"
 
@@ -120,7 +120,7 @@ def _halaman_v2(principal, penangan, murid: dict, nama: str, lama: Optional[dict
     gerbang = panel_http._gerbang(principal)
     gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
     cat, periksa = panel_http._lencana(principal, gerbang)
-    return ui.halaman(data, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+    return ui.halaman(data, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
                       nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or "")
 
 
@@ -128,7 +128,7 @@ def _halaman(principal, penangan, murid: dict) -> bytes:
     lama = cap.terbaru(murid["order_id"])
     nama = murid_baca.nama_dan_kode([murid["siswa_id"]]).get(int(murid["siswa_id"]), {}).get("nama", "Anak")
     import guru_panel_http
-    if guru_panel_http.v2_aktif():
+    if guru_panel_http.aktif():
         return _halaman_v2(principal, penangan, murid, nama, lama)
     isi = ('<main class="jt-st"><h1>Catatan akhir paket: %s</h1><p>Tulis satu catatan ringkas untuk orang tua: kemajuan, '
            'kebiasaan belajar, dan saran berikutnya. Tanpa nomor telepon atau data pribadi. Maks. %d karakter.</p>'

@@ -10,7 +10,6 @@ import pytest
 
 import database
 import family_deletion as hapus
-import parent_report_http
 import parent_report_store as toko
 from test_family_deletion import _jalankan, _perintah, penyimpanan  # noqa: F401  (fixture bersama)
 
@@ -33,24 +32,6 @@ def _terbit(kon, siswa_id) -> str:
 def _jumlah(kon, tabel, siswa_ids):
     q = ",".join("?" * len(siswa_ids))
     return kon.execute("SELECT COUNT(*) FROM %s WHERE siswa_id IN (%s)" % (tabel, q), tuple(siswa_ids)).fetchone()[0]
-
-
-class _Penangan:
-    """Pengganti penangan HTTP: merekam jawaban rute baca tautan."""
-
-    def __init__(self):
-        self.jawaban = None
-
-    def _kirim_tautan(self, isi, kode, csp=None):
-        self.jawaban = (bytes(isi), kode, csp)
-
-
-def _buka_route(monkeypatch, jalur, token):
-    asli = database.buka
-    monkeypatch.setattr(database, "buka", lambda *a, **k: asli(jalur))
-    penangan = _Penangan()
-    assert parent_report_http.tangani_get(penangan, "/laporan-ortu/" + token) is True
-    return penangan.jawaban
 
 
 def test_bundle_hasil_menghapus_laporan_dan_tautan_anak_target_saja(penyimpanan):
@@ -90,23 +71,24 @@ def test_bundle_hasil_tanpa_tabel_laporan_ortu_tetap_berhasil(penyimpanan):
     assert _jalankan(penyimpanan, _perintah(inv)).status == "succeeded"
 
 
-def test_tautan_lama_setelah_penghapusan_dijawab_sama_dengan_token_tak_dikenal(penyimpanan, monkeypatch):
+def _token_terbaca(jalur, token):
+    """Laporan yang ditunjuk token pada basis `jalur`, atau None bila tidak (lagi) terbaca."""
+    with database.buka(jalur) as kon:
+        return toko.ambil_dengan_token(kon, token, SEKARANG)
+
+
+def test_tautan_lama_setelah_penghapusan_tidak_lagi_membaca_laporan(penyimpanan):
     paths, _bundle, hasil, target_sid, _lain, *_ = penyimpanan
     with database.buka(paths["belajar"]) as kon:
         token = _terbit(kon, target_sid)
     inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
                         paths["ai"], paths["pendamping"], target_id="akun_" + "b" * 32)
-    # Kontrol positif: sebelum dihapus, tautan membuka laporan (200).
-    sebelum = _buka_route(monkeypatch, paths["belajar"], token)
-    assert sebelum[1] == 200
+    # Kontrol positif: sebelum dihapus, token masih membaca laporan.
+    assert _token_terbaca(paths["belajar"], token) is not None
 
     _jalankan(penyimpanan, _perintah(inv))
 
-    bundle = hasil / "bundle" / "latihan.db"
-    sesudah = _buka_route(monkeypatch, bundle, token)
-    asing = _buka_route(monkeypatch, bundle, "x" * 43)
-    assert sesudah == asing and sesudah[1] == 404
-    assert b"Catatan sintetis" not in sesudah[0]
+    assert _token_terbaca(hasil / "bundle" / "latihan.db", token) is None
 
 
 @pytest.fixture()

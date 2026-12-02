@@ -84,6 +84,23 @@ def test_baris_sakelar_ganti_paket_lama_diabaikan_dan_tidak_merusak_pembacaan(db
     assert atur["menit_buka_kelas"] == 10 and atur["guru_tugas_aktif"] is True
 
 
+def test_baris_sakelar_panel_v2_lama_diabaikan_dan_simpan_kunci_lain_tetap_jalan(db):
+    """Sakelar `panel_guru_v2_aktif` dihapus (P8c, 3 Des 2026); baris lamanya di tabel append-only tidak boleh
+    merusak semua() maupun simpan() untuk kunci lain."""
+    assert "panel_guru_v2_aktif" not in pl.DEFINISI
+    with database.buka(db) as kon:
+        kon.execute(pl.DDL)
+        kon.execute("INSERT INTO pengaturan_les (kunci, nilai, dibuat, oleh) VALUES "
+                    "('panel_guru_v2_aktif', '1', ?, 'x')", (KINI,))
+    atur = pl.semua()
+    assert "panel_guru_v2_aktif" not in atur
+    assert atur["menit_buka_kelas"] == 10
+    with database.buka(db) as kon:
+        assert pl.simpan(kon, {"menit_buka_kelas": "15"}, "akun_admin", KINI) == 1
+    assert pl.semua()["menit_buka_kelas"] == 15
+    assert pl.nilai("menit_buka_kelas") == 15 and pl.nilai("panel_guru_aktif") is False
+
+
 def test_pengaturan_dipakai_fitur(db):
     with database.buka(db) as kon:
         pl.simpan(kon, _isian(guru_tugas_aktif="0", wa_antrean_aktif="0", bintang_tiga_persen="90",
