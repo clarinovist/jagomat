@@ -16,7 +16,7 @@ import pytest
 import admin_backup
 import harga
 import schema_harga
-from test_admin_backup import _buat_ai_v2, _buat_bundle
+from test_admin_backup import _buat_ai_v2, _buat_bundle, _pendamping_pra_drop
 from test_operational_backup import sumber  # noqa: F401  (fixture bersama)
 from test_release_image import ekstrak_tar_aman
 
@@ -112,9 +112,15 @@ def test_backup_operasional_menerima_db_admin_ber_harga(sumber, tmp_path):  # no
 
 @pytest.mark.parametrize("revisi", PIN_LAMA)
 def test_validator_backup_lama_tidak_menolak_bundle_ber_harga(tmp_path, revisi):
-    """Rollback/tool host lama: `admin_backup` tanpa kesadaran harga tetap meloloskan bundle berisi `harga_*`."""
+    """Rollback/tool host lama: `admin_backup` tanpa kesadaran harga tetap meloloskan bundle berisi `harga_*`.
+
+    Bundle diuji dalam bentuk pra-DROP tahap C (pendamping.db v4). Validator lama menolak bundle
+    pasca-DROP dengan 'schema SQLite tidak lengkap'; itu diharapkan. Rollback memakai bundle pra-DROP
+    bersama image lama.
+    """
     bundle = _bundle(tmp_path / "bundle-baru", harga_terpasang=True)
     _isi_harga(bundle / "admin-control.db")
+    _pendamping_pra_drop(bundle)
     (bundle / "manifest.json").unlink()
     admin_backup.buat_manifest(bundle, bundle_id="backup-sintetis-harga-lama", cutoff=404)
     arsip = tmp_path / "lama.tar"

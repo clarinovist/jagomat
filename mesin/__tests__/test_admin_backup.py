@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -72,6 +73,15 @@ def _normalisasi_bundle(bundle):
             kon.execute("PRAGMA journal_mode=DELETE")
         for akhiran in ("-wal", "-shm"):
             path.with_name(path.name + akhiran).unlink(missing_ok=True)
+
+
+def _pendamping_pra_drop(bundle):
+    """Ganti pendamping.db bundle dengan skema v4 sebelum DROP tahap C (bentuk yang dibaca validator lama)."""
+    berkas = bundle / "pendamping.db"
+    berkas.unlink()
+    with contextlib.closing(sqlite3.connect(berkas)) as kon:
+        assistant_schema._bangun_skema_sebelum_drop(kon)
+    berkas.chmod(0o600)
 
 
 def _buat_bundle(tmp_path, *, ai_v2=False):
