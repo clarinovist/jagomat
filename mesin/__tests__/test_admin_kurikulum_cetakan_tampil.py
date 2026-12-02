@@ -61,17 +61,27 @@ def admin(tertutup):
     return login_admin(tertutup)
 
 
-def _baris(isi: str, kelas: int, bab: int) -> list:
+class Baris:
+    """Satu baris tabel Kurikulum (empat kolom sejak F11/P9-5: Bab, Jenis soal, Status, Aksi)."""
+
+    def __init__(self, sel: list):
+        self.bab, self.jenis_sel, self.status, self.aksi = sel
+        self.soal = re.search(r"Soal Jagomat: (.*?)</span>", self.bab, re.S).group(1)  # pelatih kode + "Cetakan: <judul>"
+        self.dipakai = re.search(r"Dipakai: ([^<]*)", self.bab).group(1)
+        self.jenis = int(re.search(r"<strong data-angka>(\d+)</strong>", self.jenis_sel).group(1))
+
+
+def _baris(isi: str, kelas: int, bab: int) -> Baris:
     kartu = isi[isi.index('id="kelas-%d"' % kelas):]
     kartu = kartu[:kartu.index("</section>")]
     for baris in kartu.split("<tr>")[1:]:
         sel = POLA_SEL.findall(baris)
-        if sel and sel[0] == str(bab):
-            return sel
+        if len(sel) == 4 and re.match(r"<strong>%d\. " % bab, sel[0]):
+            return Baris(sel)
     raise AssertionError((kelas, bab))
 
 
-def _tabel(server, cookie, kelas, bab) -> list:
+def _tabel(server, cookie, kelas, bab) -> Baris:
     kode, isi, _t = minta_admin(server, "%s?kelas=%d" % (RUTE_TABEL, kelas), cookie)
     assert kode == 200
     return _baris(isi, kelas, bab)
@@ -100,27 +110,26 @@ def test_tabel_tanpa_cetakan_tidak_berubah_dan_semua_bab_punya_tautan_kelola(ter
     kelas_bab = kk.KELAS[BAB_BELUM[0] - 1].bab
     assert len(re.findall(r'href="%s\?kelas=\d&amp;bab=\d"' % ui.RUTE, isi)) == len(kelas_bab)
     sel = _baris(isi, *BAB_BELUM)
-    assert "Belum ada soal" in sel[4] and "Jenis: 0" in sel[3] and "Pratinjau soal" not in sel[5]
-    assert 'href="%s?kelas=2&amp;bab=3"' % ui.RUTE in sel[5]
+    assert "Belum ada soal" in sel.status and sel.jenis == 0 and "Pratinjau soal" not in sel.aksi
+    assert 'href="%s?kelas=2&amp;bab=3"' % ui.RUTE in sel.aksi
 
 
 def test_cetakan_aktif_menjadikan_bab_belum_menjadi_sebagian_dengan_jenis_variasi_dan_tautan(tertutup, admin):
     _aktif()
     sel = _tabel(tertutup, admin, *BAB_BELUM)
-    assert "Perlu disempurnakan" in sel[4] and "Belum ada soal" not in sel[4]
-    assert "Cetakan: %s" % JUDUL_PENANDA in sel[2]
-    assert "Jenis: 1" in sel[3] and "Variasi: banyak" in sel[3] and "Dipakai: 0" in sel[3]
-    assert "Pratinjau soal" in sel[5] and "Cetakan" in sel[5]
+    assert "Perlu disempurnakan" in sel.status and "Belum ada soal" not in sel.status
+    assert "Cetakan: %s" % JUDUL_PENANDA in sel.soal
+    assert sel.jenis == 1 and "Variasi: banyak" in sel.jenis_sel and sel.dipakai == "0"
+    assert "Pratinjau soal" in sel.aksi and "Cetakan" in sel.aksi
 
 
 def test_bab_yang_sudah_ada_soal_kode_tetap_ada_dan_jenis_bertambah(tertutup, admin):
     sebelum = _tabel(tertutup, admin, *BAB_ADA)
-    jenis_awal = int(re.search(r"Jenis: (\d+)", sebelum[3]).group(1))
     _aktif(bab=BAB_ADA)
     sel = _tabel(tertutup, admin, *BAB_ADA)
-    assert "Sudah ada soal" in sel[4] and "Cetakan: %s" % JUDUL_PENANDA in sel[2]
-    assert int(re.search(r"Jenis: (\d+)", sel[3]).group(1)) == jenis_awal + 1 and "Variasi: banyak" in sel[3]
-    assert "Dipakai: " + re.search(r"Dipakai: ([^<]*)", sebelum[3]).group(1) in sel[3]  # kolom Dipakai tak berubah
+    assert "Sudah ada soal" in sel.status and "Cetakan: %s" % JUDUL_PENANDA in sel.soal
+    assert sel.jenis == sebelum.jenis + 1 and "Variasi: banyak" in sel.jenis_sel
+    assert sel.dipakai == sebelum.dipakai  # kolom Dipakai tak berubah
 
 
 def test_variasi_cetakan_tidak_menjalankan_uji_kelayakan_atau_sampel_saat_render(tertutup, admin, monkeypatch):
@@ -132,7 +141,7 @@ def test_variasi_cetakan_tidak_menjalankan_uji_kelayakan_atau_sampel_saat_render
     for nama in ("uji_kelayakan", "buat_soal", "contoh"):
         monkeypatch.setattr(pola, nama, gagal)
     sel = _tabel(tertutup, admin, *BAB_BELUM)
-    assert "Variasi: banyak" in sel[3]
+    assert "Variasi: banyak" in sel.jenis_sel
 
 
 def test_draf_dan_nonaktif_tidak_pernah_tampil_di_tabel_dan_buat_soal(tertutup, admin):
@@ -142,7 +151,7 @@ def test_draf_dan_nonaktif_tidak_pernah_tampil_di_tabel_dan_buat_soal(tertutup, 
     isi = _isi_tabel(tertutup, admin, BAB_BELUM[0])
     assert "Judul draf rahasia aaa" not in isi and "Judul nonaktif bbb" not in isi
     sel = _baris(isi, *BAB_BELUM)
-    assert "Belum ada soal" in sel[4] and "Jenis: 0" in sel[3]
+    assert "Belum ada soal" in sel.status and sel.jenis == 0
     kode, halaman, _t = _buat_soal(tertutup, admin)
     assert kode == 200 and "Judul draf rahasia aaa" not in halaman and "Judul nonaktif bbb" not in halaman
     assert "belum punya jenis soal" in halaman and 'class="kur-soal"' not in halaman.rsplit("</style>", 1)[-1]
@@ -150,12 +159,12 @@ def test_draf_dan_nonaktif_tidak_pernah_tampil_di_tabel_dan_buat_soal(tertutup, 
 
 def test_nonaktifkan_lewat_http_langsung_menghilang_dari_tabel_dan_buat_soal(tertutup, admin):
     item = _aktif()
-    assert JUDUL_PENANDA in _tabel(tertutup, admin, *BAB_BELUM)[2] and JUDUL_PENANDA in _buat_soal(tertutup, admin)[1]
+    assert JUDUL_PENANDA in _tabel(tertutup, admin, *BAB_BELUM).soal and JUDUL_PENANDA in _buat_soal(tertutup, admin)[1]
     assert kirim_pindah(tertutup, admin, ui.AKSI_NONAKTIFKAN, item.id, item.revisi)[0] == 303
-    assert JUDUL_PENANDA not in _tabel(tertutup, admin, *BAB_BELUM)[2]
+    assert JUDUL_PENANDA not in _tabel(tertutup, admin, *BAB_BELUM).soal
     assert JUDUL_PENANDA not in _buat_soal(tertutup, admin)[1]
     hidup = kirim_pindah(tertutup, admin, ui.AKSI_AKTIFKAN, item.id, item.revisi + 1)
-    assert hidup[0] == 303 and JUDUL_PENANDA in _tabel(tertutup, admin, *BAB_BELUM)[2]
+    assert hidup[0] == 303 and JUDUL_PENANDA in _tabel(tertutup, admin, *BAB_BELUM).soal
 
 
 def test_status_dan_variasi_hitung_unit_tanpa_http():
@@ -239,7 +248,7 @@ def test_db_cetakan_rusak_tabel_dan_buat_soal_tetap_200_dengan_soal_kode_saja(te
     kode, isi, _t = minta_admin(tertutup, "%s?kelas=%d" % (RUTE_TABEL, BAB_ADA[0]), admin)
     assert kode == 200 and "Cetakan:" not in isi.split('<section class="admin-kartu admin-kartu-tabel"', 1)[1]
     sel = _baris(isi, *BAB_ADA)
-    assert "Sudah ada soal" in sel[4]
+    assert "Sudah ada soal" in sel.status
     kode, isi, _t = _buat_soal(tertutup, admin, bab=BAB_ADA)
     assert kode == 200 and "Soal 1 ·" in isi and "Cetakan:" not in isi
     assert minta_admin(tertutup, "/admin/kurikulum/cp-detail", admin)[0] == 200
