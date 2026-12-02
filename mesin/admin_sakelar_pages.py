@@ -96,7 +96,7 @@ AREA = (
      ("guru_tugas_aktif", "cek_ulang_aktif", "laporan_lengkap_aktif", "honor_guru_aktif")),
     ("belajar", "Fitur belajar",
      ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL",
-      "OSN_MATERI_DASAR", "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA")),
+      "OSN_MATERI_DASAR", "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_unggah_aktif")),
     ("latihan-harian", "Latihan Harian",
      ("LATIHAN_HARIAN", "ulangi_soal_aktif", "xp_level_aktif")),
     ("panel-guru", "Panel Guru",

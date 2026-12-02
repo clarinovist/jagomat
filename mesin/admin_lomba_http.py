@@ -18,6 +18,8 @@ import time
 from typing import Mapping, Optional, Tuple
 
 import admin_http as h
+import admin_lomba_contoh_http as contoh
+import admin_lomba_contoh_pages as contoh_pages
 import admin_lomba_pages as halaman
 import admin_lomba_store as store
 import admin_security
@@ -84,23 +86,26 @@ def _kueri_kosong(penangan) -> None:
         raise _TidakAda() from None
 
 
-def _tab_query(penangan) -> str:
-    """Tab daftar: tanpa kueri = Event; `?tab=event|bank`; kunci/nilai lain = 404 identik."""
+def _query_daftar(penangan) -> Tuple[str, Optional[str]]:
+    """Tab daftar dan hasil unggah/hapus (hanya di tab Bank soal); kunci atau nilai lain = 404 identik."""
     try:
-        kueri = h._query(penangan, diizinkan=frozenset({halaman.KUNCI_TAB}))
+        kueri = h._query(penangan, diizinkan=frozenset({halaman.KUNCI_TAB, KUNCI_HASIL}))
     except ValueError:
         raise _TidakAda() from None
     tab = kueri.get(halaman.KUNCI_TAB, halaman.TAB_EVENT)
+    hasil = kueri.get(KUNCI_HASIL)
     if tab not in halaman.TAB_SAH:
         raise _TidakAda()
-    return tab
+    if hasil is not None and (tab != halaman.TAB_BANK or hasil not in contoh_pages.KODE_HASIL):
+        raise _TidakAda()
+    return tab, hasil
 
 
-def _isi_bank() -> str:
-    """Tab Bank soal: ringkasan katalog per bank + jumlah event pemakai (NULL = bank bawaan)."""
+def _isi_bank(penangan, principal, hasil: Optional[str]) -> str:
+    """Tab Bank soal: ringkasan katalog per bank, jumlah event pemakai (NULL = bank bawaan), lalu kartu unggah."""
     ringkasan = [BANK.ringkas(b) for b in BANK.BANK_LOMBA]
     pemakaian = BANK.pemakaian(b.get("bank_id") for b in store.daftar_event())
-    return halaman.halaman_bank(ringkasan, pemakaian)
+    return halaman.halaman_bank(ringkasan, pemakaian, contoh.tambahan_bank(penangan, principal, hasil))
 
 
 def _hasil_query(penangan) -> Optional[str]:
@@ -181,8 +186,9 @@ def _isi_ubah(penangan, principal, baris: Mapping, nilai: Mapping, *, hasil: Opt
 
 def _get(penangan, principal, jenis: str, id_event: Optional[str]) -> None:
     if jenis == JENIS_DAFTAR:
-        if _tab_query(penangan) == halaman.TAB_BANK:
-            _kirim(penangan, principal, _isi_bank())
+        tab, hasil = _query_daftar(penangan)
+        if tab == halaman.TAB_BANK:
+            _kirim(penangan, principal, _isi_bank(penangan, principal, hasil))
         else:
             _kirim(penangan, principal, halaman.halaman_daftar(store.daftar_event()))
     elif jenis == JENIS_BARU:

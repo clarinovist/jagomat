@@ -53,6 +53,7 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "notifikasi_guru_aktif": (BOOL, False, "Notifikasi Panel Guru, WA admin ke guru, dan serah terima murid pindahan", (0, 1)),
     "ulangi_soal_aktif": (BOOL, False, "Ulangi soal salah Latihan Harian (pelanggan Jagoan Plus)", (0, 1)),
     "xp_level_aktif": (BOOL, False, "XP dan Level anak dari jawaban benar Latihan Harian", (0, 1)),
+    "lomba_unggah_aktif": (BOOL, False, "Lomba: unggah contoh soal (berkas privat admin)", (0, 1)),
     "izin_hari_minimal": (ANGKA, 2, "Izin guru paling lambat H-berapa", (1, 14)),
     "bintang_tiga_persen": (ANGKA, 85, "Tiga bintang bila benar minimal (%)", (51, 100)),
     "bintang_dua_persen": (ANGKA, 60, "Dua bintang bila benar minimal (%)", (1, 99)),

@@ -22,7 +22,7 @@ KELAS_TERENDAH, KELAS_TERTINGGI = 1, 9
 TARGET_TERENDAH = 0
 NAMA_MAKS, NAMA_PENDEK_MAKS = 80, 40
 ID_MAKS = 64
-ID_CADANGAN = frozenset({"baru"})  # `/admin/lomba/baru` adalah rute buat; id ini tidak boleh dipakai event
+ID_CADANGAN = frozenset({"baru", "contoh"})  # `/admin/lomba/baru` dan `/admin/lomba/contoh` adalah rute; id ini tidak boleh dipakai event
 MAKS_PENCATAT = 64
 KUNCI_ID = "id"
 KUNCI_CENTANG = "tampil_hitung_mundur"
@@ -54,7 +54,7 @@ SQL_UBAH = (
 )
 SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
 COPY_ISIAN = "Isian form tidak sah."
-COPY_ID = ("Id event hanya huruf kecil, angka, dan garis bawah (3 sampai %d karakter), dan tidak boleh \"baru\"."
+COPY_ID = ("Id event hanya huruf kecil, angka, dan garis bawah (3 sampai %d karakter), dan tidak boleh \"baru\" atau \"contoh\"."
            % ID_MAKS)
 
 

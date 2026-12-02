@@ -1,0 +1,171 @@
+"""Metadata contoh soal Lomba (P7g-2): DB SQLite TERPISAH, append-only, dibuat lazy 0600.
+
+Pola `guru_jadwal_tetap_dasar`: path dibaca saat dipanggil (env `LOMBA_CONTOH_DB`); berkas 0600 dibuat hanya saat
+tulis; baca dari berkas yang belum ada = kosong TANPA membuat berkas. Setiap tulis satu BEGIN IMMEDIATE yang juga
+memasang skema (IF NOT EXISTS) dan user_version. Tabel `contoh_berkas` dan `contoh_hapus` tidak bisa diubah/dihapus.
+"""
+from __future__ import annotations
+
+import datetime
+import os
+import sqlite3
+from pathlib import Path
+from typing import Callable, List, Mapping, Optional, Sequence, TypeVar
+
+import lomba_contoh_bentuk as B
+
+IZIN_BERKAS = 0o600
+TIMEOUT_KUNCI_DETIK = 5
+PESAN_TOLAK_UBAH = "contoh soal lomba bersifat append-only"
+KOLOM_BACA = (
+    "c.id, c.nama_tampil, c.mime, c.ukuran, c.sha256, c.sumber, c.kelas_sasaran, c.bank_tujuan, "
+    "c.format_beda, c.diunggah, c.oleh"
+)
+SQL_SIMPAN = (
+    "INSERT INTO contoh_berkas(id, nama_tampil, mime, ukuran, sha256, sumber, kelas_sasaran, bank_tujuan, "
+    "format_beda, diunggah, oleh) VALUES (:id, :nama_tampil, :mime, :ukuran, :sha256, :sumber, :kelas_sasaran, "
+    ":bank_tujuan, :format_beda, :diunggah, :oleh)"
+)
+SQL_DAFTAR = (
+    f"SELECT {KOLOM_BACA} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
+    "WHERE h.berkas_id IS NULL ORDER BY c.diunggah DESC, c.id"
+)
+SQL_AMBIL = f"SELECT {KOLOM_BACA} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id WHERE c.id = ? AND h.berkas_id IS NULL"
+SQL_ADA_AKTIF = "SELECT 1 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id WHERE c.id = ? AND h.berkas_id IS NULL"
+SQL_SHA_ADA = "SELECT 1 FROM contoh_berkas WHERE sha256 = ?"
+SQL_TANDAI_HAPUS = "INSERT INTO contoh_hapus(berkas_id, dihapus, oleh, alasan) VALUES (?, ?, ?, ?)"
+_TOLAK = f"BEGIN SELECT RAISE(ABORT, '{PESAN_TOLAK_UBAH}'); END"
+SKEMA = (
+    """CREATE TABLE IF NOT EXISTS contoh_berkas(
+        id TEXT PRIMARY KEY CHECK (length(id) = 32 AND id NOT GLOB '*[^0-9a-f]*'),
+        nama_tampil TEXT NOT NULL CHECK (length(nama_tampil) BETWEEN 1 AND 100),
+        mime TEXT NOT NULL CHECK (mime IN ('application/pdf', 'image/png', 'image/jpeg')),
+        ukuran INTEGER NOT NULL CHECK (ukuran BETWEEN 1 AND 20971520),
+        sha256 TEXT NOT NULL UNIQUE CHECK (length(sha256) = 64),
+        sumber TEXT NOT NULL CHECK (length(sumber) BETWEEN 1 AND 80),
+        kelas_sasaran TEXT NOT NULL CHECK (kelas_sasaran IN ('3-4', '5-6')),
+        bank_tujuan TEXT NOT NULL CHECK (length(bank_tujuan) BETWEEN 1 AND 64),
+        format_beda INTEGER NOT NULL CHECK (format_beda IN (0, 1)),
+        diunggah TEXT NOT NULL,
+        oleh TEXT NOT NULL CHECK (length(oleh) BETWEEN 1 AND 64))""",
+    """CREATE TABLE IF NOT EXISTS contoh_hapus(
+        berkas_id TEXT PRIMARY KEY REFERENCES contoh_berkas(id),
+        dihapus TEXT NOT NULL,
+        oleh TEXT NOT NULL CHECK (length(oleh) BETWEEN 1 AND 64),
+        alasan TEXT NOT NULL CHECK (alasan IN ('admin', 'retensi')))""",
+    f"CREATE TRIGGER IF NOT EXISTS contoh_berkas_tolak_ubah BEFORE UPDATE ON contoh_berkas {_TOLAK}",
+    f"CREATE TRIGGER IF NOT EXISTS contoh_berkas_tolak_hapus BEFORE DELETE ON contoh_berkas {_TOLAK}",
+    f"CREATE TRIGGER IF NOT EXISTS contoh_hapus_tolak_ubah BEFORE UPDATE ON contoh_hapus {_TOLAK}",
+    f"CREATE TRIGGER IF NOT EXISTS contoh_hapus_tolak_hapus BEFORE DELETE ON contoh_hapus {_TOLAK}",
+)
+T = TypeVar("T")
+
+
+class SudahAda(Exception):
+    """Sidik SHA-256 berkas sudah tersimpan; tidak ada baris yang ditulis."""
+
+
+def berkas_db() -> Path:
+    return Path(os.environ.get(B.ENV_DB, B.BERKAS_BAWAAN))
+
+
+def iso_dari_detik(detik: int) -> str:
+    return datetime.datetime.fromtimestamp(detik, datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def _buka_baca() -> Optional[sqlite3.Connection]:
+    lokasi = berkas_db()
+    if not lokasi.exists():
+        return None
+    kon = sqlite3.connect(lokasi.resolve().as_uri() + "?mode=ro", uri=True, timeout=TIMEOUT_KUNCI_DETIK)
+    kon.row_factory = sqlite3.Row
+    return kon
+
+
+def _buka_tulis() -> sqlite3.Connection:
+    lokasi = berkas_db()
+    if not lokasi.exists():
+        lokasi.parent.mkdir(parents=True, exist_ok=True)
+        os.close(os.open(lokasi, os.O_WRONLY | os.O_CREAT, IZIN_BERKAS))
+    kon = sqlite3.connect(lokasi, isolation_level=None, timeout=TIMEOUT_KUNCI_DETIK)
+    kon.row_factory = sqlite3.Row
+    kon.execute("PRAGMA foreign_keys = ON")
+    return kon
+
+
+def _pasang_skema(kon: sqlite3.Connection) -> None:
+    for pernyataan in SKEMA:
+        kon.execute(pernyataan)
+    kon.execute(f"PRAGMA user_version = {B.VERSI_SKEMA}")
+
+
+def _transaksi(fungsi: Callable[[sqlite3.Connection], T]) -> T:
+    kon = _buka_tulis()
+    try:
+        kon.execute("BEGIN IMMEDIATE")
+        try:
+            _pasang_skema(kon)
+            hasil = fungsi(kon)
+            kon.execute("COMMIT")
+        except BaseException:
+            if kon.in_transaction:
+                kon.execute("ROLLBACK")
+            raise
+        return hasil
+    finally:
+        kon.close()
+
+
+def _baca(fungsi: Callable[[sqlite3.Connection], T], bawaan: T) -> T:
+    kon = _buka_baca()
+    if kon is None:
+        return bawaan
+    try:
+        return fungsi(kon)
+    finally:
+        kon.close()
+
+
+def sha_ada(daftar_sha: Sequence[str]) -> set:
+    """Himpunan sidik yang sudah tersimpan di antara `daftar_sha`."""
+    daftar = list(daftar_sha)
+    if not daftar:
+        return set()
+    tanda = ",".join("?" * len(daftar))
+    sql = f"SELECT sha256 FROM contoh_berkas WHERE sha256 IN ({tanda})"
+    return _baca(lambda kon: {baris[0] for baris in kon.execute(sql, daftar)}, set())
+
+
+def simpan_banyak(baris: Sequence[Mapping]) -> None:
+    """Simpan semua baris dalam SATU transaksi; sidik yang sudah ada = SudahAda tanpa menulis apa pun."""
+    def tulis(kon: sqlite3.Connection) -> None:
+        for satu in baris:
+            if kon.execute(SQL_SHA_ADA, (satu["sha256"],)).fetchone() is not None:
+                raise SudahAda()
+        kon.executemany(SQL_SIMPAN, [dict(satu) for satu in baris])
+    _transaksi(tulis)
+
+
+def daftar() -> List[dict]:
+    """Berkas yang belum dihapus, terbaru dulu."""
+    return _baca(lambda kon: [dict(baris) for baris in kon.execute(SQL_DAFTAR)], [])
+
+
+def ambil(berkas_id: str) -> Optional[dict]:
+    """Satu berkas yang belum dihapus; None bila tidak ada atau sudah dihapus."""
+    return _baca(lambda kon: _satu(kon.execute(SQL_AMBIL, (berkas_id,))), None)
+
+
+def _satu(kursor) -> Optional[dict]:
+    baris = kursor.fetchone()
+    return None if baris is None else dict(baris)
+
+
+def tandai_hapus(berkas_id: str, oleh: str, alasan: str, kini: int) -> bool:
+    """Catat penghapusan (append-only). False bila berkas tidak ada atau sudah dihapus."""
+    def tulis(kon: sqlite3.Connection) -> bool:
+        if kon.execute(SQL_ADA_AKTIF, (berkas_id,)).fetchone() is None:
+            return False
+        kon.execute(SQL_TANDAI_HAPUS, (berkas_id, iso_dari_detik(kini), oleh, alasan))
+        return True
+    return _transaksi(tulis)

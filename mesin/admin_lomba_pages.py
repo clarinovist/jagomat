@@ -162,14 +162,14 @@ def _baris_bank(ringkas: Mapping, dipakai: int) -> str:
                dipakai, chip("Aktif")))
 
 
-def halaman_bank(ringkasan: Sequence[Mapping], pemakaian: Mapping[str, int]) -> str:
+def halaman_bank(ringkasan: Sequence[Mapping], pemakaian: Mapping[str, int], tambahan: str = "") -> str:
     """Tab Bank soal (P7g-1, baca-saja): angka dihitung dari katalog template, bukan ditulis tangan."""
     tabel = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
              '<th>Bank soal</th><th data-angka>Jenis soal</th><th>Sebaran topik</th><th>Dipakai</th><th>Status</th>'
              '</tr></thead><tbody>%s</tbody></table></div>'
              % "".join(_baris_bank(r, pemakaian.get(r["id"], 0)) for r in ringkasan))
     return tab_lomba(TAB_BANK) + ('<section class="admin-kartu" id="bank"><h2>Bank soal lomba</h2>'
-                                  '<p class="admin-meta">%s</p>%s</section>' % (e(COPY_BANK), tabel))
+                                  '<p class="admin-meta">%s</p>%s</section>' % (e(COPY_BANK), tabel)) + tambahan
 
 
 def _pilih_bank(nilai: Optional[str]) -> str:
