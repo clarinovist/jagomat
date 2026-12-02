@@ -91,7 +91,7 @@ KASUS = (
      (R + "test_konflik_revisi_form_lama_ditolak_409_ramah_tanpa_menimpa",
       R + "test_revisi_dan_sidik_hanya_dari_tinjauan_bertanda_tangan")),
     ("O-ulang-transfer-saat-midtrans-terbuka",
-     ((TH, "    if dasar._runtime_bila_terbuka(penangan) is not None:\n        return False\n    if not _terima_form(penangan, principal, teks.AKSI_ULANG)",
+     ((TH, "    if dasar._runtime_bila_terbuka(penangan) is not None and principal.peran != permukaan.PERAN_MURID:\n        return False\n    if not _terima_form(penangan, principal, teks.AKSI_ULANG)",
        "    if not _terima_form(penangan, principal, teks.AKSI_ULANG)"),),
      (UH + "test_midtrans_terbuka_rute_tidak_ditangani_404_tanpa_efek",)),
     ("P-token-ulang-memakai-aksi-tagihan",

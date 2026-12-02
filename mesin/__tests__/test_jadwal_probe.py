@@ -134,7 +134,10 @@ def test_probe_image_memasang_jadwal_dua_kali_setelah_kelas(tmp_path):
               ("schema_pesanan", "schema_transfer", "schema_purna", "schema_kelas",
                "schema_jadwal", "pesanan_rekening")]
     assert urutan == sorted(urutan)
-    potongan = sumber[sumber.index("import schema_jadwal"):sumber.index("import pesanan_rekening")]
+    # Hanya blok jadwal (sampai `try:` berikutnya): blok skema lain yang disisipkan sesudahnya punya
+    # foreign_key_check sendiri dan tidak boleh menutupi hilangnya pemeriksaan milik jadwal.
+    awal = sumber.index("import schema_jadwal")
+    potongan = sumber[awal:sumber.index("\ntry:", awal)]
     assert "except ImportError" in potongan  # image lama tanpa modul tetap dapat diprobe
     assert "assert not schema_jadwal.validasi(kon)" in potongan
     assert "for _ in range(2):" in potongan
