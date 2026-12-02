@@ -1,12 +1,12 @@
 """CTA pesan di halaman hasil cek (Fase 3c-3) dan kestabilan halaman hasil Fase 2.
 
-Gerbang tertutup: halaman hasil identik byte-per-byte dengan Fase 2 (golden dari renderer,
-dihitung SEBELUM perubahan; respons HTTP membawa token berbasis waktu sehingga golden
-dipatok di tingkat renderer dan HTTP dibuktikan lewat ketiadaan CTA).
+Gerbang tertutup / tanpa token: halaman hasil tidak memuat satu byte pun CTA pesan, dan isi hasil tetap tampil.
+Kontrak ini dulu dipatok hash golden byte-per-byte; diganti pemeriksaan perilaku (2 Des 2026) karena hash ikut
+berubah oleh perubahan tampilan bersama yang disengaja (mis. menu topbar guru ce9c81b6) tanpa mengubah kontrak.
+"Tanpa byte pesan" dijaga eksplisit oleh test_cta_pesan_tidak_meninggalkan_byte_saat_token_none.
 """
 from __future__ import annotations
 
-import hashlib
 import sys
 from pathlib import Path
 
@@ -25,28 +25,26 @@ HASIL_SELESAI = {"status": "selesai", "skor": 72, "kategori": "Cukup baik",
                  "ringkasan": {"kuat": ["Pola bilangan"], "perlu": ["Statistika"]}, "jumlah_soal": 15}
 HASIL_BELUM = {"status": "belum_selesai", "skor": None, "kategori": None,
                "ringkasan": {"kuat": [], "perlu": []}, "jumlah_soal": 15}
-# sha256 keluaran halaman_hasil tanpa argumen pesan (kontrak: tanpa token_pesan tidak ada byte CTA pesan).
-# Diperbarui 19 Nov 2026 dua kali, keduanya perubahan tampilan yang disengaja, bukan perilaku:
-# (1) nama tampilan "Peta Kemampuan" pada tautan CTA dan tiga butir "batas hasil" di COPY_BATAS_HASIL;
-# (2) desain ulang sisi orang tua sesuai prototipe (kepala skor dengan cincin, "X dari 15 soal benar", chip
-# ringkasan, daftar terkunci, kotak batas, tautan contoh, tautan ke halaman siap mulai di hasil belum selesai).
-# Kontrak "tanpa byte pesan" dijaga eksplisit oleh test_cta_pesan_tidak_meninggalkan_byte_saat_token_none.
-# Diperbarui 24 Nov 2026 (golden sebelumnya di 0ac865e): CSS bersama (gerakan/pose maskot + shell murid)
-# dan satu butir `COPY_KUNCI_BUTIR` ("Analisis kesalahan" -> "Catatan dari guru"); kontrak "tanpa byte pesan" tetap.
-# Diperbarui 26 Nov 2026 (Peta otomatis, keputusan Pemilik: tanpa penyebutan Guru di jalur Peta): HANYA teks
-# `COPY_LABEL_GAMBARAN`, `COPY_KUNCI_BUTIR[1]`, dan `COPY_KUNCI_CATATAN` di cek_pages (diverifikasi: dengan ketiga
-# konstanta lama dipasang di memori, hash kembali ke nilai sebelumnya); struktur dan CSS tidak berubah.
-GOLDEN_SELESAI = "4b6458efe6236269c8632a8af1fa11befbc6a5805290d5d9097bd1d611a38564"
-GOLDEN_BELUM = "faf2aed98b1ae7588872e7365306a7ab624859b8d73f55241dbd3809b1456844"
 
 
 def _render(hasil, **kw):
     return cek_pages.halaman_hasil(("guru", "guru"), hasil, "Anak Sintetis", "123.tok", **kw)
 
 
-def test_renderer_tanpa_token_pesan_byte_identik_dengan_fase_2():
-    assert hashlib.sha256(_render(HASIL_SELESAI)).hexdigest() == GOLDEN_SELESAI
-    assert hashlib.sha256(_render(HASIL_BELUM)).hexdigest() == GOLDEN_BELUM
+def test_renderer_tanpa_token_pesan_tanpa_cta_pesan_dan_isi_hasil_tetap_tampil():
+    # Arrange / Act
+    selesai = _render(HASIL_SELESAI).decode()
+    belum = _render(HASIL_BELUM).decode()
+
+    # Assert: tanpa token tidak ada CTA pesan sama sekali, di kedua keadaan
+    for isi in (selesai, belum):
+        assert f'action="{PESAN}"' not in isi
+        assert 'id="judul-pesan"' not in isi
+        assert cek_pages.COPY_TOMBOL_PESAN not in isi
+    # isi hasil selesai tetap tampil
+    for teks in ("72", "Cukup baik", "Pola bilangan", "Statistika", "Anak Sintetis"):
+        assert teks in selesai, teks
+    # token None sama persis dengan tanpa argumen
     assert _render(HASIL_SELESAI, token_pesan=None) == _render(HASIL_SELESAI)
 
 
