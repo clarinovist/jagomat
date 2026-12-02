@@ -16,6 +16,7 @@ from typing import Optional, Sequence, Tuple
 import admin_guru_akun as G
 import admin_guru_akun_pages as lama
 import admin_guru_baca as B
+import admin_guru_bintang_pages as bintang_ui
 import admin_labels as L
 import admin_pola
 import admin_usage_heatmap as heat
@@ -160,7 +161,11 @@ def _chip_filter(data: B.HalamanGuru) -> str:
     return '<nav class="admin-chip-baris" aria-label="Filter guru">%s</nav>' % "".join(item)
 
 
-def _baris_tabel(baris: B.BarisGuru, tersedia: bool) -> str:
+def _sel_bintang(bintang, id_akun: str) -> str:
+    return bintang_ui.sel_tabel(bintang, id_akun) if bintang is not None else '<span class="admin-redup">—</span>'
+
+
+def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None) -> str:
     return (
         '<tr>'
         '<td data-l="Guru"><a href="%s">%s</a>%s<span class="admin-sel-sub">%s</span></td>'
@@ -169,13 +174,14 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool) -> str:
         '<td data-l="Anak" data-angka>%d</td>'
         '<td data-l="Jadwal tetap">%s</td>'
         '<td data-l="Pemakaian">%s</td>'
+        '<td data-l="Bintang">%s</td>'
         '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="%s" aria-label="Buka guru %s">Buka</a></td>'
         '</tr>'
         % (
             e(alamat_guru(baris.id_akun)), e(baris.pengguna), lencana_nonaktif(baris),
             e(G.LABEL_ASAL.get(baris.asal, baris.asal)),
             _lembaga(baris), e(_kelas(baris.kelas)), baris.jumlah_anak,
-            _jadwal_cell(baris, tersedia), _sinyal(baris),
+            _jadwal_cell(baris, tersedia), _sinyal(baris), _sel_bintang(bintang, baris.id_akun),
             e(alamat_guru(baris.id_akun)), e(baris.pengguna),
         )
     )
@@ -194,13 +200,13 @@ def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
     """Daftar guru les: tombol satu pintu, chip filter (GET), tabel kartu, dan catatan akun lama."""
     buat = ('<p class="admin-aksi-baca"><a class="admin-tombol" href="%s">+ Buat akun guru</a></p>' % e(RUTE_BUAT)
             if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA))
-    baris = "".join(_baris_tabel(item, data.jadwal_tersedia) for item in data.item)
+    baris = "".join(_baris_tabel(item, data.jadwal_tersedia, data.bintang) for item in data.item)
     if baris:
         tabel = _kartu_tabel(
             "Daftar guru",
             ('<th scope="col">Guru</th>', '<th scope="col">Lembaga</th>', '<th scope="col">Kelas</th>',
              '<th scope="col" data-angka>Anak</th>', '<th scope="col">Jadwal tetap</th>',
-             '<th scope="col">Pemakaian</th>', '<th scope="col">Aksi</th>'),
+             '<th scope="col">Pemakaian</th>', '<th scope="col">Bintang</th>', '<th scope="col">Aksi</th>'),
             baris, _catatan_akun_lama(data.jumlah_lama),
             "Diurutkan menurut nama. %d guru les." % data.total,
         )
@@ -220,7 +226,8 @@ def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
         '<a class="admin-tautan" href="%s">Pemakaian</a>.</p>' % (e(RUTE_ANAK), e(RUTE_PEMAKAIAN))
     )
     peringatan = ("<p class=\"admin-meta\">%s</p>" % e(COPY_TANPA_PEMAKAIAN)) if data.gagal_pemakaian else ""
-    return tab_guru(TAB_AKUN) + buat + peringatan + _chip_filter(data) + tabel + catatan
+    terbaik = bintang_ui.kartu(data.bintang, alamat_guru) if data.bintang is not None and data.bintang.nama else ""
+    return tab_guru(TAB_AKUN) + buat + peringatan + _chip_filter(data) + terbaik + tabel + catatan
 
 
 def render_buat(*, form: str, bulk: str, boleh_aksi: bool) -> str:

@@ -240,8 +240,15 @@ Satu guard
   akibatnya. Kesiapan layanan (penyimpanan, pembayaran, cadangan, langkah buka transfer) tampil di atas
   tabel; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
   (`/admin/kelas/pengaturan-les`, section `aturan_les`) hanya memuat angka/teks aturan yang dikelompokkan per
-  area (bintang, menit Masuk kelas, izin guru, jendela WA, nama lencana); sakelar dan harga hanya field
-  tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. Riwayat admin menjadi **satu
+  area (bintang, menit Masuk kelas, izin guru, bobot Bintang guru, jendela WA, nama lencana); sakelar dan harga hanya field
+  tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. **Bintang guru (KP-32, 2 Des 2026; kode
+  lokal, belum dirilis):** daftar Guru admin memuat kartu "Guru terbaik · <bulan> (berjalan)" (maksimal tiga) dan kolom Bintang,
+  hanya untuk admin (tidak pernah tampil ke anak, orang tua, atau guru). Bintang 1–5 dihitung otomatis per bulan WIB dari enam hal
+  berbobot (hadir 25, izin/ganti jadwal 15, keluhan 15, pengganti 10, laporan tepat waktu 15, lanjut paket 20; bobot di Aturan les,
+  jumlah wajib 100). Hanya hal yang punya data yang dihitung (izin dan pengganti bila fiturnya hidup, lanjut paket); hadir, laporan
+  tepat waktu, dan keluhan BELUM dihitung dan teks "Cara menghitung" menyebutnya. Bintang tampil bila minimal 3 dari 6 hal ada,
+  selain itu "Belum cukup data"; Guru terbaik hanya dari guru yang bintangnya tampil. Penghargaan/lencana guru belum ada.
+  Riwayat admin menjadi **satu
   daftar gabungan** tanpa tab (P9-5, KP-37): filter chip **Jenis** (GET: Semua, Pembayaran, Akun, Jadwal, Harga,
   Sakelar, Status guru, Batch, AI) di samping filter tanggal dan pelaku. URL tab lama (`sumber=panel|batch|ai|guru`
   tanpa `id`) menjawab 303 ke Jenis yang setara; detail batch dan status per guru (dengan `id`) tetap terbuka;

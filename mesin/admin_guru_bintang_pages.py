@@ -1,0 +1,75 @@
+"""Renderer Bintang guru di daftar Guru admin (KP-32): kartu Guru terbaik, sel kolom Bintang, dan cara menghitung.
+
+Murni (tanpa I/O), hanya dipakai halaman admin. Tidak ada tombol penghargaan: lencana guru butuh tabel baru dan belum
+dibangun. Semua nilai dinamis di-escape. Bintang tidak pernah dirender di sisi murid, orang tua, atau Panel Guru.
+"""
+from __future__ import annotations
+
+from typing import Callable
+
+import admin_guru_bintang as GB
+import admin_pola
+import bintang_guru as B
+from admin_komponen import e
+
+BINTANG = "★"
+STRIP = "—"
+JUDUL_KARTU = "Guru terbaik"
+COPY_KARTU = "Seperti bintang pengemudi ojek online: dihitung otomatis dari data mengajar, bukan dari penilaian admin."
+COPY_KOSONG = ("Belum ada guru dengan data cukup bulan ini. Bintang baru tampil bila minimal %d dari 6 hal sudah punya "
+               "data." % B.MIN_KOMPONEN)
+COPY_BELUM_CUKUP = B.COPY_BELUM_CUKUP
+LABEL_SUMBER = {"izin": "izin dan ganti jadwal", "pengganti": "tawaran pengganti", "lanjut": "paket anak"}
+
+
+def angka(nilai: float) -> str:
+    """4.6 -> '4,6' (desimal Indonesia)."""
+    return ("%.1f" % nilai).replace(".", ",")
+
+
+def _dari(hasil: B.Hasil) -> str:
+    return "dihitung dari %d dari %d hal" % (len(hasil.tersedia), len(B.KOMPONEN))
+
+
+def sel_tabel(ringkas: GB.RingkasBintang, id_akun: str) -> str:
+    """Sel kolom Bintang: angka + dasar hitung, "Belum cukup data", atau tanda hubung (guru nonaktif)."""
+    hasil = ringkas.hasil.get(id_akun)
+    if hasil is None:
+        return '<span class="admin-redup">%s</span>' % STRIP
+    if not hasil.tampil:
+        return '<span class="admin-redup">%s</span>' % e(COPY_BELUM_CUKUP)
+    return '<strong>%s %s</strong><span class="admin-sel-sub">%s</span>' % (BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)))
+
+
+def _item(urutan: int, id_akun: str, ringkas: GB.RingkasBintang, alamat: Callable[[str], str]) -> str:
+    hasil = ringkas.hasil[id_akun]
+    chip = "".join(admin_pola.chip(teks, "baik") for teks in hasil.lencana)
+    return (
+        '<li class="admin-antrean-item"><div class="admin-antrean-isi"><span class="admin-meta">Peringkat %d</span>'
+        '<b><a href="%s">%s</a></b><span>%s %s</span><span class="admin-meta">%s</span>'
+        '<div class="admin-chip-baris">%s</div></div></li>'
+        % (urutan, e(alamat(id_akun)), e(ringkas.nama[id_akun]), BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)), chip)
+    )
+
+
+def _catatan_gagal(ringkas: GB.RingkasBintang) -> str:
+    if not ringkas.gagal:
+        return ""
+    return '<p class="admin-meta">Belum terbaca sekarang: %s.</p>' % e(
+        ", ".join(LABEL_SUMBER.get(k, k) for k in ringkas.gagal))
+
+
+def kartu(ringkas: GB.RingkasBintang, alamat: Callable[[str], str]) -> str:
+    """Kartu Guru terbaik (maksimal tiga, hanya yang bintangnya tampil) + penjelasan cara menghitung yang jujur."""
+    if ringkas.terbaik:
+        isi = '<ol class="admin-antrean">%s</ol>' % "".join(
+            _item(n, i, ringkas, alamat) for n, i in enumerate(ringkas.terbaik, start=1))
+    else:
+        isi = '<p class="admin-meta">%s</p>' % e(COPY_KOSONG)
+    cara = ('<details><summary class="admin-meta">Cara menghitung bintang</summary><p class="admin-meta">%s</p></details>'
+            % e(B.teks_cara_hitung(ringkas.bobot, ringkas.belum)))
+    return (
+        '<section class="admin-kartu" id="guru-terbaik"><div class="admin-kartu-kepala"><h2>%s · %s (berjalan)</h2>'
+        '<span class="admin-meta">%s</span></div>%s%s%s</section>'
+        % (e(JUDUL_KARTU), e(ringkas.bulan), e(COPY_KARTU), isi, _catatan_gagal(ringkas), cara)
+    )

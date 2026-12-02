@@ -27,6 +27,7 @@ from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_antrean_guru
 import admin_guru_akun as G
+import admin_guru_bintang
 import admin_jadwal_tetap_pages as tetap_pages
 import admin_queries as Q
 import admin_store
@@ -105,6 +106,7 @@ class HalamanGuru:
     jumlah_lama: int
     jadwal_tersedia: bool
     gagal_pemakaian: bool = False
+    bintang: Optional[admin_guru_bintang.RingkasBintang] = None
 
 
 @dataclass(frozen=True)
@@ -408,9 +410,11 @@ def baca_daftar(
             continue
         jumlah.append((kode, sum(1 for g in baris if _cocok(g, kode))))
     tampil = [g for g in baris if _cocok(g, saring)]
+    bintang = admin_guru_bintang.ringkas(
+        kon, [(g.id_akun, g.pengguna, g.nonaktif) for g in baris], _kini_baku(sekarang), path_admin=path_admin)
     return HalamanGuru(
         tuple(tampil), saring, tuple(jumlah), len(tampil), bahan["jumlah_lama"],
-        bahan["jadwal_tersedia"], bahan["gagal_pemakaian"],
+        bahan["jadwal_tersedia"], bahan["gagal_pemakaian"], bintang,
     )
 
 

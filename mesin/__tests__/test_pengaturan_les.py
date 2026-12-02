@@ -99,6 +99,53 @@ def test_pengaturan_dipakai_fitur(db):
     assert lencana_les.nama("rajin") == "Bintang Kelas" and lencana_les.nama("tepat_waktu") == "Selalu Tepat Waktu"
 
 
+# --- bobot Bintang guru (KP-32) ----------------------------------------------------------------
+
+def test_bobot_bintang_bawaan_berjumlah_100_dan_terpisah_dari_bintang_tugas(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "BAWAAN", tmp_path / "tidak-ada.db")
+    atur = pl.semua()
+    bobot = pl.bobot_bintang(atur)
+    assert bobot == {"hadir": 25, "izin": 15, "keluhan": 15, "pengganti": 10, "lapor": 15, "lanjut": 20}
+    assert sum(bobot.values()) == 100
+    assert atur["bintang_tiga_persen"] == 85 and atur["bintang_dua_persen"] == 60
+    assert set(pl.KUNCI_BOBOT_BINTANG.values()).isdisjoint({"bintang_tiga_persen", "bintang_dua_persen"})
+
+
+def test_bobot_bintang_simpan_berjumlah_100_berlaku_dan_hanya_yang_berubah_ditulis(db):
+    with database.buka(db) as kon:
+        assert pl.simpan(kon, _isian(bobot_bintang_hadir="5", bobot_bintang_lanjut="40"), "akun_admin", KINI) == 2
+        assert pl.bobot_bintang(pl.semua(kon))["lanjut"] == 40 and pl.bobot_bintang(pl.semua(kon))["hadir"] == 5
+        assert pl.simpan(kon, _isian(bobot_bintang_hadir="5", bobot_bintang_lanjut="40"), "akun_admin", KINI) == 0
+
+
+@pytest.mark.parametrize("ubah", [
+    {"bobot_bintang_hadir": "26"}, {"bobot_bintang_hadir": "24"},
+    {"bobot_bintang_hadir": "0"},                                             # jumlah 75
+    {"bobot_bintang_hadir": "100", "bobot_bintang_izin": "100"},              # tiap bobot sah, jumlah 285
+])
+def test_bobot_bintang_tidak_berjumlah_100_ditolak_tanpa_tulis(db, ubah):
+    with database.buka(db) as kon:
+        with pytest.raises(pl.PengaturanTidakSah):
+            pl.simpan(kon, _isian(**ubah), "akun_admin", KINI)
+        assert kon.execute("SELECT 1 FROM sqlite_master WHERE name='pengaturan_les'").fetchone() is None
+
+
+@pytest.mark.parametrize("salah", ["101", "-1", "1e1", "", " ", "abc", "1000"])
+def test_bobot_bintang_di_luar_batas_ditolak(salah):
+    with pytest.raises(pl.PengaturanTidakSah):
+        pl.ubah_nilai("bobot_bintang_hadir", salah)
+
+
+def test_bobot_bintang_tersimpan_tidak_berjumlah_100_jatuh_ke_bawaan_tanpa_menyentuh_pengaturan_lain(db):
+    with database.buka(db) as kon:
+        pl.simpan(kon, _isian(jendela_wa_hari="7"), "akun_admin", KINI)
+        kon.execute("INSERT INTO pengaturan_les (kunci, nilai, dibuat, oleh) VALUES ('bobot_bintang_hadir', '90', ?, 'x')",
+                    (KINI,))
+        atur = pl.semua(kon)
+    assert pl.bobot_bintang(atur) == {"hadir": 25, "izin": 15, "keluhan": 15, "pengganti": 10, "lapor": 15, "lanjut": 20}
+    assert atur["jendela_wa_hari"] == 7
+
+
 # --- HTTP admin ---------------------------------------------------------------------------------
 
 @pytest.fixture()

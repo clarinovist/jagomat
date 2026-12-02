@@ -273,6 +273,31 @@ def tawaran_untuk_guru(guru_id: str, *, path=None) -> List[dict]:
     ], [])
 
 
+def rekap_tanggapan(awal_utc: str, akhir_utc: str, *, path=None) -> Dict[str, tuple]:
+    """{guru_id: (diterima, ditanggapi)} tawaran yang DITAWARKAN pada [awal_utc, akhir_utc) (baku UTC), BACA-SAJA.
+
+    Ditanggapi = guru sudah merespons (`direspons_pada` terisi); tawaran yang belum dijawab atau dibatalkan admin
+    sebelum dijawab tidak dihitung. Diterima = bukan ditolak: tawaran yang diterima lalu dibatalkan admin tetap
+    "diterima". Berkas atau tabel belum ada = {} (belum pernah ada tawaran); galat baca = GalatTawaran, TIDAK
+    diam-diam kosong, supaya pemanggil tidak mengaku semua guru selalu bersedia.
+    """
+    tujuan = _path_db(path)
+    if not tujuan.exists():
+        return {}
+    try:
+        with closing(sqlite3.connect(tujuan.resolve().as_uri() + "?mode=ro", uri=True, timeout=TIMEOUT_DETIK)) as kon:
+            kon.execute("PRAGMA query_only = ON")
+            if kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pengganti_tawaran'").fetchone() is None:
+                return {}
+            baris = kon.execute(
+                "SELECT guru_id, SUM(status <> 'ditolak'), COUNT(*) FROM pengganti_tawaran "
+                "WHERE direspons_pada IS NOT NULL AND ditawarkan_pada >= ? AND ditawarkan_pada < ? GROUP BY guru_id",
+                (awal_utc, akhir_utc)).fetchall()
+    except sqlite3.Error as galat:
+        raise GalatTawaran("Tawaran pengganti tidak bisa dibaca.") from galat
+    return {b[0]: (int(b[1]), int(b[2])) for b in baris}
+
+
 def semua_tawaran(*, path=None) -> List[dict]:
     return _baca(path, lambda kon: [
         dict(b) for b in kon.execute("SELECT * FROM pengganti_tawaran ORDER BY id DESC LIMIT 200").fetchall()

@@ -47,6 +47,7 @@ COPY_HONOR_MATI = "Modul honor sedang mati, jadi halaman Aturan honor belum bisa
 ATURAN_AREA = (
     ("ruang-anak", "Ruang Anak", ("bintang_tiga_persen", "bintang_dua_persen", "menit_buka_kelas")),
     ("guru", "Guru", ("izin_hari_minimal",)),
+    ("bintang-guru", "Bintang guru", tuple(pl.KUNCI_BOBOT_BINTANG.values())),
     ("pesan", "Pesan", ("jendela_wa_hari",)),
     ("lencana", "Lencana", ("nama_lencana_rajin", "nama_lencana_tepat")),
 )
@@ -63,7 +64,10 @@ def _periksa_area() -> None:
 
 
 _periksa_area()
-COPY_ISIAN = "Isian tidak sah: periksa batas angka dan panjang nama. Tidak ada yang diubah."
+COPY_ISIAN = ("Isian tidak sah: periksa batas angka, panjang nama, dan jumlah bobot bintang guru (harus tepat 100). "
+              "Tidak ada yang diubah.")
+COPY_BOBOT_BINTANG = ("Bobot bintang guru dihitung per bulan dari data mengajar; jumlah keenam bobot harus tepat 100. "
+                      "Hal yang datanya belum ada tidak dihitung dan bobotnya dibagi ke hal yang ada.")
 COPY_KONFLIK = "Pengaturan berubah di tab lain. Muat ulang halaman."
 COPY_LAYANAN = "Pengaturan belum bisa disimpan. Coba lagi beberapa saat; tidak ada yang diubah."
 COPY_HARGA_PINDAH = (
@@ -158,6 +162,14 @@ def _kartu_harga() -> str:
             % (_e(COPY_HARGA_PINDAH), harga_ui.RUTE, _e(COPY_HARGA_TAUTAN)))
 
 
+def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
+    if id_area == "guru":
+        return _baris_pengganti(atur)
+    if id_area == "bintang-guru":
+        return '<p class="admin-meta">%s</p>' % _e(COPY_BOBOT_BINTANG)
+    return ""
+
+
 def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor=None,
             honor_aktif=None) -> str:
     """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + tautan.
@@ -170,9 +182,8 @@ def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor
     if honor_aktif is None:
         honor_aktif = hd.aktif()
     tersembunyi = _harga_tersembunyi(atur)
-    area = "".join(_kartu_area(judul, kunci, atur,
-                               _baris_pengganti(atur) if id_area == "guru" else "")
-                    for id_area, judul, kunci in ATURAN_AREA)
+    area = "".join(_kartu_area(judul, kunci, atur, _tambahan_area(id_area, atur))
+                   for id_area, judul, kunci in ATURAN_AREA)
     if token is None:
         form = f'<div class="admin-form">{area}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
     else:

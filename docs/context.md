@@ -134,6 +134,14 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `admin_anak_belajar.py` (`baca`: `peta_laporan_store.ambil`, `guru_pertemuan_ortu.perjalanan_untuk_anak`,
   `tugas_anak_baca.tugas_anak`, `harian_latihan_store.ringkasan_harian`; tiap sumber fail-isolated = `None`) →
   `admin_anak_belajar_pages.py`; `baca_detail(tab_belajar=True)` hanya dari tab itu (`admin_http`).
+- **Bintang guru (KP-32, 2 Des 2026; kode lokal, belum dirilis; tanpa skema):** `bintang_guru.py` (reducer murni, Fraction,
+  bobot dinormalkan ulang atas hal yang tersedia, bintang baru tampil bila minimal 3 dari 6 hal ada), `bintang_guru_baca.py`
+  (baca-saja per bulan WIB: izin/ganti jadwal dari `guru_izin`+`sesi_pengganti`, mau jadi pengganti dari
+  `guru_pengganti_tawar.rekap_tanggapan`, lanjut paket dari `kelas_akses` per anak menurut penempatan anak SAAT INI karena
+  penempatan order lama dihapus saat perpanjangan; hadir, laporan tepat waktu, dan keluhan belum punya sumber, jadi None),
+  `admin_guru_bintang.py` + `admin_guru_bintang_pages.py` (kartu Guru terbaik + kolom Bintang di daftar Guru). Bobot di
+  `pengaturan_les` (`bobot_bintang_*`, jumlah wajib 100). Hanya admin; tes penjaga memastikan tidak ada modul lain yang
+  memakainya. Tombol "Beri penghargaan" tidak dibangun (lencana guru butuh tabel baru).
 - `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → `admin_guru_akun_http.get` untuk `section=guru` (F5,
   Guru): daftar hanya guru les (punya lembaga ATAU `admin_antrean_guru.id_guru_mandiri`); anak yang dipegang
   = penempatan `jadwal_penempatan` ∪ anak milik akun guru; jadwal tetap dari `guru_jadwal_tetap_dasar`

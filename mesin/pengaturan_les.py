@@ -16,6 +16,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Dict, Mapping, Tuple
 
+import bintang_guru as _bintang
 import harga_aturan as _harga
 
 _log = logging.getLogger(__name__)
@@ -33,6 +34,8 @@ DDL = (
 BOOL, ANGKA, TEKS, RUPIAH = "bool", "angka", "teks", "rupiah"
 KUNCI_HARGA_HARIAN = {"bulanan": "harga_harian_bulanan", "tahunan": "harga_harian_tahunan"}  # kode paket -> kunci
 DIGIT_RUPIAH_MAKS = len(str(_harga.HARGA_MAKS))
+# Bobot Bintang guru (KP-32): komponen -> kunci DEFINISI. Bukan `bintang_tiga_persen`/`bintang_dua_persen` (itu bintang tugas anak).
+KUNCI_BOBOT_BINTANG = {k: "bobot_bintang_" + k for k in _bintang.KOMPONEN}
 # kunci -> (jenis, bawaan, label, (min, maks) untuk angka / panjang untuk teks)
 DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "guru_tugas_aktif": (BOOL, True, "Ruang Anak les (tugas guru, Masuk kelas, lencana, Paket selesai)", (0, 1)),
@@ -59,6 +62,15 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
                              (_harga.HARGA_MIN, _harga.HARGA_MAKS)),
     "harga_harian_tahunan": (RUPIAH, _harga.RUPIAH_HARIAN_AWAL["tahunan"], "Harga Latihan Harian per tahun (Rp)",
                              (_harga.HARGA_MIN, _harga.HARGA_MAKS)),
+    "bobot_bintang_hadir": (ANGKA, _bintang.BOBOT_BAWAAN["hadir"], "Bobot bintang guru: hadir sesuai jadwal (%)", (0, 100)),
+    "bobot_bintang_izin": (ANGKA, _bintang.BOBOT_BAWAAN["izin"], "Bobot bintang guru: jarang izin dan ganti jadwal (%)",
+                           (0, 100)),
+    "bobot_bintang_keluhan": (ANGKA, _bintang.BOBOT_BAWAAN["keluhan"], "Bobot bintang guru: tanpa keluhan (%)", (0, 100)),
+    "bobot_bintang_pengganti": (ANGKA, _bintang.BOBOT_BAWAAN["pengganti"], "Bobot bintang guru: mau jadi pengganti (%)",
+                                (0, 100)),
+    "bobot_bintang_lapor": (ANGKA, _bintang.BOBOT_BAWAAN["lapor"], "Bobot bintang guru: laporan sesi tepat waktu (%)",
+                            (0, 100)),
+    "bobot_bintang_lanjut": (ANGKA, _bintang.BOBOT_BAWAAN["lanjut"], "Bobot bintang guru: murid lanjut paket (%)", (0, 100)),
     "nama_lencana_rajin": (TEKS, "Jagoan Rajin", "Nama lencana hadir + tugas lengkap", (3, 40)),
     "nama_lencana_tepat": (TEKS, "Selalu Tepat Waktu", "Nama lencana tugas tepat waktu", (3, 40)),
 }
@@ -123,7 +135,16 @@ def _gabung(mentah: Mapping[str, str]) -> Dict[str, object]:
     if hasil["bintang_dua_persen"] >= hasil["bintang_tiga_persen"]:
         hasil["bintang_dua_persen"] = DEFINISI["bintang_dua_persen"][1]
         hasil["bintang_tiga_persen"] = DEFINISI["bintang_tiga_persen"][1]
+    if not _bintang.bobot_sah(bobot_bintang(hasil)):
+        _log.warning("bobot bintang guru tersimpan tidak berjumlah 100, pakai bawaan")
+        for kunci in KUNCI_BOBOT_BINTANG.values():
+            hasil[kunci] = DEFINISI[kunci][1]
     return hasil
+
+
+def bobot_bintang(atur: Mapping[str, object]) -> Dict[str, int]:
+    """{komponen: bobot} Bintang guru dari pengaturan berlaku (`semua()`)."""
+    return {k: atur[kunci] for k, kunci in KUNCI_BOBOT_BINTANG.items()}
 
 
 def revisi(kon=None) -> int:
@@ -224,6 +245,8 @@ def simpan(kon, isian: Mapping[str, str], oleh: str, kini: str) -> int:
     calon = {**sekarang, **baru}
     if calon["bintang_dua_persen"] >= calon["bintang_tiga_persen"]:
         raise PengaturanTidakSah("Ambang dua bintang harus lebih kecil dari ambang tiga bintang.")
+    if not _bintang.bobot_sah(bobot_bintang(calon)):
+        raise PengaturanTidakSah("Jumlah bobot bintang guru harus tepat 100.")
     berubah = [k for k in DEFINISI if k in baru and baru[k] != sekarang[k]]
     if berubah:
         kon.execute(DDL)
