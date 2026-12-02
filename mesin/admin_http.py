@@ -471,7 +471,7 @@ def _render_get(penangan, principal, query):
                 if detail is None:
                     return _tidak_ada(penangan)
                 csrf = ""
-                form_kelas = kartu_tautan = form_login = form_pin = ""
+                form_kelas = kartu_tautan = form_login = form_pin = form_kontak = ""
                 boleh_aksi = principal.metode == "cookie"
                 if boleh_aksi:
                     import pin_admin_http
@@ -487,6 +487,8 @@ def _render_get(penangan, principal, query):
                     form_kelas = admin_pages.form_kelas_sekolah(detail, csrf, token_kelas)
                     kartu_tautan = tautan_ortu_admin.kartu_putar(principal, sesi, detail.siswa.id)
                     form_pin = pin_admin_http.form_hapus(principal, sesi, detail.siswa.id)
+                    import admin_anak_kontak_http
+                    form_kontak = admin_anak_kontak_http.form_ubah(kon, akun_admin, sesi, csrf, detail.siswa.id)
                     if detail.siswa.login_id:
                         target = _target_akun(detail.siswa.login_id)
                         if (target is not None and target.get("peran") == "murid"
@@ -534,9 +536,11 @@ def _render_get(penangan, principal, query):
                     except sqlite3.Error:
                         jejak_pin = ()
                     riwayat = admin_anak_riwayat.gabung_jejak_pin(riwayat, jejak_pin, nama_akun=nama_akun)
+                    jejak_kontak = admin_anak_riwayat.baca_jejak_kontak(akun_murid)
+                    riwayat = admin_anak_riwayat.gabung_jejak_kontak(riwayat, jejak_kontak, nama_akun=nama_akun)
                 isi = admin_anak_pages.render_detail(
                     data_anak, tab=tab, form_kelas=form_kelas,
-                    kartu_tautan=kartu_tautan, form_login=form_login, form_pin=form_pin,
+                    kartu_tautan=kartu_tautan, form_login=form_login, form_pin=form_pin, form_kontak=form_kontak,
                     pesan=query.get("pesan", "") if tab == "orang_tua" else "", boleh_aksi=boleh_aksi,
                     boleh_hapus=boleh_aksi and snapshot is not None, riwayat=riwayat,
                 )
@@ -1499,6 +1503,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     import pin_admin_http  # `/admin/siswa/pin-hapus`: hapus PIN tirai anak (orang tua lupa PIN; sandi ulang admin)
     if pin_admin_http.tangani_post(penangan, jalur):
+        return True
+    import admin_anak_kontak_http  # `/admin/siswa/kontak`: sunting nomor WA orang tua anak (tinjauan + CSRF + sandi ulang)
+    if admin_anak_kontak_http.tangani_post(penangan, jalur):
         return True
     if admin_kurikulum_cp_http.tangani_post(penangan, jalur):
         return True

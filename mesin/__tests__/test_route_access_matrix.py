@@ -165,6 +165,7 @@ _PROBE_POST = {
     "/admin/kelas/serah-terima": "/admin/kelas/serah-terima",
     "/admin/tautan-ortu/putar": "/admin/tautan-ortu/putar",
     "/admin/siswa/pin-hapus": "/admin/siswa/pin-hapus",
+    "/admin/siswa/kontak": "/admin/siswa/kontak",
     "/admin/kelas/pertemuan": "/admin/kelas/pertemuan",
     "/admin/kelas/pertemuan/batal": "/admin/kelas/pertemuan/batal",
     "/admin/kelas/private/slot": "/admin/kelas/private/slot",
@@ -366,6 +367,7 @@ def test_tabel_akses_punya_probe():
     # Putar tautan orang tua: POST admin di tabel POST, tanpa GET (halaman tombol belum dipasang).
     assert post["/admin/tautan-ortu/putar"] == "admin" and "/admin/tautan-ortu/putar" not in get
     assert post["/admin/siswa/pin-hapus"] == "admin" and "/admin/siswa/pin-hapus" not in get
+    assert post["/admin/siswa/kontak"] == "admin" and "/admin/siswa/kontak" not in get
     # Jadwal Private (orang tua): exact murid, tanpa entri GET; sakelar PAKET_BELAJAR mati = jalur murid asing.
     for rute in ("/murid/paket/jadwal-private/ajukan", "/murid/paket/jadwal-private/batal",
                  "/murid/paket/jadwal-private/pola", "/murid/paket/jadwal-private/pola/batal"):

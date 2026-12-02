@@ -122,6 +122,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   → `admin_usage_pages.py` → `admin_usage_http.py` untuk `/admin/pemakaian` (tetap halaman ringkasan semua
   guru, butir menu Guru). SQL sengaja di modul bernama non-`*store*` karena hanya membaca; sidik kontrak
   persistensi tidak berubah.
+- `admin_anak_kontak_http.py` (KP-34): `POST /admin/siswa/kontak` menyunting nomor WA orang tua di tab Orang tua
+  lewat `kontak_akun` akun murid aktif; pola `admin_guru_kontak_http` (tinjauan terikat anak, CSRF, sandi ulang),
+  jejak `guru_kontak_jurnal` tanpa nomor.
 - `admin_anak_baca.py` → `admin_anak_pages.py` → rute `section=siswa` (F4, Anak & orang tua): pembaca
   baca-saja daftar anak + akun lama + detail bertab. Kontak orang tua dari akun murid anak, disamarkan di
   renderer; paket/tagihan dari ledger Paket Belajar, guru/kelompok dari `jadwal_penempatan`, tautan dari

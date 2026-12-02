@@ -190,7 +190,9 @@ Satu guard
   dibaca dari akun murid anak (sumber yang sama dengan antrean WA) dan selalu disamarkan di HTML. Detail
   anak bertab (Ringkasan, Paket & tagihan, Belajar, Orang tua, Login) memuat putar tautan orang tua, kelas
   sekolah, tagihan Paket Belajar, dan reset/keluarkan perangkat; hapus login dan hapus anak tetap lewat
-  halaman tinjau dengan sandi admin. Filter "Akun lama (sebelum 23 Nov)" baca-saja (K1): hanya reset atau
+  halaman tinjau dengan sandi admin. Tab Orang tua juga menyunting nomor WhatsApp orang tua lewat
+  `POST /admin/siswa/kontak` (tinjauan terikat anak dan akun murid aktif, CSRF, sandi ulang; nomor divalidasi
+  server, tanpa nama orang tua karena belum tersimpan). Filter "Akun lama (sebelum 23 Nov)" baca-saja (K1): hanya reset atau
   hapus login, tanpa aksi tulis lain. Modul ini hanya membaca; seluruh handler POST lama tetap menerima
   form yang sama. Tab Belajar (P9-4, KP-44; 2 Des 2026; kode lokal, belum rilis) memuat kartu Peta Kemampuan
   (Belum dibuat/Draf/Terbit + tautan `/anak/<id>/peta` baca-saja), Kehadiran les (hadir/tercatat), Tugas guru

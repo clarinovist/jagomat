@@ -41,6 +41,10 @@ PESAN_PIN = {
     "pin-dihapus": "PIN tirai dihapus. Orang tua bisa memasang PIN baru dari halaman orang tua di akun anak.",
     "pin-tidak-ada": "Anak ini tidak punya PIN tirai. Tidak ada yang dihapus.",
 }
+# Kode pesan tetap dari `admin_anak_kontak_http` (303): nomor tidak pernah ikut di pesan.
+PESAN_KONTAK_ORTU = {
+    "kontak-ubah": "Nomor WhatsApp orang tua disimpan.",
+}
 COPY_KOSONG_ANAK = "Anak muncul setelah orang tua mendaftar lewat Cek Kemampuan."
 COPY_KOSONG_FILTER = "Ganti filter atau kata kunci."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir untuk mencari dan mengelola akun."
@@ -517,12 +521,12 @@ def _status_pin(data: B.DetailAnak) -> str:
 
 
 def _kabar_pin(pesan: str) -> str:
-    teks = PESAN_PIN.get(pesan)
+    teks = PESAN_PIN.get(pesan) or PESAN_KONTAK_ORTU.get(pesan)
     return '<p class="admin-kartu admin-catatan" role="status">%s</p>' % e(teks) if teks else ""
 
 
 def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str = "",
-               pesan: str = "") -> str:
+               pesan: str = "", form_kontak: str = "") -> str:
     wa = samar_wa(data.wa) if data.wa else "Nomor WhatsApp belum ada."
     if data.tautan_dibuat:
         tautan = '%s <span class="admin-meta">\u00b7 dibuat %s</span>' % (
@@ -534,6 +538,8 @@ def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin
         '<dt>Halaman orang tua</dt><dd>%s</dd><dt>PIN tirai</dt><dd>%s</dd></dl>'
         % (e(wa), tautan, _status_pin(data))
     )
+    if boleh_aksi and form_kontak:
+        isi_kontak += form_kontak
     if boleh_aksi and data.pin_terpasang and form_pin:
         isi_kontak += form_pin
     if not boleh_aksi:
@@ -619,6 +625,7 @@ def render_detail(
     kartu_tautan: str = "",
     form_login: str = "",
     form_pin: str = "",
+    form_kontak: str = "",
     pesan: str = "",
     boleh_aksi: bool = False,
     boleh_hapus: bool = False,
@@ -632,7 +639,7 @@ def render_detail(
         "paket": _paket(data),
         "belajar": _belajar(data),
         "riwayat": _riwayat(riwayat),
-        "orang_tua": _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan),
+        "orang_tua": _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),
         "login": _login(data, form_login, boleh_aksi),
     }[aktif]
     return (

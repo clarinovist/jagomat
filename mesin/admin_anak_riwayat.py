@@ -14,9 +14,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import logging
 from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_store
+import guru_kontak_jurnal
+
+_log = logging.getLogger(__name__)
 
 BATAS = 50
 PINDAI_MAKS = 500
@@ -33,6 +37,7 @@ LABEL_AKSI = {
     "registration_config_update": "Ubah pendaftaran mandiri",
 }
 LABEL_JEJAK_PIN = {"hapus_admin": "PIN tirai dihapus admin"}
+LABEL_JEJAK_KONTAK = {"ubah": "Ubah nomor WA orang tua"}
 _FORMAT_JEJAK = "%Y-%m-%dT%H:%M:%S"
 
 
@@ -100,6 +105,33 @@ def gabung_jejak_pin(hasil: HasilRiwayat, jejak: Sequence[tuple], *,
     if not tambahan:
         return hasil
     semua = sorted(hasil.baris + tuple(tambahan), key=lambda b: b.waktu, reverse=True)[:BATAS]
+    return HasilRiwayat(tuple(semua), hasil.dipindai, gagal=hasil.gagal)
+
+
+def baca_jejak_kontak(id_akun_murid: Optional[str]):
+    """Entri jurnal nomor WA orang tua milik akun murid anak; None bila jurnal tidak terbaca (halaman jujur)."""
+    if not id_akun_murid:
+        return ()
+    try:
+        return guru_kontak_jurnal.daftar(id_akun=id_akun_murid, batas=BATAS)
+    except (guru_kontak_jurnal.GalatJurnal, ValueError) as galat:
+        _log.error("Jurnal nomor WA orang tua tidak terbaca: %s", type(galat.__cause__ or galat).__name__)
+        return None
+
+
+def gabung_jejak_kontak(hasil: HasilRiwayat, entri, *, nama_akun: Optional[Mapping[str, str]] = None) -> HasilRiwayat:
+    """Gabungkan jurnal nomor WA orang tua (tanpa nomor) ke riwayat; `entri` None = jurnal gagal, tandai `gagal`."""
+    if entri is None:
+        return HasilRiwayat(hasil.baris, hasil.dipindai, gagal=True)
+    nama = nama_akun or {}
+    tambahan = tuple(
+        BarisRiwayat(int(item.pada), LABEL_JEJAK_KONTAK.get(item.aksi, item.aksi),
+                     nama.get(item.oleh) or item.oleh)
+        for item in entri
+    )
+    if not tambahan:
+        return hasil
+    semua = sorted(hasil.baris + tambahan, key=lambda b: b.waktu, reverse=True)[:BATAS]
     return HasilRiwayat(tuple(semua), hasil.dipindai, gagal=hasil.gagal)
 
 
