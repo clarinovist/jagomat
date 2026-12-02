@@ -239,8 +239,9 @@ def jalankan_probe(tmp_path, sumber=ROOT / 'mesin', *, revision=REVISION,
             '        print(str(e) if type(e) is RuntimeError and str(e) in ' + repr({
                 'skema_bukan_v4', 'sesi_ganda', 'guard_tidak_menolak',
                 'aset_hilang', 'provider_dilarang', 'dns_dilarang',
-                'network_dilarang', 'http_redirect_candidate',
-                'http_inline_frame_candidate', 'http_status', 'http_frame',
+                'network_dilarang', 'pendamping_acuan_tak_sesuai',
+                'pendamping_get_beda_dari_acuan', 'pendamping_post_beda_dari_acuan',
+                'pendamping_bantuan_masih_render', 'http_render_guru', 'http_status', 'http_frame',
             }) + ' else "galat_tidak_dikenal")\n'
             '        raise SystemExit(1)\n'
             if diagnostik else 'raise SystemExit(ruang["main"]())\n'
@@ -382,15 +383,19 @@ def test_verifier_menolak_kontrak_http_revision_yang_salah(
     assert panggilan[-1][0][:2] == ["docker", "run"]
 
 
-def test_probe_candidate_mendeteksi_redirect_dan_header_privat_rusak(tmp_path):
+def test_probe_candidate_mendeteksi_pendamping_hidup_dan_header_privat_rusak(tmp_path):
     sumber = salin_sumber(tmp_path)
-    web = sumber / "assistant_http.py"
+    web = sumber / "web.py"
     teks = web.read_text()
-    assert "_redirect(penangan, '/guru')" in teks
-    web.write_text(teks.replace("_redirect(penangan, '/guru')", "_redirect(penangan, '/akun')", 1))
-    (tmp_path / "run-redirect").mkdir()
-    hasil = jalankan_probe(tmp_path / "run-redirect", sumber=sumber, diagnostik=True)
-    assert hasil.returncode == 1 and hasil.stdout.strip() == "http_redirect_candidate"
+    anchor = "            return admin_http.tidak_ada(self)\n        import share_http\n"
+    assert teks.count(anchor) == 1
+    web.write_text(teks.replace(anchor, (
+        "            return admin_http.tidak_ada(self)\n        import assistant_http\n"
+        "        if assistant_http.tangani_get(self, jalur):\n            return\n"
+        "        import share_http\n"), 1))
+    (tmp_path / "run-pendamping").mkdir()
+    hasil = jalankan_probe(tmp_path / "run-pendamping", sumber=sumber, diagnostik=True)
+    assert hasil.returncode == 1 and hasil.stdout.strip() == "pendamping_get_beda_dari_acuan"
 
     shutil.rmtree(sumber)
     sumber = salin_sumber(tmp_path)
@@ -401,7 +406,7 @@ def test_probe_candidate_mendeteksi_redirect_dan_header_privat_rusak(tmp_path):
                                  'self.send_header("X-Frame-Options", "ALLOW")', 1))
     (tmp_path / "run-header").mkdir()
     hasil = jalankan_probe(tmp_path / "run-header", sumber=sumber, diagnostik=True)
-    assert hasil.returncode == 1 and hasil.stdout.strip() == "http_inline_frame_candidate"
+    assert hasil.returncode == 1 and hasil.stdout.strip() == "http_frame"
 
 
 def test_probe_recovery_mendeteksi_status_dan_header_privat_rusak(tmp_path):
@@ -412,7 +417,7 @@ def test_probe_recovery_mendeteksi_status_dan_header_privat_rusak(tmp_path):
         diagnostik=True,
     )
     assert salah_status.returncode == 1
-    assert salah_status.stdout.strip() == "http_status"
+    assert salah_status.stdout.strip() == "pendamping_get_beda_dari_acuan"
 
     sumber_http = sumber / "assistant_http.py"
     teks = sumber_http.read_text()

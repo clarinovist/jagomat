@@ -334,6 +334,64 @@ def uji_tindakan(akar, jenis, modul):
     sehat(privat)
 
 
+JALUR_TAK_DIKENAL = '/rute-uji-tidak-ada-zz'
+
+
+def _minta(port, metode, jalur, token=None, data=None):
+    """Satu permintaan loopback; kembali (status, header huruf kecil, tubuh)."""
+    from urllib.parse import urlencode
+    kepala = {}
+    if token is not None:
+        kepala['Cookie'] = 'osn_sesi=' + token
+    badan = None
+    if data is not None:
+        badan = urlencode(data)
+        kepala.update({'Content-Type': 'application/x-www-form-urlencoded',
+                       'Origin': 'http://127.0.0.1:' + str(port), 'Sec-Fetch-Site': 'same-origin'})
+    koneksi = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+    try:
+        koneksi.request(metode, jalur, body=badan, headers=kepala)
+        respons = koneksi.getresponse()
+        header = {nama.lower(): nilai for nama, nilai in respons.getheaders()}
+        return respons.status, header, respons.read()
+    finally:
+        koneksi.close()
+
+
+def _ringkas(hasil):
+    """Bagian respons yang harus identik antara jalur Pendamping dan jalur tak dikenal."""
+    status, header, tubuh = hasil
+    return status, header.get('location'), tubuh
+
+
+def uji_pendamping_dilepas(port, token, anak):
+    """Kandidat tanpa Pendamping: /pendamping dan POST inline sama dengan jalur tak dikenal."""
+    data = {'inline_host': 'anak', 'inline_host_id': str(anak), 'inline_posisi': 'latihan',
+            'topik': 'campuran', 'jumlah_soal': '15', 'mode': 'drill',
+            'hadir_timer_mode': '1', 'durasi_menit': '47', 'timer_auto': '0'}
+    # Anonim: gerbang login menjawab 401 untuk semua jalur; cookie: 404 untuk jalur tak dikenal.
+    for auth, kode_acuan in ((None, 401), (token, 404)):
+        acuan = _ringkas(_minta(port, 'GET', JALUR_TAK_DIKENAL, auth))
+        pastikan(acuan[0] == kode_acuan, 'pendamping_acuan_tak_sesuai')
+        pastikan(_ringkas(_minta(port, 'GET', '/pendamping', auth)) == acuan, 'pendamping_get_beda_dari_acuan')
+    acuan_post = _ringkas(_minta(port, 'POST', JALUR_TAK_DIKENAL, token, data))
+    pastikan(acuan_post[0] == 404, 'pendamping_acuan_tak_sesuai')
+    for jalur in ('/pendamping/inline/buka', '/pendamping/inline/tutup'):
+        pastikan(_ringkas(_minta(port, 'POST', jalur, token, data)) == acuan_post, 'pendamping_post_beda_dari_acuan')
+    status, _, tubuh = _minta(port, 'GET', '/anak/' + str(anak) + '?bantuan=rencana', token)
+    pastikan(status == 404 and b'id="bantuan-rencana"' not in tubuh, 'pendamping_bantuan_masih_render')
+    # Halaman guru privat (no-store, no-referrer, DENY, noindex, CSP); /anak tanpa bantuan
+    # memang dikirim biasa sejak sebelum tahap A, jadi bukan acuan header privat.
+    status, header, tubuh = _minta(port, 'GET', '/guru', token)
+    pastikan(status == 200, 'http_render_guru')
+    pastikan(header.get('cache-control') == 'no-store', 'http_cache')
+    pastikan(header.get('referrer-policy') == 'no-referrer', 'http_referrer')
+    pastikan(header.get('x-frame-options') == 'DENY', 'http_frame')
+    pastikan('noindex' in (header.get('x-robots-tag') or ''), 'http_robot')
+    pastikan("default-src 'none'" in (header.get('content-security-policy') or ''), 'http_csp')
+    pastikan('text/html' in (header.get('content-type') or '') and bool(tubuh), 'http_render')
+
+
 def uji_http(akar, database, skema, kontrak_http):
     import auth
     import sessions
@@ -370,12 +428,11 @@ def uji_http(akar, database, skema, kontrak_http):
     ulir = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01})
     ulir.start()
     try:
-        status_pendamping = 200 if kontrak_http == 'recovery-standalone-v1' else 303
-        for jalur, cookie, status in (
-            ('/', False, 200), ('/akun', False, 401), ('/murid/', False, 303),
-            ('/pendamping', False, 401), ('/pendamping', True, status_pendamping),
-            ('/aset/favicon.svg', False, 200),
-        ):
+        daftar_get = (('/', False, 200), ('/akun', False, 401), ('/murid/', False, 303))
+        if kontrak_http == 'recovery-standalone-v1':
+            daftar_get += (('/pendamping', False, 401), ('/pendamping', True, 200))
+        daftar_get += (('/aset/favicon.svg', False, 200),)
+        for jalur, cookie, status in daftar_get:
             koneksi = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=10)
             try:
                 koneksi.request('GET', jalur, headers={'Cookie': 'osn_sesi=' + token} if cookie else {})
@@ -386,11 +443,7 @@ def uji_http(akar, database, skema, kontrak_http):
                     lokasi = respons.getheader('Location') or ''
                     pastikan(lokasi == '/masuk' or lokasi.startswith('/masuk?'), 'http_redirect')
                 if jalur == '/pendamping' and cookie:
-                    if kontrak_http == 'candidate-inline-v1':
-                        pastikan(respons.getheader('Location') == '/guru', 'http_redirect_candidate')
-                        pastikan(not tubuh, 'http_redirect_body_candidate')
-                    else:
-                        pastikan(respons.getheader('Location') is None, 'http_redirect_recovery')
+                    pastikan(respons.getheader('Location') is None, 'http_redirect_recovery')
                 if cookie:
                     pastikan(respons.getheader('Cache-Control') == 'no-store', 'http_cache')
                     if respons.status == 200:
@@ -406,6 +459,10 @@ def uji_http(akar, database, skema, kontrak_http):
                     pastikan(bool(tubuh) and 'image/svg+xml' in (respons.getheader('Content-Type') or ''), 'http_aset')
             finally:
                 koneksi.close()
+        # Kandidat: jalur Pendamping harus 404 identik sebelum cek registrasi; source lama
+        # yang masih hidup gagal di sini dengan kode kontrak, bukan karena modul registrasi.
+        if kontrak_http == 'candidate-inline-v1':
+            uji_pendamping_dilepas(server.server_port, token, anak)
         # Cek GET registrasi dijalankan sesudah kontrak status inti: source lama yang
         # diklaim kandidat harus tetap gagal lewat kode kontrak HTTP 'http_status',
         # bukan berhenti karena modul registrasi belum ada di source itu.
@@ -426,53 +483,18 @@ def uji_http(akar, database, skema, kontrak_http):
             with database.buka() as kon:
                 pastikan(not kon.execute("SELECT 1 FROM sqlite_master WHERE name='registrasi_profil_anak'").fetchone(), 'get_registrasi_migrasi')
         if kontrak_http == 'candidate-inline-v1':
-            jalur = '/anak/' + str(anak) + '?bantuan=rencana'
-            koneksi = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=10)
-            try:
-                koneksi.request('GET', jalur, headers={'Cookie': 'osn_sesi=' + token})
-                respons = koneksi.getresponse()
-                tubuh = respons.read()
-                pastikan(respons.status == 200, 'http_inline_status_candidate')
-                pastikan(b'id="bantuan-rencana"' in tubuh, 'http_inline_render_candidate')
-                pastikan(respons.getheader('Cache-Control') == 'no-store', 'http_inline_cache_candidate')
-                pastikan(respons.getheader('Referrer-Policy') == 'no-referrer', 'http_inline_referrer_candidate')
-                pastikan(respons.getheader('X-Frame-Options') == 'DENY', 'http_inline_frame_candidate')
-                pastikan('noindex' in (respons.getheader('X-Robots-Tag') or ''), 'http_inline_robot_candidate')
-                pastikan("default-src 'none'" in (respons.getheader('Content-Security-Policy') or ''), 'http_inline_csp_candidate')
-            finally:
-                koneksi.close()
-        if kontrak_http == 'candidate-inline-v1':
-            from urllib.parse import urlencode
-            # Fallback form manual sah pada UI panel maupun recovery inline lama.
-            field = dict(inline_host='anak', inline_host_id=str(anak), inline_posisi='latihan',
-                         topik='campuran', jumlah_soal='15', mode='drill',
-                         hadir_timer_mode='1', durasi_menit='47', timer_auto='0')
-            for aksi in ('buka', 'tutup'):
+            auth.tambah_akun('murid-probe', 'sandi-murid-sintetis', 'murid', auth.BERKAS_SANDI)
+            principal_murid = auth.autentikasi('murid-probe', 'sandi-murid-sintetis')
+            token_murid = sessions.buat_dari_principal(principal_murid)
+            for jalur in ('/anak/' + str(anak) + '?bantuan=rencana', '/pendamping'):
                 koneksi = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=10)
                 try:
-                    koneksi.request('POST', '/pendamping/inline/' + aksi, body=urlencode(field),
-                        headers={'Cookie':'osn_sesi='+token, 'Content-Type':'application/x-www-form-urlencoded',
-                                 'Origin':'http://127.0.0.1:'+str(server.server_port), 'Sec-Fetch-Site':'same-origin'})
-                    respons=koneksi.getresponse();tubuh=respons.read()
-                    pastikan(respons.status==200 and b'value="15" selected' in tubuh and b'value="47"' in tubuh,
-                             'fallback_draf_hilang')
-                    if aksi=='buka' and b'pendamping-panel-kanan"' in tubuh:
-                        pastikan(b'data-pendamping-host="anak"' in tubuh and
-                                 ('data-pendamping-host-id="'+str(anak)+'"').encode() in tubuh and
-                                 b'data-pendamping-resource="anak"' in tubuh, 'binding_panel_hilang')
+                    koneksi.request('GET', jalur, headers={'Cookie': 'osn_sesi=' + token_murid})
+                    respons = koneksi.getresponse(); tubuh = respons.read()
+                    pastikan(respons.status in (303, 401, 403, 404) and b'id="bantuan-rencana"' not in tubuh,
+                             'murid_membaca_pendamping')
                 finally:
                     koneksi.close()
-            auth.tambah_akun('murid-probe', 'sandi-murid-sintetis', 'murid', auth.BERKAS_SANDI)
-            principal_murid=auth.autentikasi('murid-probe','sandi-murid-sintetis')
-            token_murid=sessions.buat_dari_principal(principal_murid)
-            for jalur in ('/anak/'+str(anak)+'?bantuan=rencana', '/pendamping'):
-                koneksi=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=10)
-                try:
-                    koneksi.request('GET',jalur,headers={'Cookie':'osn_sesi='+token_murid})
-                    respons=koneksi.getresponse();tubuh=respons.read()
-                    pastikan(respons.status in (303,401,403,404) and b'id="bantuan-rencana"' not in tubuh,
-                             'murid_membaca_pendamping')
-                finally: koneksi.close()
     finally:
         server.shutdown()
         server.server_close()
