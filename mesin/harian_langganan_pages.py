@@ -43,6 +43,7 @@ ID_JUDUL = "judul-langganan"
 COPY_JUDUL = "Langganan Latihan Harian"
 COPY_JUDUL_STATUS = "Status langganan"
 _PEMBULATAN_SETARA = 1000  # "sekitar": setara per bulan dibulatkan ke ribuan terdekat
+HARI_BUKA_PERPANJANG = 7  # langganan aktif dengan sisa <= nilai ini: pilihan perpanjang langsung terbuka
 
 COPY_AKTIF = "Latihan Harian tanpa batas aktif sampai %s."
 COPY_AKTIF_JUDUL = "Tanpa batas sampai %s"
@@ -60,6 +61,7 @@ COPY_TOMBOL_LANJUT_BAYAR = "Lanjutkan pembayaran"
 COPY_TOMBOL_LIHAT_STATUS = "Lihat status"
 COPY_PENGANTAR = "Pilih paket, lalu transfer ke rekening kami dan unggah bukti transfernya. Tim akan memeriksa bukti Anda."
 COPY_PENGANTAR_PERPANJANG = "Perpanjangan menyambung dari tanggal berakhir, jadi hari yang tersisa tidak hilang."
+COPY_LIPAT_PERPANJANG = "Perpanjang lebih awal"
 COPY_JUDUL_PILIH = "Pilih paket"
 COPY_SAPA_PILIH = "Pilih yang cocok ya, Ayah/Bunda!"
 COPY_SAPA_AKTIF_AWAL = "Yeay! Langganan "
@@ -294,12 +296,30 @@ def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
 
 # --- rakitan halaman --------------------------------------------------------------------------
 
+def _sisa_hampir_habis(r: ringkas.Ringkasan) -> bool:
+    """Tanggal akhir diketahui dan sisa masa aktif sudah dekat (<= `HARI_BUKA_PERPANJANG`)."""
+    return bool(r.berakhir) and r.sisa_hari <= HARI_BUKA_PERPANJANG
+
+
+def _lipat_perpanjang(r: ringkas.Ringkasan, isi: str) -> str:
+    """Pilihan perpanjang saat langganan aktif tanpa tagihan: dilipat, terbuka bila sisa masa aktif sudah dekat."""
+    buka = " open" if _sisa_hampir_habis(r) else ""
+    return (f'<details class="lg-lain"{buka}><summary>{_e(COPY_LIPAT_PERPANJANG)}</summary>'
+            f'<div class="lg-lain-isi">{isi}</div></details>')
+
+
 def _badan(r: ringkas.Ringkasan, rekening, token_untuk: TokenUntuk) -> str:
-    """Status + pilih paket (tanpa tagihan terbuka); tagihan terbuka dirender `halaman_langganan` sebagai Pembayaran."""
+    """Status + pilih paket (tanpa tagihan terbuka); tagihan terbuka dirender `halaman_langganan` sebagai Pembayaran.
+
+    Langganan aktif tanpa tagihan: pilih paket (perpanjang) dilipat supaya tidak mendominasi halaman setelah bayar.
+    """
     status, ada_maskot = _status_dan_maskot(r)
     if rekening is None:
         return status + _kartu(f"<h2>{_e(COPY_JUDUL_TAGIHAN)}</h2>{_p(COPY_BELUM_DIBUKA)}")
-    return status + _kartu_pilih(r, token_untuk, dengan_maskot=not ada_maskot)
+    pilih = _kartu_pilih(r, token_untuk, dengan_maskot=not ada_maskot)
+    if r.langganan_aktif and r.status_tagihan is None:
+        return status + _lipat_perpanjang(r, pilih)
+    return status + pilih
 
 
 def halaman_langganan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,

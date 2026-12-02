@@ -95,6 +95,34 @@ def test_perpanjang_mengganti_teks_tombol_dan_hanya_satu_maskot():
     assert "Pilih Bulanan" not in html and _maskot(html) == 1  # hero aktif; "menunjuk" tidak ikut
 
 
+def _aktif_sisa(sisa: int):
+    return ringkas.Ringkasan("langganan", BERAKHIR, sisa, None)
+
+
+def test_aktif_sisa_lebih_dari_tujuh_hari_pilihan_perpanjang_dilipat_tanpa_open():
+    html = _halaman(_aktif_sisa(20))
+    assert '<details class="lg-lain"><summary>Perpanjang lebih awal</summary>' in html
+    lipat = html.split('<details class="lg-lain">')[1].split("</details>")[0]
+    assert "Perpanjang Bulanan Rp39.000" in lipat and "Perpanjang Tahunan Rp299.000" in lipat
+    assert html.count('action="/murid/langganan/buat"') == 2
+
+
+@pytest.mark.parametrize("sisa", [1, 3, 7])
+def test_aktif_sisa_tujuh_hari_atau_kurang_pilihan_perpanjang_terbuka(sisa):
+    html = _halaman(_aktif_sisa(sisa))
+    assert '<details class="lg-lain" open><summary>Perpanjang lebih awal</summary>' in html
+
+
+def test_aktif_sisa_delapan_hari_pilihan_perpanjang_masih_dilipat():
+    html = _halaman(_aktif_sisa(8))
+    assert '<details class="lg-lain"><summary>Perpanjang lebih awal</summary>' in html
+
+
+def test_tidak_aktif_tanpa_lipatan_dan_pilih_paket_seperti_dulu():
+    html = _halaman(_gratis())
+    assert "<details" not in html and "Pilih Bulanan Rp39.000" in html
+
+
 # --- tagihan: susunan Pembayaran bersama (mockup 30 Nov 2026) -------------------------------------
 
 def test_tagihan_memakai_susunan_pembayaran_bersama_dengan_nominal_sorot():
