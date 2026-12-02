@@ -14,18 +14,23 @@ spec.loader.exec_module(ta)
 CADDY_ASLI = "jagomat.id {\n\tencode gzip\n\treverse_proxy 127.0.0.1:8724\n}\n"
 CRON_A = "17 20 * * * root docker exec osn-mesin python /app/assistant_maintenance.py >/dev/null 2>&1\n"
 CRON_B = "*/10 * * * * root docker exec osn-mesin python rekonsiliasi_langganan.py\n"
+CRON_C = "43 20 * * * root docker exec osn-mesin python /app/cek_retensi.py\n"
 
 
 class Sistem:
     """Perintah sistem palsu: mencatat panggilan, hasilnya bisa diatur per tes."""
 
-    def __init__(self, validate=0, reload_=0, ss="", state_awal="running|true", stop_efektif=True, ada=True):
+    def __init__(self, validate=0, reload_=0, ss="", state_awal="running|true", stop_efektif=True, ada=True, galat=None):
+        self.galat = galat or {}
         self.validate, self.reload_, self.ss = validate, reload_, ss
         self.state, self.stop_efektif, self.ada = state_awal, stop_efektif, ada
         self.panggilan = []
 
     def __call__(self, argv):
         self.panggilan.append(list(argv))
+        for awalan, kesalahan in self.galat.items():
+            if tuple(argv[:len(awalan)]) == awalan:
+                raise kesalahan
         if argv[0] == "caddy":
             return (self.validate, "", "")
         if argv[:2] == ["systemctl", "reload"]:
@@ -53,7 +58,7 @@ def lingkungan(tmp_path):
     caddy.write_text(CADDY_ASLI)
     caddy.chmod(0o644)
     crons = []
-    for nama, isi in (("osn-pendamping-retensi", CRON_A), ("osn-rekonsiliasi-langganan", CRON_B)):
+    for nama, isi in (("osn-pendamping-retensi", CRON_A), ("osn-rekonsiliasi-langganan", CRON_B), ("osn-cek-retensi", CRON_C)):
         p = tmp_path / "etc" / nama
         p.write_text(isi)
         p.chmod(0o644)
@@ -63,10 +68,11 @@ def lingkungan(tmp_path):
     return root, caddy, tuple(crons)
 
 
-def _jalan(aksi, lingkungan, sistem, *, terapkan=True):
+def _jalan(aksi, lingkungan, sistem, *, terapkan=True, uid_kit=None):
     root, caddy, crons = lingkungan
     keluar = []
-    kode = ta.jalankan(aksi, root, terapkan, caddy=caddy, crons=crons, runner=sistem, tidur=lambda s: None, lapor=keluar.append)
+    kode = ta.jalankan(aksi, root, terapkan, caddy=caddy, crons=crons, runner=sistem, tidur=lambda s: None, lapor=keluar.append,
+                       uid_kit=os.getuid() if uid_kit is None else uid_kit)
     return kode, "\n".join(keluar)
 
 
@@ -135,7 +141,7 @@ def test_koneksi_masih_ada_gagal_lalu_ulangan_idempoten_selesai_tanpa_siklus_bar
     assert kode == 2 and "koneksi_ke_app_masih_ada" in log
     sistem = Sistem()
     kode2, _ = _jalan("tahan", lingkungan, sistem)
-    assert kode2 == 0 and sistem.hitung("systemctl") == 0  # berkas sudah tertahan: tidak ditulis/reload ulang
+    assert kode2 == 0 and sistem.hitung("systemctl", "reload", "caddy") == 1  # berkas sudah tertahan: tidak ditulis ulang, reload tetap
     assert len(list((root / "akses").glob("siklus-*"))) == 1 and sistem.hitung("docker", "stop") == 1
 
 
@@ -250,3 +256,122 @@ def test_log_tidak_memuat_isi_konfigurasi(lingkungan):
     _, log2 = _jalan("buka", lingkungan, Sistem())
     for log in (log1, log2):
         assert "reverse_proxy" not in log and "assistant_maintenance" not in log
+
+
+TIMEOUT = lambda nama: ta.Ditolak("perintah_tidak_menjawab_" + nama)  # noqa: E731
+HILANG = lambda nama: ta.Ditolak("perintah_tidak_tersedia_" + nama)  # noqa: E731
+
+
+@pytest.mark.parametrize("awalan,kesalahan", [
+    (("systemctl",), TIMEOUT("systemctl")), (("systemctl",), HILANG("systemctl")),
+    (("ss",), TIMEOUT("ss")), (("docker", "inspect"), TIMEOUT("docker")), (("docker", "inspect"), HILANG("docker"))])
+def test_galat_perintah_setelah_berkas_ditulis_jadi_gagal_exit_2_dengan_petunjuk_buka(lingkungan, awalan, kesalahan):
+    root, caddy, crons = lingkungan
+    kode, log = _jalan("tahan", lingkungan, Sistem(galat={awalan: kesalahan}))
+    assert kode == 2 and "GAGAL" in log and "DITOLAK" not in log and ta.PESAN_SEBAGIAN in log
+    assert ta.HOLD in caddy.read_text()  # berkas live memang sudah ditulis
+    kode2, _ = _jalan("buka", lingkungan, Sistem())
+    assert kode2 == 0 and caddy.read_text() == CADDY_ASLI
+
+
+def test_timeout_docker_stop_setelah_tulis_jadi_gagal(lingkungan):
+    kode, log = _jalan("tahan", lingkungan, Sistem(galat={("docker", "stop"): TIMEOUT("docker")}))
+    assert kode == 2 and ta.PESAN_SEBAGIAN in log and "DITOLAK" not in log
+
+
+@pytest.mark.parametrize("kesalahan", [TIMEOUT("systemctl"), HILANG("systemctl")])
+def test_galat_perintah_saat_buka_setelah_berkas_ditulis_jadi_gagal_dan_state_belum_terbuka(lingkungan, kesalahan):
+    root, caddy, _ = lingkungan
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    kode, log = _jalan("buka", lingkungan, Sistem(galat={("systemctl",): kesalahan}))
+    assert kode == 2 and ta.PESAN_SEBAGIAN in log and "DITOLAK" not in log
+    assert caddy.read_text() == CADDY_ASLI  # sudah dipulihkan, reload yang gagal
+    assert json.loads((root / "akses" / "state.json").read_text())["status"] == "tertahan"
+    assert _jalan("buka", lingkungan, Sistem())[0] == 0
+
+
+def test_timeout_validate_sebelum_menulis_tetap_ditolak_exit_1_tanpa_perubahan(lingkungan):
+    sebelum = _isi(lingkungan)
+    kode, log = _jalan("tahan", lingkungan, Sistem(galat={("caddy",): TIMEOUT("caddy")}))
+    assert kode == 1 and "DITOLAK" in log and _isi(lingkungan) == sebelum
+
+
+def test_ketiga_cron_termasuk_cek_retensi_ikut_ditahan_dan_dikembalikan(lingkungan):
+    _, _, crons = lingkungan
+    assert [c.name for c in crons][-1] == "osn-cek-retensi"
+    assert "osn-cek-retensi" in [c.name for c in ta.CRONS]
+    _jalan("tahan", lingkungan, Sistem())
+    assert all(c.read_text() == ta.CRON_TAHAN for c in crons)
+    _jalan("buka", lingkungan, Sistem())
+    assert crons[2].read_text() == CRON_C
+
+
+# ---- kepemilikan kit (root menyalin dari kit ke /etc) ----
+
+@pytest.mark.parametrize("aksi", ["tahan", "buka"])
+@pytest.mark.parametrize("mode", [0o775, 0o757, 0o777])
+def test_folder_kit_bisa_ditulis_group_atau_other_ditolak_tanpa_menulis(lingkungan, aksi, mode):
+    root, _, _ = lingkungan
+    if aksi == "buka":
+        assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    root.chmod(mode)
+    sebelum = _isi(lingkungan)
+    sistem = Sistem()
+    kode, log = _jalan(aksi, lingkungan, sistem)
+    assert kode == 1 and "kit_tidak_aman" in log and _isi(lingkungan) == sebelum and not sistem.panggilan
+
+
+def test_folder_akses_bisa_ditulis_orang_lain_ditolak(lingkungan):
+    root, _, _ = lingkungan
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    (root / "akses").chmod(0o777)
+    for aksi in ("tahan", "buka"):
+        kode, log = _jalan(aksi, lingkungan, Sistem())
+        assert kode == 1 and "akses_tidak_aman" in log
+
+
+def test_pemilik_kit_bukan_uid_yang_diharapkan_ditolak(lingkungan):
+    sebelum = _isi(lingkungan)
+    sistem = Sistem()
+    kode, log = _jalan("tahan", lingkungan, sistem, uid_kit=os.getuid() + 1)
+    assert kode == 1 and "kit_tidak_aman" in log and _isi(lingkungan) == sebelum and not sistem.panggilan
+
+
+def test_salinan_atau_state_yang_bisa_ditulis_orang_lain_ditolak_saat_buka(lingkungan):
+    root, caddy, _ = lingkungan
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    state = json.loads((root / "akses" / "state.json").read_text())
+    salinan = root / "akses" / state["siklus"] / state["sebelum"][str(caddy)]["salinan"]
+    salinan.chmod(0o666)
+    kode, log = _jalan("buka", lingkungan, Sistem())
+    assert kode == 1 and "salinan_sebelum_tidak_aman" in log and ta.HOLD in caddy.read_text()
+    salinan.chmod(0o600)
+    (root / "akses" / "state.json").chmod(0o666)
+    kode, log = _jalan("buka", lingkungan, Sistem())
+    assert kode == 1 and "state_tidak_aman" in log and ta.HOLD in caddy.read_text()
+
+
+def test_folder_siklus_bisa_ditulis_orang_lain_ditolak_saat_buka_dan_tahan_lanjutan(lingkungan):
+    root, caddy, _ = lingkungan
+    assert _jalan("tahan", lingkungan, Sistem(ss="ESTAB 127.0.0.1:8724\n"))[0] == 2  # berhenti sesudah tulis: state tertahan
+    state = json.loads((root / "akses" / "state.json").read_text())
+    (root / "akses" / state["siklus"]).chmod(0o777)
+    for aksi in ("buka", "tahan"):
+        kode, log = _jalan(aksi, lingkungan, Sistem())
+        assert kode == 1 and "siklus_tidak_aman" in log
+
+
+@pytest.mark.parametrize("ubah", [lambda s: s.update(siklus="../luar"), lambda s: s.update(siklus="siklus-1/../../x"),
+                                  lambda s: s["sebelum"][next(iter(s["sebelum"]))].update(salinan="../x"),
+                                  lambda s: s.update(status="aneh"), lambda s: s["tertahan"].popitem()])
+def test_state_dengan_nama_jalur_atau_bentuk_tidak_sah_ditolak(lingkungan, ubah):
+    root, caddy, _ = lingkungan
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    jalur = root / "akses" / "state.json"
+    state = json.loads(jalur.read_text())
+    ubah(state)
+    jalur.write_text(json.dumps(state))
+    sebelum = _isi(lingkungan)
+    for aksi in ("buka", "tahan"):
+        kode, log = _jalan(aksi, lingkungan, Sistem())
+        assert kode == 1 and ("state_tidak_sah" in log) and _isi(lingkungan) == sebelum
