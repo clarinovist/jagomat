@@ -224,6 +224,20 @@ def test_jejak_ubah_tercatat_tanpa_nomor_dan_tampil_di_riwayat(anak):
     assert NOMOR_NORMAL not in riwayat and NOMOR not in riwayat
 
 
+def test_jurnal_kontak_tak_terbaca_tidak_memunculkan_galat_riwayat_admin(anak, monkeypatch):
+    def gagal(**_kwargs):
+        raise guru_kontak_jurnal.GalatJurnal("jurnal sintetis tidak terbaca")
+
+    monkeypatch.setattr(guru_kontak_jurnal, "daftar", gagal)
+    cookie = _login(anak, "Admin-C", SANDI_ADMIN)
+
+    kode, riwayat, _ = _detail(anak, cookie, anak.siswa_c, tab="riwayat")
+
+    assert kode == 200
+    assert "Riwayat admin belum bisa dibaca" not in riwayat
+    assert "Jurnal admin belum bisa dibaca" not in riwayat
+
+
 def test_detail_setelah_simpan_tidak_menampilkan_nomor_utuh(anak):
     cookie = _login(anak, "Admin-C", SANDI_ADMIN)
     form = _muat_form(anak, cookie, anak.siswa_c)

@@ -109,7 +109,7 @@ def gabung_jejak_pin(hasil: HasilRiwayat, jejak: Sequence[tuple], *,
 
 
 def baca_jejak_kontak(id_akun_murid: Optional[str]):
-    """Entri jurnal nomor WA orang tua milik akun murid anak; None bila jurnal tidak terbaca (halaman jujur)."""
+    """Entri jurnal nomor WA orang tua milik akun murid anak; None bila jurnal tidak terbaca (galat sudah dicatat)."""
     if not id_akun_murid:
         return ()
     try:
@@ -120,9 +120,10 @@ def baca_jejak_kontak(id_akun_murid: Optional[str]):
 
 
 def gabung_jejak_kontak(hasil: HasilRiwayat, entri, *, nama_akun: Optional[Mapping[str, str]] = None) -> HasilRiwayat:
-    """Gabungkan jurnal nomor WA orang tua (tanpa nomor) ke riwayat; `entri` None = jurnal gagal, tandai `gagal`."""
+    """Gabungkan jurnal nomor WA orang tua (tanpa nomor) ke riwayat. `entri` None (jurnal tak terbaca) dilewati
+    seperti jejak PIN: galat sudah dicatat di `baca_jejak_kontak`, dan riwayat admin tetap tampil apa adanya."""
     if entri is None:
-        return HasilRiwayat(hasil.baris, hasil.dipindai, gagal=True)
+        return hasil
     nama = nama_akun or {}
     tambahan = tuple(
         BarisRiwayat(int(item.pada), LABEL_JEJAK_KONTAK.get(item.aksi, item.aksi),
