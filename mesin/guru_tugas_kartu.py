@@ -86,14 +86,14 @@ def _kunci_tenggat(item: dict) -> tuple:
 
 
 def _pilih(daftar: List[dict]) -> List[dict]:
-    """K2: semua tugas belum dikirim (urut tenggat) + 1 terkirim terbaru hanya bila dari pertemuan paling baru."""
+    """K2: 1 terkirim terbaru (hanya bila dari pertemuan paling baru) di atas semua tugas belum dikirim (urut tenggat)."""
     belum = sorted((t for t in daftar if not t["selesai"]), key=_kunci_tenggat)
     ke_maks = max((t["pertemuan_ke"] for t in daftar if t["pertemuan_ke"] is not None), default=None)
     if ke_maks is not None:
         terbaru = next((t for t in daftar if t["selesai"] and t["pertemuan_ke"] == ke_maks), None)
     else:
         terbaru = next((t for t in daftar if t["selesai"]), None)
-    return belum + ([terbaru] if terbaru is not None else [])
+    return ([terbaru] if terbaru is not None else []) + belum
 
 
 def _judul_kartu(item: dict, sapaan: str) -> str:

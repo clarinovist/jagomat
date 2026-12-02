@@ -226,7 +226,7 @@ def test_paket_selesai_menampilkan_hasil_dan_mencatat_lencana_sekali(tmp_path, m
     isi = pertama[1]
     assert "Kamu berhasil!" in isi and "8/8" in isi and "1/1" in isi
     assert "Jagoan Rajin" in isi and "Selalu Tepat Waktu" in isi and "Kamu dapat lencana ini" in isi
-    assert "Lencana materi" in isi and "Jago Pola Bilangan" in isi
+    assert "Jago Pola Bilangan" in isi
     assert ORDER not in isi and "kor_" not in isi
     assert koleksi == {"rajin": 1, "tepat_waktu": 1}
     assert dipanggil and all(a == AKUN for a, _ in dipanggil)
@@ -245,4 +245,4 @@ def test_paket_belum_selesai_404_dan_tanpa_lencana(tmp_path, monkeypatch):
     finally:
         server.berhenti()
     assert hasil[0] == 404 and hasil[1] == acuan[1] and not ada
-    assert "Tinggal 1 pertemuan lagi" in beranda[1]
+    assert "Tinggal 1 lagi!" in beranda[1]

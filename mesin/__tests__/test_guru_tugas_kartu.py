@@ -312,7 +312,7 @@ def test_skor_hanya_dirender_untuk_tugas_terkirim(db_belajar, berkas_tugas, gerb
         }
         monkeypatch.setattr(baca, "skor_ringkas", lambda _kon, _pasangan: sentinel)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
-    belum_html = isi.split(_kerjakan(belum))[0].rsplit('<div class="la-item', 1)[-1]
+    belum_html = isi.split(_kerjakan(belum))[0].rsplit('<div class="la-tugas', 1)[-1]
     assert "98765/" in isi  # terkirim: skor tampil (O1)
     for angka in ("123457", "246813"):  # total dari skor tidak pernah dipakai; belum dikirim tanpa skor
         assert angka not in isi

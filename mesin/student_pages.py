@@ -200,13 +200,16 @@ def _hero_sapaan(nama: str) -> str:
     return f'<div class="murid-sapa-st">{brand.maskot("menyapa", 96, kelas="murid-sapa-maskot-st")}{hero}</div>'
 
 
-def _sapaan_les(nama: str) -> str:
-    """Sapaan ringkas beranda les: maskot di kiri, nama besar, tanggal WIB tanpa kotak hero."""
+def _sapaan_les(nama: str, kini_buka: str = "") -> str:
+    """Sapaan ringkas beranda les: maskot di kiri, nama besar, tanggal (dan jam WIB saat jendela Masuk kelas buka)."""
     import domain_clock
     import format_tanggal
     import les_anak_teks as teks
-    wib = domain_clock.hari_wib()
-    tgl = f"{teks.HARI[wib.weekday()]}, {wib.day} {format_tanggal.BULAN_PENDEK[wib.month - 1]}"
+    if kini_buka:
+        tgl = f"{teks.hari_tanggal_wib(kini_buka)} · {teks.jam_wib(kini_buka)}"
+    else:
+        wib = domain_clock.hari_wib()
+        tgl = f"{teks.HARI[wib.weekday()]}, {wib.day} {format_tanggal.BULAN_PENDEK[wib.month - 1]}"
     return (
         '<div class="la-sapa">'
         f'{brand.maskot("menyapa", 96, kelas="la-sapa-maskot")}'
@@ -221,7 +224,7 @@ def halaman_daftar_sesi_baru(
     kartu_cek: str = "", sembunyikan_sesi: frozenset = frozenset(), kartu_harian: str = "",
     kartu_jadwal: str = "", kartu_tugas: str = "", promo_langganan: str = "", kartu_peta: str = "",
     kartu_lencana: str = "", kartu_belajar: str = "",
-    ada_paket: bool = False, info_les: str = "",
+    ada_paket: bool = False, info_les: str = "", kini_buka: str = "",
 ) -> bytes:
     """Beranda buku belajar: satu sesi utama, tugas lain, kabar, dan riwayat.
 
@@ -298,7 +301,7 @@ def halaman_daftar_sesi_baru(
         )
     else:
         topbar = topbar_murid(tombol_keluar())
-    sapaan = _sapaan_les(nama) if ada_paket else _hero_sapaan(nama)
+    sapaan = _sapaan_les(nama, kini_buka) if ada_paket else _hero_sapaan(nama)
     gaya_les = ""
     if ada_paket:
         import les_anak_style

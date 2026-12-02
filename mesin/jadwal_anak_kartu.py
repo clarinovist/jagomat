@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 import logging
 import sqlite3
-from typing import Optional
+from typing import Optional, Tuple
 
 import admin_store
 import admin_store_core
@@ -135,21 +135,22 @@ def kartu_les_html(sesi: dict, nama_guru: Optional[str], *, masuk=None, ada_taut
             f'{berlangsung}{_tombol_masuk(masuk, ada_tautan)}</section>')
 
 
-def _kartu_les_dari_db(kon, akun_id: str, siswa_id: int, sesi: dict, kini: str) -> str:
+def _kartu_les_dari_db(kon, akun_id: str, siswa_id: int, sesi: dict, kini: str) -> Tuple[str, bool]:
     import masuk_kelas
     masuk = masuk_kelas.keadaan(sesi["mulai"], sesi["menit"], kini, masuk_kelas.menit_buka())
-    ada = masuk.status == masuk_kelas.STATUS_BUKA and masuk_kelas.tujuan(kon, akun_id, siswa_id, kini) is not None
-    return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]), masuk=masuk, ada_tautan=ada, sekarang=kini)
+    buka = masuk.status == masuk_kelas.STATUS_BUKA
+    ada = buka and masuk_kelas.tujuan(kon, akun_id, siswa_id, kini) is not None
+    return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]), masuk=masuk, ada_tautan=ada, sekarang=kini), buka
 
 
-def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> str:
+def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> Tuple[str, bool]:
     with jadwal_store.buka(admin_store.BAWAAN) as kon:
         sesi = baca.sesi_berikutnya_murid(kon, akun_id, siswa_id, kini)
         if sesi is None:
-            return ""
+            return "", False
         if guru_tugas_aturan.guru_tugas_aktif():
             return _kartu_les_dari_db(kon, akun_id, siswa_id, sesi, kini)
-    return kartu_html(sesi, _nama_guru(sesi["guru_id"]))
+    return kartu_html(sesi, _nama_guru(sesi["guru_id"])), False
 
 
 def ada_paket_aktif(akun_id, siswa_id, *, sekarang=None) -> bool:
@@ -185,13 +186,18 @@ def info_paket_topbar(akun_id, siswa_id, *, sekarang=None) -> str:
         return ""
 
 
-def kartu_beranda_untuk(akun_id, siswa_id, *, sekarang=None) -> str:
-    """Kartu "Sesi berikutnya" untuk beranda anak; "" (tanpa kartu) bila sakelar mati, akun tidak ada, atau galat baca."""
+def kartu_beranda_dan_buka(akun_id, siswa_id, *, sekarang=None) -> Tuple[str, bool]:
+    """(HTML kartu sesi berikutnya, True bila kelas sedang dalam jendela Masuk kelas). Tanpa memanggil jam dua kali."""
     if akun_id is None or not paket_belajar_gate.aktif():
-        return ""
+        return "", False
     kini = pesanan_alur.waktu_sekarang() if sekarang is None else sekarang
     try:
         return _kartu_dari_db(akun_id, siswa_id, kini)
     except GALAT_BACA as galat:
         _log.warning("kartu sesi anak dilewati: %s", type(galat).__name__)
-        return ""
+        return "", False
+
+
+def kartu_beranda_untuk(akun_id, siswa_id, *, sekarang=None) -> str:
+    """Kartu "Sesi berikutnya" untuk beranda anak; "" (tanpa kartu) bila sakelar mati, akun tidak ada, atau galat baca."""
+    return kartu_beranda_dan_buka(akun_id, siswa_id, sekarang=sekarang)[0]

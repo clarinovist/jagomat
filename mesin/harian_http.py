@@ -248,6 +248,15 @@ def kartu_beranda_untuk(kon, siswa_id: int) -> str:
         + ulangi_http.kartu_beranda(kon, siswa_id) + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id))
 
 
+def kartu_ringkas_les(kon, siswa_id: int) -> str:
+    """Kartu ringkas "Latihan Harian" untuk beranda anak les; "" bila sakelar mati. Hanya membaca."""
+    if not akses_harian.aktif():
+        return ""
+    kini = _sekarang()
+    pekan = hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(kini), kini)
+    return P.kartu_ringkas_les(hs.tingkat_terakhir(kon, siswa_id), pekan)
+
+
 def promo_beranda_untuk(kon, siswa_id: int, ada_halaman_orang_tua: bool) -> str:
     """Kartu ajakan "Latihan tanpa batas" di beranda anak (E1) bila belum tanpa batas; "" bila tak berlaku.
 

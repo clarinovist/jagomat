@@ -85,25 +85,16 @@ def _lencana(nilai: dict, koleksi: dict, nama_anak: str = "") -> str:
             f'<span>{html.escape(lencana_les.nama(kode))}</span>'
             f'<small class="la-lencana-ket">{html.escape(status)}{html.escape(total)}</small></li>'
         )
+    for item in nilai.get("lencana_materi") or []:
+        baris.append(
+            f'<li><span class="la-lencana-ikon" aria-hidden="true">{_IKON_MEDALI}</span>'
+            f'<span>Jago {html.escape(item["label"])}</span>'
+            f'<small class="la-lencana-ket">{int(item["benar"])}/{int(item["total"])}</small></li>'
+        )
     judul = f"Lencana {html.escape(nama_anak)}" if nama_anak else "Lencana"
     return (f'<section aria-labelledby="judul-lencana">'
             f'<h2 id="judul-lencana" class="la-sub-label">{judul}</h2>'
             f'<ul class="la-lencana-grid">{"".join(baris)}</ul></section>')
-
-
-def _lencana_materi(nilai: dict) -> str:
-    """Lencana materi yang dihitung saat baca (tanpa tabel baru); kosong bila belum ada yang memenuhi 80%."""
-    daftar = nilai.get("lencana_materi") or []
-    if not daftar:
-        return ""
-    baris = "".join(
-        f'<li><span class="la-lencana-ikon" aria-hidden="true">{_IKON_MEDALI}</span>'
-        f'<span>Jago {html.escape(item["label"])}</span>'
-        f'<small class="la-lencana-ket">{int(item["benar"])}/{int(item["total"])}</small></li>'
-        for item in daftar)
-    return ('<section aria-labelledby="judul-lencana-materi">'
-            '<h2 id="judul-lencana-materi" class="la-sub-label">Lencana materi</h2>'
-            f'<ul class="la-lencana-grid">{baris}</ul></section>')
 
 
 def _aksi(cek_ulang_href: Optional[str], orang_tua: bool) -> str:
@@ -159,6 +150,6 @@ def halaman(kon_belajar, akun_id: str, siswa_id: int, kini: str, *, cek_ulang_hr
            '<h1 id="judul-tugas">Kamu berhasil!</h1>'
            f'<p>{kalimat}</p></header>'
            f'<section aria-label="Hasil paket">{_angka(nilai)}</section>'
-           f'{_lencana(nilai, koleksi, nama)}{_lencana_materi(nilai)}{_aksi(cek_ulang_href, orang_tua)}')
+           f'{_lencana(nilai, koleksi, nama)}{_aksi(cek_ulang_href, orang_tua)}')
     return tugas_anak_pages.bungkus_halaman("Paket selesai", isi, kembali="/murid", label_kembali="Beranda",
                                             topbar_kanan=topbar_kanan)
