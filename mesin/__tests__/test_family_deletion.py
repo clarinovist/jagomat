@@ -434,3 +434,49 @@ def test_bundle_hasil_tanpa_tabel_penugasan_lomba_tetap_menghapus_data_sesi(peny
     assert selesai.status == "succeeded"
     with database.buka(hasil / "bundle" / "latihan.db") as kon:
         assert kon.execute("SELECT COUNT(*) FROM lomba_sesi WHERE siswa_id=?", (target_sid,)).fetchone()[0] == 0
+
+
+PENDAMPING_TABEL = (
+    "tinjauan_usulan", "usulan_latihan", "operasi", "pesan", "chat", "memori",
+    "preferensi_memori", "persetujuan_konteks", "persetujuan", "migrasi_pendamping",
+)
+
+
+def _hapus_tabel_pendamping(path):
+    """Keadaan setelah tabel Pendamping dihapus; berkasnya tetap ada."""
+    with sqlite3.connect(path) as kon:
+        kon.execute("PRAGMA foreign_keys = OFF")
+        for tabel in PENDAMPING_TABEL:
+            kon.execute(f"DROP TABLE IF EXISTS {tabel}")
+
+
+def _tabel_pendamping_tersisa(path):
+    with sqlite3.connect(path) as kon:
+        return [r[0] for r in kon.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN (%s)"
+            % ",".join("?" * len(PENDAMPING_TABEL)), PENDAMPING_TABEL)]
+
+
+def test_preview_dan_ubah_pendamping_tanpa_tabel_tidak_gagal_dan_tidak_membuat_ulang_tabel(penyimpanan):
+    """Setelah tabel Pendamping di-drop, kedua titik sentuh (preview dan penghapusan) tidak galat dan tidak
+    membuat ulang tabelnya. Jalur bundle penuh tidak diuji di sini: validator backup masih menuntut tabel itu."""
+    paths, *_ = penyimpanan
+    _hapus_tabel_pendamping(paths["pendamping"])
+
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+    hapus._ubah_pendamping(paths["pendamping"], TARGET)
+
+    assert inv.jumlah_chat == 0
+    assert _tabel_pendamping_tersisa(paths["pendamping"]) == []
+
+
+def test_preview_tanpa_berkas_pendamping_tidak_membuat_berkas_baru(penyimpanan):
+    paths, *_ = penyimpanan
+    paths["pendamping"].unlink()
+
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+
+    assert inv.jumlah_chat == 0
+    assert not paths["pendamping"].exists()

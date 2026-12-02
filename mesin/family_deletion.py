@@ -89,6 +89,22 @@ def _hitung(kon, sql: str, arg=()) -> int:
     return int(kon.execute(sql, arg).fetchone()[0])
 
 
+def _pendamping_punya_chat(path) -> bool:
+    """Berkas DB Pendamping ada DAN tabel `chat` masih ada. Berkas dicek dulu: `buka()` membuat berkas kosong bila
+    belum ada, dan tabel bisa hilang setelah tahap drop AI/Pendamping."""
+    if not Path(path).exists():
+        return False
+    with assistant_schema.buka(path) as kon:
+        return _tabel(kon, "chat")
+
+
+def _jumlah_chat(path, target_id: str) -> int:
+    if not _pendamping_punya_chat(path):
+        return 0
+    with assistant_schema.buka(path) as kon:
+        return _hitung(kon, "SELECT COUNT(*) FROM chat WHERE account_id=?", (target_id,))
+
+
 def _target(path_auth, target_id: str):
     cocok = [a for a in auth.muat_akun(Path(path_auth)) if a.get("id_akun") == target_id]
     if len(cocok) != 1 or cocok[0].get("peran", "guru") != "guru":
@@ -135,8 +151,7 @@ def preview(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
         sesi = _hitung(kon, "SELECT COUNT(*) FROM sesi s JOIN siswa w ON w.id=s.siswa_id WHERE w.pemilik=?", (pemilik,))
         berbukti = _hitung(kon, "SELECT COUNT(DISTINCT kh.sesi_id) FROM konfirmasi_hasil kh JOIN sesi s ON s.id=kh.sesi_id JOIN siswa w ON w.id=s.siswa_id WHERE w.pemilik=?", (pemilik,))
         lampiran = _hitung(kon, "SELECT COUNT(*) FROM lampiran l JOIN sesi s ON s.id=l.sesi_id JOIN siswa w ON w.id=s.siswa_id WHERE w.pemilik=?", (pemilik,))
-    with assistant_schema.buka(path_pendamping) as kon:
-        chat = _hitung(kon, "SELECT COUNT(*) FROM chat WHERE account_id=?", (target_id,))
+    chat = _jumlah_chat(path_pendamping, target_id)
     with admin_store.buka_baca(path_admin) as kon:
         ledger_admin, analitik = _jumlah_admin(kon, target_id)
     with ai_store.buka(path_ai) as kon:
@@ -362,6 +377,8 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
 
 
 def _ubah_pendamping(path, target_id: str):
+    if not _pendamping_punya_chat(path):
+        return
     with assistant_schema.buka(path) as kon:
         kon.execute("BEGIN IMMEDIATE")
         chats = tuple(r[0] for r in kon.execute(
