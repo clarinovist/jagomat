@@ -3,9 +3,10 @@
 Hanya pengelola berkuki yang boleh menulis. Non-admin, anonim, dan rute tak dikenal = 404 identik (`h._tidak_ada`).
 Urutan POST; tiap langkah yang gagal berhenti tanpa tulis:
 1. pengelola (selain itu 404); jalur dan id sah (cacat = 404); event ada untuk ubah dan status (404);
-2. sesi berkuki (Basic = 403); body form terbaca, asal sama (lintas situs = 403), bentuk sah (400);
+2. sesi berkuki (Basic = 403); body form terbaca, asal sama (lintas situs = 403), bentuk sah (400); tujuan
+   status di luar draf/aktif/arsip (400) dicek sebelum token, karena token terikat tujuan;
 3. token sah untuk aksi yang terikat id event atau tujuan status (403);
-4. isian sah (400, form dikirim ulang dengan pesan); tujuan status di luar draf/aktif/arsip (400);
+4. isian sah (400, form dikirim ulang dengan pesan);
 5. buat: id belum dipakai (409); tulis. Isian soal selalu dari konstanta perakit, tidak pernah dari form.
 Sukses = PRG 303 ke halaman event dengan kode hasil.
 """
