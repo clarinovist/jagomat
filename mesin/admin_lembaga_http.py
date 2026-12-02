@@ -257,7 +257,12 @@ def _catat_lepas(lembaga_id: int, guru: str, oleh: str, anak_tetap: int) -> None
 
     Jurnal admin belum mencakup lembaga dan lepas tak lagi menulis jejak pindah per anak; catatan durable butuh tabel baru.
     """
-    akun = auth.cari_akun(guru)
+    try:
+        akun = auth.cari_akun(guru)
+    except (ValueError, OSError) as galat:  # DB sudah commit: galat baca akun tidak boleh jadi 400 palsu
+        _log.warning("lepas anggota lembaga_id=%d anak_tetap=%d id_admin=%s (akun guru tak terbaca: %s)",
+                     lembaga_id, anak_tetap, oleh, type(galat).__name__)
+        return
     # WARNING bukan INFO: aplikasi tidak mengatur logging, jadi level bawaan (WARNING) adalah yang sampai ke stderr kontainer.
     _log.warning("lepas anggota lembaga_id=%d id_guru=%s anak_tetap=%d id_admin=%s",
                  lembaga_id, akun["id_akun"] if akun else "-", anak_tetap, oleh)
