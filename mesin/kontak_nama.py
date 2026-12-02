@@ -10,13 +10,11 @@ modul ini saat menghapus), jadi tidak ada siklus impor.
 """
 from __future__ import annotations
 
-import re
-
 from auth import id_akun_sah
 
 NAMA_MIN = 2
 NAMA_MAKS = 60
-_DIGIT_BERURUTAN = re.compile(r"[0-9]{6}")
+DIGIT_MAKS = 5  # enam angka atau lebih (dengan pemisah apa pun) = bentuk nomor, bukan nama
 _KARAKTER_ARAH_KONTROL = frozenset(
     chr(kode) for kode in (0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069)
 )
@@ -32,14 +30,14 @@ def nama_sah(mentah) -> str:
     """Nama yang sudah dirapikan (spasi tepi dibuang); selain itu ValueError tanpa menggemakan isian.
 
     Aturan: 2..60 karakter, dapat dicetak, tanpa karakter arah/kontrol, tanpa '@' (bukan email),
-    dan tanpa enam digit berturut-turut (bentuk nomor).
+    dan paling banyak lima angka di seluruh nama (nomor bersela "0812-3456" tetap ditolak).
     """
     if type(mentah) is not str:
         raise ValueError("nama tidak sah")
     nama = mentah.strip()
     if not NAMA_MIN <= len(nama) <= NAMA_MAKS or "@" in nama or not _karakter_wajar(nama):
         raise ValueError("nama tidak sah")
-    if _DIGIT_BERURUTAN.search(nama):
+    if sum(c.isdigit() for c in nama) > DIGIT_MAKS:
         raise ValueError("nama tidak sah")
     return nama
 

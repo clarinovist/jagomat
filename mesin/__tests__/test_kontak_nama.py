@@ -62,13 +62,15 @@ def _isi(koneksi, id_akun=AKUN_CONTOH, nama=NAMA, waktu=WAKTU):
     ("Ny. Ana-Uji", "Ny. Ana-Uji"),
     ("AB", "AB"),
     ("x" * 60, "x" * 60),
+    ("Ibu Ani 12345", "Ibu Ani 12345"),
 ])
 def test_nama_sah_merapikan_nama_wajar(mentah, hasil):
     assert kontak_nama.nama_sah(mentah) == hasil
 
 
 @pytest.mark.parametrize("mentah", [
-    None, 7, "", "   ", "A", "x" * 61, "Ibu@contoh.test", "Nomor 081234", "Ibu" + chr(10) + "Dua",
+    None, 7, "", "   ", "A", "x" * 61, "Ibu@contoh.test", "Nomor 081234", "Ibu 0812-3456-7890",
+    "Ibu 08 12 34", "Ibu 0812.345", "Ibu 123456", "Ibu" + chr(10) + "Dua",
     chr(0x200E) + "Ibu", "Ibu" + chr(0x202E) + "Uji", "Ibu" + chr(0x2066) + "Uji", "Ibu" + chr(7) + "Uji",
 ])
 def test_nama_sah_menolak_isian_tidak_wajar(mentah):

@@ -51,7 +51,8 @@ FORM_OPSIONAL = frozenset({FIELD_NAMA})
 MAKS_DIGIT_SISWA = 18
 FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
 PESAN_TERSIMPAN = "kontak-ubah"
-COPY_ISIAN = "Isian tidak sah. Nomor WhatsApp harus berformat 08…, +628…, atau 628…."
+COPY_ISIAN = ("Isian tidak sah. Nomor WhatsApp harus berformat 08…, +628…, atau 628…; nama orang tua (opsional) "
+              "2-60 karakter, tanpa @ dan tanpa nomor.")
 COPY_KONFLIK = "Data akun anak berubah di tab lain. Muat ulang halaman."
 COPY_LAYANAN = "Nomor WhatsApp orang tua belum bisa disimpan. Coba lagi sebentar."
 
