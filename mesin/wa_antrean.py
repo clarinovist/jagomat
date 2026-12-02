@@ -182,6 +182,23 @@ _SQL_ANAK_SESI = (    "SELECT o.siswa_id, o.akun_id, s.ke FROM jadwal_pertemuan 
 )
 
 
+def _momen_cara(kon_jadwal, pertemuan_id: int, info: dict, ganti_guru: dict) -> Optional[str]:
+    """Momen untuk penanganan terbaru satu pertemuan; None = tidak ada pesan ke orang tua.
+
+    Daftar putih per cara: 'pengganti' (izin guru) = Guru pengganti, kecuali penggantinya pemegang sesi sebelum
+    baris ini (guru ganti-guru terakhir bila ada, selain itu guru asal; terjadi saat tawaran dibatalkan dan sesi dikembalikan); 'jadwal_ulang' = Jadwal ulang. 'ganti_guru' (admin memindahkan murid permanen) bukan
+    guru berhalangan, jadi tanpa momen; cara lain/baru juga tanpa momen sampai punya maksud dan templat sendiri.
+    """
+    import guru_izin
+    import guru_pengganti
+    if info["cara"] == guru_izin.CARA_JADWAL_ULANG:
+        return ULANG
+    if info["cara"] != guru_izin.CARA_PENGGANTI:
+        return None
+    pemegang = ganti_guru[pertemuan_id][1] if pertemuan_id in ganti_guru else guru_pengganti.guru_asal(kon_jadwal, pertemuan_id)
+    return None if info["guru_id"] == pemegang else GANTI
+
+
 def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
     """Pertemuan terdampak izin guru yang ditangani admin dalam jendela (pengganti / jadwal ulang), satu momen per anak."""
     import guru_izin
@@ -191,6 +208,7 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
         return []
     try:
         tangan = guru_izin.penanganan()
+        ganti_guru = guru_izin.ganti_guru_terbaru()
     except (dsr.GalatJadwalPrivate, OSError):
         return []
     batas = _batas(kini)
@@ -198,7 +216,9 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
     for pid, info in tangan.items():
         if info["dibuat"] < batas:
             continue
-        momen = GANTI if info["cara"] == guru_izin.CARA_PENGGANTI else ULANG
+        momen = _momen_cara(kon_jadwal, pid, info, ganti_guru)
+        if momen is None:
+            continue
         for siswa_id, akun_id, ke in kon_jadwal.execute(_SQL_ANAK_SESI, (pid, pid)).fetchall():
             hasil.append({"kunci": "%s:%d_%d" % (momen, pid, int(siswa_id)), "momen": momen, "siswa_id": int(siswa_id),
                           "akun": akun_id, "waktu": info["dibuat"], "ke": int(ke)})
