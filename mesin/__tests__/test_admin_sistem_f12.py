@@ -7,6 +7,7 @@ from __future__ import annotations
 import html
 import re
 import sys
+from urllib.parse import quote_plus
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ import admin_pages  # noqa: E402
 import feature_switch as fs  # noqa: E402
 import pengaturan_les as pl  # noqa: E402
 import pengaturan_les_admin_http as pl_http  # noqa: E402
-from admin_riwayat_pages import LABEL_AKSI  # noqa: E402
+from admin_riwayat_pages import JENIS_GABUNGAN  # noqa: E402
 from admin_transfer_kit import TAK_ADA, login_admin, minta_admin  # noqa: E402
 from cek_http_kit import AKUN_ADMIN  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID  # noqa: E402
@@ -148,18 +149,21 @@ def test_aturan_les_hanya_angka_teks_tanpa_sakelar_dan_tanpa_harga(transfer, adm
 # --- Riwayat: filter Jenis --------------------------------------------------------------
 
 def test_riwayat_punya_filter_chip_jenis_dan_filter_tanggal(transfer, admin):
-    # G2B: chip aksi lama tetap di tab `sumber=panel`; bawaan kini memakai chip Jenis gabungan.
-    kode, isi, _t = minta_admin(transfer, "/admin?section=riwayat&sumber=panel", admin)
+    # P9-5: riwayat satu daftar gabungan; chip aksi lama (tab `sumber=panel`) diganti chip Jenis catatan,
+    # dan URL tab lama dialihkan 303 ke Jenis yang setara (filter aksi tidak punya padanan lagi).
+    kode, isi, _t = minta_admin(transfer, "/admin?section=riwayat", admin)
     assert kode == 200
     utama = _utama(isi)
-    assert 'aria-label="Jenis tindakan"' in utama
-    assert utama.count('class="admin-chip admin-chip-jenis"') == len(LABEL_AKSI) + 1
-    for kode_aksi in LABEL_AKSI:
-        assert "aksi=%s" % kode_aksi in utama, kode_aksi
-    for nama in ("actor_id", "mulai", "selesai"):
+    assert 'aria-label="Jenis catatan"' in utama
+    assert utama.count('class="admin-chip admin-chip-jenis"') == len(JENIS_GABUNGAN)
+    for jenis in JENIS_GABUNGAN:
+        assert "jenis=%s" % quote_plus(jenis) in utama or jenis == "Semua", jenis
+    for nama in ("oleh", "mulai", "selesai"):
         assert 'name="%s"' % nama in utama
-    kode, isi, _t = minta_admin(transfer, "/admin?section=riwayat&aksi=account_password_reset", admin)
+    kode, isi, _t = minta_admin(transfer, "/admin?section=riwayat&sumber=gabungan&jenis=Akun", admin)
     assert kode == 200 and 'aria-current="true"' in _utama(isi)
+    kode, _isi, kepala = minta_admin(transfer, "/admin?section=riwayat&sumber=panel", admin)
+    assert kode == 303 and "jenis=Akun" in next(v for k, v in kepala.items() if k.lower() == "location")
     # Tanggal manusiawi: WIB, bukan angka epoch.
     assert "WIB" in isi
 

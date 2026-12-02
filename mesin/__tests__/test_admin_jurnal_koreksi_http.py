@@ -520,8 +520,13 @@ def test_riwayat_admin_berurutan_dengan_nama_tanpa_id_mentah(server, jadwal, adm
 def test_hanya_koreksi_admin_yang_membaca_riwayat_pertemuan():
     """Riwayat (pelaku dan waktu koreksi) hanya dibaca permukaan admin; modul guru dan orang tua tidak memakainya."""
     akar = Path(__file__).resolve().parent.parent
-    pemanggil = sorted(p.name for p in akar.glob("*.py")
-                       if re.search(r"\b(dasar|catatan)\.riwayat\(", p.read_text(encoding="utf-8")))
+    pemanggil = []
+    for p in sorted(akar.glob("*.py")):
+        teks = p.read_text(encoding="utf-8")
+        # Alias modul diselesaikan per berkas: `dasar` di berkas lain bisa modul berbeda (misalnya guru_jadwal_tetap_dasar).
+        alias = {"guru_pertemuan_dasar"} | set(re.findall(r"^\s*import guru_pertemuan_dasar as (\w+)", teks, re.M))
+        if any(re.search(r"\b%s\.riwayat\(" % re.escape(a), teks) for a in alias):
+            pemanggil.append(p.name)
     assert pemanggil == ["admin_jurnal_koreksi_http.py"]
 
 

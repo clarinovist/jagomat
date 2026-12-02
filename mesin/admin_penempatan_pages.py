@@ -3,7 +3,7 @@ peserta paket aktif (pindahan dari `/admin/kelas`, F6), dan aturan kode/langkah 
 
 Tidak membaca DB dan tidak membuat token: `admin_penempatan_http` menyerahkan dict (view-model) yang sudah berisi token
 dan teks siap tampil. Semua nilai dari data di-escape. Nomor WhatsApp orang tua hanya masuk lewat tautan wa.me yang
-dibentuk server untuk tombol "Kirim pilihan ke orang tua lewat WhatsApp" (jam penuh); tidak pernah dicetak sebagai teks.
+dibentuk server untuk tombol "Kirim pilihan ke orang tua lewat WhatsApp" (jam penuh); tidak pernah dicetak sebagai teks. Nama orang tua dengan empat digit akhir (samar) hanya di kartu admin.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import admin_pola
 import admin_verifikasi_pages as vp
 import kelas_admin_pages as kelas_ui
 import kode_murid
+import jadwal_private_tawar_pages as tawar_ui
 
 RUTE = "/admin/kelas/penempatan-murid"
 RUTE_SISWA = "/admin?section=siswa"
@@ -133,11 +134,15 @@ def _riwayat(butir: List[str]) -> str:
     return '<ul class="pen-riwayat" aria-label="Riwayat">%s</ul>' % "".join("<li>%s</li>" % _e(b) for b in butir)
 
 
+def _ortu_baris(ortu: str) -> str:
+    return '<p class="admin-meta">Orang tua: %s</p>' % _e(ortu) if ortu else ""
+
+
 def _kartu_murid(m: dict) -> str:
     kode = ('<span class="pen-kode">%s</span>' % _e(m["kode"]) if m["kode"]
             else '<span class="pen-kode pen-kode-kosong">Belum ada kode</span>')
     kepala = '<header class="pen-murid-kepala">%s<div><h3>%s</h3>%s</div></header>' % (
-        kode, _e(m["nama"]), '<p class="admin-meta">%s</p>' % _e(m["kelas"]) if m["kelas"] else "")
+        kode, _e(m["nama"]), ('<p class="admin-meta">%s</p>' % _e(m["kelas"]) if m["kelas"] else "") + _ortu_baris(m.get("ortu", "")))
     petak = '<div class="pen-petak-baris">%s%s%s</div>' % (
         _petak("Paket", m["paket"] or "Tanpa paket aktif", m["sesi"]),
         _petak("Guru", m["guru"] or "Belum ditempatkan", m["guru_kelas"]),
@@ -204,6 +209,9 @@ def _form_kunci(k: dict) -> str:
 
 def _aksi_kasus(k: dict) -> str:
     isi = _form_kunci(k)
+    if k.get("tawar_minta"):
+        tm = k["tawar_minta"]
+        isi += tawar_ui.form_tawar_minta(tm["id"], tm["pilihan"], tm["token"])
     if k["link_kelompok"]:
         isi += '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % RUTE_KELOMPOK
     if k.get("wa_pilihan"):
@@ -220,8 +228,8 @@ def _kartu_kasus(k: dict) -> str:
                              '<span class="admin-meta">%s</span>' % _e(k["kelas"]) if k["kelas"] else "", kode))
     alasan = "<p>%s &middot; %s</p>" % (_e(k["paket"]), _e(k["alasan"]))
     batas = '<p class="admin-meta">Hubungi paling lambat %s</p>' % _e(k["batas"]) if k["batas"] else ""
-    return '<article class="pen-kasus">%s%s%s%s%s</article>' % (
-        kepala, alasan, _chip_pilihan(k["pilihan"]), batas, _aksi_kasus(k))
+    return '<article class="pen-kasus">%s%s%s%s%s%s</article>' % (
+        kepala, alasan, _ortu_baris(k.get("ortu", "")), _chip_pilihan(k["pilihan"]), batas, _aksi_kasus(k))
 
 
 def _bagian_antrean(kasus: List[dict]) -> str:

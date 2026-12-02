@@ -13,10 +13,11 @@ from pathlib import Path
 from typing import Callable, List, Mapping, Optional, Sequence, TypeVar
 
 import lomba_contoh_bentuk as B
+import lomba_contoh_skema_peta as SP
 
 IZIN_BERKAS = 0o600
 TIMEOUT_KUNCI_DETIK = 5
-PESAN_TOLAK_UBAH = "contoh soal lomba bersifat append-only"
+PESAN_TOLAK_UBAH = B.PESAN_TOLAK_UBAH
 KOLOM_BACA = (
     "c.id, c.nama_tampil, c.mime, c.ukuran, c.sha256, c.sumber, c.kelas_sasaran, c.bank_tujuan, "
     "c.format_beda, c.diunggah, c.oleh"
@@ -36,9 +37,12 @@ SQL_SHA_ADA = (
     "SELECT 1 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
     "WHERE c.sha256 = ? AND h.berkas_id IS NULL"
 )
+SQL_SIMPAN_DRAF = "INSERT INTO bank_draf(id, nama, dibuat, oleh) VALUES (:id, :nama, :dibuat, :oleh)"
+SQL_DAFTAR_DRAF = "SELECT id, nama, dibuat, oleh FROM bank_draf ORDER BY dibuat, id"
+SQL_AMBIL_DRAF = "SELECT id, nama, dibuat, oleh FROM bank_draf WHERE id = ?"
 SQL_TANDAI_HAPUS = "INSERT INTO contoh_hapus(berkas_id, dihapus, oleh, alasan) VALUES (?, ?, ?, ?)"
 _TOLAK = f"BEGIN SELECT RAISE(ABORT, '{PESAN_TOLAK_UBAH}'); END"
-SKEMA = (
+_SKEMA_CONTOH = (
     """CREATE TABLE IF NOT EXISTS contoh_berkas(
         id TEXT PRIMARY KEY CHECK (length(id) = 32 AND id NOT GLOB '*[^0-9a-f]*'),
         nama_tampil TEXT NOT NULL CHECK (length(nama_tampil) BETWEEN 1 AND 100),
@@ -62,7 +66,12 @@ SKEMA = (
     f"CREATE TRIGGER IF NOT EXISTS contoh_hapus_tolak_ubah BEFORE UPDATE ON contoh_hapus {_TOLAK}",
     f"CREATE TRIGGER IF NOT EXISTS contoh_hapus_tolak_hapus BEFORE DELETE ON contoh_hapus {_TOLAK}",
 )
+SKEMA = _SKEMA_CONTOH + SP.SKEMA_PETA
 T = TypeVar("T")
+
+
+class NamaDrafDipakai(ValueError):
+    """Nama bank draf dipakai bank draf lain (dibandingkan tanpa huruf besar-kecil); tidak ada yang ditulis."""
 
 
 class SudahAda(Exception):
@@ -116,7 +125,7 @@ def _transaksi(fungsi: Callable[[sqlite3.Connection], T]) -> T:
     try:
         kon.execute("BEGIN IMMEDIATE")
         try:
-            if _versi(kon) not in (0, B.VERSI_SKEMA):
+            if _versi(kon) not in B.VERSI_TULIS_DITERIMA:
                 raise SkemaTidakCocok("versi skema contoh lomba tidak dikenal")
             _pasang_skema(kon)
             hasil = fungsi(kon)
@@ -130,12 +139,13 @@ def _transaksi(fungsi: Callable[[sqlite3.Connection], T]) -> T:
         kon.close()
 
 
-def _baca(fungsi: Callable[[sqlite3.Connection], T], bawaan: T) -> T:
+def _baca(fungsi: Callable[[sqlite3.Connection], T], bawaan: T, versi_min: int = B.VERSI_BERKAS_MIN) -> T:
+    """Baca ro; berkas tidak ada, kosong, atau versinya di luar `versi_min..VERSI_SKEMA` = `bawaan`."""
     kon = _buka_baca()
     if kon is None:
         return bawaan
     try:
-        if _versi(kon) != B.VERSI_SKEMA:  # berkas kosong/skema belum terpasang/versi lain = belum ada data
+        if not versi_min <= _versi(kon) <= B.VERSI_SKEMA:  # kosong/skema belum terpasang/versi lain = belum ada data
             return bawaan
         return fungsi(kon)
     finally:
@@ -153,14 +163,34 @@ def sha_ada(daftar_sha: Sequence[str]) -> set:
     return _baca(lambda kon: {baris[0] for baris in kon.execute(sql, daftar)}, set())
 
 
-def simpan_banyak(baris: Sequence[Mapping]) -> None:
-    """Simpan semua baris dalam SATU transaksi; sidik yang sudah ada = SudahAda tanpa menulis apa pun."""
+def simpan_banyak(baris: Sequence[Mapping], draf_baru: Optional[Mapping] = None) -> None:
+    """Simpan semua baris (dan bank draf baru bila ada) dalam SATU transaksi; sidik ada = SudahAda tanpa menulis apa pun."""
     def tulis(kon: sqlite3.Connection) -> None:
         for satu in baris:
             if kon.execute(SQL_SHA_ADA, (satu["sha256"],)).fetchone() is not None:
                 raise SudahAda()
+        if draf_baru is not None:
+            _pastikan_nama_draf_bebas(kon, draf_baru["nama"])
+            kon.execute(SQL_SIMPAN_DRAF, dict(draf_baru))
         kon.executemany(SQL_SIMPAN, [dict(satu) for satu in baris])
     _transaksi(tulis)
+
+
+def _pastikan_nama_draf_bebas(kon: sqlite3.Connection, nama: str) -> None:
+    kunci = nama.strip().casefold()
+    for (lama,) in kon.execute("SELECT nama FROM bank_draf"):
+        if lama.strip().casefold() == kunci:
+            raise NamaDrafDipakai()
+
+
+def daftar_draf() -> List[dict]:
+    """Bank draf (tidak pernah dihapus), tertua dulu."""
+    return _baca(lambda kon: [dict(baris) for baris in kon.execute(SQL_DAFTAR_DRAF)], [], versi_min=B.VERSI_SKEMA)
+
+
+def ambil_draf(draf_id: str) -> Optional[dict]:
+    """Satu bank draf; None bila tidak ada atau DB belum berisi."""
+    return _baca(lambda kon: _satu(kon.execute(SQL_AMBIL_DRAF, (draf_id,))), None, versi_min=B.VERSI_SKEMA)
 
 
 def daftar() -> List[dict]:

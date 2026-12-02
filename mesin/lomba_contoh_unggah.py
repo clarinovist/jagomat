@@ -33,12 +33,13 @@ NAMA_TAMPIL_MAKS = 100
 NAMA_TAMPIL_KOSONG = "contoh"
 SKALAR_WAJIB = ("token", "sumber", "kelas", "bank")
 KUNCI_FORMAT_BEDA = "format_beda"
+KUNCI_BANK_BARU = "bank_baru"
 NILAI_FORMAT_BEDA = b"1"
 PESAN_BERKAS = "Berkas harus PDF, JPG, atau PNG, paling besar 20 MB."
 _CRLF = b"\r\n"
 _POLA_BOUNDARY = re.compile(r"[0-9A-Za-z'()+_,./:=?-]{1,70}")
 _POLA_DISPOSISI = re.compile(
-    rb'form-data;\s*name="(token|sumber|kelas|bank|format_beda|berkas)"(?:;\s*filename="([^"\r\n]*)")?')
+    rb'form-data;\s*name="(token|sumber|kelas|bank|bank_baru|format_beda|berkas)"(?:;\s*filename="([^"\r\n]*)")?')
 _SEMAFOR = threading.Semaphore(1)
 
 
@@ -65,6 +66,7 @@ class UnggahForm:
     bank: str
     format_beda: bool
     berkas: Tuple[BagianBerkas, ...]
+    bank_baru: Optional[str] = None  # nama bank draf baru; opsional, hanya bermakna bila bank = "baru"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -229,7 +231,8 @@ def _bentuk_form(mm, bagian: list) -> UnggahForm:
     nilai = {k: _nilai_skalar(v) for k, v in skalar.items() if k != KUNCI_FORMAT_BEDA}
     return UnggahForm(
         token=nilai["token"], sumber=nilai["sumber"], kelas=nilai["kelas"], bank=nilai["bank"],
-        format_beda=_format_beda(skalar.get(KUNCI_FORMAT_BEDA)), berkas=tuple(berkas_bagian))
+        format_beda=_format_beda(skalar.get(KUNCI_FORMAT_BEDA)), berkas=tuple(berkas_bagian),
+        bank_baru=nilai.get(KUNCI_BANK_BARU))
 
 
 def urai(mm, boundary: str) -> UnggahForm:

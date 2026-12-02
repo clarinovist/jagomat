@@ -63,9 +63,13 @@ GOLDEN_ISI = {
 }
 GOLDEN_HTML = {
     1: "67f116e277451a780c4e919460501819c92fe89765cb63c4498d5c091d1a7ab1",
-    2: "89a22162267a0cf74dbb19c802eac3aafee1148b21899423624e0ef79801c15c",
+    2: "16b614428317db409d53b2bf2ba4b24c83ca27d9b89f092ccbe7d506287c70d9",
     3: "de50803f8664d36096b24c88faa1b7a34a2409a01cedc7283e2e8c9b98d54571",
 }
+# Versi 2 berubah SENGAJA oleh 7b5ed5cf (11/30, mockup F): satu paragraf "Ulangi cek kemampuan setelah sekitar 1 bulan".
+# Hash lama versi 2 tetap menjadi bukti: HTML sekarang tanpa paragraf itu byte-identik dengan hash lama.
+GOLDEN_HTML_V2_SEBELUM_ULANG_CEK = "89a22162267a0cf74dbb19c802eac3aafee1148b21899423624e0ef79801c15c"
+PARAGRAF_ULANG_CEK = '<p class="ortu-catatan-st">Ulangi cek kemampuan setelah sekitar 1 bulan untuk melihat perkembangannya.</p>'
 
 
 def _ringkasan(jumlah: int = 15) -> dict:
@@ -169,6 +173,13 @@ def test_golden_versi_satu_sampai_tiga_tetap_byte_identik():
         assert hasil["versi"] == versi
         assert _sha(json.dumps(hasil, sort_keys=True, ensure_ascii=False)) == GOLDEN_ISI[versi]
         assert _sha(_html(hasil)) == GOLDEN_HTML[versi]
+
+
+def test_golden_versi_dua_hanya_berbeda_satu_paragraf_ulangi_cek_dari_golden_lama():
+    html = _html(_isi_v2())
+    assert html.count(PARAGRAF_ULANG_CEK) == 1
+    assert _sha(html.replace(PARAGRAF_ULANG_CEK, "")) == GOLDEN_HTML_V2_SEBELUM_ULANG_CEK
+    assert PARAGRAF_ULANG_CEK not in _html(_isi_v1()) and PARAGRAF_ULANG_CEK not in _html(_isi_v3())
 
 
 # --- bangun versi 4 (murni) --------------------------------------------------------------------

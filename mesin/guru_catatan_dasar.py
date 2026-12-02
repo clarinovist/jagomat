@@ -350,8 +350,8 @@ def catat(baris: Sequence[Baris], *, path=None) -> List[int]:
 
 # --- baca: keadaan terkini (guru) dan terkirim terakhir (orang tua) ---------------------
 
-_SQL_TERKINI_REF = ("SELECT siswa_id, materi, catatan_anak_ortu, catatan_kelompok, status FROM catatan_sesi "
-                    "WHERE pertemuan_ref = ? AND mulai = ? ORDER BY id ASC")
+_SQL_TERKINI_REF = ("SELECT id, siswa_id, materi, catatan_anak_ortu, catatan_kelompok, status, guru_akun "
+                    "FROM catatan_sesi WHERE pertemuan_ref = ? AND mulai = ? ORDER BY id ASC")
 _SQL_TERKIRIM_TERAKHIR = ("SELECT pertemuan_ke, mulai, materi, catatan_anak_ortu, catatan_kelompok "
                           "FROM catatan_sesi WHERE siswa_id = ? AND status = 'terkirim' "
                           "ORDER BY mulai DESC, id DESC LIMIT 1")
@@ -364,9 +364,10 @@ def _keadaan(materi: str, catatan: str, kelompok: Optional[str], status: str) ->
 
 def _terkini(kon, pertemuan_ref: str, mulai: str, minat: set) -> Dict[int, dict]:
     hasil: Dict[int, dict] = {}
-    for siswa_id, materi, catatan, kelompok, status in kon.execute(_SQL_TERKINI_REF, (pertemuan_ref, mulai)):
+    for baris_id, siswa_id, materi, catatan, kelompok, status, guru_akun in kon.execute(
+            _SQL_TERKINI_REF, (pertemuan_ref, mulai)):
         if siswa_id in minat:
-            hasil[siswa_id] = _keadaan(materi, catatan, kelompok, status)
+            hasil[siswa_id] = {**_keadaan(materi, catatan, kelompok, status), "id": baris_id, "guru_akun": guru_akun}
     return hasil
 
 

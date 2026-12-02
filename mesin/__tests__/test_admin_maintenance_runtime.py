@@ -103,9 +103,12 @@ def test_main_memulai_janitor_setelah_bootstrap_dan_menutup_pada_keyboardinterru
     monkeypatch.setattr(serve.research_store, 'BAWAAN', tmp_path/'riset.db')
     monkeypatch.setattr(serve.research_store, 'siapkan', lambda: urutan.append('riset'))
     class Janitor:
-        def __init__(self, path_admin, path_transient, path_riset):
+        def __init__(self, path_admin, path_transient, path_riset, path_kontak_db=None, path_auth=None):
             assert path_admin == tmp_path/'admin.db'
             assert path_riset == tmp_path/'riset.db'
+            # sapuan kontak WhatsApp: DB aplikasi dan berkas akun aktual diteruskan ke pemeliharaan
+            assert path_kontak_db == path_db
+            assert path_auth == auth.BERKAS_SANDI
         def mulai(self): urutan.append('janitor_mulai')
         def tutup(self): urutan.append('janitor_tutup')
     class Server:

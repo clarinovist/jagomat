@@ -155,7 +155,7 @@ def test_cari_jam_kosong_menyebut_guru_dan_jam(skenario):
     # 15.00 sudah dipakai sesi guru-b pada pola ini: tinggal satu guru; jam lain dua guru
     assert '<strong>15:00</strong> · guru</span><span class="kap-tanda">tinggal 1</span>' in isi
     assert "<strong>16:00</strong> · guru, guru-b</span>" in isi and "Penuh untuk kelas 2 di Senin &amp; Rabu: —." in isi
-    assert "Tawarkan ke orang tua" not in isi
+    assert "Tawarkan ke orang tua" in isi  # tombol pesan siap salin (diuji di test_admin_kapasitas_tawarkan.py)
 
 
 def test_cari_jam_kosong_cocok_dengan_pilihan_orang_tua(skenario):

@@ -14,7 +14,7 @@ import hashlib
 import logging
 import re
 import sqlite3
-from typing import Optional
+from typing import Callable, Optional
 
 import admin_guru_akun
 import admin_http as h
@@ -22,6 +22,7 @@ import admin_lembaga_pages as ui
 import admin_security
 import auth
 import database
+import lembaga_jurnal
 import lembaga_koordinator as koordinator
 import lembaga_store as toko
 
@@ -111,6 +112,26 @@ def _token_form(penangan, principal, lembaga, anak_guru):
     )
 
 
+def _peta_nama() -> dict:
+    """Id akun -> nama login dari berkas auth; jurnal hanya menyimpan id, nama dibaca saat tampil."""
+    return {a["id_akun"]: a.get("pengguna") for a in auth.muat_akun() if a.get("id_akun")}
+
+
+def _riwayat_tampil(kon, lembaga) -> dict:
+    """Riwayat aksi per lembaga (terbaru dulu) untuk kartu admin; nama dari auth, tanpa data anak."""
+    nama = _peta_nama()
+    return {
+        int(b["id"]): tuple(
+            ui.BarisRiwayat(
+                waktu=r.dibuat, aksi=r.aksi, jumlah_anak=r.jumlah_anak,
+                guru=nama.get(r.guru_akun) or ui.NAMA_GURU_TIDAK_DIKENAL,
+                oleh=nama.get(r.oleh) or ui.NAMA_ADMIN_TIDAK_DIKENAL,
+            )
+            for r in lembaga_jurnal.terbaru(kon, int(b["id"])))
+        for b, _ in lembaga
+    }
+
+
 def tangani_get(penangan, jalur) -> bool:
     if jalur not in (RUTE, ui.RUTE_GANTI_KOORDINATOR):
         return False
@@ -133,6 +154,7 @@ def tangani_get(penangan, jalur) -> bool:
                 int(b["id"]): sum(toko.jumlah_anak_guru(kon, g) for g in (b["pemilik"],) + a)
                 for b, a in lembaga
             }
+            riwayat = _riwayat_tampil(kon, lembaga)
         calon = tuple(g for g in nama_guru_aktif() if g not in terikat)
         token = _token_form(penangan, principal, lembaga, anak_guru)
     except ValueError:
@@ -143,7 +165,8 @@ def tangani_get(penangan, jalur) -> bool:
         return True
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "lembaga",
-        ui.halaman(lembaga, calon, token, buka_buat=buka_buat, anak_lembaga=anak_lembaga),
+        ui.halaman(lembaga, calon, token, buka_buat=buka_buat, anak_lembaga=anak_lembaga,
+                   riwayat=riwayat),
         penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL, skrip=True,
         aksi_header=ui.aksi_kepala(token),
     ), skrip=True)
@@ -196,7 +219,10 @@ def _post_koordinator(penangan, principal, data: dict, akun, tinjauan) -> None:
             raise KoordinatorBerubah("Koordinator sudah berubah sejak halaman tinjau dibuka.")
         akun_lama = auth.cari_akun(baris["pemilik"])
         id_lama = akun_lama["id_akun"] if akun_lama else "-"
-        koordinator.ganti(kon, lembaga_id, calon, akun["id_akun"])
+        hasil = koordinator.ganti(kon, lembaga_id, calon, akun["id_akun"])
+        if hasil.berubah:  # idempoten (status sama) tidak menulis apa pun, jadi tanpa jejak
+            _catat_jejak(kon, lembaga_jurnal.Jejak(
+                "koordinator_ganti", lembaga_id, calon, hasil.jumlah_anak), akun["id_akun"])
         kon.commit()
     baru = auth.cari_akun(calon)
     _log.info(
@@ -211,22 +237,43 @@ def _cocok_tinjauan(meta: dict, lembaga_id: int, guru: Optional[str] = None) -> 
         raise PermissionError("tinjauan tidak cocok dengan target")
 
 
-def _nama_lembaga(kon, lembaga_id: int) -> Optional[str]:
-    """Nama tersimpan lembaga (lewat `daftar_lembaga`; modul store tidak boleh bertambah SQL, sidik kontrak rilis)."""
-    return next((b["nama"] for b, _ in toko.daftar_lembaga(kon) if int(b["id"]) == lembaga_id), None)
+def _baris_lembaga(kon, lembaga_id: int):
+    """Baris lembaga (id, nama, pemilik) lewat `daftar_lembaga`; modul store tidak boleh bertambah SQL (sidik kontrak rilis)."""
+    return next((b for b, _ in toko.daftar_lembaga(kon) if int(b["id"]) == lembaga_id), None)
 
 
-def _bubarkan(kon, lembaga_id: int, konfirmasi: str) -> None:
-    nama = _nama_lembaga(kon, lembaga_id)
-    if nama is None:
+def _bubarkan(kon, lembaga_id: int, konfirmasi: str) -> lembaga_jurnal.Jejak:
+    baris = _baris_lembaga(kon, lembaga_id)
+    if baris is None:
         raise toko.PenolakanLembaga("lembaga tidak ada")
-    if konfirmasi != nama:
+    if konfirmasi != baris["nama"]:
         raise NamaTidakCocok("nama lembaga tidak cocok")
+    pemilik = baris["pemilik"]
+    jumlah = toko.jumlah_anak_guru(kon, pemilik)
     toko.bubarkan_lembaga(kon, lembaga_id=lembaga_id)
+    return lembaga_jurnal.Jejak("bubarkan", lembaga_id, pemilik, jumlah)
 
 
-def _siapkan(jalur: str, meta: dict, data: dict):
-    """Validasi isian dan target tinjauan; kembalikan `aksi(kon)` yang menulis. Isian asing ditolak."""
+def _aksi_buat(kon, nama: str, pemilik: str) -> lembaga_jurnal.Jejak:
+    lembaga_id = toko.buat_lembaga(kon, nama=nama, pemilik=pemilik)
+    return lembaga_jurnal.Jejak("buat", lembaga_id, pemilik, toko.jumlah_anak_guru(kon, pemilik))
+
+
+def _aksi_tambah(kon, lembaga_id: int, guru: str) -> lembaga_jurnal.Jejak:
+    toko.tambah_anggota(kon, lembaga_id=lembaga_id, guru=guru)
+    return lembaga_jurnal.Jejak("tambah", lembaga_id, guru, toko.jumlah_anak_guru(kon, guru))
+
+
+def _aksi_lepas(kon, lembaga_id: int, guru: str) -> lembaga_jurnal.Jejak:
+    jumlah = toko.lepas_anggota(kon, lembaga_id=lembaga_id, guru=guru)
+    return lembaga_jurnal.Jejak("lepas", lembaga_id, guru, jumlah)
+
+
+AksiJurnal = Callable[[sqlite3.Connection], lembaga_jurnal.Jejak]
+
+
+def _siapkan(jalur: str, meta: dict, data: dict) -> AksiJurnal:
+    """Validasi isian dan target tinjauan; kembalikan `aksi(kon)` yang menulis dan mengembalikan jejaknya. Isian asing ditolak."""
     if jalur == "/admin/lembaga/buat":
         if set(data) != {"nama", "pemilik"}:
             raise ValueError("isian tidak sah")
@@ -234,7 +281,7 @@ def _siapkan(jalur: str, meta: dict, data: dict):
         if not 1 <= len(nama) <= ui.BATAS_NAMA:
             raise ValueError("nama lembaga tidak sah")
         pemilik = _guru_sah(data["pemilik"])
-        return lambda kon: toko.buat_lembaga(kon, nama=nama, pemilik=pemilik)
+        return lambda kon: _aksi_buat(kon, nama, pemilik)
     if jalur.endswith("/bubarkan"):
         if set(data) != {"lembaga_id", "konfirmasi_nama"}:
             raise ValueError("isian tidak sah")
@@ -247,15 +294,29 @@ def _siapkan(jalur: str, meta: dict, data: dict):
     if jalur.endswith("/anggota"):
         _cocok_tinjauan(meta, lembaga_id)
         guru = _guru_sah(data["guru"])
-        return lambda kon: toko.tambah_anggota(kon, lembaga_id=lembaga_id, guru=guru)
+        return lambda kon: _aksi_tambah(kon, lembaga_id, guru)
     _cocok_tinjauan(meta, lembaga_id, data["guru"])
-    return lambda kon: toko.lepas_anggota(kon, lembaga_id=lembaga_id, guru=data["guru"])
+    return lambda kon: _aksi_lepas(kon, lembaga_id, data["guru"])
+
+
+def _id_akun(nama: str) -> str:
+    """Id akun guru untuk jurnal. Akun yang tak terbaca menolak aksi: jurnal tidak boleh tanpa identitas."""
+    akun = auth.cari_akun(nama)
+    if akun is None or not akun.get("id_akun"):
+        raise ValueError("akun guru tidak ditemukan")
+    return akun["id_akun"]
+
+
+def _catat_jejak(kon, jejak: lembaga_jurnal.Jejak, oleh: str) -> None:
+    """Tulis jejak aksi ke jurnal dalam transaksi pemanggil; galat jurnal ikut membatalkan aksinya."""
+    lembaga_jurnal.catat(
+        kon, aksi=jejak.aksi, lembaga_id=jejak.lembaga_id, guru_akun=_id_akun(jejak.guru),
+        oleh=oleh, jumlah_anak=jejak.jumlah_anak,
+    )
 
 
 def _catat_lepas(lembaga_id: int, guru: str, oleh: str, anak_tetap: int) -> None:
-    """Jejak aksi lepas di log server (setelah commit); BUKAN jurnal durable. `oleh` = id akun admin.
-
-    Jurnal admin belum mencakup lembaga dan lepas tak lagi menulis jejak pindah per anak; catatan durable butuh tabel baru.
+    """Jejak aksi lepas di log server (setelah commit). Jurnal durable ada di `lembaga_jurnal`; log ini melengkapinya. `oleh` = id akun admin.
     """
     try:
         akun = auth.cari_akun(guru)
@@ -269,14 +330,15 @@ def _catat_lepas(lembaga_id: int, guru: str, oleh: str, anak_tetap: int) -> None
 
 
 def _jalankan(jalur: str, meta: dict, data: dict, oleh: str) -> None:
-    """Validasi lalu tulis dalam satu transaksi; penolakan tidak menulis apa pun."""
+    """Validasi, tulis aksi, dan catat jurnal dalam satu transaksi; penolakan tidak menulis apa pun."""
     aksi = _siapkan(jalur, meta, data)
     with database.buka() as kon:
         kon.execute("BEGIN IMMEDIATE")
-        hasil = aksi(kon)
+        jejak = aksi(kon)
+        _catat_jejak(kon, jejak, oleh)
         kon.commit()
     if jalur.endswith("/lepas"):
-        _catat_lepas(meta["target_id"], data["guru"], oleh, hasil)
+        _catat_lepas(meta["target_id"], data["guru"], oleh, jejak.jumlah_anak)
 
 
 def tangani_post(penangan, jalur) -> bool:

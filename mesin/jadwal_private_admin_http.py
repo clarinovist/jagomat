@@ -26,10 +26,12 @@ import jadwal_private_pola as jpp
 import jadwal_private_pola_setujui as jpps
 import jadwal_private_tawar as jtw
 import jadwal_private_tawar_pages as tawar_ui
+import jadwal_private_tawaran as jt
+import jadwal_private_tawaran_minta as jtm
 import jadwal_store as js
-import database
 import kelas_dasar as kd
 import pesanan_alur as alur
+import wa_antrean_admin_http as waadm
 
 _log = logging.getLogger(__name__)
 
@@ -42,12 +44,14 @@ AKSI_TOLAK = "jadwal_private_tolak"
 AKSI_POLA_SETUJUI = "jadwal_private_pola_setujui"
 AKSI_POLA_TOLAK = "jadwal_private_pola_tolak"
 AKSI_TAWAR = "jadwal_private_tawar"
+AKSI_TAWAR_MINTA = tawar_ui.AKSI_TAWAR_MINTA
 KUNCI_TINJAUAN_ID = "target_id"
 FIELD_ID = "id"
 FORM_BUAT = frozenset({"guru_id", "tanggal", "jam"})
 FORM_ID = frozenset({FIELD_ID})
 FORM_POLA_SETUJUI = frozenset({FIELD_ID, "guru_id", "tanggal"})
 FORM_TAWAR = frozenset({FIELD_ID, "guru_id", "jam"})
+FORM_TAWAR_MINTA = frozenset({FIELD_ID, "kode"})
 COPY_KONFLIK_BUAT = ("Slot tidak bisa dibuat: guru dan waktu mulai yang sama sudah ada. "
                      "Tidak ada yang diubah.")
 COPY_KONFLIK_BATAL = ("Slot tidak bisa dibatalkan: masih ada pengajuan orang tua. Tolak pengajuannya dulu. "
@@ -64,6 +68,10 @@ COPY_ISIAN = ("Isian jadwal private tidak sah: periksa guru, tanggal, dan jam (w
 COPY_KONFLIK_TAWAR = "Pola sudah diputuskan sebelumnya. Muat ulang halaman. Tidak ada yang diubah."
 COPY_ISIAN_TAWAR = ("Isian tawaran tidak sah: pilih guru aktif dan salah satu jam kosong yang ditampilkan. "
                     "Tidak ada yang diubah.")
+COPY_KONFLIK_TAWAR_MINTA = ("Tawaran tidak bisa dicatat: permintaan jam penuh sudah ditutup, order sudah berjadwal, "
+                             "atau jam itu sudah penuh. Muat ulang halaman. Tidak ada yang diubah.")
+COPY_ISIAN_TAWAR_MINTA = ("Isian tawaran tidak sah: pilih salah satu jam kosong yang ditampilkan. "
+                          "Tidak ada yang diubah.")
 COPY_LAYANAN = "Jadwal private belum siap di server. Coba lagi beberapa saat; tidak ada yang diubah."
 _GALAT_LAYANAN = (admin_store.StoreBelumSiap, dsr.GalatJadwalPrivate, sqlite3.Error, OSError)
 
@@ -277,7 +285,7 @@ def _get_tawar(penangan, principal) -> None:
 
 
 def _kirim_tawar(penangan, principal, isi: str) -> None:
-    """Halaman admin dengan header privat (no-store): dipakai juga untuk respons yang memuat nomor orang tua."""
+    """Halaman admin dengan header privat (no-store) untuk halaman tawaran; nomor orang tua tidak pernah dirender di sini."""
     h._kirim_privat(penangan, h._halaman_admin(
         principal, SECTION_MENU, isi, penangan=penangan, skrip=True, judul=tawar_ui.JUDUL, subjudul=tawar_ui.SUBJUDUL),
         200, skrip=True)
@@ -288,29 +296,40 @@ def _tawar(penangan, principal) -> None:
 
 
 def _tawar_isi(penangan, principal) -> None:
-    """Siapkan pesan tawaran. TIDAK menulis apa pun; guru dan jam divalidasi ulang di server (jam harus salah satu chip)."""
+    """Catat tawaran pola (P9-5). Guru dan jam dihitung ulang di server (jam harus salah satu chip), lalu PRG ke antrean WA."""
     tinjauan, data = jah._terima(penangan, principal, AKSI_TAWAR)
     aksi.wajib_field(data, FORM_TAWAR)
     pid = _target(tinjauan, data)
     guru_id = jtw.periksa_guru(data["guru_id"], jah.guru_map())
-
-    pola = jtw.pola_diajukan(pid)
     kini = _tawar_kini()
-    with _buka() as kon:
-        chip = jtw.pilih_chip(kon, pola, guru_id, data["jam"], kini, tetap.linimasa_aktif(guru_id))
-        with database.buka() as kon_belajar:
-            penerima = jtw.penerima(kon_belajar, kon, pola.order_id)
-    if penerima is None:
-        raise LookupError("order tidak ada")
-    teks = jtw.susun_pesan(pola, chip, penerima)
-    _kirim_tawar(penangan, principal, tawar_ui.halaman_pesan(
-        pola, _label_pola(pola), chip, teks, jtw.tautan_wa(penerima, teks), penerima.wa is not None,
-        penerima.url is not None))
+    with dsr.dengan_tulis(None) as kon_priv:
+        pola = jtw.pola_diajukan_dalam(kon_priv, pid)
+        with _buka() as kon:
+            chip = jtw.pilih_chip(kon, pola, guru_id, data["jam"], kini, tetap.linimasa_aktif(guru_id))
+        jt.catat(kon_priv, sumber=jt.SUMBER_POLA, ref_id=pid, order_id=pola.order_id, slot=chip.jam,
+                 tanggal=chip.tanggal_mulai, guru_id=guru_id, oleh=principal.id_akun, kini=kini)
+    h._redirect(penangan, waadm.RUTE)
 
 
-def _jalankan_tawar(penangan, fungsi, copy_konflik: str) -> None:
+def _tawar_minta(penangan, principal) -> None:
+    _jalankan_tawar(penangan, lambda: _tawar_minta_isi(penangan, principal), COPY_KONFLIK_TAWAR_MINTA,
+                    COPY_ISIAN_TAWAR_MINTA)
+
+
+def _tawar_minta_isi(penangan, principal) -> None:
+    """Catat tawaran jam kosong untuk permintaan jam penuh terbuka (kode dicek ulang di server), lalu PRG ke antrean WA."""
+    tinjauan, data = jah._terima(penangan, principal, AKSI_TAWAR_MINTA)
+    aksi.wajib_field(data, FORM_TAWAR_MINTA)
+    mid = _target(tinjauan, data)
+    kini = _tawar_kini()
+    with dsr.dengan_tulis(None) as kon_priv, _buka() as kon_admin:
+        jtm.catat(kon_priv, kon_admin, minta_id=mid, kode=data["kode"], oleh=principal.id_akun, kini=kini)
+    h._redirect(penangan, waadm.RUTE)
+
+
+def _jalankan_tawar(penangan, fungsi, copy_konflik: str, copy_isian: str = COPY_ISIAN_TAWAR) -> None:
     aksi.jalankan_aman(penangan, lambda: _dengan_galat_layanan(fungsi), copy_konflik=copy_konflik,
-                       copy_isian=COPY_ISIAN_TAWAR, copy_layanan=COPY_LAYANAN)
+                       copy_isian=copy_isian, copy_layanan=COPY_LAYANAN)
 
 
 def _dengan_galat_layanan(fungsi) -> None:
@@ -335,6 +354,7 @@ _AKSI_POST = {
     ui.RUTE_POLA_SETUJUI: (_setujui_pola, COPY_KONFLIK_POLA_SETUJUI),
     ui.RUTE_POLA_TOLAK: (_tolak_pola, COPY_KONFLIK_POLA_TOLAK),
     tawar_ui.RUTE: (_tawar, COPY_KONFLIK_TAWAR),
+    tawar_ui.RUTE_MINTA: (_tawar_minta, COPY_KONFLIK_TAWAR_MINTA),
 }
 
 

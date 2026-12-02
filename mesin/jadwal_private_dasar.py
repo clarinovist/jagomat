@@ -243,8 +243,37 @@ _DDL_GURU_KELAS = (
     "CREATE TRIGGER IF NOT EXISTS guru_kelas_tolak_hapus BEFORE DELETE ON guru_kelas "
     "BEGIN SELECT RAISE(ABORT, 'guru_kelas hanya boleh ditambah'); END",
 )
+# Tawaran jam lain Private (F2, 3 Des 2026): sumber 'pola' (P9-5: guru dan tanggal dari chip) atau 'minta_admin'
+# (kode grid tidak penuh; guru dan tanggal NULL). Status hanya boleh terbuka -> dibatalkan. Satu terbuka per (sumber, ref).
+# Tanpa nama dan tanpa nomor. APPEND-ONLY seperti grup lain: jangan diedit setelah dirilis.
+_DDL_TAWARAN = (
+    "CREATE TABLE IF NOT EXISTS private_tawaran (\n"
+    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+    "    sumber TEXT NOT NULL CHECK(sumber IN ('pola','minta_admin')),\n"
+    "    ref_id INTEGER NOT NULL CHECK(ref_id >= 1),\n"
+    "    order_id TEXT NOT NULL CHECK(length(order_id)=36 AND substr(order_id,1,4)='kor_'),\n"
+    "    slot TEXT NOT NULL CHECK(length(slot) BETWEEN 4 AND 12),\n"
+    "    tanggal TEXT CHECK(tanggal IS NULL OR length(tanggal)=10),\n"
+    "    guru_id TEXT CHECK(guru_id IS NULL OR (length(guru_id)=37 AND substr(guru_id,1,5)='akun_')),\n"
+    "    oleh TEXT NOT NULL CHECK(length(oleh) BETWEEN 1 AND 64),\n"
+    "    dibuat TEXT NOT NULL,\n"
+    "    status TEXT NOT NULL CHECK(status IN ('terbuka','dibatalkan')),\n"
+    "    CHECK((sumber = 'pola') = (tanggal IS NOT NULL AND guru_id IS NOT NULL))\n"
+    ")",
+    "CREATE UNIQUE INDEX IF NOT EXISTS private_tawaran_terbuka ON private_tawaran(sumber, ref_id)\n"
+    "WHERE status = 'terbuka'",
+    "CREATE INDEX IF NOT EXISTS private_tawaran_ref ON private_tawaran(sumber, ref_id, id)",
+    "CREATE TRIGGER IF NOT EXISTS private_tawaran_transisi BEFORE UPDATE ON private_tawaran\n"
+    "WHEN NOT (OLD.status = 'terbuka' AND NEW.status = 'dibatalkan'\n"
+    "          AND NEW.id IS OLD.id AND NEW.sumber IS OLD.sumber AND NEW.ref_id IS OLD.ref_id\n"
+    "          AND NEW.order_id IS OLD.order_id AND NEW.slot IS OLD.slot AND NEW.tanggal IS OLD.tanggal\n"
+    "          AND NEW.guru_id IS OLD.guru_id AND NEW.oleh IS OLD.oleh AND NEW.dibuat IS OLD.dibuat)\n"
+    "BEGIN SELECT RAISE(ABORT, 'status tawaran hanya boleh berubah dari terbuka'); END",
+    "CREATE TRIGGER IF NOT EXISTS private_tawaran_tolak_hapus BEFORE DELETE ON private_tawaran\n"
+    "BEGIN SELECT RAISE(ABORT, 'tawaran tidak boleh dihapus'); END",
+)
 DDL_TAMBAHAN = (_DDL_POLA, _DDL_TUNGGU, _DDL_RUANG_GURU, _DDL_IZIN_GURU, _DDL_MINTA_ADMIN, _DDL_GANTI_PAKET,
-                _DDL_GURU_KELAS)
+                _DDL_GURU_KELAS, _DDL_TAWARAN)
 
 
 class GalatJadwalPrivate(Exception):

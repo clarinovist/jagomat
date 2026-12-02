@@ -2,13 +2,15 @@
 
 Hitungannya SAMA dengan pilihan jam yang dilihat orang tua (`jadwal_private_otomatis`): delapan pertemuan pola dua hari +
 satu jam, guru yang kosong di semua pertemuan itu (jadwal tetap - sesi terisi - izin), disaring `guru_kelas` untuk kelas
-yang ditanyakan. Hanya nama guru dan jam; tanpa data anak. Tombol "Tawarkan ke orang tua" di mockup ditunda (follow-up).
+yang ditanyakan. Hanya nama guru dan jam; tanpa data anak. Tombol "Tawarkan ke orang tua" menyiapkan pesan WhatsApp siap salin lewat GET
+(`admin_kapasitas_tawarkan`, tanpa menyimpan apa pun).
 """
 from __future__ import annotations
 
 import html
 from dataclasses import dataclass
 from datetime import timedelta
+from urllib.parse import urlencode
 from typing import Dict, List, Mapping, Optional, Tuple
 
 import guru_jadwal_tetap_aturan as aturan
@@ -16,10 +18,13 @@ import guru_kelas
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import jadwal_private_otomatis as otomatis
+import admin_kapasitas_tawarkan as tawarkan
 import kapasitas
 import kapasitas_baca as kb
 
 KUNCI = frozenset({"cj_kelas", "cj_a", "cj_b"})
+KUNCI_TAWAR = frozenset({"cj_tawar"})  # opsional, hanya bersama KUNCI utama
+KUNCI_SEMUA = KUNCI | KUNCI_TAWAR
 KELAS_PILIHAN = tuple(range(1, 10))
 HARI_B_BAWAAN = 2  # Rabu: pilihan awal hari kedua pada form (hari pertama Senin)
 RUTE = "/admin/jadwal/kapasitas"
@@ -35,6 +40,7 @@ class Cari:
     kelas: int
     hari_a: int
     hari_b: int
+    tawar: Optional[str] = None  # jam (`dsr.JAM_BOLEH`) yang ingin ditawarkan ke orang tua
 
 
 @dataclass(frozen=True)
@@ -47,6 +53,8 @@ def urai(kueri: Mapping[str, str]) -> Optional[Cari]:
     """Tanpa satupun kunci = None. Sebagian saja, kelas di luar 1-9, hari di luar Senin-Sabtu, atau hari kembar = ValueError."""
     ada = KUNCI & set(kueri)
     if not ada:
+        if KUNCI_TAWAR & set(kueri):
+            raise ValueError("cari")
         return None
     if ada != KUNCI:
         raise ValueError("cari")
@@ -59,7 +67,10 @@ def urai(kueri: Mapping[str, str]) -> Optional[Cari]:
     kelas, a, b = angka
     if kelas not in KELAS_PILIHAN or a not in dsr.HARI_BOLEH or b not in dsr.HARI_BOLEH or a == b:
         raise ValueError("cari")
-    return Cari(kelas, min(a, b), max(a, b))
+    tawar = kueri.get("cj_tawar")
+    if tawar is not None and tawar not in dsr.JAM_BOLEH:
+        raise ValueError("cj_tawar")
+    return Cari(kelas, min(a, b), max(a, b), tawar)
 
 
 def hitung(cari: Cari, kini_baku: str) -> Hasil:
@@ -105,26 +116,35 @@ def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
                 _opsi(hari, cari.hari_b if cari else HARI_B_BAWAAN)))
 
 
-def _hasil(cari: Cari, hasil: Hasil) -> str:
+def _tautan_tawar(cari: Cari, jam: str, tersembunyi: Mapping[str, str]) -> str:
+    """GET ke halaman yang sama dengan jam terpilih."""
+    kueri = urlencode({**tersembunyi, "cj_kelas": cari.kelas, "cj_a": cari.hari_a, "cj_b": cari.hari_b, "cj_tawar": jam})
+    return '<a class="admin-tautan" href="%s?%s#h-tawarkan">%s</a>' % (RUTE, _e(kueri), _e(tawarkan.COPY_TOMBOL))
+
+
+def _hasil(cari: Cari, hasil: Hasil, tersembunyi: Optional[Mapping[str, str]] = None) -> str:
+    tersembunyi = {} if tersembunyi is None else tersembunyi
     if not hasil.ada:
         isi = '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_HASIL)
     else:
         isi = '<ul class="kap-daftar">%s</ul>' % "".join(
-            '<li><span><strong>%s</strong> · %s</span>%s</li>' % (
-                _e(jam), _e(", ".join(guru)), '<span class="kap-tanda">tinggal 1</span>' if len(guru) == 1 else "")
+            '<li><span><strong>%s</strong> · %s</span>%s %s</li>' % (
+                _e(jam), _e(", ".join(guru)), '<span class="kap-tanda">tinggal 1</span>' if len(guru) == 1 else "",
+                _tautan_tawar(cari, jam, tersembunyi))
             for jam, guru in hasil.ada)
     nama = "%s &amp; %s" % (_e(aturan.NAMA_HARI[cari.hari_a]), _e(aturan.NAMA_HARI[cari.hari_b]))
     return isi + '<p class="admin-meta">Penuh untuk kelas %d di %s: %s.</p>' % (
         cari.kelas, nama, _e(", ".join(hasil.penuh) or "—"))
 
 
-def kartu(cari: Optional[Cari], hasil: Optional[Hasil], galat: bool, tersembunyi: Mapping[str, str]) -> str:
+def kartu(cari: Optional[Cari], hasil: Optional[Hasil], galat: bool, tersembunyi: Mapping[str, str],
+          tawaran: Optional[tawarkan.Tawaran] = None) -> str:
     """Kartu Cari jam kosong: form GET (tanpa JS) + hasil. `tersembunyi` = kueri halaman yang dipertahankan."""
     if galat:
         tubuh = '<p class="admin-galat">%s</p>' % _e(COPY_TIDAK_SIAP)
     elif cari is None or hasil is None:
         tubuh = '<p class="admin-meta">%s</p>' % _e(COPY_PILIH)
     else:
-        tubuh = _hasil(cari, hasil)
+        tubuh = _hasil(cari, hasil, tersembunyi) + tawarkan.kartu(cari, tawaran)
     return ('<section class="admin-kartu" aria-labelledby="h-cari"><div class="admin-kartu-kepala"><h2 id="h-cari">Cari jam kosong'
             '</h2></div><p class="admin-meta">%s</p>%s%s</section>' % (_e(COPY_PETUNJUK), _form(cari, tersembunyi), tubuh))

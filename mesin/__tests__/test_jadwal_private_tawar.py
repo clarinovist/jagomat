@@ -1,4 +1,5 @@
-"""Tawarkan jam lain (Private, admin, P9-5): chip jam kosong guru dan pesan WhatsApp, tanpa tulis DB apa pun.
+"""Tawarkan jam lain (Private, admin, P9-5): chip jam kosong guru; POST mencatat tawaran (private_tawaran) lalu pindah ke
+antrean Pesan WhatsApp. Respons POST tidak memuat nomor.
 
 Data sintetis (akun, anak, kontak, tautan). Bukti mutation (validasi chip, bentrok, guru, ikat tinjauan, nomor di URL)
 dijalankan di salinan terisolasi.
@@ -133,33 +134,44 @@ def test_pola_tak_ada_atau_sudah_diputuskan(siap, admin, pola):
     assert _get(siap, admin, pola, _guru_id())[0] == 409
 
 
-# --- POST: pesan ------------------------------------------------------------------------------
+# --- POST: mencatat tawaran, lalu pindah ke antrean WA (respons tanpa nomor) ------------------
 
-def test_post_menyiapkan_pesan_dengan_tautan_wa_dan_header_privat(siap, admin, pola):
+RUTE_ANTREAN = "/admin/kelas/pesan-wa"
+
+
+def _berkas_privat():
+    return Path(__import__("os").environ["JADWAL_PRIVATE_DB"])
+
+
+def _tawaran(sql="SELECT * FROM private_tawaran ORDER BY id"):
+    """Baris private_tawaran (baca-saja). Tabel belum ada = kosong."""
+    with closing(sqlite3.connect("file:%s?mode=ro" % _berkas_privat(), uri=True)) as kon:
+        kon.row_factory = sqlite3.Row
+        if kon.execute("SELECT 1 FROM sqlite_master WHERE name='private_tawaran'").fetchone() is None:
+            return []
+        return [dict(b) for b in kon.execute(sql).fetchall()]
+
+
+def _hitung_admin():
+    return [baca_admin("SELECT COUNT(*) AS n FROM %s" % t)[0]["n"]
+            for t in ("jadwal_penempatan", "jadwal_pertemuan", "jadwal_kelompok", "kelas_order")]
+
+
+def test_post_mencatat_tawaran_lalu_pindah_ke_antrean_wa(siap, admin, pola):
     kode, isi, tajuk = minta_admin(siap, RUTE, admin, _form(admin, pola))
-    assert kode == 200 and "Location" not in tajuk
-    tautan = re.search(r'href="(https://wa\.me/%s\?text=[^"]+)"' % WA, isi)
-    assert tautan is not None
-    teks = urllib.parse.unquote(tautan.group(1).split("?text=", 1)[1])
-    assert NAMA in teks and POLA_TEKS in teks and "Kamis & Jumat pukul 16.00 WIB" in teks
-    assert "26 November 2026" in teks and "/ortu/" + TOKEN_ORTU in teks
-    assert 'target="_blank"' in isi and 'rel="noopener noreferrer"' in isi
-    _, _, tajuk_antrean = minta_admin(siap, "/admin/kelas/pesan-wa", admin)
-    assert "no-store" in tajuk["Cache-Control"]
-    for nama in ("Cache-Control", "Pragma", "Vary"):
-        assert tajuk.get(nama) == tajuk_antrean.get(nama)
+    assert kode == 303 and tajuk["Location"] == RUTE_ANTREAN
+    assert WA not in isi and WA not in tajuk["Location"] and "wa.me" not in isi
+    baris = _tawaran()
+    assert [(b["sumber"], b["ref_id"], b["slot"], b["status"]) for b in baris] == [("pola", pola, "16:00", "terbuka")]
+    assert baris[0]["guru_id"] == _guru_id() and baris[0]["tanggal"] == "2026-11-26"
 
 
-def test_post_tidak_menulis_apa_pun(siap, admin, pola):
+def test_post_tidak_mengubah_pengajuan_pola_dan_tabel_admin(siap, admin, pola):
     privat = _baris_privat("SELECT * FROM private_pola_pengajuan ORDER BY id")
-    skema = _baris_privat("SELECT name FROM sqlite_master ORDER BY name")
-    admin_db = [baca_admin("SELECT COUNT(*) AS n FROM %s" % t)[0]["n"]
-                for t in ("jadwal_penempatan", "jadwal_pertemuan", "jadwal_kelompok", "kelas_order")]
-    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 200
+    admin_db = _hitung_admin()
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 303
     assert _baris_privat("SELECT * FROM private_pola_pengajuan ORDER BY id") == privat
-    assert _baris_privat("SELECT name FROM sqlite_master ORDER BY name") == skema
-    assert [baca_admin("SELECT COUNT(*) AS n FROM %s" % t)[0]["n"]
-            for t in ("jadwal_penempatan", "jadwal_pertemuan", "jadwal_kelompok", "kelas_order")] == admin_db
+    assert _hitung_admin() == admin_db
     with siap.buka() as kon:
         assert kon.execute("SELECT 1 FROM sqlite_master WHERE name='wa_terkirim'").fetchone() is None
 
@@ -167,7 +179,7 @@ def test_post_tidak_menulis_apa_pun(siap, admin, pola):
 def _snapshot_semua_db(srv) -> dict:
     """Isi penuh setiap tabel di setiap berkas SQLite milik server uji (dibuka read-only)."""
     hasil = {}
-    for berkas in sorted(srv.db.parent.glob("*.db")):
+    for berkas in sorted({*srv.db.parent.glob("*.db"), _berkas_privat()}):
         with closing(sqlite3.connect("file:%s?mode=ro" % berkas, uri=True)) as kon:
             tabel = [b[0] for b in kon.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
             for nama in tabel:
@@ -175,27 +187,30 @@ def _snapshot_semua_db(srv) -> dict:
     return hasil
 
 
-def test_get_dan_post_tidak_menulis_ke_basis_data_mana_pun(siap, admin, pola):
-    berkas_private = Path(__import__("os").environ["JADWAL_PRIVATE_DB"])
+def test_get_tidak_menulis_dan_post_hanya_menulis_tawaran(siap, admin, pola):
+    berkas = _berkas_privat()
     sebelum = _snapshot_semua_db(siap)
     assert len(sebelum) > 10 and any(k.startswith("uji.db:") for k in sebelum)
-    isi_private = berkas_private.read_bytes()
-    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 200
-    assert _get(siap, admin, pola, _guru_id())[0] == 200
+    isi_private = berkas.read_bytes()
     assert _get(siap, admin, pola)[0] == 200
-    assert minta_admin(siap, RUTE, admin, _form(admin, pola, jam_="15:00"))[0] == 400
+    assert _get(siap, admin, pola, _guru_id())[0] == 200
     assert _snapshot_semua_db(siap) == sebelum
-    assert berkas_private.read_bytes() == isi_private
+    assert berkas.read_bytes() == isi_private
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 303
+    sesudah = _snapshot_semua_db(siap)
+    berubah = {k for k in set(sebelum) | set(sesudah) if sebelum.get(k) != sesudah.get(k)}
+    assert berubah and berubah <= {"%s:private_tawaran" % berkas.name, "%s:sqlite_sequence" % berkas.name}
+    assert len(_tawaran()) == 1
 
 
 def test_nomor_tidak_masuk_log_atau_halaman_get(siap, admin, pola, caplog):
     caplog.set_level(logging.DEBUG)
     kode, isi, tajuk = minta_admin(siap, RUTE, admin, _form(admin, pola))
-    assert kode == 200
+    assert kode == 303
     _, get_tanpa, _ = _get(siap, admin, pola)
     _, get_dengan, _ = _get(siap, admin, pola, _guru_id())
     assert WA not in get_tanpa + get_dengan
-    assert WA not in caplog.text and WA not in str(tajuk.get("Location", ""))
+    assert WA not in caplog.text and WA not in str(tajuk.get("Location", "")) and WA not in isi
 
 
 @pytest.mark.parametrize("ubah", [
@@ -203,17 +218,19 @@ def test_nomor_tidak_masuk_log_atau_halaman_get(siap, admin, pola, caplog):
     {"guru_id": ""}, {"guru_id": "akun_" + "0" * 32}, {"guru_id": AKUN_ORANG_TUA},
     {"order_id": "kor_" + "0" * 32},
 ])
-def test_isian_tidak_sah_ditolak_tanpa_pesan(siap, admin, pola, ubah):
+def test_isian_tidak_sah_ditolak_tanpa_tulis(siap, admin, pola, ubah):
     kode, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pola, **ubah))
     assert kode == 400 and "wa.me" not in isi and WA not in isi
+    assert _tawaran() == []
 
 
 def test_jam_bentrok_ditolak_walau_ada_di_daftar_jam_boleh(siap, admin, pola):
     _mini_bentrok("16:00")
     assert "16:00" in dsr.JAM_BOLEH
     kode, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pola, jam_="16:00"))
-    assert kode == 400 and "wa.me" not in isi
-    assert minta_admin(siap, RUTE, admin, _form(admin, pola, jam_="17:00"))[0] == 200
+    assert kode == 400 and "wa.me" not in isi and _tawaran() == []
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola, jam_="17:00"))[0] == 303
+    assert len(_tawaran()) == 1
 
 
 def test_tinjauan_untuk_pola_a_tidak_bisa_dipakai_pada_pola_b_yang_nyata(siap, admin, pola):
@@ -224,49 +241,37 @@ def test_tinjauan_untuk_pola_a_tidak_bisa_dipakai_pada_pola_b_yang_nyata(siap, a
     data = _form(admin, pola)               # tinjauan ditandatangani untuk pola A
     data["id"] = str(pola_b)                # tetapi field id menunjuk pola B (masih 'diajukan')
     kode, isi, _ = minta_admin(siap, RUTE, admin, data)
-    assert kode == 400 and "wa.me" not in isi and "Bilal" not in isi
+    assert kode == 400 and "wa.me" not in isi and "Bilal" not in isi and _tawaran() == []
 
 
-def test_csrf_salah_ditolak(siap, admin, pola):
+def test_csrf_salah_ditolak_tanpa_tulis(siap, admin, pola):
     kode, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pola, csrf="salah"))
-    assert kode == 403 and "wa.me" not in isi
+    assert kode == 403 and "wa.me" not in isi and _tawaran() == []
 
 
-def test_pola_sudah_diputuskan_409_tanpa_pesan(siap, admin, pola):
+def test_pola_sudah_diputuskan_409_tanpa_tulis(siap, admin, pola):
     data = _token(admin, "jadwal_private_pola_tolak", {"target_id": pola})
     data["id"] = str(pola)
     assert minta_admin(siap, "/admin/kelas/private/pola/tolak", admin, data)[0] == 303
     kode, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pola))
-    assert kode == 409 and "wa.me" not in isi
+    assert kode == 409 and "wa.me" not in isi and _tawaran() == []
 
 
 def test_pola_tak_ada_404_di_post(siap, admin, pola):
     assert minta_admin(siap, RUTE, admin, _form(admin, pola + 99))[0] == 404
 
 
-def test_tanpa_tautan_ortu_tidak_ada_tombol_wa(siap, admin, pola, monkeypatch):
-    monkeypatch.setattr(wa_antrean.tautan, "tautan_aktif", lambda s, **k: None)
-    kode, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pola))
-    assert kode == 200 and "wa.me" not in isi and ui.COPY_TANPA_URL in isi and "/ortu/" not in isi
+def test_post_ulang_dengan_jam_sama_tidak_menggandakan(siap, admin, pola):
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 303
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 303
+    baris = _tawaran()
+    assert len(baris) == 1 and baris[0]["status"] == "terbuka"
 
 
-def test_tanpa_nomor_tidak_ada_tombol_wa(siap, admin, tautan_ada):
-    anak = _anak_bernama(siap, NAMA)
-    _aktif(anak)
-    pid = _ajukan_pola(anak)
-    kode, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pid))
-    assert kode == 200 and "wa.me" not in isi and ui.COPY_TANPA_WA in isi
-
-
-def test_nama_anak_html_di_escape(siap, admin, tautan_ada):
-    anak = _anak_bernama(siap, "<script>alert(1)</script>")
-    _aktif(anak)
-    pid = _ajukan_pola(anak)
-    _kontak(siap)
-    _, isi, _ = minta_admin(siap, RUTE, admin, _form(admin, pid))
-    assert "<script>alert(1)</script>" not in isi and "&lt;script&gt;alert(1)&lt;/script&gt;" in isi
-    tautan = re.search(r'href="(https://wa\.me/[^"]+)"', isi).group(1)
-    assert "<" not in tautan and ">" not in tautan
+def test_jam_lain_membatalkan_tawaran_terbuka_sebelumnya(siap, admin, pola):
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola))[0] == 303
+    assert minta_admin(siap, RUTE, admin, _form(admin, pola, jam_="17:00"))[0] == 303
+    assert [(b["slot"], b["status"]) for b in _tawaran()] == [("16:00", "dibatalkan"), ("17:00", "terbuka")]
 
 
 # --- unit domain ------------------------------------------------------------------------------

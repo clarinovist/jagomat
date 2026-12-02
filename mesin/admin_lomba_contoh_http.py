@@ -16,16 +16,18 @@ import os
 import re
 import sqlite3
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 import admin_http as h
 import admin_lomba_contoh_pages as pages
+import admin_lomba_pages as halaman
 import admin_security
-import contest_bank as BANK
 import form_token
 import lomba_contoh_bentuk as B
 import lomba_contoh_berkas as berkas
 import lomba_contoh_dasar as dasar
+import lomba_contoh_peta as peta
+import lomba_contoh_status as status
 import lomba_contoh_unggah as unggah
 import pengaturan_les
 import time
@@ -53,6 +55,9 @@ COPY_ISIAN = "Isian unggahan tidak sah. Muat ulang halaman, lalu coba lagi. Tida
 COPY_SHA = "Berkas ini sudah pernah diunggah."
 COPY_SIBUK = "Unggahan lain sedang diproses. Coba lagi sebentar."
 COPY_LAYANAN = "Unggahan belum bisa diproses sekarang. Coba lagi sebentar. Tidak ada yang diubah."
+COPY_NAMA_DRAF = "Nama bank sudah dipakai. Pilih bank itu atau beri nama lain. Tidak ada yang tersimpan."
+COPY_BANK_BARU_SALAH = "Nama bank baru hanya diisi bila memilih Bank baru. Tidak ada yang tersimpan."
+_BACAAN_KOSONG = {"berkas": None, "draf": (), "muatan": {}}
 
 
 class _Tolak(Exception):
@@ -150,11 +155,25 @@ def _tulis_tubuh(penangan, panjang: int, folder: Path, sementara: List[Path]) ->
 
 def _periksa_isian(form: unggah.UnggahForm) -> dict:
     sumber = form.sumber.strip()
-    if form.kelas not in KELAS_SAH or not BANK.bank_sah(form.bank):
+    if form.kelas not in KELAS_SAH:
         raise _Tolak(400, COPY_ISIAN)
     if not sumber or len(sumber) > MAKS_SUMBER or not sumber.isprintable():
         raise _Tolak(400, COPY_ISIAN)
-    return {"sumber": sumber, "kelas": form.kelas, "bank": form.bank, "format_beda": int(form.format_beda)}
+    bank, draf = _bank_unggahan(form.bank, form.bank_baru)
+    return {"sumber": sumber, "kelas": form.kelas, "bank": bank, "draf": draf, "format_beda": int(form.format_beda)}
+
+
+def _bank_unggahan(bank: str, bank_baru: Optional[str]) -> Tuple[str, Optional[Tuple[str, str]]]:
+    """Bank tujuan berkas: kode, bank draf yang ada, atau bank draf baru (id, nama) bila bank = baru."""
+    nama = (bank_baru or "").strip()
+    if bank == pages.KODE_BANK_BARU:
+        draf_id = peta.id_draf_baru()
+        return draf_id, (draf_id, peta.bersihkan_nama_draf(nama))
+    if nama:
+        raise _Tolak(400, COPY_BANK_BARU_SALAH)
+    if not peta.bank_tujuan_sah(bank):
+        raise _Tolak(400, COPY_ISIAN)
+    return bank, None
 
 
 def _salin_semua(mm, form: unggah.UnggahForm, folder: Path, sementara: List[Path]) -> list:
@@ -184,6 +203,13 @@ def _baris_db(nama: str, nama_tampil: bytes, hasil, isian: dict, oleh: str, kini
     }
 
 
+def _draf_dari(isian: dict, oleh: str, kini: int) -> Optional[dict]:
+    if isian["draf"] is None:
+        return None
+    draf_id, nama = isian["draf"]
+    return peta.draf_dict(draf_id, nama, oleh, kini)
+
+
 def _simpan(salinan: list, folder: Path, isian: dict, oleh: str, kini: int) -> None:
     """Resmikan semua berkas lalu tulis satu transaksi; galat di tengah menghapus berkas akhir yang sudah jadi."""
     akhir: List[str] = []
@@ -193,7 +219,7 @@ def _simpan(salinan: list, folder: Path, isian: dict, oleh: str, kini: int) -> N
             nama = berkas.resmikan(hasil.sementara, folder)
             akhir.append(nama)
             baris.append(_baris_db(nama, nama_tampil, hasil, isian, oleh, kini))
-        dasar.simpan_banyak(baris)
+        dasar.simpan_banyak(baris, draf_baru=_draf_dari(isian, oleh, kini))
     except BaseException:
         for nama in akhir:
             berkas.hapus(nama, folder)
@@ -216,6 +242,8 @@ def _proses_unggah(penangan, principal, sesi: str, folder: Path, boundary: str, 
         _simpan(salinan, folder, isian, principal.pengguna, int(time.time()))
     except dasar.SudahAda:
         raise _Tolak(409, COPY_SHA) from None
+    except dasar.NamaDrafDipakai:
+        raise _Tolak(400, COPY_NAMA_DRAF) from None
 
 
 def _urai(mm, boundary: str) -> unggah.UnggahForm:
@@ -303,8 +331,10 @@ def _jalankan(penangan, principal, aksi: Callable[[], None]) -> None:
         aksi()
     except _Tolak as galat:
         h._galat(penangan, galat.kode, galat.pesan)
-    except _TidakAda:
+    except (_TidakAda, peta.BerkasTidakAda):
         h._tidak_ada(penangan)
+    except peta.PetaTolak as galat:
+        h._galat(penangan, 400, str(galat))
     except PermissionError:
         h._galat(penangan, 403, COPY_TOKEN)
     except ValueError:
@@ -318,7 +348,8 @@ def tangani_get(penangan, jalur: str) -> bool:
     """GET unduh berkas. False untuk jalur di luar rute ini; gerbang tertutup = 404 identik."""
     berkas_id = _pecah(jalur, "unduh")
     if berkas_id is None:
-        return False
+        import admin_lomba_contoh_detail_http as detail  # lokal: modul detail mengimpor modul ini
+        return detail.tangani_get(penangan, jalur)
     principal = _gerbang(penangan)
     if principal is None:
         h._tidak_ada(penangan)
@@ -334,7 +365,8 @@ def tangani_post(penangan, jalur: str) -> bool:
     else:
         berkas_id = _pecah(jalur, "hapus")
         if berkas_id is None:
-            return False
+            import admin_lomba_contoh_detail_http as detail
+            return detail.tangani_post(penangan, jalur)
 
         def aksi(penangan, principal):
             return _hapus(penangan, principal, berkas_id)
@@ -346,17 +378,47 @@ def tangani_post(penangan, jalur: str) -> bool:
     return True
 
 
-def tambahan_bank(penangan, principal, hasil: Optional[str]) -> str:
-    """Kartu unggah dan tabel berkas untuk tab Bank soal; kosong bila sakelar mati (tanpa menyentuh folder/DB)."""
+def isi_tab_bank(penangan, principal, hasil: Optional[str], ringkasan: Sequence[Mapping],
+                 pemakaian: Mapping[str, int]) -> str:
+    """Tab Bank soal: bank kode dan bank draf, kartu unggah, dan tabel berkas. Sakelar mati = tanpa unggah, draf, atau DB."""
     if not _sakelar_hidup():
-        return ""
+        return halaman.halaman_bank(ringkasan, pemakaian)
     token_unggah, token_hapus = _tokens(penangan, principal)
+    bacaan = _bacaan_tab()
+    tambahan = pages.bagian_unggah(bacaan["berkas"], token_unggah, token_hapus, hasil, draf=bacaan["draf"],
+                                   status_per_berkas=_status_per_berkas(bacaan))
+    return halaman.halaman_bank(ringkasan, pemakaian, tambahan, baris_draf=pages.baris_draf(_pasangan_draf(bacaan)),
+                                catatan=_catatan_kode(bacaan, ringkasan))
+
+
+def _bacaan_tab() -> dict:
+    """Berkas, bank draf, dan peta; galat DB = log, lalu tab tetap 200 tanpa tambahan."""
     try:
-        daftar = dasar.daftar()
+        return {"berkas": dasar.daftar(), "draf": dasar.daftar_draf(), "muatan": peta.muatan()}
     except (sqlite3.Error, OSError):
-        _log.warning("daftar contoh lomba tidak terbaca; tab Bank soal tanpa tabel berkas")
-        daftar = None
-    return pages.bagian_unggah(daftar, token_unggah, token_hapus, hasil)
+        _log.warning("data bank contoh lomba tidak terbaca; tab Bank soal tanpa tambahan")
+        return dict(_BACAAN_KOSONG)
+
+
+def _status_per_berkas(bacaan: Mapping) -> dict:
+    return {b["id"]: status.status_berkas(bacaan["muatan"].get(b["id"], status.PETA_KOSONG))
+            for b in (bacaan["berkas"] or ())}
+
+
+def _angka_bank(bank_id: str, bacaan: Mapping) -> dict:
+    daftar = [bacaan["muatan"].get(b["id"], status.PETA_KOSONG)
+              for b in (bacaan["berkas"] or ()) if b["bank_tujuan"] == bank_id]
+    return status.ringkas_bank(daftar)
+
+
+def _pasangan_draf(bacaan: Mapping) -> list:
+    return [(draf, _angka_bank(draf["id"], bacaan)) for draf in bacaan["draf"]]
+
+
+def _catatan_kode(bacaan: Mapping, ringkasan: Sequence[Mapping]) -> dict:
+    """Catatan per bank kode: jenis baru yang sudah disetujui Pemilik tetapi belum dibuat."""
+    disetujui = {r["id"]: _angka_bank(r["id"], bacaan)["disetujui"] for r in ringkasan}
+    return {kode: "%d disetujui untuk dibuat" % n for kode, n in disetujui.items() if n}
 
 
 def _tokens(penangan, principal) -> Tuple[Optional[str], Optional[Callable[[str], str]]]:

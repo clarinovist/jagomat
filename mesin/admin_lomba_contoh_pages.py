@@ -5,11 +5,12 @@ cookie) menerima `token_*` None: tabel tampil, form tidak. Semua nilai dinamis d
 """
 from __future__ import annotations
 
-from typing import Callable, Mapping, Optional, Sequence
+from typing import Callable, Mapping, Optional, Sequence, Tuple
 
 import contest_bank as BANK
+import lomba_contoh_bentuk as B
 from admin_komponen import e
-from admin_pola import tanggal_wib
+from admin_pola import chip, tanggal_wib
 
 RUTE = "/admin/lomba/contoh"
 RUTE_UNGGAH = RUTE + "/unggah"
@@ -41,6 +42,10 @@ KELAS = {"3-4": "SD kelas 3–4", "5-6": "SD kelas 5–6"}
 MEGABYTE = 1024 * 1024
 KILOBYTE = 1024
 JUDUL_TABEL = "Contoh yang sudah diunggah"
+KODE_BANK_BARU = "baru"
+COPY_BANK_BARU_PILIH = "Bank baru…"
+COPY_BANK_BARU = "Isi nama hanya bila memilih Bank baru. Bank draf tidak tampil sebagai pilihan event."
+TEKS_BELUM = "Belum"
 
 
 def _umpan_balik(hasil: Optional[str]) -> str:
@@ -53,16 +58,17 @@ def _hidden(nama: str, nilai: str) -> str:
     return '<input type="hidden" name="%s" value="%s">' % (e(nama), e(nilai))
 
 
-def _pilih_bank() -> str:
-    return "".join('<option value="%s">%s</option>' % (e(bank_id), e(nama))
-                   for bank_id, nama in BANK.BANK_LOMBA.items())
+def _pilih_bank(draf: Sequence[Mapping] = ()) -> str:
+    bank = (list(BANK.BANK_LOMBA.items()) + [(d["id"], d["nama"]) for d in draf]
+            + [(KODE_BANK_BARU, COPY_BANK_BARU_PILIH)])
+    return "".join('<option value="%s">%s</option>' % (e(kode), e(nama)) for kode, nama in bank)
 
 
 def _pilih_kelas() -> str:
     return "".join('<option value="%s">%s</option>' % (e(kode), e(nama)) for kode, nama in KELAS.items())
 
 
-def _form_unggah(token: str) -> str:
+def _form_unggah(token: str, draf: Sequence[Mapping]) -> str:
     return (
         '<form method="post" enctype="multipart/form-data" action="%s">%s'
         '<label>Berkas contoh<input type="file" name="berkas" multiple required accept="%s"></label>'
@@ -70,19 +76,21 @@ def _form_unggah(token: str) -> str:
         '<label>Sumber<input type="text" name="sumber" maxlength="80" required></label>'
         '<label>Kelas sasaran<select name="kelas" required>%s</select></label>'
         '<label>Masuk ke bank<select name="bank" required>%s</select></label>'
+        '<label>Nama bank baru<input type="text" name="bank_baru" maxlength="%d"></label>'
+        '<p class="admin-meta">%s</p>'
         '<label class="admin-pilihan"><input type="checkbox" name="format_beda" value="1"> %s</label>'
         '<p class="admin-meta">%s</p>'
         '<p class="admin-meta">%s</p><p class="admin-meta">%s</p><p class="admin-meta">%s</p>'
         '<button class="admin-tombol" type="submit">%s</button></form>'
-        % (RUTE_UNGGAH, _hidden("token", token), ACCEPT_BERKAS, COPY_BERKAS, _pilih_kelas(), _pilih_bank(),
-           COPY_FORMAT_BEDA, COPY_FORMAT_BEDA_KET, COPY_REFERENSI, COPY_PRIVAT, COPY_ANAK, TOMBOL_UNGGAH)
+        % (RUTE_UNGGAH, _hidden("token", token), ACCEPT_BERKAS, COPY_BERKAS, _pilih_kelas(), _pilih_bank(draf),
+           B.MAKS_NAMA_DRAF, COPY_BANK_BARU, COPY_FORMAT_BEDA, COPY_FORMAT_BEDA_KET, COPY_REFERENSI, COPY_PRIVAT, COPY_ANAK, TOMBOL_UNGGAH)
     )
 
 
-def kartu_unggah(token_unggah: Optional[str]) -> str:
+def kartu_unggah(token_unggah: Optional[str], draf: Sequence[Mapping] = ()) -> str:
     """Kartu langkah 1-4 dan form unggah; tanpa token (Basic) hanya teks baca-saja."""
     langkah = "".join("<li>%s</li>" % e(teks) for teks in LANGKAH)
-    isi = COPY_TANPA_SESI if token_unggah is None else _form_unggah(token_unggah)
+    isi = COPY_TANPA_SESI if token_unggah is None else _form_unggah(token_unggah, draf)
     return ('<section class="admin-kartu" id="unggah-contoh"><h2>%s</h2><ol class="admin-meta">%s</ol>%s</section>'
             % (e(JUDUL_KARTU), langkah, isi))
 
@@ -99,32 +107,52 @@ def ukuran_teks(ukuran: int) -> str:
     return "%.1f MB" % (ukuran / MEGABYTE)
 
 
-def _baris_berkas(baris: Mapping, token_hapus: Optional[Callable[[str], str]]) -> str:
+def _baris_berkas(baris: Mapping, token_hapus: Optional[Callable[[str], str]], status_teks: str = "") -> str:
     unduh = '<a class="admin-tautan" href="%s/%s/unduh">%s</a>' % (RUTE, e(baris["id"]), "Unduh")
+    petakan = '<a class="admin-tautan" href="%s/%s">%s</a>' % (RUTE, e(baris["id"]), "Petakan")
     hapus = "" if token_hapus is None else _form_hapus(baris["id"], token_hapus(baris["id"]))
     return ('<tr><td data-l="Nama">%s</td><td data-l="Jenis">%s</td><td data-l="Ukuran" data-angka>%s</td>'
             '<td data-l="Sumber">%s</td><td data-l="Kelas">%s</td><td data-l="Diunggah">%s</td>'
-            '<td data-l="Aksi">%s %s</td></tr>'
+            '<td data-l="Status">%s</td><td data-l="Aksi">%s %s %s</td></tr>'
             % (e(baris["nama_tampil"]), e(JENIS.get(baris["mime"], "?")), ukuran_teks(baris["ukuran"]),
                e(baris["sumber"]), e(KELAS.get(baris["kelas_sasaran"], baris["kelas_sasaran"])),
-               e(tanggal_wib(baris["diunggah"])), unduh, hapus))
+               e(tanggal_wib(baris["diunggah"])), e(status_teks), unduh, petakan, hapus))
 
 
 def _kartu_tabel(isi: str) -> str:
     return '<section class="admin-kartu" id="contoh-berkas"><h2>%s</h2>%s</section>' % (e(JUDUL_TABEL), isi)
 
 
-def tabel_berkas(daftar: Sequence[Mapping], token_hapus: Optional[Callable[[str], str]]) -> str:
+def tabel_berkas(daftar: Sequence[Mapping], token_hapus: Optional[Callable[[str], str]],
+                 status_per_berkas: Optional[Mapping[str, str]] = None) -> str:
     if not daftar:
         return _kartu_tabel('<p class="admin-meta">%s</p>' % e(COPY_KOSONG))
-    baris = "".join(_baris_berkas(satu, token_hapus) for satu in daftar)
+    status_map = status_per_berkas or {}
+    baris = "".join(_baris_berkas(satu, token_hapus, status_map.get(satu["id"], "")) for satu in daftar)
     return _kartu_tabel('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
             '<th>Nama</th><th>Jenis</th><th data-angka>Ukuran</th><th>Sumber</th><th>Kelas</th><th>Diunggah</th>'
-            '<th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>' % baris)
+            '<th>Status</th><th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>' % baris)
+
+
+def baris_draf(pasangan: Sequence[Tuple[Mapping, Mapping]]) -> str:
+    """Baris tabel Bank soal untuk tiap bank draf: (draf, angka dari lomba_contoh_status.ringkas_bank)."""
+    return "".join(_baris_draf(draf, angka) for draf, angka in pasangan)
+
+
+def _baris_draf(draf: Mapping, angka: Mapping) -> str:
+    keterangan = " · ".join((
+        "Disusun dari %d unggahan contoh" % angka["unggahan"],
+        "%d tercakup dari %d contoh soal" % (angka["tercakup"], angka["total"]),
+        "%d jenis baru atau varian menunggu keputusan Pemilik" % angka["menunggu"],
+    ))
+    return ('<tr><td data-l="Bank soal"><b>%s</b><br><small class="admin-meta">%s</small></td>'
+            '<td data-l="Jenis soal">—</td><td data-l="Sebaran topik">—</td><td data-l="Dipakai">—</td>'
+            '<td data-l="Status">%s</td></tr>' % (e(draf["nama"]), e(keterangan), chip(TEKS_BELUM)))
 
 
 def bagian_unggah(daftar: Optional[Sequence[Mapping]], token_unggah: Optional[str],
-                  token_hapus: Optional[Callable[[str], str]], hasil: Optional[str]) -> str:
+                  token_hapus: Optional[Callable[[str], str]], hasil: Optional[str], *,
+                  draf: Sequence[Mapping] = (), status_per_berkas: Optional[Mapping[str, str]] = None) -> str:
     """Seluruh isi tab Bank soal untuk unggahan: umpan balik, kartu unggah, dan tabel berkas (None = tak terbaca, tanpa tabel)."""
-    tabel = "" if daftar is None else tabel_berkas(daftar, token_hapus)
-    return _umpan_balik(hasil) + kartu_unggah(token_unggah) + tabel
+    tabel = "" if daftar is None else tabel_berkas(daftar, token_hapus, status_per_berkas)
+    return _umpan_balik(hasil) + kartu_unggah(token_unggah, draf) + tabel

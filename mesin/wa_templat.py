@@ -15,7 +15,8 @@ PENANDA = ("{nama}", "{url}", "{ke}")
 WAJIB = ("{nama}", "{url}")
 PANJANG_MIN = 20
 PANJANG_MAKS = 700
-_POLA_MOMEN = re.compile(r"[a-z]{1,20}")
+# Huruf kecil dan garis bawah (bukti_setuju, bukti_tolak, tawar_jam); diawali huruf; maks 20 sesuai CHECK DDL.
+_POLA_MOMEN = re.compile(r"[a-z][a-z_]{0,19}")
 DDL = (
     "CREATE TABLE IF NOT EXISTS wa_templat (\n"
     "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"

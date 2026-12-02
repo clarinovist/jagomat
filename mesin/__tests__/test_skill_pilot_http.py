@@ -9,8 +9,13 @@ from skill_pilot import LANGSUNG, BALIK
 from skill_pilot_service import revisi
 
 
+def _tanpa_style(markup):
+    """Halaman memuat beberapa blok <style> (CSS dan komentarnya menyebut 'pilot'); hanya markup tampil yang diperiksa."""
+    return re.sub(r'<style\b.*?</style>', '', markup, flags=re.S | re.I)
+
+
 def _teks_tampil(markup):
-    badan = markup.split('</style>', 1)[-1].split('<script', 1)[0]
+    badan = _tanpa_style(markup).split('<script', 1)[0]
     return html.unescape(re.sub(r'<[^>]+>', ' ', badan))
 
 
@@ -189,5 +194,5 @@ def test_galat_pendampingan_tidak_membocorkan_istilah_internal(server):
     kode,body,_=s.minta('/siklus/%d/pilot'%siswa,auth=('guru',SANDI_GURU),data=data)
     assert kode==400
     assert 'Rencana berubah; muat ulang sebelum melanjutkan.' in body
-    assert 'pilot' not in body.lower().split('</style>', 1)[-1]
+    assert 'pilot' not in _tanpa_style(body).lower()
     with s.buka() as kon: assert tuple(kon.iterdump())==sebelum
