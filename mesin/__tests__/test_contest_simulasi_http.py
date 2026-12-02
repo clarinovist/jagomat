@@ -161,7 +161,9 @@ def test_halaman_soal_simulasi_tidak_membocorkan_kunci_atau_pembahasan(s):
         for langkah in json.loads(baris["pembahasan_json"]):
             assert langkah not in teks
         tanpa_timer = teks.replace("data-sisa=", "").replace("data-hasil=", "")
-        assert "data-" not in re.sub(r"<script>.*?</script>", "", tanpa_timer, flags=re.S)
+        # data-kosong (jumlah soal kosong) dan data-tersimpan (flag isian) hanya untuk konfirmasi kumpul; bukan kunci.
+        tanpa_konfirmasi = re.sub(r' data-(kosong|tersimpan)="[0-9]+"', "", tanpa_timer)
+        assert "data-" not in re.sub(r"<script>.*?</script>", "", tanpa_konfirmasi, flags=re.S)
 
 
 def test_durasi_guru_disalin_ke_sesi_dan_perubahan_tidak_mengubah_sesi_berjalan(s):

@@ -10,14 +10,13 @@ from __future__ import annotations
 
 import html
 import urllib.parse
-from typing import AbstractSet, Sequence
+from typing import AbstractSet
 
 import brand
 import contest_core as C
-import contest_komponen as KP
 import contest_store as K
 import murid_shell as MS
-from contest_browser import SKRIP_TIMER
+from contest_browser import SKRIP_KUMPUL, SKRIP_TIMER
 from contest_style import GAYA_LOMBA
 
 DASAR = "/murid/lomba"
@@ -41,14 +40,6 @@ def alamat_sesi(sesi_id: int, nomor: int = 1, galat: bool = False, isi: str = ""
 
 def alamat_jawab(sesi_id: int) -> str:
     return f"{DASAR}/sesi/{int(sesi_id)}/jawab"
-
-
-def alamat_selesai(sesi_id: int) -> str:
-    return f"{DASAR}/sesi/{int(sesi_id)}/selesai"
-
-
-def alamat_kumpul(sesi_id: int) -> str:
-    return f"{DASAR}/sesi/{int(sesi_id)}/kumpul"
 
 
 def alamat_hasil(sesi_id: int) -> str:
@@ -77,6 +68,10 @@ def _skrip_timer() -> str:
     return f"<script>{SKRIP_TIMER}</script>"
 
 
+def _skrip_kumpul() -> str:
+    return f"<script>{SKRIP_KUMPUL}</script>"
+
+
 def _timer(sesi_id: int, sisa: int) -> str:
     merah = " merah" if sisa <= BATAS_MERAH_DETIK else ""
     return (f'<div class="timer{merah}" id="timer" data-sisa="{int(sisa)}" '
@@ -88,27 +83,27 @@ def _bilah(sesi_id: int, sisa: int, kiri: str) -> str:
     return MS.topbar_murid(_timer(sesi_id, sisa)) + f'<p class="bilah-nomor">{kiri}</p>'
 
 
-def _tombol_nomor(nomor: int, aktif: bool, terjawab: bool) -> str:
-    kelas = "nomor " + ("sudah" if terjawab else "belum") + (" aktif" if aktif else "")
-    status = "sudah dijawab" if terjawab else "belum dijawab"
+def _tombol_nomor(nomor: int, aktif: bool, terjawab: bool, ragu: bool = False) -> str:
+    kelas = "nomor " + ("sudah" if terjawab else "belum") + (" ragu" if ragu else "") + (" aktif" if aktif else "")
+    status = ("sudah dijawab" if terjawab else "belum dijawab") + (", ditandai ragu" if ragu else "")
     saat_ini = ' aria-current="step"' if aktif else ""
     return (f'<li><button type="submit" name="pindah" value="{nomor}" class="{kelas}"{saat_ini}>'
             f'{nomor}<span class="sr-saja"> {status}</span></button></li>')
 
 
-def _strip_nomor(nomor_aktif: int, terjawab: AbstractSet[int], jumlah: int) -> str:
-    butir = "".join(_tombol_nomor(n, n == nomor_aktif, n in terjawab) for n in range(1, jumlah + 1))
+def _strip_nomor(nomor_aktif: int, terjawab: AbstractSet[int], jumlah: int, ragu: AbstractSet[int] = frozenset()) -> str:
+    butir = "".join(_tombol_nomor(n, n == nomor_aktif, n in terjawab, n in ragu) for n in range(1, jumlah + 1))
     return f'<nav aria-label="Nomor soal"><ol class="strip">{butir}</ol></nav>'
 
 
-def _daftar_nomor(nomor_aktif: int, terjawab: AbstractSet[int], jumlah: int) -> str:
+def _daftar_nomor(nomor_aktif: int, terjawab: AbstractSet[int], jumlah: int, ragu: AbstractSet[int] = frozenset()) -> str:
     """Grid nomor sesi panjang: dilipat di bawah kartu supaya teks soal terlihat di layar pertama HP.
 
     Tetap anak form yang sama: tombol nomor = submit `pindah` yang ikut menyimpan isian.
     """
     ringkas = f"Semua nomor · {len(terjawab)} dari {int(jumlah)} terjawab"
     return (f'<details class="daftar-nomor"><summary>{ringkas}</summary>'
-            f'{_strip_nomor(nomor_aktif, terjawab, jumlah)}</details>')
+            f'{_strip_nomor(nomor_aktif, terjawab, jumlah, ragu)}</details>')
 
 
 def _tombol_pilihan(huruf: str, teks: str, gambar: str, dipilih: bool) -> str:
@@ -132,24 +127,41 @@ def _blok_isian(soal: K.SoalAnak, galat: bool, isi_galat: str) -> str:
     """Kolom angka tanpa tombol Simpan terlihat: Enter memakai tombol bawaan tersembunyi, pindah soal ikut menyimpan."""
     nilai = html.escape(isi_galat if galat and isi_galat else (soal.jawaban or ""), quote=True)
     pesan = f'<p class="galat" role="alert">{PESAN_GALAT_ANGKA}</p>' if galat else ""
+    tersimpan = "1" if soal.jawaban else "0"
     return (f'<div class="isian"><label for="isi-jawaban">Tulis jawabanmu (angka saja)</label>'
             f'<input type="text" id="isi-jawaban" inputmode="numeric" pattern="[0-9]*" maxlength="{MAKS_ISI_GALAT}" '
-            f'autocomplete="off" name="jawaban" value="{nilai}">{pesan}'
+            f'autocomplete="off" name="jawaban" value="{nilai}" data-tersimpan="{tersimpan}">{pesan}'
             '<p class="bantuan">Tekan Enter atau pindah soal, jawabanmu ikut tersimpan.</p></div>')
 
 
 def _tombol_geser(nomor: int, jumlah: int) -> str:
     """Maju = tombol utama; mundur = sekunder. Pindah selalu menyimpan isian (teks bantuan isian menyebutnya)."""
     sebelumnya = (f'<button type="submit" name="pindah" value="{nomor - 1}" class="tombol sekunder">'
-                  f'\u2190 Soal {nomor - 1}</button>') if nomor > K.NOMOR_PERTAMA else ""
+                  f'\u2190 Sebelumnya</button>') if nomor > K.NOMOR_PERTAMA else ""
     berikutnya = (f'<button type="submit" name="pindah" value="{nomor + 1}" class="tombol">'
-                  f'Soal {nomor + 1} \u2192</button>') if nomor < jumlah else ""
+                  f'Berikutnya \u2192</button>') if nomor < jumlah else ""
     return f'<div class="aksi">{sebelumnya}{berikutnya}</div>'
 
 
+def _tombol_ragu(ragu: bool) -> str:
+    """"Aku masih ragu" sebagai sakelar. Nilai yang dikirim = keadaan yang DIMINTA (kebalikan dari keadaan sekarang),
+    jadi klik ganda tidak membalik tanda."""
+    nilai = "0" if ragu else "1"
+    kelas = "tombol sekunder tombol-ragu" + (" dipilih" if ragu else "")
+    return (f'<div class="aksi"><button type="submit" name="ragu" value="{nilai}" class="{kelas}" '
+            f'aria-pressed="{"true" if ragu else "false"}">Aku masih ragu</button></div>')
+
+
+def _tombol_selesai(kosong: int) -> str:
+    """Kumpul dari layar soal. `data-kosong` dibaca skrip konfirmasi (`confirm()`); server tetap menerima kumpul tanpa itu."""
+    return (f'<button type="submit" name="aksi" value="selesai" class="tautan-selesai" '
+            f'data-kosong="{max(0, int(kosong))}">Selesai &amp; kumpulkan</button>')
+
+
 def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sisa: int,
-                 galat: bool = False, isi_galat: str = "", jumlah: int = JUMLAH_SOAL) -> bytes:
-    """Satu soal per layar (`jumlah` = banyak soal sesi: 10 Latihan, 35 Simulasi).
+                 galat: bool = False, isi_galat: str = "", jumlah: int = JUMLAH_SOAL,
+                 ragu: AbstractSet[int] = frozenset()) -> bytes:
+    """Satu soal per layar (`jumlah` = banyak soal sesi: 10 Latihan, 35 Simulasi; `ragu` = nomor bertanda ragu).
 
     Urutan DOM: tombol Simpan bawaan (tersembunyi-visual) paling awal di form. Latihan: strip nomor di atas
     kartu; sesi lebih dari `JUMLAH_SOAL` soal: grid nomor dilipat di bawah kartu dan tombol geser.
@@ -159,8 +171,8 @@ def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sis
     gambar = f'<div class="gambar">{soal.svg}</div>' if soal.svg else ""
     topik = html.escape(C.LABEL_TOPIK.get(soal.topik, ""))
     panjang = int(jumlah) > JUMLAH_SOAL
-    strip_atas = "" if panjang else _strip_nomor(soal.nomor, terjawab, jumlah)
-    daftar_bawah = _daftar_nomor(soal.nomor, terjawab, jumlah) if panjang else ""
+    strip_atas = "" if panjang else _strip_nomor(soal.nomor, terjawab, jumlah, ragu)
+    daftar_bawah = _daftar_nomor(soal.nomor, terjawab, jumlah, ragu) if panjang else ""
     isi = f"""{_bilah(sesi_id, sisa, f"Soal {soal.nomor} dari {int(jumlah)}")}
 <main class="isi"><h1 class="sr-saja">Latihan Lomba</h1>
 <form method="post" action="{alamat_jawab(sesi_id)}" novalidate>
@@ -169,62 +181,13 @@ def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sis
 {strip_atas}
 <section class="kartu"><p class="topik">{topik}</p>
 <p class="teks-soal">{html.escape(soal.teks)}</p>{gambar}{jawaban}</section>
+{_tombol_ragu(soal.nomor in ragu)}
 {_tombol_geser(soal.nomor, jumlah)}
 {daftar_bawah}
-<button type="submit" name="aksi" value="selesai" class="tautan-selesai">Selesai &amp; kumpulkan</button>
+{_tombol_selesai(max(0, int(jumlah) - len(terjawab)))}
 </form>
 </main>"""
-    return dokumen(f"Soal {soal.nomor}", isi, _skrip_timer())
-
-
-def _nomor_ringkas(nomor: int, kosong: bool, sesi_id: int) -> str:
-    if kosong:
-        return (f'<li><a class="nomor belum" href="{alamat_sesi(sesi_id, nomor)}">{nomor}'
-                '<span class="sr-saja"> belum dijawab, buka soal</span></a></li>')
-    return f'<li><span class="nomor sudah">{nomor}<span class="sr-saja"> sudah dijawab</span></span></li>'
-
-
-def _strip_konfirmasi(sesi_id: int, kosong: AbstractSet[int], jumlah: int) -> str:
-    butir = "".join(_nomor_ringkas(n, n in kosong, sesi_id) for n in range(1, jumlah + 1))
-    return f'<nav aria-label="Nomor soal"><ol class="strip">{butir}</ol></nav>'
-
-
-def teks_sisa_waktu(sisa: int) -> str:
-    """"Waktumu masih 7 menit" (dibulatkan ke bawah); "kurang dari 1 menit" bila belum genap semenit."""
-    menit = max(0, int(sisa)) // _DETIK_PER_MENIT
-    return f"Waktumu masih {menit} menit" if menit >= 1 else "Waktumu masih kurang dari 1 menit"
-
-
-def _form_kumpul(sesi_id: int, label: str, kelas: str) -> str:
-    return (f'<form method="post" action="{alamat_kumpul(sesi_id)}">'
-            f'<button type="submit" class="{kelas}">{label}</button></form>')
-
-
-def _isi_masih_kosong(sesi_id: int, kosong: Sequence[int], sisa: int, jumlah: int) -> str:
-    pertama = min(kosong)
-    return f"""<h1 class="judul">Masih ada {len(kosong)} soal kosong</h1>
-<p>{teks_sisa_waktu(sisa)}. Coba isi dulu, ya.</p>
-{_strip_konfirmasi(sesi_id, frozenset(kosong), jumlah)}
-<a class="tombol besar" href="{alamat_sesi(sesi_id, pertama)}">Kerjakan soal {pertama}</a>
-{_form_kumpul(sesi_id, "Kumpulkan sekarang", "tombol sekunder")}"""
-
-
-def _isi_semua_terisi(sesi_id: int, jumlah: int) -> str:
-    return f"""{KP.maskot_kartu("merayakan")}
-<h1 class="judul">Semua soal sudah kamu jawab!</h1>
-{_strip_konfirmasi(sesi_id, frozenset(), jumlah)}
-{_form_kumpul(sesi_id, "Kumpulkan", "tombol besar")}
-<a class="tombol sekunder" href="{alamat_sesi(sesi_id, K.NOMOR_PERTAMA)}">Periksa lagi</a>"""
-
-
-def halaman_selesai(sesi_id: int, kosong: Sequence[int], sisa: int, jumlah: int = JUMLAH_SOAL) -> bytes:
-    """Konfirmasi native sebelum mengumpulkan; `kosong` = nomor soal yang belum dijawab dari `jumlah` soal."""
-    bagian = _isi_masih_kosong(sesi_id, kosong, sisa, jumlah) if kosong else _isi_semua_terisi(sesi_id, jumlah)
-    isi = f"""{_bilah(sesi_id, sisa, "Selesai?")}
-<main class="isi"><section class="kartu">
-{bagian}
-</section></main>"""
-    return dokumen("Kumpulkan", isi, _skrip_timer())
+    return dokumen(f"Soal {soal.nomor}", isi, _skrip_timer() + _skrip_kumpul())
 
 
 def halaman_gagal_siapkan() -> bytes:

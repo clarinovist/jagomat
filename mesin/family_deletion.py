@@ -27,6 +27,7 @@ import ai_store
 import assistant_schema
 import auth
 import cek_gratis
+import contest_ragu
 import database
 import kontak_akun
 import cek_ulang
@@ -341,6 +342,7 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
         _ubah_lembaga(kon, pemilik, pseudonim)
         _hapus_kontak(kon, target_id)
         _hapus_cek(kon, target_id, siswa_ids)
+        contest_ragu.hapus_siswa(kon, siswa_ids)     # sebelum sesi lomba dihapus (urutan: tanda ragu dulu)
         _hapus_lomba(kon, siswa_ids)
         ulangi_salah.hapus_siswa(kon, siswa_ids)
         xp_bonus.hapus_siswa(kon, siswa_ids)

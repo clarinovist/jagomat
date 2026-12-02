@@ -253,7 +253,8 @@ def test_mulai_menampilkan_soal_satu_dengan_timer_strip_dan_csp_cocok(server):
     assert halaman.header["cache-control"] == "no-store"
     csp = halaman.header["content-security-policy"]
     hash_skrip = _sha256_skrip(halaman.isi)
-    assert len(hash_skrip) == 1 and f"script-src 'sha256-{hash_skrip[0]}'" in csp
+    assert len(hash_skrip) == 2 and all(f"'sha256-{hash_hitung}'" in csp for hash_hitung in hash_skrip)
+    assert "/selesai" not in isi
 
 
 def test_awal_menawarkan_mulai_lalu_lanjutkan_setelah_sesi_ada(server, jam):
@@ -368,15 +369,15 @@ def _jawab_tiga_pertama(uji, sesi_id):
         assert _post(uji, f"/murid/lomba/sesi/{sesi_id}/jawab", {"no": nomor, "jawaban": jawaban}).kode == 303
 
 
-def test_konfirmasi_selesai_menyebut_jumlah_belum_dijawab_yang_benar(server):
+def test_layar_soal_menyebut_jumlah_kosong_untuk_konfirmasi_kumpul_tanpa_halaman_terpisah(server):
     sesi_id = _mulai(server)
     _jawab_tiga_pertama(server, sesi_id)
 
-    halaman = _get(server, f"/murid/lomba/sesi/{sesi_id}/selesai")
+    halaman = _get(server, f"/murid/lomba/sesi/{sesi_id}?no=4")
 
     isi = halaman.isi.decode()
-    assert halaman.kode == 200 and "Masih ada 7 soal kosong" in isi and "Kerjakan soal 4" in isi
-    assert "Waktumu masih 15 menit" in isi and 'href="/murid/lomba/sesi/%d?no=4"' % sesi_id in isi
+    assert halaman.kode == 200 and 'data-kosong="7">Selesai &amp; kumpulkan<' in isi
+    assert f'action="/murid/lomba/sesi/{sesi_id}/jawab"' in isi
     assert halaman.header["cache-control"] == "no-store"
 
 
@@ -747,15 +748,6 @@ def test_klik_nomor_atau_berikutnya_tetap_ke_tujuan_pindah_walau_ada_jawaban(ser
     assert hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}?no=9" and _jawaban(server, sesi_id) == {nomor: "C"}
 
 
-def test_selesai_tidak_memicu_auto_pindah(server):
-    sesi_id = _mulai(server)
-    nomor = _nomor_pg(server, sesi_id)[0]
-
-    hasil = _jawab(server, sesi_id, no=nomor, jawaban="C", aksi="selesai")
-
-    assert hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}/selesai"
-
-
 def test_isian_galat_tetap_di_soal_itu_bukan_auto_pindah(server):
     sesi_id = _mulai(server)
     nomor = _nomor_berjenis(server, sesi_id, "isian")
@@ -824,6 +816,8 @@ def _rute_sesi(sesi_id):
             ("GET", f"/murid/lomba/hasil/{sesi_id}", None),
             ("POST", f"{dasar}/jawab", {"no": "1", "jawaban": "A", "aksi": "simpan"}),
             ("POST", f"{dasar}/jawab", {"no": "1", "jawaban": "", "aksi": "simpan"}),
+            ("POST", f"{dasar}/jawab", {"no": "1", "ragu": "1"}),
+            ("POST", f"{dasar}/jawab", {"no": "1", "jawaban": "A", "aksi": "selesai"}),
             ("POST", f"{dasar}/kumpul", {}))
 
 
@@ -947,16 +941,25 @@ def test_rute_tak_dikenal_di_bawah_lomba_tetap_404_biasa(server):
         assert _get(server, jalur).sidik() == _tidak_ada(server).sidik(), jalur
 
 
-# 11b --- tombol Selesai menyimpan isian terketik lebih dulu --------------------------------
+# 11b --- tombol Selesai: isian terketik tersimpan, lalu kumpul langsung ke Hasil ---------------------------
 
-def test_selesai_menyimpan_isian_terketik_lalu_membuka_konfirmasi(server):
+def test_selesai_menyimpan_isian_terketik_lalu_mengumpulkan_dan_menuju_hasil(server):
     sesi_id = _mulai(server)
     nomor = _nomor_berjenis(server, sesi_id, "isian")
 
     hasil = _jawab(server, sesi_id, no=nomor, jawaban="42", aksi="selesai")
 
-    assert hasil.kode == 303 and hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}/selesai"
-    assert _jawaban(server, sesi_id) == {nomor: "42"}
+    assert hasil.kode == 303 and hasil.lokasi == f"/murid/lomba/hasil/{sesi_id}"
+    assert _jawaban(server, sesi_id) == {nomor: "42"} and _status(server, sesi_id)[0] == "dikumpul"
+
+
+def test_selesai_menyimpan_jawaban_pilihan_ganda_lalu_mengumpulkan_tanpa_auto_pindah(server):
+    sesi_id = _mulai(server)
+    nomor = _nomor_pg(server, sesi_id)[0]
+
+    hasil = _jawab(server, sesi_id, no=nomor, jawaban="C", aksi="selesai")
+
+    assert hasil.lokasi == f"/murid/lomba/hasil/{sesi_id}" and _jawaban(server, sesi_id) == {nomor: "C"}
 
 
 def test_selesai_dengan_isian_kosong_tidak_menghapus_jawaban_lama(server):
@@ -966,28 +969,18 @@ def test_selesai_dengan_isian_kosong_tidak_menghapus_jawaban_lama(server):
 
     hasil = _jawab(server, sesi_id, no=nomor, jawaban="", aksi="selesai")
 
-    assert hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}/selesai"
-    assert _jawaban(server, sesi_id) == {nomor: "34"}
+    assert hasil.lokasi == f"/murid/lomba/hasil/{sesi_id}"
+    assert _jawaban(server, sesi_id) == {nomor: "34"} and _status(server, sesi_id)[0] == "dikumpul"
 
 
-def test_selesai_dengan_isian_tidak_sah_kembali_ke_soal_dengan_pesan_galat(server):
+def test_selesai_dengan_isian_tidak_sah_kembali_ke_soal_dengan_pesan_galat_tanpa_mengumpulkan(server):
     sesi_id = _mulai(server)
     nomor = _nomor_berjenis(server, sesi_id, "isian")
 
     hasil = _jawab(server, sesi_id, no=nomor, jawaban="abc", aksi="selesai")
 
     assert hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}?no={nomor}&galat=angka&isi=abc"
-    assert _jawaban(server, sesi_id) == {}
-
-
-def test_selesai_pada_soal_pilihan_ganda_tanpa_jawaban_langsung_membuka_konfirmasi(server):
-    sesi_id = _mulai(server)
-    nomor = _nomor_berjenis(server, sesi_id, "pg")
-
-    hasil = _jawab(server, sesi_id, no=nomor, aksi="selesai")
-
-    assert hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}/selesai"
-    assert _jawaban(server, sesi_id) == {}
+    assert _jawaban(server, sesi_id) == {} and _status(server, sesi_id)[0] == "berjalan"
 
 
 def test_selesai_setelah_batas_dialihkan_ke_hasil_dan_isian_tidak_tersimpan(server, jam):
@@ -999,6 +992,117 @@ def test_selesai_setelah_batas_dialihkan_ke_hasil_dan_isian_tidak_tersimpan(serv
 
     assert hasil.lokasi == f"/murid/lomba/hasil/{sesi_id}"
     assert _jawaban(server, sesi_id) == {}
+
+
+def test_tautan_selesai_lama_berjalan_dialihkan_ke_soal_dan_sudah_kumpul_ke_hasil(server):
+    sesi_id = _mulai(server)
+    berjalan = _get(server, f"/murid/lomba/sesi/{sesi_id}/selesai")
+    _post(server, f"/murid/lomba/sesi/{sesi_id}/kumpul")
+    dikumpul = _get(server, f"/murid/lomba/sesi/{sesi_id}/selesai")
+
+    assert berjalan.kode == 303 and berjalan.lokasi == f"/murid/lomba/sesi/{sesi_id}?no=1"
+    assert dikumpul.kode == 303 and dikumpul.lokasi == f"/murid/lomba/hasil/{sesi_id}"
+
+
+def test_tautan_selesai_sesi_anak_lain_404_identik(server):
+    sesi_id = _mulai(server)
+
+    hasil = _get(server, f"/murid/lomba/sesi/{sesi_id}/selesai", MURID_DUA)
+
+    assert hasil.sidik() == _tidak_ada(server, MURID_DUA).sidik()
+
+
+def test_hasil_setelah_kumpul_tidak_menautkan_ke_selesai_dan_tetap_memuat_pembahasan(server):
+    sesi_id = _mulai(server)
+    _jawab_tiga_pertama(server, sesi_id)
+    _post(server, f"/murid/lomba/sesi/{sesi_id}/kumpul")
+
+    hasil = _get(server, f"/murid/lomba/hasil/{sesi_id}").isi.decode()
+
+    assert "/selesai" not in hasil and "Pembahasan" in hasil and "Jawaban yang benar" in hasil
+
+
+# 11c --- Aku masih ragu: sakelar per nomor lewat form jawab -----------------------------------------------
+
+def _jumlah_ragu(uji, sesi_id=None):
+    with uji.buka() as kon:
+        if kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lomba_ragu'").fetchone() is None:
+            return 0
+        if sesi_id is None:
+            return kon.execute("SELECT COUNT(*) FROM lomba_ragu").fetchone()[0]
+        return kon.execute("SELECT COUNT(*) FROM lomba_ragu WHERE sesi_id=?", (sesi_id,)).fetchone()[0]
+
+
+def test_aku_masih_ragu_menyalakan_tanda_lalu_kembali_ke_soal_yang_sama(server):
+    sesi_id = _mulai(server)
+
+    hasil = _jawab(server, sesi_id, no=2, ragu="1")
+    soal = _get(server, f"/murid/lomba/sesi/{sesi_id}?no=2").isi.decode()
+
+    assert hasil.kode == 303 and hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}?no=2"
+    assert 'value="2" class="nomor belum ragu aktif" aria-current="step"' in soal
+    assert 'name="ragu" value="0" class="tombol sekunder tombol-ragu dipilih" aria-pressed="true"' in soal
+
+
+def test_aku_masih_ragu_dimatikan_lalu_kirim_ulang_nilai_sama_tidak_membalik(server):
+    sesi_id = _mulai(server)
+    _jawab(server, sesi_id, no=2, ragu="1")
+
+    _jawab(server, sesi_id, no=2, ragu="0")
+    _jawab(server, sesi_id, no=2, ragu="0")
+    soal = _get(server, f"/murid/lomba/sesi/{sesi_id}?no=2").isi.decode()
+
+    assert 'value="2" class="nomor belum aktif" aria-current="step"' in soal
+    assert 'name="ragu" value="1" class="tombol sekunder tombol-ragu" aria-pressed="false"' in soal
+
+
+def test_aku_masih_ragu_ikut_menyimpan_isian_terketik_seperti_pindah_soal(server):
+    sesi_id = _mulai(server)
+    nomor = _nomor_berjenis(server, sesi_id, "isian")
+
+    hasil = _jawab(server, sesi_id, no=nomor, jawaban="27", ragu="1")
+
+    assert hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}?no={nomor}" and _jawaban(server, sesi_id) == {nomor: "27"}
+    assert _jumlah_ragu(server, sesi_id) == 1
+
+
+def test_aku_masih_ragu_di_sesi_anak_lain_404_identik_tanpa_baris(server):
+    sesi_id = _mulai(server)
+
+    hasil = _post(server, f"/murid/lomba/sesi/{sesi_id}/jawab", {"no": "2", "ragu": "1"}, pengguna=MURID_DUA)
+
+    assert hasil.sidik() == _tidak_ada(server, MURID_DUA).sidik()
+    assert _jumlah_ragu(server) == 0
+
+
+def test_aku_masih_ragu_di_sesi_yang_sudah_dikumpul_ditolak_tanpa_baris(server):
+    sesi_id = _mulai(server)
+    _post(server, f"/murid/lomba/sesi/{sesi_id}/kumpul")
+
+    hasil = _jawab(server, sesi_id, no=1, ragu="1")
+
+    assert hasil.kode == 303 and hasil.lokasi == f"/murid/lomba/hasil/{sesi_id}"
+    assert _jumlah_ragu(server, sesi_id) == 0
+
+
+@pytest.mark.parametrize("ragu", ["2", "", "ya"])
+def test_aku_masih_ragu_dengan_nilai_tidak_sah_404_tanpa_baris(server, ragu):
+    sesi_id = _mulai(server)
+
+    hasil = _jawab(server, sesi_id, no=1, ragu=ragu)
+
+    assert hasil.sidik() == _tidak_ada(server).sidik()
+    assert _jumlah_ragu(server) == 0
+
+
+@pytest.mark.parametrize("nomor", ["0", "11"], ids=["nol", "di-atas-latihan"])
+def test_aku_masih_ragu_nomor_di_luar_soal_latihan_404_tanpa_baris(server, nomor):
+    sesi_id = _mulai(server)
+
+    hasil = _jawab(server, sesi_id, no=nomor, ragu="1")
+
+    assert hasil.sidik() == _tidak_ada(server).sidik()
+    assert _jumlah_ragu(server) == 0
 
 
 # 14 --- halaman awal: lanjutkan, target, nilai terbaik; hasil: banding --------------------------------------

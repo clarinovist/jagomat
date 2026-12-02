@@ -65,7 +65,25 @@ def test_bar_nilai_per_topik_menampilkan_angka_benar_per_total():
     isi = _halaman()
 
     assert re.search(r'<span class="hl-topik-nama">Bilangan</span><svg [^>]*aria-label="Bilangan: 1 dari 2 benar".*?</svg>'
-                     r'<span class="hl-topik-angka">1/2</span>', isi)
+                     r'<span class="hl-topik-angka">1/2 <span class="hl-bintang"', isi)
+
+
+@pytest.mark.parametrize("benar,total,bintang", [(3, 3, 3), (2, 3, 2), (1, 3, 1), (0, 4, 1), (2, 2, 3)])
+def test_bintang_per_topik_memakai_aturan_bintang_tugas_guru(benar, total, bintang):
+    isi = RP.daftar_topik((R.NilaiTopik("bilangan", benar, total),), tampil_bintang=True)
+
+    assert f'<span class="hl-bintang" role="img" aria-label="{bintang} bintang">{RP.BINTANG * bintang}</span>' in isi
+
+
+def test_bintang_per_topik_tidak_tampil_bila_tidak_diminta_atau_topik_tanpa_soal():
+    assert "hl-bintang" not in RP.daftar_topik((R.NilaiTopik("bilangan", 2, 3),))
+    assert "hl-bintang" not in RP.daftar_topik((R.NilaiTopik("bilangan", 0, 0),), tampil_bintang=True)
+
+
+def test_halaman_anak_memuat_bintang_per_topik_dan_tetap_memuat_pembahasan_dan_kunci():
+    isi = _halaman()
+
+    assert 'aria-label="1 bintang"' in isi and "Pembahasan" in isi and "Jawaban yang benar" in isi
 
 
 @pytest.mark.parametrize("nilai,jumlah,kalimat", [

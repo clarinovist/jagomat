@@ -52,7 +52,6 @@ def _halaman_anak(db) -> dict:
         }
     halaman["pesan"] = halaman_pesan_murid("404", "<h1>Halaman tidak ada</h1>")
     halaman["lomba-soal"] = contest_pages.halaman_soal(9, _soal_lomba(), frozenset(), 600)
-    halaman["lomba-selesai"] = contest_pages.halaman_selesai(9, [1, 2], 500)
     halaman["lomba-gagal"] = contest_pages.halaman_gagal_siapkan()
     halaman["masuk"] = auth_http.halaman_masuk()
     return {nama: isi.decode() for nama, isi in halaman.items()}

@@ -48,14 +48,31 @@ def pesan_semangat(nilai: int, jumlah: int) -> str:
     return _PESAN_SEDANG if persen_benar >= BATAS_SEMANGAT_SEDANG else _PESAN_RENDAH
 
 
-def daftar_topik(per_topik: Sequence[R.NilaiTopik], tampil_persen: bool = False) -> str:
-    """Bar nilai per topik: nama, angka benar/total (opsional + persen), dan bar SVG."""
+BINTANG = "★"
+
+
+def _bintang_topik(nilai: R.NilaiTopik) -> str:
+    """★ per topik memakai aturan bintang tugas guru (`tugas_anak_baca.jumlah_bintang`, ambang bawaan 85%/60%).
+
+    Fungsi itu murni (tanpa baca DB). Topik tanpa soal tidak diberi bintang. Bukan diagnosis: tanpa malrule/kode.
+    """
+    if nilai.total < 1:
+        return ""
+    import tugas_anak_baca
+    jumlah = tugas_anak_baca.jumlah_bintang(nilai.benar, nilai.total)
+    return f'<span class="hl-bintang" role="img" aria-label="{jumlah} bintang">{BINTANG * jumlah}</span>'
+
+
+def daftar_topik(per_topik: Sequence[R.NilaiTopik], tampil_persen: bool = False, tampil_bintang: bool = False) -> str:
+    """Bar nilai per topik: nama, angka benar/total (opsional + persen), bintang (opsional), dan bar SVG."""
     if not per_topik:
         return ""
     baris = []
     for nilai in per_topik:
         nama = label_topik(nilai.topik)
         angka = f"{nilai.benar}/{nilai.total}" + (f" ({persen(nilai.benar, nilai.total)}%)" if tampil_persen else "")
+        if tampil_bintang:
+            angka += f" {_bintang_topik(nilai)}"
         bar = G.bar_persen(nilai.benar, nilai.total, f"{nama}: {nilai.benar} dari {nilai.total} benar")
         baris.append(f'<li class="hl-topik-baris"><span class="hl-topik-nama">{_e(nama)}</span>'
                      f'{bar}<span class="hl-topik-angka">{angka}</span></li>')
@@ -228,7 +245,7 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
 <p class="hl-semangat">{pesan_semangat(hasil.nilai, hasil.jumlah_soal)}</p>
 </section>
 <section aria-labelledby="judul-peta"><h2 id="judul-peta" class="sr-saja">Peta soal</h2>{_peta_nomor(hasil.butir)}{_catatan_peta(hasil.butir)}</section>
-<section class="hl-kartu"><h2>Nilai tiap topik</h2>{daftar_topik(hasil.per_topik)}</section>
+<section class="hl-kartu"><h2>Nilai tiap topik</h2>{daftar_topik(hasil.per_topik, tampil_bintang=True)}</section>
 {_kelompok_soal(hasil.butir)}
 <div class="aksi"><form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">
 <button type="submit" class="tombol">{label_ulang}</button></form>

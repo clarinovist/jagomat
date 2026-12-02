@@ -71,6 +71,7 @@ body.lomba .murid-topbar-st {{
 }}
 span.nomor {{ cursor: default; }}
 .nomor.sudah {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; border-color: {T.ANAK_AKSEN}; }}
+.nomor.ragu {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: {T.AKSEN_MURID_AMBER}; }}
 .nomor.aktif {{ box-shadow: 0 0 0 2px {T.LATAR_MURID}, 0 0 0 {_TEBAL_CINCIN} {T.TEKS_JUDUL}; }}
 
 /* ===== pilihan jawaban ===== */
@@ -130,6 +131,7 @@ span.nomor {{ cursor: default; }}
   font-weight: 700; color: {T.ANAK_TEKS_REDUP}; text-decoration: underline; background: none; border: 0; cursor: pointer;
 }}
 .tautan-selesai:hover {{ color: {T.TEKS_JUDUL}; }}
+.tombol-ragu.dipilih {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: {T.AKSEN_MURID_AMBER}; }}
 
 /* Sesi panjang (Simulasi): grid nomor dilipat di bawah kartu soal dan tombol geser. */
 .daftar-nomor {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
@@ -209,6 +211,7 @@ GAYA_HASIL = f"""
 .hl-topik-baris {{ display: grid; grid-template-columns: {_LEBAR_LABEL_TOPIK} 1fr auto; align-items: center; gap: {T.SP_3}; }}
 .hl-topik-nama {{ font-weight: 700; }}
 .hl-topik-angka {{ text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }}
+.hl-bintang {{ color: {T.AKSEN_AMBER_TUA}; letter-spacing: .06em; }}
 .hl-bar {{ display: block; width: 100%; height: {_TINGGI_BAR}; border-radius: {T.RADIUS_PIL}; overflow: hidden; }}
 .hl-grafik {{ display: block; width: 100%; max-width: {_LEBAR_GRAFIK}; height: auto; }}
 

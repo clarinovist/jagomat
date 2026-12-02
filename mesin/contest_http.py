@@ -26,6 +26,7 @@ import contest_anak
 import contest_awal
 import contest_gate
 import contest_pages as P
+import contest_ragu as CR
 import contest_results
 import contest_results_pages as RP
 import contest_paket as PK
@@ -40,6 +41,8 @@ _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
 _POLA_NOMOR = re.compile(r"[0-9]{1,2}")
 _GET_AWAL, _GET_SESI, _GET_SELESAI, _GET_HASIL = "awal", "sesi", "selesai", "hasil"
 _POST_MULAI, _POST_JAWAB, _POST_KUMPUL = "mulai", "jawab", "kumpul"
+_AKSI_SELESAI = "selesai"          # tombol "Selesai & kumpulkan" di layar soal (kirim lewat /jawab)
+_NILAI_RAGU = ("0", "1")           # tombol "Aku masih ragu" mengirim keadaan yang diminta, bukan membalik
 
 
 class _TidakAda(Exception):
@@ -198,17 +201,17 @@ def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     sesi = K.ambil_sesi(kon, siswa_id, _angka_id(id_mentah), sekarang)
     if nama == _GET_HASIL:
         return _layani_hasil(kon, siswa_id, sesi, sekarang)
+    if nama == _GET_SELESAI:      # layar selesai sudah digabung ke Hasil; tautan lama tidak lagi berdiri sendiri
+        return _alihkan(P.alamat_hasil(sesi.id) if sesi.status != K.BERJALAN else P.alamat_sesi(sesi.id))
     if sesi.status != K.BERJALAN:
         return _alihkan(P.alamat_hasil(sesi.id))
     sisa = sesi.sisa_detik(sekarang)
     terjawab = K.nomor_terjawab(kon, siswa_id, sesi.id)
-    if nama == _GET_SELESAI:
-        kosong = [n for n in range(K.NOMOR_PERTAMA, sesi.jumlah_soal + 1) if n not in terjawab]
-        return _halaman_tautan(P.halaman_selesai(sesi.id, kosong, sisa, sesi.jumlah_soal))
+    ragu = CR.ragu_untuk_sesi(kon, siswa_id, sesi.id)
     soal = K.soal_untuk_anak(kon, siswa_id, sesi.id, nomor)
     galat = _tunggal(pasangan, "galat") == "angka"
     return _halaman_tautan(P.halaman_soal(sesi.id, soal, terjawab, sisa, galat, _isi_galat(pasangan),
-                                          sesi.jumlah_soal))
+                                          sesi.jumlah_soal, ragu))
 
 
 def _isi_galat(pasangan: Dict[str, list]) -> str:
@@ -323,13 +326,33 @@ def _jawab(kon, siswa_id: int, sesi_id: int, isian: Dict[str, str], sekarang: in
         return _alihkan(P.alamat_hasil(sesi_id))
     if nomor > sesi.jumlah_soal or (pindah is not None and pindah > sesi.jumlah_soal):
         raise _TidakAda(nomor)
+    if "ragu" in isian:
+        return _tandai_ragu(kon, siswa_id, sesi_id, nomor, isian, sekarang)
     pengganti, tersimpan = _simpan_bila_perlu(kon, siswa_id, sesi_id, nomor, pindah, isian, sekarang)
-    selesai = isian.get("aksi") == "selesai"
-    if pengganti is None and selesai:
-        pengganti = P.alamat_selesai(sesi_id)       # isian terketik sudah tersimpan di atas
-    if pengganti is None and tersimpan and pindah is None:
+    if pengganti is not None:                       # ketikan galat, atau sesi baru saja berakhir
+        return _alihkan(pengganti)
+    if isian.get("aksi") == _AKSI_SELESAI:          # isian terketik sudah tersimpan di atas; sekarang kumpul
+        K.kumpulkan(kon, siswa_id, sesi_id, sekarang)
+        return _alihkan(P.alamat_hasil(sesi_id))
+    if tersimpan and pindah is None:
         pengganti = _alamat_setelah_simpan(kon, siswa_id, sesi_id, nomor, sesi.jumlah_soal)
-    return _alihkan(pengganti or P.alamat_sesi(sesi_id, pindah or nomor))
+        return _alihkan(pengganti or P.alamat_sesi(sesi_id, nomor))
+    return _alihkan(P.alamat_sesi(sesi_id, pindah or nomor))
+
+
+def _tandai_ragu(kon, siswa_id: int, sesi_id: int, nomor: int, isian: Dict[str, str], sekarang: int) -> _Respons:
+    """Tombol "Aku masih ragu": isian terketik ikut tersimpan, lalu tanda diset ke nilai yang diminta tombol."""
+    nilai = isian["ragu"]
+    if nilai not in _NILAI_RAGU:
+        raise _TidakAda(nilai)
+    pengganti, _ = _simpan_bila_perlu(kon, siswa_id, sesi_id, nomor, None, isian, sekarang)
+    if pengganti is not None:
+        return _alihkan(pengganti)
+    try:
+        CR.atur_ragu(kon, siswa_id, sesi_id, nomor, nilai == "1", sekarang)
+    except K.SesiSelesai:
+        return _alihkan(P.alamat_hasil(sesi_id))
+    return _alihkan(P.alamat_sesi(sesi_id, nomor))
 
 
 def _alamat_setelah_simpan(kon, siswa_id: int, sesi_id: int, nomor: int, jumlah: int) -> Optional[str]:

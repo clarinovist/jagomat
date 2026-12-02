@@ -18,6 +18,7 @@ SVG_SOAL = '<svg id="gambar-uji" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"
 SVG_PILIHAN = '<svg id="pilihan-uji" viewBox="0 0 10 10"><rect width="9" height="9"/></svg>'
 KATA_TERLARANG = ("kunci", "pembahasan")
 SKRIP_TIMER_DIBUNGKUS = f"<script>{B.SKRIP_TIMER}</script>"
+SKRIP_KUMPUL_DIBUNGKUS = f"<script>{B.SKRIP_KUMPUL}</script>"
 
 
 def _soal(**ubah):
@@ -30,8 +31,8 @@ def _isian(**ubah):
     return _soal(jenis="isian", pilihan=(), gambar_pilihan=(), **ubah)
 
 
-def _html(soal=None, terjawab=frozenset(), sisa=600, galat=False, isi_galat=""):
-    return P.halaman_soal(SESI_ID, soal or _soal(), terjawab, sisa, galat, isi_galat).decode()
+def _html(soal=None, terjawab=frozenset(), sisa=600, galat=False, isi_galat="", ragu=frozenset()):
+    return P.halaman_soal(SESI_ID, soal or _soal(), terjawab, sisa, galat, isi_galat, ragu=ragu).decode()
 
 
 def _kontrol_pertama_di_form(isi):
@@ -192,18 +193,18 @@ def test_tombol_maju_utama_dan_mundur_sekunder_dengan_nomor_tujuan_menyesuaikan_
     akhir = _html(_soal(nomor=10))
     tengah = _html(_soal(nomor=5))
 
-    assert "\u2190 Soal" not in awal and "Soal 2 \u2192" in awal
-    assert "Soal 11" not in akhir and "\u2190 Soal 9" in akhir
-    assert 'value="4" class="tombol sekunder">\u2190 Soal 4<' in tengah
-    assert 'value="6" class="tombol">Soal 6 \u2192<' in tengah
-    assert "Sebelumnya" not in tengah and "Berikutnya" not in tengah
+    assert "\u2190 Sebelumnya" not in awal and "Berikutnya \u2192" in awal
+    assert "Berikutnya" not in akhir and "\u2190 Sebelumnya" in akhir
+    assert 'value="4" class="tombol sekunder">\u2190 Sebelumnya<' in tengah
+    assert 'value="6" class="tombol">Berikutnya \u2192<' in tengah
+    assert "Soal 4 \u2190" not in tengah and "Soal 6 \u2192" not in tengah
 
 
 def test_tombol_maju_soal_isian_pendek_dan_bantuan_menyebut_pindah_ikut_menyimpan():
     isi = _html(_isian(nomor=4, jawaban="12"))
 
-    assert 'name="pindah" value="5" class="tombol">Soal 5 \u2192<' in isi
-    assert 'name="pindah" value="3" class="tombol sekunder">\u2190 Soal 3<' in isi
+    assert 'name="pindah" value="5" class="tombol">Berikutnya \u2192<' in isi
+    assert 'name="pindah" value="3" class="tombol sekunder">\u2190 Sebelumnya<' in isi
     assert "jawabanmu ikut tersimpan" in isi
 
 
@@ -211,9 +212,9 @@ def test_selesai_adalah_tombol_kirim_bergaya_tautan_di_dalam_form_agar_isian_ter
     isi = _html()
     form_akhir = isi.index("</form>")
 
-    assert 'name="aksi" value="selesai" class="tautan-selesai">Selesai &amp; kumpulkan<' in isi[:form_akhir]
+    assert 'name="aksi" value="selesai" class="tautan-selesai" data-kosong="10">Selesai &amp; kumpulkan<' in isi[:form_akhir]
     assert 'value="selesai" class="tombol' not in isi
-    assert 'href="/murid/lomba/sesi/42/selesai"' not in isi
+    assert 'href="/murid/lomba/sesi/42/selesai"' not in isi and 'action="/murid/lomba/sesi/42/kumpul"' not in isi
 
 
 def test_strip_nomor_tanpa_titik_atau_garis_putus_dan_nomor_terisi_berkelas_sudah():
@@ -263,19 +264,17 @@ def _semua_halaman():
     return {
         "soal-pg": P.halaman_soal(SESI_ID, _soal(), frozenset({1}), 600),
         "soal-isian": P.halaman_soal(SESI_ID, _isian(), frozenset(), 100, True, "5,9"),
-        "selesai": P.halaman_selesai(SESI_ID, [3, 4], 200),
-        "selesai-penuh": P.halaman_selesai(SESI_ID, [], 200),
         "gagal": P.halaman_gagal_siapkan(),
     }
 
 
-@pytest.mark.parametrize("nama", ["soal-pg", "soal-isian", "selesai", "selesai-penuh"])
+@pytest.mark.parametrize("nama", ["soal-pg", "soal-isian"])
 def test_skrip_di_halaman_berwaktu_polos_tanpa_atribut(nama):
     isi = _semua_halaman()[nama].decode()
 
     pembuka = re.findall(r"<script\b[^>]*>", isi)
-    assert pembuka == ["<script>"]
-    assert SKRIP_TIMER_DIBUNGKUS in isi
+    assert pembuka == ["<script>", "<script>"]
+    assert SKRIP_TIMER_DIBUNGKUS in isi and SKRIP_KUMPUL_DIBUNGKUS in isi
 
 
 @pytest.mark.parametrize("nama", ["gagal"])
@@ -298,50 +297,89 @@ def test_halaman_soal_tidak_memuat_kata_kunci_atau_pembahasan(nama):
     assert not any(kata in isi for kata in KATA_TERLARANG)
 
 
-# --- konfirmasi kumpul ----------------------------------------------------------------
+# --- aku masih ragu ------------------------------------------------------------------
 
-def _selesai(kosong, sisa=200):
-    return P.halaman_selesai(SESI_ID, kosong, sisa).decode()
+def test_tombol_ragu_belum_ditandai_menawarkan_nyala_tanpa_tampak_dipilih():
+    isi = _html(_soal(nomor=3))
 
-
-def test_konfirmasi_dengan_kosong_menyebut_jumlah_sisa_menit_dan_dua_aksi():
-    isi = _selesai([2, 5, 9], sisa=420)
-
-    assert "Masih ada 3 soal kosong" in isi and "Waktumu masih 7 menit. Coba isi dulu, ya." in isi
-    assert 'href="/murid/lomba/sesi/42?no=2">Kerjakan soal 2</a>' in isi and 'class="tombol besar"' in isi
-    assert 'action="/murid/lomba/sesi/42/kumpul"' in isi
-    assert 'class="tombol sekunder">Kumpulkan sekarang</button>' in isi
-    assert "Kumpulkan</button>" not in isi.replace("Kumpulkan sekarang</button>", "")
+    assert ('<button type="submit" name="ragu" value="1" class="tombol sekunder tombol-ragu" '
+            'aria-pressed="false">Aku masih ragu</button>') in isi
 
 
-def test_konfirmasi_strip_memuat_sepuluh_nomor_kosong_berupa_tautan_terisi_bukan_tautan():
-    isi = _selesai([2, 5])
+def test_tombol_ragu_sudah_ditandai_menawarkan_mati_dan_tampak_dipilih():
+    isi = _html(_soal(nomor=3), ragu=frozenset({3}))
 
-    assert len(re.findall(r'class="nomor ', isi)) == 10
-    assert isi.count('<a class="nomor belum"') == 2 and isi.count('<span class="nomor sudah">') == 8
-    assert 'href="/murid/lomba/sesi/42?no=2"' in isi and 'href="/murid/lomba/sesi/42?no=5"' in isi
-    assert 'href="/murid/lomba/sesi/42?no=1"' not in isi
+    assert ('<button type="submit" name="ragu" value="0" class="tombol sekunder tombol-ragu dipilih" '
+            'aria-pressed="true">Aku masih ragu</button>') in isi
 
 
-@pytest.mark.parametrize("sisa,teks", [(900, "15 menit"), (119, "1 menit"), (60, "1 menit"), (59, "kurang dari 1 menit"),
-                                       (0, "kurang dari 1 menit"), (-5, "kurang dari 1 menit")])
-def test_sisa_waktu_dibulatkan_ke_bawah_dengan_minimal_kurang_dari_semenit(sisa, teks):
-    assert P.teks_sisa_waktu(sisa) == f"Waktumu masih {teks}"
+def test_tombol_ragu_hanya_untuk_nomor_soal_ini_bukan_nomor_lain_yang_ditandai():
+    isi = _html(_soal(nomor=3), ragu=frozenset({5}))
+
+    assert 'name="ragu" value="1"' in isi and "dipilih" not in isi.split('name="ragu"')[1].split("</button>")[0]
 
 
-def test_konfirmasi_kerjakan_soal_menunjuk_kosong_pertama_bukan_urutan_masukan():
-    isi = _selesai([7, 3, 9])
+def test_nomor_bertanda_ragu_di_strip_berkelas_ragu_dan_teks_sr_menyebutnya():
+    isi = _html(_soal(nomor=3), terjawab=frozenset({1, 3}), ragu=frozenset({3, 6}))
 
-    assert "Kerjakan soal 3</a>" in isi and 'class="tombol besar" href="/murid/lomba/sesi/42?no=3"' in isi
+    assert 'value="3" class="nomor sudah ragu aktif" aria-current="step"' in isi
+    assert 'value="6" class="nomor belum ragu"' in isi
+    assert "sudah dijawab, ditandai ragu" in isi and "belum dijawab, ditandai ragu" in isi
+    assert 'value="1" class="nomor sudah"' in isi and 'value="2" class="nomor belum"' in isi
 
 
-def test_konfirmasi_semua_terisi_merayakan_dengan_kumpulkan_utama_dan_periksa_lagi():
-    isi = _selesai([])
+def test_nomor_tanpa_tanda_ragu_tidak_berkelas_ragu():
+    isi = _html(_soal(nomor=3), terjawab=frozenset({1}))
 
-    assert "Semua soal sudah kamu jawab!" in isi and "maskot-merayakan" in isi
-    assert 'action="/murid/lomba/sesi/42/kumpul"' in isi and 'class="tombol besar">Kumpulkan</button>' in isi
-    assert 'href="/murid/lomba/sesi/42?no=1">Periksa lagi</a>' in isi
-    assert "Masih ada" not in isi and "Kumpulkan sekarang" not in isi and isi.count('<span class="nomor sudah">') == 10
+    assert 'class="nomor ragu' not in isi and " ragu " not in isi.replace("tombol-ragu", "")
+
+
+def test_grid_sesi_panjang_simulasi_juga_menandai_nomor_ragu():
+    isi = P.halaman_soal(SESI_ID, _soal(nomor=12), frozenset(), 600, jumlah=35, ragu=frozenset({5})).decode()
+
+    assert 'value="5" class="nomor belum ragu"' in isi and isi.count('class="nomor belum ragu"') == 1
+
+
+def test_gaya_ragu_memakai_token_perhatian_anak_dan_setelah_sudah_agar_menang():
+    from contest_style import GAYA_LOMBA
+
+    assert re.search(r"\.nomor\.ragu \{ background: " + re.escape(T.ANAK_PERHATIAN_LATAR) + "; color: "
+                     + re.escape(T.ANAK_PERHATIAN_TEKS), GAYA_LOMBA)
+    assert re.search(r"\.tombol-ragu\.dipilih \{ background: " + re.escape(T.ANAK_PERHATIAN_LATAR), GAYA_LOMBA)
+    assert GAYA_LOMBA.index(".nomor.ragu") > GAYA_LOMBA.index(".nomor.sudah")
+
+
+# --- kumpul dari layar soal (konfirmasi native) ----------------------------------------
+
+def test_selesai_menyebut_jumlah_kosong_dan_kirim_lewat_form_jawab():
+    isi = _html(terjawab=frozenset({1, 2, 3, 4, 5, 6, 7}))
+
+    assert 'data-kosong="3">Selesai &amp; kumpulkan<' in isi
+    assert 'action="/murid/lomba/sesi/42/jawab"' in isi and 'action="/murid/lomba/sesi/42/kumpul"' not in isi
+
+
+def test_selesai_tanpa_kosong_menandai_nol_dan_isian_tersimpan_bertanda_tersimpan():
+    assert 'data-kosong="0"' in _html(terjawab=frozenset(range(1, 11)))
+    assert 'data-tersimpan="1"' in _html(_isian(jawaban="7"))
+    assert 'data-tersimpan="0"' in _html(_isian(jawaban=None))
+
+
+def test_halaman_soal_memuat_skrip_timer_dan_skrip_kumpul_sebagai_dua_skrip_polos():
+    isi = _html()
+
+    assert isi.count("<script>") == 2 and SKRIP_TIMER_DIBUNGKUS in isi and SKRIP_KUMPUL_DIBUNGKUS in isi
+
+
+@pytest.mark.parametrize("terlarang", ["fetch", "XMLHttpRequest", "eval", "innerHTML", "localStorage", "document.write",
+                                       "</script>"])
+def test_skrip_kumpul_tidak_memuat_api_terlarang(terlarang):
+    assert terlarang not in B.SKRIP_KUMPUL
+
+
+@pytest.mark.parametrize("wajib", ["window.confirm", "preventDefault", "data-kosong", "data-tersimpan",
+                                   "isi-jawaban", "try", "catch"])
+def test_skrip_kumpul_memuat_bagian_yang_dibutuhkan(wajib):
+    assert wajib in B.SKRIP_KUMPUL
 
 
 # --- tanpa hex literal ----------------------------------------------------------------
