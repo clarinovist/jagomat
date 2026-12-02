@@ -20,7 +20,7 @@ BATAS_PESAN = 200
 def _v2_hidup() -> bool:
     import guru_murid_http
     import guru_panel_http
-    return guru_panel_http.v2_aktif() and guru_murid_http.aktif()
+    return guru_panel_http.aktif() and guru_murid_http.aktif()
 
 
 def tujuan(principal, jalur: str, jalur_penuh: str) -> Optional[str]:

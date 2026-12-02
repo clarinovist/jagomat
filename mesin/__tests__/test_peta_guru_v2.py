@@ -27,9 +27,8 @@ TOPBAR_V1 = 'class="menu-keluar-st"'
 
 
 def _sakelar(monkeypatch, v2: bool) -> None:
-    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: v2)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: v2)
 
 
 @pytest.fixture()
@@ -179,20 +178,19 @@ def test_peta_perlu_terbit_hanya_draf_milik_murid_guru_dan_hilang_setelah_terbit
     assert baca.peta_perlu_terbit("guru-x", "2026-12-02T10:00:00") == []          # terbit = tidak lagi perlu
 
 
-def _perlu_palsu(monkeypatch, v2: bool):
+def _perlu_palsu(monkeypatch):
     import guru_panel_baca as baca
     import guru_usul_pindah
     monkeypatch.setattr(baca, "catatan_akhir", lambda g, k: [])
     monkeypatch.setattr(guru_usul_pindah, "kandidat_beranda", lambda g, k: [])
     monkeypatch.setattr(baca, "peta_perlu_terbit", lambda g, k: [{"siswa_id": 7, "nama": "Anak Sintetis"}])
-    return guru_panel_http._perlu("guru-x", "2026-12-02T10:00:00", {}, [], [], {}, v2=v2)
+    return guru_panel_http._perlu("guru-x", "2026-12-02T10:00:00", {}, [], [], {})
 
 
 def test_item_terbitkan_peta_hanya_di_beranda_v2_dengan_tautan_editor(monkeypatch):
-    perlu = _perlu_palsu(monkeypatch, True)
+    perlu = _perlu_palsu(monkeypatch)
     assert perlu == [{"judul": "Terbitkan Peta Kemampuan Anak Sintetis", "meta": "Draf sudah dibuat, belum diterbitkan",
                       "href": "/anak/7/peta", "aksi": "Terbitkan"}]
-    assert _perlu_palsu(monkeypatch, False) == []
 
 
 def test_tab_ringkasan_v2_menaut_ke_editor_hanya_bila_ada_peta():

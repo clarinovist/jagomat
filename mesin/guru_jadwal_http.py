@@ -31,6 +31,7 @@ import pesanan_alur as alur
 _log = logging.getLogger(__name__)
 
 RUTE_JADWAL = "/guru/jadwal"
+RUTE_JADWAL_MENGAJAR = "/guru/jadwal-mengajar"
 RUTE_KELAS = "/guru/kelas"
 PREFIX_KELAS = RUTE_KELAS + "/"
 _GALAT_BACA = (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError)
@@ -170,14 +171,14 @@ def _perkaya_kelas_v2(kon, kelas: list, kini: str) -> list:
 def _halaman_kelas(penangan, principal) -> None:
     import guru_panel_http
     kini = _kini()
-    if guru_panel_http.v2_aktif():
+    if guru_panel_http.aktif():
         import guru_v2_pages
         kelas = _baca_admin(lambda kon: _perkaya_kelas_v2(kon, baca.daftar_kelas(kon, principal.id_akun, kini), kini), [])
         gerbang = guru_panel_http._gerbang(principal)
         gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_pages.mini_kelas({
-            "kelas": kelas, "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            "kelas": kelas, "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
             "nama_guru": guru_panel_http._nama_guru(principal), "wa": guru_panel_http._wa_guru(principal),
         }, _ident(principal)))
         return
@@ -218,7 +219,7 @@ def _halaman_detail(penangan, principal, kelompok_id: str) -> None:
         data_v2.update({
             "nama_guru": guru_panel_http._nama_guru(principal),
             "wa": guru_panel_http._wa_guru(principal),
-            "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
         })
         penangan._kirim_privat(guru_v2_pages.kelompok_detail(data_v2, _ident(principal)))
         return
@@ -255,35 +256,30 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     catat = "%s%d" % (halaman.RUTE_PERTEMUAN, bisa[-1]) if bisa else None
     import guru_usul_pindah
     usul = guru_usul_pindah.bagian_detail(penangan, principal, kelompok_id, baris)
-    v2 = guru_panel_http.v2_aktif()
-    target = _topik_kelompok_terakhir(kelompok_id, detail["sesi"]) if v2 else None
-    if v2 and not target:
-        target = "Latihan sesuai topik pertemuan berjalan"
+    target = _topik_kelompok_terakhir(kelompok_id, detail["sesi"]) or "Latihan sesuai topik pertemuan berjalan"
     beri_tugas_href = ("/guru/tugas-penilaian?tab=buat&untuk=kelompok:%s" % kelompok_id
-                       if v2 and tugas_aturan.guru_tugas_aktif() else None)
-    data_v2 = {}
-    if v2:
-        form_html = ""
-        if bisa:
-            import guru_pertemuan_http as pert_http
-            import guru_pertemuan_pages as pert_pages
-            pertemuan = pert_http._muat_pertemuan(principal, "%s%d" % (pert_http.RUTE_PREFIX, bisa[-1]), kini)
-            if pertemuan is not None:
-                tampilan = pert_http._tampilan_halaman(penangan, principal, pertemuan, None, kini)
-                form_html = pert_pages._form(tampilan)
-        data_v2 = {
-            "nama": detail["nama"], "lokasi": detail.get("lokasi") or "", "kelompok_id": kelompok_id,
-            "kuota": int(detail["kuota"]), "terisi": len(baris),
-            "total_sesi": len(detail["sesi"]), "topik": target, "baris": baris,
-            "masuk": masuk, "buka_pada": buka_pada, "catat_href": catat,
-            "beri_tugas_href": beri_tugas_href, "usul_html": usul, "form_html": form_html,
-            "sesi": [{"ke": int(s["ke"]), "mulai": s["mulai"], "dibatalkan": bool(s["dibatalkan"]),
-                      "tercatat": bool(s.get("aksi") and s["aksi"]["tercatat"]),
-                      "href": halaman.RUTE_PERTEMUAN + str(s["aksi"]["id_pertemuan"]) if s.get("aksi") else ""}
-                     for s in sesi_view],
-        }
+                       if tugas_aturan.guru_tugas_aktif() else None)
+    form_html = ""
+    if bisa:
+        import guru_pertemuan_http as pert_http
+        import guru_pertemuan_pages as pert_pages
+        pertemuan = pert_http._muat_pertemuan(principal, "%s%d" % (pert_http.RUTE_PREFIX, bisa[-1]), kini)
+        if pertemuan is not None:
+            tampilan = pert_http._tampilan_halaman(penangan, principal, pertemuan, None, kini)
+            form_html = pert_pages._form(tampilan)
+    data_v2 = {
+        "nama": detail["nama"], "lokasi": detail.get("lokasi") or "", "kelompok_id": kelompok_id,
+        "kuota": int(detail["kuota"]), "terisi": len(baris),
+        "total_sesi": len(detail["sesi"]), "topik": target, "baris": baris,
+        "masuk": masuk, "buka_pada": buka_pada, "catat_href": catat,
+        "beri_tugas_href": beri_tugas_href, "usul_html": usul, "form_html": form_html,
+        "sesi": [{"ke": int(s["ke"]), "mulai": s["mulai"], "dibatalkan": bool(s["dibatalkan"]),
+                  "tercatat": bool(s.get("aksi") and s["aksi"]["tercatat"]),
+                  "href": halaman.RUTE_PERTEMUAN + str(s["aksi"]["id_pertemuan"]) if s.get("aksi") else ""}
+                 for s in sesi_view],
+    }
     return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul,
-                                      total=len(detail["sesi"]), v2=v2, target_kelompok=target,
+                                      total=len(detail["sesi"]), v2=True, target_kelompok=target,
                                       beri_tugas_href=beri_tugas_href),
             guru_panel_http.menu_halaman("/guru/kelas", principal), data_v2)
 
@@ -309,6 +305,15 @@ def _sesi_tampilan(sesi: List[dict], kini: str) -> List[dict]:
     return [_sesi_view(s, boleh, sudah) for s, boleh in zip(sesi, bisa)]
 
 
+def _jadwal_atau_alih(penangan, principal) -> None:
+    """Panel Guru hidup: /guru/jadwal dialihkan ke Jadwal Mengajar; sakelar mati = jadwal lama."""
+    import guru_panel_http
+    if guru_panel_http.aktif():
+        lembaga_http._alihkan(penangan, RUTE_JADWAL_MENGAJAR)
+        return
+    _halaman_jadwal(penangan, principal)
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     """Dipanggil setelah palang sandi guru/admin. False hanya untuk jalur di luar keluarga `/guru/jadwal|kelas`."""
     if jalur != RUTE_JADWAL and jalur != RUTE_KELAS and not jalur.startswith(PREFIX_KELAS):
@@ -318,7 +323,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         lembaga_http._tidak_ada(penangan)
         return True
     if jalur == RUTE_JADWAL:
-        _halaman_jadwal(penangan, principal)
+        _jadwal_atau_alih(penangan, principal)
     elif jalur == RUTE_KELAS:
         _halaman_kelas(penangan, principal)
     else:

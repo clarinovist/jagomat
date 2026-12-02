@@ -54,10 +54,11 @@ def v1_hidup(monkeypatch):
 
 @pytest.fixture()
 def v2_hidup(monkeypatch, v1_hidup):
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
 
 
-def test_sakelar_v2_mati_hub_404_dan_rute_lama_tetap_hidup(server, jadwal, v1_hidup):
+def test_sakelar_v2_mati_hub_404_dan_rute_lama_tetap_hidup(server, jadwal, v1_hidup, monkeypatch):
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
     assert server.minta("/guru/tugas-penilaian", auth=AKUN_A)[:2] == acuan[:2]
     assert server.minta("/guru/tugas", auth=AKUN_A)[0] == 200
@@ -169,5 +170,5 @@ def test_bug2_baris_antrean_perlu_punya_avatar_dan_dua_kolom(server, jadwal, jam
 def test_catatan_akhir_kembali_ke_beranda_v2_atau_jadwal_v1(monkeypatch, v2, harapan):
     import guru_catatan_akhir_http
     import guru_panel_http
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: v2)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: v2)
     assert guru_catatan_akhir_http._tujuan_kembali()[0] == harapan

@@ -140,7 +140,8 @@ def tangani_profil_get(
 ) -> bool:
     """Tangani workspace dan laporan anak setelah palang guru utama lolos."""
     if not (
-        (jalur.startswith("/anak/") and jalur.count("/") >= 2)
+        # P8c: hanya /anak/<id> persis; subrute tak dikenal jatuh ke 404 umum web (dulu merender profil).
+        (jalur.startswith("/anak/") and jalur.count("/") == 2)
         or jalur.startswith("/laporan/")
     ):
         return False

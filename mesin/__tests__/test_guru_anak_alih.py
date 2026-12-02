@@ -61,7 +61,7 @@ def test_admin_tetap_halaman_lama(server, dunia):
 
 
 def test_v2_mati_guru_tetap_halaman_lama(server, dunia, monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     hasil = _get(server, "/anak/%d" % dunia.rumah, AKUN_A)
     assert hasil[0] == 200 and "Location" not in hasil[2]
 

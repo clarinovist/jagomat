@@ -379,16 +379,16 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
             aksi.append('<div class="%sterbatas"><span>%s</span><div><b>Anda pengganti · akses terbatas</b><br>'
                         'Target: %s<ul>%s</ul></div></div>'
                         % (P, _ikon("murid", P + "ik"), _e(info_pg.get("target") or "–"), anak_li))
-        elif detail.get("token_persiapan"):
-            aksi.append(
-                '<form method="post" action="/guru/pertemuan/%d/persiapan" class="%sform-sesi">'
-                '<input type="hidden" name="token" value="%s">'
-                '<label class="%slbl">Catatan persiapan untuk pengganti</label>'
-                '<textarea class="%scatatan" name="catatan" rows="2" maxlength="500" required>%s</textarea>'
-                '<button class="%st %st-garis" type="submit">Simpan persiapan</button></form>'
-                % (int(detail["id"]), P, _e(detail["token_persiapan"]), P, P,
-                   _e(detail.get("persiapan_tersimpan") or ""), P, P)
-            )
+    elif detail.get("token_persiapan"):
+        aksi.append(
+            '<form method="post" action="/guru/pertemuan/%d/persiapan" class="%sform-sesi">'
+            '<input type="hidden" name="token" value="%s">'
+            '<label class="%slbl">Catatan persiapan untuk pengganti</label>'
+            '<textarea class="%scatatan" name="catatan" rows="2" maxlength="500" required>%s</textarea>'
+            '<button class="%st %st-garis" type="submit">Simpan persiapan</button></form>'
+            % (int(detail["id"]), P, _e(detail["token_persiapan"]), P, P,
+               _e(detail.get("persiapan_tersimpan") or ""), P, P)
+        )
     isi_panel = (
         '<h3>%s %s</h3><dl>%s</dl>%s<div class="%skolom">%s</div>'
         % (_e(detail["judul"]), S.chip("Private" if detail["jenis"] == "private" else "Mini Class",
@@ -949,6 +949,24 @@ def kelompok_detail(data: Mapping, ident) -> bytes:
 # Laporan sesi, Honor, Ketersediaan (Fase 6)
 # ─────────────────────────────────────────────────────────────────────
 
+def _kartu_pengganti(info_pg: Optional[Mapping]) -> str:
+    """K5: info terbatas untuk guru pengganti (target, catatan persiapan guru utama, materi lemah per anak)."""
+    if not info_pg:
+        return ""
+    if info_pg.get("terkirim"):
+        return S.kartu('<h3>Info terbatas pengganti</h3><p class="%ssub">Akses persiapan berakhir setelah laporan '
+                       'sesi dikirim.</p>' % P)
+    anak_li = "".join(
+        '<li><div><strong>%s</strong><small>%s</small></div></li>'
+        % (_e(a["nama"]), _e(", ".join(a["lemah"]) if a.get("lemah") else "Belum ada catatan materi lemah"))
+        for a in info_pg.get("anak") or ()
+    )
+    cat_p = ('<p><strong>Catatan persiapan guru utama:</strong> %s</p>' % _e(info_pg["catatan_persiapan"])
+             if info_pg.get("catatan_persiapan") else "")
+    return S.kartu('<h3>Info terbatas pengganti</h3><p class="%ssub">Target: %s</p>%s<ul class="%santre">%s</ul>'
+                   % (P, _e(info_pg.get("target") or "–"), cat_p, P, anak_li))
+
+
 def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
     import guru_pertemuan_pages as pert
     jenis = "Mini Class" if tampilan.get("jenis") == "kelompok" else "Private"
@@ -970,6 +988,7 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
         + S.kartu('<h3>Isi laporan</h3><div class="%sform-sesi">%s</div>' % (P, form))
         + '</div><div class="%skolom">'
         % P
+        + _kartu_pengganti(tampilan.get("info_pengganti"))
         + S.kartu('<h3>Laporan yang belum dikirim</h3><ul class="%santre">%s</ul>' % (P, butir))
         + S.kartu('<h3>Yang dilihat orang tua</h3>%s' % pratinjau)
         + '</div></div>'

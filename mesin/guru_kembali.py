@@ -25,7 +25,7 @@ def _layak(principal, siswa_id) -> bool:
         return False
     import guru_murid_http
     import guru_panel_http
-    if not guru_panel_http.v2_aktif():
+    if not guru_panel_http.aktif():
         return False
     return guru_murid_http.aktif()
 

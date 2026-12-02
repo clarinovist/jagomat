@@ -93,7 +93,7 @@ def _tautan_orang_tua(principal, murid: dict) -> str:
 
 def _v2_aktif() -> bool:
     import guru_panel_http
-    return guru_panel_http.v2_aktif()
+    return guru_panel_http.aktif()
 
 
 def _query(penangan) -> dict:
@@ -109,7 +109,7 @@ def _menu_v2(principal) -> list:
     gerbang = guru_panel_http._gerbang(principal)
     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
     cat, periksa = guru_panel_http._lencana(principal, gerbang)
-    return guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True)
+    return guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa)
 
 
 def _halaman_anak(principal, siswa_id: int, penangan, q: dict):
@@ -220,7 +220,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                         "status_aktif": (q.get("status") or [""])[0],
                         "per": _int_aman((q.get("per") or ["10"])[0], 10),
                         "hal": _int_aman((q.get("hal") or ["1"])[0], 1),
-                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
                         "nama": guru_panel_http._nama_guru(principal),
                         "wa": guru_panel_http._wa_guru(principal),
                         "bagian_anak": bagian_anak,
@@ -264,7 +264,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                             _query_teks(penangan),
                         ) if tab_diagnosis else {}
                     data_v2.update({
-                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
                         "nama_guru": guru_panel_http._nama_guru(principal),
                         "wa": guru_panel_http._wa_guru(principal),
                         "token_kunci": hk.buat_token(principal, penangan, murid["order_id"]),

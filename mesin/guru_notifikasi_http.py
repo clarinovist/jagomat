@@ -33,7 +33,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         return False
     import guru_panel_http as panel_http
     principal = jadwal_http._principal_guru(penangan)
-    if principal is None or not panel_http.v2_aktif() or not nd.aktif():
+    if principal is None or not panel_http.aktif() or not nd.aktif():
         lembaga_http._tidak_ada(penangan)
         return True
     import guru_notifikasi_baca as nb
@@ -42,7 +42,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     cat, periksa = panel_http._lencana(principal, gerbang)
     penangan._kirim_privat(ui.halaman(
         nb.daftar_notifikasi(principal.id_akun), buat_token_notif(principal, penangan),
-        menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+        menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
         nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or ""))
     return True
 
@@ -50,7 +50,7 @@ def tangani_get(penangan, jalur: str) -> bool:
 def _tujuan_setelah_baca() -> str:
     """v2 hidup: kembali ke layar Notifikasi (tempat tombolnya); selain itu beranda seperti semula."""
     import guru_panel_http as panel_http
-    return "/guru/notifikasi" if panel_http.v2_aktif() else "/guru"
+    return "/guru/notifikasi" if panel_http.aktif() else "/guru"
 
 
 def tangani_post(penangan, jalur: str) -> bool:

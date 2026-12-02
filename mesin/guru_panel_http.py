@@ -1,7 +1,7 @@
 """Panel Guru baru di `/guru` (beranda mockup 28 Nov), di balik sakelar Pengaturan les `panel_guru_aktif` (bawaan MATI).
 
-Hanya peran guru; admin tetap dialihkan ke /admin oleh `teacher_http`. Sakelar mati atau `?tampilan=latihan` = beranda
-latihan lama (byte sama). Guru dari sesi (`principal.id_akun`), tidak pernah dari URL. Tautan Masuk kelas guru dibaca
+Hanya peran guru; admin tetap dialihkan ke /admin oleh `teacher_http`. Sakelar mati = beranda
+latihan lama (byte sama); sakelar hidup = Panel Guru v2 dan `?tampilan=latihan` dialihkan 303 ke `/guru` (P8c). Guru dari sesi (`principal.id_akun`), tidak pernah dari URL. Tautan Masuk kelas guru dibaca
 server (kelompok: `jadwal_kelompok.lokasi`; Private: ruang guru ini) dan divalidasi `jadwal_tautan`; hanya tampil dalam
 jendela `menit_buka_kelas` sebelum mulai s.d. selesai. Ini halaman guru sendiri, jadi tautan boleh dirender.
 """
@@ -17,19 +17,12 @@ import pesanan_alur as alur
 
 _log = logging.getLogger(__name__)
 SAKELAR = "panel_guru_aktif"
-SAKELAR_V2 = "panel_guru_v2_aktif"
 TAMPILAN_LATIHAN = "latihan"
 
 
 def aktif() -> bool:
     import pengaturan_les
     return pengaturan_les.nilai(SAKELAR) is True
-
-
-def v2_aktif() -> bool:
-    """Sakelar Panel Guru v2: aktif hanya bila `panel_guru_aktif` DAN `panel_guru_v2_aktif` keduanya hidup."""
-    import pengaturan_les
-    return aktif() and pengaturan_les.nilai(SAKELAR_V2) is True
 
 
 def _kini() -> str:
@@ -46,37 +39,24 @@ def _gerbang(principal=None) -> dict:
             "tetap": tetap.guru_jadwal_tetap_aktif(), "lomba": guru_lomba_baca.tampil_menu(principal)}
 
 
-def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = False) -> List[dict]:
+def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0) -> List[dict]:
     """Item menu samping sesuai gerbang yang hidup (dipakai juga halaman guru lain). `gerbang["lembaga"]` = pemilik les."""
-    if v2:
-        item = [{"href": "/guru", "label": "Beranda"},
-                {"href": "/guru/jadwal-mengajar", "label": "Jadwal Mengajar"}]
-        if gerbang["murid"]:
-            item.append({"href": "/guru/murid", "label": "Murid"})  # mockup (KP-9, 2 Des 2026)
-        item.append({"href": "/guru/kelas", "label": "Mini Class"})
-        if gerbang["tugas"]:
-            item.append({"href": "/guru/tugas-penilaian", "label": "Tugas & Penilaian", "lencana": periksa})
-        if gerbang.get("lomba"):
-            item.append({"href": "/guru/lomba", "label": "Lomba"})
-        if gerbang["tetap"]:
-            item.append({"href": "/guru/jadwal-tetap", "label": "Ketersediaan"})
-        import guru_honor_dasar
-        if guru_honor_dasar.aktif():
-            item.append({"href": "/guru/honor", "label": "Riwayat & Honor"})
-        if gerbang.get("lembaga"):
-            item.append({"href": "/lembaga", "label": "Lembaga"})  # v1 tetap "Lembaga les" sampai P8
-        return item
-    item = [{"href": "/guru", "label": "Beranda"}]
+    item = [{"href": "/guru", "label": "Beranda"},
+            {"href": "/guru/jadwal-mengajar", "label": "Jadwal Mengajar"}]
     if gerbang["murid"]:
-        item.append({"href": "/guru/murid", "label": "Murid"})
-    item.append({"href": "/guru/jadwal", "label": "Setelah sesi", "lencana": catatan})
-    if gerbang["tugas"]:
-        item.append({"href": "/guru/periksa", "label": "Periksa tugas", "lencana": periksa})
+        item.append({"href": "/guru/murid", "label": "Murid"})  # mockup (KP-9, 2 Des 2026)
     item.append({"href": "/guru/kelas", "label": "Mini Class"})
+    if gerbang["tugas"]:
+        item.append({"href": "/guru/tugas-penilaian", "label": "Tugas & Penilaian", "lencana": periksa})
+    if gerbang.get("lomba"):
+        item.append({"href": "/guru/lomba", "label": "Lomba"})
     if gerbang["tetap"]:
         item.append({"href": "/guru/jadwal-tetap", "label": "Ketersediaan"})
+    import guru_honor_dasar
+    if guru_honor_dasar.aktif():
+        item.append({"href": "/guru/honor", "label": "Riwayat & Honor"})
     if gerbang.get("lembaga"):
-        item.append({"href": "/lembaga", "label": "Lembaga les"})
+        item.append({"href": "/lembaga", "label": "Lembaga"})
     return item
 
 
@@ -95,11 +75,10 @@ def menu_halaman(aktif_href: str, principal=None) -> str:
     if not aktif():
         return ""
     gerbang = _gerbang(principal)
-    v2 = v2_aktif()
     if principal is not None:
         gerbang["lembaga"] = _pemilik_lembaga(principal)
     catatan, periksa = _lencana(principal, gerbang) if principal is not None else (0, 0)
-    return halaman.menu_dengan_gaya(aktif_href, item_menu(gerbang, catatan=catatan, periksa=periksa, v2=v2))
+    return halaman.menu_dengan_gaya(aktif_href, item_menu(gerbang, catatan=catatan, periksa=periksa))
 
 
 def _tautan_masuk(s: dict, guru_id: str) -> Optional[str]:
@@ -143,16 +122,15 @@ def _sesi_view(s: dict, nama: dict, guru_id: str, kini: str, murid: set,
             "konteks_tugas": (tugas_konteks or {}).get(s["id"])}
 
 
-def _judul_catatan(p: dict, nama: dict, *, v2: bool = False) -> str:
-    awalan = "Isi laporan sesi" if v2 else "Isi catatan sesi"
+def _judul_catatan(p: dict, nama: dict) -> str:
+    awalan = "Isi laporan sesi"
     if p["jenis"] == "kelompok":
         return "%s %s" % (awalan, p.get("nama_kelompok") or "kelompok")
     return "%s %s" % (awalan, nama.get(p.get("siswa_id"), baca.jb.PLACEHOLDER_NAMA))
 
 
-def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nama: dict, *,
-           v2: bool = False) -> List[dict]:
-    perlu = [{"judul": _judul_catatan(p, nama, v2=v2),
+def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nama: dict) -> List[dict]:
+    perlu = [{"judul": _judul_catatan(p, nama),
               "meta": "%s · %s · pertemuan %d · orang tua menunggu" % (
                   halaman.NAMA_PAKET.get(p["jenis"], ""), halaman.tanggal_pendek(p["mulai"]), int(p["ke"])),
               "href": "/guru/pertemuan/%d" % int(p["id"]), "aksi": "Isi"} for p in belum]
@@ -166,10 +144,10 @@ def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nam
     perlu += [{"judul": "Tulis catatan akhir paket %s" % m["nama"], "meta": "Paket 8 pertemuan sudah selesai",
                "href": "/guru/catatan-akhir/%s" % m["order_id"], "aksi": "Tulis"}
               for m in baca.catatan_akhir(guru_id, kini)]
-    if v2:  # 6d: draf Peta Kemampuan yang belum diterbitkan (editor di shell v2)
-        perlu += [{"judul": "Terbitkan Peta Kemampuan %s" % d["nama"], "meta": "Draf sudah dibuat, belum diterbitkan",
-                   "href": "/anak/%d/peta" % d["siswa_id"], "aksi": "Terbitkan"}
-                  for d in baca.peta_perlu_terbit(guru_id, kini)]
+    # 6d: draf Peta Kemampuan yang belum diterbitkan (editor di shell v2)
+    perlu += [{"judul": "Terbitkan Peta Kemampuan %s" % d["nama"], "meta": "Draf sudah dibuat, belum diterbitkan",
+               "href": "/anak/%d/peta" % d["siswa_id"], "aksi": "Terbitkan"}
+              for d in baca.peta_perlu_terbit(guru_id, kini)]
     return perlu
 
 
@@ -255,55 +233,53 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
     kini = _kini()
     guru_id = principal.id_akun
     gerbang = _gerbang(principal)
-    v2 = v2_aktif()
     sesi = baca.jadwal_hari_ini(guru_id, kini)
     belum = baca.catatan_belum_diisi(guru_id, kini)
     antre = baca.antrean_periksa(guru_id, kini) if gerbang["tugas"] else []
     nama = baca.nama_anak(p["siswa_id"] for p in sesi + belum if p.get("siswa_id") is not None)
     murid = _order_murid(gerbang, guru_id, kini)
-    tugas_konteks = baca.tugas_terakhir_untuk_sesi(guru_id, sesi) if (v2 and gerbang["tugas"]) else {}
-    tawaran = _tawaran_pengganti_view(principal, penangan) if v2 else []
+    tugas_konteks = baca.tugas_terakhir_untuk_sesi(guru_id, sesi) if gerbang["tugas"] else {}
+    tawaran = _tawaran_pengganti_view(principal, penangan)
     notifikasi_list, token_notif, murid_baru = [], "", []
-    perlu_list = _perlu(guru_id, kini, gerbang, belum, antre, nama, v2=v2)
-    if v2:
-        import guru_notifikasi_baca as nb
-        import guru_notifikasi_dasar as nd
-        import guru_notifikasi_http as nh
-        if nd.aktif():
-            notifikasi_list = nb.daftar_notifikasi(guru_id)
-            if penangan is not None:
-                token_notif = nh.buat_token_notif(principal, penangan)
-            serah = nd.serah_terima_untuk_guru(guru_id)
-            nama_serah = baca.nama_anak(st["siswa_id"] for st in serah)
-            for st in serah:
-                murid_baru.append({
-                    "id": int(st["id"]),
-                    "nama": nama_serah.get(st["siswa_id"], baca.jb.PLACEHOLDER_NAMA),
-                    "ringkasan": st["ringkasan_teks"],
+    perlu_list = _perlu(guru_id, kini, gerbang, belum, antre, nama)
+    import guru_notifikasi_baca as nb
+    import guru_notifikasi_dasar as nd
+    import guru_notifikasi_http as nh
+    if nd.aktif():
+        notifikasi_list = nb.daftar_notifikasi(guru_id)
+        if penangan is not None:
+            token_notif = nh.buat_token_notif(principal, penangan)
+        serah = nd.serah_terima_untuk_guru(guru_id)
+        nama_serah = baca.nama_anak(st["siswa_id"] for st in serah)
+        for st in serah:
+            murid_baru.append({
+                "id": int(st["id"]),
+                "nama": nama_serah.get(st["siswa_id"], baca.jb.PLACEHOLDER_NAMA),
+                "ringkasan": st["ringkasan_teks"],
+                "href": "/guru/murid/%s" % st["order_id"],
+                "dibaca": bool(st["dibaca_pada"]),
+                "token": (nh.buat_token_serah(principal, penangan, st["id"])
+                          if (penangan is not None and not st["dibaca_pada"]) else ""),
+            })
+            if not st["dibaca_pada"]:
+                perlu_list.append({
                     "href": "/guru/murid/%s" % st["order_id"],
-                    "dibaca": bool(st["dibaca_pada"]),
-                    "token": (nh.buat_token_serah(principal, penangan, st["id"])
-                              if (penangan is not None and not st["dibaca_pada"]) else ""),
+                    "judul": "Baca ringkasan serah terima",
+                    "meta": "Murid baru dialihkan ke Anda",
+                    "aksi": "Baca",
                 })
-                if not st["dibaca_pada"]:
-                    perlu_list.append({
-                        "href": "/guru/murid/%s" % st["order_id"],
-                        "judul": "Baca ringkasan serah terima",
-                        "meta": "Murid baru dialihkan ke Anda",
-                        "aksi": "Baca",
-                    })
     data = {
-        "nama": _nama_guru(principal), "kini": kini, "pesan": pesan, "v2": v2,
+        "nama": _nama_guru(principal), "kini": kini, "pesan": pesan,
         "sesi": [_sesi_view(s, nama, guru_id, kini, murid, tugas_konteks) for s in sesi],
         "minggu": {**baca.minggu_ini(guru_id, kini, tugas_aktif=gerbang["tugas"]), "tugas_tampil": gerbang["tugas"]},
-        "ringkas_v2": baca.ringkasan_v2(guru_id, kini, tugas_aktif=gerbang["tugas"]) if v2 else None,
+        "ringkas_v2": baca.ringkasan_v2(guru_id, kini, tugas_aktif=gerbang["tugas"]),
         "tawaran_pengganti": tawaran,
         "notifikasi": notifikasi_list,
         "murid_baru": murid_baru,
         "token_notif": token_notif,
         "perlu": perlu_list,
         "menu": item_menu({**gerbang, "lembaga": _pemilik_lembaga(principal)},
-                          catatan=len(belum), periksa=len(antre), v2=v2),
+                          catatan=len(belum), periksa=len(antre)),
         "jumlah_anak": _jumlah_anak_sendiri(principal),
         "wa": _wa_guru(principal),
     }
@@ -311,14 +287,16 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
 
 
 def tangani_beranda(penangan, jalur_penuh: str, pesan: str) -> bool:
-    """True bila Panel Guru baru yang menjawab /guru; False = pemanggil memakai beranda latihan lama."""
+    """True bila Panel Guru yang menjawab /guru; False = sakelar mati, pemanggil memakai beranda latihan lama."""
     import urllib.parse
+    import lembaga_http
     principal = penangan._principal()
     if principal is None or principal.peran != "guru" or not aktif():
         return False
     q = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query)
     if (q.get("tampilan") or [""])[0] == TAMPILAN_LATIHAN:
-        return False
+        lembaga_http._alihkan(penangan, "/guru")
+        return True
     penangan._kirim_privat(halaman_beranda(principal, pesan, penangan=penangan), beranda_guru=True)
     return True
 
@@ -345,7 +323,7 @@ def _parse_bulan(teks: str, fallback_tgl):
 
 
 def tangani_kalender_get(penangan, jalur: str) -> bool:
-    """GET `/guru/jadwal-mengajar` (Fase 2 Panel Guru v2). Sakelar v2 mati / selain guru / ?sesi= asing = 404 identik."""
+    """GET `/guru/jadwal-mengajar` (Fase 2 Panel Guru v2). Panel Guru mati / selain guru / ?sesi= asing = 404 identik."""
     import re
     import urllib.parse
     from datetime import date, timedelta
@@ -359,7 +337,7 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
     if jalur != kp.RUTE:
         return False
     principal = jadwal_http._principal_guru(penangan)
-    if principal is None or not v2_aktif():
+    if principal is None or not aktif():
         lembaga_http._tidak_ada(penangan)
         return True
 
@@ -443,29 +421,26 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
         "nav_sebelum": nav_seb, "nav_sesudah": nav_ses, "nav_ini": nav_ini,
         "judul_periode": judul_periode, "sesi": sesi_list, "detail": detail,
     }
-    if v2_aktif():
-        import guru_v2_pages
-        hari_param = (params.get("hari") or [""])[0]
-        hari_pilih = int(hari_param) if hari_param.isdigit() and int(hari_param) in range(7) else 0
-        dasar = dict(minggu=minggu_str) if tampil == "minggu" else dict(bulan=bulan_str)
-        gerbang_kal = _gerbang(principal)
-        gerbang_kal["lembaga"] = _pemilik_lembaga(principal)
-        cat_kal, periksa_kal = _lencana(principal, gerbang_kal)
-        data.update({
-            "nama": _nama_guru(principal), "wa": _wa_guru(principal),
-            "menu": item_menu(gerbang_kal, catatan=cat_kal, periksa=periksa_kal, v2=True),
-            "hari_ini": hari_ini, "hari": hari_pilih,
-            "_url_sesi": kp._url(tampil, f, **dasar) + "&sesi=%d",
-            "_url_hari": kp._url(tampil, f, **dasar) + "&hari=%d",
-            "_filter": [(k, lbl, kp._url(tampil, k, **dasar))
-                        for k, lbl in zip(kb.FILTER_SAH, [x[1] for x in kp._LABEL_FILTER])],
-            "_url_mode": {"minggu": kp._url("minggu", f, minggu=minggu_str),
-                          "bulan": kp._url("bulan", f, bulan=bulan_str)},
-            "laporan_belum": {int(p["id"]) for p in baca.catatan_belum_diisi(principal.id_akun, kini)},
-        })
-        for s in data["sesi"]:
-            s["laporan_belum"] = s["id"] in data["laporan_belum"]
-        penangan._kirim_privat(guru_v2_pages.jadwal(data, jadwal_http._ident(principal)))
-        return True
-    penangan._kirim_privat(kp.halaman_kalender(jadwal_http._ident(principal), data, menu_halaman(kp.RUTE, principal)))
+    import guru_v2_pages
+    hari_param = (params.get("hari") or [""])[0]
+    hari_pilih = int(hari_param) if hari_param.isdigit() and int(hari_param) in range(7) else 0
+    dasar = dict(minggu=minggu_str) if tampil == "minggu" else dict(bulan=bulan_str)
+    gerbang_kal = _gerbang(principal)
+    gerbang_kal["lembaga"] = _pemilik_lembaga(principal)
+    cat_kal, periksa_kal = _lencana(principal, gerbang_kal)
+    data.update({
+        "nama": _nama_guru(principal), "wa": _wa_guru(principal),
+        "menu": item_menu(gerbang_kal, catatan=cat_kal, periksa=periksa_kal),
+        "hari_ini": hari_ini, "hari": hari_pilih,
+        "_url_sesi": kp._url(tampil, f, **dasar) + "&sesi=%d",
+        "_url_hari": kp._url(tampil, f, **dasar) + "&hari=%d",
+        "_filter": [(k, lbl, kp._url(tampil, k, **dasar))
+                    for k, lbl in zip(kb.FILTER_SAH, [x[1] for x in kp._LABEL_FILTER])],
+        "_url_mode": {"minggu": kp._url("minggu", f, minggu=minggu_str),
+                      "bulan": kp._url("bulan", f, bulan=bulan_str)},
+        "laporan_belum": {int(p["id"]) for p in baca.catatan_belum_diisi(principal.id_akun, kini)},
+    })
+    for s in data["sesi"]:
+        s["laporan_belum"] = s["id"] in data["laporan_belum"]
+    penangan._kirim_privat(guru_v2_pages.jadwal(data, jadwal_http._ident(principal)))
     return True

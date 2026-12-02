@@ -134,7 +134,7 @@ def _halaman_v2(penangan, lembaga, ringkas, kode_pesan: str, jumlah: int, ke: st
     import guru_panel_http
     import lembaga_v2_pages
     principal = penangan._principal()
-    if principal is None or principal.peran != guru_kembali.PERAN_GURU or not guru_panel_http.v2_aktif():
+    if principal is None or principal.peran != guru_kembali.PERAN_GURU or not guru_panel_http.aktif():
         return None
     bungkus = guru_kembali.bungkus_v2(principal, aktif=RUTE)
     return lembaga_v2_pages.halaman(lembaga, ringkas, kode_pesan, bungkus, jumlah=jumlah, ke=ke)

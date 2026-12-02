@@ -22,7 +22,6 @@ import design_tokens as T
 import form_token
 import guru_jadwal_baca as jb
 import guru_jadwal_http as jadwal_http
-import guru_panel_pages as panel_pages
 import guru_periksa_baca as periksa_baca
 import guru_periksa_dasar as periksa_dasar
 import guru_pertemuan_aturan as pertemuan
@@ -36,7 +35,6 @@ import kontak_http
 import lembaga_http
 from learning_cycle_http import GalatForm, _batasi_laju
 from support_pages import halaman_pesan
-from teacher_shell import _halaman_stitch
 
 _log = logging.getLogger(__name__)
 RUTE = "/guru/tugas-penilaian"
@@ -57,28 +55,6 @@ POLA_ORDER = re.compile(r"kor_[0-9a-f]{32}")
 POLA_KELOMPOK = re.compile(r"klp_[0-9a-f]{32}")
 KUNCI_FORM = frozenset({"token", "untuk", "topik", "jumlah", "tenggat"})
 
-GAYA = f"""<style>
-.tp-tata {{ display: grid; gap: {T.SP_4}; align-content: start; min-width: 0; }}
-.tp-tab {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; border-bottom: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; padding-bottom: {T.SP_2}; }}
-.tp-tab a {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; text-decoration: none; color: {T.TEKS_JUDUL}; font-weight: 700; }}
-.tp-tab a[aria-current="page"] {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
-.tp-chip-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
-.tp-chip {{ padding: {T.SP_1} {T.SP_3}; border-radius: {T.RADIUS_PIL}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
-  text-decoration: none; color: {T.TEKS_JUDUL}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; background: {T.LATAR_KARTU}; }}
-.tp-chip[aria-current="true"] {{ background: {T.AKSEN_TEAL_TUA}; border-color: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
-.tp-tabel-wrap {{ overflow-x: auto; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
-.tp-tabel {{ width: 100%; border-collapse: collapse; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.tp-tabel th, .tp-tabel td {{ text-align: left; padding: {T.SP_3}; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_HALUS}; }}
-.tp-form {{ display: grid; gap: {T.SP_3}; max-width: 32rem; }}
-.tp-form label {{ display: grid; gap: {T.SP_1}; font-weight: 600; }}
-.tp-form select, .tp-form input {{ padding: {T.SP_2}; border: {T.TEBAL_GARIS} solid {T.BORDER_INTERAKTIF}; border-radius: {T.RADIUS_KECIL}; font: inherit; }}
-.tp-radio-baris {{ display: flex; gap: {T.SP_3}; }}
-.tp-dua {{ display: grid; gap: {T.SP_4}; align-items: start; }}
-@media (min-width: 64rem) {{ .tp-dua {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
-.tp-av {{ width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
-  background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.AKSEN_TEAL_TUA}; font: 800 .85rem {T.FONT_HEADLINE}; flex: none; }}
-.tp-av-amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
-</style>"""
 
 
 def _e(nilai) -> str:
@@ -87,7 +63,7 @@ def _e(nilai) -> str:
 
 def _v2_hidup() -> bool:
     import guru_panel_http
-    return aturan.guru_tugas_aktif() and guru_panel_http.v2_aktif()
+    return aturan.guru_tugas_aktif() and guru_panel_http.aktif()
 
 
 def _kirim_tolak(penangan, kode: int, judul: str, teks: str) -> None:
@@ -200,104 +176,6 @@ def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = ""
                         terpilih=untuk_terpilih, tanggal_min=gth.hari_ini_wib(kini).isoformat())
 
 
-def _render_tab_perlu(guru_id: str, kini: str, semua: List[dict]) -> str:
-    try:
-        antre = periksa_baca.antrean(guru_id, kini)
-    except Exception:  # noqa: BLE001
-        antre = []
-    if not antre:
-        isi_antre = '<p class="pg-meta">Belum ada tugas yang selesai dan menunggu diperiksa.</p>'
-    else:
-        baris = "".join(
-            '<li><span class="tp-av" aria-hidden="true">%s</span>'
-            '<div><strong>%s</strong><span class="pg-meta">%s &middot; Pertemuan %s &middot; %s/%s benar</span></div>'
-            '<a class="pg-lnk" href="/guru/periksa/%d">Periksa</a></li>'
-            % (_e((a["nama"] or "?")[:1]), _e(a["nama"]), _e(a["jenis"]), _e(a["pertemuan_ke"]),
-               _e(a["benar"]), _e(a["total"]), int(a["sesi_id"]))
-            for a in antre
-        )
-        isi_antre = '<ul class="pg-perlu">%s</ul>' % baris
-
-    belum = [t for t in semua if not t["selesai"]]
-    if not belum:
-        isi_belum = '<p class="pg-meta">Semua tugas sudah dikumpulkan.</p>'
-    else:
-        baris_b = "".join(
-            '<li><span class="tp-av tp-av-amber" aria-hidden="true">%s</span>'
-            '<div><strong>%s</strong><span class="pg-meta">%s &middot; Tenggat %s</span></div>'
-            '<span class="pg-pil">%s</span></li>'
-            % (_e((b["nama"] or "?")[:1]), _e(b["nama"]), _e(b["topik"]), _e(b["tenggat"]),
-               _e(LABEL_STATUS_TUGAS[b["status"]]))
-            for b in belum
-        )
-        isi_belum = '<ul class="pg-perlu">%s</ul>' % baris_b
-
-    return (
-        '<div class="tp-dua">'
-        '<section class="pg-bagian"><h2>Perlu diperiksa</h2>%s</section>'
-        '<section class="pg-bagian"><h2>Belum mengumpulkan</h2>%s</section>'
-        '</div>' % (isi_antre, isi_belum)
-    )
-
-
-def _render_tab_semua(semua: List[dict], saring: str) -> str:
-    if saring not in STATUS_FILTER_SAH:
-        saring = "semua"
-    chips = "".join(
-        '<a class="tp-chip" href="%s?tab=semua&status=%s"%s>%s</a>'
-        % (RUTE, k, ' aria-current="true"' if saring == k else "", _e(lbl))
-        for k, lbl in (("semua", "Semua"), ("dikirim", "Dikirim"), ("dikerjakan", "Sedang dikerjakan"),
-                       ("dikumpulkan", "Dikumpulkan"), ("dinilai", "Sudah dinilai"), ("terlambat", "Terlambat"))
-    )
-    tersaring = [t for t in semua if saring == "semua" or t["status"] == saring]
-    baris = "".join(
-        '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>'
-        % (
-            _e(t["nama"]), _e(t["topik"]), _e(t["tenggat"]),
-            ("%s/%s" % (t["benar"], t["total"])) if t["selesai"] else "–",
-            ('<a class="pg-lnk" href="/guru/periksa/%d">%s</a>' % (int(t["sesi_id"]), _e(LABEL_STATUS_TUGAS[t["status"]])))
-            if t["selesai"] else _e(LABEL_STATUS_TUGAS[t["status"]]),
-        )
-        for t in tersaring
-    ) or '<tr><td colspan="5" class="pg-meta">Belum ada tugas pada status ini.</td></tr>'
-    return (
-        '<div class="tp-chip-baris">%s</div>'
-        '<div class="tp-tabel-wrap"><table class="tp-tabel">'
-        '<thead><tr><th>Murid</th><th>Topik</th><th>Tenggat</th><th>Skor</th><th>Status</th></tr></thead>'
-        '<tbody>%s</tbody></table></div>' % (chips, baris)
-    )
-
-
-def _render_tab_buat(principal, penangan, kini: str, untuk_terpilih: str = "") -> str:
-    opsi_u = _opsi_untuk(principal.id_akun, kini)
-    if not opsi_u:
-        return '<section class="pg-bagian"><h2>Buat tugas</h2><p class="pg-meta">Belum ada murid atau kelompok aktif.</p></section>'
-    token = form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN)
-    hari_ini = gth.hari_ini_wib(kini)
-    topik_opsi = aturan.daftar_topik_tugas()
-    opt_u = "".join('<option value="%s"%s>%s</option>' % (
-        _e(k), " selected" if k == untuk_terpilih else "", _e(lbl)
-    ) for k, lbl in opsi_u)
-    opt_t = "".join('<option value="%s">%s</option>' % (_e(k), _e(lbl)) for k, lbl in topik_opsi)
-    jumlah_radio = "".join(
-        '<label><input type="radio" name="jumlah" value="%d"%s required> %d soal</label>'
-        % (n, " checked" if n == 8 else "", n)
-        for n in (5, 8, 10)
-    )
-    return (
-        '<section class="pg-bagian"><h2>Buat tugas</h2>'
-        '<p class="pg-meta">Pengingat tenggat disiapkan melalui antrean WhatsApp admin.</p>'
-        '<form class="tp-form" method="post" action="%s">'
-        '<input type="hidden" name="token" value="%s">'
-        '<label>Untuk<select name="untuk" required>%s</select></label>'
-        '<label>Topik<select name="topik" required>%s</select></label>'
-        '<div><strong>Jumlah soal</strong><div class="tp-radio-baris">%s</div></div>'
-        '<label>Tenggat (opsional)<input type="date" name="tenggat" min="%s"></label>'
-        '<button class="pg-tombol" type="submit">Kirim tugas</button></form></section>'
-        % (RUTE_BUAT, _e(token), opt_u, opt_t, jumlah_radio, _e(hari_ini.isoformat()))
-    )
-
-
 def tangani_get(penangan, jalur: str) -> bool:
     if jalur != RUTE:
         return False
@@ -314,46 +192,21 @@ def tangani_get(penangan, jalur: str) -> bool:
     kini = jadwal_http._kini()
     semua = _muat_semua_tugas(principal.id_akun, kini)
 
-    if tab == "semua":
-        isi_tab = _render_tab_semua(semua, saring)
-    elif tab == "buat":
-        isi_tab = _render_tab_buat(principal, penangan, kini, (params.get("untuk") or [""])[0])
-    else:
-        isi_tab = _render_tab_perlu(principal.id_akun, kini, semua)
     import guru_panel_http
-    if guru_panel_http.v2_aktif():
-        import guru_v2_pages
-        try:
-            antre = periksa_baca.antrean(principal.id_akun, kini)
-        except Exception:  # noqa: BLE001 - antrean gagal baca = kosong
-            antre = []
-        gerbang = guru_panel_http._gerbang(principal)
-        gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
-        cat, periksa = guru_panel_http._lencana(principal, gerbang)
-        penangan._kirim_privat(guru_v2_pages.tugas({
-            "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan,
-            "form_html": (_render_tab_buat_v2(principal, penangan, kini, (params.get("untuk") or [""])[0])
-                          if tab == "buat" else ""),
-        }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
-            nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
-        return True
-
-    nav = '<nav class="tp-tab" aria-label="Tab Tugas &amp; Penilaian">%s</nav>' % "".join(
-        '<a href="%s?tab=%s"%s>%s</a>'
-        % (RUTE, k, ' aria-current="page"' if tab == k else "", _e(lbl))
-        for k, lbl in (("perlu", "Perlu diperiksa"), ("semua", "Semua tugas"), ("buat", "Buat tugas"))
-    )
-    banner = '<div class="st-banner-sukses" role="status"><span>%s</span></div>' % _e(pesan) if pesan else ""
-    import guru_panel_http
-    menu_html = guru_panel_http.menu_halaman(RUTE, principal)
-    utama = (
-        '<div class="pg-tata">%s<main class="pg-isi tp-tata" aria-labelledby="judul-tp">'
-        '<header><h1 id="judul-tp">Tugas &amp; Penilaian</h1></header>%s%s%s</main></div>'
-        % (menu_html, banner, nav, isi_tab)
-    )
-    penangan._kirim_privat(_halaman_stitch("Tugas & Penilaian", panel_pages.GAYA + GAYA + utama,
-                                           ident=jadwal_http._ident(principal),
-                                           kelas_bungkus=panel_pages.KELAS_BUNGKUS, privat=True))
+    import guru_v2_pages
+    try:
+        antre = periksa_baca.antrean(principal.id_akun, kini)
+    except Exception:  # noqa: BLE001 - antrean gagal baca = kosong
+        antre = []
+    gerbang = guru_panel_http._gerbang(principal)
+    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+    cat, periksa = guru_panel_http._lencana(principal, gerbang)
+    penangan._kirim_privat(guru_v2_pages.tugas({
+        "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan,
+        "form_html": (_render_tab_buat_v2(principal, penangan, kini, (params.get("untuk") or [""])[0])
+                      if tab == "buat" else ""),
+    }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
+        nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
     return True
 
 

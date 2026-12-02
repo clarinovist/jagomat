@@ -65,7 +65,6 @@ def berkas_ekstra(tmp_path, monkeypatch):
 def v2_hidup(monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
 
 
 @dataclass(frozen=True)
@@ -232,7 +231,7 @@ def test_id_cacat_404_identik_tanpa_efek(server, dunia):
 
 
 def test_sakelar_v2_mati_404_identik(server, dunia, monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     _404_identik_tanpa_efek(server, _jalur(dunia.beta), AKUN_A)
 
 
@@ -270,7 +269,7 @@ def test_daftar_tanpa_anak_milik_tidak_menampilkan_bagian(server, dunia):
 
 
 def test_daftar_v1_tanpa_bagian_anak(server, dunia, monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode == 200 and "Anak di akunmu" not in isi
 
@@ -309,7 +308,3 @@ def test_beranda_v2_tanpa_anak_tanpa_kartu_latihan(server, dunia):
     assert kode == 200 and "Latihan mandiri" not in isi and "#anak-akun" not in isi
 
 
-def test_beranda_v1_kartu_latihan_tetap_ke_alat_lama(server, dunia, monkeypatch):
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
-    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
-    assert kode == 200 and 'href="/guru?tampilan=latihan"' in isi and "#anak-akun" not in isi

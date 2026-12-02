@@ -21,7 +21,7 @@ def principal_v2(penangan):
     if principal is None or principal.peran != "guru" or not principal.pengguna:
         return None
     import guru_panel_http
-    return principal if guru_panel_http.v2_aktif() else None
+    return principal if guru_panel_http.aktif() else None
 
 
 def kode_pesan_get(jalur_penuh: str) -> Optional[str]:
@@ -86,6 +86,6 @@ def kirim(penangan, principal, *, pesan: str = "", galat: str = "", wa: Optional
     gerbang = panel_http._gerbang(principal)
     gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
     cat, periksa = panel_http._lencana(principal, gerbang)
-    isi = ui.halaman(data, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+    isi = ui.halaman(data, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
                      nama_guru=data["nama"], wa=panel_http._wa_guru(principal) or "")
     penangan._kirim_privat(isi, kode, skrip_sandi=True)

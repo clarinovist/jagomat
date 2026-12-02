@@ -25,7 +25,7 @@ KASUS = (
         ("if principal is None or principal.peran != PERAN_GURU:", "if principal is None:"),
     ], "test_admin_tetap_tampilan_lama_saat_v2_hidup"),
     ("sakelar_v2_diabaikan", TINJAU, [
-        ("if not guru_panel_http.v2_aktif():", "if False:"),
+        ("if not guru_panel_http.aktif():", "if False:"),
     ], "test_v2_mati_keluaran_identik_dengan_tampilan_lama"),
     ("paket_private_diabaikan", TINJAU, [
         ('and m["paket"] == schema_jadwal.KODE_PAKET_PRIVATE', "and True"),

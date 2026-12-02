@@ -9,7 +9,7 @@ import guru_panel_http
 import guru_pertemuan_dasar as dasar
 import schema_jadwal
 import schema_tagihan_catatan
-from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, server  # noqa: F401
+from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, minta_mentah, server  # noqa: F401
 from harian_kit import jam  # noqa: F401
 from kelas_http_kit import pasang_skema
 from test_guru_jadwal_http import LOKASI_MEET, _isi_contoh
@@ -44,10 +44,10 @@ def test_sakelar_hidup_beranda_baru_tanpa_data_guru_lain(server, jadwal, jam, hi
     jam.nilai = "2026-11-24T01:55:00"  # Selasa 08.55 WIB, Mini Alfa mulai 09.00
     kode, isi, _ = server.minta("/guru", auth=AKUN_A)
     assert kode == 200 and PENANDA_LAMA not in isi
-    for bagian in ("Halo,", "Jadwal hari ini", "Minggu ini", "Perlu kamu kerjakan", "Menu Panel Guru"):
+    for bagian in ("Halo,", "Jadwal hari ini", "Minggu ini", "Perlu kamu kerjakan"):
         assert bagian in isi, bagian
     assert "Mini Alfa · Mini Class" in isi and "5 mnt lagi" in isi and LOKASI_MEET in isi
-    assert "Isi catatan sesi Mini Alfa" in isi  # pertemuan 21 Nov sudah lewat, belum ada jurnal
+    assert "Isi laporan sesi Mini Alfa" in isi  # pertemuan 21 Nov sudah lewat, belum ada jurnal
     assert "Mini Beta" not in isi and "Anak Sintetis Delta" not in isi and "Anak Sintetis Gamma" not in isi
     assert "kor_" not in isi and "siswa_id" not in isi
 
@@ -58,12 +58,12 @@ def test_sakelar_hidup_beranda_baru_tanpa_data_guru_lain(server, jadwal, jam, hi
 def test_masuk_kelas_tidak_tampil_di_luar_jendela(server, jadwal, jam, hidup):
     jam.nilai = "2026-11-24T00:30:00"  # 07.30 WIB: jendela 10 menit belum buka
     _, isi, _ = server.minta("/guru", auth=AKUN_A)
-    assert "Mini Alfa · Mini Class" in isi and LOKASI_MEET not in isi and "bisa ditekan mulai 08.50" in isi
+    assert "Mini Alfa · Mini Class" in isi and LOKASI_MEET not in isi and "Masuk kelas mulai 08.50" in isi
 
 
 def test_tampilan_latihan_dan_admin_tetap_lama(server, jadwal, hidup):
-    kode, isi, _ = server.minta("/guru?tampilan=latihan", auth=AKUN_A)
-    assert kode == 200 and PENANDA_LAMA in isi
+    kode, _, hdr = minta_mentah(server, "/guru?tampilan=latihan", akun=AKUN_A)
+    assert kode == 303 and hdr.get("Location") == "/guru"
     _, isi_admin, _ = server.minta("/guru", auth=AKUN_ADMIN)  # dialihkan ke /admin seperti sebelumnya
     assert "pg-tata" not in isi_admin and "Halo," not in isi_admin
 
@@ -86,7 +86,7 @@ def test_profil_dan_laporan_murid_milik_sendiri(server, jadwal, profil_hidup, hi
     jalur = "/guru/murid/" + jadwal["ord_beta"]
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
     assert kode == 200 and "Anak Sintetis Beta" in isi and "Menu Panel Guru" in isi
-    assert "Kehadiran" in isi and "Tugas" in isi and "Laporan Peta belum terbit" in isi
+    assert "Kehadiran" in isi and "Tugas" in isi and "Buka laporan Peta Kemampuan" in isi
     kode, isi, _ = server.minta(jalur + "/laporan", auth=AKUN_A)
     assert kode == 200 and "Kembali ke profil Anak Sintetis Beta" in isi and "belum terbit" in isi
 
@@ -116,8 +116,8 @@ def test_detail_mini_class_tabel_anak_hanya_saat_panel_hidup(server, jadwal, jam
     jam.nilai = "2026-11-24T01:55:00"  # 5 menit sebelum pertemuan 24 Nov 09.00 WIB
     kode, isi, _ = server.minta(jalur, auth=AKUN_A)
     assert kode == 200 and "Anak di kelompok ini" in isi and "Anak Sintetis Alfa" in isi
-    assert "Isi catatan kelompok" in isi and ">Masuk kelas<" in isi and "Menu Panel Guru" in isi
-    assert "Anak Sintetis Gamma" not in isi and "kor_" not in isi
+    assert "Isi laporan kelompok" in isi and ">Masuk kelas<" in isi and "Menu Panel Guru" in isi
+    assert "Anak Sintetis Gamma" not in isi and "kor_" not in re.sub(r'href="[^"]*"', "", isi)  # id hanya di tautan
     kode_b, isi_b, _ = server.minta(jalur, auth=AKUN_B)
     assert kode_b == 404 and "Anak Sintetis Alfa" not in isi_b
 
@@ -219,7 +219,7 @@ def test_usul_pindah_guru_lain_atau_anak_palsu_tanpa_tulis(server, usul):
     import jadwal_private_otomatis as oto
     jalur = "/guru/kelas/" + usul["kid_a"]
     _, isi, _ = server.minta(jalur, auth=AKUN_A)
-    token = re.search(r'name="token" value="([^"]+)"', isi).group(1)
+    token = re.search(r'action="[^"]*/usul-pindah"><input type="hidden" name="token" value="([^"]+)"', isi).group(1)
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
     kode, isi_b, _ = server.minta(jalur + "/usul-pindah", auth=AKUN_B, data={"token": token, "anak": "0" * 16})
     assert (kode, isi_b) == acuan[:2]

@@ -100,7 +100,7 @@ AREA = (
     ("latihan-harian", "Latihan Harian",
      ("LATIHAN_HARIAN", "ulangi_soal_aktif", "xp_level_aktif")),
     ("panel-guru", "Panel Guru",
-     ("panel_guru_aktif", "panel_guru_v2_aktif", "profil_murid_guru_aktif", "notifikasi_guru_aktif")),
+     ("panel_guru_aktif", "profil_murid_guru_aktif", "notifikasi_guru_aktif")),
 )
 KUNCI_LES = tuple(kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL)
 

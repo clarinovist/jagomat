@@ -49,7 +49,6 @@ def jadwal(server, jam):  # noqa: F811
 @pytest.fixture()
 def notif_hidup(monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
     monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
     monkeypatch.setattr(nd, "aktif", lambda: True)
@@ -232,7 +231,7 @@ def test_lonceng_notifikasi_guru_lain_tidak_melihat_notifikasi_a(server, jadwal,
 @pytest.mark.parametrize("mati", ["v2", "notif"])
 def test_lonceng_notifikasi_sakelar_mati_404_identik(server, jadwal, notif_hidup, monkeypatch, mati):
     if mati == "v2":
-        monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+        monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     else:
         monkeypatch.setattr(nd, "aktif", lambda: False)
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)

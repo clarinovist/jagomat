@@ -241,7 +241,6 @@ def test_detail_v2_kunci_sisi_guru_tanpa_bocor_ke_sisi_anak(server, periksa, mon
     import guru_panel_http
     import guru_periksa_baca
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     kode, isi, _ = _halaman_periksa(server, periksa["sesi"])
     assert kode == 200
     assert "Jawaban Anak Sintetis Beta" in isi and "Kunci " in isi

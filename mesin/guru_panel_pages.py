@@ -207,62 +207,11 @@ def _kartu_sesi(s: Mapping) -> str:
                pengganti, tugas_k, _aksi_sesi(s)))
 
 
-def _bagian_jadwal(sesi: Sequence[Mapping], *, v2: bool = False) -> str:
-    tujuan = "/guru/jadwal-mengajar" if v2 else "/guru/jadwal"
-    label = "Jadwal Mengajar" if v2 else "Jadwal saya"
-    isi = "".join(_kartu_sesi(s) for s in sesi) or (
-        '<p class="pg-meta">Tidak ada kelas lagi hari ini. Jadwal lengkap ada di <a href="%s">%s</a>.</p>'
-        % (tujuan, label))
-    return ('<section class="pg-bagian" aria-labelledby="pg-jadwal"><h2 id="pg-jadwal">Jadwal hari ini</h2>%s'
-            '</section>' % isi)
-
-
 def _angka(nilai: Optional[int], akhiran: str = "") -> str:
     return "–" if nilai is None else "%d%s" % (nilai, akhiran)
 
 
-def _bagian_minggu(m: Mapping) -> str:
-    kotak = [(_angka(m["sesi"]), "sesi mengajar"), (_angka(m["hadir"], "%"), "kehadiran murid")]
-    if m.get("tugas_tampil"):
-        kotak.append((_angka(m["tugas"], "%"), "tugas tepat waktu"))
-    isi = "".join('<div class="pg-kartu"><strong>%s</strong><span class="pg-meta">%s</span></div>'
-                  % (_e(a), _e(b)) for a, b in kotak)
-    return ('<section class="pg-bagian" aria-labelledby="pg-minggu"><h2 id="pg-minggu">Minggu ini</h2>'
-            '<div class="pg-angka">%s</div></section>' % isi)
-
-
 # aksi -> (ikon, warna ubin); aksi lain memakai ubin teal beriokon periksa.
-_JENIS_PERLU = {"Isi": ("catat", "koral"), "Tulis": ("catat", "koral"), "Periksa": ("periksa", "teal"),
-                "Lihat": ("kelompok", "amber")}
-
-
-def _ubin_jenis(aksi: str) -> str:
-    nama, warna = _JENIS_PERLU.get(aksi, ("periksa", "teal"))
-    return '<span class="pg-ik-ubin pg-ik-%s">%s</span>' % (warna, ikon(nama, 18, "pg-ik-isi"))
-
-
-def _bagian_perlu(perlu: Sequence[Mapping]) -> str:
-    if not perlu:
-        isi = '<p class="pg-meta">Semua beres. Tidak ada catatan atau tugas yang menunggu.</p>'
-    else:
-        isi = '<ul class="pg-perlu">%s</ul>' % "".join(
-            '<li>%s<div><strong>%s</strong><span class="pg-meta">%s</span></div>'
-            '<a class="pg-lnk" href="%s">%s</a></li>'
-            % (_ubin_jenis(p["aksi"]), _e(p["judul"]), _e(p["meta"]), _e(p["href"]), _e(p["aksi"])) for p in perlu)
-    lencana = '<span class="pg-lencana">%d</span>' % len(perlu) if perlu else ""
-    return ('<section class="pg-bagian" aria-labelledby="pg-perlu"><h2 id="pg-perlu">Perlu kamu kerjakan %s</h2>%s'
-            '</section>' % (lencana, isi))
-
-
-def _bagian_latihan(jumlah_anak: int) -> str:
-    if not jumlah_anak:
-        return ""
-    return ('<section class="pg-bagian" aria-labelledby="pg-latihan"><h2 id="pg-latihan">Latihan mandiri</h2>'
-            '<div class="pg-kartu"><p class="pg-meta">%d anak di akun Anda punya ruang latihan sendiri.</p>'
-            '<p><a class="pg-tombol pg-tombol-garis" href="/guru?tampilan=latihan">Buka daftar latihan anak</a></p>'
-            '</div></section>' % jumlah_anak)
-
-
 def kotak_cari(q: str = "") -> str:
     """Kotak cari murid bilah atas v2; fallback form GET native, enhancement JS K11 via `data-cari-murid-v2`."""
     return ('<form class="pg-cari" method="get" action="/guru/cari" data-cari-murid-v2 role="search">'
@@ -272,90 +221,7 @@ def kotak_cari(q: str = "") -> str:
             '<div class="pg-cari-hasil" data-hasil-cari-v2 hidden></div></form>' % _e(q))
 
 
-def _bagian_ringkas_v2(r: Optional[Mapping]) -> str:
-    if not r:
-        return ""
-    kartu = (
-        (str(int(r["kelas_hari_ini"])), "kelas hari ini"),
-        ("%d Private · %d Mini" % (int(r["murid_private"]), int(r["murid_mini"])), "murid aktif"),
-        (str(int(r["kelas_pengganti"])), "kelas pengganti"),
-        (str(int(r["perlu_periksa"])), "tugas perlu diperiksa"),
-        (str(int(r["sesi_selesai_bulan"])), "sesi selesai bulan ini"),
-    )
-    isi = "".join('<div class="pg-kartu"><strong>%s</strong><span class="pg-meta">%s</span></div>'
-                  % (_e(a), _e(b)) for a, b in kartu)
-    return '<section class="pg-angka-v2" aria-label="Ringkasan Panel Guru">%s</section>' % isi
-
-
-def _bagian_tawaran_pengganti(tawaran: Sequence[Mapping]) -> str:
-    if not tawaran:
-        return ""
-    kartu = []
-    for t in tawaran:
-        form_terima = (
-            '<form method="post" action="/guru/pengganti/terima" style="display:inline">'
-            '<input type="hidden" name="token" value="%s">'
-            '<input type="hidden" name="tawaran_id" value="%d">'
-            '<button class="pg-tombol" type="submit">Terima</button></form>'
-            % (_e(t["token"]), int(t["id"]))
-        )
-        form_tolak = (
-            '<form method="post" action="/guru/pengganti/tolak" style="display:inline">'
-            '<input type="hidden" name="token" value="%s">'
-            '<input type="hidden" name="tawaran_id" value="%d">'
-            '<button class="pg-tombol pg-tombol-garis" type="submit">Tolak</button></form>'
-            % (_e(t["token"]), int(t["id"]))
-        )
-        kartu.append(
-            '<article class="pg-kartu"><strong>%s</strong><p class="pg-meta">%s</p>'
-            '<div class="pg-aksi">%s%s</div></article>'
-            % (_e(t["judul"]), _e(t["waktu"]), form_terima, form_tolak)
-        )
-    return ('<section class="pg-bagian" aria-labelledby="pg-tawaran">'
-            '<h2 id="pg-tawaran">Kelas pengganti</h2>%s</section>' % "".join(kartu))
-
-
-def _bagian_notifikasi(notifikasi: Sequence[Mapping], token_notif: str) -> str:
-    belum = [n for n in notifikasi if not n.get("dibaca")]
-    if not belum:
-        return ""
-    butir = []
-    for n in belum:
-        tombol = (
-            '<form method="post" action="/guru/notifikasi/baca" style="display:inline">'
-            '<input type="hidden" name="token" value="%s">'
-            '<input type="hidden" name="kunci" value="%s">'
-            '<button class="pg-tombol-kecil" type="submit">Tandai dibaca</button></form>'
-            % (_e(token_notif), _e(n["kunci"]))
-        ) if token_notif else ""
-        butir.append(
-            '<li class="pg-sesi"><div><a class="pg-tautan" href="%s">%s</a></div><div>%s</div></li>'
-            % (_e(n["tautan"]), _e(n["judul"]), tombol)
-        )
-    return '<section class="pg-kartu"><h2>Notifikasi</h2><ul class="pg-daftar">%s</ul></section>' % "".join(butir)
-
-
 def halaman_beranda(ident, data: Mapping) -> bytes:
     """`data`: nama, kini, sesi (list), minggu (dict), perlu (list), menu (list item), jumlah_anak, pesan."""
-    v2 = bool(data.get("v2"))
-    if v2:
-        import guru_v2_pages
-        return guru_v2_pages.beranda(data, ident)
-    jumlah = len(data["sesi"])
-    sub = tanggal_panjang(data["kini"]) + (" · %d kelas hari ini" % jumlah if jumlah else " · tidak ada kelas hari ini")
-    kabar = ('<div class="st-banner-sukses" role="status"><span>%s</span></div>' % _e(data["pesan"])
-             if data.get("pesan") else "")
-    kepala = (
-        '<header class="pg-kepala-v2"><div><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></div>%s</header>'
-        % (_e(data["nama"]), _e(sub), kotak_cari())
-        if v2 else '<header><h1 id="judul-guru">Halo, %s</h1><p class="pg-meta">%s</p></header>' % (_e(data["nama"]), _e(sub))
-    )
-    ringkas = _bagian_ringkas_v2(data.get("ringkas_v2")) if v2 else ""
-    tawaran = _bagian_tawaran_pengganti(data.get("tawaran_pengganti") or ()) if v2 else ""
-    notif = _bagian_notifikasi(data.get("notifikasi") or (), data.get("token_notif") or "") if v2 else ""
-    isi = ('<div class="pg-tata">%s<main class="pg-isi" aria-labelledby="judul-guru">'
-           '%s%s%s<div class="pg-grid2"><div class="pg-kolom">%s%s%s%s</div>%s</div>%s</main></div>'
-           % (menu("/guru", data["menu"], nama=data["nama"], wa=data.get("wa")), kepala, kabar, ringkas,
-              notif, tawaran, _bagian_jadwal(data["sesi"], v2=v2), _bagian_minggu(data["minggu"]),
-              _bagian_perlu(data["perlu"]), _bagian_latihan(data["jumlah_anak"])))
-    return _halaman_stitch("Panel Guru", GAYA + isi, ident=ident, kelas_bungkus=KELAS_BUNGKUS, privat=True)
+    import guru_v2_pages
+    return guru_v2_pages.beranda(data, ident)

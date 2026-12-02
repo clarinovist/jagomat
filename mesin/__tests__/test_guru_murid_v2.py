@@ -47,7 +47,7 @@ def v1_murid_hidup(monkeypatch):
 
 @pytest.fixture()
 def v2_murid_hidup(monkeypatch, v1_murid_hidup):
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
 
 
 def _ganti_guru_order(order_id: str, login: str) -> None:
@@ -78,13 +78,6 @@ def test_ganti_guru_permanen_lepas_murid_dari_guru_asal(server, jadwal, jam, v2_
     kode_baru, isi_baru, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode_baru == 200 and "Anak Sintetis Delta" in isi_baru  # guru baru melihat anak itu
     assert server.minta("/guru/murid/%s?tab=hadir" % ord_delta, auth=AKUN_A)[0] == 200
-
-
-def test_sakelar_v2_mati_murid_identik_v1(server, jadwal, v1_murid_hidup):
-    k, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
-    assert k == 200 and "data-tabel-murid-v2" not in isi and "Murid saya" in isi
-    k2, isi2, _ = server.minta("/guru/murid/" + jadwal["ord_beta"], auth=AKUN_A)
-    assert k2 == 200 and "?tab=ringkasan" not in isi2
 
 
 def test_tabel_murid_v2_kolom_k3_k7_dan_csp_tanpa_connect(server, jadwal, jam, v2_murid_hidup):

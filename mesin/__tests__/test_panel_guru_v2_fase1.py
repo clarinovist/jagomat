@@ -40,19 +40,15 @@ def v1_hidup(monkeypatch):
 @pytest.fixture()
 def v2_hidup(monkeypatch, v1_hidup):
     import guru_murid_http
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
     monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
 
 
-def test_sakelar_v2_mati_menu_v1_utuh_dan_cari_404_identik(server, jadwal, v1_hidup):
-    item = guru_panel_http.item_menu({"murid": True, "tugas": True, "tetap": True}, catatan=1, periksa=2)
-    assert [i["label"] for i in item] == ["Beranda", "Murid", "Setelah sesi", "Periksa tugas", "Mini Class", "Ketersediaan"]
-    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
-    assert kode == 200 and "Jadwal Mengajar" not in isi and "data-cari-murid-v2" not in isi
+def test_sakelar_mati_cari_404_identik(server, jadwal, v1_hidup, monkeypatch):
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
     cari = server.minta("/guru/cari?q=Alfa", auth=AKUN_A)
     assert cari[:2] == acuan[:2]
-
 
 def test_v2_hidup_menu_beranda_lima_angka_dan_csp_cari(server, jadwal, jam, v2_hidup):
     jam.nilai = "2026-11-24T01:55:00"

@@ -392,7 +392,6 @@ def catatan_v2(monkeypatch, tmp_path):
     import guru_panel_http
     monkeypatch.setattr(guru_catatan_akhir_http, "aktif", lambda: True)
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     monkeypatch.setattr(guru_jadwal_http, "_kini", lambda: SELESAI_PAKET)
 
 
@@ -421,7 +420,7 @@ def test_catatan_akhir_v2_guru_lain_404_identik(siap, catatan_v2):
 
 def test_catatan_akhir_v1_tanpa_shell_v2(siap, catatan_v2, monkeypatch):
     import guru_panel_http
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     oid = _ditempatkan_ke_guru_b()
     kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
     assert kode == 200 and 'href="/guru/jadwal"' in isi and "data-hitung-karakter" not in isi
