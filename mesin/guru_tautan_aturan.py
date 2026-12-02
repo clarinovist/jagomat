@@ -164,9 +164,8 @@ def kode_penuh(jumlah_permintaan: int) -> bool:
 # --- gerbang -----------------------------------------------------------------------------
 
 # K-B (keputusan Pemilik 29 Nov 2026): penempatan hanya oleh sistem atau admin; guru TIDAK lagi menautkan anak baru lewat
-# kode anak. Detail (usulan Claude, menunggu konfirmasi Pemilik): tautan yang sudah ada tetap berlaku; yang dimatikan
-# hanya rute guru `POST /guru/kelas/<id>/tautan` dan bagian "Tambah anak dengan kode" di detail kelas guru. Kode anak
-# untuk orang tua/admin tetap di bawah KODE_ANAK_AKTIF.
+# kode anak. Tautan yang sudah ada tetap berlaku; rute guru `POST /guru/kelas/<id>/tautan` dan bagian "Tambah anak dengan
+# kode" di detail kelas guru sudah dihapus 2 Des 2026. Kode anak untuk orang tua/admin tetap di bawah KODE_ANAK_AKTIF.
 GURU_TAUTAN_BARU_AKTIF = False
 
 

@@ -41,7 +41,7 @@ TANGGAL_KELOMPOK = "2026-11-24"
 JAM_KELOMPOK = "09:00"
 PSEUDONIM = "Dihapus-sintetis"
 LOKASI = "https://meet.google.com/abc-defg-hij"
-JALUR_TAUTAN = "/guru/kelas/{klp}/tautan"
+JALUR_TAUTAN = "/guru/kelas/{klp}/tautan"  # rute guru yang sudah dihapus (2 Des 2026); dipakai tes 404 identik
 TABEL_TAUTAN = ("kode_anak", "kode_cabut", "permintaan", "putusan", "percobaan_gagal")
 
 
@@ -94,6 +94,15 @@ def buat_kode_anak(kondisi: KondisiTautan, kode: str = KODE, *, pada: str = KINI
     """Kode aktif untuk anak itu, dibuat langsung lewat modul penyimpanan (pengganti alur orang tua, belum dibangun)."""
     return dasar.buat_kode(akun_id=kondisi.murid_id, siswa_id=kondisi.siswa_id, kode_hash=aturan.hash_kode(kode),
                            oleh=kondisi.murid_id, peran=aturan.PERAN_ORANG_TUA, pada=pada)
+
+
+def ajukan_langsung(guru_id: str, kelompok_id: str, kode_tampil: str, *, pada: str = KINI):
+    """Permintaan guru lewat langkah domain (rute guru `/tautan` dihapus 2 Des 2026). None bila kode tidak aktif;
+    pelanggaran aturan (jeda tolak, menunggu ada) naik sebagai `PermintaanDitolakAturan`."""
+    kode_aktif = dasar.cari_kode_aktif(aturan.hash_kode(kode_tampil))
+    if kode_aktif is None:
+        return None
+    return dasar.ajukan(guru_id=guru_id, kelompok_id=kelompok_id, kode_id=kode_aktif["id"], pada=pada)
 
 
 def baris_tabel(path: Path | None, tabel: str) -> int | None:

@@ -249,7 +249,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/murid/kunci-tingkat", "guru"),  # Fase 7-1: guru pasang/lepas kunci tingkat Latihan Harian
     ("/guru/anak/", "guru"),  # P3 3c: POST sesi tab Latihan & Diagnosis; guard guru_akses + token; selain itu 404 identik
     ("/guru/catatan-akhir/", "guru"),  # POST catatan akhir paket: token per order; bukan muridnya = 404 identik
-    ("/guru/kelas/", "guru"),  # POST tambah anak dengan kode (`/guru/kelas/<klp_id>/tautan`): guard asal + token; selain pemilik = 404 identik
+    ("/guru/kelas/", "guru"),  # POST usul pindah (`/guru/kelas/<klp_id>/usul-pindah`): guard asal + token; selain pemilik = 404 identik
     # Funnel Fase 2b: sakelar mati = tak berefek, 404 rute tak dikenal.
     ("/cek-kemampuan/mulai", "guru"),
     ("/cek-kemampuan/tautan", "guru"),
@@ -1141,9 +1141,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_catatan_akhir_http  # POST catatan akhir paket (K-F); setelah _lolos_sandi dan guard asal
         if guru_catatan_akhir_http.tangani_post(self, jalur):
-            return
-        import guru_tautan_http  # POST tambah anak dengan kode; setelah _lolos_sandi dan guard asal
-        if guru_tautan_http.tangani_post(self, jalur):
             return
         import guru_usul_pindah  # POST usul pindah kelompok Mini (Panel Guru); sakelar mati / bukan pemilik = 404 identik
         if guru_usul_pindah.tangani_post(self, jalur):

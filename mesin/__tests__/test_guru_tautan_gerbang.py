@@ -1,10 +1,10 @@
-"""Gerbang KODE_ANAK_AKTIF mati: ketiga permukaan kode anak tidak ada lewat HTTP (Fase 3b-6).
+"""Gerbang KODE_ANAK_AKTIF mati: permukaan kode anak orang tua dan admin tidak ada lewat HTTP (Fase 3b-6).
 
 Berkas ini TIDAK termasuk BERKAS_GERBANG_KODE_ANAK_NYALA di conftest.py; gerbang diatur sendiri lewat monkeypatch
 (nilai bawaan kode kini True sejak c25453b, jadi keadaan mati selalu dipatok eksplisit). Tiap kasus
 dibuktikan dengan kontrol positif (gerbang dinyalakan lewat monkeypatch dan permukaan ada), lalu keadaan mati. Token
 form diambil saat gerbang menyala karena form tidak dirender saat mati; token HMAC itu tetap sah setelahnya. Penolakan
-mati harus identik byte demi byte dengan rute tak dikenal atau 404 kepemilikan, dan tidak membuat `guru-tautan.db`.
+mati harus identik byte demi byte dengan rute tak dikenal, dan tidak membuat `guru-tautan.db`.
 Data sepenuhnya sintetis di tmp_path.
 """
 from __future__ import annotations
@@ -21,24 +21,19 @@ import admin_store
 import auth
 import database
 import guru_tautan_aturan as aturan
-import jadwal_store as js
 import kelas_store as store
 import orang_tua_tautan_http as tautan_http
 import pin_orang_tua_store as pin_store
 import sessions
 import tirai_orang_tua as tirai
-from cek_http_kit import AKUN_ADMIN, AKUN_A, ambil_token, minta_mentah, server  # noqa: F401
+from cek_http_kit import AKUN_ADMIN, AKUN_A, minta_mentah, server  # noqa: F401
 from guru_tautan_kit import (
-    ADMIN, JALUR_TAUTAN, JAM_KELOMPOK, KINI, KODE, LOKASI, baris_tabel, siapkan_db_tautan, siapkan_kelompok_dan_order,
+    JALUR_TAUTAN, KODE, baris_tabel, buat_kode_anak, keadaan_tautan, siapkan_db_tautan, siapkan_kelompok_dan_order,
 )
 from harian_kit import jam  # noqa: F401
 from http_test_kit import ServerUji
 from orang_tua_kode_kit import RUTE, RUTE_KODE, form_kode, login, req
 
-KELOMPOK_TIDAK_ADA = "klp_" + "0" * 32
-TANGGAL_KELOMPOK_LAIN = "2026-11-27"
-LOGIN_GURU_LAIN = "guru-lain-gerbang"
-SANDI_GURU_LAIN = "sandi-guru-lain-gerbang-123"
 RUTE_DETAIL_ADMIN = "/admin/kelas/verifikasi"
 RUTE_TAK_ADA_ADMIN = "/admin/tidak-ada"
 RUTE_ORTU_TAK_ADA = RUTE + "/tidak-ada"
@@ -48,7 +43,8 @@ SANDI_MURID = "sandi-raka-gerbang-123"
 PIN = "4821"
 FRAGMEN_KARTU = "Kode anak untuk guru"
 FRAGMEN_FORM_KODE_ORTU = f'action="{RUTE_KODE}"'
-FRAGMEN_JUDUL_BAGIAN_GURU = 'aria-label="Permintaan kode anak"'
+JUDUL_TAUTAN_GURU = "Tambah anak dengan kode"
+TOKEN_APA_PUN = "token-tak-dikenal-gerbang"
 POLA_FORM_TAUTAN_GURU = re.compile(r'action="/guru/kelas/klp_[0-9a-f]{32}/tautan"')
 POLA_FORM_TEMA = re.compile(r'<form class="admin-tema".*?</form>', re.S)
 POLA_FORM_ADMIN = re.compile(r'<form method="post" action="/admin/kelas/kode-anak"([^>]*)>(.*?)</form>', re.S)
@@ -76,17 +72,6 @@ def _tanpa_tema(hasil) -> tuple:
     return kode, ctype, clen, POLA_FORM_TEMA.sub("", isi)
 
 
-def _kelompok_guru_lain(server) -> str:
-    """Kelompok Mini milik guru lain. Guru A yang mengajukan ke sini harus dijawab 404 identik."""
-    auth.tambah_akun(LOGIN_GURU_LAIN, SANDI_GURU_LAIN, "guru")
-    guru_lain = auth.cari_akun(LOGIN_GURU_LAIN)["id_akun"]
-    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
-        kelompok = js.buat_kelompok(kon, ADMIN, nama="Mini Lain", lokasi=LOKASI, guru_id=guru_lain,
-                                    kuota=5, tanggal=TANGGAL_KELOMPOK_LAIN, jam=JAM_KELOMPOK, sekarang=KINI)
-        kon.commit()
-    return kelompok
-
-
 # --- guru -------------------------------------------------------------------------------------
 
 def _get_guru(server, kelompok_id: str) -> str:
@@ -95,17 +80,9 @@ def _get_guru(server, kelompok_id: str) -> str:
     return isi
 
 
-def _token_guru(server, kelompok_id: str, monkeypatch) -> str:
-    """Token form tautan diambil saat gerbang menyala, karena form tidak dirender ketika mati."""
-    _gerbang(monkeypatch, True)
-    token = ambil_token(server, AKUN_A, f"/guru/kelas/{kelompok_id}")
-    _gerbang(monkeypatch, False)
-    return token
-
-
-def _post_guru(server, kelompok_id: str, token: str):
-    return minta_mentah(server, JALUR_TAUTAN.format(klp=kelompok_id), AKUN_A,
-                        data={"kode": KODE, "token": token})
+def _post_guru(server, jalur: str, token: str):
+    """POST form kode+token sebagai guru A ke `jalur`."""
+    return minta_mentah(server, jalur, AKUN_A, data={"kode": KODE, "token": token})
 
 
 def test_gerbang_bawaan_menyala_di_kode_rilis_dan_dibaca_saat_panggilan(monkeypatch):
@@ -126,54 +103,28 @@ def test_kb_guru_tautan_baru_mati_bawaan_walau_kode_anak_hidup(monkeypatch):
     assert aturan.guru_tautan_baru_aktif() is True
 
 
-def test_kb_post_guru_404_identik_tanpa_efek_saat_hanya_tautan_baru_mati(server, jam, tmp_path, monkeypatch):
+def test_rute_tautan_guru_dihapus_404_identik_tanpa_efek(server, jam, tmp_path, monkeypatch):
+    """Rute `POST /guru/kelas/<id>/tautan` sudah dihapus: form apa pun dijawab 404 identik dengan rute tak dikenal untuk
+    akun dan kelompok yang sama, tanpa menyentuh DB tautan. Gerbang dinyalakan paling longgar supaya penolakan ini
+    bukan akibat gerbang mati.
+    """
     db = siapkan_db_tautan(tmp_path, monkeypatch)
     kondisi = siapkan_kelompok_dan_order(server)
-    token = _token_guru(server, kondisi.kelompok_id, monkeypatch)
-    monkeypatch.setattr(aturan, "KODE_ANAK_AKTIF", True)      # kode anak hidup, hanya jalur guru yang mati
-    acuan = _tanpa_tema(minta_mentah(server, f"/guru/kelas/{kondisi.kelompok_id}/tidak-ada", AKUN_A))
-    sebelum = db.read_bytes() if db.exists() else None
+    buat_kode_anak(kondisi)
+    _gerbang(monkeypatch, True)
+    sebelum = db.read_bytes()
+    keadaan_sebelum = keadaan_tautan(db)
+    acuan = _tanpa_tema(_post_guru(server, f"/guru/kelas/{kondisi.kelompok_id}/tidak-ada", TOKEN_APA_PUN))
 
-    hasil = _post_guru(server, kondisi.kelompok_id, token)
+    hasil = _post_guru(server, JALUR_TAUTAN.format(klp=kondisi.kelompok_id), TOKEN_APA_PUN)
 
     assert _tanpa_tema(hasil)[0] == 404
-    assert _tanpa_tema(hasil)[3] == acuan[3]
-    assert (db.read_bytes() if db.exists() else None) == sebelum
-    assert not POLA_FORM_TAUTAN_GURU.search(_get_guru(server, kondisi.kelompok_id))
-
-
-def test_guru_detail_tanpa_form_tautan_saat_gerbang_mati(server, jam, tmp_path, monkeypatch):
-    db = siapkan_db_tautan(tmp_path, monkeypatch)
-    kondisi = siapkan_kelompok_dan_order(server)
-    _gerbang(monkeypatch, True)
-    menyala = _get_guru(server, kondisi.kelompok_id)
-    _gerbang(monkeypatch, False)
-    mati = _get_guru(server, kondisi.kelompok_id)
-
-    assert FRAGMEN_JUDUL_BAGIAN_GURU in menyala and POLA_FORM_TAUTAN_GURU.search(menyala), "kontrol: permukaan ada"
-    assert FRAGMEN_JUDUL_BAGIAN_GURU not in mati
-    assert POLA_FORM_TAUTAN_GURU.search(mati) is None
-    assert not db.exists(), "gerbang mati tidak boleh membuat guru-tautan.db"
-
-
-def test_guru_post_saat_gerbang_mati_identik_404_tanpa_berkas(server, jam, tmp_path, monkeypatch):
-    db = siapkan_db_tautan(tmp_path, monkeypatch)
-    kondisi = siapkan_kelompok_dan_order(server)
-    kelompok_lain = _kelompok_guru_lain(server)
-    token = _token_guru(server, kondisi.kelompok_id, monkeypatch)
-
-    milik = _post_guru(server, kondisi.kelompok_id, token)
-    tak_ada = _post_guru(server, KELOMPOK_TIDAK_ADA, token)
-    milik_guru_lain = _post_guru(server, kelompok_lain, token)
-
-    assert milik[0] == 404
-    assert _respons(milik) == _respons(tak_ada) == _respons(milik_guru_lain)
-    assert not db.exists(), "gerbang mati tidak boleh membuat guru-tautan.db"
-
-    _gerbang(monkeypatch, True)
-    kontrol = _post_guru(server, kondisi.kelompok_id, token)
-    assert kontrol[0] == 400, "kontrol: dengan gerbang menyala, kode belum ada, jadi gagal generik bukan 404"
-    assert db.exists()
+    assert _tanpa_tema(hasil) == acuan
+    assert db.read_bytes() == sebelum
+    assert keadaan_tautan(db) == keadaan_sebelum
+    kelas = _get_guru(server, kondisi.kelompok_id)
+    assert not POLA_FORM_TAUTAN_GURU.search(kelas)
+    assert JUDUL_TAUTAN_GURU not in kelas
 
 
 # --- orang tua --------------------------------------------------------------------------------

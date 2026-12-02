@@ -33,7 +33,7 @@ from cek_http_kit import (  # noqa: F401
     AKUN_ADMIN, AKUN_A, AKUN_MURID, ambil_token, id_akun, minta_mentah, server, tambah_anak,
 )
 from guru_tautan_kit import (
-    JALUR_TAUTAN, KINI, KODE, LOGIN_ANAK, SANDI_ANAK, baris_tabel, hapus_keluarga_sintetis, keadaan_tautan,
+    KINI, KODE, LOGIN_ANAK, SANDI_ANAK, baris_tabel, hapus_keluarga_sintetis, keadaan_tautan,
     siapkan_db_tautan, siapkan_kelompok_dan_order, tambah_murid,
 )
 from harian_kit import jam  # noqa: F401
@@ -135,13 +135,6 @@ def _tanpa_tema(hasil) -> tuple:
 def _referensi_404(d, akun, data, headers=None):
     """Jawaban rute admin tak dikenal untuk identitas yang sama: acuan 404 identik."""
     return _respons(minta_mentah(d.server, RUTE_TAK_ADA, akun, data, headers))
-
-
-def _kode_guru(d, kode_tampil: str) -> tuple:
-    """Jawaban guru memasukkan `kode_tampil` ke kelompoknya; dipakai untuk membandingkan kegagalan."""
-    token = ambil_token(d.server, AKUN_A, f"/guru/kelas/{d.kondisi.kelompok_id}")
-    return _respons(minta_mentah(d.server, JALUR_TAUTAN.format(klp=d.kondisi.kelompok_id), AKUN_A,
-                                 data={"kode": kode_tampil, "token": token}))
 
 
 # --- positive control dan isi blok ------------------------------------------------------------
@@ -265,7 +258,7 @@ def test_ganti_dengan_kode_id_basi_ditolak_409_tanpa_efek(dunia):
     assert _keadaan(dunia) == sebelum
 
 
-def test_ganti_mematikan_kode_lama_dan_guru_hanya_menerima_kegagalan_identik(dunia, jam):
+def test_ganti_mematikan_kode_lama_dan_hanya_kode_baru_aktif(dunia, jam):
     kode_lama = POLA_KODE_TAMPIL.findall(_buat(dunia)[1])[0]
 
     kode_status, isi, tajuk = _kirim(dunia, _form_dari_detail(dunia, "ganti"))
@@ -273,9 +266,9 @@ def test_ganti_mematikan_kode_lama_dan_guru_hanya_menerima_kegagalan_identik(dun
 
     assert kode_status == 200 and tajuk.get("Cache-Control") == "no-store" and len(kode_baru) == 1
     assert kode_baru[0] != kode_lama
-    gagal_salah = _kode_guru(dunia, "ZZZZ-ZZZZ-ZZZZ-ZZZZ")
-    assert _kode_guru(dunia, kode_lama) == gagal_salah
-    assert _kode_guru(dunia, kode_baru[0]) != gagal_salah
+    # rute guru /tautan dihapus 2 Des 2026: cukup buktikan di lapisan domain kode lama mati dan kode baru aktif
+    assert dasar.cari_kode_aktif(aturan.hash_kode(kode_lama)) is None
+    assert dasar.cari_kode_aktif(aturan.hash_kode(kode_baru[0])) is not None
 
 
 # --- cabut, dan anak yang sudah dihapus -------------------------------------------------------

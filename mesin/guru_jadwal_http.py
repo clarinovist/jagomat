@@ -21,7 +21,6 @@ import guru_pengganti  # guru pengganti (izin, Fase 2): sesi yang digantikan pin
 import guru_jadwal_pages as halaman
 import guru_pertemuan_aturan as aturan
 import guru_pertemuan_dasar as catatan
-import guru_tautan_http as tautan  # bagian 'Tambah anak dengan kode' di detail kelas (pemilik saja)
 import guru_jadwal_tetap_aturan as tetap_aturan  # gerbang rilis tautan 'Jadwal tetap saya' di halaman jadwal
 import guru_tugas_aturan as tugas_aturan  # gerbang rilis tautan 'Tugas untuk anak' di halaman jadwal
 import jadwal_store as js
@@ -208,7 +207,6 @@ def _halaman_detail(penangan, principal, kelompok_id: str) -> None:
         "sesi": _sesi_tampilan(detail["sesi"], kini),
         "anggota": _tampilan_anggota(detail["anggota"], nama),
     }
-    bagian = tautan.bagian_detail(penangan, principal, kelompok_id, kini)
     tabel_html, menu_html, data_v2 = _panel_detail(
         penangan, principal, kelompok_id, detail, nama, tampilan["sesi"], kini)
     if data_v2:
@@ -224,7 +222,7 @@ def _halaman_detail(penangan, principal, kelompok_id: str) -> None:
         })
         penangan._kirim_privat(guru_v2_pages.kelompok_detail(data_v2, _ident(principal)))
         return
-    penangan._kirim_privat(halaman.halaman_detail(_ident(principal), tampilan, bagian, tabel_html=tabel_html,
+    penangan._kirim_privat(halaman.halaman_detail(_ident(principal), tampilan, tabel_html=tabel_html,
                                                   menu_html=menu_html))
 
 

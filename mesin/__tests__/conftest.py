@@ -109,12 +109,9 @@ def cache_sinyal_nav_bersih():
 # (test_guru_tautan_gerbang) SENGAJA tidak termasuk: ia mengatur gerbang sendiri lewat monkeypatch dan membuktikan
 # keadaan mati. Berkas lain tidak menyentuh permukaan ini.
 BERKAS_GERBANG_KODE_ANAK_NYALA = frozenset({
-    "test_guru_tautan_http",
-    "test_guru_tautan_http_oracle",
     "test_guru_jadwal_http",
     "test_orang_tua_tautan_http",
     "test_orang_tua_tautan_putusan",
-    "test_orang_tua_tautan_guru",
     "test_admin_kode_anak_http",
 })
 

@@ -33,8 +33,9 @@ import pin_orang_tua_store as pin_store
 import sessions
 import tirai_orang_tua as tirai
 from cek_http_kit import AKUN_A, AKUN_B, ambil_token, id_akun, minta_mentah, server, tambah_anak  # noqa: F401
-from guru_tautan_kit import (ADMIN, JALUR_TAUTAN, KINI, LOGIN_ANAK, NAMA_KELOMPOK, SANDI_ANAK, KondisiTautan,
-                             baris_tabel, siapkan_db_tautan, siapkan_kelompok_dan_order, tambah_murid)
+from guru_tautan_kit import (ADMIN, KINI, LOGIN_ANAK, NAMA_KELOMPOK, SANDI_ANAK, KondisiTautan,
+                             ajukan_langsung, baris_tabel, siapkan_db_tautan, siapkan_kelompok_dan_order,
+                             tambah_murid)
 from harian_kit import jam  # noqa: F401  (fixture jam: jam sintetis tetap)
 from orang_tua_kode_kit import KODE_TAMPIL, RUTE, RUTE_KODE, form_kode, login, req
 
@@ -123,10 +124,8 @@ def _buat_kode(server, cookie: str, siswa_id: int) -> str:
     return KODE_TAMPIL.findall(isi)[0]
 
 
-def _ajukan_guru(server, kelompok_id: str, kode_tampil: str):
-    tok = ambil_token(server, AKUN_A, f"/guru/kelas/{kelompok_id}")
-    return minta_mentah(server, JALUR_TAUTAN.format(klp=kelompok_id), AKUN_A,
-                        data={"kode": kode_tampil, "token": tok})
+def _ajukan_guru(d: "Dunia", kode_tampil: str):
+    return ajukan_langsung(d.kondisi.guru_id, d.kondisi.kelompok_id, kode_tampil)
 
 
 def _menunggu(d: Dunia) -> list:
@@ -140,8 +139,7 @@ def _siapkan_permintaan(d: Dunia) -> Tuple[str, int, str]:
     cookie = login(d.server, LOGIN_ANAK, SANDI_ANAK)
     _buka_tirai(d.server, cookie)
     kode_tampil = _buat_kode(d.server, cookie, d.kondisi.siswa_id)
-    diajukan = _ajukan_guru(d.server, d.kondisi.kelompok_id, kode_tampil)
-    assert diajukan[0] == 200 and LOGIN_ANAK in diajukan[1]
+    assert _ajukan_guru(d, kode_tampil)
     return cookie, _menunggu(d)[0]["id"], kode_tampil
 
 
@@ -400,8 +398,8 @@ def test_tolak_tanpa_penempatan_dan_guru_sama_tertahan_jeda_tetapi_guru_lain_bis
     assert jawaban[0] == 200 and JUDUL_DITOLAK in jawaban[1]
     assert _penempatan(d.kondisi.siswa_id) == []
     assert _ledger(d) == [(permintaan_id, "tolak", d.kondisi.murid_id)]
-    ulang_guru_sama = _ajukan_guru(d.server, d.kondisi.kelompok_id, kode_tampil)
-    assert ulang_guru_sama[0] == 400 and LOGIN_ANAK not in ulang_guru_sama[1]
+    with pytest.raises(dasar.PermintaanDitolakAturan):
+        _ajukan_guru(d, kode_tampil)  # jeda tolak untuk guru yang sama
     guru_lain = dasar.ajukan(guru_id=id_akun(AKUN_B), kelompok_id=d.kondisi.kelompok_id, kode_id=kode_id,
                              pada=KINI)
     assert isinstance(guru_lain, int) and guru_lain > 0
