@@ -42,7 +42,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     riwayat = hd.riwayat_bayar_guru(principal.id_akun)
     if panel_http.v2_aktif():
         import guru_v2_pages
-        gerbang = panel_http._gerbang()
+        gerbang = panel_http._gerbang(principal)
         gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
         cat, periksa = panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_pages.honor(

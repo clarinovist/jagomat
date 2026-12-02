@@ -106,7 +106,7 @@ def _int_aman(teks: str, bawaan: int) -> int:
 
 def _menu_v2(principal) -> list:
     import guru_panel_http
-    gerbang = guru_panel_http._gerbang()
+    gerbang = guru_panel_http._gerbang(principal)
     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
     cat, periksa = guru_panel_http._lencana(principal, gerbang)
     return guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True)
@@ -187,7 +187,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                     import guru_v2_pages
                     q = _query(penangan)
                     daftar = baca.daftar_tabel_v2(kon, principal.id_akun, kini)
-                    gerbang = guru_panel_http._gerbang()
+                    gerbang = guru_panel_http._gerbang(principal)
                     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
                     cat, periksa = guru_panel_http._lencana(principal, gerbang)
                     isi = guru_v2_pages.murid_daftar({
@@ -226,7 +226,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                     if data_v2.get("serah_terima") and not data_v2["serah_terima"].get("dibaca_pada"):
                         import guru_notifikasi_http as nh
                         tok_serah = nh.buat_token_serah(principal, penangan, int(data_v2["serah_terima"]["id"]))
-                    gerbang = guru_panel_http._gerbang()
+                    gerbang = guru_panel_http._gerbang(principal)
                     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
                     cat, periksa = guru_panel_http._lencana(principal, gerbang)
                     import guru_harian_kunci_http as hk

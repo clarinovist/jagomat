@@ -36,12 +36,14 @@ def _kini() -> str:
     return dasar.ke_baku(alur.waktu_sekarang())
 
 
-def _gerbang() -> dict:
+def _gerbang(principal=None) -> dict:
+    """Gerbang menu. `principal` (guru sesi) diperlukan untuk item Lomba (KP-26); tanpa itu item Lomba tidak tampil."""
     import guru_jadwal_tetap_aturan as tetap
+    import guru_lomba_baca
     import guru_murid_http
     import guru_tugas_aturan as tugas
     return {"tugas": tugas.guru_tugas_aktif(), "murid": guru_murid_http.aktif(),
-            "tetap": tetap.guru_jadwal_tetap_aktif()}
+            "tetap": tetap.guru_jadwal_tetap_aktif(), "lomba": guru_lomba_baca.tampil_menu(principal)}
 
 
 def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = False) -> List[dict]:
@@ -54,6 +56,8 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = F
         item.append({"href": "/guru/kelas", "label": "Mini Class"})
         if gerbang["tugas"]:
             item.append({"href": "/guru/tugas-penilaian", "label": "Tugas & Penilaian", "lencana": periksa})
+        if gerbang.get("lomba"):
+            item.append({"href": "/guru/lomba", "label": "Lomba"})
         if gerbang["tetap"]:
             item.append({"href": "/guru/jadwal-tetap", "label": "Ketersediaan"})
         import guru_honor_dasar
@@ -90,7 +94,7 @@ def menu_halaman(aktif_href: str, principal=None) -> str:
     Dengan `principal` (guru dari sesi), menu memuat lencana hitungan seperti beranda."""
     if not aktif():
         return ""
-    gerbang = _gerbang()
+    gerbang = _gerbang(principal)
     v2 = v2_aktif()
     if principal is not None:
         gerbang["lembaga"] = _pemilik_lembaga(principal)
@@ -246,7 +250,7 @@ def _tawaran_pengganti_view(principal, penangan) -> List[dict]:
 def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
     kini = _kini()
     guru_id = principal.id_akun
-    gerbang = _gerbang()
+    gerbang = _gerbang(principal)
     v2 = v2_aktif()
     sesi = baca.jadwal_hari_ini(guru_id, kini)
     belum = baca.catatan_belum_diisi(guru_id, kini)
@@ -437,7 +441,7 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
         hari_param = (params.get("hari") or [""])[0]
         hari_pilih = int(hari_param) if hari_param.isdigit() and int(hari_param) in range(7) else 0
         dasar = dict(minggu=minggu_str) if tampil == "minggu" else dict(bulan=bulan_str)
-        gerbang_kal = _gerbang()
+        gerbang_kal = _gerbang(principal)
         gerbang_kal["lembaga"] = _pemilik_lembaga(principal)
         cat_kal, periksa_kal = _lencana(principal, gerbang_kal)
         data.update({

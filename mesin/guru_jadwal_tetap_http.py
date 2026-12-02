@@ -178,7 +178,7 @@ def _kirim_halaman(penangan, principal, tersimpan: bool, senin: date, hari_ini: 
     import guru_panel_http
     if guru_panel_http.v2_aktif():
         import guru_v2_pages
-        gerbang = guru_panel_http._gerbang()
+        gerbang = guru_panel_http._gerbang(principal)
         gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_pages.ketersediaan(

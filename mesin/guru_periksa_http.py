@@ -184,7 +184,7 @@ def _kirim_detail(penangan, principal, sesi_id: int, detail: dict) -> None:
     if guru_panel_http.v2_aktif():
         import guru_v2_periksa
         tampilan["soal_lengkap"] = baca.soal_tinjauan(sesi_id)
-        gerbang = guru_panel_http._gerbang()
+        gerbang = guru_panel_http._gerbang(principal)
         gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_periksa.periksa(

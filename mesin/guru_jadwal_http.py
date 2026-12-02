@@ -174,7 +174,7 @@ def _halaman_kelas(penangan, principal) -> None:
     if guru_panel_http.v2_aktif():
         import guru_v2_pages
         kelas = _baca_admin(lambda kon: _perkaya_kelas_v2(kon, baca.daftar_kelas(kon, principal.id_akun, kini), kini), [])
-        gerbang = guru_panel_http._gerbang()
+        gerbang = guru_panel_http._gerbang(principal)
         gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_pages.mini_kelas({
@@ -214,7 +214,7 @@ def _halaman_detail(penangan, principal, kelompok_id: str) -> None:
     if data_v2:
         import guru_panel_http
         import guru_v2_pages
-        gerbang = guru_panel_http._gerbang()
+        gerbang = guru_panel_http._gerbang(principal)
         gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         data_v2.update({
