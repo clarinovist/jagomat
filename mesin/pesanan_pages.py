@@ -286,18 +286,6 @@ def halaman_pembayaran_murid(ident, isi_bayar: str, nama_produk: str = "") -> by
         topbar_kustom=topbar)
 
 
-def halaman_belum_memesan(ident, token: str) -> bytes:
-    """Murid tanpa pesanan: kartu harga + tombol pesan (GET tanpa efek; pesanan dibuat lewat POST)."""
-    import pesanan_murid_pages
-    rute = _rute(ident)
-    isi = (
-        _kepala_ident(ident)
-        + pesanan_murid_pages.kartu_pesan(rute.pesan, token, COPY_HARGA, _nominal_murid(ident))
-        + _catatan_refund(ident)
-    )
-    return _bungkus_ident(ident, isi)
-
-
 def tautan_hasil(rute: Rute = RUTE_GURU):
     return (rute.hasil, rute.label_hasil)
 

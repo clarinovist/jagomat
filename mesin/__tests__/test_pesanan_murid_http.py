@@ -130,23 +130,11 @@ def test_guru_bernama_sama_dengan_siswa_tetap_tidak_dilayani_di_rute_murid(dua):
 
 # --- alur pesan -------------------------------------------------------------------------------
 
-def test_titik_masuk_tanpa_pesanan_menampilkan_kartu_pesan_dengan_rute_murid(dua):
-    kode, isi, tajuk = minta_mentah(dua, M, dua.a.akun)
-    assert kode == 200
-    assert 'action="/murid/pesanan/pesan"' in isi
-    assert "Pesan Peta Kemampuan" in teks_tampak(isi)
-    assert 'action="/paket-coba' not in isi and 'href="/guru"' not in isi
-    assert "murid-topbar-st" in isi and "akun-editorial-st" in isi
-    assert "no-store" in tajuk.get("Cache-Control", "")
+def test_titik_masuk_tanpa_pesanan_dialihkan_ke_kartu_peta_halaman_orang_tua(dua):
+    """Tombol pesan ada di kartu Peta halaman orang tua (form POST); GET tidak membuat apa pun."""
+    kode, _isi, tajuk = minta_mentah(dua, M, dua.a.akun)
+    assert (kode, tajuk.get("Location")) == (303, "/murid/orang-tua#ortu-pesanan")
     tanpa_efek()
-
-
-def test_kartu_pesan_murid_memakai_catatan_refund_ringkas(dua):
-    isi = semua_halaman(dua, dua.a)
-    tampak = teks_tampak(isi)
-    assert pesanan_pages.COPY_REFUND_RINGKAS in tampak
-    assert pesanan_pages.COPY_REFUND not in tampak and "Tidak ada uang kembali otomatis" not in tampak
-    assert tampak.lower().count("tidak dapat dikembalikan") == 1
 
 
 def test_pesan_membuat_order_untuk_akun_dan_anak_sesi_nominal_konstanta(dua):
@@ -200,9 +188,9 @@ def test_kueri_tidak_menentukan_anak_atau_akun(dua):
     assert pesan_murid(dua, dua.a)[0] == 303
     tagihan_murid(dua, dua.a)
     jalur = M + "?siswa_id=%d&akun=%s&pengguna=murid-a" % (dua.a.siswa_id, dua.a.id_akun)
-    kode, isi, _ = minta_mentah(dua, jalur, dua.b.akun)       # B memakai kueri yang menunjuk A
-    assert kode == 200
-    assert 'action="/murid/pesanan/pesan"' in isi          # B tetap melihat keadaan B (belum memesan)
+    kode, isi, tajuk = minta_mentah(dua, jalur, dua.b.akun)   # B memakai kueri yang menunjuk A
+    # B tetap melihat keadaan B (belum memesan): dialihkan ke kartu Peta, bukan Pembayaran milik A
+    assert (kode, tajuk.get("Location")) == (303, "/murid/orang-tua#ortu-pesanan")
     assert 'action="/murid/pesanan/bukti"' not in isi
     assert NOMOR_LABEL not in isi
     # POST dengan kueri yang menunjuk akun A tetap membuat order atas nama B sendiri
@@ -307,7 +295,7 @@ def test_dua_murid_memesan_masing_masing_untuk_anak_sendiri(dua):
 # --- isi halaman ------------------------------------------------------------------------------
 
 def test_wa_dan_kata_terlarang_tidak_tampil_di_halaman_murid_mana_pun(dua):
-    halaman = [semua_halaman(dua, dua.a)]
+    halaman = [minta_mentah(dua, "/murid/orang-tua", dua.a.akun)[1]]  # tombol pesan kini di kartu Peta orang tua
     pesan_murid(dua, dua.a)
     halaman.append(semua_halaman(dua, dua.a))
     tagihan_murid(dua, dua.a)

@@ -88,7 +88,7 @@ KASUS = (
       T + "test_tagihan_dan_unggah_bukti_tercatat_atas_akun_murid")),
     ("R12-rute-murid-bocor-ke-alamat-guru",
      ((HALAMAN, "    return RUTE_MURID if peran == PERAN_MURID else RUTE_GURU", "    return RUTE_GURU"),),
-     (T + "test_titik_masuk_tanpa_pesanan_menampilkan_kartu_pesan_dengan_rute_murid",
+     ("mesin/__tests__/test_orang_tua_pesan_langsung.py::test_satu_klik_dari_halaman_orang_tua_membuat_pesanan_lalu_tampil_pembayaran",
       T + "test_tagihan_dan_unggah_bukti_tercatat_atas_akun_murid")),
     ("R13-404-order-orang-lain-berbeda-dari-jalur-tak-dikenal",
      ((HTTP, '        penangan._kirim(halaman_pesan_murid("404", "<h1>Halaman tidak ada</h1>"), 404)\n        return',

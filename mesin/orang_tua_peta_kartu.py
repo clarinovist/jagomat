@@ -51,16 +51,26 @@ def kalimat_hasil(hasil: Mapping, nama_perlu: Optional[str]) -> str:
 
 
 def kartu_sebelum_bayar(*, nama_anak: str, kalimat: str, harga: str, href: str, teks_tombol: str, judul: str,
-                        harga_sub: str, tidak_kembali: str, lencana_html: str = "", status_html: str = "") -> str:
+                        harga_sub: str, tidak_kembali: str, lencana_html: str = "", status_html: str = "",
+                        token: Optional[str] = None, aksi_pesan: str = "") -> str:
+    """Kartu gelap sebelum bayar. `token` None: tombol tautan GET ke `href` (status/Pembayaran). `token` ada (belum ada
+    pesanan, akun anak): tombol jadi form POST ke `aksi_pesan` dengan satu field `token`, teks dan gaya sama."""
     poin = list(COPY_MANFAAT) + [COPY_MANFAAT_POTONGAN % harga]
     daftar = "".join("<li>%s</li>" % _e(p) for p in poin)
     return ('<section class="ceria-ortu ortu-pesanan-st" id="ortu-pesanan">%s%s<p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s<p class="ortu-harga-st"><b>%s</b> sekali bayar</p><p>%s</p>'
-            '<ul class="ceria-centang">%s</ul>%s<a class="ceria-tombol" href="%s">%s</a>'
+            '<ul class="ceria-centang">%s</ul>%s%s'
             '<p class="ortu-tidak-kembali-st">%s</p></section>'
             % (lencana_html, status_html, _e(COPY_LANGKAH_UNTUK % (nama_anak or "anak")), _e(judul),
                ('<p>%s</p>' % _e(kalimat)) if kalimat else "", _e(harga), _e(harga_sub), daftar, _jalur(1),
-               _e(href), _e(teks_tombol), _e(tidak_kembali)))
+               _tombol(href, teks_tombol, token, aksi_pesan), _e(tidak_kembali)))
+
+
+def _tombol(href: str, teks: str, token: Optional[str], aksi_pesan: str) -> str:
+    if token is None:
+        return '<a class="ceria-tombol" href="%s">%s</a>' % (_e(href), _e(teks))
+    return ('<form method="post" action="%s" class="ortu-pesan-form-st"><input type="hidden" name="token" value="%s">'
+            '<button type="submit" class="ceria-tombol">%s</button></form>' % (_e(aksi_pesan), _e(token), _e(teks)))
 
 
 def kartu_kelas_kecil(href: str, harga_peta: str) -> str:

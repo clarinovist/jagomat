@@ -268,8 +268,9 @@ def test_guru_lama_rute_pilih_identik_rute_tak_dikenal_tanpa_kartu(bayar_purna, 
 def test_murid_lain_tanpa_order_tidak_melihat_kartu_atau_identitas_order_milik_lain(lunas_murid):
     siap = lunas_murid
     b = buat_murid(siap.server, "murid-b", NAMA_ANAK_B)            # belum punya order
-    kode, isi, _ = minta_mentah(siap.server, M, b.akun)
-    assert kode == 200 and "kartu-voucher" not in isi and "Potongan dan laporan" not in isi
+    kode, isi, tajuk = minta_mentah(siap.server, M, b.akun)
+    assert (kode, tajuk.get("Location")) == (303, "/murid/orang-tua#ortu-pesanan")  # tanpa order: ke kartu Peta
+    assert "kartu-voucher" not in isi and "Potongan dan laporan" not in isi
     assert siap.order_id not in isi and keadaan(siap).kode not in isi and NAMA_ANAK_A not in isi
 
 

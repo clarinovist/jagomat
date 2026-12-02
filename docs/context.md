@@ -317,7 +317,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   pembeli + alamat; mesin SAMA lewat `pesanan_http.layani_get/layani_post` dan `pesanan_transfer_http.layani_post` (alamat murid
   dipetakan ke alamat kanonik guru via `pesanan_permukaan.MURID_KE_KANONIK`). `pesanan_permukaan.py` = peta rute beku per peran
   (`rute_untuk(principal)`; renderer `pesanan_pages`/`pesanan_transfer_pages` memakainya, default guru byte-identik),
-  `pesanan_murid_pages.py` = shell murid + kartu "Pesan"; `pesanan_alur._anak_pembeli` memilih anak dari peran principal (murid:
+  `pesanan_murid_pages.py` = shell murid (kartu "Pesan" dihapus 2 Des 2026: token pesan dibuat `pesanan_http.token_pesan_murid`, diteruskan `orang_tua_http._tampilkan` ke form di `orang_tua_peta_kartu`); `pesanan_alur._anak_pembeli` memilih anak dari peran principal (murid:
   `students.siswa_dari_akun`). Hook akun guru (kebijakan, analitik KPI, sinkron langganan) tidak dipanggil untuk murid.
 - Funnel Cek Kemampuan Fase 1 (hanya permukaan publik): `funnel_http.py` (GET `/cek-kemampuan`, `/paket-coba`,
   sebelum `_lolos_sandi`, tanpa POST; `tangani_beranda` dipanggil `public_http.py` untuk `/` anonim, False saat

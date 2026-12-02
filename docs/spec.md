@@ -347,7 +347,9 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
 - **Pesanan Peta Kemampuan dari akun anak (F2c, 23 Nov 2026)**: di balik sakelar `DAFTAR_AKUN_ANAK` (mati = jawaban
   sama dengan jalur `/murid` tak dikenal), orang tua yang memakai akun anak memesan dan membayar Rp49.000 untuk anak itu
   sendiri lewat mesin pesanan/transfer yang sama dengan guru. Titik masuk GET `/murid/pesanan` (belum ada pesanan =
-  kartu "Pesan Peta Kemampuan"; sudah ada = status, tagihan transfer, unggah bukti maks 5 MB, QRIS bila jalur itu aktif);
+  303 tanpa efek ke kartu Peta halaman orang tua, yang tombolnya "Buka Peta Kemampuan · Rp49.000" adalah form POST
+  langsung ke `/murid/pesanan/pesan` lalu Pembayaran (2 Des 2026, sesuai mockup; tautan baca-saja `/ortu/<token>` tetap
+  tautan, tidak bisa memesan); sudah ada = status, tagihan transfer, unggah bukti maks 5 MB, QRIS bila jalur itu aktif);
   aksi POST di bawah `/murid/pesanan/{pesan,tagihan,bukti,tagihan/ulang,periksa,ulang,buat}`, `/murid/pesanan/qr` untuk
   gambar QRIS. Pembeli = akun murid dari sesi, anak = siswa tertaut akun itu (bukan dari URL/form), kontak = WA yang ditulis
   saat daftar; nomor WA tidak pernah tampil. Prasyarat (cek anak selesai, kontak ada) dan pesan penolakan sama dengan guru

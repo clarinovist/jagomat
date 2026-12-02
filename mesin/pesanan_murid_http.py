@@ -2,7 +2,8 @@
 
 Mesin pesanan/transfer/ledger SAMA dengan sisi guru (`pesanan_http.layani_*`,
 `pesanan_transfer_http.layani_post`); modul ini hanya penentu pembeli + alamat. Titik masuk GET:
-`/murid/pesanan` (status/tagihan; bila belum ada pesanan menampilkan kartu "Pesan"). Rute lain:
+`/murid/pesanan` (status/tagihan; bila belum ada pesanan 303 ke kartu Peta halaman orang tua, yang tombolnya form POST
+`pesan`). Rute lain:
 `/murid/pesanan/{qr,pesan,periksa,ulang,buat,tagihan,bukti,tagihan/ulang}`.
 
 Aturan yang ditegakkan di sini, bukan di halaman:

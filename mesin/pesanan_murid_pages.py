@@ -16,8 +16,6 @@ from murid_shell import PANAH_KEMBALI, aksi_topbar, bungkus_murid, kepala_murid,
 from style_stitch import gaya_stitch
 
 KELAS_UTAMA = "pendamping-editorial-st akun-editorial-st akun-sempit-st funnel-halaman-st"
-COPY_JUDUL_PESAN = "Pesan Peta Kemampuan"
-COPY_TOMBOL_PESAN = "Pesan Peta Kemampuan"
 # Tautan kembali topbar murid untuk Paket, Latihan Harian, dan Peta (dimasuki dari Halaman Ayah/Bunda).
 # TUJUAN sama dengan `orang_tua_style.RUTE`, LABEL sama dengan `orang_tua_pages.COPY_JUDUL` (dijaga tes).
 TUJUAN_ORANG_TUA = "/murid/orang-tua"
@@ -86,16 +84,3 @@ def harga_tebal(kalimat: str, nominal: str) -> str:
     if not sorot or sorot not in teks:
         return teks
     return teks.replace(sorot, f'<strong class="pesanan-nominal">{sorot}</strong>', 1)
-
-
-def kartu_pesan(rute_pesan: str, token: str, harga: str, nominal: str = "") -> str:
-    """Kartu pertama kali memesan: harga dari domain (nominal ditebalkan bila diberikan) + satu tombol POST bertoken."""
-    return (
-        '<div class="kartu-st">'
-        f"<h2>{_e(COPY_JUDUL_PESAN)}</h2><p>{harga_tebal(harga, nominal)}</p>"
-        f'<form method="post" action="{_a(rute_pesan)}">'
-        f'<input type="hidden" name="token" value="{_a(token)}">'
-        '<p class="akun-aksi-sandi">'
-        f'<button type="submit" class="tombol-utama-akun">{_e(COPY_TOMBOL_PESAN)}</button></p>'
-        "</form></div>"
-    )

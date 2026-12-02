@@ -37,7 +37,6 @@ PRODUSEN_MURID = {
     "latihan_info": lambda: harian.halaman_info("Judul", "Teks"),
     "latihan_langganan": lambda: harian.halaman_langganan(
         ringkas.Ringkasan("gratis", None, 0, None), None, _Rekening(), _token),
-    "peta_belum_memesan": lambda: peta.halaman_belum_memesan(MURID, "tok"),
     "peta_tertutup": lambda: peta.halaman_tertutup(MURID),
     "peta_info": lambda: peta.halaman_info(MURID, "Judul", "Teks"),
     "peta_status": lambda: peta.halaman_status(MURID, TAMPILAN_BAYAR, "tok"),

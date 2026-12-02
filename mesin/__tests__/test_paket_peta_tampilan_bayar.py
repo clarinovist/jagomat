@@ -120,11 +120,6 @@ def test_harga_paket_di_halaman_bayar_murid_ditebalkan_teks_tetap():
     assert _e(COPY_HARGA) in html.replace(SOROT_PAKET, NOMINAL_PAKET)
 
 
-def test_kartu_pesan_murid_menebalkan_nominal_paket():
-    html = peta.halaman_belum_memesan(MURID, "tok").decode()
-    assert f"{SOROT_PAKET}, sekali bayar" in html
-
-
 def test_harga_paket_halaman_guru_tanpa_penekanan():
     html = peta.halaman_status(GURU, TAMPILAN_BAYAR, "tok").decode()
     assert "pesanan-nominal" not in html

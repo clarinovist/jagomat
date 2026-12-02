@@ -37,6 +37,7 @@ import json
 import sqlite3
 import threading
 import time
+from typing import Optional
 
 import admin_security
 import admin_store
@@ -61,9 +62,12 @@ import pesanan_transfer_tampil
 import pesanan_voucher_baca
 from cek_http import _tidak_ada
 from kontak_http import _alihkan, _baca_form, _principal_guru
+from orang_tua_style import RUTE as RUTE_ORANG_TUA
 from support_pages import halaman_pesan
 
 RUTE_PESAN = cek_pages.RUTE_PESAN
+# Murid tanpa pesanan: tombol pesan ada di kartu Peta halaman orang tua (form POST langsung, mockup Ruang Kerja).
+TUJUAN_KARTU_PETA_MURID = RUTE_ORANG_TUA + "#ortu-pesanan"
 RUTE_STATUS = halaman.RUTE_STATUS
 RUTE_QR = halaman.RUTE_QR
 RUTE_PERIKSA = halaman.RUTE_PERIKSA
@@ -125,6 +129,20 @@ def rekening_transfer(penangan):
     except Exception:
         return None
     return gerbang_transfer.rekening_bila_terbuka(runtime)
+
+
+def token_pesan_murid(penangan, principal) -> Optional[str]:
+    """Token form `pesan` untuk tombol kartu Peta di halaman orang tua akun anak; None = tombol tetap tautan GET.
+
+    Hanya baca (GET tanpa efek). None bila principal bukan murid, kedua gerbang pembayaran tertutup, atau prasyarat
+    pesan belum terpenuhi (`alur.kendala_pesan`: cek belum selesai, tanpa kontak). Kuota habis baru diketahui saat
+    POST (halaman galat domain yang sama). Galat baca (`_GALAT_ALUR`) diteruskan ke pemanggil.
+    """
+    if principal is None or principal.peran != permukaan.PERAN_MURID or not pesan_terbuka(penangan):
+        return None
+    if alur.kendala_pesan(principal) is not None:
+        return None
+    return buat_token(principal, penangan._ambil_token(), AKSI_PESAN)
 
 
 def pesan_terbuka(penangan) -> bool:
@@ -332,7 +350,8 @@ def _aksi_midtrans(tampil, runtime):
 
 
 def _belum_ada_pesanan(penangan, principal, anak) -> None:
-    """Guru: kembali ke hasil cek (tombol pesan ada di sana). Murid: kartu "Pesan" atau pesan prasyarat."""
+    """Guru: kembali ke hasil cek (tombol pesan ada di sana). Murid: pesan prasyarat, atau 303 ke kartu Peta di
+    halaman orang tua (tombol pesan POST ada di sana). GET tidak pernah membuat pesanan."""
     if principal.peran != permukaan.PERAN_MURID:
         _alihkan(penangan, cek_pages.RUTE_HASIL)
         return
@@ -342,8 +361,7 @@ def _belum_ada_pesanan(penangan, principal, anak) -> None:
     elif kendala is not None:
         _galat_domain(penangan, principal, kendala, post=False)
     else:
-        token = buat_token(principal, penangan._ambil_token(), AKSI_PESAN)
-        penangan._kirim_privat(halaman.halaman_belum_memesan(_ident(principal), token))
+        _alihkan(penangan, TUJUAN_KARTU_PETA_MURID)
 
 
 def _data_voucher(principal, status):

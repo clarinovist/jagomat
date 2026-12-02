@@ -95,6 +95,9 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-harga-st b {{ font: 800 {T.UKURAN_JUDUL_STITCH}/1.1 {T.FONT_HEADLINE}; color: {T.TEKS_PUTIH}; }}
 .ortu-tidak-kembali-st {{ margin: 0; font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5;
   color: {T.TEKS_DI_NAVY_REDUP}; }}
+/* Tombol pesan Peta sebagai form POST: tampak sama dengan tautan .ceria-tombol (lebar penuh, huruf sama). */
+.ortu-pesan-form-st {{ display: flex; flex-direction: column; margin: 0; }}
+.ortu-pesan-form-st .ceria-tombol {{ width: 100%; border: 0; font-size: inherit; line-height: inherit; cursor: pointer; }}
 .ortu-kelas-st {{ display: grid; gap: {T.SP_2}; }}
 .ortu-kelas-st > p {{ margin: 0; font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
 .ortu-opsi-kelas-st {{ display: grid; gap: {T.SP_1}; padding: {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU};

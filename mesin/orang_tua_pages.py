@@ -1,7 +1,7 @@
 """Render halaman orang tua di akun murid: form PIN tirai dan isi baca-saja.
 
-Murni render (tanpa DB, tanpa token). Pakai ulang blok hasil cek (`cek_pages`), renderer laporan Guru
-(`parent_report_page.isi_laporan`), dan teks status pesanan (`pesanan_pages.COPY_STATUS`). Tanpa JS baru:
+Murni render (tanpa DB). Satu-satunya token (form pesan Peta) dibuat lapisan HTTP dan hanya diteruskan.
+Pakai ulang blok hasil cek (`cek_pages`), renderer laporan Guru (`parent_report_page.isi_laporan`), dan teks status pesanan (`pesanan_pages.COPY_STATUS`). Tanpa JS baru:
 satu-satunya skrip adalah `SKRIP_MATA_SANDI` yang sudah disetujui (toggle mata untuk PIN).
 
 DILARANG di halaman ini: kunci jawaban, malrule, kode diagnosis, pembahasan soal, dan kontak orang tua
@@ -303,11 +303,12 @@ def _blok_laporan_lama(laporan, status_pesanan, bermaskot: bool = True) -> str:
     return _blok_laporan(laporan, bermaskot)
 
 
-def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None) -> str:
+def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: Optional[str] = None) -> str:
     """Sebelum bayar (Usulan A): kartu gelap, harga sekali bayar, dan SATU tombol ke pesanan (tanpa tautan lain).
 
     `status` None untuk pembeli tanpa pesanan; untuk pesanan belum bayar, kedaluwarsa, atau ditolak, lencana
-    statusnya ikut tampil, dan kalimat status ikut tampil untuk kedaluwarsa dan ditolak.
+    statusnya ikut tampil, dan kalimat status ikut tampil untuk kedaluwarsa dan ditolak. `token_pesan` (hanya tanpa
+    pesanan, dari sesi akun anak): tombol jadi form POST langsung ke pesan, lalu Pembayaran; None = tautan GET.
     """
     lencana = C.lencana(pesanan_pages.COPY_STATUS[status][0], "kuning") if status else ""
     kalimat = f'<p>{_e(pesanan_pages.COPY_STATUS[status][1])}</p>' if status in STATUS_PESANAN_KALIMAT_KARTU else ""
@@ -318,7 +319,8 @@ def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None) -> str:
     return kartu_peta.kartu_sebelum_bayar(
         nama_anak=nama_anak, kalimat=teks_hasil, harga=harga, href=_href_pesanan(),
         teks_tombol=COPY_PESANAN_BAYAR % harga, judul=COPY_PESANAN_JUDUL, harga_sub=COPY_PESANAN_HARGA_SUB,
-        tidak_kembali=COPY_PESANAN_TIDAK_KEMBALI, lencana_html=lencana, status_html=kalimat)
+        tidak_kembali=COPY_PESANAN_TIDAK_KEMBALI, lencana_html=lencana, status_html=kalimat,
+        token=token_pesan, aksi_pesan=_href_pesan())
 
 
 def _kartu_status_tanpa_bayar(status: str) -> str:
@@ -330,7 +332,8 @@ def _kartu_status_tanpa_bayar(status: str) -> str:
 
 def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = False, *,
                   tautan_paket: bool = False, harga_kelas=None, nominal_bayar=None, nama_anak: str = "",
-                  hasil=None, peta=None, paket_aktif=None, href_peta: str = RUTE_PETA) -> str:
+                  hasil=None, peta=None, paket_aktif=None, href_peta: str = RUTE_PETA,
+                  token_pesan: Optional[str] = None) -> str:
     """Kartu Peta Kemampuan di halaman orang tua (F1): sebelum bayar (gelap), setelah lunas (A2), atau status.
 
     `laporan_terbit`: True bila laporan Peta anak sudah terbit (`data.peta` ada); tautan "Buka laporan lengkap" ikut.
@@ -348,13 +351,18 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
     if status in STATUS_PESANAN_BUTUH_BAYAR:
         return _kartu_sebelum_bayar(status, nama_anak, hasil)
     if cek_selesai:
-        return _kartu_sebelum_bayar(None, nama_anak, hasil)
+        return _kartu_sebelum_bayar(None, nama_anak, hasil, token_pesan)
     return ""
 
 
 def _href_pesanan() -> str:
     import pesanan_permukaan
     return pesanan_permukaan.RUTE_MURID.status
+
+
+def _href_pesan() -> str:
+    import pesanan_permukaan
+    return pesanan_permukaan.RUTE_MURID.pesan
 
 
 def _tautan_bayar(teks: str) -> str:
@@ -564,7 +572,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                 masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
                 riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False, baca_saja: bool = False,
-                dibuka_dari_akun: bool = False) -> bytes:
+                dibuka_dari_akun: bool = False, token_pesan: Optional[str] = None) -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, kartu tagihan paket belajar
@@ -602,7 +610,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,
                         data.peta is not None, tautan_paket=tautan_paket, harga_kelas=harga_kelas,
                         nominal_bayar=data.nominal_bayar, nama_anak=data.nama_anak, hasil=data.hasil_cek,
-                        peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta)
+                        peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta, token_pesan=token_pesan)
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)

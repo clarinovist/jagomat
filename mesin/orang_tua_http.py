@@ -118,8 +118,19 @@ def _tampilkan(penangan, kon, ctx: _Konteks, *, kabar: str = "", galat: str = ""
         _kirim(penangan, halaman.halaman_pin(), kode)
         return
     # Kartu "Kode anak untuk guru" tidak lagi tampil (keputusan Pemilik 1 Des 2026, maintenance #2); kode dibuat admin.
-    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat)
+    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat,
+                      token_pesan=_token_pesan(penangan, ctx))
     _kirim(penangan, isi, kode)
+
+
+def _token_pesan(penangan, ctx: _Konteks) -> Optional[str]:
+    """Token tombol "Buka Peta Kemampuan" (form POST langsung ke pesan); None = tombol tetap tautan GET. Tanpa efek."""
+    import pesanan_http
+    try:
+        return pesanan_http.token_pesan_murid(penangan, ctx.principal)
+    except pesanan_http._GALAT_ALUR as galat:
+        _log.warning("token pesan Peta dilewati: %s", type(galat).__name__)
+        return None
 
 
 BLOK_PIN_TANPA_SESI = halaman._blok_pin(False, False)  # blok PIN yang disisipkan halaman_isi bila ada_pin=False
@@ -131,11 +142,12 @@ def konteks_tautan(id_akun: str, siswa_id: int) -> _Konteks:
 
 
 def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: str = "", kartu_kode: str = "",
-                baca_saja: bool = False) -> bytes:
+                baca_saja: bool = False, token_pesan: Optional[str] = None) -> bytes:
     """Isi halaman orang tua untuk satu anak. Dipakai halaman murid (`_tampilkan`) dan halaman tautan tanpa login.
 
     `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger. "Pilihan lain" di sana
     hanya tautan WhatsApp admin (tanpa rute tulis); penanda "Dibuka dari akun" hanya di akun murid.
+    `token_pesan` hanya dari sesi akun murid (`_tampilkan`); jalur tautan tidak mengirimnya, jadi tidak ada form pesan.
     """
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
     tautan = paket_belajar_gate.aktif()
@@ -152,7 +164,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                riwayat=_riwayat_bayar(kon, ctx, data),
                                nomor_wa=_nomor_wa() if les is not None else "",
                                sertakan_peta=baca_saja, baca_saja=baca_saja,
-                               dibuka_dari_akun=not baca_saja)
+                               dibuka_dari_akun=not baca_saja,
+                               token_pesan=None if baca_saja else token_pesan)
 
 
 def laporan_lengkap_aktif() -> bool:
