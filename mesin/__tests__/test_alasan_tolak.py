@@ -69,11 +69,21 @@ def test_alasan_bebas_lama_tanpa_kode_ditolak():
 
 # --- karakter kontrol --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("catatan", ["ada\x07kontrol", "baris\nbaru", "baris\r\nbaru", "tab\tdi sini",
-                                     "akhir\n", "\t\n", "x​y", "nul\x00", 5, ["uji"]])
+@pytest.mark.parametrize("catatan", ["ada\x07kontrol", "x\u200by", "nul\x00", "esc\x1b[0m", 5, ["uji"]])
 def test_catatan_berkarakter_kontrol_atau_bukan_teks_ditolak(catatan):
     with pytest.raises(ValueError):
         at.susun_alasan({"alasan_kode": "nominal", "catatan": catatan})
+
+
+@pytest.mark.parametrize("catatan,harap", [
+    ("baris\nbaru", "baris baru"), ("baris\r\nbaru", "baris baru"), ("tab\tdi sini", "tab di sini"),
+    ("akhir\n", "akhir"), ("a\r\n\r\nb", "a b")])
+def test_baris_baru_dan_tab_textarea_menjadi_spasi(catatan, harap):
+    assert at.susun_alasan({"alasan_kode": "nominal", "catatan": catatan}) == "Nominal tidak sesuai. " + harap
+
+
+def test_catatan_hanya_baris_baru_sama_dengan_tanpa_catatan():
+    assert at.susun_alasan({"alasan_kode": "nominal", "catatan": "\t\n"}) == "Nominal tidak sesuai"
 
 
 # --- batas panjang ---------------------------------------------------------------------------

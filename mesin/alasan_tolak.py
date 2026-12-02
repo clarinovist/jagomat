@@ -2,7 +2,7 @@
 
 Admin memilih satu dari empat alasan tetap (`alasan_kode`) dan boleh menambah catatan (`catatan`). Server yang
 menyusun teks `alasan` yang tersimpan dan tampil ke orang tua: label kanonis, lalu `. ` dan catatan bila diisi.
-Kode di luar allow-list, catatan berkarakter kontrol (termasuk baris baru), atau total di atas BATAS_ALASAN ditolak
+Kode di luar allow-list, catatan berkarakter kontrol (baris baru/tab dijadikan spasi lebih dulu), atau total di atas BATAS_ALASAN ditolak
 sebagai ValueError: galat isian yang dipetakan `admin_pesanan_aksi.jalankan_aman` ke `copy_isian`.
 
 Modul ini murni (tanpa I/O). Penyimpanan tetap di store masing-masing (pesanan_transfer, harian_langganan_dasar,
@@ -10,6 +10,7 @@ kelas_putusan) dan tidak berubah.
 """
 from __future__ import annotations
 
+import re
 import unicodedata
 from types import MappingProxyType
 
@@ -24,6 +25,7 @@ LABEL_ALASAN = MappingProxyType({
     "tagihan_lain": "Bukti untuk tagihan lain",
 })
 PEMISAH = ". "
+_SPASI_TEXTAREA = re.compile(r"[\r\n\t]+")  # Enter/tab di textarea browser = spasi, bukan galat
 MAKS_CATATAN = BATAS_ALASAN - max(len(label) for label in LABEL_ALASAN.values()) - len(PEMISAH)
 FIELD_WAJIB = frozenset({KODE_ALASAN})
 FIELD_OPSIONAL = frozenset({FIELD_CATATAN})
@@ -50,10 +52,14 @@ def _label_untuk(kode) -> str:
 
 
 def _catatan_bersih(nilai) -> str:
-    """Catatan kosong atau tidak ada = tanpa catatan. Karakter kontrol (kategori C, termasuk baris baru) ditolak."""
+    """Catatan kosong atau tidak ada = tanpa catatan. Baris baru/tab (dari textarea) menjadi satu spasi; karakter
+    kontrol lain (kategori C) ditolak, sehingga teks tersimpan tetap satu baris tanpa kontrol."""
     if nilai is None:
         return ""
-    if type(nilai) is not str or any(unicodedata.category(c).startswith("C") for c in nilai):
+    if type(nilai) is not str:
+        raise ValueError("catatan tidak sah")
+    nilai = _SPASI_TEXTAREA.sub(" ", nilai)
+    if any(unicodedata.category(c).startswith("C") for c in nilai):
         raise ValueError("catatan tidak sah")
     return nilai.strip()
 

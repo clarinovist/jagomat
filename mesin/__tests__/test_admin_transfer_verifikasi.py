@@ -356,13 +356,19 @@ def test_tolak_tanpa_catatan_atau_catatan_kosong_menyimpan_label_saja(transfer, 
     assert putusan["alasan"] == "Nominal tidak sesuai"
 
 
+def test_tolak_catatan_baris_baru_jadi_spasi(transfer, admin):
+    order_id = order_menunggu(transfer)
+    assert kirim_putusan(transfer, admin, TOLAK, order_id,
+                         ganti={"alasan_kode": "nominal", "catatan": "kurang\r\nRp962"})[0] == 303
+    (putusan,) = tabel("transfer_verifikasi")
+    assert putusan["alasan"] == "Nominal tidak sesuai. kurang Rp962"
+
+
 @pytest.mark.parametrize("kode,catatan", [
     ("tagihan_lain", "a" * (alasan_tolak.MAKS_CATATAN + 1)),  # total 201 dengan label terpanjang
     ("nominal", "ada\x07kontrol"),
-    ("nominal", "baris\nbaru"),
-    ("rekening", "tab\tdi sini"),
-    ("nominal", "\t\n"),  # kontrol di sisi mentah ditolak walau setelah strip kosong
-    ("nominal", "x​y"),  # format (Cf) termasuk kategori C
+    ("rekening", "esc\x1b[0m"),
+    ("nominal", "x\u200by"),  # format (Cf) termasuk kategori C
 ])
 def test_tolak_catatan_tak_sah_400_tanpa_efek(transfer, admin, kode, catatan):
     order_id = order_menunggu(transfer)
