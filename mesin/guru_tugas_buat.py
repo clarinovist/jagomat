@@ -226,10 +226,14 @@ def _tautkan(sesi_id: int, siswa_id: int, pertemuan_pilihan: dict, kini: str) ->
 
 def _sesi_dan_catatan(guru_akun: str, siswa_id: int, topik: str, tenggat, kini: str,
                       pertemuan_pilihan: Optional[dict], sumber: str,
-                      jumlah_soal: Optional[int] = None) -> Optional[int]:
-    """sesi_id bila semua baris tercatat; None bila gagal dan sesinya sudah dibatalkan (di luar blok commit)."""
+                      jumlah_soal: Optional[int] = None, level: Optional[str] = None) -> Optional[int]:
+    """sesi_id bila semua baris tercatat; None bila gagal dan sesinya sudah dibatalkan (di luar blok commit).
+
+    `level` None = level kelas anak (jalur lama); bila diisi, generator memakai level itu.
+    """
     with database.buka() as kon:
-        sesi_id = teacher_pages.buat_sesi_seed_baru(kon, siswa_id, topik=topik, jumlah_soal=jumlah_soal)
+        sesi_id = teacher_pages.buat_sesi_seed_baru(kon, siswa_id, level=level, topik=topik,
+                                                    jumlah_soal=jumlah_soal)
         try:
             dasar.catat(sesi_id, siswa_id, guru_akun, topik, tenggat, kini, sumber=sumber)
             if pertemuan_pilihan is not None:
@@ -242,11 +246,11 @@ def _sesi_dan_catatan(guru_akun: str, siswa_id: int, topik: str, tenggat, kini: 
 
 def buat_sesi_dan_catat(guru_akun: str, siswa_id: int, topik: str, tenggat: Optional[str], kini: str, *,
                         pertemuan: Optional[dict] = None, sumber: str = dasar.SUMBER_BANK,
-                        jumlah_soal: Optional[int] = None) -> int:
+                        jumlah_soal: Optional[int] = None, level: Optional[str] = None) -> int:
     """Sesi latihan dan baris tugas (dan tautan bila `pertemuan` diberikan). Mengembalikan id sesi."""
     try:
         sesi_id = _sesi_dan_catatan(guru_akun, siswa_id, topik, tenggat, kini, pertemuan, sumber,
-                                    jumlah_soal=jumlah_soal)
+                                    jumlah_soal=jumlah_soal, level=level)
     except GALAT_SIMPAN as galat:
         _log.error("tugas guru gagal dibuat: %s", type(galat).__name__)
         raise GalatBuat(KODE_SIMPAN) from galat
