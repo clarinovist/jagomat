@@ -348,13 +348,12 @@ def test_setujui_kelompok_tutup_setelah_dua_pertemuan_gagal_tanpa_efek(tmp_path)
     assert _penempatan(k) == []
 
 
-def test_setujui_kelompok_lewat_akses_gagal_tanpa_efek(tmp_path):
+def test_setujui_kelompok_selesai_lewat_akses_tetap_menempatkan(tmp_path):
+    # Mini Class boleh selesai melewati masa akses order (74686ee2, #12); hanya Private yang wajib dalam masa akses.
     k = _siapkan(tmp_path, tanggal=TANGGAL_LEWAT_AKSES)
-    with pytest.raises(tempat.GagalPutusan) as galat:
-        _setujui(k)
-    assert _alasan(galat) == tempat.ALASAN_KELOMPOK_TAK_BISA
-    assert _ledger(k.tautan) == []
-    assert _penempatan(k) == []
+    _setujui(k)
+    assert _ledger(k.tautan) == [(k.permintaan_id, "setuju", k.murid_id)]
+    assert _penempatan(k) == [k.kelompok_id]
 
 
 def test_setujui_paket_belum_aktif_gagal_tanpa_efek(tmp_path):
