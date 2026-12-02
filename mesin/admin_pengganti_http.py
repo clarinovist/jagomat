@@ -149,7 +149,10 @@ def _post_konfirmasi(penangan, principal) -> None:
     data = admin_security.baca_form(penangan, maksimum_field=4)
     _akun, tinjauan, _tok = h._token_final(penangan, principal, data, AKSI_KONFIRMASI)
     aksi.wajib_field(data, frozenset())
-    gpt.konfirmasi_admin(int(tinjauan["data"]["target_id"]), principal.id_akun, _kini())
+    # Syarat dihitung ulang server (P9-3) dengan pemeriksa yang sama dengan kartu Ketersediaan dan terima otomatis:
+    # izin masih disetujui, sesi belum ditangani cara lain, guru aktif + kosong + cocok kelas. Gagal = 409 tanpa tulis.
+    gpt.konfirmasi_admin(int(tinjauan["data"]["target_id"]), principal.id_akun, _kini(),
+                         pemeriksa=gpt._pemeriksa_bawaan)
     h._redirect(penangan, ui.RUTE + "?pesan=konfirmasi")
 
 

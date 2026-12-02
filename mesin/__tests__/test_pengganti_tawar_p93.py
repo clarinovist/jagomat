@@ -540,3 +540,71 @@ def test_jalur_terima_otomatis_dan_jalur_konfirmasi_admin_memberi_akses_sama(ske
     assert _lihat_pengganti(s)[("A", "kalender")][1] is False  # belum ada K5 sebelum pengganti ditetapkan
     gpt.konfirmasi_admin(t["id"], "admin-uji", s["jam"].nilai, pemeriksa=gpt._pemeriksa_bawaan)
     assert _lihat_pengganti(s) == _LIHAT_K5_BENAR
+
+
+# --- halaman lama: Konfirmasi memakai pemeriksa ulang yang sama (follow-up P9-3) -------------------------------------
+
+def _diterima_menunggu(s, izin_id="ada"):
+    """Tawaran berstatus diterima tanpa penerapan otomatis (pemeriksa gagal), seperti sisa jalur lama."""
+    iz = s["izin"] if izin_id == "ada" else None
+    tid = gpt.tawarkan(s["pid"], iz, s["guru_b"], s["guru_a"], "admin-uji", s["jam"].nilai)
+    gpt.respons_guru(tid, s["guru_a"], True, s["jam"].nilai, pemeriksa=lambda *_a: (_ for _ in ()).throw(OSError("x")))
+    assert _status(tid) == gpt.STATUS_DITERIMA
+    return tid
+
+
+def _konfirmasi_lama(s) -> int:
+    kode, isi, _ = minta_admin(s["siap"], LAMA, s["admin"])
+    assert kode == 200
+    m = re.search(r'<form[^>]*action="%s/konfirmasi"[^>]*>(.*?)</form>' % LAMA, isi, re.S)
+    assert m, isi[:300]
+    data = {nama: re.search(r'name="%s" value="([^"]*)"' % nama, m.group(1)).group(1) for nama in ("csrf", "tinjauan")}
+    return minta_admin(s["siap"], LAMA + "/konfirmasi", s["admin"], {**data, "reauth": AKUN_ADMIN[1]})[0]
+
+
+def test_halaman_lama_konfirmasi_menjadwalkan_bila_syarat_masih_terpenuhi(skenario):
+    s = skenario
+    tid = _diterima_menunggu(s)
+    assert _konfirmasi_lama(s) == 303
+    assert _status(tid) == gpt.STATUS_DIKONFIRMASI
+    assert guru_pengganti.peta()[s["pid"]] == s["guru_a"]
+    assert guru_izin.penanganan()[s["pid"]]["guru_id"] == s["guru_a"]
+
+
+def test_halaman_lama_konfirmasi_ditolak_bila_sesi_sudah_ditangani_cara_lain(skenario):
+    s = skenario
+    tid = _diterima_menunggu(s)
+    guru_izin.tetapkan_pengganti(s["pid"], izin_id=s["izin"], cara=guru_izin.CARA_JADWAL_ULANG, guru_id=None,
+                                 oleh="admin-uji", kini=s["jam"].nilai)
+    assert _konfirmasi_lama(s) == 409
+    assert _status(tid) == gpt.STATUS_DITERIMA and guru_pengganti.peta() == {}
+    assert guru_izin.penanganan()[s["pid"]]["cara"] == guru_izin.CARA_JADWAL_ULANG
+
+
+def test_halaman_lama_konfirmasi_ditolak_bila_guru_penerima_kini_ikut_izin(skenario):
+    s = skenario
+    tid = _diterima_menunggu(s)
+    izin_a = guru_izin.ajukan(s["guru_a"], "2026-11-23", "Sakit", kini=kelas_kit.KINI)
+    guru_izin.putus(izin_a, SETUJU, oleh="admin-uji", kini=kelas_kit.KINI)
+    assert _konfirmasi_lama(s) == 409
+    assert _status(tid) == gpt.STATUS_DITERIMA
+    assert guru_izin.penanganan() == {} and guru_pengganti.peta() == {}
+
+
+def test_halaman_lama_konfirmasi_tawaran_tanpa_izin_id_409_tanpa_efek(skenario):
+    s = skenario
+    tid = _diterima_menunggu(s, izin_id=None)
+    assert _konfirmasi_lama(s) == 409
+    assert _status(tid) == gpt.STATUS_DITERIMA
+    assert guru_izin.penanganan() == {} and guru_pengganti.peta() == {}
+
+
+def test_halaman_lama_konfirmasi_memanggil_pemeriksa_bersama(skenario, monkeypatch):
+    s = skenario
+    tid = _diterima_menunggu(s)
+    dipanggil = []
+    asli = gpt._pemeriksa_bawaan
+    monkeypatch.setattr(gpt, "_pemeriksa_bawaan", lambda *a, **k: (dipanggil.append(a[:3]), asli(*a, **k))[1])
+    assert _konfirmasi_lama(s) == 303
+    assert dipanggil == [(s["pid"], s["izin"], s["guru_a"])]
+    assert _status(tid) == gpt.STATUS_DIKONFIRMASI
