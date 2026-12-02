@@ -55,7 +55,7 @@ def _kartu_sesi_beranda(s: Mapping) -> str:
         aksi.append('<a class="%st %st-amber" href="%s" target="_blank" rel="noopener noreferrer">%sMasuk kelas</a>'
                     % (P, P, _e(s["masuk"]), _ikon("video", P + "ik-tombol")))
     elif s.get("buka_pada"):
-        aksi.append('<span class="%ssub">Masuk kelas mulai %s</span>' % (P, _e(s["buka_pada"])))
+        aksi.append('<span class="%ssub">Masuk kelas mulai %s</span>' % (P, _e(jam(s["buka_pada"]))))
     if s.get("lihat_href"):
         aksi.append(_tombol(s["lihat_label"], s["lihat_href"]))
     kini = " kini" if (s.get("berlangsung") or s.get("menit_lagi") is not None) else ""
@@ -148,9 +148,10 @@ def _murid_baru(daftar: Sequence[Mapping]) -> str:
                        % (S.chip("Baru", "teal"), P))
     butir = []
     for m in daftar:
+        ringkas = " ".join(str(m["ringkasan"]).split())[:110]
         butir.append(
             '<li><div><b>%s</b><small>%s</small></div><a class="%slnk" href="%s">Lihat jadwal</a></li>'
-            % (_e(m["nama"]), _e(m["ringkasan"]), P, _e(m["href"]))
+            % (_e(m["nama"]), _e(ringkas), P, _e(m["href"]))
         )
     return S.kartu(
         '<h3>Murid baru untukmu %s</h3><ul class="%stindak">%s</ul>'
@@ -489,7 +490,7 @@ def murid_daftar(data: Mapping, ident) -> bytes:
             'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s</div>'
             '<div class="%salat">%s</div>'
             '<div class="%stabel-wrap"><table class="%stb %sringkas-hp" data-tabel-murid-v2 '
-            'data-aktif-kelas="%s" data-aktif-status="%s" style="min-width:1100px">'
+            'data-aktif-kelas="%s" data-aktif-status="%s" style="min-width:960px">'
             '<thead><tr><th>Kode</th><th>Murid</th><th>Kelas</th>'
             '<th>Jadwal rutin</th><th>Sesi paket</th><th>Sesi berikutnya</th>'
             '<th>Progress fokus</th><th>Status</th></tr></thead><tbody>%s</tbody></table></div>'
@@ -647,7 +648,9 @@ def _tab_tugas_v2(p: Mapping) -> str:
         return S.kartu('<h3>Tugas &amp; nilai</h3><p class="%ssub">Belum ada tugas dari Anda.</p>' % P)
     baris = "".join(
         '<tr><td>%s</td><td>%s</td><td>%s</td><td class="%sangka-r">%s</td></tr>'
-        % (_e(t.get("topik") or t.get("label") or "Tugas"), _e(_pendek(t["dibuat"][:19])),
+        % (_e(t.get("topik") or t.get("label") or "Tugas"),
+           _e(_pendek(str(t.get("dikirim") or t.get("mulai_pertemuan") or "")[:19]))
+           if (t.get("dikirim") or t.get("mulai_pertemuan")) else "–",
            S.chip("Selesai" if t.get("selesai") else "Belum dikumpulkan",
                   "hijau" if t.get("selesai") else "netral"), P,
            _e(("%d/%d" % (int(t["benar"]), int(t["jumlah"]))) if t.get("selesai") and t.get("benar") is not None else "–"))

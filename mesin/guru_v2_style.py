@@ -534,7 +534,7 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
 /* HP: sidebar jadi bilah bawah, kisi jadi agenda per hari. */
 @container app (max-width: 44rem) {{
   .{P}app {{ grid-template-columns: 1fr; min-height: 0; padding-bottom: 72px; position: relative; }}
-  .{P}samping {{ position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; flex-direction: row;
+  .{P}samping {{ position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; flex-direction: row;
     padding: {T.SP_1} 2px calc({T.SP_1} + env(safe-area-inset-bottom, 0px)); border-right: 0;
     border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; gap: 0; }}
   .{P}samping .{P}merek, .{P}samping .{P}profil-g {{ display: none; }}
@@ -561,8 +561,15 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   .{P}ring4 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_2}; }}
   .{P}info-kel {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_2}; }}
   .{P}sesi {{ grid-template-columns: 52px 1fr; row-gap: 10px; }}
-  .{P}sesi .{P}aksi {{ grid-column: 1/-1; flex-direction: row; }}
-  .{P}sesi .{P}aksi .{P}t {{ flex: 1; }}
+  .{P}sesi .{P}aksi {{ grid-column: 1/-1; flex-direction: row; flex-wrap: wrap; min-width: 0; }}
+  .{P}sesi .{P}aksi .{P}t {{ flex: 1 1 100%; white-space: normal; text-align: center; }}
+  .{P}lnk-nama, .{P}tanya, .{P}sub {{ overflow-wrap: anywhere; }}
+  .{P}atas-isi .{P}cari-g {{ max-width: none; }}
+  .{P}ring5, .{P}ring4, .{P}info-kel {{ min-width: 0; }}
+  .{P}isi, .{P}bingkai {{ overflow-x: hidden; }}
+  .{P}tindak li > div, .{P}antre li > div, .{P}sesi > div {{ min-width: 0; }}
+  .{P}tindak small, .{P}antre small {{ overflow-wrap: anywhere; }}
+  .{P}lnk {{ white-space: normal; }}
   .{P}ubin {{ grid-template-columns: repeat(3, 1fr); gap: {T.SP_1}; }}
   .{P}ubin b {{ font-size: 1.15rem; }}
   .{P}kepala-m {{ grid-template-columns: 48px 1fr; }}
