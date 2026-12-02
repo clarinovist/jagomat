@@ -47,14 +47,16 @@ JALUR_PESANAN = "/admin/pesanan"
 JALUR_PENEMPATAN = "/admin/kelas/penempatan-murid"
 JALUR_PESAN_WA = "/admin/kelas/pesan-wa"
 JALUR_PRIVATE = "/admin/kelas/private"
+JALUR_GURU = "/admin?section=guru"
+AWALAN_JADWAL_GURU = "/admin/jadwal"  # peta kapasitas (izin) dan pengganti (tawaran)
 
 # Enam kelompok tampilan. Urutannya urutan kartu di halaman; grup tanpa item tidak dirender.
 GRUP = (
     ("bukti", "Bukti transfer", JALUR_PESANAN),
-    ("penempatan", "Penempatan", JALUR_PENEMPATAN),
+    ("penempatan", "Penempatan & anak", JALUR_PENEMPATAN),
     ("pesan", "Pesan WhatsApp", JALUR_PESAN_WA),
-    ("jadwal", "Jadwal & guru", JALUR_PRIVATE),
-    ("akun", "Akun", JALUR_ANAK),
+    ("jadwal", "Jadwal Private", JALUR_PRIVATE),
+    ("guru", "Guru", JALUR_GURU),
     ("sistem", "Sistem", JALUR_SAKELAR),
 )
 LABEL_PRIORITAS = {"mendesak": "Mendesak", "penting": "Penting", "tinjau": "Ringan"}
@@ -253,23 +255,26 @@ def baca(path_admin, sekarang: float) -> RingkasHariIni:
 def grup_item(item) -> str:
     """Peta satu `ItemAntrean` ke kunci grup; hanya membaca judul/jalur yang sudah ada.
 
-    Pemetaan: bukti transfer (termasuk pembayaran belum ada bukti), penempatan (paket belum
-    ditempatkan, tunggu kursi, perpanjangan paket), jadwal & guru (pengajuan Private, jurnal,
-    guru baru), akun (keluarga/login), sistem (operasi, backup, laporan Peta belum terbit).
+    Pemetaan: bukti transfer (termasuk pembayaran belum ada bukti), penempatan & anak (paket belum ditempatkan,
+    kursi, perpanjangan, akun keluarga/login anak), pesan WA (`/admin/kelas/pesan-wa`, dicek sebelum jalur
+    `/admin/kelas` lain), jadwal Private, guru (izin, pengganti, guru baru, laporan sesi tanpa jurnal), dan
+    sistem (operasi, cadangan, laporan Peta belum terbit).
     """
     jalur = item.jalur or ""
     judul = item.judul or ""
     if "verifikasi?order=" in jalur or jalur.startswith("/admin/pesanan?status=belum_bayar"):
         return "bukti"
+    if jalur.startswith(JALUR_PESAN_WA):
+        return "pesan"
     if jalur.startswith("/admin/kelas/private"):
         return "jadwal"
     if jalur == admin_antrean.JALUR_JURNAL and admin_antrean.PENANDA_JUDUL_JURNAL in judul:
-        return "jadwal"
-    if jalur.startswith("/admin?section=guru"):
-        return "jadwal"
+        return "guru"
+    if jalur.startswith(JALUR_GURU) or jalur.startswith(AWALAN_JADWAL_GURU):
+        return "guru"
     if jalur.startswith("#login-perlu-perhatian") or jalur.startswith("/admin?section=keluarga") \
             or jalur.startswith("/admin?section=siswa"):
-        return "akun"
+        return "penempatan"
     if jalur.startswith("/admin/kelas"):
         # `kelas_admin_pages.RUTE` dipakai penempatan dan tunggakan paket; judul membedakannya.
         return "penempatan"
@@ -372,7 +377,7 @@ def render(ringkas: RingkasHariIni, *, antrean=None, status_layanan=None, galat_
     if galat_antrean:
         antrean_html = kartu_galat_antrean()
     else:
-        butir = () if antrean is None else tuple(antrean.item)
+        butir = () if antrean is None else tuple(antrean.semua)  # seluruh butir: "Lihat semua N" tidak terpotong
         grup = kelompokkan(butir)
         if not grup:
             antrean_html = admin_pola.kosong(

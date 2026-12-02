@@ -136,9 +136,9 @@ def test_backup_belum_terverifikasi_dan_tidak_valid_beda_judul(monkeypatch):
     monkeypatch.setattr(admin_operations, "antrean", lambda path, **k: ((), 0))
     monkeypatch.setattr(admin_operations, "bukti_backup", lambda s: ("Belum terverifikasi", None))
     awal = A.kumpulkan(_konteks([]), "/tmp/x", sekarang=SEKARANG)
-    assert awal.item[0].judul == "Backup belum terverifikasi" and not awal.backup_terverifikasi
+    assert awal.item[0].judul == "Cadangan belum terverifikasi" and not awal.backup_terverifikasi
     monkeypatch.setattr(admin_operations, "bukti_backup", lambda s: ("Bukti backup tidak valid", None))
-    assert A.kumpulkan(_konteks([]), "/tmp/x", sekarang=SEKARANG).item[0].judul == "Bukti backup tidak valid"
+    assert A.kumpulkan(_konteks([]), "/tmp/x", sekarang=SEKARANG).item[0].judul == "Bukti cadangan tidak valid"
     monkeypatch.setattr(admin_operations, "bukti_backup", lambda s: ("Bundle valid", 5.0))
     ok = A.kumpulkan(_konteks([]), "/tmp/x", sekarang=SEKARANG)
     assert ok.item == () and ok.backup_terverifikasi and ok.total == 0
@@ -210,7 +210,7 @@ def test_transfer_tanpa_nama_anak_atau_kontak_dan_urutan_sebelum_operasi(monkeyp
     monkeypatch.setattr(TM, "baca", lambda path, sekarang_iso: (_transfer("ord_" + "c" * 32, None, None),))
     hasil = A.kumpulkan(_konteks([]), "/tmp/x", sekarang=SEKARANG)
     assert [i.judul for i in hasil.item][0] == "Transfer menunggu verifikasi"
-    assert hasil.item[1].judul.startswith("Operasi layanan") and hasil.item[2].judul == "Backup belum terverifikasi"
+    assert hasil.item[1].judul.startswith("Operasi layanan") and hasil.item[2].judul == "Cadangan belum terverifikasi"
     assert "nominal belum tercatat" in hasil.item[0].deskripsi and hasil.item[0].umur_hari is None
     assert hasil.mendesak == 2 and hasil.perlu_keputusan == 3
 

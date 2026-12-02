@@ -9,9 +9,11 @@ import admin_queries as Q
 import admin_store
 import admin_antrean_bayar
 import admin_antrean_guru
+import admin_antrean_izin
 import admin_antrean_jurnal
 import admin_antrean_private
 import admin_antrean_tunggu
+import admin_antrean_wa
 import admin_transfer_menunggu
 import admin_verifikasi_pages
 import harian_langganan_admin_pages
@@ -252,15 +254,15 @@ def _item_backup(sekarang: float):
         return (), label, True
     if label == "Bukti backup tidak valid":
         item = ItemAntrean(
-            "penting", "Bukti backup tidak valid",
-            "Bundle backup tidak lolos validasi. " + CATATAN_BACKUP,
-            JALUR_KESIAPAN, "Periksa backup",
+            "penting", "Bukti cadangan tidak valid",
+            "Bundle cadangan tidak lolos validasi. " + CATATAN_BACKUP,
+            JALUR_KESIAPAN, "Periksa cadangan",
         )
     else:
         item = ItemAntrean(
-            "penting", "Backup belum terverifikasi",
-            "Belum ada cutoff backup yang tercatat. " + CATATAN_BACKUP,
-            JALUR_KESIAPAN, "Periksa backup",
+            "penting", "Cadangan belum terverifikasi",
+            "Belum ada cutoff cadangan yang tercatat. " + CATATAN_BACKUP,
+            JALUR_KESIAPAN, "Periksa cadangan",
         )
     return (item,), label, False
 
@@ -306,7 +308,11 @@ def item_pengguna(konteks: Q.KonteksAdmin) -> Tuple[ItemAntrean, ...]:
 
 
 def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> AntreanAdmin:
-    """Antrean diurutkan per tingkat (mendesak, penting, tinjau); di dalam tingkat: transfer, operasi, backup, tunggakan paket, pengguna. Dipotong ``BATAS_BARIS``."""
+    """Antrean diurutkan per tingkat (mendesak, penting, tinjau); di dalam tingkat: transfer, operasi, backup, tunggakan paket, pengguna.
+
+    `semua` memuat seluruh butir; `item` dipotong ``BATAS_BARIS`` untuk tampilan lama. `total` menghitung baris
+    (operasi memakai jumlah sebenarnya dari sumbernya, bukan baris yang terbaca; WA dan Guru = satu baris per butir).
+    """
     transfer = _item_transfer(path_admin, sekarang)
     harian, kelas = _item_bayar_lain(path_admin, sekarang)
     operasi, total_operasi, tersedia = _item_operasi_semua(path_admin, sekarang)
@@ -325,13 +331,19 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     lain = item_pengguna(konteks)
     jurnal = _item_jurnal(path_admin, sekarang)
     tunggu_mini = _item_tunggu_mini(path_admin, sekarang)
-    semua = _urutkan_tingkat(transfer + harian + kelas + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini)
+    jumlah_wa = admin_antrean_wa.jumlah_siap(sekarang)
+    wa = admin_antrean_wa.butir(jumlah_wa)
+    guru = admin_antrean_izin.butir_guru(sekarang)
+    semua = _urutkan_tingkat(transfer + harian + kelas + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
     menunggu_semua = len(transfer) + len(harian) + len(kelas)
     mendesak = total_operasi + menunggu_semua
     penting = sum(1 for i in backup + tunggakan + belum_tempat + peta_belum + lain if i.tingkat == "penting")
+    penting += sum(1 for i in guru if i.tingkat == "penting")
     return AntreanAdmin(
         item=semua[:BATAS_BARIS],
-        total=menunggu_semua + total_operasi + len(backup) + len(tunggakan) + len(belum_bayar) + len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),
+        semua=semua,
+        total=len(wa) + len(guru) + menunggu_semua + total_operasi + len(backup) + len(tunggakan) + len(belum_bayar) + len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),
+        wa_siap=jumlah_wa,
         mendesak=mendesak,
         layanan_tersedia=tersedia,
         bukti_backup=bukti,

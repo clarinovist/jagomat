@@ -209,7 +209,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `/admin/pemakaian`, dan `/admin/profil-guru`, sedangkan detail Guru punya tab sendiri (`?tab=`).
 - Panel admin baru R1 (F0–F3; kode lokal, belum dirilis; tanpa skema atau tabel baru): `admin_pola.py` (pola markup
   bersama: `zona_bahaya`, `kosong` + langkah, `chip`, `tanggal_wib`, `id_pendek`; tabel kartu HP lewat kelas
-  `admin-tabel-kartu`), `admin_hari_ini.py` (satu antrean "Hari ini" yang mengelompokkan item `admin_antrean.kumpulkan`
+  `admin-tabel-kartu`), `admin_antrean_wa.py` (butir Pesan WA siap kirim) dan `admin_antrean_izin.py` (butir grup Guru, baca-saja), `admin_hari_ini.py` (satu antrean "Hari ini" yang mengelompokkan item `admin_antrean.kumpulkan`
   + tiga kartu K6; pemasukan bulan WIB dijumlahkan dari `admin_pembayaran_semua.baca`),
   `admin_pembayaran_semua.py` (pembaca "Semua pembayaran" dan penyaring/urutan Kotak masuk: `saring_jenis`,
   `saring_status`, `urutkan` — menunggu verifikasi terlama di atas —, `hitung_jenis`, `hitung_status`,

@@ -1,0 +1,101 @@
+"""Butir antrean Hari ini untuk grup Guru: izin menunggu, izin tanpa pengganti, tawaran belum dijawab.
+
+Baca-saja tanpa skema baru: hanya fungsi baca yang sudah ada (`guru_izin`, `kapasitas_baca`,
+`guru_pengganti_tawar`). Tiap sumber dibaca sendiri dan dijaga gerbangnya; galat baca satu sumber berarti
+hitungannya 0 (butir itu tidak tampil) dan jenis galatnya dicatat. Keluaran hanya angka, tanpa nama guru atau anak.
+"""
+from __future__ import annotations
+
+import logging
+import sqlite3
+from datetime import date, datetime, timedelta, timezone
+from typing import Callable, Tuple
+
+import guru_izin
+import guru_izin_aturan
+import guru_pengganti_tawar as gpt
+import jadwal_dasar as jd
+import kapasitas_baca as kb
+from admin_antrean_pages import ItemAntrean
+
+_log = logging.getLogger(__name__)
+WIB = timezone(timedelta(hours=7))
+GALAT_BACA = (sqlite3.Error, ValueError, OSError, RuntimeError, KeyError, TypeError)
+JALUR_KAPASITAS = "/admin/jadwal/kapasitas"
+JALUR_PENGGANTI = "/admin/jadwal/pengganti"
+
+
+def _aman(sumber: str, hitung: Callable[[], int]) -> int:
+    """Hitungan satu sumber; galat baca = 0 dan jenis galat dicatat (tanpa isi data)."""
+    try:
+        return hitung()
+    except GALAT_BACA as galat:
+        _log.warning("Antrean Guru: %s tidak terbaca (%s); butir dilewati", sumber, type(galat).__name__)
+        return 0
+
+
+def _hitung_izin_menunggu() -> int:
+    if not guru_izin_aturan.aktif():
+        return 0
+    aktif = kb.guru_aktif()
+    return sum(1 for izin in guru_izin.izin_menunggu() if izin.guru_id in aktif)
+
+
+def _hitung_izin_tanpa_pengganti(sekarang: float) -> int:
+    if not guru_izin_aturan.aktif():
+        return 0
+    hari = datetime.fromtimestamp(sekarang, WIB).date()
+    disetujui = guru_izin.izin_disetujui_sejak(hari.isoformat())
+    if not disetujui:
+        return 0
+    akhir = max(date.fromisoformat(izin.tanggal) for izin in disetujui) + timedelta(days=1)
+    _peta, _guru_map, sesi = kb.baca(hari, akhir)
+    ditangani = guru_izin.penanganan()
+    pasangan = {(izin.guru_id, izin.tanggal) for izin in disetujui}
+    return sum(
+        1 for s in sesi
+        if (s["guru_asal"], jd.tanggal_wib(s["mulai"]).isoformat()) in pasangan and s["id"] not in ditangani
+    )
+
+
+def _hitung_tawaran_belum_dijawab() -> int:
+    if not gpt.aktif():
+        return 0
+    return sum(1 for tawaran in gpt.semua_tawaran() if tawaran.get("status") == gpt.STATUS_DITAWARKAN)
+
+
+def jumlah_izin_menunggu() -> int:
+    return _aman("izin menunggu", _hitung_izin_menunggu)
+
+
+def jumlah_izin_tanpa_pengganti(sekarang: float) -> int:
+    return _aman("izin tanpa pengganti", lambda: _hitung_izin_tanpa_pengganti(sekarang))
+
+
+def jumlah_tawaran_belum_dijawab() -> int:
+    return _aman("tawaran pengganti", _hitung_tawaran_belum_dijawab)
+
+
+def butir_guru(sekarang: float) -> Tuple[ItemAntrean, ...]:
+    """Baris agregat grup Guru (urutan: izin menunggu, izin tanpa pengganti, tawaran); kosong bila tidak ada."""
+    hasil = []
+    menunggu = jumlah_izin_menunggu()
+    if menunggu:
+        hasil.append(ItemAntrean(
+            "penting", "%d izin guru menunggu keputusan" % menunggu,
+            "Setujui atau tolak izin guru di peta kapasitas. Sesi yang terdampak disusun setelah izin disetujui.",
+            JALUR_KAPASITAS, "Buka ketersediaan guru"))
+    tanpa = jumlah_izin_tanpa_pengganti(sekarang)
+    if tanpa:
+        hasil.append(ItemAntrean(
+            "penting", "%d sesi terdampak izin belum ada pengganti" % tanpa,
+            "Izin sudah disetujui tetapi sesi di tanggal itu belum ditangani: pilih guru pengganti atau jadwal "
+            "ulang bersama orang tua.",
+            JALUR_KAPASITAS, "Buka ketersediaan guru"))
+    belum = jumlah_tawaran_belum_dijawab()
+    if belum:
+        hasil.append(ItemAntrean(
+            "tinjau", "%d tawaran guru pengganti belum dijawab" % belum,
+            "Guru yang ditawari sesi pengganti belum menjawab. Pantau di halaman pengganti.",
+            JALUR_PENGGANTI, "Lihat tawaran"))
+    return tuple(hasil)

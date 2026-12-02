@@ -37,6 +37,8 @@ class AntreanAdmin:
     private_menunggu: int = 0  # pengajuan jadwal Private menunggu (halaman /admin/kelas/private)
     belum_ditempatkan: int = 0  # paket aktif tanpa jadwal (halaman /admin/kelas/penempatan-murid)
     perlu_keputusan: int = 0  # mendesak + penting penuh (tidak terpotong, tanpa tinjau ringan)
+    semua: Tuple[ItemAntrean, ...] = ()  # seluruh butir tanpa pemotongan; papan Hari ini menghitung per grup dari sini
+    wa_siap: int = 0  # pesan WA siap kirim (lencana menu Pesan WhatsApp), bukan jumlah baris
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,7 @@ def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
         kelas_menunggu=antrean.kelas_menunggu,
         private_menunggu=antrean.private_menunggu,
         penempatan_menunggu=antrean.belum_ditempatkan,
+        wa_siap=antrean.wa_siap,
     )
 
 

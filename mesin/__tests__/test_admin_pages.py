@@ -133,24 +133,22 @@ def test_ringkasan_hari_ini_tanpa_aktivitas_dan_teks_developer():
     assert "Tidak ada bukti, penempatan, atau pesan yang menunggu. Angka di menu ikut nol." in isi
 
 
-ANTREAN_DEMO = AntreanAdmin(
-    item=(
-        ItemAntrean("mendesak", "Pembayaran perlu diperiksa", "menunggu pemeriksaan sejak 26 Sep 2026.",
-                    "/admin?section=perhatian", "Periksa invoice", "Invoice", "inv_87e4…6dfec9", 23),
-        ItemAntrean("penting", "Backup belum terverifikasi", "Belum ada cutoff.",
-                    "/admin?section=operasional", "Buka operasional"),
-        ItemAntrean("tinjau", "Ari <b> belum punya login", "Keluarga keluarga&aman.",
-                    "/admin?section=siswa&id=7", "Tinjau siswa"),
-    ),
-    total=3, mendesak=1,
+_DEMO_BUTIR = (
+    ItemAntrean("mendesak", "Pembayaran perlu diperiksa", "menunggu pemeriksaan sejak 26 Sep 2026.",
+                "/admin?section=perhatian", "Periksa invoice", "Invoice", "inv_87e4…6dfec9", 23),
+    ItemAntrean("penting", "Cadangan belum terverifikasi", "Belum ada cutoff.",
+                "/admin?section=operasional", "Buka operasional"),
+    ItemAntrean("tinjau", "Ari <b> belum punya login", "Keluarga keluarga&aman.",
+                "/admin?section=siswa&id=7", "Tinjau siswa"),
 )
+ANTREAN_DEMO = AntreanAdmin(item=_DEMO_BUTIR, semua=_DEMO_BUTIR, total=3, mendesak=1)
 
 
 def test_ringkasan_hierarki_grup_prioritas_dan_escape_nama():
     isi = pages.render_ringkasan(
         _ringkasan(), status_layanan={"Pendaftaran": ("Pendaftaran ditutup", "netral")}, antrean=ANTREAN_DEMO,
     )
-    assert isi.index("Akun (1)") < isi.index("Sistem (2)")
+    assert isi.index("Penempatan &amp; anak (1)") < isi.index("Sistem (2)")
     assert isi.count('<li class="admin-antrean-item">') == 3
     assert '<span aria-hidden="true">●</span> Mendesak' in isi
     assert '<span aria-hidden="true">●</span> Penting' in isi
@@ -168,7 +166,7 @@ def test_ringkasan_antrean_memotong_per_grup_dan_tombol_lihat_semua():
         ItemAntrean("mendesak", "Bukti %d" % n, "Keterangan.", "/admin/pesanan/verifikasi?order=ord_%d" % n, "Periksa")
         for n in range(5)
     )
-    banyak = AntreanAdmin(item=butir, total=57, mendesak=5)
+    banyak = AntreanAdmin(item=butir[:4], semua=butir, total=57, mendesak=5)
     isi = pages.render_ringkasan(_ringkasan(), antrean=banyak)
     assert "Bukti transfer (5)" in isi
     assert isi.count('<li class="admin-antrean-item">') == 4

@@ -190,26 +190,6 @@ def test_lencana_pesan_wa_muncul_dengan_angka_dan_hilang_saat_nol():
     assert admin_pages._badge_nav(antrean_ui.SinyalNav(wa_siap=2), "pesanan") == ""
 
 
-def test_hitung_wa_siap_hanya_baris_bernama_dan_bertautan(monkeypatch):
-    """Angka lencana = antrean yang benar-benar bisa dikirim (nomor + tautan orang tua ada)."""
-    import contextlib
-    import database
-    import jadwal_store
-    import wa_antrean
-    import wa_antrean_aturan
-    monkeypatch.setattr(wa_antrean_aturan, "aktif", lambda: True)
-    monkeypatch.setattr(wa_antrean, "antrean", lambda *a, **k: [
-        {"wa": "628111", "tautan_wa": "https://wa.me/628111"},
-        {"wa": None, "tautan_wa": None},
-        {"wa": "628222", "tautan_wa": None},
-    ])
-    monkeypatch.setattr(database, "buka", lambda: contextlib.nullcontext(None))
-    monkeypatch.setattr(jadwal_store, "buka", lambda *a, **k: contextlib.nullcontext(None))
-    assert admin_http._hitung_wa_siap() == 1
-    monkeypatch.setattr(wa_antrean_aturan, "aktif", lambda: False)
-    assert admin_http._hitung_wa_siap() == 0
-
-
 # --- 3. jejak di atas judul halaman verifikasi ---------------------------------------------
 
 def test_jejak_dirender_di_atas_h1_dan_nilainya_ter_escape():

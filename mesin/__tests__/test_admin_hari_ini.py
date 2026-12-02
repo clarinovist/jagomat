@@ -175,22 +175,59 @@ def test_kelompokkan_memakai_enam_grup_tanpa_menambah_atau_menghapus_item():
         _item("A", "#login-perlu-perhatian"),
         _item("S", "/admin/sakelar#kesiapan"),
         _item("O", "/admin?section=perhatian"),
+        _item("W", "/admin/kelas/pesan-wa"),
+        _item("PV", "/admin/kelas/private"),
     )
     grup = H.kelompokkan(butir)
     assert [judul for _kunci, judul, _jalur, _butir in grup] == [
-        "Bukti transfer", "Penempatan", "Jadwal & guru", "Akun", "Sistem"]
+        "Bukti transfer", "Penempatan & anak", "Pesan WhatsApp", "Jadwal Private", "Guru", "Sistem"]
     jumlah = sum(len(isi) for _kunci, _judul, _jalur, isi in grup)
     assert jumlah == len(butir)  # tidak ada item yang hilang atau digandakan
-    assert [i.judul for i in dict((k, b) for k, _j, _r, b in grup)["penempatan"]] == [
-        "P", "Paket Mini Class anak #2 belum diperpanjang"]
-    assert [i.judul for i in dict((k, b) for k, _j, _r, b in grup)["jadwal"]] == [
-        "2 pertemuan lewat tanpa jurnal", "G"]
+    per_kunci = {kunci: [i.judul for i in isi] for kunci, _judul, _jalur, isi in grup}
+    assert per_kunci["penempatan"] == ["P", "Paket Mini Class anak #2 belum diperpanjang", "A"]
+    assert per_kunci["pesan"] == ["W"]
+    assert per_kunci["jadwal"] == ["PV"]
+    assert per_kunci["guru"] == ["2 pertemuan lewat tanpa jurnal", "G"]
+    assert per_kunci["sistem"] == ["S", "O"]
+
+
+def test_pesan_wa_tidak_pernah_jatuh_ke_penempatan():
+    assert H.grup_item(_item("W", "/admin/kelas/pesan-wa")) == "pesan"
+    assert H.grup_item(_item("W", "/admin/kelas/pesan-wa?status=tertahan")) == "pesan"
+    assert H.grup_item(_item("P", "/admin/kelas/penempatan-murid")) == "penempatan"
+
+
+def test_setiap_hasil_grup_item_adalah_kunci_yang_ada_di_grup():
+    jalur = (
+        "/admin/pesanan/verifikasi?order=ord_1", "/admin/pesanan?status=belum_bayar", "/admin/kelas/pesan-wa",
+        "/admin/kelas/private", "/admin/kelas", "/admin/kelas/penempatan-murid", "/admin/jadwal/kapasitas",
+        "/admin/jadwal/pengganti", "/admin?section=guru&status=belum_lembaga", "#login-perlu-perhatian",
+        "/admin?section=siswa&status=perlu_perhatian", "/admin/sakelar#kesiapan", "/admin?section=perhatian", "",
+    )
+    kunci = {k for k, _judul, _jalur in H.GRUP}
+    hasil = {H.grup_item(_item("x", j)) for j in jalur}
+    assert hasil <= kunci
+
+
+def test_izin_tawaran_dan_laporan_sesi_masuk_grup_guru():
+    guru = {H.grup_item(_item("x", j)) for j in ("/admin/jadwal/kapasitas", "/admin/jadwal/pengganti",
+                                                 "/admin?section=guru&status=belum_lembaga")}
+    assert guru == {"guru"}
+    assert H.grup_item(_item("2 pertemuan lewat tanpa jurnal", "/admin/kelas")) == "guru"
+    assert H.grup_item(_item("Paket Mini Class belum diperpanjang", "/admin/kelas")) == "penempatan"
+
+
+def test_akun_lebur_ke_penempatan_dan_tidak_ada_grup_akun():
+    assert "akun" not in {k for k, _judul, _jalur in H.GRUP}
+    for jalur in ("#login-perlu-perhatian", "/admin?section=siswa&status=perlu_perhatian",
+                  "/admin?section=keluarga"):
+        assert H.grup_item(_item("x", jalur)) == "penempatan"
 
 
 def test_render_maksimal_empat_baris_per_grup_dan_tombol_lihat_semua():
     bukti = tuple(_item("Bukti %d" % n, "/admin/pesanan/verifikasi?order=ord_%d" % n,
                         tingkat="mendesak", umur=2) for n in range(1, 6))
-    antrean = AP.AntreanAdmin(item=bukti, total=len(bukti), mendesak=len(bukti))
+    antrean = AP.AntreanAdmin(item=bukti, semua=bukti, total=len(bukti), mendesak=len(bukti))
     isi = H.render(H.RingkasHariIni(), antrean=antrean)
     assert "Bukti transfer (5)" in isi
     assert isi.count('<li class="admin-antrean-item">') == 4
@@ -198,6 +235,16 @@ def test_render_maksimal_empat_baris_per_grup_dan_tombol_lihat_semua():
     assert "1 lainnya, terlama di atas." in isi
     assert "lewat 24 jam · 2 hari" in isi
     assert '<span aria-hidden="true">●</span> Mendesak' in isi
+
+
+def test_lihat_semua_memakai_jumlah_grup_lengkap_bukan_batas_baris():
+    bukti = tuple(_item("Bukti %d" % n, "/admin/pesanan/verifikasi?order=ord_%d" % n, tingkat="mendesak")
+                  for n in range(AP.BATAS_BARIS + 10))
+    antrean = AP.AntreanAdmin(item=bukti[:AP.BATAS_BARIS], semua=bukti, total=len(bukti))
+    isi = H.render(H.RingkasHariIni(), antrean=antrean)
+    assert "Bukti transfer (60)" in isi
+    assert "Lihat semua 60" in isi
+    assert "56 lainnya, terlama di atas." in isi
 
 
 def test_render_kosong_memakai_pola_kosong_dan_galat_memakai_alert():
@@ -211,7 +258,8 @@ def test_render_kosong_memakai_pola_kosong_dan_galat_memakai_alert():
 
 
 def test_satu_angka_kepala_sama_dengan_lencana_menu():
-    antrean = AP.AntreanAdmin(item=(_item("A", "/admin/pesanan/verifikasi?order=ord_1"),), total=7)
+    antrean = AP.AntreanAdmin(item=(_item("A", "/admin/pesanan/verifikasi?order=ord_1"),),
+                              semua=(_item("A", "/admin/pesanan/verifikasi?order=ord_1"),), total=7)
     sinyal = AP.sinyal_dari(antrean)
     assert sinyal.total == antrean.total == 7
     kalimat = H.subjudul(SEKARANG, sinyal.total)
@@ -253,6 +301,24 @@ def test_http_galat_antrean_menyembunyikan_lencana_dan_menampilkan_alert(transfe
     assert 'href="/admin">Coba lagi' in isi
     assert "antrean belum terbaca" in isi
     assert 'admin-nav-badge">' not in isi
+
+
+def test_http_galat_sumber_guru_tidak_menjatuhkan_halaman_hari_ini(transfer, monkeypatch):
+    import sqlite3
+
+    import guru_izin
+    import guru_izin_aturan
+
+    def gagal(**_k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
+    monkeypatch.setattr(guru_izin, "izin_menunggu", gagal)
+    admin = login_admin(transfer)
+    kode, isi, _header = minta_admin(transfer, "/admin", admin)
+    assert kode == 200
+    assert "Antrean tidak bisa dimuat" not in isi
+    assert "Kondisi layanan" in isi
 
 
 def test_render_kartu_paket_terbaca_tidak_mencampur_angka_dan_belum_terbaca(db_kelas, kon_kelas):
