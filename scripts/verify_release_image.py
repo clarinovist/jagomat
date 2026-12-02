@@ -59,6 +59,12 @@ RECOVERY_TANPA_DUKUNGAN = RECOVERY_TANPA_REGISTRASI + (
     '634e077830938dbd3ae20d17e5ac019004e97fc2',
 )
 
+# Pin sebelum unwire Pendamping (termasuk recovery aktif ba5539b) masih memuat /pendamping
+# dan skema v4 pra-DROP. Revision di luar tuple ini wajib 404 identik dan pendamping.db v5.
+REVISION_TANPA_UNWIRE = RECOVERY_TANPA_DUKUNGAN + (
+    'ba5539b891021a6b985e0831982b3e7939c9e0a0',
+)
+
 
 def kontrak_untuk_revision(revision: str) -> str:
     """Pilih kontrak HTTP berdasarkan revision image yang sudah diverifikasi."""
@@ -70,8 +76,10 @@ def kontrak_untuk_revision(revision: str) -> str:
 
 def ringkasan_untuk_revision(revision: str) -> dict:
     return {
-        "ok": True, "kontrak": 1, "skema": 4, "skenario_migrasi": 2,
-        "skenario_tindakan": 7, "http_checks": 7, "provider_calls": 0,
+        "ok": True, "kontrak": 1,
+        "skema": None if revision in REVISION_TANPA_UNWIRE else 5,
+        "drop_checks": 0 if revision in REVISION_TANPA_UNWIRE else 2,
+        "http_checks": 7, "provider_calls": 0,
         "http_contract": kontrak_untuk_revision(revision),
         "profil_checks": 0 if revision in RECOVERY_TANPA_PROFIL else 6,
         "admin_schema": None if revision in RECOVERY_TANPA_PROFIL else (5 if revision in RECOVERY_ADMIN5 else 6 if revision in RECOVERY_ADMIN6 else 7),
@@ -136,204 +144,6 @@ def sehat(buka):
         pastikan([b[0] for b in kon.execute('PRAGMA integrity_check')] == ['ok'], 'integritas')
 
 
-def fixture(akar, database, skema, tindakan, konteks, kebijakan, simpan):
-    akar.mkdir()
-    database.BAWAAN = akar / 'belajar.db'
-    skema.BAWAAN = akar / 'pendamping.db'
-    database.siapkan(database.BAWAAN)
-    skema.siapkan(skema.BAWAAN)
-    akun = 'akun_' + 'a' * 32
-    with database.buka() as kon:
-        anak = database.tambah_siswa(kon, 'Anak Sintetis', 'P3', pemilik='guru')
-        # Snapshot benar-benar berisi bukti, bukan hanya membandingkan tabel kosong.
-        putaran = database.buat_putaran_fokus(kon, anak, 'P3')
-        bukti = database.buat_sesi_dari_urutan(kon, anak, 6, ('deret_aritmetika',), level='P3')
-        kon.execute("UPDATE sesi SET tujuan='pemetaan', putaran_id=?, selesai='2026-09-01 09:00:00' WHERE id=?", (putaran, bukti))
-        butir = database.isi_sesi(kon, bukti)[0]['sesi_soal_id']
-        database.konfirmasi_hasil(kon, bukti, guru='guru', dilewati={butir})
-        sumber = database.buat_sesi_dari_urutan(kon, anak, 7, ('deret_aritmetika',), level='P3')
-        versi = konteks.versi_resource(kon, 'sesi', str(sumber), pemilik='guru')
-    with contextlib.closing(skema.buka()) as kon, kon:
-        simpan.beri_persetujuan(kon, akun, policy_version=kebijakan.VERSI_KEBIJAKAN,
-            provider_id=kebijakan.PROVIDER_ID, kategori='chat_umum', sekarang=100)
-        izin = simpan.beri_persetujuan_konteks(kon, akun, jenis='sesi', resource_id=str(sumber),
-            resource_version=versi, kategori='ringkasan_netral', sekarang=100)
-        chat = simpan.buat_chat(kon, akun, 'aktif', sekarang=100, context_kind='sesi',
-            context_id=str(sumber), context_version=izin.versi,
-            context_resource_version=versi, context_category=izin.kategori)
-        operasi = simpan.mulai_operasi(kon, akun, chat.id, 'req_sintetis_usulan',
-            consent_version=1, memory_version=0, context_version=izin.versi, sekarang=100)
-        kon.execute("UPDATE operasi SET status='selesai', selesai=100")
-        mentah = {'topik_id': 'pola-bilangan', 'template_ids': ['deret_aritmetika'],
-                  'level': 'P3', 'jumlah_soal': 10}
-        sah = tindakan.validasi_usulan(mentah)
-        usulan = simpan.simpan_usulan(kon, akun, chat.id, operasi.request_id,
-            payload_json=json.dumps(sah.ke_dict()), hash_usulan=tindakan.hash_usulan(sah),
-            chat_version=chat.versi, consent_version=1, context_version=izin.versi,
-            context_resource_version=versi, sekarang=100)
-    return akun, anak, usulan
-
-
-def uji_migrasi(database, skema, privat):
-    # Dua kondisi: v3 lengkap dan migrasi parsial (review sudah ada, marker belum).
-    for parsial in (False, True):
-        with privat() as kon:
-            if not parsial:
-                kon.execute('DROP TABLE tinjauan_usulan')
-            kon.execute('DELETE FROM migrasi_pendamping WHERE versi > 3')
-            kon.execute('PRAGMA user_version = 3')
-        with database.buka() as kon:
-            kon.execute('DROP TABLE eksekusi_pendamping')
-        lama_data, lama_privat = baris_lama(database.buka), baris_lama(privat)
-        for _ in range(2):
-            database.siapkan(database.BAWAAN)
-            skema.siapkan(skema.BAWAAN)
-            with privat() as kon:
-                pastikan(kon.execute('PRAGMA user_version').fetchone()[0] == 4, 'skema_bukan_v4')
-                pastikan([b[0] for b in kon.execute('SELECT versi FROM migrasi_pendamping ORDER BY versi')] == [1, 2, 3, 4], 'marker_migrasi')
-                pastikan(kon.execute('SELECT COUNT(*) FROM tinjauan_usulan').fetchone()[0] == 0, 'review_awal')
-            with database.buka() as kon:
-                pastikan(kon.execute('SELECT COUNT(*) FROM eksekusi_pendamping').fetchone()[0] == 0, 'ledger_awal')
-            for buka, lama in ((database.buka, lama_data), (privat, lama_privat)):
-                baru = baris_lama(buka)
-                pastikan(all(baru.get(t) == isi for t, isi in lama.items()), 'baris_migrasi_berubah')
-                sehat(buka)
-        pertama = snapshot(database.buka), snapshot(privat)
-        database.siapkan(database.BAWAAN)
-        skema.siapkan(skema.BAWAAN)
-        pastikan((snapshot(database.buka), snapshot(privat)) == pertama, 'migrasi_tidak_idempoten')
-
-
-def uji_tindakan(akar, jenis, modul):
-    database, skema, tindakan, konteks, kebijakan, simpan, siklus = modul
-    akun, anak, usulan = fixture(akar, database, skema, tindakan, konteks, kebijakan, simpan)
-
-    @contextlib.contextmanager
-    def privat():
-        with contextlib.closing(skema.buka()) as kon, kon:
-            yield kon
-
-    if jenis == 'retry':
-        uji_migrasi(database, skema, privat)
-
-    def siklus_snapshot():
-        with database.buka() as kon:
-            tabel = ('kejadian_belajar', 'bukti_fokus', 'putaran_fokus', 'konfirmasi_hasil', 'snapshot_outcome')
-            isi = tuple(tuple(tuple(b) for b in kon.execute('SELECT * FROM ' + t + ' ORDER BY rowid')) for t in tabel)
-            pastikan(bool(isi[-1]) and bool(isi[-2]), 'bukti_fixture_kosong')
-            return isi, siklus.rencana_berikutnya(database.muat_bukti_siklus(kon, anak), anak)
-
-    def jumlah():
-        with database.buka() as kon:
-            return kon.execute('SELECT COUNT(*) FROM sesi').fetchone()[0]
-
-    def hasil():
-        with privat() as kon:
-            return tindakan.ambil_hasil_usulan(kon, akun, 'guru', usulan.id)
-
-    def konfirmasi(token, waktu=102):
-        with privat() as kon:
-            return tindakan.konfirmasi_dan_buat_sesi(kon, akun, 'guru', usulan.id,
-                versi=usulan.versi, hash_diharapkan=usulan.hash_usulan,
-                request_id=token, sekarang=waktu)
-
-    def ditolak(panggil, galat):
-        sebelum = snapshot(database.buka), snapshot(privat)
-        try:
-            panggil()
-        except galat:
-            pass
-        else:
-            raise RuntimeError('guard_tidak_menolak')
-        pastikan((snapshot(database.buka), snapshot(privat)) == sebelum, 'penolakan_menulis')
-
-    awal_siklus = siklus_snapshot()
-    awal = jumlah()
-    # Lookup/GET bukan jalur eksekusi; token yang tidak ditinjau juga ditolak.
-    pastikan(hasil() is None and jumlah() == awal, 'lookup_mengeksekusi')
-    ditolak(lambda: konfirmasi('aksi_' + 'f' * 32), tindakan.GalatTindakan)
-    sebelum = snapshot(database.buka)
-    with privat() as kon:
-        token = tindakan.tinjau_usulan(kon, akun, 'guru', usulan.id, sekarang=101)
-    pastikan(snapshot(database.buka) == sebelum, 'review_mengeksekusi')
-
-    if jenis in ('retry', 'batal', 'hapus'):
-        asli = simpan.selesaikan_usulan
-        simpan.selesaikan_usulan = lambda *a, **k: False
-        try:
-            try:
-                konfirmasi(token)
-            except tindakan.GalatTindakan:
-                pass
-            else:
-                raise RuntimeError('crash_tidak_terjadi')
-        finally:
-            simpan.selesaikan_usulan = asli
-        pastikan(jumlah() == awal + 1, 'crash_bukan_setelah_commit')
-        with privat() as kon:
-            catatan = simpan.ambil_usulan(kon, akun, usulan.id)
-            pastikan(catatan.status == 'menunggu' and catatan.sesi_id is None, 'crash_privat_commit')
-        sesi_id = hasil()
-        pastikan(sesi_id is not None, 'ledger_tidak_ditemukan')
-    elif jenis in ('pemilik_baru', 'izin_baru'):
-        sesi_id = None
-    else:
-        sesi_id = konfirmasi(token)
-
-    if sesi_id is not None:
-        with database.buka() as kon:
-            ledger = kon.execute('SELECT sesi_id FROM eksekusi_pendamping').fetchall()
-            pastikan([b[0] for b in ledger] == [sesi_id], 'ledger_ganda')
-            sesi = kon.execute('SELECT * FROM sesi WHERE id=?', (sesi_id,)).fetchone()
-            pastikan(sesi['tujuan'] == 'bebas' and all(sesi[k] is None for k in
-                ('putaran_id', 'bagian_checkpoint', 'dikonfirmasi_guru', 'kunci_idempotensi')), 'sesi_bukan_manual')
-            pastikan(kon.execute('SELECT COUNT(*) FROM sesi_soal WHERE sesi_id=?', (sesi_id,)).fetchone()[0] == 10, 'jumlah_soal')
-
-    pastikan(siklus_snapshot() == awal_siklus, 'siklus_berubah')
-    if jenis == 'retry':
-        pastikan(konfirmasi(token, 9000) == sesi_id, 'retry_id_berubah')
-        pastikan(konfirmasi(token, 9001) == sesi_id, 'retry_kedua_berubah')
-        pastikan(jumlah() == awal + 1, 'sesi_ganda')
-        with privat() as kon:
-            catatan = simpan.ambil_usulan(kon, akun, usulan.id)
-            pastikan(catatan.status == 'selesai' and catatan.sesi_id == sesi_id, 'retry_privat')
-        with database.buka() as kon:
-            pastikan(kon.execute('SELECT COUNT(*) FROM eksekusi_pendamping').fetchone()[0] == 1, 'retry_ledger_ganda')
-    else:
-        if jenis in ('batal', 'hapus'):
-            with database.buka() as kon:
-                if jenis == 'hapus':
-                    pastikan(database.hapus_sesi(kon, sesi_id), 'hapus_fixture')
-                else:
-                    database.batalkan_sesi(kon, sesi_id)
-            # Pembatalan eksplisit sendiri menambah satu kejadian, tetapi
-            # snapshot/konfirmasi/putaran/rekomendasi sebelumnya tetap immutable.
-            setelah = siklus_snapshot()
-            pastikan(setelah[0][1:] == awal_siklus[0][1:] and setelah[1] == awal_siklus[1], 'bukti_terminal_berubah')
-            lama = awal_siklus[0][0]
-            pastikan(setelah[0][0][:len(lama)] == lama and
-                len(setelah[0][0]) == len(lama) + (jenis == 'batal'), 'kejadian_terminal_berubah')
-            awal_siklus = setelah
-            galat = tindakan.GalatTindakan
-        elif jenis in ('pemilik', 'pemilik_baru'):
-            with database.buka() as kon:
-                kon.execute("UPDATE siswa SET pemilik='guru-lain' WHERE id=?", (anak,))
-            galat = LookupError
-        else:
-            with privat() as kon:
-                kon.execute('UPDATE persetujuan SET dicabut=103, versi=versi+1')
-            galat = tindakan.GalatTindakan
-        for _ in range(2):
-            ditolak(lambda: konfirmasi(token), galat)
-            ditolak(hasil, galat)
-        if jenis in ('pemilik', 'pemilik_baru'):
-            with database.buka() as kon:
-                kon.execute("UPDATE siswa SET pemilik='guru' WHERE id=?", (anak,))
-    pastikan(siklus_snapshot() == awal_siklus, 'siklus_berubah')
-    sehat(database.buka)
-    sehat(privat)
-
-
 JALUR_TAK_DIKENAL = '/rute-uji-tidak-ada-zz'
 
 
@@ -390,6 +200,49 @@ def uji_pendamping_dilepas(port, token, anak):
     pastikan('noindex' in (header.get('x-robots-tag') or ''), 'http_robot')
     pastikan("default-src 'none'" in (header.get('content-security-policy') or ''), 'http_csp')
     pastikan('text/html' in (header.get('content-type') or '') and bool(tubuh), 'http_render')
+
+
+TABEL_PENDAMPING_DROP = (
+    'tinjauan_usulan', 'usulan_latihan', 'operasi', 'pesan', 'memori',
+    'persetujuan_konteks', 'persetujuan', 'preferensi_memori', 'chat', 'migrasi_pendamping',
+)
+
+
+def _buka_ro(berkas):
+    return contextlib.closing(sqlite3.connect(berkas.resolve().as_uri() + '?mode=ro', uri=True))
+
+
+def isi_pendamping(berkas):
+    with _buka_ro(berkas) as kon:
+        return tuple(kon.iterdump())
+
+
+def tabel_pendamping_tersisa(berkas):
+    tanda = ','.join('?' * len(TABEL_PENDAMPING_DROP))
+    with _buka_ro(berkas) as kon:
+        return kon.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN (" + tanda + ")",
+            TABEL_PENDAMPING_DROP).fetchall()
+
+
+def versi_pendamping(berkas):
+    with _buka_ro(berkas) as kon:
+        return kon.execute('PRAGMA user_version').fetchone()[0]
+
+
+def uji_pendamping_drop(akar, skema):
+    """Exact-image: startup dari berkas v4 pra-DROP menghasilkan v5 tanpa tabel tahap C."""
+    akar.mkdir()
+    berkas = akar / 'pendamping.db'
+    with contextlib.closing(sqlite3.connect(str(berkas))) as kon:
+        skema._bangun_skema_sebelum_drop(kon)
+    skema.siapkan_saat_start(berkas)
+    pastikan(versi_pendamping(berkas) == 5, 'pendamping_versi_bukan_v5')
+    pastikan(not tabel_pendamping_tersisa(berkas), 'pendamping_tabel_tersisa')
+    sesudah = isi_pendamping(berkas)
+    skema.siapkan_saat_start(berkas)
+    pastikan(isi_pendamping(berkas) == sesudah, 'pendamping_startup_tidak_idempoten')
+    return 2
 
 
 def uji_http(akar, database, skema, kontrak_http):
@@ -459,9 +312,9 @@ def uji_http(akar, database, skema, kontrak_http):
                     pastikan(bool(tubuh) and 'image/svg+xml' in (respons.getheader('Content-Type') or ''), 'http_aset')
             finally:
                 koneksi.close()
-        # Kandidat: jalur Pendamping harus 404 identik sebelum cek registrasi; source lama
-        # yang masih hidup gagal di sini dengan kode kontrak, bukan karena modul registrasi.
-        if kontrak_http == 'candidate-inline-v1':
+        # Revision sesudah unwire: jalur Pendamping harus 404 identik sebelum cek registrasi.
+        # Pin sebelum unwire (REVISION_TANPA_UNWIRE) dilewati, bukan dibiarkan merah.
+        if os.environ.get('OSN_RELEASE_REVISION') not in REVISION_TANPA_UNWIRE:
             uji_pendamping_dilepas(server.server_port, token, anak)
         # Cek GET registrasi dijalankan sesudah kontrak status inti: source lama yang
         # diklaim kandidat harus tetap gagal lewat kode kontrak HTTP 'http_status',
@@ -605,23 +458,23 @@ def jalankan_probe(akar):
         raise RuntimeError('provider_dilarang')
     socket.socket.connect, socket.socket.connect_ex, socket.getaddrinfo = connect, connect_ex, resolve
     try:
-        nama = ('database', 'assistant_schema', 'assistant_actions', 'assistant_context',
-                'assistant_policy', 'assistant_store', 'learning_cycle')
-        modul = tuple(importlib.import_module(n) for n in nama)
+        database = importlib.import_module('database')
+        skema = importlib.import_module('assistant_schema')
         layanan = importlib.import_module('assistant_service')
         klien = importlib.import_module('assistant_client')
         layanan.panggil_provider_default = provider
         klien.kirim = provider
-        for jenis in ('retry', 'batal', 'hapus', 'pemilik', 'izin', 'pemilik_baru', 'izin_baru'):
-            uji_tindakan(akar / jenis, jenis, modul)
-        uji_http(akar / 'http', modul[0], modul[1], kontrak_http)
+        uji_http(akar / 'http', database, skema, kontrak_http)
+        drop_checks = 0
+        if revision not in REVISION_TANPA_UNWIRE:
+            drop_checks = uji_pendamping_drop(akar / 'drop', skema)
         if revision not in REVISION_TANPA_REGISTRASI:
             with sqlite3.connect((akar / 'http' / 'belajar.db').resolve().as_uri() + '?mode=ro', uri=True) as kon:
                 pastikan(not kon.execute("SELECT 1 FROM sqlite_master WHERE name='registrasi_profil_anak'").fetchone(), 'get_membuat_schema_registrasi')
         pengiriman_checks = 0
         if revision not in ('bc9c973b50eb1fb04edd37df62f71ba0123f29c6',
                             '33e241c18024190f41ebca1986e35af26c0397fd'):
-            uji_pengiriman(akar / 'pengiriman', modul[0])
+            uji_pengiriman(akar / 'pengiriman', database)
             pengiriman_checks = 6
         profil_checks = 0
         admin_schema = None
@@ -660,8 +513,9 @@ def jalankan_probe(akar):
         pastikan(not panggilan, 'provider_terpanggil')
     finally:
         socket.socket.connect, socket.socket.connect_ex, socket.getaddrinfo = asli_connect, asli_connect_ex, asli_resolve
-    return {'ok': True, 'kontrak': 1, 'skema': 4, 'skenario_migrasi': 2,
-            'skenario_tindakan': 7, 'http_checks': 7, 'provider_calls': 0,
+    return {'ok': True, 'kontrak': 1,
+            'skema': None if revision in REVISION_TANPA_UNWIRE else 5,
+            'drop_checks': drop_checks, 'http_checks': 7, 'provider_calls': 0,
             'http_contract': kontrak_http, 'pengiriman_checks': pengiriman_checks,
             'profil_checks': profil_checks, 'admin_schema': admin_schema,
             'subscription_checks': subscription_checks, 'admin_launch_checks': admin_launch_checks,
@@ -686,6 +540,10 @@ def main():
 if __name__ == '__main__':
     raise SystemExit(main())
 '''
+
+
+SUMBER_PROBE = SUMBER_PROBE.replace(
+    '\ndef main():', '\nREVISION_TANPA_UNWIRE = ' + repr(REVISION_TANPA_UNWIRE) + '\ndef main():', 1)
 
 
 # Tetap dikirim sebagai satu source mandiri ke stdin image, tanpa mount/import host.

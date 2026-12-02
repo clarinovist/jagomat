@@ -153,7 +153,7 @@ def test_ringkasan_tidak_lengkap_bukan_lulus(verifier, monkeypatch, capsys, isi)
 
 
 @pytest.mark.parametrize('ubah', [{'provider_calls': 1}, {'http_checks': 0}, {'skema': 3},
-                                   {'skenario_tindakan': 0}, {'records': ['rahasia-sintetis']},
+                                   {'drop_checks': 0}, {'records': ['rahasia-sintetis']},
                                    {'ok': 1}, {'provider_calls': False},
                                    {'profil_checks': 0}, {'profil_checks': True},
                                    {'admin_schema': 4}, {'admin_schema': None},
@@ -237,11 +237,12 @@ def jalankan_probe(tmp_path, sumber=ROOT / 'mesin', *, revision=REVISION,
             '    try: ruang["jalankan_probe"](Path(t))\n'
             '    except Exception as e:\n'
             '        print(str(e) if type(e) is RuntimeError and str(e) in ' + repr({
-                'skema_bukan_v4', 'sesi_ganda', 'guard_tidak_menolak',
                 'aset_hilang', 'provider_dilarang', 'dns_dilarang',
                 'network_dilarang', 'pendamping_acuan_tak_sesuai',
                 'pendamping_get_beda_dari_acuan', 'pendamping_post_beda_dari_acuan',
                 'pendamping_bantuan_masih_render', 'http_render_guru', 'http_status', 'http_frame',
+                'pendamping_versi_bukan_v5', 'pendamping_tabel_tersisa',
+                'pendamping_startup_tidak_idempoten',
             }) + ' else "galat_tidak_dikenal")\n'
             '        raise SystemExit(1)\n'
             if diagnostik else 'raise SystemExit(ruang["main"]())\n'
@@ -357,23 +358,15 @@ def test_probe_http_lintas_source_candidate_dan_recovery_pinned(verifier, tmp_pa
     assert recovery.stderr == ""
 
 
-@pytest.mark.parametrize("revision,ringkasan_salah", [
-    (REVISION, {**{"ok": True, "kontrak": 1, "skema": 4,
-                  "skenario_migrasi": 2, "skenario_tindakan": 7,
-                  "http_checks": 7, "provider_calls": 0},
-                "http_contract": "recovery-standalone-v1"}),
-    (RECOVERY_REVISION, {**{"ok": True, "kontrak": 1, "skema": 4,
-                           "skenario_migrasi": 2, "skenario_tindakan": 7,
-                           "http_checks": 7, "provider_calls": 0},
-                         "http_contract": "candidate-inline-v1"}),
-    (REVISION, {**{"ok": True, "kontrak": 1, "skema": 4,
-                  "skenario_migrasi": 2, "skenario_tindakan": 7,
-                  "provider_calls": 0, "http_contract": "candidate-inline-v1"},
-                "http_checks": 6}),
+@pytest.mark.parametrize("revision,perubahan", [
+    (REVISION, {"http_contract": "recovery-standalone-v1"}),
+    (RECOVERY_REVISION, {"http_contract": "candidate-inline-v1"}),
+    (REVISION, {"http_checks": 6}),
 ])
 def test_verifier_menolak_kontrak_http_revision_yang_salah(
-    verifier, monkeypatch, revision, ringkasan_salah,
+    verifier, monkeypatch, revision, perubahan,
 ):
+    ringkasan_salah = {**verifier.ringkasan_untuk_revision(revision), **perubahan}
     panggilan = docker_palsu(
         monkeypatch, verifier, revision=revision,
         run=subprocess.CompletedProcess([], 0, json.dumps(ringkasan_salah), ""),
@@ -444,41 +437,20 @@ def salin_sumber(tmp_path):
     return sumber
 
 
-@pytest.mark.parametrize('mutasi', ['skema', 'sesi_ganda', 'owner', 'consent', 'aset'])
+@pytest.mark.parametrize('mutasi', ['skema', 'drop_tidak_lengkap', 'aset'])
 def test_probe_mendeteksi_app_rusak_di_salinan_temp(tmp_path, mutasi):
     sumber = salin_sumber(tmp_path)
     if mutasi == 'skema':
         berkas = sumber / 'assistant_schema.py'
-        lama, baru = 'VERSI_SKEMA = 4', 'VERSI_SKEMA = 3'
-    elif mutasi == 'sesi_ganda':
-        berkas = sumber / 'assistant_actions.py'
-        # Fault pada jalur aktual: retry tetap mengembalikan ID ledger lama,
-        # tetapi menambah sesi ekstra. Pemeriksaan ID saja tidak cukup.
-        lama = '        return sesi_id\n'
-        baru = ("        if sekarang >= 9000:\n"
-                "            with database.buka() as kon_ganda:\n"
-                "                database.buat_sesi_dari_urutan(kon_ganda, siswa_id, 99, ('deret_aritmetika',), level='P3')\n"
-                "        return sesi_id\n")
-        # Ada return lain pada lookup; mutasi hanya return di fungsi konfirmasi.
-        teks = berkas.read_text()
-        posisi = teks.index('def konfirmasi_dan_buat_sesi(')
-        assert teks[posisi:].count(lama) == 1
-        berkas.write_text(teks[:posisi] + teks[posisi:].replace(lama, baru))
-    elif mutasi == 'owner':
-        berkas = sumber / 'assistant_actions.py'
-        lama = '            siswa_id = _pemilik_sumber(kon_data, chat, pemilik)\n            _periksa_izin(kon_pendamping, catatan, chat)'
-        baru = ("            # Mutan replay hasil sebelum otorisasi owner.\n"
-                "            if kon_data.execute('SELECT pemilik FROM siswa LIMIT 1').fetchone()[0] != pemilik:\n"
-                "                return kon_data.execute('SELECT sesi_id FROM eksekusi_pendamping LIMIT 1').fetchone()[0]\n"
-                "            siswa_id = _pemilik_sumber(kon_data, chat, pemilik)\n"
-                "            _periksa_izin(kon_pendamping, catatan, chat)")
-    elif mutasi == 'consent':
-        berkas = sumber / 'assistant_actions.py'
-        lama = 'def _periksa_izin(kon, catatan, chat) -> None:\n'
-        baru = lama + '    return  # mutan mengabaikan pencabutan izin\n'
+        lama, baru = 'VERSI_SKEMA = 5', 'VERSI_SKEMA = 4'
+    elif mutasi == 'drop_tidak_lengkap':
+        # Tabel chat lolos dari DROP; cek exact-image memakai daftar eksplisit di probe.
+        berkas = sumber / 'assistant_schema.py'
+        lama = '"preferensi_memori", "chat", "migrasi_pendamping",'
+        baru = '"preferensi_memori", "migrasi_pendamping",'
     else:
         (sumber / 'aset' / 'favicon.svg').unlink()
-    if mutasi not in ('sesi_ganda', 'aset'):
+    if mutasi != 'aset':
         teks = berkas.read_text()
         assert teks.count(lama) == 1
         berkas.write_text(teks.replace(lama, baru))
@@ -491,11 +463,24 @@ def test_probe_mendeteksi_app_rusak_di_salinan_temp(tmp_path, mutasi):
     detail = jalankan_probe(tmp_path, sumber, diagnostik=True)
     assert detail.returncode == 1
     assert detail.stdout.strip() == {
-        'skema': 'skema_bukan_v4', 'sesi_ganda': 'sesi_ganda',
-        'owner': 'guard_tidak_menolak', 'consent': 'guard_tidak_menolak',
+        'skema': 'pendamping_versi_bukan_v5',
+        'drop_tidak_lengkap': 'pendamping_tabel_tersisa',
         'aset': 'aset_hilang',
     }[mutasi]
     assert detail.stderr == ''
+
+
+def test_probe_pin_sebelum_unwire_melewati_cek_pendamping_drop(verifier, tmp_path):
+    # Recovery aktif ba5539b masih memuat /pendamping dan skema v4: gerbang per revision
+    # melewatinya, cek lain tetap berjalan, dan ringkasan tetap exact.
+    pin = 'ba5539b891021a6b985e0831982b3e7939c9e0a0'
+    (tmp_path / 'pin').mkdir()
+    hasil = jalankan_probe(tmp_path / 'pin', revision=pin)
+    assert hasil.returncode == 0
+    ringkasan = json.loads(hasil.stdout)
+    assert ringkasan == verifier.ringkasan_untuk_revision(pin)
+    assert ringkasan['skema'] is None and ringkasan['drop_checks'] == 0
+    assert hasil.stderr == ''
 
 
 @pytest.mark.parametrize('jenis,kode', [
@@ -510,7 +495,7 @@ def test_probe_memblokir_provider_dan_network_outbound(tmp_path, jenis, kode):
         'connect': 'import socket; s = socket.socket(); s.connect(("192.0.2.1", 443))',
         'connect_ex': 'import socket; s = socket.socket(); s.connect_ex(("192.0.2.1", 443))',
     }[jenis]
-    injeksi = 'def dilarang(*args):\n    ' + aksi + '\nruang["uji_tindakan"] = dilarang\n'
+    injeksi = 'def dilarang(*args):\n    ' + aksi + '\nruang["uji_pendamping_drop"] = dilarang\n'
     hasil = jalankan_probe(tmp_path, injeksi=injeksi, diagnostik=True)
     assert hasil.returncode == 1
     assert hasil.stdout.strip() == kode
