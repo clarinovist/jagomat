@@ -752,7 +752,7 @@ def mini_kelas(data: Mapping, ident) -> bytes:
             '<a class="%skel-k" href="/guru/kelas/%s"><div class="%satas"><h3>%s</h3>%s</div>'
             '<dl><dt>Jadwal</dt><dd>%s</dd><dt>Topik</dt><dd>%s</dd>'
             '<dt>Pertemuan</dt><dd>%d dari %d</dd><dt>Mulai</dt><dd>%s</dd></dl>'
-            '<div class="%skursi">%s</div><span class="%ssub">%d dari %d anak</span></a>'
+            '<div class="%skursi">%s</div><span class="%ssub">Kursi %d dari %d anak</span></a>'
             % (P, _e(k["id"]), P, _e(k["nama"]),
                S.chip(k.get("status") or "Aktif", "hijau" if (k.get("status") or "Aktif") == "Aktif" else "netral"),
                _e(berikut.replace("Mulai ", "")), _e(k.get("topik") or "Belum ada topik"),
@@ -855,7 +855,7 @@ def kelompok_detail(data: Mapping, ident) -> bytes:
     else:
         form = S.kartu('<h3>Laporan sesi kelompok</h3><p class="%ssub">Semua laporan sudah dikirim.</p>' % P)
     saran = data.get("usul_html") or ""
-    kanan = [S.kartu('<h3>Target kelompok</h3><p class="%ssub">%s</p>'
+    kanan = [S.kartu('<h3>Target kelompok:</h3><p class="%ssub">%s</p>'
                      % (P, _e(data.get("topik") or "Belum ada target tertulis")))]
     if saran:
         kanan.append(saran)
@@ -867,3 +867,191 @@ def kelompok_detail(data: Mapping, ident) -> bytes:
     )
     return S.halaman("/guru/kelas", data["menu"], isi, judul=data["nama"], nama=data["nama_guru"],
                      wa=data.get("wa") or "", sub_profil="Guru matematika SD · 3–6")
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Laporan sesi, Honor, Ketersediaan (Fase 6)
+# ─────────────────────────────────────────────────────────────────────
+
+def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+    import guru_pertemuan_pages as pert
+    jenis = "Mini Class" if tampilan.get("jenis") == "kelompok" else "Private"
+    meta = "Pertemuan %d · %s · %s · %s" % (
+        int(tampilan["ke"]), _e(waktu_wib(tampilan["mulai"])), jenis, "paket")
+    form = pert._form(tampilan, v2=True)
+    pratinjau = pert._pratinjau_orang_tua(tampilan, terbuka=True)
+    belum = tampilan.get("belum_diisi") or ()
+    butir = "".join(
+        '<li><span class="%sav">%s</span><div><strong>%s</strong><small>Pertemuan %d</small></div></li>'
+        % (P, S.inisial(b.get("nama") or "A"), _e(b.get("nama") or "Anak"), int(b.get("ke") or 0))
+        for b in belum
+    ) or '<li><p class="%ssub">Semua laporan sudah dikirim.</p></li>' % P
+    isi = (
+        S.kembali("/guru/jadwal", "Jadwal saya")
+        + S.judul("Laporan sesi · %s" % tampilan["judul"], meta)
+        + '<div class="%sgrid2"><div class="%skolom">'
+        % (P, P)
+        + S.kartu('<h3>Isi laporan</h3><div class="%sform-sesi">%s</div>' % (P, form))
+        + '</div><div class="%skolom">'
+        % P
+        + S.kartu('<h3>Laporan yang belum dikirim</h3><ul class="%santre">%s</ul>' % (P, butir))
+        + S.kartu('<h3>Yang dilihat orang tua</h3>%s' % pratinjau)
+        + '</div></div>'
+    )
+    return S.halaman("/guru/jadwal", menu, isi, judul="Laporan sesi · %s" % tampilan["judul"],
+                     nama=nama_guru, wa=wa, sub_profil="Guru matematika SD · 3–6")
+
+
+def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+    def rp(n) -> str:
+        return "Rp" + f"{int(n):,}".replace(",", ".")
+    kartu = [
+        (rp(data["total_rupiah"]), "honor sampai hari ini · tanggal bayar %d" % int(data["tanggal_bayar"]), "utama"),
+        (str(int(data["jumlah_sesi"])), "sesi terhitung", ""),
+        (("%s %s" % (data.get("rekening_bank") or "Rekening", data["rekening_samar"])
+          if data.get("rekening_samar") else "Rekening belum diisi — hubungi admin"),
+         "rekening tujuan — ubah lewat admin", ""),
+        ("Sudah dibayar" if data["status"] == "dibayar" else "Dihitung", "pembayaran honor", ""),
+    ]
+    ringkas = '<div class="%sring-h">%s</div>' % (P, "".join(
+        '<div%s><b>%s</b><span>%s</span></div>' % ((' class="utama"' if utama else ""), _e(angka), _e(label))
+        for angka, label, utama in kartu))
+    aturan = (
+        '<ul class="%saturan-h"><li><b>Private &amp; Mini Class</b> — persentase mengikuti aturan honor admin yang aktif.</li>'
+        '<li class="x"><b>Tidak hadir</b> dan laporan wajib dikirim sebelum sesi dihitung.</li>'
+        '<li><b>Pengganti</b> dibayar sesuai aturan yang berlaku pada pertemuan tersebut.</li>'
+        '<li><b>Peta Kemampuan</b> — potongan mengikuti pengaturan admin.</li></ul>' % P
+    )
+    rincian = "".join(
+        '<tr><td>%s</td><td>%s</td><td class="%sangka-r">%s</td><td class="%sangka-r">%s</td>'
+        '<td class="%sangka-r"><b>%s</b></td></tr>'
+        % (_e(r["waktu"]), _e("%s · Pertemuan %d (%s)" % (
+            r["label"], int(r["ke"]), "Pengganti" if r.get("pengganti") else "Utama")),
+           P, "%d%%" % int(r["persen"]), P, _e(rp(r["nominal"])), P, _e(rp(r["nominal"])))
+        for r in (data.get("rincian") or ())
+    ) or ('<tr><td colspan="5" class="%ssub">Belum ada sesi dengan kehadiran dan laporan terkirim pada periode ini.</td></tr>' % P)
+    tabel = S.kartu('<h3>Sesi bulan ini</h3><div class="%stabel-wrap"><table class="%stb"><thead><tr>'
+                    '<th>Tanggal</th><th>Kelas</th><th>Hadir</th><th>Tarif</th><th>Honor</th></tr></thead>'
+                    '<tbody>%s</tbody></table></div>' % (P, P, rincian))
+    riwayat_isi = "".join(
+        '<li><strong>%s</strong><small>%d sesi · %s · %s</small></li>'
+        % (_e(b["periode"]), int(b["jumlah_sesi"]), _e(rp(b["total_rupiah"])),
+           "Dibayar" if b["status"] == "dibayar" else "Berjalan")
+        for b in riwayat
+    ) or '<li><p class="%ssub">Belum ada riwayat pembayaran.</p></li>' % P
+    isi = (
+        S.judul("Riwayat & Honor", "Honor dihitung dari sesi yang hadir dan laporannya sudah dikirim.")
+        + '<div class="%salat"><a class="%sfchip" href="%s" aria-pressed="true">Bulan ini</a>'
+        '<a class="%sfchip" href="%s?periode=%s" aria-pressed="false">Bulan lalu</a></div>'
+        % (P, P, "/guru/honor", P, "/guru/honor", _e(data["periode"]))
+        + ringkas
+        + '<div class="%sgrid2"><div class="%skolom">'
+        % (P, P)
+        + S.kartu('<h3>Cara honor dihitung</h3>' + aturan)
+        + S.kartu('<h3>Rincian perhitungan</h3><div class="%srumus"><span>Total sesi terhitung</span><b>%d</b>'
+                  '<span>Honor periode ini</span><b>%s</b><span class="%stot">Total</span><b class="%stot">%s</b></div>'
+                  % (P, int(data["jumlah_sesi"]), _e(rp(data["total_rupiah"])), P, P, _e(rp(data["total_rupiah"]))))
+        + '</div><div class="%skolom">' % P
+        + S.kartu('<h3>Pembayaran honor</h3><p class="%ssub">%s %s</p>%s'
+                  % (P, _e(data.get("rekening_bank") or "Rekening"), "Berjalan" if data["status"] != "dibayar" else "Dibayar",
+                     S.chip("Berjalan" if data["status"] != "dibayar" else "Dibayar",
+                            "amber" if data["status"] != "dibayar" else "hijau")))
+        + S.kartu('<h3>Riwayat pembayaran</h3><ul class="%sriw">%s</ul>' % (P, riwayat_isi))
+        + '</div></div>'
+        + tabel
+    )
+    return S.halaman("/guru/honor", menu, isi, judul="Riwayat & Honor", nama=nama_guru, wa=wa,
+                     sub_profil="Guru matematika SD · 3–6")
+
+
+def ketersediaan(tampilan: Mapping, bagian: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+    import guru_jadwal_tetap_pages as kt
+    isi = (
+        S.judul("Ketersediaan", "Jam kosong dan izin diatur di sini; perubahan masuk ke admin.")
+        + S.kartu('<h3>Jadwal tetap saya</h3>%s' % kt._kartu_tetap(tampilan))
+        + ('<div class="%sgrid2"><div class="%skolom">%s</div><div class="%skolom">%s%s</div></div>'
+           % (P, P, bagian.get("pekan", ""), P, bagian.get("izin", ""), bagian.get("pengajuan", "")))
+    )
+    return S.halaman("/guru/jadwal-tetap", menu, isi, judul="Ketersediaan", nama=nama_guru, wa=wa,
+                     sub_profil="Guru matematika SD · 3–6")
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Tugas & Penilaian (Fase 5)
+# ─────────────────────────────────────────────────────────────────────
+
+def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+    import guru_tugas_penilaian_http as tp
+    semua = list(data["semua"])
+    tab = data["tab"]
+    antre = data.get("antre") or []
+    perlu = [t for t in semua if not t["selesai"]]
+    nav = "".join(
+        '<a class="%stab-item" href="/guru/tugas-penilaian?tab=%s" aria-current="%s">%s%s</a>'
+        % (P, kode, "page" if tab == kode else "false", _e(label),
+           (' <span class="%sbadge">%d</span>' % (P, len(antre))) if kode == "perlu" and antre else "")
+        for kode, label in (("perlu", "Perlu diperiksa"), ("semua", "Semua tugas"), ("buat", "Buat tugas"))
+    )
+    isi = (
+        S.judul("Tugas & Penilaian",
+                "Soal diambil dari bank soal Jagomat sesuai topik dan kompetensi. Benar dan salah dinilai otomatis; "
+                "kamu memeriksa coretan dan memberi catatan.")
+        + '<nav class="%stab-bar" aria-label="Tab Tugas &amp; Penilaian">%s</nav>' % (P, nav)
+        + (('<div class="%sk"><p class="%ssub" role="status">%s</p></div>' % (P, P, _e(data["pesan"])))
+           if data.get("pesan") else "")
+    )
+    if tab == "perlu":
+        baris = "".join(
+            '<li><span class="%sav">%s</span><div><strong>%s</strong><small>%s · Pertemuan %s · %d/%d benar%s</small>'
+            '</div><a class="%st %s%s" href="/guru/periksa/%d">Periksa</a></li>'
+            % (P, S.inisial(a["nama"]), _e(a["nama"]), _e(a["jenis"]), _e(a["pertemuan_ke"]),
+               int(a["benar"]), int(a["total"]),
+               " · ada coretan" if a.get("ada_coretan") else "", P, P,
+               "" if i == 0 else " " + P + "t-garis", int(a["sesi_id"]))
+            for i, a in enumerate(antre)
+        ) or '<li><p class="%ssub">Belum ada tugas yang selesai dan menunggu diperiksa.</p></li>' % P
+        belum = "".join(
+            '<li><div><strong>%s</strong><small>%s · Tenggat %s</small></div>%s</li>'
+            % (_e(b["nama"]), _e(b["topik"]), _e(b["tenggat"]),
+               S.chip(tp.LABEL_STATUS_TUGAS[b["status"]],
+                      "koral" if b["status"] == "terlambat" else "biru"))
+            for b in perlu
+        ) or '<li><p class="%ssub">Semua tugas sudah dikumpulkan.</p></li>' % P
+        isi += (
+            '<div class="%sgrid2"><div>%s</div><div>%s</div></div>'
+            % (P, S.kartu('<h3>Antrean periksa %s</h3><ul class="%santre">%s</ul>'
+                          % (S.chip(str(len(antre)), "koral"), P, baris)),
+               S.kartu('<h3>Belum mengumpulkan</h3><ul class="%santre">%s</ul>'
+                       '<p class="%sbantu">Pengingat ke anak dan orang tua masuk antrean WA admin; '
+                       'dikirim sehari sebelum tenggat.</p>' % (P, belum, P)))
+        )
+    elif tab == "semua":
+        saring = data["saring"]
+        chips = "".join(
+            '<a class="%sfchip" href="/guru/tugas-penilaian?tab=semua&amp;status=%s" aria-pressed="%s">%s</a>'
+            % (P, _e(k), "true" if saring == k else "false", _e(label))
+            for k, label in (("semua", "Semua"), ("dikirim", "Dikirim"), ("dikerjakan", "Sedang dikerjakan"),
+                             ("dikumpulkan", "Dikumpulkan"), ("dinilai", "Sudah dinilai"), ("terlambat", "Terlambat"))
+        )
+        tersaring = [t for t in semua if saring == "semua" or t["status"] == saring]
+        baris = "".join(
+            '<tr><td><div class="%snm"><span class="%sav">%s</span>%s</div></td><td>%s</td><td>%s</td>'
+            '<td class="%sangka-r">%s</td></tr>'
+            % (P, P, S.inisial(t["nama"]), _e(t["nama"]), _e(t["topik"]),
+               S.chip(tp.LABEL_STATUS_TUGAS[t["status"]],
+                      "hijau" if t["selesai"] else "netral"), P,
+               _e(("%d/%d" % (int(t["benar"]), int(t["total"]))) if t["selesai"] else "–"))
+            for t in tersaring
+        ) or '<tr><td colspan="4" class="%ssub">Belum ada tugas.</td></tr>' % P
+        isi += ('<div class="%salat">%s</div><div class="%sk"><div class="%stabel-wrap">'
+                '<table class="%stb"><thead><tr><th>Anak</th><th>Topik</th><th>Status</th><th>Nilai</th></tr></thead>'
+                '<tbody>%s</tbody></table></div></div>' % (P, chips, P, P, P, baris))
+    else:
+        isi += S.kartu(data.get("form_html") or '<p class="%ssub">Form buat tugas tidak tersedia.</p>' % P)
+    return S.halaman("/guru/tugas-penilaian", menu, isi, judul="Tugas & Penilaian",
+                     nama=nama_guru, wa=wa, sub_profil="Guru matematika SD · 3–6")
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Periksa tugas (Fase 5, K2/K3)
+# ───────────────────────────────────────────────────────<arg_value:6124c78e>

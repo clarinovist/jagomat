@@ -288,6 +288,22 @@ def tangani_get(penangan, jalur: str) -> bool:
         isi_tab = _render_tab_buat(principal, penangan, kini, (params.get("untuk") or [""])[0])
     else:
         isi_tab = _render_tab_perlu(principal.id_akun, kini, semua)
+    import guru_panel_http
+    if guru_panel_http.v2_aktif():
+        import guru_v2_pages
+        try:
+            antre = periksa_baca.antrean(principal.id_akun, kini)
+        except Exception:  # noqa: BLE001 - antrean gagal baca = kosong
+            antre = []
+        gerbang = guru_panel_http._gerbang()
+        gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+        cat, periksa = guru_panel_http._lencana(principal, gerbang)
+        penangan._kirim_privat(guru_v2_pages.tugas({
+            "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan,
+            "form_html": isi_tab if tab == "buat" else "",
+        }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
+        return True
 
     nav = '<nav class="tp-tab" aria-label="Tab Tugas &amp; Penilaian">%s</nav>' % "".join(
         '<a href="%s?tab=%s"%s>%s</a>'

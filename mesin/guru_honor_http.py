@@ -40,6 +40,15 @@ def tangani_get(penangan, jalur: str) -> bool:
         }
     ident = jadwal_http._ident(principal)
     riwayat = hd.riwayat_bayar_guru(principal.id_akun)
+    if panel_http.v2_aktif():
+        import guru_v2_pages
+        gerbang = panel_http._gerbang()
+        gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
+        cat, periksa = panel_http._lencana(principal, gerbang)
+        penangan._kirim_privat(guru_v2_pages.honor(
+            data, riwayat, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or ""))
+        return True
     menu_html = panel_http.menu_halaman(ui.RUTE, principal)
     penangan._kirim_privat(ui.render_halaman(data, riwayat, menu_html, ident))
     return True

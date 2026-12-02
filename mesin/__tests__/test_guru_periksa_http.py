@@ -236,6 +236,22 @@ def test_detail_menampilkan_nomor_dan_benar_salah_tanpa_kunci(server, periksa):
     assert POLA_ID_MENTAH.search(_badan(isi)) is None
 
 
+def test_detail_v2_kunci_sisi_guru_tanpa_bocor_ke_sisi_anak(server, periksa, monkeypatch):
+    """K2/K3: kunci boleh tampil di halaman guru v2; palang murid tetap membuangnya."""
+    import guru_panel_http
+    import guru_periksa_baca
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    kode, isi, _ = _halaman_periksa(server, periksa["sesi"])
+    assert kode == 200
+    assert "Jawaban Anak Sintetis Beta" in isi and "Kunci " in isi
+    assert "Bahas di kelas" in isi and "Selesai diperiksa" in isi
+    assert "benar, tanpa coretan" in isi
+    # Sisi anak: hanya nomor dan komentar soal yang dibahas, tanpa kunci/benar/salah.
+    for butir in guru_periksa_baca.tinjauan_untuk_anak(periksa["beta"], periksa["sesi"]):
+        assert set(butir) == {"nomor", "komentar"}
+
+
 def test_detail_sesi_belum_selesai_tanpa_formulir(server, periksa):
     sesi_belum = _tugas_pertemuan(periksa, "alfa", "kelompok")
 

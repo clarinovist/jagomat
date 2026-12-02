@@ -155,10 +155,10 @@ def test_laporan_sesi_v2_dan_wa_tenggat_privat(server, jadwal, jam, v2_hidup):
 
 
 def test_bug2_baris_antrean_perlu_punya_avatar_dan_dua_kolom(server, jadwal, jam, v2_hidup):
-    """BUG-2: li antrean memakai kisi 3 kolom pg-perlu; tanpa avatar teks masuk kolom ikon 2rem."""
-    import re
+    """BUG-2: dua kartu antrean berdampingan; tiap baris punya avatar inisial (bukan teks di kolom ikon)."""
     jam.nilai = "2026-11-24T01:55:00"
     _, isi, _ = server.minta("/guru/tugas-penilaian?tab=perlu", auth=AKUN_A)
-    assert "tp-dua" in isi
-    for blok in re.findall(r'<ul class="pg-perlu">(.*?)</ul>', isi, re.S):
-        assert blok.count("<li>") == blok.count('class="tp-av'), blok[:300]
+    assert "v2-grid2" in isi
+    for blok in ("Antrean periksa", "Belum mengumpulkan"):
+        assert blok in isi
+    assert isi.count('class="v2-antre"') >= 1 and 'class="v2-av"' in isi

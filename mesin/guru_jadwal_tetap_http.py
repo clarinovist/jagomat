@@ -176,6 +176,15 @@ def _kirim_halaman(penangan, principal, tersimpan: bool, senin: date, hari_ini: 
         "pengajuan": ketersediaan.bagian_pengajuan(izin, keadaan["usulan"], izin_galat),
     }
     import guru_panel_http
+    if guru_panel_http.v2_aktif():
+        import guru_v2_pages
+        gerbang = guru_panel_http._gerbang()
+        gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+        cat, periksa = guru_panel_http._lencana(principal, gerbang)
+        penangan._kirim_privat(guru_v2_pages.ketersediaan(
+            tampilan, bagian, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
+        return
     penangan._kirim_privat(halaman.halaman_tetap(jadwal_http._ident(principal), tampilan, bagian,
                                                  guru_panel_http.menu_halaman(halaman.RUTE, principal)))
 

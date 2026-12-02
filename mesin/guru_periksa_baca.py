@@ -49,6 +49,24 @@ def _soal_latihan(sesi_id: int) -> List[dict]:
     return [{"nomor": b["nomor"], "status": aturan.status_soal(b["jawaban_id"], b["benar"])} for b in baris]
 
 
+def soal_tinjauan(sesi_id: int) -> List[dict]:
+    """K2 (sisi guru, 2 Des 2026): teks soal, jawaban anak, dan kunci dari jalur baca guru yang sudah ada.
+
+    Fungsi ini sengaja terpisah dari `tinjauan_untuk_anak` — palang murid tidak memanggilnya dan kunci
+    tidak pernah dirender ke sisi anak.
+    """
+    with jadwal_http._buka_belajar_baca() as kon:
+        kon.row_factory = sqlite3.Row
+        baris = session_read_store.isi_sesi(kon, sesi_id)
+    return [{
+        "nomor": int(b["nomor"]),
+        "tanya": str(b["teks_soal"] or ""),
+        "jawaban": str(b["jawaban"] if b["jawaban"] is not None else ""),
+        "kunci": str(b["kunci"] or ""),
+        "benar": aturan.status_soal(b["jawaban_id"], b["benar"]) == "benar",
+    } for b in baris]
+
+
 def _tugas_guru_tertaut(guru_akun: str, kini: str) -> List[dict]:
     """Tugas guru ini yang anaknya masih tertaut (invarian F). Galat baca tugas melempar ke pemanggil."""
     tertaut = gtb.siswa_tertaut(guru_akun, kini)
