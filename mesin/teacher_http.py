@@ -246,11 +246,11 @@ def tangani_profil_get(
                     query=query_profil,
                     bantuan_tab=target_inline.posisi if target_inline else "",
                     bantuan_target=target_inline,
+                    privat=True,  # shell privat: tanpa CDN font dan tanpa skrip sandi/kirim-ganda yang diblokir CSP privat
                 )
-                if target_inline:
-                    penangan._kirim_privat(hasil)
-                else:
-                    penangan._kirim(hasil)
+                # Selalu privat (no-store + CSP berhash): halaman memuat data anak, jangan bergantung pada penanda
+                # panel/latihan di isi yang membuat `_kirim` memilih jalur privat.
+                penangan._kirim_privat(hasil)
                 return True
 
             siswa_id = int(jalur.split("/")[2])
