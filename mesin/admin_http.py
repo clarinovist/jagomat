@@ -679,7 +679,6 @@ def tangani_get(penangan, jalur):
     import admin_kurikulum_merdeka_http
     import admin_lembaga_http
     import admin_laporan_http
-    import admin_metrik_http
     import admin_pembayaran_http
     import admin_pesanan_http
     import admin_profil_guru_http
@@ -754,8 +753,6 @@ def tangani_get(penangan, jalur):
     if admin_cek_topik_http.tangani_get(penangan, jalur):
         return True
     if admin_lembaga_http.tangani_get(penangan, jalur):
-        return True
-    if admin_metrik_http.tangani_get(penangan, jalur):
         return True
     if admin_laporan_http.tangani_get(penangan, jalur):
         return True

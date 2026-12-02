@@ -1,10 +1,9 @@
-"""Metrik runtime lewat HTTP: pemasangan di web.py, rute `/admin/metrik`, dan pencetak di serve.py.
+"""Metrik runtime lewat HTTP: pemasangan di web.py, rute `/admin/metrik` (dihapus → 404), dan pencetak di serve.py.
 
 Data sintetis. Singleton `metrik_runtime.METRIK` direset sebelum tiap test.
 """
 from __future__ import annotations
 
-import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -19,8 +18,6 @@ from test_admin_http_c import (  # noqa: E402
     SANDI_ADMIN, SANDI_ORANG_TUA, SANDI_MURID, _login, _minta, server,  # noqa: F401
 )
 
-TOKEN_PANJANG = "Zk3p9QxVbN7mTrLw2YdHcF8sAeJuGo5iXq1WnBvRtUy4"
-
 
 @pytest.fixture(autouse=True)
 def metrik_bersih():
@@ -29,38 +26,21 @@ def metrik_bersih():
     M.METRIK.atur_ulang()
 
 
-# --- /admin/metrik ---------------------------------------------------------------------
+# --- /admin/metrik sudah dihapus (P2-G, 2 Des 2026) ----------------------------------------
 
-def test_admin_mendapat_json_no_store_tanpa_path_mentah(server):
+def test_rute_admin_metrik_dihapus_404_identik_untuk_semua_peran(server):
+    """Halaman JSON metrik dibuang; pencatat di memori tetap jalan (lihat bagian bawah)."""
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    _minta(server, "/mulai/" + TOKEN_PANJANG)
-    _minta(server, "/laporan-ortu/" + TOKEN_PANJANG + "?nama=BudiSintetis")
-    _minta(server, "/rahasia-anak-budi")
-    kode, isi, header = _minta(server, "/admin/metrik", cookie=token)
-    assert kode == 200
-    assert header["Content-Type"].startswith("application/json")
-    assert header["Cache-Control"] == "no-store"
-    data = json.loads(isi)
-    assert {"uptime_detik", "rute", "sqlite_locked", "cpu", "galat_metrik"} <= set(data)
-    for terlarang in (TOKEN_PANJANG, "BudiSintetis", "rahasia", "budi"):
-        assert terlarang not in isi
-    assert "GET /mulai" in data["rute"] and "GET /laporan-ortu" in data["rute"]
-    assert "GET lainnya" in data["rute"]
-
-
-def test_selain_admin_sama_dengan_404_admin_lain(server):
-    acuan = _minta(server, "/admin/tidak-ada")[:2]
+    acuan = _minta(server, "/admin/tidak-ada", cookie=token)[:2]
     assert acuan[0] == 404
+    for jalur in ("/admin/metrik", "/admin/metrik?x=1"):
+        assert _minta(server, jalur, cookie=token)[:2] == acuan
     anonim = _minta(server, "/admin/metrik")[:2]
     guru = _minta(server, "/admin/metrik", auth_basic=("Ortu-C", SANDI_ORANG_TUA))[:2]
     murid = _minta(server, "/admin/metrik", auth_basic=("feby", SANDI_MURID))[:2]
-    assert anonim == guru == murid == acuan
+    assert anonim[0] == guru[0] == murid[0] == 404
+    assert anonim == guru == murid
     assert "uptime_detik" not in anonim[1]
-
-
-def test_query_string_ditolak_seperti_rute_admin_lain(server):
-    token = _login(server, "Admin-C", SANDI_ADMIN)
-    assert _minta(server, "/admin/metrik?x=1", cookie=token)[0] == 404
 
 
 # --- pemasangan di do_GET / do_POST ------------------------------------------------------

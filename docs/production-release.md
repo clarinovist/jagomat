@@ -823,7 +823,7 @@ kembali hijau (sebelumnya merah karena pin masih `4cef3ab`/`660fe235`). **Branch
 | Tabel `lomba_sesi/soal/jawaban` | dibuat `IF NOT EXISTS` saat start | aman: kode lama mengabaikan tabel; `ON DELETE CASCADE` tetap jalan di SQLite | tanpa migrasi data |
 | `sakelar.db` (`OSN_LOMBA`) | CHECK diperlebar hanya saat `ubah()` pertama; `VERSI_SKEMA` tetap 1 | aman: nama lama tetap sah | selama sakelar tidak diubah, DB tak disentuh |
 | `kencangkan_saat_start` | mode 0600 + WAL pada DB yang sudah ada | aman: tanpa DDL, tanpa `user_version` | cadangan harian tetap menormalkan salinan |
-| Metrik runtime | memori saja, `GET /admin/metrik` | aman | tanpa tabel |
+| Metrik runtime | memori saja, dicetak ke stdout (halaman `/admin/metrik` dihapus 2 Des 2026) | aman | tanpa tabel |
 | Descriptor `adegan_awal` v1 | hanya dihasilkan bila `matematika-awal` ada di `OSN_VISUAL_KELUARGA` | reader lama menolak skema ini | **flag TIDAK dinyalakan**; `/opt/osn/visual.conf` tidak diubah |
 | 25 template `matematika-awal` | topik dibuka bila `OSN_MATEMATIKA_AWAL=1` (BAWAAN 1) | **tidak aman bila sudah ada sesi/bank `awal_*`**: kode lama memanggil `REGISTRI[template_id]` -> `KeyError` | mitigasi: deploy dengan `OSN_MATEMATIKA_AWAL=0` sampai ulasan Mutia selesai, lalu nyalakan; rollback sesudah ada sesi `awal_*` butuh recovery yang mengenali ID baru (kandidat/recovery ini) |
 

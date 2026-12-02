@@ -71,7 +71,6 @@ URL_LAMA = (
     "/admin/kelas/pesan-wa",
     "/admin/kelas/ruang-guru",
     "/admin/kurikulum/cp-detail",
-    "/admin/metrik",
     "/admin/pesanan?status=menunggu",
     "/admin/pesanan/rekening",
     "/admin/profil-guru/",
