@@ -373,22 +373,19 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
         info_pg = detail.get("info_pengganti")
         aksi.append('<p class="%ssub">Anda pengganti untuk sesi ini.</p>' % P)
         if info_pg:
-            anak_li = "".join('<li><strong>%s</strong>: %s</li>'
-                              % (_e(a["nama"]), _e(", ".join(a.get("lemah") or []) or "Belum ada catatan"))
-                              for a in info_pg.get("anak") or ())
-            aksi.append('<div class="%sterbatas"><span>%s</span><div><b>Anda pengganti · akses terbatas</b><br>'
-                        'Target: %s<ul>%s</ul></div></div>'
-                        % (P, _ikon("murid", P + "ik"), _e(info_pg.get("target") or "–"), anak_li))
-        elif detail.get("token_persiapan"):
-            aksi.append(
-                '<form method="post" action="/guru/pertemuan/%d/persiapan" class="%sform-sesi">'
-                '<input type="hidden" name="token" value="%s">'
-                '<label class="%slbl">Catatan persiapan untuk pengganti</label>'
-                '<textarea class="%scatatan" name="catatan" rows="2" maxlength="500" required>%s</textarea>'
-                '<button class="%st %st-garis" type="submit">Simpan persiapan</button></form>'
-                % (int(detail["id"]), P, _e(detail["token_persiapan"]), P, P,
-                   _e(detail.get("persiapan_tersimpan") or ""), P, P)
-            )
+            aksi.append('<div class="%sterbatas"><span>%s</span><div><b>Anda pengganti · akses terbatas</b><br>%s</div></div>'
+                        % (P, _ikon("murid", P + "ik"), _isi_info_pengganti(info_pg)))
+    elif detail.get("token_persiapan"):
+        # Guru utama (bukan pengganti): token hanya dibuat untuk pemilik sesi (`guru_panel_http`), sejajar v1.
+        aksi.append(
+            '<form method="post" action="/guru/pertemuan/%d/persiapan" class="%sform-sesi">'
+            '<input type="hidden" name="token" value="%s">'
+            '<label class="%slbl">Catatan persiapan untuk pengganti</label>'
+            '<textarea class="%scatatan" name="catatan" rows="2" maxlength="500" required>%s</textarea>'
+            '<button class="%st %st-garis" type="submit">Simpan persiapan</button></form>'
+            % (int(detail["id"]), P, _e(detail["token_persiapan"]), P, P,
+               _e(detail.get("persiapan_tersimpan") or ""), P, P)
+        )
     isi_panel = (
         '<h3>%s %s</h3><dl>%s</dl>%s<div class="%skolom">%s</div>'
         % (_e(detail["judul"]), S.chip("Private" if detail["jenis"] == "private" else "Mini Class",
@@ -949,6 +946,19 @@ def kelompok_detail(data: Mapping, ident) -> bytes:
 # Laporan sesi, Honor, Ketersediaan (Fase 6)
 # ─────────────────────────────────────────────────────────────────────
 
+def _isi_info_pengganti(info_pg: Mapping) -> str:
+    """K5 untuk guru pengganti, sejajar v1 `guru_pertemuan_pages._kartu_info_pengganti`: target, catatan persiapan guru
+    utama, dan materi lemah anak; setelah laporan sesi terkirim hanya pemberitahuan bahwa akses berakhir."""
+    if info_pg.get("terkirim"):
+        return '<p class="%ssub">Akses persiapan berakhir setelah laporan sesi dikirim.</p>' % P
+    anak_li = "".join('<li><strong>%s</strong>: %s</li>'
+                      % (_e(a["nama"]), _e(", ".join(a.get("lemah") or []) or "Belum ada catatan materi lemah"))
+                      for a in info_pg.get("anak") or ())
+    catatan = ('<p><strong>Catatan persiapan guru utama:</strong> %s</p>' % _e(info_pg["catatan_persiapan"])
+               if info_pg.get("catatan_persiapan") else "")
+    return 'Target: %s%s<ul>%s</ul>' % (_e(info_pg.get("target") or "–"), catatan, anak_li)
+
+
 def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
     import guru_pertemuan_pages as pert
     jenis = "Mini Class" if tampilan.get("jenis") == "kelompok" else "Private"
@@ -956,6 +966,8 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
         int(tampilan["ke"]), _e(waktu_wib(tampilan["mulai"])), jenis, "paket")
     form = pert._form(tampilan, v2=True)
     pratinjau = pert._pratinjau_orang_tua(tampilan, terbuka=True)
+    info_pg = tampilan.get("info_pengganti")
+    kartu_pengganti = (S.kartu('<h3>Info terbatas pengganti</h3>%s' % _isi_info_pengganti(info_pg)) if info_pg else "")
     belum = tampilan.get("belum_diisi") or ()
     butir = "".join(
         '<li><span class="%sav">%s</span><div><strong>%s</strong><small>Pertemuan %d</small></div></li>'
@@ -970,6 +982,7 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
         + S.kartu('<h3>Isi laporan</h3><div class="%sform-sesi">%s</div>' % (P, form))
         + '</div><div class="%skolom">'
         % P
+        + kartu_pengganti
         + S.kartu('<h3>Laporan yang belum dikirim</h3><ul class="%santre">%s</ul>' % (P, butir))
         + S.kartu('<h3>Yang dilihat orang tua</h3>%s' % pratinjau)
         + '</div></div>'
