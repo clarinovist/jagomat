@@ -103,7 +103,7 @@ def test_galat_baca_saat_mencari_berikutnya_kembali_ke_daftar_lama_keputusan_tet
 def test_tolak_tanpa_alasan_tetap_galat_tanpa_efek_dan_tanpa_pengalihan_berikutnya(transfer, admin, dua_order):
     lama, baru = dua_order
     sebelum = stempel_putusan()
-    for ganti, hapus in (({"alasan": "   "}, ()), (None, ("alasan",))):
+    for ganti, hapus in (({"alasan_kode": ""}, ()), (None, ("alasan_kode",))):
         kode, _i, tajuk = kirim_putusan(transfer, admin, TOLAK, baru, ganti=ganti, hapus=hapus)
         assert kode == 400 and "Location" not in tajuk
     assert stempel_putusan() == sebelum
@@ -162,10 +162,10 @@ def test_form_tolak_di_dalam_details_dan_hanya_satu_kolom_sandi_di_luar(transfer
     kartu = _keputusan(isi)
     details = re.search(r'<details class="admin-form-tolak"><summary>Tolak bukti…</summary>(.*?)</details>', kartu, re.S)
     assert details and '<details class="admin-form-tolak" open' not in kartu
-    assert 'action="%s"' % TOLAK in details.group(1) and 'name="alasan"' in details.group(1)
+    assert 'action="%s"' % TOLAK in details.group(1) and 'name="alasan_kode"' in details.group(1)
     luar = kartu.replace(details.group(0), "")
     assert luar.count('type="password"') == 1 and 'action="%s"' % SETUJUI in luar
-    assert 'action="%s"' % TOLAK not in luar and 'name="alasan"' not in luar
+    assert 'action="%s"' % TOLAK not in luar and 'name="alasan_kode"' not in luar
 
 
 def test_dua_form_tetap_terpisah_dengan_token_tinjauan_berbeda_dan_atribut_keamanan(transfer, admin):
@@ -183,7 +183,7 @@ def test_dua_form_tetap_terpisah_dengan_token_tinjauan_berbeda_dan_atribut_keama
 def test_form_tolak_dari_details_bekerja_ujung_ke_ujung_dan_lanjut(transfer, admin, dua_order):
     lama, baru = dua_order
     isi = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, baru), admin)[1]
-    data = {**form_detail(isi)[TOLAK], "alasan": "Nominal kurang", "reauth": SANDI_ADMIN}
+    data = {**form_detail(isi)[TOLAK], "alasan_kode": "nominal", "catatan": "Nominal kurang", "reauth": SANDI_ADMIN}
     kode, _i, tajuk = minta_admin(transfer, TOLAK, admin, data)
     assert (kode, _lokasi(tajuk)) == (303, "%s?order=%s&hasil=verifikasi_tolak" % (VERIFIKASI, lama))
 

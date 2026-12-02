@@ -18,9 +18,9 @@ from typing import Mapping, Optional, Sequence, Tuple
 
 from admin_komponen import e
 import admin_verifikasi_pages as vp
+import alasan_tolak
 import paket_belajar_katalog as k
 from pesanan_transfer_pages import rupiah
-from schema_transfer import BATAS_ALASAN
 
 RUTE = "/admin/kelas"
 RUTE_VERIFIKASI = RUTE + "/verifikasi"
@@ -47,8 +47,7 @@ COPY_CATATAN_NOMINAL = ("Cocokkan nominal di mutasi rekening dengan angka di ata
                         "bukti yang Anda lihat di halaman ini yang akan diputuskan; bila ada bukti baru, buka ulang.")
 COPY_GALAT_KONFLIK = ("Bukti ini tidak sedang menunggu verifikasi, sudah diputuskan, atau ada bukti baru sejak Anda "
                       "membuka halaman verifikasi. Buka ulang halaman verifikasi; tidak ada yang diubah.")
-COPY_GALAT_ALASAN = ("Alasan penolakan wajib diisi (1 sampai %d karakter, tanpa karakter kontrol). "
-                     "Tidak ada yang diubah." % BATAS_ALASAN)
+COPY_GALAT_ALASAN = alasan_tolak.COPY_GALAT_ALASAN
 COPY_STATUS = {k.STATUS_AKTIF: "Disetujui", k.STATUS_MENUNGGU: "Menunggu verifikasi",
                k.STATUS_DITOLAK: "Ditolak (menunggu unggah ulang)", k.STATUS_KEDALUWARSA: "Kedaluwarsa",
                k.STATUS_BELUM_BAYAR: "Menunggu pembayaran", k.STATUS_DIBATALKAN: "Dibatalkan oleh orang tua"}
@@ -142,11 +141,10 @@ def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:
 
 def _form_tolak(token: Token, sandi: str = vp.SANDI) -> str:
     return ('<details class="admin-form-tolak"><summary>%s</summary>'
-            '<form method="post" action="%s" data-konfirmasi="%s">%s'
-            '<label>Alasan penolakan<input type="text" name="alasan" required maxlength="%d" autocomplete="off">'
-            '</label>%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
-            % (e(vp.COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), vp._hidden(*token), BATAS_ALASAN,
-               sandi))
+            '<form method="post" action="%s" data-konfirmasi="%s">%s%s'
+            '%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
+            % (e(vp.COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), vp._hidden(*token),
+               alasan_tolak.field_html(), sandi))
 
 
 def _pratinjau(bukti: BuktiView) -> str:

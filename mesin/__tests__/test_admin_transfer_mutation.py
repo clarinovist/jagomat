@@ -24,6 +24,7 @@ U = "mesin/__tests__/test_pesanan_transfer_ulang.py::"
 UH = "mesin/__tests__/test_pesanan_transfer_ulang_http.py::"
 T = "mesin/__tests__/test_pesanan_retensi.py::"
 VH, RH = "mesin/admin_verifikasi_http.py", "mesin/admin_rekening_http.py"
+AT, TA = "mesin/alasan_tolak.py", "mesin/__tests__/test_alasan_tolak.py::"
 RP, DOM = "mesin/admin_rekening_pages.py", "mesin/pesanan_transfer.py"
 UL, TH = "mesin/pesanan_transfer_ulang.py", "mesin/pesanan_transfer_http.py"
 RT = "mesin/pesanan_retensi.py"
@@ -40,13 +41,15 @@ KASUS = (
            "        h._tidak_ada(penangan)\n        return True\n    (_get_detail if"),),
      (A + "test_nonadmin_404_identik_rute_tak_dikenal_tanpa_membaca_ledger_atau_berkas",)),
     ("B-admin-id-dari-form-bukan-sesi",
-     ((VH, '    aksi.wajib_field(data, frozenset() if setuju else frozenset({"alasan"}))\n', ""),
+     ((VH, '    aksi.wajib_field(data, wajib, opsional=opsional)\n', ""),
       (VH, "pesanan_transfer.setujui(kon, order_id, principal.id_akun,",
        'pesanan_transfer.setujui(kon, order_id, data.get("admin_id", principal.id_akun),')),
      (V + "test_setujui_admin_id_dari_sesi_bukan_dari_form",)),
-    ("C-alasan-kosong-diterima",
-     ((VH, 'principal.id_akun, data["alasan"], alur.waktu_sekarang(),', 'principal.id_akun, data["alasan"] or "-", alur.waktu_sekarang(),'),),
-     (V + "test_tolak_alasan_tak_sah_400_tanpa_efek",)),
+    ("C-allow-list-alasan-kode-diterima",
+     ((AT, '    if type(kode) is not str or kode not in LABEL_ALASAN:\n        raise ValueError("alasan tidak sah")\n'
+           '    return LABEL_ALASAN[kode]\n', '    return str(kode)\n'),),
+     (V + "test_tolak_kode_asing_atau_kosong_400_tanpa_efek",
+      TA + "test_kode_di_luar_allow_list_ditolak_sebagai_value_error")),
     ("D-bukti-dilihat-tidak-diteruskan-pada-setujui",
      ((VH, "alur.waktu_sekarang(),\n                                     bukti_terakhir_id=dilihat)",
        "alur.waktu_sekarang())"),),

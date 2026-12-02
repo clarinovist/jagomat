@@ -134,7 +134,7 @@ def test_field_form_setujui_dan_tolak_tidak_berubah():
         tolak = mod._form_tolak(FORMS["tolak"])
         assert tolak.startswith('<details class="admin-form-tolak"><summary>')
         assert 'action="%s"' % rute_tolak in tolak
-        assert re.findall(r'name="(\w+)"', tolak) == ["csrf", "tinjauan", "alasan", "reauth"]
+        assert re.findall(r'name="(\w+)"', tolak) == ["csrf", "tinjauan", "alasan_kode", "catatan", "reauth"]
         assert vp._hidden(*FORMS["tolak"]) in tolak and vp._SANDI in tolak
 
 

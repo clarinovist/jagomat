@@ -59,7 +59,8 @@ def test_detail_menunggu_punya_form_setujui_tanpa_alasan_dan_tolak_wajib_alasan(
     assert 'name="alasan"' not in setujui
     assert 'name="csrf" value="csrf-s"' in setujui and 'name="tinjauan" value="tinjauan-s"' in setujui
     tolak = html.split('action="/admin/kelas/tolak"')[1].split("</form>")[0]
-    assert 'name="alasan"' in tolak and "required" in tolak and 'value="tinjauan-t"' in tolak
+    assert 'name="alasan_kode"' in tolak and 'name="catatan"' in tolak and "required" in tolak
+    assert 'value="tinjauan-t"' in tolak and 'name="alasan"' not in tolak
     assert 'name="reauth"' in setujui and 'name="reauth"' in tolak
 
 

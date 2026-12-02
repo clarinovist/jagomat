@@ -102,7 +102,7 @@ KASUS = (
          "        dilihat = putusan.detail(kon, order_id, alur.waktu_sekarang())['bukti_terakhir_id']\n        if setuju:"),
     ], TES_ADMIN, _BUKTI_BASI),
     ("field_asing_putusan_diterima", ADMIN, [
-        ("    aksi.wajib_field(data, frozenset() if setuju else frozenset({\"alasan\"}))\n", ""),
+        ("    aksi.wajib_field(data, wajib, opsional=opsional)\n", ""),
     ], TES_ADMIN, _FIELD_ASING),
     ("deposit_tidak_aktif_pesan_generik", ADMIN, [
         ("    except dasar.DepositTidakAktif:\n        h._galat(penangan, 409, COPY_DEPOSIT_TIDAK_AKTIF)",

@@ -19,10 +19,10 @@ from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_labels as L
 import admin_pola
+import alasan_tolak
 from admin_komponen import e
 from admin_pesanan_pages import COPY_STATUS, RUTE, KELAS_BADGE
 from pesanan_transfer_pages import rupiah
-from schema_transfer import BATAS_ALASAN
 
 RUTE_VERIFIKASI = RUTE + "/verifikasi"
 RUTE_BUKTI = RUTE + "/bukti"
@@ -78,10 +78,7 @@ COPY_GALAT_KONFLIK = (
     "Pesanan ini tidak sedang menunggu verifikasi, sudah diputuskan, atau ada bukti baru sejak Anda membuka "
     "halaman verifikasi. Buka ulang halaman verifikasi; tidak ada yang diubah."
 )
-COPY_GALAT_ALASAN = (
-    "Alasan penolakan wajib diisi (1 sampai %d karakter, tanpa karakter kontrol). Tidak ada yang diubah."
-    % BATAS_ALASAN
-)
+COPY_GALAT_ALASAN = alasan_tolak.COPY_GALAT_ALASAN
 COPY_BERKAS_RUSAK = "Berkas bukti tidak bisa ditampilkan. Tidak ada yang diubah; periksa penyimpanan bukti."
 
 
@@ -122,10 +119,10 @@ def _form_tolak(token: Tuple[str, str], sandi: str = SANDI) -> str:
     """Form Tolak dilipat; normalnya hanya satu kolom sandi (form Setujui) yang terlihat."""
     return ('<details class="admin-form-tolak"><summary>%s</summary>'
             '<form method="post" action="%s" data-konfirmasi="%s">%s'
-            '<label>Alasan penolakan<input type="text" name="alasan" required maxlength="%d" '
-            'autocomplete="off"></label>%s'
+            '%s%s'
             '<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
-            % (e(COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), _hidden(*token), BATAS_ALASAN, sandi))
+            % (e(COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), _hidden(*token),
+               alasan_tolak.field_html(), sandi))
 
 
 def nominal_sorot(nominal: int) -> str:

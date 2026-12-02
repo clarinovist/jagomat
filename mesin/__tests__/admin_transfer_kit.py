@@ -79,7 +79,7 @@ def kirim_putusan(server, cookie, jalur, order_id, *, bukti_id=None, ekstra=None
     data = token_putusan(cookie, aksi, order_id,
                          id_bukti_terakhir(order_id) if bukti_id is None else bukti_id)
     if jalur == TOLAK:
-        data["alasan"] = "Nominal tidak sesuai"
+        data["alasan_kode"] = "nominal"
     data.update(ekstra or {})
     data.update(ganti or {})
     for kunci in hapus:

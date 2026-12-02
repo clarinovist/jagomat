@@ -55,10 +55,12 @@ def token(cookie, aksi, oid, bukti_id, *, sandi=SANDI_ADMIN, isi=None):
 
 
 def putus(server, cookie, jalur, oid, *, bukti_id=None, ekstra=None, ganti=None, hapus=(), headers=None,
-          alasan="Nominal tidak sesuai", aksi=None):
+          kode="nominal", catatan=None, aksi=None):
     data = token(cookie, aksi or AKSI[jalur], oid, bukti_terakhir(oid) if bukti_id is None else bukti_id)
     if jalur == TOLAK:
-        data["alasan"] = alasan
+        data["alasan_kode"] = kode
+        if catatan is not None:
+            data["catatan"] = catatan
     data.update(ekstra or {})
     data.update(ganti or {})
     for kunci in hapus:
@@ -234,20 +236,34 @@ def test_setujui_dua_kali_idempoten_tanpa_efek_baru_dan_tolak_sesudahnya_konflik
 
 def test_tolak_alasan_wajib_lalu_murid_boleh_unggah_ulang(kidup, menunggu, admin):
     murid, oid = menunggu
-    kode, _, tajuk = putus(kidup, admin, TOLAK, oid, alasan="Nominal kurang tiga digit")
+    kode, _, tajuk = putus(kidup, admin, TOLAK, oid, catatan="Nominal kurang tiga digit")
     assert (kode, tajuk["Location"]) == (303, DAFTAR + "?hasil=kelas_tolak")
     assert keadaan()["kelas_akses"] == ()
     assert baca_admin("SELECT keputusan,alasan FROM kelas_verifikasi") == [
-        {"keputusan": "tolak", "alasan": "Nominal kurang tiga digit"}]
+        {"keputusan": "tolak", "alasan": "Nominal tidak sesuai. Nominal kurang tiga digit"}]
     assert unggah(kidup, murid, PNG)[0] == 303
     assert putus(kidup, admin, SETUJUI, oid)[0] == 303
 
 
-@pytest.mark.parametrize("alasan", ["", "   ", "x" * 201])
-def test_tolak_alasan_tidak_sah_tanpa_efek(kidup, menunggu, admin, alasan):
+@pytest.mark.parametrize("ganti,hapus", [
+    ({"alasan_kode": "lainnya"}, ()),
+    ({"alasan_kode": ""}, ()),
+    ({}, ("alasan_kode",)),
+    ({"alasan": "Nominal kurang"}, ("alasan_kode",)),
+    ({"catatan": "x" * 201}, ()),
+    ({"catatan": "ada\x07kontrol"}, ()),
+])
+def test_tolak_isian_tidak_sah_tanpa_efek(kidup, menunggu, admin, ganti, hapus):
     awal = keadaan()
-    assert putus(kidup, admin, TOLAK, menunggu[1], alasan=alasan)[0] == 400
+    assert putus(kidup, admin, TOLAK, menunggu[1], ganti=ganti, hapus=hapus)[0] == 400
     assert keadaan() == awal
+
+
+@pytest.mark.parametrize("catatan", ["", "   "])
+def test_tolak_catatan_kosong_menyimpan_label_saja(kidup, menunggu, admin, catatan):
+    _, oid = menunggu
+    assert putus(kidup, admin, TOLAK, oid, catatan=catatan)[0] == 303
+    assert baca_admin("SELECT alasan FROM kelas_verifikasi") == [{"alasan": "Nominal tidak sesuai"}]
 
 
 @pytest.mark.parametrize("jalur", [SETUJUI, TOLAK])
@@ -356,7 +372,7 @@ def test_deposit_tidak_lagi_berlaku_setujui_ditolak_pesan_jelas_tanpa_akses(kidu
     kode, isi, _ = putus(kidup, admin, SETUJUI, oid)
     assert kode == 409 and "Deposit pembeli tidak lagi berlaku" in isi and "mendaftar ulang" in isi
     assert keadaan() == awal and baca_admin("SELECT * FROM kelas_akses") == []
-    assert putus(kidup, admin, TOLAK, oid, alasan="Deposit tidak berlaku")[0] == 303
+    assert putus(kidup, admin, TOLAK, oid, catatan="Deposit tidak berlaku")[0] == 303
 
 
 # --- tautan keluarga dihapus (25 Nov 2026) ---------------------------------------------------------

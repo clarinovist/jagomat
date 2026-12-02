@@ -9,7 +9,9 @@ admin tetap dapat memutuskan bukti yang menunggu setelah sakelar dimatikan. Atur
   sesi + sandi ulang, wajib sesi berkuki) dan same-origin (`baca_form`). `order_id` dan bukti terakhir yang dilihat
   admin HANYA dari tinjauan bertanda tangan; `admin_id` dari principal sesi. Field lain (admin_id, order_id,
   nominal) = 400. Keputusan hanya sah atas bukti terbaru yang dilihat admin (bukti baru = 409, bukan disetujui
-  tanpa dilihat). Setujui tanpa field; Tolak hanya `alasan` (wajib, <= BATAS_ALASAN, tanpa karakter kontrol).
+  tanpa dilihat). Setujui tanpa field; Tolak hanya `alasan_kode` (wajib, empat pilihan tetap) dan `catatan`
+  (opsional). Teks `alasan` disusun server (`alasan_tolak.susun_alasan`: label, atau label + catatan, <= BATAS_ALASAN,
+  tanpa karakter kontrol); field `alasan` lama ditolak.
 - Pratinjau: id bukti hanya digit ASCII, nama berkas dari ledger (tidak pernah dari input), dibuka lewat
   `bukti_berkas.buka_berkas` (nama divalidasi, symlink ditolak), tipe harus cocok dengan magic bytes dan tipe
   tersimpan. Respons: tipe dari ledger, `nosniff`, `no-store`, CSP `default-src 'none'; sandbox`, nama unduhan
@@ -35,6 +37,7 @@ import admin_store
 import admin_transfer_menunggu as menunggu
 import admin_verifikasi_browser
 import admin_verifikasi_pages as ui
+import alasan_tolak
 import bukti_berkas
 import nominal_kembar
 import pesanan
@@ -255,14 +258,16 @@ def _tujuan_setelah_putusan(order_id: str, hasil: str) -> str:
 def _putuskan(penangan, principal, jalur: str) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, _AKSI_POST[jalur])
     setuju = jalur == RUTE_SETUJUI
-    aksi.wajib_field(data, frozenset() if setuju else frozenset({"alasan"}))
+    wajib, opsional = (frozenset(), frozenset()) if setuju else (alasan_tolak.FIELD_WAJIB, alasan_tolak.FIELD_OPSIONAL)
+    aksi.wajib_field(data, wajib, opsional=opsional)
+    alasan = None if setuju else alasan_tolak.susun_alasan(data)
     order_id, dilihat = aksi.order_dari_tinjauan(tinjauan), _bukti_dilihat(tinjauan)
     with pesanan_transfer.buka(h._path_admin(), tulis_data=True) as kon:
         if setuju:
             pesanan_transfer.setujui(kon, order_id, principal.id_akun, alur.waktu_sekarang(),
                                      bukti_terakhir_id=dilihat)
         else:
-            pesanan_transfer.tolak(kon, order_id, principal.id_akun, data["alasan"], alur.waktu_sekarang(),
+            pesanan_transfer.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(),
                                    bukti_terakhir_id=dilihat)
     if setuju:
         peta_otomatis.setelah_lunas(order_id)  # ledger sudah commit; galat pemicu tidak menggagalkan persetujuan

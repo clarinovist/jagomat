@@ -34,9 +34,13 @@ def terima_form(penangan, principal, aksi: str, *, maksimum_field: int = MAKS_FI
     return tinjauan, data
 
 
-def wajib_field(data: dict, harap: frozenset) -> None:
-    """Isian harus persis `harap`: kurang atau asing (misalnya admin_id, order_id) = ValueError."""
-    if set(data) != harap:
+def wajib_field(data: dict, harap: frozenset, *, opsional: frozenset = frozenset()) -> None:
+    """Isian harus memuat semua `harap` dan hanya `harap` atau `opsional`; kurang atau asing = ValueError.
+
+    Tanpa `opsional` perilakunya persis sama dengan pencocokan himpunan tepat (misalnya admin_id, order_id ditolak).
+    """
+    kunci = set(data)
+    if not harap <= kunci <= harap | opsional:
         raise ValueError("isian tidak sah")
 
 

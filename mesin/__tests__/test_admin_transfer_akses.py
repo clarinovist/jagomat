@@ -95,7 +95,7 @@ def test_halaman_guru_jalur_transfer_tanpa_penanda_draf_di_semua_status(transfer
     _tanpa_draf(minta_mentah(transfer, STATUS, AKUN_A)[1], "menunggu")
     admin = login_admin(transfer)
     order_id = order_menunggu_sudah_ada()
-    assert kirim_putusan(transfer, admin, _T, order_id, ganti={"alasan": "Nominal kurang"})[0] == 303
+    assert kirim_putusan(transfer, admin, _T, order_id, ganti={"catatan": "Nominal kurang"})[0] == 303
     _tanpa_draf(minta_mentah(transfer, STATUS, AKUN_A)[1], "ditolak")
     jam.maju_jam(25)
     _tanpa_draf(minta_mentah(transfer, STATUS, AKUN_A)[1], "kedaluwarsa + ulang")
@@ -124,7 +124,7 @@ def test_halaman_admin_baru_tanpa_penanda_draf(transfer):
                   "%s?order=%s" % (VERIFIKASI, order_id), REKENING, REKENING + "?hasil=tersimpan",
                   "%s?id=999" % BUKTI):
         _tanpa_draf(minta_admin(transfer, jalur, admin)[1], jalur)
-    for ganti in ({"alasan": ""},):
+    for ganti in ({"alasan_kode": ""},):
         _tanpa_draf(kirim_putusan(transfer, admin, TOLAK, order_id, ganti=ganti)[1], "galat tolak")
     _tanpa_draf(kirim_putusan(transfer, admin, SETUJUI, order_id, bukti_id=bukti_id + 99)[1], "galat setujui")
     assert kirim_putusan(transfer, admin, SETUJUI, order_id)[0] == 303

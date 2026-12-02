@@ -62,10 +62,12 @@ def token(cookie, aksi, oid, bukti_id, *, sandi=SANDI_ADMIN):
 
 
 def putus(server, cookie, jalur, oid, *, bukti_id=None, ekstra=None, ganti=None, hapus=(), headers=None,
-          alasan="Nominal tidak sesuai", aksi=None):
+          kode="nominal", catatan=None, aksi=None):
     data = token(cookie, aksi or AKSI[jalur], oid, bukti_terakhir(server, oid) if bukti_id is None else bukti_id)
     if jalur == TOLAK:
-        data["alasan"] = alasan
+        data["alasan_kode"] = kode
+        if catatan is not None:
+            data["catatan"] = catatan
     data.update(ekstra or {})
     data.update(ganti or {})
     for kunci in hapus:
@@ -262,19 +264,26 @@ def test_perpanjangan_menyambung_lewat_admin(hidup, menunggu, admin, jam):
 
 def test_tolak_alasan_tampil_ke_murid_dan_bisa_unggah_ulang(hidup, menunggu, admin):
     murid, oid = menunggu
-    kode, _, tajuk = putus(hidup, admin, TOLAK, oid, alasan="Nominal kurang tiga digit")
+    kode, _, tajuk = putus(hidup, admin, TOLAK, oid, catatan="Nominal kurang tiga digit")
     assert (kode, tajuk["Location"]) == (303, KOTAK + "&hasil=verifikasi_tolak")
     assert keadaan(hidup)[1] == ()
     isi = minta_mentah(hidup, "/murid/langganan", murid.akun)[1]
-    assert "Nominal kurang tiga digit" in isi and "Unggah ulang bukti" in isi
+    assert "Nominal tidak sesuai. Nominal kurang tiga digit" in isi and "Unggah ulang bukti" in isi
     assert unggah(hidup, murid, PNG)[0] == 303
     assert putus(hidup, admin, SETUJUI, oid)[0] == 303
 
 
-@pytest.mark.parametrize("alasan", ["", "   ", "x" * 201])
-def test_tolak_alasan_tidak_sah_tanpa_efek(hidup, menunggu, admin, alasan):
+@pytest.mark.parametrize("ganti,hapus", [
+    ({"alasan_kode": "lainnya"}, ()),
+    ({"alasan_kode": ""}, ()),
+    ({}, ("alasan_kode",)),
+    ({"alasan": "Nominal kurang"}, ("alasan_kode",)),
+    ({"catatan": "x" * 201}, ()),
+    ({"catatan": "ada\x07kontrol"}, ()),
+])
+def test_tolak_isian_tidak_sah_tanpa_efek(hidup, menunggu, admin, ganti, hapus):
     awal = keadaan(hidup)
-    assert putus(hidup, admin, TOLAK, menunggu[1], alasan=alasan)[0] == 400
+    assert putus(hidup, admin, TOLAK, menunggu[1], ganti=ganti, hapus=hapus)[0] == 400
     assert keadaan(hidup) == awal
 
 

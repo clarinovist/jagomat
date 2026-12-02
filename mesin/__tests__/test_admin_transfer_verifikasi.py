@@ -15,8 +15,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_store  # noqa: E402
+import alasan_tolak  # noqa: E402
 import bukti_berkas  # noqa: E402
 import pesanan_transfer  # noqa: E402
+from schema_transfer import BATAS_ALASAN  # noqa: E402
 from admin_transfer_kit import (  # noqa: E402
     BUKTI, HALAMAN, LINTAS_SITUS, NAMA_KLIEN, SETUJUI, TAK_ADA, TOLAK, VERIFIKASI, AKSI_SETUJUI,
     AKSI_TOLAK, form_detail, id_admin, id_bukti_terakhir, kirim_putusan, login_admin, minta_admin,
@@ -127,7 +129,8 @@ def test_detail_memuat_nominal_bukti_pratinjau_dan_dua_form_dengan_token(transfe
     assert set(forms) == {SETUJUI, TOLAK}
     for isian in forms.values():
         assert set(isian) == {"csrf", "tinjauan"}
-    assert 'name="reauth"' in isi and 'name="alasan"' in isi and 'maxlength="200"' in isi
+    assert 'name="reauth"' in isi and 'name="alasan_kode"' in isi and 'name="catatan"' in isi
+    assert 'maxlength="%d"' % alasan_tolak.MAKS_CATATAN in isi and 'name="alasan"' not in isi
     assert NAMA_KLIEN not in isi                                      # nama berkas klien tak pernah tampil
 
 
@@ -167,7 +170,7 @@ def test_detail_query_tak_dikenal_404(transfer, admin, query):
 
 def test_detail_escape_alasan_penolakan(transfer, admin):
     order_id = order_menunggu(transfer)
-    kirim_putusan(transfer, admin, TOLAK, order_id, ganti={"alasan": "<script>alert(1)</script>"})
+    kirim_putusan(transfer, admin, TOLAK, order_id, ganti={"catatan": "<script>alert(1)</script>"})
     isi = _detail(transfer, admin, order_id)
     assert "<script>alert(1)" not in isi and "&lt;script&gt;alert(1)" in isi
 
@@ -332,10 +335,12 @@ def test_setujui_order_id_hanya_dari_tinjauan_bukan_form(transfer, admin):
 
 def test_tolak_sukses_alasan_tersimpan_guru_melihat_alasan_dan_bisa_unggah_ulang(transfer, admin):
     order_id = order_menunggu(transfer)
-    kode, isi, tajuk = kirim_putusan(transfer, admin, TOLAK, order_id, ganti={"alasan": "  Nominal kurang  "})
+    kode, isi, tajuk = kirim_putusan(transfer, admin, TOLAK, order_id,
+                                     ganti={"alasan_kode": "nominal", "catatan": "  Nominal kurang  "})
     assert (kode, isi, _hasil(tajuk)) == (303, "", "verifikasi_tolak")
     (putusan,) = tabel("transfer_verifikasi")
-    assert (putusan["keputusan"], putusan["alasan"], putusan["admin_id"]) == ("tolak", "Nominal kurang", id_admin())
+    assert (putusan["keputusan"], putusan["alasan"], putusan["admin_id"]) == (
+        "tolak", "Nominal tidak sesuai. Nominal kurang", id_admin())
     assert tabel("transfer_lunas") == []
     guru = minta_mentah(transfer, STATUS, AKUN_A)[1]
     assert "Bukti belum sesuai" in guru and "Nominal kurang" in guru and 'name="berkas"' in guru
@@ -343,25 +348,54 @@ def test_tolak_sukses_alasan_tersimpan_guru_melihat_alasan_dan_bisa_unggah_ulang
     assert "Bukti diterima, menunggu pemeriksaan" in minta_mentah(transfer, STATUS, AKUN_A)[1]
 
 
-@pytest.mark.parametrize("alasan", ["", "   ", "\t\n", "a" * 201, "ada\x07kontrol", "baris\nbaru", "x​y"])
-def test_tolak_alasan_tak_sah_400_tanpa_efek(transfer, admin, alasan):
+@pytest.mark.parametrize("ganti", [{}, {"catatan": ""}, {"catatan": "   "}])
+def test_tolak_tanpa_catatan_atau_catatan_kosong_menyimpan_label_saja(transfer, admin, ganti):
+    order_id = order_menunggu(transfer)
+    assert kirim_putusan(transfer, admin, TOLAK, order_id, ganti=ganti)[0] == 303
+    (putusan,) = tabel("transfer_verifikasi")
+    assert putusan["alasan"] == "Nominal tidak sesuai"
+
+
+@pytest.mark.parametrize("kode,catatan", [
+    ("tagihan_lain", "a" * (alasan_tolak.MAKS_CATATAN + 1)),  # total 201 dengan label terpanjang
+    ("nominal", "ada\x07kontrol"),
+    ("nominal", "baris\nbaru"),
+    ("rekening", "tab\tdi sini"),
+    ("nominal", "\t\n"),  # kontrol di sisi mentah ditolak walau setelah strip kosong
+    ("nominal", "x​y"),  # format (Cf) termasuk kategori C
+])
+def test_tolak_catatan_tak_sah_400_tanpa_efek(transfer, admin, kode, catatan):
     order_id = order_menunggu(transfer)
     sebelum = stempel_putusan()
-    kode, isi, _t = kirim_putusan(transfer, admin, TOLAK, order_id, ganti={"alasan": alasan})
-    assert kode == 400 and "Traceback" not in isi and "alasan" in isi.lower()
+    status, isi, _t = kirim_putusan(transfer, admin, TOLAK, order_id,
+                                    ganti={"alasan_kode": kode, "catatan": catatan})
+    assert status == 400 and "Traceback" not in isi and "alasan" in isi.lower()
     assert stempel_putusan() == sebelum
 
 
-def test_tolak_tanpa_field_alasan_400_tanpa_efek(transfer, admin):
+@pytest.mark.parametrize("ganti,hapus", [
+    ({"alasan_kode": "lainnya"}, ()),                  # di luar allow-list
+    ({"alasan_kode": ""}, ()),                         # kosong
+    ({"alasan_kode": "Nominal tidak sesuai"}, ()),     # label, bukan kode
+    ({}, ("alasan_kode",)),                            # field wajib hilang
+    ({"alasan": "Nominal kurang"}, ("alasan_kode",)),  # field lama tanpa kode baru
+    ({"alasan": "Nominal kurang"}, ()),                # field lama ikut kode sah = field asing
+])
+def test_tolak_kode_asing_atau_kosong_400_tanpa_efek(transfer, admin, ganti, hapus):
     order_id = order_menunggu(transfer)
     sebelum = stempel_putusan()
-    assert kirim_putusan(transfer, admin, TOLAK, order_id, hapus=("alasan",))[0] == 400
+    assert kirim_putusan(transfer, admin, TOLAK, order_id, ganti=ganti, hapus=hapus)[0] == 400
     assert stempel_putusan() == sebelum
 
 
-def test_tolak_alasan_batas_tepat_200_sah(transfer, admin):
+def test_tolak_total_alasan_tepat_200_dengan_label_terpanjang_sah(transfer, admin):
     order_id = order_menunggu(transfer)
-    assert kirim_putusan(transfer, admin, TOLAK, order_id, ganti={"alasan": "a" * 200})[0] == 303
+    catatan = "a" * alasan_tolak.MAKS_CATATAN
+    assert kirim_putusan(transfer, admin, TOLAK, order_id,
+                         ganti={"alasan_kode": "tagihan_lain", "catatan": catatan})[0] == 303
+    (putusan,) = tabel("transfer_verifikasi")
+    assert putusan["alasan"] == "Bukti untuk tagihan lain. " + catatan
+    assert len(putusan["alasan"]) == BATAS_ALASAN
 
 
 def test_tolak_dua_kali_kedua_409(transfer, admin):
@@ -383,7 +417,8 @@ def test_tolak_bukti_baru_masuk_setelah_dilihat_409(transfer, admin):
 
 def test_tolak_alasan_xss_di_halaman_guru_ter_escape(transfer, admin):
     order_id = order_menunggu(transfer)
-    kirim_putusan(transfer, admin, TOLAK, order_id, ganti={"alasan": "<img src=x onerror=alert(1)>"})
+    kirim_putusan(transfer, admin, TOLAK, order_id,
+                  ganti={"alasan_kode": "tak_terbaca", "catatan": "<img src=x onerror=alert(1)>"})
     guru = minta_mentah(transfer, STATUS, AKUN_A)[1]
     assert "<img src=x" not in guru and "&lt;img src=x" in guru
 

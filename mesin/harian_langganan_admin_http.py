@@ -15,7 +15,8 @@ terbuka walau sakelar mati supaya bukti transfer yang sudah masuk tetap bisa dip
 - CSRF + tinjauan bertanda tangan terikat aksi dan sesi + sandi admin ulang (`h._token_final`), wajib sesi berkuki.
   `order_id` dan bukti terakhir yang dilihat admin HANYA dari tinjauan (`target_id`, `target_revisi`); `admin_id`
   dari principal sesi. Field lain (admin_id, order_id, nominal, paket) = 400. Keputusan hanya sah atas bukti terbaru
-  yang dilihat admin (bukti baru = 409). Setujui tanpa field; Tolak hanya `alasan`.
+  yang dilihat admin (bukti baru = 409). Setujui tanpa field; Tolak hanya `alasan_kode` (wajib, empat pilihan tetap)
+  dan `catatan` (opsional); teks `alasan` disusun server (`alasan_tolak.susun_alasan`), field `alasan` lama ditolak.
 - Setujui menulis verifikasi dan akses dalam satu transaksi (`harian_langganan_putusan`).
 - Pratinjau memakai pembaca berkas dan header yang sama dengan bukti Paket Coba (tipe dari ledger dan magic bytes,
   `nosniff`, CSP ketat, nama unduhan generik); berkas dari subfolder khusus langganan.
@@ -34,6 +35,7 @@ import admin_store
 import admin_verifikasi_browser
 import admin_verifikasi_http as bukti_umum
 import admin_verifikasi_pages as vp
+import alasan_tolak
 import bukti_berkas
 import database
 import harian_langganan_admin_pages as ui
@@ -202,13 +204,15 @@ def _order_dari_tinjauan(tinjauan) -> str:
 def _putuskan(penangan, principal, jalur: str) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, _AKSI_POST[jalur])
     setuju = jalur == ui.RUTE_SETUJUI
-    aksi.wajib_field(data, frozenset() if setuju else frozenset({"alasan"}))
+    wajib, opsional = (frozenset(), frozenset()) if setuju else (alasan_tolak.FIELD_WAJIB, alasan_tolak.FIELD_OPSIONAL)
+    aksi.wajib_field(data, wajib, opsional=opsional)
+    alasan = None if setuju else alasan_tolak.susun_alasan(data)
     order_id, dilihat = _order_dari_tinjauan(tinjauan), _bukti_dilihat(tinjauan)
     with database.buka() as kon:
         if setuju:
             putusan.setujui(kon, order_id, principal.id_akun, alur.waktu_sekarang(), bukti_dilihat=dilihat)
         else:
-            putusan.tolak(kon, order_id, principal.id_akun, data["alasan"], alur.waktu_sekarang(),
+            putusan.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(),
                           bukti_dilihat=dilihat)
     h._redirect(penangan, _alamat_kotak_masuk(ui.HASIL_SETUJU if setuju else ui.HASIL_TOLAK))
 
