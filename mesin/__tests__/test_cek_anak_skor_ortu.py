@@ -14,6 +14,7 @@ from cek_murid_kit import (  # noqa: F401  (server/gerbang_hidup adalah fixture)
 
 RUTE_ORTU = "/murid/orang-tua"
 TEKS_LANJUT = "Lanjutkan cek"
+TEKS_MULAI = "Mulai cek kemampuan"  # kartu sambutan keadaan kosong (K4 1 Des 2026, 37ccb0d1)
 HASIL_SELESAI = {"status": "selesai", "skor": 60, "kategori": "Perlu penguatan",
                  "ringkasan": {"kuat": ["Penjumlahan"], "perlu": ["Pecahan"]}, "jumlah_soal": 15}
 HASIL_BELUM_SELESAI = {"status": "belum_selesai", "skor": None, "kategori": None,
@@ -89,20 +90,25 @@ def test_sesi_belum_selesai_tetap_belum_selesai_dan_punya_tautan_lanjut(server, 
     assert anak.baris_cek()["skor"] is None
 
 
-def test_belum_mulai_punya_tautan_lanjut_ke_beranda_anak(server, gerbang_hidup):
+def test_belum_mulai_punya_tautan_mulai_ke_beranda_anak(server, gerbang_hidup):
     anak = Anak(server, "raka-ortu-e")
     kode, isi, _ = anak.get(RUTE_ORTU)
     assert kode == 200 and "belum dikerjakan" in isi
-    assert f'href="{halaman.RUTE_BERANDA_ANAK}">{TEKS_LANJUT}</a>' in isi
+    assert f'href="{halaman.RUTE_BERANDA_ANAK}">{TEKS_MULAI}</a>' in isi
+    assert TEKS_LANJUT not in isi  # belum pernah mulai: ajakan mulai, bukan lanjut
 
 
 # --- perbaikan tautan jalan keluar (render murni) ----------------------------------------
 
-@pytest.mark.parametrize("hasil", [HASIL_BELUM_MULAI, HASIL_BELUM_SELESAI])
-def test_blok_cek_belum_selesai_punya_satu_tautan_ke_kartu_cek_di_beranda(hasil):
+@pytest.mark.parametrize("hasil,teks", [(HASIL_BELUM_MULAI, TEKS_MULAI), (HASIL_BELUM_SELESAI, TEKS_LANJUT)])
+def test_blok_cek_belum_selesai_punya_satu_tautan_ke_kartu_cek_di_beranda(hasil, teks):
     isi = halaman._blok_cek(hasil, "Anak Sintetis")
-    assert isi.count(TEKS_LANJUT) == 1
-    assert 'href="/murid#judul-cek-murid"' in isi and "ortu-tombol-st ortu-tombol-pinggir-st" in isi
+    assert isi.count(teks) == 1
+    assert 'href="/murid#judul-cek-murid"' in isi
+    if hasil is HASIL_BELUM_SELESAI:
+        assert "ortu-tombol-st ortu-tombol-pinggir-st" in isi
+    else:
+        assert "ortu-sambutan-st" in isi and TEKS_LANJUT not in isi
 
 
 def test_blok_cek_selesai_tanpa_tautan_lanjut():
