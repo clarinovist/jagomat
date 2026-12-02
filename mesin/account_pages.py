@@ -10,6 +10,7 @@ import html
 
 import auth
 import database
+import kontak_akun
 import learning_profile
 import learning_profile_ui
 from templates import LEVEL_TINGKAT, label_kelas, tingkat_valid
@@ -499,6 +500,19 @@ def _akun_murid_milik(kon, pengguna: str, peran: str, nama: str) -> bool:
     ).fetchone()
     return baris is not None
 
+def _hapus_kontak_login(kon, login: str) -> None:
+    """Kontak WhatsApp akun `login` ikut hilang di transaksi `kon` (sebelum login dihapus).
+
+    Dipanggil SEBELUM `auth.hapus_akun`: id_akun hanya bisa dibaca selagi akun ada, dan galat
+    di sini menggagalkan penghapusan alih-alih meninggalkan kontak yatim.
+    """
+    akun = auth.cari_akun(login)
+    # Sama dengan auth.hapus_akun: hanya akun murid. Admin boleh memanggil aksi ini dengan nama apa saja,
+    # jadi tanpa cek peran kontak guru/admin bisa terhapus sementara akunnya tetap ada.
+    if akun is not None and akun.get("peran") == "murid":
+        kontak_akun.hapus_bila_ada(kon, akun.get("id_akun"))
+
+
 def proses_akun(
     kon, data: dict, pengguna_kini: str, peran: str = "guru"
 ) -> tuple[str, str]:
@@ -701,6 +715,7 @@ def proses_akun(
 
         login = _murid.akun_murid_dari_siswa(kon, siswa_id)
         if login:
+            _hapus_kontak_login(kon, login)
             auth.hapus_akun(login)
         kon.execute("DELETE FROM siswa WHERE id = ?", (siswa_id,))
         return f"Siswa {nama} dihapus beserta akun latihannya.", ""
@@ -775,6 +790,7 @@ def proses_akun(
             return "", "Nama tidak boleh kosong."
         if not _akun_murid_milik(kon, pengguna_kini, peran, nama):
             return "", f"Akun {nama} tidak ditemukan."
+        _hapus_kontak_login(kon, nama)
         ok = auth.hapus_akun(nama)
         if not ok:
             return "", f"Akun {nama} tidak ditemukan."

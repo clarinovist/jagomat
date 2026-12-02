@@ -215,8 +215,13 @@ def jalankan(
     sandi_baru: Optional[str] = None,
     sekarang: Optional[int] = None,
     failpoint: Optional[str] = None,
+    path_db=None,
 ) -> HasilLayanan:
-    """Eksekusi pertama; replay hanya metadata dan tidak mengulang credential."""
+    """Eksekusi pertama; replay hanya metadata dan tidak mengulang credential.
+
+    `path_db` (DB aplikasi) membuat AKSI_HAPUS_LOGIN menghapus kontak WhatsApp akun
+    itu dalam satu urutan dengan penulisan auth (lihat `admin_kontak_hapus`).
+    """
     admin_accounts.validasi_input(perintah, sandi_baru)
     with kunci_operasi(path_admin, perintah.operasi_id):
         # Validasi actor pada snapshot auth terbaru mendahului admission. Reader
@@ -269,13 +274,15 @@ def jalankan(
             )
 
         try:
-            receipt = admin_accounts.jalankan(
-                path_auth,
-                perintah,
-                sandi_baru=sandi_baru,
-                sekarang=sekarang,
-                failpoint=failpoint if failpoint in ("sebelum_replace", "setelah_replace") else None,
-            )
+            import admin_kontak_hapus
+            with admin_kontak_hapus.ikut_hapus_login(path_db, perintah):
+                receipt = admin_accounts.jalankan(
+                    path_auth,
+                    perintah,
+                    sandi_baru=sandi_baru,
+                    sekarang=sekarang,
+                    failpoint=failpoint if failpoint in ("sebelum_replace", "setelah_replace") else None,
+                )
         except admin_accounts.KonflikAkun:
             hasil = admin_store.finalisasi_gagal(
                 path_admin,

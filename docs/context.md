@@ -272,7 +272,15 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - Kontak WhatsApp per akun: `schema_contact.py` (tabel aditif `kontak_akun`, kunci `id_akun`, bukan
   nama login, supaya nama yang dipakai ulang tidak mewarisi kontak) + `kontak_akun.py` (normalisasi
   628…, simpan/ambil/hapus di transaksi pemanggil, `sentuh_aktivitas` maks 1 tulis/hari,
-  `sapu_kontak` 365 hari + yatim, menolak daftar akun kosong). SQL-nya di modul non-`*store*`;
+  `sapu_kontak` 365 hari + yatim, menolak daftar akun kosong; `hapus_bila_ada` untuk jalur hapus akun).
+  Hapus sinkron: `admin_kontak_hapus.ikut_hapus_login` (admin hapus login: BEGIN IMMEDIATE DB, hapus kontak,
+  tulis auth, commit DB; auth gagal = rollback, `CrashSetelahReplace` = commit; `admin_service.jalankan(path_db=)`
+  diisi `admin_http`) serta `account_pages` `siswa_hapus`/`akun_murid_hapus` (`_hapus_kontak_login` sebelum
+  login dihapus, satu transaksi `kon`). Sapuan terjadwal: `kontak_sapuan.sapu_terjadwal` dipanggil
+  `admin_maintenance.jalankan` (hanya bila `path_kontak_db`/`path_auth_kontak` diberikan; `PemeliharaanAdmin` di
+  `serve.py` memberinya), throttle 6 jam per proses, tenggang yatim 1 hari (kontak yang ditulis sebelum akunnya
+  terlihat di auth), dan guard: yatim > 25 baris, atau > 20% total dan > 3, membatalkan seluruh putaran
+  dengan WARNING agregat (lindungi dari sandi.json terbaca sebagian). SQL-nya di modul non-`*store*`;
   periksa bila ada pemindai kontrak persistensi berbasis nama. Jalur funnel: `funnel_flag.py` (satu-satunya
   pembaca `FUNNEL_AKTIF`, hanya "1" yang hidup) + `registration_contact.py` (field/validasi di
   `/daftar?jalur=cek`, kontak ditulis di transaksi yang sama dengan baris anak di
