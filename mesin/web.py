@@ -727,7 +727,7 @@ class Penangan(BaseHTTPRequestHandler):
         return False
 
     def _bisa_lihat_sesi(self, kon, sesi_id: int) -> bool:
-        """Kepemilikan sesi: guru hanya sesi milik keluarganya, admin semua.
+        """Akses sesi: admin, pemilik keluarga, atau guru dengan penugasan aktif (`guru_akses`, K1 2 Des 2026).
 
         Tolakan rute memakai 404, bukan 403 — keberadaan id orang lain
         bukan informasi yang boleh bocor.
@@ -735,17 +735,15 @@ class Penangan(BaseHTTPRequestHandler):
         ident = self._identitas()
         if not ident:
             return False
-        if ident[1] == "admin":
-            return True
-        return database.sesi_milik(kon, sesi_id, ident[0])
+        import guru_akses
+        return guru_akses.boleh_sesi(kon, self._principal(), sesi_id, pengguna=ident[0], peran=ident[1])
 
     def _bisa_lihat_siswa(self, kon, siswa_id: int) -> bool:
         ident = self._identitas()
         if not ident:
             return False
-        if ident[1] == "admin":
-            return True
-        return database.siswa_milik(kon, siswa_id, ident[0])
+        import guru_akses
+        return guru_akses.boleh_siswa(kon, self._principal(), siswa_id, pengguna=ident[0], peran=ident[1])
 
     def _bisa_lihat_lampiran(self, kon, lampiran_id: int) -> bool:
         lamp = database.ambil_lampiran(kon, lampiran_id)

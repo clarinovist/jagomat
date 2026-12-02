@@ -77,6 +77,11 @@ pembeda, dan tiap anak mendapat satu jejak pindah.
 Admin yang melepas anggota mengembalikan **semua** anaknya ke pemilik lembaga (satu jejak per anak,
 nama kembar diberi pembeda; ditolak bila ada anaknya dengan sesi berjalan, tanpa mengubah apa pun).
 Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 identik.
+**Akses alat diagnosis guru (keputusan Pemilik K1 = (a), 2 Des 2026; kode lokal, belum dirilis):** sesi, lembar,
+lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh dipakai admin, guru pemilik keluarga
+(`siswa.pemilik`), ATAU guru dengan penugasan aktif atas anak itu (Private, kelompok Mini, ganti guru permanen; order
+aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order tidak aktif. Satu guard
+`guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 
 ## Cakupan aktif
 
