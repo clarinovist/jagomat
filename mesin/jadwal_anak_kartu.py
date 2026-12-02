@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 import logging
 import sqlite3
-from typing import Optional
+from typing import Optional, Tuple
 
 import admin_store
 import admin_store_core
@@ -78,6 +78,11 @@ RUTE_MASUK = "/murid/kelas/masuk"
 TEKS_MASUK = "Masuk kelas"
 TEKS_SIAPKAN = "Lewat Zoom atau Google Meet. Siapkan kertas dan pensil, ya."
 TEKS_TANPA_TAUTAN = "Tautan kelas belum disiapkan. Kabari Ayah/Bunda supaya menghubungi admin Jagomat."
+_IKON_KAMERA = (
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'
+)
 
 
 def _tombol_masuk(masuk, ada_tautan: bool) -> str:
@@ -88,54 +93,64 @@ def _tombol_masuk(masuk, ada_tautan: bool) -> str:
     if masuk is None:
         return ""
     if masuk.status != masuk_kelas.STATUS_BUKA:
-        return (f'<span class="la-tombol mati" aria-disabled="true">{TEKS_MASUK}</span>'
-                f'<p class="la-redup">Bisa ditekan mulai {html.escape(teks.hari_jam_wib(masuk.buka_pada))}</p>')
+        return (f'<span class="la-masuk mati" aria-disabled="true">{_IKON_KAMERA}{TEKS_MASUK}</span>'
+                f'<span class="la-les-ket">Bisa ditekan mulai '
+                f'{html.escape(teks.hari_jam_ringkas_wib(masuk.buka_pada))}</span>')
     if not ada_tautan:
         return f'<p class="la-ajak">{TEKS_TANPA_TAUTAN}</p>'
-    lagi = f'<p class="la-alis"><span>Mulai {int(masuk.menit_lagi)} menit lagi</span></p>' if masuk.menit_lagi else ""
-    return (f'{lagi}<a class="la-tombol" href="{RUTE_MASUK}">{TEKS_MASUK}</a>'
-            f'<p class="la-redup">{TEKS_SIAPKAN}</p>')
+    return (f'<a class="la-masuk aktif" href="{RUTE_MASUK}">{_IKON_KAMERA}{TEKS_MASUK}</a>'
+            f'<span class="la-les-ket">{TEKS_SIAPKAN}</span>')
 
 
-def kartu_les_html(sesi: dict, nama_guru: Optional[str], *, masuk=None, ada_tautan: bool = False) -> str:
-    """Varian "Les berikutnya" (gerbang tugas guru menyala): hari + jam WIB, pertemuan ke-N dari 8, sapaan guru,
-    dan tombol Masuk kelas (aktif hanya dalam jendela waktu; tautan meeting hanya lewat redirect server).
+def kartu_les_html(sesi: dict, nama_guru: Optional[str], *, masuk=None, ada_tautan: bool = False,
+                   sekarang: Optional[str] = None) -> str:
+    """Varian "Les berikutnya" (gerbang tugas guru menyala): kartu teal penuh, judul relatif WIB, pertemuan ke-N
+    dari 8, sapaan guru (dan kelompok + teman untuk Mini), serta tombol Masuk kelas selebar kartu.
     """
+    import domain_clock
     import les_anak_style
     import les_anak_teks as teks
+    import masuk_kelas
 
-    waktu = teks.hari_jam_wib(sesi["mulai"])
-    baris = [f'<p class="la-judul">{html.escape(waktu)}</p>',
-             f'<p>Pertemuan {int(sesi["ke"])} dari {pertemuan.PERTEMUAN_KE_MAKS} · bersama '
-             f'{html.escape(teks.sapaan_guru(nama_guru))}</p>']
-    kelompok = _baris_kelompok(sesi)
+    hari_ini = teks.tanggal_wib(sekarang) if sekarang else domain_clock.hari_wib()
+    judul = teks.judul_les_wib(sesi["mulai"], hari_ini)
+    sapaan = html.escape(teks.sapaan_guru(nama_guru))
+    kelompok = (sesi.get("kelompok") or "").strip()
     if kelompok:
-        baris.append(kelompok)
-    baris.append(f'<p class="la-redup">Durasi {int(sesi["menit"])} menit</p>')
-    if sesi["berlangsung"]:
-        baris.append(f"<p><b>{TEKS_BERLANGSUNG}</b></p>")
-    baris.append(_tombol_masuk(masuk, ada_tautan))
+        anggota = int(sesi.get("anggota") or 0)
+        ekor = f" dan {anggota} teman" if anggota > 0 else ""
+        baris_guru = f"Pertemuan {int(sesi['ke'])} dari {pertemuan.PERTEMUAN_KE_MAKS} · {html.escape(kelompok)} · {sapaan}{ekor}"
+    else:
+        baris_guru = f"Pertemuan {int(sesi['ke'])} dari {pertemuan.PERTEMUAN_KE_MAKS} · bersama {sapaan}"
+    pita = (f'<span class="la-les-hitung">Mulai {int(masuk.menit_lagi)} menit lagi</span>'
+            if masuk is not None and masuk.status == masuk_kelas.STATUS_BUKA and ada_tautan and masuk.menit_lagi
+            else "")
+    berlangsung = f'<p class="la-les-meta"><b>{TEKS_BERLANGSUNG}</b></p>' if sesi["berlangsung"] else ""
     return (f'<style>{les_anak_style.GAYA_KARTU}</style>'
-            f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
-            f'<div class="murid-kepala-bagian-st"><h2 id="{ID_JUDUL}">{JUDUL_LES}</h2></div>'
-            f'<div class="st-kartu la-kartu">{"".join(baris)}</div></section>')
+            f'<section class="la-les" aria-labelledby="{ID_JUDUL}">'
+            f'<h2 id="{ID_JUDUL}" class="la-les-alis">{JUDUL_LES}</h2>'
+            f'{pita}'
+            f'<p class="la-les-judul">{html.escape(judul)}</p>'
+            f'<p class="la-les-meta">{baris_guru}</p>'
+            f'{berlangsung}{_tombol_masuk(masuk, ada_tautan)}</section>')
 
 
-def _kartu_les_dari_db(kon, akun_id: str, siswa_id: int, sesi: dict, kini: str) -> str:
+def _kartu_les_dari_db(kon, akun_id: str, siswa_id: int, sesi: dict, kini: str) -> Tuple[str, bool]:
     import masuk_kelas
     masuk = masuk_kelas.keadaan(sesi["mulai"], sesi["menit"], kini, masuk_kelas.menit_buka())
-    ada = masuk.status == masuk_kelas.STATUS_BUKA and masuk_kelas.tujuan(kon, akun_id, siswa_id, kini) is not None
-    return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]), masuk=masuk, ada_tautan=ada)
+    buka = masuk.status == masuk_kelas.STATUS_BUKA
+    ada = buka and masuk_kelas.tujuan(kon, akun_id, siswa_id, kini) is not None
+    return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]), masuk=masuk, ada_tautan=ada, sekarang=kini), buka
 
 
-def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> str:
+def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> Tuple[str, bool]:
     with jadwal_store.buka(admin_store.BAWAAN) as kon:
         sesi = baca.sesi_berikutnya_murid(kon, akun_id, siswa_id, kini)
         if sesi is None:
-            return ""
+            return "", False
         if guru_tugas_aturan.guru_tugas_aktif():
             return _kartu_les_dari_db(kon, akun_id, siswa_id, sesi, kini)
-    return kartu_html(sesi, _nama_guru(sesi["guru_id"]))
+    return kartu_html(sesi, _nama_guru(sesi["guru_id"])), False
 
 
 def ada_paket_aktif(akun_id, siswa_id, *, sekarang=None) -> bool:
@@ -151,13 +166,38 @@ def ada_paket_aktif(akun_id, siswa_id, *, sekarang=None) -> bool:
         return False
 
 
-def kartu_beranda_untuk(akun_id, siswa_id, *, sekarang=None) -> str:
-    """Kartu "Sesi berikutnya" untuk beranda anak; "" (tanpa kartu) bila sakelar mati, akun tidak ada, atau galat baca."""
+def info_paket_topbar(akun_id, siswa_id, *, sekarang=None) -> str:
+    """'Private · Kak X' atau 'Mini Class · Kak X' untuk topbar beranda les; "" bila tanpa penempatan atau galat."""
     if akun_id is None or not paket_belajar_gate.aktif():
         return ""
+    kini = pesanan_alur.waktu_sekarang() if sekarang is None else sekarang
+    try:
+        import les_anak_teks as teks
+        import paket_guru_baca
+        with jadwal_store.buka(admin_store.BAWAAN) as kon:
+            penempatan = baca.penempatan_terbaru(kon, akun_id, siswa_id, kini)
+            if penempatan is None:
+                return ""
+            ringkas = paket_guru_baca.ringkas_penempatan(kon, penempatan["order_id"])
+            jenis = "Mini Class" if (ringkas.get("kelompok") or "").strip() else "Private"
+            return f"{jenis} · {teks.sapaan_guru(_nama_guru(penempatan['guru_id']))}"
+    except GALAT_BACA as galat:
+        _log.warning("info paket topbar dilewati: %s", type(galat).__name__)
+        return ""
+
+
+def kartu_beranda_dan_buka(akun_id, siswa_id, *, sekarang=None) -> Tuple[str, bool]:
+    """(HTML kartu sesi berikutnya, True bila kelas sedang dalam jendela Masuk kelas). Tanpa memanggil jam dua kali."""
+    if akun_id is None or not paket_belajar_gate.aktif():
+        return "", False
     kini = pesanan_alur.waktu_sekarang() if sekarang is None else sekarang
     try:
         return _kartu_dari_db(akun_id, siswa_id, kini)
     except GALAT_BACA as galat:
         _log.warning("kartu sesi anak dilewati: %s", type(galat).__name__)
-        return ""
+        return "", False
+
+
+def kartu_beranda_untuk(akun_id, siswa_id, *, sekarang=None) -> str:
+    """Kartu "Sesi berikutnya" untuk beranda anak; "" (tanpa kartu) bila sakelar mati, akun tidak ada, atau galat baca."""
+    return kartu_beranda_dan_buka(akun_id, siswa_id, sekarang=sekarang)[0]

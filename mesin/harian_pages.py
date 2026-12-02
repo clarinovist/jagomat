@@ -342,6 +342,26 @@ def kartu_beranda(sesi_berjalan: Optional[hs.SesiRingkas], terakhir: Optional[st
             f'<a class="hr-tombol" href="{tombol[1]}">{_e(tombol[0])}</a>{ganti}</div></section>')
 
 
+def kartu_ringkas_les(terakhir: Optional[str], pekan: Sequence[tuple]) -> str:
+    """Kartu "Latihan Harian" ringkas satu baris untuk beranda les: tingkat + hari minggu ini + tautan Latihan →."""
+    tingkat = None
+    if terakhir:
+        try:
+            tingkat = ht.ambil_tingkat(terakhir)
+        except KeyError:
+            tingkat = None
+    if tingkat is None:
+        label_tingkat = "Belum pilih tingkat"
+    elif tingkat.kelas is not None:
+        label_tingkat = f"Tingkat {tingkat.kelas}"
+    else:
+        label_tingkat = tingkat.judul
+    hari_aktif = sum(1 for _, ada in pekan if ada)
+    sub = f"{label_tingkat} · {hari_aktif} hari minggu ini"
+    return (f'<div class="la-lh"><span><b>{_e(COPY_JUDUL)}</b>{_e(sub)}</span>'
+            f'<a href="{ALAMAT_AWAL}">Latihan →</a></div>')
+
+
 def teks_persen_tepat(ringkas: hs.RingkasanHarian) -> str:
     """"87%" atau "-" bila belum ada soal dikerjakan; dipakai kartu ringkasan halaman Ayah/Bunda."""
     return "-" if ringkas.persen_benar is None else "%d%%" % ringkas.persen_benar

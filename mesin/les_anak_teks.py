@@ -5,7 +5,7 @@ Waktu di DB jadwal/catatan adalah UTC naif `YYYY-MM-DDTHH:MM:SS`; WIB = UTC+7 ta
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Dict, Optional
 
 import format_tanggal
@@ -35,6 +35,30 @@ def hari_jam_wib(waktu_utc: str) -> str:
 
 def jam_wib(waktu_utc: str) -> str:
     return f"{_ke_wib(waktu_utc):%H.%M}"
+
+
+def hari_jam_ringkas_wib(waktu_utc: str) -> str:
+    """'Kamis 15.50' (tanpa tanggal dan 'pukul') untuk chip dan keterangan ringkas."""
+    wib = _ke_wib(waktu_utc)
+    return f"{HARI[wib.weekday()]} {wib:%H.%M}"
+
+
+def tanggal_wib(waktu_utc: str) -> date:
+    """Tanggal WIB dari stempel waktu UTC baku."""
+    return _ke_wib(waktu_utc).date()
+
+
+def judul_les_wib(waktu_utc: str, hari_ini: Optional[date] = None) -> str:
+    """Judul relatif kartu Les berikutnya: 'Kamis, 16.00' (hari ini), 'Besok · Kamis, 16.00', atau 'Kamis, 10 Des · 16.00'."""
+    wib = _ke_wib(waktu_utc)
+    jam = f"{wib:%H.%M}"
+    if hari_ini is not None:
+        selisih = (wib.date() - hari_ini).days
+        if selisih == 0:
+            return f"{HARI[wib.weekday()]}, {jam}"
+        if selisih == 1:
+            return f"Besok · {HARI[wib.weekday()]}, {jam}"
+    return f"{hari_tanggal_wib(waktu_utc)} · {jam}"
 
 
 def sapaan_guru(nama: Optional[str]) -> str:

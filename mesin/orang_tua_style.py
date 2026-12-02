@@ -8,6 +8,10 @@ TEKS_TAUTAN_BERANDA = "Untuk Ayah/Bunda"
 TAUTAN_BERANDA = (
     f'<p class="ortu-tautan-baris-st"><a class="ortu-tautan-st" href="{RUTE}">{TEKS_TAUTAN_BERANDA}</a></p>'
 )
+TEKS_TAUTAN_BERANDA_LES = "Laporan untuk Ayah/Bunda"
+TAUTAN_BERANDA_LES = (
+    f'<p class="ortu-tautan-baris-st"><a class="ortu-tautan-st" href="{RUTE}">{TEKS_TAUTAN_BERANDA_LES}</a></p>'
+)
 
 GAYA_TAUTAN_BERANDA = f"""
 .ortu-tautan-baris-st {{ margin: {T.SP_4} 0 0; }}

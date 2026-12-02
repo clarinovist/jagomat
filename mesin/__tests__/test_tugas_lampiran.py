@@ -333,7 +333,7 @@ def test_tinjau_menyimpan_ragu_dan_coretan_lalu_tampil_di_kirim(tmp_path, monkey
         nama = _lampiran(server, d["sesi"])
     finally:
         server.berhenti()
-    assert kirim[0] == 200 and "Soal nomor <b>1</b> kamu tandai ragu" in kirim[1]
+    assert kirim[0] == 200 and "Soal nomor 1 kamu tandai <b>ragu</b>" in kirim[1]
     assert "Soal 2 · papan coret" in kirim[1] and "Soal 3 · papan coret" not in kirim[1]
     assert len(nama) == 1 and nama[0].startswith("tugas-coretan-2-")
 

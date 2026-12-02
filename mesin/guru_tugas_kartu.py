@@ -33,6 +33,7 @@ TEKS_TERKIRIM = "Terkirim"
 TEKS_LEWAT = "Masih bisa dikerjakan, nanti ditandai terlambat."
 TEKS_KERJAKAN = "Kerjakan sekarang"
 TEKS_LANJUTKAN = "Lanjutkan tugas"
+TEKS_MULAI = "Mulai tugas"
 TEKS_LIHAT_HASIL = "Lihat hasil"
 COPY_KHUSUS = "Disiapkan khusus untuk %s"
 JALUR_KERJAKAN = "/murid/kerjakan/{}"
@@ -56,6 +57,15 @@ def teks_tenggat(item: dict) -> str:
     return ""
 
 
+def teks_tenggat_ringkas(item: dict) -> str:
+    """'Sampai Kamis 15.00' untuk chip kartu tugas beranda; tanggal saja bila tanpa waktu pertemuan."""
+    if item["tenggat_waktu"] is not None:
+        return "Sampai " + teks.hari_jam_ringkas_wib(item["tenggat_waktu"])
+    if item["tenggat_tanggal"] is not None:
+        return "Sampai " + format_tanggal.tanggal_dari_teks(item["tenggat_tanggal"])
+    return ""
+
+
 def teks_dibahas(nomor: Tuple[int, ...], sapaan: str) -> str:
     """'Soal nomor 2 dan 5 akan dibahas Kak X di les berikutnya.' Kosong bila semua tepat."""
     if not nomor:
@@ -65,24 +75,29 @@ def teks_dibahas(nomor: Tuple[int, ...], sapaan: str) -> str:
     return f"Soal nomor {daftar} akan dibahas {sapaan} di les berikutnya."
 
 
+def _kunci_tenggat(item: dict) -> tuple:
+    waktu = item.get("tenggat_waktu")
+    tanggal = item.get("tenggat_tanggal")
+    if waktu is not None:
+        return (0, waktu, int(item["sesi_id"]))
+    if tanggal is not None:
+        return (0, f"{tanggal}T99:99:99", int(item["sesi_id"]))
+    return (1, "", int(item["sesi_id"]))
+
+
 def _pilih(daftar: List[dict]) -> List[dict]:
-    """Belum selesai dulu (terbaru dulu, paling banyak BATAS_BELUM_SELESAI), lalu selesai (paling banyak BATAS_SELESAI)."""
-    belum = [t for t in daftar if not t["selesai"]][:BATAS_BELUM_SELESAI]
-    sudah = [t for t in daftar if t["selesai"]][:BATAS_SELESAI]
-    return belum + sudah
+    """K2: 1 terkirim terbaru (hanya bila dari pertemuan paling baru) di atas semua tugas belum dikirim (urut tenggat)."""
+    belum = sorted((t for t in daftar if not t["selesai"]), key=_kunci_tenggat)
+    ke_maks = max((t["pertemuan_ke"] for t in daftar if t["pertemuan_ke"] is not None), default=None)
+    if ke_maks is not None:
+        terbaru = next((t for t in daftar if t["selesai"] and t["pertemuan_ke"] == ke_maks), None)
+    else:
+        terbaru = next((t for t in daftar if t["selesai"]), None)
+    return ([terbaru] if terbaru is not None else []) + belum
 
 
-def _alis(item: dict, sapaan: str, keterangan: str) -> str:
-    judul = judul_tugas(item)
-    if item["pertemuan_ke"] is None:
-        judul = f"Tugas dari {sapaan}"
-    ket = f'<span class="la-tenggat">{html.escape(keterangan)}</span>' if keterangan else ""
-    return f'<p class="la-alis"><span>{html.escape(judul)}</span>{ket}</p>'
-
-
-def _baris_topik(item: dict) -> str:
-    return (f'<p class="la-judul">{html.escape(item["label"])}</p>'
-            f'<p class="la-redup">{int(item["jumlah"])} soal</p>')
+def _judul_kartu(item: dict, sapaan: str) -> str:
+    return f"Tugas dari {sapaan}" if item["pertemuan_ke"] is None else judul_tugas(item)
 
 
 def _nama_anak(kon, siswa_id: int) -> str:
@@ -98,31 +113,50 @@ def _khusus(item: dict, nama_anak: str) -> str:
     """Kalimat "Disiapkan khusus" hanya untuk tugas ber-asal `peta`; bank/None tidak pernah diklaim Peta."""
     if item.get("sumber") != "peta" or not nama_anak:
         return ""
-    return f'<p class="la-redup">{html.escape(COPY_KHUSUS % nama_anak)}</p>'
+    return f'<p class="la-meta2">{html.escape(COPY_KHUSUS % nama_anak)}</p>'
+
+
+def _baris_dari_les(item: dict, nama_anak: str) -> str:
+    """Baris kecil di bawah judul materi: 'Dari les <Hari>, <tgl> <Bln>. Disiapkan khusus untuk <nama anak>.'"""
+    mulai = item.get("mulai_pertemuan")
+    if not mulai:
+        return _khusus(item, nama_anak)
+    tanggal = teks.hari_tanggal_wib(mulai)
+    kalimat = f"Dari les {tanggal}. Disiapkan khusus untuk {nama_anak}." if nama_anak else f"Dari les {tanggal}."
+    return f'<p class="la-meta2">{html.escape(kalimat)}</p>'
 
 
 def _item_belum(item: dict, sapaan: str, hari_ini: date, nama_anak: str = "") -> str:
-    progres = ""
-    if item["dijawab"]:
-        progres = f'<p>{int(item["dijawab"])} dari {int(item["jumlah"])} soal sudah dijawab</p>'
-    lewat = ""
+    alis = f'<span class="la-tugas-lbl">{html.escape(_judul_kartu(item, sapaan))}</span>'
+    topik = f'<h3>{html.escape(item["label"])} · {int(item["jumlah"])} soal</h3>'
     if aturan.status_tenggat(item["tenggat_tanggal"], hari_ini) == aturan.TENGGAT_LEWAT:
-        lewat = f'<p class="la-redup">{TEKS_LEWAT}</p>'
-    label = TEKS_LANJUTKAN if item["dijawab"] else TEKS_KERJAKAN
-    tombol = f'<a class="la-tombol" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{label}</a>'
-    return (f'<div class="la-item tugas-guru-item">{_alis(item, sapaan, teks_tenggat(item))}'
-            f'{_baris_topik(item)}{_khusus(item, nama_anak)}{progres}{lewat}{tombol}</div>')
+        tombol = f'<a class="la-btn teal" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{TEKS_KERJAKAN}</a>'
+        return (f'<div class="la-tugas telat tugas-guru-item">'
+                f'<div class="la-tugas-atas">{alis}<span class="la-ch amber">Belum dikerjakan</span></div>'
+                f'{topik}{_baris_dari_les(item, nama_anak)}<p class="la-meta2">{TEKS_LEWAT}</p>{tombol}</div>')
+    tenggat = teks_tenggat_ringkas(item)
+    chip = f'<span class="la-ch koral">{html.escape(tenggat)}</span>' if tenggat else ""
+    dijawab = int(item["dijawab"])
+    jumlah = max(int(item["jumlah"]), 1)
+    persen = min(100, round(dijawab * 100 / jumlah))
+    bar = f'<div class="la-bar" aria-label="{dijawab} dari {int(item["jumlah"])} soal dijawab"><i style="width:{persen}%"></i></div>'
+    progres = f'<p class="la-meta2">{dijawab} dari {int(item["jumlah"])} soal sudah dijawab</p>'
+    label = TEKS_LANJUTKAN if dijawab else TEKS_MULAI
+    tombol = f'<a class="la-btn koral" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{label}</a>'
+    return (f'<div class="la-tugas tugas-guru-item"><div class="la-tugas-atas">{alis}{chip}</div>'
+            f'{topik}{_baris_dari_les(item, nama_anak)}{bar}{progres}{tombol}</div>')
 
 
 def _item_selesai(item: dict, sapaan: str, nama_anak: str = "") -> str:
-    skor = f'{TEKS_TERKIRIM} · {int(item["benar"])}/{int(item["jumlah"])}'
+    alis = f'<span class="la-tugas-lbl">{html.escape(_judul_kartu(item, sapaan))}</span>'
+    skor = f'✓ {TEKS_TERKIRIM} · {int(item["benar"])}/{int(item["jumlah"])}'
+    chip = f'<span class="la-ch hijau">{html.escape(skor)}</span>'
+    tautan = JALUR_TERKIRIM.format(int(item["sesi_id"]))
+    topik = f'<h3><a class="la-tugas-tautan" href="{tautan}">{html.escape(item["label"])} · {int(item["jumlah"])} soal</a></h3>'
     dibahas = teks_dibahas(item["belum_tepat"], sapaan)
-    baris_bahas = f'<p class="la-redup">{html.escape(dibahas)}</p>' if dibahas else ""
-    tautan = (f'<a class="la-tombol sekunder" href="{JALUR_TERKIRIM.format(int(item["sesi_id"]))}">'
-              f'{TEKS_LIHAT_HASIL}</a>')
-    return (f'<div class="la-item tugas-guru-item">{_alis(item, sapaan, "")}'
-            f'<p><span class="la-terkirim">{html.escape(skor)}</span></p>{_baris_topik(item)}'
-            f'{_khusus(item, nama_anak)}{baris_bahas}{tautan}</div>')
+    baris_bahas = f'<p class="la-meta2">{html.escape(dibahas)}</p>' if dibahas else ""
+    return (f'<div class="la-tugas selesai tugas-guru-item"><div class="la-tugas-atas">{alis}{chip}</div>'
+            f'{topik}{_baris_dari_les(item, nama_anak)}{baris_bahas}</div>')
 
 
 def _item_html(item: dict, penama, hari_ini: date, nama_anak: str = "") -> str:
@@ -134,9 +168,7 @@ def _item_html(item: dict, penama, hari_ini: date, nama_anak: str = "") -> str:
 def _kartu_html(tampil: List[dict], penama, hari_ini: date, nama_anak: str = "") -> str:
     isi = "".join(_item_html(t, penama, hari_ini, nama_anak) for t in tampil)
     return (f'<style>{les_anak_style.GAYA_KARTU}</style>'
-            f'<section class="murid-latihan-lain-st" aria-labelledby="{ID_JUDUL}" style="margin-block-end: 1rem">'
-            f'<div class="murid-kepala-bagian-st"><h2 id="{ID_JUDUL}">{JUDUL}</h2></div>'
-            f'<div class="st-kartu la-kartu">{isi}</div></section>')
+            f'<section class="la-tugas-daftar" aria-label="{JUDUL}">{isi}</section>')
 
 
 def _sembunyi(tampil: List[dict]) -> FrozenSet[int]:
@@ -151,10 +183,12 @@ def _sembunyi(tampil: List[dict]) -> FrozenSet[int]:
 def _beranda_dari_db(kon, siswa_id: int, hari_ini: date, akun_id: Optional[str]) -> Tuple[str, FrozenSet[int]]:
     daftar = tab.tugas_anak(kon, siswa_id)
     tampil = _pilih(daftar)
-    perjalanan = perjalanan_les_kartu.kartu_beranda_untuk(akun_id, siswa_id, daftar, kon, gaya=not tampil)
+    nama_anak = _nama_anak(kon, siswa_id)
+    perjalanan = perjalanan_les_kartu.kartu_beranda_untuk(
+        akun_id, siswa_id, daftar, kon, gaya=not tampil, nama_anak=nama_anak)
     if not tampil:
         return perjalanan, SEMBUNYI_KOSONG
-    return _kartu_html(tampil, teks.PenamaGuru(), hari_ini, _nama_anak(kon, siswa_id)) + perjalanan, _sembunyi(tampil)
+    return _kartu_html(tampil, teks.PenamaGuru(), hari_ini, nama_anak) + perjalanan, _sembunyi(tampil)
 
 
 def tugas_beranda_untuk(kon, siswa_id: int, hari_ini: date, *,

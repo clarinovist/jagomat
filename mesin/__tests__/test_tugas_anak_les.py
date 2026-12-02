@@ -208,7 +208,7 @@ def test_terkirim_none_sebelum_dikirim_dan_kirim_none_sesudah(db):
         _kirim(kon, sesi)
         assert halaman.halaman_kirim(kon, siswa, sesi) is None
         isi = halaman.halaman_terkirim(kon, siswa, sesi).decode()
-    assert "0/4 soal benar" in isi
+    assert "<b>0/4</b><small>soal benar</small>" in isi
     assert "Soal nomor 1, 2, 3 dan 4 akan dibahas" in isi
     badan = isi.split("</style>")[-1]
     for kata in TERLARANG:
@@ -311,8 +311,8 @@ def test_kirim_semua_terisi_langsung_terkirim_dan_kirim_ulang_dialihkan(tmp_path
     finally:
         server.berhenti()
     assert "Semua soal sudah dijawab!" in halaman_kirim[1]
-    assert kirim[0] == 200 and "3/4 soal benar" in kirim[1] and "Soal nomor 4 akan dibahas" in kirim[1]
-    assert ulang[0] == 200 and "3/4 soal benar" in ulang[1]
+    assert kirim[0] == 200 and "<b>3/4</b><small>soal benar</small>" in kirim[1] and "Soal nomor 4 akan dibahas" in kirim[1]
+    assert ulang[0] == 200 and "<b>3/4</b><small>soal benar</small>" in ulang[1]
     assert "Terkirim · 3/4" in beranda[1]
 
 
@@ -417,3 +417,24 @@ def test_kirim_tanpa_field_soal_tidak_mengubah_isian_tersimpan(tmp_path, monkeyp
         server.berhenti()
     assert sebelum["belum_pernah"] and sebelum["restatement"] == "mencari jumlah" and sebelum["jawaban"] == "12"
     assert sesudah == sebelum
+
+
+def test_kirim_foto_terunggah_saat_dipilih_dengan_tombol_cadangan(tmp_path, monkeypatch, gerbang):
+    import base64
+    import hashlib
+    import tugas_anak_pages
+
+    server = _server(tmp_path, monkeypatch)
+    try:
+        d = _siapkan(server)
+        kode, isi, header = _minta(server, f"/murid/tugas/{d['sesi']}/kirim")
+    finally:
+        server.berhenti()
+    assert kode == 200
+    skrip = tugas_anak_pages.SKRIP_FOTO_LANGSUNG
+    assert skrip in isi and "la-foto-unggah" in isi  # tombol tetap ada sebagai cadangan
+    badan = skrip[len("<script>"):-len("</script>")]
+    sha = base64.b64encode(hashlib.sha256(badan.encode()).digest()).decode("ascii")
+    # Halaman murid login saat ini tanpa header CSP; bila kelak dipasang, skrip ini harus tetap diizinkan.
+    csp = {k.lower(): v for k, v in header.items()}.get("content-security-policy")
+    assert csp is None or f"'sha256-{sha}'" in csp

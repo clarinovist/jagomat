@@ -200,21 +200,42 @@ def _hero_sapaan(nama: str) -> str:
     return f'<div class="murid-sapa-st">{brand.maskot("menyapa", 96, kelas="murid-sapa-maskot-st")}{hero}</div>'
 
 
+def _sapaan_les(nama: str, kini_buka: str = "") -> str:
+    """Sapaan ringkas beranda les: maskot di kiri, nama besar, tanggal (dan jam WIB saat jendela Masuk kelas buka)."""
+    import domain_clock
+    import format_tanggal
+    import les_anak_teks as teks
+    if kini_buka:
+        tgl = f"{teks.hari_tanggal_wib(kini_buka)} · {teks.jam_wib(kini_buka)}"
+    else:
+        wib = domain_clock.hari_wib()
+        tgl = f"{teks.HARI[wib.weekday()]}, {wib.day} {format_tanggal.BULAN_PENDEK[wib.month - 1]}"
+    return (
+        '<div class="la-sapa">'
+        f'{brand.maskot("menyapa", 96, kelas="la-sapa-maskot")}'
+        f'<div><h1 id="judul-sapaan">Halo, {_escape(nama)}!</h1>'
+        f'<p class="la-sapa-meta">{_escape(tgl)}</p></div></div>'
+    )
+
+
 def halaman_daftar_sesi_baru(
     kon, siswa_id: int, nama: str, sesi_selesai: int | None = None, lomba_aktif: bool = False,
     sekarang: int | None = None, orang_tua: bool = False,
     kartu_cek: str = "", sembunyikan_sesi: frozenset = frozenset(), kartu_harian: str = "",
     kartu_jadwal: str = "", kartu_tugas: str = "", promo_langganan: str = "", kartu_peta: str = "",
     kartu_lencana: str = "", kartu_belajar: str = "",
+    ada_paket: bool = False, info_les: str = "", kini_buka: str = "",
 ) -> bytes:
     """Beranda buku belajar: satu sesi utama, tugas lain, kabar, dan riwayat.
 
     `orang_tua` (sakelar DAFTAR_AKUN_ANAK hidup) menambah satu tautan sekunder "Untuk Ayah/Bunda";
     `kartu_tugas` (kartu "Tugas dari Guru") disisipkan di kolom utama. `promo_langganan`, `kartu_peta`,
     `kartu_belajar`, dan `kartu_lencana` (Fase E1 / RA-1 beranda anak tanpa les) disisipkan berurutan sesudah kartu
-    Latihan Harian. Bawaan False/"" menghasilkan halaman yang byte-identik dengan sebelumnya.
+    Latihan Harian. `ada_paket=True` (keputusan K1, 2 Des 2026) menyembunyikan "Latihan lainnya", "Menunggu diperiksa",
+    dan riwayat "Latihan selesai", mengurutkan kolom beranda les, dan mengganti tombol orang tua menjadi "Laporan untuk
+    Ayah/Bunda". Bawaan False/"" menghasilkan halaman yang byte-identik dengan sebelumnya.
     """
-    from orang_tua_style import GAYA_TAUTAN_BERANDA, TAUTAN_BERANDA
+    from orang_tua_style import GAYA_TAUTAN_BERANDA, TAUTAN_BERANDA, TAUTAN_BERANDA_LES
     from contest_style import GAYA_BERANDA
     from playful_style import GAYA_CERIA
     from child_beranda_style_mockup import GAYA_BERANDA_MOCKUP
@@ -236,14 +257,19 @@ def halaman_daftar_sesi_baru(
         )
     kolom = _kartu_beranda(utama, True) if utama else ""
     kartu_lomba = _kartu_lomba(kon, siswa_id, sekarang, besar=not daftar) if lomba_aktif else ""
-    if not utama:
+    if not utama and not ada_paket:
         if not daftar and lomba_aktif:
             kolom, kartu_lomba = kartu_lomba, ""  # kartu besar menggantikan "Siap untuk latihan pertama?"
         elif not kartu_tugas:  # kartu tugas sudah memuat sesi yang disembunyikan: tanpa keadaan kosong di sampingnya
             kolom = _keadaan_beranda(daftar, tugas, menunggu)
-    kolom = (kartu_cek + kartu_harian + promo_langganan + kartu_peta + kartu_belajar + kartu_jadwal + kartu_tugas
-             + kartu_lencana + kolom)
-    if tugas:
+    if ada_paket:
+        # K1 hanya membuang "Latihan lainnya", "Menunggu diperiksa", dan riwayat; latihan utama dan Lomba tetap.
+        kolom = (kartu_jadwal + kartu_tugas + kolom + kartu_cek + kartu_harian + promo_langganan + kartu_peta
+                 + kartu_lencana)
+    else:
+        kolom = (kartu_cek + kartu_harian + promo_langganan + kartu_peta + kartu_belajar + kartu_jadwal
+                 + kartu_tugas + kartu_lencana + kolom)
+    if tugas and not ada_paket:
         kolom += (
             '<section class="murid-latihan-lain-st" aria-labelledby="judul-lain">'
             '<div class="murid-kepala-bagian-st"><h2 id="judul-lain">Latihan lainnya</h2>'
@@ -252,7 +278,7 @@ def halaman_daftar_sesi_baru(
         )
     kolom += kartu_lomba
     pendamping = ""
-    if menunggu:
+    if menunggu and not ada_paket:
         pendamping += (
             '<section class="murid-menunggu-st" aria-labelledby="judul-menunggu">'
             f'<h2 id="judul-menunggu">{ikon_murid("jam")}Menunggu diperiksa</h2>'
@@ -260,7 +286,7 @@ def halaman_daftar_sesi_baru(
             '<p>Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</p>'
             + ''.join(_kartu_beranda(s) for s in menunggu) + '</section>'
         )
-    if riwayat:
+    if riwayat and not ada_paket:
         pendamping += (
             '<details class="murid-riwayat-st"><summary>'
             f'{ikon_murid("buku")}<span><b>Latihan selesai</b>'
@@ -268,13 +294,24 @@ def halaman_daftar_sesi_baru(
             '</summary><div class="murid-riwayat-isi-st">'
             + ''.join(_kartu_beranda(s) for s in riwayat) + '</div></details>'
         )
-    topbar = topbar_murid(tombol_keluar())
-    sapaan = _hero_sapaan(nama)
+    if ada_paket and info_les:
+        topbar = topbar_murid(
+            f'<div class="la-topbar-kanan"><span class="la-topbar-anak"><b>{_escape(nama)}</b>'
+            f'<span>{_escape(info_les)}</span></span>{tombol_keluar()}</div>'
+        )
+    else:
+        topbar = topbar_murid(tombol_keluar())
+    sapaan = _sapaan_les(nama, kini_buka) if ada_paket else _hero_sapaan(nama)
+    gaya_les = ""
+    if ada_paket:
+        import les_anak_style
+        gaya_les = les_anak_style.GAYA_KARTU
+    tautan_ortu = (TAUTAN_BERANDA_LES if ada_paket else TAUTAN_BERANDA) if orang_tua else ""
     isi = f'''<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul("Ruang belajarku")}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else "") + GAYA_BERANDA_MOCKUP)}</head><body class="st murid-beranda-st">
+{kepala_murid(gaya_stitch() + GAYA_CERIA + (GAYA_BERANDA if lomba_aktif else "") + (GAYA_TAUTAN_BERANDA if orang_tua else "") + GAYA_BERANDA_MOCKUP + gaya_les)}</head><body class="st murid-beranda-st">
 <a class="murid-lewati-st" href="#utama">Lewati ke latihan</a>
 <div class="murid-wadah-st">
 {topbar}
@@ -282,7 +319,7 @@ def halaman_daftar_sesi_baru(
 <section class="murid-sapaan-st" aria-labelledby="judul-sapaan">{sapaan}</section>
 {banner}<div class="murid-grid-st"><div class="murid-kolom-utama-st">{kolom}</div>
 {'<aside class="murid-pendamping-st" aria-label="Kabar latihanmu">' + pendamping + '</aside>' if pendamping else ''}
-</div>{TAUTAN_BERANDA if orang_tua else ''}</main><footer class="murid-kaki-st">{T.TAGLINE} <span aria-hidden="true">✦</span> Satu langkah setiap kali.</footer>
+</div>{tautan_ortu}</main><footer class="murid-kaki-st">{T.TAGLINE} <span aria-hidden="true">✦</span> Satu langkah setiap kali.</footer>
 </div>
 </body></html>'''
     return isi.encode()
