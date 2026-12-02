@@ -16,6 +16,7 @@ import guru_izin_aturan
 import guru_pengganti_tawar as gpt
 import jadwal_dasar as jd
 import kapasitas_baca as kb
+import pengganti_cek
 from admin_antrean_pages import ItemAntrean
 
 _log = logging.getLogger(__name__)
@@ -58,10 +59,21 @@ def _hitung_izin_tanpa_pengganti(sekarang: float) -> int:
     )
 
 
-def _hitung_tawaran_belum_dijawab() -> int:
+def _tawaran_menunggu() -> list:
     if not gpt.aktif():
-        return 0
-    return sum(1 for tawaran in gpt.semua_tawaran() if tawaran.get("status") == gpt.STATUS_DITAWARKAN)
+        return []
+    return [t for t in gpt.semua_tawaran() if t.get("status") == gpt.STATUS_DITAWARKAN]
+
+
+def _hitung_tawaran_belum_dijawab() -> int:
+    return len(_tawaran_menunggu())
+
+
+def _hitung_tawaran_lewat_ingat(sekarang: float) -> int:
+    """Tawaran belum dijawab selama `JAM_INGAT` jam atau lebih (P9-3); waktu tawaran = waktu baku UTC naif."""
+    kini = datetime.fromtimestamp(sekarang, timezone.utc).strftime(pengganti_cek.FORMAT_BAKU)
+    return sum(1 for t in _tawaran_menunggu()
+               if pengganti_cek.menit_sejak(t["ditawarkan_pada"], kini) >= pengganti_cek.MENIT_INGAT)
 
 
 def jumlah_izin_menunggu() -> int:
@@ -74,6 +86,10 @@ def jumlah_izin_tanpa_pengganti(sekarang: float) -> int:
 
 def jumlah_tawaran_belum_dijawab() -> int:
     return _aman("tawaran pengganti", _hitung_tawaran_belum_dijawab)
+
+
+def jumlah_tawaran_lewat_ingat(sekarang: float) -> int:
+    return _aman("tawaran pengganti lewat batas ingat", lambda: _hitung_tawaran_lewat_ingat(sekarang))
 
 
 def butir_guru(sekarang: float) -> Tuple[ItemAntrean, ...]:
@@ -93,9 +109,16 @@ def butir_guru(sekarang: float) -> Tuple[ItemAntrean, ...]:
             "ulang bersama orang tua.",
             JALUR_KAPASITAS, "Buka ketersediaan guru"))
     belum = jumlah_tawaran_belum_dijawab()
-    if belum:
+    lewat = min(belum, jumlah_tawaran_lewat_ingat(sekarang))
+    if lewat:
         hasil.append(ItemAntrean(
-            "tinjau", "%d tawaran guru pengganti belum dijawab" % belum,
+            "penting", "%d tawaran guru pengganti belum dijawab lebih dari %d jam" % (lewat, pengganti_cek.JAM_INGAT),
+            "Tawarkan ke guru lain atau batalkan tawaran itu di kartu Perlu keputusan.",
+            JALUR_KAPASITAS, "Buka ketersediaan guru"))
+    sisa = belum - lewat
+    if sisa:
+        hasil.append(ItemAntrean(
+            "tinjau", "%d tawaran guru pengganti belum dijawab" % sisa,
             "Guru yang ditawari sesi pengganti belum menjawab. Pantau di halaman pengganti.",
             JALUR_PENGGANTI, "Lihat tawaran"))
     return tuple(hasil)

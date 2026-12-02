@@ -17,7 +17,9 @@ import guru_pengganti_tawar as gpt
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import jadwal_store as js
+import kapasitas_baca as kb
 import kelas_dasar as kd
+import pengganti_cek
 import pesanan_alur as alur
 from pesanan_transfer_pages import waktu_wib
 
@@ -87,7 +89,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                     if jd.tanggal_wib(r["mulai"]).isoformat() != iz.tanggal or int(r["id"]) in tangan:
                         continue
                     calon = gpt.calon_pengganti(kon, int(r["id"]), iz.guru_id, kini)
-                    tok = _token(penangan, principal, AKSI_TAWAR, int(r["id"]), {"akun": iz.guru_id})
+                    tok = _token(penangan, principal, AKSI_TAWAR, int(r["id"]), {"akun": iz.guru_id, "target_revisi": iz.id})
                     judul = ("Mini Class %s · Pertemuan %d" % (r["nama_klp"], int(r["ke"]))
                              if r["nama_klp"] else "Private · Pertemuan %d" % int(r["ke"]))
                     sesi_terdampak.append({
@@ -129,11 +131,17 @@ def _post_tawar(penangan, principal) -> None:
     _akun, tinjauan, _tok = h._token_final(penangan, principal, data, AKSI_TAWAR)
     aksi.wajib_field(data, frozenset({"guru_id"}))
     meta = tinjauan["data"]
-    guru_asal = meta["akun"]
-    gpt.tawarkan(
-        int(meta["target_id"]), None, guru_asal,
-        data["guru_id"], principal.id_akun, _kini(),
-    )
+    pertemuan, izin_id = int(meta["target_id"]), meta.get("target_revisi")
+    guru = jd.periksa_guru_id(data["guru_id"])
+    # Dihitung ulang server (P9-3, T1): pasangan izin-pertemuan sah (tinjauan lama tanpa izin = 404) dan guru termasuk
+    # calon yang ditawarkan halaman ini; id guru dari form tidak dipercaya.
+    item, _peta = pengganti_cek.item_terdampak(pertemuan, izin_id)
+    kini = _kini()
+    with js.buka(admin_store.BAWAAN) as kon:
+        kandidat = {c["id_akun"] for c in gpt.calon_pengganti(kon, pertemuan, item["izin"].guru_id, kini)}
+    if guru not in kb.guru_aktif() or guru not in kandidat:
+        raise jd.JadwalKonflik("guru tidak termasuk calon pengganti")
+    gpt.tawarkan(pertemuan, izin_id, item["izin"].guru_id, guru, principal.id_akun, kini)
     h._redirect(penangan, ui.RUTE + "?pesan=tawar")
 
 

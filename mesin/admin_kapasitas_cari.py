@@ -1,0 +1,130 @@
+"""Cari jam kosong (P9-3, S6): untuk menjawab orang tua "bisa hari apa, jam berapa?". Baca-saja lewat GET, tanpa skema.
+
+Hitungannya SAMA dengan pilihan jam yang dilihat orang tua (`jadwal_private_otomatis`): delapan pertemuan pola dua hari +
+satu jam, guru yang kosong di semua pertemuan itu (jadwal tetap - sesi terisi - izin), disaring `guru_kelas` untuk kelas
+yang ditanyakan. Hanya nama guru dan jam; tanpa data anak. Tombol "Tawarkan ke orang tua" di mockup ditunda (follow-up).
+"""
+from __future__ import annotations
+
+import html
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Dict, List, Mapping, Optional, Tuple
+
+import guru_jadwal_tetap_aturan as aturan
+import guru_kelas
+import jadwal_dasar as jd
+import jadwal_private_dasar as dsr
+import jadwal_private_otomatis as otomatis
+import kapasitas
+import kapasitas_baca as kb
+
+KUNCI = frozenset({"cj_kelas", "cj_a", "cj_b"})
+KELAS_PILIHAN = tuple(range(1, 10))
+HARI_B_BAWAAN = 2  # Rabu: pilihan awal hari kedua pada form (hari pertama Senin)
+RUTE = "/admin/jadwal/kapasitas"
+COPY_PILIH = "Pilih kelas dan dua hari."
+COPY_PETUNJUK = ('Untuk menjawab orang tua: "bisa hari apa, jam berapa?". Dihitung dari jadwal tetap guru, sama dengan '
+                 "pilihan jam yang dilihat orang tua (guru kosong di semua delapan pertemuan, cocok dengan kelasnya).")
+COPY_TANPA_HASIL = "Tidak ada jam yang kosong di kedua hari untuk kelas ini. Coba pasangan hari lain."
+COPY_TIDAK_SIAP = "Jam kosong belum bisa dihitung sekarang. Coba lagi beberapa saat."
+
+
+@dataclass(frozen=True)
+class Cari:
+    kelas: int
+    hari_a: int
+    hari_b: int
+
+
+@dataclass(frozen=True)
+class Hasil:
+    ada: Tuple[Tuple[str, Tuple[str, ...]], ...]  # (jam, nama guru)
+    penuh: Tuple[str, ...]
+
+
+def urai(kueri: Mapping[str, str]) -> Optional[Cari]:
+    """Tanpa satupun kunci = None. Sebagian saja, kelas di luar 1-9, hari di luar Senin-Sabtu, atau hari kembar = ValueError."""
+    ada = KUNCI & set(kueri)
+    if not ada:
+        return None
+    if ada != KUNCI:
+        raise ValueError("cari")
+    angka = []
+    for kunci in ("cj_kelas", "cj_a", "cj_b"):
+        nilai = kueri[kunci]
+        if not (nilai.isascii() and nilai.isdigit() and len(nilai) == 1):
+            raise ValueError(kunci)
+        angka.append(int(nilai))
+    kelas, a, b = angka
+    if kelas not in KELAS_PILIHAN or a not in dsr.HARI_BOLEH or b not in dsr.HARI_BOLEH or a == b:
+        raise ValueError("cari")
+    return Cari(kelas, min(a, b), max(a, b))
+
+
+def hitung(cari: Cari, kini_baku: str) -> Hasil:
+    """Jam (`dsr.JAM_BOLEH`) yang punya guru kosong untuk dua hari pola itu, plus jam yang penuh. Galat baca merambat."""
+    awal = jd.tanggal_wib(kini_baku)
+    peta, guru_map, _sesi = kb.baca(awal, awal + timedelta(days=otomatis.HARI_CAKUPAN))
+    blok = guru_kelas.saring_blok(dict(peta.blok), (cari.kelas,), guru_kelas.rentang_semua())
+    peta_kelas = kapasitas.Peta(blok, peta.sesi, peta.izin, {g: v for g, v in peta.versi.items() if g in blok})
+    ada: List[Tuple[str, Tuple[str, ...]]] = []
+    penuh: List[str] = []
+    for jam in dsr.JAM_BOLEH:
+        try:
+            waktu = otomatis.rencana(cari.hari_a, cari.hari_b, jam, kini_baku)
+        except jd.JadwalTidakSah:
+            continue
+        guru = kapasitas.guru_kosong_semua(peta_kelas, waktu, dsr.MENIT_SESI)
+        if guru:
+            ada.append((jam, tuple(sorted((guru_map.get(g, "Guru") for g in guru), key=str.casefold))))
+        else:
+            penuh.append(jam)
+    return Hasil(tuple(ada), tuple(penuh))
+
+
+# --- render ---------------------------------------------------------------------------------------
+
+def _e(nilai) -> str:
+    return html.escape(str(nilai), quote=True)
+
+
+def _opsi(pilihan, terpilih) -> str:
+    return "".join('<option value="%d"%s>%s</option>' % (v, " selected" if v == terpilih else "", _e(label))
+                   for v, label in pilihan)
+
+
+def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
+    kelas = _opsi([(k, "Kelas %d" % k) for k in KELAS_PILIHAN], cari.kelas if cari else None)
+    hari = [(h, aturan.NAMA_HARI[h]) for h in sorted(dsr.HARI_BOLEH)]
+    sembunyi = "".join('<input type="hidden" name="%s" value="%s">' % (_e(k), _e(v)) for k, v in tersembunyi.items())
+    return ('<form method="get" action="%s" class="admin-form-pendek">%s<label>Kelas<select name="cj_kelas">%s</select></label>'
+            '<label>Hari pertama<select name="cj_a">%s</select></label><label>Hari kedua<select name="cj_b">%s</select></label>'
+            '<button class="admin-tombol" type="submit">Cari jam kosong</button></form>' % (
+                RUTE, sembunyi, kelas, _opsi(hari, cari.hari_a if cari else None),
+                _opsi(hari, cari.hari_b if cari else HARI_B_BAWAAN)))
+
+
+def _hasil(cari: Cari, hasil: Hasil) -> str:
+    if not hasil.ada:
+        isi = '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_HASIL)
+    else:
+        isi = '<ul class="kap-daftar">%s</ul>' % "".join(
+            '<li><span><strong>%s</strong> · %s</span>%s</li>' % (
+                _e(jam), _e(", ".join(guru)), '<span class="kap-tanda">tinggal 1</span>' if len(guru) == 1 else "")
+            for jam, guru in hasil.ada)
+    nama = "%s &amp; %s" % (_e(aturan.NAMA_HARI[cari.hari_a]), _e(aturan.NAMA_HARI[cari.hari_b]))
+    return isi + '<p class="admin-meta">Penuh untuk kelas %d di %s: %s.</p>' % (
+        cari.kelas, nama, _e(", ".join(hasil.penuh) or "—"))
+
+
+def kartu(cari: Optional[Cari], hasil: Optional[Hasil], galat: bool, tersembunyi: Mapping[str, str]) -> str:
+    """Kartu Cari jam kosong: form GET (tanpa JS) + hasil. `tersembunyi` = kueri halaman yang dipertahankan."""
+    if galat:
+        tubuh = '<p class="admin-galat">%s</p>' % _e(COPY_TIDAK_SIAP)
+    elif cari is None or hasil is None:
+        tubuh = '<p class="admin-meta">%s</p>' % _e(COPY_PILIH)
+    else:
+        tubuh = _hasil(cari, hasil)
+    return ('<section class="admin-kartu" aria-labelledby="h-cari"><div class="admin-kartu-kepala"><h2 id="h-cari">Cari jam kosong'
+            '</h2></div><p class="admin-meta">%s</p>%s%s</section>' % (_e(COPY_PETUNJUK), _form(cari, tersembunyi), tubuh))

@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 from datetime import date, timedelta
 
+import admin_kapasitas_perguru as perguru
 import admin_pola
 import guru_jadwal_tetap_aturan as aturan
 import kapasitas
@@ -35,6 +36,8 @@ COPY_GRID_PETUNJUK = ("Centang jam yang bisa mengajar, lalu Simpan. Satu blok mi
                       "dipakai murid tidak bisa dihapus sebelum muridnya dipindahkan.")
 COPY_GRID_JUDUL = "Jadwal tetap"
 COPY_GRID_SIMPAN = "Simpan jadwal"
+COPY_GRID_KEMBALIKAN = "Kembalikan"
+LEGENDA_GRID = (("Tidak", "kap-g-tidak"), ("Bisa mengajar", "kap-g-bisa"), ("Terisi (terkunci)", "kap-g-isi"))
 COPY_GRID_BACA = "Tampilan baca-saja. Masuk melalui formulir pengelola untuk mengubah jadwal."
 COPY_GRID_KOSONG = "Belum ada jadwal tetap"
 COPY_PILIH_GURU = "Pilih guru"
@@ -61,11 +64,9 @@ def tgl_pendek(tanggal: date) -> str:
     return "%d %s" % (tanggal.day, _BULAN[tanggal.month - 1])
 
 
-def tautan_pekan(senin: date, pilih=None) -> str:
-    kueri = "minggu=" + senin.isoformat()
-    if pilih is not None:
-        kueri += "&sel=%d-%d" % pilih
-    return "%s?%s" % (RUTE, kueri)
+def tautan_pekan(senin: date, pilih=None, tampil=None) -> str:
+    """Tautan GET pekan; `tampil` (mode Per guru, saring kelas) ikut dibawa agar navigasi tidak menghapusnya."""
+    return perguru.tautan(senin, pilih, tampil)
 
 
 def tautan_isi_jadwal(guru: str) -> str:
@@ -91,14 +92,14 @@ def _kartu_stat(stat) -> str:
         _stat("Perlu tindakan", stat["perlu_tindakan"], stat.get("rincian") or "usulan jadwal + izin guru")))
 
 
-def _nav(senin: date, kini: date) -> str:
+def _nav(senin: date, kini: date, tampil=None) -> str:
     awal = kapasitas.senin_dari(kini)
     return ('<p class="kap-nav"><a class="admin-tautan" href="%s">&larr; Pekan lalu</a>'
             '<strong>%s &ndash; %s</strong><a class="admin-tautan" href="%s">Pekan ini</a>'
             '<a class="admin-tautan" href="%s">Pekan depan &rarr;</a></p>' % (
-                _e(tautan_pekan(senin - timedelta(days=7))), _e(tgl_pendek(senin)),
-                _e(tgl_pendek(senin + timedelta(days=6))), _e(tautan_pekan(awal)),
-                _e(tautan_pekan(senin + timedelta(days=7)))))
+                _e(tautan_pekan(senin - timedelta(days=7), None, tampil)), _e(tgl_pendek(senin)),
+                _e(tgl_pendek(senin + timedelta(days=6))), _e(tautan_pekan(awal, None, tampil)),
+                _e(tautan_pekan(senin + timedelta(days=7), None, tampil))))
 
 
 def kelas_sel(isi) -> str:
@@ -130,22 +131,28 @@ def baris_grid(blok) -> tuple:
     return tuple(range(awal, akhir, aturan.LANGKAH_MENIT))
 
 
-def _input_sel(hari: int, menit: int, terpilih, terkunci: bool) -> str:
+def _input_sel(hari: int, menit: int, terpilih, terkunci: bool, terisi=frozenset()) -> str:
     label = "%s %s" % (aturan.NAMA_HARI[hari - 1], aturan.label_menit(menit))
+    if (hari, menit) in terisi:
+        # Dipakai murid (P9-3): tampil gelap dan tak bisa diubah; nilainya tetap ikut terkirim agar tidak dianggap dihapus.
+        return ('<td class="admin-grid-terisi"><label class="admin-grid-sel"><input type="checkbox" checked disabled '
+                'aria-label="%s, terisi murid">%s</label></td>' % (
+                    _e(label), '' if terkunci else '<input type="hidden" name="sel" value="%d-%d">' % (hari, menit)))
     centang = " checked" if (hari, menit) in terpilih else ""
     kunci = " disabled" if terkunci else ""
     return ('<td><label class="admin-grid-sel"><input type="checkbox" name="sel" value="%d-%d"%s%s '
             'aria-label="%s"></label></td>' % (hari, menit, centang, kunci, _e(label)))
 
 
-def tabel_grid(blok, terkunci: bool = False) -> str:
-    """Tabel hari x jam berisi checkbox per sel; tanpa JS tetap bisa dicentang lalu disimpan."""
+def tabel_grid(blok, terkunci: bool = False, terisi=frozenset()) -> str:
+    """Tabel hari x jam berisi checkbox per sel; tanpa JS tetap bisa dicentang lalu disimpan. `terisi` = sel yang sudah
+    dipakai murid (terkunci per sel)."""
     terpilih = sel_terpilih(blok)
     kepala = "".join('<th scope="col">%s</th>' % _e(NAMA_HARI_PENDEK[i]) for i in range(7))
     baris = "".join(
         '<tr><th scope="row">%s</th>%s</tr>' % (
             aturan.label_menit(menit),
-            "".join(_input_sel(hari, menit, terpilih, terkunci) for hari in range(1, 8)))
+            "".join(_input_sel(hari, menit, terpilih, terkunci, terisi) for hari in range(1, 8)))
         for menit in baris_grid(blok))
     return ('<table class="admin-tabel admin-grid-ketersediaan" data-grid-ketersediaan '
             'aria-label="Jadwal tetap per hari dan jam"><thead><tr><th scope="col">Jam</th>%s</tr></thead>'
@@ -162,6 +169,10 @@ def _pilih_guru(guru_pilih, daftar) -> str:
     return '<nav class="chips kap-pilih-guru" aria-label="%s">%s</nav>' % (_e(COPY_PILIH_GURU), butir)
 
 
+def _legenda_grid() -> str:
+    return "".join('<span class="%s">%s</span>' % (kelas, _e(label)) for label, kelas in LEGENDA_GRID)
+
+
 def _kartu_grid(view) -> str:
     grid = view.get("grid")
     if grid is None:
@@ -172,7 +183,7 @@ def _kartu_grid(view) -> str:
     judul = "%s · %s" % (COPY_GRID_JUDUL, grid["nama"])
     kepala = ('<div class="admin-kartu-kepala"><h2 id="h-grid">%s</h2><span class="admin-meta">%s / minggu</span>'
               '</div>' % (_e(judul), _e(_jam(total) if blok else COPY_GRID_KOSONG)))
-    tabel = tabel_grid(blok, terkunci=grid["token"] is None)
+    tabel = tabel_grid(blok, terkunci=grid["token"] is None, terisi=grid.get("terisi", frozenset()))
     isi = (_pilih_guru(view.get("guru_pilih"), view.get("daftar_guru") or ())
            + '<p class="admin-meta">%s</p>' % _e(COPY_GRID_PETUNJUK))
     if grid["token"] is None:
@@ -184,22 +195,25 @@ def _kartu_grid(view) -> str:
                 '<input type="hidden" name="bentuk" value="grid">'
                 '<input type="hidden" name="kembali" value="kapasitas">'
                 '<input type="hidden" name="sel" value="">%s'
-                '<button class="admin-tombol" type="submit">%s</button></form>' % (
-                    _e(RUTE_TETAP), _e(grid["guru"]), _e(grid["token"]), tabel, _e(COPY_GRID_SIMPAN)))
+                '<p class="admin-meta kap-legenda">%s</p>'
+                '<button class="admin-tombol" type="submit">%s</button> '
+                '<button class="admin-tombol admin-tombol-sekunder" type="reset">%s</button></form>' % (
+                    _e(RUTE_TETAP), _e(grid["guru"]), _e(grid["token"]), tabel, _legenda_grid(), _e(COPY_GRID_SIMPAN),
+                    _e(COPY_GRID_KEMBALIKAN)))
     return '<section class="admin-kartu" aria-labelledby="h-grid">%s%s</section>' % (kepala, isi)
 
 
-def _sel(senin: date, hari: int, menit: int, isi, pilih) -> str:
+def _sel(senin: date, hari: int, menit: int, isi, pilih, tampil=None) -> str:
     kelas = kelas_sel(isi)
     if isi is None:
         return '<td class="%s" aria-label="di luar jadwal">&middot;</td>' % kelas
     terpilih = " kap-pilih" if pilih == (hari, menit) else ""
     label = "%d guru kosong, %d terisi" % (len(isi.kosong), len(isi.terisi))
     return ('<td class="%s%s"><a href="%s" aria-label="%s">%d</a></td>'
-            % (kelas, terpilih, _e(tautan_pekan(senin, (hari, menit))), _e(label), len(isi.kosong)))
+            % (kelas, terpilih, _e(tautan_pekan(senin, (hari, menit), tampil)), _e(label), len(isi.kosong)))
 
 
-def tabel_peta(senin: date, peta, pilih) -> str:
+def tabel_peta(senin: date, peta, pilih, tampil=None) -> str:
     waktu = sorted({m for (_h, m) in peta})
     if not waktu:
         return '<p class="admin-kosong">%s</p>' % _e(COPY_TANPA_JADWAL)
@@ -207,7 +221,7 @@ def tabel_peta(senin: date, peta, pilih) -> str:
                      % (NAMA_HARI_PENDEK[i], _e(tgl_pendek(senin + timedelta(days=i)))) for i in range(7))
     baris = "".join(
         '<tr><th scope="row">%s</th>%s</tr>' % (
-            aturan.label_menit(m), "".join(_sel(senin, h, m, peta.get((h, m)), pilih) for h in range(1, 8)))
+            aturan.label_menit(m), "".join(_sel(senin, h, m, peta.get((h, m)), pilih, tampil) for h in range(1, 8)))
         for m in waktu)
     return ('<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Peta kapasitas pekan">'
             '<table class="admin-tabel kap-peta"><thead><tr><th scope="col">Jam</th>%s</tr></thead>'
@@ -222,10 +236,13 @@ def _sorotan(kalimat) -> str:
 
 def _kartu_peta(view) -> str:
     senin = view["senin"]
+    tampil = view.get("tampil") or perguru.Tampil()
+    if tampil.guru:
+        return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"])
     return _kartu(
         '<h2 id="h-peta">Peta kapasitas</h2><p class="admin-meta">%s</p>%s%s%s%s' % (
-            _e(COPY_PETUNJUK), _nav(senin, view["hari_ini"]), tabel_peta(senin, view["peta"], view["pilih"]),
-            legenda(), _sorotan(view.get("sorotan"))),
+            _e(COPY_PETUNJUK), _nav(senin, view["hari_ini"], tampil),
+            tabel_peta(senin, view["peta"], view["pilih"], tampil), legenda(), _sorotan(view.get("sorotan"))),
         labelled_by="h-peta")
 
 
@@ -358,10 +375,16 @@ def kartu_pengajuan(izin_html: str, ubah, jumlah: int) -> str:
 
 def halaman(view) -> str:
     detail = kartu_detail(view["senin"], view["pilih"], view["peta"], view["guru"], view["kelas"], view["izin"])
-    pengajuan = kartu_pengajuan(view.get("izin_html", ""), view.get("ubah", []), view.get("jumlah_tindakan", 0))
-    return ('%s%s<div class="admin-dua-kolom admin-kolom-2-1">%s%s</div>%s%s' % (
-        _kartu_stat(view["stat"]), _kartu_grid(view), _kartu_peta(view), detail, pengajuan,
-        tabel_guru(view["baris_guru"])))
+    pengajuan = view.get("keputusan_html") or kartu_pengajuan(
+        view.get("izin_html", ""), view.get("ubah", []), view.get("jumlah_tindakan", 0))
+    tampil = view.get("tampil") or perguru.Tampil()
+    chips = perguru.chips_kelas_dan_mode(view["senin"], view["pilih"], tampil)
+    if tampil.guru:
+        bawah = "%s%s" % (chips, _kartu_peta(view))
+    else:
+        bawah = '%s<div class="admin-dua-kolom admin-kolom-2-1">%s%s</div>' % (chips, _kartu_peta(view), detail)
+    return "%s%s%s%s%s%s" % (_kartu_stat(view["stat"]), pengajuan, view.get("cari_html", ""), _kartu_grid(view), bawah,
+                            tabel_guru(view["baris_guru"]))
 
 
 def halaman_tidak_siap() -> str:

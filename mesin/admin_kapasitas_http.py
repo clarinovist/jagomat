@@ -23,7 +23,11 @@ from typing import Dict, List, Mapping, Optional, Tuple
 
 import admin_http as h
 import admin_jadwal_tetap_http as ajt
+import admin_kapasitas_cari
+import admin_kapasitas_keputusan
+import admin_kapasitas_perguru as perguru
 import admin_kapasitas_pages as halaman
+import admin_kapasitas_tawar as tawar
 import admin_ketersediaan_browser
 import admin_kapasitas_ringkas as ringkas
 import admin_pesanan_aksi as aksi
@@ -34,11 +38,13 @@ import guru_izin
 import guru_izin_aturan
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_dasar as tetap
+import guru_pengganti_tawar as gpt
 import jadwal_admin_http as jah
 import jadwal_dasar as jd
 import jadwal_private_dasar as dsr
 import kapasitas
 import kapasitas_baca as kb
+import pengganti_cek
 import pesanan_alur as alur
 from pesanan_transfer_pages import waktu_wib
 
@@ -54,7 +60,8 @@ _POLA_SEL = re.compile(r"([1-7])-([0-9]{1,4})")
 _POLA_TGL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _POLA_GURU = re.compile(r"akun_[0-9a-f]{32}")
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
-COPY_KONFLIK = "Izin atau jadwal sudah berubah, atau guru itu tidak kosong di jam tersebut. Muat ulang halaman."
+COPY_KONFLIK = ("Izin atau jadwal sudah berubah, guru itu tidak kosong di jam tersebut, atau syarat menetapkan pengganti "
+                "belum terpenuhi. Muat ulang halaman.")
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
 # F4 (sisa mockup 30 Nov 2026): pesan ke orang tua masuk antrean Pesan WhatsApp saat pengganti/jadwal ulang dipilih
 # (`wa_antrean._momen_izin`), bukan saat izin disetujui; label ditempatkan di tombol yang memang memicunya.
@@ -76,7 +83,7 @@ def _gerbang() -> bool:
 # --- GET -----------------------------------------------------------------------------------------
 
 def _kueri(penangan, hari_ini: date):
-    kueri = h._query(penangan, diizinkan=frozenset({"minggu", "sel", "guru"}))
+    kueri = h._query(penangan, diizinkan=frozenset({"minggu", "sel", "guru"}) | perguru.KUNCI | admin_kapasitas_cari.KUNCI)
     senin = kapasitas.senin_dari(hari_ini)
     if "minggu" in kueri:
         if _POLA_TGL.fullmatch(kueri["minggu"]) is None:
@@ -95,7 +102,7 @@ def _kueri(penangan, hari_ini: date):
         if _POLA_GURU.fullmatch(kueri["guru"]) is None:
             raise ValueError("guru")
         guru = kueri["guru"]
-    return senin, pilih, guru
+    return senin, pilih, guru, perguru.urai(kueri), admin_kapasitas_cari.urai(kueri)
 
 
 def _form_kelas(token, rentang) -> str:
@@ -153,13 +160,29 @@ def _ubah_view(guru_map: Mapping[str, str], principal) -> List[dict]:
     return [ringkas.ringkas_ubah(x) for x in ajuan_tetap.data(None, principal, guru_map)]
 
 
-def _bagian_izin(penangan, principal, guru_map, hari_ini: date) -> Tuple[str, int, int]:
-    """(html tabel izin, jumlah izin menunggu, jumlah sesi izin belum ditangani); kosong bila sakelar izin mati."""
+def _bagian_izin(penangan, principal, guru_map, hari_ini: date, ubah=()) -> Tuple[str, int, int, str]:
+    """(html tabel izin, izin menunggu, sesi izin belum ditangani, html kartu "Perlu keputusan"); kosong bila sakelar izin
+    mati. Kartu keputusan hanya saat tawar pengganti hidup; selain itu tabel lama (`izin_html`) tak berubah."""
     if not guru_izin_aturan.aktif():
-        return "", 0, 0
+        return "", 0, 0, ""
     izin_view = _izin_view(penangan, principal, guru_map, hari_ini)
-    n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
-    return _izin_html(izin_view, guru_map), len(izin_view["menunggu"]), n_sesi
+    if not gpt.aktif():
+        n_sesi = sum(1 for x in izin_view["terdampak"] if x["status"] is None)
+        return _izin_html(izin_view, guru_map), len(izin_view["menunggu"]), n_sesi, ""
+    n_sesi = sum(1 for x in izin_view["terdampak"] if x["perlu"])
+    n_izin = len(izin_view["menunggu"])
+    return "", n_izin, n_sesi, _kartu_keputusan(izin_view, ubah, guru_map, n_izin + len(ubah) + n_sesi)
+
+
+def _kartu_keputusan(izin_view: dict, ubah, guru_map: Mapping[str, str], jumlah: int) -> str:
+    menunggu = [{"guru": guru_map.get(i.guru_id, "Guru"), "tanggal": halaman.tgl_pendek(date.fromisoformat(i.tanggal)),
+                 "alasan": i.alasan, "tok_setuju": izin_view["token_putus"].get(i.id, {}).get(guru_izin.PUTUSAN_SETUJU),
+                 "tok_tolak": izin_view["token_putus"].get(i.id, {}).get(guru_izin.PUTUSAN_TOLAK)}
+                for i in izin_view["menunggu"]]
+    sesi = [{**x, "guru_izin": guru_map.get(x["izin"].guru_id, "Guru"), "waktu": waktu_wib(x["mulai"]),
+             "jenis": "Mini Class" if x.get("kelompok_id") else "Private", "status_teks": _status_teks(x["status"], guru_map),
+             "calon": [(g, guru_map.get(g, "Guru")) for g in x["calon"]]} for x in izin_view["terdampak"]]
+    return admin_kapasitas_keputusan.kartu({"menunggu": menunggu, "ubah": ubah, "sesi": sesi, "jumlah": jumlah})
 
 
 def _rincian(n_izin: int, n_ubah: int, n_sesi: int) -> str:
@@ -169,8 +192,19 @@ def _rincian(n_izin: int, n_ubah: int, n_sesi: int) -> str:
     return rincian
 
 
-def _grid_view(penangan, principal, guru, guru_map: Mapping[str, str]):
-    """Grid satu guru: blok yang berlaku hari ini dan token tetapkan (None tanpa sesi berkuki)."""
+def _sel_terisi(peta: kapasitas.Peta, guru: str, senin: date) -> frozenset:
+    """Sel (hari ISO, menit) jadwal tetap guru yang sudah dipakai murid pada pekan yang ditampilkan."""
+    sel = set()
+    for tambah in range(kapasitas.HARI_PEKAN):
+        tanggal = senin + timedelta(days=tambah)
+        for mulai, selesai, status in kapasitas.ruas_hari(peta, guru, tanggal):
+            if status == "terisi":
+                sel.update((tanggal.isoweekday(), m) for m in range(mulai, selesai, aturan.LANGKAH_MENIT))
+    return frozenset(sel)
+
+
+def _grid_view(penangan, principal, guru, guru_map: Mapping[str, str], peta=None, senin=None):
+    """Grid satu guru: blok yang berlaku hari ini, sel terisi murid, dan token tetapkan (None tanpa sesi berkuki)."""
     if guru is None:
         return None
     if guru not in guru_map:
@@ -181,6 +215,7 @@ def _grid_view(penangan, principal, guru, guru_map: Mapping[str, str]):
     sesi = h._token_sesi(penangan, principal)
     return {"guru": guru, "nama": guru_map[guru],
             "blok": None if blok is None else aturan.kanonik(blok),
+            "terisi": frozenset() if peta is None else _sel_terisi(peta, guru, senin),
             "token": None if sesi is None else ajt.token_tetapkan(principal, sesi, guru)}
 
 
@@ -191,23 +226,36 @@ def _guru_terpilih(guru, guru_map: Mapping[str, str]):
     return next(iter(sorted(guru_map, key=lambda g: guru_map[g].casefold())), None)
 
 
-def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None) -> dict:
+def _kartu_cari(cari, tampil, guru) -> str:
+    """Kartu Cari jam kosong; galat baca hanya mematikan kartu ini, bukan seluruh halaman."""
+    hasil, galat = None, False
+    if cari is not None:
+        try:
+            hasil = admin_kapasitas_cari.hitung(cari, tawar.kini_baku())
+        except _GALAT_BACA as sebab:
+            _log.warning("cari jam kosong tidak terbaca: %s", type(sebab).__name__)
+            galat = True
+    return admin_kapasitas_cari.kartu(cari, hasil, galat, {"guru": guru} if guru else {})
+
+
+def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, tampil=None, cari=None) -> dict:
+    tampil = perguru.Tampil() if tampil is None else tampil
     import guru_kelas
     peta, guru_map, sesi = kb.baca_pekan(senin)
     ubah = _ubah_view(guru_map, principal)
-    izin_html, n_izin, n_sesi = _bagian_izin(penangan, principal, guru_map, hari_ini)
+    izin_html, n_izin, n_sesi, keputusan_html = _bagian_izin(penangan, principal, guru_map, hari_ini, ubah)
     perlu = n_izin + len(ubah) + n_sesi
     kelas = guru_kelas.rentang_semua()
-    peta_pekan = kapasitas.peta_pekan(peta, senin)
+    peta_pekan = kapasitas.peta_pekan(perguru.saring_peta(peta, tampil.kelas, kelas), senin)
     dipilih = _guru_terpilih(guru, guru_map)
     return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": peta_pekan, "guru": guru_map,
-            "kelas": kelas, "izin": peta.izin, "izin_html": izin_html, "ubah": ubah, "jumlah_tindakan": perlu,
+            "kelas": kelas, "izin": peta.izin, "izin_html": izin_html, "keputusan_html": keputusan_html, "ubah": ubah, "jumlah_tindakan": perlu,
             "baris_guru": _baris_guru(peta, guru_map, senin, kelas, frozenset(x["guru"] for x in ubah),
                                       penangan, principal),
             "daftar_guru": sorted(guru_map.items(), key=lambda item: item[1].casefold()),
-            "guru_pilih": dipilih, "grid": _grid_view(penangan, principal, dipilih, guru_map),
+            "guru_pilih": dipilih, "grid": _grid_view(penangan, principal, dipilih, guru_map, peta, senin),
             "stat": _stat(peta, guru_map, senin, sesi, perlu, _rincian(n_izin, len(ubah), n_sesi)),
-            "sorotan": ringkas.kalimat_sorotan(peta_pekan)}
+            "sorotan": ringkas.kalimat_sorotan(peta_pekan), "tampil": tampil, "cari_html": _kartu_cari(cari, tampil, guru)}
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, *, skrip_tambahan: str = "") -> None:
@@ -219,11 +267,11 @@ def _kirim(penangan, principal, isi: str, kode: int = 200, *, skrip_tambahan: st
 def _get(penangan, principal) -> None:
     hari_ini = kb.hari_ini()
     try:
-        senin, pilih, guru = _kueri(penangan, hari_ini)
+        senin, pilih, guru, tampil, cari = _kueri(penangan, hari_ini)
     except ValueError:
         return h._tidak_ada(penangan)
     try:
-        view = _view(penangan, principal, senin, pilih, hari_ini, guru)
+        view = _view(penangan, principal, senin, pilih, hari_ini, guru, tampil, cari)
     except LookupError:
         return h._tidak_ada(penangan)
     except PermissionError:
@@ -237,15 +285,7 @@ def _get(penangan, principal) -> None:
 
 # --- izin: data ----------------------------------------------------------------------------------
 
-def _terdampak(izin_list, sesi: List[dict], tangan: Dict[int, dict]) -> List[dict]:
-    """Pertemuan milik guru asal yang izinnya disetujui, di tanggal izin, plus penanganannya (None = belum)."""
-    per = {(i.guru_id, i.tanggal): i for i in izin_list}
-    hasil = []
-    for s in sesi:
-        izin = per.get((s["guru_asal"], jd.tanggal_wib(s["mulai"]).isoformat()))
-        if izin is not None:
-            hasil.append({**s, "izin": izin, "status": tangan.get(s["id"])})
-    return hasil
+_terdampak = pengganti_cek.terdampak
 
 
 def _data_izin(hari_ini: date):
@@ -260,18 +300,10 @@ def _data_izin(hari_ini: date):
 
 def calon_pengganti(peta: kapasitas.Peta, item: dict, rentang=None, kelas=()) -> frozenset:
     """Guru aktif selain guru yang izin, yang kosong di jam pertemuan itu dan cocok dengan kelas anak-anaknya."""
-    import guru_kelas
-    rentang = {} if rentang is None else rentang
-    return frozenset(g for g in kapasitas.guru_kosong(peta, item["mulai"], item["menit"])
-                     if g != item["izin"].guru_id and guru_kelas.cocok(rentang, g, kelas))
+    return pengganti_cek.calon(peta, item, rentang, kelas)
 
 
-def _kelas_item(item: dict) -> tuple:
-    import admin_store
-    import guru_kelas
-    import jadwal_store as js
-    with js.buka(admin_store.BAWAAN) as kon:
-        return guru_kelas.kelas_pertemuan(kon, item["id"])
+_kelas_item = pengganti_cek.kelas_item
 
 
 def _token(penangan, principal, nama: str, isi: dict):
@@ -283,11 +315,16 @@ def _izin_view(penangan, principal, guru_map, hari_ini: date) -> dict:
     import guru_kelas
     _disetujui, peta, mentah = _data_izin(hari_ini)
     rentang = guru_kelas.rentang_semua()
+    tawar_hidup = gpt.aktif()
+    per_sesi = tawar.per_sesi_dari_berkas() if tawar_hidup else {}
+    kini = tawar.kini_baku()
     terdampak = [{
         **item,
         "calon": sorted(calon_pengganti(peta, item, rentang, _kelas_item(item)), key=lambda g: guru_map.get(g, "").casefold()),
         "token_ganti": _token(penangan, principal, AKSI_PENGGANTI, {"target_id": item["id"], "target_revisi": item["izin"].id}),
         "token_ulang": _token(penangan, principal, AKSI_ULANG, {"target_id": item["id"], "target_revisi": item["izin"].id}),
+        **(tawar.data_sesi(item, per_sesi, guru_map, kini, lambda nama, isi: _token(penangan, principal, nama, isi))
+           if tawar_hidup else {}),
     } for item in mentah]
     putus = {i.id: {p: _token(penangan, principal, AKSI_PUTUS, {"target_id": i.id, "target_revisi": p})
                     for p in (guru_izin.PUTUSAN_SETUJU, guru_izin.PUTUSAN_TOLAK)} for i in menunggu}
@@ -364,27 +401,28 @@ def _post_putus(penangan, principal) -> None:
 
 def _item_terdampak(pertemuan_id, izin_id) -> tuple:
     """(item, peta) untuk pertemuan yang benar terdampak izin `izin_id` (dihitung ulang server), selain itu LookupError."""
-    izin = guru_izin.ambil(izin_id)
-    if izin is None or izin.status != guru_izin.PUTUSAN_SETUJU:
-        raise LookupError("izin")
-    tgl = date.fromisoformat(izin.tanggal)
-    peta, _gm, sesi = kb.baca(tgl, tgl + timedelta(days=1))
-    for item in _terdampak([izin], sesi, {}):
-        if item["id"] == pertemuan_id:
-            return item, peta
-    raise LookupError("pertemuan")
+    return pengganti_cek.item_terdampak(pertemuan_id, izin_id)
 
 
 def _post_pengganti(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_PENGGANTI)
-    aksi.wajib_field(data, frozenset({"guru_id"}))
+    tawar_hidup = gpt.aktif()
+    # Tawar hidup: tetapkan langsung hanya untuk sesi <24 jam dan wajib kotak "guru sudah setuju" (dihitung dan dicek server).
+    aksi.wajib_field(data, frozenset({"guru_id", "guru_setuju"}) if tawar_hidup else frozenset({"guru_id"}))
+    if tawar_hidup and data["guru_setuju"] != "1":
+        raise ValueError("guru_setuju")
     guru = jd.periksa_guru_id(data["guru_id"])
     item, peta = _item_terdampak(tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi"))
     import guru_kelas
     if guru not in jah.guru_map() or guru not in calon_pengganti(peta, item, guru_kelas.rentang_semua(), _kelas_item(item)):
         raise jd.JadwalKonflik("guru tidak kosong")
+    if tawar_hidup and not pengganti_cek.mendadak(item["mulai"], tawar.kini_baku()):
+        raise jd.JadwalKonflik("sesi belum mendadak: tawarkan dulu")
     guru_izin.tetapkan_pengganti(item["id"], izin_id=item["izin"].id, cara=guru_izin.CARA_PENGGANTI, guru_id=guru,
                                  oleh=principal.id_akun, kini=_kini())
+    if tawar_hidup:
+        _log.warning("pengganti ditetapkan langsung (sesi <24 jam, guru setuju menurut admin): pertemuan=%d guru=%s admin=%s",
+                     item["id"], guru, principal.id_akun)
 
 
 def _post_ulang(penangan, principal) -> None:
@@ -412,11 +450,13 @@ def _post(penangan, principal) -> None:
     jenis = h._query(penangan, diizinkan=frozenset({"aksi"})).get("aksi")
     fungsi = {AKSI_PUTUS: _post_putus, AKSI_PENGGANTI: _post_pengganti, AKSI_ULANG: _post_ulang,
               AKSI_KELAS: _post_kelas}.get(jenis)
+    if fungsi is None and jenis in tawar.FUNGSI_POST and gpt.aktif():
+        fungsi = lambda penangan, principal: tawar.FUNGSI_POST[jenis](penangan, principal, tawar.kini_baku())  # noqa: E731
     if fungsi is None or (jenis != AKSI_KELAS and not guru_izin_aturan.aktif()):
         raise LookupError("aksi")
     try:
         fungsi(penangan, principal)
-    except (dsr.GalatJadwalPrivate, tetap.GalatTetap) as galat:
+    except (dsr.GalatJadwalPrivate, tetap.GalatTetap, gpt.GalatTawaran) as galat:
         raise OSError("izin tidak bisa ditulis") from galat
     h._redirect(penangan, halaman.RUTE)
 
