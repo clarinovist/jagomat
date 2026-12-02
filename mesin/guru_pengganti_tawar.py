@@ -170,7 +170,9 @@ def respons_guru(tawaran_id: int, guru_id: str, terima: bool, kini: str, *, path
     ULANG (`pemeriksa`: izin masih disetujui, sesi belum ditangani cara lain, guru aktif + kosong + cocok kelas), baru
     `guru_izin.tetapkan_pengganti`, baru `dikonfirmasi` (tawaran lain pada sesi itu dibatalkan). Pemeriksaan atau
     penetapan gagal APA PUN alasannya (termasuk berkas tak terbaca) = status tetap `diterima`, tanpa penanganan ditulis,
-    dan Konfirmasi admin menjadi jalur ulang. Tolak tidak menyentuh kepemilikan."""
+    dan Konfirmasi admin menjadi jalur ulang. Penetapan sukses tetapi penandaan `dikonfirmasi` gagal = tetap `diterima`
+    (bukan kembali `ditawarkan`); Konfirmasi admin lalu cukup menandai, tanpa menulis penetapan ganda. Tolak tidak
+    menyentuh kepemilikan."""
     if type(tawaran_id) is not int or tawaran_id < 1 or not auth.id_akun_sah(guru_id):
         raise jd.JadwalTidakDitemukan()
     status_baru = STATUS_DITERIMA if terima else STATUS_DITOLAK
@@ -188,7 +190,7 @@ def respons_guru(tawaran_id: int, guru_id: str, terima: bool, kini: str, *, path
                 (status_baru, kini, tawaran_id),
             )
             if terima and _terapkan_terima(kon, dict(b), guru_id, kini, periksa, path_izin):
-                _tandai_dikonfirmasi(kon, dict(b), guru_id, kini)
+                _tandai_aman(kon, dict(b), guru_id, kini)
             b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
         except BaseException:
             kon.execute("ROLLBACK")
@@ -197,14 +199,46 @@ def respons_guru(tawaran_id: int, guru_id: str, terima: bool, kini: str, *, path
         return b2
 
 
+def _sudah_diterapkan(b: dict, path_izin) -> bool:
+    """Penanganan TERBARU sesi ini sudah `pengganti` untuk guru dan izin tawaran ini: sisa kegagalan tepat setelah
+    penetapan (penetapan ada di DB jadwal, penandaan tawaran di DB lain, jadi tidak bisa satu transaksi)."""
+    baris = guru_izin.penanganan(path=path_izin).get(int(b["pertemuan_id"]))
+    return (baris is not None and baris["cara"] == guru_izin.CARA_PENGGANTI and baris["guru_id"] == b["guru_id"]
+            and b["izin_id"] is not None and baris["izin_id"] == b["izin_id"])
+
+
+def _terapkan(b: dict, pelaku: str, kini: str, periksa, path_izin) -> None:
+    """Periksa ulang lalu tetapkan pengganti, kecuali sudah diterapkan (pemulihan, tidak ditulis ganda).
+    Dipanggil di dalam kunci tulis DB tawaran; pengecualian apa pun merambat ke pemanggil."""
+    if _sudah_diterapkan(b, path_izin):
+        return
+    if periksa is not None:
+        periksa(int(b["pertemuan_id"]), b["izin_id"], b["guru_id"], path_izin)
+    guru_izin.tetapkan_pengganti(
+        int(b["pertemuan_id"]), izin_id=b["izin_id"], cara=guru_izin.CARA_PENGGANTI,
+        guru_id=b["guru_id"], oleh=pelaku, kini=kini, path=path_izin,
+    )
+
+
+def _tandai_aman(kon, b: dict, guru_id: str, kini: str) -> None:
+    """Penandaan di dalam savepoint: gagal = tidak ada setengah penandaan, status tetap `diterima` (penetapan sudah
+    tertulis; Konfirmasi admin memulihkan)."""
+    kon.execute("SAVEPOINT tandai")
+    try:
+        _tandai_dikonfirmasi(kon, b, guru_id, kini)
+    except Exception as galat:  # noqa: BLE001
+        kon.execute("ROLLBACK TO tandai")
+        kon.execute("RELEASE tandai")
+        _log.warning("penandaan dikonfirmasi gagal setelah penetapan (%s); Konfirmasi admin memulihkan",
+                     type(galat).__name__)
+        return
+    kon.execute("RELEASE tandai")
+
+
 def _terapkan_terima(kon, b: dict, guru_id: str, kini: str, periksa, path_izin) -> bool:
     """True bila sesi sudah ditetapkan ke guru ini. Gagal apa pun = False (status tetap `diterima`)."""
     try:
-        periksa(int(b["pertemuan_id"]), b["izin_id"], guru_id, path_izin)
-        guru_izin.tetapkan_pengganti(
-            int(b["pertemuan_id"]), izin_id=b["izin_id"], cara=guru_izin.CARA_PENGGANTI,
-            guru_id=guru_id, oleh=guru_id, kini=kini, path=path_izin,
-        )
+        _terapkan(b, guru_id, kini, periksa, path_izin)
     except Exception as galat:  # noqa: BLE001 - fail-safe: jalur ulang = Konfirmasi admin
         _log.warning("terima tawaran pengganti tidak otomatis terjadwal (%s); menunggu konfirmasi admin",
                      type(galat).__name__)
@@ -225,44 +259,33 @@ def _tandai_dikonfirmasi(kon, b: dict, guru_id: str, kini: str) -> None:
 
 
 def konfirmasi_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_izin=None, pemeriksa=None) -> dict:
-    """Admin mengonfirmasi tawaran `diterima` -> mengubah `guru_pengganti` efektif. Dengan `pemeriksa` (kartu
-    Ketersediaan, jalur ulang terima otomatis yang gagal) syarat dihitung ulang dulu; gagal = JadwalKonflik tanpa tulis."""
+    """Admin mengonfirmasi tawaran `diterima` -> mengubah `guru_pengganti` efektif.
+
+    Atomik terhadap penetapan: di bawah satu kunci tulis DB tawaran, (pemeriksa bila ada) -> `tetapkan_pengganti` ->
+    `dikonfirmasi` + tawaran lain batal -> COMMIT. Syarat tidak terpenuhi = JadwalKonflik; kegagalan apa pun sebelum
+    COMMIT = rollback, status tetap `diterima` dan penanganan tidak ditulis. Bila penetapan sempat tertulis tetapi
+    COMMIT gagal, ulangan menandai saja (penetapan yang sama tidak ditulis dua kali)."""
     if type(tawaran_id) is not int or tawaran_id < 1:
         raise jd.JadwalTidakDitemukan()
     with closing(_buka_tulis(_path_db(path))) as kon:
         kon.execute("BEGIN IMMEDIATE")
-        b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
-        if b is None:
-            kon.execute("ROLLBACK")
-            raise jd.JadwalTidakDitemukan()
-        if b["status"] != STATUS_DITERIMA:
-            kon.execute("ROLLBACK")
-            raise jd.JadwalKonflik("Tawaran harus berstatus diterima sebelum dikonfirmasi.")
-        if pemeriksa is not None:
+        try:
+            b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
+            if b is None:
+                raise jd.JadwalTidakDitemukan()
+            if b["status"] != STATUS_DITERIMA:
+                raise jd.JadwalKonflik("Tawaran harus berstatus diterima sebelum dikonfirmasi.")
             try:
-                pemeriksa(int(b["pertemuan_id"]), b["izin_id"], b["guru_id"], path_izin)
+                _terapkan(dict(b), oleh, kini, pemeriksa, path_izin)
             except (LookupError, jd.JadwalKonflik) as galat:
-                kon.execute("ROLLBACK")
                 raise jd.JadwalKonflik("Syarat pengganti tidak lagi terpenuhi.") from galat
-            except BaseException:
-                kon.execute("ROLLBACK")
-                raise
-        kon.execute(
-            "UPDATE pengganti_tawaran SET status=?, dikonfirmasi_pada=?, oleh=? WHERE id=?",
-            (STATUS_DIKONFIRMASI, kini, oleh, tawaran_id),
-        )
-        kon.execute(
-            "UPDATE pengganti_tawaran SET status=?, dibatal_pada=? WHERE pertemuan_id=? AND id!=? "
-            "AND status IN ('ditawarkan','diterima')",
-            (STATUS_BATAL, kini, int(b["pertemuan_id"]), tawaran_id),
-        )
-        b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+            _tandai_dikonfirmasi(kon, dict(b), oleh, kini)
+            b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+        except BaseException:
+            kon.execute("ROLLBACK")
+            raise
         kon.execute("COMMIT")
-    guru_izin.tetapkan_pengganti(
-        int(b2["pertemuan_id"]), izin_id=b2["izin_id"], cara=guru_izin.CARA_PENGGANTI,
-        guru_id=b2["guru_id"], oleh=oleh, kini=kini, path=path_izin,
-    )
-    return b2
+        return b2
 
 
 def batalkan_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_izin=None) -> dict:
