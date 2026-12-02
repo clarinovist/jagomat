@@ -116,6 +116,16 @@ def _khusus(item: dict, nama_anak: str) -> str:
     return f'<p class="la-meta2">{html.escape(COPY_KHUSUS % nama_anak)}</p>'
 
 
+def _baris_dari_les(item: dict, nama_anak: str) -> str:
+    """Baris kecil di bawah judul materi: 'Dari les <Hari>, <tgl> <Bln>. Disiapkan khusus untuk <nama anak>.'"""
+    mulai = item.get("mulai_pertemuan")
+    if not mulai:
+        return _khusus(item, nama_anak)
+    tanggal = teks.hari_tanggal_wib(mulai)
+    kalimat = f"Dari les {tanggal}. Disiapkan khusus untuk {nama_anak}." if nama_anak else f"Dari les {tanggal}."
+    return f'<p class="la-meta2">{html.escape(kalimat)}</p>'
+
+
 def _item_belum(item: dict, sapaan: str, hari_ini: date, nama_anak: str = "") -> str:
     alis = f'<span class="la-tugas-lbl">{html.escape(_judul_kartu(item, sapaan))}</span>'
     topik = f'<h3>{html.escape(item["label"])} · {int(item["jumlah"])} soal</h3>'
@@ -123,7 +133,7 @@ def _item_belum(item: dict, sapaan: str, hari_ini: date, nama_anak: str = "") ->
         tombol = f'<a class="la-btn teal" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{TEKS_KERJAKAN}</a>'
         return (f'<div class="la-tugas telat tugas-guru-item">'
                 f'<div class="la-tugas-atas">{alis}<span class="la-ch amber">Belum dikerjakan</span></div>'
-                f'{topik}{_khusus(item, nama_anak)}<p class="la-meta2">{TEKS_LEWAT}</p>{tombol}</div>')
+                f'{topik}{_baris_dari_les(item, nama_anak)}<p class="la-meta2">{TEKS_LEWAT}</p>{tombol}</div>')
     tenggat = teks_tenggat_ringkas(item)
     chip = f'<span class="la-ch koral">{html.escape(tenggat)}</span>' if tenggat else ""
     dijawab = int(item["dijawab"])
@@ -134,7 +144,7 @@ def _item_belum(item: dict, sapaan: str, hari_ini: date, nama_anak: str = "") ->
     label = TEKS_LANJUTKAN if dijawab else TEKS_MULAI
     tombol = f'<a class="la-btn koral" href="{JALUR_KERJAKAN.format(int(item["sesi_id"]))}">{label}</a>'
     return (f'<div class="la-tugas tugas-guru-item"><div class="la-tugas-atas">{alis}{chip}</div>'
-            f'{topik}{_khusus(item, nama_anak)}{bar}{progres}{tombol}</div>')
+            f'{topik}{_baris_dari_les(item, nama_anak)}{bar}{progres}{tombol}</div>')
 
 
 def _item_selesai(item: dict, sapaan: str, nama_anak: str = "") -> str:
@@ -146,7 +156,7 @@ def _item_selesai(item: dict, sapaan: str, nama_anak: str = "") -> str:
     dibahas = teks_dibahas(item["belum_tepat"], sapaan)
     baris_bahas = f'<p class="la-meta2">{html.escape(dibahas)}</p>' if dibahas else ""
     return (f'<div class="la-tugas selesai tugas-guru-item"><div class="la-tugas-atas">{alis}{chip}</div>'
-            f'{topik}{_khusus(item, nama_anak)}{baris_bahas}</div>')
+            f'{topik}{_baris_dari_les(item, nama_anak)}{baris_bahas}</div>')
 
 
 def _item_html(item: dict, penama, hari_ini: date, nama_anak: str = "") -> str:

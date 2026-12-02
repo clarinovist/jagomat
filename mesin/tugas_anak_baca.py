@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple
 
+import guru_catatan_dasar as catatan
 import guru_pertemuan_aturan as pertemuan
 import guru_tugas_baca as baca
 import guru_tugas_dasar as dasar
@@ -37,6 +38,28 @@ _SQL_NOMOR_BELUM_TEPAT = (
     "WHERE ss.sesi_id=? AND COALESCE(d.benar,0)=0 ORDER BY ss.nomor"
 )
 _SQL_WAKTU_KIRIM = "SELECT selesai FROM sesi WHERE id=? AND siswa_id=? AND dibatalkan IS NULL"
+_SQL_MULAI_PERTEMUAN = (
+    "SELECT sesi_id, mulai FROM tugas_pertemuan "
+    "WHERE siswa_id = ? AND sesi_id IN ({tanda})"
+)
+
+
+def _baca_mulai_sesi(kon, siswa_id: int, sesi_ids: List[int]) -> Dict[int, str]:
+    hasil: Dict[int, str] = {}
+    for awal in range(0, len(sesi_ids), gtp.PANJANG_POTONGAN_SESI):
+        potongan = sesi_ids[awal:awal + gtp.PANJANG_POTONGAN_SESI]
+        sql = _SQL_MULAI_PERTEMUAN.format(tanda=", ".join("?" * len(potongan)))
+        for sesi_id, mulai in kon.execute(sql, (siswa_id, *potongan)).fetchall():
+            hasil[int(sesi_id)] = mulai
+    return hasil
+
+
+def _mulai_untuk_sesi(siswa_id: int, sesi_ids: List[int], *, path=None) -> Dict[int, str]:
+    """Waktu mulai pertemuan per `sesi_id` untuk tugas anak yang tertaut ke pertemuan. Tidak membuat berkas."""
+    daftar = sorted({int(s) for s in sesi_ids})
+    if not daftar:
+        return {}
+    return catatan.baca(lambda kon: _baca_mulai_sesi(kon, siswa_id, daftar), {}, path=path)
 
 
 def ambang_bintang() -> Tuple[float, float]:
@@ -82,15 +105,18 @@ def _hasil_terkirim(kon, siswa_id: int, sesi_id: int, skor: dict, ambang=None) -
             "dikirim": _waktu_kirim(kon, siswa_id, sesi_id)}
 
 
-def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict], ambang=None) -> dict:
+def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict], ambang=None,
+          mulai_pertemuan: Optional[str] = None) -> dict:
     sesi_id = tugas["sesi_id"]
     dijawab, jumlah = _progres(kon, siswa_id, sesi_id)
+    mulai = None if tautan is None else tautan.get("mulai", mulai_pertemuan)
     item = {
         "sesi_id": sesi_id, "topik": tugas["topik"], "label": pertemuan.label_topik(tugas["topik"]),
         "guru_akun": tugas["guru_akun"], "tenggat_tanggal": tugas["tenggat"],
         "pertemuan_ke": None if tautan is None else tautan["pertemuan_ke"],
         "tenggat_waktu": None if tautan is None else tautan["tenggat"],
         "pertemuan_ref": None if tautan is None else tautan.get("pertemuan_ref"),
+        "mulai_pertemuan": mulai,
         "selesai": skor["selesai"], "dijawab": dijawab, "jumlah": jumlah,
         "benar": None, "bintang": 0, "belum_tepat": (), "dikirim": None,
         "sumber": tugas.get("sumber") or "bank",
@@ -103,9 +129,10 @@ def _item(kon, siswa_id: int, tugas: dict, skor: dict, tautan: Optional[dict], a
 def tugas_anak(kon_belajar, siswa_id: int, *, path_tugas=None, path_catatan=None) -> List[dict]:
     """Semua tugas guru anak ini yang sesinya ada dan tidak dibatalkan, urutan `guru_tugas_dasar.daftar_siswa`.
 
-    Tiap item: sesi_id, topik, label, guru_akun, tenggat_tanggal (YYYY-MM-DD atau None), pertemuan_ke dan
-    tenggat_waktu (UTC baku) bila tertaut ke pertemuan, selesai, dijawab, jumlah; untuk yang terkirim juga benar,
-    bintang, belum_tepat (nomor soal), dan dikirim (waktu). Galat baca dibiarkan naik ke pemanggil.
+    Tiap item: sesi_id, topik, label, guru_akun, tenggat_tanggal (YYYY-MM-DD atau None), pertemuan_ke,
+    tenggat_waktu (UTC baku), dan mulai_pertemuan (UTC baku) bila tertaut ke pertemuan, selesai, dijawab, jumlah;
+    untuk yang terkirim juga benar, bintang, belum_tepat (nomor soal), dan dikirim (waktu). Galat baca dibiarkan
+    naik ke pemanggil.
     """
     if type(siswa_id) is not int or siswa_id < 1:
         raise ValueError("ID siswa tidak sah.")
@@ -114,8 +141,10 @@ def tugas_anak(kon_belajar, siswa_id: int, *, path_tugas=None, path_catatan=None
         return []
     skor = baca.skor_ringkas(kon_belajar, [(t["sesi_id"], siswa_id) for t in daftar])
     tautan = gtp.pertemuan_untuk_sesi(siswa_id, list(skor), path=path_catatan)
+    mulai_map = _mulai_untuk_sesi(siswa_id, [s for s in skor if s in tautan], path=path_catatan) if tautan else {}
     ambang = ambang_bintang()
-    return [_item(kon_belajar, siswa_id, t, skor[t["sesi_id"]], tautan.get(t["sesi_id"]), ambang)
+    return [_item(kon_belajar, siswa_id, t, skor[t["sesi_id"]], tautan.get(t["sesi_id"]), ambang,
+                  mulai_map.get(t["sesi_id"]))
             for t in daftar if t["sesi_id"] in skor]
 
 
