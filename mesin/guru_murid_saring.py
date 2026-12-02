@@ -14,6 +14,7 @@ from typing import Iterable, Mapping, Set
 _log = logging.getLogger(__name__)
 JENIS = (("", "Semua"), ("private", "Private"), ("anak", "Anak saya"), ("tinjau", "Perlu ditinjau"))
 _KODE = {kode for kode, _ in JENIS}
+_POTONG_IN = 500  # di bawah batas variabel SQLite lama (999)
 
 
 def jenis_sah(teks: str) -> str:
@@ -22,15 +23,17 @@ def jenis_sah(teks: str) -> str:
 
 
 def _siswa_antrean_periksa(guru_id: str, kini: str) -> Set[int]:
-    import database
+    import guru_murid_baca
     import guru_panel_baca as baca
     sesi_ids = [int(a["sesi_id"]) for a in baca.antrean_periksa(guru_id, kini)]
-    if not sesi_ids:
-        return set()
-    with database.buka() as kon:
-        baris = kon.execute("SELECT DISTINCT siswa_id FROM sesi WHERE id IN (%s)" % ",".join("?" * len(sesi_ids)),
-                            sesi_ids).fetchall()
-    return {int(b[0]) for b in baris}
+    hasil: Set[int] = set()
+    with closing(guru_murid_baca._belajar_ro()) as kon:
+        for awal in range(0, len(sesi_ids), _POTONG_IN):
+            potong = sesi_ids[awal:awal + _POTONG_IN]
+            baris = kon.execute("SELECT DISTINCT siswa_id FROM sesi WHERE id IN (%s)" % ",".join("?" * len(potong)),
+                                potong).fetchall()
+            hasil |= {int(b[0]) for b in baris}
+    return hasil
 
 
 def _siswa_laporan_belum(guru_id: str, kini: str) -> Set[int]:
