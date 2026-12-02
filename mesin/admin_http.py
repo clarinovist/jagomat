@@ -502,11 +502,11 @@ def _render_get(penangan, principal, query):
                         database.BAWAAN, auth.BERKAS_SANDI, detail.siswa.id)
                 except admin_accounts.KonflikAkun:
                     snapshot = None
+                tab = query.get("tab", "ringkasan")
                 data_anak = admin_anak_baca.baca_detail(
                     kon, konteks, detail, auth.muat_akun(), path_admin=_path_admin(),
-                    sekarang=alur.waktu_sekarang(),
+                    sekarang=alur.waktu_sekarang(), tab_belajar=tab == "belajar",
                 )
-                tab = query.get("tab", "ringkasan")
                 riwayat = None
                 if tab == "riwayat":
                     import admin_anak_riwayat

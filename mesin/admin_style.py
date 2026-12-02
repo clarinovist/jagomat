@@ -489,6 +489,14 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-rincian dt {{ font-weight: 600; color: {T.ADMIN_REDUP}; }}
 .admin-rincian dd {{ margin: 0; overflow-wrap: anywhere; }}
 .admin-grid-stat {{ display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: {T.SP_4}; margin-bottom: {T.SP_5}; }}
+.admin-grid-stat.admin-belajar-stat {{ grid-template-columns: repeat(3,minmax(0,1fr)); }}
+.admin-belajar-stat .admin-stat {{ display: flex; flex-direction: column; gap: {T.SP_2}; align-items: flex-start; }}
+.admin-belajar-stat .admin-stat h3 {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
+.admin-belajar-stat .admin-stat > div {{ display: flex; flex-direction: column; gap: 2px; }}
+.admin-hari-daftar {{ list-style: none; margin: {T.SP_3} 0; padding: 0; display: flex; gap: {T.SP_3}; flex-wrap: wrap; }}
+.admin-hari {{ display: flex; flex-direction: column; align-items: center; gap: {T.SP_1}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
+.admin-hari-kotak {{ width: 28px; height: 28px; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_NAV_HOVER}; border: 1px solid {T.ADMIN_BORDER}; }}
+.admin-hari-aktif .admin-hari-kotak {{ background: {T.ADMIN_AKSEN}; border-color: {T.ADMIN_AKSEN}; }}
 .kap-nav {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3} {T.SP_5}; }}
 .kap-peta td {{ text-align: center; padding: {T.SP_1}; min-width: 2.75rem; }}
 .kap-peta td a {{ display: block; min-height: {T.TARGET_SENTUH}; line-height: {T.TARGET_SENTUH}; font-weight: 700; text-decoration: none; color: inherit; }}
@@ -776,7 +784,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 }}
 @media (max-width: 70rem) {{
   .admin-utama {{ padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}
-  .admin-grid-stat {{ grid-template-columns: repeat(2,minmax(0,1fr)); }}
+  .admin-grid-stat, .admin-grid-stat.admin-belajar-stat {{ grid-template-columns: repeat(2,minmax(0,1fr)); }}
   .admin-dua-kolom, .admin-dua-kolom.admin-kolom-2-1 {{ grid-template-columns: 1fr; }}
 }}
 @media (max-width: 51.25rem) {{
@@ -891,5 +899,5 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .pen-langkah p {{ margin: 0 0 {T.SP_2}; }}
 .pen-poin {{ padding-left: {T.SP_5}; }}
 @media (max-width: 51.25rem) {{ .pen-dua {{ grid-template-columns: minmax(0, 1fr); }} }}
-@media (max-width: 32rem) {{ .pen-petak-baris {{ grid-template-columns: minmax(0, 1fr); }} }}
+@media (max-width: 32rem) {{ .pen-petak-baris {{ grid-template-columns: minmax(0, 1fr); }} .admin-grid-stat.admin-belajar-stat {{ grid-template-columns: minmax(0, 1fr); }} }}
 """

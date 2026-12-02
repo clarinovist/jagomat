@@ -192,7 +192,10 @@ Satu guard
   sekolah, tagihan Paket Belajar, dan reset/keluarkan perangkat; hapus login dan hapus anak tetap lewat
   halaman tinjau dengan sandi admin. Filter "Akun lama (sebelum 23 Nov)" baca-saja (K1): hanya reset atau
   hapus login, tanpa aksi tulis lain. Modul ini hanya membaca; seluruh handler POST lama tetap menerima
-  form yang sama.
+  form yang sama. Tab Belajar (P9-4, KP-44; 2 Des 2026; kode lokal, belum rilis) memuat kartu Peta Kemampuan
+  (Belum dibuat/Draf/Terbit + tautan `/anak/<id>/peta` baca-saja), Kehadiran les (hadir/tercatat), Tugas guru
+  (terkirim/total + tenggat terdekat), dan Latihan Harian 7 hari; hanya agregat dan tanggal, tanpa jawaban, kunci,
+  atau isi laporan; sumber yang gagal dibaca tertulis "Tidak terbaca sekarang". Dibaca hanya saat tab itu dibuka.
 - **Guru satu rumah** (F5; `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → rute `section=guru`):
   daftar hanya guru les, yaitu akun berperan guru yang punya lembaga atau mendaftar sendiri
   (`admin_antrean_guru.id_guru_mandiri`); akun orang tua lama tidak tampil di sini. Chip filter Semua ·

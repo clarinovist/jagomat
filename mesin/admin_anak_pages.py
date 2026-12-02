@@ -13,6 +13,7 @@ from typing import Mapping, Optional, Sequence
 import admin_anak_baca as B
 import admin_labels as L
 import admin_pola
+from admin_anak_belajar_pages import kartu_belajar
 from admin_komponen import e, hidden_filter, kepala_cari, pager
 from learning_profile import label_kelas_sekolah
 
@@ -474,6 +475,10 @@ def _rupiah(nilai) -> str:
 
 
 def _belajar(data: B.DetailAnak) -> str:
+    return kartu_belajar(data.belajar, data.anak.id) + _aktivitas_sesi(data)
+
+
+def _aktivitas_sesi(data: B.DetailAnak) -> str:
     baris = "".join(
         '<tr><td data-l="Sesi"><a class="admin-tautan" href="/sesi/%d">Sesi %d</a></td>'
         '<td data-l="Level soal">Profil %s</td><td data-l="Waktu">%s</td>'

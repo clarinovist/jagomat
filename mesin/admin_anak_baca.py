@@ -25,6 +25,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
+import admin_anak_belajar as AB
 import admin_antrean_guru
 import admin_queries as Q
 import admin_store
@@ -149,6 +150,7 @@ class DetailAnak:
     gagal_tautan: bool = False
     pin_terpasang: Optional[bool] = None  # None = status PIN tirai tidak terbaca
     pin_dihapus_terakhir: Optional[str] = None  # `dibuat` (UTC) jejak hapus admin terakhir
+    belajar: Optional[AB.RingkasanBelajar] = None  # tab Belajar (P9-4); None = tidak dibaca (tab lain tidak memakainya)
 
 
 def _bagian(nilai: Iterable) -> Iterable[list]:
@@ -558,8 +560,11 @@ def baca_detail(
     *,
     path_admin,
     sekarang=None,
+    tab_belajar: bool = False,
 ) -> DetailAnak:
-    """Detail satu anak: masa paket (via ``kelas_masa``), tagihan, guru/kelompok, kontak, tautan."""
+    """Detail satu anak: masa paket (via ``kelas_masa``), tagihan, guru/kelompok, kontak, tautan.
+
+    `tab_belajar` = tab "Belajar" dibuka: baru saat itu ringkasan Peta/kehadiran/tugas/Latihan Harian dibaca (P9-4)."""
     anak = detail.siswa
     akun_mentah = list(akun_mentah)
     kini = _kini_baku(sekarang)
@@ -578,6 +583,7 @@ def baca_detail(
     masa: Tuple[km.MasaPaket, ...] = ()
     tagihan: Tuple[TagihanAnak, ...] = ()
     guru = None
+    belajar = None
     gagal_paket = False
     paket = {"status": PAKET_TANPA, "kode": None, "nama": None, "berakhir": None, "sisa": None}
     try:
@@ -591,11 +597,15 @@ def baca_detail(
                     masa = km.masa_paket_anak(kon_admin, akun_pembeli, anak.id, kini)
                 except (ValueError, sqlite3.Error):
                     masa = ()
+            if tab_belajar:
+                belajar = AB.baca(kon, kon_admin, akun_pembeli, anak.id, kini)
     except _GALAT_BACA:
         gagal_paket = True
+    if tab_belajar and belajar is None:  # ledger admin tak terbaca: kartu lain tetap dibaca, kehadiran jadi "tidak terbaca"
+        belajar = AB.baca(kon, None, akun_pembeli, anak.id, kini)
     return DetailAnak(
         anak, kode, detail.sesi_terbaru, masa, tagihan, guru, wa, tautan_dibuat,
         paket["status"], paket["nama"], paket["berakhir"], paket["sisa"],
-        gagal_paket, gagal_tautan, pin_terpasang, pin_dihapus_terakhir,
+        gagal_paket, gagal_tautan, pin_terpasang, pin_dihapus_terakhir, belajar,
     )
 

@@ -127,7 +127,10 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   renderer; paket/tagihan dari ledger Paket Belajar, guru/kelompok dari `jadwal_penempatan`, tautan dari
   `tautan_ortu_dasar`; sumber yang gagal dibaca membuat bendera `gagal_*` (bukan daftar kosong). Handler
   POST dan halaman tinjau lama tidak berubah. `section=keluarga` tanpa `id` mengalihkan 303 ke filter Akun
-  lama; detail akun lama tetap memakai `admin_pages.render_detail_keluarga`.
+  lama; detail akun lama tetap memakai `admin_pages.render_detail_keluarga`. Tab Belajar (P9-4):
+  `admin_anak_belajar.py` (`baca`: `peta_laporan_store.ambil`, `guru_pertemuan_ortu.perjalanan_untuk_anak`,
+  `tugas_anak_baca.tugas_anak`, `harian_latihan_store.ringkasan_harian`; tiap sumber fail-isolated = `None`) →
+  `admin_anak_belajar_pages.py`; `baca_detail(tab_belajar=True)` hanya dari tab itu (`admin_http`).
 - `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → `admin_guru_akun_http.get` untuk `section=guru` (F5,
   Guru): daftar hanya guru les (punya lembaga ATAU `admin_antrean_guru.id_guru_mandiri`); anak yang dipegang
   = penempatan `jadwal_penempatan` ∪ anak milik akun guru; jadwal tetap dari `guru_jadwal_tetap_dasar`
