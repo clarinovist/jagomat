@@ -110,16 +110,23 @@ def tangani_get(penangan, jalur: str) -> bool:
         with js.buka(admin_store.BAWAAN) as kon:
             if jalur == halaman.RUTE:
                 if v2:
+                    import guru_panel_http
+                    import guru_v2_pages
                     q = _query(penangan)
                     daftar = baca.daftar_tabel_v2(kon, principal.id_akun, kini)
-                    isi = tab_v2.halaman_daftar_v2(
-                        ident, daftar,
-                        kelas_aktif=(q.get("kelas") or [""])[0],
-                        status_aktif=(q.get("status") or [""])[0],
-                        per=_int_aman((q.get("per") or ["10"])[0], 10),
-                        hal=_int_aman((q.get("hal") or ["1"])[0], 1),
-                        menu_html=_menu("/guru/murid", principal),
-                    )
+                    gerbang = guru_panel_http._gerbang()
+                    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+                    cat, periksa = guru_panel_http._lencana(principal, gerbang)
+                    isi = guru_v2_pages.murid_daftar({
+                        "semua_murid": daftar,
+                        "kelas_aktif": (q.get("kelas") or [""])[0],
+                        "status_aktif": (q.get("status") or [""])[0],
+                        "per": _int_aman((q.get("per") or ["10"])[0], 10),
+                        "hal": _int_aman((q.get("hal") or ["1"])[0], 1),
+                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+                        "nama": guru_panel_http._nama_guru(principal),
+                        "wa": guru_panel_http._wa_guru(principal),
+                    }, ident)
                 else:
                     murid = baca.murid_saya(kon, principal.id_akun, kini)
                     isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid),
@@ -136,6 +143,8 @@ def tangani_get(penangan, jalur: str) -> bool:
                     penangan._kirim_privat(isi, skrip_cetak=SKRIP_CETAK.encode() in isi)
                     return True
                 if v2:
+                    import guru_panel_http
+                    import guru_v2_pages
                     q = _query(penangan)
                     tab = (q.get("tab") or ["ringkasan"])[0]
                     data_v2 = baca.data_tab_v2(kon, murid, principal.id_akun, kini)
@@ -143,11 +152,17 @@ def tangani_get(penangan, jalur: str) -> bool:
                     if data_v2.get("serah_terima") and not data_v2["serah_terima"].get("dibaca_pada"):
                         import guru_notifikasi_http as nh
                         tok_serah = nh.buat_token_serah(principal, penangan, int(data_v2["serah_terima"]["id"]))
-                    isi = tab_v2.halaman_profil_v2(
-                        ident, data_v2,
-                        tab, _menu("/guru/murid", principal),
-                        laporan_aktif=_panel_aktif(), tautan_ortu=_tautan_orang_tua(principal, murid),
-                        token_serah=tok_serah,
+                    gerbang = guru_panel_http._gerbang()
+                    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+                    cat, periksa = guru_panel_http._lencana(principal, gerbang)
+                    data_v2.update({
+                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+                        "nama_guru": guru_panel_http._nama_guru(principal),
+                        "wa": guru_panel_http._wa_guru(principal),
+                    })
+                    isi = guru_v2_pages.murid_profil(
+                        data_v2, tab, ident, laporan_aktif=_panel_aktif(),
+                        tautan_ortu=_tautan_orang_tua(principal, murid), token_serah=tok_serah,
                     )
                 else:
                     isi = halaman.halaman_profil(ident, baca.profil(kon, murid, principal.id_akun, kini),

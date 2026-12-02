@@ -72,7 +72,10 @@ def test_tabel_murid_v2_kolom_k3_k7_dan_csp_tanpa_connect(server, jadwal, jam, v
         assert terlarang not in isi
     csp = hdr.get("Content-Security-Policy", "")
     assert browser_v2.HASH_FILTER_MURID in csp
-    assert "connect-src" not in csp
+    # K5 (2 Des 2026): bilah cari hadir di semua halaman v2; skrip cari memakai
+    # fetch same-origin, jadi CSP memuat connect-src 'self' — bukan connect-src bebas.
+    assert browser_v2.HASH_CARI_MURID in csp
+    assert "connect-src 'self'" in csp
 
 
 def test_profil_lima_tab_k10_dan_404_guru_lain(server, jadwal, jam, v2_murid_hidup):

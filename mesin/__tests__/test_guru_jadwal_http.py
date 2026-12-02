@@ -714,3 +714,24 @@ def test_tautan_jadwal_tetap_tampil_saat_gerbang_menyala(server, jadwal, monkeyp
     assert kode == 200
     assert 'href="/guru/jadwal-tetap"' in isi
     assert "Jadwal tetap saya" in isi
+
+
+def test_detail_kelompok_v2_form_laporan_sama_dengan_halaman_pertemuan(server, jadwal, jam, monkeypatch):
+    """Form laporan kelompok memakai builder & POST handler yang sama; kepemilikan tetap 404 byte-identik."""
+    import guru_panel_http
+    import jadwal_store as js
+    monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
+    jam.nilai = "2026-11-23T03:00:00"
+    with js.buka(admin_store.BAWAAN) as kon:
+        pid = kon.execute("SELECT id FROM jadwal_pertemuan WHERE kelompok_id=? ORDER BY ke LIMIT 1",
+                          (jadwal["kid_a"],)).fetchone()[0]
+    k, isi, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=AKUN_A)
+    assert k == 200 and "Laporan sesi kelompok" in isi
+    assert 'action="/guru/pertemuan/%d"' % pid in isi and 'name="token"' in isi
+    _, asli, _ = server.minta("/guru/pertemuan/%d" % pid, auth=AKUN_A)
+    token_grup = re.search(r'name="token" value="([^"]+)"', isi).group(1)
+    token_asli = re.search(r'name="token" value="([^"]+)"', asli).group(1)
+    assert token_grup == token_asli
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
+    assert server.minta("/guru/kelas/" + jadwal["kid_a"], auth=AKUN_B)[:2] == acuan[:2]

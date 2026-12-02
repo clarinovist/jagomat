@@ -172,9 +172,15 @@ def _halaman_kelas(penangan, principal) -> None:
     import guru_panel_http
     kini = _kini()
     if guru_panel_http.v2_aktif():
+        import guru_v2_pages
         kelas = _baca_admin(lambda kon: _perkaya_kelas_v2(kon, baca.daftar_kelas(kon, principal.id_akun, kini), kini), [])
-        penangan._kirim_privat(halaman.halaman_kelas(
-            _ident(principal), kelas, menu_html=guru_panel_http.menu_halaman("/guru/kelas", principal), v2=True))
+        gerbang = guru_panel_http._gerbang()
+        gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+        cat, periksa = guru_panel_http._lencana(principal, gerbang)
+        penangan._kirim_privat(guru_v2_pages.mini_kelas({
+            "kelas": kelas, "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+            "nama_guru": guru_panel_http._nama_guru(principal), "wa": guru_panel_http._wa_guru(principal),
+        }, _ident(principal)))
         return
     kelas = _baca_admin(lambda kon: baca.daftar_kelas(kon, principal.id_akun, kini), [])
     penangan._kirim_privat(halaman.halaman_kelas(_ident(principal), kelas))
@@ -203,7 +209,21 @@ def _halaman_detail(penangan, principal, kelompok_id: str) -> None:
         "anggota": _tampilan_anggota(detail["anggota"], nama),
     }
     bagian = tautan.bagian_detail(penangan, principal, kelompok_id, kini)
-    tabel_html, menu_html = _panel_detail(penangan, principal, kelompok_id, detail, nama, tampilan["sesi"], kini)
+    tabel_html, menu_html, data_v2 = _panel_detail(
+        penangan, principal, kelompok_id, detail, nama, tampilan["sesi"], kini)
+    if data_v2:
+        import guru_panel_http
+        import guru_v2_pages
+        gerbang = guru_panel_http._gerbang()
+        gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+        cat, periksa = guru_panel_http._lencana(principal, gerbang)
+        data_v2.update({
+            "nama_guru": guru_panel_http._nama_guru(principal),
+            "wa": guru_panel_http._wa_guru(principal),
+            "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+        })
+        penangan._kirim_privat(guru_v2_pages.kelompok_detail(data_v2, _ident(principal)))
+        return
     penangan._kirim_privat(halaman.halaman_detail(_ident(principal), tampilan, bagian, tabel_html=tabel_html,
                                                   menu_html=menu_html))
 
@@ -229,7 +249,7 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     """('', '') bila Panel Guru mati: halaman detail byte-sama dengan sebelumnya."""
     import guru_panel_http
     if not guru_panel_http.aktif():
-        return "", ""
+        return "", "", {}
     import guru_kelompok_tabel
     baris = _baca_admin(lambda kon: guru_kelompok_tabel.tabel(kon, kelompok_id, detail, nama, principal.id_akun, kini), [])
     masuk, buka_pada = _masuk_kelompok(detail, kini)
@@ -243,10 +263,31 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
         target = "Latihan sesuai topik pertemuan berjalan"
     beri_tugas_href = ("/guru/tugas-penilaian?tab=buat&untuk=kelompok:%s" % kelompok_id
                        if v2 and tugas_aturan.guru_tugas_aktif() else None)
+    data_v2 = {}
+    if v2:
+        form_html = ""
+        if bisa:
+            import guru_pertemuan_http as pert_http
+            import guru_pertemuan_pages as pert_pages
+            pertemuan = pert_http._muat_pertemuan(principal, "%s%d" % (pert_http.RUTE_PREFIX, bisa[-1]), kini)
+            if pertemuan is not None:
+                tampilan = pert_http._tampilan_halaman(penangan, principal, pertemuan, None, kini)
+                form_html = pert_pages._form(tampilan)
+        data_v2 = {
+            "nama": detail["nama"], "lokasi": detail.get("lokasi") or "", "kelompok_id": kelompok_id,
+            "kuota": int(detail["kuota"]), "terisi": len(baris),
+            "total_sesi": len(detail["sesi"]), "topik": target, "baris": baris,
+            "masuk": masuk, "buka_pada": buka_pada, "catat_href": catat,
+            "beri_tugas_href": beri_tugas_href, "usul_html": usul, "form_html": form_html,
+            "sesi": [{"ke": int(s["ke"]), "mulai": s["mulai"], "dibatalkan": bool(s["dibatalkan"]),
+                      "tercatat": bool(s.get("aksi") and s["aksi"]["tercatat"]),
+                      "href": halaman.RUTE_PERTEMUAN + str(s["aksi"]["id_pertemuan"]) if s.get("aksi") else ""}
+                     for s in sesi_view],
+        }
     return (halaman.bagian_tabel_anak(baris, masuk=masuk, buka_pada=buka_pada, catat_href=catat, usul_html=usul,
                                       total=len(detail["sesi"]), v2=v2, target_kelompok=target,
                                       beri_tugas_href=beri_tugas_href),
-            guru_panel_http.menu_halaman("/guru/kelas", principal))
+            guru_panel_http.menu_halaman("/guru/kelas", principal), data_v2)
 
 
 def _boleh_isi(sesi: dict, kini: str) -> bool:
