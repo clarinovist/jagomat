@@ -15,6 +15,7 @@ import admin_queries as Q
 import admin_labels as L
 import admin_hari_ini
 import admin_pola
+import font_lokal
 from admin_antrean_pages import AntreanAdmin, SinyalNav, render_antrean
 from admin_ikon import ikon
 from admin_komponen import badge_aktif as _badge_aktif, lipat_aksi as _lipat_aksi, badge_status as _badge_status, e as _e, hidden_filter as _hidden_filter, opsi as _opsi, pager as _pager, pisah_kepala_cari as _pisah_kepala_cari, waktu as _waktu
@@ -291,7 +292,7 @@ def halaman_admin(
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>{_e(judul)} · {_e(T.NAMA_PRODUK)}</title>
-{brand.tag_kepala(cetak=True)}
+{brand.tag_kepala(cetak=True)}{font_lokal.tag_font_lokal()}
 <style>{GAYA_ADMIN}</style></head>
 <body class="admin-readonly" data-tema="{tema}"><a class="admin-lompat" href="#konten-admin">Lewati navigasi</a>
 <div class="admin-bungkus"><div class="admin-layout"><aside class="admin-sidebar">
