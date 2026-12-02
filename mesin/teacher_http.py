@@ -269,12 +269,15 @@ def tangani_profil_get(
                 penangan.end_headers()
                 return True
             ident = penangan._identitas()
-            penangan._kirim(halaman_laporan(
+            # Selalu privat (no-store + CSP berhash): laporan memuat data anak; shell privat tanpa CDN font dan tanpa
+            # skrip sandi/kirim-ganda yang akan diblokir CSP privat (satu-satunya skrip inline = offline, berhash).
+            penangan._kirim_privat(halaman_laporan(
                 kon,
                 siswa_id,
                 pengguna=ident[0] if ident else "",
                 peran=ident[1] if ident else "guru",
                 query=query_laporan,
+                privat=True,
             ))
             return True
     except (ValueError, IndexError):
