@@ -42,6 +42,7 @@ import harian_tingkat as ht
 import harian_waktu
 import pesanan_http
 import ulangi_http
+import xp_bonus
 import xp_level
 from support_pages import halaman_pesan_murid as _halaman
 
@@ -245,7 +246,8 @@ def kartu_beranda_untuk(kon, siswa_id: int) -> str:
                            hs.kuota(kon, siswa_id, sekarang).habis,
                            hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(sekarang), sekarang)) \
         + P.kartu_beruntun(harian_beruntun.hari(kon, siswa_id, sekarang)) \
-        + ulangi_http.kartu_beranda(kon, siswa_id) + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id))
+        + ulangi_http.kartu_beranda(kon, siswa_id) + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id)) \
+        + xp_bonus.kartu_beranda(kon, siswa_id, sekarang)
 
 
 def kartu_ringkas_les(kon, siswa_id: int) -> str:
@@ -401,13 +403,16 @@ def _post_jawab(penangan, pengguna: str, sesi_id: int, isian: Dict[str, str]) ->
     import students
 
     nomor = _angka(_POLA_NOMOR, isian["no"])
+    sekarang = _sekarang()  # satu waktu untuk jawaban dan bonus (cegah beda hari di tengah malam WIB)
     with database.buka() as kon:
         kon.execute("BEGIN IMMEDIATE")
         siswa_id = students.siswa_dari_akun(kon, pengguna)
         if siswa_id is None:
             raise _TidakAda(pengguna)
         try:
-            hs.jawab(kon, siswa_id, sesi_id, nomor, isian["pilihan"], _sekarang())
+            hasil = hs.jawab(kon, siswa_id, sesi_id, nomor, isian["pilihan"], sekarang)
         except hs.PilihanTidakSah:
             return penangan._tolak_isian()
+        if hasil.selesai:
+            xp_bonus.catat_bila_tercapai(kon, siswa_id, sekarang)
     _alihkan(penangan, P.alamat_sesi(sesi_id, nomor))

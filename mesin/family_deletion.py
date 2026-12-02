@@ -35,6 +35,7 @@ import ulangi_salah
 import kode_murid
 import wa_tanda
 import tugas_ragu
+import xp_bonus
 
 
 MATRIS_RETENSI = (
@@ -340,6 +341,7 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
         _hapus_cek(kon, target_id, siswa_ids)
         _hapus_lomba(kon, siswa_ids)
         ulangi_salah.hapus_siswa(kon, siswa_ids)
+        xp_bonus.hapus_siswa(kon, siswa_ids)
         _hapus_harian(kon, siswa_ids)
         _hapus_peta_laporan(kon, siswa_ids)
         _hapus_laporan_ortu(kon, siswa_ids)

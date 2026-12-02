@@ -2,8 +2,10 @@
 
 - +10 XP per jawaban BENAR Latihan Harian, termasuk jawaban benar di Ulangi soal salah. Salah, tugas, login, dan
   klik tidak memberi XP.
+- Tambahan +50 XP SEKALI per hari WIB bila target harian tercapai, dicatat di `xp_bonus` (bukan dihitung ulang dari
+  status), supaya XP tidak turun bila status akses anak berubah.
 - Naik level tiap 500 XP tetap: Level = XP // 500 + 1. Tampil "Level N · x / 500 XP", TANPA julukan.
-- XP DIHITUNG dari jawaban yang tersimpan (tidak disimpan terpisah), jadi tidak bisa menyimpang dan tanpa migrasi.
+- XP dari jawaban DIHITUNG dari jawaban tersimpan; bonus dibaca dari baris tersimpan. Tanpa migrasi.
 - Hanya untuk anak itu sendiri (beranda murid) dan halaman orang tua miliknya; tidak ada papan peringkat.
 - Di balik sakelar Pengaturan les `xp_level_aktif` (bawaan MATI) bersama sakelar `LATIHAN_HARIAN`.
 Hanya SELECT pada koneksi pemanggil.
@@ -51,8 +53,13 @@ def _benar_harian(kon, siswa_id: int) -> int:
 
 
 def hitung(kon, siswa_id: int) -> Xp:
-    """XP anak ini dari jawaban benar Latihan Harian + Ulangi (`siswa_id` dari sesi server pemanggil)."""
-    return Xp(XP_PER_BENAR * (_benar_harian(kon, siswa_id) + ulangi_salah.jumlah_benar(kon, siswa_id)))
+    """XP anak ini dari jawaban benar Latihan Harian + Ulangi + bonus harian tersimpan (`siswa_id` dari sesi).
+
+    Bonus dibaca apa adanya dari `xp_bonus`, bukan dihitung ulang dari status akses.
+    """
+    import xp_bonus
+    return Xp(XP_PER_BENAR * (_benar_harian(kon, siswa_id) + ulangi_salah.jumlah_benar(kon, siswa_id))
+              + xp_bonus.jumlah_xp(kon, siswa_id))
 
 
 def untuk(kon, siswa_id: int) -> Optional[Xp]:

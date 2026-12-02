@@ -5,7 +5,8 @@ dan pose maskot/streak tidak boleh menggeser kontrak. Hanya dipanggil setelah so
 membaca hasil benar/salah jawaban anak itu sendiri dalam sesi yang sudah lolos pemeriksaan kepemilikan.
 
 `hari` = hari WIB beruntun yang punya minimal satu soal dijawab, berakhir hari ini (atau kemarin bila hari ini belum
-latihan: streak belum patah sampai hari berganti). Tanpa target harian dan tanpa bonus XP (keputusan Pemilik 30 Nov 2026).
+latihan: streak belum patah sampai hari berganti). Streak hanya menghitung hari; target harian dan bonus XP sejak
+2 Des 2026 ada di `xp_bonus` dan tidak dihitung di sini.
 """
 from __future__ import annotations
 

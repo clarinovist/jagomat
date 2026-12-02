@@ -306,7 +306,7 @@ def _indeks_hari(pekan: Sequence[tuple]) -> set:
 
 
 def kartu_beruntun(jumlah: int) -> str:
-    """Kartu "N hari beruntun" (E2, keputusan Pemilik 30 Nov 2026: streak saja, tanpa target/bonus XP)."""
+    """Kartu "N hari beruntun" (E2, keputusan Pemilik 30 Nov 2026: streak saja; target/bonus ada di `xp_bonus`)."""
     if jumlah < 1:
         return ""
     return (f'<section class="murid-latihan-lain-st" aria-labelledby="judul-beruntun">'

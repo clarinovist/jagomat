@@ -29,14 +29,15 @@ def test_sakelar_mati_tanpa_xp_di_beranda(server):
     assert "XP" not in _hapus_html(_get(server, "/murid").isi)
 
 
-def test_xp_dari_jawaban_benar_saja_dan_hanya_anak_sendiri(xp_hidup):
+def test_xp_dari_jawaban_benar_bonus_harian_dan_hanya_anak_sendiri(xp_hidup):
+    """Sejak 2 Des 2026: jawaban benar +10 dan bonus +50 sekali saat target gratis (1 sesi) tercapai."""
     sesi = _mulai(xp_hidup)
     _selesaikan(xp_hidup, sesi, benar=True)
     kedua = _mulai(xp_hidup, "t2", MURID_DUA)
     _selesaikan(xp_hidup, kedua, MURID_DUA, benar=False)
-    assert "Level 1 · 100 / 500 XP" in _hapus_html(_get(xp_hidup, "/murid").isi)
+    assert "Level 1 · 150 / 500 XP" in _hapus_html(_get(xp_hidup, "/murid").isi)
     dua = _hapus_html(_get(xp_hidup, "/murid", MURID_DUA).isi)
-    assert "Level 1 · 0 / 500 XP" in dua and "100 / 500" not in dua
+    assert "Level 1 · 50 / 500 XP" in dua and "150 / 500" not in dua
 
 
 def test_jawaban_benar_di_ulangi_ikut_dihitung_dan_halaman_orang_tua(xp_hidup, monkeypatch):
