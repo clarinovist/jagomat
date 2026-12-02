@@ -223,34 +223,48 @@ def _nama_sesi(baris) -> str:
     return baris["nama"] or LABEL_JADWAL_PRIVATE
 
 
+def _rentang_pertemuan(mulai: str, menit: int) -> Tuple[Tuple[str, str], ...]:
+    """Delapan rentang [mulai, akhir) pertemuan yang akan ditulis penempatan Private (offset 0..24 hari)."""
+    return tuple((waktu, _geser(waktu, menit)) for waktu in jd.delapan_pertemuan(mulai))
+
+
 def _bentrok_dari_sesi(sesi, guru: str, mulai: str, menit: int,
                        kecuali_order: Optional[str] = None) -> Tuple[str, ...]:
-    """Nama sesi yang beririsan dengan [mulai, mulai+menit) milik guru itu; bersentuhan tepat bukan bentrok.
+    """Nama sesi yang beririsan dengan SALAH SATU dari delapan pertemuan milik guru itu.
 
+    Penempatan Private menulis delapan pertemuan (2x seminggu, 4 pekan), jadi bentrok di pertemuan kedua dan
+    seterusnya juga harus terdeteksi. Bersentuhan tepat bukan bentrok.
     `kecuali_order` = order pengajuan yang sedang disetujui: penempatan identiknya sendiri bukan bentrok (idempoten).
     """
-    akhir = _geser(mulai, menit)
-    return tuple(_nama_sesi(s) for s in sesi
-                 if s["guru"] == guru and s["mulai"] < akhir
-                 and (kecuali_order is None or s["order_id"] != kecuali_order)
-                 and _geser(s["mulai"], int(s["menit"])) > mulai)
+    rentang = _rentang_pertemuan(mulai, menit)
+    nama = []
+    for s in sesi:
+        if s["guru"] != guru:
+            continue
+        if kecuali_order is not None and s["order_id"] == kecuali_order:
+            continue
+        akhir_sesi = _geser(s["mulai"], int(s["menit"]))
+        if any(s["mulai"] < akhir and akhir_sesi > awal for awal, akhir in rentang):
+            nama.append(_nama_sesi(s))
+    return tuple(dict.fromkeys(nama))
 
 
 def _bentrok_antrean(kon_admin, baris) -> Dict[int, Tuple[str, ...]]:
-    """{pengajuan_id: nama bentrok} untuk seluruh baris antrean; satu kueri sesi per permintaan."""
+    """{pengajuan_id: nama bentrok} untuk seluruh baris antrean; satu kueri jendela untuk delapan pertemuannya."""
     if not baris:
         return {}
     guru_ids = {b["guru_id"] for b in baris}
     awal = min(_geser(b["mulai"], -DURASI_MAKS_MENIT) for b in baris)
-    akhir = max(_geser(b["mulai"], dsr.MENIT_SESI) for b in baris)
+    akhir = max(_geser(jd.delapan_pertemuan(b["mulai"])[-1], DURASI_MAKS_MENIT) for b in baris)
     sesi = _sesi_guru(kon_admin, guru_ids, awal, akhir)
-    return {b["id"]: _bentrok_dari_sesi(sesi, b["guru_id"], b["mulai"], dsr.MENIT_SESI) for b in baris}
+    return {b["id"]: _bentrok_dari_sesi(sesi, b["guru_id"], b["mulai"], int(b["menit"])) for b in baris}
 
 
 def bentrok_slot(kon_admin, slot: dsr.BarisSlot, kecuali_order: Optional[str] = None) -> Tuple[str, ...]:
-    """Nama kelompok/jadwal yang bentrok dengan slot (guru sama, waktu beririsan); () = aman disetujui."""
-    sesi = _sesi_guru(kon_admin, {slot.guru_id}, _geser(slot.mulai, -DURASI_MAKS_MENIT),
-                      _geser(slot.mulai, slot.menit))
+    """Nama kelompok/jadwal yang bentrok dengan slot (guru sama, beririsan di salah satu 8 pertemuan)."""
+    delapan = jd.delapan_pertemuan(slot.mulai)
+    sesi = _sesi_guru(kon_admin, {slot.guru_id}, _geser(delapan[0], -DURASI_MAKS_MENIT),
+                      _geser(delapan[-1], max(slot.menit, DURASI_MAKS_MENIT)))
     return _bentrok_dari_sesi(sesi, slot.guru_id, slot.mulai, slot.menit, kecuali_order)
 
 

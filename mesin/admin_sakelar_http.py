@@ -331,7 +331,7 @@ def _kembalikan(tertulis, principal) -> None:
         for nama, lama, revisi_baru in reversed(tertulis):
             feature_switch.ubah(nama, lama, actor_id=_actor(principal), revisi_diharapkan=revisi_baru,
                                 seed=sakelar_registry.seed_env())
-    except (feature_switch.KonflikRevisi, feature_switch.GalatSakelar):
+    except (feature_switch.KonflikRevisi, feature_switch.GalatSakelar, OSError):
         raise admin_store.StoreBelumSiap("kompensasi sakelar gagal") from None
 
 
@@ -347,8 +347,13 @@ def _simpan_area(penangan, principal, data) -> None:
         if belum:
             raise _PrasyaratBelumTerpenuhi(belum)
     with _KUNCI_AREA:
-        daftar = feature_switch.daftar(seed=sakelar_registry.seed_env())
-        _pastikan_revisi(item, daftar)
+        try:
+            daftar = feature_switch.daftar(seed=sakelar_registry.seed_env())
+            _pastikan_revisi(item, daftar)
+        except feature_switch.GalatSakelar:
+            raise admin_store.StoreBelumSiap("db sakelar tidak siap") from None
+        except OSError:
+            raise admin_store.StoreBelumSiap("db sakelar tidak siap") from None
         tertulis = []
         try:
             for nama, nyala in perubahan:
@@ -359,13 +364,14 @@ def _simpan_area(penangan, principal, data) -> None:
         except feature_switch.KonflikRevisi:
             _kembalikan(tertulis, principal)
             raise admin_store.KonflikOperasi("revisi sakelar berubah") from None
-        except feature_switch.GalatSakelar:
+        except (feature_switch.GalatSakelar, OSError):
             _kembalikan(tertulis, principal)
             raise admin_store.StoreBelumSiap("db sakelar tidak siap") from None
     h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, HASIL_TERSIMPAN))
 
 
-MAKS_FIELD = 3 + max(len(anggota) for anggota in AREA_NAMA.values())
+# csrf + tinjauan + reauth + aksi (jalur area) + semua centang area terbesar.
+MAKS_FIELD = 4 + max(len(anggota) for anggota in AREA_NAMA.values())
 
 
 def _post(penangan, principal) -> None:

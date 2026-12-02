@@ -357,7 +357,7 @@ def test_bukti_menunggu_muncul_di_lencana_sidebar_dan_perlu_ditangani(hidup, men
     pesanan = minta_admin(hidup, "/admin/pesanan", admin)[1]
     menu = pesanan[pesanan.index('href="/admin/pesanan" aria-current="page"'):]
     menu = menu[:menu.index("</a>")]
-    assert 'class="admin-nav-badge">1<' in menu and " transfer menunggu verifikasi" in menu
+    assert 'class="admin-nav-badge">1<' in menu and "bukti menunggu verifikasi" in menu
     perhatian = minta_admin(hidup, "/admin", admin)[1]
     assert "Langganan Latihan Harian: transfer menunggu verifikasi" in perhatian
     assert 'href="%s?order=%s"' % (DETAIL, oid) in perhatian

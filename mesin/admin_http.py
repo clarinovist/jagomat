@@ -572,9 +572,13 @@ def _render_get(penangan, principal, query):
                     )
                     # Pilihan per baris memakai alur bulk yang sudah ada: token pilihan + token halaman
                     # diterbitkan dengan fungsi penerbit yang sama seperti halaman bulk.
-                    akun_mentah = auth.muat_akun()
-                    murid_peta = siswa_mod.id_akun_murid_banyak(
-                        kon, [item.id for item in data_anak.item], akun=akun_mentah)
+                    try:
+                        akun_mentah = auth.muat_akun()
+                        murid_peta = siswa_mod.id_akun_murid_banyak(
+                            kon, [item.id for item in data_anak.item], akun=akun_mentah)
+                    except (sqlite3.Error, OSError, ValueError):
+                        # Degradasi halus seperti cabang detail: kolom Pilih nonaktif, daftar tetap tampil.
+                        akun_mentah, murid_peta = [], {}
                     indeks_murid = {a["id_akun"]: a for a in akun_mentah
                                     if a.get("peran") == "murid" and a.get("id_akun") in murid_peta.values()}
                     snapshot = [[indeks_murid[akun_id]["id_akun"], auth.revisi_auth(indeks_murid[akun_id]), "murid"]

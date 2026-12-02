@@ -221,7 +221,7 @@ def test_tagihan_tanpa_form_refund_tetap_tanpa_skrip(bayar, tertutup):
 # --- 2. Detail anak: tab Riwayat ------------------------------------------------------------
 
 def _entri(**ganti):
-    dasar = {"target_id": "lain", "hasil_id": None, "aksi": "student_level_update",
+    dasar = {"target_id": "lain", "hasil_id": None, "aksi": "student_level_update", "jenis_target": "student",
              "actor_id": "akun_" + "a" * 32, "dibuat": 1764000000, "perubahan": ()}
     dasar.update(ganti)
     return SimpleNamespace(**dasar)
@@ -235,6 +235,7 @@ def test_riwayat_menyaring_id_siswa_dan_akun_murid_di_python(monkeypatch):
     item = [
         _entri(target_id="student_7"),
         _entri(target_id="akun_" + "m" * 32),
+        # Nilai perubahan ("7") TIDAK boleh menarik entri anak/akun lain (S5: id polos hanya untuk target siswa).
         _entri(target_id="lain", perubahan=(SimpleNamespace(nilai_lama="x", nilai_baru="7"),)),
         _entri(target_id="lain", actor_id="akun_" + "b" * 32),
     ]
@@ -249,8 +250,7 @@ def test_riwayat_menyaring_id_siswa_dan_akun_murid_di_python(monkeypatch):
                             nama_akun={"akun_" + "b" * 32: "Pengelola"})
     assert not hasil.gagal
     assert [(b.aksi, b.oleh) for b in hasil.baris] == [
-        ("Ubah tingkat", "akun_" + "a" * 32), ("Ubah tingkat", "akun_" + "a" * 32),
-        ("Ubah tingkat", "akun_" + "a" * 32)]
+        ("Ubah tingkat", "akun_" + "a" * 32), ("Ubah tingkat", "akun_" + "a" * 32)]
     assert panggilan[0]["per_halaman"] == riwayat_ui.PER_HALAMAN
 
 

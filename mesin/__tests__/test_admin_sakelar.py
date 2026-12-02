@@ -384,28 +384,15 @@ def _langkah(isi: str):
     return re.findall(r'<li class="admin-langkah-item (\S+)">', _kartu(isi, "buka-transfer"))
 
 
-def test_ringkasan_aktif_menampilkan_status_semua_layanan_di_atas(tertutup, admin):
+def test_blok_ringkasan_dan_checklist_lama_dibuang_dan_sakelar_tampil_sekali(tertutup, admin):
+    """S2 membuang "Yang aktif sekarang" dan checklist buka transfer; status tetap terbaca di baris tabel."""
     kode, isi, _t = minta_admin(tertutup, SAKELAR, admin)
     utama = _utama(isi)
-    ringkasan = _kartu(utama, "ringkasan")
-    assert kode == 200 and utama.index('id="ringkasan"') < utama.index('id="penjualan"')
+    assert kode == 200 and 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama
+    assert "Yang aktif sekarang" not in utama and "Cara membuka transfer rekening" not in utama
     for nama in fs.NAMA_SAKELAR:
-        assert html.escape(sakelar_registry.info(nama).label) in ringkasan
-    assert "Pembayaran QRIS (Midtrans)" in ringkasan and "Pendaftaran mandiri" in ringkasan
-    assert 'admin-badge admin-status-besar">Tutup<' in ringkasan  # QRIS tahap nonaktif
-
-    def badge(nama):
-        baris = ringkasan.split('href="#%s"' % ui_id(nama), 1)[1].split("</li>", 1)[0]
-        return re.sub(r"<[^>]+>", "", baris.split("</a>", 1)[1])
-
-    awal = {s.nama: badge(s.nama) for s in fs.daftar(seed=sakelar_registry.seed_env())}
-    assert all(awal[s.nama] == ("Aktif" if s.aktif else "Mati")
-               for s in fs.daftar(seed=sakelar_registry.seed_env()))
-    # Nyalakan satu fitur: ringkasan ikut berubah.
-    assert awal[CETAK] == "Mati"
-    assert _kirim(tertutup, admin, CETAK, True)[0] == 303
-    ringkasan = _kartu(_utama(minta_admin(tertutup, SAKELAR, admin)[1]), "ringkasan")
-    assert badge(CETAK) == "Aktif"
+        assert utama.count('id="%s"' % ui_id(nama)) == 1, nama
+    assert 'id="sakelar"' in utama and "Mati" in utama
 
 
 def test_tabel_sakelar_berkelompok_per_area_dan_kesiapan_di_atas(tertutup, admin):
@@ -418,9 +405,9 @@ def test_tabel_sakelar_berkelompok_per_area_dan_kesiapan_di_atas(tertutup, admin
         assert 'id="s-%s"' % nama.lower() in belajar
     # Area "belajar" tidak memuat sakelar penjualan.
     assert 'id="%s"' % ui_name("FUNNEL_AKTIF") not in belajar
-    # Kesiapan layanan (dengan langkah buka transfer) tampil sebelum tabel sakelar.
+    # Kesiapan layanan tampil sebelum tabel sakelar; checklist buka transfer dibuang di S2.
     assert utama.index('id="kesiapan"') < utama.index('id="sakelar"') < utama.index('id="pembayaran"')
-    assert 'id="buka-transfer"' in utama.split('id="sakelar"', 1)[0]
+    assert 'id="buka-transfer"' not in utama
     # 16 sakelar Pengaturan les ikut di tabel yang sama, sekali masing-masing.
     for kunci in ui_kunci_les():
         assert utama.count('id="s-les-%s"' % kunci) == 1
@@ -434,46 +421,6 @@ def ui_name(nama):
 def ui_kunci_les():
     import pengaturan_les
     return tuple(k for k, v in pengaturan_les.DEFINISI.items() if v[0] == pengaturan_les.BOOL)
-
-
-def test_checklist_transfer_skema_rekening_belum_dipasang(tertutup, admin):
-    utama = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
-    assert _langkah(utama) == ["belum", "selesai", "belum"]
-    assert "belum dipasang operator" in _kartu(utama, "buka-transfer")
-
-
-def test_checklist_transfer_rekening_kosong_lalu_terisi(tertutup, admin, monkeypatch):
-    _rekening(False)
-    utama = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
-    assert _langkah(utama) == ["belum", "selesai", "belum"]
-    assert 'href="/admin/pesanan/rekening">Isi di halaman rekening</a>' in _kartu(utama, "buka-transfer")
-    isi_rekening(admin_store.BAWAAN)
-    utama = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
-    assert _langkah(utama) == ["selesai", "selesai", "belum"]
-
-
-def test_checklist_transfer_selesai_semua_setelah_transfer_dinyalakan(tertutup, admin, monkeypatch):
-    _funnel(monkeypatch, True)
-    _rekening(True)
-    assert _kirim(tertutup, admin, TRANSFER, True)[0] == 303
-    assert _langkah(_utama(minta_admin(tertutup, SAKELAR, admin)[1])) == ["selesai", "selesai", "selesai"]
-
-
-def test_checklist_qris_terbuka_belum_selesai_walau_transfer_menyala(tertutup, admin, monkeypatch):
-    _funnel(monkeypatch, True)
-    _rekening(True)
-    monkeypatch.setattr(admin_sakelar_http.launch.billing, "kesiapan_penangan", lambda _p: {})
-    assert _kirim(tertutup, admin, TRANSFER, True)[0] == 303
-    ringkas_asli = admin_sakelar_http.launch.admin_operations.ringkasan
-
-    def ringkas_checkout(*a, **kw):
-        hasil = ringkas_asli(*a, **kw)
-        return {**hasil, "pembayaran_config": {"tahap": "checkout", "revisi": 5}}
-
-    monkeypatch.setattr(admin_sakelar_http.launch.admin_operations, "ringkasan", ringkas_checkout)
-    utama = _utama(minta_admin(tertutup, SAKELAR, admin)[1])
-    assert _langkah(utama) == ["selesai", "belum", "selesai"]
-    assert 'admin-badge admin-status-besar bien">Buka<' in _kartu(utama, "pembayaran")
 
 
 def test_sandi_tiap_form_hanya_di_dalam_details_terlipat(tertutup, admin):
@@ -520,4 +467,5 @@ def test_baca_saja_tanpa_cookie_tidak_punya_form_tombol_atau_konfirmasi(tertutup
     assert kode == 200 and "Tampilan baca-saja" in utama
     for terlarang in ("<form", "<button", "data-konfirmasi", 'name="reauth"', 'name="tinjauan"'):
         assert terlarang not in utama, terlarang
-    assert 'id="ringkasan"' in utama and 'id="buka-transfer"' in utama  # status tetap terbaca
+    # Status tetap terbaca lewat tabel sakelar; blok ringkasan/checklist lama sudah dibuang.
+    assert 'id="sakelar"' in utama and 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama

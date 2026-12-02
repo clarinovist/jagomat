@@ -261,6 +261,14 @@ def _baris_aksi(bukti: Optional[BuktiTampil]) -> str:
                e(label_berkas(bukti.mime)), ukuran, _waktu(bukti.waktu)))
 
 
+def _catatan_dihapus(daftar: Sequence[BuktiTampil]) -> str:
+    """Penanda bukti yang sudah ditandai dihapus retensi; dulu hilang bersama tabel bukti yang dibuang."""
+    if not daftar:
+        return ""
+    teks = "; ".join("Bukti %s · %s" % (e(b.id), e(_LABEL_KEADAAN["dihapus"])) for b in daftar)
+    return '<p class="admin-meta admin-bukti-dihapus">%s. %s</p>' % (teks, e(COPY_BUKTI_DIHAPUS))
+
+
 def _tab_bukti(daftar: Sequence[BuktiTampil], dipilih: Optional[BuktiTampil], order_id: str,
                rute_verifikasi: str, ada_tolak: bool) -> str:
     """Tautan tab GET `?bukti=<id>` bila ada lebih dari satu bukti; terbaru di kiri.
@@ -328,6 +336,7 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
     `form_setujui`/`form_tolak`/`hasil_html`/`catatan_nominal_html` sudah HTML aman dari pemanggil.
     """
     daftar = [b for b in bukti if b.keadaan != "dihapus" and b.alamat]
+    dihapus = [b for b in bukti if b.keadaan == "dihapus"]
     terbaru = daftar[-1] if daftar else None
     dipilih = None
     if terpilih not in (None, ""):
@@ -343,9 +352,10 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
     kepala = ('<div class="admin-kepala-bukti"><h2>%s%s</h2><p class="admin-meta">%s%s</p></div>'
               % (e(JUDUL_PERIKSA), anak_label, e(" · ".join(bagian)) if bagian else "",
                  (" " + chip) if chip else ""))
-    kiri = ('<section class="%s" aria-label="Bukti transfer">%s%s%s%s</section>'
+    kiri = ('<section class="%s" aria-label="Bukti transfer">%s%s%s%s%s</section>'
             % ("admin-kartu admin-bukti-utama" if dipilih else "admin-kartu admin-bukti-kosong",
                _tab_bukti(daftar, dipilih, order_id, rute_verifikasi, alasan_tolak is not None),
+               _catatan_dihapus(dihapus),
                _catatan_lama(lihat_lama, alasan_tolak), _isi_bukti(dipilih), _baris_aksi(dipilih)))
     isian = "" if lihat_lama else (form_setujui + form_tolak)
     kanan = ('<section class="admin-kartu admin-keputusan-bukti" aria-label="Keputusan">'

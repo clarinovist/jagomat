@@ -151,6 +151,12 @@ def _ringkasan(detail: Mapping) -> str:
             % (e(JUDUL), e(detail["paket"]), badge, RUTE))
 
 
+def _status(detail: Mapping) -> str:
+    """Lencana status tagihan di kolom keputusan (dulu di kartu ringkasan yang dibuang)."""
+    status = detail["status"]
+    return '<p><span class="admin-badge">%s</span></p>' % e(COPY_STATUS.get(status, status))
+
+
 def _diputuskan(status: str) -> Optional[bool]:
     """True = disetujui, False = ditolak, None = belum diputuskan."""
     if status == h.STATUS_AKTIF:
@@ -199,7 +205,8 @@ def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool
                             form_setujui=_form_setujui(forms["setujui"]) if isian else "",
                             form_tolak=_form_tolak(forms["tolak"]) if isian else "",
                             hasil_html=vp.kartu_hasil(_diputuskan(detail["status"])),
-                            catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
+                            catatan_nominal_html='%s<p class="admin-meta">%s</p>' % (
+                                _status(detail), e(COPY_CATATAN_NOMINAL)),
                             alasan_tolak=vp.tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
             + kembali + catatan_hapus + sesi
             + _riwayat(detail["keputusan"]))

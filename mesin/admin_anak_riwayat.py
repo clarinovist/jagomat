@@ -1,9 +1,10 @@
 """Pembaca tab Riwayat di Detail anak: saring jurnal admin yang merujuk satu anak.
 
 Modul ini hanya MEMBACA lewat ``admin_store.daftar_riwayat`` (proyeksi jurnal yang sudah aman, tanpa payload
-mentah) dan menyaring baris di Python: baris dianggap milik anak bila ``target_id``/``hasil_id`` atau salah satu
-nilai perubahannya menyebut id siswa (``student_<id>``/``<id>``) atau id akun murid anak itu. Tidak ada berkas
-baru, tidak ada migrasi, dan store tidak diubah.
+mentah) dan menyaring baris di Python: baris dianggap milik anak bila ``target_id``/``hasil_id`` menyebut id siswa (``student_<id>``) atau id akun
+murid anak itu; id siswa polos hanya untuk target berjenis siswa. Nilai perubahan (field lama/baru) TIDAK pernah
+dipakai, jadi angka kecil seperti 0/1/kelas tidak lagi menarik entri anak lain. Tidak ada berkas baru, tidak ada
+migrasi, dan store tidak diubah.
 
 Hasil dibatasi ``BATAS`` baris terbaru dan pemindaian dibatasi ``PINDAI_MAKS`` baris terbaru supaya halaman detail
 tidak membaca seluruh jurnal. Bila jurnal belum siap dibaca, ``gagal`` diisi dan halaman menampilkan kotak galat
@@ -49,16 +50,24 @@ class HasilRiwayat:
 
 
 def _rujukan(siswa_id: int, akun_ids: Iterable[str]) -> frozenset:
-    """Semua teks yang dianggap merujuk anak ini (id siswa polos, target siswa, dan id akun murid)."""
-    teks = {"%d" % siswa_id, "student_%d" % siswa_id}
+    """Teks target yang merujuk anak ini: ``student_<id>`` dan id akun muridnya (tanpa id siswa polos)."""
+    teks = {"student_%d" % siswa_id}
     teks.update(str(x) for x in akun_ids if x)
     return frozenset(teks)
 
 
-def _merujuk(entri, rujukan: frozenset) -> bool:
-    if entri.target_id in rujukan or (entri.hasil_id and entri.hasil_id in rujukan):
+def _cocok(nilai, rujukan: frozenset, siswa_id: int, jenis_target) -> bool:
+    if nilai in rujukan:
         return True
-    return any(p.nilai_lama in rujukan or p.nilai_baru in rujukan for p in entri.perubahan)
+    # Id siswa polos hanya sah bila target entri memang berjenis siswa.
+    return jenis_target == "student" and nilai == "%d" % siswa_id
+
+
+def _merujuk(entri, rujukan: frozenset, siswa_id: int) -> bool:
+    jenis = getattr(entri, "jenis_target", None)
+    if _cocok(entri.target_id, rujukan, siswa_id, jenis):
+        return True
+    return bool(entri.hasil_id) and _cocok(entri.hasil_id, rujukan, siswa_id, jenis)
 
 
 def _nama_aksi(kode: str) -> str:
@@ -78,7 +87,7 @@ def baca(path_admin, siswa_id: int, akun_ids: Iterable[str] = (), *,
             daftar = admin_store.daftar_riwayat(path_admin, halaman=halaman, per_halaman=PER_HALAMAN)
             dipindai += len(daftar.item)
             for entri in daftar.item:
-                if not _merujuk(entri, rujukan):
+                if not _merujuk(entri, rujukan, int(siswa_id)):
                     continue
                 hasil.append(BarisRiwayat(
                     int(entri.dibuat), _nama_aksi(entri.aksi),

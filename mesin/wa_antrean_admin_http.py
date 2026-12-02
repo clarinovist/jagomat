@@ -405,6 +405,9 @@ def _tandai(penangan, principal) -> None:
         item = next((i for i in _antrean(kini) if i["kunci"] == kunci), None)
         if item is None:
             raise LookupError("momen tidak ada di antrean")
+        if item["wa"] is None or item["tautan_wa"] is None:
+            # Form ditahan untuk butir seperti ini; server menolak dengan respons yang sama seperti butir tak ada.
+            raise LookupError("butir tertahan: nomor atau tautan belum ada")
         with database.buka() as kon:
             kon.execute("BEGIN IMMEDIATE")
             wa_tanda.tandai(kon, kunci, item["siswa_id"], principal.id_akun, kini)
