@@ -114,7 +114,9 @@ def test_hasil_sesi_non_tugas_tanpa_pemilik_tidak_membaca_kunci_di_klien(server)
     """Halaman kerjakan (sebelum dikirim) tidak boleh memuat kunci/jawaban benar di HTML."""
     sesi_id = _sesi_direview(server, direview=False)
     with server.buka() as kon:
-        kunci = [str(b["kunci"]) for b in database.isi_sesi(kon, sesi_id)]
+        # Kunci yang memang tertulis di soal/penyajian (mis. warna pada pola-bilangan) tidak bisa jadi bukti bocor.
+        kunci = [str(b["kunci"]) for b in database.isi_sesi(kon, sesi_id)
+                 if str(b["kunci"]) not in "%s %s" % (b["teks_soal"] or "", b["penyajian_json"] or "")]
     kode, isi, _ = server.minta(f"/murid/kerjakan/{sesi_id}", auth=("feby", SANDI_MURID))
     assert kode == 200
     bawah = isi.lower()
