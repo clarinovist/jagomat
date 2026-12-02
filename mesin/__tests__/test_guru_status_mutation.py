@@ -15,6 +15,8 @@ SALIN_TES = KIT + ("conftest.py", TES_UNIT, TES_HTTP, "test_admin_http_c.py", "t
 S = "guru_status.py"
 H = "admin_guru_status_http.py"
 D = "admin_guru_akun.py"
+# Sejak F5 "Guru satu rumah" daftar disaring di admin_guru_baca._cocok, bukan lagi di admin_guru_akun.
+B = "admin_guru_baca.py"
 
 KASUS = (
     ("revisi_tidak_naik_cookie_lama_hidup", S, [
@@ -41,8 +43,8 @@ KASUS = (
     ("tombstone_tampil_di_daftar_guru", D, [
         ('or guru_status.nonaktif_admin(a)]', 'or True]'),
     ], TES_HTTP, "test_tombstone_tidak_bisa_diaktifkan_lewat_rute"),
-    ("nonaktif_tampil_di_chip_semua", D, [
-        ("    if g.nonaktif:\n        return False\n", ""),
+    ("nonaktif_tampil_di_chip_semua", B, [
+        ("    if baris.nonaktif:\n        return False\n", ""),
     ], TES_HTTP, "test_daftar_dan_detail_menampilkan_status_nonaktif_dan_chip"),
     ("koordinator_boleh_dinonaktifkan", H, [
         ("    if nonaktifkan and guru.peran_lembaga == G.PERAN_KOORDINATOR:\n        raise _Tolak(ui.COPY_TAHAN_KOORDINATOR % guru.lembaga)\n    return guru", "    return guru"),

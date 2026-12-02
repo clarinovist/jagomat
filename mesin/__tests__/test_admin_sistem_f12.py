@@ -171,7 +171,8 @@ def test_aturan_les_hanya_angka_teks_tanpa_sakelar_dan_tanpa_harga(transfer, adm
 # --- Riwayat: filter Jenis --------------------------------------------------------------
 
 def test_riwayat_punya_filter_chip_jenis_dan_filter_tanggal(transfer, admin):
-    kode, isi, _t = minta_admin(transfer, "/admin?section=riwayat", admin)
+    # G2B: chip aksi lama tetap di tab `sumber=panel`; bawaan kini memakai chip Jenis gabungan.
+    kode, isi, _t = minta_admin(transfer, "/admin?section=riwayat&sumber=panel", admin)
     assert kode == 200
     utama = _utama(isi)
     assert 'aria-label="Jenis tindakan"' in utama
