@@ -475,7 +475,6 @@ def test_e2e_tawar_dari_kartu_guru_menerima_langsung_terjadwal_dan_k5(skenario, 
     from cek_http_kit import AKUN_A
     from test_admin_http_c import _hidden
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     s = skenario
     assert _tawar(s, s["guru_a"]) == 303
     [t] = gpt.semua_tawaran()
@@ -524,7 +523,6 @@ def test_jalur_terima_otomatis_dan_jalur_konfirmasi_admin_memberi_akses_sama(ske
     from cek_http_kit import AKUN_A
     from test_admin_http_c import _hidden
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
-    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: True)
     s = skenario
     server = s["siap"]
     assert _tawar(s, s["guru_a"]) == 303
