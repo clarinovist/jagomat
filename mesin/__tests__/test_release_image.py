@@ -437,7 +437,7 @@ def salin_sumber(tmp_path):
     return sumber
 
 
-@pytest.mark.parametrize('mutasi', ['skema', 'drop_tidak_lengkap', 'aset'])
+@pytest.mark.parametrize('mutasi', ['skema', 'drop_tidak_lengkap', 'ddl_ulang', 'aset'])
 def test_probe_mendeteksi_app_rusak_di_salinan_temp(tmp_path, mutasi):
     sumber = salin_sumber(tmp_path)
     if mutasi == 'skema':
@@ -448,6 +448,11 @@ def test_probe_mendeteksi_app_rusak_di_salinan_temp(tmp_path, mutasi):
         berkas = sumber / 'assistant_schema.py'
         lama = '"preferensi_memori", "chat", "migrasi_pendamping",'
         baru = '"preferensi_memori", "migrasi_pendamping",'
+    elif mutasi == 'ddl_ulang':
+        # Startup v4->v5 tetap bersih; startup kedua pada berkas v5 menjalankan DDL lagi.
+        berkas = sumber / 'assistant_schema.py'
+        lama = '        if versi < VERSI_SKEMA:\n            _bangun_skema_sebelum_drop(kon)\n            _drop_tahap_c(kon)\n'
+        baru = lama + '        else:\n            kon.executescript(_DDL)\n'
     else:
         (sumber / 'aset' / 'favicon.svg').unlink()
     if mutasi != 'aset':
@@ -465,6 +470,7 @@ def test_probe_mendeteksi_app_rusak_di_salinan_temp(tmp_path, mutasi):
     assert detail.stdout.strip() == {
         'skema': 'pendamping_versi_bukan_v5',
         'drop_tidak_lengkap': 'pendamping_tabel_tersisa',
+        'ddl_ulang': 'pendamping_startup_tidak_idempoten',
         'aset': 'aset_hilang',
     }[mutasi]
     assert detail.stderr == ''
