@@ -96,12 +96,13 @@ def test_notifikasi_in_app_dan_wa_admin_ke_guru(server, jadwal, jam, notif_hidup
     k_ber, isi_ber, _ = server.minta("/guru", auth=AKUN_A)
     assert k_ber == 200 and "Notifikasi" in isi_ber and "Izin tanggal 2026-11-25 disetujui" in isi_ber
 
-    # Tandai dibaca -> hilang dari kartu Notifikasi
+    # Tandai dibaca dari layar Notifikasi v2 (P8a; beranda v2 tidak memuat form) -> hilang dari kartu Notifikasi
+    _, isi_notif, _ = server.minta("/guru/notifikasi", auth=AKUN_A)
     k_baca, _, _ = minta_mentah(
         server, "/guru/notifikasi/baca", akun=AKUN_A,
         data={
-            "token": _hidden_form(isi_ber, "/guru/notifikasi/baca", "token"),
-            "kunci": _hidden_form(isi_ber, "/guru/notifikasi/baca", "kunci"),
+            "token": _hidden_form(isi_notif, "/guru/notifikasi/baca", "token"),
+            "kunci": _hidden_form(isi_notif, "/guru/notifikasi/baca", "kunci"),
         },
         headers={"Origin": server.alamat, **ORIGIN},
     )
@@ -194,3 +195,51 @@ def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, not
     assert k_a_baca == 303
     _, isi_ber_akhir, _ = server.minta("/guru", auth=AKUN_A)
     assert "Baca ringkasan serah terima" not in isi_ber_akhir
+
+# --- P8a: layar Notifikasi (lonceng v2) ---------------------------------------------------------------------------
+
+
+def test_lonceng_notifikasi_200_dengan_tombol_baca_lalu_kembali_ke_layar(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-23T01:55:00"
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    iz_id = guru_izin.ajukan(guru_a, "2026-11-25", "Sakit", kini=jam.nilai)
+    guru_izin.putus(iz_id, guru_izin.PUTUSAN_SETUJU, oleh="admin-uji", kini=jam.nilai)
+    _, beranda, _ = server.minta("/guru", auth=AKUN_A)
+    assert 'href="/guru/notifikasi"' in beranda  # lonceng bilah atas
+    kode, isi, _ = server.minta("/guru/notifikasi", auth=AKUN_A)
+    assert kode == 200 and "Izin tanggal 2026-11-25 disetujui" in isi and "Baru" in isi
+    assert 'href="/guru/jadwal"' not in isi
+    k_baca, _, hdr = minta_mentah(
+        server, "/guru/notifikasi/baca", akun=AKUN_A,
+        data={"token": _hidden_form(isi, "/guru/notifikasi/baca", "token"),
+              "kunci": _hidden_form(isi, "/guru/notifikasi/baca", "kunci")},
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_baca == 303 and hdr.get("Location", "").endswith("/guru/notifikasi")
+    _, isi2, _ = server.minta("/guru/notifikasi", auth=AKUN_A)
+    assert "Sudah dibaca" in isi2 and "/guru/notifikasi/baca" not in isi2
+
+
+def test_lonceng_notifikasi_guru_lain_tidak_melihat_notifikasi_a(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-23T01:55:00"
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    iz_id = guru_izin.ajukan(guru_a, "2026-11-25", "Sakit", kini=jam.nilai)
+    guru_izin.putus(iz_id, guru_izin.PUTUSAN_SETUJU, oleh="admin-uji", kini=jam.nilai)
+    kode, isi, _ = server.minta("/guru/notifikasi", auth=AKUN_B)
+    assert kode == 200 and "Izin tanggal 2026-11-25" not in isi and "Belum ada notifikasi." in isi
+
+
+@pytest.mark.parametrize("mati", ["v2", "notif"])
+def test_lonceng_notifikasi_sakelar_mati_404_identik(server, jadwal, notif_hidup, monkeypatch, mati):
+    if mati == "v2":
+        monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    else:
+        monkeypatch.setattr(nd, "aktif", lambda: False)
+    acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)
+    assert server.minta("/guru/notifikasi", auth=AKUN_A)[:2] == acuan[:2]
+
+
+@pytest.mark.parametrize("akun", [AKUN_ADMIN, None], ids=["admin", "anonim"])
+def test_lonceng_notifikasi_bukan_guru_identik_rute_tak_dikenal(server, jadwal, notif_hidup, akun):
+    acuan = server.minta("/guru/tidak-ada", auth=akun)
+    assert server.minta("/guru/notifikasi", auth=akun)[:2] == acuan[:2]

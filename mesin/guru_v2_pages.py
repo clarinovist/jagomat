@@ -929,7 +929,7 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
         for b in belum
     ) or '<li><p class="%ssub">Semua laporan sudah dikirim.</p></li>' % P
     isi = (
-        S.kembali("/guru/jadwal", "Jadwal saya")
+        S.kembali("/guru/jadwal-mengajar", "Jadwal Mengajar")
         + S.judul("Laporan sesi · %s" % tampilan["judul"], meta)
         + '<div class="%sgrid2"><div class="%skolom">'
         % (P, P)
@@ -940,7 +940,7 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
         + S.kartu('<h3>Yang dilihat orang tua</h3>%s' % pratinjau)
         + '</div></div>'
     )
-    return S.halaman("/guru/jadwal", menu, isi, judul="Laporan sesi · %s" % tampilan["judul"],
+    return S.halaman("/guru/jadwal-mengajar", menu, isi, judul="Laporan sesi · %s" % tampilan["judul"],
                      nama=nama_guru, wa=wa, sub_profil="Guru matematika SD · 3–6")
 
 

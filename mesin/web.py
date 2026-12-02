@@ -142,6 +142,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/anak/", "guru"),  # Profil anak K2 `/guru/anak/<siswa_id>`: pemilik atau penugasan aktif; selain itu = 404 identik
     ("/guru/cari", "guru"),  # Panel Guru v2: cari murid milik guru (`?q=`); sakelar v2 mati / bukan guru = 404 identik
     ("/guru/jadwal-mengajar", "guru"),  # Panel Guru v2: kalender Jadwal Mengajar; sakelar v2 mati / bukan guru = 404 identik
+    ("/guru/notifikasi", "guru"),  # P8a: daftar notifikasi guru (lonceng v2); sakelar v2/notifikasi mati / bukan guru = 404 identik
     ("/guru/honor", "guru"),  # Panel Guru v2 Fase 5b: Riwayat & Honor guru; sakelar mati / bukan guru = 404 identik
     ("/guru/catatan-akhir/", "guru"),  # Catatan akhir paket (K-F): bukan muridnya / paket belum selesai = 404 identik
     # Funnel Fase 2b (setelah palang sandi). `/cek-kemampuan` exact di atas tetap publik;
@@ -938,6 +939,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_honor_http  # Panel Guru v2 Fase 5b: Riwayat & Honor guru; sakelar mati / selain guru = 404 identik
         if guru_honor_http.tangani_get(self, jalur):
+            return
+        import guru_notifikasi_http  # P8a: layar Notifikasi (lonceng v2); sakelar mati / selain guru = 404 identik
+        if guru_notifikasi_http.tangani_get(self, jalur):
             return
         import guru_catatan_akhir_http  # Catatan akhir paket (K-F); sakelar mati / bukan muridnya = 404 identik
         if guru_catatan_akhir_http.tangani_get(self, jalur):

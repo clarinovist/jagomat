@@ -25,6 +25,33 @@ def buat_token_serah(principal, penangan, st_id: int) -> str:
     return form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_SERAH, aksi="serah:%d" % int(st_id))
 
 
+def tangani_get(penangan, jalur: str) -> bool:
+    """GET `/guru/notifikasi` (P8a): hanya guru, Panel Guru v2 dan notifikasi hidup; selain itu 404 identik."""
+    import guru_notifikasi_pages as ui
+    if jalur != ui.RUTE:
+        return False
+    import guru_panel_http as panel_http
+    principal = jadwal_http._principal_guru(penangan)
+    if principal is None or not panel_http.v2_aktif() or not nd.aktif():
+        lembaga_http._tidak_ada(penangan)
+        return True
+    import guru_notifikasi_baca as nb
+    gerbang = panel_http._gerbang()
+    gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
+    cat, periksa = panel_http._lencana(principal, gerbang)
+    penangan._kirim_privat(ui.halaman(
+        nb.daftar_notifikasi(principal.id_akun), buat_token_notif(principal, penangan),
+        menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
+        nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or ""))
+    return True
+
+
+def _tujuan_setelah_baca() -> str:
+    """v2 hidup: kembali ke layar Notifikasi (tempat tombolnya); selain itu beranda seperti semula."""
+    import guru_panel_http as panel_http
+    return "/guru/notifikasi" if panel_http.v2_aktif() else "/guru"
+
+
 def tangani_post(penangan, jalur: str) -> bool:
     if jalur not in (RUTE_NOTIF_BACA, RUTE_SERAH_BACA):
         return False
@@ -52,7 +79,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         except jd.JadwalTidakSah:
             penangan._tolak_isian()
             return True
-        lembaga_http._alihkan(penangan, "/guru")
+        lembaga_http._alihkan(penangan, _tujuan_setelah_baca())
         return True
 
     # RUTE_SERAH_BACA

@@ -149,6 +149,7 @@ def test_laporan_sesi_v2_dan_wa_tenggat_privat(server, jadwal, jam, v2_hidup):
     k, isi, _ = server.minta("/guru/pertemuan/%d" % pid, auth=AKUN_A)
     assert k == 200 and "Laporan sesi" in isi and "Atur sendiri di Tugas &amp; Penilaian" in isi
     assert "Laporan yang belum dikirim" in isi
+    assert 'href="/guru/jadwal"' not in isi and 'href="/guru/jadwal-mengajar"' in isi  # P8a: tanpa jejak v1
 
     # K2: _SQL_TENGGAT di wa_antrean tidak lagi membatasi hanya klp_%
     assert "klp_%" not in wa_antrean._SQL_TENGGAT
@@ -162,3 +163,11 @@ def test_bug2_baris_antrean_perlu_punya_avatar_dan_dua_kolom(server, jadwal, jam
     for blok in ("Antrean periksa", "Belum mengumpulkan"):
         assert blok in isi
     assert isi.count('class="v2-antre"') >= 1 and 'class="v2-av"' in isi
+
+
+@pytest.mark.parametrize("v2, harapan", [(True, "/guru"), (False, "/guru/jadwal")])
+def test_catatan_akhir_kembali_ke_beranda_v2_atau_jadwal_v1(monkeypatch, v2, harapan):
+    import guru_catatan_akhir_http
+    import guru_panel_http
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: v2)
+    assert guru_catatan_akhir_http._tujuan_kembali()[0] == harapan

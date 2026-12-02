@@ -89,7 +89,10 @@ sesi (Tinjau/Cetak/Bagikan/Hapus lewat rute lama), fokus putaran (maks 2, baca-s
 ini (konfirmasi aktif saja, hanya sisi guru). Saat Panel Guru v2 hidup, layar Tinjau sesi `/sesi/<id>` untuk guru tampil
 di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut tautan kembali ke tab tersebut (tujuan
 dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu "Latihan mandiri" (bila ada anak di
-akun guru) yang menaut ke "Anak di akunmu", bukan ke daftar latihan lama. Satu guard
+akun guru) yang menaut ke "Anak di akunmu", bukan ke daftar latihan lama. Lonceng v2 membuka layar Notifikasi
+`/guru/notifikasi` (hanya guru, v2 + `notifikasi_guru_aktif` hidup, selain itu 404 identik; tombol Tandai dibaca memakai
+POST lama lalu kembali ke layar itu); jejak Laporan sesi dan catatan akhir paket v2 tidak lagi menaut ke "Setelah sesi" v1.
+Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 
 ## Cakupan aktif

@@ -116,6 +116,7 @@ _PROBE_GET = {
     "/guru/anak/": "/guru/anak/1",
     "/guru/cari": "/guru/cari",
     "/guru/jadwal-mengajar": "/guru/jadwal-mengajar",
+    "/guru/notifikasi": "/guru/notifikasi",
     "/guru/honor": "/guru/honor",
     "/guru/catatan-akhir/": "/guru/catatan-akhir/kor_" + "0" * 32,
     "/sesi/": "/sesi/1",

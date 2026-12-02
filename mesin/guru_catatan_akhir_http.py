@@ -3,7 +3,7 @@
 Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar `laporan_lengkap_aktif` mati, id cacat, order
 bukan murid guru ini (`guru_murid_baca.murid_milik`), atau paket belum selesai = 404 byte-identik rute tak dikenal tanpa
 tulis. POST: laju, form persis {token, teks}, token terikat order (403), teks 1..600 (400). Sukses = PRG 303 ke
-`/guru/jadwal`. Catatan append-only; menulis lagi = versi baru (yang terbaru tampil di Laporan Perkembangan).
+`/guru/jadwal` (v1) atau beranda `/guru` saat Panel Guru v2 hidup (P8a). Catatan append-only; menulis lagi = versi baru (yang terbaru tampil di Laporan Perkembangan).
 """
 from __future__ import annotations
 
@@ -90,6 +90,14 @@ def _token(principal, penangan, order_id: str) -> str:
     return form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=order_id)
 
 
+def _tujuan_kembali() -> tuple:
+    """(href, label) kembali: beranda Panel Guru v2 bila hidup (P8a), selain itu "Setelah sesi" v1 seperti semula."""
+    import guru_panel_http
+    if guru_panel_http.v2_aktif():
+        return "/guru", "Kembali ke beranda"
+    return "/guru/jadwal", "Kembali ke jadwal"
+
+
 def _halaman(principal, penangan, murid: dict) -> bytes:
     lama = cap.terbaru(murid["order_id"])
     nama = murid_baca.nama_dan_kode([murid["siswa_id"]]).get(int(murid["siswa_id"]), {}).get("nama", "Anak")
@@ -97,10 +105,10 @@ def _halaman(principal, penangan, murid: dict) -> bytes:
            'kebiasaan belajar, dan saran berikutnya. Tanpa nomor telepon atau data pribadi. Maks. %d karakter.</p>'
            '<form method="post" action="%s%s"><input type="hidden" name="token" value="%s">'
            '<label>Catatan<textarea name="teks" maxlength="%d" rows="6" required>%s</textarea></label>'
-           '<button type="submit">Simpan catatan</button></form><p><a href="/guru/jadwal">Kembali ke jadwal</a></p></main>'
+           '<button type="submit">Simpan catatan</button></form><p><a href="%s">%s</a></p></main>'
            % (html.escape(nama), cap.MAKS, PREFIX, html.escape(murid["order_id"]),
               html.escape(_token(principal, penangan, murid["order_id"])), cap.MAKS,
-              html.escape(lama["teks"]) if lama else ""))
+              html.escape(lama["teks"]) if lama else "", *_tujuan_kembali()))
     return _halaman_stitch("Catatan akhir paket", isi, ident=jadwal_http._ident(principal), privat=True)
 
 
@@ -176,5 +184,5 @@ def tangani_post(penangan, jalur: str) -> bool:
         return _tolak(penangan, 400, str(galat)) or True
     except guru_catatan_dasar.GalatCatatanSesi:
         return _tolak(penangan, 503, "Coba lagi sebentar.") or True
-    lembaga_http._alihkan(penangan, "/guru/jadwal")
+    lembaga_http._alihkan(penangan, _tujuan_kembali()[0])
     return True
