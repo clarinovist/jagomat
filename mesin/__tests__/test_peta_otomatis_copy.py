@@ -12,6 +12,7 @@ import funnel_pages
 import peta_contoh_data
 import peta_lembar
 import pesanan_pages
+from pesanan_permukaan import PERAN_MURID
 
 KALIMAT_REFUND = "Laporan langsung terbit setelah pembayaran terverifikasi, jadi pembayaran tidak dapat dikembalikan."
 HASIL_SINTETIS = {"status": "selesai", "skor": 72, "kategori": "Cukup baik",
@@ -37,6 +38,29 @@ def test_refund_pesanan_memuat_kalimat_disetujui_tanpa_guru_dan_48_jam():
     assert KALIMAT_REFUND in teks and KALIMAT_REFUND in html
     _tanpa_48_jam(teks)
     _tanpa_guru(teks)
+
+
+def test_catatan_refund_murid_memakai_kalimat_ringkas_dari_konstanta():
+    # Arrange
+    teks = pesanan_pages.COPY_REFUND_RINGKAS
+
+    # Act
+    html = pesanan_pages._catatan_refund(("akun-uji", PERAN_MURID))
+
+    # Assert
+    assert teks == "Tidak dapat dikembalikan. Rp49.000 ini jadi potongan biaya bulan pertama kelas Jagomat bila daftar dalam 90 hari."
+    assert teks in html and KALIMAT_REFUND not in html and "Tidak ada uang kembali otomatis" not in html
+    _tanpa_48_jam(teks)
+    _tanpa_guru(teks)
+
+
+def test_catatan_refund_guru_tetap_kalimat_lengkap():
+    # Act
+    html = pesanan_pages._catatan_refund(("akun-uji", "guru"))
+
+    # Assert
+    assert KALIMAT_REFUND in html and "Tidak ada uang kembali otomatis" in html
+    assert pesanan_pages.COPY_REFUND_RINGKAS not in html
 
 
 def test_status_sudah_dibayar_memakai_kalimat_laporan_disiapkan():

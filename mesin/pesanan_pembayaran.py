@@ -22,7 +22,10 @@ COPY_KETERANGAN = "Laporan lengkap dari cek kemampuan %s"
 COPY_RINCIAN = (("Isi", "Peta materi, pola salah, urutan belajar"), ("Bentuk", "Halaman web dan PDF"),
                 ("Terbit", "Otomatis setelah lunas"))
 COPY_BARIS = "Peta Kemampuan, sekali bayar"
-COPY_INFO = "Bukan langganan dan tidak dapat dikembalikan. %s ini jadi potongan saat %s daftar kelas pertama dalam 90 hari."
+COPY_INFO = (
+    "Bukan langganan dan tidak dapat dikembalikan. %s ini jadi potongan saat Ayah/Bunda "
+    "mendaftarkan %s ke kelas pertama dalam 90 hari."
+)
 COPY_TOMBOL_TAGIHAN = "Tampilkan rekening dan nominal"
 COPY_PENGANTAR_TAGIHAN = "Tekan tombol di bawah untuk melihat rekening dan nominal persis yang harus Anda transfer."
 COPY_TOMBOL_UNGGAH = "Unggah bukti"

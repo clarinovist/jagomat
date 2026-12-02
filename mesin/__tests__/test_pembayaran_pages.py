@@ -184,6 +184,18 @@ def test_halaman_murid_non_bayar_memakai_topbar_bawaan_bukan_topbar_bayar():
     assert "Bukti diunggah" not in html  # order lama bisa lunas lewat QRIS: tanpa daftar tahap transfer
 
 
+def test_halaman_status_murid_memakai_catatan_refund_ringkas():
+    import pesanan_pages
+    import pesanan_dasar as d
+    from pesanan_permukaan import PERAN_MURID
+    html = pesanan_pages.halaman_status(("akun-uji", PERAN_MURID), {
+        "status": d.STATUS_KEDALUWARSA, "nama_anak": "Raka", "qr": False, "aksi": None,
+        "boleh_ulang": False, "belum_terperiksa": False,
+    }, "tok").decode()
+    assert pesanan_pages.COPY_REFUND_RINGKAS in html
+    assert pesanan_pages.COPY_REFUND not in html and html.lower().count("tidak dapat dikembalikan") == 1
+
+
 def test_daftar_tahap_memuat_jam_tagihan_bukti_dan_putusan():
     waktu = ("2026-11-30T02:00:00", "2026-11-30T02:12:00", "2026-11-30T04:40:00")
     periksa = _teks(byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None, waktu=waktu)))
@@ -216,7 +228,19 @@ def test_skrip_nama_berkas_tanpa_atribut_supaya_ikut_hash_csp():
 
 def test_info_peta_tetap_menyebut_batas_90_hari():
     html = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, "Raka"))
-    assert "Bukan langganan dan tidak dapat dikembalikan. Rp49.000 ini jadi potongan saat Raka daftar kelas pertama dalam 90 hari." in _teks(html)
+    assert "Bukan langganan dan tidak dapat dikembalikan. Rp49.000 ini jadi potongan saat Ayah/Bunda mendaftarkan Raka ke kelas pertama dalam 90 hari." in _teks(html)
+
+
+def test_info_peta_menyamarkan_nama_anak_yang_berisi_markup():
+    # Arrange: nama sintetis dengan karakter markup; kalimat potongan harus tampil sebagai teks, bukan tag.
+    nama = "Sin <b>Uji</b>"
+
+    # Act
+    html = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, nama))
+
+    # Assert
+    assert "mendaftarkan Sin &lt;b&gt;Uji&lt;/b&gt; ke kelas pertama dalam 90 hari." in html
+    assert "Sin <b>Uji</b>" not in html
 
 
 def test_periksa_kabar_lewat_aplikasi_dan_batas_1x24_jam():

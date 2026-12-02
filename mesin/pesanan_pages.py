@@ -50,6 +50,11 @@ COPY_REFUND = (
     "Laporan langsung terbit setelah pembayaran terverifikasi, jadi pembayaran tidak dapat dikembalikan. Rp49.000 Anda menjadi potongan biaya bulan pertama kelas Jagomat, bila Anda daftar dalam 90 hari. Kalau laporan belum terbit, "
     "hubungi tim lewat WhatsApp. Kami bantu sampai laporan Anda terbit. Tidak ada uang kembali otomatis."
 )
+# Versi ringkas untuk murid (/murid/pesanan): fakta sama dengan COPY_REFUND, tanpa klaim baru.
+COPY_REFUND_RINGKAS = (
+    f"Tidak dapat dikembalikan. {rupiah(RUPIAH_PAKET)} ini jadi potongan biaya bulan pertama "
+    "kelas Jagomat bila daftar dalam 90 hari."
+)
 COPY_KUOTA_HABIS = (
     "Pendaftaran Peta Kemampuan sedang dihentikan sementara; "
     "akun dan hasil yang sudah ada tetap bisa dibuka."
@@ -164,8 +169,10 @@ def _tautan(tujuan) -> str:
     return f'<p class="akun-aksi-sandi"><a href="{_a(href)}">{_e(label)}</a></p>'
 
 
-def _catatan_refund() -> str:
-    return f'<p class="funnel-catatan-st">{_e(COPY_REFUND)}</p>'
+def _catatan_refund(ident=None) -> str:
+    """Catatan refund: versi ringkas di permukaan murid; guru tetap kalimat lengkap (COPY_REFUND)."""
+    teks = COPY_REFUND_RINGKAS if _murid(ident) else COPY_REFUND
+    return f'<p class="funnel-catatan-st">{_e(teks)}</p>'
 
 
 def halaman_tertutup(ident) -> bytes:
@@ -173,7 +180,7 @@ def halaman_tertutup(ident) -> bytes:
     isi = (
         _kepala_ident(ident)
         + _kartu(f"<h2>Belum dibuka</h2><p>{_e(COPY_TUTUP)}</p><p>{_e(COPY_TUTUP_SUDAH_BAYAR)}</p>")
-        + _catatan_refund()
+        + _catatan_refund(ident)
     )
     return _bungkus_ident(ident, isi)
 
@@ -255,7 +262,7 @@ def halaman_status(ident, tampilan: dict, token) -> bytes:
         isi += kartu_voucher(tampilan["purna"])
     if tampilan["aksi"] is not None:
         isi += _kartu(_form(_rute(ident), tampilan["aksi"], token))
-    isi += _catatan_refund()
+    isi += _catatan_refund(ident)
     return _bungkus_ident(ident, isi, GAYA_CERIA if ramai else "")
 
 
@@ -286,7 +293,7 @@ def halaman_belum_memesan(ident, token: str) -> bytes:
     isi = (
         _kepala_ident(ident)
         + pesanan_murid_pages.kartu_pesan(rute.pesan, token, COPY_HARGA, _nominal_murid(ident))
-        + _catatan_refund()
+        + _catatan_refund(ident)
     )
     return _bungkus_ident(ident, isi)
 

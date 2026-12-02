@@ -141,6 +141,14 @@ def test_titik_masuk_tanpa_pesanan_menampilkan_kartu_pesan_dengan_rute_murid(dua
     tanpa_efek()
 
 
+def test_kartu_pesan_murid_memakai_catatan_refund_ringkas(dua):
+    isi = semua_halaman(dua, dua.a)
+    tampak = teks_tampak(isi)
+    assert pesanan_pages.COPY_REFUND_RINGKAS in tampak
+    assert pesanan_pages.COPY_REFUND not in tampak and "Tidak ada uang kembali otomatis" not in tampak
+    assert tampak.lower().count("tidak dapat dikembalikan") == 1
+
+
 def test_pesan_membuat_order_untuk_akun_dan_anak_sesi_nominal_konstanta(dua):
     kode, _isi, tajuk = pesan_murid(dua, dua.a)
     assert (kode, tajuk.get("Location")) == (303, M)
