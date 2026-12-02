@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import datetime
 import html
-from typing import Optional, Sequence
+from dataclasses import dataclass
+from typing import Callable, Optional, Sequence
 
 import brand
 import child_beranda_ikon as ikon_beranda
@@ -63,6 +64,20 @@ def alamat_ringkasan(sesi_id: int) -> str:
     return "%s/sesi/%d/ringkasan" % (DASAR, int(sesi_id))
 
 
+@dataclass(frozen=True)
+class Rute:
+    """Alamat satu jenis sesi untuk layar soal/ringkasan yang sama (Latihan Harian atau Ulangi soal salah, P5 5b)."""
+
+    sesi: Callable = alamat_sesi
+    jawab: Callable = alamat_jawab
+    ringkasan: Callable = alamat_ringkasan
+    tutup: str = ALAMAT_AWAL
+    judul: str = ""  # "" = judul tingkat sesi
+
+
+RUTE_HARIAN = Rute()
+
+
 def dokumen(judul: str, isi: str, kanan: str = "") -> bytes:
     """Dokumen lengkap bergaya murid; slot kanan topbar = tautan kembali."""
     topbar = MS.topbar_murid(kanan or MS.aksi_topbar("/murid", "Beranda", MS.PANAH_KEMBALI))
@@ -85,6 +100,12 @@ def _judul_tingkat(kode: str) -> str:
 
 # --- beranda tingkat ---------------------------------------------------------------------------
 
+COPY_JUDUL_BERANDA = "Mau latihan apa hari ini?"
+COPY_SUB_BERANDA = "10 soal sekali latihan. Bisa ganti kapan saja."
+COPY_BAGIAN_BARU = "Latihan baru"
+COPY_MULAI_SOAL = "Mulai 10 soal"
+
+
 def _kartu_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str]) -> str:
     """Satu kartu = satu form kecil (POST + `tingkat`). Saran = stiker "Saran"; ringkas hanya untuk pembaca layar."""
     osn = tingkat.kelas is None
@@ -100,6 +121,7 @@ def _kartu_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional
         elif tingkat.kode == terakhir:
             tanda = '<span class="hr-terakhir">Terakhir</span>'
         isi = f'<b>{_e(tingkat.judul)}</b><span class="hr-sr">{ringkas}</span>{tanda}'
+    isi += f'<small class="hr-mulai-soal">{_e(COPY_MULAI_SOAL)}</small>'
     return (f'<li><form method="post" action="{ALAMAT_MULAI}">'
             f'<input type="hidden" name="tingkat" value="{_e(tingkat.kode)}">'
             f'<button type="submit" class="{kelas}">{isi}</button></form></li>')
@@ -114,7 +136,7 @@ def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str]) -> str:
         return (f'<section aria-label="{_e(judul)}"><h2>{_e(judul)}</h2>'
                 f'<ul class="hr-daftar{tambahan}">{isi}</ul></section>')
 
-    return (blok("Pilih kelas", kelas) + f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'
+    return (blok(COPY_BAGIAN_BARU, kelas) + f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'
             + blok("Tantangan OSN", osn, " osn"))
 
 
@@ -175,8 +197,9 @@ def _kartu_terkunci(kode: str) -> str:
 
 def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran: Optional[str],
                     terakhir: Optional[str], ada_ortu: bool = True, token_ganti: str = "",
-                    kunci: Optional[str] = None) -> bytes:
-    """Beranda tingkat: lanjutkan sesi berjalan, atau jatah habis, atau pilih kelas (dengan saran).
+                    kunci: Optional[str] = None, kartu_ulangi: str = "") -> bytes:
+    """Beranda tingkat ("satu pintu", mockup 2 Des): lanjutkan sesi berjalan, atau jatah habis, atau "Latihan baru"
+    (pilih kelas dengan saran), lalu kartu "Ulangi soal salah" bila ada (`kartu_ulangi` = markup dari `ulangi_pages`).
 
     `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan tampil di keadaan jatah habis;
     tampilan saja, bukan gerbang akses. `token_ganti` membuka tombol "Ganti latihan" untuk sesi berjalan tanpa
@@ -190,9 +213,8 @@ def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran:
         badan = _kartu_terkunci(kunci)
     else:
         badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir)
-    isi = (f'<header><p class="hr-redup">LATIHAN HARIAN</p><h1>{COPY_JUDUL}</h1>'
-           '<p class="hr-redup">10 soal pilihan ganda. Setelah menjawab, kamu langsung tahu benar atau salahnya.</p></header>'
-           + badan)
+    isi = (f'<header><p class="hr-redup">LATIHAN HARIAN</p><h1>{COPY_JUDUL_BERANDA}</h1>'
+           f'<p class="hr-redup">{_e(COPY_SUB_BERANDA)}</p></header>' + badan + kartu_ulangi)
     return dokumen(COPY_JUDUL, isi)
 
 
@@ -242,35 +264,38 @@ def _banner_umpan(umpan: hs.UmpanBalik, beruntun: int = 1) -> str:
     return C.banner_umpan_balik(False, "Belum tepat, tidak apa-apa.", "Yuk lihat caranya.", pose="memeriksa", level=2)
 
 
-def _cara_dan_lanjut(umpan: hs.UmpanBalik, nomor: int, jumlah: int, sesi_id: int) -> str:
+def _cara_dan_lanjut(umpan: hs.UmpanBalik, nomor: int, jumlah: int, sesi_id: int, rute: Rute = RUTE_HARIAN) -> str:
     cara = ('<section class="hr-cara" aria-labelledby="judul-cara"><h2 id="judul-cara" class="hr-cara-judul">Cara mengerjakannya</h2>'
             f'<div>{pecahan.render(umpan.pembahasan).replace(chr(10), "<br>")}</div></section>')
     if nomor < jumlah:
-        lanjut = f'<a class="hr-tombol" href="{alamat_sesi(sesi_id, nomor + 1)}">Soal berikutnya</a>'
+        lanjut = f'<a class="hr-tombol" href="{rute.sesi(sesi_id, nomor + 1)}">Soal berikutnya</a>'
     else:
-        lanjut = f'<a class="hr-tombol" href="{alamat_ringkasan(sesi_id)}">Lihat hasilku</a>'
+        lanjut = f'<a class="hr-tombol" href="{rute.ringkasan(sesi_id)}">Lihat hasilku</a>'
     return cara + f'<div class="hr-aksi">{lanjut}</div>'
 
 
 def halaman_soal(sesi_id: int, tingkat_kode: str, soal: hs.SoalAnak, umpan: Optional[hs.UmpanBalik],
-                 terjawab: int, beruntun: int = 1) -> bytes:
-    """Satu soal. Tanpa `umpan`: form pilih-lalu-periksa tanpa kunci/pembahasan. Dengan `umpan`: terkunci + pembahasan."""
+                 terjawab: int, beruntun: int = 1, *, rute: Rute = RUTE_HARIAN) -> bytes:
+    """Satu soal. Tanpa `umpan`: form pilih-lalu-periksa tanpa kunci/pembahasan. Dengan `umpan`: terkunci + pembahasan.
+
+    `rute` memilih alamat jawab/lanjut/tutup (sesi Ulangi soal salah memakai layar yang sama, P5 5b)."""
     penyajian = visual_renderer.render_pertanyaan(soal.penyajian, gaya="stitch", namespace="h%d" % soal.nomor)
     if umpan is None:
-        bawah = (f'<form method="post" action="{alamat_jawab(sesi_id)}">'
+        bawah = (f'<form method="post" action="{rute.jawab(sesi_id)}">'
                  f'<input type="hidden" name="no" value="{soal.nomor}">'
                  f'{_opsi_belum_dijawab(soal.opsi)}'
                  '<div class="hr-aksi"><button type="submit" class="hr-tombol">Periksa jawabanku</button></div></form>')
     else:
         bawah = (_banner_umpan(umpan, beruntun) + _opsi_terkunci(soal.opsi, umpan)
-                 + _cara_dan_lanjut(umpan, soal.nomor, soal.jumlah, sesi_id))
-    info = " · ".join(x for x in (_judul_tingkat(tingkat_kode), "Soal %d dari %d" % (soal.nomor, soal.jumlah)) if x)
+                 + _cara_dan_lanjut(umpan, soal.nomor, soal.jumlah, sesi_id, rute))
+    info = " · ".join(x for x in (rute.judul or _judul_tingkat(tingkat_kode),
+                                  "Soal %d dari %d" % (soal.nomor, soal.jumlah)) if x)
     sudah = min(max(terjawab, 0), soal.jumlah)
     isi = (f'<header><p class="hr-redup hr-info">{_e(info)}</p></header>'
            f'{C.progres_soal(sudah, soal.nomor, soal.jumlah)}'
            f'<section class="hr-kartu"><h1 class="hr-sr">Soal {soal.nomor}</h1><div class="hr-soal">{penyajian}</div></section>'
            f'{bawah}')
-    return dokumen("Soal %d" % soal.nomor, isi, MS.aksi_topbar(ALAMAT_AWAL, "Tutup"))
+    return dokumen("Soal %d" % soal.nomor, isi, MS.aksi_topbar(rute.tutup, "Tutup"))
 
 
 # --- ringkasan -----------------------------------------------------------------------------------
@@ -292,12 +317,15 @@ def _kalimat_ulangi(salah: int) -> str:
     return f'<p class="hr-ulangi-info">{salah} soal yang belum tepat masuk ke <b>Ulangi soal salah</b>.</p>'
 
 
-def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = False, ulangi_aktif: bool = False) -> bytes:
+def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = False, ulangi_aktif: bool = False, *,
+                      judul: str = "", kalimat_ulangi: str = "") -> bytes:
     """Hasil satu sesi: jumlah benar dari jumlah soal. Tanpa peringkat, tanpa perbandingan dengan anak lain.
 
     `tampil_ajakan_ortu` (dihitung pemanggil: halaman orang tua tersedia dan anak belum tanpa batas) hanya
     menampilkan kartu ajakan; tampilan saja, bukan gerbang akses. `ulangi_aktif` (sakelar `ulangi_soal_aktif`, dihitung
     pemanggil) menambah satu kalimat jumlah soal yang belum tepat; tanpa baris XP/streak (keputusan 30 Nov 2026).
+    Sesi Ulangi memakai layar ini juga: `judul` menggantikan judul tingkat dan `kalimat_ulangi` (sisa antrean) menggantikan
+    kalimat jumlah soal belum tepat.
     """
     rendah = ringkas.benar * 10 < ringkas.jumlah_soal * 4
     # Skor rendah: pose sedih yang hangat, tanpa konfeti dan tanpa "kerja bagus" berlebihan.
@@ -307,9 +335,9 @@ def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = Fals
         sapa
         + C.skor_besar(ringkas.benar, ringkas.jumlah_soal)
         + f'<p>{_e(_semangat(ringkas.benar, ringkas.jumlah_soal))}</p>'
-        + (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar) if ulangi_aktif else "")
+        + (kalimat_ulangi or (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar) if ulangi_aktif else ""))
         + C.stiker("Sesi selesai"), konfeti=not rendah)
-    isi = (f'<h1 class="hr-sr">Latihan selesai</h1><p class="hr-redup">{_e(_judul_tingkat(ringkas.tingkat))}</p>{hero}'
+    isi = (f'<h1 class="hr-sr">Latihan selesai</h1><p class="hr-redup">{_e(judul or _judul_tingkat(ringkas.tingkat))}</p>{hero}'
            f'<div class="hr-aksi"><a class="hr-tombol" href="{ALAMAT_AWAL}">Latihan lagi</a>'
            '<a class="hr-tombol sekunder" href="/murid">Kembali ke beranda</a></div>'
            + (kartu_ajakan_langganan() if tampil_ajakan_ortu else ""))

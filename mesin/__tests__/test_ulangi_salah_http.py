@@ -69,17 +69,18 @@ def test_sakelar_mati_post_identik_dan_tanpa_tabel(server):
 
 def test_anak_gratis_melihat_jumlah_dan_ajakan_tetapi_tidak_bisa_mulai(hidup):
     _salah_semua(hidup)
-    teks = _hapus_html(_get(hidup, U).isi)
-    assert "10 soal menunggu" in teks and "berlangganan" in teks
+    teks = _hapus_html(_get(hidup, DASAR).isi)       # kartu ada di layar awal Latihan Harian (P5 5b)
+    assert "10 soal menunggu" in teks and "berlangganan" in teks and "Untuk Jagoan Plus" in teks
+    assert 'action="%s/mulai"' % U not in _get(hidup, DASAR).isi
     hasil = _post(hidup, U + "/mulai", {"mulai": "1"})
-    assert hasil.kode == 303 and hasil.lokasi == U
+    assert hasil.kode == 303 and hasil.lokasi == DASAR
     assert not _ada_tabel_u(hidup)
-    assert "Untuk Jagoan Plus" in _hapus_html(_get(hidup, "/murid").isi)
+    assert "Ulangi soal salah" not in _hapus_html(_get(hidup, "/murid").isi)   # kartu dipindah dari beranda
 
 
 def test_hanya_salah_milik_anak_sendiri(plus):
     _salah_semua(plus)
-    assert "Belum ada soal yang perlu diulang" in _hapus_html(_get(plus, U, MURID_DUA).isi)
+    assert "Ulangi soal salah" not in _hapus_html(_get(plus, DASAR, MURID_DUA).isi)
     sesi_u = _mulai_ulangi(plus)
     sumber = {s for s, _n in (_sumber(plus, sesi_u, n) for n in range(1, 11))}
     pemilik = {r[0] for r in _db(plus, "SELECT siswa_id FROM harian_sesi WHERE id IN (%s)" % ",".join(map(str, sumber)))}
@@ -100,7 +101,7 @@ def test_kunci_tidak_terbaca_sebelum_dijawab_dan_benar_mengurangi_antrean(plus):
     assert "Cara mengerjakannya" in sesudah and "Benar!" in sesudah
     salah = next(h for h in "ABCD" if h != _kunci_huruf(plus, *_sumber(plus, sesi_u, 2)))
     _jawab_u(plus, sesi_u, 2, salah)
-    assert "9 soal menunggu" in _hapus_html(_get(plus, U).isi)               # yang salah lagi tetap menunggu
+    assert "9 soal menunggu" in _hapus_html(_get(plus, DASAR).isi)           # yang salah lagi tetap menunggu
     jawab_kedua = _jawab_u(plus, sesi_u, 1, salah)
     assert jawab_kedua.kode == 303 and _db(plus, "SELECT benar FROM harian_ulangi_jawaban WHERE nomor=1") == [(1,)]
 
@@ -130,7 +131,7 @@ def test_putaran_selesai_ringkasan_dan_sisa(plus):
         _jawab_u(plus, sesi_u, n, _kunci_huruf(plus, *_sumber(plus, sesi_u, n)))
     teks = _hapus_html(_get(plus, "%s/sesi/%d/ringkasan" % (U, sesi_u)).isi)
     assert "Semua soal salah sudah kamu taklukkan" in teks
-    assert "Belum ada soal yang perlu diulang" in _hapus_html(_get(plus, U).isi)
+    assert "Ulangi soal salah" not in _hapus_html(_get(plus, DASAR).isi)      # antrean kosong = tanpa kartu
     assert ulangi_salah.MAKS_SOAL == 10
 
 
@@ -143,3 +144,40 @@ def test_penghapusan_akun_membuang_data_ulangi_anak_itu_saja(plus):
         ulangi_salah.hapus_siswa(kon, [plus.anak_satu])
     assert _db(plus, "SELECT siswa_id FROM harian_ulangi_sesi") == [(plus.anak_dua,)]
     assert len(_db(plus, "SELECT * FROM harian_ulangi_soal")) == 10
+
+
+def test_get_halaman_awal_ulangi_lama_dialihkan_ke_layar_awal_harian(plus):
+    hasil = _get(plus, U)
+    assert hasil.kode == 303 and hasil.lokasi == DASAR
+
+
+def test_layar_awal_memuat_kartu_ulangi_dan_tombol_mulai_untuk_pelanggan(plus):
+    _salah_semua(plus)
+    mentah = _get(plus, DASAR).isi
+    teks = _hapus_html(mentah)
+    assert "Mau latihan apa hari ini?" in teks and "Latihan baru" in teks and "Mulai 10 soal" in teks
+    assert "10 soal menunggu" in teks and 'action="%s/mulai"' % U in mentah
+    assert "Ulangi soal salah" not in _hapus_html(_get(plus, "/murid").isi)   # dipindah dari beranda
+
+
+def test_sesi_ulangi_memakai_layar_sesi_harian_dan_sesi_berjalan_tetap_bisa_dilanjutkan(plus):
+    _salah_semua(plus)
+    sesi_u = _mulai_ulangi(plus)
+    soal = _get(plus, "%s/sesi/%d?no=1" % (U, sesi_u)).isi
+    assert 'class="hr-info"' in soal or "Ulangi soal salah · Soal 1 dari 10" in _hapus_html(soal)
+    assert 'action="%s/sesi/%d/jawab"' % (U, sesi_u) in soal
+    awal = _get(plus, DASAR).isi
+    assert "Lanjutkan" in awal and "%s/sesi/%d?no=1" % (U, sesi_u) in awal
+
+
+def test_antrean_hanya_salah_dalam_30_hari_terakhir(plus):
+    _salah_semua(plus)
+    with plus.buka() as kon:
+        sekarang = int(__import__("time").time())
+        kon.execute("UPDATE harian_jawaban SET dijawab_epoch = ? WHERE nomor <= 4",
+                    (sekarang - (ulangi_salah.JENDELA_HARI + 1) * ulangi_salah.DETIK_PER_HARI,))
+        assert ulangi_salah.jumlah_menunggu(kon, plus.anak_satu) == 10                 # tanpa batas waktu
+        assert ulangi_salah.jumlah_menunggu(kon, plus.anak_satu, sekarang) == 6        # jendela 30 hari
+    assert "6 soal menunggu" in _hapus_html(_get(plus, DASAR).isi)
+    sesi_u = _mulai_ulangi(plus)
+    assert _db(plus, "SELECT jumlah_soal FROM harian_ulangi_sesi WHERE id=?", (sesi_u,)) == [(6,)]

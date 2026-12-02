@@ -206,7 +206,8 @@ def _get_awal(penangan, kon, siswa_id: int) -> None:
     penangan._kirim_privat(P.halaman_beranda(berjalan, habis, ht.saran_tingkat(kon, siswa_id),
                                              hs.tingkat_terakhir(kon, siswa_id), ada_ortu=_ada_halaman_ortu(),
                                              kunci=harian_kunci_store.kunci_untuk(kon, siswa_id),
-                                             token_ganti=token_ganti))
+                                             token_ganti=token_ganti,
+                                             kartu_ulangi=ulangi_http.kartu_layar_awal(kon, siswa_id)))
 
 
 def _nomor_dari_query(jalur_penuh: str) -> Optional[int]:
@@ -249,7 +250,7 @@ def kartu_beranda_untuk(kon, siswa_id: int) -> str:
                            hs.kuota(kon, siswa_id, sekarang).habis,
                            hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(sekarang), sekarang)) \
         + P.kartu_beruntun(harian_beruntun.hari(kon, siswa_id, sekarang)) \
-        + ulangi_http.kartu_beranda(kon, siswa_id) + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id)) \
+        + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id)) \
         + xp_bonus.kartu_beranda(kon, siswa_id, sekarang)
 
 

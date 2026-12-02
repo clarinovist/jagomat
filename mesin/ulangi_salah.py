@@ -23,6 +23,8 @@ import harian_latihan_store as hs
 import visual_contract
 
 MAKS_SOAL = 10
+JENDELA_HARI = 30  # KP-8: antrean hanya soal salah 30 hari terakhir (mockup 2 Des tidak mengatur; rekomendasi audit)
+DETIK_PER_HARI = 86400
 TABEL = ("harian_ulangi_sesi", "harian_ulangi_soal", "harian_ulangi_jawaban")
 DDL = (
     "CREATE TABLE IF NOT EXISTS harian_ulangi_sesi (\n"
@@ -54,7 +56,7 @@ DDL = (
 # Salah milik anak yang belum pernah benar di ulangi (anak yang sama), terbaru dulu.
 _SQL_MENUNGGU = (
     "SELECT j.sesi_id, j.nomor FROM harian_jawaban j JOIN harian_sesi s ON s.id = j.sesi_id "
-    "WHERE s.siswa_id = :s AND j.benar = 0 {saring} ORDER BY j.dijawab_epoch DESC, j.sesi_id DESC, j.nomor DESC")
+    "WHERE s.siswa_id = :s AND j.benar = 0 {jendela} {saring} ORDER BY j.dijawab_epoch DESC, j.sesi_id DESC, j.nomor DESC")
 _SARING_BENAR = (
     "AND NOT EXISTS (SELECT 1 FROM harian_ulangi_soal u JOIN harian_ulangi_sesi us ON us.id = u.sesi_id "
     "JOIN harian_ulangi_jawaban a ON a.sesi_id = u.sesi_id AND a.nomor = u.nomor "
@@ -91,16 +93,23 @@ def _pasang(kon) -> None:
         kon.execute(ddl)
 
 
-def menunggu(kon, siswa_id: int) -> Tuple[Tuple[int, int], ...]:
-    """(sesi harian, nomor) salah anak ini yang masih menunggu, terbaru dulu. Hanya membaca."""
+def menunggu(kon, siswa_id: int, sekarang: Optional[int] = None) -> Tuple[Tuple[int, int], ...]:
+    """(sesi harian, nomor) salah anak ini yang masih menunggu, terbaru dulu. Hanya membaca.
+
+    `sekarang` (epoch detik) diisi = hanya salah dalam `JENDELA_HARI` hari terakhir; None = tanpa batas waktu.
+    """
     if not _ada_harian(kon):
         return ()
     saring = _SARING_BENAR if ada(kon) else ""
-    return tuple((int(a), int(b)) for a, b in kon.execute(_SQL_MENUNGGU.format(saring=saring), {"s": siswa_id}))
+    jendela = "" if sekarang is None else "AND j.dijawab_epoch >= :batas"
+    param = {"s": siswa_id}
+    if sekarang is not None:
+        param["batas"] = int(sekarang) - JENDELA_HARI * DETIK_PER_HARI
+    return tuple((int(a), int(b)) for a, b in kon.execute(_SQL_MENUNGGU.format(saring=saring, jendela=jendela), param))
 
 
-def jumlah_menunggu(kon, siswa_id: int) -> int:
-    return len(menunggu(kon, siswa_id))
+def jumlah_menunggu(kon, siswa_id: int, sekarang: Optional[int] = None) -> int:
+    return len(menunggu(kon, siswa_id, sekarang))
 
 
 _SELECT_SESI = ("SELECT s.id, s.status, s.jumlah_soal, (SELECT COUNT(*) FROM harian_ulangi_jawaban j "
@@ -136,7 +145,7 @@ def mulai(kon, siswa_id: int, sekarang: int) -> Optional[Tuple[SesiUlangi, bool]
     berjalan = sesi_berjalan(kon, siswa_id)
     if berjalan is not None:
         return berjalan, False
-    antre = menunggu(kon, siswa_id)[:MAKS_SOAL]
+    antre = menunggu(kon, siswa_id, sekarang)[:MAKS_SOAL]
     if not antre:
         return None
     _pasang(kon)

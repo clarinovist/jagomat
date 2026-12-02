@@ -3,11 +3,11 @@
 Dipanggil dari `harian_http` (sesudah sakelar `LATIHAN_HARIAN`); mengembalikan False bila sakelar Pengaturan les
 `ulangi_soal_aktif` mati, sehingga jalurnya 404 identik dengan jalur murid tak dikenal.
 
-- GET  `/ulangi`                     jumlah soal menunggu; lanjut/mulai (pelanggan) atau ajakan berlangganan (gratis)
-- POST `/ulangi/mulai`               form `mulai`; buat/lanjutkan sesi -> 303 ke soal (non-pelanggan: 303 ke awal, tanpa tulis)
-- GET  `/ulangi/sesi/<id>?no=<n>`    soal ke-n (tanpa kunci bila belum dijawab)
+- GET  `/ulangi`                     303 ke layar awal Latihan Harian (halaman awal sendiri dihapus, P5 5b)
+- POST `/ulangi/mulai`               form `mulai` dari kartu di layar awal; buat/lanjutkan sesi -> 303 ke soal (non-pelanggan: 303 ke awal, tanpa tulis)
+- GET  `/ulangi/sesi/<id>?no=<n>`    soal ke-n, layar sesi Latihan Harian (tanpa kunci bila belum dijawab)
 - POST `/ulangi/sesi/<id>/jawab`     form `no`, `pilihan`; jawab sekali -> 303 ke soal yang sama
-- GET  `/ulangi/sesi/<id>/ringkasan` hasil putaran
+- GET  `/ulangi/sesi/<id>/ringkasan` hasil putaran, layar ringkasan Latihan Harian
 
 Palang: `siswa_id` HANYA dari sesi server; id sesi dari URL selalu dipasangkan dengan `siswa_id` itu. Sesi anak lain,
 id tak ada/bukan angka, nomor di luar giliran = 404 byte-identik tanpa efek. Hanya pelanggan Latihan Harian
@@ -22,6 +22,7 @@ from typing import Optional
 import akses_harian
 import database
 import harian_latihan_store as hs
+import harian_pages as P
 import harian_waktu
 import ulangi_pages as U
 import ulangi_salah as us
@@ -70,46 +71,48 @@ def jalankan_get(penangan, kon, siswa_id: int, rute: tuple, jalur_penuh: str, H)
     nama, id_mentah = rute
     plus = langganan(kon, siswa_id)
     if nama == _GET_AWAL:
-        return penangan._kirim_privat(U.halaman_awal(us.jumlah_menunggu(kon, siswa_id), us.sesi_berjalan(kon, siswa_id),
-                                                     plus))
+        return H._alihkan(penangan, U.P.ALAMAT_AWAL)
     if not plus:
-        return H._alihkan(penangan, U.DASAR)
+        return H._alihkan(penangan, P.ALAMAT_AWAL)
     sesi = us.ambil_sesi(kon, siswa_id, H._angka(H._POLA_ID, id_mentah))
     if nama == _GET_RINGKASAN:
         hasil = us.ringkasan(kon, siswa_id, sesi.id)
         if hasil is None:
             return H._alihkan(penangan, U.alamat_sesi(sesi.id, sesi.nomor_berikut))
-        return penangan._kirim_privat(U.halaman_ringkasan(hasil[0], hasil[1], us.jumlah_menunggu(kon, siswa_id)))
+        sisa = us.jumlah_menunggu(kon, siswa_id, _sekarang())
+        return penangan._kirim_privat(P.halaman_ringkasan(hs.RingkasanSesi("", hasil[1], hasil[0]), judul=U.COPY_JUDUL,
+                                                          kalimat_ulangi=U.kalimat_sisa(sisa)))
     nomor = H._nomor_dari_query(jalur_penuh)
     if nomor is None:
         if not sesi.berjalan:
             return H._alihkan(penangan, U.alamat_ringkasan(sesi.id))
         nomor = sesi.nomor_berikut
     soal, umpan = us.muat_soal(kon, siswa_id, sesi.id, nomor)
-    penangan._kirim_privat(U.halaman_soal(sesi.id, soal, umpan, sesi.terjawab))
+    penangan._kirim_privat(P.halaman_soal(sesi.id, "", soal, umpan, sesi.terjawab, rute=U.RUTE))
 
 
 def post_mulai(penangan, kon, siswa_id: int, H) -> str:
     """Tujuan 303. Non-pelanggan atau antrean kosong = kembali ke awal tanpa menulis."""
     if not langganan(kon, siswa_id):
-        return U.DASAR
+        return P.ALAMAT_AWAL
     hasil = us.mulai(kon, siswa_id, _sekarang())
     if hasil is None:
-        return U.DASAR
+        return P.ALAMAT_AWAL
     sesi, _baru = hasil
     return U.alamat_sesi(sesi.id, sesi.nomor_berikut)
 
 
 def post_jawab(penangan, kon, siswa_id: int, sesi_id: int, isian, H) -> str:
     if not langganan(kon, siswa_id):
-        return U.DASAR
+        return P.ALAMAT_AWAL
     nomor = H._angka(H._POLA_NOMOR, isian["no"])
     us.jawab(kon, siswa_id, sesi_id, nomor, isian["pilihan"], _sekarang())
     return U.alamat_sesi(sesi_id, nomor)
 
 
-def kartu_beranda(kon, siswa_id: int) -> str:
-    """Kartu beranda bila sakelar hidup dan ada soal menunggu; hanya membaca."""
+def kartu_layar_awal(kon, siswa_id: int) -> str:
+    """Kartu "Ulangi soal salah" untuk layar awal Latihan Harian; "" bila sakelar mati atau tidak ada isi. Hanya membaca."""
     if not aktif():
         return ""
-    return U.kartu_beranda(us.jumlah_menunggu(kon, siswa_id), langganan(kon, siswa_id))
+    return U.kartu_layar_awal(us.jumlah_menunggu(kon, siswa_id, _sekarang()), us.sesi_berjalan(kon, siswa_id),
+                              langganan(kon, siswa_id))
