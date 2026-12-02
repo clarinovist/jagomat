@@ -290,3 +290,26 @@ def test_profil_private_punya_tab_latihan_diagnosis(server, dunia):
     assert 'href="/anak/%d"' % dunia.beta in isi  # ruang kerja anak sementara (tahap 3c menggantinya)
     assert isi.count('href="/guru/murid/%s?tab=' % dunia.ord_beta) == JUMLAH_TAB_PRIVAT
     assert 'href="/guru/murid/%s?tab=diagnosis" aria-current="page"' % dunia.ord_beta in isi
+
+
+# --- beranda v2: kartu "Latihan mandiri" (tahap 3e) ------------------------------------------------------------
+
+
+def test_beranda_v2_latihan_mandiri_menuju_daftar_anak(server, dunia):
+    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200 and "Latihan mandiri" in isi
+    assert 'href="/guru/murid#anak-akun"' in isi
+    assert "tampilan=latihan" not in isi  # alat lama tidak ditaut dari v2
+    daftar = server.minta("/guru/murid", auth=AKUN_A)[1]
+    assert 'id="anak-akun"' in daftar  # jangkar tujuan ada
+
+
+def test_beranda_v2_tanpa_anak_tanpa_kartu_latihan(server, dunia):
+    kode, isi, _ = server.minta("/guru", auth=AKUN_C)
+    assert kode == 200 and "Latihan mandiri" not in isi and "#anak-akun" not in isi
+
+
+def test_beranda_v1_kartu_latihan_tetap_ke_alat_lama(server, dunia, monkeypatch):
+    monkeypatch.setattr(guru_panel_http, "v2_aktif", lambda: False)
+    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200 and 'href="/guru?tampilan=latihan"' in isi and "#anak-akun" not in isi

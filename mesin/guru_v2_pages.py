@@ -187,14 +187,25 @@ def _minggu(m: Optional[Mapping]) -> str:
     return S.kartu('<h3>Minggu ini</h3><div class="%subin">%s</div>' % (P, butir))
 
 
+def _latihan_mandiri(jumlah_anak: int) -> str:
+    """Kartu "Latihan mandiri" v2 (P3 3e): ke daftar "Anak di akunmu" (tab Latihan & Diagnosis), bukan /guru?tampilan=latihan."""
+    if not jumlah_anak:
+        return ""
+    import guru_anak_pages
+    return S.kartu('<h3>Latihan mandiri</h3><p class="%ssub">%d anak di akunmu punya ruang latihan sendiri. '
+                   'Sesi dan diagnosisnya ada di tab Latihan &amp; Diagnosis tiap anak.</p><div class="%saksi">%s</div>'
+                   % (P, int(jumlah_anak), P, _tombol("Buka daftar anak", guru_anak_pages.TAUTAN_ANAK_AKUN)))
+
+
 def beranda(data: Mapping, ident) -> bytes:
     ringkas = _ringkas(data.get("ringkas_v2"))
     isi = (
         S.judul("Halo, Kak %s!" % data["nama"], "%s · %s" % (tanggal_panjang(data["kini"]), jam(data["kini"])))
         + ringkas
-        + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s%s%s</div></div>'
+        + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s%s%s%s</div></div>'
         % (P, P, _bagian_jadwal_beranda(data["sesi"]), _ganti(data.get("tawaran_pengganti") or ()),
            P, _murid_baru(data.get("murid_baru") or ()), _perlu(data.get("perlu") or ()),
+           _latihan_mandiri(data.get("jumlah_anak") or 0),
            _notifikasi(data.get("notifikasi") or ()), _minggu(data.get("minggu")))
     )
     belum = sum(1 for n in (data.get("notifikasi") or ()) if not n.get("dibaca"))

@@ -88,7 +88,8 @@ cepat, Tes diagnostik baku; POST `/guru/anak/<id>/sesi` dengan token + cek asal,
 sesi (Tinjau/Cetak/Bagikan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
 ini (konfirmasi aktif saja, hanya sisi guru). Saat Panel Guru v2 hidup, layar Tinjau sesi `/sesi/<id>` untuk guru tampil
 di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut tautan kembali ke tab tersebut (tujuan
-dihitung server; admin dan v2 mati tetap tampilan lama). Satu guard
+dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu "Latihan mandiri" (bila ada anak di
+akun guru) yang menaut ke "Anak di akunmu", bukan ke daftar latihan lama. Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 
 ## Cakupan aktif
