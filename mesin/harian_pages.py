@@ -161,18 +161,33 @@ def _kartu_habis(ada_ortu: bool) -> str:
     return banner + (kartu_ajakan_langganan() if ada_ortu else "")
 
 
+def _kartu_terkunci(kode: str) -> str:
+    """Fase 7-1: tingkat dipasang guru, jadi anak tidak memilih kelas (tanpa kunci/malrule/diagnosis)."""
+    judul = _judul_tingkat(kode)
+    return (
+        '<section class="hr-kartu" aria-labelledby="judul-terkunci"><h2 id="judul-terkunci">'
+        'Tingkat Latihan Harian kamu diatur guru</h2>'
+        f'<p>{_e(judul)}</p>'
+        f'<form method="post" action="{ALAMAT_MULAI}"><input type="hidden" name="tingkat" value="{_e(kode)}">'
+        '<button type="submit" class="hr-tombol">Mulai latihan</button></form></section>'
+    )
+
+
 def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran: Optional[str],
-                    terakhir: Optional[str], ada_ortu: bool = True, token_ganti: str = "") -> bytes:
+                    terakhir: Optional[str], ada_ortu: bool = True, token_ganti: str = "",
+                    kunci: Optional[str] = None) -> bytes:
     """Beranda tingkat: lanjutkan sesi berjalan, atau jatah habis, atau pilih kelas (dengan saran).
 
     `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan tampil di keadaan jatah habis;
     tampilan saja, bukan gerbang akses. `token_ganti` membuka tombol "Ganti latihan" untuk sesi berjalan tanpa
-    jawaban; kosong = tanpa tombol (render murni/tanpa sesi).
+    jawaban; kosong = tanpa tombol. `kunci` (F7-1) menyembunyikan daftar pilihan kelas.
     """
     if sesi_berjalan is not None:
         badan = _kartu_berjalan(sesi_berjalan, token_ganti)
     elif habis:
         badan = _kartu_habis(ada_ortu)
+    elif kunci:
+        badan = _kartu_terkunci(kunci)
     else:
         badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir)
     isi = (f'<header><p class="hr-redup">LATIHAN HARIAN</p><h1>{COPY_JUDUL}</h1>'

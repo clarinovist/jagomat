@@ -38,6 +38,7 @@ import harian_ganti
 import harian_latihan_store as hs
 import harian_pages as P
 import harian_rakit
+import harian_kunci_store
 import harian_tingkat as ht
 import harian_waktu
 import pesanan_http
@@ -204,6 +205,7 @@ def _get_awal(penangan, kon, siswa_id: int) -> None:
                    if principal is not None and berjalan is not None and berjalan.terjawab == 0 else "")
     penangan._kirim_privat(P.halaman_beranda(berjalan, habis, ht.saran_tingkat(kon, siswa_id),
                                              hs.tingkat_terakhir(kon, siswa_id), ada_ortu=_ada_halaman_ortu(),
+                                             kunci=harian_kunci_store.kunci_untuk(kon, siswa_id),
                                              token_ganti=token_ganti))
 
 
@@ -370,7 +372,9 @@ def _post_mulai(penangan, pengguna: str, isian: Dict[str, str]) -> None:
             siswa_id = students.siswa_dari_akun(kon, pengguna)
             if siswa_id is None:
                 raise _TidakAda(pengguna)
-            sesi, _baru = hs.mulai(kon, siswa_id, isian["tingkat"], _sekarang())
+            # Fase 7-1: kunci guru mengalahkan nilai form. Tingkat asing tidak pernah dipakai.
+            kode = harian_kunci_store.kunci_untuk(kon, siswa_id) or isian["tingkat"]
+            sesi, _baru = hs.mulai(kon, siswa_id, kode, _sekarang())
             tujuan = P.alamat_sesi(sesi.id, sesi.nomor_berikut)
     except hs.TingkatTidakSah:
         return penangan._tolak_isian()

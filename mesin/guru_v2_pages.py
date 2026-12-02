@@ -556,10 +556,32 @@ def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_s
                          '<p class="%sbantu">Disarankan dari Peta Kemampuan.</p>'
                          % (P, urut or '<li>Belum ada data</li>', P)))
     harian = p.get("harian")
-    harian_teks = "Latihan Harian mengikuti materi les." if harian else "Belum ada data Latihan Harian."
+    kunci = p.get("kunci_tingkat")
+    import harian_tingkat as ht
+    opsi = "".join(
+        '<option value="%s"%s>%s</option>'
+        % (_e(t.kode), " selected" if t.kode == kunci else "", _e(t.judul))
+        for t in ht.DAFTAR_TINGKAT
+    )
+    status = ("Anak hanya mendapat soal %s." % _e(ht.ambil_tingkat(kunci).judul)) if kunci in ht.KODE_SAH \
+        else "Anak masih bisa memilih kelas sendiri."
+    form_kunci = (
+        '<form method="post" action="/guru/murid/kunci-tingkat" class="%sform-sesi">'
+        '<input type="hidden" name="token" value="%s"><input type="hidden" name="order" value="%s">'
+        '<label class="%slbl" for="kunci-tingkat">Tingkat terkunci</label>'
+        '<select class="pilih" id="kunci-tingkat" name="tingkat">%s</select>'
+        '<div class="%sbaris-aksi">'
+        '<button class="%st %st-teal %st-kecil" type="submit" name="aksi" value="pasang">Simpan kunci</button>'
+        '<button class="%st %st-garis %st-kecil" type="submit" name="aksi" value="lepas"%s>Lepas kunci</button>'
+        '</div></form>'
+        % (P, _e(p.get("token_kunci") or ""), _e(p["order_id"]), P, opsi, P,
+           P, P, P, P, P, P, "" if kunci else " disabled")
+    )
     kanan.append(S.kartu('<h3>Latihan Harian %s</h3><div class="%ssaklar"><div><b>Kunci di Tingkat N</b>'
-                         '<small>%s</small></div><span class="%ssub">Belum tersedia</span></div>'
-                         % (S.chip("Termasuk les", "teal"), P, _e(harian_teks), P)))
+                         '<small>%s</small></div>%s</div>%s'
+                         % (S.chip("Termasuk les", "teal"), P, _e(status),
+                            S.chip("Aktif" if kunci else "Tidak aktif", "hijau" if kunci else "netral"),
+                            form_kunci)))
     if p.get("serah_terima"):
         st = p["serah_terima"]
         tombol = (

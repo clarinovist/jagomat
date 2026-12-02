@@ -267,6 +267,8 @@ def _hapus_harian(kon, siswa_ids) -> None:
     kon.execute("DELETE FROM harian_jawaban WHERE sesi_id IN " + sesi, siswa_ids)
     kon.execute("DELETE FROM harian_soal WHERE sesi_id IN " + sesi, siswa_ids)
     kon.execute("DELETE FROM harian_sesi WHERE siswa_id IN (%s)" % q, siswa_ids)
+    import harian_kunci_store
+    harian_kunci_store.hapus_untuk_siswa(kon, siswa_ids)
 
 
 def _hapus_peta_laporan(kon, siswa_ids) -> None:

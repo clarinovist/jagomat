@@ -155,10 +155,16 @@ def tangani_get(penangan, jalur: str) -> bool:
                     gerbang = guru_panel_http._gerbang()
                     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
                     cat, periksa = guru_panel_http._lencana(principal, gerbang)
+                    import guru_harian_kunci_http as hk
+                    import harian_kunci_store
+                    with closing(baca._belajar_ro()) as kon_b:
+                        kunci_aktif = harian_kunci_store.kunci_untuk(kon_b, int(murid["siswa_id"]))
                     data_v2.update({
                         "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
                         "nama_guru": guru_panel_http._nama_guru(principal),
                         "wa": guru_panel_http._wa_guru(principal),
+                        "token_kunci": hk.buat_token(principal, penangan, murid["order_id"]),
+                        "kunci_tingkat": kunci_aktif,
                     })
                     isi = guru_v2_pages.murid_profil(
                         data_v2, tab, ident, laporan_aktif=_panel_aktif(),

@@ -65,10 +65,12 @@ KASUS = (
          "            return _belum_terhubung(penangan, pengguna)\n"
          "        _q = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query).get('siswa')\n"
          "        siswa_id = int(_q[0]) if _q else siswa_id\n        nama, id_mentah = rute"),
-        ("            sesi, _baru = hs.mulai(kon, siswa_id, isian[\"tingkat\"], _sekarang())",
+        ("            kode = harian_kunci_store.kunci_untuk(kon, siswa_id) or isian[\"tingkat\"]\n"
+         "            sesi, _baru = hs.mulai(kon, siswa_id, kode, _sekarang())",
          "            _q = urllib.parse.parse_qs(urllib.parse.urlparse(penangan.path).query).get('siswa')\n"
          "            siswa_id = int(_q[0]) if _q else siswa_id\n"
-         "            sesi, _baru = hs.mulai(kon, siswa_id, isian[\"tingkat\"], _sekarang())"),
+         "            kode = harian_kunci_store.kunci_untuk(kon, siswa_id) or isian[\"tingkat\"]\n"
+         "            sesi, _baru = hs.mulai(kon, siswa_id, kode, _sekarang())"),
     ], TES_HTTP, "test_id_siswa_dari_query_atau_form_diabaikan_atau_ditolak_anak_lain_tidak_tersentuh"),
     ("gerbang_sakelar_get", "harian_http.py", [
         ("    rute = _kenali(jalur, \"GET\")\n    if rute is None or not akses_harian.aktif():", "    rute = _kenali(jalur, \"GET\")\n    if rute is None:"),
