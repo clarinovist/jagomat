@@ -10,7 +10,9 @@ Waktu disuntik (string ISO) agar tes deterministik.
 
 Retensi: `aktivitas_terakhir` ditulis `sentuh_aktivitas` (maks satu tulis per
 hari per akun) dan baris dihapus `sapu_kontak` bila lebih tua dari
-`RETENSI_HARI` atau akunnya tidak lagi ada. Sapuan belum dijadwalkan otomatis.
+`RETENSI_HARI` atau akunnya tidak lagi ada. Sapuan dijadwalkan oleh
+`kontak_sapuan` lewat pemeliharaan admin; jalur hapus akun/anak menghapus kontak
+sinkron (`hapus_bila_ada`), sapuan hanya jaring pengaman.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ RETENSI_HARI = 365  # 12 bulan sejak aktivitas terakhir akun
 _FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
 _PANJANG_TANGGAL = 10  # "YYYY-MM-DD"
 _SAVEPOINT_SAPU = "sapu_kontak"
+_PERSEN = 100
 _PEMISAH = " -.()"
 _POLA_WA = re.compile(r"628[0-9]{8,12}")
 _KOLOM = ("id_akun", "wa", "dibuat", "diperbarui", "aktivitas_terakhir")
@@ -100,6 +103,32 @@ def hapus(kon, id_akun) -> bool:
     return kon.execute("DELETE FROM kontak_akun WHERE id_akun = ?", (id_akun,)).rowcount > 0
 
 
+def _tabel_kontak_ada(kon) -> bool:
+    return kon.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='kontak_akun'"
+    ).fetchone() is not None
+
+
+def hapus_bila_ada(kon, id_akun) -> bool:
+    """`hapus` untuk jalur hapus akun: id tidak kanonik/None atau tabel belum ada = no-op.
+
+    Akun lama tanpa id_akun kanonik tidak pernah punya kontak (`simpan` menolaknya),
+    dan basis tanpa tabel kontak tidak boleh menggagalkan penghapusan akun.
+    """
+    if id_akun is None or not id_akun_sah(id_akun) or not _tabel_kontak_ada(kon):
+        return False
+    return hapus(kon, id_akun)
+
+
+class SapuanDitahan(Exception):
+    """Sapuan yatim melebihi batas aman; seluruh putaran dibatalkan (rollback)."""
+
+    def __init__(self, yatim: int, total: int):
+        super().__init__("sapuan kontak ditahan")
+        self.yatim = yatim
+        self.total = total
+
+
 def _waktu_baku(sekarang) -> datetime:
     """Waktu ISO menjadi datetime naif UTC (zona dibuang setelah dikonversi)."""
     _periksa_waktu(sekarang)
@@ -141,14 +170,32 @@ def _hapus_kedaluwarsa(kon, sekarang: datetime) -> int:
     ).rowcount
 
 
-def _hapus_yatim(kon, id_akun_hidup) -> int:
-    ada = [r[0] for r in kon.execute("SELECT id_akun FROM kontak_akun")]
-    yatim = [(i,) for i in ada if i not in id_akun_hidup]
+def _batas_yatim_terlampaui(yatim: int, total: int, batas) -> bool:
+    maks_baris, maks_persen, batas_bawah = batas
+    if yatim > maks_baris:
+        return True
+    return yatim > batas_bawah and yatim * _PERSEN > maks_persen * total
+
+
+def _hapus_yatim(kon, id_akun_hidup, sekarang: datetime, tenggang_detik: int, batas) -> int:
+    """Yatim = tidak ada di akun hidup DAN `diperbarui` lebih tua dari tenggang.
+
+    Tenggang melindungi kontak yang ditulis sebelum akunnya terlihat di auth
+    (saga registrasi). `batas` (maks_baris, maks_persen, batas_bawah) atau None.
+    """
+    batas_waktu = (sekarang - timedelta(seconds=tenggang_detik)).strftime(_FORMAT_WAKTU)
+    total = kon.execute("SELECT COUNT(*) FROM kontak_akun").fetchone()[0]
+    yatim = [
+        (r[0],) for r in kon.execute("SELECT id_akun, diperbarui FROM kontak_akun")
+        if r[0] not in id_akun_hidup and r[1] <= batas_waktu
+    ]
+    if batas is not None and _batas_yatim_terlampaui(len(yatim), total, batas):
+        raise SapuanDitahan(len(yatim), total)
     kon.executemany("DELETE FROM kontak_akun WHERE id_akun = ?", yatim)
     return len(yatim)
 
 
-def sapu_kontak(kon, id_akun_hidup, sekarang) -> dict:
+def sapu_kontak(kon, id_akun_hidup, sekarang, *, tenggang_yatim_detik=0, batas_yatim=None) -> dict:
     """Hapus kontak kedaluwarsa (> `RETENSI_HARI`) dan yatim (akun tidak hidup).
 
     `id_akun_hidup` wajib `set`/`frozenset` tidak kosong berisi id_akun sah; selain
@@ -156,6 +203,12 @@ def sapu_kontak(kon, id_akun_hidup, sekarang) -> dict:
     tengah berarti rollback utuh (bila tanpa transaksi pemanggil, RELEASE
     meng-commit hasilnya). Baris yang kedaluwarsa sekaligus yatim dihitung sebagai
     kedaluwarsa. Hasil hanya agregat, tanpa nomor atau id.
+
+    `tenggang_yatim_detik`: baris yang `diperbarui` lebih baru dari tenggang tidak
+    dianggap yatim. `batas_yatim` = (maks_baris, maks_persen, batas_bawah): bila yatim
+    melebihi maks_baris, atau melebihi maks_persen dari total dan batas_bawah, putaran
+    dibatalkan utuh dengan `SapuanDitahan` (cegah penghapusan massal akibat daftar akun
+    terbaca sebagian). Bawaan: tanpa tenggang dan tanpa batas (perilaku lama).
     """
     _periksa_akun_hidup(id_akun_hidup)
     waktu = _waktu_baku(sekarang)
@@ -163,7 +216,7 @@ def sapu_kontak(kon, id_akun_hidup, sekarang) -> dict:
     try:
         hasil = {
             "kedaluwarsa": _hapus_kedaluwarsa(kon, waktu),
-            "yatim": _hapus_yatim(kon, id_akun_hidup),
+            "yatim": _hapus_yatim(kon, id_akun_hidup, waktu, tenggang_yatim_detik, batas_yatim),
         }
     except Exception:
         kon.execute("ROLLBACK TO " + _SAVEPOINT_SAPU)

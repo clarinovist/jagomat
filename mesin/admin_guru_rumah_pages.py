@@ -17,6 +17,7 @@ import admin_guru_akun as G
 import admin_guru_akun_pages as lama
 import admin_guru_baca as B
 import admin_guru_bintang_pages as bintang_ui
+import admin_guru_terakhir
 import admin_labels as L
 import admin_pola
 import admin_usage_heatmap as heat
@@ -45,6 +46,8 @@ COPY_AKUN_LAMA = "akun lama (sebelum 23 Nov) tidak ada di sini."
 COPY_AKUN_LAMA_TAUTAN = "Lihat di Anak & orang tua \u203a Akun lama"
 COPY_TANPA_JADWAL = "Jadwal tetap belum bisa dibaca sekarang."
 COPY_TANPA_PEMAKAIAN = "Pemakaian belum bisa dibaca sekarang."
+COPY_TANPA_TERAKHIR = "Terakhir mengajar belum bisa dibaca sekarang."
+COPY_BELUM_MENGAJAR = "Belum pernah"
 COPY_TANPA_HONOR = "Honor belum bisa dibaca sekarang."
 COPY_HONOR_MATI = "Sakelar honor sedang mati. Rekap dan rekening diatur di Pengaturan les."
 COPY_BELUM_LEMBAGA = "Guru ini belum masuk lembaga, jadi belum bisa menerima murid."
@@ -139,6 +142,14 @@ def _jadwal_cell(baris: B.BarisGuru, tersedia: bool) -> str:
     return e(teks)
 
 
+def _terakhir_cell(baris: B.BarisGuru, gagal: bool) -> str:
+    """Tanggal pertemuan selesai terbaru (WIB); kosong = belum pernah mengajar; gagal baca = strip."""
+    if gagal:
+        return '<span class="admin-redup" title="%s">—</span>' % e(COPY_TANPA_TERAKHIR)
+    teks = admin_guru_terakhir.tanggal_wib(baris.terakhir_mengajar) if baris.terakhir_mengajar else ""
+    return e(teks) if teks else '<span class="admin-redup">%s</span>' % e(COPY_BELUM_MENGAJAR)
+
+
 def alamat_guru(id_akun: str) -> str:
     return "%s&id=%s" % (RUTE, id_akun)
 
@@ -165,7 +176,7 @@ def _sel_bintang(bintang, id_akun: str) -> str:
     return bintang_ui.sel_tabel(bintang, id_akun) if bintang is not None else '<span class="admin-redup">—</span>'
 
 
-def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None) -> str:
+def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhir: bool = False) -> str:
     return (
         '<tr>'
         '<td data-l="Guru"><a href="%s">%s</a>%s<span class="admin-sel-sub">%s</span></td>'
@@ -174,6 +185,7 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None) -> str:
         '<td data-l="Anak" data-angka>%d</td>'
         '<td data-l="Jadwal tetap">%s</td>'
         '<td data-l="Pemakaian">%s</td>'
+        '<td data-l="Terakhir mengajar">%s</td>'
         '<td data-l="Bintang">%s</td>'
         '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="%s" aria-label="Buka guru %s">Buka</a></td>'
         '</tr>'
@@ -181,7 +193,8 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None) -> str:
             e(alamat_guru(baris.id_akun)), e(baris.pengguna), lencana_nonaktif(baris),
             e(G.LABEL_ASAL.get(baris.asal, baris.asal)),
             _lembaga(baris), e(_kelas(baris.kelas)), baris.jumlah_anak,
-            _jadwal_cell(baris, tersedia), _sinyal(baris), _sel_bintang(bintang, baris.id_akun),
+            _jadwal_cell(baris, tersedia), _sinyal(baris), _terakhir_cell(baris, gagal_terakhir),
+            _sel_bintang(bintang, baris.id_akun),
             e(alamat_guru(baris.id_akun)), e(baris.pengguna),
         )
     )
@@ -200,13 +213,15 @@ def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
     """Daftar guru les: tombol satu pintu, chip filter (GET), tabel kartu, dan catatan akun lama."""
     buat = ('<p class="admin-aksi-baca"><a class="admin-tombol" href="%s">+ Buat akun guru</a></p>' % e(RUTE_BUAT)
             if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA))
-    baris = "".join(_baris_tabel(item, data.jadwal_tersedia, data.bintang) for item in data.item)
+    baris = "".join(
+        _baris_tabel(item, data.jadwal_tersedia, data.bintang, data.gagal_terakhir) for item in data.item)
     if baris:
         tabel = _kartu_tabel(
             "Daftar guru",
             ('<th scope="col">Guru</th>', '<th scope="col">Lembaga</th>', '<th scope="col">Kelas</th>',
              '<th scope="col" data-angka>Anak</th>', '<th scope="col">Jadwal tetap</th>',
-             '<th scope="col">Pemakaian</th>', '<th scope="col">Bintang</th>', '<th scope="col">Aksi</th>'),
+             '<th scope="col">Pemakaian</th>', '<th scope="col">Terakhir mengajar</th>',
+             '<th scope="col">Bintang</th>', '<th scope="col">Aksi</th>'),
             baris, _catatan_akun_lama(data.jumlah_lama),
             "Diurutkan menurut nama. %d guru les." % data.total,
         )

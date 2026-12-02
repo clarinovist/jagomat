@@ -83,16 +83,20 @@ def test_per_materi_hanya_untuk_dua_cek_20_soal(monkeypatch):
     assert lpm.per_materi(None, 1, laporan) is None
 
 
+JUDUL_BLOK = '<h3 class="funnel-sub-judul-st">Perubahan per materi</h3>'
+
+
 def test_render_per_materi_dan_laporan_lama_tidak_berubah():
     dasar = {"awal": {"skor": 40, "kategori": "Perlu penguatan", "ringkasan": {"kuat": [], "perlu": ["Pecahan"]}},
              "akhir": {"skor": 70, "kategori": "Cukup", "ringkasan": {"kuat": ["Pecahan"], "perlu": []}},
              "paket": {"hadir": 8, "jumlah": 8, "tugas": 0, "tugas_terkirim": 0, "bintang": 0, "lencana": [],
                        "topik": []}}
     lama = lp.kartu_html(dasar, "Raka")
-    assert "Perubahan per materi" not in lama and "Cek ulang berikutnya" not in lama
+    # Periksa markup judul blok, bukan teks bebas: komentar CSS di <style> juga menyebut frasa ini.
+    assert JUDUL_BLOK not in lama and "Cek ulang berikutnya" not in lama
     baris = lpm.susun(_skor(0, 0, 1, 1, 2), _skor(4, 2, 1, 2, 2), [[1, "statistika"]], 4, False, [])
     baru = lp.kartu_html({**dasar, "per_materi": {"baris": baris, "berikutnya": "setelah 8 sesi lagi, x."}}, "Raka")
-    assert "Perubahan per materi" in baru and "Dilatih di sesi 1" in baru and "0 → 4 dari 4" in baru
+    assert JUDUL_BLOK in baru and "Dilatih di sesi 1" in baru and "0 → 4 dari 4" in baru
     assert "Cek ulang berikutnya:" in baru and lama.replace(" ", "") != baru.replace(" ", "")
     assert lp.kartu_html({**dasar, "per_materi": None}, "Raka") == lama
 

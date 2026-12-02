@@ -28,6 +28,7 @@ from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 import admin_antrean_guru
 import admin_guru_akun as G
 import admin_guru_bintang
+import admin_guru_terakhir
 import admin_jadwal_tetap_pages as tetap_pages
 import admin_queries as Q
 import admin_store
@@ -95,6 +96,7 @@ class BarisGuru:
     nonaktif_oleh: Optional[str] = None
     nonaktif_pada: Optional[int] = None
     wa: Optional[str] = None
+    terakhir_mengajar: Optional[str] = None  # `mulai` UTC pertemuan selesai terbaru; None = belum pernah/tak terbaca
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,7 @@ class HalamanGuru:
     jadwal_tersedia: bool
     gagal_pemakaian: bool = False
     bintang: Optional[admin_guru_bintang.RingkasBintang] = None
+    gagal_terakhir: bool = False
 
 
 @dataclass(frozen=True)
@@ -301,8 +304,17 @@ def _calon(akun_mentah: Iterable[Mapping], mentah, peta_lembaga: Mapping) -> Tup
     return les, lama
 
 
+def _peta_terakhir(path_admin, kini: str) -> Tuple[Dict[str, str], bool]:
+    """({id guru: waktu mulai pertemuan selesai terbaru}, gagal baca). Gagal = kolom tampil "tidak terbaca"."""
+    try:
+        return admin_guru_terakhir.peta_terakhir_mengajar(path_admin, kini), False
+    except _GALAT_BACA:
+        return {}, True
+
+
 def _baris(akun, peta_lembaga: Mapping, teks_jadwal: Mapping, menunggu, peta_pemakaian,
-           pemilik_anak, siswa, penempatan, wa_map, mandiri, kelas_map, aktivitas) -> BarisGuru:
+           pemilik_anak, siswa, penempatan, wa_map, mandiri, kelas_map, aktivitas,
+           terakhir: Optional[Mapping] = None) -> BarisGuru:
     id_akun = akun["id_akun"]
     pengguna = akun.get("pengguna") or ""
     nama_lembaga, peran = peta_lembaga.get(pengguna, (None, None))
@@ -324,6 +336,7 @@ def _baris(akun, peta_lembaga: Mapping, teks_jadwal: Mapping, menunggu, peta_pem
         nonaktif_oleh=(akun.get(guru_status.KUNCI_MARKA) or {}).get("oleh") if marka else None,
         nonaktif_pada=(akun.get(guru_status.KUNCI_MARKA) or {}).get("pada") if marka else None,
         wa=wa_map.get(id_akun),
+        terakhir_mengajar=(terakhir or {}).get(id_akun),
     )
 
 
@@ -345,7 +358,7 @@ def _cocok(baris: BarisGuru, saring: str) -> bool:
     return True
 
 
-def _siap(kon, akun_mentah: Iterable[Mapping], mentah, *, path_admin):
+def _siap(kon, akun_mentah: Iterable[Mapping], mentah, *, path_admin, kini: str):
     """Bahan bersama daftar/detail: akun les, peta lembaga, siswa, penempatan, pemakaian, jadwal, WA."""
     akun_mentah = list(akun_mentah)
     peta_lembaga = _peta_lembaga(kon)
@@ -363,6 +376,7 @@ def _siap(kon, akun_mentah: Iterable[Mapping], mentah, *, path_admin):
         kelas_map = {}
     mandiri = admin_antrean_guru.id_guru_mandiri(mentah)
     aktivitas = _aktivitas_pemilik(kon)
+    terakhir, gagal_terakhir = _peta_terakhir(path_admin, kini)
     return {
         "akun_mentah": akun_mentah,
         "peta_lembaga": peta_lembaga,
@@ -380,6 +394,8 @@ def _siap(kon, akun_mentah: Iterable[Mapping], mentah, *, path_admin):
         "kelas_map": kelas_map,
         "mandiri": mandiri,
         "aktivitas": aktivitas,
+        "terakhir": terakhir,
+        "gagal_terakhir": gagal_terakhir,
     }
 
 
@@ -395,13 +411,13 @@ def baca_daftar(
     """Daftar guru les beserta jumlah per chip. Filter tak dikenal = ``InputQueryTidakSah`` (404 lama)."""
     if saring not in FILTER and saring not in FILTER_LAMA:
         raise Q.InputQueryTidakSah("filter guru tidak sah")
-    bahan = _siap(kon, akun_mentah, mentah, path_admin=path_admin)
+    bahan = _siap(kon, akun_mentah, mentah, path_admin=path_admin, kini=_kini_baku(sekarang))
     baris = []
     for akun in bahan["les"]:
         baris.append(_baris(
             akun, bahan["peta_lembaga"], bahan["teks_jadwal"], bahan["menunggu"],
             bahan["peta_pemakaian"], bahan["pemilik_anak"], bahan["siswa"], bahan["penempatan"],
-            bahan["wa_map"], bahan["mandiri"], bahan["kelas_map"], bahan["aktivitas"],
+            bahan["wa_map"], bahan["mandiri"], bahan["kelas_map"], bahan["aktivitas"], bahan["terakhir"],
         ))
     baris.sort(key=lambda g: (g.pengguna.casefold(), g.pengguna, g.id_akun))
     jumlah = []
@@ -414,7 +430,7 @@ def baca_daftar(
         kon, [(g.id_akun, g.pengguna, g.nonaktif) for g in baris], _kini_baku(sekarang), path_admin=path_admin)
     return HalamanGuru(
         tuple(tampil), saring, tuple(jumlah), len(tampil), bahan["jumlah_lama"],
-        bahan["jadwal_tersedia"], bahan["gagal_pemakaian"], bintang,
+        bahan["jadwal_tersedia"], bahan["gagal_pemakaian"], bintang, bahan["gagal_terakhir"],
     )
 
 
@@ -469,7 +485,7 @@ def baca_detail(
     sekarang,
 ) -> DetailGuru:
     """Detail satu guru: baris daftar, anak yang dipegang, jadwal tetap, kelas, pemakaian, honor, jurnal."""
-    bahan = _siap(kon, akun_mentah, mentah, path_admin=path_admin)
+    bahan = _siap(kon, akun_mentah, mentah, path_admin=path_admin, kini=_kini_baku(sekarang))
     akun = next((a for a in bahan["akun_mentah"] if a.get("id_akun") == guru.id_akun), None)
     if akun is None:  # akun hilang di antara dua bacaan: pakai proyeksi lama
         baris = BarisGuru(
@@ -482,7 +498,7 @@ def baca_detail(
         baris = _baris(
             akun, bahan["peta_lembaga"], bahan["teks_jadwal"], bahan["menunggu"],
             bahan["peta_pemakaian"], bahan["pemilik_anak"], bahan["siswa"], bahan["penempatan"],
-            bahan["wa_map"], bahan["mandiri"], bahan["kelas_map"], bahan["aktivitas"],
+            bahan["wa_map"], bahan["mandiri"], bahan["kelas_map"], bahan["aktivitas"], bahan["terakhir"],
         )
         ids = _id_dipegang(akun, bahan["siswa"], bahan["penempatan"], bahan["pemilik_anak"])
     anak = tuple(

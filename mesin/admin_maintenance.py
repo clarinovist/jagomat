@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import sqlite3
+import sys
 
 import admin_bulk
 import admin_store
@@ -23,8 +24,14 @@ def jalankan(
     batas_audit=500,
     batas_batch=100,
     actor_riset="sistem_retensi",
+    path_kontak_db=None,
+    path_auth_kontak=None,
 ) -> HasilPemeliharaan:
-    """Purge sekali secara bounded; lifecycle/thread tetap milik caller."""
+    """Purge sekali secara bounded; lifecycle/thread tetap milik caller.
+
+    Sapuan kontak WhatsApp (retensi + yatim) hanya berjalan bila `path_kontak_db` dan
+    `path_auth_kontak` diberikan eksplisit (server); pemanggil lain tidak menyentuh DB aplikasi.
+    """
     audit = admin_store.purge_audit(
         path_admin, sekarang=sekarang, batas_baris=batas_audit
     )
@@ -46,6 +53,13 @@ def jalankan(
                                   auth.BERKAS_SANDI, sekarang=kini)
     except (OSError, ValueError, RuntimeError, sqlite3.Error):
         sensor_store.gangguan()
+    if path_kontak_db is not None and path_auth_kontak is not None:
+        import kontak_sapuan
+        try:
+            kontak_sapuan.sapu_terjadwal(path_kontak_db, path_auth_kontak, sekarang=kini)
+        except (OSError, ValueError, RuntimeError, sqlite3.Error):
+            # Tanpa rincian galat: path/isi tidak ikut ke log.
+            print("Sapuan kontak tertunda; akan dicoba pada putaran berikutnya.", file=sys.stderr)
     riset = 0
     if path_riset is not None:
         import research_store

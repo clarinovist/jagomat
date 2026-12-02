@@ -1191,7 +1191,8 @@ def _post_akun(penangan, principal, data):
             raise ValueError("Field tidak dikenal.")
         perintah = _perintah_akun(akun, tinjauan, token)
         hasil = _pastikan_sukses(admin_service.jalankan(
-            _path_admin(), auth.BERKAS_SANDI, perintah, sandi_baru=sandi
+            _path_admin(), auth.BERKAS_SANDI, perintah, sandi_baru=sandi,
+            path_db=database.BAWAAN,
         ))
         if hasil.credential_sekali is not None:
             target = _target_akun(meta["target_id"])

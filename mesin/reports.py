@@ -444,7 +444,7 @@ def konten_laporan(kon, siswa_id: int, query: str = "", section: str = "ringkasa
 
 def halaman_laporan(
     kon, siswa_id: int, pengguna: str = "", peran: str = "guru", section: str = "ringkasan",
-    query: str = "",
+    query: str = "", privat: bool = False,
 ) -> bytes:
     """Halaman laporan lama; kini membungkus konten yang sama dengan tab."""
     siswa = kon.execute("SELECT * FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
@@ -478,5 +478,5 @@ def halaman_laporan(
         ident=(pengguna, peran) if pengguna else None,
         kelas_bungkus="lebar pendamping-editorial-st profil-editorial-st laporan-editorial-st profil-workspace-st"
         + (" anak-header-st" if peran == "guru" else ""),
-        privat=peran == 'guru' and bool(pengguna),
+        privat=privat or (peran == 'guru' and bool(pengguna)),
     )
