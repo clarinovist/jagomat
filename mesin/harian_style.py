@@ -53,6 +53,10 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-tingkat .hr-saran {{ position: absolute; top: -.6rem; right: -.2rem; padding: 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800;
   color: {T.TEKS_JUDUL}; background: {T.AKSEN_MURID_AMBER}; border-radius: {T.RADIUS_KECIL}; transform: rotate(5deg); }}
 .hr-tingkat .hr-terakhir {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.TEKS_VARIAN}; }}
+.hr-tingkat .hr-persen {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; color: {T.TEKS_JUDUL}; }}
+div.hr-tingkat.hr-plus {{ cursor: default; opacity: .72; }}
+.hr-tingkat .hr-plus-label {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800; color: {T.TEKS_VARIAN}; }}
+.hr-tingkat.osn.hr-plus .hr-plus-label {{ color: {T.TEKS_PUTIH}; }}
 .hr-tingkat.osn {{ flex-direction: row; justify-content: space-between; gap: {T.SP_3}; padding: {T.SP_3} {T.SP_4}; text-align: left;
   color: {T.TEKS_PUTIH}; background: {T.TEKS_JUDUL}; border-color: {T.TEKS_JUDUL}; }}
 .hr-tingkat.osn:hover {{ border-color: {T.AKSEN_MURID_AMBER}; }}

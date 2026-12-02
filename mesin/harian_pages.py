@@ -106,8 +106,28 @@ COPY_BAGIAN_BARU = "Latihan baru"
 COPY_MULAI_SOAL = "Mulai 10 soal"
 
 
-def _kartu_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str]) -> str:
-    """Satu kartu = satu form kecil (POST + `tingkat`). Saran = stiker "Saran"; ringkas hanya untuk pembaca layar."""
+COPY_JAGOAN_PLUS = "Jagoan Plus"
+
+
+def _kartu_terkunci_plus(tingkat: ht.Tingkat) -> str:
+    """Kelas di luar saran untuk anak gratis (P5 5c): keterangan Jagoan Plus tanpa form dan tanpa tombol. Hanya tampilan;
+    penegakan ada di POST (`harian_http._post_mulai`)."""
+    osn = tingkat.kelas is None
+    ringkas = f'<small>{_e(tingkat.ringkas)}</small>' if osn else f'<span class="hr-sr">{_e(tingkat.ringkas)}</span>'
+    label = f'<span class="hr-plus-label">{_e(COPY_JAGOAN_PLUS)}</span>'
+    kelas = "hr-tingkat osn hr-plus" if osn else "hr-tingkat hr-plus"
+    return f'<li><div class="{kelas}" aria-disabled="true"><b>{_e(tingkat.judul)}</b>{ringkas}{label}</div></li>'
+
+
+def _kartu_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str],
+                   batasi: bool = False, skor_cek: Optional[int] = None) -> str:
+    """Satu kartu = satu form kecil (POST + `tingkat`). Saran = stiker "Saran"; ringkas hanya untuk pembaca layar.
+
+    `batasi` (anak gratis dengan saran dikenal): kartu selain saran menjadi keterangan Jagoan Plus tanpa tombol.
+    `skor_cek` (cek kemampuan selesai) tampil di kartu saran sebagai "N% dikuasai".
+    """
+    if batasi and tingkat.kode != saran:
+        return _kartu_terkunci_plus(tingkat)
     osn = tingkat.kelas is None
     kelas = "hr-tingkat osn" if osn else "hr-tingkat" + (" saran" if tingkat.kode == saran else "")
     ringkas = _e(tingkat.ringkas)
@@ -121,18 +141,21 @@ def _kartu_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional
         elif tingkat.kode == terakhir:
             tanda = '<span class="hr-terakhir">Terakhir</span>'
         isi = f'<b>{_e(tingkat.judul)}</b><span class="hr-sr">{ringkas}</span>{tanda}'
+    if skor_cek is not None and tingkat.kode == saran:
+        isi += f'<small class="hr-persen">{int(skor_cek)}% dikuasai</small>'
     isi += f'<small class="hr-mulai-soal">{_e(COPY_MULAI_SOAL)}</small>'
     return (f'<li><form method="post" action="{ALAMAT_MULAI}">'
             f'<input type="hidden" name="tingkat" value="{_e(tingkat.kode)}">'
             f'<button type="submit" class="{kelas}">{isi}</button></form></li>')
 
 
-def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str]) -> str:
+def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str], batasi: bool = False,
+                    skor_cek: Optional[int] = None) -> str:
     kelas = [t for t in ht.DAFTAR_TINGKAT if t.kelas is not None]
     osn = [t for t in ht.DAFTAR_TINGKAT if t.kelas is None]
 
     def blok(judul, daftar, tambahan=""):
-        isi = "".join(_kartu_tingkat(t, saran, terakhir) for t in daftar)
+        isi = "".join(_kartu_tingkat(t, saran, terakhir, batasi, skor_cek) for t in daftar)
         return (f'<section aria-label="{_e(judul)}"><h2>{_e(judul)}</h2>'
                 f'<ul class="hr-daftar{tambahan}">{isi}</ul></section>')
 
@@ -197,13 +220,15 @@ def _kartu_terkunci(kode: str) -> str:
 
 def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran: Optional[str],
                     terakhir: Optional[str], ada_ortu: bool = True, token_ganti: str = "",
-                    kunci: Optional[str] = None, kartu_ulangi: str = "") -> bytes:
+                    kunci: Optional[str] = None, kartu_ulangi: str = "", batasi_saran: bool = False,
+                    skor_cek: Optional[int] = None) -> bytes:
     """Beranda tingkat ("satu pintu", mockup 2 Des): lanjutkan sesi berjalan, atau jatah habis, atau "Latihan baru"
     (pilih kelas dengan saran), lalu kartu "Ulangi soal salah" bila ada (`kartu_ulangi` = markup dari `ulangi_pages`).
 
     `ada_ortu` (halaman orang tua tersedia) hanya menentukan apakah kartu ajakan tampil di keadaan jatah habis;
     tampilan saja, bukan gerbang akses. `token_ganti` membuka tombol "Ganti latihan" untuk sesi berjalan tanpa
-    jawaban; kosong = tanpa tombol. `kunci` (F7-1) menyembunyikan daftar pilihan kelas.
+    jawaban; kosong = tanpa tombol. `kunci` (F7-1) menyembunyikan daftar pilihan kelas. `batasi_saran` (P5 5c, anak gratis):
+    hanya kelas saran yang punya tombol, sisanya berlabel Jagoan Plus; `skor_cek` menambah "N% dikuasai" di kartu saran.
     """
     if sesi_berjalan is not None:
         badan = _kartu_berjalan(sesi_berjalan, token_ganti)
@@ -212,7 +237,8 @@ def halaman_beranda(sesi_berjalan: Optional[hs.SesiRingkas], habis: bool, saran:
     elif kunci:
         badan = _kartu_terkunci(kunci)
     else:
-        badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir)
+        batasi = batasi_saran and ht.saran_dikenal_kode(saran) is not None
+        badan = _sapaan_pilih(saran) + _daftar_tingkat(saran, terakhir, batasi, skor_cek)
     isi = (f'<header><p class="hr-redup">LATIHAN HARIAN</p><h1>{COPY_JUDUL_BERANDA}</h1>'
            f'<p class="hr-redup">{_e(COPY_SUB_BERANDA)}</p></header>' + badan + kartu_ulangi)
     return dokumen(COPY_JUDUL, isi)

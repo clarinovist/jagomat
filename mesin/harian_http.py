@@ -62,6 +62,10 @@ class _TidakAda(Exception):
     """Bentuk rute dikenal tetapi id/nomor tak sah; dijawab 404 yang sama dengan jalur tak dikenal."""
 
 
+class _KelasBukanSaran(Exception):
+    """Anak gratis mencoba memulai kelas selain saran (P5 5c); dialihkan ke layar awal tanpa menulis apa pun."""
+
+
 def _sekarang() -> int:
     return int(time.time())
 
@@ -199,7 +203,8 @@ def _ada_halaman_ortu() -> bool:
 def _get_awal(penangan, kon, siswa_id: int) -> None:
     sekarang = _sekarang()
     berjalan = hs.sesi_berjalan(kon, siswa_id)
-    habis = hs.kuota(kon, siswa_id, sekarang).habis
+    kuota = hs.kuota(kon, siswa_id, sekarang)
+    habis = kuota.habis
     principal = penangan._principal()
     token_ganti = (pesanan_http.buat_token(principal, penangan._ambil_token(), P.AKSI_GANTI)
                    if principal is not None and berjalan is not None and berjalan.terjawab == 0 else "")
@@ -207,7 +212,9 @@ def _get_awal(penangan, kon, siswa_id: int) -> None:
                                              hs.tingkat_terakhir(kon, siswa_id), ada_ortu=_ada_halaman_ortu(),
                                              kunci=harian_kunci_store.kunci_untuk(kon, siswa_id),
                                              token_ganti=token_ganti,
-                                             kartu_ulangi=ulangi_http.kartu_layar_awal(kon, siswa_id)))
+                                             kartu_ulangi=ulangi_http.kartu_layar_awal(kon, siswa_id),
+                                             batasi_saran=not kuota.akses.tanpa_batas,
+                                             skor_cek=ht.skor_cek(kon, siswa_id)))
 
 
 def _nomor_dari_query(jalur_penuh: str) -> Optional[int]:
@@ -364,6 +371,14 @@ def tangani_post(penangan, jalur: str) -> bool:
     return True
 
 
+def _kelas_dilarang(kon, siswa_id: int, kode: str) -> bool:
+    """P5 5c: anak gratis hanya boleh MULAI kelas saran (ditegakkan di POST, bukan hanya di tampilan). Sesi berjalan tetap
+    dilanjutkan (bukan memulai) dan kunci tingkat dari guru tidak dibatasi."""
+    if harian_kunci_store.kunci_untuk(kon, siswa_id) is not None or hs.sesi_berjalan(kon, siswa_id) is not None:
+        return False
+    return not ht.boleh_dimulai(kon, siswa_id, kode, hs.kuota(kon, siswa_id, _sekarang()).akses.tanpa_batas)
+
+
 def _post_mulai(penangan, pengguna: str, isian: Dict[str, str]) -> None:
     import students
 
@@ -375,12 +390,14 @@ def _post_mulai(penangan, pengguna: str, isian: Dict[str, str]) -> None:
             if siswa_id is None:
                 raise _TidakAda(pengguna)
             # Fase 7-1: kunci guru mengalahkan nilai form. Tingkat asing tidak pernah dipakai.
+            if _kelas_dilarang(kon, siswa_id, isian["tingkat"]):
+                raise _KelasBukanSaran(isian["tingkat"])
             kode = harian_kunci_store.kunci_untuk(kon, siswa_id) or isian["tingkat"]
             sesi, _baru = hs.mulai(kon, siswa_id, kode, _sekarang())
             tujuan = P.alamat_sesi(sesi.id, sesi.nomor_berikut)
     except hs.TingkatTidakSah:
         return penangan._tolak_isian()
-    except hs.BatasGratisHabis:
+    except (hs.BatasGratisHabis, _KelasBukanSaran):
         return _alihkan(penangan, P.ALAMAT_AWAL)
     except harian_rakit.TingkatKosong:
         return penangan._kirim_privat(P.halaman_gagal_siapkan(), 503)

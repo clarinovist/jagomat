@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+import sqlite3
 from typing import Optional, Tuple
 
 import harian_pg
@@ -77,6 +78,32 @@ def saran_tingkat(kon, siswa_id: int) -> Optional[str]:
     except learning_profile.ProfilTidakDitemukan:
         return None
     return None if kelas is None else "t%d" % kelas
+
+
+def saran_dikenal_kode(saran: Optional[str]) -> Optional[str]:
+    """Saran hanya berlaku bila tingkat Kelas yang ada; kode asing (mis. kelas di luar daftar) = tanpa saran."""
+    tingkat = _PETA.get(saran)
+    return saran if tingkat is not None and tingkat.kelas is not None else None
+
+
+def boleh_dimulai_dari_saran(saran: Optional[str], kode: str) -> bool:
+    """Anak gratis hanya boleh memulai kelas saran (P5 5c). Tanpa saran yang dikenal = tidak ada pembatasan."""
+    dikenal = saran_dikenal_kode(saran)
+    return dikenal is None or kode == dikenal
+
+
+def boleh_dimulai(kon, siswa_id: int, kode: str, tanpa_batas: bool) -> bool:
+    """Gerbang akses mulai sesi: pelanggan/murid les (`tanpa_batas`) bebas; selain itu hanya kelas saran. Hanya membaca."""
+    return tanpa_batas or boleh_dimulai_dari_saran(saran_tingkat(kon, siswa_id), kode)
+
+
+def skor_cek(kon, siswa_id: int) -> Optional[int]:
+    """Skor (0-100) cek kemampuan terakhir yang SELESAI untuk anak ini, atau None. Hanya membaca; galat/tabel tak ada = None."""
+    try:
+        baris = kon.execute("SELECT skor FROM cek_gratis WHERE siswa_id = ? AND skor IS NOT NULL", (siswa_id,)).fetchone()
+    except sqlite3.Error:
+        return None
+    return None if baris is None else int(baris["skor"])
 
 
 def _sumber_kelas(tingkat: Tingkat) -> Tuple[Sumber, ...]:
