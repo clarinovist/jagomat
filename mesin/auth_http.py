@@ -285,6 +285,9 @@ def tangani_post(penangan, jalur: str) -> bool:
     token = penangan._ambil_token()
     if token:
         sessions.hapus(token)
+        # Jendela sandi admin 15 menit tidak boleh hidup setelah keluar.
+        import admin_reauth_jendela
+        admin_reauth_jendela.tutup(token)
         import tirai_orang_tua
         tirai_orang_tua.tutup_sesi(token)
     penangan.send_response(303)

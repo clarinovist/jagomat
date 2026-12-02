@@ -22,7 +22,9 @@ import admin_bulk_http
 import admin_hari_ini
 import admin_upload
 import admin_pages
+import admin_pola
 import admin_queries
+import admin_reauth_jendela as jendela
 import admin_registration
 import admin_security
 import admin_sinyal_cache
@@ -947,6 +949,31 @@ def _reauth(principal, sandi, sekarang=None):
     return sah
 
 
+def _sandi_ulang(principal, data):
+    """Satu tempat pemeriksaan PBKDF2; palang lama tetap utuh dan bisa diuji terpisah dari jendela."""
+    if not _reauth(principal, data.pop("reauth", "")):
+        raise PermissionError("Autentikasi ulang gagal.")
+
+
+def _jendela_sah(penangan, principal, aksi) -> bool:
+    """Aksi daftar putih boleh lewat sandi bila jendela sesi ini masih sah."""
+    return aksi in jendela.AKSI_DIINGATKAN and jendela.sah(
+        _token_sesi(penangan, principal), principal)
+
+
+def _kolom_sandi(penangan, principal, aksi) -> str:
+    """Markup kolom sandi form aksi rutin: teks jendela bila sah, sandi seperti lama bila tidak."""
+    import admin_verifikasi_pages as halaman_verifikasi
+
+    sisa = jendela.sisa_detik(_token_sesi(penangan, principal), principal)
+    if aksi not in jendela.AKSI_DIINGATKAN or sisa <= 0:
+        return halaman_verifikasi.SANDI
+    akhir = admin_pola.tanggal_wib(
+        datetime.now(timezone(timedelta(hours=7))) + timedelta(seconds=sisa))
+    jam_menit = akhir.rsplit(", ", 1)[-1]  # tanggal_wib: "2 Des 2026, 15.30 WIB"
+    return halaman_verifikasi.kolom_sandi("Sandi berlaku sampai " + jam_menit)
+
+
 def _token_final(penangan, principal, data, aksi):
     akun = _akun_principal(principal)
     if akun is None:
@@ -957,8 +984,17 @@ def _token_final(penangan, principal, data, aksi):
     tinjauan = admin_security.periksa_tinjauan(akun, token_sesi, token)
     if tinjauan["aksi"] != aksi:
         raise PermissionError("Tinjauan tidak cocok.")
-    if not _reauth(principal, data.pop("reauth", "")):
-        raise PermissionError("Autentikasi ulang gagal.")
+    sandi = data.get("reauth", "")
+    if sandi or not _jendela_sah(penangan, principal, aksi):
+        try:
+            _sandi_ulang(principal, data)
+        except PermissionError:
+            if not sandi and aksi in jendela.AKSI_DIINGATKAN:
+                raise jendela.SandiPerluDiketik() from None
+            raise
+        jendela.buka(token_sesi, principal)
+    else:
+        data.pop("reauth", None)  # kolom tidak dirender; field kosong tidak boleh jadi isian asing
     data.pop("aksi", None)
     return akun, tinjauan, token
 
@@ -1101,6 +1137,9 @@ def _post_akun(penangan, principal, data):
                 ),
                 skrip=True,
             )
+    # Cabut sesi/reset sandi menaikkan revisi auth; tutup juga jendela yang masih terbuka.
+    if aksi in (AKSI_CABUT_SESI, AKSI_RESET_SANDI):
+        jendela.tutup_akun(meta["target_id"])
     _redirect(penangan, "/admin?section=" + meta.get("section", "keluarga"))
 
 
