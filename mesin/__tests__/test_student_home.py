@@ -459,4 +459,4 @@ def test_beranda_lomba_aktif_menampilkan_target_hari_ini_dengan_bar(db):
 
         hidup = _html_lomba(kon, siswa, lomba_aktif=True, sekarang=SEKARANG_LOMBA)
 
-    assert "Latihan hari ini: 0 dari 2" in hidup and 'style="width:0%"' in hidup
+    assert "Target hari ini 0 dari 2" in hidup and 'style="width:0%"' in hidup
