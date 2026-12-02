@@ -223,7 +223,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         isi = student_pages.halaman_kerja_baru(
             kon, siswa_id, sesi_id_kerja, tersimpan,
             kabar_foto=kabar_foto, foto_galat=foto_galat,
-            tugas_kirim=tugas_kirim, **ekstra,
+            tugas_kirim=tugas_kirim, sapaan=_sapaan_guru(kredensial, siswa_id) if not tugas_kirim else "", **ekstra,
         )
         if isi is None:
             penangan._kirim(
@@ -234,6 +234,14 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         return
 
     penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+
+
+def _sapaan_guru(kredensial, siswa_id: int) -> str:
+    """"Kak <nama>" dari penempatan aktif anak atau "gurumu" (gagal-diam). Dipakai layar "Soal dari ..." (P5 5d-ii) dan hasil
+    non-tugas. Catatan: guru PENEMPATAN, bisa berbeda dari guru yang membuat sesi."""
+    import les_materi_anak
+    import pesanan_alur
+    return les_materi_anak._sapaan_guru_paket(_id_akun(kredensial[0]), siswa_id, pesanan_alur.waktu_sekarang())
 
 
 def _isi_hasil(kon, kredensial, siswa_id: int, sesi_id: int):
@@ -249,10 +257,7 @@ def _isi_hasil(kon, kredensial, siswa_id: int, sesi_id: int):
         return student_pages.halaman_hasil_murid(kon, siswa_id, sesi_id)
     if not students.hasil_tersedia(kon, siswa_id, sesi_id):
         return None
-    import les_materi_anak
-    import pesanan_alur
-    sapaan = les_materi_anak._sapaan_guru_paket(_id_akun(kredensial[0]), siswa_id, pesanan_alur.waktu_sekarang())
-    return student_pages.halaman_terkirim_non_tugas(sapaan)
+    return student_pages.halaman_terkirim_non_tugas(_sapaan_guru(kredensial, siswa_id))
 
 
 def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:

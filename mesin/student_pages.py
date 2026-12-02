@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 
 import brand
+import kerja_satu_soal
 import playful_components as C
 import visual_renderer
 import design_tokens as T
@@ -349,8 +350,12 @@ def halaman_kerja_baru(
     topik_paket: Topik | None = None, kabar_foto: str = "",
     jalur_aksi: str | None = None, akses_tautan: bool = False, foto_galat: bool = False,
     tugas_kirim: bool = False, ragu: dict | None = None, coretan_ada: frozenset = frozenset(),
+    sapaan: str = "",
 ) -> bytes | None:
     """Versi Stitch dari halaman kerja murid (S4).
+
+    `sapaan` ("Kak <nama>" atau "gurumu"; P5 5d-ii) mengaktifkan layar "Soal dari Kak <nama>" satu soal per layar untuk sesi
+    buatan guru (bukan tugas, bukan tautan): lihat `kerja_satu_soal`. Kosong = tampilan lama.
 
     ``akses_tautan`` dipakai untuk tautan satu-sesi tanpa login. Data yang
     dirender tetap melewati palang siswa+sesi yang sama; yang berubah hanya
@@ -396,7 +401,7 @@ def halaman_kerja_baru(
 <h1 id="judul-kerja">Selesai untuk sekarang.</h1>
 <div class="kerja-tersimpan-st" role="status">
 <span class="ikon">✓</span><span><b>Jawabanmu sudah dikirim.</b><br>
-Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
+{"Sudah sampai ke " + _escape(sapaan) + ". " if sapaan else ""}Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
 <p><a class="kerja-btn-sekunder-st" href="/murid">Kembali ke sesi lain</a></p>
 </main></div></body></html>"""
         return isi.encode()
@@ -726,6 +731,12 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
         from tugas_coret_browser import GAYA_PAPAN_TUGAS, SKRIP_PAPAN_TUGAS
         skrip = skrip + f"<style>{GAYA_PAPAN_TUGAS}</style>" + SKRIP_PAPAN_TUGAS
 
+    satu_soal_judul = satu_soal_posisi = satu_soal_skrip = ""
+    if sapaan and not tugas_kirim and not akses_tautan and len(daftar) >= kerja_satu_soal.MIN_SOAL:
+        satu_soal_judul = kerja_satu_soal.judul(sapaan)
+        satu_soal_posisi = kerja_satu_soal.penanda_posisi()
+        satu_soal_skrip = f"<style>{kerja_satu_soal.GAYA}</style>" + kerja_satu_soal.SKRIP
+
     aksi = _escape(jalur_aksi or f"/murid/kerjakan/{sesi_id}")
     tautan_tutup = "" if akses_tautan else aksi_topbar("/murid", "Tutup", ikon_murid("tutup"))
     script_mulai = ""
@@ -747,7 +758,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
 <main class="kerja-badan-st" aria-labelledby="judul-kerja">
 <header class="kerja-pembuka-st">
 <p class="kerja-alis-st">LEMBAR LATIHAN</p>
-<h1 id="judul-kerja">{'Latihan cepat' if drill else 'Tunjukkan caramu.'}</h1>
+<h1 id="judul-kerja">{satu_soal_judul or ('Latihan cepat' if drill else 'Tunjukkan caramu.')}</h1>
 <p class="kerja-meta-st"><b>Halo, {_escape(info['nama'])}</b> &middot; {_escape(_tanggal_beranda(info['tanggal']))}
  &middot; {len(daftar)} soal {penanda_tahap(info.get('tujuan', 'bebas'))}
  {'&middot; Latihan Cepat' if drill else ''}</p>
@@ -762,7 +773,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
   </div>
 </div>
 <form method="post" action="{aksi}">
-<input type="hidden" name="flow_kosong" value="1">
+{satu_soal_posisi}<input type="hidden" name="flow_kosong" value="1">
 <input type="hidden" name="revisi_pekerjaan" value="{__import__('student_submissions').revisi(kon, sesi_id)}">
 {" ".join(kartu)}
 <div class="kerja-simpan-strip-st hanya-layar">
@@ -771,7 +782,7 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
 </div>
 </form>
 {blok_foto}
-{jaga}{skrip}{script_mulai}
+{jaga}{skrip}{satu_soal_skrip}{script_mulai}
 </main></div></body></html>"""
     return isi.encode()
 
