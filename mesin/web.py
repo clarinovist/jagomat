@@ -179,6 +179,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/kelompok/tunggu/hapus", "admin"),  # Daftar tunggu Mini (F2c): hapus entri antre (tinjauan + CSRF; id dari tinjauan)
     ("/admin/kelas/penempatan", "admin"),  # Jadwal: tempatkan order aktif (kelompok/private)
     ("/admin/kelas/penempatan/lepas", "admin"),  # Jadwal: lepas penempatan + sesi private
+    ("/admin/kelas/penempatan/pindah", "admin"),  # Jadwal: pindah anggota Mini ke kelompok lain (tinjauan + CSRF, versi penempatan)
     ("/admin/kelas/pertemuan", "admin"),  # Jadwal: ubah tanggal/jam satu pertemuan
     ("/admin/kelas/pertemuan/batal", "admin"),  # Jadwal: batalkan/aktifkan satu pertemuan
     ("/admin/kelas/private/slot", "admin"),  # Jadwal Private: buat slot (tinjauan + CSRF, tanpa sandi ulang)

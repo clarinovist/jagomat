@@ -37,10 +37,12 @@ AKSI_LEPAS = "jadwal_lepas"
 AKSI_SESI_UBAH = "jadwal_pertemuan_ubah"
 AKSI_SESI_BATAL = "jadwal_pertemuan_batal"
 AKSI_TUNGGU_HAPUS = "jadwal_tunggu_hapus"
+AKSI_PINDAH = "jadwal_pindah"
 RUTE_KELOMPOK = ui.RUTE_KELOMPOK
 RUTE_TUNGGU_HAPUS = ui.RUTE_TUNGGU_HAPUS
 RUTE_PENEMPATAN = "/admin/kelas/penempatan"
 RUTE_LEPAS = "/admin/kelas/penempatan/lepas"
+RUTE_PINDAH = ui.RUTE_PINDAH
 RUTE_PERTEMUAN = "/admin/kelas/pertemuan"
 RUTE_PERTEMUAN_BATAL = "/admin/kelas/pertemuan/batal"
 COPY_KONFLIK = ("Jadwal tidak dapat disimpan: kelompok mungkin penuh, sudah selesai, sudah ditutup (dua pertemuan "
@@ -55,6 +57,8 @@ COPY_ISIAN = ("Isian jadwal tidak sah: periksa nama, tautan Zoom/Google Meet, gu
               "Tidak ada yang diubah.")
 COPY_ISIAN_MINI = ("Isian penempatan Mini Class tidak sah: pilih kelompok yang tersedia. "
                    "Tidak ada yang diubah.")
+COPY_ISIAN_PINDAH = ("Isian pindah kelompok tidak sah: pilih kelompok tujuan yang berbeda dari kelompok asal. "
+                    "Tidak ada yang diubah.")
 COPY_LAYANAN = "Jadwal belum siap di server. Coba lagi beberapa saat; tidak ada yang diubah."
 MAKS_FIELD = 12
 FIELD_BUAT = frozenset({"nama", "lokasi", "guru_id", "kuota", "tanggal", "jam"})
@@ -146,6 +150,21 @@ def _token_hapus_tunggu(penangan, principal, kid: str, entri) -> dict:
             for x in entri if not x.sudah_ditempatkan}
 
 
+def _token_pindah(penangan, principal, kid: str, anggota, versi: dict) -> dict:
+    """Token pindah per anggota; tinjauan mengikat order, kelompok asal, dan versi (`dibuat`) penempatan yang dilihat."""
+    return {a["order_id"]: bentuk_token(penangan, principal, AKSI_PINDAH, {
+        "order_id": a["order_id"], "kelompok_id": kid, "target_revisi": versi[a["order_id"]]})
+        for a in anggota if a["order_id"] in versi}
+
+
+def _token_tempatkan_tunggu(penangan, principal, entri) -> dict:
+    """Token tempatkan (rute penempatan yang sudah ada) per entri yang masih antre; tinjauan mengikat order."""
+    if not entri:
+        return {}
+    return {x.id: bentuk_token(penangan, principal, AKSI_TEMPATKAN, {"order_id": x.order_id})
+            for x in entri if not x.sudah_ditempatkan}
+
+
 def _get_kelompok(penangan, principal) -> None:
     if principal.metode != "cookie":
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
@@ -162,12 +181,16 @@ def _get_kelompok(penangan, principal) -> None:
         with _buka() as kon:
             detail = js.detail_kelompok(kon, kid)
             entri = _daftar_tunggu(kon, kid)
+            kelompok_lain = jadwal_mini_aksi.daftar_kelompok(kon, alur.waktu_sekarang())
+            versi = jadwal_mini_aksi.versi_penempatan(kon, kid)
         detail = {**detail, "sesi": tetap.tandai(detail["sesi"], detail["kelompok"]["guru_id"])}
         tokens = {
             "ubah": bentuk_token(penangan, principal, AKSI_UBAH, {"kelompok_id": kid}),
             "sesi_ubah": bentuk_token(penangan, principal, AKSI_SESI_UBAH, {"kelompok_id": kid}),
             "sesi_batal": bentuk_token(penangan, principal, AKSI_SESI_BATAL, {"kelompok_id": kid}),
             "hapus_tunggu": _token_hapus_tunggu(penangan, principal, kid, entri),
+            "pindah": _token_pindah(penangan, principal, kid, detail["anggota"], versi),
+            "tempatkan_tunggu": _token_tempatkan_tunggu(penangan, principal, entri),
         }
     except jd.JadwalTidakDitemukan:
         return h._tidak_ada(penangan)
@@ -177,7 +200,8 @@ def _get_kelompok(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
-                                                   tunggu=entri, nama_anak=nama_anak, tab=tab),
+                                                   tunggu=entri, nama_anak=nama_anak, tab=tab,
+                                                   kelompok_lain=kelompok_lain),
            judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK)
 
 
@@ -261,6 +285,22 @@ def _lepas(penangan, principal) -> None:
     h._redirect(penangan, "/admin/kelas/verifikasi?order=%s" % order_id)
 
 
+def _pindah(penangan, principal) -> None:
+    tinjauan, data = _terima(penangan, principal, AKSI_PINDAH)
+    aksi.wajib_field(data, frozenset({"kelompok_id"}))
+    order_id = dasar.periksa_order_id(tinjauan["data"].get("order_id"))
+    asal = tinjauan["data"].get("kelompok_id")
+    versi = tinjauan["data"].get("target_revisi")
+
+    def _simpan():
+        tujuan = jd.periksa_kelompok_id(data["kelompok_id"])
+        with _buka(tulis=True) as kon:
+            jadwal_mini_aksi.pindahkan_mini(kon, principal.id_akun, order_id, dari_kelompok_id=asal,
+                                            kelompok_id=tujuan, sekarang=alur.waktu_sekarang(), versi=versi)
+        h._redirect(penangan, "%s?id=%s&tab=anggota" % (RUTE_KELOMPOK, jd.periksa_kelompok_id(asal)))
+    _jalankan(penangan, _simpan, copy_isian=COPY_ISIAN_PINDAH)
+
+
 def _induk(tinjauan) -> tuple:
     isi = tinjauan["data"]
     if set(isi) == {"kelompok_id"}:
@@ -324,7 +364,7 @@ def _hapus_tunggu(penangan, principal) -> None:
 
 def tangani_post(penangan, jalur) -> bool:
     fungsi = {RUTE_KELOMPOK: _buat, RUTE_KELOMPOK + "/ubah": _ubah,
-              RUTE_PENEMPATAN: _tempatkan, RUTE_LEPAS: _lepas,
+              RUTE_PENEMPATAN: _tempatkan, RUTE_LEPAS: _lepas, RUTE_PINDAH: _pindah,
               RUTE_PERTEMUAN: _ubah_sesi, RUTE_PERTEMUAN_BATAL: _batal_sesi,
               RUTE_TUNGGU_HAPUS: _hapus_tunggu}.get(jalur)
     if fungsi is None:
