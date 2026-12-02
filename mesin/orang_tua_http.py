@@ -45,6 +45,7 @@ from support_pages import halaman_pesan_murid
 _log = logging.getLogger(__name__)
 RUTE_POST = (halaman.RUTE_PIN, halaman.RUTE_ATUR, halaman.RUTE_HAPUS)
 RUTE_PETA = halaman.RUTE_PETA
+RUTE_PETA_PDF = halaman.RUTE_PETA + "/pdf"
 RUANG_LAJU = "pin-orang-tua"
 BATAS_FORM = 1024
 BATAS_KOLOM_FORM = 8
@@ -308,6 +309,55 @@ def tangani_get_peta(penangan, kon, siswa_id: int) -> bool:
     if principal is None:
         return False
     _tampilkan_peta(penangan, kon, _konteks(penangan, principal, siswa_id))
+    return True
+
+
+def _kirim_pdf(penangan, isi: bytes) -> None:
+    """PDF privat: unduhan langsung, tanpa header/footer browser dan tanpa cache."""
+    import peta_pdf
+
+    penangan.send_response(200)
+    penangan.send_header("Content-Type", "application/pdf")
+    penangan.send_header("Content-Length", str(len(isi)))
+    penangan.send_header("Content-Disposition", f'attachment; filename="{peta_pdf.NAMA_BERKAS}"')
+    penangan.send_header("Cache-Control", "no-store")
+    penangan.send_header("X-Content-Type-Options", "nosniff")
+    penangan.send_header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+    penangan.end_headers()
+    penangan.wfile.write(isi)
+
+
+def _pdf_tidak_tersedia(penangan, kode: int, judul: str, pesan: str) -> None:
+    penangan._kirim(halaman_pesan_murid(judul, f"<h1>{judul}</h1><p>{pesan}</p>"), kode)
+
+
+def tangani_get_pdf(penangan, kon, siswa_id: int) -> bool:
+    """GET `/murid/orang-tua/peta/pdf`: unduh PDF dengan gerbang, tirai, dan kepemilikan yang sama.
+
+    Tidak menulis DB; `siswa_id` hanya dari sesi pemanggil. Tirai tertutup = 403 + formulir PIN,
+    bukan PDF. Laporan belum ada = 404 murid.
+    """
+    import peta_pdf
+
+    principal = penangan._principal() if tersedia() else None
+    if principal is None:
+        return False
+    ctx = _konteks(penangan, principal, siswa_id)
+    if pin_store.ada_pin(kon, ctx.siswa_id) and not ctx.terbuka():
+        _kirim(penangan, halaman.halaman_pin(), KODE_PERLU_BUKA)
+        return True
+    data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id)
+    if data.peta is None:
+        _pdf_tidak_tersedia(penangan, KODE_TIDAK_ADA, "Laporan belum tersedia",
+                            "Peta Kemampuan belum terbit untuk anak ini.")
+        return True
+    try:
+        isi = peta_pdf.pdf_laporan(data.peta)
+    except (ValueError, KeyError, TypeError, ZeroDivisionError):
+        _log.warning("PDF Peta gagal dibuat untuk siswa %s", siswa_id)
+        _pdf_tidak_tersedia(penangan, 503, "Laporan belum bisa diunduh", "Coba lagi beberapa saat.")
+        return True
+    _kirim_pdf(penangan, isi)
     return True
 
 

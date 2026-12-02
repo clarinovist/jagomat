@@ -8,6 +8,8 @@ import hashlib
 import logging
 import re
 import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,11 +22,13 @@ import teacher_style
 from pesanan_kit import buat as buat_order, operasi, terapkan as terapkan_bayar
 from test_orang_tua_http import (  # noqa: F401  (dunia = fixture bersama)
     KATA_TERLARANG_ORTU, PIN_A, RUTE, SANDI_A, SANDI_B, NAMA_A, NAMA_B,
-    _buat_order, _buka_tirai, _login, _pasang_pin, _req, _seed_cek, _seed_laporan, _siapkan_pesanan, _tanpa_gaya, dunia,
+    _TanpaIkut, _buat_order, _buka_tirai, _login, _pasang_pin, _req, _seed_cek, _seed_laporan,
+    _siapkan_pesanan, _tanpa_gaya, dunia,
 )
 import admin_store
 
 RUTE_PETA = "/murid/orang-tua/peta"
+RUTE_PDF = RUTE_PETA + "/pdf"
 GURU = "guru-rahasia-sintetis"
 CATATAN_A = "Catatan sintetis untuk anak A: makin lancar berhitung."
 CATATAN_B = "CATATAN KHUSUS ANAK B"
@@ -265,3 +269,70 @@ def test_halaman_peta_tanpa_laporan_tampil_pesan_belum_tersedia_dan_tautan_kemba
     assert 'id="ortu-peta"' not in isi
     assert "Laporan Peta Kemampuan belum tersedia." in isi
     assert f'href="{RUTE}">Kembali ke Halaman Ayah/Bunda</a>' in isi
+
+
+def _req_pdf(server, jalur, *, cookie=None):
+    permintaan = urllib.request.Request(server.alamat + jalur)
+    if cookie:
+        permintaan.add_header("Cookie", "osn_sesi=" + cookie)
+    try:
+        with urllib.request.build_opener(_TanpaIkut).open(permintaan, timeout=10) as jawaban:
+            return jawaban.status, jawaban.read(), dict(jawaban.headers)
+    except urllib.error.HTTPError as galat:
+        return galat.code, galat.read(), dict(galat.headers)
+
+
+def test_pdf_lunas_dan_terbit_mengunduh_a4_dua_halaman_tanpa_header_browser(dunia):
+    _lunas(dunia)
+    _peta(dunia, dunia.a)
+    kode, isi, header = _req_pdf(dunia.server, RUTE_PDF, cookie=_login(dunia.server, "raka-m", SANDI_A))
+    assert kode == 200 and isi.startswith(b"%PDF-")
+    assert header["Content-Type"] == "application/pdf"
+    assert header["Content-Disposition"] == 'attachment; filename="peta-kemampuan.pdf"'
+    assert header["Cache-Control"] == "no-store"
+    assert len(re.findall(rb"/Type\s*/Page\b", isi)) == 2
+    assert CATATAN_A.encode("cp1252") in isi
+    for terlarang in (b"jagomat.id/murid", b"Halaman 1 dari", b"02/12/26"):
+        assert terlarang not in isi
+
+
+def test_pdf_tirai_tertutup_tidak_mengunduh_dan_terbuka_mengunduh(dunia):
+    _lunas(dunia)
+    _peta(dunia, dunia.a)
+    _pasang_pin(dunia, dunia.a, PIN_A)
+    kode, isi, _ = _req_pdf(dunia.server, RUTE_PDF, cookie=_login(dunia.server, "raka-m", SANDI_A))
+    assert kode == 403 and not isi.startswith(b"%PDF-")
+    assert 'id="ortu-pin-masuk"' in isi.decode("utf-8", "replace")
+    kode, isi, _ = _req_pdf(dunia.server, RUTE_PDF, cookie=_buka_tirai(dunia))
+    assert kode == 200 and isi.startswith(b"%PDF-")
+
+
+def test_pdf_draf_tanpa_laporan_tidak_mengunduh(dunia):
+    _lunas(dunia)
+    _peta(dunia, dunia.a, terbit=False)
+    kode, isi, _ = _req_pdf(dunia.server, RUTE_PDF, cookie=_login(dunia.server, "raka-m", SANDI_A))
+    assert kode == 404 and not isi.startswith(b"%PDF-")
+
+
+def test_pdf_anonim_303_ke_masuk(dunia):
+    kode, _, header = _req_pdf(dunia.server, RUTE_PDF)
+    assert kode == 303 and header["Location"].startswith("/masuk")
+
+
+def test_pdf_query_siswa_lain_diabaikan(dunia):
+    _lunas(dunia)
+    _lunas_kedua(dunia)
+    _peta(dunia, dunia.a)
+    _peta(dunia, dunia.b, CATATAN_B, isi=ISI_B)
+    kode, isi, _ = _req_pdf(dunia.server, f"{RUTE_PDF}?siswa_id={dunia.b}",
+                           cookie=_login(dunia.server, "raka-m", SANDI_A))
+    assert kode == 200 and CATATAN_A.encode("cp1252") in isi
+    assert CATATAN_B.encode("cp1252") not in isi
+
+
+def test_pdf_sakelar_mati_identik_rute_tak_dikenal(dunia, monkeypatch):
+    cookie = _login(dunia.server, "raka-m", SANDI_A)
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "0")
+    kode, isi, _ = _req_pdf(dunia.server, RUTE_PDF, cookie=cookie)
+    kode_asing, isi_asing, _ = _req_pdf(dunia.server, "/murid/tidak-ada", cookie=cookie)
+    assert (kode, isi) == (kode_asing, isi_asing)

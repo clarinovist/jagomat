@@ -196,3 +196,21 @@ checkout aktif/QRIS/pembayaran dan pengiriman foto bukan transaksi audit ini.
 Tidak menambah JavaScript atau dependency. Perubahan header/desain akun yang masih
 menunggu keputusan pada design system tidak diadopsi diam-diam; keputusan 25 Okt
 tercatat di [design system](design-system.md#keputusan-desain).
+
+## Penerimaan PDF Peta di Safari/iOS
+
+Gate otomatis yang tersedia: `test_cetak_pdf_dua_halaman.py` (Chrome headless, dua halaman A4),
+`test_peta_cetak_webkit.py` (kontrak CSS ramah WebKit tanpa browser), dan `test_peta_pdf.py`
+(PDF vektor). Runner ini tidak memasang WebKit, jadi poin berikut tetap diverifikasi manual
+sebelum klaim diterima di iPhone:
+
+1. Buka `/murid/orang-tua/peta` di Safari iOS, tekan "Unduh laporan (PDF)": berkas harus
+   terunduh bernama `peta-kemampuan.pdf`, bukan lembar cetak browser.
+2. Buka PDF yang tersimpan: hanya dua halaman A4, tanpa baris URL `jagomat.id/murid/orang-tua/peta`,
+   tanggal cetak, atau tulisan "Halaman x dari 4".
+3. Isi halaman 1 memuat ringkasan dan penguasaan materi; halaman 2 memuat aspek berpikir,
+   jenis kesalahan, cara mengerjakan, saran di rumah, dan batas laporan.
+4. Ulangi dengan PIN tirai terpasang: tautan tidak boleh mengunduh PDF sebelum tirai dibuka.
+5. Ulangi dari akun anak keluarga lain: PDF tidak boleh memuat catatan atau materi anak lain.
+
+Temuan manual dicatat di laporan rilis; tidak dianggap lulus hanya karena tes Chrome hijau.

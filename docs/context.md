@@ -325,7 +325,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   di landing. Landing playful: `funnel_landing_pages.py` + `funnel_landing_style.py` + `funnel_landing_browser.py`.
   Laporan Peta Kemampuan: kontrak data `peta_data.py` (`periksa_konsisten`), contoh `peta_contoh_data.py`, posisi
   murni `peta_posisi.py`, renderer `peta_laporan.py` (+ `peta_ringkasan/materi/pola/misi/donat/ikon/komponen/teks`),
-  lembar `peta_lembar.py`, CSS `peta_style*.py`, skrip `peta_browser.py`. Semua respons funnel memakai
+  lembar `peta_lembar.py`, CSS `peta_style*.py`, skrip `peta_browser.py`, dan `peta_pdf.py` (penulis PDF vektor
+  stdlib untuk unduhan bersih; dipanggil `orang_tua_http.tangani_get_pdf` lewat rute `/murid/orang-tua/peta/pdf`).
+  Semua respons funnel memakai
   `funnel_http._kirim_funnel` dengan CSP berhash dari skrip inline aktual (`web.csp_tautan`).
 - Funnel Fase 2 (cek gratis): `schema_cek.py` (tabel aditif `cek_gratis`, UNIQUE per anak, kunci `id_akun`, FK ke siswa
   ON DELETE CASCADE) + `cek_gratis.py` (`mulai` idempoten dengan persetujuan eksplisit, `selesaikan_jika_siap`,

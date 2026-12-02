@@ -151,7 +151,13 @@ def test_v4_tanpa_wrapper_bagian_baru_sama_byte_dengan_proyeksi_v3():
     tanpa_bagian = re.sub(r'<div class="ortu-peta-v4-berpikir-st[^"]*">.*?</div>', "", _html(isi), flags=re.S)
     # Selisih lain hanya modifier warna meter materi (versi 4 saja, lihat test_peta_v4_cetak_meter.py).
     tanpa_modifier = re.sub(r" ortu-peta-v4-meter-(rendah|sedang|tinggi)-st", "", tanpa_bagian)
-    assert tanpa_modifier == _html(proyeksi)
+    # V4 juga mengganti tombol cetak v3 dengan tautan unduh PDF (lihat test_peta_cetak_webkit.py).
+    tanpa_tombol = re.sub(r'<p class="ortu-peta-v3-cetak-baris-st">.*?</p>'
+                          r'(?:<noscript><style>[^<]*</style></noscript>)?', '<p>[unduh]</p>',
+                          tanpa_modifier, flags=re.S)
+    assert tanpa_tombol == re.sub(r'<p class="ortu-peta-v3-cetak-baris-st">.*?</p>'
+                                  r'(?:<noscript><style>[^<]*</style></noscript>)?', '<p>[unduh]</p>',
+                                  _html(proyeksi), flags=re.S)
 
 
 # --- isi dan urutan ------------------------------------------------------------------------------

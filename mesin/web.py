@@ -110,6 +110,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/murid", "murid"),  # sebelum palang sandi: 303 ke /masuk tanpa sesi murid
     ("/murid/orang-tua", "murid"),  # F3 halaman orang tua (exact); sakelar DAFTAR_AKUN_ANAK mati = identik rute tak dikenal
     ("/murid/orang-tua/peta", "murid"),  # Laporan Peta Kemampuan lengkap (exact); sakelar DAFTAR_AKUN_ANAK mati = identik rute tak dikenal
+    ("/murid/orang-tua/peta/pdf", "murid"),  # Unduhan PDF vektor (exact); tirai PIN dan kepemilikan sama seperti halaman Peta
     # F2c: pesanan Peta Kemampuan dari akun anak (prefix; GET /murid/pesanan, /qr, /pesan). Sakelar
     # DAFTAR_AKUN_ANAK mati = jatuh ke penangan murid biasa (anonim 303 /masuk).
     ("/murid/pesanan", "murid"),

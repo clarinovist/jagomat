@@ -30,7 +30,8 @@ GAYA_PETA_V3 = f"""
 .ortu-peta-v3-judul-st p {{ font-size: .92rem; color: {T.TEKS_VARIAN}; margin-top: 2px; }}
 .ortu-peta-v3-cetak-baris-st {{ display: flex; justify-content: flex-end; }}
 .ortu-peta-v3-cetak-st {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_4}; border: 0; border-radius: {T.RADIUS_PIL};
-  background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE}; cursor: pointer; }}
+  background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE}; cursor: pointer;
+  display: inline-flex; align-items: center; text-decoration: none; }}
 .ortu-peta-v3-kartu-st {{ background: {T.LATAR_KARTU}; border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR};
   padding: {T.SP_5}; }}
 .ortu-peta-v3-kartu-st > h3 {{ font-size: 1.2rem; font-weight: 800; color: {T.TEKS_JUDUL}; margin-bottom: {T.SP_3}; }}

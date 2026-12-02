@@ -1,12 +1,13 @@
-"""Halaman 1 laporan Peta versi 3 (F6): kepala merek dengan tombol unduh, hero maskot, dan kartu skor.
+"""Halaman 1 laporan Peta versi 3 (F6): kepala merek dengan tautan unduh PDF, hero maskot, dan kartu skor.
 
-Maskot dan logo memakai aset same-origin yang sudah ada (`brand`), dengan atribut style dibuang. Tombol unduh memakai
-`SKRIP_CETAK` yang sudah ada; tanpa JS tombolnya disembunyikan lewat `<noscript>`, seperti laporan versi 2.
+Maskot dan logo memakai aset same-origin yang sudah ada (`brand`), dengan atribut style dibuang. Tautan unduh
+menuju rute PDF sisi server (tanpa header/footer Safari); tidak bergantung pada JS atau dialog cetak.
 """
 from __future__ import annotations
 
 import brand
 import design_tokens as T
+import peta_laporan_snapshot as snap
 import peta_v3_aturan as aturan
 import peta_v3_grafik as grafik
 from peta_v3_html import e, gabung, tanggal, tanpa_style
@@ -14,7 +15,10 @@ from peta_v3_html import e, gabung, tanggal, tanpa_style
 COPY_JUDUL = "Peta Kemampuan"
 COPY_INFO = "Hasil cek kemampuan"
 COPY_INFO_KELAS = "Kelas %d SD"
-COPY_UNDUH = "Unduh PDF"
+COPY_UNDUH = "Unduh laporan (PDF)"
+COPY_UNDUH_LAMA = "Unduh PDF"
+# `orang_tua_pages.RUTE_PETA` + `/pdf`; literal supaya modul daun tidak mengimpor orang_tua_pages (siklus).
+RUTE_UNDUH = "/murid/orang-tua/peta/pdf"
 COPY_GELEMBUNG = "Gambaran kemampuan anak"
 COPY_KUAT_HERO = "Anak sudah cukup baik di %s."
 COPY_BELUM_HERO = "%s masih perlu dilatih dulu."
@@ -41,9 +45,13 @@ def _baris_info(isi: dict) -> str:
     return SEPARATOR_INFO.join(potongan)
 
 
-def _tombol_unduh() -> str:
+def _tombol_unduh(isi: dict) -> str:
+    """V4: unduhan PDF sisi server. V1–V3: tombol cetak lama dipertahankan byte-identik."""
+    if isi.get("versi") == snap.VERSI_ISI_V4:
+        return (f'<p class="ortu-peta-v3-cetak-baris-st"><a class="ortu-peta-v3-cetak-st" '
+                f'href="{RUTE_UNDUH}">{e(COPY_UNDUH)}</a></p>')
     return (f'<p class="ortu-peta-v3-cetak-baris-st"><button type="button" class="ortu-peta-v3-cetak-st" '
-            f'data-peta-cetak>{e(COPY_UNDUH)}</button></p>{NOSCRIPT_SEMBUNYI_CETAK}')
+            f'data-peta-cetak>{e(COPY_UNDUH_LAMA)}</button></p>{NOSCRIPT_SEMBUNYI_CETAK}')
 
 
 def kepala(isi: dict) -> str:
@@ -52,7 +60,7 @@ def kepala(isi: dict) -> str:
              f'<span><b>{e(T.NAMA_PRODUK)}</b><small>{e(T.TAGLINE)}</small></span></p>')
     judul = (f'<div class="ortu-peta-v3-judul-st"><h2>{e(COPY_JUDUL)}</h2>'
              f'<p>{e(_baris_info(isi))}</p></div>')
-    return f'<header class="ortu-peta-v3-kepala-st">{merek}{judul}{_tombol_unduh()}</header>'
+    return f'<header class="ortu-peta-v3-kepala-st">{merek}{judul}{_tombol_unduh(isi)}</header>'
 
 
 def _nama_status(daftar: list, status: str) -> list:

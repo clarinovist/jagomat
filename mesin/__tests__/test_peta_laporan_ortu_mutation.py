@@ -17,7 +17,8 @@ from pathlib import Path
 import pytest
 
 AKAR = Path(__file__).resolve().parents[2]
-BERKAS_TES = tuple("mesin/__tests__/test_peta_laporan_ortu_%s.py" % nama for nama in ("pages", "data", "http"))
+BERKAS_TES = tuple("mesin/__tests__/test_peta_laporan_ortu_%s.py" % nama for nama in ("pages", "data", "http")) \
+    + ("mesin/__tests__/test_peta_pdf.py",)
 P = "test_peta_laporan_ortu_pages.py::"
 D = "test_peta_laporan_ortu_data.py::"
 H = "test_peta_laporan_ortu_http.py::"
@@ -71,7 +72,9 @@ KASUS = (
      ((DATA, "return peta_laporan_store.terbit_terakhir(kon, siswa_id)", "return peta_laporan_store.terbit_terakhir(kon, siswa_id + 1)"),),
      (D + "test_laporan_anak_lain_tidak_pernah_terbaca", H + "test_anak_keluarga_lain_tidak_pernah_muncul")),
     ("M8-tirai-peta-dimatikan",
-     ((ORTU_HTTP, "    if pin_store.ada_pin(kon, ctx.siswa_id) and not ctx.terbuka():", "    if False:"),),
+     ((ORTU_HTTP, "    if pin_store.ada_pin(kon, ctx.siswa_id) and not ctx.terbuka():\n"
+                  "        _kirim(penangan, halaman.halaman_pin())",
+       "    if False:\n        _kirim(penangan, halaman.halaman_pin())"),),
      (H + "test_tirai_pin_tertutup_menyembunyikan_blok_dan_terbuka_atau_tanpa_pin_sama",
       H + "test_tirai_tertutup_tidak_membaca_peta")),
     ("M8b-blok-peta-bocor-ke-ortu",
@@ -80,6 +83,11 @@ KASUS = (
     ("M9-blok-tidak-dirender",
      ((ORTU, "+ _kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)", '+ ""'),),
      (H + "test_terbit_dan_lunas_menampilkan_blok_lengkap",)),
+    ("M10-tirai-pdf-dimatikan",
+     ((ORTU_HTTP, "    if pin_store.ada_pin(kon, ctx.siswa_id) and not ctx.terbuka():\n"
+                  "        _kirim(penangan, halaman.halaman_pin(), KODE_PERLU_BUKA)",
+       "    if False:\n        _kirim(penangan, halaman.halaman_pin(), KODE_PERLU_BUKA)"),),
+     (H + "test_pdf_tirai_tertutup_tidak_mengunduh_dan_terbuka_mengunduh",)),
 )
 
 
