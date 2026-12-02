@@ -547,3 +547,22 @@ def test_murid_tanpa_siswa_terhubung_tidak_membuka_halaman(dunia):
     token = _login(dunia.server, "yatim-m", "sandi-yatim-sintetis")
     kode, isi, _ = _req(dunia.server, RUTE, cookie=token)
     assert "Belum terhubung" in isi and "ortu-" not in isi
+
+
+@pytest.mark.parametrize("rute,data", [
+    (RUTE + "/pin/atur", {"pin": "2468", "pin_ulang": "2468"}),
+    (RUTE + "/pin/hapus", {"konfirmasi": "1"}),
+])
+def test_ganti_atau_hapus_pin_dari_akun_menutup_tirai_tautan_anak_itu_saja(dunia, rute, data):
+    """PIN diganti/dihapus lewat akun anak: tirai tautan /ortu/<token> anak itu tertutup, anak lain tetap terbuka."""
+    import tirai_tautan
+    tirai_tautan._reset()
+    _pasang_pin(dunia, dunia.a, PIN_A)
+    nilai_a = tirai_tautan.buka("tautan-a-sintetis", dunia.a)
+    nilai_b = tirai_tautan.buka("tautan-b-sintetis", dunia.b)
+    token = _buka_tirai(dunia)
+    kode, _, _ = _req(dunia.server, rute, data=data, cookie=token)
+    assert kode == 303
+    assert tirai_tautan.terbuka(nilai_a, "tautan-a-sintetis", dunia.a) is False
+    assert tirai_tautan.terbuka(nilai_b, "tautan-b-sintetis", dunia.b) is True
+    tirai_tautan._reset()

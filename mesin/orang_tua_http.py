@@ -475,5 +475,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         ctx.buka()
     else:
         ctx.tutup()
+    import tirai_tautan
+    tirai_tautan.tutup_siswa(ctx.siswa_id)  # PIN diganti/dihapus: tirai tautan /ortu/<token> lama tidak berlaku lagi
     _alihkan(penangan, _tujuan(kabar))
     return True

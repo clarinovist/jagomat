@@ -606,3 +606,14 @@ def test_alias_ortu_tetap_beranda_guru(server, tautan_ortu_menyala):
     assert kode_anonim == 401 and "perlu masuk" in isi_anonim.lower()
     kode_guru, _isi, _tajuk = server.minta("/ortu", auth=("guru", SANDI_GURU))
     assert kode_guru == 200
+
+
+def test_ortu_post_token_ngawur_anonim_404_sama_dengan_get(server, tautan_ortu_menyala):
+    """POST `/ortu/<token>` anonim (PIN tirai) dijawab 404 seragam seperti GET token ngawur; tanpa palang login."""
+    kode_get, isi_get, _tajuk = _minta_mentah(server, "/ortu/" + TOKEN_NGAWUR_A)
+    kode_post, isi_post, _tajuk = _minta_mentah(server, "/ortu/" + TOKEN_NGAWUR_A, data={},
+                                                header={"Origin": server.alamat})
+    assert (kode_get, kode_post) == (404, 404)
+    assert _tanpa_gaya(isi_post) == _tanpa_gaya(isi_get)
+    assert "perlu masuk" not in isi_post.lower()
+    assert NAMA_ANAK not in isi_post

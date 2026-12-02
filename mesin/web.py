@@ -1058,6 +1058,9 @@ class Penangan(BaseHTTPRequestHandler):
         import share_http
         if share_http.tangani_tautan_post(self, jalur):
             return
+        import tautan_ortu_http  # POST `/ortu/<token>`: PIN tirai tautan orang tua; setelah _asal_sama_post
+        if tautan_ortu_http.tangani_post(self, jalur):
+            return
         import parent_report_http
         if parent_report_http.tangani_post(self, jalur):
             return

@@ -31,6 +31,7 @@ import database
 import form_token
 import pin_orang_tua_store as pin_store
 import tirai_orang_tua as tirai
+import tirai_tautan
 
 _log = logging.getLogger(__name__)
 RUTE = "/admin/siswa/pin-hapus"
@@ -128,6 +129,7 @@ def _jalankan(penangan, principal) -> str:
     terhapus = _hapus(siswa_id, principal.id_akun)
     if terhapus:
         tirai.tutup_siswa(siswa_id)
+        tirai_tautan.tutup_siswa(siswa_id)
     kode = PESAN_DIHAPUS if terhapus else PESAN_TIDAK_ADA
     return "/admin?section=siswa&id=%d&tab=orang_tua&pesan=%s" % (siswa_id, kode)
 

@@ -185,10 +185,15 @@ def _dokumen(badan: str, ceria: bool = False, *, kembali_href: str = "/murid", k
     ).encode("utf-8")
 
 
-def halaman_pin(galat: str = "") -> bytes:
-    """Form PIN saja (tirai tertutup): tanpa satu pun data anak."""
+def halaman_pin(galat: str = "", *, aksi: str = RUTE_PIN, token_form: Optional[str] = None) -> bytes:
+    """Form PIN saja (tirai tertutup): tanpa satu pun data anak.
+
+    Bawaan = akun murid (`RUTE_PIN`). Jalur tautan `/ortu/<token>` memberi `aksi` = jalur tautan itu sendiri dan
+    `token_form` (CSRF `tirai_tautan`) karena tidak ada sesi login.
+    """
+    tersembunyi = ('<input type="hidden" name="token" value="%s">' % _e(token_form)) if token_form else ""
     form = (
-        f'<form method="post" action="{RUTE_PIN}">{_field_pin("pin", "PIN Ayah/Bunda", "pin")}'
+        f'<form method="post" action="{_e(aksi)}">{tersembunyi}{_field_pin("pin", "PIN Ayah/Bunda", "pin")}'
         f'{_tombol("Buka halaman")}</form>'
     )
     maskot = brand.maskot("gembok", 96, kelas="ortu-pin-maskot-st")

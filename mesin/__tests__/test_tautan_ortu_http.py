@@ -76,7 +76,7 @@ def _token_aktif():
 
 
 def _tanpa_halaman(monkeypatch):
-    def gagal(siswa_id):
+    def gagal(siswa_id, *_):
         raise AssertionError("halaman tidak boleh dibentuk untuk tautan tak sah")
     monkeypatch.setattr(http, "_halaman_anak", gagal)
 
@@ -92,7 +92,7 @@ def test_token_valid_membuka_halaman_anak_yang_benar_dengan_header_privasi(monke
     # Arrange
     token = _token_aktif()
     dipanggil = []
-    monkeypatch.setattr(http, "_halaman_anak", lambda siswa_id: dipanggil.append(siswa_id) or b"<html>ok</html>")
+    monkeypatch.setattr(http, "_halaman_anak", lambda siswa_id, *_: dipanggil.append(siswa_id) or b"<html>ok</html>")
     penangan = PenanganFalsu("/ortu/" + token)
 
     # Act
@@ -203,7 +203,7 @@ def test_gagal_berulang_dari_satu_ip_memblokir_dengan_429(monkeypatch):
 def test_token_sah_tidak_kena_429_dari_ip_yang_sudah_diblokir(monkeypatch):
     # Arrange
     token = _token_aktif()
-    monkeypatch.setattr(http, "_halaman_anak", lambda siswa_id: b"ok")
+    monkeypatch.setattr(http, "_halaman_anak", lambda siswa_id, *_: b"ok")
     for _ in range(laju.BATAS_GAGAL):
         http.tangani_get(PenanganFalsu("/ortu/" + TOKEN_SALAH), "/ortu/" + TOKEN_SALAH)
     sah = PenanganFalsu("/ortu/" + token)
@@ -219,7 +219,7 @@ def test_token_sah_tidak_kena_429_dari_ip_yang_sudah_diblokir(monkeypatch):
 def test_ip_lain_tidak_ikut_terblokir(monkeypatch):
     # Arrange
     token = _token_aktif()
-    monkeypatch.setattr(http, "_halaman_anak", lambda siswa_id: b"ok")
+    monkeypatch.setattr(http, "_halaman_anak", lambda siswa_id, *_: b"ok")
     for _ in range(laju.BATAS_GAGAL):
         http.tangani_get(PenanganFalsu("/ortu/x"), "/ortu/x")
     penangan = PenanganFalsu("/ortu/" + token, ip="198.51.100.4")
@@ -298,7 +298,7 @@ def test_log_tidak_memuat_token(caplog, monkeypatch):
     handle, mac = tok.pecah_token(token)
     caplog.set_level(logging.DEBUG)
 
-    def galat_berisi_token(siswa_id):
+    def galat_berisi_token(siswa_id, *_):
         raise ValueError(token)
     monkeypatch.setattr(http, "_halaman_anak", galat_berisi_token)
     penangan = PenanganFalsu("/ortu/" + token)
@@ -332,8 +332,8 @@ def test_mac_rusak_tidak_pernah_membuka_basis_data(monkeypatch):
     assert dipanggil == []
 
 
-def test_anak_ber_pin_lewat_tautan_tidak_memuat_data(tmp_path, monkeypatch):
-    # Arrange: anak punya PIN tirai; isi data (kumpulkan) tidak boleh tersentuh sama sekali
+def test_anak_ber_pin_lewat_tautan_hanya_mendapat_form_pin_tanpa_data(tmp_path, monkeypatch):
+    # Arrange: anak punya PIN tirai, tirai tautan tertutup; isi data (kumpulkan) tidak boleh tersentuh sama sekali
     utama = tmp_path / "utama.db"
     database.siapkan(utama)
     monkeypatch.setattr(database, "BAWAAN", utama)
@@ -354,8 +354,9 @@ def test_anak_ber_pin_lewat_tautan_tidak_memuat_data(tmp_path, monkeypatch):
     # Assert
     assert penangan.kode == 200
     isi = penangan.isi().decode("utf-8")
-    assert "dikunci PIN" in isi
-    assert "Raka Sintetis" in isi
+    assert '<form method="post" action="/ortu/%s">' % token in isi
+    assert 'name="token"' in isi and 'name="pin"' in isi
+    assert "Raka Sintetis" not in isi
     assert http.BLOK_PIN not in isi
 
 
