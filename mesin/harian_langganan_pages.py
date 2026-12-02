@@ -94,6 +94,8 @@ COPY_RINCI_ISI_NILAI = "Sesi Latihan Harian tanpa batas setiap hari"
 COPY_RINCI_AKTIF_SAMPAI = "Aktif sekarang sampai"
 COPY_INFO_HEMAT = "Hemat %s dibanding %d × %s."
 COPY_LALU = ("Setelah lunas: langsung aktif", "Latihan Harian tanpa batas terbuka di akun anak begitu bukti disetujui.")
+COPY_LALU_TAUTAN_BULANAN = "Perpanjang 1 bulan · %s"
+COPY_LALU_TAUTAN_TAHUNAN = "Ganti ke tahunan · %s"
 COPY_TAHAP_AKHIR = "Langganan aktif"
 COPY_KEMBALI_ORTU = "Kembali ke halaman Ayah/Bunda"
 COPY_GAGAL_BUAT = "Tagihan belum bisa dibuat. Selesaikan tagihan yang sedang berjalan, atau coba lagi nanti."
@@ -246,6 +248,28 @@ def _rekening_baris(rekening) -> tuple:
     return (("Bank", rekening.nama_bank), ("Nomor", rekening.nomor_label), ("Atas nama", rekening.atas_nama))
 
 
+def _tautan_setelah_lunas(r: ringkas.Ringkasan, paket_dibayar) -> tuple[tuple[str, str], ...]:
+    """Tautan paket lain di blok setelah lunas (maintenance butir 6, opsi 2).
+
+    Hanya untuk perpanjangan: langganan harus masih aktif. Paket yang sedang
+    dibayar tidak ditawarkan lagi; harga selalu diambil dari paket berlaku.
+    """
+    if not r.langganan_aktif:
+        return ()
+    hasil = []
+    for kode, paket in h.paket_berlaku().items():
+        if kode == paket_dibayar.kode:
+            continue
+        if kode == h.PAKET_BULANAN:
+            teks = COPY_LALU_TAUTAN_BULANAN % rupiah(paket.rupiah)
+        elif kode == h.PAKET_TAHUNAN:
+            teks = COPY_LALU_TAUTAN_TAHUNAN % rupiah(paket.rupiah)
+        else:
+            continue
+        hasil.append((teks, RUTE + "#paket-" + paket.kode))
+    return tuple(hasil)
+
+
 def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
                identitas: Optional["Identitas"] = None) -> byr.Pembayaran:
     """Isi halaman Pembayaran untuk tagihan langganan terbuka (`harian_langganan_store.Tampilan`)."""
@@ -264,7 +288,8 @@ def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
         baris=(("Latihan Harian, " + _periode(paket), paket.rupiah),), info=_info_tagihan(r, paket),
         nominal=tampil.nominal, rekening=_rekening_baris(rekening), batas=tampil.kedaluwarsa,
         alasan_tolak=tampil.alasan_tolak or "", form_unggah=unggah, catatan_bayar=catatan,
-        setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR)
+        setelah_lunas=COPY_LALU, setelah_lunas_tautan=_tautan_setelah_lunas(r, paket),
+        tahap_akhir=COPY_TAHAP_AKHIR)
 
 
 # --- rakitan halaman --------------------------------------------------------------------------

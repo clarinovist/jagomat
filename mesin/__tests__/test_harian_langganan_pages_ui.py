@@ -161,6 +161,25 @@ def test_perpanjang_dengan_tagihan_terbuka_menjadi_halaman_pembayaran():
     assert halaman.COPY_PENGANTAR_PERPANJANG in html and ">Pembayaran</h1>" in html
 
 
+def test_setelah_lunas_perpanjang_bulanan_menawarkan_tahunan():
+    html = _halaman(_aktif(), _tampil())
+    assert "Ganti ke tahunan · Rp299.000" in _teks(html)
+    assert 'href="/murid/langganan#paket-tahunan"' in html
+    assert "Perpanjang 1 bulan" not in _teks(html)  # paket yang sedang dibayar tidak ditawarkan lagi
+
+
+def test_setelah_lunas_perpanjang_tahunan_menawarkan_bulanan():
+    html = _halaman(_aktif(), _tampil(paket="tahunan"))
+    assert "Perpanjang 1 bulan · Rp39.000" in _teks(html)
+    assert 'href="/murid/langganan#paket-bulanan"' in html
+    assert "Ganti ke tahunan" not in _teks(html)
+
+
+def test_pembayaran_langganan_baru_tanpa_tautan_perpanjang():
+    html = _halaman(_gratis(), _tampil())
+    assert "Perpanjang 1 bulan" not in _teks(html) and "Ganti ke tahunan" not in _teks(html)
+
+
 def test_menunggu_saat_aktif_tanpa_maskot_dan_menyebut_tanggal():
     html = _halaman(_aktif(), _tampil(dasar.STATUS_MENUNGGU, jumlah_bukti=1))
     assert _maskot(html) == 0 and "ceria-hero" not in html and ">Bukti diperiksa<" in html

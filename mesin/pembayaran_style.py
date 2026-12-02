@@ -73,6 +73,8 @@ GAYA_PEMBAYARAN = f"""
   background: {T.ANAK_LATAR_KARTU_HALUS}; border: 1.5px dashed {T.AKSEN_TEAL_TUA}; font-size: .82rem; color: {T.TEKS_VARIAN}; }}
 .by-lalu svg {{ flex: none; color: {T.AKSEN_TEAL_TUA}; }}
 .by-lalu b {{ display: block; font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; font-size: .86rem; }}
+.by-lalu-tautan {{ display: block; margin-top: 4px; }}
+.by-lalu a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 .lg-isi button.ceria-tombol.by-tombol-aksi, .lg-isi a.by-tombol {{
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: {T.RADIUS_KARTU};
   font: 700 .95rem/1.3 {T.FONT_HEADLINE}; padding: 0 14px; text-align: center; text-decoration: none; box-sizing: border-box;

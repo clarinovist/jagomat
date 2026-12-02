@@ -133,6 +133,7 @@ class Pembayaran:
     form_unggah: Optional[FormAksi] = None           # unggah bukti (multipart)
     catatan_bayar: str = ""                          # catatan di bawah cara bayar (mis. batas bukti tercapai)
     setelah_lunas: Tuple[str, str] = ("", "")        # (judul, keterangan) sebelum lunas
+    setelah_lunas_tautan: Tuple[Tuple[str, str], ...] = ()  # tautan di blok setelah lunas: (teks, href internal)
     tahap_akhir: str = ""                            # label tahap 4, mis. "Lunas, lanjut pilih jadwal"
     lunas: Tuple[str, str] = ("", "")                # (judul, keterangan) saat lunas
     tombol_lunas: Optional[Tuple[str, str]] = None   # (teks, href internal)
@@ -258,9 +259,13 @@ def _rekening(p: Pembayaran) -> str:
 
 def _setelah_lunas(p: Pembayaran) -> str:
     judul, ket = p.setelah_lunas
-    if not judul:
+    if not judul and not p.setelah_lunas_tautan:
         return ""
-    return f'<div class="by-lalu">{_IKON_PANAH}<span><b>{_e(judul)}</b><span>{_e(ket)}</span></span></div>'
+    isi = (f"<b>{_e(judul)}</b>" if judul else "") + (f"<span>{_e(ket)}</span>" if ket else "")
+    if p.setelah_lunas_tautan:
+        tautan = " · ".join(f'<a href="{_href(h)}">{_e(t)}</a>' for t, h in p.setelah_lunas_tautan)
+        isi += f'<span class="by-lalu-tautan">{tautan}</span>'
+    return f'<div class="by-lalu">{_IKON_PANAH}<span>{isi}</span></div>'
 
 
 def _kartu_bayar(p: Pembayaran, dengan_lalu: bool = True) -> str:
