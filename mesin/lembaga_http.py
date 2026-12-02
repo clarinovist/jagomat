@@ -128,6 +128,18 @@ def _param_pesan(jalur_penuh: str, ringkas):
     return (jumlah if jumlah <= toko.BATAS_PINDAH_BANYAK else 0), (ke if ke in penghuni else "")
 
 
+def _halaman_v2(penangan, lembaga, ringkas, kode_pesan: str, jumlah: int, ke: str):
+    """Halaman Lembaga di shell Panel Guru v2 bila v2 hidup (P6 6b); None = halaman lama."""
+    import guru_kembali
+    import guru_panel_http
+    import lembaga_v2_pages
+    principal = penangan._principal()
+    if principal is None or principal.peran != guru_kembali.PERAN_GURU or not guru_panel_http.v2_aktif():
+        return None
+    bungkus = guru_kembali.bungkus_v2(principal, aktif=RUTE)
+    return lembaga_v2_pages.halaman(lembaga, ringkas, kode_pesan, bungkus, jumlah=jumlah, ke=ke)
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     """Dipanggil setelah palang sandi guru/admin."""
     if jalur not in (RUTE, RUTE_PINDAH, RUTE_PINDAH_BANYAK):
@@ -143,8 +155,9 @@ def tangani_get(penangan, jalur: str) -> bool:
             return True
         ringkas = toko.ringkasan(kon, lembaga)
         jumlah, ke = _param_pesan(penangan.path, ringkas)
-        isi = halaman.halaman(lembaga, ringkas, _kode_pesan(penangan.path), ident,
-                              jumlah=jumlah, ke=ke)
+        kode_pesan = _kode_pesan(penangan.path)
+        isi = _halaman_v2(penangan, lembaga, ringkas, kode_pesan, jumlah, ke) or halaman.halaman(
+            lembaga, ringkas, kode_pesan, ident, jumlah=jumlah, ke=ke)
     penangan._kirim_privat(isi)
     return True
 

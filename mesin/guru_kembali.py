@@ -74,8 +74,8 @@ def tujuan(principal, siswa_id, pesan: str = "", sorot=None) -> Optional[str]:
     return url
 
 
-def bungkus_v2(principal) -> Callable[[str, str], Optional[bytes]]:
-    """Pembungkus isi layar sesi ke shell Panel Guru v2; None dari pembungkus = pakai tampilan lama."""
+def bungkus_v2(principal, aktif: str = "/guru/murid") -> Callable[[str, str], Optional[bytes]]:
+    """Pembungkus isi layar ke shell Panel Guru v2 (`aktif` = item menu yang ditandai); None dari pembungkus = tampilan lama."""
 
     def _bungkus(judul: str, isi_html: str) -> Optional[bytes]:
         import guru_murid_http
@@ -88,6 +88,6 @@ def bungkus_v2(principal) -> Callable[[str, str], Optional[bytes]]:
         except _GALAT_BACA as galat:
             _log.warning("layar sesi v2: menu tidak terbaca: %s", type(galat).__name__)
             return None
-        return guru_v2_shell.halaman("/guru/murid", menu, isi_html, judul=judul, nama=nama, wa=wa)
+        return guru_v2_shell.halaman(aktif, menu, isi_html, judul=judul, nama=nama, wa=wa)
 
     return _bungkus

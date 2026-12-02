@@ -58,7 +58,7 @@ def test_v2_hidup_menu_beranda_lima_angka_dan_csp_cari(server, jadwal, jam, v2_h
     jam.nilai = "2026-11-24T01:55:00"
     kode, isi, hdr = server.minta("/guru", auth=AKUN_A)
     assert kode == 200
-    for label in ("Jadwal Mengajar", "Murid Private", "Mini Class", "Tugas &amp; Penilaian", "Ketersediaan"):
+    for label in ("Jadwal Mengajar", ">Murid<", "Mini Class", "Tugas &amp; Penilaian", "Ketersediaan"):
         assert label in isi, label
     for angka in ("kelas hari ini", "murid aktif", "kelas pengganti", "tugas perlu diperiksa", "sesi selesai bulan ini"):
         assert angka in isi, angka

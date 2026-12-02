@@ -409,7 +409,7 @@ def jadwal(data: Mapping, ident) -> bytes:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Murid Private & profil (Fase 3)
+# Murid (tabel Private + anak di akun) & profil (Fase 3)
 # ─────────────────────────────────────────────────────────────────────
 
 _STATUS_WARNA = {"aktif": "hijau", "hampir_selesai": "amber", "baru_pindahan": "biru", "jeda": "netral"}
@@ -496,7 +496,8 @@ def murid_daftar(data: Mapping, ident) -> bytes:
             if hal < maks_hal else "",
         )
     isi = (
-        S.judul("Murid Private", "Murid private yang sedang kamu pegang. Penempatan dan pindah guru diatur admin.")
+        S.judul("Murid", "Murid yang sedang kamu pegang: murid Private dari admin, dan anak yang terdaftar langsung di akunmu. "
+                 "Penempatan dan pindah guru diatur admin.")
         + S.kartu(
             '<div class="%salat"><input class="isian" type="search" placeholder="Saring nama atau kode" '
             'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s</div>'
@@ -513,7 +514,7 @@ def murid_daftar(data: Mapping, ident) -> bytes:
         )
         + data.get("bagian_anak", "")
     )
-    return S.halaman("/guru/murid", data["menu"], isi, judul="Murid Private",
+    return S.halaman("/guru/murid", data["menu"], isi, judul="Murid",
                      nama=data["nama"], wa=data.get("wa") or "", sub_profil="Guru matematika SD · 3–6")
 
 
@@ -749,7 +750,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
     else:
         konten = _tab_tugas_v2(p)
     isi = (
-        S.kembali("/guru/murid", "Murid Private") + kepala + ubin + nav + konten
+        S.kembali("/guru/murid", "Murid") + kepala + ubin + nav + konten
     )
     return S.halaman("/guru/murid", p["menu"], isi, judul=p["nama"], nama=p["nama_guru"],
                      wa=p.get("wa") or "", sub_profil="Guru matematika SD · 3–6")

@@ -54,10 +54,16 @@ def _item_menu(item: dict, aktif: str) -> str:
     )
 
 
+RUTE_AKUN = "/akun"
+SUB_PROFIL = "Akun dan nomor WhatsApp"
+
+
 def samping(aktif: str, item: list, *, nama: str, wa: str = "", sub: str = "") -> str:
+    """Sidebar; kartu nama guru menaut ke Akun (mockup, KP-9). `sub` dipertahankan demi pemanggil lama, tidak dipakai."""
     profil = (
-        '<div class="%sprofil-g"><span class="%sav">%s</span><div><b>%s</b><small>%s</small></div></div>'
-        % (P, P, _e(inisial(nama)), _e(nama), _e(sub or "Guru les"))
+        '<a class="%sprofil-g" href="%s" aria-label="Akun %s"><span class="%sav">%s</span>'
+        '<div><b>%s</b><small>%s</small></div></a>'
+        % (P, RUTE_AKUN, _e(nama), P, _e(inisial(nama)), _e(nama), _e(SUB_PROFIL))
     )
     return (
         '<nav class="%ssamping" aria-label="Menu Panel Guru">%s<div class="%smenu">%s</div>%s</nav>'

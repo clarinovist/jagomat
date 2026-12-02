@@ -52,7 +52,7 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = F
         item = [{"href": "/guru", "label": "Beranda"},
                 {"href": "/guru/jadwal-mengajar", "label": "Jadwal Mengajar"}]
         if gerbang["murid"]:
-            item.append({"href": "/guru/murid", "label": "Murid Private"})
+            item.append({"href": "/guru/murid", "label": "Murid"})  # mockup (KP-9, 2 Des 2026)
         item.append({"href": "/guru/kelas", "label": "Mini Class"})
         if gerbang["tugas"]:
             item.append({"href": "/guru/tugas-penilaian", "label": "Tugas & Penilaian", "lencana": periksa})
@@ -64,7 +64,7 @@ def item_menu(gerbang: dict, *, catatan: int = 0, periksa: int = 0, v2: bool = F
         if guru_honor_dasar.aktif():
             item.append({"href": "/guru/honor", "label": "Riwayat & Honor"})
         if gerbang.get("lembaga"):
-            item.append({"href": "/lembaga", "label": "Lembaga les"})
+            item.append({"href": "/lembaga", "label": "Lembaga"})  # v1 tetap "Lembaga les" sampai P8
         return item
     item = [{"href": "/guru", "label": "Beranda"}]
     if gerbang["murid"]:

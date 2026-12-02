@@ -110,15 +110,19 @@ def _sel_pilih(anak, form_id: str) -> str:
     )
 
 
-def _form_banyak(asal: str, tujuan: Sequence[str], form_id: str) -> str:
-    """Form pindah banyak satu seksi, di luar tabel (form tidak boleh bersarang)."""
+def _form_banyak(asal: str, tujuan: Sequence[str], form_id: str, hitung: bool = False) -> str:
+    """Form pindah banyak satu seksi, di luar tabel (form tidak boleh bersarang).
+
+    `hitung` (shell v2): tombol bertanda untuk skrip penghitung "(N)"; bawaan tanpa penanda (halaman lama identik).
+    """
+    penanda = f' data-hitung-centang="{_e(form_id)}"' if hitung else ""
     opsi = "".join(f'<option value="{_e(guru)}">{_e(guru)}</option>' for guru in tujuan)
     return (
         f'<form class="lembaga-pindah-st" id="{_e(form_id)}" method="post" '
         'action="/lembaga/pindah-banyak">'
         f'<label><span class="lembaga-meta-st">Pindahkan anak yang dicentang dari {_e(asal)} '
         f'(maksimal {BATAS_PINDAH_BANYAK}) ke</span> <select name="ke" required>{opsi}</select></label>'
-        '<button class="guru-tambah-st" type="submit">Pindahkan yang dicentang</button></form>'
+        f'<button class="guru-tambah-st" type="submit"{penanda}>Pindahkan yang dicentang</button></form>'
     )
 
 
@@ -133,7 +137,7 @@ def _baris_anak(anak, tujuan: Sequence[str], form_id: str) -> str:
     )
 
 
-def _isi_anak(guru: GuruRingkas, tujuan: Sequence[str], indeks: int) -> str:
+def _isi_anak(guru: GuruRingkas, tujuan: Sequence[str], indeks: int, hitung: bool = False) -> str:
     """Tabel anak guru; bila ada guru tujuan lain, form pindah banyak milik seksi ini ikut."""
     form_id = _id_form_seksi(indeks) if tujuan else ""
     tabel = (
@@ -145,7 +149,7 @@ def _isi_anak(guru: GuruRingkas, tujuan: Sequence[str], indeks: int) -> str:
         + "".join(_baris_anak(a, tujuan, form_id) for a in guru.anak)
         + "</tbody></table>"
     )
-    return tabel + (_form_banyak(guru.guru, tujuan, form_id) if form_id else "")
+    return tabel + (_form_banyak(guru.guru, tujuan, form_id, hitung) if form_id else "")
 
 
 def _bagian_guru(guru: GuruRingkas, semua: Sequence[str], pemilik: str, indeks: int) -> str:

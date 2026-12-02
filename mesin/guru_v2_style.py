@@ -39,6 +39,8 @@ GAYA = f"""<style>
 .{P}av {{ width: 40px; height: 40px; border-radius: {T.RADIUS_BULAT}; display: grid; place-items: center;
   background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.AKSEN_TEAL_TUA}; font: 800 1rem {T.FONT_HEADLINE}; flex: none; }}
 .{P}av.amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+a.{P}profil-g {{ color: inherit; text-decoration: none; }}
+a.{P}profil-g:hover b {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}profil-g b {{ display: block; font: 800 .9rem {T.FONT_HEADLINE}; }}
 .{P}profil-g small {{ font-size: .76rem; color: {T.PG_SUBTLE}; }}
 .{P}bilah-hp {{ display: none; }}
