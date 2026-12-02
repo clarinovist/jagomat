@@ -242,14 +242,16 @@ def test_admin_diarahkan_ke_panel_semua_keluarga(dua_keluarga):
     s, ids = dua_keluarga
     kode, isi, _ = s.minta("/", auth=("pengelola", SANDI_ADMIN))
     assert kode == 200
-    assert "BimaA" in isi
-    assert "RaraB" in isi
-    assert "Pengelola" in isi
+    assert "Panel Pengelola" in isi and "Pengelola" in isi
     assert "Buat sesi baru" not in isi
+    # Beranda admin kini antrean "Hari ini" (tidak lagi mendaftar keluarga); daftar semua keluarga ada di
+    # Anak & orang tua, dan kedua keluarga fixture harus tampil di sana.
     kode_siswa, daftar_siswa, _ = s.minta(
         "/admin?section=siswa", auth=("pengelola", SANDI_ADMIN)
     )
     assert kode_siswa == 200
+    assert "BimaA" in daftar_siswa
+    assert "RaraB" in daftar_siswa
     assert f'href="/admin?section=siswa&amp;id={ids["b"]}"' in daftar_siswa, "anak harus jadi tautan detail admin"
 
 
