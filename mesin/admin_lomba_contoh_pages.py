@@ -123,7 +123,8 @@ def tabel_berkas(daftar: Sequence[Mapping], token_hapus: Optional[Callable[[str]
             '<th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>' % baris)
 
 
-def bagian_unggah(daftar: Sequence[Mapping], token_unggah: Optional[str],
+def bagian_unggah(daftar: Optional[Sequence[Mapping]], token_unggah: Optional[str],
                   token_hapus: Optional[Callable[[str], str]], hasil: Optional[str]) -> str:
-    """Seluruh isi tab Bank soal untuk unggahan: umpan balik, kartu unggah, dan tabel berkas."""
-    return _umpan_balik(hasil) + kartu_unggah(token_unggah) + tabel_berkas(daftar, token_hapus)
+    """Seluruh isi tab Bank soal untuk unggahan: umpan balik, kartu unggah, dan tabel berkas (None = tak terbaca, tanpa tabel)."""
+    tabel = "" if daftar is None else tabel_berkas(daftar, token_hapus)
+    return _umpan_balik(hasil) + kartu_unggah(token_unggah) + tabel

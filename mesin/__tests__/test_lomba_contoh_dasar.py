@@ -118,11 +118,60 @@ def test_contoh_hapus_wajib_merujuk_berkas_yang_ada(db_uji):
         kon.close()
 
 
-def test_berkas_db_dibaca_tanpa_membuat_ulang_skema_saat_kosong(db_uji):
-    # Arrange: berkas db ada tetapi belum punya tabel
+def test_berkas_db_tanpa_skema_dibaca_kosong_tanpa_membuat_tabel(db_uji):
+    # Arrange: berkas db ada tetapi belum punya tabel (jendela tulis pertama)
     sqlite3.connect(db_uji).close()
 
+    # Act
+    hasil = (dasar.daftar(), dasar.ambil(ID_A), dasar.sha_ada(["1" * 64]))
+
+    # Assert
+    assert hasil == ([], None, set())
+    kon = sqlite3.connect(db_uji)
+    try:
+        assert kon.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()[0] == 0
+    finally:
+        kon.close()
+
+
+def test_sidik_berkas_yang_sudah_dihapus_boleh_diunggah_ulang(db_uji):
+    # Arrange
+    dasar.simpan_banyak([_baris(ID_A, "1" * 64)])
+    dasar.tandai_hapus(ID_A, "admin", "admin", 1767400000)
+
+    # Act
+    sebelum = dasar.sha_ada(["1" * 64])
+    dasar.simpan_banyak([_baris(ID_B, "1" * 64)])
+
+    # Assert
+    assert sebelum == set()
+    assert [b["id"] for b in dasar.daftar()] == [ID_B]
+    assert dasar.sha_ada(["1" * 64]) == {"1" * 64}
+    with pytest.raises(dasar.SudahAda):
+        dasar.simpan_banyak([_baris("c" * 32, "1" * 64)])
+
+
+SKEMA_V1_SIDIK = """CREATE TABLE contoh_berkas(id TEXT PRIMARY KEY, nama_tampil TEXT, mime TEXT, ukuran INTEGER,
+    sha256 TEXT NOT NULL UNIQUE, sumber TEXT, kelas_sasaran TEXT, bank_tujuan TEXT, format_beda INTEGER,
+    diunggah TEXT, oleh TEXT)"""
+
+
+def test_db_versi_1_ditolak_untuk_tulis_dan_dibaca_kosong(db_uji):
+    # Arrange: bentuk 7g-2 (sidik UNIQUE, user_version 1)
+    kon = sqlite3.connect(db_uji)
+    kon.execute(SKEMA_V1_SIDIK)
+    kon.execute("PRAGMA user_version = 1")
+    kon.commit()
+    kon.close()
+
     # Act / Assert
-    with pytest.raises(sqlite3.OperationalError):
-        dasar.daftar()
+    with pytest.raises(dasar.SkemaTidakCocok):
+        dasar.simpan_banyak([_baris(ID_A, "1" * 64)])
+    assert dasar.daftar() == []
+    kon = sqlite3.connect(db_uji)
+    try:
+        assert kon.execute("SELECT COUNT(*) FROM contoh_berkas").fetchone()[0] == 0
+        assert kon.execute("PRAGMA user_version").fetchone()[0] == 1
+    finally:
+        kon.close()
 

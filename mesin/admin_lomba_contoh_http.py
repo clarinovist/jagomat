@@ -268,11 +268,15 @@ def _kirim_berkas(penangan, baris: dict, arsip) -> None:
     penangan.send_header("Cross-Origin-Resource-Policy", "same-origin")
     penangan.send_header("Referrer-Policy", "no-referrer")
     penangan.end_headers()
-    while True:
-        potongan = arsip.read(B.POTONGAN_BACA)
-        if not potongan:
-            break
-        penangan.wfile.write(potongan)
+    try:
+        while True:
+            potongan = arsip.read(B.POTONGAN_BACA)
+            if not potongan:
+                break
+            penangan.wfile.write(potongan)
+    except OSError:
+        # Header sudah terkirim: jangan tulis halaman galat ke aliran yang sama. Klien putus/baca gagal = log saja.
+        _log.warning("unduh contoh lomba terhenti setelah header terkirim")
 
 
 def _unduh(penangan, berkas_id: str) -> None:
@@ -347,7 +351,12 @@ def tambahan_bank(penangan, principal, hasil: Optional[str]) -> str:
     if not _sakelar_hidup():
         return ""
     token_unggah, token_hapus = _tokens(penangan, principal)
-    return pages.bagian_unggah(dasar.daftar(), token_unggah, token_hapus, hasil)
+    try:
+        daftar = dasar.daftar()
+    except (sqlite3.Error, OSError):
+        _log.warning("daftar contoh lomba tidak terbaca; tab Bank soal tanpa tabel berkas")
+        daftar = None
+    return pages.bagian_unggah(daftar, token_unggah, token_hapus, hasil)
 
 
 def _tokens(penangan, principal) -> Tuple[Optional[str], Optional[Callable[[str], str]]]:

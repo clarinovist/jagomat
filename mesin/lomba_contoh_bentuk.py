@@ -6,7 +6,7 @@ Berkas contoh TIDAK ikut bundle cadangan (keputusan d0 3 Des 2026, Q3). Folder d
 NAMA_BERKAS = "lomba-contoh.db"
 ENV_DB = "LOMBA_CONTOH_DB"
 BERKAS_BAWAAN = "/data/lomba-contoh.db"
-VERSI_SKEMA = 1
+VERSI_SKEMA = 2  # v2 (P7g-3): sidik unik hanya untuk berkas aktif; v1 (UNIQUE sha256) ditolak untuk tulis
 TABEL_SKEMA = ("contoh_berkas", "contoh_hapus")
 ENV_FOLDER = "OSN_DIREKTORI_CONTOH_LOMBA"
 NAMA_FOLDER = "contoh-lomba"

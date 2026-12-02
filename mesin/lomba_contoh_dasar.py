@@ -32,7 +32,10 @@ SQL_DAFTAR = (
 )
 SQL_AMBIL = f"SELECT {KOLOM_BACA} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id WHERE c.id = ? AND h.berkas_id IS NULL"
 SQL_ADA_AKTIF = "SELECT 1 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id WHERE c.id = ? AND h.berkas_id IS NULL"
-SQL_SHA_ADA = "SELECT 1 FROM contoh_berkas WHERE sha256 = ?"
+SQL_SHA_ADA = (
+    "SELECT 1 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
+    "WHERE c.sha256 = ? AND h.berkas_id IS NULL"
+)
 SQL_TANDAI_HAPUS = "INSERT INTO contoh_hapus(berkas_id, dihapus, oleh, alasan) VALUES (?, ?, ?, ?)"
 _TOLAK = f"BEGIN SELECT RAISE(ABORT, '{PESAN_TOLAK_UBAH}'); END"
 SKEMA = (
@@ -41,7 +44,7 @@ SKEMA = (
         nama_tampil TEXT NOT NULL CHECK (length(nama_tampil) BETWEEN 1 AND 100),
         mime TEXT NOT NULL CHECK (mime IN ('application/pdf', 'image/png', 'image/jpeg')),
         ukuran INTEGER NOT NULL CHECK (ukuran BETWEEN 1 AND 20971520),
-        sha256 TEXT NOT NULL UNIQUE CHECK (length(sha256) = 64),
+        sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
         sumber TEXT NOT NULL CHECK (length(sumber) BETWEEN 1 AND 80),
         kelas_sasaran TEXT NOT NULL CHECK (kelas_sasaran IN ('3-4', '5-6')),
         bank_tujuan TEXT NOT NULL CHECK (length(bank_tujuan) BETWEEN 1 AND 64),
@@ -53,6 +56,7 @@ SKEMA = (
         dihapus TEXT NOT NULL,
         oleh TEXT NOT NULL CHECK (length(oleh) BETWEEN 1 AND 64),
         alasan TEXT NOT NULL CHECK (alasan IN ('admin', 'retensi')))""",
+    "CREATE INDEX IF NOT EXISTS contoh_berkas_sha ON contoh_berkas(sha256)",
     f"CREATE TRIGGER IF NOT EXISTS contoh_berkas_tolak_ubah BEFORE UPDATE ON contoh_berkas {_TOLAK}",
     f"CREATE TRIGGER IF NOT EXISTS contoh_berkas_tolak_hapus BEFORE DELETE ON contoh_berkas {_TOLAK}",
     f"CREATE TRIGGER IF NOT EXISTS contoh_hapus_tolak_ubah BEFORE UPDATE ON contoh_hapus {_TOLAK}",
@@ -62,7 +66,15 @@ T = TypeVar("T")
 
 
 class SudahAda(Exception):
-    """Sidik SHA-256 berkas sudah tersimpan; tidak ada baris yang ditulis."""
+    """Sidik SHA-256 sama dengan berkas yang masih aktif; tidak ada baris yang ditulis."""
+
+
+class SkemaTidakCocok(sqlite3.DatabaseError):
+    """Berkas DB berversi lain (mis. v1 dengan sidik UNIQUE): tulis ditolak, tidak dimigrasi diam-diam."""
+
+
+def _versi(kon: sqlite3.Connection) -> int:
+    return kon.execute("PRAGMA user_version").fetchone()[0]
 
 
 def berkas_db() -> Path:
@@ -104,6 +116,8 @@ def _transaksi(fungsi: Callable[[sqlite3.Connection], T]) -> T:
     try:
         kon.execute("BEGIN IMMEDIATE")
         try:
+            if _versi(kon) not in (0, B.VERSI_SKEMA):
+                raise SkemaTidakCocok("versi skema contoh lomba tidak dikenal")
             _pasang_skema(kon)
             hasil = fungsi(kon)
             kon.execute("COMMIT")
@@ -121,18 +135,21 @@ def _baca(fungsi: Callable[[sqlite3.Connection], T], bawaan: T) -> T:
     if kon is None:
         return bawaan
     try:
+        if _versi(kon) != B.VERSI_SKEMA:  # berkas kosong/skema belum terpasang/versi lain = belum ada data
+            return bawaan
         return fungsi(kon)
     finally:
         kon.close()
 
 
 def sha_ada(daftar_sha: Sequence[str]) -> set:
-    """Himpunan sidik yang sudah tersimpan di antara `daftar_sha`."""
+    """Himpunan sidik berkas AKTIF (belum dihapus) di antara `daftar_sha`."""
     daftar = list(daftar_sha)
     if not daftar:
         return set()
     tanda = ",".join("?" * len(daftar))
-    sql = f"SELECT sha256 FROM contoh_berkas WHERE sha256 IN ({tanda})"
+    sql = (f"SELECT c.sha256 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
+           f"WHERE c.sha256 IN ({tanda}) AND h.berkas_id IS NULL")
     return _baca(lambda kon: {baris[0] for baris in kon.execute(sql, daftar)}, set())
 
 

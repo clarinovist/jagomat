@@ -640,3 +640,121 @@ def test_hapus_ulang_berkas_yang_sudah_dihapus_404_identik_tanpa_catatan_baru(se
 def test_ukuran_teks_kb_di_bawah_satu_mb(ukuran, harap):
     import admin_lomba_contoh_pages as halaman_contoh
     assert halaman_contoh.ukuran_teks(ukuran) == harap
+
+
+def _hapus_berkas(server, cookie, nama):
+    jalur = f"/admin/lomba/contoh/{nama}/hapus"
+    tubuh = urllib.parse.urlencode({"token": _token_form(_halaman_bank(server, cookie), jalur)}).encode()
+    kepala = _kepala_admin(cookie, ("Content-Type", "application/x-www-form-urlencoded"), ("Content-Length", str(len(tubuh))))
+    return _kirim(server, "POST", jalur, tubuh, kepala)[0]
+
+
+def test_unggah_ulang_berkas_yang_sudah_dihapus_diterima(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    assert _unggah_sah(server, cookie)[0] == 303
+    assert _hapus_berkas(server, cookie, _isi_folder(tmp_path)[0]) == 303
+
+    # Act
+    kode, _isi, _h = _unggah_sah(server, cookie)
+
+    # Assert
+    assert kode == 303
+    assert len(_baris_db(tmp_path)) == 2 and len(dasar.daftar()) == 1
+    assert len(_isi_folder(tmp_path)) == 1
+    assert _unggah_sah(server, cookie)[0] == 409
+
+
+@pytest.mark.parametrize("isi_db", [b"", b"bukan sqlite sama sekali" * 10], ids=["kosong", "rusak"])
+def test_tab_bank_tetap_200_dengan_form_saat_db_belum_siap(server, tmp_path, contoh, isi_db):
+    # Arrange
+    _db(tmp_path).write_bytes(isi_db)
+    cookie = _cookie(server, AKUN_ADMIN)
+
+    # Act
+    isi = _halaman_bank(server, cookie)
+
+    # Assert
+    assert b'id="bank"' in isi
+    assert b'action="' + RUTE_UNGGAH.encode() + b'"' in isi
+    if isi_db:
+        assert b'id="contoh-berkas"' not in isi
+
+
+def test_tab_bank_tanpa_berkas_db_tetap_menampilkan_form_unggah(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+
+    # Act
+    isi = _halaman_bank(server, cookie)
+
+    # Assert
+    assert b'action="' + RUTE_UNGGAH.encode() + b'"' in isi
+    assert not _db(tmp_path).exists()
+
+
+def test_db_versi_1_unggah_503_tanpa_berkas_tersisa(server, tmp_path, contoh):
+    # Arrange
+    import sqlite3
+    kon = sqlite3.connect(_db(tmp_path))
+    kon.execute("CREATE TABLE contoh_berkas(id TEXT PRIMARY KEY, mime TEXT, sha256 TEXT UNIQUE, format_beda INTEGER)")
+    kon.execute("PRAGMA user_version = 1")
+    kon.commit()
+    kon.close()
+    cookie = _cookie(server, AKUN_ADMIN)
+
+    # Act
+    kode, _isi, _h = _unggah_sah(server, cookie)
+
+    # Assert
+    assert kode == 503
+    assert _isi_folder(tmp_path) == [] and _baris_db(tmp_path) == []
+
+
+class _PenanganPutus:
+    """Penangan tiruan: header dicatat, tulis body gagal seperti klien yang putus."""
+
+    def __init__(self):
+        self.status = []
+        self.header = []
+        self.wfile = self
+
+    def send_response(self, kode):
+        self.status.append(kode)
+
+    def send_header(self, nama, nilai):
+        self.header.append((nama, nilai))
+
+    def end_headers(self):
+        self.header.append(("--", "--"))
+
+    def write(self, _data):
+        raise BrokenPipeError("klien putus")
+
+
+def test_unduh_klien_putus_setelah_header_tidak_menulis_halaman_galat(tmp_path):
+    # Arrange
+    import io
+    import admin_lomba_contoh_http as rute
+    penangan = _PenanganPutus()
+    baris = {"id": "a" * 32, "mime": "application/pdf", "ukuran": len(PDF)}
+
+    # Act
+    rute._jalankan(penangan, None, lambda: rute._kirim_berkas(penangan, baris, io.BytesIO(PDF)))
+
+    # Assert
+    assert penangan.status == [200]
+    assert penangan.header.count(("--", "--")) == 1
+
+
+def test_db_kosong_tanpa_skema_pulih_sendiri_saat_unggah(server, tmp_path, contoh):
+    # Arrange: proses mati setelah berkas DB dibuat, sebelum skema terpasang
+    _db(tmp_path).write_bytes(b"")
+    cookie = _cookie(server, AKUN_ADMIN)
+
+    # Act
+    kode, _isi, _h = _unggah_sah(server, cookie)
+
+    # Assert
+    assert kode == 303
+    assert len(_baris_db(tmp_path)) == 1 and len(dasar.daftar()) == 1
