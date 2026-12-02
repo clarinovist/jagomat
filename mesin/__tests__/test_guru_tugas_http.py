@@ -363,8 +363,9 @@ def test_sukses_satu_sesi_dan_satu_tugas_untuk_mini_dan_privat(server, tugas, be
     assert tugas_siswa[0]["dibuat"] == KINI_AWAL
 
 
-def test_sukses_tidak_mengubah_pemilik_anak_dan_gerbang_lama(server, tugas):
+def test_sukses_tidak_mengubah_pemilik_anak_dan_guru_penugasan_boleh_alat_lama(server, tugas):
     _buat_tugas(server, tugas, tugas["ord_alfa"], tugas["alfa"])
+    kode_sesi_baru, _isi, _ = minta_mentah(server, f"/sesi-baru/{tugas['alfa']}", AKUN_A, {"topik": _topik()})
 
     pemilik = _baca("SELECT pemilik FROM siswa WHERE id=?", (tugas["alfa"],))[0][0]
     kon = sqlite3.connect(str(database.BAWAAN))
@@ -372,12 +373,22 @@ def test_sukses_tidak_mengubah_pemilik_anak_dan_gerbang_lama(server, tugas):
         milik_guru = database.siswa_milik(kon, tugas["alfa"], "guru")
     finally:
         kon.close()
-    kode_sesi_baru, _isi, _ = minta_mentah(server, f"/sesi-baru/{tugas['alfa']}", AKUN_A, {"topik": _topik()})
 
-    assert pemilik == KOORDINATOR
+    # K1 = (a), 2 Des 2026: guru penugasan aktif (bukan pemilik keluarga) boleh memakai alat diagnosis lama.
+    assert kode_sesi_baru == 303
+    assert len(_sesi_anak(tugas["alfa"])) == 2
+    assert pemilik == KOORDINATOR  # kepemilikan keluarga tidak berubah
     assert milik_guru is False
-    assert kode_sesi_baru == 404
-    assert len(_sesi_anak(tugas["alfa"])) == 1
+
+
+def test_guru_tanpa_penugasan_tetap_404_di_alat_lama_tanpa_sesi_baru(server, tugas):
+    _buat_tugas(server, tugas, tugas["ord_alfa"], tugas["alfa"])
+    sebelum = _sesi_anak(tugas["alfa"])
+
+    kode, _isi, _ = minta_mentah(server, f"/sesi-baru/{tugas['alfa']}", AKUN_B, {"topik": _topik()})
+
+    assert kode == 404
+    assert _sesi_anak(tugas["alfa"]) == sebelum
 
 
 def test_sesi_buatan_guru_tercatat_untuk_siswa_yang_benar(server, tugas):
