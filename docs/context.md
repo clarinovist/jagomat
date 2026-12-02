@@ -147,7 +147,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   = penempatan `jadwal_penempatan` ∪ anak milik akun guru; jadwal tetap dari `guru_jadwal_tetap_dasar`
   (gerbang `guru_jadwal_tetap_aktif`), kelas dari `guru_kelas.rentang_semua`, sinyal pemakaian dari
   `admin_usage_heatmap.sinyal`, honor dari `guru_honor_hitung`/`guru_honor_dasar` (hanya bila sakelarnya
-  hidup), ruang kelas dari `ruang_guru`, riwayat dari `guru_status_jurnal`. Detail bertab GET `?tab=`
+  hidup), ruang kelas dari `ruang_guru`, riwayat dari `guru_status_jurnal`, kolom Terakhir mengajar dari
+  `admin_guru_terakhir` (pertemuan `jadwal_pertemuan` selesai terbaru per guru efektif lewat `guru_pengganti.peta()`;
+  galat baca = bendera `gagal_terakhir`, tampil "—", bukan "Belum pernah"). Detail bertab GET `?tab=`
   Serah-terima guru nonaktif (P9-4, kode lokal, belum rilis): `admin_guru_serah.py` (domain; `baca_serah` membaca butir belum mulai dari `kapasitas_baca.sesi_dari_kon` + pemilik order dari `guru_murid_baca.guru_ganti_per_order`; `pindah_private`/`pindah_semua_private` memakai `guru_izin.tetapkan_banyak` satu transaksi per order; Mini hanya dibaca), `admin_guru_serah_pages.py` (render), handler di `admin_guru_status_http.py` (POST `/admin/guru/nonaktifkan/pindah` dan `/pindah-semua`: CSRF + tinjauan, tanpa sandi ulang; guard `MasihMemegang` 409 di POST nonaktifkan, fail-closed 503 bila jadwal/riwayat tak terbaca).
   (ringkasan/kelas/murid/honor/pemakaian/riwayat); tab tak dikenal jatuh ke Ringkasan. Form yang dipindah
   memakai token dan handler lama (kontak WA, rekening, `guru_kelas` di `/admin/jadwal/kapasitas`, ruang
