@@ -12,6 +12,16 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: perbaikan 500 daftar Guru saat jadwal tetap aktif — LIVE 2 Desember 2026 (e60c43f9)
+
+**Deploy:** controlled `deploy-v2` memasang **e60c43f9** (`e60c43f95d0cd571fc2ef4f9a2f5e522ad03eb7d`, digest `sha256:8a060176…e4c`) dengan recovery tetap **c576780f** (digest build ulang `sha256:24496dad…a47c`), menggantikan 415c0826. Isi: satu commit `fix(admin)` — `admin_guru_baca` memanggil `ringkas_blok` dari `admin_jadwal_tetap_pages`, bukan `guru_jadwal_tetap_pages`, sehingga `GET /admin?section=guru` tidak lagi 500 begitu ada jadwal tetap aktif; tes regresi menyertakan kasus itu. Image-swap tanpa migrasi; kontrak `a4343fe8` tetap, berkas `store`/`schema` tidak berubah, FLAGS kosong, `visual.conf` tidak disentuh.
+
+**CI & Kit:** push `46814857719` hijau; dispatch `46816200997` hijau (`compatible`/`pair_verified` true, kontrak kandidat = recovery = `a4343fe8`). Kit `docs/plan/deploy-guru-jadwal-20261202` (turunan `deploy-gabungan-20261202`): approval 415c0826 diarsipkan ke `approval-consumed-415c0826.json` sebelum `prepare`. Backup lima berkas + riset tersalin lokal (`BACKUP_LOCAL_HASH_OK`), rehearsal C–B–C lulus (`REHEARSAL_ADMIN_C_B_C_OK`), `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup 4 folder rehearsal, backup induk tetap. Probe tambahan `PROBE_GURU_JADWAL` lolos di image kandidat maupun di kontainer live.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, galat nol, `config_restored`, `cron_cek`, `history_hash_preserved`, cek sintetis true, smoke tanpa 5xx). Smoke publik: `/ 200`, `/akun 401`, `/murid/ 303`.
+
+**Rollback:** recovery `c576780f` membuka DB yang sama. Approval rilis ini (`e60c43f9`) ada di `/opt/osn/rollout-approval.json`; arsipkan ke `approval-consumed-e60c43f9.json` sebelum `prepare` berikutnya.
+
 ## Rilis: admin gabungan (G1B/G2B, temuan Low), Ruang Anak R1–R6, dan mockup Pembayaran — LIVE 2 Desember 2026 (415c0826)
 
 **Deploy:** controlled `deploy-v2` memasang **415c0826** (`415c082697a585a086dfb32f0125c53b08e07f97`, digest `sha256:edc415ca…4242d85`) dengan recovery tetap **c576780f** (`sha256:8d100e88…b0918`), menggantikan 73ead87a. Isi: halaman Pembayaran sesuai mockup untuk semua produk, kabar lewat aplikasi dengan batas 1×24 jam dan kalimat tanpa refund otomatis; admin G1B (buat akun guru, ganti koordinator), G2B (Riwayat gabungan enam sumber) dan temuan Low review keamanan; Ruang Anak R1–R6 (beranda, layar Kirim, Tugas terkirim/Paket selesai, baris "Dari les", ringkasan materi pertemuan terlewat, lampiran foto kertas). Image-swap tanpa migrasi; kontrak `a4343fe8` tetap, berkas `store`/`schema` tidak berubah, FLAGS kosong, `visual.conf` tidak disentuh.
