@@ -695,19 +695,21 @@ def test_cli_subprocess_request_injection_tanpa_docker(tmp_path):
     assert not marker.exists()
 
 
-@pytest.mark.parametrize("versi,ledger,expected,riset_ada,sisa_tahap_c", [
-    (5, True, 0, True, False),   # pasca-DROP tahap C: lolos
-    (5, True, 1, True, True),    # tabel tahap C masih ada: ditolak
-    (4, True, 1, True, True),    # skema sebelum DROP: ditolak
-    (3, True, 1, True, True),
-    (5, False, 1, True, False),  # ledger/eksekusi_pendamping hilang: ditolak
-    (5, True, 0, False, False),  # riset-konsumen.db opsional-absent: tetap lolos
+@pytest.mark.parametrize("sumber,versi,ledger,expected,riset_ada,sisa_tahap_c", [
+    (5, 5, True, 0, True, False),   # pasca-DROP tahap C: lolos
+    (5, 5, True, 1, True, True),    # tabel tahap C masih ada: ditolak
+    (5, 4, True, 1, True, True),    # DB v4 di bawah source v5: ditolak
+    (5, 3, True, 1, True, True),
+    (5, 5, False, 1, True, False),  # ledger/eksekusi_pendamping hilang: ditolak
+    (5, 5, True, 0, False, False),  # riset-konsumen.db opsional-absent: tetap lolos
+    (4, 4, True, 0, True, True),    # container lama (source v4, DB v4 masih punya tinjauan_usulan): lolos
+    (4, 5, True, 1, True, True),    # container lama dengan DB v5: ditolak
 ])
-def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, versi, ledger, expected, riset_ada, sisa_tahap_c):
+def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, sumber, versi, ledger, expected, riset_ada, sisa_tahap_c):
     # Paths hanya diganti dalam string probe yang dijalankan di proses Python sintetis.
     # Tidak import aplikasi sehingga tidak mungkin menjalankan startup/migrasi.
     schema = tmp_path / "assistant_schema.py"
-    schema.write_text("VERSI_SKEMA = 5\nraise RuntimeError('jangan import')\n")
+    schema.write_text(f"VERSI_SKEMA = {sumber}\nraise RuntimeError('jangan import')\n")
     ai_schema = tmp_path / "ai_store.py"
     ai_schema.write_text("VERSI_SKEMA = 2\nraise RuntimeError('jangan import')\n")
     (tmp_path / 'admin_store.py').write_text("VERSI_SKEMA = 7\nraise RuntimeError('jangan import')\n")
