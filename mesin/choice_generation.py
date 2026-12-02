@@ -225,8 +225,20 @@ def kandidat(soal, jumlah_pengecoh=None):
     return kebijakan, jenis, tuple(bersih[:jumlah])
 
 
+# Keputusan Pemilik 2 Des 2026 (maintenance butir 2): kelas 4-6 memakai empat opsi
+# bila pengecoh ketiga sah; kelas 1-3 tetap tiga. Angka rekaan tidak dipakai untuk
+# melengkapi opsi: bila hanya dua pengecoh yang layak, soal tetap memakai tiga opsi.
+LEVEL_EMPAT = frozenset({"P4", "P5", "P6"})
+
+
 def pilihan_soal(soal, sid, sidik, seed, nomor):
     kebijakan, jenis, nilai = kandidat(soal)
+    if kebijakan == 'tiga-v1' and getattr(soal, 'level', '') in LEVEL_EMPAT:
+        try:
+            _, _, nilai = kandidat(soal, 3)
+            kebijakan = 'empat-v1'
+        except ValueError:
+            pass  # pengecoh ketiga tidak sah: tiga opsi, tanpa angka rekaan
     arg = dict(sesi_soal_id=sid, fingerprint_pertanyaan=sidik, kunci=soal.kunci)
     if kebijakan == 'tertanam-lima-v1':
         return pilihan_tertanam(**arg, teks_opsi=nilai)

@@ -24,7 +24,10 @@ import question_context  # noqa: E402
 import topics  # noqa: E402
 import topic_cek_blueprint  # noqa: E402
 from cek_gratis_kit import ID_A, SEKARANG, tambah_anak, tandai_selesai  # noqa: E402
-from choice_generation import buat_lembar_pilihan  # noqa: E402
+from choice_contract import JUMLAH_OPSI  # noqa: E402
+from choice_generation import buat_lembar_pilihan, kandidat, kebijakan_soal  # noqa: E402
+from choice_store import daftar_pilihan  # noqa: E402
+from templates import REGISTRI  # noqa: E402
 
 TOPIK = "cek-blueprint"
 
@@ -601,6 +604,37 @@ def test_sakelar_hidup_kelas_blueprint_dua_puluh_soal_berurutan(kon, hidup, seed
     assert topics.dari_sesi(sesi["topik"]).id == sesi["topik"]
     jumlah = kon.execute("SELECT jumlah_soal FROM cek_gratis WHERE sesi_id = ?", (hasil["sesi_id"],)).fetchone()[0]
     assert jumlah == 20
+
+
+def _harapan_jumlah_opsi(baris, kelas):
+    """Jumlah opsi sesuai kebijakan dasar + keputusan kelas 4-6 (2 Des 2026)."""
+    import json
+    from dataclasses import replace
+    soal = replace(REGISTRI[baris["template_id"]](**json.loads(baris["parameter"])), level=baris["level"])
+    dasar = kebijakan_soal(soal)[0]
+    if kelas >= 4 and dasar == "tiga-v1":
+        try:
+            kandidat(soal, 3)
+            return 4
+        except ValueError:
+            pass
+    return JUMLAH_OPSI[dasar]
+
+
+@pytest.mark.parametrize("kelas", (1, 3, 4, 5, 6))
+@pytest.mark.parametrize("seed", [1, 7, 42])
+def test_jumlah_opsi_cek_blueprint_per_kelas(kon, hidup, kelas, seed):
+    # Keputusan Pemilik 2 Des 2026: kelas 1-3 memakai kebijakan dasar, kelas 4-6 naik
+    # ke empat opsi bila pengecoh ketiga sah (tanpa angka rekaan).
+    anak = tambah_anak(kon, "Anak Sintetis", "guru-a", kelas)
+    sesi_id = cek_gratis.mulai(kon, ID_A, anak, "guru-a", True, SEKARANG, seed=seed)["sesi_id"]
+    pilihan = daftar_pilihan(kon, sesi_id)
+    baris = database.isi_sesi(kon, sesi_id)
+    assert len(pilihan) == len(baris) == 20
+    for b in baris:
+        assert len(pilihan[b["sesi_soal_id"]].opsi) == _harapan_jumlah_opsi(b, kelas)
+    if kelas >= 4:
+        assert any(len(p.opsi) == 4 for p in pilihan.values())
 
 
 def test_kelas_4_dinilai_per_materi_dan_tingkat(kon, hidup):

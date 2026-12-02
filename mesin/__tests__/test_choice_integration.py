@@ -14,6 +14,8 @@ import reports
 import teacher_pages
 from choice_store import daftar_pilihan
 from choice_generation import buat_lembar_pilihan, kandidat, kebijakan_soal, pilihan_soal
+import topic_plane_geometry
+import topic_school_numbers
 from http_test_kit import ServerUji, SANDI_GURU, SANDI_MURID
 import topics
 
@@ -43,6 +45,45 @@ def db_terjaga(db):
 def data_pilihan(kon, sesi):
     return {'revisi_pekerjaan': str(kiriman.revisi(kon, sesi)),
             **{f'opsi_{sid}': p.opsi[0].id for sid, p in daftar_pilihan(kon,sesi).items()}}
+
+
+def _nilai_tempat(level):
+    return replace(topic_school_numbers.nilai_tempat_besar(
+        'lengkapi_panjang', 976531, posisi=2), level=level)
+
+
+def test_opsi_kelas_empat_sampai_enam_naik_ke_empat_bila_pengecoh_cukup():
+    for level in ('P4', 'P5', 'P6'):
+        soal = _nilai_tempat(level)
+        pilihan = pilihan_soal(soal, 1, 'a' * 64, 0, 1)
+        assert pilihan.kebijakan == 'empat-v1' and len(pilihan.opsi) == 4
+        assert len({o.nilai for o in pilihan.opsi}) == 4
+        assert sum(o.nilai == soal.kunci for o in pilihan.opsi) == 1
+        assert '50' in {o.nilai for o in pilihan.opsi}  # pengecoh malrule nol_kurang_satu, bukan angka rekaan
+
+
+def test_opsi_kelas_satu_sampai_tiga_tetap_tiga():
+    for level in ('P1', 'P2', 'P3'):
+        soal = _nilai_tempat(level)
+        pilihan = pilihan_soal(soal, 1, 'a' * 64, 0, 1)
+        assert pilihan.kebijakan == 'tiga-v1' and len(pilihan.opsi) == 3
+
+
+def test_opsi_kelas_empat_tetap_tiga_bila_pengecoh_ketiga_tidak_sah():
+    soal = replace(topic_plane_geometry.luas_arsiran(
+        varian='persegi_titik_tengah', r=14), level='P6')
+    pilihan = pilihan_soal(soal, 1, 'a' * 64, 0, 1)
+    assert pilihan.kebijakan == 'tiga-v1' and len(pilihan.opsi) == 3
+    assert sum(o.nilai == soal.kunci for o in pilihan.opsi) == 1
+
+
+def test_opsi_empat_deterministik_per_seed():
+    soal = _nilai_tempat('P6')
+    urutan = {s: tuple(o.nilai for o in pilihan_soal(soal, 1, 'a' * 64, s, 1).opsi)
+              for s in range(30)}
+    assert urutan == {s: tuple(o.nilai for o in pilihan_soal(soal, 1, 'a' * 64, s, 1).opsi)
+                      for s in range(30)}
+    assert len({tuple(sorted(v)) for v in urutan.values()}) == 1
 
 
 def test_pg_baca_simpan_tanpa_kunci(db_terjaga):
