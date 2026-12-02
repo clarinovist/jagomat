@@ -38,7 +38,6 @@ from generator import LEVEL_BAWAAN
 from reports import halaman_laporan
 from support_pages import halaman_pesan as _halaman
 from teacher_pages import (
-    _soal_dari_baris,
     _nama_template,
     buat_sesi_seed_baru,
     halaman_konfirmasi_hapus,
@@ -1171,14 +1170,6 @@ class Penangan(BaseHTTPRequestHandler):
             import learning_cycle_http
 
             return learning_cycle_http.tangani(self, jalur, _halaman)
-
-        if session_http.tangani_cerita_post(
-            self,
-            jalur,
-            soal_dari_baris=_soal_dari_baris,
-            halaman_sesi=halaman_sesi_stitch,
-        ):
-            return
 
         if session_http.tangani_pembuatan_diagnostik(
             self,

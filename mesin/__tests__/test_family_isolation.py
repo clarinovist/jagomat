@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
 import auth  # noqa: E402
+import llm  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
 
 SANDI_A = "sandi-ortu-a-1234567"
@@ -151,12 +152,50 @@ def test_guru_lain_tidak_bisa_upload_dan_terapkan_lampiran_orang(dua_keluarga):
     assert kode == 404
 
 
-def test_guru_lain_tidak_bisa_variasi_cerita_sesi_orang(dua_keluarga):
+def test_rute_cerita_tidak_ada_untuk_sesi_orang_lain(dua_keluarga):
+    """Rute POST /cerita/<id> sudah dihapus (fitur "Ubah cerita soal"), jadi
+    sesi keluarga lain tetap 404 seperti rute yang tidak pernah ada."""
     s, ids = dua_keluarga
     kode, _, _ = s.minta(
         f"/cerita/{ids['sesi_b']}", auth=("ortu-a", SANDI_A), data={}
     )
     assert kode == 404
+
+
+def _isi_tabel_sesi(s):
+    """Isi sesi, sesi_soal, soal, dan llm_cache (bila ada) sebagai pembanding."""
+    with s.buka() as kon:
+        ada = {r[0] for r in kon.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )}
+        return {
+            tabel: [tuple(baris) for baris in kon.execute(
+                f"SELECT * FROM {tabel} ORDER BY 1"
+            )]
+            for tabel in ("sesi", "sesi_soal", "soal", "llm_cache")
+            if tabel in ada
+        }
+
+
+def test_rute_cerita_tidak_ada_bahkan_untuk_pemilik_sesi(dua_keluarga, monkeypatch):
+    """Pemilik sah pun mendapat 404 yang identik dengan rute tak dikenal, tanpa
+    mengubah sesi maupun soal dan tanpa memanggil DeepSeek."""
+    s, ids = dua_keluarga
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-uji")
+    dipanggil = []
+    monkeypatch.setattr(llm, "bungkus", lambda *a, **k: dipanggil.append("bungkus"))
+    monkeypatch.setattr(llm, "_panggil", lambda *a, **k: dipanggil.append("_panggil"))
+    sebelum = _isi_tabel_sesi(s)
+
+    cerita = s.minta(f"/cerita/{ids['sesi_a']}", auth=("ortu-a", SANDI_A), data={})
+    tak_dikenal = s.minta(
+        f"/rute-tidak-ada/{ids['sesi_a']}", auth=("ortu-a", SANDI_A), data={}
+    )
+
+    assert cerita[0] == tak_dikenal[0] == 404
+    assert cerita[1] == tak_dikenal[1]
+    assert _isi_tabel_sesi(s) == sebelum
+    assert dipanggil == []
 
 
 def test_guru_tetap_bisa_akses_keluarganya_sendiri(dua_keluarga):

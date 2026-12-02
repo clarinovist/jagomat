@@ -2558,9 +2558,6 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
 }}
 .profil-editorial-st .isi-alur-rencana-st > p {{ margin: 0; color: {T.TEKS_VARIAN}; }}
 .profil-editorial-st .isi-alur-rencana-st > .progres-rencana-st {{ grid-column: 1 / -1; }}
-.cetak-editorial-st .cerita-tambahan-st {{ margin-block: {T.SP_4}; padding-block: {T.SP_3}; border-block: 1px solid {T.BORDER_CATATAN}; }}
-.cetak-editorial-st .cerita-tambahan-st > summary {{ min-height: {T.TARGET_SENTUH}; cursor: pointer; font-weight: 600; color: {T.AKSEN_TEAL_TUA}; }}
-.cetak-editorial-st .cerita-tambahan-st > summary:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.AKSEN_TEAL_TUA}; outline-offset: 3px; }}
 .profil-editorial-st .strip-rencana-st .tahap-rencana-st {{
   position: relative; text-align: center; padding: 1.7rem {T.SP_1} {T.SP_2};
   background: transparent; color: {T.TEKS_VARIAN}; border-radius: 0;
@@ -2741,7 +2738,6 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
 .laporan-editorial-st .chart-wrap {{ max-width: 44rem; margin-inline: auto; }}
 .cetak-editorial-st .cetak-pilihan-st .btn {{ display: inline-flex; align-items: center; margin: 0 {T.SP_2} {T.SP_2} 0; }}
 .cetak-editorial-st .cetak-pilihan-st .btn + .btn {{ background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; }}
-.cetak-editorial-st .kartu-variasi {{ background: {T.LATAR_CATATAN}; }}
 .lampiran-editorial-st .daftar-lampiran {{ padding: 0; list-style: none; }}
 .lampiran-editorial-st .daftar-lampiran li {{ display: flex; align-items: center; gap: {T.SP_3}; flex-wrap: wrap; border-bottom: {T.TEBAL_GARIS} solid {T.BORDER_CATATAN}; padding: {T.SP_3} 0; }}
 .lampiran-editorial-st .daftar-lampiran a {{ min-height: {T.TARGET_SENTUH}; display: inline-flex; align-items: center; }}

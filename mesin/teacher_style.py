@@ -14,7 +14,7 @@ Kelas yang didefinisikan di sini harus mencakup SEMUA kelas yang dipakai
 halaman guru di web.py (.kartu, .soal-kartu, .kode, .usulan, table, ...)
 supaya tidak ada gaya patah. Daftar dipetakan dari fungsi halaman_* di
 Bingkai aktif: halaman_utama_stitch, halaman_sesi_stitch, halaman_laporan, halaman_akun,
-_halaman_masuk, _kartu_akun_murid, _tombol_cerita, _halaman.
+_halaman_masuk, _kartu_akun_murid, _halaman.
 """
 
 import design_tokens as T
@@ -394,9 +394,6 @@ textarea {{ min-height: 3.2rem; resize: vertical; }}
 .kode.T {{ background: {T.KODE_BELUM_LIAT_BG}; color: {T.KODE_BELUM_LIAT_TEKS}; }}
 .kode.N {{ background: {T.KODE_MENEBAK_BG}; color: {T.KODE_MENEBAK_TEKS}; }}
 .kode.benar {{ background: {T.KODE_BENAR_BG}; color: {T.KODE_BENAR_TEKS}; }}
-
-/* Tombol variasi cerita (LLM) — amber outline, sesuai mockup */
-.kartu-variasi h2 {{ display: flex; align-items: center; gap: .5rem; }}
 
 /* Sticky simpan bar */
 .simpan-strip {{

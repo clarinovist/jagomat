@@ -78,7 +78,7 @@ def db(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('keadaan', ['aktif', 'mati', 'terkunci', 'visual'])
-def test_cerita_disclosure_cetak_dan_pesan_tetap_di_luar(db, monkeypatch, keadaan):
+def test_cetak_tanpa_ubah_cerita_pesan_tetap_tampil(db, monkeypatch, keadaan):
     with database.buka(db) as kon:
         sid = database.tambah_siswa(kon, 'Sintetis', pemilik='guru')
         if keadaan == 'visual':
@@ -98,10 +98,7 @@ def test_cerita_disclosure_cetak_dan_pesan_tetap_di_luar(db, monkeypatch, keadaa
     struktur = LetakIsi(isi)
     assert any('Cerita gagal <sintetis>.' in t and d == 0 for t, d in struktur.teks)
     assert 'CETAK &amp; CERITA' not in isi
-    if keadaan == 'mati':
-        assert 'cerita-tambahan-st' not in isi.split('</style>')[-1]
-    else:
-        assert any(a.get('class') == 'cerita-tambahan-st' and 'open' not in a for a in struktur.details)
-        assert 'Opsi tambahan: ubah cerita soal' in isi
-        assert 'Mengubah redaksi; angka dan jawaban tetap.' in isi
-        assert (f'action="/cerita/{sesi}"' in isi) == (keadaan == 'aktif')
+    assert 'cerita-tambahan-st' not in isi
+    assert 'Opsi tambahan: ubah cerita soal' not in isi
+    assert 'Mengubah redaksi' not in isi
+    assert f'action="/cerita/{sesi}"' not in isi

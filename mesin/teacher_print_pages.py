@@ -23,63 +23,6 @@ def _soal_dari_baris(baris):
     return question_views.soal_dari_baris(baris)
 
 
-def _tombol_cerita(kon, sesi_id: int) -> str:
-    """Tombol "variasi cerita" (LLM B2). Manual, bukan otomatis.
-
-    Otomatis saat buat sesi berarti tiap sesi membayar 12 panggilan API
-    tanpa guru pernah memilih. Satu tombol membuat biayanya sadar: guru
-    menekannya kalau anak mulai hafal kalimat soalnya, bukan tiap kali.
-
-    Kalau kunci DeepSeek tidak dipasang, tombolnya tidak muncul sama sekali
-    — bukan muncul lalu gagal saat ditekan. Fitur yang mati harus terlihat
-    mati.
-    """
-    import llm
-
-    if not llm.aktif():
-        return ""
-
-    penyajian = question_views.penyajian_sesi_aman(kon, sesi_id)
-    sudah = sum(p.asal_teks == "cerita" for p in penyajian)
-    total = len(penyajian)
-
-    if sudah >= total and total:
-        catatan = f"Semua {total} soal sudah punya versi cerita."
-        tombol = ""
-    else:
-        catatan = (
-            f"{sudah} dari {total} soal punya versi cerita. "
-            "Angka dan kuncinya tidak berubah — hanya kalimatnya."
-        )
-        tombol = (
-            f'<form method="post" action="/cerita/{sesi_id}" '
-            f'style="margin-top:.6rem">'
-            f'<button type="submit" class="tombol-amber" '
-            f'style="margin-top:0">Ubah cerita soal</button></form>'
-        )
-
-    jumlah_visual = sum(p.status_visual == "siap" for p in penyajian)
-    if jumlah_visual:
-        catatan += (
-            f" {jumlah_visual} soal visual memakai kalimat tetap agar sesuai gambar."
-        )
-        if not any(
-            p.status_visual != "siap" and p.asal_teks != "cerita"
-            for p in penyajian
-        ):
-            tombol = ""
-
-    if llm._sesi_terkunci(kon, sesi_id):
-        catatan += " Penyajian sesi sudah dikunci; buat sesi baru untuk variasi lain."
-        tombol = ""
-
-    return (
-        '<details class="cerita-tambahan-st">'
-        '<summary>Opsi tambahan: ubah cerita soal</summary>'
-        '<div class="kartu-variasi"><p>Mengubah redaksi; angka dan jawaban tetap.</p>'
-        f'<p class="sub">{catatan}</p>{tombol}</div></details>'
-    )
-
 def _blok_qr(tautan: str) -> str:
     """Kode QR server-side; gagal (tautan terlalu panjang) → cukup tautan teks."""
     import qr_code
@@ -199,7 +142,7 @@ def halaman_sesi_cetak(
     kon, sesi_id: int, pesan: str = "", peran: str = "guru",
     pengguna: str = "",
 ) -> bytes | None:
-    """Halaman cetak per sesi; perubahan cerita merupakan opsi tambahan."""
+    """Halaman cetak per sesi: lembar soal untuk anak dan kunci untuk guru."""
     info = kon.execute(
         """SELECT s.id, s.tanggal, s.seed, s.level, s.topik, s.mode,
                   w.nama, w.id AS siswa_id
@@ -210,7 +153,6 @@ def halaman_sesi_cetak(
         return None
     badge_mode = _badge_mode(info)
     kabar = f'<div class="pesan">{html.escape(pesan)}</div>' if pesan else ""
-    blok_cerita = _tombol_cerita(kon, sesi_id)
     pil = _pil_sesi(kon, sesi_id, "cetak")
     return _halaman(
         f"Sesi #{sesi_id} — Cetak",
@@ -228,8 +170,7 @@ def halaman_sesi_cetak(
         f'<p><a class="btn-st" href="/lembar/{sesi_id}" target="_blank">Lembar soal</a> '
         f'<a class="btn-st" href="/lembar/{sesi_id}/penilaian" target="_blank">Lembar kunci</a></p>'
         f'<p class="sub">Dibuka di tab baru — siap cetak. Lembar soal untuk anak; '
-        f'lembar kunci untuk guru.</p></div>'
-        f"{blok_cerita}",
+        f'lembar kunci untuk guru.</p></div>',
         ident=(pengguna, peran) if pengguna else None,
         stitch=True, kelas_bungkus="pendamping-editorial-st cetak-editorial-st",
         id_utama="judul-cetak",

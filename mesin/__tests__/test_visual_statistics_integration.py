@@ -11,10 +11,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
-import llm  # noqa: E402
 import question_views  # noqa: E402
 import share_links  # noqa: E402
-import topic_number_patterns  # noqa: E402
 import topic_statistics  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
 from visual_contract import deserialisasi_penyajian  # noqa: E402
@@ -190,50 +188,6 @@ def test_ringkasan_statistika_hanya_menyebut_fakta_visual_bukan_hasil(
         assert "Fakta visual:" in ringkasan
         assert hasil not in ringkasan
         assert "jawabannya" not in ringkasan.lower()
-
-
-def test_llm_melewati_visual_esensial_dengan_hitungan_dan_catatan_eksplisit(
-    db, monkeypatch
-):
-    monkeypatch.setenv("OSN_VISUAL_KELUARGA", "statistika")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-uji")
-    monkeypatch.setattr(llm, "cek_saldo", lambda: True)
-    dipanggil = []
-
-    def bungkus_palsu(_kon, soal, putaran=0):
-        dipanggil.append((soal.template_id, putaran))
-        return "Cerita aman: " + soal.teks.replace("\n", " ")
-
-    monkeypatch.setattr(llm, "bungkus", bungkus_palsu)
-    visual = topic_statistics.diagram_batang_garis("baca", [10, 15, 20], 1)
-    teks = topic_number_patterns.deret_aritmetika(2, 3, 4, 1)
-
-    with database.buka(db) as kon:
-        siswa = database.tambah_siswa(kon, "Campuran")
-        sesi = _buat_sesi_pilihan(kon, siswa, (visual, teks))
-        berhasil, dicoba, catatan = llm.bungkus_sesi(
-            kon, sesi, question_views.soal_dari_baris
-        )
-        baris = database.isi_sesi(kon, sesi)
-
-    assert (berhasil, dicoba) == (1, 1)
-    assert dipanggil == [("deret_aritmetika", 0)]
-    assert "1 soal visual dilewati" in catatan
-    assert baris[0]["asal_teks"] == "bawaan"
-    assert baris[0]["status_visual"] == "siap"
-    assert baris[1]["asal_teks"] == "cerita"
-
-
-def test_sesi_visual_tidak_menawarkan_variasi_cerita_tanpa_sasaran(db, monkeypatch):
-    import teacher_pages
-    monkeypatch.setenv("OSN_VISUAL_KELUARGA", "statistika")
-    monkeypatch.setattr(llm, "aktif", lambda: True)
-    with database.buka(db) as kon:
-        siswa = database.tambah_siswa(kon, "Fixture")
-        sesi = _buat_sesi_pilihan(kon, siswa, _soal_statistika())
-        isi = teacher_pages._tombol_cerita(kon, sesi)
-    assert f'action="/cerita/{sesi}"' not in isi
-    assert "4 soal visual" in isi
 
 
 def test_http_opt_in_statistika_konsisten_di_semua_permukaan_dan_reload(

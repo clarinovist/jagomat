@@ -213,16 +213,12 @@ def test_admin_boleh_simpan_jawaban(server):
     assert "1 koreksi tersimpan" in isi, "simpan admin tidak jalan"
 
 
-def test_admin_boleh_variasi_cerita_dan_lampiran(server):
-    """Admin full-write: rute cerita & lampiran tidak lagi 404 khusus admin.
+def test_admin_boleh_akses_rute_lampiran(server):
+    """Admin full-write: rute lampiran tidak lagi 404 khusus admin.
 
-    Isi fiturnya sendiri bisa gagal-diam (tanpa kunci LLM / tanpa berkas),
-    yang dijaga di sini: admin tidak ditolak di pintu hanya karena perannya."""
+    Isi fiturnya sendiri bisa gagal-diam (tanpa berkas), yang dijaga di sini:
+    admin tidak ditolak di pintu hanya karena perannya."""
     _, sesi_a = _ids_siswa_dan_sesi(server)
-    kode, _, _ = server.minta(
-        f"/cerita/{sesi_a}", auth=("pengelola", SANDI_ADMIN), data={}
-    )
-    assert kode != 404, "rute cerita masih menutup admin"
     kode, _, _ = server.minta(
         f"/lampiran/{sesi_a}", auth=("pengelola", SANDI_ADMIN), data={"x": "1"}
     )

@@ -374,52 +374,6 @@ def test_kunci_dan_malrule_tidak_dikirim(monkeypatch, api_aktif, kon, soal):
     assert soal.teks in tubuh
 
 
-# ── Gerbang biaya ──────────────────────────────────────────────────────
-
-
-def test_cek_saldo_tanpa_ambang_selalu_aktif(monkeypatch):
-    monkeypatch.delenv(llm.ENV_SALDO_MIN, raising=False)
-    monkeypatch.delenv(llm.ENV_API_KEY, raising=False)
-    assert llm.cek_saldo() is True
-
-
-def test_cek_saldo_cukup(monkeypatch, api_aktif):
-    monkeypatch.setenv(llm.ENV_SALDO_MIN, "10")
-    pasang_api(
-        monkeypatch,
-        muatan={
-            "is_available": True,
-            "balance_infos": [{"currency": "CNY", "total_balance": "103.89"}],
-        },
-    )
-    assert llm.cek_saldo() is True
-
-
-def test_cek_saldo_kurang(monkeypatch, api_aktif):
-    monkeypatch.setenv(llm.ENV_SALDO_MIN, "200")
-    pasang_api(
-        monkeypatch,
-        muatan={
-            "is_available": True,
-            "balance_infos": [{"currency": "CNY", "total_balance": "103.89"}],
-        },
-    )
-    assert llm.cek_saldo() is False
-
-
-def test_cek_saldo_tak_bisa_dipastikan_anggap_nonaktif(monkeypatch, api_aktif):
-    monkeypatch.setenv(llm.ENV_SALDO_MIN, "10")
-    pasang_api(monkeypatch, galat=urllib.error.URLError("mati"))
-    assert llm.cek_saldo() is False
-
-
-def test_cek_saldo_tanpa_kunci_dan_ambang_terisi(monkeypatch):
-    monkeypatch.delenv(llm.ENV_API_KEY, raising=False)
-    monkeypatch.setenv(llm.ENV_SALDO_MIN, "10")
-    pasang_api(monkeypatch)  # tak boleh tersentuh
-    assert llm.cek_saldo() is False
-
-
 # ── Konfigurasi env ────────────────────────────────────────────────────
 
 

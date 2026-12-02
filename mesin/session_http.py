@@ -869,44 +869,6 @@ def tangani_lembar_get(penangan, jalur: str, *, halaman_lembar) -> bool:
         return True
 
 
-def tangani_cerita_post(
-    penangan,
-    jalur: str,
-    *,
-    soal_dari_baris,
-    halaman_sesi,
-) -> bool:
-    """Buat variasi cerita, lalu render ulang sesi yang sama."""
-    if not jalur.startswith("/cerita/"):
-        return False
-    try:
-        sesi_id = int(jalur.split("/")[2])
-    except (ValueError, IndexError):
-        penangan._kirim(_halaman("404", "<h1>Tidak ada</h1>"), 404)
-        return True
-    with database.buka() as kon:
-        if not penangan._bisa_lihat_sesi(kon, sesi_id):
-            penangan._kirim(
-                _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
-            )
-            return True
-        import llm
-        _, _, catatan = llm.bungkus_sesi(
-            kon, sesi_id, soal_dari_baris
-        )
-        ident = penangan._identitas()
-        penangan._kirim(
-            halaman_sesi(
-                kon,
-                sesi_id,
-                catatan,
-                peran=ident[1] if ident else "guru",
-                pengguna=ident[0] if ident else "",
-            )
-        )
-        return True
-
-
 def tangani_hapus_get(penangan, jalur: str, *, halaman_konfirmasi) -> bool:
     """Tampilkan konfirmasi hapus setelah palang guru utama lolos."""
     if not (jalur.startswith("/sesi/") and jalur.endswith("/hapus")):

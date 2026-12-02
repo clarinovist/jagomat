@@ -26,7 +26,6 @@ from teacher_shell import (
 )
 from teacher_print_pages import (
     _pil_sesi,
-    _tombol_cerita,
     halaman_bagikan_sesi,
     halaman_konfirmasi_hapus,
     halaman_sesi_cetak,

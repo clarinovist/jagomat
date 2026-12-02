@@ -17,7 +17,9 @@ Dua garis yang tidak boleh dilanggar modul ini:
      tanpa network call dan tanpa exception. Fitur mati, aplikasi jalan.
 
 Klien ini stdlib-murni (urllib) dan TERISOLASI: tidak mengubah modul lain.
-Pemanggil yang menyambungkannya ke web.py/generator.py — bukan modul ini.
+Tombol guru "Ubah cerita soal" sudah dihapus: bungkus() kini hanya dipakai
+skrip rilis (scripts/release_question_pair.py) dan uji. Sesi lama ber-asal_teks
+'cerita' tetap dibaca question_views, bukan modul ini.
 """
 
 from __future__ import annotations
@@ -35,10 +37,7 @@ import urllib.request
 from typing import Any
 
 from templates import Soal
-import presentation_lock
-import question_views
 import ai_service as ai_control
-from visual_contract import buat_penyajian
 
 _bucket_ai = ContextVar("bucket_ai_llm", default=None)
 
@@ -59,7 +58,6 @@ ENV_BASE_URL = "DEEPSEEK_BASE_URL"
 ENV_API_KEY = "DEEPSEEK_API_KEY"
 ENV_MODEL = "DEEPSEEK_MODEL"
 ENV_VISION_MODEL = "DEEPSEEK_VISION_MODEL"
-ENV_SALDO_MIN = "DEEPSEEK_SALDO_MIN"
 
 BASE_URL_BAWAAN = "https://api.deepseek.com"
 MODEL_BAWAAN = "deepseek-flash"
@@ -689,51 +687,6 @@ def ekstrak_lembar_tercatat(soal_konteks, gambar_b64, *, sebelum_kirim=None):
     return BacaanFoto('result', saring_ekstraksi(hasil, len(soal_konteks)))
 
 
-# ── Gerbang biaya (opsional) ───────────────────────────────────────────
-
-
-def cek_saldo(minimal: float | None = None) -> bool:
-    """Cek saldo DeepSeek terhadap ambang DEEPSEEK_SALDO_MIN (default 0).
-
-    Mengembalikan False (= fitur dianggap nonaktif) kalau:
-      - ambang > 0 tapi API key tidak ada,
-      - saldo tak bisa dipastikan (network error, format tak dikenal),
-      - saldo terkonfirmasi di bawah ambang.
-    Ambang <= 0 / env kosong berarti gerbang biaya dimatikan -> True.
-    """
-    if minimal is None:
-        mentah = os.environ.get(ENV_SALDO_MIN, "").strip()
-        if not mentah:
-            return True
-        try:
-            ambang = float(mentah)
-        except ValueError:
-            return False
-    else:
-        ambang = float(minimal)
-    if ambang <= 0:
-        return True
-    if not aktif():
-        return False
-
-    cfg = konfigurasi()
-    req = urllib.request.Request(
-        cfg["base_url"] + "/user/balance",
-        headers={"Authorization": f"Bearer {cfg['api_key']}"},
-        method="GET",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=BATAS_WAKTU_DETIK) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        if data.get("is_available") is False:
-            return False
-        total = float(data["balance_infos"][0]["total_balance"])
-    except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError,
-            TypeError, AttributeError):
-        return False
-    return total >= ambang
-
-
 # ── Pintu masuk utama (B2) ─────────────────────────────────────────────
 
 
@@ -782,167 +735,3 @@ def bungkus(
         (hash_kunci, kalimat, konfigurasi()["model"]),
     )
     return kalimat
-
-
-# Berapa latar yang dicoba untuk satu soal sebelum menyerah ke kalimat
-# bawaan. Verifikasi angka sengaja galak (menolak angka karangan, menolak
-# angka soal yang hilang), dan sebagian latar memang sulit dipakai tanpa
-# menambah angka — "lomba 17 Agustus" menggoda model menulis "17".
-# Mencoba latar kedua jauh lebih murah daripada membiarkan soal kembali
-# ke kalimat bawaan, dan tetap berbatas supaya biaya tidak lepas kendali.
-PERCOBAAN_LATAR = 2
-
-
-def _sesi_terkunci(kon: sqlite3.Connection, sesi_id: int) -> bool:
-    """True bila snapshot sesi tidak boleh lagi berubah."""
-    return kon.execute(
-        """SELECT EXISTS (
-               SELECT 1 FROM sesi se
-               WHERE se.id = ?
-                 AND (
-                     se.penyajian_dibekukan IS NOT NULL
-                     OR se.mulai IS NOT NULL OR se.selesai IS NOT NULL
-                     OR se.dibatalkan IS NOT NULL
-                     OR EXISTS (
-                         SELECT 1 FROM sesi_soal ss
-                         JOIN jawaban j ON j.sesi_soal_id = ss.id
-                         WHERE ss.sesi_id = se.id
-                     )
-                     OR EXISTS (
-                         SELECT 1 FROM konfirmasi_hasil kh
-                         WHERE kh.sesi_id = se.id
-                     )
-                     OR EXISTS (
-                         SELECT 1 FROM bukti_fokus bf
-                         WHERE bf.sesi_id = se.id
-                     )
-                 )
-           )""",
-        (sesi_id,),
-    ).fetchone()[0] == 1
-
-
-def _snapshot_cerita(baris, kalimat: str):
-    """Bangun cerita pada snapshot target, termasuk baris warisan all-NULL."""
-    lama = question_views.penyajian_dari_baris(baris)
-    parameter = json.loads(baris["parameter"])
-    warisan = baris["fingerprint_penyajian"] is None
-    return buat_penyajian(
-        template_id=baris["template_id"],
-        level=baris["level"],
-        parameter=parameter,
-        teks_soal=kalimat,
-        bagian_soal=lama.bagian_soal,
-        tantangan_soal=lama.tantangan_soal,
-        minta_restatement=lama.minta_restatement,
-        asal_teks="cerita",
-        status_visual="warisan" if warisan else lama.status_visual,
-        mode_representasi="teks-v1" if warisan else lama.mode_representasi,
-        descriptor=None if warisan else lama.descriptor,
-        penyajian_versi=lama.penyajian_versi,
-        renderer_versi=lama.renderer_versi,
-    )
-
-
-def bungkus_sesi(kon, sesi_id: int, ambil_soal) -> tuple[int, int, str]:
-    """Buat variasi cerita untuk seluruh soal satu sesi.
-
-    Mengembalikan (berhasil, dicoba, catatan).
-
-    `ambil_soal` adalah fungsi yang mengubah satu baris DB jadi objek Soal
-    (web._soal_dari_baris) — disuntik dari luar supaya modul ini tetap
-    tidak bergantung pada web.py, dan tetap bisa diuji tanpa HTTP.
-
-    Soal yang SUDAH punya cerita dilewati: kalimatnya sudah dibayar, dan
-    yang lebih penting anak mungkin sudah mengerjakannya. Mengganti kalimat
-    di tengah jalan membuat guru menilai soal yang tidak dikerjakan anak.
-    """
-    if not aktif():
-        return 0, 0, "Fitur cerita tidak aktif (kunci DeepSeek belum dipasang)."
-    if _sesi_terkunci(kon, sesi_id):
-        return 0, 0, "Variasi cerita ditolak karena sesi sudah terkunci."
-    if not cek_saldo():
-        return 0, 0, "Saldo DeepSeek di bawah ambang — permintaan ditahan."
-
-    ensure_table(kon)
-    pemilik_baris = kon.execute(
-        """SELECT w.pemilik FROM sesi se JOIN siswa w ON w.id=se.siswa_id
-           WHERE se.id=?""", (sesi_id,),
-    ).fetchone()
-    bucket_akun = pemilik_baris["pemilik"] if pemilik_baris else None
-    target = kon.execute(
-        """SELECT ss.id AS sesi_soal_id, ss.nomor,
-                  ss.teks_soal, ss.bagian_soal, ss.tantangan_soal,
-                  ss.minta_restatement, ss.penyajian_json,
-                  ss.penyajian_versi, ss.renderer_versi, ss.asal_teks,
-                  ss.status_visual, ss.mode_representasi,
-                  ss.fingerprint_matematis, ss.fingerprint_penyajian,
-                  s.id, s.template_id, s.parameter, s.kunci, s.level,
-                  s.bagian, s.tantangan, s.cerita
-           FROM soal s JOIN sesi_soal ss ON ss.soal_id = s.id
-           WHERE ss.sesi_id = ? ORDER BY ss.nomor""",
-        (sesi_id,),
-    ).fetchall()
-    hasil = []
-    dicoba = 0
-    dilewati_visual = 0
-    for b in target:
-        snapshot_selesai = (
-            b["fingerprint_penyajian"] is not None
-            and b["asal_teks"] == "cerita"
-        )
-        if snapshot_selesai:
-            continue
-        # Visual-esensial harus mempertahankan teks proyektor yang selaras
-        # dengan descriptor; parafrase dapat memunculkan kembali data mentah.
-        if b["status_visual"] == "siap":
-            dilewati_visual += 1
-            continue
-        dicoba += 1
-        soal_ini = ambil_soal(b)
-        kalimat = None
-        for putaran in range(PERCOBAAN_LATAR):
-            with gunakan_bucket_akun(bucket_akun):
-                kalimat = bungkus(kon, soal_ini, putaran)
-            if kalimat:
-                break
-        if kalimat:
-            hasil.append((b, _snapshot_cerita(b, kalimat)))
-
-    if not hasil:
-        tambahan = (
-            f" {dilewati_visual} soal visual dilewati."
-            if dilewati_visual
-            else ""
-        )
-        if dicoba == 0:
-            if dilewati_visual:
-                return 0, 0, tambahan.strip()
-            return 0, 0, "Semua soal sudah punya versi cerita."
-        return 0, dicoba, (
-            f"{dicoba} soal dicoba, tidak ada yang lolos verifikasi angka — "
-            f"kalimat bawaan tetap dipakai.{tambahan}"
-        )
-
-    # Penulisan snapshot atomik per sesi, tetapi transaksi tetap milik pemanggil.
-    kon.execute("SAVEPOINT bridge_cerita_sesi")
-    try:
-        for b, snapshot_baru in hasil:
-            if not presentation_lock.perbarui_snapshot(
-                kon,
-                b["sesi_soal_id"],
-                b["fingerprint_penyajian"],
-                snapshot_baru,
-            ):
-                raise RuntimeError("snapshot berubah saat variasi cerita disimpan")
-        kon.execute("RELEASE SAVEPOINT bridge_cerita_sesi")
-    except (RuntimeError, sqlite3.IntegrityError):
-        kon.execute("ROLLBACK TO SAVEPOINT bridge_cerita_sesi")
-        kon.execute("RELEASE SAVEPOINT bridge_cerita_sesi")
-        return 0, dicoba, "Variasi cerita gagal disimpan karena snapshot berubah."
-
-    berhasil = len(hasil)
-    catatan = f"{berhasil} dari {dicoba} soal dapat versi cerita."
-    if dilewati_visual:
-        catatan += f" {dilewati_visual} soal visual dilewati."
-    return berhasil, dicoba, catatan
