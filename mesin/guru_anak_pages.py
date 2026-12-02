@@ -37,9 +37,14 @@ ID_ANAK_AKUN = "anak-akun"
 TAUTAN_ANAK_AKUN = "/guru/murid#" + ID_ANAK_AKUN
 
 
-def bagian_anak_akun(anak: Sequence[Mapping], total: int) -> str:
-    """Kartu "Anak di akunmu" (K2) di bawah tabel Murid Private; kosong bila tidak ada anak di luar tabel itu."""
+def bagian_anak_akun(anak: Sequence[Mapping], total: int, *, kosong: bool = False) -> str:
+    """Kartu "Anak di akunmu" (K2) di bawah tabel Murid Private; kosong bila tidak ada anak di luar tabel itu.
+
+    `kosong=True` (chip "Anak saya", P6e): tanpa anak tetap tampil kartu dengan pesan kosong."""
     if not anak:
+        if kosong:
+            return S.kartu('<h2 id="%s">Anak di akunmu</h2><p class="%ssub">Belum ada anak yang terdaftar langsung '
+                           'di akunmu. Tambahkan dari <a href="/akun">Akun</a>.</p>' % (ID_ANAK_AKUN, P))
         return ""
     catatan = "" if total <= len(anak) else '<p class="%ssub">Menampilkan %d dari %d anak.</p>' % (
         P, len(anak), total)

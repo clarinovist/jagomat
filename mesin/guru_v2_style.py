@@ -180,7 +180,7 @@ a.{P}profil-g:hover b {{ color: {T.AKSEN_TEAL_TUA}; }}
 
 /* Saring & tabel. */
 .{P}alat {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
-.{P}fchip {{ min-height: 36px; padding: 0 12px; border-radius: {T.RADIUS_PIL};
+.{P}fchip {{ display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: {T.RADIUS_PIL};
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; background: {T.LATAR_KARTU};
   font: 700 .8rem {T.FONT_HEADLINE}; color: {T.ANAK_TEKS_REDUP}; cursor: pointer; text-decoration: none; }}
 .{P}fchip[aria-pressed="true"] {{ background: {T.TEKS_JUDUL}; border-color: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH}; }}

@@ -281,7 +281,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `attachments._snapshot_foto` (baca foto AI, kuota keluarga) sengaja tetap `sesi_milik` pemilik.
   Profil anak K2 (P3 3b): `guru_murid_http` juga melayani `/guru/anak/<siswa_id>` (v2 saja, guard `guru_akses`), renderer
   `guru_anak_pages` (bagian "Anak di akunmu" di `/guru/murid` = `guru_murid_baca.anak_akun_v2`, `siswa.pemilik` = pengguna,
-  maks 100, tanpa duplikat Private). Tab ke-6 "Latihan & Diagnosis" (3c): `guru_diagnosis_baca` (baca-saja: riwayat
+  maks 100, tanpa duplikat Private). Chip `?jenis=` (P6e) di `guru_murid_http._saring_jenis`; `guru_murid_saring` menurunkan
+  "Perlu ditinjau" dari pembaca yang ada (antrean periksa, laporan/catatan akhir belum, `jumlah_perlu_tinjauan`), hasil dipotong
+  ke murid milik guru, galat satu sumber = sumber itu kosong. Tab ke-6 "Latihan & Diagnosis" (3c): `guru_diagnosis_baca` (baca-saja: riwayat
   `profile_history`, fokus `learning_cycle.rencana_berikutnya`, `diagnosis_bulanan.kode_bulan_ini` = agregat kode per bulan
   WIB dari konfirmasi aktif), `guru_diagnosis_pages` (renderer), `guru_sesi_v2_http` + `guru_sesi_aturan` (POST
   `/guru/anak/<sid>/sesi`, token `form_token` domain `guru-sesi-v2`, `kembali` allow-list profil anak/order anak itu).

@@ -150,6 +150,25 @@ def _bagian_anak(principal, daftar: list) -> str:
     return anak_pages.bagian_anak_akun(anak, total)
 
 
+def _saring_jenis(principal, kini: str, jenis: str, daftar: list) -> tuple:
+    """(baris tabel Private, html bagian anak, tampilkan tabel?) untuk chip P6e; semua baris dari daftar milik guru."""
+    import guru_murid_saring as saring
+    if jenis == "":
+        return daftar, _bagian_anak(principal, daftar), True
+    if jenis == "private":
+        return daftar, "", True
+    anak, total = baca.anak_akun_v2(principal.pengguna, ())
+    if jenis == "anak":
+        return [], anak_pages.bagian_anak_akun(anak, total, kosong=True), False
+    order_ke_siswa = {m["order_id"]: int(m["siswa_id"]) for m in daftar}
+    milik = set(order_ke_siswa.values()) | {int(a["siswa_id"]) for a in anak}
+    perlu = saring.perlu_ditinjau(principal.id_akun, kini, milik, order_ke_siswa)
+    di_tabel = {int(m["siswa_id"]) for m in daftar}
+    anak_perlu = [a for a in anak if int(a["siswa_id"]) in perlu and int(a["siswa_id"]) not in di_tabel]
+    return ([m for m in daftar if int(m["siswa_id"]) in perlu],
+            anak_pages.bagian_anak_akun(anak_perlu, len(anak_perlu), kosong=False), True)
+
+
 def _tangani_anak(penangan, siswa_teks: str) -> bool:
     principal = jadwal_http._principal_guru(penangan)
     if principal is None or not aktif() or not _v2_aktif() or not _POLA_SID.fullmatch(siswa_teks):
@@ -186,12 +205,17 @@ def tangani_get(penangan, jalur: str) -> bool:
                     import guru_panel_http
                     import guru_v2_pages
                     q = _query(penangan)
+                    import guru_murid_saring
                     daftar = baca.daftar_tabel_v2(kon, principal.id_akun, kini)
+                    jenis = guru_murid_saring.jenis_sah((q.get("jenis") or [""])[0])
+                    tabel, bagian_anak, tampil_tabel = _saring_jenis(principal, kini, jenis, daftar)
                     gerbang = guru_panel_http._gerbang(principal)
                     gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
                     cat, periksa = guru_panel_http._lencana(principal, gerbang)
                     isi = guru_v2_pages.murid_daftar({
-                        "semua_murid": daftar,
+                        "semua_murid": tabel,
+                        "jenis_aktif": jenis,
+                        "tampil_tabel": tampil_tabel,
                         "kelas_aktif": (q.get("kelas") or [""])[0],
                         "status_aktif": (q.get("status") or [""])[0],
                         "per": _int_aman((q.get("per") or ["10"])[0], 10),
@@ -199,7 +223,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                         "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
                         "nama": guru_panel_http._nama_guru(principal),
                         "wa": guru_panel_http._wa_guru(principal),
-                        "bagian_anak": _bagian_anak(principal, daftar),
+                        "bagian_anak": bagian_anak,
                     }, ident)
                 else:
                     murid = baca.murid_saya(kon, principal.id_akun, kini)

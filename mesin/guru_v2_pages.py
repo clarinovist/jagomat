@@ -423,6 +423,15 @@ def _fokus_nama(m: Mapping) -> str:
     return "Fokus"
 
 
+def _chip_jenis(aktif: str) -> str:
+    """Chip Semua / Private / Anak saya / Perlu ditinjau (P6e); tautan GET biasa, penyaringan di server."""
+    import guru_murid_saring
+    return '<nav class="%salat" aria-label="Saring jenis murid" style="margin:0 0 12px">%s</nav>' % (P, "".join(
+        '<a class="%sfchip" href="%s" aria-pressed="%s">%s</a>'
+        % (P, "/guru/murid" + ("?jenis=" + kode if kode else ""), "true" if kode == aktif else "false", _e(label))
+        for kode, label in guru_murid_saring.JENIS))
+
+
 def murid_daftar(data: Mapping, ident) -> bytes:
     semua = list(data["semua_murid"])
     kelas_aktif, status_aktif = data["kelas_aktif"], data["status_aktif"]
@@ -435,9 +444,10 @@ def murid_daftar(data: Mapping, ident) -> bytes:
     maks_hal = max(1, -(-total // per))
     hal = min(max(1, hal), maks_hal)
     potong = tersaring[(hal - 1) * per: hal * per]
+    jenis_aktif = data.get("jenis_aktif", "")
 
     def url(kelas: str = "", status: str = "", Per: int = 10, halaman: int = 1) -> str:
-        bagian = []
+        bagian = ["jenis=" + jenis_aktif] if jenis_aktif else []
         if kelas:
             bagian.append("kelas=" + html.escape(kelas))
         if status:
@@ -498,7 +508,8 @@ def murid_daftar(data: Mapping, ident) -> bytes:
     isi = (
         S.judul("Murid", "Murid yang sedang kamu pegang: murid Private dari admin, dan anak yang terdaftar langsung di akunmu. "
                  "Penempatan dan pindah guru diatur admin.")
-        + S.kartu(
+        + _chip_jenis(jenis_aktif)
+        + (S.kartu(
             '<div class="%salat"><input class="isian" type="search" placeholder="Saring nama atau kode" '
             'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s</div>'
             '<div class="%salat">%s</div>'
@@ -511,7 +522,7 @@ def murid_daftar(data: Mapping, ident) -> bytes:
             '<span>Baris per halaman %s</span></div>%s'
             % (P, chip_status, P, chip_kelas, P, P, P, _e(kelas_aktif), _e(status_aktif), baris,
                P, len(potong), total, per_tautan, nav)
-        )
+        ) if data.get("tampil_tabel", True) else "")
         + data.get("bagian_anak", "")
     )
     return S.halaman("/guru/murid", data["menu"], isi, judul="Murid",
