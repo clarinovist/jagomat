@@ -1,0 +1,190 @@
+"""Validasi dan tulis `lomba_event` untuk halaman admin Event Lomba (7c).
+
+Validasi di server adalah sumber kebenaran; CHECK di DB hanya lapisan kedua. Isian soal (jumlah soal, isian latihan,
+isian simulasi) tidak pernah datang dari form: saat membuat diisi dari konstanta `contest_paket`, saat mengubah tidak
+disentuh sama sekali. Durasi diterima dalam menit dan disimpan dalam detik. Semua tulis memakai parameter SQL dan satu
+koneksi `database.buka()` (transaksi otomatis, foreign key aktif).
+"""
+from __future__ import annotations
+
+import datetime
+import re
+import sqlite3
+from typing import Mapping, Optional
+
+import contest_paket as PK
+import database
+
+STATUS_DRAF, STATUS_AKTIF, STATUS_ARSIP = "draf", "aktif", "arsip"
+STATUS_SAH = (STATUS_DRAF, STATUS_AKTIF, STATUS_ARSIP)
+KELAS_TERENDAH, KELAS_TERTINGGI = 1, 9
+TARGET_TERENDAH = 0
+NAMA_MAKS, NAMA_PENDEK_MAKS = 80, 40
+ID_MAKS = 64
+ID_CADANGAN = frozenset({"baru"})  # `/admin/lomba/baru` adalah rute buat; id ini tidak boleh dipakai event
+MAKS_PENCATAT = 64
+KUNCI_ID = "id"
+KUNCI_CENTANG = "tampil_hitung_mundur"
+KUNCI_FORM_UBAH = frozenset((
+    "nama", "nama_pendek", "tanggal", "kelas_min", "kelas_maks", "target_harian",
+    "durasi_latihan_menit", "durasi_simulasi_menit",
+))
+POLA_ID = re.compile(r"[a-z0-9_]{3,%d}" % ID_MAKS)
+POLA_ANGKA = re.compile(r"[0-9]{1,3}")
+POLA_TANGGAL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+KOLOM_BACA = (
+    "id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, jumlah_isian, isian_simulasi, "
+    "durasi_latihan_detik, durasi_simulasi_detik, target_harian, tampil_hitung_mundur, diubah_epoch, diubah_oleh"
+)
+SQL_DAFTAR = f"SELECT {KOLOM_BACA} FROM lomba_event ORDER BY tanggal IS NULL, tanggal, id"
+SQL_AMBIL = f"SELECT {KOLOM_BACA} FROM lomba_event WHERE id = ?"
+SQL_BUAT = (
+    "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
+    "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+    "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)"
+)
+SQL_UBAH = (
+    "UPDATE lomba_event SET nama = ?, nama_pendek = ?, tanggal = ?, kelas_min = ?, kelas_maks = ?, "
+    "target_harian = ?, durasi_latihan_detik = ?, durasi_simulasi_detik = ?, tampil_hitung_mundur = ?, "
+    "diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
+)
+SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
+COPY_ISIAN = "Isian form tidak sah."
+COPY_ID = ("Id event hanya huruf kecil, angka, dan garis bawah (3 sampai %d karakter), dan tidak boleh \"baru\"."
+           % ID_MAKS)
+
+
+class IsianTolak(ValueError):
+    """Isian form ditolak; pesannya berbahasa Indonesia dan ditampilkan apa adanya (di-escape di halaman)."""
+
+
+class IdSudahAda(Exception):
+    """Id event sudah dipakai event lain; tidak ada yang ditulis."""
+
+
+def _teks(nilai, label: str, maks: int) -> str:
+    if type(nilai) is not str or not 1 <= len(nilai.strip()) <= maks or any(ord(c) < 32 for c in nilai):
+        raise IsianTolak(f"{label} wajib diisi, paling banyak {maks} karakter, dan satu baris.")
+    return nilai.strip()
+
+
+def _bilangan(nilai, label: str, bawah: int, atas: int) -> int:
+    if type(nilai) is not str or POLA_ANGKA.fullmatch(nilai) is None:
+        raise IsianTolak(f"{label} harus angka bulat {bawah} sampai {atas}.")
+    angka = int(nilai)
+    if not bawah <= angka <= atas:
+        raise IsianTolak(f"{label} harus angka bulat {bawah} sampai {atas}.")
+    return angka
+
+
+def _tanggal(nilai) -> Optional[str]:
+    if nilai == "":
+        return None
+    if type(nilai) is not str or POLA_TANGGAL.fullmatch(nilai) is None:
+        raise IsianTolak("Tanggal lomba harus YYYY-MM-DD yang valid, atau dikosongkan.")
+    try:
+        datetime.date.fromisoformat(nilai)
+    except ValueError:
+        raise IsianTolak("Tanggal lomba harus YYYY-MM-DD yang valid, atau dikosongkan.") from None
+    return nilai
+
+
+def _centang(nilai) -> int:
+    if nilai is None:
+        return 0
+    if nilai != "1":
+        raise IsianTolak("Pilihan hitung mundur tidak sah.")
+    return 1
+
+
+def _menit_ke_detik(nilai, label: str) -> int:
+    menit = _bilangan(nilai, label, PK.DURASI_MIN_MENIT, PK.DURASI_MAKS_MENIT)
+    return menit * PK.DETIK_PER_MENIT
+
+
+def periksa_id(nilai) -> str:
+    """Id slug untuk event baru: huruf kecil, angka, garis bawah; 3 sampai 64 karakter; bukan id cadangan."""
+    if type(nilai) is not str or POLA_ID.fullmatch(nilai) is None or nilai in ID_CADANGAN:
+        raise IsianTolak(COPY_ID)
+    return nilai
+
+
+def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
+    """Isian form ubah (atau buat bila `dengan_id`) yang sudah divalidasi dan dinormalisasi.
+
+    Field harus persis himpunan form (boleh ditambah centang hitung mundur). Field asing, termasuk isian soal,
+    dan field yang hilang ditolak. Hasilnya siap dipakai `buat_event` / `ubah_event`.
+    """
+    harap = KUNCI_FORM_UBAH | ({KUNCI_ID} if dengan_id else frozenset())
+    if not harap <= set(data) <= harap | {KUNCI_CENTANG}:
+        raise IsianTolak(COPY_ISIAN)
+    kelas_min = _bilangan(data["kelas_min"], "Kelas minimum", KELAS_TERENDAH, KELAS_TERTINGGI)
+    kelas_maks = _bilangan(data["kelas_maks"], "Kelas maksimum", KELAS_TERENDAH, KELAS_TERTINGGI)
+    if kelas_min > kelas_maks:
+        raise IsianTolak("Kelas minimum tidak boleh lebih besar dari kelas maksimum.")
+    isian = {
+        "nama": _teks(data["nama"], "Nama lomba", NAMA_MAKS),
+        "nama_pendek": _teks(data["nama_pendek"], "Nama pendek", NAMA_PENDEK_MAKS),
+        "tanggal": _tanggal(data["tanggal"]),
+        "kelas_min": kelas_min,
+        "kelas_maks": kelas_maks,
+        "target_harian": _bilangan(data["target_harian"], "Target harian", TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN),
+        "durasi_latihan_detik": _menit_ke_detik(data["durasi_latihan_menit"], "Durasi latihan (menit)"),
+        "durasi_simulasi_detik": _menit_ke_detik(data["durasi_simulasi_menit"], "Durasi simulasi (menit)"),
+        "tampil_hitung_mundur": _centang(data.get(KUNCI_CENTANG)),
+    }
+    if dengan_id:
+        isian[KUNCI_ID] = periksa_id(data[KUNCI_ID])
+    return isian
+
+
+def _pencatat(oleh: str) -> str:
+    return str(oleh)[:MAKS_PENCATAT]
+
+
+def daftar_event() -> list:
+    with database.buka() as kon:
+        return [dict(baris) for baris in kon.execute(SQL_DAFTAR).fetchall()]
+
+
+def ambil_event(id_event: str) -> Optional[dict]:
+    with database.buka() as kon:
+        baris = kon.execute(SQL_AMBIL, (id_event,)).fetchone()
+    return None if baris is None else dict(baris)
+
+
+def buat_event(isian: Mapping, oleh: str, sekarang: int) -> None:
+    """Event baru berstatus draf. Isian soal diisi dari konstanta perakit (`contest_paket`), bukan dari form."""
+    try:
+        with database.buka() as kon:
+            kon.execute(SQL_BUAT, (
+                isian[KUNCI_ID], isian["nama"], isian["nama_pendek"], isian["tanggal"], STATUS_DRAF,
+                isian["kelas_min"], isian["kelas_maks"], PK.JUMLAH_SOAL_WAJIB, PK.JUMLAH_ISIAN_WAJIB,
+                PK.JUMLAH_ISIAN_SIMULASI_WAJIB, isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
+                isian["target_harian"], isian["tampil_hitung_mundur"], sekarang, _pencatat(oleh),
+            ))
+    except sqlite3.IntegrityError as galat:
+        if "lomba_event.id" in str(galat):
+            raise IdSudahAda() from None
+        raise
+
+
+def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int) -> bool:
+    """Ubah isian yang boleh diubah admin. False bila event tidak ada. Status dan isian soal tidak disentuh."""
+    with database.buka() as kon:
+        cursor = kon.execute(SQL_UBAH, (
+            isian["nama"], isian["nama_pendek"], isian["tanggal"], isian["kelas_min"], isian["kelas_maks"],
+            isian["target_harian"], isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
+            isian["tampil_hitung_mundur"], sekarang, _pencatat(oleh), id_event,
+        ))
+    return cursor.rowcount == 1
+
+
+def ubah_status(id_event: str, tujuan: str, oleh: str, sekarang: int) -> bool:
+    """Ubah status draf/aktif/arsip. False bila event tidak ada. Sesi lama anak tidak dihapus."""
+    if tujuan not in STATUS_SAH:
+        raise IsianTolak("Status tujuan tidak dikenal.")
+    with database.buka() as kon:
+        cursor = kon.execute(SQL_STATUS, (tujuan, sekarang, _pencatat(oleh), id_event))
+    return cursor.rowcount == 1

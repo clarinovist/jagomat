@@ -57,6 +57,7 @@ _PROBE_GET = {
     "/admin/pesanan/rekening": "/admin/pesanan/rekening",
     "/admin/sakelar": "/admin/sakelar",
     "/admin/harga": "/admin/harga",
+    "/admin/lomba": "/admin/lomba",
     "/admin/langganan": "/admin/langganan",
     "/admin/pembayaran": "/admin/pembayaran",
     "/admin/kelas": "/admin/kelas",
@@ -133,6 +134,7 @@ _PROBE_GET = {
 
 _PROBE_POST = {
     "/admin": "/admin/tidak-ada",
+    "/admin/lomba": "/admin/lomba/baru",
     "/admin/pesanan/periksa": "/admin/pesanan/periksa",
     "/admin/pesanan/refund": "/admin/pesanan/refund",
     "/admin/pesanan/voucher": "/admin/pesanan/voucher",
