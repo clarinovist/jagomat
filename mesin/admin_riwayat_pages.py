@@ -1,15 +1,17 @@
-"""Tiga tampilan riwayat admin (tindakan, batch, AI); murni, tanpa I/O dan tanpa JavaScript.
+"""Tampilan riwayat admin: gabungan baru dan tiga tampilan lama (tindakan, batch, AI).
 
-Nama field filter (aksi, mulai, selesai, actor_id, status) dan nilai aksi tidak
-berubah; form tetap GET agar tautan filter dan paginasi lama tetap berlaku.
+Nama field filter lama (aksi, mulai, selesai, actor_id, status) dan nilai aksi tidak
+berubah; form tetap GET agar tautan filter dan paginasi lama tetap berlaku. Tampilan
+gabungan memakai field `jenis`, `mulai`, `selesai`, dan `oleh`.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 import admin_guru_akun_pages as P
 import admin_labels as L
+import admin_pola
 from admin_daftar_pages import kartu_tabel
 from admin_komponen import badge_status, e, opsi, pager, waktu
 
@@ -38,12 +40,17 @@ CATATAN_RIWAYAT = (
     '<p class="admin-meta">Riwayat dimulai saat fitur aktif; bukan semua aktivitas belajar. '
     'Tidak ada kejadian lama yang direka ulang. ID ditampilkan lengkap dan dapat dipilih untuk disalin.</p>'
 )
+JENIS_GABUNGAN = ("Semua", "Pembayaran", "Akun", "Jadwal", "Harga", "Sakelar", "Guru")
+CATATAN_TIDAK_TERCATAT = (
+    '<p class="admin-meta admin-kartu-catatan">Perubahan lembaga dan aturan honor belum tercatat di riwayat.</p>'
+)
 
 
 def nav_riwayat(aktif=None) -> str:
-    """Tab jenis riwayat; ``aktif`` salah satu 'tindakan', 'batch', 'ai' atau None."""
+    """Tab jenis riwayat; ``aktif`` salah satu 'gabungan', 'tindakan', 'batch', 'ai', 'guru' atau None."""
     tab = (
-        ("tindakan", "Tindakan akun dan siswa", "/admin?section=riwayat"),
+        ("gabungan", "Semua tindakan", "/admin?section=riwayat"),
+        ("tindakan", "Tindakan akun dan siswa", "/admin?section=riwayat&amp;sumber=panel"),
         ("batch", "Riwayat batch", "/admin?section=riwayat&amp;sumber=batch"),
         ("ai", "Riwayat AI", "/admin?section=riwayat&amp;sumber=ai"),
         ("guru", "Status guru", "/admin?section=riwayat&amp;sumber=guru"),
@@ -314,4 +321,77 @@ def render_riwayat_guru(data, *, nama_akun, filter_id="", sekarang=None) -> str:
             catatan=CATATAN_JURNAL_GURU + _catatan_filter_guru(filter_id),
             keterangan="%d hasil" % data.total)
         + CATATAN_RIWAYAT
+    )
+
+
+# --- Riwayat gabungan (tabel Waktu/Jenis/Tindakan/Oleh sesuai mockup) -------------------
+
+def _chip_jenis_gabungan(filter_data) -> str:
+    """Chip Jenis berupa tautan GET; mempertahankan tanggal dan pengelola yang aktif."""
+    kini = (filter_data or {}).get("jenis", "")
+    lain = [(kunci, nilai) for kunci, nilai in (filter_data or {}).items()
+            if nilai and kunci in ("mulai", "selesai", "oleh")]
+    chip = []
+    for label in JENIS_GABUNGAN:
+        query = [("section", "riwayat"), ("sumber", "gabungan")] + (
+            [("jenis", label)] if label != "Semua" else []) + lain
+        chip.append('<a class="admin-chip admin-chip-jenis"%s href="/admin?%s">%s</a>' % (
+            ' aria-current="true"' if kini == label else "", e(urlencode(query)), e(label)))
+    return ('<nav class="admin-chip-baris admin-jenis-riwayat" aria-label="Jenis catatan">'
+            '<span class="admin-meta">Jenis</span>%s</nav>' % "".join(chip))
+
+
+def _waktu_gabungan(epoch) -> str:
+    """Epoch UTC menjadi tanggal WIB manusiawi; nilai UTC tetap di atribut datetime."""
+    try:
+        detik = datetime.fromtimestamp(int(epoch), timezone.utc)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return "—"
+    return '<time datetime="%s">%s</time>' % (
+        e(detik.isoformat()), e(admin_pola.tanggal_wib(detik)))
+
+
+def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
+    """Daftar ringkas lintas jurnal: tabel kartu, chip Jenis, dan saringan tanggal WIB.
+
+    `hasil` berasal dari ``admin_riwayat_gabungan``; modul ini sengaja tidak mengimpor
+    pembacanya supaya pembaca tetap bebas memakai label di sini tanpa impor berputar.
+    """
+    filter_data = _filter_bersih(filter_data, ("jenis", "mulai", "selesai", "oleh"))
+    baris = "".join(
+        '<tr><td data-l="Waktu">%s</td><td data-l="Jenis">%s</td><td data-l="Tindakan">%s</td>'
+        '<td data-l="Oleh">%s</td></tr>' % (
+            _waktu_gabungan(x.waktu), admin_pola.chip(x.jenis), e(x.tindakan), e(x.oleh))
+        for x in hasil.item
+    )
+    isi = (
+        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Riwayat admin">'
+        '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
+        % (_kepala("Waktu", "Jenis", "Tindakan", "Oleh"), baris)
+    ) if hasil.item else admin_pola.kosong(
+        "Belum ada tindakan", "Tindakan admin tercatat di sini sejak fitur riwayat aktif.")
+    form = _form_filter(
+        _hidden(section="riwayat", sumber="gabungan"),
+        '<label>Dari (WIB)<input type="date" name="mulai" value="%s"></label>'
+        '<label>Sampai (WIB)<input type="date" name="selesai" value="%s"></label>'
+        '<label>Pengelola<input name="oleh" maxlength="80" value="%s"></label>' % (
+            e(filter_data.get("mulai", "")), e(filter_data.get("selesai", "")),
+            e(filter_data.get("oleh", ""))),
+        "Saring riwayat",
+    )
+    dilewati = getattr(hasil, "dilewati", ()) or ()
+    catatan_galat = (
+        '<p class="admin-meta admin-kartu-catatan">Sumber tidak terbaca: %s. '
+        'Sumber lain tetap ditampilkan.</p>' % e(", ".join(dilewati)) if dilewati else ""
+    )
+    kaki = pager(
+        section="riwayat", halaman=hasil.halaman, jumlah_halaman=hasil.jumlah_halaman,
+        total=hasil.total, filter_data=dict(filter_data, sumber="gabungan"), via_post=False)
+    return (
+        nav_riwayat("gabungan") + _chip_jenis_gabungan(filter_data) + form
+        + '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
+          '<h2>Riwayat admin</h2><span class="admin-meta">%d hasil</span></div>%s'
+          '<div class="admin-kartu-kaki">%s</div></section>' % (hasil.total, isi, kaki)
+        + CATATAN_TIDAK_TERCATAT + catatan_galat
+        + '<p class="admin-meta">Riwayat per guru atau per anak juga tampil di tab Riwayat halaman detailnya.</p>'
     )

@@ -197,7 +197,8 @@ def _buat_orang_tua(server, token):
 def test_http_riwayat_dikelompokkan_per_hari_rentang_get_dan_tanpa_alias(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
     _buat_orang_tua(server, token)
-    kode, isi, _ = _minta(server, "/admin?section=riwayat", cookie=token)
+    # G2B: bawaan `/admin?section=riwayat` kini daftar gabungan; tab lama tetap di `sumber=panel`.
+    kode, isi, _ = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
     assert kode == 200 and "<h3>Hari ini</h3>" in isi
     assert "Pengelola melakukan <strong>buat guru</strong> pada akun baru." in isi
     assert "Filter cepat aksi" not in isi and "Audit-D" not in isi and "sandi-sintetis-d" not in isi

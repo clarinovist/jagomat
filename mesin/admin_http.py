@@ -26,6 +26,7 @@ import admin_pola
 import admin_queries
 import admin_reauth_jendela as jendela
 import admin_registration
+import admin_riwayat_pages
 import admin_security
 import admin_sinyal_cache
 import admin_service
@@ -600,7 +601,18 @@ def _render_get(penangan, principal, query):
                     subjudul = ("Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026). "
                                 "Baca-saja; yang bisa dilakukan hanya reset atau hapus login.")
         else:
-            if query.get("sumber", "panel") == "ai":
+            sumber = query.get("sumber")
+            if sumber is None and any(k in query for k in ("aksi", "actor_id", "status", "mulai", "selesai")):
+                sumber = "panel"  # tautan filter lama tidak menyertakan `sumber`; tetap membuka tab lamanya
+            sumber = sumber or "gabungan"
+            if sumber == "gabungan":
+                import admin_riwayat_gabungan
+                bacaan = admin_riwayat_gabungan.kumpulkan(_path_admin())
+                data = admin_riwayat_gabungan.saring(
+                    bacaan, jenis=query.get("jenis", ""), mulai=query.get("mulai", ""),
+                    selesai=query.get("selesai", ""), oleh=query.get("oleh", ""), halaman=halaman)
+                isi = admin_riwayat_pages.render_riwayat_gabungan(data, filter_data=query)
+            elif sumber == "ai":
                 import ai_service
                 riwayat = ai_service.riwayat_admin(
                     actor_id=query.get("actor_id", ""),
@@ -609,7 +621,7 @@ def _render_get(penangan, principal, query):
                     halaman=halaman,
                 )
                 isi = admin_pages.render_riwayat_ai(riwayat, filter_data=query)
-            elif query.get('sumber', 'panel') == 'batch':
+            elif sumber == 'batch':
                 if query.get('id'):
                     riwayat = admin_store.baca_batch_durable(_path_admin(), query['id'])
                     if riwayat is None:
@@ -623,7 +635,7 @@ def _render_get(penangan, principal, query):
                         selesai=_tanggal(query.get('selesai', ''), True), halaman=halaman,
                     )
                     isi = admin_pages.render_audit_batch(riwayat, filter_data=query)
-            elif query.get("sumber", "panel") == "panel":
+            elif sumber == "panel":
                 riwayat = admin_store.daftar_riwayat(
                     _path_admin(), actor_id=query.get("actor_id", ""),
                     aksi=query.get("aksi", ""), status=query.get("status", ""),
@@ -631,7 +643,7 @@ def _render_get(penangan, principal, query):
                     halaman=halaman,
                 )
                 isi = admin_pages.render_riwayat(riwayat, filter_data=query)
-            elif query.get("sumber", "panel") == "guru":
+            elif sumber == "guru":
                 try:
                     isi = _isi_riwayat_guru(query, halaman)
                 except guru_status_jurnal.GalatJurnal as galat:
@@ -779,7 +791,7 @@ def tangani_get(penangan, jalur):
             penangan,
             diizinkan={"section", "id", "halaman", "status", "memiliki_anak", "kategori", "aktivitas", "tingkat",
                        "keluarga_id", "filter", "tab", "actor_id", "aksi", "mulai", "selesai", "sumber", "bulan",
-                       "dukungan", "pesan", "buat"},
+                       "dukungan", "pesan", "buat", "jenis", "oleh"},
         )
         _render_get(penangan, principal, query)
     except LookupError:
