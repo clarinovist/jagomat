@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -222,6 +223,9 @@ def test_mulai_cek_ulang_mengalihkan_ke_layar_cek_dan_satu_per_paket(tmp_path, m
     assert "/murid/cek-ulang" in paket[1] and "Ikut cek kemampuan ulang" in paket[1]
     assert "Ayo mulai!" in satu[1] and "Aku si Jago" in satu[1]     # layar cek anak yang sama dengan cek gratis
     assert ajakan[0] == 200 and "Mulai cek ulang" in ajakan[1]
+    assert "Soalnya mirip, angkanya baru." in ajakan[1] and "Kerjakan sendiri tanpa bantuan, supaya hasilnya jujur." in ajakan[1]
+    assert re.search(r"\d+ soal · sekitar \d+ menit", ajakan[1]) and "Cek pertama " in ajakan[1]
+    assert "Soalnya mirip cek pertamamu" not in ajakan[1] and "Jawab sebisamu" not in ajakan[1]
     assert jumlah == 1 and "Lanjutkan cek ulang" in lanjut[1]
     assert isian[0] == 400 and jumlah_setelah_isian == 1
     assert satu[0] != 404 and dua[0] != 404
@@ -271,3 +275,12 @@ def test_layar_cek_anak_dipakai_dan_kumpul_langsung_menilai_tanpa_skor_di_sisi_a
     from cek_ulang_http import _halaman_status
     selesai = _halaman_status(cek_ulang.SELESAI).decode().split("<main", 1)[1]
     assert "Cek ulang selesai" in selesai and "100" not in selesai and "skor" not in selesai.lower()
+
+
+def test_perkiraan_menit_dari_jumlah_soal_dan_ajakan_tanpa_info_tidak_menebak():
+    import cek_ulang_http as h
+    assert h._perkiraan_menit(20) == 30 and h._perkiraan_menit(15) == 25
+    kosong = h._halaman_status(cek_ulang.BELUM, {}).decode().split("<main", 1)[1]
+    assert "Mulai cek ulang" in kosong and "soal · sekitar" not in kosong and "Cek pertama" not in kosong
+    penuh = h._halaman_status(cek_ulang.BELUM, {"jumlah": 20, "menit": 30, "pertama": "5 Okt"}).decode()
+    assert "20 soal · sekitar 30 menit" in penuh and "Cek pertama 5 Okt" in penuh

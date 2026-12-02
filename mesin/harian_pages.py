@@ -234,8 +234,8 @@ def _banner_umpan(umpan: hs.UmpanBalik, beruntun: int = 1) -> str:
         huruf = hs.HURUF_PILIHAN[umpan.pilihan]
         if beruntun >= AMBANG_BETUL_BERUNTUN:
             teks = "Jawabanmu %s tepat. Sudah %d betul berturut-turut!" % (huruf, beruntun)
-            return C.banner_umpan_balik(True, "Betul!", teks, pose="terkejut", level=2)
-        return C.banner_umpan_balik(True, "Betul!", "Jawabanmu %s tepat. Hebat!" % huruf, level=2)
+            return C.banner_umpan_balik(True, "Benar!", teks, pose="terkejut", level=2)
+        return C.banner_umpan_balik(True, "Benar!", "Jawabanmu %s tepat. Hebat!" % huruf, level=2)
     if beruntun >= AMBANG_SALAH_BERUNTUN:
         return C.banner_umpan_balik(False, "Belum tepat, tidak apa-apa.", "Terus semangat, kamu pasti bisa. Yuk lihat caranya.",
                                     pose="menyemangati", level=2)
@@ -285,11 +285,19 @@ def _semangat(benar: int, jumlah: int) -> str:
     return "Tidak apa-apa. Setiap latihan bikin kamu makin paham."
 
 
-def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = False) -> bytes:
+def _kalimat_ulangi(salah: int) -> str:
+    """Mockup layar 4: soal yang belum tepat otomatis masuk Ulangi soal salah. Dipanggil hanya bila sakelar hidup."""
+    if salah <= 0:
+        return ""
+    return f'<p class="hr-ulangi-info">{salah} soal yang belum tepat masuk ke <b>Ulangi soal salah</b>.</p>'
+
+
+def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = False, ulangi_aktif: bool = False) -> bytes:
     """Hasil satu sesi: jumlah benar dari jumlah soal. Tanpa peringkat, tanpa perbandingan dengan anak lain.
 
     `tampil_ajakan_ortu` (dihitung pemanggil: halaman orang tua tersedia dan anak belum tanpa batas) hanya
-    menampilkan kartu ajakan; tampilan saja, bukan gerbang akses.
+    menampilkan kartu ajakan; tampilan saja, bukan gerbang akses. `ulangi_aktif` (sakelar `ulangi_soal_aktif`, dihitung
+    pemanggil) menambah satu kalimat jumlah soal yang belum tepat; tanpa baris XP/streak (keputusan 30 Nov 2026).
     """
     rendah = ringkas.benar * 10 < ringkas.jumlah_soal * 4
     # Skor rendah: pose sedih yang hangat, tanpa konfeti dan tanpa "kerja bagus" berlebihan.
@@ -299,10 +307,11 @@ def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = Fals
         sapa
         + C.skor_besar(ringkas.benar, ringkas.jumlah_soal)
         + f'<p>{_e(_semangat(ringkas.benar, ringkas.jumlah_soal))}</p>'
+        + (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar) if ulangi_aktif else "")
         + C.stiker("Sesi selesai"), konfeti=not rendah)
     isi = (f'<h1 class="hr-sr">Latihan selesai</h1><p class="hr-redup">{_e(_judul_tingkat(ringkas.tingkat))}</p>{hero}'
            f'<div class="hr-aksi"><a class="hr-tombol" href="{ALAMAT_AWAL}">Latihan lagi</a>'
-           '<a class="hr-tombol sekunder" href="/murid">Kembali ke ruang belajar</a></div>'
+           '<a class="hr-tombol sekunder" href="/murid">Kembali ke beranda</a></div>'
            + (kartu_ajakan_langganan() if tampil_ajakan_ortu else ""))
     return dokumen("Latihan selesai", isi)
 

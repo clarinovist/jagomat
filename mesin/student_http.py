@@ -176,7 +176,9 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
     import les_materi_anak
     cocok_materi = les_materi_anak.POLA_RUTE.fullmatch(jalur)
     if cocok_materi:
-        isi = les_materi_anak.halaman(_id_akun(kredensial[0]), siswa_id, int(cocok_materi.group(1)))
+        daftar_tugas, kelas_anak = les_materi_anak.siapkan(kon, siswa_id)
+        isi = les_materi_anak.halaman(_id_akun(kredensial[0]), siswa_id, int(cocok_materi.group(1)),
+                                      daftar_tugas=daftar_tugas, kelas=kelas_anak)
         if isi is None:
             penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
             return

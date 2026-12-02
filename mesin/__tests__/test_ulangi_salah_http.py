@@ -97,7 +97,7 @@ def test_kunci_tidak_terbaca_sebelum_dijawab_dan_benar_mengurangi_antrean(plus):
     assert _get(plus, "%s/sesi/%d?no=2" % (U, sesi_u)).kode == 404             # belum gilirannya
     assert _jawab_u(plus, sesi_u, 1, _kunci_huruf(plus, asal, nomor_asal)).kode == 303
     sesudah = _get(plus, "%s/sesi/%d?no=1" % (U, sesi_u)).isi
-    assert "Cara mengerjakannya" in sesudah and "Betul!" in sesudah
+    assert "Cara mengerjakannya" in sesudah and "Benar!" in sesudah
     salah = next(h for h in "ABCD" if h != _kunci_huruf(plus, *_sumber(plus, sesi_u, 2)))
     _jawab_u(plus, sesi_u, 2, salah)
     assert "9 soal menunggu" in _hapus_html(_get(plus, U).isi)               # yang salah lagi tetap menunggu

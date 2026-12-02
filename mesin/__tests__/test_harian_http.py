@@ -321,7 +321,7 @@ def test_soal_belum_dijawab_tanpa_pembahasan_kunci_dan_markup_pilihan_seragam(se
     assert hasil.kode == 200 and hasil.header["cache-control"] == "no-store"
     for n in range(1, 11):  # pembahasan satu pun soal sesi ini tidak ada di halaman
         assert _pembahasan(server, sesi, n) not in hasil.isi
-    for kata in ("Cara mengerjakannya", "Jawaban benar", "Jawabanmu", "Betul!", "Belum tepat", 'class="ceria-banner', "kunci_indeks"):
+    for kata in ("Cara mengerjakannya", "Jawaban benar", "Jawabanmu", "Benar!", "Belum tepat", 'class="ceria-banner', "kunci_indeks"):
         assert kata not in hasil.isi
     label = _label_pilihan(hasil.isi)
     assert len(label) == 4
@@ -371,7 +371,7 @@ def test_jawab_benar_menampilkan_umpan_benar(server):
     _jawab(server, sesi, 1, _kunci_huruf(server, sesi, 1))
 
     halaman = _get(server, "%s/sesi/%d?no=1" % (DASAR, sesi)).isi
-    assert "Betul!" in halaman and "Jawabanmu, benar" in halaman and "Belum tepat" not in halaman
+    assert "Benar!" in halaman and "Jawabanmu, benar" in halaman and "Belum tepat" not in halaman
 
 
 def test_soal_berikutnya_tidak_bocor_setelah_menjawab_soal_sebelumnya(server):

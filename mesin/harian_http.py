@@ -234,7 +234,8 @@ def _get_ringkasan(penangan, kon, siswa_id: int, sesi: hs.SesiRingkas) -> None:
     if ringkas is None:
         return _alihkan(penangan, P.alamat_sesi(sesi.id, sesi.nomor_berikut))
     tanpa_batas = hs.kuota(kon, siswa_id, _sekarang()).akses.tanpa_batas
-    penangan._kirim_privat(P.halaman_ringkasan(ringkas, tampil_ajakan_ortu=_ada_halaman_ortu() and not tanpa_batas))
+    penangan._kirim_privat(P.halaman_ringkasan(ringkas, tampil_ajakan_ortu=_ada_halaman_ortu() and not tanpa_batas,
+                                               ulangi_aktif=ulangi_http.aktif()))
 
 
 # --- permukaan lain: kartu beranda murid dan ringkasan halaman orang tua --------------------------

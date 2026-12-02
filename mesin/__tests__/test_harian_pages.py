@@ -66,7 +66,7 @@ def test_soal_terakhir_tautan_ke_ringkasan():
 
     isi = P.halaman_soal(7, "t1", terakhir, hs.UmpanBalik(0, True, 0, "cara"), 10).decode()
 
-    assert 'href="/murid/latihan-harian/sesi/7/ringkasan"' in isi and "Betul!" in isi
+    assert 'href="/murid/latihan-harian/sesi/7/ringkasan"' in isi and "Benar!" in isi
 
 
 def test_status_benar_salah_selalu_disertai_teks_bukan_warna_saja():
@@ -211,7 +211,7 @@ def test_umpan_betul_hijau_dan_belum_tepat_hangat_berlabel_teks():
     betul = _badan(P.halaman_soal(7, "t1", SOAL, hs.UmpanBalik(1, True, 1, "cara"), 3))
     belum = _badan(P.halaman_soal(7, "t1", SOAL, hs.UmpanBalik(1, False, 0, "cara"), 3))
 
-    assert "ceria-betul" in betul and "Betul!" in betul and "Jawabanmu B tepat. Hebat!" in betul
+    assert "ceria-betul" in betul and "Benar!" in betul and "Jawabanmu B tepat. Hebat!" in betul
     assert "ceria-hampir" in belum and "Belum tepat, tidak apa-apa." in belum and "Yuk lihat caranya." in belum
     assert "ceria-hampir" not in betul and "ceria-betul" not in belum
     assert _jumlah_maskot(betul) == 1 and _jumlah_maskot(belum) == 1
@@ -269,3 +269,17 @@ def test_tidak_ada_warna_hex_di_modul_harian():
     akar = Path(__file__).resolve().parent.parent
     for nama in ("harian_style.py", "harian_pages.py", "harian_http.py"):
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b", (akar / nama).read_text()), nama
+
+
+def test_ringkasan_tombol_kedua_kembali_ke_beranda_tanpa_xp_dan_streak():
+    isi = _badan(P.halaman_ringkasan(hs.RingkasanSesi("t3", 10, 8)))
+    assert 'href="/murid">Kembali ke beranda</a>' in isi and "Kembali ke ruang belajar" not in isi
+    assert "XP" not in isi and "beruntun" not in isi.lower()
+
+
+def test_ringkasan_kalimat_ulangi_hanya_bila_sakelar_hidup_dan_ada_soal_salah():
+    ringkas = hs.RingkasanSesi("t3", 10, 8)
+    assert "2 soal yang belum tepat masuk ke <b>Ulangi soal salah</b>." in _badan(
+        P.halaman_ringkasan(ringkas, ulangi_aktif=True))
+    assert "Ulangi soal salah" not in _badan(P.halaman_ringkasan(ringkas))  # sakelar mati
+    assert "Ulangi soal salah" not in _badan(P.halaman_ringkasan(hs.RingkasanSesi("t3", 10, 10), ulangi_aktif=True))

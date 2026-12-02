@@ -19,16 +19,44 @@ import cek_gratis
 import cek_ulang
 import cek_ulang_aturan
 import database
+import format_tanggal
+import les_anak_teks
 import paket_selesai_pages
 import pesanan_alur
 import share_links
 import tugas_anak_pages
+from cek_gratis_skor import jumlah_soal_untuk_kelas
 
 _log = logging.getLogger(__name__)
 RUTE = "/murid/cek-ulang"
 RUTE_MULAI = "/murid/cek-ulang/mulai"
 BATAS_TUBUH = 1024
 GALAT_SYARAT = (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError, cek_ulang.CekUlangDitolak)
+MENIT_PER_SOAL = 1.5  # perkiraan mockup: 20 soal = sekitar 30 menit; dibulatkan ke kelipatan 5
+KELIPATAN_MENIT = 5
+
+
+def _perkiraan_menit(jumlah: int) -> int:
+    return max(KELIPATAN_MENIT, int(jumlah * MENIT_PER_SOAL / KELIPATAN_MENIT + 0.5) * KELIPATAN_MENIT)
+
+
+def _info_ajakan(kon, siswa_id: int) -> dict:
+    """Keterangan ajakan: jumlah soal (menurut kelas anak, sama dengan yang dibuat `cek_ulang.mulai`), perkiraan menit,
+    dan tanggal cek pertama dari pembanding. Bagian yang tak terbaca dihilangkan, bukan ditebak."""
+    info: dict = {}
+    try:
+        info["jumlah"] = jumlah_soal_untuk_kelas(cek_gratis._kelas_siswa(kon, siswa_id))
+        info["menit"] = _perkiraan_menit(info["jumlah"])
+    except (sqlite3.Error, ValueError, TypeError, cek_gratis.CekBelumTersedia):
+        info.pop("jumlah", None)
+    banding = cek_ulang.pembanding(kon, siswa_id)
+    if banding is not None:
+        try:
+            tanggal = les_anak_teks.tanggal_wib(banding["selesai_pada"])
+            info["pertama"] = f"{tanggal.day} {format_tanggal.BULAN_PENDEK[tanggal.month - 1]}"
+        except (ValueError, TypeError):
+            pass
+    return info
 
 
 def syarat(kon, akun_id: Optional[str], siswa_id: int, kini: str) -> Optional[dict]:
@@ -49,7 +77,16 @@ def href_untuk(kon, akun_id: Optional[str], siswa_id: int) -> Optional[str]:
     return None if nilai is None else RUTE
 
 
-def _halaman_status(keadaan: str) -> bytes:
+def _meta_ajakan(info: dict) -> str:
+    baris = []
+    if info.get("jumlah"):
+        baris.append(f"<p class=\"la-redup\">{int(info['jumlah'])} soal · sekitar {int(info['menit'])} menit</p>")
+    if info.get("pertama"):
+        baris.append(f"<p class=\"la-redup\">Cek pertama {html.escape(info['pertama'])}</p>")
+    return "".join(baris)
+
+
+def _halaman_status(keadaan: str, info: Optional[dict] = None) -> bytes:
     if keadaan == cek_ulang.SELESAI:
         isi = ('<header class="la-kartu"><h1 id="judul-tugas">Cek ulang selesai!</h1>'
                '<p>Terima kasih, Jagoan. Hasilnya sudah masuk ke Laporan Perkembangan untuk Ayah/Bunda.</p></header>')
@@ -57,11 +94,12 @@ def _halaman_status(keadaan: str) -> bytes:
         lanjut = keadaan == cek_ulang.BERJALAN
         teks = "Lanjutkan cek ulang" if lanjut else "Mulai cek ulang"
         isi = ('<header class="la-kartu"><p class="la-alis"><span>Gratis · satu kali per paket</span></p>'
-               '<h1 id="judul-tugas">Cek kemampuan ulang</h1>'
-               '<p>Soalnya mirip cek pertamamu. Dari sini Ayah/Bunda bisa melihat perkembanganmu selama les.</p></header>'
+               '<h1 id="judul-tugas">Yuk lihat seberapa jauh kamu sudah berkembang!</h1>'
+               f'{_meta_ajakan(info or {})}'
+               '<p>Soalnya mirip, angkanya baru.</p></header>'
                f'<section class="la-panel"><form method="post" action="{RUTE_MULAI}">'
                f'<button type="submit" class="la-tombol">{html.escape(teks)}</button></form>'
-               '<p class="la-redup">Jawab sebisamu, santai saja.</p></section>')
+               '<p class="la-redup">Kerjakan sendiri tanpa bantuan, supaya hasilnya jujur.</p></section>')
     isi += '<p class="la-aksi"><a class="la-tombol sekunder" href="/murid">Kembali ke beranda</a></p>'
     return tugas_anak_pages.bungkus_halaman("Cek ulang", isi, kembali="/murid", label_kembali="Beranda")
 
@@ -74,7 +112,7 @@ def tangani_get(penangan, kon, akun_id: Optional[str], siswa_id: int, tidak_ada:
             cek_ulang.selesaikan_jika_siap(kon, siswa_id)
             nilai = syarat(kon, akun_id, siswa_id, pesanan_alur.waktu_sekarang())
             if nilai is not None:
-                isi = _halaman_status(cek_ulang.status(kon, siswa_id, nilai["order_id"]))
+                isi = _halaman_status(cek_ulang.status(kon, siswa_id, nilai["order_id"]), _info_ajakan(kon, siswa_id))
         except GALAT_SYARAT as galat:
             _log.warning("cek ulang dilewati: %s", type(galat).__name__)
     if isi is None:

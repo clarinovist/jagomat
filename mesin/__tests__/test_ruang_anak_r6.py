@@ -241,7 +241,8 @@ def test_ringkasan_materi_200_dan_tanpa_kata_terlarang(tmp_path, monkeypatch, li
         assert "Kamis, 3 Des" in isi
         assert "Materi pertemuan 2" in isi
         assert "Membandingkan bilangan" in isi
-        assert "Kamu tidak ikut pertemuan ini. Tanyakan bagian yang belum jelas ke Kak Mutia di les berikutnya, ya." in isi
+        assert "<b>Kamu tidak ikut</b>" in isi
+        assert "Masih bingung? Tanyakan ke Kak Mutia di les Sabtu, ya." in isi
         assert 'href="/murid">Kembali ke beranda</a>' in isi
         isi_tanpa_gaya = re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
         for terlarang in ("kunci", "malrule", "diagnosis", CATATAN_RAHASIA_GURU, "orang_tua", "order_id"):
@@ -261,7 +262,7 @@ def test_ringkasan_materi_tanpa_guru_pakai_gurumu(tmp_path, monkeypatch, lingkun
         })
         st, isi, _ = server.minta("/murid/les/pertemuan/2", auth=("feby", SANDI_MURID))
         assert st == 200
-        assert "Tanyakan bagian yang belum jelas ke gurumu di les berikutnya, ya." in isi
+        assert "Masih bingung? Tanyakan ke gurumu di les Sabtu, ya." in isi
     finally:
         server.berhenti()
 

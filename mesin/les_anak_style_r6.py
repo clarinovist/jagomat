@@ -26,4 +26,6 @@ GAYA = f"""
 .la-materi-alis {{ font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; letter-spacing: .06em;
   text-transform: uppercase; color: {T.AKSEN_TEAL_TUA}; }}
 .la-materi-topik {{ font: 800 1.25rem/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; margin: 0; }}
+.la-materi-poin {{ margin: 0; padding-left: {T.SP_5}; display: flex; flex-direction: column; gap: {T.SP_1};
+  color: {T.TEKS_JUDUL}; }}
 """
