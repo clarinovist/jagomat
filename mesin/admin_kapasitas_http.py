@@ -24,6 +24,7 @@ from typing import Dict, List, Mapping, Optional, Tuple
 import admin_http as h
 import admin_jadwal_tetap_http as ajt
 import admin_kapasitas_cari
+import admin_kapasitas_tawarkan
 import admin_kapasitas_keputusan
 import admin_kapasitas_perguru as perguru
 import admin_kapasitas_pages as halaman
@@ -83,7 +84,7 @@ def _gerbang() -> bool:
 # --- GET -----------------------------------------------------------------------------------------
 
 def _kueri(penangan, hari_ini: date):
-    kueri = h._query(penangan, diizinkan=frozenset({"minggu", "sel", "guru"}) | perguru.KUNCI | admin_kapasitas_cari.KUNCI)
+    kueri = h._query(penangan, diizinkan=frozenset({"minggu", "sel", "guru"}) | perguru.KUNCI | admin_kapasitas_cari.KUNCI_SEMUA)
     senin = kapasitas.senin_dari(hari_ini)
     if "minggu" in kueri:
         if _POLA_TGL.fullmatch(kueri["minggu"]) is None:
@@ -228,14 +229,16 @@ def _guru_terpilih(guru, guru_map: Mapping[str, str]):
 
 def _kartu_cari(cari, tampil, guru) -> str:
     """Kartu Cari jam kosong; galat baca hanya mematikan kartu ini, bukan seluruh halaman."""
-    hasil, galat = None, False
+    hasil, galat, tawaran = None, False, None
     if cari is not None:
+        kini = tawar.kini_baku()
         try:
-            hasil = admin_kapasitas_cari.hitung(cari, tawar.kini_baku())
+            hasil = admin_kapasitas_cari.hitung(cari, kini)
+            tawaran = admin_kapasitas_tawarkan.siapkan(cari, hasil, kini)
         except _GALAT_BACA as sebab:
             _log.warning("cari jam kosong tidak terbaca: %s", type(sebab).__name__)
             galat = True
-    return admin_kapasitas_cari.kartu(cari, hasil, galat, {"guru": guru} if guru else {})
+    return admin_kapasitas_cari.kartu(cari, hasil, galat, {"guru": guru} if guru else {}, tawaran)
 
 
 def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, tampil=None, cari=None) -> dict:

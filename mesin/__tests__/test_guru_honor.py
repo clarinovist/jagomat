@@ -18,10 +18,11 @@ import guru_pertemuan_aturan as aturan_p
 import guru_pertemuan_dasar as dasar
 import jadwal_private_dasar as dsr
 import jadwal_store as js
+import kelas_kit
 import kelas_store as ks
 import schema_jadwal
 import schema_tagihan_catatan
-from cek_http_kit import AKUN_A, AKUN_B, AKUN_ADMIN, server  # noqa: F401
+from cek_http_kit import AKUN_A, AKUN_B, AKUN_ADMIN, server, tambah_anak  # noqa: F401
 from harian_kit import jam  # noqa: F401
 from kelas_http_kit import pasang_skema
 from test_admin_http_c import _hidden, _login, _minta
@@ -230,3 +231,179 @@ def test_bug1_gaya_honor_tidak_bocor_sebagai_teks():
     assert ".hr-kartu-nilai{" not in luar_style
     assert "Total honor bulan ini" in isi
     assert "Rp0" in isi
+
+
+# --- guru asal honor: penulis catatan terkirim, bukan guru kelompok sekarang --------------
+
+PERIODE_UJI = "2026-11"
+JAM_UJI = "2026-11-29T10:00:00"
+ADMIN_UJI = "admin_sintetis"
+LOKASI_UJI = "https://meet.google.com/abc-defg-hij"
+CATATAN_UJI = "Aktif di kelas"
+
+
+def _id_guru(akun) -> str:
+    return auth.cari_akun(akun[0])["id_akun"]
+
+
+def _honor_per_sesi(order_id: str, kunci_persen: str) -> int:
+    persen = int(hd.aturan_aktif()[kunci_persen])
+    return ((_nominal_tagihan(order_id) // hitung.JUMLAH_SESI_PAKET) * persen) // 100
+
+
+def _sesi_periode(kolom: str, id_awal: str) -> list:
+    with js.buka(admin_store.BAWAAN) as kon:
+        baris = kon.execute(
+            f"SELECT id, ke, mulai FROM jadwal_pertemuan WHERE {kolom}=? AND dibatalkan=0 ORDER BY mulai",
+            (id_awal,),
+        ).fetchall()
+    return [{"id": int(r["id"]), "ke": int(r["ke"]), "mulai": r["mulai"]}
+            for r in baris if hitung._periode_wib(r["mulai"]) == PERIODE_UJI]
+
+
+def _siswa_dari_order(order_id: str) -> int:
+    with ks.buka(admin_store.BAWAAN) as kon:
+        return int(kon.execute("SELECT siswa_id FROM kelas_order WHERE id=?", (order_id,)).fetchone()[0])
+
+
+def _catat_jurnal(id_awal: str, sesi: dict, orders: list, oleh: str) -> None:
+    dasar.catat(kunci=aturan_p.kunci_pertemuan(id_awal, sesi["ke"]), pertemuan_id=sesi["id"],
+                mulai=sesi["mulai"], topik=next(iter(aturan_p.daftar_topik_jurnal())),
+                hadir={order: "hadir" for order in orders}, oleh=oleh, peran="guru", pada=JAM_UJI)
+
+
+def _catat_catatan(id_awal: str, sesi: dict, siswa_id: int, guru: str, *, status="terkirim", kelompok=None) -> None:
+    cat_dasar.catat(cat_dasar.bentuk_baris(
+        pertemuan_ref=aturan_p.kunci_pertemuan(id_awal, sesi["ke"]), mulai=sesi["mulai"], pertemuan_ke=sesi["ke"],
+        guru_akun=guru, materi=["Geometri"], catatan_anak_ortu={siswa_id: CATATAN_UJI},
+        catatan_kelompok=kelompok, status=status, dibuat=JAM_UJI,
+    ))
+
+
+def _ubah_guru_kelompok(kid: str, guru_id: str) -> None:
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        js.ubah_kelompok(kon, ADMIN_UJI, kid, nama="Mini Alfa", lokasi=LOKASI_UJI, guru_id=guru_id,
+                         kuota=5, sekarang=JAM_UJI)
+        kon.commit()
+
+
+def _tambah_anak_mini(server, kid: str, nama: str, n: int) -> tuple:
+    siswa = tambah_anak(server, nama, "guru", None)
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        tagihan = kelas_kit.lunas(kon, siswa, "mini", n=n)
+        js.tempatkan(kon, ADMIN_UJI, tagihan.order_id, kelompok_id=kid, sekarang=kelas_kit.SESUDAH_UPLOAD)
+        kon.commit()
+    return tagihan.order_id, siswa
+
+
+def _hitung_periode() -> dict:
+    with js.buka(admin_store.BAWAAN) as kon_j, ks.buka(admin_store.BAWAAN) as kon_k:
+        return hitung.hitung_semua(kon_j, kon_k, PERIODE_UJI)
+
+
+def test_mini_ubah_kelompok_honor_sesi_lalu_tetap_atas_penulisnya(server, jadwal, jam, honor_hidup):
+    # Arrange: guru A menulis dua sesi terkirim, lalu admin Ubah kelompok ke guru B, B menulis sesi ke-3
+    jam.nilai = JAM_UJI
+    guru_a, guru_b = _id_guru(AKUN_A), _id_guru(AKUN_B)
+    kid, alfa = jadwal["kid_a"], jadwal["ord_alfa"]
+    sesi = _sesi_periode("kelompok_id", kid)
+    assert len(sesi) >= 3
+    siswa = _siswa_dari_order(alfa)
+    for pertemuan in sesi[:2]:
+        _catat_jurnal(kid, pertemuan, [alfa], guru_a)
+        _catat_catatan(kid, pertemuan, siswa, guru_a, kelompok="Lancar")
+    _ubah_guru_kelompok(kid, guru_b)
+    _catat_jurnal(kid, sesi[2], [alfa], guru_b)
+    _catat_catatan(kid, sesi[2], siswa, guru_b, kelompok="Lancar")
+    per_sesi = _honor_per_sesi(alfa, "persen_mini")
+
+    # Act
+    semua = _hitung_periode()
+
+    # Assert
+    assert (semua[guru_a]["jumlah_sesi"], semua[guru_a]["total_rupiah"]) == (2, 2 * per_sesi)
+    assert (semua[guru_b]["jumlah_sesi"], semua[guru_b]["total_rupiah"]) == (1, per_sesi)
+    assert not any(r["pengganti"] for g in (guru_a, guru_b) for r in semua[g]["rincian"])
+
+
+def test_pengganti_tetap_menang_atas_penulis_catatan(server, jadwal, jam, honor_hidup):
+    # Arrange: sesi ditulis guru A, tetapi peta pengganti menunjuk guru B
+    jam.nilai = JAM_UJI
+    guru_a, guru_b = _id_guru(AKUN_A), _id_guru(AKUN_B)
+    kid, alfa = jadwal["kid_a"], jadwal["ord_alfa"]
+    sesi = _sesi_periode("kelompok_id", kid)[0]
+    _catat_jurnal(kid, sesi, [alfa], guru_a)
+    _catat_catatan(kid, sesi, _siswa_dari_order(alfa), guru_a, kelompok="Lancar")
+    guru_izin.tetapkan_pengganti(sesi["id"], izin_id=None, cara=guru_izin.CARA_GANTI_GURU,
+                                 guru_id=guru_b, oleh="admin-uji", kini=JAM_UJI)
+
+    # Act
+    semua = _hitung_periode()
+
+    # Assert
+    assert (semua[guru_b]["jumlah_sesi"], semua[guru_b]["total_rupiah"]) == (1, _honor_per_sesi(alfa, "persen_mini"))
+    assert semua[guru_b]["rincian"][0]["pengganti"] is True
+    assert semua[guru_a]["jumlah_sesi"] == 0
+
+
+def test_tanpa_ubah_guru_mini_dan_private_tetap_atas_guru_penempatan(server, jadwal, jam, honor_hidup):
+    # Arrange: tidak ada perubahan guru; Mini dua sesi dan Private satu sesi, semuanya ditulis guru A
+    jam.nilai = JAM_UJI
+    guru_a = _id_guru(AKUN_A)
+    kid, alfa, beta = jadwal["kid_a"], jadwal["ord_alfa"], jadwal["ord_beta"]
+    siswa_alfa = _siswa_dari_order(alfa)
+    for pertemuan in _sesi_periode("kelompok_id", kid)[:2]:
+        _catat_jurnal(kid, pertemuan, [alfa], guru_a)
+        _catat_catatan(kid, pertemuan, siswa_alfa, guru_a, kelompok="Lancar")
+    privat = _sesi_periode("order_id", beta)[0]
+    _catat_jurnal(beta, privat, [beta], guru_a)
+    _catat_catatan(beta, privat, _siswa_dari_order(beta), guru_a)
+    total = 2 * _honor_per_sesi(alfa, "persen_mini") + _honor_per_sesi(beta, "persen_private")
+
+    # Act
+    semua = _hitung_periode()
+
+    # Assert
+    assert (semua[guru_a]["jumlah_sesi"], semua[guru_a]["total_rupiah"]) == (3, total)
+    assert not any(r["pengganti"] for r in semua[guru_a]["rincian"])
+
+
+def test_dua_anak_beda_penulis_honor_ke_penulis_catatan_id_terbesar(server, jadwal, jam, honor_hidup):
+    # Arrange: kelompok masih dipegang guru A; anak Alfa ditulis A (id kecil), anak Epsilon ditulis B (id besar)
+    jam.nilai = JAM_UJI
+    guru_a, guru_b = _id_guru(AKUN_A), _id_guru(AKUN_B)
+    kid, alfa = jadwal["kid_a"], jadwal["ord_alfa"]
+    eps, siswa_eps = _tambah_anak_mini(server, kid, "Anak Sintetis Epsilon", n=5)
+    sesi = _sesi_periode("kelompok_id", kid)[0]
+    _catat_jurnal(kid, sesi, [alfa, eps], guru_a)
+    _catat_catatan(kid, sesi, _siswa_dari_order(alfa), guru_a, kelompok="Lancar")
+    _catat_catatan(kid, sesi, siswa_eps, guru_b, kelompok="Lancar")
+
+    # Act
+    semua = _hitung_periode()
+
+    # Assert
+    per_sesi = _honor_per_sesi(alfa, "persen_mini") + _honor_per_sesi(eps, "persen_mini")
+    assert (semua[guru_b]["jumlah_sesi"], semua[guru_b]["total_rupiah"]) == (1, per_sesi)
+    assert semua[guru_a]["jumlah_sesi"] == 0
+
+
+def test_draf_tidak_menentukan_penulis_honor(server, jadwal, jam, honor_hidup):
+    # Arrange: kelompok sudah pindah ke guru B; Alfa terkirim oleh A, Epsilon hanya draf oleh B
+    jam.nilai = JAM_UJI
+    guru_a, guru_b = _id_guru(AKUN_A), _id_guru(AKUN_B)
+    kid, alfa = jadwal["kid_a"], jadwal["ord_alfa"]
+    eps, siswa_eps = _tambah_anak_mini(server, kid, "Anak Sintetis Epsilon", n=5)
+    _ubah_guru_kelompok(kid, guru_b)
+    sesi = _sesi_periode("kelompok_id", kid)[0]
+    _catat_jurnal(kid, sesi, [alfa, eps], guru_a)
+    _catat_catatan(kid, sesi, _siswa_dari_order(alfa), guru_a, kelompok="Lancar")
+    _catat_catatan(kid, sesi, siswa_eps, guru_b, status="draf")
+
+    # Act
+    semua = _hitung_periode()
+
+    # Assert
+    per_sesi = _honor_per_sesi(alfa, "persen_mini") + _honor_per_sesi(eps, "persen_mini")
+    assert (semua[guru_a]["jumlah_sesi"], semua[guru_a]["total_rupiah"]) == (1, per_sesi)
+    assert semua[guru_b]["jumlah_sesi"] == 0

@@ -223,3 +223,13 @@ def test_versi_skema_asing_ditolak_saat_baca(berkas):
 
     with pytest.raises(dasar.GalatCatatanSesi):
         dasar.terkini_per_siswa(KUNCI, MULAI, [1])
+
+
+def test_terkini_per_siswa_menyertakan_id_dan_penulis_versi_terkini(berkas):
+    dasar.catat(_baris(status="terkirim", catatan="versi satu"))
+    dasar.catat(_baris(status="draf", catatan="versi dua"))
+
+    keadaan = dasar.terkini_per_siswa(KUNCI, MULAI, [1])
+
+    assert keadaan[1]["id"] == 2
+    assert keadaan[1]["guru_akun"] == GURU
