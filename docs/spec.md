@@ -86,7 +86,9 @@ v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di 
 tanpa order) dengan profil `/guru/anak/<id>`. Tab Latihan & Diagnosis (v2) memuat Buat sesi (Latihan campuran, Latihan
 cepat, Tes diagnostik baku; POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan rute lama), daftar
 sesi (Tinjau/Cetak/Bagikan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
-ini (konfirmasi aktif saja, hanya sisi guru). Satu guard
+ini (konfirmasi aktif saja, hanya sisi guru). Saat Panel Guru v2 hidup, layar Tinjau sesi `/sesi/<id>` untuk guru tampil
+di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut tautan kembali ke tab tersebut (tujuan
+dihitung server; admin dan v2 mati tetap tampilan lama). Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 
 ## Cakupan aktif

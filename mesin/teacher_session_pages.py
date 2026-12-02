@@ -86,6 +86,14 @@ def _label_tahap_sesi(tujuan: str, *, riwayat: bool = False) -> str:
     }.get(tujuan, "Sesi belajar")
     return f"Riwayat {label.lower()}" if riwayat else label
 
+def _jejak_profil_v2(profil: str, nama: str) -> str:
+    """Jejak kembali ke tab Latihan & Diagnosis di Panel Guru v2 (pengganti "Semua sesi" di shell v2)."""
+    return (
+        f'<div class="sesi-jejak-st"><a href="{html.escape(profil)}?tab=diagnosis">&larr; '
+        f'{html.escape(nama)} &middot; Latihan &amp; Diagnosis</a></div>'
+    )
+
+
 def halaman_sesi_stitch(
     kon, sesi_id: int, pesan: str = "", peran: str = "guru",
     pengguna: str = "", bantuan: str = "", bantuan_nomor: int | None = None,
@@ -93,6 +101,8 @@ def halaman_sesi_stitch(
     privat: bool = False,
     masalah_konfirmasi=(),
     soal_dari_baris=None,
+    bungkus_v2=None,
+    profil_v2: str = "",
 ) -> bytes:
     """Detail sesi versi Stitch: pratinjau lalu koreksi setelah dikirim."""
     privat = privat or (peran == 'guru' and bool(pengguna))
@@ -1022,6 +1032,7 @@ def halaman_sesi_stitch(
     )
     jejak = (
         "" if aksi_rencana else
+        _jejak_profil_v2(profil_v2, info["nama"]) if bungkus_v2 is not None else
         f'<div class="sesi-jejak-st"><a href="{tautan_riwayat}">&larr; '
         f'Semua sesi {html.escape(info["nama"])}</a></div>'
     )
@@ -1083,12 +1094,23 @@ def halaman_sesi_stitch(
             f"<script>{SKRIP_CEGAH_KIRIM_GANDA}</script>"
         )
     gaya_sesi = tanpa_impor_font_cdn(gaya_stitch())
+    gaya_tag = (
+        f"<style>{gaya_sesi}{CSS_SESI}{gaya_playbook}{gaya_pancingan}"
+        f"{parent_help.GAYA}{mapping_results.GAYA_HASIL if hasil_pemetaan else ''}</style>"
+    )
+    if bungkus_v2 is not None:
+        hasil_v2 = bungkus_v2(
+            f"Sesi #{sesi_id}",
+            f'{gaya_tag}<div class="pendamping-editorial-st koreksi-editorial-st">{isi}</div>{skrip_extra}',
+        )
+        if hasil_v2 is not None:
+            return hasil_v2
     return (
         f"""<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(brand.judul(f"Sesi #{sesi_id}"))}</title>
 {brand.tag_kepala(cetak=bool(bantuan or privat))}
 {tag_font_lokal()}{'' if (bantuan or privat) else '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap" rel="stylesheet">'}
-<style>{gaya_sesi}{CSS_SESI}{gaya_playbook}{gaya_pancingan}{parent_help.GAYA}{mapping_results.GAYA_HASIL if hasil_pemetaan else ''}</style></head>
+{gaya_tag}</head>
 <body class="st"><div class="{kelas_shell("pendamping-editorial-st koreksi-editorial-st")}">{batang}{isi}</div>{skrip_extra}</body></html>"""
     ).encode()

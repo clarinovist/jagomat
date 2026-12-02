@@ -280,6 +280,25 @@ def tangani_pembuatan_diagnostik(
     return True
 
 
+def _tampilan_v2(penangan, kon, sesi_id: int) -> dict:
+    """Kwarg pembungkus Panel Guru v2 untuk layar sesi; kosong bila tampilan lama yang berlaku."""
+    import guru_kembali
+    principal = penangan._principal()
+    baris = kon.execute("SELECT siswa_id FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
+    profil = guru_kembali.profil_v2(principal, baris[0] if baris else None)
+    if profil is None:
+        return {}
+    return {"bungkus_v2": guru_kembali.bungkus_v2(principal), "profil_v2": profil}
+
+
+def _tujuan_anak_v2(penangan, baris_sesi, pesan: str):
+    """Tujuan setelah hapus di Panel Guru v2 (tab Latihan & Diagnosis), atau None untuk URL profil lama."""
+    if not baris_sesi:
+        return None
+    import guru_kembali
+    return guru_kembali.tujuan(penangan._principal(), baris_sesi["siswa_id"], pesan=pesan)
+
+
 def tangani_get(
     penangan,
     jalur: str,
@@ -393,6 +412,7 @@ def tangani_get(
                     "lalu tekan Konfirmasi hasil sesi."
                 ),
             }.get(tuple(nilai for kunci, nilai in pasangan if kunci == "pesan"), "")
+            tampilan_v2 = _tampilan_v2(penangan, kon, sesi_id)
             hasil = halaman_sesi(
                 kon,
                 sesi_id,
@@ -401,7 +421,9 @@ def tangani_get(
                 pengguna=ident[0] if ident else "",
                 bantuan=fragmen_inline,
                 bantuan_nomor=(target_inline.nomor if target_inline else None),
+                **tampilan_v2,
             )
+            privat = bool(target_inline or tampilan_v2)
             selesai = bool(
                 ident
                 and ident[1] == "guru"
@@ -421,10 +443,10 @@ def tangani_get(
                     "panduan_hasil_disajikan",
                     pengguna=ident[0],
                     peran=ident[1],
-                    privat=bool(target_inline),
+                    privat=privat,
                 )
                 return True
-            if target_inline:
+            if privat:
                 penangan._kirim_privat(hasil)
             else:
                 penangan._kirim(hasil)
@@ -686,11 +708,12 @@ def tangani_hapus_post(
         import sensor_http
         sensor_http.hapus_sesi(sesi_id, pemilik_sensor['pemilik'])
     bersihkan_berkas(sesi_id)
+    pesan_hapus_sesi = f"Sesi {sesi_id} dihapus."
     tujuan = urllib.parse.urlencode({
-        "section": "riwayat", "pesan": f"Sesi {sesi_id} dihapus."
+        "section": "riwayat", "pesan": pesan_hapus_sesi
     })
     penangan.send_response(303)
-    tujuan_anak = (
+    tujuan_anak = _tujuan_anak_v2(penangan, baris_sesi, "sesi-dihapus") or (
         f"/anak/{baris_sesi['siswa_id']}?{tujuan}"
         if baris_sesi
         else f"/?{tujuan}"

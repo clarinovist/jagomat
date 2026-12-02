@@ -120,7 +120,13 @@ def _tanpa_marker_transport(kon, sesi_id, data):
     return hasil
 
 
-def _jalankan(kon, jenis, identitas, aksi, guru, data, sensor=None):
+def _tujuan_anak(principal, siswa_id: int, lama: str, pesan: str = "") -> str:
+    """Profil anak lama, atau tab Latihan & Diagnosis bila Panel Guru v2 berlaku untuk guru ini."""
+    import guru_kembali
+    return guru_kembali.tujuan(principal, siswa_id, pesan=pesan) or lama
+
+
+def _jalankan(kon, jenis, identitas, aksi, guru, data, sensor=None, principal=None):
     if sensor is None:
         sensor = {}
     if jenis == "sesi":
@@ -148,13 +154,13 @@ def _jalankan(kon, jenis, identitas, aksi, guru, data, sensor=None):
             raise ValueError("Isian pembatalan tidak dikenal.")
         siswa_id = layanan.batalkan_sesi(kon, identitas, data.get("alasan", ""))
         sensor.update(sesi_id=identitas, kode='dibatalkan')
-        return f"/anak/{siswa_id}?section=rencana"
+        return _tujuan_anak(principal, siswa_id, f"/anak/{siswa_id}?section=rencana", "sesi-dibatalkan")
     if aksi == 'pilot':
         from skill_pilot_service import jalankan
         return jalankan(kon, identitas, data)
     if aksi == "aksi":
         layanan.proses_aksi(kon, identitas, data)
-        return f"/anak/{identitas}?section=rencana"
+        return _tujuan_anak(principal, identitas, f"/anak/{identitas}?section=rencana")
     sumber_sensor = kon.execute(
         "SELECT id FROM sesi WHERE siswa_id=? AND tujuan!='bebas' "
         "AND dikonfirmasi_guru IS NOT NULL AND dibatalkan IS NULL "
@@ -195,8 +201,9 @@ def tangani(penangan, jalur: str, halaman) -> None:
         try:
             _batasi_laju(penangan, guru[0])
             data = _baca_form(penangan)
+            principal = penangan._principal()
             kon.execute("BEGIN IMMEDIATE")
-            tujuan = _jalankan(kon, jenis, identitas, aksi, guru[0], data, sensor)
+            tujuan = _jalankan(kon, jenis, identitas, aksi, guru[0], data, sensor, principal)
         except layanan.KonfirmasiBelumLengkap as galat:
             kon.rollback()
             from teacher_pages import halaman_sesi_stitch

@@ -22,6 +22,9 @@ PESAN = {
     "sesi-dibuat": ("Sesi baru sudah dibuat. Tinjau atau cetak dari daftar sesi di bawah.", "hijau"),
     "input-tidak-sah": ("Isian belum lengkap atau tidak sesuai. Periksa pilihan lalu coba lagi.", "koral"),
     "token-kedaluwarsa": ("Form sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.", "amber"),
+    "sesi-dihapus": ("Sesi sudah dihapus.", "hijau"),
+    "sesi-dibatalkan": ("Sesi dibatalkan. Riwayatnya tetap tersimpan.", "hijau"),
+    "tautan-dicabut": ("Tautan sesi dicabut. Link lama tidak bisa dibuka lagi.", "hijau"),
 }
 _WARNA_STATUS = {
     "sudah": "hijau", "perlu": "amber", "draf": "biru", "proses": "teal", "belum": "netral", "batal": "netral",

@@ -95,6 +95,7 @@ def halaman_sesi_stitch(
     draf_koreksi=None,
     privat: bool = False,
     masalah_konfirmasi=(),
+    bungkus_v2=None, profil_v2: str = "",
 ) -> bytes:
     """Façade renderer sesi dengan lookup adapter soal tetap runtime."""
     return _halaman_sesi_stitch_impl(
@@ -103,6 +104,7 @@ def halaman_sesi_stitch(
         draf_koreksi=draf_koreksi, privat=privat,
         masalah_konfirmasi=masalah_konfirmasi,
         soal_dari_baris=_soal_dari_baris,
+        bungkus_v2=bungkus_v2, profil_v2=profil_v2,
     )
 
 

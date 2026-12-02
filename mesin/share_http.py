@@ -261,15 +261,20 @@ def tangani_guru_post(penangan, jalur: str) -> bool:
             penangan._kirim_tautan(isi)
             return True
         share_links.cabut(kon, sesi_id)
+        pesan_cabut = (
+            f"Tautan sesi dicabut — sesi #{sesi_id} tidak bisa lagi "
+            "dibuka dari link lama."
+        )
         qs = urllib.parse.urlencode({
             "section": "riwayat",
-            "pesan": (
-                f"Tautan sesi dicabut — sesi #{sesi_id} tidak bisa lagi "
-                "dibuka dari link lama."
-            ),
+            "pesan": pesan_cabut,
             "sorot": sesi_id,
         })
-        tujuan = f"/anak/{info['siswa_id']}?{qs}"
+        import guru_kembali
+        tujuan = (
+            guru_kembali.tujuan(penangan._principal(), info["siswa_id"], pesan="tautan-dicabut", sorot=sesi_id)
+            or f"/anak/{info['siswa_id']}?{qs}"
+        )
     penangan.send_response(303)
     penangan.send_header("Location", tujuan)
     penangan.send_header("Content-Length", "0")
