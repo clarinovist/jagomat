@@ -8,6 +8,8 @@ dari slot guru kosong; sistem memilih guru dan jadwal langsung terkunci. Admin h
   tanpa jadwal, tidak terhalang, rencana dalam masa akses, sesi terisi DIBACA ULANG di dalam transaksi, guru dipilih
   `kapasitas.pilih_guru` (jam kosong tersedikit), lalu penempatan + 8 pertemuan ditulis. Dua orang tua yang berebut
   slot terakhir diserialkan oleh kunci tulis SQLite: yang kedua melihat guru sudah terisi -> `JadwalPenuh`.
+  Admin boleh memilih guru sendiri (`guru_id`): guru itu dihitung ulang di transaksi yang sama terhadap calon
+  (`_pilih_guru_kunci`); tidak termasuk calon -> `JadwalKonflik` tanpa tulis. `calon_manual` hanya untuk tampilan.
 - Gagal karena penuh: pemanggil mencatat `minta_admin` (antrean "Perlu admin", hubungi dalam 24 jam).
 Blok jadwal tetap dan izin dibaca dari DB lain sebelum transaksi (berubah jarang; admin tetap bisa mengoreksi).
 Pola hibrida K1 (`jadwal_private_pola`) dibekukan untuk order baru saat sakelar fitur ini hidup; data lama tetap terbaca.
@@ -38,6 +40,8 @@ JENIS_JAM_PENUH = "jam_penuh"
 PELAKU_SISTEM = "sistem"
 HARI_CAKUPAN = 50  # rentang baca kapasitas: tanggal mulai (<= 14 hari) + 4 pekan pertemuan, dengan cadangan
 PESAN_TIDAK_ADA_ORDER = "tidak ada paket Private aktif yang belum berjadwal"
+PESAN_GURU_TIDAK_KOSONG = "guru yang dipilih tidak kosong di jam itu"
+PESAN_GURU_HANYA_ADMIN = "guru hanya boleh dipilih admin"
 _POLA_PILIHAN = "%d-%d-%s"
 
 
@@ -117,6 +121,19 @@ def pilihan_untuk(kon_admin, akun_id, siswa_id, sekarang) -> Tuple[Optional[str]
     return oid, hitung_pilihan(_peta_di(kon_admin, kini, oid), js._batas_akses_order(kon_admin, oid), kini)
 
 
+def calon_manual(kon, order_id: str, kini: str) -> Tuple[Tuple[str, int], ...]:
+    """Guru yang boleh dipilih admin untuk order ini (hanya baca): kosong di semua pertemuan pada minimal satu pilihan
+    yang belum penuh. Pasangan (guru, menit kosong pekan ini), urut menit kosong tersedikit dulu lalu id guru.
+    Untuk tampilan saja; keputusan tetap di `_pilih_guru_kunci` pada pilihan yang benar-benar dikunci."""
+    peta = _peta_di(kon, kini, order_id)
+    senin = kapasitas.senin_dari(jd.tanggal_wib(kini))
+    bisa = [p for p in hitung_pilihan(peta, js._batas_akses_order(kon, order_id), kini) if p.status != STATUS_PENUH]
+    calon = frozenset().union(*(kapasitas.guru_kosong_semua(peta, rencana(p.hari_a, p.hari_b, p.jam, kini),
+                                                           dsr.MENIT_SESI) for p in bisa))
+    return tuple((g, kapasitas.sisa_menit_pekan(peta, g, senin))
+                 for g in kapasitas.urut_jam_kosong(peta, calon, senin))
+
+
 def _tulis_penempatan(kon, order_id: str, guru: str, waktu, aktor: str, kini: str) -> None:
     try:
         kon.execute(
@@ -129,14 +146,31 @@ def _tulis_penempatan(kon, order_id: str, guru: str, waktu, aktor: str, kini: st
         raise js._peta_integritas(galat) from None
 
 
+def _pilih_guru_kunci(peta: kapasitas.Peta, waktu: Tuple[str, ...], guru_id: Optional[str]) -> str:
+    """Guru penempatan: `guru_id` kosong = sistem memilih (`pilih_guru`); diisi = harus termasuk calon untuk waktu itu.
+    Calon kosong sama sekali = JadwalPenuh; guru pilihan admin yang tidak kosong = JadwalKonflik (tanpa tulis)."""
+    if guru_id is None:
+        guru = kapasitas.pilih_guru(peta, waktu, dsr.MENIT_SESI)
+        if guru is None:
+            raise jd.JadwalPenuh()
+        return guru
+    if guru_id not in kapasitas.guru_kosong_semua(peta, waktu, dsr.MENIT_SESI):
+        raise jd.JadwalKonflik(PESAN_GURU_TIDAK_KOSONG)
+    return guru_id
+
+
 def kunci_order(kon_admin, order_id: str, kode_pilihan: str, sekarang, *, aktor: str = PELAKU_SISTEM,
-                akun_id: Optional[str] = None, siswa_id: Optional[int] = None) -> str:
+                akun_id: Optional[str] = None, siswa_id: Optional[int] = None,
+                guru_id: Optional[str] = None) -> str:
     """Kunci jadwal order Private: mengembalikan guru terpilih. Syarat gagal = galat domain tanpa tulis apa pun.
 
     `akun_id`/`siswa_id` diisi = jalur orang tua: order diturunkan ulang dari (akun, anak) di dalam transaksi dan harus
     sama dengan `order_id`. Kosong = jalur admin (aktor = id admin).
+    `guru_id` hanya dari admin: kosong = sistem memilih; diisi = guru itu wajib kosong di semua pertemuan pilihan ini.
     """
     d.periksa_koneksi(kon_admin)
+    if akun_id is not None and guru_id is not None:
+        raise jd.JadwalTidakSah(PESAN_GURU_HANYA_ADMIN)
     hari_a, hari_b, jam = urai_kode(kode_pilihan)
     kini = kd.ke_baku(sekarang)
     pelaku = d.periksa_pelaku(aktor)
@@ -151,9 +185,7 @@ def kunci_order(kon_admin, order_id: str, kode_pilihan: str, sekarang, *, aktor:
         js._pastikan_dalam_akses(waktu[-1], fakta.batas)
         if fakta.batas is None:
             raise jd.JadwalKonflik(js.PESAN_LEWAT_AKSES)
-        guru = kapasitas.pilih_guru(_peta_di(kon_admin, kini, order_id), waktu, dsr.MENIT_SESI)
-        if guru is None:
-            raise jd.JadwalPenuh()
+        guru = _pilih_guru_kunci(_peta_di(kon_admin, kini, order_id), waktu, guru_id)
         js._pensiunkan_penempatan_lama(kon_admin, order_id, kini)
         _tulis_penempatan(kon_admin, order_id, guru, waktu, pelaku, kini)
         return guru

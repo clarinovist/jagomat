@@ -6,8 +6,8 @@ tanpa jadwal, usul pindah), log penempatan bulan ini (`?asal=semua|otomatis|admi
 membuat token; HTML ada di `admin_penempatan_pages`.
 
 POST (sesi berkuki, CSRF + tinjauan bertanda tangan; id dari TINJAUAN, `?aksi=` hanya memilih penangan):
-- `kunci`: admin memilih 2 hari + jam untuk order Private aktif tanpa jadwal -> guru dipilih sistem (`kunci_order`,
-  satu transaksi); permintaan terbuka order itu ditutup;
+- `kunci`: admin memilih 2 hari + jam untuk order Private aktif tanpa jadwal -> guru dipilih sistem, atau guru pilihan
+  admin (`guru_id` opsional, dicek ulang di `kunci_order` dalam satu transaksi); permintaan terbuka order itu ditutup;
 - `tutup`: tandai permintaan "Perlu admin" selesai;
 - `ganti_guru`: Private berjadwal, guru baru untuk SEMUA pertemuan yang belum mulai (riwayat append-only
   `sesi_pengganti` cara ganti_guru). Server memeriksa ulang guru aktif dan kosong di semua pertemuan itu. Tugas/periksa
@@ -194,6 +194,14 @@ def _wa_pilihan(nomor: str, nama: str, paket: str, pilihan: List[dict]) -> str:
     return wa_antrean.tautan_wa(nomor, teks)
 
 
+def _calon_kunci(ctx: dict, item: dict, token_kunci) -> List[dict]:
+    """Guru pilihan admin untuk form kunci (urut jam kosong pekan ini); kosong bila form kunci tidak ditampilkan."""
+    if token_kunci is None:
+        return []
+    return [{"id": g, "nama": ctx["guru"].get(g, "Guru"), "kosong_menit": menit}
+            for g, menit in oto.calon_manual(ctx["kon"], item["order_id"], ctx["kini"])]
+
+
 def _kasus(ctx: dict, item: dict) -> dict:
     info = _info(ctx, item["siswa_id"])
     jenis_kelas, jenis_label = _JENIS[item["jenis"]]
@@ -206,7 +214,8 @@ def _kasus(ctx: dict, item: dict) -> dict:
         "kelas": _label_kelas(info["kelas"]), "kode": info["kode"],
         "paket": NAMA_PAKET.get(item["paket"], item["paket"]), "alasan": item["alasan"],
         "batas": waktu_wib(item["batas"]) if item["batas"] else "", "pilihan": pilihan, "tanpa_jam": tanpa_jam,
-        "token_kunci": token_kunci, "link_kelompok": item["paket"] != "private", "wa_pilihan": wa_pilihan,
+        "token_kunci": token_kunci, "calon": _calon_kunci(ctx, item, token_kunci),
+        "link_kelompok": item["paket"] != "private", "wa_pilihan": wa_pilihan,
         "token_tutup": (_token(ctx["penangan"], ctx["principal"], AKSI_TUTUP, {"target_id": item["minta_id"]})
                         if item["minta_id"] else None),
     }
@@ -367,13 +376,21 @@ def _get(penangan, principal) -> None:
 
 # --- POST (tidak berubah) ------------------------------------------------------------------------
 
+def _guru_pilihan_admin(data: dict) -> Optional[str]:
+    """`guru_id` kosong atau tak ada = sistem memilih. Isi = guru pilihan admin: bentuknya diperiksa di sini (400),
+    kecocokannya dengan calon diperiksa ulang di `kunci_order` dalam transaksi yang sama (409)."""
+    nilai = data.get("guru_id", "")
+    return None if nilai == "" else jd.periksa_guru_id(nilai)
+
+
 def _post_kunci(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, _NAMA_TINJAUAN[AKSI_KUNCI])
-    aksi.wajib_field(data, frozenset({"pilihan"}))
+    aksi.wajib_field(data, frozenset({"pilihan"}), opsional=frozenset({"guru_id"}))
     oid = kd.periksa_order_id(tinjauan["data"].get("target_id"))
+    guru = _guru_pilihan_admin(data)
     kini = _kini()
     with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
-        oto.kunci_order(kon, oid, data["pilihan"], kini, aktor=principal.id_akun)
+        oto.kunci_order(kon, oid, data["pilihan"], kini, aktor=principal.id_akun, guru_id=guru)
     oto.tutup_minta_order(oid, oleh=principal.id_akun, kini=kini)
 
 

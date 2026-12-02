@@ -101,3 +101,90 @@ def test_minta_admin_idempoten_dan_tutup(lingkungan):
 def test_kode_pilihan_tidak_sah(kode):
     with pytest.raises(jd.JadwalTidakSah):
         oto.urai_kode(kode)
+
+
+# --- guru pilihan admin (`guru_id`): dicek ulang di dalam `kunci_order`, tanpa tulis bila tidak sah -----------
+
+def _jumlah_penempatan(path, order_id):
+    with js.buka(path) as kon:
+        return kon.execute("SELECT COUNT(*) FROM jadwal_penempatan WHERE order_id=?", (order_id,)).fetchone()[0]
+
+
+def _guru_penempatan(path, order_id):
+    with js.buka(path) as kon:
+        baris = kon.execute("SELECT guru_id FROM jadwal_penempatan WHERE order_id=? AND kelompok_id IS NULL",
+                            (order_id,)).fetchone()
+    return None if baris is None else baris[0]
+
+
+@pytest.fixture()
+def dua_guru(lingkungan, monkeypatch):
+    """G1 punya jam kosong lebih banyak daripada G2, jadi sistem memilih G2 dan admin boleh memilih G1."""
+    path, a, b, _blok = lingkungan
+    luas = {G1: ((1, 900, 1080), (3, 900, 1080), (5, 600, 1200)), G2: ((1, 900, 1080), (3, 900, 1080))}
+    monkeypatch.setattr(kb, "guru_aktif", lambda: {g: g[-4:] for g in luas})
+    monkeypatch.setattr(kb, "linimasa_guru", lambda ids: {g: ((None, x),) for g, x in luas.items() if g in ids})
+    return path, a, b
+
+
+def test_guru_pilihan_admin_dipakai_walau_sistem_akan_memilih_lain(dua_guru):
+    path, a, _b = dua_guru
+    with js.buka(path, tulis_data=True) as kon:
+        assert oto.kunci_order(kon, a, KODE, KINI, guru_id=G1) == G1
+    assert _guru_penempatan(path, a) == G1
+    assert _jumlah_sesi(path, a) == 8
+
+
+def test_tanpa_guru_pilihan_sistem_tetap_memilih_jam_kosong_tersedikit(dua_guru):
+    path, a, _b = dua_guru
+    with js.buka(path, tulis_data=True) as kon:
+        assert oto.kunci_order(kon, a, KODE, KINI, guru_id=None) == G2
+    assert _guru_penempatan(path, a) == G2
+
+
+def test_guru_pilihan_yang_tidak_kosong_ditolak_tanpa_tulis(lingkungan):
+    path, a, b, _blok = lingkungan
+    with js.buka(path, tulis_data=True) as kon:
+        oto.kunci_order(kon, a, KODE, KINI)
+    with js.buka(path, tulis_data=True) as kon:
+        with pytest.raises(jd.JadwalKonflik):
+            oto.kunci_order(kon, b, KODE, KINI, guru_id=G1)
+    assert _jumlah_penempatan(path, b) == 0
+    assert _jumlah_sesi(path, b) == 0
+
+
+def test_guru_tidak_dikenal_ditolak_tanpa_tulis(lingkungan):
+    path, a, _b, _blok = lingkungan
+    with js.buka(path, tulis_data=True) as kon:
+        with pytest.raises(jd.JadwalKonflik):
+            oto.kunci_order(kon, a, KODE, KINI, guru_id="akun_" + "9" * 32)
+    assert _jumlah_penempatan(path, a) == 0
+    assert _jumlah_sesi(path, a) == 0
+
+
+def test_guru_nonaktif_ditolak_tanpa_tulis(lingkungan, monkeypatch):
+    path, a, _b, _blok = lingkungan
+    dengan_jadwal = {G1: ((1, 900, 1080), (3, 900, 1080)), G2: ((1, 900, 1080), (3, 900, 1080))}
+    monkeypatch.setattr(kb, "guru_aktif", lambda: {G1: "1111"})   # G2 tidak lagi aktif
+    monkeypatch.setattr(kb, "linimasa_guru",
+                        lambda ids: {g: ((None, x),) for g, x in dengan_jadwal.items() if g in ids})
+    with js.buka(path, tulis_data=True) as kon:
+        with pytest.raises(jd.JadwalKonflik):
+            oto.kunci_order(kon, a, KODE, KINI, guru_id=G2)
+    assert _jumlah_penempatan(path, a) == 0
+
+
+def test_jalur_orang_tua_tidak_boleh_memilih_guru(lingkungan):
+    path, a, _b, _blok = lingkungan
+    with js.buka(path, tulis_data=True) as kon:
+        with pytest.raises(jd.JadwalTidakSah):
+            oto.kunci_order(kon, a, KODE, KINI, akun_id=kelas_kit.AKUN_A, siswa_id=1, guru_id=G1)
+    assert _jumlah_penempatan(path, a) == 0
+
+
+def test_calon_manual_urut_jam_kosong_tersedikit_dulu(dua_guru):
+    path, a, _b = dua_guru
+    with js.buka(path) as kon:
+        calon = oto.calon_manual(kon, a, KINI)
+    assert [g for g, _menit in calon] == [G2, G1]
+    assert calon[0][1] < calon[1][1]

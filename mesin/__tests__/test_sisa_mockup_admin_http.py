@@ -248,10 +248,12 @@ def admin_store_buka():
     return js.buka(admin_store.BAWAAN)
 
 
-def _kunci_admin(siap, admin, oid: str) -> int:
+def _kunci_admin(siap, admin, oid: str, guru_id=None) -> int:
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
     data = _token(admin, "penempatan_kunci", {"target_id": oid})
     data["pilihan"] = re.search(r'<option value="(\d-\d-\d\d:\d\d)"', isi).group(1)
+    if guru_id is not None:
+        data["guru_id"] = guru_id
     return minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0]
 
 
@@ -423,3 +425,74 @@ def test_catatan_akhir_v1_tanpa_shell_v2(siap, catatan_v2, monkeypatch):
     oid = _ditempatkan_ke_guru_b()
     kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
     assert kode == 200 and 'href="/guru/jadwal"' in isi and "data-hitung-karakter" not in isi
+
+
+# --- Fase 6: admin memilih guru pada kunci jadwal (`guru_id`), dicek ulang di server ----------------------------
+
+@pytest.fixture()
+def guru_a_luas(siap):
+    """Guru A (akun `guru`) punya jam lebih longgar daripada guru-b: sistem memilih guru-b, admin boleh memilih A."""
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    blok = ";".join("%d@540-1200" % h for h in range(1, 7))
+    tetap.tetapkan_admin(guru_akun=guru_a, blok=blok, admin_akun=auth.cari_akun(AKUN_ADMIN[0])["id_akun"],
+                         dibuat=DIBUAT)
+    return guru_a
+
+
+def _penempatan_guru(oid: str) -> list:
+    from kelas_http_kit import baca_admin
+    baris = baca_admin("SELECT guru_id FROM jadwal_penempatan WHERE order_id=? AND kelompok_id IS NULL", (oid,))
+    return [b["guru_id"] for b in baris]
+
+
+def _jumlah_pertemuan(oid: str) -> int:
+    from kelas_http_kit import baca_admin
+    return len(baca_admin("SELECT id FROM jadwal_pertemuan WHERE order_id=?", (oid,)))
+
+
+def test_halaman_kunci_menawarkan_guru_dan_pilih_otomatis(siap, admin, guru_a_luas):
+    _aktif_private()
+    kode, isi, _ = minta_admin(siap, PENEMPATAN, admin)
+    assert kode == 200
+    assert 'name="guru_id"' in isi and "Pilih otomatis" in isi and "Tempatkan + buat 8 pertemuan" in isi
+    assert 'value="%s"' % guru_a_luas in isi
+
+
+def test_admin_memilih_guru_dipakai_walau_sistem_memilih_lain(siap, admin, guru_a_luas):
+    oid = _aktif_private()
+    assert _kunci_admin(siap, admin, oid, guru_a_luas) == 303
+    assert _penempatan_guru(oid) == [guru_a_luas]
+    assert _jumlah_pertemuan(oid) == 8
+
+
+@pytest.mark.parametrize("tanpa_guru", [None, ""])
+def test_tanpa_pilihan_guru_sistem_memilih_guru_jam_kosong_tersedikit(siap, admin, guru_a_luas, tanpa_guru):
+    guru_b = auth.cari_akun("guru-b")["id_akun"]
+    oid = _aktif_private()
+    assert _kunci_admin(siap, admin, oid, tanpa_guru) == 303
+    assert _penempatan_guru(oid) == [guru_b]
+    assert _jumlah_pertemuan(oid) == 8
+
+
+def test_guru_pilihan_yang_bentrok_409_tanpa_tulis(siap, admin, guru_a_luas):
+    guru_b = auth.cari_akun("guru-b")["id_akun"]
+    dulu = _aktif_private(siswa=1)
+    assert _kunci_admin(siap, admin, dulu) == 303          # sistem: guru-b di pilihan pertama
+    baru = _aktif_private(siswa=2, n=2)
+    assert _kunci_admin(siap, admin, baru, guru_b) == 409  # guru-b sudah terisi di pilihan itu
+    assert _penempatan_guru(baru) == []
+    assert _jumlah_pertemuan(baru) == 0
+
+
+def test_guru_tidak_dikenal_409_dan_bentuk_salah_400_tanpa_tulis(siap, admin, guru_a_luas):
+    oid = _aktif_private()
+    assert _kunci_admin(siap, admin, oid, "akun_" + "9" * 32) == 409
+    assert _kunci_admin(siap, admin, oid, "bukan-guru") == 400
+    assert _penempatan_guru(oid) == []
+    assert _jumlah_pertemuan(oid) == 0
+
+
+def test_non_admin_kunci_dengan_guru_404_identik(siap, guru_a_luas):
+    data = {"csrf": "c", "tinjauan": "t", "pilihan": "0-2-16:00", "guru_id": guru_a_luas}
+    acuan = minta_mentah(siap, TAK_ADA, None, data)[:2]
+    assert minta_mentah(siap, PENEMPATAN + "?aksi=kunci", None, data)[:2] == acuan

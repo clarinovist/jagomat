@@ -24,7 +24,7 @@ def _murid(**ubah) -> dict:
 def _kasus(**ubah) -> dict:
     kasus = {"jenis_kelas": "belum", "jenis_label": "Belum berjadwal", "nama": "Anak", "kelas": "", "kode": None,
              "paket": "Private", "alasan": "Belum pilih jadwal", "batas": "", "pilihan": [], "tanpa_jam": False,
-             "token_kunci": None, "link_kelompok": False, "token_tutup": None}
+             "token_kunci": None, "link_kelompok": False, "token_tutup": None, "calon": []}
     kasus.update(ubah)
     return kasus
 
@@ -227,3 +227,34 @@ def test_tombol_kirim_pilihan_jam_penuh_lewat_wa():
     assert "Kirim pilihan ke orang tua lewat WhatsApp" in html
     assert 'href="https://wa.me/6281234567890?text=Halo"' in html
     assert 'target="_blank"' in html and 'rel="noopener noreferrer"' in html
+
+
+# --- form kunci: pilihan guru (urut jam kosong) dan tombol Tempatkan ---------------------------------------------
+
+_PILIHAN_BISA = [{"kode": "0-2-16:00", "label": "Senin & Rabu pukul 16.00 WIB", "penuh": False, "hampir": False}]
+_CALON = [{"id": "akun_" + "1" * 32, "nama": "Budi", "kosong_menit": 720},
+          {"id": "akun_" + "2" * 32, "nama": "Sari", "kosong_menit": 1260}]
+
+
+def test_form_kunci_menawarkan_pilihan_guru_dan_pilih_otomatis_sebagai_default():
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=_CALON)]))
+    assert '<select name="guru_id">' in html and "required" not in html.split('name="guru_id"')[1].split("</select>")[0]
+    assert '<option value="">Pilih otomatis</option>' in html
+    assert html.index("Pilih otomatis") < html.index("Budi") < html.index("Sari")
+    assert "Tempatkan + buat 8 pertemuan" in html and "guru dipilih sistem" not in html
+
+
+def test_form_kunci_menampilkan_jam_kosong_per_guru():
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=_CALON)]))
+    assert "Budi · 12 jam kosong pekan ini" in html and "Sari · 21 jam kosong pekan ini" in html
+
+
+def test_form_kunci_tanpa_calon_hanya_pilih_otomatis():
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=[])]))
+    assert '<option value="">Pilih otomatis</option>' in html and "jam kosong pekan ini" not in html
+
+
+def test_form_kunci_escape_nama_guru():
+    calon = [{"id": "akun_" + "3" * 32, "nama": "<i>Dedi</i>", "kosong_menit": 600}]
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=calon)]))
+    assert "<i>Dedi</i>" not in html and "&lt;i&gt;Dedi&lt;/i&gt;" in html

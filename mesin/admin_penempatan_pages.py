@@ -179,15 +179,27 @@ def _chip_pilihan(pilihan: List[dict]) -> str:
         "".join(potongan))
 
 
+def _label_kosong(menit: int) -> str:
+    return "%g jam kosong pekan ini" % (menit / 60)
+
+
+def _pilih_guru_kunci(calon: List[dict]) -> str:
+    """Pilihan guru urut jam kosong (dihitung server); 'Pilih otomatis' = sistem memilih, dan tidak wajib diisi."""
+    opsi = ['<option value="">Pilih otomatis</option>']
+    opsi += ['<option value="%s">%s · %s</option>' % (_e(c["id"]), _e(c["nama"]), _label_kosong(c["kosong_menit"]))
+             for c in calon]
+    return '<label>Guru<select name="guru_id">%s</select></label>' % "".join(opsi)
+
+
 def _form_kunci(k: dict) -> str:
     if k["tanpa_jam"]:
         return '<p class="admin-meta">Tidak ada jam guru kosong; isi jadwal tetap guru atau hubungi orang tua.</p>'
     bisa = [p for p in k["pilihan"] if not p["penuh"]]
     opsi = "".join('<option value="%s">%s%s</option>' % (_e(p["kode"]), _e(p["label"]),
                                                        " (hampir habis)" if p["hampir"] else "") for p in bisa)
-    return _form(k["token_kunci"], AKSI_KUNCI,
-                 '<label>Hari &amp; jam<select name="pilihan" required>%s</select></label>' % opsi,
-                 "Kunci jadwal (guru dipilih sistem)")
+    isi = ('<label>Hari &amp; jam<select name="pilihan" required>%s</select></label>%s'
+           % (opsi, _pilih_guru_kunci(k["calon"])))
+    return _form(k["token_kunci"], AKSI_KUNCI, isi, "Tempatkan + buat 8 pertemuan")
 
 
 def _aksi_kasus(k: dict) -> str:
@@ -255,7 +267,8 @@ def _baris_log(x: dict) -> str:
 def _bagian_log(log: dict, q: str) -> str:
     """Tabel log penempatan bulan ini (kartu di HP); kosong memakai pola `admin_pola.kosong`."""
     kepala = ('<section class="admin-kartu pen-kartu" aria-labelledby="h-log"><h2 id="h-log">Penempatan terbaru</h2>'
-              '%s<p class="admin-meta">Sistem memilih guru yang kelas ajarnya cocok (bila kelas anak sudah diisi) dan '
+              '%s<p class="admin-meta">Kalau admin tidak memilih guru, sistem memilih guru yang kelas ajarnya cocok '
+              '(bila kelas anak sudah diisi) dan '
               'kosong di semua pertemuan. Kalau ada lebih dari satu, dipilih guru dengan jam kosong paling sedikit di '
               'pekan pertama, supaya jam yang sudah padat terisi dulu dan guru yang jamnya longgar tetap tersedia.</p>'
               % _tab_asal(log["asal"], q))

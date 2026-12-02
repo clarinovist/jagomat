@@ -158,18 +158,24 @@ def menit_pekan(peta: Peta, guru: str, senin: date) -> Tuple[int, int]:
     return total, terisi
 
 
+def sisa_menit_pekan(peta: Peta, guru: str, senin: date) -> int:
+    """Menit kosong guru pada pekan yang dimulai `senin` (blok - terisi)."""
+    total, terisi = menit_pekan(peta, guru, senin)
+    return total - terisi
+
+
+def urut_jam_kosong(peta: Peta, guru_ids: Iterable[str], senin: date) -> Tuple[str, ...]:
+    """Guru urut jam kosong pekan `senin` TERSEDIKIT dulu; seri dipecah id guru supaya deterministik."""
+    return tuple(sorted(guru_ids, key=lambda g: (sisa_menit_pekan(peta, g, senin), g)))
+
+
 def pilih_guru(peta: Peta, rencana: Sequence[str], menit: int) -> Optional[str]:
     """Guru kosong di semua waktu rencana dengan jam kosong TERSEDIKIT pada pekan pertemuan pertama (isi yang padat
     dulu, keputusan mockup); seri dipecah id guru supaya deterministik. None bila tidak ada."""
     calon = guru_kosong_semua(peta, rencana, menit)
     if not calon:
         return None
-    senin = senin_dari(jd.tanggal_wib(rencana[0]))
-
-    def sisa(guru: str) -> int:
-        total, terisi = menit_pekan(peta, guru, senin)
-        return total - terisi
-    return min(calon, key=lambda g: (sisa(g), g))
+    return urut_jam_kosong(peta, calon, senin_dari(jd.tanggal_wib(rencana[0])))[0]
 
 
 def ruas_hari(peta: Peta, guru: str, tanggal: date) -> List[Tuple[int, int, str]]:
