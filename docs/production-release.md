@@ -12,6 +12,14 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: admin gabungan (G1B/G2B, temuan Low), Ruang Anak R1–R6, dan mockup Pembayaran — LIVE 2 Desember 2026 (415c0826)
+
+**Deploy:** controlled `deploy-v2` memasang **415c0826** (`415c082697a585a086dfb32f0125c53b08e07f97`, digest `sha256:edc415ca…4242d85`) dengan recovery tetap **c576780f** (`sha256:8d100e88…b0918`), menggantikan 73ead87a. Isi: halaman Pembayaran sesuai mockup untuk semua produk, kabar lewat aplikasi dengan batas 1×24 jam dan kalimat tanpa refund otomatis; admin G1B (buat akun guru, ganti koordinator), G2B (Riwayat gabungan enam sumber) dan temuan Low review keamanan; Ruang Anak R1–R6 (beranda, layar Kirim, Tugas terkirim/Paket selesai, baris "Dari les", ringkasan materi pertemuan terlewat, lampiran foto kertas). Image-swap tanpa migrasi; kontrak `a4343fe8` tetap, berkas `store`/`schema` tidak berubah, FLAGS kosong, `visual.conf` tidak disentuh.
+
+**CI & Kit:** push `46806912233` hijau; dispatch `46807007339` hijau (`compatible`/`pair_verified` true, kontrak kandidat = recovery = `a4343fe8`). Kit `docs/plan/deploy-gabungan-20261202` (turunan `deploy-adminselisih-20261202`): approval 73ead87a diarsipkan ke `approval-consumed-73ead87a.json` sebelum `prepare`. Backup + hash cocok (`BACKUP_LOCAL_HASH_OK`), rehearsal C–B–C lulus (`REHEARSAL_ADMIN_C_B_C_OK`), `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup 4 folder rehearsal, backup induk tetap.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, galat nol, `config_restored`, `cron_cek`, `history_hash_preserved`, semua cek sintetis true, smoke tanpa 5xx). Smoke publik: `/ 200`, `/akun 401`, `/murid/ 303`, `/cek-kemampuan 200`, `/daftar?jalur=cek 200`. Tes terarah di pohon gabungan: 160 lulus.
+
 ## Rilis: selisih mockup + perilaku server admin — LIVE 2 Desember 2026 (73ead87a)
 
 **Deploy:** controlled `deploy-v2` memasang **73ead87a** (`73ead87ac0d6941d7bbdcf06b6bb2be54b794132`, digest `sha256:17cbe22b…7585`) dengan recovery tetap **c576780f**, menggantikan 9728f245. Isi: S1/S2 selisih mockup (lencana Kotak masuk/Penempatan, Periksa bukti tanpa kartu & tabel dobel, Pesan WA tab + chip Momen, cari Kotak masuk, Penempatan, Kelompok Mini jadwal + kursi, Sakelar per area, Detail guru Perlu perhatian, Kurikulum ringkas); S3/S4 perilaku server baru (Simpan per area di Sakelar — hanya menyalakan, mematikan tetap per baris dengan konfirmasi; tab Riwayat dan kolom Pilih di Anak; konfirmasi refund; Setujui Private ditolak bila bentrok, keputusan Pemilik 2 Des 2026 ikut mockup; lencana Pesan WA; jejak di atas judul verifikasi; Topik satu tabel); S5 perbaikan temuan review keamanan. Image-swap tanpa migrasi; berkas store/schema tidak berubah.
