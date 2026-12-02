@@ -229,9 +229,7 @@ def _riwayat(daftar: List[dict], sesi_id_kini: Optional[int] = None) -> str:
         f'<b class="{"baru" if t["sesi_id"] == sesi_id_kini else "skor-riwayat"}">'
         f'{int(t["benar"])}/{int(t["jumlah"])} {_bintang(t["bintang"])}</b></li>'
         for t in terkirim)
-    return (f'<section class="la-riwayat-kartu" aria-labelledby="judul-riwayat">'
-            f'<div class="la-riwayat-atas"><h2 id="judul-riwayat">Riwayat tugas</h2>'
-            f'<span class="la-redup">Total {tab.total_bintang(daftar)} bintang</span></div>'
+    return (f'<section class="la-riwayat-kartu" aria-label="Riwayat tugas">'
             f'<ul class="la-riwayat">{baris}</ul></section>')
 
 

@@ -75,15 +75,17 @@ def _lencana(nilai: dict, koleksi: dict, nama_anak: str = "") -> str:
     baris = []
     for kode in lencana_anak.KODE_SAH:
         dapat = kode in nilai["lencana"]
-        status = "Kamu dapat lencana ini" if dapat else "Belum kali ini"
+        status = "" if dapat else "Belum kali ini"
         kali = koleksi.get(kode, 0)
-        total = f' · sudah {kali} kali' if kali > 1 else ""
+        total = (f'sudah {kali} kali' if dapat else f' · sudah {kali} kali') if kali > 1 else ""
+        ket = (f'<small class="la-lencana-ket">{html.escape(status)}{html.escape(total)}</small>'
+               if status or total else "")
         ikon = (_IKON_BINTANG if kode == lencana_anak.RAJIN else ikon_murid("jam")) if dapat else _IKON_GEMBOK
         kelas = "" if dapat else ' class="belum"'
         baris.append(
             f'<li{kelas}><span class="la-lencana-ikon" aria-hidden="true">{ikon}</span>'
             f'<span>{html.escape(lencana_les.nama(kode))}</span>'
-            f'<small class="la-lencana-ket">{html.escape(status)}{html.escape(total)}</small></li>'
+            f'{ket}</li>'
         )
     for item in nilai.get("lencana_materi") or []:
         baris.append(

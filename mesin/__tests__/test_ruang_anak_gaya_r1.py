@@ -117,5 +117,5 @@ def test_kartu_les_judul_relatif_besok_dan_hari_ini():
     hari_ini = jadwal_kartu.kartu_les_html(sesi, "Mutia", sekarang="2026-12-10T02:00:00")
     nanti = jadwal_kartu.kartu_les_html(sesi, "Mutia", sekarang="2026-12-07T09:00:00")
     assert "Besok · Kamis, 16.00" in besok
-    assert "Hari ini · 16.00" in hari_ini
+    assert "Hari ini" not in hari_ini and ", 16.00" in hari_ini
     assert "Kamis, 10 Des · 16.00" in nanti

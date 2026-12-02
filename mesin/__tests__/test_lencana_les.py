@@ -225,7 +225,7 @@ def test_paket_selesai_menampilkan_hasil_dan_mencatat_lencana_sekali(tmp_path, m
     assert pertama[0] == kedua[0] == 200
     isi = pertama[1]
     assert "Kamu berhasil!" in isi and "8/8" in isi and "1/1" in isi
-    assert "Jagoan Rajin" in isi and "Selalu Tepat Waktu" in isi and "Kamu dapat lencana ini" in isi
+    assert "Jagoan Rajin" in isi and "Selalu Tepat Waktu" in isi and "Kamu dapat lencana ini" not in isi
     assert "Jago Pola Bilangan" in isi
     assert ORDER not in isi and "kor_" not in isi
     assert koleksi == {"rajin": 1, "tepat_waktu": 1}

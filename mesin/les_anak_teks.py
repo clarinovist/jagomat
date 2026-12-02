@@ -49,13 +49,13 @@ def tanggal_wib(waktu_utc: str) -> date:
 
 
 def judul_les_wib(waktu_utc: str, hari_ini: Optional[date] = None) -> str:
-    """Judul relatif kartu Les berikutnya: 'Hari ini · 16.00', 'Besok · Kamis, 16.00', atau 'Kamis, 10 Des · 16.00'."""
+    """Judul relatif kartu Les berikutnya: 'Kamis, 16.00' (hari ini), 'Besok · Kamis, 16.00', atau 'Kamis, 10 Des · 16.00'."""
     wib = _ke_wib(waktu_utc)
     jam = f"{wib:%H.%M}"
     if hari_ini is not None:
         selisih = (wib.date() - hari_ini).days
         if selisih == 0:
-            return f"Hari ini · {jam}"
+            return f"{HARI[wib.weekday()]}, {jam}"
         if selisih == 1:
             return f"Besok · {HARI[wib.weekday()]}, {jam}"
     return f"{hari_tanggal_wib(waktu_utc)} · {jam}"

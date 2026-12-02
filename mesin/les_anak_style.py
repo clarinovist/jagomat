@@ -214,9 +214,6 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-riwayat-kartu {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_3} {T.SP_4}; display: flex; flex-direction: column;
   gap: {T.SP_2}; }}
-.la-riwayat-atas {{ display: flex; justify-content: space-between; align-items: baseline; gap: {T.SP_2};
-  flex-wrap: wrap; }}
-.la-riwayat-atas h2 {{ font: 800 0.95rem/1.3 {T.FONT_HEADLINE}; margin: 0; color: {T.TEKS_JUDUL}; }}
 .la-riwayat {{ display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }}
 .la-riwayat li {{ display: flex; justify-content: space-between; align-items: center; gap: {T.SP_2};
   padding: {T.SP_2} 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; font-size: {T.UKURAN_TEKS_LABEL}; }}
@@ -228,14 +225,10 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-riwayat .skor-riwayat {{ white-space: nowrap; }}
 .la-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; }}
 .la-aksi form {{ margin: 0; }}
-.la-medali-besar {{ width: 120px; height: 120px; border-radius: 50%; margin: 4px auto 26px;
+.la-medali-besar {{ width: 120px; height: 120px; border-radius: 50%; margin: 4px auto 14px;
   background: radial-gradient(circle at 35% 30%, {T.ADEGAN_BANGUN_KUNING[1]}, {T.AKSEN_MURID_AMBER} 55%, {T.AKSEN_AMBER_TUA});
   display: grid; place-items: center; box-shadow: 0 0 0 8px {T.ANAK_PERHATIAN_LATAR}, {T.BAYANGAN_TIMBUL_GELAP};
   position: relative; }}
-.la-medali-besar::after {{ content: ""; position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%);
-  width: 54px; height: 34px;
-  background: linear-gradient(90deg, {T.AKSEN_MURID_KORAL} 0 48%, transparent 48% 52%, {T.AKSEN_MURID_UTAMA} 52%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 75%, 50% 100%, 25% 75%, 0 100%); z-index: -1; }}
 .la-medali-maskot {{ width: 84px; height: auto; display: block; }}
 .la-angka {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .la-angka li {{ display: flex; flex-direction: column; align-items: center; padding: {T.SP_2}; text-align: center;
