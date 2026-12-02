@@ -83,6 +83,15 @@ def tangani_get(
     import subscription_http
     import subscription_produksi_http
 
+    import guru_akun_http
+    principal_v2 = guru_akun_http.principal_v2(penangan)
+    if principal_v2 is not None:
+        kode = guru_akun_http.kode_pesan_get(jalur_penuh)
+        if kode is not None:
+            import guru_akun_pages
+            guru_akun_http.kirim(penangan, principal_v2, pesan=guru_akun_pages.PESAN.get(kode, ""))
+            return True
+
     ident = penangan._identitas()
     with database.buka() as kon:
         try:
@@ -269,15 +278,22 @@ def tangani_post(
         section = data.get("section") or peta_section.get(
             data.get("aksi", ""), "akun"
         )
-        _kirim_akun(
-            penangan,
-            halaman(
-                kon,
-                pesan,
-                galat,
-                pengguna=pengguna,
-                peran=peran,
-                section=section,
+        import guru_akun_http
+        principal_v2 = (guru_akun_http.principal_v2(penangan)
+                        if peran == "guru" and data.get("aksi") in ("sandi", "anak_baru") else None)
+        if principal_v2 is None:
+            _kirim_akun(
+                penangan,
+                halaman(
+                    kon,
+                    pesan,
+                    galat,
+                    pengguna=pengguna,
+                    peran=peran,
+                    section=section,
+                )
             )
-        )
-        return True
+            return True
+    # Panel Guru v2 (P6c): hasil sandi/tambah anak tampil di layar Akun v2, setelah transaksi di atas selesai.
+    guru_akun_http.kirim(penangan, principal_v2, pesan=pesan, galat=galat)
+    return True

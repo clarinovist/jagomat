@@ -92,7 +92,10 @@ dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu
 akun guru) yang menaut ke "Anak di akunmu", bukan ke daftar latihan lama. Lonceng v2 membuka layar Notifikasi
 `/guru/notifikasi` (hanya guru, v2 + `notifikasi_guru_aktif` hidup, selain itu 404 identik; tombol Tandai dibaca memakai
 POST lama lalu kembali ke layar itu); jejak Laporan sesi dan catatan akhir paket v2 tidak lagi menaut ke "Setelah sesi" v1. Catatan akhir paket tampil di shell v2
-(subjudul jenis + sesi selesai, penghitung 0/600; server tetap membatasi 600, field form sama).
+(subjudul jenis + sesi selesai, penghitung 0/600; server tetap membatasi 600, field form sama). Akun guru v2 `/akun`
+satu halaman: Nomor WhatsApp (POST `/akun/kontak` lama; GET `/akun/kontak` dialihkan ke `/akun#wa`), kata sandi, dan
+Anak saya + Tambah anak; Langganan tidak tampil, kartu Data Pendamping tetap; kelola kelas/hapus anak tetap di
+`/akun?section=siswa`. Admin dan v2 mati tetap halaman lama.
 Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 

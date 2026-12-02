@@ -110,6 +110,11 @@ def tangani_get(penangan, jalur: str) -> bool:
     if principal is None:
         _tidak_ada(penangan)
         return True
+    import guru_akun_http
+    if guru_akun_http.principal_v2(penangan) is not None:
+        # P6c: Panel Guru v2 menggabungkan WhatsApp ke layar Akun.
+        _alihkan(penangan, guru_akun_http.JANGKAR_WA if _kode_pesan(penangan.path) else "/akun#wa")
+        return True
     with database.buka() as kon:
         baris = kontak_akun.ambil(kon, principal.id_akun)
     _kirim_form(
@@ -158,6 +163,12 @@ def tangani_post(penangan, jalur: str) -> bool:
         penangan._tolak_isian(403)
         return True
     wa = kontak_akun.normalisasi_wa(data["wa"])
+    import guru_akun_http
+    v2 = guru_akun_http.principal_v2(penangan) is not None
+    if wa is None and v2:
+        guru_akun_http.kirim(penangan, principal, wa=registration_contact.echo_wa(data),
+                             wa_galat=registration_contact.PESAN_WA_WAJIB, kode=400)
+        return True
     if wa is None:
         _kirim_form(
             penangan, principal, registration_contact.echo_wa(data),
@@ -165,5 +176,5 @@ def tangani_post(penangan, jalur: str) -> bool:
         )
         return True
     _simpan(principal, wa)
-    _alihkan(penangan, RUTE + "?pesan=tersimpan")
+    _alihkan(penangan, guru_akun_http.JANGKAR_WA if v2 else RUTE + "?pesan=tersimpan")
     return True
