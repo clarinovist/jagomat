@@ -107,25 +107,31 @@ def test_blok_kelompok_mini_di_detail_order_memuat_tautan_sudah_mulai():
     assert _anchor(8) in isi and RUTE_JURNAL + "9" not in isi
 
 
+def _tanpa_sekarang(isi: str) -> str:
+    """`kini` juga mengisi atribut data-sekarang form (checker isian, f94e6551); atribut itu bukan bagian dari tautan jurnal."""
+    return re.sub(r'data-sekarang="[^"]*"', 'data-sekarang=""', isi)
+
+
 def test_tanpa_pertemuan_berlalu_keluaran_halaman_identik_dengan_tanpa_kini():
     sesi = [_sesi(i, BELUM) for i in range(1, 9)]
     tanpa = _halaman(sesi)
     dengan = _halaman(sesi, kini=KINI)
-    assert dengan == tanpa and TAUTAN_TEKS not in tanpa
+    assert 'data-sekarang="2026-' in dengan and 'data-sekarang="2026-' not in tanpa  # atribut berasal dari kini, bukan dari tautan
+    assert _tanpa_sekarang(dengan) == tanpa and TAUTAN_TEKS not in tanpa
 
 
 def test_tanpa_pertemuan_berlalu_keluaran_blok_private_identik_dengan_tanpa_kini():
     ringkas = _ringkas_private([_sesi(i, BELUM) for i in range(1, 9)])
     tanpa = ui.blok_penempatan({"paket": "private"}, ringkas, [], GURU, True, TOKENS_BLOK)
     dengan = ui.blok_penempatan({"paket": "private"}, ringkas, [], GURU, True, TOKENS_BLOK, kini=KINI)
-    assert dengan == tanpa and TAUTAN_TEKS not in tanpa
+    assert _tanpa_sekarang(dengan) == tanpa and TAUTAN_TEKS not in tanpa
 
 
 def test_tautan_hanya_menambah_anchor_tanpa_form_atau_kolom_baru():
     sesi = [_sesi(1, LAMPAU), _sesi(2, BELUM)]
     tanpa = _halaman(sesi)
     dengan = _halaman(sesi, kini=KINI)
-    assert dengan.replace(_anchor(1), "") == tanpa
+    assert _tanpa_sekarang(dengan.replace(_anchor(1), "")) == tanpa
     assert dengan.count("<form") == tanpa.count("<form")
     assert dengan.count("<th") == tanpa.count("<th")
 
