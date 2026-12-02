@@ -154,9 +154,8 @@ def test_bukti_terkonfirmasi_lama_tetap_utuh(db, monkeypatch):
 
 
 @pytest.mark.parametrize("level", ("P3", "P6"))
-def test_pg_dan_bank_variasi_memakai_writer_baru(db, monkeypatch, level):
+def test_pg_memakai_writer_baru(db, monkeypatch, level):
     from choice_store import daftar_pilihan
-    from similar_practice import _pilih_soal_baru
     monkeypatch.setenv("OSN_KATALOG_VERSI", "2")
     siswa = database.tambah_siswa(db, "Fixture PG Katalog", level, pemilik="guru")
     for seed in range(25):
@@ -171,10 +170,6 @@ def test_pg_dan_bank_variasi_memakai_writer_baru(db, monkeypatch, level):
                 assert sum(o.nilai == soal.kunci for o in pilihan[b["sesi_soal_id"]].opsi) == 1
         assert teacher_print_pages.halaman_lembar(db, sesi, untuk_guru=True)
         assert teacher_print_pages.halaman_lembar(db, sesi, untuk_guru=False)
-    variasi, topik = _pilih_soal_baru("soal_umur", level, 1, set())
-    assert topik == "logika"
-    assert len({s.tanda_tangan for s in variasi}) == 5
-    assert all(s.parameter["versi_katalog"] == 2 for s in variasi)
 
 
 @pytest.mark.parametrize("versi", ("1", "2"))

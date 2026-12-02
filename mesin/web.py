@@ -1165,11 +1165,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
 
         import session_http
-        if session_http.tangani_latihan_serupa(
-            self, jalur, acak_seed=random.randint
-        ):
-            return
-
         if (
             jalur.startswith("/siklus/")
             or (jalur.startswith("/sesi/")

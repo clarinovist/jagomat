@@ -19,7 +19,6 @@ import basic_numbers_versions as versi
 import database
 import generator
 import question_variants_ui
-import similar_practice
 import topics
 from choice_generation import buat_lembar_pilihan
 from http_test_kit import SANDI_GURU, ServerUji
@@ -170,12 +169,6 @@ def test_mati_remedial_dari_riwayat_jenis_baru_ditolak(db, monkeypatch):
         database.buat_sesi_remedial(db, siswa, seed=4, level="P1", jumlah_soal=10,
                                     template_ids=["kurang_dasar"], sumber_sesi_id=sesi)
     assert _jumlah_baris(db) == awal
-
-
-@pytest.mark.parametrize("tid", BARU)
-def test_mati_latihan_serupa_tidak_membuat_jenis_baru(tid):
-    with pytest.raises(similar_practice.LatihanSerupaTidakTersedia):
-        similar_practice._pilih_soal_baru(tid, "P1", 7, set())
 
 
 def test_mati_pendamping_tidak_menawarkan_jenis_baru():

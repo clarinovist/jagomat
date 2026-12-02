@@ -72,7 +72,7 @@ def test_post_ditolak_menguras_body_terlambat_tanpa_mengubah_data(
         tubuh = b"sesi_soal_id=1"
         with socket.create_connection(server.server.server_address, timeout=5) as klien:
             klien.sendall((
-                "POST /sesi/1/latihan-serupa HTTP/1.0\r\nHost: localhost\r\n"
+                "POST /sesi/1 HTTP/1.0\r\nHost: localhost\r\n"
                 + header + "Content-Length: " + str(len(tubuh)) + "\r\n\r\n"
             ).encode())
             with http.client.HTTPResponse(klien) as respons:
@@ -110,7 +110,7 @@ def test_body_tidak_datang_tetap_401_dan_cleanup_selesai(tmp_path, monkeypatch, 
     try:
         with socket.create_connection(server.server.server_address, timeout=5) as klien:
             klien.sendall((
-                "POST /sesi/1/latihan-serupa HTTP/1.0\r\nHost: localhost\r\n"
+                "POST /sesi/1 HTTP/1.0\r\nHost: localhost\r\n"
                 "Content-Length: " + panjang + "\r\n\r\n"
             ).encode())
             with http.client.HTTPResponse(klien) as respons:

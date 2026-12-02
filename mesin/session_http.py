@@ -445,119 +445,6 @@ def tangani_pembuatan_gabungan(
     return True
 
 
-def tangani_latihan_serupa(penangan, jalur: str, *, acak_seed) -> bool:
-    """Tangani latihan manual serupa dari hasil T dengan transaksi terkunci."""
-    if not (
-        jalur.startswith("/sesi/")
-        and jalur.endswith("/latihan-serupa")
-    ):
-        return False
-
-    bagian = jalur.split("/")
-    if (
-        len(bagian) != 4
-        or bagian[1] != "sesi"
-        or bagian[3] != "latihan-serupa"
-    ):
-        penangan._kirim(
-            _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
-        )
-        return True
-    try:
-        sesi_id = int(bagian[2])
-        if not 0 < sesi_id <= 9_223_372_036_854_775_807:
-            raise ValueError("ID sesi di luar rentang")
-    except ValueError:
-        penangan._kirim(
-            _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
-        )
-        return True
-
-    # Jangan menahan lock writer saat menunggu body dari jaringan.
-    tubuh = penangan._baca_tubuh(65536)
-    if tubuh is None:
-        penangan._tolak_isian(413)
-        return True
-    try:
-        mentah = tubuh.decode("utf-8", "strict")
-    except UnicodeDecodeError:
-        penangan._tolak_isian(400)
-        return True
-    data = urllib.parse.parse_qs(
-        mentah, keep_blank_values=True, max_num_fields=64
-    )
-    ident = penangan._identitas()
-    with database.buka() as kon:
-        # Kepemilikan dan syarat sumber tetap terkunci sampai sesi tersimpan.
-        kon.execute("BEGIN IMMEDIATE")
-        ada = kon.execute(
-            "SELECT 1 FROM sesi WHERE id = ?", (sesi_id,)
-        ).fetchone()
-        if (
-            not ident
-            or ada is None
-            or not penangan._bisa_lihat_sesi(kon, sesi_id)
-        ):
-            kon.rollback()
-            penangan._kirim(
-                _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
-            )
-            return True
-        if set(data) != {"sesi_soal_id"} or len(data["sesi_soal_id"]) != 1:
-            kon.rollback()
-            penangan._kirim(
-                _halaman(
-                    "Permintaan belum dapat diproses",
-                    "<h1>Permintaan belum dapat diproses</h1>"
-                    "<p>Referensi soal tidak dikenal.</p>",
-                ),
-                400,
-            )
-            return True
-        try:
-            sesi_soal_id = int(data["sesi_soal_id"][0])
-            if not 0 < sesi_soal_id <= 9_223_372_036_854_775_807:
-                raise ValueError("ID butir di luar rentang")
-        except ValueError:
-            sesi_soal_id = -1
-
-        import similar_practice
-        try:
-            sesi_baru = similar_practice.buat_dari_hasil_t(
-                kon,
-                sesi_id,
-                sesi_soal_id,
-                seed=acak_seed(1, 9_999_999),
-            )
-        except (ValueError, RuntimeError):
-            kon.rollback()
-            penangan._kirim(
-                _halaman(
-                    "Latihan belum dapat dibuat",
-                    "<h1>Latihan belum dapat dibuat</h1>"
-                    "<p>Hasil ini tidak lagi memenuhi syarat atau variasi "
-                    "soalnya belum cukup. Muat ulang hasil lalu coba lagi.</p>",
-                ),
-                409,
-            )
-            return True
-
-    import sensor_http
-    sensor_http.sesi(sesi_baru, 'disiapkan', pengguna=ident[0], peran=ident[1])
-    penangan.send_response(303)
-    penangan.send_header(
-        "Location",
-        f"/sesi/{sesi_baru}?pesan="
-        + urllib.parse.quote(
-            "5 soal serupa dibuat. Latihan manual ini tidak mengubah progres "
-            "rencana terpandu."
-        ),
-    )
-    penangan.send_header("Content-Length", "0")
-    penangan.end_headers()
-    return True
-
-
 def tangani_pembuatan_remedial(
     penangan,
     jalur: str,
@@ -859,7 +746,9 @@ def tangani_review_post(
     halaman_sesi,
 ) -> bool:
     """Simpan koreksi sesi umum setelah route aksi khusus mendapat prioritas."""
-    if not jalur.startswith("/sesi/"):
+    # Hanya `/sesi/<id>` yang menyimpan koreksi; sufiks yang tidak dikenal
+    # (mis. rute yang sudah dihapus) jatuh ke 404 rute tak dikenal.
+    if not jalur.startswith("/sesi/") or len(jalur.split("/")) != 3:
         return False
 
     tubuh = penangan._baca_tubuh(262144)

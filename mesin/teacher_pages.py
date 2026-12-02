@@ -36,7 +36,6 @@ from teacher_print_pages import (
 from teacher_review_service import simpan_sesi as _simpan_sesi_impl
 from teacher_session_pages import (
     _badge_mode,
-    _blok_latihan_serupa,
     _label_tahap_sesi,
     _pil_sesi_stitch,
     halaman_sesi_stitch as _halaman_sesi_stitch_impl,

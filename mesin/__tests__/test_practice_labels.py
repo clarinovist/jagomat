@@ -105,15 +105,6 @@ def test_badge_soal_dan_remedial_geometri_sama_dengan_usulan(db):
         assert [b["template_id"] for b in database.isi_sesi(kon, ulang)] == ["deret_geometri"] * 10
 
 
-def test_latihan_serupa_memakai_nama_yang_sama(monkeypatch):
-    import similar_practice
-    monkeypatch.setattr(similar_practice, "kandidat_sesi", lambda *_: [
-        {"template_id": "deret_geometri", "nomor": [3], "sesi_soal_id": 3},
-    ])
-    panel = teacher_pages._blok_latihan_serupa(None, 1)
-    assert '<b>Barisan geometri</b>' in panel
-
-
 def test_fallback_label_warisan_tetap_terbaca_dan_di_escape():
     template_id = 'pola_<lama>-asing'
     nama = teacher_pages._nama_template(template_id)

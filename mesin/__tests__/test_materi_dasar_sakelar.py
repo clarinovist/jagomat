@@ -188,19 +188,6 @@ def test_mati_admin_juga_ditolak(server):
     assert keadaan(server) == awal
 
 
-def test_mati_latihan_serupa_tetap_ditolak_tanpa_efek(server, monkeypatch):
-    sumber = sumber_dasar(server, monkeypatch)
-    with server.buka() as kon:
-        item = database.isi_sesi(kon, sumber)[0]
-        kon.execute("UPDATE diagnosis SET kode_final='T' WHERE jawaban_id IN "
-                    "(SELECT id FROM jawaban WHERE sesi_soal_id=?)", (item['sesi_soal_id'],))
-    awal = keadaan(server)
-    kode, _, _ = server.minta('/sesi/%d/latihan-serupa' % sumber, auth=('guru', SANDI_GURU),
-                              data={'sesi_soal_id': str(item['sesi_soal_id'])})
-    assert kode == 409  # P1 bukan tingkat siswa: guard selevel lama tetap berlaku.
-    assert keadaan(server) == awal
-
-
 def test_panduan_tidak_cache_sakelar_hidup_ke_mati(monkeypatch):
     monkeypatch.setenv('OSN_MATERI_DASAR', '1')
     assert 'Bilangan Dasar' in question_variants_ui.panduan_variasi()

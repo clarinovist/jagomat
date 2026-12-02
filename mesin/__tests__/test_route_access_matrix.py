@@ -560,6 +560,22 @@ def test_guru_biasa_di_lembaga_mendapat_404_identik_rute_tak_dikenal(server):
     assert (kode, isi) == (acuan[0], acuan[1])
 
 
+def test_latihan_serupa_yang_dihapus_404_identik_rute_tak_dikenal_tanpa_efek(server):
+    """POST `/sesi/<id>/latihan-serupa` sudah dihapus: guru mendapat 404 persis rute tak dikenal, DB tak berubah."""
+    acuan = _minta_mentah(server, "/rute-tidak-ada", auth=("guru", SANDI_GURU), data={})
+    assert acuan[0] == 404
+    with server.buka() as kon:
+        awal = tuple(kon.iterdump())
+    for sesi in (server.sesi, 999999):
+        kode, isi, _tajuk = _minta_mentah(
+            server, f"/sesi/{sesi}/latihan-serupa",
+            auth=("guru", SANDI_GURU), data={"sesi_soal_id": "1"},
+        )
+        assert (kode, isi) == (acuan[0], acuan[1]), f"sesi {sesi}"
+    with server.buka() as kon:
+        assert tuple(kon.iterdump()) == awal
+
+
 def test_head_ditolak_eksplisit(server):
     kode, isi, tajuk = server.minta("/", method="HEAD")
     assert kode == 405

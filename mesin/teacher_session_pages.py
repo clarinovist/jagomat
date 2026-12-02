@@ -35,40 +35,6 @@ def _badge_mode(baris) -> str:
     return ""
 
 
-def _blok_latihan_serupa(kon, sesi_id: int) -> str:
-    """CTA manual per tipe T, terpisah dari form koreksi hasil."""
-    from similar_practice import kandidat_sesi
-
-    kandidat = kandidat_sesi(kon, sesi_id)
-    if not kandidat:
-        return ""
-    aksi = []
-    for item in kandidat:
-        nomor = ", ".join(str(n) for n in item["nomor"])
-        nama = _nama_template(str(item["template_id"]))
-        aksi.append(
-            '<article class="pilihan-remedial-st">'
-            '<span class="isi-pilihan-remedial-st">'
-            f'<b>{html.escape(nama)}</b>'
-            f'<span class="meta-remedial-st">Lihat pembahasan soal nomor {html.escape(nomor)}</span>'
-            '</span>'
-            f'<form method="post" action="/sesi/{sesi_id}/latihan-serupa">'
-            f'<input type="hidden" name="sesi_soal_id" value="{int(item["sesi_soal_id"])}">'
-            '<button type="submit" class="st-tombol-coral">Latih tipe soal ini</button>'
-            '</form></article>'
-        )
-    return (
-        '<section class="remedial-st latihan-serupa-st" aria-labelledby="judul-latihan-serupa">'
-        '<h2 id="judul-latihan-serupa">Setelah materi baru dikenalkan</h2>'
-        '<p>Kenalkan konsepnya, kerjakan satu contoh dari pembahasan bersama, '
-        'lalu tutup contoh sebelum anak mencoba lima soal baru.</p>'
-        '<p class="sub">Bedakan belum belajar dari bingung membaca atau menghitung. '
-        'Minta anak menjelaskan caranya; jawaban benar saja belum berarti sudah paham.</p>'
-        '<p class="sub"><b>Latihan manual:</b> tidak mengubah progres rencana terpandu '
-        'dan bukan tanda materi sudah dikuasai.</p>'
-        f'<div class="daftar-remedial-st">{"".join(aksi)}</div></section>'
-    )
-
 def _rincian_triase(wajib: int, cek_dugaan: int, tanya_cara: int, *, cek_penguasaan: bool) -> str:
     """Ringkasan sisa tinjauan yang membedakan wajib dari yang boleh dikerjakan bila sempat."""
     bagian = []
@@ -723,7 +689,6 @@ def halaman_sesi_stitch(
     pil = pil.replace(">Koreksi</a>", ">Soal &amp; kunci</a>")
 
     blok_remedial = ""
-    blok_latihan_serupa = ""
     if sudah_dikirim and info["direview"] and not sesi_pilot:
         sasaran_sesi = database.sasaran_remedial_sesi(
             kon, int(info["siswa_id"]), sesi_id
@@ -738,8 +703,6 @@ def halaman_sesi_stitch(
             ),
             sumber_sesi_id=sesi_id,
         )
-    if sudah_dikirim and not sesi_pilot:
-        blok_latihan_serupa = _blok_latihan_serupa(kon, sesi_id)
 
     if sudah_dikirim:
         sudah_dikonfirmasi = konfirmasi_masih_aktif
@@ -1097,8 +1060,8 @@ def halaman_sesi_stitch(
         )
     alat_lanjutan = (
         '<details class="koreksi-opsi-st"><summary>Atur latihan lanjutan sendiri</summary>'
-        f'{blok_latihan_serupa}{blok_remedial}</details>'
-        if blok_latihan_serupa or blok_remedial else ""
+        f'{blok_remedial}</details>'
+        if blok_remedial else ""
     )
     palang_enter = (
         f'<button type="submit" form="form-koreksi-{sesi_id}" hidden disabled aria-hidden="true"></button>'
