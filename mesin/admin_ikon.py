@@ -22,6 +22,7 @@ _BENTUK = {
     "kelompok_mini": '<circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><circle cx="12" cy="16" r="2.5"/><path d="M4 21c0-2.2 1.8-4 4-4M20 21c0-2.2-1.8-4-4-4"/>',
     "ketersediaan": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16"/>',
     "pesan_wa": '<path d="M21 12a8 8 0 01-8 8H6l-3 2v-7a8 8 0 018-8h2a8 8 0 018 5z"/><path d="M8 11h8M8 15h5"/>',
+    "lomba": '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/>',
     "templat": '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>',
     "aturan_les": '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
     "guru": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/><path d="M9 4h6"/>',

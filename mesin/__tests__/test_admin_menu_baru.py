@@ -25,7 +25,7 @@ from pesanan_transfer_http_kit import NOMOR, minta_mentah, server, tertutup, tra
 PENGATURAN = "/admin/sakelar"
 REKENING = "/admin/pesanan/rekening"
 POLA_NAV = re.compile(r'<nav class="admin-nav admin-menu"[^>]*>(.*?)</nav>', re.S)
-BATAS_BUTIR_INTI = 18  # menu P0: 1 Hari ini + 2 Pembayaran + 5 Kelas & jadwal + 3 Orang + 4 Konten + 3 Sistem
+BATAS_BUTIR_INTI = 19  # 1 Hari ini + 2 Pembayaran + 5 Kelas & jadwal + 3 Orang + 5 Konten (Lomba, P9-0) + 3 Sistem
 
 # Rute admin yang lama dan baru: (jalur, status langsung). 303 diikuti sekali dan harus berakhir 200.
 RUTE_ADMIN = (

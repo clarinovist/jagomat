@@ -25,7 +25,7 @@ import form_token
 
 _log = logging.getLogger(__name__)
 
-SEKSI = "kelas_belajar"  # sorotan menu sementara; butir "Event Lomba" di navigasi menyusul (P9-0)
+SEKSI = "lomba"  # butir "Lomba" di grup Konten (P9-0)
 DOMAIN_TOKEN = b"admin-lomba-v1:"
 AKSI_BARU = "baru"
 KUNCI_TOKEN = "token"

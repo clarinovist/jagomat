@@ -441,3 +441,18 @@ def test_hasil_tersimpan_menampilkan_umpan_balik(server):
 
     assert kode == 200
     assert "Event lomba tersimpan" in isi
+
+
+def test_menu_lomba_ada_di_grup_konten_dan_menyorot_halaman_lomba():
+    # Arrange
+    import admin_pages
+    import admin_lomba_http
+
+    # Act
+    konten = dict(admin_pages.GRUP_SECTION)["Konten"]
+    rute = dict((sid, url) for sid, _label, url in admin_pages.SECTION)
+
+    # Assert
+    assert "lomba" in konten
+    assert rute["lomba"] == "/admin/lomba"
+    assert admin_lomba_http.SEKSI == "lomba"
