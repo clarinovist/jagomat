@@ -14,13 +14,17 @@ Data sintetis; tanpa kontak, tanpa berkas nyata.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 from datetime import date, timedelta
 
 import pytest
 
 import admin_http
 import admin_pola
+import admin_pages
 import jadwal_admin_pages as ui
+import teacher_style
 import jadwal_store as js
 import schema_jadwal
 from admin_pesanan_kit import login_admin, minta_admin
@@ -318,3 +322,19 @@ def test_daftar_kelompok_tanpa_antrean_bukti_dan_banner_hasil_tetap(siap, admin)
     _, hasil, _ = minta_admin(siap, "%s?hasil=kelas_setuju" % DAFTAR, admin)
     assert "Bukti disetujui. Paket langsung aktif." in hasil
     assert len(baca_admin("SELECT id FROM kelas_order WHERE id=?", (oid,))) == 1
+
+
+def test_checker_isian_jadwal_terpasang_dengan_csp_yang_cocok(siap, admin, kelompok):
+    """Checker hanya membantu mengisi; aturan dan CSP tetap berasal dari server."""
+    gabung = teacher_style.SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN + ui.SKRIP_CEK_JADWAL
+    sidik = "sha256-" + base64.b64encode(hashlib.sha256(gabung.encode()).digest()).decode()
+    for jalur in (DAFTAR, "%s?id=%s" % (KELOMPOK, kelompok)):
+        kode, isi, tajuk = minta_admin(siap, jalur, admin)
+        assert kode == 200
+        assert 'data-cek-jadwal="1"' in isi
+        assert 'data-sekarang="' in isi
+        assert ui.SKRIP_CEK_JADWAL in isi
+        assert sidik in tajuk["Content-Security-Policy"]
+    assert "data-ringkas-jadwal" in minta_admin(siap, DAFTAR, admin)[1]
+    assert "Periksa isian:" in ui.SKRIP_CEK_JADWAL
+    assert "zoom" in ui.SKRIP_CEK_JADWAL and "meet.google.com" in ui.SKRIP_CEK_JADWAL

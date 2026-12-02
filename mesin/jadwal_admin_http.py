@@ -100,7 +100,8 @@ def _kirim(penangan, principal, isi: str, kode: int = 200, *, judul: str = "Pake
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "kelas_belajar", isi, penangan=penangan, skrip=True, judul=judul,
-        subjudul=subjudul), kode, skrip=True)
+        subjudul=subjudul, skrip_tambahan=ui.SKRIP_CEK_JADWAL), kode, skrip=True,
+        skrip_tambahan=ui.SKRIP_CEK_JADWAL)
 
 
 def _jalankan(penangan, fungsi, *, copy_isian: str = COPY_ISIAN) -> None:

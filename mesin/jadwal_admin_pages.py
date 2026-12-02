@@ -73,6 +73,105 @@ RUTE_JURNAL = "/admin/jadwal/jurnal/%d"
 COPY_TAUTAN_JURNAL = "Jurnal dan kehadiran"
 FORMAT_WAKTU_BAKU = "%Y-%m-%dT%H:%M:%S"
 
+# Checker isian jadwal: hanya memberi masukan lebih awal. Aturan tetap yang dijalankan server
+# (jadwal_tautan.periksa_tautan_meeting + jadwal_dasar.pertemuan_pertama + jadwal_store).
+# Skrip ini digabung ke skrip berhash admin lewat `skrip_tambahan`, tanpa pustaka/SKRIP eksternal.
+SKRIP_CEK_JADWAL = r"""
+(function () {
+  var pesan = {
+    nama: "Nama kelompok wajib diisi, maksimal 80 karakter.",
+    lokasi: "Tautan harus https://meet.google.com/kode atau https://...zoom.us/... tanpa spasi, port, atau tanda kutip.",
+    guru: "Pilih guru yang masih aktif.",
+    kuota: "Kuota harus bilangan bulat 1 sampai 5.",
+    tanggal: "Tanggal mulai tidak sah (YYYY-MM-DD).",
+    jam: "Jam mulai tidak sah (HH.MM).",
+    lewat: "Waktu mulai sudah lewat. Pilih tanggal dan jam yang akan datang.",
+    jauh: "Tanggal mulai terlalu jauh, maksimal 366 hari dari hari ini."
+  };
+  function tautanSah(teks) {
+    if (!teks || teks.length > 200 || /[^\x21-\x7e]/.test(teks) || /[<>"'`\\]/.test(teks)) return false;
+    var cocok = /^https:\/\/([^\/?#]+)([^\?#]*)/.exec(teks);
+    if (!cocok) return false;
+    var host = cocok[1].toLowerCase();
+    if (host.indexOf("@") >= 0 || host.indexOf(":") >= 0) return false;
+    if (host === "meet.google.com") return cocok[2].replace(/^\/+|\/+$/g, "").length > 0;
+    return /^[a-z0-9.-]*zoom\.us$/.test(host) && /^[a-z0-9.-]+$/.test(host);
+  }
+  function ringkas(form) {
+    var sasaran = form.querySelector("[data-ringkas-jadwal]");
+    var tanggal = form.querySelector('[name="tanggal"]');
+    if (!sasaran || !tanggal) return;
+    var nilai = tanggal.value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nilai)) { sasaran.textContent = ""; return; }
+    var akhir = new Date(nilai + "T00:00:00Z");
+    akhir.setUTCDate(akhir.getUTCDate() + 24);
+    sasaran.textContent = "Delapan pertemuan: " + nilai + " s.d. " + akhir.toISOString().slice(0, 10) +
+      " (24 hari). Pastikan semuanya masuk masa akses paket.";
+  }
+  function periksa(form) {
+    var galat = [], rusak = [];
+    function tandai(field, pesanGalat) { if (field) { rusak.push(field); galat.push(pesanGalat); } }
+    var nama = form.querySelector('[name="nama"]');
+    if (nama && (!nama.value.trim() || nama.value.trim().length > 80)) tandai(nama, pesan.nama);
+    var lokasi = form.querySelector('[name="lokasi"]');
+    if (lokasi && !tautanSah(lokasi.value.trim())) tandai(lokasi, pesan.lokasi);
+    var guru = form.querySelector('[name="guru_id"]');
+    if (guru && !guru.value) tandai(guru, pesan.guru);
+    var kuota = form.querySelector('[name="kuota"]');
+    if (kuota && !/^[1-5]$/.test(kuota.value.trim())) tandai(kuota, pesan.kuota);
+    var tanggal = form.querySelector('[name="tanggal"]');
+    var jam = form.querySelector('[name="jam"]');
+    var kini = form.getAttribute("data-sekarang") || "";
+    if (tanggal) {
+      var t = tanggal.value.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) tandai(tanggal, pesan.tanggal);
+      else if (kini && t < kini.slice(0, 10)) tandai(tanggal, pesan.lewat);
+      else if (kini) {
+        var batas = new Date(kini.slice(0, 10) + "T00:00:00Z");
+        batas.setUTCDate(batas.getUTCDate() + 366);
+        if (t > batas.toISOString().slice(0, 10)) tandai(tanggal, pesan.jauh);
+      }
+    }
+    if (jam && !/^([01]\d|2[0-3]):[0-5]\d$/.test(jam.value.trim())) tandai(jam, pesan.jam);
+    if (tanggal && jam && kini && /^\d{4}-\d{2}-\d{2}$/.test(tanggal.value.trim()) &&
+        /^([01]\d|2[0-3]):[0-5]\d$/.test(jam.value.trim()) && tanggal.value.trim() === kini.slice(0, 10) &&
+        jam.value.trim() < kini.slice(11, 16)) tandai(jam, pesan.lewat);
+    form.querySelectorAll("[aria-invalid]").forEach(function (field) { field.removeAttribute("aria-invalid"); });
+    rusak.forEach(function (field) { field.setAttribute("aria-invalid", "true"); });
+    var kotak = form.querySelector("[data-galat-jadwal]");
+    if (!kotak) {
+      kotak = document.createElement("p");
+      kotak.setAttribute("data-galat-jadwal", "");
+      kotak.className = "admin-kartu admin-galat";
+      kotak.setAttribute("role", "alert");
+      form.appendChild(kotak);
+    }
+    kotak.textContent = galat.length ? "Periksa isian: " + galat.join(" ") : "";
+    kotak.hidden = !galat.length;
+    return galat.length === 0;
+  }
+  document.querySelectorAll("form[data-cek-jadwal]").forEach(function (form) {
+    ringkas(form);
+    form.addEventListener("change", function () { ringkas(form); periksa(form); });
+    form.addEventListener("submit", function (acara) {
+      if (!periksa(form)) {
+        acara.preventDefault();
+        var pertama = form.querySelector('[aria-invalid="true"]');
+        if (pertama) pertama.focus();
+      }
+    });
+  });
+})();
+"""
+
+
+def _data_sekarang(kini: str) -> str:
+    """Waktu server dalam WIB untuk atribut `data-sekarang`; kosong bila pemanggil tidak menyediakannya."""
+    if not kini:
+        return ""
+    tanggal, jam = jd.tanggal_jam_wib(kini)
+    return tanggal + "T" + jam
+
 
 def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
@@ -102,19 +201,21 @@ def _peringatan_kelompok(kelompok: Mapping) -> str:
     return COPY_BENTROK_KOLOM % jumlah if jumlah > 0 else STRIP
 
 
-def _form_buat(token, guru: Mapping[str, str]) -> str:
+def _form_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
+    sekarang = _data_sekarang(kini)
     return (
         '<section class="admin-kartu admin-form-pendek"><h2>Buat kelompok Mini Class</h2>'
-        '<form method="post" action="%s">%s'
+        '<form method="post" action="%s" data-cek-jadwal="1" data-sekarang="%s">%s'
         '<label>Nama kelompok<input type="text" name="nama" required maxlength="80" autocomplete="off"></label>'
         '<label>Tautan Zoom atau Google Meet<input type="url" inputmode="url" name="lokasi" required maxlength="200" '
         'autocomplete="off" placeholder="https://..."></label>'
         '<label>Guru<select name="guru_id" required>%s</select></label>'
         '<label>Kuota<input type="number" name="kuota" min="1" max="5" value="5" required></label>'
-        '<label>Tanggal mulai<input type="date" name="tanggal" required></label>'
+        '<label>Tanggal mulai<input type="date" name="tanggal" min="%s" required></label>'
         '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
+        '<p class="admin-meta" data-ringkas-jadwal></p>'
         '<button class="admin-tombol" type="submit">Buat kelompok + 8 pertemuan</button></form></section>'
-        % (RUTE_KELOMPOK, _hidden(token), _opsi_guru(guru)))
+        % (RUTE_KELOMPOK, _e(sekarang), _hidden(token), _opsi_guru(guru), _e(sekarang[:10])))
 
 
 def _alamat_filter(kode: str) -> str:
@@ -215,7 +316,7 @@ def _kelompok_kosong(guru: Mapping[str, str], filter: str) -> str:
     return admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH)
 
 
-def aksi_kepala(token, guru: Mapping[str, str]) -> str:
+def aksi_kepala(token, guru: Mapping[str, str], kini: str = "") -> str:
     """Aksi kepala "+ Buat kelompok": form buat yang sama, dilipat di kanan atas kepala halaman.
 
     Tanpa akun guru aktif tidak ada tombol (kartu kosong tabel sudah menyebut sebabnya).
@@ -224,7 +325,7 @@ def aksi_kepala(token, guru: Mapping[str, str]) -> str:
         return ""
     return ('<details class="admin-aksi-ubah"><summary class="admin-tombol">%s</summary>'
             '<p class="admin-meta">%s</p>%s</details>'
-            % (_e(COPY_BUAT_TOMBOL), _e(COPY_JEJAK_BUAT), _form_buat(token, guru)))
+            % (_e(COPY_BUAT_TOMBOL), _e(COPY_JEJAK_BUAT), _form_buat(token, guru, kini)))
 
 
 def umpan_hasil(pesan: str) -> str:
@@ -251,7 +352,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, fi
             % (_e(COPY_PETUNJUK), _baris_saring(daftar, peta_tunggu, filter), tabel, catatan))
 
 
-def _aksi_sesi(sesi: Mapping, token_ubah, token_batal, *, rinci: bool = False) -> str:
+def _aksi_sesi(sesi: Mapping, token_ubah, token_batal, *, rinci: bool = False, kini: str = "") -> str:
     """Dua form aksi satu pertemuan (simpan waktu, batalkan/aktifkan) dalam satu baris.
 
     `rinci=True` membungkus keduanya dalam `<details>` "Ubah" dan menaruh pembatalan di kotak bahaya; field,
@@ -261,12 +362,13 @@ def _aksi_sesi(sesi: Mapping, token_ubah, token_batal, *, rinci: bool = False) -
     tanggal, jam = jd.tanggal_jam_wib(sesi["mulai"])
     kelas_tombol = "admin-tombol" if dibatalkan else "admin-tombol admin-bahaya"
     ubah = (
-        '<form method="post" action="/admin/kelas/pertemuan" class="admin-form-baris">%s'
+        '<form method="post" action="/admin/kelas/pertemuan" class="admin-form-baris" '
+        'data-cek-jadwal="1" data-sekarang="%s">%s'
         '<input type="hidden" name="pertemuan_id" value="%d">'
         '<input type="date" name="tanggal" value="%s" required>'
         '<input type="time" name="jam" value="%s" required>'
         '<button class="admin-tombol" type="submit">Simpan</button></form>'
-        % (_hidden(token_ubah), sesi["id"], _e(tanggal), _e(jam)))
+        % (_e(_data_sekarang(kini)), _hidden(token_ubah), sesi["id"], _e(tanggal), _e(jam)))
     batal = (
         '<form method="post" action="/admin/kelas/pertemuan/batal" class="admin-form-baris" '
         'data-konfirmasi="%s">%s'
@@ -304,7 +406,8 @@ def _baris_sesi(sesi: Sequence[Mapping], token_ubah, token_batal, *, bisa_ubah: 
             status += " · " + COPY_BENTROK_SESI
         if s.get(KUNCI_LUAR_JAM):
             status += " · " + COPY_LUAR_JAM_SESI
-        aksi = (_aksi_sesi(s, token_ubah, token_batal, rinci=rinci) if bisa_ubah else "") + _tautan_jurnal(s, kini)
+        aksi = (_aksi_sesi(s, token_ubah, token_batal, rinci=rinci, kini=kini or "")
+                if bisa_ubah else "") + _tautan_jurnal(s, kini)
         if rinci:
             baris.append('<tr><td data-l="Ke">%d</td><td data-l="Waktu (WIB)">%s</td><td data-l="Status">%s</td>'
                          '<td data-l="Aksi">%s</td></tr>'
@@ -391,15 +494,15 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
     ubah = (
         '<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder">%s</summary>'
         '<section class="admin-kartu admin-form-pendek"><h2>%s</h2>'
-        '<form method="post" action="%s/ubah">%s'
+        '<form method="post" action="%s/ubah" data-cek-jadwal="1" data-sekarang="%s">%s'
         '<label>Nama kelompok<input type="text" name="nama" value="%s" required maxlength="80"></label>'
         '<label>Tautan Zoom atau Google Meet<input type="url" inputmode="url" name="lokasi" value="%s" required '
         'maxlength="200" placeholder="https://..."></label>'
         '<label>Guru<select name="guru_id" required>%s</select></label>'
         '<label>Kuota<input type="number" name="kuota" min="1" max="5" value="%d" required></label>'
         '<button class="admin-tombol" type="submit">Simpan perubahan</button></form></section></details>'
-        % (_e(COPY_UBAH_RINGKAS), _e(COPY_UBAH_RINGKAS), RUTE_KELOMPOK, _hidden(tokens["ubah"]), _e(b["nama"]),
-           _e(b["lokasi"]), _opsi_guru(guru, b["guru_id"]), b["kuota"]))
+        % (_e(COPY_UBAH_RINGKAS), _e(COPY_UBAH_RINGKAS), RUTE_KELOMPOK, _e(_data_sekarang(kini)),
+           _hidden(tokens["ubah"]), _e(b["nama"]), _e(b["lokasi"]), _opsi_guru(guru, b["guru_id"]), b["kuota"]))
     if tab == "pertemuan":
         isi = _baris_sesi(detail["sesi"], tokens["sesi_ubah"], tokens["sesi_batal"], bisa_ubah=True, kini=kini,
                           rinci=True)
