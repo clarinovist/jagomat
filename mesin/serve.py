@@ -20,6 +20,7 @@ from threading import Event, Thread
 from http.server import ThreadingHTTPServer
 
 import ai_store
+import assistant_schema
 import admin_bulk
 import admin_store
 import admin_students
@@ -132,6 +133,8 @@ def main() -> int:
     # proses sudah berjalan tetap fail-closed di guard; bukan dibuat ulang per call.
     ai_store.siapkan()
     ai_store.purge()
+    # Tahap C: tabel Pendamping di-DROP sekali saat startup (berkas yang ada saja; idempoten).
+    assistant_schema.siapkan_saat_start()
     # Store admin dan receipt siswa hanya dibuat saat startup, bukan dari GET.
     admin_store.siapkan()
     admin_students.siapkan(database.BAWAAN)

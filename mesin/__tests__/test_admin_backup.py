@@ -121,7 +121,7 @@ def test_manifest_dan_validator_bundle_sintetis(tmp_path):
     assert hasil.berkas == ("belajar", "auth", "admin", "ai", "pendamping")
     assert hasil.versi_admin == admin_store.VERSI_SKEMA
     assert hasil.versi_ai == ai_store.VERSI_SKEMA
-    assert hasil.versi_pendamping == 4
+    assert hasil.versi_pendamping == assistant_schema.VERSI_SKEMA
     assert (hasil.revisi_auth_min, hasil.revisi_auth_max) == (1, 3)
     assert (hasil.operasi_admin_pending, hasil.operasi_admin_uncertain) == (0, 0)
     manifest = json.loads((bundle / "manifest.json").read_text())

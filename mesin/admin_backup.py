@@ -121,7 +121,7 @@ def _objek_tanpa_duplikat(pasangan):
     return hasil
 
 
-def _versi_sqlite(path: Path, *, tabel_wajib) -> int:
+def _versi_sqlite(path: Path, *, tabel_wajib, tabel_dilarang=()) -> int:
     uri = path.resolve().as_uri() + "?mode=ro"
     try:
         kon = sqlite3.connect(uri, uri=True, timeout=5.0)
@@ -137,11 +137,24 @@ def _versi_sqlite(path: Path, *, tabel_wajib) -> int:
             }
             if not set(tabel_wajib) <= tabel:
                 raise BackupTidakSah("schema SQLite tidak lengkap")
+            if set(tabel_dilarang) & tabel:
+                raise BackupTidakSah("schema SQLite belum sesuai versinya")
             return int(kon.execute("PRAGMA user_version").fetchone()[0])
         finally:
             kon.close()
     except sqlite3.Error as galat:
         raise BackupTidakSah("SQLite backup tidak dapat dibaca") from galat
+
+
+def _versi_pendamping(path: Path) -> int:
+    """Versi skema Pendamping dalam bundle. Sebelum tahap C tabelnya wajib ada; sesudah DROP tidak boleh ada."""
+    import assistant_schema
+    versi = _versi_sqlite(path, tabel_wajib=())
+    if assistant_schema.VERSI_SEBELUM_DROP >= versi >= 1:
+        return _versi_sqlite(path, tabel_wajib=("migrasi_pendamping", "chat", "operasi"))
+    if versi == assistant_schema.VERSI_SKEMA:
+        return _versi_sqlite(path, tabel_wajib=(), tabel_dilarang=assistant_schema.TABEL_TAHAP_C)
+    raise BackupTidakSah("versi Pendamping backup tidak didukung")
 
 
 def _revisi_auth(path: Path) -> Tuple[int, int]:
@@ -330,16 +343,11 @@ def validasi_bundle(bundle, *, bundle_id: Optional[str] = None) -> RingkasanBack
         akar / BERKAS_WAJIB["belajar"],
         tabel_wajib=("siswa", "sesi"),
     )
-    versi_pendamping = _versi_sqlite(
-        akar / BERKAS_WAJIB["pendamping"],
-        tabel_wajib=("migrasi_pendamping", "chat", "operasi"),
-    )
+    versi_pendamping = _versi_pendamping(akar / BERKAS_WAJIB["pendamping"])
     if not 1 <= versi_admin <= 9:
         raise BackupTidakSah("versi admin backup tidak didukung")
     if not 1 <= versi_ai <= VERSI_TARGET["ai"]:
         raise BackupTidakSah("versi AI backup tidak didukung")
-    if not 1 <= versi_pendamping <= 4:
-        raise BackupTidakSah("versi Pendamping backup tidak didukung")
     # Schema-versi harus lengkap, bukan sekadar user_version yang cocok.
     if versi_admin in (4, 5):
         # V4/v5 belum mempunyai ledger v6; kontrak lama tetap diperiksa.
@@ -743,8 +751,9 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
         belajar_awal = belajar_rows() if target_foto or target_registrasi else {}
         auth_awal = _sha256(turunan / BERKAS_WAJIB['auth'])
         billing_awal = ledger(turunan / BERKAS_WAJIB['admin'])
+        # Pendamping tidak ikut: tabelnya sengaja di-DROP oleh tahap C (diperiksa `_versi_pendamping`).
         privat_awal = ({jenis: ledger(turunan / BERKAS_WAJIB[jenis])
-                       for jenis in ('belajar', 'ai', 'pendamping')}
+                       for jenis in ('belajar', 'ai')}
                       if target_admin == 9 and sebelum.versi_admin >= 8 else {})
         for _ in range(2):
             database.siapkan(turunan / BERKAS_WAJIB["belajar"])
@@ -842,14 +851,11 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
             turunan / BERKAS_WAJIB["belajar"],
             tabel_wajib=("siswa", "sesi", "operasi_admin_siswa"),
         )
-        versi_pendamping = _versi_sqlite(
-            turunan / BERKAS_WAJIB["pendamping"],
-            tabel_wajib=("migrasi_pendamping", "chat", "operasi"),
-        )
+        versi_pendamping = _versi_pendamping(turunan / BERKAS_WAJIB["pendamping"])
         if (
             versi_admin != target_admin
             or versi_ai != VERSI_TARGET["ai"]
-            or versi_pendamping != 4
+            or versi_pendamping != assistant_schema.VERSI_SKEMA
         ):
             raise BackupTidakSah("versi hasil rehearsal tidak sesuai target")
     return RingkasanBackup(
