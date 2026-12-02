@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pulihkan SEMUA state durable dari bundle admin5 (rollback pasca-migrasi; runbook rilis gabungan, G2).
+"""Pulihkan state durable dari bundle admin5 (+ snapshot pelengkap DB non-bundle) (rollback pasca-migrasi; runbook rilis gabungan, G2).
 
 Memulihkan lima berkas `latihan.db`, `admin-control.db`, `ai-control.db`, `pendamping.db`, `sandi.json` dari
 `<root>/bundle/` ke `/opt/osn/data`. Hanya stdlib; tanpa shell. Dipakai operator di VPS saat aplikasi berhenti
@@ -14,9 +14,15 @@ Urutan: (1) verifikasi SEMUA berkas bundle (hash dari `backup.json`, integrity/F
 kondisi data, dan tidak ada penulis aktif; satu saja gagal = tidak ada berkas yang ditulis. (2) Hanya dengan
 --terapkan: kunci `.sandi.json.lock`, salin berkas live yang akan ditimpa ke `<root>/pra-pulih-<waktu>/`, lalu
 per berkas tulis tmp -> verifikasi hash -> fsync -> hapus -wal/-shm -> rename atomik -> fsync direktori -> verifikasi ulang.
-CAKUPAN: persis lima berkas bundle admin5. DB lain di /opt/osn/data (mis. jadwal-private.db, guru-*.db, sakelar.db,
-lomba-contoh.db, tautan-ortu.db, kurikulum.db, cetakan*.db, riset-konsumen.db) TIDAK ada di bundle, jadi TIDAK dikembalikan
-skrip ini; berkas hasil sapuan retensi (bukti transfer, contoh soal Lomba) juga tidak bisa dikembalikan dari DB.
+CAKUPAN mode bawaan: persis lima berkas bundle admin5. DB lain di /opt/osn/data (mis. jadwal-private.db, guru-*.db,
+sakelar.db, lomba-contoh.db, tautan-ortu.db, kurikulum.db, cetakan*.db, riset-konsumen.db) tidak ada di bundle. Untuk itu
+ada snapshot pelengkap (dibuat SETELAH hold, container mati; dry-run bawaan):
+    python3 -B pulihkan_bundle.py --root <kit> --buat-pelengkap [--terapkan]   # -> <kit>/pelengkap/ + manifest.json
+    python3 -B pulihkan_bundle.py --root <kit> --pelengkap [--terapkan]        # pulihkan dari snapshot itu
+Snapshot memakai sqlite backup() dari sumber mode=ro (konsisten, -wal ikut terbaca) dan menolak symlink, nama DB aneh,
+dan -journal panas. Restore pelengkap memakai guard yang sama dengan bundle (hash manifest, integrity/FK, container mati,
+tmp yatim, arsip pra-pulih) dan melaporkan *.db live yang TIDAK tercakup. Berkas hasil sapuan retensi (bukti transfer,
+contoh soal Lomba) tetap tidak bisa dikembalikan dari DB.
 Keluaran hanya agregat (nama berkas, ukuran, potongan hash); tanpa isi data.
 
 Kode keluar: 0 sukses (atau dry-run lulus); 1 ditolak sebelum menulis apa pun; 2 gagal di tengah penulisan
@@ -51,6 +57,9 @@ BATAS_BACKUP_JSON = 65536
 POLA_SHA = re.compile(r"[0-9a-f]{64}")
 KUNCI_BACKUP = {"bundle_id", "cutoff", "files"}
 MODE_BARU = 0o600
+DIR_PELENGKAP = "pelengkap"
+POLA_NAMA_DB = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\.db")
+KUNCI_MANIFEST = {"snapshot_id", "cutoff", "files"}
 KELUAR_OK, KELUAR_DITOLAK, KELUAR_GAGAL_TULIS = 0, 1, 2
 
 
@@ -77,18 +86,34 @@ def _berkas_biasa(jalur, alasan):
     return info
 
 
-def baca_backup(root):
-    jalur = root / "backup.json"
-    _berkas_biasa(jalur, "backup_json")
+def _baca_json_kecil(jalur, awalan):
+    _berkas_biasa(jalur, awalan)
     fd = os.open(jalur, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, "rb") as f:
         mentah = f.read(BATAS_BACKUP_JSON + 1)
     if len(mentah) > BATAS_BACKUP_JSON:
-        raise Ditolak("backup_json_terlalu_besar")
+        raise Ditolak(awalan + "_terlalu_besar")
     try:
-        isi = json.loads(mentah.decode("utf-8"))
+        return json.loads(mentah.decode("utf-8"))
     except ValueError:
-        raise Ditolak("backup_json_tidak_sah")
+        raise Ditolak(awalan + "_tidak_sah")
+
+
+def baca_manifest_pelengkap(root):
+    """Manifest snapshot pelengkap: DB non-bundle. Nama harus .db polos (tanpa path) dan bukan salah satu dari lima berkas bundle."""
+    isi = _baca_json_kecil(root / DIR_PELENGKAP / "manifest.json", "manifest_pelengkap")
+    if not isinstance(isi, dict) or set(isi) != KUNCI_MANIFEST:
+        raise Ditolak("manifest_pelengkap_kunci_tidak_sah")
+    berkas = isi["files"]
+    if (not isinstance(isi["snapshot_id"], str) or not isinstance(berkas, dict)
+            or not all(isinstance(n, str) and POLA_NAMA_DB.fullmatch(n) and n not in BERKAS
+                       and isinstance(v, str) and POLA_SHA.fullmatch(v) for n, v in berkas.items())):
+        raise Ditolak("manifest_pelengkap_berkas_tidak_sah")
+    return isi["snapshot_id"], isi["cutoff"], dict(berkas)
+
+
+def baca_backup(root):
+    isi = _baca_json_kecil(root / "backup.json", "backup_json")
     if not isinstance(isi, dict) or set(isi) != KUNCI_BACKUP:
         raise Ditolak("backup_json_kunci_tidak_sah")
     berkas = isi["files"]
@@ -121,13 +146,13 @@ def periksa_sandi(jalur):
         raise Ditolak("sandi_json_bukan_objek")
 
 
-def periksa_bundle(root, hash_harapan):
-    folder = root / "bundle"
+def periksa_himpunan(root, nama_folder, hash_harapan, urutan):
+    folder = root / nama_folder
     if not folder.is_dir() or folder.is_symlink():
-        raise Ditolak("bundle_hilang")
-    for nama in BERKAS:
+        raise Ditolak(nama_folder + "_hilang")
+    for nama in urutan:
         jalur = folder / nama
-        _berkas_biasa(jalur, "bundle_" + nama)
+        _berkas_biasa(jalur, nama_folder + "_" + nama)
         if sha256_berkas(jalur) != hash_harapan[nama]:
             raise Ditolak("hash_tidak_cocok_" + nama)
         if nama == "sandi.json":
@@ -137,12 +162,18 @@ def periksa_bundle(root, hash_harapan):
     return folder
 
 
-def periksa_data(data):
+def periksa_bundle(root, hash_harapan):
+    return periksa_himpunan(root, "bundle", hash_harapan, BERKAS)
+
+
+def periksa_data(data, urutan=BERKAS):
     """Direktori data valid; tiap target ada (berkas biasa) atau belum ada; harus ada satu acuan pemilik."""
     if not data.is_dir() or data.is_symlink():
         raise Ditolak("data_bukan_direktori")
+    if not urutan:
+        return {}, None
     ada = {}
-    for nama in BERKAS:
+    for nama in urutan:
         try:
             info = _berkas_biasa(data / nama, "target_" + nama)
         except Ditolak as galat:
@@ -150,25 +181,38 @@ def periksa_data(data):
                 continue
             raise
         ada[nama] = info
-    for nama in BERKAS_DB:
-        if os.path.lexists(data / (nama + "-journal")):
+    for nama in urutan:
+        if nama != "sandi.json" and os.path.lexists(data / (nama + "-journal")):
             raise Ditolak("journal_panas_" + nama)
-    if not ada:
+    acuan = ada.get("latihan.db") or next(iter(ada.values()), None)
+    if acuan is None:  # mode pelengkap: tak satu pun target ada; pemilik mengikuti berkas bundle yang ada di data
+        acuan = next((i for i in (_info_bila_ada(data / n) for n in BERKAS) if i is not None), None)
+    if acuan is None:
         raise Ditolak("tanpa_acuan_pemilik")
-    acuan = ada.get("latihan.db") or next(iter(ada.values()))
     return {nama: (i.st_uid, i.st_gid, stat.S_IMODE(i.st_mode)) for nama, i in ada.items()}, (acuan.st_uid, acuan.st_gid)
 
 
-POLA_TMP_YATIM = re.compile(r"\.(?:" + "|".join(re.escape(n) for n in BERKAS) + r")\.pulih-[0-9a-f]{16}")
+def _info_bila_ada(jalur):
+    try:
+        info = os.lstat(jalur)
+    except FileNotFoundError:
+        return None
+    return info if stat.S_ISREG(info.st_mode) else None
+
+
 PETUNJUK = {
+    "pelengkap_sudah_ada": "Folder pelengkap/ sudah ada di kit; skrip tidak menimpanya. Pindahkan/ganti nama dulu bila ingin snapshot baru.",
     "journal_panas_": "Ada berkas -journal (transaksi SQLite terputus) di data. Skrip menolak agar journal itu tidak "
                       "dimainkan ke DB hasil restore. Putuskan manual: arsipkan/pindahkan berkas itu, lalu ulangi.",
 }
 
 
-def tmp_yatim(data):
+def tmp_yatim(data, urutan=BERKAS):
     """Tmp `.<berkas>.pulih-<16 hex>` milik skrip ini yang tertinggal (mis. SIGHUP). Hanya berkas biasa."""
-    return sorted(p for p in data.iterdir() if POLA_TMP_YATIM.fullmatch(p.name) and stat.S_ISREG(os.lstat(p).st_mode))
+    if not urutan:
+        return []
+    pola = re.compile(r"\.(?:" + "|".join(re.escape(n) for n in urutan) + r")\.pulih-[0-9a-f]{16}")
+    return sorted(p for p in data.iterdir() if pola.fullmatch(p.name) and stat.S_ISREG(os.lstat(p).st_mode))
 
 
 def _menyentuh(sumber, data):
@@ -248,12 +292,12 @@ def _fsync_direktori(jalur):
         os.close(fd)
 
 
-def arsip_pra_pulih(root, data, stempel):
+def arsip_pra_pulih(root, data, stempel, urutan=BERKAS, awalan=""):
     """Salinan mentah berkas live (dan -wal/-shm) yang akan ditimpa, supaya pemulihan ini sendiri bisa dibatalkan."""
-    tujuan = root / ("pra-pulih-" + stempel)
+    tujuan = root / ("pra-pulih-" + awalan + stempel)
     tujuan.mkdir(mode=0o700)
     jumlah = 0
-    for nama in BERKAS:
+    for nama in urutan:
         for ekor in ("", *EKOR_WAL):
             sumber = data / (nama + ekor)
             try:
@@ -297,44 +341,56 @@ def tulis_atomik(sumber, target, hash_harapan, pemilik, mode):
     _fsync_direktori(target.parent)
 
 
-def _verifikasi(root, data, kontainer, runner):
-    bundle_id, cutoff, hash_harapan = baca_backup(root)
-    folder = periksa_bundle(root, hash_harapan)
-    pemilik_ada, acuan = periksa_data(data)
+def _verifikasi(root, data, kontainer, runner, pelengkap=False):
+    """Satu jalur untuk dua himpunan: bundle (lima berkas) atau pelengkap (DB non-bundle dari manifest)."""
+    if pelengkap:
+        id_himpunan, cutoff, hash_harapan = baca_manifest_pelengkap(root)
+        urutan = tuple(sorted(hash_harapan))
+        folder = periksa_himpunan(root, DIR_PELENGKAP, hash_harapan, urutan)
+    else:
+        id_himpunan, cutoff, hash_harapan = baca_backup(root)
+        urutan = BERKAS
+        folder = periksa_bundle(root, hash_harapan)
+    pemilik_ada, acuan = periksa_data(data, urutan)
     periksa_penulis(runner, kontainer, data)
     with kunci_penulis(data):
         pass
-    return {"bundle_id": bundle_id, "cutoff": cutoff, "hash": hash_harapan, "folder": folder,
-            "pemilik_ada": pemilik_ada, "acuan": acuan}
+    return {"id": id_himpunan, "cutoff": cutoff, "hash": hash_harapan, "folder": folder, "urutan": urutan,
+            "pemilik_ada": pemilik_ada, "acuan": acuan, "pelengkap": pelengkap}
+
+
+def _tulis_satu(rencana, nama, data):
+    pemilik_ada = rencana["pemilik_ada"].get(nama)
+    pemilik = (pemilik_ada[0], pemilik_ada[1]) if pemilik_ada else rencana["acuan"]
+    mode = pemilik_ada[2] if pemilik_ada else MODE_BARU
+    target = data / nama
+    tulis_atomik(rencana["folder"] / nama, target, rencana["hash"][nama], pemilik, mode)
+    if sha256_berkas(target) != rencana["hash"][nama]:
+        raise Ditolak("hasil_hash_tidak_cocok")
+    if nama != "sandi.json":
+        periksa_sqlite(target)
+    return target
 
 
 def _terapkan(rencana, root, data, kontainer, runner, lapor, stempel):
+    urutan = rencana["urutan"]
     with kunci_penulis(data):
         periksa_penulis(runner, kontainer, data)
-        yatim = tmp_yatim(data)
+        yatim = tmp_yatim(data, urutan)
         for jalur in yatim:
             os.unlink(jalur)
         if yatim:
             lapor(f"[pulih] tmp_yatim_dibersihkan={len(yatim)}")
         try:
-            arsip, jumlah = arsip_pra_pulih(root, data, stempel)
+            arsip, jumlah = arsip_pra_pulih(root, data, stempel, urutan, "pelengkap-" if rencana["pelengkap"] else "")
         except FileExistsError:
             raise Ditolak("pra_pulih_sudah_ada")
         except OSError:
             raise Ditolak("pra_pulih_gagal")
         lapor(f"[pulih] pra-pulih={arsip.name} berkas_disalin={jumlah}")
-        for nama in BERKAS:
-            pemilik_ada = rencana["pemilik_ada"].get(nama)
-            pemilik = (pemilik_ada[0], pemilik_ada[1]) if pemilik_ada else rencana["acuan"]
-            mode = pemilik_ada[2] if pemilik_ada else MODE_BARU
-            sumber = rencana["folder"] / nama
-            target = data / nama
+        for nama in urutan:
             try:
-                tulis_atomik(sumber, target, rencana["hash"][nama], pemilik, mode)
-                if sha256_berkas(target) != rencana["hash"][nama]:
-                    raise Ditolak("hasil_hash_tidak_cocok")
-                if nama != "sandi.json":
-                    periksa_sqlite(target)
+                target = _tulis_satu(rencana, nama, data)
             except (OSError, Ditolak) as galat:
                 alasan = galat if isinstance(galat, Ditolak) else type(galat).__name__
                 lapor(f"[pulih] GAGAL berkas={nama} alasan={alasan}. Berkas sebelum ini sudah dipulihkan; berkas ini "
@@ -347,22 +403,43 @@ def _terapkan(rencana, root, data, kontainer, runner, lapor, stempel):
     return KELUAR_OK
 
 
-def pulihkan(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sekarang=time.time):
-    try:
-        rencana = _verifikasi(root, data, kontainer, runner)
-    except Ditolak as galat:
-        lapor(f"[pulih] DITOLAK alasan={galat} tidak_ada_berkas_ditulis=ya")
-        for awalan, teks in PETUNJUK.items():
-            if str(galat).startswith(awalan):
-                lapor("[pulih] " + teks)
-        return KELUAR_DITOLAK
-    lapor(f"[pulih] bundle_id={rencana['bundle_id']} berkas={len(BERKAS)} verifikasi=lulus "
-          f"mode={'terapkan' if terapkan else 'dry-run'}")
-    for nama in BERKAS:
+def _lapor_petunjuk(galat, lapor, awalan_log):
+    for awalan, teks in PETUNJUK.items():
+        if str(galat).startswith(awalan):
+            lapor(awalan_log + teks)
+
+
+def db_tidak_tercakup(data, urutan):
+    """Nama *.db di data yang tidak termasuk lima berkas bundle maupun himpunan pelengkap ini (agregat nama saja)."""
+    return sorted(p.name for p in data.iterdir() if p.name.endswith(".db") and p.name not in BERKAS
+                  and p.name not in urutan)
+
+
+def _lapor_rencana(rencana, data, lapor, terapkan):
+    urutan = rencana["urutan"]
+    if rencana["pelengkap"]:
+        lapor(f"[pulih] pelengkap snapshot_id={rencana['id']} berkas={len(urutan)} verifikasi=lulus "
+              f"mode={'terapkan' if terapkan else 'dry-run'}")
+        sisa = db_tidak_tercakup(data, urutan)
+        lapor(f"[pulih] db_live_tidak_tercakup={len(sisa)} {' '.join(sisa)}".rstrip())
+    else:
+        lapor(f"[pulih] bundle_id={rencana['id']} berkas={len(urutan)} verifikasi=lulus "
+              f"mode={'terapkan' if terapkan else 'dry-run'}")
+    for nama in urutan:
         lapor(f"[pulih] berkas={nama} sha256={rencana['hash'][nama][:12]} status=terverifikasi")
-    yatim = tmp_yatim(data)
+    yatim = tmp_yatim(data, urutan)
     if yatim:
         lapor(f"[pulih] tmp_yatim={len(yatim)} (milik skrip ini; dibersihkan saat --terapkan)")
+
+
+def pulihkan(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sekarang=time.time, pelengkap=False):
+    try:
+        rencana = _verifikasi(root, data, kontainer, runner, pelengkap)
+    except Ditolak as galat:
+        lapor(f"[pulih] DITOLAK alasan={galat} tidak_ada_berkas_ditulis=ya")
+        _lapor_petunjuk(galat, lapor, "[pulih] ")
+        return KELUAR_DITOLAK
+    _lapor_rencana(rencana, data, lapor, terapkan)
     if not terapkan:
         lapor("[pulih] DRY-RUN selesai: tidak ada yang ditulis. Ulangi dengan --terapkan untuk memulihkan.")
         return KELUAR_OK
@@ -374,14 +451,113 @@ def pulihkan(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sek
         return KELUAR_DITOLAK
 
 
+def daftar_db_pelengkap(data):
+    """*.db reguler di data selain lima berkas bundle. Fail-closed: symlink/bukan-berkas/nama aneh/journal panas ditolak."""
+    if not data.is_dir() or data.is_symlink():
+        raise Ditolak("data_bukan_direktori")
+    nama_db = sorted(p.name for p in data.iterdir() if p.name.endswith(".db") and p.name not in BERKAS)
+    for nama in nama_db:
+        if not POLA_NAMA_DB.fullmatch(nama):
+            raise Ditolak("nama_db_tidak_didukung")
+        _berkas_biasa(data / nama, "db_" + nama)
+        if os.path.lexists(data / (nama + "-journal")):
+            raise Ditolak("journal_panas_" + nama)
+    return tuple(nama_db)
+
+
+def _salin_konsisten(sumber, tujuan):
+    """sqlite backup() dari sumber mode=ro (bukan immutable: -wal ikut terbaca) ke berkas baru; verifikasi; fsync; sha."""
+    src = sqlite3.connect(f"file:{sumber}?mode=ro", uri=True)
+    try:
+        dst = sqlite3.connect(tujuan)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+    os.chmod(tujuan, MODE_BARU)
+    periksa_sqlite(tujuan)
+    fd = os.open(tujuan, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    return sha256_berkas(tujuan)
+
+
+def _tulis_manifest(folder, isi):
+    tmp = folder / ".manifest.json.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, MODE_BARU)
+    with os.fdopen(fd, "w") as f:
+        json.dump(isi, f, sort_keys=True, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, folder / "manifest.json")
+    _fsync_direktori(folder)
+
+
+def _buat_isi(root, data, nama_db, runner, kontainer, lapor, sekarang):
+    folder = root / DIR_PELENGKAP
+    folder.mkdir(mode=0o700)
+    hasil = {}
+    try:
+        with kunci_penulis(data):
+            periksa_penulis(runner, kontainer, data)
+            for nama in nama_db:
+                hasil[nama] = _salin_konsisten(data / nama, folder / nama)
+                lapor(f"[pelengkap] berkas={nama} status=disalin sha256={hasil[nama][:12]}")
+        _tulis_manifest(folder, {"snapshot_id": secrets.token_hex(8), "files": hasil,
+                                 "cutoff": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(sekarang()))})
+        periksa_himpunan(root, DIR_PELENGKAP, hasil, tuple(nama_db))
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    return hasil
+
+
+def buat_pelengkap(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sekarang=time.time):
+    """Snapshot konsisten SEMUA *.db non-bundle di data ke <root>/pelengkap/ + manifest sha256 (dry-run bawaan)."""
+    try:
+        nama_db = daftar_db_pelengkap(data)
+        periksa_penulis(runner, kontainer, data)
+        if os.path.lexists(root / DIR_PELENGKAP):
+            raise Ditolak("pelengkap_sudah_ada")
+    except Ditolak as galat:
+        lapor(f"[pelengkap] DITOLAK alasan={galat} tidak_ada_berkas_ditulis=ya")
+        _lapor_petunjuk(galat, lapor, "[pelengkap] ")
+        return KELUAR_DITOLAK
+    lapor(f"[pelengkap] db_non_bundle={len(nama_db)} {' '.join(nama_db)}".rstrip())
+    if not terapkan:
+        lapor("[pelengkap] DRY-RUN selesai: tidak ada yang ditulis. Ulangi dengan --terapkan untuk membuat snapshot.")
+        return KELUAR_OK
+    try:
+        hasil = _buat_isi(root, data, nama_db, runner, kontainer, lapor, sekarang)
+    except (OSError, sqlite3.Error, Ditolak) as galat:
+        alasan = galat if isinstance(galat, Ditolak) else type(galat).__name__
+        label = "DITOLAK" if isinstance(galat, Ditolak) else "GAGAL"
+        lapor(f"[pelengkap] {label} alasan={alasan}; folder pelengkap dibuang, data live tidak disentuh. Perbaiki lalu ulangi.")
+        return KELUAR_GAGAL_TULIS if not isinstance(galat, Ditolak) else KELUAR_DITOLAK
+    lapor(f"[pelengkap] SELESAI berkas={len(hasil)} manifest={DIR_PELENGKAP}/manifest.json. "
+          "Salin folder ini ke lokal (fetch) dan cocokkan hash sebelum cutover.")
+    return KELUAR_OK
+
+
 def main(argv=None, runner=_jalankan, lapor=print):
-    ap = argparse.ArgumentParser(description="Pulihkan lima berkas durable dari bundle admin5 (dry-run bawaan).")
+    ap = argparse.ArgumentParser(description="Pulihkan lima berkas durable dari bundle admin5, atau buat/pulihkan "
+                                 "snapshot pelengkap DB non-bundle (dry-run bawaan).")
     ap.add_argument("--root", required=True, type=Path, help="folder kit berisi backup.json dan bundle/")
     ap.add_argument("--data", type=Path, default=DATA_BAWAAN)
     ap.add_argument("--kontainer", default=KONTAINER_BAWAAN)
     ap.add_argument("--terapkan", action="store_true", help="tulis sungguhan (tanpa ini hanya verifikasi)")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--buat-pelengkap", action="store_true", help="buat snapshot semua *.db non-bundle ke <root>/pelengkap/")
+    mode.add_argument("--pelengkap", action="store_true", help="pulihkan DB non-bundle dari <root>/pelengkap/")
     args = ap.parse_args(argv)
-    return pulihkan(args.root, args.data, args.kontainer, args.terapkan, runner=runner, lapor=lapor)
+    if args.buat_pelengkap:
+        return buat_pelengkap(args.root, args.data, args.kontainer, args.terapkan, runner=runner, lapor=lapor)
+    return pulihkan(args.root, args.data, args.kontainer, args.terapkan, runner=runner, lapor=lapor,
+                    pelengkap=args.pelengkap)
 
 
 if __name__ == "__main__":
