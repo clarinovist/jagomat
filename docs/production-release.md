@@ -12,6 +12,16 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Rilis: maintenance 2 Desember 2026 (tujuh butir laporan penguji) — LIVE 2 Desember 2026 (f30cbe31)
+
+**Deploy:** controlled `deploy-v2` memasang **f30cbe31** (`f30cbe317ff0d7893ed0ace9eb5b8a71557692b2`, digest `sha256:e48a3575…f9bb`) dengan recovery tetap **ba5539b8** (digest build ulang `sha256:3b0758aa…11b0`, berbeda dari `98541ebd…` rilis sebelumnya; rollback memakai digest manifest ini), menggantikan 7bbb76f9. Isi: satu pintu ke halaman orang tua di beranda anak, catatan refund ringkas + kalimat potongan "saat Ayah/Bunda mendaftarkan <anak>", hash CSP `SKRIP_BERKAS` (nama berkas bukti tampil), kolom "Anak" di admin Jadwal Private, info kelompok utama + tombol "Pilih kelompok ini" outline, lipatan "Perpanjang lebih awal" di `/murid/langganan`, dan galat buat akun guru dirender di form dengan isian tetap. Image-swap tanpa migrasi; kontrak `84ca8d4b…` tetap, FLAGS kosong, `visual.conf` tidak disentuh, deployer tetap `1be64797…`.
+
+**CI & Kit:** push `46841450273` hijau; dispatch `46841611714` hijau (`compatible`/`pair_verified` true, kontrak kandidat = recovery = `84ca8d4b…`). Kit lokal `docs/plan/deploy-maintenance-20261202` (turunan kit e60c43f9): approval 7bbb76f9 diarsipkan ke `approval-consumed-7bbb76f9.json` sebelum `prepare`; `PERSIAPAN_OK` termasuk dry-run probe reopen terhadap image kandidat. Hold 15.40–15.46 WIB: backup + hash lokal cocok, rehearsal C–B–C lulus, `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup 4 folder rehearsal, backup induk tetap.
+
+**Verifikasi:** postcheck lulus (healthy, revisi/digest cocok, galat nol, `config_restored`, `cron_cek`, `history_hash_preserved`, `visual_conf_tidak_berubah`). Smoke publik `https://jagomat.id`: `/` 200, `/akun` 401, `/murid/` 303, `/cek-kemampuan` 200. Bukti test = tes terarah lokal per butir (full suite tidak dijalankan).
+
+**Rollback:** recovery `ba5539b8` (`sha256:3b0758aa…`) membuka DB yang sama; tanpa restore DB. Approval rilis ini ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
+
 ## Rilis: Fase 7-1 kunci tingkat Latihan Harian + unduh PDF Peta + Panel Guru v2 — LIVE 2 Desember 2026 (7bbb76f9)
 
 **Deploy:** controlled `deploy-v2` memasang **7bbb76f9** (`7bbb76f9385c1fd6068021622d08891b837e6777`, digest `sha256:cd0365d8…d07d`) dengan recovery baru **ba5539b8** (`sha256:98541ebd…1f23`), menggantikan e60c43f9. **Mode migrasi:** kontrak bergeser `a4343fe8…` → `84ca8d4b…` karena `harian_kunci_store.py` (dua tabel aditif lazy `harian_kunci_tingkat`/`harian_kunci_log` di `latihan.db`, tanpa menaikkan `VERSI_SKEMA`) dan pendaftaran `POST /guru/murid/kunci-tingkat`. Isi: kunci tingkat oleh guru pemilik murid (token, 404 identik, anak hanya menerima tingkat terkunci), unduhan PDF vektor A4 laporan Peta v4 tanpa header/footer Safari, Panel Guru v2 R1–R3, empat opsi kelas 4–6, tombol kelompok lebih kecil, dan tautan perpanjang Latihan Harian. Deployer tetap `1be64797…`, FLAGS kosong, `visual.conf` tidak disentuh.
