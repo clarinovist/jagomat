@@ -206,6 +206,21 @@ def penanganan(*, path=None) -> Dict[int, dict]:
     return _baca(path, _f, {})
 
 
+def ganti_guru_terbaru(*, path=None) -> Dict[int, Tuple[int, str]]:
+    """{pertemuan_id: (id baris, guru baru)} baris ganti guru admin TERBARU per pertemuan.
+
+    Hanya baris cara ganti_guru: izin/jadwal ulang sesudahnya tidak menutupi pemegang order (keputusan 2 Des 2026).
+    """
+    def _f(kon):
+        if not dsr.ada_tabel(kon, TABEL_PENGGANTI):
+            return {}
+        return {int(b[0]): (int(b[1]), b[2]) for b in kon.execute(
+            "SELECT s.pertemuan_id, s.id, s.guru_id FROM sesi_pengganti s JOIN (SELECT pertemuan_id, MAX(id) AS id "
+            "FROM sesi_pengganti WHERE cara=? GROUP BY pertemuan_id) t ON t.id = s.id WHERE s.guru_id IS NOT NULL",
+            (CARA_GANTI_GURU,))}
+    return _baca(path, _f, {})
+
+
 def pengganti_aktif(*, path=None) -> Dict[int, str]:
     """{pertemuan_id: guru efektif} untuk penanganan terbaru bercara 'pengganti' (izin) atau 'ganti_guru' (admin)."""
     return {pid: v["guru_id"] for pid, v in penanganan(path=path).items()

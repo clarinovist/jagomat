@@ -44,10 +44,13 @@ NAMA_MINI = "Anak Sintetis Mini"
 NAMA_GANTI = "Anak Sintetis Ganti"
 NAMA_BELUM = "Anak Sintetis Belum"
 NAMA_MENUNGGU = "Anak Sintetis Menunggu"
+NAMA_PEMILIK_ASAL = "Anak Sintetis Pemilik Asal"
 TANGGAL_PRIVAT = "2026-11-25"
 TANGGAL_MINI = "2026-11-21"
 KINI_AKTIF = "2026-11-24T02:00:00"
 KINI_BELUM_BAYAR = "2026-11-21T10:00:00"
+KINI_GANTI_KEDUA = "2026-11-24T03:00:00"
+TANGGAL_PEMILIK_ASAL = "2026-11-26"
 ID_TIDAK_ADA = 999_999
 ID_ANAK_PERTAMA = 1
 JALUR_SESI = "/sesi/{}"
@@ -113,9 +116,13 @@ def _boleh_sesi(server, principal, sesi_id, kini: str = KINI_AKTIF) -> bool:
         return guru_akses.boleh_sesi(kon, principal, sesi_id, kini=kini)
 
 
-def _ganti_guru_permanen(order_id: str, login: str) -> None:
-    guru_izin.tetapkan_banyak(_pertemuan_order(order_id), cara=guru_izin.CARA_GANTI_GURU,
-                              guru_id=_id_akun(login), oleh=_id_akun(AKUN_ADMIN[0]), kini=KINI_AKTIF)
+def _ganti_guru_pertemuan(pertemuan_ids, login: str, kini: str = KINI_AKTIF) -> None:
+    guru_izin.tetapkan_banyak(pertemuan_ids, cara=guru_izin.CARA_GANTI_GURU, guru_id=_id_akun(login),
+                              oleh=_id_akun(AKUN_ADMIN[0]), kini=kini)
+
+
+def _ganti_guru_permanen(order_id: str, login: str, kini: str = KINI_AKTIF) -> None:
+    _ganti_guru_pertemuan(_pertemuan_order(order_id), login, kini)
 
 
 def _pengganti_izin(pertemuan_id: int, login: str) -> None:
@@ -199,6 +206,59 @@ def test_guru_ganti_guru_permanen_diizinkan(server, dunia):
     assert not _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)  # sebelum ganti: tidak ada penugasan
     _ganti_guru_permanen(dunia.order_ganti, LOGIN_C)
     assert _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)
+
+
+def test_guru_asal_kehilangan_penugasan_setelah_ganti_guru_permanen(server, dunia):
+    asal = _prinsipal(AKUN_B[0])
+    assert _boleh_siswa(server, asal, dunia.ganti)  # kontrol: guru penempatan asal, bukan pemilik anak
+    _ganti_guru_permanen(dunia.order_ganti, LOGIN_C)
+    assert not _boleh_siswa(server, asal, dunia.ganti)
+    assert _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)
+
+
+def test_izin_sesudah_ganti_guru_tidak_mengembalikan_guru_asal(server, dunia):
+    _ganti_guru_permanen(dunia.order_ganti, LOGIN_C)
+    for pid in _pertemuan_order(dunia.order_ganti):  # izin menutupi baris ganti di SEMUA pertemuan order
+        _pengganti_izin(pid, AKUN_A[0])
+    assert not _boleh_siswa(server, _prinsipal(AKUN_B[0]), dunia.ganti)
+    assert _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)
+
+
+def test_riwayat_ganti_guru_tak_terbaca_menutup_semua_penugasan(server, dunia, monkeypatch):
+    _ganti_guru_permanen(dunia.order_ganti, LOGIN_C)
+    assert _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)  # kontrol
+
+    def _gagal(*_a, **_k):
+        raise OSError("uji")
+    monkeypatch.setattr(guru_izin, "ganti_guru_terbaru", _gagal)
+    assert not _boleh_siswa(server, _prinsipal(AKUN_B[0]), dunia.ganti)  # guru asal tidak kembali
+    assert not _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)
+    assert not _boleh_siswa(server, _prinsipal(AKUN_A[0]), dunia.privat)  # pemegang tak bisa dipastikan
+    assert _boleh_siswa(server, _prinsipal(AKUN_B[0]), dunia.privat)  # pemilik tetap
+
+
+def test_guru_asal_pemilik_keluarga_tetap_akses_setelah_ganti_guru(server, dunia):
+    anak = tambah_anak(server, NAMA_PEMILIK_ASAL, AKUN_A[0], None)
+    guru_a = _id_akun(AKUN_A[0])
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        order = _tempatkan_privat(kon, guru_a, anak, n=4, tanggal=TANGGAL_PEMILIK_ASAL)
+        kon.commit()
+    assert guru_akses._siswa_ditugaskan(guru_a, anak, KINI_AKTIF)  # kontrol: penugasan asal ada sebelum ganti
+    _ganti_guru_permanen(order, LOGIN_C)
+    assert not guru_akses._siswa_ditugaskan(guru_a, anak, KINI_AKTIF)  # penugasan asal sudah lepas
+    assert _boleh_siswa(server, _prinsipal(AKUN_A[0]), anak)  # tetap lewat cabang pemilik keluarga
+    assert _boleh_siswa(server, _prinsipal(LOGIN_C), anak)
+
+
+@pytest.mark.parametrize("login_akhir", [LOGIN_D, AKUN_B[0]], ids=["guru_lain", "kembali_ke_asal"])
+def test_ganti_guru_terakhir_menentukan_pemegang(server, dunia, login_akhir):
+    pertemuan = _pertemuan_order(dunia.order_ganti)
+    assert len(pertemuan) >= 3  # kontrol: order punya beberapa pertemuan untuk ganti sebagian
+    _ganti_guru_pertemuan(pertemuan, LOGIN_C)
+    assert _boleh_siswa(server, _prinsipal(LOGIN_C), dunia.ganti)  # kontrol: ganti pertama berlaku
+    _ganti_guru_pertemuan(pertemuan[1:2], login_akhir, kini=KINI_GANTI_KEDUA)
+    for login in (AKUN_B[0], LOGIN_C, LOGIN_D):
+        assert _boleh_siswa(server, _prinsipal(login), dunia.ganti) == (login == login_akhir), login
 
 
 def test_guru_pengganti_izin_ditolak_dan_penugasan_asal_tetap(server, dunia):
@@ -325,6 +385,27 @@ def test_http_pengganti_izin_404_identik_tanpa_efek(server, dunia):
     assert kode == 404
     assert _jumlah_tautan(server) == tautan_sebelum
     assert server.minta(JALUR_SESI.format(dunia.sesi_privat), auth=AKUN_A)[0] == 200  # kontrol
+
+
+def test_http_guru_asal_404_identik_tanpa_efek_setelah_ganti_guru(server, dunia):
+    with server.buka() as kon:
+        sesi = database.buat_sesi(kon, dunia.ganti, seed=11)
+        kon.commit()
+    jalur = JALUR_SESI.format(sesi)
+    assert server.minta(jalur, auth=AKUN_B)[0] == 200  # kontrol: guru asal masih punya penugasan
+    _ganti_guru_permanen(dunia.order_ganti, LOGIN_C)
+    acuan = server.minta(JALUR_SESI.format(ID_TIDAK_ADA), auth=AKUN_B)
+    kode, isi, _ = server.minta(jalur, auth=AKUN_B)
+    assert kode == 404 == acuan[0] and isi == acuan[1]
+    acuan_bagikan = server.minta(JALUR_BAGIKAN.format(ID_TIDAK_ADA), auth=AKUN_B, data={})
+    tautan_sebelum = _jumlah_tautan(server)
+    kode, isi, _ = server.minta(JALUR_BAGIKAN.format(sesi), auth=AKUN_B, data={})
+    assert kode == 404 == acuan_bagikan[0] and isi == acuan_bagikan[1]
+    assert _jumlah_tautan(server) == tautan_sebelum
+    kode, _, _ = server.minta(JALUR_HAPUS.format(sesi), auth=AKUN_B, data={"konfirmasi": "1"})
+    assert kode == 404
+    assert _sesi_ada(server, sesi)
+    assert server.minta(jalur, auth=AKUN_C)[0] == 200  # kontrol: guru penugasan baru tetap berakses
 
 
 def test_masa_akses_lewat_mencabut_penugasan(server, dunia):

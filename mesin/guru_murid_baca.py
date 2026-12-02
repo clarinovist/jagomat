@@ -35,13 +35,27 @@ _SQL_MURID = (
 )
 
 
-def _ganti_guru(guru_id: str) -> set:
-    """Pertemuan yang dialihkan admin ke guru ini lewat ganti guru (bukan izin)."""
+def _guru_ganti_per_order(kon_jadwal) -> Optional[dict]:
+    """{order_id: guru hasil ganti guru TERAKHIR} (keputusan 2 Des: guru asal kehilangan akses penugasan).
+
+    Galat baca riwayat ganti guru -> None (pemanggil fail-closed: pemegang order tidak bisa dipastikan).
+    """
     try:
-        return {pid for pid, v in guru_izin.penanganan().items()
-                if v["cara"] == guru_izin.CARA_GANTI_GURU and v["guru_id"] == guru_id}
-    except (dsr.GalatJadwalPrivate, OSError):
-        return set()
+        ganti = guru_izin.ganti_guru_terbaru()
+    except (dsr.GalatJadwalPrivate, OSError) as galat:
+        _log.warning("riwayat ganti guru tidak terbaca: %s", type(galat).__name__)
+        return None
+    if not ganti:
+        return {}
+    tanda = ",".join("?" * len(ganti))
+    terakhir = {}
+    for pid, order_id in kon_jadwal.execute(
+            "SELECT id, order_id FROM jadwal_pertemuan WHERE order_id IS NOT NULL AND id IN (%s)" % tanda,
+            sorted(ganti)):
+        kunci = ganti[pid][0]
+        if order_id not in terakhir or kunci > terakhir[order_id][0]:
+            terakhir[order_id] = (kunci, ganti[pid][1])
+    return {order_id: guru for order_id, (_, guru) in terakhir.items()}
 
 
 def _aktif(kon, order_id: str, kini: str) -> bool:
@@ -50,18 +64,21 @@ def _aktif(kon, order_id: str, kini: str) -> bool:
 
 
 def murid_saya(kon_jadwal, guru_id: str, kini) -> List[dict]:
-    """Semua murid (order aktif berpenempatan) milik guru ini."""
+    """Semua murid (order aktif berpenempatan) milik guru ini.
+
+    Guru efektif order = guru hasil ganti guru admin TERAKHIR bila ada; selain itu guru penempatan/kelompok. Guru asal
+    yang digantikan permanen tidak lagi memegang order itu (keputusan 2 Des 2026); pengganti izin tidak dihitung.
+    """
     waktu = kd.ke_baku(kini)
-    dialihkan = _ganti_guru(guru_id)
-    order_dialihkan = set()
-    if dialihkan:
-        tanda = ",".join("?" * len(dialihkan))
-        order_dialihkan = {b[0] for b in kon_jadwal.execute(
-            "SELECT DISTINCT order_id FROM jadwal_pertemuan WHERE order_id IS NOT NULL AND id IN (%s)" % tanda,
-            sorted(dialihkan))}
+    ganti = _guru_ganti_per_order(kon_jadwal)
+    if ganti is None:
+        return []
     hasil = []
     for b in kon_jadwal.execute(_SQL_MURID + " ORDER BY p.dibuat DESC").fetchall():
-        milik = b["guru_p"] == guru_id or b["guru_k"] == guru_id or b["order_id"] in order_dialihkan
+        if b["order_id"] in ganti:
+            milik = ganti[b["order_id"]] == guru_id
+        else:
+            milik = b["guru_p"] == guru_id or b["guru_k"] == guru_id
         if milik and _aktif(kon_jadwal, b["order_id"], waktu):
             hasil.append(dict(b))
     return hasil
