@@ -59,6 +59,9 @@ def _guru_ganti_per_order(kon_jadwal) -> Optional[dict]:
     return {order_id: guru for order_id, (_, guru) in terakhir.items()}
 
 
+guru_ganti_per_order = _guru_ganti_per_order  # alias publik (serah-terima guru nonaktif)
+
+
 def _aktif(kon, order_id: str, kini: str) -> bool:
     order = ks.baris_order(kon, order_id)
     return order is not None and ks.status_dari(order, ks.fakta_order(kon, order_id), kini) == kd.STATUS_AKTIF

@@ -10,6 +10,8 @@ import auth
 import database
 import guru_status_jurnal as J
 import lembaga_store
+import schema_jadwal
+from kelas_http_kit import pasang_skema
 from test_admin_http_c import SANDI_ADMIN, SANDI_ORANG_TUA, _hidden, _login, _minta, server  # noqa: F401
 
 ORIGIN = {"Sec-Fetch-Site": "same-origin"}
@@ -27,6 +29,8 @@ def _id(nama):
 @pytest.fixture()
 def isi(server):
     auth.tambah_akun(KOORD, "sandi-koordinator-c-123", "guru")
+    pasang_skema(admin_store.BAWAAN)  # guard serah-terima membaca jadwal (fail-closed bila belum dipasang)
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
     with server.buka() as kon:
         lembaga_store.buat_lembaga(kon, nama="Jagomat", pemilik=KOORD)
     return server
