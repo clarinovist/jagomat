@@ -1075,13 +1075,23 @@ def test_aku_masih_ragu_di_sesi_anak_lain_404_identik_tanpa_baris(server):
     assert _jumlah_ragu(server) == 0
 
 
-def test_aku_masih_ragu_di_sesi_yang_sudah_dikumpul_ditolak_tanpa_baris(server):
+def test_aku_masih_ragu_di_sesi_yang_sudah_dikumpul_404_identik_tanpa_baris(server):
     sesi_id = _mulai(server)
     _post(server, f"/murid/lomba/sesi/{sesi_id}/kumpul")
 
     hasil = _jawab(server, sesi_id, no=1, ragu="1")
 
-    assert hasil.kode == 303 and hasil.lokasi == f"/murid/lomba/hasil/{sesi_id}"
+    assert hasil.sidik() == _tidak_ada(server).sidik()
+    assert _jumlah_ragu(server, sesi_id) == 0
+
+
+def test_aku_masih_ragu_di_sesi_yang_habis_waktunya_404_identik_tanpa_baris(server, jam):
+    sesi_id = _mulai(server)
+    jam.t = T0 + 900
+
+    hasil = _jawab(server, sesi_id, no=1, ragu="1")
+
+    assert hasil.sidik() == _tidak_ada(server).sidik()
     assert _jumlah_ragu(server, sesi_id) == 0
 
 

@@ -322,6 +322,8 @@ def _jawab(kon, siswa_id: int, sesi_id: int, isian: Dict[str, str], sekarang: in
     nomor = _nomor_soal(isian.get("no"))
     pindah = _nomor_soal(isian["pindah"]) if "pindah" in isian else None
     sesi = K.ambil_sesi(kon, siswa_id, sesi_id, sekarang)
+    if "ragu" in isian and sesi.status != K.BERJALAN:   # tanda ragu hanya untuk sesi berjalan: 404 identik, tanpa tulis
+        raise _TidakAda(sesi_id)
     if sesi.status != K.BERJALAN:
         return _alihkan(P.alamat_hasil(sesi_id))
     if nomor > sesi.jumlah_soal or (pindah is not None and pindah > sesi.jumlah_soal):
@@ -351,7 +353,7 @@ def _tandai_ragu(kon, siswa_id: int, sesi_id: int, nomor: int, isian: Dict[str, 
     try:
         CR.atur_ragu(kon, siswa_id, sesi_id, nomor, nilai == "1", sekarang)
     except K.SesiSelesai:
-        return _alihkan(P.alamat_hasil(sesi_id))
+        raise _TidakAda(sesi_id)
     return _alihkan(P.alamat_sesi(sesi_id, nomor))
 
 
