@@ -35,13 +35,14 @@ def _e(nilai) -> str:
 
 
 def _halaman(judul: str, isi: str, *, kembali: str, label_kembali: str, topbar_kanan: Optional[str] = None) -> bytes:
+    import les_anak_style_r6
     from style_stitch import gaya_stitch
     kanan = topbar_kanan if topbar_kanan is not None else aksi_topbar(kembali, label_kembali, PANAH_KEMBALI)
     return f"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul(judul)}</title>{brand.tag_kepala()}
-{kepala_murid(gaya_stitch() + les_anak_style.GAYA_HALAMAN)}</head><body class="st">
+{kepala_murid(gaya_stitch() + les_anak_style.GAYA_HALAMAN + les_anak_style_r6.GAYA)}</head><body class="st">
 <div class="murid-wadah-st">
 {topbar_murid(kanan)}
 <main id="utama" class="murid-kanvas-st la-isi" aria-labelledby="judul-tugas">
@@ -115,9 +116,23 @@ def _tombol_ragu(sesi_id: int, ragu: List[int]) -> str:
 
 def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], sapaan: str = "gurumu") -> str:
     """Coretan yang tersimpan + form foto kertas (multipart, tanpa JS, tanpa AI). Boleh dilewati."""
-    coretan = sorted(lampiran["coretan"])
-    daftar = "".join(f"<li>Soal {n} · papan coret</li>" for n in coretan)
-    daftar += "".join(f"<li>Foto kertas {i}</li>" for i, _ in enumerate(lampiran["foto"], 1))
+    coretan = sorted(lampiran["coretan"].items())
+    daftar = "".join(
+        f'<li class="la-thumb-ubin"><figure>'
+        f'<span class="la-thumb-gb">'
+        f'<img src="/murid/tugas/{sesi_id}/lampiran/{lid}" alt="Coretan soal {n}" '
+        f'width="72" height="60" loading="lazy"></span>'
+        f'<figcaption>Soal {n} · papan coret</figcaption></figure></li>'
+        for n, lid in coretan
+    )
+    daftar += "".join(
+        f'<li class="la-thumb-ubin"><figure>'
+        f'<span class="la-thumb-gb kertas">'
+        f'<img src="/murid/tugas/{sesi_id}/lampiran/{lid}" alt="Foto kertas {i}" '
+        f'width="72" height="60" loading="lazy"></span>'
+        f'<figcaption>Foto kertas</figcaption></figure></li>'
+        for i, lid in enumerate(lampiran["foto"], 1)
+    )
     isi_daftar = f'<ul class="la-thumb">{daftar}</ul>' if daftar else '<p class="la-redup">Belum ada lampiran.</p>'
     kabar = f'<p role="status"><b>{_e(pesan_foto)}</b></p>' if pesan_foto else ""
     form = (f'<form class="la-foto-form" method="post" action="/murid/tugas/{sesi_id}/foto" '

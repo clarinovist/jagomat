@@ -171,6 +171,24 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
                                    _halaman("404", "<h1>Halaman tidak ada</h1>"))
         return
 
+    import les_materi_anak
+    cocok_materi = les_materi_anak.POLA_RUTE.fullmatch(jalur)
+    if cocok_materi:
+        isi = les_materi_anak.halaman(_id_akun(kredensial[0]), siswa_id, int(cocok_materi.group(1)))
+        if isi is None:
+            penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+            return
+        penangan._kirim(isi)
+        return
+
+    import tugas_lampiran_anak
+    cocok_lampiran = tugas_lampiran_anak.POLA_RUTE.fullmatch(jalur)
+    if cocok_lampiran:
+        tugas_lampiran_anak.tangani_get(
+            penangan, kon, siswa_id, int(cocok_lampiran.group(1)), int(cocok_lampiran.group(2)),
+            _halaman("404", "<h1>Halaman tidak ada</h1>"))
+        return
+
     if len(bagian) == 5 and bagian[2] == "tugas":
         kode_foto = urllib.parse.parse_qs(urllib.parse.urlparse(jalur_penuh).query).get("foto", [""])[0]
         _get_tugas(penangan, kon, siswa_id, bagian[3], bagian[4], pesan_foto=KODE_FOTO.get(kode_foto))
