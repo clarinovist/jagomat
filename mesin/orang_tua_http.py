@@ -32,6 +32,7 @@ import laju_masuk
 import orang_tua_data
 import orang_tua_guru
 import orang_tua_kartu_les_baca as kartu_les_baca
+import orang_tua_kartu_lomba as kartu_lomba
 import orang_tua_pages as halaman
 import paket_belajar_gate
 import paket_belajar_katalog as katalog
@@ -165,7 +166,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                nomor_wa=_nomor_wa() if les is not None else "",
                                sertakan_peta=baca_saja, baca_saja=baca_saja,
                                dibuka_dari_akun=not baca_saja,
-                               token_pesan=None if baca_saja else token_pesan)
+                               token_pesan=None if baca_saja else token_pesan,
+                               kartu_lomba_html=_kartu_lomba(kon, ctx, baca_saja))
 
 
 def laporan_lengkap_aktif() -> bool:
@@ -252,6 +254,13 @@ def _les_anak(ctx: _Konteks):
 def _catatan_anak(ctx: _Konteks):
     """Catatan les terkirim terbaru untuk anak ini (baca-saja). Galat catatan = None (tanpa kartu)."""
     return kartu_les_baca.baca_catatan(ctx.siswa_id)
+
+
+def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool) -> str:
+    """Kartu Persiapan lomba untuk akun murid. Jalur tautan (`baca_saja`) tidak memanggilnya: membaca Lomba menutup sesi yang habis (tulis)."""
+    if baca_saja:
+        return ""
+    return kartu_lomba.kartu(kon, ctx.siswa_id, kartu_lomba.waktu_kini())
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:

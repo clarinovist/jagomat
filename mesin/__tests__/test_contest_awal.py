@@ -110,7 +110,7 @@ def test_awal_menampilkan_hitung_mundur_dan_target_hari_ini_dengan_bar():
     isi = _awal(selesai_hari_ini=1)
 
     assert '<p class="hitung-mundur">Lomba tinggal 24 hari lagi</p>' in isi
-    assert "Latihan hari ini: 1 dari 2" in isi and 'style="width:50%"' in isi
+    assert "Target hari ini 1 dari 2" in isi and 'style="width:50%"' in isi
     assert 'role="progressbar"' in isi and 'aria-valuenow="1"' in isi and 'aria-valuemax="2"' in isi
     assert "Target hari ini tercapai!" not in isi
 
@@ -124,7 +124,7 @@ def test_target_tercapai_menampilkan_ucapan_dan_bar_penuh():
 def test_target_melebihi_batas_tetap_tercapai_dengan_bar_tidak_lebih_dari_penuh():
     isi = _awal(selesai_hari_ini=5)
 
-    assert "Latihan hari ini: 5 dari 2" in isi and 'style="width:100%"' in isi and 'aria-valuenow="2"' in isi
+    assert "Target hari ini 5 dari 2" in isi and 'style="width:100%"' in isi and 'aria-valuenow="2"' in isi
 
 
 def test_target_nol_tidak_tampil_sama_sekali():
@@ -132,13 +132,13 @@ def test_target_nol_tidak_tampil_sama_sekali():
 
     isi = _badan(W.halaman_awal(_ringkas(paket=paket)).decode())
 
-    assert "Latihan hari ini" not in isi and "bar-target" not in isi and "Target hari ini" not in isi
+    assert "Target hari ini" not in isi and "bar-target" not in isi
 
 
 def test_hitung_mundur_kosong_tidak_menampilkan_baris_hitung_mundur():
     isi = _badan(_awal(hitung_mundur=""))
 
-    assert "hitung-mundur" not in isi and "Latihan hari ini: 0 dari 2" in isi
+    assert "hitung-mundur" not in isi and "Target hari ini 0 dari 2" in isi
 
 
 def test_tanpa_hitung_mundur_dan_tanpa_target_kartu_kemajuan_tidak_ada():
@@ -217,7 +217,7 @@ def test_kartu_memuat_hitung_mundur_dan_target_hari_ini():
     kartu = H.kartu_beranda(_ringkas(selesai_hari_ini=2))
 
     assert "Lomba tinggal 24 hari lagi" in kartu
-    assert "Latihan hari ini: 2 dari 2" in kartu and "Target hari ini tercapai!" in kartu
+    assert "Target hari ini 2 dari 2" in kartu and "Target hari ini tercapai!" in kartu
 
 
 def test_kartu_besar_memuat_maskot_dan_catatan_belum_ada_latihan_guru():
@@ -258,4 +258,4 @@ def test_kartu_beranda_punya_ikon_eyebrow_dan_judul_seperti_kartu_lain():
 
     assert '<span class="murid-ikon-topik-st"><svg class="murid-ikon-st"' in kartu
     assert f'<span class="murid-tahap-st">{H.EYEBROW}</span><h2 id="judul-lomba">Mode Lomba</h2>' in kartu
-    assert 'class="target-teks">Latihan hari ini: 0 dari' in kartu
+    assert 'class="target-teks">Target hari ini 0 dari' in kartu

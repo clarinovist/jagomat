@@ -1035,7 +1035,7 @@ def test_awal_menampilkan_hitung_mundur_target_nilai_terbaik_dan_riwayat_relatif
 
     isi = _get(server, "/murid/lomba").isi.decode()
 
-    assert "Latihan hari ini: 1 dari 2" in isi and 'style="width:50%"' in isi
+    assert "Target hari ini 1 dari 2" in isi and 'style="width:50%"' in isi
     assert "Nilai terbaikmu" in isi and "<strong>10/10</strong>" in isi
     assert "Hari ini, 15.00" in isi and "hitung-mundur" not in re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
 
@@ -1045,7 +1045,7 @@ def test_awal_sebelum_tanggal_lomba_menampilkan_hitung_mundur(server, jam):
 
     isi = _get(server, "/murid/lomba").isi.decode()
 
-    assert "Lomba tinggal 24 hari lagi" in isi and "Latihan hari ini: 0 dari 2" in isi
+    assert "Lomba tinggal 24 hari lagi" in isi and "Target hari ini 0 dari 2" in isi
     assert "Nilai terbaikmu" not in isi
 
 
@@ -1057,7 +1057,7 @@ def test_sesi_asal_kumpul_tidak_masuk_nilai_terbaik_target_atau_banding(server, 
     awal = _get(server, "/murid/lomba").isi.decode()
     hasil_cepat = _hasil_isi(server, cepat)
 
-    assert "Latihan hari ini: 1 dari 2" in awal and "<strong>0/10</strong>" in awal    # terbaik = 0 (sah), bukan 10
+    assert "Target hari ini 1 dari 2" in awal and "<strong>0/10</strong>" in awal    # terbaik = 0 (sah), bukan 10
     assert "dari latihan sebelumnya" not in hasil_cepat
     assert f"/murid/lomba/hasil/{cepat}" in awal and f"/murid/lomba/hasil/{sah}" in awal  # tetap tampil di riwayat
 
@@ -1102,7 +1102,7 @@ def test_hasil_memuat_peta_nomor_beranda_dan_kelompok_soal(server, jam):
     isi = _hasil_isi(server, sesi_id)
 
     assert isi.count('class="peta-nomor hl-salah"') == 10 and "Yang perlu dilihat lagi (10)" in isi
-    assert '<a class="tautan-beranda" href="/murid">' in isi and '<a class="tombol sekunder" href="/murid">Beranda</a>' in isi
+    assert '<a class="tautan-beranda" href="/murid">' in isi and '<a class="tombol sekunder" href="/murid">Kembali</a>' in isi
     assert re.findall(r'<h3 class="hl-judul" id="(soal-\d+)"', isi) == [f"soal-{n}" for n in range(1, 11)]
 
 

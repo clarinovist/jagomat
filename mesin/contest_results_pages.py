@@ -163,6 +163,26 @@ def _peta_nomor(butir: Sequence[R.ButirRinci]) -> str:
     return f'<nav aria-label="Peta soal"><ol class="peta">{"".join(sel)}</ol></nav>'
 
 
+KALIMAT_WARNA_PETA = "Hijau benar, merah belum tepat."
+
+
+def _daftar_nomor(nomor: Sequence[int]) -> str:
+    """"4", "4 dan 7", atau "2, 4, dan 7" (nomor sudah urut naik)."""
+    teks = [str(n) for n in nomor]
+    if len(teks) <= 2:
+        return " dan ".join(teks)
+    return ", ".join(teks[:-1]) + ", dan " + teks[-1]
+
+
+def _catatan_peta(butir: Sequence[R.ButirRinci]) -> str:
+    """Keterangan warna peta; bila ada soal salah, ajakan bertanya ke guru (soal kosong tidak termasuk)."""
+    catatan = f'<p class="hl-sub">{_e(KALIMAT_WARNA_PETA)}</p>'
+    salah = [item.nomor for item in butir if _jenis_hasil(item) == "salah"]
+    if salah:
+        catatan += f'<p class="hl-sub">Soal {_daftar_nomor(salah)} bisa kamu tanyakan ke gurumu.</p>'
+    return catatan
+
+
 def _daftar_kartu(butir: Sequence[R.ButirRinci]) -> str:
     return f'<div class="hl-daftar-soal">{"".join(kartu_soal(item) for item in butir)}</div>'
 
@@ -207,10 +227,10 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
 <p>Waktu: {durasi_menit_detik(hasil.waktu_terpakai_detik)}</p>{kalimat}
 <p class="hl-semangat">{pesan_semangat(hasil.nilai, hasil.jumlah_soal)}</p>
 </section>
-<section aria-labelledby="judul-peta"><h2 id="judul-peta" class="sr-saja">Peta soal</h2>{_peta_nomor(hasil.butir)}</section>
+<section aria-labelledby="judul-peta"><h2 id="judul-peta" class="sr-saja">Peta soal</h2>{_peta_nomor(hasil.butir)}{_catatan_peta(hasil.butir)}</section>
 <section class="hl-kartu"><h2>Nilai tiap topik</h2>{daftar_topik(hasil.per_topik)}</section>
 {_kelompok_soal(hasil.butir)}
 <div class="aksi"><form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">
 <button type="submit" class="tombol">{label_ulang}</button></form>
-<a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Beranda</a></div></main>"""
+<a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Kembali</a></div></main>"""
     return P.dokumen("Hasil latihan", isi, gaya_tambahan=GAYA_HASIL + GAYA_HASIL_ANAK)

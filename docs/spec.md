@@ -326,7 +326,7 @@ aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order
 - **Halaman orang tua di akun murid (F3, 23 Nov 2026)**: di balik sakelar yang sama (`DAFTAR_AKUN_ANAK`; mati = 404 identik rute murid
   tak dikenal, tanpa tombol), untuk SEMUA akun murid terhubung siswa. Beranda murid menampilkan tautan sekunder "Untuk Ayah/Bunda" ke
   `/murid/orang-tua`: baca-saja berisi hasil cek (skor, kategori, ringkasan topik), laporan Guru terbit terbaru (tidak tampil bila Guru mencabut tautannya; kedaluwarsa tautan tidak menyembunyikannya; tampil lagi bila tautan diganti/terbit baru), status pembayaran Peta
-  Kemampuan (teks sama dengan halaman pesanan, tanpa tombol bayar) dan kartu PIN. Bila anak punya PIN tirai, halaman hanya menampilkan form
+  Kemampuan (teks sama dengan halaman pesanan, tanpa tombol bayar), persiapan lomba (bila ditugaskan), dan kartu PIN. Bila anak punya PIN tirai, halaman hanya menampilkan form
   PIN (4 angka) sampai PIN benar; tirai terbuka 30 menit per sesi (hilang saat keluar), salah 5x/15 menit = "Coba lagi beberapa menit lagi."
   Pasang/ganti/hapus PIN hanya saat tirai terbuka atau belum ada PIN (hapus wajib centang konfirmasi). Nomor WhatsApp, kunci, malrule,
   kode diagnosis, dan pembahasan tidak pernah tampil; nomor hanya bisa diubah lewat tim. PIN tirai bukan batas keamanan data.

@@ -578,7 +578,8 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                 masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
                 riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False, baca_saja: bool = False,
-                dibuka_dari_akun: bool = False, token_pesan: Optional[str] = None) -> bytes:
+                dibuka_dari_akun: bool = False, token_pesan: Optional[str] = None,
+                kartu_lomba_html: str = "") -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, kartu tagihan paket belajar
@@ -588,7 +589,8 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     `pilihan_lain`: di akun murid berisi tautan "Ganti ke Mini Class"/"Jeda atau berhenti"; di jalur tautan
     (`baca_saja=True`) hanya tautan WhatsApp admin, tanpa rute tulis. `dibuka_dari_akun` menambah penanda asal halaman.
     Saat belum ada latihan dan anak belum berlangganan, ajakan "tanpa batas" digabung ke kartu Latihan Harian sehingga
-    tidak ada dua kartu berjudul sama (K4 1 Des 2026).
+    tidak ada dua kartu berjudul sama (K4 1 Des 2026). `kartu_lomba_html` = kartu Persiapan lomba (kosong bila anak
+    tidak ditugaskan atau jalur tautan); kartu ini hanya ada di isi halaman, jadi tertutup bersama tirai PIN.
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
     gabung_harian = _gabung_harian_tanpa_batas(data)
@@ -620,6 +622,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)
+        + kartu_lomba_html
         + ("" if gabung_harian else harian_langganan_pages.kartu_orang_tua(data.langganan))
         + _kartu_kelas_ortu(data, tautan_paket)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan, bermaskot=not sambutan_cek)

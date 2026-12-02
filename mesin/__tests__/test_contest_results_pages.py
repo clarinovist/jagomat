@@ -262,7 +262,7 @@ def test_bilah_atas_dan_tombol_bawah_menautkan_ke_beranda_murid():
     isi = _halaman()
 
     assert '<a class="tautan-beranda" href="/murid">' in isi and "Beranda</a></header>" in isi
-    assert '<a class="tombol sekunder" href="/murid">Beranda</a>' in isi
+    assert '<a class="tombol sekunder" href="/murid">Kembali</a>' in isi
     assert isi.index("Latihan lagi") > isi.index("Soal yang benar")
 
 
@@ -336,3 +336,25 @@ def test_hasil_anak_tanpa_skrip_dan_tanpa_label_kesalahan_walau_ada_banyak_salah
 
     assert "<script" not in isi and KESALAHAN not in isi and "Kemungkinan kesalahan" not in isi
     assert not re.search(r"\son[a-z]+\s*=", isi, re.I)
+
+
+def test_keterangan_warna_peta_selalu_tampil_di_hasil():
+    isi = _halaman(butir=_sepuluh())
+
+    assert "Hijau benar, merah belum tepat." in isi
+    assert "bisa kamu tanyakan ke gurumu" not in isi
+
+
+def test_soal_salah_disebut_untuk_ditanyakan_ke_guru_dengan_nomor_urut_dan_kosong_tidak_termasuk():
+    isi = _halaman(butir=_sepuluh(salah={7, 2, 4}, kosong={5}))
+
+    assert "Soal 2, 4, dan 7 bisa kamu tanyakan ke gurumu." in isi
+    assert "5 bisa kamu tanyakan" not in isi
+
+
+@pytest.mark.parametrize("salah,kalimat", [
+    ({4}, "Soal 4 bisa kamu tanyakan ke gurumu."),
+    ({7, 4}, "Soal 4 dan 7 bisa kamu tanyakan ke gurumu."),
+])
+def test_satu_atau_dua_soal_salah_memakai_bentuk_kalimat_yang_sesuai(salah, kalimat):
+    assert kalimat in _halaman(butir=_sepuluh(salah=salah))

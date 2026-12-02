@@ -188,21 +188,21 @@ def test_halaman_awal_memakai_target_dan_hitung_mundur_paket_bila_penugasan_tida
 
     teks = _teks(server)
 
-    assert "Latihan hari ini: 0 dari 2" in teks and "Lomba tinggal 24 hari lagi" in teks
+    assert "Target hari ini 0 dari 2" in teks and "Lomba tinggal 24 hari lagi" in teks
 
 
 def test_halaman_awal_memakai_target_dari_penugasan(server, jam):
     jam.t = SEBELUM_LOMBA
     _tugaskan(server, server.anak_satu, target=3)
 
-    assert "Latihan hari ini: 0 dari 3" in _teks(server)
+    assert "Target hari ini 0 dari 3" in _teks(server)
 
 
 def test_target_nol_dari_penugasan_menyembunyikan_target(server, jam):
     jam.t = SEBELUM_LOMBA
     _tugaskan(server, server.anak_satu, target=0)
 
-    assert "Latihan hari ini" not in _teks(server)
+    assert "Target hari ini" not in _teks(server)
 
 
 def test_hitung_mundur_dimatikan_oleh_penugasan(server, jam):
@@ -211,7 +211,7 @@ def test_hitung_mundur_dimatikan_oleh_penugasan(server, jam):
 
     teks = _teks(server)
 
-    assert "Lomba tinggal" not in teks and "Latihan hari ini: 0 dari 2" in teks
+    assert "Lomba tinggal" not in teks and "Target hari ini 0 dari 2" in teks
 
 
 # --- tanggal lomba per anak (23 Nov 2026) --------------------------------------------------------------------
