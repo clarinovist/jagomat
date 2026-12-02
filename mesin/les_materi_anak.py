@@ -58,6 +58,8 @@ def halaman(akun_id: Optional[str], siswa_id: int, ke: int, kini: Optional[str] 
     titik = next((t for t in paket["titik"] if int(t["ke"]) == ke), None)
     if titik is None or not titik.get("sudah_mulai") or not titik.get("topik"):
         return None
+    if titik.get("hadir") not in (pk.TIDAK_HADIR, pk.IZIN):  # hanya pertemuan terlewat (review keamanan #2)
+        return None
     tanggal = teks.hari_tanggal_wib(titik["mulai"])
     sapaan = _sapaan_guru_paket(akun_id, siswa_id, waktu)
     topbar_kanan = f'<span class="la-topbar-anak"><b>Pertemuan {ke}</b><span>{html.escape(tanggal)}</span></span>'

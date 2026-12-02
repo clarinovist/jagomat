@@ -287,6 +287,8 @@ def test_ringkasan_materi_404_identik_untuk_kasus_ditolak(tmp_path, monkeypatch,
             _periksa_404_identik(server, ("feby", SANDI_MURID), f"/murid/les/pertemuan/{ke_buruk}", acuan_404)
         # Pertemuan belum mulai (ke=4)
         _periksa_404_identik(server, ("feby", SANDI_MURID), "/murid/les/pertemuan/4", acuan_404)
+        # Pertemuan yang dihadiri (ke=1, ada topik) -> bukan pertemuan terlewat
+        _periksa_404_identik(server, ("feby", SANDI_MURID), "/murid/les/pertemuan/1", acuan_404)
         # Tanpa topik (ke=3)
         _periksa_404_identik(server, ("feby", SANDI_MURID), "/murid/les/pertemuan/3", acuan_404)
 
