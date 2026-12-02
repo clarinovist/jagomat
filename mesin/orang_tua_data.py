@@ -43,7 +43,6 @@ class DataOrangTua:
     peta: Optional[dict] = None  # laporan Peta TERBIT (isi, catatan, diterbitkan) bila order lunas; selain itu None
     nominal_bayar: Optional[int] = None  # rupiah order Peta lunas (pesanan_order.rupiah); None bila belum lunas
     kode_murid: Optional[str] = None  # kode murid permanen JM-XXX-XXX (K-C; bukan rahasia) atau None bila belum dibuat
-    ganti_paket: Optional[object] = None  # permintaan ganti paket TERBUKA (K-E, sakelar hidup) atau None
     xp: Optional[object] = None  # `xp_level.Xp` (Fase F, sakelar `xp_level_aktif`) atau None
 
 
@@ -217,17 +216,4 @@ def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, 
         peta=peta_terbit(kon, siswa_id, status),
         nominal_bayar=nominal_lunas(id_akun, siswa_id, status),
         kode_murid=kode_murid.ambil(kon, siswa_id),
-        ganti_paket=_ganti_paket_terbuka(id_akun, siswa_id),
     )
-
-
-def _ganti_paket_terbuka(id_akun: str, siswa_id: int):
-    """Permintaan ganti paket terbuka (K-E) bila sakelarnya hidup; galat baca = None (kartu tidak tampil)."""
-    import ganti_paket
-    if not ganti_paket.aktif():
-        return None
-    try:
-        return ganti_paket.terbuka_anak(id_akun, siswa_id)
-    except Exception as galat:  # noqa: BLE001 - kartu status hilang, halaman tetap utuh
-        _LOG.warning("permintaan ganti paket tidak terbaca: %s", type(galat).__name__)
-        return None

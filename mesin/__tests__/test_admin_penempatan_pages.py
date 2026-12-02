@@ -31,7 +31,7 @@ def _kasus(**ubah) -> dict:
 
 def _vm(**ubah) -> dict:
     vm = {"stat": {"total": 0, "otomatis": 0, "persen": 0, "antrean": 0, "ganti": 0},
-          "cari": {"q": "", "hasil": []}, "kasus": [], "ganti_paket": None,
+          "cari": {"q": "", "hasil": []}, "kasus": [],
           "murid_baru": {"bulan": "November", "jumlah": 0, "baris": []},
           "log": {"asal": "semua", "baris": [], "tampil": 0, "jumlah": 0}}
     vm.update(ubah)

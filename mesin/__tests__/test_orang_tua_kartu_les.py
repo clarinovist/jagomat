@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import urllib.parse
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -225,7 +226,7 @@ def test_jalur_tautan_merender_kartu_les_tanpa_tulis_dan_tanpa_tombol_admin(tmp_
     assert 'id="ortu-les-berikutnya"' in isi and 'id="ortu-paket-les"' in isi
     kartu_les = isi[isi.index('id="ortu-les-berikutnya"'):isi.index('id="ortu-hasil-cek"')]
     assert "<form" not in kartu_les and "<button" not in kartu_les and "<input" not in kartu_les
-    assert "/murid/paket/ganti" not in isi  # tombol lewat admin hanya di akun murid, tidak di tautan
+    assert "/murid/paket/ganti" not in isi and "Jeda atau berhenti" not in isi  # tombol ganti/jeda hanya di akun murid
     assert "Dibuka dari akun" not in isi  # penanda asal hanya di akun murid (HOT-1)
 
 
@@ -347,8 +348,11 @@ def test_pilihan_lain_jalur_tautan_hanya_wa_admin_tanpa_rute_tulis():
 def test_pilihan_lain_akun_murid_tetap_menampilkan_rute_tulis():
     html = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True,
                       nomor_wa="https://wa.me/6281234567890", kode_murid="JM-K7P-4QX", baca_saja=False)
-    assert "/murid/paket/ganti" in html and "Ganti ke Mini Class" in html
+    assert "/murid/paket/ganti" not in html and "Ganti ke Mini Class" in html and "Jeda atau berhenti" in html
     assert "Hubungi admin lewat WhatsApp" not in html
+    wa = [b for b in html.split("<a ") if "Ganti ke Mini Class" in b or "Jeda atau berhenti" in b]
+    assert len(wa) == 2 and all('href="https://wa.me/6281234567890?text=' in b for b in wa)
+    assert all("JM-K7P-4QX" in urllib.parse.unquote(b) for b in wa)
 
 
 def test_paket_selesai_jalur_tautan_mengganti_tombol_cek_ulang_dengan_teks():
@@ -369,10 +373,22 @@ def test_paket_selesai_akun_murid_tetap_menampilkan_tombol_cek_ulang():
 def test_pilihan_lain_hanya_untuk_akun_dan_mini_tanpa_ganti_ke_mini():
     tanpa_akun = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=False)
     assert "/murid/paket/ganti" not in tanpa_akun
-    privat = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True)
-    assert "tujuan=mini" in privat and "tujuan=jeda" in privat
-    mini = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True)
-    assert "tujuan=mini" not in mini and "tujuan=jeda" in mini
+    nomor = "https://wa.me/6281234567890"
+    privat = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
+    assert "Ganti ke Mini Class" in privat and "Jeda atau berhenti" in privat
+    mini = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
+    assert "Ganti ke Mini Class" not in mini and "Jeda atau berhenti" in mini
+
+
+def test_tautan_ganti_paket_hilang_tanpa_nomor_atau_kode_dan_tanpa_nama_anak():
+    nomor = "https://wa.me/6281234567890"
+    assert kartu.href_wa_ganti_paket("", "JM-K7P-4QX", kartu.PESAN_JEDA) == ""
+    assert kartu.href_wa_ganti_paket(nomor, None, kartu.PESAN_JEDA) == ""
+    kosong = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True)
+    assert "Pilihan lain" not in kosong and "Jeda atau berhenti" not in kosong
+    html = kartu.blok(_les_privat(), None, "Rahasia Nama", pilihan_lain=True, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
+    tautan = [b for b in html.split("<a ") if "Jeda atau berhenti" in b][0]
+    assert "Rahasia" not in urllib.parse.unquote(tautan) and "JM-K7P-4QX" in urllib.parse.unquote(tautan)
 
 
 # --- komposisi di halaman ----------------------------------------------------------------------------

@@ -12,8 +12,8 @@ POST (sesi berkuki, CSRF + tinjauan bertanda tangan; id dari TINJAUAN, `?aksi=` 
 - `ganti_guru`: Private berjadwal, guru baru untuk SEMUA pertemuan yang belum mulai (riwayat append-only
   `sesi_pengganti` cara ganti_guru). Server memeriksa ulang guru aktif dan kosong di semua pertemuan itu. Tugas/periksa
   tetap mengikuti guru penempatan sampai paket berikutnya (batas yang diketahui, dicatat di docs);
-- `kode`: buat kode murid untuk anak yang belum punya (murid lama);
-- `ganti_paket`: tutup permintaan ganti/jeda paket (K-E) selesai/batal; setelah itu tagihan anak tidak lagi ditahan.
+- `kode`: buat kode murid untuk anak yang belum punya (murid lama).
+(Aksi `ganti_paket` dihapus 2 Des 2026 bersama mekanisme tahan tagihan, keputusan Pemilik K-C = i.)
 """
 from __future__ import annotations
 
@@ -33,7 +33,6 @@ import admin_pesanan_pages as daftar_ui
 import admin_store
 import admin_store_core
 import database
-import ganti_paket
 import guru_izin
 import guru_jadwal_tetap_aturan as aturan_tetap
 import guru_kelas
@@ -58,13 +57,12 @@ SEKSI = "penempatan"
 JUDUL = "Penempatan & peserta"
 SUBJUDUL = "Cari murid, tangani yang perlu admin, dan lihat siapa ditempatkan ke guru mana."
 AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = pages.AKSI_KUNCI, pages.AKSI_TUTUP, pages.AKSI_GANTI, pages.AKSI_KODE
-AKSI_PAKET = pages.AKSI_PAKET
 FORMAT_BAKU = "%Y-%m-%dT%H:%M:%S"
 WIB_JAM = 7
 BULAN_PANJANG = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
                  "November", "Desember")
 _NAMA_TINJAUAN = {AKSI_KUNCI: "penempatan_kunci", AKSI_TUTUP: "penempatan_tutup", AKSI_GANTI: "penempatan_ganti_guru",
-                  AKSI_KODE: "penempatan_kode", AKSI_PAKET: "penempatan_ganti_paket"}
+                  AKSI_KODE: "penempatan_kode"}
 COPY_ISIAN = "Isian tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang diubah."
 COPY_KONFLIK = "Jadwal sudah berubah atau jam itu penuh. Muat ulang halaman; tidak ada yang diubah."
 COPY_LAYANAN = "Belum bisa disimpan sekarang. Coba lagi beberapa saat; tidak ada yang diubah."
@@ -227,26 +225,14 @@ def _log_baris(ctx: dict, x: dict) -> dict:
     }
 
 
-def _ganti_paket_vm(ctx: dict, daftar) -> List[dict]:
-    return [{
-        "nama": _info(ctx, p.siswa_id)["nama"], "kode": _info(ctx, p.siswa_id)["kode"] or "tanpa kode",
-        "label": p.label, "sejak": waktu_wib(p.dibuat),
-        "token_selesai": _token(ctx["penangan"], ctx["principal"], AKSI_PAKET,
-                                {"target_id": p.id, "target_revisi": "selesai"}),
-        "token_batal": _token(ctx["penangan"], ctx["principal"], AKSI_PAKET,
-                              {"target_id": p.id, "target_revisi": "batal"}),
-    } for p in daftar]
-
-
 def _stat(kon, kini: str, antrean: int) -> dict:
     s = pb.statistik_bulan(kon, kini)
     return {"total": s["total"], "otomatis": s["otomatis"], "persen": pb.persen_otomatis(s["otomatis"], s["total"]),
             "antrean": antrean, "ganti": pb.ganti_guru_bulan(kon, kini)}
 
 
-def _siswa_terkait(orders: List[dict], log: List[dict], cari_ids: List[int], daftar_ganti) -> List[int]:
-    ganti = [p.siswa_id for p in daftar_ganti] if daftar_ganti else []
-    return [o["siswa_id"] for o in orders] + [x["siswa_id"] for x in log] + list(cari_ids) + ganti
+def _siswa_terkait(orders: List[dict], log: List[dict], cari_ids: List[int]) -> List[int]:
+    return [o["siswa_id"] for o in orders] + [x["siswa_id"] for x in log] + list(cari_ids)
 
 
 def _jadwal_semua(kon, orders: List[dict], log: List[dict], kini: str) -> dict:
@@ -287,14 +273,13 @@ def _murid_baru(ctx: dict, orders: List[dict]) -> dict:
 def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
     kini = _kini()
     guru_map = jah.guru_map()
-    daftar_ganti = ganti_paket.terbuka_semua() if ganti_paket.aktif() else None
     with js.buka(admin_store.BAWAAN) as kon:
         orders = pb.order_aktif(kon, kini)
         antrean = pb.perlu_admin(orders, kini)
         cari_ids = pb.cari(q, orders) if q else []
         cari_set = set(cari_ids)
         log = pb.log_bulan(kon, kini, asal)
-        ident = pb.identitas(_siswa_terkait(orders, log, cari_ids, daftar_ganti))
+        ident = pb.identitas(_siswa_terkait(orders, log, cari_ids))
         peserta = kelas_peserta.daftar_peserta_aktif(kon, kini)
         ctx = {"kon": kon, "kini": kini, "guru": guru_map, "rentang": guru_kelas.rentang_semua(), "ident": ident,
                "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
@@ -307,7 +292,6 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
             "murid_baru": _murid_baru(ctx, orders),
             "cari": {"q": q or "", "hasil": _murid_hasil(ctx, cari_ids, orders)},
             "kasus": [_kasus(ctx, x) for x in antrean],
-            "ganti_paket": None if daftar_ganti is None else _ganti_paket_vm(ctx, daftar_ganti),
             "log": {"asal": asal, "baris": [_log_baris(ctx, x) for x in log], "tampil": len(log),
                     "jumlah": pb.jumlah_bulan(kon, kini, asal)},
         }
@@ -436,17 +420,7 @@ def _post_kode(penangan, principal) -> None:
             raise
 
 
-def _post_paket(penangan, principal) -> None:
-    if not ganti_paket.aktif():
-        raise LookupError("sakelar")
-    tinjauan, data = jah._terima(penangan, principal, _NAMA_TINJAUAN[AKSI_PAKET])
-    aksi.wajib_field(data, frozenset())
-    ganti_paket.tutup(tinjauan["data"].get("target_id"), tinjauan["data"].get("target_revisi"),
-                      oleh=principal.id_akun, kini=_kini())
-
-
-_POST = {AKSI_KUNCI: _post_kunci, AKSI_TUTUP: _post_tutup, AKSI_GANTI: _post_ganti, AKSI_KODE: _post_kode,
-         AKSI_PAKET: _post_paket}
+_POST = {AKSI_KUNCI: _post_kunci, AKSI_TUTUP: _post_tutup, AKSI_GANTI: _post_ganti, AKSI_KODE: _post_kode}
 
 
 def _post(penangan, principal) -> None:

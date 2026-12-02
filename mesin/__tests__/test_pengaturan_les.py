@@ -72,6 +72,18 @@ def test_nilai_tersimpan_rusak_kembali_ke_bawaan(db):
     assert pl.semua()["menit_buka_kelas"] == 10
 
 
+def test_baris_sakelar_ganti_paket_lama_diabaikan_dan_tidak_merusak_pembacaan(db):
+    """Kunci dihapus 2 Des 2026 (K-C = i); baris lama di tabel append-only tidak boleh membocor atau merusak semua()."""
+    assert "ganti_paket_status_aktif" not in pl.DEFINISI
+    with database.buka(db) as kon:
+        kon.execute(pl.DDL)
+        kon.execute("INSERT INTO pengaturan_les (kunci, nilai, dibuat, oleh) VALUES "
+                    "('ganti_paket_status_aktif', '1', ?, 'x')", (KINI,))
+    atur = pl.semua()
+    assert "ganti_paket_status_aktif" not in atur
+    assert atur["menit_buka_kelas"] == 10 and atur["guru_tugas_aktif"] is True
+
+
 def test_pengaturan_dipakai_fitur(db):
     with database.buka(db) as kon:
         pl.simpan(kon, _isian(guru_tugas_aktif="0", wa_antrean_aktif="0", bintang_tiga_persen="90",

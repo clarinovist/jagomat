@@ -87,7 +87,7 @@ Token = Tuple[str, str]
 # Satu area = satu baris judul bergabung. Id area dipakai tautan "Lompat ke" halaman induk.
 AREA = (
     ("penjualan", "Penjualan dan pembayaran",
-     ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF", "PAKET_BELAJAR", "ganti_paket_status_aktif")),
+     ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF", "PAKET_BELAJAR")),
     ("pendaftaran-layanan", "Pendaftaran",
      ("DAFTAR_AKUN_ANAK", "DAFTAR_GURU")),
     ("kelas-jadwal", "Kelas dan jadwal",

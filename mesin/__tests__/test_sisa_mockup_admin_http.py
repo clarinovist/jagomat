@@ -175,18 +175,11 @@ def test_profil_murid_sakelar_mati_404(siap):
     assert minta_mentah(siap, "/guru/murid/" + oid, AKUN_B)[:2] == acuan
 
 
-def test_admin_tutup_permintaan_ganti_paket(siap, admin, monkeypatch):
-    import ganti_paket
-    monkeypatch.setattr(ganti_paket, "aktif", lambda: True)
-    akun = auth.cari_akun(AKUN_ADMIN[0])["id_akun"]
-    ganti_paket.catat(akun, 1, "mini", None, kelas_kit.KINI)
+def test_admin_penempatan_tanpa_kartu_ganti_paket_dan_aksi_lama_bukan_aksi(siap, admin):
     kode, isi, _ = minta_admin(siap, PENEMPATAN, admin)
-    _simpan("penempatan-ganti.html", isi)
-    assert kode == 200 and "Permintaan ganti paket" in isi and "Ganti ke Mini Class" in isi
-    pid = ganti_paket.terbuka_anak(akun, 1).id
-    data = _token(admin, "penempatan_ganti_paket", {"target_id": pid, "target_revisi": "selesai"})
-    assert minta_admin(siap, PENEMPATAN + "?aksi=ganti_paket", admin, data)[0] == 303
-    assert ganti_paket.ditahan(akun, 1) is False
+    assert kode == 200 and "Permintaan ganti paket" not in isi
+    data = _token(admin, "penempatan_ganti_paket", {"target_id": 1, "target_revisi": "selesai"})
+    assert minta_admin(siap, PENEMPATAN + "?aksi=ganti_paket", admin, data)[0] != 303
 
 
 def test_catatan_akhir_paket_belum_selesai_atau_guru_lain_404(siap, monkeypatch):

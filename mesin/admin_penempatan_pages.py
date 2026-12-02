@@ -21,7 +21,7 @@ RUTE = "/admin/kelas/penempatan-murid"
 RUTE_SISWA = "/admin?section=siswa"
 RUTE_PAKET = "/admin/kelas"
 RUTE_KELOMPOK = "/admin/kelas/kelompok"
-AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE, AKSI_PAKET = "kunci", "tutup", "ganti_guru", "kode", "ganti_paket"
+AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = "kunci", "tutup", "ganti_guru", "kode"
 CONTOH_CARI = ("k7p4qx", "Tara", "2290", "JM-P2X-7KB")
 KODE_TERTERA = ("Tagihan dan bukti bayar", "Halaman orang tua", "Laporan Perkembangan", "Ruang Anak", "Panel Guru")
 MAKS_CHIP_PILIHAN = 8
@@ -219,18 +219,6 @@ def _bagian_antrean(kasus: List[dict]) -> str:
             'otomatis.</p>%s</section>' % isi)
 
 
-def _bagian_ganti_paket(daftar: Optional[List[dict]]) -> str:
-    if daftar is None:
-        return ""
-    baris = "".join(
-        '<tr><td>%s<br><span class="admin-meta">%s</span></td><td>%s</td><td>%s</td><td>%s%s</td></tr>' % (
-            _e(p["nama"]), _e(p["kode"]), _e(p["label"]), _e(p["sejak"]),
-            _form(p["token_selesai"], AKSI_PAKET, "", "Selesai (tagihan dibuka lagi)"),
-            _form(p["token_batal"], AKSI_PAKET, "", "Batal", sekunder=True)) for p in daftar)
-    return vp._tabel("Permintaan ganti paket (tagihan berikut ditahan)", ("Murid", "Permintaan", "Sejak", "Tindakan"),
-                     baris, "Tidak ada permintaan ganti paket.")
-
-
 # --- log penempatan ------------------------------------------------------------------------------
 
 def _tautan_asal(nilai: str, q: str) -> str:
@@ -368,7 +356,6 @@ def halaman(vm: dict) -> str:
         _stat(vm["stat"]),
         _bagian_murid_baru(vm.get("murid_baru") or {}),
         _bagian_antrean(vm["kasus"]),
-        _bagian_ganti_paket(vm["ganti_paket"]),
         _bagian_log(vm["log"], vm["cari"]["q"]),
         _bagian_peserta(vm.get("peserta") or (), vm.get("nama_peserta") or {}),
         _bagian_murid_lama(vm["cari"]),

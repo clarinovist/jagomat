@@ -249,14 +249,6 @@ def _baru_pindahan(kon_jadwal, guru_id: str, order_id: str, kini: str) -> bool:
 
 
 def _status_murid_v2(kon_jadwal, m: dict, guru_id: str, kini: str, sisa: int, total: int) -> str:
-    import ganti_paket
-    if ganti_paket.aktif():
-        try:
-            perm = ganti_paket.terbuka_anak(m["akun_id"], int(m["siswa_id"]))
-            if perm is not None and perm.tujuan == "jeda":
-                return "jeda"
-        except (dsr.GalatJadwalPrivate, OSError):
-            pass
     if _baru_pindahan(kon_jadwal, guru_id, m["order_id"], kini):
         return "baru_pindahan"
     if total > 0 and sisa <= 2:

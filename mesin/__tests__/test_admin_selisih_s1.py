@@ -171,7 +171,7 @@ def test_saring_cari_mencocokkan_nama_anak_dan_kode_tagihan(monkeypatch):
 
 def _vm(**ubah):
     vm = {"stat": {"total": 0, "otomatis": 0, "persen": 0, "antrean": 0, "ganti": 0},
-          "cari": {"q": "", "hasil": []}, "kasus": [], "ganti_paket": None,
+          "cari": {"q": "", "hasil": []}, "kasus": [],
           "murid_baru": {"bulan": "Desember", "jumlah": 0, "baris": []},
           "log": {"asal": "semua", "baris": [], "tampil": 0, "jumlah": 0}}
     vm.update(ubah)

@@ -120,7 +120,6 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/murid/paket/pilih", "murid"),  # Jalur B: pilih jadwal (exact); sakelar mati = jalur murid asing
     ("/murid/paket/ringkasan", "murid"),  # Jalur B: ringkasan sebelum bayar (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/terdaftar", "murid"),  # Jalur B: halaman sudah terdaftar (?kode=); sakelar mati = jalur murid asing
-    ("/murid/paket/ganti", "murid"),  # Lembar ganti ke Mini Class / jeda via admin (?tujuan=); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # hanya pemilik les; selain itu 404 identik rute tak dikenal
     ("/sesi/", "guru"),
     ("/lampiran/", "guru"),
@@ -225,7 +224,6 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/murid/paket/jadwal-private/pola", "murid"),  # Jadwal Private pola: POST 2 hari + 1 jam (token); sakelar mati = jalur murid asing
     ("/murid/paket/jadwal-private/pola/batal", "murid"),  # Jadwal Private pola: POST batal pilihan (token); sakelar mati = jalur murid asing
     ("/murid/paket/jadwal-private/otomatis", "murid"),  # Jadwal Private otomatis (K-A): POST kunci 2 hari + jam (token); sakelar mati = 404 murid
-    ("/murid/paket/ganti", "murid"),  # Ganti paket berstatus (K-E): POST catat permintaan lalu 303 ke WhatsApp admin; sakelar mati = jalur murid asing
     ("/murid/paket/tunggu", "murid"),  # Daftar tunggu Mini (F2c): POST masuk (token + kelompok); sakelar mati = jalur murid asing
     ("/murid/paket/tunggu/keluar", "murid"),  # Daftar tunggu Mini (F2c): POST keluar (token); sakelar mati = jalur murid asing
     ("/lembaga", "guru"),  # `/lembaga/pindah`: pemilik les; guard asal dispatcher
@@ -900,9 +898,6 @@ class Penangan(BaseHTTPRequestHandler):
             import kelas_murid_http  # Paket Belajar 1 Bulan (di balik sakelar PAKET_BELAJAR); mati = False
             if kelas_murid_http.tangani_get(self, jalur, self.path):
                 return
-            import orang_tua_ganti_http  # lembar ganti paket lewat admin (PAKET_BELAJAR + tirai PIN); bukan rute = False
-            if orang_tua_ganti_http.tangani_get(self, jalur, self.path):
-                return
             import student_http
             student_http.tangani_get(self, jalur, self.path)
             return
@@ -1076,9 +1071,6 @@ class Penangan(BaseHTTPRequestHandler):
         if harian_http.tangani_post(self, jalur):
             return
         import kelas_murid_http  # Paket Belajar: POST dari akun anak; setelah _asal_sama_post, mati = False
-        import orang_tua_ganti_http  # POST catat permintaan ganti paket (K-E); sakelar mati = bukan rute
-        if orang_tua_ganti_http.tangani_post(self, jalur):
-            return
         if kelas_murid_http.tangani_post(self, jalur):
             return
         import student_http

@@ -52,7 +52,6 @@ import jadwal_anak_baca
 import jadwal_dasar
 import jadwal_pilih
 import jadwal_private_murid_http as jpm
-import ganti_paket
 import jadwal_private_pola_http as jpp
 import jadwal_private_otomatis_http as jpo
 import jadwal_tunggu_mini_http as jtm
@@ -122,9 +121,6 @@ _POST = frozenset({halaman.RUTE_BUAT, halaman.RUTE_BUKTI, halaman.RUTE_HAPUS, ha
                    priv.RUTE_AJUKAN, priv.RUTE_BATAL, priv.RUTE_POLA, priv.RUTE_POLA_BATAL, priv.RUTE_OTOMATIS,
                    halaman.RUTE_TUNGGU, halaman.RUTE_TUNGGU_KELUAR})
 KUNCI_FORM_JADWAL = frozenset({"token", "kelompok"})
-JUDUL_DITAHAN = "Tagihan sedang ditahan"
-COPY_DITAHAN = ("Permintaan ganti paket Anda sedang diproses admin, jadi tagihan paket berikutnya ditahan dulu. "
-                "Setelah admin selesai memproses, tagihan yang sesuai bisa dibuat dan dibayar. Tidak ada yang diubah.")
 _GALAT_LAYANAN = (d.PesananError, sqlite3.Error, OSError, bukti_berkas.BuktiBerkasError, ValueError,
                   admin_store_core.StoreBelumSiap)
 
@@ -258,17 +254,6 @@ def _kode_terdaftar_jadwal(principal, siswa_id: int, kini: str) -> Optional[str]
     return kode
 
 
-def _kartu_ganti_paket(akun_id: str, siswa_id: int) -> str:
-    """Kartu "Diproses" + "Tagihan berikut: Ditahan" (K-E) bila sakelar hidup dan ada permintaan terbuka."""
-    if not ganti_paket.aktif():
-        return ""
-    import orang_tua_ganti_pages
-    try:
-        return orang_tua_ganti_pages.kartu_diproses(ganti_paket.terbuka_anak(akun_id, siswa_id))
-    except Exception:  # noqa: BLE001 - kartu status hilang, halaman tetap utuh (penolakan tetap di server)
-        return ""
-
-
 def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     """Halaman daftar paket: selalu tampil; kartu tagihan terbuka di atasnya dan jadwal/pilihan bila tirai terbuka."""
     kini = alur.waktu_sekarang()
@@ -284,8 +269,7 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
         pilihan, privat, tunggu, cocok = (), "", None, frozenset()
     else:
         pilihan = _pilihan_jadwal(principal.id_akun, siswa_id, kini)
-        privat = _kartu_ganti_paket(principal.id_akun, siswa_id) + jpo.kartu_untuk(principal.id_akun, siswa_id, kini,
-                                                                                  token_untuk)
+        privat = jpo.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
         cocok = _cocok_peta(siswa_id, pilihan, kini)
     # Tirai menahan layar Terdaftar (403), jadi tautan ringkasan ikut ditahan.
@@ -578,9 +562,6 @@ def _post_buat(penangan, principal, siswa_id: int) -> None:
     kode = _form_buat(penangan, principal)
     if kode is None:
         return
-    if ganti_paket.ditahan(principal.id_akun, siswa_id):
-        _info(penangan, JUDUL_DITAHAN, COPY_DITAHAN, KODE_BENTROK)
-        return
     try:
         with _buka(tulis=True) as kon:
             store.buat_tagihan(kon, principal.id_akun, siswa_id, kode, alur.waktu_sekarang())
@@ -752,10 +733,6 @@ def _post_bukti(penangan, principal, siswa_id: int) -> None:
         penangan.close_connection = True
         bukti_tolak_log.catat(halaman.RUTE_BUKTI, 429, "laju")
         pesanan_http._tolak_laju(penangan)
-        return
-    if ganti_paket.ditahan(principal.id_akun, siswa_id):
-        penangan.close_connection = True  # body belum dibaca
-        _tolak_bukti(penangan, KODE_BENTROK, "ditahan", JUDUL_DITAHAN, COPY_DITAHAN)
         return
     form = _baca_unggahan(penangan, principal, kode)
     if form is None:

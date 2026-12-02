@@ -513,14 +513,6 @@ def _kode_di_peta(data) -> str:
     return f'<p class="ortu-kaki-st">Kode murid untuk laporan ini: <strong>{_e(kode)}</strong></p>'
 
 
-def _kartu_ganti_paket(permintaan) -> str:
-    """K-E: "Diproses" + "Tagihan paket berikutnya: Ditahan" bila ada permintaan ganti paket terbuka."""
-    if permintaan is None:
-        return ""
-    import orang_tua_ganti_pages
-    return orang_tua_ganti_pages.kartu_diproses(permintaan)
-
-
 def _kaki() -> str:
     return (f'<p class="ortu-kaki-st">{_e(COPY_PIN_CATATAN)}</p><p class="ortu-kaki-st">{_e(COPY_KALIMAT)}</p>')
 
@@ -612,7 +604,6 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
            if dibuka_dari_akun and data.nama_anak else "")
         + _hero_ringkasan(data.nama_anak, getattr(data, "kode_murid", None))
         + bagian_les
-        + _kartu_ganti_paket(getattr(data, "ganti_paket", None))
         + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak, getattr(data, "kode_murid", None))
         + _blok_cek(data.hasil_cek, data.nama_anak)
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,

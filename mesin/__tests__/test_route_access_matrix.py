@@ -99,7 +99,6 @@ _PROBE_GET = {
     "/murid/paket/pilih": "/murid/paket/pilih",
     "/murid/paket/ringkasan": "/murid/paket/ringkasan?kode=mini",
     "/murid/paket/terdaftar": "/murid/paket/terdaftar?kode=mini",
-    "/murid/paket/ganti": "/murid/paket/ganti?tujuan=mini",
     "/lembaga": "/lembaga",
     "/guru/jadwal": "/guru/jadwal",
     "/guru/kelas": "/guru/kelas",
@@ -198,7 +197,6 @@ _PROBE_POST = {
     "/murid/paket/jadwal-private/pola": "/murid/paket/jadwal-private/pola",
     "/murid/paket/jadwal-private/pola/batal": "/murid/paket/jadwal-private/pola/batal",
     "/murid/paket/jadwal-private/otomatis": "/murid/paket/jadwal-private/otomatis",
-    "/murid/paket/ganti": "/murid/paket/ganti",
     "/murid/paket/tunggu": "/murid/paket/tunggu",
     "/murid/paket/tunggu/keluar": "/murid/paket/tunggu/keluar",
     "/lembaga": "/lembaga/pindah",
@@ -352,7 +350,7 @@ def test_tabel_akses_punya_probe():
     assert get["/murid/paket/kalender.ics"] == "murid" and "/murid/paket/kalender.ics" not in post
     assert urutan.index("/murid/paket/kalender.ics") == urutan.index("/murid/paket/hapus") + 1
     # Jalur B Paket Belajar (pilih, ringkasan, terdaftar): GET murid, berurutan setelah kalender.ics.
-    for rute in ("/murid/paket/pilih", "/murid/paket/ringkasan", "/murid/paket/terdaftar", "/murid/paket/ganti"):
+    for rute in ("/murid/paket/pilih", "/murid/paket/ringkasan", "/murid/paket/terdaftar"):
         assert get[rute] == "murid"
     assert urutan.index("/murid/paket/pilih") == urutan.index("/murid/paket/kalender.ics") + 1
     # Putar tautan orang tua: POST admin di tabel POST, tanpa GET (halaman tombol belum dipasang).
