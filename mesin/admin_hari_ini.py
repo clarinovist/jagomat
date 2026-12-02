@@ -19,26 +19,23 @@ Tanpa JavaScript, tanpa warna hex (lihat `admin_style`/`design_tokens`), tanpa k
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 import html
 from typing import Iterable, Optional, Sequence, Tuple
 
 import admin_antrean
 import admin_labels as L
 import admin_pola
-import admin_pembayaran_semua as bayar
+import admin_pembayaran_semua as bayar  # tetap diimpor: pengujian memasang galat pada bayar.baca lewat modul ini
+import admin_pemasukan as pemasukan
 import admin_transfer_menunggu as menunggu
-import database
 import kelas_store
 import paket_belajar_katalog as katalog
-import pesanan
 from pesanan_transfer_pages import rupiah
 
-WIB = timezone(timedelta(hours=7))
-UTC = timezone.utc
+WIB = pemasukan.WIB
 BATAS_HARI_PAKET = 7
 DETIK_PER_HARI = 86_400
-BATAS_PEMASUKAN = 1_000  # batas aman per jenis; jauh di atas volume bulanan wajar
 MAKS_BARIS_GRUP = 4
 KARTU_GAGAL = "belum terbaca"
 JALUR_ANAK = "/admin?section=siswa"
@@ -97,29 +94,7 @@ def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
 
-def _waktu_utc(nilai) -> Optional[datetime]:
-    """Waktu ledger UTC naif (atau ISO berzona) sebagai datetime UTC; None bila tidak sah."""
-    if not nilai:
-        return None
-    try:
-        dt = datetime.fromisoformat(str(nilai).replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return None
-    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
-
-
-def dalam_bulan_wib(waktu, sekarang: float) -> bool:
-    """True bila waktu ledger jatuh pada bulan kalender WIB yang memuat epoch ``sekarang``.
-
-    Waktu ledger disimpan UTC naif; tanggal 1 pukul 00.30 WIB masih tanggal terakhir bulan lalu di UTC
-    dan harus ikut bulan berjalan.
-    """
-    dt = _waktu_utc(waktu)
-    if dt is None:
-        return False
-    lokal = dt.astimezone(WIB)
-    kini = datetime.fromtimestamp(sekarang, WIB)
-    return (lokal.year, lokal.month) == (kini.year, kini.month)
+dalam_bulan_wib = pemasukan.dalam_bulan_wib  # bentuk lama K6, tetap tersedia untuk pengujian
 
 
 def hitung_pemasukan(pasangan: Iterable[Tuple[Optional[int], Optional[str]]], sekarang: float) -> Tuple[int, int]:
@@ -134,7 +109,7 @@ def hitung_pemasukan(pasangan: Iterable[Tuple[Optional[int], Optional[str]]], se
 
 
 def _sisa_detik(berakhir, sekarang: float) -> Optional[float]:
-    dt = _waktu_utc(berakhir)
+    dt = pemasukan.waktu_utc(berakhir)
     return None if dt is None else dt.timestamp() - sekarang
 
 
@@ -159,54 +134,10 @@ def hitung_paket(daftar: Iterable[Tuple[str, Optional[str]]], sekarang: float) -
     return aktif, privat, mini, habis
 
 
-def _markah(jumlah: int) -> str:
-    return ",".join("?" * jumlah)
-
-
-_SQL_WAKTU_PETA = (
-    "SELECT o.order_id AS order_id,"
-    "COALESCE((SELECT r.dibuat FROM pesanan_receipt r WHERE r.order_id=o.order_id AND r.hasil='lunas'),"
-    "(SELECT t.dibuat FROM transfer_lunas t WHERE t.order_id=o.order_id)) AS waktu "
-    "FROM pesanan_order o WHERE o.order_id IN (%s)")
-
-
-def _waktu_lunas(path_admin, baris: Sequence[bayar.BarisBayar]) -> dict:
-    """{order_id: waktu lunas} dari sumber terdekat tiap jenis; galat baca diteruskan."""
-    peta = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_PETA)
-    harian = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_HARIAN)
-    kelas = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_KELAS)
-    hasil = {}
-    if peta:
-        with pesanan.buka(path_admin) as kon:
-            hasil.update((b["order_id"], b["waktu"]) for b in kon.execute(_SQL_WAKTU_PETA % _markah(len(peta)), peta))
-    if harian:
-        with database.buka() as kon:
-            hasil.update((b["order_id"], b["dibuat"]) for b in kon.execute(
-                "SELECT order_id,dibuat FROM harian_akses WHERE order_id IN (%s)" % _markah(len(harian)), harian))
-    if kelas:
-        with kelas_store.buka(path_admin) as kon:
-            hasil.update((b["order_id"], b["dibuat"]) for b in kon.execute(
-                "SELECT order_id,dibuat FROM kelas_akses WHERE order_id IN (%s)" % _markah(len(kelas)), kelas))
-    return hasil
-
-
 def _baca_pemasukan(path_admin, sekarang: float):
     """(total, jumlah) lunas bulan WIB berjalan; None bila satu jenis tidak terbaca atau waktunya hilang."""
-    iso = datetime.fromtimestamp(sekarang, UTC).strftime("%Y-%m-%dT%H:%M:%S")
-    baris, gagal = bayar.baca(path_admin, iso, batas=BATAS_PEMASUKAN)
-    if gagal:
-        return None
-    lunas = tuple(b for b in baris if b.status == bayar.S_LUNAS)
-    if not lunas:
-        return 0, 0
-    waktu = _waktu_lunas(path_admin, lunas)
-    pasangan = []
-    for item in lunas:
-        waktu_item = waktu.get(item.order_id)
-        if item.nominal is None or waktu_item is None:
-            return None
-        pasangan.append((item.nominal, waktu_item))
-    return hitung_pemasukan(pasangan, sekarang)
+    hasil_lunas = pemasukan.baca_lunas(path_admin, sekarang)
+    return None if hasil_lunas is None else hitung_pemasukan(hasil_lunas.pasangan, sekarang)
 
 
 _SQL_PAKET = (
@@ -225,18 +156,18 @@ def _baca_paket(path_admin) -> Tuple[Tuple[str, str], ...]:
 def baca(path_admin, sekarang: float) -> RingkasHariIni:
     """Baca tiga kartu K6; tiap sumber gagal hanya menggagalkan kartunya sendiri."""
     try:
-        pemasukan = _baca_pemasukan(path_admin, sekarang)
+        hasil_pemasukan = _baca_pemasukan(path_admin, sekarang)
     except menunggu.GALAT_BACA:
-        pemasukan = None
+        hasil_pemasukan = None
     try:
         daftar_paket = _baca_paket(path_admin)
     except menunggu.GALAT_BACA:
         daftar_paket = None
 
-    if pemasukan is None:
+    if hasil_pemasukan is None:
         kartu_pemasukan = Kartu()
     else:
-        total, jumlah = pemasukan
+        total, jumlah = hasil_pemasukan
         kartu_pemasukan = Kartu(total, "%d pembayaran lunas" % jumlah, uang=True)
 
     if daftar_paket is None:

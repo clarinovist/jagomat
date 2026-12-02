@@ -166,12 +166,12 @@ def test_riwayat_punya_filter_chip_jenis_dan_filter_tanggal(transfer, admin):
 
 # --- Laporan kosong ---------------------------------------------------------------------
 
-def test_laporan_200_kosong_dan_punya_butir_menu(transfer, admin):
+def test_laporan_200_dua_kartu_dan_punya_butir_menu(transfer, admin):
     kode, isi, _t = minta_admin(transfer, LAPORAN, admin)
     assert kode == 200
     utama = _utama(isi)
-    assert "Laporan" in isi and "Belum ada laporan" in utama
-    assert "Rekap lintas fitur akan tampil di sini sebagai kartu." in utama
+    assert "Laporan" in isi and "Pemasukan per bulan" in utama and "Honor guru per bulan" in utama
+    assert "Belum ada laporan" not in utama
     assert "admin-kosong-langkah" in utama
     menu = _menu(isi)
     assert '<a href="/admin/laporan" aria-current="page">' in menu

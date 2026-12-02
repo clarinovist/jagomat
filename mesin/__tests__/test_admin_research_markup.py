@@ -143,5 +143,25 @@ def test_keadaan_kosong_memakai_teks_aplikasi():
 
 def test_daftar_wawancara_hanya_metadata_tanpa_isi_jawaban():
     html = _halaman([_item("R01", "final"), _item("R02")])
-    assert html.count('class="riset-sesi"') == 2
+    assert html.count('<tr><td data-l="Kode">') == 2
     assert "R01" in html and "3/9 topik" in html and "Meta Ads" in html
+    assert "Jawaban" not in _konten(html).split('aria-label="Daftar wawancara"', 1)[1].split("</table>", 1)[0]
+
+
+def test_daftar_wawancara_berbentuk_tabel_kode_sumber_waktu_status_topik():
+    html = _halaman([_item("R01", "final")])
+    tabel = _konten(html).split('aria-label="Daftar wawancara"', 1)[1].split("</table>", 1)[0]
+    kepala = re.findall(r'<th scope="col">([^<]+)</th>', tabel)
+    assert kepala == ["Kode", "Sumber", "Waktu", "Status", "Topik"]
+    assert 'class="admin-tabel admin-tabel-kartu"' in tabel
+    for label in ("Kode", "Sumber", "Waktu", "Status", "Topik"):
+        assert '<td data-l="%s"' % label in tabel
+    assert re.search(r'<a href="/admin/riset/wawancara\?id=rw_[^"]+"><strong>R01</strong></a>', tabel)
+    assert '<td data-l="Status"><span class="admin-badge">Final</span></td>' in tabel
+    assert '<td data-l="Topik">3/9 topik</td>' in tabel
+
+
+def test_kode_dan_id_wawancara_ter_escape_di_tabel():
+    html = _halaman([_item("R<i>x", "draf")])
+    assert "R<i>x" not in html
+    assert "R&lt;i&gt;x" in html

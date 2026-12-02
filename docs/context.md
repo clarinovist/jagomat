@@ -216,7 +216,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - Panel admin baru R1 (F0–F3; kode lokal, belum dirilis; tanpa skema atau tabel baru): `admin_pola.py` (pola markup
   bersama: `zona_bahaya`, `kosong` + langkah, `chip`, `tanggal_wib`, `id_pendek`; tabel kartu HP lewat kelas
   `admin-tabel-kartu`), `admin_antrean_wa.py` (butir Pesan WA siap kirim) dan `admin_antrean_izin.py` (butir grup Guru, baca-saja), `admin_hari_ini.py` (satu antrean "Hari ini" yang mengelompokkan item `admin_antrean.kumpulkan`
-  + tiga kartu K6; pemasukan bulan WIB dijumlahkan dari `admin_pembayaran_semua.baca`),
+  + tiga kartu K6; pemasukan bulan WIB dijumlahkan dari `admin_pemasukan.baca_lunas` (pembaca lunas bersama,
+  juga dipakai kartu Laporan; di atas `admin_pembayaran_semua.baca`)),
   `admin_pembayaran_semua.py` (pembaca "Semua pembayaran" dan penyaring/urutan Kotak masuk: `saring_jenis`,
   `saring_status`, `urutkan` — menunggu verifikasi terlama di atas —, `hitung_jenis`, `hitung_status`,
   `label_jenis`/`label_status`, `jalur_verifikasi`/`jalur_tagihan` sebagai satu sumber tautan),
@@ -236,12 +237,15 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   tautan ke `/admin/sakelar`, `/admin/harga`, dan `/admin/honor/aturan`. `_medan` menolak BOOL dan RUPIAH supaya
   kendali itu tidak kembali tanpa sengaja. Handler POST, CSRF, tinjauan, dan penjaga harga tidak berubah.
 - `admin_laporan_pages.py` → `admin_laporan_http.py` untuk `/admin/laporan` (section baru `laporan`, grup Lainnya;
-  F12): keadaan kosong `admin_pola.kosong("Belum ada laporan", "Rekap lintas fitur akan tampil di sini sebagai kartu.")`,
-  tanpa store dan tanpa angka. Query apa pun 404; `?section=laporan` 303 ke rute kanonis; non-admin 404 identik.
+  F12): dua kartu baca-saja dari `admin_laporan_baca.py` ("Pemasukan per bulan" lewat `admin_pemasukan.baca_lunas`,
+  "Honor guru per bulan" lewat `guru_honor_hitung.hitung_semua` per periode, total saja). Enam bulan WIB terakhir;
+  galat baca atau data terpotong (satu jenis mencapai batas baca) jadi pesan di kartu, bukan angka nol. Query apa
+  pun 404; `?section=laporan` 303 ke rute kanonis; non-admin 404 identik.
 - `admin_riwayat_pages.render_riwayat` (F12) menambah filter chip **Jenis** (`_chip_jenis`: tautan GET
   `/admin?section=riwayat&aksi=<kode>` dari `LABEL_AKSI`, mempertahankan pelaku/tanggal) menggantikan select Aksi;
   form tanggal menyimpan `aksi` sebagai field tersembunyi. `admin_research_pages.tab_riset` menjadikan Matriks tab
   GET di halaman daftar (bukan tautan kepala), dan formulir "+ Mulai wawancara" ada di balik `<details>`.
+  Daftar wawancara berbentuk tabel Kode/Sumber/Waktu/Status/Topik (`admin-tabel-kartu`; metadata saja).
 - `admin_profil_guru_pages.py` → `admin_profil_guru_http.py` + `profil_guru_settings.py` untuk
   `/admin/profil-guru`; `funnel_http._profil_guru` membaca `tampil=1` dengan cache 30 detik dan
   mengoper kartu ke halaman contoh/paket coba.

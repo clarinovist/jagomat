@@ -22,6 +22,7 @@ STATUS_LABEL = {
     "perlu_redaksi": "Perlu redaksi",
     "ditarik": "Consent ditarik",
 }
+KOLOM_DAFTAR = ("Kode", "Sumber", "Waktu", "Status", "Topik")
 STATUS_JAWABAN = (
     ("dijawab", "Dijawab"),
     ("tidak_dibahas", "Tidak dibahas"),
@@ -97,17 +98,23 @@ def _daftar_sesi(halaman) -> str:
     if not halaman.item:
         return ('<p class="riset-kosong"><strong>Belum ada wawancara pada filter ini.</strong>'
                 '<span>Daftar muncul setelah draf wawancara dibuat, atau pilih status lainnya.</span></p>')
-    rows = []
-    for item in halaman.item:
-        rows.append(
-            '<li><a class="riset-sesi" href="/admin/riset/wawancara?id=%s">'
-            '<span class="riset-sesi-kepala"><strong>%s</strong>%s</span>'
-            '<span class="riset-sesi-meta">%s · %d/9 topik · %s</span></a></li>' % (
-                e(item["id"]), e(item["kode_responden"]), _badge(item["status"]),
-                e(SUMBER_LABEL[item["sumber"]]), item["terisi"], e(_tanggal(item["diperbarui"])),
-            )
+    kepala = ''.join('<th scope="col">%s</th>' % kolom for kolom in KOLOM_DAFTAR)
+    rows = ''.join(_baris_sesi(item) for item in halaman.item)
+    return ('<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Daftar wawancara">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
+            % (kepala, rows))
+
+
+def _baris_sesi(item) -> str:
+    """Satu wawancara sebagai baris tabel; hanya metadata. Sel memakai `data-l` untuk tampilan kartu di HP."""
+    return (
+        '<tr><td data-l="Kode"><a href="/admin/riset/wawancara?id=%s"><strong>%s</strong></a></td>'
+        '<td data-l="Sumber">%s</td><td data-l="Waktu">%s</td>'
+        '<td data-l="Status">%s</td><td data-l="Topik">%d/9 topik</td></tr>' % (
+            e(item["id"]), e(item["kode_responden"]), e(SUMBER_LABEL[item["sumber"]]),
+            e(_tanggal(item["diperbarui"])), _badge(item["status"]), item["terisi"],
         )
-    return '<ul class="riset-daftar-sesi">%s</ul>' % ''.join(rows)
+    )
 
 
 def _pager(halaman, status_filter: str) -> str:

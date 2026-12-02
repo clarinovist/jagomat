@@ -237,9 +237,12 @@ Satu guard
   area (bintang, menit Masuk kelas, izin guru, jendela WA, nama lencana); sakelar dan harga hanya field
   tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. Riwayat admin menambah
   filter chip **Jenis** (GET, memakai filter `aksi` yang sudah ada) di samping filter tanggal dan pelaku;
-  tanggal tetap manusiawi. Laporan (`/admin/laporan`, section baru `laporan`, grup Lainnya) hanya berisi
-  keadaan kosong `admin_pola.kosong("Belum ada laporan", …)` tanpa data; `?section=laporan` mengalihkan 303.
-  Rute baru 404 identik untuk anonim/guru/murid.
+  tanggal tetap manusiawi. Laporan (`/admin/laporan`, section baru `laporan`, grup Lainnya) berisi dua kartu
+  baca-saja untuk enam bulan WIB terakhir: "Pemasukan per bulan" (pembayaran lunas semua jenis) dan "Honor guru
+  per bulan" (total per bulan tanpa nama guru; mati bila sakelar honor mati). Galat baca menjadi pesan di kartu
+  itu, halaman tetap 200. "Ruang tumbuh" tidak dibangun (belum ada sumber data). `?section=laporan` mengalihkan 303.
+  Rute baru 404 identik untuk anonim/guru/murid. Riset konsumen: daftar wawancara berbentuk tabel
+  Kode/Sumber/Waktu/Status/Topik; status "Tidak relevan" belum ada karena CHECK status di skema riset.
 - Admin melihat **Pemakaian guru** (`/admin/pemakaian`, baca-saja; satu butir menu **Guru**, K8, plus tab
   Pemakaian di detail tiap guru): per akun guru per minggu
   WIB, 8 minggu terakhir: minggu aktif, sesi dibuat/selesai/dikonfirmasi, median lama anak,
