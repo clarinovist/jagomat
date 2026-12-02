@@ -190,7 +190,7 @@ import admin_bulk
 import research_store
 import auth
 import sessions
-assert assistant_schema.VERSI_SKEMA == 4
+assert assistant_schema.VERSI_SKEMA == 5
 assert ai_store.VERSI_SKEMA == 2
 assert admin_store.VERSI_SKEMA == 7
 assert admin_bulk.VERSI_TRANSIENT == 2
@@ -211,8 +211,8 @@ with sqlite3.connect('file:/data/transient/admin-drafts.db?mode=ro', uri=True) a
     assert kon.execute('PRAGMA user_version').fetchone()[0] == 2
 with sqlite3.connect('file:/data/pendamping.db?mode=ro', uri=True) as kon:
     kon.execute('PRAGMA query_only = ON')
-    assert kon.execute('PRAGMA user_version').fetchone()[0] == 4
-    assert kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tinjauan_usulan'").fetchone()
+    assert kon.execute('PRAGMA user_version').fetchone()[0] == 5
+    assert not kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('migrasi_pendamping','chat','operasi','tinjauan_usulan')").fetchone()
 with sqlite3.connect('file:/data/latihan.db?mode=ro', uri=True) as kon:
     kon.execute('PRAGMA query_only = ON')
     assert kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='eksekusi_pendamping'").fetchone()
@@ -246,7 +246,8 @@ def versi_source(nama):
     return [node.value.value for node in pohon.body
             if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
             and any(isinstance(t, ast.Name) and t.id == 'VERSI_SKEMA' for t in node.targets)]
-assert versi_source('assistant_schema.py') == [4]
+versi_pendamping_sumber = versi_source('assistant_schema.py')
+assert versi_pendamping_sumber in ([4], [5])
 assert versi_source('ai_store.py') == [2]
 assert (
     versi_source('admin_store.py') or versi_source('admin_store_core.py')
@@ -254,13 +255,23 @@ assert (
 assert versi_source('subscription_package_schema.py') == [8]
 assert versi_source('assistant_quota_schema.py') == [9]
 assert versi_source('research_schema.py') == [1]
-for nama, tabel in [('pendamping.db', 'tinjauan_usulan'), ('latihan.db', 'eksekusi_pendamping'),
-                    ('latihan.db', 'operasi_admin_siswa')]:
+kon = sqlite3.connect('file:/data/pendamping.db?mode=ro', uri=True, timeout=2)
+try:
+    kon.execute('PRAGMA query_only = ON')
+    if versi_pendamping_sumber == [5]:
+        # Sesudah tahap C: DB v5 tanpa tabel tahap C.
+        assert kon.execute('PRAGMA user_version').fetchone()[0] == 5
+        assert not kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('migrasi_pendamping','chat','operasi','tinjauan_usulan')").fetchone()
+    else:
+        # Image sebelum tahap C (container lama): DB v4 masih memuat tinjauan_usulan.
+        assert kon.execute('PRAGMA user_version').fetchone()[0] == 4
+        assert kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tinjauan_usulan'").fetchone()
+finally:
+    kon.close()
+for nama, tabel in [('latihan.db', 'eksekusi_pendamping'), ('latihan.db', 'operasi_admin_siswa')]:
     kon = sqlite3.connect('file:/data/' + nama + '?mode=ro', uri=True, timeout=2)
     try:
         kon.execute('PRAGMA query_only = ON')
-        if nama == 'pendamping.db':
-            assert kon.execute('PRAGMA user_version').fetchone()[0] == 4
         assert kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tabel,)).fetchone()
     finally:
         kon.close()

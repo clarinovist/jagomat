@@ -177,137 +177,16 @@ def test_client_menolak_config_redirect_dan_respons_besar(monkeypatch):
         assistant_client.kirim(cfg, [{"role": "user", "content": "x"}])
 
 
-def test_service_payload_minimum_dan_tanpa_data_anak(tmp_path):
-    provider = ProviderPalsu()
-    with _kon(tmp_path) as kon:
-        assistant_store.beri_persetujuan(
-            kon, AKUN, policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id="deepseek", kategori="chat_umum", sekarang=100,
-        )
-        chat = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
-        hasil = assistant_service.kirim_pesan(
-            kon, AKUN, chat.id, "Saya bingung mulai menjelaskan pecahan.",
-            request_id="req_service", panggil_provider=provider, sekarang=101,
-        )
-    assert hasil == "Mari kita bahas satu langkah dulu."
-    pesan = provider.panggilan[0]
-    assert {item["role"] for item in pesan} == {"system", "user"}
-    muatan = json.loads(next(item["content"] for item in pesan if item["role"] == "user"))
-    assert set(muatan) == {"katalog", "memori", "percakapan"}
-    assert muatan["memori"] == []
-    mentah = json.dumps(muatan)
-    for terlarang in ("nama_anak", "siswa_id", "diagnosis", "malrule", "kunci"):
-        assert terlarang not in mentah.lower()
 
 
-def test_service_version_berubah_saat_provider_berjalan_tidak_commit(tmp_path):
-    with _kon(tmp_path) as kon:
-        persetujuan = assistant_store.beri_persetujuan(
-            kon, AKUN, policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id="deepseek", kategori="chat_umum", sekarang=100,
-        )
-        chat = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
-
-        def ubah_consent(_pesan):
-            assert assistant_store.cabut_persetujuan(
-                kon, AKUN, persetujuan.id,
-                versi_diharapkan=persetujuan.versi, sekarang=102,
-            )
-            kon.commit()
-            return {
-                "jawaban": "Jawaban yang sudah usang.",
-                "draft_memori": None,
-                "usulan_latihan": None,
-                "butuh_klarifikasi": False,
-            }
-
-        with pytest.raises(assistant_service.GalatPendamping, match="berubah"):
-            assistant_service.kirim_pesan(
-                kon, AKUN, chat.id, "Pertanyaan sebelum consent dicabut.",
-                request_id="req_race", panggil_provider=ubah_consent,
-                sekarang=101,
-            )
-        pesan = assistant_store.daftar_pesan(kon, AKUN, chat.id)
-        assert pesan == ()
 
 
-def test_service_provider_gagal_tidak_menyimpan_jawaban_palsu(tmp_path):
-    provider = ProviderPalsu(galat=assistant_client.GalatProvider("mati"))
-    with _kon(tmp_path) as kon:
-        assistant_store.beri_persetujuan(
-            kon, AKUN, policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id="deepseek", kategori="chat_umum", sekarang=100,
-        )
-        chat = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
-        with pytest.raises(assistant_service.GalatPendamping):
-            assistant_service.kirim_pesan(
-                kon, AKUN, chat.id, "Bantu saya memahami langkah berikutnya.",
-                request_id="req_gagal", panggil_provider=provider, sekarang=101,
-            )
-        pesan = assistant_store.daftar_pesan(kon, AKUN, chat.id)
-        assert pesan == ()
-        assert kon.execute(
-            "SELECT status FROM operasi WHERE request_id='req_gagal'"
-        ).fetchone()[0] == "gagal"
 
 
-def test_service_chat_tanpa_memori_tidak_mengirim_memori(tmp_path):
-    provider = ProviderPalsu()
-    with _kon(tmp_path) as kon:
-        assistant_store.beri_persetujuan(
-            kon, AKUN, policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id="deepseek", kategori="chat_umum", sekarang=100,
-        )
-        sumber = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
-        assistant_store.tambah_memori(
-            kon, AKUN, "Jawab dengan contoh konkret.", sumber_chat_id=sumber.id,
-            dikonfirmasi=True, sekarang=100,
-        )
-        chat = assistant_store.buat_chat(kon, AKUN, "tanpa_memori", sekarang=100)
-        assistant_service.kirim_pesan(
-            kon, AKUN, chat.id, "Halo Pendamping.",
-            request_id="req_tanpa_memori", panggil_provider=provider,
-            sekarang=101,
-        )
-        muatan = json.loads(provider.panggilan[0][1]["content"])
-        assert muatan["memori"] == []
 
 
-def test_service_tanpa_consent_nol_provider_dan_nol_pesan(tmp_path):
-    provider = ProviderPalsu()
-    with _kon(tmp_path) as kon:
-        chat = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
-        with pytest.raises(assistant_service.GalatPendamping, match="Persetujuan"):
-            assistant_service.kirim_pesan(
-                kon, AKUN, chat.id, "Halo Pendamping.",
-                request_id="req_tanpa_consent", panggil_provider=provider,
-                sekarang=101,
-            )
-        assert provider.panggilan == []
-        assert assistant_store.daftar_pesan(kon, AKUN, chat.id) == ()
 
 
-def test_service_idempoten_tidak_memanggil_provider_dua_kali(tmp_path):
-    provider = ProviderPalsu()
-    with _kon(tmp_path) as kon:
-        assistant_store.beri_persetujuan(
-            kon, AKUN, policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id="deepseek", kategori="chat_umum", sekarang=100,
-        )
-        chat = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
-        pertama = assistant_service.kirim_pesan(
-            kon, AKUN, chat.id, "Pertanyaan yang sama.",
-            request_id="req_idem", panggil_provider=provider, sekarang=101,
-        )
-        kedua = assistant_service.kirim_pesan(
-            kon, AKUN, chat.id, "Pertanyaan yang sama.",
-            request_id="req_idem", panggil_provider=provider, sekarang=102,
-        )
-        assert pertama == kedua
-        assert len(provider.panggilan) == 1
-        assert [p.peran for p in assistant_store.daftar_pesan(
-            kon, AKUN, chat.id
-        )] == ["pengguna", "asisten"]
 
 
 @pytest.fixture()

@@ -10,6 +10,18 @@ import sensor_store as s
 _cursor = {}
 
 
+def _punya_tabel_chat(path_pendamping):
+    """Tabel chat Pendamping hilang sejak DROP tahap C; tanpa tabel itu tidak ada chat sah."""
+    berkas = Path(path_pendamping)
+    if not berkas.exists():
+        return False
+    uri = berkas.resolve().as_uri() + '?mode=ro'
+    with closing(sqlite3.connect(uri, uri=True, timeout=.05)) as c:
+        return c.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat'"
+        ).fetchone() is not None
+
+
 def bersihkan(path_admin, path_belajar, path_pendamping, path_auth, *, sekarang):
     """Batch berjalan maju; snapshot sumber dan kandidat purge diserialkan sink."""
     import admin_store
@@ -46,7 +58,7 @@ def bersihkan(path_admin, path_belajar, path_pendamping, path_auth, *, sekarang)
                     sesi_sah = {s.token(sumber,'sesi',r[0]) for r in c.execute(
                         'SELECT x.id FROM sesi x JOIN siswa w ON w.id=x.siswa_id WHERE w.pemilik=?',
                         (akun['pengguna'],))}
-                if p['chat'] and Path(path_pendamping).exists():
+                if p['chat'] and _punya_tabel_chat(path_pendamping):
                     with closing(sqlite3.connect(Path(path_pendamping).resolve().as_uri()+'?mode=rw',uri=True,timeout=.05)) as c:
                         c.execute('PRAGMA query_only=ON')
                         chat_sah = {s.token(sumber,'chat',r[0]) for r in c.execute(

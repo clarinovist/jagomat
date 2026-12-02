@@ -132,34 +132,6 @@ def test_validator_hanya_menerima_katalog_aktual_dan_field_allow_list():
             assistant_actions.validasi_usulan(data)
 
 
-def test_chat_umum_tidak_boleh_menyimpan_usulan(tmp_path):
-    account_id = "akun_" + "a" * 32
-    path = tmp_path / "pendamping.db"
-    assistant_schema.siapkan(path)
-    provider = ProviderPalsu({
-        "jawaban": "Ada usulan.",
-        "draft_memori": None,
-        "usulan_latihan": USULAN_SAH,
-        "butuh_klarifikasi": False,
-    })
-    with assistant_schema.buka(path) as kon:
-        assistant_store.beri_persetujuan(
-            kon, account_id,
-            policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id=assistant_policy.PROVIDER_ID,
-            kategori="chat_umum", sekarang=100,
-        )
-        chat = assistant_store.buat_chat(kon, account_id, "aktif", sekarang=100)
-        with pytest.raises(
-            assistant_service.GalatPendamping, match="Pilih konteks"
-        ):
-            assistant_service.kirim_pesan(
-                kon, account_id, chat.id, "Buat latihan.",
-                request_id="req_usulan_umum", panggil_provider=provider,
-                sekarang=101,
-            )
-        assert assistant_store.daftar_pesan(kon, account_id, chat.id) == ()
-        assert kon.execute("SELECT COUNT(*) FROM usulan_latihan").fetchone()[0] == 0
 
 
 

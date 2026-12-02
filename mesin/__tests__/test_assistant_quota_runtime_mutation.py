@@ -11,12 +11,6 @@ KASUS = (
     ("enforcement_dual_gate", "assistant_entitlement_runtime.py",
      'return admin_subscription.sakelar_runtime(admin_store.BAWAAN).penegakan is True',
      'return True', "test_enforcement_on_storage_absen_fail_closed_tanpa_membuat_db"),
-    ("bypass_admission", "assistant_service.py", "def _cadangkan_kuota(account_id: str, request_id: str, sekarang: int):\n    \"\"\"Satu pintu reservasi layanan sebelum outbound Pendamping.\"\"\"\n    return entitlement.reservasi(",
-     "def _cadangkan_kuota(account_id: str, request_id: str, sekarang: int):\n    return None\n    # guard dinonaktifkan\n    entitlement.reservasi(",
-     "test_service_reserve_sebelum_provider_dan_finalize_setelah_simpan"),
-    ("finalisasi_durable", "assistant_service.py", "def _finalisasi_kuota(ikatan, sekarang: int) -> None:\n    \"\"\"Finalisasi hanya dipanggil sesudah transaksi chat berhasil commit.\"\"\"\n    entitlement.finalisasi(ikatan, sekarang=sekarang)",
-     "def _finalisasi_kuota(ikatan, sekarang: int) -> None:\n    return None",
-     "test_service_reserve_sebelum_provider_dan_finalize_setelah_simpan"),
 )
 
 

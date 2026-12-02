@@ -29,7 +29,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - `docs/`: kontrak permanen; `docs/plan/` lokal/gitignored, bukan satu-satunya sumber keputusan.
   Aturan penempatan fitur admin baru (tujuh titik sambung, grup Laporan, hak akses per grup, pohon
   keputusan): [admin-penempatan-fitur.md](admin-penempatan-fitur.md).
-- Empat DB durable inti: belajar, Pendamping, kontrol AI, kontrol admin; auth
+- Empat DB durable inti: belajar, Pendamping (sejak tahap C skema v5: tabel dihapus, berkas tetap ada tanpa tabel), kontrol AI, kontrol admin; auth
   `sandi.json` ikut bundle backup. Riset konsumen mempunyai DB/retensi/backup terpisah.
   Sesi/transient bukan pengganti state durable; detail inventaris di runbook.
   `scripts/operational_backup.py` menambahkan envelope core+riset+lampiran

@@ -172,8 +172,9 @@ Satu guard
 - **Fitur khusus orang tua dibekukan (keputusan pemilik 1 Nov 2026), lalu rute web Pendamping dilepas
   (P10 Fase 4 tahap A, cabang `p10-fase4-ai`, belum dirilis, keputusan d0 3 Des 2026):** rute `/pendamping*`
   menjawab 404 identik dengan jalur tak dikenal, `?bantuan=` diabaikan, dan `/akun?section=arsip-pendamping`
-  menjadi galat parameter. Store, skema, kuota, `/admin/ai` (kill switch dan batas lampiran), dan baca
-  lampiran tetap ada. Penghapusan store dan modul menunggu migrasi tahap C dan keputusan terpisah.
+  menjadi galat parameter. Tahap C (rc-migrasi, belum dirilis, keputusan Pemilik 3 Des 2026): tabel Pendamping
+  di `pendamping.db` di-DROP tanpa arsip (skema v5). Modul store dan kode Pendamping tetap ada sebagai kode mati
+  sampai penghapusan terpisah; `/admin/ai` (kill switch dan batas lampiran), kuota, dan baca lampiran tetap.
 - Pendamping inline memakai konteks berizin dan usulan yang harus ditinjau (aturan ini berlaku untuk
   kode yang masih ada; jalur webnya dilepas pada tahap A).
   Hapus chat/cabut izin tersedia walau provider mati; tombstone/purge, memori,

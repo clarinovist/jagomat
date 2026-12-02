@@ -48,33 +48,12 @@ def test_versi_kebijakan_saat_ini_adalah_v2():
     assert assistant_policy.VERSI_KEBIJAKAN == VERSI_BARU
 
 
-def test_izin_versi_lama_tidak_dianggap_aktif(privat):
-    _beri_izin(privat, VERSI_LAMA, 1)
-
-    assert assistant_http._consent(privat, AKUN) is False
 
 
-def test_izin_versi_baru_dianggap_aktif(privat):
-    _beri_izin(privat, VERSI_BARU, 1)
-
-    assert assistant_http._consent(privat, AKUN) is True
 
 
-def test_izin_ulang_v2_menggantikan_izin_v1(privat):
-    _beri_izin(privat, VERSI_LAMA, 1)
-    _beri_izin(privat, VERSI_BARU, 2)
-
-    assert assistant_http._consent(privat, AKUN) is True
 
 
-def test_chat_lama_tidak_bisa_dibaca_dengan_izin_versi_lama(privat):
-    chat = assistant_store.buat_chat(privat, AKUN, "tanpa_memori", sekarang=1)
-    privat.commit()
-    _beri_izin(privat, VERSI_LAMA, 2)
-    assert assistant_view.hak_baca_chat(privat, AKUN, chat, pemilik="ortu-sintetis") is False
-
-    _beri_izin(privat, VERSI_BARU, 3)
-    assert assistant_view.hak_baca_chat(privat, AKUN, chat, pemilik="ortu-sintetis") is True
 
 
 @pytest.fixture()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -74,6 +75,15 @@ def _normalisasi_bundle(bundle):
             path.with_name(path.name + akhiran).unlink(missing_ok=True)
 
 
+def _pendamping_pra_drop(bundle):
+    """Ganti pendamping.db bundle dengan skema v4 sebelum DROP tahap C (bentuk yang dibaca validator lama)."""
+    berkas = bundle / "pendamping.db"
+    berkas.unlink()
+    with contextlib.closing(sqlite3.connect(berkas)) as kon:
+        assistant_schema._bangun_skema_sebelum_drop(kon)
+    berkas.chmod(0o600)
+
+
 def _buat_bundle(tmp_path, *, ai_v2=False):
     bundle = tmp_path / "bundle"
     bundle.mkdir(mode=0o700)
@@ -121,7 +131,7 @@ def test_manifest_dan_validator_bundle_sintetis(tmp_path):
     assert hasil.berkas == ("belajar", "auth", "admin", "ai", "pendamping")
     assert hasil.versi_admin == admin_store.VERSI_SKEMA
     assert hasil.versi_ai == ai_store.VERSI_SKEMA
-    assert hasil.versi_pendamping == 4
+    assert hasil.versi_pendamping == assistant_schema.VERSI_SKEMA
     assert (hasil.revisi_auth_min, hasil.revisi_auth_max) == (1, 3)
     assert (hasil.operasi_admin_pending, hasil.operasi_admin_uncertain) == (0, 0)
     manifest = json.loads((bundle / "manifest.json").read_text())

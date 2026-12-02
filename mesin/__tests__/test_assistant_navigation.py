@@ -170,58 +170,6 @@ def test_helper_tolak_tujuan_nonkanonik(nilai):
 
 
 
-@pytest.mark.parametrize("tujuan", TUJUAN_TIDAK_SAH)
-def test_http_unsafe_get_dan_post_tidak_echo_atau_redirect(server, tujuan):
-    kode, isi, tajuk = _minta(server, "/masuk?" + urllib.parse.urlencode({"lanjut": tujuan}))
-    assert kode == 200
-    assert _Isian(isi).lanjut == []
-    if tujuan and tujuan not in ("/guru", "/admin", "/murid"):
-        assert html.escape(tujuan) not in isi
-    kode, isi, tajuk = _masuk(server, tujuan)
-    assert kode == 303
-    assert tajuk["Location"] == "/guru"
-    assert isi == ""
-
-
-@pytest.mark.parametrize("nilai", (
-    ("/pendamping", "/pendamping"),
-    ("/pendamping", ""),
-    ("", "/pendamping"),
-    ("/pendamping", "//asing.example"),
-    ("//asing.example", "/pendamping"),
-    ("/pendamping", "/pendamping/konteks/anak/1"),
-))
-def test_http_lanjut_ganda_dibuang_pada_get_post_dan_error(server, nilai):
-    pasangan = [("lanjut", item) for item in nilai]
-    kode, isi, _ = _minta(server, "/masuk?" + urllib.parse.urlencode(pasangan))
-    assert kode == 200
-    assert _Isian(isi).lanjut == []
-    kode, isi, tajuk = _minta(server, "/masuk", data=[("nama", "guru"), ("sandi", "salah"), *pasangan])
-    assert kode == 200
-    assert _Isian(isi).lanjut == []
-    assert "Set-Cookie" not in tajuk
-    kode, isi, tajuk = _minta(server, "/masuk", data=[("nama", "guru"), ("sandi", SANDI_GURU), *pasangan])
-    assert kode == 303
-    assert tajuk["Location"] == "/guru"
-    assert isi == ""
-
-
-def test_http_post_tidak_meminjam_query_lanjut(server):
-    kode, _, tajuk = _minta(server, "/masuk?lanjut=%2Fpendamping", data={"nama": "guru", "sandi": SANDI_GURU})
-    assert kode == 303
-    assert tajuk["Location"] == "/guru"
-
-
-@pytest.mark.parametrize("nama,sandi,tujuan", (
-    ("guru", SANDI_GURU, "/guru"),
-    ("feby", SANDI_MURID, "/murid"),
-    ("pengelola", SANDI_GURU, "/admin"),
-))
-def test_http_tanpa_lanjut_mempertahankan_dashboard_peran(server, nama, sandi, tujuan):
-    kode, isi, tajuk = _minta(server, "/masuk", data={"nama": nama, "sandi": sandi})
-    assert kode == 303
-    assert tajuk["Location"] == tujuan
-    assert isi == ""
 
 
 
@@ -234,15 +182,12 @@ def test_http_tanpa_lanjut_mempertahankan_dashboard_peran(server, nama, sandi, t
 
 
 
-def test_http_akun_tidak_dikenal_tetap_gagal_tanpa_echo(server):
-    kode, isi, tajuk = _masuk(server, "//asing.example/redirect-rahasia", nama="bukan-akun")
-    assert kode == 200
-    assert 'role="alert"' in isi
-    assert _Isian(isi).lanjut == []
-    assert "redirect-rahasia" not in isi
-    assert "Set-Cookie" not in tajuk
-    assert "Location" not in tajuk
-    assert not sessions.BERKAS_SESI.exists()
+
+
+
+
+
+
 
 
 

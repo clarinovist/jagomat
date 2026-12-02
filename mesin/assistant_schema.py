@@ -13,7 +13,13 @@ from pathlib import Path
 import jurnal_wal
 
 BAWAAN = Path(os.environ.get("PENDAMPING_BERKAS_DB", "/data/pendamping.db"))
-VERSI_SKEMA = 4
+VERSI_SKEMA = 5   # 5 = tahap C (drop tabel Pendamping tanpa arsip); 4 = skema sebelum drop
+VERSI_SEBELUM_DROP = 4
+# Urutan DROP: anak sebelum induk (usulan/operasi/pesan/memori merujuk chat; tinjauan merujuk usulan).
+TABEL_TAHAP_C = (
+    "tinjauan_usulan", "usulan_latihan", "operasi", "pesan", "memori",
+    "persetujuan_konteks", "persetujuan", "preferensi_memori", "chat", "migrasi_pendamping",
+)
 
 _DDL = """
 CREATE TABLE IF NOT EXISTS migrasi_pendamping (
@@ -165,7 +171,10 @@ def buka(path: Path | str | None = None) -> sqlite3.Connection:
 
 
 def siapkan(path: Path | str | None = None) -> None:
-    """Buat/naikkan skema secara idempoten dalam satu transaksi."""
+    """Naikkan skema secara idempoten. Versi di bawah VERSI_SKEMA dibangun lalu di-DROP (tahap C).
+
+    Versi sama dengan VERSI_SKEMA berarti tabel sudah di-DROP: tidak ada tabel yang dibuat ulang di sini.
+    """
     tujuan = Path(path) if path is not None else BAWAAN
     tujuan.parent.mkdir(parents=True, exist_ok=True)
     with buka(tujuan) as kon:
@@ -173,18 +182,41 @@ def siapkan(path: Path | str | None = None) -> None:
         versi = kon.execute("PRAGMA user_version").fetchone()[0]
         if versi > VERSI_SKEMA:
             raise RuntimeError("skema Pendamping lebih baru dari aplikasi")
-        kon.executescript(_DDL)
-        kolom_chat = {
-            baris["name"] for baris in kon.execute("PRAGMA table_info(chat)")
-        }
-        if "context_resource_version" not in kolom_chat:
-            kon.execute(
-                "ALTER TABLE chat ADD COLUMN context_resource_version TEXT"
-            )
-        for nomor in range(1, VERSI_SKEMA + 1):
-            kon.execute(
-                "INSERT OR IGNORE INTO migrasi_pendamping(versi) VALUES (?)",
-                (nomor,),
-            )
-        kon.execute(f"PRAGMA user_version = {VERSI_SKEMA}")
+        if versi < VERSI_SKEMA:
+            _bangun_skema_sebelum_drop(kon)
+            _drop_tahap_c(kon)
     tujuan.chmod(0o600)
+
+
+def siapkan_saat_start(path: Path | str | None = None) -> None:
+    """Titik startup: tahap C hanya untuk berkas yang sudah ada. Startup tidak membuat berkas Pendamping baru."""
+    tujuan = Path(path) if path is not None else BAWAAN
+    if tujuan.exists():
+        siapkan(tujuan)
+
+
+def _bangun_skema_sebelum_drop(kon: sqlite3.Connection) -> None:
+    kon.executescript(_DDL)
+    kolom_chat = {
+        baris[1] for baris in kon.execute("PRAGMA table_info(chat)")
+    }
+    if "context_resource_version" not in kolom_chat:
+        kon.execute(
+            "ALTER TABLE chat ADD COLUMN context_resource_version TEXT"
+        )
+    for nomor in range(1, VERSI_SEBELUM_DROP + 1):
+        kon.execute(
+            "INSERT OR IGNORE INTO migrasi_pendamping(versi) VALUES (?)",
+            (nomor,),
+        )
+    kon.execute(f"PRAGMA user_version = {VERSI_SEBELUM_DROP}")
+    kon.commit()
+
+
+def _drop_tahap_c(kon: sqlite3.Connection) -> None:
+    """DROP seluruh tabel Pendamping dan menaikkan user_version dalam satu transaksi. Tanpa arsip (keputusan Pemilik)."""
+    kon.execute("BEGIN IMMEDIATE")
+    for tabel in TABEL_TAHAP_C:
+        kon.execute(f"DROP TABLE IF EXISTS {tabel}")
+    kon.execute(f"PRAGMA user_version = {VERSI_SKEMA}")
+    kon.execute("COMMIT")
