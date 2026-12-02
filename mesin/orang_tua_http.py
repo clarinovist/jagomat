@@ -257,10 +257,11 @@ def _catatan_anak(ctx: _Konteks):
 
 
 def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool) -> str:
-    """Kartu Persiapan lomba untuk akun murid. Jalur tautan (`baca_saja`) tidak memanggilnya: membaca Lomba menutup sesi yang habis (tulis)."""
+    """Kartu Persiapan lomba dan bagian Hasil lomba untuk akun murid. Jalur tautan (`baca_saja`) tidak memanggilnya:
+    membaca Lomba menutup sesi yang habis (tulis), dan hasil resmi belum diuji untuk jalur tanpa login."""
     if baca_saja:
         return ""
-    return kartu_lomba.kartu(kon, ctx.siswa_id, kartu_lomba.waktu_kini())
+    return kartu_lomba.kartu(kon, ctx.siswa_id, kartu_lomba.waktu_kini()) + kartu_lomba.kartu_hasil(kon, ctx.siswa_id)
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:

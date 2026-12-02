@@ -31,6 +31,7 @@ import guru_murid_baca
 import guru_lomba_tugas as tugas
 import jadwal_store as js
 import kelas_dasar
+import lomba_hasil_resmi as hasil_resmi
 import orang_tua_kartu_lomba as kartu
 import pesanan_alur
 
@@ -52,6 +53,7 @@ class AnakLomba(AnakKandidat):
     sesi_minggu_ini: int
     target_minggu_ini: Optional[int]     # None bila target harian anak 0
     belum_latihan: bool
+    hasil: Optional[hasil_resmi.HasilResmi] = None   # hasil resmi event ini; None bila belum dicatat
 
 
 @dataclass(frozen=True)
@@ -174,14 +176,15 @@ def _nama(kon, ids: Sequence[int]) -> Dict[int, str]:
     return {int(b["id"]): b["nama"] for b in baris}
 
 
-def _anak_ditugaskan(kon, siswa_id: int, nama: str, kelas: Optional[int], epoch: int) -> AnakLomba:
+def _anak_ditugaskan(kon, siswa_id: int, nama: str, kelas: Optional[int], epoch: int,
+                     hasil: Optional[hasil_resmi.HasilResmi] = None) -> AnakLomba:
     sesi = contest_anak.sesi_sah(kon, siswa_id, epoch)
     paket = contest_anak.paket_untuk_anak(kon, siswa_id)
     return AnakLomba(
         siswa_id=siswa_id, nama=nama, kelas=kelas,
         sesi_minggu_ini=kartu.sesi_sah_minggu_ini(sesi, epoch),
         target_minggu_ini=None if paket is None else kartu.target_minggu_ini(paket.target_harian, epoch),
-        belum_latihan=belum_latihan(sesi, epoch))
+        belum_latihan=belum_latihan(sesi, epoch), hasil=hasil)
 
 
 def _jumlah_target(anak: Sequence[AnakLomba]) -> Optional[int]:
@@ -198,10 +201,11 @@ def muat_halaman(kon, principal, epoch: int, baku: str) -> Optional[HalamanLomba
     ids = anak_guru(kon, principal, baku)
     nama, kelas = _nama(kon, ids), kelas_anak(kon, ids)
     rentang = rentang_kelas(kon, event_id)
+    hasil = hasil_resmi.untuk_event(kon, event_id)
     ditugaskan, kandidat = [], []
     for sid in ids:
         if ditugaskan_aktif(kon, sid) is not None:
-            ditugaskan.append(_anak_ditugaskan(kon, sid, nama.get(sid, ""), kelas.get(sid), epoch))
+            ditugaskan.append(_anak_ditugaskan(kon, sid, nama.get(sid, ""), kelas.get(sid), epoch, hasil.get(sid)))
         else:
             kandidat.append(AnakKandidat(sid, nama.get(sid, ""), kelas.get(sid)))
     if not ditugaskan:

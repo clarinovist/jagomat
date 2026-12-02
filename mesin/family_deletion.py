@@ -237,10 +237,10 @@ def _hapus_kontak(kon, target_id: str) -> None:
 
 
 def _hapus_lomba(kon, siswa_ids) -> None:
-    """Hapus seluruh data Latihan Lomba anak-anak target (sesi, soal beku, jawaban, penugasan).
+    """Hapus seluruh data Latihan Lomba anak-anak target (sesi, soal beku, jawaban, penugasan, hasil resmi).
 
     Siswa hanya dianonimkan (barisnya tidak dihapus), jadi cascade FK tidak berlaku; anak anonim
-    tidak boleh menyisakan jawaban, nilainya, atau penugasan Mode Lomba. Dihapus eksplisit dari anak ke
+    tidak boleh menyisakan jawaban, nilainya, penugasan Mode Lomba, atau hasil resmi. Dihapus eksplisit dari anak ke
     induk; basis lama tanpa tabel lomba dilewati per tabel. Anak keluarga lain tidak disentuh.
     """
     if not siswa_ids:
@@ -253,6 +253,8 @@ def _hapus_lomba(kon, siswa_ids) -> None:
         kon.execute("DELETE FROM lomba_sesi WHERE siswa_id IN (%s)" % q, siswa_ids)
     if _tabel(kon, "lomba_penugasan"):
         kon.execute("DELETE FROM lomba_penugasan WHERE siswa_id IN (%s)" % q, siswa_ids)
+    if _tabel(kon, "lomba_hasil_resmi"):
+        kon.execute("DELETE FROM lomba_hasil_resmi WHERE siswa_id IN (%s)" % q, siswa_ids)
 
 
 def _hapus_harian(kon, siswa_ids) -> None:

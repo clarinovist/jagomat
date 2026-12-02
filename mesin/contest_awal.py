@@ -4,16 +4,18 @@ Dua tombol mulai: "Latihan" / "10 soal · 15 menit" dan "Simulasi Lomba" / "35 s
 yang sudah ditimpa durasi Guru untuk anak itu (`contest_anak.paket_untuk_anak`). Riwayat diberi label mode.
 
 Murni render dari `contest_anak.RingkasAnak` (tanpa DB, tanpa kunci jawaban). Tanpa skrip: sisa waktu sesi
-berjalan hanya angka statis dari server.
+berjalan hanya angka statis dari server. Hasil resmi (7f) dikirim pemanggil sebagai daftar; bagian itu hanya
+menampilkan nama pendek event dan hasil, tanpa catatan Guru.
 """
 from __future__ import annotations
 
 import html
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Sequence
 
 import contest_event as CE
 import contest_komponen as KP
 import contest_paket as PK
+import lomba_hasil_resmi as hasil_resmi
 import contest_pages as P
 from contest_format import label_tanggal_relatif
 from contest_style import GAYA_AWAL
@@ -103,7 +105,18 @@ def _tanggal_lomba(paket) -> str:
     return f'<p class="catatan-kecil">{html.escape(teks)}</p>' if teks else ""
 
 
-def halaman_awal(ringkas: "RingkasAnak") -> bytes:
+def _hasil_resmi(hasil: Sequence[hasil_resmi.HasilResmi]) -> str:
+    """Hasil resmi anak ini, mis. "Grand Final Corexis · Perak"; kosong bila belum ada. Tanpa catatan Guru."""
+    if not hasil:
+        return ""
+    butir = "".join(
+        f'<li><span>{html.escape(h.nama_pendek)} · {html.escape(hasil_resmi.LABEL_HASIL.get(h.hasil, ""))}</span>'
+        '</li>' for h in hasil)
+    return (f'<section class="kartu hasil-resmi" aria-labelledby="judul-hasil-resmi"><h2 id="judul-hasil-resmi">'
+            f'Hasil resmi</h2><ul>{butir}</ul></section>')
+
+
+def halaman_awal(ringkas: "RingkasAnak", hasil: Sequence[hasil_resmi.HasilResmi] = ()) -> bytes:
     """Penjelasan singkat + Mulai, atau Lanjutkan (ke soal kosong pertama) bila ada sesi berjalan."""
     paket = ringkas.paket
     isi = f"""{KP.bilah_beranda()}
@@ -113,5 +126,5 @@ def halaman_awal(ringkas: "RingkasAnak") -> bytes:
 <p class="catatan-kecil">{CATATAN_WAKTU}</p>
 {_tanggal_lomba(paket)}
 {_aksi(ringkas)}
-</section>{_kartu_kemajuan(ringkas)}{_nilai_terbaik(ringkas)}{_latihan_terakhir(ringkas)}</main>"""
+</section>{_kartu_kemajuan(ringkas)}{_nilai_terbaik(ringkas)}{_latihan_terakhir(ringkas)}{_hasil_resmi(hasil)}</main>"""
     return P.dokumen("Latihan Lomba", isi, gaya_tambahan=GAYA_AWAL)

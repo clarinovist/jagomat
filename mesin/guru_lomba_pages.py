@@ -1,7 +1,9 @@
-"""Halaman Lomba Panel Guru v2 (7d): kepala event, ringkasan lintas anak, daftar anak, dan Tugaskan banyak anak.
+"""Halaman Lomba Panel Guru v2 (7d, 7f): kepala event, ringkasan lintas anak, daftar anak, Tugaskan banyak anak,
+dan Catat hasil resmi per anak yang sudah ditugaskan.
 
-Dibangun dari komponen `guru_v2_shell`. Yang dimuat hanya nama anak, kelas, dan hitungan latihan; kunci, jawaban benar,
-dan pembahasan tidak pernah ikut. Semua teks dari DB di-escape. Pesan dari kueri hanya lewat daftar putih.
+Dibangun dari komponen `guru_v2_shell`. Yang dimuat hanya nama anak, kelas, hitungan latihan, dan hasil resmi;
+kunci, jawaban benar, dan pembahasan tidak pernah ikut. Semua teks dari DB di-escape. Pesan dari kueri hanya lewat
+daftar putih.
 """
 from __future__ import annotations
 
@@ -13,15 +15,18 @@ import contest_guru_pages as H
 import guru_lomba_baca as baca
 import guru_v2_shell as S
 import learning_profile
+import lomba_hasil_resmi as hasil_resmi
 import orang_tua_kartu_lomba as kartu
 
 P = S.P
 RUTE = "/guru/lomba"
 RUTE_TUGASKAN = "/guru/lomba/tugaskan"
+RUTE_HASIL = "/guru/lomba/hasil"
 JUDUL = "Lomba"
-PESAN_HASIL: Dict[str, str] = {"ditugaskan": "Anak sudah ditugaskan ke Lomba."}
+PESAN_HASIL: Dict[str, str] = {"ditugaskan": "Anak sudah ditugaskan ke Lomba.", "dicatat": "Hasil lomba sudah dicatat."}
 PESAN_GALAT: Dict[str, str] = {"pilih": "Pilih minimal satu anak untuk ditugaskan."}
 TEKS_KOSONG = "Tidak ada anak lain yang bisa ditugaskan."
+TEKS_HASIL = "Catat hasil setelah lomba. Hanya anak yang sudah ditugaskan ke Lomba ini."
 
 
 def _e(nilai) -> str:
@@ -95,9 +100,46 @@ def _tugaskan(data: baca.HalamanLomba, token: str) -> str:
     return S.kartu('<h2>Tugaskan</h2><p class="%ssub">%s</p>%s' % (P, _e(peserta), isi))
 
 
-def halaman(data: baca.HalamanLomba, *, token: str, menu: list, nama_guru: str, wa: str = "",
+def _opsi_hasil(terpilih: str) -> str:
+    kosong = '<option value=""%s>Pilih hasil</option>' % ("" if terpilih else " selected")
+    return kosong + "".join(
+        '<option value="%s"%s>%s</option>' % (_e(kode), " selected" if kode == terpilih else "", _e(label))
+        for kode, label in hasil_resmi.LABEL_HASIL.items())
+
+
+def _chip_hasil(anak: baca.AnakLomba) -> str:
+    if anak.hasil is None:
+        return S.chip("Belum dicatat", "netral")
+    return S.chip(hasil_resmi.LABEL_HASIL.get(anak.hasil.hasil, ""), "hijau")
+
+
+def _baris_hasil(anak: baca.AnakLomba, token_hasil: str) -> str:
+    """Satu form per anak: Hasil (pilihan) dan Catatan opsional; PRG ke halaman yang sama."""
+    sekarang = anak.hasil
+    catatan = (sekarang.catatan or "") if sekarang else ""
+    terpilih = sekarang.hasil if sekarang else ""
+    return ('<li class="%sbaris"><form method="post" action="%s"><input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="siswa" value="%d"><strong>%s</strong> %s '
+            '<select name="hasil" required>%s</select> '
+            '<input type="text" name="catatan" maxlength="%d" value="%s" placeholder="Catatan (opsional)">'
+            '<button class="%st %st-teal" type="submit">Simpan</button></form></li>'
+            % (P, RUTE_HASIL, _e(token_hasil), int(anak.siswa_id), _e(anak.nama), _chip_hasil(anak),
+               _opsi_hasil(terpilih), hasil_resmi.MAKS_CATATAN, _e(catatan), P, P))
+
+
+def _hasil(data: baca.HalamanLomba, token_hasil: str) -> str:
+    baris = "".join(_baris_hasil(a, token_hasil) for a in data.ditugaskan)
+    return S.kartu('<h2>Hasil resmi</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul>'
+                   % (P, _e(TEKS_HASIL), P, baris))
+
+
+def halaman(data: baca.HalamanLomba, *, token: str, token_hasil: str, menu: list, nama_guru: str, wa: str = "",
             hasil: str = "", galat: str = "") -> bytes:
-    """Halaman Lomba lengkap dalam bingkai v2; `hasil`/`galat` hanya dipakai bila ada di daftar putih."""
+    """Halaman Lomba lengkap dalam bingkai v2; `hasil`/`galat` hanya dipakai bila ada di daftar putih.
+
+    Token Tugaskan dan token Catat hasil terpisah (domain berbeda); bagian Hasil diletakkan SETELAH Tugaskan supaya
+    token pertama di halaman tetap token Tugaskan.
+    """
     isi = (_banner(hasil, galat) + _kepala(data) + _ringkasan(data) + _daftar(data)
-           + _tugaskan(data, token))
+           + _tugaskan(data, token) + _hasil(data, token_hasil))
     return S.halaman(RUTE, menu, isi, judul=JUDUL, nama=nama_guru, wa=wa)

@@ -11,12 +11,18 @@ menghasilkan "" (fail-closed); hanya jenis galatnya yang dicatat.
 
 Catatan baca-saja: data Lomba tidak ditulis, tetapi `contest_anak.muat_ringkas` menutup sesi berjalan yang batas
 waktunya sudah lewat (satu UPDATE). Kartu ini karena itu hanya dipanggil dari halaman orang tua yang sudah masuk.
+
+Bagian "Hasil lomba" (7f, `kartu_hasil`) adalah bagian terpisah: memuat hasil resmi yang dicatat Guru (nama event
+lengkap, tanggal, hasil, catatan Guru). Gerbangnya hanya sakelar `OSN_LOMBA` dan keberadaan baris, tidak
+penugasan atau status event, supaya hasil tetap terlihat setelah event diarsip. Hanya dipanggil dari halaman
+orang tua yang sudah masuk; jalur tautan tidak memanggilnya.
 """
 from __future__ import annotations
 
 import datetime
 import html
 import logging
+import sqlite3
 import time
 from dataclasses import dataclass
 from typing import Optional, Sequence
@@ -29,7 +35,8 @@ import contest_event as CE
 import contest_gate
 import contest_paket as PK
 import contest_results as R
-from contest_format import OFFSET_WIB_DETIK
+import lomba_hasil_resmi as hasil_resmi
+from contest_format import OFFSET_WIB_DETIK, tanggal_panjang
 from les_anak_teks import sapaan_guru
 
 _log = logging.getLogger(__name__)
@@ -204,3 +211,39 @@ def kartu(kon, siswa_id: int, kini: int) -> str:
         _log.warning("kartu persiapan lomba dilewati: %s", type(galat).__name__)
         return ""
     return "" if data is None else blok(data)
+
+
+# --- Hasil lomba (7f) ---------------------------------------------------------------------------
+
+ID_HASIL = "ortu-hasil-lomba"
+JUDUL_HASIL = "Hasil lomba"
+
+
+def _baris_hasil(hasil: hasil_resmi.HasilResmi) -> str:
+    """Nama event, tanggal dan hasil, lalu catatan Guru bila ada; semua teks di-escape."""
+    tanggal = tanggal_panjang(hasil.tanggal) if hasil.tanggal else ""
+    info = " · ".join(x for x in (hasil_resmi.LABEL_HASIL.get(hasil.hasil, ""), tanggal) if x)
+    catatan = f'<p class="ortu-kecil-st">{html.escape(hasil.catatan)}</p>' if hasil.catatan else ""
+    return (f'<p class="ortu-kecil-st"><strong>{html.escape(hasil.nama)}</strong></p>'
+            f'<p class="ortu-kecil-st">{html.escape(info)}</p>{catatan}')
+
+
+def blok_hasil(hasil: Sequence[hasil_resmi.HasilResmi]) -> str:
+    """HTML bagian "Hasil lomba"; "" bila belum ada hasil resmi untuk anak ini."""
+    if not hasil:
+        return ""
+    isi = "".join(_baris_hasil(h) for h in hasil)
+    return (f'<section class="ortu-kartu-st" id="{ID_HASIL}"><div class="ortu-kepala-k-st">'
+            f'<h2>{html.escape(JUDUL_HASIL)}</h2></div>{isi}</section>')
+
+
+def kartu_hasil(kon, siswa_id: int) -> str:
+    """HTML bagian Hasil lomba anak ini; "" bila sakelar `OSN_LOMBA` mati, belum ada hasil, atau galat baca."""
+    if not contest_gate.aktif():
+        return ""
+    try:
+        hasil = hasil_resmi.untuk_siswa(kon, siswa_id)
+    except sqlite3.Error as galat:
+        _log.warning("bagian hasil lomba dilewati: %s", type(galat).__name__)
+        return ""
+    return blok_hasil(hasil)

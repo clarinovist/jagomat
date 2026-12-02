@@ -33,6 +33,7 @@ import contest_paket as PK
 import contest_session
 import contest_store as K
 import database
+import lomba_hasil_resmi
 from support_pages import halaman_pesan_murid as _halaman
 
 BATAS_TUBUH = 2048
@@ -193,7 +194,8 @@ def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     nama, id_mentah = rute
     sekarang = _sekarang()
     if nama == _GET_AWAL:
-        return _halaman_tautan(contest_awal.halaman_awal(contest_anak.muat_ringkas(kon, siswa_id, sekarang)))
+        ringkas = contest_anak.muat_ringkas(kon, siswa_id, sekarang)
+        return _halaman_tautan(contest_awal.halaman_awal(ringkas, lomba_hasil_resmi.untuk_siswa(kon, siswa_id)))
     pasangan = _query(jalur_penuh)
     nomor = K.NOMOR_PERTAMA
     if nama == _GET_SESI and "no" in pasangan:

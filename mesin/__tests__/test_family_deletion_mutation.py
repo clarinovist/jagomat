@@ -30,7 +30,9 @@ TEST = AKAR / "mesin" / "__tests__" / "test_family_deletion.py"
      "test_bundle_hasil_menghapus_data_latihan_lomba_anak_target_dan_tidak_menyentuh_lain"),
     ("penugasan_lomba", '        kon.execute("DELETE FROM lomba_penugasan WHERE siswa_id IN (%s)" % q, siswa_ids)', '        pass',
      "test_bundle_hasil_menghapus_data_latihan_lomba_anak_target_dan_tidak_menyentuh_lain"),
-), ids=("verifikasi", "snapshot", "arsip", "kontak", "cek", "lomba", "penugasan_lomba"))
+    ("hasil_resmi_lomba", '        kon.execute("DELETE FROM lomba_hasil_resmi WHERE siswa_id IN (%s)" % q, siswa_ids)', '        pass',
+     "test_bundle_hasil_menghapus_hasil_resmi_lomba_anak_target_dan_tidak_menyentuh_lain"),
+), ids=("verifikasi", "snapshot", "arsip", "kontak", "cek", "lomba", "penugasan_lomba", "hasil_resmi_lomba"))
 def test_guard_penghapusan_menangkap_mutasi(tmp_path, nama, lama, baru, test):
     del nama
     salinan = tmp_path / "repo"

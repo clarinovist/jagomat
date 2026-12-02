@@ -240,6 +240,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/guru/tugas-penilaian/buat", "guru"),  # Panel Guru v2: buat tugas minimal K1; sakelar v2 mati / selain guru = 404 identik  # POST tinjauan tugas: guard asal + token per tugas; gerbang mati / bukan pemilik = 404 identik
     ("/guru/jadwal-tetap", "guru"),  # POST usulan jadwal tetap: guard asal + token; gerbang mati / selain guru = 404 identik
     ("/guru/lomba/tugaskan", "guru"),  # POST Tugaskan Lomba: guard asal + token; anak bukan milik guru = 404 identik tanpa tulis
+    ("/guru/lomba/hasil", "guru"),  # POST Catat hasil resmi Lomba (7f): guard asal + token; anak bukan milik guru = 404 identik tanpa tulis
     ("/guru/izin", "guru"),  # POST ajukan izin guru (exact): guard asal + token; sakelar izin mati / selain guru = 404 identik
     ("/guru/izin/batal", "guru"),  # POST batal izin milik sendiri (exact): token per izin; milik lain = 404 identik
     ("/guru/pengganti/terima", "guru"),  # Panel Guru v2 Fase 5: guru terima tawaran pengganti

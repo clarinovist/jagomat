@@ -21,6 +21,9 @@ dan `nama_lomba` (<= 60 karakter, hanya tampil ke Guru). Di DDL migrasi (`schema
 Event (7a-i, 2 Des 2026): tabel aditif `lomba_event` (id = `paket_id`, status draf/aktif/arsip) dengan seed
 `corexis_l1_matematika`. Seed `INSERT OR IGNORE` ikut SKEMA_LOMBA sehingga berjalan di DB baru dan DB lama lewat
 `database.siapkan`, tanpa mengubah `lomba_penugasan` (PK tetap `siswa_id`). PK komposit dan FK event menyusul 7a-ii.
+
+Hasil resmi (7f, 2 Des 2026): tabel aditif `lomba_hasil_resmi`, satu baris per (event, anak), dicatat Guru. Tidak
+menyentuh tabel lain. Anak dihapus lewat `family_deletion` (siswa hanya dianonimkan, jadi FK cascade tidak berlaku).
 """
 import sqlite3
 
@@ -123,6 +126,18 @@ CREATE TABLE IF NOT EXISTS lomba_penugasan (
     tanggal_lomba         TEXT    CHECK (tanggal_lomba IS NULL OR (length(tanggal_lomba) = 10 AND tanggal_lomba GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(tanggal_lomba) IS tanggal_lomba)),
     nama_lomba            TEXT    CHECK (nama_lomba IS NULL OR length(nama_lomba) BETWEEN 1 AND 60)
 );
+
+CREATE TABLE IF NOT EXISTS lomba_hasil_resmi (
+    id            INTEGER PRIMARY KEY,
+    event_id      TEXT    NOT NULL REFERENCES lomba_event(id),
+    siswa_id      INTEGER NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+    hasil         TEXT    NOT NULL CHECK (hasil IN ('emas', 'perak', 'perunggu', 'peserta')),
+    catatan       TEXT    CHECK (catatan IS NULL OR length(catatan) <= 200),
+    dicatat_oleh  TEXT    NOT NULL DEFAULT '' CHECK (length(dicatat_oleh) <= 64),
+    dicatat_epoch INTEGER NOT NULL,
+    UNIQUE (event_id, siswa_id)
+);
+CREATE INDEX IF NOT EXISTS idx_lomba_hasil_resmi_siswa ON lomba_hasil_resmi(siswa_id);
 """ + SEED_EVENT_COREXIS
 
 

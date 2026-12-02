@@ -317,6 +317,32 @@ def test_bundle_hasil_menghapus_data_latihan_lomba_anak_target_dan_tidak_menyent
         assert _hitung_lomba(kon, [target_sid]) == (1, 10, 1, 1)
 
 
+def _hitung_hasil_resmi(kon, siswa_ids):
+    penampung = ",".join("?" * len(siswa_ids))
+    return kon.execute("SELECT COUNT(*) FROM lomba_hasil_resmi WHERE siswa_id IN (%s)" % penampung,
+                       tuple(siswa_ids)).fetchone()[0]
+
+
+def test_bundle_hasil_menghapus_hasil_resmi_lomba_anak_target_dan_tidak_menyentuh_lain(penyimpanan):
+    import lomba_hasil_resmi
+
+    paths, _bundle, hasil, target_sid, lain_sid, *_ = penyimpanan
+    with database.buka(paths["belajar"]) as kon:
+        lomba_hasil_resmi.catat(kon, "corexis_l1_matematika", target_sid, "emas", "Sintetis", "guru-sintetis", 1_800_000_000)
+        lomba_hasil_resmi.catat(kon, "corexis_l1_matematika", lain_sid, "perak", None, "guru-sintetis", 1_800_000_000)
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+
+    _jalankan(penyimpanan, _perintah(inv))
+
+    with database.buka(hasil / "bundle" / "latihan.db") as kon:
+        assert _hitung_hasil_resmi(kon, [target_sid]) == 0
+        assert _hitung_hasil_resmi(kon, [lain_sid]) == 1
+    # Live tidak tersentuh: bundle hasil hanya kandidat cutover.
+    with database.buka(paths["belajar"]) as kon:
+        assert _hitung_hasil_resmi(kon, [target_sid]) == 1
+
+
 def _hitung_ragu_lomba(kon, siswa_id):
     import contest_ragu
 
