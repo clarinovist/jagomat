@@ -219,7 +219,7 @@ def _sapu_contoh_lomba(kini: str) -> int:
     pesan = contoh.peringatan(hasil)
     if pesan:
         print(pesan, file=sys.stderr)
-    if hasil.gagal and not hasil.melebihi_ambang:
+    if hasil.gagal and not (hasil.melebihi_ambang or hasil.folder_mencurigakan):
         print(PESAN_CONTOH_PERIKSA, file=sys.stderr)
     return hasil.gagal
 

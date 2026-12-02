@@ -253,6 +253,33 @@ def test_berkas_sudah_hilang_di_cakram_tetap_ditandai_dan_dihitung_sudah_hilang(
     assert _hapus_tercatat(contoh, berkas_id) == [("retensi", "retensi")]
 
 
+def test_semua_jatuh_tempo_hilang_di_folder_dianggap_folder_salah_tanpa_tanda(contoh):
+    # Arrange: dua berkas tercatat tapi folder (env salah) tidak memuat satu pun
+    pertama, kedua = _siapkan(contoh, 1, tulis=False), _siapkan(contoh, 2, tulis=False)
+
+    # Act
+    hasil = retensi.sapu(_hari(180))
+
+    # Assert
+    assert (hasil.ditandai, hasil.berkas_sudah_hilang, hasil.gagal) == (0, 0, 2)
+    assert hasil.folder_mencurigakan
+    assert _hapus_tercatat(contoh, pertama) == [] and _hapus_tercatat(contoh, kedua) == []
+    assert "OSN_DIREKTORI_CONTOH_LOMBA" in retensi.peringatan(hasil)
+
+
+def test_sebagian_hilang_tetap_disapu_normal(contoh):
+    # Arrange
+    ada, hilang = _siapkan(contoh, 1), _siapkan(contoh, 2, tulis=False)
+
+    # Act
+    hasil = retensi.sapu(_hari(180))
+
+    # Assert
+    assert (hasil.ditandai, hasil.berkas_dihapus, hasil.berkas_sudah_hilang, hasil.gagal) == (2, 1, 1, 0)
+    assert not (contoh.folder / ada).exists()
+    assert _hapus_tercatat(contoh, hilang) == [("retensi", "retensi")]
+
+
 def test_galat_hapus_satu_berkas_tidak_menandainya_dan_tidak_menghentikan_yang_lain(contoh, monkeypatch):
     # Arrange
     rusak, sehat = _siapkan(contoh, 1), _siapkan(contoh, 2)

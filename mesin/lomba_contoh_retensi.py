@@ -27,6 +27,7 @@ import lomba_contoh_status as status
 
 HARI_RETENSI = 180
 MAKS_HAPUS_PER_SAPU = 25
+MIN_HILANG_SEMUA = 2  # >= ini jatuh tempo dan TIDAK SATU PUN ada di folder = folder salah; tidak menandai apa pun
 OLEH_RETENSI = "retensi"
 ALASAN_RETENSI = "retensi"
 PESAN_DILEWATI = "Sapu retensi contoh Lomba dilewati: DB contoh belum ada atau versinya belum didukung."
@@ -42,6 +43,7 @@ class HasilSapuContoh:
     gagal: int = 0
     menunggu: int = 0
     melebihi_ambang: bool = False
+    folder_mencurigakan: bool = False
 
 
 def _utc(teks: str) -> datetime:
@@ -100,6 +102,13 @@ def _folder_sah(lokasi: Path) -> bool:
     return os.access(lokasi, os.R_OK | os.X_OK)
 
 
+def _semua_hilang(jatuh: List[dict], lokasi: Path) -> bool:
+    """True bila cukup banyak berkas jatuh tempo dan tak satu pun ada di folder (folder/env salah, bukan berkas hilang biasa)."""
+    if len(jatuh) < MIN_HILANG_SEMUA:
+        return False
+    return not any(os.path.lexists(berkas.jalur(baris["id"], lokasi)) for baris in jatuh)
+
+
 def _hapus_lalu_tandai(berkas_id: str, lokasi: Path, kini: int) -> dict:
     """Hapus berkas di folder dulu, baru tandai di DB contoh. Galat dihitung gagal dan dicoba lagi pada sapu berikutnya."""
     try:
@@ -133,6 +142,8 @@ def sapu(sekarang: str) -> HasilSapuContoh:
     lokasi = berkas.folder()
     if not _folder_sah(lokasi):
         return replace(awal, gagal=len(jatuh))
+    if _semua_hilang(jatuh, lokasi):
+        return replace(awal, gagal=len(jatuh), folder_mencurigakan=True)
     kini = int(waktu_kini.timestamp())
     hasil = awal
     for baris in jatuh:
@@ -148,6 +159,9 @@ def ringkasan(hasil: HasilSapuContoh) -> str:
 
 
 def peringatan(hasil: HasilSapuContoh) -> Optional[str]:
+    if hasil.folder_mencurigakan:
+        return ("%d berkas jatuh tempo dan tidak satu pun ada di folder contoh; tidak ada yang ditandai, periksa "
+                "OSN_DIREKTORI_CONTOH_LOMBA." % hasil.jatuh_tempo)
     if not hasil.melebihi_ambang:
         return None
     return ("%d berkas jatuh tempo melebihi ambang %d; tidak ada yang dihapus, periksa jam/DB."
