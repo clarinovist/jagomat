@@ -50,6 +50,12 @@ def _mulai_ulangi(uji, pengguna=MURID_SATU):
     return int(cocok.group(1))
 
 
+def _kunci_u(uji, sesi_u, nomor):
+    """Huruf kunci soal yang BENAR-BENAR tampil di sesi ulangi (angka baru bila ada, selain itu snapshot lama)."""
+    baru = _db(uji, "SELECT kunci_indeks FROM harian_ulangi_baru WHERE sesi_id=? AND nomor=?", (sesi_u, nomor))
+    return "ABCD"[baru[0][0]] if baru else _kunci_huruf(uji, *_sumber(uji, sesi_u, nomor))
+
+
 def _sumber(uji, sesi_u, nomor):
     return _db(uji, "SELECT sumber_sesi, sumber_nomor FROM harian_ulangi_soal WHERE sesi_id=? AND nomor=?",
                (sesi_u, nomor))[0]
@@ -96,10 +102,10 @@ def test_kunci_tidak_terbaca_sebelum_dijawab_dan_benar_mengurangi_antrean(plus):
     assert _pembahasan(plus, asal, nomor_asal)[:30] not in belum and "Cara mengerjakannya" not in belum
     assert "Jawaban benar" not in belum and "Periksa jawabanku" in belum
     assert _get(plus, "%s/sesi/%d?no=2" % (U, sesi_u)).kode == 404             # belum gilirannya
-    assert _jawab_u(plus, sesi_u, 1, _kunci_huruf(plus, asal, nomor_asal)).kode == 303
+    assert _jawab_u(plus, sesi_u, 1, _kunci_u(plus, sesi_u, 1)).kode == 303
     sesudah = _get(plus, "%s/sesi/%d?no=1" % (U, sesi_u)).isi
     assert "Cara mengerjakannya" in sesudah and "Benar!" in sesudah
-    salah = next(h for h in "ABCD" if h != _kunci_huruf(plus, *_sumber(plus, sesi_u, 2)))
+    salah = next(h for h in "ABCD" if h != _kunci_u(plus, sesi_u, 2))
     _jawab_u(plus, sesi_u, 2, salah)
     assert "9 soal menunggu" in _hapus_html(_get(plus, DASAR).isi)           # yang salah lagi tetap menunggu
     jawab_kedua = _jawab_u(plus, sesi_u, 1, salah)
@@ -128,7 +134,7 @@ def test_putaran_selesai_ringkasan_dan_sisa(plus):
     _salah_semua(plus)
     sesi_u = _mulai_ulangi(plus)
     for n in range(1, 11):
-        _jawab_u(plus, sesi_u, n, _kunci_huruf(plus, *_sumber(plus, sesi_u, n)))
+        _jawab_u(plus, sesi_u, n, _kunci_u(plus, sesi_u, n))
     teks = _hapus_html(_get(plus, "%s/sesi/%d/ringkasan" % (U, sesi_u)).isi)
     assert "Semua soal salah sudah kamu taklukkan" in teks
     assert "Ulangi soal salah" not in _hapus_html(_get(plus, DASAR).isi)      # antrean kosong = tanpa kartu

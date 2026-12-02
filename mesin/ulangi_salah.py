@@ -5,8 +5,13 @@ Tabel aditif di latihan.db, dipasang lazily di transaksi tulis (pola `lencana_an
 
 - Antrean "menunggu" = jawaban SALAH Latihan Harian anak itu sendiri (`harian_jawaban.benar=0` pada `harian_sesi`
   miliknya) yang belum pernah dijawab BENAR di sesi ulangi. Tidak mengambil soal cek kemampuan atau tugas guru.
-- Sesi ulangi = maks `MAKS_SOAL` soal dari salah terbaru. Soal TIDAK dirakit ulang: tiap nomor merujuk snapshot
-  `harian_soal` lama (penyajian, opsi, kunci, pembahasan beku), jadi isinya sama persis.
+- Sesi ulangi = maks `MAKS_SOAL` soal dari salah terbaru. Isinya ANGKA BARU (keputusan Pemilik 2 Des 2026, KP-1; P5 5e):
+  tiap butir antrean dirakit ulang dari templat/topik/level yang sama dengan seed baru yang deterministik (RNG berbasis
+  string, bukan `hash()`; seed bergantung pada anak, butir sumber, dan id sesi ulangi) lewat `harian_pg.buat_soal_pg`,
+  dan disimpan beku di `harian_ulangi_baru` (penyajian, opsi, kunci, pembahasan). Soal baru wajib bertanda tangan
+  berbeda dari soal asal. Bila tak ada seed yang menghasilkan PG sah dalam `MAKS_COBA_SEED` percobaan, butir itu
+  FALLBACK ke snapshot `harian_soal` lama (tanpa baris di `harian_ulangi_baru`; `angka_baru()` = False). Tiap nomor
+  tetap merujuk butir sumber (`harian_ulangi_soal`) sehingga jawaban benar pada soal baru mengeluarkan butir asal dari antrean.
 - Aturan sama dengan Latihan Harian: satu sesi ulangi berjalan per anak, soal terbuka berurutan, jawab sekali
   (PRIMARY KEY), kunci/pembahasan dibaca HANYA setelah soal terjawab.
 - Kepemilikan: semua bacaan memakai `siswa_id` dari sesi server; sesi anak lain = `HarianTidakDitemukan` (404 identik).
@@ -15,17 +20,21 @@ Penghapusan akun: `family_deletion` memanggil `hapus_siswa`. Wajib di dalam tran
 from __future__ import annotations
 
 import json
+import random
 import sqlite3
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
 import harian_latihan_store as hs
+import harian_pg
+import harian_rakit
 import visual_contract
 
 MAKS_SOAL = 10
+MAKS_COBA_SEED = 40  # percobaan seed per butir sebelum fallback ke snapshot
 JENDELA_HARI = 30  # KP-8: antrean hanya soal salah 30 hari terakhir (mockup 2 Des tidak mengatur; rekomendasi audit)
 DETIK_PER_HARI = 86400
-TABEL = ("harian_ulangi_sesi", "harian_ulangi_soal", "harian_ulangi_jawaban")
+TABEL = ("harian_ulangi_sesi", "harian_ulangi_soal", "harian_ulangi_jawaban", "harian_ulangi_baru")
 DDL = (
     "CREATE TABLE IF NOT EXISTS harian_ulangi_sesi (\n"
     "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
@@ -50,6 +59,20 @@ DDL = (
     "    pilihan INTEGER NOT NULL CHECK(pilihan BETWEEN 0 AND 3),\n"
     "    benar INTEGER NOT NULL CHECK(benar IN (0,1)),\n"
     "    dijawab_epoch INTEGER NOT NULL,\n"
+    "    PRIMARY KEY (sesi_id, nomor)\n"
+    ")",
+    "CREATE TABLE IF NOT EXISTS harian_ulangi_baru (\n"
+    "    sesi_id INTEGER NOT NULL REFERENCES harian_ulangi_sesi(id) ON DELETE CASCADE,\n"
+    "    nomor INTEGER NOT NULL CHECK(nomor BETWEEN 1 AND 10),\n"
+    "    template_id TEXT NOT NULL,\n"
+    "    topik_id TEXT NOT NULL,\n"
+    "    level TEXT NOT NULL,\n"
+    "    seed INTEGER NOT NULL,\n"
+    "    tanda_tangan TEXT NOT NULL,\n"
+    "    penyajian_json TEXT NOT NULL,\n"
+    "    opsi_json TEXT NOT NULL,\n"
+    "    kunci_indeks INTEGER NOT NULL CHECK(kunci_indeks BETWEEN 0 AND 3),\n"
+    "    pembahasan TEXT NOT NULL,\n"
     "    PRIMARY KEY (sesi_id, nomor)\n"
     ")",
 )
@@ -151,10 +174,74 @@ def mulai(kon, siswa_id: int, sekarang: int) -> Optional[Tuple[SesiUlangi, bool]
     _pasang(kon)
     sesi_id = kon.execute("INSERT INTO harian_ulangi_sesi (siswa_id, jumlah_soal, mulai_epoch, status) "
                           "VALUES (?, ?, ?, 'berjalan')", (siswa_id, len(antre), sekarang)).lastrowid
+    terpakai = set()
     for nomor, (sumber, sumber_nomor) in enumerate(antre, start=1):
         kon.execute("INSERT INTO harian_ulangi_soal (sesi_id, nomor, sumber_sesi, sumber_nomor) VALUES (?, ?, ?, ?)",
                     (sesi_id, nomor, sumber, sumber_nomor))
+        _simpan_angka_baru(kon, siswa_id, sesi_id, nomor, sumber, sumber_nomor, terpakai)
     return ambil_sesi(kon, siswa_id, sesi_id), True
+
+
+def _rakit_angka_baru(siswa_id: int, sesi_id: int, sumber: int, sumber_nomor: int, asal, terpakai) -> Optional[Tuple[int, harian_pg.SoalPg]]:
+    """(seed, soal PG baru) dari templat/topik/level asal dengan seed baru yang deterministik, atau None (fallback snapshot).
+
+    `asal` = (topik_id, template_id, level, tanda_tangan) soal lama. RNG berbasis string (bukan `hash()`); id sesi ulangi
+    ikut seed sehingga putaran berikutnya untuk butir yang sama memberi angka lain. Tanda tangan wajib berbeda dari soal
+    asal dan dari soal lain di sesi ini (`terpakai`).
+    """
+    topik_id, template_id, level, tanda_asal = asal
+    rng = random.Random("ulangi-v1|%d|%d|%d|%d" % (siswa_id, sumber, sumber_nomor, sesi_id))
+    for _ in range(MAKS_COBA_SEED):
+        seed = rng.randrange(harian_rakit.SEED_MIN, harian_rakit.SEED_MAKS + 1)
+        try:
+            soal = harian_pg.buat_soal_pg(topik_id, template_id, level, seed)
+        except harian_pg.SoalTidakLayak:
+            continue
+        if soal.tanda_tangan != tanda_asal and soal.tanda_tangan not in terpakai:
+            return seed, soal
+    return None
+
+
+def _simpan_angka_baru(kon, siswa_id: int, sesi_id: int, nomor: int, sumber: int, sumber_nomor: int, terpakai) -> None:
+    asal = kon.execute("SELECT topik_id, template_id, level, tanda_tangan FROM harian_soal WHERE sesi_id = ? AND nomor = ?",
+                       (sumber, sumber_nomor)).fetchone()
+    if asal is None:
+        return
+    baru = _rakit_angka_baru(siswa_id, sesi_id, sumber, sumber_nomor, tuple(asal), terpakai)
+    if baru is None:
+        return  # fallback: snapshot lama dipakai apa adanya
+    seed, soal = baru
+    terpakai.add(soal.tanda_tangan)
+    kon.execute("INSERT INTO harian_ulangi_baru (sesi_id, nomor, template_id, topik_id, level, seed, tanda_tangan, "
+                "penyajian_json, opsi_json, kunci_indeks, pembahasan) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (sesi_id, nomor, soal.template_id, soal.topik_id, soal.level, seed, soal.tanda_tangan, soal.penyajian_json,
+                 json.dumps(list(soal.opsi), ensure_ascii=False), soal.kunci_indeks, soal.pembahasan))
+
+
+def _ada_baru(kon) -> bool:
+    return kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='harian_ulangi_baru'").fetchone() is not None
+
+
+def angka_baru(kon, siswa_id: int, sesi_id: int, nomor: int) -> bool:
+    """True bila nomor ini berisi soal angka baru; False = fallback snapshot soal lama. Sesi bukan milik anak = 404 identik."""
+    ambil_sesi(kon, siswa_id, sesi_id)
+    return _ada_baru(kon) and kon.execute("SELECT 1 FROM harian_ulangi_baru WHERE sesi_id = ? AND nomor = ?",
+                                          (sesi_id, nomor)).fetchone() is not None
+
+
+def _isi_soal(kon, siswa_id: int, sesi_id: int, nomor: int):
+    """(penyajian_json, opsi_json, kunci_indeks, pembahasan) nomor ini: soal angka baru bila ada, selain itu snapshot lama.
+
+    Kepemilikan: sumber wajib sesi harian anak yang sama (`_sumber`), juga untuk soal angka baru.
+    """
+    sumber, sumber_nomor = _sumber(kon, siswa_id, sesi_id, nomor)
+    if _ada_baru(kon):
+        baru = kon.execute("SELECT penyajian_json, opsi_json, kunci_indeks, pembahasan FROM harian_ulangi_baru "
+                           "WHERE sesi_id = ? AND nomor = ?", (sesi_id, nomor)).fetchone()
+        if baru is not None:
+            return tuple(baru)
+    return tuple(kon.execute("SELECT penyajian_json, opsi_json, kunci_indeks, pembahasan FROM harian_soal "
+                             "WHERE sesi_id = ? AND nomor = ?", (sumber, sumber_nomor)).fetchone())
 
 
 def _cek_giliran(sesi: SesiUlangi, nomor) -> None:
@@ -177,18 +264,14 @@ def muat_soal(kon, siswa_id: int, sesi_id: int, nomor: int) -> Tuple[hs.SoalAnak
     """(soal aman, umpan balik atau None). Kunci/pembahasan dibaca hanya bila nomor ini sudah terjawab di ulangi."""
     sesi = ambil_sesi(kon, siswa_id, sesi_id)
     _cek_giliran(sesi, nomor)
-    sumber, sumber_nomor = _sumber(kon, siswa_id, sesi_id, nomor)
-    aman = kon.execute("SELECT penyajian_json, opsi_json FROM harian_soal WHERE sesi_id = ? AND nomor = ?",
-                       (sumber, sumber_nomor)).fetchone()
-    soal = hs.SoalAnak(nomor, sesi.jumlah_soal, visual_contract.deserialisasi_penyajian(aman[0]),
-                       tuple(json.loads(aman[1])))
+    penyajian, opsi, kunci_indeks, pembahasan = _isi_soal(kon, siswa_id, sesi_id, nomor)
+    soal = hs.SoalAnak(nomor, sesi.jumlah_soal, visual_contract.deserialisasi_penyajian(penyajian),
+                       tuple(json.loads(opsi)))
     jawaban = kon.execute("SELECT pilihan, benar FROM harian_ulangi_jawaban WHERE sesi_id = ? AND nomor = ?",
                           (sesi_id, nomor)).fetchone()
     if jawaban is None:
         return soal, None
-    kunci = kon.execute("SELECT kunci_indeks, pembahasan FROM harian_soal WHERE sesi_id = ? AND nomor = ?",
-                        (sumber, sumber_nomor)).fetchone()
-    return soal, hs.UmpanBalik(int(jawaban[0]), bool(jawaban[1]), int(kunci[0]), kunci[1])
+    return soal, hs.UmpanBalik(int(jawaban[0]), bool(jawaban[1]), int(kunci_indeks), pembahasan)
 
 
 def jawab(kon, siswa_id: int, sesi_id: int, nomor: int, huruf, sekarang: int) -> hs.HasilJawab:
@@ -202,9 +285,7 @@ def jawab(kon, siswa_id: int, sesi_id: int, nomor: int, huruf, sekarang: int) ->
     if nomor <= sesi.terjawab:
         return hs.HasilJawab(False, None, False)
     _cek_giliran(sesi, nomor)
-    sumber, sumber_nomor = _sumber(kon, siswa_id, sesi_id, nomor)
-    kunci = kon.execute("SELECT kunci_indeks FROM harian_soal WHERE sesi_id = ? AND nomor = ?",
-                        (sumber, sumber_nomor)).fetchone()[0]
+    kunci = _isi_soal(kon, siswa_id, sesi_id, nomor)[2]
     pilihan = hs.HURUF_PILIHAN.index(huruf)
     benar = pilihan == kunci
     try:
@@ -245,5 +326,7 @@ def hapus_siswa(kon, siswa_ids) -> None:
     q = ",".join("?" for _ in ids)
     sesi = "(SELECT id FROM harian_ulangi_sesi WHERE siswa_id IN (%s))" % q
     kon.execute("DELETE FROM harian_ulangi_jawaban WHERE sesi_id IN " + sesi, ids)
+    if _ada_baru(kon):
+        kon.execute("DELETE FROM harian_ulangi_baru WHERE sesi_id IN " + sesi, ids)
     kon.execute("DELETE FROM harian_ulangi_soal WHERE sesi_id IN " + sesi, ids)
     kon.execute("DELETE FROM harian_ulangi_sesi WHERE siswa_id IN (%s)" % q, ids)
