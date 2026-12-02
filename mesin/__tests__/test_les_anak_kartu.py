@@ -28,7 +28,7 @@ def test_perjalanan_titik_ringkasan_dan_ajakan_tidak_hadir():
     assert "Pertemuan 4: belum" in isi
     assert "Hadir <b>1 dari 3</b>" in isi and "Tugas selesai <b>1 dari 2</b>" in isi
     assert "Kamu tidak ikut pertemuan 2 (Kamis, 3 Des)" in isi
-    assert "Yang dibahas: <b>Nilai tempat &lt;ribuan&gt;</b>. Tanyakan ke gurumu di les berikutnya, ya." in isi
+    assert '<a href="/murid/les/pertemuan/2">Lihat ringkasan materinya, yuk</a>' in isi
     assert "<ribuan>" not in isi
 
 

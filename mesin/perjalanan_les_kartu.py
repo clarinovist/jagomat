@@ -77,8 +77,8 @@ def _kalimat_terlewat(titik: dict) -> str:
     tanggal = html.escape(teks.hari_tanggal_wib(titik["mulai"]))
     kalimat = (f"Kamu izin di pertemuan {titik['ke']} ({tanggal})." if titik["hadir"] == IZIN
                else f"Kamu tidak ikut pertemuan {titik['ke']} ({tanggal}).")
-    if titik["topik"]:
-        kalimat += f" Yang dibahas: <b>{html.escape(titik['topik'])}</b>. Tanyakan ke gurumu di les berikutnya, ya."
+    if titik["topik"] and 1 <= int(titik["ke"]) <= pertemuan.PERTEMUAN_KE_MAKS:
+        kalimat += f' <a href="/murid/les/pertemuan/{int(titik["ke"])}">Lihat ringkasan materinya, yuk</a>'
     return f'<p class="la-absen">{kalimat}</p>'
 
 
@@ -122,7 +122,8 @@ def kartu_html(perjalanan: List[dict], tugas_per_ke: Dict[int, dict], *, gaya: b
     ke_berikutnya = next((int(t["ke"]) for t in potong if not t["sudah_mulai"]), None)
     titik = "".join(_titik_html(t, tugas_per_ke, ke_berikutnya) for t in potong)
     judul = f"Perjalanan les {nama_anak}" if nama_anak else JUDUL
-    sisip = f'<style>{les_anak_style.GAYA_KARTU}</style>' if gaya else ""
+    import les_anak_style_r6
+    sisip = f'<style>{les_anak_style.GAYA_KARTU}{les_anak_style_r6.GAYA}</style>' if gaya else ""
     return (sisip +
             f'<section class="la-jalan" aria-labelledby="{ID_JUDUL}">'
             f'<h2 id="{ID_JUDUL}">{html.escape(judul)}</h2>'
