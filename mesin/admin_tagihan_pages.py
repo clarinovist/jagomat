@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Mapping, Optional, Sequence
 
 import admin_pola
+import admin_tagihan_browser as tagihan_browser
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
 
@@ -26,6 +27,7 @@ COPY_ANAK_KOSONG = "Anak tidak tercatat"
 COPY_BUKTI_KOSONG = "Belum ada bukti transfer yang diunggah."
 COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
 COPY_BUKA = "Buka"
+COPY_SALIN = "Salin kode tagihan"
 # Nada chip per status seragam (`admin_pembayaran_semua.S_*`); status asing tampil netral.
 NADA_STATUS = {
     "menunggu": "perhatian",
@@ -59,6 +61,18 @@ def tanggal(nilai) -> str:
 def id_tagihan(kode: str) -> str:
     """Kode tagihan penuh dalam `<code>` (bagian Ringkasan); potongan pendek dipakai jejak."""
     return '<code class="admin-id">%s</code>' % e(kode)
+
+
+def kode_salin(kode: str) -> str:
+    """Kode tagihan (teks tetap bisa diseleksi) + tombol "Salin kode tagihan" + status untuk skrip salin.
+
+    Hanya untuk Detail tagihan: skripnya dipasang halaman itu lewat `admin_tagihan_browser.SKRIP_SALIN_KODE`.
+    """
+    return ('<code class="admin-id" id="%s">%s</code> '
+            '<button class="admin-tombol admin-tombol-sekunder" type="button" id="%s">%s</button> '
+            '<span class="admin-meta" id="%s" role="status" aria-live="polite"></span>'
+            % (tagihan_browser.ID_KODE, e(kode), tagihan_browser.ID_TOMBOL, e(COPY_SALIN),
+               tagihan_browser.ID_STATUS))
 
 
 def jejak(kode: str) -> str:

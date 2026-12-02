@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Mapping, Optional, Tuple
 
 import admin_labels as L
+import admin_pola
 from admin_komponen import badge_aktif, e
 from admin_pesanan_pages import RUTE, RUTE_REKENING
 from pesanan_rekening import BATAS_ATAS_NAMA, BATAS_NAMA_BANK, BATAS_NOMOR
@@ -23,6 +24,8 @@ KEADAAN_BELUM_DIPASANG = "belum_dipasang"
 DIGIT_TERAKHIR = 4
 KARAKTER_TOPENG = "*"
 
+COPY_TRANSFER_HIDUP = "Transfer hidup"
+COPY_TRANSFER_TERTUTUP = "Transfer tertutup"
 COPY_HASIL = {"tersimpan": "Rekening tersimpan. Nomor lengkap tidak ditampilkan lagi di halaman ini."}
 KODE_HASIL = frozenset(COPY_HASIL)
 COPY_BELUM_DIISI = (
@@ -94,10 +97,14 @@ def _umpan_balik(hasil: Optional[str]) -> str:
 
 
 def _sakelar(aktif: bool) -> str:
-    teks = ("Sakelar transfer: aktif. Pembayaran baru dibuka hanya setelah funnel, runtime produksi, dan rekening "
-            "terisi." if aktif else
-            "Sakelar transfer: mati. Pembayaran lewat transfer belum dibuka untuk orang tua.")
-    return '<p class="admin-meta">%s</p>' % e(teks)
+    """Chip status sakelar transfer + penjelasan; gerbang lain (funnel, runtime, rekening) tetap ikut menentukan."""
+    if aktif:
+        chip = admin_pola.chip(COPY_TRANSFER_HIDUP, "baik")
+        teks = "Pembayaran baru dibuka hanya setelah funnel, runtime produksi, dan rekening terisi."
+    else:
+        chip = admin_pola.chip(COPY_TRANSFER_TERTUTUP, "netral")
+        teks = "Pembayaran lewat transfer belum dibuka untuk orang tua."
+    return '<p class="admin-meta">%s %s</p>' % (chip, e(teks))
 
 
 def halaman(keadaan: Mapping, token: Optional[Tuple[str, str]], *, hasil: Optional[str] = None,

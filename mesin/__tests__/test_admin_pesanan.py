@@ -76,17 +76,19 @@ def test_daftar_waktu_wib_bukan_utc_mentah(bayar, admin):
     assert "21 Nov 2026, 17.00 WIB" in detail               # batas bayar +72 jam
 
 
-def test_daftar_paginasi_25_per_halaman_terbaru_dulu(bayar, admin):
+def test_daftar_paginasi_8_per_halaman_terbaru_dulu(bayar, admin):
     awal = datetime(2026, 1, 1)
     with ledger() as kon:
         for n in range(1, 31):  # jarak 2 hari: order lama sudah kedaluwarsa, kuota 20 tidak kena
             pesanan_kit.buat(kon, n, sekarang=(awal + timedelta(days=2 * n)).strftime("%Y-%m-%dT%H:%M:%S"))
     h1 = minta_admin(bayar, HALAMAN + "?status=semua", admin)[1]
     h2 = minta_admin(bayar, HALAMAN + "?status=semua&hal=2", admin)[1]
-    assert h1.count('<tr><td data-l="Anak"') == 25 and h2.count('<tr><td data-l="Anak"') == 5
+    h4 = minta_admin(bayar, HALAMAN + "?status=semua&hal=4", admin)[1]
+    assert h1.count('<tr><td data-l="Anak"') == 8 and h2.count('<tr><td data-l="Anak"') == 8
+    assert h4.count('<tr><td data-l="Anak"') == 6
     assert pesanan_kit.ord_id(30) in h1 and pesanan_kit.ord_id(30) not in h2
-    assert pesanan_kit.ord_id(1) in h2
-    assert "hal=2" in h1 and "Sebelumnya" in h2
+    assert pesanan_kit.ord_id(1) in h4 and pesanan_kit.ord_id(1) not in h1
+    assert "hal=2" in h1 and "Sebelumnya" in h2 and "Berikutnya" in h2
 
 
 @pytest.mark.parametrize("query", ["?halaman=0", "?halaman=abc", "?hasil=sembarang", "?x=1", "?halaman=1&halaman=2"])

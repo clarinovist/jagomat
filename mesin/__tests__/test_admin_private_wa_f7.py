@@ -264,3 +264,42 @@ def test_rute_templat_baru_404_untuk_anonim_dan_guru(siap):
     acuan = minta_mentah(siap, TAK_ADA, None, None)[:2]
     for akun in (None, AKUN_GURU_BASIC):
         assert minta_mentah(siap, RUTE_TEMPLAT, akun, None)[:2] == acuan
+
+
+# --- P9-2: "Lihat pesan" (details, teks ter-escape) dan status Tertahan + "Buat tautan" -------------
+
+def _item_tanpa_url(kunci, momen, nama, *, wa=WA, tautan=None, teks=None):
+    return {**_item(kunci, momen, nama, wa=wa, tautan=tautan, teks=teks), "url": None}
+
+
+def test_lihat_pesan_menyembunyikan_teks_di_details_dan_meng_escape(siap, admin, monkeypatch):
+    # Arrange: teks memuat markup yang harus tampil sebagai teks, bukan HTML.
+    _siapkan_antrean(monkeypatch, [_item("daftar:1", "daftar", "Anak Siap", teks='Halo <b>"Ayah"</b>')])
+    # Act
+    isi = minta_admin(siap, RUTE_WA, admin)[1]
+    # Assert
+    baris = _baris_tabel(isi, "Anak Siap")
+    assert "<details><summary>Lihat pesan</summary>" in baris
+    assert "Halo &lt;b&gt;&quot;Ayah&quot;&lt;/b&gt;" in baris
+    assert "<b>" not in baris
+    assert "Buka WhatsApp" in baris and "Tertahan" not in baris
+
+
+def test_baris_tanpa_tautan_berstatus_tertahan_dengan_tombol_buat_tautan(siap, admin, monkeypatch):
+    _siapkan_antrean(monkeypatch, [_item_tanpa_url("catatan:2", "catatan", "Anak Tanpa Tautan")])
+    isi = minta_admin(siap, RUTE_WA, admin)[1]
+    baris = _baris_tabel(isi, "Anak Tanpa Tautan")
+    assert 'admin-chip-perhatian">Tertahan</span>' in baris
+    assert 'class="admin-tombol admin-tombol-sekunder" %s>Buat tautan</a>' % _href(
+        wa_http.alamat_perbaikan({"siswa_id": 1})) in baris
+    assert "Lihat pesan" not in baris and "Buka WhatsApp" not in baris
+    assert "Tandai terkirim</button>" not in baris
+
+
+def test_baris_tanpa_nomor_dengan_url_tetap_perbaikan_tanpa_buat_tautan(siap, admin, monkeypatch):
+    _siapkan_antrean(monkeypatch, [_item("tagihan:3", "tagihan", "Anak Tanpa Nomor", wa=None, tautan=None, teks=None)])
+    isi = minta_admin(siap, RUTE_WA, admin)[1]
+    baris = _baris_tabel(isi, "Anak Tanpa Nomor")
+    assert 'admin-chip-perhatian">Tertahan</span>' in baris and wa_http.COPY_TANPA_WA in baris
+    assert "Buat tautan" not in baris
+    assert "Buka daftar anak untuk memperbaiki" in baris

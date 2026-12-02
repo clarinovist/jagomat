@@ -55,6 +55,9 @@ COPY_KOSONG = "Tidak ada pesan yang menunggu."
 COPY_TANPA_WA = "Nomor WhatsApp orang tua belum ada."
 COPY_TANPA_TAUTAN = "Tautan orang tua belum dibuat."
 COPY_PERBAIKAN = "Buka daftar anak untuk memperbaiki"
+COPY_BUAT_TAUTAN = "Buat tautan"
+COPY_TERTAHAN = "Tertahan"
+COPY_LIHAT_PESAN = "Lihat pesan"
 COPY_TEMPLAT_PINDAH = "Templat pesan dipindah ke Konten"
 COPY_TEMPLAT_PINDAH_ISI = "Editor templat sekarang punya halaman sendiri; tautan lama tetap sampai di sini."
 CONTOH_NAMA = "Anak Contoh"
@@ -90,8 +93,16 @@ def alamat_perbaikan(item: dict) -> str:
     return RUTE_DAFTAR_ANAK
 
 
+def _tautan_perbaikan(item: dict) -> str:
+    """Tautan perbaikan: tombol Buat tautan bila tautan orang tua belum ada; selain itu perbaiki nomor di tab Orang tua."""
+    if item.get("url") is None:
+        return ('<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>'
+                % (_e(alamat_perbaikan(item)), _e(COPY_BUAT_TAUTAN)))
+    return '<a class="admin-tautan" href="%s">%s</a>' % (_e(alamat_perbaikan(item)), _e(COPY_PERBAIKAN))
+
+
 def _sebab(item: dict) -> str:
-    """Sebab baris belum bisa dikirim + tautan perbaikan ke detail anak (tab Orang tua) atau daftar anak."""
+    """Sebab baris tertahan (tanpa nomor/tautan) + tautan perbaikan ke detail anak (tab Orang tua) atau daftar anak."""
     sebab = []
     if item["wa"] is None:
         sebab.append(COPY_TANPA_WA)
@@ -99,8 +110,25 @@ def _sebab(item: dict) -> str:
         sebab.append(COPY_TANPA_TAUTAN)
     if not sebab:
         return ""
-    return ('<p class="admin-meta">%s</p><a class="admin-tautan" href="%s">%s</a>'
-            % (_e(" ".join(sebab)), _e(alamat_perbaikan(item)), _e(COPY_PERBAIKAN)))
+    return '<p class="admin-meta">%s</p>%s' % (_e(" ".join(sebab)), _tautan_perbaikan(item))
+
+
+def _sel_pesan(teks) -> str:
+    """Teks pesan di balik "Lihat pesan" (`<details>`, tanpa JavaScript); tanpa teks = tautan belum ada."""
+    if not teks:
+        return '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_TAUTAN)
+    return ('<details><summary>%s</summary><p class="admin-catatan">%s</p></details>'
+            % (_e(COPY_LIHAT_PESAN), _e(teks)))
+
+
+def _sel_kirim(item: dict, token, siap: bool) -> str:
+    """Kolom Kirim: "Buka WhatsApp" + "Tandai terkirim" bila siap; status Tertahan + sebab + perbaikan bila tidak."""
+    if siap:
+        aksi_html = ('<a class="admin-tombol" href="%s" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>'
+                     % _e(item["tautan_wa"]))
+    else:
+        aksi_html = admin_pola.chip(COPY_TERTAHAN, "perhatian") + _sebab(item)
+    return aksi_html + _form_tandai(token, siap)
 
 
 def _form_tandai(token, aktif: bool = True) -> str:
@@ -114,17 +142,12 @@ def _form_tandai(token, aktif: bool = True) -> str:
 
 def _baris(item: dict, token) -> str:
     siap = item["wa"] is not None and item["tautan_wa"] is not None
-    if siap:
-        aksi_html = (f'<a class="admin-tombol" href="{_e(item["tautan_wa"])}" target="_blank" '
-                     f'rel="noopener noreferrer">Buka WhatsApp</a>')
-    else:
-        aksi_html = _sebab(item)
     wa = nomor_samar(item["wa"]) if item["wa"] else "-"
     return (f'<tr><td data-l="Momen">{_e(wa_antrean.LABEL[item["momen"]])}<br>'
             f'<span class="admin-meta">{_e(_tanggal(item["waktu"]))}</span></td>'
             f'<td data-l="Anak">{_e(item["nama"])}<br><span class="admin-meta">{_e(wa)}</span></td>'
-            f'<td data-l="Pesan"><p class="admin-meta">{_e(item["teks"]) if item["teks"] else _e(COPY_TANPA_TAUTAN)}</p></td>'
-            f'<td data-l="Kirim">{aksi_html}{_form_tandai(token, siap)}</td></tr>')
+            f'<td data-l="Pesan">{_sel_pesan(item["teks"])}</td>'
+            f'<td data-l="Kirim">{_sel_kirim(item, token, siap)}</td></tr>')
 
 
 def _editor_templat(momen: str, teks: str, token) -> str:

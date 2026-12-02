@@ -215,8 +215,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `saring_status`, `urutkan` — menunggu verifikasi terlama di atas —, `hitung_jenis`, `hitung_status`,
   `label_jenis`/`label_status`, `jalur_verifikasi`/`jalur_tagihan` sebagai satu sumber tautan),
   `admin_pembayaran_pages.py` + `admin_pembayaran_http.py` (Kotak masuk `/admin/pesanan`: satu tabel dengan chip
-  Jenis + Status, `nama (#id)`, tombol Periksa atau Detail), `admin_tagihan_pages.py` (detail tagihan
-  `/admin/pesanan/tagihan?kode=`), dan `admin_verifikasi_pages.py` + `admin_verifikasi_http.py` (tata letak verifikasi
+  Jenis + Status, `nama (#id)`, tombol Periksa atau Detail, 8 baris per halaman), `admin_tagihan_pages.py` (detail
+  tagihan `/admin/pesanan/tagihan?kode=`; tombol "Salin kode tagihan" memakai skrip berhash CSP `admin_tagihan_browser.py`),
+  dan `admin_verifikasi_pages.py` + `admin_verifikasi_http.py` (tata letak verifikasi
   bukti bersama untuk Peta, Latihan Harian, dan Paket Belajar: jejak + kepala "Periksa bukti · <anak> (#id)", kolom
   bukti dengan tab `?bukti=<id>`, nominal tiga digit terakhir disorot, centang wajib di form Setujui, dan "Lanjut ke
   bukti berikutnya" dari `admin_pembayaran_semua.baca`; detail Peta menambah kunci baca `siswa_id` untuk label anak).

@@ -298,6 +298,13 @@ def test_pengaturan_les_tidak_lagi_mengubah_harga_harian_dan_menautkan_halaman_h
 
 # --- rekening dalam kartu sendiri ---------------------------------------------------------------
 
+def test_kartu_rekening_harga_memuat_chip_status_transfer(lengkap, admin, monkeypatch):
+    monkeypatch.setenv("PESANAN_TRANSFER_AKTIF", "1")
+    assert "Transfer hidup</span>" in minta_admin(lengkap, RUTE, admin)[1]
+    monkeypatch.delenv("PESANAN_TRANSFER_AKTIF")
+    assert "Transfer tertutup</span>" in minta_admin(lengkap, RUTE, admin)[1]
+
+
 def test_kartu_rekening_memakai_form_lama_dengan_copy_baru(lengkap, admin):
     isi = minta_admin(lengkap, RUTE, admin)[1]
     form = [f for f in _forms(isi) if f["action"] == RUTE_REKENING]

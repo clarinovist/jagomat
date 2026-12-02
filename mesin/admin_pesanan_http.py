@@ -51,6 +51,7 @@ import admin_rekening_http
 import admin_security
 import admin_store
 import admin_tagihan_baca as tagihan_baca
+import admin_tagihan_browser as tagihan_browser
 import admin_tagihan_pages as tagihan_ui
 import admin_verifikasi_http
 import auth
@@ -166,12 +167,14 @@ def _token_detail(penangan, principal, detail, gerbang_terbuka):
         for nama in tersedia}
 
 
-def _kirim(penangan, principal, isi, kode=200, *, judul=ui.JUDUL, subjudul=ui.SUBJUDUL, skrip=True):
+def _kirim(penangan, principal, isi, kode=200, *, judul=ui.JUDUL, subjudul=ui.SUBJUDUL, skrip=True,
+           skrip_tambahan=""):
     if _admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "pesanan", isi, penangan=penangan, skrip=skrip, judul=judul, subjudul=subjudul,
-    ), kode, skrip=skrip)
+        skrip_tambahan=skrip_tambahan,
+    ), kode, skrip=skrip, skrip_tambahan=skrip_tambahan)
 
 
 def _peta_username(kon, order_ids) -> dict:
@@ -299,7 +302,7 @@ def _pasangan_tagihan(detail, nama) -> tuple:
         ("Status", admin_pola.chip(label, tagihan_ui.NADA_STATUS.get(detail["status"], "netral"))),
         ("Dibuat", _e(tagihan_ui.tanggal(detail.get("dibuat")))),
         ("Batas bayar", _e(tagihan_ui.tanggal(detail.get("kedaluwarsa")))),
-        ("Kode tagihan", tagihan_ui.id_tagihan(detail["order_id"])),
+        ("Kode tagihan", tagihan_ui.kode_salin(detail["order_id"])),
     ))
     return tuple(pasangan)
 
@@ -349,7 +352,7 @@ def _get_tagihan(penangan, principal) -> None:
                               daftar_bukti=detail["bukti"], langkah=detail["langkah"],
                               aksi_html=aksi, bahaya_html=bahaya_html),
            judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL,
-           skrip="data-konfirmasi" in bahaya_html)
+           skrip="data-konfirmasi" in bahaya_html, skrip_tambahan=tagihan_browser.SKRIP_SALIN_KODE)
 
 
 def tangani_get(penangan, jalur) -> bool:

@@ -1,7 +1,7 @@
 """Kotak masuk pembayaran (F2): daftar tiga jenis + halaman Detail tagihan + pengalihan URL lama.
 
 Yang dibuktikan: saringan jenis/status memakai kunci `?status=` lama, jumlah chip dihitung dari data yang sama, urutan
-(menunggu verifikasi terlama di atas, status lain terbaru di atas), paginasi 25 baris, tombol "Periksa" menuju rute
+(menunggu verifikasi terlama di atas, status lain terbaru di atas), paginasi 8 baris, tombol "Periksa" menuju rute
 verifikasi per jenis, tidak ada kontak WhatsApp, jenis yang gagal dibaca dilaporkan tanpa mengosongkan jenis lain,
 `/admin/pembayaran` dan `/admin/langganan` 303 ke Kotak masuk (detail Langganan Harian tetap 200), non-admin tetap 404
 identik, dan halaman Detail tagihan memakai kerangka Ringkasan/Bukti/Perjalanan dengan refund di zona bahaya.
@@ -113,12 +113,15 @@ def test_urutan_menunggu_verifikasi_terlama_di_atas_lain_terbaru_di_atas():
     assert [b.order_id for b in S.urutkan(baris)] == [HARIAN_MENUNGGU, KELAS_BELUM, PETA_LUNAS]
 
 
-def test_paginasi_25_baris_dan_tautan_hal_mempertahankan_saringan():
+def test_paginasi_8_baris_dan_tautan_hal_mempertahankan_saringan():
     baris = [_baris(S.JENIS_PETA, "ord_%032x" % n, S.S_LUNAS, "2026-11-%02dT10:00:00" % (n % 28 + 1))
              for n in range(1, 31)]
     terurut = S.urutkan(baris)
-    assert len(S.halaman_baris(terurut, 1, 25)) == 25 and len(S.halaman_baris(terurut, 2, 25)) == 5
-    isi = _render(terurut[:25], jenis=S.JENIS_PETA, status="dibayar", total=len(terurut))
+    assert ui.PER_HALAMAN == 8
+    assert len(S.halaman_baris(terurut, 1, ui.PER_HALAMAN)) == 8
+    assert len(S.halaman_baris(terurut, 4, ui.PER_HALAMAN)) == 6
+    isi = _render(terurut[:8], jenis=S.JENIS_PETA, status="dibayar", total=len(terurut))
+    assert "Halaman 1 dari 4 · 30 pembayaran" in isi
     assert 'href="/admin/pesanan?jenis=peta&amp;status=dibayar&amp;hal=2"' in isi
     kosong = _render((), jenis=S.JENIS_PETA, status="dibayar", total=0)
     assert ui.COPY_KOSONG_JUDUL in kosong and ui.COPY_TAMPILKAN_SEMUA in kosong

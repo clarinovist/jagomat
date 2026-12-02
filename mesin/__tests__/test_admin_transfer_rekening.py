@@ -93,10 +93,12 @@ def test_halaman_basic_auth_baca_saja_tanpa_form(transfer):
     assert kode == 200 and 'name="nomor_rekening"' not in isi and NOMOR not in isi
 
 
-def test_halaman_menunjukkan_status_sakelar_transfer(transfer, admin, monkeypatch):
-    assert "Sakelar transfer: aktif" in teks_halaman(minta_admin(transfer, REKENING, admin)[1])
+def test_halaman_menunjukkan_chip_status_sakelar_transfer(transfer, admin, monkeypatch):
+    _kode, isi, _t = minta_admin(transfer, REKENING, admin)
+    assert 'admin-chip-baik">Transfer hidup</span>' in isi
     monkeypatch.delenv("PESANAN_TRANSFER_AKTIF")
-    assert "Sakelar transfer: mati" in teks_halaman(minta_admin(transfer, REKENING, admin)[1])
+    _kode, isi, _t = minta_admin(transfer, REKENING, admin)
+    assert 'admin-chip-netral">Transfer tertutup</span>' in isi
 
 
 @pytest.mark.parametrize("query", ["?hasil=sembarang", "?x=1", "?hasil=tersimpan&hasil=tersimpan"])

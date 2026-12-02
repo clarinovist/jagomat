@@ -27,6 +27,7 @@ import admin_sakelar_http  # noqa: E402
 import admin_sakelar_pages as sak  # noqa: E402
 import admin_security  # noqa: E402
 import admin_store  # noqa: E402
+import admin_tagihan_browser  # noqa: E402
 import auth  # noqa: E402
 import database  # noqa: E402
 import feature_switch as fs  # noqa: E402
@@ -204,18 +205,23 @@ def test_tagihan_refund_memuat_skrip_konfirmasi_dan_hash_csp_cocok(bayar, tertut
     kode, isi, tajuk = minta_admin(
         bayar, "/admin/pesanan/tagihan?kode=" + order["order_id"], admin)
     assert kode == 200 and 'data-konfirmasi="' in isi and "<script" in isi
-    harap = "'sha256-%s'" % _hash_csp(SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN)
+    # Skrip salin kode (P9-2) ikut digabung ke skrip berhash yang sama, jadi hash mencakup ketiganya.
+    harap = "'sha256-%s'" % _hash_csp(SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN
+                                      + admin_tagihan_browser.SKRIP_SALIN_KODE)
     assert harap in tajuk["Content-Security-Policy"]
 
 
-def test_tagihan_tanpa_form_refund_tetap_tanpa_skrip(bayar, tertutup):
+def test_tagihan_tanpa_form_refund_tetap_tanpa_skrip_konfirmasi(bayar, tertutup):
     from admin_pesanan_kit import order_bayar
     admin = login_admin(bayar)
     order, _trx = order_bayar(bayar)  # belum lunas: tidak ada form refund
     kode, isi, tajuk = minta_admin(
         bayar, "/admin/pesanan/tagihan?kode=" + order["order_id"], admin)
-    assert kode == 200 and "data-konfirmasi=" not in isi and "<script" not in isi
-    assert "script-src 'none'" in tajuk["Content-Security-Policy"]
+    # Skrip konfirmasi refund tidak dimuat; satu-satunya skrip adalah skrip salin kode (P9-2).
+    assert kode == 200 and "data-konfirmasi=" not in isi
+    assert isi.count("<script") == 1 and admin_tagihan_browser.SKRIP_SALIN_KODE in isi
+    harap = "'sha256-%s'" % _hash_csp(admin_tagihan_browser.SKRIP_SALIN_KODE)
+    assert harap in tajuk["Content-Security-Policy"] and "script-src 'none'" not in tajuk["Content-Security-Policy"]
 
 
 # --- 2. Detail anak: tab Riwayat ------------------------------------------------------------
