@@ -136,8 +136,9 @@ def _kartu(isi: str) -> str:
     return f'<section class="lg-kartu">{isi}</section>'
 
 
-def _tombol(teks: str) -> str:
-    return f'<button type="submit" class="ceria-tombol">{_e(teks)}</button>'
+def _tombol(teks: str, kelas: str = "") -> str:
+    tambahan = f" {kelas}" if kelas else ""
+    return f'<button type="submit" class="ceria-tombol{tambahan}">{_e(teks)}</button>'
 
 
 def _tanggal(baku: str) -> str:
@@ -281,7 +282,8 @@ def _form_pilih_jadwal(pilihan, token_untuk: TokenUntuk, tunggu: Optional["Statu
     return (f'<form method="post" action="{RUTE_JADWAL}">{_p(ringkas, "lg-ket")}{label}'
             f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_JADWAL + pilihan.kelompok_id))}">'
             f'<input type="hidden" name="kelompok" value="{_e(pilihan.kelompok_id)}">'
-            f'{_tombol(COPY_TOMBOL_PILIH_JADWAL)}</form>' + _baris_tunggu(pilihan, token_untuk, tunggu))
+            f'{_tombol(COPY_TOMBOL_PILIH_JADWAL, "lg-tombol-kelompok")}</form>'
+            + _baris_tunggu(pilihan, token_untuk, tunggu))
 
 
 def _kartu_pilih_jadwal(pilihan: Sequence, token_untuk: TokenUntuk, html_tambahan: str = "",

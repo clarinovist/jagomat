@@ -257,6 +257,13 @@ def test_kelompok_terbuka_tetap_punya_form_dan_tanpa_kabar_penuh():
     assert "sisa 3 kursi" in _teks(isi) and "Semua kelompok sedang penuh." not in _teks(isi)
 
 
+def test_tombol_pilih_kelompok_memakai_kelas_khusus_ukuran_kecil():
+    terbuka = PilihanKelompok("klp_" + "2" * 32, "Mini B", "2026-11-26T02:00:00", 3, False)
+    isi = _pilih(_dua_kartu(), pilihan_jadwal=(terbuka,))
+    assert 'class="ceria-tombol lg-tombol-kelompok"' in isi
+    assert "Pilih kelompok ini" in _teks(isi)
+
+
 def test_kartu_jadwal_escape_lokasi_dan_tanpa_skrip():
     html = _pilih(_dua_kartu(), jadwal=_jadwal("<script>alert(1)</script>"))
     assert "<script>alert" not in html and "&lt;script&gt;" in html

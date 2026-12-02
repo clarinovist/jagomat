@@ -55,6 +55,8 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-isi button.ceria-tombol {{ width: 100%; border: 0; cursor: pointer; font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 800; line-height: 1.3;
   padding: {T.SP_3} {T.SP_4}; background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; border-radius: {T.RADIUS_PIL}; box-shadow: 0 4px 0 {T.AKSEN_KORAL_TEPI}; }}
 .lg-isi button.ceria-tombol:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
+/* maintenance 2 Des 2026: di pilih kelompok, info kelompok/jam (.lg-ket) lebih penting dari tombol. */
+.lg-isi button.ceria-tombol.lg-tombol-kelompok {{ font-size: {T.UKURAN_TEKS_LABEL}; }}
 .lg-langkah {{ display: flex; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .lg-langkah li {{ flex: 1; min-width: 0; padding: {T.SP_1} {T.SP_2}; text-align: center; border-radius: {T.RADIUS_PIL};
   background: {T.LATAR_JALUR_BAR}; color: {T.TEKS_VARIAN}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; }}

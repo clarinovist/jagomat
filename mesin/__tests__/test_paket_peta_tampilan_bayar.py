@@ -53,6 +53,12 @@ def test_lg_ket_naik_ke_095rem():
     assert "font-size: .95rem" in _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-ket")
 
 
+def test_tombol_pilih_kelompok_lebih_kecil_dari_info_kelompok():
+    tombol = _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-isi button.ceria-tombol.lg-tombol-kelompok")
+    assert "font-size: .875rem" in tombol
+    assert "font-size: .95rem" in _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-ket")
+
+
 def test_lg_harga_memakai_ukuran_angka_dewasa():
     assert f"800 {T.UKURAN_ANGKA_DEWASA}/1.2" in _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-harga")
 
