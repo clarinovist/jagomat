@@ -355,3 +355,8 @@ def status_pengajuan(kon_admin, akun_id, siswa_id, sekarang, path=None, guru_sah
     if oid is None:
         return None
     return dsr.dengan_baca(path, lambda kon_p: _status_terakhir(kon_p, oid, kon_admin, kini, guru_sah), None)
+
+
+# Alias publik untuk pemakai di luar modul ini (tawaran jam Private); isi tetap satu sumber.
+sesi_guru = _sesi_guru
+geser_menit = _geser

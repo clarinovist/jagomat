@@ -15,6 +15,7 @@ import admin_labels as L
 import admin_pola
 import admin_verifikasi_pages as vp
 from jadwal_private_pola_aturan import teks_pola
+from jadwal_private_tawar_pages import COPY_TOMBOL as COPY_TAWAR_TOMBOL, RUTE as RUTE_TAWAR
 
 RUTE = "/admin/kelas/private"
 RUTE_SLOT = RUTE + "/slot"
@@ -168,11 +169,13 @@ def _baris_pola(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[M
     tolak = ('<form method="post" action="%s" data-konfirmasi="%s">%s<input type="hidden" name="id" value="%d">'
              '<button class="admin-tombol admin-bahaya" type="submit">Tolak</button></form>'
              % (RUTE_POLA_TOLAK, _e(COPY_TOLAK_POLA), _hidden(token["pola_tolak"][pola.id]), pola.id))
+    tawar = ('<a class="admin-tombol admin-tombol-sekunder" href="%s?id=%d">%s</a>'
+             % (RUTE_TAWAR, pola.id, _e(COPY_TAWAR_TOMBOL)))
     return ('<tr><td data-l="Anak">%s</td><td data-l="Pola">%s</td>'
             '<td data-l="Diajukan">%s</td>'
-            '<td data-l="Aksi"><div class="admin-aksi-sesi-baris">%s%s</div></td></tr>'
+            '<td data-l="Aksi"><div class="admin-aksi-sesi-baris">%s%s%s</div></td></tr>'
             % (_sel_anak(pola.order_id, anak),
-               _e(teks_pola(pola.hari_a, pola.hari_b, pola.jam)), _e(_tanggal(pola.dibuat)), setujui, tolak))
+               _e(teks_pola(pola.hari_a, pola.hari_b, pola.jam)), _e(_tanggal(pola.dibuat)), setujui, tawar, tolak))
 
 
 def _kartu_pola(entri_pola: Sequence, guru: Mapping[str, str], token: Mapping,

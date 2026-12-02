@@ -173,6 +173,7 @@ _PROBE_POST = {
     "/admin/kelas/private/tolak": "/admin/kelas/private/tolak",
     "/admin/kelas/private/pola/setujui": "/admin/kelas/private/pola/setujui",
     "/admin/kelas/private/pola/tolak": "/admin/kelas/private/pola/tolak",
+    "/admin/kelas/private/tawar": "/admin/kelas/private/tawar",
     "/admin/kurikulum/cp": "/admin/kurikulum/cp",
     "/admin/kurikulum/cp/kembalikan": "/admin/kurikulum/cp/kembalikan",
     "/admin/kurikulum/label": "/admin/kurikulum/label",

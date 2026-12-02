@@ -24,7 +24,10 @@ import jadwal_private_admin_pages as ui
 import jadwal_private_dasar as dsr
 import jadwal_private_pola as jpp
 import jadwal_private_pola_setujui as jpps
+import jadwal_private_tawar as jtw
+import jadwal_private_tawar_pages as tawar_ui
 import jadwal_store as js
+import database
 import kelas_dasar as kd
 import pesanan_alur as alur
 
@@ -38,11 +41,13 @@ AKSI_SETUJUI = "jadwal_private_setujui"
 AKSI_TOLAK = "jadwal_private_tolak"
 AKSI_POLA_SETUJUI = "jadwal_private_pola_setujui"
 AKSI_POLA_TOLAK = "jadwal_private_pola_tolak"
+AKSI_TAWAR = "jadwal_private_tawar"
 KUNCI_TINJAUAN_ID = "target_id"
 FIELD_ID = "id"
 FORM_BUAT = frozenset({"guru_id", "tanggal", "jam"})
 FORM_ID = frozenset({FIELD_ID})
 FORM_POLA_SETUJUI = frozenset({FIELD_ID, "guru_id", "tanggal"})
+FORM_TAWAR = frozenset({FIELD_ID, "guru_id", "jam"})
 COPY_KONFLIK_BUAT = ("Slot tidak bisa dibuat: guru dan waktu mulai yang sama sudah ada. "
                      "Tidak ada yang diubah.")
 COPY_KONFLIK_BATAL = ("Slot tidak bisa dibatalkan: masih ada pengajuan orang tua. Tolak pengajuannya dulu. "
@@ -56,6 +61,9 @@ COPY_KONFLIK_POLA_SETUJUI = ("Pola tidak bisa disetujui: sudah diputuskan, paket
 COPY_KONFLIK_POLA_TOLAK = "Pola sudah diputuskan sebelumnya. Muat ulang halaman. Tidak ada yang diubah."
 COPY_ISIAN = ("Isian jadwal private tidak sah: periksa guru, tanggal, dan jam (waktu mulai tidak boleh sudah lewat). "
               "Tidak ada yang diubah.")
+COPY_KONFLIK_TAWAR = "Pola sudah diputuskan sebelumnya. Muat ulang halaman. Tidak ada yang diubah."
+COPY_ISIAN_TAWAR = ("Isian tawaran tidak sah: pilih guru aktif dan salah satu jam kosong yang ditampilkan. "
+                    "Tidak ada yang diubah.")
 COPY_LAYANAN = "Jadwal private belum siap di server. Coba lagi beberapa saat; tidak ada yang diubah."
 _GALAT_LAYANAN = (admin_store.StoreBelumSiap, dsr.GalatJadwalPrivate, sqlite3.Error, OSError)
 
@@ -222,6 +230,89 @@ def _tolak_pola(penangan, principal) -> None:
     h._redirect(penangan, ui.RUTE)
 
 
+def _label_pola(pola) -> str:
+    """"Nama (#id)" / "Anak #id" untuk judul halaman tawaran; galat baca = referensi order (tanpa data anak di log)."""
+    try:
+        with _buka() as kon:
+            siswa = _siswa_per_order(kon, [pola.order_id]).get(pola.order_id)
+    except _GALAT_LAYANAN as galat:
+        _log.warning("nama anak tawaran tidak terbaca: %s", type(galat).__name__)
+        return "Pola " + str(pola.id)
+    if siswa is None:
+        return "Pola " + str(pola.id)
+    nama = bayar_semua.nama_anak(frozenset({siswa})).get(siswa)
+    return ("%s (#%d)" % (nama, siswa)) if nama else "Anak #%d" % siswa
+
+
+def _tawar_kini() -> str:
+    return kd.ke_baku(alur.waktu_sekarang())
+
+
+def _get_tawar(penangan, principal) -> None:
+    """Halaman pilih guru + chip jam kosong. Query hanya id pola dan id akun guru; membaca saja."""
+    if principal.metode != "cookie":
+        return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
+    try:
+        kueri = h._query(penangan, diizinkan={"id", "guru"})
+        pid = int(kueri["id"]) if kueri.get("id", "").isascii() and kueri.get("id", "").isdigit() else None
+        if pid is None:
+            raise ValueError("id tidak sah")
+    except (ValueError, KeyError):
+        return h._tidak_ada(penangan)
+    guru = jah.guru_map()
+    guru_id = kueri.get("guru", "")
+    if guru_id and guru_id not in guru:
+        return h._tidak_ada(penangan)
+
+    def tampil():
+        pola = jtw.pola_diajukan(pid)
+        chip = None
+        if guru_id:
+            with _buka() as kon:
+                chip = jtw.kandidat(kon, pola, guru_id, _tawar_kini(), tetap.linimasa_aktif(guru_id))
+        token = jah.bentuk_token(penangan, principal, AKSI_TAWAR, {KUNCI_TINJAUAN_ID: pid})
+        _kirim_tawar(penangan, principal, tawar_ui.halaman_pilih(pola, _label_pola(pola), guru, guru_id, chip, token))
+
+    _jalankan_tawar(penangan, tampil, COPY_KONFLIK_TAWAR)
+
+
+def _kirim_tawar(penangan, principal, isi: str) -> None:
+    """Halaman admin dengan header privat (no-store): dipakai juga untuk respons yang memuat nomor orang tua."""
+    h._kirim_privat(penangan, h._halaman_admin(
+        principal, SECTION_MENU, isi, penangan=penangan, skrip=True, judul=tawar_ui.JUDUL, subjudul=tawar_ui.SUBJUDUL),
+        200, skrip=True)
+
+
+def _tawar(penangan, principal) -> None:
+    _jalankan_tawar(penangan, lambda: _tawar_isi(penangan, principal), COPY_KONFLIK_TAWAR)
+
+
+def _tawar_isi(penangan, principal) -> None:
+    """Siapkan pesan tawaran. TIDAK menulis apa pun; guru dan jam divalidasi ulang di server (jam harus salah satu chip)."""
+    tinjauan, data = jah._terima(penangan, principal, AKSI_TAWAR)
+    aksi.wajib_field(data, FORM_TAWAR)
+    pid = _target(tinjauan, data)
+    guru_id = jtw.periksa_guru(data["guru_id"], jah.guru_map())
+
+    pola = jtw.pola_diajukan(pid)
+    kini = _tawar_kini()
+    with _buka() as kon:
+        chip = jtw.pilih_chip(kon, pola, guru_id, data["jam"], kini, tetap.linimasa_aktif(guru_id))
+        with database.buka() as kon_belajar:
+            penerima = jtw.penerima(kon_belajar, kon, pola.order_id)
+    if penerima is None:
+        raise LookupError("order tidak ada")
+    teks = jtw.susun_pesan(pola, chip, penerima)
+    _kirim_tawar(penangan, principal, tawar_ui.halaman_pesan(
+        pola, _label_pola(pola), chip, teks, jtw.tautan_wa(penerima, teks), penerima.wa is not None,
+        penerima.url is not None))
+
+
+def _jalankan_tawar(penangan, fungsi, copy_konflik: str) -> None:
+    aksi.jalankan_aman(penangan, lambda: _dengan_galat_layanan(fungsi), copy_konflik=copy_konflik,
+                       copy_isian=COPY_ISIAN_TAWAR, copy_layanan=COPY_LAYANAN)
+
+
 def _dengan_galat_layanan(fungsi) -> None:
     """Berkas private rusak / skema tak dikenal menjadi galat layanan (503), dicatat hanya nama tipenya."""
     try:
@@ -243,17 +334,18 @@ _AKSI_POST = {
     ui.RUTE_TOLAK: (_tolak, COPY_KONFLIK_TOLAK),
     ui.RUTE_POLA_SETUJUI: (_setujui_pola, COPY_KONFLIK_POLA_SETUJUI),
     ui.RUTE_POLA_TOLAK: (_tolak_pola, COPY_KONFLIK_POLA_TOLAK),
+    tawar_ui.RUTE: (_tawar, COPY_KONFLIK_TAWAR),
 }
 
 
 def tangani_get(penangan, jalur) -> bool:
-    if jalur != ui.RUTE:
+    if jalur not in (ui.RUTE, tawar_ui.RUTE):
         return False
     principal = h._principal_admin(penangan)
     if principal is None:
         h._tidak_ada(penangan)
         return True
-    _get(penangan, principal)
+    (_get_tawar if jalur == tawar_ui.RUTE else _get)(penangan, principal)
     return True
 
 

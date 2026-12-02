@@ -18,9 +18,9 @@ PAGES = "jadwal_private_admin_pages.py"
 KASUS = (
     ("rute_private_wajib_admin", RUTE_HTTP, [
         ("    principal = h._principal_admin(penangan)\n    if principal is None:\n        h._tidak_ada(penangan)\n"
-         "        return True\n    _get(penangan, principal)",
+         "        return True\n    (_get_tawar if jalur == tawar_ui.RUTE else _get)(penangan, principal)",
          "    principal = h._principal_admin(penangan)\n    if False:\n        h._tidak_ada(penangan)\n"
-         "        return True\n    _get(penangan, principal)"),
+         "        return True\n    (_get_tawar if jalur == tawar_ui.RUTE else _get)(penangan, principal)"),
     ], "test_anonim_dan_guru_404_identik_untuk_semua_rute_private"),
     ("id_target_dari_form_bukan_tinjauan", RUTE_HTTP, [
         ('    pid = dsr.periksa_id(tinjauan["data"].get(KUNCI_TINJAUAN_ID), "target")\n    if data[FIELD_ID] != str(pid):',

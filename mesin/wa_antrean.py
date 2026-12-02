@@ -273,3 +273,8 @@ def siswa_untuk_kunci(kon_belajar, kon_jadwal, kini: str, kunci: str) -> Optiona
         if item["kunci"] == kunci:
             return item["siswa_id"]
     return None
+
+
+# Alias publik untuk pemakai di luar modul ini (tawaran jam Private); isi tetap satu sumber.
+akun_anak = _akun_anak
+url_tautan = _url_tautan
