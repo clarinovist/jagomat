@@ -279,7 +279,7 @@ def test_ringkasan_tombol_kedua_kembali_ke_beranda_tanpa_xp_dan_streak():
 
 def test_ringkasan_kalimat_ulangi_hanya_bila_sakelar_hidup_dan_ada_soal_salah():
     ringkas = hs.RingkasanSesi("t3", 10, 8)
-    assert "2 soal yang belum tepat masuk ke <b>Ulangi soal salah</b>." in _badan(
+    assert "2 soal yang belum tepat masuk ke <b>Ulangi soal salah</b>. Coba lagi besok dengan angka baru." in _badan(
         P.halaman_ringkasan(ringkas, ulangi_aktif=True))
     assert "Ulangi soal salah" not in _badan(P.halaman_ringkasan(ringkas))  # sakelar mati
     assert "Ulangi soal salah" not in _badan(P.halaman_ringkasan(hs.RingkasanSesi("t3", 10, 10), ulangi_aktif=True))

@@ -159,8 +159,8 @@ def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str], batasi: bool 
         return (f'<section aria-label="{_e(judul)}"><h2>{_e(judul)}</h2>'
                 f'<ul class="hr-daftar{tambahan}">{isi}</ul></section>')
 
-    return (blok(COPY_BAGIAN_BARU, kelas) + f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'
-            + blok("Tantangan OSN", osn, " osn"))
+    catatan = "" if batasi else f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'  # anak gratis tidak bebas memilih kelas lain
+    return blok(COPY_BAGIAN_BARU, kelas) + catatan + blok("Tantangan OSN", osn, " osn")
 
 
 def _sapaan_pilih(saran: Optional[str]) -> str:
@@ -340,7 +340,7 @@ def _kalimat_ulangi(salah: int) -> str:
     """Mockup layar 4: soal yang belum tepat otomatis masuk Ulangi soal salah. Dipanggil hanya bila sakelar hidup."""
     if salah <= 0:
         return ""
-    return f'<p class="hr-ulangi-info">{salah} soal yang belum tepat masuk ke <b>Ulangi soal salah</b>.</p>'
+    return f'<p class="hr-ulangi-info">{salah} soal yang belum tepat masuk ke <b>Ulangi soal salah</b>. Coba lagi besok dengan angka baru.</p>'
 
 
 def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = False, ulangi_aktif: bool = False, *,

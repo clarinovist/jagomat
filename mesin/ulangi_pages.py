@@ -16,7 +16,7 @@ ALAMAT_MULAI = DASAR + "/mulai"
 COPY_JUDUL = "Ulangi soal salah"
 COPY_PLUS = "Untuk Jagoan Plus"
 COPY_PLUS_ISI = "Ulangi soal salah bisa dipakai setelah Ayah/Bunda berlangganan Latihan Harian."
-COPY_AJAK = "Soal yang dulu belum tepat."
+COPY_AJAK = "Soal yang dulu belum tepat, dengan angka baru."  # KP-1 (5e): isi Ulangi = angka baru
 COPY_SISA_ADA = "Masih %d soal menunggu."
 COPY_SISA_HABIS = "Semua soal salah sudah kamu taklukkan!"
 
