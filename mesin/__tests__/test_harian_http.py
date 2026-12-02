@@ -225,11 +225,11 @@ def test_beranda_menandai_saran_dari_profil_kelas_anak(server):
 
     isi = _get(server, DASAR).isi
 
-    cocok = re.search(r'value="(\w[\w-]*)">\s*<button[^>]*class="hr-tingkat saran"[^>]*><b>[^<]*</b><span class="hr-sr">[^<]*</span><span class="hr-saran">Saran', isi)
+    cocok = re.search(r'<label class="hr-baris saran"><input type="radio" name="tingkat" value="(\w[\w-]*)" required checked>.*?class="hr-chip saran">Saran', isi)
     assert cocok and cocok.group(1) == "t5"
     assert "Mulai dari <b>Kelas 5</b> ya, sesuai kelasmu." in isi
     lain = _get(server, DASAR, MURID_DUA).isi  # anak lain tanpa profil: tanpa saran
-    assert 'class="hr-saran"' not in lain and "Pilih kelasmu ya." in lain
+    assert 'hr-chip saran' not in lain and "Pilih kelasmu ya." in lain
 
 
 # 4 --- mulai ---------------------------------------------------------------------------------------
@@ -460,7 +460,7 @@ def test_sesi_penuh_ringkasan_jumlah_benar_tanpa_peringkat(server):
     hasil = _get(server, "%s/sesi/%d/ringkasan" % (DASAR, sesi))
 
     assert ("sesi/%d/ringkasan" % sesi) in soal_terakhir.isi and "Lihat hasilku" in soal_terakhir.isi
-    assert hasil.kode == 200 and "6 dari 10" in _hapus_html(hasil.isi).replace("  ", " ")
+    assert hasil.kode == 200 and "6/10 soal benar" in _hapus_html(hasil.isi).replace("  ", " ")
     for kata in ("peringkat", "persentil", "juara", "dibanding"):
         assert kata not in hasil.isi.lower()
     assert _db(server, "SELECT status FROM harian_sesi WHERE id=?", (sesi,)) == [("selesai",)]
@@ -481,7 +481,7 @@ def test_ringkasan_anak_gratis_dengan_halaman_ortu_menampilkan_satu_ajakan(serve
     isi = _selesaikan_dan_ringkasan(server)
 
     assert isi.count('href="/murid/orang-tua"') == 1 and "Untuk Ayah/Bunda · lihat paket" in isi
-    assert "Sesi ini" in isi and "Sesi selesai" in isi and 'class="ceria-hero"' in isi
+    assert "Sesi ini" in isi and "Latihan selesai!" in isi and 'class="hr-skor"' in isi and 'class="ceria-hero"' not in isi
 
 
 def test_ringkasan_tanpa_halaman_ortu_tidak_menampilkan_ajakan(server, monkeypatch):

@@ -41,28 +41,45 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-kartu {{ display: flex; flex-direction: column; gap: {T.SP_3}; padding: {T.SP_5}; background: {T.LATAR_KARTU};
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
 .hr-redup {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_TEKS_REDUP}; }}
-.hr-daftar {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_3}; margin: 0; padding: 0; list-style: none; }}
-.hr-daftar.osn {{ grid-template-columns: 1fr; }}
-.hr-daftar form {{ margin: 0; display: flex; }}
-.hr-tingkat {{ position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: {T.SP_1};
-  width: 100%; min-height: {_TINGGI_PILIHAN}; padding: {T.SP_3} {T.SP_1}; text-align: center; font: inherit; color: {T.TEKS_JUDUL};
-  background: {T.LATAR_KARTU}; cursor: pointer; border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU}; }}
-.hr-tingkat:hover {{ border-color: {T.ANAK_AKSEN}; }}
-.hr-tingkat b {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_BAGIAN_DEWASA}; font-weight: 800; }}
-.hr-tingkat.saran {{ background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
-.hr-tingkat .hr-saran {{ position: absolute; top: -.6rem; right: -.2rem; padding: 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800;
-  color: {T.TEKS_JUDUL}; background: {T.AKSEN_MURID_AMBER}; border-radius: {T.RADIUS_KECIL}; transform: rotate(5deg); }}
-.hr-tingkat .hr-terakhir {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.TEKS_VARIAN}; }}
-.hr-tingkat .hr-persen {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; color: {T.TEKS_JUDUL}; }}
-div.hr-tingkat.hr-plus {{ cursor: default; opacity: .72; }}
-.hr-tingkat .hr-plus-label {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800; color: {T.TEKS_VARIAN}; }}
-.hr-tingkat.osn.hr-plus .hr-plus-label {{ color: {T.TEKS_PUTIH}; }}
-.hr-tingkat.osn {{ flex-direction: row; justify-content: space-between; gap: {T.SP_3}; padding: {T.SP_3} {T.SP_4}; text-align: left;
-  color: {T.TEKS_PUTIH}; background: {T.TEKS_JUDUL}; border-color: {T.TEKS_JUDUL}; }}
-.hr-tingkat.osn:hover {{ border-color: {T.AKSEN_MURID_AMBER}; }}
-.hr-tingkat.osn > span:first-child {{ display: flex; flex-direction: column; gap: {T.SP_1}; }}
-.hr-tingkat.osn small {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 400; color: {T.TEKS_DI_NAVY_REDUP}; }}
+.hr-daftar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.hr-form-kelas {{ gap: {T.SP_4}; }}
+.hr-baris {{ position: relative; display: flex; align-items: center; gap: {T.SP_3}; width: 100%; min-height: {_TINGGI_PILIHAN};
+  padding: {T.SP_2} {T.SP_4}; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; cursor: pointer;
+  border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU}; }}
+.hr-baris:hover {{ border-color: {T.ANAK_AKSEN}; }}
+.hr-baris:has(input:checked) {{ background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
+.hr-baris:has(input:focus-visible) {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+.hr-baris input {{ position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }}
+.hr-no {{ flex: none; display: inline-flex; align-items: center; justify-content: center; width: {_LEBAR_NOMOR}; height: {_LEBAR_NOMOR};
+  font-family: {T.FONT_HEADLINE}; font-weight: 800; background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_BULAT}; }}
+.hr-baris:has(input:checked) .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; }}
+.hr-baris-isi {{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }}
+.hr-baris-isi b {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_BAGIAN_DEWASA}; font-weight: 800; }}
+.hr-ket {{ display: flex; align-items: center; gap: {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.hr-bar {{ flex: none; width: 3rem; height: .4rem; overflow: hidden; background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_PIL}; }}
+.hr-bar i {{ display: block; height: 100%; background: {T.ANAK_AKSEN}; }}
+.hr-persen {{ font-weight: 700; color: {T.TEKS_JUDUL}; }}
+.hr-chip {{ flex: none; padding: 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 800; color: {T.TEKS_VARIAN};
+  background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_PIL}; }}
+.hr-chip.saran {{ color: {T.TEKS_JUDUL}; background: {T.AKSEN_MURID_AMBER}; }}
+div.hr-baris.hr-plus {{ cursor: default; opacity: .72; }}
+div.hr-baris.hr-plus:hover {{ border-color: {T.ANAK_BORDER_PIL}; }}
+.hr-baris .ceria-stiker {{ flex: none; align-self: center; }}
+.hr-mulai-besar {{ width: 100%; min-height: 3.5rem; font-size: {T.UKURAN_SOAL}; }}
 .hr-catatan-kelas {{ text-align: center; color: {T.ANAK_TEKS_REDUP}; }}
+.hr-selesai-kepala {{ text-align: center; }}
+.hr-rayakan {{ position: relative; overflow: hidden; }}
+.hr-rayakan > .ceria-konfeti {{ position: absolute; inset: 0; pointer-events: none; }}
+.hr-skor {{ display: flex; align-items: center; gap: {T.SP_4}; padding: {T.SP_4} {T.SP_5}; background: {T.LATAR_KARTU};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.hr-skor .ceria-bintang {{ flex: 1; min-width: 0; }}
+.hr-skor .ceria-bintang i {{ border-color: {T.ANAK_BORDER_PIL}; }}
+.hr-skor .ceria-bintang i.ceria-isi {{ background: {T.AKSEN_MURID_AMBER}; border-color: {T.AKSEN_MURID_AMBER}; }}
+.hr-skor p {{ display: flex; flex-direction: column; align-items: flex-end; }}
+.hr-skor b {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_ANGKA_FUNNEL}; font-weight: 800; line-height: 1; color: {T.TEKS_JUDUL}; }}
+.hr-skor small {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.hr-semangat {{ text-align: center; font-weight: 700; }}
+.hr-ulangi-info {{ padding: {T.SP_3} {T.SP_4}; background: {T.ANAK_AKSEN_LATAR}; border-radius: {T.RADIUS_KARTU}; }}
 .hr-info {{ font-weight: 700; }}
 .hr-soal {{ font-size: {T.UKURAN_SOAL}; font-weight: {T.BOBOT_SOAL}; line-height: {T.LINE_HEIGHT_SOAL}; }}
 .hr-isi form {{ display: flex; flex-direction: column; gap: {T.SP_4}; margin: 0; }}

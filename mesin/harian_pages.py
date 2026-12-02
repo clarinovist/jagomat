@@ -107,60 +107,63 @@ COPY_MULAI_SOAL = "Mulai 10 soal"
 
 
 COPY_JAGOAN_PLUS = "Jagoan Plus"
+COPY_BAGIAN_OSN = "Tantangan OSN"
 
 
-def _kartu_terkunci_plus(tingkat: ht.Tingkat) -> str:
-    """Kelas di luar saran untuk anak gratis (P5 5c): keterangan Jagoan Plus tanpa form dan tanpa tombol. Hanya tampilan;
-    penegakan ada di POST (`harian_http._post_mulai`)."""
-    osn = tingkat.kelas is None
-    ringkas = f'<small>{_e(tingkat.ringkas)}</small>' if osn else f'<span class="hr-sr">{_e(tingkat.ringkas)}</span>'
-    label = f'<span class="hr-plus-label">{_e(COPY_JAGOAN_PLUS)}</span>'
-    kelas = "hr-tingkat osn hr-plus" if osn else "hr-tingkat hr-plus"
-    return f'<li><div class="{kelas}" aria-disabled="true"><b>{_e(tingkat.judul)}</b>{ringkas}{label}</div></li>'
+def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str],
+                   batasi: bool = False, skor_cek: Optional[int] = None, awal: Optional[str] = None) -> str:
+    """Satu baris pilihan kelas (mockup 2 Des, layar 2): nomor, judul + keterangan, dan chip Saran/Terakhir/Jagoan Plus.
 
-
-def _kartu_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str],
-                   batasi: bool = False, skor_cek: Optional[int] = None) -> str:
-    """Satu kartu = satu form kecil (POST + `tingkat`). Saran = stiker "Saran"; ringkas hanya untuk pembaca layar.
-
-    `batasi` (anak gratis dengan saran dikenal): kartu selain saran menjadi keterangan Jagoan Plus tanpa tombol.
-    `skor_cek` (cek kemampuan selesai) tampil di kartu saran sebagai "N% dikuasai".
+    Baris aktif = radio `tingkat` di dalam SATU form dengan satu tombol "Mulai 10 soal" (`awal` = kode yang terpilih dari
+    awal). `batasi` (anak gratis dengan saran dikenal, P5 5c): baris selain saran hanya keterangan Jagoan Plus tanpa input;
+    ini cuma tampilan, penegakan ada di POST (`harian_http._post_mulai`). `skor_cek` tampil di baris saran sebagai
+    "N% dikuasai".
     """
-    if batasi and tingkat.kode != saran:
-        return _kartu_terkunci_plus(tingkat)
     osn = tingkat.kelas is None
-    kelas = "hr-tingkat osn" if osn else "hr-tingkat" + (" saran" if tingkat.kode == saran else "")
-    ringkas = _e(tingkat.ringkas)
+    nomor = "★" if osn else str(tingkat.kelas)
+    ket = _e(tingkat.ringkas)
+    if skor_cek is not None and tingkat.kode == saran:
+        ket = (f'<span class="hr-bar" aria-hidden="true"><i style="width:{max(0, min(100, int(skor_cek)))}%"></i></span>'
+               f'<span class="hr-persen">{int(skor_cek)}% dikuasai</span>')
+    isi = (f'<span class="hr-no" aria-hidden="true">{nomor}</span>'
+           f'<span class="hr-baris-isi"><b>{_e(tingkat.judul)}</b><span class="hr-ket">{ket}</span></span>')
+    if batasi and tingkat.kode != saran:
+        label = f'<span class="hr-chip plus">{_e(COPY_JAGOAN_PLUS)}</span>'
+        return f'<li><div class="hr-baris hr-plus" aria-disabled="true">{isi}{label}</div></li>'
     if osn:
-        isi = (f'<span><b>{_e(tingkat.judul)}</b><small>{ringkas}</small></span>'
-               f'{C.stiker(COPY_PENGAYAAN, "kanan")}')
+        tanda = C.stiker(COPY_PENGAYAAN, "kanan")
+    elif tingkat.kode == saran:
+        tanda = '<span class="hr-chip saran">Saran</span>'
+    elif tingkat.kode == terakhir:
+        tanda = '<span class="hr-chip">Terakhir</span>'
     else:
         tanda = ""
-        if tingkat.kode == saran:
-            tanda = '<span class="hr-saran">Saran</span>'
-        elif tingkat.kode == terakhir:
-            tanda = '<span class="hr-terakhir">Terakhir</span>'
-        isi = f'<b>{_e(tingkat.judul)}</b><span class="hr-sr">{ringkas}</span>{tanda}'
-    if skor_cek is not None and tingkat.kode == saran:
-        isi += f'<small class="hr-persen">{int(skor_cek)}% dikuasai</small>'
-    isi += f'<small class="hr-mulai-soal">{_e(COPY_MULAI_SOAL)}</small>'
-    return (f'<li><form method="post" action="{ALAMAT_MULAI}">'
-            f'<input type="hidden" name="tingkat" value="{_e(tingkat.kode)}">'
-            f'<button type="submit" class="{kelas}">{isi}</button></form></li>')
+    kelas = "hr-baris" + (" osn" if osn else "") + (" saran" if tingkat.kode == saran else "")
+    terpilih = " checked" if tingkat.kode == awal else ""
+    return (f'<li><label class="{kelas}"><input type="radio" name="tingkat" value="{_e(tingkat.kode)}" required{terpilih}>'
+            f'{isi}{tanda}</label></li>')
 
 
 def _daftar_tingkat(saran: Optional[str], terakhir: Optional[str], batasi: bool = False,
                     skor_cek: Optional[int] = None) -> str:
+    """Layar pilih kelas: satu form (POST `tingkat`), daftar baris kelas, Tantangan OSN, lalu SATU tombol besar.
+
+    Pilihan awal = kelas saran (bila dikenal), kalau tidak kelas terakhir; tanpa keduanya anak harus memilih dulu.
+    """
     kelas = [t for t in ht.DAFTAR_TINGKAT if t.kelas is not None]
     osn = [t for t in ht.DAFTAR_TINGKAT if t.kelas is None]
+    kode_ada = {t.kode for t in ht.DAFTAR_TINGKAT}
+    awal = next((k for k in (saran, terakhir) if k in kode_ada), None)
 
     def blok(judul, daftar, tambahan=""):
-        isi = "".join(_kartu_tingkat(t, saran, terakhir, batasi, skor_cek) for t in daftar)
+        isi = "".join(_baris_tingkat(t, saran, terakhir, batasi, skor_cek, awal) for t in daftar)
         return (f'<section aria-label="{_e(judul)}"><h2>{_e(judul)}</h2>'
                 f'<ul class="hr-daftar{tambahan}">{isi}</ul></section>')
 
     catatan = "" if batasi else f'<p class="hr-catatan-kelas">{_e(COPY_CATATAN_KELAS)}</p>'  # anak gratis tidak bebas memilih kelas lain
-    return blok(COPY_BAGIAN_BARU, kelas) + catatan + blok("Tantangan OSN", osn, " osn")
+    return (f'<form method="post" action="{ALAMAT_MULAI}" class="hr-form-kelas">'
+            + blok(COPY_BAGIAN_BARU, kelas) + catatan + blok(COPY_BAGIAN_OSN, osn, " osn")
+            + f'<button type="submit" class="hr-tombol hr-mulai-besar">{_e(COPY_MULAI_SOAL)}</button></form>')
 
 
 def _sapaan_pilih(saran: Optional[str]) -> str:
@@ -326,6 +329,19 @@ def halaman_soal(sesi_id: int, tingkat_kode: str, soal: hs.SoalAnak, umpan: Opti
 
 # --- ringkasan -----------------------------------------------------------------------------------
 
+COPY_SELESAI = "Latihan selesai!"
+JUMLAH_KONFETI = 8  # konfeti statis hiasan (sama dengan hero lama)
+
+
+def _kartu_skor(benar: int, jumlah: int) -> str:
+    """Kartu putih skor (mockup 2 Des, layar 4): deretan titik (terisi = benar) dan "N/M soal benar". Tanpa peringkat."""
+    if jumlah < 1 or not 0 <= benar <= jumlah:
+        raise ValueError(f"skor tidak sah: benar={benar!r} jumlah={jumlah!r}")
+    titik = "".join(f'<i class="{"ceria-isi" if n < benar else ""}"></i>' for n in range(jumlah))
+    return (f'<div class="hr-skor"><div class="ceria-bintang" aria-hidden="true">{titik}</div>'
+            f'<p><b>{benar}/{jumlah}</b><small>soal benar</small></p></div>')
+
+
 def _semangat(benar: int, jumlah: int) -> str:
     if benar == jumlah:
         return "Sempurna! Semua jawabanmu benar."
@@ -357,14 +373,14 @@ def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = Fals
     # Skor rendah: pose sedih yang hangat, tanpa konfeti dan tanpa "kerja bagus" berlebihan.
     sapa = (C.maskot_bicara("sedih", "Sesi ini ", "selesai", ". Kamu sudah mencoba, itu yang penting.") if rendah
             else C.maskot_bicara("merayakan", "Sesi ini ", "selesai", "! Kerja bagus."))
-    hero = C.hero(
-        sapa
-        + C.skor_besar(ringkas.benar, ringkas.jumlah_soal)
-        + f'<p>{_e(_semangat(ringkas.benar, ringkas.jumlah_soal))}</p>'
-        + (kalimat_ulangi or (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar) if ulangi_aktif else ""))
-        + C.stiker("Sesi selesai"), konfeti=not rendah)
-    isi = (f'<h1 class="hr-sr">Latihan selesai</h1><p class="hr-redup">{_e(judul or _judul_tingkat(ringkas.tingkat))}</p>{hero}'
-           f'<div class="hr-aksi"><a class="hr-tombol" href="{ALAMAT_AWAL}">Latihan lagi</a>'
+    konfeti = "" if rendah else f'<div class="ceria-konfeti" aria-hidden="true">{"<i></i>" * JUMLAH_KONFETI}</div>'
+    isi = (f'<header class="hr-selesai-kepala"><h1>{_e(COPY_SELESAI)}</h1>'
+           f'<p class="hr-redup">{_e(judul or _judul_tingkat(ringkas.tingkat))}</p></header>'
+           f'<div class="hr-rayakan">{konfeti}{sapa}</div>'
+           + _kartu_skor(ringkas.benar, ringkas.jumlah_soal)
+           + f'<p class="hr-semangat">{_e(_semangat(ringkas.benar, ringkas.jumlah_soal))}</p>'
+           + (kalimat_ulangi or (_kalimat_ulangi(ringkas.jumlah_soal - ringkas.benar) if ulangi_aktif else ""))
+           + f'<div class="hr-aksi"><a class="hr-tombol" href="{ALAMAT_AWAL}">Latihan lagi</a>'
            '<a class="hr-tombol sekunder" href="/murid">Kembali ke beranda</a></div>'
            + (kartu_ajakan_langganan() if tampil_ajakan_ortu else ""))
     return dokumen("Latihan selesai", isi)

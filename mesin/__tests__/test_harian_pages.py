@@ -79,15 +79,17 @@ def test_status_benar_salah_selalu_disertai_teks_bukan_warna_saja():
 def test_ringkasan_tanpa_peringkat():
     teks = _teks(P.halaman_ringkasan(hs.RingkasanSesi("t3", 10, 8))).lower()
 
-    assert "8 dari 10 benar" in teks and "peringkat" not in teks and "persentil" not in teks
-    assert "sesi ini selesai" in teks and "sesi selesai" in teks and "hari ini" not in teks and "dibanding" not in teks
+    assert "8/10 soal benar" in teks and "peringkat" not in teks and "persentil" not in teks
+    assert "latihan selesai!" in teks and "sesi ini selesai" in teks and "hari ini" not in teks and "dibanding" not in teks
 
 
-def test_ringkasan_hero_satu_maskot_skor_besar_dan_sepuluh_titik():
+def test_ringkasan_kartu_putih_satu_maskot_skor_dan_sepuluh_titik():
     isi = _badan(P.halaman_ringkasan(hs.RingkasanSesi("t3", 10, 8)))
 
-    assert 'class="ceria-hero"' in isi and 'class="ceria-konfeti"' in isi and _jumlah_maskot(isi) == 1
-    assert '<p class="ceria-skor"><b>8</b> dari 10 benar</p>' in isi
+    # Mockup 2 Des (layar 4): kartu putih "8/10 soal benar", bukan hero teal.
+    assert 'class="ceria-hero"' not in isi and 'class="hr-skor"' in isi
+    assert 'class="ceria-konfeti"' in isi and _jumlah_maskot(isi) == 1
+    assert '<p><b>8/10</b><small>soal benar</small></p>' in isi
     bintang = re.search(r'<div class="ceria-bintang"[^>]*>(.*?)</div>', isi, re.S).group(1)
     assert bintang.count("<i ") == 10 and bintang.count('<i class="ceria-isi"></i>') == 8
     assert bintang.count('<i class=""></i>') == 2
@@ -114,7 +116,7 @@ def test_beranda_tiga_keadaan():
     habis = P.halaman_beranda(None, True, "t4", "t2").decode()
     jalan = P.halaman_beranda(_sesi(), False, "t4", None).decode()
 
-    assert pilih.count('name="tingkat"') == 8 and 'class="hr-saran">Saran<' in pilih and "Terakhir<" in pilih
+    assert pilih.count('name="tingkat"') == 8 and 'class="hr-chip saran">Saran<' in pilih and "Terakhir<" in pilih
     assert P.COPY_HABIS in habis and 'name="tingkat"' not in habis and _jumlah_tautan_ortu(habis) == 1
     assert "Latihanmu masih berjalan" in jalan and "sesi/4?no=3" in jalan and 'name="tingkat"' not in jalan
 
@@ -126,22 +128,30 @@ def test_pilih_kelas_maskot_menyebut_kelas_saran_dan_satu_maskot():
     assert "Mulai dari <b>Kelas 4</b> ya, sesuai kelasmu." in pilih
     assert "Boleh pilih kelas lain untuk mengulang atau menantang diri." in pilih
     assert pilih.count('class="ceria-stiker ceria-miring-kanan">Pengayaan<') == 2
-    assert pilih.count("hr-tingkat saran") == 1 and "Tingkat" not in _teks(pilih.encode())
+    assert pilih.count("hr-baris saran") == 1 and "Tingkat" not in _teks(pilih.encode())
 
 
 @pytest.mark.parametrize("saran", [None, "t9", "osn-lanjut_tak_ada"])
 def test_pilih_kelas_tanpa_saran_memakai_kalimat_netral(saran):
     pilih = _badan(P.halaman_beranda(None, False, saran, None))
 
-    assert "Pilih kelasmu ya." in pilih and "Mulai dari" not in pilih and "hr-tingkat saran" not in pilih
+    assert "Pilih kelasmu ya." in pilih and "Mulai dari" not in pilih and "hr-baris saran" not in pilih
     assert _jumlah_maskot(pilih) == 1
 
 
-def test_pilih_kelas_tombol_tetap_form_post_per_kelas():
+def test_pilih_kelas_satu_form_post_delapan_radio_dan_satu_tombol_mulai():
     pilih = _badan(P.halaman_beranda(None, False, "t4", None))
 
-    assert pilih.count('<form method="post" action="/murid/latihan-harian/mulai">') == 8
-    assert 'name="tingkat" value="t4"' in pilih and 'name="tingkat" value="osn-pemula"' in pilih
+    assert pilih.count('<form method="post"') == 1 and 'action="/murid/latihan-harian/mulai"' in pilih
+    assert pilih.count('type="radio" name="tingkat"') == 8 and pilih.count('type="submit"') == 1
+    assert 'name="tingkat" value="t4" required checked>' in pilih and pilih.count(" checked>") == 1
+    assert 'name="tingkat" value="osn-pemula"' in pilih and ">Mulai 10 soal<" in pilih
+
+
+def test_pilih_kelas_pilihan_awal_saran_lalu_terakhir_lalu_kosong():
+    assert 'value="t4" required checked>' in _badan(P.halaman_beranda(None, False, "t4", "t2"))
+    assert 'value="t2" required checked>' in _badan(P.halaman_beranda(None, False, None, "t2"))
+    assert " checked>" not in _badan(P.halaman_beranda(None, False, None, None))
 
 
 def test_jatah_habis_banner_hangat_dan_satu_kartu_ajakan_ortu():
