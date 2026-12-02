@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database
 import question_views as q
 import share_links
+import student_pages
 import students
 import topic_combinatorics as k
 import topic_measurement as p
@@ -135,8 +136,15 @@ def test_http_semantik_sama_dan_jawaban_tidak_mengubah_snapshot(server, monkeypa
         reports.diagnosa_murid(kon, sesi)
         database.tandai_selesai(kon, sesi)
         kon.execute("UPDATE sesi SET direview = datetime('now') WHERE id = ?", (sesi,))
-    kode, html, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
+    kode, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert kode == 200
+    assert "Jawabanmu sudah sampai" in isi
+    assert not any(x in isi.lower() for x in ("caranya", "jawabanmu:", "jawaban benar"))
+    assert tuple(re.findall(r'<svg[^>]*role="img".*?</svg>', isi, re.S)) == ()
+    with server.buka() as kon:
+        hasil_render = student_pages.halaman_hasil_murid(kon, siswa, sesi)
+    assert hasil_render is not None
+    html = hasil_render.decode()
     assert tuple(re.findall(r'<svg[^>]*role="img".*?</svg>', html, re.S)) == hasil[0]
     assert "kode_final" not in html and "malrule" not in html
 

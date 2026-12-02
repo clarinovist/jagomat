@@ -142,9 +142,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         except ValueError:
             penangan._kirim(_halaman("404", "<h1>Tidak ada</h1>"), 404)
             return
-        isi = student_pages.halaman_hasil_murid(
-            kon, siswa_id, sesi_id_hasil
-        )
+        isi = _isi_hasil(kon, kredensial, siswa_id, sesi_id_hasil)
         if isi is None:
             penangan._kirim(
                 _halaman(
@@ -236,6 +234,25 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         return
 
     penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+
+
+def _isi_hasil(kon, kredensial, siswa_id: int, sesi_id: int):
+    """Isi `/murid/hasil/<id>`, atau None (404 yang sama untuk bukan milik anak dan belum direview).
+
+    Sesi TUGAS guru: tampilan hasil lama (O1). Sesi non-tugas (latihan/diagnostik buatan guru, P5 5d, keputusan Pemilik
+    KP-5/KP-7): anak hanya melihat bahwa jawabannya sudah sampai ke guru; skor, benar/salah, jawaban benar, dan
+    pembahasan TIDAK dirender dan TIDAK dibaca (`students.hasil_tersedia` tidak menyentuh kunci).
+    """
+    import student_pages
+    import students
+    if _tugas_aktif(siswa_id, sesi_id):
+        return student_pages.halaman_hasil_murid(kon, siswa_id, sesi_id)
+    if not students.hasil_tersedia(kon, siswa_id, sesi_id):
+        return None
+    import les_materi_anak
+    import pesanan_alur
+    sapaan = les_materi_anak._sapaan_guru_paket(_id_akun(kredensial[0]), siswa_id, pesanan_alur.waktu_sekarang())
+    return student_pages.halaman_terkirim_non_tugas(sapaan)
 
 
 def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:

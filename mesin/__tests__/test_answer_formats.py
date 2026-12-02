@@ -163,7 +163,7 @@ def test_hasil_lama_tidak_dinilai_ulang_saat_get_dan_noop(db, jenis, jawaban):
 ])
 def test_http_murid_kirim_dan_halaman_hasil(server, jenis, jawaban, benar):
     with server.buka() as kon:
-        _, sesi, ssid = _buat_sesi(kon, jenis, nama="feby")
+        siswa, sesi, ssid = _buat_sesi(kon, jenis, nama="feby")
     status, _, _ = server.minta(
         f"/murid/kerjakan/{sesi}", auth=("feby", SANDI_MURID),
         data={f"jwb_{ssid}": jawaban, f"cara_{ssid}": "Saya hitung", "aksi": "selesai"},
@@ -173,8 +173,14 @@ def test_http_murid_kirim_dan_halaman_hasil(server, jenis, jawaban, benar):
     assert status == 200
     status, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert status == 200
-    assert ('>Benar</span>' in isi) == benar
-    assert ('>Belum tepat</span>' in isi) != benar
+    assert "Jawabanmu sudah sampai" in isi
+    assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
+    assert '>Benar</span>' not in isi and '>Belum tepat</span>' not in isi
     with server.buka() as kon:
+        hasil = student_pages.halaman_hasil_murid(kon, siswa, sesi)
+        assert hasil is not None
+        render = hasil.decode()
+        assert ('>Benar</span>' in render) == benar
+        assert ('>Belum tepat</span>' in render) != benar
         b = database.isi_sesi(kon, sesi)[0]
         assert bool(b["benar"]) == benar and b["jawaban"] == jawaban

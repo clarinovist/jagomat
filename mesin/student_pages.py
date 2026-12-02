@@ -776,8 +776,32 @@ Gurumu akan memeriksanya. Kamu tidak perlu mengirim ulang.</span></div>
     return isi.encode()
 
 
+def halaman_terkirim_non_tugas(sapaan: str) -> bytes:
+    """Layar akhir sesi non-tugas buatan guru (mockup layar 10): jawaban sudah sampai, TANPA skor/kunci/pembahasan.
+
+    Murni render dari satu string sapaan ("Kak <nama>" atau "gurumu"); tidak menerima data hasil sama sekali.
+    """
+    from style_stitch import gaya_stitch
+    nama = _escape(sapaan)
+    return f"""<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{brand.judul("Jawabanmu sudah sampai")}</title>
+{brand.tag_kepala()}
+{kepala_murid(gaya_stitch())}</head><body class="st hasil-editorial-st">
+<div class="murid-wadah-st">
+{topbar_murid(aksi_topbar("/murid", "Beranda", PANAH_KEMBALI))}
+<main class="kerja-badan-st" aria-labelledby="judul-hasil">
+<header class="kerja-pembuka-st"><h1 id="judul-hasil">Jawabanmu sudah sampai ke {nama}.</h1>
+<p class="kerja-meta-st">Terima kasih sudah mengerjakan, ya. Nanti {nama} yang memeriksa dan membahasnya di les.</p></header>
+<div class="kerja-navigasi-st"><a class="kerja-btn-sekunder-st" href="/murid">Kembali ke beranda</a></div>
+</main></div></body></html>""".encode()
+
+
 def halaman_hasil_murid(kon, siswa_id: int, sesi_id: int) -> bytes | None:
-    """Halaman /murid/hasil/<id> — anak melihat letak salahnya.
+    """Halaman /murid/hasil/<id> untuk sesi TUGAS guru — anak melihat letak salahnya.
+
+    Sesi non-tugas tidak lagi memakai halaman ini (P5 5d): lihat `halaman_terkirim_non_tugas`.
 
     Poin b feedback Filia ("apa yang aplikasi bisa bantu agar anak mampu
     meningkatkan nilainya"): benar/salah saja tidak mengajari apa pun.

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database
 import question_views
 import share_links
+import student_pages
 import students
 import topic_plane_geometry as geometri
 import topic_statistics as statistika
@@ -194,8 +195,15 @@ def test_http_geometri_identik_di_share_murid_guru_cetak_dan_reload(server, monk
         kon.execute("UPDATE sesi SET direview = datetime('now') WHERE id = ?", (sesi,))
     kode, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert kode == 200
-    assert re.findall(r'<svg[^>]*role="img".*?</svg>', isi, flags=re.S) == semua[0]
-    badan = isi.split("</style>")[-1].lower()
+    assert "Jawabanmu sudah sampai" in isi
+    assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
+    assert re.findall(r'<svg[^>]*role="img".*?</svg>', isi, flags=re.S) == []
+    with server.buka() as kon:
+        hasil = student_pages.halaman_hasil_murid(kon, siswa, sesi)
+    assert hasil is not None
+    html = hasil.decode()
+    assert re.findall(r'<svg[^>]*role="img".*?</svg>', html, flags=re.S) == semua[0]
+    badan = html.split("</style>")[-1].lower()
     assert not any(kata in badan for kata in ("malrule", "kode_final", "diagnosis"))
 
 

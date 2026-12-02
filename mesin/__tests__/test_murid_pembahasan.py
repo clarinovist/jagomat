@@ -241,8 +241,15 @@ def test_http_anak_buka_hasil_setelah_direview(server):
         f"/murid/hasil/{sesi_id}", auth=("feby", SANDI_MURID)
     )
     assert kode == 200
-    assert "Caranya:" in isi
-    assert "Jawabanmu:" in isi
+    assert "Jawabanmu sudah sampai" in isi
+    assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
+    with server.buka() as kon:
+        siswa_id = kon.execute("SELECT siswa_id FROM sesi WHERE id = ?", (sesi_id,)).fetchone()["siswa_id"]
+        hasil = student_pages.halaman_hasil_murid(kon, siswa_id, sesi_id)
+    assert hasil is not None
+    render = hasil.decode()
+    assert "Caranya:" in render
+    assert "Jawabanmu:" in render
 
 
 def test_http_hasil_belum_direview_404_dengan_penjelasan(server):

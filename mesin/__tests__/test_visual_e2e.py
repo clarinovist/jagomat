@@ -10,6 +10,7 @@ import question_views
 import reports
 import sessions
 import share_links
+import student_pages
 import students
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji
 from visual_renderer import render_pertanyaan
@@ -100,8 +101,16 @@ def test_http_seluruh_keluarga_simpan_reload_hasil_dan_palang(server, monkeypatc
         reports.diagnosa_murid(kon, sesi)
         database.tandai_selesai(kon, sesi)
         kon.execute("UPDATE sesi SET direview=datetime('now') WHERE id=?", (sesi,))
-    kode, html, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
-    assert kode == 200 and all(s in html for s in sidik)
+    kode, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
+    assert kode == 200
+    assert "Jawabanmu sudah sampai" in isi
+    assert not any(x in isi.lower() for x in ("caranya", "jawabanmu:", "jawaban benar"))
+    assert gambar(isi) == ()
+    with server.buka() as kon:
+        hasil = student_pages.halaman_hasil_murid(kon, siswa, sesi)
+    assert hasil is not None
+    html = hasil.decode()
+    assert all(s in html for s in sidik)
     assert gambar(html)[-len(CONTOH):] == semua[0]
     assert not any(x in html for x in ("kode_final", "malrule", "visual-pola-v1:"))
 

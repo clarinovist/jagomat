@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database
 import question_views as q
 import share_links
+import student_pages
 import students
 import topic_solid_geometry as g
 from http_test_kit import ServerUji, SANDI_GURU, SANDI_MURID
@@ -145,7 +146,14 @@ def test_http_share_murid_guru_cetak_simpan_reload_hasil(server, monkeypatch):
         database.tandai_selesai(kon, sesi)
         kon.execute("UPDATE sesi SET direview=datetime('now') WHERE id=?", (sesi,))
     kode, isi, _ = server.minta(f'/murid/hasil/{sesi}', auth=('feby', SANDI_MURID))
-    assert kode == 200 and tuple(_svg(isi)) == hasil[0]
+    assert kode == 200
+    assert "Jawabanmu sudah sampai" in isi
+    assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
+    assert _svg(isi) == []
+    with server.buka() as kon:
+        hasil_render = student_pages.halaman_hasil_murid(kon, siswa, sesi)
+    assert hasil_render is not None
+    assert tuple(_svg(hasil_render.decode())) == hasil[0]
 
 
 @pytest.mark.parametrize('pilihan', ('geometri-ruang', 'campuran', 'gabungan'))

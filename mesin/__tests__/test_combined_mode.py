@@ -3,6 +3,7 @@
 import pytest
 
 import database
+import student_pages
 import students
 import teacher_pages
 import web
@@ -64,7 +65,13 @@ def test_http_mode_gabungan_tersimpan_sampai_penilaian_360(server, mode, harapan
     assert server.minta(f'/sesi/{sesi["id"]}', auth=("guru", SANDI_GURU))[0] == 200
     status, html, _ = server.minta(f'/murid/hasil/{sesi["id"]}', auth=("feby", SANDI_MURID))
     assert status == 200
-    assert ('>Benar</span>' in html) == (harapan == "drill")
+    assert "Jawabanmu sudah sampai" in html
+    assert not any(kata in html.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
+    assert '>Benar</span>' not in html
+    with server.buka() as kon:
+        hasil = student_pages.halaman_hasil_murid(kon, server.siswa, sesi["id"])
+    assert hasil is not None
+    assert ('>Benar</span>' in hasil.decode()) == (harapan == "drill")
 
 
 @pytest.mark.parametrize("mode", ["", "asing", None])
