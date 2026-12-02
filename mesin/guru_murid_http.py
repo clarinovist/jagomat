@@ -20,6 +20,7 @@ import admin_store
 import admin_store_core
 import guru_akses
 import guru_anak_pages as anak_pages
+import guru_diagnosis_baca as diag
 import guru_jadwal_http as jadwal_http
 import guru_murid_baca as baca
 import guru_murid_pages as halaman
@@ -111,19 +112,36 @@ def _menu_v2(principal) -> list:
     return guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True)
 
 
-def _halaman_anak(principal, siswa_id: int):
+def _halaman_anak(principal, siswa_id: int, penangan, q: dict):
     """Profil anak untuk guru yang lolos `guru_akses` (pemilik atau penugasan aktif). None = 404 identik, tanpa efek."""
     import guru_panel_http
     with closing(baca._belajar_ro()) as kon_b:
         if not guru_akses.boleh_siswa(kon_b, principal, siswa_id):
             return None
         data = baca.anak_profil(kon_b, siswa_id)
-    if data is None:
-        return None
+        if data is None:
+            return None
+        perlu = diag.jumlah_perlu_tinjauan(kon_b, siswa_id)
+        diagnosis = _data_diagnosis(penangan, principal, kon_b, data, "/guru/anak/%d" % siswa_id, q)
     return anak_pages.profil_anak(
         data, jadwal_http._ident(principal), menu=_menu_v2(principal),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal),
+        diagnosis=diagnosis, perlu_tinjauan=perlu,
     )
+
+
+def _data_diagnosis(penangan, principal, kon_b, identitas, kembali: str, q: dict) -> dict:
+    """Data tab Latihan & Diagnosis dan token form; hanya dipanggil setelah guard anak lolos."""
+    import guru_sesi_v2_http as sesi_http
+    siswa_id = int(identitas["siswa_id"])
+    data = diag.data_tab(kon_b, siswa_id, jadwal_http._kini())
+    return dict(data, siswa_id=siswa_id, nama=identitas["nama"], kembali=kembali,
+                token=sesi_http.buat_token(principal, penangan, siswa_id),
+                pesan=q.get("pesan", ""), sorot=q.get("sorot", ""))
+
+
+def _query_teks(penangan) -> dict:
+    return {kunci: nilai[0] for kunci, nilai in _query(penangan).items()}
 
 
 def _bagian_anak(principal, daftar: list) -> str:
@@ -138,7 +156,7 @@ def _tangani_anak(penangan, siswa_teks: str) -> bool:
         lembaga_http._tidak_ada(penangan)
         return True
     try:
-        isi = _halaman_anak(principal, int(siswa_teks))
+        isi = _halaman_anak(principal, int(siswa_teks), penangan, _query_teks(penangan))
     except _GALAT as galat:
         _log.warning("profil anak guru tidak terbaca: %s", type(galat).__name__)
         isi = None
@@ -213,14 +231,22 @@ def tangani_get(penangan, jalur: str) -> bool:
                     cat, periksa = guru_panel_http._lencana(principal, gerbang)
                     import guru_harian_kunci_http as hk
                     import harian_kunci_store
+                    tab_diagnosis = tab == anak_pages.TAB_DIAGNOSIS
                     with closing(baca._belajar_ro()) as kon_b:
                         kunci_aktif = harian_kunci_store.kunci_untuk(kon_b, int(murid["siswa_id"]))
+                        perlu = diag.jumlah_perlu_tinjauan(kon_b, int(murid["siswa_id"]))
+                        diagnosis = _data_diagnosis(
+                            penangan, principal, kon_b, data_v2, "/guru/murid/%s" % murid["order_id"],
+                            _query_teks(penangan),
+                        ) if tab_diagnosis else {}
                     data_v2.update({
                         "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
                         "nama_guru": guru_panel_http._nama_guru(principal),
                         "wa": guru_panel_http._wa_guru(principal),
                         "token_kunci": hk.buat_token(principal, penangan, murid["order_id"]),
                         "kunci_tingkat": kunci_aktif,
+                        "perlu_tinjauan": perlu,
+                        "diagnosis": diagnosis,
                     })
                     isi = guru_v2_pages.murid_profil(
                         data_v2, tab, ident, laporan_aktif=_panel_aktif(),

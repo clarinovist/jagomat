@@ -115,10 +115,10 @@ def _topik_untuk_level(level: str) -> list[str]:
         daftar = ["campuran"] + daftar
     return daftar
 
-def _badge_review_status(baris) -> str:
-    """Bedakan dibuka, draf, dan konfirmasi aktif tanpa menyatakan penguasaan."""
+def status_review(baris) -> tuple[str, str]:
+    """Kelas dan label status tinjauan sesi; dipakai badge profil lama dan tab Latihan & Diagnosis v2."""
     if _ambil(baris, "dibatalkan", None) is not None:
-        return '<span class="badge-direview batal st-badge selesai">Dibatalkan</span>'
+        return "batal st-badge selesai", "Dibatalkan"
     if _ambil(baris, "selesai", None) is None:
         if _ambil(baris, "terisi", 0) > 0:
             kelas, label = "proses", "Sedang Dikerjakan"
@@ -140,6 +140,12 @@ def _badge_review_status(baris) -> str:
             kelas, label = "draf", "Draf tersimpan"
         else:
             label = "Perlu ditinjau"
+    return kelas, label
+
+
+def _badge_review_status(baris) -> str:
+    """Bedakan dibuka, draf, dan konfirmasi aktif tanpa menyatakan penguasaan."""
+    kelas, label = status_review(baris)
     return f'<span class="badge-direview {kelas}">{label}</span>'
 
 def _fmt_durasi(mulai, selesai, dicatat_awal=None, dicatat_akhir=None) -> str:

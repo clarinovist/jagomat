@@ -83,7 +83,10 @@ lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh d
 aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order tidak aktif. Setelah ganti guru
 permanen, hanya guru hasil ganti terakhir yang memegang order; guru asal kehilangan akses dan anak hilang dari daftar Murid
 v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di akunmu" (anak `siswa.pemilik` = guru,
-tanpa order) dengan profil `/guru/anak/<id>`; profil memuat tab Latihan & Diagnosis. Satu guard
+tanpa order) dengan profil `/guru/anak/<id>`. Tab Latihan & Diagnosis (v2) memuat Buat sesi (Latihan campuran, Latihan
+cepat, Tes diagnostik baku; POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan rute lama), daftar
+sesi (Tinjau/Cetak/Bagikan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
+ini (konfirmasi aktif saja, hanya sisi guru). Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 
 ## Cakupan aktif

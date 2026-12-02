@@ -719,7 +719,8 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
     )
     nav = '<nav class="%stab-bar" aria-label="Tab profil murid">%s</nav>' % (P, "".join(
         '<a href="/guru/murid/%s?tab=%s" aria-current="%s">%s</a>'
-        % (_e(p["order_id"]), kode, "page" if tab == kode else "false", _e(label))
+        % (_e(p["order_id"]), kode, "page" if tab == kode else "false",
+           _e(label) + anak_pages.penanda_perlu(p.get("perlu_tinjauan", 0) if kode == anak_pages.TAB_DIAGNOSIS else 0))
         for kode, label in (("ringkasan", "Ringkasan"), ("profil", "Profil"), ("hadir", "Kehadiran"),
                             ("riwayat", "Riwayat belajar"), ("tugas", "Tugas & nilai"),
                             (anak_pages.TAB_DIAGNOSIS, anak_pages.LABEL_DIAGNOSIS))
@@ -733,7 +734,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
     elif tab == "riwayat":
         konten = _tab_riwayat_v2(p)
     elif tab == anak_pages.TAB_DIAGNOSIS:
-        konten = anak_pages.isi_tab_diagnosis(int(p["siswa_id"]))
+        konten = anak_pages.isi_tab_diagnosis(p["diagnosis"])
     else:
         konten = _tab_tugas_v2(p)
     isi = (

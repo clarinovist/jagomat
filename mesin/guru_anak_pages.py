@@ -1,12 +1,13 @@
 """Renderer Panel Guru v2 untuk profil anak yang terdaftar langsung di akun guru (P3 tahap 3b, K2).
 
 Profil berbasis anak tidak punya order, jadi tidak ada Beri tugas, kunci tingkat, serah terima, atau kehadiran.
-Isi tab "Latihan & Diagnosis" di sini SEMENTARA (tahap 3c menggantinya); alat diagnosis tetap di ruang kerja anak.
+Isi tab "Latihan & Diagnosis" (tahap 3c) dirender `guru_diagnosis_pages`; di sini hanya pembungkus tipis.
 """
 from __future__ import annotations
 
 from typing import Mapping, Sequence
 
+import guru_diagnosis_pages as diag_pages
 import guru_v2_shell as S
 
 P = S.P
@@ -46,13 +47,14 @@ def bagian_anak_akun(anak: Sequence[Mapping], total: int) -> str:
     )
 
 
-def isi_tab_diagnosis(siswa_id) -> str:
-    """Isi tab "Latihan & Diagnosis" yang SEMENTARA: alat diagnosis masih di ruang kerja anak (3c menggantinya)."""
-    return S.kartu(
-        '<h2>%s</h2><p class="%ssub">Membuat sesi, meninjau hasil, dan mencetak lembar masih dilakukan di '
-        'ruang kerja anak.</p>%s'
-        % (_e(LABEL_DIAGNOSIS), P, S.tombol("Buka ruang kerja anak", "/anak/%d" % int(siswa_id)))
-    )
+def isi_tab_diagnosis(data: Mapping) -> str:
+    """Isi tab "Latihan & Diagnosis"; `data` dari `guru_murid_http._data_diagnosis` (sesi, fokus, kode bulan ini)."""
+    return diag_pages.isi_tab(data)
+
+
+def penanda_perlu(jumlah: int) -> str:
+    """Chip jumlah sesi perlu ditinjau pada label tab; kosong bila tidak ada."""
+    return diag_pages.penanda_perlu(jumlah)
 
 
 def _kepala_anak(data: Mapping) -> str:
@@ -64,12 +66,13 @@ def _kepala_anak(data: Mapping) -> str:
     )
 
 
-def profil_anak(data: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
-    """Halaman profil anak (K2): kepala, kembali ke Murid, dan satu tab sementara Latihan & Diagnosis."""
-    nav = '<nav class="%stab-bar" aria-label="Tab profil anak"><a href="%s?tab=%s" aria-current="page">%s</a></nav>' % (
-        P, url_anak(data["siswa_id"]), TAB_DIAGNOSIS, _e(LABEL_DIAGNOSIS))
+def profil_anak(data: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "",
+                diagnosis: Mapping, perlu_tinjauan: int = 0) -> bytes:
+    """Halaman profil anak (K2): kepala, kembali ke Murid, dan satu tab Latihan & Diagnosis."""
+    nav = '<nav class="%stab-bar" aria-label="Tab profil anak"><a href="%s?tab=%s" aria-current="page">%s%s</a></nav>' % (
+        P, url_anak(data["siswa_id"]), TAB_DIAGNOSIS, _e(LABEL_DIAGNOSIS), penanda_perlu(perlu_tinjauan))
     isi = (
-        S.kembali(RUTE_MURID, "Murid") + _kepala_anak(data) + nav + isi_tab_diagnosis(data["siswa_id"])
+        S.kembali(RUTE_MURID, "Murid") + _kepala_anak(data) + nav + isi_tab_diagnosis(diagnosis)
     )
     return S.halaman(RUTE_MURID, menu, isi, judul=data["nama"], nama=nama_guru, wa=wa, sub_profil=_SUB_PROFIL)
 
