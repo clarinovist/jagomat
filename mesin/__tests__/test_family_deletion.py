@@ -49,7 +49,7 @@ def penyimpanan(tmp_path):
     admin_students.siapkan(paths["belajar"])
     admin_store.siapkan(paths["admin"], sekarang=1)
     ai_store.siapkan(paths["ai"], sekarang=1)
-    assistant_schema.siapkan(paths["pendamping"])
+    _siapkan_pendamping_sebelum_drop(paths["pendamping"])
     paths["auth"].write_text(json.dumps({"akun": [
         _akun("admin-sintetis", "admin", ADMIN, "sandi-admin-sintetis", 2),
         _akun("keluarga-target", "guru", TARGET, "sandi-target-sintetis"),
@@ -83,6 +83,13 @@ def penyimpanan(tmp_path):
         (bundle / nama).chmod(0o600)
     admin_backup.buat_manifest(bundle, bundle_id="backup-recourse-001", cutoff=20)
     return paths, bundle, tmp_path / "hasil", target, lain, sesi_target, sesi_lain
+
+
+def _siapkan_pendamping_sebelum_drop(path):
+    """Keadaan produksi sebelum tahap C (skema v4 dengan tabel chat). `assistant_schema.siapkan` kini membangun lalu
+    men-DROP semuanya; penghapusan keluarga tetap harus menghapus chat bila tabelnya ada (cadangan pra-DROP)."""
+    with assistant_schema.buka(path) as kon:
+        assistant_schema._bangun_skema_sebelum_drop(kon)
 
 
 def _perintah(inv, *, verifikasi=True, sidik=None, operasi="operasi_hapus_keluarga_001"):
