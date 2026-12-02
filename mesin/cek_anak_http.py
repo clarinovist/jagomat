@@ -296,9 +296,9 @@ def _post_kumpul(penangan, kon, k, akses, data, info, daftar) -> bool:
         teks = GALAT_USANG if status == STATUS_USANG else GALAT_ISIAN
         return _tolak(penangan, kon, k, status, teks, url(k, peta=1))
     dijawab = sum(1 for e in daftar if sudah_dijawab(e))
-    kiriman_baru = finalkan_kiriman_tautan(kon, sesi_id)
+    finalkan_kiriman_tautan(kon, sesi_id)
     _nilai_cek_saat_kumpul(kon, sesi_id)
     kon.commit()
-    catat_kiriman_tautan(sesi_id, kiriman_baru)
+    catat_kiriman_tautan(sesi_id)
     penangan._kirim_tautan(layar_hore(k, info["nama"], dijawab, len(daftar)))
     return True

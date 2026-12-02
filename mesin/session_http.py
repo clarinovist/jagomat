@@ -433,19 +433,8 @@ def tangani_get(
                 ).fetchone()
             )
             if selesai:
-                # Respons/analitik harus melihat stamp review yang sudah commit.
+                # Respons harus melihat stamp review yang sudah commit.
                 kon.commit()
-                import product_analytics_http as analitik
-                analitik.kirim_dan_catat(
-                    penangan,
-                    hasil,
-                    sesi_id,
-                    "panduan_hasil_disajikan",
-                    pengguna=ident[0],
-                    peran=ident[1],
-                    privat=privat,
-                )
-                return True
             if privat:
                 penangan._kirim_privat(hasil)
             else:
@@ -571,21 +560,11 @@ def tangani_lembar_get(penangan, jalur: str, *, halaman_lembar) -> bool:
             )
             return True
         kon.commit()
-        if not untuk_guru:
-            import product_analytics_http as analitik
-            ident = penangan._identitas()
-            analitik.kirim_dan_catat(
-                penangan,
-                isi,
-                sesi_id,
-                "lembar_soal_disajikan",
-                pengguna=ident[0],
-                peran=ident[1],
-            )
-            import sensor_http
-            sensor_http.sesi(sesi_id, 'lembar_disajikan', pengguna=ident[0], peran=ident[1])
-            return True
         penangan._kirim(isi)
+        if not untuk_guru:
+            import sensor_http
+            ident = penangan._identitas()
+            sensor_http.sesi(sesi_id, 'lembar_disajikan', pengguna=ident[0], peran=ident[1])
         return True
 
 

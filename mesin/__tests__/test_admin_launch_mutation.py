@@ -24,7 +24,6 @@ KASUS = [
     ('product_analytics_store.py',"if revisi != (lama[0] if lama else 0):","if False:",DOMAIN,'test_biaya_replay_revisi_dan_negatif','audit biaya duplikat'),
     ('admin_subscription.py',"return guard.principal_hidup(auth.muat_akun(path_auth),principal)","return None",DOMAIN,'test_otorisasi_admin_tolak_tanpa_tulis[guru]','DID NOT RAISE'),
     ('admin_launch_http.py',"halaman=h._angka(data.pop('halaman','1'),1)\n            if data: raise ValueError('isian asing')","halaman=1\n            data.pop('halaman','1')\n            if data: raise ValueError('isian asing')",FINAL,'test_pencarian_langganan_berpaginasi_tanpa_nama_di_url','Halaman 2'),
-    ('product_analytics_http.py',"        _gagal()\n        return False","        return False",FINAL,'test_kegagalan_baca_config_menahan_kpi_hijau','PENCATATAN_GAGAL'),
     ('admin_subscription.py',"except (admin_store.StoreBelumSiap, ValueError, OSError, sqlite3.Error):","except (admin_store.StoreBelumSiap, ValueError, OSError):",FINAL,'test_reader_sakelar_galat_sql_fail_closed','OperationalError'),
     ('admin_subscription.py',"    rekonsiliasi = tersimpan.rekonsiliasi and kesiapan['provider_produksi']","    rekonsiliasi = tersimpan.rekonsiliasi",FINAL,'test_runtime_produksi_readiness_hilang_tidak_memberi_izin','Differing attributes'),
     ('admin_launch_service.py',"sakelar_efektif = sakelar if sakelar is not None else sakelar_pembayaran(kon)","sakelar_efektif = __import__('subscription').Sakelar(fondasi=True)",DOMAIN,'test_transisi_guard_tanpa_mutasi','DID NOT RAISE'),

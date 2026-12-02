@@ -15,11 +15,10 @@ import admin_operations
 import admin_launch_pages as ui
 import admin_launch_service as guard
 import support_settings as dukungan
-import product_analytics as d
-import product_analytics_store as kpi
 
 SECTION = {'langganan','perhatian','operasional','kpi'}
-JUDUL = {'langganan':'Langganan lama','perhatian':'Perlu ditangani','operasional':'Sakelar fitur','kpi':'KPI uji coba'}
+# 'kpi' tidak lagi memuat KPI (plan matikan-kpi-dan-ai, Fase 4): hanya dasbor sensor yang masih tampil di sini.
+JUDUL = {'langganan':'Langganan lama','perhatian':'Perlu ditangani','operasional':'Sakelar fitur','kpi':'Sensor internal'}
 RUTE_PENGATURAN = '/admin/sakelar'  # halaman kanonis Pengaturan layanan (dulu ?section=operasional)
 FEEDBACK_DUKUNGAN = {'tersimpan': 'Pengaturan dukungan tersimpan dan siap dipakai halaman publik.'}
 
@@ -106,31 +105,17 @@ def get(penangan,p,q):
         lokasi=RUTE_PENGATURAN+('?dukungan='+q['dukungan'] if q.get('dukungan') in FEEDBACK_DUKUNGAN else '')
         return h._redirect(penangan,lokasi)
     else:
-        bulan=q.get('bulan',d.hari_wib(kini)[:7])
-        import re
-        if not re.fullmatch(r'20\d{2}-(0[1-9]|1[0-2])',bulan): raise ValueError('bulan tidak sah')
-        config,r,biaya,cakupan=kpi.laporan(h._path_admin(),sekarang=kini,bulan=bulan)
-        cakupan['pendaftaran'] = kpi.pendaftaran_total(auth.BERKAS_SANDI,config['mulai'],min(config['akhir'],kini+1)) if config else None
-        fb=fc=''
-        if p.metode=='cookie':
-            c,t=_form(penangan,p,'biaya',{'bulan':bulan,'revisi':biaya['revisi'] if biaya else 0})
-            fields=''.join('<label>%s (rupiah)<input name="%s" type="number" min="0" max="1000000000" value="%d" required></label>'%(label,k,biaya[k] if biaya else 475000 if k=='anggaran' else 0) for k,label in [('anggaran','Anggaran'),('server','Server'),('domain','Domain, alokasi bulanan'),('ai','AI, realisasi'),('pendukung','Pendukung')])
-            fields+='<label><input type="checkbox" name="lengkap" value="1"%s> Seluruh biaya periode ini sudah dicatat</label><p>Angka awal anggaran bukan realisasi. Jangan menjumlahkan estimasi AI dengan tagihan yang sama.</p>'%(' checked' if biaya and biaya['lengkap'] else '')
-            fb=ui.formulir('biaya',c,t,fields,'Simpan biaya')
-            c,t=_form(penangan,p,'eksperimen',{'revisi':config['revisi'] if config else 0})
-            fields='<p>Aktivasi koleksi ditahan sampai audit privasi, seluruh jalur pencatatan, dan recovery diselesaikan. Mulai eksperimen sekarang setelah pemberitahuan dan persetujuan opsional siap. Tidak ada backfill atau enrollment otomatis.</p><label><input type="checkbox" name="aktif" value="1"%s> Aktifkan koleksi yang disetujui keluarga</label><label><input type="checkbox" name="konfirmasi" value="1" required> Pemberitahuan, alur pencabutan, dan kesiapan pencatatan telah diperiksa</label>'%(' checked' if config and config['koleksi'] else '')
-            fc=ui.formulir('eksperimen',c,t,fields,'Simpan pengaturan eksperimen')
-        isi=ui.halaman_kpi(config,r,biaya,cakupan,bulan=bulan,form_biaya=fb,form_config=fc)
+        # Halaman KPI dimatikan (plan matikan-kpi-dan-ai, Fase 4); dasbor sensor tetap tampil di sini.
         import sensor_http
         import sensor_report
         import sensor_pages
         laporan_sensor=sensor_report.laporan(h._path_admin(),siap=sensor_http.SIAP,sekarang=kini)
-        isi=ui.kartu_akan_dimatikan()+sensor_pages.dashboard(laporan_sensor)+isi
+        isi=sensor_pages.dashboard(laporan_sensor)
     return _kirim(penangan,p,section,isi)
 
 
 def tangani_post(penangan,jalur):
-    if jalur not in ('/admin/layanan/cari','/admin/layanan/periksa','/admin/layanan/pembayaran','/admin/layanan/dukungan','/admin/layanan/biaya','/admin/layanan/eksperimen','/admin/layanan/transisi','/admin/layanan/tutup'):
+    if jalur not in ('/admin/layanan/cari','/admin/layanan/periksa','/admin/layanan/pembayaran','/admin/layanan/dukungan','/admin/layanan/transisi','/admin/layanan/tutup'):
         return False
     p=h._principal_admin(penangan)
     if p is None:
@@ -155,7 +140,7 @@ def tangani_post(penangan,jalur):
                         '<label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah meninjau akun ini dan dampaknya.</label>'%ui.e(k['alias']),'Aktifkan langganan')
             _kirim(penangan,p,'langganan',ui.daftar_langganan(rows,total,halaman=halaman,cari=cari,csrf=csrf,kandidat=kandidat,forms=forms))
             return True
-        aksi={'periksa':'periksa_pembayaran','pembayaran':'atur_pembayaran','dukungan':'atur_dukungan','biaya':'biaya','eksperimen':'eksperimen','transisi':'aktifkan_transisi','tutup':'tutup_tagihan'}[jalur.rsplit('/',1)[-1]]
+        aksi={'periksa':'periksa_pembayaran','pembayaran':'atur_pembayaran','dukungan':'atur_dukungan','transisi':'aktifkan_transisi','tutup':'tutup_tagihan'}[jalur.rsplit('/',1)[-1]]
         if aksi=='atur_dukungan':
             data['csrf']=data.pop('csrf_dukungan',None)
             data['tinjauan']=data.pop('tinjauan_dukungan',None)
@@ -215,25 +200,6 @@ def tangani_post(penangan,jalur):
                 sla_respons=angka('sla_respons'),sla_status=angka('sla_status'),
                 sekarang=kini)
             h._redirect(penangan,'/admin?section=operasional&dukungan=tersimpan')
-        elif aksi=='biaya':
-            if set(data)-{'anggaran','server','domain','ai','pendukung','lengkap'}: raise ValueError('isian asing')
-            lengkap=data.pop('lengkap','0')
-            if lengkap not in ('0','1'): raise ValueError('kelengkapan tidak sah')
-            nilai={k:int(data[k]) for k in ('anggaran','server','domain','ai','pendukung')}
-            nilai['lengkap']=lengkap=='1'
-            kpi.simpan_biaya(h._path_admin(),auth.BERKAS_SANDI,p,operasi=operasi,bulan=meta['bulan'],revisi=meta['revisi'],nilai=nilai,sekarang=kini)
-            h._redirect(penangan,'/admin?section=kpi&bulan='+meta['bulan'])
-        else:
-            if set(data)-{'aktif','konfirmasi'} or data.get('konfirmasi')!='1' or data.get('aktif','0') not in ('0','1'):
-                raise ValueError('konfirmasi tidak sah')
-            import product_analytics_http
-            if data.get('aktif') == '1' and not product_analytics_http.KOLEKSI_SIAP:
-                raise RuntimeError('koleksi belum lolos gate aktivasi')
-            config=kpi.baca_config(h._path_admin())
-            kpi.atur_eksperimen(h._path_admin(),auth.BERKAS_SANDI,p,operasi=operasi,
-                                mulai=config['mulai'] if config else kini,aktif=data.get('aktif')=='1',
-                                revisi=meta['revisi'],sekarang=kini)
-            h._redirect(penangan,'/admin?section=kpi')
     except LookupError:
         h._tidak_ada(penangan)
     except PermissionError:

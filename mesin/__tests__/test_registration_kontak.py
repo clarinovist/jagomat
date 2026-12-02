@@ -19,7 +19,6 @@ import database
 import funnel_flag
 import kontak_akun
 import landing
-import product_analytics_http
 import registration_contact
 from http_test_kit import ServerUji
 
@@ -390,23 +389,13 @@ def test_jalur_biasa_tanpa_wa_tetap_berjalan_dan_tanpa_kontak(server, funnel_hid
 
 # --- nomor tidak bocor -----------------------------------------------------
 
-def test_nomor_tidak_bocor_ke_analitik_log_url_dan_berkas_auth(server, funnel_hidup, monkeypatch, capfd, caplog):
-    dicatat = []
-    asli = product_analytics_http.setelah_daftar
-
-    def rekam(*args, **kwargs):
-        dicatat.append(repr((args, kwargs)))
-        return asli(*args, **kwargs)
-
-    monkeypatch.setattr(product_analytics_http, "setelah_daftar", rekam)
-    data = {**_ambil_form(server), "jalur": "cek", "wa": WA_MASUKAN, "analitik": "1"}
+def test_nomor_tidak_bocor_ke_log_url_dan_berkas_auth(server, funnel_hidup, capfd, caplog):
+    data = {**_ambil_form(server), "jalur": "cek", "wa": WA_MASUKAN}
     kode, isi, header = _post(server, data)
     assert kode == 303
-    assert dicatat, "analitik.setelah_daftar tidak terpanggil"
     keluaran = capfd.readouterr()
     sisa = [WA_NORMAL, WA_MASUKAN, WA_MASUKAN.replace("-", "")]
     jejak = [
-        ("analitik", "".join(dicatat)),
         ("stdout", keluaran.out), ("stderr", keluaran.err), ("log", caplog.text),
         ("Location", header.get("Location", "")), ("Set-Cookie", header.get("Set-Cookie", "")),
         ("sandi.json", auth.BERKAS_SANDI.read_text()),

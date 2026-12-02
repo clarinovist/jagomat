@@ -6,14 +6,12 @@ import pytest
 import admin_store
 import admin_subscription
 import auth
-import product_analytics_http as analitik
-import product_analytics_store as kpi
 import subscription as domain
 import subscription_store
 from test_admin_http_c import server, _login, _minta, _hidden, SANDI_ADMIN
 from test_subscription_http import FormParser
 from test_subscription_store import ON, T0
-from test_admin_launch_domain import layanan, aktif
+from test_admin_launch_domain import layanan
 from test_subscription_service import keluarga
 
 
@@ -33,21 +31,6 @@ def test_pencarian_langganan_berpaginasi_tanpa_nama_di_url(server):
     assert body.count('href="/admin?section=langganan&amp;id=') == 1
     assert 'keluarga-cari' not in headers.get('Location', '')
     assert 'name="cari"' in body and 'name="halaman"' in body
-
-
-def test_kegagalan_baca_config_menahan_kpi_hijau(layanan, monkeypatch):
-    k = layanan
-    aktif(k)
-    monkeypatch.setattr(analitik, 'KOLEKSI_SIAP', True)
-    monkeypatch.setattr(admin_store, 'BAWAAN', k.admin)
-    baca = kpi.baca_config
-    def gagal(*args):
-        raise admin_store.StoreBelumSiap('gagal sintetis')
-    monkeypatch.setattr(kpi, 'baca_config', gagal)
-    assert not analitik.aktif()
-    assert kpi.PENCATATAN_GAGAL
-    monkeypatch.setattr(kpi, 'baca_config', baca)
-    assert not kpi.laporan(k.admin, sekarang=T0, bulan='2026-09')[1].kualitas
 
 
 def test_reader_sakelar_galat_sql_fail_closed(monkeypatch):

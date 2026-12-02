@@ -72,14 +72,16 @@ def test_pendaftaran_ikut_menyorot_menu_pengaturan_layanan():
     assert 'href="/admin/sakelar" aria-current="page"' in html
 
 
-def test_notice_akan_dimatikan_di_halaman_ai_dan_kpi(server):
+def test_notice_akan_dimatikan_hanya_di_halaman_ai(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    for jalur in ("/admin/ai", "/admin?section=kpi"):
-        kode, isi, _ = _minta(server, jalur, cookie=token)
-        assert kode == 200 and NOTICE in isi, jalur
-        assert "jangan membuat pengaturan baru di sini" in isi
-        utama = isi.split('<main id="konten-admin"', 1)[1].split(">", 1)[1]
-        assert utama.startswith('<p class="admin-kartu admin-catatan" role="note">' + NOTICE), jalur  # paling atas
+    kode, isi, _ = _minta(server, "/admin/ai", cookie=token)
+    assert kode == 200 and NOTICE in isi
+    assert "jangan membuat pengaturan baru di sini" in isi
+    utama = isi.split('<main id="konten-admin"', 1)[1].split(">", 1)[1]
+    assert utama.startswith('<p class="admin-kartu admin-catatan" role="note">' + NOTICE)  # paling atas
+    # Halaman KPI sudah dimatikan; ?section=kpi kini hanya dasbor sensor tanpa notice ini.
+    kode, isi, _ = _minta(server, "/admin?section=kpi", cookie=token)
+    assert kode == 200 and NOTICE not in isi
 
 
 def test_langganan_subjudul_model_lama_tanpa_ubah_aksi(server):

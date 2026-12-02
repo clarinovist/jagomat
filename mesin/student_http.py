@@ -620,8 +620,6 @@ def _post_kerjakan(penangan, jalur: str) -> None:
         sensor_http.sesi(sesi_id, 'pekerjaan_disimpan')
     if selesai:
         sensor_http.sesi(sesi_id, 'dikirim')
-        import product_analytics_http as analitik
-        analitik.aktivitas_sesi(sesi_id, "latihan_dikirim", baru=True)
         tujuan = f"/murid?selesai={sesi_id}"
         if _tugas_aktif(siswa_id, sesi_id):
             tujuan = f"/murid/tugas/{sesi_id}/terkirim"

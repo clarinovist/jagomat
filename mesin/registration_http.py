@@ -46,14 +46,12 @@ def tangani_get(penangan, jalur: str) -> bool:
             503,
         )
         return True
-    import product_analytics_http as analitik
     import policy_http
     import policy_pages
     import registration_contact
     penangan._kirim(landing.halaman_daftar(
         pendaftaran_dibuka=status.dibuka,
         token_form=token_form,
-        analitik=analitik.form_daftar(),
         kesepakatan=policy_pages.bidang() if policy_http.tersedia() else '',
         jalur_cek=registration_contact.jalur_funnel_di_query(penangan.path),
     ))
@@ -81,7 +79,6 @@ def tangani_post(penangan, jalur: str) -> bool:
     import admin_store
     import landing
     import learning_profile_ui
-    import product_analytics_http as analitik
     import subscription_registration
     from admin_accounts import DomainAkunTidakSah
     from admin_contracts import KontrakTidakSah
@@ -112,8 +109,7 @@ def tangani_post(penangan, jalur: str) -> bool:
     try:
         data = admin_security.baca_form(penangan)
         if set(data) - {
-            "nama", "sandi", "setuju", "token_form", "analitik",
-            "sumber_analitik", "nama_anak", "kelas_sekolah",
+            "nama", "sandi", "setuju", "token_form", "nama_anak", "kelas_sekolah",
             "profil_parameter", "policy_versi", "policy_revisi", "policy_operasi",
             "policy_aksi", "policy_alur", "policy_hasil", "policy_chat", "policy_epoch",
         } - registration_contact.KUNCI_FORM or not {"nama", "sandi"} <= set(data):
@@ -123,10 +119,6 @@ def tangani_post(penangan, jalur: str) -> bool:
         jalur_cek = registration_contact.baca_mode_form(data)
         wa_echo = registration_contact.echo_wa(data) if jalur_cek else ""
         wa_norm = registration_contact.normalisasi_dari_form(data) if jalur_cek else None
-        if data.get("analitik", "0") not in ("0", "1"):
-            raise ValueError("persetujuan analitik tidak sah")
-        if data.get("sumber_analitik", "tidak_diketahui") not in analitik.d.SUMBER:
-            raise ValueError("sumber analitik tidak sah")
         if data.get('policy_versi'):
             pilihan_policy = policy_http.pilihan(data)
         nama = data["nama"].strip()
@@ -203,16 +195,6 @@ def tangani_post(penangan, jalur: str) -> bool:
             **({"wa": wa_norm} if jalur_cek else {}),
         ).akun
         policy_http.setelah_daftar(akun_baru, data)
-        analitik.setelah_daftar(
-            auth.PrincipalAkun(
-                akun_baru.pengguna,
-                akun_baru.peran,
-                akun_baru.id_akun,
-                akun_baru.revisi_auth,
-            ),
-            setuju=data.get("analitik") == "1" and akun_baru.baru,
-            sumber=data.get("sumber_analitik", "tidak_diketahui"),
-        )
         token = sessions.buat_dari_principal(akun_baru)
         if token is None:
             penangan._kirim(

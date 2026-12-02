@@ -40,24 +40,19 @@ def test_nonadmin_tidak_membaca_layanan(server,section,monkeypatch):
     assert a==b and a[0]==404
 
 
-def test_biaya_http_csrf_reauth_replay(server):
+def test_biaya_dan_eksperimen_http_dihapus_sama_dengan_jalur_tak_dikenal(server):
     token=_login(server,'Admin-C',SANDI_ADMIN)
-    code,body,_=_minta(server,'/admin?section=kpi&bulan=2026-09',cookie=token)
-    assert code==200
-    data=dict(csrf=_hidden(body,'csrf'),tinjauan=_hidden(body,'tinjauan'),reauth=SANDI_ADMIN,
-              anggaran='475000',server='200000',domain='25000',ai='10000',pendukung='0',lengkap='1')
+    data=dict(csrf='rusak',tinjauan='rusak',reauth=SANDI_ADMIN,anggaran='475000',server='200000',
+              domain='25000',ai='10000',pendukung='0',lengkap='1',aktif='1',konfirmasi='1')
     awal=dump(admin_store.BAWAAN)
-    assert _minta(server,'/admin/layanan/biaya',cookie=token,data={**data,'csrf':'rusak'})[0]==403
-    assert _minta(server,'/admin/layanan/biaya',cookie=token,data={**data,'reauth':'salah'})[0]==403
+    tak_dikenal=_minta(server,'/admin/layanan/tak-dikenal',cookie=token,data=data)[:2]
+    assert tak_dikenal[0]==404
+    for aksi in ('biaya','eksperimen'):
+        assert _minta(server,'/admin/layanan/'+aksi,cookie=token,data=data)[:2]==tak_dikenal
     assert dump(admin_store.BAWAAN)==awal
-    for _ in range(2):
-        assert _minta(server,'/admin/layanan/biaya',cookie=token,data=data)[0]==303
-    with admin_store.buka_baca() as c:
-        assert c.execute('SELECT COUNT(*) FROM kpi_audit_biaya').fetchone()[0]==1
     body=_minta(server,'/admin?section=kpi&bulan=2026-09',cookie=token)[1]
-    assert 'Rp235.000' in body
-    assert '<summary aria-label="Info Memakai kembali">' in body
-    assert 'Belum ada eksperimen' in body
+    assert 'name="anggaran"' not in body and 'name="aktif"' not in body
+    assert 'Belum ada eksperimen' not in body
 
 
 def test_sakelar_pembayaran_http_gate_reauth_csrf_dan_tahap(server,monkeypatch):

@@ -67,10 +67,6 @@ def tangani_beranda_get(
             cari=(q.get('cari') or [''])[0],
             kelompok=(q.get('kelompok') or ['semua'])[0],
         )
-    import product_analytics_http as analitik
-    survei = analitik.form_survei(penangan)
-    if survei:
-        isi = isi.replace(b"</main>", survei.encode() + b"</main>", 1)
     # Query dapat memuat nama akun: jangan cache atau kirim sebagai referrer.
     penangan._kirim_privat(isi, beranda_guru=True)
     return True

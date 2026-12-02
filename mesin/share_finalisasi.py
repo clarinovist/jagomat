@@ -1,7 +1,7 @@
 """Urutan finalisasi sesi lewat tautan: dipakai jalur lama dan jalur cek anak.
 
 Dipindah apa adanya dari ``share_http`` (bukan diubah). Dibagi dua karena
-``sensor_http``/analitik membaca status yang sudah ter-commit lewat koneksi
+``sensor_http`` membaca status yang sudah ter-commit lewat koneksi
 sendiri: bagian pertama berjalan DI DALAM transaksi pemanggil, bagian kedua
 HANYA setelah commit.
 """
@@ -28,10 +28,8 @@ def finalkan_kiriman_tautan(kon, sesi_id: int) -> bool:
     return kiriman_baru
 
 
-def catat_kiriman_tautan(sesi_id: int, kiriman_baru: bool) -> None:
-    """Sensor dan analitik 'dikirim'; panggil hanya SETELAH commit."""
-    import product_analytics_http as analitik
+def catat_kiriman_tautan(sesi_id: int) -> None:
+    """Sensor 'dikirim'; panggil hanya SETELAH commit."""
     import sensor_http
 
     sensor_http.sesi(sesi_id, 'dikirim')
-    analitik.aktivitas_sesi(sesi_id, "latihan_dikirim", baru=kiriman_baru)

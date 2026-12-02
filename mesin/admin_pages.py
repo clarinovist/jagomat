@@ -61,7 +61,7 @@ SECTION = (
     ("pendaftaran", "Pendaftaran mandiri", "/admin/sakelar#pendaftaran"),
     ("langganan", "Langganan lama", "/admin?section=langganan"),
     ("laporan", "Laporan", "/admin/laporan"),
-    ("kpi", "KPI uji coba", "/admin?section=kpi"),
+    ("kpi", "Sensor internal", "/admin?section=kpi"),
     ("ai", "AI", "/admin/ai"),
 )
 GRUP_LAINNYA = "Lainnya"
@@ -90,7 +90,7 @@ MENU_INDUK = {
     "ai": "sakelar",
 }
 # Fitur yang dijadwalkan mati (docs/plan/2026-11-20-matikan-kpi-dan-ai.md): diberi tanda kecil di menu.
-SECTION_AKAN_DIMATIKAN = frozenset(("kpi", "ai"))
+SECTION_AKAN_DIMATIKAN = frozenset(("ai",))
 SECTION_LOKAL = frozenset(item[0] for item in SECTION if item[0] != "ai")
 _PANAH_MENU = (
     '<svg class="admin-panah" aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" '
@@ -139,7 +139,7 @@ def _judul_section(section: str) -> Tuple[str, str]:
         'laporan': ('Laporan', 'Rekap lintas fitur tanpa dasbor terpisah.'),
         'langganan': ('Langganan lama', 'Model berlangganan lama. Akan jadi baca-saja lalu pensiun setelah langganan aktif terakhir habis.'),
         'operasional': ('Sakelar fitur', 'Semua sakelar per area, kesiapan layanan, rekening transfer, dan pendaftaran mandiri.'),
-        'kpi': ('KPI uji coba', 'Angka agregat untuk memahami penggunaan, bukan menilai anak.'),
+        'kpi': ('Sensor internal', 'Dasbor sensor internal. Halaman KPI sudah dimatikan.'),
         'ai': ('Pengaturan AI', 'Kesiapan, batas biaya, dan pemakaian panggilan Jagomat.'),
     }.get(section, ('Ringkasan', L.hari_ini()))
     return judul, subjudul

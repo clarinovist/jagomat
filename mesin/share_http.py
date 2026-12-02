@@ -156,7 +156,7 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
             database.tandai_mulai(kon, sesi_id)
         selesai = aksi in ("selesai", "kirim_latihan")
         if selesai:
-            kiriman_baru = finalkan_kiriman_tautan(kon, sesi_id)
+            finalkan_kiriman_tautan(kon, sesi_id)
             isi = _halaman_murid(
                 "Jawaban tersimpan",
                 "<h1>Hebat, selesai!</h1>"
@@ -176,7 +176,7 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
     if hasil:
         sensor_http.sesi(sesi_id, 'pekerjaan_disimpan')
     if selesai:
-        catat_kiriman_tautan(sesi_id, kiriman_baru)
+        catat_kiriman_tautan(sesi_id)
     penangan._kirim_tautan(isi)
     return True
 

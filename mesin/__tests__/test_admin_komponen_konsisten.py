@@ -14,9 +14,8 @@ import admin_research_pages as RP
 import admin_style
 import design_roles as R
 import design_tokens as T
-import product_analytics as PA
 from admin_history_store import HalamanRiwayat
-from test_admin_launch_pages import _config, _form_pembayaran, _kpi, _laporan, _ringkas, _rows
+from test_admin_launch_pages import _config, _form_pembayaran, _ringkas, _rows
 from test_admin_pages import _keluarga, _riwayat_contoh, _ringkasan, _siswa
 from test_admin_research_markup import _item
 
@@ -39,7 +38,6 @@ def _halaman_dengan_pencarian():
         'keluarga': P.render_keluarga(_keluarga(), csrf='sintetis'),
         'siswa': P.render_siswa(_siswa(), _keluarga().item, csrf='sintetis'),
         'langganan': LP.daftar_langganan(_rows(), 2, halaman=1, cari='', csrf='c'),
-        'kpi': _kpi(_laporan(PA.Metrik('manfaat', 8, 10, 70, 'Memenuhi target', False, 10, 12))),
         'riwayat': P.render_riwayat(_riwayat_contoh(), filter_data={}),
         'riwayat-ai': P.render_riwayat_ai(kosong, filter_data={}),
         'riwayat-batch': P.render_audit_batch(kosong, filter_data={}),

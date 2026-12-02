@@ -245,11 +245,6 @@ def _terapkan(penangan, lampiran_id: int) -> None:
     if baru_kirim:
         import sensor_http
         sensor_http.sesi(sesi_foto, 'dikirim', pengguna=ident[0], peran=ident[1])
-    import product_analytics_http as analitik
-    analitik.aktivitas_sesi(
-        sesi_foto, "latihan_dikirim",
-        pengguna=ident[0], peran=ident[1], baru=baru_kirim,
-    )
     if lengkap:
         penangan.send_response(303)
         penangan.send_header("Location", f"/sesi/{int(sesi_foto)}?pesan={PESAN_LEMBAR_TERSIMPAN}")

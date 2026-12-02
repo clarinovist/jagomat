@@ -39,41 +39,23 @@ tidak menyalin teks/jawaban mentah, dan tidak mengaktifkan cohort secara otomati
   dan validitas bundle backup bila operator menyediakan referensi lokal tepercaya.
   Tidak ada SSH/Docker/provider saat GET. Default backup belum terverifikasi;
   keberadaan panel bukan jadwal backup/off-site/rehearsal. Tidak ada tombol restore.
-- **KPI Uji Coba**: empat metrik aktivitas/survei serta biaya manual bulanan.
-  Aktivasi/retensi memakai peserta matang14hari; retensi utama bukan hanya peserta
-  teraktivasi. Organik khusus minggu5–8, unknown masuk denominator. Angka kecil
-  ditandai; tabel cohort kelompok <5 tidak ditampilkan. Tidak ada drill-down anak.
+- **KPI Uji Coba**: halaman dimatikan (plan matikan-kpi-dan-ai, Fase 4 butir 1–2). Menu dan input biaya bulanan
+  sudah dihapus; `POST /admin/layanan/biaya` dan `/admin/layanan/eksperimen` kini 404 sama dengan jalur tak dikenal.
+  `/admin?section=kpi` hanya menampilkan dasbor sensor sampai tempat dasbor itu diputuskan. Tabel `kpi_*` belum dibuang;
+  pembuangannya lewat migrasi resmi.
 
 ## Consent, koleksi, dan recovery
 
-Koleksi default OFF. `KPI_KOLEKSI_SIAP=1` adalah gate deployment tambahan, bukan
-pengganti pengaturan eksperimen di admin atau consent keluarga. Jangan mengaktifkan
-sebelum source/artifact exact, notice, seluruh hook, backup/restore dan eksperimen
-siap. Form consent tidak dicentang; penolakan tidak mengubah hak akses/billing.
+Pengumpulan KPI dimatikan di kode (plan matikan-kpi-dan-ai, Fase 4 butir 1): tidak ada form consent saat
+daftar, tidak ada pencatatan aktivitas atau survei, dan `KPI_KOLEKSI_SIAP` tidak lagi dibaca. Yang masih
+berlaku:
 
-Receipt registrasi baru committed menjadi t0. Replay receipt tidak mendaftarkan
-ulang analitik atau menghidupkan consent yang dicabut. Tidak ada backfill aktivitas.
-Hanya kode aktivitas/hari/jendela; tidak ada jawaban, diagnosis, foto, chat, kontak,
-IP/UA, ID anak/sesi, atau URL privat pada tabel analitik. Pemetaan akun privat terpisah
-secara logis dari proyeksi dashboard. Survei native berkode tanpa teks bebas.
-
-Setelah restart/restore, boot lama tidak memberi izin koleksi atau status kualitas
-lengkap. Admin perlu membuka koleksi kembali; keluarga perlu persetujuan ulang.
-Detail dari boot lama tidak dipakai pada metrik. Persetujuan ulang membuang aktivitas/
-survei lama terkait dan menandai cakupan terlambat, bukan mengaku merekam interval
-hilang. Ini konservatif, bukan mekanisme high-availability tanpa kehilangan sampel.
-
-Pencabutan menghapus mapping/event/survei aktif atomik; data belajar/billing tidak
-berubah. Detail maksimum90hari sejak enrollment, agregat kelompok≥5 tanpa mapping
-maksimum12bulan kalender setelah akhir rekrutmen. Kelompok terlalu kecil dibuang,
-bukan dipertahankan hingga melampaui TTL. Purge bounded oleh janitor existing.
-Kartu aktif setelah retensi tidak menampilkan 0 palsu; arsip agregat terpisah.
-
-Kegagalan koleksi tidak membatalkan latihan/registrasi. Sink pendek50ms, kategori log
-tertutup dan flag kegagalan dalam proses menahan KPI hijau meskipun penulisan status
-kegagalan ikut gagal. Kegagalan membaca config saat memeriksa `aktif()` juga menandai
-pencatatan terganggu, sehingga kesalahan baca tidak diam-diam menampilkan KPI hijau.
-Tidak mengarang event dari histori anak untuk menutup gap.
+- Pencabutan oleh keluarga (`POST /analitik/cabut`, panel Akun bila mapping masih ada) menghapus mapping,
+  event, dan survei aktif secara atomik; data belajar dan billing tidak berubah.
+- Retensi (`admin_maintenance` memanggil `product_analytics_store.retensi`) dan penghapusan keluarga
+  (`family_deletion`) tetap menghapus baris `kpi_*` selama tabelnya masih ada.
+- Batas simpan: detail maksimum 90 hari sejak enrollment; agregat kelompok tanpa mapping maksimum 12 bulan
+  kalender setelah rekrutmen. Kartu setelah retensi tidak menampilkan 0 palsu.
 
 ## Persistensi/rilis
 

@@ -1,4 +1,4 @@
-"""Consent dan survei sintetis; koleksi live tidak otomatis diaktifkan."""
+"""Token cabut dan penyimpanan KPI sintetis; tidak ada jalur pengumpulan lewat HTTP."""
 
 import time
 
@@ -7,24 +7,15 @@ import auth
 import admin_store
 import product_analytics_http as h
 import product_analytics_store as s
-from test_admin_http_c import server, _login, _minta, _hidden, SANDI_ADMIN
+from test_admin_http_c import server, _login, _minta, SANDI_ADMIN
 from test_admin_launch_domain import layanan, aktif
 from test_subscription_store import T0, dump
 from test_subscription_service import keluarga
 
 
-def test_koleksi_default_off():
-    assert not h.KOLEKSI_SIAP and not h.aktif()
-    assert h.form_daftar()==''
-
-
-def test_aktivasi_http_ditahan_sebelum_gate(server):
-    t=_login(server,'Admin-C',SANDI_ADMIN)
-    body=_minta(server,'/admin?section=kpi',cookie=t)[1]
-    potong=body.split('action="/admin/layanan/eksperimen"',1)[1]
-    data=dict(csrf=_hidden(potong,'csrf'),tinjauan=_hidden(potong,'tinjauan'),reauth=SANDI_ADMIN,aktif='1',konfirmasi='1')
-    assert _minta(server,'/admin/layanan/eksperimen',cookie=t,data=data)[0]==503
-    assert s.baca_config(admin_store.BAWAAN) is None
+def test_jalur_pengumpulan_kpi_sudah_dilepas():
+    for nama in ('KOLEKSI_SIAP','aktif','form_daftar','setelah_daftar','aktivitas_sesi','kirim_dan_catat','form_survei'):
+        assert not hasattr(h,nama), nama
 
 
 def test_consent_late_tidak_mengarang_cohort(layanan):
