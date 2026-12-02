@@ -22,6 +22,8 @@ TEST = AKAR / "mesin" / "__tests__" / "test_family_deletion.py"
      "test_verifikasi_independen_dan_backup_exact_wajib"),
     ("arsip", 'if sesi_id not in terlindungi:', 'if True:',
      "test_bundle_hasil_memutus_data_aktif_menjaga_arsip_dan_isolasi"),
+    ("kontak_murid", '_ubah_kontak_murid(paths["belajar"], id_murid)', 'pass',
+     "test_bundle_hasil_menghapus_kontak_akun_murid_anak_target_saja"),
     ("kontak", 'kontak_akun.hapus(kon, target_id)', 'pass',
      "test_bundle_hasil_menghapus_kontak_keluarga_target_dan_tidak_menyentuh_lain"),
     ("cek", 'cek_gratis.hapus_cek_keluarga(kon, target_id, siswa_ids)', 'pass',
@@ -32,7 +34,7 @@ TEST = AKAR / "mesin" / "__tests__" / "test_family_deletion.py"
      "test_bundle_hasil_menghapus_data_latihan_lomba_anak_target_dan_tidak_menyentuh_lain"),
     ("hasil_resmi_lomba", '        kon.execute("DELETE FROM lomba_hasil_resmi WHERE siswa_id IN (%s)" % q, siswa_ids)', '        pass',
      "test_bundle_hasil_menghapus_hasil_resmi_lomba_anak_target_dan_tidak_menyentuh_lain"),
-), ids=("verifikasi", "snapshot", "arsip", "kontak", "cek", "lomba", "penugasan_lomba", "hasil_resmi_lomba"))
+), ids=("verifikasi", "snapshot", "arsip", "kontak_murid", "kontak", "cek", "lomba", "penugasan_lomba", "hasil_resmi_lomba"))
 def test_guard_penghapusan_menangkap_mutasi(tmp_path, nama, lama, baru, test):
     del nama
     salinan = tmp_path / "repo"

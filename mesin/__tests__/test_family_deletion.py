@@ -160,6 +160,39 @@ def test_bundle_hasil_tanpa_tabel_kontak_tetap_berhasil(penyimpanan):
     assert selesai.status == "succeeded"
 
 
+MURID_TARGET = "akun_" + "e" * 32
+MURID_LAIN = "akun_" + "f" * 32
+
+
+def _tambah_akun_murid(path_auth, id_akun, siswa_id):
+    raw = json.loads(path_auth.read_text(encoding="utf-8"))
+    raw["akun"].append({
+        "pengguna": "murid-%d" % siswa_id, "peran": "murid", "id_akun": id_akun,
+        "siswa_id": siswa_id, "revisi_auth": 1, **auth.buat_hash("murid-sintetis"),
+    })
+    path_auth.write_text(json.dumps(raw), encoding="utf-8")
+
+
+def test_bundle_hasil_menghapus_kontak_akun_murid_anak_target_saja(penyimpanan):
+    paths, _bundle, hasil, target, lain, *_ = penyimpanan
+    _tambah_akun_murid(paths["auth"], MURID_TARGET, target)
+    _tambah_akun_murid(paths["auth"], MURID_LAIN, lain)
+    with database.buka(paths["belajar"]) as kon:
+        kontak_akun.simpan(kon, MURID_TARGET, "6281234567890", "2026-11-16T08:00:00")
+        kontak_akun.simpan(kon, MURID_LAIN, "6285551234567", "2026-11-16T08:00:00")
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+
+    _jalankan(penyimpanan, _perintah(inv))
+
+    with database.buka(hasil / "bundle" / "latihan.db") as kon:
+        assert kontak_akun.ambil(kon, MURID_TARGET) is None
+        assert kontak_akun.ambil(kon, MURID_LAIN)["wa"] == "6285551234567"
+    # Live tidak tersentuh: bundle hasil hanya kandidat cutover.
+    with database.buka(paths["belajar"]) as kon:
+        assert kontak_akun.ambil(kon, MURID_TARGET)["wa"] == "6281234567890"
+
+
 def _buat_cek(kon, id_akun, siswa_id, pemilik):
     import learning_profile
 

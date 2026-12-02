@@ -22,7 +22,9 @@ from admin_contracts import (
     sidik_perintah,
 )
 import admin_store
+import auth
 import database
+import kontak_akun
 
 
 class KonflikSiswa(RuntimeError):
@@ -295,6 +297,25 @@ def _referensi_siswa_ada(kon, siswa_id: int) -> bool:
     return False
 
 
+def _tabel_ada(kon, nama: str) -> bool:
+    return kon.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (nama,)
+    ).fetchone() is not None
+
+
+def _perlu_hapus_kontak(kon, login_id) -> bool:
+    """Kontak akun murid hanya ada untuk id kanonik di basis yang punya tabel kontak.
+
+    Diputuskan sebelum login dihapus dari auth: galat setelah itu membuat retry
+    gagal dengan cara yang sama terus-menerus, dan login sudah hilang.
+    """
+    return (
+        login_id is not None
+        and auth.id_akun_sah(login_id)
+        and _tabel_ada(kon, "kontak_akun")
+    )
+
+
 def hapus_siswa_domain(
     path_db,
     path_auth,
@@ -329,6 +350,7 @@ def hapus_siswa_domain(
             raise KonflikSiswa("snapshot siswa berubah")
         if _referensi_siswa_ada(kon, perintah.siswa_id):
             raise KonflikSiswa("siswa memiliki riwayat terlindungi")
+        perlu_hapus_kontak = _perlu_hapus_kontak(kon, perintah.login_id)
         with admin_accounts.langkah_login_hapus_siswa(
             path_auth,
             perintah,
@@ -341,6 +363,10 @@ def hapus_siswa_domain(
             if _referensi_siswa_ada(kon, perintah.siswa_id):
                 raise KonflikSetelahLoginDihapus("riwayat muncul setelah login dihapus")
             kon.execute("DELETE FROM siswa WHERE id=?", (perintah.siswa_id,))
+            # Kontak akun murid ikut commit yang sama: siswa, receipt, dan kontak
+            # hilang bersama, dan rollback mengembalikan ketiganya.
+            if perlu_hapus_kontak:
+                kontak_akun.hapus(kon, perintah.login_id)
             if failpoint == "setelah_student_delete_sebelum_commit":
                 raise RuntimeError("failpoint setelah delete siswa")
             receipt = ReceiptSiswa(

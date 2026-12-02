@@ -13,6 +13,7 @@ import admin_store
 import admin_students
 import auth
 import database
+import kontak_akun
 
 
 ACTOR = "akun_" + "a" * 32
@@ -374,3 +375,90 @@ def test_login_generation_revision_legacy_mismatch_effect_zero(storage):
         assert hasil.hasil.status in ("conflict", "uncertain")
         assert _ada_siswa(db, siswa_id)
     assert akun.read_bytes() == sebelum
+
+
+def _simpan_kontak(db, id_akun, wa):
+    with database.buka(db) as kon:
+        kontak_akun.simpan(kon, id_akun, wa, "2026-11-16T08:00:00")
+
+
+def _kontak(db, id_akun):
+    with database.buka(db) as kon:
+        return kontak_akun.ambil(kon, id_akun)
+
+
+def test_hapus_siswa_ikut_menghapus_kontak_akun_murid_saja(storage):
+    # Arrange
+    admin, akun, db = storage
+    siswa_id, login_id = _buat_siswa_login(storage, nama="Anak Kontak")
+    _siswa_lain, login_lain = _buat_siswa_login(storage, nama="Anak Lain Kontak")
+    _simpan_kontak(db, login_id, "6281100000001")
+    _simpan_kontak(db, login_lain, "6281100000002")
+    _simpan_kontak(db, OWNER, "6281100000003")
+    perintah = _perintah(siswa_id, login_id, 7, "Anak Kontak")
+
+    # Act
+    hasil = admin_service.hapus_siswa(admin, akun, db, perintah, sekarang=70)
+
+    # Assert
+    assert hasil.hasil.status == "succeeded"
+    assert _kontak(db, login_id) is None
+    assert _kontak(db, login_lain)["wa"] == "6281100000002"
+    assert _kontak(db, OWNER)["wa"] == "6281100000003"
+
+
+@pytest.mark.parametrize("failpoint", (
+    "setelah_login_delete",
+    "setelah_student_delete_sebelum_commit",
+))
+def test_crash_sebelum_commit_db_menyisakan_kontak_lalu_rekonsiliasi_menghapusnya(storage, failpoint):
+    admin, akun, db = storage
+    siswa_id, login_id = _buat_siswa_login(storage, nama="Crash Kontak")
+    _simpan_kontak(db, login_id, "6281100000004")
+    perintah = _perintah(siswa_id, login_id, 8, "Crash Kontak")
+
+    with pytest.raises(admin_service.CrashSebelumFinalisasi):
+        admin_service.hapus_siswa(
+            admin, akun, db, perintah, sekarang=80, failpoint=failpoint,
+        )
+    # Transaksi DB ikut rollback: kontak baru boleh hilang bersama commit DB.
+    assert _kontak(db, login_id)["wa"] == "6281100000004"
+
+    pulih = admin_service.rekonsiliasi_hapus_siswa(admin, akun, db, perintah, sekarang=81)
+
+    assert pulih.hasil.status == "succeeded"
+    assert not _ada_siswa(db, siswa_id)
+    assert _kontak(db, login_id) is None
+
+
+def test_crash_setelah_domain_commit_kontak_sudah_hilang_dan_rekonsiliasi_aman(storage):
+    admin, akun, db = storage
+    siswa_id, login_id = _buat_siswa_login(storage, nama="Crash Commit Kontak")
+    _simpan_kontak(db, login_id, "6281100000005")
+    perintah = _perintah(siswa_id, login_id, 9, "Crash Commit Kontak")
+
+    with pytest.raises(admin_service.CrashSebelumFinalisasi):
+        admin_service.hapus_siswa(
+            admin, akun, db, perintah, sekarang=90, failpoint="setelah_domain_commit",
+        )
+    assert _kontak(db, login_id) is None
+
+    pulih = admin_service.rekonsiliasi_hapus_siswa(admin, akun, db, perintah, sekarang=91)
+
+    assert pulih.hasil.status == "succeeded"
+    assert _kontak(db, login_id) is None
+
+
+def test_hapus_siswa_tanpa_tabel_kontak_tetap_berhasil(storage):
+    admin, akun, db = storage
+    siswa_id, login_id = _buat_siswa_login(storage, nama="Basis Lama Kontak")
+    with database.buka(db) as kon:
+        kon.execute("DROP TABLE kontak_akun")
+    perintah = _perintah(siswa_id, login_id, 10, "Basis Lama Kontak")
+
+    hasil = admin_service.hapus_siswa(admin, akun, db, perintah, sekarang=100)
+
+    assert hasil.hasil.status == "succeeded"
+    assert not _ada_siswa(db, siswa_id)
+
+

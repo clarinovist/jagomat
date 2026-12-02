@@ -397,6 +397,25 @@ def _ubah_admin(path, target_id: str):
             kon.execute('DELETE FROM policy_receipt WHERE akun_id=?', (target_id,))
 
 
+def _akun_murid_keluarga(akun: dict, siswa_ids) -> bool:
+    return akun.get("peran") == "murid" and akun.get("siswa_id") in set(siswa_ids)
+
+
+def _ubah_kontak_murid(path, id_akun_murid) -> None:
+    """Hapus kontak akun murid anak target, setelah login-nya dibuang dari auth.
+
+    Id tidak kanonik dilewati: ``kontak_akun.simpan`` tidak pernah menulis id itu.
+    Basis tanpa tabel kontak juga dilewati, seperti ``_hapus_kontak``.
+    """
+    with database.buka(path) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        if not _tabel(kon, "kontak_akun"):
+            return
+        for id_akun in id_akun_murid:
+            if auth.id_akun_sah(id_akun):
+                kontak_akun.hapus(kon, id_akun)
+
+
 def _ubah_auth(path, perintah: c.PerintahHapusKeluarga, pseudonim: str, siswa_ids):
     from json_storage import transaksi_json
     with transaksi_json(Path(path)) as tujuan:
@@ -413,8 +432,8 @@ def _ubah_auth(path, perintah: c.PerintahHapusKeluarga, pseudonim: str, siswa_id
         target["revisi_auth"] = perintah.target_revisi + 1
         target["dinonaktifkan"] = True
         target.pop("nonaktif_admin", None)  # tombstone bukan nonaktif-admin: tidak boleh diaktifkan kembali
-        akun = [a for a in akun if not (
-            a.get("peran") == "murid" and a.get("siswa_id") in set(siswa_ids))]
+        murid_keluarga = [a for a in akun if _akun_murid_keluarga(a, siswa_ids)]
+        akun = [a for a in akun if not _akun_murid_keluarga(a, siswa_ids)]
         hasil = auth._bungkus_akun(mentah, akun)
         for item in hasil.get("registrasi_profil", {}).values():
             if isinstance(item, dict) and item.get("akun_id") == perintah.target_id:
@@ -423,6 +442,7 @@ def _ubah_auth(path, perintah: c.PerintahHapusKeluarga, pseudonim: str, siswa_id
                 item["kredensial"] = auth.buat_hash(
                     hashlib.sha256((pseudonim + ":intent").encode()).hexdigest())
         auth._tulis_akun_atomik(hasil, tujuan)
+    return tuple(a.get("id_akun") for a in murid_keluarga)
 
 
 def _hitung_sesi(path_sesi, target_id: str) -> int:
@@ -531,7 +551,8 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
             _ubah_pendamping(paths["pendamping"], perintah.target_id)
             _ubah_ai(paths["ai"], target["pengguna"], pseudonim)
             _ubah_admin(paths["admin"], perintah.target_id)
-            _ubah_auth(paths["auth"], perintah, pseudonim, siswa_ids)
+            id_murid = _ubah_auth(paths["auth"], perintah, pseudonim, siswa_ids)
+            _ubah_kontak_murid(paths["belajar"], id_murid)
             for path in paths.values():
                 if path.suffix == ".db":
                     with contextlib.closing(sqlite3.connect(path)) as kon:

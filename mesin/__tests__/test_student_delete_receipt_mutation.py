@@ -38,6 +38,11 @@ KASUS = (
      'if type(item) is not dict or type(item.get("akun_id")) is not str:\n            return False',
      'test_admin_accounts_actual.py',
      'test_hapus_login_guru_metadata_registrasi_rusak_fail_closed'),
+    ('siswa_kontak_murid', 'admin_students.py',
+     'kontak_akun.hapus(kon, perintah.login_id)',
+     'pass',
+     'test_admin_student_delete_saga.py',
+     'test_hapus_siswa_ikut_menghapus_kontak_akun_murid_saja'),
 )
 BERKAS_UJI = ('test_admin_student_delete_saga.py', 'test_akun.py',
               'test_admin_accounts_actual.py')
