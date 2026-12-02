@@ -163,6 +163,59 @@ def test_hapus_keluarga_memseudonimkan_id_guru_di_jurnal(basis_db):
     assert guru == ["keluarga_dihapus_uji", ID_LAIN]
 
 
+def _lembaga_sintetis(basis_db):
+    """Guru target memiliki lembaga 'Les Target' (berisi guru-anggota) dan menjadi anggota 'Les Lain'."""
+    with database.buka(basis_db) as kon:
+        milik = kon.execute("INSERT INTO lembaga (nama, pemilik) VALUES ('Les Target', 'guru-target')").lastrowid
+        lain = kon.execute("INSERT INTO lembaga (nama, pemilik) VALUES ('Les Lain', 'guru-pemilik-lain')").lastrowid
+        kon.execute("INSERT INTO anggota_lembaga (lembaga_id, guru) VALUES (?, 'guru-anggota')", (milik,))
+        kon.execute("INSERT INTO anggota_lembaga (lembaga_id, guru) VALUES (?, 'guru-target')", (lain,))
+        for nama in ("Anak Sintetis Satu", "Anak Sintetis Dua"):
+            database.tambah_siswa(kon, nama, "P3", pemilik="guru-target")
+    return milik, lain
+
+
+def test_hapus_keluarga_menjurnal_bubarkan_dan_lepas_dengan_pseudonim(basis_db):
+    milik, lain = _lembaga_sintetis(basis_db)
+    family_deletion._ubah_belajar(basis_db, "guru-target", ID_GURU, "keluarga_dihapus_uji")
+    with database.buka(basis_db) as kon:
+        jurnal = [tuple(r) for r in kon.execute(
+            "SELECT aksi, lembaga_id, guru_akun, oleh, jumlah_anak FROM lembaga_jurnal ORDER BY id")]
+        sisa = [r[0] for r in kon.execute("SELECT id FROM lembaga ORDER BY id")]
+    assert jurnal == [
+        ("bubarkan", milik, "keluarga_dihapus_uji", family_deletion.OLEH_HAPUS_KELUARGA, 2),
+        ("lepas", lain, "keluarga_dihapus_uji", family_deletion.OLEH_HAPUS_KELUARGA, 2),
+    ]
+    assert sisa == [lain]
+
+
+def test_hapus_keluarga_tanpa_lembaga_tidak_menulis_jurnal(basis_db):
+    with database.buka(basis_db) as kon:
+        database.tambah_siswa(kon, "Anak Sintetis Tunggal", "P3", pemilik="guru-target")
+    family_deletion._ubah_belajar(basis_db, "guru-target", ID_GURU, "keluarga_dihapus_uji")
+    with database.buka(basis_db) as kon:
+        assert kon.execute("SELECT COUNT(*) FROM lembaga_jurnal").fetchone()[0] == 0
+
+
+def test_hapus_keluarga_gagal_tidak_meninggalkan_jurnal_atau_membubarkan(basis_db, monkeypatch):
+    milik, lain = _lembaga_sintetis(basis_db)
+
+    def gagal(*_a, **_k):
+        raise sqlite3.OperationalError("uji: langkah sesudah jurnal gagal")
+
+    monkeypatch.setattr(family_deletion, "_hapus_kontak", gagal)
+    with pytest.raises(sqlite3.OperationalError):
+        family_deletion._ubah_belajar(basis_db, "guru-target", ID_GURU, "keluarga_dihapus_uji")
+    with database.buka(basis_db) as kon:
+        assert kon.execute("SELECT COUNT(*) FROM lembaga_jurnal").fetchone()[0] == 0
+        assert [r[0] for r in kon.execute("SELECT id FROM lembaga ORDER BY id")] == [milik, lain]
+
+
+def test_matriks_retensi_menyebut_jurnal_lembaga():
+    assert any("jurnal aksi lembaga" in uraian and aksi == "anonimkan"
+               for uraian, aksi in family_deletion.MATRIS_RETENSI)
+
+
 # --- aksi lewat HTTP -----------------------------------------------------------------------
 
 def test_buat_lembaga_menulis_satu_baris_jurnal(data):

@@ -43,6 +43,7 @@ MATRIS_RETENSI = (
     ("akun login, sesi login, profil aktif, lampiran, chat, memori, persetujuan", "hapus"),
     ("jawaban/diagnosis aktif dan mapping analitik opsional", "hapus"),
     ("bukti belajar serta arsip pengiriman append-only", "anonimkan"),
+    ("jurnal aksi lembaga (baris tetap, id akun guru dipseudonimkan)", "anonimkan"),
     ("receipt/journal operasi dan ledger layanan/finansial immutable", "pertahankan"),
     ("konfigurasi global dan agregat tanpa mapping keluarga", "pertahankan"),
 )
@@ -208,6 +209,28 @@ def _arsip_belajar(kon, siswa_ids) -> set[int]:
     return hasil
 
 
+# Pelaku baris jurnal lembaga yang ditulis hapus keluarga (bukan id akun admin; tampil "tidak dikenal").
+OLEH_HAPUS_KELUARGA = "hapus_keluarga"
+
+
+def _jurnal_lembaga_dihapus(kon, pemilik: str, pseudonim: str, jumlah_anak: int) -> None:
+    """Jejak durable pembubaran/pelepasan lembaga akibat hapus keluarga, sebelum DELETE di transaksi yang sama.
+
+    Lembaga milik guru ini = `bubarkan`; keanggotaannya di lembaga lain = `lepas`. Id guru langsung
+    pseudonim, pelaku = penanda sistem, jumlah = anak guru itu (sama seperti aksi admin). Tanpa nama atau kontak.
+    """
+    if not _tabel(kon, "lembaga_jurnal"):
+        return
+    baris = [("bubarkan", int(r[0])) for r in kon.execute(
+        "SELECT id FROM lembaga WHERE pemilik=? ORDER BY id", (pemilik,))]
+    baris += [("lepas", int(r[0])) for r in kon.execute(
+        "SELECT lembaga_id FROM anggota_lembaga WHERE guru=? AND lembaga_id NOT IN "
+        "(SELECT id FROM lembaga WHERE pemilik=?) ORDER BY lembaga_id", (pemilik, pemilik))]
+    for aksi, lembaga_id in baris:
+        kon.execute("INSERT INTO lembaga_jurnal (aksi, lembaga_id, guru_akun, oleh, jumlah_anak) VALUES (?,?,?,?,?)",
+                    (aksi, lembaga_id, pseudonim, OLEH_HAPUS_KELUARGA, jumlah_anak))
+
+
 def _ubah_lembaga(kon, pemilik: str, pseudonim: str) -> None:
     """Lepas keanggotaan, bubarkan lembaga milik guru ini, pseudonimkan jejak pindah.
 
@@ -353,6 +376,7 @@ def _ubah_belajar(path, pemilik: str, target_id: str, pseudonim: str):
             for urutan, siswa_id in enumerate(siswa_ids, 1):
                 kon.execute("UPDATE siswa SET nama=?,pemilik=? WHERE id=?",
                             ("Dihapus-%d" % urutan, pseudonim, siswa_id))
+        _jurnal_lembaga_dihapus(kon, pemilik, pseudonim, len(siswa_ids))
         _ubah_lembaga(kon, pemilik, pseudonim)
         _ubah_jurnal_lembaga(kon, target_id, pseudonim)
         _hapus_kontak(kon, target_id)

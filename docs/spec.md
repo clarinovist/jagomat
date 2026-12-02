@@ -76,7 +76,7 @@ sudah di guru tujuan, bersesi berjalan, atau pembeda nama habis; nama kembar (ju
 pembeda, dan tiap anak mendapat satu jejak pindah.
 Admin yang melepas anggota hanya menghapus keanggotaannya: **anaknya tetap milik guru itu** (keputusan Pemilik KP-33,
 2 Des 2026; tanpa perpindahan, nama, atau jejak pindah baru, dan sesi berjalan tidak menahan lepas). Pemilik les tidak
-lagi melihat atau memindahkan anak itu; aksinya dicatat di log server (lembaga, id guru, jumlah anak, pelaku) dan di jurnal `lembaga_jurnal` (append-only, hanya id akun dan jumlah anak, tanpa nama atau data anak). Setiap aksi lembaga (buat, tambah, lepas, bubarkan, ganti koordinator) menulis jurnalnya dalam transaksi yang sama; galat jurnal membatalkan aksinya. Kartu tiap lembaga di `/admin/lembaga` menampilkan "Riwayat aksi" 20 aksi terakhir.
+lagi melihat atau memindahkan anak itu; aksinya dicatat di log server (lembaga, id guru, jumlah anak, pelaku) dan di jurnal `lembaga_jurnal` (append-only, hanya id akun dan jumlah anak, tanpa nama atau data anak). Setiap aksi lembaga (buat, tambah, lepas, bubarkan, ganti koordinator) menulis jurnalnya dalam transaksi yang sama; galat jurnal membatalkan aksinya. Kartu tiap lembaga di `/admin/lembaga` menampilkan "Riwayat aksi" 20 aksi terakhir. Hapus keluarga guru yang memiliki/menjadi anggota lembaga juga menulis baris `bubarkan`/`lepas` (id guru pseudonim, pelaku penanda sistem) di transaksi penghapusan yang sama.
 Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 identik.
 **Akses alat diagnosis guru (keputusan Pemilik K1 = (a), 2 Des 2026; kode lokal, belum dirilis):** sesi, lembar,
 lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh dipakai admin, guru pemilik keluarga

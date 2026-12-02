@@ -475,7 +475,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `lepas_anggota` (KP-33, 2 Des 2026) hanya menghapus baris anggota: `siswa.pemilik` tidak berubah dan tak ada jejak
   pindah. Jurnal aksi lembaga (F1, 3 Des 2026): `lembaga_jurnal.py` menulis satu baris per aksi (buat, tambah, lepas,
   bubarkan, koordinator_ganti) di transaksi `BEGIN IMMEDIATE` yang sama (`admin_lembaga_http._jalankan` dan
-  `_post_koordinator`); `lembaga_id` bukan FK, kolom id guru dipseudonimkan `family_deletion._ubah_jurnal_lembaga`.
+  `_post_koordinator`); `lembaga_id` bukan FK, kolom id guru dipseudonimkan `family_deletion._ubah_jurnal_lembaga`;
+  pembubaran/pelepasan akibat hapus keluarga dijurnal `family_deletion._jurnal_lembaga_dihapus` (pelaku `hapus_keluarga`).
   Jejak lepas tetap juga di log `admin_lembaga_http`.
   Tabel baru menggeser sidik kontrak persistensi, jadi recovery dipatok ke baseline
   `cb3c5f5` + schema/store lembaga (pola baseline G3).
