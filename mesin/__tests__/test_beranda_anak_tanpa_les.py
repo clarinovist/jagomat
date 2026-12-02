@@ -35,7 +35,9 @@ def _tanpa_batas(monkeypatch):
 def test_kartu_belajar_bareng_tanpa_paket_dan_tanpa_harga(monkeypatch):
     monkeypatch.setattr(paket_belajar_gate, "aktif", lambda: True)
     html = beranda_anak.kartu_belajar_bareng(ada_paket=False, ada_ortu=True)
-    assert "Belajar bareng guru" in html and 'href="/murid/orang-tua"' in html
+    assert "Belajar bareng guru" in html and "Untuk Ayah/Bunda di bawah" in html
+    # Maintenance 2 Des 2026: satu pintu ke halaman orang tua; kartu ini tidak punya tombol sendiri.
+    assert "<a " not in html and "Buka halaman Ayah/Bunda" not in html
     assert "Rp" not in html and "/bulan" not in html
     assert beranda_anak.kartu_belajar_bareng(ada_paket=True, ada_ortu=True) == ""
     assert beranda_anak.kartu_belajar_bareng(ada_paket=False, ada_ortu=False) == ""

@@ -22,9 +22,8 @@ import parent_report_store
 _log = logging.getLogger(__name__)
 RUTE_ORANG_TUA = "/murid/orang-tua"
 COPY_GURU_JUDUL = "Belajar bareng guru"
-COPY_GURU_ISI = ("Kalau mau belajar lebih rutin, Ayah/Bunda bisa melihat kelas Private atau Mini Class di halaman "
-                 "orang tua.")
-COPY_GURU_TOMBOL = "Buka halaman Ayah/Bunda"
+COPY_GURU_ISI = ("Kalau mau belajar lebih rutin, Ayah/Bunda bisa melihat kelas Private atau Mini Class lewat "
+                 "tombol Untuk Ayah/Bunda di bawah.")
 COPY_PETA_JUDUL = "Peta kemampuanmu sudah jadi!"
 COPY_PETA_ISI = ("Kamu sudah menyelesaikan cek kemampuan. Peta lengkapnya menunjukkan bagian mana yang sudah jago "
                  "dan mana yang perlu dilatih.")
@@ -64,13 +63,14 @@ def kartu_lencana(kon, siswa_id: int) -> str:
 
 
 def kartu_belajar_bareng(*, ada_paket: bool, ada_ortu: bool) -> str:
-    """Kartu "Belajar bareng guru" tanpa paket aktif: ajakan netral ke halaman orang tua, tanpa harga (RA-1)."""
+    """Kartu "Belajar bareng guru" tanpa paket aktif: ajakan netral tanpa harga (RA-1).
+
+    Tanpa tombol sendiri (maintenance 2 Des 2026): pintu ke halaman orang tua cukup tautan bawah
+    "Untuk Ayah/Bunda", yang selalu tampil bila `ada_ortu`.
+    """
     if ada_paket or not ada_ortu or not paket_belajar_gate.aktif():
         return ""
-    isi = (f'<p>{_e(COPY_GURU_ISI)}</p>'
-           f'<a class="murid-kabari-st" href="{RUTE_ORANG_TUA}">{ikon.LONCENG}'
-           f'<span>{_e(COPY_GURU_TOMBOL)}</span></a>')
-    return _bagian("judul-belajar-guru", COPY_GURU_JUDUL, isi)
+    return _bagian("judul-belajar-guru", COPY_GURU_JUDUL, f'<p>{_e(COPY_GURU_ISI)}</p>')
 
 
 def peta_terbit(kon, siswa_id: int) -> bool:
