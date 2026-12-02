@@ -35,7 +35,7 @@ PESAN_INFO = {
 }
 PESAN_INFO_LAIN = "Pesanan Peta Kemampuan untuk anak ini belum bisa dipakai untuk laporan."
 
-_GAYA = f"""<style>
+GAYA = f"""<style>
 .peta-guru .kartu-st{{padding:{T.SP_5}}}
 .peta-guru .kartu-st > h2{{margin-top:0}}
 .peta-guru label{{display:block;font-weight:700;margin:{T.SP_3} 0 {T.SP_1}}}
@@ -56,7 +56,7 @@ def _e(nilai) -> str:
 
 def _bungkus(judul: str, isi: str, ident) -> bytes:
     return _bingkai(
-        judul, _GAYA + '<div class="peta-guru">' + isi + "</div>", ident=ident, stitch=True,
+        judul, GAYA + '<div class="peta-guru">' + isi + "</div>", ident=ident, stitch=True,
         kelas_bungkus="pendamping-editorial-st bagikan-editorial-st", id_utama="judul-peta", privat=True)
 
 
@@ -72,8 +72,8 @@ def _waktu(nilai) -> str:
     return _e(L.tanggal(nilai + "Z"))
 
 
-def _ringkasan_status(purna: dict, laporan, cek) -> str:
-    """Janji terbit, terlambat, dan hitung mundur retensi data cek (hanya selagi belum ada laporan)."""
+def baris_status(purna: dict, laporan, cek) -> list:
+    """Butir <li> janji terbit, terlambat, dan hitung mundur retensi data cek (hanya selagi belum ada laporan)."""
     baris = []
     if purna.get("janji_terbit"):
         baris.append(f"<li>Janji laporan terbit: {_waktu(purna['janji_terbit'])}</li>")
@@ -86,6 +86,11 @@ def _ringkasan_status(purna: dict, laporan, cek) -> str:
     if laporan is None and cek and cek.get("bahan") == "ada" and cek.get("hari_tersisa") is not None:
         baris.append(f"<li>Data per materi dihapus otomatis dalam {int(cek['hari_tersisa'])} hari "
                      "(retensi 30 hari). Buat draf laporan sebelum itu.</li>")
+    return baris
+
+
+def _ringkasan_status(purna: dict, laporan, cek) -> str:
+    baris = baris_status(purna, laporan, cek)
     if not baris:
         return ""
     return '<section class="kartu-st"><h2>Status laporan</h2><ul>' + "".join(baris) + "</ul></section>"
@@ -106,7 +111,7 @@ def _daftar(judul: str, butir) -> str:
     return f"<h3>{_e(judul)}</h3><ul>" + "".join(f"<li>{_e(b)}</li>" for b in butir) + "</ul>"
 
 
-def _pratinjau(isi: dict, catatan: str, tanggal_terbit) -> str:
+def pratinjau(isi: dict, catatan: str, tanggal_terbit) -> str:
     kelas = f"Kelas {int(isi['kelas'])} · " if isi["kelas"] else ""
     terbit = f"<p>Diterbitkan {_e(tanggal_terbit[:10])}</p>" if tanggal_terbit else ""
     catatan_html = "<h3>Catatan Guru</h3>" + (
@@ -172,7 +177,7 @@ def halaman_peta(siswa, ident, *, purna: dict, laporan, cek, hanya_lihat: bool =
         elif cek is not None and cek["bahan"] == "ada":
             isi += _form_buat(sid)
     else:
-        isi += "<h2>Pratinjau (sama dengan yang dilihat orang tua)</h2>" + _pratinjau(
+        isi += "<h2>Pratinjau (sama dengan yang dilihat orang tua)</h2>" + pratinjau(
             laporan["isi"], laporan["catatan"], laporan["diterbitkan"])
         if laporan["diterbitkan"]:
             isi += '<p class="sub">Laporan sudah terbit dan tidak bisa diubah.</p>'

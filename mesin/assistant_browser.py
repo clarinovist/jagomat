@@ -512,6 +512,10 @@ def lengkapi_respons(isi: bytes):
     if memiliki_hitung_karakter(isi):
         skrip.append(SKRIP_HITUNG_KARAKTER)
         hash_skrip.append(HASH_HITUNG_KARAKTER)
+    from penghitung_karakter_browser import HASH_HITUNG, SKRIP_HITUNG, memiliki_hitung
+    if memiliki_hitung(isi):
+        skrip.append(SKRIP_HITUNG)
+        hash_skrip.append(HASH_HITUNG)
     if not skrip:
         return isi, ""
     markup = ''.join('<script>' + item + '</script>' for item in skrip).encode("utf-8")

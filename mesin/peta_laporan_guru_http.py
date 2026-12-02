@@ -33,6 +33,7 @@ import pesanan_admin_order as po
 import pesanan_alur as alur
 import pesanan_dasar as d
 import peta_laporan_guru_pages as hal
+import peta_laporan_guru_v2 as hal_v2
 import peta_laporan_snapshot as snapshot
 import peta_laporan_store as toko
 import purna
@@ -173,6 +174,36 @@ def _kirim_halaman(penangan, isi: bytes, kode: int = 200) -> bool:
     return True
 
 
+def _tampilan_v2(penangan, siswa_id: int):
+    """Pembungkus shell Panel Guru v2 untuk guru yang boleh memakainya (P6 6d); None = halaman lama (admin, v2 mati)."""
+    import guru_kembali
+    principal = penangan._principal()
+    profil = guru_kembali.profil_v2(principal, siswa_id)
+    if profil is None:
+        return None
+    return hal_v2.Tampilan(bungkus=guru_kembali.bungkus_v2(principal), profil=profil)
+
+
+def _kirim_tampilan(penangan, siswa, ident, versi_v2, versi_lama, kode: int = 200) -> bool:
+    """Kirim halaman shell v2 (respons privat berhash, bagi guru yang boleh) atau halaman lama bila v2 tak berlaku."""
+    tampilan = _tampilan_v2(penangan, siswa["id"])
+    isi = versi_v2(tampilan) if tampilan is not None else None
+    if isi is None:
+        return _kirim_halaman(penangan, versi_lama(), kode)
+    penangan._kirim_privat(isi, kode)
+    return True
+
+
+def _kirim_belum_bisa(penangan, siswa, ident) -> bool:
+    return _kirim_tampilan(penangan, siswa, ident, lambda t: hal_v2.halaman_belum_bisa(t, siswa),
+                           lambda: hal.halaman_belum_bisa(siswa, ident), 503)
+
+
+def _kirim_info(penangan, siswa, ident, status: str, kode: int = 200) -> bool:
+    return _kirim_tampilan(penangan, siswa, ident, lambda t: hal_v2.halaman_info(t, siswa, status),
+                           lambda: hal.halaman_info(siswa, ident, status), kode)
+
+
 def _render(penangan, kon, siswa, ident, order, purna_ringkas, kini, *, galat="", kode=200,
             catatan_kiriman=None) -> bool:
     """Halaman Peta (order lunas); data cek hanya dibaca bila belum ada laporan."""
@@ -180,14 +211,14 @@ def _render(penangan, kon, siswa, ident, order, purna_ringkas, kini, *, galat=""
         laporan = toko.ambil(kon, siswa["id"])
     except _GALAT_LAPORAN as err:
         _log.warning("laporan Peta tidak terbaca: %s", type(err).__name__)
-        return _kirim_halaman(penangan, hal.halaman_belum_bisa(siswa, ident), 503)
+        return _kirim_belum_bisa(penangan, siswa, ident)
     if laporan is not None and kode == 200:
         purna_ringkas = _sinkron_bila_perlu(ident, order, purna_ringkas, laporan, kini)
     cek = _cek_untuk(kon, order, kini) if laporan is None else None
-    isi = hal.halaman_peta(
-        siswa, ident, purna=purna_ringkas, laporan=laporan, cek=cek, hanya_lihat=not ident or ident[1] != "guru",
-        galat=galat, catatan_kiriman=catatan_kiriman)
-    return _kirim_halaman(penangan, isi, kode)
+    kw = dict(purna=purna_ringkas, laporan=laporan, cek=cek, hanya_lihat=not ident or ident[1] != "guru",
+              galat=galat, catatan_kiriman=catatan_kiriman)
+    return _kirim_tampilan(penangan, siswa, ident, lambda t: hal_v2.halaman_peta(t, siswa, **kw),
+                           lambda: hal.halaman_peta(siswa, ident, **kw), kode)
 
 
 def _konteks(penangan, kon, anak_id: int):
@@ -213,12 +244,12 @@ def tangani_get(penangan, jalur: str) -> bool:
         try:
             order, purna_ringkas = _baca_order(anak_id, kini)
         except OrderTakTerbaca:
-            return _kirim_halaman(penangan, hal.halaman_belum_bisa(siswa, ident), 503)
+            return _kirim_belum_bisa(penangan, siswa, ident)
         if order is None:
             dasar._tidak_ada(penangan)
             return True
         if purna_ringkas is None:
-            return _kirim_halaman(penangan, hal.halaman_info(siswa, ident, order["status"]))
+            return _kirim_info(penangan, siswa, ident, order["status"])
         return _render(penangan, kon, siswa, ident, order, purna_ringkas, kini)
 
 
@@ -242,12 +273,12 @@ def tangani_post(penangan, jalur: str) -> bool:
         try:
             order, purna_ringkas = _baca_order(anak_id, kini)
         except OrderTakTerbaca:
-            return _kirim_halaman(penangan, hal.halaman_belum_bisa(siswa, ident), 503)
+            return _kirim_belum_bisa(penangan, siswa, ident)
         if order is None:
             dasar._tidak_ada(penangan)
             return True
         if purna_ringkas is None:
-            return _kirim_halaman(penangan, hal.halaman_info(siswa, ident, order["status"]), 409)
+            return _kirim_info(penangan, siswa, ident, order["status"], 409)
         return _jalankan(penangan, kon, siswa, ident, order, purna_ringkas, kini, aksi)
 
 
