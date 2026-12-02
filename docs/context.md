@@ -137,7 +137,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   (ringkasan/kelas/murid/honor/pemakaian/riwayat); tab tak dikenal jatuh ke Ringkasan. Form yang dipindah
   memakai token dan handler lama (kontak WA, rekening, `guru_kelas` di `/admin/jadwal/kapasitas`, ruang
   kelas, tambah anggota lembaga, nonaktifkan/aktifkan, `/admin/tinjau` + `/admin/akun`); semua POST tetap
-  di rute lama. `GET /admin/kelas/ruang-guru` kini 303 ke daftar Guru (POST tetap). Halaman tinjau
+  di rute lama. Alias `GET /admin/kelas/ruang-guru` dihapus 2 Des 2026 (404; POST tetap dan kembali ke daftar Guru). Halaman tinjau
   `dari=guru` masih memakai `admin_guru_akun_pages.render_detail` apa adanya.
 - `admin_cek_topik_pages.py` → `admin_cek_topik_http.py` untuk `/admin/cek-topik`: render murni dari
   `cek_gratis_skor.TOPIK_PER_KELAS` dan registri `topics`, tanpa DB.

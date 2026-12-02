@@ -68,7 +68,6 @@ URL_LAMA = (
     "/admin/kelas/penempatan-murid?asal=admin",
     "/admin/kelas/pengaturan-les",
     "/admin/kelas/pesan-wa",
-    "/admin/kelas/ruang-guru",
     "/admin/kurikulum/cp-detail",
     "/admin/pesanan?status=menunggu",
     "/admin/pesanan/rekening",

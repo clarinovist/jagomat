@@ -194,7 +194,7 @@ v2-nya (kecuali ia pemilik keluarga). Satu guard
   tautan `/admin/honor`), Pemakaian (isi pemakaian guru yang sama dengan `/admin/pemakaian`), Riwayat
   (jurnal status guru). Zona bahaya memuat Nonaktifkan/Aktifkan kembali lewat halaman konfirmasi lama;
   koordinator lembaga ditolak server dan alasannya ditampilkan. `/admin/pemakaian` tetap halaman ringkasan
-  semua guru (K8), `/admin/kelas/ruang-guru` GET dialihkan 303 ke daftar Guru sedangkan POST-nya tetap.
+  semua guru (K8), alias `GET /admin/kelas/ruang-guru` dihapus 2 Des 2026 (404) sedangkan POST-nya tetap.
   Seluruh handler POST (buat akun, bulk CSV, tambah/lepas lembaga, ruang kelas, kontak/rekening guru,
   nonaktifkan/aktifkan, reset sandi, keluarkan sesi, honor) tidak berubah: form hanya dipindah dan field,
   action, CSRF, serta sandi admin identik.

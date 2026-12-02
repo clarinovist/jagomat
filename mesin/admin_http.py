@@ -714,9 +714,6 @@ def tangani_get(penangan, jalur):
         return True
     if jadwal_admin_http.tangani_get(penangan, jalur):
         return True
-    import ruang_guru_admin_http
-    if ruang_guru_admin_http.tangani_get(penangan, jalur):
-        return True
     import wa_antrean_admin_http
     if wa_antrean_admin_http.tangani_get(penangan, jalur):
         return True

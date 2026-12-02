@@ -283,10 +283,11 @@ def test_form_tambah_ke_lembaga_dari_detail_memakai_handler_lama(siap):
         assert MANDIRI in lembaga_store.guru_terikat(kon)
 
 
-def test_ruang_guru_get_lama_303_dan_pemakaian_tetap_ringkasan(siap):
+def test_ruang_guru_get_lama_404_dan_pemakaian_tetap_ringkasan(siap):
     token = _admin(siap)
-    kode, _isi, tajuk = _minta(siap, "/admin/kelas/ruang-guru", cookie=token)
-    assert kode == 303 and tajuk["Location"].startswith(RUTE)
+    acuan = _minta(siap, "/admin/tidak-ada", cookie=token)
+    kode, isi_lama, _tajuk = _minta(siap, "/admin/kelas/ruang-guru", cookie=token)
+    assert kode == 404 and (kode, isi_lama) == (acuan[0], acuan[1])
     kode, pemakaian, _ = _minta(siap, "/admin/pemakaian", cookie=token)
     assert kode == 200 and "Pemakaian guru" in pemakaian
     assert '<a href="%s" aria-current="page">' % RUTE.replace("&", "&amp;") in pemakaian
