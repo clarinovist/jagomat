@@ -36,10 +36,10 @@ AKSI_TINJAU = frozenset(("account_password_reset", "account_session_revoke", AKS
 
 
 def _kirim(penangan, principal, isi: str, *, judul: str = rumah.JUDUL,
-           subjudul: str = rumah.SUBJUDUL, aksi_header: str = "") -> None:
+           subjudul: str = rumah.SUBJUDUL, aksi_header: str = "", kode: int = 200) -> None:
     h._kirim_privat(penangan, h._halaman_admin(
         principal, SECTION, isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
-        aksi_header=aksi_header), skrip=True)
+        aksi_header=aksi_header), kode, skrip=True)
 
 
 def _kontak_token(penangan, principal, guru: G.GuruRingkas):
@@ -68,22 +68,25 @@ def _token(akun, sesi, aksi: str, isi: dict):
     return admin_security.buat_tinjauan(akun, sesi, aksi, isi)
 
 
-def _halaman_buat(penangan, principal) -> None:
-    """Halaman "Buat akun guru": form buat akun guru yang sudah ada + alur CSV yang sudah ada."""
+def halaman_buat(penangan, principal, *, isian=None, galat: str = "", kode: int = 200) -> None:
+    """Halaman "Buat akun guru": form buat akun guru yang sudah ada + alur CSV yang sudah ada.
+
+    `isian` dan `galat` dipakai saat aksi buat akun ditolak: form dirender ulang dengan token dan CSRF baru.
+    """
     akun, sesi = _sesi_cookie(penangan, principal)
     if akun is None:
         return _kirim(penangan, principal, rumah.render_buat(form="", bulk="", boleh_aksi=False),
-                      judul=rumah.JUDUL_BUAT, subjudul=rumah.SUBJUDUL_BUAT)
+                      judul=rumah.JUDUL_BUAT, subjudul=rumah.SUBJUDUL_BUAT, kode=kode)
     csrf = h._csrf(akun, sesi)
     token = _token(akun, sesi, AKSI_BUAT_GURU, {
         "target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": SECTION})
     form = admin_pages.form_buat_keluarga(
         csrf, token, kembali=rumah.RUTE, label_kembali="Kembali ke daftar Guru",
-        lembaga=guru_buat_tambahan.daftar_pilihan())
+        lembaga=guru_buat_tambahan.daftar_pilihan(), isian=isian, galat=galat)
     token_bulk = _token(akun, sesi, "bulk_teacher_create", {"section": SECTION})
     bulk = admin_pages.render_bulk_awal(csrf, token_bulk)
     _kirim(penangan, principal, rumah.render_buat(form=form, bulk=bulk, boleh_aksi=True),
-           judul=rumah.JUDUL_BUAT, subjudul=rumah.SUBJUDUL_BUAT)
+           judul=rumah.JUDUL_BUAT, subjudul=rumah.SUBJUDUL_BUAT, kode=kode)
 
 
 def _token_ruang(penangan, principal, guru: G.GuruRingkas):
@@ -133,7 +136,7 @@ def get(penangan, principal, query) -> None:
     akun, mentah = auth.muat_akun(), auth.muat_sandi()
     with database.buka() as kon:
         if query.get("buat"):
-            return _halaman_buat(penangan, principal)
+            return halaman_buat(penangan, principal)
         if query.get("id"):
             guru = G.satu_guru(kon, akun, mentah, query["id"])
             if guru is None:

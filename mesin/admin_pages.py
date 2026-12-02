@@ -492,30 +492,62 @@ def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) 
     )
 
 
+def _isi_nilai(isian: Optional[Mapping[str, str]], nama: str) -> str:
+    """Nilai yang diisi kembali untuk `nama`; kosong bila tidak ada (form kosong = GET biasa)."""
+    return "" if isian is None else str(isian.get(nama) or "")
+
+
+def _atribut_isi(isian: Optional[Mapping[str, str]], nama: str) -> str:
+    nilai = _isi_nilai(isian, nama)
+    return ' value="%s"' % _e(nilai) if nilai else ""
+
+
+def _terpilih(isian: Optional[Mapping[str, str]], nama: str, pilihan) -> str:
+    nilai = _isi_nilai(isian, nama)
+    return " selected" if nilai and nilai == str(pilihan) else ""
+
+
+def _pilihan_kelas(isian: Optional[Mapping[str, str]], nama: str) -> str:
+    return ''.join(
+        '<option value="%d"%s>%d</option>' % (n, _terpilih(isian, nama, n), n) for n in range(1, 10))
+
+
+def _kotak_galat_buat(pesan: str) -> str:
+    if not pesan:
+        return ""
+    return ('<section class="admin-kartu admin-galat" role="alert">'
+            '<h2>Akun guru belum dibuat</h2><p>%s</p></section>' % _e(pesan))
+
+
 def form_buat_keluarga(
     csrf: str, token: str, *, kembali: str = "/admin?section=keluarga",
     label_kembali: str = "Kembali ke daftar keluarga", lembaga=(),
+    isian: Optional[Mapping[str, str]] = None, galat: str = "",
 ) -> str:
     """Form buat akun guru. Field tambahan (WA, lembaga, kelas) bersifat opsional.
 
     ``lembaga`` = [(id, nama)] dari pembaca lembaga yang sudah ada; kosong berarti
     hanya ada pilihan "Tanpa lembaga". Field/form lama tetap dikirim sama seperti
     sebelumnya.
+
+    ``isian`` (alias, wa, lembaga_id, kelas_dari, kelas_sampai) dan ``galat`` dipakai
+    saat aksi ditolak dan form dirender ulang. Sandi tidak pernah diisi kembali.
+    Tanpa keduanya, HTML sama persis dengan form kosong.
     """
     pilihan_lembaga = ''.join(
-        '<option value="%d">%s</option>' % (int(id_), _e(nama)) for id_, nama in lembaga)
-    pilihan_kelas = ''.join('<option value="%d">%d</option>' % (n, n) for n in range(1, 10))
+        '<option value="%d"%s>%s</option>' % (int(id_), _terpilih(isian, "lembaga_id", id_), _e(nama))
+        for id_, nama in lembaga)
     return (
-        '<p class="admin-jejak"><a href="%s">← %s</a></p>'
+        '<p class="admin-jejak"><a href="%s">← %s</a></p>%s'
         '<section class="admin-kartu admin-form-pendek"><h2>Buat akun guru</h2>'
         '<p class="admin-meta">Alias baru tidak boleh mengambil alih keluarga lama. Setelah dibuat, ikat guru ke lembaga di Lembaga les.</p>'
         '<form method="post" action="/admin/akun">'
         '<input type="hidden" name="aksi" value="account_teacher_create">'
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="tinjauan" value="%s">'
-        '<label>Alias akun<input name="alias" required maxlength="40" autocomplete="off"></label>'
+        '<label>Alias akun<input name="alias" required maxlength="40" autocomplete="off"%s></label>'
         '<label>WhatsApp guru (opsional, tidak tampil ke orang tua)<input type="tel" name="wa" '
-        'maxlength="32" placeholder="0812... atau 628..."></label>'
+        'maxlength="32" placeholder="0812... atau 628..."%s></label>'
         '<label>Lembaga (opsional)<select name="lembaga_id">'
         '<option value="">Tanpa lembaga</option>%s</select></label>'
         '<label>Kelas dari (opsional)<select name="kelas_dari"><option value="">Tidak diisi</option>%s</select></label>'
@@ -523,8 +555,10 @@ def form_buat_keluarga(
         '<label>Sandi baru<input type="password" name="sandi_baru" required minlength="12" autocomplete="new-password"></label>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Buat akun guru</button>'
-        '</form></section>' % (_e(kembali), _e(label_kembali), _e(csrf), _e(token),
-                              pilihan_lembaga, pilihan_kelas, pilihan_kelas)
+        '</form></section>' % (
+            _e(kembali), _e(label_kembali), _kotak_galat_buat(galat), _e(csrf), _e(token),
+            _atribut_isi(isian, "alias"), _atribut_isi(isian, "wa"), pilihan_lembaga,
+            _pilihan_kelas(isian, "kelas_dari"), _pilihan_kelas(isian, "kelas_sampai"))
     )
 
 

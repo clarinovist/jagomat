@@ -819,6 +819,37 @@ _TUJUAN_BUAT_GURU = {
 }
 
 
+def _form_buat_tinjauan(akun, token_sesi, *, section, kembali, label_kembali, isian=None, galat=""):
+    """Form buat akun guru dengan CSRF dan tinjauan BARU; isian/galat opsional saat render ulang."""
+    token = admin_security.buat_tinjauan(
+        akun, token_sesi, AKSI_BUAT_GURU,
+        {"target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": section},
+    )
+    import guru_buat_tambahan
+    return admin_pages.form_buat_keluarga(
+        _csrf(akun, token_sesi), token, kembali=kembali, label_kembali=label_kembali,
+        lembaga=guru_buat_tambahan.daftar_pilihan(), isian=isian, galat=galat)
+
+
+def _render_ulang_buat_guru(penangan, principal, galat) -> None:
+    """Render ulang form buat akun guru di section asalnya setelah isian ditolak (sandi tidak pernah diisi)."""
+    if galat.section == "guru":
+        import admin_guru_akun_http
+        return admin_guru_akun_http.halaman_buat(
+            penangan, principal, isian=galat.isian, galat=str(galat), kode=galat.kode)
+    akun = _akun_principal(principal)
+    token_sesi = _wajib_cookie(penangan, principal)
+    section, kembali, label_kembali = _TUJUAN_BUAT_GURU.get(
+        galat.section, _TUJUAN_BUAT_GURU["keluarga"])
+    isi = _form_buat_tinjauan(
+        akun, token_sesi, section=section, kembali=kembali, label_kembali=label_kembali,
+        isian=galat.isian, galat=str(galat))
+    return _kirim_privat(
+        penangan, _halaman_admin(principal, section, isi, penangan=penangan, skrip=True),
+        galat.kode, skrip=True,
+    )
+
+
 def _render_tinjauan(penangan, principal, query):
     aksi = query.get("aksi", "")
     akun = _akun_principal(principal)
@@ -828,14 +859,8 @@ def _render_tinjauan(penangan, principal, query):
         section, kembali, label_kembali = _TUJUAN_BUAT_GURU.get(
             query.get("dari", ""), _TUJUAN_BUAT_GURU["keluarga"]
         )
-        token = admin_security.buat_tinjauan(
-            akun, token_sesi, aksi,
-            {"target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": section},
-        )
-        import guru_buat_tambahan
-        isi = admin_pages.form_buat_keluarga(
-            csrf, token, kembali=kembali, label_kembali=label_kembali,
-            lembaga=guru_buat_tambahan.daftar_pilihan())
+        isi = _form_buat_tinjauan(
+            akun, token_sesi, section=section, kembali=kembali, label_kembali=label_kembali)
         return _kirim_privat(
             penangan, _halaman_admin(principal, section, isi, penangan=penangan, skrip=True),
             skrip=True,
@@ -1038,6 +1063,60 @@ class _AkunDitahan(Exception):
     """Aksi akun ditolak karena aturan domain; pesannya aman ditampilkan ke admin."""
 
 
+class _BuatGuruDitolak(Exception):
+    """Buat akun guru ditolak karena isian yang bisa diperbaiki admin; form dirender ulang tanpa sandi."""
+
+    def __init__(self, pesan: str, kode: int, isian: dict, section: str):
+        super().__init__(pesan)
+        self.kode = kode
+        self.isian = isian
+        self.section = section
+
+
+PESAN_ALIAS_DIPAKAI = "Alias akun sudah dipakai akun lain. Pilih alias lain lalu kirim lagi."
+PESAN_ALIAS_PEMILIK = (
+    "Alias masih terikat sebagai pemilik siswa lama dan tidak boleh diambil alih. "
+    "Pilih alias lain lalu kirim lagi.")
+PESAN_ALIAS_TIDAK_SAH = (
+    "Alias tidak sah. Pakai 3 sampai 40 karakter: diawali huruf, lalu huruf, angka, titik, "
+    "garis bawah, atau tanda hubung, tanpa dua titik berurutan.")
+PESAN_SANDI_TIDAK_SAH = "Sandi baru belum memenuhi batas minimal untuk akun guru. Isi sandi baru lalu kirim lagi."
+
+
+def _teks_isian(nilai) -> str:
+    return nilai if type(nilai) is str else ""
+
+
+def _isian_buat_guru(data: dict, alias) -> dict:
+    """Isian yang boleh tampil lagi di form. Sandi dan reauth tidak pernah disalin; dibaca sebelum siapkan() membuang field."""
+    import guru_buat_tambahan
+    nama_tambahan = (
+        guru_buat_tambahan.NAMA_WA, guru_buat_tambahan.NAMA_LEMBAGA,
+        guru_buat_tambahan.NAMA_DARI, guru_buat_tambahan.NAMA_SAMPAI,
+    )
+    return {"alias": _teks_isian(alias), **{nama: _teks_isian(data.get(nama)) for nama in nama_tambahan}}
+
+
+def _siapkan_tambahan_guru(data: dict, isian: dict, section: str):
+    import guru_buat_tambahan
+    try:
+        return guru_buat_tambahan.siapkan(data)
+    except ValueError as galat:
+        raise _BuatGuruDitolak(str(galat), 400, isian, section) from galat
+
+
+def _pastikan_isian_akun_guru(perintah, sandi, isian: dict, section: str) -> None:
+    """Pra-cek murni alias dan sandi sebelum buat_akun, supaya galatnya tampil di form. Tidak menulis apa pun."""
+    try:
+        admin_accounts.validasi_alias(perintah.alias)
+    except KontrakTidakSah:
+        raise _BuatGuruDitolak(PESAN_ALIAS_TIDAK_SAH, 400, isian, section) from None
+    try:
+        admin_accounts.validasi_pembuatan_input(perintah, sandi)
+    except KontrakTidakSah:
+        raise _BuatGuruDitolak(PESAN_SANDI_TIDAK_SAH, 400, isian, section) from None
+
+
 def _pastikan_tidak_terikat_lembaga(aksi, target_id):
     """Login guru pemilik/anggota lembaga tidak boleh dihapus (cegah pemakaian ulang nama)."""
     if aksi != AKSI_HAPUS_LOGIN:
@@ -1068,26 +1147,29 @@ def _post_akun(penangan, principal, data):
         raise ValueError("Konfirmasi wajib.")
     if aksi == AKSI_BUAT_GURU:
         alias = data.pop("alias", "")
+        section_asal = meta.get("section", "")
+        isian = _isian_buat_guru(data, alias)
         # Field baru divalidasi SEMUA sebelum akun dibuat; form lama tanpa field tetap diterima.
         import guru_buat_tambahan
-        tambahan = guru_buat_tambahan.siapkan(data)
+        tambahan = _siapkan_tambahan_guru(data, isian, section_asal)
         if data:
             raise ValueError("Field tidak dikenal.")
         perintah = PerintahPembuatanAkun(
             tinjauan["op"], akun["id_akun"], auth.revisi_auth(akun), aksi,
             meta["target_id"], "guru", alias, token_domain(token),
         )
+        _pastikan_isian_akun_guru(perintah, sandi, isian, section_asal)
         hasil = admin_service.buat_akun(
             _path_admin(), auth.BERKAS_SANDI, database.BAWAAN,
             perintah, sandi_baru=sandi,
         )
         if hasil.hasil.status != "succeeded":
             if any(a.get("pengguna", "").strip().casefold() == alias.strip().casefold() for a in auth.muat_akun()):
-                raise _AkunDitahan("Alias akun sudah dipakai akun lain. Pilih alias lain lalu buka ulang form buat akun guru.")
+                raise _BuatGuruDitolak(PESAN_ALIAS_DIPAKAI, 409, isian, section_asal)
             import admin_registration
             with database.buka() as kon:
                 if admin_registration.alias_pemilik_ada(kon, alias):
-                    raise _AkunDitahan("Alias masih terikat sebagai pemilik siswa lama dan tidak boleh diambil alih. Pilih alias lain lalu buka ulang form buat akun guru.")
+                    raise _BuatGuruDitolak(PESAN_ALIAS_PEMILIK, 409, isian, section_asal)
         hasil = _pastikan_sukses(hasil)
         if hasil.credential_sekali is not None:
             section, kembali, _ = _TUJUAN_BUAT_GURU.get(
@@ -1529,6 +1611,8 @@ def _tangani_post_admin(penangan, jalur):
         else:
             mode = {"/admin/bulk/proses": "process", "/admin/bulk/hentikan": "stop", "/admin/bulk/serahkan": "handover"}[jalur]
             _post_bulk_proses(penangan, principal, data, mode)
+    except _BuatGuruDitolak as galat:
+        _render_ulang_buat_guru(penangan, principal, galat)
     except _AkunDitahan as galat:
         _galat(penangan, 409, str(galat))
     except KeyError:
