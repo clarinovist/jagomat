@@ -32,6 +32,7 @@ import admin_pesanan_pages as daftar_ui
 import admin_security
 import admin_store
 import admin_kode_anak_http as kode_anak
+import admin_verifikasi_browser
 import admin_verifikasi_http as bukti_umum
 import admin_verifikasi_pages as verifikasi_ui
 import bukti_berkas
@@ -74,13 +75,13 @@ def _buka(*, tulis: bool = False):
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, *, section: str = SECTION_VERIFIKASI,
            judul: Optional[str] = ui.JUDUL, subjudul: Optional[str] = ui.SUBJUDUL,
-           aksi_header: str = "", jejak: str = "") -> None:
+           aksi_header: str = "", jejak: str = "", skrip_tambahan: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, section, isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
-        aksi_header=aksi_header, jejak=jejak,
-    ), kode, skrip=True)
+        aksi_header=aksi_header, jejak=jejak, skrip_tambahan=skrip_tambahan,
+    ), kode, skrip=True, skrip_tambahan=skrip_tambahan)
 
 
 def _token_form(penangan, principal, kode_aksi: str, isi: dict):
@@ -200,7 +201,8 @@ def _get_detail(penangan, principal) -> None:
                             kembar=kembar, nama_anak=nama_anak,
                             sekarang=bukti_umum._sekarang_epoch(kini), bukti_id=bukti_id,
                             bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id),
-                            alasan_tolak=verifikasi_ui.tolak_terakhir(detail["keputusan"]))
+                            alasan_tolak=verifikasi_ui.tolak_terakhir(detail["keputusan"]),
+                            sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI))
     if principal.metode == "cookie":
         kelompok, ringkas, tersedia = [], None, False
         try:
@@ -231,7 +233,8 @@ def _get_detail(penangan, principal) -> None:
                                              kini=alur.waktu_sekarang())
     isi += kode_anak.blok_html(penangan, principal, order_id)
     anak = verifikasi_ui.label_anak(nama_anak.get(detail["siswa_id"]), detail["siswa_id"])
-    _kirim(penangan, principal, isi, jejak=verifikasi_ui.remah_bukti(anak))
+    _kirim(penangan, principal, isi, jejak=verifikasi_ui.remah_bukti(anak),
+           skrip_tambahan=admin_verifikasi_browser.SKRIP_KUNCI_SETUJU)
 
 
 # --- pratinjau bukti --------------------------------------------------------------------------

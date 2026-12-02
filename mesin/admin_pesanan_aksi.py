@@ -11,6 +11,7 @@ import sqlite3
 
 import admin_http as h
 import admin_pesanan_pages as ui
+import admin_reauth_jendela as jendela
 import admin_security
 import admin_store
 import pesanan
@@ -56,6 +57,8 @@ def jalankan_aman(penangan, aksi, *, copy_konflik: str, copy_isian: str = ui.COP
     """Jalankan `aksi()`; galat dipetakan ke respons tetap. Urutan: izin, tak ada, isian, konflik, layanan."""
     try:
         aksi()
+    except jendela.SandiPerluDiketik as galat:
+        h._galat(penangan, 403, str(galat))
     except PermissionError:
         h._galat(penangan, 403, ui.COPY_GALAT_FORM)
     except (LookupError, pesanan.PesananTidakDitemukan):

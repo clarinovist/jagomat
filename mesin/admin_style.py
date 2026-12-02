@@ -157,7 +157,7 @@ select:not([multiple]):not([size]) {{
 }}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}
-body.admin-readonly {{ margin: 0; background: {T.ADMIN_LATAR}; color: {T.ADMIN_TEKS}; font-family: {T.FONT_LAYAR}; font-size: {T.UKURAN_BADAN_LAYAR}; line-height: {T.LINE_HEIGHT}; }}
+body.admin-readonly {{ margin: 0; background: {T.ADMIN_LATAR}; color: {T.ADMIN_TEKS}; font-family: {T.FONT_BODY}; font-size: {T.UKURAN_BADAN_LAYAR}; line-height: {T.LINE_HEIGHT}; }}
 a {{ color: {T.ADMIN_AKSEN}; text-underline-offset: .2em; }}
 a:hover {{ text-decoration: underline; }}
 button, input, select, textarea {{ font: inherit; }}
@@ -218,7 +218,7 @@ button, summary {{ cursor: pointer; }}
 .admin-nav-mobile > summary .admin-nav-badge {{ margin-left: auto; }}
 .admin-nav-mobile > nav {{ position: absolute; left: 0; z-index: 10; width: min(28rem, calc(100vw - 32px)); margin-top: {T.SP_2}; padding: {T.SP_5}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); overflow-y: auto; overscroll-behavior: contain; }}
 .admin-kepala {{ margin-bottom: {T.SP_5}; }}
-.admin-utama h1, .admin-utama h2, .admin-utama h3 {{ font-family: {T.FONT_LAYAR}; line-height: 1.3; color: {T.ADMIN_TEKS}; }}
+.admin-utama h1, .admin-utama h2, .admin-utama h3 {{ font-family: {T.FONT_HEADLINE}; line-height: 1.3; color: {T.ADMIN_TEKS}; }}
 .admin-kepala h1 {{ margin: 0 0 {T.SP_1}; line-height: 1.2; font-size: {T.UKURAN_JUDUL_DEWASA}; font-weight: 700; letter-spacing: -.01em; }}
 .admin-sub {{ margin: 0; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .admin-utama main {{ min-width: 0; overflow-wrap: anywhere; }}

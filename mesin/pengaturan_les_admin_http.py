@@ -15,7 +15,9 @@ import sqlite3
 from typing import Mapping
 
 import admin_harga_pages as harga_ui
+import admin_honor_aturan_http as honor_ui
 import admin_http as h
+import admin_pola
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_verifikasi_pages as vp
@@ -24,6 +26,7 @@ import database
 import harga
 import harga_aturan
 import harga_validasi
+import guru_honor_dasar as hd
 import jadwal_admin_http as jah
 import pengaturan_les as pl
 import pesanan_alur as alur
@@ -114,10 +117,22 @@ def _tersembunyi(atur: Mapping[str, object], kunci) -> str:
     return "".join(f'<input type="hidden" name="{nama}" value="{_e(pl.ke_teks(atur[nama]))}">' for nama in kunci)
 
 
-def _kartu_area(judul: str, kunci, atur: Mapping[str, object]) -> str:
+def _kartu_area(judul: str, kunci, atur: Mapping[str, object], tambahan: str = "") -> str:
     medan = "".join(_medan(k, atur[k]) for k in kunci)
-    return ('<section class="admin-kartu" id="aturan-%s"><h2>%s</h2><div class="admin-form">%s</div></section>'
-            % (slug(judul), _e(judul), medan))
+    return ('<section class="admin-kartu" id="aturan-%s"><h2>%s</h2><div class="admin-form">%s</div>%s</section>'
+            % (slug(judul), _e(judul), medan, tambahan))
+
+
+def _baris_pengganti(atur: Mapping[str, object]) -> str:
+    """Baca-saja flag akses guru pengganti; penulisnya tetap form Sakelar yang sudah ada."""
+    aktif = atur.get("pengganti_tawar_aktif") is True
+    return (
+        '<ul class="admin-antrean"><li class="admin-antrean-item">'
+        '<div class="admin-antrean-isi"><b>Akses guru pengganti sampai laporan dikirim</b>'
+        '<p class="admin-meta">Dibaca dari Sakelar fitur; tidak diubah dari halaman ini.</p></div>'
+        '%s<a class="admin-tautan" href="%s#s-les-pengganti_tawar_aktif">Ubah di Sakelar</a></li></ul>'
+        % (admin_pola.chip("Ya" if aktif else "Tidak", "baik" if aktif else "netral"), _e(RUTE_SAKELAR))
+    )
 
 
 def slug(judul: str) -> str:
@@ -143,17 +158,31 @@ def _kartu_harga() -> str:
             % (_e(COPY_HARGA_PINDAH), harga_ui.RUTE, _e(COPY_HARGA_TAUTAN)))
 
 
-def halaman(atur: Mapping[str, object], token) -> str:
-    """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + tautan."""
+def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor=None,
+            honor_aktif=None) -> str:
+    """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + tautan.
+
+    Bagian Honor guru memakai pembaca aturan yang sama dengan `/admin/honor`. Flag akses guru pengganti
+    hanya dibaca di sini dan disalin ke baris Guru; satu-satunya penulis tetap halaman Sakelar fitur.
+    """
+    if aturan_honor is None:
+        aturan_honor = hd.aturan_aktif()
+    if honor_aktif is None:
+        honor_aktif = hd.aktif()
     tersembunyi = _harga_tersembunyi(atur)
-    area = "".join(_kartu_area(judul, kunci, atur) for _id, judul, kunci in ATURAN_AREA)
+    area = "".join(_kartu_area(judul, kunci, atur,
+                               _baris_pengganti(atur) if id_area == "guru" else "")
+                    for id_area, judul, kunci in ATURAN_AREA)
     if token is None:
         form = f'<div class="admin-form">{area}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
     else:
         form = (f'<form method="post" action="{RUTE}" class="admin-form">{vp._hidden(token["csrf"], token["tinjauan"])}'
                 f'{tersembunyi}{area}<button class="admin-tombol" type="submit">Simpan aturan</button></form>')
+    honor = honor_ui.bagian(aturan_honor, token_honor, aktif=honor_aktif,
+                            flag_pengganti=atur.get("pengganti_tawar_aktif") is True,
+                            rute_sakelar=RUTE_SAKELAR)
     return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p></section>'
-            + form + _kartu_tautan(atur) + _kartu_harga())
+            + form + honor + _kartu_tautan(atur) + _kartu_harga())
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
@@ -170,9 +199,14 @@ def _get(penangan, principal) -> None:
         atur = pl.semua()
         token = jah.bentuk_token(penangan, principal, AKSI_SIMPAN,
                                  {"target_id": "pengaturan", "target_revisi": pl.revisi()})
+        aktif_honor = hd.aktif()
+        aturan_honor = hd.aturan_aktif()
+        token_honor = (honor_ui.token(penangan, principal, aturan_honor)
+                       if aktif_honor and principal.metode == "cookie" else None)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
-    _kirim(penangan, principal, halaman(atur, token))
+    _kirim(penangan, principal, halaman(atur, token, aturan_honor=aturan_honor,
+                                        token_honor=token_honor, honor_aktif=aktif_honor))
 
 
 def _harga_kelas_aktif() -> dict:

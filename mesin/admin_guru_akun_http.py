@@ -23,6 +23,7 @@ import admin_pages
 import admin_security
 import auth
 import database
+import guru_buat_tambahan
 import guru_honor_dasar as honor_dasar
 import guru_jadwal_tetap_aturan as tetap_aturan
 import jadwal_admin_http as jah
@@ -77,7 +78,8 @@ def _halaman_buat(penangan, principal) -> None:
     token = _token(akun, sesi, AKSI_BUAT_GURU, {
         "target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": SECTION})
     form = admin_pages.form_buat_keluarga(
-        csrf, token, kembali=rumah.RUTE, label_kembali="Kembali ke daftar Guru")
+        csrf, token, kembali=rumah.RUTE, label_kembali="Kembali ke daftar Guru",
+        lembaga=guru_buat_tambahan.daftar_pilihan())
     token_bulk = _token(akun, sesi, "bulk_teacher_create", {"section": SECTION})
     bulk = admin_pages.render_bulk_awal(csrf, token_bulk)
     _kirim(penangan, principal, rumah.render_buat(form=form, bulk=bulk, boleh_aksi=True),

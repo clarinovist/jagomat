@@ -22,8 +22,11 @@ import admin_bulk_http
 import admin_hari_ini
 import admin_upload
 import admin_pages
+import admin_pola
 import admin_queries
+import admin_reauth_jendela as jendela
 import admin_registration
+import admin_riwayat_pages
 import admin_security
 import admin_sinyal_cache
 import admin_service
@@ -598,7 +601,18 @@ def _render_get(penangan, principal, query):
                     subjudul = ("Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026). "
                                 "Baca-saja; yang bisa dilakukan hanya reset atau hapus login.")
         else:
-            if query.get("sumber", "panel") == "ai":
+            sumber = query.get("sumber")
+            if sumber is None and any(k in query for k in ("aksi", "actor_id", "status", "mulai", "selesai")):
+                sumber = "panel"  # tautan filter lama tidak menyertakan `sumber`; tetap membuka tab lamanya
+            sumber = sumber or "gabungan"
+            if sumber == "gabungan":
+                import admin_riwayat_gabungan
+                bacaan = admin_riwayat_gabungan.kumpulkan(_path_admin())
+                data = admin_riwayat_gabungan.saring(
+                    bacaan, jenis=query.get("jenis", ""), mulai=query.get("mulai", ""),
+                    selesai=query.get("selesai", ""), oleh=query.get("oleh", ""), halaman=halaman)
+                isi = admin_riwayat_pages.render_riwayat_gabungan(data, filter_data=query)
+            elif sumber == "ai":
                 import ai_service
                 riwayat = ai_service.riwayat_admin(
                     actor_id=query.get("actor_id", ""),
@@ -607,7 +621,7 @@ def _render_get(penangan, principal, query):
                     halaman=halaman,
                 )
                 isi = admin_pages.render_riwayat_ai(riwayat, filter_data=query)
-            elif query.get('sumber', 'panel') == 'batch':
+            elif sumber == 'batch':
                 if query.get('id'):
                     riwayat = admin_store.baca_batch_durable(_path_admin(), query['id'])
                     if riwayat is None:
@@ -621,7 +635,7 @@ def _render_get(penangan, principal, query):
                         selesai=_tanggal(query.get('selesai', ''), True), halaman=halaman,
                     )
                     isi = admin_pages.render_audit_batch(riwayat, filter_data=query)
-            elif query.get("sumber", "panel") == "panel":
+            elif sumber == "panel":
                 riwayat = admin_store.daftar_riwayat(
                     _path_admin(), actor_id=query.get("actor_id", ""),
                     aksi=query.get("aksi", ""), status=query.get("status", ""),
@@ -629,7 +643,7 @@ def _render_get(penangan, principal, query):
                     halaman=halaman,
                 )
                 isi = admin_pages.render_riwayat(riwayat, filter_data=query)
-            elif query.get("sumber", "panel") == "guru":
+            elif sumber == "guru":
                 try:
                     isi = _isi_riwayat_guru(query, halaman)
                 except guru_status_jurnal.GalatJurnal as galat:
@@ -777,7 +791,7 @@ def tangani_get(penangan, jalur):
             penangan,
             diizinkan={"section", "id", "halaman", "status", "memiliki_anak", "kategori", "aktivitas", "tingkat",
                        "keluarga_id", "filter", "tab", "actor_id", "aksi", "mulai", "selesai", "sumber", "bulan",
-                       "dukungan", "pesan", "buat"},
+                       "dukungan", "pesan", "buat", "jenis", "oleh"},
         )
         _render_get(penangan, principal, query)
     except LookupError:
@@ -818,7 +832,10 @@ def _render_tinjauan(penangan, principal, query):
             akun, token_sesi, aksi,
             {"target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": section},
         )
-        isi = admin_pages.form_buat_keluarga(csrf, token, kembali=kembali, label_kembali=label_kembali)
+        import guru_buat_tambahan
+        isi = admin_pages.form_buat_keluarga(
+            csrf, token, kembali=kembali, label_kembali=label_kembali,
+            lembaga=guru_buat_tambahan.daftar_pilihan())
         return _kirim_privat(
             penangan, _halaman_admin(principal, section, isi, penangan=penangan, skrip=True),
             skrip=True,
@@ -947,6 +964,31 @@ def _reauth(principal, sandi, sekarang=None):
     return sah
 
 
+def _sandi_ulang(principal, data):
+    """Satu tempat pemeriksaan PBKDF2; palang lama tetap utuh dan bisa diuji terpisah dari jendela."""
+    if not _reauth(principal, data.pop("reauth", "")):
+        raise PermissionError("Autentikasi ulang gagal.")
+
+
+def _jendela_sah(penangan, principal, aksi) -> bool:
+    """Aksi daftar putih boleh lewat sandi bila jendela sesi ini masih sah."""
+    return aksi in jendela.AKSI_DIINGATKAN and jendela.sah(
+        _token_sesi(penangan, principal), principal)
+
+
+def _kolom_sandi(penangan, principal, aksi) -> str:
+    """Markup kolom sandi form aksi rutin: teks jendela bila sah, sandi seperti lama bila tidak."""
+    import admin_verifikasi_pages as halaman_verifikasi
+
+    sisa = jendela.sisa_detik(_token_sesi(penangan, principal), principal)
+    if aksi not in jendela.AKSI_DIINGATKAN or sisa <= 0:
+        return halaman_verifikasi.SANDI
+    akhir = admin_pola.tanggal_wib(
+        datetime.now(timezone(timedelta(hours=7))) + timedelta(seconds=sisa))
+    jam_menit = akhir.rsplit(", ", 1)[-1]  # tanggal_wib: "2 Des 2026, 15.30 WIB"
+    return halaman_verifikasi.kolom_sandi("Sandi berlaku sampai " + jam_menit)
+
+
 def _token_final(penangan, principal, data, aksi):
     akun = _akun_principal(principal)
     if akun is None:
@@ -957,8 +999,17 @@ def _token_final(penangan, principal, data, aksi):
     tinjauan = admin_security.periksa_tinjauan(akun, token_sesi, token)
     if tinjauan["aksi"] != aksi:
         raise PermissionError("Tinjauan tidak cocok.")
-    if not _reauth(principal, data.pop("reauth", "")):
-        raise PermissionError("Autentikasi ulang gagal.")
+    sandi = data.get("reauth", "")
+    if sandi or not _jendela_sah(penangan, principal, aksi):
+        try:
+            _sandi_ulang(principal, data)
+        except PermissionError:
+            if not sandi and aksi in jendela.AKSI_DIINGATKAN:
+                raise jendela.SandiPerluDiketik() from None
+            raise
+        jendela.buka(token_sesi, principal)
+    else:
+        data.pop("reauth", None)  # kolom tidak dirender; field kosong tidak boleh jadi isian asing
     data.pop("aksi", None)
     return akun, tinjauan, token
 
@@ -1017,6 +1068,9 @@ def _post_akun(penangan, principal, data):
         raise ValueError("Konfirmasi wajib.")
     if aksi == AKSI_BUAT_GURU:
         alias = data.pop("alias", "")
+        # Field baru divalidasi SEMUA sebelum akun dibuat; form lama tanpa field tetap diterima.
+        import guru_buat_tambahan
+        tambahan = guru_buat_tambahan.siapkan(data)
         if data:
             raise ValueError("Field tidak dikenal.")
         perintah = PerintahPembuatanAkun(
@@ -1039,9 +1093,15 @@ def _post_akun(penangan, principal, data):
             section, kembali, _ = _TUJUAN_BUAT_GURU.get(
                 meta.get("section", ""), _TUJUAN_BUAT_GURU["keluarga"]
             )
+            akun_baru = auth.cari_akun(alias)
+            id_baru = akun_baru["id_akun"] if akun_baru is not None else ""
+            gagal = guru_buat_tambahan.tulis_lanjutan(
+                id_baru, tambahan, alias=alias)
             isi = admin_pages.render_hasil_credential(
                 alias, hasil.credential_sekali, kembali=kembali
             )
+            if gagal:
+                isi += guru_buat_tambahan.render_gagal(gagal, id_baru)
             return _kirim_privat(
                 penangan,
                 _halaman_admin(
@@ -1101,6 +1161,9 @@ def _post_akun(penangan, principal, data):
                 ),
                 skrip=True,
             )
+    # Cabut sesi/reset sandi menaikkan revisi auth; tutup juga jendela yang masih terbuka.
+    if aksi in (AKSI_CABUT_SESI, AKSI_RESET_SANDI):
+        jendela.tutup_akun(meta["target_id"])
     _redirect(penangan, "/admin?section=" + meta.get("section", "keluarga"))
 
 
@@ -1383,6 +1446,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     import pengaturan_les_admin_http
     if pengaturan_les_admin_http.tangani_post(penangan, jalur):
+        return True
+    import admin_honor_aturan_http
+    if admin_honor_aturan_http.tangani_post(penangan, jalur):
         return True
     if jadwal_private_admin_http.tangani_post(penangan, jalur):
         return True

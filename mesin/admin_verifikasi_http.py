@@ -33,6 +33,7 @@ import admin_pesanan_pages as daftar_ui
 import admin_security
 import admin_store
 import admin_transfer_menunggu as menunggu
+import admin_verifikasi_browser
 import admin_verifikasi_pages as ui
 import bukti_berkas
 import nominal_kembar
@@ -56,13 +57,14 @@ _HASIL_DETAIL = frozenset({HASIL_SETUJU, HASIL_TOLAK})
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200, *, jejak: str = "") -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, jejak: str = "",
+           skrip_tambahan: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "pesanan", isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL,
-        jejak=jejak,
-    ), kode, skrip=True)
+        jejak=jejak, skrip_tambahan=skrip_tambahan,
+    ), kode, skrip=True, skrip_tambahan=skrip_tambahan)
 
 
 # --- detail ------------------------------------------------------------------
@@ -148,8 +150,10 @@ def _get_detail(penangan, principal) -> None:
     _kirim(penangan, principal, ui.halaman(
         detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil, kembar=kembar,
         sekarang=_sekarang_epoch(kini), nama_anak=nama_anak,
-        bukti_id=bukti_id, bukti_berikut=bukti_berikutnya(h._path_admin(), kini, order_id)),
-        jejak=ui.remah_bukti(anak))
+        bukti_id=bukti_id, bukti_berikut=bukti_berikutnya(h._path_admin(), kini, order_id),
+        sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI)),
+        jejak=ui.remah_bukti(anak),
+        skrip_tambahan=admin_verifikasi_browser.SKRIP_KUNCI_SETUJU)
 
 
 # --- pratinjau bukti ---------------------------------------------------------

@@ -10,6 +10,8 @@ dihitung dari pembaca yang sudah ada (`lembaga_store.jumlah_anak_guru`), tanpa n
 """
 from __future__ import annotations
 
+import hashlib
+import logging
 import re
 import sqlite3
 from typing import Optional
@@ -20,18 +22,30 @@ import admin_lembaga_pages as ui
 import admin_security
 import auth
 import database
+import lembaga_koordinator as koordinator
 import lembaga_store as toko
 
 RUTE = "/admin/lembaga"
 JUDUL = "Lembaga les"
 SUBJUDUL = "Pemilik les dan guru anggotanya. Setiap aksi meminta sandi admin. Tanpa nama anak."
-KUNCI_QUERY = frozenset({"baru"})
+KUNCI_QUERY = frozenset({"baru", ui.KUNCI_TINJAU_KOORDINATOR, "lembaga_id", "calon", "guru"})
 AKSI_POST = {
     "/admin/lembaga/buat": ui.AKSI_BUAT,
     "/admin/lembaga/anggota": ui.AKSI_TAMBAH,
     "/admin/lembaga/lepas": ui.AKSI_LEPAS,
     "/admin/lembaga/bubarkan": ui.AKSI_BUBARKAN,
+    ui.RUTE_GANTI_KOORDINATOR: ui.AKSI_GANTI_KOORDINATOR,
 }
+_log = logging.getLogger(__name__)
+
+
+class KoordinatorBerubah(ValueError):
+    """Tinjauan basi: koordinator lembaga sudah berganti sejak token dibuat."""
+
+
+def _sidik_koordinator(nama: str) -> str:
+    """Sidik nama koordinator lama di metadata tinjauan (tanpa membocorkan nama)."""
+    return hashlib.sha256(str(nama).casefold().encode("utf-8")).hexdigest()
 _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
 
 
@@ -98,7 +112,7 @@ def _token_form(penangan, principal, lembaga, anak_guru):
 
 
 def tangani_get(penangan, jalur) -> bool:
-    if jalur != RUTE:
+    if jalur not in (RUTE, ui.RUTE_GANTI_KOORDINATOR):
         return False
     principal = h._principal_admin(penangan)
     if principal is None:
@@ -106,6 +120,10 @@ def tangani_get(penangan, jalur) -> bool:
         return True
     try:
         query = h._query(penangan, diizinkan=KUNCI_QUERY)
+        if jalur == ui.RUTE_GANTI_KOORDINATOR:
+            query[ui.KUNCI_TINJAU_KOORDINATOR] = "1"
+        if ui.KUNCI_TINJAU_KOORDINATOR in query:
+            return _tinjau_koordinator(penangan, principal, query)
         buka_buat = _buka_buat(query)
         with database.buka() as kon:
             lembaga = toko.daftar_lembaga(kon)
@@ -130,6 +148,61 @@ def tangani_get(penangan, jalur) -> bool:
         aksi_header=ui.aksi_kepala(token),
     ), skrip=True)
     return True
+
+
+def _tinjau_koordinator(penangan, principal, query: dict) -> bool:
+    """Halaman tinjau sebelum menulis: token terikat lembaga, koordinator lama, dan guru baru."""
+    if query[ui.KUNCI_TINJAU_KOORDINATOR] != "1":
+        raise ValueError("Permintaan tinjau tidak sah.")
+    lembaga_id = _id_lembaga(query.get("lembaga_id", ""))
+    calon = _guru_sah(query.get("calon", query.get("guru", "")))
+    with database.buka() as kon:
+        daftar = toko.daftar_lembaga(kon)
+        baris = next((b for b, _ in daftar if int(b["id"]) == lembaga_id), None)
+        if baris is None or calon not in toko.anggota(kon, lembaga_id):
+            raise ValueError("Calon koordinator tidak sah.")
+        jumlah_anak = toko.jumlah_anak_guru(kon, baris["pemilik"])
+    akun = h._akun_principal(principal)
+    sesi = h._wajib_cookie(penangan, principal)
+    tinjauan = admin_security.buat_tinjauan(akun, sesi, ui.AKSI_GANTI_KOORDINATOR, {
+        "target_id": lembaga_id, "akun": calon,
+        "sidik": _sidik_koordinator(baris["pemilik"])})
+    isi = ui.halaman_tinjau_koordinator(
+        baris, calon, jumlah_anak, h._csrf(akun, sesi), tinjauan)
+    h._kirim_privat(penangan, h._halaman_admin(
+        principal, "lembaga", isi, penangan=penangan, skrip=True,
+        judul="Ganti koordinator", subjudul="Perpindahan kepemilikan lembaga dan anak; tinjau dulu.",
+    ), skrip=True)
+    return True
+
+
+def _post_koordinator(penangan, principal, data: dict, akun, tinjauan) -> None:
+    """Satu transaksi pergantian koordinator setelah CSRF + tinjauan + sandi ulang."""
+    if set(data) != {"lembaga_id", "guru_baru"}:
+        raise ValueError("Isian tidak sah.")
+    lembaga_id = _id_lembaga(data["lembaga_id"])
+    calon = _guru_sah(data["guru_baru"])
+    meta = tinjauan["data"]
+    with database.buka() as kon:
+        # Kunci tulis dulu: pemeriksaan sidik koordinator dan penulisan berada di transaksi yang sama.
+        kon.execute("BEGIN IMMEDIATE")
+        daftar = toko.daftar_lembaga(kon)
+        baris = next((b for b, _ in daftar if int(b["id"]) == lembaga_id), None)
+        if baris is None:
+            raise ValueError("Lembaga tidak ada.")
+        if meta.get("target_id") != lembaga_id or meta.get("akun") != calon:
+            raise PermissionError("Tinjauan tidak cocok dengan target.")
+        if meta.get("sidik") != _sidik_koordinator(baris["pemilik"]):
+            raise KoordinatorBerubah("Koordinator sudah berubah sejak halaman tinjau dibuka.")
+        akun_lama = auth.cari_akun(baris["pemilik"])
+        id_lama = akun_lama["id_akun"] if akun_lama else "-"
+        koordinator.ganti(kon, lembaga_id, calon, akun["id_akun"])
+        kon.commit()
+    baru = auth.cari_akun(calon)
+    _log.info(
+        "ganti koordinator lembaga_id=%d id_lama=%s id_baru=%s id_admin=%s",
+        lembaga_id, id_lama, baru["id_akun"] if baru else "-", akun["id_akun"],
+    )
 
 
 def _cocok_tinjauan(meta: dict, lembaga_id: int, guru: Optional[str] = None) -> None:
@@ -203,9 +276,20 @@ def tangani_post(penangan, jalur) -> bool:
     try:
         data = admin_security.baca_form(penangan, maksimum_field=8)
         akun, tinjauan, _token = h._token_final(penangan, principal, data, aksi)
-        _jalankan(jalur, tinjauan["data"], data, akun["pengguna"])
+        if jalur == ui.RUTE_GANTI_KOORDINATOR:
+            _post_koordinator(penangan, principal, data, akun, tinjauan)
+        else:
+            _jalankan(jalur, tinjauan["data"], data, akun["pengguna"])
     except PermissionError:
         h._galat(penangan, 403, "Form kedaluwarsa atau autentikasi ulang tidak sah.")
+    except KoordinatorBerubah:
+        h._galat(penangan, 409, "Koordinator sudah berubah sejak halaman tinjau dibuka. Tidak ada yang diubah.")
+    except koordinator.PemulihanTertunda as galat:
+        h._galat(penangan, 409, str(galat))
+    except koordinator.SesiBerjalan as galat:
+        h._galat(penangan, 409, str(galat))
+    except koordinator.GantiKoordinatorDitolak as galat:
+        h._galat(penangan, 409, "Ganti koordinator ditolak: %s" % galat)
     except toko.PenolakanSesiBerjalan:
         h._galat(penangan, 409, ui.COPY_LEPAS_SESI_BERJALAN)
     except toko.PenolakanNamaAnak:
