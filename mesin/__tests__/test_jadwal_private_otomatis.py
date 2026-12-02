@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 import jadwal_dasar as jd
+import jadwal_private_dasar as dsr
 import jadwal_private_otomatis as oto
 import jadwal_store as js
 import kapasitas_baca as kb
@@ -188,3 +189,17 @@ def test_calon_manual_urut_jam_kosong_tersedikit_dulu(dua_guru):
         calon = oto.calon_manual(kon, a, KINI)
     assert [g for g, _menit in calon] == [G2, G1]
     assert calon[0][1] < calon[1][1]
+
+
+def test_guru_tidak_kosong_hanya_di_pertemuan_kedelapan_ditolak_tanpa_tulis(lingkungan, monkeypatch):
+    """Sesi G1 hanya bentrok di pertemuan ke-8: guru pilihan admin tetap ditolak (kosong harus di SEMUA pertemuan)."""
+    path, a, b, _blok = lingkungan
+    kedelapan = oto.rencana(0, 2, "16:00", KINI)[7]
+    sesi_asli = kb.sesi_dari_kon
+    monkeypatch.setattr(kb, "sesi_dari_kon", lambda kon, awal, akhir: sesi_asli(kon, awal, akhir) + [
+        {"guru": G1, "mulai": kedelapan, "menit": dsr.MENIT_SESI}])
+    with js.buka(path, tulis_data=True) as kon:
+        with pytest.raises(jd.JadwalKonflik):
+            oto.kunci_order(kon, b, KODE, KINI, guru_id=G1)
+    assert _jumlah_penempatan(path, b) == 0
+    assert _jumlah_sesi(path, b) == 0
