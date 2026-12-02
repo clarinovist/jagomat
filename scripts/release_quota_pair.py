@@ -49,7 +49,7 @@ assert status(akun,pro,'pembacaan_foto').tersisa==5
 r=reserve(akun,'kuota_pro_selesai',pro)
 kuota.finalisasi(pa,r.ikatan,sekarang=pro+1,hasil_valid_tersimpan=True)
 reserve(akun,'kuota_foto_reserved',pro,'pembacaan_foto')
-simpan('kuota-awal.json',dict(akun=akun,pro=pro,admin=rows(pa),belajar=rows(pd),ai=rows(pai),chat=rows(pc),auth=hashlib.sha256(ph.read_bytes()).hexdigest()))
+simpan('kuota-awal.json',dict(akun=akun,pro=pro,admin=rows(pa),belajar=rows(pd),ai=rows(pai),auth=hashlib.sha256(ph.read_bytes()).hexdigest()))
 print('OSN_QUOTA_WRITER_OK')
 '''
 

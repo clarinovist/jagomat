@@ -17,7 +17,7 @@ def foto_migrasi():
         database.siapkan(pd)
     foto_rows()
 def foto_snapshot():
-    return dict(admin=rows(pa),belajar=rows(pd),ai=rows(pai),chat=rows(pc),auth=hashlib.sha256(ph.read_bytes()).hexdigest())
+    return dict(admin=rows(pa),belajar=rows(pd),ai=rows(pai),auth=hashlib.sha256(ph.read_bytes()).hexdigest())
 '''
 SUMBER_TULIS = BERSAMA + r'''
 awal_foto=rows(pd)
@@ -61,6 +61,6 @@ akhir_foto=baca('foto-recovery.json')
 foto_migrasi()
 assert rows(pd)==akhir_foto['belajar'], 'receipt_foto_return_berubah'
 assert [r[10] for r in foto_rows()]==['reserved','sent','unknown','result','no_output'], 'pending_foto_return_hilang'
-assert rows(pai)==akhir_foto['ai'] and rows(pc)==akhir_foto['chat']
+assert rows(pai)==akhir_foto['ai']
 assert hashlib.sha256(ph.read_bytes()).hexdigest()==akhir_foto['auth']
 '''

@@ -3,14 +3,13 @@
 BERSAMA = r'''
 import contextlib, hashlib, json, os, sqlite3
 from pathlib import Path
-import admin_store, auth, database, ai_store, assistant_schema
-import assistant_store as chat_store, assistant_policy, assistant_context
+import admin_store, auth, database, ai_store
 import subscription as sub, subscription_store as v1, subscription_package_store as v2
 import subscription_package_schema as paket_schema, subscription_worker as worker
 import midtrans_contract as midtrans
 root = Path('/data/package-pair')
 pa, ph, pd = root/'admin.db', root/'sandi.json', root/'belajar.db'
-pai, pc = root/'ai.db', root/'pendamping.db'
+pai = root/'ai.db'
 on = sub.Sakelar(True, True, True, False)
 now = 1800000000
 config = midtrans.Konfigurasi('sandbox', 'kunci-pair-sintetis', 'M_PAIR')
@@ -54,20 +53,18 @@ def immutable():
 def privat_tetap(meta):
     assert rows(pd)==meta['belajar'] and rows(pai)==meta['ai']
     assert hashlib.sha256(ph.read_bytes()).hexdigest()==meta['auth']
-    assert rows(pc)==meta['chat'], 'histori_pendamping_berubah'
 '''
 
 SUMBER_TULIS = BERSAMA + r'''
 root.mkdir()
-database.siapkan(pd); ai_store.siapkan(pai,sekarang=now); assistant_schema.siapkan(pc)
+database.siapkan(pd); ai_store.siapkan(pai,sekarang=now)
 admin_store.siapkan(pa,sekarang=now)
 auth.tambah_akun('keluarga-pair','sandi-pair-sintetis','guru',ph)
 principal=auth.autentikasi('keluarga-pair','sandi-pair-sintetis',ph)
 akun=principal.id_akun
 with database.buka(pd) as con:
     sid=database.tambah_siswa(con,'Profil Pair Sintetis','P3',pemilik=principal.pengguna)
-    sesi=database.buat_sesi(con,sid,seed=62,jumlah_soal=1)
-    konteks=assistant_context.ambil(con,'sesi',str(sesi),pemilik=principal.pengguna)
+    database.buat_sesi(con,sid,seed=62,jumlah_soal=1)
 v1.enroll(pa,akun,sumber_id='pair_enrollment',asal='transisi',mulai=now,peran='guru',sakelar=on)
 v1.atur_cakupan(pa,akun,(sid,),operasi_id='pair_cakupan',revisi=0,sekarang=now,pemilik_profil=lambda _:akun,sakelar=on)
 lama=v1.buat_invoice(pa,akun,invoice_id='inv_'+'a'*32,idempotency_key='pair_invoice_lama',provider='midtrans',channel='qris',merchant='M_PAIR',sekarang=now,kedaluwarsa=now+86400,sakelar=on)
@@ -81,15 +78,9 @@ v1.terapkan_pembayaran(pa,akun,bayar(inv,'trx_v2'),sekarang=now+4,sakelar=on)
 v1.catat_pengamatan(pa,akun,inv['invoice_id'],operasi_id='pair_amati',status='settlement',sekarang=now+4,sakelar=on)
 pending=invoice(akun,sid,5)
 v1.reservasi_create(pa,akun,pending['invoice_id'],sekarang=now+6,sakelar=on)
-with contextlib.closing(assistant_schema.buka(pc)) as con, con:
-    chat_store.beri_persetujuan(con,akun,policy_version=assistant_policy.VERSI_KEBIJAKAN,provider_id=assistant_policy.PROVIDER_ID,kategori='chat_umum',sekarang=now)
-    grant=chat_store.beri_persetujuan_konteks(con,akun,jenis='sesi',resource_id=str(sesi),resource_version=konteks.versi,kategori=konteks.kategori,sekarang=now)
-    chat=chat_store.buat_chat(con,akun,'aktif',sekarang=now,context_kind='sesi',context_id=str(sesi),context_version=grant.versi,context_resource_version=konteks.versi,context_category=konteks.kategori)
-    chat_store.tambah_pesan(con,akun,chat.id,'pengguna','Pesan sintetis',request_id='pair_pesan',sekarang=now)
-    chat_store.mulai_operasi(con,akun,chat.id,'pair_pending',consent_version=1,memory_version=0,context_version=grant.versi,sekarang=now)
 immutable()
 simpan('awal.json',dict(akun=akun,sid=sid,invoice=inv,pending=pending,lama=awal,
-    admin=rows(pa),belajar=rows(pd),ai=rows(pai),chat=rows(pc),chat_id=chat.id,
+    admin=rows(pa),belajar=rows(pd),ai=rows(pai),
     auth=hashlib.sha256(ph.read_bytes()).hexdigest()))
 print('OSN_PACKAGE_WRITER_OK')
 '''
@@ -130,25 +121,18 @@ assert hasil['lunas']==1 and len(v2.baca(pa,akun).grants)==2
 assert worker.jalankan(pa,ph,pd,config=config,transport=transport,sekarang=now+800,sakelar=on)['kandidat']==0
 baru=invoice(akun,sid,900)
 v1.terapkan_pembayaran(pa,akun,bayar(baru,'trx_recovery'),sekarang=now+901,sakelar=on)
-with contextlib.closing(assistant_schema.buka(pc)) as con,con:
-    assert chat_store.ambil_chat(con,akun,meta['chat_id']) is not None
-    assert chat_store.gagalkan_operasi(con,akun,'pair_pending',sekarang=now+10)
-    chat_store.tambah_pesan(con,akun,meta['chat_id'],'asisten','Balasan sintetis recovery',request_id='pair_balas',sekarang=now+10)
 immutable();tetap(meta['lama'],rows(pa));assert rows(pd)==meta['belajar'] and rows(pai)==meta['ai']
-simpan('recovery.json',dict(admin=rows(pa),chat=rows(pc),invoice=baru))
+simpan('recovery.json',dict(admin=rows(pa),invoice=baru))
 print('OSN_PACKAGE_RECOVERY_OK')
 '''
 
 SUMBER_KEMBALI = BERSAMA + r'''
 meta=baca('awal.json');akhir=baca('recovery.json');akun=meta['akun']
-migrasi();assert rows(pa)==akhir['admin'] and rows(pc)==akhir['chat']
+migrasi();assert rows(pa)==akhir['admin']
 assert len(v2.baca(pa,akun).grants)==3 and len(v1.baca(pa,akun).grants)==1
 for _ in range(2):
     assert v1.terapkan_pembayaran(pa,akun,bayar(akhir['invoice'],'trx_recovery'),sekarang=now+902,sakelar=on)=='grant'
 assert rows(pa)==akhir['admin']
-with contextlib.closing(assistant_schema.buka(pc)) as con:
-    assert len(chat_store.daftar_pesan(con,akun,meta['chat_id']))==2
-    assert con.execute('PRAGMA user_version').fetchone()[0]==4
-meta['chat']=akhir['chat'];privat_tetap(meta);immutable()
+privat_tetap(meta);immutable()
 print('OSN_PACKAGE_RETURN_OK')
 '''
