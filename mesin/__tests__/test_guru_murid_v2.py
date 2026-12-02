@@ -186,3 +186,14 @@ def test_bug4_k1_tabel_private_tanpa_anak_mini(server, jadwal, jam, v2_murid_hid
     assert "/guru/murid/" + jadwal["ord_alfa"] not in isi
     k_prof, isi_prof, _ = server.minta("/guru/murid/" + jadwal["ord_alfa"], auth=AKUN_A)
     assert k_prof == 200 and "Anak Sintetis Alfa" in isi_prof
+
+
+def test_daftar_murid_v2_id_order_hanya_di_tautan_tanpa_anak_guru_lain(server, jadwal, v2_murid_hidup):
+    """Port asersi kebocoran dari test kartu murid v1 (P8c): id order hanya boleh ada di href profil."""
+    import re as _re
+    k, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
+    main = isi.split("<main", 1)[1].split("</main>", 1)[0] if "<main" in isi else isi
+    assert k == 200 and 'href="/guru/murid/%s' % jadwal["ord_beta"] in main  # kontrol: id memang dipakai di tautan
+    tanpa_href = _re.sub(r'href="[^"]*"', "", main)
+    assert "kor_" not in tanpa_href and "siswa_id" not in tanpa_href
+    assert "Anak Sintetis Gamma" not in isi and "Anak Sintetis Delta" not in isi
