@@ -18,7 +18,7 @@ CAKUPAN mode bawaan: persis lima berkas bundle admin5. DB lain di /opt/osn/data 
 sakelar.db, lomba-contoh.db, tautan-ortu.db, kurikulum.db, cetakan*.db, riset-konsumen.db) tidak ada di bundle. Untuk itu
 ada snapshot pelengkap (dibuat SETELAH hold, container mati; dry-run bawaan):
     python3 -B pulihkan_bundle.py --root <kit> --buat-pelengkap [--terapkan]   # -> <kit>/pelengkap/ + manifest.json
-    python3 -B pulihkan_bundle.py --root <kit> --pelengkap [--terapkan]        # pulihkan dari snapshot itu
+    python3 -B pulihkan_bundle.py --root <kit> --pelengkap [--hanya a.db,b.db] [--terapkan]   # pulihkan dari snapshot itu
 Snapshot memakai sqlite backup() dari sumber mode=ro (konsisten, -wal ikut terbaca) dan menolak symlink, nama DB aneh,
 dan -journal panas. Restore pelengkap memakai guard yang sama dengan bundle (hash manifest, integrity/FK, container mati,
 tmp yatim, arsip pra-pulih) dan melaporkan *.db live yang TIDAK tercakup. Berkas hasil sapuan retensi (bukti transfer,
@@ -341,11 +341,22 @@ def tulis_atomik(sumber, target, hash_harapan, pemilik, mode):
     _fsync_direktori(target.parent)
 
 
-def _verifikasi(root, data, kontainer, runner, pelengkap=False):
+def _pilih_hanya(semua, hanya):
+    """Himpunan pelengkap yang dipulihkan: semuanya, atau hanya nama pilihan (harus ada di snapshot)."""
+    if hanya is None:
+        return tuple(sorted(semua))
+    for nama in hanya:
+        if nama not in semua:
+            raise Ditolak("hanya_tidak_ada_di_snapshot_" + nama)
+    return tuple(sorted(hanya))
+
+
+def _verifikasi(root, data, kontainer, runner, pelengkap=False, hanya=None):
     """Satu jalur untuk dua himpunan: bundle (lima berkas) atau pelengkap (DB non-bundle dari manifest)."""
     if pelengkap:
-        id_himpunan, cutoff, hash_harapan = baca_manifest_pelengkap(root)
-        urutan = tuple(sorted(hash_harapan))
+        id_himpunan, cutoff, semua = baca_manifest_pelengkap(root)
+        urutan = _pilih_hanya(semua, hanya)
+        hash_harapan = {nama: semua[nama] for nama in urutan}
         folder = periksa_himpunan(root, DIR_PELENGKAP, hash_harapan, urutan)
     else:
         id_himpunan, cutoff, hash_harapan = baca_backup(root)
@@ -432,9 +443,10 @@ def _lapor_rencana(rencana, data, lapor, terapkan):
         lapor(f"[pulih] tmp_yatim={len(yatim)} (milik skrip ini; dibersihkan saat --terapkan)")
 
 
-def pulihkan(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sekarang=time.time, pelengkap=False):
+def pulihkan(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sekarang=time.time, pelengkap=False,
+             hanya=None):
     try:
-        rencana = _verifikasi(root, data, kontainer, runner, pelengkap)
+        rencana = _verifikasi(root, data, kontainer, runner, pelengkap, hanya)
     except Ditolak as galat:
         lapor(f"[pulih] DITOLAK alasan={galat} tidak_ada_berkas_ditulis=ya")
         _lapor_petunjuk(galat, lapor, "[pulih] ")
@@ -543,6 +555,17 @@ def buat_pelengkap(root, data, kontainer, terapkan, runner=_jalankan, lapor=prin
     return KELUAR_OK
 
 
+def _urai_hanya(ap, args):
+    if args.hanya is None:
+        return None
+    if not args.pelengkap:
+        ap.error("--hanya hanya berlaku bersama --pelengkap")
+    nama = tuple(sorted({n.strip() for n in args.hanya.split(",")}))
+    if not nama or not all(POLA_NAMA_DB.fullmatch(n) and n not in BERKAS for n in nama):
+        ap.error("--hanya harus berisi nama .db polos non-bundle dipisah koma")
+    return nama
+
+
 def main(argv=None, runner=_jalankan, lapor=print):
     ap = argparse.ArgumentParser(description="Pulihkan lima berkas durable dari bundle admin5, atau buat/pulihkan "
                                  "snapshot pelengkap DB non-bundle (dry-run bawaan).")
@@ -553,11 +576,13 @@ def main(argv=None, runner=_jalankan, lapor=print):
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--buat-pelengkap", action="store_true", help="buat snapshot semua *.db non-bundle ke <root>/pelengkap/")
     mode.add_argument("--pelengkap", action="store_true", help="pulihkan DB non-bundle dari <root>/pelengkap/")
+    ap.add_argument("--hanya", help="dengan --pelengkap: pulihkan hanya DB ini (nama1.db,nama2.db); lainnya tidak disentuh")
     args = ap.parse_args(argv)
+    hanya = _urai_hanya(ap, args)
     if args.buat_pelengkap:
         return buat_pelengkap(args.root, args.data, args.kontainer, args.terapkan, runner=runner, lapor=lapor)
     return pulihkan(args.root, args.data, args.kontainer, args.terapkan, runner=runner, lapor=lapor,
-                    pelengkap=args.pelengkap)
+                    pelengkap=args.pelengkap, hanya=hanya)
 
 
 if __name__ == "__main__":

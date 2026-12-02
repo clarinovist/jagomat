@@ -422,3 +422,55 @@ def test_cli_mode_buat_dan_pulih_dan_saling_eksklusif(dunia, capsys):
     assert _teks(data / "guru-a.db") == ISI_LIVE + "guru-a.db"
     with pytest.raises(SystemExit):
         pulih.main([*dasar, "--pelengkap", "--buat-pelengkap"], runner=_runner())
+
+
+def test_hanya_memulihkan_db_terpilih_dan_tidak_menyentuh_yang_lain(dunia):
+    root, data = _dengan_snapshot(dunia)
+    _ubah_live(data)
+    lain = {n: _foto(data)[n] for n in ("jadwal-private.db", "lomba-contoh.db")}
+    keluar = []
+    kode = pulih.pulihkan(root, data, "osn-mesin", True, runner=_runner(), lapor=keluar.append, sekarang=STEMPEL,
+                          pelengkap=True, hanya=("guru-a.db", "sakelar.db"))
+    log = "\n".join(keluar)
+    assert kode == 0 and "berkas=2" in log
+    assert _teks(data / "guru-a.db") == ISI_LIVE + "guru-a.db" and _teks(data / "sakelar.db") == ISI_LIVE + "sakelar.db"
+    assert {n: _foto(data)[n] for n in lain} == lain
+    assert sorted(p.name for p in (root / "pra-pulih-pelengkap-20231114T221320").iterdir()) == ["guru-a.db", "sakelar.db"]
+
+
+def test_hanya_dengan_nama_yang_tidak_ada_di_snapshot_ditolak_tanpa_efek(dunia):
+    root, data = _dengan_snapshot(dunia)
+    _ubah_live(data)
+    sebelum = _foto(data)
+    keluar = []
+    kode = pulih.pulihkan(root, data, "osn-mesin", True, runner=_runner(), lapor=keluar.append, sekarang=STEMPEL,
+                          pelengkap=True, hanya=("guru-a.db", "tidak-ada.db"))
+    assert kode == 1 and "hanya_tidak_ada_di_snapshot_tidak-ada.db" in "\n".join(keluar)
+    assert _foto(data) == sebelum and not list(root.glob("pra-pulih-*"))
+
+
+def test_hanya_memverifikasi_hanya_berkas_terpilih(dunia):
+    root, data = _dengan_snapshot(dunia)
+    (root / "pelengkap" / "lomba-contoh.db").write_bytes(b"rusak")  # tidak dipilih: tidak menghalangi rollback yang lain
+    keluar = []
+    kode = pulih.pulihkan(root, data, "osn-mesin", True, runner=_runner(), lapor=keluar.append, sekarang=STEMPEL,
+                          pelengkap=True, hanya=("guru-a.db",))
+    assert kode == 0
+
+
+@pytest.mark.parametrize("argumen", [["--hanya", "guru-a.db"], ["--pelengkap", "--hanya", "../x.db"],
+                                     ["--pelengkap", "--hanya", "latihan.db"], ["--pelengkap", "--hanya", ""],
+                                     ["--buat-pelengkap", "--hanya", "guru-a.db"]])
+def test_cli_hanya_ditolak_bila_tidak_sah(dunia, argumen):
+    root, data = dunia
+    with pytest.raises(SystemExit):
+        pulih.main(["--root", str(root), "--data", str(data), *argumen], runner=_runner())
+
+
+def test_cli_hanya_memulihkan_subset(dunia):
+    root, data = _dengan_snapshot(dunia)
+    _ubah_live(data)
+    dasar = ["--root", str(root), "--data", str(data)]
+    assert pulih.main([*dasar, "--pelengkap", "--hanya", "sakelar.db, guru-a.db", "--terapkan"], runner=_runner()) == 0
+    assert _teks(data / "sakelar.db") == ISI_LIVE + "sakelar.db"
+    assert _teks(data / "jadwal-private.db") == ISI_BARU + "jadwal-private.db"
