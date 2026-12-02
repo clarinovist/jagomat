@@ -375,7 +375,17 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
         nav_seb = kp._url("minggu", f, minggu="%04d-W%02d" % seb.isocalendar()[:2])
         nav_ses = kp._url("minggu", f, minggu="%04d-W%02d" % ses.isocalendar()[:2])
         nav_ini = kp._url("minggu", f, minggu=minggu_kini)
-        judul_periode = "Minggu %s" % minggu_str
+        akhir_pekan = senin + timedelta(days=6)
+        if senin.month == akhir_pekan.month:
+            judul_periode = "%d–%d %s %d" % (senin.day, akhir_pekan.day, halaman._BULAN[senin.month - 1], senin.year)
+        elif senin.year == akhir_pekan.year:
+            judul_periode = "%d %s – %d %s %d" % (
+                senin.day, halaman._BULAN[senin.month - 1], akhir_pekan.day,
+                halaman._BULAN[akhir_pekan.month - 1], senin.year)
+        else:
+            judul_periode = "%d %s %d – %d %s %d" % (
+                senin.day, halaman._BULAN[senin.month - 1], senin.year,
+                akhir_pekan.day, halaman._BULAN[akhir_pekan.month - 1], akhir_pekan.year)
     else:
         awal, akhir = kb.rentang_bulan(tahun, bulan)
         bt = date(tahun, bulan, 1)

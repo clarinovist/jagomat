@@ -9,14 +9,14 @@ from teacher_shell import _halaman_stitch
 
 RUTE = "/guru/honor"
 
-GAYA = f"""
+GAYA = f"""<style>
 .hr-kartu-nilai{{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:0 0 16px}}
 .hr-kotak{{background:{T.TEKS_PUTIH};border:1px solid {T.GARIS_KISI};border-radius:12px;padding:14px}}
 .hr-label{{font-size:12px;color:{T.TEKS_SUBTLE};display:block;margin-bottom:4px}}
 .hr-angka{{font-size:20px;font-weight:700;color:{T.TEKS_UTAMA}}}
 .hr-tabel{{width:100%;border-collapse:collapse;font-size:14px}}
 .hr-tabel th,.hr-tabel td{{padding:8px 10px;border-bottom:1px solid {T.GARIS_KISI};text-align:left}}
-"""
+</style>"""
 
 
 def _e(nilai) -> str:

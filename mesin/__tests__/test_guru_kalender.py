@@ -124,3 +124,14 @@ def test_dampak_izin_di_ketersediaan(server, jadwal, jam, monkeypatch):
     guru_izin.ajukan(guru_a_id, tgl_wib, "Acara", kini="2026-11-20T01:00:00", hari_minimal=1)
     kode, isi, _ = server.minta("/guru/jadwal-tetap", auth=AKUN_A)
     assert kode == 200 and "sesi terdampak" in isi
+
+
+def test_bug3_label_periode_rentang_tanggal_bukan_kode_iso(server, jadwal, jam, v2_hidup):
+    """BUG-3: navigasi minggu menampilkan rentang tanggal, bukan 'Minggu 2026-W48'."""
+    jam.nilai = "2026-11-24T01:55:00"
+    kode, isi, _ = server.minta("/guru/jadwal-mengajar?minggu=2026-W48", auth=AKUN_A)
+    assert kode == 200
+    assert "23–29 Nov 2026" in isi
+    import re
+    periode = re.search(r'<p class="pg-meta">([^<]*)</p>', isi)
+    assert periode and "-W" not in periode.group(1), periode.group(1) if periode else None

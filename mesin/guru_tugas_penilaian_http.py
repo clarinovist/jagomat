@@ -72,6 +72,11 @@ GAYA = f"""<style>
 .tp-form label {{ display: grid; gap: {T.SP_1}; font-weight: 600; }}
 .tp-form select, .tp-form input {{ padding: {T.SP_2}; border: {T.TEBAL_GARIS} solid {T.BORDER_INTERAKTIF}; border-radius: {T.RADIUS_KECIL}; font: inherit; }}
 .tp-radio-baris {{ display: flex; gap: {T.SP_3}; }}
+.tp-dua {{ display: grid; gap: {T.SP_4}; align-items: start; }}
+@media (min-width: 64rem) {{ .tp-dua {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+.tp-av {{ width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+  background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.AKSEN_TEAL_TUA}; font: 800 .85rem {T.FONT_HEADLINE}; flex: none; }}
+.tp-av-amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
 </style>"""
 
 
@@ -172,9 +177,11 @@ def _render_tab_perlu(guru_id: str, kini: str, semua: List[dict]) -> str:
         isi_antre = '<p class="pg-meta">Belum ada tugas yang selesai dan menunggu diperiksa.</p>'
     else:
         baris = "".join(
-            '<li><div><strong>%s</strong><span class="pg-meta">%s &middot; Pertemuan %s &middot; %s/%s benar</span></div>'
+            '<li><span class="tp-av" aria-hidden="true">%s</span>'
+            '<div><strong>%s</strong><span class="pg-meta">%s &middot; Pertemuan %s &middot; %s/%s benar</span></div>'
             '<a class="pg-lnk" href="/guru/periksa/%d">Periksa</a></li>'
-            % (_e(a["nama"]), _e(a["jenis"]), _e(a["pertemuan_ke"]), _e(a["benar"]), _e(a["total"]), int(a["sesi_id"]))
+            % (_e((a["nama"] or "?")[:1]), _e(a["nama"]), _e(a["jenis"]), _e(a["pertemuan_ke"]),
+               _e(a["benar"]), _e(a["total"]), int(a["sesi_id"]))
             for a in antre
         )
         isi_antre = '<ul class="pg-perlu">%s</ul>' % baris
@@ -184,17 +191,20 @@ def _render_tab_perlu(guru_id: str, kini: str, semua: List[dict]) -> str:
         isi_belum = '<p class="pg-meta">Semua tugas sudah dikumpulkan.</p>'
     else:
         baris_b = "".join(
-            '<li><div><strong>%s</strong><span class="pg-meta">%s &middot; Tenggat %s</span></div>'
+            '<li><span class="tp-av tp-av-amber" aria-hidden="true">%s</span>'
+            '<div><strong>%s</strong><span class="pg-meta">%s &middot; Tenggat %s</span></div>'
             '<span class="pg-pil">%s</span></li>'
-            % (_e(b["nama"]), _e(b["topik"]), _e(b["tenggat"]), _e(LABEL_STATUS_TUGAS[b["status"]]))
+            % (_e((b["nama"] or "?")[:1]), _e(b["nama"]), _e(b["topik"]), _e(b["tenggat"]),
+               _e(LABEL_STATUS_TUGAS[b["status"]]))
             for b in belum
         )
         isi_belum = '<ul class="pg-perlu">%s</ul>' % baris_b
 
     return (
+        '<div class="tp-dua">'
         '<section class="pg-bagian"><h2>Perlu diperiksa</h2>%s</section>'
         '<section class="pg-bagian"><h2>Belum mengumpulkan</h2>%s</section>'
-        % (isi_antre, isi_belum)
+        '</div>' % (isi_antre, isi_belum)
     )
 
 

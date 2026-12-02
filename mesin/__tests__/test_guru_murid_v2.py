@@ -146,3 +146,13 @@ def test_profil_tombol_beri_tugas_dan_persentase_hadir(server, jadwal, jam, v2_m
     k_klp, isi_klp, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=AKUN_A)
     assert k_klp == 200
     assert f"/guru/tugas-penilaian?tab=buat&amp;untuk=kelompok:{jadwal['kid_a']}" in isi_klp
+
+
+def test_bug4_k1_tabel_private_tanpa_anak_mini(server, jadwal, jam, v2_murid_hidup):
+    """BUG-4/K1: tabel dan hitungan Murid Private hanya paket private; profil Mini tetap 200."""
+    jam.nilai = "2026-11-24T01:55:00"
+    kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
+    assert kode == 200 and "Anak Sintetis Beta" in isi
+    assert "Anak Sintetis Alfa" not in isi
+    k_prof, isi_prof, _ = server.minta("/guru/murid/" + jadwal["ord_alfa"], auth=AKUN_A)
+    assert k_prof == 200 and "Anak Sintetis Alfa" in isi_prof

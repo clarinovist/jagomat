@@ -225,7 +225,7 @@ def daftar_tabel_v2(kon_jadwal, guru_id: str, kini) -> List[dict]:
     """Daftar murid v2 untuk tabel Murid Private (terurut sesi berikutnya terdekat)."""
     import guru_murid_profil
     waktu = kd.ke_baku(kini)
-    murid = murid_saya(kon_jadwal, guru_id, waktu)
+    murid = [m for m in murid_saya(kon_jadwal, guru_id, waktu) if m.get("paket") == "private"]
     if not murid:
         return []
     identitas = nama_dan_kode(m["siswa_id"] for m in murid)

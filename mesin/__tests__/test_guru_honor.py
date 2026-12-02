@@ -219,3 +219,15 @@ def test_dasar_honor_menghitung_deposit_peta_tapi_tidak_diskon():
     assert peta["o_dep"]["nominal"] == 640000
     assert peta["o_diskon"]["nominal"] == 600000
     assert peta["o_polos"]["nominal"] == 640000
+
+
+def test_bug1_gaya_honor_tidak_bocor_sebagai_teks():
+    """BUG-1: aturan CSS honor wajib di dalam <style>, bukan tampil sebagai teks di badan."""
+    import guru_honor_pages as gh
+    data = {"periode": "2026-11", "rekening_samar": "", "rekening_bank": "", "status": "dihitung",
+            "total_rupiah": 0, "jumlah_sesi": 0, "tanggal_bayar": 25, "rincian": []}
+    isi = gh.render_halaman(data, []).decode()
+    luar_style = re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
+    assert ".hr-kartu-nilai{" not in luar_style
+    assert "Total honor bulan ini" in isi
+    assert "Rp0" in isi

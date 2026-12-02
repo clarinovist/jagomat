@@ -47,11 +47,12 @@ GAYA = f"""<style>
 .jm-grid2 {{ display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
 .jm-minggu {{ display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: {T.SP_2}; }}
 .jm-hari {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG};
-  padding: {T.SP_2}; display: grid; gap: {T.SP_2}; align-content: start; min-height: 8rem; }}
+  padding: {T.SP_2}; display: grid; gap: {T.SP_2}; align-content: start; min-height: 8rem; min-width: 0; }}
 .jm-hari h3 {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_SUBTLE}; }}
 .jm-sesi {{ display: grid; gap: 2px; padding: {T.SP_2}; border-radius: {T.RADIUS_KECIL};
   background: {T.ANAK_AKSEN_LATAR}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
-  color: {T.TEKS_JUDUL}; text-decoration: none; font-size: {T.UKURAN_TEKS_META}; }}
+  color: {T.TEKS_JUDUL}; text-decoration: none; font-size: {T.UKURAN_TEKS_META};
+  min-width: 0; overflow-wrap: anywhere; word-break: break-word; }}
 .jm-sesi:hover {{ border-color: {T.AKSEN_TEAL_TUA}; }}
 .jm-sesi-ganti {{ background: {T.ANAK_PERHATIAN_LATAR}; border-color: {T.ANAK_PERHATIAN_BORDER}; }}
 .jm-sesi-batal {{ background: {T.LATAR_GALAT}; opacity: .85; }}

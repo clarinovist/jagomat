@@ -70,8 +70,11 @@ def _render_html(ident, q: str, hasil: List[dict], menu_html: str) -> bytes:
         isi_daftar = '<p class="pg-meta">Tidak ada murid yang cocok.</p>'
     else:
         baris = "".join(
-            '<li><a class="pg-lnk" href="%s">%s</a> <span class="pg-meta">%s &middot; %s</span></li>'
-            % (_e(r["href"]), _e(r["nama"]), _e(r["kode"]), _e(r["paket"]))
+            '<li><span class="pg-ik-ubin pg-ik-teal" aria-hidden="true">%s</span>'
+            '<div><a class="pg-lnk" href="%s">%s</a>'
+            '<span class="pg-meta">%s &middot; %s</span></div></li>'
+            % (_e((r["nama"] or "?")[:1]), _e(r["href"]), _e(r["nama"]),
+               _e(r["kode"]), _e(r["paket"]))
             for r in hasil
         )
         isi_daftar = '<ul class="pg-perlu">%s</ul>' % baris
