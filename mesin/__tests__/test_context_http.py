@@ -130,14 +130,6 @@ def test_profil_hilang_dipilih_otomatis_dan_ganda_ditolak(server):
         assert kon.execute('SELECT count(*) FROM sesi').fetchone()[0] == 1
 
 
-def test_gabungan_tidak_mengabaikan_topik_tanpa_profil(server):
-    data = [('topik', 'pola-bilangan'), ('topik', 'aritmatika-lanjut'), ('profil_parameter', 'P3')]
-    kode, _, _ = server.minta('/sesi-gabungan/%d' % server.siswa, auth=('guru', SANDI_GURU), data=data)
-    assert kode == 400
-    with server.buka() as kon:
-        assert kon.execute('SELECT count(*) FROM sesi').fetchone()[0] == 0
-
-
 def test_manual_lintas_profil_resource_asing_404_identik_tanpa_efek(server):
     with server.buka() as kon:
         asing = database.tambah_siswa(kon, 'Sintetis lain', 'P6', pemilik='lain')

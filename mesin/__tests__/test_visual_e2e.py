@@ -149,26 +149,3 @@ def test_kegagalan_visual_rollback_bank_dan_sesi(server, monkeypatch, keluarga):
         assert tuple(kon.iterdump()) == sebelum
 
 
-@pytest.mark.parametrize("nama,level,tid", CONTOH)
-def test_remedial_visual_lewat_handler_asli(server, monkeypatch, nama, level, tid):
-    monkeypatch.setenv("OSN_VISUAL_KELUARGA", SEMUA_KELUARGA)
-    soal = buat_soal(nama, level, tid, 31)
-    with server.buka() as kon:
-        siswa = database.tambah_siswa(kon, "Fixture remedial", tingkat=level, pemilik="guru")
-        sumber = database.buat_sesi_dari_urutan(kon, siswa, seed=31, urutan=(tid,),
-            topik=nama, level=level, soal_terpilih=(soal,))
-        butir, = database.isi_sesi(kon, sumber)
-        database.simpan_jawaban(kon, butir["sesi_soal_id"], jawaban="-999999", cara="Cara uji")
-        reports.diagnosa_murid(kon, sumber)
-        database.tandai_selesai(kon, sumber)
-        kon.execute("UPDATE sesi SET direview=datetime('now') WHERE id=?", (sumber,))
-    kode, isi, _ = server.minta(f"/sesi-remedial/{siswa}", auth=("guru", SANDI_GURU),
-                              data={"template_id": tid, "jumlah_soal": "4"})
-    assert kode == 200 and "Remedial" in isi
-    with server.buka() as kon:
-        baru = kon.execute("SELECT id FROM sesi WHERE siswa_id=? ORDER BY id DESC", (siswa,)).fetchone()[0]
-        butir = database.isi_sesi(kon, baru)
-        assert baru != sumber and len(butir) == 4
-        assert all(b["template_id"] == tid and b["status_visual"] == "siap" for b in butir)
-    kode, isi, _ = server.minta(f"/lembar/{baru}", auth=("guru", SANDI_GURU))
-    assert kode == 200 and len(gambar(isi)) == 4

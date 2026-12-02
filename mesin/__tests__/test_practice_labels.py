@@ -32,13 +32,6 @@ def test_nama_usulan_sama_dengan_pilihan_dan_laporan(template_id, monkeypatch):
     assert nama == teacher_pages._nama_template(template_id)
     assert nama == learning_cycle_ui._nama_template(template_id)
     assert nama == reports._nama_tipe_soal(template_id)
-    pilihan = teacher_pages._form_remedial(
-        [{"template_id": template_id, "kode": "K", "kali_salah": 1,
-          "direkomendasikan": True}],
-        1, judul="Latihan ulang", penjelasan="Pilih tipe soal.",
-    )
-    assert f'<b>{html.escape(nama)}</b>' in pilihan
-    assert f'name="template_id" value="{template_id}" checked' in pilihan
 
 
 def test_tiga_pola_berbeda_dan_variasi_satu_konsep_tidak_disatukan():
@@ -93,11 +86,6 @@ def test_badge_soal_dan_remedial_geometri_sama_dengan_usulan(db):
         assert sorted(badge) == sorted(teacher_pages._nama_template(tid) for tid in template_ids)
         assert len(badge) == len(set(badge)) == len(template_ids)
         assert "Barisan geometri" in badge
-        panel = halaman.split('<section class="remedial-st">', 1)[1].split('</section>', 1)[0]
-        assert '<b>Barisan geometri</b>' in panel
-        assert 'value="deret_geometri"' in panel
-        assert 'value="deret_aritmetika"' not in panel
-        assert 'value="siklus_huruf"' not in panel
         ulang = database.buat_sesi_remedial(
             kon, siswa_id, seed=28, jumlah_soal=10,
             template_ids=["deret_geometri"], sumber_sesi_id=sesi_id,
@@ -110,10 +98,3 @@ def test_fallback_label_warisan_tetap_terbaca_dan_di_escape():
     nama = teacher_pages._nama_template(template_id)
     assert nama == reports._nama_tipe_soal(template_id)
     assert nama == learning_cycle_ui._nama_template(template_id)
-    panel = teacher_pages._form_remedial(
-        [{"template_id": template_id, "kode": "H", "kali_salah": 1,
-          "direkomendasikan": False}],
-        1, judul="Latihan ulang", penjelasan="Pilih tipe soal.",
-    )
-    assert f'<b>{html.escape(nama)}</b>' in panel
-    assert '<lama>' not in panel

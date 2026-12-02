@@ -1,7 +1,5 @@
 """Mode gabungan harus eksplisit dan konsisten sampai penilaian anak."""
 
-from html.parser import HTMLParser
-
 import pytest
 
 import database
@@ -9,28 +7,6 @@ import students
 import teacher_pages
 import web
 from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji
-
-
-class FormGabungan(HTMLParser):
-    """Pisahkan kontrol berdasarkan form agar mode form lain tidak ikut teruji."""
-
-    def __init__(self, html):
-        super().__init__()
-        self.form = {}
-        self.aksi = None
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag == "form":
-            self.aksi = attrs.get("action", "")
-            self.form[self.aksi] = []
-        elif self.aksi is not None:
-            self.form[self.aksi].append((tag, attrs))
-
-    def handle_endtag(self, tag):
-        if tag == "form":
-            self.aksi = None
 
 
 @pytest.fixture()
@@ -52,58 +28,19 @@ def server(tmp_path, monkeypatch):
     s.berhenti()
 
 
-def _data(mode=None):
-    data = [("topik", "pola-bilangan"), ("topik", "aritmatika-lanjut"), ("jumlah_soal", "4"),
-            ("profil_parameter", "P5")]
-    if mode is not None:
-        data.append(("mode", mode))
-    return data
-
-
 def _buat(server, mode=None):
-    status, html, _ = server.minta(
-        f"/sesi-gabungan/{server.siswa}", auth=("guru", SANDI_GURU), data=_data(mode),
-    )
-    assert status == 200
+    """Buat sesi gabungan lewat service; rute POST-nya sudah dihapus."""
     with server.buka() as kon:
-        sesi = dict(kon.execute("SELECT * FROM sesi ORDER BY id DESC LIMIT 1").fetchone())
-    return sesi, html
-
-
-def test_http_gabungan_mempertahankan_lookup_runtime_seed_fasad(server, monkeypatch):
-    """Ekstraksi route tetap memakai ``web.random`` yang dipatch caller lama."""
-    panggilan = []
-
-    def seed_terpantau(awal, akhir):
-        panggilan.append((awal, akhir))
-        return 570
-
-    monkeypatch.setattr(web.random, "randint", seed_terpantau)
-    sesi, _ = _buat(server, "drill")
-
-    assert sesi["seed"] == 570
-    assert panggilan == [(1, 9_999_999)]
-
-
-def test_form_gabungan_default_cepat_dan_form_biasa_tetap_diagnostik(server):
-    status, html, _ = server.minta(
-        f"/anak/{server.siswa}?section=latihan", auth=("guru", SANDI_GURU)
-    )
-    assert status == 200
-    form = FormGabungan(html).form
-    panel = html.split('<fieldset data-mode-latihan="gabungan"',1)[1].split('</fieldset>',1)[0]
-    assert '<option value="drill" selected>Latihan Cepat</option>' in panel
-    assert '<option value="diagnostik">Mode Diagnosa</option>' in panel
-    assert 'name="timer_mode"' not in panel
-    status, gabungan_html, _ = server.minta(f'/anak/{server.siswa}?section=latihan&mode_latihan=gabungan', auth=('guru',SANDI_GURU))
-    assert status == 200 and f'action="/sesi-gabungan/{server.siswa}"' in gabungan_html
-    biasa = form[f"/sesi-baru/{server.siswa}"]
-    assert [a["value"] for t, a in biasa if t == "input" and a.get("name") == "mode" and "checked" in a] == ["diagnostik"]
+        sesi_id = database.buat_sesi_gabungan(
+            kon, server.siswa, 570, ["pola-bilangan", "aritmatika-lanjut"],
+            level="P5", mode=mode or "drill", jumlah_soal=4,
+        )
+        return dict(kon.execute("SELECT * FROM sesi WHERE id = ?", (sesi_id,)).fetchone())
 
 
 @pytest.mark.parametrize("mode,harapan", [(None, "drill"), ("drill", "drill"), ("diagnostik", "diagnostik")])
 def test_http_mode_gabungan_tersimpan_sampai_penilaian_360(server, mode, harapan):
-    sesi, _ = _buat(server, mode)
+    sesi = _buat(server, mode)
     assert sesi["mode"] == harapan
     assert (sesi["timer_mode"], sesi["timer_auto"]) == ("tanpa", 0)
     with server.buka() as kon:
@@ -130,34 +67,6 @@ def test_http_mode_gabungan_tersimpan_sampai_penilaian_360(server, mode, harapan
     assert ('>Benar</span>' in html) == (harapan == "drill")
 
 
-@pytest.mark.parametrize("nilai", [[""], ["cepat"], ["<script>"], ["drill", "diagnostik"], ["drill", "drill"]])
-def test_mode_http_tidak_sah_tidak_menulis_apapun(server, nilai):
-    with server.buka() as kon:
-        sebelum = tuple(kon.iterdump())
-    status, html, _ = server.minta(
-        f"/sesi-gabungan/{server.siswa}", auth=("guru", SANDI_GURU),
-        data=_data() + [("mode", m) for m in nilai],
-    )
-    assert status == 400
-    assert "Mode tidak dikenal" in html
-    assert "<script>" not in html
-    with server.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
-
-
-@pytest.mark.parametrize("mode", ["drill", "diagnostik", "asing"])
-def test_mode_tidak_melewati_palang_kepemilikan(server, mode):
-    with server.buka() as kon:
-        asing = database.tambah_siswa(kon, "Peserta Keluarga Lain", "P5", pemilik="guru2")
-        sebelum = tuple(kon.iterdump())
-    hasil = [server.minta(f"/sesi-gabungan/{sid}", auth=("guru", SANDI_GURU), data=_data(mode))
-             for sid in (asing, 999999)]
-    assert hasil[0][0] == hasil[1][0] == 404
-    assert hasil[0][1] == hasil[1][1]
-    with server.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
-
-
 @pytest.mark.parametrize("mode", ["", "asing", None])
 def test_service_menolak_mode_tidak_sah_sebelum_generator(db, monkeypatch, mode):
     def dilarang(*args, **kwargs):
@@ -178,7 +87,7 @@ def test_service_menolak_mode_tidak_sah_sebelum_generator(db, monkeypatch, mode)
     ("diagnostik", "360", "36 dikali 10", False, True, None),
 ])
 def test_aturan_penilaian_tidak_dilonggarkan(server, mode, jawaban, cara, belum, benar, kode):
-    sesi, _ = _buat(server, mode)
+    sesi = _buat(server, mode)
     with server.buka() as kon:
         butir = next(b for b in database.isi_sesi(kon, sesi["id"])
                      if b["template_id"] == "kecepatan_jarak_waktu" and b["kunci"] == "360")
@@ -192,21 +101,6 @@ def test_aturan_penilaian_tidak_dilonggarkan(server, mode, jawaban, cara, belum,
         assert bool(b["benar"]) == benar
         assert b["kode_final"] == kode
         assert b["cara"] == cara and b["jawaban"] == jawaban
-
-
-def test_default_form_sepuluh_soal_gabungan_bisa_dibuka(server):
-    status, _, _ = server.minta(
-        f"/sesi-gabungan/{server.siswa}", auth=("guru", SANDI_GURU),
-        data=[("topik", "pola-bilangan"), ("topik", "teori-bilangan"),
-              ("jumlah_soal", "10"), ("mode", "drill"), ("profil_parameter", "P5")],
-    )
-    assert status == 200
-    with server.buka() as kon:
-        sesi = kon.execute("SELECT id, mode FROM sesi ORDER BY id DESC LIMIT 1").fetchone()
-        assert sesi["mode"] == "drill"
-        assert len(database.isi_sesi(kon, sesi["id"])) == 10
-    assert server.minta(f'/sesi/{sesi["id"]}', auth=("guru", SANDI_GURU))[0] == 200
-    assert server.minta(f'/murid/kerjakan/{sesi["id"]}', auth=("feby", SANDI_MURID))[0] == 200
 
 
 def test_default_service_dan_histori_lama_tidak_berubah(server):
@@ -228,7 +122,7 @@ def test_default_service_dan_histori_lama_tidak_berubah(server):
         butir_lama = tuple(tuple(b) for b in database.isi_sesi(kon, lama))
         snapshot_lama = tuple(tuple(b) for b in kon.execute("SELECT * FROM snapshot_outcome"))
         kejadian_lama = tuple(tuple(b) for b in kon.execute("SELECT * FROM kejadian_belajar"))
-    baru, _ = _buat(server)
+    baru = _buat(server)
     assert baru["mode"] == "drill"
     assert server.minta(f'/sesi/{lama}', auth=("guru", SANDI_GURU))[0] == 200
     with server.buka() as kon:
@@ -236,3 +130,16 @@ def test_default_service_dan_histori_lama_tidak_berubah(server):
         assert tuple(tuple(b) for b in database.isi_sesi(kon, lama)) == butir_lama
         assert tuple(tuple(b) for b in kon.execute("SELECT * FROM snapshot_outcome")) == snapshot_lama
         assert tuple(tuple(b) for b in kon.execute("SELECT * FROM kejadian_belajar")) == kejadian_lama
+
+
+def test_sesi_gabungan_sepuluh_soal_bisa_dibuka(server):
+    with server.buka() as kon:
+        sesi_id = database.buat_sesi_gabungan(
+            kon, server.siswa, 570, ["pola-bilangan", "teori-bilangan"],
+            level="P5", mode="drill", jumlah_soal=10,
+        )
+        sesi = kon.execute("SELECT id, mode FROM sesi WHERE id = ?", (sesi_id,)).fetchone()
+        assert sesi["mode"] == "drill"
+        assert len(database.isi_sesi(kon, sesi["id"])) == 10
+    assert server.minta(f'/sesi/{sesi["id"]}', auth=("guru", SANDI_GURU))[0] == 200
+    assert server.minta(f'/murid/kerjakan/{sesi["id"]}', auth=("feby", SANDI_MURID))[0] == 200

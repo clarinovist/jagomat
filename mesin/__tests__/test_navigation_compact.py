@@ -81,7 +81,7 @@ def test_pilihan_latihan_menjelaskan_isi_di_dekat_topik_tanpa_instruksi_ganda(db
     assert 'name="profil_parameter"' not in panel
     assert 'Jagomat memilih cakupan yang sesuai' in panel
     assert "Latihan tambahan tercatat di Riwayat, tapi tidak mengubah tugas di Beranda." in h
-    assert h.count('name="mode_latihan"') == 3
+    assert 'name="mode_latihan"' not in h
     assert 'name="topik"' in h and 'type="checkbox"' in h
     assert 'A–D hanya penanda' not in panel
     assert 'tanpa pilihan A–D' not in panel

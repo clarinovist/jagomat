@@ -17,10 +17,9 @@ def test_draf_baru_terpisah_dari_muatan_pendamping(monkeypatch):
     data = {k: [v] for k, v in data_draf().items()}
     data['aksi'] = ['buka']
     target = assistant_inline.tujuan_anak(7, 'latihan')
-    muatan, draf, gabungan, remedial = assistant_inline_http._pisahkan_draf_inline(data, target)
+    muatan, draf = assistant_inline_http._pisahkan_draf_inline(data, target)
     assert muatan == {'aksi': ['buka']}
     assert draf.variasi_dasar == 'P1'
-    assert gabungan is remedial is None
 
 
 @pytest.mark.parametrize('nilai', [['P3'], ['P1', 'P2']])

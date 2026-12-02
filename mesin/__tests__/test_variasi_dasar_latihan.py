@@ -187,14 +187,6 @@ def test_draf_dasar_dan_pilihan_terakhir_konsisten(server):
         assert any(a.get('name') == 'variasi_dasar' and a.get('value') == 'P1' and 'checked' in a for _, a in tag)
 
 
-@pytest.mark.parametrize('mode', ['gabungan', 'remedial'])
-def test_variasi_tidak_masuk_panel_mode_lain_dan_dasar_tidak_ditawarkan_gabungan(server, mode):
-    isi = panel(halaman(server, mode), mode)
-    assert 'name="variasi_dasar"' not in isi
-    assert 'Variasi materi dasar' not in isi
-    assert 'value="bilangan-dasar"' not in isi
-
-
 def test_css_has_menyembunyikan_non_dasar_dengan_prefix_halaman(server):
     from child_latihan_style import GAYA_LATIHAN, _R
     pola = re.escape(_R) + r'[^{}]*:has\(#manual-topik option:checked:not\(\[data-topik-dasar\]\)\)[^{}]*\.variasi-dasar-st\s*\{[^{}]*display:\s*none'
@@ -268,32 +260,6 @@ def test_http_variasi_harus_didukung_topik_sebelum_writer(server, monkeypatch):
     assert keadaan(server) == awal
 
 
-def test_http_gabungan_dasar_ditolak(server):
-    awal = keadaan(server)
-    data = [('topik', 'bilangan-dasar'), ('topik', 'pola-bilangan'), ('jumlah_soal', '10')]
-    assert post(server, data, route='sesi-gabungan')[0] == 400
-    assert keadaan(server) == awal
-
-
-@pytest.mark.parametrize('sumber_eksplisit', [True, False])
-def test_remedial_dasar_mempertahankan_p1(server, sumber_eksplisit):
-    with server.buka() as kon:
-        sumber = catat(kon, server.siswa, 'P1')
-        # Sesi lebih baru topik lain tidak boleh menjadi acuan Dasar.
-        catat(kon, server.siswa, 'P3', 'deret_aritmetika', tanggal='2026-10-02')
-        lain = database.tambah_siswa(kon, 'Anak Lain Sintetis', 'P3', pemilik='guru')
-        catat(kon, lain, 'P2', tanggal='2026-10-03')
-    data = {'template_id': 'tambah_dasar', 'jumlah_soal': '5'}
-    if sumber_eksplisit:
-        data['sumber_sesi_id'] = str(sumber)
-    assert post(server, data, route='sesi-remedial')[0] == 200
-    sesi, soal = terbaru(server)
-    assert sesi['jenis'] == 'remedial'
-    assert sesi['level'] == 'P1'
-    assert all(int(s['kunci']) <= 10 for s in soal)
-    assert sesi['sumber_sesi_id'] == (sumber if sumber_eksplisit else None)
-
-
 def test_remedial_sumber_dan_terbaru_memilih_level_masing_masing(server):
     with server.buka() as kon:
         sumber = catat(kon, server.siswa, 'P1')
@@ -304,23 +270,3 @@ def test_remedial_sumber_dan_terbaru_memilih_level_masing_masing(server):
         assert kon.execute('SELECT level FROM sesi WHERE id=?', (dengan,)).fetchone()[0] == 'P1'
 
 
-def test_remedial_sumber_asing_ditolak_sebelum_memilih_level(server):
-    with server.buka() as kon:
-        catat(kon, server.siswa, 'P1')
-        lain = database.tambah_siswa(kon, 'Sumber Lain Sintetis', 'P3', pemilik='guru')
-        sumber = catat(kon, lain, 'P2')
-    awal = keadaan(server)
-    data = {'template_id': 'tambah_dasar', 'sumber_sesi_id': str(sumber)}
-    asing = post(server, data, route='sesi-remedial')
-    data['sumber_sesi_id'] = '999999'
-    hilang = post(server, data, route='sesi-remedial')
-    assert asing[0] == hilang[0] == 404
-    assert asing[1] == hilang[1]
-    assert keadaan(server) == awal
-
-
-def test_remedial_non_dasar_tetap_acuan_tingkat(server):
-    with server.buka() as kon:
-        sumber = catat(kon, server.siswa, 'P4', 'deret_aritmetika')
-    assert post(server, {'template_id': 'deret_aritmetika', 'sumber_sesi_id': str(sumber)}, route='sesi-remedial')[0] == 200
-    assert terbaru(server)[0]['level'] == 'P3'

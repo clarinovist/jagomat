@@ -194,7 +194,7 @@ def test_form_manual_actual_tetap_default_dan_langsung_terlihat(tmp_path, monkey
     assert '<summary>Pengaturan lanjutan</summary>' in badan
     assert badan.count('<h2 class="st">Buat latihan baru</h2>') == 1
     assert f'action="/sesi-baru/{siswa_id}"' in badan
-    assert f'data-url="/sesi-gabungan/{siswa_id}"' in badan
+    assert f'data-url="/sesi-gabungan/{siswa_id}"' not in badan
     for bidang in ('name="topik"', 'name="jumlah_soal"', 'name="mode"', 'name="timer_mode"', 'name="durasi_menit"', 'name="timer_auto"'):
         assert bidang in badan
     assert 'name="mode" value="diagnostik" checked' in badan

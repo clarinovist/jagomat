@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
 import topics  # noqa: E402
+import teacher_pages  # noqa: E402
 from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
 
 
@@ -461,14 +462,15 @@ def _anak_dengan_kesalahan(server, nama="feby"):
     return sid
 
 
-def test_tombol_latihan_ulang_muncul_kalau_ada_kesalahan(server):
+def test_tanpa_latihan_ulang_meski_ada_kesalahan(server):
+    """Form remedial sudah dihapus: anak dengan kesalahan tercatat tetap tanpa tombolnya."""
     sid = _anak_dengan_kesalahan(server, "AnakTombolR")
     kode, isi, _ = server.minta(
         f"/anak/{sid}?section=latihan", auth=("guru", SANDI_GURU)
     )
     assert kode == 200
-    assert f'data-url="/sesi-remedial/{sid}"' in isi
-    assert "Dari hasil terbaru" in isi
+    assert "/sesi-remedial/" not in isi
+    assert 'action="/sesi-baru/' in isi
 
 
 def test_tombol_latihan_ulang_absen_kalau_belum_ada_kesalahan(server):
@@ -480,68 +482,43 @@ def test_tombol_latihan_ulang_absen_kalau_belum_ada_kesalahan(server):
     assert "/sesi-remedial/" not in isi
 
 
-def test_http_buat_latihan_ulang(server):
-    sid = _anak_dengan_kesalahan(server, "AnakHttpR")
+def _hitung_sesi_dan_soal(server):
     with server.buka() as kon:
-        sasaran = set(database.sasaran_remedial(kon, sid))
-        fokus = next(iter(sasaran))
-        sebelum = kon.execute(
-            "SELECT COUNT(*) AS n FROM sesi WHERE siswa_id = ?", (sid,)
-        ).fetchone()["n"]
-    kode, isi, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU),
-        data={"template_id": fokus, "jumlah_soal": "10"},
-    )
-    assert kode == 200                       # 303 diikuti ke /anak/<id>
-    assert "Remedial" in isi
-    with server.buka() as kon:
-        sesudah = kon.execute(
-            "SELECT id FROM sesi WHERE siswa_id = ? ORDER BY id DESC", (sid,)
-        ).fetchall()
-        assert len(sesudah) == sebelum + 1
-        isi_baru = database.isi_sesi(kon, int(sesudah[0]["id"]))
-    assert len(isi_baru) == 10
-    assert {b["template_id"] for b in isi_baru} <= sasaran
+        sesi = kon.execute("SELECT COUNT(*) AS n FROM sesi").fetchone()["n"]
+        soal = kon.execute("SELECT COUNT(*) AS n FROM sesi_soal").fetchone()["n"]
+    return sesi, soal
 
 
-def test_http_latihan_ulang_tanpa_dasar_tidak_membuat_sesi(server):
-    with server.buka() as kon:
-        sid = database.tambah_siswa(kon, "AnakKosongR", pemilik="guru")
-    kode, isi, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU), data={}
-    )
-    assert kode == 200
-    assert "Pilih setidaknya satu tipe soal" in isi
-    with server.buka() as kon:
-        n = kon.execute(
-            "SELECT COUNT(*) AS n FROM sesi WHERE siswa_id = ?", (sid,)
-        ).fetchone()["n"]
-    assert n == 0
+def test_post_gabungan_dan_remedial_sudah_dihapus_jadi_404_tak_dikenal(server):
+    """Fitur latihan gabungan dan remedial dihapus dari web.
 
-
-def test_http_latihan_ulang_anak_keluarga_lain_404(server):
-    """Palang kepemilikan: guru lain tidak boleh membuat sesi untuk anak ini.
-
-    Assertion WAJIB memeriksa efek sampingnya (jumlah sesi tidak bertambah),
-    bukan hanya kode 404: mutation test membuktikan versi yang hanya
-    meng-assert 404 tetap lolos walau palangnya dihapus, karena kode 404
-    bisa datang dari cabang lain.
+    Guru pemilik yang sah tetap ditolak: POST ke rute yang dihapus harus
+    menghasilkan respons identik dengan rute tak dikenal dan tidak membuat
+    sesi atau soal baru.
     """
+    sid = _anak_dengan_kesalahan(server, "AnakRuteHapus")
     with server.buka() as kon:
-        sid, _ = _sesi_dengan_kesalahan(kon, "AnakOrangLainR")
-        kon.execute("UPDATE siswa SET pemilik = 'guru2' WHERE id = ?", (sid,))
-        sebelum = kon.execute(
-            "SELECT COUNT(*) AS n FROM sesi WHERE siswa_id = ?", (sid,)
-        ).fetchone()["n"]
-    kode, _, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU), data={}
+        fokus = next(iter(database.sasaran_remedial(kon, sid)))
+    kiriman = {
+        "/sesi-gabungan/": {
+            "topik": ["pola-bilangan", "aritmetika-dasar"],
+            "jumlah_soal": "10",
+            "mode": "drill",
+        },
+        "/sesi-remedial/": {"template_id": fokus, "jumlah_soal": "10"},
+    }
+    kode_kontrol, isi_kontrol, _ = server.minta(
+        f"/sesi-tidak-ada/{sid}", auth=("guru", SANDI_GURU),
+        data=kiriman["/sesi-remedial/"],
     )
-    assert kode == 404
-    with server.buka() as kon:
-        sesudah = kon.execute(
-            "SELECT COUNT(*) AS n FROM sesi WHERE siswa_id = ?", (sid,)
-        ).fetchone()["n"]
-    assert sesudah == sebelum, "sesi terbuat padahal bukan anak keluarganya"
+    for awalan, data in kiriman.items():
+        sebelum = _hitung_sesi_dan_soal(server)
+        kode, isi, _ = server.minta(
+            f"{awalan}{sid}", auth=("guru", SANDI_GURU), data=data,
+        )
+        assert kode == 404
+        assert (kode, isi) == (kode_kontrol, isi_kontrol)
+        assert _hitung_sesi_dan_soal(server) == sebelum
 
 
 # ── 4. Lintas topik — akar 502 produksi (3 Sep 2026) ──────────────────
@@ -655,19 +632,12 @@ def test_remedial_topik_tersimpan_bisa_dibaca_ulang(db):
     )
 
 
-def test_http_remedial_lintas_topik_tidak_500(server):
-    """Jalur HTTP penuh — inilah yang di produksi menjadi 502."""
-    with server.buka() as kon:
-        sid, _ = _sesi_salah_topik(kon, "AnakHttpLintas", "logika", "P5")
-        fokus = database.sasaran_remedial(kon, sid)[0]
-    kode, isi, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU),
-        data={"template_id": fokus, "jumlah_soal": "10"},
-    )
-    assert kode == 200, f"rute remedial gagal (kode {kode})"
-    assert "Remedial" in isi
-    with server.buka() as kon:
-        terakhir = kon.execute(
-            "SELECT id FROM sesi WHERE siswa_id = ? ORDER BY id DESC", (sid,)
-        ).fetchone()["id"]
-        assert len(database.isi_sesi(kon, int(terakhir))) == 10
+def test_sesi_remedial_lama_tampil_berbadge_tanpa_form(db):
+    """Sesi remedial yang sudah ada tetap terbaca dengan badge, tanpa form remedial baru."""
+    with database.buka(db) as kon:
+        sid, _ = _sesi_dengan_kesalahan(kon, "AnakBadgeR")
+        rem = database.buat_sesi_remedial(kon, sid, seed=31, jumlah_soal=6)
+        halaman = teacher_pages.halaman_sesi_stitch(kon, rem).decode()
+    assert '<span class="st-badge latihan">Remedial</span>' in halaman
+    assert 'action="/sesi-remedial/' not in halaman
+    assert 'name="sumber_sesi_id"' not in halaman

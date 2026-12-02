@@ -44,9 +44,9 @@ keputusan pemilik 21 Nov 2026, jadi menyala otomatis di image yang memuat kode i
 malrule, dan fakta bangun datar belum diulas Mutia/guru.
 Soal dalam lembar tidak kembar hingga seluruh domain level terpakai; setelah itu
 pengulangan diizinkan. Latihan satu topik menawarkan kartu Variasi Dasar 1/2 dengan contoh
-hanya untuk materi dasar; bawaan tetap otomatis dan tingkat anak tidak berubah.
+hanya untuk materi dasar; bawaan tetap otomatis dan tingkat anak tidak berubah. Form Buat latihan guru kini hanya satu topik (atau Campuran): mode "Dari hasil terbaru" (remedial) dan "Gabungan topik" dihapus 2 Des 2026 karena tak dipakai; sesi lama berjenis remedial atau bertopik gabungan tetap terbaca dan tampil.
 `OSN_MATERI_DASAR=0` (bawaan kode; **produksi 1 sejak 4 Nov 2026** atas keputusan pemilik) menyembunyikan penawaran dan menolak pembuatan materi
-dasar, termasuk draf Pendamping/remedial; sesi yang sudah ada tetap dapat dibaca, ditinjau, dicetak, dan dilaporkan.
+dasar, termasuk draf Pendamping; sesi yang sudah ada tetap dapat dibaca, ditinjau, dicetak, dan dilaporkan.
 Visual, cerita, dan integrasi siklus menyusul. Tingkat internal siswa,
 siklus dan pilot tetap P3–P6 (keputusan 30 Okt 2026). Batas klaim publik di
 [referensi workflow](workflow-reference.md#konteks-kurikulum--batas-klaim-produk). Pengembangan

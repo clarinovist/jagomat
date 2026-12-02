@@ -116,7 +116,7 @@ def test_tab_rencana_anak_baru_menampilkan_satu_cta_tanpa_form_manual(server):
     assert f'action="/sesi-gabungan/{siswa_id}"' not in isi
     _, manual, _ = s.minta(f"/anak/{siswa_id}?section=latihan", auth=("guru", SANDI_GURU))
     assert manual.count(f'action="/sesi-baru/{siswa_id}"') == 1
-    assert manual.count(f'data-url="/sesi-gabungan/{siswa_id}"') == 1
+    assert manual.count(f'data-url="/sesi-gabungan/{siswa_id}"') == 0
 
 
 def test_get_profil_hanya_membaca_database(server):

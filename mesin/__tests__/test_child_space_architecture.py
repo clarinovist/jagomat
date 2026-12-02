@@ -65,8 +65,6 @@ def test_default_dan_navigasi_empat_tujuan_berbasis_maksud(server):
     "jalur,data,bagian",
     (
         ("/sesi-baru/{anak}", {"topik": "pola-bilangan"}, "latihan"),
-        ("/sesi-gabungan/{anak}", {"topik": "pola-bilangan"}, "latihan"),
-        ("/sesi-remedial/{anak}", {}, "latihan"),
     ),
 )
 def test_prg_latihan_manual_selalu_eksplisit(server, jalur, data, bagian):

@@ -28,6 +28,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
+import profile_history  # noqa: E402
+import session_http  # noqa: E402
 import web  # noqa: E402
 from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
 
@@ -39,23 +41,23 @@ def server(tmp_path, monkeypatch):
     s.berhenti()
 
 
-def _bikin_meledak(monkeypatch, nama_fungsi="buat_sesi_remedial"):
+def _bikin_meledak(monkeypatch, modul, nama_fungsi):
     """Paksa satu fungsi yang dipanggil handler melempar exception."""
 
     def peledak(*a, **k):
         raise KeyError("template_hantu")
 
-    monkeypatch.setattr(database, nama_fungsi, peledak)
+    monkeypatch.setattr(modul, nama_fungsi, peledak)
 
 
 def test_post_yang_meledak_menjawab_500_bukan_koneksi_putus(server, monkeypatch):
     """Inilah bentuk persis insiden 502: KeyError di dalam do_POST."""
     with server.buka() as kon:
         sid = database.tambah_siswa(kon, "AnakLedak", pemilik="guru")
-    _bikin_meledak(monkeypatch)
+    _bikin_meledak(monkeypatch, session_http, "tangani_pembuatan_biasa")
 
     kode, isi, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU), data={}
+        f"/sesi-baru/{sid}", auth=("guru", SANDI_GURU), data={}
     )
     assert kode == 500, (
         "handler yang meledak memutus koneksi (Caddy -> 502); "
@@ -68,10 +70,10 @@ def test_halaman_500_tidak_membocorkan_traceback(server, monkeypatch):
     """Detail teknis milik log, bukan milik layar pengguna."""
     with server.buka() as kon:
         sid = database.tambah_siswa(kon, "AnakLedak2", pemilik="guru")
-    _bikin_meledak(monkeypatch)
+    _bikin_meledak(monkeypatch, session_http, "tangani_pembuatan_biasa")
 
     _, isi, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU), data={}
+        f"/sesi-baru/{sid}", auth=("guru", SANDI_GURU), data={}
     )
     # Catatan: jangan meng-assert substring terlalu umum seperti "line " —
     # layout halaman memuat JS toggle mata sandi yang mengandung kata itu
@@ -84,10 +86,10 @@ def test_halaman_500_tidak_membocorkan_traceback(server, monkeypatch):
 def test_halaman_500_menjelaskan_dalam_bahasa_manusia(server, monkeypatch):
     with server.buka() as kon:
         sid = database.tambah_siswa(kon, "AnakLedak3", pemilik="guru")
-    _bikin_meledak(monkeypatch)
+    _bikin_meledak(monkeypatch, session_http, "tangani_pembuatan_biasa")
 
     _, isi, _ = server.minta(
-        f"/sesi-remedial/{sid}", auth=("guru", SANDI_GURU), data={}
+        f"/sesi-baru/{sid}", auth=("guru", SANDI_GURU), data={}
     )
     assert "Ada yang bermasalah" in isi
     assert isi.count("/aset/maskot-bingung-v4-96.png") == 1
@@ -102,8 +104,7 @@ def test_get_yang_meledak_juga_500(server, monkeypatch):
     def peledak(*a, **k):
         raise RuntimeError("gagal baca")
 
-    monkeypatch.setattr(database, "isi_sesi", peledak)
-    monkeypatch.setattr(database, "sasaran_remedial_anak", peledak)
+    monkeypatch.setattr(profile_history, "jumlah_sesi", peledak)
 
     kode, _, _ = server.minta(
         f"/anak/{sid}?section=latihan", auth=("guru", SANDI_GURU)

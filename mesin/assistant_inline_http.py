@@ -107,70 +107,35 @@ def _pisahkan_draf_inline(data, target):
             or k.startswith("isi_memori_")
         }
         if not nama:
-            return data, None, None, None
+            return data, None
         field_memori = {k: data[k] for k in nama if k.startswith("isi_memori_")}
         field_draf = {k: data[k] for k in nama if not k.startswith("isi_memori_")}
         draf = assistant_inline.parse_draf_koreksi(field_draf, ids, mode=info["mode"]) if field_draf else None
         sisa = {k: v for k, v in data.items() if k not in nama}
         sisa.update(field_memori)
-        return sisa, draf, None, None
+        return sisa, draf
     if target.jenis_host != "anak" or target.posisi != "latihan":
         if jenis_form:
             raise GalatForm("Identitas form bantuan tidak sah.")
-        return data, None, None, None
+        return data, None
     from question_context import daftar_topik_latihan
-    if jenis_form == "gabungan":
-        nama = {"topik", "jumlah_soal", "mode", "format_jawaban", "profil_parameter"}
-        draf = assistant_inline.parse_draf_gabungan(
-            {k: data[k] for k in nama if k in data}, daftar_topik_latihan()
-        )
-        return {k: v for k, v in data.items() if k not in nama}, None, draf, None
-    if jenis_form == "remedial":
-        import database
-        with database.buka() as kon_data:
-            sumber = data.get("sumber_sesi_id", [""])
-            if len(sumber) != 1:
-                raise assistant_inline.GalatInline("Sumber remedial ganda.")
-            if sumber[0]:
-                sumber_id = assistant_inline._id_kanonik(sumber[0])
-                milik = kon_data.execute(
-                    "SELECT 1 FROM sesi WHERE id=? AND siswa_id=?", (sumber_id, target.host_id)
-                ).fetchone()
-                if not milik:
-                    raise LookupError("sumber tidak tersedia")
-                kandidat = database.sasaran_remedial_sesi(kon_data, target.host_id, sumber_id)
-            else:
-                kandidat = database.sasaran_remedial_anak(kon_data, target.host_id)
-            from basic_numbers_versions import template_dibuka
-            from topics import template_hanya_manual
-            # Pendamping tidak menawarkan template manual-saja (palang siklus).
-            remedial_sah = tuple(str(k["template_id"]) for k in kandidat
-                                 if k["topik"] in daftar_topik_latihan()
-                                 and template_dibuka(str(k["template_id"]))
-                                 and not template_hanya_manual(str(k["template_id"])))
-        nama = {"template_id", "jumlah_soal", "sumber_sesi_id"}
-        draf = assistant_inline.parse_draf_remedial(
-            {k: data[k] for k in nama if k in data}, remedial_sah
-        )
-        return {k: v for k, v in data.items() if k not in nama}, None, None, draf
     if jenis_form not in ("", "manual"):
         raise GalatForm("Identitas form bantuan tidak sah.")
     nama_sah = {"topik", "jumlah_soal", "mode", "hadir_timer_mode", "timer_mode", "durasi_menit", "timer_auto", "format_jawaban", "profil_parameter", "variasi_dasar"}
     nama = nama_sah & set(data)
     if not (nama - {"mode"}):
-        return data, None, None, None
+        return data, None
     draf = assistant_inline.parse_draf_latihan({k: data[k] for k in nama}, daftar_topik_latihan())
-    return {k: v for k, v in data.items() if k not in nama}, draf, None, None
+    return {k: v for k, v in data.items() if k not in nama}, draf
 
-def _dalam_form_inline(target, draf, draf_gabungan=None, draf_remedial=None) -> bool:
+def _dalam_form_inline(target, draf) -> bool:
     return bool(
         target.jenis_host == "anak" and target.posisi == "latihan"
-        or draf is not None or draf_gabungan is not None or draf_remedial is not None
+        or draf is not None
     )
 
 def _render_host_dengan_fragmen(
-    penangan, principal, target, fragmen: str, *, draf=None,
-    draf_gabungan=None, draf_remedial=None, kode=200,
+    penangan, principal, target, fragmen: str, *, draf=None, kode=200,
 ):
     if penangan.headers.get("X-Pendamping-Panel") == "fragment":
         _kirim_privat(penangan, fragmen.encode("utf-8"), kode)
@@ -192,27 +157,24 @@ def _render_host_dengan_fragmen(
                 bantuan_rencana=fragmen if target.posisi != "latihan" else "",
                 bantuan_tab=target.posisi, bantuan_target=target,
                 bantuan_latihan=fragmen if target.posisi == "latihan" else "",
-                draf_latihan=draf, draf_gabungan=draf_gabungan,
-                draf_remedial=draf_remedial,
+                draf_latihan=draf,
             )
     penangan._kirim_privat(isi, kode)
 
 def _render_host_inline(
-    penangan, principal, target, *, draf=None, draf_gabungan=None,
-    draf_remedial=None, galat="", kode=200, halaman_riwayat: int = 1,
+    penangan, principal, target, *, draf=None, galat="", kode=200, halaman_riwayat: int = 1,
     request_id: str = "",
 ):
     fragmen = fragmen_inline(
         principal, target,
         dalam_form=(penangan.headers.get("X-Pendamping-Panel") != "fragment"
-                    and _dalam_form_inline(target, draf, draf_gabungan, draf_remedial)),
+                    and _dalam_form_inline(target, draf)),
         galat=galat, halaman_riwayat=halaman_riwayat,
     )
     if request_id and re.fullmatch(r"req_[0-9A-Za-z_-]{8,80}", request_id):
         fragmen = fragmen.replace('<aside ', '<aside data-pendamping-request="' + request_id + '" ', 1)
     _render_host_dengan_fragmen(
-        penangan, principal, target, fragmen, draf=draf,
-        draf_gabungan=draf_gabungan, draf_remedial=draf_remedial, kode=kode,
+        penangan, principal, target, fragmen, draf=draf, kode=kode,
     )
 
 def tangani_inline_post(penangan, jalur: str) -> bool:
@@ -260,9 +222,9 @@ def tangani_inline_post(penangan, jalur: str) -> bool:
             if not _host_milik(principal, target):
                 raise LookupError("host tidak tersedia")
             fragmen_request = penangan.headers.get("X-Pendamping-Panel") == "fragment"
-            draf = draf_gabungan = draf_remedial = None
+            draf = None
             if not fragmen_request:
-                _sisa, draf, draf_gabungan, draf_remedial = _pisahkan_draf_inline(
+                _sisa, draf = _pisahkan_draf_inline(
                     data, target,
                 )
             fragmen = assistant_components.panel_akses(
@@ -270,11 +232,10 @@ def tangani_inline_post(penangan, jalur: str) -> bool:
             )
             _render_host_dengan_fragmen(
                 penangan, principal, target, fragmen, draf=draf,
-                draf_gabungan=draf_gabungan, draf_remedial=draf_remedial,
             )
             return True
         if aksi == "pilih-sumber":
-            draf = draf_gabungan = draf_remedial = None
+            draf = None
             konteks = _target_inline_sah(principal, target)
             if konteks is None:
                 raise LookupError("sumber tidak tersedia")
@@ -306,8 +267,8 @@ def tangani_inline_post(penangan, jalur: str) -> bool:
         }
         if penangan.headers.get("X-Pendamping-Panel") == "fragment" and set(data) - field_panel:
             raise assistant_inline.GalatInline("Draf hanya boleh pada fallback native.")
-        data, draf, draf_gabungan, draf_remedial = _pisahkan_draf_inline(data, target)
-        draf_host = dict(draf=draf, draf_gabungan=draf_gabungan, draf_remedial=draf_remedial)
+        data, draf = _pisahkan_draf_inline(data, target)
+        draf_host = dict(draf=draf)
         # Sesudah pemisahan, hanya field panel tunggal yang boleh tersisa.
         if any(len(v) != 1 or (k not in field_panel and not re.fullmatch(
             r"isi_memori_memori_[0-9a-f]{32}", k
@@ -370,8 +331,7 @@ def tangani_inline_post(penangan, jalur: str) -> bool:
                         raise LookupError("host tidak tersedia")
                     isi = teacher_pages.halaman_anak(
                         kon_data, siswa, peran="guru", pengguna=principal.pengguna,
-                        draf_latihan=draf, draf_gabungan=draf_gabungan,
-                        draf_remedial=draf_remedial, privat=True,
+                        draf_latihan=draf, privat=True,
                         query="section=" + target.posisi,
                     )
             penangan._kirim_privat(isi)

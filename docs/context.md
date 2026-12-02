@@ -60,7 +60,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `basic_numbers_versions.template_dibuka` dan `question_context`). Palang **manual-saja**:
   `Topik.hanya_manual` mengecualikan topik dari Campuran (`_daftarkan_campuran`) dan, lewat
   `topics.daftar_topik_siklus()`/`template_hanya_manual()`, dari pemetaan, probe, ubah fokus,
-  katalog mastery, penawaran Pendamping, dan remedial inline. Alasan: topik P3+ otomatis ikut siklus
+  katalog mastery, dan penawaran Pendamping (remedial inline dihapus 2 Des 2026). Alasan: topik P3+ otomatis ikut siklus
   bila hanya bergantung pada `LEVEL_TINGKAT`, padahal belum punya grup mastery, kartu intervensi,
   dan playbook. Pembaca histori tetap mengenal ID-nya.
   `topic_matematika_awal.py` (topik `matematika-awal`, manual-saja, P1 sampai P6, 25 jenis di

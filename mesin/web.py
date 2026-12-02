@@ -34,11 +34,9 @@ from account_pages import (
     halaman_akun,
     proses_akun,
 )
-from generator import LEVEL_BAWAAN
 from reports import halaman_laporan
 from support_pages import halaman_pesan as _halaman
 from teacher_pages import (
-    _nama_template,
     buat_sesi_seed_baru,
     halaman_konfirmasi_hapus,
     halaman_anak,
@@ -1175,22 +1173,6 @@ class Penangan(BaseHTTPRequestHandler):
             self,
             jalur,
             acak_seed=random.randint,
-        ):
-            return
-
-        if session_http.tangani_pembuatan_gabungan(
-            self,
-            jalur,
-            daftar_topik=daftar_topik,
-            acak_seed=random.randint,
-        ):
-            return
-
-        if session_http.tangani_pembuatan_remedial(
-            self,
-            jalur,
-            level_bawaan=LEVEL_BAWAAN,
-            nama_template=_nama_template,
         ):
             return
 

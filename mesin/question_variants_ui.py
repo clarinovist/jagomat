@@ -279,8 +279,7 @@ def panduan_variasi(*, ringkas=False, judul="Bandingkan isi dan contoh soal"):
         'satu contoh tidak mewakili seluruh pola. Tidak semua variasi tersedia pada setiap materi.</p>'
     )
     campuran = (
-        '<p>Campuran mengikuti materi yang tersedia pada variasi pilihan. '
-        'Untuk gabungan topik, pilih variasi yang tersedia pada semua topik yang dicentang; '
+        '<p>Campuran mengikuti materi yang tersedia pada variasi pilihan; '
         'kombinasi yang tidak tersedia tidak akan dibuat.</p>'
     )
     isi = penjelasan + ''.join(bagian) + campuran

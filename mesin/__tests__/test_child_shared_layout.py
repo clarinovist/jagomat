@@ -267,7 +267,7 @@ def test_ringkasan_css_tanpa_garis_angka_pil_seragam_dan_legenda_satu_baris():
 def test_latihan_judul_tunggal_legend_diringkas_dan_panel_tetap_beranama(anak):
     db, sid = anak
     html = _render(db, sid, "latihan")
-    assert "<legend>Latihan tentang apa?</legend>" in html and "Pilih latihan tentang apa" not in html
+    assert "<legend>Latihan tentang apa?</legend>" not in html and "Pilih latihan tentang apa" not in html
     # legend panel tetap ada untuk pembaca layar, hanya disembunyikan secara visual
     assert "<legend>Pilih satu topik</legend>" in html
     from child_latihan_style import GAYA_LATIHAN as css
@@ -296,9 +296,10 @@ def test_latihan_css_tanpa_garis_lanjutan_dan_tidak_membuka_panel_tersembunyi():
     assert f"background: {T.ANAK_AKSEN_LATAR}; border: 2px solid {T.ANAK_AKSEN}" in css
 
 
-def test_latihan_ketiga_mode_tetap_ada_dan_satu_aktif(anak):
+def test_latihan_hanya_mode_manual_yang_dirender(anak):
     db, sid = anak
     html = _render(db, sid, "latihan")
-    for kode in ("manual", "remedial", "gabungan"):
-        assert f'data-mode-latihan="{kode}"' in html
-    assert html.count("disabled hidden") == 2
+    assert 'data-mode-latihan="manual"' in html
+    for kode in ("remedial", "gabungan"):
+        assert f'data-mode-latihan="{kode}"' not in html
+    assert html.count("disabled hidden") == 0

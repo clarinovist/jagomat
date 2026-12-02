@@ -156,20 +156,3 @@ def test_gabungan_level_teks_bebas_tidak_meledak(db):
     assert sesi_id is not None
 
 
-def test_http_gabungan_level_tak_didukung_tidak_500(server):
-    """POST tidak boleh dipercaya: kombinasi ini bisa dikirim langsung."""
-    with server.buka() as kon:
-        sid = database.tambah_siswa(
-            kon, "AnakHttpP4", pemilik="guru", tingkat="P4"
-        )
-    kode, isi, _ = server.minta(
-        f"/sesi-gabungan/{sid}", auth=("guru", SANDI_GURU),
-        data=[("topik", "logika"), ("topik", "kombinatorik"),
-              ("jumlah_soal", "10"), ("profil_parameter", "P4")],
-    )
-    assert kode == 400, f"kombinasi tidak tersedia harus ditolak (kode {kode})"
-    with server.buka() as kon:
-        n = kon.execute(
-            "SELECT COUNT(*) AS n FROM sesi WHERE siswa_id = ?", (sid,)
-        ).fetchone()["n"]
-    assert n == 0, "kombinasi tidak tersedia tidak boleh fallback diam-diam"

@@ -24,8 +24,7 @@ def test_get_form_otomatis_tidak_menulis_atau_meminta_variasi(server):
     assert kode == 200
     Formulir(isi)
     manual = isi.split('id="form-latihan-manual-', 1)[1].split('</form>', 1)[0]
-    gabungan = isi.split('id="form-latihan-gabungan-', 1)[1].split('</form>', 1)[0]
-    for panel in (manual, gabungan):
+    for panel in (manual,):
         assert 'name="profil_parameter"' not in panel
         assert 'Bandingkan isi' not in panel
     with server.buka() as kon:
@@ -79,20 +78,6 @@ def test_metadata_perbandingan_lama_ditolak_tanpa_write(server):
     assert kode == 409 and 'sudah otomatis' in isi
     with server.buka() as kon:
         assert tuple(kon.iterdump()) == sebelum
-
-
-def test_gabungan_otomatis_memakai_irisan_terdekat(server):
-    kode, _, _ = server.minta(
-        '/sesi-gabungan/%d' % server.siswa, auth=('guru', SANDI_GURU),
-        data=[('topik', 'pola-bilangan'), ('topik', 'aritmatika-lanjut'),
-              ('jumlah_soal', '10'), ('mode', 'drill'), ('format_jawaban', 'isian')],
-    )
-    assert kode == 200
-    with server.buka() as kon:
-        sesi = kon.execute('SELECT level,topik FROM sesi').fetchone()
-        assert sesi['level'] == 'P5'
-        assert sesi['topik'] == 'gabungan:pola-bilangan,aritmatika-lanjut'
-        assert kon.execute('SELECT tingkat FROM siswa').fetchone()[0] == 'P3'
 
 
 def test_resource_asing_dan_hilang_404_identik_tanpa_efek(server):

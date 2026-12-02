@@ -50,15 +50,6 @@ def test_pilih_satu_topik_memberi_label_kelas_sesuai_komposisi(halaman, monkeypa
         assert re.search(rf'<option value="{re.escape(k)}"[^>]*>[^<]*\({harapan}\)</option>', isi), k
 
 
-def test_gabungan_memberi_label_kelas_dan_keterangan_topik_kelas_1_2(halaman):
-    isi = halaman()
-    gabungan = isi[isi.index('Pilih dua topik atau lebih.'):]
-    assert 'value="bilangan-dasar"' not in gabungan
-    assert '> Aritmetika Dasar (Kelas 5–6)</label>' in gabungan
-    assert 'Bilangan Dasar (Kelas 1–2) tidak bisa digabung' in gabungan
-    assert '“Pilih satu topik”' in gabungan
-
-
 def test_keterangan_gabungan_tidak_muncul_bila_materi_dasar_belum_dibuka(halaman):
     isi = halaman(materi_dasar=False)
     assert 'Bilangan Dasar' not in isi

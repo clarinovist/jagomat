@@ -83,8 +83,7 @@ def test_ui_latihan_baru_tidak_meminta_variasi_atau_bandingkan(server, topik, mo
                                 auth=('guru', SANDI_GURU))
     assert kode == 200
     manual = isi.split('id="form-latihan-manual-', 1)[1].split('</form>', 1)[0]
-    gabungan = isi.split('id="form-latihan-gabungan-', 1)[1].split('</form>', 1)[0]
-    for panel in (manual, gabungan):
+    for panel in (manual,):
         assert 'name="profil_parameter"' not in panel
         assert 'Bandingkan isi' not in panel
         assert 'Tampilkan pilihan isi' not in panel
@@ -110,8 +109,8 @@ def test_manual_memilih_profil_otomatis_tanpa_mengubah_rencana(server):
         assert kon.execute('SELECT tingkat FROM siswa').fetchone()[0] == 'P3'
 
 
-def test_draf_baru_tidak_memerlukan_profil_dan_payload_lama_tetap_terbaca():
-    from assistant_inline import GalatInline, parse_draf_gabungan, parse_draf_latihan
+def test_draf_manual_tidak_memerlukan_profil_dan_profil_terbaca():
+    from assistant_inline import GalatInline, parse_draf_latihan
     manual = {
         'topik': ['pola-bilangan'], 'jumlah_soal': ['10'], 'mode': ['drill'],
         'hadir_timer_mode': ['1'], 'durasi_menit': ['30'], 'timer_auto': ['0'],
@@ -119,16 +118,6 @@ def test_draf_baru_tidak_memerlukan_profil_dan_payload_lama_tetap_terbaca():
     assert parse_draf_latihan(manual, ['pola-bilangan']).profil_parameter == ''
     assert parse_draf_latihan(
         dict(manual, profil_parameter=['P3']), ['pola-bilangan']
-    ).profil_parameter == 'P3'
-    gabungan = {
-        'topik': ['pola-bilangan', 'statistika'], 'jumlah_soal': ['10'],
-        'mode': ['drill'], 'format_jawaban': ['isian'],
-    }
-    assert parse_draf_gabungan(
-        gabungan, topics.daftar_topik(), profil_wajib=False
-    ).profil_parameter == ''
-    assert parse_draf_gabungan(
-        dict(gabungan, profil_parameter=['P3']), topics.daftar_topik()
     ).profil_parameter == 'P3'
 
 

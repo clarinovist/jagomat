@@ -464,8 +464,7 @@ def test_history_exact_resource_pagination_inline(server):
     assert len(re.findall(r"Belajar · [0-9]{2} [A-Z][a-z]{2} 1970", halaman_2)) == 2
 
 
-@pytest.mark.parametrize('jenis_draf', ['', 'gabungan', 'remedial'])
-def test_usulan_inline_tinjau_konfirmasi_hasil_idempoten_tanpa_bukti(server, monkeypatch, jenis_draf):
+def test_usulan_inline_tinjau_konfirmasi_hasil_idempoten_tanpa_bukti(server, monkeypatch):
     usulan_sah = {"topik_id": "pola-bilangan", "template_ids": ["deret_aritmetika"],
                   "level": "P3", "jumlah_soal": 10}
     provider = ProviderPalsu({"jawaban": "Usulan siap ditinjau.", "draft_memori": None,
@@ -474,14 +473,6 @@ def test_usulan_inline_tinjau_konfirmasi_hasil_idempoten_tanpa_bukti(server, mon
     token = _token_guru(server)
     anak, _, _, _ = server.ids_inline
     dasar = {"inline_host": "anak", "inline_host_id": str(anak), "inline_posisi": "latihan"}
-    if jenis_draf == 'gabungan':
-        dasar.update(inline_form='gabungan', jumlah_soal='15', mode='drill',
-                     format_jawaban='pilihan_ganda', profil_parameter='P4')
-    elif jenis_draf == 'remedial':
-        from test_remedial_ui import _catat
-        with server.buka() as kon:
-            _catat(kon, anak, 'soal_umur', 'K')
-        dasar.update(inline_form='remedial', jumlah_soal='20')
     _, pilih, _ = server.minta(
         "/pendamping/inline/persetujuan", cookie=token,
         data={**dasar, "kebijakan": assistant_policy.VERSI_KEBIJAKAN, "setuju": "1"}, headers=_origin(server),
@@ -527,12 +518,6 @@ def test_usulan_inline_tinjau_konfirmasi_hasil_idempoten_tanpa_bukti(server, mon
         data=data_konfirmasi, headers=_origin(server),
     )
     assert kode == 200 and "Latihan siap" in hasil_retry
-    if jenis_draf:
-        for halaman in (tinjau, hasil, hasil_retry):
-            assert f'value="{dasar["jumlah_soal"]}" selected' in halaman
-            assert 'value="soal_umur" checked' not in halaman
-        if jenis_draf == 'gabungan':
-            assert 'value="pilihan_ganda" selected' in hasil_retry
     with server.buka() as kon:
         assert kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0] == sebelum_sesi + 1
         assert kon.execute("SELECT COUNT(*) FROM bukti_fokus").fetchone()[0] == sebelum_bukti
@@ -581,43 +566,6 @@ def test_edit_memori_dalam_form_koreksi_hanya_mengambil_field_target(server):
         assert kon.execute("SELECT jawaban FROM jawaban WHERE sesi_soal_id=?", (ids[0],)).fetchone() is None
 
 
-def test_parser_draf_gabungan_dan_remedial_menolak_nilai_asing(server):
-    token = _token_guru(server)
-    anak, _, _, _ = server.ids_inline
-    dasar = {"inline_host": "anak", "inline_host_id": str(anak), "inline_posisi": "latihan"}
-    with server.buka() as kon:
-        sebelum = kon.execute("SELECT COUNT(*) FROM sesi WHERE siswa_id=?", (anak,)).fetchone()[0]
-        sasaran = database.sasaran_remedial_anak(kon, anak)
-    gabungan = {"inline_form": "gabungan", "topik": ["pola-bilangan", "aritmetika-dasar"],
-                "jumlah_soal": "15", "mode": "diagnostik", "format_jawaban": "pilihan_ganda",
-                "profil_parameter": "P4"}
-    import assistant_http
-    import assistant_inline
-    parsed = assistant_http._pisahkan_draf_inline(
-        {k: ([v] if isinstance(v, str) else v) for k, v in {**dasar, **gabungan}.items()},
-        assistant_inline.tujuan_anak(anak, "latihan"),
-    )
-    assert parsed[2].topik == ("pola-bilangan", "aritmetika-dasar")
-    assert parsed[0] == {k: [v] for k, v in dasar.items()}
-    import pytest
-    with pytest.raises(assistant_inline.GalatInline):
-        assistant_inline.parse_draf_gabungan(
-            {"topik": ["pola-bilangan", "asing"], "jumlah_soal": ["15"],
-             "mode": ["diagnostik"], "format_jawaban": ["pilihan_ganda"],
-             "profil_parameter": ["P4"]},
-            __import__('topics').daftar_topik(),
-        )
-    if sasaran:
-        template = str(sasaran[0]["template_id"])
-        remedial = assistant_inline.parse_draf_remedial(
-            {"template_id": [template], "jumlah_soal": ["20"]}, [template]
-        )
-        assert remedial.template_id == (template,) and remedial.jumlah_soal == "20"
-    with server.buka() as kon:
-        assert kon.execute("SELECT COUNT(*) FROM sesi WHERE siswa_id=?", (anak,)).fetchone()[0] == sebelum
-    assert server.provider.panggilan == []
-
-
 def _post_multi(server, token, aksi, data, *, fragment=False):
     req = urllib.request.Request(
         server.alamat + '/pendamping/inline/' + aksi,
@@ -634,8 +582,7 @@ def _post_multi(server, token, aksi, data, *, fragment=False):
         return respons.status, respons.read().decode()
 
 
-@pytest.mark.parametrize('jenis', ['manual', 'gabungan', 'remedial'])
-def test_semua_draf_native_melewati_consent_chat_status_history_error_memori(server, jenis):
+def test_draf_manual_native_melewati_consent_chat_status_history_error_memori(server):
     from test_remedial_ui import _catat
     token = _token_guru(server)
     anak = server.ids_inline[0]
@@ -643,27 +590,15 @@ def test_semua_draf_native_melewati_consent_chat_status_history_error_memori(ser
         _catat(kon, anak, 'soal_umur', 'K')
         sebelum = tuple(kon.iterdump())
     dasar = {'inline_host': 'anak', 'inline_host_id': str(anak), 'inline_posisi': 'latihan'}
-    draf = {
-        'manual': {'inline_form': 'manual', 'topik': 'campuran', 'jumlah_soal': '15',
-                   'mode': 'drill', 'hadir_timer_mode': '1', 'durasi_menit': '49',
-                   'timer_auto': '0', 'format_jawaban': 'pilihan_ganda', 'profil_parameter': 'P4'},
-        'gabungan': {'inline_form': 'gabungan', 'jumlah_soal': '15', 'mode': 'diagnostik',
-                     'format_jawaban': 'pilihan_ganda', 'profil_parameter': 'P4'},
-        'remedial': {'inline_form': 'remedial', 'jumlah_soal': '20'},
-    }[jenis]
+    draf = {'inline_form': 'manual', 'topik': 'campuran', 'jumlah_soal': '15',
+            'mode': 'drill', 'hadir_timer_mode': '1', 'durasi_menit': '49',
+            'timer_auto': '0', 'format_jawaban': 'pilihan_ganda', 'profil_parameter': 'P4'}
     def kirim(aksi, tambahan=None, kode=200):
         status, isi = _post_multi(server, token, aksi, {**dasar, **draf, **(tambahan or {})})
         assert status == kode, isi[-500:]
         assert f'value="{draf["jumlah_soal"]}" selected' in isi
-        if jenis == 'manual':
-            assert 'value="49"' in isi
-            assert 'name="timer_mode" value="sesi" checked' not in isi
-        elif jenis == 'gabungan':
-            assert 'id="mode-gabungan" value="gabungan" checked' in isi
-            assert 'name="topik" value="pola-bilangan" checked' not in isi
-            assert 'value="pilihan_ganda" selected' in isi
-        else:
-            assert 'name="template_id" value="soal_umur" checked' not in isi
+        assert 'value="49"' in isi
+        assert 'name="timer_mode" value="sesi" checked' not in isi
         return isi
     kirim('buka')
     kirim('tutup')
@@ -686,26 +621,6 @@ def test_semua_draf_native_melewati_consent_chat_status_history_error_memori(ser
     assert 'inline_form' not in muatan and 'durasi_menit' not in muatan
 
 
-@pytest.mark.parametrize('buruk', [
-    {'mode': ['drill', 'diagnostik']}, {'asing': 'rahasia'},
-    {'topik': ['pola-bilangan', 'asing']}, {'sumber_sesi_id': '999999'},
-])
-def test_draf_gabungan_field_asing_ganda_ditolak_tanpa_efek(server, buruk):
-    token = _token_guru(server)
-    anak = server.ids_inline[0]
-    data = {'inline_host': 'anak', 'inline_host_id': str(anak), 'inline_posisi': 'latihan',
-            'inline_form': 'gabungan', 'jumlah_soal': '15', 'mode': 'drill',
-            'format_jawaban': 'isian', 'profil_parameter': 'P4', **buruk}
-    with server.buka() as kon:
-        sebelum = tuple(kon.iterdump())
-    kode, _ = _post_multi(server, token, 'buka', data)
-    assert kode == 404
-    assert server.provider.panggilan == []
-    assert not assistant_schema.BAWAAN.exists()
-    with server.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
-
-
 def test_bookmark_sesi_dibatalkan_tetap_memiliki_form_panel_mandiri(server):
     token = _token_guru(server)
     sesi = server.ids_inline[1]
@@ -715,27 +630,6 @@ def test_bookmark_sesi_dibatalkan_tetap_memiliki_form_panel_mandiri(server):
     assert kode == 200
     assert 'action="/pendamping/inline/persetujuan"' in isi
     assert f'form="form-koreksi-{sesi}"' not in isi
-
-
-def test_remedial_sumber_native_owner_valid_dipulihkan(server):
-    from test_remedial_ui import _catat
-    token = _token_guru(server)
-    anak = server.ids_inline[0]
-    with server.buka() as kon:
-        sumber = _catat(kon, anak, 'soal_umur', 'K')
-        sebelum = tuple(kon.iterdump())
-    dasar = {'inline_host': 'anak', 'inline_host_id': str(anak), 'inline_posisi': 'latihan',
-             'inline_form': 'remedial', 'jumlah_soal': '20', 'sumber_sesi_id': str(sumber)}
-    for aksi in ('buka', 'tutup'):
-        kode, isi = _post_multi(server, token, aksi, dasar)
-        assert kode == 200
-        assert f'name="sumber_sesi_id" value="{sumber}"' in isi
-    asing = _post_multi(server, token, 'buka', {**dasar, 'sumber_sesi_id': str(server.ids_inline[3])})
-    hilang = _post_multi(server, token, 'buka', {**dasar, 'sumber_sesi_id': '999999'})
-    assert asing == hilang and asing[0] == 404
-    with server.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
-    assert server.provider.panggilan == []
 
 
 def test_pilih_sumber_nomor_hilang_asing_sama_404_tanpa_store(server):
@@ -767,36 +661,6 @@ def test_payload_ganda_atau_terlalu_besar_tidak_memberi_consent(server, tambahan
     })
     assert kode in (404, 413)
     assert not assistant_schema.BAWAAN.exists()
-    assert server.provider.panggilan == []
-
-
-def test_draf_gabungan_native_dipulihkan_tanpa_membuat_sesi(server):
-    token = _token_guru(server)
-    anak, _, _, _ = server.ids_inline
-    dasar = {"inline_host": "anak", "inline_host_id": str(anak), "inline_posisi": "latihan"}
-    gabungan = {"inline_form": "gabungan", "topik": ["pola-bilangan", "aritmetika-dasar"],
-                "jumlah_soal": "15", "mode": "diagnostik", "format_jawaban": "pilihan_ganda",
-                "profil_parameter": "P4"}
-    with server.buka() as kon:
-        sebelum = kon.execute("SELECT COUNT(*) FROM sesi WHERE siswa_id=?", (anak,)).fetchone()[0]
-    import urllib.request
-    req = urllib.request.Request(
-        server.alamat + "/pendamping/inline/buka",
-        data=urllib.parse.urlencode({**dasar, **gabungan}, doseq=True).encode(),
-        method="POST",
-        headers={"Content-Type": "application/x-www-form-urlencoded", "Cookie": f"osn_sesi={token}", **_origin(server)},
-    )
-    with urllib.request.urlopen(req, timeout=10) as respons:
-        kode, isi = respons.status, respons.read().decode()
-    assert kode == 200
-    assert 'value="pola-bilangan" checked' in isi and 'value="aritmetika-dasar" checked' in isi
-    assert 'value="15" selected' in isi and 'value="diagnostik" checked' in isi
-    assert 'value="pilihan_ganda" selected' in isi
-    panel_gabungan = isi.split('id="form-latihan-gabungan-', 1)[1].split('</form>', 1)[0]
-    assert 'name="profil_parameter"' not in panel_gabungan
-    assert 'Jagomat memilih satu cakupan' in panel_gabungan
-    with server.buka() as kon:
-        assert kon.execute("SELECT COUNT(*) FROM sesi WHERE siswa_id=?", (anak,)).fetchone()[0] == sebelum
     assert server.provider.panggilan == []
 
 
@@ -1063,3 +927,21 @@ def test_chat_resource_lain_ditolak_identik_dan_draf_tidak_dipantulkan(server):
     assert asing[1] == hilang[1]
     assert "rahasia-draf" not in asing[1]
     assert server.provider.panggilan == []
+
+
+@pytest.mark.parametrize('jenis', ['gabungan', 'remedial'])
+def test_draf_jenis_yang_sudah_dihapus_ditolak_tanpa_efek(server, jenis):
+    """Form gabungan dan remedial sudah dihapus: nilainya ditolak sebagai identitas form tak sah."""
+    token = _token_guru(server)
+    anak = server.ids_inline[0]
+    data = {'inline_host': 'anak', 'inline_host_id': str(anak), 'inline_posisi': 'latihan',
+            'inline_form': jenis, 'jumlah_soal': '10', 'topik': 'pola-bilangan',
+            'template_id': 'deret_aritmetika', 'mode': 'drill'}
+    with server.buka() as kon:
+        sebelum = tuple(kon.iterdump())
+    status, isi = _post_multi(server, token, 'buka', data)
+    assert status == 400
+    assert 'Identitas form bantuan tidak sah.' in isi
+    assert server.provider.panggilan == []
+    with server.buka() as kon:
+        assert tuple(kon.iterdump()) == sebelum

@@ -49,7 +49,7 @@ def test_default_berikutnya_dan_hanya_tab_terpilih_dirender(db):
     assert isi.count('class="st-kartu-baris kartu-sesi-guru') <= 3
     manual = _isi(kon, anak, query='section=latihan')
     assert f'action="/sesi-baru/{anak}"' in manual
-    assert f'data-url="/sesi-gabungan/{anak}"' in manual
+    assert f'data-url="/sesi-gabungan/{anak}"' not in manual
     assert '<summary>Pengaturan lanjutan</summary>' in manual
     assert 'class="profil-taches-st"' not in manual
 

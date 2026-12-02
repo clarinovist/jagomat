@@ -3,14 +3,10 @@ import html
 
 from topics import TOPIK_BAWAAN, ambil
 from templates import LEVEL
-from template_labels import nama_tipe_soal
-from basic_numbers_versions import template_dibuka
 from question_context import daftar_topik_latihan, profil_otomatis, topik_dasar
 from question_variants_ui import pemilih_dasar
 
-MODES = (('manual','Pilih satu topik','Cocok untuk melatih topik tertentu.'),
-         ('remedial','Dari hasil terbaru','Bagian yang masih perlu dibantu.'),
-         ('gabungan','Gabungan topik','Campur beberapa topik sekaligus.'))
+MODES = (('manual','Pilih satu topik','Cocok untuk melatih topik tertentu.'),)
 
 
 def _e(nilai):
@@ -34,22 +30,10 @@ def _label_topik(topik_id):
     return f'{nama} ({rentang_kelas(ambil(topik_id).komposisi)})'
 
 
-def render(kon, siswa, *, mode='manual', draf_latihan=None, draf_gabungan=None,
-           draf_remedial=None, bantuan='', kontrol_mode=None):
-    import database
+def render(kon, siswa, *, draf_latihan=None, bantuan='', kontrol_mode=None):
     from choice_pages import kontrol_format
     sid = int(siswa['id'])
-    aktif = 'gabungan' if draf_gabungan else 'remedial' if draf_remedial else 'manual' if draf_latihan else mode
-    if aktif not in {m[0] for m in MODES}:
-        aktif = 'manual'
-    urls = {'manual':f'/sesi-baru/{sid}', 'gabungan':f'/sesi-gabungan/{sid}', 'remedial':f'/sesi-remedial/{sid}'}
-    selector = (f'<form class="latihan-pemilih-st" method="get" action="/anak/{sid}">'
-                '<input type="hidden" name="section" value="latihan">'
-                '<fieldset><legend>Latihan tentang apa?</legend><div class="latihan-mode-st">'
-                + ''.join(f'<label><input type="radio" name="mode_latihan" id="mode-{kode}" value="{kode}"'
-                          + (' checked' if kode == aktif else '') + f'><span><b>{nama}</b><small>{desk}</small></span></label>'
-                          for kode,nama,desk in MODES)
-                + '</div></fieldset><noscript><button class="st-tombol-sekunder" type="submit">Tampilkan mode</button></noscript></form>')
+    urls = {'manual': f'/sesi-baru/{sid}'}
     terakhir = kon.execute('SELECT topik,level FROM sesi WHERE siswa_id=? ORDER BY tanggal DESC,id DESC LIMIT 1', (sid,)).fetchone()
     tersedia = daftar_topik_latihan()
     topik = draf_latihan.topik if draf_latihan else terakhir['topik'] if terakhir else TOPIK_BAWAAN
@@ -84,42 +68,12 @@ def render(kon, siswa, *, mode='manual', draf_latihan=None, draf_gabungan=None,
               + variasi + '<details class="atur-latihan-st profil-lanjutan-st"><summary>Pengaturan lanjutan</summary>'
               '<small>Jagomat memilih cakupan yang sesuai untuk topik ini.</small>'
               + kontrol_format('manual', getattr(draf_latihan,'format_jawaban','isian')) + kontrol_mode(draf_latihan) + '</details>')
-    dipilih = set(draf_gabungan.topik) if draf_gabungan else set()
-    gabungan = ('<p>Pilih dua topik atau lebih. Soal akan dicampur bergantian.</p><div class="latihan-topik-grid">'
-                + ''.join(f'<label><input type="checkbox" data-pilih name="topik" value="{_e(k)}"'
-                          + (' checked' if k in dipilih else '') + f'> {_e(_label_topik(k))}</label>'
-                          for k in tersedia if k != 'campuran' and not topik_dasar(k)) + '</div>'
-                + ''.join(f'<p><small>{_e(_label_topik(k))} tidak bisa digabung karena belum ada topik lain '
-                          'untuk kelas yang sama. Pilih lewat “Pilih satu topik”.</small></p>' for k in dasar_ids)
-                + jumlah('gabungan',draf_gabungan,'10',(10,15,20))
-                + '<details class="atur-latihan-st profil-lanjutan-st"><summary>Pengaturan lanjutan</summary>'
-                + '<small>Jagomat memilih satu cakupan yang tersedia pada semua topik pilihan.</small>'
-                + kontrol_format('gabungan',getattr(draf_gabungan,'format_jawaban','isian'))
-                + '<label>Mode sesi<select class="st-input" name="mode">'
-                + ''.join(f'<option value="{k}"' + (' selected' if k == getattr(draf_gabungan,'mode','drill') else '') + f'>{v}</option>'
-                          for k,v in (('drill','Latihan Cepat'),('diagnostik','Mode Diagnosa')))
-                + '</select></label></details>')
-    sasaran = (database.sasaran_remedial_sesi(kon, sid, int(draf_remedial.sumber_sesi_id))
-               if draf_remedial and draf_remedial.sumber_sesi_id else database.sasaran_remedial_anak(kon, sid))
-    sasaran = [s for s in sasaran if s['topik'] in tersedia and template_dibuka(s['template_id'])]
-    saran = [str(s['template_id']) for s in sasaran if s['direkomendasikan']]
-    dicentang = set(draf_remedial.template_id) if draf_remedial else set(saran[:3])
-    remedial = ('<p>Yang sudah dicentang adalah saran dari hasil terbaru. Anda bisa mengubahnya. Pilih maksimal 3 tipe soal.</p>'
-                '<div class="daftar-remedial-st">'
-                + ''.join('<label class="pilihan-remedial-st"><input type="checkbox" data-pilih name="template_id" '
-                          f'value="{_e(s["template_id"])}"' + (' checked' if s['template_id'] in dicentang else '')
-                          + f'><span><b>{_e(nama_tipe_soal(s["template_id"]))}</b><small>Perlu diperhatikan · {int(s["kali_salah"])} kali</small></span></label>'
-                          for s in sasaran) + '</div>'
-                + ('<p>Belum ada bagian yang disarankan dari hasil terbaru. Pilih satu topik untuk latihan tambahan.</p>' if not sasaran else '')
-                + jumlah('remedial',draf_remedial,'10',(10,15,20)))
-    if draf_remedial and draf_remedial.sumber_sesi_id:
-        remedial += f'<input type="hidden" name="sumber_sesi_id" value="{int(draf_remedial.sumber_sesi_id)}">'
-    panels = {'manual':manual,'gabungan':gabungan,'remedial':remedial}
+    panels = {'manual': manual}
     isi = ''.join(f'<fieldset data-mode-latihan="{k}" data-url="{urls[k]}" data-form-id="form-latihan-{k}-{sid}"'
-                  + (' disabled hidden' if k != aktif else '') + f'><legend>{nama}</legend>{panels[k]}</fieldset>'
+                  + f'><legend>{nama}</legend>{panels[k]}</fieldset>'
                   for k,nama,_ in MODES)
-    form = (f'<form id="form-latihan-{aktif}-{sid}" data-latihan-terpadu method="post" action="{urls[aktif]}">'
-            f'<input type="hidden" name="inline_form" value="{aktif}">' + isi
+    form = (f'<form id="form-latihan-manual-{sid}" data-latihan-terpadu method="post" action="{urls["manual"]}">'
+            '<input type="hidden" name="inline_form" value="manual">' + isi
             + '<div class="latihan-aksi-st"><button type="submit" data-buat-latihan class="st-tombol-coral">Buat latihan</button>'
             '<p>Latihan tambahan tercatat di Riwayat, tapi tidak mengubah tugas di Beranda.</p></div>'
             '<div class="profil-assistant-st">' + bantuan + '</div></form>')
@@ -143,4 +97,4 @@ def render(kon, siswa, *, mode='manual', draf_latihan=None, draf_gabungan=None,
     starter = skill_pilot_ui.starter(kon,sid)
     if starter:
         starter = '<section class="eksplorasi-opsional-st"><h2 class="st">Eksplorasi opsional</h2>' + starter + '</section>'
-    return '<section class="latihan-terpadu-st"><h2 class="st">Buat latihan baru</h2>' + selector + form + kartu_diagnostik + starter + '</section>', aktif
+    return '<section class="latihan-terpadu-st"><h2 class="st">Buat latihan baru</h2>' + form + kartu_diagnostik + starter + '</section>', 'manual'

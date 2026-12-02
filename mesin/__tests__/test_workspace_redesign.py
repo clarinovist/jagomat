@@ -35,19 +35,29 @@ def server(tmp_path,monkeypatch):
     s.berhenti()
 
 
-def test_mode_native_satu_form_aktif_dan_hash_csp_tanpa_jaringan_baru(server):
-    for mode,route in (('manual','sesi-baru'),('gabungan','sesi-gabungan'),('remedial','sesi-remedial')):
-        kode,isi,headers=server.minta(f'/anak/{server.anak}?section=latihan&mode_latihan={mode}',auth=('guru',SANDI_GURU))
-        assert kode==200
-        tags=Markup(isi).tags
-        forms=[a for t,a in tags if t=='form' and 'data-latihan-terpadu' in a]
-        assert len(forms)==1 and forms[0]['action']==f'/{route}/{server.anak}'
-        panels=[a for t,a in tags if t=='fieldset' and 'data-mode-latihan' in a]
-        assert len(panels)==3
-        assert [a['data-mode-latihan'] for a in panels if 'disabled' not in a]==[mode]
-        assert '<noscript>' in isi and 'Tampilkan mode' in isi
-        assert f"'sha256-{practice_browser.HASH_LATIHAN}'" in headers['Content-Security-Policy']
-        assert '<script>'+practice_browser.SKRIP_LATIHAN+'</script>' in isi
+def test_form_manual_satu_dan_hash_csp_tanpa_jaringan_baru(server):
+    kode,isi,headers=server.minta(f'/anak/{server.anak}?section=latihan',auth=('guru',SANDI_GURU))
+    assert kode==200
+    tags=Markup(isi).tags
+    forms=[a for t,a in tags if t=='form' and 'data-latihan-terpadu' in a]
+    assert len(forms)==1 and forms[0]['action']==f'/sesi-baru/{server.anak}'
+    panels=[a for t,a in tags if t=='fieldset' and 'data-mode-latihan' in a]
+    assert [a['data-mode-latihan'] for a in panels]==['manual']
+    assert 'Tampilkan mode' not in isi
+    assert f"'sha256-{practice_browser.HASH_LATIHAN}'" in headers['Content-Security-Policy']
+    assert '<script>'+practice_browser.SKRIP_LATIHAN+'</script>' in isi
+
+
+@pytest.mark.parametrize('mode', ['gabungan', 'remedial'])
+def test_tautan_lama_mode_latihan_dihapus_tetap_form_manual(server, mode):
+    """Tautan lama dengan nilai mode yang sudah dihapus tetap 200 dan hanya menampilkan form manual."""
+    kode,isi,_=server.minta(f'/anak/{server.anak}?section=latihan&mode_latihan={mode}',auth=('guru',SANDI_GURU))
+    assert kode==200
+    tags=Markup(isi).tags
+    forms=[a for t,a in tags if t=='form' and 'data-latihan-terpadu' in a]
+    assert len(forms)==1 and forms[0]['action']==f'/sesi-baru/{server.anak}'
+    panels=[a for t,a in tags if t=='fieldset' and 'data-mode-latihan' in a]
+    assert [a['data-mode-latihan'] for a in panels]==['manual']
     assert 'fetch(' not in practice_browser.SKRIP_LATIHAN
     assert 'localStorage' not in practice_browser.SKRIP_LATIHAN
     assert practice_browser.HASH_LATIHAN == base64.b64encode(hashlib.sha256(practice_browser.SKRIP_LATIHAN.encode()).digest()).decode()
@@ -56,15 +66,6 @@ def test_mode_native_satu_form_aktif_dan_hash_csp_tanpa_jaringan_baru(server):
     assert not practice_browser.memiliki_latihan(b'<body>&lt;form data-latihan-terpadu&gt;</body>')
     assert practice_browser.memiliki_latihan(b'<body><form data-latihan-terpadu></form></body>')
     assert 'input.matches(\':disabled\')' in assistant_browser.SKRIP_CHAT
-
-
-def test_gabungan_satu_topik_ditolak_server_tanpa_buat_sesi(server):
-    with server.buka() as kon:
-        sebelum=tuple(kon.iterdump())
-    kode,isi,_=server.minta(f'/sesi-gabungan/{server.anak}',auth=('guru',SANDI_GURU),data={'topik':'pola-bilangan','jumlah_soal':'10'})
-    assert kode in (200,400)
-    with server.buka() as kon:
-        assert tuple(kon.iterdump())==sebelum
 
 
 def test_laporan_dua_tampilan_satu_disclaimer_dan_periode_semua(server):

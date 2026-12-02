@@ -213,7 +213,9 @@ def test_halaman_anak_tetap_utuh(anak):
     assert "Sesi #" not in _tanpa_gaya(rencana)
     assert "Sesi #" in _render_anak(db, sid, 'riwayat')
     assert "Buat latihan" in latihan
-    assert 'data-mode-latihan="gabungan"' in latihan
+    assert 'data-mode-latihan="manual"' in latihan
+    assert 'data-mode-latihan="gabungan"' not in latihan
+    assert 'Tes Diagnostik Baku' in latihan
     assert latihan.count('data-buat-latihan') == 1
     assert "Claudia" in rencana
 
@@ -436,12 +438,12 @@ def test_halaman_lain_tidak_ikut_melebar(anak):
 #   anggun), bukan halaman kosong tanpa cara membuat sesi.
 
 
-def test_tiga_form_tetap_utuh_dengan_action_masing_masing(anak):
+def test_satu_form_manual_utuh_dengan_action_sendiri(anak):
     """Pembungkusan visual tidak boleh mengubah kontrak POST."""
     db, sid = anak
     markup = _tanpa_gaya(_render_anak(db, sid, 'latihan'))
     assert f'action="/sesi-baru/{sid}"' in markup
-    assert f'data-url="/sesi-gabungan/{sid}"' in markup
+    assert f'data-url="/sesi-gabungan/{sid}"' not in markup
     assert markup.count('data-latihan-terpadu') == 1
 
 
@@ -452,28 +454,13 @@ def test_kartu_buat_latihan_membungkus_form(anak):
     assert markup.index('latihan-terpadu-st') < markup.index('/sesi-baru/')
 
 
-def test_tab_memakai_radio_bukan_javascript(anak):
-    """Tab harus radio murni; tidak boleh ada handler JS baru."""
+def test_tanpa_pemilih_mode_dan_tanpa_handler_klik(anak):
+    """Pemilih mode sudah dihapus; tidak boleh ada handler JS baru."""
     db, sid = anak
     markup = _tanpa_gaya(_render_anak(db, sid, 'latihan'))
-    assert 'name="mode_latihan"' in markup
+    assert 'name="mode_latihan"' not in markup
     assert "addEventListener(\"click\"" not in markup
     assert "onclick=" not in markup
-
-
-def test_radio_tab_di_luar_form(anak):
-    """Radio tab tidak boleh ikut terkirim sebagai field form.
-
-    Diperiksa dengan menghitung <form> yang masih terbuka di titik radio
-    berada — bukan sekadar membandingkan posisi dengan form pertama di
-    halaman, karena topbar sudah memuat form logout jauh di atas.
-    """
-    db, sid = anak
-    markup = _tanpa_gaya(_render_anak(db, sid, 'latihan'))
-    pemilih = markup.split('class="latihan-pemilih-st"', 1)[1].split('</form>', 1)[0]
-    assert 'method="get"' in pemilih and 'name="mode_latihan"' in pemilih
-    form = markup.split('data-latihan-terpadu', 1)[1].split('</form>', 1)[0]
-    assert 'name="mode_latihan"' not in form
 
 
 def test_panel_disembunyikan_hanya_bila_has_didukung():

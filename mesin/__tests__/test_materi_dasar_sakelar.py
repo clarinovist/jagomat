@@ -91,39 +91,12 @@ def sumber_dasar(server, monkeypatch):
     return sumber
 
 
-@pytest.mark.parametrize('sumber_eksplisit', [False, True])
-def test_mati_remedial_tanpa_efek(server, monkeypatch, sumber_eksplisit):
-    sumber = sumber_dasar(server, monkeypatch)
-    awal, jumlah = keadaan(server), jumlah_baris(server)
-    data = {'template_id': 'tambah_dasar', 'jumlah_soal': '5'}
-    if sumber_eksplisit:
-        data['sumber_sesi_id'] = str(sumber)
-    kode, isi, _ = post(server, data, route='sesi-remedial')
-    assert kode == 400
-    assert 'Materi ini belum dibuka.' in isi
-    assert jumlah_baris(server) == jumlah
-    assert keadaan(server) == awal
-    with server.buka() as kon:
-        with pytest.raises(ValueError, match='Materi ini belum dibuka'):
-            database.buat_sesi_remedial(kon, server.siswa, template_ids=['tambah_dasar'])
-    assert keadaan(server) == awal
-
-
 def test_mati_penawaran_remedial_dan_topik_terakhir(server, monkeypatch):
     sumber = sumber_dasar(server, monkeypatch)
-    assert 'value="tambah_dasar"' not in panel(halaman(server, 'remedial'), 'remedial')
     assert 'value="bilangan-dasar"' not in panel(halaman(server), 'manual')
     kode, isi, _ = server.minta('/sesi/%d' % sumber, auth=('guru', SANDI_GURU))
     assert kode == 200
     assert 'value="tambah_dasar"' not in isi
-
-
-def test_mati_gabungan_tanpa_efek(server):
-    awal = keadaan(server)
-    kode, isi, _ = post(server, [('topik', 'bilangan-dasar'), ('topik', 'pola-bilangan')], route='sesi-gabungan')
-    assert kode == 400
-    assert 'Materi ini belum dibuka.' in isi
-    assert keadaan(server) == awal
 
 
 def test_mati_pendamping_katalog_dan_validasi(monkeypatch):
@@ -138,10 +111,9 @@ def test_mati_pendamping_katalog_dan_validasi(monkeypatch):
                                           'template_ids': ['tambah_dasar'], 'jumlah_soal': 10})
 
 
-@pytest.mark.parametrize('jenis', ['manual', 'gabungan'])
-def test_mati_topik_sah_draf(jenis, monkeypatch):
+def test_mati_topik_sah_draf(monkeypatch):
     monkeypatch.setenv('OSN_MATERI_DASAR', '0')
-    nama = 'parse_draf_latihan' if jenis == 'manual' else 'parse_draf_gabungan'
+    nama = 'parse_draf_latihan'
     asli = getattr(assistant_inline, nama)
     terlihat = []
 
@@ -150,7 +122,7 @@ def test_mati_topik_sah_draf(jenis, monkeypatch):
         return asli(data, topik_sah, **kwargs)
 
     monkeypatch.setattr(assistant_inline, nama, periksa)
-    data = {'inline_form': [jenis], 'topik': ['bilangan-dasar'], 'jumlah_soal': ['10'],
+    data = {'inline_form': ['manual'], 'topik': ['bilangan-dasar'], 'jumlah_soal': ['10'],
             'mode': ['drill'], 'durasi_menit': ['15'], 'timer_auto': ['0']}
     with pytest.raises(assistant_inline.GalatInline):
         assistant_inline_http._pisahkan_draf_inline(data, assistant_inline.tujuan_anak(7, 'latihan'))
@@ -218,9 +190,7 @@ def test_mati_pembaca_guru_lain_404_identik(server, monkeypatch, jalur):
     assert keadaan(server) == awal
 
 
-@pytest.mark.parametrize('route,data', [('sesi-baru', {'topik': 'bilangan-dasar'}),
-                                       ('sesi-remedial', {'template_id': 'tambah_dasar'}),
-                                       ('sesi-gabungan', [('topik', 'bilangan-dasar'), ('topik', 'pola-bilangan')])])
+@pytest.mark.parametrize('route,data', [('sesi-baru', {'topik': 'bilangan-dasar'})])
 def test_mati_pembuat_guru_lain_404_identik(server, route, data):
     auth.tambah_akun('guru-lain', SANDI_GURU, 'guru', path=auth.BERKAS_SANDI)
     awal = keadaan(server)
@@ -243,16 +213,6 @@ def test_mati_writer_langsung_tanpa_efek(server, pembuat):
                                               topik=topics.paket_untuk_template(['tambah_dasar']), level='P1')
             else:
                 database.buat_sesi_gabungan(kon, server.siswa, 5, ['bilangan-dasar', 'pola-bilangan'])
-    assert keadaan(server) == awal
-
-
-def test_mati_draf_remedial(server, monkeypatch):
-    sumber = sumber_dasar(server, monkeypatch)
-    awal = keadaan(server)
-    data = {'inline_form': ['remedial'], 'template_id': ['tambah_dasar'],
-            'jumlah_soal': ['10'], 'sumber_sesi_id': [str(sumber)]}
-    with pytest.raises(assistant_inline.GalatInline):
-        assistant_inline_http._pisahkan_draf_inline(data, assistant_inline.tujuan_anak(server.siswa, 'latihan'))
     assert keadaan(server) == awal
 
 

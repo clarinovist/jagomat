@@ -21,7 +21,7 @@ from teacher_corrections import (
 from teacher_shell import _halaman, _topbar_stitch, kelas_shell
 from offline_browser import SKRIP_OFFLINE
 from teacher_style import SKRIP_MATA_SANDI, SKRIP_CEGAH_KIRIM_GANDA
-from teacher_workspace import _ambil, _form_remedial, _tanggal_ringkas
+from teacher_workspace import _ambil, _tanggal_ringkas
 
 
 def _soal_dari_baris(baris):
@@ -688,21 +688,6 @@ def halaman_sesi_stitch(
     # berganti nama tergantung sudah/belum dikirim (2026-10-04).
     pil = pil.replace(">Koreksi</a>", ">Soal &amp; kunci</a>")
 
-    blok_remedial = ""
-    if sudah_dikirim and info["direview"] and not sesi_pilot:
-        sasaran_sesi = database.sasaran_remedial_sesi(
-            kon, int(info["siswa_id"]), sesi_id
-        )
-        blok_remedial = _form_remedial(
-            sasaran_sesi,
-            int(info["siswa_id"]),
-            judul="Perbaiki kesalahan dari sesi ini",
-            penjelasan=(
-                "Pilih tipe soal yang ingin diulang. Soal baru memakai angka "
-                "berbeda, tetapi melatih hal yang sama."
-            ),
-            sumber_sesi_id=sesi_id,
-        )
 
     if sudah_dikirim:
         sudah_dikonfirmasi = konfirmasi_masih_aktif
@@ -1058,11 +1043,6 @@ def halaman_sesi_stitch(
             'Saya memahami sesi ini akan dibatalkan.</label>'
             '<button type="submit" class="tombol-kecil-st">Batalkan sesi</button></form>'
         )
-    alat_lanjutan = (
-        '<details class="koreksi-opsi-st"><summary>Atur latihan lanjutan sendiri</summary>'
-        f'{blok_remedial}</details>'
-        if blok_remedial else ""
-    )
     palang_enter = (
         f'<button type="submit" form="form-koreksi-{sesi_id}" hidden disabled aria-hidden="true"></button>'
         if sudah_dikirim and not sesi_dibatalkan else ""
@@ -1088,8 +1068,7 @@ def halaman_sesi_stitch(
         f"{aksi_rencana}"
         f"{blok_isi}"
         + (parent_help.kartu_pendampingan() if sudah_dikirim and not sesi_dibatalkan else '')
-        + f"{alat_lanjutan}"
-        f'<div class="danger-zone-st">'
+        + f'<div class="danger-zone-st">'
         f'<p class="sub">{keterangan_bahaya}</p>'
         f'{aksi_bahaya_tampil}</div>'
         f"</main>"

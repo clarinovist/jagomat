@@ -22,10 +22,8 @@ FAQ = {
                 'Ikuti satu langkah yang tersedia di Beranda ini. Jika ada hasil menunggu tinjauan, '
                 'buka sesi yang ditunjuk lalu dengarkan cara anak sebelum mengonfirmasi hasil. '
                 'Latihan tambahan tidak menggantikan tugas di Beranda.'),
-    'latihan': ('Bagaimana membuat latihan dari hasil terbaru?',
-                'Pilih mode Dari hasil terbaru pada form di atas. Tinjau tipe soal yang disarankan, '
-                'sesuaikan pilihan dan jumlahnya, lalu tekan Buat latihan. '
-                'Jika belum ada bagian yang disarankan, pilih satu topik untuk latihan tambahan. '
+    'latihan': ('Bagaimana membuat latihan tambahan?',
+                'Pilih topik dan jumlah soal pada form di atas, lalu tekan Buat latihan. '
                 'Latihan ini tercatat di Riwayat, bukan bukti penguasaan atau pengganti tugas di Beranda.'),
     'perkembangan': ('Apa arti sedang dipelajari dan menunjukkan pemahaman?',
                      'Sedang dipelajari berarti target sedang dipelajari, bukan otomatis sudah dipahami. '
