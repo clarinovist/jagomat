@@ -9,6 +9,9 @@ lewat CLI
 Jalur yang sama juga menyapu bukti langganan Latihan Harian (`harian_bukti_retensi`: DB belajar, subfolder `harian/`)
 setelah sapuan transfer; DB belajar tidak ada = dilewati, gagalnya membuat exit 1 seperti sapuan transfer.
 
+Sapuan berkas contoh soal Lomba (`lomba_contoh_retensi`, DB contoh terpisah) dijalankan dari sini juga setelah
+sapuan langganan; DB contoh tidak ada = dilewati, galatnya dihitung gagal tanpa membatalkan sapuan lain.
+
 Aturan keamanan:
 
 - Urutan per bukti: hapus berkas dulu, baru tandai di ledger. Bila proses mati di antaranya, bukti
@@ -200,6 +203,36 @@ def _sapu_langganan(opsi_belajar: Optional[str], path_db: Path, folder: Path, se
     return hasil.gagal
 
 
+PESAN_CONTOH_GAGAL = "Sapu retensi contoh Lomba gagal karena galat tak terduga; sapuan bukti lain tetap selesai."
+PESAN_CONTOH_PERIKSA = ("Ada berkas contoh yang gagal: periksa izin dan OSN_DIREKTORI_CONTOH_LOMBA. "
+                        "Folder hilang atau berupa symlink tidak menandai apa pun.")
+
+
+def _sapu_contoh_lomba(kini: str) -> int:
+    """Sapuan berkas contoh Lomba (`lomba_contoh_retensi`): mencetak angka saja, mengembalikan jumlah gagal."""
+    import lomba_contoh_retensi as contoh
+    hasil = contoh.sapu(kini)
+    if hasil.dilewati:
+        print(contoh.PESAN_DILEWATI)
+        return 0
+    print(contoh.ringkasan(hasil))
+    pesan = contoh.peringatan(hasil)
+    if pesan:
+        print(pesan, file=sys.stderr)
+    if hasil.gagal and not hasil.melebihi_ambang:
+        print(PESAN_CONTOH_PERIKSA, file=sys.stderr)
+    return hasil.gagal
+
+
+def _sapu_contoh_aman(kini: str) -> int:
+    """Galat apa pun di sapuan contoh Lomba dicetak tanpa path dan dihitung gagal; sapuan lain tidak terpengaruh."""
+    try:
+        return _sapu_contoh_lomba(kini)
+    except Exception:  # sengaja luas: contoh Lomba tidak boleh menggagalkan sapuan bukti transfer dan langganan
+        print(PESAN_CONTOH_GAGAL, file=sys.stderr)
+        return 1
+
+
 def main(argv=None, *, sekarang: Optional[str] = None) -> int:
     """Operator eksplisit; tidak pernah dipanggil startup atau GET. `sekarang` hanya untuk uji."""
     parser = argparse.ArgumentParser(description="Sapu retensi bukti transfer (30 hari sesudah keputusan; yatim > 24 jam)")
@@ -222,8 +255,10 @@ def main(argv=None, *, sekarang: Optional[str] = None) -> int:
         return 2
     print(_ringkasan(hasil))
     gagal_langganan = _sapu_langganan(args.database_belajar, path_db, folder, kini)
+    gagal_contoh = _sapu_contoh_aman(kini)
     if hasil.gagal or gagal_langganan:
         print(COPY_PERIKSA_FOLDER, file=sys.stderr)
+    if hasil.gagal or gagal_langganan or gagal_contoh:
         return EXIT_SEBAGIAN
     return 0
 

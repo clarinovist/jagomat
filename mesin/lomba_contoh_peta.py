@@ -5,6 +5,7 @@ Tulis lewat `dasar._transaksi` (BEGIN IMMEDIATE); berkas harus masih aktif di da
 Baris berlaku = baris pemetaan id terbesar per nomor; putusan berlaku = putusan id terbesar per pemetaan_id.
 """
 import secrets
+import sqlite3
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import contest_bank as BANK
@@ -53,6 +54,14 @@ SQL_TULIS_PUTUSAN = (
 )
 
 
+SQL_DIPUTUS_PEMETAAN = (
+    "SELECT u.pemetaan_id, u.diputus FROM putusan u "
+    "WHERE u.id IN (SELECT MAX(id) FROM putusan GROUP BY pemetaan_id)"
+)
+SQL_KIRIMAN_TERAKHIR = "SELECT berkas_id, MAX(dikirim) FROM kiriman GROUP BY berkas_id"
+SQL_PUTUSAN_TERAKHIR = "SELECT berkas_id, MAX(diputus) FROM putusan GROUP BY berkas_id"
+
+
 class PetaTolak(ValueError):
     """Isian pemetaan, kiriman, atau putusan tidak sah; pesannya sudah Bahasa Indonesia untuk pengguna."""
 
@@ -86,6 +95,32 @@ def muatan(berkas_id: Optional[str] = None) -> Dict[str, dict]:
 
 def peta_berkas(berkas_id: str) -> dict:
     return muatan(berkas_id).get(berkas_id, status.PETA_KOSONG)
+
+
+def _versi_dalam(kon: sqlite3.Connection) -> int:
+    return kon.execute("PRAGMA user_version").fetchone()[0]
+
+
+def _peta_dua_kolom(kon: sqlite3.Connection, sql: str) -> dict:
+    return {baris[0]: baris[1] for baris in kon.execute(sql)}
+
+
+def muatan_dalam(kon: sqlite3.Connection) -> Dict[str, dict]:
+    """Peta semua berkas dalam koneksi yang sudah dibuka (sapuan retensi). Skema sebelum v3 belum punya pemetaan."""
+    if _versi_dalam(kon) < B.VERSI_SKEMA:
+        return {}
+    return _muat(kon, None)
+
+
+def waktu_dalam(kon: sqlite3.Connection) -> Dict[str, dict]:
+    """Waktu review dalam koneksi yang sudah dibuka: putusan berlaku per pemetaan, kiriman dan putusan terakhir per berkas."""
+    if _versi_dalam(kon) < B.VERSI_SKEMA:
+        return {"pemetaan": {}, "kiriman": {}, "putusan": {}}
+    return {
+        "pemetaan": _peta_dua_kolom(kon, SQL_DIPUTUS_PEMETAAN),
+        "kiriman": _peta_dua_kolom(kon, SQL_KIRIMAN_TERAKHIR),
+        "putusan": _peta_dua_kolom(kon, SQL_PUTUSAN_TERAKHIR),
+    }
 
 
 def katalog_jenis() -> Tuple[Tuple[str, str], ...]:

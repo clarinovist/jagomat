@@ -77,6 +77,15 @@ def jadwal_private_sintetis(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def contoh_lomba_sintetis(monkeypatch):
+    """DB dan folder contoh soal Lomba privat per test (belum ada); tidak pernah /data atau env shell pengembang."""
+    with tempfile.TemporaryDirectory(prefix="osn-contoh-lomba-test-") as direktori:
+        monkeypatch.setenv("LOMBA_CONTOH_DB", str(Path(direktori) / "lomba-contoh.db"))
+        monkeypatch.setenv("OSN_DIREKTORI_CONTOH_LOMBA", str(Path(direktori) / "contoh-lomba"))
+        yield
+
+
+@pytest.fixture(autouse=True)
 def isolasi_pembatas_laju():
     """Pembatas laju menyimpan state global; test tidak boleh mewarisi hitungan.
 
