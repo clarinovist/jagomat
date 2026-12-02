@@ -113,6 +113,63 @@ def test_bundle_fixture_berformat_wal_seperti_produksi_dan_terbaca_isinya(dunia)
             assert kon.execute("SELECT teks FROM anak").fetchone() == (RAHASIA_BUNDLE + nama,)
 
 
+def test_terapkan_tidak_membuat_berkas_kunci_yang_belum_ada(dunia):
+    root, data = dunia
+    assert not (data / ".sandi.json.lock").exists()
+    assert _jalan(root, data, terapkan=True)[0] == 0
+    assert not (data / ".sandi.json.lock").exists()
+
+
+def test_berkas_kunci_yang_sudah_ada_tidak_diubah_pemilik_mode_maupun_isinya(dunia):
+    root, data = dunia
+    kunci = data / ".sandi.json.lock"
+    kunci.write_bytes(b"")
+    kunci.chmod(0o640)
+    sebelum = (kunci.stat().st_ino, kunci.stat().st_uid, kunci.stat().st_gid, kunci.stat().st_mode, kunci.read_bytes())
+    assert _jalan(root, data, terapkan=True)[0] == 0
+    assert (kunci.stat().st_ino, kunci.stat().st_uid, kunci.stat().st_gid, kunci.stat().st_mode, kunci.read_bytes()) == sebelum
+
+
+@pytest.mark.parametrize("nama", pulih.BERKAS_DB)
+def test_journal_panas_di_target_ditolak_fail_closed_dengan_pesan_jelas(dunia, nama):
+    root, data = dunia
+    (data / (nama + "-journal")).write_bytes(b"journal-terputus-sintetis")
+    sebelum = _foto(data)
+    kode, log = _jalan(root, data, terapkan=True)
+    assert kode == 1 and "journal_panas_" + nama in log and "journal" in log.split("alasan=")[1].split("tidak_ada")[1]
+    _tidak_ada_efek(root, data, sebelum)
+
+
+def test_journal_panas_ditolak_juga_saat_dry_run(dunia):
+    root, data = dunia
+    (data / "admin-control.db-journal").write_bytes(b"x")
+    kode, log = _jalan(root, data, terapkan=False)
+    assert kode == 1 and "journal_panas_admin-control.db" in log
+
+
+def test_tmp_yatim_milik_skrip_dilaporkan_saat_dry_run_dan_dibersihkan_saat_terapkan(dunia):
+    root, data = dunia
+    yatim = data / ".latihan.db.pulih-0123456789abcdef"
+    yatim.write_bytes(b"sisa-sighup")
+    bukan_milik = data / ".latihan.db.pulih-bukan-hex"
+    bukan_milik.write_bytes(b"jangan-disentuh")
+    kode, log = _jalan(root, data, terapkan=False)
+    assert kode == 0 and "tmp_yatim=1" in log and yatim.exists()
+    kode, log = _jalan(root, data, terapkan=True)
+    assert kode == 0 and "tmp_yatim_dibersihkan=1" in log
+    assert not yatim.exists() and bukan_milik.read_bytes() == b"jangan-disentuh"
+
+
+def test_tmp_yatim_symlink_tidak_diikuti_atau_dihapus(dunia, tmp_path):
+    root, data = dunia
+    luar = tmp_path / "luar.txt"
+    luar.write_text("tetap")
+    tautan = data / ".sandi.json.pulih-0123456789abcdef"
+    tautan.symlink_to(luar)
+    assert _jalan(root, data, terapkan=True)[0] == 0
+    assert tautan.is_symlink() and luar.read_text() == "tetap"
+
+
 def test_dry_run_bawaan_memverifikasi_tanpa_menulis_apa_pun(dunia):
     root, data = dunia
     sebelum = _foto(data)
@@ -381,8 +438,7 @@ def test_arsip_pra_pulih_sudah_ada_ditolak_sebelum_menimpa(dunia):
     keluar = []
     kode = pulih.pulihkan(root, data, "osn-mesin", True, runner=_runner(), lapor=keluar.append, sekarang=lambda: sekarang)
     assert kode == 1 and "pra_pulih_sudah_ada" in "\n".join(keluar)
-    # satu-satunya jejak yang sah: sidecar kunci kosong yang memang dipakai aplikasi.
-    assert {k: v for k, v in _foto(data).items() if k != ".sandi.json.lock"} == sebelum
+    assert _foto(data) == sebelum
 
 
 def test_gagal_di_tengah_penulisan_berkas_awal_pulih_sisanya_utuh_dan_ulangan_selesai(dunia, monkeypatch):

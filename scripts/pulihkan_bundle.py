@@ -150,10 +150,25 @@ def periksa_data(data):
                 continue
             raise
         ada[nama] = info
+    for nama in BERKAS_DB:
+        if os.path.lexists(data / (nama + "-journal")):
+            raise Ditolak("journal_panas_" + nama)
     if not ada:
         raise Ditolak("tanpa_acuan_pemilik")
     acuan = ada.get("latihan.db") or next(iter(ada.values()))
     return {nama: (i.st_uid, i.st_gid, stat.S_IMODE(i.st_mode)) for nama, i in ada.items()}, (acuan.st_uid, acuan.st_gid)
+
+
+POLA_TMP_YATIM = re.compile(r"\.(?:" + "|".join(re.escape(n) for n in BERKAS) + r")\.pulih-[0-9a-f]{16}")
+PETUNJUK = {
+    "journal_panas_": "Ada berkas -journal (transaksi SQLite terputus) di data. Skrip menolak agar journal itu tidak "
+                      "dimainkan ke DB hasil restore. Putuskan manual: arsipkan/pindahkan berkas itu, lalu ulangi.",
+}
+
+
+def tmp_yatim(data):
+    """Tmp `.<berkas>.pulih-<16 hex>` milik skrip ini yang tertinggal (mis. SIGHUP). Hanya berkas biasa."""
+    return sorted(p for p in data.iterdir() if POLA_TMP_YATIM.fullmatch(p.name) and stat.S_ISREG(os.lstat(p).st_mode))
 
 
 def _menyentuh(sumber, data):
@@ -200,12 +215,15 @@ def periksa_penulis(runner, kontainer, data):
 
 
 @contextlib.contextmanager
-def kunci_penulis(data, buat):
-    """flock tak-menunggu pada sidecar yang dipakai penulis sandi.json. Dry-run tidak membuat berkas."""
+def kunci_penulis(data):
+    """flock tak-menunggu pada sidecar yang dipakai penulis sandi.json — HANYA bila berkasnya sudah ada.
+
+    Tidak pernah membuat berkas kunci: dibuat sebagai root (0600) ia akan memblokir aplikasi (uid container)
+    pada transaksi sandi.json. Tanpa kunci, container yang sudah mati (guard periksa_penulis) menjamin tak ada penulis."""
     jalur = data / BERKAS_KUNCI
-    bendera = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | (os.O_CREAT if buat else 0)
+    bendera = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
     try:
-        fd = os.open(jalur, bendera, 0o600)
+        fd = os.open(jalur, bendera)
     except FileNotFoundError:
         yield
         return
@@ -284,15 +302,20 @@ def _verifikasi(root, data, kontainer, runner):
     folder = periksa_bundle(root, hash_harapan)
     pemilik_ada, acuan = periksa_data(data)
     periksa_penulis(runner, kontainer, data)
-    with kunci_penulis(data, buat=False):
+    with kunci_penulis(data):
         pass
     return {"bundle_id": bundle_id, "cutoff": cutoff, "hash": hash_harapan, "folder": folder,
             "pemilik_ada": pemilik_ada, "acuan": acuan}
 
 
 def _terapkan(rencana, root, data, kontainer, runner, lapor, stempel):
-    with kunci_penulis(data, buat=True):
+    with kunci_penulis(data):
         periksa_penulis(runner, kontainer, data)
+        yatim = tmp_yatim(data)
+        for jalur in yatim:
+            os.unlink(jalur)
+        if yatim:
+            lapor(f"[pulih] tmp_yatim_dibersihkan={len(yatim)}")
         try:
             arsip, jumlah = arsip_pra_pulih(root, data, stempel)
         except FileExistsError:
@@ -329,11 +352,17 @@ def pulihkan(root, data, kontainer, terapkan, runner=_jalankan, lapor=print, sek
         rencana = _verifikasi(root, data, kontainer, runner)
     except Ditolak as galat:
         lapor(f"[pulih] DITOLAK alasan={galat} tidak_ada_berkas_ditulis=ya")
+        for awalan, teks in PETUNJUK.items():
+            if str(galat).startswith(awalan):
+                lapor("[pulih] " + teks)
         return KELUAR_DITOLAK
     lapor(f"[pulih] bundle_id={rencana['bundle_id']} berkas={len(BERKAS)} verifikasi=lulus "
           f"mode={'terapkan' if terapkan else 'dry-run'}")
     for nama in BERKAS:
         lapor(f"[pulih] berkas={nama} sha256={rencana['hash'][nama][:12]} status=terverifikasi")
+    yatim = tmp_yatim(data)
+    if yatim:
+        lapor(f"[pulih] tmp_yatim={len(yatim)} (milik skrip ini; dibersihkan saat --terapkan)")
     if not terapkan:
         lapor("[pulih] DRY-RUN selesai: tidak ada yang ditulis. Ulangi dengan --terapkan untuk memulihkan.")
         return KELUAR_OK

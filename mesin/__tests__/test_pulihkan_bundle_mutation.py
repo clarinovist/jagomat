@@ -33,6 +33,12 @@ MUTASI = (
     ("backup_json_berkas", "or set(berkas) != set(BERKAS)", "or False", "test_backup_json_tidak_sah_ditolak"),
     ("arsip_ikut_symlink", "fd = os.open(sumber, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)", "fd = os.open(sumber, os.O_RDONLY)",
      "test_sidecar_live_symlink_tidak_diikuti_isi_luar_tidak_masuk_arsip"),
+    ("kunci_dibuat", "bendera = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK\n",
+     "bendera = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CREAT\n", "test_terapkan_tidak_membuat_berkas_kunci_yang_belum_ada"),
+    ("journal_panas", 'if os.path.lexists(data / (nama + "-journal")):', "if False:",
+     "test_journal_panas_di_target_ditolak_fail_closed_dengan_pesan_jelas"),
+    ("tmp_yatim", "            os.unlink(jalur)\n", "            pass\n",
+     "test_tmp_yatim_milik_skrip_dilaporkan_saat_dry_run_dan_dibersihkan_saat_terapkan"),
     ("symlink", 'raise Ditolak(alasan + "_bukan_berkas_biasa")', "pass", "test_berkas_bundle_symlink_ditolak"),
 )
 
