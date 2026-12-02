@@ -51,7 +51,7 @@ def _kanonis(forms):
     return sorted((json.dumps(f,sort_keys=True) for f in forms))
 
 
-@pytest.mark.parametrize('nama', ['ringkasan','keluarga','siswa','pendaftaran','langganan','operasional','ai','riwayat','riset','perhatian'])
+@pytest.mark.parametrize('nama', ['ringkasan','keluarga','siswa','pendaftaran','langganan','kpi','operasional','ai','riwayat','riset','perhatian'])
 def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
     baseline = json.loads(Path(__file__).with_name('admin_form_contract.json').read_text())
     token = _login(server, 'Admin-C', SANDI_ADMIN)
