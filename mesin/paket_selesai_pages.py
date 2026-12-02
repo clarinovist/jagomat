@@ -9,44 +9,86 @@ diagnosis tidak dibaca. Tanpa JS.
 from __future__ import annotations
 
 import html
+import sqlite3
 from typing import Optional
 
 import brand
+import jadwal_anak_kartu
 import lencana_anak
 import lencana_les
+import les_anak_teks as teks
 import perjalanan_les_kartu as pk
 import tugas_anak_baca as tab
 import tugas_anak_pages
+from murid_shell import ikon_murid
 
 RUTE = pk.RUTE_PAKET_SELESAI
 RUTE_ORANG_TUA = "/murid/orang-tua"
 TEKS_CEK_ULANG = "Ikut cek kemampuan ulang"
 TEKS_ORANG_TUA = "Tunjukkan ke Ayah/Bunda"
 
+_IKON_BINTANG = (
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="la-bintang-isi" '
+    'd="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" '
+    'stroke-width="1"/></svg>'
+)
+_IKON_MEDALI = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="12" cy="14" r="6"/><path d="M9 9 7 3h10l-2 6"/></svg>'
+)
+_IKON_GEMBOK = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+    'stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/>'
+    '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+)
+
+
+def _nama_anak(kon_belajar, siswa_id: int) -> str:
+    try:
+        baris = kon_belajar.execute("SELECT nama FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
+        return str(baris[0]).strip() if baris and baris[0] else ""
+    except sqlite3.Error:
+        return ""
+
+
+def _sapaan_guru_paket(daftar_tugas: list, id_awal: str) -> str:
+    tugas_p = lencana_les.tugas_paket(daftar_tugas, id_awal) or daftar_tugas
+    guru_akun = next((t.get("guru_akun") for t in tugas_p if t.get("guru_akun")), "")
+    if not guru_akun:
+        return "gurumu"
+    nama_guru = jadwal_anak_kartu.nama_guru(guru_akun)
+    return teks.sapaan_guru(nama_guru) if nama_guru else "gurumu"
+
 
 def _angka(nilai: dict) -> str:
-    sel = [("Hadir", f'{nilai["hadir"]}/{nilai["jumlah"]}')]
-    if nilai["tugas"]:
-        sel.append(("Tugas dikirim", f'{nilai["tugas_terkirim"]}/{nilai["tugas"]}'))
-    sel.append(("Bintang", str(nilai["bintang"])))
-    isi = "".join(f"<li><b>{html.escape(v)}</b>{html.escape(k)}</li>" for k, v in sel)
+    sel = [
+        ("hadir", f'{nilai["hadir"]}/{nilai["jumlah"]}'),
+        ("tugas", f'{nilai["tugas_terkirim"]}/{nilai["tugas"]}'),
+        ("bintang", str(nilai["bintang"])),
+    ]
+    isi = "".join(f"<li><b>{html.escape(v)}</b><span>{html.escape(k)}</span></li>" for k, v in sel)
     return f'<ul class="la-angka" aria-label="Ringkasan paket">{isi}</ul>'
 
 
-def _lencana(nilai: dict, koleksi: dict) -> str:
+def _lencana(nilai: dict, koleksi: dict, nama_anak: str = "") -> str:
     baris = []
     for kode in lencana_anak.KODE_SAH:
         dapat = kode in nilai["lencana"]
         status = "Kamu dapat lencana ini" if dapat else "Belum kali ini"
         kali = koleksi.get(kode, 0)
         total = f' · sudah {kali} kali' if kali > 1 else ""
-        baris.append(f'<li class="{"" if dapat else "belum"}"><span class="ikon" aria-hidden="true">'
-                     f'{pk.LENCANA_SIMBOL if dapat else "○"}</span><span><b>{html.escape(lencana_les.nama(kode))}</b>'
-                     f'<br><span class="la-redup">{html.escape(status)}{total}. '
-                     f'{html.escape(lencana_les.SYARAT[kode])}</span></span></li>')
-    return (f'<section class="la-panel" aria-labelledby="judul-lencana"><h2 id="judul-lencana">Lencana</h2>'
-            f'<p class="la-redup">Lencana tersimpan terus, dikumpulkan dari paket ke paket.</p>'
-            f'<ul class="la-lencana-besar">{"".join(baris)}</ul></section>')
+        ikon = (_IKON_BINTANG if kode == lencana_anak.RAJIN else ikon_murid("jam")) if dapat else _IKON_GEMBOK
+        kelas = "" if dapat else ' class="belum"'
+        baris.append(
+            f'<li{kelas}><span class="la-lencana-ikon" aria-hidden="true">{ikon}</span>'
+            f'<span>{html.escape(lencana_les.nama(kode))}</span>'
+            f'<small class="la-lencana-ket">{html.escape(status)}{html.escape(total)}</small></li>'
+        )
+    judul = f"Lencana {html.escape(nama_anak)}" if nama_anak else "Lencana"
+    return (f'<section aria-labelledby="judul-lencana">'
+            f'<h2 id="judul-lencana" class="la-sub-label">{judul}</h2>'
+            f'<ul class="la-lencana-grid">{"".join(baris)}</ul></section>')
 
 
 def _lencana_materi(nilai: dict) -> str:
@@ -55,24 +97,23 @@ def _lencana_materi(nilai: dict) -> str:
     if not daftar:
         return ""
     baris = "".join(
-        f'<li><span class="ikon" aria-hidden="true">{pk.LENCANA_SIMBOL}</span><span>'
-        f'<b>Jago {html.escape(item["label"])}</b><br><span class="la-redup">'
-        f'Semua tugas materi ini benar minimal {lencana_les.MATERI_MIN_PERSEN}% '
-        f'({int(item["benar"])}/{int(item["total"])}).</span></span></li>' for item in daftar)
-    return ('<section class="la-panel" aria-labelledby="judul-lencana-materi">'
-            '<h2 id="judul-lencana-materi">Lencana materi</h2>'
-            '<p class="la-redup">Diraih dari tugas yang sudah dikirim di paket ini.</p>'
-            f'<ul class="la-lencana-besar">{baris}</ul></section>')
+        f'<li><span class="la-lencana-ikon" aria-hidden="true">{_IKON_MEDALI}</span>'
+        f'<span>Jago {html.escape(item["label"])}</span>'
+        f'<small class="la-lencana-ket">{int(item["benar"])}/{int(item["total"])}</small></li>'
+        for item in daftar)
+    return ('<section aria-labelledby="judul-lencana-materi">'
+            '<h2 id="judul-lencana-materi" class="la-sub-label">Lencana materi</h2>'
+            f'<ul class="la-lencana-grid">{baris}</ul></section>')
 
 
 def _aksi(cek_ulang_href: Optional[str], orang_tua: bool) -> str:
     tombol = []
     if cek_ulang_href:
-        tombol.append(f'<a class="la-tombol" href="{html.escape(cek_ulang_href)}">{TEKS_CEK_ULANG}</a>')
+        tombol.append(f'<a class="la-btn koral" href="{html.escape(cek_ulang_href)}">{TEKS_CEK_ULANG}</a>')
     if orang_tua:
-        tombol.append(f'<a class="la-tombol sekunder" href="{RUTE_ORANG_TUA}">{TEKS_ORANG_TUA}</a>')
-    tombol.append('<a class="la-tombol sekunder" href="/murid">Kembali ke beranda</a>')
-    return f'<p class="la-aksi">{"".join(tombol)}</p>'
+        tombol.append(f'<a class="la-btn garis" href="{RUTE_ORANG_TUA}">{TEKS_ORANG_TUA}</a>')
+    tombol.append('<p class="la-catatan-tengah"><a class="la-tautan-redup" href="/murid">Kembali ke beranda</a></p>')
+    return f'<div class="la-aksi-kirim">{"".join(tombol)}</div>'
 
 
 def nilai_paket_selesai(kon_belajar, akun_id: str, siswa_id: int, kini: str) -> Optional[dict]:
@@ -80,10 +121,12 @@ def nilai_paket_selesai(kon_belajar, akun_id: str, siswa_id: int, kini: str) -> 
     paket = pk.paket_anak(akun_id, siswa_id, kini)
     if paket is None or not lencana_les.paket_selesai(paket["titik"], kini):
         return None
-    nilai = pk.nilai_dan_beri(kon_belajar, siswa_id, paket, tab.tugas_anak(kon_belajar, siswa_id), kini)
+    daftar_tugas = tab.tugas_anak(kon_belajar, siswa_id)
+    nilai = pk.nilai_dan_beri(kon_belajar, siswa_id, paket, daftar_tugas, kini)
     topik = list(dict.fromkeys(t["topik"] for t in paket["titik"] if t["topik"]))
     sesi_topik = [[t["ke"], t["topik_id"]] for t in paket["titik"] if t.get("topik_id")]
-    return {**nilai, "order_id": paket["order_id"], "topik": topik, "sesi_topik": sesi_topik}
+    return {**nilai, "order_id": paket["order_id"], "topik": topik, "sesi_topik": sesi_topik,
+            "guru_sapaan": _sapaan_guru_paket(daftar_tugas, paket["id_awal"])}
 
 
 def ringkas_paket(nilai: dict) -> dict:
@@ -100,10 +143,22 @@ def halaman(kon_belajar, akun_id: str, siswa_id: int, kini: str, *, cek_ulang_hr
     if nilai is None:
         return None
     koleksi = lencana_les.koleksi(kon_belajar, siswa_id)
-    isi = (f'<header class="la-kartu">{brand.maskot("merayakan", 96)}'
-           '<p class="la-alis"><span>Paket belajar</span><span class="la-terkirim">Selesai</span></p>'
-           '<h1 id="judul-tugas">Paket selesai, Jagoan!</h1>'
-           f'<p>Kamu sudah menjalani {int(nilai["jumlah"])} pertemuan bersama gurumu.</p></header>'
-           f'<section class="la-panel" aria-label="Hasil paket">{_angka(nilai)}</section>'
-           f'{_lencana(nilai, koleksi)}{_lencana_materi(nilai)}{_aksi(cek_ulang_href, orang_tua)}')
-    return tugas_anak_pages.bungkus_halaman("Paket selesai", isi, kembali="/murid", label_kembali="Beranda")
+    nama = _nama_anak(kon_belajar, siswa_id)
+    paket_ke = nilai.get("paket_ke")
+    ket_paket = f"Paket {int(paket_ke)} selesai" if paket_ke else "Paket selesai"
+    topbar_kanan = (
+        f'<span class="la-topbar-anak"><b>{html.escape(nama)}</b><span>{html.escape(ket_paket)}</span></span>'
+        if nama else f'<span class="la-topbar-anak"><b>{html.escape(ket_paket)}</b></span>'
+    )
+    sapaan = nilai.get("guru_sapaan") or "gurumu"
+    kalimat = f'{int(nilai["jumlah"])} pertemuan bersama {html.escape(sapaan)} selesai.'
+    if lencana_anak.RAJIN in nilai["lencana"]:
+        kalimat += ' Kamu dapat lencana <b>Jagoan Rajin</b>.'
+    isi = (f'<header class="la-rayakan"><span class="la-konfeti" aria-hidden="true"></span>'
+           f'<div class="la-medali-besar">{brand.maskot("merayakan", 96, kelas="la-medali-maskot")}</div>'
+           '<h1 id="judul-tugas">Kamu berhasil!</h1>'
+           f'<p>{kalimat}</p></header>'
+           f'<section aria-label="Hasil paket">{_angka(nilai)}</section>'
+           f'{_lencana(nilai, koleksi, nama)}{_lencana_materi(nilai)}{_aksi(cek_ulang_href, orang_tua)}')
+    return tugas_anak_pages.bungkus_halaman("Paket selesai", isi, kembali="/murid", label_kembali="Beranda",
+                                            topbar_kanan=topbar_kanan)

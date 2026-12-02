@@ -171,21 +171,53 @@ def halaman_kirim(kon, siswa_id: int, sesi_id: int, pesan_foto: Optional[str] = 
 
 # --- Terkirim ---------------------------------------------------------------------------
 
+_PATH_BINTANG = (
+    '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"'
+    ' stroke-width="1"/>'
+)
+
+
 def _bintang(jumlah: int) -> str:
     return (f'<span class="la-bintang" aria-label="{jumlah} bintang">'
             f'{BINTANG * jumlah}</span>')
 
 
-def _riwayat(daftar: List[dict]) -> str:
+def _bintang_besar(jumlah: int, maks: int = 3) -> str:
+    terisi = max(0, min(jumlah, maks))
+    bintang = "".join(
+        f'<svg class="{"la-bintang-isi" if i < terisi else "la-bintang-kosong"}" '
+        f'viewBox="0 0 24 24" aria-hidden="true">{_PATH_BINTANG}</svg>'
+        for i in range(maks)
+    )
+    return f'<div class="la-bintang-besar" role="img" aria-label="{terisi} dari {maks} bintang">{bintang}</div>'
+
+
+def _pita_beruntun(daftar: List[dict]) -> str:
+    try:
+        import lencana_les
+        beruntun = lencana_les.beruntun_tepat(daftar)
+    except (ImportError, ValueError, TypeError, KeyError, AttributeError):
+        return ""
+    if beruntun < 2:
+        return ""
+    return (f'<div class="la-pita"><span class="la-medali" aria-hidden="true">{beruntun}</span>'
+            f'<span><b>Tepat waktu {beruntun} kali berturut-turut!</b>'
+            'Pertahankan sampai pertemuan 8.</span></div>')
+
+
+def _riwayat(daftar: List[dict], sesi_id_kini: Optional[int] = None) -> str:
     terkirim = [t for t in daftar if t["selesai"]][:BATAS_RIWAYAT]
     if not terkirim:
         return ""
     baris = "".join(
-        f'<li><span><b>{_e(kartu.judul_tugas(t))}</b><br>{_e(t["label"])}</span>'
-        f'<span>{int(t["benar"])}/{int(t["jumlah"])} {_bintang(t["bintang"])}</span></li>'
+        f'<li><span><b>{_e(kartu.judul_tugas(t))}</b><small>{_e(t["label"])}</small></span>'
+        f'<b class="{"baru" if t["sesi_id"] == sesi_id_kini else "skor-riwayat"}">'
+        f'{int(t["benar"])}/{int(t["jumlah"])} {_bintang(t["bintang"])}</b></li>'
         for t in terkirim)
-    return (f'<section class="la-panel" aria-labelledby="judul-riwayat"><h2 id="judul-riwayat">Riwayat tugas</h2>'
-            f'<p class="la-redup">Total {tab.total_bintang(daftar)} bintang</p><ul class="la-riwayat">{baris}</ul></section>')
+    return (f'<section class="la-riwayat-kartu" aria-labelledby="judul-riwayat">'
+            f'<div class="la-riwayat-atas"><h2 id="judul-riwayat">Riwayat tugas</h2>'
+            f'<span class="la-redup">Total {tab.total_bintang(daftar)} bintang</span></div>'
+            f'<ul class="la-riwayat">{baris}</ul></section>')
 
 
 def _komentar_guru(siswa_id: int, sesi_id: int, sapaan: str) -> str:
@@ -215,17 +247,19 @@ def halaman_terkirim(kon, siswa_id: int, sesi_id: int) -> Optional[bytes]:
     if item is None or not item["selesai"]:
         return None
     sapaan = teks.PenamaGuru()(item["guru_akun"])
+    judul_tugas = kartu.judul_tugas(item)
+    topbar_kanan = f'<span class="la-topbar-anak"><b>{_e(judul_tugas)}</b><span>Terkirim</span></span>'
     dibahas = kartu.teks_dibahas(item["belum_tepat"], sapaan)
-    isi = (f'<header class="la-kartu">{brand.maskot("merayakan", 96)}'
-           f'<p class="la-alis"><span>{_e(kartu.judul_tugas(item))}</span>'
-           f'<span class="la-terkirim">Terkirim</span></p>'
+    isi = (f'<header class="la-rayakan"><span class="la-konfeti" aria-hidden="true"></span>'
+           f'{brand.maskot("merayakan", 240, kelas="la-rayakan-maskot")}'
            f'<h1 id="judul-tugas">Mantap, Jagoan!</h1>'
-           f'<p>{_e(kartu.judul_tugas(item))} sudah sampai ke {_e(sapaan)}.</p></header>'
-           f'<section class="la-panel" aria-label="Hasil">'
-           f'<p class="la-skor">{int(item["benar"])}/{int(item["jumlah"])} soal benar</p>{_bintang(item["bintang"])}'
-           + (f'<p>{_e(dibahas)}</p>' if dibahas else '') +
-           '</section>'
-           f'{_komentar_guru(siswa_id, sesi_id, sapaan)}'
-           f'{_riwayat(daftar)}'
-           '<p class="la-aksi"><a class="la-tombol" href="/murid">Kembali ke beranda</a></p>')
-    return _halaman("Tugas terkirim", isi, kembali="/murid", label_kembali="Beranda")
+           f'<p>{_e(judul_tugas)} sudah sampai ke {_e(sapaan)}.</p></header>'
+           f'<section class="la-skor-kartu" aria-label="Hasil">{_bintang_besar(item["bintang"])}'
+           f'<div class="la-skor-angka"><b>{int(item["benar"])}/{int(item["jumlah"])}</b>'
+           f'<small>soal benar</small></div></section>'
+           f'{_pita_beruntun(daftar)}'
+           + (f'<div class="la-info">{_e(dibahas)}</div>' if dibahas else '')
+           + f'{_komentar_guru(siswa_id, sesi_id, sapaan)}'
+           f'{_riwayat(daftar, sesi_id)}'
+           '<a class="la-btn teal" href="/murid">Kembali ke beranda</a>')
+    return _halaman("Tugas terkirim", isi, kembali="/murid", label_kembali="Beranda", topbar_kanan=topbar_kanan)

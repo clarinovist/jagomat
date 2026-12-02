@@ -178,16 +178,74 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-tautan-redup {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; text-decoration: none; }}
 .la-tautan-redup:hover {{ text-decoration: underline; }}
 .la-skor {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_JUDUL_STITCH}; font-weight: 800; color: {T.TEKS_JUDUL}; }}
-.la-bintang {{ color: {T.AKSEN_AMBER_TUA}; letter-spacing: .1em; font-size: {T.UKURAN_BAGIAN_STITCH}; }}
-.la-riwayat {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
-.la-riwayat li {{ display: flex; justify-content: space-between; gap: {T.SP_3}; padding: {T.SP_3};
-  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
+.la-bintang {{ color: {T.AKSEN_AMBER_TUA}; letter-spacing: .06em; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.la-rayakan {{ display: flex; flex-direction: column; align-items: center; text-align: center; gap: {T.SP_1};
+  padding: {T.SP_2} 0; position: relative; z-index: 0; }}
+.la-rayakan-maskot {{ width: 110px; height: auto; display: block; }}
+.la-rayakan h1 {{ font: 800 1.6rem/1.2 {T.FONT_HEADLINE}; margin: 0; color: {T.AKSEN_TEAL_TUA}; }}
+.la-rayakan p {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.la-konfeti {{ position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient({T.AKSEN_MURID_KORAL}, {T.AKSEN_MURID_KORAL}) 10% 20%/8px 3px no-repeat,
+  linear-gradient({T.AKSEN_MURID_UTAMA}, {T.AKSEN_MURID_UTAMA}) 85% 15%/3px 9px no-repeat,
+  linear-gradient({T.AKSEN_MURID_AMBER}, {T.AKSEN_MURID_AMBER}) 22% 55%/7px 3px no-repeat,
+  linear-gradient({T.AKSEN_MURID_KORAL}, {T.AKSEN_MURID_KORAL}) 80% 50%/3px 8px no-repeat,
+  linear-gradient({T.AKSEN_MURID_UTAMA}, {T.AKSEN_MURID_UTAMA}) 70% 8%/8px 3px no-repeat,
+  linear-gradient({T.AKSEN_MURID_AMBER}, {T.AKSEN_MURID_AMBER}) 30% 6%/3px 7px no-repeat; }}
+.la-skor-kartu {{ display: flex; align-items: center; justify-content: center; gap: {T.SP_4};
+  background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_3} {T.SP_4}; }}
+.la-skor-angka b {{ font: 800 2rem/1.1 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.la-skor-angka small {{ display: block; font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.TEKS_VARIAN}; }}
+.la-bintang-besar {{ display: flex; gap: {T.SP_1}; align-items: center; }}
+.la-bintang-besar svg {{ width: 28px; height: 28px; }}
+.la-bintang-isi {{ fill: {T.AKSEN_MURID_AMBER}; stroke: {T.AKSEN_AMBER_TUA}; }}
+.la-bintang-kosong {{ fill: {T.ANAK_NETRAL_LATAR}; stroke: {T.BORDER_VARIAN}; }}
+.la-pita {{ display: grid; grid-template-columns: 34px 1fr; gap: {T.SP_3}; align-items: center;
+  background: {T.ANAK_PERHATIAN_LATAR}; border-radius: {T.RADIUS_KARTU}; padding: {T.SP_2} {T.SP_3};
+  font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.la-pita b {{ display: block; font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.la-riwayat-kartu {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_3} {T.SP_4}; display: flex; flex-direction: column;
+  gap: {T.SP_2}; }}
+.la-riwayat-atas {{ display: flex; justify-content: space-between; align-items: baseline; gap: {T.SP_2};
+  flex-wrap: wrap; }}
+.la-riwayat-atas h2 {{ font: 800 0.95rem/1.3 {T.FONT_HEADLINE}; margin: 0; color: {T.TEKS_JUDUL}; }}
+.la-riwayat {{ display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }}
+.la-riwayat li {{ display: flex; justify-content: space-between; align-items: center; gap: {T.SP_2};
+  padding: {T.SP_2} 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.la-riwayat li:first-child {{ border-top: 0; padding-top: 0; }}
+.la-riwayat li:last-child {{ padding-bottom: 0; }}
+.la-riwayat li b {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.la-riwayat li small {{ display: block; color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_META}; }}
+.la-riwayat .baru {{ color: {T.AKSEN_TEAL_TUA}; white-space: nowrap; }}
+.la-riwayat .skor-riwayat {{ white-space: nowrap; }}
 .la-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; }}
 .la-aksi form {{ margin: 0; }}
+.la-medali-besar {{ width: 120px; height: 120px; border-radius: 50%; margin: 4px auto 26px;
+  background: radial-gradient(circle at 35% 30%, {T.ADEGAN_BANGUN_KUNING[1]}, {T.AKSEN_MURID_AMBER} 55%, {T.AKSEN_AMBER_TUA});
+  display: grid; place-items: center; box-shadow: 0 0 0 8px {T.ANAK_PERHATIAN_LATAR}, {T.BAYANGAN_TIMBUL_GELAP};
+  position: relative; }}
+.la-medali-besar::after {{ content: ""; position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%);
+  width: 54px; height: 34px;
+  background: linear-gradient(90deg, {T.AKSEN_MURID_KORAL} 0 48%, transparent 48% 52%, {T.AKSEN_MURID_UTAMA} 52%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 75%, 50% 100%, 25% 75%, 0 100%); z-index: -1; }}
+.la-medali-maskot {{ width: 84px; height: auto; display: block; }}
 .la-angka {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
-.la-angka li {{ display: flex; flex-direction: column; align-items: center; padding: {T.SP_3}; text-align: center;
-  border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.la-angka b {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_JUDUL_STITCH}; }}
+.la-angka li {{ display: flex; flex-direction: column; align-items: center; padding: {T.SP_2}; text-align: center;
+  border-radius: {T.RADIUS_KARTU}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_META}; }}
+.la-angka b {{ display: block; font: 800 1.2rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.la-sub-label {{ display: block; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; letter-spacing: .06em;
+  text-transform: uppercase; color: {T.TEKS_VARIAN}; margin: 0 0 {T.SP_2}; }}
+.la-lencana-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.la-lencana-grid li {{ display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font: 700 0.75rem/1.25 {T.FONT_HEADLINE}; text-align: center; color: {T.TEKS_JUDUL}; }}
+.la-lencana-ikon {{ width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+  background: {T.ANAK_AKSEN_LATAR}; border: 2px solid {T.AKSEN_MURID_UTAMA}; color: {T.AKSEN_TEAL_TUA}; }}
+.la-lencana-ikon svg {{ width: 26px; height: 26px; }}
+.la-lencana-grid li.belum .la-lencana-ikon {{ background: {T.ANAK_NETRAL_LATAR}; border-color: {T.ANAK_NETRAL_LATAR};
+  color: {T.TEKS_SUBTLE}; opacity: .75; }}
+.la-lencana-ket {{ font: 400 {T.UKURAN_TEKS_META}/1.25 {T.FONT_BODY}; color: {T.TEKS_SUBTLE}; }}
 .la-lencana-besar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .la-lencana-besar li {{ display: flex; gap: {T.SP_3}; align-items: center; padding: {T.SP_3};
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
