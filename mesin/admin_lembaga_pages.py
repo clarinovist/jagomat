@@ -19,8 +19,11 @@ AKSI_BUAT = "lembaga_buat"
 AKSI_TAMBAH = "lembaga_tambah"
 AKSI_LEPAS = "lembaga_lepas"
 AKSI_BUBARKAN = "lembaga_bubarkan"
+AKSI_GANTI_KOORDINATOR = "lembaga_koordinator_ganti"
 RUTE = "/admin/lembaga"
 RUTE_BUAT_BARU = "/admin/lembaga?baru=1"
+RUTE_GANTI_KOORDINATOR = "/admin/lembaga/koordinator"
+KUNCI_TINJAU_KOORDINATOR = "tinjau_koordinator"
 COPY_NAMA_TIDAK_COCOK = "Nama lembaga yang diketik tidak cocok. Tidak ada yang dibubarkan."
 COPY_LEPAS_SESI_BERJALAN = (
     "Guru ini belum bisa dilepas: masih ada anaknya dengan sesi yang sedang berjalan atau belum "
@@ -181,13 +184,59 @@ def _zona_bahaya(token: Optional[TokenLembaga], baris) -> str:
     return admin_pola.zona_bahaya("Bubarkan %s" % baris["nama"], form)
 
 
-def _koordinator(baris) -> str:
+def _form_pilih_koordinator(lembaga_id: int, anggota: Sequence[str]) -> str:
+    """Pilih anggota, lalu GET halaman tinjau; bukan form tulis (tanpa CSRF/sandi)."""
+    if not anggota:
+        return ''
+    return (
+        '<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder '
+        'admin-tombol-kecil">Ganti koordinator…</summary>'
+        '<form class="admin-form-cari" method="get" action="%s">'
+        '<input type="hidden" name="%s" value="1">'
+        '<input type="hidden" name="lembaga_id" value="%d">'
+        '<label>Anggota yang menjadi koordinator<select name="calon" required>%s</select></label>'
+        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Tinjau</button>'
+        '</form></details>'
+    ) % (RUTE, KUNCI_TINJAU_KOORDINATOR, lembaga_id, _pilihan(anggota))
+
+
+def _koordinator(baris, lembaga_id: int, anggota: Sequence[str]) -> str:
     return (
         '<div class="admin-pihak"><span class="admin-pihak-peran">Koordinator</span>'
         '<div class="admin-pihak-isi"><strong>%s</strong>'
         '<span class="admin-meta">Pemilik les · melihat ringkasan lembaga dan boleh memindahkan '
-        'anak antar guru lembaganya</span></div></div>' % e(baris["pemilik"])
+        'anak antar guru lembaganya</span>%s</div></div>' % (
+            e(baris["pemilik"]), _form_pilih_koordinator(lembaga_id, anggota))
     )
+
+
+def teks_konfirmasi_koordinator(nama: str, jumlah_anak: int) -> str:
+    return (
+        "Ganti koordinator menjadi %s? %d anak akan ikut pindah, dan koordinator lama tetap menjadi "
+        "anggota lembaga." % (nama, jumlah_anak)
+    )
+
+
+def halaman_tinjau_koordinator(baris, calon: str, jumlah_anak: int, csrf: str, tinjauan: str) -> str:
+    """Tinjauan tertutup: sebut jumlah anak (tanpa nama), minta sandi dan konfirmasi."""
+    lembaga_id = int(baris["id"])
+    isi = (
+        '<section class="admin-kartu admin-catatan"><p class="admin-meta">'
+        'Koordinator saat ini: <strong>%s</strong>. Koordinator baru: <strong>%s</strong>. '
+        '<strong>%d anak</strong> akan ikut pindah ke koordinator baru; koordinator lama tetap menjadi '
+        'anggota lembaga. Nama anak tidak ditampilkan di halaman ini.</p></section>'
+        '<form class="admin-form-pendek" method="post" action="%s" '
+        'data-konfirmasi="%s">%s'
+        '<input type="hidden" name="lembaga_id" value="%d">'
+        '<input type="hidden" name="guru_baru" value="%s">%s'
+        '<button class="admin-tombol admin-bahaya" type="submit">Ganti koordinator</button></form>'
+    ) % (
+        e(baris["pemilik"]), e(calon), jumlah_anak, RUTE_GANTI_KOORDINATOR,
+        e(teks_konfirmasi_koordinator(calon, jumlah_anak)),
+        _tersembunyi(csrf, tinjauan), lembaga_id, e(calon), _kolom_sandi(),
+    )
+    return admin_pola.jejak((("Lembaga les", RUTE), ("Ganti koordinator", None))) + admin_pola.zona_bahaya(
+        "Ganti koordinator", isi)
 
 
 def _meta_guru(jumlah_guru: int, jumlah_anak: Optional[int]) -> str:
@@ -210,7 +259,8 @@ def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon
         '%s%s</section>'
     ) % (
         e(baris["nama"]), e(_meta_guru(1 + len(anggota), jumlah_anak)),
-        _koordinator(baris), kelola, _form_tambah(token, lembaga_id, calon) if token is not None else "",
+        _koordinator(baris, lembaga_id, anggota), kelola,
+        _form_tambah(token, lembaga_id, calon) if token is not None else "",
     )
 
 
