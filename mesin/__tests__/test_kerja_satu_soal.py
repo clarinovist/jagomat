@@ -72,7 +72,9 @@ def test_halaman_sesi_guru_memuat_judul_pager_dan_semua_isian(server):
 def test_halaman_sesi_guru_tidak_membocorkan_kunci_skor_atau_pembahasan(server):
     siswa_id, sesi_id = _sesi(server)
     with server.buka() as kon:
-        kunci = [str(b["kunci"]) for b in database.isi_sesi(kon, sesi_id)]
+        # Kunci yang memang tertulis di soal/penyajian (mis. warna pada pola-bilangan) tidak bisa jadi bukti bocor.
+        kunci = [str(b["kunci"]) for b in database.isi_sesi(kon, sesi_id)
+                 if str(b["kunci"]) not in "%s %s" % (b["teks_soal"] or "", b["penyajian_json"] or "")]
     isi = re.sub(r"<(style|script)\b.*?</\1>", "", _halaman(server, sesi_id), flags=re.S | re.I)
 
     for kata in ("Caranya:", "Jawaban benar", "pembahasan", "Pembahasan", "malrule", "diagnosis", "skor"):
