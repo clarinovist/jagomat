@@ -247,7 +247,7 @@ def test_sakelar_induk_mati_dijawab_404_identik_tanpa_tulis(s, monkeypatch):
 
 def test_murid_ditolak_seperti_rute_guru_lain_tanpa_tulis(s):
     hasil = _post(s, s.anak, FORM_SAH, auth=MURID)
-    rute_guru_lain = raw(s, f"/anak/{s.anak}/laporan-ortu", data={"periode": "30hari"}, auth=MURID)
+    rute_guru_lain = raw(s, f"/anak/{s.anak}/tidak-dikenal", data={"periode": "30hari"}, auth=MURID)
 
     assert hasil[0] == 401 and sidik(hasil) == sidik(rute_guru_lain)
     assert _tabel(s) == []

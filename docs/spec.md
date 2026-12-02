@@ -142,7 +142,7 @@ Satu guard
   terbuka berperingatan, tanpa form/kunci, `no-store`. Satu tautan "Cetak catatan persiapan
   guru" dari Beranda profil (hanya peran guru), juga saat Pendampingan aktif. Bukan bukti
   belajar dan tidak menulis DB; lembar soal murid tetap lewat pil Cetak di sesi.
-- **Laporan guru → orang tua (G3; live di produksi sejak 5 Nov 2026):** guru memilih
+- **Laporan guru → orang tua (G3) — rute DIHAPUS di P8e** (rute guru `/anak/<id>/laporan-ortu...` dan publik `/laporan-ortu/<token>`; produksi 0 laporan dan 0 tautan saat dicek 2 Des 2026). Tabel, pembaca halaman orang tua, dan hapus keluarga tetap; uraian di bawah adalah perilaku historis. Dulu: guru memilih
   periode di tab Perkembangan, meninjau pratinjau identik, menulis catatan (≤2000 karakter; draf menawarkan
   satu kalimat pembuka netral berpenanda `[isi]` yang wajib dilengkapi sebelum disimpan, tidak pernah terbit sendiri),
   lalu menerbitkan tautan baca-saja `/laporan-ortu/<token>` (30 hari, bisa dicabut, satu tautan

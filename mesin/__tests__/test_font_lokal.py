@@ -104,7 +104,7 @@ def server(tmp_path, monkeypatch):
 
 # Halaman guru yang dikirim lewat `_kirim_tautan` memakai `csp_tautan`; host Google hanya
 # diizinkan bila isi halaman memuatnya, jadi halaman privat ini juga tanpa host luar.
-RUTE_CSP_TAUTAN = ("/anak/{anak}/laporan-ortu", "/anak/{anak}/lomba")
+RUTE_CSP_TAUTAN = ("/anak/{anak}/lomba",)
 
 
 @pytest.mark.parametrize("jalur", [

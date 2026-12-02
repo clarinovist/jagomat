@@ -867,9 +867,6 @@ class Penangan(BaseHTTPRequestHandler):
         import tautan_ortu_http  # `/ortu/<token>` tanpa login (sebelum palang); `/ortu` tetap alias guru
         if tautan_ortu_http.tangani_get(self, jalur):
             return
-        import parent_report_http
-        if parent_report_http.tangani_get(self, jalur):
-            return
         import funnel_http
         if funnel_http.tangani_get(self, jalur):
             return
@@ -958,8 +955,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import guru_lomba_http  # Panel Guru v2: Lomba (GET /guru/lomba); gerbang mati / bukan guru = 404 identik
         if guru_lomba_http.tangani_get(self, jalur, self.path):
-            return
-        if parent_report_http.tangani_guru_get(self, jalur):
             return
         import peta_laporan_guru_http  # D1-2: laporan Peta untuk orang tua ditulis Guru; sebelum penangkap /anak/
         if peta_laporan_guru_http.tangani_get(self, jalur):
@@ -1069,9 +1064,6 @@ class Penangan(BaseHTTPRequestHandler):
         import tautan_ortu_http  # POST `/ortu/<token>`: PIN tirai tautan orang tua; setelah _asal_sama_post
         if tautan_ortu_http.tangani_post(self, jalur):
             return
-        import parent_report_http
-        if parent_report_http.tangani_post(self, jalur):
-            return
         import contest_http  # setelah _asal_sama_post; sebelum student_http
         if contest_http.tangani_post(self, jalur):
             return
@@ -1152,8 +1144,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
 
         if share_http.tangani_guru_post(self, jalur):
-            return
-        if parent_report_http.tangani_guru_post(self, jalur):
             return
         import peta_laporan_guru_http  # D1-2: POST buat/catatan/terbitkan/hapus; hanya peran guru
         if peta_laporan_guru_http.tangani_post(self, jalur):

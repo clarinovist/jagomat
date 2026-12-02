@@ -354,8 +354,8 @@ def test_gerbang_mati_tidak_menulis_apa_pun(s, monkeypatch):
 # --- 404 byte-identik --------------------------------------------------------------------------------
 
 def _tidak_ada(s, auth=GURU, anak_id=None):
-    """Referensi: 404 laporan orang tua untuk anak yang bukan milik pemanggil."""
-    hasil = raw(s, f"/anak/{anak_id or s.asing}/laporan-ortu", auth=auth)
+    """Referensi: 404 rute guru tak dikenal untuk anak yang bukan milik pemanggil."""
+    hasil = raw(s, f"/anak/{anak_id or s.asing}/tidak-dikenal", auth=auth)
     assert hasil[0] == 404 and b"Halaman tidak ada" in hasil[2]
     return sidik(hasil)
 
@@ -409,7 +409,7 @@ def test_murid_masuk_ditolak_seperti_rute_anak_lain(s, bagian):
     buat_sesi(s, s.anak, 1, 5)
 
     lomba = raw(s, f"/anak/{s.anak}/{bagian}", auth=MURID)
-    lain = raw(s, f"/anak/{s.anak}/laporan-ortu", auth=MURID)
+    lain = raw(s, f"/anak/{s.anak}/tidak-dikenal", auth=MURID)
 
     assert lomba[0] == 401 and sidik(lomba) == sidik(lain)
 
@@ -417,7 +417,7 @@ def test_murid_masuk_ditolak_seperti_rute_anak_lain(s, bagian):
 @pytest.mark.parametrize("bagian", ["lomba", "lomba/1"])
 def test_anonim_ditolak_seperti_rute_guru_lain(s, bagian):
     lomba = raw(s, f"/anak/{s.anak}/{bagian}", auth=None)
-    lain = raw(s, f"/anak/{s.anak}/laporan-ortu", auth=None)
+    lain = raw(s, f"/anak/{s.anak}/tidak-dikenal", auth=None)
 
     assert sidik(lomba) == sidik(lain) and lomba[0] in (303, 401)
 
