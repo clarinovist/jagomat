@@ -1,14 +1,15 @@
 """Render admin jadwal Private: daftar pengajuan/slot lebih dulu, form slot di balik "+ Buat slot".
 
-Murni render (tanpa DB/HTTP). Semua nilai dinamis di-escape. Tidak memuat nama anak, nama orang tua, atau kontak;
-nama guru hanya dari peta guru aktif. Token CSRF/tinjauan disuntik pemanggil per aksi. Tanpa sandi ulang karena
-ini penjadwalan, bukan aksi uang. Orang tua hanya melihat waktu, bukan nama guru (lihat jadwal_private_baca).
+Murni render (tanpa DB/HTTP). Semua nilai dinamis di-escape. Nama anak pendaftar tampil HANYA di halaman admin ini
+(keputusan pemilik 1 Des 2026), lewat peta `anak` yang diisi lapisan HTTP; nama atau kontak orang tua tetap tidak
+pernah tampil. Nama guru hanya dari peta guru aktif. Token CSRF/tinjauan disuntik pemanggil per aksi. Tanpa sandi
+ulang karena ini penjadwalan, bukan aksi uang. Orang tua hanya melihat waktu, bukan nama guru (lihat jadwal_private_baca).
 Tanggal tampil manusiawi lewat `admin_pola.tanggal_wib` setelah nilai ledger UTC naif ditandai "Z".
 """
 from __future__ import annotations
 
 import html
-from typing import Mapping, Sequence
+from typing import Mapping, Optional, Sequence
 
 import admin_labels as L
 import admin_pola
@@ -124,24 +125,39 @@ def _badge_basi(entri) -> str:
     return '<span class="admin-badge">kedaluwarsa: %s</span>' % _e(entri.alasan_basi)
 
 
-def _baris_antrean(entri, guru: Mapping[str, str], token: Mapping) -> str:
-    return ('<tr><td data-l="Order"><a class="admin-tautan" href="%s?order=%s">%s</a></td><td data-l="Guru">%s</td>'
+def _sel_anak(order_id: str, anak: Optional[Mapping]) -> str:
+    """Tautan ke verifikasi order: "Nama (#id)" / "Anak #id" bila siswanya diketahui, referensi order bila tidak."""
+    if anak and order_id in anak:
+        siswa_id, nama = anak[order_id]
+        teks = _e(vp.label_anak(nama, siswa_id))
+    else:
+        teks = L.referensi(order_id)
+    return ('<a class="admin-tautan" href="%s?order=%s" title="%s">%s</a>'
+            % (RUTE_ORDER, _e(order_id), _e(order_id), teks))
+
+
+def _baris_antrean(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping] = None) -> str:
+    return ('<tr><td data-l="Anak">%s</td><td data-l="Guru">%s</td>'
             '<td data-l="Mulai (WIB)">%s</td><td data-l="Diajukan">%s</td>'
             '<td data-l="Aksi">%s%s<div class="admin-aksi-sesi-baris">%s%s</div></td></tr>'
-            % (RUTE_ORDER, _e(entri.order_id), L.referensi(entri.order_id),
+            % (_sel_anak(entri.order_id, anak),
                _e(_nama_guru(guru, entri.guru_id)), _e(_tanggal(entri.mulai)), _e(_tanggal(entri.dibuat)),
                _badge_basi(entri), _badge_bentrok(entri), _tombol_setujui(entri, token),
                _tombol_tolak(entri, token)))
 
 
-def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping) -> str:
-    baris = "".join(_baris_antrean(entri, guru, token) for entri in antrean)
-    return vp._tabel(JUDUL_ANTREAN, ("Order", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
+def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping,
+                   anak: Optional[Mapping] = None) -> str:
+    baris = "".join(_baris_antrean(entri, guru, token, anak) for entri in antrean)
+    return vp._tabel(JUDUL_ANTREAN, ("Anak", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
                      COPY_ANTREAN_KOSONG, kartu=True)
 
 
-def _baris_pola(entri, guru: Mapping[str, str], token: Mapping) -> str:
-    """Satu pola: tautan order, pola, dan form setujui (guru + tanggal mulai) serta tolak. Tanpa nama anak/orang tua."""
+def _baris_pola(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping] = None) -> str:
+    """Satu pola: tautan ke order (teks nama anak bila diketahui), pola, form setujui (guru + tanggal mulai), tolak.
+
+    Tanpa nama atau kontak orang tua.
+    """
     pola = entri.pola
     setujui = ('<form method="post" action="%s">%s<input type="hidden" name="id" value="%d">'
                '<select name="guru_id" required>%s</select> '
@@ -152,16 +168,17 @@ def _baris_pola(entri, guru: Mapping[str, str], token: Mapping) -> str:
     tolak = ('<form method="post" action="%s" data-konfirmasi="%s">%s<input type="hidden" name="id" value="%d">'
              '<button class="admin-tombol admin-bahaya" type="submit">Tolak</button></form>'
              % (RUTE_POLA_TOLAK, _e(COPY_TOLAK_POLA), _hidden(token["pola_tolak"][pola.id]), pola.id))
-    return ('<tr><td data-l="Order"><a class="admin-tautan" href="%s?order=%s">%s</a></td><td data-l="Pola">%s</td>'
+    return ('<tr><td data-l="Anak">%s</td><td data-l="Pola">%s</td>'
             '<td data-l="Diajukan">%s</td>'
             '<td data-l="Aksi"><div class="admin-aksi-sesi-baris">%s%s</div></td></tr>'
-            % (RUTE_ORDER, _e(pola.order_id), L.referensi(pola.order_id),
+            % (_sel_anak(pola.order_id, anak),
                _e(teks_pola(pola.hari_a, pola.hari_b, pola.jam)), _e(_tanggal(pola.dibuat)), setujui, tolak))
 
 
-def _kartu_pola(entri_pola: Sequence, guru: Mapping[str, str], token: Mapping) -> str:
-    baris = "".join(_baris_pola(entri, guru, token) for entri in entri_pola)
-    return vp._tabel(JUDUL_POLA, ("Order", "Pola", "Diajukan", "Aksi"), baris, COPY_POLA_KOSONG, kartu=True)
+def _kartu_pola(entri_pola: Sequence, guru: Mapping[str, str], token: Mapping,
+                anak: Optional[Mapping] = None) -> str:
+    baris = "".join(_baris_pola(entri, guru, token, anak) for entri in entri_pola)
+    return vp._tabel(JUDUL_POLA, ("Anak", "Pola", "Diajukan", "Aksi"), baris, COPY_POLA_KOSONG, kartu=True)
 
 
 def _tombol_batal(slot, token: Mapping) -> str:
@@ -192,15 +209,17 @@ def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
 
 
 def halaman(slot: Sequence, antrean: Sequence, guru: Mapping[str, str], token: Mapping, *,
-            luar_jam: frozenset = frozenset(), pola: Sequence = ()) -> str:
+            luar_jam: frozenset = frozenset(), pola: Sequence = (),
+            anak: Optional[Mapping] = None) -> str:
     """Petunjuk, pengajuan slot, pengajuan pola, daftar slot, lalu form "+ Buat slot" terlipat.
 
     Daftar lebih dulu; formulir pembuatan slot baru dibuka lewat `<details>` supaya tidak mendesak antrean.
     `luar_jam`: id slot yang punya pertemuan di luar jam tetap guru (ditandai, tidak diblokir).
     `pola`: entri pola 'diajukan' (token `pola_setujui` / `pola_tolak` per id pola).
+    `anak`: {order_id: (siswa_id, nama atau None)} untuk kolom Anak; kosong = tautan memakai referensi order.
     """
     petunjuk = '<p class="admin-meta">%s</p>' % _e(COPY_PETUNJUK)
     return (petunjuk
-            + _kartu_antrean(antrean, guru, token) + _kartu_pola(pola, guru, token)
+            + _kartu_antrean(antrean, guru, token, anak) + _kartu_pola(pola, guru, token, anak)
             + _kartu_daftar(slot, guru, token, luar_jam=luar_jam)
             + _kartu_slot_baru(guru, token["buat"]))

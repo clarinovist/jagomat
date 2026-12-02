@@ -4,7 +4,8 @@ Dijawab `admin_http` sebelum palang guru; anonim dan guru menerima 404 yang sama
 pada sakelar PAKET_BELAJAR (sama seperti `jadwal_admin_http`). Aksi memakai CSRF + tinjauan bertanda tangan tanpa sandi
 ulang: `admin_id` dari principal sesi, id slot/pengajuan dari TINJAUAN (kunci `target_id`), dan field `id` di form harus
 sama persis. Sukses = PRG 303 ke /admin/kelas/private. Galat domain dipetakan ke pesan tetap lewat `aksi.jalankan_aman`;
-berkas private yang rusak menjadi 503. Tanpa data di respons.
+berkas private yang rusak menjadi 503. GET hanya untuk admin (`_principal_admin`); nama anak di halaman ini tampil
+sesuai keputusan pemilik 1 Des 2026, tanpa nama atau kontak orang tua.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import logging
 import sqlite3
 
 import admin_http as h
+import admin_pembayaran_semua as bayar_semua
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
 import admin_store
@@ -95,6 +97,31 @@ def _token(penangan, principal, slot, antrean, pola) -> dict:
     }
 
 
+def _siswa_per_order(kon, order_ids) -> dict:
+    """{order_id: siswa_id} untuk order yang ada, satu query batch (tanpa N+1); id tak dikenal tidak masuk hasil."""
+    ids = tuple(sorted(set(order_ids)))
+    if not ids:
+        return {}  # `IN ()` tidak sah di SQLite
+    baris = kon.execute("SELECT id,siswa_id FROM kelas_order WHERE id IN (%s)" % ",".join("?" * len(ids)), ids)
+    return {b["id"]: b["siswa_id"] for b in baris.fetchall() if b["siswa_id"] is not None}
+
+
+def _label_anak(antrean, pola) -> dict:
+    """{order_id: (siswa_id, nama atau None)} untuk kolom Anak antrean dan pola.
+
+    Galat baca hanya dicatat (nama tipe galat, tanpa data anak) dan menghasilkan {}: sel kembali ke referensi order.
+    """
+    order_ids = [e.order_id for e in antrean] + [e.pola.order_id for e in pola]
+    try:
+        with _buka() as kon:
+            siswa = _siswa_per_order(kon, order_ids)
+        nama = bayar_semua.nama_anak(frozenset(siswa.values()))
+    except _GALAT_LAYANAN as galat:
+        _log.warning("nama anak jadwal private tidak terbaca: %s", type(galat).__name__)
+        return {}
+    return {oid: (sid, nama.get(sid)) for oid, sid in siswa.items()}
+
+
 def _halaman(penangan, principal) -> str:
     guru = jah.guru_map()
     sah = frozenset(guru)
@@ -104,7 +131,7 @@ def _halaman(penangan, principal) -> str:
         antrean = jp.antrean_admin(kon, sekarang, sah)
     pola = jpp.antrean_admin(kd.ke_baku(sekarang))
     return ui.halaman(slot, antrean, guru, _token(penangan, principal, slot, antrean, pola),
-                      luar_jam=_slot_luar_jam(slot), pola=pola)
+                      luar_jam=_slot_luar_jam(slot), pola=pola, anak=_label_anak(antrean, pola))
 
 
 def _slot_luar_jam(slot) -> frozenset:

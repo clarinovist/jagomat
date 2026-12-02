@@ -15,11 +15,14 @@ import pytest
 import admin_antrean as A
 import admin_antrean_private as ap
 import admin_http
+import admin_labels as L
+import admin_pembayaran_semua as bayar_semua
 import admin_security
 import admin_store
 import auth
 import jadwal_admin_http as jah
 import jadwal_private as jp
+import jadwal_private_baca as bc
 import jadwal_private_pola as jpp
 import jadwal_store as js
 import kelas_kit
@@ -27,7 +30,7 @@ import pesanan
 import schema_jadwal
 from admin_pesanan_kit import login_admin, minta_admin
 from cek_http_kit import AKUN_A as AKUN_GURU_BASIC
-from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN, minta_mentah
+from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN, minta_mentah, tambah_anak
 from kelas_http_kit import baca_admin, jam, kidup, kmati, server  # noqa: F401
 from pesanan_kit import AKUN_A as AKUN_ORANG_TUA
 import jadwal_private_admin_pages as ui
@@ -337,3 +340,72 @@ def test_pola_tolak_lewat_http_ubah_status_ditolak_tanpa_penempatan(siap, admin)
     assert kode == 303 and tajuk["Location"] == RUTE
     assert _baris_privat("SELECT status FROM private_pola_pengajuan WHERE id=?", (pid,))[0]["status"] == "ditolak"
     assert _jumlah_penempatan() == 0
+
+
+# --- kolom "Anak" di antrean dan pola (keputusan pemilik 1 Des 2026: nama anak hanya di admin) ------------
+
+def _anak_bernama(srv, nama: str) -> int:
+    """Anak sintetis di DB belajar; namanya yang tampil di kolom Anak admin, bukan id order."""
+    return tambah_anak(srv, nama, "koordinator-sintetis", 4)
+
+
+def test_antrean_dan_pola_tampil_nama_anak_dan_tautan_order_tetap(siap, admin):
+    anak_a = _anak_bernama(siap, "Aisyah Sintetis")
+    anak_b = _anak_bernama(siap, "Bilal Sintetis")
+    oid_a = _aktif(anak_a)
+    oid_b = _aktif(anak_b)
+    _ajukan(anak_a, _buat_slot(siap, admin))
+    _ajukan_pola(anak_b)
+    kode, isi, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200
+    assert '<th scope="col">Anak</th>' in isi and '<th scope="col">Order</th>' not in isi
+    assert 'data-l="Anak"' in isi and 'data-l="Order"' not in isi
+    assert 'title="%s">Aisyah Sintetis (#%d)</a>' % (oid_a, anak_a) in isi
+    assert 'title="%s">Bilal Sintetis (#%d)</a>' % (oid_b, anak_b) in isi
+    assert 'href="%s?order=%s"' % (ui.RUTE_ORDER, oid_a) in isi
+    assert 'href="%s?order=%s"' % (ui.RUTE_ORDER, oid_b) in isi
+    assert ">%s</code>" % oid_a not in isi and ">%s</code>" % oid_b not in isi
+
+
+def test_order_tanpa_baris_siswa_tampil_anak_nomor_siswa(siap, admin):
+    oid = _aktif(999)  # siswa 999 tidak ada di DB belajar: nama kosong, tampil "Anak #999"
+    _ajukan(999, _buat_slot(siap, admin))
+    kode, isi, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200
+    assert 'title="%s">Anak #999</a>' % oid in isi
+    assert ">%s</code>" % oid not in isi
+
+
+def test_galat_baca_nama_anak_tidak_menggagalkan_halaman(siap, admin, monkeypatch, caplog):
+    anak = _anak_bernama(siap, "Cahya Sintetis")
+    oid = _aktif(anak)
+    _ajukan(anak, _buat_slot(siap, admin))
+
+    def _rusak(_ids):
+        raise sqlite3.OperationalError("uji galat baca")
+
+    monkeypatch.setattr(bayar_semua, "nama_anak", _rusak)
+    kode, isi, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200
+    assert ">%s</code>" % oid in isi  # jatuh balik ke referensi order lama
+    assert "Cahya" not in isi and "Cahya" not in caplog.text
+
+
+def test_nama_anak_di_admin_di_escape(siap, admin):
+    anak = _anak_bernama(siap, "<b>x</b>")
+    _aktif(anak)
+    _ajukan(anak, _buat_slot(siap, admin))
+    kode, isi, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200
+    assert "&lt;b&gt;x&lt;/b&gt; (#%d)" % anak in isi
+    assert "<b>x</b>" not in isi
+
+
+def test_baris_antrean_tanpa_peta_anak_memakai_referensi_order():
+    guru = "akun_" + "9" * 32
+    oid = "kor_" + "c" * 32
+    entri = bc.EntriAntrean(3, oid, 9, MULAI, guru, MULAI, False, None)
+    token = {"setujui": {3: {"csrf": "c", "tinjauan": "t"}}, "tolak": {3: {"csrf": "c", "tinjauan": "t"}}}
+    isi = ui._baris_antrean(entri, {}, token)
+    assert L.referensi(oid) in isi
+    assert 'title="%s">' % oid in isi
