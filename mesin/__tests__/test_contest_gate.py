@@ -161,3 +161,54 @@ def test_aktif_untuk_tidak_menelan_galat_basis_lain(monkeypatch):
 
     with pytest.raises(sqlite3.OperationalError):
         G.aktif_untuk(salah, 1)
+
+
+# --- event penugasan harus berstatus 'aktif' (lomba_event) ---------------------------------------------
+
+ID_CORE = "corexis_l1_matematika"
+
+
+def _set_status_event(kon, status, id_event=ID_CORE):
+    kon.execute("UPDATE lomba_event SET status = ? WHERE id = ?", (status, id_event))
+
+
+@pytest.mark.parametrize("status", ["arsip", "draf"])
+def test_aktif_untuk_mati_bila_event_tertutup_walau_induk_dan_penugasan_aktif(kon, anak, monkeypatch, status):
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    _tugaskan(kon, anak)
+    _set_status_event(kon, status)
+
+    assert G.aktif_untuk(kon, anak) is False
+
+
+def test_aktif_untuk_hidup_lagi_bila_event_kembali_aktif(kon, anak, monkeypatch):
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    _tugaskan(kon, anak)
+    _set_status_event(kon, "arsip")
+    _set_status_event(kon, "aktif")
+
+    assert G.aktif_untuk(kon, anak) is True
+
+
+def test_aktif_untuk_mati_bila_event_penugasan_tidak_dikenal(kon, anak, monkeypatch):
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    _tugaskan(kon, anak)
+    kon.execute("UPDATE lomba_penugasan SET paket_id = 'tidak_ada' WHERE siswa_id = ?", (anak,))
+
+    assert G.aktif_untuk(kon, anak) is False
+
+
+def test_aktif_untuk_hidup_bila_baris_corexis_hilang_memakai_cadangan_kode(kon, anak, monkeypatch):
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    _tugaskan(kon, anak)
+    kon.execute("DELETE FROM lomba_event WHERE id = ?", (ID_CORE,))
+
+    assert G.aktif_untuk(kon, anak) is True
+
+
+def test_penugasan_aktif_tidak_menilai_status_event(kon, anak):
+    """Chip Aktif/Matikan di kartu akun memakai penugasan saja; status event hanya menutup gerbang murid."""
+    _tugaskan(kon, anak)
+    _set_status_event(kon, "arsip")
+
+    assert G.penugasan_aktif(kon, anak) is True

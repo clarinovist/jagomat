@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 from typing import TYPE_CHECKING
 
+import contest_event as CE
 import contest_komponen as KP
 import contest_paket as PK
 import contest_pages as P
@@ -96,6 +97,12 @@ def _latihan_terakhir(ringkas: "RingkasAnak") -> str:
             f'Latihan terakhir</h2><ul>{butir}</ul></section>')
 
 
+def _tanggal_lomba(paket) -> str:
+    """Tanggal panjang event ("Sabtu, 12 Des"); kosong bila event tanpa tanggal."""
+    teks = CE.tanggal_teks(paket)
+    return f'<p class="catatan-kecil">{html.escape(teks)}</p>' if teks else ""
+
+
 def halaman_awal(ringkas: "RingkasAnak") -> bytes:
     """Penjelasan singkat + Mulai, atau Lanjutkan (ke soal kosong pertama) bila ada sesi berjalan."""
     paket = ringkas.paket
@@ -104,6 +111,7 @@ def halaman_awal(ringkas: "RingkasAnak") -> bytes:
 {KP.maskot_kartu("menunjuk")}
 <h1 class="judul">{PK.JUDUL_ANAK}</h1>
 <p class="catatan-kecil">{CATATAN_WAKTU}</p>
+{_tanggal_lomba(paket)}
 {_aksi(ringkas)}
 </section>{_kartu_kemajuan(ringkas)}{_nilai_terbaik(ringkas)}{_latihan_terakhir(ringkas)}</main>"""
     return P.dokumen("Latihan Lomba", isi, gaya_tambahan=GAYA_AWAL)

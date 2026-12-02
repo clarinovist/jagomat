@@ -23,13 +23,13 @@ from dataclasses import dataclass
 from typing import AbstractSet, FrozenSet, Optional, Sequence, Tuple
 
 import contest_core as C
+import contest_event as CE
 import contest_session as S
 import contest_templates
 
 DURASI_DETIK = 15 * 60
 DURASI_SIMULASI_DETIK = 60 * 60
 DURASI_MAKS_DETIK = 180 * 60      # sama dengan CHECK durasi di lomba_penugasan
-PAKET_ID = "corexis_l1_matematika"
 BERJALAN, DIKUMPUL, WAKTU_HABIS = "berjalan", "dikumpul", "waktu_habis"
 LATIHAN, SIMULASI = "latihan", "simulasi"
 SEED_BIT = 63
@@ -181,14 +181,14 @@ def _simpan_soal(kon, sesi_id: int, sesi: S.Sesi) -> None:
 
 
 def _simpan_sesi_baru(kon, siswa_id: int, sekarang: int, seed: int, sesi: S.Sesi, mode: str,
-                      durasi_detik: int) -> SesiRingkas:
+                      durasi_detik: int, paket_id: str) -> SesiRingkas:
     """Sesi dan semua soalnya masuk atau batal bersama; yang kalah balapan melanjutkan pemenang."""
     kon.execute(f"SAVEPOINT {_SAVEPOINT}")
     try:
         kursor = kon.execute(
             "INSERT INTO lomba_sesi(siswa_id, paket_id, seed, mulai_epoch, batas_epoch, status, mode) "
             "VALUES (?, ?, ?, ?, ?, 'berjalan', ?)",
-            (siswa_id, PAKET_ID, seed, sekarang, sekarang + durasi_detik, mode))
+            (siswa_id, paket_id, seed, sekarang, sekarang + durasi_detik, mode))
     except sqlite3.IntegrityError:
         kon.execute(f"ROLLBACK TO {_SAVEPOINT}")
         kon.execute(f"RELEASE {_SAVEPOINT}")
@@ -218,10 +218,12 @@ def _periksa_mulai(mode: str, durasi_detik: int) -> None:
 
 def mulai_atau_lanjut(kon, siswa_id: int, sekarang: int, *, seed: Optional[int] = None,
                       pool: Optional[Sequence[C.Template]] = None, mode: str = LATIHAN,
-                      durasi_detik: Optional[int] = None) -> SesiRingkas:
+                      durasi_detik: Optional[int] = None, paket_id: Optional[str] = None) -> SesiRingkas:
     """Lanjutkan sesi yang masih berjalan (apa pun modenya), atau rakit sesi baru mode `mode`.
 
-    `durasi_detik` None = durasi bawaan mode. Soal baru: tanpa ulang soal 5 sesi terakhir (dilonggarkan dari sesi
+    `durasi_detik` None = durasi bawaan mode. `paket_id` = id event penugasan anak (None = event bawaan).
+
+    Soal baru: tanpa ulang soal 5 sesi terakhir (dilonggarkan dari sesi
     tertua bila perlu, lihat `contest_session.rakit_dengan_pelonggaran`), rotasi jenis untuk Latihan.
     """
     durasi = _DURASI_BAWAAN.get(mode, 0) if durasi_detik is None else durasi_detik
@@ -234,7 +236,8 @@ def mulai_atau_lanjut(kon, siswa_id: int, sekarang: int, *, seed: Optional[int] 
     katalog = contest_templates.katalog() if pool is None else pool
     larangan, dihindari = _riwayat(kon, siswa_id)
     sesi = S.rakit_dengan_pelonggaran(seed, katalog, larangan, template_dihindari=dihindari, mode=mode)
-    return _simpan_sesi_baru(kon, siswa_id, sekarang, seed, sesi, mode, durasi)
+    id_paket = CE.id_bawaan(kon) if paket_id is None else paket_id
+    return _simpan_sesi_baru(kon, siswa_id, sekarang, seed, sesi, mode, durasi, id_paket)
 
 
 def soal_untuk_anak(kon, siswa_id: int, sesi_id: int, nomor: int) -> SoalAnak:

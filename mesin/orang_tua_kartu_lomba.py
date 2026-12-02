@@ -1,10 +1,16 @@
-"""Kartu "Persiapan lomba" di halaman orang tua (baca-saja): ringkasan Latihan Lomba anak yang ditugaskan Guru.
+"""Kartu "Persiapan lomba" di halaman orang tua: ringkasan Latihan Lomba anak yang ditugaskan Guru.
 
-Tampil hanya bila gerbang `contest_gate.aktif_untuk` hidup (sakelar `OSN_LOMBA` DAN penugasan aktif anak itu);
-selain itu `kartu` mengembalikan "" tanpa membaca data Lomba. Isi: nama lomba dan hitung mundur, latihan minggu
-ini (sesi sah, Senin-Minggu WIB), nilai terbaik per mode, simulasi terakhir, dan topik yang paling perlu dilatih.
+Tampil hanya bila gerbang `contest_gate.aktif_untuk` hidup (sakelar `OSN_LOMBA`, penugasan aktif, dan event
+berstatus aktif); selain itu `kartu` mengembalikan "" tanpa membaca data Lomba. Isi: nama event, tanggal ("Sabtu,
+12 Des"), chip hitung mundur ("N hari lagi"), "ditugaskan oleh Kak <guru>" bila nama guru yang mengatur penugasan
+bisa ditentukan dengan aman, latihan minggu ini ("x/y"), nilai terbaik Latihan, simulasi terakhir, dan topik yang
+paling perlu dilatih. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
+
 Tidak pernah memuat soal, kunci, jawaban benar, pembahasan, malrule, kode diagnosis, atau kontak. Galat baca
 menghasilkan "" (fail-closed); hanya jenis galatnya yang dicatat.
+
+Catatan baca-saja: data Lomba tidak ditulis, tetapi `contest_anak.muat_ringkas` menutup sesi berjalan yang batas
+waktunya sudah lewat (satu UPDATE). Kartu ini karena itu hanya dipanggil dari halaman orang tua yang sudah masuk.
 """
 from __future__ import annotations
 
@@ -15,36 +21,45 @@ import time
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
+import auth
 import contest_anak
+import contest_assignment_store as AS
 import contest_core as C
+import contest_event as CE
 import contest_gate
 import contest_paket as PK
 import contest_results as R
 from contest_format import OFFSET_WIB_DETIK
+from les_anak_teks import sapaan_guru
 
 _log = logging.getLogger(__name__)
 
 WIB = datetime.timezone(datetime.timedelta(seconds=OFFSET_WIB_DETIK))
 ID_KARTU = "ortu-persiapan-lomba"
 JUDUL = "Persiapan lomba"
-COPY_BELUM_LATIHAN = "Belum ada latihan minggu ini."
-COPY_LATIHAN_MINGGU = "Latihan minggu ini: %d sesi"
+PERAN_GURU = "guru"                 # sama dengan `jadwal_anak_kartu.PERAN_GURU`
+COPY_HARI_H = "Hari ini"
+COPY_HARI_LAGI = "%d hari lagi"
+COPY_LATIHAN_TARGET = "%d/%d latihan minggu ini"
+COPY_LATIHAN_TANPA_TARGET = "%d latihan minggu ini"
+COPY_DITUGASKAN = "ditugaskan oleh %s"
 COPY_NILAI_LATIHAN = "Nilai terbaik Latihan: %d/%d"
-COPY_NILAI_SIMULASI = "Nilai terbaik Simulasi: %d/%d"
 COPY_SIMULASI_TERAKHIR = "Simulasi terakhir: %d/%d"
 COPY_PERLU_DILATIH = "Paling perlu dilatih: %s"
 
 
 @dataclass(frozen=True)
 class RingkasLomba:
-    nama_lomba: str
-    hitung_mundur: str
+    nama_lomba: str                      # nama EVENT (`lomba_event.nama`)
+    tanggal: str                         # "Sabtu, 12 Des" atau "" bila event tanpa tanggal
+    hitung_mundur: str                   # chip: "N hari lagi" / "Hari ini" atau "" bila tidak tampil
+    ditugaskan_oleh: str                 # "Kak <guru>" atau "" bila nama guru tidak bisa ditentukan dengan aman
     sesi_minggu_ini: int
-    jumlah_latihan: int
+    target_minggu_ini: Optional[int]     # penyebut "x/y"; None bila target harian 0
     nilai_terbaik_latihan: Optional[int]
-    jumlah_simulasi: int
-    nilai_terbaik_simulasi: Optional[int]
+    jumlah_latihan: int
     simulasi_terakhir: Optional[int]
+    jumlah_simulasi: int
     topik_perlu_dilatih: Optional[str]
 
 
@@ -65,6 +80,27 @@ def sesi_sah_minggu_ini(sesi: Sequence[R.RingkasSesi], kini: int) -> int:
     return sum(1 for s in sesi if not s.asal_kumpul and s.mulai_epoch >= awal)
 
 
+def target_minggu_ini(target_harian: int, kini: int) -> Optional[int]:
+    """Penyebut "x/y": target harian dikali hari ke-berapa minggu ini (Senin = 1). None bila target 0.
+
+    Target minimal 1 otomatis memberi penyebut minimal 1 pada hari apa pun.
+    """
+    if target_harian <= 0:
+        return None
+    hari_ke = datetime.datetime.fromtimestamp(kini, tz=WIB).isoweekday()
+    return target_harian * hari_ke
+
+
+def chip_hari_lagi(paket: PK.PaketLomba, kini: int) -> str:
+    """"N hari lagi", "Hari ini", atau "" bila hitung mundur dimatikan, tanpa tanggal, atau tanggal sudah lewat."""
+    if not paket.tampil_hitung_mundur:
+        return ""
+    hari = PK.hari_menuju_lomba(paket, kini)
+    if hari is None or hari < 0:
+        return ""
+    return COPY_HARI_H if hari == 0 else COPY_HARI_LAGI % hari
+
+
 def nilai_simulasi_terakhir(sesi: Sequence[R.RingkasSesi]) -> Optional[int]:
     """Nilai Simulasi sah yang terakhir selesai; None bila belum ada."""
     sah = [s for s in sesi if not s.asal_kumpul and s.mode == PK.MODE_SIMULASI]
@@ -80,18 +116,38 @@ def topik_perlu_dilatih(per_topik: Sequence[R.NilaiTopik]) -> Optional[str]:
     return C.LABEL_TOPIK.get(terlemah.topik, terlemah.topik)
 
 
-def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres) -> RingkasLomba:
+def nama_guru_pengubah(pengguna: Optional[str]) -> str:
+    """Login guru aktif yang mengatur penugasan ini; "" bila admin, akun hilang/nonaktif, atau auth tak terbaca.
+
+    `diubah_oleh` menyimpan nama login (bukan id akun). Galat dibaca di sini saja: hanya frasa "ditugaskan oleh"
+    yang hilang, kartu tetap tampil.
+    """
+    if not pengguna:
+        return ""
+    try:
+        akun = auth.muat_akun()
+    except Exception as galat:  # noqa: BLE001 - frasa tambahan saja; galat auth tidak boleh menjatuhkan kartu
+        _log.warning("nama guru pengubah dilewati: %s", type(galat).__name__)
+        return ""
+    cocok = any(isinstance(a, dict) and a.get("pengguna") == pengguna and a.get("peran") == PERAN_GURU
+                and not a.get("dinonaktifkan") for a in akun)
+    return pengguna if cocok else ""
+
+
+def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, pengubah: str) -> RingkasLomba:
     """Gabungkan ringkasan anak dan progres (keduanya baca-saja) menjadi data kartu; tanpa akses DB."""
     paket = ringkas.paket
     return RingkasLomba(
         nama_lomba=paket.nama,
-        hitung_mundur=ringkas.hitung_mundur,
-        sesi_minggu_ini=sesi_sah_minggu_ini(progres.sesi, ringkas.sekarang),
-        jumlah_latihan=paket.jumlah_soal,
+        tanggal=CE.tanggal_teks(paket),
+        hitung_mundur=chip_hari_lagi(paket, kini),
+        ditugaskan_oleh=sapaan_guru(pengubah) if pengubah else "",
+        sesi_minggu_ini=sesi_sah_minggu_ini(progres.sesi, kini),
+        target_minggu_ini=target_minggu_ini(paket.target_harian, kini),
         nilai_terbaik_latihan=ringkas.nilai_terbaik,
-        jumlah_simulasi=paket.jumlah_soal_simulasi,
-        nilai_terbaik_simulasi=ringkas.terbaik_simulasi,
+        jumlah_latihan=paket.jumlah_soal,
         simulasi_terakhir=nilai_simulasi_terakhir(progres.sesi),
+        jumlah_simulasi=paket.jumlah_soal_simulasi,
         topik_perlu_dilatih=topik_perlu_dilatih(progres.per_topik_total),
     )
 
@@ -101,18 +157,18 @@ def baca(kon, siswa_id: int, kini: int) -> Optional[RingkasLomba]:
     if not contest_gate.aktif_untuk(kon, siswa_id):
         return None
     ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini)
-    return rakit(ringkas, R.progres(kon, siswa_id, kini))
+    penugasan = AS.ambil(kon, siswa_id)
+    pengubah = nama_guru_pengubah(penugasan.diubah_oleh if penugasan else None)
+    return rakit(ringkas, R.progres(kon, siswa_id, kini), kini, pengubah)
 
 
 def _butir(data: RingkasLomba) -> list:
-    if data.sesi_minggu_ini == 0:
-        butir = [COPY_BELUM_LATIHAN]
+    if data.target_minggu_ini is None:
+        butir = [COPY_LATIHAN_TANPA_TARGET % data.sesi_minggu_ini]
     else:
-        butir = [COPY_LATIHAN_MINGGU % data.sesi_minggu_ini]
+        butir = [COPY_LATIHAN_TARGET % (data.sesi_minggu_ini, data.target_minggu_ini)]
     if data.nilai_terbaik_latihan is not None:
         butir.append(COPY_NILAI_LATIHAN % (data.nilai_terbaik_latihan, data.jumlah_latihan))
-    if data.nilai_terbaik_simulasi is not None:
-        butir.append(COPY_NILAI_SIMULASI % (data.nilai_terbaik_simulasi, data.jumlah_simulasi))
     if data.simulasi_terakhir is not None:
         butir.append(COPY_SIMULASI_TERAKHIR % (data.simulasi_terakhir, data.jumlah_simulasi))
     if data.topik_perlu_dilatih:
@@ -120,13 +176,23 @@ def _butir(data: RingkasLomba) -> list:
     return butir
 
 
+def _baris_info(data: RingkasLomba) -> str:
+    """Tanggal dan chip hitung mundur dalam satu baris, lalu "ditugaskan oleh"; kosong bila tak ada isinya."""
+    tanggal = f"<span>{html.escape(data.tanggal)}</span>" if data.tanggal else ""
+    chip = (f'<span class="ceria-lencana ceria-lencana-hijau">{html.escape(data.hitung_mundur)}</span>'
+            if data.hitung_mundur else "")
+    baris = f'<p class="ortu-kecil-st">{tanggal} {chip}</p>' if (tanggal or chip) else ""
+    pemberi = (f'<p class="ortu-kecil-st">{html.escape(COPY_DITUGASKAN % data.ditugaskan_oleh)}</p>'
+               if data.ditugaskan_oleh else "")
+    return baris + pemberi
+
+
 def blok(data: RingkasLomba) -> str:
     """HTML kartu memakai kelas kartu orang tua yang sudah ada; semua teks di-escape."""
     isi = "".join(f"<li>{html.escape(teks)}</li>" for teks in _butir(data))
-    hitung = f'<p class="ortu-kecil-st">{html.escape(data.hitung_mundur)}</p>' if data.hitung_mundur else ""
     return (f'<section class="ortu-kartu-st" id="{ID_KARTU}"><div class="ortu-kepala-k-st">'
             f'<h2>{html.escape(JUDUL)}</h2></div>'
-            f'<p class="ortu-kecil-st">{html.escape(data.nama_lomba)}</p>{hitung}'
+            f'<p class="ortu-kecil-st">{html.escape(data.nama_lomba)}</p>{_baris_info(data)}'
             f'<ul class="ortu-daftar-st">{isi}</ul></section>')
 
 

@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
 import contest_assignment_store as AS
+import contest_event as CE
 import contest_gate
 import contest_guru_pages as H
 import contest_paket as PK
@@ -68,7 +69,7 @@ class _TidakAda(Exception):
 class _Pengaturan:
     aktif: bool
     target_harian: Optional[int]
-    tampil_hitung_mundur: Optional[bool]
+    tampil_hitung_mundur: bool               # dibandingkan dengan hitung mundur event saat disimpan
     durasi_latihan: object = _TETAP          # _TETAP, None (bawaan paket), atau detik
     durasi_simulasi: object = _TETAP
     tanggal_lomba: object = _TETAP           # _TETAP, None (tanpa tanggal), atau datetime.date
@@ -139,9 +140,11 @@ def _bangun(penangan, siswa_mentah: str, sesi_mentah: Optional[str], tersimpan: 
 def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "") -> bytes:
     sekarang = _sekarang()
     siswa_id = int(siswa["id"])
+    penugasan = AS.ambil(kon, siswa_id)
+    paket = CE.paket_tampilan(kon, CE.id_bawaan(kon) if penugasan is None else penugasan.paket_id)
     return H.halaman_progres(
         siswa, R.progres(kon, siswa_id, sekarang), R.jenis_sering_salah(kon, siswa_id, sekarang), ident,
-        penugasan=AS.ambil(kon, siswa_id), tersimpan=tersimpan and not galat,
+        penugasan=penugasan, paket=paket, tersimpan=tersimpan and not galat,
         galat=H.PESAN_GALAT.get(galat, ""))
 
 
@@ -225,7 +228,7 @@ def _baca_pengaturan(penangan) -> Optional[_Pengaturan]:
     tampil = centang is not None
     return _Pengaturan(
         aktif=_NILAI_AKTIF[isian["aktif"]], target_harian=target,
-        tampil_hitung_mundur=None if tampil == PK.PAKET_AKTIF.tampil_hitung_mundur else tampil,
+        tampil_hitung_mundur=tampil,
         durasi_latihan=_durasi_dari_isian(isian.get("durasi_latihan")),
         durasi_simulasi=_durasi_dari_isian(isian.get("durasi_simulasi")),
         tanggal_lomba=_tanggal_dari_isian(isian.get("tanggal_lomba")),
@@ -234,6 +237,11 @@ def _baca_pengaturan(penangan) -> Optional[_Pengaturan]:
 
 def _pilih(baru, lama):
     return lama if baru is _TETAP else baru
+
+
+def _tampil_simpan(tampil: bool, paket: PK.PaketLomba) -> Optional[bool]:
+    """None (ikut event) bila sama dengan hitung mundur event; selain itu pilihan Guru untuk anak ini."""
+    return None if tampil == paket.tampil_hitung_mundur else tampil
 
 
 def _pastikan_boleh(penangan, kon, siswa_id: int) -> None:
@@ -259,8 +267,10 @@ def _simpan(penangan, kon, siswa_id: int) -> str:
     kon.execute("BEGIN IMMEDIATE")
     _pastikan_boleh(penangan, kon, siswa_id)
     lama = AS.ambil(kon, siswa_id)
+    paket_id = lama.paket_id if lama else CE.id_bawaan(kon)
+    tampil = _tampil_simpan(pengaturan.tampil_hitung_mundur, CE.paket_tampilan(kon, paket_id))
     AS.atur(kon, siswa_id, aktif=pengaturan.aktif, target_harian=pengaturan.target_harian,
-            tampil_hitung_mundur=pengaturan.tampil_hitung_mundur,
+            tampil_hitung_mundur=tampil, paket_id=paket_id,
             durasi_latihan_detik=_pilih(pengaturan.durasi_latihan, lama.durasi_latihan_detik if lama else None),
             durasi_simulasi_detik=_pilih(pengaturan.durasi_simulasi, lama.durasi_simulasi_detik if lama else None),
             tanggal_lomba=_pilih(pengaturan.tanggal_lomba, lama.tanggal_lomba if lama else None),

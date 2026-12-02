@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
+import contest_assignment_store as AS
 import database
 import learning_cycle as lc
 import student_pages
@@ -387,6 +388,12 @@ def _html_lomba(kon, siswa, **kw):
     return student_pages.halaman_daftar_sesi_baru(kon, siswa, "Anak Demo", None, **kw).decode()
 
 
+def _tugaskan_lomba(kon, siswa):
+    """Gerbang Lomba (`aktif_untuk`) hanya hidup bila anak punya penugasan aktif; tes memakai syarat yang sama."""
+    AS.atur(kon, siswa, aktif=True, target_harian=None, tampil_hitung_mundur=None, durasi_latihan_detik=None,
+            durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None, sekarang=SEKARANG_LOMBA, oleh="guru")
+
+
 def test_beranda_tanpa_lomba_aktif_tidak_memuat_tautan_dan_sama_dengan_pemanggilan_lama(db):
     with database.buka(db) as kon:
         siswa = _siswa(kon)
@@ -418,6 +425,7 @@ def test_beranda_lomba_aktif_dengan_sesi_guru_menambah_satu_kartu_kecil_dan_css_
     with database.buka(db) as kon:
         siswa = _siswa(kon)
         _sesi(kon, siswa)
+        _tugaskan_lomba(kon, siswa)
 
         mati = _html_lomba(kon, siswa)
         hidup = _html_lomba(kon, siswa, lomba_aktif=True, sekarang=SEKARANG_LOMBA)
@@ -433,6 +441,7 @@ def test_beranda_lomba_aktif_dengan_sesi_guru_menambah_satu_kartu_kecil_dan_css_
 def test_beranda_lomba_aktif_tanpa_sesi_guru_memakai_kartu_besar_sebagai_pengganti_pesan_kosong(db):
     with database.buka(db) as kon:
         siswa = _siswa(kon)
+        _tugaskan_lomba(kon, siswa)
 
         mati = _html_lomba(kon, siswa)
         hidup = _html_lomba(kon, siswa, lomba_aktif=True, sekarang=SEKARANG_LOMBA)
@@ -446,6 +455,7 @@ def test_beranda_lomba_aktif_tanpa_sesi_guru_memakai_kartu_besar_sebagai_penggan
 def test_beranda_lomba_aktif_menampilkan_target_hari_ini_dengan_bar(db):
     with database.buka(db) as kon:
         siswa = _siswa(kon)
+        _tugaskan_lomba(kon, siswa)
 
         hidup = _html_lomba(kon, siswa, lomba_aktif=True, sekarang=SEKARANG_LOMBA)
 

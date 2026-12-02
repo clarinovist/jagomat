@@ -15,6 +15,8 @@ from contest_format import OFFSET_WIB_DETIK
 
 JUMLAH_SOAL_WAJIB = 10            # Latihan: perakit 10 soal (contest_session) dirancang untuk angka ini
 JUMLAH_SOAL_SIMULASI_WAJIB = 35   # Simulasi: sebaran topik tetap 9/9/8/9 (contest_session.SEBARAN_SIMULASI)
+JUMLAH_ISIAN_WAJIB = 2             # Latihan: isian dari perakit (sampler, contest_session); kolom event harus sama
+JUMLAH_ISIAN_SIMULASI_WAJIB = 5   # Simulasi: isian dari perakit; kolom isian_simulasi event harus sama
 MAKS_NOMOR_SOAL = 35              # batas CHECK(nomor BETWEEN 1 AND 35) di skema lomba_soal
 MAKS_TARGET_HARIAN = 5
 DETIK_PER_HARI = 24 * 3600

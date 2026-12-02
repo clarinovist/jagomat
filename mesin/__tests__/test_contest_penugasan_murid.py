@@ -51,10 +51,10 @@ def server(tmp_path, monkeypatch, jam):
         uji.berhenti()
 
 
-def _tugaskan(uji, siswa_id, *, aktif=True, target=None, hitung_mundur=None):
+def _tugaskan(uji, siswa_id, *, aktif=True, target=None, hitung_mundur=None, paket_id=None):
     with uji.buka() as kon:
         AS.atur(kon, siswa_id, aktif=aktif, target_harian=target, tampil_hitung_mundur=hitung_mundur, durasi_latihan_detik=None, durasi_simulasi_detik=None,
-                tanggal_lomba=datetime.date(2026, 12, 12), nama_lomba=None, sekarang=T0, oleh="guru-uji")
+                tanggal_lomba=datetime.date(2026, 12, 12), nama_lomba=None, sekarang=T0, oleh="guru-uji", paket_id=paket_id)
 
 
 def _tak_dikenal(uji, pengguna=MURID_SATU):
@@ -214,29 +214,117 @@ def test_hitung_mundur_dimatikan_oleh_penugasan(server, jam):
     assert "Lomba tinggal" not in teks and "Target hari ini 0 dari 2" in teks
 
 
-# --- tanggal lomba per anak (23 Nov 2026) --------------------------------------------------------------------
+# --- nama dan tanggal dari event (lomba_event), bukan kolom per anak ------------------------------------
 
-def _tugaskan_tanggal(uji, siswa_id, tanggal, nama=None):
+def _ubah_tanggal_event(uji, tanggal):
     with uji.buka() as kon:
-        AS.atur(kon, siswa_id, aktif=True, target_harian=None, tampil_hitung_mundur=None, durasi_latihan_detik=None,
-                durasi_simulasi_detik=None, tanggal_lomba=tanggal, nama_lomba=nama, sekarang=T0, oleh="guru-uji")
+        kon.execute("UPDATE lomba_event SET tanggal = ? WHERE id = ?", (tanggal, "corexis_l1_matematika"))
 
 
-def test_dua_anak_melihat_hitung_mundur_ke_tanggal_masing_masing_dan_tidak_melihat_nama(server, jam):
-    jam.t = SEBELUM_LOMBA          # 18 Nov 2026 WIB
-    _tugaskan_tanggal(server, server.anak_satu, datetime.date(2026, 11, 28), nama="NamaRahasiaGuruSintetis")
-    _tugaskan_tanggal(server, server.anak_dua, datetime.date(2026, 12, 30))
+def test_dua_anak_di_event_sama_melihat_hitung_mundur_event_dan_tidak_melihat_nama_guru(server, jam):
+    jam.t = SEBELUM_LOMBA          # 18 Nov 2026 WIB; event 12 Des 2026 -> 24 hari
+    _tugaskan(server, server.anak_satu, target=None)
+    _tugaskan(server, server.anak_dua, target=None)
+    with server.buka() as kon:     # nama per anak yang lama tidak boleh tampil
+        kon.execute("UPDATE lomba_penugasan SET nama_lomba = ? WHERE siswa_id = ?",
+                    ("NamaRahasiaGuruSintetis", server.anak_satu))
 
     satu = _get(server, "/murid/lomba").isi.decode()
     dua = _get(server, "/murid/lomba", MURID_DUA).isi.decode()
 
-    assert "Lomba tinggal 10 hari lagi" in re.sub(r"<[^>]+>", " ", satu)
-    assert "Lomba tinggal 42 hari lagi" in re.sub(r"<[^>]+>", " ", dua)
+    assert "Lomba tinggal 24 hari lagi" in re.sub(r"<[^>]+>", " ", satu)
+    assert "Lomba tinggal 24 hari lagi" in re.sub(r"<[^>]+>", " ", dua)
     assert "NamaRahasiaGuruSintetis" not in satu and "Mode Lomba" in satu
 
 
-def test_anak_tanpa_tanggal_tidak_melihat_hitung_mundur_walau_paket_punya_tanggal(server, jam):
+def test_tanggal_event_yang_diubah_di_db_tampil_di_halaman_anak(server, jam):
     jam.t = SEBELUM_LOMBA
-    _tugaskan_tanggal(server, server.anak_satu, None)
+    _tugaskan(server, server.anak_satu, target=None)
+    _ubah_tanggal_event(server, "2026-12-30")
+
+    assert "Lomba tinggal 42 hari lagi" in _teks(server)
+
+
+def test_halaman_awal_menampilkan_tanggal_panjang_event(server, jam):
+    jam.t = SEBELUM_LOMBA
+    _tugaskan(server, server.anak_satu, target=None)
+
+    assert "Sabtu, 12 Des" in _teks(server)
+
+
+def test_event_tanpa_tanggal_tidak_melihat_hitung_mundur(server, jam):
+    jam.t = SEBELUM_LOMBA
+    _tugaskan(server, server.anak_satu, target=None)
+    _ubah_tanggal_event(server, None)
 
     assert "Lomba tinggal" not in _teks(server)
+
+
+# --- event (lomba_event): arsip/draf menutup akses; sesi baru mencatat id event penugasan -------------
+
+def _tambah_event(uji, id_event, status, tanggal="2026-12-20"):
+    with uji.buka() as kon:
+        kon.execute(
+            "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
+            "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+            "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
+            "VALUES (?, 'Lomba Uji Lain', 'Uji Lain', ?, ?, 1, 3, 10, 2, 5, 900, 3600, 2, 1, NULL, 1, 'uji')",
+            (id_event, tanggal, status))
+
+
+def _ubah_status_event(uji, id_event, status):
+    with uji.buka() as kon:
+        kon.execute("UPDATE lomba_event SET status = ? WHERE id = ?", (status, id_event))
+
+
+@pytest.mark.parametrize("status", ("arsip", "draf"))
+@pytest.mark.parametrize("jalur", RUTE_GET)
+def test_event_tertutup_menutup_akses_get_identik_dengan_jalur_tak_dikenal(server, jam, jalur, status):
+    _tugaskan(server, server.anak_satu, target=None)
+    _ubah_status_event(server, "corexis_l1_matematika", status)
+
+    lomba = _get(server, jalur)
+
+    assert lomba.kode == 404 and lomba.sidik() == _tak_dikenal(server).sidik()
+
+
+def test_event_arsip_menolak_mulai_tanpa_sesi_baru(server, jam):
+    _tugaskan(server, server.anak_satu, target=None)
+    _ubah_status_event(server, "corexis_l1_matematika", "arsip")
+
+    lomba = _post(server, "/murid/lomba/mulai")
+
+    assert lomba.kode == 404 and lomba.sidik() == _tak_dikenal(server).sidik()
+    assert _jumlah_sesi(server) == 0
+
+
+def test_event_arsip_menyimpan_sesi_lama_tanpa_menghapusnya(server, jam):
+    _tugaskan(server, server.anak_satu, target=None)
+    _post(server, "/murid/lomba/mulai")
+    assert _jumlah_sesi(server) == 1
+
+    _ubah_status_event(server, "corexis_l1_matematika", "arsip")
+
+    assert _get(server, "/murid/lomba").kode == 404
+    assert _jumlah_sesi(server) == 1
+
+
+def test_sesi_baru_menulis_id_event_penugasan_bukan_id_bawaan(server, jam):
+    _tambah_event(server, "uji_lain", "aktif", tanggal="2026-11-28")
+    _tugaskan(server, server.anak_satu, target=None, paket_id="uji_lain")
+
+    _post(server, "/murid/lomba/mulai")
+
+    with server.buka() as kon:
+        paket = kon.execute("SELECT paket_id FROM lomba_sesi").fetchone()[0]
+    assert paket == "uji_lain"
+
+
+def test_baris_event_corexis_hilang_memakai_paket_kode_sebagai_cadangan(server, jam):
+    _tugaskan(server, server.anak_satu, target=None)
+    with server.buka() as kon:
+        kon.execute("DELETE FROM lomba_event WHERE id = ?", ("corexis_l1_matematika",))
+
+    teks = _teks(server)
+
+    assert "Mode Lomba" in teks and "Sabtu, 12 Des" in teks

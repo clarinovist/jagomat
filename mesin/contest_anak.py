@@ -15,11 +15,16 @@ from dataclasses import dataclass
 from typing import AbstractSet, FrozenSet, Optional, Sequence, Tuple
 
 import contest_assignment_store as AS
+import contest_event as CE
 import contest_paket as PK
 import contest_results as R
 import contest_store as K
 
 BATAS_RIWAYAT_TAMPIL = 5
+
+
+class PaketTidakAda(LookupError):
+    """Anak tanpa penugasan, atau event penugasannya tidak terbaca: pemanggil menjawab 404 yang sama."""
 
 
 @dataclass(frozen=True)
@@ -69,20 +74,13 @@ def _selesai_hari_ini(sah: Sequence[R.RingkasSesi], sekarang: int) -> int:
     return sum(1 for s in sah if s.mulai_epoch >= awal)
 
 
-def paket_untuk_anak(kon, siswa_id: int, paket: PK.PaketLomba) -> PK.PaketLomba:
-    """Paket dengan target harian dan hitung mundur dari penugasan Guru bila diisi (None = ikut paket).
+def _dengan_penugasan(paket: PK.PaketLomba, penugasan: AS.Penugasan) -> PK.PaketLomba:
+    """Paket dengan target harian, hitung mundur, dan durasi dari penugasan Guru bila diisi (None = ikut event).
 
-    Tanggal lomba berbeda: bila anak punya baris penugasan, tanggalnya berasal dari baris itu saja (None = tanpa
-    tanggal, tanpa hitung mundur). Tanpa baris penugasan, tanggal paket tetap (perilaku lama).
-
+    Nama dan tanggal SELALU dari event (`lomba_event`); kolom tanggal/nama per anak tidak dipakai di sini.
     Salinan baru lewat `dataclasses.replace` (paket tidak dimutasi); tanpa nilai khusus mengembalikan `paket` itu.
     """
-    penugasan = AS.ambil(kon, siswa_id)
-    if penugasan is None:
-        return paket
     ubah = {}
-    if penugasan.tanggal_lomba != paket.tanggal_lomba:
-        ubah["tanggal_lomba"] = penugasan.tanggal_lomba
     if penugasan.target_harian is not None:
         ubah["target_harian"] = penugasan.target_harian
     if penugasan.tampil_hitung_mundur is not None:
@@ -94,9 +92,23 @@ def paket_untuk_anak(kon, siswa_id: int, paket: PK.PaketLomba) -> PK.PaketLomba:
     return dataclasses.replace(paket, **ubah) if ubah else paket
 
 
-def muat_ringkas(kon, siswa_id: int, sekarang: int, paket: PK.PaketLomba = PK.PAKET_AKTIF) -> RingkasAnak:
-    """Data awal anak; menutup sesi yang batasnya lewat (lewat `sesi_berjalan`) sebelum membaca riwayat."""
-    paket = paket_untuk_anak(kon, siswa_id, paket)
+def paket_untuk_anak(kon, siswa_id: int) -> Optional[PK.PaketLomba]:
+    """Paket event penugasan anak; None bila anak tanpa penugasan atau event-nya tidak terbaca (tutup akses)."""
+    penugasan = AS.ambil(kon, siswa_id)
+    if penugasan is None:
+        return None
+    paket = CE.muat(kon, penugasan.paket_id)
+    return None if paket is None else _dengan_penugasan(paket, penugasan)
+
+
+def muat_ringkas(kon, siswa_id: int, sekarang: int) -> RingkasAnak:
+    """Data awal anak; menutup sesi yang batasnya lewat (lewat `sesi_berjalan`) sebelum membaca riwayat.
+
+    Tanpa penugasan yang event-nya terbaca -> `PaketTidakAda`. Pemanggil wajib lolos gerbang lebih dulu.
+    """
+    paket = paket_untuk_anak(kon, siswa_id)
+    if paket is None:
+        raise PaketTidakAda(siswa_id)
     berjalan = K.sesi_berjalan(kon, siswa_id, sekarang)
     terisi = K.nomor_terjawab(kon, siswa_id, berjalan.id) if berjalan else frozenset()
     semua = R.riwayat_sesi(kon, siswa_id, sekarang)

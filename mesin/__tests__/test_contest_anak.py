@@ -31,12 +31,16 @@ def kon(tmp_path):
 
 @pytest.fixture
 def anak(kon):
-    return database.tambah_siswa(kon, "Anak Sintetis Satu", pemilik="guru")
+    siswa = database.tambah_siswa(kon, "Anak Sintetis Satu", pemilik="guru")
+    _tugaskan(kon, siswa)
+    return siswa
 
 
 @pytest.fixture
 def anak_lain(kon):
-    return database.tambah_siswa(kon, "Anak Sintetis Dua", pemilik="guru")
+    siswa = database.tambah_siswa(kon, "Anak Sintetis Dua", pemilik="guru")
+    _tugaskan(kon, siswa)
+    return siswa
 
 
 def _jawaban(kon, sesi_id, nomor, benar):
@@ -105,7 +109,7 @@ def test_anak_baru_tanpa_sesi_punya_ringkasan_kosong(kon, anak):
 
     assert r.berjalan is None and r.sisa_detik == 0 and r.terisi == frozenset() and r.nomor_lanjut == 1
     assert r.riwayat == () and r.nilai_terbaik is None and r.nilai_terakhir is None and r.selesai_hari_ini == 0
-    assert r.hitung_mundur == "Lomba tinggal 24 hari lagi" and r.paket is PK.PAKET_AKTIF
+    assert r.hitung_mundur == "Lomba tinggal 24 hari lagi" and r.paket == PK.PAKET_AKTIF
     assert r.sekarang == SEKARANG
 
 
@@ -121,7 +125,7 @@ def test_penugasan_tanpa_nilai_khusus_mengikuti_paket_persis(kon, anak):
 
     r = A.muat_ringkas(kon, anak, SEKARANG)
 
-    assert r.paket is PK.PAKET_AKTIF and r.hitung_mundur == "Lomba tinggal 24 hari lagi"
+    assert r.paket == PK.PAKET_AKTIF and r.hitung_mundur == "Lomba tinggal 24 hari lagi"
 
 
 def test_penugasan_menimpa_target_harian_paket_termasuk_nol(kon, anak):
@@ -149,7 +153,7 @@ def test_penugasan_satu_anak_tidak_memengaruhi_ringkasan_anak_lain(kon, anak, an
 
     r = A.muat_ringkas(kon, anak_lain, SEKARANG)
 
-    assert r.paket is PK.PAKET_AKTIF and r.hitung_mundur == "Lomba tinggal 24 hari lagi"
+    assert r.paket == PK.PAKET_AKTIF and r.hitung_mundur == "Lomba tinggal 24 hari lagi"
 
 
 def test_sesi_berjalan_membawa_sisa_waktu_terisi_dan_soal_kosong_pertama(kon, anak):
@@ -253,32 +257,63 @@ def test_nilai_sebelumnya_tidak_menyentuh_sesi_anak_lain(kon, anak, anak_lain):
     assert A.nilai_sebelumnya(kon, anak, milik, SEKARANG) is None
 
 
-# --- tanggal lomba per anak (23 Nov 2026) --------------------------------------------------------------------
+# --- nama dan tanggal dari event (lomba_event), bukan kolom per anak --------------------------------------
 
-def test_dua_anak_dengan_tanggal_berbeda_mendapat_hitung_mundur_berbeda(kon, anak, anak_lain):
-    _tugaskan(kon, anak, tanggal_lomba=datetime.date(2026, 11, 28))      # SEKARANG = 18 Nov -> 10 hari
-    _tugaskan(kon, anak_lain, tanggal_lomba=datetime.date(2026, 12, 30))  # -> 42 hari
+def test_tanggal_per_anak_diabaikan_dan_tanggal_event_dipakai(kon, anak):
+    _tugaskan(kon, anak, tanggal_lomba=datetime.date(2026, 11, 28))      # kolom per anak, tidak lagi dipakai
+
+    r = A.muat_ringkas(kon, anak, SEKARANG)
+
+    assert r.paket.tanggal_lomba == datetime.date(2026, 12, 12)
+    assert r.hitung_mundur == "Lomba tinggal 24 hari lagi"
+
+
+def test_dua_anak_di_event_sama_ikut_perubahan_tanggal_event_di_db(kon, anak, anak_lain):
+    kon.execute("UPDATE lomba_event SET tanggal = '2026-12-30' WHERE id = ?", (PK.PAKET_AKTIF.id,))
 
     satu = A.muat_ringkas(kon, anak, SEKARANG)
     dua = A.muat_ringkas(kon, anak_lain, SEKARANG)
 
-    assert satu.hitung_mundur == "Lomba tinggal 10 hari lagi" and dua.hitung_mundur == "Lomba tinggal 42 hari lagi"
-    assert satu.paket.tanggal_lomba == datetime.date(2026, 11, 28) and PK.PAKET_AKTIF.tanggal_lomba == datetime.date(2026, 12, 12)
+    assert satu.hitung_mundur == dua.hitung_mundur == "Lomba tinggal 42 hari lagi"
 
 
-def test_penugasan_tanpa_tanggal_tidak_menampilkan_hitung_mundur_walau_paket_punya(kon, anak):
-    _tugaskan(kon, anak, tanggal_lomba=None)
+def test_event_tanpa_tanggal_tidak_menampilkan_hitung_mundur(kon, anak):
+    kon.execute("UPDATE lomba_event SET tanggal = NULL WHERE id = ?", (PK.PAKET_AKTIF.id,))
 
     r = A.muat_ringkas(kon, anak, SEKARANG)
 
     assert r.hitung_mundur == "" and r.paket.tanggal_lomba is None
 
 
-def test_anak_tanpa_baris_penugasan_tetap_memakai_tanggal_paket(kon, anak):
-    assert A.paket_untuk_anak(kon, anak, PK.PAKET_AKTIF) is PK.PAKET_AKTIF
+def test_penugasan_ke_event_lain_memakai_nama_dan_tanggal_event_itu(kon, anak):
+    kon.execute(
+        "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
+        "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+        "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
+        "VALUES ('uji_lain', 'Lomba Uji Lain', 'Uji Lain', '2026-11-28', 'aktif', 1, 3, 10, 2, 5, 900, 3600, 2, 1, "
+        "NULL, 1, 'uji')")
+    _tugaskan(kon, anak, paket_id="uji_lain")
+
+    r = A.muat_ringkas(kon, anak, SEKARANG)
+
+    assert (r.paket.id, r.paket.nama, r.paket.tanggal_lomba) == ("uji_lain", "Lomba Uji Lain", datetime.date(2026, 11, 28))
+    assert r.hitung_mundur == "Lomba tinggal 10 hari lagi"
 
 
-def test_tanggal_sama_dengan_paket_mengembalikan_paket_yang_sama(kon, anak):
-    _tugaskan(kon, anak)
+def test_anak_tanpa_penugasan_tidak_punya_paket(kon):
+    siswa = database.tambah_siswa(kon, "Anak Sintetis Tiga", pemilik="guru")
 
-    assert A.paket_untuk_anak(kon, anak, PK.PAKET_AKTIF) is PK.PAKET_AKTIF
+    assert A.paket_untuk_anak(kon, siswa) is None
+
+
+def test_penugasan_tanpa_nilai_khusus_mengembalikan_paket_event(kon, anak):
+    assert A.paket_untuk_anak(kon, anak) == PK.PAKET_AKTIF
+
+
+def test_penugasan_menimpa_target_dan_durasi_tanpa_mengubah_event(kon, anak):
+    _tugaskan(kon, anak, target_harian=4, durasi_latihan_detik=1200)
+
+    paket = A.paket_untuk_anak(kon, anak)
+
+    assert (paket.target_harian, paket.durasi_detik) == (4, 1200)
+    assert (PK.PAKET_AKTIF.target_harian, PK.PAKET_AKTIF.durasi_detik) == (2, 900)

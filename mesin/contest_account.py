@@ -78,6 +78,7 @@ def proses(kon, data: Mapping[str, str], pengguna: str, peran: str) -> Tuple[str
             durasi_simulasi_detik=lama.durasi_simulasi_detik if lama else None,
             tanggal_lomba=lama.tanggal_lomba if lama else None,
             nama_lomba=lama.nama_lomba if lama else None,
-            sekarang=int(time.time()), oleh=pengguna[:AS.MAKS_PANJANG_OLEH])
+            sekarang=int(time.time()), oleh=pengguna[:AS.MAKS_PANJANG_OLEH],
+            paket_id=lama.paket_id if lama else None)
     nama = baris["nama"]
     return (f"Mode Lomba untuk {nama} diaktifkan." if aktif else f"Mode Lomba untuk {nama} dimatikan."), ""

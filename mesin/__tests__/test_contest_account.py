@@ -157,3 +157,27 @@ def test_sakelar_induk_mati_menolak_tanpa_tulis(s, monkeypatch):
 
     assert kode == 200 and "Mode Lomba sedang dimatikan admin." in isi
     assert _penugasan(s, s.anak) is None
+
+
+def _tambah_event_akhir(kon, id_event: str, tanggal: str) -> None:
+    kon.execute(
+        "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
+        "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+        "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
+        "VALUES (?, 'Lomba Uji Akhir', 'Uji Akhir', ?, 'aktif', 1, 3, 10, 2, 5, 900, 3600, 2, 1, NULL, 1, 'uji')",
+        (id_event, tanggal))
+
+
+def test_toggle_akun_mempertahankan_event_penugasan_walau_event_bawaan_lain(s):
+    # Event kedua bertanggal setelah Corexis (12 Des): id bawaan tetap Corexis, jadi menimpa paket_id dengan
+    # id bawaan akan terlihat di assert.
+    with s.buka() as kon:
+        _tambah_event_akhir(kon, "uji_akhir", "2027-01-15")
+        AS.atur(kon, s.anak, aktif=False, target_harian=None, tampil_hitung_mundur=None,
+                durasi_latihan_detik=None, durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None,
+                sekarang=1, oleh="guru", paket_id="uji_akhir")
+
+    kode, _ = _minta(s, "/akun", _aksi(s.anak, "1"))
+    aktif = _tunggu_penugasan(s, s.anak, True)
+
+    assert kode == 200 and aktif.aktif is True and aktif.paket_id == "uji_akhir"

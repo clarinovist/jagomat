@@ -33,7 +33,7 @@ def test_paket_aktif_adalah_corexis_dengan_nilai_yang_dikunci_tes_lama():
 
 
 def test_store_dan_session_mengambil_nilai_dari_paket_aktif():
-    assert K.PAKET_ID == PK.PAKET_AKTIF.id and K.DURASI_DETIK == PK.PAKET_AKTIF.durasi_detik
+    assert K.DURASI_DETIK == PK.PAKET_AKTIF.durasi_detik
     assert S.JUMLAH_SOAL == PK.PAKET_AKTIF.jumlah_soal and S.JUMLAH_ISIAN == PK.PAKET_AKTIF.jumlah_isian
 
 
@@ -130,10 +130,11 @@ def test_batas_asal_kumpul_adalah_konstanta_bernama():
 
 
 def test_konstanta_store_sama_dengan_paket_aktif():
-    """`contest_store` sengaja memakai literal (kontrak persistensi rilis tidak boleh bergeser); nilainya dikunci sama."""
+    """`contest_store` sengaja memakai literal (kontrak persistensi rilis tidak boleh bergeser); nilainya dikunci sama.
+
+    Id event tidak lagi literal di store: `paket_id` sesi berasal dari event penugasan (`contest_event`)."""
     import contest_store
     assert contest_store.DURASI_DETIK == PK.PAKET_AKTIF.durasi_detik
-    assert contest_store.PAKET_ID == PK.PAKET_AKTIF.id
     assert contest_store.NOMOR_TERAKHIR == PK.PAKET_AKTIF.jumlah_soal
 
 

@@ -24,10 +24,12 @@ from collections import Counter
 from typing import AbstractSet, Dict, List, Optional, Sequence, Tuple
 
 import contest_core as C
-from contest_paket import MODE_LATIHAN, MODE_SIMULASI, PAKET_AKTIF
+import contest_paket as PK
+from contest_paket import MODE_LATIHAN, MODE_SIMULASI
 
-JUMLAH_SOAL = PAKET_AKTIF.jumlah_soal
-JUMLAH_ISIAN = PAKET_AKTIF.jumlah_isian
+# Format perakit (sampler) tetap konstanta kode; kolom event hanya boleh sama dengan nilai ini.
+JUMLAH_SOAL = PK.JUMLAH_SOAL_WAJIB
+JUMLAH_ISIAN = PK.JUMLAH_ISIAN_WAJIB
 JUMLAH_PG = JUMLAH_SOAL - JUMLAH_ISIAN
 SOAL_PER_TOPIK_DASAR = 2          # tiap topik minimal dua; sisanya dibagi ke topik berbeda
 MAKS_INGGRIS = 1
@@ -37,8 +39,8 @@ ROTASI_SESI = 2                   # jenis soal (template) dari sesi sejauh ini d
 MAKS_PERCOBAAN_RAKIT = 200
 MAKS_PERCOBAAN_VARIAN = 30
 
-JUMLAH_SOAL_SIMULASI = PAKET_AKTIF.jumlah_soal_simulasi
-JUMLAH_ISIAN_SIMULASI = PAKET_AKTIF.jumlah_isian_simulasi
+JUMLAH_SOAL_SIMULASI = PK.JUMLAH_SOAL_SIMULASI_WAJIB
+JUMLAH_ISIAN_SIMULASI = PK.JUMLAH_ISIAN_SIMULASI_WAJIB
 SEBARAN_SIMULASI = {"bilangan": 9, "operasi": 9, "pengukuran": 8, "bangun": 9}   # ikut PDF contoh lomba
 MIN_TOPIK_ISIAN_SIMULASI = 3
 MAKS_ISIAN_PER_TOPIK_SIMULASI = 2

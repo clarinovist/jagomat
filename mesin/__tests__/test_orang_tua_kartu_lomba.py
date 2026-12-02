@@ -84,9 +84,9 @@ def _sesi(mulai, *, asal=False, mode=PK.MODE_LATIHAN):
 
 
 CONTOH = kartu_lomba.RingkasLomba(
-    nama_lomba="Grand Final Corexis 2026 · Matematika Level 1", hitung_mundur="Lomba tinggal 24 hari lagi",
-    sesi_minggu_ini=3, jumlah_latihan=10, nilai_terbaik_latihan=9, jumlah_simulasi=35, nilai_terbaik_simulasi=12,
-    simulasi_terakhir=12, topik_perlu_dilatih="Pengukuran")
+    nama_lomba="Grand Final Corexis 2026 · Matematika Level 1", tanggal="Sabtu, 12 Des", hitung_mundur="24 hari lagi",
+    ditugaskan_oleh="Kak bu-ani", sesi_minggu_ini=3, target_minggu_ini=6, nilai_terbaik_latihan=9, jumlah_latihan=10,
+    simulasi_terakhir=12, jumlah_simulasi=35, topik_perlu_dilatih="Pengukuran")
 
 
 # --- fungsi murni -----------------------------------------------------------------------------------
@@ -126,22 +126,76 @@ def test_topik_perlu_dilatih_kosong_bila_semua_soal_benar():
 def test_blok_memuat_ringkasan_lomba_tanpa_soal_kunci_atau_pembahasan():
     isi = kartu_lomba.blok(CONTOH).lower()
 
-    for teks in ("latihan minggu ini: 3 sesi", "nilai terbaik latihan: 9/10", "nilai terbaik simulasi: 12/35",
-                 "simulasi terakhir: 12/35", "paling perlu dilatih: pengukuran", "lomba tinggal 24 hari lagi",
+    for teks in ("3/6 latihan minggu ini", "nilai terbaik latihan: 9/10", "simulasi terakhir: 12/35",
+                 "paling perlu dilatih: pengukuran", "24 hari lagi", "sabtu, 12 des", "ditugaskan oleh kak bu-ani",
                  "grand final corexis 2026"):
         assert teks in isi
     assert not [kata for kata in KATA_TERLARANG if kata in isi]
 
 
-def test_blok_tanpa_sesi_menyebut_belum_ada_latihan_dan_tanpa_baris_nilai():
+def test_blok_tidak_memuat_nilai_terbaik_simulasi():
+    assert "nilai terbaik simulasi" not in kartu_lomba.blok(CONTOH).lower()
+
+
+def test_blok_tanpa_target_menulis_jumlah_tanpa_penyebut():
+    isi = kartu_lomba.blok(dataclasses.replace(CONTOH, target_minggu_ini=None)).lower()
+
+    assert "3 latihan minggu ini" in isi and "3/" not in isi
+
+
+def test_blok_tanpa_sesi_menyebut_nol_latihan_dan_tanpa_baris_nilai():
     kosong = kartu_lomba.RingkasLomba(
-        nama_lomba="Lomba", hitung_mundur="", sesi_minggu_ini=0, jumlah_latihan=10, nilai_terbaik_latihan=None,
-        jumlah_simulasi=35, nilai_terbaik_simulasi=None, simulasi_terakhir=None, topik_perlu_dilatih=None)
+        nama_lomba="Lomba", tanggal="", hitung_mundur="", ditugaskan_oleh="", sesi_minggu_ini=0, target_minggu_ini=2,
+        nilai_terbaik_latihan=None, jumlah_latihan=10, simulasi_terakhir=None, jumlah_simulasi=35,
+        topik_perlu_dilatih=None)
 
     isi = kartu_lomba.blok(kosong)
 
-    assert "Belum ada latihan minggu ini." in isi
-    assert "Nilai terbaik" not in isi and "Paling perlu" not in isi and 'class="ortu-kecil-st"' in isi
+    assert "0/2 latihan minggu ini" in isi
+    assert "Nilai terbaik" not in isi and "Paling perlu" not in isi and "ditugaskan" not in isi
+    assert 'class="ortu-kecil-st"' in isi
+
+
+def test_chip_dan_penyebut_mengikuti_hari_dan_target():
+    senin = kartu_lomba.target_minggu_ini(2, SENIN)
+    minggu = kartu_lomba.target_minggu_ini(2, SENIN + 6 * PK.DETIK_PER_HARI)
+
+    assert (senin, minggu, kartu_lomba.target_minggu_ini(0, SEKARANG)) == (2, 14, None)
+
+
+def test_chip_hari_lagi_hari_h_dan_tanpa_tampil_saat_mati_atau_lewat():
+    paket = PK.PAKET_AKTIF
+    hari_h = PK.awal_hari_wib(datetime.datetime(2026, 12, 12, 12, tzinfo=kartu_lomba.WIB).timestamp())
+
+    assert kartu_lomba.chip_hari_lagi(paket, hari_h) == "Hari ini"
+    assert kartu_lomba.chip_hari_lagi(paket, SEKARANG) == "24 hari lagi"
+    assert kartu_lomba.chip_hari_lagi(dataclasses.replace(paket, tampil_hitung_mundur=False), SEKARANG) == ""
+    assert kartu_lomba.chip_hari_lagi(paket, hari_h + 2 * PK.DETIK_PER_HARI) == ""
+
+
+def test_pengubah_hanya_dikenali_bila_guru_aktif(monkeypatch):
+    akun = [
+        {"pengguna": "bu-ani", "peran": "guru"},
+        {"pengguna": "pak-budi", "peran": "guru", "dinonaktifkan": True},
+        {"pengguna": "admin-uji", "peran": "admin"},
+        "bukan-dict",
+    ]
+    monkeypatch.setattr(kartu_lomba.auth, "muat_akun", lambda: akun)
+
+    assert kartu_lomba.nama_guru_pengubah("bu-ani") == "bu-ani"
+    assert kartu_lomba.nama_guru_pengubah("pak-budi") == ""
+    assert kartu_lomba.nama_guru_pengubah("admin-uji") == ""
+    assert kartu_lomba.nama_guru_pengubah("tidak-ada") == ""
+    assert kartu_lomba.nama_guru_pengubah(None) == ""
+
+
+def test_auth_tak_terbaca_hanya_menghilangkan_frasa_ditugaskan(monkeypatch):
+    def _rusak():
+        raise OSError("uji")
+
+    monkeypatch.setattr(kartu_lomba.auth, "muat_akun", _rusak)
+
+    assert kartu_lomba.nama_guru_pengubah("bu-ani") == ""
 
 
 def test_blok_meng_escape_nama_lomba():
@@ -174,12 +228,26 @@ def test_baca_dengan_penugasan_mengisi_ringkasan_dari_sesi_sah(kon, anak_sinteti
     data = kartu_lomba.baca(kon, anak_sintetis, SEKARANG)
 
     assert data.nama_lomba == PK.PAKET_AKTIF.nama
-    assert data.hitung_mundur == "Lomba tinggal 24 hari lagi"
+    assert (data.tanggal, data.hitung_mundur) == ("Sabtu, 12 Des", "24 hari lagi")
+    assert data.ditugaskan_oleh == ""                    # guru-uji tidak terdaftar sebagai akun guru
     assert data.sesi_minggu_ini == 3                      # minggu lalu, asal kumpul, dan sesi anak lain tidak ikut
+    assert data.target_minggu_ini == 6                    # target 2 x Rabu (hari ke-3)
     assert data.nilai_terbaik_latihan == 9                 # nilai terbaik dari semua minggu, sesi sah saja
-    assert (data.nilai_terbaik_simulasi, data.simulasi_terakhir) == (12, 12)
+    assert data.simulasi_terakhir == 12
     assert (data.jumlah_latihan, data.jumlah_simulasi) == (10, 35)
     assert data.topik_perlu_dilatih in {C.LABEL_TOPIK[t] for t in C.TOPIK}
+
+
+def test_baca_memakai_nama_event_dan_frasa_guru_pengubah(kon, anak_sintetis, monkeypatch):
+    _tugaskan(kon, anak_sintetis)
+    kon.execute("UPDATE lomba_event SET nama = 'Lomba Uji Lain' WHERE id = ?", (PK.PAKET_AKTIF.id,))
+    kon.execute("UPDATE lomba_penugasan SET diubah_oleh = 'bu-ani' WHERE siswa_id = ?", (anak_sintetis,))
+    monkeypatch.setattr(kartu_lomba.auth, "muat_akun", lambda: [{"pengguna": "bu-ani", "peran": "guru"}])
+
+    data = kartu_lomba.baca(kon, anak_sintetis, SEKARANG)
+
+    assert data.nama_lomba == "Lomba Uji Lain"
+    assert data.ditugaskan_oleh == "Kak bu-ani"
 
 
 def test_baca_anak_lain_tidak_ikut_ringkasan(kon, anak_sintetis):
@@ -248,7 +316,7 @@ def test_kartu_tampil_dengan_penugasan_aktif_dan_sakelar_hidup(ortu):
     isi = _halaman_raka(ortu)
 
     assert kartu_lomba.JUDUL in isi and ID_KARTU in isi
-    assert "Lomba tinggal 24 hari lagi" in isi and "Latihan minggu ini: 3 sesi" in isi
+    assert "24 hari lagi" in isi and "3/6 latihan minggu ini" in isi
 
 
 def test_kartu_tidak_tampil_tanpa_penugasan_walau_sakelar_hidup(ortu):

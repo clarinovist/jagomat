@@ -104,8 +104,8 @@ def test_kartu_belum_aktif_tampil_di_atas_dengan_form_dan_pilihan_target(s):
     assert "<h2 id=\"judul-mode-lomba\">Mode Lomba</h2>" in isi and "Belum aktif" in isi
     assert f'action="/anak/{s.anak}/lomba/pengaturan"' in isi and 'method="post"' in isi
     assert 'name="aktif" value="0" checked' in isi and 'name="aktif" value="1" checked' not in isi
-    assert re.findall(r'<option value="([^"]+)"', isi) == ["paket", "0", "1", "2", "3"]
-    assert "Ikut paket (2)" in isi and "Tanpa target" in isi
+    assert re.findall(r'<option value="([^"]+)"', isi) == ["paket", "0", "1", "2", "3", "4", "5"]
+    assert "Ikut event (2)" in isi and "Tanpa target" in isi
     assert 'name="hitung_mundur" value="1" checked' in isi and "Tampilkan hitung mundur ke hari lomba" in isi
     assert isi.index('id="judul-mode-lomba"') < isi.index("Belum ada sesi latihan yang selesai")
     assert PESAN_TERSIMPAN not in isi and "Aktif untuk" not in isi
@@ -273,7 +273,7 @@ def test_post_lintas_situs_ditolak_403_tanpa_tulis(s):
     "aktif=&target=paket",
     "aktif=1",                                       # target hilang
     "aktif=1&target=9",
-    "aktif=1&target=4",                              # di luar pilihan Guru (DB mengizinkan s.d. 5)
+    "aktif=1&target=6",                              # di luar pilihan Guru (0-5, KP-21)
     "aktif=1&target=-1",
     "aktif=1&target=",
     "aktif=1&target=2.0",
@@ -340,32 +340,35 @@ def _tabel_lama_dengan(s, **ubah):
         AS.atur(kon, s.anak, **nilai)
 
 
-def test_kartu_memuat_isian_tanggal_dan_nama_kosong_untuk_anak_tanpa_penugasan(s):
+def test_kartu_tanpa_isian_tanggal_dan_nama_dan_menyebut_event(s):
     isi = _halaman(s)
 
-    assert '<input type="date" name="tanggal_lomba" value="">' in isi
-    assert 'name="nama_lomba" maxlength="60" value=""' in isi and 'type="text"' in isi
-    assert "Tampilkan hitung mundur ke hari lomba</label>" in isi
+    assert 'name="tanggal_lomba"' not in isi and 'name="nama_lomba"' not in isi
+    assert "Event: Grand Final Corexis 2026" in isi and "(12 Des 2026)" in isi
+    assert "Tampilkan hitung mundur ke hari lomba (12 Des 2026)</label>" in isi
 
 
-def test_kartu_menampilkan_tanggal_nama_dan_tanggal_di_label_hitung_mundur(s):
+def test_kartu_menampilkan_nama_dan_tanggal_event_yang_diubah_di_db(s):
     _tabel_lama_dengan(s)
+    with s.buka() as kon:
+        kon.execute("UPDATE lomba_event SET nama = 'Lomba Lama', tanggal = '2026-12-20' WHERE id = ?",
+                    ("corexis_l1_matematika",))
 
     isi = _halaman(s)
 
-    assert 'name="tanggal_lomba" value="2026-12-20"' in isi and 'value="Lomba Lama"' in isi
+    assert "Event: Lomba Lama · Minggu, 20 Des" in isi
     assert "Tampilkan hitung mundur ke hari lomba (20 Des 2026)" in isi
+    assert 'name="tanggal_lomba"' not in isi
 
 
-def test_nama_lomba_di_halaman_guru_di_escape(s):
-    _tabel_lama_dengan(s, nama_lomba=XSS_NAMA.replace("<", "&lt;")[:60])
-    with s.buka() as kon:        # nama sintetis dengan kurung sudut ditulis langsung lewat SQL (lolos validasi atur)
-        kon.execute("UPDATE lomba_penugasan SET nama_lomba = ? WHERE siswa_id = ?", (XSS_NAMA, s.anak))
+def test_nama_event_di_halaman_guru_di_escape(s):
+    with s.buka() as kon:        # nama sintetis dengan kurung sudut ditulis langsung lewat SQL
+        kon.execute("UPDATE lomba_event SET nama = ? WHERE id = ?", (XSS_NAMA, "corexis_l1_matematika"))
 
     isi = _halaman(s)
 
     assert XSS_NAMA not in isi and "<script>alert(1)</script>" not in isi
-    assert 'value="&lt;script&gt;alert(1)&lt;/script&gt;&quot;&amp;"' in isi
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;&quot;&amp;" in isi
 
 
 def test_post_menyimpan_tanggal_dan_nama_milik_anak_itu_saja(s):
@@ -462,3 +465,27 @@ def test_nama_lomba_tidak_pernah_tampil_di_sisi_anak(s):
     kode, _, isi = raw(s, "/murid/lomba", auth=MURID)
 
     assert kode == 200 and b"NamaRahasiaGuruSintetis" not in isi and b"Mode Lomba" in isi
+
+
+def _tambah_event_akhir(kon, id_event: str, tanggal: str) -> None:
+    kon.execute(
+        "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
+        "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+        "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
+        "VALUES (?, 'Lomba Uji Akhir', 'Uji Akhir', ?, 'aktif', 1, 3, 10, 2, 5, 900, 3600, 2, 1, NULL, 1, 'uji')",
+        (id_event, tanggal))
+
+
+def test_post_guru_mempertahankan_event_penugasan_walau_event_bawaan_lain(s):
+    # Event kedua bertanggal setelah Corexis (12 Des): id bawaan tetap Corexis, jadi menimpa paket_id dengan
+    # id bawaan akan terlihat di assert.
+    with s.buka() as kon:
+        _tambah_event_akhir(kon, "uji_akhir", "2027-01-15")
+        AS.atur(kon, s.anak, aktif=False, target_harian=None, tampil_hitung_mundur=None,
+                durasi_latihan_detik=None, durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None,
+                sekarang=SEKARANG_UJI, oleh="guru", paket_id="uji_akhir")
+
+    kode, _, _ = _post(s, s.anak, FORM_SAH)
+
+    assert kode == 303
+    assert _pengaturan(s, s.anak).paket_id == "uji_akhir"

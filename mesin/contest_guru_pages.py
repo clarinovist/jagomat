@@ -12,6 +12,7 @@ from typing import Optional, Sequence
 
 import contest_assignment_store as AS
 import contest_chart_svg as G
+import contest_event as CE
 import contest_pages as P
 import contest_paket as PK
 import contest_results as R
@@ -40,9 +41,7 @@ GALAT_NAMA = (f"Nama lomba harus 1 sampai {AS.MAKS_PANJANG_NAMA_LOMBA} karakter 
               "Pengaturan belum disimpan.")
 KODE_GALAT_DURASI, KODE_GALAT_TANGGAL, KODE_GALAT_NAMA = "durasi", "tanggal", "nama"
 PESAN_GALAT = {KODE_GALAT_DURASI: GALAT_DURASI, KODE_GALAT_TANGGAL: GALAT_TANGGAL, KODE_GALAT_NAMA: GALAT_NAMA}
-CATATAN_TANGGAL = ("Tanggal dan nama lomba milik anak ini saja. Kosongkan tanggal bila belum ada jadwal lomba: "
-                   "hitung mundur tidak tampil. Nama lomba hanya terlihat oleh Guru, anak tetap melihat \"Mode Lomba\".")
-PILIHAN_TARGET = (0, 1, 2, 3)       # target harian yang boleh dipilih Guru; "ikut paket" disimpan sebagai NULL
+PILIHAN_TARGET = (0, 1, 2, 3, 4, 5)  # target harian yang boleh dipilih Guru (KP-21: 0-5); "ikut event" = NULL
 NILAI_IKUT_PAKET = "paket"
 CATATAN_DUGAAN = ("Label kesalahan adalah dugaan dari pilihan jawaban yang dipilih anak, bukan diagnosis; "
                   "pakai sebagai bahan bertanya, bukan kesimpulan.")
@@ -69,42 +68,34 @@ def _opsi(nilai: str, label: str, terpilih: bool) -> str:
     return f'<option value="{_e(nilai)}"{pilih}>{_e(label)}</option>'
 
 
-def _pilihan_target(penugasan: Optional[AS.Penugasan]) -> str:
+def _pilihan_target(penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba) -> str:
     dipilih = None if penugasan is None else penugasan.target_harian
     angka = PILIHAN_TARGET if dipilih is None or dipilih in PILIHAN_TARGET else PILIHAN_TARGET + (dipilih,)
-    opsi = [_opsi(NILAI_IKUT_PAKET, f"Ikut paket ({PK.PAKET_AKTIF.target_harian})", dipilih is None)]
+    opsi = [_opsi(NILAI_IKUT_PAKET, f"Ikut event ({paket.target_harian})", dipilih is None)]
     opsi.extend(_opsi(str(n), "Tanpa target" if n == 0 else f"{n} latihan per hari", n == dipilih) for n in angka)
     return "".join(opsi)
 
 
-def _hitung_mundur_tampil(penugasan: Optional[AS.Penugasan]) -> bool:
+def _hitung_mundur_tampil(penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba) -> bool:
     if penugasan is None or penugasan.tampil_hitung_mundur is None:
-        return PK.PAKET_AKTIF.tampil_hitung_mundur
+        return paket.tampil_hitung_mundur
     return penugasan.tampil_hitung_mundur
 
 
-def _tanggal_tersimpan(penugasan: Optional[AS.Penugasan]) -> Optional[datetime.date]:
-    return None if penugasan is None else penugasan.tanggal_lomba
-
-
-def _label_hitung_mundur(penugasan: Optional[AS.Penugasan]) -> str:
-    """Label kotak hitung mundur; menyebut tanggal lomba anak bila ada."""
-    tanggal = _tanggal_tersimpan(penugasan)
+def _label_hitung_mundur(paket: PK.PaketLomba) -> str:
+    """Label kotak hitung mundur; menyebut tanggal event bila ada."""
     dasar = "Tampilkan hitung mundur ke hari lomba"
-    if tanggal is None:
+    if paket.tanggal_lomba is None:
         return dasar
+    tanggal = paket.tanggal_lomba
     return f"{dasar} ({tanggal.day} {BULAN_SINGKAT[tanggal.month - 1]} {tanggal.year})"
 
 
-def _isian_tanggal_dan_nama(penugasan: Optional[AS.Penugasan]) -> str:
-    tanggal = _tanggal_tersimpan(penugasan)
-    nama = None if penugasan is None else penugasan.nama_lomba
-    return ('<label class="hl-isian">Tanggal lomba'
-            f'<input type="date" name="tanggal_lomba" value="{"" if tanggal is None else tanggal.isoformat()}"></label>'
-            '<label class="hl-isian">Nama lomba (hanya terlihat oleh Guru)'
-            f'<input type="text" name="nama_lomba" maxlength="{AS.MAKS_PANJANG_NAMA_LOMBA}" '
-            f'value="{_e(nama or "")}"></label>'
-            f'<p class="hl-sub">{CATATAN_TANGGAL}</p>')
+def _info_event(paket: PK.PaketLomba) -> str:
+    """Nama dan tanggal EVENT (bukan milik anak ini); diubah lewat admin event, bukan di sini."""
+    tanggal = CE.tanggal_teks(paket)
+    rincian = paket.nama + (f" · {tanggal}" if tanggal else "")
+    return f'<p class="hl-sub">Event: {_e(rincian)}. Nama dan tanggal mengikuti event.</p>'
 
 
 def _durasi_tersimpan(penugasan: Optional[AS.Penugasan], mode: str) -> Optional[int]:
@@ -113,9 +104,9 @@ def _durasi_tersimpan(penugasan: Optional[AS.Penugasan], mode: str) -> Optional[
     return penugasan.durasi_latihan_detik if mode == PK.MODE_LATIHAN else penugasan.durasi_simulasi_detik
 
 
-def _isian_durasi(penugasan: Optional[AS.Penugasan], mode: str) -> str:
-    """Isian menit satu mode; kosong = bawaan paket (placeholder menunjukkan angka bawaan)."""
-    bawaan = PK.PAKET_AKTIF.format_mode(mode)
+def _isian_durasi(penugasan: Optional[AS.Penugasan], mode: str, paket: PK.PaketLomba) -> str:
+    """Isian menit satu mode; kosong = bawaan event (placeholder menunjukkan angka bawaan)."""
+    bawaan = paket.format_mode(mode)
     detik = _durasi_tersimpan(penugasan, mode)
     nilai = "" if detik is None else str(detik // PK.DETIK_PER_MENIT)
     return (f'<label class="hl-isian">Waktu {_e(bawaan.label)} ({bawaan.jumlah_soal} soal), menit'
@@ -124,13 +115,14 @@ def _isian_durasi(penugasan: Optional[AS.Penugasan], mode: str) -> str:
             f'placeholder="{bawaan.durasi_menit}"></label>')
 
 
-def menit_anak(penugasan: Optional[AS.Penugasan], mode: str) -> int:
-    """Menit yang berlaku untuk anak: durasi Guru bila diisi, selain itu bawaan paket."""
+def menit_anak(penugasan: Optional[AS.Penugasan], mode: str, paket: PK.PaketLomba) -> int:
+    """Menit yang berlaku untuk anak: durasi Guru bila diisi, selain itu bawaan event."""
     detik = _durasi_tersimpan(penugasan, mode)
-    return (PK.PAKET_AKTIF.format_mode(mode).durasi_detik if detik is None else detik) // PK.DETIK_PER_MENIT
+    return (paket.format_mode(mode).durasi_detik if detik is None else detik) // PK.DETIK_PER_MENIT
 
 
-def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], tersimpan: bool = False, galat: str = "") -> str:
+def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
+                     tersimpan: bool = False, galat: str = "") -> str:
     """Kartu "Mode Lomba": status, form aktifkan/matikan, target harian, hitung mundur, dan waktu per mode."""
     sid = int(siswa["id"])
     nama = _e(siswa["nama"])
@@ -140,23 +132,22 @@ def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], tersimpan: bool =
         pesan = f'<p class="hl-galat" role="alert">{_e(galat)}</p>'
     status = (f'<p><span class="hl-lencana-st hl-lencana-aktif-st">Aktif untuk {nama}</span></p>' if aktif
               else '<p><span class="hl-lencana-st hl-lencana-netral-st">Belum aktif</span></p>')
-    centang = " checked" if _hitung_mundur_tampil(penugasan) else ""
+    centang = " checked" if _hitung_mundur_tampil(penugasan, paket) else ""
     return (
         '<section class="hl-kartu" aria-labelledby="judul-mode-lomba"><h2 id="judul-mode-lomba">Mode Lomba</h2>'
-        f"{pesan}{status}"
+        f"{pesan}{status}{_info_event(paket)}"
         f'<p class="hl-sub">Setelah aktif, {nama} melihat Mode Lomba di berandanya dan bisa memilih Latihan '
-        f"({PK.PAKET_AKTIF.jumlah_soal} soal, {menit_anak(penugasan, PK.MODE_LATIHAN)} menit) atau Simulasi Lomba "
-        f"({PK.PAKET_AKTIF.jumlah_soal_simulasi} soal, {menit_anak(penugasan, PK.MODE_SIMULASI)} menit).</p>"
+        f"({paket.jumlah_soal} soal, {menit_anak(penugasan, PK.MODE_LATIHAN, paket)} menit) atau Simulasi Lomba "
+        f"({paket.jumlah_soal_simulasi} soal, {menit_anak(penugasan, PK.MODE_SIMULASI, paket)} menit).</p>"
         f'<form class="hl-form" method="post" action="{alamat_pengaturan(sid)}">'
         '<fieldset class="pilihan-kartu-st"><legend>Mode Lomba</legend>'
         f'<label class="pilihan-kartu-opsi-st"><input type="radio" name="aktif" value="1"{" checked" if aktif else ""}> Aktif</label>'
         f'<label class="pilihan-kartu-opsi-st"><input type="radio" name="aktif" value="0"{"" if aktif else " checked"}> Belum aktif</label></fieldset>'
         '<label class="hl-isian">Target latihan harian'
-        f'<select name="target">{_pilihan_target(penugasan)}</select></label>'
-        + _isian_tanggal_dan_nama(penugasan)
+        f'<select name="target">{_pilihan_target(penugasan, paket)}</select></label>'
         + f'<label><input type="checkbox" name="hitung_mundur" value="1"{centang}> '
-        f"{_e(_label_hitung_mundur(penugasan))}</label>"
-        + _isian_durasi(penugasan, PK.MODE_LATIHAN) + _isian_durasi(penugasan, PK.MODE_SIMULASI)
+        f"{_e(_label_hitung_mundur(paket))}</label>"
+        + _isian_durasi(penugasan, PK.MODE_LATIHAN, paket) + _isian_durasi(penugasan, PK.MODE_SIMULASI, paket)
         + f'<p class="hl-sub">{CATATAN_DURASI}</p>'
         '<button class="btn-st" type="submit">Simpan</button></form></section>')
 
@@ -197,7 +188,7 @@ def _kartu_ringkas(progres: R.Progres) -> str:
     total = P.JUMLAH_SOAL
     ada_simulasi = progres.terbaik_simulasi is not None
     terbaik = "&ndash;" if progres.terbaik is None else f"{progres.terbaik}/{total}"
-    stat_simulasi = (_stat(f"{progres.terbaik_simulasi}/{PK.PAKET_AKTIF.jumlah_soal_simulasi}", "Simulasi terbaik")
+    stat_simulasi = (_stat(f"{progres.terbaik_simulasi}/{PK.JUMLAH_SOAL_SIMULASI_WAJIB}", "Simulasi terbaik")
                      if ada_simulasi else "")
     return ('<div class="hl-ringkas">'
             + _stat(str(progres.jumlah), _label_sesi_selesai(progres))
@@ -315,10 +306,11 @@ def _kartu_riwayat(siswa_id: int, progres: R.Progres) -> str:
 
 
 def halaman_progres(siswa, progres: R.Progres, sering: Sequence[R.JenisSering], ident, *,
-                    penugasan: Optional[AS.Penugasan] = None, tersimpan: bool = False, galat: str = "") -> bytes:
+                    penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
+                    tersimpan: bool = False, galat: str = "") -> bytes:
     """Kartu Mode Lomba (pengaturan), lalu progress satu anak: ringkasan, grafik, bar per topik, sering salah, riwayat."""
     kepala = (_kepala(siswa, "Latihan lomba", f"/anak/{int(siswa['id'])}?section=perkembangan", "Perkembangan")
-              + kartu_pengaturan(siswa, penugasan, tersimpan, galat))
+              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat))
     catatan = f'<p class="hl-catatan">{CATATAN_DUGAAN}</p>'
     if progres.jumlah == 0:
         kosong = ('<section class="hl-kartu"><h2>Belum ada sesi latihan yang selesai</h2>'

@@ -9,7 +9,7 @@ di luar soal sesi itu (1-10 Latihan, 1-35 Simulasi) semuanya dijawab 404 yang by
 server lewat `_sekarang()`; jam klien tidak pernah dipercaya (lihat `contest_store`).
 
 Gerbang per anak: sakelar induk mati -> bukan milik modul (False). Sakelar hidup tetapi Guru belum mengaktifkan
-Mode Lomba untuk anak itu (`contest_gate.aktif_untuk`) -> 404 yang sama dengan jalur murid tak dikenal, dicek
+Mode Lomba untuk anak itu, atau event penugasannya tidak aktif (`contest_gate.aktif_untuk`) -> 404 yang sama dengan jalur murid tak dikenal, dicek
 setelah siswa dikenali dan sebelum menyentuh apa pun (POST dalam transaksi yang sama: tanpa sesi baru, tanpa
 jawaban tertulis).
 """
@@ -168,7 +168,7 @@ def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
         return True
     try:
         respons = _jalankan_get(kredensial[0], rute, jalur_penuh)
-    except (_TidakAda, K.SesiTidakDitemukan):
+    except (_TidakAda, K.SesiTidakDitemukan, contest_anak.PaketTidakAda):
         respons = _respons_tidak_ada()
     _kirim(penangan, respons)
     return True
@@ -268,7 +268,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         return True
     try:
         respons = _jalankan_post(kredensial[0], rute, isian)
-    except (_TidakAda, K.SesiTidakDitemukan):
+    except (_TidakAda, K.SesiTidakDitemukan, contest_anak.PaketTidakAda):
         respons = _respons_tidak_ada()
     _kirim(penangan, respons)
     return True
@@ -304,9 +304,12 @@ def _mulai(kon, siswa_id: int, sekarang: int, isian: Dict[str, str]) -> _Respons
     mode = isian.get("mode", PK.MODE_LATIHAN)
     if mode not in PK.MODE_SAH:
         raise _TidakAda(mode)
-    durasi = contest_anak.paket_untuk_anak(kon, siswa_id, PK.PAKET_AKTIF).format_mode(mode).durasi_detik
+    paket = contest_anak.paket_untuk_anak(kon, siswa_id)
+    if paket is None:
+        raise _TidakAda(siswa_id)
+    durasi = paket.format_mode(mode).durasi_detik
     try:
-        sesi = K.mulai_atau_lanjut(kon, siswa_id, sekarang, mode=mode, durasi_detik=durasi)
+        sesi = K.mulai_atau_lanjut(kon, siswa_id, sekarang, mode=mode, durasi_detik=durasi, paket_id=paket.id)
     except contest_session.GagalMerakitSesi:
         return _halaman_biasa(P.halaman_gagal_siapkan(), 503)
     return _alihkan(P.alamat_sesi(sesi.id))

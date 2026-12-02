@@ -60,3 +60,8 @@ def label_tanggal_relatif(epoch: int, sekarang: int) -> str:
     if selisih == 1:
         return f"Kemarin, {jam}"
     return f"{NAMA_HARI[waktu.weekday()]}, {waktu.day} {BULAN_SINGKAT[waktu.month - 1]}"
+
+
+def tanggal_panjang(tanggal: datetime.date) -> str:
+    """Tanggal kalender -> "Sabtu, 12 Des" (hari dan bulan singkat Indonesia, tanpa tahun)."""
+    return f"{NAMA_HARI[tanggal.weekday()]}, {tanggal.day} {BULAN_SINGKAT[tanggal.month - 1]}"

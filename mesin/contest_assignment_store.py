@@ -14,9 +14,11 @@ import datetime
 from dataclasses import dataclass
 from typing import Optional
 
+import contest_event as CE
 import contest_paket as PK
 
 MAKS_PANJANG_OLEH = 64
+MAKS_PANJANG_PAKET_ID = 64
 MAKS_PANJANG_NAMA_LOMBA = 60
 DURASI_MIN_DETIK = PK.DURASI_MIN_MENIT * PK.DETIK_PER_MENIT
 DURASI_MAKS_DETIK = PK.DURASI_MAKS_MENIT * PK.DETIK_PER_MENIT
@@ -102,12 +104,20 @@ def _periksa(aktif, target_harian, tampil_hitung_mundur, sekarang, oleh) -> None
         raise ValueError(f"pengubah harus teks paling panjang {MAKS_PANJANG_OLEH} karakter")
 
 
+def _periksa_paket_id(paket_id: str) -> None:
+    if not isinstance(paket_id, str) or not 1 <= len(paket_id) <= MAKS_PANJANG_PAKET_ID:
+        raise ValueError("id event lomba harus teks 1-64 karakter")
+
+
 def atur(kon, siswa_id: int, *, aktif: bool, target_harian: Optional[int],
          tampil_hitung_mundur: Optional[bool], durasi_latihan_detik: Optional[int],
          durasi_simulasi_detik: Optional[int], tanggal_lomba: Optional[datetime.date],
-         nama_lomba: Optional[str], sekarang: int, oleh: str) -> Penugasan:
-    """Simpan (upsert, satu pernyataan atomik) lalu kembalikan keadaan tersimpan. Paket = paket aktif kode.
+         nama_lomba: Optional[str], sekarang: int, oleh: str,
+         paket_id: Optional[str] = None) -> Penugasan:
+    """Simpan (upsert, satu pernyataan atomik) lalu kembalikan keadaan tersimpan.
 
+    `paket_id` = id event (`lomba_event.id`); None = event bawaan (`CE.id_bawaan`). Pemanggil yang hanya mengubah
+    aktif/target harus meneruskan `paket_id` lama, supaya anak tidak pindah event.
     `tanggal_lomba` dan `nama_lomba` selalu ditulis eksplisit (None -> NULL): anak baru tidak mewarisi tanggal paket.
     """
     _periksa(aktif, target_harian, tampil_hitung_mundur, sekarang, oleh)
@@ -115,6 +125,8 @@ def atur(kon, siswa_id: int, *, aktif: bool, target_harian: Optional[int],
     nama_lomba = bersihkan_nama_lomba(nama_lomba)
     _periksa_durasi("durasi latihan", durasi_latihan_detik)
     _periksa_durasi("durasi simulasi", durasi_simulasi_detik)
+    id_paket = CE.id_bawaan(kon) if paket_id is None else paket_id
+    _periksa_paket_id(id_paket)
     kon.execute(
         f"INSERT INTO lomba_penugasan({_KOLOM}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT(siswa_id) DO UPDATE SET paket_id = excluded.paket_id, aktif = excluded.aktif, "
@@ -122,7 +134,7 @@ def atur(kon, siswa_id: int, *, aktif: bool, target_harian: Optional[int],
         "diubah_epoch = excluded.diubah_epoch, diubah_oleh = excluded.diubah_oleh, "
         "durasi_latihan_detik = excluded.durasi_latihan_detik, durasi_simulasi_detik = excluded.durasi_simulasi_detik, "
         "tanggal_lomba = excluded.tanggal_lomba, nama_lomba = excluded.nama_lomba",
-        (siswa_id, PK.PAKET_AKTIF.id, int(aktif), target_harian,
+        (siswa_id, id_paket, int(aktif), target_harian,
          None if tampil_hitung_mundur is None else int(tampil_hitung_mundur), sekarang, oleh,
          durasi_latihan_detik, durasi_simulasi_detik,
          None if tanggal_lomba is None else tanggal_lomba.isoformat(), nama_lomba))
