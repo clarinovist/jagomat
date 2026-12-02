@@ -177,6 +177,7 @@ _PROBE_POST = {
     "/admin/kurikulum/label": "/admin/kurikulum/label",
     "/admin/kurikulum/label/kembalikan": "/admin/kurikulum/label/kembalikan",
     "/admin/kurikulum/cetakan/baru": "/admin/kurikulum/cetakan/baru",
+    "/admin/kurikulum/cetakan/baru/pratinjau": "/admin/kurikulum/cetakan/baru/pratinjau",
     "/admin/kurikulum/cetakan/ubah": "/admin/kurikulum/cetakan/ubah",
     "/admin/kurikulum/cetakan/setujui": "/admin/kurikulum/cetakan/setujui",
     "/admin/kurikulum/cetakan/nonaktifkan": "/admin/kurikulum/cetakan/nonaktifkan",

@@ -166,7 +166,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `/data/kurikulum.db` (env `KURIKULUM_BERKAS_DB`, skema v1, revisi per kunci + audit). Beda dari `feature_switch`: DB/baris rusak
   **fail ke bawaan kode** (bawaan sah) + log; tulis ke skema asing ditolak. Ikut backup opsional (cek skema di `operational_backup`).
 - `admin_kurikulum_cetakan_form.py` + `_pages.py` + `_http.py` (C2): GET `/admin/kurikulum/cetakan` (daftar per bab), `/cetakan/baru`,
-  `/cetakan/periksa?id=` (10 contoh dari `cetakan_pola.contoh`, `uji_kelayakan`, `riwayat`); POST `/cetakan/baru|ubah|setujui|nonaktifkan|aktifkan`.
+  `/cetakan/periksa?id=` (10 contoh dari `cetakan_pola.contoh`, `uji_kelayakan`, `riwayat`); POST `/cetakan/baru|baru/pratinjau|ubah|setujui|nonaktifkan|aktifkan`
+  (`baru/pratinjau` = 3 contoh dari isian form lewat `validasi` + `contoh`, tanpa tulis DB; P9-5).
   Guard = pola CP (`h._token_final`; target HANYA dari tinjauan: buat = `target_id` "kelas/bab", lainnya = id + revisi; `wajib_field`; sandi ulang
   di semua aksi), batas field eksplisit `MAKS_FIELD_CETAKAN` (25: 22 isian + csrf/tinjauan/reauth); form field tetap (`nama` = select ya/tidak,
   `var_N_*`, `syarat_N`), `sumber="manual"`. Isi tak sah = render ulang 400 (nilai ketikan di-escape, sandi kosong, tanpa PRG), KonflikRevisi 409,

@@ -1,4 +1,4 @@
-"""Rute admin cetakan soal berpola (C2, manual): GET daftar/baru/periksa dan POST baru/ubah/setujui/nonaktifkan/aktifkan.
+"""Rute admin cetakan soal berpola (C2, manual): GET daftar/baru/periksa dan POST baru/pratinjau/ubah/setujui/nonaktifkan/aktifkan.
 
 Dijawab `admin_http` sebelum palang guru: anonim/murid/guru = 404 identik rute admin tak dikenal. Aturan
 mengikuti `admin_kurikulum_cp_http` (pola `admin_sakelar_http`):
@@ -234,10 +234,10 @@ def _selesai(penangan, id_cetakan: int, hasil: str) -> None:
     h._redirect(penangan, ui.url_periksa(id_cetakan, hasil))
 
 
-def _tampilkan(penangan, principal, isi: str, judul: str, subjudul: str) -> None:
-    """Halaman 400 (isi tak sah): dirender ulang, tanpa PRG dan tanpa tulis DB."""
+def _tampilkan(penangan, principal, isi: str, judul: str, subjudul: str, kode: int = 400) -> None:
+    """Halaman 400 (isi tak sah, default): dirender ulang, tanpa PRG dan tanpa tulis DB. Pratinjau memakai 200."""
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "kurikulum", isi, penangan=penangan, judul=judul, subjudul=subjudul), 400)
+        principal, "kurikulum", isi, penangan=penangan, judul=judul, subjudul=subjudul), kode)
 
 
 def _tampilkan_baru(penangan, principal, kelas: int, bab: kk.Bab, nilai: dict, galat: str) -> None:
@@ -253,10 +253,16 @@ def _tampilkan_periksa(penangan, principal, item: store.ItemCetakan, revisi: int
 
 # --- POST: aksi --------------------------------------------------------------
 
-def _buat(penangan, principal) -> None:
+def _terima_isi_baru(penangan, principal) -> Tuple[int, kk.Bab, dict]:
+    """Guard bersama simpan dan pratinjau: tinjauan, isian persis, dan (kelas, bab) hanya dari tinjauan."""
     tinjauan, data = aksi.terima_form(penangan, principal, ui.AKSI_BUAT, maksimum_field=MAKS_FIELD_CETAKAN)
     aksi.wajib_field(data, ui.FIELD_BUAT)
     kelas, bab = _bab_dari_tinjauan(tinjauan)
+    return kelas, bab, data
+
+
+def _buat(penangan, principal) -> None:
+    kelas, bab, data = _terima_isi_baru(penangan, principal)
     actor = _actor(principal)
     try:
         isi = form.ke_isi(data, kelas, bab.nomor)
@@ -265,6 +271,19 @@ def _buat(penangan, principal) -> None:
         _tampilkan_baru(penangan, principal, kelas, bab, data, str(galat))
         return
     _selesai(penangan, item.id, HASIL_DIBUAT)
+
+
+def _pratinjau(penangan, principal) -> None:
+    """Pratinjau form baru: isian sah = 200 dengan contoh dari isian itu; tak sah = 400 seperti simpan. Tanpa tulis DB."""
+    kelas, bab, data = _terima_isi_baru(penangan, principal)
+    try:
+        cetakan = pola.validasi(form.ke_isi(data, kelas, bab.nomor))
+    except ValueError as galat:
+        _tampilkan_baru(penangan, principal, kelas, bab, data, str(galat))
+        return
+    contoh = pola.contoh(cetakan, n=ui.BANYAK_PRATINJAU)
+    isi = ui.halaman_baru(kelas, bab, _token_buat(penangan, principal, kelas, bab.nomor), data, pratinjau=contoh)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR, kode=200)
 
 
 def _ubah(penangan, principal) -> None:
@@ -309,7 +328,7 @@ def _aktifkan(penangan, principal) -> None:
 
 
 _AKSI_POST = {
-    ui.RUTE_BARU: _buat, ui.RUTE_UBAH: _ubah, ui.RUTE_SETUJUI: _setujui,
+    ui.RUTE_BARU: _buat, ui.RUTE_PRATINJAU: _pratinjau, ui.RUTE_UBAH: _ubah, ui.RUTE_SETUJUI: _setujui,
     ui.RUTE_NONAKTIFKAN: _nonaktifkan, ui.RUTE_AKTIFKAN: _aktifkan,
 }
 

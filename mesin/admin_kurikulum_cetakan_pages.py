@@ -20,6 +20,8 @@ from admin_kurikulum_tab import TAB_KURIKULUM, tab_kurikulum
 
 RUTE = "/admin/kurikulum/cetakan"
 RUTE_BARU = RUTE + "/baru"
+RUTE_PRATINJAU = RUTE_BARU + "/pratinjau"  # POST dari form baru yang sama; tanpa tulis store
+BANYAK_PRATINJAU = 3  # contoh soal pada pratinjau form baru (KP-39)
 RUTE_PERIKSA = RUTE + "/periksa"
 RUTE_UBAH = RUTE + "/ubah"
 RUTE_SETUJUI = RUTE + "/setujui"
@@ -175,11 +177,11 @@ def _bidang_isi(nilai: Dict[str, str]) -> str:
         + _area("pembahasan", "Pembahasan (boleh kosong)", nilai, wajib=False))
 
 
-def _form_isi(aksi_url: str, token: Token, nilai: Dict[str, str], tombol: str) -> str:
+def _form_isi(aksi_url: str, token: Token, nilai: Dict[str, str], tombol: str, tambahan: str = "") -> str:
     return (
         '<form class="admin-form-bagian" method="post" action="%s">%s%s%s'
-        '<button class="admin-tombol" type="submit">%s</button></form>'
-        % (aksi_url, _hidden(*token), _bidang_isi(nilai), _sandi(), e(tombol)))
+        '<button class="admin-tombol" type="submit">%s</button>%s</form>'
+        % (aksi_url, _hidden(*token), _bidang_isi(nilai), _sandi(), e(tombol), tambahan))
 
 
 def _form_pindah(aksi_url: str, token: Token, catatan: str, tombol: str) -> str:
@@ -234,21 +236,39 @@ def halaman_daftar(kelas: int, bab: kk.Bab, items: Sequence[store.ItemCetakan], 
         + '<section class="admin-kartu"><h2>Cetakan bab ini</h2>%s</section>' % daftar)
 
 
+def _tombol_pratinjau() -> str:
+    """Tombol sekunder pada form baru: POST ke rute pratinjau (token sama), bukan simpan."""
+    return ('<button class="admin-tombol admin-tombol-sekunder" type="submit" formaction="%s">'
+            'Pratinjau %d soal</button>' % (RUTE_PRATINJAU, BANYAK_PRATINJAU))
+
+
 def _bagian_baru(token: Optional[Token], nilai: Optional[Dict[str, str]]) -> str:
     if token is None:
         return '<section class="admin-kartu"><p class="admin-meta">%s</p></section>' % e(COPY_TANPA_SESI)
     return '<section class="admin-kartu"><h2>Cetakan baru</h2>%s</section>' % _form_isi(
-        RUTE_BARU, token, nilai if nilai is not None else form.kosong(), "Simpan sebagai draf")
+        RUTE_BARU, token, nilai if nilai is not None else form.kosong(), "Simpan sebagai draf", _tombol_pratinjau())
+
+
+def _pratinjau_baru(contoh: Sequence[pola.SoalCetakan]) -> str:
+    """Contoh dari isian form yang BELUM disimpan; kunci dihitung mesin, tidak pernah ditulis tangan."""
+    if not contoh:
+        isi = '<p class="admin-meta">Tidak ada contoh soal yang bisa dibuat dari isian ini.</p>'
+    else:
+        isi = '<ol class="kur-soal-daftar">%s</ol>' % "".join("<li>%s</li>" % baris_soal(s) for s in contoh)
+    return ('<section class="admin-kartu"><h2>Pratinjau %d contoh soal</h2><p class="admin-meta">Dihitung mesin '
+            'dari isian di bawah dan belum disimpan; kunci tidak ditulis tangan.</p>%s</section>' % (len(contoh), isi))
 
 
 def halaman_baru(kelas: int, bab: kk.Bab, token: Optional[Token], nilai: Optional[Dict[str, str]] = None,
-                 galat: Optional[str] = None) -> str:
+                 galat: Optional[str] = None, pratinjau: Optional[Sequence[pola.SoalCetakan]] = None) -> str:
     """Form cetakan baru; `nilai` (bila ada) = isian yang diketik sebelumnya (dipertahankan, di-escape).
-    `token` None = sesi tanpa kuki (baca-saja, tanpa form)."""
+    `pratinjau` (bila ada) = contoh soal dari isian itu, tampil di atas form. `token` None = sesi tanpa kuki
+    (baca-saja, tanpa form)."""
     return (
         tab_kurikulum(TAB_KURIKULUM) + _balik("Kembali ke daftar cetakan bab", url_daftar(kelas, bab.nomor))
         + _umpan_balik(None, galat)
         + '<section class="admin-kartu">%s<p class="admin-meta">%s</p></section>' % (_kepala_bab(kelas, bab), e(COPY_PETUNJUK))
+        + ("" if pratinjau is None else _pratinjau_baru(pratinjau))
         + _bagian_baru(token, nilai))
 
 

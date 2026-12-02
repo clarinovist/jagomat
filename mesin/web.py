@@ -204,6 +204,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kurikulum/label", "admin"),  # ubah label awam topik; tinjauan bertanda tangan + sandi ulang
     ("/admin/kurikulum/label/kembalikan", "admin"),  # kembalikan label awam ke bawaan kode (aksi dan tinjauan sendiri)
     ("/admin/kurikulum/cetakan/baru", "admin"),  # Cetakan C2: simpan draf baru; tinjauan (kelas, bab) + sandi ulang
+    ("/admin/kurikulum/cetakan/baru/pratinjau", "admin"),  # Cetakan C2: 3 contoh dari isian form baru; tanpa tulis DB
     ("/admin/kurikulum/cetakan/ubah", "admin"),  # ubah draf; tinjauan (id, revisi) + sandi ulang
     ("/admin/kurikulum/cetakan/setujui", "admin"),  # draf -> aktif; uji kelayakan + sandi ulang
     ("/admin/kurikulum/cetakan/nonaktifkan", "admin"),  # aktif -> nonaktif; sandi ulang

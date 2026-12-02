@@ -278,7 +278,9 @@ Satu guard
   Audit, kembalikan ke bawaan, dan guard sama seperti pemetaan CP. Topik, grup, dan butir CP tetap di kode.
   Admin juga menulis **cetakan soal berpola** per bab (C2, manual, tanpa AI; `/admin/kurikulum/cetakan?kelas=&bab=`, tautan
   "Kelola cetakan" di tiap baris tabel): cetakan = data (teks dengan `{a}`, rentang variabel, syarat, rumus kunci), kunci selalu
-  dihitung mesin. Draf diperiksa di `/cetakan/periksa?id=` (10 contoh soal + kunci, uji kelayakan, riwayat), lalu **Setujui**
+  dihitung mesin. Form baru punya tombol **Pratinjau 3 soal** (P9-5, KP-39; `POST /cetakan/baru/pratinjau`, tinjauan
+  dan sandi sama): tiga contoh dari isian yang belum disimpan, tanpa tulis DB; isian tak sah = 400 seperti simpan.
+  Draf diperiksa di `/cetakan/periksa?id=` (10 contoh soal + kunci, uji kelayakan, riwayat), lalu **Setujui**
   (draf -> aktif, wajib lolos uji kelayakan), **Nonaktifkan**, atau **Aktifkan kembali**; semua aksi memakai tinjauan bertanda tangan
   + sandi ulang, semua admin boleh menyetujui. Isi tak sah = halaman dirender ulang 400 tanpa tulis. Hanya cetakan AKTIF
   tampil di tabel (jenis soal bab; bab tanpa soal kode tetapi punya cetakan aktif = "Perlu disempurnakan", variasi "banyak") dan
