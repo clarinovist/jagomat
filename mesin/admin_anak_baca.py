@@ -34,6 +34,7 @@ import kelas_masa as km
 import kelas_status as ks
 import kelas_store
 import kontak_akun
+import kontak_nama
 import kode_murid
 import lembaga_store
 import paket_belajar_katalog as katalog
@@ -93,6 +94,7 @@ class BarisAnak:
     tautan_dibuat: Optional[str]
     status_lama: Tuple[str, ...] = ()
     login: Optional[str] = None
+    nama_ortu: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -151,6 +153,7 @@ class DetailAnak:
     pin_terpasang: Optional[bool] = None  # None = status PIN tirai tidak terbaca
     pin_dihapus_terakhir: Optional[str] = None  # `dibuat` (UTC) jejak hapus admin terakhir
     belajar: Optional[AB.RingkasanBelajar] = None  # tab Belajar (P9-4); None = tidak dibaca (tab lain tidak memakainya)
+    nama_ortu: Optional[str] = None  # admin saja; None = belum diisi
 
 
 def _bagian(nilai: Iterable) -> Iterable[list]:
@@ -219,6 +222,19 @@ def _peta_kontak(kon, akun_ids: Iterable[str]) -> Dict[str, str]:
             continue
         if baris and type(baris.get("wa")) is str and baris["wa"]:
             hasil[id_akun] = baris["wa"]
+    return hasil
+
+
+def _peta_nama(kon, akun_ids: Iterable[str]) -> Dict[str, str]:
+    """{id_akun: nama orang tua} dari kontak_nama (admin saja); tabel/berkas tidak ada = kosong."""
+    hasil = {}
+    for id_akun in sorted({str(a) for a in akun_ids if type(a) is str and a}):
+        try:
+            nama = kontak_nama.ambil(kon, id_akun)
+        except (ValueError, sqlite3.Error):
+            continue
+        if nama:
+            hasil[id_akun] = nama
     return hasil
 
 
@@ -500,8 +516,11 @@ def baca_daftar(
         # kontak per anak di halaman ini, bukan per seluruh populasi.
         murid_peta = students.id_akun_murid_banyak(kon, [item.id for item in halaman_item], akun=mentah_akun)
         wa_peta = _peta_kontak(kon, murid_peta.values())
+        nama_peta = _peta_nama(kon, murid_peta.values())
         halaman_item = tuple(
-            replace(item, wa=wa_peta.get(murid_peta.get(item.id, ""))) for item in halaman_item
+            replace(item, wa=wa_peta.get(murid_peta.get(item.id, "")),
+                    nama_ortu=nama_peta.get(murid_peta.get(item.id, "")))
+            for item in halaman_item
         )
     akun_halaman, akun_total_halaman = _halaman(len(akun_lama), halaman, per_halaman)
     awal_akun = (akun_halaman - 1) * per_halaman
@@ -576,6 +595,7 @@ def baca_detail(
     akun_pembeli = None if akun is None else akun.id_akun
     akun_murid = students.id_akun_murid_banyak(kon, [anak.id], akun=list(akun_mentah)).get(anak.id)
     wa = _peta_kontak(kon, [akun_murid]).get(akun_murid) if akun_murid else None
+    nama_ortu = _peta_nama(kon, [akun_murid]).get(akun_murid) if akun_murid else None
     tautan_peta, gagal_tautan = _tautan_semua([anak.id])
     tautan_dibuat = tautan_peta.get(anak.id)
     pin_terpasang, pin_dihapus_terakhir = _status_pin(kon, anak.id)
@@ -607,5 +627,6 @@ def baca_detail(
         anak, kode, detail.sesi_terbaru, masa, tagihan, guru, wa, tautan_dibuat,
         paket["status"], paket["nama"], paket["berakhir"], paket["sisa"],
         gagal_paket, gagal_tautan, pin_terpasang, pin_dihapus_terakhir, belajar,
+        nama_ortu=nama_ortu,
     )
 

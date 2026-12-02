@@ -859,9 +859,10 @@ SKEMA = SKEMA.replace('-- Ringkasan per sesi supaya laporan', SKEMA_LEMBAGA + '\
 
 # Kontak WhatsApp per akun (orang dewasa pembayar): aditif, idempoten, tanpa migrasi,
 # tanpa kunci ke siswa.
-from schema_contact import SKEMA_KONTAK_AKUN  # noqa: E402
+from schema_contact import SKEMA_KONTAK_AKUN, SKEMA_KONTAK_NAMA  # noqa: E402
 
 SKEMA = SKEMA.replace('-- Ringkasan per sesi supaya laporan', SKEMA_KONTAK_AKUN + '\n-- Ringkasan per sesi supaya laporan', 1)
+SKEMA = SKEMA.replace('-- Ringkasan per sesi supaya laporan', SKEMA_KONTAK_NAMA + '\n-- Ringkasan per sesi supaya laporan', 1)
 
 # Cek kemampuan gratis (funnel Fase 2): aditif, idempoten, tanpa migrasi.
 from schema_cek import SKEMA_CEK_GRATIS  # noqa: E402

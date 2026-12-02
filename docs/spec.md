@@ -193,7 +193,7 @@ Satu guard
   sekolah, tagihan Paket Belajar, dan reset/keluarkan perangkat; hapus login dan hapus anak tetap lewat
   halaman tinjau dengan sandi admin. Tab Orang tua juga menyunting nomor WhatsApp orang tua lewat
   `POST /admin/siswa/kontak` (tinjauan terikat anak dan akun murid aktif, CSRF, sandi ulang; nomor divalidasi
-  server, tanpa nama orang tua karena belum tersimpan). Filter "Akun lama (sebelum 23 Nov)" baca-saja (K1): hanya reset atau
+  server; nama orang tua opsional, admin saja, disimpan di `kontak_nama` dan tampil samar "Nama · ••••1234"). Filter "Akun lama (sebelum 23 Nov)" baca-saja (K1): hanya reset atau
   hapus login, tanpa aksi tulis lain. Modul ini hanya membaca; seluruh handler POST lama tetap menerima
   form yang sama. Tab Belajar (P9-4, KP-44; 2 Des 2026; kode lokal, belum rilis) memuat kartu Peta Kemampuan
   (Belum dibuat/Draf/Terbit + tautan `/anak/<id>/peta` baca-saja), Kehadiran les (hadir/tercatat), Tugas guru
@@ -458,6 +458,9 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   jalur funnel (`/daftar?jalur=cek`, di balik `FUNNEL_AKTIF`, bawaan mati) dan dilengkapi akun lama
   lewat `/akun/kontak` (guru). Tidak tampil ke murid/tautan; retensi 12 bulan sejak aktivitas
   terakhir akun. Kontak ikut terhapus saat loginnya dihapus (admin hapus login, hapus siswa, hapus akun murid);
+  nama orang tua (`kontak_nama`, 2-60 karakter, tanpa kontrol/arah teks, tanpa "@" dan tanpa enam digit berturut)
+  hanya diisi admin di form Orang tua, hanya tampil samar di halaman admin (Anak & orang tua, Penempatan), dan
+  tidak pernah ke murid, guru, tautan orang tua, CSV, log, atau layanan AI; ikut terhapus bersama kontak;
   sapuan berkala di pemeliharaan server menghapus sisa yatim dan yang kedaluwarsa, dan ditahan bila akan
   menghapus yatim melebihi batas aman (peringatan agregat tanpa id/nomor). Hapus keluarga memerlukan verifikasi,
   preview/backup/cutover; bukan sekadar menghapus login atau bukti immutable.

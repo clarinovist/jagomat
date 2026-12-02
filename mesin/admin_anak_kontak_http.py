@@ -6,15 +6,17 @@ masuk daftar putih jendela sandi). Gerbang berurutan, berhenti di langkah pertam
 
 1. principal admin (bukan admin -> 404 identik rute tak dikenal);
 2. CSRF, tinjauan aksi ini, dan sandi ulang (`aksi.terima_form`);
-3. isian tepat `siswa_id` dan `wa`; `siswa_id` berbentuk angka kanonis;
+3. isian `siswa_id` dan `wa` wajib, `nama_ortu` opsional, lainnya ditolak; `siswa_id` berbentuk angka kanonis;
 4. nomor divalidasi server (`kontak_akun.normalisasi_wa`); kosong ditolak, form ini tidak menghapus nomor;
 5. dalam satu transaksi: akun murid aktif anak dibaca ulang, lalu `_periksa_ikatan` mencocokkan anak, akun, dan
    revisi dengan tinjauan; baru nomor disimpan;
 6. sesudah commit: satu baris jurnal `guru_kontak_jurnal` (aksi `ubah`, id akun murid, id admin, waktu) tanpa nomor.
    Jurnal itu bernama "guru", tetapi tabelnya menerima id akun sah apa pun; keputusan ini dicatat di rencana.
 
-Nomor tidak pernah masuk URL, Location, log, pesan galat, atau jurnal. Nama orang tua belum disimpan di mana pun,
-jadi form ini tidak punya field nama.
+Nomor tidak pernah masuk URL, Location, log, pesan galat, atau jurnal. Nama orang tua (opsional, admin saja) disimpan di `kontak_nama` dalam transaksi yang sama dengan nomor:
+field `nama_ortu` tidak dikirim = nama tidak berubah; kosong = nama dihapus; selain itu nama dirapikan dan
+divalidasi (`kontak_nama.nama_sah`). Nama tidak pernah masuk URL, Location, log, atau jurnal, dan tidak tampil
+ke murid, guru, tautan orang tua, atau CSV.
 """
 from __future__ import annotations
 
@@ -32,6 +34,7 @@ import auth
 import database
 import guru_kontak_jurnal
 import kontak_akun
+import kontak_nama
 import schema_contact
 import students
 
@@ -42,7 +45,9 @@ SECTION = "siswa"
 AKSI_KONTAK_ORTU = "admin_anak_kontak_ortu"
 FIELD_SISWA = "siswa_id"
 FIELD_WA = "wa"
-FORM_KUNCI = frozenset({FIELD_SISWA, FIELD_WA})
+FIELD_NAMA = "nama_ortu"
+FORM_HARAP = frozenset({FIELD_SISWA, FIELD_WA})
+FORM_OPSIONAL = frozenset({FIELD_NAMA})
 MAKS_DIGIT_SISWA = 18
 FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
 PESAN_TERSIMPAN = "kontak-ubah"
@@ -69,6 +74,26 @@ def _nomor_sah(mentah) -> str:
     return wa
 
 
+def _nama_isian(data: dict) -> str | None:
+    """None = field tidak dikirim (nama tidak diubah); kosong/spasi = hapus nama; selain itu nama sah."""
+    if FIELD_NAMA not in data:
+        return None
+    mentah = data[FIELD_NAMA]
+    if type(mentah) is str and not mentah.strip():
+        return ""
+    return kontak_nama.nama_sah(mentah)
+
+
+def _ubah_nama(kon, id_akun: str, nama: str | None, sekarang: str) -> None:
+    """Nama ikut transaksi nomor: None = tidak diubah, kosong = hapus, selain itu simpan."""
+    if nama is None:
+        return
+    if nama == "":
+        kontak_nama.hapus(kon, id_akun)
+        return
+    kontak_nama.simpan(kon, id_akun, nama, sekarang)
+
+
 def _akun_murid_aktif(kon, siswa_id: int, akun: list):
     """Akun murid aktif anak dari snapshot akun yang sama dengan pembacaan halaman; None bila tidak ada."""
     id_akun = students.id_akun_murid_banyak(kon, [siswa_id], akun=akun).get(siswa_id)
@@ -90,7 +115,7 @@ def _periksa_ikatan(siswa_id: int, meta: dict, akun_murid) -> None:
         raise admin_store.KonflikOperasi("akun murid berubah")
 
 
-def _markup(csrf: str, tinjauan: str, siswa_id: int) -> str:
+def _markup(csrf: str, tinjauan: str, siswa_id: int, nama: str) -> str:
     return (
         '<div class="admin-form-pendek"><h3>Ubah nomor WhatsApp orang tua</h3>'
         '<form method="post" action="%s">'
@@ -100,10 +125,14 @@ def _markup(csrf: str, tinjauan: str, siswa_id: int) -> str:
         '<label for="admin-kontak-ortu">Nomor WhatsApp orang tua</label>'
         '<input id="admin-kontak-ortu" name="wa" type="tel" inputmode="tel" autocomplete="off" required '
         'maxlength="%d" placeholder="08… atau +628…">'
+        '<label for="admin-kontak-nama">Nama orang tua (opsional)</label>'
+        '<input id="admin-kontak-nama" name="nama_ortu" type="text" autocomplete="off" '
+        'maxlength="%d" value="%s" placeholder="Nama orang tua">'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Simpan nomor</button>'
         '</form></div>'
-    ) % (RUTE, html.escape(csrf), html.escape(tinjauan), siswa_id, kontak_akun.PANJANG_MASUKAN_MAKS)
+    ) % (RUTE, html.escape(csrf), html.escape(tinjauan), siswa_id, kontak_akun.PANJANG_MASUKAN_MAKS,
+         kontak_nama.NAMA_MAKS, html.escape(nama, quote=True))
 
 
 def form_ubah(kon, akun_admin: dict, sesi: str, csrf: str, siswa_id: int) -> str:
@@ -116,7 +145,7 @@ def form_ubah(kon, akun_admin: dict, sesi: str, csrf: str, siswa_id: int) -> str
         "siswa_id": siswa_id, "target_id": akun_murid["id_akun"],
         "target_revisi": auth.revisi_auth(akun_murid), "target_peran": "murid", "section": SECTION,
     })
-    return _markup(csrf, tinjauan, siswa_id)
+    return _markup(csrf, tinjauan, siswa_id, kontak_nama.ambil(kon, akun_murid["id_akun"]) or "")
 
 
 def _catat_jurnal(principal, id_akun: str) -> None:
@@ -129,16 +158,19 @@ def _catat_jurnal(principal, id_akun: str) -> None:
 
 def _simpan(penangan, principal) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, AKSI_KONTAK_ORTU)
-    aksi.wajib_field(data, FORM_KUNCI)
+    aksi.wajib_field(data, FORM_HARAP, opsional=FORM_OPSIONAL)
     siswa_id = _siswa_id(data[FIELD_SISWA])
     wa = _nomor_sah(data[FIELD_WA])
+    nama = _nama_isian(data)
     sekarang = datetime.now(timezone.utc).strftime(FORMAT_WAKTU)
     with database.buka() as kon:
         kon.execute("BEGIN IMMEDIATE")
         kon.execute(schema_contact.SKEMA_KONTAK_AKUN)
+        kon.execute(schema_contact.SKEMA_KONTAK_NAMA)
         akun_murid = _akun_murid_aktif(kon, siswa_id, auth.muat_akun())
         _periksa_ikatan(siswa_id, tinjauan["data"], akun_murid)
         kontak_akun.simpan(kon, akun_murid["id_akun"], wa, sekarang)
+        _ubah_nama(kon, akun_murid["id_akun"], nama, sekarang)
     _catat_jurnal(principal, akun_murid["id_akun"])
     h._redirect(penangan, "/admin?section=siswa&id=%d&tab=orang_tua&pesan=%s" % (siswa_id, PESAN_TERSIMPAN))
 

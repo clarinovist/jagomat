@@ -16,6 +16,7 @@ import admin_pola
 from admin_anak_belajar_pages import kartu_belajar
 from admin_komponen import e, hidden_filter, kepala_cari, pager
 from learning_profile import label_kelas_sekolah
+import kontak_nama
 
 TAB = (
     ("ringkasan", "Ringkasan"),
@@ -70,6 +71,11 @@ _NADA_PAKET = {
     B.PAKET_BELUM_LUNAS: "perhatian",
     B.PAKET_TANPA: "netral",
 }
+
+
+def tampil_wa(nama: Optional[str], wa: str) -> str:
+    """Nomor disamarkan; bila nama orang tua ada: 'Nama · ••••1234' (admin saja, format lama tanpa nama)."""
+    return kontak_nama.samar_nama_wa(nama, wa) if nama else samar_wa(wa)
 
 
 def samar_wa(wa: str) -> str:
@@ -171,7 +177,7 @@ def _orang_tua_sel(item: B.BarisAnak) -> str:
     if not item.wa:
         wa = '<span class="admin-redup">Nomor belum ada</span>'
     else:
-        wa = '<span class="admin-wa-samar">%s</span>' % e(samar_wa(item.wa))
+        wa = '<span class="admin-wa-samar">%s</span>' % e(tampil_wa(item.nama_ortu, item.wa))
     if item.tautan_dibuat:
         tautan = "tautan aktif"
     else:
@@ -527,7 +533,7 @@ def _kabar_pin(pesan: str) -> str:
 
 def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str = "",
                pesan: str = "", form_kontak: str = "") -> str:
-    wa = samar_wa(data.wa) if data.wa else "Nomor WhatsApp belum ada."
+    wa = tampil_wa(data.nama_ortu, data.wa) if data.wa else "Nomor WhatsApp belum ada."
     if data.tautan_dibuat:
         tautan = '%s <span class="admin-meta">\u00b7 dibuat %s</span>' % (
             e(COPY_TAUTAN_AKTIF), e(admin_pola.tanggal_wib(data.tautan_dibuat + "Z")))

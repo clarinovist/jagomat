@@ -124,7 +124,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   persistensi tidak berubah.
 - `admin_anak_kontak_http.py` (KP-34): `POST /admin/siswa/kontak` menyunting nomor WA orang tua di tab Orang tua
   lewat `kontak_akun` akun murid aktif; pola `admin_guru_kontak_http` (tinjauan terikat anak, CSRF, sandi ulang),
-  jejak `guru_kontak_jurnal` tanpa nomor.
+  jejak `guru_kontak_jurnal` tanpa nomor. Nama orang tua opsional lewat `kontak_nama` (lihat entri Kontak di bawah).
 - `admin_anak_baca.py` → `admin_anak_pages.py` → rute `section=siswa` (F4, Anak & orang tua): pembaca
   baca-saja daftar anak + akun lama + detail bertab. Kontak orang tua dari akun murid anak, disamarkan di
   renderer; paket/tagihan dari ledger Paket Belajar, guru/kelompok dari `jadwal_penempatan`, tautan dari
@@ -271,6 +271,12 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 - `admin_profil_guru_pages.py` → `admin_profil_guru_http.py` + `profil_guru_settings.py` untuk
   `/admin/profil-guru`; `funnel_http._profil_guru` membaca `tampil=1` dengan cache 30 detik dan
   mengoper kartu ke halaman contoh/paket coba.
+- Nama orang tua (admin saja): tabel aditif `kontak_nama` (`schema_contact.SKEMA_KONTAK_NAMA`, kunci `id_akun`
+  sama dengan `kontak_akun`) + `kontak_nama.py` (validasi `nama_sah`, simpan/ambil/hapus di transaksi pemanggil,
+  `hapus_tanpa_kontak` untuk sapuan, `samar_nama_wa` "Nama · ••••1234"). Diisi form `admin_anak_kontak_http`
+  (`nama_ortu` opsional: kosong = hapus, tidak dikirim = tetap); ikut terhapus lewat `kontak_akun.hapus` dan
+  `sapu_kontak`. Tampil samar di `admin_anak_baca`/`admin_anak_pages` dan `penempatan_baca`/`admin_penempatan_http`;
+  palang statis `test_kontak_nama.py` membatasi modul yang boleh mengimpor `kontak_nama`.
 - Kontak WhatsApp per akun: `schema_contact.py` (tabel aditif `kontak_akun`, kunci `id_akun`, bukan
   nama login, supaya nama yang dipakai ulang tidak mewarisi kontak) + `kontak_akun.py` (normalisasi
   628…, simpan/ambil/hapus di transaksi pemanggil, `sentuh_aktivitas` maks 1 tulis/hari,

@@ -47,6 +47,7 @@ import kapasitas_baca as kb
 import kelas_dasar as kd
 import kelas_peserta
 import kode_murid
+import kontak_nama
 import learning_profile as lp
 import penempatan_baca as pb
 import pesanan_alur as alur
@@ -169,9 +170,10 @@ def _murid(ctx: dict, sid: int, per_siswa: dict) -> dict:
     kode = info["kode"]
     vm = {"kode": kode, "nama": info["nama"], "kelas": _label_kelas(info["kelas"]), "paket": "", "sesi": "",
           "guru": "", "guru_kelas": "", "jadwal": "", "riwayat": [], "ganti": None,
+          "ortu": "",
           "token_kode": None if kode else _token(ctx["penangan"], ctx["principal"], AKSI_KODE, {"target_id": sid})}
     o = per_siswa.get(sid)
-    return vm if o is None else {**vm, **_detail_order(ctx, o)}
+    return vm if o is None else {**vm, **_detail_order(ctx, o), "ortu": _ortu_tampil(ctx, o["akun_id"])}
 
 
 def _pilihan_kasus(ctx: dict, item: dict):
@@ -184,6 +186,13 @@ def _pilihan_kasus(ctx: dict, item: dict):
     bisa = any(not p["penuh"] for p in pilihan)
     token = _token(ctx["penangan"], ctx["principal"], AKSI_KUNCI, {"target_id": item["order_id"]}) if bisa else None
     return pilihan, not bisa, token
+
+
+def _ortu_tampil(ctx: dict, akun_id: str) -> str:
+    """'Nama · ••••1234' untuk kartu admin; kosong bila nama atau nomor belum ada."""
+    nama = ctx["ortu"].get(akun_id)
+    nomor = ctx["kontak_wa"].get(akun_id)
+    return kontak_nama.samar_nama_wa(nama, nomor) if nama and nomor else ""
 
 
 def _wa_pilihan(nomor: str, nama: str, paket: str, pilihan: List[dict]) -> str:
@@ -229,6 +238,7 @@ def _kasus(ctx: dict, item: dict) -> dict:
         "token_kunci": token_kunci, "calon": _calon_kunci(ctx, item, token_kunci),
         "link_kelompok": item["paket"] != "private", "wa_pilihan": wa_pilihan,
         "tawar_minta": _tawar_minta(ctx, item, pilihan, tanpa_jam),
+        "ortu": _ortu_tampil(ctx, item["akun_id"]),
         "token_tutup": (_token(ctx["penangan"], ctx["principal"], AKSI_TUTUP, {"target_id": item["minta_id"]})
                         if item["minta_id"] else None),
     }
@@ -306,6 +316,7 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
         ctx = {"kon": kon, "kini": kini, "guru": guru_map, "rentang": guru_kelas.rentang_semua(), "ident": ident,
                "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
                "kontak_wa": pb.kontak_wa([o["akun_id"] for o in orders]),
+               "ortu": pb.nama_ortu([o["akun_id"] for o in orders]),
                "ganti": pb.ganti_terakhir(kon, [o["order_id"] for o in orders if o["siswa_id"] in cari_set])}
         return {
             "stat": _stat(kon, kini, len(antrean)),
