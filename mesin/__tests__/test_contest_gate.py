@@ -190,10 +190,22 @@ def test_aktif_untuk_hidup_lagi_bila_event_kembali_aktif(kon, anak, monkeypatch)
     assert G.aktif_untuk(kon, anak) is True
 
 
+def _tulis_tanpa_fk(kon, sql, parameter):
+    """Tulis lewat koneksi dengan FK mati. database.buka selalu menyalakan FK; keadaan ini hanya bisa muncul
+    dari koneksi mentah (bawaan SQLite FK mati) atau alat manual, jadi tes menyuntikkannya secara sengaja."""
+    kon.commit()
+    kon.execute("PRAGMA foreign_keys = OFF")
+    try:
+        kon.execute(sql, parameter)
+        kon.commit()
+    finally:
+        kon.execute("PRAGMA foreign_keys = ON")
+
+
 def test_aktif_untuk_mati_bila_event_penugasan_tidak_dikenal(kon, anak, monkeypatch):
     monkeypatch.setenv("OSN_LOMBA", "1")
     _tugaskan(kon, anak)
-    kon.execute("UPDATE lomba_penugasan SET paket_id = 'tidak_ada' WHERE siswa_id = ?", (anak,))
+    _tulis_tanpa_fk(kon, "UPDATE lomba_penugasan SET paket_id = 'tidak_ada' WHERE siswa_id = ?", (anak,))
 
     assert G.aktif_untuk(kon, anak) is False
 
@@ -201,7 +213,7 @@ def test_aktif_untuk_mati_bila_event_penugasan_tidak_dikenal(kon, anak, monkeypa
 def test_aktif_untuk_hidup_bila_baris_corexis_hilang_memakai_cadangan_kode(kon, anak, monkeypatch):
     monkeypatch.setenv("OSN_LOMBA", "1")
     _tugaskan(kon, anak)
-    kon.execute("DELETE FROM lomba_event WHERE id = ?", (ID_CORE,))
+    _tulis_tanpa_fk(kon, "DELETE FROM lomba_event WHERE id = ?", (ID_CORE,))
 
     assert G.aktif_untuk(kon, anak) is True
 
@@ -212,3 +224,42 @@ def test_penugasan_aktif_tidak_menilai_status_event(kon, anak):
     _set_status_event(kon, "arsip")
 
     assert G.penugasan_aktif(kon, anak) is True
+
+
+# --- pindah ke event baru: penugasan terbaru yang aktif yang menang -------------------------------
+
+import guru_lomba_tugas as TG
+
+ID_BARU = "uji_pindah_baru"
+
+
+def _tambah_event(kon, id_event):
+    kon.execute(
+        "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
+        "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+        "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
+        "VALUES (?, 'Lomba Pindah', 'Pindah', '2026-12-20', 'aktif', 1, 3, 10, 2, 5, 900, 3600, 2, 1, NULL, 1, 'uji')",
+        (id_event,))
+
+
+def test_pindah_ke_event_baru_setelah_event_lama_diarsipkan_membuka_gerbang(kon, anak, monkeypatch):
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    _tugaskan(kon, anak)
+    _set_status_event(kon, "arsip")
+    _tambah_event(kon, ID_BARU)
+
+    TG.atur_ke_event(kon, [anak], ID_BARU, "guru-uji", SEKARANG + 60)
+
+    assert AS.ambil(kon, anak).paket_id == ID_BARU
+    assert G.aktif_untuk(kon, anak) is True
+
+
+def test_pindah_ke_event_baru_setelah_penugasan_lama_dimatikan_membuka_gerbang(kon, anak, monkeypatch):
+    monkeypatch.setenv("OSN_LOMBA", "1")
+    _tugaskan(kon, anak, aktif=False)
+    _tambah_event(kon, ID_BARU)
+
+    TG.atur_ke_event(kon, [anak], ID_BARU, "guru-uji", SEKARANG + 60)
+
+    assert AS.ambil(kon, anak).paket_id == ID_BARU
+    assert G.aktif_untuk(kon, anak) is True

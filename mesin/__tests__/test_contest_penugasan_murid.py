@@ -323,7 +323,14 @@ def test_sesi_baru_menulis_id_event_penugasan_bukan_id_bawaan(server, jam):
 def test_baris_event_corexis_hilang_memakai_paket_kode_sebagai_cadangan(server, jam):
     _tugaskan(server, server.anak_satu, target=None)
     with server.buka() as kon:
-        kon.execute("DELETE FROM lomba_event WHERE id = ?", ("corexis_l1_matematika",))
+        # Baris event hilang hanya lewat koneksi dengan FK mati (FK RESTRICT menolak hapus yang masih dirujuk).
+        kon.commit()
+        kon.execute("PRAGMA foreign_keys = OFF")
+        try:
+            kon.execute("DELETE FROM lomba_event WHERE id = ?", ("corexis_l1_matematika",))
+            kon.commit()
+        finally:
+            kon.execute("PRAGMA foreign_keys = ON")
 
     teks = _teks(server)
 

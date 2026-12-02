@@ -49,13 +49,26 @@ def _bool_atau_none(nilai: Optional[int]) -> Optional[bool]:
 
 
 def ambil(kon, siswa_id: int) -> Optional[Penugasan]:
-    """Penugasan anak untuk paket aktif kode (atau paket lain bila tak ada), None bila tidak ada sama sekali."""
+    """Penugasan yang berlaku bagi anak: yang aktif, lalu yang paling baru diubah; None bila tidak ada sama sekali.
+
+    Anak bisa punya baris untuk lebih dari satu event (PK siswa+event). Baris event lama yang dimatikan atau sudah
+    diarsipkan tidak boleh menutupi penugasan event baru. Seri (waktu sama) memakai paket aktif kode, lalu id.
+    """
     baris = kon.execute(
         f"SELECT {_KOLOM} FROM lomba_penugasan WHERE siswa_id = ? "
-        "ORDER BY (paket_id = ?) DESC, paket_id LIMIT 1",
+        "ORDER BY aktif DESC, diubah_epoch DESC, (paket_id = ?) DESC, paket_id LIMIT 1",
         (siswa_id, PK.PAKET_AKTIF.id)).fetchone()
-    if baris is None:
-        return None
+    return None if baris is None else _dari_baris(baris)
+
+
+def _baca_paket(kon, siswa_id: int, paket_id: str) -> Penugasan:
+    """Baris tepat untuk (anak, event); dipakai `atur` supaya hasilnya keadaan yang baru ditulis, bukan baris lain."""
+    baris = kon.execute(
+        f"SELECT {_KOLOM} FROM lomba_penugasan WHERE siswa_id = ? AND paket_id = ?", (siswa_id, paket_id)).fetchone()
+    return _dari_baris(baris)
+
+
+def _dari_baris(baris) -> Penugasan:
     return Penugasan(
         siswa_id=baris["siswa_id"], paket_id=baris["paket_id"], aktif=bool(baris["aktif"]),
         target_harian=baris["target_harian"],
@@ -144,4 +157,4 @@ def atur(kon, siswa_id: int, *, aktif: bool, target_harian: Optional[int],
          None if tampil_hitung_mundur is None else int(tampil_hitung_mundur), sekarang, oleh,
          durasi_latihan_detik, durasi_simulasi_detik,
          None if tanggal_lomba is None else tanggal_lomba.isoformat(), nama_lomba))
-    return ambil(kon, siswa_id)
+    return _baca_paket(kon, siswa_id, id_paket)

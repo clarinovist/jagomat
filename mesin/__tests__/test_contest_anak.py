@@ -292,7 +292,7 @@ def test_penugasan_ke_event_lain_memakai_nama_dan_tanggal_event_itu(kon, anak):
         "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
         "VALUES ('uji_lain', 'Lomba Uji Lain', 'Uji Lain', '2026-11-28', 'aktif', 1, 3, 10, 2, 5, 900, 3600, 2, 1, "
         "NULL, 1, 'uji')")
-    _tugaskan(kon, anak, paket_id="uji_lain")
+    _tugaskan(kon, anak, paket_id="uji_lain", sekarang=SEKARANG + 60)   # ditugaskan setelah penugasan corexis dari fixture
 
     r = A.muat_ringkas(kon, anak, SEKARANG)
 
