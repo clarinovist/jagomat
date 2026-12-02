@@ -1,4 +1,4 @@
-"""Skema Latihan Lomba (Grand Final Corexis): empat tabel aditif, terpisah dari tabel sesi guru.
+"""Skema Latihan Lomba (Grand Final Corexis): lima tabel aditif, terpisah dari tabel sesi guru.
 
 `lomba_sesi` menyimpan batas waktu sebagai epoch detik dari jam server; indeks unik parsial
 menjamin satu sesi berjalan per anak walau dua permintaan "Mulai" datang bersamaan.
@@ -17,14 +17,51 @@ Tanggal dan nama lomba per anak (23 Nov 2026): `lomba_penugasan.tanggal_lomba` (
 dan `nama_lomba` (<= 60 karakter, hanya tampil ke Guru). Di DDL migrasi (`schema.MIGRASI`) kedua kolom ber-DEFAULT
 '2026-12-12' / 'Grand Final Corexis' supaya baris lama mempertahankan perilaku lama; di DDL di bawah ini TANPA DEFAULT
 (DB baru: NULL). `contest_assignment_store.atur` selalu menulis keduanya secara eksplisit.
+
+Event (7a-i, 2 Des 2026): tabel aditif `lomba_event` (id = `paket_id`, status draf/aktif/arsip) dengan seed
+`corexis_l1_matematika`. Seed `INSERT OR IGNORE` ikut SKEMA_LOMBA sehingga berjalan di DB baru dan DB lama lewat
+`database.siapkan`, tanpa mengubah `lomba_penugasan` (PK tetap `siswa_id`). PK komposit dan FK event menyusul 7a-ii.
 """
 import sqlite3
 
 _CHECK_NOMOR_LAMA = "BETWEEN 1 AND 10)"
 _KOLOM_SOAL = ("sesi_id, nomor, template_id, topik, jenis, tingkat, tanda_tangan, parameter, inggris, teks, svg, "
                "kunci, pilihan_json, gambar_pilihan_json, posisi_kunci, pengecoh_json, pembahasan_json")
+_KOLOM_EVENT = ("id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, jumlah_isian, "
+                "isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
+                "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh")
+
+# Seed event Corexis = nilai `contest_paket.COREXIS_2026_L1` saat migrasi ini ditulis. Dibekukan sebagai SQL literal
+# supaya skema tidak ikut berubah bila konstanta kode berubah; `test_lomba_event_seed` mengunci kesamaannya.
+# INSERT OR IGNORE: perubahan admin (mis. status Arsip) tidak ditimpa oleh siapkan berikutnya.
+SEED_EVENT_COREXIS = f"""
+INSERT OR IGNORE INTO lomba_event ({_KOLOM_EVENT}) VALUES (
+    'corexis_l1_matematika', 'Grand Final Corexis 2026 · Matematika Level 1', 'Grand Final Corexis',
+    '2026-12-12', 'aktif', 1, 2, 10, 2, 5, 900, 3600, 2, 1, NULL, 0, 'migrasi');
+"""
 
 SKEMA_LOMBA = """
+CREATE TABLE IF NOT EXISTS lomba_event (
+    id                    TEXT    PRIMARY KEY CHECK (length(id) BETWEEN 1 AND 64),
+    nama                  TEXT    NOT NULL CHECK (length(nama) BETWEEN 1 AND 80),
+    nama_pendek           TEXT    NOT NULL CHECK (length(nama_pendek) BETWEEN 1 AND 40),
+    tanggal               TEXT    CHECK (tanggal IS NULL OR (length(tanggal) = 10 AND tanggal GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(tanggal) IS tanggal)),
+    status                TEXT    NOT NULL CHECK (status IN ('draf', 'aktif', 'arsip')),
+    kelas_min             INTEGER NOT NULL CHECK (kelas_min BETWEEN 1 AND 9),
+    kelas_maks            INTEGER NOT NULL CHECK (kelas_maks BETWEEN 1 AND 9),
+    jumlah_soal           INTEGER NOT NULL CHECK (jumlah_soal = 10),
+    jumlah_isian          INTEGER NOT NULL CHECK (jumlah_isian BETWEEN 0 AND 3),
+    isian_simulasi        INTEGER NOT NULL CHECK (isian_simulasi BETWEEN 3 AND 5),
+    durasi_latihan_detik  INTEGER NOT NULL CHECK (durasi_latihan_detik BETWEEN 300 AND 10800),
+    durasi_simulasi_detik INTEGER NOT NULL CHECK (durasi_simulasi_detik BETWEEN 300 AND 10800),
+    target_harian         INTEGER NOT NULL CHECK (target_harian BETWEEN 0 AND 5),
+    tampil_hitung_mundur  INTEGER NOT NULL CHECK (tampil_hitung_mundur IN (0, 1)),
+    bank_id               TEXT    CHECK (bank_id IS NULL OR length(bank_id) BETWEEN 1 AND 64),
+    diubah_epoch          INTEGER NOT NULL,
+    diubah_oleh           TEXT    NOT NULL DEFAULT '' CHECK (length(diubah_oleh) <= 64),
+    CHECK (kelas_min <= kelas_maks)
+);
+
 CREATE TABLE IF NOT EXISTS lomba_sesi (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     siswa_id      INTEGER NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
@@ -86,7 +123,7 @@ CREATE TABLE IF NOT EXISTS lomba_penugasan (
     tanggal_lomba         TEXT    CHECK (tanggal_lomba IS NULL OR (length(tanggal_lomba) = 10 AND tanggal_lomba GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(tanggal_lomba) IS tanggal_lomba)),
     nama_lomba            TEXT    CHECK (nama_lomba IS NULL OR length(nama_lomba) BETWEEN 1 AND 60)
 );
-"""
+""" + SEED_EVENT_COREXIS
 
 
 def _ddl_soal(nama: str) -> str:
