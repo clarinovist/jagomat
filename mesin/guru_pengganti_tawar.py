@@ -288,32 +288,45 @@ def konfirmasi_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_i
         return b2
 
 
+def _sudah_dipulihkan(b: dict, path_izin) -> bool:
+    """Penanganan TERBARU sesi ini sudah `pengganti` untuk GURU ASAL pada izin tawaran ini: sisa kegagalan tepat
+    setelah pemulihan ditulis (DB jadwal dan DB tawaran terpisah). Ulangan membatalkan saja, tanpa tulis ganda."""
+    baris = guru_izin.penanganan(path=path_izin).get(int(b["pertemuan_id"]))
+    return (baris is not None and baris["cara"] == guru_izin.CARA_PENGGANTI and baris["guru_id"] == b["guru_asal"]
+            and baris["izin_id"] == b["izin_id"])
+
+
 def batalkan_admin(tawaran_id: int, oleh: str, kini: str, *, path=None, path_izin=None) -> dict:
-    """Batalkan tawaran; bila tadinya `dikonfirmasi`, pulihkan kepemilikan ke `guru_asal`."""
+    """Batalkan tawaran; bila tadinya `dikonfirmasi`, pulihkan kepemilikan ke `guru_asal`.
+
+    Atomik terhadap pemulihan: di bawah satu kunci tulis DB tawaran, status `batal` -> (bila tadinya terkonfirmasi)
+    pemulihan ke guru asal -> COMMIT. Pemulihan gagal = rollback, tawaran tetap `dikonfirmasi` dan pengganti tetap
+    terpasang (konsisten). Bila pemulihan sempat tertulis tetapi COMMIT gagal, ulangan hanya membatalkan."""
     if type(tawaran_id) is not int or tawaran_id < 1:
         raise jd.JadwalTidakDitemukan()
     with closing(_buka_tulis(_path_db(path))) as kon:
         kon.execute("BEGIN IMMEDIATE")
-        b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
-        if b is None:
+        try:
+            b = kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone()
+            if b is None:
+                raise jd.JadwalTidakDitemukan()
+            if b["status"] in (STATUS_DITOLAK, STATUS_BATAL):
+                raise jd.JadwalKonflik("Tawaran sudah tidak aktif.")
+            kon.execute(
+                "UPDATE pengganti_tawaran SET status=?, dibatal_pada=?, oleh=? WHERE id=?",
+                (STATUS_BATAL, kini, oleh, tawaran_id),
+            )
+            if b["status"] == STATUS_DIKONFIRMASI and not _sudah_dipulihkan(dict(b), path_izin):
+                guru_izin.tetapkan_pengganti(
+                    int(b["pertemuan_id"]), izin_id=b["izin_id"], cara=guru_izin.CARA_PENGGANTI,
+                    guru_id=b["guru_asal"], oleh=oleh, kini=kini, path=path_izin,
+                )
+            b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+        except BaseException:
             kon.execute("ROLLBACK")
-            raise jd.JadwalTidakDitemukan()
-        if b["status"] in (STATUS_DITOLAK, STATUS_BATAL):
-            kon.execute("ROLLBACK")
-            raise jd.JadwalKonflik("Tawaran sudah tidak aktif.")
-        tadinya_konfirmasi = b["status"] == STATUS_DIKONFIRMASI
-        kon.execute(
-            "UPDATE pengganti_tawaran SET status=?, dibatal_pada=?, oleh=? WHERE id=?",
-            (STATUS_BATAL, kini, oleh, tawaran_id),
-        )
-        b2 = dict(kon.execute("SELECT * FROM pengganti_tawaran WHERE id=?", (tawaran_id,)).fetchone())
+            raise
         kon.execute("COMMIT")
-    if tadinya_konfirmasi:
-        guru_izin.tetapkan_pengganti(
-            int(b2["pertemuan_id"]), izin_id=b2["izin_id"], cara=guru_izin.CARA_PENGGANTI,
-            guru_id=b2["guru_asal"], oleh=oleh, kini=kini, path=path_izin,
-        )
-    return b2
+        return b2
 
 
 def simpan_persiapan(pertemuan_id: int, guru_id: str, catatan: str, kini: str, *, path=None) -> int:
