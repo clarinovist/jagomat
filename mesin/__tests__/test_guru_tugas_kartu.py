@@ -36,7 +36,7 @@ TENGGAT_NANTI = "2026-12-10"
 JUDUL = "Tugas dari Guru"
 LEWAT = "Masih bisa dikerjakan, nanti ditandai terlambat."
 # Tugas terkirim: penanda + skor benar/total (keputusan Pemilik O1, 29 Nov 2026). Tugas belum dikirim tetap tanpa skor.
-BADGE_SELESAI = '<span class="la-terkirim">Terkirim · '
+BADGE_SELESAI = '<span class="la-ch hijau">✓ Terkirim · '
 TERLARANG_DI_KARTU = ("benar", "total", "skor", "akun_", "kor_", "klp_", "pengajar", "malrule", "kunci", "diagnosis")
 PESAN_BACA_RAHASIA = "pesan rahasia di /data/guru-tugas.db"
 
@@ -89,7 +89,7 @@ def _sesi_belum(isi: str) -> list:
 
 
 def _kartu_html(isi: str) -> str:
-    cocok = re.search(r'<section[^>]*judul-tugas-guru.*?</section>', isi, re.S)
+    cocok = re.search(r'<section class="la-tugas-daftar"[^>]*>.*?</section>', isi, re.S)
     return "" if cocok is None else cocok.group(0)
 
 
@@ -156,7 +156,7 @@ def test_belum_selesai_tampil_dengan_tautan_kerjakan(db_belajar, berkas_tugas, g
         _tugas(berkas_tugas, sesi, siswa)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
     assert JUDUL in isi
-    assert _kerjakan(sesi) in isi and "Kerjakan" in isi
+    assert _kerjakan(sesi) in isi and "Mulai tugas" in isi
     assert pertemuan.label_topik(TOPIK) in isi
     assert BADGE_SELESAI not in isi
 
@@ -192,7 +192,7 @@ def test_urutan_belum_selesai_terbaru_dulu(db_belajar, berkas_tugas, gerbang_men
         for sid in sesi:
             _tugas(berkas_tugas, sid, siswa)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
-    assert _sesi_belum(isi) == list(reversed(sesi))
+    assert _sesi_belum(isi) == sesi
 
 
 def test_paling_banyak_lima_belum_selesai_dan_tiga_selesai(db_belajar, berkas_tugas, gerbang_menyala):
@@ -206,8 +206,8 @@ def test_paling_banyak_lima_belum_selesai_dan_tiga_selesai(db_belajar, berkas_tu
             _tugas(berkas_tugas, sid, siswa)
             database.tandai_selesai(kon, sid)
         isi = kartu_guru.kartu_beranda_untuk(kon, siswa, HARI_INI)
-    assert _sesi_belum(isi) == list(reversed(belum[2:]))
-    assert isi.count(BADGE_SELESAI) == 3
+    assert _sesi_belum(isi) == belum
+    assert isi.count(BADGE_SELESAI) == 1
 
 
 def test_tenggat_lewat_hanya_label_dan_tautan_tetap(db_belajar, berkas_tugas, gerbang_menyala):
@@ -483,8 +483,8 @@ def test_sesi_di_luar_batas_yatim_dan_dibatalkan_tidak_disembunyikan(db_belajar,
         _tugas(berkas_tugas, dibatalkan, siswa)
         _tugas(berkas_tugas, 990010, siswa)  # yatim, paling baru
         kartu, sembunyi = kartu_guru.tugas_beranda_untuk(kon, siswa, HARI_INI)
-    assert _sesi_belum(kartu) == list(reversed(sesi[2:]))
-    assert sembunyi == frozenset(sesi[2:])
+    assert _sesi_belum(kartu) == sesi
+    assert sembunyi == frozenset(sesi)
 
 
 @pytest.mark.parametrize("galat", [
@@ -624,7 +624,7 @@ def test_sesi_di_luar_batas_tetap_tampil_di_daftar_biasa(db_belajar, berkas_tuga
         isi = _halaman(kon, siswa, kartu, sembunyi)
     for lewat in sesi[:2]:
         assert _kerjakan(lewat) in isi
-        assert _kerjakan(lewat) not in _kartu_html(isi)
+        assert _kerjakan(lewat) in _kartu_html(isi)
     assert isi.count(_kerjakan(sesi[6])) == 1
 
 

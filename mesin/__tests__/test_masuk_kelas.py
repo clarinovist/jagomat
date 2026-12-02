@@ -149,7 +149,7 @@ def test_sebelum_jendela_tombol_mati_tanpa_tautan_dan_rute_netral(siap, jam, ger
     beranda = _minta(siap, siap.a, "/murid")[1]
     kode, isi, tajuk = _minta(siap, siap.a, MASUK)
     assert "Les berikutnya" in beranda and 'aria-disabled="true"' in beranda
-    assert "Bisa ditekan mulai Selasa, 24 Nov pukul 08.50" in beranda
+    assert "Bisa ditekan mulai Selasa 08.50" in beranda
     assert f'href="{MASUK}"' not in beranda and "zoom.us" not in beranda
     assert kode == 200 and "Kelas belum bisa dimasuki" in isi and "zoom.us" not in isi and not _lokasi(tajuk)
 
