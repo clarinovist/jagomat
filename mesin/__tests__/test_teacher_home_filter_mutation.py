@@ -25,10 +25,12 @@ TES = 'mesin/__tests__/test_teacher_home_filter.py'
      'siswa_milik = database.daftar_siswa(kon, None)', 'test_akun_asing_tidak_dicari_atau_dihitung'),
     ('teacher_http.py', 'if not penangan._lolos_sandi():', 'if False:',
      'test_palang_murid_share_dan_404_asing_tetap'),
-    ('web.py', 'return database.siswa_milik(kon, siswa_id, ident[0])', 'return True',
+    # Guard akses pindah ke guru_akses (P3 3a, 2 Des 2026); web._bisa_lihat_* memanggilnya.
+    ('guru_akses.py', '    if database.siswa_milik(kon_belajar, siswa_id, pengguna):', '    if True:',
      'test_palang_murid_share_dan_404_asing_tetap'),
-    ('web.py', 'return database.sesi_milik(kon, sesi_id, ident[0])', 'return True',
-     'test_palang_murid_share_dan_404_asing_tetap'),
+    ('guru_akses.py',
+     '    return boleh_siswa(kon_belajar, principal, int(baris[0]), pengguna=pengguna, peran=peran, kini=kini)',
+     '    return True', 'test_palang_murid_share_dan_404_asing_tetap'),
     ('teacher_http.py', '    penangan._kirim_privat(isi, beranda_guru=True)\n    return True',
      '    penangan._kirim(isi)\n    return True', 'test_cari_nama_siswa_atau_login_terhubung'),
     ('web.py', '        if beranda_guru:', '        if False:',
@@ -50,7 +52,7 @@ def test_mutasi_filter_dan_akses_merah_lalu_pulih(tmp_path, monkeypatch, berkas,
     with tarfile.open(arsip) as t:
         ekstrak_tar_aman(t, salinan)
     for nama in ('guru_beranda_pages.py', 'guru_browser.py', 'teacher_pages.py', 'teacher_home_priority.py',
-                 'teacher_http.py', 'web.py'):
+                 'teacher_http.py', 'web.py', 'guru_akses.py'):
         shutil.copyfile(AKAR / 'mesin' / nama, salinan / 'mesin' / nama)
     shutil.copyfile(AKAR / TES, salinan / TES)
     target = salinan / 'mesin' / berkas
