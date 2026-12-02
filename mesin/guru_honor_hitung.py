@@ -7,12 +7,15 @@ Aturan dari `docs/plan/2026-12-01-panel-guru-v2.md`:
 - Private: hanya dihitung bila anak `hadir` DAN laporan sesi `terkirim`.
 - Mini Class: tiap anak yang `hadir` pada sesi berlaporan `terkirim` dihitung `tarif_per_sesi * persen_mini // 100`.
 - Pengganti: dibayar sekali ke guru pelaksana efektif (`guru_pengganti.peta()`), bukan dobel ke guru utama.
+- Guru sesi (rincian honor): pengganti (`guru_pengganti.peta()`) menang, lalu penulis catatan `terkirim` terkini
+  (id terbesar bila beberapa anak beda penulis), lalu guru kelompok/penempatan sekarang. Ubah kelompok tidak menggeser
+  honor sesi yang sudah ditulis guru lama; pindah anak antarkelompok tetap menggeser honor anak itu.
 """
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 import sqlite3
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import admin_store
 import admin_store_core
@@ -79,6 +82,23 @@ def _anggota_sesi(kon_jadwal, order_map: Dict[str, dict], row) -> List[dict]:
     return hasil
 
 
+def _penulis_terkirim(cat_map: Dict[int, dict]) -> Optional[str]:
+    """Guru penulis catatan `terkirim` terkini; bila beberapa anak beda penulis, catatan dengan id terbesar menang."""
+    terkirim = [keadaan for keadaan in cat_map.values() if keadaan.get("status") == "terkirim"]
+    if not terkirim:
+        return None
+    return max(terkirim, key=lambda keadaan: keadaan["id"])["guru_akun"]
+
+
+def _guru_efektif(peta_pg: Dict[int, str], pertemuan_id: int, penulis: Optional[str],
+                  guru_sekarang: Optional[str]) -> Tuple[Optional[str], bool]:
+    """(guru, dari_pengganti): pengganti menang, lalu penulis catatan terkirim, lalu guru kelompok/penempatan."""
+    pengganti = peta_pg.get(pertemuan_id)
+    if pengganti:
+        return pengganti, True
+    return (penulis or guru_sekarang), False
+
+
 def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
                  path_honor=None, path_hadir=None, path_catatan=None) -> Dict[str, dict]:
     """Kembalikan `{guru_id: ringkasan_dan_rincian}` untuk seluruh guru pada `periode` (`YYYY-MM`)."""
@@ -132,10 +152,6 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
     for s in sesi_rows:
         if _periode_wib(s["mulai"]) != periode:
             continue
-        guru_asal = s["k_guru"] or s["p_guru"]
-        if not guru_asal:
-            continue
-        guru_efektif = peta_pg.get(int(s["id"])) or guru_asal
         jenis = "mini" if s["kelompok_id"] else "private"
         id_awal = s["kelompok_id"] if s["kelompok_id"] else s["order_id"]
         if not id_awal:
@@ -158,6 +174,11 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
             cat_map = {}
 
         if not any(v.get("status") == "terkirim" for v in cat_map.values()):
+            continue
+        guru_sekarang = s["k_guru"] or s["p_guru"]
+        guru_efektif, dari_pengganti = _guru_efektif(
+            peta_pg, int(s["id"]), _penulis_terkirim(cat_map), guru_sekarang)
+        if not guru_efektif:
             continue
 
         persen = p_mini if jenis == "mini" else p_priv
@@ -187,7 +208,7 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
             "hadir_count": hadir_count,
             "persen": persen,
             "nominal": total_sesi,
-            "pengganti": guru_efektif != guru_asal,
+            "pengganti": dari_pengganti and guru_efektif != guru_sekarang,
         })
 
     return hasil
