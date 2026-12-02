@@ -493,8 +493,17 @@ def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) 
 
 def form_buat_keluarga(
     csrf: str, token: str, *, kembali: str = "/admin?section=keluarga",
-    label_kembali: str = "Kembali ke daftar keluarga",
+    label_kembali: str = "Kembali ke daftar keluarga", lembaga=(),
 ) -> str:
+    """Form buat akun guru. Field tambahan (WA, lembaga, kelas) bersifat opsional.
+
+    ``lembaga`` = [(id, nama)] dari pembaca lembaga yang sudah ada; kosong berarti
+    hanya ada pilihan "Tanpa lembaga". Field/form lama tetap dikirim sama seperti
+    sebelumnya.
+    """
+    pilihan_lembaga = ''.join(
+        '<option value="%d">%s</option>' % (int(id_), _e(nama)) for id_, nama in lembaga)
+    pilihan_kelas = ''.join('<option value="%d">%d</option>' % (n, n) for n in range(1, 10))
     return (
         '<p class="admin-jejak"><a href="%s">← %s</a></p>'
         '<section class="admin-kartu admin-form-pendek"><h2>Buat akun guru</h2>'
@@ -504,10 +513,17 @@ def form_buat_keluarga(
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="tinjauan" value="%s">'
         '<label>Alias akun<input name="alias" required maxlength="40" autocomplete="off"></label>'
+        '<label>WhatsApp guru (opsional, tidak tampil ke orang tua)<input type="tel" name="wa" '
+        'maxlength="32" placeholder="0812... atau 628..."></label>'
+        '<label>Lembaga (opsional)<select name="lembaga_id">'
+        '<option value="">Tanpa lembaga</option>%s</select></label>'
+        '<label>Kelas dari (opsional)<select name="kelas_dari"><option value="">Tidak diisi</option>%s</select></label>'
+        '<label>Kelas sampai (opsional)<select name="kelas_sampai"><option value="">Tidak diisi</option>%s</select></label>'
         '<label>Sandi baru<input type="password" name="sandi_baru" required minlength="12" autocomplete="new-password"></label>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Buat akun guru</button>'
-        '</form></section>' % (_e(kembali), _e(label_kembali), _e(csrf), _e(token))
+        '</form></section>' % (_e(kembali), _e(label_kembali), _e(csrf), _e(token),
+                              pilihan_lembaga, pilihan_kelas, pilihan_kelas)
     )
 
 
