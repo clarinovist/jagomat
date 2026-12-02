@@ -134,6 +134,10 @@ JUMLAH_RECOVERY = {
     # 19 Nov 2026; kontrak sama dengan kandidat): collect-only exact 17.007 di Python 3.9.
     "7bab1189e2edbe75c918d7e29d22523125dab925": 17007,
     "68a262c0a7391c8e95f409cf704703de4b90cea9": 15132,
+    # Recovery pasca-DROP tahap C recovery-p10-final (rc-migrasi 946aacd7 + skema-rilis 5ecec1cb + main 0cc6e844 + fixture
+    # 955181c4, tanpa p8-pensiun dan skrip; kontrak 59392417 identik dengan kandidat b4e72ce4): collect-only arsip exact
+    # 36675 nodeid di Python 3.9, 3 Des 2026.
+    "770cdd08dfa28e3557e7e55c2ed4764f7aa2ca72": 36675,
 }
 
 
