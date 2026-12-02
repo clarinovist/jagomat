@@ -1,6 +1,9 @@
 """Penugasan Mode Lomba per anak: Guru mengaktifkan, anak tanpa baris (atau `aktif=0`) tidak melihat Lomba.
 
-Satu baris per anak di `lomba_penugasan`. `tanggal_lomba` dan `nama_lomba` (23 Nov 2026) milik anak itu sendiri: tanggal
+Satu baris per (anak, paket/event) di `lomba_penugasan` (PK komposit sejak 7a). `ambil` memilih baris paket aktif
+kode lebih dulu (lalu urutan `paket_id`), sehingga untuk satu event hasilnya sama seperti sebelum 7a.
+
+`tanggal_lomba` dan `nama_lomba` (23 Nov 2026) milik anak itu sendiri: tanggal
 None = tanpa hitung mundur, nama None = tanpa nama (nama hanya tampil ke Guru). `target_harian`, `tampil_hitung_mundur`, dan durasi per mode
 (`durasi_latihan_detik`, `durasi_simulasi_detik`; 300-10800 detik = 5-180 menit) bernilai None bila mengikuti
 nilai paket. `atur` mewajibkan semua nilai (tanpa bawaan) supaya pemanggil yang hanya mengubah satu hal harus
@@ -46,8 +49,11 @@ def _bool_atau_none(nilai: Optional[int]) -> Optional[bool]:
 
 
 def ambil(kon, siswa_id: int) -> Optional[Penugasan]:
-    """Penugasan anak, atau None bila Guru belum pernah mengaturnya."""
-    baris = kon.execute(f"SELECT {_KOLOM} FROM lomba_penugasan WHERE siswa_id = ?", (siswa_id,)).fetchone()
+    """Penugasan anak untuk paket aktif kode (atau paket lain bila tak ada), None bila tidak ada sama sekali."""
+    baris = kon.execute(
+        f"SELECT {_KOLOM} FROM lomba_penugasan WHERE siswa_id = ? "
+        "ORDER BY (paket_id = ?) DESC, paket_id LIMIT 1",
+        (siswa_id, PK.PAKET_AKTIF.id)).fetchone()
     if baris is None:
         return None
     return Penugasan(
@@ -129,7 +135,7 @@ def atur(kon, siswa_id: int, *, aktif: bool, target_harian: Optional[int],
     _periksa_paket_id(id_paket)
     kon.execute(
         f"INSERT INTO lomba_penugasan({_KOLOM}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-        "ON CONFLICT(siswa_id) DO UPDATE SET paket_id = excluded.paket_id, aktif = excluded.aktif, "
+        "ON CONFLICT(siswa_id, paket_id) DO UPDATE SET aktif = excluded.aktif, "
         "target_harian = excluded.target_harian, tampil_hitung_mundur = excluded.tampil_hitung_mundur, "
         "diubah_epoch = excluded.diubah_epoch, diubah_oleh = excluded.diubah_oleh, "
         "durasi_latihan_detik = excluded.durasi_latihan_detik, durasi_simulasi_detik = excluded.durasi_simulasi_detik, "

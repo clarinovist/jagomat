@@ -6,8 +6,8 @@ menjamin satu sesi berjalan per anak walau dua permintaan "Mulai" datang bersama
 mengubah template kelak tidak mengubah riwayat; halaman anak hanya boleh membaca kolom aman.
 `lomba_jawaban` menyimpan jawaban terakhir per nomor. Semua milik siswa dan ikut terhapus
 bersama siswa (ON DELETE CASCADE), seperti `laporan_ortu`.
-`lomba_penugasan` mencatat Mode Lomba per anak yang diaktifkan Guru (satu baris per anak, tanpa baris =
-tidak aktif); `target_harian`, `tampil_hitung_mundur`, dan durasi per mode NULL berarti ikut nilai paket.
+`lomba_penugasan` mencatat Mode Lomba per anak per event yang diaktifkan Guru (tanpa baris = tidak aktif);
+`target_harian`, `tampil_hitung_mundur`, dan durasi per mode NULL berarti ikut nilai paket.
 
 Simulasi Lomba (22 Nov 2026): `lomba_sesi.mode` ('latihan'/'simulasi') dan dua kolom durasi di `lomba_penugasan`
 ditambahkan lewat `schema.MIGRASI`; batas nomor soal diperlebar 10 -> 35 lewat `perlebar_nomor_soal` (SQLite tidak bisa
@@ -18,9 +18,10 @@ dan `nama_lomba` (<= 60 karakter, hanya tampil ke Guru). Di DDL migrasi (`schema
 '2026-12-12' / 'Grand Final Corexis' supaya baris lama mempertahankan perilaku lama; di DDL di bawah ini TANPA DEFAULT
 (DB baru: NULL). `contest_assignment_store.atur` selalu menulis keduanya secara eksplisit.
 
-Event (7a-i, 2 Des 2026): tabel aditif `lomba_event` (id = `paket_id`, status draf/aktif/arsip) dengan seed
-`corexis_l1_matematika`. Seed `INSERT OR IGNORE` ikut SKEMA_LOMBA sehingga berjalan di DB baru dan DB lama lewat
-`database.siapkan`, tanpa mengubah `lomba_penugasan` (PK tetap `siswa_id`). PK komposit dan FK event menyusul 7a-ii.
+Multi-event (7a, 2 Des 2026): `lomba_event` (satu baris per event; `id` = `paket_id` yang dipakai sesi dan penugasan)
+dan PK `lomba_penugasan` (siswa_id, paket_id) dengan FK `paket_id` -> `lomba_event(id)` ON DELETE RESTRICT. Event
+yang masih dirujuk tidak bisa dihapus (diarsipkan saja). `perlebar_penugasan_event` menyiapkan event (seed Corexis,
+placeholder arsip untuk paket tak dikenal) lalu membangun ulang penugasan dari PK lama `siswa_id`.
 
 Hasil resmi (7f, 2 Des 2026): tabel aditif `lomba_hasil_resmi`, satu baris per (event, anak), dicatat Guru. Tidak
 menyentuh tabel lain. Anak dihapus lewat `family_deletion` (siswa hanya dianonimkan, jadi FK cascade tidak berlaku).
@@ -30,20 +31,13 @@ import sqlite3
 _CHECK_NOMOR_LAMA = "BETWEEN 1 AND 10)"
 _KOLOM_SOAL = ("sesi_id, nomor, template_id, topik, jenis, tingkat, tanda_tangan, parameter, inggris, teks, svg, "
                "kunci, pilihan_json, gambar_pilihan_json, posisi_kunci, pengecoh_json, pembahasan_json")
+_KOLOM_PENUGASAN = ("siswa_id, paket_id, aktif, target_harian, tampil_hitung_mundur, diubah_epoch, diubah_oleh, "
+                    "durasi_latihan_detik, durasi_simulasi_detik, tanggal_lomba, nama_lomba")
 _KOLOM_EVENT = ("id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, jumlah_isian, "
                 "isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
                 "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh")
 
-# Seed event Corexis = nilai `contest_paket.COREXIS_2026_L1` saat migrasi ini ditulis. Dibekukan sebagai SQL literal
-# supaya skema tidak ikut berubah bila konstanta kode berubah; `test_lomba_event_seed` mengunci kesamaannya.
-# INSERT OR IGNORE: perubahan admin (mis. status Arsip) tidak ditimpa oleh siapkan berikutnya.
-SEED_EVENT_COREXIS = f"""
-INSERT OR IGNORE INTO lomba_event ({_KOLOM_EVENT}) VALUES (
-    'corexis_l1_matematika', 'Grand Final Corexis 2026 · Matematika Level 1', 'Grand Final Corexis',
-    '2026-12-12', 'aktif', 1, 2, 10, 2, 5, 900, 3600, 2, 1, NULL, 0, 'migrasi');
-"""
-
-SKEMA_LOMBA = """
+_DDL_LOMBA = """
 CREATE TABLE IF NOT EXISTS lomba_event (
     id                    TEXT    PRIMARY KEY CHECK (length(id) BETWEEN 1 AND 64),
     nama                  TEXT    NOT NULL CHECK (length(nama) BETWEEN 1 AND 80),
@@ -114,7 +108,7 @@ CREATE TABLE IF NOT EXISTS lomba_jawaban (
 );
 
 CREATE TABLE IF NOT EXISTS lomba_penugasan (
-    siswa_id             INTEGER PRIMARY KEY REFERENCES siswa(id) ON DELETE CASCADE,
+    siswa_id             INTEGER NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
     paket_id             TEXT    NOT NULL CHECK (length(paket_id) BETWEEN 1 AND 64),
     aktif                INTEGER NOT NULL CHECK (aktif IN (0, 1)),
     target_harian        INTEGER CHECK (target_harian IS NULL OR target_harian BETWEEN 0 AND 5),
@@ -124,7 +118,9 @@ CREATE TABLE IF NOT EXISTS lomba_penugasan (
     durasi_latihan_detik  INTEGER CHECK (durasi_latihan_detik IS NULL OR durasi_latihan_detik BETWEEN 300 AND 10800),
     durasi_simulasi_detik INTEGER CHECK (durasi_simulasi_detik IS NULL OR durasi_simulasi_detik BETWEEN 300 AND 10800),
     tanggal_lomba         TEXT    CHECK (tanggal_lomba IS NULL OR (length(tanggal_lomba) = 10 AND tanggal_lomba GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(tanggal_lomba) IS tanggal_lomba)),
-    nama_lomba            TEXT    CHECK (nama_lomba IS NULL OR length(nama_lomba) BETWEEN 1 AND 60)
+    nama_lomba            TEXT    CHECK (nama_lomba IS NULL OR length(nama_lomba) BETWEEN 1 AND 60),
+    PRIMARY KEY (siswa_id, paket_id),
+    FOREIGN KEY (paket_id) REFERENCES lomba_event(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS lomba_hasil_resmi (
@@ -138,14 +134,57 @@ CREATE TABLE IF NOT EXISTS lomba_hasil_resmi (
     UNIQUE (event_id, siswa_id)
 );
 CREATE INDEX IF NOT EXISTS idx_lomba_hasil_resmi_siswa ON lomba_hasil_resmi(siswa_id);
-""" + SEED_EVENT_COREXIS
+"""
+
+# Seed event Corexis = nilai `contest_paket.COREXIS_2026_L1` saat migrasi ini ditulis. Dibekukan sebagai SQL literal
+# supaya migrasi tidak ikut berubah bila konstanta kode berubah; `test_lomba_event_schema` mengunci kesamaannya.
+# INSERT OR IGNORE: perubahan admin (mis. status Arsip) tidak ditimpa oleh siapkan berikutnya.
+SEED_EVENT_COREXIS = f"""
+INSERT OR IGNORE INTO lomba_event ({_KOLOM_EVENT}) VALUES (
+    'corexis_l1_matematika', 'Grand Final Corexis 2026 · Matematika Level 1', 'Grand Final Corexis',
+    '2026-12-12', 'aktif', 1, 2, 10, 2, 5, 900, 3600, 2, 1, NULL, 0, 'migrasi');
+"""
+
+# Placeholder arsip untuk paket_id penugasan yang tidak punya event (tidak dibuang; FK baru butuh induknya).
+PLACEHOLDER_EVENT_ARSIP = f"""
+INSERT OR IGNORE INTO lomba_event ({_KOLOM_EVENT})
+SELECT DISTINCT paket_id, paket_id, substr(paket_id, 1, 40), NULL, 'arsip', 1, 2, 10, 2, 5, 900, 3600, 2, 1, NULL, 0,
+       'migrasi'
+FROM lomba_penugasan WHERE paket_id NOT IN (SELECT id FROM lomba_event);
+"""
+
+SKEMA_LOMBA = _DDL_LOMBA + SEED_EVENT_COREXIS
+
+
+def _ddl(tabel: str) -> str:
+    """DDL `CREATE TABLE IF NOT EXISTS <tabel>` dari SKEMA_LOMBA (satu sumber)."""
+    header = f"CREATE TABLE IF NOT EXISTS {tabel} ("
+    awal = SKEMA_LOMBA.index(header)
+    return SKEMA_LOMBA[awal:SKEMA_LOMBA.index(");", awal) + 2]
+
+
+def _ddl_salinan(tabel: str, nama: str) -> str:
+    """DDL `tabel` dari SKEMA_LOMBA dengan nama tabel `nama` (untuk tabel bangunan ulang)."""
+    return _ddl(tabel).replace(f"CREATE TABLE IF NOT EXISTS {tabel} (", f"CREATE TABLE {nama} (", 1)
+
+
+def _ada_tabel(kon: sqlite3.Connection, nama: str) -> bool:
+    return kon.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (nama,)).fetchone() is not None
+
+
+def _periksa_transaksi(kon: sqlite3.Connection) -> None:
+    if not kon.in_transaction or kon.execute("PRAGMA foreign_keys").fetchone()[0]:
+        raise sqlite3.IntegrityError("migrasi lomba_event membutuhkan transaksi migrasi dengan FK nonaktif")
+
+
+def _jumlah_kolom_pk(kon: sqlite3.Connection) -> int:
+    """Jumlah kolom PK `lomba_penugasan` (1 = bentuk lama `siswa_id` saja; 2 = bentuk per event)."""
+    return sum(1 for kolom in kon.execute("PRAGMA table_info(lomba_penugasan)") if kolom[5] > 0)
 
 
 def _ddl_soal(nama: str) -> str:
     """DDL `lomba_soal` dari SKEMA_LOMBA (satu sumber), dengan nama tabel `nama`."""
-    awal = SKEMA_LOMBA.index("CREATE TABLE IF NOT EXISTS lomba_soal (")
-    akhir = SKEMA_LOMBA.index(");", awal) + 2
-    return SKEMA_LOMBA[awal:akhir].replace("CREATE TABLE IF NOT EXISTS lomba_soal (", f"CREATE TABLE {nama} (", 1)
+    return _ddl_salinan("lomba_soal", nama)
 
 
 def perlebar_nomor_soal(kon: sqlite3.Connection) -> bool:
@@ -173,4 +212,33 @@ def perlebar_nomor_soal(kon: sqlite3.Connection) -> bool:
         raise sqlite3.IntegrityError("perlebar lomba_soal mengubah jumlah baris")
     if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
         raise sqlite3.IntegrityError("perlebar lomba_soal meninggalkan foreign key rusak")
+    return True
+
+
+def perlebar_penugasan_event(kon: sqlite3.Connection) -> bool:
+    """Siapkan `lomba_event` lalu bangun ulang `lomba_penugasan` ke PK (siswa_id, paket_id); True bila dibangun ulang.
+
+    Idempoten. Wajib dipanggil di dalam transaksi migrasi dengan FK nonaktif, setelah `migrasi` (kolom penugasan
+    sudah lengkap) dan `perlebar_nomor_soal`. Dipanggil juga untuk DB baru (tabel belum ada): seed dan
+    `lomba_event` tetap dibuat sebelum SKEMA. Urutan: tabel event + seed Corexis, placeholder arsip untuk paket tak
+    dikenal (FK baru membutuhkan induknya), lalu rebuild hanya bila PK masih satu kolom. Jumlah baris dan
+    `foreign_key_check` diperiksa; gagal -> exception, pemanggil menggulung balik transaksi.
+    """
+    _periksa_transaksi(kon)
+    kon.execute(_ddl("lomba_event"))
+    kon.execute(SEED_EVENT_COREXIS)
+    if not _ada_tabel(kon, "lomba_penugasan"):
+        return False
+    kon.execute(PLACEHOLDER_EVENT_ARSIP)
+    if _jumlah_kolom_pk(kon) != 1:
+        return False
+    jumlah = kon.execute("SELECT COUNT(*) FROM lomba_penugasan").fetchone()[0]
+    kon.execute(_ddl_salinan("lomba_penugasan", "lomba_penugasan_baru"))
+    kon.execute(f"INSERT INTO lomba_penugasan_baru ({_KOLOM_PENUGASAN}) SELECT {_KOLOM_PENUGASAN} FROM lomba_penugasan")
+    kon.execute("DROP TABLE lomba_penugasan")
+    kon.execute("ALTER TABLE lomba_penugasan_baru RENAME TO lomba_penugasan")
+    if kon.execute("SELECT COUNT(*) FROM lomba_penugasan").fetchone()[0] != jumlah:
+        raise sqlite3.IntegrityError("perlebar lomba_penugasan mengubah jumlah baris")
+    if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise sqlite3.IntegrityError("perlebar lomba_penugasan meninggalkan foreign key rusak")
     return True
