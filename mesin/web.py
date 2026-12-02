@@ -287,6 +287,20 @@ def _hash_skrip(teks: str) -> str:
     return "'sha256-" + base64.b64encode(hashlib.sha256(teks.encode()).digest()).decode("ascii") + "'"
 
 
+_PEMBUKA_SKRIP = "<script>"
+_PENUTUP_SKRIP = "</script>"
+
+
+def _isi_skrip(markup: str) -> str:
+    """Teks di antara `<script>` dan `</script>`: hanya bagian ini yang di-hash browser untuk CSP.
+
+    Gagal keras bila markup bukan satu blok skrip polos, supaya hash tidak diam-diam salah.
+    """
+    if not (markup.startswith(_PEMBUKA_SKRIP) and markup.endswith(_PENUTUP_SKRIP)):
+        raise ValueError("markup skrip harus satu blok <script> polos")
+    return markup[len(_PEMBUKA_SKRIP):-len(_PENUTUP_SKRIP)]
+
+
 def csp_tautan(isi: bytes) -> str:
     """CSP untuk halaman bearer `/mulai/<token>` (anak tanpa login).
 
@@ -373,6 +387,8 @@ class Penangan(BaseHTTPRequestHandler):
         `skrip_sandi` (opt-in, halaman murid dengan input PIN) ikut mengizinkan hash `SKRIP_MATA_SANDI`
         yang sudah disetujui, supaya toggle mata tetap jalan di bawah CSP ketat ini. `skrip_cetak` (opt-in,
         blok Peta versi 2 di halaman orang tua) mengizinkan hash `SKRIP_CETAK` yang sudah disetujui.
+        `SKRIP_BERKAS` (formulir unggah bukti Pembayaran, sudah inline di HTML) diizinkan otomatis, tetapi
+        hanya bila markup persisnya ada di respons; tanpa itu hash tidak ditambahkan.
         """
         import assistant_browser
         from offline_browser import HASH_OFFLINE
@@ -392,6 +408,10 @@ class Penangan(BaseHTTPRequestHandler):
         if skrip_cetak:
             from peta_browser import SKRIP_CETAK
             izin_skrip = izin_skrip.replace("script-src ", "script-src " + _hash_skrip(SKRIP_CETAK) + " ", 1)
+        from pembayaran_pages import SKRIP_BERKAS
+        if SKRIP_BERKAS.encode() in isi:
+            izin_skrip = izin_skrip.replace(
+                "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_BERKAS)) + " ", 1)
         # Halaman privat: tanpa host pihak ketiga; font merek same-origin dari /aset/.
         izin_gaya = "style-src 'unsafe-inline'; font-src 'self'; "
         if beranda_guru:
