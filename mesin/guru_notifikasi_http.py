@@ -15,6 +15,7 @@ RUTE_NOTIF_BACA = "/guru/notifikasi/baca"
 RUTE_SERAH_BACA = "/guru/serah-terima/baca"
 DOMAIN_NOTIF = b"guru-notif-v1:"
 DOMAIN_SERAH = b"guru-serah-v1:"
+KEMBALI_BERANDA = "beranda"
 
 
 def buat_token_notif(principal, penangan) -> str:
@@ -82,8 +83,9 @@ def tangani_post(penangan, jalur: str) -> bool:
         lembaga_http._alihkan(penangan, _tujuan_setelah_baca())
         return True
 
-    # RUTE_SERAH_BACA
-    if data is None or set(data) != {"token", "id"}:
+    # RUTE_SERAH_BACA; `kembali` opsional hanya "beranda" (tombol Mengerti di beranda v2, P6f)
+    if data is None or set(data) not in ({"token", "id"}, {"token", "id", "kembali"}) \
+            or data.get("kembali", KEMBALI_BERANDA) != KEMBALI_BERANDA:
         penangan._tolak_isian()
         return True
     if not re.fullmatch(r"[1-9][0-9]{0,17}", data["id"]):
@@ -103,5 +105,5 @@ def tangani_post(penangan, jalur: str) -> bool:
     except jd.JadwalTidakDitemukan:
         lembaga_http._tidak_ada(penangan)
         return True
-    lembaga_http._alihkan(penangan, "/guru/murid/%s" % st["order_id"])
+    lembaga_http._alihkan(penangan, "/guru" if "kembali" in data else "/guru/murid/%s" % st["order_id"])
     return True

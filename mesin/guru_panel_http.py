@@ -277,10 +277,13 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
             nama_serah = baca.nama_anak(st["siswa_id"] for st in serah)
             for st in serah:
                 murid_baru.append({
+                    "id": int(st["id"]),
                     "nama": nama_serah.get(st["siswa_id"], baca.jb.PLACEHOLDER_NAMA),
                     "ringkasan": st["ringkasan_teks"],
                     "href": "/guru/murid/%s" % st["order_id"],
                     "dibaca": bool(st["dibaca_pada"]),
+                    "token": (nh.buat_token_serah(principal, penangan, st["id"])
+                              if (penangan is not None and not st["dibaca_pada"]) else ""),
                 })
                 if not st["dibaca_pada"]:
                     perlu_list.append({

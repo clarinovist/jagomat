@@ -12,6 +12,7 @@ import logging
 import re
 import sqlite3
 import urllib.parse
+from contextlib import closing
 from datetime import date
 from typing import Dict, List, Optional, Tuple
 
@@ -150,8 +151,8 @@ def _muat_semua_tugas(guru_id: str, kini: str) -> List[dict]:
     return hasil
 
 
-def _opsi_untuk(guru_id: str, kini: str) -> List[Tuple[str, str]]:
-    """Pasangan (kode_target, label) untuk murid Private dan kelompok Mini milik guru."""
+def _opsi_untuk_rinci(guru_id: str, kini: str) -> List[dict]:
+    """Target milik guru: {kode, label, siswa_id (Private) atau None (kelompok)}."""
     opsi = []
     try:
         with js.buka(admin_store.BAWAAN) as kon:
@@ -159,13 +160,44 @@ def _opsi_untuk(guru_id: str, kini: str) -> List[Tuple[str, str]]:
             nama_map = jadwal_http._nama_anak(b["siswa_id"] for b in tertaut)
             for b in tertaut:
                 if gtb.anak_aktif(gtb.akun_order(kon, b["order_id"]), b["siswa_id"]):
-                    opsi.append(("privat:" + b["order_id"], "Private: " + nama_map.get(b["siswa_id"], jb.PLACEHOLDER_NAMA)))
+                    opsi.append({"kode": "privat:" + b["order_id"], "siswa_id": int(b["siswa_id"]),
+                                 "label": "Private: " + nama_map.get(b["siswa_id"], jb.PLACEHOLDER_NAMA)})
             for k in jb.daftar_kelas(kon, guru_id, kini):
                 if k["terisi"] > 0:
-                    opsi.append(("kelompok:" + k["id"], "Mini Class: " + k["nama"]))
+                    opsi.append({"kode": "kelompok:" + k["id"], "siswa_id": None, "label": "Mini Class: " + k["nama"]})
     except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError):
         pass
     return opsi
+
+
+def _opsi_untuk(guru_id: str, kini: str) -> List[Tuple[str, str]]:
+    """Pasangan (kode_target, label) untuk murid Private dan kelompok Mini milik guru."""
+    return [(o["kode"], o["label"]) for o in _opsi_untuk_rinci(guru_id, kini)]
+
+
+def _dengan_kelas(opsi: List[dict]) -> List[dict]:
+    """Tambahkan label kelas sekolah (tampilan saja) untuk form v2; galat baca = "–"."""
+    import guru_murid_baca
+    import guru_murid_profil
+    import guru_tugas_buat_v2 as buat_v2
+    kelas = {}
+    try:
+        with closing(guru_murid_baca._belajar_ro()) as kon:
+            for o in opsi:
+                if o["siswa_id"] is not None:
+                    kelas[o["kode"]] = guru_murid_profil.kelas_sekolah(kon, o["siswa_id"]) or "–"
+    except (sqlite3.Error, OSError) as galat:
+        _log.warning("buat tugas v2: kelas tidak terbaca: %s", type(galat).__name__)
+    return [{**o, "kelas": buat_v2.KELAS_KELOMPOK if o["siswa_id"] is None else kelas.get(o["kode"], "–")}
+            for o in opsi]
+
+
+def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = "") -> str:
+    import guru_tugas_buat_v2 as buat_v2
+    opsi = _opsi_untuk_rinci(principal.id_akun, kini)
+    token = form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN) if opsi else ""
+    return buat_v2.form(aksi=RUTE_BUAT, token=token, opsi=_dengan_kelas(opsi), topik=aturan.daftar_topik_tugas(),
+                        terpilih=untuk_terpilih, tanggal_min=gth.hari_ini_wib(kini).isoformat())
 
 
 def _render_tab_perlu(guru_id: str, kini: str, semua: List[dict]) -> str:
@@ -300,7 +332,8 @@ def tangani_get(penangan, jalur: str) -> bool:
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
         penangan._kirim_privat(guru_v2_pages.tugas({
             "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan,
-            "form_html": isi_tab if tab == "buat" else "",
+            "form_html": (_render_tab_buat_v2(principal, penangan, kini, (params.get("untuk") or [""])[0])
+                          if tab == "buat" else ""),
         }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
             nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
         return True

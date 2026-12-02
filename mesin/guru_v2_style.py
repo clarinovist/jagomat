@@ -375,6 +375,13 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}pil.izin[aria-pressed="true"] {{ background: {T.AKSEN_MURID_AMBER};
   border-color: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; }}
 .{P}pil.absen[aria-pressed="true"] {{ background: {T.AKSEN_KORAL_TUA}; border-color: {T.AKSEN_KORAL_TUA}; }}
+.{P}pil[disabled] {{ opacity: .55; cursor: not-allowed; }}
+.{P}pil-r {{ display: inline-flex; align-items: center; position: relative; }}
+.{P}pil-r input {{ position: absolute; opacity: 0; width: 1px; height: 1px; }}
+.{P}pil-r:has(input:checked) {{ background: {T.AKSEN_TEAL_TUA}; border-color: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.{P}form-t .{P}pil-r {{ display: inline-flex; flex-direction: row; font: 700 .86rem {T.FONT_HEADLINE}; }}
+.{P}form-t .{P}pil-r input {{ position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }}
+.{P}pil-r:focus-within {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
 .{P}catatan {{ width: 100%; min-height: 96px; border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL};
   border-radius: 12px; padding: 10px 12px; font: 400 .92rem/1.5 {T.FONT_BODY};
   color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; resize: vertical; }}

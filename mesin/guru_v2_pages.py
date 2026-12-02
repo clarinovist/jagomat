@@ -143,20 +143,39 @@ def _perlu(perlu: Sequence[Mapping]) -> str:
     return S.kartu('<h3>Perlu kamu kerjakan %s</h3><ul class="%stindak">%s</ul>' % (lencana, P, isi))
 
 
+RUTE_SERAH_BACA = "/guru/serah-terima/baca"
+KEMBALI_BERANDA = "beranda"
+
+
+def _mengerti(m: Mapping) -> str:
+    """Tombol "Mengerti" = POST tandai serah terima dibaca (rute lama), lalu kembali ke beranda (P6f)."""
+    if not m.get("token"):
+        return ""
+    return ('<form method="post" action="%s" style="display:inline"><input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="id" value="%d"><input type="hidden" name="kembali" value="%s">'
+            '<button class="%st %st-garis %st-kecil" type="submit">Mengerti</button></form>'
+            % (RUTE_SERAH_BACA, _e(m["token"]), int(m["id"]), KEMBALI_BERANDA, P, P, P))
+
+
 def _murid_baru(daftar: Sequence[Mapping]) -> str:
-    if not daftar:
-        return S.kartu('<h3>Murid baru untukmu %s</h3><p class="%ssub">Belum ada murid baru yang dialihkan.</p>'
-                       % (S.chip("Baru", "teal"), P))
+    """Kartu "Murid baru untukmu" (mockup): hanya serah terima yang belum dibaca; hilang setelah Mengerti."""
+    belum = [m for m in daftar if not m.get("dibaca")]
+    if not belum:
+        return ""
     butir = []
-    for m in daftar:
+    for m in belum:
         ringkas = " ".join(str(m["ringkasan"]).split())[:110]
         butir.append(
-            '<li><div><b>%s</b><small>%s</small></div><a class="%slnk" href="%s">Lihat jadwal</a></li>'
-            % (_e(m["nama"]), _e(ringkas), P, _e(m["href"]))
+            '<div style="margin-top:8px"><p style="font-weight:800;font-size:1.05rem;margin:0">%s</p>'
+            '<p class="%ssub" style="margin:2px 0 10px">%s</p>'
+            '<div style="display:flex;flex-wrap:wrap;gap:8px">'
+            '<a class="%st %st-teal %st-kecil" href="/guru/jadwal-mengajar">Lihat di jadwal</a>%s</div></div>'
+            % (_e(m["nama"]), P, _e(ringkas), P, P, P, _mengerti(m))
         )
     return S.kartu(
-        '<h3>Murid baru untukmu %s</h3><ul class="%stindak">%s</ul>'
-        % (S.chip("Baru", "teal"), P, "".join(butir)),
+        '<h3>Murid baru untukmu %s</h3>%s'
+        '<p class="%sbantu" style="margin-top:8px">Pemberitahuan ini dikirim sekali, juga lewat WhatsApp.</p>'
+        % (S.chip("Baru", "teal"), "".join(butir), P),
         'style="border:2px solid %s;background:%s"' % (T.AKSEN_TEAL_TUA, T.ANAK_AKSEN_LATAR),
     )
 
@@ -817,7 +836,7 @@ def mini_kelas(data: Mapping, ident) -> bytes:
                int(k["terisi"]), int(k["kuota"]))
         )
     isi = (
-        S.judul("Mini Class", "Kelompok yang Anda ajar. Buka kartu untuk target dan daftar anak.")
+        S.judul("Mini Class", "Kelompok yang kamu ajar. Anggota kelompok diatur admin; progress dan nilai tetap disimpan per anak.")
         + ('<div class="%skartu-kel">%s</div>' % (P, "".join(kartu)) if kartu
            else S.kartu('<p class="%ssub">Belum ada kelas untuk Anda.</p>' % P))
     )

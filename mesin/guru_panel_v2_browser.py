@@ -135,3 +135,27 @@ Array.prototype.forEach.call(daftar, function (ta) {
 })();"""
 
 HASH_HITUNG_KARAKTER = _hash(SKRIP_HITUNG_KARAKTER)
+
+
+def memiliki_kelas_untuk(isi: bytes) -> bool:
+    return bool(re.search(rb'<select\b[^>]*\bdata-kelas-ke=', isi))
+
+
+# 4. `SKRIP_KELAS_UNTUK` (P6f): isian Kelas (readonly) di Buat tugas mengikuti `data-kelas` opsi Untuk yang dipilih;
+#    hanya .value, tanpa network/storage. Server tidak membaca isian ini.
+SKRIP_KELAS_UNTUK = r"""(function () {
+'use strict';
+var daftar = document.querySelectorAll('select[data-kelas-ke]');
+Array.prototype.forEach.call(daftar, function (sel) {
+  var sasaran = document.getElementById(sel.getAttribute('data-kelas-ke'));
+  if (!sasaran) return;
+  function perbarui() {
+    var opsi = sel.options[sel.selectedIndex];
+    sasaran.value = opsi ? (opsi.getAttribute('data-kelas') || '') : '';
+  }
+  sel.addEventListener('change', perbarui);
+  perbarui();
+});
+})();"""
+
+HASH_KELAS_UNTUK = _hash(SKRIP_KELAS_UNTUK)
