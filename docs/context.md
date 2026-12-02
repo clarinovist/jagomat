@@ -447,6 +447,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   `admin_lembaga_*` (`/admin/lembaga`). Kemampuan pemilik di DB, bukan nilai `peran`, agar format
   `sandi.json` tetap dan recovery lama bisa login. `siswa_milik`/`sesi_milik` tidak dilonggarkan.
   Penghapusan keluarga melepas keanggotaan/membubarkan lembaga dan memseudonimkan jejak pindah.
+  `lepas_anggota` (KP-33, 2 Des 2026) hanya menghapus baris anggota: `siswa.pemilik` tidak berubah dan tak ada jejak
+  pindah; jejak aksi lepas ada di log `admin_lembaga_http` (jurnal admin belum mencakup lembaga).
   Tabel baru menggeser sidik kontrak persistensi, jadi recovery dipatok ke baseline
   `cb3c5f5` + schema/store lembaga (pola baseline G3).
 - Teks yang dibaca guru mengikuti [`docs/glosarium-guru.md`](glosarium-guru.md): kalimat pendek,

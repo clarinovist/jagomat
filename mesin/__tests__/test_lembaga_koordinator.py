@@ -125,7 +125,7 @@ def test_calon_terikat_lembaga_lain_ditolak(basis, monkeypatch):
     _tolak_tanpa_efek(basis)
 
 
-def test_sesi_berjalan_ditolak_seperti_lepas_anggota(basis):
+def test_sesi_berjalan_ditolak_seperti_pindah_anak(basis):
     with basis.buka() as kon:
         kon.execute(
             "INSERT INTO sesi(siswa_id,seed,tanggal,mulai) VALUES(?,?,?,?)",

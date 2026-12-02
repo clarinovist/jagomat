@@ -121,9 +121,9 @@ def test_form_lembaga_identik_action_field_csrf_dan_sandi(admin):
         assert field == nama, action
         assert 'name="csrf"' in blok and 'name="tinjauan"' in blok
         assert 'type="password" name="reauth" required' in blok
-    # Lepas tetap memakai konfirmasi() di baris itu dan menyebut jumlah anak yang kembali.
+    # Lepas tetap memakai konfirmasi() di baris itu dan menyebut jumlah anak yang TETAP milik gurunya.
     tag_lepas, _lepas = _form(isi, LEPAS, 'name="guru" value="anggota-f10"')
-    assert 'data-konfirmasi="Lepas anggota-f10 dari lembaga? 1 anak akan kembali' in tag_lepas
+    assert 'data-konfirmasi="Lepas anggota-f10 dari lembaga? 1 anak tetap milik anggota-f10' in tag_lepas
 
 
 def test_bubarkan_di_zona_bahaya_dan_kartu_menampilkan_jumlah_tanpa_nama_anak(admin):

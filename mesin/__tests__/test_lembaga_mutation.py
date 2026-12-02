@@ -5,7 +5,7 @@ lalu membuktikan tes negatif yang relevan gagal. Dalam salinan bermutasi yang sa
 (`SEHAT`) harus tetap hijau, jadi merahnya karena palang yang dimatikan, bukan karena salinan rusak.
 Sumber asli dipulihkan dan tes negatif yang sama harus lulus.
 
-Guard F1 (lepas anggota mengembalikan anak ke pemilik lembaga, cek sesi berjalan, pembeda nama kembar)
+Guard F1/KP-33 (lepas anggota hanya menghapus keanggotaan: anak tetap milik gurunya, cek anggota, jejak log, pembeda nama pindah)
 punya tabel kasus sendiri (`KASUS_F1`) pada berkas tes store dan HTTP admin.
 """
 import os
@@ -33,12 +33,12 @@ KASUS = [
     (HTTP, POST_AMAN,
      "        data.pop('csrf', None); data.pop('tinjauan', None); data.pop('reauth', None)\n"
      "        tinjauan = {'data': {'target_id': int(data.get('lembaga_id') or 0), 'akun': data.get('guru')}}\n"
-     "        akun = {'pengguna': 'mutan'}\n",
+     "        akun = {'pengguna': 'mutan', 'id_akun': 'mutan'}\n",
      "test_tanpa_sandi_admin_ditolak_403_tanpa_efek", "failed"),
     (HTTP, POST_AMAN,
      "        data.pop('csrf', None); data.pop('tinjauan', None); data.pop('reauth', None)\n"
      "        tinjauan = {'data': {'target_id': int(data.get('lembaga_id') or 0), 'akun': data.get('guru')}}\n"
-     "        akun = {'pengguna': 'mutan'}\n",
+     "        akun = {'pengguna': 'mutan', 'id_akun': 'mutan'}\n",
      "test_sandi_salah_ditolak_403_tanpa_efek", "failed"),
     # (c) CSRF dan aksi tinjauan
     ("admin_http.py", '_cek_csrf(akun, token_sesi, data.pop("csrf", None))\n    token = data.pop("tinjauan", None)',
@@ -95,35 +95,33 @@ def test_mutasi_palang_lembaga(tmp_path, modul, lama, baru, uji, marker):
     _buktikan_merah_sehat_hijau(target, p, teks, UJI, uji, SEHAT, marker)
 
 
-# --- F1: lepas anggota mengembalikan anak, cek sesi berjalan, pembeda nama kembar -------------
+# --- F1/KP-33: lepas anggota hanya menghapus keanggotaan; pembeda nama kembar tetap dipakai pindah -----------
 
 STORE = "lembaga_store.py"
 UJI_STORE = "test_lembaga.py"
 SEHAT_STORE = "test_pindah_sukses_menulis_satu_ubahan_dan_satu_jejak"
-# (i) pemindahan anak di lepas_anggota dimatikan (keanggotaan tetap terhapus).
-PINDAH_LEPAS = (
-    '        _tulis_pindah(kon, lembaga_id=int(lembaga["id"]), siswa_id=siswa_id,\n'
-    "                      dari=guru, ke=pemilik, nama_baru=nama_baru, oleh=oleh)\n"
-)
-# (ii) cek sesi berjalan di lepas_anggota dimatikan.
-CEK_SESI_LEPAS = '    if any(_sesi_berjalan(kon, int(a["id"])) for a in anak):\n'
-# (iii) pembeda dimatikan: nama asli selalu dipakai walau bentrok.
+# (i) lepas_anggota memindahkan anak ke pemilik lembaga lagi (perilaku lama sebelum KP-33).
+HITUNG_LEPAS = "    jumlah = jumlah_anak_guru(kon, guru)\n"
+PINDAH_LAMA = (HITUNG_LEPAS
+               + '    kon.execute("UPDATE siswa SET pemilik = (SELECT pemilik FROM lembaga WHERE id = ?) WHERE pemilik = ?",\n'
+               + "                (lembaga_id, guru))\n")
+# (ii) cek keanggotaan di lepas_anggota dimatikan.
+CEK_ANGGOTA = '    ).fetchone() is None:\n        raise PenolakanLembaga("guru bukan anggota lembaga ini")\n'
+CEK_ANGGOTA_MATI = '    ).fetchone() is None and False:\n        raise PenolakanLembaga("guru bukan anggota lembaga ini")\n'
+# (iii) hapus keanggotaan melebar: semua anggota lembaga ikut terhapus, bukan hanya guru itu.
+HAPUS_SATU = '"DELETE FROM anggota_lembaga WHERE lembaga_id = ? AND guru = ?", (lembaga_id, guru)\n    ).rowcount != 1'
+HAPUS_SEMUA = '"DELETE FROM anggota_lembaga WHERE lembaga_id = ? AND ? IS NOT NULL", (lembaga_id, guru)\n    ).rowcount < 1'
+# (iv) pembeda dimatikan: nama asli selalu dipakai walau bentrok (masih dipakai pindah anak).
 CEK_PEMBEDA = "        if calon.casefold() not in pesanan and not _nama_terpakai(kon, calon, pemilik):\n"
 KASUS_F1 = [
-    (PINDAH_LEPAS, "        pass\n", UJI_STORE, "test_lepas_memindah_semua_anak_ke_pemilik_dengan_jejak_per_anak", SEHAT_STORE),
-    (PINDAH_LEPAS, "        pass\n", UJI, "test_lepas_sukses_memindah_semua_anak_ke_pemilik_dengan_jejak_oleh_admin", SEHAT),
-    (CEK_SESI_LEPAS, "    if False:\n", UJI_STORE,
-     "test_lepas_ditolak_selagi_ada_anak_dengan_sesi_berjalan_tanpa_efek", SEHAT_STORE),
-    (CEK_SESI_LEPAS, "    if False:\n", UJI_STORE,
-     "test_lepas_ditolak_selagi_operasi_foto_belum_selesai", SEHAT_STORE),
-    (CEK_SESI_LEPAS, "    if False:\n", UJI,
-     "test_lepas_ditolak_saat_sesi_berjalan_dengan_pesan_ramah_tanpa_efek", SEHAT),
+    (HITUNG_LEPAS, PINDAH_LAMA, UJI_STORE, "test_lepas_hanya_menghapus_keanggotaan_anak_tetap_milik_gurunya", SEHAT_STORE),
+    (HITUNG_LEPAS, PINDAH_LAMA, UJI_STORE, "test_lepas_mempertahankan_id_anak_dan_data_belajar", SEHAT_STORE),
+    (HITUNG_LEPAS, PINDAH_LAMA, UJI, "test_lepas_sukses_anak_tetap_milik_guru_tanpa_jejak_pindah", SEHAT),
+    (CEK_ANGGOTA, CEK_ANGGOTA_MATI, UJI_STORE, "test_lepas_non_anggota_ditolak_tanpa_efek", SEHAT_STORE),
+    (CEK_ANGGOTA, CEK_ANGGOTA_MATI, UJI_STORE, "test_lepas_dari_lembaga_yang_salah_atau_tak_ada_ditolak_tanpa_efek", SEHAT_STORE),
+    (HAPUS_SATU, HAPUS_SEMUA, UJI_STORE, "test_lepas_hanya_menghapus_keanggotaan_anak_tetap_milik_gurunya", SEHAT_STORE),
     (CEK_PEMBEDA, "        if True:\n", UJI_STORE,
      "test_pindah_dengan_nama_bentrok_berhasil_dan_nama_diberi_pembeda", SEHAT_STORE),
-    (CEK_PEMBEDA, "        if True:\n", UJI_STORE,
-     "test_lepas_memindah_semua_anak_ke_pemilik_dengan_jejak_per_anak", SEHAT_STORE),
-    (CEK_PEMBEDA, "        if True:\n", UJI,
-     "test_lepas_sukses_memindah_semua_anak_ke_pemilik_dengan_jejak_oleh_admin", SEHAT),
 ]
 
 
@@ -131,6 +129,16 @@ KASUS_F1 = [
 def test_mutasi_guard_lepas_dan_pembeda_nama(tmp_path, lama, baru, berkas, uji, sehat):
     target, p, teks = _salin_dan_mutasi(tmp_path, STORE, lama, baru)
     _buktikan_merah_sehat_hijau(target, p, teks, berkas, uji, sehat, "failed")
+
+
+# Jejak aksi lepas (log server, karena jurnal admin belum mencakup lembaga) tidak boleh hilang diam-diam.
+CATAT_LEPAS = '        _catat_lepas(meta["target_id"], data["guru"], oleh, hasil)\n'
+
+
+def test_mutasi_jejak_log_lepas_dimatikan_tes_http_merah(tmp_path):
+    target, p, teks = _salin_dan_mutasi(tmp_path, HTTP, CATAT_LEPAS, "        pass\n")
+    _buktikan_merah_sehat_hijau(target, p, teks, UJI, "test_lepas_sukses_anak_tetap_milik_guru_tanpa_jejak_pindah",
+                                SEHAT, "failed")
 
 
 # --- F6: pindah banyak anak sekaligus (semua-atau-tidak, kewenangan per anak, sesi berjalan) ----------

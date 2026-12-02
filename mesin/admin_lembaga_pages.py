@@ -25,14 +25,6 @@ RUTE_BUAT_BARU = "/admin/lembaga?baru=1"
 RUTE_GANTI_KOORDINATOR = "/admin/lembaga/koordinator"
 KUNCI_TINJAU_KOORDINATOR = "tinjau_koordinator"
 COPY_NAMA_TIDAK_COCOK = "Nama lembaga yang diketik tidak cocok. Tidak ada yang dibubarkan."
-COPY_LEPAS_SESI_BERJALAN = (
-    "Guru ini belum bisa dilepas: masih ada anaknya dengan sesi yang sedang berjalan atau belum "
-    "dikonfirmasi. Selesaikan dan konfirmasi sesinya dulu, lalu lepas lagi. Tidak ada yang diubah."
-)
-COPY_LEPAS_NAMA_HABIS = (
-    "Guru ini belum bisa dilepas: nama salah satu anaknya sudah terlalu banyak kembar di pemilik "
-    "les, sehingga nomor pembeda habis. Ubah nama anak itu dulu. Tidak ada yang diubah."
-)
 COPY_CATATAN = (
     "Pemilik les melihat ringkasan agregat dan boleh memindahkan anak antar guru lembaganya, tanpa "
     "akses ke isi belajar anak. Satu guru hanya boleh masuk satu lembaga; akun admin tidak bisa "
@@ -44,11 +36,11 @@ COPY_KOSONG = (
 
 
 def teks_konfirmasi_lepas(guru: str, jumlah_anak: int) -> str:
-    """Teks `confirm()` lepas anggota; menyebut ke mana anaknya pergi."""
+    """Teks `confirm()` lepas anggota; menyebut bahwa anaknya tetap milik guru itu."""
     if jumlah_anak <= 0:
         return "Lepas %s dari lembaga?" % guru
-    return "Lepas %s dari lembaga? %d anak akan kembali ke antrean lembaga (pemilik les)." % (
-        guru, jumlah_anak)
+    return "Lepas %s dari lembaga? %d anak tetap milik %s; pemilik les tidak bisa lagi memindahkannya." % (
+        guru, jumlah_anak, guru)
 
 
 @dataclass(frozen=True)

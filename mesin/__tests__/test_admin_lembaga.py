@@ -225,7 +225,7 @@ def test_tambah_dan_lepas_anggota(data):
     assert kode == 303 and _keadaan(data)[0][1] == ()
 
 
-# --- lepas anggota: anak kembali ke pemilik lembaga ---------------------------------------
+# --- lepas anggota: anak tetap milik gurunya (KP-33) -----------------------------------------
 
 def _tambah_anak(server, nama, pemilik):
     with server.buka() as kon:
@@ -245,65 +245,67 @@ def _teks_konfirmasi(isi, guru):
     return re.search(r'data-konfirmasi="([^"]*)"', blok).group(1)
 
 
-def test_konfirmasi_lepas_menyebut_jumlah_anak_yang_kembali_ke_pemilik_les(siap):
+def test_konfirmasi_lepas_menyebut_anak_tetap_milik_guru(siap):
     for nama in ("Anak Satu", "Anak Dua", "Anak Tiga"):
         _tambah_anak(siap, nama, "guru-x1")
     teks = _teks_konfirmasi(_halaman(siap), "guru-x1")
-    assert teks == "Lepas guru-x1 dari lembaga? 3 anak akan kembali ke antrean lembaga (pemilik les)."
-    assert "tetap milik gurunya" not in teks
+    assert teks == ("Lepas guru-x1 dari lembaga? 3 anak tetap milik guru-x1; "
+                    "pemilik les tidak bisa lagi memindahkannya.")
+    assert "antrean" not in teks and "kembali" not in teks
 
 
 def test_konfirmasi_lepas_tanpa_anak_tidak_menyebut_jumlah(siap):
     assert _teks_konfirmasi(_halaman(siap), "guru-x1") == "Lepas guru-x1 dari lembaga?"
 
 
-def test_lepas_sukses_memindah_semua_anak_ke_pemilik_dengan_jejak_oleh_admin(siap):
+def test_lepas_sukses_anak_tetap_milik_guru_tanpa_jejak_pindah(siap, caplog):
+    import admin_store
+    import guru_murid_baca
     satu = _tambah_anak(siap, "Anak Satu", "guru-x1")
     kembar = _tambah_anak(siap, "Anak Kembar", "guru-x1")
     lama = _tambah_anak(siap, "Anak Kembar", "pemilik-x")
     lain = _tambah_anak(siap, "Anak Lain", "guru-x2")
-    kode, _, tajuk = _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))
+    sebelum_anak = _keadaan_anak(siap)
+    sebelum_berkas = (auth.BERKAS_SANDI.read_bytes(), admin_store.BAWAAN.read_bytes())   # akun, order/paket, penempatan
+    id_admin = auth.cari_akun("Admin-C")["id_akun"]
+    with caplog.at_level("WARNING", logger="admin_lembaga_http"):
+        kode, _, tajuk = _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))
     assert kode == 303 and tajuk["Location"] == "/admin/lembaga"
     assert _keadaan(siap)[0][1] == ()
-    anak, jejak = _keadaan_anak(siap)
-    punyaku = {satu, kembar, lama, lain}
-    assert {a[0]: a[1:] for a in anak if a[0] in punyaku} == {
-        satu: ("Anak Satu", "pemilik-x"), kembar: ("Anak Kembar (2)", "pemilik-x"),
-        lama: ("Anak Kembar", "pemilik-x"), lain: ("Anak Lain", "guru-x2")}
-    assert jejak == tuple((s, siap.satu, "guru-x1", "pemilik-x", "Admin-C") for s in (satu, kembar))
+    assert (auth.BERKAS_SANDI.read_bytes(), admin_store.BAWAAN.read_bytes()) == sebelum_berkas
+    assert _keadaan_anak(siap) == sebelum_anak              # nama, pemilik, dan jejak pindah identik
+    tampil, total = guru_murid_baca.anak_akun_v2("guru-x1")  # panel guru: anak tetap terbaca guru yang dilepas
+    assert total == 2 and sorted(a["nama"] for a in tampil) == ["Anak Kembar", "Anak Satu"]
+    anak = {a[0]: a[1:] for a in _keadaan_anak(siap)[0]}
+    assert anak[satu] == ("Anak Satu", "guru-x1") and anak[kembar] == ("Anak Kembar", "guru-x1")
+    assert anak[lama] == ("Anak Kembar", "pemilik-x") and anak[lain] == ("Anak Lain", "guru-x2")
+    # Jejak aksi di log server (level WARNING: satu-satunya level yang pasti keluar tanpa konfigurasi logging).
+    baris = [r.getMessage() for r in caplog.records if r.getMessage().startswith("lepas anggota")]
+    assert len(baris) == 1 and "lembaga_id=%d" % siap.satu in baris[0] and "anak_tetap=2" in baris[0]
+    assert "id_admin=%s" % id_admin in baris[0] and "Anak Satu" not in baris[0] and "Admin-C" not in baris[0]
 
 
 @pytest.mark.parametrize("kolom", ["mulai", "selesai"])
-def test_lepas_ditolak_saat_sesi_berjalan_dengan_pesan_ramah_tanpa_efek(siap, kolom):
-    bersih = _tambah_anak(siap, "Anak Bersih", "guru-x1")
+def test_sesi_berjalan_tidak_menahan_lepas_dan_tidak_disentuh(siap, kolom):
     berjalan = _tambah_anak(siap, "Anak Berjalan", "guru-x1")
     with siap.buka() as kon:
         sesi = database.buat_sesi(kon, berjalan, seed=1, jumlah_soal=1)
         kon.execute("UPDATE sesi SET %s='2026-11-01 08:00:00' WHERE id=?" % kolom, (sesi,))
+        sebelum_sesi = tuple(kon.execute("SELECT * FROM sesi WHERE id=?", (sesi,)).fetchone())
+    assert _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))[0] == 303
+    with siap.buka() as kon:
+        assert tuple(kon.execute("SELECT * FROM sesi WHERE id=?", (sesi,)).fetchone()) == sebelum_sesi
+    assert {a[0]: a[2] for a in _keadaan_anak(siap)[0] if a[0] == berjalan} == {berjalan: "guru-x1"}
+
+
+def test_form_lepas_ditukar_ke_koordinator_ditolak_403_tanpa_efek_dan_tanpa_log(siap, caplog):
+    _tambah_anak(siap, "Anak Pemilik", "pemilik-x")
     form = _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1")
     sebelum = (_keadaan(siap), _keadaan_anak(siap))
-    kode, isi, _ = _post(siap, LEPAS, form)
-    assert kode == 409
-    assert "sesi yang sedang berjalan" in isi and "Selesaikan dan konfirmasi" in isi
-    assert "Muat ulang halaman" not in isi
-    assert (_keadaan(siap), _keadaan_anak(siap)) == sebelum
-    # Setelah sesi dikonfirmasi, form yang sama boleh dipakai ulang.
-    with siap.buka() as kon:
-        kon.execute("UPDATE sesi SET dikonfirmasi_guru='guru-x1' WHERE id=?", (sesi,))
-    assert _post(siap, LEPAS, form)[0] == 303
-    assert {a[0]: a[2] for a in _keadaan_anak(siap)[0] if a[0] in (bersih, berjalan)} == {
-        bersih: "pemilik-x", berjalan: "pemilik-x"}
-
-
-def test_lepas_ditolak_bila_pembeda_nama_habis_dengan_pesan_ramah_tanpa_efek(siap):
-    _tambah_anak(siap, "Anak Kembar", "guru-x1")
-    _tambah_anak(siap, "Anak Kembar", "pemilik-x")
-    for urut in range(2, L.BATAS_PEMBEDA + 1):
-        _tambah_anak(siap, "Anak Kembar (%d)" % urut, "pemilik-x")
-    sebelum = (_keadaan(siap), _keadaan_anak(siap))
-    kode, isi, _ = _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))
-    assert kode == 409 and "nomor pembeda habis" in isi
-    assert (_keadaan(siap), _keadaan_anak(siap)) == sebelum
+    with caplog.at_level("WARNING", logger="admin_lembaga_http"):
+        kode, _, _ = _post(siap, LEPAS, {**form, "guru": "pemilik-x"})
+    assert kode == 403 and (_keadaan(siap), _keadaan_anak(siap)) == sebelum
+    assert not [r for r in caplog.records if r.getMessage().startswith("lepas anggota")]
 
 
 def test_bubarkan_dengan_nama_persis_dan_sandi_berhasil(siap):
@@ -573,6 +575,17 @@ def test_hapus_login_guru_ditahan_selama_terikat_lembaga(data, peran_di_lembaga)
     with data.buka() as kon:
         assert tuple(kon.iterdump()) == sebelum_db
     assert admin_store.daftar_riwayat(admin_store.BAWAAN, aksi="account_login_delete").total == 0
+
+
+def test_hapus_login_bekas_anggota_berisi_anak_diizinkan_anak_tetap_dan_alias_tidak_bisa_diambil(siap):
+    """Dampak KP-33: bekas anggota yang masih memegang anak tidak lagi tertahan lembaga; nama pemilik anak tetap terkunci."""
+    import admin_registration
+    anak = _tambah_anak(siap, "Anak Tetap", "guru-x1")
+    assert _post(siap, LEPAS, _sah(siap, LEPAS, lid=siap.satu, guru="guru-x1"))[0] == 303
+    assert _hapus_login(siap, "guru-x1")[0] == 303 and auth.cari_akun("guru-x1") is None
+    assert {a[0]: a[2] for a in _keadaan_anak(siap)[0]}[anak] == "guru-x1"
+    with siap.buka() as kon:
+        assert admin_registration.alias_pemilik_ada(kon, "guru-x1")
 
 
 def test_hapus_login_guru_diizinkan_setelah_dilepas(data):

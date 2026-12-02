@@ -137,10 +137,10 @@ def test_lembaga_milik_dan_anggota_terurut(basis):
         assert L.lembaga_milik(kon, GURU_A) is None
         assert L.lembaga_milik(kon, LUAR) is None
         assert L.anggota(kon, lid) == (GURU_A, GURU_B)
-        assert L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_A, oleh=ADMIN) == 1
+        assert L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_A) == 1
         assert L.anggota(kon, lid) == (GURU_B,)
         with pytest.raises(L.PenolakanLembaga):
-            L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_A, oleh=ADMIN)
+            L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_A)
 
 
 # --- store: ringkasan -------------------------------------------------------------
@@ -339,12 +339,12 @@ def test_nama_bebas_none_bila_sampai_batas_masih_bentrok(basis):
 
 # --- store: lepas_anggota -----------------------------------------------------------
 
-def _lepas(jalur, lid, guru, oleh=ADMIN):
+def _lepas(jalur, lid, guru):
     """Satu transaksi seperti handler admin; mengembalikan (jumlah, perubahan_total)."""
     with database.buka(jalur) as kon:
         kon.execute("BEGIN IMMEDIATE")
         sebelum = kon.total_changes
-        jumlah = L.lepas_anggota(kon, lembaga_id=lid, guru=guru, oleh=oleh)
+        jumlah = L.lepas_anggota(kon, lembaga_id=lid, guru=guru)
         return jumlah, kon.total_changes - sebelum
 
 
@@ -370,25 +370,22 @@ def test_jumlah_anak_guru_menghitung_anak_milik_guru_itu_saja(basis):
         assert L.jumlah_anak_guru(kon, "tidak-ada") == 0
 
 
-def test_lepas_memindah_semua_anak_ke_pemilik_dengan_jejak_per_anak(basis):
+def test_lepas_hanya_menghapus_keanggotaan_anak_tetap_milik_gurunya(basis):
     jalur, lid, anak = basis
-    a2 = _tambah(jalur, "Anak O", GURU_A)      # bentrok dengan Anak O milik pemilik lembaga
-    a3 = _tambah(jalur, "anak o", GURU_A)      # bentrok huruf kecil dan dengan kiriman sebelumnya
-    sebelum_b = _pemilik(jalur, anak["b"])
-    jumlah, _ = _lepas(jalur, lid, GURU_A)
-    assert jumlah == 3
+    a2 = _tambah(jalur, "Anak O", GURU_A)      # kembar nama dengan anak pemilik lembaga: tidak perlu pembeda lagi
+    a3 = _tambah(jalur, "anak o", GURU_A)
+    sebelum = _keadaan_lembaga(jalur)
+    jumlah, perubahan = _lepas(jalur, lid, GURU_A)
+    assert (jumlah, perubahan) == (3, 1)                    # tepat SATU tulisan: baris anggota
+    sesudah = _keadaan_lembaga(jalur)
+    siswa, anggota, jejak, lembaga = sebelum
+    assert sesudah == (siswa, tuple(r for r in anggota if r[1] != GURU_A), jejak, lembaga)
     with database.buka(jalur) as kon:
         assert L.anggota(kon, lid) == (GURU_B,)
-        assert L.jumlah_anak_guru(kon, GURU_A) == 0
+        assert L.jumlah_anak_guru(kon, GURU_A) == 3
         nama = {r["id"]: (r["nama"], r["pemilik"]) for r in kon.execute("SELECT id,nama,pemilik FROM siswa")}
-        jejak = [tuple(r) for r in kon.execute(
-            "SELECT siswa_id,lembaga_id,dari,ke,oleh FROM pindah_siswa ORDER BY id")]
-    assert nama[anak["a"]] == ("Anak A", PEMILIK)
-    assert nama[a2] == ("Anak O (2)", PEMILIK)
-    assert nama[a3] == ("anak o (3)", PEMILIK)
-    assert nama[anak["o"]] == ("Anak O", PEMILIK)          # anak lama pemilik tidak tersentuh
-    assert _pemilik(jalur, anak["b"]) == sebelum_b == GURU_B
-    assert jejak == [(s, lid, GURU_A, PEMILIK, ADMIN) for s in (anak["a"], a2, a3)]
+    assert nama[anak["a"]] == ("Anak A", GURU_A) and nama[a2] == ("Anak O", GURU_A) and nama[a3] == ("anak o", GURU_A)
+    assert nama[anak["o"]] == ("Anak O", PEMILIK) and nama[anak["b"]][1] == GURU_B
 
 
 def test_lepas_tanpa_anak_hanya_menghapus_keanggotaan(basis):
@@ -408,7 +405,7 @@ def test_lepas_mempertahankan_id_anak_dan_data_belajar(basis):
     _lepas(jalur, lid, GURU_A)
     with database.buka(jalur) as kon:
         assert tuple(kon.execute("SELECT * FROM sesi WHERE id=?", (sesi,)).fetchone()) == sebelum
-        assert kon.execute("SELECT pemilik FROM siswa WHERE id=?", (anak["a"],)).fetchone()[0] == PEMILIK
+        assert kon.execute("SELECT pemilik FROM siswa WHERE id=?", (anak["a"],)).fetchone()[0] == GURU_A
 
 
 def _tanpa_efek_lepas(jalur, lid, guru, galat=L.PenolakanLembaga):
@@ -417,31 +414,31 @@ def _tanpa_efek_lepas(jalur, lid, guru, galat=L.PenolakanLembaga):
         kon.execute("BEGIN IMMEDIATE")
         awal = kon.total_changes
         with pytest.raises(galat):
-            L.lepas_anggota(kon, lembaga_id=lid, guru=guru, oleh=ADMIN)
+            L.lepas_anggota(kon, lembaga_id=lid, guru=guru)
         assert kon.total_changes == awal
     assert _keadaan_lembaga(jalur) == sebelum
 
 
 @pytest.mark.parametrize("kolom", ["mulai", "selesai"])
-def test_lepas_ditolak_selagi_ada_anak_dengan_sesi_berjalan_tanpa_efek(basis, kolom):
+def test_sesi_berjalan_tidak_menahan_lepas_dan_sesi_tidak_disentuh(basis, kolom):
     jalur, lid, anak = basis
-    a2 = _tambah(jalur, "Anak A2", GURU_A)   # id lebih besar; anak pertama bersih, anak kedua berjalan
+    a2 = _tambah(jalur, "Anak A2", GURU_A)
     with database.buka(jalur) as kon:
         sesi = database.buat_sesi(kon, a2, seed=1, jumlah_soal=1)
         kon.execute("UPDATE sesi SET %s='2026-11-01 08:00:00' WHERE id=?" % kolom, (sesi,))
-    _tanpa_efek_lepas(jalur, lid, GURU_A, L.PenolakanSesiBerjalan)
-    # Setelah dikonfirmasi guru, lepas boleh.
+        sebelum = tuple(kon.execute("SELECT * FROM sesi WHERE id=?", (sesi,)).fetchone())
+    assert _lepas(jalur, lid, GURU_A) == (2, 1)
     with database.buka(jalur) as kon:
-        kon.execute("UPDATE sesi SET dikonfirmasi_guru=? WHERE id=?", (GURU_A, sesi))
-    assert _lepas(jalur, lid, GURU_A)[0] == 2
+        assert tuple(kon.execute("SELECT * FROM sesi WHERE id=?", (sesi,)).fetchone()) == sebelum
+        assert kon.execute("SELECT pemilik FROM siswa WHERE id=?", (a2,)).fetchone()[0] == GURU_A
 
 
-def test_lepas_ditolak_selagi_operasi_foto_belum_selesai(basis):
+def test_operasi_foto_belum_selesai_tidak_menahan_lepas(basis):
     jalur, lid, anak = basis
     with database.buka(jalur) as kon:
         sesi = database.buat_sesi(kon, anak["a"], seed=1, jumlah_soal=1)
         _pasang_operasi_foto(kon, sesi, "reserved")
-    _tanpa_efek_lepas(jalur, lid, GURU_A, L.PenolakanSesiBerjalan)
+    assert _lepas(jalur, lid, GURU_A) == (1, 1)
 
 
 def test_sesi_berjalan_anak_guru_lain_tidak_menahan_lepas(basis):
@@ -466,11 +463,37 @@ def test_lepas_dari_lembaga_yang_salah_atau_tak_ada_ditolak_tanpa_efek(basis):
     _tanpa_efek_lepas(jalur, 99999, GURU_A)      # lembaga tak ada
 
 
-def test_lepas_ditolak_tanpa_efek_bila_pembeda_nama_habis_di_pemilik(basis):
+def test_setelah_lepas_koordinator_tidak_lagi_melihat_atau_memindahkan_anak_itu(basis):
+    """Dampak ke lembaga: agregat tidak memuat anak guru yang dilepas; pemilik les tidak berwenang memindahkannya."""
     jalur, lid, anak = basis
-    _tambah(jalur, "Anak A2", GURU_A)            # anak bersih yang urut sesudahnya
-    _habiskan_pembeda(jalur, "Anak A", PEMILIK)  # Anak A tidak bisa diberi nama bebas
-    _tanpa_efek_lepas(jalur, lid, GURU_A, L.PenolakanNamaAnak)
+    _lepas(jalur, lid, GURU_A)
+    with database.buka(jalur) as kon:
+        lembaga = L.lembaga_milik(kon, PEMILIK)
+        ringkas = {g.guru: [a.siswa_id for a in g.anak] for g in L.ringkasan(kon, lembaga)}
+    assert GURU_A not in ringkas and ringkas[GURU_B] == [anak["b"]]
+    _tanpa_tulis(jalur, anak["a"], "tidak_berwenang", oleh=PEMILIK, siswa_id=anak["a"], ke=GURU_B)
+    _tanpa_tulis(jalur, anak["a"], "tidak_berwenang", oleh=GURU_A, siswa_id=anak["a"], ke=PEMILIK)
+
+
+def test_lepas_gagal_menghapus_keanggotaan_memicu_galat_dan_tidak_menulis_apa_pun(basis):
+    """Cabang rowcount != 1 (keanggotaan berubah saat dilepas): galat keras, pemanggil me-rollback."""
+    jalur, lid, _anak = basis
+    sebelum = _keadaan_lembaga(jalur)
+    with database.buka(jalur) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        kon.execute("CREATE TEMP TRIGGER abaikan_hapus BEFORE DELETE ON anggota_lembaga BEGIN SELECT RAISE(IGNORE); END")
+        with pytest.raises(RuntimeError):
+            L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_A)
+        kon.rollback()
+    assert _keadaan_lembaga(jalur) == sebelum
+
+
+def test_lepas_tidak_butuh_pembeda_nama_walau_pembeda_di_pemilik_habis(basis):
+    jalur, lid, anak = basis
+    _habiskan_pembeda(jalur, "Anak A", PEMILIK)
+    assert _lepas(jalur, lid, GURU_A) == (1, 1)
+    with database.buka(jalur) as kon:
+        assert tuple(kon.execute("SELECT nama,pemilik FROM siswa WHERE id=?", (anak["a"],)).fetchone()) == ("Anak A", GURU_A)
 
 
 @pytest.mark.parametrize("kolom", ["mulai", "selesai"])
@@ -533,11 +556,11 @@ def test_pindah_memeriksa_ulang_dalam_transaksi_yang_sama(basis):
     """Anggota dilepas sebelum pindah: predikat dibaca ulang, bukan di-cache."""
     jalur, lid, anak = basis
     with database.buka(jalur) as kon:
-        L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_B, oleh=ADMIN)
+        L.lepas_anggota(kon, lembaga_id=lid, guru=GURU_B)
     _tanpa_tulis(jalur, anak["a"], "tidak_berwenang",
                  oleh=PEMILIK, siswa_id=anak["a"], ke=GURU_B)
-    # Anak guru yang dilepas kini milik pemilik lembaga; guru yang dilepas bukan tujuan sah lagi.
-    assert _pemilik(jalur, anak["b"]) == PEMILIK
+    # Anak guru yang dilepas tetap miliknya; guru yang dilepas bukan tujuan sah lagi.
+    assert _pemilik(jalur, anak["b"]) == GURU_B
     _tanpa_tulis(jalur, anak["b"], "tidak_berwenang",
                  oleh=PEMILIK, siswa_id=anak["b"], ke=GURU_B)
 

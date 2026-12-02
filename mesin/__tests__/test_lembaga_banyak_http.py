@@ -399,7 +399,7 @@ def test_nama_guru_dan_anak_di_escape_di_seluruh_halaman():
 def test_halaman_tanpa_guru_lain_tidak_menawarkan_pindah_banyak(server):
     with server.buka() as kon:
         for g in (GURU_A, GURU_B):
-            L.lepas_anggota(kon, lembaga_id=server.lid, guru=g, oleh="pengelola-l")
+            L.lepas_anggota(kon, lembaga_id=server.lid, guru=g)
     isi = _halaman_lembaga(server)
     assert 'action="/lembaga/pindah-banyak"' not in isi and 'type="checkbox"' not in isi
 

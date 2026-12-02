@@ -225,11 +225,8 @@ def _bubarkan(kon, lembaga_id: int, konfirmasi: str) -> None:
     toko.bubarkan_lembaga(kon, lembaga_id=lembaga_id)
 
 
-def _siapkan(jalur: str, meta: dict, data: dict, oleh: str):
-    """Validasi isian dan target tinjauan; kembalikan `aksi(kon)` yang menulis. Isian asing ditolak.
-
-    ``oleh`` = nama admin yang beraksi (dicatat di jejak pindah saat lepas anggota).
-    """
+def _siapkan(jalur: str, meta: dict, data: dict):
+    """Validasi isian dan target tinjauan; kembalikan `aksi(kon)` yang menulis. Isian asing ditolak."""
     if jalur == "/admin/lembaga/buat":
         if set(data) != {"nama", "pemilik"}:
             raise ValueError("isian tidak sah")
@@ -252,17 +249,29 @@ def _siapkan(jalur: str, meta: dict, data: dict, oleh: str):
         guru = _guru_sah(data["guru"])
         return lambda kon: toko.tambah_anggota(kon, lembaga_id=lembaga_id, guru=guru)
     _cocok_tinjauan(meta, lembaga_id, data["guru"])
-    return lambda kon: toko.lepas_anggota(
-        kon, lembaga_id=lembaga_id, guru=data["guru"], oleh=oleh)
+    return lambda kon: toko.lepas_anggota(kon, lembaga_id=lembaga_id, guru=data["guru"])
+
+
+def _catat_lepas(lembaga_id: int, guru: str, oleh: str, anak_tetap: int) -> None:
+    """Jejak aksi lepas di log server (setelah commit); BUKAN jurnal durable. `oleh` = id akun admin.
+
+    Jurnal admin belum mencakup lembaga dan lepas tak lagi menulis jejak pindah per anak; catatan durable butuh tabel baru.
+    """
+    akun = auth.cari_akun(guru)
+    # WARNING bukan INFO: aplikasi tidak mengatur logging, jadi level bawaan (WARNING) adalah yang sampai ke stderr kontainer.
+    _log.warning("lepas anggota lembaga_id=%d id_guru=%s anak_tetap=%d id_admin=%s",
+                 lembaga_id, akun["id_akun"] if akun else "-", anak_tetap, oleh)
 
 
 def _jalankan(jalur: str, meta: dict, data: dict, oleh: str) -> None:
     """Validasi lalu tulis dalam satu transaksi; penolakan tidak menulis apa pun."""
-    aksi = _siapkan(jalur, meta, data, oleh)
+    aksi = _siapkan(jalur, meta, data)
     with database.buka() as kon:
         kon.execute("BEGIN IMMEDIATE")
-        aksi(kon)
+        hasil = aksi(kon)
         kon.commit()
+    if jalur.endswith("/lepas"):
+        _catat_lepas(meta["target_id"], data["guru"], oleh, hasil)
 
 
 def tangani_post(penangan, jalur) -> bool:
@@ -279,7 +288,7 @@ def tangani_post(penangan, jalur) -> bool:
         if jalur == ui.RUTE_GANTI_KOORDINATOR:
             _post_koordinator(penangan, principal, data, akun, tinjauan)
         else:
-            _jalankan(jalur, tinjauan["data"], data, akun["pengguna"])
+            _jalankan(jalur, tinjauan["data"], data, akun["id_akun"])
     except PermissionError:
         h._galat(penangan, 403, "Form kedaluwarsa atau autentikasi ulang tidak sah.")
     except KoordinatorBerubah:
@@ -290,10 +299,6 @@ def tangani_post(penangan, jalur) -> bool:
         h._galat(penangan, 409, str(galat))
     except koordinator.GantiKoordinatorDitolak as galat:
         h._galat(penangan, 409, "Ganti koordinator ditolak: %s" % galat)
-    except toko.PenolakanSesiBerjalan:
-        h._galat(penangan, 409, ui.COPY_LEPAS_SESI_BERJALAN)
-    except toko.PenolakanNamaAnak:
-        h._galat(penangan, 409, ui.COPY_LEPAS_NAMA_HABIS)
     except toko.PenolakanLembaga:
         h._galat(penangan, 409, "Perubahan ditolak: lembaga atau guru sudah berubah (mis. lembaga sudah dibubarkan atau guru sudah terikat di lembaga lain). Muat ulang halaman, lalu coba lagi.")
     except NamaTidakCocok:

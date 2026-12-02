@@ -74,8 +74,9 @@ dengan kewenangan yang sama seperti pindah satu anak (anak dan tujuan penghuni l
 Seluruh permintaan ditolak tanpa mengubah apa pun, dengan jumlah anak bermasalah di pesan, bila ada anak yang
 sudah di guru tujuan, bersesi berjalan, atau pembeda nama habis; nama kembar (juga antar anak dalam batch) diberi
 pembeda, dan tiap anak mendapat satu jejak pindah.
-Admin yang melepas anggota mengembalikan **semua** anaknya ke pemilik lembaga (satu jejak per anak,
-nama kembar diberi pembeda; ditolak bila ada anaknya dengan sesi berjalan, tanpa mengubah apa pun).
+Admin yang melepas anggota hanya menghapus keanggotaannya: **anaknya tetap milik guru itu** (keputusan Pemilik KP-33,
+2 Des 2026; tanpa perpindahan, nama, atau jejak pindah baru, dan sesi berjalan tidak menahan lepas). Pemilik les tidak
+lagi melihat atau memindahkan anak itu; aksinya dicatat di log server (lembaga, id guru, jumlah anak, pelaku).
 Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 identik.
 **Akses alat diagnosis guru (keputusan Pemilik K1 = (a), 2 Des 2026; kode lokal, belum dirilis):** sesi, lembar,
 lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh dipakai admin, guru pemilik keluarga

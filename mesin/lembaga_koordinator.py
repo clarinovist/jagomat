@@ -8,7 +8,7 @@ penulis yang sudah ada di ``lembaga_store``.
 Koordinator lama tetap menjadi anggota; guru baru keluar dari daftar anggota
 (karena ``lembaga.pemilik`` UNIQUE dan anggota bersifat implisit). Anak milik
 koordinator lama dalam lembaga itu dipindahkan ke guru baru dengan pembeda nama
-yang sama seperti aturan lepas anggota.
+yang sama seperti ``lembaga_store.pindahkan`` (pembeda lewat ``_rencana_nama``, sesi berjalan menahan).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ class PemulihanTertunda(GantiKoordinatorDitolak):
 
 
 class SesiBerjalan(GantiKoordinatorDitolak):
-    """Anak koordinator lama masih punya sesi yang diblokir aturan lepas anggota."""
+    """Anak koordinator lama masih punya sesi berjalan atau belum dikonfirmasi (``_sesi_berjalan``), seperti pindah anak."""
 
 
 @dataclass(frozen=True)

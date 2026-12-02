@@ -35,10 +35,6 @@ class PenolakanLembaga(ValueError):
     """Perubahan keanggotaan/pembuatan lembaga melanggar aturan."""
 
 
-class PenolakanSesiBerjalan(PenolakanLembaga):
-    """Guru yang dilepas masih punya anak dengan sesi berjalan; tidak ada yang ditulis."""
-
-
 class PenolakanNamaAnak(PenolakanLembaga):
     """Pembeda nama anak habis di pemilik lembaga; tidak ada yang ditulis."""
 
@@ -166,33 +162,23 @@ def jumlah_anak_guru(kon: sqlite3.Connection, guru: str) -> int:
         "SELECT COUNT(*) FROM siswa WHERE pemilik = ?", (guru,)).fetchone()[0])
 
 
-def lepas_anggota(kon: sqlite3.Connection, *, lembaga_id: int, guru: str, oleh: str) -> int:
-    """Lepas anggota dan kembalikan SEMUA anaknya ke pemilik lembaga; hasilnya jumlah anak.
+def lepas_anggota(kon: sqlite3.Connection, *, lembaga_id: int, guru: str) -> int:
+    """Lepas anggota dari lembaga; anaknya TETAP milik guru itu. Hasilnya jumlah anak yang tetap dipegang.
 
-    Dipanggil di dalam ``BEGIN IMMEDIATE`` pemanggil. Semua penolakan (bukan anggota,
-    sesi berjalan, pembeda nama habis) diputuskan sebelum menulis apa pun. Penulisan:
-    satu UPDATE per anak yang dijaga pemilik lama, satu jejak per anak, lalu keanggotaan
-    dihapus.
+    Dipanggil di dalam ``BEGIN IMMEDIATE`` pemanggil. Satu-satunya tulisan: hapus baris keanggotaan
+    (``siswa``, sesi, dan jejak pindah lama tidak disentuh; keputusan Pemilik KP-33, 2 Des 2026). Bukan anggota
+    (termasuk pemilik lembaga atau lembaga yang salah) ditolak tanpa menulis apa pun.
     """
-    lembaga = kon.execute(
-        "SELECT l.id, l.pemilik FROM anggota_lembaga a JOIN lembaga l ON l.id = a.lembaga_id "
-        "WHERE a.lembaga_id = ? AND a.guru = ?", (lembaga_id, guru),
-    ).fetchone()
-    if lembaga is None:
+    if kon.execute(
+        "SELECT 1 FROM anggota_lembaga WHERE lembaga_id = ? AND guru = ?", (lembaga_id, guru)
+    ).fetchone() is None:
         raise PenolakanLembaga("guru bukan anggota lembaga ini")
-    anak = kon.execute(
-        "SELECT id, nama FROM siswa WHERE pemilik = ? ORDER BY id", (guru,)).fetchall()
-    if any(_sesi_berjalan(kon, int(a["id"])) for a in anak):
-        raise PenolakanSesiBerjalan("guru masih punya anak dengan sesi berjalan")
-    pemilik = lembaga["pemilik"]
-    for siswa_id, nama_baru in _rencana_nama(kon, anak, pemilik):
-        _tulis_pindah(kon, lembaga_id=int(lembaga["id"]), siswa_id=siswa_id,
-                      dari=guru, ke=pemilik, nama_baru=nama_baru, oleh=oleh)
+    jumlah = jumlah_anak_guru(kon, guru)
     if kon.execute(
         "DELETE FROM anggota_lembaga WHERE lembaga_id = ? AND guru = ?", (lembaga_id, guru)
     ).rowcount != 1:
         raise RuntimeError("keanggotaan berubah saat dilepas")
-    return len(anak)
+    return jumlah
 
 
 def daftar_lembaga(kon: sqlite3.Connection) -> Tuple[Tuple[sqlite3.Row, Tuple[str, ...]], ...]:
