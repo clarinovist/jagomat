@@ -193,18 +193,18 @@ def test_tombol_maju_utama_dan_mundur_sekunder_dengan_nomor_tujuan_menyesuaikan_
     akhir = _html(_soal(nomor=10))
     tengah = _html(_soal(nomor=5))
 
-    assert "\u2190 Sebelumnya" not in awal and "Berikutnya \u2192" in awal
-    assert "Berikutnya" not in akhir and "\u2190 Sebelumnya" in akhir
-    assert 'value="4" class="tombol sekunder">\u2190 Sebelumnya<' in tengah
-    assert 'value="6" class="tombol">Berikutnya \u2192<' in tengah
+    assert "\u2190\u00a0Sebelumnya" not in awal and "Berikutnya\u00a0\u2192" in awal
+    assert "Berikutnya" not in akhir and "\u2190\u00a0Sebelumnya" in akhir
+    assert 'value="4" class="tombol sekunder">\u2190\u00a0Sebelumnya<' in tengah
+    assert 'value="6" class="tombol">Berikutnya\u00a0\u2192<' in tengah
     assert "Soal 4 \u2190" not in tengah and "Soal 6 \u2192" not in tengah
 
 
 def test_tombol_maju_soal_isian_pendek_dan_bantuan_menyebut_pindah_ikut_menyimpan():
     isi = _html(_isian(nomor=4, jawaban="12"))
 
-    assert 'name="pindah" value="5" class="tombol">Berikutnya \u2192<' in isi
-    assert 'name="pindah" value="3" class="tombol sekunder">\u2190 Sebelumnya<' in isi
+    assert 'name="pindah" value="5" class="tombol">Berikutnya\u00a0\u2192<' in isi
+    assert 'name="pindah" value="3" class="tombol sekunder">\u2190\u00a0Sebelumnya<' in isi
     assert "jawabanmu ikut tersimpan" in isi
 
 
