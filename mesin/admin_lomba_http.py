@@ -105,7 +105,7 @@ def _isi_bank(penangan, principal, hasil: Optional[str]) -> str:
     """Tab Bank soal: ringkasan katalog per bank, jumlah event pemakai (NULL = bank bawaan), lalu kartu unggah."""
     ringkasan = [BANK.ringkas(b) for b in BANK.BANK_LOMBA]
     pemakaian = BANK.pemakaian(b.get("bank_id") for b in store.daftar_event())
-    return halaman.halaman_bank(ringkasan, pemakaian, contoh.tambahan_bank(penangan, principal, hasil))
+    return contoh.isi_tab_bank(penangan, principal, hasil, ringkasan, pemakaian)
 
 
 def _hasil_query(penangan) -> Optional[str]:

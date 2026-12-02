@@ -151,9 +151,10 @@ def halaman_daftar(baris: Sequence[Mapping]) -> str:
     return tab_lomba(TAB_EVENT) + tombol + "".join(_kelompok(baris, status, judul) for status, judul in STATUS_TAMPIL)
 
 
-def _baris_bank(ringkas: Mapping, dipakai: int) -> str:
+def _baris_bank(ringkas: Mapping, dipakai: int, catatan: str = "") -> str:
     sebaran = " · ".join("%s %d" % (BANK.LABEL_TOPIK_BANK[t], n) for t, n in ringkas["sebaran"])
-    keterangan = "Bank yang dipakai sekarang" if ringkas["id"] == BANK.BANK_BAWAAN else ""
+    keterangan = " · ".join(t for t in ("Bank yang dipakai sekarang" if ringkas["id"] == BANK.BANK_BAWAAN else "",
+                                        catatan) if t)
     return ('<tr><td data-l="Bank soal"><b>%s</b><br><small class="admin-meta">%s</small></td>'
             '<td data-l="Jenis soal" data-angka><b>%d</b><br><small class="admin-meta">%d pilihan ganda, %d isian'
             '</small></td><td data-l="Sebaran topik">%s</td><td data-l="Dipakai">%d event</td>'
@@ -162,12 +163,15 @@ def _baris_bank(ringkas: Mapping, dipakai: int) -> str:
                dipakai, chip("Aktif")))
 
 
-def halaman_bank(ringkasan: Sequence[Mapping], pemakaian: Mapping[str, int], tambahan: str = "") -> str:
-    """Tab Bank soal (P7g-1, baca-saja): angka dihitung dari katalog template, bukan ditulis tangan."""
+def halaman_bank(ringkasan: Sequence[Mapping], pemakaian: Mapping[str, int], tambahan: str = "", *,
+                 baris_draf: str = "", catatan: Optional[Mapping[str, str]] = None) -> str:
+    """Tab Bank soal (P7g-1): angka dihitung dari katalog; bank draf (P7g-3b) ditambah sebagai baris tabel."""
+    teks = catatan or {}
     tabel = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
              '<th>Bank soal</th><th data-angka>Jenis soal</th><th>Sebaran topik</th><th>Dipakai</th><th>Status</th>'
-             '</tr></thead><tbody>%s</tbody></table></div>'
-             % "".join(_baris_bank(r, pemakaian.get(r["id"], 0)) for r in ringkasan))
+             '</tr></thead><tbody>%s%s</tbody></table></div>'
+             % ("".join(_baris_bank(r, pemakaian.get(r["id"], 0), teks.get(r["id"], "")) for r in ringkasan),
+                baris_draf))
     return tab_lomba(TAB_BANK) + ('<section class="admin-kartu" id="bank"><h2>Bank soal lomba</h2>'
                                   '<p class="admin-meta">%s</p>%s</section>' % (e(COPY_BANK), tabel)) + tambahan
 
