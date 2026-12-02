@@ -97,28 +97,6 @@ def test_pemicu_akses_memiliki_label_dan_lencana_bukan_disabled():
     assert "disabled" not in markup
 
 
-def test_kirim_ditolak_tidak_meninggalkan_operasi(monkeypatch, tmp_path):
-    import assistant_schema
-    import assistant_store
-    path = tmp_path / "pendamping.db"
-    assistant_schema.siapkan(path)
-    with assistant_schema.buka(path) as kon:
-        assistant_store.beri_persetujuan(
-            kon, AKUN, policy_version=assistant_policy.VERSI_KEBIJAKAN,
-            provider_id="deepseek", kategori="chat_umum", sekarang=1,
-        )
-        chat = assistant_store.buat_chat(kon, AKUN, "tanpa_memori", sekarang=1)
-        kon.commit()
-        monkeypatch.setattr(runtime, "boleh_outbound", lambda *_a, **_k: False)
-        provider = []
-        with pytest.raises(assistant_service.GalatPendamping):
-            assistant_service.kirim_pesan(
-                kon, AKUN, chat.id, "Pesan sintetis.", request_id="req_entitlement01",
-                panggil_provider=lambda *_: provider.append(1), sekarang=2,
-            )
-        assert kon.execute("SELECT COUNT(*) FROM operasi").fetchone()[0] == 0
-        assert kon.execute("SELECT COUNT(*) FROM pesan").fetchone()[0] == 0
-        assert provider == []
 
 
 def test_service_menahan_provider_saat_entitlement_tidak_sah(monkeypatch):

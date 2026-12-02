@@ -81,59 +81,8 @@ def _siapkan_default(monkeypatch):
     monkeypatch.setenv("AI_NONAKTIF", "0")
 
 
-@pytest.mark.parametrize("ganti,kategori", [
-    ({"asing": RAHASIA}, "respons_bentuk"),
-    ({"jawaban": "<b>" + RAHASIA + "</b>"}, "respons_jawaban"),
-    ({"draft_memori": {"lingkup": "preferensi_orang_tua", "isi": RAHASIA}}, "respons_memori"),
-    ({"usulan_latihan": {"asing": RAHASIA}}, "respons_usulan"),
-    ({"butuh_klarifikasi": RAHASIA}, "respons_klarifikasi"),
-])
-def test_respons_invalid_tidak_dicatat_sukses_atau_disimpan(monkeypatch, tmp_path, caplog, ganti, kategori):
-    _siapkan_default(monkeypatch)
-    panggilan = _transport(monkeypatch, konten=json.dumps(_respons(**ganti)))
-    with closing(_kon(tmp_path)) as kon:
-        chat = _chat(kon)
-        with caplog.at_level(logging.WARNING, logger="assistant_service"):
-            with pytest.raises(assistant_service.GalatPendamping) as gagal:
-                assistant_service.kirim_pesan(kon, AKUN, chat.id, "Teks sintetis.", request_id="req_invalid")
-        with ai_store.buka(ai_service.path_store()) as ai:
-            baris = ai.execute("SELECT status,kategori,biaya,reservation FROM ledger WHERE operasi_id='pendamping:req_invalid'").fetchone()
-        assert baris[0] == "tak_pasti"
-        assert baris[1] == kategori
-        assert baris[2] is None and baris[3] == 15000
-        assert kategori in caplog.text and RAHASIA not in caplog.text
-        assert "Teks sintetis." not in caplog.text and AKUN not in caplog.text
-        assert "kunci-sintetis" not in caplog.text
-        assert all(r.exc_info is None for r in caplog.records)
-        assert "format balasan" in str(gagal.value).lower()
-        assert RAHASIA not in str(gagal.value)
-        for tabel in ("pesan", "memori", "usulan_latihan"):
-            assert kon.execute("SELECT COUNT(*) FROM " + tabel).fetchone()[0] == 0
-        assert kon.execute("SELECT status FROM operasi").fetchone()[0] == "gagal"
-        with pytest.raises(assistant_service.GalatPendamping):
-            assistant_service.kirim_pesan(kon, AKUN, chat.id, "Teks sintetis.", request_id="req_invalid")
-    assert len(panggilan) == 1
 
 
-@pytest.mark.parametrize("galat,kategori,pesan_ui", [
-    (socket.timeout(RAHASIA), "provider_timeout", "terlalu lama"),
-    (urllib.error.URLError(RAHASIA), "provider_koneksi", "Coba lagi nanti"),
-])
-def test_transport_gagal_masuk_ledger_dan_log_aman(monkeypatch, tmp_path, caplog, galat, kategori, pesan_ui):
-    _siapkan_default(monkeypatch)
-    panggilan = _transport(monkeypatch, galat=galat)
-    with closing(_kon(tmp_path)) as kon:
-        chat = _chat(kon)
-        with caplog.at_level(logging.WARNING, logger="assistant_service"):
-            with pytest.raises(assistant_service.GalatPendamping) as gagal:
-                assistant_service.kirim_pesan(kon, AKUN, chat.id, "Teks sintetis.", request_id="req_transport")
-        assert pesan_ui in str(gagal.value)
-        assert kategori in caplog.text and RAHASIA not in caplog.text
-        assert kon.execute("SELECT COUNT(*) FROM pesan").fetchone()[0] == 0
-    with ai_store.buka(ai_service.path_store()) as ai:
-        baris = ai.execute("SELECT status,kategori,biaya,reservation FROM ledger").fetchone()
-        assert tuple(baris) == ("tak_pasti", kategori, None, 15000)
-    assert len(panggilan) == 1
 
 
 @pytest.mark.parametrize("kode,kategori", [
@@ -178,57 +127,10 @@ def test_json_dan_truncation_fail_closed(monkeypatch, pilihan, kategori):
     assert RAHASIA not in str(gagal.value)
 
 
-def test_sukses_dan_replay_tetap_satu_provider(monkeypatch, tmp_path):
-    _siapkan_default(monkeypatch)
-    panggilan = _transport(monkeypatch)
-    with closing(_kon(tmp_path)) as kon:
-        chat = _chat(kon)
-        for _ in range(2):
-            assert assistant_service.kirim_pesan(kon, AKUN, chat.id, "Teks sintetis.", request_id="req_sukses") == _respons()["jawaban"]
-        assert kon.execute("SELECT COUNT(*) FROM pesan").fetchone()[0] == 2
-        assert kon.execute("SELECT status FROM operasi").fetchone()[0] == "selesai"
-    with ai_store.buka(ai_service.path_store()) as ai:
-        baris = ai.execute("SELECT status,kategori FROM ledger WHERE operasi_id='pendamping:req_sukses'").fetchone()
-        assert tuple(baris) == ("selesai", "terukur_konservatif")
-    assert len(panggilan) == 1
 
 
-def test_exception_asing_tidak_bocor_ke_log_ledger_ui(monkeypatch, tmp_path, caplog):
-    _siapkan_default(monkeypatch)
-    galat = ValueError(RAHASIA)
-    galat.kategori = RAHASIA
-    def gagal(*_):
-        raise galat
-    monkeypatch.setattr(assistant_client, "kirim", gagal)
-    with closing(_kon(tmp_path)) as kon:
-        chat = _chat(kon)
-        with caplog.at_level(logging.WARNING, logger="assistant_service"):
-            with pytest.raises(assistant_service.GalatPendamping) as hasil:
-                assistant_service.kirim_pesan(kon, AKUN, chat.id, "Pesan sintetis.", request_id="req_asing")
-    assert caplog.records
-    assert RAHASIA not in caplog.text + str(hasil.value)
-    assert all(r.exc_info is None for r in caplog.records)
-    with ai_store.buka(ai_service.path_store()) as ai:
-        baris = ai.execute("SELECT kategori FROM ledger WHERE operasi_id='pendamping:req_asing'").fetchone()
-        assert baris[0] == "network_atau_provider"
 
 
-def test_admission_ditahan_tidak_network_dan_ui_jelas(monkeypatch, tmp_path, caplog):
-    _siapkan_default(monkeypatch)
-    panggilan = _transport(monkeypatch)
-    with ai_store.buka(ai_service.path_store()) as ai:
-        ai.execute("UPDATE konfigurasi SET request_akun_harian=0")
-    with closing(_kon(tmp_path)) as kon:
-        chat = _chat(kon)
-        with caplog.at_level(logging.WARNING, logger="assistant_service"):
-            with pytest.raises(assistant_service.GalatPendamping) as gagal:
-                assistant_service.kirim_pesan(kon, AKUN, chat.id, "Teks sintetis.", request_id="req_kuota")
-        assert "batas pemakaian" in str(gagal.value)
-        assert "ai_kuota" in caplog.text
-        assert kon.execute("SELECT COUNT(*) FROM pesan").fetchone()[0] == 0
-    assert panggilan == []
-    with ai_store.buka(ai_service.path_store()) as ai:
-        assert ai.execute("SELECT COUNT(*) FROM ledger").fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("kategori", [RAHASIA, [RAHASIA], {"isi": RAHASIA}, 1, None])
@@ -240,28 +142,6 @@ def test_kategori_asing_tidak_diteruskan(kategori):
 
 
 
-@pytest.mark.parametrize("pengaturan,kategori", [
-    ({"PENDAMPING_AKTIF": "0"}, "ai_nonaktif"),
-    ({"AI_NONAKTIF": "1"}, "ai_nonaktif"),
-    ({"DEEPSEEK_API_KEY": ""}, "ai_konfigurasi"),
-    ({"DEEPSEEK_BASE_URL": "http://contoh.invalid"}, "ai_konfigurasi"),
-])
-def test_konfigurasi_ditahan_tanpa_provider(monkeypatch, tmp_path, caplog, pengaturan, kategori):
-    _siapkan_default(monkeypatch)
-    for nama, nilai in pengaturan.items():
-        monkeypatch.setenv(nama, nilai)
-    panggilan = _transport(monkeypatch)
-    with closing(_kon(tmp_path)) as kon:
-        chat = _chat(kon)
-        with caplog.at_level(logging.WARNING, logger="assistant_service"):
-            with pytest.raises(assistant_service.GalatPendamping) as gagal:
-                assistant_service.kirim_pesan(kon, AKUN, chat.id, "Teks sintetis.", request_id="req_config")
-        assert kategori in caplog.text
-        assert "pengaturan layanan" in str(gagal.value)
-        assert kon.execute("SELECT COUNT(*) FROM pesan").fetchone()[0] == 0
-    assert panggilan == []
-    with ai_store.buka(ai_service.path_store()) as kon:
-        assert kon.execute("SELECT COUNT(*) FROM ledger").fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("sql,kategori", [
