@@ -84,7 +84,7 @@ lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh d
 aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order tidak aktif. Setelah ganti guru
 permanen, hanya guru hasil ganti terakhir yang memegang order; guru asal kehilangan akses dan anak hilang dari daftar Murid
 v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di akunmu" (anak `siswa.pemilik` = guru,
-tanpa order) dengan profil `/guru/anak/<id>`. Chip `?jenis=` (P6e): Semua, Private (tabel saja), Anak saya (anak
+tanpa order) dengan profil `/guru/anak/<id>`. Sejak P8d, guru (bukan admin) yang membuka ruang kerja lama `/anak/<id>` saat v2 hidup dialihkan ke profil itu (tab Latihan & Diagnosis); guard akses sama, yang tidak berhak tetap 404 identik. Chip `?jenis=` (P6e): Semua, Private (tabel saja), Anak saya (anak
 `siswa.pemilik` = guru), Perlu ditinjau (tugas menunggu periksa, laporan sesi belum dikirim, catatan akhir belum ditulis,
 atau sesi perlu ditinjau); semua chip hanya menyaring murid milik guru sesi, nilai asing = Semua. Tab Latihan & Diagnosis (v2) memuat Buat sesi (Latihan campuran, Latihan
 cepat, Tes diagnostik baku; POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan rute lama), daftar

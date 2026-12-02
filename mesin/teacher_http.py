@@ -172,6 +172,12 @@ def tangani_profil_get(
                         halaman_galat("404", "<h1>Halaman tidak ada</h1>"), 404
                     )
                     return True
+                import guru_anak_alih  # P8d: guru dengan v2 hidup → profil v2 (guard di atas tetap berlaku)
+                alih = guru_anak_alih.tujuan(penangan._principal(), jalur, jalur_penuh)
+                if alih is not None:
+                    import lembaga_http
+                    lembaga_http._alihkan(penangan, alih)
+                    return True
                 ident = penangan._identitas()
                 target_inline = None
                 fragmen_inline = ""

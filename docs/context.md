@@ -304,6 +304,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Guard akses alat diagnosis guru (P3 3a, 2 Des 2026): `guru_akses.boleh_siswa/boleh_sesi` (admin | `siswa.pemilik` |
   `guru_murid_baca.murid_saya` order aktif, bukan pengganti izin); `web._bisa_lihat_siswa/_bisa_lihat_sesi` memanggilnya.
   `attachments._snapshot_foto` (baca foto AI, kuota keluarga) sengaja tetap `sesi_milik` pemilik.
+  P8d: `guru_anak_alih.tujuan` dipanggil `teacher_http` SESUDAH `_bisa_lihat_siswa` dan baris siswa ada; guru + v2 + profil murid hidup + tanpa `bantuan` = 303 ke `/guru/anak/<sid>?tab=diagnosis` (bawa `pesan`/`sorot`); admin, mode lokal, subhalaman `/anak/<sid>/...` tetap lama.
   Profil anak K2 (P3 3b): `guru_murid_http` juga melayani `/guru/anak/<siswa_id>` (v2 saja, guard `guru_akses`), renderer
   `guru_anak_pages` (bagian "Anak di akunmu" di `/guru/murid` = `guru_murid_baca.anak_akun_v2`, `siswa.pemilik` = pengguna,
   maks 100, tanpa duplikat Private). Chip `?jenis=` (P6e) di `guru_murid_http._saring_jenis`; `guru_murid_saring` menurunkan
