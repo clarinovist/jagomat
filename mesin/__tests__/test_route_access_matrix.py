@@ -215,6 +215,7 @@ _PROBE_POST = {
     "/guru/notifikasi/baca": "/guru/notifikasi/baca",
     "/guru/serah-terima/baca": "/guru/serah-terima/baca",
     "/guru/catatan-akhir/": "/guru/catatan-akhir/kor_" + "0" * 32,
+    "/guru/murid/kunci-tingkat": "/guru/murid/kunci-tingkat",
     "/guru/kelas/": "/guru/kelas/klp_" + "0" * 32 + "/tautan",
     "/cek-kemampuan/mulai": "/cek-kemampuan/mulai",
     "/cek-kemampuan/tautan": "/cek-kemampuan/tautan",
