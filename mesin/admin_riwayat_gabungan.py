@@ -1,8 +1,9 @@
-"""Pembaca riwayat admin gabungan: enam jurnal yang sudah ada, dibaca saja.
+"""Pembaca riwayat admin gabungan: delapan jurnal yang sudah ada, dibaca saja.
 
 Sumbernya: ``operasi_admin`` (lewat pembaca riwayat yang aman), ``audit_sakelar``,
 ``harga_riwayat``, keputusan bukti pembayaran (transfer / Latihan Harian / Paket
-Belajar), ``guru_status_jurnal``, dan ``tetap_putusan`` (jadwal tetap guru).
+Belajar), ``guru_status_jurnal``, ``tetap_putusan`` (jadwal tetap guru), audit batch
+(``admin_batch_store``), dan riwayat operasi AI (``ai_admin_operations``).
 Tiap sumber dibatasi ``BATAS_PER_SUMBER`` baris terbaru. Galat baca satu sumber
 hanya membuat sumber itu dilewati dan namanya dicatat; halaman tetap 200.
 
@@ -18,7 +19,8 @@ from datetime import datetime, timedelta, timezone
 import logging
 from pathlib import Path
 import sqlite3
-from typing import Callable, Optional, Tuple
+from typing import Callable, Mapping, Optional, Tuple
+from urllib.parse import urlencode
 
 import admin_labels as L
 import admin_riwayat_pages as tampilan_riwayat
@@ -34,7 +36,13 @@ _log = logging.getLogger(__name__)
 
 BATAS_PER_SUMBER = 200
 PER_HALAMAN = 25
-JENIS = ("Akun", "Pembayaran", "Sakelar", "Harga", "Jadwal", "Guru")
+MAKS_PER_HALAMAN_BACA = 100  # batas per_halaman pembaca admin_store / ai_admin_operations
+JENIS_STATUS_GURU = "Status guru"
+JENIS = ("Akun", "Pembayaran", "Sakelar", "Harga", "Jadwal", JENIS_STATUS_GURU, "Batch", "AI")
+# Tab lama `sumber=...` -> nilai Jenis yang setara. `batch` dan `guru` dengan `id` tetap detail (lihat alamat_lama).
+SUMBER_LAMA = {"panel": "Akun", "batch": "Batch", "ai": "AI", "guru": JENIS_STATUS_GURU}
+SUMBER_DETAIL = frozenset(("batch", "guru"))
+KUNCI_LAMA_TANPA_SUMBER = ("aksi", "actor_id", "status", "mulai", "selesai")
 LABEL_HARGA = {"private": "Private", "mini": "Mini Class", "peta": "Peta Kemampuan"}
 LABEL_BUKTI = {
     "transfer_verifikasi": "Bukti transfer",
@@ -94,22 +102,68 @@ def _rupiah(nilai: int) -> str:
     return "Rp" + format(int(nilai), ",").replace(",", ".")
 
 
-def baca_akun(path_admin, batas: int) -> Tuple[EntriGabungan, ...]:
-    """Jurnal tindakan akun/siswa lewat proyeksi aman ``admin_store``."""
+def _halaman_berurutan(ambil: Callable[[int, int], Tuple[tuple, int]], batas: int) -> tuple:
+    """Kumpulkan hingga `batas` entri dari pembaca berhalaman; `ambil(halaman, per_halaman)` -> (item, jumlah)."""
     hasil, halaman = [], 1
     while len(hasil) < batas:
-        data = admin_store.daftar_riwayat(
-            path_admin, halaman=halaman, per_halaman=min(100, batas - len(hasil)))
-        for entri in data.item:
-            aksi = tampilan_riwayat.LABEL_AKSI.get(
-                entri.aksi, tampilan_riwayat.LABEL_AKSI_AI.get(entri.aksi, entri.aksi.replace("_", " ")))
-            target = tampilan_riwayat.LABEL_TARGET.get(entri.jenis_target, entri.jenis_target.replace("_", " "))
-            hasil.append(EntriGabungan(
-                int(entri.dibuat), "Akun", "%s pada %s" % (aksi, target), entri.actor_id))
-        if not data.item or halaman >= data.jumlah_halaman:
+        item, jumlah_halaman = ambil(halaman, min(MAKS_PER_HALAMAN_BACA, batas - len(hasil)))
+        hasil.extend(item)
+        if not item or halaman >= jumlah_halaman:
             break
         halaman += 1
     return tuple(hasil[:batas])
+
+
+def _entri_akun(entri) -> EntriGabungan:
+    aksi = tampilan_riwayat.LABEL_AKSI.get(
+        entri.aksi, tampilan_riwayat.LABEL_AKSI_AI.get(entri.aksi, entri.aksi.replace("_", " ")))
+    target = tampilan_riwayat.LABEL_TARGET.get(entri.jenis_target, entri.jenis_target.replace("_", " "))
+    return EntriGabungan(int(entri.dibuat), "Akun", "%s pada %s" % (aksi, target), entri.actor_id)
+
+
+def baca_akun(path_admin, batas: int) -> Tuple[EntriGabungan, ...]:
+    """Jurnal tindakan akun/siswa lewat proyeksi aman ``admin_store``."""
+    def _ambil(halaman: int, per_halaman: int):
+        data = admin_store.daftar_riwayat(path_admin, halaman=halaman, per_halaman=per_halaman)
+        return tuple(_entri_akun(entri) for entri in data.item), data.jumlah_halaman
+
+    return _halaman_berurutan(_ambil, batas)
+
+
+def _entri_batch(entri) -> EntriGabungan:
+    aksi = tampilan_riwayat.LABEL_AKSI_BATCH.get(entri.aksi, entri.aksi.replace("_", " "))
+    return EntriGabungan(
+        _epoch(entri.dibuat), "Batch", "%s · %d item" % (aksi, entri.jumlah_total), entri.actor_id)
+
+
+def baca_batch(path_admin, batas: int) -> Tuple[EntriGabungan, ...]:
+    """Audit batch admin lewat pembaca durable yang ada (tanpa alias, sandi, atau isi draf)."""
+    def _ambil(halaman: int, per_halaman: int):
+        data = admin_store.daftar_batch_durable(path_admin, halaman=halaman, per_halaman=per_halaman)
+        return tuple(_entri_batch(entri) for entri in data.item), data.jumlah_halaman
+
+    return _halaman_berurutan(_ambil, batas)
+
+
+def _entri_ai(entri) -> EntriGabungan:
+    aksi = tampilan_riwayat.LABEL_AKSI_AI.get(entri.aksi, entri.aksi.replace("_", " "))
+    return EntriGabungan(
+        _epoch(entri.dibuat), "AI", "%s (%s)" % (aksi, L.label_status(entri.status)),
+        entri.actor_id or "Tidak tercatat")
+
+
+def baca_ai(batas: int) -> Tuple[EntriGabungan, ...]:
+    """Riwayat operasi AI admin lewat pembaca yang ada; kolom kunci dan isi tes tidak dibaca."""
+    import ai_service
+
+    if not ai_service.path_store().exists():
+        return ()  # belum pernah ada operasi AI: bukan galat, dan berkas tidak boleh dibuat di sini
+
+    def _ambil(halaman: int, per_halaman: int):
+        data = ai_service.riwayat_admin(halaman=halaman, per_halaman=per_halaman)
+        return tuple(_entri_ai(entri) for entri in data.item), data.jumlah_halaman
+
+    return _halaman_berurutan(_ambil, batas)
 
 
 def _baca_sql_ro(tujuan: Path, sql: str, batas: int) -> tuple:
@@ -191,13 +245,20 @@ def baca_bukti(path_admin, batas: int) -> Tuple[EntriGabungan, ...]:
     return tuple(sorted(hasil, key=lambda x: x.waktu, reverse=True)[:batas])
 
 
-def baca_guru(batas: int) -> Tuple[EntriGabungan, ...]:
-    """Jurnal nonaktifkan / aktifkan guru; tanpa nama atau nomor guru."""
+def _tindakan_guru(aksi: str, nama: Optional[str]) -> str:
+    subjek = "Guru %s" % nama if nama else "Guru"
+    if aksi == guru_status_jurnal.AKSI_NONAKTIFKAN:
+        return subjek + " dinonaktifkan"
+    return subjek + " diaktifkan kembali"
+
+
+def baca_guru(batas: int, nama_guru: Optional[Mapping[str, str]] = None) -> Tuple[EntriGabungan, ...]:
+    """Jurnal nonaktifkan / aktifkan guru. Nama hanya dari `nama_guru` (akun yang masih ada); tanpa nomor."""
+    peta = nama_guru or {}
     data = guru_status_jurnal.daftar(halaman=1, per_halaman=batas)
     return tuple(EntriGabungan(
-        int(entri.pada), "Guru",
-        "Guru dinonaktifkan" if entri.aksi == guru_status_jurnal.AKSI_NONAKTIFKAN
-        else "Guru diaktifkan kembali", entri.oleh) for entri in data.item)
+        int(entri.pada), JENIS_STATUS_GURU, _tindakan_guru(entri.aksi, peta.get(entri.id_akun)), entri.oleh)
+        for entri in data.item)
 
 
 def baca_jadwal(batas: int) -> Tuple[EntriGabungan, ...]:
@@ -215,7 +276,8 @@ def baca_jadwal(batas: int) -> Tuple[EntriGabungan, ...]:
         for putusan, oleh, dibuat in baris)
 
 
-def kumpulkan(path_admin=None, batas_per_sumber: int = BATAS_PER_SUMBER) -> HasilBacaan:
+def kumpulkan(path_admin=None, batas_per_sumber: int = BATAS_PER_SUMBER,
+              nama_guru: Optional[Mapping[str, str]] = None) -> HasilBacaan:
     """Baca semua sumber; satu sumber gagal tidak menggagalkan yang lain."""
     if type(batas_per_sumber) is not int or batas_per_sumber < 1:
         raise ValueError("batas per sumber harus bilangan bulat positif")
@@ -224,8 +286,10 @@ def kumpulkan(path_admin=None, batas_per_sumber: int = BATAS_PER_SUMBER) -> Hasi
         ("Sakelar", lambda: baca_sakelar(batas_per_sumber)),
         ("Harga", lambda: baca_harga(path_admin, batas_per_sumber)),
         ("Bukti pembayaran", lambda: baca_bukti(path_admin, batas_per_sumber)),
-        ("Guru", lambda: baca_guru(batas_per_sumber)),
+        ("Status guru", lambda: baca_guru(batas_per_sumber, nama_guru)),
         ("Jadwal", lambda: baca_jadwal(batas_per_sumber)),
+        ("Batch", lambda: baca_batch(path_admin, batas_per_sumber)),
+        ("AI", lambda: baca_ai(batas_per_sumber)),
     )
     hasil, dilewati = [], []
     for nama, baca in sumber:
@@ -277,3 +341,25 @@ def saring(
     return HasilGabungan(
         item[(halaman - 1) * per_halaman:halaman * per_halaman],
         total, halaman, per_halaman, jumlah, hasil_bacaan.dilewati)
+
+
+def alamat_lama(query: dict) -> Optional[str]:
+    """Lokasi 303 untuk URL tab riwayat yang lama; None bila URL dilayani biasa.
+
+    Tanpa `sumber` tetapi dengan kunci filter tab lama (`aksi`, `actor_id`, `status`, `mulai`, `selesai`)
+    dianggap tab Tindakan lama. `batch` dan `guru` dengan `id` tetap detail. Filter yang tak punya padanan
+    di daftar gabungan (aksi, status) dibuang; `actor_id` menjadi `oleh`. Kode `sumber` tak dikenal = None.
+    """
+    sumber = query.get("sumber")
+    if sumber is None:
+        if not any(kunci in query for kunci in KUNCI_LAMA_TANPA_SUMBER):
+            return None
+        sumber = "panel"
+    jenis = SUMBER_LAMA.get(sumber)
+    if jenis is None or (sumber in SUMBER_DETAIL and query.get("id")):
+        return None
+    teruskan = [("section", "riwayat"), ("sumber", "gabungan"), ("jenis", jenis)] + [
+        (kunci, query[asal]) for kunci, asal in (("mulai", "mulai"), ("selesai", "selesai"), ("oleh", "actor_id"))
+        if query.get(asal)
+    ]
+    return "/admin?" + urlencode(teruskan)

@@ -413,6 +413,12 @@ def _render_get(penangan, principal, query):
     if section == "laporan":
         # Halaman Laporan punya rute sendiri; bookmark ?section=laporan tetap sampai.
         return _redirect(penangan, "/admin/laporan")
+    if section == "riwayat":
+        import admin_riwayat_gabungan
+        lokasi = admin_riwayat_gabungan.alamat_lama(query)
+        if lokasi is not None:
+            # Tab riwayat lama (Tindakan, Batch, AI, Status guru) kini nilai Jenis pada daftar gabungan.
+            return _redirect(penangan, lokasi)
     if section not in _SECTION:
         section = "ringkasan"
     halaman = _angka(query.get("halaman"), 1)
@@ -585,49 +591,22 @@ def _render_get(penangan, principal, query):
                     subjudul = ("Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026). "
                                 "Baca-saja; yang bisa dilakukan hanya reset atau hapus login.")
         else:
-            sumber = query.get("sumber")
-            if sumber is None and any(k in query for k in ("aksi", "actor_id", "status", "mulai", "selesai")):
-                sumber = "panel"  # tautan filter lama tidak menyertakan `sumber`; tetap membuka tab lamanya
-            sumber = sumber or "gabungan"
+            # Tab lama sudah dialihkan `_render_get` (admin_riwayat_gabungan.alamat_lama); di sini tersisa
+            # daftar gabungan, detail batch (`id`), dan status per guru (`id`). Kode lain = ValueError (404).
+            sumber = query.get("sumber") or "gabungan"
             if sumber == "gabungan":
                 import admin_riwayat_gabungan
-                bacaan = admin_riwayat_gabungan.kumpulkan(_path_admin())
+                bacaan = admin_riwayat_gabungan.kumpulkan(_path_admin(), nama_guru=_nama_guru_akun())
                 data = admin_riwayat_gabungan.saring(
                     bacaan, jenis=query.get("jenis", ""), mulai=query.get("mulai", ""),
                     selesai=query.get("selesai", ""), oleh=query.get("oleh", ""), halaman=halaman)
                 isi = admin_riwayat_pages.render_riwayat_gabungan(data, filter_data=query)
-            elif sumber == "ai":
-                import ai_service
-                riwayat = ai_service.riwayat_admin(
-                    actor_id=query.get("actor_id", ""),
-                    aksi=query.get("aksi", ""),
-                    mulai=_tanggal(query.get("mulai", "")), selesai=_tanggal(query.get("selesai", ""), True),
-                    halaman=halaman,
-                )
-                isi = admin_pages.render_riwayat_ai(riwayat, filter_data=query)
-            elif sumber == 'batch':
-                if query.get('id'):
-                    riwayat = admin_store.baca_batch_durable(_path_admin(), query['id'])
-                    if riwayat is None:
-                        return _tidak_ada(penangan)
-                    isi = admin_pages.render_audit_batch_detail(riwayat)
-                else:
-                    riwayat = admin_store.daftar_batch_durable(
-                        _path_admin(), actor_id=query.get('actor_id', ''),
-                        aksi=query.get('aksi', ''), status=query.get('status', ''),
-                        mulai=_tanggal(query.get('mulai', '')),
-                        selesai=_tanggal(query.get('selesai', ''), True), halaman=halaman,
-                    )
-                    isi = admin_pages.render_audit_batch(riwayat, filter_data=query)
-            elif sumber == "panel":
-                riwayat = admin_store.daftar_riwayat(
-                    _path_admin(), actor_id=query.get("actor_id", ""),
-                    aksi=query.get("aksi", ""), status=query.get("status", ""),
-                    mulai=_tanggal(query.get("mulai", "")), selesai=_tanggal(query.get("selesai", ""), True),
-                    halaman=halaman,
-                )
-                isi = admin_pages.render_riwayat(riwayat, filter_data=query)
-            elif sumber == "guru":
+            elif sumber == "batch" and query.get("id"):
+                riwayat = admin_store.baca_batch_durable(_path_admin(), query["id"])
+                if riwayat is None:
+                    return _tidak_ada(penangan)
+                isi = admin_pages.render_audit_batch_detail(riwayat)
+            elif sumber == "guru" and query.get("id"):
                 try:
                     isi = _isi_riwayat_guru(query, halaman)
                 except guru_status_jurnal.GalatJurnal as galat:

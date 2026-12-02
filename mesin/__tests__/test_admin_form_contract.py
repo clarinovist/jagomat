@@ -72,8 +72,8 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         assert code == 303 and kepala['Location'] == '/admin'
         jalur = '/admin'
     if nama == 'riwayat':
-        # G2B: kontrak form lama dijaga di tab `sumber=panel`; bawaan kini form gabungan baru.
-        jalur += '&sumber=panel'
+        # P9-5: tab lama `sumber=panel` kini 303; kontrak form riwayat = filter daftar gabungan (`sumber=gabungan`).
+        jalur += '&sumber=gabungan'
     if nama in ('siswa', 'keluarga'):
         _kontrak_anak_ortu(server, token, nama, baseline[nama])
         return

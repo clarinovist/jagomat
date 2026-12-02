@@ -194,20 +194,19 @@ def _buat_orang_tua(server, token):
     )
 
 
-def test_http_riwayat_dikelompokkan_per_hari_rentang_get_dan_tanpa_alias(server):
+def test_http_riwayat_tab_lama_dialihkan_ke_jenis_akun_dan_rentang_tanpa_alias(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
     _buat_orang_tua(server, token)
-    # G2B: bawaan `/admin?section=riwayat` kini daftar gabungan; tab lama tetap di `sumber=panel`.
-    kode, isi, _ = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
-    assert kode == 200 and "<h3>Hari ini</h3>" in isi
-    assert "Pengelola melakukan <strong>buat guru</strong> pada akun baru." in isi
+    # P9-5: tab Tindakan lama (`sumber=panel`) 303 ke daftar gabungan dengan Jenis Akun; tanpa `sumber` pun sama.
+    kode, _, tajuk = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
+    assert kode == 303 and "sumber=gabungan&jenis=Akun" in tajuk["Location"]
+    kode, isi, _ = _minta(server, tajuk["Location"], cookie=token)
+    assert kode == 200 and "Buat guru pada akun baru" in isi
     assert "Filter cepat aksi" not in isi and "Audit-D" not in isi and "sandi-sintetis-d" not in isi
-    tautan = re.findall(r'<a class="admin-chip" href="([^"]+)">Hari ini</a>', isi)
-    assert len(tautan) == 1
-    kode, hasil, _ = _minta(server, tautan[0].replace("&amp;", "&"), cookie=token)
-    assert kode == 200 and "<h3>Hari ini</h3>" in hasil
-    kode, lampau, _ = _minta(server, "/admin?section=riwayat&mulai=2020-01-01&selesai=2020-01-02", cookie=token)
-    assert kode == 200 and "Belum ada tindakan admin." in lampau
+    kode, _, tajuk = _minta(server, "/admin?section=riwayat&mulai=2020-01-01&selesai=2020-01-02", cookie=token)
+    assert kode == 303 and "jenis=Akun&mulai=2020-01-01&selesai=2020-01-02" in tajuk["Location"]
+    kode, lampau, _ = _minta(server, tajuk["Location"], cookie=token)
+    assert kode == 200 and "Belum ada tindakan" in lampau
 
 
 def test_http_keluarga_dan_siswa_memakai_kolom_dan_pil_baru(server):

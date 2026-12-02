@@ -194,13 +194,14 @@ def test_riwayat_status_guru_memuat_nonaktifkan_lalu_aktifkan_tanpa_rahasia(isi)
     _nonaktifkan(isi, token)
     assert _aktifkan(isi, token)[0] == 303
 
-    # Act
-    kode, halaman, _ = _riwayat_guru(isi, token)
+    # Act: tanpa `id` tab lama dialihkan ke daftar gabungan dengan Jenis Status guru
+    kode, _, tajuk = _riwayat_guru(isi, token)
+    assert kode == 303 and "jenis=Status+guru" in tajuk["Location"]
+    kode, halaman, _ = _minta(isi, tajuk["Location"], cookie=token)
 
     # Assert
-    assert kode == 200 and "<strong>Nonaktifkan</strong>" in halaman and "<strong>Aktifkan</strong>" in halaman
-    assert halaman.index("<strong>Aktifkan</strong>") < halaman.index("<strong>Nonaktifkan</strong>")
-    assert GURU in halaman and _id(GURU) in halaman
+    assert kode == 200 and "Guru %s dinonaktifkan" % GURU in halaman
+    assert "Guru %s diaktifkan kembali" % GURU in halaman
     for rahasia in (SANDI_ORANG_TUA, SANDI_ADMIN, "pbkdf2", "garam"):
         assert rahasia not in halaman
 
@@ -282,7 +283,7 @@ def test_riwayat_status_guru_akun_hilang_tampil_sebagai_tidak_ditemukan(isi):
     J.catat(J.AKSI_NONAKTIFKAN, id_hilang, _id("Admin-C"), 1_700_000_000, 2)
 
     # Act
-    kode, halaman, _ = _riwayat_guru(isi, token)
+    kode, halaman, _ = _riwayat_guru(isi, token, "&id=" + id_hilang)
 
     # Assert
     assert kode == 200 and "Akun tidak ditemukan" in halaman and id_hilang in halaman
@@ -297,11 +298,15 @@ def test_jurnal_tidak_terbaca_menampilkan_pesan_tetap_tanpa_detail(isi, monkeypa
     token = _admin(isi)
 
     # Act
-    kode, halaman, _ = _riwayat_guru(isi, token)
+    kode, halaman, _ = _riwayat_guru(isi, token, "&id=" + _id(GURU))
 
     # Assert
     assert kode == 503 and "Jurnal status guru tidak bisa dibaca." in halaman
     assert "detail internal" not in halaman and "/data/rahasia" not in halaman
+    # Daftar gabungan tetap 200; sumber yang rusak hanya dicatat sebagai tidak terbaca.
+    kode, daftar, _ = _minta(isi, "/admin?section=riwayat&sumber=gabungan&jenis=Status+guru", cookie=token)
+    assert kode == 200 and "Sumber tidak terbaca: Status guru" in daftar
+    assert "detail internal" not in daftar and "/data/rahasia" not in daftar
 
 def test_nonaktifkan_guru_pemilik_lembaga_ditolak_tanpa_kunci_dan_tanpa_jurnal(isi):
     # Arrange: form dibuat saat GURU belum memiliki lembaga; kepemilikan lembaga menyusul

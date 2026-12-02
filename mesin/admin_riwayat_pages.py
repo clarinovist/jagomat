@@ -40,26 +40,19 @@ CATATAN_RIWAYAT = (
     '<p class="admin-meta">Riwayat dimulai saat fitur aktif; bukan semua aktivitas belajar. '
     'Tidak ada kejadian lama yang direka ulang. ID ditampilkan lengkap dan dapat dipilih untuk disalin.</p>'
 )
-JENIS_GABUNGAN = ("Semua", "Pembayaran", "Akun", "Jadwal", "Harga", "Sakelar", "Guru")
+# Harus sama dengan `admin_riwayat_gabungan.JENIS` (modul itu mengimpor halaman ini, jadi tak bisa diimpor balik).
+JENIS_GABUNGAN = ("Semua", "Pembayaran", "Akun", "Jadwal", "Harga", "Sakelar", "Status guru", "Batch", "AI")
 CATATAN_TIDAK_TERCATAT = (
     '<p class="admin-meta admin-kartu-catatan">Perubahan lembaga dan aturan honor belum tercatat di riwayat.</p>'
 )
 
 
 def nav_riwayat(aktif=None) -> str:
-    """Tab jenis riwayat; ``aktif`` salah satu 'gabungan', 'tindakan', 'batch', 'ai', 'guru' atau None."""
-    tab = (
-        ("gabungan", "Semua tindakan", "/admin?section=riwayat"),
-        ("tindakan", "Tindakan akun dan siswa", "/admin?section=riwayat&amp;sumber=panel"),
-        ("batch", "Riwayat batch", "/admin?section=riwayat&amp;sumber=batch"),
-        ("ai", "Riwayat AI", "/admin?section=riwayat&amp;sumber=ai"),
-        ("guru", "Status guru", "/admin?section=riwayat&amp;sumber=guru"),
-    )
-    return '<div class="admin-tab-baris" role="group" aria-label="Jenis riwayat">%s</div>' % "".join(
-        '<a class="admin-tab" href="%s"%s>%s</a>' % (
-            href, ' aria-current="page"' if kode == aktif else "", e(nama))
-        for kode, nama, href in tab
-    )
+    """Satu tautan kembali ke daftar Riwayat admin (dipakai halaman detail batch dan status guru).
+
+    `aktif` tidak lagi dipakai: lima tab sudah digantikan satu daftar dengan chip Jenis. Parameter
+    dipertahankan karena `admin_pages` memanggil dengan argumen ini."""
+    return '<p class="admin-jejak"><a class="admin-tautan" href="/admin?section=riwayat">Riwayat admin</a></p>'
 
 
 def _kepala(*nama) -> tuple:
@@ -388,7 +381,7 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
         section="riwayat", halaman=hasil.halaman, jumlah_halaman=hasil.jumlah_halaman,
         total=hasil.total, filter_data=dict(filter_data, sumber="gabungan"), via_post=False)
     return (
-        nav_riwayat("gabungan") + _chip_jenis_gabungan(filter_data) + form
+        _chip_jenis_gabungan(filter_data) + form
         + '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
           '<h2>Riwayat admin</h2><span class="admin-meta">%d hasil</span></div>%s'
           '<div class="admin-kartu-kaki">%s</div></section>' % (hasil.total, isi, kaki)

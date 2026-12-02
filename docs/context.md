@@ -244,9 +244,11 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   "Honor guru per bulan" lewat `guru_honor_hitung.hitung_semua` per periode, total saja). Enam bulan WIB terakhir;
   galat baca atau data terpotong (satu jenis mencapai batas baca) jadi pesan di kartu, bukan angka nol. Query apa
   pun 404; `?section=laporan` 303 ke rute kanonis; non-admin 404 identik.
-- `admin_riwayat_pages.render_riwayat` (F12) menambah filter chip **Jenis** (`_chip_jenis`: tautan GET
-  `/admin?section=riwayat&aksi=<kode>` dari `LABEL_AKSI`, mempertahankan pelaku/tanggal) menggantikan select Aksi;
-  form tanggal menyimpan `aksi` sebagai field tersembunyi. `admin_research_pages.tab_riset` menjadikan Matriks tab
+- Riwayat admin (P9-5): `admin_riwayat_gabungan.py` menggabung delapan jurnal (Akun, Pembayaran, Sakelar, Harga,
+  Jadwal, Status guru, Batch, AI; baca-saja, maks 200 per sumber) lalu `saring` (Jenis, pengelola, tanggal WIB, halaman 25)
+  dan `alamat_lama` (303 untuk `sumber=panel|batch|ai|guru` tanpa `id`). `admin_riwayat_pages.render_riwayat_gabungan`
+  merender tabel + chip Jenis (`JENIS_GABUNGAN` harus sama dengan `JENIS`). Render tab lama (`render_riwayat*`,
+  `render_audit_batch`) tak lagi dipanggil rute; tetap diekspor karena `admin_pages.py` mengimpornya. `admin_research_pages.tab_riset` menjadikan Matriks tab
   GET di halaman daftar (bukan tautan kepala), dan formulir "+ Mulai wawancara" ada di balik `<details>`.
   Daftar wawancara berbentuk tabel Kode/Sumber/Waktu/Status/Topik (`admin-tabel-kartu`; metadata saja).
 - `admin_profil_guru_pages.py` → `admin_profil_guru_http.py` + `profil_guru_settings.py` untuk

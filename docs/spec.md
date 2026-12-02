@@ -238,8 +238,10 @@ Satu guard
   tabel; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
   (`/admin/kelas/pengaturan-les`, section `aturan_les`) hanya memuat angka/teks aturan yang dikelompokkan per
   area (bintang, menit Masuk kelas, izin guru, jendela WA, nama lencana); sakelar dan harga hanya field
-  tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. Riwayat admin menambah
-  filter chip **Jenis** (GET, memakai filter `aksi` yang sudah ada) di samping filter tanggal dan pelaku;
+  tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. Riwayat admin menjadi **satu
+  daftar gabungan** tanpa tab (P9-5, KP-37): filter chip **Jenis** (GET: Semua, Pembayaran, Akun, Jadwal, Harga,
+  Sakelar, Status guru, Batch, AI) di samping filter tanggal dan pelaku. URL tab lama (`sumber=panel|batch|ai|guru`
+  tanpa `id`) menjawab 303 ke Jenis yang setara; detail batch dan status per guru (dengan `id`) tetap terbuka;
   tanggal tetap manusiawi. Laporan (`/admin/laporan`, section baru `laporan`, grup Lainnya) berisi dua kartu
   baca-saja untuk enam bulan WIB terakhir: "Pemasukan per bulan" (pembayaran lunas semua jenis) dan "Honor guru
   per bulan" (total per bulan tanpa nama guru; mati bila sakelar honor mati). Galat baca menjadi pesan di kartu

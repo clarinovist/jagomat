@@ -89,7 +89,9 @@ def test_ai_tes_sintetis_replay_satu_provider_dan_sukses_terlihat(server, monkey
         row = kon.execute("SELECT actor_id,status FROM audit_uji_admin").fetchone()
         assert row['actor_id'] == auth.cari_akun('Admin-C')['id_akun']
         assert row['status'] == 'selesai'
-    kode, audit, _ = _minta(server, '/admin?section=riwayat&sumber=ai', cookie=token)
+    kode, _, tajuk = _minta(server, '/admin?section=riwayat&sumber=ai', cookie=token)
+    assert kode == 303 and 'jenis=AI' in tajuk['Location']
+    kode, audit, _ = _minta(server, tajuk['Location'], cookie=token)
     assert kode == 200 and 'Tes koneksi AI' in audit
     assert 'sintetis-bukan-key-asli' not in audit and 'Balas JSON' not in audit
 
@@ -529,8 +531,10 @@ def test_ai_pengaturan_replay_konflik_dan_audit_grouped(server):
         assert ai_store.konfigurasi(kon)[0]['revisi'] == revisi
     riwayat = ai_service.riwayat_admin()
     assert riwayat.total == 1 and riwayat.item[0].actor_id == auth.cari_akun('Admin-C')['id_akun']
-    kode, isi, _ = _minta(server, '/admin?section=riwayat&sumber=ai', cookie=token)
-    assert kode == 200 and 'Ubah pengaturan AI' in isi and 'dikelompokkan per operasi' in isi
+    kode, _, tajuk = _minta(server, '/admin?section=riwayat&sumber=ai', cookie=token)
+    assert kode == 303
+    kode, isi, _ = _minta(server, tajuk['Location'], cookie=token)
+    assert kode == 200 and 'Ubah pengaturan AI' in isi
     assert SANDI_ADMIN not in isi
 
 

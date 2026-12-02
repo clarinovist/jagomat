@@ -507,9 +507,11 @@ def test_aksi_akun_tidak_dikenal_ditolak_tanpa_efek(server):
 
 def test_riwayat_kosong_jujur_dan_tanpa_kontrol_mutasi(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    # G2B: tab lama (tindakan akun/siswa) kini di `sumber=panel`; bawaan jadi daftar gabungan.
-    kode, isi, _ = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
-    assert kode == 200 and "Belum ada tindakan admin." in isi
+    # P9-5: tab lama (`sumber=panel`) 303 ke daftar gabungan Jenis Akun; daftar kosong.
+    kode, _, tajuk = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
+    assert kode == 303
+    kode, isi, _ = _minta(server, tajuk["Location"], cookie=token)
+    assert kode == 200 and "Belum ada tindakan" in isi
     assert 'action="/admin/akun"' not in isi
     assert admin_store.daftar_riwayat(admin_store.BAWAAN).total == 0
 
@@ -685,8 +687,10 @@ def test_audit_ui_tidak_memuat_credential_atau_alias(server):
         },
         headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
     )
-    kode, isi, _ = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
-    assert kode == 200 and "Buat guru" in isi
+    kode, _, tajuk = _minta(server, "/admin?section=riwayat&sumber=panel", cookie=token)
+    assert kode == 303
+    kode, isi, _ = _minta(server, tajuk["Location"], cookie=token)
+    assert kode == 200 and "Buat guru pada" in isi
     assert rahasia not in isi and "Audit-C" not in isi
 
 

@@ -226,7 +226,7 @@ def test_hasil_get_tidak_memanggil_pemeliharaan(server, monkeypatch):
         pytest.fail('GET tidak boleh menjalankan janitor')
     monkeypatch.setattr(admin_maintenance, 'jalankan', dilarang)
     assert _minta(server, '/admin/bulk/hasil?id=' + data['batch_id'], cookie=token)[0] == 200
-    assert _minta(server, '/admin?section=riwayat&sumber=batch', cookie=token)[0] == 200
+    assert _minta(server, '/admin?section=riwayat&sumber=batch', cookie=token)[0] == 303
 
 
 def test_audit_batch_durable_admin_sesi_baru_tanpa_mewarisi_draft(server):
@@ -238,8 +238,10 @@ def test_audit_batch_durable_admin_sesi_baru_tanpa_mewarisi_draft(server):
     sessions.hapus(token)
     baru = _login(server, 'Admin-C', SANDI_ADMIN)
     assert _minta(server, '/admin/bulk/hasil?id=' + data['batch_id'], cookie=baru)[0] == 404
-    kode, audit, _ = _minta(server, '/admin?section=riwayat&sumber=batch', cookie=baru)
-    assert kode == 200 and data['batch_id'] in audit
+    kode, _, tajuk = _minta(server, '/admin?section=riwayat&sumber=batch', cookie=baru)
+    assert kode == 303 and 'jenis=Batch' in tajuk['Location']
+    kode, audit, _ = _minta(server, tajuk['Location'], cookie=baru)
+    assert kode == 200 and '· 1 item' in audit and 'R-Audit-Privat' not in audit
     kode, detail, _ = _minta(server, '/admin?section=riwayat&sumber=batch&id=' + data['batch_id'], cookie=baru)
     assert kode == 200 and 'confirmed' in detail
     assert 'R-Audit-Privat' not in detail and 'aria-label="Sandi baru"' not in detail

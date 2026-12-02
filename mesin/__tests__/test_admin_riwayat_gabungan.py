@@ -1,12 +1,14 @@
-"""Riwayat admin gabungan: urutan lintas sumber, saringan, batas, galat, dan keamanan.
+"""Riwayat admin gabungan: satu daftar, chip Jenis, pengalihan tab lama, saringan, batas, galat, dan keamanan.
 
-Semua data sintetis; jurnal/jadwal/sakelar diarahkan ke berkas tmp_path. Tidak ada
-kontak orang tua, nominal bukti per anak, sandi, atau token yang dipakai pembaca.
+Semua data sintetis; jurnal/jadwal/sakelar diarahkan ke berkas tmp_path, dan pembaca batch/AI diganti palsu
+bila perlu. Tidak ada kontak orang tua, nominal bukti per anak, sandi, atau token yang dipakai pembaca.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import quote_plus
 import re
 import sys
 
@@ -16,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_riwayat_gabungan as G  # noqa: E402
 import admin_riwayat_pages as H  # noqa: E402
+import ai_service  # noqa: E402
 import feature_switch  # noqa: E402
 import guru_jadwal_tetap_dasar  # noqa: E402
 import guru_status_jurnal  # noqa: E402
@@ -24,6 +27,8 @@ from cek_http_kit import AKUN_A, minta_mentah  # noqa: E402
 from pesanan_transfer_http_kit import (  # noqa: E402,F401
     keluarga, jam, server, tertutup, transfer,
 )
+
+RUTE_RIWAYAT = "/admin?section=riwayat"
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +44,7 @@ def _waktu(bulan, hari, jam, menit):
 
 
 def _sintetis(monkeypatch):
-    """Enam sumber palsu dengan waktu sengaja tidak urut menurut urutan pembacaan."""
+    """Delapan sumber palsu dengan waktu sengaja tidak urut menurut urutan pembacaan."""
     Contoh = G.EntriGabungan
     data = {
         "baca_akun": (Contoh(_waktu(11, 30, 1, 12), "Akun", "Reset sandi pada akun", "admin-contoh"),),
@@ -47,100 +52,297 @@ def _sintetis(monkeypatch):
         "baca_harga": (Contoh(_waktu(12, 1, 3, 5), "Harga", "Harga Mini Class Rp250.000 → Rp300.000", "admin-contoh"),),
         "baca_bukti": (Contoh(_waktu(12, 2, 1, 12), "Pembayaran", "Bukti transfer disetujui", "admin-contoh"),
                        Contoh(_waktu(11, 29, 3, 5), "Pembayaran", "Bukti Latihan Harian ditolak", "admin-contoh")),
-        "baca_guru": (Contoh(_waktu(11, 29, 10, 5), "Guru", "Guru dinonaktifkan", "admin-contoh"),),
+        "baca_guru": (Contoh(_waktu(11, 29, 10, 5), G.JENIS_STATUS_GURU, "Guru dinonaktifkan", "admin-contoh"),),
         "baca_jadwal": (Contoh(_waktu(11, 29, 9, 40), "Jadwal", "Jadwal guru disetujui", "admin-contoh"),),
+        "baca_batch": (Contoh(_waktu(12, 1, 9, 0), "Batch", "Buat guru · 3 item", "admin-contoh"),),
+        "baca_ai": (Contoh(_waktu(11, 30, 8, 0), "AI", "Tes koneksi AI (Berhasil)", "admin-contoh"),),
     }
     for nama, isi in data.items():
         monkeypatch.setattr(G, nama, lambda *args, isi=isi: isi)
     return data
 
 
-def test_gabungan_terurut_waktu_dari_enam_sumber_sintetis(monkeypatch):
+def test_gabungan_terurut_waktu_dari_delapan_sumber_sintetis(monkeypatch):
+    # Arrange
     _sintetis(monkeypatch)
+
+    # Act
     hasil = G.kumpulkan()
-    assert len(hasil.item) == 7
+
+    # Assert
+    assert len(hasil.item) == 9
     assert not hasil.dilewati
     assert [x.waktu for x in hasil.item] == sorted((x.waktu for x in hasil.item), reverse=True)
     assert {x.jenis for x in hasil.item} == set(G.JENIS)
-    assert [x.tindakan for x in hasil.item][0] == "Bukti transfer disetujui"
+    assert hasil.item[0].tindakan == "Bukti transfer disetujui"
     assert all(isinstance(x, G.EntriGabungan) for x in hasil.item)
 
 
 def test_saring_jenis_tanggal_pengelola_dan_halaman(monkeypatch):
+    # Arrange
     _sintetis(monkeypatch)
     hasil = G.kumpulkan()
+
+    # Act and Assert
     pembayaran = G.saring(hasil, jenis="Pembayaran")
     assert pembayaran.total == 2 and {x.jenis for x in pembayaran.item} == {"Pembayaran"}
-    assert G.saring(hasil, jenis="Tidak dikenal").total == 7
-    # 1 Des 2026 WIB sampai 2 Des 2026 WIB: tiga kejadian, termasuk yang pukul 08.12 WIB.
+    assert G.saring(hasil, jenis="Tidak dikenal").total == 9
+    # 1 Des 2026 WIB sampai 2 Des 2026 WIB: bukti transfer, sakelar, batch, dan harga (AI dan akun di luar).
     rentang = G.saring(hasil, mulai="2026-12-01", selesai="2026-12-02")
-    assert rentang.total == 3 and all(x.waktu >= _waktu(12, 1, 0, 0) - 7 * 3600 for x in rentang.item)
-    assert G.saring(hasil, mulai="2026-12-02", selesai="2026-12-01").total == 7
-    assert G.saring(hasil, oleh="admin-CONTOH").total == 7
+    assert rentang.total == 4 and all(x.waktu >= _waktu(12, 1, 0, 0) - 7 * 3600 for x in rentang.item)
+    assert G.saring(hasil, mulai="2026-12-02", selesai="2026-12-01").total == 9
+    assert G.saring(hasil, oleh="admin-CONTOH").total == 9
     assert G.saring(hasil, oleh="orang lain").total == 0
     satu = G.saring(hasil, per_halaman=2, halaman=2)
-    assert len(satu.item) == 2 and satu.halaman == 2 and satu.jumlah_halaman == 4
+    assert len(satu.item) == 2 and satu.halaman == 2 and satu.jumlah_halaman == 5
     assert G.saring(hasil, halaman=99).halaman == 1
 
 
+def test_saring_jenis_batch_dan_ai_hanya_entri_jenis_itu(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+    hasil = G.kumpulkan()
+
+    # Act
+    batch = G.saring(hasil, jenis="Batch")
+    ai = G.saring(hasil, jenis="AI")
+
+    # Assert
+    assert batch.total == 1 and [x.tindakan for x in batch.item] == ["Buat guru · 3 item"]
+    assert ai.total == 1 and {x.jenis for x in ai.item} == {"AI"}
+
+
 def test_batas_per_sumber_diterapkan(monkeypatch):
+    # Arrange
     contoh = G.EntriGabungan(_waktu(12, 2, 1, 12), "Akun", "Reset sandi pada akun", "admin-contoh")
     monkeypatch.setattr(G, "baca_akun", lambda path, batas: tuple(contoh for _ in range(batas + 25)))
-    for nama in ("baca_sakelar", "baca_bukti", "baca_guru", "baca_jadwal"):
-        monkeypatch.setattr(G, nama, lambda batas: ())
-    monkeypatch.setattr(G, "baca_harga", lambda path, batas: ())
+    for nama in ("baca_sakelar", "baca_bukti", "baca_guru", "baca_jadwal", "baca_harga", "baca_ai"):
+        monkeypatch.setattr(G, nama, lambda *args: ())
+    monkeypatch.setattr(G, "baca_batch", lambda path, batas: ())
+
+    # Act
     hasil = G.kumpulkan(batas_per_sumber=20)
+
+    # Assert
     assert len(hasil.item) == 20
     with pytest.raises(ValueError):
         G.kumpulkan(batas_per_sumber=0)
 
 
 def test_galat_satu_sumber_dilewati_dan_halaman_tetap_terrender(monkeypatch):
+    # Arrange
     _sintetis(monkeypatch)
 
     def _rusak(*args):
         raise OSError("jurnal sakelar tidak terbaca")
 
     monkeypatch.setattr(G, "baca_sakelar", _rusak)
+
+    # Act
     hasil = G.kumpulkan()
-    assert "Sakelar" in hasil.dilewati
-    assert len(hasil.item) == 6
     halaman = H.render_riwayat_gabungan(G.saring(hasil), filter_data={})
+
+    # Assert
+    assert "Sakelar" in hasil.dilewati
+    assert len(hasil.item) == 8
     assert "Sumber tidak terbaca: Sakelar" in halaman
     assert "admin-tabel-kartu" in halaman and "Bukti transfer disetujui" in halaman
     assert "Perubahan lembaga dan aturan honor belum tercatat di riwayat." in halaman
 
 
-def test_tampilan_gabungan_tidak_memakai_data_sensitif(monkeypatch):
+def test_status_guru_yang_jurnalnya_rusak_dilewati_tanpa_menggagalkan_daftar(monkeypatch):
+    # Arrange
     _sintetis(monkeypatch)
+
+    def _rusak(*args):
+        raise guru_status_jurnal.GalatJurnal("detail internal")
+
+    monkeypatch.setattr(G, "baca_guru", _rusak)
+
+    # Act
     halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert "Sumber tidak terbaca: Status guru" in halaman
+    assert "detail internal" not in halaman and "Bukti transfer disetujui" in halaman
+
+
+def test_daftar_gabungan_memuat_chip_dan_entri_dari_tiap_jenis(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    for jenis in G.JENIS:
+        assert 'href="/admin?section=riwayat&amp;sumber=gabungan&amp;jenis=%s"' % quote_plus(jenis) in halaman
+    for tindakan in ("Bukti transfer disetujui", "Buat guru · 3 item", "Tes koneksi AI (Berhasil)",
+                     "Guru dinonaktifkan", "Reset sandi pada akun"):
+        assert tindakan in halaman
+
+
+def test_tampilan_gabungan_tidak_memakai_data_sensitif(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
     for rahasia in ("081234567890", "sandi-rahasia", "token-rahasia", "Anak Contoh", "Rp49.321"):
         assert rahasia not in halaman
-    assert halaman.count('aria-label="Jenis riwayat"') == 1
+    assert 'aria-label="Jenis riwayat"' not in halaman
+    assert 'aria-label="Jenis catatan"' in halaman
     for jenis in G.JENIS:
-        assert 'jenis=%s' % jenis in halaman.replace("&amp;", "&")
+        assert 'jenis=%s' % quote_plus(jenis) in halaman.replace("&amp;", "&")
     sql = " ".join(re.findall(r'"(?:SELECT|INSERT|UPDATE|DELETE)[^"]+"',
                              (Path(G.__file__).parent / "admin_riwayat_gabungan.py").read_text()))
     for kolom in ("telepon", "sandi", "token", "nominal", "alasan"):
         assert kolom not in sql.lower()
 
 
-def test_http_riwayat_gabungan_dan_tab_lama_tetap_200_dan_non_admin_404(transfer, monkeypatch):
+def test_escape_tindakan_dan_pengelola_di_daftar(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+    jahat = G.EntriGabungan(_waktu(12, 2, 1, 12), "Akun", "<script>alert(1)</script>", "<img src=x onerror=1>")
+    monkeypatch.setattr(G, "baca_akun", lambda *args: (jahat,))
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert "<script>alert(1)</script>" not in halaman and "&lt;script&gt;alert(1)&lt;/script&gt;" in halaman
+    assert "<img src=x onerror=1>" not in halaman and "&lt;img src=x onerror=1&gt;" in halaman
+
+
+@pytest.mark.parametrize("query, tujuan", [
+    ({"sumber": "panel"}, "/admin?section=riwayat&sumber=gabungan&jenis=Akun"),
+    ({"sumber": "panel", "actor_id": "akun_a", "aksi": "x", "status": "y", "mulai": "2026-12-01"},
+     "/admin?section=riwayat&sumber=gabungan&jenis=Akun&mulai=2026-12-01&oleh=akun_a"),
+    ({"aksi": "account_password_reset", "selesai": "2026-12-02"},
+     "/admin?section=riwayat&sumber=gabungan&jenis=Akun&selesai=2026-12-02"),
+    ({"sumber": "batch"}, "/admin?section=riwayat&sumber=gabungan&jenis=Batch"),
+    ({"sumber": "ai", "actor_id": "akun_a"}, "/admin?section=riwayat&sumber=gabungan&jenis=AI&oleh=akun_a"),
+    ({"sumber": "guru"}, "/admin?section=riwayat&sumber=gabungan&jenis=Status+guru"),
+])
+def test_alamat_tab_lama_menunjuk_jenis_yang_setara(query, tujuan):
+    # Arrange and Act
+    lokasi = G.alamat_lama(query)
+
+    # Assert
+    assert lokasi == tujuan
+
+
+@pytest.mark.parametrize("query", [
+    {},
+    {"sumber": "gabungan"},
+    {"sumber": "batch", "id": "batch_x"},
+    {"sumber": "guru", "id": "akun_x"},
+    {"sumber": "tidak-dikenal"},
+    {"jenis": "AI"},
+])
+def test_alamat_bukan_tab_lama_tidak_dialihkan(query):
+    # Arrange and Act and Assert
+    assert G.alamat_lama(query) is None
+
+
+def test_baca_batch_berhalaman_sampai_batas_dan_memetakan_label(monkeypatch):
+    # Arrange
+    panggilan = []
+
+    def _batch(batch_id, aksi, jumlah, dibuat):
+        return SimpleNamespace(batch_id=batch_id, actor_id="akun_a", aksi=aksi, jumlah_total=jumlah, dibuat=dibuat)
+
+    halaman_palsu = {
+        1: SimpleNamespace(item=(_batch("b1", "account_teacher_create", 3, _waktu(12, 2, 1, 0)),
+                                 _batch("b2", "account_password_reset", 1, _waktu(12, 1, 1, 0))),
+                           jumlah_halaman=2),
+        2: SimpleNamespace(item=(_batch("b3", "account_session_revoke", 2, _waktu(11, 30, 1, 0)),),
+                           jumlah_halaman=2),
+    }
+
+    def _palsu(path, *, halaman, per_halaman, **_):
+        panggilan.append(per_halaman)
+        return halaman_palsu[halaman]
+
+    monkeypatch.setattr(G.admin_store, "daftar_batch_durable", _palsu)
+
+    # Act
+    hasil = G.baca_batch("path-uji", 3)
+
+    # Assert
+    assert panggilan == [3, 1]
+    assert [x.tindakan for x in hasil] == ["Buat guru · 3 item", "Reset sandi · 1 item", "Cabut sesi · 2 item"]
+    assert {x.jenis for x in hasil} == {"Batch"} and hasil[0].oleh == "akun_a"
+
+
+def test_baca_ai_memetakan_pengelola_kosong_dan_lewati_bila_belum_ada_berkas(monkeypatch, tmp_path):
+    # Arrange
+    berkas = tmp_path / "ai.db"
+    monkeypatch.setattr(ai_service, "path_store", lambda: berkas)
+    panggilan = []
+
+    def _palsu(**kwargs):
+        panggilan.append(kwargs)
+        item = (SimpleNamespace(actor_id=None, aksi="ai_synthetic_test", status="succeeded",
+                                dibuat=_waktu(12, 1, 2, 0)),)
+        return SimpleNamespace(item=item, jumlah_halaman=1)
+
+    monkeypatch.setattr(ai_service, "riwayat_admin", _palsu)
+
+    # Act and Assert: berkas belum ada = tanpa panggilan dan tanpa galat
+    assert G.baca_ai(5) == () and panggilan == []
+
+    berkas.write_bytes(b"")
+    hasil = G.baca_ai(5)
+    assert len(hasil) == 1 and hasil[0].tindakan.startswith("Tes koneksi AI (")
+    assert hasil[0].oleh == "Tidak tercatat" and hasil[0].jenis == "AI"
+    assert panggilan == [{"halaman": 1, "per_halaman": 5}]
+
+
+def test_status_guru_memakai_nama_dari_peta_dan_tanpa_nama_bila_akun_hilang(monkeypatch):
+    # Arrange
+    entri = (
+        SimpleNamespace(pada=_waktu(12, 1, 1, 0), aksi=guru_status_jurnal.AKSI_NONAKTIFKAN,
+                        id_akun="akun_a", oleh="admin-contoh"),
+        SimpleNamespace(pada=_waktu(12, 1, 2, 0), aksi=guru_status_jurnal.AKSI_AKTIFKAN,
+                        id_akun="akun_hilang", oleh="admin-contoh"),
+    )
+    monkeypatch.setattr(guru_status_jurnal, "daftar", lambda **_: SimpleNamespace(item=entri))
+
+    # Act
+    hasil = G.baca_guru(10, {"akun_a": "Budi"})
+
+    # Assert
+    assert [x.tindakan for x in hasil] == ["Guru Budi dinonaktifkan", "Guru diaktifkan kembali"]
+
+
+def test_http_daftar_gabungan_tab_lama_dialihkan_dan_non_admin_404(transfer, monkeypatch):
+    # Arrange
     monkeypatch.setattr(G, "baca_akun", lambda path, batas: (
         G.EntriGabungan(_waktu(12, 2, 1, 12), "Akun", "Reset sandi pada akun", "admin-contoh"),))
     cookie = login_admin(transfer)
-    kode, isi, _ = minta_admin(transfer, "/admin?section=riwayat", cookie)
+
+    # Act
+    kode, isi, _ = minta_admin(transfer, RUTE_RIWAYAT, cookie)
+
+    # Assert
     assert kode == 200
     for kolom in ("Waktu", "Jenis", "Tindakan", "Oleh"):
         assert 'data-l="%s"' % kolom in isi
     assert "Perubahan lembaga dan aturan honor belum tercatat di riwayat." in isi
-    assert 'aria-label="Jenis riwayat"' in isi
-    assert 'href="/admin?section=riwayat&amp;sumber=panel">Tindakan akun dan siswa</a>' in isi
-    for sumber in ("panel", "batch", "ai", "guru"):
-        kode_lama, _, _ = minta_admin(transfer, "/admin?section=riwayat&sumber=" + sumber, cookie)
-        assert kode_lama == 200, sumber
+    assert 'aria-label="Jenis riwayat"' not in isi
+    assert 'href="/admin?section=riwayat&amp;sumber=panel"' not in isi
     kode_saring, isi_saring, _ = minta_admin(transfer, "/admin?section=riwayat&jenis=Harga", cookie)
     assert kode_saring == 200 and 'aria-current="true"' in isi_saring
+    for sumber, tujuan in (("panel", "jenis=Akun"), ("batch", "jenis=Batch"), ("ai", "jenis=AI"),
+                           ("guru", "jenis=Status+guru")):
+        kode_lama, _, tajuk = minta_admin(transfer, RUTE_RIWAYAT + "&sumber=" + sumber, cookie)
+        assert kode_lama == 303, sumber
+        assert tajuk["Location"].startswith("/admin?section=riwayat&sumber=gabungan&") and tujuan in tajuk["Location"]
+        assert minta_admin(transfer, tajuk["Location"], cookie)[0] == 200, sumber
     acuan = minta_mentah(transfer, TAK_ADA, AKUN_A)[0:2]
-    dapat = minta_mentah(transfer, "/admin?section=riwayat", AKUN_A)[0:2]
+    dapat = minta_mentah(transfer, RUTE_RIWAYAT, AKUN_A)[0:2]
     assert dapat == acuan == (404, acuan[1])
+    assert minta_mentah(transfer, RUTE_RIWAYAT + "&sumber=batch", AKUN_A)[0:2] == acuan

@@ -572,10 +572,10 @@ def test_riwayat_tab_jenis_dan_kartu_tabel_di_tiga_tampilan():
     ai = pages.render_riwayat_ai(kosong, filter_data={"aksi": "ai_synthetic_test"})
     batch = pages.render_audit_batch(kosong, filter_data={"status": "partial"})
 
-    for isi, aktif in ((tindakan, "Tindakan akun dan siswa"), (ai, "Riwayat AI"), (batch, "Riwayat batch")):
-        assert 'role="group" aria-label="Jenis riwayat"' in isi
-        assert isi.count('aria-current="page"') == 1
-        assert 'aria-current="page">%s</a>' % aktif in isi
+    for isi in (tindakan, ai, batch):
+        # P9-5: lima tab sudah diganti daftar gabungan; halaman ini hanya menautkan kembali ke daftar.
+        assert 'aria-label="Jenis riwayat"' not in isi
+        assert 'href="/admin?section=riwayat">Riwayat admin</a>' in isi
         # Tab Tindakan kini berupa daftar per hari (bukan tabel); AI dan batch tetap tabel.
         if isi is not tindakan:
             assert '<th scope="col"' in isi
