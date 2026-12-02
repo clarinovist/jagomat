@@ -21,6 +21,7 @@ import admin_http as h
 import admin_lomba_pages as halaman
 import admin_lomba_store as store
 import admin_security
+import contest_bank as BANK
 import form_token
 
 _log = logging.getLogger(__name__)
@@ -81,6 +82,25 @@ def _kueri_kosong(penangan) -> None:
         h._query(penangan, diizinkan=frozenset())
     except ValueError:
         raise _TidakAda() from None
+
+
+def _tab_query(penangan) -> str:
+    """Tab daftar: tanpa kueri = Event; `?tab=event|bank`; kunci/nilai lain = 404 identik."""
+    try:
+        kueri = h._query(penangan, diizinkan=frozenset({halaman.KUNCI_TAB}))
+    except ValueError:
+        raise _TidakAda() from None
+    tab = kueri.get(halaman.KUNCI_TAB, halaman.TAB_EVENT)
+    if tab not in halaman.TAB_SAH:
+        raise _TidakAda()
+    return tab
+
+
+def _isi_bank() -> str:
+    """Tab Bank soal: ringkasan katalog per bank + jumlah event pemakai (NULL = bank bawaan)."""
+    ringkasan = [BANK.ringkas(b) for b in BANK.BANK_LOMBA]
+    pemakaian = BANK.pemakaian(b.get("bank_id") for b in store.daftar_event())
+    return halaman.halaman_bank(ringkasan, pemakaian)
 
 
 def _hasil_query(penangan) -> Optional[str]:
@@ -161,8 +181,10 @@ def _isi_ubah(penangan, principal, baris: Mapping, nilai: Mapping, *, hasil: Opt
 
 def _get(penangan, principal, jenis: str, id_event: Optional[str]) -> None:
     if jenis == JENIS_DAFTAR:
-        _kueri_kosong(penangan)
-        _kirim(penangan, principal, halaman.halaman_daftar(store.daftar_event()))
+        if _tab_query(penangan) == halaman.TAB_BANK:
+            _kirim(penangan, principal, _isi_bank())
+        else:
+            _kirim(penangan, principal, halaman.halaman_daftar(store.daftar_event()))
     elif jenis == JENIS_BARU:
         _kueri_kosong(penangan)
         sesi = _sesi_cookie(penangan, principal)

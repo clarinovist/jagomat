@@ -12,6 +12,7 @@ import re
 import sqlite3
 from typing import Mapping, Optional
 
+import contest_bank as BANK
 import contest_paket as PK
 import database
 
@@ -25,6 +26,7 @@ ID_CADANGAN = frozenset({"baru"})  # `/admin/lomba/baru` adalah rute buat; id in
 MAKS_PENCATAT = 64
 KUNCI_ID = "id"
 KUNCI_CENTANG = "tampil_hitung_mundur"
+KUNCI_BANK = "bank"  # P7g-1: opsional; tidak dikirim = bank bawaan (NULL)
 KUNCI_FORM_UBAH = frozenset((
     "nama", "nama_pendek", "tanggal", "kelas_min", "kelas_maks", "target_harian",
     "durasi_latihan_menit", "durasi_simulasi_menit",
@@ -34,7 +36,8 @@ POLA_ANGKA = re.compile(r"[0-9]{1,3}")
 POLA_TANGGAL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 KOLOM_BACA = (
     "id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, jumlah_isian, isian_simulasi, "
-    "durasi_latihan_detik, durasi_simulasi_detik, target_harian, tampil_hitung_mundur, diubah_epoch, diubah_oleh"
+    "durasi_latihan_detik, durasi_simulasi_detik, target_harian, tampil_hitung_mundur, bank_id, diubah_epoch, "
+    "diubah_oleh"
 )
 SQL_DAFTAR = f"SELECT {KOLOM_BACA} FROM lomba_event ORDER BY tanggal IS NULL, tanggal, id"
 SQL_AMBIL = f"SELECT {KOLOM_BACA} FROM lomba_event WHERE id = ?"
@@ -42,12 +45,12 @@ SQL_BUAT = (
     "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
     "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
     "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)"
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 SQL_UBAH = (
     "UPDATE lomba_event SET nama = ?, nama_pendek = ?, tanggal = ?, kelas_min = ?, kelas_maks = ?, "
     "target_harian = ?, durasi_latihan_detik = ?, durasi_simulasi_detik = ?, tampil_hitung_mundur = ?, "
-    "diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
+    "bank_id = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
 )
 SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
 COPY_ISIAN = "Isian form tidak sah."
@@ -98,6 +101,15 @@ def _centang(nilai) -> int:
     return 1
 
 
+def _bank(nilai) -> Optional[str]:
+    """Bank soal dari form: tidak dikirim = NULL (bank bawaan); selain itu harus id di `contest_bank.BANK_LOMBA`."""
+    if nilai is None:
+        return None
+    if not BANK.bank_sah(nilai):
+        raise IsianTolak("Bank soal tidak dikenal. Pilih bank dari daftar.")
+    return nilai
+
+
 def _menit_ke_detik(nilai, label: str) -> int:
     menit = _bilangan(nilai, label, PK.DURASI_MIN_MENIT, PK.DURASI_MAKS_MENIT)
     return menit * PK.DETIK_PER_MENIT
@@ -117,7 +129,7 @@ def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
     dan field yang hilang ditolak. Hasilnya siap dipakai `buat_event` / `ubah_event`.
     """
     harap = KUNCI_FORM_UBAH | ({KUNCI_ID} if dengan_id else frozenset())
-    if not harap <= set(data) <= harap | {KUNCI_CENTANG}:
+    if not harap <= set(data) <= harap | {KUNCI_CENTANG, KUNCI_BANK}:
         raise IsianTolak(COPY_ISIAN)
     kelas_min = _bilangan(data["kelas_min"], "Kelas minimum", KELAS_TERENDAH, KELAS_TERTINGGI)
     kelas_maks = _bilangan(data["kelas_maks"], "Kelas maksimum", KELAS_TERENDAH, KELAS_TERTINGGI)
@@ -133,6 +145,7 @@ def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
         "durasi_latihan_detik": _menit_ke_detik(data["durasi_latihan_menit"], "Durasi latihan (menit)"),
         "durasi_simulasi_detik": _menit_ke_detik(data["durasi_simulasi_menit"], "Durasi simulasi (menit)"),
         "tampil_hitung_mundur": _centang(data.get(KUNCI_CENTANG)),
+        "bank_id": _bank(data.get(KUNCI_BANK)),
     }
     if dengan_id:
         isian[KUNCI_ID] = periksa_id(data[KUNCI_ID])
@@ -162,7 +175,7 @@ def buat_event(isian: Mapping, oleh: str, sekarang: int) -> None:
                 isian[KUNCI_ID], isian["nama"], isian["nama_pendek"], isian["tanggal"], STATUS_DRAF,
                 isian["kelas_min"], isian["kelas_maks"], PK.JUMLAH_SOAL_WAJIB, PK.JUMLAH_ISIAN_WAJIB,
                 PK.JUMLAH_ISIAN_SIMULASI_WAJIB, isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
-                isian["target_harian"], isian["tampil_hitung_mundur"], sekarang, _pencatat(oleh),
+                isian["target_harian"], isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh),
             ))
     except sqlite3.IntegrityError as galat:
         if "lomba_event.id" in str(galat):
@@ -176,7 +189,7 @@ def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int) -> bool:
         cursor = kon.execute(SQL_UBAH, (
             isian["nama"], isian["nama_pendek"], isian["tanggal"], isian["kelas_min"], isian["kelas_maks"],
             isian["target_harian"], isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
-            isian["tampil_hitung_mundur"], sekarang, _pencatat(oleh), id_event,
+            isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh), id_event,
         ))
     return cursor.rowcount == 1
 

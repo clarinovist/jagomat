@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 from typing import Mapping, Optional, Sequence
 
+import contest_bank as BANK
 import contest_paket as PK
 from admin_komponen import e
 from admin_pola import chip
@@ -18,6 +19,13 @@ import admin_lomba_store as st
 
 RUTE = "/admin/lomba"
 RUTE_BARU = RUTE + "/baru"
+KUNCI_TAB = "tab"
+TAB_EVENT, TAB_BANK = "event", "bank"
+TAB_SAH = frozenset((TAB_EVENT, TAB_BANK))
+_TAB = ((TAB_EVENT, "Event", RUTE), (TAB_BANK, "Bank soal", RUTE + "?tab=" + TAB_BANK))
+COPY_BANK = ("Soal Lomba dibuat oleh template: tiap jenis soal menghasilkan banyak variasi angka dan cerita, "
+             "lengkap dengan kunci, pengecoh, dan pembahasan.")
+COPY_BANK_PILIH = "Memilih bank yang sudah ada. Bank baru disusun di tab Bank soal."
 JUDUL = "Event Lomba"
 SUBJUDUL = "Nama, tanggal, dan status event Mode Lomba. Hanya event Aktif yang membuka Mode Lomba untuk anak."
 HASIL_TERSIMPAN, HASIL_DIBUAT, HASIL_STATUS = "tersimpan", "dibuat", "status"
@@ -63,6 +71,7 @@ def nilai_dari_baris(baris: Mapping) -> dict:
         "durasi_latihan_menit": _menit(baris["durasi_latihan_detik"]),
         "durasi_simulasi_menit": _menit(baris["durasi_simulasi_detik"]),
         "tampil_hitung_mundur": bool(baris["tampil_hitung_mundur"]),
+        st.KUNCI_BANK: BANK.bank_efektif(baris["bank_id"]),
     }
 
 
@@ -71,7 +80,7 @@ def nilai_baru_kosong() -> dict:
     return {
         "id": "", "nama": "", "nama_pendek": "", "tanggal": "", "kelas_min": "1", "kelas_maks": "9",
         "target_harian": "0", "durasi_latihan_menit": "15", "durasi_simulasi_menit": "60",
-        "tampil_hitung_mundur": False,
+        "tampil_hitung_mundur": False, st.KUNCI_BANK: BANK.BANK_BAWAAN,
     }
 
 
@@ -106,10 +115,10 @@ def _baris_daftar(baris: Mapping) -> str:
     kelas = "%d%s%d" % (baris["kelas_min"], PEMISAH_KELAS, baris["kelas_maks"])
     return ('<tr><td data-l="Nama"><b>%s</b><br><small class="admin-meta">%s</small></td>'
             '<td data-l="Tanggal">%s</td><td data-l="Kelas" data-angka>%s</td>'
-            '<td data-l="Target harian" data-angka>%d</td>'
+            '<td data-l="Target harian" data-angka>%d</td><td data-l="Bank soal">%s</td>'
             '<td data-l="Aksi"><a class="admin-tautan" href="%s/%s">Ubah</a></td></tr>'
             % (e(baris["nama"]), e(baris["nama_pendek"]), e(_tanggal_teks(baris["tanggal"])), e(kelas),
-               baris["target_harian"], RUTE, e(baris["id"])))
+               baris["target_harian"], e(_nama_bank(baris["bank_id"])), RUTE, e(baris["id"])))
 
 
 def _kelompok(baris: Sequence[Mapping], status: str, judul: str) -> str:
@@ -119,14 +128,55 @@ def _kelompok(baris: Sequence[Mapping], status: str, judul: str) -> str:
     else:
         isi = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
                '<th>Nama</th><th>Tanggal</th><th data-angka>Kelas</th><th data-angka>Target harian</th>'
-               '<th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>'
+               '<th>Bank soal</th><th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>'
                % "".join(_baris_daftar(b) for b in terpilih))
     return '<section class="admin-kartu" id="%s"><h2>%s</h2>%s</section>' % (e(status), e(judul), isi)
 
 
+def _nama_bank(bank_id: Optional[str]) -> str:
+    efektif = BANK.bank_efektif(bank_id)
+    return BANK.BANK_LOMBA.get(efektif, efektif)
+
+
+def tab_lomba(aktif: str) -> str:
+    """Bar tab Event / Bank soal: tautan GET biasa, yang sedang dibuka ditandai `aria-current`."""
+    return '<div class="admin-tab-baris" role="group" aria-label="Event dan bank soal">%s</div>' % "".join(
+        '<a class="admin-tab" href="%s"%s>%s</a>' % (href, ' aria-current="page"' if kode == aktif else "", e(nama))
+        for kode, nama, href in _TAB
+    )
+
+
 def halaman_daftar(baris: Sequence[Mapping]) -> str:
     tombol = '<p class="admin-aksi-header"><a class="admin-tombol" href="%s">Buat event</a></p>' % RUTE_BARU
-    return tombol + "".join(_kelompok(baris, status, judul) for status, judul in STATUS_TAMPIL)
+    return tab_lomba(TAB_EVENT) + tombol + "".join(_kelompok(baris, status, judul) for status, judul in STATUS_TAMPIL)
+
+
+def _baris_bank(ringkas: Mapping, dipakai: int) -> str:
+    sebaran = " · ".join("%s %d" % (BANK.LABEL_TOPIK_BANK[t], n) for t, n in ringkas["sebaran"])
+    keterangan = "Bank yang dipakai sekarang" if ringkas["id"] == BANK.BANK_BAWAAN else ""
+    return ('<tr><td data-l="Bank soal"><b>%s</b><br><small class="admin-meta">%s</small></td>'
+            '<td data-l="Jenis soal" data-angka><b>%d</b><br><small class="admin-meta">%d pilihan ganda, %d isian'
+            '</small></td><td data-l="Sebaran topik">%s</td><td data-l="Dipakai">%d event</td>'
+            '<td data-l="Status">%s</td></tr>'
+            % (e(ringkas["nama"]), e(keterangan), ringkas["jenis"], ringkas["pg"], ringkas["isian"], e(sebaran),
+               dipakai, chip("Aktif")))
+
+
+def halaman_bank(ringkasan: Sequence[Mapping], pemakaian: Mapping[str, int]) -> str:
+    """Tab Bank soal (P7g-1, baca-saja): angka dihitung dari katalog template, bukan ditulis tangan."""
+    tabel = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
+             '<th>Bank soal</th><th data-angka>Jenis soal</th><th>Sebaran topik</th><th>Dipakai</th><th>Status</th>'
+             '</tr></thead><tbody>%s</tbody></table></div>'
+             % "".join(_baris_bank(r, pemakaian.get(r["id"], 0)) for r in ringkasan))
+    return tab_lomba(TAB_BANK) + ('<section class="admin-kartu" id="bank"><h2>Bank soal lomba</h2>'
+                                  '<p class="admin-meta">%s</p>%s</section>' % (e(COPY_BANK), tabel))
+
+
+def _pilih_bank(nilai: Optional[str]) -> str:
+    opsi = "".join('<option value="%s"%s>%s</option>' % (e(b), " selected" if b == nilai else "", e(nama))
+                   for b, nama in BANK.BANK_LOMBA.items())
+    return ('<label>Bank soal<select name="%s" required>%s</select><small class="admin-meta">%s</small></label>'
+            % (st.KUNCI_BANK, opsi, e(COPY_BANK_PILIH)))
 
 
 def _teks_field(label: str, nama: str, nilai: str, maks: int) -> str:
@@ -158,6 +208,7 @@ def _field_isian(nilai: Mapping) -> str:
         _angka_field("Durasi simulasi (menit, 5 sampai 180)", "durasi_simulasi_menit",
                      nilai["durasi_simulasi_menit"], 3),
         _centang(bool(nilai["tampil_hitung_mundur"])),
+        _pilih_bank(nilai.get(st.KUNCI_BANK)),
     ))
 
 
