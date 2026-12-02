@@ -206,14 +206,6 @@ def test_basic_casefold_memakai_username_kanonik_dan_kepemilikan(server):
     assert "Anak Sintetis" in isi
 
 
-def test_cookie_guru_stale_ditolak_di_pendamping(server, monkeypatch):
-    monkeypatch.setenv("PENDAMPING_AKTIF", "1")
-    _, token, _ = _masuk(server, "Ortu-Sintetis", SANDI_ORANG_TUA)
-    assert token
-    assert auth.setel_sandi_guru("Ortu-Sintetis", SANDI_BARU)
-    kode, isi, _ = server.minta("/pendamping", cookie=token)
-    assert kode == 401
-    assert "Perlu masuk lagi" in isi
 
 
 def test_cookie_murid_stale_reset_ditolak_tanpa_efek(server):

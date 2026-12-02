@@ -103,7 +103,7 @@ CLAUDE.md. Catatan lama harus dibaca menurut tanggal dan scope-nya.
 | Ruang guru | Prioritas terlama menunggu, pencarian/filter GET privat, kartu akun, empat tab profil, tinjauan responsif | [Produk](product-reference.md), [arsitektur](architecture-reference.md) |
 | Isi dari lembar | Foto tetap bukti; tanpa kunci vision tersedia transkripsi manual, bukan bacaan AI | [Produk](product-reference.md#kontrak-belajar-utama) |
 | Bantuan mengajar | Bantuan statis dan **15 draf playbook** berperingatan; **0 disahkan manusia** | [Playbook](playbook-guru.md) |
-| Pendamping | Panel inline/konteks berizin; hapus chat dan cabut izin tersedia meski provider mati | [Runtime](pendamping-runtime.md#kendali-data-existing--21-oktober-2026) |
+| Pendamping | Panel inline/konteks berizin; hapus chat dan cabut izin tersedia meski provider mati. Rute web dilepas di cabang `p10-fase4-ai` (tahap A, unwire saja, belum dirilis; `/pendamping*` 404) | [Runtime](pendamping-runtime.md#kendali-data-existing--21-oktober-2026) |
 | Katalog/variasi | Batch A–C writer2 dan bank kalimat aktif; reader histori/recovery tetap terjaga | [Katalog](catalog-corrections.md), [bank kalimat](story-frames.md) |
 | Admin | Audit51state, kontrol/fokus/tema/cetak selaras; guard akun/kepemilikan tetap | [Audit admin](admin-ui-audit.md), [arsitektur](architecture-reference.md) |
 | Persetujuan/sensor | Receipt persetujuan awal dan sensor terpisah dari KPI lama; koleksi tetap memerlukan izin keluarga | [Persetujuan](persetujuan-awal.md), [sensor](sensor-perbaikan.md) |

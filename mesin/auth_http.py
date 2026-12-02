@@ -21,7 +21,6 @@ import ip_klien
 import kontak_akun
 import laju_masuk
 import sessions
-from assistant_navigation import tujuan_lanjut as _tujuan_pendamping
 
 RUTE_LANJUT_MULAI = "/cek-kemampuan/mulai"
 RUTE_LANJUT_HASIL = "/cek-kemampuan/hasil"
@@ -53,10 +52,14 @@ _IKON_GEMBOK = (
 
 
 def tujuan_lanjut(nilai: str) -> str:
-    """Tujuan lanjut login: dua rute cek persis (funnel hidup) atau aturan Pendamping."""
+    """Tujuan lanjut login: hanya dua rute cek persis (funnel hidup); selain itu kosong.
+
+    Fallback Pendamping dilepas (P10 Fase 4 tahap A): login tidak pernah mengarah ke
+    `/pendamping`, dan tujuan bebas tetap ditolak (kosong = redirect bawaan).
+    """
     if type(nilai) is str and nilai in TUJUAN_LANJUT_CEK and funnel_flag.funnel_aktif():
         return nilai
-    return _tujuan_pendamping(nilai)
+    return ""
 
 
 def _sapaan_masuk(lanjut: str) -> str:

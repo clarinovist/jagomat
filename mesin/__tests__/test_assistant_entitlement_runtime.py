@@ -131,30 +131,6 @@ def test_service_menahan_provider_saat_entitlement_tidak_sah(monkeypatch):
     assert dipanggil == []
 
 
-def test_fragment_buka_terkunci_owner_sah_tanpa_membaca_konteks(server, monkeypatch):
-    monkeypatch.setenv("PENDAMPING_ENTITLEMENT_AKTIF", "1")
-    monkeypatch.setattr(
-        runtime, "status",
-        lambda *_a, **_k: runtime.StatusRuntime(
-            "jago_tanpa_ai", paket="jago", enforcement_aktif=True,
-        ),
-    )
-    def dilarang(*_a, **_k):
-        raise AssertionError("konteks tidak boleh dibaca pada panel paket")
-    monkeypatch.setattr(assistant_http.assistant_context, "ambil", dilarang)
-    from test_assistant_inline_http import _origin
-    from test_assistant_runtime import _token_guru
-    token = _token_guru(server)
-    anak = server.ids_inline[0]
-    kode, isi, _ = server.minta(
-        "/pendamping/inline/buka", cookie=token,
-        data={"inline_host": "anak", "inline_host_id": str(anak),
-              "inline_posisi": "rencana"},
-        headers={**_origin(server), "X-Pendamping-Panel": "fragment"},
-    )
-    assert kode == 200 and "Pendamping tersedia di Jago Pro" in isi
-    assert server.provider.panggilan == []
-    assert "data-pendamping-resource-id" not in isi
 
 
 def test_state_kuota_ui_tidak_mengarang_tanggal():

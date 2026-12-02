@@ -161,25 +161,6 @@ def _ubah(server, token, memori_id, versi, isi):
         pytest.fail("Koreksi invalid memutus HTTP, bukan respons penolakan aman.")
 
 
-@pytest.mark.parametrize("isi", DITOLAK)
-def test_http_koreksi_menolak_di_luar_preferensi(server, isi, capfd):
-    token, _, _, memori = _siapkan_memori(server)
-    sebelum = _snapshot(server)
-    kode, tubuh, header = _ubah(server, token, memori.id, memori.versi, isi)
-    assert kode == 409, "Koreksi di luar lingkup diterima lewat POST."
-    assert _snapshot(server) == sebelum, "Penolakan mengubah DB."
-    assert server.provider.panggilan == []
-    assert header["Cache-Control"] == "no-store"
-    assert header["Referrer-Policy"] == "no-referrer"
-    assert "noindex" in header["X-Robots-Tag"]
-    if isi:
-        assert isi not in tubuh
-        assert html.escape(isi) not in tubuh
-        assert isi not in json.dumps(header)
-    log = capfd.readouterr()
-    assert "Traceback" not in log.err
-    if isi:
-        assert isi not in log.out + log.err
 
 
 @pytest.mark.parametrize("isi", DITOLAK)
@@ -201,115 +182,13 @@ def test_validator_model_menerima_preferensi_tanpa_mengubah_isi(isi):
     assert draft.lingkup == "preferensi_orang_tua"
 
 
-@pytest.mark.parametrize("isi", DITERIMA)
-def test_http_koreksi_sah_saat_nonaktif_tetap_tepat(server, isi):
-    token, akun, chat, memori = _siapkan_memori(server)
-    with closing(assistant_schema.buka()) as kon:
-        versi = assistant_store.versi_memori(kon, akun)
-    kode, tubuh, _ = _ubah(server, token, memori.id, memori.versi, isi)
-    assert kode == 200  # urllib mengikuti POST 303 ke pengaturan.
-    assert html.escape(isi.strip()) in tubuh
-    with closing(assistant_schema.buka()) as kon:
-        kini, = assistant_store.daftar_memori(kon, akun)
-        assert kini.isi == isi.strip()
-        assert kini.versi == memori.versi + 1
-        assert kini.lingkup == memori.lingkup
-        assert kini.sumber_chat_id == chat.id
-        assert kini.dikonfirmasi
-        assert not assistant_store.penggunaan_memori_aktif(kon, akun)
-        assert assistant_store.versi_memori(kon, akun) == versi + 1
-    sebelum_retry = _snapshot(server)
-    assert _ubah(server, token, memori.id, memori.versi, "Gunakan tabel.")[0] == 409
-    assert _snapshot(server) == sebelum_retry
-    assert server.provider.panggilan == []
 
 
-@pytest.mark.parametrize("isi", ("Jawab singkat.", "Anak saya malas.", "orang@example.test"))
-def test_http_koreksi_foreign_missing_identik_nol_efek(server, isi):
-    _, _, _, memori = _siapkan_memori(server)
-    auth.tambah_akun("ortu-b", "sandi-sintetis-ortu-b-123", "guru")
-    akun_b = auth.cari_akun("ortu-b")
-    token_b = sessions.buat(
-        "ortu-b", "guru", id_akun=akun_b["id_akun"],
-        revisi_auth=akun_b["revisi_auth"],
-    )
-    assert _consent(server, token_b)[0] == 200
-    sebelum = _snapshot(server)
-    asing = _ubah(server, token_b, memori.id, memori.versi, isi)
-    hilang = _ubah(server, token_b, "memori_" + "f" * 32, memori.versi, isi)
-    assert asing[0] == hilang[0] == 404
-    assert asing[1] == hilang[1]
-    assert _snapshot(server) == sebelum
-    assert server.provider.panggilan == []
 
 
-@pytest.mark.parametrize("isi", (None, 42, [], {"isi": "Jawab singkat."}))
-def test_koreksi_tipe_invalid_tidak_menyentuh_db(server, isi):
-    _, akun, _, memori = _siapkan_memori(server)
-    sebelum = _snapshot(server)
-    with closing(assistant_schema.buka()) as kon, kon:
-        perubahan = kon.total_changes
-        assert not assistant_store.ubah_memori(
-            kon, akun, memori.id, isi,
-            versi_diharapkan=memori.versi, sekarang=102,
-        )
-        assert kon.total_changes == perubahan
-    with pytest.raises(ValueError):
-        assistant_policy.validasi_draft_memori({
-            "lingkup": "preferensi_orang_tua", "isi": isi,
-        })
-    assert _snapshot(server) == sebelum
 
 
-def test_http_koreksi_memori_terhapus_nol_efek(server):
-    token, akun, _, memori = _siapkan_memori(server)
-    with closing(assistant_schema.buka()) as kon, kon:
-        assert assistant_store.hapus_memori(
-            kon, akun, memori.id, versi_diharapkan=memori.versi, sekarang=102,
-        )
-    sebelum = _snapshot(server)
-    assert _ubah(server, token, memori.id, memori.versi + 1, "Jawab singkat.")[0] == 404
-    assert _snapshot(server) == sebelum
-    assert server.provider.panggilan == []
 
 
-def test_http_koreksi_draft_tidak_otomatis_konfirmasi(server):
-    token, akun, chat, memori = _siapkan_memori(server, dikonfirmasi=False, aktif=True)
-    assert _ubah(server, token, memori.id, memori.versi, "Jawab singkat.")[0] == 200
-    with closing(assistant_schema.buka()) as kon:
-        kini, = assistant_store.daftar_memori(kon, akun)
-        assert kini.isi == "Jawab singkat."
-        assert not kini.dikonfirmasi
-        assert kini.sumber_chat_id == chat.id
-        assert assistant_store.memori_untuk_chat(kon, akun, chat.id) == ()
 
 
-@pytest.mark.parametrize("isi", DITOLAK)
-def test_http_draft_model_invalid_tidak_menjadi_memori(server, isi):
-    token, akun, chat, _ = _siapkan_memori(server, aktif=True)
-    server.provider.respons["draft_memori"] = {
-        "lingkup": "preferensi_orang_tua", "isi": isi,
-    }
-    with closing(assistant_schema.buka()) as kon:
-        sebelum = assistant_store.daftar_memori(kon, akun)
-        versi = assistant_store.versi_memori(kon, akun)
-    kode, tubuh, _ = server.minta(
-        "/pendamping/inline/pesan", cookie=token,
-        data={"inline_host": "anak", "inline_host_id": str(server.anak_memori),
-              "inline_posisi": "rencana", "chat": chat.id,
-              "pesan": "Bantu menjelaskan dengan ringkas.",
-              "request_id": "req_model_invalid"},
-        headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
-    )
-    assert kode == 409
-    assert len(server.provider.panggilan) == 1
-    if isi:
-        assert isi not in tubuh
-        assert html.escape(isi) not in tubuh
-    with closing(assistant_schema.buka()) as kon:
-        assert assistant_store.daftar_memori(kon, akun) == sebelum
-        assert assistant_store.versi_memori(kon, akun) == versi
-        assert assistant_store.daftar_pesan(kon, akun, chat.id) == ()
-        assert kon.execute(
-            "SELECT status FROM operasi WHERE request_id = 'req_model_invalid'"
-        ).fetchone()[0] == "gagal"

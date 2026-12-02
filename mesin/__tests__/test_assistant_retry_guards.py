@@ -282,32 +282,5 @@ def _post(server, token, jalur, data):
     })
 
 
-def test_http_retry_chat_umum_lama_tidak_membuat_histori_hantu(server):
-    token = _token_guru(server)
-    _consent(server, token)
-    data = {"mode": "aktif", "pesan_awal": "Pertanyaan pertama.", "request_id": "req_awal_http_identik"}
-    sebelum = _snapshot_privat()
-    pertama = _post(server, token, "/pendamping/chat-baru", data)
-    kedua = _post(server, token, "/pendamping/chat-baru", data)
-    assert pertama[0] == kedua[0] == 410
-    assert pertama[1] == kedua[1]
-    assert _snapshot_privat() == sebelum
-    assert server.provider.panggilan == []
 
 
-def test_http_request_chat_umum_lama_tidak_boleh_dipindah(server):
-    token = _token_guru(server)
-    _consent(server, token)
-    akun = auth.cari_akun("guru")["id_akun"]
-    with assistant_schema.buka() as kon:
-        chat_a = assistant_store.buat_chat(kon, akun, "aktif", sekarang=1)
-        chat_b = assistant_store.buat_chat(kon, akun, "aktif", sekarang=2)
-        kon.commit()
-    sebelum = _snapshot_privat()
-    for chat in (chat_a, chat_b):
-        hasil = _post(server, token, f"/pendamping/chat/{chat.id}/pesan", {
-            "pesan": "Pertanyaan pertama.", "request_id": "req_awal_http_identik",
-        })
-        assert hasil[0] == 410
-    assert _snapshot_privat() == sebelum
-    assert server.provider.panggilan == []

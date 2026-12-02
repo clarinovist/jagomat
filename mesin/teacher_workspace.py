@@ -258,16 +258,6 @@ def halaman_anak(
             kontrol_mode=_kontrol_mode_sesi,
         )
 
-    bantuan_topbar = ''
-    if peran == 'guru' and pengguna:
-        from child_header import tombol_pendamping
-        bantuan_topbar = tombol_pendamping(
-            __import__('assistant_inline').tujuan_anak(
-                int(siswa['id']), section,
-            ),
-            status_akses=__import__('assistant_entitlement_runtime').status_pengguna(pengguna),
-            form_id=f'form-latihan-{draf_aktif}-{siswa["id"]}' if section == 'latihan' else '',
-        )
     kartu_rencana = ""
     tugas_rencana = ""
     if section == "rencana":
@@ -329,5 +319,4 @@ def halaman_anak(
         + (" beranda-profil-st" if section == "rencana" else "")
         + (" anak-header-st" if peran == "guru" else ""),
         privat=privat,
-        bantuan_topbar=bantuan_topbar,
     )

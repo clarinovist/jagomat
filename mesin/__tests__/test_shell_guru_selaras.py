@@ -124,14 +124,6 @@ def test_kolom_baca_sempit_diletakkan_di_tengah_wadah():
     assert f"max-width: {T.LEBAR_KONTEN}" in aturan.group(2) and "margin-inline: auto" in aturan.group(2)
 
 
-def test_paling_banyak_satu_pemicu_tanya_per_halaman(halaman):
-    for nama, isi in halaman.items():
-        assert isi.count('class="pendamping-pemicu"') <= 1, nama
-    for nama in ("anak-rencana", "anak-latihan", "anak-riwayat", "anak-perkembangan", "sesi"):
-        assert halaman[nama].count('class="pendamping-pemicu"') == 1, nama
-        assert ">Tanya</span>" in halaman[nama], nama
-    for nama in ("guru", "akun-akun", "laporan-ortu", "lomba"):
-        assert "pendamping-pemicu" not in halaman[nama].split("</style>")[-1], nama
 
 
 def test_css_area_guru_tanpa_font_sistem_layar():

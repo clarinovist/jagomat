@@ -199,17 +199,6 @@ def test_chat_tanpa_memori_tidak_menyimpan_draft(kon):
     ).fetchone()[0] == "gagal"
 
 
-def test_http_pengaturan_memori_standalone_dialihkan_tanpa_mutasi(server):
-    token = _token_guru(server)
-    _consent(server, token)
-    with assistant_schema.buka() as kon:
-        sebelum = tuple(kon.iterdump())
-    kode, isi, _ = server.minta("/pendamping/memori", cookie=token)
-    assert kode == 200
-    assert "Akun &amp; pengaturan" in isi
-    assert "Simpan preferensi ini?" not in isi
-    with assistant_schema.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
 
 def test_hapus_semua_memori_hanya_milik_akun_dan_versi_tepat(kon):
     chat_a = assistant_store.buat_chat(kon, AKUN, "aktif", sekarang=100)
@@ -235,30 +224,3 @@ def test_hapus_semua_memori_hanya_milik_akun_dan_versi_tepat(kon):
     assert len(assistant_store.daftar_memori(kon, akun_b)) == 1
 
 
-def test_http_memori_akun_lain_tidak_bisa_diubah(server):
-    token_a = _token_guru(server)
-    _consent(server, token_a)
-    with assistant_schema.buka() as kon:
-        akun_a = auth.cari_akun("guru")["id_akun"]
-        chat = assistant_store.buat_chat(kon, akun_a, "aktif", sekarang=100)
-        memori = assistant_store.tambah_memori(
-            kon, akun_a, "Jawab singkat.", sumber_chat_id=chat.id,
-            dikonfirmasi=False, sekarang=101,
-        )
-
-    auth.tambah_akun("ortu-b", "sandi-ortu-b-123", "guru")
-    akun_b = auth.cari_akun("ortu-b")
-    token_b = sessions.buat(
-        "ortu-b", "guru", id_akun=akun_b["id_akun"],
-        revisi_auth=akun_b["revisi_auth"],
-    )
-    _consent(server, token_b)
-    kode, _, _ = server.minta(
-        f"/pendamping/memori/{memori.id}/konfirmasi", cookie=token_b,
-        data={"versi": str(memori.versi), "kembali": ""},
-        headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
-    )
-    assert kode == 404
-    with assistant_schema.buka() as kon:
-        tetap = assistant_store.daftar_memori(kon, akun_a)[0]
-        assert not tetap.dikonfirmasi

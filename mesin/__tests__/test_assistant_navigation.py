@@ -164,43 +164,10 @@ def test_helper_tolak_tujuan_nonkanonik(nilai):
     assert tautan_masuk(nilai) == "/masuk"
 
 
-@pytest.mark.parametrize("tujuan", TUJUAN_SAH)
-def test_http_get_masuk_menyimpan_satu_lanjut_kanonik(server, tujuan):
-    kode, isi, tajuk = _minta(server, "/masuk?" + urllib.parse.urlencode({"lanjut": tujuan}))
-    assert kode == 200
-    assert _Isian(isi).lanjut == [tujuan]
-    assert "Set-Cookie" not in tajuk
 
 
-@pytest.mark.parametrize("tujuan", TUJUAN_SAH)
-def test_http_guru_meneruskan_tujuan_kanonik(server, tujuan):
-    kode, isi, tajuk = _masuk(server, tujuan)
-    assert kode == 303
-    assert tajuk["Location"] == tujuan
-    assert isi == ""
-    assert "HttpOnly" in tajuk["Set-Cookie"]
-    assert "SameSite=Lax" in tajuk["Set-Cookie"]
 
 
-@pytest.mark.parametrize("jenis_gagal", ("kosong", "salah", "blocked"))
-@pytest.mark.parametrize("tujuan", ("/pendamping/konteks/soal/42:1", "//asing.example/rahasia-redirect"))
-def test_http_error_login_hanya_simpan_lanjut_aman(server, jenis_gagal, tujuan):
-    sandi = "" if jenis_gagal == "kosong" else "salah-sintetis"
-    if jenis_gagal == "blocked":
-        for _ in range(5):
-            laju_masuk.catat_gagal("guru", "127.0.0.1")
-        sandi = SANDI_GURU
-    kode, isi, tajuk = _masuk(server, tujuan, sandi=sandi)
-    assert kode == (429 if jenis_gagal == "blocked" else 200)
-    assert 'role="alert"' in isi
-    aman = tujuan.startswith("/pendamping/")
-    assert _Isian(isi).lanjut == ([tujuan] if aman else [])
-    if not aman:
-        assert tujuan not in isi
-        assert html.escape(tujuan) not in isi
-    assert "Set-Cookie" not in tajuk
-    assert "Location" not in tajuk
-    assert not sessions.BERKAS_SESI.exists()
 
 
 @pytest.mark.parametrize("tujuan", TUJUAN_TIDAK_SAH)
@@ -257,107 +224,14 @@ def test_http_tanpa_lanjut_mempertahankan_dashboard_peran(server, nama, sandi, t
     assert isi == ""
 
 
-@pytest.mark.parametrize("nama,sandi,dashboard", (
-    ("feby", SANDI_MURID, "/murid"),
-    ("pengelola", SANDI_GURU, "/admin"),
-))
-@pytest.mark.parametrize("jenis", ("anak", "sesi", "soal"))
-def test_http_murid_admin_abaikan_lanjut_dan_tujuan_tetap_terjaga(server, nama, sandi, dashboard, jenis):
-    anak, sesi, _, _ = server.ids
-    resource = str(anak) if jenis == "anak" else (f"{sesi}:1" if jenis == "soal" else str(sesi))
-    tujuan = f"/pendamping/konteks/{jenis}/{resource}"
-    sebelum = _snapshot(server)
-    kode, _, tajuk = _masuk(server, tujuan, nama=nama, sandi=sandi)
-    assert kode == 303
-    assert tajuk["Location"] == dashboard
-    cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-    kode, isi, _ = _minta(server, tujuan, cookie=cookie)
-    assert kode == 401
-    assert "Pilih konteks" not in isi
-    assert "Anak Navigasi" not in isi
-    assert _snapshot(server) == sebelum
 
 
-@pytest.mark.parametrize("jenis", ("anak", "sesi", "soal"))
-def test_http_redirect_foreign_dan_missing_404_identik_tanpa_efek(server, jenis):
-    anak, sesi, asing, sesi_asing = server.ids
-    pemilik = str(anak) if jenis == "anak" else (f"{sesi}:1" if jenis == "soal" else str(sesi))
-    foreign = str(asing) if jenis == "anak" else (f"{sesi_asing}:1" if jenis == "soal" else str(sesi_asing))
-    hilang = "999999:1" if jenis == "soal" else "999999"
-    sebelum = _snapshot(server)
-    respons = []
-    for resource in (foreign, hilang):
-        tujuan = f"/pendamping/konteks/{jenis}/{resource}"
-        kode, _, tajuk = _masuk(server, tujuan)
-        assert kode == 303
-        assert tajuk["Location"] == tujuan
-        cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-        respons.append(_minta(server, tajuk["Location"], cookie=cookie))
-    assert respons[0][0] == respons[1][0] == 404
-    assert respons[0][1] == respons[1][1]
-    assert "Anak Asing Navigasi" not in respons[0][1]
-    assert respons[0][2]["Cache-Control"] == "no-store"
-    assert respons[0][2]["Referrer-Policy"] == "no-referrer"
-    assert _snapshot(server) == sebelum
-
-    tujuan = f"/pendamping/konteks/{jenis}/{pemilik}"
-    kode, _, tajuk = _masuk(server, tujuan)
-    assert kode == 303 and tajuk["Location"] == tujuan
-    cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-    respons_sah = _minta(server, tajuk["Location"], cookie=cookie)
-    assert respons_sah[0] == 303
-    tujuan_host = respons_sah[2]["Location"]
-    assert tujuan_host.startswith((f"/anak/{anak}?bantuan=", f"/sesi/{sesi}?bantuan="))
-    kode_host, isi_host, _ = _minta(server, tujuan_host, cookie=cookie)
-    assert kode_host == 200 and 'name="setuju_konteks"' in isi_host
 
 
-def test_http_akun_saat_login_bukan_pemilik_sumber_dari_form(server):
-    tujuan = f"/pendamping/konteks/anak/{server.ids[0]}"
-    kode, isi, _ = _minta(server, "/masuk?" + urllib.parse.urlencode({"lanjut": tujuan}))
-    assert kode == 200
-    kode, _, tajuk = _masuk(server, _Isian(isi).lanjut[0], nama="ortu-b")
-    assert kode == 303
-    assert tajuk["Location"] == tujuan
-    cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-    sebelum = _snapshot(server)
-    kode, isi, _ = _minta(server, tajuk["Location"], cookie=cookie)
-    kode_hilang, isi_hilang, _ = _minta(server, "/pendamping/konteks/anak/999999", cookie=cookie)
-    assert kode == kode_hilang == 404
-    assert isi == isi_hilang
-    assert _snapshot(server) == sebelum
 
 
-def test_http_kepemilikan_diubah_setelah_login_dicek_ulang(server):
-    tujuan = f"/pendamping/konteks/anak/{server.ids[0]}"
-    kode, _, tajuk = _masuk(server, tujuan)
-    assert kode == 303
-    assert tajuk["Location"] == tujuan
-    cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-    with server.buka() as kon:
-        kon.execute("UPDATE siswa SET pemilik = 'ortu-b' WHERE id = ?", (server.ids[0],))
-    sebelum = _snapshot(server)
-    kode, isi, _ = _minta(server, tajuk["Location"], cookie=cookie)
-    kode_hilang, isi_hilang, _ = _minta(server, "/pendamping/konteks/anak/999999", cookie=cookie)
-    assert kode == kode_hilang == 404
-    assert isi == isi_hilang
-    assert _snapshot(server) == sebelum
 
 
-def test_http_guru_form_ke_pendamping_dengan_principal_baru(server):
-    kode, isi, _ = _minta(server, "/masuk?lanjut=%2Fpendamping")
-    assert kode == 200
-    sebelum = _snapshot(server)
-    kode, _, tajuk = _masuk(server, _Isian(isi).lanjut[0])
-    assert kode == 303
-    assert tajuk["Location"] == "/pendamping"
-    cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-    kode, isi, tajuk = _minta(server, tajuk["Location"], cookie=cookie)
-    assert kode == 303
-    assert tajuk["Location"] == "/guru"
-    kode, isi, _ = _minta(server, "/guru", cookie=cookie)
-    assert kode == 200 and 'action="/pendamping/chat-baru"' not in isi
-    assert _snapshot(server) == sebelum
 
 
 def test_http_akun_tidak_dikenal_tetap_gagal_tanpa_echo(server):
@@ -371,22 +245,5 @@ def test_http_akun_tidak_dikenal_tetap_gagal_tanpa_echo(server):
     assert not sessions.BERKAS_SESI.exists()
 
 
-def test_http_batas_id_sqlite_tidak_menyebabkan_overflow_tujuan(server):
-    tujuan = f"/pendamping/konteks/soal/{BATAS_ID}:{BATAS_ID}"
-    kode, _, tajuk = _masuk(server, tujuan)
-    assert kode == 303
-    assert tajuk["Location"] == tujuan
-    cookie = tajuk["Set-Cookie"].split(";", 1)[0]
-    sebelum = _snapshot(server)
-    kode, _, _ = _minta(server, tajuk["Location"], cookie=cookie)
-    assert kode == 404
-    assert _snapshot(server) == sebelum
 
 
-def test_renderer_memvalidasi_lanjut_tanpa_percaya_pemanggil():
-    sah = "/pendamping/konteks/soal/42:1"
-    assert _Isian(web.Penangan._halaman_masuk_stitch(None, lanjut=sah).decode()).lanjut == [sah]
-    for nilai in TUJUAN_TIDAK_SAH:
-        isi = web.Penangan._halaman_masuk_stitch(None, lanjut=nilai).decode()
-        assert _Isian(isi).lanjut == []
-    assert _Isian(web.Penangan._halaman_masuk_stitch(None).decode()).lanjut == []

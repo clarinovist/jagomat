@@ -46,42 +46,8 @@ def test_shell_shared_dan_admin_tidak_memakai_varian_baru():
     assert 'anak-header-st' not in S._halaman_stitch('Uji', '', kelas_bungkus='guru-beranda-st').decode()
 
 
-@pytest.mark.parametrize('section', ['rencana','latihan','riwayat','perkembangan'])
-def test_semua_tab_header_tunggal_readonly_dan_form_native(db, monkeypatch, section):
-    monkeypatch.setattr(assistant_entitlement_runtime, 'status_pengguna', lambda _: SimpleNamespace(status='aktif'))
-    kon, sid, _ = db
-    siswa = kon.execute('SELECT * FROM siswa WHERE id=?',(sid,)).fetchone()
-    awal = tuple(kon.iterdump())
-    h = teacher_pages.halaman_anak(kon, siswa, pengguna='guru', query='section='+section).decode()
-    assert tuple(kon.iterdump()) == awal
-    badan = h.split('<body',1)[1]
-    assert badan.count('class="pendamping-pemicu"') == 1
-    assert 'anak-header-st' in badan and 'RUANG BELAJAR ANAK' not in badan
-    struktur = StrukturPanel(badan)
-    _, tombol, leluhur = next(e for e in struktur.elemen if e[1].get('class') == 'pendamping-pemicu')
-    assert any(a.get('class') == 'st-topbar' for _, a in leluhur)
-    assert tombol['aria-label'] == 'Tanya Pendamping'
-    assert tombol['formaction'] == '/pendamping/inline/buka'
-    if section == 'latihan':
-        form_id = f'form-latihan-manual-{sid}'
-        assert tombol['form'] == form_id
-        assert not any(t == 'form' for t, _ in leluhur)
-        for nama in ('inline_host','inline_host_id','inline_posisi'):
-            champs = [a for t,a,_ in struktur.elemen if t=='input' and a.get('name')==nama]
-            assert len(champs)==1 and champs[0]['form']==form_id
-    else:
-        assert any(t == 'form' and a.get('method')=='post' for t,a in leluhur)
-    nav = re.search(r'<nav class="profil-tabs-st".*?</nav>', badan).group()
-    assert nav.count('aria-current="page"')==1
-    assert f'?section={section}" aria-current="page"' in nav
-    assert 'aria-label="Bagian profil anak"' in nav
 
 
-def test_status_akses_pendamping_tetap_terbaca():
-    import assistant_inline
-    h = H.tombol_pendamping(assistant_inline.tujuan_anak(1), status_akses=SimpleNamespace(status='kuota_habis'))
-    assert 'aria-label="Tanya Pendamping — kuota balasan habis"' in h
-    assert 'pendamping-lencana-akses' in h
 
 
 def test_css_header_scoped_sticky_dan_target_sentuh():

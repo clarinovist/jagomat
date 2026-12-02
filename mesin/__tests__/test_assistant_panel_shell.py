@@ -58,30 +58,6 @@ def test_css_panel_memotong_header_pada_radius_dan_mobile_penuh():
     assert 'position: fixed' in css
 
 
-def test_halaman_profil_hanya_satu_pemicu_dan_bukan_di_bawah_cta():
-    import sqlite3
-    import tempfile
-    import database
-    with tempfile.TemporaryDirectory() as direktori:
-        path = Path(direktori) / "uji.db"
-        database.siapkan(path)
-        with database.buka(path) as kon:
-            sid = database.tambah_siswa(kon, "Anak Sintetis", "P4", pemilik="guru")
-            siswa = kon.execute("SELECT * FROM siswa WHERE id=?", (sid,)).fetchone()
-            markup = teacher_pages.halaman_anak(
-                kon, siswa, pengguna="guru", query="section=latihan"
-            ).decode()
-    assert markup.count('class="pendamping-pemicu"') == 1
-    badan = markup.split('<body', 1)[1]
-    assert badan.index('class="pendamping-pemicu"') < badan.index('Buat latihan')
-    struktur = StrukturPanel(markup)
-    _, tombol, leluhur = next(e for e in struktur.elemen if e[1].get('class') == 'pendamping-pemicu')
-    assert any(a.get('class') == 'st-topbar' for _, a in leluhur)
-    assert tombol['form'] == f'form-latihan-manual-{sid}'
-    assert tombol['formaction'] == '/pendamping/inline/buka'
-    assert tombol['aria-label'] == 'Tanya Pendamping'
-    assert '.panel-latihan-st:not(:first-of-type) .pendamping-buka-inline' not in markup
-    assert "Bahas dengan Pendamping" not in markup
 
 
 class StrukturPanel(HTMLParser):
@@ -163,48 +139,8 @@ def test_pemicu_tidak_tertutup_stacking_topbar_dan_hp_di_atas_keduanya():
     assert 'position: fixed' in pemicu and 'position: absolute' not in pemicu
 
 
-def test_native_panel_latihan_di_samping_workspace_tanpa_melepas_form(tmp_path):
-    import database
-    path = tmp_path / 'panel.db'
-    database.siapkan(path)
-    with database.buka(path) as kon:
-        sid = database.tambah_siswa(kon, 'Anak Sintetis', 'P4', pemilik='guru')
-        siswa = kon.execute('SELECT * FROM siswa WHERE id=?', (sid,)).fetchone()
-        panel = assistant_components.panel_persetujuan(
-            assistant_inline.tujuan_anak(sid, 'latihan'), sumber={}, dalam_form=True,
-        )
-        markup = teacher_pages.halaman_anak(kon, siswa, pengguna='guru', bantuan_latihan=panel).decode()
-    struktur = StrukturPanel(markup)
-    _, _, leluhur = next(e for e in struktur.elemen if e[1].get('id') == 'bantuan-latihan')
-    assert 'pendamping-editorial-st' in leluhur[-1][1].get('class', '')
-    assert not any(tag == 'form' for tag, _ in leluhur)
-    kontrol = [a for tag, a, atas in struktur.elemen if tag in {'input', 'button', 'select', 'textarea'}
-               and any(a.get('id') == 'bantuan-latihan' for _, a in atas)]
-    assert kontrol and all(a.get('form') == f'form-latihan-manual-{sid}' for a in kontrol)
-    assert any(t == 'form' and a.get('id') == f'form-latihan-manual-{sid}' for t, a, _ in struktur.elemen)
-    for nama in ('inline_host', 'inline_host_id', 'inline_posisi'):
-        target_form = [a for t, a, leluhur in struktur.elemen if a.get('name') == nama
-                       and (a.get('form') == f'form-latihan-manual-{sid}' or
-                            any(atas.get('id') == f'form-latihan-manual-{sid}' for _, atas in leluhur))]
-        assert len(target_form) == 1, nama
 
 
-def test_entry_sesi_dibatalkan_tetap_punya_form_yang_ada(tmp_path):
-    import database
-    path = tmp_path / 'sesi.db'
-    database.siapkan(path)
-    with database.buka(path) as kon:
-        sid = database.tambah_siswa(kon, 'Anak Sintetis', 'P3', pemilik='guru')
-        sesi = database.buat_sesi(kon, sid, seed=42, jumlah_soal=1)
-        database.tandai_selesai(kon, sesi)
-        database.batalkan_sesi(kon, sesi, 'Pembatalan sintetis')
-        markup = teacher_pages.halaman_sesi_stitch(kon, sesi, pengguna='guru').decode()
-    struktur = StrukturPanel(markup)
-    tombol = [e for e in struktur.elemen if e[1].get('class') == 'pendamping-pemicu']
-    assert len(tombol) == 1
-    _, atribut, leluhur = tombol[0]
-    ids_form = {a.get('id') for tag, a, _ in struktur.elemen if tag == 'form'}
-    assert any(tag == 'form' for tag, _ in leluhur) or atribut.get('form') in ids_form
 
 
 def test_association_tidak_mengubah_form_mandiri_dan_tetap_escape():

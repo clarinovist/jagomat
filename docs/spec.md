@@ -169,10 +169,13 @@ Satu guard
   hanya meninjau. Tautan sesi berlaku 12 jam (sebelumnya 7 hari), satu per sesi, mati setelah dikirim/dicabut.
   Kertas tetap cadangan lewat Cetak; lembar persiapan menyebut keduanya. Kunjungan/uji coba lapangan dengan
   akun buatan tim tidak menunggu gerbang izin wali (G4) (keputusan pemilik 6 Nov 2026).
-- **Fitur khusus orang tua dibekukan (keputusan pemilik 1 Nov 2026):** Pendamping AI,
-  kartu pra-tulis dan bantuan orang tua tetap berjalan tanpa investasi baru; kendali
-  data tetap tersedia. Penghapusannya perlu keputusan terpisah.
-- Pendamping inline memakai konteks berizin dan usulan yang harus ditinjau.
+- **Fitur khusus orang tua dibekukan (keputusan pemilik 1 Nov 2026), lalu rute web Pendamping dilepas
+  (P10 Fase 4 tahap A, cabang `p10-fase4-ai`, belum dirilis, keputusan d0 3 Des 2026):** rute `/pendamping*`
+  menjawab 404 identik dengan jalur tak dikenal, `?bantuan=` diabaikan, dan `/akun?section=arsip-pendamping`
+  menjadi galat parameter. Store, skema, kuota, `/admin/ai` (kill switch dan batas lampiran), dan baca
+  lampiran tetap ada. Penghapusan store dan modul menunggu migrasi tahap C dan keputusan terpisah.
+- Pendamping inline memakai konteks berizin dan usulan yang harus ditinjau (aturan ini berlaku untuk
+  kode yang masih ada; jalur webnya dilepas pada tahap A).
   Hapus chat/cabut izin tersedia walau provider mati; tombstone/purge, memori,
   hasil latihan, backup dan provider mempunyai batas retensi berbeda.
 - Akun, persetujuan awal, sensor internal opt-in, panel admin/tema, dukungan akun,

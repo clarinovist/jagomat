@@ -79,7 +79,6 @@ def tangani_get(
     if jalur != "/akun":
         return False
 
-    import assistant_http
     import subscription_http
     import subscription_produksi_http
 
@@ -106,27 +105,8 @@ def tangani_get(
             if set(q) - {"section", "halaman", "chat"}:
                 raise ValueError("parameter asing")
             section = q.get("section", "akun")
-            arsip = ""
-            if section in ("akun", "arsip-pendamping"):
-                diizinkan = (
-                    {"section"}
-                    if section == "akun"
-                    else {"section", "halaman", "chat"}
-                )
-                if set(q) - diizinkan:
-                    raise ValueError("parameter arsip tidak sah")
-                nomor_halaman = int(q.get("halaman", "1"))
-                if not 1 <= nomor_halaman <= 501:
-                    raise ValueError("halaman arsip tidak sah")
-                principal = sessions.ambil_principal_pendamping(
-                    penangan._ambil_token()
-                )
-                arsip = assistant_http.fragmen_arsip_akun(
-                    principal,
-                    halaman=nomor_halaman,
-                    chat_id=q.get("chat", ""),
-                )
-            elif set(q) != {"section"}:
+            # Arsip Pendamping dilepas (P10 Fase 4 tahap A): seksi itu kini galat parameter (404).
+            if section == "arsip-pendamping" or set(q) - {"section"}:
                 raise ValueError("parameter tidak sah")
         except (ValueError, UnicodeError, LookupError):
             penangan._kirim_privat(
@@ -150,17 +130,13 @@ def tangani_get(
             pengguna=ident[0] if ident else None,
             peran=ident[1] if ident else "guru",
             section=section,
-            arsip_pendamping=arsip,
-            privat=bool(arsip or panel_analitik or langganan_html),
+            privat=bool(panel_analitik or langganan_html),
             analitik=panel_analitik,
             langganan_sandbox=subscription_http.runtime(penangan) is not None,
             langganan_produksi=subscription_produksi_http.ada(penangan),
             langganan_html=langganan_html,
         )
-    if section == 'arsip-pendamping' and arsip:
-        assistant_http._kirim_host_privat(penangan, hasil)
-    else:
-        _kirim_akun(penangan, hasil)
+    _kirim_akun(penangan, hasil)
     return True
 
 

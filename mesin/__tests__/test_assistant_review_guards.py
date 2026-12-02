@@ -108,20 +108,6 @@ def _jumlah_sesi():
         return kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0]
 
 
-def test_post_tanpa_review_server_ditolak(server):
-    token, _, usulan_id = _buat_usulan_http(server)
-    with assistant_schema.buka() as kon:
-        usulan = assistant_store.ambil_usulan(
-            kon, auth.cari_akun("guru")["id_akun"], usulan_id
-        )
-    sebelum = _jumlah_sesi()
-    kode, _, _ = server.minta(
-        f"/pendamping/usulan/{usulan_id}/konfirmasi", cookie=token,
-        data={"versi": str(usulan.versi), "hash": usulan.hash_usulan,
-              "request_id": "aksi_" + "f" * 32}, headers=_origin(server),
-    )
-    assert kode == 409
-    assert _jumlah_sesi() == sebelum
 
 
 def test_retry_wajib_validasi_owner_sumber_dan_hasil(kasus):
@@ -554,62 +540,7 @@ def _form_review(server, cookie, usulan_id):
     }
 
 
-def test_http_get_hasil_tetap_tersedia_setelah_snapshot_anak_usang(server):
-    cookie, _, usulan_id = _buat_usulan_http(server)
-    form = _form_review(server, cookie, usulan_id)
-    sebelum = _jumlah_sesi()
-    kode, _, _ = server.minta(
-        f"/pendamping/usulan/{usulan_id}/konfirmasi", cookie=cookie,
-        data=form, headers=_origin(server),
-    )
-    assert kode == 200
-    kode, isi, _ = server.minta(f"/pendamping/usulan/{usulan_id}", cookie=cookie)
-    assert kode == 200
-    assert 'Latihan bebas #' in isi and 'sudah dibuat.' in isi
-    assert 'Buka latihan</a>' in isi
-    assert _jumlah_sesi() == sebelum + 1
 
 
-@pytest.mark.parametrize("hapus", [False, True], ids=["batal", "hapus"])
-def test_http_hasil_terminal_tidak_dibuat_ulang(server, hapus):
-    cookie, _, usulan_id = _buat_usulan_http(server)
-    form = _form_review(server, cookie, usulan_id)
-    kode, _, _ = server.minta(
-        f"/pendamping/usulan/{usulan_id}/konfirmasi", cookie=cookie,
-        data=form, headers=_origin(server),
-    )
-    assert kode == 200
-    with database.buka() as kon:
-        hasil = kon.execute("SELECT MAX(id) FROM sesi").fetchone()[0]
-        if hapus:
-            assert database.hapus_sesi(kon, hasil)
-        else:
-            database.batalkan_sesi(kon, hasil)
-    sebelum = _jumlah_sesi()
-    assert server.minta(f"/pendamping/usulan/{usulan_id}", cookie=cookie)[0] in (404, 409)
-    assert server.minta(
-        f"/pendamping/usulan/{usulan_id}/konfirmasi", cookie=cookie,
-        data=form, headers=_origin(server),
-    )[0] == 409
-    assert _jumlah_sesi() == sebelum
 
 
-def test_http_retry_owner_asing_404_identik_dengan_hilang(server):
-    cookie, _, usulan_id = _buat_usulan_http(server)
-    form = _form_review(server, cookie, usulan_id)
-    assert server.minta(
-        f"/pendamping/usulan/{usulan_id}/konfirmasi", cookie=cookie,
-        data=form, headers=_origin(server),
-    )[0] == 200
-    with database.buka() as kon:
-        kon.execute("UPDATE siswa SET pemilik = 'guru-lain' WHERE id = ?", (server.anak,))
-    sebelum = _jumlah_sesi()
-    for post in (False, True):
-        suffix = "/konfirmasi" if post else ""
-        parameter = {"data": form, "headers": _origin(server)} if post else {}
-        asing = server.minta(f"/pendamping/usulan/{usulan_id}{suffix}", cookie=cookie, **parameter)
-        hilang = server.minta("/pendamping/usulan/usulan_" + "f" * 32 + suffix,
-                             cookie=cookie, **parameter)
-        assert asing[0] == hilang[0] == 404
-        assert asing[1] == hilang[1]
-    assert _jumlah_sesi() == sebelum

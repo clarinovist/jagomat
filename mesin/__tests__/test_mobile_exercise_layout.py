@@ -41,26 +41,6 @@ def db(tmp_path, monkeypatch):
         yield kon, siswa
 
 
-def test_label_pendek_helper_terhubung_dan_nilai_default_tidak_berubah(db):
-    kon, siswa = db
-    sebelum = tuple(kon.iterdump())
-    isi = teacher_pages.halaman_anak(
-        kon, siswa, pengguna='guru', privat=True, query='section=latihan'
-    ).decode()
-    assert '<label for="manual-jumlah">Jumlah soal</label>' in isi
-    # Jangan menambahkan selected pada topik; default tetap urutan registry.
-    assert '<option value="campuran" selected>' not in isi
-    assert '<option value="campuran">Campuran semua topik (Kelas 3–6)</option>' in isi
-    assert '<option value="" selected>Sesuai topik (disarankan)</option>' in isi
-    dom = FormLatihan(isi)
-    kontrol = next(a for t, a in dom.elemen if a.get('id') == 'manual-jumlah')
-    assert kontrol['aria-describedby'] == 'manual-jumlah-petunjuk'
-    assert 'id="manual-jumlah-petunjuk"' in isi
-    assert 'Sekitar 3 menit per soal.' in isi
-    assert isi.count('action="/sesi-baru/%d"' % siswa['id']) == 1
-    assert isi.count('formaction="/pendamping/inline/buka"') >= 1
-    assert isi.count('class="pendamping-pemicu"') == isi.count('formaction="/pendamping/inline/buka"')
-    assert tuple(kon.iterdump()) == sebelum
 
 
 def _blok(css, selector):

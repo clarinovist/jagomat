@@ -341,50 +341,8 @@ def _consent(server, token):
     )
 
 
-def test_http_provider_tidak_lengkap_tidak_membuat_db(tmp_path, monkeypatch):
-    monkeypatch.setenv("PENDAMPING_AKTIF", "1")
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.setattr(sessions, "BERKAS_SESI", tmp_path / "sesi.json")
-    monkeypatch.setattr(assistant_schema, "BAWAAN", tmp_path / "pendamping.db")
-    s = ServerUji(tmp_path, monkeypatch)
-    try:
-        kode, isi, _ = s.minta("/pendamping", cookie=_token_guru(s))
-        assert kode == 200
-        assert "Ruang guru" in isi
-        assert not assistant_schema.BAWAAN.exists()
-    finally:
-        s.berhenti()
 
 
-@pytest.mark.parametrize("provider,consent,status", [
-    (False, False, 503), (False, True, 503),
-    (True, False, 200), (True, True, 404),
-])
-def test_fallback_get_asing_mempertahankan_ketersediaan_dan_consent(
-    server, monkeypatch, provider, consent, status,
-):
-    """Cleanup cabang mati tidak mengubah fallback URL yang tidak dikenal."""
-    token = _token_guru(server)
-    if consent:
-        _consent(server, token)
-    if not provider:
-        monkeypatch.setattr(assistant_service, "tersedia", lambda: False)
-    ada_db = assistant_schema.BAWAAN.exists()
-    sebelum = None
-    if ada_db:
-        with assistant_schema.buka() as kon:
-            sebelum = tuple(kon.iterdump())
-    kode, isi, header = server.minta("/pendamping/tidak-dikenal", cookie=token)
-    assert kode == status
-    assert header["Cache-Control"] == "no-store"
-    if status == 200:
-        assert 'action="/pendamping/persetujuan"' in isi
-    assert server.provider.panggilan == []
-    if sebelum is not None:
-        with assistant_schema.buka() as kon:
-            assert tuple(kon.iterdump()) == sebelum
-    elif not provider:
-        assert not assistant_schema.BAWAAN.exists()
 
 
 def test_http_feature_flag_default_nonaktif(tmp_path, monkeypatch):
@@ -409,166 +367,13 @@ def test_nav_pendamping_standalone_tidak_lagi_ditawarkan():
     assert 'href="/pendamping"' not in teacher_pages._topbar_stitch("admin", "admin")
 
 
-def test_http_hanya_cookie_guru_stabil(server):
-    assert server.minta("/pendamping")[0] == 401
-    assert server.minta("/pendamping", auth=("guru", SANDI_GURU))[0] == 401
-    assert server.minta("/pendamping", auth=("feby", SANDI_MURID))[0] == 401
-
-    akun_admin = auth.cari_akun("guru")
-    akun_admin["peran"] = "admin"
-    # Tidak menyunting fixture akun: cukup sesi admin dengan ID guru, reader
-    # principal wajib tetap menolak karena peran sesi bukan guru.
-    token_admin = sessions.buat(
-        "guru", "admin", id_akun=akun_admin["id_akun"],
-        revisi_auth=akun_admin["revisi_auth"],
-    )
-    assert server.minta("/pendamping", cookie=token_admin)[0] == 401
-    assert server.minta("/pendamping", cookie=_token_guru(server))[0] == 200
 
 
-def test_http_rute_umum_dialihkan_dan_post_umum_ditolak_tanpa_efek_samping(server):
-    token = _token_guru(server)
-    kode, isi, _ = server.minta("/pendamping", cookie=token)
-    assert kode == 200
-    assert "Ruang guru" in isi
-    akun = auth.cari_akun("guru")["id_akun"]
-    assert _consent(server, token)[0] == 200
-    with assistant_schema.buka() as kon:
-        sebelum = tuple(kon.iterdump())
-    kode, isi, header = server.minta(
-        "/pendamping/chat-baru", cookie=token,
-        data={"mode": "aktif", "pesan_awal": "Pesan pertama.", "request_id": "req_http_12345678"},
-        headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
-    )
-    assert kode == 410
-    assert "Percakapan umum baru sudah ditutup" in isi
-    assert header["Cache-Control"] == "no-store"
-    assert server.provider.panggilan == []
-    with assistant_schema.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
-        assert assistant_store.daftar_chat(kon, akun) == ()
 
 
-def test_post_pesan_chat_umum_lama_ditolak_tanpa_pesan_atau_provider(server):
-    token = _token_guru(server)
-    _consent(server, token)
-    akun = auth.cari_akun("guru")["id_akun"]
-    with assistant_schema.buka() as kon:
-        chat = assistant_store.buat_chat(kon, akun, "aktif", sekarang=1)
-        kon.commit()
-        sebelum = tuple(kon.iterdump())
-    kode, isi, header = server.minta(
-        f"/pendamping/chat/{chat.id}/pesan", cookie=token,
-        data={"pesan": "Jangan dikirim.", "request_id": "req_umum_ditutup"},
-        headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
-    )
-    assert kode == 410 and "Pesan ini tidak dikirim" in isi
-    assert header["Cache-Control"] == "no-store"
-    assert server.provider.panggilan == []
-    with assistant_schema.buka() as kon:
-        assert tuple(kon.iterdump()) == sebelum
-        assert assistant_store.daftar_pesan(kon, akun, chat.id) == ()
 
 
-def test_http_cross_site_duplikat_besar_ditolak_sebelum_provider(server):
-    token = _token_guru(server)
-    _consent(server, token)
-    sebelum = len(server.provider.panggilan)
-    kode, _, _ = server.minta(
-        "/pendamping/chat-baru", cookie=token, data={"mode": "aktif"},
-        headers={"Origin": "https://asing.test", "Sec-Fetch-Site": "cross-site"},
-    )
-    assert kode == 403
-
-    mentah = "mode=aktif&mode=tanpa_memori".encode()
-    import urllib.request
-    req = urllib.request.Request(
-        server.alamat + "/pendamping/chat-baru", data=mentah, method="POST",
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Cookie": f"osn_sesi={token}",
-            "Origin": server.alamat,
-            "Sec-Fetch-Site": "same-origin",
-        },
-    )
-    try:
-        urllib.request.urlopen(req)
-        raise AssertionError("form duplikat harus ditolak")
-    except urllib.error.HTTPError as galat:
-        assert galat.code == 400
-
-    kode, _, _ = server.minta(
-        "/pendamping/chat-baru", cookie=token,
-        data={"mode": "aktif", "pesan_awal": "x" * 13000, "request_id": "req_abcdefgh"},
-        headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
-    )
-    assert kode == 413
-    assert len(server.provider.panggilan) == sebelum
 
 
-def test_arsip_chat_umum_hanya_baca_owner_only_dan_tanpa_composer(server):
-    token = _token_guru(server)
-    _consent(server, token)
-    akun = auth.cari_akun("guru")["id_akun"]
-    with assistant_schema.buka() as kon:
-        umum = assistant_store.buat_chat(kon, akun, "aktif", sekarang=1)
-        assistant_store.tambah_pesan(
-            kon, akun, umum.id, "pengguna", "Pertanyaan umum lama sintetis.",
-            request_id="req_arsip_sintetis", sekarang=2,
-        )
-        kon.commit()
-    kode, akun_html, header = server.minta("/akun", cookie=token)
-    assert kode == 200 and "Arsip percakapan lama" in akun_html
-    assert "Pertanyaan umum lama sintetis." not in akun_html
-    assert header["Cache-Control"] == "no-store"
-    kode, arsip, header = server.minta(
-        f"/akun?section=arsip-pendamping&chat={umum.id}", cookie=token,
-    )
-    assert kode == 200 and "Pertanyaan umum lama sintetis." in arsip
-    assert "Pesan untuk Pendamping" not in arsip and "Kirim pesan" not in arsip
-    assert "tidak terhubung ke anak" in arsip
-    assert "script-src" not in header["Content-Security-Policy"]
-    assert "<script" not in arsip and "fonts.googleapis.com" not in arsip
-
-    auth.tambah_akun("ortu-arsip", "sandi-ortu-arsip-123", "guru")
-    akun_lain = auth.cari_akun("ortu-arsip")
-    token_lain = sessions.buat(
-        akun_lain["pengguna"], "guru", id_akun=akun_lain["id_akun"],
-        revisi_auth=akun_lain["revisi_auth"],
-    )
-    asing = server.minta(
-        f"/akun?section=arsip-pendamping&chat={umum.id}", cookie=token_lain,
-    )
-    hilang = server.minta(
-        "/akun?section=arsip-pendamping&chat=chat_" + "f" * 32,
-        cookie=token_lain,
-    )
-    assert asing[0] == hilang[0] == 404 and asing[1] == hilang[1]
-    assert "Pertanyaan umum lama sintetis." not in asing[1]
 
 
-def test_http_akun_lain_tidak_bisa_membaca_chat(server):
-    token_a = _token_guru(server)
-    _consent(server, token_a)
-    akun_a = auth.cari_akun("guru")["id_akun"]
-    with assistant_schema.buka() as kon:
-        chat_id = assistant_store.buat_chat(
-            kon, akun_a, "aktif", sekarang=1,
-        ).id
-        kon.commit()
-
-    auth.tambah_akun("ortu-b", "sandi-ortu-b-123", "guru")
-    akun_b = auth.cari_akun("ortu-b")
-    token_b = sessions.buat(
-        "ortu-b", "guru", id_akun=akun_b["id_akun"],
-        revisi_auth=akun_b["revisi_auth"],
-    )
-    _consent(server, token_b)
-    kode_asing, isi_asing, _ = server.minta(
-        f"/pendamping/chat/{chat_id}", cookie=token_b
-    )
-    kode_hilang, isi_hilang, _ = server.minta(
-        "/pendamping/chat/chat_ffffffffffffffffffffffffffffffff", cookie=token_b
-    )
-    assert kode_asing == kode_hilang == 404
-    assert isi_asing == isi_hilang

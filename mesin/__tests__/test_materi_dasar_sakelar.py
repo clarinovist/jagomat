@@ -216,32 +216,6 @@ def test_mati_writer_langsung_tanpa_efek(server, pembuat):
     assert keadaan(server) == awal
 
 
-@pytest.mark.parametrize('dibuat', [False, True])
-def test_mati_histori_usulan_pendamping_tetap_terbaca(server_pendamping, monkeypatch, dibuat):
-    srv = server_pendamping
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
-    srv.provider.respons['usulan_latihan'] = {'topik_id': 'bilangan-dasar', 'level': 'P1',
-                                             'template_ids': ['tambah_dasar'], 'jumlah_soal': 10}
-    token, chat, usulan = _buat_usulan_http(srv)
-    kode, isi, _ = srv.minta('/pendamping/usulan/' + usulan, cookie=token)
-    assert kode == 200
-    field = _field_tinjau(isi)
-    data = {'versi': field['versi_usulan'], 'hash': field['hash_usulan'], 'request_id': field['request_id']}
-    route = '/pendamping/usulan/' + usulan + '/konfirmasi'
-    if dibuat:
-        assert srv.minta(route, cookie=token, data=data, headers=_origin(srv))[0] == 200
-    monkeypatch.setenv('OSN_MATERI_DASAR', '0')
-    awal = keadaan(srv)
-    kode, isi, _ = srv.minta('/pendamping/chat/' + chat, cookie=token)
-    assert kode == 200
-    if not dibuat:
-        assert 'Materi ini belum dibuka.' in isi
-        assert 'Tinjau usulan' not in isi
-    else:
-        assert srv.minta('/pendamping/usulan/' + usulan, cookie=token)[0] == 200
-    kode, _, _ = srv.minta(route, cookie=token, data=data, headers=_origin(srv))
-    assert kode == (200 if dibuat else 409)
-    assert keadaan(srv) == awal
 
 
 def test_hidup_kartu_dan_p1(server, monkeypatch):

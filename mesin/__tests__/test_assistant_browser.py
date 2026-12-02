@@ -39,25 +39,6 @@ def mulai(server, *, soal=False):
     return token, data, isi, header
 
 
-@pytest.mark.parametrize('jenis', ['anak', 'sesi'])
-def test_host_awal_memuat_skrip_dan_header_privat(server, jenis):
-    token = _token_guru(server)
-    identitas = server.ids_inline[0 if jenis == 'anak' else 1]
-    kode, isi, header = server.minta(f'/{jenis}/{identitas}', cookie=token)
-    assert kode == 200
-    assert 'class="pendamping-pemicu"' in isi
-    assert '<script>' + assistant_browser.SKRIP_CHAT + '</script>' in isi
-    assert "'sha256-%s'" % assistant_browser.HASH_CSP in header['Content-Security-Policy']
-    # Alur baru tidak memuat skrip refresh pilihan A–D pada host mana pun.
-    assert assistant_browser.SKRIP_PILIHAN_ISI not in isi
-    assert "'sha256-%s'" % assistant_browser.HASH_PILIHAN_ISI not in header['Content-Security-Policy']
-    assert header['Cache-Control'] == 'no-store'
-    assert header['Referrer-Policy'] == 'no-referrer'
-    assert header['X-Frame-Options'] == 'DENY'
-    assert header['X-Robots-Tag'] == 'noindex, nofollow'
-    assert 'fonts.googleapis.com' not in isi
-    assert 'onsubmit=' not in isi
-    assert server.provider.panggilan == []
 
 
 def test_izin_skrip_hanya_hash_persis_pada_chat():
@@ -96,90 +77,14 @@ def test_izin_skrip_hanya_hash_persis_pada_chat():
     assert "connect-src 'self'" in izin_gabungan
 
 
-@pytest.mark.parametrize("soal", [False, True])
-def test_chat_native_dan_fetch_memakai_guard_dan_request_yang_sama(server, soal):
-    token, data, isi, header = mulai(server, soal=soal)
-    assert isi.count('<script>') == (3 if soal else 2)
-    if soal:
-        from review_browser import HASH_TINJAUAN
-        assert "'sha256-%s'" % HASH_TINJAUAN in header['Content-Security-Policy']
-    assert f'data-pendamping-chat="{data["chat"]}"' in isi
-    assert "'sha256-%s'" % assistant_browser.HASH_CSP in header['Content-Security-Policy']
-    assert "connect-src 'self'" in header['Content-Security-Policy']
-    assert "script-src 'unsafe-inline'" not in header['Content-Security-Policy']
-    assert header['Cache-Control'] == 'no-store'
-    muatan = {**data, "pesan": "Bantu jelaskan sumber ini."}
-    for _ in range(2):
-        kode, hasil, header = server.minta(
-            '/pendamping/inline/pesan', cookie=token, data=muatan, headers=_origin(server))
-        assert kode == 200
-        assert f'data-request-id="{data["request_id"]}:jawaban"' in hasil
-        assert "Mari kita bahas" in hasil
-        if soal:
-            assert "Baris satu\nbaris dua" in hasil
-    assert len(server.provider.panggilan) == 1
-    assert "Baris satu" not in str(server.provider.panggilan)
-    with server.buka() as kon:
-        assert kon.execute('SELECT COUNT(*) FROM jawaban').fetchone()[0] == 0
 
 
-def test_fragmen_buka_asing_dan_hilang_sama_404_tanpa_provider(server):
-    token = _token_guru(server)
-    _anak, _sesi, asing, _sesi_asing = server.ids_inline
-    header = {**_origin(server), "X-Pendamping-Panel": "fragment"}
-    hasil = []
-    for identitas in (asing, 999999):
-        hasil.append(server.minta(
-            "/pendamping/inline/buka", cookie=token,
-            data={"inline_host": "anak", "inline_host_id": str(identitas), "inline_posisi": "rencana"},
-            headers=header,
-        ))
-    assert hasil[0][0] == hasil[1][0] == 404
-    assert hasil[0][1] == hasil[1][1]
-    assert "pendamping-panel-kanan" not in hasil[0][1]
-    assert server.provider.panggilan == []
 
 
-def test_fetch_asing_sama_404_dan_tidak_memanggil_provider(server):
-    token, data, _, _ = mulai(server)
-    hasil = []
-    for identitas in (server.ids_inline[2], 999999):
-        hasil.append(server.minta('/pendamping/inline/pesan', cookie=token,
-            data={**data, "inline_host_id": str(identitas), "pesan": "Teks sintetis."}, headers=_origin(server)))
-    assert hasil[0][:2] == hasil[1][:2]
-    assert hasil[0][0] == 404
-    assert '<script>' not in hasil[0][1]
-    assert server.provider.panggilan == []
-    with assistant_schema.buka() as kon:
-        assert kon.execute('SELECT COUNT(*) FROM operasi').fetchone()[0] == 0
 
 
-def test_fetch_status_hanya_baca_request_terikat_chat(server):
-    token, data, _, _ = mulai(server)
-    server.minta('/pendamping/inline/pesan', cookie=token,
-                 data={**data, 'pesan': 'Bantu jelaskan.'}, headers=_origin(server))
-    kode, isi, _ = server.minta('/pendamping/inline/status', cookie=token,
-                               data=data, headers=_origin(server))
-    assert kode == 200
-    assert f'data-request-id="{data["request_id"]}:jawaban"' in isi
-    assert len(server.provider.panggilan) == 1
-    assert f'data-pendamping-request="{data["request_id"]}"' in isi
-    kode, _, _ = server.minta('/pendamping/inline/status', cookie=token,
-                              data={**data, 'request_id': 'req_tidak_ada'}, headers=_origin(server))
-    assert kode == 404
 
 
-def test_provider_gagal_tanpa_marker_selesai_dan_request_baru(server, monkeypatch):
-    token, data, _, _ = mulai(server)
-    def gagal(_pesan):
-        raise ValueError('Galat sintetis')
-    monkeypatch.setattr(assistant_service, 'panggil_provider_default', gagal)
-    kode, isi, _ = server.minta('/pendamping/inline/pesan', cookie=token,
-        data={**data, 'pesan': 'Bantu jelaskan.'}, headers=_origin(server))
-    assert kode == 409
-    assert 'Pendamping belum bisa menjawab' in isi
-    assert f'data-request-id="{data["request_id"]}:jawaban"' not in isi
-    assert re.search(r'name="request_id" value="(req_[^"]+)"', isi).group(1) != data['request_id']
 
 
 def test_halaman_murid_tidak_memperoleh_enhancement_panel(server):

@@ -65,8 +65,8 @@ from topics import TOPIK_BAWAAN, daftar_topik
 # Tingkat: "publik" (tanpa identitas), "murid", "guru" (guru atau admin),
 # "admin" (pengelola saja). Urutan entri mengikuti urutan pemeriksaan handler
 # pertama di dispatcher. Permukaan yang statusnya ditentukan flag/langganan
-# (`/pendamping` lewat PENDAMPING_AKTIF, tautan bearer `/mulai/<token>`,
-# `/langganan`) sengaja tidak dicatat: statusnya bukan fungsi tingkat peran.
+# (tautan bearer `/mulai/<token>`, `/langganan`) sengaja tidak dicatat: statusnya
+# bukan fungsi tingkat peran. Rute `/pendamping*` sudah dilepas (P10 Fase 4 tahap A).
 AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/admin", "admin"),  # `/admin` dan `/admin/...`: 404 untuk anonim & guru
     ("/admin/pesanan", "admin"),  # Fase 3c-4: daftar order admin; sudah tercakup prefix `/admin`
@@ -849,7 +849,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import admin_http
         import ai_http
-        import assistant_http
 
         if admin_http.tangani_get(self, jalur):
             return
@@ -859,8 +858,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
         if jalur == "/admin" or jalur.startswith("/admin/"):
             return admin_http.tidak_ada(self)
-        if assistant_http.tangani_get(self, jalur):
-            return
         import share_http
         if share_http.tangani_tautan_get(self, jalur):
             return
@@ -1042,7 +1039,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import admin_http
         import ai_http
-        import assistant_http
 
         if admin_http.tangani_post(self, jalur):
             return
@@ -1058,10 +1054,6 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import product_analytics_http as analitik
         if analitik.tangani_post(self, jalur):
-            return
-        if assistant_http.tangani_inline_post(self, jalur):
-            return
-        if assistant_http.tangani_post(self, jalur):
             return
         import share_http
         if share_http.tangani_tautan_post(self, jalur):

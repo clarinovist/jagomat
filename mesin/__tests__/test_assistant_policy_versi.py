@@ -113,35 +113,3 @@ def _kirim_persetujuan(server, token, versi):
     )
 
 
-def test_http_pengguna_izin_v1_diminta_persetujuan_ulang_dan_tersimpan_v2(server):
-    token = _token_guru()
-    id_akun = _akun_guru()["id_akun"]
-    assistant_schema.siapkan(assistant_schema.BAWAAN)
-    with assistant_schema.buka() as kon:
-        assistant_store.beri_persetujuan(
-            kon, id_akun, policy_version=VERSI_LAMA,
-            provider_id=assistant_policy.PROVIDER_ID, kategori="chat_umum", sekarang=1,
-        )
-        kon.commit()
-
-    kode, isi, _ = server.minta("/pendamping/tidak-dikenal", cookie=token)
-    assert kode == 200
-    assert 'action="/pendamping/persetujuan"' in isi
-    assert f'value="{VERSI_BARU}"' in isi
-
-    kode_lama, _, _ = _kirim_persetujuan(server, token, VERSI_LAMA)
-    assert kode_lama == 400
-
-    kode_baru, _, _ = _kirim_persetujuan(server, token, VERSI_BARU)
-    assert kode_baru == 200  # klien uji mengikuti redirect ke /pendamping
-    with assistant_schema.buka() as kon:
-        terbaru = kon.execute(
-            "SELECT policy_version FROM persetujuan WHERE account_id=? "
-            "AND kategori='chat_umum' ORDER BY versi DESC, rowid DESC LIMIT 1",
-            (id_akun,),
-        ).fetchone()
-    assert terbaru["policy_version"] == VERSI_BARU
-
-    kode_setelah, isi_setelah, _ = server.minta("/pendamping/tidak-dikenal", cookie=token)
-    assert kode_setelah == 404
-    assert 'action="/pendamping/persetujuan"' not in isi_setelah

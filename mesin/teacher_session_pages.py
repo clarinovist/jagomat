@@ -677,23 +677,6 @@ def halaman_sesi_stitch(
         if info["jenis"] == "remedial" else ""
     )
     pil = _pil_sesi_stitch(kon, sesi_id, "koreksi")
-    konteks_pendamping = ""
-    if peran == "guru" and pengguna:
-        import assistant_components
-        import assistant_inline
-        target_sesi = assistant_inline.tujuan_sesi(sesi_id)
-        status_akses = __import__("assistant_entitlement_runtime").status_pengguna(pengguna)
-        if sudah_dikirim and not sesi_dibatalkan:
-            # Satu entry konsisten; pilihan soal tetap dilakukan di dalam panel,
-            # bukan lewat sederet tombol yang bersaing dengan koreksi.
-            konteks_pendamping = assistant_components.tombol_buka(
-                target_sesi, form_id=f"form-koreksi-{sesi_id}", label="Tanya",
-                status_akses=status_akses,
-            )
-        else:
-            konteks_pendamping = assistant_components.tombol_buka(
-                target_sesi, label="Tanya", status_akses=status_akses,
-            )
     # Satu nama di semua tab dan semua state: tab yang sama tidak boleh
     # berganti nama tergantung sudah/belum dikirim (2026-10-04).
     pil = pil.replace(">Koreksi</a>", ">Soal &amp; kunci</a>")
@@ -1072,7 +1055,7 @@ def halaman_sesi_stitch(
         f'{html.escape(label_kelas(_ambil(info, "level", LEVEL_BAWAAN)))} &middot; '
         f'{int(info["jumlah_soal"])} soal {badge_mode} {badge_remedial}</p></header>'
         f"{kabar}"
-        f"{palang_enter}{pil}{konteks_pendamping}"
+        f"{palang_enter}{pil}"
         f'<section class="koreksi-misi-st" aria-label="Misi tinjauan">{status_sesi}{progres_tinjauan}</section>'
         f"{hasil_pemetaan}{rencana_pemetaan}{hasil_diagnostik}"
         + (__import__('skill_pilot_ui').materi_sesi(kon,sesi_id,int(info['siswa_id'])) if sesi_pilot else '') +

@@ -50,20 +50,6 @@ def test_versi_berubah_saat_sesi_dikirim_dan_dibatalkan(server):
         assert assistant_context.versi_ringkasan_anak(kon, anak, pemilik='guru') == batal.versi
 
 
-@pytest.mark.parametrize('tab', ['rencana', 'latihan', 'riwayat', 'perkembangan'])
-def test_panel_native_menjaga_tab_asal(server, tab):
-    token = _token_guru(server)
-    anak = server.ids_inline[0]
-    target = assistant_inline.tujuan_anak(anak, tab)
-    kode, isi, _ = server.minta(target.jalur, cookie=token)
-    assert kode == 200
-    assert f'href="/anak/{anak}?bantuan={tab}#bantuan-{tab}" aria-current="page"' in isi
-    assert f'name="inline_posisi" value="{tab}"' in isi
-    kode, tutup, _ = server.minta('/pendamping/inline/tutup', cookie=token,
-        data={'inline_host': 'anak', 'inline_host_id': str(anak), 'inline_posisi': tab},
-        headers=_origin(server))
-    assert kode == 200
-    assert f'href="/anak/{anak}?section={tab}" aria-current="page"' in tutup
 
 
 def _mulai(server, tab='rencana'):
@@ -82,21 +68,6 @@ def _mulai(server, tab='rencana'):
     return token, dasar, chat, isi
 
 
-@pytest.mark.parametrize('tab', ['rencana', 'latihan', 'riwayat', 'perkembangan'])
-def test_payload_provider_sama_di_empat_tab_dan_alias_hanya_lokal(server, tab):
-    token, dasar, chat, isi = _mulai(server, tab)
-    request = re.search(r'name="request_id" value="(req_[^"]+)"', isi).group(1)
-    kode, hasil, _ = server.minta('/pendamping/inline/pesan', cookie=token,
-        data={**dasar, 'chat': chat, 'request_id': request, 'pesan': 'Sesi mana ditinjau dulu?'}, headers=_origin(server))
-    assert kode == 200
-    payload = json.loads(server.provider.panggilan[0][-1]['content'])['konteks']
-    with server.buka() as kon:
-        assert payload == assistant_context.konteks_anak(kon, server.ids_inline[0], pemilik='guru').muatan
-    assert 'tautan_sesi' not in payload and 'sesi_id' not in json.dumps(payload)
-    assert f'Sesi A · sesi #{server.ids_inline[1]}' in hasil
-    assert 'Dijawab AI, bisa keliru' in hasil
-    assert 'role="log"' in hasil
-    assert f'name="inline_posisi" value="{tab}"' in hasil
 
 
 def test_antrean_memakai_konfirmasi_aktif_terlama_batas_tiga(server):
@@ -131,40 +102,8 @@ def test_binding_alias_berubah_meski_payload_sama(server):
         assert awal.versi != akhir.versi
 
 
-def test_izin_v1_tidak_mengirim_v2_dan_histori_tidak_memetakan_alias_baru(server):
-    token, dasar, cid, _ = _mulai(server)
-    akun = auth.cari_akun('guru')['id_akun']
-    anak = server.ids_inline[0]
-    with server.buka() as kon:
-        lama = assistant_context._versi_bukti_anak(kon, anak, pemilik='guru')
-    with assistant_schema.buka() as kon:
-        grant = assistant_store.beri_persetujuan_konteks(kon, akun, jenis='anak', resource_id=str(anak),
-            resource_version=lama, kategori='ringkasan_netral', sekarang=100)
-        chat = assistant_store.buat_chat(kon, akun, 'aktif', sekarang=101, context_kind='anak',
-            context_id=str(anak), context_version=grant.versi, context_resource_version=lama, context_category='ringkasan_netral')
-    kode, isi, _ = server.minta(assistant_inline.tujuan_anak(anak, chat_id=chat.id).jalur, cookie=token)
-    assert kode == 200 and 'hanya baca' in isi
-    assert not re.search(r'<textarea[^>]*name="pesan"', isi)
-    assert 'Sesi A · sesi #' not in isi
-    assert 'Tinjau izin ringkasan terbaru' in isi
-    kode, _, _ = server.minta('/pendamping/inline/pesan', cookie=token,
-        data={**dasar, 'chat': chat.id, 'request_id': 'req_v1_ditolak', 'pesan': 'Tinjau sesi.'}, headers=_origin(server))
-    assert kode in (404, 409) and server.provider.panggilan == []
 
 
-def test_konteks_berubah_saat_provider_tidak_menyimpan_jawaban(server, monkeypatch):
-    token, dasar, chat, isi = _mulai(server)
-    anak, sesi = server.ids_inline[:2]
-    def provider(pesan):
-        with server.buka() as kon:
-            kon.execute("UPDATE sesi SET dibatalkan='2026-10-20' WHERE id=?", (sesi,))
-        return server.provider(pesan)
-    monkeypatch.setattr(assistant_service, 'panggil_provider_default', provider)
-    kode, _, _ = server.minta('/pendamping/inline/pesan', cookie=token,
-        data={**dasar, 'chat': chat, 'request_id': 'req_berubah_di_network', 'pesan': 'Tinjau sesi.'}, headers=_origin(server))
-    assert kode == 409
-    with assistant_schema.buka() as kon:
-        assert kon.execute('SELECT COUNT(*) FROM pesan WHERE chat_id=?', (chat,)).fetchone()[0] == 0
 
 
 def test_tautan_bukan_dari_teks_model_dan_stale_tanpa_alias():

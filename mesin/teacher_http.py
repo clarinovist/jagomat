@@ -169,28 +169,13 @@ def tangani_profil_get(
                     )
                     return True
                 ident = penangan._identitas()
-                target_inline = None
-                fragmen_inline = ""
+                # Query tetap divalidasi (galat sintaks = 404); tidak ada lagi pemicu ?bantuan=.
                 try:
-                    pasangan = urllib.parse.parse_qsl(
+                    urllib.parse.parse_qsl(
                         urllib.parse.urlsplit(jalur_penuh).query,
                         keep_blank_values=True,
                         errors="strict",
                     )
-                    if any(kunci == "bantuan" for kunci, _nilai in pasangan):
-                        import assistant_http
-                        import assistant_inline
-                        target_inline = assistant_inline.parse_query_host(
-                            "anak", anak_id, pasangan
-                        )
-                        principal = sessions.ambil_principal_pendamping(
-                            penangan._ambil_token()
-                        )
-                        fragmen_inline = assistant_http.fragmen_inline(
-                            principal,
-                            target_inline,
-                            dalam_form=target_inline.posisi == "latihan",
-                        )
                 except (ValueError, LookupError):
                     penangan._kirim_privat(
                         halaman_galat("404", "<h1>Halaman tidak ada</h1>"),
@@ -201,7 +186,7 @@ def tangani_profil_get(
                     urllib.parse.parse_qs(
                         urllib.parse.urlparse(jalur_penuh).query
                     )
-                    if jalur_penuh and not target_inline
+                    if jalur_penuh
                     else {}
                 )
                 try:
@@ -209,11 +194,7 @@ def tangani_profil_get(
                 except (TypeError, ValueError):
                     sorot = None
                 pesan = (q.get("pesan", [""])[0] or "")[:200]
-                query_profil = (
-                    urllib.parse.urlsplit(jalur_penuh).query
-                    if not target_inline
-                    else ""
-                )
+                query_profil = urllib.parse.urlsplit(jalur_penuh).query
                 try:
                     import profile_history
                     profile_history.parse_filter(query_profil)
@@ -229,19 +210,7 @@ def tangani_profil_get(
                     pengguna=ident[0] if ident else "",
                     sorot=sorot,
                     pesan=pesan,
-                    bantuan_rencana=(
-                        fragmen_inline
-                        if target_inline and target_inline.posisi != "latihan"
-                        else ""
-                    ),
-                    bantuan_latihan=(
-                        fragmen_inline
-                        if target_inline and target_inline.posisi == "latihan"
-                        else ""
-                    ),
                     query=query_profil,
-                    bantuan_tab=target_inline.posisi if target_inline else "",
-                    bantuan_target=target_inline,
                     privat=True,  # shell privat: tanpa CDN font dan tanpa skrip sandi/kirim-ganda yang diblokir CSP privat
                 )
                 # Selalu privat (no-store + CSP berhash): halaman memuat data anak, jangan bergantung pada penanda

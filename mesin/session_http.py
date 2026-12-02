@@ -311,8 +311,6 @@ def tangani_get(
     if not jalur.startswith("/sesi/") or jalur.endswith("/hapus"):
         return False
 
-    import assistant_http
-
     try:
         with database.buka() as kon:
             if jalur.endswith("/cetak"):
@@ -350,35 +348,13 @@ def tangani_get(
                 )
                 return True
             ident = penangan._identitas()
-            target_inline = None
-            fragmen_inline = ""
+            # Query tetap divalidasi (galat sintaks = 404); tidak ada lagi pemicu ?bantuan=.
             try:
                 pasangan = urllib.parse.parse_qsl(
                     urllib.parse.urlsplit(jalur_penuh).query,
                     keep_blank_values=True,
                     errors="strict",
                 )
-                if any(kunci == "bantuan" for kunci, _nilai in pasangan):
-                    import assistant_inline
-                    target_inline = assistant_inline.parse_query_host(
-                        "sesi", sesi_id, pasangan
-                    )
-                    principal = sessions.ambil_principal_pendamping(
-                        penangan._ambil_token()
-                    )
-                    status_inline = kon.execute(
-                        "SELECT selesai, dibatalkan FROM sesi WHERE id = ?",
-                        (sesi_id,),
-                    ).fetchone()
-                    fragmen_inline = assistant_http.fragmen_inline(
-                        principal,
-                        target_inline,
-                        dalam_form=bool(
-                            status_inline
-                            and status_inline["selesai"]
-                            and status_inline["dibatalkan"] is None
-                        ),
-                    )
             except (ValueError, LookupError):
                 penangan._kirim_privat(
                     _halaman("404", "<h1>Halaman tidak ada</h1>"), 404
@@ -419,11 +395,9 @@ def tangani_get(
                 pesan=pesan_tinjauan,
                 peran=ident[1] if ident else "guru",
                 pengguna=ident[0] if ident else "",
-                bantuan=fragmen_inline,
-                bantuan_nomor=(target_inline.nomor if target_inline else None),
                 **tampilan_v2,
             )
-            privat = bool(target_inline or tampilan_v2)
+            privat = bool(tampilan_v2)
             selesai = bool(
                 ident
                 and ident[1] == "guru"

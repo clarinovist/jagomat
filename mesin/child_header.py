@@ -36,16 +36,6 @@ def identitas(siswa, *, kelas_sekolah=None, id_judul='judul-profil', kembali=Non
     )
 
 
-def tombol_pendamping(target, *, status_akses, form_id=''):
-    """Pindahkan pemicu existing; form latihan dan draf native tetap terhubung."""
-    from assistant_components import hubungkan_form, tombol_buka
-    tombol = tombol_buka(target, dalam_form=bool(form_id), label='Tanya', status_akses=status_akses)
-    # Label keadaan akses tetap terbaca (tombol_buka menambahkan "Tanya" ke nama aksesibel).
-    if form_id:
-        tombol = hubungkan_form(tombol, form_id)
-    return tombol
-
-
 # Hanya identitas anak dan tab profil; topbar & pemicu Tanya milik shell bersama (shell_guru_style).
 _H = '.bungkus-st.pendamping-editorial-st.profil-workspace-st.anak-header-st'
 GAYA_HEADER_ANAK = f"""

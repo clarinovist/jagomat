@@ -238,37 +238,6 @@ def test_kategori_asing_tidak_diteruskan(kategori):
     assert ai_errors.kategori_aman(galat) == "network_atau_provider"
 
 
-@pytest.mark.parametrize("jenis", ["validasi", "timeout", "kuota"])
-def test_http_default_error_aman_draf_host_utuh_dan_tanpa_autosave(server, monkeypatch, caplog, jenis):
-    token, data, _, _ = mulai(server, soal=True)
-    monkeypatch.setattr(assistant_service, "panggil_provider_default", _PANGGIL_DEFAULT)
-    _siapkan_default(monkeypatch)
-    pilihan = {"konten": json.dumps(_respons(butuh_klarifikasi=RAHASIA))} if jenis == "validasi" else {}
-    if jenis == "timeout":
-        pilihan["galat"] = socket.timeout(RAHASIA)
-    if jenis == "kuota":
-        with ai_store.buka(ai_service.path_store()) as ai:
-            ai.execute("UPDATE konfigurasi SET request_akun_harian=0")
-    panggilan = _transport(monkeypatch, **pilihan)
-    with caplog.at_level(logging.WARNING, logger="assistant_service"):
-        kode, isi, header = server.minta(
-            "/pendamping/inline/pesan", cookie=token,
-            data={**data, "pesan": "Pesan sintetis."}, headers=_origin(server),
-        )
-    assert kode == 409
-    pesan_ui = {"validasi": "Format balasan", "timeout": "terlalu lama", "kuota": "Batas pemakaian"}[jenis]
-    assert pesan_ui in isi
-    assert RAHASIA not in isi + caplog.text
-    assert 'role="alert"' in isi and 'name="pesan"' in isi
-    assert "Baris satu\nbaris dua" in isi
-    assert "Baris satu" not in caplog.text
-    assert f'data-request-id="{data["request_id"]}:jawaban"' not in isi
-    assert header["Cache-Control"] == "no-store"
-    with assistant_schema.buka() as kon:
-        assert kon.execute("SELECT COUNT(*) FROM pesan").fetchone()[0] == 0
-    with server.buka() as kon:
-        assert kon.execute("SELECT COUNT(*) FROM jawaban").fetchone()[0] == 0
-    assert len(panggilan) == (0 if jenis == "kuota" else 1)
 
 
 @pytest.mark.parametrize("pengaturan,kategori", [
