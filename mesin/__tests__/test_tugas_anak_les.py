@@ -417,3 +417,24 @@ def test_kirim_tanpa_field_soal_tidak_mengubah_isian_tersimpan(tmp_path, monkeyp
         server.berhenti()
     assert sebelum["belum_pernah"] and sebelum["restatement"] == "mencari jumlah" and sebelum["jawaban"] == "12"
     assert sesudah == sebelum
+
+
+def test_kirim_foto_terunggah_saat_dipilih_dengan_tombol_cadangan(tmp_path, monkeypatch, gerbang):
+    import base64
+    import hashlib
+    import tugas_anak_pages
+
+    server = _server(tmp_path, monkeypatch)
+    try:
+        d = _siapkan(server)
+        kode, isi, header = _minta(server, f"/murid/tugas/{d['sesi']}/kirim")
+    finally:
+        server.berhenti()
+    assert kode == 200
+    skrip = tugas_anak_pages.SKRIP_FOTO_LANGSUNG
+    assert skrip in isi and "la-foto-unggah" in isi  # tombol tetap ada sebagai cadangan
+    badan = skrip[len("<script>"):-len("</script>")]
+    sha = base64.b64encode(hashlib.sha256(badan.encode()).digest()).decode("ascii")
+    # Halaman murid login saat ini tanpa header CSP; bila kelak dipasang, skrip ini harus tetap diizinkan.
+    csp = {k.lower(): v for k, v in header.items()}.get("content-security-policy")
+    assert csp is None or f"'sha256-{sha}'" in csp

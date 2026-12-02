@@ -114,8 +114,23 @@ def _tombol_ragu(sesi_id: int, ragu: List[int]) -> str:
     return f'<a class="la-btn garis" href="{tautan}">Periksa soal nomor {ragu[0]}</a>'
 
 
+# Foto kertas langsung terunggah begitu dipilih (aturan "JS bebas", keputusan Pemilik 2 Des 2026). Tombol Unggah
+# disembunyikan oleh skrip; bila skrip tidak jalan, tombol itu tetap tampil dan form native tetap bekerja.
+SKRIP_FOTO_LANGSUNG = """<script>
+(function () {
+  var isian = document.getElementById('foto-tugas');
+  if (!isian || !isian.form) { return; }
+  var tombol = isian.form.querySelector('.la-foto-unggah');
+  if (tombol) { tombol.style.display = 'none'; }
+  isian.addEventListener('change', function () {
+    if (isian.files && isian.files.length) { isian.form.submit(); }
+  });
+})();
+</script>"""
+
+
 def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], sapaan: str = "gurumu") -> str:
-    """Coretan yang tersimpan + form foto kertas (multipart, tanpa JS, tanpa AI). Boleh dilewati."""
+    """Coretan yang tersimpan + form foto kertas (multipart, terunggah saat dipilih, tanpa AI). Boleh dilewati."""
     coretan = sorted(lampiran["coretan"].items())
     daftar = "".join(
         f'<li class="la-thumb-ubin"><figure>'
@@ -141,7 +156,8 @@ def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], s
             '<span>Foto kertas coretan</span>'
             '<input class="la-sr" type="file" id="foto-tugas" name="foto" '
             'accept="image/jpeg,image/png" capture="environment"></label>'
-            '<button type="submit" class="la-btn garis">Unggah foto</button></form>')
+            '<button type="submit" class="la-btn garis la-foto-unggah">Unggah foto</button></form>'
+            + SKRIP_FOTO_LANGSUNG)
     if len(lampiran["foto"]) >= tugas_lampiran.MAKS_FOTO_PER_SESI:
         form = '<p class="la-redup">Fotonya sudah cukup untuk tugas ini.</p>'
     return (f'<section class="la-lampir" id="cara-mengerjakan" aria-labelledby="judul-cara">'
