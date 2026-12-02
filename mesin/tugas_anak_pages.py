@@ -22,7 +22,7 @@ import student_submissions
 import tugas_anak_baca as tab
 import tugas_lampiran
 import tugas_ragu
-from murid_shell import PANAH_KEMBALI, aksi_topbar, kepala_murid, topbar_murid
+from murid_shell import PANAH_KEMBALI, aksi_topbar, ikon_murid, kepala_murid, topbar_murid
 
 JALUR_KERJAKAN = "/murid/kerjakan/{}"
 TEKS_TIDAK_BISA_DIUBAH = "Setelah dikirim, jawaban tidak bisa diubah lagi."
@@ -34,15 +34,16 @@ def _e(nilai) -> str:
     return html.escape(str(nilai))
 
 
-def _halaman(judul: str, isi: str, *, kembali: str, label_kembali: str) -> bytes:
+def _halaman(judul: str, isi: str, *, kembali: str, label_kembali: str, topbar_kanan: Optional[str] = None) -> bytes:
     from style_stitch import gaya_stitch
+    kanan = topbar_kanan if topbar_kanan is not None else aksi_topbar(kembali, label_kembali, PANAH_KEMBALI)
     return f"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{brand.judul(judul)}</title>{brand.tag_kepala()}
 {kepala_murid(gaya_stitch() + les_anak_style.GAYA_HALAMAN)}</head><body class="st">
 <div class="murid-wadah-st">
-{topbar_murid(aksi_topbar(kembali, label_kembali, PANAH_KEMBALI))}
+{topbar_murid(kanan)}
 <main id="utama" class="murid-kanvas-st la-isi" aria-labelledby="judul-tugas">
 {isi}
 </main></div></body></html>""".encode()
@@ -55,8 +56,8 @@ bungkus_halaman = _halaman   # dipakai layar les anak lain (Paket selesai)
 
 def _label_nomor(diisi: bool, ragu: bool) -> tuple:
     if not diisi:
-        return " kosong", "kosong"
-    return (" kosong", "ragu") if ragu else ("", "dijawab")
+        return " kosong", "belum"
+    return (" ragu", "ragu") if ragu else ("", "dijawab")
 
 
 def _nomor_html(status: List[tuple], ragu=frozenset()) -> str:
@@ -72,8 +73,9 @@ def _ajakan_kosong(sesi_id: int, kosong: List[int]) -> str:
         return ""
     nomor = ", ".join(str(n) for n in kosong)
     tautan = f'{JALUR_KERJAKAN.format(sesi_id)}#soal-{kosong[0]}'
-    return (f'<p>Soal nomor <b>{_e(nomor)}</b> masih kosong. Mau diisi dulu sebelum dikirim?</p>'
-            f'<p><a class="la-tombol sekunder" href="{tautan}">Isi soal nomor {kosong[0]}</a></p>')
+    return (f'<div class="la-info kuning"><p>Soal nomor <b>{_e(nomor)}</b> masih kosong. '
+            'Mau diisi dulu sebelum dikirim?</p>'
+            f'<p><a class="la-btn garis" href="{tautan}">Isi soal nomor {kosong[0]}</a></p></div>')
 
 
 def _ajakan_cara(sesi_id: int, tanpa_cara: List[int]) -> str:
@@ -82,8 +84,9 @@ def _ajakan_cara(sesi_id: int, tanpa_cara: List[int]) -> str:
         return ""
     nomor = ", ".join(str(n) for n in tanpa_cara)
     tautan = f'{JALUR_KERJAKAN.format(sesi_id)}#soal-{tanpa_cara[0]}'
-    return (f'<p>Soal nomor <b>{_e(nomor)}</b> belum ada caranya. Pilih caramu supaya jawabannya bisa dinilai.</p>'
-            f'<p><a class="la-tombol sekunder" href="{tautan}">Pilih cara soal nomor {tanpa_cara[0]}</a></p>')
+    return (f'<div class="la-info"><p>Soal nomor <b>{_e(nomor)}</b> belum ada caranya. '
+            'Pilih caramu supaya jawabannya bisa dinilai.</p>'
+            f'<p><a class="la-btn garis" href="{tautan}">Pilih cara soal nomor {tanpa_cara[0]}</a></p></div>')
 
 
 def _form_kirim(kon, sesi_id: int, sapaan: str) -> str:
@@ -91,7 +94,7 @@ def _form_kirim(kon, sesi_id: int, sapaan: str) -> str:
     return (f'<form method="post" action="{JALUR_KERJAKAN.format(sesi_id)}">'
             '<input type="hidden" name="flow_kosong" value="1">'
             f'<input type="hidden" name="revisi_pekerjaan" value="{_e(revisi)}">'
-            f'<button type="submit" name="aksi" value="selesai" class="la-tombol">Kirim ke {_e(sapaan)}</button>'
+            f'<button type="submit" name="aksi" value="selesai" class="la-btn koral">Kirim ke {_e(sapaan)}</button>'
             '</form>')
 
 
@@ -99,30 +102,42 @@ def _ajakan_ragu(sesi_id: int, ragu: List[int]) -> str:
     if not ragu:
         return ""
     nomor = ", ".join(str(n) for n in ragu)
+    return (f'<div class="la-info"><p>Soal nomor {_e(nomor)} kamu tandai <b>ragu</b>. '
+            'Mau periksa lagi sebelum dikirim?</p></div>')
+
+
+def _tombol_ragu(sesi_id: int, ragu: List[int]) -> str:
+    if not ragu:
+        return ""
     tautan = f'{JALUR_KERJAKAN.format(sesi_id)}#soal-{ragu[0]}'
-    return (f'<p>Soal nomor <b>{_e(nomor)}</b> kamu tandai ragu. Mau periksa lagi sebelum dikirim?</p>'
-            f'<p><a class="la-tombol sekunder" href="{tautan}">Periksa soal nomor {ragu[0]}</a></p>')
+    return f'<a class="la-btn garis" href="{tautan}">Periksa soal nomor {ragu[0]}</a>'
 
 
-def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str]) -> str:
+def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], sapaan: str = "gurumu") -> str:
     """Coretan yang tersimpan + form foto kertas (multipart, tanpa JS, tanpa AI). Boleh dilewati."""
     coretan = sorted(lampiran["coretan"])
     daftar = "".join(f"<li>Soal {n} · papan coret</li>" for n in coretan)
     daftar += "".join(f"<li>Foto kertas {i}</li>" for i, _ in enumerate(lampiran["foto"], 1))
-    isi_daftar = f'<ul class="la-riwayat">{daftar}</ul>' if daftar else '<p class="la-redup">Belum ada lampiran.</p>'
+    isi_daftar = f'<ul class="la-thumb">{daftar}</ul>' if daftar else '<p class="la-redup">Belum ada lampiran.</p>'
     kabar = f'<p role="status"><b>{_e(pesan_foto)}</b></p>' if pesan_foto else ""
-    form = (f'<form method="post" action="/murid/tugas/{sesi_id}/foto" enctype="multipart/form-data">'
-            '<label for="foto-tugas">Foto kertas coretan</label> '
-            '<input type="file" id="foto-tugas" name="foto" accept="image/jpeg,image/png" capture="environment"> '
-            '<button type="submit" class="la-tombol sekunder">Unggah foto</button></form>')
+    form = (f'<form class="la-foto-form" method="post" action="/murid/tugas/{sesi_id}/foto" '
+            'enctype="multipart/form-data">'
+            f'<label class="la-foto" for="foto-tugas">{ikon_murid("kamera")}'
+            '<span>Foto kertas coretan</span>'
+            '<input class="la-sr" type="file" id="foto-tugas" name="foto" '
+            'accept="image/jpeg,image/png" capture="environment"></label>'
+            '<button type="submit" class="la-btn garis">Unggah foto</button></form>')
     if len(lampiran["foto"]) >= tugas_lampiran.MAKS_FOTO_PER_SESI:
         form = '<p class="la-redup">Fotonya sudah cukup untuk tugas ini.</p>'
-    return (f'<section class="la-panel" id="cara-mengerjakan" aria-labelledby="judul-cara">'
-            f'<h2 id="judul-cara">Cara mengerjakan <span class="la-redup">Boleh dilewati</span></h2>'
-            '<p class="la-redup">Coretan membantu gurumu melihat cara kamu berpikir, bukan cuma jawabannya. '
-            'Coretan di papan coret ikut tersimpan saat kamu menekan Simpan atau Lanjut ke kirim. '
+    return (f'<section class="la-lampir" id="cara-mengerjakan" aria-labelledby="judul-cara">'
+            '<div class="la-lampir-atas"><h2 id="judul-cara">Cara mengerjakan</h2>'
+            '<span class="la-ch netral">Boleh dilewati</span></div>'
+            f'<p class="la-meta2">Coretan membantu {_e(sapaan)} melihat cara kamu berpikir, '
+            'bukan cuma jawabannya.</p>'
+            f'{kabar}{isi_daftar}'
+            '<p class="la-meta2">Coretan di papan coret ikut tersimpan saat kamu menekan Simpan atau Lanjut ke kirim. '
             'Kalau kamu menghitung di kertas, foto saja kertasnya.</p>'
-            f'{kabar}{isi_daftar}{form}</section>')
+            f'{form}</section>')
 
 
 def halaman_kirim(kon, siswa_id: int, sesi_id: int, pesan_foto: Optional[str] = None) -> Optional[bytes]:
@@ -132,21 +147,26 @@ def halaman_kirim(kon, siswa_id: int, sesi_id: int, pesan_foto: Optional[str] = 
         return None
     status = tab.status_nomor(kon, siswa_id, sesi_id)
     kosong = [n for n, diisi in status if not diisi]
+    ragu = tugas_ragu.nomor_ragu(kon, siswa_id, sesi_id)
     sapaan = teks.PenamaGuru()(item["guru_akun"])
     judul = "Semua soal sudah dijawab!" if not kosong else f"{len(kosong)} soal masih kosong"
-    isi = (f'<header class="la-kartu"><p class="la-alis"><span>{_e(kartu.judul_tugas(item))}</span>'
-           f'<span class="la-tenggat">Siap dikirim</span></p>'
-           f'<h1 id="judul-tugas">{_e(judul)}</h1>'
-           f'<p class="la-redup">{_e(item["label"])} · {int(item["jumlah"])} soal</p></header>'
-           f'<section class="la-panel" aria-label="Ringkasan soal">{_nomor_html(status, frozenset(tugas_ragu.nomor_ragu(kon, siswa_id, sesi_id)))}'
+    judul_tugas = kartu.judul_tugas(item)
+    topbar_kanan = f'<span class="la-topbar-anak"><b>{_e(judul_tugas)}</b><span>Siap dikirim</span></span>'
+    isi = (f'<header class="la-sapa">{brand.maskot("menyapa", 96, kelas="la-sapa-maskot")}'
+           f'<div><h1 id="judul-tugas">{_e(judul)}</h1>'
+           f'<p class="la-sapa-meta">{_e(item["label"])} · {int(item["jumlah"])} soal</p></div></header>'
+           f'<section class="la-kartu" aria-label="Ringkasan soal">{_nomor_html(status, frozenset(ragu))}'
            f'{_ajakan_kosong(sesi_id, kosong)}{_ajakan_cara(sesi_id, tab.nomor_tanpa_cara(kon, siswa_id, sesi_id))}'
-           f'{_ajakan_ragu(sesi_id, tugas_ragu.nomor_ragu(kon, siswa_id, sesi_id))}'
+           f'{_ajakan_ragu(sesi_id, ragu)}'
            '</section>'
-           f'{_cara_mengerjakan(sesi_id, tugas_lampiran.daftar(kon, sesi_id), pesan_foto)}'
-           f'<section class="la-panel" aria-label="Kirim">{_form_kirim(kon, sesi_id, sapaan)}'
-           f'<p class="la-redup">{TEKS_TIDAK_BISA_DIUBAH}</p>'
-           f'<p><a href="{JALUR_KERJAKAN.format(sesi_id)}">Kembali ke soal</a></p></section>')
-    return _halaman("Kirim tugas", isi, kembali=JALUR_KERJAKAN.format(sesi_id), label_kembali="Soal")
+           f'{_cara_mengerjakan(sesi_id, tugas_lampiran.daftar(kon, sesi_id), pesan_foto, sapaan)}'
+           f'<section class="la-aksi-kirim" aria-label="Kirim">{_tombol_ragu(sesi_id, ragu)}'
+           f'{_form_kirim(kon, sesi_id, sapaan)}'
+           f'<p class="la-catatan-tengah">{TEKS_TIDAK_BISA_DIUBAH}</p>'
+           f'<p class="la-catatan-tengah"><a class="la-tautan-redup" href="{JALUR_KERJAKAN.format(sesi_id)}">Kembali ke soal</a></p>'
+           '</section>')
+    return _halaman("Kirim tugas", isi, kembali=JALUR_KERJAKAN.format(sesi_id), label_kembali="Soal",
+                    topbar_kanan=topbar_kanan)
 
 
 # --- Terkirim ---------------------------------------------------------------------------

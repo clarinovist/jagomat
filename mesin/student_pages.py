@@ -200,6 +200,21 @@ def _hero_sapaan(nama: str) -> str:
     return f'<div class="murid-sapa-st">{brand.maskot("menyapa", 96, kelas="murid-sapa-maskot-st")}{hero}</div>'
 
 
+def _sapaan_les(nama: str) -> str:
+    """Sapaan ringkas beranda les: maskot di kiri, nama besar, tanggal WIB tanpa kotak hero."""
+    import domain_clock
+    import format_tanggal
+    import les_anak_teks as teks
+    wib = domain_clock.hari_wib()
+    tgl = f"{teks.HARI[wib.weekday()]}, {wib.day} {format_tanggal.BULAN_PENDEK[wib.month - 1]}"
+    return (
+        '<div class="la-sapa">'
+        f'{brand.maskot("menyapa", 96, kelas="la-sapa-maskot")}'
+        f'<div><h1 id="judul-sapaan">Halo, {_escape(nama)}!</h1>'
+        f'<p class="la-sapa-meta">{_escape(tgl)}</p></div></div>'
+    )
+
+
 def halaman_daftar_sesi_baru(
     kon, siswa_id: int, nama: str, sesi_selesai: int | None = None, lomba_aktif: bool = False,
     sekarang: int | None = None, orang_tua: bool = False,
@@ -283,7 +298,7 @@ def halaman_daftar_sesi_baru(
         )
     else:
         topbar = topbar_murid(tombol_keluar())
-    sapaan = _hero_sapaan(nama)
+    sapaan = _sapaan_les(nama) if ada_paket else _hero_sapaan(nama)
     gaya_les = ""
     if ada_paket:
         import les_anak_style
