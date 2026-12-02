@@ -72,3 +72,34 @@ def periksa_pin(kon, siswa_id: int, pin) -> bool:
 def hapus(kon, siswa_id: int) -> bool:
     """Hapus PIN anak; True bila ada baris terhapus."""
     return kon.execute("DELETE FROM pin_orang_tua WHERE siswa_id = ?", (siswa_id,)).rowcount > 0
+
+
+AKSI_HAPUS_ADMIN = "hapus_admin"
+_MAKS_OLEH = 64
+
+
+def hapus_oleh_admin(kon, siswa_id: int, oleh: str, kini: int) -> bool:
+    """Admin menghapus PIN (orang tua lupa PIN): DELETE + satu baris jejak di transaksi pemanggil.
+
+    False tanpa jejak bila anak tidak punya PIN. `oleh` = id akun admin; tidak pernah tampil di sisi anak/orang tua.
+    """
+    if type(siswa_id) is not int or siswa_id <= 0:
+        raise ValueError("siswa_id tidak sah")
+    if type(oleh) is not str or not 1 <= len(oleh) <= _MAKS_OLEH:
+        raise ValueError("pelaku tidak sah")
+    waktu = waktu_utc(kini)
+    if not hapus(kon, siswa_id):
+        return False
+    kon.execute(
+        "INSERT INTO pin_orang_tua_jejak(siswa_id, aksi, oleh, dibuat) VALUES (?, ?, ?, ?)",
+        (siswa_id, AKSI_HAPUS_ADMIN, oleh, waktu),
+    )
+    return True
+
+
+def daftar_jejak(kon, siswa_id: int, batas: int = 50) -> list:
+    """Jejak terbaru anak ini: list (aksi, oleh, dibuat) urut terbaru dulu."""
+    return [tuple(b) for b in kon.execute(
+        "SELECT aksi, oleh, dibuat FROM pin_orang_tua_jejak WHERE siswa_id = ? ORDER BY id DESC LIMIT ?",
+        (siswa_id, int(batas)),
+    )]

@@ -36,6 +36,7 @@ import kontak_akun
 import kode_murid
 import lembaga_store
 import paket_belajar_katalog as katalog
+import pin_orang_tua_store as pin_store
 import students
 import tautan_ortu_dasar as tautan
 
@@ -146,6 +147,8 @@ class DetailAnak:
     sisa_hari: Optional[int]
     gagal_paket: bool = False
     gagal_tautan: bool = False
+    pin_terpasang: Optional[bool] = None  # None = status PIN tirai tidak terbaca
+    pin_dihapus_terakhir: Optional[str] = None  # `dibuat` (UTC) jejak hapus admin terakhir
 
 
 def _bagian(nilai: Iterable) -> Iterable[list]:
@@ -538,6 +541,15 @@ def _tagihan(kon_admin, siswa_id: int, kini: str) -> Tuple[TagihanAnak, ...]:
     return tuple(hasil)
 
 
+def _status_pin(kon, siswa_id: int) -> Tuple[Optional[bool], Optional[str]]:
+    """(PIN tirai terpasang?, waktu hapus admin terakhir); (None, None) bila tidak terbaca."""
+    try:
+        jejak = pin_store.daftar_jejak(kon, siswa_id, batas=1)
+        return pin_store.ada_pin(kon, siswa_id), (jejak[0][2] if jejak else None)
+    except sqlite3.Error:
+        return None, None
+
+
 def baca_detail(
     kon,
     konteks: Q.KonteksAdmin,
@@ -561,6 +573,7 @@ def baca_detail(
     wa = _peta_kontak(kon, [akun_murid]).get(akun_murid) if akun_murid else None
     tautan_peta, gagal_tautan = _tautan_semua([anak.id])
     tautan_dibuat = tautan_peta.get(anak.id)
+    pin_terpasang, pin_dihapus_terakhir = _status_pin(kon, anak.id)
 
     masa: Tuple[km.MasaPaket, ...] = ()
     tagihan: Tuple[TagihanAnak, ...] = ()
@@ -583,6 +596,6 @@ def baca_detail(
     return DetailAnak(
         anak, kode, detail.sesi_terbaru, masa, tagihan, guru, wa, tautan_dibuat,
         paket["status"], paket["nama"], paket["berakhir"], paket["sisa"],
-        gagal_paket, gagal_tautan,
+        gagal_paket, gagal_tautan, pin_terpasang, pin_dihapus_terakhir,
     )
 

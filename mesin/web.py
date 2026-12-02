@@ -197,6 +197,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/pesan-wa/guru", "admin"),  # Panel Guru v2 Fase 6 K9: tandai WA admin->guru terkirim
     ("/admin/kelas/serah-terima", "admin"),  # Panel Guru v2 Fase 6 K8: simpan/terbitkan ringkasan serah terima
     ("/admin/tautan-ortu/putar", "admin"),  # Tautan orang tua: putar tautan anak (tinjauan konfirmasi + token form terikat aksi); tanpa GET
+    ("/admin/siswa/pin-hapus", "admin"),  # PIN tirai: admin hapus PIN anak (token form terikat aksi + centang + sandi ulang); tanpa GET
     ("/admin/kurikulum/cp", "admin"),  # ubah pemetaan CP per grup; tinjauan bertanda tangan + sandi ulang
     ("/admin/kurikulum/cp/kembalikan", "admin"),  # kembalikan pemetaan CP ke bawaan kode (aksi dan tinjauan sendiri)
     ("/admin/kurikulum/label", "admin"),  # ubah label awam topik; tinjauan bertanda tangan + sandi ulang

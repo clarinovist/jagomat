@@ -490,9 +490,10 @@ def _render_get(penangan, principal, query):
                 if detail is None:
                     return _tidak_ada(penangan)
                 csrf = ""
-                form_kelas = kartu_tautan = form_login = ""
+                form_kelas = kartu_tautan = form_login = form_pin = ""
                 boleh_aksi = principal.metode == "cookie"
                 if boleh_aksi:
+                    import pin_admin_http
                     import tautan_ortu_admin
                     akun_admin = _akun_principal(principal)
                     sesi = _wajib_cookie(penangan, principal)
@@ -504,6 +505,7 @@ def _render_get(penangan, principal, query):
                     )
                     form_kelas = admin_pages.form_kelas_sekolah(detail, csrf, token_kelas)
                     kartu_tautan = tautan_ortu_admin.kartu_putar(principal, sesi, detail.siswa.id)
+                    form_pin = pin_admin_http.form_hapus(principal, sesi, detail.siswa.id)
                     if detail.siswa.login_id:
                         target = _target_akun(detail.siswa.login_id)
                         if (target is not None and target.get("peran") == "murid"
@@ -545,9 +547,16 @@ def _render_get(penangan, principal, query):
                                  if a.get("id_akun") and a.get("pengguna")}
                     riwayat = admin_anak_riwayat.baca(
                         _path_admin(), detail.siswa.id, akun_ids, nama_akun=nama_akun)
+                    import pin_orang_tua_store
+                    try:
+                        jejak_pin = pin_orang_tua_store.daftar_jejak(kon, detail.siswa.id, admin_anak_riwayat.BATAS)
+                    except sqlite3.Error:
+                        jejak_pin = ()
+                    riwayat = admin_anak_riwayat.gabung_jejak_pin(riwayat, jejak_pin, nama_akun=nama_akun)
                 isi = admin_anak_pages.render_detail(
                     data_anak, tab=tab, form_kelas=form_kelas,
-                    kartu_tautan=kartu_tautan, form_login=form_login, boleh_aksi=boleh_aksi,
+                    kartu_tautan=kartu_tautan, form_login=form_login, form_pin=form_pin,
+                    pesan=query.get("pesan", "") if tab == "orang_tua" else "", boleh_aksi=boleh_aksi,
                     boleh_hapus=boleh_aksi and snapshot is not None, riwayat=riwayat,
                 )
                 judul = detail.siswa.nama
@@ -651,7 +660,8 @@ def _render_get(penangan, principal, query):
                     return _galat(penangan, 503, "Jurnal status guru tidak bisa dibaca.")
             else:
                 raise ValueError("Sumber tidak dikenal.")
-    skrip = principal.metode == "cookie" and section == "keluarga"
+    # Detail anak juga memuat form bersandi (login anak, hapus PIN tirai): mata sandi + confirm() destruktif.
+    skrip = principal.metode == "cookie" and (section == "keluarga" or (section == "siswa" and bool(query.get("id"))))
     _kirim_privat(
         penangan,
         _halaman_admin(principal, section, isi, penangan=penangan, skrip=skrip, judul=judul,
@@ -1538,6 +1548,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     import tautan_ortu_admin  # `/admin/tautan-ortu/putar`: putar tautan orang tua per anak (admin saja)
     if tautan_ortu_admin.tangani_post(penangan, jalur):
+        return True
+    import pin_admin_http  # `/admin/siswa/pin-hapus`: hapus PIN tirai anak (orang tua lupa PIN; sandi ulang admin)
+    if pin_admin_http.tangani_post(penangan, jalur):
         return True
     if admin_kurikulum_cp_http.tangani_post(penangan, jalur):
         return True

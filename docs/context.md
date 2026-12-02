@@ -301,6 +301,8 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   tanpa_batas_berlaku=True)`, `pesanan_pages.COPY_STATUS`; skrip = `SKRIP_MATA_SANDI` dan `SKRIP_CETAK` (`peta_browser.py`, tombol cetak lembar A4), hash CSP lewat opsi `skrip_sandi` pada
   `web._kirim_privat`; isi halaman memakai `playful_components`, urutan blok dan PIN `<details>` ada di `halaman_isi`). Status tirai di `tirai_orang_tua.py`: peta memori proses (Lock) berkunci (sha256 token cookie, id_akun, siswa_id),
   30 menit, dibersihkan di `/keluar`; bukan cookie dan bukan `sessions.py` (berkas kontrak rilis). Restart menutup semua tirai (fail-closed).
+  Admin hapus PIN (lupa PIN): `pin_admin_http.py` (pola `tautan_ortu_admin` + `admin_http._sandi_ulang`), jejak
+  append-only `pin_orang_tua_jejak` (`schema_daftar_anak.py`, trigger pola `pindah_siswa`), `tirai_orang_tua.tutup_siswa`.
   Laju PIN: `laju_masuk` ruang `pin-orang-tua` per (anak, IP), dicek sebelum PBKDF2. Basic auth tidak pernah membuka tirai. Nama modul
   sengaja tanpa `store`/`schema` (sidik jari kontrak), kecuali `parent_report_store` yang bertambah `terbit_terbaru` (ikut pin recovery).
 - **Halaman langganan Latihan Harian** (`harian_langganan_pages` + `harian_langganan_style`, CSS lewat parameter opsional `css_tambahan` pada `pesanan_murid_pages.halaman_murid`; halaman Peta pesanan tetap byte-identik): render `/murid/langganan` dan kartu langganan di halaman Ayah/Bunda (judul kartu level 2). Hemat/setara Tahunan dihitung dari `harian_langganan_dasar.PAKET`; `Ringkasan.alasan_tolak` hanya terisi saat tagihan ditolak. Escape lokal berkutip (`quote=True`).

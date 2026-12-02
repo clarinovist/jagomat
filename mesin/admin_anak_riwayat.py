@@ -13,7 +13,8 @@ jujur, bukan daftar kosong yang menyesatkan.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Mapping, Optional, Tuple
+from datetime import datetime, timezone
+from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_store
 
@@ -31,6 +32,8 @@ LABEL_AKSI = {
     "account_login_delete": "Hapus login",
     "registration_config_update": "Ubah pendaftaran mandiri",
 }
+LABEL_JEJAK_PIN = {"hapus_admin": "PIN tirai dihapus admin"}
+_FORMAT_JEJAK = "%Y-%m-%dT%H:%M:%S"
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,32 @@ def _merujuk(entri, rujukan: frozenset, siswa_id: int) -> bool:
 
 def _nama_aksi(kode: str) -> str:
     return LABEL_AKSI.get(kode, kode)
+
+
+def _epoch_utc(teks) -> Optional[int]:
+    try:
+        return int(datetime.strptime(teks, _FORMAT_JEJAK).replace(tzinfo=timezone.utc).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+def gabung_jejak_pin(hasil: HasilRiwayat, jejak: Sequence[tuple], *,
+                     nama_akun: Optional[Mapping[str, str]] = None) -> HasilRiwayat:
+    """Gabungkan jejak PIN tirai (DB utama: (aksi, oleh, dibuat UTC)) ke riwayat jurnal; terbaru dulu, maks `BATAS`.
+
+    Jurnal gagal dibaca tidak menyembunyikan jejak PIN yang terbaca: `gagal` tetap dibawa supaya halaman jujur.
+    """
+    nama = nama_akun or {}
+    tambahan = []
+    for aksi, oleh, dibuat in jejak:
+        waktu = _epoch_utc(dibuat)
+        if waktu is None:
+            continue
+        tambahan.append(BarisRiwayat(waktu, LABEL_JEJAK_PIN.get(aksi, aksi), nama.get(oleh) or oleh))
+    if not tambahan:
+        return hasil
+    semua = sorted(hasil.baris + tuple(tambahan), key=lambda b: b.waktu, reverse=True)[:BATAS]
+    return HasilRiwayat(tuple(semua), hasil.dipindai, gagal=hasil.gagal)
 
 
 def baca(path_admin, siswa_id: int, akun_ids: Iterable[str] = (), *,

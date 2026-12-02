@@ -118,6 +118,7 @@ HARI_SINGKAT = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 PEMISAH_WAKTU = " · "
 COPY_PIN_MASUK_JUDUL = "Masukkan PIN"
 COPY_PIN_MASUK_TEKS = "Halaman ini ditutup dengan PIN. Masukkan 4 angka PIN Ayah/Bunda untuk membukanya."
+COPY_PIN_LUPA = "Lupa PIN? Hubungi admin Jagomat lewat WhatsApp."
 COPY_PIN_SALAH = "PIN belum cocok. Coba lagi."
 COPY_PIN_DIBLOKIR = "Coba lagi beberapa menit lagi."
 COPY_PIN_PERLU_BUKA = "Masukkan PIN dulu, ya."
@@ -194,7 +195,7 @@ def halaman_pin(galat: str = "") -> bytes:
     badan = (
         '<div class="funnel-alur-st">' + _kepala() + _pesan("", galat)
         + f'<section class="ortu-kartu-st" id="ortu-pin-masuk">{maskot}<h2>{_e(COPY_PIN_MASUK_JUDUL)}</h2>'
-        f'<p>{_e(COPY_PIN_MASUK_TEKS)}</p>{form}</section></div>'
+        f'<p>{_e(COPY_PIN_MASUK_TEKS)}</p>{form}<p class="ortu-kecil-st">{_e(COPY_PIN_LUPA)}</p></section></div>'
     )
     return _dokumen(badan)
 

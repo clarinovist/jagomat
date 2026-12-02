@@ -99,6 +99,15 @@ def tutup_sesi(token) -> None:
             del _TERBUKA[kunci]
 
 
+def tutup_siswa(siswa_id) -> None:
+    """Tutup tirai anak ini di semua sesi (dipanggil setelah admin menghapus PIN anak itu)."""
+    if type(siswa_id) is not int:
+        return
+    with _KUNCI:
+        for kunci in [k for k in _TERBUKA if k[2] == siswa_id]:
+            del _TERBUKA[kunci]
+
+
 def _reset() -> None:  # khusus test
     with _KUNCI:
         _TERBUKA.clear()

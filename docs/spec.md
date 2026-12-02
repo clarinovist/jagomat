@@ -325,6 +325,11 @@ Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 iden
   PIN (4 angka) sampai PIN benar; tirai terbuka 30 menit per sesi (hilang saat keluar), salah 5x/15 menit = "Coba lagi beberapa menit lagi."
   Pasang/ganti/hapus PIN hanya saat tirai terbuka atau belum ada PIN (hapus wajib centang konfirmasi). Nomor WhatsApp, kunci, malrule,
   kode diagnosis, dan pembahasan tidak pernah tampil; nomor hanya bisa diubah lewat tim. PIN tirai bukan batas keamanan data.
+  **Lupa PIN (kode lokal 2 Des 2026, belum dirilis):** form PIN menulis "Lupa PIN? Hubungi admin Jagomat lewat WhatsApp."
+  (tanpa nomor). Admin menghapus PIN dari detail anak, tab Orang tua (`POST /admin/siswa/pin-hapus`: token form terikat
+  anak, centang "permintaan dari nomor WhatsApp orang tua yang tercatat", sandi ulang admin); hapus + jejak append-only
+  `pin_orang_tua_jejak` satu transaksi, tirai anak itu ditutup di semua sesi, dan baris "PIN tirai dihapus admin" muncul di
+  tab Riwayat admin. Admin tidak memasang PIN baru; orang tua memasangnya sendiri. Jejak tidak tampil di sisi anak/orang tua.
   Tampilan gaya landing page (24 Nov 2026, presentasi saja): urutan blok = banner "berakhir N hari lagi" (bila ada), sapaan "Halo,
   Ayah/Bunda" + nama anak di pita teal muda dengan maskot (30 Nov 2026, sinkron mockup; tiga angka hari latihan/soal dikerjakan/persen tepat
   pindah jadi ubin di kartu Latihan Harian, hanya saat Latihan Harian aktif; tanpa chip kelas karena

@@ -103,3 +103,26 @@ def test_plafon_entri_membuang_yang_kedaluwarsa_lalu_yang_tertua(monkeypatch):
     assert tirai.terbuka(TOKEN, AKUN, 4, sekarang=T0 + 5) is True
     tirai.buka(TOKEN, AKUN, 5, sekarang=T0 + tirai.UMUR_TIRAI_DETIK + 100)
     assert len(tirai._TERBUKA) == 1
+
+
+
+def test_tutup_siswa_menutup_semua_entri_anak_itu_di_semua_sesi():
+    # Arrange
+    tirai.buka(TOKEN, AKUN, 1, sekarang=T0)
+    tirai.buka(TOKEN_LAIN, AKUN_LAIN, 1, sekarang=T0)
+    tirai.buka(TOKEN, AKUN, 2, sekarang=T0)
+
+    # Act
+    tirai.tutup_siswa(1)
+
+    # Assert
+    assert tirai.terbuka(TOKEN, AKUN, 1, sekarang=T0) is False
+    assert tirai.terbuka(TOKEN_LAIN, AKUN_LAIN, 1, sekarang=T0) is False
+    assert tirai.terbuka(TOKEN, AKUN, 2, sekarang=T0) is True
+
+
+@pytest.mark.parametrize("bukan_int", ["1", None, 1.0, True])
+def test_tutup_siswa_mengabaikan_argumen_bukan_int(bukan_int):
+    tirai.buka(TOKEN, AKUN, 1, sekarang=T0)
+    tirai.tutup_siswa(bukan_int)
+    assert tirai.terbuka(TOKEN, AKUN, 1, sekarang=T0) is True

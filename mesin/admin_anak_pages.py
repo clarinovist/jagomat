@@ -31,10 +31,21 @@ COPY_AKUN_LAMA = ("Akun ini tidak dimigrasi (keputusan 23 Nov). Baca-saja; yang 
                   "atau hapus login.")
 COPY_TAUTAN_BELUM = "Tautan orang tua belum dibuat. Pesan WhatsApp untuk anak ini tertahan sampai tautan ada."
 COPY_TAUTAN_AKTIF = "Tautan orang tua aktif."
+COPY_PIN_ADA = "Terpasang"
+COPY_PIN_TIDAK = "Tidak ada"
+COPY_PIN_GAGAL = "Status PIN tirai belum bisa dibaca."
+COPY_PIN_DIHAPUS_ADMIN = "terakhir dihapus admin %s"
+# Kode pesan tetap dari `pin_admin_http` (303); nilai lain diabaikan, isian tidak pernah dipantulkan.
+PESAN_PIN = {
+    "pin-dihapus": "PIN tirai dihapus. Orang tua bisa memasang PIN baru dari halaman orang tua di akun anak.",
+    "pin-tidak-ada": "Anak ini tidak punya PIN tirai. Tidak ada yang dihapus.",
+}
 COPY_KOSONG_ANAK = "Anak muncul setelah orang tua mendaftar lewat Cek Kemampuan."
 COPY_KOSONG_FILTER = "Ganti filter atau kata kunci."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir untuk mencari dan mengelola akun."
 COPY_RIWAYAT_KOSONG = "Belum ada tindakan admin yang tercatat untuk anak ini."
+COPY_RIWAYAT_GAGAL_SEBAGIAN = ("Jurnal admin belum bisa dibaca sekarang. Yang tampil hanya jejak PIN tirai; "
+                               "tindakan admin lain tidak ditampilkan.")
 COPY_RIWAYAT_GAGAL = "Riwayat admin belum bisa dibaca sekarang. Tidak ada data yang ditampilkan sebagian."
 ID_FORM_PILIH = "form-pilih-anak"
 COPY_PILIH = ("Centang anak yang sudah punya akun murid, lalu tambahkan ke pilihan massal. Anak tanpa akun "
@@ -490,7 +501,23 @@ def _belajar(data: B.DetailAnak) -> str:
     )
 
 
-def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool) -> str:
+def _status_pin(data: B.DetailAnak) -> str:
+    if data.pin_terpasang is None:
+        return '<span class="admin-redup">%s</span>' % e(COPY_PIN_GAGAL)
+    teks = e(COPY_PIN_ADA if data.pin_terpasang else COPY_PIN_TIDAK)
+    if data.pin_dihapus_terakhir:
+        teks += ' <span class="admin-meta">\u00b7 %s</span>' % e(
+            COPY_PIN_DIHAPUS_ADMIN % admin_pola.tanggal_wib(data.pin_dihapus_terakhir + "Z"))
+    return teks
+
+
+def _kabar_pin(pesan: str) -> str:
+    teks = PESAN_PIN.get(pesan)
+    return '<p class="admin-kartu admin-catatan" role="status">%s</p>' % e(teks) if teks else ""
+
+
+def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str = "",
+               pesan: str = "") -> str:
     wa = samar_wa(data.wa) if data.wa else "Nomor WhatsApp belum ada."
     if data.tautan_dibuat:
         tautan = '%s <span class="admin-meta">\u00b7 dibuat %s</span>' % (
@@ -499,14 +526,16 @@ def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool) -> str:
         tautan = '<span class="admin-redup">%s</span>' % e(COPY_TAUTAN_BELUM)
     isi_kontak = (
         '<dl class="admin-rincian"><dt>WhatsApp orang tua</dt><dd>%s <span class="admin-meta">(disamarkan)</span></dd>'
-        '<dt>Halaman orang tua</dt><dd>%s</dd></dl>'
-        % (e(wa), tautan)
+        '<dt>Halaman orang tua</dt><dd>%s</dd><dt>PIN tirai</dt><dd>%s</dd></dl>'
+        % (e(wa), tautan, _status_pin(data))
     )
+    if boleh_aksi and data.pin_terpasang and form_pin:
+        isi_kontak += form_pin
     if not boleh_aksi:
         kartu = '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
     else:
         kartu = kartu_tautan or '<p class="admin-meta">Formulir tautan belum tersedia.</p>'
-    return _kartu("Kontak orang tua", isi_kontak) + kartu
+    return _kabar_pin(pesan) + _kartu("Kontak orang tua", isi_kontak) + kartu
 
 
 def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool) -> str:
@@ -555,9 +584,11 @@ def _zona_bahaya(data: B.DetailAnak, boleh_aksi: bool, boleh_hapus: bool) -> str
 
 def _riwayat(hasil) -> str:
     """Tabel Waktu (WIB), Tindakan, Oleh; tanpa kontak, sandi, atau token."""
-    if hasil is None or getattr(hasil, "gagal", True):
+    if hasil is None or (getattr(hasil, "gagal", True) and not getattr(hasil, "baris", ())):
         return _kartu("Riwayat", '<p class="admin-kartu admin-galat" role="alert">%s</p>'
                       % e(COPY_RIWAYAT_GAGAL))
+    galat = ('<p class="admin-kartu admin-galat" role="alert">%s</p>' % e(COPY_RIWAYAT_GAGAL_SEBAGIAN)
+             if hasil.gagal else "")
     if not hasil.baris:
         return admin_pola.kosong("Belum ada riwayat", COPY_RIWAYAT_KOSONG)
     baris = "".join(
@@ -572,7 +603,7 @@ def _riwayat(hasil) -> str:
         '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Waktu</th>'
         '<th scope="col">Tindakan</th><th scope="col">Oleh</th></tr></thead>'
         '<tbody>%s</tbody></table></div></section>' % (len(hasil.baris), baris)
-    )
+    ) + galat
 
 
 def render_detail(
@@ -582,6 +613,8 @@ def render_detail(
     form_kelas: str = "",
     kartu_tautan: str = "",
     form_login: str = "",
+    form_pin: str = "",
+    pesan: str = "",
     boleh_aksi: bool = False,
     boleh_hapus: bool = False,
     riwayat=None,
@@ -594,7 +627,7 @@ def render_detail(
         "paket": _paket(data),
         "belajar": _belajar(data),
         "riwayat": _riwayat(riwayat),
-        "orang_tua": _orang_tua(data, kartu_tautan, boleh_aksi),
+        "orang_tua": _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan),
         "login": _login(data, form_login, boleh_aksi),
     }[aktif]
     return (
