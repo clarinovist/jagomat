@@ -167,7 +167,8 @@ def test_halaman_bayar_tanpa_paragraf_refund():
                             role="murid", akun="akun-1")
     isi_peta = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, "Raka"))
     html_peta = pesanan_pages.halaman_pembayaran_murid(ident, isi_peta).decode()
-    assert "tidak dapat dikembalikan" not in html_peta and "Tidak ada uang kembali" not in html_peta
+    assert "funnel-catatan-st" not in html_peta and "Tidak ada uang kembali" not in html_peta
+    assert html_peta.count("tidak dapat dikembalikan") == 1  # cukup satu kalimat pendek di kotak info
     assert "by-topbar" in html_peta and "Kembali ke halaman Ayah/Bunda" not in html_peta
 
 
@@ -215,4 +216,11 @@ def test_skrip_nama_berkas_tanpa_atribut_supaya_ikut_hash_csp():
 
 def test_info_peta_tetap_menyebut_batas_90_hari():
     html = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, "Raka"))
-    assert "Rp49.000 ini jadi potongan saat Raka daftar kelas pertama dalam 90 hari." in _teks(html)
+    assert "Bukan langganan dan tidak dapat dikembalikan. Rp49.000 ini jadi potongan saat Raka daftar kelas pertama dalam 90 hari." in _teks(html)
+
+
+def test_periksa_kabar_lewat_aplikasi_dan_batas_1x24_jam():
+    html = byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None))
+    teks = _teks(html)
+    assert "kabarnya muncul di sini dan di halaman Ayah/Bunda" in teks and "Paling lambat 1×24 jam" in teks
+    assert "WhatsApp" not in teks and "email" not in teks.lower()

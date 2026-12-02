@@ -60,9 +60,9 @@ COPY_TAHAP_PERIKSA = "Diperiksa tim"
 COPY_TAHAP_DITOLAK = "Bukti belum sesuai"
 COPY_TAHAP_DISETUJUI = "Disetujui"
 COPY_DITOLAK_PADA = "Ditolak"
-COPY_BIASANYA = "Tim memeriksa bukti satu per satu"
-COPY_MENUNGGU = ("Bukti sudah kami terima. Halaman ini boleh ditutup. Statusnya berubah di sini dan di halaman "
-                 "Ayah/Bunda setelah tim selesai memeriksa.")
+COPY_BIASANYA = "Paling lambat 1×24 jam"
+COPY_MENUNGGU = ("Bukti sudah kami terima. Halaman ini boleh ditutup. Begitu lunas, kabarnya muncul di sini dan di "
+                 "halaman Ayah/Bunda, bersama tombol langkah berikutnya.")
 COPY_MENUNGGU_JUDUL = "Bukti sudah kami terima."
 COPY_DITOLAK_JUDUL = "Bukti belum sesuai."
 COPY_DITOLAK = "Unggah bukti yang benar sebelum batas waktu."
