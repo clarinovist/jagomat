@@ -1435,6 +1435,9 @@ def _tangani_post_admin(penangan, jalur):
     import pengaturan_les_admin_http
     if pengaturan_les_admin_http.tangani_post(penangan, jalur):
         return True
+    import admin_honor_aturan_http
+    if admin_honor_aturan_http.tangani_post(penangan, jalur):
+        return True
     if jadwal_private_admin_http.tangani_post(penangan, jalur):
         return True
     if admin_kode_anak_http.tangani_post(penangan, jalur):
