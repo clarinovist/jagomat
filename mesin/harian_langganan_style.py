@@ -36,6 +36,7 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-paket-nama > * {{ margin: 0; }}
 .lg-paket-nama h3 {{ font: 800 {T.UKURAN_BAGIAN_STITCH}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .lg-ket {{ font-size: {_UKURAN_KET}; color: {T.TEKS_VARIAN}; }}
+.lg-info-kelompok {{ font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 700; color: {T.TEKS_JUDUL}; }}
 .lg-pilih-kartu {{ cursor: pointer; padding-right: calc({T.SP_4} + 2.25rem); }}
 .lg-pilih-kartu input[type=radio] {{ position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }}
 .lg-pilih-kartu .lg-centang {{ position: absolute; top: {T.SP_4}; right: {T.SP_4}; width: 1.75rem; height: 1.75rem;
@@ -55,8 +56,13 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-isi button.ceria-tombol {{ width: 100%; border: 0; cursor: pointer; font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 800; line-height: 1.3;
   padding: {T.SP_3} {T.SP_4}; background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; border-radius: {T.RADIUS_PIL}; box-shadow: 0 4px 0 {T.AKSEN_KORAL_TEPI}; }}
 .lg-isi button.ceria-tombol:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
-/* maintenance 2 Des 2026: di pilih kelompok, info kelompok/jam (.lg-ket) lebih penting dari tombol. */
-.lg-isi button.ceria-tombol.lg-tombol-kelompok {{ font-size: {T.UKURAN_TEKS_LABEL}; }}
+/* maintenance 2 Des 2026: di pilih kelompok, info kelompok/jam (.lg-info-kelompok) lebih penting dari tombol.
+   Tombol kelompok jadi sekunder: outline, tidak selebar kartu; hover mengisi koral agar tetap terlihat. */
+.lg-isi button.ceria-tombol.lg-tombol-kelompok {{ width: auto; align-self: flex-start; min-height: {T.TARGET_SENTUH};
+  padding: {T.SP_2} {T.SP_4}; font-size: {T.UKURAN_TEKS_LABEL}; background: transparent; color: {T.AKSEN_KORAL_TUA};
+  border: 2px solid {T.AKSEN_KORAL_TUA}; box-shadow: none; }}
+.lg-isi button.ceria-tombol.lg-tombol-kelompok:hover {{ background: {T.AKSEN_KORAL_HOVER}; border-color: {T.AKSEN_KORAL_HOVER};
+  color: {T.TEKS_PUTIH}; }}
 .lg-langkah {{ display: flex; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .lg-langkah li {{ flex: 1; min-width: 0; padding: {T.SP_1} {T.SP_2}; text-align: center; border-radius: {T.RADIUS_PIL};
   background: {T.LATAR_JALUR_BAR}; color: {T.TEKS_VARIAN}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; }}

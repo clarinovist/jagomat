@@ -264,6 +264,26 @@ def test_tombol_pilih_kelompok_memakai_kelas_khusus_ukuran_kecil():
     assert "Pilih kelompok ini" in _teks(isi)
 
 
+def test_info_kelompok_dan_jam_memakai_kelas_utama_sebelum_tombol():
+    terbuka = PilihanKelompok("klp_" + "2" * 32, "Mini B", "2026-11-26T02:00:00", 3, False)
+    isi = _pilih(_dua_kartu(), pilihan_jadwal=(terbuka,))
+    info = 'class="lg-ket lg-info-kelompok"'
+    assert info in isi and "Mini B · mulai" in _teks(isi) and "sisa 3 kursi" in _teks(isi)
+    assert isi.index(info) < isi.index("lg-tombol-kelompok")
+
+
+def test_info_kelompok_penuh_juga_memakai_kelas_utama():
+    penuh = PilihanKelompok("klp_" + "1" * 32, "Mini A", "2026-11-26T02:00:00", 0, True)
+    isi = _pilih(_dua_kartu(), pilihan_jadwal=(penuh,))
+    assert 'class="lg-ket lg-info-kelompok"' in isi
+
+
+def test_tombol_ceria_lain_tetap_kelas_polos_di_halaman_pilih_jadwal():
+    terbuka = PilihanKelompok("klp_" + "2" * 32, "Mini B", "2026-11-26T02:00:00", 3, False)
+    isi = _pilih(_dua_kartu(), pilihan_jadwal=(terbuka,))
+    assert 'class="ceria-tombol"' in isi and "Daftar paket ini" in _teks(isi)
+
+
 def test_kartu_jadwal_escape_lokasi_dan_tanpa_skrip():
     html = _pilih(_dua_kartu(), jadwal=_jadwal("<script>alert(1)</script>"))
     assert "<script>alert" not in html and "&lt;script&gt;" in html

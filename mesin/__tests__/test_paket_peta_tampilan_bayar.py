@@ -18,6 +18,7 @@ import pesanan_transfer_pages as tp
 import pesanan_transfer_tampil as tt
 from cek_pages import _e
 from funnel_pages import COPY_HARGA
+from playful_style import GAYA_CERIA
 
 MURID = ("akun-uji", pesanan_permukaan.PERAN_MURID)
 GURU = ("akun-uji", "guru")
@@ -56,7 +57,32 @@ def test_lg_ket_naik_ke_095rem():
 def test_tombol_pilih_kelompok_lebih_kecil_dari_info_kelompok():
     tombol = _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-isi button.ceria-tombol.lg-tombol-kelompok")
     assert "font-size: .875rem" in tombol
-    assert "font-size: .95rem" in _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-ket")
+    assert f"font-size: {T.UKURAN_BADAN_LAYAR}" in _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-info-kelompok")
+
+
+def test_info_kelompok_dan_jam_naik_ke_ukuran_badan_tebal_dan_gelap():
+    info = _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-info-kelompok")
+    assert f"font-size: {T.UKURAN_BADAN_LAYAR}" in info
+    assert "font-weight: 700" in info and f"color: {T.TEKS_JUDUL}" in info
+
+
+def test_tombol_kelompok_jadi_sekunder_outline_tanpa_latar_koral_penuh():
+    tombol = _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-isi button.ceria-tombol.lg-tombol-kelompok")
+    assert "width: auto" in tombol and "align-self: flex-start" in tombol
+    assert "background: transparent" in tombol and f"background: {T.AKSEN_KORAL_TUA}" not in tombol
+    assert f"border: 2px solid {T.AKSEN_KORAL_TUA}" in tombol and f"color: {T.AKSEN_KORAL_TUA}" in tombol
+    assert "box-shadow: none" in tombol and "outline" not in tombol
+
+
+def test_hover_tombol_kelompok_tetap_terlihat():
+    hover = _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-isi button.ceria-tombol.lg-tombol-kelompok:hover")
+    assert f"background: {T.AKSEN_KORAL_HOVER}" in hover and f"color: {T.TEKS_PUTIH}" in hover
+
+
+def test_tombol_ceria_lain_tidak_berubah_lebar_dan_latarnya():
+    base = _aturan(lg.GAYA_LANGGANAN_HARIAN, ".lg-isi button.ceria-tombol")
+    assert "width: 100%" in base and f"background: {T.AKSEN_KORAL_TUA}" in base
+    assert f"background: {T.AKSEN_KORAL_TUA}" in _aturan(GAYA_CERIA, ".ceria-tombol")
 
 
 def test_lg_harga_memakai_ukuran_angka_dewasa():

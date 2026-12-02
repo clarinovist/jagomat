@@ -267,6 +267,9 @@ def _label_cocok(pilihan, cocok: frozenset) -> str:
     return f'<div>{C.lencana(COPY_COCOK_PETA, "hijau")}</div>' if pilihan.kelompok_id in cocok else ""
 
 
+_KELAS_INFO_KELOMPOK = "lg-ket lg-info-kelompok"  # info kelompok + jam: elemen utama, di atas tombol sekunder
+
+
 def _form_pilih_jadwal(pilihan, token_untuk: TokenUntuk, tunggu: Optional["StatusTunggu"] = None,
                        cocok: frozenset = frozenset()) -> str:
     """Satu kelompok: nama, pertemuan pertama (WIB), sisa kursi, dan tombol pilih. Kelompok penuh tanpa form pilih.
@@ -277,9 +280,9 @@ def _form_pilih_jadwal(pilihan, token_untuk: TokenUntuk, tunggu: Optional["Statu
     ringkas = f"{pilihan.nama} · mulai {waktu_wib(pilihan.mulai)}"
     label = _label_cocok(pilihan, cocok)
     if pilihan.penuh:
-        return _p(f"{ringkas} · {COPY_PENUH}", "lg-ket") + label + _baris_tunggu(pilihan, token_untuk, tunggu)
+        return _p(f"{ringkas} · {COPY_PENUH}", _KELAS_INFO_KELOMPOK) + label + _baris_tunggu(pilihan, token_untuk, tunggu)
     ringkas += f" · sisa {int(pilihan.sisa)} kursi"
-    return (f'<form method="post" action="{RUTE_JADWAL}">{_p(ringkas, "lg-ket")}{label}'
+    return (f'<form method="post" action="{RUTE_JADWAL}">{_p(ringkas, _KELAS_INFO_KELOMPOK)}{label}'
             f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_JADWAL + pilihan.kelompok_id))}">'
             f'<input type="hidden" name="kelompok" value="{_e(pilihan.kelompok_id)}">'
             f'{_tombol(COPY_TOMBOL_PILIH_JADWAL, "lg-tombol-kelompok")}</form>'
