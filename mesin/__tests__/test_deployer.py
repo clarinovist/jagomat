@@ -346,7 +346,7 @@ def test_sukses_ordering_secret_dan_argv_tetap(kasus):
             assert "DEEPSEEK_MODEL=deepseek-flash" in argv
             assert "DEEPSEEK_VISION_MODEL=deepseek-flash" in argv
             assert not any(x.startswith(("OSN_HTTPS=", "OSN_DIREKTORI_LAMPIRAN=")) for x in argv)
-            assert "PENDAMPING_AKTIF=1" in argv
+            assert "PENDAMPING_AKTIF=0" in argv and "PENDAMPING_AKTIF=1" not in argv
             assert "DEEPSEEK_API_KEY" in argv
             assert argv.count("--env-file") == 2
             assert [argv[i + 1] for i, x in enumerate(argv) if x == "--mount"] == [
@@ -373,6 +373,24 @@ def test_run_utama_dan_recovery_membawa_mount_rahasia(kasus):
     rahasia = "type=bind,src=" + str(d.MIDTRANS) + ",dst=/run/secrets/midtrans,readonly"
     for argv in runs:
         assert rahasia in argv, "mount-rahasia-hilang"
+
+
+def test_run_utama_dan_recovery_tidak_pernah_menghidupkan_pendamping(kasus):
+    """Pendamping dicabut (G10): jalur utama DAN recovery menimpa env-file yang masih memuat =1 dengan --env =0."""
+    kasus.r.gagal = {"run-candidate"}
+    assert kasus.jalan() == 1
+    runs = [a for a, _ in kasus.r.calls if "--detach" in a]
+    assert len(runs) == 2
+    for argv in runs:
+        nilai = [argv[i + 1] for i, x in enumerate(argv) if x == "--env" and argv[i + 1].startswith("PENDAMPING_AKTIF")]
+        assert nilai == ["PENDAMPING_AKTIF=0"]
+        posisi_env = argv.index("PENDAMPING_AKTIF=0")
+        assert posisi_env > max(i for i, x in enumerate(argv) if x == "--env-file")
+
+
+def test_env_tetap_tidak_pernah_meneruskan_pendamping_aktif_satu():
+    kunci = [x for x in d.ENV_TETAP if x.startswith("PENDAMPING_AKTIF=")]
+    assert kunci == ["PENDAMPING_AKTIF=0"]
 
 
 def test_preflight_gagal_tidak_menulis_artefak_pasangan(kasus):
@@ -1346,7 +1364,7 @@ def test_env_tetap_known_live_tanpa_semantic_baru():
         "OSN_BERKAS_DB=/data/latihan.db", "PENDAMPING_BERKAS_DB=/data/pendamping.db",
         "AI_BERKAS_DB=/data/ai-control.db", "OSN_FOLDER_LEMBAR=/data/lembar",
         "ADMIN_BERKAS_DB=/data/admin-control.db", "ADMIN_TRANSIENT_DB=/data/transient/admin-drafts.db",
-        "RISET_BERKAS_DB=/data/riset-konsumen.db", "PENDAMPING_AKTIF=1",
+        "RISET_BERKAS_DB=/data/riset-konsumen.db", "PENDAMPING_AKTIF=0",
         "DEEPSEEK_MODEL=deepseek-flash", "DEEPSEEK_VISION_MODEL=deepseek-flash",
         "PYTHONDONTWRITEBYTECODE=1", "PYTHONUNBUFFERED=1",
     }

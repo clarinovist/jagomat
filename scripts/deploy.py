@@ -67,7 +67,8 @@ ENV_TETAP = (
     "ADMIN_BERKAS_DB=/data/admin-control.db",
     "ADMIN_TRANSIENT_DB=/data/transient/admin-drafts.db",
     "RISET_BERKAS_DB=/data/riset-konsumen.db",
-    "PENDAMPING_AKTIF=1",
+    # Pendamping dicabut (tahap C, DROP tabel): env-file lama boleh masih memuat =1, tetapi --env ini menimpanya.
+    "PENDAMPING_AKTIF=0",
     "DEEPSEEK_MODEL=deepseek-flash", "DEEPSEEK_VISION_MODEL=deepseek-flash",
     "PYTHONDONTWRITEBYTECODE=1",
     "PYTHONUNBUFFERED=1",
