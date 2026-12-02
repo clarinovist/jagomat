@@ -14,7 +14,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import database
 import guru_izin
@@ -28,6 +28,7 @@ import tugas_anak_baca
 
 _log = logging.getLogger(__name__)
 MAKS_MATERI = 5
+MAKS_ANAK_AKUN = 100  # daftar "Anak di akunmu" (K2): baris paling banyak per halaman
 _SQL_MURID = (
     "SELECT p.order_id, p.kelompok_id, p.guru_id AS guru_p, k.guru_id AS guru_k, k.nama AS nama_kelompok, "
     "o.akun_id, o.siswa_id, o.paket FROM jadwal_penempatan p JOIN kelas_order o ON o.id = p.order_id "
@@ -111,6 +112,41 @@ def nama_dan_kode(siswa_ids) -> dict:
             "SELECT id, nama FROM siswa WHERE id IN (%s)" % ",".join("?" * len(ids)), ids)}
         kode = kode_murid.ambil_banyak(kon, ids)
     return {i: {"nama": nama.get(i, "Anak"), "kode": kode.get(i)} for i in ids}
+
+
+_SQL_ANAK_AKUN = "SELECT id, nama FROM siswa WHERE pemilik = ? ORDER BY nama COLLATE NOCASE, id"
+
+
+def _rinci_anak(kon, siswa_id: int, nama: str) -> dict:
+    import guru_murid_profil
+    kode = kode_murid.ambil_banyak(kon, [siswa_id]).get(siswa_id)
+    return {"siswa_id": siswa_id, "nama": nama, "kode": kode or "Belum ada kode",
+            "kelas": guru_murid_profil.kelas_sekolah(kon, siswa_id) or "–"}
+
+
+def anak_akun_v2(pengguna: str, kecuali_siswa_ids=()) -> Tuple[List[dict], int]:
+    """Anak yang terdaftar langsung di akun guru (`siswa.pemilik`), di luar murid Private yang sudah tampil.
+
+    Kembali (daftar paling banyak `MAKS_ANAK_AKUN`, total sebelum dipotong). Baca-saja dari DB belajar; DB tidak ada
+    atau tak terbaca -> ([], 0) dan galat dicatat.
+    """
+    if not pengguna or not Path(database.BAWAAN).exists():
+        return [], 0
+    kecuali = {int(i) for i in kecuali_siswa_ids}
+    try:
+        with closing(_belajar_ro()) as kon:
+            sisa = [b for b in kon.execute(_SQL_ANAK_AKUN, (pengguna,)).fetchall() if int(b["id"]) not in kecuali]
+            tampil = [_rinci_anak(kon, int(b["id"]), b["nama"]) for b in sisa[:MAKS_ANAK_AKUN]]
+    except sqlite3.Error as galat:
+        _log.warning("anak akun guru tidak terbaca: %s", type(galat).__name__)
+        return [], 0
+    return tampil, len(sisa)
+
+
+def anak_profil(kon, siswa_id: int) -> Optional[dict]:
+    """Identitas satu anak untuk profil berbasis anak (K2); None bila anak tidak ada. Tanpa tulis."""
+    baris = kon.execute("SELECT nama FROM siswa WHERE id=?", (siswa_id,)).fetchone()
+    return None if baris is None else _rinci_anak(kon, siswa_id, baris["nama"])
 
 
 def _peta(kon, siswa_id: int) -> Optional[dict]:
@@ -266,6 +302,7 @@ def daftar_tabel_v2(kon_jadwal, guru_id: str, kini) -> List[dict]:
                 "order_id": m["order_id"],
                 "paket": m["paket"],
                 "nama_kelompok": m.get("nama_kelompok"),
+                "siswa_id": sid,
                 "nama": info.get("nama", "Anak"),
                 "kode": info.get("kode") or "Belum ada kode",
                 "kelas": kelas or "–",
@@ -399,6 +436,7 @@ def data_tab_v2(kon_jadwal, murid: dict, guru_id: str, kini) -> dict:
     program = _riwayat_program(kon_jadwal, murid["akun_id"], int(murid["siswa_id"]))
     return {
         **dasar_profil,
+        "siswa_id": int(murid["siswa_id"]),
         "penguasaan_topik": _penguasaan_topik(dasar_profil["tugas"]),
         "riwayat_program": program,
         "sesi_hadir": sesi_list,

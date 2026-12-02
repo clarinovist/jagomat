@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from typing import Mapping, Optional, Sequence
 
 import design_tokens as T
+import guru_anak_pages as anak_pages
 import guru_murid_pages as mp
 import guru_panel_ikon as IK
 import guru_v2_shell as S
@@ -499,6 +500,7 @@ def murid_daftar(data: Mapping, ident) -> bytes:
             % (P, chip_status, P, chip_kelas, P, P, P, _e(kelas_aktif), _e(status_aktif), baris,
                P, len(potong), total, per_tautan, nav)
         )
+        + data.get("bagian_anak", "")
     )
     return S.halaman("/guru/murid", data["menu"], isi, judul="Murid Private",
                      nama=data["nama"], wa=data.get("wa") or "", sub_profil="Guru matematika SD · 3–6")
@@ -685,7 +687,7 @@ def _tab_tugas_v2(p: Mapping) -> str:
 
 def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
                  tautan_ortu: str = "", token_serah: str = "") -> bytes:
-    if tab not in ("ringkasan", "profil", "hadir", "riwayat", "tugas"):
+    if tab not in ("ringkasan", "profil", "hadir", "riwayat", "tugas", anak_pages.TAB_DIAGNOSIS):
         tab = "ringkasan"
     paket = NAMA_PAKET.get(p["paket"], p["paket"])
     meta = " &middot; ".join(str(x) for x in (p.get("kode") or "Belum ada kode", p.get("kelas"),
@@ -719,7 +721,8 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
         '<a href="/guru/murid/%s?tab=%s" aria-current="%s">%s</a>'
         % (_e(p["order_id"]), kode, "page" if tab == kode else "false", _e(label))
         for kode, label in (("ringkasan", "Ringkasan"), ("profil", "Profil"), ("hadir", "Kehadiran"),
-                            ("riwayat", "Riwayat belajar"), ("tugas", "Tugas & nilai"))
+                            ("riwayat", "Riwayat belajar"), ("tugas", "Tugas & nilai"),
+                            (anak_pages.TAB_DIAGNOSIS, anak_pages.LABEL_DIAGNOSIS))
     ))
     if tab == "ringkasan":
         konten = _tab_ringkasan_v2(p, laporan_aktif, tautan_ortu, token_serah)
@@ -729,6 +732,8 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
         konten = _tab_hadir_v2(p)
     elif tab == "riwayat":
         konten = _tab_riwayat_v2(p)
+    elif tab == anak_pages.TAB_DIAGNOSIS:
+        konten = anak_pages.isi_tab_diagnosis(int(p["siswa_id"]))
     else:
         konten = _tab_tugas_v2(p)
     isi = (

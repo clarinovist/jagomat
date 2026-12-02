@@ -68,8 +68,12 @@ def test_ganti_guru_permanen_lepas_murid_dari_guru_asal(server, jadwal, jam, v2_
     tak_ada = server.minta("/guru/tidak-ada", auth=AKUN_B)[:2]
     asing = server.minta("/guru/murid/%s?tab=hadir" % ord_beta, auth=AKUN_B)[:2]  # order guru A, asing bagi B
     assert asing == tak_ada
+    with server.buka() as kon:
+        sid_delta = kon.execute("SELECT id FROM siswa WHERE nama='Anak Sintetis Delta'").fetchone()[0]
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_B)
-    assert kode == 200 and "Anak Sintetis Delta" not in isi
+    assert kode == 200 and 'href="/guru/murid/%s"' % ord_delta not in isi  # lepas dari tabel Private guru asal
+    assert 'href="/guru/anak/%d"' % sid_delta in isi  # pemilik keluarga tetap melihat anak di "Anak di akunmu" (K2)
+    assert server.minta("/guru/anak/%d" % sid_delta, auth=AKUN_B)[0] == 200  # pemilik tetap berakses
     assert server.minta("/guru/murid/%s?tab=hadir" % ord_delta, auth=AKUN_B)[:2] == tak_ada
     kode_baru, isi_baru, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode_baru == 200 and "Anak Sintetis Delta" in isi_baru  # guru baru melihat anak itu
@@ -106,7 +110,7 @@ def test_tabel_murid_v2_kolom_k3_k7_dan_csp_tanpa_connect(server, jadwal, jam, v
     assert "connect-src 'self'" in csp
 
 
-def test_profil_lima_tab_k10_dan_404_guru_lain(server, jadwal, jam, v2_murid_hidup):
+def test_profil_enam_tab_k10_dan_404_guru_lain(server, jadwal, jam, v2_murid_hidup):
     jam.nilai = "2026-11-24T01:55:00"
     ord_beta = jadwal["ord_beta"]
     for tab, harap in (
@@ -115,6 +119,7 @@ def test_profil_lima_tab_k10_dan_404_guru_lain(server, jadwal, jam, v2_murid_hid
         ("hadir", "Guru pelaksana"),
         ("riwayat", "Riwayat belajar"),
         ("tugas", "Belum ada tugas dari Anda."),
+        ("diagnosis", "Latihan &amp; Diagnosis"),
     ):
         k, isi, _ = server.minta("/guru/murid/%s?tab=%s" % (ord_beta, tab), auth=AKUN_A)
         assert k == 200 and harap in isi, tab
@@ -122,7 +127,7 @@ def test_profil_lima_tab_k10_dan_404_guru_lain(server, jadwal, jam, v2_murid_hid
         assert "628" not in isi  # tanpa kontak
 
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
-    for tab in ("ringkasan", "profil", "hadir", "riwayat", "tugas"):
+    for tab in ("ringkasan", "profil", "hadir", "riwayat", "tugas", "diagnosis"):
         assert server.minta("/guru/murid/%s?tab=%s" % (ord_beta, tab), auth=AKUN_B)[:2] == acuan[:2]
 
 
@@ -184,6 +189,7 @@ def test_bug4_k1_tabel_private_tanpa_anak_mini(server, jadwal, jam, v2_murid_hid
     jam.nilai = "2026-11-24T01:55:00"
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode == 200 and "Anak Sintetis Beta" in isi
-    assert "Anak Sintetis Alfa" not in isi
+    # Alfa (Mini) tidak masuk tabel Private; ia tampil di "Anak di akunmu" karena pemilik keluarganya guru ini (K2)
+    assert "/guru/murid/" + jadwal["ord_alfa"] not in isi
     k_prof, isi_prof, _ = server.minta("/guru/murid/" + jadwal["ord_alfa"], auth=AKUN_A)
     assert k_prof == 200 and "Anak Sintetis Alfa" in isi_prof

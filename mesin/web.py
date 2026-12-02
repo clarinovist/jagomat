@@ -139,6 +139,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/guru/jadwal-tetap", "guru"),  # Usulan jadwal tetap (exact): gerbang mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid", "guru"),  # Murid saya (exact, baca-saja): sakelar mati / selain guru = 404 identik rute tak dikenal
     ("/guru/murid/", "guru"),  # Profil murid `/guru/murid/<order>`: bukan murid guru ini = 404 identik
+    ("/guru/anak/", "guru"),  # Profil anak K2 `/guru/anak/<siswa_id>`: pemilik atau penugasan aktif; selain itu = 404 identik
     ("/guru/cari", "guru"),  # Panel Guru v2: cari murid milik guru (`?q=`); sakelar v2 mati / bukan guru = 404 identik
     ("/guru/jadwal-mengajar", "guru"),  # Panel Guru v2: kalender Jadwal Mengajar; sakelar v2 mati / bukan guru = 404 identik
     ("/guru/honor", "guru"),  # Panel Guru v2 Fase 5b: Riwayat & Honor guru; sakelar mati / bukan guru = 404 identik

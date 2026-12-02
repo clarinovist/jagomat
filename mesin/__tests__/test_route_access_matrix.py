@@ -113,6 +113,7 @@ _PROBE_GET = {
     "/guru/jadwal-tetap": "/guru/jadwal-tetap",
     "/guru/murid": "/guru/murid",
     "/guru/murid/": "/guru/murid/kor_" + "0" * 32,
+    "/guru/anak/": "/guru/anak/1",
     "/guru/cari": "/guru/cari",
     "/guru/jadwal-mengajar": "/guru/jadwal-mengajar",
     "/guru/honor": "/guru/honor",
@@ -250,7 +251,7 @@ RUTE_PERMUKAAN_GURU = (
     "/cek-kemampuan/mulai", "/cek-kemampuan/hasil", "/pesanan", "/pesanan/qr", "/paket-coba/pesan",
     "/guru/jadwal", "/guru/kelas", "/guru/kelas/klp_" + "0" * 32, "/guru/pertemuan/1",
     "/guru/tugas", "/guru/tugas/kor_" + "0" * 32, "/guru/periksa", "/guru/periksa/1", "/guru/jadwal-tetap",
-    "/guru/murid", "/guru/murid/kor_" + "0" * 32, "/guru/catatan-akhir/kor_" + "0" * 32,
+    "/guru/murid", "/guru/murid/kor_" + "0" * 32, "/guru/anak/1", "/guru/catatan-akhir/kor_" + "0" * 32,
 )
 
 

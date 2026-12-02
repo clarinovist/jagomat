@@ -1,0 +1,75 @@
+"""Renderer Panel Guru v2 untuk profil anak yang terdaftar langsung di akun guru (P3 tahap 3b, K2).
+
+Profil berbasis anak tidak punya order, jadi tidak ada Beri tugas, kunci tingkat, serah terima, atau kehadiran.
+Isi tab "Latihan & Diagnosis" di sini SEMENTARA (tahap 3c menggantinya); alat diagnosis tetap di ruang kerja anak.
+"""
+from __future__ import annotations
+
+from typing import Mapping, Sequence
+
+import guru_v2_shell as S
+
+P = S.P
+_e = S._e
+RUTE_MURID = "/guru/murid"
+LABEL_DIAGNOSIS = "Latihan & Diagnosis"
+TAB_DIAGNOSIS = "diagnosis"
+_SUB_PROFIL = "Guru matematika SD · 3–6"
+
+
+def url_anak(siswa_id) -> str:
+    return "/guru/anak/%d" % int(siswa_id)
+
+
+def _baris_anak(anak: Mapping) -> str:
+    tautan = _e(url_anak(anak["siswa_id"]))
+    return (
+        '<tr><td><div class="%snm"><span class="%sav">%s</span><a class="%slnk-nama" href="%s">%s</a></div></td>'
+        '<td><span class="%skode">%s</span></td><td>%s</td>'
+        '<td><a class="%st %st-garis" href="%s">Buka</a></td></tr>'
+        % (P, P, _e(S.inisial(anak["nama"])), P, tautan, _e(anak["nama"]),
+           P, _e(anak["kode"]), _e(anak["kelas"]), P, P, tautan)
+    )
+
+
+def bagian_anak_akun(anak: Sequence[Mapping], total: int) -> str:
+    """Kartu "Anak di akunmu" (K2) di bawah tabel Murid Private; kosong bila tidak ada anak di luar tabel itu."""
+    if not anak:
+        return ""
+    catatan = "" if total <= len(anak) else '<p class="%ssub">Menampilkan %d dari %d anak.</p>' % (
+        P, len(anak), total)
+    return S.kartu(
+        '<h2>Anak di akunmu %s</h2><p class="%ssub">Anak yang terdaftar langsung di akunmu.</p>'
+        '<div class="%stabel-wrap"><table class="%stb"><thead><tr><th>Murid</th><th>Kode</th><th>Kelas</th>'
+        '<th></th></tr></thead><tbody>%s</tbody></table></div>%s'
+        % (S.chip("Anak saya", "biru"), P, P, P, "".join(_baris_anak(a) for a in anak), catatan)
+    )
+
+
+def isi_tab_diagnosis(siswa_id) -> str:
+    """Isi tab "Latihan & Diagnosis" yang SEMENTARA: alat diagnosis masih di ruang kerja anak (3c menggantinya)."""
+    return S.kartu(
+        '<h2>%s</h2><p class="%ssub">Membuat sesi, meninjau hasil, dan mencetak lembar masih dilakukan di '
+        'ruang kerja anak.</p>%s'
+        % (_e(LABEL_DIAGNOSIS), P, S.tombol("Buka ruang kerja anak", "/anak/%d" % int(siswa_id)))
+    )
+
+
+def _kepala_anak(data: Mapping) -> str:
+    rincian = " &middot; ".join(_e(x) for x in (data["kode"], data["kelas"]) if x)
+    return (
+        '<section class="%sk"><div class="%skepala-m"><span class="%sav">%s</span><div><h2>%s %s</h2>'
+        '<p class="%ssub">%s</p></div></div></section>'
+        % (P, P, P, _e(S.inisial(data["nama"])), _e(data["nama"]), S.chip("Anak saya", "biru"), P, rincian)
+    )
+
+
+def profil_anak(data: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+    """Halaman profil anak (K2): kepala, kembali ke Murid, dan satu tab sementara Latihan & Diagnosis."""
+    nav = '<nav class="%stab-bar" aria-label="Tab profil anak"><a href="%s?tab=%s" aria-current="page">%s</a></nav>' % (
+        P, url_anak(data["siswa_id"]), TAB_DIAGNOSIS, _e(LABEL_DIAGNOSIS))
+    isi = (
+        S.kembali(RUTE_MURID, "Murid") + _kepala_anak(data) + nav + isi_tab_diagnosis(data["siswa_id"])
+    )
+    return S.halaman(RUTE_MURID, menu, isi, judul=data["nama"], nama=nama_guru, wa=wa, sub_profil=_SUB_PROFIL)
+

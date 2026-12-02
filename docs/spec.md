@@ -82,7 +82,8 @@ lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh d
 (`siswa.pemilik`), ATAU guru dengan penugasan aktif atas anak itu (Private, kelompok Mini, ganti guru permanen; order
 aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order tidak aktif. Setelah ganti guru
 permanen, hanya guru hasil ganti terakhir yang memegang order; guru asal kehilangan akses dan anak hilang dari daftar Murid
-v2-nya (kecuali ia pemilik keluarga). Satu guard
+v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di akunmu" (anak `siswa.pemilik` = guru,
+tanpa order) dengan profil `/guru/anak/<id>`; profil memuat tab Latihan & Diagnosis. Satu guard
 `guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
 
 ## Cakupan aktif

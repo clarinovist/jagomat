@@ -1,6 +1,9 @@
 """Rute guru baca-saja `/guru/murid` (daftar), `/guru/murid/<order_id>` (profil murid, Fase 5 sisa mockup), dan
 `/guru/murid/<order_id>/laporan` (laporan Peta terbit, sama dengan yang dilihat orang tua; Panel Guru 30 Nov).
 
+`/guru/anak/<siswa_id>` (P3 3b, K2): profil anak untuk pemilik keluarga atau penugasan aktif (`guru_akses`);
+sakelar v2 mati / bukan guru / id cacat / tidak berhak = 404 identik.
+
 Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar mati, id cacat, order bukan murid guru ini
 (termasuk guru pengganti karena izin), atau order tidak aktif = 404 byte-identik dengan rute tak dikenal
 (`lembaga_http._tidak_ada`), tanpa membaca DB belajar. Tanpa tulis apa pun.
@@ -15,6 +18,8 @@ from contextlib import closing
 
 import admin_store
 import admin_store_core
+import guru_akses
+import guru_anak_pages as anak_pages
 import guru_jadwal_http as jadwal_http
 import guru_murid_baca as baca
 import guru_murid_pages as halaman
@@ -27,6 +32,8 @@ from peta_browser import SKRIP_CETAK
 
 _log = logging.getLogger(__name__)
 PREFIX = halaman.RUTE + "/"
+PREFIX_ANAK = "/guru/anak/"
+_POLA_SID = re.compile(r"[1-9][0-9]{0,9}")  # id anak kanonis: ASCII, tanpa nol di depan
 _POLA_ID = re.compile(r"kor_[0-9a-f]{32}")
 PROFIL_MURID_AKTIF = True
 AKHIRAN_LAPORAN = "/laporan"  # /guru/murid/<order>/laporan: kepemilikan sama persis dengan profil (murid_milik)
@@ -96,7 +103,55 @@ def _int_aman(teks: str, bawaan: int) -> int:
     return int(teks) if re.fullmatch(r"[1-9][0-9]{0,5}", teks) else bawaan
 
 
+def _menu_v2(principal) -> list:
+    import guru_panel_http
+    gerbang = guru_panel_http._gerbang()
+    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+    cat, periksa = guru_panel_http._lencana(principal, gerbang)
+    return guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True)
+
+
+def _halaman_anak(principal, siswa_id: int):
+    """Profil anak untuk guru yang lolos `guru_akses` (pemilik atau penugasan aktif). None = 404 identik, tanpa efek."""
+    import guru_panel_http
+    with closing(baca._belajar_ro()) as kon_b:
+        if not guru_akses.boleh_siswa(kon_b, principal, siswa_id):
+            return None
+        data = baca.anak_profil(kon_b, siswa_id)
+    if data is None:
+        return None
+    return anak_pages.profil_anak(
+        data, jadwal_http._ident(principal), menu=_menu_v2(principal),
+        nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal),
+    )
+
+
+def _bagian_anak(principal, daftar: list) -> str:
+    """Bagian "Anak di akunmu" (K2): anak `siswa.pemilik` yang belum tampil di tabel Murid Private."""
+    anak, total = baca.anak_akun_v2(principal.pengguna, [m["siswa_id"] for m in daftar])
+    return anak_pages.bagian_anak_akun(anak, total)
+
+
+def _tangani_anak(penangan, siswa_teks: str) -> bool:
+    principal = jadwal_http._principal_guru(penangan)
+    if principal is None or not aktif() or not _v2_aktif() or not _POLA_SID.fullmatch(siswa_teks):
+        lembaga_http._tidak_ada(penangan)
+        return True
+    try:
+        isi = _halaman_anak(principal, int(siswa_teks))
+    except _GALAT as galat:
+        _log.warning("profil anak guru tidak terbaca: %s", type(galat).__name__)
+        isi = None
+    if isi is None:
+        lembaga_http._tidak_ada(penangan)
+        return True
+    penangan._kirim_privat(isi)
+    return True
+
+
 def tangani_get(penangan, jalur: str) -> bool:
+    if jalur.startswith(PREFIX_ANAK):
+        return _tangani_anak(penangan, jalur[len(PREFIX_ANAK):])
     if jalur != halaman.RUTE and not jalur.startswith(PREFIX):
         return False
     principal = jadwal_http._principal_guru(penangan)
@@ -126,6 +181,7 @@ def tangani_get(penangan, jalur: str) -> bool:
                         "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa, v2=True),
                         "nama": guru_panel_http._nama_guru(principal),
                         "wa": guru_panel_http._wa_guru(principal),
+                        "bagian_anak": _bagian_anak(principal, daftar),
                     }, ident)
                 else:
                     murid = baca.murid_saya(kon, principal.id_akun, kini)
