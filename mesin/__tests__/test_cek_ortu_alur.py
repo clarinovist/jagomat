@@ -98,12 +98,13 @@ def test_lanjut_cek_tidak_berlaku_saat_sakelar_mati(server, monkeypatch):
     assert (kode, tajuk["Location"]) == (303, "/guru")
 
 
-def test_judul_serah_ke_orang_tua_hanya_untuk_lanjut_ke_hasil(server):
+def test_judul_serah_ke_orang_tua_dipensiunkan(server):
+    """Pintu Masuk 3 Des: varian "Serahkan ke Ayah/Bunda" dipensiunkan; semua lanjut memakai sapaan sama."""
     _k, hasil, _t = minta_mentah(server, "/masuk?lanjut=/cek-kemampuan/hasil")
-    _k, mulai, _t = minta_mentah(server, "/masuk?lanjut=/cek-kemampuan/mulai")
     _k, biasa, _t = minta_mentah(server, "/masuk")
     for kata in ("Serahkan ke Ayah/Bunda", "Masukkan sandi untuk melihat hasil"):
-        assert kata in hasil and kata not in mulai and kata not in biasa
+        assert kata not in hasil and kata not in biasa
+    assert "Selamat datang kembali" in hasil
     assert 'name="nama"' in hasil and 'name="sandi"' in hasil and 'type="password"' in hasil
 
 

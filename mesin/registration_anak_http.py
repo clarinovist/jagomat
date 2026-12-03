@@ -158,7 +158,9 @@ def _pesan_dari_galat(galat, isian, kunci_ip) -> tuple:
     if "alias tidak tersedia" in teks:
         if isian.nama:
             laju_masuk.catat_gagal(isian.nama, kunci_ip)
-        return PESAN_NAMA_TERPAKAI, 200
+        import saran_nama_login
+        return saran_nama_login.pesan_dengan_saran(
+            PESAN_NAMA_TERPAKAI, isian.nama, isian.nama_lengkap, isian.kelas), 200
     if "alias tidak sah" in teks:
         return PESAN_NAMA_LOGIN_TIDAK_SAH, 200
     if teks in _PESAN_SAGA_RAMAH:

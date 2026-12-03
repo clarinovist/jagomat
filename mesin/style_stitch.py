@@ -1555,6 +1555,15 @@ tr.sorot-baru, div.sorot-baru {{
   color: {T.AKSEN_TEAL_TUA}; text-decoration: none; font-weight: 600;
 }}
 .masuk-link-st a:hover {{ text-decoration: underline; }}
+.masuk-daftar-st {{
+  margin-top: {T.SP_5}; padding-top: {T.SP_4}; border-top: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN};
+  text-align: center; display: grid; gap: {T.SP_2}; font-size: {T.UKURAN_TEKS_BANTUAN};
+}}
+.masuk-daftar-st p {{ margin: 0; color: {T.TEKS_VARIAN}; }}
+.masuk-daftar-tautan-st {{
+  display: inline-flex; align-items: center; justify-content: center; gap: {T.SP_2};
+  min-height: {T.TARGET_SENTUH}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; font-family: {T.FONT_HEADLINE};
+}}
 
 /* ══ Form login editorial — override hanya di /masuk, bukan /daftar ══ */
 .masuk-badan-st .masuk-form-st {{ gap: {T.SP_5}; }}

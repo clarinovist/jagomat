@@ -77,7 +77,7 @@ def test_main_heading_dan_label_pengguna_jelas():
     nama = next(e for e in markup.cari("input") if e.get("name") == "nama")
     assert nama["aria-describedby"] == "petunjuk-nama"
     assert 'id="petunjuk-nama"' in h
-    assert "akun dari orang tua atau guru" in h
+    assert "Nama login anak, atau nama pengguna guru dan admin." in h
 
 
 @pytest.mark.parametrize("galat", ["", "Nama atau sandi belum cocok.", "Terlalu banyak percobaan. Coba lagi 15 menit lagi."])
@@ -205,3 +205,21 @@ def test_ui_galat_pembatasan_tetap_bisa_dibaca(server):
     assert "Terlalu banyak percobaan. Coba lagi 15 menit lagi." in isi
     assert _Markup(isi).cari("form")[0]["aria-describedby"] == "galat-masuk"
     assert 'href="/lupa-sandi"' in isi
+
+
+def test_tautan_daftarkan_anak_hanya_saat_sakelar_hidup(monkeypatch):
+    """Pintu Masuk F2: tautan daftar + catatan Ayah/Bunda ikut sakelar DAFTAR_AKUN_ANAK; tak terbaca = sembunyi."""
+    import auth_http
+    import daftar_anak_gate
+    monkeypatch.setattr(daftar_anak_gate, "aktif", lambda: True)
+    hidup = auth_http.halaman_masuk().decode()
+    assert 'href="/daftar"' in hidup and auth_http.COPY_TAUTAN_DAFTAR in hidup
+    assert auth_http.COPY_CATATAN_ORTU in hidup
+    monkeypatch.setattr(daftar_anak_gate, "aktif", lambda: False)
+    mati = auth_http.halaman_masuk().decode()
+    assert 'href="/daftar"' not in mati and auth_http.COPY_CATATAN_ORTU not in mati
+
+    def rusak():
+        raise RuntimeError("sakelar tak terbaca")
+    monkeypatch.setattr(daftar_anak_gate, "aktif", rusak)
+    assert 'href="/daftar"' not in auth_http.halaman_masuk().decode()

@@ -16,24 +16,25 @@ import daftar_cek_pages as cek
 import kontak_akun
 
 COPY_JUDUL = "Daftarkan anak"
-COPY_SAPA = "Halo, Bunda/Ayah! Isi data anak di sini, lalu anak bisa langsung mulai belajar."
+COPY_APPBAR = "Daftar · 1 akun untuk 1 anak"
+COPY_ALIS = "Halo, Bunda/Ayah!"
+COPY_SAPA = "Isi data anak di sini, lalu anak bisa langsung mulai belajar."
 COPY_NAMA_LOGIN = "Nama login anak"
 COPY_PETUNJUK_LOGIN = (
-    "Dipakai anak untuk masuk: tanpa spasi (3–40 karakter), huruf, angka, titik, garis bawah, atau tanda hubung."
+    "Tanpa spasi, 3–40 karakter: huruf, angka, titik, garis bawah, atau tanda hubung."
 )
 COPY_SANDI = "Sandi anak"
 COPY_PETUNJUK_SANDI = "Minimal 8 karakter. Simpan baik-baik; anak memakainya untuk masuk."
 COPY_NAMA_LENGKAP = "Nama lengkap anak"
-COPY_PETUNJUK_LENGKAP = "Wajib diisi (1–80 karakter). Dipakai tim agar anak tidak tertukar."
+COPY_PETUNJUK_LENGKAP = "Dipakai tim agar anak tidak tertukar."
 COPY_KELAS = "Kelas berapa sekarang?"
-COPY_PIN = "PIN untuk Bunda/Ayah (opsional)"
+COPY_PIN = "PIN halaman Bunda/Ayah (opsional)"
 COPY_PIN_ULANG = "Ulangi PIN"
 COPY_PETUNJUK_PIN = (
-    "4 angka untuk menutup halaman Bunda/Ayah di akun anak. Boleh dikosongkan; ini tirai, bukan pengaman data."
+    "4 angka untuk menutup halaman Bunda/Ayah di akun anak. Ini tirai, bukan pengaman data."
 )
 COPY_WA_PETUNJUK = (
-    "Nomor WhatsApp Bunda/Ayah dipakai tim untuk mengirim hasil dan mengonfirmasi jadwal. "
-    "Hanya tim yang melihatnya; tidak pernah ditampilkan ke anak."
+    "Untuk kirim hasil dan konfirmasi jadwal. Hanya tim yang melihat; tidak pernah tampil ke anak."
 )
 COPY_SETUJU = (
     "Saya orang tua/wali anak ini, dan saya menyetujui "
@@ -109,9 +110,10 @@ def isi_daftar_anak(
     penanda = '<input type="hidden" name="jalur" value="cek">' if jalur_cek else ""
     return (
         '<main class="funnel-alur-st funnel-daftar-st" aria-labelledby="judul-daftar">'
-        f"{cek._appbar()}"
-        f'<p class="funnel-gelembung-st">{_e(COPY_SAPA)}</p>'
+        f"{cek._appbar(COPY_APPBAR, tautan_masuk=True)}"
+        f'<p class="masuk-alis-st">{_e(COPY_ALIS)}</p>'
         f'<h1 class="funnel-alur-judul-st" id="judul-daftar">{_e(COPY_JUDUL)}</h1>'
+        f'<p class="funnel-gelembung-st">{_e(COPY_SAPA)}</p>'
         f"{kotak}"
         f'<form class="masuk-form-st funnel-form-st" method="post" action="/daftar"{deskripsi}>'
         f"{token}{penanda}"

@@ -28,26 +28,12 @@ RUTE_LANJUT_HASIL = "/cek-kemampuan/hasil"
 # diikuti untuk peran guru (lihat `proses_masuk`). Bukan prefiks, bukan URL bebas.
 TUJUAN_LANJUT_CEK = frozenset({RUTE_LANJUT_MULAI, RUTE_LANJUT_HASIL})
 
-# DRAF: teks final menunggu persetujuan Pemilik
-COPY_SERAH_ALIS = "UNTUK ORANG TUA"
-# DRAF: teks final menunggu persetujuan Pemilik
-COPY_SERAH_JUDUL = "Serahkan ke Ayah/Bunda"
-# DRAF: teks final menunggu persetujuan Pemilik
-COPY_SERAH_SUB = (
-    "Masukkan sandi untuk melihat hasil. Hasil hanya untuk orang tua, jadi anak "
-    "tidak melihat skor atau catatan kelemahannya sendiri."
-)
-# DRAF: teks final menunggu persetujuan Pemilik
-COPY_SERAH_LIPAT = "Anak mengerjakan di HP sendiri?"
-# DRAF: teks final menunggu persetujuan Pemilik
-COPY_SERAH_LIPAT_ISI = (
-    "Di HP anak hanya muncul layar selesai. Hasilnya terbuka di akun orang tua: "
-    "masuk lewat HP Anda dengan nama pengguna dan sandi."
-)
-_IKON_GEMBOK = (
-    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-    'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>'
+COPY_PETUNJUK_NAMA = "Nama login anak, atau nama pengguna guru dan admin."
+COPY_BELUM_PUNYA = "Belum punya akun?"
+COPY_TAUTAN_DAFTAR = "Daftarkan anak, cek kemampuan gratis"
+COPY_CATATAN_ORTU = (
+    "Ayah/Bunda tidak perlu akun. Halaman Ayah/Bunda dibuka dari tautan WhatsApp dari tim Jagomat "
+    "atau dari akun anak."
 )
 
 
@@ -62,16 +48,8 @@ def tujuan_lanjut(nilai: str) -> str:
     return ""
 
 
-def _sapaan_masuk(lanjut: str) -> str:
-    """Judul kartu login; varian serah-ke-orang-tua hanya untuk lanjut ke hasil cek."""
-    if lanjut == RUTE_LANJUT_HASIL:
-        return (
-            '<div class="masuk-sapaan-st">'
-            f'<span class="funnel-gembok-st">{_IKON_GEMBOK}</span>'
-            f'<p class="masuk-alis-st">{html.escape(COPY_SERAH_ALIS)}</p>'
-            f'<h1 class="masuk-judul-st" id="judul-masuk">{html.escape(COPY_SERAH_JUDUL)}</h1>'
-            f'<p class="masuk-sub-st">{html.escape(COPY_SERAH_SUB)}</p></div>'
-        )
+def _sapaan_masuk() -> str:
+    """Judul kartu login; satu sapaan untuk anak, guru, dan admin (varian serah ke orang tua dipensiunkan 3 Des)."""
     return f"""<div class="masuk-sapaan-st">
         <p class="masuk-alis-st">AKUN BELAJARMU</p>
         <h1 class="masuk-judul-st" id="judul-masuk">Selamat datang kembali</h1>
@@ -79,13 +57,22 @@ def _sapaan_masuk(lanjut: str) -> str:
       </div>"""
 
 
-def _lipat_serah(lanjut: str) -> str:
-    if lanjut != RUTE_LANJUT_HASIL:
+def _pintu_daftar() -> str:
+    """Tautan daftar akun anak + catatan orang tua; hanya saat sakelar DAFTAR_AKUN_ANAK hidup."""
+    import daftar_anak_gate
+    try:
+        hidup = daftar_anak_gate.aktif()
+    except Exception:  # sakelar tak terbaca: tutup (fail-closed), login tetap jalan
+        _log.warning("sakelar DAFTAR_AKUN_ANAK tidak terbaca; tautan daftar disembunyikan")
+        hidup = False
+    if not hidup:
         return ""
     return (
-        '<details class="funnel-lipat-st">'
-        f"<summary>{html.escape(COPY_SERAH_LIPAT)}</summary>"
-        f"<p>{html.escape(COPY_SERAH_LIPAT_ISI)}</p></details>"
+        '<div class="masuk-daftar-st">'
+        f'<p>{html.escape(COPY_BELUM_PUNYA)}</p>'
+        f'<a class="masuk-daftar-tautan-st" href="/daftar">{html.escape(COPY_TAUTAN_DAFTAR)} '
+        '<span aria-hidden="true">→</span></a>'
+        f'<p class="masuk-petunjuk-st">{html.escape(COPY_CATATAN_ORTU)}</p></div>'
     )
 
 
@@ -131,7 +118,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "") -> bytes:
       </div>
     </div>
     <section class="masuk-kartu-st" aria-labelledby="judul-masuk">
-      {_sapaan_masuk(lanjut)}
+      {_sapaan_masuk()}
       {kabar}
       <form class="masuk-form-st" method="post" action="/masuk"{deskripsi_galat}>
         {isian_lanjut}
@@ -139,8 +126,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "") -> bytes:
           <label for="nama">Nama pengguna</label>
           <input type="text" id="nama" name="nama" autocomplete="username"
                  aria-describedby="petunjuk-nama" required>
-          <p class="masuk-petunjuk-st" id="petunjuk-nama">Gunakan nama pengguna saat mendaftar,
-          atau akun dari orang tua atau guru.</p>
+          <p class="masuk-petunjuk-st" id="petunjuk-nama">{html.escape(COPY_PETUNJUK_NAMA)}</p>
         </div>
         <div class="masuk-field-st">
           <label for="sandi">Kata sandi</label>
@@ -150,7 +136,7 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "") -> bytes:
           Masuk <span aria-hidden="true">→</span>
         </button>
       </form>
-      <p class="masuk-link-st"><a href="/lupa-sandi">Lupa sandi?</a></p>{_lipat_serah(lanjut)}
+      <p class="masuk-link-st"><a href="/lupa-sandi">Lupa sandi?</a></p>{_pintu_daftar()}
     </section>
   </div>
 </main>

@@ -19,6 +19,7 @@ GAYA_ALUR = f"""
 .funnel-appbar-st {{ display: flex; align-items: center; gap: {T.SP_3}; }}
 .funnel-appbar-st .brand {{ display: inline-flex; align-items: center; gap: {T.SP_2}; min-height: {T.TARGET_SENTUH}; color: {T.AKSEN_TEAL_TUA}; font: 800 {T.UKURAN_BAGIAN_DEWASA}/1 {T.FONT_HEADLINE}; text-decoration: none; }}
 .funnel-appbar-label-st {{ margin-left: auto; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.TEKS_VARIAN}; }}
+.funnel-appbar-masuk-st {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; color: {T.AKSEN_TEAL_TUA}; text-underline-offset: .2em; }}
 .funnel-sapa-st {{ display: flex; align-items: flex-end; gap: {T.SP_2}; }}
 .funnel-sapa-maskot-st {{ width: 6rem; height: 6rem; flex: none; object-fit: contain; }}
 .funnel-gelembung-st {{ position: relative; margin-bottom: {T.SP_4}; padding: {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU}; border: {T.TEBAL_FOKUS} solid {T.TEKS_JUDUL}; border-radius: 18px; font-weight: 600; font-size: {T.UKURAN_BADAN_LAYAR}; line-height: 1.4; box-shadow: 0 4px 0 {T.ANAK_BORDER}; }}

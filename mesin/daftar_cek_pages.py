@@ -38,11 +38,13 @@ def _e(teks) -> str:
     return html.escape(str(teks), quote=True)
 
 
-def _appbar() -> str:
+def _appbar(label: str = COPY_APPBAR, *, tautan_masuk: bool = False) -> str:
+    """Bilah atas form publik; `tautan_masuk` menambah satu tautan Masuk di kanan (form daftar anak)."""
+    masuk = '<a class="funnel-appbar-masuk-st" href="/masuk">Masuk</a>' if tautan_masuk else ""
     return (
         '<header class="funnel-appbar-st">'
         f'<a class="brand" href="/">{brand.mark("topbar")}<span>{_e(T.NAMA_PRODUK)}</span></a>'
-        f'<span class="funnel-appbar-label-st">{_e(COPY_APPBAR)}</span></header>'
+        f'<span class="funnel-appbar-label-st">{_e(label)}</span>{masuk}</header>'
     )
 
 
