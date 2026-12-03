@@ -8,9 +8,11 @@ otorisasinya gagal (tanpa tulis apa pun). Penolakan bisnis dialihkan (PRG) ke
 """
 from __future__ import annotations
 
+import logging
 import re
 import urllib.parse
 
+import auth
 import database
 import lembaga_pages as halaman
 import lembaga_store as toko
@@ -34,11 +36,19 @@ _KODE_BANYAK = {
 _POLA_JUMLAH = re.compile(r"[1-9][0-9]{0,2}")
 _POLA_ID = re.compile(r"[1-9][0-9]{0,17}")
 _BATAS_NAMA_GURU = 200
+PESAN_AKUN_TAK_TERBACA = "<h1>Sedang ada gangguan</h1><p>Data akun sedang tidak bisa dibaca. Coba lagi sebentar.</p>"
+_log = logging.getLogger(__name__)
 
 
 def _tidak_ada(penangan) -> None:
     """Jawaban sama persis dengan fallthrough GET rute tak dikenal."""
     penangan._kirim(halaman_pesan("404", "<h1>Halaman tidak ada</h1>"), 404)
+
+
+def _akun_tak_terbaca(penangan, galat: auth.AkunTakTerbaca) -> None:
+    """Gagal tertutup: akun tak terbaca = 503 generik. Log hanya nama tipe galat (tanpa identitas)."""
+    _log.error("Akun guru tak terbaca: %s", type(galat).__name__)
+    penangan._kirim(halaman_pesan("Sedang ada gangguan", PESAN_AKUN_TAK_TERBACA), 503)
 
 
 def _alihkan(penangan, tujuan: str) -> None:
@@ -153,7 +163,11 @@ def tangani_get(penangan, jalur: str) -> bool:
         if lembaga is None:
             _tidak_ada(penangan)
             return True
-        ringkas = toko.ringkasan(kon, lembaga)
+        try:
+            ringkas = toko.ringkasan(kon, lembaga)
+        except auth.AkunTakTerbaca as galat:
+            _akun_tak_terbaca(penangan, galat)
+            return True
         jumlah, ke = _param_pesan(penangan.path, ringkas)
         kode_pesan = _kode_pesan(penangan.path)
         isi = _halaman_v2(penangan, lembaga, ringkas, kode_pesan, jumlah, ke) or halaman.halaman(
@@ -227,7 +241,12 @@ def tangani_post(penangan, jalur: str) -> bool:
         except GalatForm as galat:
             _galat_form(penangan, galat)
             return True
-        tujuan = proses(penangan, kon, ident[0])
+        try:
+            tujuan = proses(penangan, kon, ident[0])
+        except auth.AkunTakTerbaca as galat:
+            kon.rollback()  # BEGIN IMMEDIATE pindah belum di-commit: tidak ada tulisan
+            _akun_tak_terbaca(penangan, galat)
+            return True
     if tujuan is None:
         return True
     if tujuan == "":

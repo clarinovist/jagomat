@@ -673,11 +673,25 @@ def test_pindah_banyak_ke_guru_nonaktif_ditolak_tanpa_tulis(basis, akun_guru):
         assert hasil.status == L.STATUS_TIDAK_BERWENANG and kon.total_changes == sebelum
 
 
-def test_pindah_ke_akun_yang_tidak_ada_ditolak(basis, akun_guru, monkeypatch):
+def test_pindah_ke_anggota_tanpa_akun_ditolak_tanpa_tulis(basis, akun_guru):
+    """Anggota lembaga yang akunnya tidak ada di sandi.json yang terbaca = tidak aktif: ditolak, tanpa tulis."""
     jalur, _lid, anak = basis
-    monkeypatch.setattr(akun_guru, "BERKAS_SANDI", akun_guru.BERKAS_SANDI.with_name("kosong.json"))
+    mentah = akun_guru.muat_sandi()
+    tanpa_b = [a for a in mentah["akun"] if a["pengguna"] != GURU_B]
+    akun_guru.BERKAS_SANDI.write_text(json.dumps({**mentah, "akun": tanpa_b}), encoding="utf-8")
     hasil, ubah = _pindah(jalur, oleh=PEMILIK, siswa_id=anak["a"], ke=GURU_B)
     assert hasil.status == L.STATUS_TIDAK_BERWENANG and ubah == 0
+    assert _pemilik(jalur, anak["a"]) == GURU_A
+
+
+def test_pindah_sandi_tidak_ada_gagal_tertutup_tanpa_tulis(basis, akun_guru, monkeypatch):
+    """Berkas sandi hilang = akun tak terbaca: gagal tertutup (AkunTakTerbaca), bukan 'guru tidak aktif'; tanpa tulis."""
+    jalur, _lid, anak = basis
+    monkeypatch.setattr(akun_guru, "BERKAS_SANDI", akun_guru.BERKAS_SANDI.with_name("kosong.json"))
+    with pytest.raises(akun_guru.AkunTakTerbaca):
+        _pindah(jalur, oleh=PEMILIK, siswa_id=anak["a"], ke=GURU_B)
+    assert _pemilik(jalur, anak["a"]) == GURU_A
+    assert _jumlah_jejak(jalur) == 0
 
 
 def test_ringkasan_menandai_guru_nonaktif_dan_halaman_tidak_menawarkannya(basis, akun_guru):
@@ -692,3 +706,18 @@ def test_ringkasan_menandai_guru_nonaktif_dan_halaman_tidak_menawarkannya(basis,
     isi = lembaga_pages.halaman(lembaga, ringkas, "", (PEMILIK, "id-sintetis")).decode("utf-8")
     assert 'value="%s"' % GURU_A in isi and 'value="%s"' % GURU_B not in isi
     assert "Anak B" in isi            # anak guru nonaktif tetap tampil supaya bisa dipindahkan
+
+
+def test_anak_guru_nonaktif_tetap_tampil_dan_dipindah_koordinator_ke_guru_aktif(basis, akun_guru):
+    """T4c-4 #1 (race diterima, tanpa perubahan perilaku): anak di guru anggota yang dinonaktifkan tetap tampil di
+    ringkasan dan boleh dipindah koordinator ke guru aktif. Keadaan ini juga dicapai bila guru pemegang dinonaktifkan."""
+    jalur, _lid, anak = basis
+    _nonaktifkan(akun_guru, GURU_B)
+    with database.buka(jalur) as kon:
+        ringkas = L.ringkasan(kon, L.lembaga_milik(kon, PEMILIK))
+    guru_b = next(g for g in ringkas if g.guru == GURU_B)
+    assert not guru_b.aktif
+    assert [a.nama for a in guru_b.anak] == ["Anak B"]
+    hasil, ubah = _pindah(jalur, oleh=PEMILIK, siswa_id=anak["b"], ke=GURU_A)
+    assert hasil.status == L.STATUS_OK and ubah > 0
+    assert _pemilik(jalur, anak["b"]) == GURU_A

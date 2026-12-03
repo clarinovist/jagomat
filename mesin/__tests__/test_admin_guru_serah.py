@@ -152,6 +152,16 @@ def test_hanya_pertemuan_belum_mulai_dihitung(siap, admin):
 
 # --- domain: pindah Private -----------------------------------------------------------------------
 
+def test_terakhir_mengajar_pertemuan_tepat_di_kini_ikut_dan_semenit_sesudahnya_tidak(siap, admin):
+    """Batas atas `kini` + 1 detik: pertemuan yang mulai tepat di `kini` ikut; yang mulai semenit sesudahnya tidak."""
+    _tempatkan(siap, admin)
+    mulai = _item().pertemuan[0][1]
+    semenit_sebelumnya = (datetime.fromisoformat(mulai) - timedelta(minutes=1)).isoformat(timespec="seconds")
+    with admin_store_buka() as kon:
+        assert sr.terakhir_mengajar(kon, _id("guru-b"), mulai) == mulai
+        assert sr.terakhir_mengajar(kon, _id("guru-b"), semenit_sebelumnya) != mulai
+
+
 def test_pindah_private_hanya_pertemuan_belum_mulai_dan_riwayat_tetap(siap, admin):
     oid = _tempatkan(siap, admin)
     _jadwal_tetap("guru-x")
