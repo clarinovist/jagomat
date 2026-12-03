@@ -258,15 +258,3 @@ def test_http_variasi_harus_didukung_topik_sebelum_writer(server, monkeypatch):
     assert status == 400
     assert 'Materi tidak tersedia pada variasi ini' in isi
     assert keadaan(server) == awal
-
-
-def test_remedial_sumber_dan_terbaru_memilih_level_masing_masing(server):
-    with server.buka() as kon:
-        sumber = catat(kon, server.siswa, 'P1')
-        catat(kon, server.siswa, 'P2', tanggal='2026-10-02')
-        tanpa = database.buat_sesi_remedial(kon, server.siswa, template_ids=['tambah_dasar'])
-        dengan = database.buat_sesi_remedial(kon, server.siswa, template_ids=['tambah_dasar'], sumber_sesi_id=sumber)
-        assert kon.execute('SELECT level FROM sesi WHERE id=?', (tanpa,)).fetchone()[0] == 'P2'
-        assert kon.execute('SELECT level FROM sesi WHERE id=?', (dengan,)).fetchone()[0] == 'P1'
-
-

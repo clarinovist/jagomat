@@ -52,9 +52,11 @@ def test_badge_soal_dan_remedial_geometri_sama_dengan_usulan(db):
         assert sorted(badge) == sorted(teacher_pages._nama_template(tid) for tid in template_ids)
         assert len(badge) == len(set(badge)) == len(template_ids)
         assert "Barisan geometri" in badge
-        ulang = database.buat_sesi_remedial(
-            kon, siswa_id, seed=28, jumlah_soal=10,
-            template_ids=["deret_geometri"], sumber_sesi_id=sesi_id,
+        paket_ulang = topics.paket_untuk_template(["deret_geometri"])
+        ulang = database.buat_sesi_dari_urutan(
+            kon, siswa_id, seed=28, urutan=("deret_geometri",) * 10,
+            topik=paket_ulang, level=next(iter(paket_ulang.komposisi)),
+            jenis="remedial", sumber_sesi_id=sesi_id,
         )
         assert [b["template_id"] for b in database.isi_sesi(kon, ulang)] == ["deret_geometri"] * 10
 

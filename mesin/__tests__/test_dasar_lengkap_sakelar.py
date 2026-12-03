@@ -166,8 +166,8 @@ def test_mati_remedial_dari_riwayat_jenis_baru_ditolak(db, monkeypatch):
     monkeypatch.setenv("OSN_MATERI_DASAR", "1")
     awal = _jumlah_baris(db)
     with pytest.raises(ValueError, match="belum dibuka"):
-        database.buat_sesi_remedial(db, siswa, seed=4, level="P1", jumlah_soal=10,
-                                    template_ids=["kurang_dasar"], sumber_sesi_id=sesi)
+        database.buat_sesi_dari_urutan(db, siswa, 4, ("kurang_dasar",) * 10, topik=TOPIK,
+                                       level="P1", jenis="remedial", sumber_sesi_id=sesi)
     assert _jumlah_baris(db) == awal
 
 

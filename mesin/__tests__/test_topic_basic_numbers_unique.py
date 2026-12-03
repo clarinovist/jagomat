@@ -171,8 +171,8 @@ def test_sesi_urutan_remedial_dan_snapshot_terpilih(db, level, monkeypatch):
     database.simpan_diagnosis(db, jid, benar=False, kode_usulan="K", kode_final="K", alasan="Sintetis")
     database.tandai_selesai(db, sumber)
     db.execute("UPDATE sesi SET direview = '2026-10-30 10:00:00' WHERE id = ?", (sumber,))
-    remedial = database.buat_sesi_remedial(db, siswa, seed=8, level=level, jumlah_soal=30,
-                                         template_ids=[JENIS], sumber_sesi_id=sumber)
+    remedial = database.buat_sesi_dari_urutan(db, siswa, 8, (JENIS,) * 30, topik=TOPIK,
+                                             level=level, jenis="remedial", sumber_sesi_id=sumber)
     assert remedial is not None
     _cek_bank(db, remedial, 30, 45)
     # Jalur ini menyimpan soal otoritatif, bukan mengundi ulang: pastikan

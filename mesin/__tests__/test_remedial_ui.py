@@ -74,12 +74,15 @@ def test_riwayat_guru_dan_murid_menandai_sesi_remedial(db):
     with database.buka(db) as kon:
         siswa_id = database.tambah_siswa(kon, "Anak Riwayat", pemilik="guru")
         _catat(kon, siswa_id, "soal_umur", "K")
-        remedial_id = database.buat_sesi_remedial(
+        paket = topics.paket_untuk_template(["soal_umur"])
+        remedial_id = database.buat_sesi_dari_urutan(
             kon,
             siswa_id,
-            template_ids=["soal_umur"],
             seed=123,
-            jumlah_soal=10,
+            urutan=("soal_umur",) * 10,
+            topik=paket,
+            level=next(iter(paket.komposisi)),
+            jenis="remedial",
         )
         siswa = kon.execute("SELECT * FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
         guru = teacher_pages.halaman_anak(

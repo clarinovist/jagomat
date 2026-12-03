@@ -33,7 +33,7 @@ GAYA_LATIHAN = f"""
 {_R} .latihan-terpadu-st small {{ color: {T.ANAK_TEKS_REDUP}; }}
 {_R} .latihan-terpadu-st input:is([type=radio], [type=checkbox]) {{ accent-color: {T.ANAK_AKSEN}; }}
 {_R} .latihan-field-grid label {{ font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 700; color: {T.ANAK_TEKS}; }}
-{_R} .latihan-terpadu-st :is(label[for="gabungan-jumlah"], label[for="remedial-jumlah"]) {{
+{_R} .latihan-terpadu-st label[for="gabungan-jumlah"] {{
   display: block; margin-top: {T.SP_4}; font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 700; color: {T.ANAK_TEKS};
 }}
 {_R}.pendamping-editorial-st .latihan-terpadu-st select {{
@@ -43,10 +43,6 @@ GAYA_LATIHAN = f"""
 {_R} .latihan-topik-grid {{ grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.25rem), 1fr)); gap: {T.SP_3}; }}
 {_R} .latihan-topik-grid label {{{_KARTU_CENTANG}
 }}
-{_R} .daftar-remedial-st .pilihan-remedial-st {{{_KARTU_CENTANG}
-  align-items: center;
-}}
-{_R} .daftar-remedial-st .pilihan-remedial-st:has(input:checked),
 {_R} .latihan-topik-grid label:has(input:checked) {{ background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
 {_R} .latihan-terpadu-st .atur-latihan-st {{
   margin: {T.SP_3} 0 0; padding: 0; background: transparent; border: 0; border-radius: 0;

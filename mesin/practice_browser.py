@@ -13,8 +13,7 @@ var identitas = form.querySelector('input[name="inline_form"]');
 function periksa() {
   var aktif = form.querySelector('fieldset[data-mode-latihan]:not([disabled])');
   var jumlah = aktif ? aktif.querySelectorAll('input[type="checkbox"][data-pilih]:checked').length : 0;
-  tombol.disabled = !aktif || (aktif.dataset.modeLatihan === 'gabungan' && jumlah < 2) ||
-    (aktif.dataset.modeLatihan === 'remedial' && (jumlah < 1 || jumlah > 3));
+  tombol.disabled = !aktif || (aktif.dataset.modeLatihan === 'gabungan' && jumlah < 2);
 }
 function ubah(mode) {
   var target = form.querySelector('fieldset[data-mode-latihan="' + mode + '"]');

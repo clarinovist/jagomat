@@ -110,24 +110,6 @@ def test_buat_sesi_gabungan_menyimpan_snapshot_lengkap(db):
         _assert_snapshot_lengkap(butir)
 
 
-def test_buat_sesi_remedial_tidak_langsung_memakai_writer_snapshot(db, monkeypatch):
-    with database.buka(db) as kon:
-        siswa = database.tambah_siswa(kon, "Remedial")
-        monkeypatch.setattr(
-            database,
-            "sasaran_remedial_anak",
-            lambda _kon, _siswa: [{"template_id": "deret_aritmetika"}],
-        )
-        sesi = database.buat_sesi_remedial(
-            kon, siswa, seed=45, jumlah_soal=2
-        )
-        baris = database.isi_sesi(kon, sesi)
-
-    assert len(baris) == 2
-    for butir in baris:
-        _assert_snapshot_lengkap(butir)
-
-
 def test_buat_sesi_siklus_tidak_langsung_memakai_writer_snapshot(db):
     rencana = RencanaBelajar(
         "pemetaan",
