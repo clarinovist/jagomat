@@ -64,9 +64,9 @@ def _saring_sah(kon, siswa_id: int, semua: Sequence[R.RingkasSesi]) -> Tuple[R.R
     return tuple(s for s in semua if not s.asal_kumpul)
 
 
-def sesi_sah(kon, siswa_id: int, sekarang: int) -> Tuple[R.RingkasSesi, ...]:
-    """Sesi selesai yang bukan asal kumpul, dari yang terlama."""
-    return _saring_sah(kon, siswa_id, R.riwayat_sesi(kon, siswa_id, sekarang))
+def sesi_sah(kon, siswa_id: int, sekarang: int, paket_id: Optional[str] = None) -> Tuple[R.RingkasSesi, ...]:
+    """Sesi selesai yang bukan asal kumpul, dari yang terlama; `paket_id` membatasi ke satu event (None = semua)."""
+    return _saring_sah(kon, siswa_id, R.riwayat_sesi(kon, siswa_id, sekarang, paket_id=paket_id))
 
 
 def _selesai_hari_ini(sah: Sequence[R.RingkasSesi], sekarang: int) -> int:
@@ -94,7 +94,15 @@ def _dengan_penugasan(paket: PK.PaketLomba, penugasan: AS.Penugasan) -> PK.Paket
 
 def paket_untuk_anak(kon, siswa_id: int) -> Optional[PK.PaketLomba]:
     """Paket event penugasan anak; None bila anak tanpa penugasan atau event-nya tidak terbaca (tutup akses)."""
-    penugasan = AS.ambil(kon, siswa_id)
+    return _paket_dari_penugasan(kon, AS.ambil(kon, siswa_id))
+
+
+def paket_untuk_event(kon, siswa_id: int, paket_id: str) -> Optional[PK.PaketLomba]:
+    """Paket event `paket_id` dengan penugasan anak ke event itu, bukan penugasan terpilih (Lomba guru per event)."""
+    return _paket_dari_penugasan(kon, AS.ambil_event(kon, siswa_id, paket_id))
+
+
+def _paket_dari_penugasan(kon, penugasan: Optional[AS.Penugasan]) -> Optional[PK.PaketLomba]:
     if penugasan is None:
         return None
     paket = CE.muat(kon, penugasan.paket_id)

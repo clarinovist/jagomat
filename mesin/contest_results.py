@@ -171,18 +171,21 @@ _SQL_SESI_SELESAI = (
     "SELECT id, mulai_epoch, batas_epoch, mode, "
     "CASE WHEN status = 'berjalan' THEN 'waktu_habis' ELSE status END AS status, "
     "CASE WHEN status = 'berjalan' THEN batas_epoch ELSE selesai_epoch END AS selesai_epoch "
-    "FROM lomba_sesi WHERE siswa_id = ? AND (status != 'berjalan' OR ? >= batas_epoch) ORDER BY id")
+    "FROM lomba_sesi WHERE siswa_id = ? AND (status != 'berjalan' OR ? >= batas_epoch) "
+    "AND (? IS NULL OR paket_id = ?) ORDER BY id")
 
 
-def riwayat_sesi(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) -> Tuple[RingkasSesi, ...]:
+def riwayat_sesi(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False,
+                 paket_id: Optional[str] = None) -> Tuple[RingkasSesi, ...]:
     """Sesi selesai milik anak, dari yang terlama (cocok untuk grafik); sesi berjalan tidak ikut.
 
     `baca_saja=True` tidak menulis: sesi berjalan yang batasnya sudah lewat dihitung selesai di memori (waktu_habis,
     selesai = batas), persis seperti `K.tutup_yang_habis` menulisnya ke DB. Hasilnya sama dengan pembacaan biasa.
+    `paket_id` (Lomba guru per event): hanya sesi event itu; None = semua event, seperti sebelumnya.
     """
     if not baca_saja:
         K.tutup_yang_habis(kon, siswa_id, sekarang)
-    sesi_baris = kon.execute(_SQL_SESI_SELESAI, (siswa_id, sekarang)).fetchall()
+    sesi_baris = kon.execute(_SQL_SESI_SELESAI, (siswa_id, sekarang, paket_id, paket_id)).fetchall()
     if not sesi_baris:
         return ()
     per_sesi: Dict[int, List[Tuple[str, bool]]] = {}
@@ -224,13 +227,14 @@ def _tren(nilai: Sequence[int]) -> Tuple[Optional[float], Optional[float]]:
     return round(_rata(nilai[:BANYAK_SESI_TREN]), 2), round(_rata(nilai[-BANYAK_SESI_TREN:]), 2)
 
 
-def progres(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) -> Progres:
+def progres(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False,
+            paket_id: Optional[str] = None) -> Progres:
     """Ringkasan anak dari sesi sah (bukan asal kumpul).
 
     Terbaik, rata-rata, dan tren hanya dari sesi Latihan (nilai dari 10) supaya tidak bercampur dengan Simulasi
     (nilai dari 35); Simulasi punya `terbaik_simulasi` sendiri. Per topik menggabungkan semua sesi sah.
     """
-    sesi = riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja)
+    sesi = riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja, paket_id=paket_id)
     if not sesi:
         return Progres(sesi=(), jumlah=0, terbaik=None, rata_rata=None, terakhir=None,
                        selisih_tren=None, per_topik_total=())

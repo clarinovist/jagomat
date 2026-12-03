@@ -8,7 +8,7 @@ daftar putih.
 from __future__ import annotations
 
 import html
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 import contest_event as CE
 import contest_guru_pages as H
@@ -32,6 +32,10 @@ PESAN_GALAT: Dict[str, str] = {"pilih": "Pilih minimal satu anak untuk ditugaska
 TEKS_KOSONG = "Tidak ada anak lain yang bisa ditugaskan."
 TEKS_BELUM_ANAK = "Belum ada anak yang kamu tugaskan ke lomba ini."
 TEKS_HASIL = "Catat hasil setelah lomba. Hanya anak yang sudah ditugaskan ke Lomba ini."
+TEKS_HASIL_TAMPIL = "Hasil tampil di halaman orang tua dan riwayat anak. Tidak wajib diisi."
+# "Tidak ikut" hanya bila DB sudah termigrasi; bawaan halaman = tanpa "Tidak ikut" (fail-closed).
+KODE_HASIL_TANPA_TIDAK_IKUT: Tuple[str, ...] = tuple(
+    kode for kode in hasil_resmi.LABEL_HASIL if kode != hasil_resmi.HASIL_TIDAK_IKUT)
 
 
 def _e(nilai) -> str:
@@ -148,11 +152,12 @@ def _tugaskan(data: baca.HalamanLomba, token: str) -> str:
     return S.kartu('<h2>Tugaskan</h2><p class="%ssub">%s</p>%s' % (P, _e(peserta), isi))
 
 
-def _opsi_hasil(terpilih: str) -> str:
+def _opsi_hasil(terpilih: str, kode_hasil: Tuple[str, ...]) -> str:
     kosong = '<option value=""%s>Pilih hasil</option>' % ("" if terpilih else " selected")
     return kosong + "".join(
-        '<option value="%s"%s>%s</option>' % (_e(kode), " selected" if kode == terpilih else "", _e(label))
-        for kode, label in hasil_resmi.LABEL_HASIL.items())
+        '<option value="%s"%s>%s</option>'
+        % (_e(kode), " selected" if kode == terpilih else "", _e(hasil_resmi.LABEL_HASIL[kode]))
+        for kode in kode_hasil)
 
 
 def _chip_hasil(anak: baca.AnakLomba) -> str:
@@ -161,7 +166,7 @@ def _chip_hasil(anak: baca.AnakLomba) -> str:
     return S.chip(hasil_resmi.LABEL_HASIL.get(anak.hasil.hasil, ""), "hijau")
 
 
-def _baris_hasil(anak: baca.AnakLomba, token_hasil: str, event_id: str) -> str:
+def _baris_hasil(anak: baca.AnakLomba, token_hasil: str, event_id: str, kode_hasil: Tuple[str, ...]) -> str:
     """Satu form per anak: Hasil (pilihan) dan Catatan opsional; PRG ke halaman yang sama dengan event yang sama."""
     sekarang = anak.hasil
     catatan = (sekarang.catatan or "") if sekarang else ""
@@ -173,23 +178,24 @@ def _baris_hasil(anak: baca.AnakLomba, token_hasil: str, event_id: str) -> str:
             '<input type="text" name="catatan" maxlength="%d" value="%s" placeholder="Catatan (opsional)">'
             '<button class="%st %st-teal" type="submit">Simpan</button></form></li>'
             % (P, RUTE_HASIL, _e(token_hasil), _e(event_id), int(anak.siswa_id), _e(anak.nama), _chip_hasil(anak),
-               _opsi_hasil(terpilih), hasil_resmi.MAKS_CATATAN, _e(catatan), P, P))
+               _opsi_hasil(terpilih, kode_hasil), hasil_resmi.MAKS_CATATAN, _e(catatan), P, P))
 
 
-def _hasil(data: baca.HalamanLomba, token_hasil: str) -> str:
+def _hasil(data: baca.HalamanLomba, token_hasil: str, kode_hasil: Tuple[str, ...]) -> str:
     """Catat hasil: form per anak sejak hari lomba (WIB); sebelum itu hanya judul dan kalimat "Muncul setelah"."""
     if not data.ditugaskan:
         return ""
     if not data.bisa_catat:
         return S.kartu('<h2>%s</h2><p class="%ssub">%s</p>'
                        % (JUDUL_HASIL, P, _e("Muncul setelah " + CE.tanggal_teks(data.paket))))
-    baris = "".join(_baris_hasil(a, token_hasil, data.event_id) for a in data.ditugaskan)
-    return S.kartu('<h2>%s</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul>'
-                   % (JUDUL_HASIL, P, _e(TEKS_HASIL), P, baris))
+    baris = "".join(_baris_hasil(a, token_hasil, data.event_id, kode_hasil) for a in data.ditugaskan)
+    return S.kartu('<h2>%s</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul><p class="%ssub">%s</p>'
+                   % (JUDUL_HASIL, P, _e(TEKS_HASIL), P, baris, P, _e(TEKS_HASIL_TAMPIL)))
 
 
 def halaman(data: baca.HalamanLomba, *, token: str, token_hasil: str, menu: list, nama_guru: str, wa: str = "",
-            hasil: str = "", galat: str = "", panel_html: str = "") -> bytes:
+            hasil: str = "", galat: str = "", panel_html: str = "",
+            kode_hasil: Tuple[str, ...] = KODE_HASIL_TANPA_TIDAK_IKUT) -> bytes:
     """Halaman Lomba lengkap dalam bingkai v2; `hasil`/`galat` hanya dipakai bila ada di daftar putih.
 
     Pemilih event (GET, tanpa token) di atas. Token Tugaskan dan token Catat hasil terpisah (domain berbeda); bagian
@@ -197,6 +203,6 @@ def halaman(data: baca.HalamanLomba, *, token: str, token_hasil: str, menu: list
     `panel_html` (T4b-C) tampil di kolom kedua di samping daftar, di bawahnya pada layar HP.
     """
     utama = (_banner(hasil, galat) + _pemilih(data) + _kepala(data) + _ringkasan(data) + _daftar(data)
-             + _tugaskan(data, token) + _hasil(data, token_hasil))
+             + _tugaskan(data, token) + _hasil(data, token_hasil, kode_hasil))
     isi = '<div class="%sgrid2"><div>%s</div>%s</div>' % (P, utama, panel_html) if panel_html else utama
     return S.halaman(RUTE, menu, isi, judul=JUDUL, nama=nama_guru, wa=wa)
