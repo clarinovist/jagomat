@@ -427,6 +427,152 @@ def test_catatan_akhir_v1_tanpa_shell_v2(siap, catatan_v2, monkeypatch):
     assert kode == 200 and 'href="/guru/jadwal"' in isi and "data-hitung-karakter" not in isi
 
 
+# --- Pratinjau Laporan Perkembangan di Catatan akhir (baca saja) ----------------------------------
+
+NOMOR_ORTU_UJI = "6281234567890"
+PAKET_LAPORAN_UJI = {"hadir": 8, "jumlah": 8, "tugas": 2, "tugas_terkirim": 2, "bintang": 5, "lencana": ["rajin"],
+                     "topik": ["Pecahan"]}
+
+
+@pytest.fixture()
+def laporan_v2(catatan_v2, tmp_path, monkeypatch):
+    """DB belajar sintetis + gerbang cek ulang hidup. Anak pertama = siswa 1, yang dipakai order `kelas_kit.lunas`."""
+    import cek_ulang_aturan
+    import database
+    import orang_tua_http
+    jalur = tmp_path / "belajar-catatan.db"
+    database.siapkan(jalur)
+    monkeypatch.setattr(database, "BAWAAN", jalur)
+    monkeypatch.setattr(cek_ulang_aturan, "aktif", lambda: True)
+    monkeypatch.setattr(orang_tua_http, "laporan_lengkap_aktif", lambda: True)
+    return jalur
+
+
+def _seed_pratinjau(jalur, oid: str, *, dinilai: bool) -> None:
+    """Pembanding cek gratis + sesi cek ulang terjawab; `dinilai` menambah skor seperti jalur tulis orang tua."""
+    import cek_ulang
+    import database
+    import learning_profile
+    with database.buka(jalur) as kon:
+        siswa = database.tambah_siswa(kon, "Anak Alfa", tingkat="P4", pemilik="guru")
+        assert siswa == 1, "order kelas_kit.lunas memakai siswa=1"
+        learning_profile.simpan_kelas(kon, siswa, 4, revisi=0, pemilik="guru")
+        kon.execute("INSERT INTO cek_gratis (siswa_id, id_akun, sesi_id, setuju_pada, versi_notice, dibuat, selesai_pada, "
+                    "skor, kategori, ringkasan, jumlah_soal) VALUES (?, ?, NULL, ?, 'v', ?, ?, 50, 'Perlu penguatan', ?, 15)",
+                    (siswa, "akun_" + "b" * 32, DIBUAT, DIBUAT, DIBUAT,
+                     '{"kuat": ["Penjumlahan"], "perlu": ["Pecahan", "Pengukuran"]}'))
+        sesi = cek_ulang.mulai(kon, siswa, oid, PAKET_LAPORAN_UJI, SELESAI_PAKET, seed=5)["sesi_id"]
+        for b in database.isi_sesi(kon, sesi):
+            kon.execute("INSERT OR REPLACE INTO jawaban (sesi_soal_id, jawaban) VALUES (?, ?)", (b["sesi_soal_id"], b["kunci"]))
+        database.tandai_selesai(kon, sesi)
+        if dinilai:
+            cek_ulang.selesaikan_jika_siap(kon, siswa)
+
+
+def _seed_kontak_ortu(jalur, oid: str) -> None:
+    """Nomor WA di akun yang SAMA dengan pemilik order, supaya cek "tidak bocor" tidak kosong."""
+    import database
+    from kelas_http_kit import baca_admin
+    akun_ortu = baca_admin("SELECT akun_id FROM kelas_order WHERE id=?", (oid,))[0]["akun_id"]
+    with database.buka(jalur) as kon:
+        kon.execute("INSERT INTO kontak_akun (id_akun, wa, dibuat, diperbarui, aktivitas_terakhir) VALUES (?, ?, ?, ?, ?)",
+                    (akun_ortu, NOMOR_ORTU_UJI, DIBUAT, DIBUAT, DIBUAT))
+
+
+def _snapshot_belajar(jalur) -> tuple:
+    """Hash berkas DB belajar + (jumlah baris cek ulang, jumlah yang sudah dinilai)."""
+    import hashlib
+    import database
+    with database.buka(jalur) as kon:
+        hitung = tuple(kon.execute("SELECT COUNT(*), COUNT(skor) FROM cek_ulang").fetchone())
+    return hashlib.sha256(Path(jalur).read_bytes()).hexdigest(), hitung
+
+
+def test_catatan_akhir_v2_pratinjau_laporan_tampil_dengan_tautan(siap, laporan_v2, catatan_v2):
+    # Arrange
+    from orang_tua_style import GAYA_ORTU
+    from peta_browser import SKRIP_CETAK
+    oid = _ditempatkan_ke_guru_b()
+    _seed_pratinjau(laporan_v2, oid, dinilai=True)
+    # Act
+    kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
+    # Assert
+    assert kode == 200
+    assert 'href="#laporan-perkembangan"' in isi and "Lihat Laporan Perkembangan" in isi
+    assert 'id="laporan-perkembangan"' in isi and "Seperti dilihat orang tua." in isi
+    assert '<h2 id="judul-perkembangan">Laporan Perkembangan</h2>' in isi
+    assert "Perbandingan cek kemampuan Anak Alfa" in isi
+    assert GAYA_ORTU in isi
+    assert "data-peta-cetak" not in isi and SKRIP_CETAK not in isi
+    assert '<div class="lp-hal2">' in isi and "Riwayat skor" in isi
+    _simpan("catatan-akhir-v2-laporan.html", isi)
+
+
+def test_catatan_akhir_v2_laporan_paket_lain_tidak_tampil(siap, laporan_v2, catatan_v2):
+    """Cek ulang berskor terbaru milik order lain (paket sebelumnya/guru lain) tidak dipratinjau di catatan paket ini."""
+    # Arrange
+    oid = _ditempatkan_ke_guru_b()
+    _seed_pratinjau(laporan_v2, "kor_" + "e" * 32, dinilai=True)
+    # Act
+    kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
+    # Assert
+    assert kode == 200 and 'href="#laporan-perkembangan"' in isi
+    assert "Laporan Perkembangan muncul di halaman orang tua setelah anak menyelesaikan cek ulang." in isi
+    assert "Perbandingan cek kemampuan Anak Alfa" not in isi
+
+
+def test_catatan_akhir_v2_tanpa_cek_ulang_tampil_keadaan_kosong(siap, laporan_v2, catatan_v2):
+    # Arrange
+    oid = _ditempatkan_ke_guru_b()
+    # Act
+    kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
+    # Assert
+    assert kode == 200 and 'href="#laporan-perkembangan"' in isi
+    assert "Laporan Perkembangan muncul di halaman orang tua setelah anak menyelesaikan cek ulang." in isi
+    assert 'id="ortu-perkembangan"' not in isi
+
+
+def test_catatan_akhir_v2_pratinjau_tidak_bocor_ke_guru_lain(siap, laporan_v2, catatan_v2):
+    # Arrange
+    oid = _ditempatkan_ke_guru_b()
+    _seed_pratinjau(laporan_v2, oid, dinilai=True)
+    acuan = minta_mentah(siap, "/guru/tidak-ada-sama-sekali", AKUN_A)[:2]
+    sebelum = _snapshot_belajar(laporan_v2)
+    # Act
+    kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_A)
+    # Assert
+    assert (kode, isi) == acuan
+    assert "laporan-perkembangan" not in isi
+    assert _snapshot_belajar(laporan_v2) == sebelum
+
+
+def test_catatan_akhir_v2_pratinjau_tanpa_kontak_dan_tagihan(siap, laporan_v2, catatan_v2):
+    # Arrange
+    oid = _ditempatkan_ke_guru_b()
+    _seed_pratinjau(laporan_v2, oid, dinilai=True)
+    _seed_kontak_ortu(laporan_v2, oid)
+    # Act
+    isi = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)[1]
+    # Assert
+    assert "Perbandingan cek kemampuan Anak Alfa" in isi
+    assert NOMOR_ORTU_UJI not in isi
+    for teks in ("Bayar", "Tagihan", "wa.me", "/bayar", "/tagihan"):
+        assert teks not in isi, teks
+
+
+def test_catatan_akhir_v2_get_tanpa_tulis_dan_tanpa_menilai(siap, laporan_v2, catatan_v2):
+    # Arrange
+    oid = _ditempatkan_ke_guru_b()
+    _seed_pratinjau(laporan_v2, oid, dinilai=False)
+    sebelum = _snapshot_belajar(laporan_v2)
+    # Act
+    kode, isi, _ = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)
+    # Assert
+    assert kode == 200 and "muncul di halaman orang tua" in isi
+    assert _snapshot_belajar(laporan_v2) == sebelum
+    assert sebelum[1] == (1, 0)
+
+
 # --- Fase 6: admin memilih guru pada kunci jadwal (`guru_id`), dicek ulang di server ----------------------------
 
 @pytest.fixture()

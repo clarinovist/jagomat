@@ -3,7 +3,7 @@
 Identitas HANYA dari sesi (principal peran guru). Bukan guru, sakelar `laporan_lengkap_aktif` mati, id cacat, order
 bukan murid guru ini (`guru_murid_baca.murid_milik`), atau paket belum selesai = 404 byte-identik rute tak dikenal tanpa
 tulis. POST: laju, form persis {token, teks}, token terikat order (403), teks 1..600 (400). Sukses = PRG 303 ke
-`/guru/jadwal` (v1) atau beranda `/guru` saat Panel Guru v2 hidup (P8a). Catatan append-only; menulis lagi = versi baru (yang terbaru tampil di Laporan Perkembangan).
+`/guru/jadwal` (v1) atau beranda `/guru` saat Panel Guru v2 hidup (P8a). Catatan append-only; menulis lagi = versi baru (yang terbaru tampil di Laporan Perkembangan). Pratinjau Laporan Perkembangan di layar ini baca saja.
 """
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ import logging
 import re
 import sqlite3
 import urllib.parse
+from contextlib import closing
+from pathlib import Path
 from typing import List, Optional
 
 import admin_store
@@ -108,6 +110,51 @@ def _tujuan_kembali() -> tuple:
     return "/guru/jadwal", "Kembali ke jadwal"
 
 
+def _order_cek_terbaru(kon, siswa_id: int) -> Optional[str]:
+    """order_id cek ulang berskor terbaru anak ini (baris yang sama dengan `cek_ulang.laporan`); None bila belum ada."""
+    import cek_ulang
+    if not cek_ulang.ada(kon):
+        return None
+    baris = kon.execute("SELECT order_id FROM cek_ulang WHERE siswa_id = ? AND skor IS NOT NULL ORDER BY id DESC LIMIT 1",
+                        (siswa_id,)).fetchone()
+    return None if baris is None else baris[0]
+
+
+def _laporan_baca(kon, siswa_id: int, order_id: str) -> Optional[dict]:
+    """Laporan Perkembangan seperti jalur tautan orang tua (`orang_tua_http._perkembangan`), tanpa `selesaikan_jika_siap`.
+
+    Hanya laporan paket INI: cek ulang berskor terbaru harus milik `order_id` catatan akhir ini. Laporan paket lain
+    (mis. paket sebelumnya dengan guru lain) tidak ditampilkan ke guru paket ini.
+    """
+    import cek_ulang
+    import laporan_perkembangan_materi as lpm
+    if _order_cek_terbaru(kon, siswa_id) != order_id:
+        return None
+    data = cek_ulang.laporan(kon, siswa_id)
+    if data is None:
+        return None
+    return {**data, "per_materi": lpm.per_materi(kon, siswa_id, data, ada_paket_berikut=False)}
+
+
+def _perkembangan(siswa_id: int, order_id: str) -> Optional[dict]:
+    """Pratinjau guru: baca saja dari DB belajar (`mode=ro`). Gerbang mati, DB belum ada, atau galat baca = None."""
+    import cek_ulang_aturan
+    import database
+    import laporan_perkembangan_data as lpd
+    import orang_tua_http
+    if not cek_ulang_aturan.aktif() or not Path(database.BAWAAN).exists():
+        return None
+    try:
+        with closing(murid_baca._belajar_ro()) as kon:
+            data = _laporan_baca(kon, siswa_id, order_id)
+            if data is not None and orang_tua_http.laporan_lengkap_aktif():
+                data = {**data, "lengkap": lpd.lengkap(kon, siswa_id)}
+            return data
+    except (sqlite3.Error, ValueError) as galat:
+        _log.warning("pratinjau laporan perkembangan dilewati: %s", type(galat).__name__)
+        return None
+
+
 def _halaman_v2(principal, penangan, murid: dict, nama: str, lama: Optional[dict]) -> bytes:
     import guru_catatan_akhir_pages as ui
     import guru_panel_http as panel_http
@@ -116,7 +163,8 @@ def _halaman_v2(principal, penangan, murid: dict, nama: str, lama: Optional[dict
     data = {"nama": nama, "mini": bool(murid.get("kelompok_id")), "titik": murid["titik"],
             "tanggal_akhir": tanggal_pendek(selesai[-1]["mulai"]) if selesai else "",
             "aksi": PREFIX + murid["order_id"], "token": _token(principal, penangan, murid["order_id"]),
-            "maks": cap.MAKS, "teks": lama["teks"] if lama else ""}
+            "maks": cap.MAKS, "teks": lama["teks"] if lama else "",
+            "perkembangan": _perkembangan(int(murid["siswa_id"]), murid["order_id"])}
     gerbang = panel_http._gerbang(principal)
     gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
     cat, periksa = panel_http._lencana(principal, gerbang)
