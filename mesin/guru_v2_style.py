@@ -409,6 +409,7 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}baris-aksi {{ display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }}
 table.{P}tb.{P}tb-sesi {{ min-width: 0; }}
 table.{P}tb.{P}murid-hp {{ min-width: 760px; }}
+table.{P}tb.{P}tugas-hp {{ min-width: 760px; }}
 table.{P}tb th a {{ color: inherit; text-decoration: none; }}
 table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}aksi-sesi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; margin-top: {T.SP_2}; }}
@@ -635,6 +636,12 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   table.{P}tb.{P}murid-hp {{ min-width: 0; }}
   table.{P}tb.{P}murid-hp th:nth-child(n+3):nth-child(-n+6),
   table.{P}tb.{P}murid-hp td:nth-child(n+3):nth-child(-n+6) {{ display: none; }}
+  table.{P}tb.{P}tugas-hp {{ min-width: 0; }}
+  table.{P}tb.{P}tugas-hp .{P}av, table.{P}tb.{P}tugas-hp td:first-child .{P}chip {{ display: none; }}
+  table.{P}tb.{P}tugas-hp th, table.{P}tb.{P}tugas-hp td {{ padding-left: 4px; padding-right: 4px; }}
+  table.{P}tb.{P}tugas-hp th:nth-child(3), table.{P}tb.{P}tugas-hp td:nth-child(3),
+  table.{P}tb.{P}tugas-hp th:nth-child(4), table.{P}tb.{P}tugas-hp td:nth-child(4),
+  table.{P}tb.{P}tugas-hp th:nth-child(6), table.{P}tb.{P}tugas-hp td:nth-child(6) {{ display: none; }}
   table.{P}tb.{P}ringkas-hp th:nth-child(1), table.{P}tb.{P}ringkas-hp td:nth-child(1),
   table.{P}tb.{P}ringkas-hp th:nth-child(4), table.{P}tb.{P}ringkas-hp td:nth-child(4),
   table.{P}tb.{P}ringkas-hp th:nth-child(5), table.{P}tb.{P}ringkas-hp td:nth-child(5),

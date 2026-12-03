@@ -1146,6 +1146,34 @@ def _chip_kesulitan(t: Mapping) -> str:
     return (" " + S.chip(label, "netral")) if label else ""
 
 
+# Kolom tab Semua tugas (mockup): kolom terakhir tanpa judul = aksi Periksa/Lihat.
+_KOLOM_SEMUA_TUGAS = ("Tugas", "Untuk", "Dikirim", "Tenggat", "Status", "Nilai", "")
+# Status yang sudah dikumpulkan anak: bisa dibuka di layar periksa (kepemilikan dicek ulang di /guru/periksa/<sesi>).
+_AKSI_PERIKSA = {"dikumpulkan": ("Periksa", "teal"), "dinilai": ("Lihat", "garis")}
+
+
+def _aksi_semua_tugas(t: Mapping) -> str:
+    aksi = _AKSI_PERIKSA.get(t["status"])
+    if aksi is None:
+        return ""
+    return S.tombol(aksi[0], "/guru/periksa/%d" % int(t["sesi_id"]), gaya=aksi[1], kecil=True)
+
+
+def _baris_semua_tugas(t: Mapping, label_status: Mapping[str, str]) -> str:
+    tenggat = t.get("tenggat")
+    sel = (
+        _e(t["topik"]) + _chip_kesulitan(t),
+        '<div class="%snm"><span class="%sav">%s</span>%s</div>' % (P, P, S.inisial(t["nama"]), _e(t["nama"])),
+        _e(_pendek(t["dikirim"])) if t.get("dikirim") else "–",
+        _e(_tanggal_singkat(tenggat)) if tenggat and tenggat != "–" else "–",
+        S.chip(label_status[t["status"]], "hijau" if t["selesai"] else "netral"),
+        _e(("%d/%d" % (int(t["benar"]), int(t["total"]))) if t["selesai"] else "–"),
+        _aksi_semua_tugas(t),
+    )
+    kelas = ("", "", "", "", "", ' class="%sangka-r"' % P, "")
+    return "<tr>%s</tr>" % "".join("<td%s>%s</td>" % (k, s) for k, s in zip(kelas, sel))
+
+
 def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
     import guru_tugas_penilaian_http as tp
     semua = list(data["semua"])
@@ -1200,18 +1228,12 @@ def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
                              ("dikumpulkan", "Dikumpulkan"), ("dinilai", "Sudah dinilai"), ("terlambat", "Terlambat"))
         )
         tersaring = [t for t in semua if saring == "semua" or t["status"] == saring]
-        baris = "".join(
-            '<tr><td><div class="%snm"><span class="%sav">%s</span>%s</div></td><td>%s</td><td>%s</td>'
-            '<td class="%sangka-r">%s</td></tr>'
-            % (P, P, S.inisial(t["nama"]), _e(t["nama"]), _e(t["topik"]) + _chip_kesulitan(t),
-               S.chip(tp.LABEL_STATUS_TUGAS[t["status"]],
-                      "hijau" if t["selesai"] else "netral"), P,
-               _e(("%d/%d" % (int(t["benar"]), int(t["total"]))) if t["selesai"] else "–"))
-            for t in tersaring
-        ) or '<tr><td colspan="4" class="%ssub">Belum ada tugas.</td></tr>' % P
+        baris = "".join(_baris_semua_tugas(t, tp.LABEL_STATUS_TUGAS) for t in tersaring) or (
+            '<tr><td colspan="%d" class="%ssub">Belum ada tugas.</td></tr>' % (len(_KOLOM_SEMUA_TUGAS), P))
+        kepala = "".join("<th>%s</th>" % _e(k) for k in _KOLOM_SEMUA_TUGAS)
         isi += ('<div class="%salat">%s</div><div class="%sk"><div class="%stabel-wrap">'
-                '<table class="%stb"><thead><tr><th>Anak</th><th>Topik</th><th>Status</th><th>Nilai</th></tr></thead>'
-                '<tbody>%s</tbody></table></div></div>' % (P, chips, P, P, P, baris))
+                '<table class="%stb %stugas-hp"><thead><tr>%s</tr></thead>'
+                '<tbody>%s</tbody></table></div></div>' % (P, chips, P, P, P, P, kepala, baris))
     else:
         isi += S.kartu(data.get("form_html") or '<p class="%ssub">Form buat tugas tidak tersedia.</p>' % P)
     return S.halaman("/guru/tugas-penilaian", menu, isi, judul="Tugas & Penilaian",

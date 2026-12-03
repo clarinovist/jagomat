@@ -155,6 +155,7 @@ def _muat_semua_tugas(guru_id: str, kini: str) -> List[dict]:
             "nama": nama.get(t["siswa_id"], jb.PLACEHOLDER_NAMA),
             "topik": pertemuan.label_topik(t["topik"]),
             "tenggat": t.get("tenggat") or "–",
+            "dikirim": t.get("dibuat"),
             "status": st,
             "selesai": bool(info["selesai"]),
             "benar": info["benar"],
