@@ -18,7 +18,7 @@ from playful_style import GAYA_CERIA
 JALUR = "/contoh-laporan-perkembangan"
 COPY_TAUTAN = "Lihat contoh Laporan Perkembangan"
 JUDUL_HALAMAN = "Contoh Laporan Perkembangan"
-# DRAF: teks final menunggu persetujuan Pemilik (pola `funnel_contoh`)
+# Teks disetujui Pemilik 3 Des 2026 (setelah rilis 904e654c); pola `funnel_contoh`.
 COPY_LABEL = (
     "Contoh dengan data sintetis. Nama dan angka di bawah fiktif, bukan hasil anak sungguhan. "
     "Laporan sungguhan berbeda untuk tiap anak."
