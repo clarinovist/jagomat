@@ -44,9 +44,9 @@ def test_perkembangan_memakai_status_peta_v3_dan_urut_paling_perlu(tmp_path, mon
 
     assert terbaca is True and terbit == "2026-11-20T10:00:00"
     assert daftar == [
-        {"materi": "Pecahan", "status": "Belum dikuasai"},
-        {"materi": "Perkalian", "status": "Perlu diperkuat"},
-        {"materi": "Bilangan cacah", "status": "Dikuasai"},
+        {"materi": "Pecahan", "status": "Belum dikuasai", "persen": 0},
+        {"materi": "Perkalian", "status": "Perlu diperkuat", "persen": 67},
+        {"materi": "Bilangan cacah", "status": "Dikuasai", "persen": 100},
     ]
 
 
@@ -69,12 +69,14 @@ def test_isi_rusak_menjadi_tak_terbaca_dan_dicatat_tanpa_data(tmp_path, monkeypa
 def test_kartu_menampilkan_chip_tanggal_dan_tautan_laporan():
     isi = halaman._kartu_perkembangan({
         "siswa_id": 5, "peta_terbaca": True, "peta_terbit": "2026-11-20T10:00:00",
-        "peta": [{"materi": "Pecahan <b>", "status": "Belum dikuasai"}, {"materi": "Perkalian", "status": "Dikuasai"}],
+        "peta": [{"materi": "Pecahan <b>", "status": "Belum dikuasai", "persen": 0},
+                 {"materi": "Perkalian", "status": "Dikuasai", "persen": 140}],
     })
 
-    assert "Perkembangan Peta Kemampuan" in isi
-    assert "Pecahan &lt;b&gt;" in isi and "<b>" not in isi
-    assert "c-koral\">Belum dikuasai" in isi and "c-hijau\">Dikuasai" in isi
+    assert ">Perkembangan<" in isi and ">Peta Kemampuan</a>" in isi
+    assert "Pecahan &lt;b&gt;" in isi and "<b>Pecahan" not in isi
+    assert 'class="v2-koral" style="width:0%"' in isi and ">Belum dikuasai<" in isi
+    assert 'class="v2-hijau" style="width:100%"' in isi and ">Dikuasai<" in isi  # persen dibatasi 0..100
     assert "terbit 20 November 2026" in isi
     assert 'href="/anak/5/peta"' in isi
 
@@ -94,6 +96,6 @@ def test_tab_diagnosis_http_memuat_kartu_dari_laporan_terbit(server, dunia, monk
     kode, isi, _ = server.minta(_jalur(dunia.rumah) + "?tab=diagnosis", auth=AKUN_A)
 
     assert kode == 200
-    assert "Perkembangan Peta Kemampuan" in isi
+    assert ">Perkembangan<" in isi and ">Peta Kemampuan</a>" in isi
     assert "Bilangan cacah" in isi and "Belum dikuasai" in isi
 

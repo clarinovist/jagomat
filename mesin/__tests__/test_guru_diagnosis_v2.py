@@ -136,8 +136,8 @@ def test_daftar_sesi_hapus_hanya_sesi_yang_memenuhi_syarat_dan_kode_bulan_ini_ta
     assert 'href="/lembar/%d"' % biasa in isi
     assert 'href="/lembar/%d/penilaian"' % biasa in isi
     assert 'action="/sesi/%d/bagikan"' % biasa in isi
-    assert "Dibatalkan" in isi and "✓ Selesai" in isi
-    assert "K · 1" in isi and "Perlu memahami konsep" in isi
+    assert "Dibatalkan" in isi and ">Dikonfirmasi<" in isi and "✓ Selesai" not in isi  # label v2 mockup
+    assert "<b>K</b>1<small>salah konsep</small>" in isi and 'title="Perlu memahami konsep"' in isi
 
 
 def test_pesan_dan_sorot_dari_redirect_tampil(server, dunia):
@@ -147,7 +147,7 @@ def test_pesan_dan_sorot_dari_redirect_tampil(server, dunia):
         "/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat&sorot=%d" % (dunia.beta, sesi_baru), auth=AKUN_A)
     assert kode == 200
     assert "Sesi baru sudah dibuat" in isi
-    assert 'class="%ssorot"' % S.P in isi
+    assert 'id="sesi-%d" class="%ssesi-r %ssorot"' % (sesi_baru, S.P, S.P) in isi
 
 
 def test_fokus_putaran_memakai_nama_template_dan_label_kode_yang_sama(server, dunia, monkeypatch):
@@ -156,8 +156,8 @@ def test_fokus_putaran_memakai_nama_template_dan_label_kode_yang_sama(server, du
     kode, isi, _ = server.minta(_jalur(dunia.rumah) + "?tab=diagnosis", auth=AKUN_A)
     assert kode == 200
     nama = S._e(template_labels.nama_tipe_soal("deret_aritmetika"))
-    assert "<strong>%s</strong> — Perlu memahami konsep" % nama in isi
-    assert "muncul di 2 sesi dikonfirmasi" in isi
+    assert '<span title="Perlu memahami konsep">%s</span>' % nama in isi
+    assert "Muncul di 2 sesi dikonfirmasi" in isi and 'c-koral">K</span>' in isi
 
 
 def test_fokus_gagal_dibaca_menjadi_kartu_netral_dan_dicatat(db_uji, monkeypatch, caplog):
@@ -363,12 +363,25 @@ def test_origin_asing_ditolak_sebelum_dispatch(server, dunia):
 # --- tab Buat sesi: form tiga jenis, level relatif, jumlah, waktu, dan cara ------------------------------------------
 
 
+def _select(isi: str, nama: str) -> str:
+    cocok = re.search(r'<select name="%s">(.*?)</select>' % nama, isi)
+    return cocok.group(1) if cocok else ""
+
+
 def _nilai_radio(isi: str, nama: str) -> list:
-    return re.findall(r'name="%s" value="([^"]*)"' % nama, isi)
+    """Nilai pilihan sebuah field: radio (jenis, cara) atau option di select (level, jumlah, waktu)."""
+    radio = re.findall(r'name="%s" value="([^"]*)"' % nama, isi)
+    return radio or re.findall(r'<option value="([^"]*)"', _select(isi, nama))
 
 
 def _radio_terpilih(isi: str) -> dict:
-    return {nama: nilai for nama, nilai in re.findall(r'name="(\w+)" value="([^"]*)" checked', isi)}
+    """Nilai bawaan form: radio checked dan option selected per select."""
+    terpilih = {nama: nilai for nama, nilai in re.findall(r'name="(\w+)" value="([^"]*)" checked', isi)}
+    for nama in re.findall(r'<select name="(\w+)">', isi):
+        cocok = re.search(r'<option value="([^"]*)" selected', _select(isi, nama))
+        if cocok:
+            terpilih[nama] = cocok.group(1)
+    return terpilih
 
 
 def _sesi_terbaru(server, siswa_id: int) -> int:
@@ -390,12 +403,12 @@ def test_panel_buat_sesi_terbuka_hanya_dengan_buat_satu(server, dunia):
 
 def test_form_buat_sesi_menampilkan_pilihan_sesuai_mockup(server, dunia):
     isi = server.minta(_jalur(dunia.beta) + "?tab=diagnosis&buat=1", auth=AKUN_A)[1]
-    for teks in ("Diagnostik", "Latihan cepat", "Diagnostik baku", "Dinilai otomatis, tanpa kode.",
+    for teks in ("Diagnostik", "Latihan cepat", "Diagnostik baku", "Pilihan ganda, dinilai otomatis, tanpa kode.",
                  "Anak menulis cara dan alasan. Kamu memberi kode kesalahan tiap soal.",
                  "Paket tetap lintas materi. Tidak memakai materi, jumlah, atau waktu.",
                  "Lembar cetak: jawaban dari kertas kamu masukkan di layar Tinjau, lalu foto kertasnya bisa dilampirkan.",
                  "Kelas 2", "Kelas 4", "Tanpa batas waktu", "20 menit untuk satu sesi",
-                 "Waktu hanya untuk Latihan cepat.", "Tautan sekali pakai"):
+                 "Tautan sekali pakai"):
         assert teks in isi, teks
     for lama in ("Latihan campuran", "Tes diagnostik baku"):
         assert lama not in isi, lama

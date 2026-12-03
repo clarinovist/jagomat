@@ -115,7 +115,14 @@ def perkembangan_peta(kon, siswa_id: int) -> tuple:
     except (*_GALAT, KeyError, TypeError) as galat:
         _log.warning("perkembangan peta tidak terbaca: %s", type(galat).__name__)
         return [], None, False
-    return [{"materi": m["materi"], "status": m["status"]} for m in daftar], laporan["diterbitkan"], True
+    materi = [{"materi": m["materi"], "status": m["status"], "persen": _persen(m)} for m in daftar]
+    return materi, laporan["diterbitkan"], True
+
+
+def _persen(materi) -> int:
+    """Persen benar materi Peta (lebar batang Perkembangan); total nol = 0."""
+    total = int(materi.get("total") or 0)
+    return round(int(materi.get("benar") or 0) * 100 / total) if total else 0
 
 
 def tingkat_anak(kon, siswa_id: int) -> str:

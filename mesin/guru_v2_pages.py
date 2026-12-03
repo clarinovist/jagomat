@@ -508,8 +508,9 @@ def _kepala_urut(data: Mapping) -> str:
 
 def _sel_jenis(m: Mapping) -> str:
     if m.get("order_id") is None:
-        return "Anak di akun"
-    return "Private " + S.chip(_STATUS_LABEL.get(m["status"], m["status"]), _STATUS_WARNA.get(m["status"], "netral"))
+        return S.chip("Anak saya", "biru")
+    status = S.chip(_STATUS_LABEL.get(m["status"], m["status"]), _STATUS_WARNA.get(m["status"], "netral"))
+    return S.chip("Private", "teal") + " " + status
 
 
 def _tautan_murid(m: Mapping) -> str:
@@ -519,15 +520,17 @@ def _tautan_murid(m: Mapping) -> str:
 def _baris_murid(m: Mapping) -> str:
     sesi_berikut = _pendek(m["sesi_berikutnya"]) if m.get("sesi_berikutnya") else "–"
     terakhir = _tanggal_singkat(m["terakhir"]) if m.get("terakhir") else "–"
-    perlu = "%d sesi" % int(m["perlu"]) if m.get("perlu") else "–"
+    perlu = S.chip("%d sesi" % int(m["perlu"]), "koral") if m.get("perlu") else "–"
     tautan = _e(_tautan_murid(m))
+    anak = m.get("order_id") is None  # mockup: baris kuning = anak yang terdaftar langsung di akun guru
     return (
-        '<tr data-kelas="%s" data-status="%s"><td><div class="%snm"><span class="%sav">%s</span><div>'
+        '<tr data-kelas="%s" data-status="%s"%s><td><div class="%snm"><span class="%sav%s">%s</span><div>'
         '<a class="%slnk-nama" href="%s">%s</a><small>%s</small></div></div></td>'
         '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>'
         '<td><a class="%st %st-garis" href="%s">Buka</a></td></tr>'
-        % (_e(m["kelas"]), _e(m.get("status") or ""), P, P, _e(S.inisial(m["nama"])), P, tautan,
-           _e(m["nama"]), _e(m["kode"]), _sel_jenis(m), _e(m["kelas"]), _e(sesi_berikut), _e(terakhir), _e(perlu),
+        % (_e(m["kelas"]), _e(m.get("status") or ""), ' class="sorot"' if anak else "", P, P,
+           " amber" if anak else "", _e(S.inisial(m["nama"])), P, tautan,
+           _e(m["nama"]), _e(m["kode"]), _sel_jenis(m), _e(m["kelas"]), _e(sesi_berikut), _e(terakhir), perlu,
            P, P, tautan)
     )
 

@@ -18,6 +18,7 @@ import guru_diagnosis_baca as diag
 import guru_murid_baca as baca
 import guru_murid_pages
 import guru_v2_pages
+import guru_v2_shell as S
 import jadwal_store as js
 from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, server  # noqa: F401
 from harian_kit import jam  # noqa: F401
@@ -111,7 +112,7 @@ def test_jenis_dan_aksi_tiap_baris(server, dunia):
     privat = _sel(per[_order(dunia.ord_beta)])
     assert len(privat) == 7 and "Private" in privat[1] and privat[6].endswith(">Buka</a>")
     anak = _sel(per[_anak(dunia.rumah)])
-    assert anak[1] == "Anak di akun" and anak[3] == "–" and anak[6].endswith(">Buka</a>")
+    assert anak[1] == S.chip("Anak saya", "biru") and anak[3] == "–" and anak[6].endswith(">Buka</a>")
     assert 'data-status=""' in per[_anak(dunia.rumah)]
 
 
@@ -126,7 +127,7 @@ def test_kolom_diagnosis_terisi_untuk_sesi_perlu(server, dunia):
         _sesi_perlu(kon, dunia.rumah, seed=601)
     per = _per_tautan(_isi(server, AKUN_A))
     rumah = _sel(per[_anak(dunia.rumah)])
-    assert rumah[4] != "–" and rumah[5] == "1 sesi"
+    assert rumah[4] != "–" and rumah[5] == S.chip("1 sesi", "koral")
     assert _sel(per[_order(dunia.ord_beta)])[5] == "–"
 
 

@@ -24,7 +24,7 @@ def url_anak(siswa_id) -> str:
 
 def tombol_buat_sesi(profil: str) -> str:
     """Tombol kepala profil: tab Latihan & Diagnosis dengan panel Buat sesi terbuka."""
-    return S.tombol("Buat sesi", "%s?tab=%s&buat=1#buat-sesi" % (profil, TAB_DIAGNOSIS), gaya="garis")
+    return S.tombol("Buat sesi", "%s?tab=%s&buat=1#buat-sesi" % (profil, TAB_DIAGNOSIS), gaya="koral")
 
 
 ID_ANAK_AKUN = "anak-akun"  # jangkar tabel Murid (kartu anak akun digabung ke tabel Murid, mockup diagnosis)

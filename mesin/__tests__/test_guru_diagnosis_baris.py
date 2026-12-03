@@ -32,9 +32,9 @@ def _isi_tab(server, siswa_id: int) -> str:
 
 
 def _baris(isi: str, sid: int) -> str:
-    """HTML satu baris sesi, dari pembuka `<tr id="sesi-N">` sampai `</tr>`."""
-    awal = isi.index('<tr id="sesi-%d"' % sid)
-    return isi[awal:isi.index("</tr>", awal)]
+    """HTML satu baris sesi, dari pembuka `<li id="sesi-N"` sampai `</li>` penutup baris itu."""
+    awal = isi.index('<li id="sesi-%d"' % sid)
+    return isi[awal:isi.index("</li>", awal)]
 
 
 def _sesi_uji(kon, siswa_id: int, *, seed: int) -> int:
@@ -64,8 +64,8 @@ def test_baris_sesi_selesai_menampilkan_skor_jenis_dan_cara_dari_akun(server, du
     with server.buka() as kon:
         sid = _sesi_selesai(kon, dunia.rumah, (None, "K"), seed=601)
     baris = _baris(_isi_tab(server, dunia.rumah), sid)
-    assert '<strong class="%sskor">1/2</strong>' % S.P in baris
-    assert "Mode Diagnosa" in baris
+    assert '<span class="%ssr-skor">1/2</span>' % S.P in baris
+    assert "Diagnostik · " in baris and "Mode Diagnosa" not in baris
     assert "Perlu ditinjau" in baris
     assert "dari akun" in baris and "tautan sekali pakai" not in baris
 
@@ -74,7 +74,7 @@ def test_baris_sesi_belum_selesai_tanpa_skor(server, dunia):
     with server.buka() as kon:
         sid = _sesi_uji(kon, dunia.rumah, seed=602)
     baris = _baris(_isi_tab(server, dunia.rumah), sid)
-    assert "%sskor" % S.P not in baris
+    assert '<span class="%ssr-skor">–</span>' % S.P in baris
 
 
 def test_waktu_sesi_memakai_tanggal_dan_jam_mulai_bila_tercatat(server, dunia):
@@ -82,7 +82,7 @@ def test_waktu_sesi_memakai_tanggal_dan_jam_mulai_bila_tercatat(server, dunia):
         sid = _sesi_uji(kon, dunia.rumah, seed=603)
         kon.execute("UPDATE sesi SET tanggal='2026-11-10', mulai='2026-11-10 19:10:00' WHERE id=?", (sid,))
     baris = _baris(_isi_tab(server, dunia.rumah), sid)
-    assert '>10 Nov 2026</time> 19.10' in baris
+    assert "dibuat Selasa, 10 Nov 19.10" in baris
 
 
 def test_keterangan_cara_tautan_sekali_pakai_dan_lembar_cetak(server, dunia):
@@ -93,7 +93,7 @@ def test_keterangan_cara_tautan_sekali_pakai_dan_lembar_cetak(server, dunia):
         presentation_lock.bekukan_penyajian(kon, cetak)
     isi = _isi_tab(server, dunia.rumah)
     assert "tautan sekali pakai" in _baris(isi, tautan)
-    assert "berlaku 12 jam" in _baris(isi, tautan)
+    assert 'title="Tautan berlaku 12 jam"' in _baris(isi, tautan)
     assert "lembar cetak" in _baris(isi, cetak)
 
 
@@ -126,15 +126,16 @@ def test_laci_hapus_menyebut_jumlah_jawaban_dan_foto_sesi(server, dunia):
             database.simpan_jawaban(kon, butir["sesi_soal_id"], butir["kunci"], "cara contoh")
         kon.execute("INSERT INTO lampiran(sesi_id, nama_berkas) VALUES (?, ?)", (sid, "coretan-uji.jpg"))
     baris = _baris(_isi_tab(server, dunia.rumah), sid)
-    assert "Hapus sesi ini? 2 jawaban dan 1 foto ikut terhapus dan tidak bisa dikembalikan." in baris
-    assert 'href="/sesi/%d/hapus"' % sid in baris and ">Lanjut hapus</a>" in baris
+    assert "2 jawaban dan 1 foto ikut terhapus dan tidak bisa dikembalikan." in baris
+    assert "<b>Hapus sesi " in baris
+    assert 'href="/sesi/%d/hapus"' % sid in baris and ">Hapus sesi</a>" in baris
 
 
 def test_sesi_terkonfirmasi_tanpa_laci_hapus_dan_post_hapus_ditolak_tanpa_efek(server, dunia):
     with server.buka() as kon:
         sid = _sesi_selesai(kon, dunia.rumah, (None, "K"), seed=651, dikonfirmasi=True)
     baris = _baris(_isi_tab(server, dunia.rumah), sid)
-    assert 'href="/sesi/%d/hapus"' % sid not in baris and ">Hapus</summary>" not in baris
+    assert 'href="/sesi/%d/hapus"' % sid not in baris and ">Hapus</label>" not in baris
     assert KALIMAT_BUKTI in baris
     sebelum = jumlah(server, "sesi")
     kode, _isi, _header = minta_mentah(server, "/sesi/%d/hapus" % sid, akun=AKUN_A, data={"konfirmasi": "1"})
@@ -149,7 +150,7 @@ def test_sesi_dibatalkan_tanpa_laci_hapus_dan_tanpa_kalimat_bukti(server, dunia)
         sid = _sesi_uji(kon, dunia.rumah, seed=661)
         kon.execute("UPDATE sesi SET dibatalkan='2026-11-20 09:00:00' WHERE id=?", (sid,))
     baris = _baris(_isi_tab(server, dunia.rumah), sid)
-    assert 'href="/sesi/%d/hapus"' % sid not in baris and ">Hapus</summary>" not in baris
+    assert 'href="/sesi/%d/hapus"' % sid not in baris and ">Hapus</label>" not in baris
     assert KALIMAT_BUKTI not in baris
 
 
@@ -162,15 +163,16 @@ def test_sesi_terpandu_dan_dibatalkan_tidak_boleh_hapus_dan_tidak_bukti(server, 
         assert not diag._bukti_belajar(baris)
 
 
-def test_fokus_bernomor_dengan_dua_kalimat_penjelas_di_atas_daftar(server, dunia, monkeypatch):
+def test_fokus_bernomor_dengan_batas_di_judul_dan_penjelas_di_bawah_daftar(server, dunia, monkeypatch):
     fokus = [{"kunci": ("deret_aritmetika", "K", None), "sesi": 2},
              {"kunci": ("deret_aritmetika", "H", None), "sesi": 3}]
     monkeypatch.setattr(diag, "fokus_putaran", lambda kon, siswa_id: (fokus, True))
     isi = _isi_tab(server, dunia.rumah)
-    daftar = isi.index('<ol class="%sfokus">' % S.P)
-    assert isi.index("Maksimal 2 fokus per putaran.") < daftar
-    assert isi.index("Fokus diambil dari kode K atau H") < daftar
-    assert "muncul di 2 sesi dikonfirmasi" in isi and "muncul di 3 sesi dikonfirmasi" in isi
+    daftar = isi.index('<ol class="%surut">' % S.P)
+    assert isi.index("Fokus putaran ini") < isi.index("maks. 2") < daftar
+    assert isi.index("Fokus diambil dari kode K atau H") > daftar
+    assert '<span class="%sn">1</span>' % S.P in isi and '<span class="%sn">2</span>' % S.P in isi
+    assert "Muncul di 2 sesi dikonfirmasi" in isi and "Muncul di 3 sesi dikonfirmasi" in isi
 
 
 def test_mutasi_boleh_hapus_selalu_benar_membuat_tes_bukti_merah(tmp_path):
