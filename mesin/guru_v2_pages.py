@@ -1268,7 +1268,7 @@ def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
         chips = "".join(
             '<a class="%sfchip" href="/guru/tugas-penilaian?tab=semua&amp;status=%s" aria-pressed="%s">%s</a>'
             % (P, _e(k), "true" if saring == k else "false", _e(label))
-            for k, label in (("semua", "Semua"), ("dikirim", "Dikirim"), ("dikerjakan", "Sedang dikerjakan"),
+            for k, label in (("semua", "Semua"), ("draf", "Draf"), ("dikirim", "Dikirim"), ("dikerjakan", "Sedang dikerjakan"),
                              ("dikumpulkan", "Dikumpulkan"), ("dinilai", "Sudah dinilai"), ("terlambat", "Terlambat"))
         )
         tersaring = [t for t in semua if saring == "semua" or t["status"] == saring]

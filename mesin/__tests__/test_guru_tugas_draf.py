@@ -433,6 +433,23 @@ def test_tab_semua_draf_hanya_tampil_di_filter_semua(tmp_path):
 
 
 @butuh_node
+def test_tab_semua_draf_tampil_di_filter_draf(tmp_path):
+    (hasil,) = _jalankan(tmp_path, [{"halaman": "semua", "url": "?tab=semua&status=draf"}],
+                         awal_lokal={KUNCI: json.dumps(DRAF)})
+    assert hasil["baris"] == BARIS_DRAF and KUNCI in hasil["lokal"]
+
+
+def test_chip_filter_draf_seperti_mockup_dan_tanpa_baris_server(server, jadwal, jam, v2_hidup):
+    jam.nilai = KINI
+    kode, isi, _ = minta_mentah(server, "/guru/tugas-penilaian?tab=semua&status=draf", AKUN_A)
+    assert kode == 200
+    chip = re.findall(r'status=(\w+)" aria-pressed="(\w+)">([^<]+)<', isi)
+    assert [c[0] for c in chip][:3] == ["semua", "draf", "dikirim"]
+    assert ("draf", "true", "Draf") in chip
+    assert "data-tanpa-tugas" in isi and "Anak Sintetis Beta" not in isi.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+
+
+@butuh_node
 def test_draf_dihapus_hanya_setelah_kirim_berhasil_dengan_sidik_sama(tmp_path):
     langkah = [
         {"halaman": "buat", "url": "?tab=buat&draf=1", "aksi": [{"kirim": True}]},

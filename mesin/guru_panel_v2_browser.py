@@ -396,7 +396,8 @@ function tampilkanDrafSemua(tabelEl) {
     hapusKunci('localStorage', kunci);
     return;
   }
-  if ((parameter.get('status') || 'semua') !== 'semua') return;
+  var saring = parameter.get('status') || 'semua';
+  if (saring !== 'semua' && saring !== 'draf') return;
   tambahBarisDraf(tabelEl, draf, peta);
 }
 
