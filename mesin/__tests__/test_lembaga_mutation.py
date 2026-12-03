@@ -122,6 +122,13 @@ KASUS_F1 = [
     (HAPUS_SATU, HAPUS_SEMUA, UJI_STORE, "test_lepas_hanya_menghapus_keanggotaan_anak_tetap_milik_gurunya", SEHAT_STORE),
     (CEK_PEMBEDA, "        if True:\n", UJI_STORE,
      "test_pindah_dengan_nama_bentrok_berhasil_dan_nama_diberi_pembeda", SEHAT_STORE),
+    # (v) T4c-4: tujuan pindah wajib guru AKTIF (guard nonaktif dimatikan -> anak bisa dipindah ke guru nonaktif).
+    ('    if anak is None or anak["pemilik"] not in penghuni or ke not in penghuni or not guru_aktif(ke):\n',
+     '    if anak is None or anak["pemilik"] not in penghuni or ke not in penghuni:\n', UJI_STORE,
+     "test_pindah_ke_guru_nonaktif_ditolak_tanpa_tulis", SEHAT_STORE),
+    ("    anak = _anak_berwenang(kon, penghuni, siswa_ids) if ke in penghuni and guru_aktif(ke) else None\n",
+     "    anak = _anak_berwenang(kon, penghuni, siswa_ids) if ke in penghuni else None\n", UJI_STORE,
+     "test_pindah_banyak_ke_guru_nonaktif_ditolak_tanpa_tulis", SEHAT_STORE),
 ]
 
 
@@ -166,7 +173,7 @@ TIDAK_ATOMIK = (
 CEK_ANAK = '        if baris is None or baris["pemilik"] not in penghuni:\n'
 CEK_ANAK_PERTAMA = '        if baris is None or (not anak and baris["pemilik"] not in penghuni):\n'
 # (iii) tujuan tidak diperiksa sebagai penghuni lembaga.
-CEK_TUJUAN = "    anak = _anak_berwenang(kon, penghuni, siswa_ids) if ke in penghuni else None\n"
+CEK_TUJUAN = "    anak = _anak_berwenang(kon, penghuni, siswa_ids) if ke in penghuni and guru_aktif(ke) else None\n"
 # (iv) cek sesi berjalan per anak dimatikan.
 CEK_SESI_BANYAK = '    berjalan = sum(1 for a in anak if _sesi_berjalan(kon, int(a["id"])))\n'
 # (v) pembeda nama antar anak dalam satu batch dimatikan.

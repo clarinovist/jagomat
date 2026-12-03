@@ -76,6 +76,7 @@ class AnakRingkas:
 class GuruRingkas:
     guru: str
     anak: Tuple[AnakRingkas, ...]
+    aktif: bool = True          # False = akun guru dinonaktifkan: anaknya tetap tampil, tapi bukan tujuan pindah
 
 
 def lembaga_milik(kon: sqlite3.Connection, pengguna: str):
@@ -216,7 +217,24 @@ def _anak_guru(kon: sqlite3.Connection, guru: str) -> Tuple[AnakRingkas, ...]:
 def ringkasan(kon: sqlite3.Connection, lembaga) -> Tuple[GuruRingkas, ...]:
     """Agregat per guru (pemilik dulu, anggota urut abjad); tanpa isi belajar."""
     guru = (lembaga["pemilik"], *anggota(kon, int(lembaga["id"])))
-    return tuple(GuruRingkas(g, _anak_guru(kon, g)) for g in guru)
+    import auth
+    semua = auth.muat_akun()
+    return tuple(GuruRingkas(g, _anak_guru(kon, g), guru_aktif(g, semua)) for g in guru)
+
+
+def guru_aktif(nama: str, semua_akun=None) -> bool:
+    """Akun guru ada dan TIDAK dinonaktifkan; satu-satunya syarat tujuan pindah anak (KP-35, T4c-4).
+
+    Nama dicocokkan PERSIS (sama dengan pembanding `pemilik`/anggota di tempat lain); `semua_akun` = daftar
+    akun yang sudah dimuat (hindari baca ulang sandi.json per guru). Akun tak terbaca = gagal tertutup.
+    """
+    if not isinstance(nama, str):
+        return False
+    if semua_akun is None:
+        import auth
+        semua_akun = auth.muat_akun()
+    return any(a.get("pengguna") == nama and a.get("peran") == "guru" and not a.get("dinonaktifkan")
+               for a in semua_akun)
 
 
 def _sesi_berjalan(kon: sqlite3.Connection, siswa_id: int) -> bool:
@@ -308,7 +326,7 @@ def pindahkan(kon: sqlite3.Connection, *, oleh: str, siswa_id: int, ke: str) -> 
         return HasilPindah(STATUS_TIDAK_BERWENANG)
     penghuni = _penghuni(kon, lembaga)
     anak = kon.execute("SELECT nama, pemilik FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
-    if anak is None or anak["pemilik"] not in penghuni or ke not in penghuni:
+    if anak is None or anak["pemilik"] not in penghuni or ke not in penghuni or not guru_aktif(ke):
         return HasilPindah(STATUS_TIDAK_BERWENANG)
     dari = anak["pemilik"]
     if ke == dari:
@@ -371,7 +389,7 @@ def pindahkan_banyak(kon: sqlite3.Connection, *, oleh: str, siswa_ids,
     if len(siswa_ids) > BATAS_PINDAH_BANYAK:
         return HasilPindahBanyak(STATUS_TERLALU_BANYAK, len(siswa_ids), ke)
     penghuni = _penghuni(kon, lembaga)
-    anak = _anak_berwenang(kon, penghuni, siswa_ids) if ke in penghuni else None
+    anak = _anak_berwenang(kon, penghuni, siswa_ids) if ke in penghuni and guru_aktif(ke) else None
     if anak is None:
         return HasilPindahBanyak(STATUS_TIDAK_BERWENANG)
     penolakan = _tolak_batch(kon, anak, ke)
