@@ -4,41 +4,46 @@ Data dari `cek_ulang.laporan` (skor, kategori, ringkasan nama materi kedua cek, 
 `laporan_lengkap_aktif`) kunci `lengkap` dari `laporan_perkembangan_data` menambah halaman 2 cetak: riwayat skor semua
 cek, aspek berpikir (hanya bila kedua cek 20 soal), perilaku belajar, dan catatan guru akhir paket (bila sudah diisi). Tanpa kunci, jawaban, malrule,
 atau kode diagnosis. Tampil di `/murid/orang-tua` dan `/ortu/<token>` (keduanya halaman orang tua, PIN tirai berlaku di
-akun murid). Cetak = dialog cetak browser (CSS print), tanpa JS. Semua teks di-escape.
+akun murid). Cetak = dialog cetak browser (CSS print), tanpa JS. Semua teks di-escape. Susunan dan teks berpola mengikuti
+mockup Ruang Kerja `laporan-perkembangan.html` (4 Des 2026); bagian bawah ada di `laporan_perkembangan_bawah`.
 """
 from __future__ import annotations
 
 import html
-from datetime import datetime
 from typing import List, Optional
 
 import brand
 import design_tokens as T
 import harian_langganan_dasar as h
 import laporan_perkembangan_materi as lpm
-import lencana_les
+import laporan_perkembangan_bawah as lpb
 from peta_browser import SKRIP_CETAK
 
 ID = "ortu-perkembangan"
 JUDUL = "Laporan Perkembangan"
 NAMA_BULAN = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
-COPY_CETAK = "Cetak / simpan PDF"
-COPY_PENUTUP = ("Terima kasih sudah menemani belajar. Perubahan kecil yang konsisten lebih berarti daripada satu angka: "
-                "pakai laporan ini untuk memilih langkah berikutnya, bukan untuk melabeli anak.")
-COPY_DISCLAIMER = ("Laporan otomatis dari dua kali cek kemampuan. Hasil ini membaca pola dari soal yang dikerjakan, "
-                   "bukan ujian menyeluruh atau tes psikologi.")
+COPY_CETAK = "Unduh PDF"
+COPY_DISCLAIMER = "Hasil ini membaca pola dari soal yang dikerjakan, bukan ujian menyeluruh atau tes psikologi."
 COPY_GRAFIK = "Riwayat skor"
-COPY_GRAFIK_KET = "Garis ini bertambah setiap kali anak cek ulang."
+COPY_GRAFIK_KET = "Garis ini bertambah setiap kali %s cek ulang."
+COPY_GRAFIK_NANTI = "cek berikutnya"
+IKON_CETAK = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+              'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 9V3h10v6"/>'
+              '<rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>')
 NOSCRIPT_CETAK = "<noscript><style>.lp-cetak{display:none}</style></noscript>"
 PANJANG_CINCIN = 87.96  # keliling lingkaran r=14
 GAYA = f"""
-.lp-kartu {{ background: none; border: 0; padding: 0; gap: {T.SP_3}; }}
+.lp-kartu {{ background: none; border: 0; padding: 0; gap: {T.SP_3}; container: lp-kartu / inline-size; }}
+.lp-merek {{ display: none; align-items: center; gap: {T.SP_2}; font: 800 {T.UKURAN_TEKS_LABEL}/1.1 {T.FONT_HEADLINE}; }}
+.lp-merek small {{ display: block; font: 700 {T.UKURAN_TEKS_META}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
+.lp-atas {{ display: grid; gap: {T.SP_3}; align-items: stretch; }}
 .lp-kepala {{ display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: {T.SP_3}; }}
 .lp-kepala > div {{ display: grid; gap: {T.SP_1}; min-width: 0; }}
 .lp-kepala h2 {{ margin: 0; font: 800 {T.UKURAN_JUDUL_STITCH}/1.2 {T.FONT_HEADLINE}; letter-spacing: -.02em; }}
+.lp-kepala h2 span {{ color: {T.AKSEN_TEAL_TUA}; }}
 .lp-kepala p {{ margin: 0; }}
 .lp-blok {{ display: grid; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU};
-  border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; min-width: 0; }}
+  border: 1px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; min-width: 0; container-type: inline-size; }}
 .lp-blok > :is(h3, p, ul, ol, table, svg, div) {{ margin: 0; }}
 .lp-blok h3 {{ font: 800 {T.UKURAN_BAGIAN_DEWASA}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .lp-sosok {{ display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "img kepala" "teks teks"; gap: {T.SP_2} {T.SP_3};
@@ -72,13 +77,6 @@ GAYA = f"""
 .lp-naik p {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
 .lp-besar {{ font: 800 1.9rem/1 {T.FONT_HEADLINE}; color: {T.LAPORAN_V3_HIJAU}; font-variant-numeric: tabular-nums; }}
 .lp-turun {{ color: {T.TEKS_GALAT}; }}
-.lp-daftar {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; margin: 0; padding: 0; }}
-.lp-daftar li {{ padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL}; background: {T.ANAK_AKSEN_LATAR}; color: {T.TEKS_JUDUL};
-  font: 700 {T.UKURAN_TEKS_CATATAN}/1.4 {T.FONT_HEADLINE}; }}
-.lp-riwayat {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; list-style: none; padding: 0; margin: 0; }}
-.lp-riwayat li {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_LATAR_KARTU_HALUS};
-  border: 1px solid {T.ANAK_BORDER}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
-.lp-riwayat b {{ display: block; font: 800 {T.UKURAN_BAGIAN_DEWASA}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .lp-tabel {{ width: 100%; border-collapse: collapse; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .lp-tabel th {{ font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_VARIAN}; }}
 .lp-tabel th, .lp-tabel td {{ text-align: left; padding: {T.SP_2} {T.SP_2}; border-bottom: 1px solid {T.ANAK_BORDER}; }}
@@ -109,11 +107,9 @@ GAYA = f"""
 .lp-leg .lp-i-awal {{ background: {T.LATAR_KARTU}; border: 3px solid {T.LAPORAN_V3_RATA}; }}
 .lp-leg .lp-i-kuasai {{ background: {T.LAPORAN_V3_HIJAU}; }}
 .lp-leg .lp-i-perlu {{ background: {T.AKSEN_MURID_AMBER}; }}
-.lp-catatan {{ white-space: pre-line; margin: 0; padding: 2px 0 2px {T.SP_3}; border-left: 3px solid {T.AKSEN_MURID_UTAMA};
-  color: {T.TEKS_JUDUL}; }}
 .lp-tanggal {{ margin: 0; font-size: {T.UKURAN_TEKS_BANTUAN}; color: {T.TEKS_VARIAN}; }}
 .lp-cetak {{ margin: 0; display: flex; justify-content: flex-end; }}
-.lp-cetak .ortu-peta-cetak-st {{ white-space: nowrap; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 1px solid {T.ANAK_BORDER};
+.lp-cetak .ortu-peta-cetak-st {{ display: inline-flex; align-items: center; gap: {T.SP_2}; white-space: nowrap; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 1px solid {T.ANAK_BORDER};
   border-radius: {T.RADIUS_PIL}; }}
 .lp-grafik {{ display: block; width: 100%; height: auto; }}
 .lp-grafik-kisi {{ stroke: {T.ANAK_BORDER}; stroke-width: 1; }}
@@ -134,21 +130,27 @@ GAYA = f"""
 .lp-t-amber {{ background: {T.AKSEN_MURID_AMBER}; }}
 .lp-t-koral {{ background: {T.AKSEN_MURID_KORAL}; }}
 .lp-hal2 {{ display: grid; gap: {T.SP_3}; }}
-.lp-penutup {{ margin: 0; }}
 .lp-disclaimer {{ font-size: {T.UKURAN_TEKS_CATATAN}; line-height: 1.5; color: {T.TEKS_VARIAN}; }}
-.lp-aspek-daftar {{ list-style: none; padding: 0; margin: 0; display: grid; gap: {T.SP_2}; }}
-.lp-aspek-baris {{ display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: {T.SP_2} {T.SP_3};
-  align-items: center; }}
-.lp-aspek-nama {{ font: 700 {T.UKURAN_TEKS_LABEL}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
-.lp-aspek-angka {{ font: 700 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL};
-  font-variant-numeric: tabular-nums; white-space: nowrap; }}
-.lp-aspek-svg {{ display: block; width: 100%; max-width: 24rem; height: auto; }}
-.lp-aspek-garis {{ stroke: {T.LAPORAN_V3_RATA}; stroke-width: 4; stroke-linecap: round; }}
-.lp-aspek-awal {{ fill: {T.LATAR_KARTU}; stroke: {T.LAPORAN_V3_RATA}; stroke-width: 3; }}
-.lp-aspek-akhir-kuasai {{ fill: {T.LAPORAN_V3_HIJAU}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
-.lp-aspek-akhir-perlu {{ fill: {T.AKSEN_MURID_AMBER}; stroke: {T.LATAR_KARTU}; stroke-width: 3; }}
 .lp-sr-only {{ position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }}
+{lpb.GAYA_BAWAH}
+@container (min-width: 20rem) {{
+  .lp-skor {{ grid-template-columns: auto auto minmax(0, 1fr); align-items: center; }}
+  .lp-naik {{ grid-column: auto; }}
+}}
+.lp-grafik-nanti {{ fill: {T.LATAR_KARTU}; stroke: {T.LAPORAN_V3_RATA}; stroke-width: 2; stroke-dasharray: 2 2; }}
+.lp-grafik-putus {{ fill: none; stroke: {T.LAPORAN_V3_RATA}; stroke-width: 2; stroke-dasharray: 4 4; }}
+@container (min-width: 30rem) {{
+  .lp-materi li {{ grid-template-columns: minmax(7.5rem, 10.5rem) minmax(5rem, 1fr) 3.5rem 8.5rem;
+    grid-template-areas: "nm jalur angka status"; }}
+}}
+@container lp-kartu (min-width: 40rem) {{
+  .lp-atas {{ grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }}
+  .lp-dua {{ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }}
+  .lp-atas .lp-sosok {{ grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-areas: "img kepala" "img teks";
+    align-content: center; align-items: start; }}
+  .lp-atas .lp-maskot {{ width: 6.5rem; align-self: end; }}
+}}
 @page {{ size: A4 portrait; margin: 8mm; }}
 @media print {{
   #{ID} {{ break-inside: avoid; }}
@@ -173,14 +175,12 @@ GAYA = f"""
   .lp-materi li {{ padding: 4px 0; gap: 2px 8px; }}
   .lp-jalur {{ max-width: 16rem; }}
   .lp-legenda li {{ padding: 2px 5px; }}
-  .lp-lain {{ display: block; column-count: 2; column-gap: 18px; }}
-  .lp-lain > * {{ break-inside: avoid; }}
-  .lp-lain h3 {{ margin: 0 0 2px; break-after: avoid; }}
-  .lp-aspek-daftar {{ display: none; }}
-  .lp-sr-only {{ position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto;
-    white-space: normal; }}
+  .lp-merek {{ display: flex; }}
+  .lp-ubin li, .lp-penutup {{ padding: 4px 8px; }}
+  .lp-maskot-penutup {{ width: 40px; }}
 }}
 """
+
 
 
 def _e(nilai) -> str:
@@ -209,23 +209,22 @@ def _poin_grafik(data: dict) -> List[dict]:
             {"skor": int(akhir["skor"]), "tanggal": _tanggal(akhir.get("selesai_pada")), "label": "Cek ulang"}]
 
 
-def _grafik(data: dict) -> str:
-    """Grafik garis riwayat skor, SVG server-side tanpa JS (mockup 28 Nov 2026)."""
+def _grafik(data: dict, nama_anak: str) -> str:
+    """Grafik garis riwayat skor + titik putus-putus "cek berikutnya" (mockup), SVG server-side tanpa JS."""
     poin = _poin_grafik(data)
     if len(poin) < 2:
         return ""
     jumlah = len(poin)
-    kiri, kanan = 36, 288
+    kiri, kanan = 30, 286
     nilai = [p["skor"] for p in poin]
-    bawah = min(nilai) - 5
-    atas = max(nilai) + 5
+    bawah, atas = min(nilai) - 5, max(nilai) + 5
     rentang = max(1, atas - bawah)
 
     def _x(i: int) -> float:
-        return kiri + (kanan - kiri) * i / (jumlah - 1)
+        return kiri + (kanan - kiri) * i / jumlah  # slot terakhir = cek berikutnya
 
     def _y(skor: int) -> float:
-        return 92 - (max(bawah, min(atas, skor)) - bawah) / rentang * 64
+        return 50 - (max(bawah, min(atas, skor)) - bawah) / rentang * 32
 
     isi = []
     for i, p in enumerate(poin):
@@ -234,16 +233,21 @@ def _grafik(data: dict) -> str:
         isi.append(f'<circle class="lp-grafik-titik" cx="{x:.1f}" cy="{y:.1f}" r="4"/>'
                    f'<text class="lp-grafik-nilai" x="{x:.1f}" y="{y - 10:.1f}" text-anchor="middle" '
                    f'font-size="12">{p["skor"]}</text>'
-                   f'<text class="lp-grafik-label" x="{x:.1f}" y="110" text-anchor="middle" font-size="10">'
+                   f'<text class="lp-grafik-label" x="{x:.1f}" y="68" text-anchor="middle" font-size="10">'
                    f'{_e(label)}</text>')
+    xn, yn = _x(jumlah), _y(poin[-1]["skor"]) - 8
+    nanti = (f'<line class="lp-grafik-putus" x1="{_x(jumlah - 1):.1f}" y1="{_y(poin[-1]["skor"]):.1f}" x2="{xn:.1f}" '
+             f'y2="{yn:.1f}"/><ellipse class="lp-grafik-nanti" cx="{xn:.1f}" cy="{yn:.1f}" rx="4" ry="4"/>'
+             f'<text class="lp-grafik-label" x="{min(xn + 18, 316):.1f}" y="68" text-anchor="end" font-size="10">'
+             f'{_e(COPY_GRAFIK_NANTI)}</text>')
     garis = " ".join(f"{_x(i):.1f},{_y(p['skor']):.1f}" for i, p in enumerate(poin))
     aria = "; ".join(f"{p['tanggal'] or p['label']} skor {p['skor']}" for p in poin)
     return (f'<div class="lp-kotak-grafik"><h3 class="funnel-sub-judul-st">{_e(COPY_GRAFIK)}</h3>'
-            f'<svg class="lp-grafik" viewBox="0 0 320 120" role="img" aria-label="{_e(aria)}">'
+            f'<svg class="lp-grafik" viewBox="0 0 320 74" role="img" aria-label="{_e(aria)}">'
             f'<title>{_e(aria)}</title>'
-            f'<line class="lp-grafik-kisi" x1="{kiri}" y1="92" x2="{kanan}" y2="92"/>'
-            f'<polyline class="lp-grafik-garis" points="{garis}"/>{"".join(isi)}</svg>'
-            f'<p class="ortu-catatan-st">{_e(COPY_GRAFIK_KET)}</p></div>')
+            f'<line class="lp-grafik-kisi" x1="{kiri}" y1="56" x2="{kanan}" y2="56"/>'
+            f'<polyline class="lp-grafik-garis" points="{garis}"/>{"".join(isi)}{nanti}</svg>'
+            f'<p class="ortu-catatan-st">{_e(COPY_GRAFIK_KET % nama_anak)}</p></div>')
 
 
 def _legenda(per_materi: Optional[dict]) -> str:
@@ -259,8 +263,16 @@ def _legenda(per_materi: Optional[dict]) -> str:
     return f'<ul class="lp-legenda">{butir}</ul>'
 
 
+def _kelas(data: dict) -> Optional[int]:
+    nilai = data.get("kelas") or (data.get("per_materi") or {}).get("kelas")
+    try:
+        return int(nilai) if nilai else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _tanggal_baris(data: dict) -> str:
-    """Baris "Cek 14 Nov → cek ulang 26 Des · setelah N sesi"; kosong bila tanggal tidak terbaca."""
+    """Baris "Cek 14 Nov → cek ulang 26 Des · setelah N sesi bersama <guru> · Kelas K SD"; kosong bila tanggal kosong."""
     awal, akhir = _tanggal(data["awal"].get("selesai_pada")), _tanggal(data["akhir"].get("selesai_pada"))
     if not awal or not akhir:
         return ""
@@ -269,13 +281,18 @@ def _tanggal_baris(data: dict) -> str:
         ekor = f" · setelah {int(sesi)} sesi" if sesi is not None else ""
     except (TypeError, ValueError):
         ekor = ""
+    if ekor and data.get("guru"):
+        ekor += f' bersama {data["guru"]}'
+    kelas = _kelas(data)
+    if kelas:
+        ekor += f" · Kelas {kelas} {'SD' if kelas <= 6 else 'SMP'}"
     return f'<p class="lp-tanggal">Cek {_e(awal)} → cek ulang {_e(akhir)}{_e(ekor)}</p>'
 
 
 def _tombol_cetak() -> str:
-    """Tombol cetak memakai SKRIP_CETAK yang sudah disetujui (berhash CSP); tanpa JS tombol disembunyikan."""
+    """Tombol "Unduh PDF" = dialog cetak browser lewat SKRIP_CETAK (berhash CSP); tanpa JS tombol disembunyikan."""
     return (f'<p class="lp-cetak"><button type="button" class="ortu-peta-cetak-st" data-peta-cetak>'
-            f'{_e(COPY_CETAK)}</button></p>{NOSCRIPT_CETAK}')
+            f'{IKON_CETAK}{_e(COPY_CETAK)}</button></p>{NOSCRIPT_CETAK}')
 
 
 def teks_selisih(awal: int, akhir: int) -> str:
@@ -293,58 +310,30 @@ def kelompok_materi(awal: dict, akhir: dict) -> dict:
     return {"naik": naik, "masih": list(akhir["perlu"]), "kuat": [m for m in akhir["kuat"] if m not in naik]}
 
 
-def _daftar(judul: str, isi: List[str]) -> str:
-    if not isi:
-        return ""
-    butir = "".join(f"<li>{_e(m)}</li>" for m in isi)
-    return f'<h3 class="funnel-sub-judul-st">{_e(judul)}</h3><ul class="lp-daftar">{butir}</ul>'
-
-
-def _paket(paket: dict, guru: Optional[str] = None) -> str:
-    bagian = [f'Hadir {int(paket["hadir"])} dari {int(paket["jumlah"])} pertemuan']
-    if paket["tugas"]:
-        bagian.append(f'tugas dikirim {int(paket["tugas_terkirim"])} dari {int(paket["tugas"])}')
-    bagian.append(f'{int(paket["bintang"])} bintang')
-    teks = "; ".join(bagian) + "."
-    lencana = [lencana_les.nama(k) for k in paket["lencana"] if k in lencana_les.NAMA]
-    baris_lencana = f'<p>Lencana: {_e(", ".join(lencana))}.</p>' if lencana else ""
-    baris_guru = f'<p>Guru: {_e(guru)}</p>' if guru else ""
-    return (f'<h3 class="funnel-sub-judul-st">Selama paket</h3><p>{_e(teks)}</p>{baris_guru}{baris_lencana}'
-            + _daftar("Materi yang dilatih di les", list(paket["topik"])))
-
-
 def _jalur(awal: int, akhir: int, total: int) -> str:
-    """Jalur geser awal -> akhir dalam SVG server-side (tanpa JS dan tanpa atribut gaya): titik awal berongga, titik akhir
-    berwarna (hijau bila dikuasai, amber bila belum). Angkanya ada di teks, jadi SVG hanya hiasan."""
-    total = max(1, int(total))
-
-    def _x(n: int) -> float:
-        return 10 + 300 * max(0, min(total, int(n))) / total
-    kuasai = int(akhir) >= total
-    kiri, kanan = sorted((_x(awal), _x(akhir)))
-    bar = (f'<rect class="{"lp-jalur-bar-kuasai" if kuasai else "lp-jalur-bar-perlu"}" x="{kiri:.1f}" y="7" '
-           f'width="{kanan - kiri:.1f}" height="8" rx="4"/>' if kanan > kiri else "")
-    return ('<svg class="lp-jalur" viewBox="0 0 320 22" aria-hidden="true" focusable="false">'
-            '<rect class="lp-jalur-alas" x="10" y="7" width="300" height="8" rx="4"/>' + bar
-            + f'<ellipse class="lp-jalur-awal" cx="{_x(awal):.1f}" cy="11" rx="7" ry="7"/>'
-            f'<ellipse class="{"lp-jalur-akhir-kuasai" if kuasai else "lp-jalur-akhir-perlu"}" cx="{_x(akhir):.1f}" '
-            'cy="11" rx="7" ry="7"/></svg>')
+    return lpb.jalur(awal, akhir, total)
 
 
 def _kelas_status(status: str) -> str:
-    if status == lpm.STATUS_DIKUASAI:
+    if status in (lpm.STATUS_DIKUASAI, STATUS_TETAP_KUAT):
         return "lp-s-kuasai"
     if status in (lpm.STATUS_TERBENTUK, lpm.STATUS_IKUT_NAIK):
         return "lp-s-perlu"
     return "lp-s-turun" if status == lpm.STATUS_TURUN else ""
 
 
+STATUS_TETAP_KUAT = "Tetap kuat"
+COPY_KUAT_SEJAK_AWAL = "Sudah kuat sejak awal"
+
+
 def _baris_materi(b: dict) -> str:
-    kecil = f'<small>{_e(b["dilatih"])}</small>' if b["dilatih"] else ""
-    return (f'<li><span class="lp-nm"><b>{_e(b["materi"])}</b>{kecil}</span>'
-            f'<span class="lp-angka">{int(b["awal"])} → {int(b["akhir"])} dari {int(b["total"])}</span>'
-            f'{_jalur(b["awal"], b["akhir"], b["total"])}'
-            f'<span class="lp-status {_kelas_status(b["status"])}">{_e(b["status"])}</span></li>')
+    """Satu materi. Penuh di kedua cek = "Tetap kuat" (ambang dikuasai tetap 4/4 dari `lpm`)."""
+    status, kecil = b["status"], b["dilatih"] or ""
+    if int(b["awal"]) >= int(b["total"]) and int(b["akhir"]) >= int(b["total"]):
+        status = STATUS_TETAP_KUAT
+        if not kecil or kecil == lpm.COPY_BELUM_DILATIH:
+            kecil = COPY_KUAT_SEJAK_AWAL
+    return lpb.baris_db(b["materi"], kecil, b["awal"], b["akhir"], b["total"], status, _kelas_status(status))
 
 
 COPY_LEG_AWAL = "Cek pertama"
@@ -352,194 +341,150 @@ COPY_LEG_KUASAI = "Cek ulang, dikuasai"
 COPY_LEG_PERLU = "Cek ulang, perlu diperkuat"
 
 
-def _per_materi(per_materi: Optional[dict]) -> str:
-    """Perubahan per materi (Fase C): "Dilatih di sesi N–M", benar awal -> akhir dari 4, jalur, status. Kosong bila tak ada."""
+def _per_materi(data: dict) -> str:
+    """Perubahan per materi: "Dilatih di sesi N–M", benar awal -> akhir dari 4, jalur, status. Kosong bila tak ada."""
+    per_materi = data.get("per_materi")
     if not per_materi:
         return ""
+    t1, t2 = _tanggal(data["awal"].get("selesai_pada")), _tanggal(data["akhir"].get("selesai_pada"))
+    sub = "Soal benar dari 4 soal per materi."
+    if t1 and t2:
+        sub += f" Titik abu-abu = cek {t1}, titik berwarna = cek ulang {t2}."
+    leg_awal = f"Cek {t1}" if t1 else COPY_LEG_AWAL
     butir = "".join(_baris_materi(b) for b in per_materi["baris"])
-    legenda = (f'<div class="lp-leg"><span><i class="lp-i-awal"></i>{_e(COPY_LEG_AWAL)}</span>'
+    legenda = (f'<div class="lp-leg"><span><i class="lp-i-awal"></i>{_e(leg_awal)}</span>'
                f'<span><i class="lp-i-kuasai"></i>{_e(COPY_LEG_KUASAI)}</span>'
                f'<span><i class="lp-i-perlu"></i>{_e(COPY_LEG_PERLU)}</span></div>')
-    return (f'<div class="lp-blok"><h3 class="funnel-sub-judul-st">Perubahan per materi</h3>'
-            f'<p class="ortu-catatan-st">Soal benar dari 4 soal per materi: cek pertama → cek ulang.</p>'
-            f'<ul class="lp-materi">{butir}</ul>{legenda}</div>')
+    return (f'<section class="lp-blok" aria-labelledby="lp-h-materi"><h3 id="lp-h-materi">Perubahan per materi</h3>'
+            f'<p class="lp-sub">{_e(sub)}</p><ul class="lp-materi">{butir}</ul>{legenda}</section>')
 
 
-def _cek_berikutnya(per_materi: Optional[dict]) -> str:
-    if not per_materi:
-        return ""
-    return f'<p><strong>Cek ulang berikutnya:</strong> {_e(per_materi["berikutnya"])}</p>'
+def _benar(per_materi: Optional[dict]) -> Optional[tuple]:
+    """(benar awal, benar akhir, total soal) dari baris per materi (blueprint 20 soal); None bila tak ada."""
+    baris = (per_materi or {}).get("baris") or []
+    if not baris:
+        return None
+    return (sum(int(b["awal"]) for b in baris), sum(int(b["akhir"]) for b in baris), sum(int(b["total"]) for b in baris))
 
 
-def _riwayat(riwayat) -> str:
-    if len(riwayat) < 2:
-        return ""
-    butir = "".join(f'<li>{_e(r["label"])}<b>{int(r["skor"])}</b></li>' for r in riwayat)
-    return f'<h3 class="funnel-sub-judul-st">Riwayat skor semua cek</h3><ul class="lp-riwayat">{butir}</ul>'
+def _dikuasai_baru(data: dict, materi: dict) -> List[str]:
+    """Materi yang dulu belum penuh dan sekarang dikuasai (per materi bila ada, selain itu ringkasan kuat/perlu)."""
+    baris = (data.get("per_materi") or {}).get("baris")
+    if baris:
+        return [b["materi"] for b in baris if b["akhir"] >= b["total"] > b["awal"]]
+    return list(materi["naik"])
 
 
-def _dumbbell(awal: int, akhir: int, total: int) -> str:
-    """Dumbbell awal -> akhir untuk satu aspek: titik awal berongga, titik akhir berwarna, garis penghubung.
-
-    Angka ada di teks; SVG hanya hiasan (aria-hidden). Skala memakai total terbesar kedua cek.
-    """
-    total = max(1, int(total))
-
-    def _x(n: int) -> float:
-        return 10 + 300 * max(0, min(total, int(n))) / total
-
-    kiri, kanan = sorted((_x(awal), _x(akhir)))
-    garis = (f'<line class="lp-aspek-garis" x1="{kiri:.1f}" y1="11" x2="{kanan:.1f}" y2="11"/>'
-             if kanan > kiri else "")
-    kelas_akhir = "lp-aspek-akhir-kuasai" if int(akhir) >= total else "lp-aspek-akhir-perlu"
-    return ('<svg class="lp-aspek-svg" viewBox="0 0 320 22" aria-hidden="true" focusable="false">' + garis
-            + f'<ellipse class="lp-aspek-awal" cx="{_x(awal):.1f}" cy="11" rx="7" ry="7"/>'
-            f'<ellipse class="{kelas_akhir}" cx="{_x(akhir):.1f}" cy="11" rx="7" ry="7"/></svg>')
-
-
-def _aspek(aspek) -> str:
-    if not aspek:
-        return ""
-    from peta_aspek import NAMA_TINGKAT
-    awal, akhir = aspek
-    teks, visual = [], []
-    for a, b in zip(awal, akhir):
-        if not (a["total"] or b["total"]):
-            continue
-        nama = NAMA_TINGKAT.get(a["tingkat"], a["tingkat"])
-        teks.append(f'<tr><td>{_e(nama)}</td><td>{a["benar"]}/{a["total"]}</td>'
-                    f'<td>{b["benar"]}/{b["total"]}</td></tr>')
-        total = max(int(a["total"]), int(b["total"]), 1)
-        visual.append(f'<li class="lp-aspek-baris"><span class="lp-aspek-nama">{_e(nama)}</span>'
-                      f'{_dumbbell(a["benar"], b["benar"], total)}'
-                      f'<span class="lp-aspek-angka">{a["benar"]}/{a["total"]} → {b["benar"]}/{b["total"]}</span></li>')
-    if not teks:
-        return ""
-    tabel = ('<table class="lp-tabel lp-sr-only"><thead><tr><th>Aspek</th>'
-             f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{"".join(teks)}</tbody></table>')
-    daftar = f'<ul class="lp-aspek-daftar" aria-hidden="true">{"".join(visual)}</ul>'
-    return ('<h3 class="funnel-sub-judul-st">Aspek berpikir</h3>' + daftar + tabel)
-
-
-def _durasi_teks(detik) -> str:
-    """Detik menjadi teks ramah ("12 menit 5 detik"); None/tak terbaca = "-" (tanpa perkiraan)."""
-    if detik is None:
-        return "-"
-    try:
-        total = int(detik)
-    except (TypeError, ValueError):
-        return "-"
-    if total < 0:
-        return "-"
-    menit, sisa = divmod(total, 60)
-    if menit and sisa:
-        return f"{menit} menit {sisa} detik"
-    if menit:
-        return f"{menit} menit"
-    return f"{sisa} detik"
-
-
-def _perilaku(perilaku) -> str:
-    if not perilaku:
-        return ""
-    from peta_v3_perilaku import _kalimat_periksa
-
-    awal, akhir = perilaku
-
-    def _rata(p) -> str:
-        return "-" if p.get("rata_detik") is None else "%d detik" % p["rata_detik"]
-
-    def _kali(p) -> str:
-        return "%d kali" % int(p.get("ganti") or 0)
-
-    baris = (f'<tr><td>Soal dilewati</td><td>{awal["dilewati"]}</td><td>{akhir["dilewati"]}</td></tr>'
-             f'<tr><td>Rata-rata waktu per soal</td><td>{_rata(awal)}</td><td>{_rata(akhir)}</td></tr>'
-             f'<tr><td>Jawaban terburu-buru</td><td>{awal["cepat"]}</td><td>{akhir["cepat"]}</td></tr>'
-             f'<tr><td>Memeriksa ulang</td><td>{_kali(awal)}</td><td>{_kali(akhir)}</td></tr>'
-             f'<tr><td>Total waktu</td><td>{_durasi_teks(awal.get("durasi_detik"))}</td>'
-             f'<td>{_durasi_teks(akhir.get("durasi_detik"))}</td></tr>')
-    kalimat = _kalimat_periksa(int(akhir.get("ganti") or 0), int(akhir.get("maks_ganti") or 0))
-    return ('<h3 class="funnel-sub-judul-st">Perilaku belajar saat cek</h3><table class="lp-tabel"><thead><tr><th></th>'
-            f'<th>Cek pertama</th><th>Cek ulang</th></tr></thead><tbody>{baris}</tbody></table>'
-            f'<p class="ortu-catatan-st">{_e(kalimat)}</p>')
-
-
-def _catatan(catatan) -> str:
-    if not catatan:
-        return ""
-    return f'<h3 class="funnel-sub-judul-st">Catatan guru</h3><p class="lp-catatan">{_e(catatan["teks"])}</p>'
-
-
-def _lengkap(lengkap: Optional[dict]) -> str:
-    """Halaman 2 cetak (Fase 7): riwayat skor, aspek berpikir, perilaku, catatan guru. Kosong bila tidak ada data."""
-    if not lengkap:
-        return ""
-    isi = _riwayat(lengkap["riwayat"]) + _aspek(lengkap["aspek"]) + _perilaku(lengkap["perilaku"]) + \
-        _catatan(lengkap["catatan"])
-    return f'<div class="lp-hal2"><div class="lp-blok">{isi}</div></div>' if isi else ""
-
-
-def _gabung(butir: List[str]) -> str:
-    """["A", "B", "C"] -> "A, B dan C" (sudah di-escape)."""
-    aman = [_e(b) for b in butir]
-    return aman[0] if len(aman) == 1 else ", ".join(aman[:-1]) + " dan " + aman[-1]
-
-
-def _sosok(data: dict, materi: dict) -> str:
-    """Kartu sapaan hasil: maskot, "Perubahan setelah N sesi", kategori lama -> baru, satu kalimat dari data."""
+def _sosok(data: dict, materi: dict, nama_anak: str) -> str:
+    """Kartu sapaan: maskot, "Perubahan setelah N sesi", kategori lama -> baru, kalimat berpola dari data."""
     awal, akhir = data["awal"], data["akhir"]
     try:
         gelembung = f'Perubahan setelah {int((data.get("paket") or {})["jumlah"])} sesi'
     except (KeyError, TypeError, ValueError):
         gelembung = "Perubahan setelah satu paket"
-    kalimat = (f'{_gabung(materi["naik"])} yang dulu perlu dilatih sekarang sudah kuat.' if materi["naik"]
-               else _e(teks_selisih(int(awal["skor"]), int(akhir["skor"]))))
+    baris = (data.get("per_materi") or {}).get("baris")
+    kalimat = []
+    if baris:
+        baru = _dikuasai_baru(data, materi)
+        if baru:
+            kalimat.append(f"{lpb.gabung(baru)} yang dulu belum dikuasai sekarang benar semua.")
+        lanjut = []
+        terbentuk = [b["materi"] for b in baris if b["status"] == lpm.STATUS_TERBENTUK]
+        if terbentuk:
+            lanjut.append(f"{lpb.gabung(terbentuk)} mulai terbentuk")
+        if lpb.tebak_hilang((data.get("lengkap") or {}).get("perilaku")):
+            lanjut.append(f"{_e(nama_anak)} tidak lagi menebak asal")
+        if lanjut:
+            teks = ", dan ".join(lanjut) + "."
+            kalimat.append(teks[:1].upper() + teks[1:])
+    elif materi["naik"]:
+        kalimat.append(f'{lpb.gabung(materi["naik"])} yang dulu perlu dilatih sekarang sudah kuat.')
+    isi = " ".join(kalimat) or _e(teks_selisih(int(awal["skor"]), int(akhir["skor"])))
     maskot = brand.maskot("merayakan", 96, kelas="lp-maskot")
     return (f'<div class="lp-blok lp-sosok">{maskot}<div class="lp-sosok-kepala"><span class="lp-gelembung">{_e(gelembung)}</span>'
             f'<p class="lp-kat"><span class="lp-kat-lama">{_e(awal["kategori"])}</span><span aria-hidden="true">→</span>'
-            f'<span class="lp-kat-baru">{_e(akhir["kategori"])}</span></p></div><p class="lp-sosok-teks">{kalimat}</p></div>')
+            f'<span class="lp-kat-baru">{_e(akhir["kategori"])}</span></p></div><p class="lp-sosok-teks">{isi}</p></div>')
 
 
-def _cincin(skor: int, kelas: str, label: str, tanggal: str, kategori: str) -> str:
-    """Donat skor 0-100 (SVG server-side): alas + busur berisi, angka di tengah."""
+def _cincin(skor: int, kelas: str, label: str, tanggal: str) -> str:
+    """Donat skor 0-100 (SVG server-side): alas + busur berisi, angka di tengah, tanggal di bawah (mockup)."""
     isi = round(max(0, min(100, int(skor))) / 100 * PANJANG_CINCIN, 2)
-    ket = f"{label} · {tanggal}" if tanggal else label
     return (f'<div class="lp-cincin-kolom {kelas}"><div class="lp-cincin">'
             '<svg viewBox="0 0 36 36" aria-hidden="true" focusable="false">'
             '<ellipse class="lp-cincin-alas" cx="18" cy="18" rx="14" ry="14"/>'
             f'<ellipse class="lp-cincin-isi" cx="18" cy="18" rx="14" ry="14" stroke-dasharray="{isi} {PANJANG_CINCIN}"/>'
             f'</svg><span><b>{int(skor)}</b><small>/100</small></span></div>'
-            f'<p class="lp-cincin-ket">{_e(ket)}</p><p class="lp-kat-kecil">{_e(kategori)}</p></div>')
+            f'<p class="lp-cincin-ket"><span class="lp-sr-only">{_e(label)} </span>{_e(tanggal or label)}</p></div>')
 
 
-def _blok_skor(data: dict) -> str:
+def _kalimat_benar(data: dict) -> str:
+    """"Soal benar naik dari 5 menjadi 12 dari 20." bila jumlah benar tersedia; selain itu kalimat selisih skor."""
+    benar = _benar(data.get("per_materi"))
+    if benar is None:
+        return f'<strong>{_e(teks_selisih(int(data["awal"]["skor"]), int(data["akhir"]["skor"])))}</strong>'
+    a, b, total = benar
+    if b > a:
+        return f"Soal benar naik dari <b>{a}</b> menjadi <b>{b}</b> dari {total}."
+    if b < a:
+        return f"Soal benar turun dari <b>{a}</b> menjadi <b>{b}</b> dari {total}."
+    return f"Soal benar tetap <b>{b}</b> dari {total}."
+
+
+def _blok_skor(data: dict, nama_anak: str) -> str:
     awal, akhir = data["awal"], data["akhir"]
     beda = int(akhir["skor"]) - int(awal["skor"])
     besar = f"+{beda} poin" if beda > 0 else (f"−{-beda} poin" if beda < 0 else "Sama")
     kelas_besar = " lp-turun" if beda < 0 else ""
-    return ('<div class="lp-blok"><div class="lp-skor">'
-            + _cincin(awal["skor"], "lp-lama", COPY_LEG_AWAL, _tanggal(awal.get("selesai_pada")), awal["kategori"])
-            + _cincin(akhir["skor"], "lp-baru", "Cek ulang", _tanggal(akhir.get("selesai_pada")), akhir["kategori"])
+    return ('<div class="lp-blok lp-blok-skor"><div class="lp-skor">'
+            + _cincin(awal["skor"], "lp-lama", COPY_LEG_AWAL, _tanggal(awal.get("selesai_pada")))
+            + _cincin(akhir["skor"], "lp-baru", "Cek ulang", _tanggal(akhir.get("selesai_pada")))
             + f'<div class="lp-naik"><span class="lp-besar{kelas_besar}">{_e(besar)}</span>'
-            f'<p><strong>{_e(teks_selisih(int(awal["skor"]), int(akhir["skor"])))}</strong></p></div></div>'
-            + _grafik(data) + _legenda(data.get("per_materi")) + '</div>')
+            f'<p>{_kalimat_benar(data)}</p></div></div>'
+            + _grafik(data, nama_anak) + _legenda(data.get("per_materi")) + '</div>')
+
+
+def _kepala(data: dict, nama_anak: str, kode_murid: Optional[str]) -> str:
+    merek = (f'<span class="lp-merek">{brand.mark("topbar")}<span>{_e(T.NAMA_PRODUK)}'
+             f'<small>Jago karena tahu caranya</small></span></span>')
+    return (f'<div class="lp-kepala">{merek}<div><h2 id="judul-perkembangan">{JUDUL} <span>{_e(nama_anak)}</span></h2>'
+            + (f'<p class="ortu-catatan-st">Kode murid: {_e(kode_murid)}</p>' if kode_murid else "")
+            + _tanggal_baris(data) + '</div>' + _tombol_cetak() + '</div>')
+
+
+def _disclaimer(data: dict, catatan) -> str:
+    t1, t2 = _tanggal(data["awal"].get("selesai_pada")), _tanggal(data["akhir"].get("selesai_pada"))
+    benar = _benar(data.get("per_materi"))
+    rinci = []
+    if benar is not None:
+        rinci.append(f"{benar[2]} soal")
+    if t1 and t2:
+        rinci.append(f"{t1} dan {t2}")
+    kurung = f" ({', '.join(rinci)})" if rinci else ""
+    guru = " ditambah catatan guru" if catatan else ""
+    return f"Laporan otomatis dari dua kali cek kemampuan{kurung}{guru}. {COPY_DISCLAIMER}"
 
 
 def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] = None) -> str:
-    """Kartu laporan, atau "" bila belum ada cek ulang berskor. Susunan mengikuti mockup 30 Nov 2026."""
+    """Kartu laporan, atau "" bila belum ada cek ulang berskor. Susunan mengikuti mockup Ruang Kerja 4 Des 2026.
+
+    Halaman 1 cetak: kepala, perubahan + skor, per materi. Halaman 2 (`lp-hal2`): aspek | perilaku (bila `lengkap`),
+    kartu guru | urutan belajar, penutup."""
     if data is None:
         return ""
     awal, akhir = data["awal"], data["akhir"]
     materi = kelompok_materi(awal["ringkasan"], akhir["ringkasan"])
-    kepala = (f'<div class="lp-kepala"><div><h2 id="judul-perkembangan">{JUDUL}</h2>'
-              f'<p>Perbandingan cek kemampuan {_e(nama_anak)} sebelum dan sesudah satu paket les.</p>'
-              + (f'<p class="ortu-catatan-st">Kode murid: {_e(kode_murid)}</p>' if kode_murid else "")
-              + _tanggal_baris(data) + '</div>' + _tombol_cetak() + '</div>')
-    lain = (_daftar("Sekarang sudah kuat (dulu perlu dilatih)", materi["naik"]) + _daftar("Sudah kuat", materi["kuat"])
-            + _paket(data["paket"], data.get("guru")) + _daftar("Urutan belajar berikutnya", materi["masih"])
-            + _cek_berikutnya(data.get("per_materi")))
+    lengkap = data.get("lengkap") or {}
+    per_materi = data.get("per_materi")
+    dua_atas = lpb.aspek(lengkap.get("aspek")) + lpb.perilaku(lengkap.get("perilaku"))
+    selesai = _dikuasai_baru(data, materi)
+    berikutnya = (per_materi or {}).get("berikutnya")
+    dua_bawah = (lpb.kartu_guru(data["paket"], data.get("guru"), nama_anak, lengkap.get("catatan"), not per_materi)
+                 + lpb.urutan(selesai, list(materi["masih"]), berikutnya))
+    hal2 = ((f'<div class="lp-dua">{dua_atas}</div>' if dua_atas else "") + f'<div class="lp-dua">{dua_bawah}</div>'
+            + lpb.penutup(nama_anak, selesai, int(akhir["skor"]) - int(awal["skor"]), lengkap.get("perilaku")))
     return (f'<style>{GAYA}</style><section class="ortu-kartu-st lp-kartu" id="{ID}" aria-labelledby="judul-perkembangan">'
-            + kepala + _sosok(data, materi) + _blok_skor(data) + _per_materi(data.get("per_materi"))
-            + f'<div class="lp-blok lp-lain">{lain}</div>' + _lengkap(data.get("lengkap"))
-            + f'<p class="lp-penutup">{_e(COPY_PENUTUP)}</p><p class="lp-disclaimer">{_e(COPY_DISCLAIMER)}</p>'
+            + _kepala(data, nama_anak, kode_murid)
+            + f'<div class="lp-atas">{_sosok(data, materi, nama_anak)}{_blok_skor(data, nama_anak)}</div>'
+            + _per_materi(data) + f'<div class="lp-hal2">{hal2}</div>'
+            + f'<p class="lp-disclaimer">{_e(_disclaimer(data, lengkap.get("catatan")))}</p>'
             + f'<script>{SKRIP_CETAK}</script></section>')

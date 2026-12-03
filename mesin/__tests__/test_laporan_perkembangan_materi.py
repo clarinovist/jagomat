@@ -83,7 +83,7 @@ def test_per_materi_hanya_untuk_dua_cek_20_soal(monkeypatch):
     assert lpm.per_materi(None, 1, laporan) is None
 
 
-JUDUL_BLOK = '<h3 class="funnel-sub-judul-st">Perubahan per materi</h3>'
+JUDUL_BLOK = '<h3 id="lp-h-materi">Perubahan per materi</h3>'
 
 
 def test_render_per_materi_dan_laporan_lama_tidak_berubah():
@@ -96,7 +96,7 @@ def test_render_per_materi_dan_laporan_lama_tidak_berubah():
     assert JUDUL_BLOK not in lama and "Cek ulang berikutnya" not in lama
     baris = lpm.susun(_skor(0, 0, 1, 1, 2), _skor(4, 2, 1, 2, 2), [[1, "statistika"]], 4, False, [])
     baru = lp.kartu_html({**dasar, "per_materi": {"baris": baris, "berikutnya": "setelah 8 sesi lagi, x."}}, "Raka")
-    assert JUDUL_BLOK in baru and "Dilatih di sesi 1" in baru and "0 → 4 dari 4" in baru
+    assert JUDUL_BLOK in baru and "Dilatih di sesi 1" in baru and '<span class="lp-dari">0</span> → 4' in baru
     assert "Cek ulang berikutnya:" in baru and lama.replace(" ", "") != baru.replace(" ", "")
     assert lp.kartu_html({**dasar, "per_materi": None}, "Raka") == lama
 

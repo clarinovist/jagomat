@@ -57,7 +57,7 @@ def test_riwayat_skor_dan_render_halaman_dua(db):
         data = {**cek_ulang.laporan(kon, s), "lengkap": lpd.lengkap(kon, s)}
     assert [r["skor"] for r in data["lengkap"]["riwayat"]] == [50, 100]
     isi = lp.kartu_html(data, "Alfa")
-    assert "Riwayat skor semua cek" in isi and "Cek ulang 1" in isi
+    assert 'class="lp-grafik"' in isi and "Riwayat skor" in isi and "Cek ulang 1" not in isi.split("</style>", 1)[1]
     assert "Catatan guru" in isi and "&lt;b&gt;pecahan&lt;/b&gt;" in isi
     assert 'class="lp-hal2"' in isi and "break-before: page" in isi
     assert "kunci" not in isi.lower()
@@ -72,8 +72,9 @@ def test_laporan_menampilkan_guru_paket(db, monkeypatch):
         cek_ulang.selesaikan_jika_siap(kon, s)
         data = cek_ulang.laporan(kon, s)
     assert data["guru"] == "Bu Guru"
-    assert "Guru: Bu Guru" in lp.kartu_html(data, "Alfa")
-    assert "Guru:" not in lp.kartu_html({**data, "guru": None}, "Alfa")
+    isi = lp.kartu_html(data, "Alfa")
+    assert '<span class="lp-avatar" aria-hidden="true">G</span>' in isi and "<b>Bu Guru</b>" in isi
+    assert 'class="lp-guru-id"' not in lp.kartu_html({**data, "guru": None}, "Alfa")
 
 
 def test_perilaku_menghitung_ganti_dan_durasi():
@@ -91,9 +92,9 @@ def test_aspek_berpikir_tampil_sebagai_dumbbell_dengan_tabel_sr():
              [{"tingkat": 4, "benar": 2, "total": 2}, {"tingkat": 3, "benar": 2, "total": 2}])
     data = {**_data_dua_cek(), "lengkap": {"riwayat": [], "aspek": aspek, "perilaku": None, "catatan": None}}
     html = lp.kartu_html(data, "Raka")
-    assert 'class="lp-aspek-daftar"' in html and "lp-aspek-awal" in html and "lp-aspek-akhir" in html
+    assert 'class="lp-materi lp-aspek-daftar"' in html and "lp-jalur-awal" in html and "lp-jalur-akhir" in html
     assert 'class="lp-tabel lp-sr-only"' in html and "<thead><tr><th>Aspek</th>" in html
-    assert "1/2 → 2/2" in html and "2/2 → 2/2" in html
+    assert "<td>1/2</td><td>2/2</td>" in html and "<td>2/2</td><td>2/2</td>" in html
 
 
 def test_render_perilaku_memuat_periksa_ulang_dan_total_waktu():
@@ -103,9 +104,9 @@ def test_render_perilaku_memuat_periksa_ulang_dan_total_waktu():
     )
     data = {**_data_dua_cek(), "lengkap": {"riwayat": [], "aspek": None, "perilaku": perilaku, "catatan": None}}
     html = lp.kartu_html(data, "Raka")
-    assert "Memeriksa ulang" in html and "1 kali" in html and "3 kali" in html
-    assert "Total waktu" in html and "10 menit" in html and "12 menit 30 detik" in html
-    assert "Mengubah jawaban 3 kali, paling banyak 2 kali di satu soal." in html
+    assert "Memeriksa ulang jawaban" in html and "<s>1</s> → <em>3 kali</em>" in html
+    assert "Total waktu" in html and "<s>10</s> → <em>13 menit</em>" in html
+    assert "Mulai mengecek sebelum menyimpan jawaban." in html
 
 
 def test_tanpa_lengkap_tampilan_lama_tetap(db):
@@ -115,7 +116,10 @@ def test_tanpa_lengkap_tampilan_lama_tetap(db):
         _jawab_semua_lalu_kumpul(kon, sesi)
         cek_ulang.selesaikan_jika_siap(kon, s)
         data = cek_ulang.laporan(kon, s)
-    assert "lp-hal2" not in lp.kartu_html(data, "Alfa").split("</style>", 1)[1]
+    badan = lp.kartu_html(data, "Alfa").split("</style>", 1)[1]
+    # Tanpa sakelar lengkap: aspek/perilaku/catatan tidak ada; kartu guru (kehadiran) dan urutan tetap tampil.
+    assert "lp-aspek" not in badan and "lp-perilaku" not in badan and "lp-catatan" not in badan
+    assert 'class="lp-hal2"' in badan and "Kehadiran" in badan and "Urutan belajar berikutnya" in badan
 
 
 def test_perilaku_dibandingkan_bila_kedua_sesi_ada(db):
@@ -131,7 +135,7 @@ def test_perilaku_dibandingkan_bila_kedua_sesi_ada(db):
     isi = lp.kartu_html({**{"awal": {"skor": 1, "kategori": "x", "ringkasan": {"kuat": [], "perlu": []}},
                             "akhir": {"skor": 2, "kategori": "y", "ringkasan": {"kuat": [], "perlu": []}},
                             "paket": PAKET}, "lengkap": lengkap}, "Alfa")
-    assert "Perilaku belajar saat cek" in isi
+    assert 'id="lp-h-perilaku">Perilaku belajar<' in isi
 
 
 def test_kode_murid_tampil_di_laporan_bila_ada():
@@ -184,6 +188,6 @@ def test_legenda_kategori_menghitung_awal_dan_akhir():
 
 def test_tombol_cetak_memakai_skrip_cetak_yang_disetujui():
     isi = lp.kartu_html(_data_dua_cek(), "Raka")
-    assert 'data-peta-cetak' in isi and "Cetak / simpan PDF" in isi
+    assert 'data-peta-cetak' in isi and "Unduh PDF" in isi
     assert lp.SKRIP_CETAK in isi and "<noscript>" in isi
     assert ".lp-cetak{display:none}" in isi

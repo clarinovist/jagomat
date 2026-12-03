@@ -72,7 +72,7 @@ def _cek(benar: dict, waktu: str) -> dict:
 def _per_materi() -> dict:
     urutan_perlu = _ringkasan(BENAR_ULANG)["perlu"]
     baris = lpm.susun(_per_nama(BENAR_PERTAMA), _per_nama(BENAR_ULANG), None, KELAS, False, urutan_perlu)
-    return {"baris": baris, "berikutnya": lpm.cek_berikutnya(baris, urutan_perlu, SESI_PAKET)}
+    return {"baris": baris, "berikutnya": lpm.cek_berikutnya(baris, urutan_perlu, SESI_PAKET), "kelas": KELAS}
 
 
 def bangun_data() -> dict:

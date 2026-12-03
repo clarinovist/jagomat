@@ -45,7 +45,7 @@ def test_donat_skor_dua_cek_dengan_busur_sebanding_skor():
 def test_donat_skor_dibatasi_0_sampai_100_dan_turun_ditandai():
     html = lp.kartu_html(_data(awal=80, akhir=50), "Raka")
     assert "−30 poin" in html and "lp-turun" in html
-    assert lp._cincin(150, "x", "a", "", "k").count("stroke-dasharray=\"87.96 87.96\"") == 1
+    assert lp._cincin(150, "x", "a", "").count("stroke-dasharray=\"87.96 87.96\"") == 1
 
 
 def test_jalur_materi_svg_dengan_awal_akhir_dan_warna_menurut_penguasaan():
@@ -64,7 +64,7 @@ def test_baris_materi_memuat_angka_status_dan_kelas_warna():
     html = lp.kartu_html({**_data(), "per_materi": {"baris": [_baris(0, 4, "Sekarang dikuasai"), _baris(1, 2, "Ikut naik"),
                                                               _baris(3, 1, "Turun"), _baris(2, 2, "Tetap")],
                                                   "berikutnya": "x"}}, "Raka")
-    assert "0 → 4 dari 4" in html and html.count('class="lp-jalur"') == 4
+    assert '<span class="lp-dari">0</span> → 4' in html and html.count('class="lp-jalur"') == 4
     assert "lp-s-kuasai" in html and "lp-s-perlu" in html and "lp-s-turun" in html
     assert html.count("Cek ulang, dikuasai") == 1  # legenda jalur satu kali
 
@@ -73,4 +73,5 @@ def test_kartu_tanpa_atribut_gaya_inline_dan_nama_di_escape():
     html = lp.kartu_html(_data(), "<i>Raka</i>")
     assert "<i>Raka</i>" not in html and "&lt;i&gt;Raka&lt;/i&gt;" in html
     badan = html.split("</style>", 1)[1]
-    assert badan.count('style="') == 1 and 'class="lp-maskot"' in badan  # satu-satunya: gambar maskot dari brand.maskot
+    # Atribut gaya hanya dari <img> brand (maskot dan lambang), bukan dari markup laporan.
+    assert badan.count('style="') == badan.count("<img") and 'class="lp-maskot"' in badan

@@ -500,8 +500,7 @@ def test_catatan_akhir_v2_pratinjau_laporan_tampil_dengan_tautan(siap, laporan_v
     assert kode == 200
     assert 'href="#laporan-perkembangan"' in isi and "Lihat Laporan Perkembangan" in isi
     assert 'id="laporan-perkembangan"' in isi and "Seperti dilihat orang tua." in isi
-    assert '<h2 id="judul-perkembangan">Laporan Perkembangan</h2>' in isi
-    assert "Perbandingan cek kemampuan Anak Alfa" in isi
+    assert '<h2 id="judul-perkembangan">Laporan Perkembangan <span>Anak Alfa</span></h2>' in isi
     assert GAYA_ORTU in isi
     assert "data-peta-cetak" not in isi and SKRIP_CETAK not in isi
     assert '<div class="lp-hal2">' in isi and "Riwayat skor" in isi
@@ -554,7 +553,7 @@ def test_catatan_akhir_v2_pratinjau_tanpa_kontak_dan_tagihan(siap, laporan_v2, c
     # Act
     isi = minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_B)[1]
     # Assert
-    assert "Perbandingan cek kemampuan Anak Alfa" in isi
+    assert "Laporan Perkembangan <span>Anak Alfa</span>" in isi
     assert NOMOR_ORTU_UJI not in isi
     for teks in ("Bayar", "Tagihan", "wa.me", "/bayar", "/tagihan"):
         assert teks not in isi, teks

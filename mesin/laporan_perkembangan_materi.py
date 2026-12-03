@@ -116,7 +116,7 @@ def _kelas_sesi(kon, sesi_id: int) -> Optional[int]:
 
 
 def per_materi(kon, siswa_id: int, laporan: dict, *, ada_paket_berikut: bool = False) -> Optional[dict]:
-    """{"baris": [...], "berikutnya": teks} atau None (bukan dua cek 20 soal, atau galat baca).
+    """{"baris": [...], "berikutnya": teks, "kelas": kelas cek ulang} atau None (bukan dua cek 20 soal, atau galat baca).
 
     `laporan` = hasil `cek_ulang.laporan` yang sudah dibaca pemanggil (snapshot paket + ringkasan cek ulang).
     """
@@ -133,7 +133,7 @@ def per_materi(kon, siswa_id: int, laporan: dict, *, ada_paket_berikut: bool = F
         urutan = list(laporan["akhir"]["ringkasan"].get("perlu") or [])
         baris = susun(awal, akhir, paket.get("sesi_topik"), kelas_akhir, ada_paket_berikut, urutan)
         jumlah = int(paket.get("jumlah") or SESI_PAKET_BAWAAN)
-        return {"baris": baris, "berikutnya": cek_berikutnya(baris, urutan, jumlah)}
+        return {"baris": baris, "berikutnya": cek_berikutnya(baris, urutan, jumlah), "kelas": kelas_akhir}
     except (sqlite3.Error, ValueError, KeyError, TypeError, json.JSONDecodeError) as galat:
         _log.warning("laporan per materi dilewati: %s", type(galat).__name__)
         return None

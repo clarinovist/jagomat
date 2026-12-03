@@ -185,4 +185,4 @@ def test_aturan_cetak_peta_dan_perkembangan_terkunci_tanpa_browser():
     gaya = lp.GAYA
     assert "@page { size: A4 portrait; margin: 8mm; }" in gaya
     assert ".lp-hal2 { break-before: page; }" in gaya
-    assert "column-count: 2" in gaya and ".lp-lain" in gaya
+    assert ".lp-dua" in gaya and "@container lp-kartu" in gaya
