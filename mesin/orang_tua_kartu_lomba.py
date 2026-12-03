@@ -163,13 +163,15 @@ def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[
     """Data kartu untuk anak ini; None bila gerbang tertutup (data Lomba tidak dibaca sama sekali).
 
     `baca_saja=True` (jalur tautan): seluruh pembacaan tanpa tulis, lihat `contest_anak.muat_ringkas`.
+    Semua angka hanya dari sesi event penugasan terpilih anak (`ringkas.paket.id`); event lama yang diarsipkan tidak ikut.
     """
     if not contest_gate.aktif_untuk(kon, siswa_id):
         return None
     ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini, baca_saja=baca_saja)
     penugasan = None if baca_saja else AS.ambil(kon, siswa_id)  # tautan WA: tanpa nama guru (bisa diteruskan)
     pengubah = nama_guru_pengubah(penugasan.diubah_oleh if penugasan else None)
-    return rakit(ringkas, R.progres(kon, siswa_id, kini, baca_saja=baca_saja), kini, pengubah)
+    progres = R.progres(kon, siswa_id, kini, baca_saja=baca_saja, paket_id=ringkas.paket.id)
+    return rakit(ringkas, progres, kini, pengubah)
 
 
 def _butir(data: RingkasLomba) -> list:

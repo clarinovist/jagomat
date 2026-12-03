@@ -115,6 +115,7 @@ def muat_ringkas(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) 
     `baca_saja=True` (jalur tautan tanpa tulis): tidak menutup sesi, `berjalan` selalu None, dan riwayat dibaca dengan
     `R.riwayat_sesi(baca_saja=True)`. Hanya untuk pembaca yang tidak memakai sesi berjalan (kartu Persiapan lomba).
 
+    Riwayat, nilai, dan target hanya dari sesi event penugasan terpilih (`paket.id`); sesi berjalan tidak difilter.
     Tanpa penugasan yang event-nya terbaca -> `PaketTidakAda`. Pemanggil wajib lolos gerbang lebih dulu.
     """
     paket = paket_untuk_anak(kon, siswa_id)
@@ -122,7 +123,7 @@ def muat_ringkas(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) 
         raise PaketTidakAda(siswa_id)
     berjalan = None if baca_saja else K.sesi_berjalan(kon, siswa_id, sekarang)
     terisi = K.nomor_terjawab(kon, siswa_id, berjalan.id) if berjalan else frozenset()
-    semua = R.riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja)
+    semua = R.riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja, paket_id=paket.id)
     sah = _saring_sah(kon, siswa_id, semua)
     return RingkasAnak(
         paket=paket, berjalan=berjalan, sisa_detik=berjalan.sisa_detik(sekarang) if berjalan else 0,
@@ -140,11 +141,24 @@ def _terbaik(sah: Sequence[R.RingkasSesi], mode: str) -> Optional[int]:
     return max((s.nilai for s in sah if s.mode == mode), default=None)
 
 
+def _paket_id_sesi(kon, siswa_id: int, sesi_id: int) -> Optional[str]:
+    """`lomba_sesi.paket_id` sesi milik anak ini; None bila sesi tidak ada atau bukan milik anak itu."""
+    baris = kon.execute("SELECT paket_id FROM lomba_sesi WHERE id = ? AND siswa_id = ?",
+                        (sesi_id, siswa_id)).fetchone()
+    return None if baris is None else baris["paket_id"]
+
+
 def _sesi_ini(
     kon, siswa_id: int, sesi_id: int, sekarang: int
 ) -> Tuple[Tuple[R.RingkasSesi, ...], Optional[R.RingkasSesi]]:
-    """Sesi sah sekarang beserta sesi `sesi_id` di dalamnya; None bila sesi itu asal kumpul atau tidak ada."""
-    sah = sesi_sah(kon, siswa_id, sekarang)
+    """Sesi sah di event yang SAMA dengan sesi `sesi_id`, beserta sesi itu; None bila asal kumpul atau tidak ada.
+
+    Pembanding Hasil memakai event sesi itu sendiri, bukan event penugasan terpilih, supaya banding tidak lintas event.
+    """
+    paket_id = _paket_id_sesi(kon, siswa_id, sesi_id)
+    if paket_id is None:
+        return (), None
+    sah = sesi_sah(kon, siswa_id, sekarang, paket_id=paket_id)
     return sah, next((s for s in sah if s.sesi_id == sesi_id), None)
 
 
