@@ -74,6 +74,7 @@ def nilai_dari_baris(baris: Mapping) -> dict:
         "durasi_simulasi_menit": _menit(baris["durasi_simulasi_detik"]),
         "tampil_hitung_mundur": bool(baris["tampil_hitung_mundur"]),
         st.KUNCI_BANK: BANK.bank_efektif(baris["bank_id"]),
+        "keterangan": baris["keterangan"] or "",
     }
 
 
@@ -82,7 +83,7 @@ def nilai_baru_kosong() -> dict:
     return {
         "id": "", "nama": "", "nama_pendek": "", "tanggal": "", "kelas_min": "1", "kelas_maks": "9",
         "target_harian": "0", "durasi_latihan_menit": "15", "durasi_simulasi_menit": "60",
-        "tampil_hitung_mundur": False, st.KUNCI_BANK: BANK.BANK_BAWAAN,
+        "tampil_hitung_mundur": False, st.KUNCI_BANK: BANK.BANK_BAWAAN, "keterangan": "",
     }
 
 
@@ -189,6 +190,12 @@ def _keterangan(teks: str) -> str:
     return '<small class="admin-meta">%s</small>' % e(teks) if teks else ""
 
 
+def _field_opsional(label: str, nama: str, nilai: str, maks: int, keterangan: str = "") -> str:
+    """Input teks yang boleh kosong (tanpa `required`); validasi tetap di server."""
+    return ('<label>%s<input type="text" name="%s" value="%s" maxlength="%d">%s</label>'
+            % (e(label), nama, e(nilai), maks, _keterangan(keterangan)))
+
+
 def _teks_field(label: str, nama: str, nilai: str, maks: int, keterangan: str = "") -> str:
     return ('<label>%s<input type="text" name="%s" value="%s" maxlength="%d" required>%s</label>'
             % (e(label), nama, e(nilai), maks, _keterangan(keterangan)))
@@ -217,6 +224,8 @@ def _field_isian(nilai: Mapping) -> str:
     return "".join((
         _teks_field("Nama event", "nama", nilai["nama"], st.NAMA_MAKS, COPY_NAMA_EVENT),
         _teks_field("Nama pendek", "nama_pendek", nilai["nama_pendek"], st.NAMA_PENDEK_MAKS),
+        _field_opsional("Keterangan (opsional, maks. 80 karakter)", "keterangan", nilai["keterangan"],
+                        st.KETERANGAN_MAKS, "Tidak tampil ke anak."),
         '<label>Tanggal lomba (kosongkan bila belum ada)<input type="date" name="tanggal" value="%s"></label>'
         % e(nilai["tanggal"]),
         _angka_field("Kelas minimum (1 sampai 9)", "kelas_min", nilai["kelas_min"], 1),

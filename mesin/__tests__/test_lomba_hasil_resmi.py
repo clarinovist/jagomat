@@ -140,10 +140,10 @@ def test_tabel_belum_ada_dibaca_sebagai_kosong_bukan_galat(tmp_path):
 
 
 @pytest.mark.parametrize("mentah,diterima", [
-    ("emas", True), ("perak", True), ("perunggu", True), ("peserta", True),
-    ("juara", False), ("Emas", False), ("", False),
+    ("emas", True), ("perak", True), ("perunggu", True), ("peserta", True), ("tidak_ikut", True),
+    ("juara", False), ("Emas", False), ("", False), ("Tidak ikut", False),
 ])
-def test_periksa_hasil_hanya_menerima_empat_nilai_resmi(mentah, diterima):
+def test_periksa_hasil_hanya_menerima_lima_nilai_resmi(mentah, diterima):
     if diterima:
         assert hasil_resmi.periksa_hasil(mentah) == mentah
     else:
@@ -159,3 +159,23 @@ def test_bersihkan_catatan_memangkas_spasi_kosongkan_dan_menolak_aturan():
         hasil_resmi.bersihkan_catatan("x" * 201)
     with pytest.raises(ValueError):
         hasil_resmi.bersihkan_catatan("baris satu\nbaris dua")
+
+
+def test_untuk_siswa_menyaring_tidak_ikut_dan_untuk_event_tetap_memuatnya(tmp_path):
+    database.siapkan(tmp_path / "uji.db")
+    with database.buka(tmp_path / "uji.db") as kon:
+        _tambah_event_lama(kon)
+        siswa = _siswa(kon)
+        hasil_resmi.catat(kon, ID_EVENT, siswa, "tidak_ikut", "Berhalangan", "guru", SEKARANG)
+        hasil_resmi.catat(kon, ID_EVENT_LAMA, siswa, "peserta", None, "guru", SEKARANG)
+
+        untuk_anak = hasil_resmi.untuk_siswa(kon, siswa)
+        untuk_guru = hasil_resmi.untuk_event(kon, ID_EVENT)
+
+    assert [h.event_id for h in untuk_anak] == [ID_EVENT_LAMA]
+    assert untuk_guru[siswa].hasil == "tidak_ikut" and untuk_guru[siswa].catatan == "Berhalangan"
+
+
+def test_label_hasil_berurutan_dan_tidak_ikut_berlabel_tidak_ikut():
+    assert list(hasil_resmi.LABEL_HASIL) == ["emas", "perak", "perunggu", "peserta", "tidak_ikut"]
+    assert hasil_resmi.LABEL_HASIL["tidak_ikut"] == "Tidak ikut"
