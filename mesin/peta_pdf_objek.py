@@ -1,19 +1,19 @@
 """Penyusun berkas PDF untuk Peta Kemampuan (F6) dengan stdlib: objek, aliran konten, gambar, dan xref.
 
 Aliran konten tidak dikompres supaya operator teks tetap terbaca. Gambar dan alfanya dikompres FlateDecode dengan
-objek SMask terpisah. Nomor objek berurutan mulai 1; xref memakai entri 20 byte. Dua halaman A4 dengan font Helvetica
-(WinAnsi) dan resource yang sama.
+objek SMask terpisah. Nomor objek berurutan mulai 1; xref memakai entri 20 byte. Halaman A4 dengan font merek
+TrueType tersemat (`peta_pdf_ttf`, WinAnsi) dan resource yang sama.
 """
 from __future__ import annotations
 
 import zlib
 from typing import Mapping, Sequence
 
-from peta_pdf_gambar import LEBAR_HALAMAN, TINGGI_HALAMAN
+import peta_pdf_ttf as ttf
+from peta_pdf_gambar import FONT as NAMA_FONT, LEBAR_HALAMAN, TINGGI_HALAMAN
 from peta_pdf_png import GambarPng
 
 HEADER = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"
-FONT = (("F1", "Helvetica"), ("F2", "Helvetica-Bold"))
 NOMOR_KATALOG = 1
 NOMOR_HALAMAN_INDUK = 2
 
@@ -72,12 +72,22 @@ def _kamus_halaman(nomor_font: dict, nomor_gambar: dict, nomor_konten: int) -> b
             f"/Resources << {resources} >> /Contents {nomor_konten} 0 R >>").encode("ascii")
 
 
+def _tulis_font(daftar: _Daftar) -> dict:
+    """Nomor objek font per nama resource (F1 biasa, F2 tebal): berkas FontFile2, deskriptor, lalu kamus font."""
+    nomor = {}
+    for tebal, nama in NAMA_FONT.items():
+        f = ttf.font(tebal)
+        kamus, isi = ttf.data_berkas(f)
+        nomor_berkas = daftar.tambah(_aliran(kamus, isi))
+        nomor_deskriptor = daftar.tambah(ttf.objek_deskriptor(f, nomor_berkas))
+        nomor[nama] = daftar.tambah(ttf.objek_font(f, nomor_deskriptor))
+    return nomor
+
+
 def tulis_pdf(halaman: Sequence[str], gambar: Mapping[str, GambarPng]) -> bytes:
     """Berkas PDF dari perintah content stream tiap halaman (berurutan) dan gambar bernama (XObject)."""
     daftar = _Daftar()
-    nomor_font = {nama: daftar.tambah(f"<< /Type /Font /Subtype /Type1 /BaseFont /{base} "
-                                     f"/Encoding /WinAnsiEncoding >>".encode("ascii"))
-                  for nama, base in FONT}
+    nomor_font = _tulis_font(daftar)
     nomor_gambar = _tulis_gambar(daftar, gambar)
     nomor_halaman = []
     for perintah in halaman:

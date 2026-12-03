@@ -315,3 +315,27 @@ def test_peta_materi_banyak_pulau_dibungkus_tanpa_lewat_tepi_kanan(jumlah):
     assert max(k.kanan) <= g.LEBAR_ISI + 0.01
     for teks in ("Materi uji %d" % (jumlah - 1), "Belum dikuasai"):
         assert teks.encode() in "\n".join(k.perintah).encode()
+
+
+def test_pdf_menyematkan_font_merek_truetype_bukan_helvetica():
+    import peta_pdf
+    import peta_pdf_ttf as ttf
+    pdf = peta_pdf.pdf_laporan(_peta(catatan="Catatan pendek dari guru.", sistem=False))
+    assert b"Helvetica" not in pdf
+    assert pdf.count(b"/Subtype /TrueType") == 2 and pdf.count(b"/FontFile2 ") == 2
+    assert b"/BaseFont /BeVietnamPro-Regular " in pdf and b"/BaseFont /BeVietnamPro-Bold " in pdf
+    for tebal in (False, True):
+        f = ttf.font(tebal)
+        assert len(f.lebar) == ttf.KODE_AKHIR - ttf.KODE_AWAL + 1
+        assert ("/Widths [%s]" % " ".join(str(v) for v in f.lebar)).encode() in pdf
+
+
+def test_lebar_teks_mengikuti_lebar_glif_font_tersemat():
+    import peta_pdf_huruf as huruf
+    import peta_pdf_ttf as ttf
+    teks = "Belum dikuasai, 2 dari 4"
+    for tebal in (False, True):
+        harapan = sum(ttf.lebar_kode(k, tebal) for k in teks.encode("cp1252")) * 10 / 1000.0
+        assert huruf.lebar_teks(teks, 10, tebal) == pytest.approx(harapan)
+    assert huruf.lebar_teks("W", 10, True) > huruf.lebar_teks("i", 10, True) > 0
+    assert huruf.lebar_teks(chr(0x4E2D), 10) == huruf.lebar_teks("?", 10)   # luar cp1252 diukur sebagai '?' seperti aman()

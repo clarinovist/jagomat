@@ -71,8 +71,8 @@ def _buka_escape(isi: bytes) -> bytes:
 
 
 def _aliran_konten(pdf: bytes) -> list:
-    """Isi aliran konten per halaman (bukan gambar), dalam urutan kemunculan di berkas."""
-    return [isi for kamus, isi in _ALIRAN.findall(pdf) if b"/Image" not in kamus]
+    """Isi aliran konten per halaman (bukan gambar atau berkas font), dalam urutan kemunculan di berkas."""
+    return [isi for kamus, isi in _ALIRAN.findall(pdf) if b"/Image" not in kamus and b"/Length1" not in kamus]
 
 
 def _teks_pdf_per_halaman(pdf: bytes) -> list:

@@ -18,7 +18,7 @@ SPASI = 1.25  # tinggi baris relatif terhadap ukuran huruf (line-height)
 GARIS_DASAR = 0.88  # jarak garis dasar dari sisi atas kotak baris, relatif terhadap ukuran huruf
 KAPPA = 0.5523  # pendekatan Bezier untuk seperempat lingkaran
 SAPUAN_SEGMEN = math.pi / 2  # busur dipecah per 90 derajat
-FONT = {False: "F1", True: "F2"}  # Helvetica dan Helvetica-Bold
+FONT = {False: "F1", True: "F2"}  # Be Vietnam Pro 400 dan 700 tersemat (peta_pdf_ttf)
 _PEMISAH_SPASI = re.compile(r"(\s+)")
 
 
