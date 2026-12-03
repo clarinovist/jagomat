@@ -6,7 +6,7 @@ Berkas contoh TIDAK ikut bundle cadangan (keputusan d0 3 Des 2026, Q3). Folder d
 NAMA_BERKAS = "lomba-contoh.db"
 ENV_DB = "LOMBA_CONTOH_DB"
 BERKAS_BAWAAN = "/data/lomba-contoh.db"
-VERSI_SKEMA = 3  # v3 (P7g-3b): + pemetaan/kiriman/putusan/bank_draf (aditif di atas v2)
+VERSI_SKEMA = 3  # v3 (P7g-3b): + pemetaan/kiriman/putusan/bank_draf (aditif di atas v2); kolom format_lomba aditif (ALTER idempoten di lomba_contoh_dasar)
 VERSI_BERKAS_MIN = 2  # v2 (P7g-3a, main 7043b215): contoh_berkas/contoh_hapus sudah bentuk akhir, boleh dibaca
 VERSI_TULIS_DITERIMA = (0, 2, VERSI_SKEMA)  # 0 = berkas baru/kosong; 2 dinaikkan ke 3 secara aditif; v1 (UNIQUE sha256) ditolak
 TABEL_SKEMA = ("contoh_berkas", "contoh_hapus")
@@ -30,3 +30,4 @@ PUTUSAN_PETA = ("buat", "tidak")
 AWALAN_DRAF = "draf_"
 PANJANG_HEX_DRAF = 12
 MAKS_NAMA_DRAF = 80
+MAKS_FORMAT_LOMBA = 80  # teks "Format lomba" opsional; CHECK skema, maxlength form, dan galat HTTP memakai angka ini

@@ -35,6 +35,7 @@ import time
 _log = logging.getLogger(__name__)
 
 KUNCI_SAKELAR = "lomba_unggah_aktif"
+SKRIP_UNGGAH = pages.SKRIP_UNGGAH  # disambung ke CSP lewat skrip_tambahan di _halaman_admin dan _kirim_privat
 DOMAIN_TOKEN = b"admin-lomba-contoh-v1:"
 AKSI_UNGGAH = "unggah"
 KELAS_SAH = frozenset(pages.KELAS)
@@ -48,7 +49,13 @@ COPY_TOKEN = "Form kedaluwarsa atau tidak sah. Muat ulang halaman, lalu coba lag
 COPY_SESI = "Masuk melalui formulir untuk tindakan ini."
 COPY_LINTAS = "Permintaan lintas situs ditolak."
 COPY_FORMAT = "Format unggahan tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang tersimpan."
-COPY_UKURAN = "Ukuran unggahan melewati batas. Tidak ada yang tersimpan."
+BYTE_PER_MB = 1024 * 1024
+COPY_UKURAN = ("Ukuran unggahan melewati batas: maks. %d berkas, %d MB per berkas. Tidak ada yang tersimpan."
+               % (B.MAKS_BERKAS_PER_KIRIM, B.BATAS_BERKAS // BYTE_PER_MB))
+COPY_BERKAS_BANYAK = ("Satu kiriman maksimal %d berkas. Pilih ulang berkasnya, lalu kirim lagi. Tidak ada yang tersimpan."
+                      % B.MAKS_BERKAS_PER_KIRIM)
+COPY_FORMAT_LOMBA = ("Format lomba maksimal %d karakter dalam satu baris. Tidak ada yang tersimpan."
+                     % B.MAKS_FORMAT_LOMBA)
 COPY_TERPUTUS = "Unggahan terputus atau terlalu lama. Coba lagi dengan berkas yang sama."
 COPY_BERKAS = "Berkas harus PDF, JPG, atau PNG, paling besar 20 MB."
 COPY_ISIAN = "Isian unggahan tidak sah. Muat ulang halaman, lalu coba lagi. Tidak ada yang tersimpan."
@@ -160,7 +167,19 @@ def _periksa_isian(form: unggah.UnggahForm) -> dict:
     if not sumber or len(sumber) > MAKS_SUMBER or not sumber.isprintable():
         raise _Tolak(400, COPY_ISIAN)
     bank, draf = _bank_unggahan(form.bank, form.bank_baru)
-    return {"sumber": sumber, "kelas": form.kelas, "bank": bank, "draf": draf, "format_beda": int(form.format_beda)}
+    format_lomba = _format_lomba(form.format_lomba)
+    return {"sumber": sumber, "kelas": form.kelas, "bank": bank, "draf": draf,
+            "format_lomba": format_lomba, "format_beda": int(format_lomba is not None)}
+
+
+def _format_lomba(mentah: Optional[str]) -> Optional[str]:
+    """Teks "Format lomba" opsional: kosong = None; selain itu 1..MAKS_FORMAT_LOMBA karakter yang bisa dicetak."""
+    teks = (mentah or "").strip()
+    if not teks:
+        return None
+    if len(teks) > B.MAKS_FORMAT_LOMBA or not teks.isprintable():
+        raise _Tolak(400, COPY_FORMAT_LOMBA)
+    return teks
 
 
 def _bank_unggahan(bank: str, bank_baru: Optional[str]) -> Tuple[str, Optional[Tuple[str, str]]]:
@@ -198,7 +217,7 @@ def _baris_db(nama: str, nama_tampil: bytes, hasil, isian: dict, oleh: str, kini
     return {
         "id": nama, "nama_tampil": unggah.bersihkan_nama_tampil(nama_tampil), "mime": hasil.mime,
         "ukuran": hasil.ukuran, "sha256": hasil.sha256, "sumber": isian["sumber"],
-        "kelas_sasaran": isian["kelas"], "bank_tujuan": isian["bank"], "format_beda": isian["format_beda"],
+        "kelas_sasaran": isian["kelas"], "bank_tujuan": isian["bank"], "format_beda": isian["format_beda"], "format_lomba": isian["format_lomba"],
         "diunggah": dasar.iso_dari_detik(kini), "oleh": oleh,
     }
 
@@ -249,6 +268,8 @@ def _proses_unggah(penangan, principal, sesi: str, folder: Path, boundary: str, 
 def _urai(mm, boundary: str) -> unggah.UnggahForm:
     try:
         return unggah.urai(mm, boundary)
+    except unggah.BerkasTerlaluBanyak:
+        raise _Tolak(400, COPY_BERKAS_BANYAK) from None
     except unggah.UnggahTidakSah:
         raise _Tolak(400, COPY_FORMAT) from None
 

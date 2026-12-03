@@ -2,7 +2,7 @@
 
 - `tulis_tubuh`: baca body per potongan ke fd, wajib tepat `panjang` byte. EOF dini, galat socket, atau waktu total
   habis (`BATAS_TUNGGU_BODY_DETIK`) = `TubuhTerpotong`. Timeout socket tiap potongan dibatasi sisa waktu.
-- `urai`: parser sempit. Tepat field token, sumber, kelas, bank; format_beda opsional bernilai "1"; field berkas
+- `urai`: parser sempit. Tepat field token, sumber, kelas, bank; format_lomba opsional (teks, boleh kosong); field berkas
   1..`MAKS_BERKAS_PER_KIRIM` yang WAJIB punya filename. Mengembalikan offset isi berkas, tidak menyalin isinya.
 - `salin_berkas`: salin satu berkas ke berkas sementara baru sambil hash; ukuran per berkas dicek di sini.
 - Semafor global (satu unggahan aktif per proses): `kunci_tidak_blok` / `lepas_kunci`.
@@ -28,18 +28,17 @@ BATAS_TIMEOUT_POTONGAN_DETIK = 15
 TAMBAHAN_TUBUH = 64 * 1024
 BATAS_KEPALA = 1024
 BATAS_NILAI = 256
-MAKS_BAGIAN = 12
+MAKS_BAGIAN = 64  # batas keamanan jumlah bagian; jumlah berkas dicek terpisah (BerkasTerlaluBanyak)
 NAMA_TAMPIL_MAKS = 100
 NAMA_TAMPIL_KOSONG = "contoh"
 SKALAR_WAJIB = ("token", "sumber", "kelas", "bank")
-KUNCI_FORMAT_BEDA = "format_beda"
+KUNCI_FORMAT_LOMBA = "format_lomba"
 KUNCI_BANK_BARU = "bank_baru"
-NILAI_FORMAT_BEDA = b"1"
 PESAN_BERKAS = "Berkas harus PDF, JPG, atau PNG, paling besar 20 MB."
 _CRLF = b"\r\n"
 _POLA_BOUNDARY = re.compile(r"[0-9A-Za-z'()+_,./:=?-]{1,70}")
 _POLA_DISPOSISI = re.compile(
-    rb'form-data;\s*name="(token|sumber|kelas|bank|bank_baru|format_beda|berkas)"(?:;\s*filename="([^"\r\n]*)")?')
+    rb'form-data;\s*name="(token|sumber|kelas|bank|bank_baru|format_lomba|berkas)"(?:;\s*filename="([^"\r\n]*)")?')
 _SEMAFOR = threading.Semaphore(1)
 
 
@@ -49,6 +48,10 @@ class TubuhTerpotong(ValueError):
 
 class UnggahTidakSah(ValueError):
     """Bentuk multipart tidak sesuai parser sempit."""
+
+
+class BerkasTerlaluBanyak(UnggahTidakSah):
+    """Jumlah berkas melewati `B.MAKS_BERKAS_PER_KIRIM`; pesan HTTP menyebut batasnya."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -64,9 +67,9 @@ class UnggahForm:
     sumber: str
     kelas: str
     bank: str
-    format_beda: bool
     berkas: Tuple[BagianBerkas, ...]
     bank_baru: Optional[str] = None  # nama bank draf baru; opsional, hanya bermakna bila bank = "baru"
+    format_lomba: Optional[str] = None  # teks "Format lomba" mentah; dinormalisasi di HTTP
 
 
 @dataclasses.dataclass(frozen=True)
@@ -203,14 +206,6 @@ def _kumpul_bagian(mm, boundary: str) -> list:
         pos = sesudah + len(_CRLF)
 
 
-def _format_beda(nilai: Optional[bytes]) -> bool:
-    if nilai is None:
-        return False
-    if nilai != NILAI_FORMAT_BEDA:
-        raise UnggahTidakSah("format_beda tidak sah")
-    return True
-
-
 def _bentuk_form(mm, bagian: list) -> UnggahForm:
     skalar: dict = {}
     berkas_bagian = []
@@ -224,15 +219,17 @@ def _bentuk_form(mm, bagian: list) -> UnggahForm:
         if nama_berkas is not None or nama in skalar:
             raise UnggahTidakSah("field ganda atau berfilename")
         skalar[nama] = bytes(mm[awal:akhir])
-    if not 1 <= len(berkas_bagian) <= B.MAKS_BERKAS_PER_KIRIM:
+    if len(berkas_bagian) > B.MAKS_BERKAS_PER_KIRIM:
+        raise BerkasTerlaluBanyak("jumlah berkas melewati batas")
+    if not berkas_bagian:
         raise UnggahTidakSah("jumlah berkas tidak sah")
     if any(wajib not in skalar for wajib in SKALAR_WAJIB):
         raise UnggahTidakSah("field wajib hilang")
-    nilai = {k: _nilai_skalar(v) for k, v in skalar.items() if k != KUNCI_FORMAT_BEDA}
+    nilai = {k: _nilai_skalar(v) for k, v in skalar.items()}
     return UnggahForm(
         token=nilai["token"], sumber=nilai["sumber"], kelas=nilai["kelas"], bank=nilai["bank"],
-        format_beda=_format_beda(skalar.get(KUNCI_FORMAT_BEDA)), berkas=tuple(berkas_bagian),
-        bank_baru=nilai.get(KUNCI_BANK_BARU))
+        berkas=tuple(berkas_bagian), bank_baru=nilai.get(KUNCI_BANK_BARU),
+        format_lomba=nilai.get(KUNCI_FORMAT_LOMBA))
 
 
 def urai(mm, boundary: str) -> UnggahForm:

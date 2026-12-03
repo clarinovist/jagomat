@@ -27,16 +27,18 @@ PENJELASAN_STATUS = {
     "luar": "di luar Jagomat",
 }
 LABEL_PUTUSAN = {"buat": "Buat", "tidak": "Tidak"}
+PUTUSAN_TIDAK = "tidak"
+LABEL_TOMBOL_TIDAK = "Tidak dibuat"
+KELAS_TOMBOL_BUAT = "admin-tombol"
+KELAS_TOMBOL_TIDAK = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
 BARIS_TAMPIL_FORM = 5
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk memetakan atau mengirim ke Pemilik."
 COPY_KOSONG = "Belum ada baris pemetaan."
 COPY_PEMETAAN = ("Isi nomor yang baru atau yang diubah; nomor yang sudah ada akan diganti. "
                  "Baris kosong diabaikan. Jenis Jagomat wajib untuk Ada dan Varian, kosong untuk Baru dan Di luar.")
 COPY_KIRIM = "Hanya jenis baru dan varian yang belum terkirim. Tidak ada notifikasi otomatis."
-COPY_PUTUSAN = "Pilih Buat atau Tidak untuk jenis yang sudah dikirim. Kosong berarti belum diputus."
 PILIHAN_TOPIK = [("", "Pilih topik")] + list(BANK.LABEL_TOPIK_BANK.items())
 PILIHAN_STATUS = [("", "Pilih status")] + [(k, "%s — %s" % (LABEL_STATUS[k], PENJELASAN_STATUS[k])) for k in B.STATUS_PETA]
-PILIHAN_PUTUSAN = [("", "Belum diputus"), ("buat", "Buat"), ("tidak", "Tidak")]
 
 
 def _umpan_balik(hasil: Optional[str]) -> str:
@@ -58,12 +60,18 @@ def _ringkasan_teks(hitung: Mapping[str, int]) -> str:
     return " · ".join("%d %s" % (hitung[kode], PENJELASAN_STATUS[kode]) for kode in B.STATUS_PETA)
 
 
+def _format_teks(berkas: Mapping) -> str:
+    if berkas.get("format_lomba"):
+        return berkas["format_lomba"]
+    return pages.COPY_FORMAT_BEDA if berkas["format_beda"] else "Format standar"
+
+
 def _info(berkas: Mapping, nama_bank: str, status_teks: str) -> str:
     baris = (
         ("Sumber", berkas["sumber"]),
         ("Kelas", pages.KELAS.get(berkas["kelas_sasaran"], berkas["kelas_sasaran"])),
         ("Bank tujuan", nama_bank),
-        ("Format", pages.COPY_FORMAT_BEDA if berkas["format_beda"] else "Format standar"),
+        ("Format", _format_teks(berkas)),
         ("Diunggah", tanggal_wib(berkas["diunggah"])),
         ("Berkas", "%s · %s" % (pages.JENIS.get(berkas["mime"], "?"), pages.ukuran_teks(berkas["ukuran"]))),
         ("Status", status_teks),
@@ -74,42 +82,55 @@ def _info(berkas: Mapping, nama_bank: str, status_teks: str) -> str:
             % (e(berkas["nama_tampil"]), isi, pages.RUTE, e(berkas["id"])))
 
 
-def _bisa_diputus(baris: Mapping, peta: Mapping) -> bool:
-    return status.perlu_keputusan(baris) and status.terkirim(baris, peta["maks"])
+def _label_tombol(baris: Mapping) -> str:
+    awalan = "Buat varian soal" if baris["status"] == "varian" else "Buat jenis soal"
+    return "%s %d" % (awalan, baris["nomor"])
 
 
-def _sel_putusan(baris: Mapping, peta: Mapping, bisa_isi: bool) -> str:
+def _form_putusan(berkas_id: str, nomor: int, token: str, nilai: str, kelas: str, label: str) -> str:
+    """Satu formulir putusan untuk satu nomor: POST ke /putusan dengan isian putusan_N = nilai (token sama untuk semua)."""
+    return ('<form method="post" action="%s/%s/putusan">%s%s<button class="%s" type="submit">%s</button></form>'
+            % (pages.RUTE, e(berkas_id), _hidden("token", token), _hidden("putusan_%d" % nomor, nilai), kelas, e(label)))
+
+
+def _tombol_putusan(berkas_id: str, baris: Mapping, token: str) -> str:
+    """Buat dan Tidak dibuat untuk satu baris: dua formulir terpisah, aksi dan token sama, beda nilai putusan."""
+    buat = _form_putusan(berkas_id, baris["nomor"], token, status.PUTUSAN_BUAT, KELAS_TOMBOL_BUAT, _label_tombol(baris))
+    tidak = _form_putusan(berkas_id, baris["nomor"], token, PUTUSAN_TIDAK, KELAS_TOMBOL_TIDAK, LABEL_TOMBOL_TIDAK)
+    return buat + tidak
+
+
+def _sel_putusan(baris: Mapping, peta: Mapping, berkas_id: str, token: Optional[str]) -> str:
+    if baris["status"] == "luar":
+        return "Dilewati"
     if not status.perlu_keputusan(baris):
         return "—"
     if not status.terkirim(baris, peta["maks"]):
         return "Belum dikirim"
-    terpilih = peta["putusan"].get(baris["id"], "")
-    if not bisa_isi:
-        return e(LABEL_PUTUSAN.get(terpilih, "Belum diputus"))
-    return '<select name="putusan_%d" aria-label="Keputusan">%s</select>' % (
-        baris["nomor"], _opsi(terpilih, PILIHAN_PUTUSAN))
+    terpilih = peta["putusan"].get(baris["id"])
+    if terpilih:
+        return e(LABEL_PUTUSAN.get(terpilih, terpilih))
+    if token is None:
+        return "Belum diputus"
+    return _tombol_putusan(berkas_id, baris, token)
 
 
-def _baris_tabel(baris: Mapping, peta: Mapping, bisa_isi: bool) -> str:
+def _baris_tabel(baris: Mapping, peta: Mapping, berkas_id: str, token: Optional[str]) -> str:
     return ('<tr><td data-l="No" data-angka>%d</td><td data-l="Ringkasan">%s</td><td data-l="Topik">%s</td>'
-            '<td data-l="Status">%s</td><td data-l="Jenis Jagomat">%s</td><td data-l="Keputusan Pemilik">%s</td></tr>'
+            '<td data-l="Status">%s</td><td data-l="Jenis Jagomat">%s</td><td data-l="Buat?">%s</td></tr>'
             % (baris["nomor"], e(baris["ringkas"]), e(BANK.LABEL_TOPIK_BANK.get(baris["topik"], "—")),
-               e(LABEL_STATUS[baris["status"]]), e(baris["jenis_id"] or "—"), _sel_putusan(baris, peta, bisa_isi)))
+               e(LABEL_STATUS[baris["status"]]), e(baris["jenis_id"] or "—"),
+               _sel_putusan(baris, peta, berkas_id, token)))
 
 
 def _tabel_pemetaan(berkas_id: str, peta: Mapping, tokens: Optional[Mapping]) -> str:
     if not peta["berlaku"]:
         return '<p class="admin-meta">%s</p>' % e(COPY_KOSONG)
-    bisa_isi = tokens is not None
-    baris = "".join(_baris_tabel(b, peta, bisa_isi) for b in peta["berlaku"])
-    tabel = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
-             '<th data-angka>No</th><th>Ringkasan</th><th>Topik</th><th>Status</th><th>Jenis Jagomat</th>'
-             '<th>Keputusan Pemilik</th></tr></thead><tbody>%s</tbody></table></div>' % baris)
-    if not bisa_isi or not any(_bisa_diputus(b, peta) for b in peta["berlaku"]):
-        return tabel
-    return ('<form method="post" action="%s/%s/putusan">%s%s<p class="admin-meta">%s</p>'
-            '<button class="admin-tombol" type="submit">Simpan keputusan</button></form>'
-            % (pages.RUTE, e(berkas_id), _hidden("token", tokens["putusan"]), tabel, e(COPY_PUTUSAN)))
+    token = None if tokens is None else tokens["putusan"]
+    baris = "".join(_baris_tabel(b, peta, berkas_id, token) for b in peta["berlaku"])
+    return ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
+            '<th data-angka>No</th><th>Ringkasan</th><th>Topik</th><th>Status</th><th>Jenis Jagomat</th>'
+            '<th>Buat?</th></tr></thead><tbody>%s</tbody></table></div>' % baris)
 
 
 def _form_kirim(berkas_id: str, token: str, peta: Mapping) -> str:

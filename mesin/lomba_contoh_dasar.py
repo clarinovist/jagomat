@@ -22,16 +22,26 @@ KOLOM_BACA = (
     "c.id, c.nama_tampil, c.mime, c.ukuran, c.sha256, c.sumber, c.kelas_sasaran, c.bank_tujuan, "
     "c.format_beda, c.diunggah, c.oleh"
 )
+KOLOM_FORMAT = "c.format_lomba"
+KOLOM_FORMAT_BELUM = "NULL AS format_lomba"  # DB baca-saja yang belum pernah ditulis sejak kolom ini ada
+NAMA_KOLOM_FORMAT = "format_lomba"
+SQL_TAMBAH_FORMAT = (
+    "ALTER TABLE contoh_berkas ADD COLUMN format_lomba TEXT "
+    f"CHECK (format_lomba IS NULL OR length(format_lomba) BETWEEN 1 AND {B.MAKS_FORMAT_LOMBA})"
+)
 SQL_SIMPAN = (
     "INSERT INTO contoh_berkas(id, nama_tampil, mime, ukuran, sha256, sumber, kelas_sasaran, bank_tujuan, "
-    "format_beda, diunggah, oleh) VALUES (:id, :nama_tampil, :mime, :ukuran, :sha256, :sumber, :kelas_sasaran, "
-    ":bank_tujuan, :format_beda, :diunggah, :oleh)"
+    "format_beda, format_lomba, diunggah, oleh) VALUES (:id, :nama_tampil, :mime, :ukuran, :sha256, :sumber, "
+    ":kelas_sasaran, :bank_tujuan, :format_beda, :format_lomba, :diunggah, :oleh)"
 )
 SQL_DAFTAR = (
-    f"SELECT {KOLOM_BACA} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
+    "SELECT {kolom} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
     "WHERE h.berkas_id IS NULL ORDER BY c.diunggah DESC, c.id"
 )
-SQL_AMBIL = f"SELECT {KOLOM_BACA} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id WHERE c.id = ? AND h.berkas_id IS NULL"
+SQL_AMBIL = (
+    "SELECT {kolom} FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
+    "WHERE c.id = ? AND h.berkas_id IS NULL"
+)
 SQL_ADA_AKTIF = "SELECT 1 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id WHERE c.id = ? AND h.berkas_id IS NULL"
 SQL_SHA_ADA = (
     "SELECT 1 FROM contoh_berkas c LEFT JOIN contoh_hapus h ON h.berkas_id = c.id "
@@ -114,9 +124,26 @@ def _buka_tulis() -> sqlite3.Connection:
     return kon
 
 
+def _punya_kolom(kon: sqlite3.Connection, nama: str) -> bool:
+    return any(baris[1] == nama for baris in kon.execute("PRAGMA table_info(contoh_berkas)"))
+
+
+def _pastikan_kolom_format(kon: sqlite3.Connection) -> None:
+    """Tambah kolom format_lomba bila belum ada (ADD COLUMN aditif); aman diulang pada setiap tulis."""
+    if not _punya_kolom(kon, NAMA_KOLOM_FORMAT):
+        kon.execute(SQL_TAMBAH_FORMAT)
+
+
+def _kolom_baca(kon: sqlite3.Connection) -> str:
+    """Daftar kolom baca berkas; DB baca-saja tanpa kolom format_lomba dibaca sebagai NULL (tanpa menulis)."""
+    akhir = KOLOM_FORMAT if _punya_kolom(kon, NAMA_KOLOM_FORMAT) else KOLOM_FORMAT_BELUM
+    return KOLOM_BACA + ", " + akhir
+
+
 def _pasang_skema(kon: sqlite3.Connection) -> None:
     for pernyataan in SKEMA:
         kon.execute(pernyataan)
+    _pastikan_kolom_format(kon)
     kon.execute(f"PRAGMA user_version = {B.VERSI_SKEMA}")
 
 
@@ -193,14 +220,19 @@ def ambil_draf(draf_id: str) -> Optional[dict]:
     return _baca(lambda kon: _satu(kon.execute(SQL_AMBIL_DRAF, (draf_id,))), None, versi_min=B.VERSI_SKEMA)
 
 
+def berkas_aktif_dalam(kon: sqlite3.Connection) -> List[dict]:
+    """Berkas yang belum dihapus dalam koneksi yang sudah dibuka (dipakai sapuan retensi dalam satu potret)."""
+    return [dict(baris) for baris in kon.execute(SQL_DAFTAR.format(kolom=_kolom_baca(kon)))]
+
+
 def daftar() -> List[dict]:
     """Berkas yang belum dihapus, terbaru dulu."""
-    return _baca(lambda kon: [dict(baris) for baris in kon.execute(SQL_DAFTAR)], [])
+    return _baca(berkas_aktif_dalam, [])
 
 
 def ambil(berkas_id: str) -> Optional[dict]:
     """Satu berkas yang belum dihapus; None bila tidak ada atau sudah dihapus."""
-    return _baca(lambda kon: _satu(kon.execute(SQL_AMBIL, (berkas_id,))), None)
+    return _baca(lambda kon: _satu(kon.execute(SQL_AMBIL.format(kolom=_kolom_baca(kon)), (berkas_id,))), None)
 
 
 def _satu(kursor) -> Optional[dict]:

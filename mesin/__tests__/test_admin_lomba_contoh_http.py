@@ -296,7 +296,9 @@ def test_token_salah_dan_lintas_origin_ditolak_tanpa_efek(server, tmp_path, cont
     ({"bank": "bank_asing"}, "bank"),
     ({"sumber": "   "}, "sumber kosong"),
     ({"sumber": "x" * 81}, "sumber panjang"),
-    ({"format_beda": "2"}, "format_beda"),
+    ({"format_lomba": "x" * 81}, "format_lomba panjang"),
+    ({"format_lomba": "25\nsoal"}, "format_lomba dua baris"),
+    ({"format_beda": "1"}, "format_beda lama"),
 ])
 def test_isian_salah_400_tanpa_efek(server, tmp_path, contoh, ubah, label):
     # Arrange / Act
@@ -335,7 +337,7 @@ def test_unggah_tiga_berkas_pdf_png_jpg_sekaligus(server, tmp_path, contoh):
     tiga = [("a.pdf", PDF, "application/pdf"), ("b.png", PNG, "image/png"), ("c.jpg", JPG, "image/jpeg")]
 
     # Act
-    kode, _isi, _h = _unggah_sah(server, cookie, tiga, format_beda="1")
+    kode, _isi, _h = _unggah_sah(server, cookie, tiga, format_lomba="25 soal · 90 menit")
 
     # Assert
     assert kode == 303

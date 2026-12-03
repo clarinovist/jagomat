@@ -56,7 +56,7 @@ def _siapkan(contoh, n, diunggah=UNGGAH_TEKS, *, tulis=True):
     dasar.simpan_banyak([{
         "id": berkas_id, "nama_tampil": "OMK 2025.pdf", "mime": "application/pdf", "ukuran": 1234,
         "sha256": hashlib.sha256(berkas_id.encode()).hexdigest(), "sumber": "OSN 2025",
-        "kelas_sasaran": "3-4", "bank_tujuan": "lomba_level_1", "format_beda": 0,
+        "kelas_sasaran": "3-4", "bank_tujuan": "lomba_level_1", "format_beda": 0, "format_lomba": None,
         "diunggah": diunggah, "oleh": "admin",
     }])
     if tulis:
