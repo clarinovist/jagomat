@@ -18,6 +18,8 @@ import database
 
 STATUS_DRAF, STATUS_AKTIF, STATUS_ARSIP = "draf", "aktif", "arsip"
 STATUS_SAH = (STATUS_DRAF, STATUS_AKTIF, STATUS_ARSIP)
+STATUS_SIMPAN_BARU = (STATUS_DRAF, STATUS_AKTIF)  # buat: draf, atau langsung aktif ("Simpan dan aktifkan")
+STATUS_SIMPAN_UBAH = (None, STATUS_AKTIF)  # ubah: status tetap, atau langsung aktif
 KELAS_TERENDAH, KELAS_TERTINGGI = 1, 9
 TARGET_TERENDAH = 0
 NAMA_MAKS, NAMA_PENDEK_MAKS = 80, 40
@@ -54,9 +56,10 @@ SQL_BUAT = (
 SQL_UBAH = (
     "UPDATE lomba_event SET nama = ?, nama_pendek = ?, tanggal = ?, kelas_min = ?, kelas_maks = ?, "
     "target_harian = ?, durasi_latihan_detik = ?, durasi_simulasi_detik = ?, tampil_hitung_mundur = ?, "
-    "bank_id = ?, diubah_epoch = ?, diubah_oleh = ?, keterangan = ? WHERE id = ?"
+    "bank_id = ?, diubah_epoch = ?, diubah_oleh = ?, keterangan = ?, status = COALESCE(?, status) WHERE id = ?"
 )
 SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
+SQL_JUMLAH_AKTIF = "SELECT paket_id, COUNT(*) AS jumlah FROM lomba_penugasan WHERE aktif = 1 GROUP BY paket_id"
 COPY_ISIAN = "Isian form tidak sah."
 COPY_ID = ("Id event hanya huruf kecil, angka, dan garis bawah (3 sampai %d karakter), dan tidak boleh \"baru\" atau \"contoh\"."
            % ID_MAKS)
@@ -190,12 +193,20 @@ def ambil_event(id_event: str) -> Optional[dict]:
     return None if baris is None else dict(baris)
 
 
-def buat_event(isian: Mapping, oleh: str, sekarang: int) -> None:
-    """Event baru berstatus draf. Isian soal diisi dari konstanta perakit (`contest_paket`), bukan dari form."""
+def jumlah_penugasan_aktif() -> dict:
+    """Jumlah penugasan aktif per event (`paket_id`) dalam satu kueri; event tanpa penugasan aktif tidak ada."""
+    with database.buka() as kon:
+        return {baris["paket_id"]: baris["jumlah"] for baris in kon.execute(SQL_JUMLAH_AKTIF).fetchall()}
+
+
+def buat_event(isian: Mapping, oleh: str, sekarang: int, status: str = STATUS_DRAF) -> None:
+    """Event baru berstatus draf, atau aktif bila `status` aktif. Isian soal dari konstanta perakit (`contest_paket`)."""
+    if status not in STATUS_SIMPAN_BARU:
+        raise ValueError("status awal event tidak sah")
     try:
         with database.buka() as kon:
             kon.execute(SQL_BUAT, (
-                isian[KUNCI_ID], isian["nama"], isian["nama_pendek"], isian["tanggal"], STATUS_DRAF,
+                isian[KUNCI_ID], isian["nama"], isian["nama_pendek"], isian["tanggal"], status,
                 isian["kelas_min"], isian["kelas_maks"], PK.JUMLAH_SOAL_WAJIB, PK.JUMLAH_ISIAN_WAJIB,
                 PK.JUMLAH_ISIAN_SIMULASI_WAJIB, isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
                 isian["target_harian"], isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh),
@@ -207,13 +218,19 @@ def buat_event(isian: Mapping, oleh: str, sekarang: int) -> None:
         raise
 
 
-def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int) -> bool:
-    """Ubah isian yang boleh diubah admin. False bila event tidak ada. Status dan isian soal tidak disentuh."""
+def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int, status: Optional[str] = None) -> bool:
+    """Ubah isian yang boleh diubah admin. `status` aktif ikut diubah dalam UPDATE yang sama (None = status tetap).
+
+    False bila event tidak ada. Isian soal tidak disentuh.
+    """
+    if status not in STATUS_SIMPAN_UBAH:
+        raise ValueError("status ubah event tidak sah")
     with database.buka() as kon:
         cursor = kon.execute(SQL_UBAH, (
             isian["nama"], isian["nama_pendek"], isian["tanggal"], isian["kelas_min"], isian["kelas_maks"],
             isian["target_harian"], isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
-            isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh), isian["keterangan"], id_event,
+            isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh), isian["keterangan"],
+            status, id_event,
         ))
     return cursor.rowcount == 1
 

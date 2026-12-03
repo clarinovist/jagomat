@@ -1,6 +1,6 @@
 """Renderer halaman admin Event Lomba (`/admin/lomba`): murni, tanpa I/O dan tanpa JavaScript.
 
-Daftar mengelompokkan event Aktif / Draf / Arsip. Form ubah dan buat hanya memuat isian yang boleh diubah admin;
+Daftar memuat satu tabel: event Aktif, lalu Draf, lalu Arsip. Form ubah dan buat hanya memuat isian yang boleh diubah admin;
 jumlah soal dan isian soal tampil baca-saja ("diatur kode"). Setiap tombol status adalah form kecil sendiri dengan
 token terikat `tujuan`; tombol Arsip memakai `data-konfirmasi` yang menyebut konsekuensinya. Semua nilai dinamis
 di-escape dengan `admin_komponen.e`; tidak ada warna hex di sini (kelas admin saja).
@@ -14,7 +14,7 @@ import contest_bank as BANK
 import contest_paket as PK
 from admin_komponen import e
 from admin_pola import chip
-from contest_format import tanggal_panjang
+from contest_format import BULAN_SINGKAT, NAMA_HARI
 import admin_lomba_store as st
 
 RUTE = "/admin/lomba"
@@ -29,29 +29,40 @@ COPY_BANK_PILIH = "Memilih bank yang sudah ada. Bank baru disusun di tab Bank so
 JUDUL = "Event Lomba"
 SUBJUDUL = "Nama, tanggal, dan status event Mode Lomba. Hanya event Aktif yang membuka Mode Lomba untuk anak."
 HASIL_TERSIMPAN, HASIL_DIBUAT, HASIL_STATUS = "tersimpan", "dibuat", "status"
+HASIL_TERSIMPAN_AKTIF, HASIL_DIBUAT_AKTIF = "tersimpan_aktif", "dibuat_aktif"
 COPY_HASIL = {
     HASIL_TERSIMPAN: "Event lomba tersimpan.",
     HASIL_DIBUAT: "Event dibuat sebagai Draf. Anak belum bisa membukanya sampai event diaktifkan.",
     HASIL_STATUS: "Status event diperbarui.",
+    HASIL_TERSIMPAN_AKTIF: "Event lomba tersimpan dan diaktifkan (anak bisa berlatih).",
+    HASIL_DIBUAT_AKTIF: "Event dibuat dan diaktifkan (anak bisa berlatih).",
 }
 KODE_HASIL = frozenset(COPY_HASIL)
-STATUS_TAMPIL = ((st.STATUS_AKTIF, "Aktif"), (st.STATUS_DRAF, "Draf"), (st.STATUS_ARSIP, "Arsip"))
-LABEL_STATUS = dict(STATUS_TAMPIL)
+LABEL_STATUS = {st.STATUS_AKTIF: "Aktif", st.STATUS_DRAF: "Draf", st.STATUS_ARSIP: "Arsip"}
+URUTAN_STATUS = {st.STATUS_AKTIF: 0, st.STATUS_DRAF: 1, st.STATUS_ARSIP: 2}
+NADA_STATUS = {st.STATUS_AKTIF: "baik", st.STATUS_DRAF: "netral", st.STATUS_ARSIP: "netral"}
 AKSI_STATUS = {st.STATUS_AKTIF: "Aktifkan", st.STATUS_DRAF: "Jadikan draf", st.STATUS_ARSIP: "Arsipkan"}
 COPY_ARSIP = ("Arsipkan event ini? Anak yang ditugaskan tidak bisa membuka Mode Lomba event ini lagi. "
               "Sesi lama tetap tersimpan.")
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah event."
+COPY_ARSIP_BACA = "Event arsip hanya bisa dibaca. Aktifkan kembali lewat kartu Status bila perlu mengubahnya."
+COPY_ARSIP_TERKUNCI = "Event arsip tidak bisa diubah. Aktifkan kembali lewat kartu Status bila perlu mengubahnya."
 COPY_TIDAK_DIUBAH = "Tidak ada yang diubah."
 COPY_ISIAN_SOAL = "Jumlah soal dan isian soal diatur kode (perakit soal) dan tidak bisa diubah di sini."
 COPY_ID_DIPAKAI = "Id event sudah dipakai. Pilih id lain."
 COPY_ID_TIDAK_BISA_DIUBAH = "Id tidak bisa diubah setelah event dibuat."
-COPY_BELUM_ADA = "Belum ada event di kelompok ini."
-COPY_BARU = "Event baru selalu dibuat sebagai Draf."
+COPY_DAFTAR_KOSONG = "Belum ada event lomba. Buat event pertama."
+COPY_ALUR_STATUS = ("Status: Draf (belum tampil ke siapa pun) → Aktif (anak bisa berlatih) → "
+                    "Arsip (setelah tanggal lomba; riwayat anak tetap tersimpan).")
+COPY_BARU = ("Simpan sebagai draf membuat event belum tampil ke siapa pun. "
+             "Simpan dan aktifkan langsung membuat event aktif.")
 COPY_NAMA_EVENT = "Tampil ke admin, guru, dan orang tua. Tidak tampil ke anak."
 COPY_TARGET = "%d sampai %d. Guru bisa mengubahnya per anak." % (st.TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN)
 COPY_LAYANAN = "Event lomba belum bisa diproses sekarang. Coba lagi sebentar. Tidak ada yang diubah."
 TOMBOL_SIMPAN = "Simpan perubahan"
-TOMBOL_BUAT = "Buat sebagai draf"
+TOMBOL_SIMPAN_DRAF = "Simpan sebagai draf"
+TOMBOL_SIMPAN_AKTIF = "Simpan dan aktifkan"
+KUNCI_TUJUAN = "tujuan"
 PEMISAH_KELAS = "–"  # en dash: "1–3"
 KEMBALI_DAFTAR = '<p class="admin-meta"><a class="admin-tautan" href="%s">Kembali ke daftar event</a></p>' % RUTE
 
@@ -88,10 +99,19 @@ def nilai_baru_kosong() -> dict:
 
 
 def _tanggal_teks(tanggal: Optional[str]) -> str:
+    """"Sab, 12 Des 2026" (hari dan bulan singkat, dengan tahun); "Tanpa tanggal" bila kosong."""
     if not tanggal:
         return "Tanpa tanggal"
     hari = datetime.date.fromisoformat(tanggal)
-    return "%s %d" % (tanggal_panjang(hari), hari.year)
+    return "%s, %d %s %d" % (NAMA_HARI[hari.weekday()][:3], hari.day, BULAN_SINGKAT[hari.month - 1], hari.year)
+
+
+def _hari_lagi(tanggal: Optional[str], hari_ini: datetime.date) -> str:
+    """"10 hari lagi" bila tanggal lomba di masa depan; kosong untuk hari ini, tanggal lewat, atau tanpa tanggal."""
+    if not tanggal:
+        return ""
+    sisa = (datetime.date.fromisoformat(tanggal) - hari_ini).days
+    return "%d hari lagi" % sisa if sisa > 0 else ""
 
 
 def _galat_kartu(judul: str, pesan: str) -> str:
@@ -114,26 +134,35 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _baris_daftar(baris: Mapping) -> str:
-    kelas = "%d%s%d" % (baris["kelas_min"], PEMISAH_KELAS, baris["kelas_maks"])
-    return ('<tr><td data-l="Nama"><b>%s</b><br><small class="admin-meta">%s</small></td>'
-            '<td data-l="Tanggal">%s</td><td data-l="Kelas" data-angka>%s</td>'
-            '<td data-l="Target harian" data-angka>%d</td><td data-l="Bank soal">%s</td>'
-            '<td data-l="Aksi"><a class="admin-tautan" href="%s/%s">Ubah</a></td></tr>'
-            % (e(baris["nama"]), e(baris["nama_pendek"]), e(_tanggal_teks(baris["tanggal"])), e(kelas),
-               baris["target_harian"], e(_nama_bank(baris["bank_id"])), RUTE, e(baris["id"])))
+def _baris_kecil(teks: str) -> str:
+    """Baris kecil di bawah sebuah sel (keterangan event, "10 hari lagi"); kosong bila teks kosong."""
+    return '<br><small class="admin-meta">%s</small>' % e(teks) if teks else ""
 
 
-def _kelompok(baris: Sequence[Mapping], status: str, judul: str) -> str:
-    terpilih = [b for b in baris if b["status"] == status]
-    if not terpilih:
-        isi = '<p class="admin-meta">%s</p>' % e(COPY_BELUM_ADA)
-    else:
-        isi = ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
-               '<th>Nama</th><th>Tanggal</th><th data-angka>Kelas</th><th data-angka>Target harian</th>'
-               '<th>Bank soal</th><th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>'
-               % "".join(_baris_daftar(b) for b in terpilih))
-    return '<section class="admin-kartu" id="%s"><h2>%s</h2>%s</section>' % (e(status), e(judul), isi)
+def _baris_event(baris: Mapping, jumlah_anak: int, hari_ini: datetime.date) -> str:
+    kini = baris["status"]
+    arsip = kini == st.STATUS_ARSIP
+    sisa = "" if arsip else _hari_lagi(baris["tanggal"], hari_ini)
+    return ('<tr><td data-l="Event"><b>%s</b>%s</td>'
+            '<td data-l="Tanggal lomba">%s%s</td>'
+            '<td data-l="Bank soal">%s</td>'
+            '<td data-l="Anak" data-angka>%d</td>'
+            '<td data-l="Status">%s</td>'
+            '<td data-l="Aksi"><a class="admin-tautan" href="%s/%s">%s</a></td></tr>'
+            % (e(baris["nama"]), _baris_kecil(baris["keterangan"] or ""),
+               e(_tanggal_teks(baris["tanggal"])), _baris_kecil(sisa),
+               e(_nama_bank(baris["bank_id"])), jumlah_anak,
+               chip(LABEL_STATUS[kini], NADA_STATUS[kini]),
+               RUTE, e(baris["id"]), "Lihat" if arsip else "Ubah"))
+
+
+def _tabel_event(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_ini: datetime.date) -> str:
+    """Satu tabel: aktif, lalu draf, lalu arsip. Di dalam setiap status urutan masukan (tanggal) dipertahankan."""
+    terurut = sorted(baris, key=lambda b: URUTAN_STATUS[b["status"]])
+    isi = "".join(_baris_event(b, jumlah_anak.get(b["id"], 0), hari_ini) for b in terurut)
+    return ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
+            '<th>Event</th><th>Tanggal lomba</th><th>Bank soal</th><th data-angka>Anak</th>'
+            '<th>Status</th><th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>' % isi)
 
 
 def _nama_bank(bank_id: Optional[str]) -> str:
@@ -149,9 +178,13 @@ def tab_lomba(aktif: str) -> str:
     )
 
 
-def halaman_daftar(baris: Sequence[Mapping]) -> str:
+def halaman_daftar(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_ini: datetime.date) -> str:
     tombol = '<p class="admin-aksi-header"><a class="admin-tombol" href="%s">Buat event</a></p>' % RUTE_BARU
-    return tab_lomba(TAB_EVENT) + tombol + "".join(_kelompok(baris, status, judul) for status, judul in STATUS_TAMPIL)
+    isi = (_tabel_event(baris, jumlah_anak, hari_ini) if baris
+           else '<p class="admin-meta">%s</p>' % e(COPY_DAFTAR_KOSONG))
+    kartu = ('<section class="admin-kartu" id="event"><h2>Event lomba</h2>%s<p class="admin-meta">%s</p></section>'
+             % (isi, e(COPY_ALUR_STATUS)))
+    return tab_lomba(TAB_EVENT) + tombol + kartu
 
 
 def _baris_bank(ringkas: Mapping, dipakai: int, catatan: str = "") -> str:
@@ -269,30 +302,57 @@ def _kartu_status(baris: Mapping, tokens: Optional[Mapping]) -> str:
             % (chip(LABEL_STATUS[kini]), aksi))
 
 
-def _form_isian(nilai: Mapping, token: str, action: str, tombol: str, id_baru: Optional[str]) -> str:
+def _tombol(label: str, atribut: str = "") -> str:
+    return '<button class="admin-tombol" type="submit"%s>%s</button>' % (atribut, e(label))
+
+
+def _tombol_simpan(kini: Optional[str]) -> str:
+    """Aktif: hanya "Simpan perubahan". Draf dan event baru juga bisa diaktifkan; tombol pertama bawaan Enter."""
+    if kini == st.STATUS_AKTIF:
+        return _tombol(TOMBOL_SIMPAN)
+    tombol_aktif = _tombol(TOMBOL_SIMPAN_AKTIF, ' name="%s" value="%s"' % (KUNCI_TUJUAN, st.STATUS_AKTIF))
+    return _tombol(TOMBOL_SIMPAN_DRAF) + tombol_aktif
+
+
+def _form_isian(nilai: Mapping, token: str, action: str, tombol_html: str, id_baru: Optional[str]) -> str:
     """Form ubah (`id_baru` None) atau buat (`id_baru` berisi nilai awal field id)."""
     id_field = ""
     if id_baru is not None:
         id_field = ('<label>Id event (huruf kecil, angka, garis bawah)<input type="text" name="id" '
                     'value="%s" pattern="[a-z0-9_]{3,64}" required></label>' % e(id_baru))
     return ('<form method="post" action="%s" class="admin-form-bagian admin-form-pendek">%s%s%s'
-            '<button class="admin-tombol" type="submit">%s</button></form>'
-            % (action, _hidden("token", token), id_field, _field_isian(nilai), e(tombol)))
+            '%s</form>'
+            % (action, _hidden("token", token), id_field, _field_isian(nilai), tombol_html))
 
 
-def _ringkas_baca(nilai: Mapping) -> str:
-    return ('<p class="admin-meta">%s</p><p>Nama: %s · Nama pendek: %s · Tanggal: %s · Kelas %s%s%s · '
-            'Target %s</p>'
-            % (e(COPY_TANPA_SESI), e(nilai["nama"]), e(nilai["nama_pendek"]),
-               e(nilai["tanggal"] or "tanpa tanggal"), e(nilai["kelas_min"]), PEMISAH_KELAS,
-               e(nilai["kelas_maks"]), e(nilai["target_harian"])))
+def _ringkas_baca(nilai: Mapping, pesan: str) -> str:
+    """Ringkasan isian event tanpa form: tampilan baca-saja untuk event arsip dan untuk tampilan tanpa sesi."""
+    ringkasan = (
+        ("Nama event", nilai["nama"]),
+        ("Nama pendek", nilai["nama_pendek"]),
+        ("Keterangan", nilai["keterangan"] or "Tidak ada"),
+        ("Tanggal lomba", _tanggal_teks(nilai["tanggal"] or None)),
+        ("Kelas", "%s%s%s" % (nilai["kelas_min"], PEMISAH_KELAS, nilai["kelas_maks"])),
+        ("Target harian", nilai["target_harian"]),
+        ("Durasi latihan", "%s menit" % nilai["durasi_latihan_menit"]),
+        ("Durasi simulasi", "%s menit" % nilai["durasi_simulasi_menit"]),
+        ("Hitung mundur", "Tampil" if nilai["tampil_hitung_mundur"] else "Sembunyikan"),
+        ("Bank soal", _nama_bank(nilai[st.KUNCI_BANK])),
+    )
+    baris = "".join("<tr><th>%s</th><td>%s</td></tr>" % (e(label), e(str(isi))) for label, isi in ringkasan)
+    return ('<p class="admin-meta">%s</p><div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu">'
+            '<tbody>%s</tbody></table></div>' % (e(pesan), baris))
 
 
 def _kartu_ubah(baris: Mapping, nilai: Mapping, tokens: Optional[Mapping]) -> str:
-    if tokens is None:
-        isi = _ringkas_baca(nilai)
+    """Form ubah untuk event aktif dan draf; event arsip dan tampilan tanpa sesi hanya ringkasan baca-saja."""
+    if baris["status"] == st.STATUS_ARSIP:
+        isi = _ringkas_baca(nilai, COPY_ARSIP_BACA)
+    elif tokens is None:
+        isi = _ringkas_baca(nilai, COPY_TANPA_SESI)
     else:
-        isi = _form_isian(nilai, tokens["ubah"], "%s/%s" % (RUTE, e(baris["id"])), TOMBOL_SIMPAN, None)
+        isi = _form_isian(nilai, tokens["ubah"], "%s/%s" % (RUTE, e(baris["id"])),
+                          _tombol_simpan(baris["status"]), None)
     return '<section class="admin-kartu" id="ubah"><h2>Detail event</h2>%s</section>' % isi
 
 
@@ -317,7 +377,7 @@ def halaman_baru(nilai: Mapping, token: Optional[str], pesan: str = "") -> str:
     if token is None:
         bagian = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
     else:
-        bagian = _form_isian(nilai, token, RUTE_BARU, TOMBOL_BUAT, nilai.get("id", ""))
+        bagian = _form_isian(nilai, token, RUTE_BARU, _tombol_simpan(None), nilai.get("id", ""))
     return "".join((
         galat_isian(pesan) if pesan else "",
         '<section class="admin-kartu" id="baru"><h2>Event baru</h2><p class="admin-meta">%s</p>%s</section>'
