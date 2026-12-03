@@ -6,13 +6,26 @@ codebase. Kode dan tes di `../mesin/` membuktikan perilaku yang tersedia;
 
 ## Mulai dari sini
 
-1. [Status proyek](status-proyek.md): tersedia, eksperimen, pekerjaan terbuka,
-   ditunda/dibatalkan, serta batas bukti per 22 Oktober 2026.
+1. [Status proyek](status-proyek.md): keadaan sekarang, pekerjaan terbuka, dan yang dibatalkan.
 2. [spec.md](spec.md): ringkasan tujuan, cakupan dan perlindungan produk.
 3. [context.md](context.md): ringkasan arsitektur dan workflow.
 4. [Referensi produk](product-reference.md) dan [arsitektur](architecture-reference.md):
    rincian yang dipindahkan dari ringkasan, bukan kontrak baru.
 5. [Rilis produksi](production-release.md): snapshot exact image, CI, backup dan health.
+
+## Peta untuk pengembangan
+
+Indeks yang menautkan mockup Ruang Kerja ke kode. Perbarui di commit yang sama dengan perubahan fiturnya.
+
+| Dokumen | Isi |
+| --- | --- |
+| [Peta layar](peta-layar.md) | Layar mockup → rute → modul → sakelar → status, per peran |
+| [Katalog sakelar](katalog-sakelar.md) | Semua sakelar: konstanta kode, bawaan, nilai produksi, fungsinya |
+| [Matriks akses](matriks-akses.md) | Siapa boleh melihat apa (kunci, diagnosis, kontak, laporan, PIN tirai) |
+| [Alur status](alur-status.md) | Diagram status pesanan, tagihan, paket, tugas, izin, pengganti, Private, cetakan |
+| [Glosarium](glosarium.md) | Istilah produk; bahasa untuk guru di [glosarium guru](glosarium-guru.md) |
+| [Skema data](skema-data.md) | DB, tabel, modul pemilik, mana yang append-only |
+| [Design system](design-system.md#padanan-token-mockup--kode) | Termasuk padanan variabel CSS mockup ↔ token `T.*` |
 
 Ringkasan bukan tempat menumpuk changelog. Kontrak domain tetap di dokumen terkait;
 status bertanggal tidak membuktikan keadaan live selamanya. Source, tes, artifact,

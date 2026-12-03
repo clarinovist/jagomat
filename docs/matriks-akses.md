@@ -1,0 +1,70 @@
+# Matriks akses per peran
+
+Per 3 Des 2026, kode = rilis live 93b21f35 (sejak itu `mesin/` hanya berubah di test/skrip rilis).
+
+Dokumen ini meringkas **siapa boleh melihat apa** supaya mudah dicari. Sumber yang mengikat tetap:
+[CLAUDE.md](../CLAUDE.md) §5 (palang domain, termasuk pengecualian bertanggal) dan
+`mesin/__tests__/test_route_access_matrix.py` (tingkat setiap rute diuji terhadap perilaku nyata). Bila ada beda,
+kedua sumber itu yang benar dan dokumen ini yang diperbaiki.
+
+## Peran
+
+| Peran | Siapa | Masuk lewat |
+| --- | --- | --- |
+| Anak | Murid, akun anak | `/murid…` (sesi murid; `siswa_id` hanya dari sesi) |
+| Orang tua | Tidak punya akun sendiri | Halaman orang tua di akun anak (`/murid/orang-tua`) atau tautan WhatsApp `/ortu/<token>` |
+| Guru | Guru les | `/guru…`, `/anak/…`, `/sesi/…` |
+| Guru pengganti | Guru yang ditetapkan untuk sesi tertentu | Hanya sesi itu |
+| Pemilik les | Guru pemilik lembaga | `/lembaga` |
+| Admin | Pengelola | `/admin…` |
+| Publik | Tanpa akun | Landing, cek gratis, `/mulai/<token>` |
+
+## Siapa melihat apa
+
+✓ = boleh · ✗ = tidak · *sendiri* = hanya data miliknya
+
+| Data | Anak | Orang tua | Guru | Pengganti | Admin |
+| --- | --- | --- | --- | --- | --- |
+| Soal yang sedang dikerjakan | ✓ | — | ✓ | sesi itu | ✓ |
+| Kunci jawaban, jawaban benar, malrule | ✗ | ✗ | ✓ *sendiri* | ✗ | ✓ |
+| Kode diagnosis B/K/H/E/T/N, label kelemahan | ✗ (hanya tahap netral) | ✗ | ✓ *sendiri* | ✗ | ✓ |
+| Pembahasan soal yang akan dikerjakan | ✗ | ✗ | ✓ | ✗ | ✓ |
+| Hasil cek / Peta Kemampuan, nilai | ✓ lewat halaman orang tua | ✓ | ✓ *sendiri* | ✗ | ✓ |
+| Laporan Guru yang sudah terbit, Laporan Perkembangan | ✓ lewat halaman orang tua | ✓ | ✓ *sendiri* | ✗ | ✓ |
+| Tagihan, kehadiran, jurnal pertemuan | ✓ lewat halaman orang tua | ✓ | ✓ *sendiri* | jurnal sesi itu | ✓ |
+| Tugas guru: belum dikirim | jumlah soal terisi saja | — | ✓ | — | ✓ |
+| Tugas guru: sudah dikirim | skor benar/total, bintang, nomor soal yang dibahas | status dan skor | ✓ | — | ✓ |
+| Komentar guru pada soal "Bahas di kelas" | ✓ setelah guru selesai memeriksa | — | ✓ | — | ✓ |
+| Kontak orang tua (WhatsApp, email) | ✗ (termasuk di halaman orang tua) | — | ✗ | ✗ | ✓ |
+| Nomor WhatsApp guru | ✗ | ✗ | ✓ miliknya sendiri | ✗ | ✓ |
+| Profil murid di Panel Guru | ✗ | ✗ | ✓ *sendiri* | ✗ (tanpa profil) | ✓ |
+| Akun dan sandi sesama pengelola | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+Catatan:
+
+- **Halaman orang tua bisa dibuka dari akun anak** (keputusan Pemilik 23 Nov 2026), baca-saja, kecuali orang tua
+  memasang **PIN tirai**. PIN tirai menutup halaman itu dari anak, tetapi **bukan batas keamanan data**.
+- Tautan `/ortu/<token>` membuka halaman baca-saja yang sama; bila PIN tirai terpasang, tautan meminta PIN.
+- "*sendiri*" untuk guru = anak miliknya (pemilik keluarga) atau penugasan aktif. Guru pengganti hanya memegang sesi
+  yang ditetapkan, tanpa profil murid.
+- Admin membaca/menulis data murid semua keluarga lewat permukaan pengelola dan bisa menghapus PIN tirai, tetapi
+  tidak bisa mengubah akun/sandi sesama pengelola.
+
+## Aturan jawaban saat ditolak
+
+| Situasi | Jawaban |
+| --- | --- |
+| Guru membuka data bukan miliknya | **404** dengan body identik rute tak dikenal, tanpa efek samping |
+| Bukan admin membuka `/admin…` | 404 identik (anonim dan guru sama) |
+| Fitur dengan sakelar mati | Umumnya 404 identik rute tak dikenal; halaman publik funnel menampilkan "belum dibuka" |
+| Anonim membuka `/murid…` | 303 ke `/masuk` |
+| Anonim membuka permukaan guru | 401 |
+
+## Kontak dan data pribadi
+
+- Kontak (WhatsApp, email) hanya untuk orang dewasa pembayar, terpisah dari data belajar, dan tidak pernah tampil di
+  sisi murid. Kontak anak tidak disimpan.
+- Email orang tua boleh disimpan (keputusan 25 Nov 2026) tetapi fiturnya belum dibangun; janji publik "tanpa email"
+  berubah bersamaan rilis fiturnya.
+- Kode murid `JM-XXX-XXX` bukan rahasia dan boleh tampil di halaman orang tua, Panel Guru, dan admin. **Kode anak**
+  untuk penautan guru bersifat rahasia (lihat [glosarium](glosarium.md)).

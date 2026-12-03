@@ -370,6 +370,47 @@ di `$extensions.jagomat.hanya_css`). Hasilnya salinan baca dengan SHA sumber: ja
 diedit manual atau di-commit, ekspor ulang bila token berubah. Dijaga
 `test_design_tokens_export.py` (nilai identik sumber, peran valid, tidak menimpa).
 
+## Padanan token mockup ↔ kode
+
+Mockup Ruang Kerja memakai variabel CSS yang sama di semua berkas. Saat menerjemahkan mockup ke kode, pakai token
+`T.*` di kanan, jangan menyalin hex. Dicek terhadap `design_tokens.py` pada 3 Des 2026.
+
+| Variabel mockup | Hex | Token kode |
+| --- | --- | --- |
+| `--latar` | #FFF8EE | `LATAR_MURID` |
+| `--kartu` | #FFFFFF | `LATAR_KARTU` |
+| `--judul` | #16213E | `TEKS_JUDUL` |
+| `--teks` | #3D4949 | `TEKS_VARIAN` |
+| `--garis` | #EADFCB | `ANAK_BORDER` |
+| `--teal` | #0F6B64 | `AKSEN_TEAL_TUA` (teks/tombol) |
+| `--teal-cerah` | #0FA3A3 | `AKSEN_MURID_UTAMA` (grafis, bukan teks) |
+| `--teal-muda` | #E6F2EF | `ANAK_AKSEN_LATAR` |
+| `--amber` | #FFB020 | `AKSEN_MURID_AMBER` (grafis) |
+| `--amber-tua` | #6B3F00 | `ANAK_PERHATIAN_TEKS` |
+| `--amber-muda` | #FEF0D0 | `ANAK_PERHATIAN_LATAR` |
+| `--amber-latar` | #FFF6E3 | belum ada; terdekat `LATAR_CATATAN` (#FFF7E6) |
+| `--koral` | #CC3F2B | `AKSEN_KORAL_TUA` (aksi utama) |
+| `--koral-hover` | #BA3C2D | `AKSEN_KORAL_HOVER` |
+| `--koral-cerah` | #FF6B5B | `AKSEN_MURID_KORAL` (grafis) |
+| `--koral-muda` | #FDE7E3 | `LAPORAN_V3_KORAL_MUDA` |
+| `--koral-teks` | #93352B | `TEKS_GALAT` |
+| `--hijau` | #2E9E6B | `LAPORAN_V3_HIJAU` |
+| `--hijau-muda` | #DDF1E4 | `ANAK_BAIK_LATAR` |
+| `--hijau-teks` | #14532D | `TEKS_TERSIMPAN` |
+| `--biru-muda` | #E3E9F6 | `BAYAR_CHIP_BIRU_LATAR` |
+| `--biru-teks` | #23408E | `BAYAR_CHIP_BIRU_TEKS` |
+| `--netral`, `--track` | #ECE7DA | `ANAK_NETRAL_LATAR` |
+| `--netral-teks` | #3F4654 | `ANAK_TEKS_REDUP` |
+| `--navy-teks` | #C3CBE0 | belum ada; terdekat `TEKS_DI_NAVY_REDUP` (#C9D0E4) |
+| `--lama` | #9AA3B5 | `LAPORAN_V3_RATA` |
+| `--font-h` (Plus Jakarta Sans) | — | `FONT_HEADLINE` |
+| `--font-b` (Be Vietnam Pro) | — | `FONT_BODY` |
+
+Dua variabel tanpa padanan exact: pakai token terdekat bila selisihnya tidak terlihat, atau tambahkan token baru
+di `design_tokens.py` (bukan hex di modul lain). Komponen mockup (kartu, pil status, chip, tab, kartu stat) saat ini
+punya beberapa implementasi per area admin (misalnya `admin_komponen.badge_status`, `admin_kapasitas_pages._kartu_stat`);
+satukan bila ada pekerjaan yang menyentuhnya, jangan menambah varian baru.
+
 ## Merek: logo, maskot, sosial media
 
 - **Satu lambang** untuk semua permukaan lewat `brand.mark()`: `mark-sederhana.svg` untuk
