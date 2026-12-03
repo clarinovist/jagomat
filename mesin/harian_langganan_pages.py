@@ -51,6 +51,8 @@ COPY_AKTIF_JUDUL = "Tanpa batas sampai %s"
 COPY_AKTIF_ISI = "Anak bisa mulai sesi Latihan Harian kapan saja."
 COPY_LES = "Anak ini murid les, jadi Latihan Harian tanpa batas tanpa perlu berlangganan."
 COPY_LES_JUDUL = "Tanpa batas lewat les"
+COPY_PAKET = "Paket kelas anak ini sedang aktif, jadi Latihan Harian tanpa batas tanpa perlu berlangganan."
+COPY_PAKET_JUDUL = "Tanpa batas lewat paket kelas"
 COPY_GRATIS = "Belum berlangganan. Anak tetap bisa 1 sesi Latihan Harian gratis setiap hari."
 COPY_GRATIS_JUDUL = "Latihan Harian"
 COPY_GRATIS_ISI = "Anak tetap bisa 1 sesi Latihan Harian gratis setiap hari."
@@ -78,6 +80,7 @@ COPY_LENCANA_DITOLAK = "Bukti perlu diperbaiki"
 COPY_DITOLAK_JUDUL = "Bukti terakhir belum sesuai"
 COPY_ALASAN_TIM = "Alasan dari tim:"
 COPY_LENCANA_LES = "Dari les"
+COPY_LENCANA_PAKET = "Dari paket kelas"
 COPY_LENCANA_AKTIF = "Aktif"
 COPY_LENCANA_SEGERA = "Berakhir %d hari lagi"
 COPY_LENCANA_TAGIHAN_BELUM = "Belum dibayar"
@@ -109,6 +112,12 @@ COPY_ISIAN_TIDAK_SAH = "Isian tidak sah. Muat ulang halaman, lalu coba lagi."
 COPY_BERKAS = {"kosong": COPY_BERKAS_KOSONG, "besar": COPY_BERKAS_BESAR, "tipe": COPY_TIPE_TIDAK_DIDUKUNG,
                "terbaca": COPY_BERKAS_TAK_TERBACA}
 
+# sumber akses tanpa batas selain langganan -> (lencana, judul kartu, kalimat status)
+_COPY_BUKAN_LANGGANAN = {
+    akses_harian.SUMBER_LES: (COPY_LENCANA_LES, COPY_LES_JUDUL, COPY_LES),
+    akses_harian.SUMBER_PAKET: (COPY_LENCANA_PAKET, COPY_PAKET_JUDUL, COPY_PAKET),
+}
+
 TokenUntuk = Callable[[str], str]
 
 
@@ -136,7 +145,7 @@ def kalimat_status(r: ringkas.Ringkasan) -> str:
     """Satu kalimat status akses (dipakai halaman langganan dan kartu halaman orang tua)."""
     if r.langganan_aktif and r.berakhir:
         return COPY_AKTIF % tanggal_berakhir(r.berakhir)
-    return COPY_LES if r.sumber == "les" else COPY_GRATIS
+    return _COPY_BUKAN_LANGGANAN.get(r.sumber, (None, None, COPY_GRATIS))[2]
 
 
 # --- hemat dan setara per bulan: dihitung dari PAKET, bukan tulis tangan ----------------------
@@ -155,9 +164,19 @@ def hitung_hemat(paket: h.Paket) -> Optional[tuple]:
 
 # --- keadaan status di halaman langganan ------------------------------------------------------
 
+def _tanpa_batas_lain(r: Optional[ringkas.Ringkasan]) -> bool:
+    """Tanpa batas bukan dari langganan (murid les atau paket kelas lunas): tanpa ajakan, tagihan, atau tombol bayar."""
+    return r is not None and r.sumber in _COPY_BUKAN_LANGGANAN
+
+
+def _kartu_tanpa_batas_lain(r: ringkas.Ringkasan, **id_) -> str:
+    lencana, judul, isi = _COPY_BUKAN_LANGGANAN[r.sumber]
+    return C.kartu_status("hijau", lencana, judul, _p(isi), level=2, **id_)
+
+
 def _kartu_status_biasa(r: ringkas.Ringkasan) -> str:
-    if r.sumber == "les":
-        return C.kartu_status("hijau", COPY_LENCANA_LES, COPY_LES_JUDUL, _p(COPY_LES), level=2)
+    if _tanpa_batas_lain(r):
+        return _kartu_tanpa_batas_lain(r)
     return _kartu(f"<h2>{_e(COPY_JUDUL_STATUS)}</h2>{_p(kalimat_status(r))}")
 
 
@@ -381,8 +400,8 @@ def banner_orang_tua(r: Optional[ringkas.Ringkasan], nama_anak: str, *, baca_saj
 
 
 def _tagihan_diingatkan(r: Optional[ringkas.Ringkasan]) -> bool:
-    """Tagihan belum_bayar atau ditolak yang boleh diingatkan: bukan murid les (kartu les menutup tagihan)."""
-    return (r is not None and r.sumber != akses_harian.SUMBER_LES and r.nama_paket_tagihan is not None
+    """Tagihan belum_bayar atau ditolak yang boleh diingatkan: bukan murid les/paket (kartunya menutup tagihan)."""
+    return (r is not None and not _tanpa_batas_lain(r) and r.nama_paket_tagihan is not None
             and r.status_tagihan in (h.STATUS_BELUM_BAYAR, h.STATUS_DITOLAK))
 
 
@@ -420,7 +439,7 @@ def tanpa_batas_belum(r: Optional[ringkas.Ringkasan]) -> bool:
     Syarat sama dengan `kartu_orang_tua`: bukan lewat les, tidak ada tagihan terbuka, dan belum berlangganan aktif.
     Dipakai halaman orang tua untuk menggabungkan ajakan ke kartu Latihan Harian saat belum ada latihan (K4).
     """
-    return (r is not None and r.sumber != "les" and r.status_tagihan is None
+    return (r is not None and not _tanpa_batas_lain(r) and r.status_tagihan is None
             and not (r.langganan_aktif and r.berakhir))
 
 
@@ -471,13 +490,13 @@ def _kartu_ortu_aktif(r: ringkas.Ringkasan, *, baca_saja: bool = False, nomor_wa
 def kartu_orang_tua(r: Optional[ringkas.Ringkasan], *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Kartu status langganan enam keadaan + paling banyak satu tombol ke halaman langganan; '' bila fitur mati (r None).
 
-    Urutan: les, tagihan terbuka (ditolak, menunggu, belum bayar), aktif (segera berakhir atau tidak), belum berlangganan.
+    Urutan: les atau paket kelas lunas, tagihan terbuka (ditolak, menunggu, belum bayar), aktif (segera berakhir atau tidak), belum berlangganan.
     Di jalur tautan (`baca_saja`) tombol ke rute berlogin diganti tautan WA admin atau kalimat.
     """
     if r is None:
         return ""
-    if r.sumber == "les":
-        return C.kartu_status("hijau", COPY_LENCANA_LES, COPY_LES_JUDUL, _p(COPY_LES), id_="ortu-langganan", level=2)
+    if _tanpa_batas_lain(r):
+        return _kartu_tanpa_batas_lain(r, id_="ortu-langganan")
     kartu_tagihan = _kartu_ortu_tagihan(r, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if kartu_tagihan is not None:
         return kartu_tagihan

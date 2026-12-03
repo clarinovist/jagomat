@@ -1,6 +1,6 @@
 """Ringkasan langganan Latihan Harian satu anak untuk halaman orang tua dan halaman langganan (data saja).
 
-Tanpa render dan tanpa tulis. Sumber akses = `akses_harian.akses` (langganan, les, atau gratis); tagihan terbuka dari
+Tanpa render dan tanpa tulis. Sumber akses = `akses_harian.akses` (langganan, les, paket, atau gratis); tagihan terbuka dari
 `harian_langganan_store`. Hanya data tak sensitif: tanpa nama berkas, tanpa kontak.
 """
 from __future__ import annotations

@@ -159,6 +159,7 @@ KEADAAN = {
     "segera": (_r("langganan", BERAKHIR, 2), "Berakhir 2 hari lagi", "Perpanjang"),
     "ditolak": (_r(tagihan=dasar.STATUS_DITOLAK, alasan="Nominal kurang"), "Bukti perlu diperbaiki", "Unggah ulang bukti"),
     "les": (_r("les"), "Dari les", None),
+    "paket": (_r("paket"), "Dari paket kelas", None),
     "belum_bayar": (_r(tagihan=dasar.STATUS_BELUM_BAYAR), "Menunggu pembayaran", "Lanjutkan pembayaran"),
 }
 
@@ -183,7 +184,7 @@ def test_nada_kartu_per_keadaan_tidak_tercampur():
     nada = {n: re.search(r'class="(ceria-(?:status ceria-status-\w+|ortu)|ortu-kartu-st[^"]*)"', _kartu(KEADAAN[n][0])).group(1) for n in KEADAAN}
     assert nada["belum"].startswith("ortu-kartu-st")
     assert nada["menunggu"] == nada["belum_bayar"] == "ceria-status ceria-status-kuning"
-    assert nada["aktif"] == nada["les"] == "ceria-status ceria-status-hijau"
+    assert nada["aktif"] == nada["les"] == nada["paket"] == "ceria-status ceria-status-hijau"
     assert nada["segera"] == nada["ditolak"] == "ceria-status ceria-status-koral"
 
 
@@ -230,3 +231,17 @@ def test_ringkasan_membawa_alasan_tolak_hanya_saat_ditolak(kon):
     r = ringkas.ringkasan(kon, s, T0)
     assert (r.status_tagihan, r.alasan_tolak) == (dasar.STATUS_DITOLAK, "Nominal kurang tiga digit")
     assert "Nominal kurang tiga digit" in halaman.kartu_orang_tua(r)
+
+
+# --- Follow-up D2: anak berakses dari paket kelas lunas tidak disebut "belum berlangganan" ------
+
+@pytest.mark.parametrize("tagihan", [None, dasar.STATUS_BELUM_BAYAR, dasar.STATUS_DITOLAK])
+def test_anak_paket_tidak_diajak_berlangganan_dan_tanpa_banner_tagihan(tagihan):
+    r = _r("paket", tagihan=tagihan)
+    teks = re.sub(r"<[^>]+>", " ", _kartu(r))
+    assert halaman.COPY_PAKET in teks and "Belum berlangganan" not in teks
+    assert "Dapatkan latihan tanpa batas" not in teks and "1 sesi Latihan Harian gratis" not in teks
+    assert halaman.kalimat_status(r) == halaman.COPY_PAKET
+    assert halaman.tanpa_batas_belum(r) is False
+    assert halaman.banner_tagihan(r) == ""
+    assert halaman.banner_orang_tua(r, "Anak Uji") == ""
