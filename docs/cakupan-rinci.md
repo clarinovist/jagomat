@@ -95,7 +95,9 @@ profil terdekat dan pesan sukses menyebut kelas yang dipakai), jumlah 5/8/10/15/
 menit hanya untuk Latihan cepat (jenis lain selalu tanpa timer), dan cara mengerjakan Dari akun / Tautan sekali pakai /
 Lembar cetak. Cara tidak disimpan: hanya menentukan tujuan setelah dibuat (tab; tab dengan sorotan baris dan petunjuk Salin
 tautan lewat rute bagikan lama; lembar soal). POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan
-rute lama; isian tidak sah = 400 tanpa sesi. Daftar sesi (Tinjau/Cetak/Salin tautan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
+rute lama; isian tidak sah = 400 tanpa sesi. Daftar sesi (Tinjau/Cetak/Salin tautan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), kartu Perkembangan Peta Kemampuan
+(status per materi Dikuasai/Perlu diperkuat/Belum dikuasai dari laporan Peta TERBIT yang sama dengan halaman orang tua,
+baca-saja; mockup menulis "dari sesi terkonfirmasi", tetapi aturan itu belum ada), dan jumlah kode B/K/H/E/N/T bulan
 ini (konfirmasi aktif saja, hanya sisi guru). Saat Panel Guru v2 hidup, layar Tinjau sesi `/sesi/<id>` untuk guru tampil
 di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut tautan kembali ke tab tersebut (tujuan
 dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu "Latihan mandiri" (bila ada anak di
@@ -214,7 +216,8 @@ Satu guard
   atau isi laporan; sumber yang gagal dibaca tertulis "Tidak terbaca sekarang". Dibaca hanya saat tab Belajar atau
   Ringkasan dibuka. Tab Ringkasan (T4c-6, 3 Des 2026; kode lokal) berkolom dua: identitas di kiri, kartu Terakhir di kanan
   (kehadiran les, tugas guru, Latihan Harian dari pembaca yang sama + tautan tab Belajar + sesi latihan terakhir). Ubah
-  kelas sekolah tetap lewat form bersandi admin (KP-30), bukan select inline mockup.
+  kelas sekolah tetap lewat form bersandi admin (KP-30), bukan select inline mockup. Daftar Langganan lama (baca-saja)
+  berkolom Akun / Mulai / Tagihan ("N · M tanpa hak akses" dari invoice tanpa grant) / Hak akses (jumlah periode grant).
 - **Guru satu rumah** (F5; `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → rute `section=guru`):
   daftar hanya guru les, yaitu akun berperan guru yang punya lembaga atau mendaftar sendiri
   (`admin_antrean_guru.id_guru_mandiri`); akun orang tua lama tidak tampil di sini. Chip filter Semua ·

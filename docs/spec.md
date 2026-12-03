@@ -98,7 +98,7 @@ bergeser karena topik baru (tiga pola keluar, tiga masuk) atas pilihan pemilik �
 bukan hasil ulasan guru. Tidak menjanjikan siap juara atau penguasaan seluruh
 kurikulum. Pekerjaan [dibatalkan/ditunda](status-proyek.md) tidak dibuka otomatis.
 
-Acuan: [playbook](playbook-guru.md) · [Pendamping](pendamping-runtime.md) ·
+Acuan: [playbook](playbook-guru.md) · [Pendamping (historis)](pendamping-runtime.md) ·
 [paket](subscription-packages.md) · [privasi/dukungan](support-operations.md) ·
 aturan proyek. Perubahan cakupan harus memperbarui ringkasan ini
 bersama kontrak detail; status operasi dicatat terpisah di runbook rilis.

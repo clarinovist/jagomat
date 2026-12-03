@@ -1,5 +1,8 @@
 # Kontrak runtime Pendamping
 
+> **Historis.** Pendamping sudah dicabut: rute `/pendamping/*` dan tabelnya (skema v5) tidak ada lagi.
+> Dokumen ini disimpan sebagai catatan keputusan lama, bukan kontrak source yang berlaku.
+
 Dokumen ini menjelaskan kontrak **source**, bukan bukti deployment atau penerimaan
 redesign. [Spesifikasi Pendamping](pendamping-jagomat.md) menyimpan rancangan
 awal; bagian UI inline di dokumen ini menjelaskan kontrak implementasi sekarang;
