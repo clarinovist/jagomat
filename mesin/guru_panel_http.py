@@ -18,6 +18,8 @@ import pesanan_alur as alur
 _log = logging.getLogger(__name__)
 SAKELAR = "panel_guru_aktif"
 TAMPILAN_LATIHAN = "latihan"
+TAHUN_TGL_MIN = 1970
+TAHUN_TGL_MAKS = 2100
 
 
 def aktif() -> bool:
@@ -323,6 +325,26 @@ def _parse_bulan(teks: str, fallback_tgl):
     return fallback_tgl.year, fallback_tgl.month
 
 
+def _parse_tgl(teks: str):
+    """Tanggal `YYYY-MM-DD` sah dari `?tgl=`; None bila kosong, format tidak pas, atau di luar rentang tahun."""
+    import re
+    from datetime import date
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", teks):
+        return None
+    try:
+        tanggal = date.fromisoformat(teks)
+    except ValueError:
+        return None
+    return tanggal if TAHUN_TGL_MIN <= tanggal.year <= TAHUN_TGL_MAKS else None
+
+
+def _tgl_pilihan(params: dict):
+    """`?tgl=` sah dipakai bila tidak ada `?minggu=`; keduanya tidak dipakai bersama. Selain itu None."""
+    if (params.get("minggu") or [""])[0]:
+        return None
+    return _parse_tgl((params.get("tgl") or [""])[0])
+
+
 def tangani_kalender_get(penangan, jalur: str) -> bool:
     """GET `/guru/jadwal-mengajar` (Fase 2 Panel Guru v2). Panel Guru mati / selain guru / ?sesi= asing = 404 identik."""
     import re
@@ -360,7 +382,8 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
             return True
         sesi_id = int(sesi_param)
 
-    senin = _parse_minggu((params.get("minggu") or [""])[0], hari_ini)
+    tgl = _tgl_pilihan(params)
+    senin = _parse_minggu((params.get("minggu") or [""])[0], hari_ini if tgl is None else tgl)
     tahun, bulan = _parse_bulan((params.get("bulan") or [""])[0], hari_ini)
     minggu_str = "%04d-W%02d" % senin.isocalendar()[:2]
     bulan_str = "%04d-%02d" % (tahun, bulan)
@@ -424,7 +447,8 @@ def tangani_kalender_get(penangan, jalur: str) -> bool:
     }
     import guru_v2_pages
     hari_param = (params.get("hari") or [""])[0]
-    hari_pilih = int(hari_param) if hari_param.isdigit() and int(hari_param) in range(7) else 0
+    hari_bawaan = tgl.weekday() if tgl is not None else 0
+    hari_pilih = int(hari_param) if hari_param.isdigit() and int(hari_param) in range(7) else hari_bawaan
     dasar = dict(minggu=minggu_str) if tampil == "minggu" else dict(bulan=bulan_str)
     gerbang_kal = _gerbang(principal)
     gerbang_kal["lembaga"] = _pemilik_lembaga(principal)

@@ -40,7 +40,7 @@ def hidup(monkeypatch):
 
 
 def _aktif(isi: str) -> str:
-    cocok = re.search(r'<a href="([^"]+)" aria-current="page">', isi)
+    cocok = re.search(r'<a href="([^"]+)"(?: class="[^"]*")? aria-current="page">', isi)
     return cocok.group(1) if cocok else ""
 
 

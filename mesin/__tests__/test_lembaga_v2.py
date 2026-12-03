@@ -43,7 +43,7 @@ def test_pemilik_melihat_lembaga_di_shell_v2_dengan_menu_aktif_dan_jejak_beranda
     kode, isi, header = server.minta("/lembaga", auth=_sebagai(PEMILIK))
     teks = _teks(isi)
     assert kode == 200 and SHELL_V2 in isi and header["Cache-Control"] == "no-store"
-    assert re.search(r'<a href="/lembaga" aria-current="page">.*?<span class="v2-lbl-d">Lembaga</span>', isi, re.S)
+    assert re.search(r'<a href="/lembaga"(?: class="v2-hp-lainnya")? aria-current="page">.*?<span class="v2-lbl-d">Lembaga</span>', isi, re.S)
     assert 'class="v2-kembali-l" href="/guru"' in isi and "← Beranda" in teks
     assert "Les Sintetis Cerdas" in teks and "3 guru, 3 anak" in teks
     for nama in ("Anak Alfa", "Anak Beta", "Anak Omega"):

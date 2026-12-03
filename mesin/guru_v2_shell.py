@@ -44,20 +44,60 @@ def merek() -> str:
     )
 
 
+HREF_BILAH_HP = ("/guru", "/guru/jadwal-mengajar", "/guru/murid", "/guru/tugas-penilaian")
+LABEL_LAINNYA = "Lainnya"
+IKON_LAINNYA = (
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">'
+    '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+)
+
+
+def _di_bilah_hp(item: dict) -> bool:
+    """Item yang tampil langsung di bilah bawah HP; sisanya masuk laci Lainnya."""
+    return item["href"] in HREF_BILAH_HP
+
+
 def _item_menu(item: dict, aktif: str) -> str:
     href = item["href"]
     tanda = ' aria-current="page"' if href == aktif else ""
+    kelas = "" if _di_bilah_hp(item) else ' class="%shp-lainnya"' % P
     lencana = ('<span class="%sbadge">%d</span>' % (P, int(item["lencana"]))) if item.get("lencana") else ""
     gambar = ikon_modul.ikon(ikon_modul.IKON_MENU.get(href, ikon_modul.IKON_BAWAAN), 20, P + "ik")
     pendek = _LABEL_HP.get(href, item["label"].split()[0])
     return (
-        '<a href="%s"%s>%s<span class="%slbl-d">%s</span><span class="%slbl-hp">%s</span>%s</a>'
-        % (_e(href), tanda, gambar, P, _e(item["label"]), P, _e(pendek), lencana)
+        '<a href="%s"%s%s>%s<span class="%slbl-d">%s</span><span class="%slbl-hp">%s</span>%s</a>'
+        % (_e(href), kelas, tanda, gambar, P, _e(item["label"]), P, _e(pendek), lencana)
     )
 
 
 RUTE_AKUN = "/akun"
 SUB_PROFIL = "Akun dan nomor WhatsApp"
+
+
+def _kartu_lainnya(item: dict, aktif: str) -> str:
+    href = item["href"]
+    tanda = ' aria-current="page"' if href == aktif else ""
+    gambar = ikon_modul.ikon(ikon_modul.IKON_MENU.get(href, ikon_modul.IKON_BAWAAN), 20, P + "ik")
+    return '<a class="%slainnya-k" href="%s"%s>%s<span>%s</span></a>' % (
+        P, _e(href), tanda, gambar, _e(item["label"]))
+
+
+def _kartu_akun(nama: str, aktif: str) -> str:
+    tanda = ' aria-current="page"' if aktif == RUTE_AKUN else ""
+    return ('<a class="%slainnya-k" href="%s"%s><span class="%sav">%s</span><span>Akun<small>%s</small></span></a>'
+            % (P, RUTE_AKUN, tanda, P, _e(inisial(nama)), _e(SUB_PROFIL)))
+
+
+def laci_lainnya(item: list, aktif: str, *, nama: str) -> str:
+    """Laci "Lainnya" di bilah bawah HP: item di luar bilah plus Akun. Daftarnya dari `item` yang sama dengan sidebar."""
+    di_laci = [i for i in item if not _di_bilah_hp(i)]
+    kartu = "".join(_kartu_lainnya(i, aktif) for i in di_laci) + _kartu_akun(nama, aktif)
+    aktif_di_laci = aktif == RUTE_AKUN or any(i["href"] == aktif for i in di_laci)
+    return (
+        '<details class="%slainnya-hp"><summary class="%slainnya-tombol%s">%s<span>%s</span></summary>'
+        '<div class="%slainnya-isi">%s</div></details>'
+        % (P, P, " aktif" if aktif_di_laci else "", IKON_LAINNYA, LABEL_LAINNYA, P, kartu)
+    )
 
 
 def samping(aktif: str, item: list, *, nama: str, wa: str = "", sub: str = "") -> str:
@@ -68,8 +108,9 @@ def samping(aktif: str, item: list, *, nama: str, wa: str = "", sub: str = "") -
         % (P, RUTE_AKUN, _e(nama), P, _e(inisial(nama)), _e(nama), _e(SUB_PROFIL))
     )
     return (
-        '<nav class="%ssamping" aria-label="Menu Panel Guru">%s<div class="%smenu">%s</div>%s</nav>'
-        % (P, merek(), P, "".join(_item_menu(i, aktif) for i in item), profil)
+        '<nav class="%ssamping" aria-label="Menu Panel Guru">%s<div class="%smenu">%s%s</div>%s</nav>'
+        % (P, merek(), P, "".join(_item_menu(i, aktif) for i in item),
+           laci_lainnya(item, aktif, nama=nama), profil)
     )
 
 

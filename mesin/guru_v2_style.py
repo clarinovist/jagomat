@@ -23,7 +23,7 @@ GAYA = f"""<style>
   font: 800 1.1rem {T.FONT_HEADLINE}; color: {T.AKSEN_TEAL_TUA}; }}
 .{P}merek small {{ display: block; font: 600 .72rem {T.FONT_BODY}; color: {T.PG_SUBTLE}; }}
 .{P}menu {{ display: flex; flex-direction: column; gap: 2px; }}
-.{P}menu a, .{P}menu button {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH};
+.{P}menu a, .{P}menu button, .{P}lainnya-tombol {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH};
   padding: 0 {T.SP_3}; border-radius: 10px; border: 0; background: transparent;
   font: 600 .92rem {T.FONT_BODY}; color: {T.TEKS_JUDUL}; cursor: pointer; text-align: left;
   text-decoration: none; width: 100%; }}
@@ -31,6 +31,9 @@ GAYA = f"""<style>
 .{P}menu a[aria-current="page"] {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 .{P}menu a[aria-current="page"] .{P}ik {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}menu .{P}lbl-hp {{ display: none; }}
+.{P}lainnya-hp {{ display: none; }}
+.{P}lainnya-tombol {{ list-style: none; }}
+.{P}lainnya-tombol::-webkit-details-marker {{ display: none; }}
 .{P}badge {{ margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: {T.RADIUS_PIL};
   font: 700 .72rem {T.FONT_HEADLINE}; display: inline-flex; align-items: center; justify-content: center;
   background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; }}
@@ -274,13 +277,14 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}ag-item .{P}blok small {{ font-size: .72rem; }}
 .{P}bulan {{ display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: {T.SP_1}; }}
 .{P}bulan .{P}hd {{ font: 700 .72rem {T.FONT_HEADLINE}; color: {T.PG_SUBTLE}; text-align: center; padding: {T.SP_1}; }}
-.{P}bulan button {{ min-height: 72px; border-radius: 10px; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+.{P}bulan a {{ text-decoration: none; min-height: 72px; border-radius: 10px; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   background: {T.LATAR_KARTU}; text-align: left; padding: {T.SP_1}; cursor: pointer; font: inherit;
   color: inherit; display: flex; flex-direction: column; gap: 3px; }}
-.{P}bulan button b {{ font: 800 .86rem {T.FONT_HEADLINE}; }}
-.{P}bulan button small {{ font-size: .7rem; color: {T.PG_SUBTLE}; }}
-.{P}bulan button.ini {{ border: 2px solid {T.TEKS_JUDUL}; }}
-.{P}bulan button.kosong {{ background: transparent; border-style: dashed; cursor: default; }}
+.{P}bulan a b {{ font: 800 .86rem {T.FONT_HEADLINE}; }}
+.{P}bulan a small {{ font-size: .7rem; color: {T.PG_SUBTLE}; }}
+.{P}bulan a.ini {{ border: 2px solid {T.TEKS_JUDUL}; }}
+.{P}bulan a .{P}libur {{ color: {T.AKSEN_KORAL_TUA}; font-weight: 700; }}
+.{P}bulan a.kosong {{ background: transparent; border-style: dashed; }}
 .{P}bulan .{P}titik {{ display: flex; gap: 3px; flex-wrap: wrap; }}
 .{P}bulan .{P}titik i {{ width: 8px; height: 8px; border-radius: {T.RADIUS_BULAT}; }}
 .{P}detail-s {{ position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; }}
@@ -563,11 +567,23 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
     border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; gap: 0; }}
   .{P}samping .{P}merek, .{P}samping .{P}profil-g {{ display: none; }}
   .{P}menu {{ flex-direction: row; width: 100%; justify-content: space-around; }}
-  .{P}menu a, .{P}menu button {{ flex-direction: column; gap: 2px; min-height: 54px; padding: {T.SP_1} 1px;
+  .{P}menu a, .{P}menu button, .{P}lainnya-tombol {{ flex-direction: column; gap: 2px; min-height: 54px; padding: {T.SP_1} 1px;
     font-size: .62rem; justify-content: center; text-align: center; flex: 1; border-radius: 12px;
     position: relative; }}
   .{P}menu .{P}lbl-d {{ display: none; }}
   .{P}menu .{P}lbl-hp {{ display: block; }}
+  .{P}menu a.{P}hp-lainnya {{ display: none; }}
+  .{P}lainnya-hp {{ display: block; flex: 1; }}
+  .{P}lainnya-tombol.aktif {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+  .{P}menu .{P}lainnya-k {{ flex: none; flex-direction: row; justify-content: flex-start; gap: {T.SP_2};
+    min-height: {T.TARGET_SENTUH}; padding: {T.SP_2}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+    border-radius: 10px; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; font-size: {T.UKURAN_TEKS_LABEL};
+    font-weight: 600; text-align: left; position: static; }}
+  .{P}menu .{P}lainnya-k[aria-current="page"] {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
+  .{P}menu .{P}lainnya-k small {{ display: block; font-size: {T.UKURAN_TEKS_META}; font-weight: 400; color: {T.PG_SUBTLE}; }}
+  .{P}lainnya-hp[open] > .{P}lainnya-isi {{ position: absolute; left: 0; right: 0; bottom: 100%; z-index: 1;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_2}; padding: {T.SP_3};
+    max-height: 60vh; overflow-y: auto; background: {T.LATAR_KARTU}; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
   .{P}badge {{ position: absolute; top: 2px; right: calc(50% - 20px); min-width: 18px; height: 18px;
     font-size: .62rem; padding: 0 5px; margin: 0; }}
   .{P}bilah-hp {{ display: flex; align-items: center; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4};

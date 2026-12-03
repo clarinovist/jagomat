@@ -175,7 +175,7 @@ def _murid_baru(daftar: Sequence[Mapping]) -> str:
         )
     return S.kartu(
         '<h3>Murid baru untukmu %s</h3>%s'
-        '<p class="%sbantu" style="margin-top:8px">Pemberitahuan ini dikirim sekali, juga lewat WhatsApp.</p>'
+        '<p class="%sbantu" style="margin-top:8px">Pemberitahuan ini dikirim sekali, juga lewat WhatsApp. Admin bisa melihat kamu sudah membukanya.</p>'
         % (S.chip("Baru", "teal"), "".join(butir), P),
         'style="border:2px solid %s;background:%s"' % (T.AKSEN_TEAL_TUA, T.ANAK_AKSEN_LATAR),
     )
@@ -824,6 +824,20 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
                      wa=p.get("wa") or "", sub_profil="Guru matematika SD · 3–6")
 
 
+def _url_minggu(tgl) -> str:
+    """Tautan ke tampilan minggu yang memuat `tgl`; `tgl` divalidasi server (guru_panel_http)."""
+    return "/guru/jadwal-mengajar?tampil=minggu&tgl=%s" % tgl.isoformat()
+
+
+def _penanda_libur(tgl) -> str:
+    """Penanda "Libur" untuk libur bertanggal tetap; sumber yang sama dengan pengaturan admin (cek ulang tetap tertera)."""
+    import jadwal_libur as libur
+    nama = libur.nama_libur(tgl.isoformat())
+    if not nama:
+        return ""
+    return '<small class="%slibur" title="%s">Libur</small>' % (P, _e("%s · %s" % (nama, libur.COPY_LIBUR)))
+
+
 def _bulan(data: Mapping) -> str:
     import calendar
     senin = data["senin"]
@@ -840,8 +854,8 @@ def _bulan(data: Mapping) -> str:
             warna = T.TEKS_JUDUL if s.get("jenis") == "mini" else T.AKSEN_TEAL_TUA
             isi += ('<small style="color:%s">%s</small>' % (warna, _e(s["judul"].split(": ", 1)[-1])))
         cls = P + "kosong" if kosong else (P + "ini" if tgl == data.get("hari_ini") else "")
-        sel.append('<button class="%s" type="button"%s><b>%d</b><span class="%stitik">%s</span></button>'
-                   % (cls, " disabled" if kosong else "", tgl.day, P, isi))
+        sel.append('<a class="%s" href="%s"><b>%d</b>%s<span class="%stitik">%s</span></a>'
+                   % (cls, _e(_url_minggu(tgl)), tgl.day, _penanda_libur(tgl), P, isi))
     kepala = "".join('<div class="%shd">%s</div>' % (P, h) for h in _HARI_PENDEK)
     return '<div class="%sbulan">%s%s</div>' % (P, kepala, "".join(sel))
 
@@ -1113,7 +1127,7 @@ def _keterangan_persen(rincian) -> str:
 def ketersediaan(tampilan: Mapping, bagian: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
     import guru_jadwal_tetap_pages as kt
     isi = (
-        S.judul("Ketersediaan", "Jam kosong dan izin diatur di sini; perubahan masuk ke admin.")
+        S.judul("Ketersediaan", "Jadwal tetap ini disepakati bersama admin saat wawancara. Jam kosong otomatis ditawarkan ke orang tua.")
         + S.kartu('<h3>Jadwal tetap saya</h3>%s' % kt._kartu_tetap(tampilan))
         + ('<div class="%sgrid2"><div class="%skolom">%s</div><div class="%skolom">%s%s</div></div>'
            % (P, P, bagian.get("pekan", ""), P, bagian.get("izin", ""), bagian.get("pengajuan", "")))
