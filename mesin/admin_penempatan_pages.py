@@ -21,7 +21,6 @@ import jadwal_private_tawar_pages as tawar_ui
 RUTE = "/admin/kelas/penempatan-murid"
 RUTE_SISWA = "/admin?section=siswa"
 RUTE_PAKET = "/admin/kelas"
-RUTE_KELOMPOK = "/admin/kelas/kelompok"
 AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = "kunci", "tutup", "ganti_guru", "kode"
 CONTOH_CARI = ("k7p4qx", "Tara", "2290", "JM-P2X-7KB")
 KODE_TERTERA = ("Tagihan dan bukti bayar", "Halaman orang tua", "Laporan Perkembangan", "Ruang Anak", "Panel Guru")
@@ -212,8 +211,8 @@ def _aksi_kasus(k: dict) -> str:
     if k.get("tawar_minta"):
         tm = k["tawar_minta"]
         isi += tawar_ui.form_tawar_minta(tm["id"], tm["pilihan"], tm["token"])
-    if k["link_kelompok"]:
-        isi += '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % RUTE_KELOMPOK
+    if k["href_kelompok"]:
+        isi += '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % _e(k["href_kelompok"])
     if k.get("wa_pilihan"):
         isi += ('<a class="admin-tombol admin-tombol-sekunder" href="%s" target="_blank" rel="noopener noreferrer">'
                 'Kirim pilihan ke orang tua lewat WhatsApp</a>' % _e(k["wa_pilihan"]))

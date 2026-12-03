@@ -24,7 +24,7 @@ def _murid(**ubah) -> dict:
 def _kasus(**ubah) -> dict:
     kasus = {"jenis_kelas": "belum", "jenis_label": "Belum berjadwal", "nama": "Anak", "kelas": "", "kode": None,
              "paket": "Private", "alasan": "Belum pilih jadwal", "batas": "", "pilihan": [], "tanpa_jam": False,
-             "token_kunci": None, "link_kelompok": False, "token_tutup": None, "calon": []}
+             "token_kunci": None, "href_kelompok": "", "token_tutup": None, "calon": []}
     kasus.update(ubah)
     return kasus
 
@@ -147,10 +147,42 @@ def test_riwayat_hanya_memuat_butir_yang_dikirim():
 
 def test_usul_pindah_tidak_menampilkan_form_kunci_jadwal():
     usul = _kasus(jenis_kelas="usul", jenis_label="Usul pindah dari guru", alasan="Usul guru: pindah kelompok",
-                  paket="Mini Class", link_kelompok=True, token_tutup=TOKEN)
+                  paket="Mini Class", href_kelompok=HREF_MINI, token_tutup=TOKEN)
     html = pages.halaman(_vm(kasus=[usul]))
     assert 'name="pilihan"' not in html
     assert "Tempatkan ke kelompok" in html and "Tandai selesai" in html
+
+
+ORDER_MINI = "kor_" + "ab" * 16
+HREF_MINI = "/admin/kelas/verifikasi?order=" + ORDER_MINI
+
+
+def test_tempatkan_ke_kelompok_menaut_detail_order_mini():
+    # Arrange: kasus Mini belum ditempatkan; view-model sudah membentuk tujuan dari order_id
+    kasus = _kasus(paket="Mini Class", href_kelompok=HREF_MINI)
+    # Act
+    html = pages.halaman(_vm(kasus=[kasus]))
+    # Assert: tautan ke detail order (yang memuat form kelompok), bukan rute daftar kelompok tanpa ?id=
+    assert '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % HREF_MINI in html
+    assert 'href="/admin/kelas/kelompok"' not in html
+
+
+def test_tautan_tempatkan_ke_kelompok_meng_escape_tujuan():
+    # Arrange: tujuan dengan karakter khusus tidak boleh keluar dari atribut href
+    kasus = _kasus(paket="Mini Class", href_kelompok='/admin/kelas/verifikasi?order=x"><script>')
+    # Act
+    html = pages.halaman(_vm(kasus=[kasus]))
+    # Assert
+    assert "<script>" not in html and "&quot;&gt;&lt;script&gt;" in html
+
+
+def test_kasus_private_tanpa_tautan_tempatkan_ke_kelompok():
+    # Arrange: Private tidak punya kelompok; view-model memberi tujuan kosong
+    kasus = _kasus(paket="Private", href_kelompok="")
+    # Act
+    html = pages.halaman(_vm(kasus=[kasus]))
+    # Assert
+    assert "Tempatkan ke kelompok" not in html
 
 
 def test_jam_penuh_dicoret_dan_bertulisan_penuh_dan_tidak_di_pilihan():
@@ -258,3 +290,13 @@ def test_form_kunci_escape_nama_guru():
     calon = [{"id": "akun_" + "3" * 32, "nama": "<i>Dedi</i>", "kosong_menit": 600}]
     html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=calon)]))
     assert "<i>Dedi</i>" not in html and "&lt;i&gt;Dedi&lt;/i&gt;" in html
+
+
+def test_tautan_kelompok_hanya_untuk_mini_yang_belum_ditempatkan():
+    import admin_penempatan_http as aph
+    import penempatan_baca as pb
+
+    dasar = {"paket": "mini", "order_id": "kor_" + "a" * 32, "jenis": pb.JENIS_BELUM}
+    assert aph._tautan_kelompok(dasar).endswith("?order=" + dasar["order_id"])
+    assert aph._tautan_kelompok({**dasar, "jenis": pb.JENIS_USUL}) == ""
+    assert aph._tautan_kelompok({**dasar, "paket": "private"}) == ""

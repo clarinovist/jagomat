@@ -14,12 +14,13 @@ import auth
 import guru_izin
 import guru_izin_aturan
 import guru_jadwal_tetap_dasar as tetap
+import jadwal_store as js
 import kelas_kit
 import pesanan
 import schema_jadwal
 from admin_pesanan_kit import login_admin, minta_admin
 from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, minta_mentah
-from kelas_http_kit import jam, kidup, kmati, server  # noqa: F401
+from kelas_http_kit import AWAL, jam, kidup, kmati, server  # noqa: F401
 
 KAPASITAS = "/admin/jadwal/kapasitas"
 PENEMPATAN = "/admin/kelas/penempatan-murid"
@@ -495,3 +496,55 @@ def test_non_admin_kunci_dengan_guru_404_identik(siap, guru_a_luas):
     data = {"csrf": "c", "tinjauan": "t", "pilihan": "0-2-16:00", "guru_id": guru_a_luas}
     acuan = minta_mentah(siap, TAK_ADA, None, data)[:2]
     assert minta_mentah(siap, PENEMPATAN + "?aksi=kunci", None, data)[:2] == acuan
+
+
+VERIFIKASI = "/admin/kelas/verifikasi"
+TEMPATKAN_KE_KELOMPOK = re.compile(r'href="([^"]+)">Tempatkan ke kelompok</a>')
+
+
+def _aktif_mini(siswa=1) -> str:
+    with pesanan.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        return kelas_kit.lunas(kon, siswa, "mini", n=1).order_id
+
+
+def _kelompok_mini() -> str:
+    admin = auth.cari_akun(AKUN_ADMIN[0])["id_akun"]
+    guru = auth.cari_akun("guru-b")["id_akun"]
+    with js.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        return js.buat_kelompok(kon, admin, nama="Mini uji", lokasi="https://zoom.us/j/111222333", guru_id=guru,
+                                kuota=5, tanggal="2026-12-07", jam="16:00", sekarang=AWAL)
+
+
+def test_tautan_tempatkan_ke_kelompok_mini_membuka_form_untuk_admin(siap, admin):
+    # Arrange: order Mini lunas belum ditempatkan, dan ada kelompok yang masih punya kursi
+    _aktif_mini()
+    _kelompok_mini()
+    # Act
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    tujuan = TEMPATKAN_KE_KELOMPOK.search(isi)
+    # Assert: tujuan adalah detail order yang memuat form kelompok, dan admin mendapat 200
+    assert tujuan and tujuan.group(1).startswith(VERIFIKASI + "?order=kor_")
+    kode, detail, _ = minta_admin(siap, tujuan.group(1), admin)
+    assert kode == 200
+    assert 'action="/admin/kelas/penempatan"' in detail and "Tempatkan ke kelompok" in detail
+
+
+def test_tautan_tempatkan_ke_kelompok_mini_404_identik_untuk_guru_dan_anonim(siap, admin):
+    # Arrange
+    _aktif_mini()
+    _kelompok_mini()
+    tujuan = TEMPATKAN_KE_KELOMPOK.search(minta_admin(siap, PENEMPATAN, admin)[1])
+    assert tujuan
+    # Act + Assert: bukan admin = 404 yang sama dengan rute tak dikenal
+    acuan = minta_mentah(siap, TAK_ADA, None)[:2]
+    for akun in (None, AKUN_A, AKUN_B):
+        assert minta_mentah(siap, tujuan.group(1), akun)[:2] == acuan, akun
+
+
+def test_penempatan_private_tanpa_tautan_tempatkan_ke_kelompok(siap, admin):
+    # Arrange
+    _aktif_private()
+    # Act
+    isi = minta_admin(siap, PENEMPATAN, admin)[1]
+    # Assert
+    assert "Belum pilih jadwal" in isi and "Tempatkan ke kelompok" not in isi

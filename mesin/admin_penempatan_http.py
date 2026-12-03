@@ -44,6 +44,7 @@ import jadwal_private_tawar_pages as tawar_ui
 import jadwal_store as js
 import kapasitas
 import kapasitas_baca as kb
+import kelas_admin_pages as kelas_ui
 import kelas_dasar as kd
 import kelas_peserta
 import kode_murid
@@ -223,6 +224,16 @@ def _tawar_minta(ctx: dict, item: dict, pilihan: list, tanpa_jam: bool):
     return {"id": item["minta_id"], "pilihan": [p for p in pilihan if not p["penuh"]], "token": token}
 
 
+def _tautan_kelompok(item: dict) -> str:
+    """Tujuan "Tempatkan ke kelompok" untuk kasus Mini yang BELUM ditempatkan: detail order yang memuat form kelompok.
+
+    Private dan usul pindah dari guru (anak sudah ditempatkan; pindah lewat detail kelompok) tanpa tautan.
+    """
+    if item["paket"] == "private" or item["jenis"] == pb.JENIS_USUL:
+        return ""
+    return "%s?order=%s" % (kelas_ui.RUTE_VERIFIKASI, kd.periksa_order_id(item["order_id"]))
+
+
 def _kasus(ctx: dict, item: dict) -> dict:
     info = _info(ctx, item["siswa_id"])
     jenis_kelas, jenis_label = _JENIS[item["jenis"]]
@@ -236,7 +247,7 @@ def _kasus(ctx: dict, item: dict) -> dict:
         "paket": NAMA_PAKET.get(item["paket"], item["paket"]), "alasan": item["alasan"],
         "batas": waktu_wib(item["batas"]) if item["batas"] else "", "pilihan": pilihan, "tanpa_jam": tanpa_jam,
         "token_kunci": token_kunci, "calon": _calon_kunci(ctx, item, token_kunci),
-        "link_kelompok": item["paket"] != "private", "wa_pilihan": wa_pilihan,
+        "href_kelompok": _tautan_kelompok(item), "wa_pilihan": wa_pilihan,
         "tawar_minta": _tawar_minta(ctx, item, pilihan, tanpa_jam),
         "ortu": _ortu_tampil(ctx, item["akun_id"]),
         "token_tutup": (_token(ctx["penangan"], ctx["principal"], AKSI_TUTUP, {"target_id": item["minta_id"]})
