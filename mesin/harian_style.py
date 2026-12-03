@@ -64,6 +64,8 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-chip.saran {{ color: {T.TEKS_JUDUL}; background: {T.AKSEN_MURID_AMBER}; }}
 div.hr-baris.hr-plus {{ cursor: default; opacity: .72; }}
 div.hr-baris.hr-plus:hover {{ border-color: {T.ANAK_BORDER_PIL}; }}
+div.hr-baris.saran {{ cursor: default; background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
+div.hr-baris.saran .hr-no {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; }}
 .hr-baris .ceria-stiker {{ flex: none; align-self: center; }}
 .hr-mulai-besar {{ width: 100%; min-height: 3.5rem; font-size: {T.UKURAN_SOAL}; }}
 .hr-catatan-kelas {{ text-align: center; color: {T.ANAK_TEKS_REDUP}; }}

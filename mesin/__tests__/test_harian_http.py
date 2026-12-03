@@ -226,7 +226,8 @@ def test_beranda_menandai_saran_dari_profil_kelas_anak(server):
 
     isi = _get(server, DASAR).isi
 
-    cocok = re.search(r'<label class="hr-baris saran"><input type="radio" name="tingkat" value="(\w[\w-]*)" required checked>.*?class="hr-chip saran">Saran', isi)
+    cocok = re.search(r'<div class="hr-baris saran">.*?class="hr-chip saran">Saran</span></div>'
+                      r'<input type="hidden" name="tingkat" value="(\w[\w-]*)">', isi)
     assert cocok and cocok.group(1) == "t5"
     assert "Mulai dari <b>Kelas 5</b> ya, sesuai kelasmu." in isi
     lain = _get(server, DASAR, MURID_DUA).isi  # anak lain tanpa profil: tanpa saran

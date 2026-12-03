@@ -6,6 +6,7 @@ import pytest
 import harian_langganan_dasar as paket_dasar
 import harian_latihan_store as hs
 import harian_pages as P
+import harian_tingkat as ht
 import visual_contract
 
 PENYAJIAN = visual_contract.buat_penyajian(
@@ -173,6 +174,50 @@ def test_ajakan_tanpa_nominal_walau_harga_paket_berubah(monkeypatch):
 
     assert "Latihan" in habis and "tanpa batas" in habis and 'href="/murid/orang-tua"' in habis
     assert "Rp" not in habis and "41.000" not in habis and "/bulan" not in habis and "mulai" not in habis
+
+def _baris_jagoan_plus(isi: str) -> list:
+    return re.findall(r'<li><div class="hr-baris hr-plus".*?</li>', isi)
+
+
+def test_saran_batasi_tanpa_radio_dan_satu_input_tingkat_di_form():
+    pilih = _badan(P.halaman_beranda(None, False, "t4", None, batasi_saran=True))
+
+    assert 'type="radio"' not in pilih
+    assert pilih.count('name="tingkat"') == 1 and '<input type="hidden" name="tingkat" value="t4">' in pilih
+    assert pilih.index("<form") < pilih.index('name="tingkat"') < pilih.index("</form>")
+    assert pilih.count('type="submit"') == 1 and P.COPY_MULAI_SOAL in pilih
+
+
+def test_batasi_baris_lain_jagoan_plus_tanpa_input_dan_aria_disabled():
+    pilih = _badan(P.halaman_beranda(None, False, "t4", None, batasi_saran=True))
+
+    plus = _baris_jagoan_plus(pilih)
+    assert len(plus) == len(ht.DAFTAR_TINGKAT) - 1
+    assert all('aria-disabled="true"' in baris and "<input" not in baris and P.COPY_JAGOAN_PLUS in baris
+               for baris in plus)
+
+
+def test_saran_batasi_tampil_ter_highlight_dengan_chip_dan_persen():
+    pilih = _badan(P.halaman_beranda(None, False, "t4", None, batasi_saran=True, skor_cek=60))
+
+    assert '<div class="hr-baris saran">' in pilih and 'class="hr-chip saran">Saran<' in pilih
+    assert "60% dikuasai" in pilih
+
+
+def test_tanpa_batasi_saran_tetap_radio_dan_tanpa_jagoan_plus():
+    pilih = _badan(P.halaman_beranda(None, False, "t4", None, batasi_saran=False))
+
+    assert pilih.count('type="radio" name="tingkat"') == 8 and pilih.count('name="tingkat"') == 8
+    assert 'name="tingkat" value="t4" required checked>' in pilih
+    assert not _baris_jagoan_plus(pilih) and P.COPY_JAGOAN_PLUS not in pilih
+
+
+@pytest.mark.parametrize("saran", [None, "t9"])
+def test_batasi_tanpa_saran_dikenal_tetap_semua_radio(saran):
+    pilih = _badan(P.halaman_beranda(None, False, saran, None, batasi_saran=True))
+
+    assert pilih.count('type="radio" name="tingkat"') == 8 and P.COPY_JAGOAN_PLUS not in pilih
+
 
 
 def test_teks_persen_tepat_strip_bila_belum_ada_soal_dan_persen_bila_ada():

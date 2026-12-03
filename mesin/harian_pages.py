@@ -119,7 +119,8 @@ def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional
     Baris aktif = radio `tingkat` di dalam SATU form dengan satu tombol "Mulai 10 soal" (`awal` = kode yang terpilih dari
     awal). `batasi` (anak gratis dengan saran dikenal, P5 5c): baris selain saran hanya keterangan Jagoan Plus tanpa input;
     ini cuma tampilan, penegakan ada di POST (`harian_http._post_mulai`). `skor_cek` tampil di baris saran sebagai
-    "N% dikuasai".
+    "N% dikuasai". Pada `batasi`, baris saran tampil tersorot tanpa radio; kodenya dikirim lewat input
+    tersembunyi (D3).
     """
     osn = tingkat.kelas is None
     nomor = "★" if osn else str(tingkat.kelas)
@@ -140,6 +141,9 @@ def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional
         tanda = '<span class="hr-chip">Terakhir</span>'
     else:
         tanda = ""
+    if batasi:  # baris saran anak gratis: tersorot tanpa radio, kode lewat input tersembunyi (D3)
+        return (f'<li><div class="hr-baris saran">{isi}{tanda}</div>'
+                f'<input type="hidden" name="tingkat" value="{_e(tingkat.kode)}"></li>')
     kelas = "hr-baris" + (" osn" if osn else "") + (" saran" if tingkat.kode == saran else "")
     terpilih = " checked" if tingkat.kode == awal else ""
     return (f'<li><label class="{kelas}"><input type="radio" name="tingkat" value="{_e(tingkat.kode)}" required{terpilih}>'
