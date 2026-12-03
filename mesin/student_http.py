@@ -122,7 +122,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
         kartu_belajar = beranda_anak.kartu_belajar_bareng(ada_paket=ada_paket, ada_ortu=ada_ortu)
         kartu_harian = (harian_http.kartu_ringkas_les(kon, siswa_id) if ada_paket
                         else harian_http.kartu_beranda_untuk(kon, siswa_id))
-        penangan._kirim(student_pages.halaman_daftar_sesi_baru(
+        penangan._kirim_privat(student_pages.halaman_daftar_sesi_baru(
             kon, siswa_id, kredensial[0], sesi_selesai, lomba_aktif=contest_gate.aktif_untuk(kon, siswa_id),
             sekarang=contest_http._sekarang(), orang_tua=ada_ortu,
             kartu_cek=kartu_cek, sembunyikan_sesi=sembunyikan_sesi | sembunyi_tugas,

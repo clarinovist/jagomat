@@ -72,7 +72,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         if isi is None:
             penangan._kirim(_halaman("404", "<h1>Sesi tidak ada</h1>"), 404)
         else:
-            penangan._kirim(isi)
+            penangan._kirim_privat(isi, skrip_sandi=True, skrip_cegah=True)
         return True
 
     return False

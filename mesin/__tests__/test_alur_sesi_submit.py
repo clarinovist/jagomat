@@ -318,13 +318,16 @@ def test_host_pendamping_bagikan_sesi_native_tanpa_skrip_salin(server):
     assert "window.prompt(" not in isi
     import assistant_browser
     from offline_browser import SKRIP_OFFLINE
-    assert isi.count('<script>') == 2
+    # Panel Pendamping dicabut 3 Des 2026: skrip chat tidak lagi dipasang; skrip yang tersisa wajib berhash di CSP.
+    from csp_test_kit import assert_skrip_inline_berhash
     assert '<script>' + SKRIP_OFFLINE + '</script>' in isi
-    assert '<script>' + assistant_browser.SKRIP_CHAT + '</script>' in isi
+    assert assistant_browser.SKRIP_CHAT not in isi
+    assert_skrip_inline_berhash(header, isi)
     assert assistant_browser.SKRIP_PILIHAN_ISI not in isi
     assert assistant_browser.SKRIP_BAGIKAN not in isi
     assert f"'sha256-{assistant_browser.HASH_BAGIKAN}'" not in header['Content-Security-Policy']
-    assert "connect-src 'self'" in header['Content-Security-Policy']
+    # connect-src tidak dipakai lagi: skrip chat Pendamping (pemakai fetch) sudah dicabut.
+    assert "connect-src" not in header['Content-Security-Policy']
 
 
 def test_endpoint_bagikan_inline_mengembalikan_json_no_store(server):

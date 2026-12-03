@@ -389,11 +389,13 @@ class Penangan(BaseHTTPRequestHandler):
         self.wfile.write(isi)
 
     def _kirim_privat(self, isi: bytes, kode: int = 200, *, beranda_guru: bool = False,
-                      skrip_sandi: bool = False, skrip_cetak: bool = False) -> None:
+                      skrip_sandi: bool = False, skrip_cetak: bool = False,
+                      skrip_cegah: bool = False) -> None:
         """Respons privat; enhancement terdaftar berhash dengan izin koneksi terbatas.
 
         `skrip_sandi` (opt-in, halaman murid dengan input PIN) ikut mengizinkan hash `SKRIP_MATA_SANDI`
-        yang sudah disetujui, supaya toggle mata tetap jalan di bawah CSP ketat ini. `skrip_cetak` (opt-in,
+        yang sudah disetujui, supaya toggle mata tetap jalan di bawah CSP ketat ini. `skrip_cegah` (opt-in,
+        halaman cetak sesi guru) mengizinkan hash `SKRIP_CEGAH_KIRIM_GANDA`. `skrip_cetak` (opt-in,
         blok Peta versi 2 di halaman orang tua) mengizinkan hash `SKRIP_CETAK` yang sudah disetujui.
         `SKRIP_BERKAS` (formulir unggah bukti Pembayaran, sudah inline di HTML) diizinkan otomatis, tetapi
         hanya bila markup persisnya ada di respons; tanpa itu hash tidak ditambahkan.
@@ -413,6 +415,10 @@ class Penangan(BaseHTTPRequestHandler):
             from teacher_style import SKRIP_MATA_SANDI
             hash_sandi = "'sha256-" + base64.b64encode(hashlib.sha256(SKRIP_MATA_SANDI.encode()).digest()).decode() + "'"
             izin_skrip = izin_skrip.replace("script-src ", "script-src " + hash_sandi + " ", 1)
+        if skrip_cegah:
+            from teacher_style import SKRIP_CEGAH_KIRIM_GANDA
+            izin_skrip = izin_skrip.replace(
+                "script-src ", "script-src " + _hash_skrip(SKRIP_CEGAH_KIRIM_GANDA) + " ", 1)
         if skrip_cetak:
             from peta_browser import SKRIP_CETAK
             izin_skrip = izin_skrip.replace("script-src ", "script-src " + _hash_skrip(SKRIP_CETAK) + " ", 1)

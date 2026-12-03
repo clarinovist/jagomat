@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import assistant_browser  # noqa: E402
 import database  # noqa: E402
 import share_links  # noqa: E402
+from csp_test_kit import assert_skrip_inline_berhash  # noqa: E402
 from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
 
 
@@ -149,7 +150,7 @@ def test_halaman_sesi_tautan_aktif_menawarkan_kode_baru_native_dan_cabut(server)
         f"'sha256-{assistant_browser.HASH_BAGIKAN}'"
         not in header["Content-Security-Policy"]
     )
-    assert "connect-src 'self'" in header["Content-Security-Policy"]
+    assert_skrip_inline_berhash(header, isi)
     assert header["Cache-Control"] == "no-store"
 
 

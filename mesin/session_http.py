@@ -299,6 +299,19 @@ def _tujuan_anak_v2(penangan, baris_sesi, pesan: str):
     return guru_kembali.tujuan(penangan._principal(), baris_sesi["siswa_id"], pesan=pesan)
 
 
+def _sufiks_tampilan(jalur: str) -> str | None:
+    """Sufiks GET tampilan sesi: "" untuk halaman sesi, "cetak", atau None untuk sufiks tak dikenal.
+
+    Sufiks tak dikenal dijawab 404 identik dengan rute tak dikenal, tanpa menyentuh DB.
+    """
+    bagian = jalur.split("/")
+    if len(bagian) == 3:
+        return ""
+    if len(bagian) == 4 and bagian[3] == "cetak":
+        return "cetak"
+    return None
+
+
 def tangani_get(
     penangan,
     jalur: str,
@@ -310,10 +323,14 @@ def tangani_get(
     """Tangani tampilan/cetak sesi guru; hapus tetap untuk subfase terpisah."""
     if not jalur.startswith("/sesi/") or jalur.endswith("/hapus"):
         return False
+    sufiks = _sufiks_tampilan(jalur)
+    if sufiks is None:
+        penangan._kirim(_halaman("404", "<h1>Halaman tidak ada</h1>"), 404)
+        return True
 
     try:
         with database.buka() as kon:
-            if jalur.endswith("/cetak"):
+            if sufiks == "cetak":
                 try:
                     sesi_id = int(jalur.split("/")[2])
                 except (ValueError, IndexError):
@@ -338,7 +355,7 @@ def tangani_get(
                         _halaman("404", "<h1>Sesi tidak ada</h1>"), 404
                     )
                     return True
-                penangan._kirim(isi)
+                penangan._kirim_privat(isi, skrip_sandi=True, skrip_cegah=True)
                 return True
 
             sesi_id = int(jalur.split("/")[2])
@@ -397,7 +414,6 @@ def tangani_get(
                 pengguna=ident[0] if ident else "",
                 **tampilan_v2,
             )
-            privat = bool(tampilan_v2)
             selesai = bool(
                 ident
                 and ident[1] == "guru"
@@ -409,10 +425,7 @@ def tangani_get(
             if selesai:
                 # Respons harus melihat stamp review yang sudah commit.
                 kon.commit()
-            if privat:
-                penangan._kirim_privat(hasil)
-            else:
-                penangan._kirim(hasil)
+            penangan._kirim_privat(hasil)
             return True
     except (ValueError, IndexError):
         penangan._kirim(
@@ -534,7 +547,7 @@ def tangani_lembar_get(penangan, jalur: str, *, halaman_lembar) -> bool:
             )
             return True
         kon.commit()
-        penangan._kirim(isi)
+        penangan._kirim_privat(isi)
         if not untuk_guru:
             import sensor_http
             ident = penangan._identitas()
