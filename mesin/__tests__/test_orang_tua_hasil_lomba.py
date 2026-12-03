@@ -118,3 +118,11 @@ def test_catatan_guru_di_escape_di_halaman_orang_tua(ortu):
     bagian = _bagian_hasil(_halaman_raka(ortu))
 
     assert "&lt;i&gt;uji&lt;/i&gt;" in bagian and "<i>uji</i>" not in bagian
+
+
+def test_hasil_tidak_ikut_dan_catatannya_tidak_tampil_di_halaman_orang_tua(ortu):
+    _catat(ortu, ortu.a, hasil="tidak_ikut", catatan=CATATAN_UJI)
+
+    teks = _halaman_raka(ortu)
+
+    assert ID_HASIL not in teks and CATATAN_UJI not in teks

@@ -55,3 +55,24 @@ def test_bagian_hasil_tidak_tampil_bila_anak_belum_punya_hasil(server):
     teks = _get(server, "/murid/lomba", pengguna=MURID_DUA).isi.decode("utf-8")
 
     assert JUDUL_HASIL not in teks
+
+
+KETERANGAN_UJI = "Penyelenggara uji sintetis"
+
+
+def test_hasil_tidak_ikut_dan_catatannya_tidak_tampil_di_sisi_murid(server):
+    _catat(server, server.anak_satu, hasil="tidak_ikut", catatan=CATATAN_GURU)
+
+    teks = _get(server, "/murid/lomba", pengguna=MURID_SATU).isi.decode("utf-8")
+
+    assert JUDUL_HASIL not in teks and CATATAN_GURU not in teks and "Tidak ikut" not in teks
+
+
+def test_keterangan_event_tidak_tampil_di_sisi_murid(server):
+    _catat(server, server.anak_satu, hasil="perak")
+    with server.buka() as kon:
+        kon.execute("UPDATE lomba_event SET keterangan = ? WHERE id = ?", (KETERANGAN_UJI, EVENT))
+
+    teks = _get(server, "/murid/lomba", pengguna=MURID_SATU).isi.decode("utf-8")
+
+    assert JUDUL_HASIL in teks and KETERANGAN_UJI not in teks

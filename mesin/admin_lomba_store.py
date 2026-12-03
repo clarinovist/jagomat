@@ -21,12 +21,14 @@ STATUS_SAH = (STATUS_DRAF, STATUS_AKTIF, STATUS_ARSIP)
 KELAS_TERENDAH, KELAS_TERTINGGI = 1, 9
 TARGET_TERENDAH = 0
 NAMA_MAKS, NAMA_PENDEK_MAKS = 80, 40
+KETERANGAN_MAKS = 80
 ID_MAKS = 64
 ID_CADANGAN = frozenset({"baru", "contoh"})  # `/admin/lomba/baru` dan `/admin/lomba/contoh` adalah rute; id ini tidak boleh dipakai event
 MAKS_PENCATAT = 64
 KUNCI_ID = "id"
 KUNCI_CENTANG = "tampil_hitung_mundur"
 KUNCI_BANK = "bank"  # P7g-1: opsional; tidak dikirim = bank bawaan (NULL)
+KUNCI_KETERANGAN = "keterangan"  # opsional; kosong atau tidak dikirim = NULL (tidak tampil ke anak)
 KUNCI_FORM_UBAH = frozenset((
     "nama", "nama_pendek", "tanggal", "kelas_min", "kelas_maks", "target_harian",
     "durasi_latihan_menit", "durasi_simulasi_menit",
@@ -39,18 +41,20 @@ KOLOM_BACA = (
     "durasi_latihan_detik, durasi_simulasi_detik, target_harian, tampil_hitung_mundur, bank_id, diubah_epoch, "
     "diubah_oleh"
 )
-SQL_DAFTAR = f"SELECT {KOLOM_BACA} FROM lomba_event ORDER BY tanggal IS NULL, tanggal, id"
-SQL_AMBIL = f"SELECT {KOLOM_BACA} FROM lomba_event WHERE id = ?"
+KOLOM_KETERANGAN = "keterangan"
+KOLOM_KETERANGAN_BELUM = "NULL AS keterangan"  # DB yang belum punya kolom ini dibaca NULL (tanpa menulis)
+SQL_DAFTAR = "SELECT {kolom} FROM lomba_event ORDER BY tanggal IS NULL, tanggal, id"
+SQL_AMBIL = "SELECT {kolom} FROM lomba_event WHERE id = ?"
 SQL_BUAT = (
     "INSERT INTO lomba_event(id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, "
     "jumlah_isian, isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
-    "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh, keterangan) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 SQL_UBAH = (
     "UPDATE lomba_event SET nama = ?, nama_pendek = ?, tanggal = ?, kelas_min = ?, kelas_maks = ?, "
     "target_harian = ?, durasi_latihan_detik = ?, durasi_simulasi_detik = ?, tampil_hitung_mundur = ?, "
-    "bank_id = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
+    "bank_id = ?, diubah_epoch = ?, diubah_oleh = ?, keterangan = ? WHERE id = ?"
 )
 SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
 COPY_ISIAN = "Isian form tidak sah."
@@ -110,6 +114,15 @@ def _bank(nilai) -> Optional[str]:
     return nilai
 
 
+def _keterangan(nilai) -> Optional[str]:
+    """Keterangan opsional: tidak dikirim atau kosong = NULL; selain itu satu baris, paling banyak KETERANGAN_MAKS."""
+    if nilai is None:
+        return None
+    if type(nilai) is not str or len(nilai.strip()) > KETERANGAN_MAKS or any(ord(c) < 32 for c in nilai):
+        raise IsianTolak(f"Keterangan paling banyak {KETERANGAN_MAKS} karakter dan satu baris.")
+    return nilai.strip() or None
+
+
 def _menit_ke_detik(nilai, label: str) -> int:
     menit = _bilangan(nilai, label, PK.DURASI_MIN_MENIT, PK.DURASI_MAKS_MENIT)
     return menit * PK.DETIK_PER_MENIT
@@ -129,7 +142,7 @@ def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
     dan field yang hilang ditolak. Hasilnya siap dipakai `buat_event` / `ubah_event`.
     """
     harap = KUNCI_FORM_UBAH | ({KUNCI_ID} if dengan_id else frozenset())
-    if not harap <= set(data) <= harap | {KUNCI_CENTANG, KUNCI_BANK}:
+    if not harap <= set(data) <= harap | {KUNCI_CENTANG, KUNCI_BANK, KUNCI_KETERANGAN}:
         raise IsianTolak(COPY_ISIAN)
     kelas_min = _bilangan(data["kelas_min"], "Kelas minimum", KELAS_TERENDAH, KELAS_TERTINGGI)
     kelas_maks = _bilangan(data["kelas_maks"], "Kelas maksimum", KELAS_TERENDAH, KELAS_TERTINGGI)
@@ -146,6 +159,7 @@ def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
         "durasi_simulasi_detik": _menit_ke_detik(data["durasi_simulasi_menit"], "Durasi simulasi (menit)"),
         "tampil_hitung_mundur": _centang(data.get(KUNCI_CENTANG)),
         "bank_id": _bank(data.get(KUNCI_BANK)),
+        "keterangan": _keterangan(data.get(KUNCI_KETERANGAN)),
     }
     if dengan_id:
         isian[KUNCI_ID] = periksa_id(data[KUNCI_ID])
@@ -156,14 +170,23 @@ def _pencatat(oleh: str) -> str:
     return str(oleh)[:MAKS_PENCATAT]
 
 
+def _punya_keterangan(kon) -> bool:
+    return any(baris[1] == KOLOM_KETERANGAN for baris in kon.execute("PRAGMA table_info(lomba_event)"))
+
+
+def _kolom_baca(kon) -> str:
+    """Kolom baca event; DB tanpa kolom keterangan dibaca sebagai NULL (tanpa menulis)."""
+    return f"{KOLOM_BACA}, {KOLOM_KETERANGAN if _punya_keterangan(kon) else KOLOM_KETERANGAN_BELUM}"
+
+
 def daftar_event() -> list:
     with database.buka() as kon:
-        return [dict(baris) for baris in kon.execute(SQL_DAFTAR).fetchall()]
+        return [dict(baris) for baris in kon.execute(SQL_DAFTAR.format(kolom=_kolom_baca(kon))).fetchall()]
 
 
 def ambil_event(id_event: str) -> Optional[dict]:
     with database.buka() as kon:
-        baris = kon.execute(SQL_AMBIL, (id_event,)).fetchone()
+        baris = kon.execute(SQL_AMBIL.format(kolom=_kolom_baca(kon)), (id_event,)).fetchone()
     return None if baris is None else dict(baris)
 
 
@@ -176,6 +199,7 @@ def buat_event(isian: Mapping, oleh: str, sekarang: int) -> None:
                 isian["kelas_min"], isian["kelas_maks"], PK.JUMLAH_SOAL_WAJIB, PK.JUMLAH_ISIAN_WAJIB,
                 PK.JUMLAH_ISIAN_SIMULASI_WAJIB, isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
                 isian["target_harian"], isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh),
+                isian["keterangan"],
             ))
     except sqlite3.IntegrityError as galat:
         if "lomba_event.id" in str(galat):
@@ -189,7 +213,7 @@ def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int) -> bool:
         cursor = kon.execute(SQL_UBAH, (
             isian["nama"], isian["nama_pendek"], isian["tanggal"], isian["kelas_min"], isian["kelas_maks"],
             isian["target_harian"], isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
-            isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh), id_event,
+            isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh), isian["keterangan"], id_event,
         ))
     return cursor.rowcount == 1
 

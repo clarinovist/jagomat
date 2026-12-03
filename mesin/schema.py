@@ -783,6 +783,8 @@ MIGRASI: list[tuple[str, str, str]] = [
     # secara eksplisit (None -> NULL), jadi anak baru tidak mewarisi tanggal itu.
     ("lomba_penugasan", "tanggal_lomba", "ALTER TABLE lomba_penugasan ADD COLUMN tanggal_lomba TEXT DEFAULT '2026-12-12' CHECK (tanggal_lomba IS NULL OR (length(tanggal_lomba) = 10 AND tanggal_lomba GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(tanggal_lomba) IS tanggal_lomba))"),
     ("lomba_penugasan", "nama_lomba", "ALTER TABLE lomba_penugasan ADD COLUMN nama_lomba TEXT DEFAULT 'Grand Final Corexis' CHECK (nama_lomba IS NULL OR length(nama_lomba) BETWEEN 1 AND 60)"),
+    # Keterangan event (4 Des 2026): catatan admin opsional, tidak tampil ke anak. Baris lama NULL; tanpa DEFAULT.
+    ("lomba_event", "keterangan", "ALTER TABLE lomba_event ADD COLUMN keterangan TEXT CHECK (keterangan IS NULL OR length(keterangan) BETWEEN 1 AND 80)"),
 ]
 
 # View yang definisinya berubah dan karena itu harus dibangun ulang.

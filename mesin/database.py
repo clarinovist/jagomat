@@ -180,6 +180,7 @@ def siapkan(path: Path | str = BAWAAN) -> None:
         rebuild_konteks_butir(kon)
         schema_lomba.perlebar_nomor_soal(kon)
         schema_lomba.perlebar_penugasan_event(kon)
+        schema_lomba.perlebar_hasil_resmi(kon)
         schema_harian_langganan.perlebar_harga_order(kon)
         _segarkan_trigger_snapshot(kon)
         _jalankan_skema(kon, SKEMA)

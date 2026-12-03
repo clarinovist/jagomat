@@ -25,6 +25,10 @@ placeholder arsip untuk paket tak dikenal) lalu membangun ulang penugasan dari P
 
 Hasil resmi (7f, 2 Des 2026): tabel aditif `lomba_hasil_resmi`, satu baris per (event, anak), dicatat Guru. Tidak
 menyentuh tabel lain. Anak dihapus lewat `family_deletion` (siswa hanya dianonimkan, jadi FK cascade tidak berlaku).
+
+Tahap D (4 Des 2026): `lomba_hasil_resmi.hasil` menerima 'tidak_ikut' (catatan guru/admin, disaring dari pembaca anak
+dan orang tua) dan `lomba_event.keterangan` (opsional, <= 80, tidak tampil ke anak). Tabel hasil dibangun ulang lewat
+`perlebar_hasil_resmi` (CHECK tidak bisa diubah di tempat); kolom keterangan lewat `schema.MIGRASI`.
 """
 import sqlite3
 
@@ -36,6 +40,8 @@ _KOLOM_PENUGASAN = ("siswa_id, paket_id, aktif, target_harian, tampil_hitung_mun
 _KOLOM_EVENT = ("id, nama, nama_pendek, tanggal, status, kelas_min, kelas_maks, jumlah_soal, jumlah_isian, "
                 "isian_simulasi, durasi_latihan_detik, durasi_simulasi_detik, target_harian, "
                 "tampil_hitung_mundur, bank_id, diubah_epoch, diubah_oleh")
+
+INDEKS_HASIL_SISWA = "CREATE INDEX IF NOT EXISTS idx_lomba_hasil_resmi_siswa ON lomba_hasil_resmi(siswa_id);"
 
 _DDL_LOMBA = """
 CREATE TABLE IF NOT EXISTS lomba_event (
@@ -56,6 +62,7 @@ CREATE TABLE IF NOT EXISTS lomba_event (
     bank_id               TEXT    CHECK (bank_id IS NULL OR length(bank_id) BETWEEN 1 AND 64),
     diubah_epoch          INTEGER NOT NULL,
     diubah_oleh           TEXT    NOT NULL DEFAULT '' CHECK (length(diubah_oleh) <= 64),
+    keterangan            TEXT    CHECK (keterangan IS NULL OR length(keterangan) BETWEEN 1 AND 80),
     CHECK (kelas_min <= kelas_maks)
 );
 
@@ -127,22 +134,21 @@ CREATE TABLE IF NOT EXISTS lomba_hasil_resmi (
     id            INTEGER PRIMARY KEY,
     event_id      TEXT    NOT NULL REFERENCES lomba_event(id),
     siswa_id      INTEGER NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
-    hasil         TEXT    NOT NULL CHECK (hasil IN ('emas', 'perak', 'perunggu', 'peserta')),
+    hasil         TEXT    NOT NULL CHECK (hasil IN ('emas', 'perak', 'perunggu', 'peserta', 'tidak_ikut')),
     catatan       TEXT    CHECK (catatan IS NULL OR length(catatan) <= 200),
     dicatat_oleh  TEXT    NOT NULL DEFAULT '' CHECK (length(dicatat_oleh) <= 64),
     dicatat_epoch INTEGER NOT NULL,
     UNIQUE (event_id, siswa_id)
 );
-CREATE INDEX IF NOT EXISTS idx_lomba_hasil_resmi_siswa ON lomba_hasil_resmi(siswa_id);
-"""
+""" + INDEKS_HASIL_SISWA + "\n"
 
 # Seed event Corexis = nilai `contest_paket.COREXIS_2026_L1` saat migrasi ini ditulis. Dibekukan sebagai SQL literal
 # supaya migrasi tidak ikut berubah bila konstanta kode berubah; `test_lomba_event_schema` mengunci kesamaannya.
 # INSERT OR IGNORE: perubahan admin (mis. status Arsip) tidak ditimpa oleh siapkan berikutnya.
 SEED_EVENT_COREXIS = f"""
-INSERT OR IGNORE INTO lomba_event ({_KOLOM_EVENT}) VALUES (
+INSERT OR IGNORE INTO lomba_event ({_KOLOM_EVENT}, keterangan) VALUES (
     'corexis_l1_matematika', 'Grand Final Corexis 2026 · Matematika Level 1', 'Grand Final Corexis',
-    '2026-12-12', 'aktif', 1, 2, 10, 2, 5, 900, 3600, 2, 1, NULL, 0, 'migrasi');
+    '2026-12-12', 'aktif', 1, 2, 10, 2, 5, 900, 3600, 2, 1, NULL, 0, 'migrasi', 'Penyelenggara Corexis');
 """
 
 # Placeholder arsip untuk paket_id penugasan yang tidak punya event (tidak dibuang; FK baru butuh induknya).
@@ -241,4 +247,38 @@ def perlebar_penugasan_event(kon: sqlite3.Connection) -> bool:
         raise sqlite3.IntegrityError("perlebar lomba_penugasan mengubah jumlah baris")
     if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
         raise sqlite3.IntegrityError("perlebar lomba_penugasan meninggalkan foreign key rusak")
+    return True
+
+
+PENANDA_TIDAK_IKUT = "'tidak_ikut'"
+SQL_SKEMA_HASIL = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'lomba_hasil_resmi'"
+_KOLOM_HASIL = "id, event_id, siswa_id, hasil, catatan, dicatat_oleh, dicatat_epoch"
+
+
+def hasil_menerima_tidak_ikut(kon: sqlite3.Connection) -> bool:
+    """True bila CHECK `lomba_hasil_resmi.hasil` sudah memuat 'tidak_ikut' (bentuk setelah `perlebar_hasil_resmi`)."""
+    baris = kon.execute(SQL_SKEMA_HASIL).fetchone()
+    return baris is not None and PENANDA_TIDAK_IKUT in baris[0]
+
+
+def perlebar_hasil_resmi(kon: sqlite3.Connection) -> bool:
+    """Bangun ulang `lomba_hasil_resmi` agar CHECK `hasil` menerima 'tidak_ikut'; True bila dibangun ulang. Idempoten.
+
+    Wajib dipanggil di dalam transaksi migrasi dengan FK nonaktif, seperti `perlebar_penugasan_event`. Isi dan `id`
+    baris dipertahankan; indeks siswa dibuat ulang. Jumlah baris dan `foreign_key_check` diperiksa; gagal -> exception.
+    """
+    baris = kon.execute(SQL_SKEMA_HASIL).fetchone()
+    if baris is None or PENANDA_TIDAK_IKUT in baris[0]:
+        return False
+    _periksa_transaksi(kon)
+    jumlah = kon.execute("SELECT COUNT(*) FROM lomba_hasil_resmi").fetchone()[0]
+    kon.execute(_ddl_salinan("lomba_hasil_resmi", "lomba_hasil_resmi_baru"))
+    kon.execute(f"INSERT INTO lomba_hasil_resmi_baru ({_KOLOM_HASIL}) SELECT {_KOLOM_HASIL} FROM lomba_hasil_resmi")
+    kon.execute("DROP TABLE lomba_hasil_resmi")
+    kon.execute("ALTER TABLE lomba_hasil_resmi_baru RENAME TO lomba_hasil_resmi")
+    kon.execute(INDEKS_HASIL_SISWA)
+    if kon.execute("SELECT COUNT(*) FROM lomba_hasil_resmi").fetchone()[0] != jumlah:
+        raise sqlite3.IntegrityError("perlebar lomba_hasil_resmi mengubah jumlah baris")
+    if kon.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise sqlite3.IntegrityError("perlebar lomba_hasil_resmi meninggalkan foreign key rusak")
     return True
