@@ -101,7 +101,7 @@ def test_tanpa_parameter_memilih_event_aktif_bawaan(dunia):
     teks = isi.decode("utf-8")
 
     assert f'<option value="{EVENT_ID}" selected>' in teks
-    assert f'href="/anak/{dunia.a1}/lomba"' in teks        # Atur tampil untuk event aktif
+    assert f'href="/guru/lomba?event={EVENT_ID}&amp;anak={dunia.a1}"' in teks        # Atur tampil untuk event aktif
 
 
 def test_tanpa_parameter_jatuh_ke_arsip_bila_guru_tidak_punya_anak_di_event_aktif(s):

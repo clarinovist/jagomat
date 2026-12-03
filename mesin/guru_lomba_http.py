@@ -29,6 +29,8 @@ import guru_akses
 import guru_jadwal_http as jadwal_http
 import guru_lomba_baca as baca
 import guru_lomba_pages as halaman
+import guru_lomba_panel_baca as panel_baca
+import guru_lomba_panel_pages as panel_pages
 import guru_lomba_tugas as tugas
 import guru_panel_http
 import lembaga_http
@@ -94,14 +96,22 @@ def _parameter(jalur_penuh: str) -> Dict[str, str]:
     return {nama: nilai[0] for nama, nilai in kueri.items() if len(nilai) == 1}
 
 
+def _panel(kon, data: baca.HalamanLomba, params: Dict[str, str], epoch: int) -> Optional[panel_baca.PanelAnak]:
+    """Panel anak bila diminta lewat `anak`; None bila tidak diminta, atau bila anak tidak sah/tidak ditugaskan (404)."""
+    return panel_baca.muat(kon, data, params["anak"], epoch) if params.get("anak") else None
+
+
 def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
-    """Isi halaman, atau None bila event tak aktif / tak ada anak ditugaskan / baca gagal (404 identik)."""
+    """Isi halaman, atau None bila event tak ada di daftar guru, anak panel tak ditugaskan, atau baca gagal (404 identik)."""
     epoch = _sekarang()
     baku = jadwal_http._kini()
     try:
         with database.buka() as kon:
             data = baca.muat_halaman(kon, principal, epoch, baku, params.get("event", ""))
             if data is None:
+                return None
+            panel = _panel(kon, data, params, epoch)
+            if params.get("anak") and panel is None:
                 return None
             token = _buat_token(principal, penangan, data.event_id)
             token_hasil = _buat_token_hasil(principal, penangan, data.event_id)
@@ -111,7 +121,8 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
     return halaman.halaman(
         data, token=token, token_hasil=token_hasil, menu=_menu(principal),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or "",
-        hasil=params.get("hasil", ""), galat=params.get("galat", ""))
+        hasil=params.get("hasil", ""), galat=params.get("galat", ""),
+        panel_html=panel_pages.panel_html(panel) if panel is not None else "")
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:

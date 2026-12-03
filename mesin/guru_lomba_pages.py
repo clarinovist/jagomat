@@ -12,6 +12,7 @@ from typing import Dict, Optional
 
 import contest_event as CE
 import contest_guru_pages as H
+import contest_paket as PK
 import guru_lomba_baca as baca
 import guru_v2_shell as S
 import learning_profile
@@ -25,9 +26,11 @@ RUTE_HASIL = "/guru/lomba/hasil"
 JUDUL = "Lomba"
 JUDUL_HASIL = "Catat hasil lomba"
 AWALAN_ARSIP = "Arsip: "
-PESAN_HASIL: Dict[str, str] = {"ditugaskan": "Anak sudah ditugaskan ke Lomba.", "dicatat": "Hasil lomba sudah dicatat."}
-PESAN_GALAT: Dict[str, str] = {"pilih": "Pilih minimal satu anak untuk ditugaskan."}
+PESAN_HASIL: Dict[str, str] = {"ditugaskan": "Anak sudah ditugaskan ke Lomba.", "dicatat": "Hasil lomba sudah dicatat.",
+                                H.HASIL_ATUR: H.PESAN_TERSIMPAN}
+PESAN_GALAT: Dict[str, str] = {"pilih": "Pilih minimal satu anak untuk ditugaskan.", **H.PESAN_GALAT}
 TEKS_KOSONG = "Tidak ada anak lain yang bisa ditugaskan."
+TEKS_BELUM_ANAK = "Belum ada anak yang kamu tugaskan ke lomba ini."
 TEKS_HASIL = "Catat hasil setelah lomba. Hanya anak yang sudah ditugaskan ke Lomba ini."
 
 
@@ -42,10 +45,11 @@ def _hitung_mundur(hari: Optional[int]) -> str:
     return kartu.COPY_HARI_H if hari == 0 else kartu.COPY_HARI_LAGI % hari
 
 
-def _teks_latihan(sesi: int, target: Optional[int]) -> str:
+def _latihan_guru(sesi: int, target: Optional[int]) -> str:
+    """"latihan 4/4 minggu ini" bila ada target, selain itu "latihan 4 minggu ini"."""
     if target is None:
-        return kartu.COPY_LATIHAN_TANPA_TARGET % sesi
-    return kartu.COPY_LATIHAN_TARGET % (sesi, target)
+        return "latihan %d minggu ini" % sesi
+    return "latihan %d/%d minggu ini" % (sesi, target)
 
 
 def _label_kelas(kelas: Optional[int]) -> str:
@@ -80,24 +84,44 @@ def _kepala(data: baca.HalamanLomba) -> str:
     return S.judul(data.paket.nama, sub=rincian)
 
 
+def _ubin(angka: str, label: str) -> str:
+    return "<div><b>%s</b><span>%s</span></div>" % (_e(angka), _e(label))
+
+
 def _ringkasan(data: baca.HalamanLomba) -> str:
-    chip_latihan = S.chip(_teks_latihan(data.sesi_minggu_ini, data.target_minggu_ini), "hijau")
-    chip_belum = S.chip("%d anak belum latihan %d hari" % (data.belum_latihan, baca.HARI_BELUM_LATIHAN),
-                        "amber" if data.belum_latihan else "netral")
-    return S.kartu('<h2>Ringkasan minggu ini</h2><div class="%schips">%s%s</div>' % (P, chip_latihan, chip_belum))
+    """Empat angka minggu ini: anak ditugaskan, latihan terhadap target, simulasi sah, dan anak belum latihan."""
+    if data.target_minggu_ini is None:
+        latihan = _ubin(str(data.sesi_minggu_ini), "latihan minggu ini")
+    else:
+        latihan = _ubin("%d/%d" % (data.sesi_minggu_ini, data.target_minggu_ini), "latihan minggu ini dari target")
+    ubin = (_ubin(str(len(data.ditugaskan)), "anak kamu ditugaskan") + latihan
+            + _ubin(str(data.simulasi_minggu_ini), "simulasi selesai")
+            + _ubin(str(data.belum_latihan), "anak belum latihan %d hari" % baca.HARI_BELUM_LATIHAN))
+    return S.kartu('<h2>Ringkasan minggu ini</h2><div class="%sring4">%s</div>' % (P, ubin))
 
 
-def _baris_anak(anak: baca.AnakLomba, aktif: bool) -> str:
-    belum = S.chip("Belum latihan %d hari" % baca.HARI_BELUM_LATIHAN, "amber") if anak.belum_latihan else ""
-    atur = S.tombol("Atur", H.alamat_progres(anak.siswa_id), gaya="garis", kecil=True) if aktif else ""
-    return ('<li class="%sbaris"><strong>%s</strong> <span class="%ssub">%s · %s</span> %s %s</li>'
-            % (P, _e(anak.nama), P, _e(_label_kelas(anak.kelas)), _e(_teks_latihan(anak.sesi_minggu_ini,
-                                                                             anak.target_minggu_ini)),
-               belum, atur))
+def _chip_status(anak: baca.AnakLomba) -> str:
+    """"N hari belum latihan" (amber) bila belum latihan, atau "Sesuai target" bila sesi minggu ini sudah memenuhi target."""
+    if anak.belum_latihan:
+        return S.chip("%d hari belum latihan" % baca.HARI_BELUM_LATIHAN, "amber")
+    if anak.target_minggu_ini is not None and anak.sesi_minggu_ini >= anak.target_minggu_ini:
+        return S.chip("Sesuai target", "hijau")
+    return ""
+
+
+def _baris_anak(anak: baca.AnakLomba, event_id: str, aktif: bool) -> str:
+    terbaik = ('<span class="%ssub">%d/%d terbaik</span>' % (P, anak.terbaik, PK.JUMLAH_SOAL_WAJIB)
+               if anak.terbaik is not None else "")
+    atur = S.tombol("Atur", H.alamat_panel(event_id, anak.siswa_id), gaya="garis", kecil=True) if aktif else ""
+    return ('<li class="%sbaris"><strong>%s</strong> <span class="%ssub">%s · %s</span> %s %s %s</li>'
+            % (P, _e(anak.nama), P, _e(_label_kelas(anak.kelas)),
+               _e(_latihan_guru(anak.sesi_minggu_ini, anak.target_minggu_ini)), terbaik, _chip_status(anak), atur))
 
 
 def _daftar(data: baca.HalamanLomba) -> str:
-    baris = "".join(_baris_anak(a, data.aktif) for a in data.ditugaskan)
+    if not data.ditugaskan:
+        return S.kartu('<h2>Anak yang ditugaskan</h2><p class="%ssub">%s</p>' % (P, TEKS_BELUM_ANAK))
+    baris = "".join(_baris_anak(a, data.event_id, data.aktif) for a in data.ditugaskan)
     return S.kartu('<h2>Anak yang ditugaskan</h2><ul class="%sdaftar">%s</ul>' % (P, baris))
 
 
@@ -154,6 +178,8 @@ def _baris_hasil(anak: baca.AnakLomba, token_hasil: str, event_id: str) -> str:
 
 def _hasil(data: baca.HalamanLomba, token_hasil: str) -> str:
     """Catat hasil: form per anak sejak hari lomba (WIB); sebelum itu hanya judul dan kalimat "Muncul setelah"."""
+    if not data.ditugaskan:
+        return ""
     if not data.bisa_catat:
         return S.kartu('<h2>%s</h2><p class="%ssub">%s</p>'
                        % (JUDUL_HASIL, P, _e("Muncul setelah " + CE.tanggal_teks(data.paket))))
@@ -163,12 +189,14 @@ def _hasil(data: baca.HalamanLomba, token_hasil: str) -> str:
 
 
 def halaman(data: baca.HalamanLomba, *, token: str, token_hasil: str, menu: list, nama_guru: str, wa: str = "",
-            hasil: str = "", galat: str = "") -> bytes:
+            hasil: str = "", galat: str = "", panel_html: str = "") -> bytes:
     """Halaman Lomba lengkap dalam bingkai v2; `hasil`/`galat` hanya dipakai bila ada di daftar putih.
 
     Pemilih event (GET, tanpa token) di atas. Token Tugaskan dan token Catat hasil terpisah (domain berbeda); bagian
     Hasil diletakkan SETELAH Tugaskan supaya token pertama di halaman tetap token Tugaskan (bila kartu itu tampil).
+    `panel_html` (T4b-C) tampil di kolom kedua di samping daftar, di bawahnya pada layar HP.
     """
-    isi = (_banner(hasil, galat) + _pemilih(data) + _kepala(data) + _ringkasan(data) + _daftar(data)
-           + _tugaskan(data, token) + _hasil(data, token_hasil))
+    utama = (_banner(hasil, galat) + _pemilih(data) + _kepala(data) + _ringkasan(data) + _daftar(data)
+             + _tugaskan(data, token) + _hasil(data, token_hasil))
+    isi = '<div class="%sgrid2"><div>%s</div>%s</div>' % (P, utama, panel_html) if panel_html else utama
     return S.halaman(RUTE, menu, isi, judul=JUDUL, nama=nama_guru, wa=wa)

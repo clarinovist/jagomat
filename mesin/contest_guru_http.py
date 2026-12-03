@@ -33,6 +33,9 @@ import contest_paket as PK
 import contest_results as R
 import contest_store as K
 import database
+import guru_jadwal_http as jadwal_http
+import guru_lomba_panel_baca as panel
+import guru_panel_http
 from support_pages import halaman_pesan
 
 MAKS_DIGIT_ID = 12
@@ -41,9 +44,10 @@ _POLA_RUTE = re.compile(r"/anak/([^/]+)/lomba(?:/([^/]+))?")
 _POLA_PENGATURAN = re.compile(r"/anak/([^/]+)/lomba/pengaturan")
 _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
 _KOLOM_PENGATURAN = frozenset({"aktif", "target", "hitung_mundur", "durasi_latihan", "durasi_simulasi",
-                               "tanggal_lomba", "nama_lomba"})
+                               "tanggal_lomba", "nama_lomba", "event", "kembali"})
 _NILAI_AKTIF = {"1": True, "0": False}
 _NILAI_CENTANG = "1"
+_NILAI_SEMBUNYI = "0"                       # radio Hitung mundur "Sembunyikan" (panel Atur)
 _POLA_MENIT = re.compile(r"[0-9]{1,3}")     # ASCII saja: int()/isdigit() menerima digit non-ASCII
 _POLA_TANGGAL = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")    # ASCII saja, sebelum date.fromisoformat
 _TETAP = object()                            # isian tidak dikirim (form lama): nilai tersimpan dipertahankan
@@ -54,11 +58,19 @@ GALAT_NAMA = H.KODE_GALAT_NAMA
 
 
 class _IsianTidakSah(Exception):
-    """Durasi di luar 5-180 menit, tanggal tak sah, atau nama tak sah: tidak menulis apa pun, Guru dapat pesan ramah."""
+    """Durasi di luar 5-180 menit, tanggal tak sah, atau nama tak sah: tidak menulis apa pun, Guru dapat pesan ramah.
 
-    def __init__(self, kode: str):
+    `kembali` = alamat panel tervalidasi (bila isian berasal dari panel) supaya pesan galat tetap kembali ke panel.
+    """
+
+    def __init__(self, kode: str, kembali: Optional[str] = None):
         super().__init__(kode)
         self.kode = kode
+        self.kembali = kembali
+
+
+class _IsiTidakSah(Exception):
+    """Isian `event` atau `kembali` tidak sah (tidak cocok dengan anak dan event): 400 tanpa tulis."""
 
 
 class _TidakAda(Exception):
@@ -74,6 +86,8 @@ class _Pengaturan:
     durasi_simulasi: object = _TETAP
     tanggal_lomba: object = _TETAP           # _TETAP, None (tanpa tanggal), atau datetime.date
     nama_lomba: object = _TETAP              # _TETAP, None (tanpa nama), atau teks tervalidasi
+    event_id: Optional[str] = None           # event yang diatur (panel); None = penugasan terpilih atau bawaan
+    kembali: Optional[str] = None            # alamat panel tervalidasi, dibangun ulang server
 
 
 def _sekarang() -> int:
@@ -115,12 +129,29 @@ def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
     if rute is None or not contest_gate.aktif():
         return False
     try:
+        alamat = _alamat_panel_guru(penangan, rute)
+        if alamat is not None:
+            _alihkan(penangan, alamat)
+            return True
         isi = _bangun(penangan, *rute, tersimpan=_tersimpan(jalur_penuh), galat=_kode_galat(jalur_penuh))
     except (_TidakAda, K.SesiTidakDitemukan, K.SesiBerjalan):
         _kirim_tidak_ada(penangan)
         return True
     penangan._kirim_tautan(isi)
     return True
+
+
+def _alamat_panel_guru(penangan, rute: Tuple[str, Optional[str]]) -> Optional[str]:
+    """C4: guru dengan Panel Guru v2 hidup dibuka ke panel Lomba (303) bila anak ini ada di event aktif; None = halaman lama."""
+    siswa_mentah, sesi_mentah = rute
+    principal = jadwal_http._principal_guru(penangan)
+    if sesi_mentah is not None or principal is None or not guru_panel_http.aktif():
+        return None
+    siswa_id = _angka_id(siswa_mentah)
+    with database.buka() as kon:
+        if not penangan._bisa_lihat_siswa(kon, siswa_id):
+            return None
+        return panel.alamat_panel_anak(kon, principal, siswa_id, _sekarang(), jadwal_http._kini())
 
 
 def _bangun(penangan, siswa_mentah: str, sesi_mentah: Optional[str], tersimpan: bool = False,
@@ -141,11 +172,11 @@ def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "") -> bytes:
     sekarang = _sekarang()
     siswa_id = int(siswa["id"])
     penugasan = AS.ambil(kon, siswa_id)
-    paket = CE.paket_tampilan(kon, CE.id_bawaan(kon) if penugasan is None else penugasan.paket_id)
+    paket_id = CE.id_bawaan(kon) if penugasan is None else penugasan.paket_id
     return H.halaman_progres(
         siswa, R.progres(kon, siswa_id, sekarang), R.jenis_sering_salah(kon, siswa_id, sekarang), ident,
-        penugasan=penugasan, paket=paket, tersimpan=tersimpan and not galat,
-        galat=H.PESAN_GALAT.get(galat, ""))
+        penugasan=penugasan, paket=CE.paket_tampilan(kon, paket_id), tersimpan=tersimpan and not galat,
+        galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id))
 
 
 # --- POST pengaturan Mode Lomba -------------------------------------------------------------------
@@ -213,26 +244,52 @@ def _nama_dari_isian(mentah: Optional[str]):
         raise _IsianTidakSah(GALAT_NAMA) from None
 
 
-def _baca_pengaturan(penangan) -> Optional[_Pengaturan]:
-    """Pengaturan tervalidasi dari isian; None bila isian tidak sah. Hitung mundur sama dengan paket -> None.
+def _event_sah(event_id: str) -> bool:
+    return 1 <= len(event_id) <= AS.MAKS_PANJANG_PAKET_ID and event_id.isprintable()
 
-    Bentuk form rusak -> None (400). Durasi, tanggal, atau nama tak sah -> _IsianTidakSah (pesan ramah, tanpa tulis).
+
+def _event_dan_kembali(isian: Dict[str, str], siswa_id: int) -> Tuple[Optional[str], Optional[str]]:
+    """(event, alamat panel) bila keduanya tidak ada (form lama), atau keduanya ada dan sah; selain itu _IsiTidakSah."""
+    event, kembali = isian.get("event"), isian.get("kembali")
+    if event is None and kembali is None:
+        return None, None
+    if event is None or kembali is None or not _event_sah(event):
+        raise _IsiTidakSah()
+    tujuan = H.kembali_aman(kembali, siswa_id, event)
+    if tujuan is None:
+        raise _IsiTidakSah()
+    return event, tujuan
+
+
+def _baca_pengaturan(penangan, siswa_id: int) -> Optional[_Pengaturan]:
+    """Pengaturan tervalidasi dari isian; None bila isian tidak sah (400). Hitung mundur sama dengan paket -> None.
+
+    Bentuk form rusak, atau `event`/`kembali` yang tidak cocok dengan anak dan event -> None (400, tanpa tulis).
+    Durasi, tanggal, atau nama tak sah -> _IsianTidakSah (pesan ramah, tanpa tulis) dengan alamat kembali bila ada.
     """
     isian = _baca_isian(penangan)
     if isian is None or isian.get("aktif") not in _NILAI_AKTIF:
         return None
     sah, target = _target_dari_isian(isian.get("target"))
     centang = isian.get("hitung_mundur")
-    if not sah or centang not in (None, _NILAI_CENTANG):
+    if not sah or centang not in (None, _NILAI_SEMBUNYI, _NILAI_CENTANG):
         return None
-    tampil = centang is not None
+    try:
+        event_id, kembali = _event_dan_kembali(isian, siswa_id)
+    except _IsiTidakSah:
+        return None
+    try:
+        durasi_latihan = _durasi_dari_isian(isian.get("durasi_latihan"))
+        durasi_simulasi = _durasi_dari_isian(isian.get("durasi_simulasi"))
+        tanggal_lomba = _tanggal_dari_isian(isian.get("tanggal_lomba"))
+        nama_lomba = _nama_dari_isian(isian.get("nama_lomba"))
+    except _IsianTidakSah as galat:
+        raise _IsianTidakSah(galat.kode, kembali) from None
     return _Pengaturan(
         aktif=_NILAI_AKTIF[isian["aktif"]], target_harian=target,
-        tampil_hitung_mundur=tampil,
-        durasi_latihan=_durasi_dari_isian(isian.get("durasi_latihan")),
-        durasi_simulasi=_durasi_dari_isian(isian.get("durasi_simulasi")),
-        tanggal_lomba=_tanggal_dari_isian(isian.get("tanggal_lomba")),
-        nama_lomba=_nama_dari_isian(isian.get("nama_lomba")))
+        tampil_hitung_mundur=centang == _NILAI_CENTANG,
+        durasi_latihan=durasi_latihan, durasi_simulasi=durasi_simulasi,
+        tanggal_lomba=tanggal_lomba, nama_lomba=nama_lomba, event_id=event_id, kembali=kembali)
 
 
 def _pilih(baru, lama):
@@ -250,24 +307,39 @@ def _pastikan_boleh(penangan, kon, siswa_id: int) -> None:
         raise _TidakAda(siswa_id)
 
 
-def _simpan(penangan, kon, siswa_id: int) -> str:
-    """Validasi lalu tulis dalam satu transaksi.
+def _event_untuk_simpan(kon, siswa_id: int, event_id: Optional[str]) -> str:
+    """Event yang diatur; selalu AKTIF (P3). Dengan `event` (panel) penugasan aktif ke event itu wajib sudah ada, tanpa
+    membuat baris baru. Tanpa `event` (form lama): penugasan terpilih anak, atau bawaan. Selain itu _TidakAda (404, tanpa tulis)."""
+    if event_id is None:
+        lama = AS.ambil(kon, siswa_id)
+        event_id = lama.paket_id if lama else CE.id_bawaan(kon)
+    else:
+        penugasan = AS.ambil_event(kon, siswa_id, event_id)
+        if penugasan is None or not penugasan.aktif:
+            raise _TidakAda(event_id)
+    if not CE.aktif(kon, event_id):
+        raise _TidakAda(event_id)
+    return event_id
 
-    Hasil: "tersimpan"; "galat_<kode>" (durasi/tanggal/nama tidak sah, tanpa tulis); "ditolak" (isian rusak, 400 sudah dikirim).
-    Isian dibaca SETELAH kepemilikan terbukti (bukan pemilik selalu 404 identik, tanpa membaca isian).
+
+def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
+    """Validasi lalu tulis dalam satu transaksi. Hasil: ("tersimpan" | "galat_<kode>" | "ditolak", alamat panel atau None).
+
+    Isian dibaca SETELAH kepemilikan terbukti (bukan pemilik selalu 404 identik, tanpa membaca isian). Event dicek ulang
+    di dalam transaksi, sama seperti kepemilikan.
     """
     _pastikan_boleh(penangan, kon, siswa_id)
     try:
-        pengaturan = _baca_pengaturan(penangan)
+        pengaturan = _baca_pengaturan(penangan, siswa_id)
     except _IsianTidakSah as galat:
-        return _AWALAN_GALAT + galat.kode
+        return _AWALAN_GALAT + galat.kode, galat.kembali
     if pengaturan is None:
         penangan._tolak_isian()
-        return "ditolak"
+        return "ditolak", None
     kon.execute("BEGIN IMMEDIATE")
     _pastikan_boleh(penangan, kon, siswa_id)
-    lama = AS.ambil(kon, siswa_id)
-    paket_id = lama.paket_id if lama else CE.id_bawaan(kon)
+    paket_id = _event_untuk_simpan(kon, siswa_id, pengaturan.event_id)
+    lama = AS.ambil_event(kon, siswa_id, paket_id)
     tampil = _tampil_simpan(pengaturan.tampil_hitung_mundur, CE.paket_tampilan(kon, paket_id))
     AS.atur(kon, siswa_id, aktif=pengaturan.aktif, target_harian=pengaturan.target_harian,
             tampil_hitung_mundur=tampil, paket_id=paket_id,
@@ -276,13 +348,21 @@ def _simpan(penangan, kon, siswa_id: int) -> str:
             tanggal_lomba=_pilih(pengaturan.tanggal_lomba, lama.tanggal_lomba if lama else None),
             nama_lomba=_pilih(pengaturan.nama_lomba, lama.nama_lomba if lama else None),
             sekarang=_sekarang(), oleh=penangan._identitas()[0][:AS.MAKS_PANJANG_OLEH])
-    return "tersimpan"
+    return "tersimpan", pengaturan.kembali
 
 
-def _alihkan_tersimpan(penangan, siswa_id: int, galat: str = "") -> None:
-    penangan.send_response(303)
+def _tujuan_simpan(siswa_id: int, galat: str, kembali: Optional[str]) -> str:
+    """Tujuan PRG setelah simpan: kembali ke panel (dengan pesan) bila asalnya panel; selain itu halaman Latihan anak."""
+    if kembali is not None:
+        pesan = [("galat", galat)] if galat else [("hasil", H.HASIL_ATUR)]
+        return kembali + "&" + urllib.parse.urlencode(pesan)
     tujuan = f"galat={galat}" if galat else "tersimpan=1"
-    penangan.send_header("Location", f"{H.alamat_progres(siswa_id)}?{tujuan}")
+    return f"{H.alamat_progres(siswa_id)}?{tujuan}"
+
+
+def _alihkan(penangan, tujuan: str) -> None:
+    penangan.send_response(303)
+    penangan.send_header("Location", tujuan)
     penangan.send_header("Content-Length", "0")
     penangan.send_header("Cache-Control", "no-store")
     penangan.end_headers()
@@ -298,11 +378,11 @@ def tangani_post(penangan, jalur: str) -> bool:
             raise _TidakAda(jalur)
         siswa_id = _angka_id(cocok.group(1))
         with database.buka() as kon:
-            hasil = _simpan(penangan, kon, siswa_id)
+            hasil, kembali = _simpan(penangan, kon, siswa_id)
     except _TidakAda:
         _kirim_tidak_ada(penangan)
         return True
     if hasil != "ditolak":
         galat = hasil[len(_AWALAN_GALAT):] if hasil.startswith(_AWALAN_GALAT) else ""
-        _alihkan_tersimpan(penangan, siswa_id, galat=galat)
+        _alihkan(penangan, _tujuan_simpan(siswa_id, galat, kembali))
     return True

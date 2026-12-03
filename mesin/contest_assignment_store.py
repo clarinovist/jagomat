@@ -61,11 +61,15 @@ def ambil(kon, siswa_id: int) -> Optional[Penugasan]:
     return None if baris is None else _dari_baris(baris)
 
 
-def _baca_paket(kon, siswa_id: int, paket_id: str) -> Penugasan:
-    """Baris tepat untuk (anak, event); dipakai `atur` supaya hasilnya keadaan yang baru ditulis, bukan baris lain."""
+def ambil_event(kon, siswa_id: int, paket_id: str) -> Optional[Penugasan]:
+    """Baris penugasan anak untuk SATU event (aktif atau mati); None bila tidak ada.
+
+    Gerbang per event (Lomba guru, P1) memakai ini, bukan `ambil`: `ambil` memilih satu baris terpilih dan bisa
+    menyembunyikan baris event arsip yang masih perlu dicatat hasilnya.
+    """
     baris = kon.execute(
         f"SELECT {_KOLOM} FROM lomba_penugasan WHERE siswa_id = ? AND paket_id = ?", (siswa_id, paket_id)).fetchone()
-    return _dari_baris(baris)
+    return None if baris is None else _dari_baris(baris)
 
 
 def _dari_baris(baris) -> Penugasan:
@@ -157,4 +161,4 @@ def atur(kon, siswa_id: int, *, aktif: bool, target_harian: Optional[int],
          None if tampil_hitung_mundur is None else int(tampil_hitung_mundur), sekarang, oleh,
          durasi_latihan_detik, durasi_simulasi_detik,
          None if tanggal_lomba is None else tanggal_lomba.isoformat(), nama_lomba))
-    return _baca_paket(kon, siswa_id, id_paket)
+    return ambil_event(kon, siswa_id, id_paket)  # baris yang baru ditulis; selalu ada setelah upsert
