@@ -109,6 +109,15 @@ def _kartu_arti_kode() -> str:
     )
 
 
+def _isi_tinjau_v2(data: dict) -> str:
+    """Isi layar Tinjau sesi v2 (Panel Guru); kamus Arti kode dari KAMUS_ORTU yang sama dengan lipatan lama."""
+    import guru_diagnosis_style
+    import guru_v2_tinjau
+    from reports import KAMUS_ORTU  # impor lokal: reports memuat teacher_pages
+
+    return guru_diagnosis_style.GAYA_TINJAU + guru_v2_tinjau.isi_halaman({**data, "kamus": KAMUS_ORTU})
+
+
 def halaman_sesi_stitch(
     kon, sesi_id: int, pesan: str = "", peran: str = "guru",
     pengguna: str = "", bantuan: str = "", bantuan_nomor: int | None = None,
@@ -230,6 +239,8 @@ def halaman_sesi_stitch(
     gaya_playbook = ''
     gaya_pancingan = ''
     butir_sesi = database.isi_sesi(kon, sesi_id)
+    nomor_v2 = {}
+    jumlah_benar_v2 = 0
     butir_diagnostik = []
     ada_jawaban_di_sesi = any(b["jawaban_id"] is not None for b in butir_sesi)
     for b in butir_sesi:
@@ -658,6 +669,22 @@ def halaman_sesi_stitch(
     </div>
   </div>
 </article>"""
+        if bungkus_v2 is not None:
+            import guru_v2_tinjau
+            kartu_html = guru_v2_tinjau.kartu_soal({
+                "sid": sid, "nomor": int(b["nomor"]), "kategori": kategori_tinjauan, "atribut_kartu": atribut_kartu,
+                "petunjuk_masalah": petunjuk_masalah, "teks_pertanyaan": teks_pertanyaan,
+                "opsi": ringkas_opsi(pg_butir, b["template_id"]), "jawaban": label_jawaban,
+                "ada_jawaban": bool(jawaban_tampil.strip()), "benar": bool(benar_tampil), "kunci": b["kunci"],
+                "dikoreksi": koreksi_jawaban, "cara_anak": cara_asli, "usul_benar": bool(rekomendasi.benar),
+                "usul_kode": rekomendasi.kode, "atribut_penilaian": atribut_penilaian, "pilih": pilih,
+                "penanda_wajib": penanda_wajib, "penilaian_status": penilaian_status,
+                "buka_rinci": bool(masalah_butir or sumber_perlu_diperiksa or (
+                    cek_penguasaan and kategori_tinjauan != TINJAUAN_TERCATAT)),
+                "rinci": guru_v2_tinjau.rinci_dari_kartu_lama(kartu_html, usulan),
+            })
+            nomor_v2.setdefault(kategori_tinjauan, []).append((int(b["nomor"]), bool(benar_tampil)))
+            jumlah_benar_v2 += 1 if benar_tampil else 0
         kelompok_kartu = {
             PERLU_DIPERIKSA: kartu_perlu_diperiksa,
             TANYAKAN_CARA: kartu_tanyakan_cara,
@@ -1082,6 +1109,26 @@ def halaman_sesi_stitch(
             bantuan, f"form-koreksi-{sesi_id}",
         ) if bantuan else "")
     )
+    if bungkus_v2 is not None and sudah_dikirim and not sesi_dibatalkan:
+        isi = _isi_tinjau_v2({
+            "sesi_id": sesi_id, "info": info, "tanggal": _tanggal_ringkas(info["tanggal"]),
+            "jejak": _jejak_profil_v2(profil_v2, info["nama"]), "kabar": kabar, "palang_enter": palang_enter,
+            "tambahan_atas": (hasil_pemetaan + rencana_pemetaan + hasil_diagnostik + aksi_rencana
+                              + (__import__('skill_pilot_ui').materi_sesi(kon, sesi_id, int(info['siswa_id']))
+                                 if sesi_pilot else '')),
+            "kartu_perlu": kartu_perlu_diperiksa, "kartu_lain": kartu_tanyakan_cara + kartu_tercatat,
+            "info_lain": nomor_v2.get(TANYAKAN_CARA, []) + nomor_v2.get(TINJAUAN_TERCATAT, []),
+            "buka_lain": bool(masalah_konfirmasi), "legenda": legenda_penilaian,
+            "masalah": bool(masalah_konfirmasi), "wajib": wajib_diputuskan, "dikonfirmasi": konfirmasi_masih_aktif,
+            "ada_draf": draf_koreksi is not None, "tinjauan_tersimpan": bool(tinjauan_sesi),
+            "pernah_dikonfirmasi": pernah_dikonfirmasi, "opsi_pemetaan": opsi_pemetaan,
+            "jumlah_foto": kon.execute("SELECT COUNT(*) FROM lampiran WHERE sesi_id=?", (sesi_id,)).fetchone()[0],
+            "boleh_tambah_foto": peran == "guru", "jumlah_benar": jumlah_benar_v2, "jumlah_soal": len(butir_sesi),
+            "bawah": (parent_help.kartu_pendampingan() + f'<div class="danger-zone-st"><p class="sub">'
+                      f'{keterangan_bahaya}</p>{aksi_bahaya_tampil}</div>'),
+            "penghubung": (__import__("penghubung_form").hubungkan_form(bantuan, f"form-koreksi-{sesi_id}")
+                           if bantuan else ""),
+        })
     skrip_extra = f"<script>{SKRIP_OFFLINE}</script>"
     if not (bantuan or privat):
         skrip_extra += (
