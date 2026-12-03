@@ -39,6 +39,12 @@ GAYA = f"""<style>
   background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .{P}profil-g {{ margin-top: auto; display: grid; grid-template-columns: 40px 1fr; gap: 10px;
   align-items: center; padding: {T.SP_3} {T.SP_2} 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+.{P}keluar-g {{ margin: 0; }}
+.{P}keluar-t {{ display: flex; align-items: center; gap: {T.SP_3}; width: 100%; min-height: {T.TARGET_SENTUH};
+  margin-top: {T.SP_2}; padding: 0 {T.SP_3}; border: 0; border-radius: 10px; background: transparent;
+  font: 600 {T.UKURAN_TEKS_LABEL} {T.FONT_BODY}; color: {T.TEKS_VARIAN}; cursor: pointer; text-align: left; }}
+.{P}keluar-t:hover {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
+.{P}keluar-t .{P}ik {{ flex: none; }}
 .{P}av {{ width: 40px; height: 40px; border-radius: {T.RADIUS_BULAT}; display: grid; place-items: center;
   background: {T.ANAK_HEADER_AVATAR_LATAR}; color: {T.AKSEN_TEAL_TUA}; font: 800 1rem {T.FONT_HEADLINE}; flex: none; }}
 .{P}av.amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
@@ -149,7 +155,10 @@ a.{P}profil-g:hover b {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}tindak li {{ display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center;
   padding: 10px 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
 .{P}tindak li:first-child {{ border-top: 0; }}
-.{P}tindak .{P}ik {{ width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }}
+.{P}tindak .{P}ik-ubin {{ width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }}
+.{P}ik-koral {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
+.{P}ik-teal {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
+.{P}ik-amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .{P}tindak b {{ display: block; font: 700 .9rem {T.FONT_HEADLINE}; }}
 .{P}tindak small {{ font-size: .78rem; color: {T.PG_SUBTLE}; }}
 .{P}ganti-k {{ border: 2px dashed {T.AKSEN_MURID_AMBER}; background: {T.ANAK_PERHATIAN_LATAR};
@@ -222,6 +231,10 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 /* Jadwal mengajar. */
 .{P}kal-atas {{ display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }}
 .{P}nav-mg {{ display: flex; align-items: center; gap: {T.SP_1}; font: 800 .95rem {T.FONT_HEADLINE}; }}
+.{P}nav-mg > a:not(.{P}fchip) {{ width: 36px; height: 36px; border-radius: 10px; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  background: {T.LATAR_KARTU}; display: inline-grid; place-items: center; text-decoration: none;
+  font: 800 1rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.{P}nav-mg > a:not(.{P}fchip):hover {{ border-color: {T.AKSEN_TEAL_TUA}; color: {T.AKSEN_TEAL_TUA}; }}
 .{P}nav-mg button {{ width: 36px; height: 36px; border-radius: 10px; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   background: {T.LATAR_KARTU}; cursor: pointer; font: 800 1rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .{P}nav-mg button:disabled {{ opacity: .35; cursor: default; }}
@@ -574,7 +587,8 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   .{P}samping {{ position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; flex-direction: row;
     padding: {T.SP_1} 2px calc({T.SP_1} + env(safe-area-inset-bottom, 0px)); border-right: 0;
     border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; gap: 0; }}
-  .{P}samping .{P}merek, .{P}samping .{P}profil-g {{ display: none; }}
+  .{P}samping .{P}merek, .{P}samping .{P}profil-g, .{P}samping > .{P}keluar-g {{ display: none; }}
+  .{P}lainnya-isi .{P}keluar-g .{P}lainnya-k {{ width: 100%; color: {T.TEKS_GALAT}; }}
   .{P}menu {{ flex-direction: row; width: 100%; justify-content: space-around; }}
   .{P}menu a, .{P}menu button, .{P}lainnya-tombol {{ flex-direction: column; gap: 2px; min-height: 54px; padding: {T.SP_1} 1px;
     font-size: .62rem; justify-content: center; text-align: center; flex: 1; border-radius: 12px;

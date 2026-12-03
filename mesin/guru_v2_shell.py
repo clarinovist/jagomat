@@ -88,10 +88,21 @@ def _kartu_akun(nama: str, aktif: str) -> str:
             % (P, RUTE_AKUN, tanda, P, _e(inisial(nama)), _e(SUB_PROFIL)))
 
 
+RUTE_KELUAR = "/keluar"
+LABEL_KELUAR = "Keluar"
+
+
+def tombol_keluar(kelas: str) -> str:
+    """Form POST ke rute keluar yang sudah ada (sama dengan topbar v1); tanpa logika sesi baru."""
+    return ('<form class="%skeluar-g" method="post" action="%s"><button type="submit" class="%s">%s<span>%s</span></button></form>'
+            % (P, RUTE_KELUAR, kelas, ikon_modul.ikon("keluar", 20, P + "ik"), LABEL_KELUAR))
+
+
 def laci_lainnya(item: list, aktif: str, *, nama: str) -> str:
     """Laci "Lainnya" di bilah bawah HP: item di luar bilah plus Akun. Daftarnya dari `item` yang sama dengan sidebar."""
     di_laci = [i for i in item if not _di_bilah_hp(i)]
-    kartu = "".join(_kartu_lainnya(i, aktif) for i in di_laci) + _kartu_akun(nama, aktif)
+    kartu = ("".join(_kartu_lainnya(i, aktif) for i in di_laci) + _kartu_akun(nama, aktif)
+             + tombol_keluar(P + "lainnya-k"))
     aktif_di_laci = aktif == RUTE_AKUN or any(i["href"] == aktif for i in di_laci)
     return (
         '<details class="%slainnya-hp"><summary class="%slainnya-tombol%s">%s<span>%s</span></summary>'
@@ -110,7 +121,7 @@ def samping(aktif: str, item: list, *, nama: str, wa: str = "", sub: str = "") -
     return (
         '<nav class="%ssamping" aria-label="Menu Panel Guru">%s<div class="%smenu">%s%s</div>%s</nav>'
         % (P, merek(), P, "".join(_item_menu(i, aktif) for i in item),
-           laci_lainnya(item, aktif, nama=nama), profil)
+           laci_lainnya(item, aktif, nama=nama), profil + tombol_keluar(P + "keluar-t"))
     )
 
 

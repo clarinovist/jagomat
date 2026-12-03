@@ -109,3 +109,22 @@ def test_mutation_guard_cari_tanpa_filter_guru(server, jadwal, jam, v2_hidup, mo
     monkeypatch.setattr(guru_cari.murid_baca, "murid_saya", bocor)
     _, j_mutan, _ = server.minta("/guru/cari?format=json&q=Gamma", auth=AKUN_A)
     assert len(json.loads(j_mutan)["hasil"]) >= 1
+
+
+def test_v2_punya_tombol_keluar_di_sidebar_dan_laci_hp(server, jadwal, jam, v2_hidup):
+    """Bingkai v2 tidak merender topbar lama, jadi pintu keluar harus ada di sidebar (desktop) dan laci Lainnya (HP)."""
+    jam.nilai = "2026-11-24T01:55:00"
+    for rute in ("/guru", "/guru/murid", "/guru/jadwal-mengajar"):
+        kode, isi, _ = server.minta(rute, auth=AKUN_A)
+        assert kode == 200
+        laci = isi[isi.index('class="v2-lainnya-isi"'):isi.index("</details>")]
+        sidebar_sisa = isi[isi.index("</details>"):isi.index("</nav>")]
+        assert 'method="post" action="/keluar"' in laci, rute
+        assert 'method="post" action="/keluar"' in sidebar_sisa, rute
+
+
+def test_ikon_perlu_dikerjakan_pakai_ubin_berwarna(server, jadwal, jam, v2_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    _, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert '<span class="v2-ik-ubin v2-ik-koral">' in isi
+    assert 'class="v2-t v2-ik-' not in isi

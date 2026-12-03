@@ -134,7 +134,7 @@ def _perlu(perlu: Sequence[Mapping]) -> str:
     butir = []
     for p in perlu:
         nama, warna = _IK_PERLU.get(p["aksi"], ("periksa", "teal"))
-        ik = '<span class="%st %sik-%s">%s</span>' % (P, P, warna, _ikon(nama, P + "ik"))
+        ik = '<span class="%sik-ubin %sik-%s">%s</span>' % (P, P, warna, _ikon(nama, P + "ik"))
         butir.append(
             '<li>%s<div><b>%s</b><small>%s</small></div><a class="%slnk" href="%s">%s</a></li>'
             % (ik, _e(p["judul"]), _e(p["meta"]), P, _e(p["href"]), _e(p["aksi"]))
@@ -480,10 +480,10 @@ def _isian_murid(data: Mapping, semua: Sequence[Mapping], total: int) -> str:
                       % (_e(k), " selected" if data["kelas_aktif"] == k else "", _e(k)) for k in kelas_unik)
     return (
         '<div class="%salat"><input class="isian" type="search" placeholder="Saring nama atau kode" '
-        'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s</div>'
-        '<div class="%salat"><select class="pilih" data-filter-murid="kelas" aria-label="Saring kelas">'
+        'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s'
+        '<select class="pilih" data-filter-murid="kelas" aria-label="Saring kelas">'
         '<option value="%s">Semua kelas</option>%s</select></div>'
-        % (P, _chip_status(data, semua, total), P, _e(_url_daftar(data, kelas="", hal=1)), pilihan)
+        % (P, _chip_status(data, semua, total), _e(_url_daftar(data, kelas="", hal=1)), pilihan)
     )
 
 
