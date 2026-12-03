@@ -1,9 +1,12 @@
-"""Baca Lomba untuk Panel Guru v2 (7d): menu, anak yang bisa diatur Guru, penugasan aktif, kelas, dan ringkasan.
+"""Baca Lomba untuk Panel Guru v2 (7d, 7f): menu, pilihan event, anak yang bisa diatur Guru, penugasan, dan ringkasan.
 
 Anak yang bisa diatur = pemilik keluarga (`siswa.pemilik`) ATAU murid penugasan (`guru_murid_baca.murid_saya`). Setiap
-id disaring lagi lewat `guru_akses.boleh_siswa` (satu sumber kepemilikan). Anak "ditugaskan" = penugasan aktif ke event
-yang berstatus aktif (`contest_event.aktif`). Kelas dibaca dari `profil_belajar.kelas_sekolah` (kelas sekolah 1-6);
-`siswa.tingkat` berisi level P3-P6 dan tidak dipakai. Kelas belum diisi = tidak dibatasi (KP-17).
+id disaring lagi lewat `guru_akses.boleh_siswa` (satu sumber kepemilikan). Kelas dibaca dari `profil_belajar.kelas_sekolah`
+(kelas sekolah 1-6); `siswa.tingkat` berisi level P3-P6 dan tidak dipakai. Kelas belum diisi = tidak dibatasi (KP-17).
+
+Pilihan event (T4b-B): event berstatus aktif ATAU arsip yang punya penugasan aktif milik anak guru ini; draf tidak pernah.
+Anak "ditugaskan" ke sebuah event = penugasan aktif dengan `paket_id` event itu. Tugaskan dan Atur hanya untuk event
+aktif (diurus `guru_lomba_http`); event arsip tetap bisa dibaca dan dicatat hasilnya.
 
 Ringkasan memakai helper kartu orang tua (`orang_tua_kartu_lomba`): "x/y latihan minggu ini" dan "N anak belum latihan 3
 hari" (tanpa sesi sah yang dimulai dalam `HARI_BELUM_LATIHAN` hari WIB terakhir, termasuk hari ini).
@@ -12,6 +15,7 @@ Lomba per anak.
 """
 from __future__ import annotations
 
+import datetime
 import logging
 import sqlite3
 from dataclasses import dataclass
@@ -37,6 +41,7 @@ import pesanan_alur
 
 _log = logging.getLogger(__name__)
 HARI_BELUM_LATIHAN = 3
+STATUS_PILIHAN = (CE.STATUS_AKTIF, CE.STATUS_ARSIP)
 _GALAT_JADWAL = (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, OSError)
 _TANPA_TABEL = "no such table"
 
@@ -57,13 +62,26 @@ class AnakLomba(AnakKandidat):
 
 
 @dataclass(frozen=True)
+class PilihanEvent:
+    paket: PK.PaketLomba
+    status: str                          # CE.STATUS_AKTIF atau CE.STATUS_ARSIP
+
+    @property
+    def aktif(self) -> bool:
+        return self.status == CE.STATUS_AKTIF
+
+
+@dataclass(frozen=True)
 class HalamanLomba:
     paket: PK.PaketLomba
     event_id: str
+    pilihan: Tuple[PilihanEvent, ...]    # event yang bisa dipilih guru ini (aktif dulu, lalu arsip)
+    aktif: bool                          # event yang dibuka berstatus aktif (Tugaskan dan Atur tampil)
+    bisa_catat: bool                     # tanggal lomba sudah tiba (atau tanpa tanggal); form Catat hasil tampil
     rentang_kelas: Optional[Tuple[int, int]]
     hari_lagi: Optional[int]             # None bila event tanpa tanggal
     ditugaskan: Tuple[AnakLomba, ...]
-    kandidat: Tuple[AnakKandidat, ...]   # sudah disaring kelas peserta
+    kandidat: Tuple[AnakKandidat, ...]   # sudah disaring kelas peserta; kosong untuk event arsip
     sesi_minggu_ini: int
     target_minggu_ini: Optional[int]     # jumlah target semua anak; None bila tak ada anak yang punya target
     belum_latihan: int
@@ -77,6 +95,12 @@ def belum_latihan(sesi: Sequence[R.RingkasSesi], epoch: int) -> bool:
     """True bila tak ada sesi sah yang dimulai sejak awal hari WIB ke-`HARI_BELUM_LATIHAN` terakhir (termasuk hari ini)."""
     awal = PK.awal_hari_wib(epoch) - (HARI_BELUM_LATIHAN - 1) * PK.DETIK_PER_HARI
     return not any(s.mulai_epoch >= awal for s in sesi)
+
+
+def hasil_boleh_dicatat(paket: PK.PaketLomba, epoch: int) -> bool:
+    """Catat hasil dibuka mulai hari lomba (kalender WIB); event tanpa tanggal tidak bisa ditahan."""
+    hari = PK.hari_menuju_lomba(paket, epoch)
+    return hari is None or hari <= 0
 
 
 def _kandidat_ids(kon, principal, baku: str) -> List[int]:
@@ -102,44 +126,98 @@ def anak_guru(kon, principal, baku: str) -> List[int]:
     return [sid for sid in _kandidat_ids(kon, principal, baku) if guru_akses.boleh_siswa(kon, principal, sid)]
 
 
-def ditugaskan_aktif(kon, siswa_id: int) -> Optional[AS.Penugasan]:
-    """Penugasan anak bila aktif DAN event-nya berstatus aktif; None bila tidak."""
+def ditugaskan_ke(kon, siswa_id: int, event_id: str) -> Optional[AS.Penugasan]:
+    """Penugasan aktif anak ke event ini; status event tidak diperiksa di sini (urusan pemanggil)."""
     penugasan = AS.ambil(kon, siswa_id)
-    if penugasan is None or not penugasan.aktif or not CE.aktif(kon, penugasan.paket_id):
+    if penugasan is None or not penugasan.aktif or penugasan.paket_id != event_id:
         return None
     return penugasan
 
 
-def _id_penugasan_aktif(kon, ids: Sequence[int]) -> List[int]:
-    """Prasaring murah: id yang punya baris penugasan aktif (belum dicek status event atau guard)."""
+def penugasan_guru_aktif(kon, ids: Sequence[int]) -> Tuple[Tuple[str, int], ...]:
+    """Pasangan (event_id, siswa_id) penugasan aktif anak-anak ini; status event diurus `_pilihan_event`."""
     if not ids:
-        return []
+        return ()
     try:
         baris = kon.execute(
-            f"SELECT siswa_id FROM lomba_penugasan WHERE aktif = 1 AND siswa_id IN ({_tanda(ids)})", list(ids)).fetchall()
+            f"SELECT paket_id, siswa_id FROM lomba_penugasan WHERE aktif = 1 AND siswa_id IN ({_tanda(ids)}) "
+            "ORDER BY siswa_id", list(ids)).fetchall()
     except sqlite3.OperationalError as galat:
         if _TANPA_TABEL not in str(galat):
             raise
-        return []
-    return [int(b["siswa_id"]) for b in baris]
+        return ()
+    return tuple((str(b["paket_id"]), int(b["siswa_id"])) for b in baris)
 
 
-def ada_anak_ditugaskan(kon, principal, baku: str) -> bool:
-    """KP-26: guru punya >=1 anak yang lolos guard DAN penugasannya aktif ke event aktif."""
-    kandidat = _kandidat_ids(kon, principal, baku)
-    return any(ditugaskan_aktif(kon, sid) is not None and guru_akses.boleh_siswa(kon, principal, sid)
-               for sid in _id_penugasan_aktif(kon, kandidat))
+def _urut_aktif(pilihan: PilihanEvent) -> tuple:
+    """Event aktif: bertanggal paling awal dulu, tanpa tanggal di belakang (sama dengan `CE.id_bawaan`)."""
+    tanggal = pilihan.paket.tanggal_lomba
+    return (tanggal is None, tanggal or datetime.date.min, pilihan.paket.id)
+
+
+def _urut_arsip(pilihan: PilihanEvent) -> tuple:
+    """Event arsip (dipakai terbalik): tanggal terbaru dulu, yang tanpa tanggal di belakang."""
+    tanggal = pilihan.paket.tanggal_lomba
+    return (tanggal is not None, tanggal or datetime.date.min, pilihan.paket.id)
+
+
+def _pilihan_dari_id(kon, event_id: str) -> Optional[PilihanEvent]:
+    hasil = CE.baca(kon, event_id)
+    if hasil is None or hasil.status not in STATUS_PILIHAN:
+        return None
+    return PilihanEvent(hasil.paket, hasil.status)
+
+
+def _pilihan_event(kon, pasangan: Sequence[Tuple[str, int]]) -> Tuple[PilihanEvent, ...]:
+    """Event aktif lalu arsip yang punya penugasan anak guru ini; draf dan event tak terbaca tidak pernah masuk."""
+    calon = [p for p in (_pilihan_dari_id(kon, eid) for eid in dict.fromkeys(e for e, _ in pasangan)) if p is not None]
+    aktif = sorted((p for p in calon if p.aktif), key=_urut_aktif)
+    arsip = sorted((p for p in calon if not p.aktif), key=_urut_arsip, reverse=True)
+    return tuple(aktif + arsip)
+
+
+def pilihan_guru(kon, principal, baku: str) -> Tuple[PilihanEvent, ...]:
+    """Daftar event yang bisa dipilih guru ini (aktif dulu, lalu arsip)."""
+    return _pilihan_event(kon, penugasan_guru_aktif(kon, anak_guru(kon, principal, baku)))
+
+
+def pilih_event(pilihan: Sequence[PilihanEvent], diminta: str, bawaan: str) -> Optional[PilihanEvent]:
+    """Event yang dibuka: `diminta` harus ada di pilihan (selain itu None = 404).
+    Kosong = bawaan bila aktif, lalu yang pertama."""
+    if diminta:
+        return next((p for p in pilihan if p.paket.id == diminta), None)
+    cocok = next((p for p in pilihan if p.paket.id == bawaan and p.aktif), None)
+    return cocok or (pilihan[0] if pilihan else None)
+
+
+def event_dipilih(kon, principal, baku: str, diminta: str) -> Optional[PilihanEvent]:
+    """Event untuk POST guru (Tugaskan, Catat hasil); None bila tidak ada di daftar guru ini (404 di pemanggil)."""
+    return pilih_event(pilihan_guru(kon, principal, baku), diminta, CE.id_bawaan(kon))
+
+
+def _menu_untuk_event(kon, pilihan: PilihanEvent, pasangan: Sequence[Tuple[str, int]]) -> bool:
+    """Event aktif: menu tampil. Event arsip: menu tampil bila ada anak yang belum punya hasil resmi."""
+    if pilihan.aktif:
+        return True
+    sudah = hasil_resmi.untuk_event(kon, pilihan.paket.id)
+    return any(sid not in sudah for eid, sid in pasangan if eid == pilihan.paket.id)
+
+
+def ada_lomba_menu(kon, principal, baku: str) -> bool:
+    """KP-26 diperluas: anak ditugaskan ke event aktif, atau event arsip dengan anak yang belum punya hasil resmi."""
+    pasangan = penugasan_guru_aktif(kon, anak_guru(kon, principal, baku))
+    return any(_menu_untuk_event(kon, p, pasangan) for p in _pilihan_event(kon, pasangan))
 
 
 def tampil_menu(principal) -> bool:
-    """Menu "Lomba" tampil: sakelar OSN_LOMBA hidup dan `ada_anak_ditugaskan`. Galat baca = tidak tampil (fail-closed)."""
+    """Menu "Lomba" tampil: sakelar OSN_LOMBA hidup dan `ada_lomba_menu`. Galat baca = tidak tampil (fail-closed)."""
     if principal is None or getattr(principal, "peran", None) != "guru" or not contest_gate.aktif():
         return False
     baku = kelas_dasar.ke_baku(pesanan_alur.waktu_sekarang())
     try:
         with database.buka() as kon:
-            return ada_anak_ditugaskan(kon, principal, baku)
-    except sqlite3.Error as galat:
+            return ada_lomba_menu(kon, principal, baku)
+    except (sqlite3.Error, ValueError) as galat:
         _log.warning("menu lomba guru tidak terbaca: %s", type(galat).__name__)
         return False
 
@@ -192,29 +270,43 @@ def _jumlah_target(anak: Sequence[AnakLomba]) -> Optional[int]:
     return sum(target) if target else None
 
 
-def muat_halaman(kon, principal, epoch: int, baku: str) -> Optional[HalamanLomba]:
-    """Data halaman Lomba guru; None bila event bawaan tidak aktif atau tak ada anak ditugaskan (dijawab 404)."""
-    event_id = CE.id_bawaan(kon)
-    paket = CE.muat(kon, event_id)
-    if paket is None or not CE.aktif(kon, event_id):
-        return None
+def _anak_di_event(kon, event_id: str, ids: Sequence[int], pasangan, epoch: int, nama, kelas,
+                    hasil) -> Tuple[AnakLomba, ...]:
+    milik_event = {sid for eid, sid in pasangan if eid == event_id}
+    return tuple(_anak_ditugaskan(kon, sid, nama.get(sid, ""), kelas.get(sid), epoch, hasil.get(sid))
+                 for sid in ids if sid in milik_event)
+
+
+def _kandidat_event(ids: Sequence[int], pasangan, pilihan: Sequence[PilihanEvent], nama, kelas,
+                    rentang: Optional[Tuple[int, int]]) -> Tuple[AnakKandidat, ...]:
+    """Anak yang boleh ditugaskan ke event aktif: belum ditugaskan ke event aktif mana pun dan kelasnya di rentang."""
+    aktif_ids = {p.paket.id for p in pilihan if p.aktif}
+    terdaftar = {sid for eid, sid in pasangan if eid in aktif_ids}
+    return tuple(AnakKandidat(sid, nama.get(sid, ""), kelas.get(sid)) for sid in ids
+                 if sid not in terdaftar and not tugas.di_luar_rentang(kelas.get(sid), rentang))
+
+
+def muat_halaman(kon, principal, epoch: int, baku: str, diminta: str = "") -> Optional[HalamanLomba]:
+    """Data halaman Lomba guru untuk event `diminta` (kosong = bawaan). None bila event tak ada di daftar guru atau
+    tak ada anak ditugaskan ke event itu; pemanggil menjawabnya 404."""
     ids = anak_guru(kon, principal, baku)
+    pasangan = penugasan_guru_aktif(kon, ids)
+    pilihan = _pilihan_event(kon, pasangan)
+    pilih = pilih_event(pilihan, diminta, CE.id_bawaan(kon))
+    if pilih is None:
+        return None
+    event_id = pilih.paket.id
     nama, kelas = _nama(kon, ids), kelas_anak(kon, ids)
     rentang = rentang_kelas(kon, event_id)
     hasil = hasil_resmi.untuk_event(kon, event_id)
-    ditugaskan, kandidat = [], []
-    for sid in ids:
-        if ditugaskan_aktif(kon, sid) is not None:
-            ditugaskan.append(_anak_ditugaskan(kon, sid, nama.get(sid, ""), kelas.get(sid), epoch, hasil.get(sid)))
-        else:
-            kandidat.append(AnakKandidat(sid, nama.get(sid, ""), kelas.get(sid)))
+    ditugaskan = _anak_di_event(kon, event_id, ids, pasangan, epoch, nama, kelas, hasil)
     if not ditugaskan:
         return None
-    anak = tuple(ditugaskan)
+    kandidat = _kandidat_event(ids, pasangan, pilihan, nama, kelas, rentang) if pilih.aktif else ()
     return HalamanLomba(
-        paket=paket, event_id=event_id, rentang_kelas=rentang, hari_lagi=PK.hari_menuju_lomba(paket, epoch),
-        ditugaskan=anak,
-        kandidat=tuple(k for k in kandidat if not tugas.di_luar_rentang(k.kelas, rentang)),
-        sesi_minggu_ini=sum(a.sesi_minggu_ini for a in anak),
-        target_minggu_ini=_jumlah_target(anak),
-        belum_latihan=sum(1 for a in anak if a.belum_latihan))
+        paket=pilih.paket, event_id=event_id, pilihan=pilihan, aktif=pilih.aktif,
+        bisa_catat=hasil_boleh_dicatat(pilih.paket, epoch), rentang_kelas=rentang,
+        hari_lagi=PK.hari_menuju_lomba(pilih.paket, epoch), ditugaskan=ditugaskan, kandidat=kandidat,
+        sesi_minggu_ini=sum(a.sesi_minggu_ini for a in ditugaskan),
+        target_minggu_ini=_jumlah_target(ditugaskan),
+        belum_latihan=sum(1 for a in ditugaskan if a.belum_latihan))

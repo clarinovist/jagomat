@@ -6,14 +6,25 @@ identik), penugasan ke event (400). Penolakan tanpa tulis dibuktikan dengan juml
 """
 from __future__ import annotations
 
+import datetime
 import re
+
+import pytest
 
 from test_guru_lomba_v2 import (  # noqa: F401 - `s` adalah fixture 7d, dipakai ulang
     ADMIN, EVENT_ID, _aktifkan, _token_halaman, _tidak_ada, raw, s,
 )
+import guru_lomba_http as lomba_http
 
 RUTE_HASIL = "/guru/lomba/hasil"
-PRG_DICATAT = "/guru/lomba?hasil=dicatat"
+PRG_DICATAT = f"/guru/lomba?hasil=dicatat&event={EVENT_ID}"
+# Corexis bertanggal 12 Des 2026: Catat hasil baru dibuka pada hari lomba. Jam uji 13 Des 2026, 10.00 WIB.
+EPOCH_HARI_LOMBA = int(datetime.datetime(2026, 12, 13, 3, 0, tzinfo=datetime.timezone.utc).timestamp())
+
+
+@pytest.fixture(autouse=True)
+def _hari_lomba_sudah_tiba(s, monkeypatch):
+    monkeypatch.setattr(lomba_http, "_sekarang", lambda: EPOCH_HARI_LOMBA)
 
 
 def _token_hasil(s_uji) -> str:

@@ -4,7 +4,8 @@ Gerbang yang gagal = 404 identik rute tak dikenal (`lembaga_http._tidak_ada`), t
 sakelar Panel Guru v2 mati, sakelar `OSN_LOMBA` mati, atau (GET) tak ada anak ditugaskan ke event aktif (KP-26).
 Asal sama untuk POST dicek dispatcher `web.py` sebelum modul ini.
 
-POST, berhenti tanpa tulis pada langkah pertama yang gagal: gerbang (404), isian (400), event bawaan harus aktif (404),
+POST, berhenti tanpa tulis pada langkah pertama yang gagal: gerbang (404), isian (400), event harus ada di daftar guru
+(404) dan aktif untuk Tugaskan (404),
 token terikat event (403), tiap id lolos `guru_akses` (404 untuk SEMUA id bila satu gagal), kelas peserta dan event lain
 (400). Tanpa anak dipilih: PRG 303 `?galat=pilih`. Sukses: tulis dalam satu transaksi lalu PRG 303 `?hasil=ditugaskan`.
 
@@ -21,7 +22,6 @@ import urllib.parse
 from typing import Callable, Dict, List, Optional, Tuple
 
 import contest_assignment_store as AS
-import contest_event as CE
 import contest_gate
 import database
 import form_token
@@ -43,10 +43,10 @@ AWAL_AKSI = "tugaskan:"
 DOMAIN_HASIL = b"guru-lomba-hasil-v1:"
 AWAL_AKSI_HASIL = "hasil:"
 _POLA_ID = re.compile(r"[1-9][0-9]{0,9}")
-KUNCI_FORM = frozenset({"token", "siswa"})
-KUNCI_FORM_HASIL = frozenset({"token", "siswa", "hasil", "catatan"})
+KUNCI_FORM = frozenset({"token", "siswa", "event"})
+KUNCI_FORM_HASIL = frozenset({"token", "siswa", "hasil", "catatan", "event"})
 BATAS_FORM = 4096
-MAKS_ISIAN = tugas.MAKS_ANAK_PER_TUGAS + 2   # id + token + satu cadangan; lebih dari itu ditolak parser
+MAKS_ISIAN = tugas.MAKS_ANAK_PER_TUGAS + 3   # id + token + event + satu cadangan; lebih dari itu ditolak parser
 
 
 class _Tolak(Exception):
@@ -100,7 +100,7 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
     baku = jadwal_http._kini()
     try:
         with database.buka() as kon:
-            data = baca.muat_halaman(kon, principal, epoch, baku)
+            data = baca.muat_halaman(kon, principal, epoch, baku, params.get("event", ""))
             if data is None:
                 return None
             token = _buat_token(principal, penangan, data.event_id)
@@ -160,12 +160,31 @@ def _ids_dari_isian(pasangan: Dict[str, List[str]]) -> List[int]:
     return ids
 
 
-def _event_aktif(kon) -> str:
-    """Event yang dipakai Tugaskan (`CE.id_bawaan`); tidak aktif = rute tak tersedia (404)."""
-    event_id = CE.id_bawaan(kon)
-    if not CE.aktif(kon, event_id):
+def _query(kunci: str, nilai: str, event_id: str) -> str:
+    """Query PRG: hasil/galat plus event yang diproses, supaya halaman kembali ke event yang sama."""
+    return "?" + urllib.parse.urlencode([(kunci, nilai), ("event", event_id)])
+
+
+def _event_dari_isian(pasangan: Dict[str, List[str]]) -> str:
+    """Isian `event` (opsional; kosong = bawaan). Lebih dari satu nilai = 400."""
+    nilai = pasangan.get("event", [""])
+    if len(nilai) != 1:
+        raise _Tolak(400)
+    return nilai[0]
+
+
+def _event_guru(kon, principal, pasangan: Dict[str, List[str]], baku: str) -> baca.PilihanEvent:
+    """Event yang diproses guru ini; di luar daftar guru (asing, draf, tak ada) = 404 identik tanpa tulis."""
+    pilih = baca.event_dipilih(kon, principal, baku, _event_dari_isian(pasangan))
+    if pilih is None:
         raise _Tolak(404)
-    return event_id
+    return pilih
+
+
+def _pastikan_aktif(pilih: baca.PilihanEvent) -> None:
+    """Tugaskan dan Atur hanya untuk event aktif; event arsip = 404 identik tanpa tulis."""
+    if not pilih.aktif:
+        raise _Tolak(404)
 
 
 def _periksa_token(penangan, principal, pasangan: Dict[str, List[str]], event_id: str) -> None:
@@ -198,15 +217,18 @@ def _tulis(kon, principal, ids: List[int], event_id: str) -> None:
 def _tugaskan(penangan, principal, pasangan: Dict[str, List[str]]) -> str:
     """Query tujuan PRG bila berhasil atau tanpa pilihan; melempar `_Tolak` bila ditolak (tanpa tulis)."""
     ids_mentah = _ids_dari_isian(pasangan)
+    baku = jadwal_http._kini()
     with database.buka() as kon:
-        event_id = _event_aktif(kon)
+        pilih = _event_guru(kon, principal, pasangan, baku)
+        _pastikan_aktif(pilih)
+        event_id = pilih.paket.id
         _periksa_token(penangan, principal, pasangan, event_id)
         if not ids_mentah:
-            return "?galat=pilih"
+            return _query("galat", "pilih", event_id)
         _periksa_akses(kon, principal, ids_mentah)
         _periksa_penugasan(kon, ids_mentah, event_id)
         _tulis(kon, principal, ids_mentah, event_id)
-    return "?hasil=ditugaskan"
+    return _query("hasil", "ditugaskan", event_id)
 
 
 def _jawab_tolak(penangan, kode: int) -> None:
@@ -236,9 +258,14 @@ def _periksa_token_hasil(penangan, principal, pasangan: Dict[str, List[str]], ev
 
 
 def _periksa_ditugaskan_event(kon, siswa_id: int, event_id: str) -> None:
-    """Hasil hanya untuk anak yang penugasannya aktif ke event ini; selain itu 400 tanpa tulis."""
-    penugasan = baca.ditugaskan_aktif(kon, siswa_id)
-    if penugasan is None or penugasan.paket_id != event_id:
+    """Hasil hanya untuk anak yang penugasannya aktif ke event ini (aktif atau arsip); selain itu 400 tanpa tulis."""
+    if baca.ditugaskan_ke(kon, siswa_id, event_id) is None:
+        raise _Tolak(400)
+
+
+def _periksa_tanggal(pilih: baca.PilihanEvent, epoch: int) -> None:
+    """Hasil baru dicatat mulai hari lomba (WIB); sebelum itu 400 tanpa tulis."""
+    if not baca.hasil_boleh_dicatat(pilih.paket, epoch):
         raise _Tolak(400)
 
 
@@ -255,13 +282,16 @@ def _tulis_hasil(kon, principal, siswa_id: int, event_id: str, hasil: str, catat
 def _catat_hasil(penangan, principal, pasangan: Dict[str, List[str]]) -> str:
     """Query tujuan PRG bila tercatat; melempar `_Tolak` bila ditolak (tanpa tulis)."""
     siswa_id, hasil, catatan = _isian_hasil(pasangan)
+    epoch, baku = _sekarang(), jadwal_http._kini()
     with database.buka() as kon:
-        event_id = _event_aktif(kon)
+        pilih = _event_guru(kon, principal, pasangan, baku)
+        event_id = pilih.paket.id
         _periksa_token_hasil(penangan, principal, pasangan, event_id)
         _periksa_akses(kon, principal, [siswa_id])
         _periksa_ditugaskan_event(kon, siswa_id, event_id)
+        _periksa_tanggal(pilih, epoch)
         _tulis_hasil(kon, principal, siswa_id, event_id, hasil, catatan)
-    return "?hasil=dicatat"
+    return _query("hasil", "dicatat", event_id)
 
 
 # --- Dispatch POST ------------------------------------------------------------------------------
