@@ -148,13 +148,22 @@ def test_panduan_tidak_cache_sakelar_hidup_ke_mati(monkeypatch):
     assert 'Bilangan Dasar' not in question_variants_ui.panduan_variasi()
 
 
-@pytest.mark.parametrize('jalur', ['/sesi/{sesi}', '/sesi/{sesi}/tinjauan', '/laporan/{anak}',
+@pytest.mark.parametrize('jalur', ['/sesi/{sesi}', '/laporan/{anak}',
                                   '/anak/{anak}?section=riwayat', '/sesi/{sesi}/cetak',
                                   '/lembar/{sesi}', '/lembar/{sesi}/penilaian'])
 def test_mati_pembaca_tetap_200(server, monkeypatch, jalur):
     sumber = sumber_dasar(server, monkeypatch)
     kode, _, _ = server.minta(jalur.format(sesi=sumber, anak=server.siswa), auth=('guru', SANDI_GURU))
     assert kode == 200
+
+
+def test_get_tinjauan_bukan_rute_baca(server, monkeypatch):
+    """/sesi/<id>/tinjauan hanya POST (Simpan tinjauan); GET = sufiks tak dikenal -> 404 tanpa efek (ffe19909)."""
+    sumber = sumber_dasar(server, monkeypatch)
+    awal = keadaan(server)
+    kode, _, _ = server.minta('/sesi/%d/tinjauan' % sumber, auth=('guru', SANDI_GURU))
+    assert kode == 404
+    assert keadaan(server) == awal
 
 
 @pytest.mark.parametrize('jalur', ['/sesi/{id}', '/sesi/{id}/tinjauan', '/laporan/{id}',
