@@ -125,7 +125,8 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
 Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja diambil:
 
 - **Buat tugas**: Pratinjau soal dan Ganti semua soal sebelum dikirim. Tingkat kesulitan Mudah/Sedang/Sulit relatif
-  kelas anak. Pilihan jumlah 5/8/10/15/20/30. Diagnostik baku dipertahankan.
+  kelas anak. Pilihan jumlah 5/8/10/15/20/30. Diagnostik baku tidak lagi ditawarkan di form
+  (ikut mockup, 4 Des 2026); server tetap menerima jenis itu dari form lama.
 - **Detail murid guru, tab Latihan & Diagnosis**: kartu Perkembangan Peta Kemampuan diambil dari laporan Peta yang
   terakhir terbit, bukan "hanya dari sesi terkonfirmasi" seperti di mockup.
 - **Nonaktifkan guru**: kartu "Yang terjadi otomatis" hanya menyebut perilaku nyata:

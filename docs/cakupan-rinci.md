@@ -89,8 +89,8 @@ v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di 
 tanpa order) dengan profil `/guru/anak/<id>`. Sejak P8d, guru (bukan admin) yang membuka ruang kerja lama `/anak/<id>` saat v2 hidup dialihkan ke profil itu (tab Latihan & Diagnosis); guard akses sama, yang tidak berhak tetap 404 identik. Chip `?jenis=` (P6e): Semua, Private (tabel saja), Anak saya (anak
 `siswa.pemilik` = guru), Perlu ditinjau (tugas menunggu periksa, laporan sesi belum dikirim, catatan akhir belum ditulis,
 atau sesi perlu ditinjau); semua chip hanya menyaring murid milik guru sesi, nilai asing = Semua. Tab Latihan & Diagnosis (v2) memuat Buat sesi (T4a, 3 Des 2026;
-dibuka juga dari tombol "Buat sesi" di kepala profil): jenis Diagnostik / Latihan cepat / Diagnostik baku (keputusan Pemilik:
-baku dipertahankan), level relatif terhadap kelas anak (sesuai, turun, naik; materi yang tidak mendukung level itu memakai
+dibuka juga dari tombol "Buat sesi" di kepala profil): jenis Diagnostik / Latihan cepat (Diagnostik baku tidak
+ditawarkan lagi sejak 4 Des 2026, ikut mockup; server tetap menerima jenis itu), level relatif terhadap kelas anak (sesuai, turun, naik; materi yang tidak mendukung level itu memakai
 profil terdekat dan pesan sukses menyebut kelas yang dipakai), jumlah 5/8/10/15/20/30 (bawaan 10), waktu tanpa batas/20
 menit hanya untuk Latihan cepat (jenis lain selalu tanpa timer), dan cara mengerjakan Dari akun / Tautan sekali pakai /
 Lembar cetak. Cara tidak disimpan: hanya menentukan tujuan setelah dibuat (tab; tab dengan sorotan baris dan petunjuk Salin

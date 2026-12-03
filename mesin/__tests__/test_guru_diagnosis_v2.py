@@ -403,16 +403,15 @@ def test_panel_buat_sesi_terbuka_hanya_dengan_buat_satu(server, dunia):
 
 def test_form_buat_sesi_menampilkan_pilihan_sesuai_mockup(server, dunia):
     isi = server.minta(_jalur(dunia.beta) + "?tab=diagnosis&buat=1", auth=AKUN_A)[1]
-    for teks in ("Diagnostik", "Latihan cepat", "Diagnostik baku", "Pilihan ganda, dinilai otomatis, tanpa kode.",
+    for teks in ("Diagnostik", "Latihan cepat", "Pilihan ganda, dinilai otomatis, tanpa kode.",
                  "Anak menulis cara dan alasan. Kamu memberi kode kesalahan tiap soal.",
-                 "Paket tetap lintas materi. Tidak memakai materi, jumlah, atau waktu.",
                  "Lembar cetak: jawaban dari kertas kamu masukkan di layar Tinjau, lalu foto kertasnya bisa dilampirkan.",
                  "Kelas 2", "Kelas 4", "Tanpa batas waktu", "20 menit untuk satu sesi",
                  "Tautan sekali pakai"):
         assert teks in isi, teks
-    for lama in ("Latihan campuran", "Tes diagnostik baku"):
+    for lama in ("Latihan campuran", "Tes diagnostik baku", "Diagnostik baku", "Paket tetap lintas materi"):
         assert lama not in isi, lama
-    assert _nilai_radio(isi, "jenis") == ["campuran", "cepat", "diagnostik"]
+    assert _nilai_radio(isi, "jenis") == ["campuran", "cepat"]
     assert _nilai_radio(isi, "jumlah_soal") == ["5", "8", "10", "15", "20", "30"]
     assert _nilai_radio(isi, "durasi_menit") == ["", "20"]
     assert _nilai_radio(isi, "cara") == ["akun", "tautan", "cetak"]

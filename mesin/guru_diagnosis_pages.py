@@ -57,8 +57,7 @@ _WARNA_STATUS = {
 _JENIS = (
     (aturan.JENIS_CAMPURAN, "Diagnostik", "Anak menulis cara dan alasan. Kamu memberi kode kesalahan tiap soal."),
     (aturan.JENIS_CEPAT, "Latihan cepat", "Pilihan ganda, dinilai otomatis, tanpa kode."),
-    (aturan.JENIS_DIAGNOSTIK, "Diagnostik baku", "Paket tetap lintas materi. Tidak memakai materi, jumlah, atau waktu."),
-)
+)  # Diagnostik baku tidak ditawarkan lagi (ikut mockup, 4 Des 2026); server tetap menerimanya dari form lama.
 _BENTUK_WAKTU = "%Y-%m-%d %H:%M:%S"
 _LABEL_AKSI_UTAMA = {"perlu": "Tinjau", "draf": "Lanjut tinjau"}
 _KALIMAT_FOKUS = ("Fokus diambil dari kode K atau H yang sama di dua sesi yang sudah dikonfirmasi. "
