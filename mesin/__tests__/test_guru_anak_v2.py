@@ -1,4 +1,4 @@
-"""Profil anak K2 `/guru/anak/<siswa_id>` dan bagian "Anak di akunmu" (P3 tahap 3b).
+"""Profil anak K2 `/guru/anak/<siswa_id>` dan anak akun di tabel Murid (P3 tahap 3b).
 
 Pemilik keluarga (`siswa.pemilik`) dan guru penugasan aktif boleh membuka profil. Guru lain, guru asal setelah
 ganti guru permanen, pengganti izin, murid, anonim, dan admin mendapat jawaban yang identik dengan rute tak dikenal
@@ -240,12 +240,12 @@ def test_sakelar_profil_murid_mati_404_identik(server, dunia, monkeypatch):
     _404_identik_tanpa_efek(server, _jalur(dunia.beta), AKUN_A)
 
 
-# --- daftar /guru/murid: bagian "Anak di akunmu" ---------------------------------------------------------------
+# --- daftar /guru/murid: anak akun di tabel Murid ---------------------------------------------------------------
 
 
 def test_daftar_bagian_anak_akun_tanpa_duplikat_private(server, dunia):
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
-    assert kode == 200 and "Anak di akunmu" in isi
+    assert kode == 200 and 'id="anak-akun"' in isi
     assert _tautan_anak(dunia.rumah) in isi  # tanpa order, pemilik keluarga
     assert _tautan_anak(dunia.alfa) in isi  # Mini, pemilik keluarga: bukan tabel Private, tetap di bagian anak
     assert _tautan_anak(dunia.beta) not in isi  # Private guru ini: hanya di tabel Private
@@ -265,13 +265,13 @@ def test_daftar_pemilik_dengan_order_di_guru_lain_tampil_di_bagian_anak(server, 
 
 def test_daftar_tanpa_anak_milik_tidak_menampilkan_bagian(server, dunia):
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_C)
-    assert kode == 200 and "Anak di akunmu" not in isi
+    assert kode == 200 and 'href="/guru/anak/' not in isi
 
 
 def test_daftar_v1_tanpa_bagian_anak(server, dunia, monkeypatch):
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
-    assert kode == 200 and "Anak di akunmu" not in isi
+    assert kode == 200 and 'href="/guru/anak/' not in isi
 
 
 def test_bagian_anak_dibatasi_dan_menyebut_total(server, dunia, monkeypatch):

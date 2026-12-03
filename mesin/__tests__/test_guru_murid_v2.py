@@ -74,7 +74,7 @@ def test_ganti_guru_permanen_lepas_murid_dari_guru_asal(server, jadwal, jam, v2_
         sid_delta = kon.execute("SELECT id FROM siswa WHERE nama='Anak Sintetis Delta'").fetchone()[0]
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_B)
     assert kode == 200 and 'href="/guru/murid/%s"' % ord_delta not in isi  # lepas dari tabel Private guru asal
-    assert 'href="/guru/anak/%d"' % sid_delta in isi  # pemilik keluarga tetap melihat anak di "Anak di akunmu" (K2)
+    assert 'href="/guru/anak/%d"' % sid_delta in isi  # pemilik keluarga tetap melihat anak di tabel Murid (K2)
     assert server.minta("/guru/anak/%d" % sid_delta, auth=AKUN_B)[0] == 200  # pemilik tetap berakses
     assert server.minta("/guru/murid/%s?tab=hadir" % ord_delta, auth=AKUN_B)[:2] == tak_ada
     kode_baru, isi_baru, _ = server.minta("/guru/murid", auth=AKUN_A)
@@ -92,7 +92,7 @@ def test_tabel_murid_v2_kolom_k3_k7_dan_csp_tanpa_connect(server, jadwal, jam, v
     k, isi, hdr = server.minta("/guru/murid", auth=AKUN_A)
     assert k == 200
     assert "data-tabel-murid-v2" in isi and kode in isi and "Anak Sintetis Beta" in isi
-    assert "Belum ada data" in isi
+    assert "Sesi diagnostik terakhir" in isi  # kolom diagnosis di tabel satu (T4a-6)
     assert "Anak Sintetis Gamma" not in isi
     # K3: sekolah/kurikulum/tanggal lahir/bahasa tidak tampil
     for terlarang in ("Kurikulum", "Sekolah", "Tanggal lahir", "Bahasa pengantar"):
@@ -184,7 +184,7 @@ def test_bug4_k1_tabel_private_tanpa_anak_mini(server, jadwal, jam, v2_murid_hid
     jam.nilai = "2026-11-24T01:55:00"
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode == 200 and "Anak Sintetis Beta" in isi
-    # Alfa (Mini) tidak masuk tabel Private; ia tampil di "Anak di akunmu" karena pemilik keluarganya guru ini (K2)
+    # Alfa (Mini) tidak masuk tabel Private; ia tampil sebagai anak akun karena pemilik keluarganya guru ini (K2)
     assert "/guru/murid/" + jadwal["ord_alfa"] not in isi
     k_prof, isi_prof, _ = server.minta("/guru/murid/" + jadwal["ord_alfa"], auth=AKUN_A)
     assert k_prof == 200 and "Anak Sintetis Alfa" in isi_prof

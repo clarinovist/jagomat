@@ -28,7 +28,14 @@ import tugas_anak_baca
 
 _log = logging.getLogger(__name__)
 MAKS_MATERI = 5
-MAKS_ANAK_AKUN = 100  # daftar "Anak di akunmu" (K2): baris paling banyak per halaman
+MAKS_ANAK_AKUN = 100  # daftar anak akun (K2): baris paling banyak per halaman
+BARU_HARI = 14  # order paket ke-1 yang akses pertamanya mulai < BARU_HARI hari lalu berstatus Baru
+MAKS_SISA_HAMPIR = 2  # sisa sesi <= ini berstatus Hampir selesai
+URUT_SESI = "sesi"  # satu-satunya kolom urut tabel Murid (?urut=)
+ARAH_NAIK = "naik"
+ARAH_TURUN = "turun"
+_FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
+_POTONG_IN = 500  # id per kueri IN, di bawah batas variabel SQLite lama
 _SQL_MURID = (
     "SELECT p.order_id, p.kelompok_id, p.guru_id AS guru_p, k.guru_id AS guru_k, k.nama AS nama_kelompok, "
     "o.akun_id, o.siswa_id, o.paket FROM jadwal_penempatan p JOIN kelas_order o ON o.id = p.order_id "
@@ -251,12 +258,35 @@ def _baru_pindahan(kon_jadwal, guru_id: str, order_id: str, kini: str) -> bool:
     return False
 
 
-def _status_murid_v2(kon_jadwal, m: dict, guru_id: str, kini: str, sisa: int, total: int) -> str:
-    if _baru_pindahan(kon_jadwal, guru_id, m["order_id"], kini):
+def _order_baru(kon_jadwal, order_id: str, kini: str) -> bool:
+    """Akses pertama order mulai kurang dari BARU_HARI hari lalu (`kelas_akses.mulai`); tanpa akses = tidak baru."""
+    baris = kon_jadwal.execute("SELECT mulai FROM kelas_akses WHERE order_id=?", (order_id,)).fetchone()
+    if baris is None:
+        return False
+    try:
+        umur = datetime.strptime(kini, _FORMAT_WAKTU) - datetime.strptime(baris["mulai"], _FORMAT_WAKTU)
+    except ValueError:
+        _log.warning("tanggal mulai akses order tidak terbaca")
+        return False
+    return timedelta(0) <= umur < timedelta(days=BARU_HARI)
+
+
+def tentukan_status(baru: bool, sisa: int, total: int) -> str:
+    """Status murid dari data: Baru/pindahan, lalu Hampir selesai (sisa sesi kecil), lalu Aktif."""
+    if baru:
         return "baru_pindahan"
-    if total > 0 and sisa <= 2:
+    if total > 0 and sisa <= MAKS_SISA_HAMPIR:
         return "hampir_selesai"
     return "aktif"
+
+
+def status_murid(kon_jadwal, murid: dict, guru_id: str, kini: str, titik: list, paket_ke: int) -> str:
+    """Satu sumber status untuk daftar Murid dan kepala profil: pindahan (ganti guru) atau order paket ke-1 yang baru mulai."""
+    sesi_total = len(titik)
+    sesi_selesai = sum(1 for t in titik if t["sudah_mulai"])
+    baru = _baru_pindahan(kon_jadwal, guru_id, murid["order_id"], kini) or (
+        paket_ke == 1 and _order_baru(kon_jadwal, murid["order_id"], kini))
+    return tentukan_status(bool(baru), max(0, sesi_total - sesi_selesai), sesi_total)
 
 
 def _progress_fokus(tugas: list) -> Optional[int]:
@@ -270,49 +300,103 @@ def _progress_fokus(tugas: list) -> Optional[int]:
 
 
 def daftar_tabel_v2(kon_jadwal, guru_id: str, kini) -> List[dict]:
-    """Daftar murid v2 untuk tabel Murid Private (terurut sesi berikutnya terdekat)."""
-    import guru_murid_profil
+    """Murid Private guru ini untuk tabel Murid v2, terurut sesi berikutnya terdekat (tanpa sesi berikutnya di akhir)."""
     waktu = kd.ke_baku(kini)
     murid = [m for m in murid_saya(kon_jadwal, guru_id, waktu) if m.get("paket") == "private"]
     if not murid:
         return []
     identitas = nama_dan_kode(m["siswa_id"] for m in murid)
-    hasil = []
-    ada_belajar = Path(database.BAWAAN).exists()
-    kon_b = _belajar_ro() if ada_belajar else None
+    kon_b = _belajar_ro() if Path(database.BAWAAN).exists() else None
     try:
-        for m in murid:
-            sid = int(m["siswa_id"])
-            info = identitas.get(sid, {})
-            try:
-                titik = ortu.perjalanan_untuk_anak(kon_jadwal, m["akun_id"], sid, waktu)
-            except Exception:  # noqa: BLE001
-                titik = []
-            sesi_total = len(titik)
-            sesi_selesai = sum(1 for t in titik if t["sudah_mulai"])
-            berikut = guru_murid_profil._sesi_berikut(kon_jadwal, m, waktu)
-            tugas = _tugas(kon_b, sid, guru_id) if kon_b is not None else []
-            kelas = guru_murid_profil.kelas_sekolah(kon_b, sid) if kon_b is not None else None
-            hasil.append({
-                "order_id": m["order_id"],
-                "paket": m["paket"],
-                "nama_kelompok": m.get("nama_kelompok"),
-                "siswa_id": sid,
-                "nama": info.get("nama", "Anak"),
-                "kode": info.get("kode") or "Belum ada kode",
-                "kelas": kelas or "–",
-                "jadwal": guru_murid_profil.jadwal_ringkas(titik) or "Belum dijadwal",
-                "sesi_selesai": sesi_selesai,
-                "sesi_total": sesi_total,
-                "paket_ke": _paket_ke(kon_jadwal, m["akun_id"], sid, m["paket"], m["order_id"]),
-                "sesi_berikutnya": berikut["mulai"] if berikut else None,
-                "progress_fokus": _progress_fokus(tugas),
-                "status": _status_murid_v2(kon_jadwal, m, guru_id, waktu, max(0, sesi_total - sesi_selesai), sesi_total),
-            })
+        hasil = [_baris_private(kon_jadwal, kon_b, m, identitas, guru_id, waktu) for m in murid]
     finally:
         if kon_b is not None:
             kon_b.close()
     return sorted(hasil, key=lambda r: (r["sesi_berikutnya"] or "9999-99-99T99:99:99", r["nama"].casefold()))
+
+
+def _baris_private(kon_jadwal, kon_b, m: dict, identitas: dict, guru_id: str, waktu: str) -> dict:
+    import guru_murid_profil
+    sid = int(m["siswa_id"])
+    info = identitas.get(sid, {})
+    try:
+        titik = ortu.perjalanan_untuk_anak(kon_jadwal, m["akun_id"], sid, waktu)
+    except Exception:  # noqa: BLE001
+        titik = []
+    berikut = guru_murid_profil._sesi_berikut(kon_jadwal, m, waktu)
+    tugas = _tugas(kon_b, sid, guru_id) if kon_b is not None else []
+    kelas = guru_murid_profil.kelas_sekolah(kon_b, sid) if kon_b is not None else None
+    paket_ke = _paket_ke(kon_jadwal, m["akun_id"], sid, m["paket"], m["order_id"])
+    return {
+        "order_id": m["order_id"],
+        "paket": m["paket"],
+        "nama_kelompok": m.get("nama_kelompok"),
+        "siswa_id": sid,
+        "nama": info.get("nama", "Anak"),
+        "kode": info.get("kode") or "Belum ada kode",
+        "kelas": kelas or "–",
+        "jadwal": guru_murid_profil.jadwal_ringkas(titik) or "Belum dijadwal",
+        "sesi_selesai": sum(1 for t in titik if t["sudah_mulai"]),
+        "sesi_total": len(titik),
+        "paket_ke": paket_ke,
+        "sesi_berikutnya": berikut["mulai"] if berikut else None,
+        "progress_fokus": _progress_fokus(tugas),
+        "status": status_murid(kon_jadwal, m, guru_id, waktu, titik, paket_ke),
+    }
+
+
+def urut_sah(urut: str, arah: str) -> Tuple[str, str]:
+    """Kolom dan arah urut dari query. Hanya `sesi` yang dikenal; nilai lain = bawaan (naik), tanpa galat."""
+    if urut != URUT_SESI:
+        return "", ARAH_NAIK
+    return URUT_SESI, ARAH_TURUN if arah == ARAH_TURUN else ARAH_NAIK
+
+
+def urutkan_baris(baris: List[dict], arah: str) -> List[dict]:
+    """Baris berurut sesi berikutnya (naik/turun); baris tanpa sesi berikutnya selalu di akhir, berurut nama."""
+    per_nama = sorted(baris, key=lambda b: b["nama"].casefold())
+    ada = [b for b in per_nama if b.get("sesi_berikutnya")]
+    tanpa = [b for b in per_nama if not b.get("sesi_berikutnya")]
+    return sorted(ada, key=lambda b: b["sesi_berikutnya"], reverse=arah == ARAH_TURUN) + tanpa
+
+
+_SQL_TERAKHIR = "SELECT siswa_id, MAX(tanggal) FROM sesi WHERE siswa_id IN ({tanda}) GROUP BY siswa_id"
+_SQL_PERLU_DEPAN = "SELECT s.siswa_id, COUNT(*) FROM sesi s WHERE s.siswa_id IN ({tanda}) AND ("
+_SQL_PERLU_BELAKANG = ") IN ('belum_ditinjau','dibuka','draf','ulang') GROUP BY s.siswa_id"
+
+
+def _sql_perlu() -> str:
+    """Definisi perlu ditinjau yang sama dengan `profile_history.halaman_riwayat` (sumber status sesi tunggal)."""
+    import profile_history
+    return _SQL_PERLU_DEPAN + profile_history._STATUS + _SQL_PERLU_BELAKANG
+
+
+def _per_anak(kon, ids: List[int], sql: str) -> dict:
+    """Kolom 2 per siswa_id (kolom 1) untuk `sql`, dipotong per _POTONG_IN id."""
+    hasil = {}
+    for awal in range(0, len(ids), _POTONG_IN):
+        potong = ids[awal:awal + _POTONG_IN]
+        baris = kon.execute(sql.replace("{tanda}", ",".join("?" * len(potong))), potong).fetchall()
+        hasil.update({int(b[0]): b[1] for b in baris})
+    return hasil
+
+
+def ringkasan_diagnosis(siswa_ids) -> dict:
+    """{siswa_id: {'terakhir': tanggal sesi terbaru | None, 'perlu': jumlah sesi perlu ditinjau}} dalam dua kueri.
+
+    Sama dengan `guru_diagnosis_baca.sesi_terbaru` dan `jumlah_perlu_tinjauan`. Galat baca dicatat -> {} (kolom "–").
+    """
+    ids = sorted({int(i) for i in siswa_ids})
+    if not ids or not Path(database.BAWAAN).exists():
+        return {}
+    try:
+        with closing(_belajar_ro()) as kon:
+            terakhir = _per_anak(kon, ids, _SQL_TERAKHIR)
+            perlu = _per_anak(kon, ids, _sql_perlu())
+    except sqlite3.Error as galat:
+        _log.warning("ringkasan diagnosis murid tidak terbaca: %s", type(galat).__name__)
+        return {}
+    return {sid: {"terakhir": terakhir.get(sid), "perlu": int(perlu.get(sid, 0))} for sid in ids}
 
 
 def _penguasaan_topik(tugas: list) -> Optional[List[dict]]:
@@ -421,7 +505,7 @@ def _daftar_hadir_v2(kon_jadwal, murid: dict, guru_id: str, waktu: str) -> List[
 
 
 def data_tab_v2(kon_jadwal, murid: dict, guru_id: str, kini) -> dict:
-    """Data lengkap untuk 5 tab profil murid v2 (order sudah diverifikasi milik `guru_id`)."""
+    """Data lengkap untuk 5 tab profil murid v2 (order sudah diverifikasi milik `guru_id`) dan kepala profil."""
     waktu = kd.ke_baku(kini)
     dasar_profil = profil(kon_jadwal, murid, guru_id, waktu)
     import guru_serah_terima as st_mod
@@ -429,10 +513,13 @@ def data_tab_v2(kon_jadwal, murid: dict, guru_id: str, kini) -> dict:
     dasar_profil["serah_terima"] = serah
     sesi_list = _daftar_hadir_v2(kon_jadwal, murid, guru_id, waktu)
     program = _riwayat_program(kon_jadwal, murid["akun_id"], int(murid["siswa_id"]))
+    paket_ke = _paket_ke(kon_jadwal, murid["akun_id"], int(murid["siswa_id"]), murid["paket"], murid["order_id"])
     return {
         **dasar_profil,
         "siswa_id": int(murid["siswa_id"]),
         "penguasaan_topik": _penguasaan_topik(dasar_profil["tugas"]),
         "riwayat_program": program,
         "sesi_hadir": sesi_list,
+        "status": status_murid(kon_jadwal, murid, guru_id, waktu, dasar_profil["titik"], paket_ke),
+        "mulai_ikut": min((r["dibuat"] for r in program), default=None),
     }

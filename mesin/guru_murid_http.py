@@ -144,29 +144,78 @@ def _query_teks(penangan) -> dict:
     return {kunci: nilai[0] for kunci, nilai in _query(penangan).items()}
 
 
-def _bagian_anak(principal, daftar: list) -> str:
-    """Bagian "Anak di akunmu" (K2): anak `siswa.pemilik` yang belum tampil di tabel Murid Private."""
-    anak, total = baca.anak_akun_v2(principal.pengguna, [m["siswa_id"] for m in daftar])
-    return anak_pages.bagian_anak_akun(anak, total)
-
-
-def _saring_jenis(principal, kini: str, jenis: str, daftar: list) -> tuple:
-    """(baris tabel Private, html bagian anak, tampilkan tabel?) untuk chip P6e; semua baris dari daftar milik guru."""
-    import guru_murid_saring as saring
-    if jenis == "":
-        return daftar, _bagian_anak(principal, daftar), True
+def _pilih_baris(jenis: str, daftar: list, anak_lepas: list, anak_semua: list, perlu: set) -> list:
+    """Baris tabel untuk satu chip. Semua = Private + anak di luar Private; Perlu ditinjau memakai filter yang juga menghitung chip."""
     if jenis == "private":
-        return daftar, "", True
-    anak, total = baca.anak_akun_v2(principal.pengguna, ())
+        return daftar
     if jenis == "anak":
-        return [], anak_pages.bagian_anak_akun(anak, total, kosong=True), False
+        return anak_semua
+    if jenis == "tinjau":
+        return [m for m in daftar if int(m["siswa_id"]) in perlu] + [a for a in anak_lepas if int(a["siswa_id"]) in perlu]
+    return daftar + anak_lepas
+
+
+def _perlu_tinjau(principal, kini: str, daftar: list, anak: list) -> set:
+    """Id anak milik guru ini yang perlu ditinjau (`guru_murid_saring`); tidak pernah memuat id di luar milik guru."""
+    import guru_murid_saring as saring
+    milik = {int(m["siswa_id"]) for m in daftar} | {int(a["siswa_id"]) for a in anak}
     order_ke_siswa = {m["order_id"]: int(m["siswa_id"]) for m in daftar}
-    milik = set(order_ke_siswa.values()) | {int(a["siswa_id"]) for a in anak}
-    perlu = saring.perlu_ditinjau(principal.id_akun, kini, milik, order_ke_siswa)
-    di_tabel = {int(m["siswa_id"]) for m in daftar}
-    anak_perlu = [a for a in anak if int(a["siswa_id"]) in perlu and int(a["siswa_id"]) not in di_tabel]
-    return ([m for m in daftar if int(m["siswa_id"]) in perlu],
-            anak_pages.bagian_anak_akun(anak_perlu, len(anak_perlu), kosong=False), True)
+    return saring.perlu_ditinjau(principal.id_akun, kini, milik, order_ke_siswa)
+
+
+def _dengan_diagnosis(baris: list) -> list:
+    """Tambahkan 'terakhir' dan 'perlu' per baris dari satu kueri agregat (hanya id baris yang tampil)."""
+    ringkasan = baca.ringkasan_diagnosis(m["siswa_id"] for m in baris)
+    return [{**m, "terakhir": ringkasan.get(int(m["siswa_id"]), {}).get("terakhir"),
+             "perlu": ringkasan.get(int(m["siswa_id"]), {}).get("perlu", 0)} for m in baris]
+
+
+def _catatan_anak(jenis: str, baris: list, total_anak: int) -> str:
+    """'Menampilkan n dari m anak.' bila daftar anak dipotong (MAKS_ANAK_AKUN); chip lain tidak memakainya."""
+    tampil = sum(1 for m in baris if m.get("order_id") is None)
+    if jenis not in ("", "anak") or tampil >= total_anak:
+        return ""
+    return "Menampilkan %d dari %d anak." % (tampil, total_anak)
+
+
+def _data_daftar(principal, kon, kini: str, q: dict) -> dict:
+    """Data halaman Murid v2: baris tabel per chip, hitungan chip, dan saringan dari query (nilai asing = bawaan)."""
+    import guru_murid_saring as saring
+    jenis = saring.jenis_sah(q.get("jenis", ""))
+    urut, arah = baca.urut_sah(q.get("urut", ""), q.get("arah", ""))
+    daftar = baca.daftar_tabel_v2(kon, principal.id_akun, kini)
+    anak_semua, total_semua = baca.anak_akun_v2(principal.pengguna, ())
+    anak_lepas, total_lepas = baca.anak_akun_v2(principal.pengguna, [m["siswa_id"] for m in daftar])
+    perlu = _perlu_tinjau(principal, kini, daftar, anak_semua)
+    baris = _pilih_baris(jenis, daftar, anak_lepas, anak_semua, perlu)
+    hitung = {"": len(daftar) + total_lepas, "private": len(daftar), "anak": total_semua,
+              "tinjau": len(_pilih_baris("tinjau", daftar, anak_lepas, anak_semua, perlu))}
+    total_anak = total_semua if jenis == "anak" else total_lepas
+    return {
+        "semua_murid": baca.urutkan_baris(_dengan_diagnosis(baris), arah),
+        "jenis_aktif": jenis,
+        "hitung_jenis": hitung,
+        "catatan_anak": _catatan_anak(jenis, baris, total_anak),
+        "urut_aktif": urut,
+        "arah": arah,
+        "kelas_aktif": q.get("kelas", ""),
+        "status_aktif": q.get("status", ""),
+        "per": _int_aman(q.get("per", ""), 10),
+        "hal": _int_aman(q.get("hal", ""), 1),
+    }
+
+
+def _halaman_daftar_v2(principal, kon, kini: str, q: dict, ident) -> bytes:
+    import guru_panel_http
+    import guru_v2_pages
+    gerbang = guru_panel_http._gerbang(principal)
+    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+    cat, periksa = guru_panel_http._lencana(principal, gerbang)
+    data = {**_data_daftar(principal, kon, kini, q),
+            "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
+            "nama": guru_panel_http._nama_guru(principal),
+            "wa": guru_panel_http._wa_guru(principal)}
+    return guru_v2_pages.murid_daftar(data, ident)
 
 
 def _tangani_anak(penangan, siswa_teks: str) -> bool:
@@ -202,29 +251,7 @@ def tangani_get(penangan, jalur: str) -> bool:
         with js.buka(admin_store.BAWAAN) as kon:
             if jalur == halaman.RUTE:
                 if v2:
-                    import guru_panel_http
-                    import guru_v2_pages
-                    q = _query(penangan)
-                    import guru_murid_saring
-                    daftar = baca.daftar_tabel_v2(kon, principal.id_akun, kini)
-                    jenis = guru_murid_saring.jenis_sah((q.get("jenis") or [""])[0])
-                    tabel, bagian_anak, tampil_tabel = _saring_jenis(principal, kini, jenis, daftar)
-                    gerbang = guru_panel_http._gerbang(principal)
-                    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
-                    cat, periksa = guru_panel_http._lencana(principal, gerbang)
-                    isi = guru_v2_pages.murid_daftar({
-                        "semua_murid": tabel,
-                        "jenis_aktif": jenis,
-                        "tampil_tabel": tampil_tabel,
-                        "kelas_aktif": (q.get("kelas") or [""])[0],
-                        "status_aktif": (q.get("status") or [""])[0],
-                        "per": _int_aman((q.get("per") or ["10"])[0], 10),
-                        "hal": _int_aman((q.get("hal") or ["1"])[0], 1),
-                        "menu": guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
-                        "nama": guru_panel_http._nama_guru(principal),
-                        "wa": guru_panel_http._wa_guru(principal),
-                        "bagian_anak": bagian_anak,
-                    }, ident)
+                    isi = _halaman_daftar_v2(principal, kon, kini, _query_teks(penangan), ident)
                 else:
                     murid = baca.murid_saya(kon, principal.id_akun, kini)
                     isi = halaman.halaman_daftar(ident, murid, baca.nama_dan_kode(m["siswa_id"] for m in murid),

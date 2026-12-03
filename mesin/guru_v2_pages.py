@@ -6,6 +6,7 @@ tidak ada rute tulis baru. Kepemilikan dan validasi tetap di handler lama.
 from __future__ import annotations
 
 import html
+import urllib.parse
 from datetime import date, timedelta
 from typing import Mapping, Optional, Sequence
 
@@ -433,116 +434,151 @@ _STATUS_LABEL = {"aktif": "Aktif", "hampir_selesai": "Hampir selesai",
                  "baru_pindahan": "Baru·pindahan", "jeda": "Jeda"}
 
 
-def _fokus_nama(m: Mapping) -> str:
-    if m.get("progress_fokus") is None:
-        return "Belum ada data"
-    return "Fokus"
+_KOSONG_ANAK = 'Belum ada anak yang terdaftar langsung di akunmu. Tambahkan dari <a href="/akun">Akun</a>.'
+_KOSONG_MURID = "Belum ada murid yang cocok."
+_URUT_LABEL = "Sesi berikutnya"
+_BAWAAN_DAFTAR = {"jenis": "", "kelas": "", "status": "", "per": 10, "hal": 1, "urut": "", "arah": "naik"}
 
 
-def _chip_jenis(aktif: str) -> str:
-    """Chip Semua / Private / Anak saya / Perlu ditinjau (P6e); tautan GET biasa, penyaringan di server."""
+def _url_daftar(data: Mapping, **ubah) -> str:
+    """Tautan daftar Murid dengan saringan aktif terbawa; parameter bawaan tidak ditulis."""
+    aktif = {"jenis": data["jenis_aktif"], "kelas": data["kelas_aktif"], "status": data["status_aktif"],
+             "per": data["per"], "hal": data["hal"], "urut": data["urut_aktif"], "arah": data["arah"]}
+    aktif.update(ubah)
+    bagian = ["%s=%s" % (kunci, urllib.parse.quote(str(nilai))) for kunci, nilai in aktif.items()
+              if nilai != _BAWAAN_DAFTAR[kunci]]
+    return "/guru/murid" + ("?" + "&".join(bagian) if bagian else "")
+
+
+def _chip_jenis(data: Mapping) -> str:
+    """Chip Semua / Private / Anak saya / Perlu ditinjau dengan angka hitungan (P6e); tautan GET, penyaringan di server."""
     import guru_murid_saring
-    return '<nav class="%salat" aria-label="Saring jenis murid" style="margin:0 0 12px">%s</nav>' % (P, "".join(
-        '<a class="%sfchip" href="%s" aria-pressed="%s">%s</a>'
-        % (P, "/guru/murid" + ("?jenis=" + kode if kode else ""), "true" if kode == aktif else "false", _e(label))
-        for kode, label in guru_murid_saring.JENIS))
+    chip = "".join(
+        '<a class="%sfchip" href="%s" aria-pressed="%s">%s<span class="%sn">%d</span></a>'
+        % (P, _e(_url_daftar(data, jenis=kode, hal=1)), "true" if kode == data["jenis_aktif"] else "false",
+           _e(label), P, int(data["hitung_jenis"][kode]))
+        for kode, label in guru_murid_saring.JENIS
+    )
+    return '<nav class="%salat" aria-label="Saring jenis murid" style="margin:0 0 12px">%s</nav>' % (P, chip)
+
+
+def _chip_status(data: Mapping, semua: Sequence[Mapping], total: int) -> str:
+    hitung = [("", "Semua", total)] + [(kode, label, sum(1 for m in semua if m.get("status") == kode))
+                                       for kode, label in _STATUS_LABEL.items()]
+    return "".join(
+        '<a class="%sfchip" data-filter-murid="status" data-filter-nilai="%s" href="%s" aria-pressed="%s">'
+        '%s<span class="%sn">%d</span></a>'
+        % (P, _e(kode), _e(_url_daftar(data, status=kode, hal=1)),
+           "true" if data["status_aktif"] == kode else "false", _e(label), P, jumlah)
+        for kode, label, jumlah in hitung
+    )
+
+
+def _isian_murid(data: Mapping, semua: Sequence[Mapping], total: int) -> str:
+    kelas_unik = sorted({m["kelas"] for m in semua if m["kelas"] and m["kelas"] != "–"})
+    pilihan = "".join('<option value="%s"%s>%s</option>'
+                      % (_e(k), " selected" if data["kelas_aktif"] == k else "", _e(k)) for k in kelas_unik)
+    return (
+        '<div class="%salat"><input class="isian" type="search" placeholder="Saring nama atau kode" '
+        'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s</div>'
+        '<div class="%salat"><select class="pilih" data-filter-murid="kelas" aria-label="Saring kelas">'
+        '<option value="%s">Semua kelas</option>%s</select></div>'
+        % (P, _chip_status(data, semua, total), P, _e(_url_daftar(data, kelas="", hal=1)), pilihan)
+    )
+
+
+def _kepala_urut(data: Mapping) -> str:
+    """Judul kolom Sesi berikutnya sebagai tautan GET; panah menunjuk arah aktif, klik membalik arah."""
+    turun = data["arah"] == "turun"
+    return '<a href="%s">%s %s</a>' % (
+        _e(_url_daftar(data, urut="sesi", arah="naik" if turun else "turun", hal=1)), _URUT_LABEL,
+        "↓" if turun else "↑")
+
+
+def _sel_jenis(m: Mapping) -> str:
+    if m.get("order_id") is None:
+        return "Anak di akun"
+    return "Private " + S.chip(_STATUS_LABEL.get(m["status"], m["status"]), _STATUS_WARNA.get(m["status"], "netral"))
+
+
+def _tautan_murid(m: Mapping) -> str:
+    return anak_pages.url_anak(m["siswa_id"]) if m.get("order_id") is None else "/guru/murid/%s" % m["order_id"]
+
+
+def _baris_murid(m: Mapping) -> str:
+    sesi_berikut = _pendek(m["sesi_berikutnya"]) if m.get("sesi_berikutnya") else "–"
+    terakhir = _tanggal_singkat(m["terakhir"]) if m.get("terakhir") else "–"
+    perlu = "%d sesi" % int(m["perlu"]) if m.get("perlu") else "–"
+    tautan = _e(_tautan_murid(m))
+    return (
+        '<tr data-kelas="%s" data-status="%s"><td><div class="%snm"><span class="%sav">%s</span><div>'
+        '<a class="%slnk-nama" href="%s">%s</a><small>%s</small></div></div></td>'
+        '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>'
+        '<td><a class="%st %st-garis" href="%s">Buka</a></td></tr>'
+        % (_e(m["kelas"]), _e(m.get("status") or ""), P, P, _e(S.inisial(m["nama"])), P, tautan,
+           _e(m["nama"]), _e(m["kode"]), _sel_jenis(m), _e(m["kelas"]), _e(sesi_berikut), _e(terakhir), _e(perlu),
+           P, P, tautan)
+    )
+
+
+def _tabel_murid(data: Mapping, potong: Sequence[Mapping]) -> str:
+    kosong = _KOSONG_ANAK if data["jenis_aktif"] == "anak" else _KOSONG_MURID
+    isi = "".join(_baris_murid(m) for m in potong) or '<tr><td colspan="7" class="%ssub">%s</td></tr>' % (P, kosong)
+    kepala = ('<thead><tr><th>Murid</th><th>Jenis</th><th>Kelas</th><th>%s</th><th>Sesi diagnostik terakhir</th>'
+              '<th>Perlu ditinjau</th><th>Aksi</th></tr></thead>' % _kepala_urut(data))
+    return ('<div class="%stabel-wrap" id="%s"><table class="%stb %smurid-hp" data-tabel-murid-v2 '
+            'data-aktif-kelas="%s" data-aktif-status="%s">%s<tbody>%s</tbody></table></div>'
+            % (P, anak_pages.ID_ANAK_AKUN, P, P, _e(data["kelas_aktif"]), _e(data["status_aktif"]), kepala, isi))
+
+
+def _halaman_murid(data: Mapping, total: int, tampil: int, maks_hal: int) -> str:
+    per, hal = data["per"], data["hal"]
+    per_tautan = " ".join(
+        '<a class="%sfchip" href="%s" aria-pressed="%s">%d</a>'
+        % (P, _e(_url_daftar(data, per=n, hal=1)), "true" if per == n else "false", n) for n in (10, 25, 50))
+    nav = ""
+    if maks_hal > 1:
+        sebelum = ('<a class="%sfchip" href="%s">‹ Sebelumnya</a>' % (P, _e(_url_daftar(data, hal=hal - 1)))
+                   if hal > 1 else "")
+        sesudah = ('<a class="%sfchip" href="%s">Berikutnya ›</a>' % (P, _e(_url_daftar(data, hal=hal + 1)))
+                   if hal < maks_hal else "")
+        nav = '<div class="%spaging"><span>Halaman %d dari %d</span><div class="%stombol">%s%s</div></div>' % (
+            P, hal, maks_hal, P, sebelum, sesudah)
+    return ('<div class="%spaging"><span data-hitung-murid-v2>Menampilkan %d dari %d murid</span>'
+            '<span>Baris per halaman %s</span></div>%s' % (P, tampil, total, per_tautan, nav))
+
+
+def _catatan_html(data: Mapping) -> str:
+    catatan = data.get("catatan_anak") or ""
+    return '<p class="%ssub">%s</p>' % (P, _e(catatan)) if catatan else ""
 
 
 def murid_daftar(data: Mapping, ident) -> bytes:
     semua = list(data["semua_murid"])
-    kelas_aktif, status_aktif = data["kelas_aktif"], data["status_aktif"]
-    per, hal = data["per"], data["hal"]
-    kelas_unik = sorted({m["kelas"] for m in semua if m["kelas"] and m["kelas"] != "–"})
     tersaring = [m for m in semua
-                 if (not kelas_aktif or m["kelas"] == kelas_aktif)
-                 and (not status_aktif or m["status"] == status_aktif)]
+                 if (not data["kelas_aktif"] or m["kelas"] == data["kelas_aktif"])
+                 and (not data["status_aktif"] or m.get("status") == data["status_aktif"])]
     total = len(tersaring)
-    maks_hal = max(1, -(-total // per))
-    hal = min(max(1, hal), maks_hal)
-    potong = tersaring[(hal - 1) * per: hal * per]
-    jenis_aktif = data.get("jenis_aktif", "")
-
-    def url(kelas: str = "", status: str = "", Per: int = 10, halaman: int = 1) -> str:
-        bagian = ["jenis=" + jenis_aktif] if jenis_aktif else []
-        if kelas:
-            bagian.append("kelas=" + html.escape(kelas))
-        if status:
-            bagian.append("status=" + html.escape(status))
-        if Per != 10:
-            bagian.append("per=%d" % Per)
-        if halaman > 1:
-            bagian.append("hal=%d" % halaman)
-        return "/guru/murid" + ("?" + "&".join(bagian) if bagian else "")
-
-    hitung = [("", "Semua", total)] + [
-        (kode, label, sum(1 for m in semua if m["status"] == kode))
-        for kode, label in _STATUS_LABEL.items()
-    ]
-    chip_status = "".join(
-        '<a class="%sfchip" data-filter-murid="status" data-filter-nilai="%s" href="%s" aria-pressed="%s">'
-        '%s<span class="%sn">%d</span></a>'
-        % (P, _e(kode), _e(url(kelas_aktif, kode, per, 1)), "true" if status_aktif == kode else "false",
-           _e(label), P, jumlah)
-        for kode, label, jumlah in hitung
-    )
-    chip_kelas = (
-        '<select class="pilih" data-filter-murid="kelas" aria-label="Saring kelas">'
-        '<option value="%s">Semua kelas</option>%s</select>'
-        % (_e(url(status=status_aktif)), "".join(
-            '<option value="%s"%s>%s</option>'
-            % (_e(k), ' selected' if kelas_aktif == k else "", _e(k)) for k in kelas_unik))
-    )
-    baris = "".join(
-        '<tr data-kelas="%s" data-status="%s"><td><span class="%skode">%s</span></td>'
-        '<td><div class="%snm"><span class="%sav">%s</span><div><a class="%slnk-nama" href="/guru/murid/%s">%s</a>'
-        '<small>%s</small></div></div></td><td>%s</td><td>%s</td>'
-        '<td>%d dari %d &middot; Paket ke-%d</td><td>%s</td>'
-        '<td><div class="%smbar"><span><i style="width:%d%%"></i></span><b>%s</b></div><small>%s</small></td>'
-        '<td>%s</td></tr>'
-        % (_e(m["kelas"]), _e(m["status"]), P, _e(m["kode"]), P, P, S.inisial(m["nama"]), P,
-           _e(m["order_id"]), _e(m["nama"]), _e(m.get("nama") or ""), _e(m["kelas"]), _e(m["jadwal"]),
-           int(m["sesi_selesai"]), int(m["sesi_total"]), int(m["paket_ke"]),
-           _e(_pendek(m["sesi_berikutnya"])) if m.get("sesi_berikutnya") else "–",
-           P, int(m["progress_fokus"] or 0), _e(S.pct(m["progress_fokus"])), _e(_fokus_nama(m)),
-           S.chip(_STATUS_LABEL.get(m["status"], m["status"]), _STATUS_WARNA.get(m["status"], "netral")))
-        for m in potong
-    ) or ('<tr><td colspan="8" class="%ssub">Belum ada murid yang cocok.</td></tr>' % P)
-    per_tautan = " ".join(
-        '<a class="%sfchip" href="%s" aria-pressed="%s">%d</a>'
-        % (P, _e(url(kelas_aktif, status_aktif, n, 1)), "true" if per == n else "false", n)
-        for n in (10, 25, 50)
-    )
-    nav = ""
-    if maks_hal > 1:
-        nav = '<div class="%spaging"><span>Halaman %d dari %d</span><div class="%stombol">%s%s</div></div>' % (
-            P, hal, maks_hal, P,
-            ('<a class="%sfchip" href="%s">‹ Sebelumnya</a>' % (P, _e(url(kelas_aktif, status_aktif, per, hal - 1))))
-            if hal > 1 else "",
-            ('<a class="%sfchip" href="%s">Berikutnya ›</a>' % (P, _e(url(kelas_aktif, status_aktif, per, hal + 1))))
-            if hal < maks_hal else "",
-        )
+    maks_hal = max(1, -(-total // data["per"]))
+    data = {**data, "hal": min(max(1, data["hal"]), maks_hal)}
+    potong = tersaring[(data["hal"] - 1) * data["per"]: data["hal"] * data["per"]]
     isi = (
         S.judul("Murid", "Murid yang sedang kamu pegang: murid Private dari admin, dan anak yang terdaftar langsung di akunmu. "
                  "Penempatan dan pindah guru diatur admin.")
-        + _chip_jenis(jenis_aktif)
-        + (S.kartu(
-            '<div class="%salat"><input class="isian" type="search" placeholder="Saring nama atau kode" '
-            'aria-label="Saring nama atau kode" data-cari-tabel-murid>%s</div>'
-            '<div class="%salat">%s</div>'
-            '<div class="%stabel-wrap"><table class="%stb %sringkas-hp" data-tabel-murid-v2 '
-            'data-aktif-kelas="%s" data-aktif-status="%s" style="min-width:960px">'
-            '<thead><tr><th>Kode</th><th>Murid</th><th>Kelas</th>'
-            '<th>Jadwal rutin</th><th>Sesi paket</th><th>Sesi berikutnya</th>'
-            '<th>Progress fokus</th><th>Status</th></tr></thead><tbody>%s</tbody></table></div>'
-            '<div class="%spaging"><span data-hitung-murid-v2>Menampilkan %d dari %d murid private</span>'
-            '<span>Baris per halaman %s</span></div>%s'
-            % (P, chip_status, P, chip_kelas, P, P, P, _e(kelas_aktif), _e(status_aktif), baris,
-               P, len(potong), total, per_tautan, nav)
-        ) if data.get("tampil_tabel", True) else "")
-        + data.get("bagian_anak", "")
+        + _chip_jenis(data)
+        + S.kartu(_isian_murid(data, semua, total) + _tabel_murid(data, potong)
+                  + _halaman_murid(data, total, len(potong), maks_hal) + _catatan_html(data))
     )
-    return S.halaman("/guru/murid", data["menu"], isi, judul="Murid",
-                     nama=data["nama"], wa=data.get("wa") or "", sub_profil="Guru matematika SD · 3–6")
+    return S.halaman("/guru/murid", data["menu"], isi, judul="Murid", nama=data["nama"], wa=data.get("wa") or "",
+                     sub_profil="Guru matematika SD · 3–6")
+
+
+def _tanggal_singkat(baku: str) -> str:
+    return mp._tanggal_cek(baku)
+
+
+def _mulai_ikut(p: Mapping) -> str:
+    return _pendek(p["mulai_ikut"][:19]).rsplit(" ", 1)[0] if p.get("mulai_ikut") else "–"  # tanggal WIB, tanpa jam
 
 
 def _pendek(baku: str) -> str:
@@ -734,6 +770,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
     paket = NAMA_PAKET.get(p["paket"], p["paket"])
     meta = " &middot; ".join(str(x) for x in (p.get("kode") or "Belum ada kode", p.get("kelas"),
                                              paket, p.get("jadwal")) if x)
+    status = p.get("status", "aktif")
     masuk = p.get("masuk") or {}
     aksi = ""
     if masuk.get("tautan"):
@@ -748,7 +785,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
         '<section class="%sk"><div class="%skepala-m"><span class="%sav">%s</span><div><h2>%s %s</h2>'
         '<p class="%ssub">%s</p></div><div class="%saksi">%s</div></div></section>'
         % (P, P, P, S.inisial(p["nama"]), _e(p["nama"]),
-           S.chip(_STATUS_LABEL.get("aktif"), "hijau"), P, _e(meta), P, aksi)
+           S.chip(_STATUS_LABEL.get(status), _STATUS_WARNA.get(status, "netral")), P, _e(meta), P, aksi)
     )
     sesi_total = sum(1 for s in (p.get("sesi_hadir") or ()) if s["sudah_mulai"] and not s["dibatalkan"])
     sesi_hadir = sum(1 for s in (p.get("sesi_hadir") or ()) if s["sudah_mulai"] and not s["dibatalkan"] and s["status_hadir"] == "hadir")
@@ -758,7 +795,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
         % (P, _ubin(str(sesi_total), "total sesi bersamamu"),
            _ubin(S.pct(round(100 * sesi_hadir / sesi_total)) if sesi_total else "–", "kehadiran paket ini"),
            _ubin((S.pct(fokus["skor"]) + " · " + ", ".join((fokus.get("kuat") or ["–"])[:1])) if fokus else "–", "fokus"),
-           _ubin("–", "mulai ikut Jagomat"))
+           _ubin(_mulai_ikut(p), "mulai ikut Jagomat"))
     )
     nav = '<nav class="%stab-bar" aria-label="Tab profil murid">%s</nav>' % (P, "".join(
         '<a href="/guru/murid/%s?tab=%s" aria-current="%s">%s</a>'

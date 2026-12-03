@@ -404,15 +404,18 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
   padding-left: 10px; font-size: .88rem; }}
 .{P}baris-aksi {{ display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }}
 table.{P}tb.{P}tb-sesi {{ min-width: 0; }}
+table.{P}tb.{P}murid-hp {{ min-width: 760px; }}
+table.{P}tb th a {{ color: inherit; text-decoration: none; }}
+table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}aksi-sesi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; margin-top: {T.SP_2}; }}
 .{P}aksi-sesi .{P}bagi {{ display: inline; margin: 0; }}
 .{P}aksi-sesi details {{ display: inline-block; }}
 .{P}aksi-sesi summary {{ list-style: none; cursor: pointer; }}
 .{P}aksi-sesi summary::-webkit-details-marker {{ display: none; }}
 .{P}laci-isi {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; margin-top: {T.SP_2}; }}
-.{P}laci-isi p {{ margin: 0; font-size: .85rem; }}
+.{P}laci-isi p {{ margin: 0; font-size: {T.UKURAN_TEKS_CATATAN}; }}
 .{P}skor {{ font: 800 .9rem {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums; }}
-.{P}berlaku, .{P}bukti {{ font-size: .75rem; color: {T.TEKS_VARIAN}; }}
+.{P}berlaku, .{P}bukti {{ font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
 .{P}antre {{ list-style: none; margin: 0; padding: 0; }}
 .{P}antre li {{ display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center;
   padding: 9px 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; font-size: .86rem; }}
@@ -613,6 +616,9 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   .{P}ring-h {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_2}; }}
   .{P}ring-h b {{ font-size: 1.15rem; }}
   table.{P}tb.{P}ringkas-hp {{ min-width: 0; }}
+  table.{P}tb.{P}murid-hp {{ min-width: 0; }}
+  table.{P}tb.{P}murid-hp th:nth-child(n+3):nth-child(-n+6),
+  table.{P}tb.{P}murid-hp td:nth-child(n+3):nth-child(-n+6) {{ display: none; }}
   table.{P}tb.{P}ringkas-hp th:nth-child(1), table.{P}tb.{P}ringkas-hp td:nth-child(1),
   table.{P}tb.{P}ringkas-hp th:nth-child(4), table.{P}tb.{P}ringkas-hp td:nth-child(4),
   table.{P}tb.{P}ringkas-hp th:nth-child(5), table.{P}tb.{P}ringkas-hp td:nth-child(5),

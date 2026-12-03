@@ -27,38 +27,8 @@ def tombol_buat_sesi(profil: str) -> str:
     return S.tombol("Buat sesi", "%s?tab=%s&buat=1#buat-sesi" % (profil, TAB_DIAGNOSIS), gaya="garis")
 
 
-def _baris_anak(anak: Mapping) -> str:
-    tautan = _e(url_anak(anak["siswa_id"]))
-    return (
-        '<tr><td><div class="%snm"><span class="%sav">%s</span><a class="%slnk-nama" href="%s">%s</a></div></td>'
-        '<td><span class="%skode">%s</span></td><td>%s</td>'
-        '<td><a class="%st %st-garis" href="%s">Buka</a></td></tr>'
-        % (P, P, _e(S.inisial(anak["nama"])), P, tautan, _e(anak["nama"]),
-           P, _e(anak["kode"]), _e(anak["kelas"]), P, P, tautan)
-    )
-
-
-ID_ANAK_AKUN = "anak-akun"
+ID_ANAK_AKUN = "anak-akun"  # jangkar tabel Murid (kartu anak akun digabung ke tabel Murid, mockup diagnosis)
 TAUTAN_ANAK_AKUN = "/guru/murid#" + ID_ANAK_AKUN
-
-
-def bagian_anak_akun(anak: Sequence[Mapping], total: int, *, kosong: bool = False) -> str:
-    """Kartu "Anak di akunmu" (K2) di bawah tabel Murid Private; kosong bila tidak ada anak di luar tabel itu.
-
-    `kosong=True` (chip "Anak saya", P6e): tanpa anak tetap tampil kartu dengan pesan kosong."""
-    if not anak:
-        if kosong:
-            return S.kartu('<h2 id="%s">Anak di akunmu</h2><p class="%ssub">Belum ada anak yang terdaftar langsung '
-                           'di akunmu. Tambahkan dari <a href="/akun">Akun</a>.</p>' % (ID_ANAK_AKUN, P))
-        return ""
-    catatan = "" if total <= len(anak) else '<p class="%ssub">Menampilkan %d dari %d anak.</p>' % (
-        P, len(anak), total)
-    return S.kartu(
-        '<h2 id="%s">Anak di akunmu %s</h2><p class="%ssub">Anak yang terdaftar langsung di akunmu.</p>'
-        '<div class="%stabel-wrap"><table class="%stb"><thead><tr><th>Murid</th><th>Kode</th><th>Kelas</th>'
-        '<th></th></tr></thead><tbody>%s</tbody></table></div>%s'
-        % (ID_ANAK_AKUN, S.chip("Anak saya", "biru"), P, P, P, "".join(_baris_anak(a) for a in anak), catatan)
-    )
 
 
 def isi_tab_diagnosis(data: Mapping) -> str:

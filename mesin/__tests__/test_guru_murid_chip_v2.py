@@ -40,7 +40,7 @@ def _buka(server, jenis: str, akun=AKUN_A) -> str:
 def test_chip_tampil_dan_semua_aktif_bawaan(server, dunia):
     isi = _buka(server, "")
     for label in ("Semua", "Private", "Anak saya", "Perlu ditinjau"):
-        assert ">%s</a>" % label in isi
+        assert ">%s<span" % label in isi
     assert 'href="/guru/murid" aria-pressed="true">Semua' in isi
     assert 'href="/guru/murid?jenis=tinjau" aria-pressed="false">Perlu ditinjau' in isi
 
@@ -49,7 +49,7 @@ def test_chip_private_hanya_tabel_tanpa_bagian_anak(server, dunia):
     isi = _buka(server, "private")
     assert 'aria-pressed="true">Private' in isi
     assert _order(dunia.ord_beta) in isi and _order(dunia.ord_titipan) in isi
-    assert "Anak di akunmu" not in isi
+    assert _anak(dunia.rumah) not in isi  # chip Private: tanpa baris anak akun
     assert _order(dunia.ord_delta) not in isi and _anak(dunia.delta) not in isi
 
 
