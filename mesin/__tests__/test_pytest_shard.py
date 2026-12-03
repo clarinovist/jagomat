@@ -138,6 +138,8 @@ JUMLAH_RECOVERY = {
     # 955181c4, tanpa p8-pensiun dan skrip; kontrak 59392417 identik dengan kandidat b4e72ce4): collect-only arsip exact
     # 36675 nodeid di Python 3.9, 3 Des 2026.
     "770cdd08dfa28e3557e7e55c2ed4764f7aa2ca72": 36675,
+    # 36285 nodeid di Python 3.9, 3 Des 2026, koleksi 0 error (recovery-p10-final + hapus modul Pendamping yatim + fix(test) impor).
+    "34d10661da953fab70cddb5f2d292eacee7ce4ff": 36285,
 }
 
 
