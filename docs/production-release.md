@@ -20,7 +20,7 @@ deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sam
 
 **Verifikasi:** postcheck lulus (diulang 08.31 setelah cron surel kembali). Smoke publik `https://jagomat.id`: `/` 200, `/akun` 401, `/murid/` 303 ke `/masuk`, `/pendamping` dan `/pendamping/chat` identik (status+body) dengan rute tak dikenal; container healthy, `PENDAMPING_AKTIF=0`, `pendamping.db` user_version 5, galat log nol. Bukti test = test rilis terarah pada kandidat berpin (504 lulus) + test scoped; full suite tidak dijalankan (keputusan Pemilik).
 
-**Catatan operasi:** cron `osn-surel-tunggakan` ditahan Pemilik khusus 3 Des (berkas dilepas 08.16, dikembalikan identik 08.31), jadi kiriman surel tunggakan 3 Des tidak jalan. Salinan `pendamping.conf.sebelum-g10` (berisi rahasia) masih di folder kit VPS selama jendela rollback; hapus atas keputusan Pemilik.
+**Catatan operasi:** cron `osn-surel-tunggakan` ditahan Pemilik khusus 3 Des (berkas dilepas 08.16, dikembalikan identik 08.31), jadi kiriman surel tunggakan 3 Des tidak jalan. Salinan `pendamping.conf.sebelum-g10` (berisi rahasia) dihapus dari VPS 3 Des atas keputusan Pemilik.
 
 **Rollback:** sebelum reopen = restore bundle + pasangan lama; sesudah reopen = recovery `34d10661` (`sha256:fe87b01e…`) membuka DB termigrasi. Image lama f30cbe31 TIDAK bisa membuka data termigrasi (pendamping v5, PK latihan); restore bundle ke image lama hanya atas keputusan Pemilik (data sejak cutoff hilang). Approval rilis ini ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
 
