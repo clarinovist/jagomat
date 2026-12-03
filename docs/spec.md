@@ -173,8 +173,10 @@ Satu guard
   (P10 Fase 4 tahap A, cabang `p10-fase4-ai`, belum dirilis, keputusan d0 3 Des 2026):** rute `/pendamping*`
   menjawab 404 identik dengan jalur tak dikenal, `?bantuan=` diabaikan, dan `/akun?section=arsip-pendamping`
   menjadi galat parameter. Tahap C (rc-migrasi, belum dirilis, keputusan Pemilik 3 Des 2026): tabel Pendamping
-  di `pendamping.db` di-DROP tanpa arsip (skema v5). Modul store dan kode Pendamping tetap ada sebagai kode mati
-  sampai penghapusan terpisah; `/admin/ai` (kill switch dan batas lampiran), kuota, dan baca lampiran tetap.
+  di `pendamping.db` di-DROP tanpa arsip (skema v5). Modul UI/web Pendamping yang yatim (komponen, halaman, gaya,
+  navigasi, view, pengelola, handler HTTP/inline) DIHAPUS (keputusan Pemilik 3 Des 2026); `assistant_schema`
+  (migrasi DROP, validator backup), `assistant_maintenance` (cron), `/admin/ai` (kill switch dan batas lampiran),
+  kuota, dan baca lampiran tetap.
 - Pendamping inline memakai konteks berizin dan usulan yang harus ditinjau (aturan ini berlaku untuk
   kode yang masih ada; jalur webnya dilepas pada tahap A).
   Hapus chat/cabut izin tersedia walau provider mati; tombstone/purge, memori,

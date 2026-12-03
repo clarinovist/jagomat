@@ -21,7 +21,6 @@ TOKEN_SKALA = (
 # 1 Nov 2026: permukaan profil (child_*) disamakan; sisa sengaja = judul Latihan 26px
 # (dikunci mockup 19 Okt) dan angka statistik 32px (skala di bawahnya mengecilkan angka).
 BATAS = {
-    "assistant_style.py": 4,
     "attachments.py": 10,
     "bootstrap_research.py": 1,
     "business_research.py": 2,

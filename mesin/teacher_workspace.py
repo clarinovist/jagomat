@@ -308,7 +308,7 @@ def halaman_anak(
         profile_workspace.bingkai(siswa, section, total_sesi, isi_profil, peran=peran, pesan=pesan,
                                   kelas_sekolah=_kelas_sekolah_profil(kon, siswa), bantuan_target=bantuan_target)
         + (bantuan_rencana if section != "latihan" else "")
-        + (__import__("assistant_components").hubungkan_form(
+        + (__import__("penghubung_form").hubungkan_form(
             bantuan_latihan, f'form-latihan-{draf_aktif}-{siswa["id"]}', identitas_di_host=True,
         ) if section == "latihan" and bantuan_latihan else ""),
         ident=(pengguna if pengguna else "guru", peran),

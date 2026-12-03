@@ -8,46 +8,12 @@ import re
 
 import pytest
 
-import assistant_view
 import database
 import learning_cycle_ui
 import reports
 import rumus
 import teacher_pages
 import topics
-
-
-@pytest.mark.parametrize("template_id", sorted(topics.registri()))
-def test_nama_usulan_sama_dengan_pilihan_dan_laporan(template_id, monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
-    monkeypatch.setenv('OSN_BILANGAN_SEKOLAH', '1')
-    monkeypatch.setenv('OSN_CEK_BLUEPRINT', '1')
-    paket = topics.ambil(topics.pemilik_template(template_id))
-    level = next(lv for lv, isi in paket.komposisi.items() if template_id in isi)
-    ringkasan = assistant_view.ringkasan_usulan(json.dumps({
-        "topik_id": paket.id, "template_ids": [template_id],
-        "level": level, "jumlah_soal": 10,
-    }))
-    nama = ringkasan["materi"][0][0]
-    assert nama == teacher_pages._nama_template(template_id)
-    assert nama == learning_cycle_ui._nama_template(template_id)
-    assert nama == reports._nama_tipe_soal(template_id)
-
-
-def test_tiga_pola_berbeda_dan_variasi_satu_konsep_tidak_disatukan():
-    template_ids = ["deret_aritmetika", "siklus_huruf", "deret_geometri",
-                    "deret_terbalik_geometri"]
-    ringkasan = assistant_view.ringkasan_usulan(json.dumps({
-        "topik_id": "pola-bilangan", "template_ids": template_ids,
-        "level": "P3", "jumlah_soal": 10,
-    }))
-    assert ringkasan["materi"] == (
-        ("Deret aritmetika", 3, "deret_aritmetika"),
-        ("Siklus huruf", 3, "siklus_huruf"),
-        ("Barisan geometri", 2, "deret_geometri"),
-        ("Barisan geometri — mencari posisi", 2, "deret_terbalik_geometri"),
-    )
-    assert rumus.kartu_untuk("deret_geometri").judul == "Barisan geometri"
 
 
 @pytest.fixture()

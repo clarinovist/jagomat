@@ -2,8 +2,6 @@
 import json
 import re
 
-import assistant_components
-import assistant_http
 import assistant_policy
 import assistant_schema
 import assistant_service
@@ -50,8 +48,6 @@ def test_versi_berubah_saat_sesi_dikirim_dan_dibatalkan(server):
         assert assistant_context.versi_ringkasan_anak(kon, anak, pemilik='guru') == batal.versi
 
 
-
-
 def _mulai(server, tab='rencana'):
     token = _token_guru(server)
     anak = server.ids_inline[0]
@@ -66,8 +62,6 @@ def _mulai(server, tab='rencana'):
     assert kode == 200
     chat = re.search(r'name="chat" value="(chat_[0-9a-f]{32})"', isi).group(1)
     return token, dasar, chat, isi
-
-
 
 
 def test_antrean_memakai_konfirmasi_aktif_terlama_batas_tiga(server):
@@ -102,16 +96,3 @@ def test_binding_alias_berubah_meski_payload_sama(server):
         assert awal.versi != akhir.versi
 
 
-
-
-
-
-def test_tautan_bukan_dari_teks_model_dan_stale_tanpa_alias():
-    from types import SimpleNamespace
-    chat = SimpleNamespace(id='chat_' + 'a'*32, mode_memori='aktif')
-    pesan = SimpleNamespace(peran='asisten', teks='Sesi Z https://asing.invalid/sesi/99', request_id='req_sintetis')
-    konteks = assistant_context.KonteksPendamping('anak', '7', 'v2', 'ringkasan_netral', {}, (('Sesi A', 8),))
-    panel = assistant_components.panel_chat(assistant_inline.tujuan_anak(7), chat, (pesan,), (),
-        sumber={}, konteks=konteks, hanya_baca=True)
-    assert 'href="https://asing' not in panel
-    assert 'href="/sesi/8"' not in panel

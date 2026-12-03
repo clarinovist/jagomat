@@ -1,7 +1,6 @@
 """Draf bantuan tetap lokal dan tidak kehilangan pilihan materi dasar."""
 import pytest
 import assistant_inline
-import assistant_inline_http
 from test_assistant_inline_http import server, _origin
 from test_assistant_runtime import _token_guru
 
@@ -10,16 +9,6 @@ def data_draf():
     return {'inline_form': 'manual', 'topik': 'bilangan-dasar', 'jumlah_soal': '15',
             'mode': 'diagnostik', 'hadir_timer_mode': '1', 'durasi_menit': '47',
             'timer_auto': '0', 'variasi_dasar': 'P1'}
-
-
-def test_draf_baru_terpisah_dari_muatan_pendamping(monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '1')
-    data = {k: [v] for k, v in data_draf().items()}
-    data['aksi'] = ['buka']
-    target = assistant_inline.tujuan_anak(7, 'latihan')
-    muatan, draf = assistant_inline_http._pisahkan_draf_inline(data, target)
-    assert muatan == {'aksi': ['buka']}
-    assert draf.variasi_dasar == 'P1'
 
 
 @pytest.mark.parametrize('nilai', [['P3'], ['P1', 'P2']])

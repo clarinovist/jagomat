@@ -15,7 +15,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import ai_policy  # noqa: E402
-import assistant_http_common  # noqa: E402
 import choice_pages  # noqa: E402
 import funnel_flag  # noqa: E402
 import pesanan_transfer_gerbang  # noqa: E402
@@ -99,17 +98,6 @@ def test_ai_nonaktif_menghentikan_pendamping_walau_sakelar_hidup(monkeypatch):
 def test_deployment_cerita_hanya_tergantung_ai_nonaktif(monkeypatch, nonaktif, harapan):
     _atur(monkeypatch, "AI_NONAKTIF", nonaktif)
     hasil = ai_policy.deployment_mengizinkan("cerita")
-    assert hasil is harapan
-
-
-# --- 4. assistant_http_common: PENDAMPING_AKTIF, TANPA strip ---
-
-@pytest.mark.parametrize("nilai,harapan", [
-    ("1", True), (None, False), ("0", False), (" 1", False), ("true", False),
-], ids=["satu", "tanpa-env", "nol", "spasi-depan", "true"])
-def test_assistant_aktif_hanya_tepat_satu(monkeypatch, nilai, harapan):
-    _atur(monkeypatch, "PENDAMPING_AKTIF", nilai)
-    hasil = assistant_http_common.aktif()
     assert hasil is harapan
 
 

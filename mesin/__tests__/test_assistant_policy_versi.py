@@ -9,12 +9,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import assistant_http  # noqa: E402
 import assistant_policy  # noqa: E402
 import assistant_schema  # noqa: E402
 import assistant_service  # noqa: E402
 import assistant_store  # noqa: E402
-import assistant_view  # noqa: E402
 import auth  # noqa: E402
 import sessions  # noqa: E402
 from http_test_kit import ServerUji  # noqa: E402
@@ -46,14 +44,6 @@ def _beri_izin(kon, versi, sekarang):
 
 def test_versi_kebijakan_saat_ini_adalah_v2():
     assert assistant_policy.VERSI_KEBIJAKAN == VERSI_BARU
-
-
-
-
-
-
-
-
 
 
 @pytest.fixture()

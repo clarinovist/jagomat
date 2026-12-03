@@ -39,8 +39,6 @@ def mulai(server, *, soal=False):
     return token, data, isi, header
 
 
-
-
 def test_izin_skrip_hanya_hash_persis_pada_chat():
     biasa = b'<body><p>Tanpa chat</p></body>'
     assert assistant_browser.lengkapi_respons(biasa) == (biasa, "")
@@ -77,16 +75,6 @@ def test_izin_skrip_hanya_hash_persis_pada_chat():
     assert "connect-src 'self'" in izin_gabungan
 
 
-
-
-
-
-
-
-
-
-
-
 def test_halaman_murid_tidak_memperoleh_enhancement_panel(server):
     import auth
     import sessions
@@ -98,19 +86,6 @@ def test_halaman_murid_tidak_memperoleh_enhancement_panel(server):
     assert assistant_browser.SKRIP_CHAT not in isi
     assert 'data-pendamping-host=' not in isi
     assert 'class="pendamping-pemicu"' not in isi
-
-
-def test_marker_chat_dan_request_tidak_bisa_menyisipkan_atribut():
-    from test_assistant_inline_pages import Chat, Pesan
-    import assistant_components
-    import assistant_inline
-    chat = Chat('chat_" onload="jahat')
-    pesan = Pesan('asisten', '<script>jahat()</script>')
-    pesan.request_id = 'req_" onload="jahat'
-    isi = assistant_components.panel_chat(assistant_inline.tujuan_anak(1), chat, (pesan,), (), sumber={})
-    assert 'data-pendamping-chat="chat_&quot; onload=&quot;jahat"' in isi
-    assert 'data-request-id="req_&quot; onload=&quot;jahat"' in isi
-    assert '<script>' not in isi
 
 
 def test_kontrol_pemulihan_tersembunyi_tidak_ditampilkan_css():
