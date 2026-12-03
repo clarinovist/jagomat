@@ -14,6 +14,7 @@ import harian_pages  # noqa: E402
 import kelas_masa as km  # noqa: E402
 import kelas_pages as kp  # noqa: E402
 import orang_tua_kartu_les as kartu_les  # noqa: E402
+import orang_tua_data as od  # noqa: E402
 import orang_tua_pages as op  # noqa: E402
 
 WA = "https://wa.me/628000000000"
@@ -84,3 +85,31 @@ def test_ubin_latihan_harian_tiga_angka_dari_ringkasan():
     html = harian_pages.blok_orang_tua(hs.RingkasanHarian("t5", hari, 12, 9))
     assert html.count("<li><b>") == 3 and "<b>2/7</b>hari latihan" in html and "<b>75%</b>tepat" in html
 
+
+PAKET_AKTIF = {"nama": "Private", "rincian": "2 dari 8 sesi selesai"}
+
+
+def _data_belum_lunas(peta=None):
+    return od.DataOrangTua("Raka", {"status": "belum_mulai"}, None, None, peta=peta)
+
+
+def test_kartu_kelas_aktif_tidak_ganda_saat_kartu_les_sudah_memuat_paket():
+    assert op._kartu_kelas_ortu(_data_belum_lunas(), True, PAKET_AKTIF, kartu_les_tampil=True) == ""
+
+
+def test_kartu_kelas_aktif_tetap_tampil_tanpa_kartu_les():
+    html = op._kartu_kelas_ortu(_data_belum_lunas(), True, PAKET_AKTIF, kartu_les_tampil=False)
+    assert "Kelas sedang diikuti" in html and "Paket Private" in html
+
+
+def test_kartu_kelas_dengan_tombol_pilih_tetap_tampil_walau_kartu_les_ada():
+    paket = {**PAKET_AKTIF, "pilih": {"kode": "private", "href": "/murid/paket/pilih"}}
+    assert "Kelas sedang diikuti" in op._kartu_kelas_ortu(_data_belum_lunas(), True, paket, kartu_les_tampil=True)
+
+
+def test_halaman_isi_kartu_lomba_tampil_sebelum_urutan_belajar():
+    peta = {"isi": {"perlu_dilatih": ["Pecahan"]}}
+    html = op.halaman_isi(_data_belum_lunas(peta), False,
+                          kartu_lomba_html='<section id="uji-kartu-lomba"></section>').decode()
+    assert 'id="ortu-urutan"' in html and "uji-kartu-lomba" in html
+    assert html.index("uji-kartu-lomba") < html.index('id="ortu-urutan"')

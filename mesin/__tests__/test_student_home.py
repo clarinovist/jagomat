@@ -460,3 +460,25 @@ def test_beranda_lomba_aktif_menampilkan_target_hari_ini_dengan_bar(db):
         hidup = _html_lomba(kon, siswa, lomba_aktif=True, sekarang=SEKARANG_LOMBA)
 
     assert "Target hari ini 0 dari 2" in hidup and 'style="width:0%"' in hidup
+
+
+def test_beranda_tanpa_sesi_dengan_latihan_harian_tidak_memuat_siap_untuk_latihan_pertama(db):
+    # Arrange: anak belum punya sesi; kartu Latihan Harian sudah jadi pintu latihan (mockup 3 Des)
+    kartu = '<section id="ortu-harian-uji">Latihan Harian</section>'
+    with database.buka(db) as kon:
+        siswa = _siswa(kon)
+
+        # Act
+        isi = student_pages.halaman_daftar_sesi_baru(kon, siswa, "Anak Demo", None, kartu_harian=kartu).decode()
+
+    # Assert
+    assert kartu in isi and "Siap untuk latihan pertama?" not in isi
+
+
+def test_beranda_tanpa_sesi_dan_tanpa_latihan_harian_tetap_memuat_siap_untuk_latihan_pertama(db):
+    with database.buka(db) as kon:
+        siswa = _siswa(kon)
+
+        isi = student_pages.halaman_daftar_sesi_baru(kon, siswa, "Anak Demo", None).decode()
+
+    assert "Siap untuk latihan pertama?" in isi

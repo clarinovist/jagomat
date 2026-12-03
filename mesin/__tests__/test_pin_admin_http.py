@@ -515,4 +515,5 @@ def test_riwayat_gagal_dengan_baris_menampilkan_tabel_dan_galat_sebagian():
 def test_halaman_pin_memuat_copy_lupa_pin_tanpa_nomor_telepon():
     teks = orang_tua_pages.halaman_pin().decode("utf-8")
     assert orang_tua_pages.COPY_PIN_LUPA in teks
+    assert "Admin bisa menghapus PIN, lalu Ayah/Bunda memasang PIN baru." in teks
     assert not re.search(r"(?<![\d.])08\d{8,}|\+62\d{8,}", teks)

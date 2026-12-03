@@ -356,6 +356,7 @@ def test_anak_ber_pin_lewat_tautan_hanya_mendapat_form_pin_tanpa_data(tmp_path, 
     isi = penangan.isi().decode("utf-8")
     assert '<form method="post" action="/ortu/%s">' % token in isi
     assert 'name="token"' in isi and 'name="pin"' in isi
+    assert "Admin bisa menghapus PIN, lalu Ayah/Bunda memasang PIN baru." in isi
     assert "Raka Sintetis" not in isi
     assert http.BLOK_PIN not in isi
 

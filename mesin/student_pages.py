@@ -259,9 +259,12 @@ def halaman_daftar_sesi_baru(
     kolom = _kartu_beranda(utama, True) if utama else ""
     kartu_lomba = _kartu_lomba(kon, siswa_id, sekarang, besar=not daftar) if lomba_aktif else ""
     if not utama and not ada_paket:
+        # tanpa sesi, kartu Latihan Harian sudah menjadi pintu latihan (mockup 3 Des): tanpa keadaan kosong
+        sudah_ada_pintu_harian = bool(kartu_harian) and not daftar
         if not daftar and lomba_aktif:
             kolom, kartu_lomba = kartu_lomba, ""  # kartu besar menggantikan "Siap untuk latihan pertama?"
-        elif not kartu_tugas:  # kartu tugas sudah memuat sesi yang disembunyikan: tanpa keadaan kosong di sampingnya
+        elif not kartu_tugas and not sudah_ada_pintu_harian:
+            # kartu tugas sudah memuat sesi yang disembunyikan: tanpa keadaan kosong di sampingnya
             kolom = _keadaan_beranda(daftar, tugas, menunggu)
     if ada_paket:
         # K1 hanya membuang "Latihan lainnya", "Menunggu diperiksa", dan riwayat; latihan utama dan Lomba tetap.

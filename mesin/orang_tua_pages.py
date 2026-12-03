@@ -122,7 +122,7 @@ HARI_SINGKAT = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 PEMISAH_WAKTU = " · "
 COPY_PIN_MASUK_JUDUL = "Masukkan PIN"
 COPY_PIN_MASUK_TEKS = "Halaman ini ditutup dengan PIN. Masukkan 4 angka PIN Ayah/Bunda untuk membukanya."
-COPY_PIN_LUPA = "Lupa PIN? Hubungi admin Jagomat lewat WhatsApp."
+COPY_PIN_LUPA = "Lupa PIN? Hubungi admin Jagomat lewat WhatsApp. Admin bisa menghapus PIN, lalu Ayah/Bunda memasang PIN baru."
 COPY_PIN_SALAH = "PIN belum cocok. Coba lagi."
 COPY_PIN_DIBLOKIR = "Coba lagi beberapa menit lagi."
 COPY_PIN_PERLU_BUKA = "Masukkan PIN dulu, ya."
@@ -546,13 +546,18 @@ def _kaki() -> str:
     return (f'<p class="ortu-kaki-st">{_e(COPY_PIN_CATATAN)}</p><p class="ortu-kaki-st">{_e(COPY_KALIMAT)}</p>')
 
 
-def _kartu_kelas_ortu(data, tautan_paket: bool, paket_aktif=None, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
+def _kartu_kelas_ortu(data, tautan_paket: bool, paket_aktif=None, *, baca_saja: bool = False, nomor_wa: str = "",
+                      kartu_les_tampil: bool = False) -> str:
     """Kartu kelas lama hanya bila belum lunas; setelah lunas, blok kelas di kartu Peta (A2) jadi pintunya.
-    Paket aktif walau Peta belum dibeli (F4) memakai kartu kelas aktif, bukan ajakan beli kelas."""
+    Paket aktif walau Peta belum dibeli (F4) memakai kartu kelas aktif, bukan ajakan beli kelas.
+    `kartu_les_tampil` (kartu les sudah memuat paket aktif, mockup 3 Des) membuang kartu ganda; paket yang
+    masih punya tombol pilih (`pilih`) tetap tampil."""
     lunas = data.status_pesanan == pesanan_pages.STATUS_SUDAH_DIBAYAR
     if not tautan_paket or lunas:
         return ""
     if paket_aktif is not None:
+        if kartu_les_tampil and "pilih" not in paket_aktif:
+            return ""
         return kartu_peta.kartu_paket_aktif(nama_anak=data.nama_anak, urutan=(), paket_aktif=paket_aktif,
                                             dengan_jalur=False, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return kartu_peta.kartu_kelas_kecil(RUTE_PAKET, pesanan_transfer_pages.rupiah(pesanan_dasar.RUPIAH_PAKET),
@@ -624,7 +629,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, kartu tagihan paket belajar
     (hanya bila `tautan_paket`, isi `tagihan_paket`; empat keadaan mockup 30 Nov) lalu banner perpanjang paket,
-    hero ringkasan, kartu les (`les`, `catatan`; hanya bila `tautan_paket`), hasil cek, pesanan Peta, Peta lengkap (hanya bila `sertakan_peta` True, mis. jalur tautan), Latihan Harian, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil), PIN (lipat).
+    hero ringkasan, kartu les (`les`, `catatan`; hanya bila `tautan_paket`), kehadiran dan jurnal serta tugas dari Guru (`guru`, kosong bila tidak tampil; sesudah kartu les, mockup 3 Des), hasil cek, pesanan Peta, Peta lengkap (hanya bila `sertakan_peta` True, mis. jalur tautan), Latihan Harian, Persiapan lomba (`kartu_lomba_html`), Urutan belajar, langganan, kartu paket belajar (hanya bila `tautan_paket` dan belum lunas; lunas memakai blok kelas di kartu Peta), kartu kode anak untuk guru (`kartu_kode`, kosong bila tidak tampil), laporan Guru, riwayat pembayaran, PIN (lipat).
 
     `pilihan_lain`: di akun murid berisi tautan "Ganti ke Mini Class"/"Jeda atau berhenti"; di jalur tautan
     (`baca_saja=True`) hanya tautan WhatsApp admin, tanpa rute tulis. `dibuka_dari_akun` menambah penanda asal halaman.
@@ -656,6 +661,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
            if dibuka_dari_akun and data.nama_anak else "")
         + _hero_ringkasan(data.nama_anak, getattr(data, "kode_murid", None))
         + bagian_les
+        + _blok_guru(guru)
         + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak, getattr(data, "kode_murid", None))
         + _blok_cek(data.hasil_cek, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,
@@ -666,13 +672,14 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                         ditolak_lewat=getattr(data, "pesanan_ditolak_lewat", False))
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
-        + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)
         + kartu_lomba_html
+        + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)
         + ("" if gabung_harian else harian_langganan_pages.kartu_orang_tua(data.langganan, baca_saja=baca_saja,
                                                                       nomor_wa=nomor_wa))
-        + _kartu_kelas_ortu(data, tautan_paket, paket_aktif, baca_saja=baca_saja, nomor_wa=nomor_wa)
+        + _kartu_kelas_ortu(data, tautan_paket, paket_aktif, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                            kartu_les_tampil=tautan_paket and les is not None)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan, bermaskot=not sambutan_cek)
-        + _blok_guru(guru) + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
+        + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
         + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
     )
     return _dokumen(badan, ceria=True, kembali=not baca_saja)

@@ -437,3 +437,8 @@ def test_kartu_selesai_tanpa_cek_ulang_di_jalur_tautan_dan_tanpa_data_seperti_la
     assert "Mulai cek ulang" not in tanpa and "Perubahan Raka" in tanpa
     lama = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False, kelas=None)
     assert "Perubahan" not in lama and "Mulai cek ulang" not in lama
+
+
+def test_halaman_dengan_kartu_les_tidak_menggandakan_kartu_kelas_aktif():
+    html = halaman.halaman_isi(_data(), False, tautan_paket=True, les=_les_mini()).decode()
+    assert 'id="ortu-les-berikutnya"' in html and "Kelas sedang diikuti" not in html
