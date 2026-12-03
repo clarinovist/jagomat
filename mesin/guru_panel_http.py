@@ -267,7 +267,7 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
                 perlu_list.append({
                     "href": "/guru/murid/%s" % st["order_id"],
                     "judul": "Baca ringkasan serah terima",
-                    "meta": "Murid baru dialihkan ke Anda",
+                    "meta": "Murid pindahan · ringkasan dari admin",
                     "aksi": "Baca",
                 })
     data = {

@@ -19,6 +19,7 @@ import jadwal_dasar as jd
 import jadwal_store as js
 import kelas_store as ks
 import pesanan_alur as alur
+import serah_terima_format as sf
 
 RUTE = "/admin/kelas/serah-terima"
 SEKSI = "kelas_belajar"
@@ -26,6 +27,8 @@ AKSI_SIMPAN = "serah_terima_simpan"
 JUDUL = "Ringkasan Serah Terima Murid"
 SUBJUDUL = "Sunting draf otomatis dan terbitkan ke guru pengganti/tujuan (K8)."
 PESAN_AKUN_TAK_TERBACA = "Data akun sedang tidak bisa dibaca. Coba lagi sebentar."
+WAJIB_FORM = frozenset(("guru_tujuan", "terbit", *sf.KUNCI))
+MAKS_FIELD = len(WAJIB_FORM) + 3  # ditambah csrf, tinjauan, reauth
 _log = logging.getLogger(__name__)
 
 
@@ -58,6 +61,15 @@ def guru_tujuan_sah(id_akun) -> bool:
     return isinstance(id_akun, str) and any(a["id_akun"] == id_akun for a in _guru_aktif())
 
 
+def _kolom_bagian(bagian: dict) -> str:
+    """Lima textarea berlabel tetap. Tidak wajib diisi: minimal satu bagian diperiksa saat POST."""
+    return "".join(
+        '<label>%s<textarea name="%s" rows="3" maxlength="%d">%s</textarea></label>'
+        % (_e(label), kunci, sf.MAKS_BAGIAN, _e(bagian.get(kunci, "")))
+        for kunci, label in sf.PASANGAN
+    )
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     if jalur != RUTE:
         return False
@@ -86,6 +98,7 @@ def tangani_get(penangan, jalur: str) -> bool:
 
     tersimpan = nd.ambil_serah_terima_order(order_id)
     teks_awal = tersimpan["ringkasan_teks"] if tersimpan else draf["draf_teks"]
+    bagian_awal = sf.bagian_untuk_form(teks_awal)
     tujuan_awal = tersimpan["guru_tujuan"] if tersimpan else ""
     status_label = tersimpan["status"] if tersimpan else "baru (draf otomatis)"
 
@@ -108,14 +121,14 @@ def tangani_get(penangan, jalur: str) -> bool:
         form_html = (
             '<form method="post" action="%s" class="admin-form">%s'
             '<label>Guru tujuan<select name="guru_tujuan" required>%s</select></label>'
-            '<label>Ringkasan serah terima<textarea name="ringkasan_teks" rows="7" maxlength="4000" required>%s</textarea></label>'
+            '%s'
             '<label>Tindakan<select name="terbit">'
             '<option value="0">Simpan sebagai draf</option>'
             '<option value="1" selected>Terbitkan ke guru tujuan</option>'
             '</select></label>'
             '<label>Kata sandi admin<input type="password" name="reauth" autocomplete="current-password" required></label>'
             '<button class="admin-tombol" type="submit">Simpan ringkasan</button></form>'
-            % (RUTE, vp._hidden(csrf, tinjauan), opsi_guru, _e(teks_awal))
+            % (RUTE, vp._hidden(csrf, tinjauan), opsi_guru, _kolom_bagian(bagian_awal))
         )
     pesan = "Ringkasan serah terima disimpan." if query.get("pesan") == "simpan" else ""
     banner = ('<section class="admin-kartu"><p><strong>%s</strong></p></section>' % _e(pesan)) if pesan else ""
@@ -136,11 +149,13 @@ def tangani_post(penangan, jalur: str) -> bool:
         h._tidak_ada(penangan)
         return True
     try:
-        data = admin_security.baca_form(penangan, maksimum_field=8)
+        data = admin_security.baca_form(penangan, maksimum_field=MAKS_FIELD)
         _akun, tinjauan, _tok = h._token_final(penangan, principal, data, AKSI_SIMPAN)
-        aksi.wajib_field(data, frozenset({"guru_tujuan", "ringkasan_teks", "terbit"}))
+        aksi.wajib_field(data, WAJIB_FORM)
         if not guru_tujuan_sah(data["guru_tujuan"]):
             raise jd.JadwalTidakSah("Guru tujuan harus akun guru yang aktif.")
+        isi_bagian = {kunci: data[kunci] for kunci in sf.KUNCI}
+        sf.periksa_bagian(isi_bagian)
         order_id = tinjauan["data"]["target_id"]
         with js.buka(admin_store.BAWAAN) as kon_j, ks.buka(admin_store.BAWAAN) as kon_k, database.buka() as kon_b:
             draf = st_mod.susun_draf(kon_j, kon_k, kon_b, order_id)
@@ -149,7 +164,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         guru_asal = draf["guru_asal"] or data["guru_tujuan"]
         nd.simpan_serah_terima(
             order_id, draf["siswa_id"], guru_asal, data["guru_tujuan"],
-            data["ringkasan_teks"], data["terbit"] == "1", principal.id_akun, _kini(),
+            sf.gabung(isi_bagian), data["terbit"] == "1", principal.id_akun, _kini(),
         )
     except PermissionError:
         h._galat(penangan, 403, "Masuk melalui formulir untuk tindakan ini.")

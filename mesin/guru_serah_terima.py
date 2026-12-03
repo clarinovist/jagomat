@@ -6,6 +6,7 @@ from typing import Optional
 import guru_catatan_dasar as cat_dasar
 import guru_murid_baca as murid_baca
 import guru_notifikasi_dasar as nd
+import serah_terima_format as sf
 
 
 def susun_draf(kon_jadwal, kon_kelas, kon_belajar, order_id: str) -> Optional[dict]:
@@ -29,12 +30,12 @@ def susun_draf(kon_jadwal, kon_kelas, kon_belajar, order_id: str) -> Optional[di
         "SELECT COUNT(*) FROM jadwal_pertemuan WHERE order_id=? AND dibatalkan=0", (order_id,)
     ).fetchone()[0]
 
-    draf = (
-        f"Murid: {nama}\n"
-        f"Topik perlu penguatan (Peta): {lemah}\n"
-        f"Catatan sesi terakhir: {cat_teks}\n"
-        f"Total sesi terjadwal: {int(selesai)} pertemuan."
-    )
+    bagian = {
+        "latih": lemah,
+        "cara": cat_teks,
+        "lanjut": f"Total sesi terjadwal: {int(selesai)} pertemuan.",
+    }
+    draf = sf.gabung(bagian)
     return {
         "order_id": order_id,
         "siswa_id": sid,

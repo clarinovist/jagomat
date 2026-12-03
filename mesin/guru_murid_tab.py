@@ -12,6 +12,8 @@ from typing import Mapping, Sequence
 import design_tokens as T
 import guru_murid_pages as mp
 import guru_panel_pages as pp
+import serah_terima_format as sf
+import serah_terima_tampil as stv
 from teacher_shell import _halaman_stitch
 
 RUTE = "/guru/murid"
@@ -38,6 +40,9 @@ GAYA_V2 = f"""<style>
   border-radius: {T.RADIUS_PIL}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; background: {T.LATAR_KARTU};
   color: {T.TEKS_JUDUL}; text-decoration: none; font-weight: 600; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .mv2-chip[aria-current="true"] {{ background: {T.AKSEN_TEAL_TUA}; border-color: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.mv2-serah dl {{ display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }}
+.mv2-serah dt {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.mv2-serah dd {{ margin: 0; }}
 .mv2-tabel-wrap {{ overflow-x: auto; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   border-radius: {T.RADIUS_KARTU_BESAR}; }}
 .mv2-tabel {{ width: 100%; border-collapse: collapse; font-size: {T.UKURAN_TEKS_LABEL}; }}
@@ -172,6 +177,13 @@ def halaman_daftar_v2(ident, semua_murid: Sequence[Mapping], *, kelas_aktif: str
                            ident=ident, kelas_bungkus=mp.KELAS_BUNGKUS, privat=True)
 
 
+def _isi_ringkasan_mg(teks: str) -> str:
+    bagian = sf.urai(teks)
+    if bagian:
+        return '<div class="mv2-serah">%s</div>' % stv.dl_bagian(bagian)
+    return '<pre style="white-space:pre-wrap;font-family:inherit;margin:0">%s</pre>' % _e(teks)
+
+
 def _kartu_serah_terima(st: Optional[Mapping], token_serah: str) -> str:
     if not st:
         return ""
@@ -188,8 +200,9 @@ def _kartu_serah_terima(st: Optional[Mapping], token_serah: str) -> str:
         tombol = '<p class="mg-meta">Sudah dibaca.</p>'
     return (
         '<section class="mg-kartu"><h2>Ringkasan serah terima</h2>'
-        '<pre style="white-space:pre-wrap;font-family:inherit;margin:0">%s</pre>%s</section>'
-        % (_e(st["ringkasan_teks"]), tombol)
+        '<p class="mg-meta">%s</p>%s<p class="mg-meta">%s</p>%s</section>'
+        % (_e(stv.label_terbit(st.get("diterbitkan_pada"))), _isi_ringkasan_mg(st["ringkasan_teks"]),
+           stv.ISI_CATATAN_KUNCI, tombol)
     )
 
 

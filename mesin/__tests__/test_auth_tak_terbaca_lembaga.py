@@ -143,7 +143,7 @@ def test_serah_terima_post_sandi_tak_terbaca_503_tanpa_simpan(  # noqa: F811
         "csrf": _hidden_form(isi_get, JALUR_SERAH, "csrf"),
         "tinjauan": _hidden_form(isi_get, JALUR_SERAH, "tinjauan"),
         "guru_tujuan": guru_a,
-        "ringkasan_teks": "Ringkasan sintetis untuk uji akun tak terbaca.",
+        "kuasai": "Ringkasan sintetis untuk uji akun tak terbaca.", "latih": "", "sulit": "", "cara": "", "lanjut": "",
         "terbit": "1",
         "reauth": AKUN_ADMIN[1],
     }, headers={"Origin": server.alamat, **ASAL_SAMA})

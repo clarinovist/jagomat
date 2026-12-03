@@ -19,6 +19,7 @@ import jadwal_private_dasar as dsr
 import kontak_akun
 import schema_jadwal
 import schema_tagihan_catatan
+import serah_terima_format as sf
 import wa_antrean_aturan
 from cek_http_kit import AKUN_A, AKUN_B, AKUN_ADMIN, minta_mentah, server  # noqa: F401
 from harian_kit import jam  # noqa: F401
@@ -146,7 +147,7 @@ def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, not
             "csrf": _hidden_form(isi_get, "/admin/kelas/serah-terima", "csrf"),
             "tinjauan": _hidden_form(isi_get, "/admin/kelas/serah-terima", "tinjauan"),
             "guru_tujuan": guru_a,
-            "ringkasan_teks": "Anak perlu pendalaman pecahan dan soal cerita.",
+            **_bagian_post({"kuasai": "Anak perlu pendalaman pecahan dan soal cerita."}),
             "terbit": "1",
             "reauth": AKUN_ADMIN[1],
         },
@@ -195,18 +196,27 @@ def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, not
     _, isi_ber_akhir, _ = server.minta("/guru", auth=AKUN_A)
     assert "Baca ringkasan serah terima" not in isi_ber_akhir
 
-def _post_serah(server, c_admin, ord_id, guru_tujuan):
+def _bagian_post(bagian: dict) -> dict:
+    """Lima field bagian seperti form browser: bagian yang tak disebut dikirim kosong."""
+    return {kunci: bagian.get(kunci, "") for kunci in sf.KUNCI}
+
+
+def _post_bagian(server, c_admin, ord_id, guru_tujuan, bagian: dict):
     _k, isi_get, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_id}", cookie=c_admin)
     return _minta(
         server, "/admin/kelas/serah-terima", cookie=c_admin,
         data={
             "csrf": _hidden_form(isi_get, "/admin/kelas/serah-terima", "csrf"),
             "tinjauan": _hidden_form(isi_get, "/admin/kelas/serah-terima", "tinjauan"),
-            "guru_tujuan": guru_tujuan, "ringkasan_teks": "Ringkasan sintetis.", "terbit": "1",
+            "guru_tujuan": guru_tujuan, **_bagian_post(bagian), "terbit": "1",
             "reauth": AKUN_ADMIN[1],
         },
         headers={"Origin": server.alamat, **ORIGIN},
     )
+
+
+def _post_serah(server, c_admin, ord_id, guru_tujuan):
+    return _post_bagian(server, c_admin, ord_id, guru_tujuan, {"kuasai": "Ringkasan sintetis."})
 
 
 def test_serah_terima_post_menolak_guru_tujuan_nonaktif_atau_bukan_guru(server, jadwal, jam, notif_hidup, monkeypatch):
@@ -278,3 +288,119 @@ def test_lonceng_notifikasi_sakelar_mati_404_identik(server, jadwal, notif_hidup
 def test_lonceng_notifikasi_bukan_guru_identik_rute_tak_dikenal(server, jadwal, notif_hidup, akun):
     acuan = server.minta("/guru/tidak-ada", auth=akun)
     assert server.minta("/guru/notifikasi", auth=akun)[:2] == acuan[:2]
+
+
+def _isi_textarea(isi: str, kunci: str) -> str:
+    m = re.search(r'<textarea name="%s"[^>]*>(.*?)</textarea>' % kunci, isi, re.S)
+    assert m, kunci
+    return m.group(1)
+
+
+def test_post_lima_bagian_tersimpan_sebagai_lima_baris_berlabel(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+
+    kode, _, _ = _post_bagian(server, c_admin, ord_beta, guru_a, {
+        "kuasai": "Pecahan dasar.", "latih": "Soal cerita.", "sulit": "",
+        "cara": "Gambar batang.", "lanjut": "Pola bilangan.",
+    })
+
+    assert kode == 303
+    assert nd.ambil_serah_terima_order(ord_beta)["ringkasan_teks"] == "\n".join([
+        "Sudah dikuasai: Pecahan dasar.",
+        "Perlu latihan: Soal cerita.",
+        "Kesulitan anak:",
+        "Cara yang efektif: Gambar batang.",
+        "Rekomendasi: Pola bilangan.",
+    ])
+
+
+def test_post_semua_bagian_kosong_ditolak_400_tanpa_simpan(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+
+    kode, isi, _ = _post_bagian(server, c_admin, ord_beta, guru_a, {})
+
+    assert kode == 400
+    assert "Isi minimal satu bagian ringkasan." in isi
+    assert nd.ambil_serah_terima_order(ord_beta) is None
+
+
+def test_post_bagian_lebih_dari_batas_karakter_ditolak_400_dan_teks_sebelumnya_tetap(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    assert _post_bagian(server, c_admin, ord_beta, guru_a, {"kuasai": "x" * sf.MAKS_BAGIAN})[0] == 303
+
+    kode, isi, _ = _post_bagian(server, c_admin, ord_beta, guru_a, {"kuasai": "x" * (sf.MAKS_BAGIAN + 1)})
+
+    assert kode == 400
+    assert "maksimal %d karakter" % sf.MAKS_BAGIAN in isi
+    assert nd.ambil_serah_terima_order(ord_beta)["ringkasan_teks"] == "\n".join(
+        ["Sudah dikuasai: " + "x" * sf.MAKS_BAGIAN, "Perlu latihan:", "Kesulitan anak:", "Cara yang efektif:", "Rekomendasi:"]
+    )
+
+
+def test_admin_get_tanpa_simpanan_mengisi_kelima_textarea_dari_draf(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+
+    kode, isi, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_beta}", cookie=c_admin)
+
+    assert kode == 200
+    assert 'name="ringkasan_teks"' not in isi
+    assert _isi_textarea(isi, "kuasai") == ""
+    assert "Total sesi terjadwal: " in _isi_textarea(isi, "lanjut")
+
+
+def test_admin_get_data_lama_tak_terurai_masuk_seluruhnya_ke_sudah_dikuasai(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    nd.simpan_serah_terima(ord_beta, 1, guru_a, guru_a, "Teks lama bebas.\nBaris kedua.", False,
+                           "admin-sintetis", "2026-11-24T01:55:00")
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+
+    _kode, isi, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_beta}", cookie=c_admin)
+
+    assert _isi_textarea(isi, "kuasai") == "Teks lama bebas.\nBaris kedua."
+    assert _isi_textarea(isi, "latih") == ""
+
+
+def test_guru_tujuan_melihat_lima_bagian_dan_catatan_kunci(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    _post_bagian(server, c_admin, ord_beta, guru_a, {
+        "kuasai": "Pecahan dasar.", "latih": "<i>miring</i>", "cara": "Gambar batang.",
+    })
+
+    _k, isi, _ = server.minta(f"/guru/murid/{ord_beta}?tab=ringkasan", auth=AKUN_A)
+
+    posisi = [isi.index("<dt>%s</dt>" % label) for label in sf.LABEL]
+    assert posisi == sorted(posisi)
+    assert "<dd>Pecahan dasar.</dd>" in isi and "<dd>–</dd>" in isi
+    assert "&lt;i&gt;miring&lt;/i&gt;" in isi and "<i>miring</i>" not in isi
+    assert "Dari admin · " in isi
+    assert "Disusun admin dari catatan guru sebelumnya." in isi
+
+
+def test_guru_melihat_teks_lama_sebagai_paragraf_tanpa_dl_serah(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    nd.simpan_serah_terima(ord_beta, 1, guru_a, guru_a, "Teks lama bebas.", True,
+                           "admin-sintetis", "2026-11-24T01:55:00")
+
+    _k, isi, _ = server.minta(f"/guru/murid/{ord_beta}?tab=ringkasan", auth=AKUN_A)
+
+    assert "Teks lama bebas." in isi
+    assert "<dt>Sudah dikuasai</dt>" not in isi
+    assert "Disusun admin dari catatan guru sebelumnya." in isi

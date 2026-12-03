@@ -15,6 +15,8 @@ import guru_anak_pages as anak_pages
 import guru_murid_pages as mp
 import guru_panel_ikon as IK
 import guru_v2_shell as S
+import serah_terima_format as sf
+import serah_terima_tampil as stv
 from guru_panel_pages import jam, tanggal_panjang, tanggal_pendek, NAMA_PAKET
 
 P = S.P
@@ -173,7 +175,7 @@ def _murid_baru(daftar: Sequence[Mapping]) -> str:
         return ""
     butir = []
     for m in belum:
-        ringkas = " ".join(str(m["ringkasan"]).split())[:110]
+        ringkas = sf.ringkas(m["ringkasan"])[:110]
         butir.append(
             '<div style="margin-top:8px"><p style="font-weight:800;font-size:1.05rem;margin:0">%s</p>'
             '<p class="%ssub" style="margin:2px 0 10px">%s</p>'
@@ -613,6 +615,18 @@ def _bar_topik(items: Sequence[Mapping]) -> str:
     )
 
 
+def _kartu_serah_terima_v2(st: Mapping, tombol: str) -> str:
+    """Kartu Ringkasan serah terima: lima bagian bila teks berformat, paragraf teks lama bila tidak."""
+    bagian = sf.urai(st["ringkasan_teks"])
+    isi = stv.dl_bagian(bagian) if bagian else '<p class="%ssub">%s</p>' % (P, _e(st["ringkasan_teks"]))
+    chip = S.chip(stv.label_terbit(st.get("diterbitkan_pada")), "teal")
+    return S.kartu(
+        '<h3>Ringkasan serah terima %s</h3>%s<div class="%skunci-i">%s</div>%s'
+        % (chip, isi, P, stv.ISI_CATATAN_KUNCI, tombol),
+        P + "handover",
+    )
+
+
 def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_serah: str) -> str:
     peta = p.get("peta")
     kiri = [
@@ -641,7 +655,7 @@ def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_s
         for i, m in enumerate(perlu)
     )
     isi_urut = ('<ol class="%surut">%s</ol>' % (P, urut)) if urut else '<p class="%ssub">Belum ada data</p>' % P
-    kanan.append(S.kartu('<h3>Urutan belajar</h3>%s<p class="%sbantu">Disarankan dari Peta Kemampuan. Kamu boleh mengubah urutannya.</p>'
+    kanan.append(S.kartu('<h3>Urutan belajar</h3>%s<p class="%sbantu">Disarankan dari Peta Kemampuan.</p>'
                          % (isi_urut, P)))
     harian = p.get("harian")
     kunci = p.get("kunci_tingkat")
@@ -677,12 +691,13 @@ def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_s
             '<input type="hidden" name="id" value="%d"><button class="%st %st-garis %st-kecil" type="submit">'
             'Tandai sudah dibaca</button></form>' % (_e(token_serah), int(st["id"]), P, P, P)
         ) if (not st.get("dibaca_pada") and token_serah) else ""
-        kanan.append(S.kartu('<h3>Ringkasan serah terima</h3><p class="%ssub">%s</p>%s'
-                             % (P, _e(st["ringkasan_teks"]), tombol)))
+        atas = _kartu_serah_terima_v2(st, tombol)  # mockup: di atas dua kolom, lebar penuh
+    else:
+        atas = ""
     if tautan_ortu:
         kanan.append(S.kartu('<h3>Kirim ulang tautan orang tua</h3><p class="%ssub">%s</p>'
                              % (P, _e(tautan_ortu))))
-    return '<div class="%sgrid2"><div class="%skolom">%s</div><div class="%skolom">%s</div></div>' % (
+    return atas + '<div class="%sgrid2"><div class="%skolom">%s</div><div class="%skolom">%s</div></div>' % (
         P, P, "".join(kiri), P, "".join(kanan))
 
 
