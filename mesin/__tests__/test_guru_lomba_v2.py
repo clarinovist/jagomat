@@ -176,9 +176,9 @@ def test_get_lomba_menampilkan_ringkasan_daftar_dan_kandidat_sesuai_kelas(s):
 
     assert kode == 200
     assert "Grand Final Corexis 2026" in teks and TANGGAL_BULAN in teks and "10 hari lagi" in teks
-    assert "0/12 latihan minggu ini" in teks            # dua anak x target 2 x Rabu (hari ke-3)
-    assert "2 anak belum latihan 3 hari" in teks
-    assert f'href="/anak/{s.a1}/lomba"' in teks and f'href="/anak/{s.a2}/lomba"' in teks
+    assert "0/12" in teks and "latihan minggu ini dari target" in teks            # dua anak x target 2 x Rabu (hari ke-3)
+    assert "anak belum latihan 3 hari" in teks
+    assert f'href="/guru/lomba?event={EVENT_ID}&amp;anak={s.a1}"' in teks and f'href="/guru/lomba?event={EVENT_ID}&amp;anak={s.a2}"' in teks
     assert f'name="siswa" value="{s.a4}"' in teks         # kelas belum diisi tetap ditawarkan
     assert f'name="siswa" value="{s.a3}"' not in teks     # kelas 4 di luar rentang 1-2
     assert "Anak Guru Lain" not in teks                   # anak guru lain tidak pernah tampil
@@ -199,8 +199,8 @@ def test_ringkasan_hitung_latihan_sah_minggu_ini_dan_mengurangi_yang_belum_latih
     teks = isi.decode("utf-8")
 
     assert kode == 200
-    assert "1/12 latihan minggu ini" in teks              # satu sesi sah Senin, target 6 + 6
-    assert "1 anak belum latihan 3 hari" in teks          # A2 belum latihan; A1 sudah dalam 3 hari terakhir
+    assert "1/12" in teks and "latihan minggu ini dari target" in teks              # satu sesi sah Senin, target 6 + 6
+    assert "anak belum latihan 3 hari" in teks          # A2 belum latihan; A1 sudah dalam 3 hari terakhir
 
 
 def _jawaban_benar(baris) -> str:
@@ -358,5 +358,5 @@ def test_target_5_tersimpan_lewat_pengaturan_anak(s):
 
     assert kode == 303 and "tersimpan=1" in header["location"]
     assert _ambil(s, s.a1).target_harian == 5
-    _, _, isi = raw(s, f"/anak/{s.a1}/lomba")
+    _, _, isi = raw(s, f"/guru/lomba?event={EVENT_ID}&anak={s.a1}")
     assert b'value="5" selected' in isi

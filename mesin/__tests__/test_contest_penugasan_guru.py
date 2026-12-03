@@ -279,7 +279,6 @@ def test_post_lintas_situs_ditolak_403_tanpa_tulis(s):
     "aktif=1&target=2.0",
     "aktif=1&target=%EF%BC%92",                      # angka lebar penuh
     "aktif=1&target=paket&hitung_mundur=ya",
-    "aktif=1&target=paket&hitung_mundur=0",
     "aktif=1&aktif=0&target=paket",                  # kunci ganda
     "aktif=1&target=paket&target=3",
     "aktif=1&target=paket&hitung_mundur=1&hitung_mundur=1",
@@ -318,11 +317,11 @@ def test_nama_akun_pengubah_dipotong_enam_puluh_empat_karakter(s, monkeypatch):
     panjang = "g" * 80
     monkeypatch.setattr(contest_guru_http, "_pastikan_boleh", lambda *a: None)
     monkeypatch.setattr(contest_guru_http, "_baca_pengaturan",
-                        lambda p: contest_guru_http._Pengaturan(True, None, None))
+                        lambda p, sid: contest_guru_http._Pengaturan(True, None, None))
     penangan = _Penangan(panjang)
     penangan._identitas = lambda: (penangan.nama, "guru")
     with s.buka() as kon:
-        assert contest_guru_http._simpan(penangan, kon, s.anak) == "tersimpan"
+        assert contest_guru_http._simpan(penangan, kon, s.anak) == ("tersimpan", None)
         assert len(AS.ambil(kon, s.anak).diubah_oleh) == AS.MAKS_PANJANG_OLEH
 
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import html
+import urllib.parse
 from typing import Optional, Sequence
 
 import contest_assignment_store as AS
@@ -31,6 +32,8 @@ LABEL_CEPAT = "Dikumpulkan cepat"
 CATATAN_GRAFIK_REDUP = "Titik abu-abu = dikumpulkan cepat, tidak dihitung di rata-rata."
 _LABEL_TOPIK_PENDEK = {"bilangan": "Bil", "operasi": "Operasi", "pengukuran": "Ukur", "bangun": "Bangun"}
 PESAN_TERSIMPAN = "Pengaturan Mode Lomba tersimpan."
+HASIL_ATUR = "atur"                  # penanda PRG ke panel setelah Atur tersimpan (query `hasil`)
+RUTE_PANEL = "/guru/lomba"           # panel samping per anak di Lomba guru (Panel Guru v2)
 GALAT_DURASI = (f"Waktu harus angka bulat {PK.DURASI_MIN_MENIT} sampai {PK.DURASI_MAKS_MENIT} menit, atau dikosongkan "
                 "untuk memakai waktu bawaan. Pengaturan belum disimpan.")
 CATATAN_DURASI = (f"Kosongkan untuk memakai waktu bawaan. Boleh {PK.DURASI_MIN_MENIT} sampai {PK.DURASI_MAKS_MENIT} "
@@ -43,6 +46,7 @@ KODE_GALAT_DURASI, KODE_GALAT_TANGGAL, KODE_GALAT_NAMA = "durasi", "tanggal", "n
 PESAN_GALAT = {KODE_GALAT_DURASI: GALAT_DURASI, KODE_GALAT_TANGGAL: GALAT_TANGGAL, KODE_GALAT_NAMA: GALAT_NAMA}
 PILIHAN_TARGET = (0, 1, 2, 3, 4, 5)  # target harian yang boleh dipilih Guru (KP-21: 0-5); "ikut event" = NULL
 NILAI_IKUT_PAKET = "paket"
+TEKS_ARSIP = "Event sudah diarsipkan. Pengaturan Mode Lomba hanya bisa diubah saat event aktif."
 CATATAN_DUGAAN = ("Label kesalahan adalah dugaan dari pilihan jawaban yang dipilih anak, bukan diagnosis; "
                   "pakai sebagai bahan bertanya, bukan kesimpulan.")
 
@@ -61,6 +65,31 @@ def alamat_detail(siswa_id: int, sesi_id: int) -> str:
 
 def alamat_pengaturan(siswa_id: int) -> str:
     return f"{alamat_progres(siswa_id)}/pengaturan"
+
+
+def alamat_panel(event_id: str, siswa_id: int) -> str:
+    """Alamat panel samping satu anak di Lomba guru untuk satu event."""
+    return RUTE_PANEL + "?" + urllib.parse.urlencode([("event", event_id), ("anak", str(int(siswa_id)))])
+
+
+def kembali_aman(mentah: str, siswa_id: int, event_id: str) -> Optional[str]:
+    """Alamat panel bila `mentah` persis panel anak dan event ini; selain itu None (tolak sebelum tulis apa pun).
+
+    Hanya path `/guru/lomba` tanpa skema, host, atau fragmen, dengan kunci `event` dan `anak` saja, dan nilainya harus
+    sama dengan event dan anak yang diatur. Alamat yang dikembalikan dibangun ulang dari nilai itu, bukan dari teks mentah.
+    """
+    try:
+        urai = urllib.parse.urlsplit(mentah)
+        kueri = urllib.parse.parse_qs(urai.query, keep_blank_values=True)
+    except ValueError:
+        return None
+    if urai.scheme or urai.netloc or urai.path != RUTE_PANEL or urai.fragment:
+        return None
+    if set(kueri) != {"event", "anak"} or any(len(nilai) != 1 for nilai in kueri.values()):
+        return None
+    if kueri["event"][0] != event_id or kueri["anak"][0] != str(int(siswa_id)):
+        return None
+    return alamat_panel(event_id, siswa_id)
 
 
 def _opsi(nilai: str, label: str, terpilih: bool) -> str:
@@ -122,7 +151,7 @@ def menit_anak(penugasan: Optional[AS.Penugasan], mode: str, paket: PK.PaketLomb
 
 
 def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
-                     tersimpan: bool = False, galat: str = "") -> str:
+                     tersimpan: bool = False, galat: str = "", boleh_atur: bool = True) -> str:
     """Kartu "Mode Lomba": status, form aktifkan/matikan, target harian, hitung mundur, dan waktu per mode."""
     sid = int(siswa["id"])
     nama = _e(siswa["nama"])
@@ -133,6 +162,11 @@ def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLo
     status = (f'<p><span class="hl-lencana-st hl-lencana-aktif-st">Aktif untuk {nama}</span></p>' if aktif
               else '<p><span class="hl-lencana-st hl-lencana-netral-st">Belum aktif</span></p>')
     centang = " checked" if _hitung_mundur_tampil(penugasan, paket) else ""
+    if not boleh_atur:
+        return (
+            '<section class="hl-kartu" aria-labelledby="judul-mode-lomba"><h2 id="judul-mode-lomba">Mode Lomba</h2>'
+            f"{pesan}{status}{_info_event(paket)}"
+            f'<p class="hl-sub">{TEKS_ARSIP}</p></section>')
     return (
         '<section class="hl-kartu" aria-labelledby="judul-mode-lomba"><h2 id="judul-mode-lomba">Mode Lomba</h2>'
         f"{pesan}{status}{_info_event(paket)}"
@@ -307,10 +341,10 @@ def _kartu_riwayat(siswa_id: int, progres: R.Progres) -> str:
 
 def halaman_progres(siswa, progres: R.Progres, sering: Sequence[R.JenisSering], ident, *,
                     penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
-                    tersimpan: bool = False, galat: str = "") -> bytes:
+                    tersimpan: bool = False, galat: str = "", boleh_atur: bool = True) -> bytes:
     """Kartu Mode Lomba (pengaturan), lalu progress satu anak: ringkasan, grafik, bar per topik, sering salah, riwayat."""
     kepala = (_kepala(siswa, "Latihan lomba", f"/anak/{int(siswa['id'])}?section=perkembangan", "Perkembangan")
-              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat))
+              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat, boleh_atur))
     catatan = f'<p class="hl-catatan">{CATATAN_DUGAAN}</p>'
     if progres.jumlah == 0:
         kosong = ('<section class="hl-kartu"><h2>Belum ada sesi latihan yang selesai</h2>'
