@@ -6,101 +6,24 @@ Bukan keputusan produk baru atau bukti deployment.
 
 ## Tujuan dan pengguna
 
-Latihan matematika SD untuk persiapan OSN/SASMO, diprioritaskan sebagai alat guru
-les **in-house** untuk menentukan satu langkah belajar berikutnya. Sasaran jenjang
-kelas 1 SD–kelas 9 dibuka bertahap (keputusan pemilik 28 Okt 2026); saat ini latihan
-berkonten P3–P6 dan profil anak menyimpan kelas sekolah 1–6. Topik `bilangan-dasar`
-menambah penjumlahan teks untuk Latihan manual P1 (hasil ≤10) / P2 (11–20). Source juga
-memuat pengurangan, bilangan yang hilang, nilai tempat, dan membandingkan (tanda <, >, =)
-untuk P1 (bilangan ≤20, tambah-kurang ≤10) / P2 (≤100, tambah-kurang ≤20); jenis itu hanya
-dibuat bila `OSN_DASAR_LENGKAP=1` (bawaan kode 0; **produksi 1 sejak 6 Nov 2026** atas
-keputusan pemilik setelah self-review, bukan ulasan guru independen), sedangkan pembaca
-selalu mengenalnya. Recovery `c58390a` (writer katalog1/teori1) mengenal kelima jenis.
-Topik `bilangan-sekolah` (P3–P5, mode sekolah: nilai tempat, mengurutkan, penjumlahan/pengurangan
-bersusun, perkalian/pembagian, kalimat matematika; semua teks angka) hanya dibuat bila
-`OSN_BILANGAN_SEKOLAH=1` (bawaan kode 0; **produksi 1 sejak 23 Nov 2026** setelah ulasan Mutia atas
-rentang dan malrule) dan **hanya untuk Latihan manual guru dan lembar cetak**: tidak masuk Campuran,
-siklus terpandu, Pendamping, atau sisi murid.
-Topik `matematika-awal` ("Matematika Awal"; level P1 sampai P6) mengisi bab Kurikulum Merdeka SD yang
-belum cukup soal dengan 25 jenis soal (teks, dan bergambar lewat keluarga visual `matematika-awal` yang flagnya belum menyala): P1 `kenali_bentuk`, `ukur_satuan_tak_baku`,
-`baca_diagram_gambar`, `bilang_benda_awal`, `tambah_kurang_20`, `kenali_bangun_awal`; P2 `kenali_bentuk`, `pola_posisi`,
-`pecahan_setengah`, `waktu_berat_awal`, `turus_gambar_awal`, `tambah_kurang_100`, `kenali_bangun_awal`, `baca_jam_awal`; P3 `ukur_konversi_awal`,
-`unsur_bangun_datar`; P4 `pecahan_senilai_desimal`, `luas_petak_volume_kubus`, `ciri_komposisi_bangun`;
-P5 `bandingkan_ciri_bangun`, `keliling_gabungan`, `ukur_sudut_awal`, `piktogram_lima_awal`; P6 `peluang_dasar`, `pecahan_bilangan_asli_desimal`, `pecahan_campur_awal`, `tampak_kubus_awal`.
-Status bab di `/admin/kurikulum` (40 bab): 40 "Sudah ada soal", 0 "Perlu disempurnakan", 0 "Belum ada
-soal" di kode lokal (22 Nov 2026; belum push/deploy). Jenis berkecocokan "ada" menaikkan bab dengan sub-materi yang
-tertutup soal teks (K1 B1, K1 B6, K2 B2, K3 B4, K4 B2, K4 B4, K4 B5, K5 B4, K6 B1 lewat `pecahan_campur_awal`;
-K2 B4, K2 B5, K3 B3, K5 B7, K6 B4 atas keputusan pemilik 21 Nov 2026). K3 B5 dan K4 B6 "ada" lewat pelatih `statistika`
-yang `wajib_visual` (flag visual menyala di produksi per `/opt/osn/visual.conf`, dibaca 21 Nov 2026). Sembilan bab
-bergambar lewat keluarga `matematika-awal` (K1 B4, K1 B7, K1 B8, K2 B3, K2 B6, K2 B8, K5 B6, K5 B8, K6 B3)
-"ada" mengandaikan flag keluarga itu, yang BELUM menyala di produksi dan tak boleh sebelum recovery/reader membaca
-skema `adegan_awal` (tanpa flag soalnya teks yang tetap bisa dijawab). Celah isi yang dicatat untuk ulasan Mutia:
-K5 B6 belum memuat sudut bertolak belakang/sehadap, K5 B8 tanpa gambar setengah dan tanpa membuat piktogram dari tabel,
-K2 B6 "Membandingkan berat" hanya teks, jam hanya jam penuh dan setengah.
-Sama seperti `bilangan-sekolah`, topik ini **hanya untuk Latihan manual guru dan lembar cetak** (bukan
-Campuran, siklus, Pendamping, sisi murid). Karena memuat P3+ ia bukan "materi dasar": `OSN_MATERI_DASAR`
-tidak menyembunyikannya. Pembuatan di balik `OSN_MATEMATIKA_AWAL` (env-only, "0"/"1", **bawaan 1** atas
-keputusan pemilik 21 Nov 2026, jadi menyala otomatis di image yang memuat kode ini). Rentang angka,
-malrule, dan fakta bangun datar belum diulas Mutia/guru.
-Soal dalam lembar tidak kembar hingga seluruh domain level terpakai; setelah itu
-pengulangan diizinkan. Latihan satu topik menawarkan kartu Variasi Dasar 1/2 dengan contoh
-hanya untuk materi dasar; bawaan tetap otomatis dan tingkat anak tidak berubah. Form Buat latihan guru kini hanya satu topik (atau Campuran): mode "Dari hasil terbaru" (remedial) dan "Gabungan topik" dihapus 2 Des 2026 karena tak dipakai; sesi lama berjenis remedial atau bertopik gabungan tetap terbaca dan tampil.
-`OSN_MATERI_DASAR=0` (bawaan kode; **produksi 1 sejak 4 Nov 2026** atas keputusan pemilik) menyembunyikan penawaran dan menolak pembuatan materi
-dasar, termasuk draf Pendamping; sesi yang sudah ada tetap dapat dibaca, ditinjau, dicetak, dan dilaporkan.
-Visual, cerita, dan integrasi siklus menyusul. Tingkat internal siswa,
-siklus dan pilot tetap P3–P6 (keputusan 30 Okt 2026). Batas klaim publik di
-[referensi workflow](workflow-reference.md#konteks-kurikulum--batas-klaim-produk). Pengembangan
-pivot memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang
-privasi tersendiri. Peran teknis `guru` mencakup orang tua dan hanya mengelola data
-miliknya; `murid` mengerjakan latihan; `admin` mengelola lintas keluarga dengan
-batas khusus. **Akun anak (23 Nov 2026; produksi aktif sejak rilis 7a4d388: sakelar `DAFTAR_AKUN_ANAK` = 1 lewat
-`visual.conf`, lembaga antrean id 1 "jagomat" milik `koordinator-jagomat`; lihat Fitur di bawah):** pendaftaran publik
-membuat akun anak; orang tua melihat hasil lewat halaman orang tua di akun anak (anak boleh ikut
-melihat, kecuali orang tua memasang PIN tirai); `guru` khusus guru les; anak pendaftar dipegang
-lembaga Jagomat lalu dipindah ke guru anggota; Latihan Harian per tingkat (Rp39.000/bulan,
-Rp299.000/tahun, termasuk untuk murid les; mesin soal Latihan Harian = F4, langganan = F5 di bawah). Pada UI guru, orang dewasa disebut **Guru/Anda**, **Pendamping** nama AI.
-**Pemilik les** adalah akun guru yang oleh admin dijadikan pemilik sebuah lembaga
-(tersimpan di DB, bukan peran baru di berkas akun). Admin mengatur lembaga, anggota,
-dan pembubaran di `/admin/lembaga` (setiap aksi tulis meminta sandi admin; pembubaran juga meminta nama
-lembaga diketik persis, divalidasi di server); satu guru maksimal satu lembaga; login guru yang
-masih terikat lembaga tidak bisa dihapus. Pemilik les hanya melihat ringkasan per guru
-anggota di `/lembaga` (anak, jumlah sesi, sesi terakhir, menunggu konfirmasi) dan bisa
-memindahkan anak antar guru lembaganya; ia **tidak** membuka sesi/jawaban anak guru lain.
-Pindah ditolak bila anak sedang punya sesi berjalan; nama kembar di guru tujuan tidak menolak,
-tetapi nama anak diberi pembeda "(2)", "(3)", dst. (ditolak hanya bila pembeda habis di "(99)").
-Pemilik les juga bisa **memindahkan banyak anak sekaligus** ke satu guru tujuan: centang anak di `/lembaga`
-(HTML native, satu form per seksi guru asal: daftar centang hanya berisi anak guru itu dan pilihan tujuan tidak memuat guru asal; maksimal 50 per permintaan; `POST /lembaga/pindah-banyak`), satu transaksi semua-atau-tidak-sama-sekali
-dengan kewenangan yang sama seperti pindah satu anak (anak dan tujuan penghuni lembaga yang sama, selain itu 404 identik).
-Seluruh permintaan ditolak tanpa mengubah apa pun, dengan jumlah anak bermasalah di pesan, bila ada anak yang
-sudah di guru tujuan, bersesi berjalan, atau pembeda nama habis; nama kembar (juga antar anak dalam batch) diberi
-pembeda, dan tiap anak mendapat satu jejak pindah.
-Admin yang melepas anggota hanya menghapus keanggotaannya: **anaknya tetap milik guru itu** (keputusan Pemilik KP-33,
-2 Des 2026; tanpa perpindahan, nama, atau jejak pindah baru, dan sesi berjalan tidak menahan lepas). Pemilik les tidak
-lagi melihat atau memindahkan anak itu; aksinya dicatat di log server (lembaga, id guru, jumlah anak, pelaku) dan di jurnal `lembaga_jurnal` (append-only, hanya id akun dan jumlah anak, tanpa nama atau data anak). Setiap aksi lembaga (buat, tambah, lepas, bubarkan, ganti koordinator) menulis jurnalnya dalam transaksi yang sama; galat jurnal membatalkan aksinya. Kartu tiap lembaga di `/admin/lembaga` menampilkan "Riwayat aksi" 20 aksi terakhir. Hapus keluarga guru yang memiliki/menjadi anggota lembaga juga menulis baris `bubarkan`/`lepas` (id guru pseudonim, pelaku penanda sistem) di transaksi penghapusan yang sama.
-Riwayat belajar ikut anak, jejak pindah append-only. Guru lain mendapat 404 identik.
-**Akses alat diagnosis guru (keputusan Pemilik K1 = (a), 2 Des 2026; kode lokal, belum dirilis):** sesi, lembar,
-lampiran, bagikan, hapus, konfirmasi/tinjauan, `/anak/<id>`, dan laporan boleh dipakai admin, guru pemilik keluarga
-(`siswa.pemilik`), ATAU guru dengan penugasan aktif atas anak itu (Private, kelompok Mini, ganti guru permanen; order
-aktif). Guru pengganti izin satu sesi tidak; akses penugasan berakhir saat order tidak aktif. Setelah ganti guru
-permanen, hanya guru hasil ganti terakhir yang memegang order; guru asal kehilangan akses dan anak hilang dari daftar Murid
-v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di akunmu" (anak `siswa.pemilik` = guru,
-tanpa order) dengan profil `/guru/anak/<id>`. Sejak P8d, guru (bukan admin) yang membuka ruang kerja lama `/anak/<id>` saat v2 hidup dialihkan ke profil itu (tab Latihan & Diagnosis); guard akses sama, yang tidak berhak tetap 404 identik. Chip `?jenis=` (P6e): Semua, Private (tabel saja), Anak saya (anak
-`siswa.pemilik` = guru), Perlu ditinjau (tugas menunggu periksa, laporan sesi belum dikirim, catatan akhir belum ditulis,
-atau sesi perlu ditinjau); semua chip hanya menyaring murid milik guru sesi, nilai asing = Semua. Tab Latihan & Diagnosis (v2) memuat Buat sesi (Latihan campuran, Latihan
-cepat, Tes diagnostik baku; POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan rute lama), daftar
-sesi (Tinjau/Cetak/Bagikan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
-ini (konfirmasi aktif saja, hanya sisi guru). Saat Panel Guru v2 hidup, layar Tinjau sesi `/sesi/<id>` untuk guru tampil
-di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut tautan kembali ke tab tersebut (tujuan
-dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu "Latihan mandiri" (bila ada anak di
-akun guru) yang menaut ke "Anak di akunmu", bukan ke daftar latihan lama. Lonceng v2 membuka layar Notifikasi
-`/guru/notifikasi` (hanya guru, v2 + `notifikasi_guru_aktif` hidup, selain itu 404 identik; tombol Tandai dibaca memakai
-POST lama lalu kembali ke layar itu); jejak Laporan sesi dan catatan akhir paket v2 tidak lagi menaut ke "Setelah sesi" v1. Catatan akhir paket tampil di shell v2
-(subjudul jenis + sesi selesai, penghitung 0/600; server tetap membatasi 600, field form sama). Akun guru v2 `/akun`
-satu halaman: Nomor WhatsApp (POST `/akun/kontak` lama; GET `/akun/kontak` dialihkan ke `/akun#wa`), kata sandi, dan
-Anak saya + Tambah anak; Langganan tidak tampil, kartu Data Pendamping tetap; kelola kelas/hapus anak tetap di
-`/akun?section=siswa`. Admin dan v2 mati tetap halaman lama.
-Satu guard
-`guru_akses`; DB jadwal tak terbaca = tolak (pemilik tetap). Baca foto AI tetap hanya pemilik keluarga (kuota keluarga).
+Latihan matematika SD untuk persiapan OSN/SASMO, diprioritaskan sebagai alat guru les **in-house**
+untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lembaga, akses guru) ada di
+[cakupan fitur rinci](cakupan-rinci.md#tujuan-dan-pengguna-rinci).
+
+- **Jenjang:** sasaran kelas 1 SD–kelas 9 dibuka bertahap (keputusan pemilik 28 Okt 2026); tingkat internal,
+  siklus terpandu, dan pilot tetap P3–P6. Batas klaim publik di
+  [referensi workflow](workflow-reference.md#konteks-kurikulum--batas-klaim-produk).
+- **Topik tambahan di balik sakelar** (bilangan dasar lengkap, Bilangan Sekolah, Matematika Awal, materi dasar):
+  nilainya di [katalog sakelar](katalog-sakelar.md). Bilangan Sekolah dan Matematika Awal hanya untuk Latihan
+  manual guru dan lembar cetak, bukan Campuran, siklus, atau sisi murid.
+- **Peran:** `murid` (anak) mengerjakan latihan; orang tua tidak punya akun dan melihat hasil di halaman orang
+  tua di akun anak (bisa dipasangi PIN tirai); `guru` khusus guru les; **pemilik les** = guru pemilik lembaga
+  (bukan peran baru); `admin` mengelola lintas keluarga dengan batas khusus. Pendaftaran publik membuat akun anak
+  yang dipegang lembaga Jagomat lalu dipindah ke guru anggota.
+- **Akses guru:** alat diagnosis anak hanya untuk admin, guru pemilik keluarga, atau guru dengan penugasan aktif
+  atas anak itu; selain itu 404 identik. Rincian di [matriks akses](matriks-akses.md).
+- Pengembangan memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang privasi tersendiri.
+
 
 ## Cakupan aktif
 
