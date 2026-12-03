@@ -209,7 +209,7 @@ def _kontainer_berhenti(runner, kontainer):
     rc, keluar, galat = runner(["docker", "inspect", "--format", FORMAT_STATE, kontainer])
     if rc == 0:
         return keluar.strip() == STATUS_BERHENTI
-    if "No such object" in keluar + galat:
+    if "no such object" in (keluar + galat).lower():
         return True
     raise Gagal("status_kontainer_tidak_pasti")
 

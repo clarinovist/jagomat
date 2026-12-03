@@ -248,7 +248,7 @@ def periksa_penulis(runner, kontainer, data):
     if rc == 0:
         if keluar.strip() != STATUS_BERHENTI:
             raise Ditolak("kontainer_belum_berhenti")
-    elif "No such object" not in keluar + galat:
+    elif "no such object" not in (keluar + galat).lower():
         raise Ditolak("status_kontainer_tidak_pasti")
     rc, keluar, _ = runner(["docker", "ps", "-q"])
     if rc != 0:

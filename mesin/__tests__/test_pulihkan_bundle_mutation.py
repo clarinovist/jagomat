@@ -17,7 +17,7 @@ MUTASI = (
      "test_pelanggaran_foreign_key_di_bundle_ditolak"),
     ("kontainer_hidup", "if keluar.strip() != STATUS_BERHENTI:", "if False:",
      "test_kontainer_masih_hidup_ditolak_tanpa_menulis"),
-    ("status_tidak_pasti", 'elif "No such object" not in keluar + galat:', "elif False:",
+    ("status_tidak_pasti", 'elif "no such object" not in (keluar + galat).lower():', "elif False:",
      "test_status_kontainer_tidak_pasti_ditolak"),
     ("penulis_lain", 'if any(_menyentuh(m.get("Source", ""), data) for c in info for m in c.get("Mounts", [])):',
      "if False:", "test_kontainer_lain_yang_memegang_data_ditolak"),

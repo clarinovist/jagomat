@@ -155,6 +155,19 @@ def test_container_tidak_ada_diterima_tanpa_stop(lingkungan):
     assert _jalan("tahan", lingkungan, sistem)[0] == 0 and sistem.hitung("docker", "stop") == 0
 
 
+def test_container_tidak_ada_dikenali_pada_pesan_docker_huruf_kecil(lingkungan):
+    # Docker 29 (VPS 3 Des 2026) menulis "Error: no such object: <nama>".
+    class Docker29(Sistem):
+        def __call__(self, argv):
+            if argv[:2] == ["docker", "inspect"]:
+                self.panggilan.append(list(argv))
+                return (1, "", "Error: no such object: osn-mesin")
+            return super().__call__(argv)
+
+    sistem = Docker29(ada=False)
+    assert _jalan("tahan", lingkungan, sistem)[0] == 0 and sistem.hitung("docker", "stop") == 0
+
+
 def test_status_container_tidak_pasti_gagal(lingkungan):
     class Rusak(Sistem):
         def __call__(self, argv):

@@ -374,6 +374,13 @@ def test_kontainer_tidak_ada_diterima_karena_tidak_ada_penulis(dunia):
     assert kode == 0
 
 
+def test_kontainer_tidak_ada_dikenali_pada_pesan_docker_huruf_kecil(dunia):
+    # Docker 29 (VPS 3 Des 2026) menulis "Error: no such object: <nama>"; dulu ditolak sebagai status tidak pasti.
+    root, data = dunia
+    kode, _ = _jalan(root, data, terapkan=True, runner=_runner(state=(1, "", "Error: no such object: osn-mesin")))
+    assert kode == 0
+
+
 def test_kontainer_lain_yang_memegang_data_ditolak(dunia):
     root, data = dunia
     mounts = json.dumps([{"Mounts": [{"Source": str(data)}]}])
