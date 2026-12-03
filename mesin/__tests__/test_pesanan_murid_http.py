@@ -408,3 +408,23 @@ def test_order_qris_lama_kedaluwarsa_ditawari_jendela_transfer_bukan_ulang_qris(
     isi = minta_mentah(dua_jalur, M, a.akun)[1]
     assert 'action="/murid/pesanan/ulang"' not in isi and 'action="/murid/pesanan/periksa"' not in isi
     assert "/murid/pesanan/qr" not in isi
+
+
+
+def test_ditolak_lalu_jendela_habis_orang_tua_lihat_koral_bayar_ulang_dan_alasan(dua, jam):
+    """Ujung ke ujung akun anak (keputusan Pemilik 3 Des 2026): bukti ditolak, jendela habis, lalu kartu Peta
+    orang tua koral "Bukti ditolak" + "Bayar ulang", dan halaman pembayaran memuat alasan + satu tombol ulang."""
+    pesan_dan_tagihan(dua, dua.a)
+    tok = token(dua.a.akun, "bukti")
+    assert minta_multipart(dua, M + "/bukti", dua.a.akun, bukti(tok, JPEG))[0] == 303
+    with pesanan_transfer.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        order_id = kon.execute("SELECT order_id FROM pesanan_order").fetchone()[0]
+        pesanan_transfer.tolak(kon, order_id, "admin_sintetis_a", "Nominal tidak sama", "2026-11-18T10:30:00")
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
+    kode, ortu, _ = minta_mentah(dua, "/murid/orang-tua", dua.a.akun)
+    assert kode == 200
+    assert 'ceria-lencana-koral">Bukti ditolak<' in ortu and "Bayar ulang · Rp49.000" in ortu
+    kode, isi, _ = minta_mentah(dua, M, dua.a.akun)
+    assert kode == 200 and "Nominal tidak sama" in isi
+    assert pesanan_pages.COPY_STATUS_DITOLAK_LEWAT[0] in isi
+    assert isi.count('action="/murid/pesanan/tagihan/ulang"') == 1
