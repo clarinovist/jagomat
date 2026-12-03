@@ -39,6 +39,15 @@ def _pilihan_jadwal(akun_id: str, siswa_id: int, kini: str):
         return ()
 
 
+def _menunggu_kelompok(akun_id: str, siswa_id: int, kini: str) -> bool:
+    """True bila ada order Mini lunas milik (akun, anak) yang belum ditempatkan; gagal-diam = False (tanpa kartu kabar)."""
+    try:
+        with jadwal_store.buka(admin_store.BAWAAN) as kon:
+            return jadwal_pilih.order_mini_belum_ditempatkan(kon, akun_id, siswa_id, kini) is not None
+    except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError, d.PesananError):
+        return False
+
+
 def _cocok_peta(siswa_id: int, pilihan, kini: str) -> frozenset:
     """Id kelompok berlabel "Cocok dengan Peta Kemampuan" (P1 30 Nov 2026); gagal-diam = tanpa label."""
     if not pilihan:

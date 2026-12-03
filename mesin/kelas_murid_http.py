@@ -63,7 +63,7 @@ import kelas_berkas as berkas
 import kelas_catatan as cat
 import kelas_dasar as dasar
 import kelas_langkah as langkah
-from kelas_murid_baca import _cocok_peta, _lanjutan, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
+from kelas_murid_baca import _cocok_peta, _lanjutan, _menunggu_kelompok, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
 import kelas_status as ks
 import kelas_pages as halaman
 import kelas_pilih_kelas as pilih
@@ -266,9 +266,10 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     tampil_hapus = bisa_hapus and not tertutup
     if tertutup:
         kabar = (kabar + " " if kabar else "") + COPY_TIRAI_KABAR
-        pilihan, privat, tunggu, cocok = (), "", None, frozenset()
+        pilihan, privat, tunggu, cocok, menunggu = (), "", None, frozenset(), False
     else:
         pilihan = _pilihan_jadwal(principal.id_akun, siswa_id, kini)
+        menunggu = not pilihan and _menunggu_kelompok(principal.id_akun, siswa_id, kini)
         privat = jpo.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
         cocok = _cocok_peta(siswa_id, pilihan, kini)
@@ -277,7 +278,7 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     return halaman.halaman_pilih_paket(kartu, tagihan, token_untuk, kabar=kabar, jadwal=jadwal,
                                        pilihan_jadwal=pilihan, privat=privat, dibatalkan=dibatalkan,
                                        boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar,
-                                       cocok=cocok, ada_paket_aktif=ada_paket_aktif)
+                                       cocok=cocok, ada_paket_aktif=ada_paket_aktif, menunggu_kelompok=menunggu)
 
 
 def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_untuk):

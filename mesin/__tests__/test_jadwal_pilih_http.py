@@ -67,10 +67,17 @@ def test_kartu_pilih_jadwal_memuat_nama_waktu_sisa_tanpa_guru_atau_lokasi(siap):
     assert GURU not in isi and LOKASI not in isi
 
 
-def test_tanpa_kelompok_terbuka_atau_tanpa_paket_aktif_tidak_ada_kartu(siap):
+def test_tanpa_paket_aktif_tidak_ada_kartu_dan_tanpa_kelompok_ada_kabar_bukan_buntu(siap):
     assert JUDUL not in teks(halaman(siap, siap.a))             # belum punya paket
     _aktifkan(siap, siap.a)
-    assert JUDUL not in teks(halaman(siap, siap.a))             # paket aktif tetapi belum ada kelompok
+    isi = halaman(siap, siap.a)                                 # paket aktif tetapi belum ada kelompok terbuka
+    t = teks(isi)
+    assert JUDUL in t and "belum ada kelompok Mini Class yang dibuka" in t
+    assert 'action="/murid/paket/jadwal"' not in isi and GURU not in isi and LOKASI not in isi
+    assert JUDUL not in teks(halaman(siap, siap.b))             # anak lain tanpa paket tidak ikut dikabari
+    kid = _kelompok()
+    isi = halaman(siap, siap.a)                                 # kelompok dibuka: kabar diganti pilihan
+    assert "belum ada kelompok Mini Class" not in teks(isi) and "Mini A" in teks(isi) and kid in isi
 
 
 def test_private_tidak_ditawari_pilihan_kelompok(siap):

@@ -74,6 +74,8 @@ COPY_TOMBOL_PILIH_JADWAL = "Pilih kelompok ini"
 COPY_PENUH = "penuh"
 COPY_COCOK_PETA = "Cocok dengan Peta Kemampuan"
 COPY_SEMUA_PENUH = "Semua kelompok sedang penuh."
+COPY_BELUM_ADA_KELOMPOK = ("Pembayaran sudah disetujui, tetapi belum ada kelompok Mini Class yang dibuka. Kelompok yang "
+                           "dibuka akan muncul di halaman ini; tim juga bisa langsung menempatkan anak ke kelompok.")
 COPY_TOMBOL_TUNGGU = "Masuk daftar tunggu"
 COPY_TOMBOL_TUNGGU_KELUAR = "Keluar dari daftar tunggu"
 COPY_TUNGGU_SAYA = "Anda di daftar tunggu kelompok %s. Urutan %d."
@@ -291,15 +293,22 @@ def _form_pilih_jadwal(pilihan, token_untuk: TokenUntuk, tunggu: Optional["Statu
 
 
 def _kartu_pilih_jadwal(pilihan: Sequence, token_untuk: TokenUntuk, html_tambahan: str = "",
-                        tunggu: Optional["StatusTunggu"] = None, cocok: frozenset = frozenset()) -> str:
+                        tunggu: Optional["StatusTunggu"] = None, cocok: frozenset = frozenset(),
+                        menunggu_kelompok: bool = False) -> str:
     """Kartu 'Pilih jadwal kelas' untuk Mini aktif yang belum ditempatkan (butir QA #4); kosong = tanpa kartu.
+
+    Tanpa kelompok terbuka tetapi `menunggu_kelompok` (order Mini lunas belum ditempatkan): kartu yang sama berisi kabar
+    belum ada kelompok, supaya halaman tidak buntu (follow-up uji 3 Des 2026).
 
     Bila semua kelompok penuh, kartu tetap tampil dengan kabar penuh. `tunggu` (F2c) menambah tombol daftar tunggu per
     kelompok penuh; None = tanpa tombol. `html_tambahan` = titik sambung tanpa tombol. Kelompok berlabel "cocok" naik ke
     atas (urutan relatif selain itu tetap; mockup 30 Nov 2026).
     """
     if not pilihan:
-        return ""
+        if not menunggu_kelompok:
+            return ""
+        return _kartu(langkah.penanda_langkah(langkah.JADWAL) + f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>"
+                      + _p(COPY_BELUM_ADA_KELOMPOK, "lg-kecil"))
     urut = sorted(pilihan, key=lambda x: 0 if x.kelompok_id in cocok else 1)
     daftar = "".join(_form_pilih_jadwal(x, token_untuk, tunggu, cocok) for x in urut)
     kabar = _p(COPY_SEMUA_PENUH, "lg-kecil") if all(x.penuh for x in pilihan) else ""
@@ -331,7 +340,8 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
                         jadwal: Optional[dict] = None, pilihan_jadwal: Sequence = (), privat: str = "", *,
                         dibatalkan: Optional[Mapping[str, str]] = None, boleh_hapus: bool = False,
                         tunggu: Optional["StatusTunggu"] = None, kode_terdaftar: Optional[str] = None,
-                        cocok: frozenset = frozenset(), ada_paket_aktif: bool = False) -> bytes:
+                        cocok: frozenset = frozenset(), ada_paket_aktif: bool = False,
+                        menunggu_kelompok: bool = False) -> bytes:
     """Halaman /murid/paket: kartu yang sedang berjalan di atas, daftar paket di bawah.
 
     Bila ada yang sedang berjalan (tagihan terbuka, jadwal, pilih jadwal, kartu Private, atau `ada_paket_aktif`),
@@ -347,15 +357,17 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
     `pilihan_jadwal` (`jadwal_pilih.pilihan_untuk`) menambah kartu pilih kelompok; kosong = tanpa kartu.
     `tunggu` (`jadwal_tunggu_mini.status_tunggu`) menambah tombol daftar tunggu di kartu pilih; None = tanpa tombol.
     `cocok` (`kelompok_cocok.kelompok_cocok`) = id kelompok yang diberi label cocok Peta Kemampuan.
+    `menunggu_kelompok` = order Mini lunas belum ditempatkan dan belum ada kelompok terbuka (kartu kabar, tanpa tombol).
     `privat` (kartu Jadwal Private dari `kelas_private_pages`) menambah kartu di bawahnya; "" = tanpa kartu.
     """
     pesan = ((_kartu(_p(galat)) if galat else "") + (_kartu(_p(kabar)) if kabar else "")
              + _kartu_jadwal(jadwal, kode_terdaftar)
-             + _kartu_pilih_jadwal(pilihan_jadwal, token_untuk, tunggu=tunggu, cocok=cocok) + privat)
+             + _kartu_pilih_jadwal(pilihan_jadwal, token_untuk, tunggu=tunggu, cocok=cocok,
+                                   menunggu_kelompok=menunggu_kelompok) + privat)
     kartu_tagihan = "".join(_kartu_tagihan(t, boleh_hapus) for t in tagihan_terbuka)
     tanda = dibatalkan or {}
     daftar = "".join(_kartu_paket(x, token_untuk, tanda.get(x.paket.kode)) for x in kartu)
-    sedang_berjalan = bool(tagihan_terbuka or jadwal or pilihan_jadwal or privat or ada_paket_aktif)
+    sedang_berjalan = bool(tagihan_terbuka or jadwal or pilihan_jadwal or privat or ada_paket_aktif or menunggu_kelompok)
     if sedang_berjalan:
         lipat = (f'<details class="lg-lain"><summary>{_e(COPY_PAKET_LAIN)}</summary>'
                  f'<div class="lg-lain-isi">{daftar}</div></details>') if daftar else ""
