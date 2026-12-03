@@ -42,7 +42,7 @@ def test_kartu_kesepakatan_baris_dengan_chip_status(monkeypatch):
     h = _kartu(monkeypatch, (1, 0, 1))
     assert '<span class="akun-label-st">Aktivitas penggunaan aplikasi</span><span class="akun-chip-st akun-chip-ok-st">Diizinkan</span>' in h
     assert '<span class="akun-label-st">Ringkasan hasil belajar</span><span class="akun-chip-st">Tidak diizinkan</span>' in h
-    assert '<span class="akun-label-st">Kategori topik percakapan</span><span class="akun-chip-st akun-chip-ok-st">Diizinkan</span>' in h
+    assert "Kategori topik percakapan" not in h  # Pendamping dicabut: baris chat tidak tampil lagi
     assert "<ul>" not in h and "aktif sampai" in h
 
 
@@ -78,8 +78,8 @@ def test_tinjau_checkbox_mengikuti_pilihan_tersimpan():
     h = _tinjau()
     assert re.search(r'<input type="checkbox" id="policy-alur" name="policy_alur" value="1" checked>', h)
     assert re.search(r'<input type="checkbox" id="policy-hasil" name="policy_hasil" value="1">', h)
-    assert re.search(r'<input type="checkbox" id="policy-chat" name="policy_chat" value="1" checked>', h)
-    assert 'for="policy-alur"' in h and "Hasil dan chat memerlukan pencatatan alur" in h
+    assert 'name="policy_chat"' not in h
+    assert 'for="policy-alur"' in h and "Ringkasan hasil memerlukan pencatatan alur" in h
 
 
 def test_tinjau_cabut_pakai_endpoint_dan_token_yang_ada():
@@ -110,10 +110,9 @@ def test_tinjau_shell_akun_tanpa_script_dan_tautan_kembali():
 def test_tinjau_detail_memuat_paragraf_kesepakatan_verbatim():
     gate = policy_pages.bidang(revisi=0, operasi="x")
     h = _tinjau()
-    for potongan in ("<b>Layanan inti:</b> aktivitas, jawaban dan hasil digunakan untuk menyediakan latihan, riwayat, "
-                     "serta rekomendasi berbasis bukti. Orang tua/wali bertanggung jawab memberi izin penggunaan data anak.",
-                     "Tidak menyalin teks mentah atau mengirim data ke AI untuk analitik; "
-                     "bukan untuk iklan atau pelatihan model pihak ketiga."):
+    for potongan in (policy_pages.KALIMAT_LAYANAN_INTI, policy_pages.KALIMAT_BATAS_OPSIONAL,
+                     "Orang tua/wali bertanggung jawab memberi izin penggunaan data anak.",
+                     "tanpa menyalin teks mentah atau mengirim data ke AI untuk analitik"):
         assert potongan in gate and potongan in h
 
 
@@ -128,10 +127,10 @@ def test_gate_tidak_berubah_dan_tetap_dipakai_tanpa_izin(monkeypatch, tmp_path):
     monkeypatch.setattr("product_analytics_http._token", lambda *a: "tok-cabut")
     row = dict(alur=1, hasil=0, chat=0, dibuat=1700000000, revisi=2)
     monkeypatch.setattr(policy_store, "baca", lambda *a: None)
-    assert "Satu persetujuan, lalu lanjut belajar" in policy_http.halaman(pen, p).decode()
+    assert "Satu persetujuan, lalu lanjut<" in policy_http.halaman(pen, p).decode()
     monkeypatch.setattr(policy_store, "baca", lambda *a: row)
     monkeypatch.setattr(policy_store, "berlaku", lambda r: False)
-    assert "Satu persetujuan, lalu lanjut belajar" in policy_http.halaman(pen, p).decode()
+    assert "Satu persetujuan, lalu lanjut<" in policy_http.halaman(pen, p).decode()
     monkeypatch.setattr(policy_store, "berlaku", lambda r: True)
     h = policy_http.halaman(pen, p).decode()
     assert "Pilihan data Anda" in h and "Satu persetujuan" not in h

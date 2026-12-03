@@ -70,7 +70,7 @@ def test_replay_registrasi_tidak_mencoba_menulis(keluarga,monkeypatch):
 
 def test_pilihan_versi_dan_nonretroactive(keluarga):
     k=keluarga;policy_schema.migrasikan(k.admin)
-    assert h.pilihan({'policy_versi':s.VERSI,'policy_epoch':s.EPOCH,'policy_aksi':'semua'})==(True,True,True)
+    assert h.pilihan({'policy_versi':s.VERSI,'policy_epoch':s.EPOCH,'policy_aksi':'semua'})==(True,True,False)  # Pendamping dicabut: chat tidak lagi diizinkan
     assert h.pilihan({'policy_versi':s.VERSI,'policy_epoch':s.EPOCH,'policy_aksi':'pilihan'})==(False,False,False)
     with pytest.raises(ValueError):h.pilihan({'policy_versi':'lama','policy_aksi':'semua'})
     with pytest.raises(ValueError):simpan(k,pilihan=(False,True,True))

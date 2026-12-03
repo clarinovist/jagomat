@@ -2697,6 +2697,10 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
 .daftar-editorial-st .policy-notice label {{ display: flex; align-items: flex-start; gap: {T.SP_3}; margin: {T.SP_3} 0; }}
 .daftar-editorial-st .policy-notice input[type=checkbox] {{ flex: none; width: 1.2rem; height: 1.2rem; }}
 .daftar-editorial-st .policy-notice button {{ margin-top: {T.SP_3}; margin-bottom: {T.SP_3}; }}
+.daftar-editorial-st .policy-notice .policy-pilihan {{ margin: {T.SP_4} 0; padding: {T.SP_3} {T.SP_4}; border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; border-radius: {T.RADIUS_SEDANG}; }}
+.daftar-editorial-st .policy-notice .policy-pilihan legend {{ padding: 0 {T.SP_1}; font-weight: 700; color: {T.TEKS_JUDUL}; }}
+.daftar-editorial-st .policy-keluar {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0; background: none; border: 0; color: {T.TEKS_VARIAN}; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }}
+.daftar-editorial-st .policy-notice .policy-tombol-sekunder {{ display: flex; width: 100%; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; background: transparent; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_SEDANG}; color: {T.AKSEN_TEAL_TUA}; font-family: {T.FONT_HEADLINE}; font-weight: 700; cursor: pointer; }}
 .akun-editorial-st .layout-samping {{ display: grid; grid-template-columns: minmax(0, 1fr); gap: {T.SP_5}; }}
 /* Navigasi Akun = pola Tab (sama dengan tab profil/admin): teks + garis bawah, bukan blok. */
 .akun-editorial-st .nav-samping {{ position: static; display: flex; flex-direction: row; flex-wrap: wrap; gap: 0 {T.SP_5}; padding: 0; border-bottom: 1px solid {T.ANAK_BORDER}; }}

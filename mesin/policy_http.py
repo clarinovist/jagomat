@@ -31,13 +31,15 @@ def pilihan(data):
     if data.get('policy_versi')!=store.VERSI or data.get('policy_epoch')!=store.EPOCH:
         raise ValueError('versi kesepakatan berubah')
     aksi=data.get('policy_aksi')
+    # Pendamping dicabut 3 Des 2026: kategori topik pesan tidak lagi ditawarkan, jadi chat selalu False
+    # (form lama yang masih mengirim policy_chat tetap diterima selama nilainya 0/1).
     if aksi=='semua':
-        return (True,True,True)
+        return (True,True,False)
     if aksi!='pilihan' or any(data.get('policy_'+k,'0') not in ('0','1') for k in ('alur','hasil','chat')):
         raise ValueError('pilihan tidak sah')
-    hasil=tuple(data.get('policy_'+k)=='1' for k in ('alur','hasil','chat'))
-    if not hasil[0] and any(hasil[1:]):
-        raise ValueError('hasil/chat memerlukan sensor alur')
+    hasil=(data.get('policy_alur')=='1', data.get('policy_hasil')=='1', False)
+    if not hasil[0] and hasil[1]:
+        raise ValueError('hasil memerlukan sensor alur')
     return hasil
 
 

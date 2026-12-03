@@ -342,10 +342,11 @@ pribadi lainnya.</li>
 
 <h2>Kesepakatan awal dan sensor perbaikan</h2>
 <p>Pada pendaftaran atau kunjungan awal setelah perubahan kebijakan, Anda dapat menyetujui
-syarat dan memilih penggunaan tambahan dalam satu layar. Tombol Setuju &amp; aktifkan semua
-menyetujui analitik internal alur, ringkasan jawaban/hasil/pola kesalahan pada konfirmasi
-pertama, dan kategori topik pesan Pendamping baru. Pilihan opsional dapat diubah sebelum
-menyetujui atau kemudian melalui Akun; menolak tidak mengurangi fitur belajar inti.</p>
+syarat dan memilih penggunaan tambahan dalam satu layar. Tombol Setuju dan lanjut hanya
+menyimpan pilihan yang dicentang (bawaan tidak ada yang dicentang). Tombol Setuju dan aktifkan
+semua pilihan menyetujui analitik internal alur serta ringkasan jawaban/hasil/pola kesalahan
+pada konfirmasi pertama. Pilihan opsional dapat diubah kemudian melalui Akun; menolak tidak
+mengurangi fitur belajar inti.</p>
 <p>Sensor tidak menyalin jawaban atau chat mentah, tidak memproses histori sebelum izin,
 tidak untuk iklan/pelatihan model pihak ketiga, dan tidak mengirim data ke penyedia AI
 untuk analitik. Token sumber dipseudonimkan; laporan merinci minimal 5 keluarga per sel.

@@ -134,8 +134,7 @@ def form_akun(penangan):
                 '<div class="akun-baris-pilihan-st"><span class="akun-label-st">' + label + '</span>'
                 '<span class="akun-chip-st' + (' akun-chip-ok-st">Diizinkan' if row[kunci] else '">Tidak diizinkan') + '</span></div>'
                 for kunci, label in (('alur', 'Aktivitas penggunaan aplikasi'),
-                                     ('hasil', 'Ringkasan hasil belajar'),
-                                     ('chat', 'Kategori topik percakapan'))
+                                     ('hasil', 'Ringkasan hasil belajar'))
             )
             disetujui = waktu_wib(datetime.fromtimestamp(row['dibuat'], _WIB)) if row['dibuat'] else ''
             aktif = policy_store.berlaku(row) and row['alur'] and izin is not None

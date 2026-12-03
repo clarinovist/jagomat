@@ -3,6 +3,7 @@ import time
 import auth
 import admin_store
 import database
+import policy_http
 import policy_store as s
 import policy_schema
 import sensor_http
@@ -52,7 +53,7 @@ def test_register_satu_form_dan_replay_tidak_menimpa(server,monkeypatch):
     setup(monkeypatch)
     admin_registration.migrasikan_profil_registrasi(database.BAWAAN)
     body=_minta(server,'/daftar')[1]
-    assert '/syarat-penggunaan' in body and 'Setuju &amp; aktifkan semua' in body
+    assert '/syarat-penggunaan' in body and 'Setuju dan aktifkan semua pilihan' in body
     form=FormParser(body).forms['/daftar']
     form.update(nama='Policy-baru',sandi='policy-sandi-123',nama_anak='Sintetis',kelas_sekolah='',setuju='1',policy_aksi='semua')
     assert _minta(server,'/daftar',data=form)[0]==303
@@ -100,3 +101,33 @@ def test_gate_dan_persetujuan_tanpa_tautan_atau_teks_pendamping(server,monkeypat
     assert 'Tidak ada hak penggunaan data tanpa batas.' in tinjau
     for halaman in (gate,tinjau):
         assert '/pendamping' not in halaman and 'Izin penyedia AI' not in halaman
+
+
+# --- Pintu Masuk F5: tombol utama hanya menyimpan yang dicentang; Pendamping tidak lagi diizinkan -----
+
+def _data(**k):
+    return {'policy_versi': s.VERSI, 'policy_epoch': s.EPOCH, **k}
+
+
+def test_tombol_utama_tanpa_centang_tidak_mengaktifkan_opsional():
+    assert policy_http.pilihan(_data(policy_aksi='pilihan')) == (False, False, False)
+
+
+def test_tombol_utama_hanya_yang_dicentang():
+    assert policy_http.pilihan(_data(policy_aksi='pilihan', policy_alur='1')) == (True, False, False)
+    assert policy_http.pilihan(_data(policy_aksi='pilihan', policy_alur='1', policy_hasil='1')) == (True, True, False)
+
+
+def test_semua_dan_form_lama_tidak_pernah_mengizinkan_chat():
+    assert policy_http.pilihan(_data(policy_aksi='semua')) == (True, True, False)
+    lama = _data(policy_aksi='pilihan', policy_alur='1', policy_hasil='1', policy_chat='1')
+    assert policy_http.pilihan(lama) == (True, True, False)
+
+
+def test_gate_tombol_utama_pilihan_dan_tanpa_centang_pendamping():
+    import policy_pages
+    h = policy_pages.bidang(revisi=0, operasi='x')
+    utama = h.index('value="pilihan">' + policy_pages.COPY_TOMBOL_UTAMA)
+    semua = h.index('value="semua">' + policy_pages.COPY_TOMBOL_SEMUA)
+    assert utama < semua and 'masuk-tombol-st" type="submit" name="policy_aksi" value="pilihan"' in h
+    assert 'name="policy_chat"' not in h and 'Pendamping' not in h and ' checked' not in h
