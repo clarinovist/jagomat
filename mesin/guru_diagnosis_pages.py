@@ -77,7 +77,7 @@ def isi_tab(data: Mapping) -> str:
     """Kolom kiri: buat sesi dan daftar sesi. Kolom kanan: fokus, kode bulan ini, dan tautan."""
     kiri = _kartu_buat(data) + _kartu_daftar(data)
     kanan = _kartu_fokus(data) + _kartu_perkembangan(data) + _kartu_kode(data) + _kartu_tautan(data)
-    return _kabar(data) + '<div class="%sgrid2"><div>%s</div><div>%s</div></div>' % (P, kiri, kanan)
+    return _kabar(data) + '<div class="%sgrid2"><div class="%skolom">%s</div><div class="%skolom">%s</div></div>' % (P, P, kiri, P, kanan)
 
 
 def _kabar(data: Mapping) -> str:

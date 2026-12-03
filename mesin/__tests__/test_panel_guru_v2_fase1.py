@@ -128,3 +128,17 @@ def test_ikon_perlu_dikerjakan_pakai_ubin_berwarna(server, jadwal, jam, v2_hidup
     _, isi, _ = server.minta("/guru", auth=AKUN_A)
     assert '<span class="v2-ik-ubin v2-ik-koral">' in isi
     assert 'class="v2-t v2-ik-' not in isi
+
+
+def test_profil_murid_v2_meta_tanpa_entitas_ganda_dan_kartu_berjarak(server, jadwal, jam, v2_hidup):
+    import re
+    jam.nilai = "2026-11-24T01:55:00"
+    _, daftar, _ = server.minta("/guru/murid", auth=AKUN_A)
+    profil = re.search(r'href="(/guru/murid/kor_[0-9a-f]+)"', daftar).group(1)
+    _, ringkas, _ = server.minta(profil, auth=AKUN_A)
+    assert "&amp;middot;" not in ringkas  # titik tengah tidak di-escape dua kali
+    assert "<li>Belum ada data</li>" not in ringkas  # pesan kosong Urutan belajar bukan butir ol bernomor
+    for rute in (profil + "?tab=diagnosis", "/guru/anak/1"):
+        kode, isi, _ = server.minta(rute, auth=AKUN_A)
+        assert kode == 200
+        assert '<div class="v2-grid2"><div class="v2-kolom">' in isi, rute

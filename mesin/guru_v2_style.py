@@ -64,7 +64,7 @@ a.{P}profil-g:hover b {{ color: {T.AKSEN_TEAL_TUA}; }}
   background: none; border: 0; cursor: pointer; min-height: 36px; padding: 0; }}
 .{P}k {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   border-radius: 18px; padding: {T.SP_4} {T.SP_4}; min-width: 0; }}
-.{P}k > h3 {{ font-size: 1.05rem; font-weight: 800; margin: 0 0 {T.SP_2}; display: flex;
+.{P}k > h3, .{P}k > h2 {{ font-size: 1.05rem; font-weight: 800; margin: 0 0 {T.SP_2}; display: flex;
   align-items: center; justify-content: space-between; gap: {T.SP_2}; flex-wrap: wrap; }}
 .{P}grid2 {{ display: grid; grid-template-columns: 1.3fr 1fr; gap: {T.SP_4}; align-items: start; }}
 .{P}grid2 > * {{ min-width: 0; }}

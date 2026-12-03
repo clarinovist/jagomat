@@ -632,9 +632,9 @@ def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_s
            S.chip("Sedang dilatih" if i == 0 else "Berikutnya", "teal" if i == 0 else "netral"))
         for i, m in enumerate(perlu)
     )
-    kanan.append(S.kartu('<h3>Urutan belajar</h3><ol class="%surut">%s</ol>'
-                         '<p class="%sbantu">Disarankan dari Peta Kemampuan.</p>'
-                         % (P, urut or '<li>Belum ada data</li>', P)))
+    isi_urut = ('<ol class="%surut">%s</ol>' % (P, urut)) if urut else '<p class="%ssub">Belum ada data</p>' % P
+    kanan.append(S.kartu('<h3>Urutan belajar</h3>%s<p class="%sbantu">Disarankan dari Peta Kemampuan.</p>'
+                         % (isi_urut, P)))
     harian = p.get("harian")
     kunci = p.get("kunci_tingkat")
     import harian_tingkat as ht
@@ -768,7 +768,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
     if tab not in ("ringkasan", "profil", "hadir", "riwayat", "tugas", anak_pages.TAB_DIAGNOSIS):
         tab = "ringkasan"
     paket = NAMA_PAKET.get(p["paket"], p["paket"])
-    meta = " &middot; ".join(str(x) for x in (p.get("kode") or "Belum ada kode", p.get("kelas"),
+    meta = " · ".join(str(x) for x in (p.get("kode") or "Belum ada kode", p.get("kelas"),
                                              paket, p.get("jadwal")) if x)
     status = p.get("status", "aktif")
     masuk = p.get("masuk") or {}
