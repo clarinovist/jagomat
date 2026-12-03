@@ -57,6 +57,12 @@ def fokus_putaran(kon, siswa_id: int) -> tuple:
     return fokus[:MAKS_FOKUS], True
 
 
+def tingkat_anak(kon, siswa_id: int) -> str:
+    """Tingkat anak (P1..P6) untuk pilihan level form; kosong bila anak tidak ada."""
+    baris = kon.execute("SELECT tingkat FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
+    return baris["tingkat"] if baris else ""
+
+
 def data_tab(kon, siswa_id: int, kini) -> dict:
     """Seluruh data tab: sesi terbaru, jumlah perlu ditinjau, fokus, dan kode bulan ini (bulan dari jam jadwal)."""
     sesi, total = sesi_terbaru(kon, siswa_id)
@@ -70,4 +76,5 @@ def data_tab(kon, siswa_id: int, kini) -> dict:
         "fokus_terbaca": fokus_terbaca,
         "kode_bulan": diagnosis_bulanan.kode_bulan_ini(kon, siswa_id, kini_wib),
         "bulan": kini_wib,
+        "tingkat": tingkat_anak(kon, siswa_id),
     }

@@ -22,6 +22,11 @@ def url_anak(siswa_id) -> str:
     return "/guru/anak/%d" % int(siswa_id)
 
 
+def tombol_buat_sesi(profil: str) -> str:
+    """Tombol kepala profil: tab Latihan & Diagnosis dengan panel Buat sesi terbuka."""
+    return S.tombol("Buat sesi", "%s?tab=%s&buat=1#buat-sesi" % (profil, TAB_DIAGNOSIS), gaya="garis")
+
+
 def _baris_anak(anak: Mapping) -> str:
     tautan = _e(url_anak(anak["siswa_id"]))
     return (
@@ -70,8 +75,9 @@ def _kepala_anak(data: Mapping) -> str:
     rincian = " &middot; ".join(_e(x) for x in (data["kode"], data["kelas"]) if x)
     return (
         '<section class="%sk"><div class="%skepala-m"><span class="%sav">%s</span><div><h2>%s %s</h2>'
-        '<p class="%ssub">%s</p></div></div></section>'
-        % (P, P, P, _e(S.inisial(data["nama"])), _e(data["nama"]), S.chip("Anak saya", "biru"), P, rincian)
+        '<p class="%ssub">%s</p></div><div class="%saksi">%s</div></div></section>'
+        % (P, P, P, _e(S.inisial(data["nama"])), _e(data["nama"]), S.chip("Anak saya", "biru"), P, rincian,
+           P, tombol_buat_sesi(url_anak(data["siswa_id"])))
     )
 
 

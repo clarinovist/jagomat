@@ -382,6 +382,8 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}form-t .{P}pil-r {{ display: inline-flex; flex-direction: row; font: 700 .86rem {T.FONT_HEADLINE}; }}
 .{P}form-t .{P}pil-r input {{ position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }}
 .{P}pil-r:focus-within {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
+.{P}form-t .{P}pil-r:has(input:checked) small {{ color: {T.TEKS_PUTIH}; }}
+.{P}chip-bungkus {{ white-space: normal; }}
 .{P}catatan {{ width: 100%; min-height: 96px; border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL};
   border-radius: 12px; padding: 10px 12px; font: 400 .92rem/1.5 {T.FONT_BODY};
   color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; resize: vertical; }}

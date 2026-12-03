@@ -60,8 +60,8 @@ def _token_tab(server, sid: int, akun=AKUN_A) -> str:
 
 
 def _isian(token: str, **ubah) -> dict:
-    isian = {"token": token, "jenis": "campuran", "topik": TOPIK, "jumlah_soal": "", "durasi_menit": "",
-             "kembali": ""}
+    isian = {"token": token, "jenis": "campuran", "topik": TOPIK, "jumlah_soal": "10", "durasi_menit": "",
+             "level": "sesuai", "cara": "akun", "kembali": ""}
     return {**isian, **ubah}
 
 
@@ -145,7 +145,7 @@ def test_pesan_dan_sorot_dari_redirect_tampil(server, dunia):
         "/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat&sorot=%d" % (dunia.beta, sesi_baru), auth=AKUN_A)
     assert kode == 200
     assert "Sesi baru sudah dibuat" in isi
-    assert '<tr class="%ssorot">' % S.P in isi
+    assert 'class="%ssorot"' % S.P in isi
 
 
 def test_fokus_putaran_memakai_nama_template_dan_label_kode_yang_sama(server, dunia, monkeypatch):
@@ -328,7 +328,7 @@ def test_token_salah_kedaluwarsa_atau_aksi_sid_lain_403_tanpa_efek(server, dunia
     assert jumlah(server, "sesi") == sebelum
 
 
-def test_isian_bentuk_salah_ditolak_400_dan_nilai_salah_303_tanpa_sesi(server, dunia):
+def test_isian_bentuk_dan_nilai_salah_ditolak_400_tanpa_sesi(server, dunia):
     token = _token_tab(server, dunia.beta)
     jalur = _JALUR_SESI % dunia.beta
     sebelum = jumlah(server, "sesi")
@@ -337,14 +337,14 @@ def test_isian_bentuk_salah_ditolak_400_dan_nilai_salah_303_tanpa_sesi(server, d
         assert _kirim(server, jalur, AKUN_A, isian)[0] == 400
     nilai_salah = (
         {"topik": "tidak-ada"}, {"jenis": "lain"}, {"jumlah_soal": "7"}, {"jumlah_soal": "12"},
-        {"jenis": "cepat", "durasi_menit": "4"}, {"jenis": "cepat", "durasi_menit": "181"},
-        {"jenis": "campuran", "durasi_menit": "15"}, {"jenis": "diagnostik", "level": "P99"},
-        {"jenis": "campuran", "level": "P3"},
+        {"jumlah_soal": "25"}, {"jumlah_soal": ""}, {"jenis": "cepat", "durasi_menit": "4"},
+        {"jenis": "cepat", "durasi_menit": "30"}, {"jenis": "campuran", "durasi_menit": "15"},
+        {"jenis": "diagnostik", "durasi_menit": "15"}, {"level": "P3"}, {"level": "P99"},
+        {"level": "naik", "topik": "tidak-ada"}, {"cara": "pdf"}, {"cara": ""},
     )
     for ubah in nilai_salah:
-        kode, _isi, tajuk = _kirim(server, jalur, AKUN_A, _isian(token, **ubah))
-        assert kode == 303, ubah
-        assert "pesan=input-tidak-sah" in tajuk.get("Location", ""), ubah
+        kode, _isi, _tajuk = _kirim(server, jalur, AKUN_A, _isian(token, **ubah))
+        assert kode == 400, ubah
     assert jumlah(server, "sesi") == sebelum
 
 
@@ -355,3 +355,192 @@ def test_origin_asing_ditolak_sebelum_dispatch(server, dunia):
                            headers={"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"})
     assert kode == 403
     assert jumlah(server, "sesi") == sebelum
+
+
+
+# --- tab Buat sesi: form tiga jenis, level relatif, jumlah, waktu, dan cara ------------------------------------------
+
+
+def _nilai_radio(isi: str, nama: str) -> list:
+    return re.findall(r'name="%s" value="([^"]*)"' % nama, isi)
+
+
+def _radio_terpilih(isi: str) -> dict:
+    return {nama: nilai for nama, nilai in re.findall(r'name="(\w+)" value="([^"]*)" checked', isi)}
+
+
+def _sesi_terbaru(server, siswa_id: int) -> int:
+    with server.buka() as kon:
+        return kon.execute("SELECT MAX(id) FROM sesi WHERE siswa_id = ?", (siswa_id,)).fetchone()[0]
+
+
+def _baris_sesi(server, sid: int):
+    with server.buka() as kon:
+        return kon.execute("SELECT mode, timer_mode, durasi_menit, level FROM sesi WHERE id = ?", (sid,)).fetchone()
+
+
+def test_panel_buat_sesi_terbuka_hanya_dengan_buat_satu(server, dunia):
+    terbuka = server.minta(_jalur(dunia.rumah) + "?tab=diagnosis&buat=1", auth=AKUN_A)[1]
+    lainnya = server.minta(_jalur(dunia.rumah) + "?tab=diagnosis&buat=2", auth=AKUN_A)[1]
+    assert 'class="%sbuat-sesi" open>' % S.P in terbuka
+    assert 'class="%sbuat-sesi">' % S.P in lainnya
+
+
+def test_form_buat_sesi_menampilkan_pilihan_sesuai_mockup(server, dunia):
+    isi = server.minta(_jalur(dunia.beta) + "?tab=diagnosis&buat=1", auth=AKUN_A)[1]
+    for teks in ("Diagnostik", "Latihan cepat", "Diagnostik baku", "Dinilai otomatis, tanpa kode.",
+                 "Anak menulis cara dan alasan. Kamu memberi kode kesalahan tiap soal.",
+                 "Paket tetap lintas materi. Tidak memakai materi, jumlah, atau waktu.",
+                 "Lembar cetak: jawaban dari kertas kamu masukkan di layar Tinjau, lalu foto kertasnya bisa dilampirkan.",
+                 "Kelas 2", "Kelas 4", "Tanpa batas waktu", "20 menit untuk satu sesi",
+                 "Waktu hanya untuk Latihan cepat.", "Tautan sekali pakai"):
+        assert teks in isi, teks
+    for lama in ("Latihan campuran", "Tes diagnostik baku"):
+        assert lama not in isi, lama
+    assert _nilai_radio(isi, "jenis") == ["campuran", "cepat", "diagnostik"]
+    assert _nilai_radio(isi, "jumlah_soal") == ["5", "8", "10", "15", "20", "30"]
+    assert _nilai_radio(isi, "durasi_menit") == ["", "20"]
+    assert _nilai_radio(isi, "cara") == ["akun", "tautan", "cetak"]
+    assert _nilai_radio(isi, "level") == ["sesuai", "turun", "naik"]
+    assert _radio_terpilih(isi) == {"jenis": "campuran", "jumlah_soal": "10", "durasi_menit": "",
+                                    "level": "sesuai", "cara": "akun"}
+
+
+def test_tombol_buat_sesi_di_kepala_profil_anak_dan_murid(server, dunia):
+    anak = server.minta(_jalur(dunia.rumah) + "?tab=diagnosis", auth=AKUN_A)[1]
+    murid = server.minta("/guru/murid/%s?tab=diagnosis" % dunia.ord_beta, auth=AKUN_A)[1]
+    assert 'href="/guru/anak/%d?tab=diagnosis&amp;buat=1#buat-sesi"' % dunia.rumah in anak
+    assert 'href="/guru/murid/%s?tab=diagnosis&amp;buat=1#buat-sesi"' % dunia.ord_beta in murid
+
+
+def test_post_guru_lain_dengan_isian_salah_tetap_404_identik(server, dunia):
+    token_b = form_token.buat_token(sessions.principal_basic(*AKUN_B), None, domain=sesi_http.DOMAIN,
+                                    aksi="sesi:%d" % dunia.beta)
+    acuan = minta_mentah(server, "/guru/tidak-ada", akun=AKUN_B)
+    sebelum = jumlah(server, "sesi")
+    kode, isi, _ = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_B, _isian(token_b, jumlah_soal="25"))
+    assert (kode, isi) == acuan[:2]
+    assert jumlah(server, "sesi") == sebelum
+
+
+def test_baku_dengan_nilai_bawaan_form_diterima(server, dunia):
+    isi = server.minta(_jalur(dunia.beta) + "?tab=diagnosis&buat=1", auth=AKUN_A)[1]
+    token = _TOKEN.search(isi).group(1)
+    bawaan = dict(_radio_terpilih(isi), token=token, kembali="", topik=TOPIK, jenis="diagnostik")
+    kode, _isi, _tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, bawaan)
+    assert kode == 303
+    assert _baris_sesi(server, _sesi_terbaru(server, dunia.beta))["mode"] == "diagnostik"
+
+
+@pytest.mark.parametrize("jumlah_teks", ("5", "8"))
+def test_latihan_cepat_jumlah_5_dan_8_membuat_soal_sesuai(server, dunia, jumlah_teks):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, _tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A,
+                                _isian(token, jenis="cepat", jumlah_soal=jumlah_teks))
+    assert kode == 303
+    sid = _sesi_terbaru(server, dunia.beta)
+    with server.buka() as kon:
+        soal = kon.execute("SELECT COUNT(*) FROM sesi_soal WHERE sesi_id = ?", (sid,)).fetchone()[0]
+    assert soal == int(jumlah_teks)
+
+
+def test_diagnostik_dengan_waktu_20_menit_dibuat_tanpa_timer(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, _tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, _isian(token, durasi_menit="20"))
+    assert kode == 303
+    assert _baris_sesi(server, _sesi_terbaru(server, dunia.beta))["timer_mode"] == "tanpa"
+
+
+def test_level_naik_dihitung_server_dari_tingkat_anak(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, _tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, _isian(token, level="naik"))
+    assert kode == 303
+    assert _baris_sesi(server, _sesi_terbaru(server, dunia.beta))["level"] == "P4"
+
+
+@pytest.mark.parametrize("level", ("P6", "P3"))
+def test_level_literal_dari_klien_ditolak_tanpa_sesi(server, dunia, level):
+    token = _token_tab(server, dunia.beta)
+    sebelum = jumlah(server, "sesi")
+    kode, _isi, _tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, _isian(token, level=level))
+    assert kode == 400, level
+    assert jumlah(server, "sesi") == sebelum
+
+
+def test_level_p2_didukung_materi_dipakai_apa_adanya(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A,
+                               _isian(token, topik="matematika-awal", level="turun"))
+    sid = _sesi_terbaru(server, dunia.beta)
+    assert kode == 303
+    assert _baris_sesi(server, sid)["level"] == "P2"
+    assert tajuk.get("Location", "") == (
+        "/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat&sorot=%d" % (dunia.beta, sid))
+
+
+def test_level_tak_didukung_materi_memakai_profil_terdekat(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, _isian(token, level="turun"))
+    sid = _sesi_terbaru(server, dunia.beta)
+    assert kode == 303
+    assert _baris_sesi(server, sid)["level"] == "P3"
+    assert tajuk.get("Location", "") == (
+        "/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat-kelas-3&sorot=%d" % (dunia.beta, sid))
+
+
+def test_cara_tautan_kembali_ke_tab_dengan_pesan_dan_jangkar_sesi(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, _isian(token, cara="tautan"))
+    sid = _sesi_terbaru(server, dunia.beta)
+    assert kode == 303
+    assert tajuk.get("Location", "") == (
+        "/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat-tautan&sorot=%d#sesi-%d" % (dunia.beta, sid, sid))
+
+
+def test_cara_tautan_level_terdekat_menyebut_kelas_yang_dipakai(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A,
+                               _isian(token, cara="tautan", level="turun"))
+    sid = _sesi_terbaru(server, dunia.beta)
+    assert kode == 303
+    assert tajuk.get("Location", "") == (
+        "/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat-tautan-kelas-3&sorot=%d#sesi-%d" % (dunia.beta, sid, sid))
+
+
+def test_cara_cetak_membuka_lembar_soal(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A, _isian(token, cara="cetak"))
+    sid = _sesi_terbaru(server, dunia.beta)
+    assert kode == 303
+    assert tajuk.get("Location", "") == "/lembar/%d" % sid
+    assert server.minta("/lembar/%d" % sid, auth=AKUN_A)[0] == 200
+
+
+def test_baku_level_naik_dihitung_server_dari_tingkat_anak(server, dunia):
+    token = _token_tab(server, dunia.beta)
+    kode, _isi, _tajuk = _kirim(server, _JALUR_SESI % dunia.beta, AKUN_A,
+                                _isian(token, jenis="diagnostik", level="naik"))
+    assert kode == 303
+    baris = _baris_sesi(server, _sesi_terbaru(server, dunia.beta))
+    assert (baris["mode"], baris["level"]) == ("diagnostik", "P4")
+
+
+def test_pesan_level_terdekat_menyebut_kelas_yang_dipakai(server, dunia):
+    with server.buka() as kon:
+        sesi_baru = _sesi_uji(kon, dunia.beta, seed=502)
+    isi = server.minta("/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat-kelas-3&sorot=%d"
+                       % (dunia.beta, sesi_baru), auth=AKUN_A)[1]
+    assert "Sesi dibuat di Kelas 3, level terdekat yang tersedia untuk materi ini." in isi
+    isi_tautan = server.minta("/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat-tautan-kelas-3&sorot=%d"
+                              % (dunia.beta, sesi_baru), auth=AKUN_A)[1]
+    assert "Sesi dibuat di Kelas 3, level terdekat yang tersedia untuk materi ini. Tekan Salin tautan" in isi_tautan
+
+
+def test_pesan_sesi_dibuat_tautan_tampil_dengan_baris_bersauh(server, dunia):
+    with server.buka() as kon:
+        sesi_baru = _sesi_uji(kon, dunia.beta, seed=501)
+    isi = server.minta("/guru/anak/%d?tab=diagnosis&pesan=sesi-dibuat-tautan&sorot=%d"
+                       % (dunia.beta, sesi_baru), auth=AKUN_A)[1]
+    assert "Tekan Salin tautan di baris sesinya untuk membuat tautan sekali pakai (berlaku 12 jam)." in isi
+    assert 'id="sesi-%d"' % sesi_baru in isi
+    assert ">Salin tautan<" in isi

@@ -743,6 +743,7 @@ def murid_profil(p: Mapping, tab: str, ident, *, laporan_aktif: bool = False,
         aksi = '<span class="%ssub">Masuk kelas mulai %s</span>' % (P, _e(jam(masuk["buka_pada"])))
     aksi += '<a class="%st %st-garis" href="/guru/tugas-penilaian?tab=buat&amp;untuk=privat:%s">Beri tugas</a>' % (
         P, P, _e(p["order_id"]))
+    aksi += anak_pages.tombol_buat_sesi("/guru/murid/%s" % p["order_id"])
     kepala = (
         '<section class="%sk"><div class="%skepala-m"><span class="%sav">%s</span><div><h2>%s %s</h2>'
         '<p class="%ssub">%s</p></div><div class="%saksi">%s</div></div></section>'

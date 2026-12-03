@@ -88,9 +88,14 @@ permanen, hanya guru hasil ganti terakhir yang memegang order; guru asal kehilan
 v2-nya (kecuali ia pemilik keluarga). Daftar Murid v2 menampilkan juga "Anak di akunmu" (anak `siswa.pemilik` = guru,
 tanpa order) dengan profil `/guru/anak/<id>`. Sejak P8d, guru (bukan admin) yang membuka ruang kerja lama `/anak/<id>` saat v2 hidup dialihkan ke profil itu (tab Latihan & Diagnosis); guard akses sama, yang tidak berhak tetap 404 identik. Chip `?jenis=` (P6e): Semua, Private (tabel saja), Anak saya (anak
 `siswa.pemilik` = guru), Perlu ditinjau (tugas menunggu periksa, laporan sesi belum dikirim, catatan akhir belum ditulis,
-atau sesi perlu ditinjau); semua chip hanya menyaring murid milik guru sesi, nilai asing = Semua. Tab Latihan & Diagnosis (v2) memuat Buat sesi (Latihan campuran, Latihan
-cepat, Tes diagnostik baku; POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan rute lama), daftar
-sesi (Tinjau/Cetak/Bagikan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
+atau sesi perlu ditinjau); semua chip hanya menyaring murid milik guru sesi, nilai asing = Semua. Tab Latihan & Diagnosis (v2) memuat Buat sesi (T4a, 3 Des 2026;
+dibuka juga dari tombol "Buat sesi" di kepala profil): jenis Diagnostik / Latihan cepat / Diagnostik baku (keputusan Pemilik:
+baku dipertahankan), level relatif terhadap kelas anak (sesuai, turun, naik; materi yang tidak mendukung level itu memakai
+profil terdekat dan pesan sukses menyebut kelas yang dipakai), jumlah 5/8/10/15/20/30 (bawaan 10), waktu tanpa batas/20
+menit hanya untuk Latihan cepat (jenis lain selalu tanpa timer), dan cara mengerjakan Dari akun / Tautan sekali pakai /
+Lembar cetak. Cara tidak disimpan: hanya menentukan tujuan setelah dibuat (tab; tab dengan sorotan baris dan petunjuk Salin
+tautan lewat rute bagikan lama; lembar soal). POST `/guru/anak/<id>/sesi` dengan token + cek asal, layanan sama dengan
+rute lama; isian tidak sah = 400 tanpa sesi. Daftar sesi (Tinjau/Cetak/Salin tautan/Hapus lewat rute lama), fokus putaran (maks 2, baca-saja), dan jumlah kode B/K/H/E/N/T bulan
 ini (konfirmasi aktif saja, hanya sisi guru). Saat Panel Guru v2 hidup, layar Tinjau sesi `/sesi/<id>` untuk guru tampil
 di shell v2 dengan jejak ke tab itu, dan redirect setelah hapus/batalkan/cabut tautan kembali ke tab tersebut (tujuan
 dihitung server; admin dan v2 mati tetap tampilan lama). Beranda v2 memuat kartu "Latihan mandiri" (bila ada anak di

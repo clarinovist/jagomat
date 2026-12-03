@@ -287,7 +287,9 @@ def test_profil_private_punya_tab_latihan_diagnosis(server, dunia):
     kode, isi, _ = server.minta("/guru/murid/%s?tab=diagnosis" % dunia.ord_beta, auth=AKUN_A)
     assert kode == 200 and "Latihan &amp; Diagnosis" in isi
     assert 'href="/anak/%d"' % dunia.beta in isi  # ruang kerja anak sementara (tahap 3c menggantinya)
-    assert isi.count('href="/guru/murid/%s?tab=' % dunia.ord_beta) == JUMLAH_TAB_PRIVAT
+    pos = isi.index('href="/guru/murid/%s?tab=diagnosis" aria-current="page"' % dunia.ord_beta)
+    nav = isi[isi.rindex("<nav", 0, pos):isi.index("</nav>", pos)]
+    assert nav.count('href="/guru/murid/%s?tab=' % dunia.ord_beta) == JUMLAH_TAB_PRIVAT
     assert 'href="/guru/murid/%s?tab=diagnosis" aria-current="page"' % dunia.ord_beta in isi
 
 

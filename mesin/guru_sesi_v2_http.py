@@ -2,7 +2,7 @@
 
 Satu-satunya tulis baru di tab ini. Sesi dibuat lewat layanan lama yang sama (`teacher_pages.buat_sesi_seed_baru`
 dan `database.buat_sesi_diagnostik`). Urutan gerbang: guru -> sakelar v2 -> id ASCII -> laju -> isian -> `guru_akses`
-(404 identik) -> token (403) -> `kembali` allow-list -> aturan isian (303 dengan pesan) -> tulis dalam transaksi.
+(404 identik) -> token (403) -> `kembali` allow-list -> aturan isian (400 tanpa efek) -> tulis dalam transaksi.
 Prefiks ini bukan `/sesi/`, jadi cek asal `_asal_sama_post` tetap berlaku.
 """
 from __future__ import annotations
@@ -12,11 +12,13 @@ import random
 import re
 import sqlite3
 from contextlib import closing
+from typing import Tuple
 
 import admin_store
 import database
 import form_token
 import guru_akses
+import guru_diagnosis_baca as diag
 import guru_jadwal_http as jadwal_http
 import guru_murid_baca as baca
 import guru_murid_http
@@ -27,6 +29,7 @@ import lembaga_http
 import question_context
 import sensor_http
 import teacher_pages
+import topics
 from learning_cycle_http import GalatForm, _batasi_laju
 
 _log = logging.getLogger(__name__)
@@ -75,13 +78,14 @@ def tangani_post(penangan, jalur: str) -> bool:
         return True
     tujuan = _tujuan_kembali(principal, siswa_id, isian["kembali"])
     try:
-        rencana = aturan.rencana_dari_isian(isian)
-        sesi_id = _buat_sesi(siswa_id, rencana)
+        rencana = aturan.rencana_dari_isian(isian, _tingkat_anak(siswa_id))
+        sesi_id, level_pakai = _buat_sesi(siswa_id, rencana)
     except ValueError:
-        lembaga_http._alihkan(penangan, "%s?tab=diagnosis&pesan=input-tidak-sah" % tujuan)
+        penangan._tolak_isian()
         return True
     sensor_http.sesi(sesi_id, "disiapkan", pengguna=principal.pengguna, peran=principal.peran)
-    lembaga_http._alihkan(penangan, "%s?tab=diagnosis&pesan=sesi-dibuat&sorot=%d" % (tujuan, sesi_id))
+    pesan = _kunci_pesan(rencana.cara, rencana.level, level_pakai)
+    lembaga_http._alihkan(penangan, _lokasi_setelah_buat(tujuan, rencana.cara, sesi_id, pesan))
     return True
 
 
@@ -130,27 +134,61 @@ def _order_milik_anak(principal, order_id: str, siswa_id: int) -> bool:
     return murid is not None and int(murid["siswa_id"]) == siswa_id
 
 
-def _buat_sesi(siswa_id: int, rencana: aturan.Rencana) -> int:
-    """Tulis satu sesi dalam satu transaksi; ValueError dari layanan = isian tidak bisa dipakai."""
+def _level_dipakai(rencana: aturan.Rencana) -> str:
+    """Level sesi Latihan: pilihan bila materi mendukungnya, selain itu profil terdekat yang didukung materi.
+
+    profil_otomatis hanya menerima tingkat siswa (P3..P6) sebagai acuan; untuk P2 ia memakai P3, sehingga pilihan
+    yang didukung materi dipakai langsung di sini.
+    """
+    if rencana.level in topics.ambil(rencana.topik).komposisi:
+        return rencana.level
+    return question_context.profil_otomatis([rencana.topik], rencana.level)
+
+
+def _buat_sesi(siswa_id: int, rencana: aturan.Rencana) -> Tuple[int, str]:
+    """Tulis satu sesi dalam satu transaksi; ValueError dari layanan = isian tidak bisa dipakai.
+
+    Mengembalikan id sesi dan level yang benar-benar dipakai. Diagnostik baku memakai level pilihan; materi lain
+    memakai profil terdekat yang didukung materinya, dengan level pilihan sebagai acuan.
+    """
     with database.buka() as kon:
         if not kon.in_transaction:
             kon.execute("BEGIN IMMEDIATE")
         if rencana.jenis == aturan.JENIS_DIAGNOSTIK:
-            return database.buat_sesi_diagnostik(
+            sesi_id = database.buat_sesi_diagnostik(
                 kon, siswa_id, seed=random.randint(1, SEED_MAKS), level=rencana.level)
+            return sesi_id, rencana.level
+        level = _level_dipakai(rencana)
         question_context.pastikan_materi_dibuka([rencana.topik])
-        tingkat = _tingkat_siswa(kon, siswa_id)
-        level = question_context.profil_otomatis([rencana.topik], tingkat)
-        return teacher_pages.buat_sesi_seed_baru(
+        sesi_id = teacher_pages.buat_sesi_seed_baru(
             kon, siswa_id, level=level, topik=rencana.topik, mode=_MODE_LAYANAN[rencana.jenis],
             timer_mode="sesi" if rencana.durasi_menit else "tanpa",
             durasi_menit=rencana.durasi_menit or aturan.DURASI_TANPA_TIMER, timer_auto=0,
             jumlah_soal=rencana.jumlah, format_jawaban=aturan.FORMAT_BAWAAN,
         )
+        return sesi_id, level
 
 
-def _tingkat_siswa(kon, siswa_id: int) -> str:
-    baris = kon.execute("SELECT tingkat FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
-    if baris is None:
+def _tingkat_anak(siswa_id: int) -> str:
+    """Tingkat anak dari pembaca RO; dibaca setelah guard lolos. ValueError bila anak tidak ada."""
+    with closing(baca._belajar_ro()) as kon_b:
+        tingkat = diag.tingkat_anak(kon_b, siswa_id)
+    if not tingkat:
         raise ValueError("anak tidak ditemukan")
-    return baris["tingkat"]
+    return tingkat
+
+
+def _lokasi_setelah_buat(tujuan: str, cara: str, sesi_id: int, pesan: str) -> str:
+    if cara == aturan.CARA_CETAK:
+        return "/lembar/%d" % sesi_id
+    if cara == aturan.CARA_TAUTAN:
+        return "%s?tab=diagnosis&pesan=%s&sorot=%d#sesi-%d" % (tujuan, pesan, sesi_id, sesi_id)
+    return "%s?tab=diagnosis&pesan=%s&sorot=%d" % (tujuan, pesan, sesi_id)
+
+
+def _kunci_pesan(cara: str, level_pilihan: str, level_pakai: str) -> str:
+    """Kunci PESAN untuk redirect; kunci level terdekat dibentuk dari level yang dipakai server, bukan dari klien."""
+    dasar = "sesi-dibuat-tautan" if cara == aturan.CARA_TAUTAN else "sesi-dibuat"
+    if level_pakai == level_pilihan:
+        return dasar
+    return "%s-kelas-%s" % (dasar, level_pakai[1:])

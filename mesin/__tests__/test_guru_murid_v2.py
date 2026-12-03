@@ -1,6 +1,8 @@
 """Fase 3 Panel Guru v2: tabel Murid Private (K3, K7, K11 CSP, filter, paginasi) & profil 5 tab (K10, mutation)."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 import admin_store
@@ -117,7 +119,7 @@ def test_profil_enam_tab_k10_dan_404_guru_lain(server, jadwal, jam, v2_murid_hid
         k, isi, _ = server.minta("/guru/murid/%s?tab=%s" % (ord_beta, tab), auth=AKUN_A)
         assert k == 200 and harap in isi, tab
         assert "mengubah urutannya" not in isi
-        assert "628" not in isi  # tanpa kontak
+        assert not re.search(r"(?<![0-9a-fA-F])\+?628\d{6,}", isi)  # tanpa kontak (bukan potongan token hex)
 
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_B)
     for tab in ("ringkasan", "profil", "hadir", "riwayat", "tugas", "diagnosis"):

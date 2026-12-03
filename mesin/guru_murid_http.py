@@ -137,7 +137,7 @@ def _data_diagnosis(penangan, principal, kon_b, identitas, kembali: str, q: dict
     data = diag.data_tab(kon_b, siswa_id, jadwal_http._kini())
     return dict(data, siswa_id=siswa_id, nama=identitas["nama"], kembali=kembali,
                 token=sesi_http.buat_token(principal, penangan, siswa_id),
-                pesan=q.get("pesan", ""), sorot=q.get("sorot", ""))
+                pesan=q.get("pesan", ""), sorot=q.get("sorot", ""), buka_buat=q.get("buat") == "1")
 
 
 def _query_teks(penangan) -> dict:
