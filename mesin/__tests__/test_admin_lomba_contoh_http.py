@@ -483,7 +483,7 @@ def test_event_berid_contoh_ditolak_dan_body_baru_di_atas_batas_tetap_400(server
     halaman = _kirim(server, "GET", "/admin/lomba/baru", b"", _kepala_admin(cookie))[1]
     token = _token_form(halaman, "/admin/lomba/baru")
     isian = ("token=" + token + "&id=contoh&nama=Uji&nama_pendek=Uji&tanggal=2026-12-20&kelas_min=1&kelas_maks=3"
-             "&target_harian=3&durasi_latihan_menit=20&durasi_simulasi_menit=45").encode()
+             "&target_harian=3&durasi_latihan_menit=20&durasi_simulasi_menit=45&jumlah_isian=2&isian_simulasi=5").encode()
 
     # Act
     kode_id, _isi, _h = _kirim(server, "POST", "/admin/lomba/baru", isian,

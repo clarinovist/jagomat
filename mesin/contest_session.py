@@ -1,4 +1,4 @@
-"""Perakit sesi Latihan Lomba: Latihan 10 soal (8 PG + 2 isian) atau Simulasi 35 soal (30 PG + 5 isian).
+"""Perakit sesi Latihan Lomba: Latihan 10 soal (bawaan 8 PG + 2 isian) atau Simulasi 35 soal (bawaan 30 PG + 5 isian).
 
 Aturan rakitan: tiap topik 2-3 soal; dua isian dari topik berbeda; satu template paling
 banyak sekali; paling banyak satu soal berbahasa Inggris; banyak soal tiap tingkat dalam batas
@@ -15,6 +15,10 @@ urut kasar mudah ke sulit; posisi kunci 30 PG seimbang (7-8 per huruf); tanpa ro
 `rakit_dengan_pelonggaran`: bila larangan soal dari sesi-sesi terakhir membuat perakitan gagal, larangan dari
 sesi tertua dilepas lebih dulu, sampai tanpa larangan, supaya anak tidak melihat galat.
 Murni dan deterministik untuk `seed` yang sama; tidak menyentuh DB.
+
+`jumlah_isian` (per event): Latihan 0 sampai 3, Simulasi 3 sampai 5; None = bawaan (2 dan 5). Jumlah soal tetap
+(10 dan 35), jadi jumlah PG = jumlah soal - jumlah isian. Nilai bawaan merakit bit per bit sama dengan sebelum
+parameter ini ada (dijaga golden di __tests__).
 """
 from __future__ import annotations
 
@@ -27,10 +31,9 @@ import contest_core as C
 import contest_paket as PK
 from contest_paket import MODE_LATIHAN, MODE_SIMULASI
 
-# Format perakit (sampler) tetap konstanta kode; kolom event hanya boleh sama dengan nilai ini.
+# Jumlah soal tetap per mode. Jumlah isian bawaan dipakai bila pemanggil tidak menyebut event (lihat `rakit_sesi`).
 JUMLAH_SOAL = PK.JUMLAH_SOAL_WAJIB
 JUMLAH_ISIAN = PK.JUMLAH_ISIAN_WAJIB
-JUMLAH_PG = JUMLAH_SOAL - JUMLAH_ISIAN
 SOAL_PER_TOPIK_DASAR = 2          # tiap topik minimal dua; sisanya dibagi ke topik berbeda
 MAKS_INGGRIS = 1
 BATAS_PER_TINGKAT = {1: (2, 4), 2: (2, 5), 3: (2, 4)}   # (minimal, maksimal) soal per tingkat
@@ -75,15 +78,15 @@ def _kelompokkan(pool: Sequence[C.Template]) -> Dict[Tuple[str, str], List[C.Tem
     return kelompok
 
 
-def _pilih_template(rng: random.Random,
-                    kelompok: Dict[Tuple[str, str], List[C.Template]]) -> Optional[List[C.Template]]:
+def _pilih_template(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]],
+                    jumlah_isian: int) -> Optional[List[C.Template]]:
     jumlah = {topik: SOAL_PER_TOPIK_DASAR for topik in C.TOPIK}
     for topik in rng.sample(C.TOPIK, JUMLAH_SOAL - SOAL_PER_TOPIK_DASAR * len(C.TOPIK)):
         jumlah[topik] += 1
     bertopik_isian = [t for t in C.TOPIK if kelompok.get((t, C.JENIS_ISIAN))]
-    if len(bertopik_isian) < JUMLAH_ISIAN:
+    if len(bertopik_isian) < jumlah_isian:
         return None
-    topik_isian = rng.sample(bertopik_isian, JUMLAH_ISIAN)
+    topik_isian = rng.sample(bertopik_isian, jumlah_isian)
     terpilih: List[C.Template] = []
     for topik in C.TOPIK:
         isian = 1 if topik in topik_isian else 0
@@ -118,21 +121,17 @@ def _bangun_semua(rng: random.Random, templates: Sequence[C.Template],
     return hasil
 
 
-def _susun(seed: int, rng: random.Random, soal_semua: Sequence[C.SoalLomba]) -> Sesi:
-    return _susun_jumlah(seed, rng, soal_semua, JUMLAH_PG)
-
-
-def _rakit(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str]) -> Sesi:
+def _rakit(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str], jumlah_isian: int) -> Sesi:
     rng = random.Random(seed)
     kelompok = _kelompokkan(pool)
     for _ in range(MAKS_PERCOBAAN_RAKIT):
-        templates = _pilih_template(rng, kelompok)
+        templates = _pilih_template(rng, kelompok, jumlah_isian)
         if templates is None or not _tingkat_seimbang(templates):
             continue
         soal_semua = _bangun_semua(rng, templates, tanda_terlarang)
         if soal_semua is None or sum(1 for s in soal_semua if s.inggris) > MAKS_INGGRIS:
             continue
-        return _susun(seed, rng, soal_semua)
+        return _susun_jumlah(seed, rng, soal_semua, JUMLAH_SOAL - jumlah_isian)
     raise GagalMerakitSesi(
         f"tidak bisa merakit sesi dari {len(pool)} template setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
 
@@ -149,18 +148,19 @@ def _ambil_berganda(rng: random.Random, calon: Sequence[C.Template], banyak: int
     return rng.sample(wadah, banyak)
 
 
-def _isian_per_topik(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]]) -> Optional[Dict[str, int]]:
+def _isian_per_topik(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]],
+                     jumlah_isian: int) -> Optional[Dict[str, int]]:
     slot = [topik for topik in C.TOPIK if kelompok.get((topik, C.JENIS_ISIAN))
             for _ in range(MAKS_ISIAN_PER_TOPIK_SIMULASI)]
-    if len(slot) < JUMLAH_ISIAN_SIMULASI:
+    if len(slot) < jumlah_isian:
         return None
-    hitung = Counter(rng.sample(slot, JUMLAH_ISIAN_SIMULASI))
+    hitung = Counter(rng.sample(slot, jumlah_isian))
     return dict(hitung) if len(hitung) >= MIN_TOPIK_ISIAN_SIMULASI else None
 
 
-def _pilih_template_simulasi(rng: random.Random,
-                             kelompok: Dict[Tuple[str, str], List[C.Template]]) -> Optional[List[C.Template]]:
-    isian = _isian_per_topik(rng, kelompok)
+def _pilih_template_simulasi(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]],
+                             jumlah_isian: int) -> Optional[List[C.Template]]:
+    isian = _isian_per_topik(rng, kelompok, jumlah_isian)
     if isian is None:
         return None
     terpilih: List[C.Template] = []
@@ -199,17 +199,18 @@ def _bangun_unik(rng: random.Random, templates: Sequence[C.Template],
     return hasil
 
 
-def _rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str]) -> Sesi:
+def _rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str],
+                    jumlah_isian: int) -> Sesi:
     rng = random.Random(seed)
     kelompok = _kelompokkan(pool)
     for _ in range(MAKS_PERCOBAAN_RAKIT):
-        templates = _pilih_template_simulasi(rng, kelompok)
+        templates = _pilih_template_simulasi(rng, kelompok, jumlah_isian)
         if templates is None:
             continue
         soal_semua = _bangun_unik(rng, templates, tanda_terlarang)
         if soal_semua is None or sum(1 for s in soal_semua if s.inggris) > MAKS_INGGRIS_SIMULASI:
             continue
-        return _susun_jumlah(seed, rng, soal_semua, JUMLAH_SOAL_SIMULASI - JUMLAH_ISIAN_SIMULASI)
+        return _susun_jumlah(seed, rng, soal_semua, JUMLAH_SOAL_SIMULASI - jumlah_isian)
     raise GagalMerakitSesi(
         f"tidak bisa merakit simulasi dari {len(pool)} template setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
 
@@ -234,7 +235,7 @@ def _susun_jumlah(seed: int, rng: random.Random, soal_semua: Sequence[C.SoalLomb
 def rakit_dengan_pelonggaran(seed: int, pool: Sequence[C.Template],
                              larangan_per_sesi: Sequence[AbstractSet[str]],
                              template_dihindari: AbstractSet[str] = frozenset(),
-                             mode: str = MODE_LATIHAN) -> Sesi:
+                             mode: str = MODE_LATIHAN, jumlah_isian: Optional[int] = None) -> Sesi:
     """Rakit sesi dengan larangan soal dari sesi-sesi terakhir (`larangan_per_sesi`: terbaru dulu).
 
     Percobaan pertama memakai semua larangan (sama dengan `rakit_sesi`). Bila gagal, larangan sesi TERTUA
@@ -243,30 +244,43 @@ def rakit_dengan_pelonggaran(seed: int, pool: Sequence[C.Template],
     for banyak in range(len(larangan_per_sesi), -1, -1):
         terlarang = frozenset().union(*larangan_per_sesi[:banyak])
         try:
-            return rakit_sesi(seed, pool, terlarang, template_dihindari=template_dihindari, mode=mode)
+            return rakit_sesi(seed, pool, terlarang, template_dihindari=template_dihindari, mode=mode,
+                              jumlah_isian=jumlah_isian)
         except GagalMerakitSesi:
             if banyak == 0:
                 raise
     raise GagalMerakitSesi("tidak ada percobaan perakitan")   # tak terjangkau: range selalu memuat 0
 
 
+def _jumlah_isian_mode(mode: str, jumlah_isian: Optional[int]) -> int:
+    """Jumlah isian sesi `mode`: bawaan bila None; nilai di luar rentang mode ditolak sebelum merakit."""
+    bawaan = {MODE_LATIHAN: JUMLAH_ISIAN, MODE_SIMULASI: JUMLAH_ISIAN_SIMULASI}
+    if mode not in bawaan:
+        raise ValueError(f"mode tidak dikenal: {mode!r}")
+    isian = bawaan[mode] if jumlah_isian is None else jumlah_isian
+    if not PK.isian_sah(mode, isian):
+        raise ValueError(f"jumlah isian {isian!r} di luar rentang untuk mode {mode!r}")
+    return isian
+
+
 def rakit_sesi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str],
-               template_dihindari: AbstractSet[str] = frozenset(), mode: str = MODE_LATIHAN) -> Sesi:
+               template_dihindari: AbstractSet[str] = frozenset(), mode: str = MODE_LATIHAN,
+               jumlah_isian: Optional[int] = None) -> Sesi:
     """Rakit satu sesi.
 
     `tanda_terlarang`: tanda tangan soal dari `RIWAYAT_SESI` sesi terakhir (wajib tidak dipakai ulang).
     `template_dihindari`: id template dari `ROTASI_SESI` sesi terakhir; dihindari agar jenis soal
     berganti-ganti, tetapi dilepas bila tanpa mereka sesi tidak bisa dirakit (tidak pernah gagal karenanya).
     `mode`: Latihan (bawaan, jalur lama apa adanya) atau Simulasi (tanpa rotasi jenis).
+    `jumlah_isian`: isian sesi dari event (None = bawaan mode, 2 Latihan dan 5 Simulasi).
     """
+    isian = _jumlah_isian_mode(mode, jumlah_isian)
     if mode == MODE_SIMULASI:
-        return _rakit_simulasi(seed, pool, tanda_terlarang)
-    if mode != MODE_LATIHAN:
-        raise ValueError(f"mode tidak dikenal: {mode!r}")
+        return _rakit_simulasi(seed, pool, tanda_terlarang, isian)
     if template_dihindari:
         segar = [template for template in pool if template.id not in template_dihindari]
         try:
-            return _rakit(seed, segar, tanda_terlarang)
+            return _rakit(seed, segar, tanda_terlarang, isian)
         except GagalMerakitSesi:
             pass
-    return _rakit(seed, pool, tanda_terlarang)
+    return _rakit(seed, pool, tanda_terlarang, isian)

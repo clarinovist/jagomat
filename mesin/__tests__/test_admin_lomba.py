@@ -36,6 +36,7 @@ def _isian(**ubah) -> dict:
         "nama": "Lomba Uji 2026", "nama_pendek": "Lomba Uji", "tanggal": "2026-12-20",
         "kelas_min": "1", "kelas_maks": "3", "target_harian": "3",
         "durasi_latihan_menit": "20", "durasi_simulasi_menit": "45", "tampil_hitung_mundur": "1",
+        "jumlah_isian": "2", "isian_simulasi": "5",
     }
     data.update(ubah)
     return {kunci: nilai for kunci, nilai in data.items() if nilai is not None}
@@ -140,13 +141,15 @@ def test_daftar_menyediakan_tombol_buat_dan_ubah_per_event(server):
 
 # --- form ubah ----------------------------------------------------------------------------------
 
-def test_form_ubah_menampilkan_isian_soal_sebagai_baca_saja(server):
+def test_form_ubah_menampilkan_isian_per_event_sebagai_radio(server):
     cookie = _cookie_admin(server)
 
     isi = _halaman_ubah(server, cookie)
 
-    assert "Jumlah soal" in isi and "diatur kode" in isi
-    for nama_field in ("jumlah_soal", "jumlah_isian", "isian_simulasi", "id"):
+    assert "Jumlah soal tetap: 10 (Latihan) dan 35 (Simulasi Lomba)" in isi
+    assert "Mengubah isian hanya berlaku untuk sesi BARU" in isi
+    assert "Isian di Latihan" in isi and "Isian di Simulasi" in isi
+    for nama_field in ("jumlah_soal", "id"):
         assert f'name="{nama_field}"' not in isi
 
 
@@ -238,8 +241,10 @@ _ISIAN_SALAH = [
     ("tanggal bukan YYYY-MM-DD", {"tanggal": "12-12-2026"}),
     ("durasi latihan 4 menit", {"durasi_latihan_menit": "4"}),
     ("durasi simulasi 181 menit", {"durasi_simulasi_menit": "181"}),
+    ("isian Latihan 4", {"jumlah_isian": "4"}),
+    ("isian Simulasi 2", {"isian_simulasi": "2"}),
     ("durasi bukan angka", {"durasi_latihan_menit": "dua puluh"}),
-    ("isian soal ikut dikirim", {"jumlah_isian": "1"}),
+    ("soal tetap ikut dikirim", {"jumlah_soal": "35"}),
     ("field wajib hilang", {"target_harian": None}),
 ]
 

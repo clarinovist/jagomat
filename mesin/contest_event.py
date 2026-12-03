@@ -4,8 +4,9 @@ Satu baris = satu event. `id` event = `paket_id` di `lomba_penugasan` dan `lomba
 Status `aktif` membuka akses anak; `draf` dan `arsip` menutupnya (sesi lama tetap tersimpan, tidak dihapus).
 Status adalah urusan akses: `muat` tetap membaca event tertutup, `aktif` yang memutuskan gerbang.
 
-Bentuk soal (jumlah soal, isian) dibuat perakit (`contest_session`) dari konstanta kode. Baris yang kolom isiannya
-tidak sama dengan konstanta itu tidak dibaca (None), supaya admin tidak bisa menampilkan format yang tidak dibuat
+Bentuk soal (jumlah soal, isian) dibuat perakit (`contest_session`) sesuai kolom event (isian dalam rentang
+`contest_paket.ISIAN_*_RENTANG`). Baris di luar rentang tidak dibaca (None), supaya admin tidak bisa menampilkan format
+yang tidak dibuat
 perakit. Fallback: bila tabel atau baris TIDAK ada dan id-nya `PAKET_AKTIF.id`, paket kode dianggap aktif (DB tanpa
 seed tetap jalan). Baris yang ada tidak pernah ditimpa fallback. Tanpa akses ke tabel penugasan.
 """
@@ -45,14 +46,20 @@ def _tanggal_dari_db(teks: Optional[str]) -> Optional[datetime.date]:
     return None if teks is None else datetime.date.fromisoformat(teks)
 
 
+def _isian_sesuai_perakit(baris) -> bool:
+    return (PK.isian_sah(PK.MODE_LATIHAN, baris["jumlah_isian"])
+            and PK.isian_sah(PK.MODE_SIMULASI, baris["isian_simulasi"]))
+
+
 def _paket_dari_baris(baris) -> Optional[PK.PaketLomba]:
-    if baris["jumlah_isian"] != PK.JUMLAH_ISIAN_WAJIB or baris["isian_simulasi"] != PK.JUMLAH_ISIAN_SIMULASI_WAJIB:
-        _log.warning("event lomba %s dilewati: isian tidak sesuai perakit soal", baris["id"])
+    if not _isian_sesuai_perakit(baris):
+        _log.warning("event lomba %s dilewati: isian di luar rentang perakit soal", baris["id"])
         return None
     return PK.PaketLomba(
         id=baris["id"], nama=baris["nama"], nama_pendek=baris["nama_pendek"],
         tanggal_lomba=_tanggal_dari_db(baris["tanggal"]), durasi_detik=baris["durasi_latihan_detik"],
         jumlah_soal=baris["jumlah_soal"], jumlah_isian=baris["jumlah_isian"],
+        jumlah_isian_simulasi=baris["isian_simulasi"],
         target_harian=baris["target_harian"], tampil_hitung_mundur=bool(baris["tampil_hitung_mundur"]),
         durasi_simulasi_detik=baris["durasi_simulasi_detik"])
 

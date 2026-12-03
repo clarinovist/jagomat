@@ -7,7 +7,8 @@ Urutan POST; tiap langkah yang gagal berhenti tanpa tulis:
    status di luar draf/aktif/arsip (400) dicek sebelum token, karena token terikat tujuan;
 3. token sah untuk aksi yang terikat id event atau tujuan status (403);
 4. isian sah (400, form dikirim ulang dengan pesan);
-5. buat: id belum dipakai (409); tulis. Isian soal selalu dari konstanta perakit, tidak pernah dari form.
+5. buat: id belum dipakai (409); tulis. Isian per event (jumlah isian Latihan dan Simulasi)
+dari form, dalam rentang perakit; jumlah soal tetap.
 Tujuan `aktif` (Simpan dan aktifkan) menulis status dalam INSERT/UPDATE yang sama dengan isian. Event arsip tidak
 bisa diubah lewat form (409 tanpa tulis); mengaktifkannya lagi lewat kartu Status.
 Sukses = PRG 303 ke halaman event dengan kode hasil.

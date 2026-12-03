@@ -103,11 +103,20 @@ def test_baris_corexis_arsip_tidak_ditimpa_fallback(kon):
     assert CE.aktif(kon, ID_COREXIS) is False
 
 
-def test_isian_tidak_sesuai_perakit_membuat_event_tertutup(kon):
-    kon.execute("UPDATE lomba_event SET jumlah_isian = 3 WHERE id = ?", (ID_COREXIS,))
+def test_isian_di_luar_rentang_perakit_membuat_event_tertutup(kon):
+    kon.execute("PRAGMA ignore_check_constraints = ON")   # CHECK skema menolak nilai ini; uji penjaga pembacaan
+    kon.execute("UPDATE lomba_event SET jumlah_isian = 4 WHERE id = ?", (ID_COREXIS,))
 
     assert CE.muat(kon, ID_COREXIS) is None
     assert CE.aktif(kon, ID_COREXIS) is False
+
+
+def test_isian_dalam_rentang_perakit_dibaca_sebagai_isi_event(kon):
+    kon.execute("UPDATE lomba_event SET jumlah_isian = 3, isian_simulasi = 4 WHERE id = ?", (ID_COREXIS,))
+
+    paket = CE.muat(kon, ID_COREXIS)
+
+    assert (paket.jumlah_isian, paket.jumlah_isian_simulasi) == (3, 4)
 
 
 def test_id_bawaan_memilih_event_aktif_bertanggal_paling_awal(kon):

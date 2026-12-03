@@ -113,7 +113,7 @@ def test_simulasi_menghormati_tanda_tangan_terlarang():
 def test_pelonggaran_melepas_larangan_sesi_tertua_lebih_dulu(monkeypatch):
     dicoba = []
 
-    def palsu(seed, pool, terlarang, template_dihindari=frozenset(), mode=PK.MODE_LATIHAN):
+    def palsu(seed, pool, terlarang, template_dihindari=frozenset(), mode=PK.MODE_LATIHAN, jumlah_isian=None):
         dicoba.append(terlarang)
         if "tertua" in terlarang:
             raise S.GagalMerakitSesi("habis")
@@ -129,7 +129,7 @@ def test_pelonggaran_melepas_larangan_sesi_tertua_lebih_dulu(monkeypatch):
 def test_pelonggaran_sampai_tanpa_larangan_lalu_gagal_bila_tetap_tidak_bisa(monkeypatch):
     dicoba = []
 
-    def selalu_gagal(seed, pool, terlarang, template_dihindari=frozenset(), mode=PK.MODE_LATIHAN):
+    def selalu_gagal(seed, pool, terlarang, template_dihindari=frozenset(), mode=PK.MODE_LATIHAN, jumlah_isian=None):
         dicoba.append(terlarang)
         raise S.GagalMerakitSesi("habis")
 

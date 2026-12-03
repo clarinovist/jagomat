@@ -24,7 +24,7 @@ def _data(**tambahan):
     data = {
         "id": ID_EVENT, "nama": "Lomba Uji 2026", "nama_pendek": "Lomba Uji", "tanggal": "2026-12-20",
         "kelas_min": "1", "kelas_maks": "2", "target_harian": "2",
-        "durasi_latihan_menit": "15", "durasi_simulasi_menit": "60",
+        "durasi_latihan_menit": "15", "durasi_simulasi_menit": "60", "jumlah_isian": "2", "isian_simulasi": "5",
     }
     return {**data, **tambahan}
 
