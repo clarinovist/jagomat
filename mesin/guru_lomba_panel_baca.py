@@ -1,8 +1,8 @@
 """Panel samping Lomba guru per anak (T4b-C, C3/C4): data satu anak untuk satu event, dan alamat panel.
 
 Anak hanya dibuka bila ada di `HalamanLomba.ditugaskan` (penugasan aktif ke event yang dipilih, aktif atau arsip).
-Di luar itu `muat` mengembalikan None dan pemanggil menjawab 404 identik. Riwayat sesi dibaca lewat `contest_results`,
-yang belum memfilter per event (pembacaan itu tidak membawa event sesi).
+Di luar itu `muat` mengembalikan None dan pemanggil menjawab 404 identik. Riwayat sesi dibaca lewat `contest_results`
+dengan `paket_id` event yang dibuka: sesi event lain tidak ikut.
 """
 from __future__ import annotations
 
@@ -43,7 +43,8 @@ def muat(kon, data: baca.HalamanLomba, mentah: str, epoch: int) -> Optional[Pane
         return None
     return PanelAnak(
         anak=anak, event_id=data.event_id, paket=data.paket, aktif=data.aktif,
-        penugasan=AS.ambil_event(kon, siswa_id, data.event_id), progres=R.progres(kon, siswa_id, epoch))
+        penugasan=AS.ambil_event(kon, siswa_id, data.event_id),
+        progres=R.progres(kon, siswa_id, epoch, paket_id=data.event_id))
 
 
 def alamat_panel_anak(kon, principal, siswa_id: int, epoch: int, baku: str) -> Optional[str]:

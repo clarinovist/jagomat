@@ -294,16 +294,17 @@ def simulasi_sah_minggu_ini(sesi: Sequence[R.RingkasSesi], epoch: int) -> int:
     return sum(1 for s in sesi if not s.asal_kumpul and s.mode == PK.MODE_SIMULASI and s.mulai_epoch >= awal)
 
 
-def _anak_ditugaskan(kon, siswa_id: int, nama: str, kelas: Optional[int], epoch: int,
+def _anak_ditugaskan(kon, siswa_id: int, nama: str, kelas: Optional[int], epoch: int, event_id: str,
                      hasil: Optional[hasil_resmi.HasilResmi] = None) -> AnakLomba:
-    sesi = contest_anak.sesi_sah(kon, siswa_id, epoch)
-    paket = contest_anak.paket_untuk_anak(kon, siswa_id)
+    """Angka satu anak hanya dari event `event_id` (sesi, target, terbaik): Lomba guru per event."""
+    sesi = contest_anak.sesi_sah(kon, siswa_id, epoch, paket_id=event_id)
+    paket = contest_anak.paket_untuk_event(kon, siswa_id, event_id)
     return AnakLomba(
         siswa_id=siswa_id, nama=nama, kelas=kelas,
         sesi_minggu_ini=kartu.sesi_sah_minggu_ini(sesi, epoch),
         target_minggu_ini=None if paket is None else kartu.target_minggu_ini(paket.target_harian, epoch),
         belum_latihan=belum_latihan(sesi, epoch), hasil=hasil,
-        terbaik=R.progres(kon, siswa_id, epoch).terbaik,
+        terbaik=R.progres(kon, siswa_id, epoch, paket_id=event_id).terbaik,
         simulasi_minggu_ini=simulasi_sah_minggu_ini(sesi, epoch))
 
 
@@ -315,7 +316,7 @@ def _jumlah_target(anak: Sequence[AnakLomba]) -> Optional[int]:
 def _anak_di_event(kon, event_id: str, ids: Sequence[int], pasangan, epoch: int, nama, kelas,
                     hasil) -> Tuple[AnakLomba, ...]:
     milik_event = {sid for eid, sid in pasangan if eid == event_id}
-    return tuple(_anak_ditugaskan(kon, sid, nama.get(sid, ""), kelas.get(sid), epoch, hasil.get(sid))
+    return tuple(_anak_ditugaskan(kon, sid, nama.get(sid, ""), kelas.get(sid), epoch, event_id, hasil.get(sid))
                  for sid in ids if sid in milik_event)
 
 

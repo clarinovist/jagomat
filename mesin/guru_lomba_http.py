@@ -35,6 +35,7 @@ import guru_lomba_tugas as tugas
 import guru_panel_http
 import lembaga_http
 import lomba_hasil_resmi as hasil_resmi
+from support_pages import halaman_pesan
 
 _log = logging.getLogger(__name__)
 RUTE = halaman.RUTE
@@ -43,6 +44,7 @@ RUTE_HASIL = halaman.RUTE_HASIL
 DOMAIN = b"guru-lomba-tugaskan-v1:"
 AWAL_AKSI = "tugaskan:"
 DOMAIN_HASIL = b"guru-lomba-hasil-v1:"
+PESAN_BELUM_SIAP = "Pilihan ini belum bisa dipakai. Coba lagi nanti."
 AWAL_AKSI_HASIL = "hasil:"
 _POLA_ID = re.compile(r"[1-9][0-9]{0,9}")
 KUNCI_FORM = frozenset({"token", "siswa", "event"})
@@ -52,7 +54,10 @@ MAKS_ISIAN = tugas.MAKS_ANAK_PER_TUGAS + 3   # id + token + event + satu cadanga
 
 
 class _Tolak(Exception):
-    """Permintaan ditolak tanpa tulis; `kode` = status HTTP (404 identik, 403 token, 400 isian atau aturan)."""
+    """Permintaan ditolak tanpa tulis; `kode` = status HTTP.
+
+    404 identik, 403 token, 400 isian atau aturan, 503 pilihan belum siap (migrasi belum jalan).
+    """
 
     def __init__(self, kode: int):
         super().__init__(kode)
@@ -101,6 +106,13 @@ def _panel(kon, data: baca.HalamanLomba, params: Dict[str, str], epoch: int) -> 
     return panel_baca.muat(kon, data, params["anak"], epoch) if params.get("anak") else None
 
 
+def _kode_hasil(kon) -> Tuple[str, ...]:
+    """Pilihan Hasil yang boleh tampil: "Tidak ikut" hanya bila DB sudah termigrasi (fail-closed)."""
+    if hasil_resmi.menerima_tidak_ikut(kon):
+        return tuple(hasil_resmi.LABEL_HASIL)
+    return halaman.KODE_HASIL_TANPA_TIDAK_IKUT
+
+
 def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
     """Isi halaman, atau None bila event tak ada di daftar guru, anak panel tak ditugaskan, atau baca gagal (404 identik)."""
     epoch = _sekarang()
@@ -115,6 +127,7 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
                 return None
             token = _buat_token(principal, penangan, data.event_id)
             token_hasil = _buat_token_hasil(principal, penangan, data.event_id)
+            kode_hasil = _kode_hasil(kon)
     except sqlite3.Error as galat:
         _log.warning("halaman lomba guru tidak terbaca: %s", type(galat).__name__)
         return None
@@ -122,7 +135,7 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
         data, token=token, token_hasil=token_hasil, menu=_menu(principal),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or "",
         hasil=params.get("hasil", ""), galat=params.get("galat", ""),
-        panel_html=panel_pages.panel_html(panel) if panel is not None else "")
+        panel_html=panel_pages.panel_html(panel) if panel is not None else "", kode_hasil=kode_hasil)
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
@@ -245,8 +258,15 @@ def _tugaskan(penangan, principal, pasangan: Dict[str, List[str]]) -> str:
 def _jawab_tolak(penangan, kode: int) -> None:
     if kode == 404:
         lembaga_http._tidak_ada(penangan)
+    elif kode == 503:
+        _kirim_belum_siap(penangan)
     else:
         penangan._tolak_isian(kode)
+
+
+def _kirim_belum_siap(penangan) -> None:
+    """Pilihan belum bisa dipakai (migrasi belum jalan): pesan ramah, tanpa tulis dan tanpa memantulkan isian."""
+    penangan._kirim(halaman_pesan("Belum bisa dipakai", "<h1>Belum bisa dipakai</h1><p>%s</p>" % PESAN_BELUM_SIAP), 503)
 
 
 # --- POST Catat hasil resmi (7f) ---------------------------------------------------------------
@@ -285,6 +305,9 @@ def _tulis_hasil(kon, principal, siswa_id: int, event_id: str, hasil: str, catat
         kon.execute("BEGIN IMMEDIATE")
     try:
         hasil_resmi.catat(kon, event_id, siswa_id, hasil, catatan, principal.pengguna, _sekarang())
+    except hasil_resmi.HasilBelumSiap as galat:
+        _log.warning("hasil 'Tidak ikut' belum bisa dicatat: migrasi lomba_hasil_resmi belum berjalan")
+        raise _Tolak(503) from galat
     except sqlite3.IntegrityError as galat:
         _log.warning("hasil resmi lomba ditolak basis data: %s", type(galat).__name__)
         raise _Tolak(400) from galat
