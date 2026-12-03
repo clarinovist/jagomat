@@ -7,10 +7,22 @@ Kontrak [mode](#kontrak-mode-dan-bootstrap) dan [operasi](#deploy-rutin-vs-migra
 tetap berlaku. Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
 
 Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py`**
-(sha256 `7d1ff8a5efc4db8f…`, diperbarui atomik 25 Nov 2026 dari `770c768b6ec5b1dc…`), jadi sumbernya terlacak di Git; hanya satu
+(sha256 `9e41e9b8f44fc5e1…`, dipasang 3 Des 2026 di rilis gabungan dari `1be64797…`; cadangan lama `/opt/osn/osn-deploy.bak-20261203T074254`), jadi sumbernya terlacak di Git; hanya satu
 jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang sama dengan
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
+
+## Rilis: gabungan P8 pensiun v1 + 7a-ii + P10 (Pendamping dicabut) + fitur skema — LIVE 3 Desember 2026 (93b21f35)
+
+**Deploy:** controlled `deploy-v2` mode **migrasi** memasang **93b21f35** (`93b21f35df7a4f97b4f3125dcbef285f549fc37c`, digest `sha256:fd54c22b…1252`) dengan recovery baru **34d10661** (`recovery-p10-final2`, digest `sha256:fe87b01e…f0e0`), menggantikan f30cbe31. Kontrak kandidat = recovery = `59392417…`. Isi: Panel Guru v1 dipensiunkan (v2 untuk semua guru), migrasi 7a-ii (penugasan Lomba per (siswa, event)), KPI P10, Pendamping dicabut (`PENDAMPING_AKTIF=0` lewat `ENV_TETAP` deployer dan `pendamping.conf`; `pendamping.db` v5 dengan 10 tabel tahap C di-DROP tanpa arsip; sembilan modul UI/web `assistant_*` dihapus), serta fitur skema F1–F4 (jurnal aksi lembaga, Tawarkan jam lain termasuk jam penuh, nama orang tua bermasker, honor Mini ikut guru asal). Deployer baru `9e41e9b8…`; policy root diperbarui (recovery 34d10661, kontrak 59392417, `enabled` tetap false). Approval f30cbe31 diarsipkan sebelum `install-deployer`.
+
+**CI & Kit:** push `47004633831` hijau; dispatch `47004759856` hijau (verify kedua image `ok`, `drop_checks` 2, skema 5). Kit lokal `docs/plan/deploy-rilis-gabungan-20261203`. Selama persiapan diperbaiki: tujuh probe lama yang usang terhadap kode P8/P9 (modul pensiun dan `nav_riwayat`), PROBE_SKEMA di `prepare`/`migrate` kini dijalankan pada salinan pasca-startup (salinan live masih v4), dan pencocokan "no such object" huruf kecil Docker 29 di `pulihkan_bundle`/`tahan_akses` (2a507acf). `PERSIAPAN_OK`, latihan G1b/G1c/G1c2/G1d lulus. Hold 08.17–08.20 WIB: backup 5 berkas + riset, pelengkap 4 berkas, dry-run bundle, rehearsal C–B–C, hash lokal cocok, `PEMERIKSAAN_SKEMA_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup 4 folder, backup induk tetap.
+
+**Verifikasi:** postcheck lulus (diulang 08.31 setelah cron surel kembali). Smoke publik `https://jagomat.id`: `/` 200, `/akun` 401, `/murid/` 303 ke `/masuk`, `/pendamping` dan `/pendamping/chat` identik (status+body) dengan rute tak dikenal; container healthy, `PENDAMPING_AKTIF=0`, `pendamping.db` user_version 5, galat log nol. Bukti test = test rilis terarah pada kandidat berpin (504 lulus) + test scoped; full suite tidak dijalankan (keputusan Pemilik).
+
+**Catatan operasi:** cron `osn-surel-tunggakan` ditahan Pemilik khusus 3 Des (berkas dilepas 08.16, dikembalikan identik 08.31), jadi kiriman surel tunggakan 3 Des tidak jalan. Salinan `pendamping.conf.sebelum-g10` (berisi rahasia) masih di folder kit VPS selama jendela rollback; hapus atas keputusan Pemilik.
+
+**Rollback:** sebelum reopen = restore bundle + pasangan lama; sesudah reopen = recovery `34d10661` (`sha256:fe87b01e…`) membuka DB termigrasi. Image lama f30cbe31 TIDAK bisa membuka data termigrasi (pendamping v5, PK latihan); restore bundle ke image lama hanya atas keputusan Pemilik (data sejak cutoff hilang). Approval rilis ini ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
 
 ## Rilis: maintenance 2 Desember 2026 (tujuh butir laporan penguji) — LIVE 2 Desember 2026 (f30cbe31)
 
