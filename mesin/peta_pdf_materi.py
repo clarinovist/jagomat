@@ -76,8 +76,21 @@ def _blok_ujung(kelas: int):
     return blok
 
 
+def lebar_pulau_min() -> float:
+    """Lebar pulau terkecil yang masih memuat pil status terpanjang (pengganti flex-wrap web; bukan angka tetap)."""
+    pil_terlebar = max(kt.lebar_pil(status) for status in aturan.URUTAN_STATUS)
+    return pil_terlebar + 2 * PAD_PULAU
+
+
+def _per_baris(lebar: float) -> int:
+    return max(1, int((lebar + JARAK_PULAU) // (lebar_pulau_min() + JARAK_PULAU)))
+
+
 def _isi_peta(daftar: list, kelas):
-    """Isi kartu peta: keterangan urutan, lalu jalur pulau (dan bendera target bila kelas diketahui)."""
+    """Isi kartu peta: keterangan urutan, lalu jalur pulau (dan bendera target bila kelas diketahui).
+
+    Pulau dibungkus ke baris berikut bila tidak muat (seperti flex-wrap web), jadi pil status tidak keluar kartu.
+    """
     def blok(k, x, y, lebar, tinggi_min=0.0):
         tinggi_urut = k.paragraf(x, y, lebar, web.COPY_PETA_URUT, g.UKURAN_KECIL, warna=g.TEKS_ISI)
         kolom = [(1.0, _blok_pulau(indeks, materi)) for indeks, materi in enumerate(daftar, start=1)]
@@ -85,8 +98,11 @@ def _isi_peta(daftar: list, kelas):
             kolom.append((1.0, _blok_ujung(kelas)))
         if not kolom:
             return tinggi_urut
-        atas = y + tinggi_urut + JARAK_ISI
-        return tinggi_urut + JARAK_ISI + baris_kolom(k, x, atas, lebar, kolom, jarak=JARAK_PULAU)
+        tinggi = tinggi_urut + JARAK_ISI
+        n = _per_baris(lebar)
+        for awal in range(0, len(kolom), n):
+            tinggi += baris_kolom(k, x, y + tinggi, lebar, kolom[awal:awal + n], jarak=JARAK_PULAU) + JARAK_PULAU
+        return tinggi - JARAK_PULAU
     return blok
 
 

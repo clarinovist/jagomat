@@ -278,3 +278,40 @@ def test_delapan_materi_jalur_cadangan_mengalir_tanpa_lewat_tepi_bawah():
     assert len(halaman) >= 3
     assert all(_bawah_terjauh(k) >= g.MARGIN - 1.0 for k in halaman)
     assert b"Perilaku belajar" in peta_pdf.pdf_laporan(peta)
+
+class _KanvasRekam:
+    """Kanvas pencatat: tepi kanan setiap kotak dan teks (rata kiri) yang digambar."""
+
+    def __new__(cls):
+        import peta_pdf_gambar as gambar
+
+        class Rekam(gambar.Kanvas):
+            def __init__(self):
+                super().__init__()
+                self.kanan = []
+
+            def kotak(self, x, y, lebar, tinggi, **kw):
+                self.kanan.append(x + lebar)
+                return super().kotak(x, y, lebar, tinggi, **kw)
+
+            def teks(self, x, y, isi, ukuran, **kw):
+                lebar = super().teks(x, y, isi, ukuran, **kw)
+                if kw.get("rata", "kiri") == "kiri":
+                    self.kanan.append(x + lebar)
+                return lebar
+        return Rekam()
+
+
+@pytest.mark.parametrize("jumlah", [3, 5, 8])
+def test_peta_materi_banyak_pulau_dibungkus_tanpa_lewat_tepi_kanan(jumlah):
+    import peta_pdf_gaya as g
+    import peta_pdf_materi as materi
+    import peta_v3_aturan as aturan
+    status = [aturan.STATUS_DIKUASAI, "Perlu diperkuat", "Belum dikuasai"]
+    daftar = [{"materi": "Materi uji %d" % i, "benar": 1, "total": 2, "status": status[i % 3]} for i in range(jumlah)]
+    k = _KanvasRekam()
+    tinggi = materi.blok_peta(daftar, 4)(k, 0.0, 0.0, g.LEBAR_ISI)
+    assert tinggi > 0 and k.kanan
+    assert max(k.kanan) <= g.LEBAR_ISI + 0.01
+    for teks in ("Materi uji %d" % (jumlah - 1), "Belum dikuasai"):
+        assert teks.encode() in "\n".join(k.perintah).encode()
