@@ -174,9 +174,16 @@ def _aturan_pengganti() -> str:
     )
 
 
+def _tautan_honor(atur: Mapping[str, object]) -> str:
+    """Tautan Aturan honor di samping aturan pengganti; hanya bila modul honor hidup (halaman mati = tautan mati)."""
+    if atur.get("honor_guru_aktif") is not True:
+        return ""
+    return '<p><a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>' % RUTE_HONOR
+
+
 def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
     if id_area == "guru":
-        return _baris_pengganti(atur) + _aturan_pengganti()
+        return _baris_pengganti(atur) + _aturan_pengganti() + _tautan_honor(atur)
     if id_area == "bintang-guru":
         return '<p class="admin-meta">%s</p>' % _e(COPY_BOBOT_BINTANG)
     return ""

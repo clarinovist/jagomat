@@ -13,6 +13,8 @@ import admin_antrean_izin
 import admin_antrean_jurnal
 import admin_antrean_private
 import admin_antrean_tunggu
+import admin_antrean_murid_baru
+import admin_antrean_nama
 import admin_antrean_wa
 import admin_transfer_menunggu
 import admin_verifikasi_pages
@@ -122,14 +124,14 @@ def _item_belum_bayar(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
                         JALUR_BELUM_BAYAR, "Lihat daftar"),)
 
 
-def _item_belum_ditempatkan(path_admin, sekarang: float, jumlah: Optional[int] = None) -> Tuple[ItemAntrean, ...]:
-    """Satu butir penting bila ada paket aktif tanpa jadwal: pembeli sudah membayar dan menunggu tindak lanjut."""
-    if jumlah is None:
-        jumlah = admin_antrean_bayar.belum_ditempatkan(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
-    if not jumlah:
-        return ()
-    return (ItemAntrean("penting", "%d paket aktif belum ditempatkan" % jumlah, KALIMAT_BELUM_DITEMPATKAN,
-                        JALUR_BELUM_DITEMPATKAN, "Buka paket belajar"),)
+def _item_belum_ditempatkan(peserta) -> Tuple[ItemAntrean, ...]:
+    """Satu baris per anak yang paket aktifnya belum ditempatkan; pembeli sudah membayar dan menunggu tindak lanjut."""
+    nama = admin_antrean_nama.nama_siswa(p.siswa_id for p in peserta)
+    return tuple(
+        ItemAntrean("penting", "%s · %s belum ditempatkan" % (admin_antrean_nama.nama_anak(nama, p.siswa_id),
+                                                             p.nama_paket),
+                    KALIMAT_BELUM_DITEMPATKAN, JALUR_BELUM_DITEMPATKAN, "Buka paket belajar")
+        for p in peserta)
 
 
 KALIMAT_PRIVATE = "Orang tua memilih slot Private; setujui yang masih hidup, tolak yang basi."
@@ -322,8 +324,10 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     backup, bukti, terverifikasi = _item_backup(sekarang)
     tunggakan = _item_tunggakan(path_admin, sekarang)
     belum_bayar = _item_belum_bayar(path_admin, sekarang)
-    belum_tempat_jumlah = admin_antrean_bayar.belum_ditempatkan(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
-    belum_tempat = _item_belum_ditempatkan(path_admin, sekarang, belum_tempat_jumlah)
+    belum_tempat_peserta = admin_antrean_bayar.peserta_belum_ditempatkan(
+        path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
+    belum_tempat = _item_belum_ditempatkan(belum_tempat_peserta)
+    belum_tempat_jumlah = len(belum_tempat_peserta)
     jumlah_privat = admin_antrean_private.jumlah(path_admin, sekarang)
     privat = _butir_pengajuan_private(jumlah_privat)
     guru_baru = _item_guru_baru()
@@ -331,9 +335,11 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     lain = item_pengguna(konteks)
     jurnal = _item_jurnal(path_admin, sekarang)
     tunggu_mini = _item_tunggu_mini(path_admin, sekarang)
-    jumlah_wa = admin_antrean_wa.jumlah_siap(sekarang)
-    wa = admin_antrean_wa.butir(jumlah_wa)
-    guru = admin_antrean_izin.butir_guru(sekarang)
+    wa_siap = admin_antrean_wa.daftar_siap(sekarang)
+    jumlah_wa = len(wa_siap)
+    wa = admin_antrean_wa.butir(wa_siap)
+    izin_menunggu = admin_antrean_izin.jumlah_izin_menunggu()
+    guru = admin_antrean_izin.butir_guru(sekarang, izin_menunggu) + admin_antrean_murid_baru.butir(sekarang)
     semua = _urutkan_tingkat(transfer + harian + kelas + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
     menunggu_semua = len(transfer) + len(harian) + len(kelas)
     mendesak = total_operasi + menunggu_semua
@@ -344,6 +350,7 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
         semua=semua,
         total=len(wa) + len(guru) + menunggu_semua + total_operasi + len(backup) + len(tunggakan) + len(belum_bayar) + len(belum_tempat) + len(peta_belum) + len(guru_baru) + len(privat) + len(lain) + len(jurnal) + len(tunggu_mini),
         wa_siap=jumlah_wa,
+        izin_menunggu=izin_menunggu,
         mendesak=mendesak,
         layanan_tersedia=tersedia,
         bukti_backup=bukti,

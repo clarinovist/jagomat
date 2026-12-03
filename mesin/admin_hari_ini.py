@@ -24,6 +24,7 @@ import html
 from typing import Iterable, Optional, Sequence, Tuple
 
 import admin_antrean
+import admin_antrean_murid_baru
 import admin_labels as L
 import admin_pola
 import admin_pembayaran_semua as bayar  # tetap diimpor: pengujian memasang galat pada bayar.baca lewat modul ini
@@ -193,6 +194,8 @@ def grup_item(item) -> str:
     """
     jalur = item.jalur or ""
     judul = item.judul or ""
+    if admin_antrean_murid_baru.PENANDA_JUDUL_MURID_BARU in judul:
+        return "guru"  # jalurnya Pesan WA, grupnya Guru
     if "verifikasi?order=" in jalur or jalur.startswith("/admin/pesanan?status=belum_bayar"):
         return "bukti"
     if jalur.startswith(JALUR_PESAN_WA):

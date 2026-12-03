@@ -94,24 +94,29 @@ def test_galat_baca_antrean_wa_menjadi_nol_dan_mencatat_jenis_galat(monkeypatch,
     assert "OperationalError" in caplog.text
 
 
-def test_pesan_wa_siap_menjadi_satu_baris_dan_menambah_total(monkeypatch, tanpa_operasi):
-    monkeypatch.setattr(AW, "jumlah_siap", lambda sekarang: 3)
+def _siap(*nama):
+    return [{"momen": "daftar", "nama": n, "wa": "628111", "tautan_wa": "https://wa.me/628111"} for n in nama]
+
+
+def test_pesan_wa_siap_menjadi_satu_baris_per_pesan_dan_menambah_total(monkeypatch, tanpa_operasi):
+    monkeypatch.setattr(AW, "daftar_siap", lambda sekarang: _siap("Anak Satu", "Anak Dua", "Anak Tiga"))
     hasil = A.kumpulkan(_konteks(), "/tmp/x", sekarang=SEKARANG)
     wa = [i for i in hasil.semua if i.jalur == JALUR_WA]
-    assert [i.judul for i in wa] == ["3 pesan WhatsApp siap dikirim"]
-    assert wa[0].tingkat == "tinjau" and wa[0].cta == "Buka Pesan WhatsApp"
-    assert hasil.total == 1 and hasil.wa_siap == 3
+    assert [i.judul for i in wa] == [
+        "Anak terdaftar · Anak Satu", "Anak terdaftar · Anak Dua", "Anak terdaftar · Anak Tiga"]
+    assert all(i.tingkat == "tinjau" and i.cta == "Buka Pesan WhatsApp" for i in wa)
+    assert hasil.total == 3 and hasil.wa_siap == 3
 
 
 def test_lencana_hari_ini_dan_menu_wa_ikut_menghitung_pesan_wa(monkeypatch, tanpa_operasi):
-    monkeypatch.setattr(AW, "jumlah_siap", lambda sekarang: 2)
+    monkeypatch.setattr(AW, "daftar_siap", lambda sekarang: _siap("Anak Satu", "Anak Dua"))
     sinyal = AP.sinyal_dari(A.kumpulkan(_konteks(), "/tmp/x", sekarang=SEKARANG))
-    assert sinyal.total == 1  # satu baris WA ikut lencana Hari ini
+    assert sinyal.total == 2  # satu baris per pesan WA ikut lencana Hari ini
     assert sinyal.wa_siap == 2  # lencana menu Pesan WhatsApp tetap jumlah pesan siap
 
 
 def test_tanpa_pesan_siap_tidak_ada_baris_wa(monkeypatch, tanpa_operasi):
-    monkeypatch.setattr(AW, "jumlah_siap", lambda sekarang: 0)
+    monkeypatch.setattr(AW, "daftar_siap", lambda sekarang: ())
     hasil = A.kumpulkan(_konteks(), "/tmp/x", sekarang=SEKARANG)
     assert not [i for i in hasil.semua if i.jalur == JALUR_WA]
     assert hasil.total == 0 and hasil.wa_siap == 0

@@ -39,6 +39,7 @@ class AntreanAdmin:
     perlu_keputusan: int = 0  # mendesak + penting penuh (tidak terpotong, tanpa tinjau ringan)
     semua: Tuple[ItemAntrean, ...] = ()  # seluruh butir tanpa pemotongan; papan Hari ini menghitung per grup dari sini
     wa_siap: int = 0  # pesan WA siap kirim (lencana menu Pesan WhatsApp), bukan jumlah baris
+    izin_menunggu: int = 0  # izin guru menunggu keputusan (lencana menu Ketersediaan guru)
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ class SinyalNav:
     private_menunggu: int = 0  # badge menu Jadwal Private
     penempatan_menunggu: int = 0  # badge menu Penempatan & peserta
     wa_siap: int = 0  # badge menu Pesan WA: antrean siap kirim (nomor + tautan ada)
+    ketersediaan_menunggu: int = 0  # badge menu Ketersediaan guru: izin guru menunggu keputusan
 
 
 def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
@@ -67,6 +69,7 @@ def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:
         private_menunggu=antrean.private_menunggu,
         penempatan_menunggu=antrean.belum_ditempatkan,
         wa_siap=antrean.wa_siap,
+        ketersediaan_menunggu=antrean.izin_menunggu,
     )
 
 

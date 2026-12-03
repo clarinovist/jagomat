@@ -7,6 +7,7 @@ import guru_honor_dasar as hd
 import guru_izin
 import guru_notifikasi_dasar as nd
 import guru_pengganti_tawar as gpt
+import pengganti_cek
 
 
 def daftar_notifikasi(guru_id: str, *, path_notif=None, path_tawar=None,
@@ -67,3 +68,25 @@ def daftar_notifikasi(guru_id: str, *, path_notif=None, path_tawar=None,
         pass
 
     return items
+
+
+BATAS_BELUM_DIBUKA_MENIT = 24 * 60  # murid baru yang belum dibuka guru selama ini tampil di Hari ini (T4c, 4c-3)
+
+
+def murid_baru_belum_dibuka(guru_ids, kini_baku: str, *, path=None) -> List[dict]:
+    """Serah terima terbit yang belum dibuka guru lebih dari `BATAS_BELUM_DIBUKA_MENIT` menit (waktu baku UTC naif).
+
+    "Dibuka" dihitung dari dua sumber, seperti `daftar_notifikasi`: `dibaca_pada` di serah terima ATAU kunci
+    `serah:<id>` di penanda baca guru. Sakelar `notifikasi_guru_aktif` mati berarti tidak ada yang dibaca.
+    """
+    if not nd.aktif():
+        return []
+    hasil: List[dict] = []
+    for guru_id in guru_ids:
+        dibuka = nd.kunci_dibaca(guru_id, path=path)
+        for serah in nd.serah_terima_untuk_guru(guru_id, path=path):
+            if serah["dibaca_pada"] or f"serah:{serah['id']}" in dibuka:
+                continue
+            if pengganti_cek.menit_sejak(serah["dibuat"], kini_baku) >= BATAS_BELUM_DIBUKA_MENIT:
+                hasil.append(serah)
+    return hasil

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
-from typing import Callable, Tuple
+from typing import Callable, Optional, Tuple
 
 import guru_izin
 import guru_izin_aturan
@@ -92,10 +92,10 @@ def jumlah_tawaran_lewat_ingat(sekarang: float) -> int:
     return _aman("tawaran pengganti lewat batas ingat", lambda: _hitung_tawaran_lewat_ingat(sekarang))
 
 
-def butir_guru(sekarang: float) -> Tuple[ItemAntrean, ...]:
+def butir_guru(sekarang: float, menunggu: Optional[int] = None) -> Tuple[ItemAntrean, ...]:
     """Baris agregat grup Guru (urutan: izin menunggu, izin tanpa pengganti, tawaran); kosong bila tidak ada."""
     hasil = []
-    menunggu = jumlah_izin_menunggu()
+    menunggu = jumlah_izin_menunggu() if menunggu is None else menunggu
     if menunggu:
         hasil.append(ItemAntrean(
             "penting", "%d izin guru menunggu keputusan" % menunggu,

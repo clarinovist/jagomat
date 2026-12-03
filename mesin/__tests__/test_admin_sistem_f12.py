@@ -36,9 +36,11 @@ AKUN_NON_ADMIN = (None, ("guru", SANDI_GURU), ("feby", SANDI_MURID))
 
 def test_tautan_aturan_honor_hanya_bila_modul_honor_hidup():
     hidup = pl_http._kartu_tautan({"honor_guru_aktif": True})
-    assert 'href="/admin/honor/aturan"' in hidup and 'href="/admin/sakelar"' in hidup
+    # GET /admin/honor (POST-only /admin/honor/aturan tidak boleh jadi tautan; perbaikan T3a).
+    assert 'href="/admin/honor"' in hidup and 'href="/admin/sakelar"' in hidup
+    assert 'href="/admin/honor/aturan"' not in hidup
     mati = pl_http._kartu_tautan({"honor_guru_aktif": False})
-    assert 'href="/admin/honor/aturan"' not in mati and 'href="/admin/sakelar"' in mati
+    assert 'href="/admin/honor"' not in mati and 'href="/admin/sakelar"' in mati
     assert pl_http.COPY_HONOR_MATI in mati
 
 
@@ -142,7 +144,7 @@ def test_aturan_les_hanya_angka_teks_tanpa_sakelar_dan_tanpa_harga(transfer, adm
         assert 'type="text" name="%s"' % kunci in utama, kunci
     assert 'href="/admin/sakelar"' in utama and 'href="/admin/harga"' in utama
     # F13: tautan honor hanya tampil bila modul honor hidup; saat mati halamannya 404 (tautan mati dihilangkan).
-    assert 'href="/admin/honor/aturan"' not in utama
+    assert 'href="/admin/honor"' not in utama and 'href="/admin/honor/aturan"' not in utama
     assert pl.semua()["honor_guru_aktif"] is False
 
 

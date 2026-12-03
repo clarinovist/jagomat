@@ -58,17 +58,23 @@ def belum_bayar(path_admin, sekarang_iso: str) -> int:
     return admin_pembayaran_semua.hitung(baris)["belum_bayar"]
 
 
-def belum_ditempatkan(path_admin, sekarang_iso: str) -> int:
-    """Paket belajar yang sudah disetujui dan masih aktif tetapi belum ditempatkan (jadwal belum ada); galat baca = 0.
+def peserta_belum_ditempatkan(path_admin, sekarang_iso: str) -> tuple:
+    """Akses aktif yang sudah disetujui tetapi belum ditempatkan (jadwal belum ada); galat baca = kosong.
 
-    Penempatan yang tidak diketahui (tabel `jadwal_*` belum ada) tidak dihitung. Hanya angka, tanpa nama anak atau kontak.
+    Penempatan yang tidak diketahui (tabel `jadwal_*` belum ada) tidak dihitung. Sumber tunggal untuk angka menu
+    Penempatan dan baris per anak di Hari ini. Tanpa nama anak atau kontak: nama dibaca terpisah.
     """
     try:
         with kelas_store.buka(path_admin) as kon:
             daftar = kelas_peserta.daftar_peserta_aktif(kon, sekarang_iso)
     except menunggu.GALAT_BACA:
-        return 0
-    return sum(1 for p in daftar if p.ditempatkan is False)
+        return ()
+    return tuple(p for p in daftar if p.ditempatkan is False)
+
+
+def belum_ditempatkan(path_admin, sekarang_iso: str) -> int:
+    """Jumlah paket aktif yang belum ditempatkan (lihat `peserta_belum_ditempatkan`); galat baca = 0."""
+    return len(peserta_belum_ditempatkan(path_admin, sekarang_iso))
 
 
 BATAS_KANDIDAT_PETA = 200

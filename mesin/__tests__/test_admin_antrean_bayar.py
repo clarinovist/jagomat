@@ -218,17 +218,19 @@ def _item_perlu_ditempatkan(antrean):
     return [i for i in antrean.item if "belum ditempatkan" in i.judul]
 
 
-def test_paket_aktif_belum_ditempatkan_jadi_butir_penting_dengan_tautan_ke_admin_kelas(db_kelas, kon_kelas):
+def test_paket_aktif_belum_ditempatkan_jadi_satu_baris_per_anak_dengan_tautan_ke_admin_kelas(
+        db_kelas, kon_kelas, monkeypatch):
     import schema_jadwal
     schema_jadwal.migrasikan(db_kelas)
+    monkeypatch.setattr("admin_antrean_nama.nama_siswa", lambda ids: {})  # nama dari basis belajar; tes ini tidak membukanya
     kk.lunas(kon_kelas, siswa=7, n=1)
     kk.lunas(kon_kelas, siswa=8, n=2)
     antrean = _kumpulkan(db_kelas)
-    (item,) = _item_perlu_ditempatkan(antrean)
-    assert item.judul.startswith("2 paket aktif belum ditempatkan") and item.tingkat == "penting"
-    assert item.jalur == JALUR_PERLU_DITEMPATKAN
-    assert antrean.mendesak == 0 and antrean.perlu_keputusan == 1 and antrean.total == 1
-    assert AP.sinyal_dari(antrean).total == 1
+    baris = _item_perlu_ditempatkan(antrean)
+    assert len(baris) == antrean.belum_ditempatkan == 2
+    assert all(b.tingkat == "penting" and b.jalur == JALUR_PERLU_DITEMPATKAN for b in baris)
+    assert antrean.mendesak == 0 and antrean.perlu_keputusan == 2 and antrean.total == 2
+    assert AP.sinyal_dari(antrean).total == 2 and AP.sinyal_dari(antrean).penempatan_menunggu == 2
 
 
 def test_paket_yang_sudah_ditempatkan_tidak_dihitung(db_kelas, kon_kelas):
