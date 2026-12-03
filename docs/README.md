@@ -9,7 +9,8 @@ codebase. Kode dan tes di `../mesin/` membuktikan perilaku yang tersedia;
 1. [Status proyek](status-proyek.md): keadaan sekarang, pekerjaan terbuka, dan yang dibatalkan.
 2. [spec.md](spec.md): ringkasan tujuan, cakupan dan perlindungan produk.
 3. [context.md](context.md): ringkasan arsitektur dan workflow.
-4. [Referensi produk](product-reference.md) dan [arsitektur](architecture-reference.md):
+4. [Referensi produk](product-reference.md), [arsitektur](architecture-reference.md),
+   [cakupan fitur rinci](cakupan-rinci.md) dan [konvensi dan modul rinci](arsitektur-rinci.md):
    rincian yang dipindahkan dari ringkasan, bukan kontrak baru.
 5. [Rilis produksi](production-release.md): snapshot exact image, CI, backup dan health.
 
