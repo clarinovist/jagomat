@@ -125,14 +125,17 @@ def _sub(item: "sr.Item") -> str:
 def _bagian_serah(penangan, principal, guru: G.GuruRingkas):
     """(HTML serah-terima, masih ada butir). Hanya membaca; token per butir Private mengikat guru dan order."""
     guru_sah = jah.guru_map()
+    kini = _kini()
     with js.buka(admin_store.BAWAAN) as kon:
-        serah = sr.baca_serah(kon, guru.id_akun, _kini(), guru_sah)
+        serah = sr.baca_serah(kon, guru.id_akun, kini, guru_sah)
+        otomatis = _kartu_otomatis(kon, guru.id_akun, kini)
     nama = bayar_semua.nama_anak(frozenset(i.siswa_id for i in serah.items if i.siswa_id is not None))
+    serah_aktif = _serah_terima_aktif()
     baris = []
     for i in serah.items:
         row = {"jenis": i.jenis, "ref": i.ref, "sub": _sub(i), "saran": i.saran}
         if i.jenis == sr.JENIS_PRIVATE:
-            row.update(label=_label_anak(i.siswa_id, nama), calon=[(g, guru_sah[g]) for g in i.calon],
+            row.update(label=_label_anak(i.siswa_id, nama), calon=[(g, guru_sah[g]) for g in i.calon], serah=serah_aktif,
                        token=jah.bentuk_token(penangan, principal, srui.AKSI_PINDAH,
                                               {"target_id": guru.id_akun, "order_id": i.ref}))
         else:
@@ -140,7 +143,35 @@ def _bagian_serah(penangan, principal, guru: G.GuruRingkas):
         baris.append(row)
     semua = jah.bentuk_token(penangan, principal, srui.AKSI_PINDAH_SEMUA, {"target_id": guru.id_akun})
     jumlah = sum(1 for i in serah.items if i.jenis == sr.JENIS_PRIVATE)
-    return srui.bagian_serah(guru.id_akun, baris, serah.sisa_sesi, semua, jumlah_private=jumlah), serah.memegang
+    return (srui.bagian_serah(guru.id_akun, baris, serah.sisa_sesi, semua, jumlah_private=jumlah) + otomatis,
+            serah.memegang)
+
+
+def _serah_terima_aktif() -> bool:
+    import guru_notifikasi_dasar as nd
+    return nd.aktif()
+
+
+def _tanggal_bayar_honor() -> Optional[int]:
+    """Tanggal bayar honor bila sakelar honor hidup; None bila mati atau aturan tak terbaca (baris honor tidak tampil)."""
+    import guru_honor_dasar as honor
+    try:
+        return int(honor.aturan_aktif()["tanggal_bayar"]) if honor.aktif() else None
+    except (sqlite3.Error, OSError, KeyError, TypeError, ValueError) as galat:
+        _log.warning("Aturan honor tidak terbaca: %s", type(galat).__name__)
+        return None
+
+
+def _kartu_otomatis(kon, guru_id: str, kini: str) -> str:
+    """Kartu "Yang terjadi otomatis" (hanya membaca). Riwayat tak terbaca = baris netral, halaman tetap tampil."""
+    try:
+        terakhir, terbaca = sr.terakhir_mengajar(kon, guru_id, kini), True
+    except (sqlite3.Error, OSError, KeyError, ValueError) as galat:
+        _log.warning("Tanggal terakhir mengajar tidak terbaca: %s", type(galat).__name__)
+        terakhir, terbaca = None, False
+    label = penempatan_ui.waktu_pendek(terakhir) if terakhir else None
+    return srui.kartu_otomatis(label, terbaca=terbaca, tanggal_bayar=_tanggal_bayar_honor(),
+                               serah_aktif=_serah_terima_aktif())
 
 
 def _get(penangan, principal, rute: str) -> None:

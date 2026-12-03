@@ -170,7 +170,7 @@ def _teks_pesan(kode_pesan: str, jumlah: int, ke: str) -> str:
 
 def halaman(lembaga, ringkas: Sequence[GuruRingkas], kode_pesan: str, ident,
             jumlah: int = 0, ke: str = "") -> bytes:
-    semua = [g.guru for g in ringkas]
+    semua = [g.guru for g in ringkas if g.aktif]   # guru nonaktif bukan tujuan pindah
     pesan = _teks_pesan(kode_pesan, jumlah, ke)
     if not pesan:
         kabar = ""

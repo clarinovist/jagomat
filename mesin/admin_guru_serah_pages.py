@@ -28,6 +28,17 @@ COPY_SISA = ("Ada %d pertemuan belum mulai yang masih atas nama guru ini di luar
              "Alihkan lewat Ketersediaan guru.")
 COPY_TERTAHAN = "Nonaktifkan terbuka setelah semua butir dipindahkan, supaya tidak ada anak yang tertinggal tanpa guru."
 COPY_TERPOTONG = "Menampilkan %d butir pertama; selesaikan dulu, lalu buka halaman ini lagi untuk sisanya."
+RUTE_SERAH_TERIMA = "/admin/kelas/serah-terima"
+COPY_JUDUL_OTOMATIS = "2. Yang terjadi otomatis"
+COPY_TERAKHIR = "Tanggal terakhir mengajar: %s WIB."
+COPY_BELUM_MENGAJAR = "Guru ini belum pernah mengajar pertemuan yang sudah lewat."
+COPY_TERAKHIR_GALAT = "Tanggal terakhir mengajar belum bisa dibaca sekarang."
+COPY_LOGIN = "Saat Nonaktifkan ditekan, guru langsung keluar dari semua perangkat dan tidak bisa masuk lagi."
+COPY_KAPASITAS = "Jam guru ini tidak lagi dihitung di peta kapasitas dan tidak ditawarkan untuk penempatan baru."
+COPY_HONOR = "Honor dihitung dari pertemuan yang sudah diajar sampai tanggal terakhir, dibayar tanggal %d bulan berikutnya."
+COPY_SERAH_DRAF = ("Ringkasan serah terima untuk guru baru disusun otomatis sebagai draf dari catatan sesi (tautan Draf serah "
+                   "terima di tiap murid Private). Admin meninjau lalu menerbitkannya ke guru baru.")
+COPY_WA = "Orang tua belum dikabari otomatis soal guru baru. Kabari lewat WhatsApp admin."
 Token = Mapping[str, str]
 
 
@@ -51,14 +62,36 @@ def _form_pindah(id_akun: str, row: dict) -> str:
 
 def _baris_private(id_akun: str, row: dict) -> str:
     aksi = _form_pindah(id_akun, row) if row["calon"] else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_CALON)
-    return ('<li class="admin-entri"><b>%s</b><br><span class="admin-meta">Private · %s</span>%s</li>'
-            % (e(row["label"]), e(row["sub"]), aksi))
+    serah = ('<p class="admin-meta"><a class="admin-tautan" href="%s?order_id=%s">Draf serah terima</a></p>'
+             % (RUTE_SERAH_TERIMA, e(row["ref"])) if row.get("serah") else "")
+    return ('<li class="admin-entri"><b>%s</b><br><span class="admin-meta">Private · %s</span>%s%s</li>'
+            % (e(row["label"]), e(row["sub"]), aksi, serah))
 
 
 def _baris_mini(row: dict) -> str:
     return ('<li class="admin-entri"><b>%s</b><br><span class="admin-meta">Kelompok Mini · %s</span>'
             '<p class="admin-meta">%s <a href="%s?id=%s">Buka kelompok</a></p></li>'
             % (e(row["label"]), e(row["sub"]), e(COPY_MINI), RUTE_KELOMPOK, e(row["ref"])))
+
+
+def kartu_otomatis(terakhir: Optional[str], *, terbaca: bool, tanggal_bayar: Optional[int], serah_aktif: bool) -> str:
+    """Kartu "Yang terjadi otomatis": tiap baris = perilaku kode yang benar-benar terjadi (bukan janji mockup).
+
+    `terakhir` = label waktu WIB pertemuan terakhir (None = belum pernah); `tanggal_bayar` None = honor mati;
+    `serah_aktif` = draf serah terima tersedia (sakelar notifikasi guru).
+    """
+    if not terbaca:
+        pertama = COPY_TERAKHIR_GALAT
+    else:
+        pertama = COPY_TERAKHIR % terakhir if terakhir else COPY_BELUM_MENGAJAR
+    butir = [pertama, COPY_LOGIN, COPY_KAPASITAS]
+    if tanggal_bayar is not None:
+        butir.append(COPY_HONOR % tanggal_bayar)
+    if serah_aktif:
+        butir.append(COPY_SERAH_DRAF)
+    butir.append(COPY_WA)
+    return ('<section class="admin-kartu"><h3>%s</h3><ul class="admin-entri-daftar">%s</ul></section>'
+            % (e(COPY_JUDUL_OTOMATIS), "".join('<li class="admin-entri">%s</li>' % e(b) for b in butir)))
 
 
 def bagian_serah(id_akun: str, baris: List[dict], sisa_sesi: int, token_semua: Optional[Token], *,

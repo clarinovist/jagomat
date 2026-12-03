@@ -17,7 +17,7 @@ import database  # noqa: E402
 import lembaga_store as L  # noqa: E402
 from test_lembaga import (  # noqa: E402,F401
     ADMIN, GURU_A, GURU_B, LUAR, PEMILIK, _habiskan_pembeda, _jumlah_jejak, _pasang_operasi_foto,
-    _pemilik, basis,
+    _pemilik, akun_guru, basis,
 )
 
 

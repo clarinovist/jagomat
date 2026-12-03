@@ -39,6 +39,16 @@ def _kirim(penangan, principal, isi: str) -> None:
         principal, SEKSI, isi, penangan=penangan, skrip=True, judul=JUDUL, subjudul=SUBJUDUL), skrip=True)
 
 
+def _guru_aktif() -> list:
+    """Akun guru aktif: sumber tunggal pilihan form DAN validasi POST guru tujuan (T4c-4)."""
+    return [a for a in auth.muat_akun()
+            if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")]
+
+
+def guru_tujuan_sah(id_akun) -> bool:
+    return isinstance(id_akun, str) and any(a["id_akun"] == id_akun for a in _guru_aktif())
+
+
 def tangani_get(penangan, jalur: str) -> bool:
     if jalur != RUTE:
         return False
@@ -73,8 +83,7 @@ def tangani_get(penangan, jalur: str) -> bool:
     opsi_guru = "".join(
         '<option value="%s"%s>%s</option>'
         % (_e(a["id_akun"]), ' selected' if a["id_akun"] == tujuan_awal else "", _e(a.get("pengguna", "Guru")))
-        for a in auth.muat_akun()
-        if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")
+        for a in _guru_aktif()
     )
 
     form_html = ""
@@ -117,6 +126,8 @@ def tangani_post(penangan, jalur: str) -> bool:
         data = admin_security.baca_form(penangan, maksimum_field=8)
         _akun, tinjauan, _tok = h._token_final(penangan, principal, data, AKSI_SIMPAN)
         aksi.wajib_field(data, frozenset({"guru_tujuan", "ringkasan_teks", "terbit"}))
+        if not guru_tujuan_sah(data["guru_tujuan"]):
+            raise jd.JadwalTidakSah("Guru tujuan harus akun guru yang aktif.")
         order_id = tinjauan["data"]["target_id"]
         with js.buka(admin_store.BAWAAN) as kon_j, ks.buka(admin_store.BAWAAN) as kon_k, database.buka() as kon_b:
             draf = st_mod.susun_draf(kon_j, kon_k, kon_b, order_id)

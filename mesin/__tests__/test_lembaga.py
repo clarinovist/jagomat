@@ -30,7 +30,17 @@ ADMIN = "admin-sintetis"
 
 
 @pytest.fixture()
-def basis(tmp_path):
+def akun_guru(tmp_path, monkeypatch):
+    """Berkas sandi sintetis: tujuan pindah wajib akun guru AKTIF (T4c-4), jadi penghuni lembaga punya akun."""
+    import auth
+    monkeypatch.setattr(auth, "BERKAS_SANDI", tmp_path / "sandi-lembaga.json")
+    for nama in (PEMILIK, GURU_A, GURU_B, LUAR):
+        auth.tambah_akun(nama, "sandi-sintetis-panjang-123", "guru")
+    return auth
+
+
+@pytest.fixture()
+def basis(tmp_path, akun_guru):
     jalur = tmp_path / "lembaga.db"
     database.siapkan(jalur)
     with database.buka(jalur) as kon:
@@ -637,3 +647,48 @@ def test_hapus_keluarga_tanpa_lembaga_tidak_berubah(penyimpanan):
     assert _jalankan(penyimpanan, _perintah(inv)).status == "succeeded"
     with database.buka(hasil / "bundle" / "latihan.db") as kon:
         assert kon.execute("SELECT COUNT(*) FROM pindah_siswa").fetchone()[0] == 0
+
+
+def _nonaktifkan(auth_mod, nama):
+    import guru_status
+    akun = auth_mod.cari_akun(nama)
+    guru_status.nonaktifkan(akun["id_akun"], auth_mod.revisi_auth(akun), "admin-sintetis", 1_800_000_000)
+
+
+def test_pindah_ke_guru_nonaktif_ditolak_tanpa_tulis(basis, akun_guru):
+    jalur, _lid, anak = basis
+    _nonaktifkan(akun_guru, GURU_B)
+    hasil, ubah = _pindah(jalur, oleh=PEMILIK, siswa_id=anak["a"], ke=GURU_B)
+    assert hasil.status == L.STATUS_TIDAK_BERWENANG and ubah == 0
+    assert _pemilik(jalur, anak["a"]) == GURU_A
+
+
+def test_pindah_banyak_ke_guru_nonaktif_ditolak_tanpa_tulis(basis, akun_guru):
+    jalur, _lid, anak = basis
+    _nonaktifkan(akun_guru, GURU_B)
+    with database.buka(jalur) as kon:
+        kon.execute("BEGIN IMMEDIATE")
+        sebelum = kon.total_changes
+        hasil = L.pindahkan_banyak(kon, oleh=PEMILIK, siswa_ids=[anak["a"]], ke=GURU_B)
+        assert hasil.status == L.STATUS_TIDAK_BERWENANG and kon.total_changes == sebelum
+
+
+def test_pindah_ke_akun_yang_tidak_ada_ditolak(basis, akun_guru, monkeypatch):
+    jalur, _lid, anak = basis
+    monkeypatch.setattr(akun_guru, "BERKAS_SANDI", akun_guru.BERKAS_SANDI.with_name("kosong.json"))
+    hasil, ubah = _pindah(jalur, oleh=PEMILIK, siswa_id=anak["a"], ke=GURU_B)
+    assert hasil.status == L.STATUS_TIDAK_BERWENANG and ubah == 0
+
+
+def test_ringkasan_menandai_guru_nonaktif_dan_halaman_tidak_menawarkannya(basis, akun_guru):
+    import lembaga_pages
+    jalur, lid, _anak = basis
+    _nonaktifkan(akun_guru, GURU_B)
+    with database.buka(jalur) as kon:
+        lembaga = L.lembaga_milik(kon, PEMILIK)
+        ringkas = L.ringkasan(kon, lembaga)
+    status = {g.guru: g.aktif for g in ringkas}
+    assert status == {PEMILIK: True, GURU_A: True, GURU_B: False}
+    isi = lembaga_pages.halaman(lembaga, ringkas, "", (PEMILIK, "id-sintetis")).decode("utf-8")
+    assert 'value="%s"' % GURU_A in isi and 'value="%s"' % GURU_B not in isi
+    assert "Anak B" in isi            # anak guru nonaktif tetap tampil supaya bisa dipindahkan

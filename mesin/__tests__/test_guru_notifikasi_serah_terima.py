@@ -195,6 +195,42 @@ def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, not
     _, isi_ber_akhir, _ = server.minta("/guru", auth=AKUN_A)
     assert "Baca ringkasan serah terima" not in isi_ber_akhir
 
+def _post_serah(server, c_admin, ord_id, guru_tujuan):
+    _k, isi_get, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_id}", cookie=c_admin)
+    return _minta(
+        server, "/admin/kelas/serah-terima", cookie=c_admin,
+        data={
+            "csrf": _hidden_form(isi_get, "/admin/kelas/serah-terima", "csrf"),
+            "tinjauan": _hidden_form(isi_get, "/admin/kelas/serah-terima", "tinjauan"),
+            "guru_tujuan": guru_tujuan, "ringkasan_teks": "Ringkasan sintetis.", "terbit": "1",
+            "reauth": AKUN_ADMIN[1],
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+
+
+def test_serah_terima_post_menolak_guru_tujuan_nonaktif_atau_bukan_guru(server, jadwal, jam, notif_hidup, monkeypatch):
+    """T4c-4: POST hanya menerima akun guru AKTIF (bukan cuma id berbentuk sah); ditolak = 400 tanpa baris."""
+    import admin_serah_terima_http as sth
+    import guru_status
+    jam.nilai = "2026-11-24T01:55:00"
+    ord_beta = jadwal["ord_beta"]
+    akun_b = auth.cari_akun(AKUN_B[0])
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    guru_status.nonaktifkan(akun_b["id_akun"], auth.revisi_auth(akun_b), "admin-sintetis", 1_800_000_000)
+    admin_id = auth.cari_akun(AKUN_ADMIN[0])["id_akun"]
+
+    for tujuan in (akun_b["id_akun"], admin_id):
+        kode, _, _ = _post_serah(server, c_admin, ord_beta, tujuan)
+        assert kode == 400, tujuan
+        assert nd.ambil_serah_terima_order(ord_beta) is None
+
+    # Mutasi: guard dimatikan -> guru nonaktif diterima (bukti test menangkap guard, bukan isian lain).
+    monkeypatch.setattr(sth, "guru_tujuan_sah", lambda _id: True)
+    kode, _, _ = _post_serah(server, c_admin, ord_beta, akun_b["id_akun"])
+    assert kode == 303 and nd.ambil_serah_terima_order(ord_beta)["guru_tujuan"] == akun_b["id_akun"]
+
+
 # --- P8a: layar Notifikasi (lonceng v2) ---------------------------------------------------------------------------
 
 

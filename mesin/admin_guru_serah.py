@@ -107,6 +107,18 @@ def _saran(peta, calon: Tuple[str, ...], item_sesi) -> Optional[str]:
     return min(calon, key=lambda g: (sisa(g), g))
 
 
+AWAL_RIWAYAT = kapasitas.ke_baku_wib(date(2000, 1, 1), 0)
+
+
+def terakhir_mengajar(kon, guru_id: str, kini: str) -> Optional[str]:
+    """Waktu mulai pertemuan terakhir yang SUDAH mulai, tidak dibatalkan, dan guru efektifnya guru ini; None bila belum
+    pernah. Sumber sama dengan kapasitas (pengganti/ganti guru diterapkan). Hanya membaca."""
+    # Batas atas sesi_dari_kon eksklusif: pakai BATAS_AKHIR lalu saring <= kini agar pertemuan tepat di `kini` ikut.
+    lewat = [s["mulai"] for s in kb.sesi_dari_kon(kon, AWAL_RIWAYAT, BATAS_AKHIR)
+             if s["guru"] == guru_id and s["mulai"] <= kini]
+    return max(lewat) if lewat else None
+
+
 def baca_serah(kon, guru_id: str, kini: str, guru_sah: Mapping[str, str]) -> Serah:
     """Item yang masih dipegang guru dan belum mulai, lengkap dengan guru tujuan yang sah. Hanya membaca."""
     ganti = guru_murid_baca.guru_ganti_per_order(kon)

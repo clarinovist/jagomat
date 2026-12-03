@@ -61,7 +61,7 @@ def _kartu_guru(guru: GuruRingkas, semua: Sequence[str], pemilik: str, indeks: i
 def halaman(lembaga, ringkas: Sequence[GuruRingkas], kode_pesan: str, bungkus: Callable[[str, str], Optional[bytes]],
             jumlah: int = 0, ke: str = "") -> Optional[bytes]:
     """Halaman Lembaga di shell v2; None = pembungkus tak bisa dipakai (pemanggil jatuh ke halaman lama)."""
-    semua = [g.guru for g in ringkas]
+    semua = [g.guru for g in ringkas if g.aktif]   # guru nonaktif bukan tujuan pindah
     jumlah_anak = sum(len(g.anak) for g in ringkas)
     kepala = (S.kembali("/guru", "Beranda")
               + '<header class="%sjudul-l"><span class="%skecil-label">Lembaga les</span><h1>%s</h1><p>%s</p></header>'
