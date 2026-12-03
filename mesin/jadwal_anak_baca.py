@@ -98,6 +98,32 @@ def ada_order_aktif(kon, akun_id, siswa_id, kini) -> bool:
     return False
 
 
+def ada_order_aktif_siswa(kon, siswa_id, kini) -> bool:
+    """True bila ADA order paket AKTIF (lunas) untuk anak ini di akun mana pun, termasuk yang belum ditempatkan.
+
+    Hanya SELECT.
+
+    Tanpa `akun_id` karena pemanggil (`akses_harian.akses`) hanya punya id anak. Itu aman: order menjadi AKTIF hanya
+    lewat keputusan setuju admin (`kelas_verifikasi`), tidak pernah lewat isian pembeli, jadi order lunas untuk
+    `siswa_id` adalah bukti hak akses yang sah.
+
+    Status order lunas tetap AKTIF selamanya (`kelas_status`), jadi masa paket diperiksa sendiri: order yang
+    `MAX(kelas_akses.berakhir) <= kini` tidak dihitung (aturan sama dengan `guru_akses._akses_habis`).
+    """
+    d.periksa_koneksi(kon)
+    dasar.periksa_siswa_id(siswa_id)
+    waktu = dasar.ke_baku(kini)
+    for order in kon.execute("SELECT %s FROM kelas_order WHERE siswa_id=?" % ks.KOLOM_ORDER,
+                             (siswa_id,)).fetchall():
+        if ks.status_dari(order, ks.fakta_order(kon, order["id"]), waktu) != dasar.STATUS_AKTIF:
+            continue
+        baris = kon.execute("SELECT MAX(berakhir) FROM kelas_akses WHERE order_id=?", (order["id"],)).fetchone()
+        berakhir = baris[0] if baris else None
+        if berakhir is None or berakhir > waktu:
+            return True
+    return False
+
+
 def sesi_berikutnya_murid(kon, akun_id, siswa_id, kini) -> Optional[dict]:
     """`{"guru_id", "ke", "mulai", "menit", "berlangsung", "kelompok", "anggota"}` untuk sesi berikutnya anak ini, atau None.
 

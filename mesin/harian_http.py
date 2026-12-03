@@ -295,7 +295,7 @@ def promo_beranda_untuk(kon, siswa_id: int, ada_halaman_orang_tua: bool) -> str:
     """Kartu ajakan "Latihan tanpa batas" di beranda anak (E1) bila belum tanpa batas; "" bila tak berlaku.
 
     Syarat: sakelar Latihan Harian hidup, halaman orang tua tersedia (tautan ajakan), dan anak belum punya akses tanpa
-    batas (langganan/les). Hanya tampilan; gerbang akses tetap di `akses_harian`.
+    batas (langganan/les/paket kelas lunas). Hanya tampilan; gerbang akses tetap di `akses_harian`.
     """
     if not akses_harian.aktif() or not ada_halaman_orang_tua:
         return ""

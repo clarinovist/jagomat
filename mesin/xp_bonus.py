@@ -1,7 +1,7 @@
 """Target harian dan bonus XP Latihan Harian (keputusan Pemilik 2 Des 2026, menggantikan "tanpa target/bonus" 30 Nov).
 
 - Target = jumlah sesi Latihan Harian yang SELESAI per hari WIB: 1 untuk anak gratis, 3 untuk anak tanpa batas
-  (langganan atau murid les), diambil dari `akses_harian.akses`.
+  (langganan, murid les, atau paket kelas lunas), diambil dari `akses_harian.akses`.
 - Bonus +50 XP dicatat sekali per anak per tanggal WIB di tabel aditif lazy `harian_bonus_target` di DB belajar
   (pola `ulangi_salah`/`lencana_anak`): `schema.py` dan tabel `harian_*` tidak berubah, sidik kontrak recovery tetap.
 - Append-only: `INSERT OR IGNORE`, tanpa UPDATE. XP tidak pernah turun bila status akses anak berubah.
