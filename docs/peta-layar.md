@@ -106,5 +106,8 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 
 Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
 
+- `pintu-masuk` (mockup 3 Des 2026, usulan): penataan ulang halaman Masuk, Daftarkan anak, Akun siap, Lupa
+  sandi, Persetujuan pertama, serta Perlu masuk/Tidak ada. Halaman yang sekarang tayang ada di tabel Publik;
+  versi usulan belum dibangun dan keputusannya masih terbuka.
 - Buat tugas guru: pilihan tingkat kesulitan **Campur** dan isian **Kompetensi** tampil "segera" (belum dibangun).
 - Lencana untuk guru belum dibangun.
