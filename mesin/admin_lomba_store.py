@@ -59,7 +59,7 @@ SQL_UBAH = (
     "UPDATE lomba_event SET nama = ?, nama_pendek = ?, tanggal = ?, kelas_min = ?, kelas_maks = ?, "
     "target_harian = ?, durasi_latihan_detik = ?, durasi_simulasi_detik = ?, tampil_hitung_mundur = ?, "
     "bank_id = ?, jumlah_isian = ?, isian_simulasi = ?, diubah_epoch = ?, diubah_oleh = ?, keterangan = ?, "
-    "status = COALESCE(?, status) WHERE id = ?"
+    "status = COALESCE(?, status) WHERE id = ? AND status <> 'arsip'"   # arsip terkunci juga di tulis (TOCTOU)
 )
 SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
 SQL_JUMLAH_AKTIF = "SELECT paket_id, COUNT(*) AS jumlah FROM lomba_penugasan WHERE aktif = 1 GROUP BY paket_id"
@@ -226,7 +226,7 @@ def buat_event(isian: Mapping, oleh: str, sekarang: int, status: str = STATUS_DR
 def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int, status: Optional[str] = None) -> bool:
     """Ubah isian yang boleh diubah admin. `status` aktif ikut diubah dalam UPDATE yang sama (None = status tetap).
 
-    False bila event tidak ada. Isian soal tidak disentuh.
+    False bila event tidak ada atau sudah diarsip (dicek di UPDATE yang sama, bukan hanya baca sebelumnya).
     """
     if status not in STATUS_SIMPAN_UBAH:
         raise ValueError("status ubah event tidak sah")
