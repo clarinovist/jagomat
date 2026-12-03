@@ -343,11 +343,12 @@ def _momen_kursi(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     import jadwal_tunggu_mini as jtg
     try:
         kelompok = jtg.kelompok_berkursi(kon_jadwal, kini)
-    except (dsr.GalatJadwalPrivate, OSError, sqlite3.Error) as galat:
+        ditandai = _waktu_tandai(kon_belajar, [_kunci_kursi(e.tunggu_id) for g in kelompok for e in g.antre])
+        return [item for grup in kelompok for item in _momen_kelompok_kursi(kon_jadwal, kini, grup, ditandai)]
+    except (dsr.GalatJadwalPrivate, OSError, sqlite3.Error, ValueError) as galat:
+        # Satu momen yang rusak tidak boleh mematahkan seluruh antrean WA (momen lain tetap tampil).
         _log.warning("kursi Mini tidak terbaca: %s", type(galat).__name__)
         return []
-    ditandai = _waktu_tandai(kon_belajar, [_kunci_kursi(e.tunggu_id) for g in kelompok for e in g.antre])
-    return [item for grup in kelompok for item in _momen_kelompok_kursi(kon_jadwal, kini, grup, ditandai)]
 
 
 def keadaan_kursi(kon_belajar, tunggu_ids, kini: str) -> Dict[int, tuple]:
