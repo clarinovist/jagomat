@@ -143,12 +143,12 @@ def _perlu(guru_id: str, kini: str, gerbang: dict, belum: list, antre: list, nam
     perlu += [{"judul": "%s jauh di depan kelompoknya" % u["nama"], "meta": "%s · pertimbangkan usul pindah kelompok"
                % u["kelompok"], "href": "/guru/kelas/%s" % u["kelompok_id"], "aksi": "Lihat"}
               for u in guru_usul_pindah.kandidat_beranda(guru_id, kini)]
-    perlu += [{"judul": "Tulis catatan akhir paket %s" % m["nama"], "meta": "Paket 8 pertemuan sudah selesai",
+    perlu += [{"judul": "Tulis catatan akhir paket %s" % m["nama"], "meta": "Paket les selesai · tampil di Laporan Perkembangan orang tua",
                "href": "/guru/catatan-akhir/%s" % m["order_id"], "aksi": "Tulis"}
               for m in baca.catatan_akhir(guru_id, kini)]
     # 6d: draf Peta Kemampuan yang belum diterbitkan (editor di shell v2)
-    perlu += [{"judul": "Terbitkan Peta Kemampuan %s" % d["nama"], "meta": "Draf sudah dibuat, belum diterbitkan",
-               "href": "/anak/%d/peta" % d["siswa_id"], "aksi": "Terbitkan"}
+    perlu += [{"judul": "Terbitkan Peta Kemampuan %s" % d["nama"], "meta": "Peta sudah dibayar · draf menunggu catatanmu",
+               "href": "/anak/%d/peta" % d["siswa_id"], "aksi": "Buka"}
               for d in baca.peta_perlu_terbit(guru_id, kini)]
     return perlu
 

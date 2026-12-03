@@ -85,7 +85,7 @@ def test_pengganti_tampil_di_pelaksana_tanpa_profil_dan_hilang_dari_asal(server,
 
     # Di pelaksana (guru B): sesi pengganti tampil di kalender & detail, tetapi TANPA tautan profil
     k_b, isi_b, _ = server.minta("/guru/jadwal-mengajar?minggu=2026-W48&f=pengganti&sesi=%d" % pid_beta, auth=AKUN_B)
-    assert k_b == 200 and "Anda pengganti" in isi_b and "/guru/murid/" not in isi_b
+    assert k_b == 200 and "Kamu pengganti" in isi_b and "/guru/murid/" not in isi_b
 
     # Di guru asal (guru A): tidak lagi boleh membuka detail sesi itu
     acuan = server.minta("/guru/tidak-ada", auth=AKUN_A)

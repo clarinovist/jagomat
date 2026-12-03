@@ -19,7 +19,7 @@ import guru_v2_shell as S
 
 P = S.P
 _e = S._e
-JUMLAH_PILIHAN = (5, 8, 10)
+JUMLAH_PILIHAN = (5, 8, 10, 15, 20, 30)
 JUMLAH_BAWAAN = 8
 KELAS_KELOMPOK = "Sesuai anggota kelompok"
 ID_KELAS = "bt-kelas"

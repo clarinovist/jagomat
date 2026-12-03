@@ -3,7 +3,7 @@
 Rute lama `/guru/tugas` dan `/guru/tugas/<order_id>` tetap hidup identik.
 Kepemilikan ketat: target `untuk` (`privat:<order_id>` atau `kelompok:<kelompok_id>`) diperiksa milik guru
 SEBELUM token; bukan milik guru = 404 byte-identik tanpa membuat sesi atau baris tugas.
-Jumlah soal hanya boleh 5, 8, atau 10 (`JUMLAH_SOAL_SAH`); nilai lain ditolak 400.
+Jumlah soal hanya boleh 5, 8, 10, 15, 20, atau 30 (`JUMLAH_SOAL_SAH`, sama dengan pilihan form v2); nilai lain ditolak 400.
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ LABEL_STATUS_TUGAS = {
     "dikerjakan": "Sedang dikerjakan",
     "dikirim": "Dikirim",
 }
-JUMLAH_SOAL_SAH = frozenset({5, 8, 10})
+JUMLAH_SOAL_SAH = frozenset({5, 8, 10, 15, 20, 30})
 POLA_ORDER = re.compile(r"kor_[0-9a-f]{32}")
 POLA_KELOMPOK = re.compile(r"klp_[0-9a-f]{32}")
 KUNCI_FORM = frozenset({"token", "untuk", "topik", "jumlah", "tenggat"})
@@ -347,7 +347,7 @@ def _isian_buat(penangan, data, kini: str) -> Optional[dict]:
     """Isian form yang sudah divalidasi; None setelah respons 400 dikirim (tanpa efek)."""
     jumlah_teks = data["jumlah"].strip()
     if not jumlah_teks.isdigit() or int(jumlah_teks) not in JUMLAH_SOAL_SAH:
-        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, "Pilih jumlah soal 5, 8, atau 10.")
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, "Pilih jumlah soal 5, 8, 10, 15, 20, atau 30.")
         return None
     kesulitan = data.get("kesulitan", gtk.BAWAAN)
     if kesulitan not in gtk.KODE_SAH:

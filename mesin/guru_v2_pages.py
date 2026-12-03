@@ -79,12 +79,20 @@ def _bagian_jadwal_beranda(sesi: Sequence[Mapping]) -> str:
                    '<div class="%sjadwal">%s</div>' % (P, P, isi))
 
 
+def _label_murid_aktif(r: Mapping) -> str:
+    """"murid aktif (9 private, 11 Mini Class)" seperti mockup; rincian dari angka yang sama dengan totalnya."""
+    private, mini = int(r["murid_private"]), int(r["murid_mini"])
+    if not private + mini:
+        return "murid aktif"
+    return "murid aktif (%d private, %d Mini Class)" % (private, mini)
+
+
 def _ringkas(r: Optional[Mapping]) -> str:
     if not r:
         return ""
     kartu = [
         (int(r["kelas_hari_ini"]), "kelas hari ini", ""),
-        (int(r["murid_private"]) + int(r["murid_mini"]), "murid aktif", ""),
+        (int(r["murid_private"]) + int(r["murid_mini"]), _label_murid_aktif(r), ""),
         (int(r["kelas_pengganti"]), "kelas pengganti ditawarkan", "aksen"),
         (int(r["perlu_periksa"]), "tugas perlu diperiksa", ""),
         (int(r["sesi_selesai_bulan"]), "sesi selesai bulan ini", ""),
@@ -372,9 +380,9 @@ def _panel_detail(detail: Optional[Mapping]) -> str:
         aksi.append(_tombol("Buka profil", detail["profil_href"]))
     if detail.get("pengganti"):
         info_pg = detail.get("info_pengganti")
-        aksi.append('<p class="%ssub">Anda pengganti untuk sesi ini.</p>' % P)
+        aksi.append('<p class="%ssub">Kamu pengganti untuk sesi ini.</p>' % P)
         if info_pg:
-            aksi.append('<div class="%sterbatas"><span>%s</span><div><b>Anda pengganti · akses terbatas</b><br>%s</div></div>'
+            aksi.append('<div class="%sterbatas"><span>%s</span><div><b>Akses terbatas.</b> Sebagai pengganti kamu hanya melihat yang perlu untuk sesi ini. Akses berakhir setelah laporan sesi dikirim.<br>%s</div></div>'
                         % (P, _ikon("murid", P + "ik"), _isi_info_pengganti(info_pg)))
     elif detail.get("token_persiapan"):
         # Guru utama (bukan pengganti): token hanya dibuat untuk pemilik sesi (`guru_panel_http`), sejajar v1.
@@ -633,7 +641,7 @@ def _tab_ringkasan_v2(p: Mapping, laporan_aktif: bool, tautan_ortu: str, token_s
         for i, m in enumerate(perlu)
     )
     isi_urut = ('<ol class="%surut">%s</ol>' % (P, urut)) if urut else '<p class="%ssub">Belum ada data</p>' % P
-    kanan.append(S.kartu('<h3>Urutan belajar</h3>%s<p class="%sbantu">Disarankan dari Peta Kemampuan.</p>'
+    kanan.append(S.kartu('<h3>Urutan belajar</h3>%s<p class="%sbantu">Disarankan dari Peta Kemampuan. Kamu boleh mengubah urutannya.</p>'
                          % (isi_urut, P)))
     harian = p.get("harian")
     kunci = p.get("kunci_tingkat")

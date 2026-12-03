@@ -142,3 +142,14 @@ def test_profil_murid_v2_meta_tanpa_entitas_ganda_dan_kartu_berjarak(server, jad
         kode, isi, _ = server.minta(rute, auth=AKUN_A)
         assert kode == 200
         assert '<div class="v2-grid2"><div class="v2-kolom">' in isi, rute
+
+
+def test_ringkas_murid_aktif_merinci_private_dan_mini_dari_angka_yang_sama():
+    """Mockup: "20 murid aktif (9 private, 11 Mini Class)"; rincian selalu menjumlah ke total, kosong tanpa rincian."""
+    import guru_v2_pages
+    baris = {"kelas_hari_ini": 0, "murid_private": 9, "murid_mini": 11, "kelas_pengganti": 0,
+             "perlu_periksa": 0, "sesi_selesai_bulan": 0}
+    html_ringkas = guru_v2_pages._ringkas(baris)
+    assert "<b>20</b><span>murid aktif (9 private, 11 Mini Class)</span>" in html_ringkas
+    kosong = guru_v2_pages._ringkas({**baris, "murid_private": 0, "murid_mini": 0})
+    assert "<b>0</b><span>murid aktif</span>" in kosong

@@ -267,7 +267,7 @@ def test_v2_detail_guru_utama_melihat_form_persiapan(server, jadwal, jam, v2_pen
 
     assert kode == 200
     assert FORM_PERSIAPAN % pid in isi and "Catatan persiapan untuk pengganti" in isi
-    assert "Anda pengganti untuk sesi ini." not in isi
+    assert "Kamu pengganti untuk sesi ini." not in isi
 
 
 def test_v2_detail_pengganti_melihat_info_tanpa_form_persiapan(server, jadwal, jam, v2_pengganti_hidup):
@@ -282,7 +282,7 @@ def test_v2_detail_pengganti_melihat_info_tanpa_form_persiapan(server, jadwal, j
     kode, isi, _ = server.minta(f"/guru/jadwal-mengajar?sesi={pid}", auth=AKUN_B)
 
     assert kode == 200
-    assert "Anda pengganti untuk sesi ini." in isi and "Anda pengganti · akses terbatas" in isi
+    assert "Kamu pengganti untuk sesi ini." in isi and "Sebagai pengganti kamu hanya melihat" in isi
     assert "Catatan sintetis: ulang pembagian bersusun." in isi
     assert FORM_PERSIAPAN % pid not in isi and "Catatan persiapan untuk pengganti" not in isi
 

@@ -77,6 +77,28 @@ def test_mini_class_v2_kartu_target_dan_kolom_kode(server, jadwal, jam, v2_hidup
     assert k2 == 200 and "Target kelompok:" in isi2 and kode in isi2
 
 
+def test_buat_tugas_v2_jumlah_30_sah_dan_12_ditolak(server, jadwal, jam, v2_hidup):
+    """Pilihan jumlah soal ikut mockup (5/8/10/15/20/30): 30 membuat tepat 30 soal, 12 tetap 400 tanpa sesi."""
+    jam.nilai = "2026-11-24T01:55:00"
+    k, isi, _ = server.minta("/guru/tugas-penilaian?tab=buat", auth=AKUN_A)
+    assert k == 200
+    for n in (15, 20, 30):
+        assert 'name="jumlah" value="%d"' % n in isi
+    token = _hidden(isi, "token")
+    topik = gtb.opsi_topik(gtb.tingkat_anak(jadwal["beta"]))[0][0]
+    asal = {"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"}
+    data = {"token": token, "untuk": "privat:" + jadwal["ord_beta"], "topik": topik, "tenggat": ""}
+    k_bad, _, _ = server.minta("/guru/tugas-penilaian/buat", auth=AKUN_A, data={**data, "jumlah": "12"}, headers=asal)
+    assert k_bad == 400
+    with server.buka() as kon:
+        assert kon.execute("SELECT COUNT(*) FROM sesi").fetchone()[0] == 0
+    k_ok, isi_ok, _ = server.minta("/guru/tugas-penilaian/buat", auth=AKUN_A, data={**data, "jumlah": "30"}, headers=asal)
+    assert k_ok == 200 and "Tugas berhasil dibuat." in isi_ok
+    with server.buka() as kon:
+        sesi_id = kon.execute("SELECT MAX(id) FROM sesi").fetchone()[0]
+        assert kon.execute("SELECT COUNT(*) FROM sesi_soal WHERE sesi_id=?", (sesi_id,)).fetchone()[0] == 30
+
+
 def test_hub_tugas_buat_5_8_10_dan_tolak_jumlah_lain(server, jadwal, jam, v2_hidup):
     jam.nilai = "2026-11-24T01:55:00"
     k, isi, _ = server.minta("/guru/tugas-penilaian?tab=buat", auth=AKUN_A)

@@ -510,7 +510,7 @@ def _lihat_pengganti(s) -> dict:
     hasil = {}
     for nama, akun in (("A", AKUN_A), ("B", AKUN_B)):
         k, isi, _ = server.minta("/guru/jadwal-mengajar?sesi=%d" % pid, auth=akun)
-        hasil[(nama, "kalender")] = (k, "Anda pengganti · akses terbatas" in isi, "/persiapan" in isi)
+        hasil[(nama, "kalender")] = (k, "Sebagai pengganti kamu hanya melihat" in isi, "/persiapan" in isi)
     k, isi, _ = server.minta("/guru/pertemuan/%d" % pid, auth=AKUN_B)
     hasil[("B", "laporan")] = (k, "akses terbatas" in isi, "/persiapan" in isi)
     return hasil

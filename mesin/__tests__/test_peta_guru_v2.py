@@ -189,8 +189,8 @@ def _perlu_palsu(monkeypatch):
 
 def test_item_terbitkan_peta_hanya_di_beranda_v2_dengan_tautan_editor(monkeypatch):
     perlu = _perlu_palsu(monkeypatch)
-    assert perlu == [{"judul": "Terbitkan Peta Kemampuan Anak Sintetis", "meta": "Draf sudah dibuat, belum diterbitkan",
-                      "href": "/anak/7/peta", "aksi": "Terbitkan"}]
+    assert perlu == [{"judul": "Terbitkan Peta Kemampuan Anak Sintetis", "meta": "Peta sudah dibayar · draf menunggu catatanmu",
+                      "href": "/anak/7/peta", "aksi": "Buka"}]
 
 
 def test_tab_ringkasan_v2_menaut_ke_editor_hanya_bila_ada_peta():
