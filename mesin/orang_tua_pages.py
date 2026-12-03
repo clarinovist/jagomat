@@ -81,6 +81,8 @@ COPY_PESANAN_TIDAK_KEMBALI = (
     "Laporan langsung terbit setelah pembayaran terverifikasi, jadi pembayaran tidak dapat dikembalikan."
 )
 COPY_PESANAN_BAYAR = "Buka Peta Kemampuan · %s"
+COPY_PESANAN_BAYAR_ULANG = "Bayar ulang · %s"
+COPY_LENCANA_DITOLAK = "Bukti ditolak"
 COPY_PESANAN_LIHAT_STATUS = "Lihat status pembayaran"
 COPY_PESANAN_LUNAS_TERBIT = "Lunas · laporan terbit"
 COPY_BUKA_LAPORAN = "Buka laporan lengkap"
@@ -313,23 +315,35 @@ def _blok_laporan_lama(laporan, status_pesanan, bermaskot: bool = True) -> str:
     return _blok_laporan(laporan, bermaskot)
 
 
+def _lencana_kalimat(status, ditolak_lewat: bool) -> tuple:
+    """(lencana, kalimat) kartu gelap. Ditolak (dan kedaluwarsa setelah ditolak) koral; lainnya kuning."""
+    if not status:
+        return "", ""
+    if status == pesanan_pages.STATUS_KEDALUWARSA and ditolak_lewat:
+        return (C.lencana(COPY_LENCANA_DITOLAK, "koral"),
+                f'<p>{_e(pesanan_pages.COPY_STATUS_DITOLAK_LEWAT[1])}</p>')
+    nada = "koral" if status == pesanan_pages.STATUS_DITOLAK else "kuning"
+    kalimat = f'<p>{_e(pesanan_pages.COPY_STATUS[status][1])}</p>' if status in STATUS_PESANAN_KALIMAT_KARTU else ""
+    return C.lencana(pesanan_pages.COPY_STATUS[status][0], nada), kalimat
+
+
 def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: Optional[str] = None, *,
-                         baca_saja: bool = False, nomor_wa: str = "") -> str:
+                         baca_saja: bool = False, nomor_wa: str = "", ditolak_lewat: bool = False) -> str:
     """Sebelum bayar (Usulan A): kartu gelap, harga sekali bayar, dan SATU tombol ke pesanan (tanpa tautan lain).
 
     `status` None untuk pembeli tanpa pesanan; untuk pesanan belum bayar, kedaluwarsa, atau ditolak, lencana
     statusnya ikut tampil, dan kalimat status ikut tampil untuk kedaluwarsa dan ditolak. `token_pesan` (hanya tanpa
     pesanan, dari sesi akun anak): tombol jadi form POST langsung ke pesan, lalu Pembayaran; None = tautan GET.
     """
-    lencana = C.lencana(pesanan_pages.COPY_STATUS[status][0], "kuning") if status else ""
-    kalimat = f'<p>{_e(pesanan_pages.COPY_STATUS[status][1])}</p>' if status in STATUS_PESANAN_KALIMAT_KARTU else ""
+    lencana, kalimat = _lencana_kalimat(status, ditolak_lewat)
     harga = pesanan_transfer_pages.rupiah(pesanan_dasar.RUPIAH_PAKET)
     hasil = hasil or {}
     perlu = (hasil.get("ringkasan") or {}).get("perlu") or []
     teks_hasil = kartu_peta.kalimat_hasil(hasil, topik_awam.dari_nama_lama(perlu[0]) if perlu else None)
     return kartu_peta.kartu_sebelum_bayar(
         nama_anak=nama_anak, kalimat=teks_hasil, harga=harga, href=_href_pesanan(),
-        teks_tombol=COPY_PESANAN_BAYAR % harga, judul=COPY_PESANAN_JUDUL, harga_sub=COPY_PESANAN_HARGA_SUB,
+        teks_tombol=(COPY_PESANAN_BAYAR_ULANG if ditolak_lewat else COPY_PESANAN_BAYAR) % harga,
+        judul=COPY_PESANAN_JUDUL, harga_sub=COPY_PESANAN_HARGA_SUB,
         tidak_kembali=COPY_PESANAN_TIDAK_KEMBALI, lencana_html=lencana, status_html=kalimat,
         token=token_pesan, aksi_pesan=_href_pesan(), baca_saja=baca_saja, nomor_wa=nomor_wa)
 
@@ -344,7 +358,8 @@ def _kartu_status_tanpa_bayar(status: str, *, baca_saja: bool = False, nomor_wa:
 def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = False, *,
                   tautan_paket: bool = False, harga_kelas=None, nominal_bayar=None, nama_anak: str = "",
                   hasil=None, peta=None, paket_aktif=None, href_peta: str = RUTE_PETA,
-                  token_pesan: Optional[str] = None, baca_saja: bool = False, nomor_wa: str = "") -> str:
+                  token_pesan: Optional[str] = None, baca_saja: bool = False, nomor_wa: str = "",
+                  ditolak_lewat: bool = False) -> str:
     """Kartu Peta Kemampuan di halaman orang tua (F1): sebelum bayar (gelap), setelah lunas (A2), atau status.
 
     `laporan_terbit`: True bila laporan Peta anak sudah terbit (`data.peta` ada); tautan "Buka laporan lengkap" ikut.
@@ -361,7 +376,8 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
     if status in STATUS_PESANAN_TANPA_TINDAKAN:
         return _kartu_status_tanpa_bayar(status, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if status in STATUS_PESANAN_BUTUH_BAYAR:
-        return _kartu_sebelum_bayar(status, nama_anak, hasil, baca_saja=baca_saja, nomor_wa=nomor_wa)
+        return _kartu_sebelum_bayar(status, nama_anak, hasil, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                                    ditolak_lewat=ditolak_lewat)
     if cek_selesai:
         return _kartu_sebelum_bayar(None, nama_anak, hasil, token_pesan, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return ""
@@ -621,7 +637,8 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                         data.peta is not None, tautan_paket=tautan_paket, harga_kelas=harga_kelas,
                         nominal_bayar=data.nominal_bayar, nama_anak=data.nama_anak, hasil=data.hasil_cek,
                         peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta, token_pesan=token_pesan,
-                        baca_saja=baca_saja, nomor_wa=nomor_wa)
+                        baca_saja=baca_saja, nomor_wa=nomor_wa,
+                        ditolak_lewat=getattr(data, "pesanan_ditolak_lewat", False))
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)

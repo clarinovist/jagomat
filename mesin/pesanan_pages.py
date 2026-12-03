@@ -100,6 +100,10 @@ COPY_STATUS = {
                      "Bukti transfer Anda belum bisa diterima. Periksa alasannya, lalu unggah ulang "
                      "atau hubungi tim lewat WhatsApp."),
 }
+# Tampilan saja (status domain tetap kedaluwarsa): bukti terakhir ditolak lalu waktu bayar habis.
+COPY_STATUS_DITOLAK_LEWAT = ("Bukti ditolak, waktu bayar habis",
+                             "Bukti transfer Anda ditolak tim dan waktu pembayarannya sudah habis. Buka waktu "
+                             "pembayaran baru lalu unggah bukti yang sesuai, atau hubungi tim lewat WhatsApp.")
 # Status belum bayar bila jalur transfer ikut ditawarkan (QRIS, bila ada, menjadi pilihan kedua).
 COPY_STATUS_PILIH_CARA = ("Menunggu pembayaran", COPY_STATUS_PILIH)
 COPY_STATUS_TERBIT = "Pembayaran diterima. Laporan lengkap sudah terbit di halaman Ayah/Bunda."
@@ -230,7 +234,8 @@ def halaman_status(ident, tampilan: dict, token) -> bytes:
     """Status pesanan milik akun sesi.
 
     `tampilan`: status (salah satu status turunan), nama_anak, qr (bool), aksi (None,
-    'periksa', 'buat', atau 'ulang'), boleh_ulang, belum_terperiksa. `token` hanya
+    'periksa', 'buat', atau 'ulang'), boleh_ulang, belum_terperiksa. Opsional `ditolak_lewat` (kedaluwarsa
+    setelah bukti ditolak: judul/kalimat status khusus). `token` hanya
     dipakai bila `aksi` ada. Satu aksi satu tombol. Opsional (jalur transfer):
     `blok_transfer` (HTML kartu transfer dari `pesanan_transfer_pages`, tampil sebelum QRIS)
     dan `qris` (False bila gerbang Midtrans tertutup: tanpa catatan QR). Opsional: `purna`
@@ -239,6 +244,8 @@ def halaman_status(ident, tampilan: dict, token) -> bytes:
     transfer = tampilan.get("blok_transfer", "")
     pilih_cara = bool(transfer) and tampilan["status"] == STATUS_BELUM_BAYAR
     judul, kalimat = COPY_STATUS_PILIH_CARA if pilih_cara else COPY_STATUS[tampilan["status"]]
+    if tampilan["status"] == STATUS_KEDALUWARSA and tampilan.get("ditolak_lewat"):
+        judul, kalimat = COPY_STATUS_DITOLAK_LEWAT
     purna = tampilan.get("purna")
     if (not pilih_cara and tampilan["status"] == STATUS_SUDAH_DIBAYAR
             and purna is not None and purna.terbit is not None):

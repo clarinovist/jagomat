@@ -76,6 +76,13 @@ COPY_PENGANTAR_ULANG = (
     "waktu pembayaran baru. Tagihan dan nominal transfer yang baru akan dibuat, jadi jangan memakai "
     "nominal sebelumnya."
 )
+COPY_PENGANTAR_ULANG_DITOLAK = (
+    "Bukti transfer sebelumnya ditolak tim dan waktu pembayarannya sudah habis. Anda bisa membuka waktu pembayaran "
+    "baru lalu mengunggah bukti yang sesuai. Tagihan dan nominal transfer yang baru akan dibuat, jadi jangan memakai "
+    "nominal sebelumnya."
+)
+COPY_JUDUL_DITOLAK_LEWAT = "Bukti ditolak"
+COPY_DITOLAK_LEWAT_BANTUAN = "Waktu pembayaran sudah habis. Hubungi tim lewat WhatsApp untuk bantuan."
 COPY_TOMBOL_ULANG = "Buka waktu pembayaran baru"
 COPY_ULANG_TIDAK_BISA = "Waktu pembayaran baru tidak bisa dibuka untuk pesanan ini."
 
@@ -149,10 +156,14 @@ def _aksi_unggah(tampilan, token_untuk, rute: Rute) -> str:
     return ""
 
 
+def _alasan_html(alasan) -> str:
+    return f'<p class="funnel-catatan-st">{_e(COPY_DITOLAK)} <strong>{_e(alasan)}</strong></p>' if alasan else ""
+
+
 def _isi_dengan_tagihan(tampilan, rekening, token_untuk, rute: Rute) -> str:
     isi = f"<h2>{_e(COPY_JUDUL)}</h2>"
     if tampilan.status == STATUS_DITOLAK and tampilan.alasan_tolak:
-        isi += f'<p class="funnel-catatan-st">{_e(COPY_DITOLAK)} <strong>{_e(tampilan.alasan_tolak)}</strong></p>'
+        isi += _alasan_html(tampilan.alasan_tolak)
     if tampilan.status == STATUS_MENUNGGU_VERIFIKASI:
         isi += _catatan(COPY_MENUNGGU)
     isi += _rincian(tampilan, rekening, rute)
@@ -173,7 +184,12 @@ def blok_transfer(tampilan, rekening, token_untuk, rute: Rute = RUTE_GURU) -> st
                       + _form_tagihan(token_untuk(AKSI_TAGIHAN), rute))
     if tampilan.nominal is not None and tampilan.status in _STATUS_BLOK:
         return _kartu(_isi_dengan_tagihan(tampilan, rekening, token_untuk, rute))
+    ditolak_lewat = getattr(tampilan, "ditolak_lewat", False)
+    alasan = _alasan_html(tampilan.alasan_tolak) if ditolak_lewat else ""
     if tampilan.boleh_ulang:
-        return _kartu(f"<h2>{_e(COPY_JUDUL_ULANG)}</h2><p>{_e(COPY_PENGANTAR_ULANG)}</p>"
+        pengantar = COPY_PENGANTAR_ULANG_DITOLAK if ditolak_lewat else COPY_PENGANTAR_ULANG
+        return _kartu(f"<h2>{_e(COPY_JUDUL_ULANG)}</h2>{alasan}<p>{_e(pengantar)}</p>"
                       + _form_ulang(token_untuk(AKSI_ULANG), rute))
+    if ditolak_lewat:  # batas jendela/kuota habis: alasan tetap tampil, bantuan lewat tim
+        return _kartu(f"<h2>{_e(COPY_JUDUL_DITOLAK_LEWAT)}</h2>{alasan}<p>{_e(COPY_DITOLAK_LEWAT_BANTUAN)}</p>")
     return ""

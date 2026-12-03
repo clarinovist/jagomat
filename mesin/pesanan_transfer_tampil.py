@@ -35,6 +35,9 @@ class TampilanTransfer:
     boleh_tagihan: bool
     boleh_unggah: bool
     boleh_ulang: bool = False
+    # Tampilan saja: jendela habis dan keputusan terakhir di jendela itu tolak. Status domain tetap kedaluwarsa
+    # (`status_dari_db`); orang tua tetap perlu melihat alasan + tombol buka waktu bayar baru (keputusan 3 Des 2026).
+    ditolak_lewat: bool = False
 
 
 def _jumlah_bukti(kon, order_id) -> int:
@@ -46,6 +49,14 @@ def _alasan_tolak(kon, order_id, urutan) -> Optional[str]:
         "SELECT alasan FROM transfer_verifikasi WHERE order_id=? AND urutan=? AND keputusan='tolak' "
         "ORDER BY id DESC LIMIT 1", (order_id, urutan)).fetchone()
     return None if baris is None else baris["alasan"]
+
+
+def ditolak_lewat_jendela(kon, order_id) -> bool:
+    """True bila jendela bayar terbaru order ini punya keputusan tolak (pemanggil sudah tahu statusnya kedaluwarsa).
+
+    Kepemilikan diperiksa pemanggil; `transfer_verifikasi` menjamin tolak selalu beralasan (CHECK skema).
+    """
+    return _alasan_tolak(kon, order_id, st.jendela_terbaru(kon, order_id)["urutan"]) is not None
 
 
 def _boleh_ulang(kon, order_id, status, jendela, kini) -> bool:
@@ -64,16 +75,19 @@ def baca(kon, order_id, akun_id, sekarang) -> TampilanTransfer:
     tagihan = tf.ambil_tagihan(kon, order_id, akun_id)
     jumlah = _jumlah_bukti(kon, order_id)
     jendela_terbuka = kini < jendela["kedaluwarsa"]
+    alasan = (_alasan_tolak(kon, order_id, jendela["urutan"])
+              if status in (d.STATUS_DITOLAK, d.STATUS_KEDALUWARSA) else None)
     return TampilanTransfer(
         status=status,
         nominal=None if tagihan is None else tagihan["nominal_transfer"],
         kedaluwarsa=jendela["kedaluwarsa"],
-        alasan_tolak=_alasan_tolak(kon, order_id, jendela["urutan"]) if status == d.STATUS_DITOLAK else None,
+        alasan_tolak=alasan,
         jumlah_bukti=jumlah,
         boleh_tagihan=tagihan is None and status == d.STATUS_BELUM_BAYAR,
         boleh_unggah=(tagihan is not None and status in _STATUS_BOLEH_UNGGAH
                       and jendela_terbuka and jumlah < MAKS_BUKTI),
-        boleh_ulang=_boleh_ulang(kon, order_id, status, jendela, kini))
+        boleh_ulang=_boleh_ulang(kon, order_id, status, jendela, kini),
+        ditolak_lewat=status == d.STATUS_KEDALUWARSA and alasan is not None)
 
 
 def hambatan_unggah(tampilan: TampilanTransfer, sekarang) -> Optional[str]:

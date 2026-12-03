@@ -27,6 +27,7 @@ COPY_ANAK_KOSONG = "Anak tidak tercatat"
 COPY_BUKTI_KOSONG = "Belum ada bukti transfer yang diunggah."
 COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
 COPY_BUKA = "Buka"
+COPY_UNDUH_PDF = "Unduh PDF"  # PDF selalu diunduh (lihat admin_verifikasi_http._header_bukti)
 COPY_SALIN = "Salin kode tagihan"
 # Nada chip per status seragam (`admin_pembayaran_semua.S_*`); status asing tampil netral.
 NADA_STATUS = {
@@ -114,7 +115,9 @@ def _ukuran(bukti: Mapping) -> str:
 def _sel_bukti(bukti: Mapping) -> tuple:
     keadaan = bukti.get("keadaan") or "menunggu"
     tautan = ""
-    if keadaan != "dihapus" and bukti.get("jalur"):
+    if keadaan != "dihapus" and bukti.get("jalur") and bukti.get("mime") == "application/pdf":
+        tautan = '<a class="admin-tautan" href="%s">%s</a>' % (e(bukti["jalur"] + "&unduh=1"), e(COPY_UNDUH_PDF))
+    elif keadaan != "dihapus" and bukti.get("jalur"):
         tautan = '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (
             e(bukti["jalur"]), e(COPY_BUKA))
     return (e("Bukti %d" % bukti.get("nomor", 0)), tanggal(bukti.get("waktu")),

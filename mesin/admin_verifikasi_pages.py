@@ -251,13 +251,18 @@ def _isi_bukti(bukti: Optional[BuktiTampil], alt: str = "Bukti transfer") -> str
     if bukti.mime.startswith("image/"):
         return ('<a href="%s" target="_blank" rel="noopener noreferrer"><img src="%s" alt="%s" '
                 'class="admin-bukti-utama-gambar"></a>' % (bukti.alamat, bukti.alamat, e(alt)))
-    return "<p>%s</p>" % e(COPY_BUKTI_PDF)
+    return '<p>%s</p><p><a class="admin-tombol admin-tombol-sekunder" href="%s&amp;unduh=1">%s</a></p>' % (
+        e(COPY_BUKTI_PDF), bukti.alamat, e(COPY_UNDUH_PDF))
 
 
 def _baris_aksi(bukti: Optional[BuktiTampil]) -> str:
     if bukti is None or bukti.keadaan == "dihapus" or not bukti.alamat:
         return ""
     ukuran = max(1, -(-int(bukti.ukuran or 0) // BYTE_PER_KB))
+    if not bukti.mime.startswith("image/"):  # PDF selalu diunduh: tanpa "Buka ukuran penuh" yang menipu
+        return ('<div class="admin-aksi-baca"><a class="admin-tautan" href="%s&amp;unduh=1">%s</a>'
+                '<span class="admin-meta">%s · %d KB · diunggah %s</span></div>'
+                % (bukti.alamat, e(COPY_UNDUH_PDF), e(label_berkas(bukti.mime)), ukuran, _waktu(bukti.waktu)))
     return ('<div class="admin-aksi-baca">'
             '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
             '<a class="admin-tautan" href="%s&amp;unduh=1">%s</a>'
@@ -374,7 +379,8 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
 
 COPY_BUKTI_TERBARU = "Bukti terbaru"
 COPY_BUKTI_TERBARU_CATATAN = "Cocokkan bukti ini dengan nominal di atas sebelum memutuskan. Semua bukti ada di tabel di bawah."
-COPY_BUKTI_PDF = "Bukti berupa PDF. Buka untuk melihat isinya sebelum memutuskan."
+COPY_BUKTI_PDF = "Bukti berupa PDF. Unduh lalu buka berkasnya untuk memeriksa sebelum memutuskan."
+COPY_UNDUH_PDF = "Unduh PDF"
 
 
 def kartu_bukti_terbaru(alamat: Optional[str], mime: str, waktu_html: str, alt: str) -> str:

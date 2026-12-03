@@ -294,20 +294,21 @@ _GALAT_ALUR = (
 
 # --- GET -------------------------------------------------------------------
 
-def _blok_transfer(penangan, principal, rekening, runtime) -> str:
-    """Kartu transfer dari ledger (HTML); '' bila akun belum punya order.
+def _blok_transfer(penangan, principal, rekening, runtime) -> tuple:
+    """(kartu transfer dari ledger (HTML), ditolak_lewat); ('', False) bila akun belum punya order.
 
     Tombol jendela bayar ulang transfer hanya bila gerbang Midtrans tertutup (`runtime` None).
     """
     order_id = alur.order_id_akun(admin_store.BAWAAN, principal)
     if order_id is None:
-        return ""
+        return "", False
     with pesanan_transfer.buka(admin_store.BAWAAN) as kon:
         tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang())
     tampil = replace(tampil, boleh_ulang=tampil.boleh_ulang and runtime is None)
     sesi = penangan._ambil_token()
     return halaman_transfer.blok_transfer(
-        tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi), permukaan.rute_untuk(principal))
+        tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi),
+        permukaan.rute_untuk(principal)), tampil.ditolak_lewat
 
 
 def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
@@ -398,12 +399,12 @@ def _get_status(penangan, principal, runtime, rekening) -> None:
         runtime = None  # murid transfer saja (keputusan Pemilik 30 Nov 2026): tanpa tombol/gambar QRIS
     aksi = _aksi_midtrans(tampil, runtime)
     token = None if aksi is None else buat_token(principal, penangan._ambil_token(), aksi)
-    blok = "" if rekening is None else _blok_transfer(penangan, principal, rekening, runtime)
+    blok, ditolak_lewat = ("", False) if rekening is None else _blok_transfer(penangan, principal, rekening, runtime)
     penangan._kirim_privat(halaman.halaman_status(_ident(principal), {
         "status": tampil.status, "nama_anak": tampil.nama_anak, "qr": tampil.qr_url is not None and runtime is not None,
         "aksi": aksi, "boleh_ulang": tampil.boleh_ulang,
         "belum_terperiksa": tampil.belum_terperiksa,
-        "blok_transfer": blok, "qris": runtime is not None,
+        "blok_transfer": blok, "qris": runtime is not None, "ditolak_lewat": ditolak_lewat,
         "purna": voucher}, token))
 
 

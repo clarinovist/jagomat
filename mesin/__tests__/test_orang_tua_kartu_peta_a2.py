@@ -313,3 +313,19 @@ def test_halaman_isi_meneruskan_paket_aktif_dari_les_masa_atau_tagihan():
                                        tagihan_paket=tagihan_aktif).decode()
     assert html_tagihan.count('class="ortu-jalur-selesai"') == 3 and "Paket Mini Class" in html_tagihan
     assert "Aktif mulai " in html_tagihan and "Daftar kelas" not in html_tagihan
+
+
+
+def test_kedaluwarsa_setelah_ditolak_lencana_koral_kalimat_dan_tombol_bayar_ulang():
+    html = halaman._blok_pesanan(pesanan_pages.STATUS_KEDALUWARSA, True, ditolak_lewat=True)
+    assert 'ceria-lencana-koral">Bukti ditolak<' in html
+    assert pesanan_pages.COPY_STATUS_DITOLAK_LEWAT[1] in html
+    assert "Bayar ulang · Rp49.000" in html and "Buka Peta Kemampuan" not in html
+    biasa = halaman._blok_pesanan(pesanan_pages.STATUS_KEDALUWARSA, True)
+    assert "ceria-lencana-kuning" in biasa and "Bukti ditolak" not in biasa
+
+
+def test_lencana_ditolak_koral_lainnya_kuning():
+    assert "ceria-lencana-koral" in halaman._blok_pesanan(pesanan_pages.STATUS_DITOLAK, True)
+    for status in (pesanan_pages.STATUS_BELUM_BAYAR, pesanan_pages.STATUS_KEDALUWARSA):
+        assert "ceria-lencana-kuning" in halaman._blok_pesanan(status, True), status

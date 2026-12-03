@@ -236,3 +236,29 @@ def test_kotak_masuk_menautkan_sakelar_fitur_dan_harga_rekening():
     assert 'href="/admin/harga"' in kosong and "Harga &amp; rekening" in kosong
     terisi = kotak.halaman([], rekening_terisi=True, **dasar)
     assert "Sakelar fitur" in terisi and 'href="/admin/harga"' not in terisi
+
+
+# --- bukti PDF: selalu diunduh (keputusan Pemilik 3 Des 2026, opsi A) -------------------------
+
+@pytest.mark.parametrize("mime,unduh,harapan", [
+    ("application/pdf", False, "attachment"), ("application/pdf", True, "attachment"),
+    ("image/jpeg", False, "inline"), ("image/png", False, "inline"), ("image/jpeg", True, "attachment")])
+def test_header_bukti_pdf_selalu_attachment_csp_sandbox_tetap(mime, unduh, harapan):
+    tajuk = peta_http._header_bukti(mime, 10, unduh)
+    assert tajuk["Content-Disposition"].startswith(harapan + ";")
+    assert tajuk["Content-Security-Policy"] == "default-src 'none'; sandbox"
+
+
+def test_bukti_pdf_di_tiga_halaman_tautan_unduh_tanpa_buka_ukuran_penuh():
+    pdf = [_bukti_map(9, mime="application/pdf")]
+    peta = vp.halaman(_peta(bukti=pdf), FORMS, sekarang=SEKARANG, nama_anak={48: "Aisyah"})
+    harian = harian_ui.halaman_detail(_harian(bukti=[_bukti_map(8, mime="application/pdf")]), FORMS,
+                                      sekarang=SEKARANG, nama_anak={3: "Bima"})
+    item, tagihan, _ = _kelas()
+    kelas = kelas_ui.halaman_detail(item, tagihan, [kelas_ui.BuktiView("9", "2026-12-01T04:00:00", 2048,
+                                                                       "application/pdf", "menunggu")],
+                                    FORMS, sekarang=SEKARANG, nama_anak={7: "Citra"})
+    for html in (peta, harian, kelas):
+        assert vp.COPY_BUKTI_PDF in _teks(html)
+        assert vp.COPY_UNDUH_PDF in html and "&amp;unduh=1" in html
+        assert vp.COPY_BUKA_PENUH not in html

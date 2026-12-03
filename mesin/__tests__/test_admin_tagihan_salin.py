@@ -86,3 +86,13 @@ def test_detail_tagihan_tanpa_zona_bahaya_tetap_memuat_skrip_salin(bayar, admin)
     assert "data-konfirmasi" not in isi
     assert any(browser.SKRIP_SALIN_KODE in s for s in POLA_SKRIP.findall(isi))
     assert "'sha256-" in tajuk["Content-Security-Policy"]
+
+
+
+def test_sel_bukti_pdf_tautan_unduh_gambar_tetap_buka():
+    pdf = tagihan_ui._sel_bukti({"nomor": 1, "jalur": "/admin/pesanan/bukti?id=3", "mime": "application/pdf"})[-1]
+    assert 'href="/admin/pesanan/bukti?id=3&amp;unduh=1"' in pdf and tagihan_ui.COPY_UNDUH_PDF in pdf
+    gambar = tagihan_ui._sel_bukti({"nomor": 1, "jalur": "/admin/pesanan/bukti?id=3", "mime": "image/png"})[-1]
+    assert "unduh=1" not in gambar and ">%s<" % tagihan_ui.COPY_BUKA in gambar
+    assert tagihan_ui._sel_bukti({"nomor": 1, "jalur": "/x?id=1", "mime": "application/pdf",
+                                  "keadaan": "dihapus"})[-1] == ""

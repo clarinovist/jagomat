@@ -25,6 +25,7 @@ import pesanan_dasar
 import peta_laporan_store
 import peta_otomatis
 import pesanan_status
+import pesanan_transfer_tampil
 import pesanan_voucher_baca
 
 _FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
@@ -45,6 +46,7 @@ class DataOrangTua:
     kode_murid: Optional[str] = None  # kode murid permanen JM-XXX-XXX (K-C; bukan rahasia) atau None bila belum dibuat
     kelas: Optional[int] = None  # kelas sekolah anak (angka 1-6, profil belajar) untuk pesan admin; None bila belum diisi
     xp: Optional[object] = None  # `xp_level.Xp` (Fase F, sakelar `xp_level_aktif`) atau None
+    pesanan_ditolak_lewat: bool = False  # kedaluwarsa setelah bukti terakhir ditolak (tampilan saja)
 
 
 def _sekarang_baku() -> str:
@@ -89,6 +91,22 @@ def status_pesanan(id_akun: str, siswa_id: int, sekarang: Optional[str] = None) 
     except (admin_store_core.StoreBelumSiap, pesanan_dasar.PesananError, sqlite3.Error) as galat:
         _LOG.warning("status pesanan halaman orang tua tidak terbaca: %s", type(galat).__name__)
         return None
+
+
+def pesanan_ditolak_lewat(id_akun: str, siswa_id: int, status: Optional[str]) -> bool:
+    """True bila order Peta anak ini kedaluwarsa SETELAH bukti terakhirnya ditolak (kartu: alasan + bayar ulang).
+
+    Hanya penanda tampilan; tak terbaca = False (kartu kedaluwarsa biasa), bukan halaman gagal.
+    """
+    if status != pesanan_dasar.STATUS_KEDALUWARSA:
+        return False
+    try:
+        with pesanan_dasar.buka(admin_store.BAWAAN) as kon:
+            order_id = _order_id(kon, id_akun, siswa_id)
+            return order_id is not None and pesanan_transfer_tampil.ditolak_lewat_jendela(kon, order_id)
+    except (admin_store_core.StoreBelumSiap, pesanan_dasar.PesananError, sqlite3.Error) as galat:
+        _LOG.warning("penolakan pesanan halaman orang tua tidak terbaca: %s", type(galat).__name__)
+        return False
 
 
 def keadaan_purna(id_akun: str, siswa_id: int, status: Optional[str], sekarang: Optional[str] = None):
@@ -217,6 +235,7 @@ def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, 
         hasil_cek=cek_gratis.hasil_siswa(kon, id_akun, siswa_id),
         laporan=parent_report_store.terbit_terbaru(kon, siswa_id),
         status_pesanan=status,
+        pesanan_ditolak_lewat=pesanan_ditolak_lewat(id_akun, siswa_id, status),
         langganan=langganan(kon, siswa_id, _sekarang_baku() if sekarang is None else sekarang),
         harian=harian_http.ringkasan_untuk_orang_tua(kon, siswa_id),
         xp=harian_http.xp_untuk_orang_tua(kon, siswa_id),

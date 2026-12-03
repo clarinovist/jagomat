@@ -210,3 +210,44 @@ def test_akun_tanpa_order_404_identik_tanpa_efek(transfer, jam):
     kode, isi, _t = _kirim_ulang(transfer, AKUN_B)
     assert (kode, isi) == acuan[:2] and kode == 404
     assert _jendela() == [(1,)]
+
+
+
+# --- ditolak lalu jendela habis (keputusan Pemilik 3 Des 2026) --------------------------------
+
+def _tolak_terakhir(alasan="Nominal tidak sama"):
+    import admin_store
+    import pesanan_transfer
+    with pesanan_transfer.buka(admin_store.BAWAAN, tulis_data=True) as kon:
+        order = kon.execute("SELECT order_id, akun_id, siswa_id FROM pesanan_order").fetchone()
+        pesanan_transfer.tolak(kon, order[0], "admin_sintetis_a", alasan, "2026-11-18T10:30:00")
+    return order
+
+
+def test_ditolak_lalu_jendela_habis_alasan_dan_tombol_buka_waktu_baru_tetap_tampil(transfer, jam):
+    import orang_tua_data
+    siap_tagihan(transfer)
+    assert kirim_bukti(transfer, JPEG)[0] == 303
+    order = _tolak_terakhir("Nominal <b>kurang</b>")
+    _kedaluwarsakan(jam)
+    isi = _halaman(transfer)
+    assert pesanan_pages.COPY_STATUS_DITOLAK_LEWAT[0] in isi                  # bukan "Waktu pembayaran habis" polos
+    assert "Nominal &lt;b&gt;kurang&lt;/b&gt;" in isi and "<b>kurang</b>" not in isi
+    assert teks.COPY_PENGANTAR_ULANG_DITOLAK in isi and teks.COPY_PENGANTAR_ULANG not in isi
+    assert 'action="%s"' % ULANG in isi and isi.count(ULANG) == 1
+    assert orang_tua_data.pesanan_ditolak_lewat(order[1], order[2], pesanan_dasar.STATUS_KEDALUWARSA) is True
+    # Jendela baru: penolakan lama tidak menempel ke jendela urutan 2
+    assert _kirim_ulang(transfer)[0] == 303
+    baru = _halaman(transfer)
+    assert pesanan_pages.COPY_STATUS_DITOLAK_LEWAT[0] not in baru and "Nominal &lt;b&gt;" not in baru
+
+
+def test_kedaluwarsa_tanpa_penolakan_tetap_kalimat_lama(transfer, jam):
+    import orang_tua_data
+    siap_tagihan(transfer)
+    _kedaluwarsakan(jam)
+    isi = _halaman(transfer)
+    assert pesanan_pages.COPY_STATUS_DITOLAK_LEWAT[0] not in isi and teks.COPY_PENGANTAR_ULANG in isi
+    with ledger() as kon:
+        akun, siswa = kon.execute("SELECT akun_id, siswa_id FROM pesanan_order").fetchone()
+    assert orang_tua_data.pesanan_ditolak_lewat(akun, siswa, pesanan_dasar.STATUS_KEDALUWARSA) is False

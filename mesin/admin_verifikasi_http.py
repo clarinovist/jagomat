@@ -190,8 +190,13 @@ def _muat_bukti(bukti_id: int):
     return meta["mime"], isi
 
 
+MIME_PDF = "application/pdf"
+
+
 def _header_bukti(mime: str, panjang: int, unduh: bool) -> dict:
-    disposisi = "attachment" if unduh else "inline"
+    # PDF selalu attachment: penampil PDF peramban tidak berjalan di dokumen ber-CSP `sandbox` (tab kosong), dan CSP
+    # itu tidak dilonggarkan untuk berkas unggahan (keputusan Pemilik 3 Des 2026, opsi A). Gambar tetap inline.
+    disposisi = "attachment" if unduh or mime == MIME_PDF else "inline"
     return {**admin_security.header_privat(), "Content-Security-Policy": CSP_BUKTI,
             "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin",
             "Content-Type": mime, "Content-Length": str(panjang), "Vary": "Cookie",

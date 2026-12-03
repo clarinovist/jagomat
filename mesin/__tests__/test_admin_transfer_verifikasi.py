@@ -188,7 +188,9 @@ def test_pratinjau_header_aman_nama_generik_dan_isi_persis(transfer, admin, isi,
     assert tajuk["Cache-Control"] == "no-store"
     assert tajuk.get_all("Content-Security-Policy") == ["default-src 'none'; sandbox"]
     disposisi = tajuk["Content-Disposition"]
-    assert disposisi == 'inline; filename="bukti-transfer%s"' % ekstensi
+    # PDF selalu attachment: penampil PDF peramban kosong di bawah CSP sandbox (keputusan Pemilik 3 Des 2026)
+    jenis = "attachment" if mime == "application/pdf" else "inline"
+    assert disposisi == '%s; filename="bukti-transfer%s"' % (jenis, ekstensi)
     assert NAMA_KLIEN not in disposisi and len(tajuk.get_all("Content-Type")) == 1
     assert tajuk["Content-Length"] == str(len(isi))
 
