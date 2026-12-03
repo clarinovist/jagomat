@@ -113,3 +113,18 @@ def test_halaman_isi_kartu_lomba_tampil_sebelum_urutan_belajar():
                           kartu_lomba_html='<section id="uji-kartu-lomba"></section>').decode()
     assert 'id="ortu-urutan"' in html and "uji-kartu-lomba" in html
     assert html.index("uji-kartu-lomba") < html.index('id="ortu-urutan"')
+
+
+def test_kartu_peta_lunas_tanpa_kelas_aktif_ganda_saat_kartu_les_ada():
+    html = op._blok_pesanan(op.pesanan_pages.STATUS_SUDAH_DIBAYAR, True, tautan_paket=True, nama_anak="Raka",
+                            paket_aktif=PAKET_AKTIF, kartu_les_tampil=True)
+    assert 'id="ortu-pesanan"' in html and "Kelas sedang diikuti" not in html
+
+
+def test_kartu_peta_lunas_tetap_memuat_kelas_aktif_tanpa_kartu_les_atau_dengan_tombol_pilih():
+    tanpa_les = op._blok_pesanan(op.pesanan_pages.STATUS_SUDAH_DIBAYAR, True, tautan_paket=True, nama_anak="Raka",
+                                 paket_aktif=PAKET_AKTIF, kartu_les_tampil=False)
+    paket = {**PAKET_AKTIF, "pilih": {"kode": "private", "href": "/murid/paket/pilih"}}
+    dengan_pilih = op._blok_pesanan(op.pesanan_pages.STATUS_SUDAH_DIBAYAR, True, tautan_paket=True, nama_anak="Raka",
+                                    paket_aktif=paket, kartu_les_tampil=True)
+    assert "Kelas sedang diikuti" in tanpa_les and "Kelas sedang diikuti" in dengan_pilih

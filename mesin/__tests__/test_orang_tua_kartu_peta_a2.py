@@ -294,8 +294,9 @@ def test_halaman_isi_meneruskan_paket_aktif_dari_les_masa_atau_tagihan():
                         purna=KEADAAN_AKTIF, nominal_bayar=49000)
     les = Les("mini", "Mini Class", "online", 2, 8, "Senin & Rabu, 15.00", "Kelompok <X>", None)
     html_les = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA, les=les).decode()
-    assert html_les.count('class="ortu-jalur-selesai"') == 3
-    assert "Paket Mini Class" in html_les and "Kelompok &lt;X&gt;" in html_les
+    # kartu les sudah memuat paket aktif: kartu Peta tidak mengulang "Kelas sedang diikuti" (mockup 3 Des)
+    assert html_les.count('class="ortu-jalur-selesai"') == 0 and "Kelas sedang diikuti" not in html_les
+    assert "Mini Class" in html_les and "Kelompok &lt;X&gt;" in html_les
     assert "Daftar kelas" not in html_les
 
     masa_aktif = (km.MasaPaket("private", "Private", "2026-12-30T17:00:00", 10, km.STATUS_AKTIF),)

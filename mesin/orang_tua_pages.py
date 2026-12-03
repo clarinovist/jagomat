@@ -284,9 +284,12 @@ def _opsi_guru(harga_kelas: dict) -> list:
 
 def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: dict, nominal_bayar, *,
                  nama_anak: str = "", peta=None, paket_aktif=None, href_peta: str = RUTE_PETA,
-                 baca_saja: bool = False, nomor_wa: str = "") -> str:
+                 baca_saja: bool = False, nomor_wa: str = "", kartu_les_tampil: bool = False) -> str:
     """Setelah lunas (Usulan A): kartu putih Peta (lencana, fokus pertama, buka laporan) lalu, bila tautan paket aktif,
-    kartu navy "Belajar dengan guru" dengan harga kelas setelah potongan atau ringkasan kelas aktif."""
+    kartu navy "Belajar dengan guru" dengan harga kelas setelah potongan atau ringkasan kelas aktif.
+
+    `kartu_les_tampil` (mockup 3 Des): kartu les sudah memuat paket aktif, jadi ringkasan "Kelas sedang diikuti" tidak
+    diulang di sini; paket lunas yang masih punya tombol pilih (`pilih`) tetap tampil."""
     terbit = _sudah_terbit(laporan_terbit, purna)
     lencana = COPY_PESANAN_LUNAS_TERBIT if terbit else pesanan_pages.COPY_STATUS[pesanan_pages.STATUS_SUDAH_DIBAYAR][0]
     urutan = kartu_peta.fokus(peta)
@@ -301,7 +304,8 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     judul = COPY_PESANAN_JUDUL + (" " + nama_anak if nama_anak else "")
     kartu = (f'<section class="ortu-kartu-st ortu-pesanan-st" id="ortu-pesanan"><h2>{_e(judul)}</h2>'
              f'{isi}</section>')
-    if tautan_paket:
+    ganda = kartu_les_tampil and paket_aktif is not None and "pilih" not in paket_aktif
+    if tautan_paket and not ganda:
         kartu += kartu_peta.kartu_belajar_guru(
             nama_anak=nama_anak, urutan=urutan, opsi=_opsi_guru(harga_kelas),
             potongan=_potongan_aktif(nominal_bayar, purna), rupiah=pesanan_transfer_pages.rupiah, href=RUTE_PAKET,
@@ -363,7 +367,7 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
                   tautan_paket: bool = False, harga_kelas=None, nominal_bayar=None, nama_anak: str = "",
                   hasil=None, peta=None, paket_aktif=None, href_peta: str = RUTE_PETA,
                   token_pesan: Optional[str] = None, baca_saja: bool = False, nomor_wa: str = "",
-                  ditolak_lewat: bool = False) -> str:
+                  ditolak_lewat: bool = False, kartu_les_tampil: bool = False) -> str:
     """Kartu Peta Kemampuan di halaman orang tua (F1): sebelum bayar (gelap), setelah lunas (A2), atau status.
 
     `laporan_terbit`: True bila laporan Peta anak sudah terbit (`data.peta` ada); tautan "Buka laporan lengkap" ikut.
@@ -377,7 +381,7 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
     if status == pesanan_pages.STATUS_SUDAH_DIBAYAR:
         return _kartu_lunas(purna, laporan_terbit, tautan_paket, harga_kelas or {}, nominal_bayar,
                             nama_anak=nama_anak, peta=peta, paket_aktif=paket_aktif, href_peta=href_peta,
-                            baca_saja=baca_saja, nomor_wa=nomor_wa)
+                            baca_saja=baca_saja, nomor_wa=nomor_wa, kartu_les_tampil=kartu_les_tampil)
     if status in STATUS_PESANAN_TANPA_TINDAKAN:
         return _kartu_status_tanpa_bayar(status, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if status in STATUS_PESANAN_BUTUH_BAYAR:
@@ -669,7 +673,8 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                         nominal_bayar=data.nominal_bayar, nama_anak=data.nama_anak, hasil=data.hasil_cek,
                         peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta, token_pesan=token_pesan,
                         baca_saja=baca_saja, nomor_wa=nomor_wa,
-                        ditolak_lewat=getattr(data, "pesanan_ditolak_lewat", False))
+                        ditolak_lewat=getattr(data, "pesanan_ditolak_lewat", False),
+                        kartu_les_tampil=tautan_paket and les is not None)
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + kartu_lomba_html
