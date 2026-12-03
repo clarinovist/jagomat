@@ -1,5 +1,5 @@
-"""Halaman Lomba Panel Guru v2 (7d, 7f): kepala event, ringkasan lintas anak, daftar anak, Tugaskan banyak anak,
-dan Catat hasil resmi per anak yang sudah ditugaskan.
+"""Halaman Lomba Panel Guru v2 (7d, 7f, T4b-B): pemilih event (aktif dan arsip), kepala event, ringkasan lintas anak,
+daftar anak, Tugaskan banyak anak (event aktif saja), dan Catat hasil resmi per anak (sejak hari lomba).
 
 Dibangun dari komponen `guru_v2_shell`. Yang dimuat hanya nama anak, kelas, hitungan latihan, dan hasil resmi;
 kunci, jawaban benar, dan pembahasan tidak pernah ikut. Semua teks dari DB di-escape. Pesan dari kueri hanya lewat
@@ -23,6 +23,8 @@ RUTE = "/guru/lomba"
 RUTE_TUGASKAN = "/guru/lomba/tugaskan"
 RUTE_HASIL = "/guru/lomba/hasil"
 JUDUL = "Lomba"
+JUDUL_HASIL = "Catat hasil lomba"
+AWALAN_ARSIP = "Arsip: "
 PESAN_HASIL: Dict[str, str] = {"ditugaskan": "Anak sudah ditugaskan ke Lomba.", "dicatat": "Hasil lomba sudah dicatat."}
 PESAN_GALAT: Dict[str, str] = {"pilih": "Pilih minimal satu anak untuk ditugaskan."}
 TEKS_KOSONG = "Tidak ada anak lain yang bisa ditugaskan."
@@ -55,6 +57,23 @@ def _banner(hasil: str, galat: str) -> str:
     return f'<div class="{P}banner" role="status">{_e(teks)}</div>' if teks else ""
 
 
+def _label_event(pilihan: baca.PilihanEvent) -> str:
+    """Nama event; event arsip diberi awalan "Arsip: " seperti pemilih di mockup."""
+    return pilihan.paket.nama if pilihan.aktif else AWALAN_ARSIP + pilihan.paket.nama
+
+
+def _opsi_event(pilihan: baca.PilihanEvent, terpilih: str) -> str:
+    return '<option value="%s"%s>%s</option>' % (
+        _e(pilihan.paket.id), " selected" if pilihan.paket.id == terpilih else "", _e(_label_event(pilihan)))
+
+
+def _pemilih(data: baca.HalamanLomba) -> str:
+    """Pemilih event: GET tanpa token. Daftar = event aktif lalu arsip yang punya anak guru ini (draf tidak pernah)."""
+    opsi = "".join(_opsi_event(p, data.event_id) for p in data.pilihan)
+    return S.kartu('<form method="get" action="%s"><label>Event <select name="event">%s</select></label> '
+                   '<button class="%st %st-teal" type="submit">Buka</button></form>' % (RUTE, opsi, P, P))
+
+
 def _kepala(data: baca.HalamanLomba) -> str:
     tanggal = CE.tanggal_teks(data.paket)
     rincian = " · ".join(x for x in (tanggal, _hitung_mundur(data.hari_lagi)) if x)
@@ -68,16 +87,17 @@ def _ringkasan(data: baca.HalamanLomba) -> str:
     return S.kartu('<h2>Ringkasan minggu ini</h2><div class="%schips">%s%s</div>' % (P, chip_latihan, chip_belum))
 
 
-def _baris_anak(anak: baca.AnakLomba) -> str:
+def _baris_anak(anak: baca.AnakLomba, aktif: bool) -> str:
     belum = S.chip("Belum latihan %d hari" % baca.HARI_BELUM_LATIHAN, "amber") if anak.belum_latihan else ""
+    atur = S.tombol("Atur", H.alamat_progres(anak.siswa_id), gaya="garis", kecil=True) if aktif else ""
     return ('<li class="%sbaris"><strong>%s</strong> <span class="%ssub">%s · %s</span> %s %s</li>'
             % (P, _e(anak.nama), P, _e(_label_kelas(anak.kelas)), _e(_teks_latihan(anak.sesi_minggu_ini,
                                                                              anak.target_minggu_ini)),
-               belum, S.tombol("Atur", H.alamat_progres(anak.siswa_id), gaya="garis", kecil=True)))
+               belum, atur))
 
 
 def _daftar(data: baca.HalamanLomba) -> str:
-    baris = "".join(_baris_anak(a) for a in data.ditugaskan)
+    baris = "".join(_baris_anak(a, data.aktif) for a in data.ditugaskan)
     return S.kartu('<h2>Anak yang ditugaskan</h2><ul class="%sdaftar">%s</ul>' % (P, baris))
 
 
@@ -89,12 +109,16 @@ def _opsi_anak(anak: baca.AnakKandidat) -> str:
 
 def _form(data: baca.HalamanLomba, token: str) -> str:
     opsi = "".join(_opsi_anak(a) for a in data.kandidat)
-    return ('<form method="post" action="%s"><input type="hidden" name="token" value="%s">%s'
+    return ('<form method="post" action="%s"><input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="event" value="%s">%s'
             '<button class="%st %st-teal" type="submit">Tugaskan</button></form>'
-            % (RUTE_TUGASKAN, _e(token), opsi, P, P))
+            % (RUTE_TUGASKAN, _e(token), _e(data.event_id), opsi, P, P))
 
 
 def _tugaskan(data: baca.HalamanLomba, token: str) -> str:
+    """Kartu Tugaskan hanya untuk event aktif; event arsip tidak punya aksi ini."""
+    if not data.aktif:
+        return ""
     peserta = ("Peserta kelas %d sampai %d." % data.rentang_kelas) if data.rentang_kelas else ""
     isi = _form(data, token) if data.kandidat else '<p class="%ssub">%s</p>' % (P, TEKS_KOSONG)
     return S.kartu('<h2>Tugaskan</h2><p class="%ssub">%s</p>%s' % (P, _e(peserta), isi))
@@ -113,33 +137,38 @@ def _chip_hasil(anak: baca.AnakLomba) -> str:
     return S.chip(hasil_resmi.LABEL_HASIL.get(anak.hasil.hasil, ""), "hijau")
 
 
-def _baris_hasil(anak: baca.AnakLomba, token_hasil: str) -> str:
-    """Satu form per anak: Hasil (pilihan) dan Catatan opsional; PRG ke halaman yang sama."""
+def _baris_hasil(anak: baca.AnakLomba, token_hasil: str, event_id: str) -> str:
+    """Satu form per anak: Hasil (pilihan) dan Catatan opsional; PRG ke halaman yang sama dengan event yang sama."""
     sekarang = anak.hasil
     catatan = (sekarang.catatan or "") if sekarang else ""
     terpilih = sekarang.hasil if sekarang else ""
     return ('<li class="%sbaris"><form method="post" action="%s"><input type="hidden" name="token" value="%s">'
+            '<input type="hidden" name="event" value="%s">'
             '<input type="hidden" name="siswa" value="%d"><strong>%s</strong> %s '
             '<select name="hasil" required>%s</select> '
             '<input type="text" name="catatan" maxlength="%d" value="%s" placeholder="Catatan (opsional)">'
             '<button class="%st %st-teal" type="submit">Simpan</button></form></li>'
-            % (P, RUTE_HASIL, _e(token_hasil), int(anak.siswa_id), _e(anak.nama), _chip_hasil(anak),
+            % (P, RUTE_HASIL, _e(token_hasil), _e(event_id), int(anak.siswa_id), _e(anak.nama), _chip_hasil(anak),
                _opsi_hasil(terpilih), hasil_resmi.MAKS_CATATAN, _e(catatan), P, P))
 
 
 def _hasil(data: baca.HalamanLomba, token_hasil: str) -> str:
-    baris = "".join(_baris_hasil(a, token_hasil) for a in data.ditugaskan)
-    return S.kartu('<h2>Hasil resmi</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul>'
-                   % (P, _e(TEKS_HASIL), P, baris))
+    """Catat hasil: form per anak sejak hari lomba (WIB); sebelum itu hanya judul dan kalimat "Muncul setelah"."""
+    if not data.bisa_catat:
+        return S.kartu('<h2>%s</h2><p class="%ssub">%s</p>'
+                       % (JUDUL_HASIL, P, _e("Muncul setelah " + CE.tanggal_teks(data.paket))))
+    baris = "".join(_baris_hasil(a, token_hasil, data.event_id) for a in data.ditugaskan)
+    return S.kartu('<h2>%s</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul>'
+                   % (JUDUL_HASIL, P, _e(TEKS_HASIL), P, baris))
 
 
 def halaman(data: baca.HalamanLomba, *, token: str, token_hasil: str, menu: list, nama_guru: str, wa: str = "",
             hasil: str = "", galat: str = "") -> bytes:
     """Halaman Lomba lengkap dalam bingkai v2; `hasil`/`galat` hanya dipakai bila ada di daftar putih.
 
-    Token Tugaskan dan token Catat hasil terpisah (domain berbeda); bagian Hasil diletakkan SETELAH Tugaskan supaya
-    token pertama di halaman tetap token Tugaskan.
+    Pemilih event (GET, tanpa token) di atas. Token Tugaskan dan token Catat hasil terpisah (domain berbeda); bagian
+    Hasil diletakkan SETELAH Tugaskan supaya token pertama di halaman tetap token Tugaskan (bila kartu itu tampil).
     """
-    isi = (_banner(hasil, galat) + _kepala(data) + _ringkasan(data) + _daftar(data)
+    isi = (_banner(hasil, galat) + _pemilih(data) + _kepala(data) + _ringkasan(data) + _daftar(data)
            + _tugaskan(data, token) + _hasil(data, token_hasil))
     return S.halaman(RUTE, menu, isi, judul=JUDUL, nama=nama_guru, wa=wa)

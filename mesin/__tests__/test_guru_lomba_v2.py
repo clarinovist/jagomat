@@ -137,16 +137,11 @@ def test_menu_lomba_tampil_hanya_bila_ada_anak_ditugaskan_ke_event_aktif(s):
     assert b'href="/guru/lomba"' in sesudah
 
 
-def test_menu_lomba_hilang_saat_sakelar_lomba_mati_atau_event_diarsip(s, monkeypatch):
+def test_menu_lomba_hilang_saat_sakelar_lomba_mati(s, monkeypatch):
     _aktifkan(s, s.a1)
     monkeypatch.setenv("OSN_LOMBA", "0")
     _, _, mati = raw(s, "/guru/jadwal-mengajar")
     assert b'href="/guru/lomba"' not in mati
-
-    monkeypatch.setenv("OSN_LOMBA", "1")
-    _set_event_status(s, "arsip")
-    _, _, arsip = raw(s, "/guru/jadwal-mengajar")
-    assert b'href="/guru/lomba"' not in arsip
 
 
 def test_get_lomba_404_identik_tanpa_anak_ditugaskan(s):
@@ -235,7 +230,7 @@ def test_tugaskan_dua_anak_sendiri_menjadi_penugasan_aktif_ke_event(s):
     kode, header, _ = raw(s, "/guru/lomba/tugaskan",
                           data=[("token", token), ("siswa", str(s.a2)), ("siswa", str(s.a4))])
 
-    assert kode == 303 and header["location"] == "/guru/lomba?hasil=ditugaskan"
+    assert kode == 303 and header["location"] == f"/guru/lomba?hasil=ditugaskan&event={EVENT_ID}"
     for sid in (s.a2, s.a4):
         penugasan = _ambil(s, sid)
         assert penugasan.aktif is True and penugasan.paket_id == EVENT_ID and penugasan.diubah_oleh == "guru"
@@ -312,7 +307,7 @@ def test_tugaskan_tanpa_pilihan_kembali_dengan_galat_tanpa_tulis(s):
 
     kode, header, _ = raw(s, "/guru/lomba/tugaskan", data=[("token", token)])
 
-    assert kode == 303 and header["location"] == "/guru/lomba?galat=pilih"
+    assert kode == 303 and header["location"] == f"/guru/lomba?galat=pilih&event={EVENT_ID}"
     assert _penugasan(s) == sebelum
 
 
