@@ -76,7 +76,7 @@ def penanda_perlu(jumlah: int) -> str:
 def isi_tab(data: Mapping) -> str:
     """Kolom kiri: buat sesi dan daftar sesi. Kolom kanan: fokus, kode bulan ini, dan tautan."""
     kiri = _kartu_buat(data) + _kartu_daftar(data)
-    kanan = _kartu_fokus(data) + _kartu_kode(data) + _kartu_tautan(data)
+    kanan = _kartu_fokus(data) + _kartu_perkembangan(data) + _kartu_kode(data) + _kartu_tautan(data)
     return _kabar(data) + '<div class="%sgrid2"><div>%s</div><div>%s</div></div>' % (P, kiri, kanan)
 
 
@@ -323,6 +323,34 @@ def _item_fokus(item: Mapping) -> str:
     catatan = " · muncul di %d sesi dikonfirmasi" % item["sesi"] if item["sesi"] else ""
     return "<li><strong>%s</strong> — %s%s</li>" % (
         _e(nama_tipe_soal(template)), _e(koreksi.label_penilaian(kode)), _e(catatan))
+
+
+_WARNA_PETA = {"Dikuasai": "hijau", "Perlu diperkuat": "amber", "Belum dikuasai": "koral"}
+
+
+def _kartu_perkembangan(data: Mapping) -> str:
+    """Status per materi dari laporan Peta terbit (sumber sama dengan halaman orang tua); baca saja."""
+    peta = list(data.get("peta") or [])
+    if not data.get("peta_terbaca", True):
+        isi = '<p class="%ssub">Perkembangan Peta belum bisa dibaca sekarang.</p>' % P
+    elif not peta:
+        isi = '<p class="%ssub">Belum ada laporan Peta Kemampuan yang terbit untuk anak ini.</p>' % P
+    else:
+        baris = "".join('<li><span>%s</span> %s</li>' % (_e(m["materi"]), S.chip(m["status"], _WARNA_PETA.get(m["status"], "netral")))
+                        for m in peta)
+        isi = ('<ul class="%sperkembangan">%s</ul><p class="%ssub">Dari laporan Peta Kemampuan yang terbit %s. '
+               'Sesi latihan di tab ini tidak mengubah status ini.</p>%s') % (
+            P, baris, P, _e(_tanggal_terbit(data.get("peta_terbit"))),
+            S.tombol("Buka laporan Peta", "/anak/%d/peta" % int(data["siswa_id"]), gaya="garis", kecil=True))
+    return S.kartu("<h2>Perkembangan Peta Kemampuan</h2>" + isi)
+
+
+def _tanggal_terbit(nilai) -> str:
+    try:
+        tgl = datetime.fromisoformat(str(nilai)[:10])
+    except ValueError:
+        return "sebelumnya"
+    return "%d %s %d" % (tgl.day, _BULAN[tgl.month - 1], tgl.year)
 
 
 def _kartu_kode(data: Mapping) -> str:

@@ -12,6 +12,8 @@ from datetime import date
 import database
 import diagnosis_bulanan
 import learning_cycle
+import peta_laporan_store
+import peta_v3_aturan
 import profile_history
 
 _log = logging.getLogger(__name__)
@@ -99,6 +101,23 @@ def fokus_putaran(kon, siswa_id: int) -> tuple:
     return fokus[:MAKS_FOKUS], True
 
 
+def perkembangan_peta(kon, siswa_id: int) -> tuple:
+    """(materi berstatus, tanggal terbit, terbaca) dari laporan Peta TERBIT yang sama dengan halaman orang tua.
+
+    Tanpa laporan terbit -> ([], None, True). Isi rusak/penyimpanan tak terbaca -> ([], None, False), dicatat tanpa data.
+    Baca saja; status per materi memakai aturan Peta v3 (bukan aturan baru).
+    """
+    try:
+        laporan = peta_laporan_store.terbit_terakhir(kon, siswa_id)
+        if laporan is None:
+            return [], None, True
+        daftar = peta_v3_aturan.daftar_materi_berstatus(laporan["isi"]["per_materi"])
+    except (*_GALAT, KeyError, TypeError) as galat:
+        _log.warning("perkembangan peta tidak terbaca: %s", type(galat).__name__)
+        return [], None, False
+    return [{"materi": m["materi"], "status": m["status"]} for m in daftar], laporan["diterbitkan"], True
+
+
 def tingkat_anak(kon, siswa_id: int) -> str:
     """Tingkat anak (P1..P6) untuk pilihan level form; kosong bila anak tidak ada."""
     baris = kon.execute("SELECT tingkat FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
@@ -109,6 +128,7 @@ def data_tab(kon, siswa_id: int, kini) -> dict:
     """Seluruh data tab: sesi terbaru, jumlah perlu ditinjau, fokus, dan kode bulan ini (bulan dari jam jadwal)."""
     sesi, total = sesi_terbaru(kon, siswa_id)
     fokus, fokus_terbaca = fokus_putaran(kon, siswa_id)
+    peta, peta_terbit, peta_terbaca = perkembangan_peta(kon, siswa_id)
     kini_wib = date.fromisoformat(str(kini)[:10])
     return {
         "sesi": sesi,
@@ -116,6 +136,9 @@ def data_tab(kon, siswa_id: int, kini) -> dict:
         "perlu_tinjauan": jumlah_perlu_tinjauan(kon, siswa_id),
         "fokus": fokus,
         "fokus_terbaca": fokus_terbaca,
+        "peta": peta,
+        "peta_terbit": peta_terbit,
+        "peta_terbaca": peta_terbaca,
         "kode_bulan": diagnosis_bulanan.kode_bulan_ini(kon, siswa_id, kini_wib),
         "bulan": kini_wib,
         "tingkat": tingkat_anak(kon, siswa_id),

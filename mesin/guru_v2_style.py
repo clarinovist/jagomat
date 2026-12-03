@@ -412,6 +412,8 @@ table.{P}tb.{P}murid-hp {{ min-width: 760px; }}
 table.{P}tb.{P}tugas-hp {{ min-width: 760px; }}
 table.{P}tb th a {{ color: inherit; text-decoration: none; }}
 table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}; }}
+.{P}perkembangan {{ list-style: none; padding: 0; margin: 0 0 {T.SP_2}; }}
+.{P}perkembangan li {{ display: flex; justify-content: space-between; align-items: center; gap: {T.SP_2}; padding: {T.SP_1} 0; border-bottom: 1px solid {T.ANAK_BORDER}; }}
 .{P}aksi-sesi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; margin-top: {T.SP_2}; }}
 .{P}aksi-sesi .{P}bagi {{ display: inline; margin: 0; }}
 .{P}aksi-sesi details {{ display: inline-block; }}
