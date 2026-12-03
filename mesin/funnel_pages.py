@@ -60,10 +60,11 @@ COPY_SUB_HERO = (
     "materi yang sudah dikuasai, dan bagian yang masih perlu diperkuat."
 )
 COPY_CTA = "Cek anak saya, gratis"
-COPY_CATATAN_HERO = "Dikerjakan anak di HP, hasil langsung keluar. Daftar cukup pakai nomor WhatsApp."
+COPY_CATATAN_HERO = "Dikerjakan anak di HP, hasil langsung keluar. Daftarnya satu halaman, tanpa email."
 COPY_LANGKAH = (
-    ("Daftar dengan WhatsApp",
-     "Cukup nomor WhatsApp dan kelas anak, lalu setujui sebagai orang tua atau wali."),
+    ("Daftarkan anak",
+     "Isi nama dan kelas anak, buat nama login dan sandi untuk anak, lalu nomor WhatsApp Bunda. "
+     "Setujui sebagai orang tua atau wali."),
     ("Anak mengerjakan", "15–20 soal sesuai kelas di HP, sendiri. Bunda tidak perlu duduk menemani."),
     ("Langsung tahu",
      "Skor, kategori, dan bagian yang perlu dibantu muncul begitu anak selesai."),

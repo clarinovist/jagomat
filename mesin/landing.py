@@ -399,7 +399,8 @@ def halaman_lupa_sandi(dukungan=None) -> bytes:
     Aplikasi ini SENGAJA tidak menyimpan email (nomor WhatsApp orang tua hanya untuk
     penagihan/dukungan dan tidak dipakai reset), jadi reset mandiri via email mustahil: tidak ada jalur kirim-ulang sandi otomatis dan tidak
     boleh diarang seolah ada. Sandi hanya bisa disetel ulang oleh manusia
-    yang tepat — guru/orang tua untuk murid, pengelola untuk orang tua.
+    yang tepat: admin Jagomat setelah mencocokkan nomor WhatsApp tercatat (anak/guru),
+    Pemilik untuk sesama admin.
     Halaman ini menunjukkan jalurnya supaya yang terkunci tidak buntu di
     halaman masuk.
     """
@@ -414,21 +415,34 @@ def halaman_lupa_sandi(dukungan=None) -> bytes:
 <section class="publik-kartu-st">
 <p class="dukungan-alis-st">KITA CARI JALANNYA</p>
 <h1 class="publik-judul-st" id="judul-lupa">Lupa sandi?</h1>
-<p class="publik-sub-st">Tidak apa-apa — sandimu bisa disetel ulang, hanya saja tidak
-lewat email.</p>
+<p class="publik-sub-st">Tidak apa-apa. Sandi bisa disetel ulang oleh admin Jagomat,
+tidak lewat email.</p>
 <div class="publik-isi-st">
-<p>Aplikasi ini tidak menyimpan email, jadi sandi tidak bisa dikirim
-otomatis. Yang menyetel ulang adalah manusia yang tepat:</p>
-<ul>
-<li><b>Kamu murid?</b> Mintalah gurumu atau orang tuamu menyetel sandi
-baru — dari halaman Akun, tab "Siswa", kolom Aksi, tombol
-"Setel sandi baru".</li>
-<li><b>Kamu orang tua yang daftar sendiri di /daftar?</b> Gunakan jalur
-bantuan di bawah. Pengelola tidak akan mengonfirmasi keberadaan akun sebelum
-verifikasi independen selesai.</li>
-<li><b>Akunmu dibuatkan les/guru?</b> Minta ke mereka yang menyetel
-ulang — sandimu terikat ke keluarga mereka.</li>
-</ul>
+<p>Aplikasi ini tidak menyimpan email, jadi sandi tidak dikirim otomatis. Yang menyetel ulang
+selalu manusia, setelah mencocokkan dulu.</p>
+<section class="lupa-jalur-st" aria-labelledby="lupa-anak">
+<h2 id="lupa-anak">Untuk akun anak</h2>
+<ol>
+<li><b>Bunda/Ayah chat admin</b> Kirim dari nomor WhatsApp yang diisi waktu mendaftar, lalu sebutkan nama login anak.</li>
+<li><b>Admin mencocokkan nomornya</b> Nomor pengirim dicocokkan dengan yang tercatat. Kalau tidak cocok, reset ditahan dulu.</li>
+<li><b>Admin membuat sandi baru</b> Anak masuk lagi dengan nama login yang sama.</li>
+</ol>
+</section>
+<section class="lupa-jalur-st" aria-labelledby="lupa-guru">
+<h2 id="lupa-guru">Untuk guru</h2>
+<ol>
+<li><b>Chat admin Jagomat</b> Sebutkan nama penggunamu.</li>
+<li><b>Admin memastikan itu kamu</b> Setelah cocok, admin menyetel sandi baru.</li>
+<li><b>Masuk lagi</b> Lalu ganti sandinya sendiri di Akun.</li>
+</ol>
+</section>
+<section class="lupa-jalur-st" aria-labelledby="lupa-admin">
+<h2 id="lupa-admin">Untuk admin</h2>
+<p>Sesama admin tidak bisa mengubah sandi admin lain. Hubungi Pemilik Jagomat untuk menyetel ulang sandimu.</p>
+</section>
+<p>Pesan WhatsApp saja belum bukti pemilik akun. Admin selalu mencocokkan dulu sebelum menyetel ulang,
+dan tidak mengonfirmasi ada atau tidaknya sebuah akun sebelum verifikasi selesai. Lupa PIN halaman
+Ayah/Bunda? Admin bisa menghapus PIN-nya lewat jalur yang sama.</p>
 {_kontak_dukungan(dukungan, konteks="reset")}
 <p class="dukungan-kembali-st"><a href="/masuk">Kembali ke halaman masuk <span aria-hidden="true">→</span></a></p>
 </div>

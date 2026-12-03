@@ -2295,7 +2295,8 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
   margin: {T.SP_6} 0 {T.SP_3}; padding-top: {T.SP_5}; border-top: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN};
 }}
 .dukungan-editorial-st .publik-isi-st li {{ margin-bottom: {T.SP_3}; }}
-.lupa-editorial-st .publik-isi-st ul {{ list-style: none; padding: 0; counter-reset: bantuan; }}
+.lupa-editorial-st .publik-isi-st ul,
+.lupa-editorial-st .publik-isi-st ol {{ list-style: none; padding: 0; counter-reset: bantuan; }}
 .lupa-editorial-st .publik-isi-st li {{
   counter-increment: bantuan; position: relative; padding: {T.SP_4} 0 {T.SP_4} 2.7rem;
   border-top: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; margin: 0;

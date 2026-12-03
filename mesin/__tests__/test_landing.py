@@ -151,20 +151,22 @@ def test_lupa_sandi_renders_sebagai_html():
     assert h.startswith("<!DOCTYPE html")
 
 
-def test_lupa_sandi_memuat_judul_dan_panduan_murid():
-    """Panduan murid harus konkret sampai tombolnya — bukan sekadar
-    "hubungi kami": jalannya tab Siswa -> kolom Aksi -> Setel sandi baru."""
+def test_lupa_sandi_memuat_jalur_anak_guru_admin():
+    """Mode akun anak: Ayah/Bunda chat admin dari nomor tercatat; tidak ada lagi
+    rujukan tombol "Setel sandi baru" atau orang tua yang daftar sendiri."""
     h = _html(halaman_lupa_sandi)
     assert "Lupa sandi?" in h
-    assert "gurumu" in h
-    assert 'tab "Siswa"' in h
-    assert "Setel sandi baru" in h
+    for judul in ("Untuk akun anak", "Untuk guru", "Untuk admin"):
+        assert judul in h
+    assert "nomor WhatsApp yang diisi waktu mendaftar" in h
+    assert "Sesama admin tidak bisa mengubah sandi admin lain" in h
+    assert "Setel sandi baru" not in h
+    assert "daftar sendiri" not in h
 
 
 def test_lupa_sandi_panduan_orang_tua():
     h = _html(halaman_lupa_sandi)
     assert "dukungan" in h
-    assert "daftar sendiri" in h
     assert "0821 3711 1988" in h
     assert "verifikasi independen" in h
 

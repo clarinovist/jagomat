@@ -189,7 +189,7 @@ def test_lupa_sandi_200_dan_memuat_panduan(server):
     kode, isi, _ = s.minta("/lupa-sandi")
     assert kode == 200
     assert "Lupa sandi?" in isi
-    assert "Setel sandi baru" in isi  # panduan konkret untuk murid
+    assert "Untuk akun anak" in isi  # panduan konkret: Ayah/Bunda chat admin
 
 
 def test_kebijakan_privasi_bocor_data_tidak_boleh(server):
