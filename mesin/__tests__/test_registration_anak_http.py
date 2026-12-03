@@ -218,7 +218,7 @@ def test_field_tak_dikenal_atau_jalur_selain_cek_ditolak(server, mode_anak):
 
 def test_sukses_membuat_akun_murid_siswa_koordinator_sesi_dan_redirect_murid(server, mode_anak):
     kode, _, header = _post(server, "/daftar", _form(server))
-    assert kode == 303 and header["Location"] == "/murid" and "osn_sesi=" in header["Set-Cookie"]
+    assert kode == 303 and header["Location"] == "/murid/akun-siap" and "osn_sesi=" in header["Set-Cookie"]
     entri = auth.cari_akun("raka-login")
     assert entri["peran"] == "murid"
     with server.buka() as kon:
@@ -280,7 +280,7 @@ def test_replay_form_sama_idempoten_tanpa_dobel(server, mode_anak):
     assert _post(server, "/daftar", data)[0] == 303
     awal = auth.BERKAS_SANDI.read_bytes()
     kode, _, header = _post(server, "/daftar", data)
-    assert kode == 303 and header["Location"] == "/murid"
+    assert kode == 303 and header["Location"] == "/murid/akun-siap"
     assert auth.BERKAS_SANDI.read_bytes() == awal
     assert len(_keadaan(server)[0]) == 1
 
@@ -299,3 +299,50 @@ def test_dua_keluarga_nama_lengkap_sama_dua_siswa_berbeda(server, mode_anak):
     siswa, _ = _keadaan(server)
     assert sorted(siswa) == [("Raka Pratama Sintetis", KOORDINATOR), ("Raka Pratama Sintetis (2)", KOORDINATOR)]
     assert auth.cari_akun("raka-login")["siswa_id"] != auth.cari_akun("raka-dua")["siswa_id"]
+
+
+# --- Pintu Masuk F4: layar Akun siap ------------------------------------------------------------
+
+def test_akun_siap_sesudah_daftar_menampilkan_nama_login_tanpa_sandi_wa_atau_kode(server, mode_anak):
+    kode, _, header = _post(server, "/daftar", _form(server))
+    assert kode == 303 and header["Location"] == "/murid/akun-siap"
+    kode, isi, _ = server.minta("/murid/akun-siap", cookie=_kuki(header))
+    assert kode == 200
+    assert "raka-login" in isi and "Akun Raka sudah siap" in isi
+    for rahasia in ("sandi-anak-sintetis", WA_NORMAL, WA, "JM-", "4821"):
+        assert rahasia not in isi
+    # baca-saja: dibuka ulang tidak menulis apa pun
+    sebelum = _keadaan(server)
+    assert server.minta("/murid/akun-siap", cookie=_kuki(header))[0] == 200
+    assert _keadaan(server) == sebelum
+
+
+def _get_mentah(server, jalur, cookie=None):
+    req = urllib.request.Request(server.alamat + jalur, headers={"Cookie": cookie} if cookie else {})
+    try:
+        with urllib.request.build_opener(_TanpaIkut).open(req, timeout=10) as r:
+            return r.status, r.read().decode("utf-8"), dict(r.headers)
+    except urllib.error.HTTPError as galat:
+        return galat.code, galat.read().decode("utf-8", "replace"), dict(galat.headers)
+
+
+def test_akun_siap_anonim_dialihkan_ke_masuk(server, mode_anak):
+    kode, _isi, header = _get_mentah(server, "/murid/akun-siap")
+    assert kode == 303 and header["Location"].startswith("/masuk")
+
+
+def test_akun_siap_sakelar_mati_identik_jalur_murid_tak_dikenal(server, mode_anak, monkeypatch):
+    _, _, header = _post(server, "/daftar", _form(server))
+    monkeypatch.setenv("DAFTAR_AKUN_ANAK", "0")
+    kode, isi, _ = _get_mentah(server, "/murid/akun-siap", _kuki(header))
+    kode_asing, isi_asing, _ = _get_mentah(server, "/murid/tidak-dikenal-sama-sekali", _kuki(header))
+    assert kode == kode_asing == 404 and isi == isi_asing
+
+
+def test_akun_siap_tombol_cek_hanya_saat_gerbang_cek_hidup(server, mode_anak, monkeypatch):
+    _, _, header = _post(server, "/daftar", _form(server))
+    _, mati, _ = _get_mentah(server, "/murid/akun-siap", _kuki(header))
+    assert 'action="/murid/cek/mulai"' not in mati and 'href="/murid"' in mati
+    monkeypatch.setenv("FUNNEL_AKTIF", "1")
+    _, hidup, _ = _get_mentah(server, "/murid/akun-siap", _kuki(header))
+    assert hidup.count('action="/murid/cek/mulai"') == 1

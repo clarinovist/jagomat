@@ -1500,6 +1500,13 @@ tr.sorot-baru, div.sorot-baru {{
   color: {T.TEKS_GALAT}; border-radius: {T.RADIUS_SEDANG};
   padding: {T.SP_2} {T.SP_3}; font-size: {T.UKURAN_TEKS_BANTUAN}; text-align: center;
 }}
+.masuk-info-st {{
+  background: {T.LATAR_SEKUNDER_LEMBUT}; border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN};
+  color: {T.TEKS_VARIAN}; border-radius: {T.RADIUS_SEDANG};
+  padding: {T.SP_2} {T.SP_3}; font-size: {T.UKURAN_TEKS_BANTUAN}; text-align: center;
+}}
+.masuk-info-st b {{ color: {T.TEKS_JUDUL}; }}
+.masuk-info-st p {{ margin: {T.SP_1} 0 0; }}
 
 /* Form fields. */
 .masuk-form-st {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
@@ -2347,6 +2354,26 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
   .kerja-editorial-st .kerja-pill-st:has(input:checked) {{ background: transparent; color: {T.TEKS_UTAMA}; border: 2px solid {T.TEKS_UTAMA}; }}
 }}
 /* Akhir WORKER B editorial scoped. */
+
+/* ── Akun siap (sisi murid, Pintu Masuk layar 3) ── */
+.siap-label-st {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.TEKS_VARIAN}; }}
+.siap-badan-st {{ max-width: 34rem; margin: 0 auto; padding: {T.SP_5} {T.SP_4} {T.SP_8}; }}
+.siap-badan-st .siap-maskot-st {{ display: block; margin: 0 0 {T.SP_3}; }}
+.siap-badan-st .siap-alis-st {{ margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: {T.AKSEN_TEAL_TUA}; }}
+.siap-badan-st h1 {{ margin: {T.SP_2} 0; font: 800 clamp(1.6rem, 5vw, 2.2rem)/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.siap-badan-st h2 {{ margin: 0 0 {T.SP_3}; font: 700 1.05rem/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.siap-sub-st, .siap-catatan-st {{ color: {T.TEKS_VARIAN}; line-height: 1.6; }}
+.siap-info-st, .siap-cek-st {{ margin-top: {T.SP_5}; padding: {T.SP_4}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; border-radius: 16px; }}
+.siap-info-st dl {{ margin: 0; display: grid; gap: {T.SP_2}; }}
+.siap-info-st dl div {{ display: flex; justify-content: space-between; gap: {T.SP_3}; flex-wrap: wrap; }}
+.siap-info-st dt {{ color: {T.TEKS_VARIAN}; }}
+.siap-info-st dd {{ margin: 0; color: {T.TEKS_JUDUL}; overflow-wrap: anywhere; }}
+.siap-catatan-st {{ margin: {T.SP_3} 0 0; font-size: {T.UKURAN_TEKS_BANTUAN}; }}
+.siap-cek-st ol {{ margin: 0; padding-left: {T.SP_5}; display: grid; gap: {T.SP_2}; color: {T.TEKS_VARIAN}; }}
+.siap-aksi-st {{ margin: {T.SP_5} 0 0; }}
+.siap-tombol-st {{ display: flex; width: 100%; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border: 0; border-radius: 999px; background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 1rem/1 {T.FONT_HEADLINE}; text-decoration: none; cursor: pointer; }}
+.siap-nanti-st {{ text-align: center; margin: {T.SP_3} 0 0; }}
+.siap-nanti-st a {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 /* Rencana belajar jelas — kartu */
 .kartu-rencana-st .penanda-judul-rencana-lama-st,
 .kartu-rencana-st .penanda-rencana-lama-st {{ display: none; }}

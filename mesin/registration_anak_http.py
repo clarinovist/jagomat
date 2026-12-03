@@ -3,7 +3,7 @@
 Dipanggil `registration_http` hanya bila `daftar_anak_gate.keadaan()` bukan `LAMA`. `BELUM_SIAP` (sakelar
 hidup, antrean belum siap) menolak jujur tanpa menulis apa pun dan TIDAK jatuh ke alur akun guru. `ANAK`
 memakai saga yang sama dengan mode guru (`admin_registration.daftar_dengan_profil` + `ModeAnak`) lewat
-`subscription_registration.daftar_web`, lalu menerbitkan sesi murid dan mengalihkan ke `/murid`.
+`subscription_registration.daftar_web`, lalu menerbitkan sesi murid dan mengalihkan ke `/murid/akun-siap`.
 
 Validasi server otoritatif dan sebelum menulis apa pun. Hook khusus akun guru (kesepakatan kebijakan,
 analitik KPI, sinkron langganan) sengaja tidak dipanggil untuk akun murid. Sandi dan PIN tidak pernah
@@ -20,7 +20,7 @@ import ip_klien
 import laju_masuk
 import sessions
 
-TUJUAN_SETELAH_DAFTAR = "/murid"
+TUJUAN_SETELAH_DAFTAR = "/murid/akun-siap"  # layar jeda Akun siap (Pintu Masuk F4, keputusan Pemilik 3 Des)
 KUNCI_FORM = frozenset({
     "nama", "sandi", "nama_lengkap", "kelas_sekolah", "wa", "setuju", "pin", "pin_ulang", "token_form", "jalur",
 })
@@ -185,7 +185,7 @@ def _daftarkan(isian, tinjauan, token_form_mentah, keadaan):
 
 
 def _selesai(penangan, akun_baru, isian, token_baru) -> None:
-    """Terbitkan sesi murid lalu 303 ke /murid; sesi gagal (akun berubah) = 409 tanpa cookie."""
+    """Terbitkan sesi murid lalu 303 ke Akun siap; sesi gagal (akun berubah) = 409 tanpa cookie."""
     token = sessions.buat_dari_principal(akun_baru)
     if token is None:
         _kirim_form(penangan, isian, "Akun berubah saat pendaftaran. Silakan masuk lagi.", token_baru, 409)
@@ -198,7 +198,7 @@ def _selesai(penangan, akun_baru, isian, token_baru) -> None:
 
 
 def tangani_post(penangan, keadaan) -> None:
-    """Daftarkan anak secara idempoten (token form = operasi), lalu sesi murid dan redirect ke /murid."""
+    """Daftarkan anak secara idempoten (token form = operasi), lalu sesi murid dan redirect ke Akun siap."""
     import admin_http
     import admin_registration
     import admin_security

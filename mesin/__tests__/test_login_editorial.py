@@ -223,3 +223,14 @@ def test_tautan_daftarkan_anak_hanya_saat_sakelar_hidup(monkeypatch):
         raise RuntimeError("sakelar tak terbaca")
     monkeypatch.setattr(daftar_anak_gate, "aktif", rusak)
     assert 'href="/daftar"' not in auth_http.halaman_masuk().decode()
+
+
+def test_pesan_baru_keluar_hanya_dari_penanda_tetap():
+    """Pintu Masuk F4: /keluar -> /masuk?keluar=1; pesan statis, tidak memantulkan masukan."""
+    import auth_http
+    assert auth_http.RUTE_SESUDAH_KELUAR == "/masuk?keluar=1"
+    isi = auth_http.halaman_masuk(keluar=True).decode()
+    assert auth_http.COPY_KELUAR_JUDUL in isi and 'role="status"' in isi
+    assert auth_http.COPY_KELUAR_JUDUL not in auth_http.halaman_masuk().decode()
+    galat = auth_http.halaman_masuk("Sandi salah.", keluar=True).decode()
+    assert auth_http.COPY_KELUAR_JUDUL not in galat and "Sandi salah." in galat

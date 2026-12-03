@@ -57,6 +57,24 @@ def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
     return True
 
 
+def _get_akun_siap(penangan, kon, nama_login: str, siswa_id: int) -> bool:
+    """Layar "Akun siap" sesudah daftar (Pintu Masuk F4). Sakelar DAFTAR_AKUN_ANAK mati = False (jatuh ke 404 biasa).
+
+    Baca-saja; identitas hanya dari sesi. Tidak menampilkan sandi, kontak orang tua, atau kode murid.
+    """
+    import akun_siap_pages
+    import cek_murid
+    import cek_status
+    import daftar_anak_gate
+    if not daftar_anak_gate.aktif():
+        return False
+    baris = kon.execute("SELECT nama FROM siswa WHERE id = ?", (siswa_id,)).fetchone()
+    penangan._kirim_privat(akun_siap_pages.halaman(
+        nama_login=nama_login, nama_lengkap=baris["nama"] if baris else None,
+        kelas=cek_status.kelas_anak(kon, siswa_id), cek_aktif=cek_murid.gerbang_aktif()))
+    return True
+
+
 def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
     """Rute GET murid dengan koneksi yang sudah dibuka caller dispatch."""
     import student_pages
@@ -133,6 +151,9 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
             ada_paket=ada_paket, info_les=info_les,
             kini_buka=kini_les if (ada_paket and kelas_buka) else "",
         ))
+        return
+
+    if jalur == "/murid/akun-siap" and _get_akun_siap(penangan, kon, kredensial[0], siswa_id):
         return
 
     bagian = jalur.split("/")

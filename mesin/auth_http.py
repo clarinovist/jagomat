@@ -28,6 +28,10 @@ RUTE_LANJUT_HASIL = "/cek-kemampuan/hasil"
 # diikuti untuk peran guru (lihat `proses_masuk`). Bukan prefiks, bukan URL bebas.
 TUJUAN_LANJUT_CEK = frozenset({RUTE_LANJUT_MULAI, RUTE_LANJUT_HASIL})
 
+# Penanda tetap (tidak memantulkan masukan apa pun) untuk pesan "Kamu sudah keluar" di /masuk.
+RUTE_SESUDAH_KELUAR = "/masuk?keluar=1"
+COPY_KELUAR_JUDUL = "Kamu sudah keluar"
+COPY_KELUAR_ISI = "Sampai jumpa lagi. Masuk lagi kapan saja dengan nama dan sandimu."
 COPY_PETUNJUK_NAMA = "Nama login anak, atau nama pengguna guru dan admin."
 COPY_BELUM_PUNYA = "Belum punya akun?"
 COPY_TAUTAN_DAFTAR = "Daftarkan anak, cek kemampuan gratis"
@@ -76,7 +80,7 @@ def _pintu_daftar() -> str:
     )
 
 
-def halaman_masuk(galat: str = "", *, lanjut: str = "") -> bytes:
+def halaman_masuk(galat: str = "", *, lanjut: str = "", keluar: bool = False) -> bytes:
     """Render form masuk editorial; façade lama tetap berada di ``web``."""
     from font_lokal import tag_font_lokal, tanpa_impor_font_cdn
     from style_stitch import gaya_stitch
@@ -93,6 +97,11 @@ def halaman_masuk(galat: str = "", *, lanjut: str = "") -> bytes:
         '<b>Periksa kembali</b>'
         f'<p>{html.escape(galat)}</p></div>' if galat else ""
     )
+    if keluar and not galat:
+        kabar = (
+            '<div class="masuk-info-st" role="status" aria-atomic="true">'
+            f'<b>{html.escape(COPY_KELUAR_JUDUL)}</b><p>{html.escape(COPY_KELUAR_ISI)}</p></div>'
+        )
     deskripsi_galat = ' aria-describedby="galat-masuk"' if galat else ""
     body = f"""<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -158,6 +167,9 @@ def tangani_get(penangan, jalur: str) -> bool:
         galat = q["galat"][0]
     nilai_lanjut = q.get("lanjut", [])
     lanjut = tujuan_lanjut(nilai_lanjut[0]) if len(nilai_lanjut) == 1 else ""
+    if q.get("keluar") == ["1"]:
+        penangan._kirim(halaman_masuk(galat, lanjut=lanjut, keluar=True))
+        return True
     penangan._kirim(
         penangan._halaman_masuk_stitch(galat=galat, lanjut=lanjut)
     )
@@ -280,7 +292,7 @@ def tangani_post(penangan, jalur: str) -> bool:
         import tirai_orang_tua
         tirai_orang_tua.tutup_sesi(token)
     penangan.send_response(303)
-    penangan.send_header("Location", "/masuk")
+    penangan.send_header("Location", RUTE_SESUDAH_KELUAR)
     penangan.send_header("Set-Cookie", penangan._set_cookie(None))
     penangan.send_header("Content-Length", "0")
     penangan.end_headers()

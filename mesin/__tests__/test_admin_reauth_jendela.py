@@ -250,7 +250,7 @@ def test_logout_menutup_jendela_sesi_itu(transfer, admin):
     principal = auth.autentikasi(AKUN_ADMIN[0], SANDI_ADMIN)
     assert jendela.sah(admin, principal)
     kode, _isi, tajuk = minta_mentah(transfer, "/keluar", None, {}, {"Cookie": "osn_sesi=" + admin})
-    assert (kode, tajuk["Location"]) == (303, "/masuk")
+    assert (kode, tajuk["Location"]) == (303, "/masuk?keluar=1")
     assert not jendela.sah(admin, principal)
 
 
