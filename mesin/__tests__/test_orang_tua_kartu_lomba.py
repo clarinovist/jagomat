@@ -382,13 +382,14 @@ def test_galat_baca_lomba_tidak_menjatuhkan_halaman_orang_tua(ortu, monkeypatch)
     assert NAMA_A in isi and ID_KARTU not in isi
 
 
-def test_jalur_tautan_tanpa_login_tidak_memanggil_kartu_lomba(ortu, monkeypatch):
+def test_jalur_tautan_tanpa_login_memanggil_kartu_lomba_baca_saja(ortu, monkeypatch):
     _tugaskan_dan_isi(ortu)
     panggilan = []
-    monkeypatch.setattr(kartu_lomba, "kartu", lambda *a, **kw: panggilan.append(a) or "")
+    asli = kartu_lomba.kartu
+    monkeypatch.setattr(kartu_lomba, "kartu", lambda *a, **kw: panggilan.append(kw) or asli(*a, **kw))
 
     with ortu.server.buka() as kon:
         teks = orang_tua_http.isi_halaman(kon, orang_tua_http.konteks_tautan(ortu.akun_a.id_akun, ortu.a),
                                           ada_pin=False, baca_saja=True).decode("utf-8")
 
-    assert ID_KARTU not in teks and panggilan == []
+    assert ID_KARTU in teks and panggilan == [{"baca_saja": True}]

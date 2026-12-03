@@ -9,13 +9,13 @@ paling perlu dilatih. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
 Tidak pernah memuat soal, kunci, jawaban benar, pembahasan, malrule, kode diagnosis, atau kontak. Galat baca
 menghasilkan "" (fail-closed); hanya jenis galatnya yang dicatat.
 
-Catatan baca-saja: data Lomba tidak ditulis, tetapi `contest_anak.muat_ringkas` menutup sesi berjalan yang batas
-waktunya sudah lewat (satu UPDATE). Kartu ini karena itu hanya dipanggil dari halaman orang tua yang sudah masuk.
+Jalur tautan (baca saja, `baca_saja=True`) tidak menulis: `contest_anak.muat_ringkas` dan `contest_results.riwayat_sesi`
+dibaca tanpa UPDATE; sesi berjalan yang batasnya sudah lewat dihitung selesai di memori, sama dengan hasil penulisan.
 
 Bagian "Hasil lomba" (7f, `kartu_hasil`) adalah bagian terpisah: memuat hasil resmi yang dicatat Guru (nama event
 lengkap, tanggal, hasil, catatan Guru). Gerbangnya hanya sakelar `OSN_LOMBA` dan keberadaan baris, tidak
-penugasan atau status event, supaya hasil tetap terlihat setelah event diarsip. Hanya dipanggil dari halaman
-orang tua yang sudah masuk; jalur tautan tidak memanggilnya.
+penugasan atau status event, supaya hasil tetap terlihat setelah event diarsip. Dipakai akun murid dan jalur
+tautan (baca saja); gerbang PIN tirai dijalankan pemanggil sebelum kartu dibentuk.
 """
 from __future__ import annotations
 
@@ -159,14 +159,17 @@ def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, peng
     )
 
 
-def baca(kon, siswa_id: int, kini: int) -> Optional[RingkasLomba]:
-    """Data kartu untuk anak ini; None bila gerbang tertutup (data Lomba tidak dibaca sama sekali)."""
+def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[RingkasLomba]:
+    """Data kartu untuk anak ini; None bila gerbang tertutup (data Lomba tidak dibaca sama sekali).
+
+    `baca_saja=True` (jalur tautan): seluruh pembacaan tanpa tulis, lihat `contest_anak.muat_ringkas`.
+    """
     if not contest_gate.aktif_untuk(kon, siswa_id):
         return None
-    ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini)
+    ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini, baca_saja=baca_saja)
     penugasan = AS.ambil(kon, siswa_id)
     pengubah = nama_guru_pengubah(penugasan.diubah_oleh if penugasan else None)
-    return rakit(ringkas, R.progres(kon, siswa_id, kini), kini, pengubah)
+    return rakit(ringkas, R.progres(kon, siswa_id, kini, baca_saja=baca_saja), kini, pengubah)
 
 
 def _butir(data: RingkasLomba) -> list:
@@ -203,10 +206,10 @@ def blok(data: RingkasLomba) -> str:
             f'<ul class="ortu-daftar-st">{isi}</ul></section>')
 
 
-def kartu(kon, siswa_id: int, kini: int) -> str:
+def kartu(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> str:
     """HTML kartu, atau "" bila anak tidak ditugaskan, sakelar mati, atau galat baca (halaman tetap tampil tanpa kartu)."""
     try:
-        data = baca(kon, siswa_id, kini)
+        data = baca(kon, siswa_id, kini, baca_saja=baca_saja)
     except Exception as galat:  # noqa: BLE001 - kartu tambahan: galat apa pun tidak boleh menjatuhkan halaman orang tua
         _log.warning("kartu persiapan lomba dilewati: %s", type(galat).__name__)
         return ""

@@ -101,17 +101,20 @@ def paket_untuk_anak(kon, siswa_id: int) -> Optional[PK.PaketLomba]:
     return None if paket is None else _dengan_penugasan(paket, penugasan)
 
 
-def muat_ringkas(kon, siswa_id: int, sekarang: int) -> RingkasAnak:
+def muat_ringkas(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) -> RingkasAnak:
     """Data awal anak; menutup sesi yang batasnya lewat (lewat `sesi_berjalan`) sebelum membaca riwayat.
+
+    `baca_saja=True` (jalur tautan tanpa tulis): tidak menutup sesi, `berjalan` selalu None, dan riwayat dibaca dengan
+    `R.riwayat_sesi(baca_saja=True)`. Hanya untuk pembaca yang tidak memakai sesi berjalan (kartu Persiapan lomba).
 
     Tanpa penugasan yang event-nya terbaca -> `PaketTidakAda`. Pemanggil wajib lolos gerbang lebih dulu.
     """
     paket = paket_untuk_anak(kon, siswa_id)
     if paket is None:
         raise PaketTidakAda(siswa_id)
-    berjalan = K.sesi_berjalan(kon, siswa_id, sekarang)
+    berjalan = None if baca_saja else K.sesi_berjalan(kon, siswa_id, sekarang)
     terisi = K.nomor_terjawab(kon, siswa_id, berjalan.id) if berjalan else frozenset()
-    semua = R.riwayat_sesi(kon, siswa_id, sekarang)
+    semua = R.riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja)
     sah = _saring_sah(kon, siswa_id, semua)
     return RingkasAnak(
         paket=paket, berjalan=berjalan, sisa_detik=berjalan.sisa_detik(sekarang) if berjalan else 0,
