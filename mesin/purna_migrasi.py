@@ -12,7 +12,7 @@ Idempoten, tanpa seed, tanpa bump `user_version`.
 
 Tanggung jawab retensi: kebijakan retensi/penghapusan keluarga untuk `purna_*` mengikuti `pesanan_*`
 (`family_deletion` tidak menyentuh ledger keuangan, jadi voucher dan janji terbit
-ikut tetap sebagai bukti transaksi). Keputusan finalnya milik Pemilik (`docs/spec.md`, butir voucher dan kartu "Deposit dan laporan"); modul ini tidak menetapkan atau mengubah kebijakan itu.
+ikut tetap sebagai bukti transaksi). Keputusan finalnya milik Pemilik (`docs/spec.md:315-323`); modul ini tidak menetapkan atau mengubah kebijakan itu.
 """
 from __future__ import annotations
 
