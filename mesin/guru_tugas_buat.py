@@ -15,9 +15,10 @@ sesi pemenang yang dikembalikan.
 from __future__ import annotations
 
 import logging
+import secrets
 import sqlite3
 from datetime import datetime
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 import admin_store
 import admin_store_core
@@ -47,6 +48,9 @@ GALAT_CATAT_SESI = (dasar.GalatTugas, catatan.GalatCatatanSesi, ValueError)
 GALAT_SIMPAN = (dasar.GalatTugas, catatan.GalatCatatanSesi, sqlite3.Error, OSError, RuntimeError, ValueError)
 GALAT_BACA_JADWAL = (admin_store_core.StoreBelumSiap, sqlite3.Error)
 JENIS_PRIVAT = gtp.JENIS_PRIVAT
+# Sama dengan `teacher_pages._kandidat_seed`. Tidak diambil dari guru_tugas_pratinjau karena modul itu mengimpor ini (siklus).
+SEED_MAKS = 9_999_999
+KALI_COBA_SEED = 500
 
 
 class GalatBuat(Exception):
@@ -224,17 +228,42 @@ def _tautkan(sesi_id: int, siswa_id: int, pertemuan_pilihan: dict, kini: str) ->
                 tenggat=pertemuan_pilihan["tenggat"], dibuat=kini)
 
 
+def _seed_belum_dipakai(kon, siswa_id: int, seed: Optional[int]) -> int:
+    """`seed` yang diberi (wajib belum dipakai anak ini), atau seed acak yang belum dipakai. Aturan sama dengan
+    `teacher_pages.buat_sesi_seed_baru`, dibaca dari koneksi tulis yang sama."""
+    dipakai = {int(r["seed"]) for r in kon.execute("SELECT seed FROM sesi WHERE siswa_id = ?", (siswa_id,)).fetchall()}
+    if seed is not None:
+        if seed in dipakai:
+            raise ValueError("seed ini sudah dipakai siswa ini")
+        return seed
+    for _ in range(KALI_COBA_SEED):
+        kandidat = secrets.randbelow(SEED_MAKS) + 1
+        if kandidat not in dipakai:
+            return kandidat
+    raise RuntimeError("gagal menemukan seed baru")
+
+
+def _buat_sesi_latihan(kon, siswa_id: int, topik: str, level: Optional[str], jumlah_soal: Optional[int],
+                       seed: Optional[int], urutan: Optional[Tuple[str, ...]]) -> int:
+    """Sesi latihan biasa (`urutan` None, jalur lama) atau sesi dengan urutan template tetap (kompetensi)."""
+    if urutan is None:
+        return teacher_pages.buat_sesi_seed_baru(kon, siswa_id, level=level, topik=topik,
+                                                 jumlah_soal=jumlah_soal, seed=seed)
+    kandidat = _seed_belum_dipakai(kon, siswa_id, seed)
+    return database.buat_sesi_dari_urutan(kon, siswa_id, kandidat, urutan, topik=topik, level=level)
+
+
 def _sesi_dan_catatan(guru_akun: str, siswa_id: int, topik: str, tenggat, kini: str,
                       pertemuan_pilihan: Optional[dict], sumber: str,
                       jumlah_soal: Optional[int] = None, level: Optional[str] = None,
-                      seed: Optional[int] = None) -> Optional[int]:
+                      seed: Optional[int] = None, urutan: Optional[Tuple[str, ...]] = None) -> Optional[int]:
     """sesi_id bila semua baris tercatat; None bila gagal dan sesinya sudah dibatalkan (di luar blok commit).
 
-    `level` None = level kelas anak (jalur lama); bila diisi, generator memakai level itu.
+    `level` None = level kelas anak (jalur lama); bila diisi, generator memakai level itu. `urutan` diisi = sesi
+    dengan komposisi template itu (kompetensi); saat itu `level` harus level efektif, bukan None.
     """
     with database.buka() as kon:
-        sesi_id = teacher_pages.buat_sesi_seed_baru(kon, siswa_id, level=level, topik=topik,
-                                                    jumlah_soal=jumlah_soal, seed=seed)
+        sesi_id = _buat_sesi_latihan(kon, siswa_id, topik, level, jumlah_soal, seed, urutan)
         try:
             dasar.catat(sesi_id, siswa_id, guru_akun, topik, tenggat, kini, sumber=sumber)
             if pertemuan_pilihan is not None:
@@ -248,11 +277,11 @@ def _sesi_dan_catatan(guru_akun: str, siswa_id: int, topik: str, tenggat, kini: 
 def buat_sesi_dan_catat(guru_akun: str, siswa_id: int, topik: str, tenggat: Optional[str], kini: str, *,
                         pertemuan: Optional[dict] = None, sumber: str = dasar.SUMBER_BANK,
                         jumlah_soal: Optional[int] = None, level: Optional[str] = None,
-                        seed: Optional[int] = None) -> int:
+                        seed: Optional[int] = None, urutan: Optional[Tuple[str, ...]] = None) -> int:
     """Sesi latihan dan baris tugas (dan tautan bila `pertemuan` diberikan). Mengembalikan id sesi."""
     try:
         sesi_id = _sesi_dan_catatan(guru_akun, siswa_id, topik, tenggat, kini, pertemuan, sumber,
-                                    jumlah_soal=jumlah_soal, level=level, seed=seed)
+                                    jumlah_soal=jumlah_soal, level=level, seed=seed, urutan=urutan)
     except GALAT_SIMPAN as galat:
         _log.error("tugas guru gagal dibuat: %s", type(galat).__name__)
         raise GalatBuat(KODE_SIMPAN) from galat

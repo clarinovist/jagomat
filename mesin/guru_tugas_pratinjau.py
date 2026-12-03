@@ -13,8 +13,9 @@ from typing import Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import database
 import form_token
-import guru_tugas_buat as gtb
 import guru_jadwal_http as jadwal_http
+import guru_tugas_buat as gtb
+import guru_tugas_kompetensi as gkom
 import question_context
 from generator import Lembar
 
@@ -30,8 +31,10 @@ Sasaran = Sequence[Tuple[int, Optional[str]]]
 
 
 def aksi_token(isian: Mapping, seed: int) -> str:
-    """Pengikat token pratinjau: isian yang dipratinjau beserta seed-nya."""
-    return "pratinjau:%s|%s|%s|%d|%d" % (isian["untuk"], isian["topik"], isian["kesulitan"], isian["jumlah"], seed)
+    """Pengikat token pratinjau: isian yang dipratinjau beserta seed-nya. Kompetensi kosong = format lama persis."""
+    dasar = "pratinjau:%s|%s|%s|%d|%d" % (isian["untuk"], isian["topik"], isian["kesulitan"], isian["jumlah"], seed)
+    kompetensi = isian.get("kompetensi", gkom.KOSONG)
+    return dasar if kompetensi == gkom.KOSONG else "%s|%s" % (dasar, kompetensi)
 
 
 def buat_token(principal, sesi, isian: Mapping, seed: int) -> str:
@@ -67,7 +70,16 @@ def level_pakai(siswa_id: int, level: Optional[str]) -> Optional[str]:
     return level if level is not None else gtb.tingkat_anak(siswa_id)
 
 
-def blok_per_level(seed: int, topik: str, jumlah: int, sasaran: Sasaran) -> List[Tuple[str, Lembar]]:
+def _lembar_level(seed: int, topik: str, jumlah: int, level: str, kompetensi: str) -> Lembar:
+    """Lembar satu level: jalur lama memakai komposisi level; kompetensi memakai urutan template yang sama dengan kirim."""
+    if kompetensi == gkom.KOSONG:
+        return database.buat_lembar(seed, level=level, topik=topik, jumlah_soal=jumlah)
+    return database.buat_lembar(seed, urutan=gkom.urutan(kompetensi, jumlah), level=level, topik=topik,
+                                jumlah_soal=jumlah)
+
+
+def blok_per_level(seed: int, topik: str, jumlah: int, sasaran: Sasaran,
+                   kompetensi: str = gkom.KOSONG) -> List[Tuple[str, Lembar]]:
     """Soal per level efektif, semua dari `seed` yang sama. Murni: tidak menulis apa pun.
 
     Dipanggil dengan palang yang sama seperti `session_store.buat_sesi`; ValueError bila materi/templat belum dibuka.
@@ -75,6 +87,6 @@ def blok_per_level(seed: int, topik: str, jumlah: int, sasaran: Sasaran) -> List
     question_context.pastikan_materi_dibuka([topik])
     hasil: Dict[str, Lembar] = {}
     for level in dict.fromkeys(level_pakai(sid, lv) for sid, lv in sasaran):
-        lembar = database.buat_lembar(seed, level=level, topik=topik, jumlah_soal=jumlah)
+        lembar = _lembar_level(seed, topik, jumlah, level, kompetensi)
         hasil.setdefault(lembar.level, lembar)
     return list(hasil.items())

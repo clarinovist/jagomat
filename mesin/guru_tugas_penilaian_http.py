@@ -31,6 +31,7 @@ import guru_tugas_buat as gtb
 import guru_tugas_dasar as dasar
 import guru_tugas_http as gth
 import guru_tugas_kesulitan as gtk
+import guru_tugas_kompetensi as gkom
 import guru_tugas_pratinjau as pratinjau
 import jadwal_store as js
 import kontak_http
@@ -59,12 +60,16 @@ KUNCI_FORM = frozenset({"token", "untuk", "topik", "jumlah", "tenggat"})
 KUNCI_FORM_V2 = KUNCI_FORM | frozenset({"kesulitan"})
 KUNCI_FORM_AKSI = KUNCI_FORM_V2 | frozenset({"aksi"})
 KUNCI_FORM_PRATINJAU = KUNCI_FORM_AKSI | frozenset({"seed", "token_pratinjau"})
-KUNCI_FORM_SAH = (KUNCI_FORM, KUNCI_FORM_V2, KUNCI_FORM_AKSI, KUNCI_FORM_PRATINJAU)
-BATAS_KOLOM_TUGAS = len(KUNCI_FORM_PRATINJAU)  # kirim setelah pratinjau = 9 kolom; melebihi ini = form tak sah
+KUNCI_KOMPETENSI = frozenset({"kompetensi"})  # form v2 selalu mengirim kompetensi (kosong = Semua kompetensi)
+KUNCI_FORM_SAH = (KUNCI_FORM, KUNCI_FORM_V2, KUNCI_FORM_AKSI, KUNCI_FORM_PRATINJAU,
+                  KUNCI_FORM_AKSI | KUNCI_KOMPETENSI, KUNCI_FORM_PRATINJAU | KUNCI_KOMPETENSI)
+BATAS_KOLOM_TUGAS = len(KUNCI_FORM_PRATINJAU | KUNCI_KOMPETENSI)  # kirim setelah pratinjau = 10 kolom; lebih = form tak sah
 TEKS_SEED_TERPAKAI = "Soal pratinjau ini sudah dipakai. Klik Ganti semua soal."
 TEKS_PRATINJAU_GAGAL = "Soal belum bisa dipratinjau sekarang. Coba lagi sebentar."
 TEKS_KESULITAN_TAK_SAH = "Pilih tingkat kesulitan Mudah, Sedang, atau Sulit."
 TEKS_KESULITAN_TIDAK_TERSEDIA = "Tingkat kesulitan ini tidak tersedia untuk kelas anak."
+TEKS_KOMPETENSI_TIDAK_SAH = "Kompetensi tidak sah untuk topik ini."
+TEKS_KOMPETENSI_TIDAK_TERSEDIA = "Kompetensi ini belum tersedia untuk tingkat anak itu."
 
 
 
@@ -217,8 +222,8 @@ def _isian_form(isian: Optional[dict]) -> Optional[dict]:
     """Nilai awal form dari isian yang sudah divalidasi; semua string seperti nilai form."""
     if isian is None:
         return None
-    return {"topik": isian["topik"], "kesulitan": isian["kesulitan"], "jumlah": str(isian["jumlah"]),
-            "tenggat": isian["tenggat"] or ""}
+    return {"topik": isian["topik"], "kesulitan": isian["kesulitan"], "kompetensi": isian["kompetensi"],
+            "jumlah": str(isian["jumlah"]), "tenggat": isian["tenggat"] or ""}
 
 
 def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = "", *,
@@ -226,9 +231,10 @@ def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = ""
     import guru_tugas_buat_v2 as buat_v2
     opsi = _opsi_untuk_rinci(principal.id_akun, kini)
     token = form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN) if opsi else ""
-    return buat_v2.form(aksi=RUTE_BUAT, token=token, opsi=_dengan_kelas(opsi), topik=aturan.daftar_topik_tugas(),
+    topik = aturan.daftar_topik_tugas()
+    return buat_v2.form(aksi=RUTE_BUAT, token=token, opsi=_dengan_kelas(opsi), topik=topik,
                         terpilih=untuk_terpilih, tanggal_min=gth.hari_ini_wib(kini).isoformat(),
-                        isian=isian, pratinjau_html=pratinjau_html)
+                        isian=isian, pratinjau_html=pratinjau_html, kompetensi=gkom.pilihan(topik))
 
 
 def _kirim_hub(penangan, principal, kini: str, *, tab: str, saring: str = "semua", pesan: str = "",
@@ -317,13 +323,23 @@ def _level_anak(tingkat: Optional[str], topik: str, kesulitan: str) -> Tuple[Opt
     return target, None
 
 
+def _kompetensi_tersedia(topik: str, kompetensi: str, level: Optional[str], tingkat: Optional[str]) -> bool:
+    """Jalur lama (kosong) selalu lolos. Selain itu template harus ada di komposisi level efektif anak (`level` None = tingkat)."""
+    if kompetensi == gkom.KOSONG:
+        return True
+    return gkom.tersedia_di_level(topik, kompetensi, level if level is not None else tingkat)
+
+
 def _sasaran_buat(penangan, guru_id: str, siswa_ids: List[int], topik: str, kesulitan: str, tenggat,
-                  kini: str) -> Optional[List[Tuple[int, Optional[str]]]]:
+                  kini: str, kompetensi: str = gkom.KOSONG) -> Optional[List[Tuple[int, Optional[str]]]]:
     """(siswa_id, level) tiap anak bila SEMUA lolos; None bila ada yang ditolak (respons sudah dikirim, tanpa efek)."""
     sasaran = []
     for sid in siswa_ids:
         try:
-            level, teks = _level_anak(gtb.tingkat_anak(sid), topik, kesulitan)
+            tingkat = gtb.tingkat_anak(sid)
+            level, teks = _level_anak(tingkat, topik, kesulitan)
+            if teks is None and not _kompetensi_tersedia(topik, kompetensi, level, tingkat):
+                teks = TEKS_KOMPETENSI_TIDAK_TERSEDIA
             if teks is not None:
                 _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, teks)
                 return None
@@ -354,16 +370,20 @@ def _isian_buat(penangan, data, kini: str) -> Optional[dict]:
         _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, TEKS_KESULITAN_TAK_SAH)
         return None
     topik = data["topik"]
+    kompetensi = data.get("kompetensi", gkom.KOSONG)
     try:
         if not aturan.topik_tugas_sah(topik):
             _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, gth.TEKS_TOPIK_TIDAK_SAH)
+            return None
+        if not gkom.kompetensi_sah(topik, kompetensi):
+            _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, TEKS_KOMPETENSI_TIDAK_SAH)
             return None
         tenggat = aturan.baca_tenggat(data["tenggat"], gth.hari_ini_wib(kini))
     except ValueError as galat:
         _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
         return None
     return {"untuk": data["untuk"], "topik": topik, "kesulitan": kesulitan, "jumlah": int(jumlah_teks),
-            "tenggat": tenggat}
+            "tenggat": tenggat, "kompetensi": kompetensi}
 
 
 def _seed_dari_form(data) -> Optional[int]:
@@ -372,11 +392,18 @@ def _seed_dari_form(data) -> Optional[int]:
     return int(teks) if pratinjau.POLA_SEED.fullmatch(teks) else None
 
 
+def _argumen_sesi(sid: int, level: Optional[str], isian: dict) -> dict:
+    """Jalur lama: jumlah dan level anak seperti biasa. Kompetensi: urutan template tetap dan level efektif anak."""
+    if isian["kompetensi"] == gkom.KOSONG:
+        return {"jumlah_soal": isian["jumlah"], "level": level}
+    return {"level": pratinjau.level_pakai(sid, level), "urutan": gkom.urutan(isian["kompetensi"], isian["jumlah"])}
+
+
 def _buat_semua(penangan, guru_id: str, sasaran, isian: dict, kini: str, *, seed: Optional[int] = None) -> None:
     for sid, level in sasaran:
         try:
             gtb.buat_sesi_dan_catat(guru_id, sid, isian["topik"], isian["tenggat"], kini,
-                                    jumlah_soal=isian["jumlah"], level=level, seed=seed)
+                                    seed=seed, **_argumen_sesi(sid, level, isian))
         except gtb.GalatBuat as galat:
             gth._kirim_galat_buat(penangan, galat.kode)
             return
@@ -391,7 +418,7 @@ def _tampil_pratinjau(penangan, principal, data, isian: dict, sasaran, kini: str
         _kirim_tolak(penangan, 503, gth.JUDUL_TOLAK, TEKS_PRATINJAU_GAGAL)
         return
     try:
-        blok = pratinjau.blok_per_level(seed, isian["topik"], isian["jumlah"], sasaran)
+        blok = pratinjau.blok_per_level(seed, isian["topik"], isian["jumlah"], sasaran, isian["kompetensi"])
     except ValueError as galat:
         _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
         return
@@ -454,7 +481,7 @@ def tangani_post(penangan, jalur: str) -> bool:
     if isian is None:
         return True
     sasaran = _sasaran_buat(penangan, principal.id_akun, siswa_ids, isian["topik"], isian["kesulitan"],
-                            isian["tenggat"], kini)
+                            isian["tenggat"], kini, isian["kompetensi"])
     if sasaran is None:
         return True
     _proses_aksi(penangan, principal, data, isian, sasaran, kini)

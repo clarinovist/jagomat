@@ -159,3 +159,36 @@ Array.prototype.forEach.call(daftar, function (sel) {
 })();"""
 
 HASH_KELAS_UNTUK = _hash(SKRIP_KELAS_UNTUK)
+
+
+def memiliki_kompetensi_topik(isi: bytes) -> bool:
+    return bool(re.search(rb'<select\b[^>]*\bdata-topik-ke=', isi))
+
+
+# 5. `SKRIP_KOMPETENSI_TOPIK` (keputusan Pemilik 3 Des 2026 untuk mockup Kompetensi): saat Topik berubah, opsi Kompetensi
+#    milik topik lain disembunyikan dan dinonaktifkan; pilihan yang tak cocok direset ke "Semua kompetensi". Hanya
+#    atribut opsi, tanpa network/storage. Server tetap memvalidasi kompetensi terhadap topik.
+SKRIP_KOMPETENSI_TOPIK = r"""(function () {
+'use strict';
+var daftar = document.querySelectorAll('select[data-topik-ke]');
+Array.prototype.forEach.call(daftar, function (kom) {
+  var topik = document.getElementById(kom.getAttribute('data-topik-ke'));
+  if (!topik) return;
+  function perbarui() {
+    var aktif = topik.value;
+    var cocok = false;
+    Array.prototype.forEach.call(kom.options, function (opsi) {
+      var milik = opsi.getAttribute('data-topik');
+      var tampil = !milik || milik === aktif;
+      opsi.hidden = !tampil;
+      opsi.disabled = !tampil;
+      if (tampil && opsi.selected) cocok = true;
+    });
+    if (!cocok) kom.value = '';
+  }
+  topik.addEventListener('change', perbarui);
+  perbarui();
+});
+})();"""
+
+HASH_KOMPETENSI_TOPIK = _hash(SKRIP_KOMPETENSI_TOPIK)

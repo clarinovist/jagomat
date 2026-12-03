@@ -1,12 +1,15 @@
 """Form "Buat tugas" Panel Guru v2 mengikuti mockup (P6f): Untuk, Kelas, Topik, Kompetensi, Tingkat kesulitan,
 Jumlah soal, Tenggat.
 
-Server menerima `token, untuk, topik, jumlah, tenggat`, `kesulitan` (`guru_tugas_penilaian_http.KUNCI_FORM_V2`) dan
-`aksi`: "pratinjau" (tampilkan soal) atau "kirim" (buat tugas). Tombol bawaan "Pratinjau soal" dan "Kirim tugas" memakai
-aksi itu; setelah pratinjau, baris tombol diganti kartu pratinjau yang punya tombolnya sendiri.
+Server menerima `token, untuk, topik, jumlah, tenggat`, `kesulitan` (`guru_tugas_penilaian_http.KUNCI_FORM_V2`),
+`kompetensi` (kosong = Semua kompetensi, jalur lama) dan `aksi`: "pratinjau" (tampilkan soal) atau "kirim" (buat
+tugas). Tombol bawaan "Pratinjau soal" dan "Kirim tugas" memakai aksi itu; setelah pratinjau, baris tombol diganti
+kartu pratinjau yang punya tombolnya sendiri.
 Tingkat kesulitan (keputusan Pemilik 3 Des 2026): Mudah, Sedang, Sulit dengan label relatif kelas anak; label itu
-hanya untuk panel guru. Campur belum dibangun dan tampil nonaktif dengan "segera" tanpa `name`. Kompetensi belum ada
-di katalog, jadi juga nonaktif dengan "segera". Kelas hanya tampilan: diisi dari `data-kelas`
+hanya untuk panel guru. Campur belum dibangun dan tampil nonaktif dengan "segera" tanpa `name`.
+Kompetensi memakai `guru_tugas_kompetensi`: opsi tiap topik membawa `data-topik`, dan skrip
+`guru_panel_v2_browser.SKRIP_KOMPETENSI_TOPIK` menyembunyikan opsi topik lain. Server tetap memvalidasi.
+Kelas hanya tampilan: diisi dari `data-kelas`
 opsi Untuk yang dipilih (`guru_panel_v2_browser.SKRIP_KELAS_UNTUK`); nilai awal dari opsi terpilih, jadi tanpa JS
 pun benar untuk pilihan awal.
 """
@@ -23,6 +26,7 @@ JUMLAH_PILIHAN = (5, 8, 10, 15, 20, 30)
 JUMLAH_BAWAAN = 8
 KELAS_KELOMPOK = "Sesuai anggota kelompok"
 ID_KELAS = "bt-kelas"
+ID_TOPIK = "bt-topik"
 
 
 def _opsi_untuk(opsi: Sequence[Mapping], terpilih: str) -> str:
@@ -53,6 +57,16 @@ def _opsi_topik(topik: Sequence[tuple], terpilih: str) -> str:
     )
 
 
+def _opsi_kompetensi(pilihan: Sequence[tuple], terpilih: str) -> str:
+    """"Semua kompetensi" (nilai kosong, jalur lama) lalu (topik, template, nama) dengan `data-topik`."""
+    semua = '<option value=""%s>Semua kompetensi</option>' % (" selected" if terpilih == "" else "")
+    return semua + "".join(
+        '<option value="%s" data-topik="%s"%s>%s</option>'
+        % (_e(template), _e(topik), " selected" if template == terpilih else "", _e(nama))
+        for topik, template, nama in pilihan
+    )
+
+
 def _kesulitan(terpilih: str = gtk.BAWAAN) -> str:
     pil = "".join(
         '<label class="%spil %spil-r"><input type="radio" name="kesulitan" value="%s"%s>%s <small>%s</small></label>'
@@ -79,11 +93,13 @@ def _baris_aksi(pratinjau_html: str) -> str:
 
 
 def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tuple], terpilih: str,
-         tanggal_min: str, isian: Optional[Mapping[str, str]] = None, pratinjau_html: str = "") -> str:
+         tanggal_min: str, isian: Optional[Mapping[str, str]] = None, pratinjau_html: str = "",
+         kompetensi: Sequence[tuple] = ()) -> str:
     """HTML kartu Buat tugas v2; `opsi` = [{kode, label, kelas}] milik guru, `topik` = [(id, label)].
 
-    `isian` (topik, kesulitan, jumlah, tenggat, semua string) mengisi nilai awal setelah pratinjau. `pratinjau_html`
-    menggantikan baris tombol bawaan dengan kartu pratinjau.
+    `kompetensi` = [(topik_id, template_id, nama)] dari `guru_tugas_kompetensi.pilihan`. `isian` (topik, kesulitan,
+    kompetensi, jumlah, tenggat, semua string) mengisi nilai awal setelah pratinjau. `pratinjau_html` menggantikan
+    baris tombol bawaan dengan kartu pratinjau.
     """
     if not opsi:
         return '<h3>Buat tugas</h3><p class="%ssub">Belum ada murid atau kelompok aktif.</p>' % P
@@ -94,15 +110,16 @@ def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tupl
         '<div class="%sform-t">'
         '<label>Untuk<select name="untuk" required data-kelas-ke="%s">%s</select></label>'
         '<label>Kelas<input id="%s" value="%s" readonly aria-readonly="true"></label>'
-        '<label>Topik<select name="topik" required>%s</select></label>'
-        '<label>Kompetensi <small>segera</small><select disabled><option>Segera tersedia</option></select></label>'
+        '<label>Topik<select id="%s" name="topik" required>%s</select></label>'
+        '<label>Kompetensi<select name="kompetensi" data-topik-ke="%s">%s</select></label>'
         '%s'
         '<div class="%sf">Jumlah soal<div class="%spil-grup" role="radiogroup" aria-label="Jumlah soal">%s</div></div>'
         '<label class="%spenuh">Tenggat (opsional)<input type="date" name="tenggat" min="%s"%s>'
         '<small>Pengingat tenggat ke anak dan orang tua masuk antrean WhatsApp admin.</small></label>'
         '</div>%s</form>'
         % (_e(aksi), _e(token), P, ID_KELAS, _opsi_untuk(opsi, terpilih), ID_KELAS,
-           _e(_kelas_awal(opsi, terpilih)), _opsi_topik(topik, nilai.get("topik", "")),
+           _e(_kelas_awal(opsi, terpilih)), ID_TOPIK, _opsi_topik(topik, nilai.get("topik", "")),
+           ID_TOPIK, _opsi_kompetensi(kompetensi, nilai.get("kompetensi", "")),
            _kesulitan(nilai.get("kesulitan", gtk.BAWAAN)),
            P, P, _jumlah(nilai.get("jumlah", str(JUMLAH_BAWAAN))), P,
            _e(tanggal_min), _nilai_tenggat(nilai.get("tenggat", "")),
