@@ -73,7 +73,7 @@ GRUP_SECTION = (
     ("Orang", ("siswa", "guru", "lembaga")),
     ("Konten", ("kurikulum", "lomba", "cek-topik", "templat", "profil_guru")),
     ("Sistem", ("sakelar", "aturan_les", "riwayat")),
-    (GRUP_LAINNYA, ("riset", "langganan", "laporan")),
+    (GRUP_LAINNYA, ("riset", "laporan")),
 )
 # Id section yang valid tetapi tidak punya butir menu sendiri: menyorot butir menu induknya.
 MENU_INDUK = {
@@ -87,6 +87,7 @@ MENU_INDUK = {
     "operasional": "sakelar",
     "pendaftaran": "sakelar",
     "kpi": "ringkasan",
+    "langganan": "ringkasan",  # halaman lama tanpa butir menu (sama seperti kpi)
     "ai": "sakelar",
 }
 # Fitur yang dijadwalkan mati (docs/plan/2026-11-20-matikan-kpi-dan-ai.md): diberi tanda kecil di menu.

@@ -31,6 +31,8 @@ SEBELUM ledger dibaca. Aturan yang ditegakkan di sini:
   `dibayar`, `ditolak`) tetap diterima supaya tautan lama tidak putus; `?halaman=` lama juga masih dibaca.
   Hanya render + kueri baca: tombol "Periksa" menuju halaman verifikasi jenis yang sudah ada, tombol lain ke
   `/admin/pesanan/tagihan?kode=` (kerangka Detail tagihan untuk ketiga jenis, baca-saja).
+- Pencarian Kotak masuk (nama anak atau kode tagihan) lewat POST `/admin/pesanan` dengan token CSRF admin, pola
+  Anak & orang tua; hasil dirender langsung. Kata kunci tidak pernah masuk URL (T4c-0).
 - Tidak ada kontak orang tua di halaman ini: pembaca hanya mengisi `nama_anak`/`akun`, tanpa nomor WhatsApp.
 """
 from __future__ import annotations
@@ -83,6 +85,10 @@ AKSI_VOUCHER = "catat_voucher_pakai"
 AKSI_RUTE = {RUTE_PERIKSA: AKSI_PERIKSA, RUTE_REFUND: AKSI_REFUND, RUTE_VOUCHER: AKSI_VOUCHER}
 _AKSI_UI = {ui.AKSI_PERIKSA: AKSI_PERIKSA, ui.AKSI_REFUND: AKSI_REFUND, ui.AKSI_VOUCHER: AKSI_VOUCHER}
 MAKS_HALAMAN = 100000
+# Kotak masuk: `q` lama di GET diterima lalu diabaikan (tautan lama tidak 404); kata kunci hanya lewat POST.
+KUNCI_QUERY_KOTAK = frozenset(("hal", "halaman", "hasil", "status", "jenis", "q"))
+KUNCI_POST_KOTAK = frozenset(("q", "jenis", "status", "hal"))
+PANJANG_CARI = 60  # sama dengan maxlength isian cari
 _POLA_ORDER = re.compile(r"ord_[0-9a-f]{32}")
 _PANJANG_OPERASI = 32
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
@@ -103,25 +109,32 @@ def _runtime_periksa(penangan):
 
 # --- GET -------------------------------------------------------------------
 
-def _halaman_query(penangan):
-    """(halaman, hasil, status, jenis, q) dari query Kotak masuk.
+def _saring_kotak(query) -> tuple:
+    """(halaman, hasil, status, jenis) dari query Kotak masuk; nilai di luar allow-list = ValueError.
 
     `status` bawaan = "menunggu" (Menunggu verifikasi); kunci lama (`menunggu`, `belum_bayar`, `dibayar`, `ditolak`)
     sengaja dipertahankan supaya tautan lama tetap menunjuk filter yang sama. `?halaman=` lama tetap dibaca.
-    `?q=` = kotak cari GET (nama anak atau kode tagihan), disaring setelah daftar dibaca.
     """
-    query = h._query(penangan, diizinkan={"hal", "halaman", "hasil", "status", "jenis", "q"})
     halaman = h._angka(query.get("hal", query.get("halaman")), 1)
     hasil, jenis = query.get("hasil"), query.get("jenis")
     saring = query.get("status", bayar_semua.STATUS_BAWAAN)
-    q = (query.get("q") or "").strip()[:60]
     if halaman > MAKS_HALAMAN or (hasil is not None and hasil not in masuk_ui.KODE_HASIL):
         raise ValueError("query tidak sah")
     if saring not in bayar_semua.KODE_STATUS:
         raise ValueError("query tidak sah")
     if jenis is not None and jenis not in bayar_semua.KODE_JENIS:
         raise ValueError("query tidak sah")
-    return halaman, hasil, saring, jenis, q
+    return halaman, hasil, saring, jenis
+
+
+def _halaman_query(penangan):
+    """(halaman, hasil, status, jenis) dari query GET Kotak masuk. `?q=` diterima lalu diabaikan."""
+    return _saring_kotak(h._query(penangan, diizinkan=KUNCI_QUERY_KOTAK))
+
+
+def _kata_cari(query) -> str:
+    """Kata kunci pencarian dari POST, dipotong ke panjang isian."""
+    return (query.get("q") or "").strip()[:PANJANG_CARI]
 
 
 def _saring_cari(baris, q: str):
@@ -371,17 +384,23 @@ def tangani_get(penangan, jalur) -> bool:
         _get_tagihan(penangan, principal)
         return True
     try:
-        halaman, hasil, saring, jenis, q = _halaman_query(penangan)
+        halaman, hasil, saring, jenis = _halaman_query(penangan)
     except ValueError:
         h._tidak_ada(penangan)
         return True
+    _kirim_kotak(penangan, principal, halaman, hasil, saring, jenis, csrf=_csrf_kotak(penangan, principal))
+    return True
+
+
+def _kirim_kotak(penangan, principal, halaman: int, hasil, saring: str, jenis, *, q: str = "", csrf: str = "") -> None:
+    """Baca dan render Kotak masuk. `q` dan `csrf` hanya dari POST pencarian."""
     try:
         baris, gagal, terpilih, hitung_jenis, hitung_status = _baca_kotak_masuk(jenis, saring)
         # Ketiga ledger tak terbaca: jangan tampilkan halaman kosong yang menyesatkan.
         if set(gagal) == bayar_semua.KODE_JENIS:
             _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
                    judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
-            return True
+            return
         if q:
             # Sudah diisi nama oleh _saring_cari; jangan baca ulang.
             terpilih = _saring_cari(tuple(terpilih), q)
@@ -395,13 +414,44 @@ def tangani_get(penangan, jalur) -> bool:
     except _GALAT_BACA:
         _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
                judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
-        return True
+        return
     _kirim(penangan, principal, masuk_ui.halaman(
         tampil, jenis=jenis, status=saring, halaman=halaman, total=len(terpilih),
         hitungan_jenis=hitung_jenis, hitungan_status=hitung_status, sekarang=sekarang, gagal=gagal, hasil=hasil,
-        gerbang_terbuka=gerbang, rekening_terisi=rekening, q=q),
+        gerbang_terbuka=gerbang, rekening_terisi=rekening, q=q, csrf=csrf),
         judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
-    return True
+
+
+def _csrf_kotak(penangan, principal) -> str:
+    """Token pencarian Kotak masuk (pola Anak & orang tua); tanpa sesi berkuki = kosong, sehingga tanpa form."""
+    token_sesi = h._token_sesi(penangan, principal)
+    return h._csrf(h._akun_principal(principal), token_sesi) if token_sesi else ""
+
+
+def _post_cari_kotak(penangan, principal, data) -> None:
+    """Pencarian POST: token CSRF dicek dulu (salah = PermissionError/403), lalu hasil dirender tanpa redirect."""
+    token_sesi = h._wajib_cookie(penangan, principal)
+    h._cek_csrf(h._akun_principal(principal), token_sesi, data.get("csrf"))
+    query = {nama: nilai for nama, nilai in data.items() if nama != "csrf"}
+    if set(query) - KUNCI_POST_KOTAK:
+        raise ValueError("field pencarian tidak dikenal")
+    halaman, _hasil, saring, jenis = _saring_kotak(query)
+    _kirim_kotak(penangan, principal, halaman, None, saring, jenis, q=_kata_cari(query),
+                 csrf=_csrf_kotak(penangan, principal))
+
+
+def _tangani_cari_kotak(penangan) -> None:
+    principal = _admin(penangan)
+    if principal is None:
+        h._tidak_ada(penangan)
+        return
+    try:
+        data = admin_security.baca_form(penangan, maksimum_field=8)
+        _post_cari_kotak(penangan, principal, data)
+    except PermissionError:
+        h._galat(penangan, 403, ui.COPY_GALAT_FORM)
+    except ValueError:
+        h._galat(penangan, 400, ui.COPY_GALAT_ISIAN)
 
 
 # --- POST ------------------------------------------------------------------
@@ -493,6 +543,9 @@ def _jalankan(penangan, principal, jalur: str, data: dict) -> None:
 
 def tangani_post(penangan, jalur) -> bool:
     if admin_verifikasi_http.tangani_post(penangan, jalur) or admin_rekening_http.tangani_post(penangan, jalur):
+        return True
+    if jalur == RUTE:
+        _tangani_cari_kotak(penangan)
         return True
     if jalur not in AKSI_RUTE:
         return False

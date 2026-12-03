@@ -29,6 +29,7 @@ import harga_validasi
 import guru_honor_dasar as hd
 import jadwal_admin_http as jah
 import pengaturan_les as pl
+import pengganti_cek
 import pesanan_alur as alur
 
 RUTE = "/admin/kelas/pengaturan-les"
@@ -162,9 +163,20 @@ def _kartu_harga() -> str:
             % (_e(COPY_HARGA_PINDAH), harga_ui.RUTE, _e(COPY_HARGA_TAUTAN)))
 
 
+def _aturan_pengganti() -> str:
+    """Aturan pengganti baca-saja; angka diambil dari konstanta `pengganti_cek`, tidak ditulis tangan di sini."""
+    return (
+        '<p class="admin-meta">Tawaran pengganti yang belum dijawab guru selama %d jam diingatkan ke admin '
+        'untuk ditawarkan ke guru lain.</p>'
+        '<p class="admin-meta">Jika akses guru pengganti aktif, admin hanya bisa menetapkan pengganti langsung '
+        'untuk sesi yang mulai kurang dari %d jam lagi, dan wajib mencentang bahwa guru sudah setuju.</p>'
+        % (pengganti_cek.JAM_INGAT, pengganti_cek.JAM_MENDADAK)
+    )
+
+
 def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
     if id_area == "guru":
-        return _baris_pengganti(atur)
+        return _baris_pengganti(atur) + _aturan_pengganti()
     if id_area == "bintang-guru":
         return '<p class="admin-meta">%s</p>' % _e(COPY_BOBOT_BINTANG)
     return ""

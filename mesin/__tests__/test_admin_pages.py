@@ -209,8 +209,9 @@ def test_nav_badge_titik_dan_label_persis_mockup():
                   'Kelompok Mini', 'Jadwal Private', 'Ketersediaan guru', 'Pesan WhatsApp',
                   'Anak &amp; orang tua', 'Guru', 'Lembaga', 'Kurikulum',
                   'Topik Cek Kemampuan', 'Templat pesan', 'Profil guru publik',
-                  'Sakelar fitur', 'Aturan les', 'Riwayat admin', 'Riset konsumen', 'Langganan lama'):
+                  'Sakelar fitur', 'Aturan les', 'Riwayat admin', 'Riset konsumen'):
         assert '<span class="admin-nav-label-menu">%s</span>' % label in isi
+    assert '<span class="admin-nav-label-menu">Langganan lama</span>' not in isi
     assert isi.count('<svg') >= 20  # ikon per menu, desktop + seluler
     assert 'admin-nav-badge">4<span class="admin-sr"> hal menunggu keputusan' in isi
     assert 'role="img" aria-label="Perlu perhatian"' in isi

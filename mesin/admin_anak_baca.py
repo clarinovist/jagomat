@@ -49,6 +49,7 @@ BATAS_IN = 400
 FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
 ZONA_WIB = timezone(timedelta(hours=7))
 HARI_PENGINGAT = 7
+PANJANG_DIGIT_WA = 4  # cari tepat sepanjang ini (digit) = 4 digit akhir WA orang tua
 
 FILTER = ("semua", "paket_aktif", "habis_7", "belum_lunas", "tanpa_paket", "tautan_belum", "akun_lama")
 LABEL_FILTER = {
@@ -103,6 +104,7 @@ class AkunLamaBaris:
     alias: str
     jumlah_anak: int
     dibuat: Optional[int]
+    aktivitas: Optional[str] = None  # sesi terakhir anak-anaknya (waktu naif); None = belum ada sesi
 
 
 @dataclass(frozen=True)
@@ -372,7 +374,8 @@ def _dibuat_akun(mentah) -> Dict[str, int]:
     return hasil
 
 
-def _akun_lama(kon, konteks: Q.KonteksAdmin, akun_mentah: Iterable[Mapping], mentah) -> Tuple[AkunLamaBaris, ...]:
+def _akun_lama(kon, konteks: Q.KonteksAdmin, akun_mentah: Iterable[Mapping], mentah,
+                aktivitas: Optional[Mapping[str, str]] = None) -> Tuple[AkunLamaBaris, ...]:
     """Akun peran guru tanpa lembaga dan bukan guru daftar sendiri (definisi brief P11)."""
     mandiri = admin_antrean_guru.id_guru_mandiri(mentah)
     try:
@@ -392,9 +395,41 @@ def _akun_lama(kon, konteks: Q.KonteksAdmin, akun_mentah: Iterable[Mapping], men
             continue
         if pengguna.startswith(guru_status.AWALAN_TOMBSTONE):
             continue
-        hasil.append(AkunLamaBaris(akun["id_akun"], pengguna, jumlah.get(pengguna, 0), dibuat.get(akun["id_akun"])))
+        hasil.append(AkunLamaBaris(akun["id_akun"], pengguna, jumlah.get(pengguna, 0), dibuat.get(akun["id_akun"]),
+                                   (aktivitas or {}).get(pengguna)))
     hasil.sort(key=lambda item: (item.alias.casefold(), item.alias))
     return tuple(hasil)
+
+
+def _wa_empat_digit(cari: str) -> bool:
+    """True bila `cari` tepat empat digit ASCII (bentuk pencarian 4 digit akhir WA orang tua)."""
+    return len(cari) == PANJANG_DIGIT_WA and cari.isascii() and cari.isdigit()
+
+
+def _siswa_cocok_wa(kon, siswa_ids: Sequence[int], akun_mentah: Iterable[Mapping], cari: str) -> frozenset:
+    """Anak yang nomor WA akun murid aktifnya berakhiran `cari`; kosong bila `cari` bukan 4 digit.
+
+    Sumber = akun murid anak (bukan pemilik). Nomor tidak keluar dari fungsi ini: hanya id anak yang cocok.
+    """
+    if not _wa_empat_digit(cari):
+        return frozenset()
+    murid = students.id_akun_murid_banyak(kon, siswa_ids, akun=akun_mentah)
+    wa = _peta_kontak(kon, murid.values())
+    return frozenset(sid for sid, akun in murid.items()
+                     if "".join(c for c in wa.get(akun, "") if c.isdigit()).endswith(cari))
+
+
+def _aktivitas_per_pemilik(identitas: Sequence[Mapping]) -> Dict[str, str]:
+    """{pemilik: aktivitas terakhir anak-anaknya}; anak tanpa sesi tidak menambah entri."""
+    hasil: Dict[str, str] = {}
+    for item in identitas:
+        waktu = item.get("aktivitas")
+        if not waktu:
+            continue
+        pemilik = item.get("pemilik") or ""
+        if waktu > hasil.get(pemilik, ""):
+            hasil[pemilik] = waktu
+    return hasil
 
 
 def _cocok_filter(item: BarisAnak, nama_filter: str) -> bool:
@@ -483,20 +518,21 @@ def baca_daftar(
             login_peta.get(siswa_id),
         ))
 
+    cocok_wa = _siswa_cocok_wa(kon, siswa_ids, mentah_akun, cari)
     populasi = baris
     if cari:
         jarum = cari.casefold()
         populasi = [
             item for item in populasi
-            if any(jarum in nilai.casefold()
-                   for nilai in (item.nama, item.pemilik, item.kode or "", item.login or ""))
+            if item.id in cocok_wa or any(jarum in nilai.casefold()
+                                          for nilai in (item.nama, item.pemilik, item.kode or "", item.login or ""))
         ]
     jumlah_filter = [("semua", len(populasi))]
     jumlah_filter.extend(
         (nama, sum(1 for item in populasi if _cocok_filter(item, nama)))
         for nama in FILTER[1:-1]
     )
-    akun_lama = _akun_lama(kon, konteks, mentah_akun, mentah)
+    akun_lama = _akun_lama(kon, konteks, mentah_akun, mentah, _aktivitas_per_pemilik(identitas))
     if cari:
         akun_lama = tuple(item for item in akun_lama if cari.casefold() in item.alias.casefold())
     jumlah_filter.append(("akun_lama", len(akun_lama)))

@@ -89,3 +89,15 @@ def test_peta_pekan_sel_kosong_dan_terisi():
 def test_menit_pekan_hitung_irisan_sesi():
     peta = _peta(sesi=[(G1, k.ke_baku_wib(SENIN, 1050), 60)])  # 17.30-18.30, irisan 30 menit
     assert k.menit_pekan(peta, G1, SENIN) == (180, 30)
+
+
+def test_urut_jam_kosong_tersedikit_dan_terbanyak_berlawanan(monkeypatch):
+    sisa = {G1: 120, G2: 300, "akun_" + "3" * 32: 60}
+    monkeypatch.setattr(k, "sisa_menit_pekan", lambda peta, guru, senin: sisa[guru])
+    assert k.urut_jam_kosong(None, sisa, SENIN) == ("akun_" + "3" * 32, G1, G2)
+    assert k.urut_jam_kosong_terbanyak(None, sisa, SENIN) == (G2, G1, "akun_" + "3" * 32)
+
+
+def test_urut_jam_kosong_terbanyak_seri_dipecah_id_guru(monkeypatch):
+    monkeypatch.setattr(k, "sisa_menit_pekan", lambda peta, guru, senin: 100)
+    assert k.urut_jam_kosong_terbanyak(None, (G2, G1), SENIN) == (G1, G2)

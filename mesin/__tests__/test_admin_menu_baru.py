@@ -122,19 +122,19 @@ def test_menu_inti_sesuai_mockup_di_luar_lainnya():
 
 
 def test_grup_lainnya_berisi_tiga_butir_tanpa_kpi_dan_ai():
-    # F12: Laporan jadi butir baru di Lainnya (Riset, Langganan lama, Laporan).
-    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("riset", "langganan", "laporan")
+    # F12: Laporan jadi butir baru di Lainnya (Riset, Laporan); Langganan lama disembunyikan dari menu.
+    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("riset", "laporan")
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola").decode()
     lainnya = _menu(html).split('<li class="admin-nav-grup admin-nav-lainnya">', 1)[1]
     assert lainnya.count('<span class="admin-nav-tanda">akan dimatikan</span>') == 0
-    assert "<summary" in lainnya and "Lainnya (3)" in lainnya
+    assert "<summary" in lainnya and "Lainnya (2)" in lainnya
     assert 'href="/admin/laporan"' in lainnya and "Laporan" in lainnya
     assert "KPI" not in lainnya and ">AI<" not in lainnya
 
 
 @pytest.mark.parametrize("section,terbuka", [
     ("ringkasan", False), ("keluarga", False), ("operasional", False), ("pemakaian", False),
-    ("pendaftaran", False), ("langganan", True), ("riset", True), ("kpi", False), ("ai", False),
+    ("pendaftaran", False), ("langganan", False), ("riset", True), ("kpi", False), ("ai", False),
 ])
 def test_lainnya_terlipat_dan_terbuka_otomatis_bila_section_aktif_di_dalamnya(section, terbuka):
     html = admin_pages.halaman_admin(section, "", pengguna="Pengelola").decode()

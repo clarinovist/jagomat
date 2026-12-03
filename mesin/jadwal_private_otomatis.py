@@ -123,7 +123,8 @@ def pilihan_untuk(kon_admin, akun_id, siswa_id, sekarang) -> Tuple[Optional[str]
 
 def calon_manual(kon, order_id: str, kini: str) -> Tuple[Tuple[str, int], ...]:
     """Guru yang boleh dipilih admin untuk order ini (hanya baca): kosong di semua pertemuan pada minimal satu pilihan
-    yang belum penuh. Pasangan (guru, menit kosong pekan ini), urut menit kosong tersedikit dulu lalu id guru.
+    yang belum penuh. Pasangan (guru, menit kosong pekan ini), urut menit kosong TERBANYAK dulu (mockup; penempatan
+    otomatis tetap tersedikit dulu) lalu id guru.
     Untuk tampilan saja; keputusan tetap di `_pilih_guru_kunci` pada pilihan yang benar-benar dikunci."""
     peta = _peta_di(kon, kini, order_id)
     senin = kapasitas.senin_dari(jd.tanggal_wib(kini))
@@ -131,7 +132,7 @@ def calon_manual(kon, order_id: str, kini: str) -> Tuple[Tuple[str, int], ...]:
     calon = frozenset().union(*(kapasitas.guru_kosong_semua(peta, rencana(p.hari_a, p.hari_b, p.jam, kini),
                                                            dsr.MENIT_SESI) for p in bisa))
     return tuple((g, kapasitas.sisa_menit_pekan(peta, g, senin))
-                 for g in kapasitas.urut_jam_kosong(peta, calon, senin))
+                 for g in kapasitas.urut_jam_kosong_terbanyak(peta, calon, senin))
 
 
 def _tulis_penempatan(kon, order_id: str, guru: str, waktu, aktor: str, kini: str) -> None:

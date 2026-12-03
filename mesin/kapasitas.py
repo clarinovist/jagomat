@@ -169,6 +169,11 @@ def urut_jam_kosong(peta: Peta, guru_ids: Iterable[str], senin: date) -> Tuple[s
     return tuple(sorted(guru_ids, key=lambda g: (sisa_menit_pekan(peta, g, senin), g)))
 
 
+def urut_jam_kosong_terbanyak(peta: Peta, guru_ids: Iterable[str], senin: date) -> Tuple[str, ...]:
+    """Guru urut jam kosong pekan `senin` TERBANYAK dulu (daftar calon manual admin); seri dipecah id guru."""
+    return tuple(sorted(guru_ids, key=lambda g: (-sisa_menit_pekan(peta, g, senin), g)))
+
+
 def pilih_guru(peta: Peta, rencana: Sequence[str], menit: int) -> Optional[str]:
     """Guru kosong di semua waktu rencana dengan jam kosong TERSEDIKIT pada pekan pertemuan pertama (isi yang padat
     dulu, keputusan mockup); seri dipecah id guru supaya deterministik. None bila tidak ada."""

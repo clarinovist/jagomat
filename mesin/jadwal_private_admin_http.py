@@ -22,6 +22,7 @@ import jadwal_admin_http as jah
 import jadwal_private as jp
 import jadwal_private_admin_pages as ui
 import jadwal_private_dasar as dsr
+import jadwal_private_pekan as jpk
 import jadwal_private_pola as jpp
 import jadwal_private_pola_setujui as jpps
 import jadwal_private_tawar as jtw
@@ -138,16 +139,20 @@ def _label_anak(antrean, pola) -> dict:
     return {oid: (sid, nama.get(sid)) for oid, sid in siswa.items()}
 
 
-def _halaman(penangan, principal) -> str:
+def _halaman(penangan, principal, pekan_ini: bool = False) -> str:
     guru = jah.guru_map()
     sah = frozenset(guru)
     sekarang = alur.waktu_sekarang()
     with _buka() as kon:
         slot = jp.daftar_slot_admin(kon, sekarang, sah)
         antrean = jp.antrean_admin(kon, sekarang, sah)
+    if pekan_ini:
+        slot = jpk.saring_pekan(slot, sekarang)  # sebelum token dan luar jam: keduanya memakai daftar yang tampil
     pola = jpp.antrean_admin(kd.ke_baku(sekarang))
+    label = jpk.label_pekan(jpk.senin_kini(sekarang))
     return ui.halaman(slot, antrean, guru, _token(penangan, principal, slot, antrean, pola),
-                      luar_jam=_slot_luar_jam(slot), pola=pola, anak=_label_anak(antrean, pola))
+                      luar_jam=_slot_luar_jam(slot), pola=pola, anak=_label_anak(antrean, pola),
+                      pekan=(label, pekan_ini))
 
 
 def _slot_luar_jam(slot) -> frozenset:
@@ -163,15 +168,23 @@ def _slot_luar_jam(slot) -> frozenset:
 
 # --- GET ------------------------------------------------------------------------------------
 
+def _pekan_query(penangan) -> bool:
+    """True bila `?pekan=ini`; nilai lain atau query asing = ValueError (404 identik rute tak dikenal)."""
+    nilai = h._query(penangan, diizinkan={"pekan"}).get("pekan")
+    if nilai not in (None, ui.PEKAN_INI):
+        raise ValueError("pekan tidak sah")
+    return nilai == ui.PEKAN_INI
+
+
 def _get(penangan, principal) -> None:
     if principal.metode != "cookie":
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     try:
-        h._query(penangan, diizinkan=frozenset())
+        pekan_ini = _pekan_query(penangan)
     except ValueError:
         return h._tidak_ada(penangan)
     try:
-        isi = _halaman(penangan, principal)
+        isi = _halaman(penangan, principal, pekan_ini=pekan_ini)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:

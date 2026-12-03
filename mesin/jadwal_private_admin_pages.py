@@ -9,7 +9,7 @@ Tanggal tampil manusiawi lewat `admin_pola.tanggal_wib` setelah nilai ledger UTC
 from __future__ import annotations
 
 import html
-from typing import Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_labels as L
 import admin_pola
@@ -42,6 +42,9 @@ COPY_TOLAK_BENTROK = ("Pengajuan tidak bisa disetujui: slotnya bentrok dengan ja
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum membuat slot."
 COPY_ANTREAN_KOSONG = "Belum ada pengajuan dari orang tua."
 COPY_SLOT_KOSONG = "Belum ada slot Private."
+COPY_SLOT_PEKAN_KOSONG = "Tidak ada slot di pekan ini."
+PEKAN_SEMUA = "Semua slot"
+PEKAN_INI = "ini"  # nilai ?pekan= yang diizinkan handler (allow-list)
 COPY_BATAL = "Batalkan slot ini? Slot yang dibatalkan tidak bisa dipilih orang tua lagi."
 COPY_TOLAK = "Tolak pengajuan ini? Orang tua bisa memilih slot lain."
 GURU_TIDAK_AKTIF = "Guru tidak aktif"
@@ -202,18 +205,28 @@ def _baris_slot(slot, guru: Mapping[str, str], token: Mapping, *, luar_jam: bool
                _e(status), _tombol_batal(slot, token)))
 
 
+def _chip_pekan(label: str, aktif: bool) -> str:
+    """Filter Daftar slot (GET; nilai `?pekan=` di-allow-list handler): Semua slot dan Slot pekan ini · rentang."""
+    def chip(teks: str, alamat: str, sedang: bool) -> str:
+        return '<a class="admin-chip"%s href="%s">%s</a>' % (' aria-current="true"' if sedang else "", _e(alamat), _e(teks))
+    return ('<nav class="admin-chip-baris" aria-label="Saring daftar slot"><span class="admin-meta">Daftar slot</span>%s%s</nav>'
+            % (chip(PEKAN_SEMUA, RUTE, not aktif), chip("Slot pekan ini · " + label, RUTE + "?pekan=" + PEKAN_INI, aktif)))
+
+
 def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
-                  luar_jam: frozenset = frozenset()) -> str:
+                  luar_jam: frozenset = frozenset(), pekan: Optional[Tuple[str, bool]] = None) -> str:
     baris = "".join(_baris_slot(s, guru, token, luar_jam=s.slot_id in luar_jam) for s in slot)
     catatan = ('<p class="admin-catatan" role="note">%s</p>' % _e(COPY_LUAR_JAM_SLOT_PERINGATAN)
                if luar_jam else "")
-    return catatan + vp._tabel(JUDUL_DAFTAR, ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris,
-                                COPY_SLOT_KOSONG, kartu=True)
+    chip = _chip_pekan(*pekan) if pekan else ""
+    kosong = COPY_SLOT_PEKAN_KOSONG if pekan and pekan[1] else COPY_SLOT_KOSONG
+    return chip + catatan + vp._tabel(JUDUL_DAFTAR, ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris,
+                                      kosong, kartu=True)
 
 
 def halaman(slot: Sequence, antrean: Sequence, guru: Mapping[str, str], token: Mapping, *,
             luar_jam: frozenset = frozenset(), pola: Sequence = (),
-            anak: Optional[Mapping] = None) -> str:
+            anak: Optional[Mapping] = None, pekan: Optional[Tuple[str, bool]] = None) -> str:
     """Petunjuk, pengajuan slot, pengajuan pola, daftar slot, lalu form "+ Buat slot" terlipat.
 
     Daftar lebih dulu; formulir pembuatan slot baru dibuka lewat `<details>` supaya tidak mendesak antrean.
@@ -224,5 +237,5 @@ def halaman(slot: Sequence, antrean: Sequence, guru: Mapping[str, str], token: M
     petunjuk = '<p class="admin-meta">%s</p>' % _e(COPY_PETUNJUK)
     return (petunjuk
             + _kartu_antrean(antrean, guru, token, anak) + _kartu_pola(pola, guru, token, anak)
-            + _kartu_daftar(slot, guru, token, luar_jam=luar_jam)
+            + _kartu_daftar(slot, guru, token, luar_jam=luar_jam, pekan=pekan)
             + _kartu_slot_baru(guru, token["buat"]))

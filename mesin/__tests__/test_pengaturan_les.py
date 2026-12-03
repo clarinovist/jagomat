@@ -11,6 +11,8 @@ import guru_tugas_aturan
 import lencana_les
 import masuk_kelas
 import pengaturan_les as pl
+import pengaturan_les_admin_http as ui_les
+import pengganti_cek
 import tugas_anak_baca as tab
 import wa_antrean
 import wa_antrean_aturan
@@ -218,3 +220,17 @@ def test_isian_buruk_tanpa_csrf_dan_bukan_admin_tanpa_tulis(siap):
     kode, isi, _ = minta_mentah(siap, RUTE, siap.a.akun)
     assert (kode, isi) == (acuan[0], acuan[1])
     assert _jumlah() == 0
+
+
+def test_aturan_pengganti_membaca_konstanta_bukan_angka_tertulis(monkeypatch):
+    monkeypatch.setattr(pengganti_cek, "JAM_INGAT", 7)
+    monkeypatch.setattr(pengganti_cek, "JAM_MENDADAK", 36)
+    isi = ui_les._tambahan_area("guru", {"pengganti_tawar_aktif": True})
+    assert "7 jam" in isi and "36 jam" in isi
+    assert "3 jam" not in isi and "24 jam" not in isi
+
+
+def test_aturan_pengganti_bawaan_menampilkan_jam_ingat_dan_mendadak():
+    isi = ui_les._tambahan_area("guru", {"pengganti_tawar_aktif": False})
+    assert "%d jam" % pengganti_cek.JAM_INGAT in isi and "%d jam" % pengganti_cek.JAM_MENDADAK in isi
+    assert "<input" not in isi  # baca-saja: tidak ada isian

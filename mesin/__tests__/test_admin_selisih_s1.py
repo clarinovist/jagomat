@@ -138,11 +138,12 @@ def test_tab_terkirim_menampilkan_riwayat_tanpa_form():
     assert "Anak Satu" in html and "18 Des 2026" in html and "Tandai terkirim" not in html
 
 
-# --- 4. Kotak masuk: cari GET ------------------------------------------------------------------
+# --- 4. Kotak masuk: cari POST ------------------------------------------------------------------
 
-def test_kotak_masuk_punya_kotak_cari_get_dan_nilai_ter_escape():
-    html = masuk.form_cari('"><script>x', "kelas", "menunggu")
-    assert 'method="get"' in html and 'name="q"' in html
+def test_kotak_masuk_punya_kotak_cari_post_dan_nilai_ter_escape():
+    html = masuk.form_cari('"><script>x', "kelas", "menunggu", "csrf-uji")
+    assert 'method="post"' in html and 'method="get"' not in html and 'name="q"' in html
+    assert 'name="csrf" value="csrf-uji"' in html
     assert "<script>" not in html and "&quot;&gt;&lt;script&gt;x" in html
 
 

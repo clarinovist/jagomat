@@ -189,8 +189,8 @@ Satu guard
   Harga & rekening); Kelas & jadwal (Penempatan & peserta, Kelompok Mini, Jadwal Private, Ketersediaan guru,
   Pesan WhatsApp); Orang (Anak & orang tua, Guru, Lembaga); Konten (Kurikulum, Topik Cek Kemampuan, Templat
   pesan, Profil guru publik); Sistem (Sakelar fitur, Aturan les, Riwayat admin); Lainnya terlipat (Riset
-  konsumen, Langganan lama, Laporan). Semua id section lama tetap sah dan menyorot butir
-  induknya; Pendaftaran mandiri menjadi bagian `#pendaftaran` di Pengaturan layanan
+  konsumen, Laporan). Semua id section lama tetap sah dan menyorot butir induknya (`section=langganan` →
+  Ringkasan, tanpa butir menu); Pendaftaran mandiri menjadi bagian `#pendaftaran` di Pengaturan layanan
   (`/admin?section=pendaftaran` mengalihkan 303). Menu Keluarga hilang: `section=keluarga` tanpa `id`
   mengalihkan 303 ke Anak & orang tua › Akun lama, sedangkan detail akun lama tetap di rute itu.
 - **Anak & orang tua** (F4, menggantikan daftar Keluarga/Siswa; `admin_anak_baca.py` → `admin_anak_pages.py`

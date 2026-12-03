@@ -346,3 +346,33 @@ def test_non_admin_404_identik_untuk_url_baru_dan_lama(data):
         for akun in (None, ("guru", "sandi-guru-panjang-123"), ("feby", "sandi-feby-12345")):
             assert minta_mentah(data, jalur, akun)[:2] == acuan, (jalur, akun)
 
+
+def test_cari_empat_digit_wa_akun_murid_mencocokkan_anak_tanpa_menampilkan_nomor(data):
+    csrf = re.search(r'name="csrf" value="([^"]+)"', _halaman(data, RUTE_DAFTAR)).group(1)
+    kode, hasil, _tajuk = minta_admin(data, "/admin", data.cookie, {
+        "mode": "cari", "section": "siswa", "csrf": csrf, "cari": "0042",
+        "filter": "semua", "status": "semua",
+    })
+    assert kode == 200 and "Anak Belum Lunas" in hasil and "Anak Aktif" not in hasil
+    assert "6281234000042" not in hasil
+
+
+def test_cari_empat_digit_wa_pemilik_tanpa_akun_murid_tidak_cocok(data):
+    csrf = re.search(r'name="csrf" value="([^"]+)"', _halaman(data, RUTE_DAFTAR)).group(1)
+    kode, hasil, _tajuk = minta_admin(data, "/admin", data.cookie, {
+        "mode": "cari", "section": "siswa", "csrf": csrf, "cari": "0077",
+        "filter": "semua", "status": "semua",
+    })
+    assert kode == 200 and "Anak Segera" not in hasil and "Anak Aktif" not in hasil
+    assert "6289999000077" not in hasil
+
+
+def test_akun_lama_punya_kolom_aktivitas_dari_sesi_terakhir_anak(data):
+    with data.buka() as kon:
+        kon.execute("INSERT INTO sesi(siswa_id, seed, tanggal, mulai) VALUES(?,?,?,?)",
+                    (data.anak["aktif"], 7, "2026-11-20", "2026-11-20T08:00:00"))
+        kon.commit()
+    isi = _halaman(data, RUTE_AKUN_LAMA)
+    assert '<th scope="col">Aktivitas</th>' in isi
+    baris = next(b for b in isi.split("<tr>") if "ortu-lama-01" in b)
+    assert 'data-l="Aktivitas"' in baris and "20 Nov 2026" in baris

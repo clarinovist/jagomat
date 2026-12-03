@@ -183,12 +183,12 @@ def test_jalur_orang_tua_tidak_boleh_memilih_guru(lingkungan):
     assert _jumlah_penempatan(path, a) == 0
 
 
-def test_calon_manual_urut_jam_kosong_tersedikit_dulu(dua_guru):
+def test_calon_manual_urut_jam_kosong_terbanyak_dulu(dua_guru):
     path, a, _b = dua_guru
     with js.buka(path) as kon:
         calon = oto.calon_manual(kon, a, KINI)
-    assert [g for g, _menit in calon] == [G2, G1]
-    assert calon[0][1] < calon[1][1]
+    assert [g for g, _menit in calon] == [G1, G2]
+    assert calon[0][1] > calon[1][1]
 
 
 def test_guru_tidak_kosong_hanya_di_pertemuan_kedelapan_ditolak_tanpa_tulis(lingkungan, monkeypatch):

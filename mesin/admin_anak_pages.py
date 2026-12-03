@@ -47,6 +47,7 @@ PESAN_KONTAK_ORTU = {
     "kontak-ubah": "Nomor WhatsApp orang tua disimpan.",
 }
 COPY_KOSONG_ANAK = "Anak muncul setelah orang tua mendaftar lewat Cek Kemampuan."
+COPY_TANPA_AKTIVITAS = "—"  # akun lama tanpa sesi anak sama sekali
 COPY_KOSONG_FILTER = "Ganti filter atau kata kunci."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir untuk mencari dan mengelola akun."
 COPY_RIWAYAT_KOSONG = "Belum ada tindakan admin yang tercatat untuk anak ini."
@@ -311,7 +312,7 @@ def render_daftar(
     )
     return (
         _form_cari(csrf, section="siswa", cari=data.cari, filter_data={"filter": data.filter},
-                   label="Cari nama atau kode murid", placeholder="Nama atau kode murid")
+                   label="Cari nama, kode murid, atau 4 digit WA orang tua", placeholder="Nama, kode murid, atau 4 digit akhir WA")
         + catatan_cari + _chip_filter(data) + catatan_status
         + _catatan(data.gagal_paket, data.gagal_tautan)
         + isi_tabel
@@ -319,17 +320,23 @@ def render_daftar(
     )
 
 
+def _aktivitas_akun(item: B.AkunLamaBaris) -> str:
+    """Sesi terakhir anak-anak akun lama; tanpa sesi = tanda strip (bukan nol atau tanggal palsu)."""
+    return _tanggal(item.aktivitas) if item.aktivitas else COPY_TANPA_AKTIVITAS
+
+
 def _baris_akun_lama(item: B.AkunLamaBaris) -> str:
     return (
         '<tr><td data-l="Akun lama"><b>%s</b></td>'
         '<td data-l="Anak" data-angka>%d</td>'
         '<td data-l="Dibuat">%s</td>'
+        '<td data-l="Aktivitas">%s</td>'
         '<td data-l="Aksi" class="aksi">'
         '<a class="admin-tautan" href="/admin?section=keluarga&amp;id=%s">Lihat anak</a> '
         '<a class="admin-tautan" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">Reset sandi</a> '
         '<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">Hapus login\u2026</a>'
         '</td></tr>'
-        % (e(item.alias), item.jumlah_anak, _tanggal_epoch(item.dibuat), e(item.id_akun),
+        % (e(item.alias), item.jumlah_anak, _tanggal_epoch(item.dibuat), _aktivitas_akun(item), e(item.id_akun),
            e(item.id_akun), e(item.id_akun))
     )
 
@@ -343,7 +350,7 @@ def render_akun_lama(data: B.HalamanAnak, *, csrf: str = "") -> str:
         isi_kosong = _kartu_tabel(
             "Akun lama",
             ('<th scope="col">Akun lama</th>', '<th scope="col" data-angka>Anak</th>',
-             '<th scope="col">Dibuat</th>', '<th scope="col">Aksi</th>'),
+             '<th scope="col">Dibuat</th>', '<th scope="col">Aktivitas</th>', '<th scope="col">Aksi</th>'),
             baris,
             pager(
                 section="siswa", halaman=data.akun_lama_halaman,

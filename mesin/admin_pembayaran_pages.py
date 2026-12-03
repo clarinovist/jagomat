@@ -77,19 +77,21 @@ COPY_HASIL = {
 KODE_HASIL = frozenset(COPY_HASIL)
 
 
-def _alamat(jenis: Optional[str] = None, status: Optional[str] = None, hal: Optional[int] = None,
-            q: str = "") -> str:
-    pasangan = [(k, v) for k, v in (("jenis", jenis), ("status", status), ("q", q)) if v]
+def _alamat(jenis: Optional[str] = None, status: Optional[str] = None, hal: Optional[int] = None) -> str:
+    """Tautan GET Kotak masuk; kata kunci pencarian tidak pernah ikut (pencarian hanya lewat POST)."""
+    pasangan = [(k, v) for k, v in (("jenis", jenis), ("status", status)) if v]
     if hal and hal > 1:
         pasangan.append(("hal", str(hal)))
     return RUTE + ("?" + urlencode(pasangan) if pasangan else "")
 
 
-def form_cari(q: str, jenis: Optional[str], status: str) -> str:
-    """Kotak cari GET: menyaring daftar yang sudah dibaca (nama anak atau kode tagihan), tanpa kueri baru."""
+def form_cari(q: str, jenis: Optional[str], status: str, csrf: str) -> str:
+    """Kotak cari POST (pola "Anak & orang tua"): kata kunci tidak masuk URL. Tanpa token CSRF = tanpa form."""
+    if not csrf:
+        return ""
     sembunyi = "".join('<input type="hidden" name="%s" value="%s">' % (k, e(v))
-                       for k, v in (("jenis", jenis), ("status", status)) if v)
-    return ('<form class="admin-form-cari" method="get" action="%s" role="search">%s'
+                       for k, v in (("jenis", jenis), ("status", status), ("csrf", csrf)) if v)
+    return ('<form class="admin-form-cari" method="post" action="%s" role="search">%s'
             '<label>%s<input type="search" name="q" value="%s" maxlength="60" autocomplete="off" '
             'placeholder="%s"></label><button class="admin-tombol" type="submit">Cari</button></form>'
             % (RUTE, sembunyi, e(COPY_CARI_LABEL), e(q), e(COPY_CARI_CONTOH)))
@@ -219,11 +221,22 @@ def _kosong(jenis: Optional[str], status: str, q: str = "") -> str:
     return admin_pola.kosong(COPY_KOSONG_JUDUL, COPY_KOSONG_SARING, tautan)
 
 
-def _pager(halaman: int, total: int, jenis: Optional[str], status: str, q: str = "") -> str:
+def _form_pager_cari(nomor: int, label: str, jenis: Optional[str], status: str, q: str, csrf: str) -> str:
+    """Pager hasil cari: POST membawa kata kunci di isian tersembunyi, bukan di URL."""
+    isian = [("csrf", csrf), ("q", q), ("status", status), ("hal", str(nomor))]
+    if jenis:
+        isian.append(("jenis", jenis))
+    return ('<form method="post" action="%s">%s<button class="admin-tautan" type="submit">%s</button></form>'
+            % (RUTE, "".join('<input type="hidden" name="%s" value="%s">' % (k, e(v)) for k, v in isian), e(label)))
+
+
+def _pager(halaman: int, total: int, jenis: Optional[str], status: str, q: str = "", csrf: str = "") -> str:
     jumlah = max(1, -(-total // PER_HALAMAN))
-    kontrol = "".join('<a class="admin-tautan" href="%s">%s</a>' % (e(_alamat(jenis, status, nomor, q)), e(label))
-                      for nomor, label in ((halaman - 1, "Sebelumnya"), (halaman + 1, "Berikutnya"))
-                      if 1 <= nomor <= jumlah)
+    kontrol = "".join(
+        _form_pager_cari(nomor, label, jenis, status, q, csrf) if q
+        else '<a class="admin-tautan" href="%s">%s</a>' % (e(_alamat(jenis, status, nomor)), e(label))
+        for nomor, label in ((halaman - 1, "Sebelumnya"), (halaman + 1, "Berikutnya"))
+        if 1 <= nomor <= jumlah)
     aksi = '<div class="admin-aksi-baca">%s</div>' % kontrol if kontrol else ""
     return ('<div class="admin-pager"><span>Halaman %d dari %d · %d pembayaran</span>%s</div>'
             % (halaman, jumlah, total, aksi))
@@ -232,7 +245,7 @@ def _pager(halaman: int, total: int, jenis: Optional[str], status: str, q: str =
 def halaman(baris_tampil: Sequence[S.BarisBayar], *, jenis: Optional[str], status: str, halaman: int,
             total: int, hitungan_jenis: Mapping, hitungan_status: Mapping, sekarang: float,
             gagal: Sequence[str] = (), hasil: Optional[str] = None, gerbang_terbuka: Optional[bool] = None,
-            rekening_terisi: Optional[bool] = None, q: str = "") -> str:
+            rekening_terisi: Optional[bool] = None, q: str = "", csrf: str = "") -> str:
     """Isi section Kotak masuk. `baris_tampil` sudah disaring, diurutkan, dan dipotong pemanggil."""
     kepala = "".join('<th scope="col"%s>%s</th>' % (atribut, e(label)) for label, atribut in _KOLOM)
     if baris_tampil:
@@ -244,11 +257,11 @@ def halaman(baris_tampil: Sequence[S.BarisBayar], *, jenis: Optional[str], statu
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Pembayaran">'
             '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<div class="admin-kartu-kaki">%s</div></section>'
-            % (len(baris_tampil), kepala, isi, _pager(halaman, total, jenis, status, q)))
+            % (len(baris_tampil), kepala, isi, _pager(halaman, total, jenis, status, q, csrf)))
     else:
         tabel = _kosong(jenis, status, q)
     return (_umpan_balik(hasil) + _strip_layanan(gerbang_terbuka, rekening_terisi) + _peringatan_gagal(gagal)
-            + form_cari(q, jenis, status)
+            + form_cari(q, jenis, status, csrf)
             + chip_jenis(jenis, hitungan_jenis) + chip_status(jenis, status, hitungan_status) + tabel)
 
 
