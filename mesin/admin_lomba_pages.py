@@ -48,8 +48,10 @@ COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah eve
 COPY_ARSIP_BACA = "Event arsip hanya bisa dibaca. Aktifkan kembali lewat kartu Status bila perlu mengubahnya."
 COPY_ARSIP_TERKUNCI = "Event arsip tidak bisa diubah. Aktifkan kembali lewat kartu Status bila perlu mengubahnya."
 COPY_TIDAK_DIUBAH = "Tidak ada yang diubah."
-COPY_ISIAN_SOAL = "Jumlah soal dan isian soal diatur kode (perakit soal) dan tidak bisa diubah di sini."
-COPY_ID_DIPAKAI = "Id event sudah dipakai. Pilih id lain."
+COPY_ISIAN_SOAL = (f"Jumlah soal tetap: {PK.JUMLAH_SOAL_WAJIB} (Latihan) dan {PK.JUMLAH_SOAL_SIMULASI_WAJIB} "
+                   "(Simulasi Lomba). Mengubah isian hanya berlaku untuk sesi BARU; sesi yang sedang berjalan "
+                   "atau sudah selesai tidak dirakit ulang.")
+COPY_ID_DIPAKAI = COPY_ID_DIPAKAI = "Id event sudah dipakai. Pilih id lain."
 COPY_ID_TIDAK_BISA_DIUBAH = "Id tidak bisa diubah setelah event dibuat."
 COPY_DAFTAR_KOSONG = "Belum ada event lomba. Buat event pertama."
 COPY_ALUR_STATUS = ("Status: Draf (belum tampil ke siapa pun) → Aktif (anak bisa berlatih) → "
@@ -83,6 +85,7 @@ def nilai_dari_baris(baris: Mapping) -> dict:
         "target_harian": str(baris["target_harian"]),
         "durasi_latihan_menit": _menit(baris["durasi_latihan_detik"]),
         "durasi_simulasi_menit": _menit(baris["durasi_simulasi_detik"]),
+        st.KUNCI_ISIAN_LATIHAN: str(baris["jumlah_isian"]), st.KUNCI_ISIAN_SIMULASI: str(baris["isian_simulasi"]),
         "tampil_hitung_mundur": bool(baris["tampil_hitung_mundur"]),
         st.KUNCI_BANK: BANK.bank_efektif(baris["bank_id"]),
         "keterangan": baris["keterangan"] or "",
@@ -94,6 +97,8 @@ def nilai_baru_kosong() -> dict:
     return {
         "id": "", "nama": "", "nama_pendek": "", "tanggal": "", "kelas_min": "1", "kelas_maks": "9",
         "target_harian": "0", "durasi_latihan_menit": "15", "durasi_simulasi_menit": "60",
+        st.KUNCI_ISIAN_LATIHAN: str(PK.JUMLAH_ISIAN_WAJIB),
+        st.KUNCI_ISIAN_SIMULASI: str(PK.JUMLAH_ISIAN_SIMULASI_WAJIB),
         "tampil_hitung_mundur": False, st.KUNCI_BANK: BANK.BANK_BAWAAN, "keterangan": "",
     }
 
@@ -234,13 +239,31 @@ def _teks_field(label: str, nama: str, nilai: str, maks: int, keterangan: str = 
             % (e(label), nama, e(nilai), maks, _keterangan(keterangan)))
 
 
+def _pilihan_angka(legend: str, nama: str, nilai: str, bawah: int, atas: int, keterangan: str = "") -> str:
+    """Deretan radio angka bulat `bawah` sampai `atas`; `nilai` yang dipilih. Validasi server tetap di field `nama`."""
+    pilihan = "".join('<label><input type="radio" name="%s" value="%d"%s required> %d</label>'
+                      % (nama, angka, " checked" if str(angka) == nilai else "", angka)
+                      for angka in range(bawah, atas + 1))
+    return ('<fieldset><legend>%s</legend><div class="admin-form-baris">%s</div>%s</fieldset>'
+            % (e(legend), pilihan, _keterangan(keterangan)))
+
+
 def _pilihan_target(nilai: str) -> str:
     """Target harian 0 sampai 5 sebagai deretan radio; nilai dan validasi server tetap di field `target_harian`."""
-    pilihan = "".join('<label><input type="radio" name="target_harian" value="%d"%s required> %d</label>'
-                      % (angka, " checked" if str(angka) == nilai else "", angka)
-                      for angka in range(st.TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN + 1))
-    return ('<fieldset><legend>Target harian</legend><div class="admin-form-baris">%s</div>'
-            '<small class="admin-meta">%s</small></fieldset>' % (pilihan, e(COPY_TARGET)))
+    return _pilihan_angka("Target harian", "target_harian", nilai, st.TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN,
+                          COPY_TARGET)
+
+
+def _pilihan_isian_latihan(nilai: Mapping) -> str:
+    """Isian Latihan per event sebagai radio 0 sampai 3, sesudah durasi Latihan (urutan mockup)."""
+    return _pilihan_angka("Isian di Latihan", st.KUNCI_ISIAN_LATIHAN, nilai[st.KUNCI_ISIAN_LATIHAN],
+                          *PK.ISIAN_LATIHAN_RENTANG)
+
+
+def _pilihan_isian_simulasi(nilai: Mapping) -> str:
+    """Isian Simulasi per event sebagai radio 3 sampai 5, sesudah durasi Simulasi; catatan sesi baru ada di sini."""
+    return _pilihan_angka("Isian di Simulasi", st.KUNCI_ISIAN_SIMULASI, nilai[st.KUNCI_ISIAN_SIMULASI],
+                          *PK.ISIAN_SIMULASI_RENTANG, COPY_ISIAN_SOAL)
 
 
 def _angka_field(label: str, nama: str, nilai: str, digit: int) -> str:
@@ -266,21 +289,13 @@ def _field_isian(nilai: Mapping) -> str:
         _pilihan_target(nilai["target_harian"]),
         _angka_field("Durasi latihan (menit, 5 sampai 180)", "durasi_latihan_menit",
                      nilai["durasi_latihan_menit"], 3),
+        _pilihan_isian_latihan(nilai),
         _angka_field("Durasi simulasi (menit, 5 sampai 180)", "durasi_simulasi_menit",
                      nilai["durasi_simulasi_menit"], 3),
+        _pilihan_isian_simulasi(nilai),
         _centang(bool(nilai["tampil_hitung_mundur"])),
         _pilih_bank(nilai.get(st.KUNCI_BANK)),
     ))
-
-
-def _kartu_isian_soal(isian: Mapping) -> str:
-    return ('<section class="admin-kartu" id="isian"><h2>Isian soal</h2><p class="admin-meta">%s</p>'
-            '<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><tbody>'
-            '<tr><th>Jumlah soal</th><td data-angka>%d</td></tr>'
-            '<tr><th>Isian latihan</th><td data-angka>%d</td></tr>'
-            '<tr><th>Isian simulasi</th><td data-angka>%d</td></tr>'
-            '</tbody></table></div></section>'
-            % (e(COPY_ISIAN_SOAL), isian["jumlah_soal"], isian["jumlah_isian"], isian["isian_simulasi"]))
 
 
 def _form_status(id_event: str, tujuan: str, token: str) -> str:
@@ -336,6 +351,8 @@ def _ringkas_baca(nilai: Mapping, pesan: str) -> str:
         ("Target harian", nilai["target_harian"]),
         ("Durasi latihan", "%s menit" % nilai["durasi_latihan_menit"]),
         ("Durasi simulasi", "%s menit" % nilai["durasi_simulasi_menit"]),
+        ("Isian di Latihan", nilai[st.KUNCI_ISIAN_LATIHAN]),
+        ("Isian di Simulasi", nilai[st.KUNCI_ISIAN_SIMULASI]),
         ("Hitung mundur", "Tampil" if nilai["tampil_hitung_mundur"] else "Sembunyikan"),
         ("Bank soal", _nama_bank(nilai[st.KUNCI_BANK])),
     )
@@ -365,15 +382,12 @@ def halaman_ubah(baris: Mapping, nilai: Mapping, tokens: Optional[Mapping], hasi
         '<p class="admin-meta">%s</p>' % e("Id event %s. %s" % (baris["id"], COPY_ID_TIDAK_BISA_DIUBAH)),
         _kartu_status(baris, tokens),
         _kartu_ubah(baris, nilai, tokens),
-        _kartu_isian_soal(baris),
         KEMBALI_DAFTAR,
     ))
 
 
 def halaman_baru(nilai: Mapping, token: Optional[str], pesan: str = "") -> str:
-    """Isi halaman buat event baru. Isian soal diambil dari konstanta perakit, tidak dari form."""
-    isian = {"jumlah_soal": PK.JUMLAH_SOAL_WAJIB, "jumlah_isian": PK.JUMLAH_ISIAN_WAJIB,
-             "isian_simulasi": PK.JUMLAH_ISIAN_SIMULASI_WAJIB}
+    """Isi halaman buat event baru. Isian per event ikut form (bawaan dari konstanta perakit)."""
     if token is None:
         bagian = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
     else:
@@ -382,6 +396,5 @@ def halaman_baru(nilai: Mapping, token: Optional[str], pesan: str = "") -> str:
         galat_isian(pesan) if pesan else "",
         '<section class="admin-kartu" id="baru"><h2>Event baru</h2><p class="admin-meta">%s</p>%s</section>'
         % (e(COPY_BARU), bagian),
-        _kartu_isian_soal(isian),
         KEMBALI_DAFTAR,
     ))

@@ -31,9 +31,11 @@ KUNCI_ID = "id"
 KUNCI_CENTANG = "tampil_hitung_mundur"
 KUNCI_BANK = "bank"  # P7g-1: opsional; tidak dikirim = bank bawaan (NULL)
 KUNCI_KETERANGAN = "keterangan"  # opsional; kosong atau tidak dikirim = NULL (tidak tampil ke anak)
+KUNCI_ISIAN_LATIHAN = "jumlah_isian"  # isian per event; rentang PK.ISIAN_LATIHAN_RENTANG; berlaku untuk sesi baru
+KUNCI_ISIAN_SIMULASI = "isian_simulasi"  # rentang PK.ISIAN_SIMULASI_RENTANG; berlaku untuk sesi baru
 KUNCI_FORM_UBAH = frozenset((
     "nama", "nama_pendek", "tanggal", "kelas_min", "kelas_maks", "target_harian",
-    "durasi_latihan_menit", "durasi_simulasi_menit",
+    "durasi_latihan_menit", "durasi_simulasi_menit", KUNCI_ISIAN_LATIHAN, KUNCI_ISIAN_SIMULASI,
 ))
 POLA_ID = re.compile(r"[a-z0-9_]{3,%d}" % ID_MAKS)
 POLA_ANGKA = re.compile(r"[0-9]{1,3}")
@@ -56,7 +58,8 @@ SQL_BUAT = (
 SQL_UBAH = (
     "UPDATE lomba_event SET nama = ?, nama_pendek = ?, tanggal = ?, kelas_min = ?, kelas_maks = ?, "
     "target_harian = ?, durasi_latihan_detik = ?, durasi_simulasi_detik = ?, tampil_hitung_mundur = ?, "
-    "bank_id = ?, diubah_epoch = ?, diubah_oleh = ?, keterangan = ?, status = COALESCE(?, status) WHERE id = ?"
+    "bank_id = ?, jumlah_isian = ?, isian_simulasi = ?, diubah_epoch = ?, diubah_oleh = ?, keterangan = ?, "
+    "status = COALESCE(?, status) WHERE id = ?"
 )
 SQL_STATUS = "UPDATE lomba_event SET status = ?, diubah_epoch = ?, diubah_oleh = ? WHERE id = ?"
 SQL_JUMLAH_AKTIF = "SELECT paket_id, COUNT(*) AS jumlah FROM lomba_penugasan WHERE aktif = 1 GROUP BY paket_id"
@@ -160,6 +163,8 @@ def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
         "target_harian": _bilangan(data["target_harian"], "Target harian", TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN),
         "durasi_latihan_detik": _menit_ke_detik(data["durasi_latihan_menit"], "Durasi latihan (menit)"),
         "durasi_simulasi_detik": _menit_ke_detik(data["durasi_simulasi_menit"], "Durasi simulasi (menit)"),
+        "jumlah_isian": _bilangan(data[KUNCI_ISIAN_LATIHAN], "Isian di Latihan", *PK.ISIAN_LATIHAN_RENTANG),
+        "isian_simulasi": _bilangan(data[KUNCI_ISIAN_SIMULASI], "Isian di Simulasi", *PK.ISIAN_SIMULASI_RENTANG),
         "tampil_hitung_mundur": _centang(data.get(KUNCI_CENTANG)),
         "bank_id": _bank(data.get(KUNCI_BANK)),
         "keterangan": _keterangan(data.get(KUNCI_KETERANGAN)),
@@ -200,15 +205,15 @@ def jumlah_penugasan_aktif() -> dict:
 
 
 def buat_event(isian: Mapping, oleh: str, sekarang: int, status: str = STATUS_DRAF) -> None:
-    """Event baru berstatus draf, atau aktif bila `status` aktif. Isian soal dari konstanta perakit (`contest_paket`)."""
+    """Event baru berstatus draf, atau aktif bila `status` aktif. Jumlah soal tetap; isian dari form (rentang perakit)."""
     if status not in STATUS_SIMPAN_BARU:
         raise ValueError("status awal event tidak sah")
     try:
         with database.buka() as kon:
             kon.execute(SQL_BUAT, (
                 isian[KUNCI_ID], isian["nama"], isian["nama_pendek"], isian["tanggal"], status,
-                isian["kelas_min"], isian["kelas_maks"], PK.JUMLAH_SOAL_WAJIB, PK.JUMLAH_ISIAN_WAJIB,
-                PK.JUMLAH_ISIAN_SIMULASI_WAJIB, isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
+                isian["kelas_min"], isian["kelas_maks"], PK.JUMLAH_SOAL_WAJIB, isian["jumlah_isian"],
+                isian["isian_simulasi"], isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
                 isian["target_harian"], isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh),
                 isian["keterangan"],
             ))
@@ -229,8 +234,8 @@ def ubah_event(id_event: str, isian: Mapping, oleh: str, sekarang: int, status: 
         cursor = kon.execute(SQL_UBAH, (
             isian["nama"], isian["nama_pendek"], isian["tanggal"], isian["kelas_min"], isian["kelas_maks"],
             isian["target_harian"], isian["durasi_latihan_detik"], isian["durasi_simulasi_detik"],
-            isian["tampil_hitung_mundur"], isian["bank_id"], sekarang, _pencatat(oleh), isian["keterangan"],
-            status, id_event,
+            isian["tampil_hitung_mundur"], isian["bank_id"], isian["jumlah_isian"], isian["isian_simulasi"],
+            sekarang, _pencatat(oleh), isian["keterangan"], status, id_event,
         ))
     return cursor.rowcount == 1
 

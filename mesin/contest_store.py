@@ -24,6 +24,7 @@ from typing import AbstractSet, FrozenSet, Optional, Sequence, Tuple
 
 import contest_core as C
 import contest_event as CE
+import contest_paket as PK
 import contest_session as S
 import contest_templates
 
@@ -216,6 +217,12 @@ def _periksa_mulai(mode: str, durasi_detik: int) -> None:
         raise ValueError(f"durasi harus 1 sampai {DURASI_MAKS_DETIK} detik")
 
 
+def _jumlah_isian_event(kon, id_paket: str, mode: str) -> int:
+    """Isian sesi `mode` menurut event `id_paket`; event yang tak terbaca memakai paket kode (isian bawaan)."""
+    paket = CE.muat(kon, id_paket)
+    return (PK.PAKET_AKTIF if paket is None else paket).format_mode(mode).jumlah_isian
+
+
 def mulai_atau_lanjut(kon, siswa_id: int, sekarang: int, *, seed: Optional[int] = None,
                       pool: Optional[Sequence[C.Template]] = None, mode: str = LATIHAN,
                       durasi_detik: Optional[int] = None, paket_id: Optional[str] = None) -> SesiRingkas:
@@ -234,9 +241,11 @@ def mulai_atau_lanjut(kon, siswa_id: int, sekarang: int, *, seed: Optional[int] 
         return ada
     seed = secrets.randbits(SEED_BIT) if seed is None else seed
     katalog = contest_templates.katalog() if pool is None else pool
-    larangan, dihindari = _riwayat(kon, siswa_id)
-    sesi = S.rakit_dengan_pelonggaran(seed, katalog, larangan, template_dihindari=dihindari, mode=mode)
     id_paket = CE.id_bawaan(kon) if paket_id is None else paket_id
+    larangan, dihindari = _riwayat(kon, siswa_id)
+    isian = _jumlah_isian_event(kon, id_paket, mode)
+    sesi = S.rakit_dengan_pelonggaran(seed, katalog, larangan, template_dihindari=dihindari, mode=mode,
+                                      jumlah_isian=isian)
     return _simpan_sesi_baru(kon, siswa_id, sekarang, seed, sesi, mode, durasi, id_paket)
 
 

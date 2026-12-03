@@ -43,7 +43,7 @@ def test_paket_tidak_bisa_diubah_setelah_dibuat():
 
 
 @pytest.mark.parametrize("perubahan", [
-    {"jumlah_soal": 9}, {"jumlah_soal": 11}, {"jumlah_isian": 10}, {"jumlah_isian": -1}, {"durasi_detik": 0},
+    {"jumlah_soal": 9}, {"jumlah_soal": 11}, {"jumlah_isian": 4}, {"jumlah_isian": 10}, {"jumlah_isian": -1}, {"durasi_detik": 0},
     {"durasi_detik": -60}, {"target_harian": -1}, {"target_harian": 6}, {"id": ""}, {"nama": ""}, {"nama_pendek": ""},
 ])
 def test_paket_tidak_sah_ditolak_saat_dibuat(perubahan):
@@ -51,7 +51,7 @@ def test_paket_tidak_sah_ditolak_saat_dibuat(perubahan):
         _ubah(**perubahan)
 
 
-@pytest.mark.parametrize("perubahan", [{"target_harian": 0}, {"target_harian": 5}, {"jumlah_isian": 0}, {"jumlah_isian": 9},
+@pytest.mark.parametrize("perubahan", [{"target_harian": 0}, {"target_harian": 5}, {"jumlah_isian": 0}, {"jumlah_isian": 3},
                                        {"tampil_hitung_mundur": False}])
 def test_paket_pada_batas_yang_sah_diterima(perubahan):
     assert _ubah(**perubahan)
@@ -155,7 +155,7 @@ def test_konstanta_durasi_store_sama_dengan_paket():
     assert K.DURASI_MAKS_DETIK == PK.DURASI_MAKS_MENIT * PK.DETIK_PER_MENIT
 
 
-@pytest.mark.parametrize("perubahan", [{"jumlah_soal_simulasi": 34}, {"jumlah_isian_simulasi": 35},
+@pytest.mark.parametrize("perubahan", [{"jumlah_soal_simulasi": 34}, {"jumlah_isian_simulasi": 35}, {"jumlah_isian_simulasi": 2},
                                        {"durasi_simulasi_detik": 0}])
 def test_paket_simulasi_tidak_sah_ditolak(perubahan):
     with pytest.raises(ValueError):

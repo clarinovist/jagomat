@@ -15,8 +15,10 @@ from contest_format import OFFSET_WIB_DETIK
 
 JUMLAH_SOAL_WAJIB = 10            # Latihan: perakit 10 soal (contest_session) dirancang untuk angka ini
 JUMLAH_SOAL_SIMULASI_WAJIB = 35   # Simulasi: sebaran topik tetap 9/9/8/9 (contest_session.SEBARAN_SIMULASI)
-JUMLAH_ISIAN_WAJIB = 2             # Latihan: isian dari perakit (sampler, contest_session); kolom event harus sama
-JUMLAH_ISIAN_SIMULASI_WAJIB = 5   # Simulasi: isian dari perakit; kolom isian_simulasi event harus sama
+JUMLAH_ISIAN_WAJIB = 2            # bawaan isian Latihan (event baru dan seed Corexis); event boleh sesuai rentang di bawah
+JUMLAH_ISIAN_SIMULASI_WAJIB = 5   # bawaan isian Simulasi (event baru dan seed Corexis)
+ISIAN_LATIHAN_RENTANG = (0, 3)    # isian Latihan yang bisa dirakit perakit (sama dengan CHECK lomba_event.jumlah_isian)
+ISIAN_SIMULASI_RENTANG = (3, 5)   # isian Simulasi yang bisa dirakit perakit (sama dengan CHECK lomba_event.isian_simulasi)
 MAKS_NOMOR_SOAL = 35              # batas CHECK(nomor BETWEEN 1 AND 35) di skema lomba_soal
 MAKS_TARGET_HARIAN = 5
 DETIK_PER_HARI = 24 * 3600
@@ -33,6 +35,15 @@ LABEL_MODE_PENDEK = {MODE_LATIHAN: "Latihan", MODE_SIMULASI: "Simulasi"}
 LABEL_BERJALAN = {MODE_LATIHAN: "Latihanmu", MODE_SIMULASI: "Simulasi lombamu"}   # "... masih berjalan" (anak)
 _NOL_UTC = datetime.datetime(1970, 1, 1)
 _TEKS_HARI_H = "Hari ini lombanya. Semangat!"
+
+
+_RENTANG_ISIAN = {MODE_LATIHAN: ISIAN_LATIHAN_RENTANG, MODE_SIMULASI: ISIAN_SIMULASI_RENTANG}
+
+
+def isian_sah(mode: str, jumlah) -> bool:
+    """True bila `jumlah` bilangan bulat (bukan bool) di dalam rentang isian yang bisa dirakit untuk `mode`."""
+    rentang = _RENTANG_ISIAN.get(mode)
+    return rentang is not None and type(jumlah) is int and rentang[0] <= jumlah <= rentang[1]
 
 
 @dataclass(frozen=True)
@@ -55,12 +66,12 @@ class PaketLomba:
             raise ValueError("id, nama, dan nama pendek paket wajib diisi")
         if self.jumlah_soal != JUMLAH_SOAL_WAJIB:
             raise ValueError(f"jumlah soal paket harus {JUMLAH_SOAL_WAJIB} (batas skema DB)")
-        if not 0 <= self.jumlah_isian < self.jumlah_soal:
-            raise ValueError("jumlah isian harus 0 sampai kurang dari jumlah soal")
+        if not isian_sah(MODE_LATIHAN, self.jumlah_isian):
+            raise ValueError(f"jumlah isian Latihan harus {ISIAN_LATIHAN_RENTANG[0]} sampai {ISIAN_LATIHAN_RENTANG[1]}")
         if self.jumlah_soal_simulasi != JUMLAH_SOAL_SIMULASI_WAJIB:
             raise ValueError(f"jumlah soal simulasi harus {JUMLAH_SOAL_SIMULASI_WAJIB}")
-        if not 0 <= self.jumlah_isian_simulasi < self.jumlah_soal_simulasi:
-            raise ValueError("jumlah isian simulasi harus 0 sampai kurang dari jumlah soal simulasi")
+        if not isian_sah(MODE_SIMULASI, self.jumlah_isian_simulasi):
+            raise ValueError(f"jumlah isian Simulasi harus {ISIAN_SIMULASI_RENTANG[0]} sampai {ISIAN_SIMULASI_RENTANG[1]}")
         if self.durasi_detik <= 0 or self.durasi_simulasi_detik <= 0:
             raise ValueError("durasi paket harus lebih dari nol")
         if not 0 <= self.target_harian <= MAKS_TARGET_HARIAN:
