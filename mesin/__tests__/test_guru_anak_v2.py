@@ -168,7 +168,7 @@ def _404_identik_tanpa_efek(server, jalur: str, akun) -> None:
 def test_pemilik_tanpa_order_melihat_profil_anak(server, dunia):
     kode, isi, _ = server.minta(_jalur(dunia.rumah), auth=AKUN_A)
     assert kode == 200 and NAMA_RUMAH in isi
-    assert 'href="/anak/%d"' % dunia.rumah in isi  # tautan ke ruang kerja anak
+    assert 'href="/anak/%d/persiapan"' % dunia.rumah in isi and "Ruang kerja lama" not in isi
     assert "Anak saya" in isi
     for terlarang in ("Beri tugas", "kunci-tingkat", "kor_", "siswa_id"):
         assert terlarang not in isi, terlarang
@@ -286,7 +286,7 @@ def test_bagian_anak_dibatasi_dan_menyebut_total(server, dunia, monkeypatch):
 def test_profil_private_punya_tab_latihan_diagnosis(server, dunia):
     kode, isi, _ = server.minta("/guru/murid/%s?tab=diagnosis" % dunia.ord_beta, auth=AKUN_A)
     assert kode == 200 and "Latihan &amp; Diagnosis" in isi
-    assert 'href="/anak/%d"' % dunia.beta in isi  # ruang kerja anak sementara (tahap 3c menggantinya)
+    assert 'href="/anak/%d/persiapan"' % dunia.beta in isi and "Ruang kerja lama" not in isi
     pos = isi.index('href="/guru/murid/%s?tab=diagnosis" aria-current="page"' % dunia.ord_beta)
     nav = isi[isi.rindex("<nav", 0, pos):isi.index("</nav>", pos)]
     assert nav.count('href="/guru/murid/%s?tab=' % dunia.ord_beta) == JUMLAH_TAB_PRIVAT

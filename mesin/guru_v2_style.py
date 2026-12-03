@@ -403,6 +403,16 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}pratinjau-ortu blockquote {{ margin: 0; border-left: 3px solid {T.AKSEN_MURID_UTAMA};
   padding-left: 10px; font-size: .88rem; }}
 .{P}baris-aksi {{ display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }}
+table.{P}tb.{P}tb-sesi {{ min-width: 0; }}
+.{P}aksi-sesi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; margin-top: {T.SP_2}; }}
+.{P}aksi-sesi .{P}bagi {{ display: inline; margin: 0; }}
+.{P}aksi-sesi details {{ display: inline-block; }}
+.{P}aksi-sesi summary {{ list-style: none; cursor: pointer; }}
+.{P}aksi-sesi summary::-webkit-details-marker {{ display: none; }}
+.{P}laci-isi {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; margin-top: {T.SP_2}; }}
+.{P}laci-isi p {{ margin: 0; font-size: .85rem; }}
+.{P}skor {{ font: 800 .9rem {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums; }}
+.{P}berlaku, .{P}bukti {{ font-size: .75rem; color: {T.TEKS_VARIAN}; }}
 .{P}antre {{ list-style: none; margin: 0; padding: 0; }}
 .{P}antre li {{ display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center;
   padding: 9px 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; font-size: .86rem; }}

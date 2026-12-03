@@ -100,7 +100,8 @@ def test_pemilik_melihat_kartu_buat_sesi_dan_kartu_kosong(server, dunia):
     assert "Belum ada sesi" in isi
     assert "Belum ada fokus putaran." in isi
     assert "Belum ada butir dengan kode di November 2026" in isi
-    assert 'href="/anak/%d"' % dunia.rumah in isi  # ruang kerja lama tetap terjangkau
+    assert "Ruang kerja lama" not in isi
+    assert 'href="/anak/%d/persiapan"' % dunia.rumah in isi
     for terlarang in ("siswa_id", "kunci-tingkat", "Beri tugas", "kor_"):
         assert terlarang not in isi, terlarang
 
@@ -132,7 +133,8 @@ def test_daftar_sesi_hapus_hanya_sesi_yang_memenuhi_syarat_dan_kode_bulan_ini_ta
     assert 'href="/sesi/%d/hapus"' % biasa in isi
     assert ('href="/sesi/%d/hapus"' % batal) not in isi
     assert ('href="/sesi/%d/hapus"' % terkonfirmasi) not in isi
-    assert 'href="/sesi/%d/cetak"' % biasa in isi
+    assert 'href="/lembar/%d"' % biasa in isi
+    assert 'href="/lembar/%d/penilaian"' % biasa in isi
     assert 'action="/sesi/%d/bagikan"' % biasa in isi
     assert "Dibatalkan" in isi and "✓ Selesai" in isi
     assert "K · 1" in isi and "Perlu memahami konsep" in isi
@@ -155,7 +157,7 @@ def test_fokus_putaran_memakai_nama_template_dan_label_kode_yang_sama(server, du
     assert kode == 200
     nama = S._e(template_labels.nama_tipe_soal("deret_aritmetika"))
     assert "<strong>%s</strong> — Perlu memahami konsep" % nama in isi
-    assert "muncul di 2 latihan yang sudah diperiksa" in isi
+    assert "muncul di 2 sesi dikonfirmasi" in isi
 
 
 def test_fokus_gagal_dibaca_menjadi_kartu_netral_dan_dicatat(db_uji, monkeypatch, caplog):

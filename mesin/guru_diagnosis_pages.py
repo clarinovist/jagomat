@@ -5,8 +5,10 @@ malrule, jawaban benar, atau kontak orang tua. Semua nilai di-escape; warna lewa
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Mapping
 
+import guru_diagnosis_baca as baca
 import guru_sesi_aturan as aturan
 import guru_v2_shell as S
 import question_context
@@ -56,6 +58,10 @@ _JENIS = (
     (aturan.JENIS_CEPAT, "Latihan cepat", "Dinilai otomatis, tanpa kode."),
     (aturan.JENIS_DIAGNOSTIK, "Diagnostik baku", "Paket tetap lintas materi. Tidak memakai materi, jumlah, atau waktu."),
 )
+_BENTUK_WAKTU = "%Y-%m-%d %H:%M:%S"
+_LABEL_AKSI_UTAMA = {"perlu": "Tinjau", "draf": "Lanjut tinjau"}
+_KALIMAT_FOKUS = "Fokus diambil dari kode K atau H yang sama di dua sesi yang sudah dikonfirmasi."
+_KALIMAT_BUKTI = "Sudah jadi bukti belajar, jadi tidak bisa dihapus."
 _PENJELAS_CETAK = ("Lembar cetak: jawaban dari kertas kamu masukkan di layar Tinjau, "
                    "lalu foto kertasnya bisa dilampirkan.")
 _BULAN = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September",
@@ -192,9 +198,93 @@ def _kartu_daftar(data: Mapping) -> str:
 def _tabel(sesi: list, sorot: str) -> str:
     baris = "".join(_baris_sesi(b, sorot) for b in sesi)
     return (
-        '<div class="%(p)stabel-wrap"><table class="%(p)stb"><thead><tr><th>Sesi</th>'
+        '<div class="%(p)stabel-wrap"><table class="%(p)stb %(p)stb-sesi"><thead><tr><th>Sesi</th>'
         '</tr></thead><tbody>%(baris)s</tbody></table></div>'
     ) % {"p": P, "baris": baris}
+
+
+def _waktu_sesi(baris) -> str:
+    """Tanggal (HTML dari tw) dan jam mulai bila tercatat; jam tidak dikarang bila kosong."""
+    tanggal = tw._tanggal_ringkas(str(baris["tanggal"] or "")[:10])
+    jam = _jam_mulai(tw._ambil(baris, "mulai", None))
+    return "%s %s" % (tanggal, jam) if jam else tanggal
+
+
+def _jam_mulai(mulai) -> str:
+    if not mulai:
+        return ""
+    try:
+        return datetime.strptime(str(mulai), _BENTUK_WAKTU).strftime("%H.%M")
+    except ValueError:
+        return ""
+
+
+def _skor_sesi(baris) -> str:
+    """Skor benar/total hanya untuk sesi yang sudah selesai dan tidak dibatalkan."""
+    if tw._ambil(baris, "selesai", None) is None or tw._ambil(baris, "dibatalkan", None) is not None:
+        return ""
+    total = int(tw._ambil(baris, "n", 0) or 0)
+    if total == 0:
+        return ""
+    benar = int(tw._ambil(baris, "benar", 0) or 0)
+    return '<strong class="%sskor">%d/%d</strong> ' % (P, benar, total)
+
+
+def _keterangan_cara(baris) -> str:
+    """Cara dari data yang ada: lembar yang sudah dibekukan, lalu tautan yang pernah dibuat, selain itu akun."""
+    if tw._ambil(baris, "penyajian_dibekukan", None) is not None:
+        return "lembar cetak"
+    if baris.get("tautan"):
+        return "tautan sekali pakai"
+    return "dari akun"
+
+
+def _aksi_utama(sid: int, kelas: str) -> str:
+    """Satu aksi utama per status: Tinjau (perlu ditinjau), Lanjut tinjau (draf), selain itu Lihat."""
+    label = _LABEL_AKSI_UTAMA.get(kelas.split()[0])
+    if label is None:
+        return S.tombol("Lihat", "/sesi/%d" % sid, gaya="garis", kecil=True)
+    return S.tombol(label, "/sesi/%d" % sid, kecil=True)
+
+
+def _menu_cetak(sid: int) -> str:
+    return (
+        '<details class="%smenu-cetak"><summary class="%st %st-garis %st-kecil">Cetak</summary>'
+        '<div class="%slaci-isi"><a href="/lembar/%d">Lembar soal</a>'
+        '<a href="/lembar/%d/penilaian">Lembar penilaian</a></div></details>'
+    ) % (P, P, P, P, P, sid, sid)
+
+
+def _salin_tautan(sid: int) -> str:
+    return (
+        '<form method="post" action="/sesi/%d/bagikan" class="%sbagi">'
+        '<button class="%st %st-garis %st-kecil" type="submit">Salin tautan</button></form>'
+        '<small class="%sberlaku">berlaku %s</small>'
+    ) % (sid, P, P, P, P, P, share_links.LABEL_MASA_BERLAKU)
+
+
+def _laci_hapus(baris, sid: int) -> str:
+    """Laci Hapus yang menyebut angka nyata; sesi berbukti hanya diberi keterangan, tanpa tombol."""
+    if baris["boleh_hapus"]:
+        return (
+            '<details class="%slaci-hapus"><summary class="%st %st-koral %st-kecil">Hapus</summary>'
+            '<div class="%slaci-isi"><p>Hapus sesi ini? %d jawaban dan %d foto ikut terhapus '
+            'dan tidak bisa dikembalikan.</p>%s</div></details>'
+        ) % (P, P, P, P, P, int(baris["terisi"]), int(baris["foto"]),
+             S.tombol("Lanjut hapus", "/sesi/%d/hapus" % sid, gaya="koral", kecil=True))
+    if baris["bukti_belajar"]:
+        return '<small class="%sbukti">%s</small>' % (P, _KALIMAT_BUKTI)
+    return ""
+
+
+def _aksi_sesi(baris, kelas: str) -> str:
+    sid = int(baris["id"])
+    aksi = [_aksi_utama(sid, kelas), _menu_cetak(sid)]
+    if tw._ambil(baris, "selesai", None) is None and tw._ambil(baris, "dibatalkan", None) is None:
+        # Tautan hanya untuk sesi yang masih bisa dikerjakan (rute lama menolak sesi selesai/dibatalkan).
+        aksi.append(_salin_tautan(sid))
+    aksi.append(_laci_hapus(baris, sid))
+    return '<div class="%saksi-sesi">%s</div>' % (P, "".join(aksi))
 
 
 def _baris_sesi(baris, sorot: str) -> str:
@@ -204,26 +294,12 @@ def _baris_sesi(baris, sorot: str) -> str:
     warna = _WARNA_STATUS.get(kelas.split()[0], "netral")
     kelas_baris = ' class="%ssorot"' % P if str(sid) == sorot else ""
     rincian_html = "<small>%s</small>" % rincian if rincian else ""
+    meta = " &middot; ".join((_e(tw._mode_sesi(baris)), _waktu_sesi(baris), _e(_keterangan_cara(baris))))
     return (
-        '<tr id="sesi-%d"%s><td><strong>%s</strong> %s<small>%s &middot; %s</small>%s<div class="%saksi">%s</div></td></tr>'
-        % (sid, kelas_baris, _e(judul), S.chip(label, warna), _e(tw._mode_sesi(baris)),
-           tw._tanggal_ringkas(baris["tanggal"]), rincian_html, P, _aksi_sesi(baris))
+        '<tr id="sesi-%d"%s><td><strong>%s</strong> %s%s<br><small>%s</small>%s%s</td></tr>'
+        % (sid, kelas_baris, _e(judul), _skor_sesi(baris), S.chip(label, warna), meta, rincian_html,
+           _aksi_sesi(baris, kelas))
     )
-
-
-def _aksi_sesi(baris) -> str:
-    sid = int(baris["id"])
-    aksi = [
-        S.tombol("Tinjau", "/sesi/%d" % sid, gaya="garis", kecil=True),
-        S.tombol("Cetak", "/sesi/%d/cetak" % sid, gaya="garis", kecil=True),
-    ]
-    if tw._ambil(baris, "selesai", None) is None and tw._ambil(baris, "dibatalkan", None) is None:
-        # Tautan hanya untuk sesi yang masih bisa dikerjakan (rute lama menolak sesi selesai/dibatalkan).
-        aksi.append('<form method="post" action="/sesi/%d/bagikan" class="%sbagi" style="display:inline"><button class="%st %st-garis '
-                    '%st-kecil" type="submit">Salin tautan</button></form>' % (sid, P, P, P, P))
-    if baris["boleh_hapus"]:
-        aksi.append(S.tombol("Hapus", "/sesi/%d/hapus" % sid, gaya="koral", kecil=True))
-    return "".join(aksi)
 
 
 def _kartu_fokus(data: Mapping) -> str:
@@ -233,13 +309,18 @@ def _kartu_fokus(data: Mapping) -> str:
     elif not fokus:
         isi = '<p class="%ssub">Belum ada fokus putaran.</p>' % P
     else:
-        isi = "<ul>%s</ul>" % "".join(_item_fokus(item) for item in fokus)
+        isi = _kalimat_fokus() + '<ol class="%sfokus">%s</ol>' % (P, "".join(_item_fokus(item) for item in fokus))
     return S.kartu("<h2>Fokus putaran</h2>" + isi)
+
+
+def _kalimat_fokus() -> str:
+    return ('<p class="%ssub">Maksimal %d fokus per putaran.</p>'
+            '<p class="%ssub">%s</p>') % (P, baca.MAKS_FOKUS, P, _KALIMAT_FOKUS)
 
 
 def _item_fokus(item: Mapping) -> str:
     template, kode = item["kunci"][0], item["kunci"][1]
-    catatan = " · muncul di %d latihan yang sudah diperiksa" % item["sesi"] if item["sesi"] else ""
+    catatan = " · muncul di %d sesi dikonfirmasi" % item["sesi"] if item["sesi"] else ""
     return "<li><strong>%s</strong> — %s%s</li>" % (
         _e(nama_tipe_soal(template)), _e(koreksi.label_penilaian(kode)), _e(catatan))
 
@@ -261,6 +342,5 @@ def _kartu_kode(data: Mapping) -> str:
 
 def _kartu_tautan(data: Mapping) -> str:
     sid = int(data["siswa_id"])
-    tautan = S.tombol("Persiapan", "/anak/%d/persiapan" % sid, gaya="garis", kecil=True) + " " + S.tombol(
-        "Ruang kerja lama", "/anak/%d" % sid, gaya="garis", kecil=True)
+    tautan = S.tombol("Persiapan", "/anak/%d/persiapan" % sid, gaya="garis", kecil=True)
     return S.kartu("<h2>Tautan lain</h2>" + tautan)

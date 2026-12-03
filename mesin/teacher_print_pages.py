@@ -168,7 +168,7 @@ def halaman_sesi_cetak(
         f"{pil}"
         f'<div class="kartu-st cetak-pilihan-st"><h2>Siapkan lembar latihan</h2>'
         f'<p><a class="btn-st" href="/lembar/{sesi_id}" target="_blank">Lembar soal</a> '
-        f'<a class="btn-st" href="/lembar/{sesi_id}/penilaian" target="_blank">Lembar kunci</a></p>'
+        f'<a class="btn-st" href="/lembar/{sesi_id}/penilaian" target="_blank">Lembar penilaian</a></p>'
         f'<p class="sub">Dibuka di tab baru — siap cetak. Lembar soal untuk anak; '
         f'lembar kunci untuk guru.</p></div>',
         ident=(pengguna, peran) if pengguna else None,
