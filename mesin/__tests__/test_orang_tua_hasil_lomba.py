@@ -64,7 +64,8 @@ def test_hasil_tampil_di_jalur_tautan_tanpa_login(ortu):
             kon, orang_tua_http.konteks_tautan(ortu.akun_a.id_akun, ortu.a),
             ada_pin=False, baca_saja=True).decode("utf-8")
 
-    assert ID_HASIL in teks and CATATAN_UJI in teks
+    # Tautan WA bisa diteruskan: hasil tampil, catatan Guru tidak.
+    assert ID_HASIL in teks and CATATAN_UJI not in teks
 
 
 def test_hasil_tetap_tampil_setelah_event_diarsip(ortu):
