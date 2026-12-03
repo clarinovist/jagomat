@@ -329,3 +329,48 @@ def test_lencana_ditolak_koral_lainnya_kuning():
     assert "ceria-lencana-koral" in halaman._blok_pesanan(pesanan_pages.STATUS_DITOLAK, True)
     for status in (pesanan_pages.STATUS_BELUM_BAYAR, pesanan_pages.STATUS_KEDALUWARSA):
         assert "ceria-lencana-kuning" in halaman._blok_pesanan(status, True), status
+
+
+# --- F1 (3 Des 2026): langkah Kelas di jalur sebelum bayar mengikuti paket kelas aktif -------
+
+PAKET_SINTETIS = {"nama": "Mini Class", "rincian": "3 dari 8 sesi selesai"}
+JALUR_CEK = '<li class="ortu-jalur-selesai"><span aria-hidden="true">&#10003;</span>Cek gratis</li>'
+JALUR_PETA_NANTI = '<li class="ortu-jalur-nanti"><span aria-hidden="true">2</span>Peta Kemampuan</li>'
+JALUR_KELAS_SELESAI = ('<li class="ortu-jalur-selesai"><span aria-hidden="true">&#10003;</span>'
+                       'Kelas private / Mini Class</li>')
+JALUR_KELAS_NANTI = ('<li class="ortu-jalur-nanti"><span aria-hidden="true">3</span>'
+                     'Kelas private / Mini Class</li>')
+OL_JALUR = '<ol class="ortu-jalur-st" aria-label="Langkah">%s</ol>'
+KALIMAT_POTONGAN_LANJUT = "Jadi potongan Rp49.000 saat lanjut kelas"
+
+
+def test_sebelum_bayar_dengan_paket_aktif_mencentang_langkah_kelas_dan_peta_tetap_nomor_dua():
+    # Arrange: Peta belum dibeli, paket kelas sudah aktif
+    # Act
+    html = halaman._blok_pesanan(pesanan_pages.STATUS_BELUM_BAYAR, True, paket_aktif=PAKET_SINTETIS)
+    # Assert: Cek ✓, Peta bernomor 2, Kelas ✓
+    assert OL_JALUR % (JALUR_CEK + JALUR_PETA_NANTI + JALUR_KELAS_SELESAI) in html
+
+
+def test_paket_aktif_sebelum_bayar_menyembunyikan_butir_potongan_di_kedua_jalur():
+    # Arrange + Act: jalur status butuh bayar, dan jalur cek selesai tanpa pesanan (form token)
+    status_butuh_bayar = halaman._blok_pesanan(pesanan_pages.STATUS_KEDALUWARSA, True, paket_aktif=PAKET_SINTETIS)
+    tanpa_pesanan = halaman._blok_pesanan(None, True, token_pesan="tok-sintetis", paket_aktif=PAKET_SINTETIS)
+    # Assert
+    for html in (status_butuh_bayar, tanpa_pesanan):
+        assert KALIMAT_POTONGAN_LANJUT not in html
+        assert OL_JALUR % (JALUR_CEK + JALUR_PETA_NANTI + JALUR_KELAS_SELESAI) in html
+        assert "Buka Peta Kemampuan" in html
+
+
+def test_tanpa_paket_aktif_sebelum_bayar_jalur_dan_butir_potongan_tetap_seperti_sebelumnya():
+    html = halaman._blok_pesanan(pesanan_pages.STATUS_BELUM_BAYAR, True)
+    assert OL_JALUR % (JALUR_CEK + JALUR_PETA_NANTI + JALUR_KELAS_NANTI) in html
+    assert KALIMAT_POTONGAN_LANJUT in html
+
+
+def test_status_tanpa_tindakan_tidak_berubah_oleh_paket_aktif():
+    for status in STATUS_TANPA_BAYAR_LAGI:
+        tanpa_paket = halaman._blok_pesanan(status, True)
+        dengan_paket = halaman._blok_pesanan(status, True, paket_aktif=PAKET_SINTETIS)
+        assert dengan_paket == tanpa_paket, status

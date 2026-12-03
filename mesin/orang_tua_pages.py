@@ -328,12 +328,14 @@ def _lencana_kalimat(status, ditolak_lewat: bool) -> tuple:
 
 
 def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: Optional[str] = None, *,
-                         baca_saja: bool = False, nomor_wa: str = "", ditolak_lewat: bool = False) -> str:
+                         baca_saja: bool = False, nomor_wa: str = "", ditolak_lewat: bool = False,
+                         paket_aktif=None) -> str:
     """Sebelum bayar (Usulan A): kartu gelap, harga sekali bayar, dan SATU tombol ke pesanan (tanpa tautan lain).
 
     `status` None untuk pembeli tanpa pesanan; untuk pesanan belum bayar, kedaluwarsa, atau ditolak, lencana
     statusnya ikut tampil, dan kalimat status ikut tampil untuk kedaluwarsa dan ditolak. `token_pesan` (hanya tanpa
     pesanan, dari sesi akun anak): tombol jadi form POST langsung ke pesan, lalu Pembayaran; None = tautan GET.
+    `paket_aktif` (F1): paket kelas aktif walau Peta belum dibeli; diteruskan ke kartu, jalur ikut bercentang.
     """
     lencana, kalimat = _lencana_kalimat(status, ditolak_lewat)
     harga = pesanan_transfer_pages.rupiah(pesanan_dasar.RUPIAH_PAKET)
@@ -345,7 +347,8 @@ def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: O
         teks_tombol=(COPY_PESANAN_BAYAR_ULANG if ditolak_lewat else COPY_PESANAN_BAYAR) % harga,
         judul=COPY_PESANAN_JUDUL, harga_sub=COPY_PESANAN_HARGA_SUB,
         tidak_kembali=COPY_PESANAN_TIDAK_KEMBALI, lencana_html=lencana, status_html=kalimat,
-        token=token_pesan, aksi_pesan=_href_pesan(), baca_saja=baca_saja, nomor_wa=nomor_wa)
+        token=token_pesan, aksi_pesan=_href_pesan(), baca_saja=baca_saja, nomor_wa=nomor_wa,
+        paket_aktif=paket_aktif)
 
 
 def _kartu_status_tanpa_bayar(status: str, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
@@ -365,6 +368,7 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
     `laporan_terbit`: True bila laporan Peta anak sudah terbit (`data.peta` ada); tautan "Buka laporan lengkap" ikut.
     `purna` (`KeadaanPurna` atau None): janji terbit dan tautan rincian deposit bila ada.
     `tautan_paket`: blok pilihan kelas di kartu lunas hanya bila sakelar paket aktif.
+    `paket_aktif` (F1): sebelum bayar, langkah Kelas ikut bercentang dan butir potongan Peta disembunyikan (D1).
     `harga_kelas` dan `nominal_bayar`: lihat `_kartu_lunas`; None berarti tanpa angka dan tanpa kalimat potongan.
 
     Tanpa pesanan dan cek belum selesai, kartu tidak tampil. Pesanan menunggu pemeriksaan tidak ditawari bayar lagi.
@@ -377,9 +381,10 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
         return _kartu_status_tanpa_bayar(status, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if status in STATUS_PESANAN_BUTUH_BAYAR:
         return _kartu_sebelum_bayar(status, nama_anak, hasil, baca_saja=baca_saja, nomor_wa=nomor_wa,
-                                    ditolak_lewat=ditolak_lewat)
+                                    ditolak_lewat=ditolak_lewat, paket_aktif=paket_aktif)
     if cek_selesai:
-        return _kartu_sebelum_bayar(None, nama_anak, hasil, token_pesan, baca_saja=baca_saja, nomor_wa=nomor_wa)
+        return _kartu_sebelum_bayar(None, nama_anak, hasil, token_pesan, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                                    paket_aktif=paket_aktif)
     return ""
 
 

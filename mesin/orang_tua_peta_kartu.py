@@ -1,8 +1,9 @@
 """Kartu Peta Kemampuan dan kelas di halaman orang tua sesuai mockup "Harga Peta Kemampuan" Usulan A (27 Nov 2026).
 
 Renderer MURNI (tanpa DB). Sebelum bayar: kartu navy menyambung ke hasil cek (skor + materi yang perlu diperkuat),
-harga sekali bayar sebagai angka terbesar, empat manfaat, jalur Cek gratis -> Peta Kemampuan -> Kelas, SATU tombol
-koral. Setelah lunas: kartu putih Peta (lencana, fokus pertama dari Peta terbit, buka laporan) lalu kartu navy
+harga sekali bayar sebagai angka terbesar, empat manfaat (tiga bila paket kelas sudah aktif), jalur Cek gratis ->
+Peta Kemampuan -> Kelas, SATU tombol koral. Setelah lunas: kartu putih Peta (lencana, fokus pertama dari Peta terbit,
+buka laporan) lalu kartu navy
 "Belajar dengan guru" dengan harga kelas dicoret menjadi harga setelah potongan (hanya bila potongan benar-benar aktif:
 nominal Peta terbaca DAN voucher aktif; selain itu harga apa adanya, tanpa menebak). Semua nilai dinamis di-escape.
 """
@@ -33,10 +34,17 @@ def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
 
-def _jalur(selesai: int) -> str:
-    """Tiga langkah; `selesai` langkah pertama bercentang, sisanya bernomor."""
+# Indeks langkah (0-based di COPY_JALUR) yang sudah selesai untuk tiap keadaan kartu.
+JALUR_SEBELUM_BAYAR = frozenset({0})  # Cek ✓
+JALUR_SEBELUM_BAYAR_PAKET = frozenset({0, 2})  # Cek ✓, Kelas ✓: paket kelas aktif walau Peta belum dibeli (F1)
+JALUR_LUNAS = frozenset({0, 1})  # Cek ✓, Peta ✓
+JALUR_LUNAS_PAKET = frozenset({0, 1, 2})  # Cek ✓, Peta ✓, Kelas ✓
+
+
+def _jalur(selesai: frozenset) -> str:
+    """Tiga langkah dari `COPY_JALUR`; indeks di `selesai` bercentang, sisanya bernomor."""
     butir = "".join('<li class="ortu-jalur-%s"><span aria-hidden="true">%s</span>%s</li>'
-                    % ("selesai" if i < selesai else "nanti", "&#10003;" if i < selesai else i + 1, _e(teks))
+                    % ("selesai" if i in selesai else "nanti", "&#10003;" if i in selesai else i + 1, _e(teks))
                     for i, teks in enumerate(COPY_JALUR))
     return '<ol class="ortu-jalur-st" aria-label="Langkah">%s</ol>' % butir
 
@@ -55,17 +63,21 @@ def kalimat_hasil(hasil: Mapping, nama_perlu: Optional[str]) -> str:
 def kartu_sebelum_bayar(*, nama_anak: str, kalimat: str, harga: str, href: str, teks_tombol: str, judul: str,
                         harga_sub: str, tidak_kembali: str, lencana_html: str = "", status_html: str = "",
                         token: Optional[str] = None, aksi_pesan: str = "", baca_saja: bool = False,
-                        nomor_wa: str = "") -> str:
+                        nomor_wa: str = "", paket_aktif: Optional[Mapping] = None) -> str:
     """Kartu gelap sebelum bayar. `token` None: tombol tautan GET ke `href` (status/Pembayaran). `token` ada (belum ada
-    pesanan, akun anak): tombol jadi form POST ke `aksi_pesan` dengan satu field `token`, teks dan gaya sama."""
-    poin = list(COPY_MANFAAT) + [COPY_MANFAAT_POTONGAN % harga]
+    pesanan, akun anak): tombol jadi form POST ke `aksi_pesan` dengan satu field `token`, teks dan gaya sama.
+    `paket_aktif` (F1, D1): paket kelas sudah aktif walau Peta belum dibeli; langkah Kelas ikut bercentang dan butir
+    potongan Peta tidak ditampilkan."""
+    dengan_paket = paket_aktif is not None
+    poin = list(COPY_MANFAAT) + ([] if dengan_paket else [COPY_MANFAAT_POTONGAN % harga])
+    langkah_selesai = JALUR_SEBELUM_BAYAR_PAKET if dengan_paket else JALUR_SEBELUM_BAYAR
     daftar = "".join("<li>%s</li>" % _e(p) for p in poin)
     return ('<section class="ceria-ortu ortu-pesanan-st" id="ortu-pesanan">%s%s<p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s<p class="ortu-harga-st"><b>%s</b> sekali bayar</p><p>%s</p>'
             '<ul class="ceria-centang">%s</ul>%s%s'
             '<p class="ortu-tidak-kembali-st">%s</p></section>'
             % (lencana_html, status_html, _e(COPY_LANGKAH_UNTUK % (nama_anak or "anak")), _e(judul),
-               ('<p>%s</p>' % _e(kalimat)) if kalimat else "", _e(harga), _e(harga_sub), daftar, _jalur(1),
+               ('<p>%s</p>' % _e(kalimat)) if kalimat else "", _e(harga), _e(harga_sub), daftar, _jalur(langkah_selesai),
                _tombol(href, teks_tombol, token, aksi_pesan, baca_saja=baca_saja, nomor_wa=nomor_wa),
                _e(tidak_kembali)))
 
@@ -124,7 +136,7 @@ def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[
         ringkas = '<div class="ortu-opsi-kelas-st"><b>Paket %s</b>%s</div>' % (_e(paket_aktif["nama"]), rincian)
         return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
                 '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s</section>'
-                % (_e(COPY_KELAS_AKTIF_ALIS), _e(COPY_GURU_JUDUL), awal, lencana, ringkas, _jalur(3)))
+                % (_e(COPY_KELAS_AKTIF_ALIS), _e(COPY_GURU_JUDUL), awal, lencana, ringkas, _jalur(JALUR_LUNAS_PAKET)))
     chip = ('<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_POTONGAN_AKTIF % rupiah(potongan))
             if potongan else "")
     baris = "".join(_opsi(o["nama"], COPY_DESKRIPSI["private"] % anak if o["kode"] == "private"
@@ -134,6 +146,6 @@ def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[
     return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s'
             '%s%s</section>'
-            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), awal, chip, baris, _jalur(2),
+            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), awal, chip, baris, _jalur(JALUR_LUNAS),
                pintu.tautan_akun(href, teks_tombol, baca_saja=baca_saja, nomor_wa=nomor_wa, gaya="ceria-tombol"),
                catatan))
