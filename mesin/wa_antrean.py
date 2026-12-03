@@ -40,11 +40,12 @@ FORMAT = "%Y-%m-%dT%H:%M:%S"
 DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
 GANTI, ULANG, TENGGAT = "ganti", "ulang", "tenggat"
 BUKTI_SETUJU, BUKTI_TOLAK = "bukti_setuju", "bukti_tolak"
+KURSI = "kursi"  # tawaran kursi Mini ke urutan daftar tunggu (T4c-2): teks TEMPLAT + keterangan kelompok
 TAWAR_JAM = "tawar_jam"  # tawaran jam Private (F2): teks dibentuk `jadwal_private_tawaran_antrean`, bukan TEMPLAT
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
          GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)", TENGGAT: "Tenggat tugas lewat",
          BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang",
-         TAWAR_JAM: "Tawaran jam"}
+         TAWAR_JAM: "Tawaran jam", KURSI: "Kursi kosong ditawarkan"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
     DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
@@ -64,6 +65,8 @@ TEMPLAT = {
                    "Jadwal dan catatan les ada di halaman orang tua: {url}"),
     BUKTI_TOLAK: ("Halo Ayah/Bunda {nama}, bukti transfer paket belajar {nama} belum bisa kami terima. Silakan unggah "
                   "ulang bukti yang benar lewat halaman orang tua: {url}"),
+    KURSI: ("Halo Ayah/Bunda {nama}, ada kursi kosong di kelompok Mini Class. Kalau masih berminat, silakan balas "
+            "pesan ini. Jadwal kelompok ada di sini: {url}"),
 }
 
 
@@ -229,7 +232,7 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
 
 
 AWALAN_KUNCI = {DAFTAR: DAFTAR, CATATAN: CATATAN, TAGIHAN: TAGIHAN, PAKET: PAKET,
-                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT, TAWAR_JAM: TAWAR_JAM}
+                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT, TAWAR_JAM: TAWAR_JAM, KURSI: KURSI}
 
 
 def momen_dari_kunci(kunci: str) -> Optional[str]:
@@ -273,7 +276,8 @@ def _lengkapi(kon_belajar, item: dict, templat: Dict[str, str]) -> Optional[dict
     teks = None
     if url is not None:
         url_pesan = url + JANGKAR.get(item["momen"], "")
-        teks = wa_templat.isi(templat[item["momen"]], {"nama": baris["nama"], "url": url_pesan, "ke": item.get("ke") or ""})
+        penanda = {"nama": baris["nama"], "url": url_pesan, "ke": item.get("ke") or ""}
+        teks = wa_templat.isi(templat[item["momen"]], penanda) + item.get("tambahan", "")
     wa = kontak["wa"] if kontak else None
     return {**item, "nama": baris["nama"], "wa": wa, "url": url, "teks": teks,
             "tautan_wa": tautan_wa(wa, teks) if wa and teks else None}
@@ -290,12 +294,82 @@ def _momen_tawaran(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
         return []
 
 
+KURSI_TAMBAHAN = " Nama kelompok: %s. Balas dalam %d jam sejak pesan ini dikirim."
+
+
+def _kunci_kursi(tunggu_id) -> str:
+    return f"{KURSI}:{int(tunggu_id)}"
+
+
+def _order_kursi(kon_jadwal, order_id: str, kini: str):
+    """Baris order bila masih aktif (boleh ditawari kursi), selain itu None."""
+    baris = ks.baris_order(kon_jadwal, order_id)
+    if baris is None or ks.status_dari(baris, ks.fakta_order(kon_jadwal, order_id), kini) != kd.STATUS_AKTIF:
+        return None
+    return baris
+
+
+def _waktu_tandai(kon_belajar, kuncis) -> Dict[str, str]:
+    """Waktu tandai terkirim per kunci, baca saja (tabel penanda belum ada = kosong)."""
+    daftar = list(kuncis)
+    if not daftar or not wa_tanda.ada(kon_belajar):
+        return {}
+    tanda = ",".join("?" for _ in daftar)
+    return {b[0]: b[1] for b in kon_belajar.execute(
+        "SELECT kunci, ditandai FROM %s WHERE kunci IN (%s)" % (wa_tanda.TABEL, tanda), daftar)}
+
+
+def _item_kursi(baris, entri, tambahan: str) -> dict:
+    return {"kunci": _kunci_kursi(entri.tunggu_id), "momen": KURSI, "siswa_id": int(baris["siswa_id"]),
+            "akun": baris["akun_id"], "waktu": entri.dibuat, "tambahan": tambahan}
+
+
+def _momen_kelompok_kursi(kon_jadwal, kini: str, grup, ditandai: Dict[str, str]) -> List[dict]:
+    import jadwal_tunggu_mini as jtg
+    orders = {e.tunggu_id: _order_kursi(kon_jadwal, e.order_id, kini) for e in grup.antre}
+    aktif = [e for e in grup.antre if orders[e.tunggu_id] is not None]
+    pasangan = [(e.tunggu_id, ditandai.get(_kunci_kursi(e.tunggu_id))) for e in aktif]
+    terbit = set(jtg.tawaran_terbit(pasangan, grup.sisa, kini))
+    tambahan = KURSI_TAMBAHAN % (grup.nama, jtg.BATAS_TAWARAN_JAM)
+    return [_item_kursi(orders[e.tunggu_id], e, tambahan) for e in aktif if e.tunggu_id in terbit]
+
+
+def _momen_kursi(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
+    """Tawaran kursi Mini: satu momen per urutan yang boleh ditawari sekarang (kursi kosong nyata). Hanya baca.
+
+    Galat baca berkas Private = tanpa momen; hanya tipenya yang dicatat (pola `_momen_tawaran`).
+    """
+    import jadwal_private_dasar as dsr
+    import jadwal_tunggu_mini as jtg
+    try:
+        kelompok = jtg.kelompok_berkursi(kon_jadwal, kini)
+    except (dsr.GalatJadwalPrivate, OSError, sqlite3.Error) as galat:
+        _log.warning("kursi Mini tidak terbaca: %s", type(galat).__name__)
+        return []
+    ditandai = _waktu_tandai(kon_belajar, [_kunci_kursi(e.tunggu_id) for g in kelompok for e in g.antre])
+    return [item for grup in kelompok for item in _momen_kelompok_kursi(kon_jadwal, kini, grup, ditandai)]
+
+
+def keadaan_kursi(kon_belajar, tunggu_ids, kini: str) -> Dict[int, tuple]:
+    """Status tawaran kursi per entri antre untuk halaman kelompok: {tunggu_id: (keadaan, ditandai, batas)}. Baca saja."""
+    import jadwal_tunggu_mini as jtg
+    ids = [int(t) for t in tunggu_ids]
+    tanda = _waktu_tandai(kon_belajar, [_kunci_kursi(t) for t in ids])
+    hasil = {}
+    for tid in ids:
+        ditandai = tanda.get(_kunci_kursi(tid))
+        batas = jtg.batas_tawaran(ditandai) if ditandai else None
+        hasil[tid] = (jtg.keadaan_tawaran(ditandai, kini), ditandai, batas)
+    return hasil
+
+
 def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     """Momen yang BELUM ditandai terkirim, terbaru dulu. Hanya membaca; tidak membuat tautan atau tabel."""
     mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini) + _momen_tenggat(kon_belajar, kini)
     tawaran = []
     if kon_jadwal is not None:
-        mentah += _momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
+        mentah += (_momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
+                   + _momen_kursi(kon_belajar, kon_jadwal, kini))
         tawaran = _momen_tawaran(kon_belajar, kon_jadwal, kini)
     sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah + tawaran])
     templat = wa_templat.berlaku(kon_belajar, TEMPLAT)

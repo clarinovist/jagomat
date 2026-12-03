@@ -8,6 +8,7 @@ induk yang ditandatangani. Semua galat dipetakan ke pesan tetap tanpa data.
 """
 from __future__ import annotations
 
+import logging
 import sqlite3
 
 import admin_guru_akun
@@ -165,6 +166,25 @@ def _token_tempatkan_tunggu(penangan, principal, entri) -> dict:
             for x in entri if not x.sudah_ditempatkan}
 
 
+def _tawaran_kursi(entri):
+    """Status tawaran kursi (T4c-2) dari penanda WA di DB belajar. Sakelar antrean WA mati, tanpa entri antre, atau
+    galat baca = None (halaman tetap tampil tanpa status)."""
+    import database
+    import wa_antrean
+    import wa_antrean_aturan
+    ids = [e.id for e in (entri or ()) if not e.sudah_ditempatkan]
+    if not ids:
+        return None
+    try:
+        if not wa_antrean_aturan.aktif():
+            return None
+        with database.buka() as kon:
+            return wa_antrean.keadaan_kursi(kon, ids, alur.waktu_sekarang())
+    except (sqlite3.Error, OSError, ValueError) as galat:
+        logging.getLogger(__name__).warning("status tawaran kursi tidak terbaca: %s", type(galat).__name__)
+        return None
+
+
 def _get_kelompok(penangan, principal) -> None:
     if principal.metode != "cookie":
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
@@ -201,7 +221,7 @@ def _get_kelompok(penangan, principal) -> None:
     nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
                                                    tunggu=entri, nama_anak=nama_anak, tab=tab,
-                                                   kelompok_lain=kelompok_lain),
+                                                   kelompok_lain=kelompok_lain, tawaran=_tawaran_kursi(entri)),
            judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK)
 
 

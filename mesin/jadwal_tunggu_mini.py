@@ -23,12 +23,14 @@ Risiko yang sudah diketahui, sengaja TIDAK diselesaikan di sini (tindak lanjut, 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import AbstractSet, Iterable, Optional, Sequence, Tuple
 
 import jadwal_dasar as jd
 import jadwal_pilih as jp
 import jadwal_private_baca as jpb
 import jadwal_private_dasar as dsr
+import jadwal_store as js
 import kelas_dasar as kd
 import kelas_store
 import pesanan_dasar as d
@@ -244,3 +246,85 @@ def _hitung_semua(kon_p, kon_admin) -> dict:
 def jumlah_menunggu_kursi(kon_admin, path=None) -> int:
     """Jumlah anak yang menunggu kursi Mini (entri 'menunggu' dengan order belum ditempatkan). Galat baca ditangani pemanggil."""
     return dsr.dengan_baca(path, lambda kon_p: _jumlah_antre(kon_p, kon_admin), 0)
+
+
+# --- penawaran kursi (T4c-2): pesan ke urutan berikutnya saat ada kursi kosong nyata; penempatan tetap manual ---
+BATAS_TAWARAN_JAM = 24
+KEADAAN_BELUM, KEADAAN_DITAWARKAN, KEADAAN_LEWAT = "belum", "ditawarkan", "lewat"
+_FORMAT_WAKTU = "%Y-%m-%dT%H:%M:%S"
+
+
+@dataclass(frozen=True)
+class EntriAntre:
+    """Satu entri menunggu yang ordernya belum ditempatkan, urut masuk (untuk penawaran kursi)."""
+
+    tunggu_id: int
+    order_id: str
+    dibuat: str
+
+
+@dataclass(frozen=True)
+class KelompokKursi:
+    """Kelompok Mini terbuka yang punya antrean. `sisa` = kursi kosong dari sumber penempatan (`jadwal_pilih`)."""
+
+    kelompok_id: str
+    nama: str
+    sisa: int
+    antre: Tuple[EntriAntre, ...]
+
+
+def _waktu(baku: str) -> datetime:
+    return datetime.strptime(baku, _FORMAT_WAKTU)
+
+
+def batas_tawaran(ditandai: str) -> str:
+    """Batas jawab: waktu tandai terkirim ditambah BATAS_TAWARAN_JAM (format baku)."""
+    return (_waktu(ditandai) + timedelta(hours=BATAS_TAWARAN_JAM)).strftime(_FORMAT_WAKTU)
+
+
+def keadaan_tawaran(ditandai: Optional[str], kini: str) -> str:
+    """Belum ditawarkan, masih ditawarkan (dalam batas), atau lewat batas. Fungsi murni."""
+    if ditandai is None:
+        return KEADAAN_BELUM
+    return KEADAAN_DITAWARKAN if _waktu(kini) < _waktu(batas_tawaran(ditandai)) else KEADAAN_LEWAT
+
+
+def tawaran_terbit(antre: Sequence[Tuple[int, Optional[str]]], sisa: int, kini: str) -> Tuple[int, ...]:
+    """Tunggu_id yang boleh ditawari sekarang; `antre` = (tunggu_id, ditandai|None) urut antre. Fungsi murni.
+
+    Entri yang masih dalam batas memakan satu kursi; yang sudah lewat batas tidak. Sisa kursi diisi entri yang belum
+    pernah ditandai, sesuai urutan. Kursi 0 = tidak ada yang ditawari.
+    """
+    belum = [tid for tid, tandai in antre if tandai is None]
+    memakan = sum(1 for _tid, tandai in antre if keadaan_tawaran(tandai, kini) == KEADAAN_DITAWARKAN)
+    jatah = max(0, sisa - memakan)
+    return tuple(belum[:jatah])
+
+
+def kelompok_berkursi(kon_admin, kini: str, path=None) -> Tuple[KelompokKursi, ...]:
+    """Kelompok Mini yang masih terbuka dan punya antrean (order belum ditempatkan). Baca saja."""
+    return dsr.dengan_baca(path, lambda kon_p: _kelompok_berkursi(kon_p, kon_admin, kini), ())
+
+
+def _kelompok_berkursi(kon_p, kon_admin, kini: str) -> Tuple[KelompokKursi, ...]:
+    if not _ada(kon_p):
+        return ()
+    kids = [b[0] for b in kon_p.execute(
+        "SELECT DISTINCT kelompok_id FROM %s WHERE status=? ORDER BY kelompok_id" % TABEL, (STATUS_MENUNGGU,))]
+    grup = (_kelompok_kursi(kon_p, kon_admin, kid, kini) for kid in kids)
+    return tuple(x for x in grup if x is not None)
+
+
+def _kelompok_kursi(kon_p, kon_admin, kelompok_id: str, kini: str) -> Optional[KelompokKursi]:
+    kelompok = js._group(kon_admin, kelompok_id)
+    if kelompok is None:
+        return None
+    baris, antre = _antrean_kelompok(kon_p, kon_admin, kelompok_id)
+    if not antre:
+        return None
+    berikut = jp._kelompok_terbuka(kon_admin, kelompok, antre[0], kini)
+    if berikut is None:
+        return None
+    sisa = jp._pilihan(kon_admin, kelompok, berikut).sisa
+    entri = tuple(EntriAntre(b["id"], b["order_id"], b["dibuat"]) for b in baris if b["order_id"] in antre)
+    return KelompokKursi(kelompok_id, kelompok["nama"], sisa, entri)
