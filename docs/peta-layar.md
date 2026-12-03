@@ -1,6 +1,6 @@
 # Peta layar → rute → modul → sakelar
 
-Per 3 Des 2026, kode = rilis live 93b21f35 (sejak itu `mesin/` hanya berubah di test/skrip rilis). Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026
+Per 3 Des 2026 sore, kode = rilis live 904e654c. Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026
 (lihat [katalog sakelar](katalog-sakelar.md)). Dokumen ini **indeks**, bukan kontrak: perilaku rinci ada di
 [spec.md](spec.md) dan dokumen fitur; batas akses di [matriks akses](matriks-akses.md). Mockup ada di artifact
 Ruang Kerja Jagomat (nama berkas mockup di kolom pertama).
@@ -115,9 +115,9 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
   siklus belajar. Kompetensi menunggu katalog kompetensi. **Simpan draf** tugas butuh tabel baru (rilis terpisah).
 - Lencana untuk guru belum dibangun.
 
-## Kode lokal setelah 93b21f35 (3 Des 2026, belum rilis)
+## Rilis 904e654c (LIVE 3 Des 2026 sore)
 
-Sudah ada di `main` lokal, belum tayang. Selisih dari mockup yang sengaja diambil:
+Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja diambil:
 
 - **Buat tugas**: Pratinjau soal dan Ganti semua soal sebelum dikirim. Tingkat kesulitan Mudah/Sedang/Sulit relatif
   kelas anak. Pilihan jumlah 5/8/10/15/20/30. Diagnostik baku dipertahankan.

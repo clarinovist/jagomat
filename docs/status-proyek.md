@@ -5,9 +5,9 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** rilis gabungan **93b21f35**, live 3 Des 2026 08.20 WIB. Isinya antara lain Panel Guru v2 untuk
-  semua guru (v1 dipensiunkan), tab Latihan & Diagnosis di profil murid, Lomba untuk banyak event, ketersediaan guru
-  dan tawar pengganti, serah terima guru, serta pencabutan Pendamping AI beserta tabelnya. Rincian dan bukti tiap
+- **Rilis terakhir:** rilis T4 **904e654c**, live 3 Des 2026 14.31 WIB, di atas rilis gabungan 93b21f35 pagi harinya
+  (Panel Guru v2 untuk semua guru, Lomba banyak event, pencabutan Pendamping AI). T4 menambah pratinjau dan ganti soal
+  di Buat tugas, kartu dampak saat menonaktifkan guru, laci Lainnya di HP, dan contoh Laporan Perkembangan publik. Rincian dan bukti tiap
   rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026).
