@@ -42,8 +42,12 @@ _SQL_BERAKHIR = ("SELECT MAX(a.berakhir) FROM kelas_akses a JOIN kelas_order o O
 _SQL_BERAKHIR_SEMUA_PAKET = ("SELECT MAX(a.berakhir) FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
                              "WHERE o.akun_id=? AND a.siswa_id=?")
 # Jumlah order lunas (akses tertulis) milik akun/anak ini yang lebih awal dari order sekarang: nomor paket = +1.
+_PREDIKAT_LUNAS = "EXISTS(SELECT 1 FROM kelas_verifikasi v WHERE v.order_id=o.id AND v.keputusan='setuju')"
 _SQL_LUNAS_SEBELUM = ("SELECT COUNT(*) FROM kelas_order o WHERE o.akun_id=? AND o.siswa_id=? AND o.rowid<? "
-                      "AND EXISTS(SELECT 1 FROM kelas_verifikasi v WHERE v.order_id=o.id AND v.keputusan='setuju')")
+                      "AND " + _PREDIKAT_LUNAS)
+# Order lunas ke-(OFFSET+1) menurut urutan order: paket sebelumnya dari paket bernomor OFFSET+2 (4e-4).
+_SQL_PAKET_LUNAS_KE = ("SELECT o.paket FROM kelas_order o WHERE o.akun_id=? AND o.siswa_id=? AND "
+                       + _PREDIKAT_LUNAS + " ORDER BY o.rowid LIMIT 1 OFFSET ?")
 _SQL_ORDER_TAMPIL = ("SELECT rowid AS urut,id,paket,kedaluwarsa FROM kelas_order WHERE akun_id=? AND siswa_id=? "
                      "ORDER BY rowid DESC")
 _SQL_AKSES = "SELECT mulai FROM kelas_akses WHERE order_id=?"
@@ -152,6 +156,32 @@ def tagihan_tampil(kon, akun_id: str, siswa_id: int, sekarang) -> Tuple[KartuTag
             fakta.alasan if status == k.STATUS_DITOLAK else None, diunggah,
             None if akses is None else akses["mulai"]))
     return tuple(hasil)
+
+
+@dataclass(frozen=True)
+class Pindah:
+    """Banner pindah paket (4e-4): paket terbaru beda jenis dari paket sebelumnya, dengan nomor paket terbaru."""
+    nama_paket: str
+    nomor: int
+
+
+def paket_sebelumnya(kon, akun_id: str, siswa_id: int, nomor: int) -> Optional[str]:
+    """Kode paket lunas tepat sebelum paket bernomor `nomor` (nomor = 1 + jumlah lunas sebelumnya); None bila paket pertama."""
+    if nomor < 2:
+        return None
+    baris = kon.execute(_SQL_PAKET_LUNAS_KE, (akun_id, siswa_id, nomor - 2)).fetchone()
+    return None if baris is None else baris["paket"]
+
+
+def pindah_paket(kon, akun_id: str, siswa_id: int, tagihan: Tuple[KartuTagihan, ...]) -> Optional[Pindah]:
+    """Paket tagihan terbaru (nomor terbesar) bila jenisnya beda dari paket sebelumnya; None bila tidak pindah."""
+    if not tagihan:
+        return None
+    terbaru = max(tagihan, key=lambda t: t.nomor_paket)
+    sebelumnya = paket_sebelumnya(kon, akun_id, siswa_id, terbaru.nomor_paket)
+    if sebelumnya is None or sebelumnya == terbaru.kode_paket:
+        return None
+    return Pindah(terbaru.nama, terbaru.nomor_paket)
 
 
 def masa_paket_anak(kon, akun_id: str, siswa_id: int, sekarang) -> Tuple[MasaPaket, ...]:

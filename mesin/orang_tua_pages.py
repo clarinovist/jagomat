@@ -24,6 +24,7 @@ import kelas_pages
 import laporan_perkembangan
 import orang_tua_kartu_les as kartu_les
 import orang_tua_peta_kartu as kartu_peta
+import orang_tua_pintu as pintu
 import paket_belajar_katalog as katalog
 import riwayat_pembayaran
 import topik_awam
@@ -171,10 +172,10 @@ def _kepala() -> str:
 
 
 def _dokumen(badan: str, ceria: bool = False, *, kembali_href: str = "/murid", kembali_label: str = "Kembali",
-             judul: str = COPY_JUDUL) -> bytes:
+             judul: str = COPY_JUDUL, kembali: bool = True) -> bytes:
     css = (gaya_stitch() + GAYA_FUNNEL + GAYA_LO + GAYA_ORTU + GAYA_PETA_V2 + GAYA_PETA_V3
            + GAYA_PETA_V4 + ((GAYA_CERIA + GAYA_ORTU_MOCKUP) if ceria else ""))
-    topbar = topbar_murid(aksi_topbar(kembali_href, kembali_label, PANAH_KEMBALI))
+    topbar = topbar_murid(aksi_topbar(kembali_href, kembali_label, PANAH_KEMBALI) if kembali else "")
     return (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -185,7 +186,8 @@ def _dokumen(badan: str, ceria: bool = False, *, kembali_href: str = "/murid", k
     ).encode("utf-8")
 
 
-def halaman_pin(galat: str = "", *, aksi: str = RUTE_PIN, token_form: Optional[str] = None) -> bytes:
+def halaman_pin(galat: str = "", *, aksi: str = RUTE_PIN, token_form: Optional[str] = None,
+                kembali: bool = True) -> bytes:
     """Form PIN saja (tirai tertutup): tanpa satu pun data anak.
 
     Bawaan = akun murid (`RUTE_PIN`). Jalur tautan `/ortu/<token>` memberi `aksi` = jalur tautan itu sendiri dan
@@ -202,30 +204,31 @@ def halaman_pin(galat: str = "", *, aksi: str = RUTE_PIN, token_form: Optional[s
         + f'<section class="ortu-kartu-st" id="ortu-pin-masuk">{maskot}<h2>{_e(COPY_PIN_MASUK_JUDUL)}</h2>'
         f'<p>{_e(COPY_PIN_MASUK_TEKS)}</p>{form}<p class="ortu-kecil-st">{_e(COPY_PIN_LUPA)}</p></section></div>'
     )
-    return _dokumen(badan)
+    return _dokumen(badan, kembali=kembali)
 
 
-def _tautan_lanjut_cek() -> str:
-    return (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{RUTE_BERANDA_ANAK}">'
-            f'{_e(COPY_CEK_LANJUT)}</a>')
+def _tautan_lanjut_cek(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
+    return pintu.tautan_akun(RUTE_BERANDA_ANAK, COPY_CEK_LANJUT, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                             gaya="ortu-tombol-st ortu-tombol-pinggir-st")
 
 
-def _kartu_sambutan_cek() -> str:
+def _kartu_sambutan_cek(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Keadaan kosong (K4 1 Des 2026): kartu sambutan bermaskot dengan satu CTA "Mulai cek kemampuan".
 
     Menggantikan paragraf polos + tombol "Lanjutkan cek" saat anak belum pernah mulai cek kemampuan.
     """
     maskot = brand.maskot("menyapa", C.UKURAN_MASKOT_BICARA, kelas="ceria-maskot")
+    tombol = pintu.tautan_akun(RUTE_BERANDA_ANAK, COPY_CEK_MULAI, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                               gaya="ortu-tombol-st")
     return (f'<section class="ortu-kartu-st ortu-sambutan-st" id="ortu-hasil-cek">{maskot}'
-            f'<h2>{_e(COPY_CEK_JUDUL)}</h2><p>{_e(COPY_CEK_SAMBUT)}</p>'
-            f'<a class="ortu-tombol-st" href="{RUTE_BERANDA_ANAK}">{_e(COPY_CEK_MULAI)}</a></section>')
+            f'<h2>{_e(COPY_CEK_JUDUL)}</h2><p>{_e(COPY_CEK_SAMBUT)}</p>{tombol}</section>')
 
 
-def _blok_cek(hasil: dict, nama_anak: str) -> str:
+def _blok_cek(hasil: dict, nama_anak: str, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     if hasil["status"] == "belum_mulai":
-        return _kartu_sambutan_cek()
+        return _kartu_sambutan_cek(baca_saja=baca_saja, nomor_wa=nomor_wa)
     if hasil["status"] != "selesai":
-        isi = f'<p>{_e(COPY_CEK_BELUM_SELESAI)}</p>' + _tautan_lanjut_cek()
+        isi = f'<p>{_e(COPY_CEK_BELUM_SELESAI)}</p>' + _tautan_lanjut_cek(baca_saja=baca_saja, nomor_wa=nomor_wa)
     else:
         isi = (
             cek_pages._blok_kepala_hasil(hasil, nama_anak, None)
@@ -277,7 +280,8 @@ def _opsi_guru(harga_kelas: dict) -> list:
 
 
 def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: dict, nominal_bayar, *,
-                 nama_anak: str = "", peta=None, paket_aktif=None, href_peta: str = RUTE_PETA) -> str:
+                 nama_anak: str = "", peta=None, paket_aktif=None, href_peta: str = RUTE_PETA,
+                 baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Setelah lunas (Usulan A): kartu putih Peta (lencana, fokus pertama, buka laporan) lalu, bila tautan paket aktif,
     kartu navy "Belajar dengan guru" dengan harga kelas setelah potongan atau ringkasan kelas aktif."""
     terbit = _sudah_terbit(laporan_terbit, purna)
@@ -287,7 +291,7 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     isi = C.lencana(lencana, "hijau") + (f'<p class="ortu-fokus-st">{_e(fokus)}</p>' if fokus else
                                           f'<p>{_e(_teks_lunas(terbit))}</p>')
     if purna is not None:
-        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>' + _tautan_bayar(COPY_PESANAN_LIHAT_DEPOSIT)
+        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>' + _tautan_bayar(COPY_PESANAN_LIHAT_DEPOSIT, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if laporan_terbit:
         isi += (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(href_peta)}">'
                 f'{_e(COPY_BUKA_LAPORAN)} &rarr;</a>')
@@ -298,7 +302,7 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
         kartu += kartu_peta.kartu_belajar_guru(
             nama_anak=nama_anak, urutan=urutan, opsi=_opsi_guru(harga_kelas),
             potongan=_potongan_aktif(nominal_bayar, purna), rupiah=pesanan_transfer_pages.rupiah, href=RUTE_PAKET,
-            teks_tombol=COPY_DAFTAR_KELAS, paket_aktif=paket_aktif)
+            teks_tombol=COPY_DAFTAR_KELAS, paket_aktif=paket_aktif, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return kartu
 
 
@@ -309,7 +313,8 @@ def _blok_laporan_lama(laporan, status_pesanan, bermaskot: bool = True) -> str:
     return _blok_laporan(laporan, bermaskot)
 
 
-def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: Optional[str] = None) -> str:
+def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: Optional[str] = None, *,
+                         baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Sebelum bayar (Usulan A): kartu gelap, harga sekali bayar, dan SATU tombol ke pesanan (tanpa tautan lain).
 
     `status` None untuk pembeli tanpa pesanan; untuk pesanan belum bayar, kedaluwarsa, atau ditolak, lencana
@@ -326,20 +331,20 @@ def _kartu_sebelum_bayar(status, nama_anak: str = "", hasil=None, token_pesan: O
         nama_anak=nama_anak, kalimat=teks_hasil, harga=harga, href=_href_pesanan(),
         teks_tombol=COPY_PESANAN_BAYAR % harga, judul=COPY_PESANAN_JUDUL, harga_sub=COPY_PESANAN_HARGA_SUB,
         tidak_kembali=COPY_PESANAN_TIDAK_KEMBALI, lencana_html=lencana, status_html=kalimat,
-        token=token_pesan, aksi_pesan=_href_pesan())
+        token=token_pesan, aksi_pesan=_href_pesan(), baca_saja=baca_saja, nomor_wa=nomor_wa)
 
 
-def _kartu_status_tanpa_bayar(status: str) -> str:
+def _kartu_status_tanpa_bayar(status: str, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Status yang tidak meminta pembeli membayar lagi (QA #1): lencana kuning, kalimat status, satu tautan status."""
     judul, kalimat = pesanan_pages.COPY_STATUS[status]
     return (f'<section class="ortu-kartu-st ortu-pesanan-st" id="ortu-pesanan"><h2>{_e(COPY_PESANAN_JUDUL)}</h2>'
-            f'{C.lencana(judul, "kuning")}<p>{_e(kalimat)}</p>{_tautan_bayar(COPY_PESANAN_LIHAT_STATUS)}</section>')
+            f'{C.lencana(judul, "kuning")}<p>{_e(kalimat)}</p>{_tautan_bayar(COPY_PESANAN_LIHAT_STATUS, baca_saja=baca_saja, nomor_wa=nomor_wa)}</section>')
 
 
 def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = False, *,
                   tautan_paket: bool = False, harga_kelas=None, nominal_bayar=None, nama_anak: str = "",
                   hasil=None, peta=None, paket_aktif=None, href_peta: str = RUTE_PETA,
-                  token_pesan: Optional[str] = None) -> str:
+                  token_pesan: Optional[str] = None, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Kartu Peta Kemampuan di halaman orang tua (F1): sebelum bayar (gelap), setelah lunas (A2), atau status.
 
     `laporan_terbit`: True bila laporan Peta anak sudah terbit (`data.peta` ada); tautan "Buka laporan lengkap" ikut.
@@ -351,13 +356,14 @@ def _blok_pesanan(status, cek_selesai: bool, purna=None, laporan_terbit: bool = 
     """
     if status == pesanan_pages.STATUS_SUDAH_DIBAYAR:
         return _kartu_lunas(purna, laporan_terbit, tautan_paket, harga_kelas or {}, nominal_bayar,
-                            nama_anak=nama_anak, peta=peta, paket_aktif=paket_aktif, href_peta=href_peta)
+                            nama_anak=nama_anak, peta=peta, paket_aktif=paket_aktif, href_peta=href_peta,
+                            baca_saja=baca_saja, nomor_wa=nomor_wa)
     if status in STATUS_PESANAN_TANPA_TINDAKAN:
-        return _kartu_status_tanpa_bayar(status)
+        return _kartu_status_tanpa_bayar(status, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if status in STATUS_PESANAN_BUTUH_BAYAR:
-        return _kartu_sebelum_bayar(status, nama_anak, hasil)
+        return _kartu_sebelum_bayar(status, nama_anak, hasil, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if cek_selesai:
-        return _kartu_sebelum_bayar(None, nama_anak, hasil, token_pesan)
+        return _kartu_sebelum_bayar(None, nama_anak, hasil, token_pesan, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return ""
 
 
@@ -371,8 +377,9 @@ def _href_pesan() -> str:
     return pesanan_permukaan.RUTE_MURID.pesan
 
 
-def _tautan_bayar(teks: str) -> str:
-    return f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(_href_pesanan())}">{_e(teks)}</a>'
+def _tautan_bayar(teks: str, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
+    return pintu.tautan_akun(_href_pesanan(), teks, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                             gaya="ortu-tombol-st ortu-tombol-pinggir-st")
 
 
 def _waktu_ramah(mulai_utc: str) -> str:
@@ -517,12 +524,13 @@ def _kaki() -> str:
     return (f'<p class="ortu-kaki-st">{_e(COPY_PIN_CATATAN)}</p><p class="ortu-kaki-st">{_e(COPY_KALIMAT)}</p>')
 
 
-def _kartu_kelas_ortu(data, tautan_paket: bool) -> str:
+def _kartu_kelas_ortu(data, tautan_paket: bool, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Kartu kelas lama hanya bila belum lunas; setelah lunas, blok kelas di kartu Peta (A2) jadi pintunya."""
     lunas = data.status_pesanan == pesanan_pages.STATUS_SUDAH_DIBAYAR
     if not tautan_paket or lunas:
         return ""
-    return kartu_peta.kartu_kelas_kecil(RUTE_PAKET, pesanan_transfer_pages.rupiah(pesanan_dasar.RUPIAH_PAKET))
+    return kartu_peta.kartu_kelas_kecil(RUTE_PAKET, pesanan_transfer_pages.rupiah(pesanan_dasar.RUPIAH_PAKET),
+                                        baca_saja=baca_saja, nomor_wa=nomor_wa)
 
 
 def _paket_aktif(les, masa_paket, tagihan_paket) -> Optional[dict]:
@@ -548,7 +556,8 @@ def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None, nomor_wa: st
               baca_saja: bool = False) -> str:
     """Kartu les (Les berikutnya, paket, paket selesai, catatan); kosong bila gerbang paket mati (pemanggil memberi None)."""
     return kartu_les.blok(les, catatan, data.nama_anak, pilihan_lain=pilihan_lain, selesai=selesai,
-                          nomor_wa=nomor_wa, kode_murid=getattr(data, "kode_murid", None), baca_saja=baca_saja)
+                          nomor_wa=nomor_wa, kode_murid=getattr(data, "kode_murid", None), baca_saja=baca_saja,
+                          kelas=data.kelas)
 
 
 def halaman_peta(data) -> bytes:
@@ -567,7 +576,7 @@ def halaman_peta(data) -> bytes:
 
 
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
-                masa_paket=(), tagihan_paket=(), kartu_kode: str = "", guru=None, harga_kelas=None,
+                masa_paket=(), tagihan_paket=(), pindah=None, kartu_kode: str = "", guru=None, harga_kelas=None,
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
                 riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False, baca_saja: bool = False,
                 dibuka_dari_akun: bool = False, token_pesan: Optional[str] = None,
@@ -586,10 +595,12 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
     gabung_harian = _gabung_harian_tanpa_batas(data)
-    ajakan_harian = harian_langganan_pages.ajakan_tanpa_batas() if gabung_harian else ""
+    ajakan_harian = (harian_langganan_pages.ajakan_tanpa_batas(baca_saja=baca_saja, nomor_wa=nomor_wa)
+                       if gabung_harian else "")
     sambutan_cek = data.hasil_cek.get("status") == "belum_mulai"
-    banner_paket = (kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa)
-                    + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak)) if tautan_paket else ""
+    banner_paket = (kelas_pages.banner_pindah(pindah, data.nama_anak)
+                    + kelas_pages.kartu_tagihan(tagihan_paket, data.nama_anak, nomor_wa, baca_saja=baca_saja)
+                    + kelas_pages.banner_orang_tua(masa_paket, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)) if tautan_paket else ""
     bagian_les = _blok_les(data, les if tautan_paket else None, catatan if tautan_paket else None, pilihan_lain,
                            selesai if tautan_paket else None, nomor_wa, baca_saja)
     paket_aktif = _paket_aktif(les, masa_paket, tagihan_paket) if tautan_paket else None
@@ -597,27 +608,29 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     blok_peta_isi = (_kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta)) if sertakan_peta else ""
     badan = (
         '<div class="funnel-alur-st">' + _pesan(kabar, galat)
-        + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak)
-        + harian_langganan_pages.banner_tagihan(data.langganan)
+        + harian_langganan_pages.banner_orang_tua(data.langganan, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)
+        + harian_langganan_pages.banner_tagihan(data.langganan, baca_saja=baca_saja, nomor_wa=nomor_wa)
         + banner_paket
         + ((f'<p class="ortu-kecil-st">{_e(COPY_DIBUKA_AKUN % data.nama_anak)}</p>')
            if dibuka_dari_akun and data.nama_anak else "")
         + _hero_ringkasan(data.nama_anak, getattr(data, "kode_murid", None))
         + bagian_les
         + laporan_perkembangan.kartu_html(perkembangan, data.nama_anak, getattr(data, "kode_murid", None))
-        + _blok_cek(data.hasil_cek, data.nama_anak)
+        + _blok_cek(data.hasil_cek, data.nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa)
         + _blok_pesanan(data.status_pesanan, data.hasil_cek.get("status") == "selesai", data.purna,
                         data.peta is not None, tautan_paket=tautan_paket, harga_kelas=harga_kelas,
                         nominal_bayar=data.nominal_bayar, nama_anak=data.nama_anak, hasil=data.hasil_cek,
-                        peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta, token_pesan=token_pesan)
+                        peta=data.peta, paket_aktif=paket_aktif, href_peta=tujuan_peta, token_pesan=token_pesan,
+                        baca_saja=baca_saja, nomor_wa=nomor_wa)
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)
         + kartu_lomba_html
-        + ("" if gabung_harian else harian_langganan_pages.kartu_orang_tua(data.langganan))
-        + _kartu_kelas_ortu(data, tautan_paket)
+        + ("" if gabung_harian else harian_langganan_pages.kartu_orang_tua(data.langganan, baca_saja=baca_saja,
+                                                                      nomor_wa=nomor_wa))
+        + _kartu_kelas_ortu(data, tautan_paket, baca_saja=baca_saja, nomor_wa=nomor_wa)
         + kartu_kode + _blok_laporan_lama(data.laporan, data.status_pesanan, bermaskot=not sambutan_cek)
         + _blok_guru(guru) + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
         + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
     )
-    return _dokumen(badan, ceria=True)
+    return _dokumen(badan, ceria=True, kembali=not baca_saja)

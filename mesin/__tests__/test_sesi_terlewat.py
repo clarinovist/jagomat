@@ -116,27 +116,27 @@ def test_render_kalimat_details_dan_menyusul():
     item = {"ke": 2, "mulai": "2026-12-03T09:00:00", "status": "tidak_hadir", "topik": None,
             "ringkasan": {"materi": ["Nilai <ribuan>"], "kelompok": None}}
     kosong = dict(item, ke=3, status="izin", ringkasan=None)
-    isi = kartu.kartu_paket(_les([item, kosong]), pilihan_lain=False, nama_anak="Raka")
+    isi = kartu.kartu_paket(_les([item, kosong]), pilihan_lain=False, kelas=None, nama_anak="Raka")
     assert "Raka tidak hadir Kamis, 3 Des (sesi 2)." in isi and "Raka izin" in isi
     assert "<summary>Lihat ringkasan materi sesi 2</summary>" in isi and "Nilai &lt;ribuan&gt;" in isi
     assert kartu.COPY_RINGKASAN_MENYUSUL in isi and kartu.COPY_TIDAK_BISA_ULANG in isi
-    assert kartu.COPY_TIDAK_BISA_ULANG not in kartu.kartu_paket(_les(), pilihan_lain=False, nama_anak="Raka")
+    assert kartu.COPY_TIDAK_BISA_ULANG not in kartu.kartu_paket(_les(), pilihan_lain=False, kelas=None, nama_anak="Raka")
 
 
 def test_tombol_wa_berisi_kode_murid_tanpa_nama_dan_aman():
-    href = kartu.href_wa_pindah(NOMOR, KODE, "mini")
+    href = kartu.href_wa_pindah(NOMOR, KODE, "mini", kelas=None, paket_nama="")
     pesan = urllib.parse.unquote(href.split("?text=", 1)[1])
     assert href.startswith(NOMOR + "?text=") and KODE in pesan and "Mini Class" in pesan
-    isi = kartu.blok(_les(), None, "Raka Sintetis", pilihan_lain=False, nomor_wa=NOMOR, kode_murid=KODE)
+    isi = kartu.blok(_les(), None, "Raka Sintetis", pilihan_lain=False, kelas=None, nomor_wa=NOMOR, kode_murid=KODE)
     assert kartu.LABEL_PINDAH["mini"] in isi and 'target="_blank" rel="noopener noreferrer"' in isi
     tautan = isi[isi.index(NOMOR):isi.index('"', isi.index(NOMOR))]
     assert "Raka" not in urllib.parse.unquote(tautan)
-    assert "jam%20Private" in kartu.href_wa_pindah(NOMOR, KODE, "private")
+    assert "jam%20Private" in kartu.href_wa_pindah(NOMOR, KODE, "private", kelas=None, paket_nama="")
 
 
 def test_tanpa_nomor_atau_kode_tanpa_tombol(monkeypatch):
-    assert kartu.href_wa_pindah("", KODE, "mini") == "" and kartu.href_wa_pindah(NOMOR, None, "mini") == ""
-    isi = kartu.blok(_les(), None, "Raka", pilihan_lain=False, nomor_wa="", kode_murid=KODE)
+    assert kartu.href_wa_pindah("", KODE, "mini", kelas=None, paket_nama="") == "" and kartu.href_wa_pindah(NOMOR, None, "mini", kelas=None, paket_nama="") == ""
+    isi = kartu.blok(_les(), None, "Raka", pilihan_lain=False, kelas=None, nomor_wa="", kode_murid=KODE)
     assert kartu.LABEL_PINDAH["mini"] not in isi and "wa.me" not in isi
     monkeypatch.setattr("support_settings.baca_publik", lambda: None)
     assert orang_tua_http._nomor_wa() == ""

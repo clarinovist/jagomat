@@ -43,6 +43,7 @@ class DataOrangTua:
     peta: Optional[dict] = None  # laporan Peta TERBIT (isi, catatan, diterbitkan) bila order lunas; selain itu None
     nominal_bayar: Optional[int] = None  # rupiah order Peta lunas (pesanan_order.rupiah); None bila belum lunas
     kode_murid: Optional[str] = None  # kode murid permanen JM-XXX-XXX (K-C; bukan rahasia) atau None bila belum dibuat
+    kelas: Optional[int] = None  # kelas sekolah anak (angka 1-6, profil belajar) untuk pesan admin; None bila belum diisi
     xp: Optional[object] = None  # `xp_level.Xp` (Fase F, sakelar `xp_level_aktif`) atau None
 
 
@@ -189,6 +190,13 @@ def _terbitkan_bila_lunas(kon, id_akun: str, siswa_id: int, status: Optional[str
     peta_otomatis.pastikan_untuk_siswa(kon, id_akun, siswa_id, sekarang)
 
 
+def _kelas_anak(kon, siswa_id: int) -> Optional[int]:
+    """Kelas sekolah anak sesi ini (angka saja); selain angka = None. Dibaca dari profil belajar, bukan kontak."""
+    import cek_status
+    kelas = cek_status.kelas_anak(kon, siswa_id)
+    return kelas if type(kelas) is int else None
+
+
 def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, *,
               baca_saja: bool = False) -> DataOrangTua:
     """Isi halaman untuk anak sesi ini; `kon` ber-row_factory Row (database.buka).
@@ -216,4 +224,5 @@ def kumpulkan(kon, id_akun: str, siswa_id: int, sekarang: Optional[str] = None, 
         peta=peta_terbit(kon, siswa_id, status),
         nominal_bayar=nominal_lunas(id_akun, siswa_id, status),
         kode_murid=kode_murid.ambil(kon, siswa_id),
+        kelas=_kelas_anak(kon, siswa_id),
     )

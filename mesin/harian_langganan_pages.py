@@ -23,6 +23,7 @@ import harian_langganan_dasar as h
 import harian_langganan_ringkas as ringkas
 import harian_langganan_style
 import kelas_pages
+import orang_tua_pintu as pintu
 import pembayaran_pages as byr
 import pesanan_murid_pages
 from harian_pages import teks_harga_ortu
@@ -355,17 +356,26 @@ def _bungkus(isi: str, judul: str = COPY_JUDUL, topbar_produk: Optional[str] = N
 
 # --- halaman orang tua: banner dan kartu enam keadaan -----------------------------------------
 
-def banner_orang_tua(r: Optional[ringkas.Ringkasan], nama_anak: str) -> str:
+def _tautan_perpanjang(baca_saja: bool, nomor_wa: str) -> str:
+    """Tautan "Perpanjang": dua pilihan paket di jalur akun; di jalur tautan satu tautan WA admin atau kalimat."""
+    if baca_saja:
+        return pintu.tautan_akun(RUTE, "Perpanjang", baca_saja=True, nomor_wa=nomor_wa)
+    berlaku = h.paket_berlaku()
+    bulanan, tahunan = berlaku.get(h.PAKET_BULANAN), berlaku.get(h.PAKET_TAHUNAN)
+    if bulanan is None or tahunan is None:
+        return f'<a href="{RUTE}">Perpanjang</a>'
+    # mockup Daftar Kelas langkah 4: dua pilihan, harga dari PAKET
+    return (f'<a href="{RUTE}#paket-{_e(bulanan.kode)}">Perpanjang 1 bulan · {_e(rupiah(bulanan.rupiah))}</a> '
+            f'<a href="{RUTE}#paket-{_e(tahunan.kode)}">Ganti ke tahunan · {_e(rupiah(tahunan.rupiah))}</a>')
+
+
+def banner_orang_tua(r: Optional[ringkas.Ringkasan], nama_anak: str, *, baca_saja: bool = False,
+                     nomor_wa: str = "") -> str:
     """Banner 'berakhir N hari lagi' bila langganan aktif dan sisa <= HARI_PENGINGAT; selain itu ''."""
     if r is None or not r.perlu_pengingat:
         return ""
     teks = "Latihan Harian %s berakhir %d hari lagi." % (nama_anak or "anak", r.sisa_hari)
-    berlaku = h.paket_berlaku()
-    bulanan, tahunan = berlaku.get(h.PAKET_BULANAN), berlaku.get(h.PAKET_TAHUNAN)
-    tautan = f'<a href="{RUTE}">Perpanjang</a>'
-    if bulanan is not None and tahunan is not None:  # mockup Daftar Kelas langkah 4: dua pilihan, harga dari PAKET
-        tautan = (f'<a href="{RUTE}#paket-{_e(bulanan.kode)}">Perpanjang 1 bulan · {_e(rupiah(bulanan.rupiah))}</a> '
-                  f'<a href="{RUTE}#paket-{_e(tahunan.kode)}">Ganti ke tahunan · {_e(rupiah(tahunan.rupiah))}</a>')
+    tautan = _tautan_perpanjang(baca_saja, nomor_wa)
     return (f'<p class="ortu-banner-st" id="ortu-langganan-banner" role="status">'
             f'{C.lencana("Segera berakhir", "koral")} {_e(teks)} {tautan}</p>')
 
@@ -376,7 +386,7 @@ def _tagihan_diingatkan(r: Optional[ringkas.Ringkasan]) -> bool:
             and r.status_tagihan in (h.STATUS_BELUM_BAYAR, h.STATUS_DITOLAK))
 
 
-def banner_tagihan(r: Optional[ringkas.Ringkasan]) -> str:
+def banner_tagihan(r: Optional[ringkas.Ringkasan], *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Banner tagihan Latihan Harian yang belum dibayar: lencana, nama paket, dan tautan bayar; '' bila tak ada.
 
     Tanpa nama anak, id order, nominal, atau kode unik. Pembaca sudah menutup menunggu, lunas, dan kedaluwarsa.
@@ -389,18 +399,19 @@ def banner_tagihan(r: Optional[ringkas.Ringkasan]) -> str:
     else:
         lencana, kalimat = C.lencana(COPY_LENCANA_TAGIHAN_BELUM, "kuning"), COPY_TAGIHAN_BELUM
     teks = kalimat % _e(r.nama_paket_tagihan)
+    tautan = pintu.tautan_akun(RUTE, COPY_TOMBOL_LANJUT_BAYAR, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return (f'<p class="ortu-banner-st" id="ortu-harian-tagihan-banner" role="status">'
-            f'{lencana} {teks} <a href="{RUTE}">{_e(COPY_TOMBOL_LANJUT_BAYAR)}</a></p>')
+            f'{lencana} {teks} {tautan}</p>')
 
 
-def _kartu_navy_belum() -> str:
+def _kartu_navy_belum(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Belum berlangganan (mockup 30 Nov 2026): kartu putih kecil "Latihan Harian" + tautan "Langganan →".
 
     Pintu jalur C (`/pembayaran?produk=langganan`), bukan kartu navy besar.
     """
     return (f'<section class="ortu-kartu-st ortu-langgan-kecil-st" id="ortu-langganan" '
             f'aria-labelledby="judul-langganan-ortu"><h2 id="judul-langganan-ortu">{_e(COPY_GRATIS_JUDUL)}</h2>'
-            f'{ajakan_tanpa_batas()}</section>')
+            f'{ajakan_tanpa_batas(baca_saja=baca_saja, nomor_wa=nomor_wa)}</section>')
 
 
 def tanpa_batas_belum(r: Optional[ringkas.Ringkasan]) -> bool:
@@ -413,54 +424,63 @@ def tanpa_batas_belum(r: Optional[ringkas.Ringkasan]) -> bool:
             and not (r.langganan_aktif and r.berakhir))
 
 
-def ajakan_tanpa_batas() -> str:
+def ajakan_tanpa_batas(*, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Isi ajakan "tanpa batas" tanpa bingkai kartu; dipakai kartu langganan dan kartu Latihan Harian gabungan."""
+    tautan = pintu.tautan_akun(RUTE_PEMBAYARAN, COPY_TOMBOL_LIHAT_PAKET, baca_saja=baca_saja, nomor_wa=nomor_wa,
+                               gaya="ortu-langgan-aksi-st")
     return (f"<p>{_e(COPY_GRATIS_ISI)}</p>"
             f'<p>Buka latihan {C.sorot("tanpa batas")} {_e(teks_harga_ortu())}.</p>'
-            f'<p><a class="ortu-langgan-aksi-st" href="{RUTE_PEMBAYARAN}">{_e(COPY_TOMBOL_LIHAT_PAKET)}</a></p>')
+            f"<p>{tautan}</p>")
 
 
-def _ke_langganan(teks: str) -> tuple:
-    return RUTE, teks
+def _kartu_aksi_langganan(nada: str, lencana: str, judul: str, isi: str, teks_tombol: str, *, baca_saja: bool,
+                          nomor_wa: str) -> str:
+    """Kartu status langganan dengan satu tombol ke /murid/langganan; di jalur tautan tombol diganti tautan WA atau kalimat."""
+    if baca_saja:
+        pengganti = pintu.tautan_akun(RUTE, teks_tombol, baca_saja=True, nomor_wa=nomor_wa, gaya="ceria-tombol")
+        return C.kartu_status(nada, lencana, judul, isi + pengganti, id_="ortu-langganan", level=2)
+    return C.kartu_status(nada, lencana, judul, isi, id_="ortu-langganan", tombol=(RUTE, teks_tombol), level=2)
 
 
-def _kartu_ortu_tagihan(r: ringkas.Ringkasan) -> Optional[str]:
+def _kartu_ortu_tagihan(r: ringkas.Ringkasan, *, baca_saja: bool = False, nomor_wa: str = "") -> Optional[str]:
     """Kartu untuk tagihan terbuka (ditolak, menunggu, belum bayar), atau None bila tak ada tagihan."""
     if r.status_tagihan == h.STATUS_DITOLAK:
         isi = f"<p>{_e(COPY_ALASAN_TIM)} <strong>{_e(r.alasan_tolak)}</strong></p>" if r.alasan_tolak else ""
-        return C.kartu_status("koral", COPY_LENCANA_DITOLAK, COPY_DITOLAK_JUDUL, isi + _p(kalimat_status(r)),
-                              id_="ortu-langganan", tombol=_ke_langganan(COPY_TOMBOL_UNGGAH_ULANG), level=2)
+        return _kartu_aksi_langganan("koral", COPY_LENCANA_DITOLAK, COPY_DITOLAK_JUDUL, isi + _p(kalimat_status(r)),
+                                     COPY_TOMBOL_UNGGAH_ULANG, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if r.status_tagihan == h.STATUS_MENUNGGU:
-        return C.kartu_status("kuning", COPY_LENCANA_MENUNGGU, COPY_MENUNGGU_JUDUL,
-                              _p(COPY_MENUNGGU_ISI) + _p(kalimat_status(r)),
-                              id_="ortu-langganan", tombol=_ke_langganan(COPY_TOMBOL_LIHAT_STATUS), level=2)
+        return _kartu_aksi_langganan("kuning", COPY_LENCANA_MENUNGGU, COPY_MENUNGGU_JUDUL,
+                                     _p(COPY_MENUNGGU_ISI) + _p(kalimat_status(r)), COPY_TOMBOL_LIHAT_STATUS,
+                                     baca_saja=baca_saja, nomor_wa=nomor_wa)
     if r.status_tagihan is not None:
-        return C.kartu_status("kuning", COPY_LENCANA_BELUM_BAYAR, COPY_JUDUL_BELUM_BAYAR, _p(kalimat_status(r)),
-                              id_="ortu-langganan", tombol=_ke_langganan(COPY_TOMBOL_LANJUT_BAYAR), level=2)
+        return _kartu_aksi_langganan("kuning", COPY_LENCANA_BELUM_BAYAR, COPY_JUDUL_BELUM_BAYAR, _p(kalimat_status(r)),
+                                     COPY_TOMBOL_LANJUT_BAYAR, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return None
 
 
-def _kartu_ortu_aktif(r: ringkas.Ringkasan) -> str:
+def _kartu_ortu_aktif(r: ringkas.Ringkasan, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Aktif (hijau) atau segera berakhir (koral lembut); keduanya dengan tombol Perpanjang."""
-    tombol = _ke_langganan(COPY_TOMBOL_PERPANJANG)
     if r.perlu_pengingat:
         isi = _p(kalimat_status(r)) + _p(COPY_PENGANTAR_PERPANJANG)
-        return C.kartu_status("koral", COPY_LENCANA_SEGERA % r.sisa_hari, COPY_JUDUL_SEGERA, isi,
-                              id_="ortu-langganan", tombol=tombol, level=2)
-    return C.kartu_status("hijau", COPY_LENCANA_AKTIF, COPY_AKTIF_JUDUL % tanggal_berakhir(r.berakhir or ""),
-                          _p(COPY_AKTIF_ISI), id_="ortu-langganan", tombol=tombol, level=2)
+        return _kartu_aksi_langganan("koral", COPY_LENCANA_SEGERA % r.sisa_hari, COPY_JUDUL_SEGERA, isi,
+                                     COPY_TOMBOL_PERPANJANG, baca_saja=baca_saja, nomor_wa=nomor_wa)
+    return _kartu_aksi_langganan("hijau", COPY_LENCANA_AKTIF, COPY_AKTIF_JUDUL % tanggal_berakhir(r.berakhir or ""),
+                                 _p(COPY_AKTIF_ISI), COPY_TOMBOL_PERPANJANG, baca_saja=baca_saja, nomor_wa=nomor_wa)
 
 
-def kartu_orang_tua(r: Optional[ringkas.Ringkasan]) -> str:
+def kartu_orang_tua(r: Optional[ringkas.Ringkasan], *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Kartu status langganan enam keadaan + paling banyak satu tombol ke halaman langganan; '' bila fitur mati (r None).
 
     Urutan: les, tagihan terbuka (ditolak, menunggu, belum bayar), aktif (segera berakhir atau tidak), belum berlangganan.
+    Di jalur tautan (`baca_saja`) tombol ke rute berlogin diganti tautan WA admin atau kalimat.
     """
     if r is None:
         return ""
     if r.sumber == "les":
         return C.kartu_status("hijau", COPY_LENCANA_LES, COPY_LES_JUDUL, _p(COPY_LES), id_="ortu-langganan", level=2)
-    kartu_tagihan = _kartu_ortu_tagihan(r)
+    kartu_tagihan = _kartu_ortu_tagihan(r, baca_saja=baca_saja, nomor_wa=nomor_wa)
     if kartu_tagihan is not None:
         return kartu_tagihan
-    return _kartu_ortu_aktif(r) if r.langganan_aktif and r.berakhir else _kartu_navy_belum()
+    if r.langganan_aktif and r.berakhir:
+        return _kartu_ortu_aktif(r, baca_saja=baca_saja, nomor_wa=nomor_wa)
+    return _kartu_navy_belum(baca_saja=baca_saja, nomor_wa=nomor_wa)

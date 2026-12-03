@@ -11,6 +11,8 @@ from __future__ import annotations
 import html
 from typing import Mapping, Optional, Sequence
 
+import orang_tua_pintu as pintu
+
 COPY_LANGKAH_UNTUK = "Langkah berikutnya untuk %s"
 COPY_MANFAAT = ("Penguasaan per materi, bukan cuma skor", "Pola salah yang paling sering muncul",
                 "Urutan materi yang perlu dilatih dulu")
@@ -52,7 +54,8 @@ def kalimat_hasil(hasil: Mapping, nama_perlu: Optional[str]) -> str:
 
 def kartu_sebelum_bayar(*, nama_anak: str, kalimat: str, harga: str, href: str, teks_tombol: str, judul: str,
                         harga_sub: str, tidak_kembali: str, lencana_html: str = "", status_html: str = "",
-                        token: Optional[str] = None, aksi_pesan: str = "") -> str:
+                        token: Optional[str] = None, aksi_pesan: str = "", baca_saja: bool = False,
+                        nomor_wa: str = "") -> str:
     """Kartu gelap sebelum bayar. `token` None: tombol tautan GET ke `href` (status/Pembayaran). `token` ada (belum ada
     pesanan, akun anak): tombol jadi form POST ke `aksi_pesan` dengan satu field `token`, teks dan gaya sama."""
     poin = list(COPY_MANFAAT) + [COPY_MANFAAT_POTONGAN % harga]
@@ -63,22 +66,25 @@ def kartu_sebelum_bayar(*, nama_anak: str, kalimat: str, harga: str, href: str, 
             '<p class="ortu-tidak-kembali-st">%s</p></section>'
             % (lencana_html, status_html, _e(COPY_LANGKAH_UNTUK % (nama_anak or "anak")), _e(judul),
                ('<p>%s</p>' % _e(kalimat)) if kalimat else "", _e(harga), _e(harga_sub), daftar, _jalur(1),
-               _tombol(href, teks_tombol, token, aksi_pesan), _e(tidak_kembali)))
+               _tombol(href, teks_tombol, token, aksi_pesan, baca_saja=baca_saja, nomor_wa=nomor_wa),
+               _e(tidak_kembali)))
 
 
-def _tombol(href: str, teks: str, token: Optional[str], aksi_pesan: str) -> str:
+def _tombol(href: str, teks: str, token: Optional[str], aksi_pesan: str, *, baca_saja: bool = False,
+            nomor_wa: str = "") -> str:
     if token is None:
-        return '<a class="ceria-tombol" href="%s">%s</a>' % (_e(href), _e(teks))
+        return pintu.tautan_akun(href, teks, baca_saja=baca_saja, nomor_wa=nomor_wa, gaya="ceria-tombol")
     return ('<form method="post" action="%s" class="ortu-pesan-form-st"><input type="hidden" name="token" value="%s">'
             '<button type="submit" class="ceria-tombol">%s</button></form>' % (_e(aksi_pesan), _e(token), _e(teks)))
 
 
-def kartu_kelas_kecil(href: str, harga_peta: str) -> str:
+def kartu_kelas_kecil(href: str, harga_peta: str, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Sebelum bayar: kartu teal kecil di bawah kartu Peta, satu tautan ke pilih paket."""
+    tombol = pintu.tautan_akun(href, COPY_KELAS_KECIL_TOMBOL + " →", baca_saja=baca_saja, nomor_wa=nomor_wa,
+                               gaya="ortu-tautan-st")
     return ('<section class="ortu-kartu-st ortu-kelas-kecil-st" id="ortu-paket"><p class="ortu-alis-teal-st">%s</p>'
-            '<h2>%s</h2><p>%s</p><a class="ortu-tautan-st" href="%s">%s &rarr;</a></section>'
-            % (_e(COPY_GURU_JUDUL), _e(COPY_KELAS_KECIL_JUDUL), _e(COPY_KELAS_KECIL_POTONGAN % harga_peta), _e(href),
-               _e(COPY_KELAS_KECIL_TOMBOL)))
+            '<h2>%s</h2><p>%s</p>%s</section>'
+            % (_e(COPY_GURU_JUDUL), _e(COPY_KELAS_KECIL_JUDUL), _e(COPY_KELAS_KECIL_POTONGAN % harga_peta), tombol))
 
 
 def fokus(peta) -> Sequence[str]:
@@ -107,7 +113,8 @@ def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan:
 
 
 def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[Mapping], potongan: Optional[int],
-                       rupiah, href: str, teks_tombol: str, paket_aktif: Optional[Mapping] = None) -> str:
+                       rupiah, href: str, teks_tombol: str, paket_aktif: Optional[Mapping] = None, baca_saja: bool = False,
+                       nomor_wa: str = "") -> str:
     """Setelah lunas: kartu navy utama. `opsi`: {kode, nama, harga, menit_teks}; `potongan` None = tidak aktif."""
     anak = nama_anak or "anak"
     awal = '<p>Guru mulai dari %s, sesuai Peta Kemampuan %s.</p>' % (_e(urutan[0]), _e(anak)) if urutan else ""
@@ -126,6 +133,7 @@ def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[
     catatan = '<p class="ortu-tidak-kembali-st">%s</p>' % _e(COPY_HARGA_TERMASUK % rupiah(potongan)) if potongan else ""
     return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s'
-            '<a class="ceria-tombol" href="%s">%s</a>%s</section>'
-            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), awal, chip, baris, _jalur(2), _e(href),
-               _e(teks_tombol), catatan))
+            '%s%s</section>'
+            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), awal, chip, baris, _jalur(2),
+               pintu.tautan_akun(href, teks_tombol, baca_saja=baca_saja, nomor_wa=nomor_wa, gaya="ceria-tombol"),
+               catatan))

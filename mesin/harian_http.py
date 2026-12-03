@@ -248,14 +248,35 @@ def _get_ringkasan(penangan, kon, siswa_id: int, sesi: hs.SesiRingkas) -> None:
 
 # --- permukaan lain: kartu beranda murid dan ringkasan halaman orang tua --------------------------
 
+_KODE_OSN = (ht.KODE_OSN_PEMULA, ht.KODE_OSN_LANJUT)
+
+
+def _perlu_kartu_osn(terakhir: Optional[str]) -> bool:
+    """Kartu Tantangan OSN tampil kecuali tingkat terakhir anak sudah Tantangan OSN (entri OSN di beranda tidak ganda)."""
+    return terakhir not in _KODE_OSN
+
+
+def _boleh_mulai_osn(kon, siswa_id: int) -> bool:
+    """Kartu Tantangan OSN tampil hanya bila pilihan OSN bisa dimulai. Kunci guru menang atas pilihan anak (kunci kelas
+    membuat OSN tidak bisa dipilih); tanpa kunci, anak gratis hanya boleh kelas saran."""
+    kunci = harian_kunci_store.kunci_untuk(kon, siswa_id)
+    if kunci is not None:
+        return kunci in _KODE_OSN
+    tanpa_batas = akses_harian.akses(kon, siswa_id, harian_waktu.kini_baku(_sekarang())).tanpa_batas
+    return any(ht.boleh_dimulai(kon, siswa_id, kode, tanpa_batas) for kode in _KODE_OSN)
+
+
 def kartu_beranda_untuk(kon, siswa_id: int) -> str:
     """Kartu "Latihan Harian" untuk beranda murid; "" (tanpa kartu) bila sakelar mati. Hanya membaca."""
     if not akses_harian.aktif():
         return ""
     sekarang = _sekarang()
-    return P.kartu_beranda(hs.sesi_berjalan(kon, siswa_id), hs.tingkat_terakhir(kon, siswa_id),
+    terakhir = hs.tingkat_terakhir(kon, siswa_id)
+    kartu_osn = P.kartu_tantangan_osn() if _perlu_kartu_osn(terakhir) and _boleh_mulai_osn(kon, siswa_id) else ""
+    return P.kartu_beranda(hs.sesi_berjalan(kon, siswa_id), terakhir,
                            hs.kuota(kon, siswa_id, sekarang).habis,
                            hs.hari_latihan(kon, siswa_id, harian_waktu.pekan_wib(sekarang), sekarang)) \
+        + kartu_osn \
         + P.kartu_beruntun(harian_beruntun.hari(kon, siswa_id, sekarang)) \
         + xp_level.kartu_beranda(xp_level.untuk(kon, siswa_id)) \
         + xp_bonus.kartu_beranda(kon, siswa_id, sekarang)

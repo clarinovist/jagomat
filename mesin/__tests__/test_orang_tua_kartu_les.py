@@ -243,28 +243,28 @@ def test_les_berikutnya_menandai_sesi_yang_sedang_berlangsung():
 
 
 def test_paket_menampilkan_lunas_progres_dan_jadwal_rutin():
-    html = kartu.kartu_paket(_les_mini(), pilihan_lain=False)
+    html = kartu.kartu_paket(_les_mini(), pilihan_lain=False, kelas=None)
     assert "Lunas" in html and "3 dari 8 sesi selesai" in html and "Selasa &amp; Kamis, 16.00" in html
 
 
 def test_paket_mini_menampilkan_guru_sisa_sesi_dan_jumlah_anak():
-    html = kartu.kartu_paket(_les_mini(guru="Bu Guru", anggota_kelompok=4), pilihan_lain=False)
+    html = kartu.kartu_paket(_les_mini(guru="Bu Guru", anggota_kelompok=4), pilihan_lain=False, kelas=None)
     assert "Guru: Bu Guru" in html
     assert "3 dari 8 sesi selesai · Sisa 5 sesi" in html
     assert f"Kelompok {NAMA_KELOMPOK} · 4 anak" in html
 
 
 def test_mini_menampilkan_kelompok_dan_private_tidak():
-    assert f"Kelompok {NAMA_KELOMPOK}" in kartu.kartu_paket(_les_mini(), pilihan_lain=False)
-    assert "Kelompok" not in kartu.kartu_paket(_les_privat(), pilihan_lain=False)
+    assert f"Kelompok {NAMA_KELOMPOK}" in kartu.kartu_paket(_les_mini(), pilihan_lain=False, kelas=None)
+    assert "Kelompok" not in kartu.kartu_paket(_les_privat(), pilihan_lain=False, kelas=None)
 
 
 def test_kelompok_tidak_sah_tidak_dirender():
-    assert "Kelompok" not in kartu.kartu_paket(_les_mini(kelompok=None), pilihan_lain=False)
+    assert "Kelompok" not in kartu.kartu_paket(_les_mini(kelompok=None), pilihan_lain=False, kelas=None)
 
 
 def test_selesai_menampilkan_ucapan_dan_tautan_pilih_tanpa_angka_perubahan():
-    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak Sintetis", pilihan_lain=False)
+    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak Sintetis", pilihan_lain=False, kelas=None)
     assert "Lanjut ke paket berikutnya" in html and 'href="/murid/paket/pilih"' in html
     assert "8 sesi" in html
     for terlarang in ("Perubahan", "Mulai cek ulang", "Cek kemampuan ulang", "Les berikutnya"):
@@ -295,9 +295,10 @@ def test_catatan_mini_menampilkan_materi_kelompok_dan_catatan_khusus():
 
 
 def test_blok_tanpa_data_kosong_dan_tanpa_form_button_input():
-    assert kartu.blok(None, None, "Anak", pilihan_lain=True) == ""
+    assert kartu.blok(None, None, "Anak", pilihan_lain=True, kelas=None) == ""
     html = kartu.blok(_les_mini(), {"ke": 1, "mulai": "2026-12-01T09:00:00", "materi": ["a"], "catatan": "b",
-                                   "catatan_kelompok": None, "nama_guru": None}, "Anak", pilihan_lain=True)
+                                   "catatan_kelompok": None, "nama_guru": None}, "Anak", pilihan_lain=True,
+                                   kelas=None)
     assert html and "<form" not in html and "<button" not in html and "<input" not in html
 
 
@@ -321,32 +322,32 @@ def test_paket_guru_baca_private_tanpa_kelompok(db, monkeypatch):
 
 def test_tautan_minta_ganti_guru_wa_memakai_kode_murid_tanpa_nama():
     nomor = "https://wa.me/6281234567890"
-    href = kartu.href_wa_ganti_guru(nomor, "JM-K7P-4QX")
+    href = kartu.href_wa_ganti_guru(nomor, "JM-K7P-4QX", kelas=None, paket_nama="")
     assert href.startswith(nomor + "?text=") and "JM-K7P-4QX" in href
-    html = kartu.kartu_paket(_les_mini(), pilihan_lain=False, wa_ganti_guru=href)
+    html = kartu.kartu_paket(_les_mini(), pilihan_lain=False, kelas=None, wa_ganti_guru=href)
     assert "Minta ganti guru" in html and 'rel="noopener noreferrer"' in html
     assert "Raka" not in href and "Sintetis" not in href
 
 
 def test_tautan_minta_ganti_guru_hilang_tanpa_nomor_atau_kode():
-    assert kartu.href_wa_ganti_guru("", "JM-K7P-4QX") == ""
-    assert kartu.href_wa_ganti_guru("https://wa.me/6281234567890", None) == ""
-    assert "Minta ganti guru" not in kartu.kartu_paket(_les_mini(), pilihan_lain=False)
-    html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa="https://wa.me/6281234567890",
+    assert kartu.href_wa_ganti_guru("", "JM-K7P-4QX", kelas=None, paket_nama="") == ""
+    assert kartu.href_wa_ganti_guru("https://wa.me/6281234567890", None, kelas=None, paket_nama="") == ""
+    assert "Minta ganti guru" not in kartu.kartu_paket(_les_mini(), pilihan_lain=False, kelas=None)
+    html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, kelas=None, nomor_wa="https://wa.me/6281234567890",
                       kode_murid="JM-K7P-4QX")
     assert "Minta ganti guru" in html
 
 
 def test_pilihan_lain_jalur_tautan_hanya_wa_admin_tanpa_rute_tulis():
     nomor = "https://wa.me/6281234567890"
-    html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa=nomor,
+    html = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, kelas=None, nomor_wa=nomor,
                       kode_murid="JM-K7P-4QX", baca_saja=True)
     assert "Pilihan lain" in html and "Hubungi admin lewat WhatsApp" in html and "wa.me" in html
     assert "/murid/paket/ganti" not in html and "Ganti ke Mini Class" not in html and "Jeda atau berhenti" not in html
 
 
 def test_pilihan_lain_akun_murid_tetap_menampilkan_rute_tulis():
-    html = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True,
+    html = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True, kelas=None,
                       nomor_wa="https://wa.me/6281234567890", kode_murid="JM-K7P-4QX", baca_saja=False)
     assert "/murid/paket/ganti" not in html and "Ganti ke Mini Class" in html and "Jeda atau berhenti" in html
     assert "Hubungi admin lewat WhatsApp" not in html
@@ -357,7 +358,7 @@ def test_pilihan_lain_akun_murid_tetap_menampilkan_rute_tulis():
 
 def test_paket_selesai_jalur_tautan_mengganti_tombol_cek_ulang_dengan_teks():
     selesai = {"hadir": 8, "total": 8, "materi": [], "catatan_guru": None, "cek_ulang": None}
-    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak", pilihan_lain=True, selesai=selesai,
+    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak", pilihan_lain=True, kelas=None, selesai=selesai,
                                wa_pindah="https://wa.me/6281234567890", baca_saja=True)
     assert "Minta anak membuka akunnya untuk cek ulang." in html
     assert "Mulai cek ulang" not in html and "/murid/paket/ganti" not in html
@@ -366,27 +367,27 @@ def test_paket_selesai_jalur_tautan_mengganti_tombol_cek_ulang_dengan_teks():
 
 def test_paket_selesai_akun_murid_tetap_menampilkan_tombol_cek_ulang():
     selesai = {"hadir": 8, "total": 8, "materi": [], "catatan_guru": None, "cek_ulang": "/murid/cek-ulang"}
-    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak", pilihan_lain=True, selesai=selesai)
+    html = kartu.kartu_selesai(_les_mini(sesi_selesai=8), "Anak", pilihan_lain=True, kelas=None, selesai=selesai)
     assert "Mulai cek ulang" in html and 'href="/murid/cek-ulang"' in html
 
 
 def test_pilihan_lain_hanya_untuk_akun_dan_mini_tanpa_ganti_ke_mini():
-    tanpa_akun = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=False)
+    tanpa_akun = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=False, kelas=None)
     assert "/murid/paket/ganti" not in tanpa_akun
     nomor = "https://wa.me/6281234567890"
-    privat = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
+    privat = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True, kelas=None, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
     assert "Ganti ke Mini Class" in privat and "Jeda atau berhenti" in privat
-    mini = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
+    mini = kartu.blok(_les_mini(), None, "Anak", pilihan_lain=True, kelas=None, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
     assert "Ganti ke Mini Class" not in mini and "Jeda atau berhenti" in mini
 
 
 def test_tautan_ganti_paket_hilang_tanpa_nomor_atau_kode_dan_tanpa_nama_anak():
     nomor = "https://wa.me/6281234567890"
-    assert kartu.href_wa_ganti_paket("", "JM-K7P-4QX", kartu.PESAN_JEDA) == ""
-    assert kartu.href_wa_ganti_paket(nomor, None, kartu.PESAN_JEDA) == ""
-    kosong = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True)
+    assert kartu.href_wa_ganti_paket("", "JM-K7P-4QX", kartu.PESAN_JEDA, kelas=None, paket_nama="") == ""
+    assert kartu.href_wa_ganti_paket(nomor, None, kartu.PESAN_JEDA, kelas=None, paket_nama="") == ""
+    kosong = kartu.blok(_les_privat(), None, "Anak", pilihan_lain=True, kelas=None)
     assert "Pilihan lain" not in kosong and "Jeda atau berhenti" not in kosong
-    html = kartu.blok(_les_privat(), None, "Rahasia Nama", pilihan_lain=True, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
+    html = kartu.blok(_les_privat(), None, "Rahasia Nama", pilihan_lain=True, kelas=None, nomor_wa=nomor, kode_murid="JM-K7P-4QX")
     tautan = [b for b in html.split("<a ") if "Jeda atau berhenti" in b][0]
     assert "Rahasia" not in urllib.parse.unquote(tautan) and "JM-K7P-4QX" in urllib.parse.unquote(tautan)
 
@@ -422,7 +423,7 @@ SELESAI = {"hadir": 7, "total": 8, "materi": ["Bilangan dasar", "Pecahan"], "cat
 
 
 def test_kartu_selesai_memuat_perubahan_catatan_guru_dan_cek_ulang():
-    html = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False, selesai=SELESAI)
+    html = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False, kelas=None, selesai=SELESAI)
     assert "Perubahan Raka selama 8 sesi" in html and "Hadir 7 dari 8 sesi." in html
     assert "<li>Bilangan dasar</li>" in html and "<li>Pecahan</li>" in html
     assert "Raka &lt;b&gt;rajin&lt;/b&gt;." in html and "<b>rajin</b>" not in html
@@ -431,8 +432,8 @@ def test_kartu_selesai_memuat_perubahan_catatan_guru_dan_cek_ulang():
 
 
 def test_kartu_selesai_tanpa_cek_ulang_di_jalur_tautan_dan_tanpa_data_seperti_lama():
-    tanpa = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False,
+    tanpa = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False, kelas=None,
                                 selesai={**SELESAI, "cek_ulang": None})
     assert "Mulai cek ulang" not in tanpa and "Perubahan Raka" in tanpa
-    lama = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False)
+    lama = kartu.kartu_selesai(_les_privat(sesi_selesai=8, berikutnya=None), "Raka", pilihan_lain=False, kelas=None)
     assert "Perubahan" not in lama and "Mulai cek ulang" not in lama

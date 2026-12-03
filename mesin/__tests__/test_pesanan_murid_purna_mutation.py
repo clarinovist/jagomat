@@ -70,7 +70,7 @@ KASUS = (
      (K + "test_sudah_dibayar_dengan_purna_menambah_satu_baris_janji_dan_tautan_deposit_tanpa_form",
       P + "test_halaman_orang_tua_memuat_satu_baris_janji_tanpa_tombol_dan_beranda_tetap_satu_tautan")),
     ("V10-tautan-deposit-hilang-saat-sudah-dibayar",
-     ((ORTU, " + _tautan_bayar(COPY_PESANAN_LIHAT_DEPOSIT)", ""),),
+     ((ORTU, " + _tautan_bayar(COPY_PESANAN_LIHAT_DEPOSIT, baca_saja=baca_saja, nomor_wa=nomor_wa)", ""),),
      (K + "test_sudah_dibayar_dengan_purna_menambah_satu_baris_janji_dan_tautan_deposit_tanpa_form",)),
 )
 

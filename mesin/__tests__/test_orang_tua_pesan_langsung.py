@@ -13,6 +13,7 @@ import pytest
 
 import database
 import orang_tua_http
+import orang_tua_pintu as pintu
 import pesanan_pages
 import pin_orang_tua_store as pin_store
 import tirai_orang_tua as tirai
@@ -151,7 +152,9 @@ def test_jalur_tautan_baca_saja_tidak_pernah_memuat_form_pesan(transfer, murid):
 
     # Assert
     assert AKSI_FORM not in isi and "tok-sintetis" not in isi
-    assert 'href="/murid/pesanan"' in isi
+    # 4e-2 (3 Des 2026): rute berlogin di jalur tautan diganti tautan WA admin atau kalimat, bukan href ke /murid
+    assert 'href="/murid/pesanan"' not in isi
+    assert pintu.COPY_MINTA_BUKA_AKUN in isi or 'target="_blank"' in isi
 
 
 def test_prasyarat_belum_terpenuhi_kartu_tautan_dan_pesan_prasyarat_tetap(transfer, sakelar_hidup):

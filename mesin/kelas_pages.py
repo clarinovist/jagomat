@@ -23,6 +23,7 @@ import harian_langganan_style
 import jadwal_tautan as jt
 import kelas_langkah as langkah
 import kelas_masa as km
+import orang_tua_pintu as pintu
 import paket_belajar_katalog as k
 import pesanan_murid_pages
 import pembayaran_pages as byr
@@ -514,11 +515,11 @@ def kartu_orang_tua() -> str:
                         label=COPY_LABEL_KARTU_ORTU, id_="ortu-paket", level=2)
 
 
-def _baris_banner(masa: km.MasaPaket, nama_anak: str) -> str:
+def _baris_banner(masa: km.MasaPaket, nama_anak: str, *, baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Satu baris banner untuk paket yang segera berakhir atau sudah habis; semua nilai dinamis di-escape."""
     anak = _e(nama_anak or "anak")
     paket = _e(masa.nama)
-    tautan = f'<a href="{RUTE}">Perpanjang</a>'
+    tautan = pintu.tautan_akun(RUTE, "Perpanjang", baca_saja=baca_saja, nomor_wa=nomor_wa)
     if masa.status == km.STATUS_SEGERA:
         teks = f"Paket {paket} {anak} berakhir {masa.sisa_hari} hari lagi. {tautan}"
         lencana = "Segera berakhir"
@@ -528,12 +529,13 @@ def _baris_banner(masa: km.MasaPaket, nama_anak: str) -> str:
     return f'{C.lencana(lencana, "koral")} {teks}'
 
 
-def banner_orang_tua(masa: Sequence[km.MasaPaket], nama_anak: str) -> str:
+def banner_orang_tua(masa: Sequence[km.MasaPaket], nama_anak: str, *, baca_saja: bool = False,
+                     nomor_wa: str = "") -> str:
     """Banner perpanjang paket belajar: satu elemen `ortu-paket-banner`, satu baris per paket segera/habis; '' bila tak ada.
 
     Paket aktif (sisa di atas batas pengingat) tidak tampil. Pemanggil hanya memanggil bila sakelar PAKET_BELAJAR aktif.
     """
-    baris = [_baris_banner(m, nama_anak) for m in masa
+    baris = [_baris_banner(m, nama_anak, baca_saja=baca_saja, nomor_wa=nomor_wa) for m in masa
              if m.status in (km.STATUS_SEGERA, km.STATUS_HABIS)]
     if not baris:
         return ""
@@ -600,7 +602,21 @@ def _tautan_admin(nomor_wa: str) -> str:
     return f'<p class="ortu-tagihan-admin-st">{_e(COPY_TAGIHAN_ADMIN % "")}{tautan}</p>'
 
 
-def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str) -> str:
+def banner_pindah(pindah: Optional[km.Pindah], nama_anak: str) -> str:
+    """Banner "<nama> pindah ke <paket> mulai paket N." (4e-4); '' bila paket terbaru tidak beda jenis dari sebelumnya."""
+    if pindah is None:
+        return ""
+    teks = f"{_e(nama_anak or 'anak')} pindah ke {_e(pindah.nama_paket)} mulai paket {int(pindah.nomor)}."
+    return f'<p class="ortu-banner-st" id="ortu-pindah-banner" role="status">{teks}</p>'
+
+
+def _aksi_tagihan(tagihan: km.KartuTagihan, teks: str, gaya: str, *, baca_saja: bool, nomor_wa: str) -> str:
+    """Tombol ke halaman tagihan paket; di jalur tautan diganti tautan WA admin atau kalimat."""
+    return pintu.tautan_akun(f"{RUTE_TAGIHAN}?kode={tagihan.kode_paket}", teks, baca_saja=baca_saja,
+                             nomor_wa=nomor_wa, gaya=gaya)
+
+
+def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str, *, baca_saja: bool = False) -> str:
     """Satu kartu tagihan (empat keadaan): judul, lencana status, rincian, nominal, keterangan, aksi, dan admin."""
     paket = k.ambil(tagihan.kode_paket)
     nada, lencana = _COPY_STATUS_TAGIHAN.get(tagihan.status, ("kuning", tagihan.status))
@@ -610,17 +626,17 @@ def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str)
         nominal = f"{rupiah(tagihan.total)} · transfer {_tanggal_bulan(tagihan.diunggah)}"
     else:
         nominal = rupiah(tagihan.nominal)
-    kode = _e(tagihan.kode_paket)
     if tagihan.status == k.STATUS_AKTIF:
         aksi = ""
     elif tagihan.status == k.STATUS_MENUNGGU:
-        aksi = f'<a class="ortu-tombol-st ortu-tombol-pinggir-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">{_e(COPY_TAGIHAN_LIHAT)}</a>'
+        aksi = _aksi_tagihan(tagihan, COPY_TAGIHAN_LIHAT, "ortu-tombol-st ortu-tombol-pinggir-st ortu-lebar-st",
+                             baca_saja=baca_saja, nomor_wa=nomor_wa)
     elif tagihan.status == k.STATUS_DITOLAK:
-        aksi = (f'<a class="ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">'
-                f'{_e(COPY_TOMBOL_UNGGAH_ULANG)}</a>')
+        aksi = _aksi_tagihan(tagihan, COPY_TOMBOL_UNGGAH_ULANG, "ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st",
+                             baca_saja=baca_saja, nomor_wa=nomor_wa)
     else:
-        aksi = (f'<a class="ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st" href="{RUTE_TAGIHAN}?kode={kode}">'
-                f'{_e(COPY_TAGIHAN_BAYAR % tagihan.nomor_paket)}</a>')
+        aksi = _aksi_tagihan(tagihan, COPY_TAGIHAN_BAYAR % tagihan.nomor_paket,
+                             "ortu-tombol-st ortu-tombol-koral-st ortu-lebar-st", baca_saja=baca_saja, nomor_wa=nomor_wa)
     admin = _tautan_admin(nomor_wa) if tagihan.status in (k.STATUS_BELUM_BAYAR, k.STATUS_DITOLAK) else ""
     keadaan = _KEADAAN_TAGIHAN.get(tagihan.status, "belum")
     return (f'<article class="ortu-tagihan-kartu-st" data-keadaan="{keadaan}">'
@@ -631,7 +647,8 @@ def _kartu_satu_tagihan(tagihan: km.KartuTagihan, nama_anak: str, nomor_wa: str)
             f'{_kalimat_tagihan(tagihan, nama_anak)}{aksi}{admin}</article>')
 
 
-def kartu_tagihan(tagihan: Sequence[km.KartuTagihan], nama_anak: str = "", nomor_wa: str = "") -> str:
+def kartu_tagihan(tagihan: Sequence[km.KartuTagihan], nama_anak: str = "", nomor_wa: str = "", *,
+                  baca_saja: bool = False) -> str:
     """Kartu tagihan paket belajar di halaman orang tua (mockup 30 Nov 2026): satu elemen `ortu-tagihan-banner`.
 
     '' bila tidak ada kartu. Pemanggil hanya memanggil bila sakelar PAKET_BELAJAR aktif. Empat keadaan: Belum dibayar,
@@ -639,7 +656,7 @@ def kartu_tagihan(tagihan: Sequence[km.KartuTagihan], nama_anak: str = "", nomor
     """
     if not tagihan:
         return ""
-    isi = "".join(_kartu_satu_tagihan(t, nama_anak, nomor_wa) for t in tagihan)
+    isi = "".join(_kartu_satu_tagihan(t, nama_anak, nomor_wa, baca_saja=baca_saja) for t in tagihan)
     return f'<section class="ortu-tagihan-st" id="ortu-tagihan-banner" role="status">{isi}</section>'
 
 

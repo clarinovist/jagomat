@@ -108,6 +108,8 @@ COPY_MULAI_SOAL = "Mulai 10 soal"
 
 COPY_JAGOAN_PLUS = "Jagoan Plus"
 COPY_BAGIAN_OSN = "Tantangan OSN"
+# Jujur ke anak: tidak ada rotasi mingguan; satu latihan = 10 soal (sama dengan COPY_MULAI_SOAL).
+COPY_TANTANGAN_OSN = "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan"
 
 
 def _baris_tingkat(tingkat: ht.Tingkat, saran: Optional[str], terakhir: Optional[str],
@@ -434,6 +436,13 @@ def kartu_beranda(sesi_berjalan: Optional[hs.SesiRingkas], terakhir: Optional[st
             f'<div class="st-kartu hr-kartu-beranda"><p class="hr-kelas">{_e(nama)}</p><p>{_e(teks)}</p>'
             f'{C.titik_hari(_indeks_hari(pekan), latar="krem")}'
             f'<a class="hr-tombol" href="{tombol[1]}">{_e(tombol[0])}</a>{ganti}</div></section>')
+
+
+def kartu_tantangan_osn() -> str:
+    """Kartu "Tantangan OSN" di beranda anak tanpa les: satu tautan ke alur Latihan Harian yang memuat Tantangan OSN."""
+    return ('<section class="murid-latihan-lain-st" aria-labelledby="judul-osn-harian" style="margin-block-end: 1rem">'
+            f'<div class="st-kartu hr-kartu-beranda"><p class="hr-kelas" id="judul-osn-harian">{_e(COPY_TANTANGAN_OSN)}</p>'
+            f'<a class="hr-tombol" href="{ALAMAT_AWAL}">Lihat Tantangan OSN</a></div></section>')
 
 
 def kartu_ringkas_les(terakhir: Optional[str], pekan: Sequence[tuple]) -> str:

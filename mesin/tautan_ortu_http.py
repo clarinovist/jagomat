@@ -138,7 +138,8 @@ def _nama_anak(kon, siswa_id: int) -> str:
 def form_pin(jalur: str, siswa_id: int, galat: str = "") -> bytes:
     """Form PIN tautan: tanpa data anak; action = jalur tautan ini, token form terikat tautan + anak."""
     bearer = jalur[len(AWALAN):]
-    return orang_tua_pages.halaman_pin(galat, aksi=jalur, token_form=tirai_tautan.buat_token_form(bearer, siswa_id))
+    return orang_tua_pages.halaman_pin(galat, aksi=jalur, token_form=tirai_tautan.buat_token_form(bearer, siswa_id),
+                              kembali=False)
 
 
 def _tirai_terbuka(penangan, jalur: str, siswa_id: int) -> bool:

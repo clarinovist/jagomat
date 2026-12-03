@@ -153,9 +153,11 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
     tautan = paket_belajar_gate.aktif()
     les = _les_anak(ctx) if tautan else None
+    tagihan = _tagihan_paket(ctx) if tautan else ()
     return halaman.halaman_isi(data, ada_pin, kabar=kabar, galat=galat, tautan_paket=tautan,
                                masa_paket=_masa_paket(ctx) if tautan else (),
-                               tagihan_paket=_tagihan_paket(ctx) if tautan else (),
+                               tagihan_paket=tagihan,
+                               pindah=_pindah_anak(ctx, tagihan) if tautan else None,
                                kartu_kode=kartu_kode, guru=_guru_anak(kon, ctx),
                                harga_kelas=_harga_kelas() if tautan else {},
                                les=les, selesai=_selesai_anak(kon, ctx, les, baca_saja),
@@ -163,7 +165,7 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                pilihan_lain=True,
                                perkembangan=_perkembangan(kon, ctx, baca_saja),
                                riwayat=_riwayat_bayar(kon, ctx, data),
-                               nomor_wa=_nomor_wa() if les is not None else "",
+                               nomor_wa=_nomor_wa() if (les is not None or baca_saja) else "",
                                sertakan_peta=baca_saja, baca_saja=baca_saja,
                                dibuka_dari_akun=not baca_saja,
                                token_pesan=None if baca_saja else token_pesan,
@@ -271,6 +273,17 @@ def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:
         return orang_tua_guru.kumpulkan_guru(kon, ctx.id_akun, ctx.siswa_id, kini, orang_tua_guru.hari_ini_wib(kini))
     except Exception as galat:  # blok tambahan: galat apa pun tidak boleh menjatuhkan halaman orang tua
         _log.warning("blok guru di halaman orang tua dilewati: %s", type(galat).__name__)
+        return None
+
+
+def _pindah_anak(ctx: _Konteks, tagihan: tuple):
+    """Banner pindah paket (4e-4): paket terbaru beda jenis dari paket sebelumnya. Galat DB = tanpa banner."""
+    if not tagihan:
+        return None
+    try:
+        with kelas_store.buka(admin_store.BAWAAN) as kon_kelas:
+            return kelas_masa.pindah_paket(kon_kelas, ctx.id_akun, ctx.siswa_id, tagihan)
+    except (admin_store_core.StoreBelumSiap, sqlite3.Error, ValueError):
         return None
 
 

@@ -19,6 +19,7 @@ import akses_harian  # noqa: E402
 import auth  # noqa: E402
 import database  # noqa: E402
 import harian_http  # noqa: E402
+import harian_kunci_store  # noqa: E402
 import harian_latihan_store as hs  # noqa: E402
 from http_test_kit import SANDI_MURID, ServerUji, _basic  # noqa: E402
 
@@ -668,6 +669,39 @@ def test_kartu_beranda_anak_lain_tidak_memuat_riwayat_anak_ini(server):
     isi = _get(server, "/murid", MURID_DUA).isi
 
     assert "Pilih kelasmu" in isi and 'class="ceria-isi"' not in isi
+
+
+def test_kartu_tantangan_osn_tampil_di_beranda_tanpa_tingkat_dan_saat_kelas(server):
+    assert "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan" in _get(server, "/murid").isi
+
+    _mulai(server, "t3")
+
+    assert "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan" in _get(server, "/murid").isi
+
+
+def test_kartu_tantangan_osn_hilang_saat_tingkat_terakhir_tantangan_osn(server):
+    _mulai(server, "osn-pemula")
+
+    assert "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan" not in _get(server, "/murid").isi
+
+
+def test_kartu_tantangan_osn_disembunyikan_untuk_anak_dengan_kelas_saran(server):
+    with server.buka() as kon:
+        kon.execute("INSERT INTO profil_belajar(siswa_id, kelas_sekolah, revisi) VALUES (?, 5, 1)", (server.anak_satu,))
+
+    assert "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan" not in _get(server, "/murid").isi
+
+
+def test_kartu_tantangan_osn_disembunyikan_saat_kunci_guru_berkelas(server):
+    harian_kunci_store.pasang(server.anak_satu, "t3", "guru-uji", "2027-01-15T08:00:00")
+
+    assert "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan" not in _get(server, "/murid").isi
+
+
+def test_kartu_tantangan_osn_tampil_saat_kunci_guru_osn(server):
+    harian_kunci_store.pasang(server.anak_satu, "osn-pemula", "guru-uji", "2027-01-15T08:00:00")
+
+    assert "Tantangan OSN · soal tipe olimpiade, 10 soal per latihan" in _get(server, "/murid").isi
 
 
 # 12 --- ringkasan di halaman orang tua -------------------------------------------------------------
