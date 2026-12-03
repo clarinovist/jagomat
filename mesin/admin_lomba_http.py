@@ -175,8 +175,9 @@ def _nilai_ulang(bawaan: Mapping, isian: Mapping) -> dict:
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, SEKSI, isi, penangan=penangan, skrip=True, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL),
-        kode, skrip=True)
+        principal, SEKSI, isi, penangan=penangan, skrip=True, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL,
+        skrip_tambahan=contoh.SKRIP_UNGGAH),
+        kode, skrip=True, skrip_tambahan=contoh.SKRIP_UNGGAH)
 
 
 def _isi_ubah(penangan, principal, baris: Mapping, nilai: Mapping, *, hasil: Optional[str] = None,

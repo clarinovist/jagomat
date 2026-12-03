@@ -1,4 +1,5 @@
 """Detail pemetaan contoh soal Lomba (P7g-3b) lewat HTTP nyata: gerbang, token, alur, dan bank draf."""
+import re
 import sqlite3
 import urllib.parse
 
@@ -459,3 +460,264 @@ def test_parser_bank_baru_opsional_dan_ganda_atau_berfilename_ditolak():
         unggah.urai(_multipart(ganda), BATAS)
     with pytest.raises(unggah.UnggahTidakSah):
         unggah.urai(_multipart(dasar_bagian + [berfile, BERKAS_PDF_UJI]), BATAS)
+
+
+def _pemetaan_berkas(server, cookie):
+    """Satu berkas dengan empat baris: ada, baru, varian, dan luar (untuk uji tombol per baris)."""
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan(server, cookie, berkas,
+              {"nomor": 1, "ringkas": "Soal A", "topik": "bilangan", "status": "ada", "jenis": JENIS},
+              {"nomor": 2, "ringkas": "Soal B", "topik": "operasi", "status": "baru"},
+              {"nomor": 3, "ringkas": "Soal C", "topik": "bangun", "status": "varian", "jenis": JENIS},
+              {"nomor": 4, "ringkas": "Soal D", "topik": "pengukuran", "status": "luar"})
+    return berkas
+
+
+def _token_tombol(isi: str, berkas_id: str, nomor: int) -> str:
+    """Token formulir tombol Buat satu nomor: formulir satu baris berisi token lalu putusan_N = buat."""
+    pola = (r'action="%s/%s/putusan"><input type="hidden" name="token" value="([^"]+)">'
+            r'<input type="hidden" name="putusan_%d" value="buat">' % (RUTE, berkas_id, nomor))
+    cocok = re.search(pola, isi)
+    assert cocok is not None, "tombol Buat nomor %d tidak ada" % nomor
+    return cocok.group(1)
+
+
+def test_tombol_buat_sesuai_status_dan_baris_luar_dilewati(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    berkas = _pemetaan_berkas(server, cookie)
+    sebelum = _detail(server, cookie, berkas)[1]
+
+    # Act
+    _kirim_ke_pemilik(server, cookie, berkas)
+    sesudah = _detail(server, cookie, berkas)[1]
+
+    # Assert
+    assert "Belum dikirim" in sebelum and "Buat jenis soal 2" not in sebelum
+    assert "Buat jenis soal 2" in sesudah and "Buat varian soal 3" in sesudah
+    assert "Buat jenis soal 4" not in sesudah and "Dilewati" in sesudah
+    assert "Simpan keputusan" not in sesudah
+
+
+def test_tombol_buat_menulis_putusan_hanya_untuk_baris_itu(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    berkas = _pemetaan_berkas(server, cookie)
+    _kirim_ke_pemilik(server, cookie, berkas)
+    token = _token_tombol(_detail(server, cookie, berkas)[1], berkas, 3)
+
+    # Act
+    putusan = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas),
+                    {"token": token, "putusan_3": "buat"})
+
+    # Assert
+    assert putusan[0] == 303 and "hasil=putusan" in putusan[2]["location"]
+    saat = _detail(server, cookie, berkas)[1]
+    assert "Buat varian soal 3" not in saat and "Buat jenis soal 2" in saat
+    assert "1 disetujui untuk dibuat" in _tab(server, cookie)
+    assert _hitung(tmp_path, "putusan") == 1
+
+
+def test_tombol_buat_tanpa_token_403_tanpa_putusan(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    berkas = _pemetaan_berkas(server, cookie)
+    _kirim_ke_pemilik(server, cookie, berkas)
+
+    # Act
+    kode, _isi, _h = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas), {"putusan_3": "buat"})
+
+    # Assert
+    assert kode == 403
+    assert _hitung(tmp_path, "putusan") == 0
+
+
+def test_tampilan_basic_tanpa_tombol_buat(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    berkas = _pemetaan_berkas(server, cookie)
+    _kirim_ke_pemilik(server, cookie, berkas)
+
+    # Act
+    kode, isi, _h = _kirim(server, "GET", "%s/%s" % (RUTE, berkas), b"", [("Authorization", _basic(*AKUN_ADMIN))])
+
+    # Assert
+    teks = isi.decode("utf-8")
+    assert kode == 200
+    assert "Buat jenis soal 2" not in teks and "Belum diputus" in teks
+
+
+def test_putusan_sakelar_mati_404_identik_tanpa_menyentuh_db(server, tmp_path, monkeypatch):
+    # Arrange
+    monkeypatch.setenv(B.ENV_FOLDER, str(_folder(tmp_path)))
+    monkeypatch.setenv(B.ENV_DB, str(_db(tmp_path)))
+    cookie = _cookie(server, AKUN_ADMIN)
+    acuan = _acuan(server, cookie)
+
+    # Act
+    kode, isi, _h = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, "a" * 32),
+                          {"token": "x", "putusan_3": "buat"})
+
+    # Assert
+    assert kode == 404 and _teks(isi) == acuan
+    assert not _db(tmp_path).exists()
+
+
+@pytest.mark.parametrize("pemohon", [None, AKUN_A, AKUN_MURID], ids=["anonim", "guru", "murid"])
+def test_putusan_non_pengelola_404_identik_tanpa_efek(server, tmp_path, contoh, pemohon):
+    # Arrange: berkas sudah terkirim sehingga putusan valid bila pemohonnya pengelola
+    cookie_admin = _cookie(server, AKUN_ADMIN)
+    berkas = _pemetaan_berkas(server, cookie_admin)
+    _kirim_ke_pemilik(server, cookie_admin, berkas)
+    token = _token_tombol(_detail(server, cookie_admin, berkas)[1], berkas, 3)
+    acuan = _acuan(server, cookie_admin)
+    kepala = [] if pemohon is None else _kepala_admin(_cookie(server, pemohon))
+
+    # Act
+    kode, isi, _h = _post(server, kepala, "%s/%s/putusan" % (RUTE, berkas), {"token": token, "putusan_3": "buat"})
+
+    # Assert
+    assert kode == 404 and _teks(isi) == acuan
+    assert _hitung(tmp_path, "putusan") == 0
+
+
+# --- Tombol "Tidak dibuat" per baris (T4b-F) -------------------------------------------------------
+
+def _token_tidak(isi, berkas_id, nomor):
+    """Token formulir tombol Tidak dibuat satu nomor: formulir satu baris berisi token lalu putusan_N = tidak."""
+    pola = (r'action="%s/%s/putusan"><input type="hidden" name="token" value="([^"]+)">'
+            r'<input type="hidden" name="putusan_%d" value="tidak"><button [^>]*>Tidak dibuat</button>'
+            % (RUTE, berkas_id, nomor))
+    cocok = re.search(pola, isi)
+    assert cocok is not None, "tombol Tidak dibuat nomor %d tidak ada" % nomor
+    return cocok.group(1)
+
+
+def _nilai_putusan(tmp_path):
+    kon = sqlite3.connect(_db(tmp_path))
+    try:
+        return [baris[0] for baris in kon.execute("SELECT putusan FROM putusan ORDER BY id")]
+    finally:
+        kon.close()
+
+
+def _pemetaan_campuran(server, cookie, berkas):
+    """Nomor 1 baru, 2 varian, 4 luar, 5 ada; belum dikirim."""
+    return _pemetaan(server, cookie, berkas,
+                     {"nomor": 1, "ringkas": "Soal A", "topik": "bilangan", "status": "baru"},
+                     {"nomor": 2, "ringkas": "Soal B", "topik": "operasi", "status": "varian", "jenis": JENIS},
+                     {"nomor": 4, "ringkas": "Soal D", "topik": "bangun", "status": "luar"},
+                     {"nomor": 5, "ringkas": "Soal E", "topik": "bilangan", "status": "ada", "jenis": JENIS})
+
+
+def test_tombol_tidak_dibuat_hanya_untuk_baris_baru_dan_varian_yang_terkirim(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan_campuran(server, cookie, berkas)
+    sebelum = _detail(server, cookie, berkas)[1]
+
+    # Act
+    _kirim_ke_pemilik(server, cookie, berkas)
+    sesudah = _detail(server, cookie, berkas)[1]
+
+    # Assert
+    assert "Tidak dibuat" not in sebelum
+    assert sesudah.count("Tidak dibuat") == 2
+    assert 'name="putusan_1" value="tidak"' in sesudah and 'name="putusan_2" value="tidak"' in sesudah
+    assert 'name="putusan_4" value="tidak"' not in sesudah and 'name="putusan_5" value="tidak"' not in sesudah
+
+
+def test_tombol_tidak_dibuat_menulis_putusan_tidak_untuk_baris_itu_saja(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan_campuran(server, cookie, berkas)
+    _kirim_ke_pemilik(server, cookie, berkas)
+    token = _token_tidak(_detail(server, cookie, berkas)[1], berkas, 2)
+
+    # Act
+    putusan = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas),
+                    {"token": token, "putusan_2": "tidak"})
+
+    # Assert
+    saat = _detail(server, cookie, berkas)[1]
+    assert putusan[0] == 303 and "hasil=putusan" in putusan[2]["location"]
+    assert 'name="putusan_2" value="tidak"' not in saat and 'name="putusan_1" value="tidak"' in saat
+    assert _nilai_putusan(tmp_path) == ["tidak"]
+
+
+def test_tombol_tidak_dibuat_untuk_semua_baris_membuat_status_sudah_diputus(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan_campuran(server, cookie, berkas)
+    _kirim_ke_pemilik(server, cookie, berkas)
+    token = _token_tidak(_detail(server, cookie, berkas)[1], berkas, 1)
+    _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas), {"token": token, "putusan_1": "tidak"})
+    token = _token_tidak(_detail(server, cookie, berkas)[1], berkas, 2)
+
+    # Act
+    _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas), {"token": token, "putusan_2": "tidak"})
+
+    # Assert
+    saat = _detail(server, cookie, berkas)[1]
+    assert "Sudah diputus" in saat and "Tidak dibuat" not in saat
+    assert _nilai_putusan(tmp_path) == ["tidak", "tidak"]
+
+
+@pytest.mark.parametrize("nomor", [2, 4, 5, 9], ids=["belum-dikirim", "luar", "ada", "tak-ada"])
+def test_putusan_tidak_untuk_baris_yang_tidak_bisa_diputus_400_tanpa_tulis(server, tmp_path, contoh, nomor):
+    # Arrange: nomor 1, 4, 5 terkirim; nomor 2 ditambah sesudah kirim (belum terkirim); nomor 9 tidak ada
+    cookie = _cookie(server, AKUN_ADMIN)
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan_campuran(server, cookie, berkas)
+    _kirim_ke_pemilik(server, cookie, berkas)
+    _pemetaan(server, cookie, berkas,
+              {"nomor": 2, "ringkas": "Soal B revisi", "topik": "operasi", "status": "varian", "jenis": JENIS})
+    token = _form(server, cookie, berkas, "putusan")
+
+    # Act
+    kode, _isi, _h = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas),
+                           {"token": token, "putusan_%d" % nomor: "tidak"})
+
+    # Assert
+    assert kode == 400
+    assert _hitung(tmp_path, "putusan") == 0
+
+
+def test_putusan_tidak_tanpa_token_403_tanpa_tulis(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan_campuran(server, cookie, berkas)
+    _kirim_ke_pemilik(server, cookie, berkas)
+
+    # Act
+    kode, _isi, _h = _post(server, _kepala_admin(cookie), "%s/%s/putusan" % (RUTE, berkas), {"putusan_1": "tidak"})
+
+    # Assert
+    assert kode == 403
+    assert _hitung(tmp_path, "putusan") == 0
+
+
+def test_tampilan_basic_tanpa_tombol_tidak_dibuat(server, tmp_path, contoh):
+    # Arrange
+    cookie = _cookie(server, AKUN_ADMIN)
+    _unggah_sah(server, cookie)
+    berkas = _id_pertama()
+    _pemetaan_campuran(server, cookie, berkas)
+    _kirim_ke_pemilik(server, cookie, berkas)
+
+    # Act
+    kode, isi, _h = _kirim(server, "GET", "%s/%s" % (RUTE, berkas), b"", [("Authorization", _basic(*AKUN_ADMIN))])
+
+    # Assert
+    teks = _teks(isi)
+    assert kode == 200 and "Tidak dibuat" not in teks and "Belum diputus" in teks

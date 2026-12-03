@@ -26,7 +26,7 @@ def _berkas(berkas_id, bank="lomba_level_1"):
     return {
         "id": berkas_id, "nama_tampil": "OMK 2025.pdf", "mime": "application/pdf", "ukuran": 1234,
         "sha256": hashlib.sha256(berkas_id.encode()).hexdigest(), "sumber": "OSN 2025", "kelas_sasaran": "3-4",
-        "bank_tujuan": bank, "format_beda": 0, "diunggah": "2026-12-03T01:00:00+00:00", "oleh": "admin",
+        "bank_tujuan": bank, "format_beda": 0, "format_lomba": None, "diunggah": "2026-12-03T01:00:00+00:00", "oleh": "admin",
     }
 
 
@@ -310,6 +310,13 @@ def test_ringkasan_bank_dari_muatan_hanya_berkas_aktif(db_uji):
     assert status.ringkas_bank([muatan[BERKAS_A]]) == {"unggahan": 1, "tercakup": 1, "total": 1, "menunggu": 0, "disetujui": 0}
 
 
+SQL_SIMPAN_V2 = (  # bentuk INSERT rilis main 7043b215: belum ada kolom format_lomba
+    "INSERT INTO contoh_berkas(id, nama_tampil, mime, ukuran, sha256, sumber, kelas_sasaran, bank_tujuan, "
+    "format_beda, diunggah, oleh) VALUES (:id, :nama_tampil, :mime, :ukuran, :sha256, :sumber, :kelas_sasaran, "
+    ":bank_tujuan, :format_beda, :diunggah, :oleh)"
+)
+
+
 def _db_bentuk_v2(lokasi):
     """DB berbentuk rilis main 7043b215 (P7g-3a): hanya contoh_berkas/contoh_hapus, user_version 2, satu berkas aktif."""
     kon = sqlite3.connect(lokasi)
@@ -317,7 +324,7 @@ def _db_bentuk_v2(lokasi):
         for pernyataan in dasar._SKEMA_CONTOH:
             kon.execute(pernyataan)
         baris = _berkas(BERKAS_A)
-        kon.execute(dasar.SQL_SIMPAN, baris)
+        kon.execute(SQL_SIMPAN_V2, baris)
         kon.execute("PRAGMA user_version = 2")
         kon.commit()
     finally:

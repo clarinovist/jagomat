@@ -1,4 +1,4 @@
-"""Renderer kartu Unggah contoh soal di tab Bank soal (P7g-2): murni, tanpa JavaScript dan tanpa warna hex.
+"""Renderer kartu Unggah contoh soal di tab Bank soal (P7g-2): tanpa warna hex; satu skrip kecil `SKRIP_UNGGAH` untuk zona seret.
 
 Pemanggil (`admin_lomba_contoh_http`) hanya merender bila sakelar `lomba_unggah_aktif` hidup. Tampilan Basic (tanpa
 cookie) menerima `token_*` None: tabel tampil, form tidak. Semua nilai dinamis di-escape dengan `admin_komponen.e`.
@@ -24,7 +24,7 @@ COPY_HASIL = {
 JUDUL_KARTU = "Unggah contoh soal"
 LANGKAH = ("Unggah", "Tim memetakan", "Pemilik memilih", "Template dibuat dan diuji, lalu masuk bank soal")
 ACCEPT_BERKAS = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-COPY_BERKAS = "PDF, JPG, atau PNG · beberapa berkas sekaligus (maks. 5) · maks. 20 MB per berkas"
+COPY_BERKAS = "PDF, JPG, atau PNG · beberapa berkas sekaligus · maks. 20 MB per berkas"
 COPY_REFERENSI = ("Berkas ini hanya dipakai sebagai referensi gaya dan topik. "
                   "Soal dibuat ulang dengan angka dan cerita baru, tidak disalin.")
 COPY_PRIVAT = "Berkas contoh disimpan privat untuk admin. Tidak tampil ke guru atau anak."
@@ -35,7 +35,22 @@ COPY_HAPUS = ("Hapus berkas ini permanen? Berkas tidak bisa dipulihkan; "
               "catatan pemetaan nanti tetap tersimpan sebagai riwayat.")
 COPY_KOSONG = "Belum ada contoh soal yang diunggah."
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengunggah atau menghapus."
-TOMBOL_UNGGAH = "Unggah"
+TOMBOL_UNGGAH = "Unggah dan mulai pemetaan"
+ZONA_TEKS = "Pilih atau seret berkas soal"
+JUDUL_TENTANG = "Tentang contoh soal"
+COPY_FORMAT_LABEL = "Format lomba"
+PLACEHOLDER_FORMAT = "25 soal · 90 menit · ada isian"
+TEKS_DISUSUN = "Disusun"
+SKRIP_UNGGAH = (
+    "(function(){var z=document.querySelector('[data-zona-berkas]');if(!z){return;}"
+    "var i=z.querySelector('input[type=file]');"
+    "function aktif(e,nyala){e.preventDefault();z.classList.toggle('admin-zona-aktif',nyala);}"
+    "z.addEventListener('dragenter',function(e){aktif(e,true);});"
+    "z.addEventListener('dragover',function(e){aktif(e,true);});"
+    "z.addEventListener('dragleave',function(e){aktif(e,false);});"
+    "z.addEventListener('drop',function(e){aktif(e,false);"
+    "if(i&&e.dataTransfer&&e.dataTransfer.files.length){i.files=e.dataTransfer.files;}});})();"
+)
 TOMBOL_HAPUS = "Hapus"
 JENIS = {"application/pdf": "PDF", "image/png": "PNG", "image/jpeg": "JPG"}
 KELAS = {"3-4": "SD kelas 3–4", "5-6": "SD kelas 5–6"}
@@ -68,22 +83,30 @@ def _pilih_kelas() -> str:
     return "".join('<option value="%s">%s</option>' % (e(kode), e(nama)) for kode, nama in KELAS.items())
 
 
+def _zona_berkas() -> str:
+    return ('<label class="admin-zona-berkas" data-zona-berkas>%s<input type="file" name="berkas" multiple required '
+            'accept="%s"></label><p class="admin-meta">%s</p>' % (e(ZONA_TEKS), ACCEPT_BERKAS, e(COPY_BERKAS)))
+
+
+def _bagian_format() -> str:
+    return ('<label>%s<input type="text" name="format_lomba" maxlength="%d" placeholder="%s"></label>'
+            '<p class="admin-meta">%s</p>'
+            % (e(COPY_FORMAT_LABEL), B.MAKS_FORMAT_LOMBA, e(PLACEHOLDER_FORMAT), e(COPY_FORMAT_BEDA_KET)))
+
+
 def _form_unggah(token: str, draf: Sequence[Mapping]) -> str:
     return (
-        '<form method="post" enctype="multipart/form-data" action="%s">%s'
-        '<label>Berkas contoh<input type="file" name="berkas" multiple required accept="%s"></label>'
-        '<p class="admin-meta">%s</p>'
+        '<form method="post" enctype="multipart/form-data" action="%s">%s%s'
+        '<h3>%s</h3>'
         '<label>Sumber<input type="text" name="sumber" maxlength="80" required></label>'
         '<label>Kelas sasaran<select name="kelas" required>%s</select></label>'
         '<label>Masuk ke bank<select name="bank" required>%s</select></label>'
         '<label>Nama bank baru<input type="text" name="bank_baru" maxlength="%d"></label>'
-        '<p class="admin-meta">%s</p>'
-        '<label class="admin-pilihan"><input type="checkbox" name="format_beda" value="1"> %s</label>'
-        '<p class="admin-meta">%s</p>'
+        '<p class="admin-meta">%s</p>%s'
         '<p class="admin-meta">%s</p><p class="admin-meta">%s</p><p class="admin-meta">%s</p>'
         '<button class="admin-tombol" type="submit">%s</button></form>'
-        % (RUTE_UNGGAH, _hidden("token", token), ACCEPT_BERKAS, COPY_BERKAS, _pilih_kelas(), _pilih_bank(draf),
-           B.MAKS_NAMA_DRAF, COPY_BANK_BARU, COPY_FORMAT_BEDA, COPY_FORMAT_BEDA_KET, COPY_REFERENSI, COPY_PRIVAT, COPY_ANAK, TOMBOL_UNGGAH)
+        % (RUTE_UNGGAH, _hidden("token", token), _zona_berkas(), e(JUDUL_TENTANG), _pilih_kelas(), _pilih_bank(draf),
+           B.MAKS_NAMA_DRAF, COPY_BANK_BARU, _bagian_format(), COPY_REFERENSI, COPY_PRIVAT, COPY_ANAK, TOMBOL_UNGGAH)
     )
 
 
@@ -146,8 +169,8 @@ def _baris_draf(draf: Mapping, angka: Mapping) -> str:
         "%d jenis baru atau varian menunggu keputusan Pemilik" % angka["menunggu"],
     ))
     return ('<tr><td data-l="Bank soal"><b>%s</b><br><small class="admin-meta">%s</small></td>'
-            '<td data-l="Jenis soal">—</td><td data-l="Sebaran topik">—</td><td data-l="Dipakai">—</td>'
-            '<td data-l="Status">%s</td></tr>' % (e(draf["nama"]), e(keterangan), chip(TEKS_BELUM)))
+            '<td data-l="Jenis soal">—</td><td data-l="Sebaran topik">—</td><td data-l="Dipakai">%s</td>'
+            '<td data-l="Status">%s</td></tr>' % (e(draf["nama"]), e(keterangan), e(TEKS_BELUM), chip(TEKS_DISUSUN)))
 
 
 def bagian_unggah(daftar: Optional[Sequence[Mapping]], token_unggah: Optional[str],

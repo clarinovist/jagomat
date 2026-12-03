@@ -22,7 +22,7 @@ def _baris(berkas_id, sha, diunggah="2026-12-03T01:00:00+00:00"):
     return {
         "id": berkas_id, "nama_tampil": "OMK 2025.pdf", "mime": "application/pdf", "ukuran": 1234,
         "sha256": sha, "sumber": "OSN 2025", "kelas_sasaran": "3-4", "bank_tujuan": "lomba_level_1",
-        "format_beda": 0, "diunggah": diunggah, "oleh": "admin",
+        "format_beda": 0, "format_lomba": None, "diunggah": diunggah, "oleh": "admin",
     }
 
 
@@ -92,6 +92,7 @@ def test_tabel_append_only_menolak_ubah_dan_hapus(db_uji):
     {"mime": "text/html"},
     {"kelas_sasaran": "1-2"},
     {"format_beda": 2},
+    {"format_lomba": "x" * (B.MAKS_FORMAT_LOMBA + 1)},
     {"ukuran": 0},
     {"id": "A" * 32},
 ])
@@ -175,3 +176,44 @@ def test_db_versi_1_ditolak_untuk_tulis_dan_dibaca_kosong(db_uji):
     finally:
         kon.close()
 
+SKEMA_V3_TANPA_FORMAT = """CREATE TABLE contoh_berkas(
+    id TEXT PRIMARY KEY, nama_tampil TEXT NOT NULL, mime TEXT NOT NULL, ukuran INTEGER NOT NULL,
+    sha256 TEXT NOT NULL, sumber TEXT NOT NULL, kelas_sasaran TEXT NOT NULL, bank_tujuan TEXT NOT NULL,
+    format_beda INTEGER NOT NULL, diunggah TEXT NOT NULL, oleh TEXT NOT NULL);
+CREATE TABLE contoh_hapus(
+    berkas_id TEXT PRIMARY KEY REFERENCES contoh_berkas(id), dihapus TEXT NOT NULL, oleh TEXT NOT NULL,
+    alasan TEXT NOT NULL);
+"""
+
+
+def test_format_lomba_tersimpan_dan_terbaca_kembali(db_uji):
+    # Arrange
+    baris = {**_baris(ID_A, "1" * 64), "format_lomba": "25 soal · 90 menit", "format_beda": 1}
+
+    # Act
+    dasar.simpan_banyak([baris])
+
+    # Assert
+    assert dasar.ambil(ID_A)["format_lomba"] == "25 soal · 90 menit"
+
+
+def test_db_v3_tanpa_kolom_format_dibaca_null_lalu_tulis_menambah_kolom_sekali(db_uji):
+    # Arrange: DB yang belum pernah ditulis sejak kolom format_lomba ada
+    kon = sqlite3.connect(db_uji)
+    kon.executescript(SKEMA_V3_TANPA_FORMAT)
+    kon.execute("INSERT INTO contoh_berkas VALUES (?, 'lama.pdf', 'application/pdf', 1234, ?, 'OSN', '3-4', "
+                "'lomba_level_1', 0, '2026-12-03T01:00:00+00:00', 'admin')", (ID_A, "2" * 64))
+    kon.execute("PRAGMA user_version = 3")
+    kon.commit()
+    kon.close()
+
+    # Act
+    dibaca = dasar.daftar()
+    dasar.simpan_banyak([_baris(ID_B, "3" * 64)])
+    dasar.simpan_banyak([_baris("c" * 32, "4" * 64)])
+
+    # Assert
+    assert [b["format_lomba"] for b in dibaca] == [None]
+    kolom = [k[1] for k in sqlite3.connect(db_uji).execute("PRAGMA table_info(contoh_berkas)")]
+    assert kolom.count("format_lomba") == 1
+    assert len(dasar.daftar()) == 3

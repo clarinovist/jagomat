@@ -68,19 +68,33 @@ def test_urai_form_sah_mengembalikan_offset_berkas_tanpa_menyalin():
 
     # Assert
     assert (form.token, form.sumber, form.kelas, form.bank) == ("tok", "OSN 2025", "3-4", "lomba_level_1")
-    assert form.format_beda is False
+    assert form.format_lomba is None
     assert len(form.berkas) == 1
     assert tubuh[form.berkas[0].awal:form.berkas[0].akhir] == PDF
     assert form.berkas[0].nama_tampil == b"contoh.pdf"
 
 
-def test_urai_format_beda_bernilai_satu_menjadi_benar():
+def test_urai_format_lomba_dibaca_sebagai_teks_dan_kosong_tetap_teks_kosong():
     # Arrange
-    tubuh = _multi([_skalar("token", "t"), _skalar("sumber", "s"), _skalar("kelas", "5-6"),
-                    _skalar("bank", "lomba_level_1"), _skalar("format_beda", "1"), _berkas("a.pdf", PDF)])
+    dengan_teks = _multi([_skalar("token", "t"), _skalar("sumber", "s"), _skalar("kelas", "5-6"),
+                          _skalar("bank", "lomba_level_1"), _skalar("format_lomba", "25 soal · 90 menit · ada isian"),
+                          _berkas("a.pdf", PDF)])
+
+    # Act
+    form = unggah.urai(dengan_teks, "BATASUJI")
+
+    # Assert
+    assert form.format_lomba == "25 soal · 90 menit · ada isian"
+    assert unggah.urai(_form_sah(format_lomba=""), "BATASUJI").format_lomba == ""
+
+
+def test_urai_enam_berkas_dengan_field_browser_menyebut_batas_berkas():
+    # Arrange: browser selalu mengirim bank_baru dan format_lomba, meski kosong
+    tubuh = _form_sah(berkas_isi=[("a.pdf", PDF)] * 10, bank_baru="", format_lomba="")
 
     # Act / Assert
-    assert unggah.urai(tubuh, "BATASUJI").format_beda is True
+    with pytest.raises(unggah.BerkasTerlaluBanyak):
+        unggah.urai(tubuh, "BATASUJI")
 
 
 def test_urai_menerima_lima_berkas_dan_menolak_enam():
@@ -90,8 +104,18 @@ def test_urai_menerima_lima_berkas_dan_menolak_enam():
 
     # Act / Assert
     assert len(unggah.urai(_form_sah(berkas_isi=lima), "BATASUJI").berkas) == 5
-    with pytest.raises(UnggahTidakSah):
+    with pytest.raises(unggah.BerkasTerlaluBanyak):
         unggah.urai(_form_sah(berkas_isi=enam), "BATASUJI")
+
+
+def test_bagian_melewati_batas_keamanan_ditolak_sebagai_bentuk_bukan_jumlah_berkas():
+    # Arrange: 65 bagian berkas; batas keamanan jumlah bagian harus mendahului pengecekan jumlah berkas
+    tubuh = _enam_puluh_lima_bagian()
+
+    # Act / Assert
+    with pytest.raises(UnggahTidakSah) as galat:
+        unggah.urai(tubuh, "BATASUJI")
+    assert type(galat.value) is UnggahTidakSah
 
 
 def _tanpa_token_ganda():
@@ -131,8 +155,8 @@ def _nilai_bukan_utf8():
                    (b'Content-Disposition: form-data; name="bank"', b"\xff\xfe"), _berkas("a.pdf", PDF)])
 
 
-def _tiga_belas_bagian():
-    return _multi([_skalar("sumber", str(i)) for i in range(12)] + [_berkas("a.pdf", PDF)])
+def _enam_puluh_lima_bagian():
+    return _multi([_berkas("a%d.pdf" % i, PDF) for i in range(65)])
 
 
 KASUS_TOLAK = [
@@ -145,8 +169,8 @@ KASUS_TOLAK = [
     ("berkas tanpa filename", _berkas_tanpa_filename),
     ("token hilang", _token_hilang),
     ("filename pada skalar", _filename_pada_skalar),
-    ("format_beda bukan 1", lambda: _form_sah(format_beda="0")),
-    ("bagian lebih dari dua belas", _tiga_belas_bagian),
+    ("format_beda lama diganti format_lomba", lambda: _form_sah(format_beda="1")),
+    ("bagian lebih dari enam puluh empat", _enam_puluh_lima_bagian),
     ("header asing", _header_asing),
     ("nilai bukan UTF-8", _nilai_bukan_utf8),
 ]

@@ -75,7 +75,7 @@ def sudah_jatuh_tempo(acuan: datetime, sekarang: datetime) -> bool:
 def _baca_keadaan(kon: sqlite3.Connection) -> dict:
     """Berkas aktif, peta, dan waktu review dalam SATU koneksi (satu potret konsisten)."""
     return {
-        "berkas": [dict(baris) for baris in kon.execute(dasar.SQL_DAFTAR)],
+        "berkas": dasar.berkas_aktif_dalam(kon),
         "peta": peta.muatan_dalam(kon),
         "waktu": peta.waktu_dalam(kon),
     }

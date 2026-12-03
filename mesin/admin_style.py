@@ -385,6 +385,10 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .kur-aksi-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; align-items: center; margin: {T.SP_3} 0; }}
 .admin-lembaga-lepas {{ padding-bottom: {T.SP_4}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-tombol-kecil {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; }}
+.admin-zona-berkas {{ display: grid; justify-items: center; gap: {T.SP_2}; padding: {T.SP_5} {T.SP_4}; border: 2px dashed {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; text-align: center; cursor: pointer; }}
+.admin-zona-berkas input[type="file"] {{ max-width: 100%; font: inherit; }}
+.admin-zona-berkas:focus-within {{ outline: 2px solid {T.ADMIN_AKSEN}; outline-offset: 2px; }}
+.admin-zona-berkas.admin-zona-aktif {{ border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; }}
 .admin-pihak {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_3} 0; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-pihak:last-child {{ border-bottom: 0; padding-bottom: 0; }}
 .admin-pihak-peran {{ flex: none; min-width: 6rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
