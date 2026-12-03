@@ -57,7 +57,7 @@ def test_judul_nilai_dan_waktu_memakai_teks_tahap_dua(status, judul):
     isi = _halaman(status=status)
 
     assert f'<h1 class="judul">{judul}</h1>' in isi
-    assert '<p class="angka-besar"><span class="sr-saja">Nilai: </span>1/2</p>' in isi and "Waktu: 05:30" in isi
+    assert '<p class="angka-besar"><span class="sr-saja">Nilai: </span>1/2</p>' in isi and "Waktu 5 menit" in isi
     assert 'action="/murid/lomba/mulai"' in isi and "Latihan lagi" in isi
 
 
@@ -274,6 +274,14 @@ def test_pose_naik_level_bila_nilai_naik_tapi_belum_tinggi(benar, naik, berkas):
     isi = RP.halaman_hasil_anak(_hasil(butir=butir), "Naik 2 dari latihan sebelumnya", naik).decode()
 
     assert f"maskot-{berkas}-96.png" in isi and isi.count("/aset/maskot-") == 1
+
+
+def test_waktu_menyebut_nilai_terbaik_hanya_bila_sesi_ini_terbaik():
+    biasa = _halaman()
+    terbaik = RP.halaman_hasil_anak(_hasil(), terbaik=True).decode()
+
+    assert "<p>Waktu 5 menit</p>" in biasa and "nilai terbaikmu" not in biasa
+    assert "<p>Waktu 5 menit · nilai terbaikmu</p>" in terbaik
 
 
 def test_bilah_atas_dan_tombol_bawah_menautkan_ke_beranda_murid():

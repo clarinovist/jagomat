@@ -23,6 +23,7 @@ from contest_format import tanggal_panjang
 _log = logging.getLogger(__name__)
 
 STATUS_AKTIF = "aktif"
+STATUS_ARSIP = "arsip"
 _KOLOM = ("id, nama, nama_pendek, tanggal, status, jumlah_soal, jumlah_isian, isian_simulasi, "
           "durasi_latihan_detik, durasi_simulasi_detik, target_harian, tampil_hitung_mundur")
 _SQL_BAWAAN = ("SELECT id FROM lomba_event WHERE status = 'aktif' "

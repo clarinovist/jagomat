@@ -174,7 +174,8 @@ def test_halaman_menampilkan_hasil_yang_sudah_dicatat_terpilih_dan_catatannya(s)
     _, _, isi = raw(s, "/guru/lomba")
     teks = isi.decode("utf-8")
 
-    assert '<option value="perunggu" selected>Perunggu</option>' in teks
+    assert '<option value="perunggu" selected>Medali perunggu</option>' in teks
+    assert '<option value="emas">Medali emas</option>' in teks
     assert 'value="Pertahankan"' in teks
 
 

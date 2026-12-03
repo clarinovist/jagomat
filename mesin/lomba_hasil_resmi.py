@@ -16,13 +16,14 @@ from typing import Dict, Optional, Tuple
 
 _log = logging.getLogger(__name__)
 
-LABEL_HASIL: Dict[str, str] = {"emas": "Emas", "perak": "Perak", "perunggu": "Perunggu", "peserta": "Peserta"}
+LABEL_HASIL: Dict[str, str] = {
+    "emas": "Medali emas", "perak": "Medali perak", "perunggu": "Medali perunggu", "peserta": "Peserta"}
 HASIL_RESMI: Tuple[str, ...] = tuple(LABEL_HASIL)
 MAKS_CATATAN = 200
 MAKS_PANJANG_OLEH = 64
 _TANPA_TABEL = "no such table"
 _SQL_BACA = ("SELECT h.event_id, h.siswa_id, h.hasil, h.catatan, h.dicatat_epoch, "
-             "e.nama, e.nama_pendek, e.tanggal "
+             "e.nama, e.nama_pendek, e.tanggal, e.status "
              "FROM lomba_hasil_resmi h JOIN lomba_event e ON e.id = h.event_id")
 _URUT = "ORDER BY e.tanggal IS NULL, e.tanggal DESC, h.event_id"
 
@@ -37,6 +38,7 @@ class HasilResmi:
     nama: str
     nama_pendek: str
     tanggal: Optional[datetime.date]
+    status: Optional[str] = None      # status event (`lomba_event.status`); None bila tidak dibaca
 
 
 def periksa_hasil(hasil: str) -> str:
@@ -69,7 +71,7 @@ def _dari_baris(baris) -> HasilResmi:
     return HasilResmi(
         event_id=baris["event_id"], siswa_id=int(baris["siswa_id"]), hasil=baris["hasil"],
         catatan=baris["catatan"], dicatat_epoch=int(baris["dicatat_epoch"]), nama=baris["nama"],
-        nama_pendek=baris["nama_pendek"],
+        nama_pendek=baris["nama_pendek"], status=baris["status"],
         tanggal=None if tanggal is None else datetime.date.fromisoformat(tanggal))
 
 

@@ -32,7 +32,7 @@ def test_hasil_resmi_anak_sendiri_tampil_dengan_nama_pendek_dan_hasil(server):
     teks = respons.isi.decode("utf-8")
 
     assert respons.kode == 200 and JUDUL_HASIL in teks
-    assert "Grand Final Corexis · Perak" in teks
+    assert "Grand Final Corexis · Medali perak" in teks
 
 
 def test_catatan_guru_tidak_tampil_di_sisi_murid(server):
@@ -48,7 +48,7 @@ def test_hasil_anak_lain_tidak_tampil_di_halaman_murid_ini(server):
 
     teks = _get(server, "/murid/lomba", pengguna=MURID_SATU).isi.decode("utf-8")
 
-    assert JUDUL_HASIL not in teks and "Emas" not in teks
+    assert JUDUL_HASIL not in teks and "Medali emas" not in teks
 
 
 def test_bagian_hasil_tidak_tampil_bila_anak_belum_punya_hasil(server):

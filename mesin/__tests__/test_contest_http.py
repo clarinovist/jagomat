@@ -321,7 +321,7 @@ def test_setelah_batas_sesi_dialihkan_ke_hasil_waktu_habis_dan_tidak_bisa_kembal
     selesai = _get(server, f"/murid/lomba/sesi/{sesi_id}/selesai")
 
     assert soal.kode == 303 and soal.lokasi == f"/murid/lomba/hasil/{sesi_id}"
-    assert hasil.kode == 200 and b"Waktu habis!" in hasil.isi and b"Waktu: 15:00" in hasil.isi
+    assert hasil.kode == 200 and b"Waktu habis!" in hasil.isi and b"Waktu 15 menit" in hasil.isi
     assert lagi.kode == 303 and selesai.kode == 303
     assert _status(server, sesi_id) == ("waktu_habis", T0 + 900)
 
@@ -394,7 +394,7 @@ def test_kumpul_menampilkan_sesi_selesai_dan_kumpul_kedua_tidak_mengubah_apa_pun
     kumpul_lagi = _post(server, f"/murid/lomba/sesi/{sesi_id}/kumpul")
 
     assert kumpul.kode == 303 and kumpul.lokasi == f"/murid/lomba/hasil/{sesi_id}"
-    assert hasil.kode == 200 and b"Sesi selesai!" in hasil.isi and b"Waktu: 05:30" in hasil.isi
+    assert hasil.kode == 200 and b"Sesi selesai!" in hasil.isi and b"Waktu 5 menit" in hasil.isi
     assert re.search(rb'<span class="sr-saja">Nilai: </span>\d+/10', hasil.isi)
     assert _status(server, sesi_id) == ("dikumpul", T0 + 330)
     assert kumpul_lagi.kode == 303 and _keadaan(server) == sebelum
@@ -519,7 +519,7 @@ def test_hasil_waktu_habis_menandai_soal_kosong_tidak_dijawab_dan_tetap_menampil
 
     isi = _get(server, f"/murid/lomba/hasil/{sesi_id}").isi.decode()
 
-    assert "Waktu habis!" in isi and _nilai(isi) == "1/10" and "Waktu: 15:00" in isi
+    assert "Waktu habis!" in isi and _nilai(isi) == "1/10" and "Waktu 15 menit" in isi
     assert isi.count("tidak dijawab") == 9 and isi.count("Jawabanmu: <strong>belum diisi</strong>") == 9
     assert html.escape(json.loads(soal["pembahasan_json"])[0]) in isi
 
@@ -1191,6 +1191,14 @@ def test_hasil_membandingkan_dengan_sesi_sah_sebelumnya(server, jam, pertama, ke
     sesi_dua = _sesi_sah(server, jam, T0 + 1000, benar=kedua)
 
     assert f'<p class="hl-banding">{kalimat}</p>' in _hasil_isi(server, sesi_dua)
+
+
+def test_hasil_menyebut_nilai_terbaik_hanya_untuk_sesi_yang_terbaik(server, jam):
+    pertama = _sesi_sah(server, jam, T0, benar=False)
+    kedua = _sesi_sah(server, jam, T0 + 1000, benar=True)
+
+    assert "nilai terbaikmu" not in _hasil_isi(server, pertama)
+    assert re.search(r"<p>Waktu \d+ menit · nilai terbaikmu</p>", _hasil_isi(server, kedua))
 
 
 def test_banding_melewati_sesi_asal_kumpul_di_antaranya(server, jam):

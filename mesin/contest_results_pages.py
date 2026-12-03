@@ -19,7 +19,7 @@ import contest_pages as P
 import contest_paket as PK
 import contest_results as R
 import contest_store as K
-from contest_format import durasi_menit_detik, persen
+from contest_format import menit_teks, persen
 from contest_style import GAYA_HASIL, GAYA_HASIL_ANAK
 
 BATAS_SEMANGAT_TINGGI = 80
@@ -225,11 +225,18 @@ def _kelompok_soal(butir: Sequence[R.ButirRinci]) -> str:
     return bagian
 
 
-def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = False) -> bytes:
+def _baris_waktu(detik: int, terbaik: bool) -> str:
+    """Baris "Waktu 12 menit"; "· nilai terbaikmu" ditambahkan bila sesi ini nilai terbaik untuk modenya."""
+    tambahan = " · nilai terbaikmu" if terbaik else ""
+    return f"<p>Waktu {menit_teks(detik)}{tambahan}</p>"
+
+
+def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = False, terbaik: bool = False) -> bytes:
     """Hasil setelah sesi selesai: ringkasan, peta nomor, bar topik, soal yang perlu dilihat lagi, lalu yang benar.
 
     `banding` = kalimat pembanding dengan latihan sebelumnya (kosong bila tidak ada pembanding yang sah).
     `naik` = nilai lebih tinggi dari sesi sebelumnya yang sah (hanya memilih pose maskot).
+    `terbaik` = sesi ini nilai terbaik sah untuk modenya (hanya menambah "· nilai terbaikmu" di baris Waktu).
     """
     judul = "Waktu habis!" if hasil.sesi.status == K.WAKTU_HABIS else "Sesi selesai!"
     kalimat = f'<p class="hl-banding">{_e(banding)}</p>' if banding else ""
@@ -241,7 +248,7 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
 <p class="hl-mode">{PK.LABEL_MODE[mode]}</p>
 <h1 class="judul">{judul}</h1>
 <p class="angka-besar"><span class="sr-saja">Nilai: </span>{int(hasil.nilai)}/{int(hasil.jumlah_soal)}</p>
-<p>Waktu: {durasi_menit_detik(hasil.waktu_terpakai_detik)}</p>{kalimat}
+{_baris_waktu(hasil.waktu_terpakai_detik, terbaik)}{kalimat}
 <p class="hl-semangat">{pesan_semangat(hasil.nilai, hasil.jumlah_soal)}</p>
 </section>
 <section aria-labelledby="judul-peta"><h2 id="judul-peta" class="sr-saja">Peta soal</h2>{_peta_nomor(hasil.butir)}{_catatan_peta(hasil.butir)}</section>
