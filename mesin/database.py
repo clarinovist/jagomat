@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import random
 import sqlite3
 from contextlib import contextmanager
 from datetime import date
@@ -402,68 +401,11 @@ def buat_sesi_diagnostik(
     )
 
 
-def _baris_sasaran_remedial(
-    kon: sqlite3.Connection, siswa_id: int, sesi_id: int | None = None,
-) -> list[sqlite3.Row]:
-    import session_store
-
-    return session_store._baris_sasaran_remedial(kon, siswa_id, sesi_id)
-
-
-def _susun_sasaran(baris: list[sqlite3.Row]) -> list[dict[str, Any]]:
-    import session_store
-
-    return session_store._susun_sasaran(baris)
-
-
-def sasaran_remedial_anak(
-    kon: sqlite3.Connection, siswa_id: int
-) -> list[dict[str, Any]]:
-    import session_store
-
-    return session_store.sasaran_remedial_anak(kon, siswa_id)
-
-
-def sasaran_remedial_sesi(
-    kon: sqlite3.Connection, siswa_id: int, sesi_id: int
-) -> list[dict[str, Any]]:
-    import session_store
-
-    return session_store.sasaran_remedial_sesi(kon, siswa_id, sesi_id)
-
-
-def sasaran_remedial(
-    kon: sqlite3.Connection, siswa_id: int, batas: int = 6
-) -> list[str]:
-    import session_store
-
-    return session_store.sasaran_remedial(kon, siswa_id, batas)
-
-
 def _level_terdekat(level: str, tersedia) -> str:
     import session_store
 
     return session_store._level_terdekat(level, tersedia)
 
-
-def buat_sesi_remedial(
-    kon: sqlite3.Connection,
-    siswa_id: int,
-    seed: int | None = None,
-    level: str = LEVEL_BAWAAN,
-    topik: str | None = None,
-    jumlah_soal: int = 10,
-    template_ids: list[str] | None = None,
-    sumber_sesi_id: int | None = None,
-) -> int | None:
-    import session_store
-
-    return session_store.buat_sesi_remedial(
-        kon, siswa_id, seed, level, topik, jumlah_soal, template_ids,
-        sumber_sesi_id, sasaran_anak=sasaran_remedial_anak,
-        sasaran_sesi=sasaran_remedial_sesi, pilih_level=_level_terdekat,
-        buat_dari_urutan=buat_sesi_dari_urutan, random_module=random,
-    )
 
 def tandai_pengenalan_selesai(
     kon: sqlite3.Connection,

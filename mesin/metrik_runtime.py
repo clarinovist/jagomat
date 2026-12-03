@@ -59,7 +59,7 @@ RUTE_PUTIH = frozenset({
     "/laporan", "/laporan-ortu", "/latihan-serupa", "/lembaga", "/lembar",
     "/lupa-sandi", "/masuk", "/mulai", "/murid", "/ortu", "/paket-coba", "/pendamping",
     "/pengaturan", "/persetujuan", "/pesanan", "/riset", "/sesi", "/sesi-baru",
-    "/sesi-diagnostik", "/sesi-gabungan", "/sesi-remedial", "/siklus",
+    "/sesi-diagnostik", "/sesi-gabungan", "/siklus",
     "/syarat-penggunaan", "/tinjauan", "/v2",
 })
 

@@ -159,7 +159,6 @@ def test_simpan_sementara_tidak_mendiagnosis_atau_masuk_laporan(server):
     with s.buka() as kon:
         assert kon.execute("SELECT COUNT(*) FROM diagnosis").fetchone()[0] == 0
         assert database.ringkasan(kon, siswa_id) == []
-        assert database.sasaran_remedial(kon, siswa_id) == []
     kode, isi, _ = s.minta(f"/anak/{siswa_id}", auth=("guru", SANDI_GURU))
     assert kode == 200
     assert f'href="/sesi/{sesi_id}"' not in isi

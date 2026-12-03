@@ -15,7 +15,7 @@ def test_mode_dan_minimal_dua_topik_melalui_event_browser(tmp_path):
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 let n=0;
-const panels=['manual','gabungan','remedial'].map(mode=>({
+const panels=['manual','gabungan'].map(mode=>({
  dataset:{modeLatihan:mode,url:'/sesi-'+mode+'/1',formId:'form-'+mode},
  disabled:mode!=='manual',hidden:mode!=='manual',querySelectorAll:()=>Array(n).fill({})
 }));
@@ -36,9 +36,6 @@ choose(1,2);assert.equal(button.disabled,false);
 assert.equal(form.action,'/sesi-gabungan/1');assert.equal(identity.value,'gabungan');
 assert.equal(external.form,'form-gabungan');
 assert.equal(panels[0].disabled,true);assert.equal(panels[1].hidden,false);
-choose(2,0);assert.equal(button.disabled,true);
-choose(2,4);assert.equal(button.disabled,true);
-choose(2,3);assert.equal(button.disabled,false);
 '''
     path=tmp_path/'test.cjs'
     def jalankan(source):

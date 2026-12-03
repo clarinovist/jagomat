@@ -194,7 +194,7 @@ function formPekerjaan() {
   if (!pembuka) return null;
   var b = binding(pembuka.bungkus);
   var tab = document.querySelector('.tab-radio-st:checked');
-  var jenis = tab && {'tab-baru': 'manual', 'tab-gabungan': 'gabungan', 'tab-ulang': 'remedial'}[tab.id];
+  var jenis = tab && {'tab-baru': 'manual', 'tab-gabungan': 'gabungan'}[tab.id];
   return (b.host === 'anak' && b.posisi === 'latihan' && jenis &&
     document.getElementById('form-latihan-' + jenis + '-' + b.id)) || pembuka.form;
 }

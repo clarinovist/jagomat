@@ -104,11 +104,13 @@ menghidupkan kembali desain jawaban + kode dua kolom yang sudah ditinggalkan.
 
 ## Dipertahankan / ditunda secara sengaja
 
+- 3 Des 2026 (T4f-1): pembuat sesi remedial (`buat_sesi_remedial`, `sasaran_remedial*`) dan CSS/JS-nya dihapus;
+  pembaca `jenis='remedial'` untuk sesi lama dan CHECK skema tetap.
+
 - Semua **93 template** masuk komposisi aktif; registry, `templates.__getattr__`,
   re-export `worksheets`, CLI, migrasi, backup, recovery, inventaris visual, probe
   release dalam string, dan aset maskot immutable **bukan dead code**.
-- API test-only/kompatibilitas: `database.sasaran_remedial`,
-  `tandai_pengenalan_selesai`, `tautkan_sesi_putaran`, `students.semua_terisi`,
+- API test-only/kompatibilitas: `tandai_pengenalan_selesai`, `tautkan_sesi_putaran`, `students.semua_terisi`,
   `reports._rapikan_kalimat`, `generator.profil`, `visual_renderer.render_teks`,
   `auth.periksa_peran`/`peran_dari`, `sessions.ambil`/`cabut_akun`. Kontrak konsumen
   di luar jalur web belum diputus; tidak blanket delete.

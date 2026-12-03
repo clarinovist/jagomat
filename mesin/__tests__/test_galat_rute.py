@@ -1,6 +1,6 @@
 """Jaring pengaman rute — exception tak terduga jangan jadi 502 kosong.
 
-Insiden 3 Sep 2026: `buat_sesi_remedial` melempar KeyError di dalam
+Insiden 3 Sep 2026: pembuat sesi remedial (fitur sudah dicabut) melempar KeyError di dalam
 do_POST. BaseHTTPRequestHandler tidak menulis apa pun ke socket saat
 handler melempar, koneksi diputus, dan Caddy di depannya menerjemahkan itu
 menjadi **502 Bad Gateway** — halaman kosong tanpa penjelasan, tanpa jejak
