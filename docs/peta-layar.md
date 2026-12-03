@@ -110,4 +110,36 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
   sandi, Persetujuan pertama, serta Perlu masuk/Tidak ada. Halaman yang sekarang tayang ada di tabel Publik;
   versi usulan belum dibangun dan keputusannya masih terbuka.
 - Buat tugas guru: pilihan tingkat kesulitan **Campur** dan isian **Kompetensi** tampil "segera" (belum dibangun).
+  Campur menunggu keputusan Pemilik: satu sesi di generator berisi satu level, dan level sesi dipakai diagnosis serta
+  siklus belajar. Kompetensi menunggu katalog kompetensi. **Simpan draf** tugas butuh tabel baru (rilis terpisah).
 - Lencana untuk guru belum dibangun.
+
+## Kode lokal setelah 93b21f35 (3 Des 2026, belum rilis)
+
+Sudah ada di `main` lokal, belum tayang. Selisih dari mockup yang sengaja diambil:
+
+- **Buat tugas**: Pratinjau soal dan Ganti semua soal sebelum dikirim. Tingkat kesulitan Mudah/Sedang/Sulit relatif
+  kelas anak. Pilihan jumlah 5/8/10/15/20/30. Diagnostik baku dipertahankan.
+- **Detail murid guru, tab Latihan & Diagnosis**: kartu Perkembangan Peta Kemampuan diambil dari laporan Peta yang
+  terakhir terbit, bukan "hanya dari sesi terkonfirmasi" seperti di mockup.
+- **Nonaktifkan guru**: kartu "Yang terjadi otomatis" hanya menyebut perilaku nyata:
+  - login dicabut seketika saat Nonaktifkan, bukan "setelah tanggal terakhir";
+  - honor dihitung sampai tanggal terakhir mengajar;
+  - draf serah terima ditinjau admin, tidak terbit otomatis;
+  - orang tua **tidak** dikabari otomatis soal guru baru; admin mengabari lewat WhatsApp.
+
+  Guru nonaktif juga ditolak sebagai tujuan pindah anak lembaga dan serah terima.
+- **Langganan lama** (admin): kolom Akun, Mulai, Tagihan, Hak akses.
+- **Tawarkan kursi Mini** ke daftar tunggu: semi-manual. Pesan masuk antrean WhatsApp admin, tidak terkirim otomatis.
+- **Halaman guru lama** (cari, periksa, pertemuan, detail Mini lama): di HP memakai laci "Lainnya" seperti Panel Guru v2.
+- **Lampiran lama** (`/sesi/<id>/lampiran`) dipertahankan karena dipakai tombol "Tambah foto" di layar Tinjau.
+
+Menunggu keputusan Pemilik:
+- Mini Class di menu Murid.
+- Papan coret.
+- Tombol "Beri penghargaan" guru.
+- Cari anak lewat 4 digit WhatsApp di Anak & orang tua (privasi).
+- Tautan Laporan Perkembangan dari catatan akhir.
+- Nama kelompok di pesan WhatsApp.
+- Momen WhatsApp untuk ganti guru.
+- Campur.
