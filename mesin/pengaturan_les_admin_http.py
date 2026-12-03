@@ -37,7 +37,7 @@ SECTION = "aturan_les"
 JUDUL = "Aturan les"
 SUBJUDUL = "Angka dan nama aturan les. Berlaku di permintaan berikutnya, tanpa rilis."
 RUTE_SAKELAR = "/admin/sakelar"
-RUTE_HONOR = "/admin/honor/aturan"
+RUTE_HONOR = "/admin/honor"  # halaman GET; /admin/honor/aturan hanya POST
 COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis. Sakelar fitur diatur di halaman "
                  "Sakelar fitur; harga diatur di Harga & rekening.")
 COPY_SAKELAR_PINDAH = "Sakelar fitur Ruang Anak, Panel Guru, dan lainnya diatur di halaman Sakelar fitur."

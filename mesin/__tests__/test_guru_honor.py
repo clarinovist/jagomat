@@ -169,6 +169,10 @@ def test_hitung_honor_private_mini_pengganti_rekening_dan_csv(server, jadwal, ja
     assert "ubah lewat admin" in isi_g
     assert "1234567890" not in isi_g
     assert ("Rp" + f"{harap_a:,}".replace(",", ".")) in isi_g
+    # H1 (3 Des): kolom tabel mengikuti mockup; persen bukan kolom "Hadir", nominal tidak diulang di "Tarif".
+    assert "<th>Tanggal</th><th>Kelas</th><th>Peran</th><th>Kehadiran</th><th>Laporan</th><th>Honor</th>" in isi_g
+    assert "<th>Tarif</th>" not in isi_g and "<th>Hadir</th>" not in isi_g
+    assert "<td>Terkirim</td>" in isi_g and "Persentase honor yang dipakai" in isi_g
 
     # Admin lihat /admin/honor, tandai dibayar, dan unduh CSV (formula disanitasi & no-store)
     k_adm, isi_adm, _ = _minta(server, "/admin/honor?periode=2026-11", cookie=c_admin)
@@ -407,3 +411,23 @@ def test_draf_tidak_menentukan_penulis_honor(server, jadwal, jam, honor_hidup):
     per_sesi = _honor_per_sesi(alfa, "persen_mini") + _honor_per_sesi(eps, "persen_mini")
     assert (semua[guru_a]["jumlah_sesi"], semua[guru_a]["total_rupiah"]) == (1, per_sesi)
     assert semua[guru_b]["jumlah_sesi"] == 0
+
+
+def test_tautan_aturan_honor_di_aturan_les_menuju_halaman_get(server, jadwal, honor_hidup):
+    """T2 (3 Des): kartu Aturan les menaut ke halaman GET /admin/honor yang 200, bukan rute POST /admin/honor/aturan."""
+    import pengaturan_les_admin_http as pla
+    kartu = pla._kartu_tautan({"honor_guru_aktif": True})
+    m = re.search(r'href="([^"]+)">Buka Aturan honor guru', kartu)
+    assert m and m.group(1) == "/admin/honor"
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    assert _minta(server, m.group(1), cookie=c_admin)[0] == 200
+
+
+def test_kolom_kehadiran_honor_mini_dan_private():
+    import guru_v2_pages as pg
+    assert pg._kehadiran_honor({"jenis": "Mini Class", "hadir_count": 3}) == "3 anak hadir"
+    assert pg._kehadiran_honor({"jenis": "Private", "hadir_count": 1}) == "Hadir"
+    ket = pg._keterangan_persen([{"jenis": "Private", "persen": 60}, {"jenis": "Mini Class", "persen": 50},
+                                 {"jenis": "Private", "persen": 60}])
+    assert "Mini Class 50%; Private 60%" in ket
+    assert pg._keterangan_persen([]) == ""

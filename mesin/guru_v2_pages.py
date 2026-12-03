@@ -1005,23 +1005,23 @@ def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: s
     ringkas = '<div class="%sring-h">%s</div>' % (P, "".join(
         '<div%s><b>%s</b><span>%s</span></div>' % ((' class="utama"' if utama else ""), _e(angka), _e(label))
         for angka, label, utama in kartu))
-    aturan = (
-        '<ul class="%saturan-h"><li><b>Private &amp; Mini Class</b> — persentase mengikuti aturan honor admin yang aktif.</li>'
-        '<li class="x"><b>Tidak hadir</b> dan laporan wajib dikirim sebelum sesi dihitung.</li>'
-        '<li><b>Pengganti</b> dibayar sesuai aturan yang berlaku pada pertemuan tersebut.</li>'
-        '<li><b>Peta Kemampuan</b> — potongan mengikuti pengaturan admin.</li></ul>' % P
+    aturan = (  # isi butir dibungkus <span>: li = grid titik+teks, teks lepas jatuh ke kolom 22px
+        '<ul class="%saturan-h"><li><span><b>Private &amp; Mini Class</b> — persentase mengikuti aturan honor admin yang aktif.</span></li>'
+        '<li class="x"><span><b>Tidak hadir</b> dan laporan wajib dikirim sebelum sesi dihitung.</span></li>'
+        '<li><span><b>Pengganti</b> dibayar sesuai aturan yang berlaku pada pertemuan tersebut.</span></li>'
+        '<li><span><b>Peta Kemampuan</b> — potongan mengikuti pengaturan admin.</span></li></ul>' % P
     )
+    baris_rincian = tuple(data.get("rincian") or ())
     rincian = "".join(
-        '<tr><td>%s</td><td>%s</td><td class="%sangka-r">%s</td><td class="%sangka-r">%s</td>'
+        '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>Terkirim</td>'
         '<td class="%sangka-r"><b>%s</b></td></tr>'
-        % (_e(r["waktu"]), _e("%s · Pertemuan %d (%s)" % (
-            r["label"], int(r["ke"]), "Pengganti" if r.get("pengganti") else "Utama")),
-           P, "%d%%" % int(r["persen"]), P, _e(rp(r["nominal"])), P, _e(rp(r["nominal"])))
-        for r in (data.get("rincian") or ())
-    ) or ('<tr><td colspan="5" class="%ssub">Belum ada sesi dengan kehadiran dan laporan terkirim pada periode ini.</td></tr>' % P)
+        % (_e(r["waktu"]), _e("%s · Pertemuan %d" % (r["label"], int(r["ke"]))),
+           "Pengganti" if r.get("pengganti") else "Utama", _e(_kehadiran_honor(r)), P, _e(rp(r["nominal"])))
+        for r in baris_rincian
+    ) or ('<tr><td colspan="6" class="%ssub">Belum ada sesi dengan kehadiran dan laporan terkirim pada periode ini.</td></tr>' % P)
     tabel = S.kartu('<h3>Sesi bulan ini</h3><div class="%stabel-wrap"><table class="%stb"><thead><tr>'
-                    '<th>Tanggal</th><th>Kelas</th><th>Hadir</th><th>Tarif</th><th>Honor</th></tr></thead>'
-                    '<tbody>%s</tbody></table></div>' % (P, P, rincian))
+                    '<th>Tanggal</th><th>Kelas</th><th>Peran</th><th>Kehadiran</th><th>Laporan</th><th>Honor</th></tr></thead>'
+                    '<tbody>%s</tbody></table></div>%s' % (P, P, rincian, _keterangan_persen(baris_rincian)))
     riwayat_isi = "".join(
         '<li><strong>%s</strong><small>%d sesi · %s · %s</small></li>'
         % (_e(b["periode"]), int(b["jumlah_sesi"]), _e(rp(b["total_rupiah"])),
@@ -1051,6 +1051,25 @@ def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: s
     )
     return S.halaman("/guru/honor", menu, isi, judul="Riwayat & Honor", nama=nama_guru, wa=wa,
                      sub_profil="Guru matematika SD · 3–6")
+
+
+def _kehadiran_honor(r: Mapping) -> str:
+    """Kolom Kehadiran tabel honor (mockup): Mini = "N anak hadir", Private = "Hadir"."""
+    if r.get("jenis") == "Mini Class":
+        return "%d anak hadir" % int(r.get("hadir_count") or 0)
+    return "Hadir"
+
+
+def _keterangan_persen(rincian) -> str:
+    """Persentase honor dipindah dari kolom ke keterangan kecil di bawah tabel (per jenis kelas, urutan tetap)."""
+    persen = {}
+    for r in rincian:
+        persen.setdefault(r.get("jenis") or "Private", set()).add(int(r["persen"]))
+    if not persen:
+        return ""
+    teks = "; ".join("%s %s" % (jenis, "/".join("%d%%" % p for p in sorted(nilai)))
+                     for jenis, nilai in sorted(persen.items()))
+    return '<p class="%ssub">Persentase honor yang dipakai: %s dari tarif per sesi.</p>' % (P, _e(teks))
 
 
 def ketersediaan(tampilan: Mapping, bagian: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
