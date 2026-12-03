@@ -1,6 +1,7 @@
 """Halaman awal Latihan Lomba untuk anak (``/murid/lomba``): dua tombol mode, Lanjutkan, hitung mundur, target, riwayat.
 
-Dua tombol mulai: "Latihan" / "10 soal · 15 menit" dan "Simulasi Lomba" / "35 soal · 60 menit"; angka menit dari paket
+Dua tombol mulai: "Latihan" / "10 soal · 15 menit" dan "Simulasi Lomba" / "35 soal · 60 menit · seperti lomba asli";
+angka menit dari paket
 yang sudah ditimpa durasi Guru untuk anak itu (`contest_anak.paket_untuk_anak`). Riwayat diberi label mode.
 
 Murni render dari `contest_anak.RingkasAnak` (tanpa DB, tanpa kunci jawaban). Tanpa skrip: sisa waktu sesi
@@ -12,12 +13,11 @@ from __future__ import annotations
 import html
 from typing import TYPE_CHECKING, Sequence
 
-import contest_event as CE
 import contest_komponen as KP
 import contest_paket as PK
 import lomba_hasil_resmi as hasil_resmi
 import contest_pages as P
-from contest_format import label_tanggal_relatif
+from contest_format import label_tanggal_relatif, tanggal_panjang_penuh
 from contest_style import GAYA_AWAL
 
 if TYPE_CHECKING:
@@ -25,22 +25,24 @@ if TYPE_CHECKING:
 
 BATAS_LATIHAN_TERAKHIR = 5
 CATATAN_WAKTU = "Waktu terus berjalan walaupun kamu keluar dari halaman ini. Jawabanmu tetap tersimpan."
+KETERANGAN_SIMULASI = " · seperti lomba asli"
 
 
 CATATAN_SIMULASI = "Simulasi Lomba mirip lomba sungguhan: {pg} pilihan ganda + {isian} isian."
 
 
-def isi_tombol_mode(format_mode) -> str:
+def isi_tombol_mode(format_mode, tambahan: str = "") -> str:
     """Dua baris yang disengaja: nama mode, lalu "35 soal · 60 menit" (tidak patah acak di HP)."""
-    detail = f"{format_mode.jumlah_soal} soal \u00b7 {format_mode.durasi_menit} menit"
+    detail = f"{format_mode.jumlah_soal} soal \u00b7 {format_mode.durasi_menit} menit{tambahan}"
     return (f'<span class="mode-nama">{html.escape(format_mode.label)}</span>'
             f'<span class="mode-detail">{html.escape(detail)}</span>')
 
 
 def _tombol_mode(paket, mode: str, kelas: str) -> str:
     format_mode = paket.format_mode(mode)
+    tambahan = KETERANGAN_SIMULASI if mode == PK.MODE_SIMULASI else ""
     return (f'<form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">'
-            f'<button type="submit" class="{kelas}">{isi_tombol_mode(format_mode)}</button></form>')
+            f'<button type="submit" class="{kelas}">{isi_tombol_mode(format_mode, tambahan)}</button></form>')
 
 
 def _pilih_mode(paket) -> str:
@@ -100,8 +102,8 @@ def _latihan_terakhir(ringkas: "RingkasAnak") -> str:
 
 
 def _tanggal_lomba(paket) -> str:
-    """Tanggal panjang event ("Sabtu, 12 Des"); kosong bila event tanpa tanggal."""
-    teks = CE.tanggal_teks(paket)
+    """Tanggal panjang event tanpa tahun ("Sabtu, 12 Desember"); kosong bila event tanpa tanggal."""
+    teks = "" if paket.tanggal_lomba is None else tanggal_panjang_penuh(paket.tanggal_lomba)
     return f'<p class="catatan-kecil">{html.escape(teks)}</p>' if teks else ""
 
 

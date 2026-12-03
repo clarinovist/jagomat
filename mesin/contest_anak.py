@@ -129,14 +129,27 @@ def _terbaik(sah: Sequence[R.RingkasSesi], mode: str) -> Optional[int]:
     return max((s.nilai for s in sah if s.mode == mode), default=None)
 
 
+def _sesi_ini(
+    kon, siswa_id: int, sesi_id: int, sekarang: int
+) -> Tuple[Tuple[R.RingkasSesi, ...], Optional[R.RingkasSesi]]:
+    """Sesi sah sekarang beserta sesi `sesi_id` di dalamnya; None bila sesi itu asal kumpul atau tidak ada."""
+    sah = sesi_sah(kon, siswa_id, sekarang)
+    return sah, next((s for s in sah if s.sesi_id == sesi_id), None)
+
+
 def nilai_sebelumnya(kon, siswa_id: int, sesi_id: int, sekarang: int) -> Optional[int]:
     """Nilai sesi sah SEBELUMNYA dengan mode yang sama; None bila sesi ini asal kumpul atau tak ada pendahulu."""
-    sah = sesi_sah(kon, siswa_id, sekarang)
-    ini = next((s for s in sah if s.sesi_id == sesi_id), None)
+    sah, ini = _sesi_ini(kon, siswa_id, sesi_id, sekarang)
     if ini is None:
         return None
     sebelum = [s for s in sah if s.sesi_id < sesi_id and s.mode == ini.mode]
     return sebelum[-1].nilai if sebelum else None
+
+
+def sesi_terbaik(kon, siswa_id: int, sesi_id: int, sekarang: int) -> bool:
+    """True bila sesi sah ini setara nilai terbaik sah untuk modenya (seri dihitung terbaik); asal kumpul tidak."""
+    sah, ini = _sesi_ini(kon, siswa_id, sesi_id, sekarang)
+    return ini is not None and ini.nilai == _terbaik(sah, ini.mode)
 
 
 _KATA_BANDING = {PK.MODE_LATIHAN: "latihan", PK.MODE_SIMULASI: "simulasi"}

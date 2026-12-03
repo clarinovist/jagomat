@@ -217,14 +217,20 @@ def kartu(kon, siswa_id: int, kini: int) -> str:
 
 ID_HASIL = "ortu-hasil-lomba"
 JUDUL_HASIL = "Hasil lomba"
+COPY_ARSIP = "Arsip"
+
+
+def _chip_arsip(hasil: hasil_resmi.HasilResmi) -> str:
+    """Chip "Arsip" bila event sudah diarsip; kosong untuk event lain."""
+    return f'<span class="ceria-lencana">{COPY_ARSIP}</span>' if hasil.status == CE.STATUS_ARSIP else ""
 
 
 def _baris_hasil(hasil: hasil_resmi.HasilResmi) -> str:
-    """Nama event, tanggal dan hasil, lalu catatan Guru bila ada; semua teks di-escape."""
+    """Nama event (chip Arsip bila diarsip), lalu tanggal dan hasil, catatan Guru bila ada; semua teks di-escape."""
     tanggal = tanggal_panjang(hasil.tanggal) if hasil.tanggal else ""
-    info = " · ".join(x for x in (hasil_resmi.LABEL_HASIL.get(hasil.hasil, ""), tanggal) if x)
+    info = " · ".join(x for x in (tanggal, hasil_resmi.LABEL_HASIL.get(hasil.hasil, "")) if x)
     catatan = f'<p class="ortu-kecil-st">{html.escape(hasil.catatan)}</p>' if hasil.catatan else ""
-    return (f'<p class="ortu-kecil-st"><strong>{html.escape(hasil.nama)}</strong></p>'
+    return (f'<p class="ortu-kecil-st"><strong>{html.escape(hasil.nama)}</strong>{_chip_arsip(hasil)}</p>'
             f'<p class="ortu-kecil-st">{html.escape(info)}</p>{catatan}')
 
 

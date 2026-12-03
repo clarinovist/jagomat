@@ -136,7 +136,7 @@ def periksa_isian(data: Mapping, *, dengan_id: bool) -> dict:
     if kelas_min > kelas_maks:
         raise IsianTolak("Kelas minimum tidak boleh lebih besar dari kelas maksimum.")
     isian = {
-        "nama": _teks(data["nama"], "Nama lomba", NAMA_MAKS),
+        "nama": _teks(data["nama"], "Nama event", NAMA_MAKS),
         "nama_pendek": _teks(data["nama_pendek"], "Nama pendek", NAMA_PENDEK_MAKS),
         "tanggal": _tanggal(data["tanggal"]),
         "kelas_min": kelas_min,

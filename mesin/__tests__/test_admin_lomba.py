@@ -150,6 +150,28 @@ def test_form_ubah_menampilkan_isian_soal_sebagai_baca_saja(server):
         assert f'name="{nama_field}"' not in isi
 
 
+def test_form_ubah_memakai_nama_event_dan_target_harian_pilihan_0_sampai_5(server):
+    cookie = _cookie_admin(server)
+    isi = _halaman_ubah(server, cookie)
+    target = _baris(server, ID_CORE)["target_harian"]
+
+    assert "Nama event" in isi and "Nama lomba" not in isi
+    assert "Tampil ke admin, guru, dan orang tua. Tidak tampil ke anak." in isi
+    assert 'type="text" name="target_harian"' not in isi
+    for nilai in range(0, 6):
+        assert f'<input type="radio" name="target_harian" value="{nilai}"' in isi
+    assert f'value="{target}" checked' in isi
+
+
+def test_nama_kosong_ditolak_dengan_sebutan_nama_event(server):
+    cookie = _cookie_admin(server)
+    token = _token_ubah(server, cookie)
+
+    kode, isi, _tajuk = _post(server, f"{RUTE}/{ID_CORE}", cookie, _isian(token=token, nama=""))
+
+    assert kode == 400 and "Nama event wajib diisi" in isi
+
+
 def test_ubah_menyimpan_perubahan_dan_jejak_pengubah(server):
     # Arrange
     cookie = _cookie_admin(server)

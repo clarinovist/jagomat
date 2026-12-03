@@ -44,7 +44,7 @@ def test_hasil_tampil_di_halaman_orang_tua_anak_itu_dengan_nama_event_tanggal_da
     bagian = _bagian_hasil(_halaman_raka(ortu))
 
     assert "Grand Final Corexis 2026 · Matematika Level 1" in bagian
-    assert "Perak" in bagian and "12 Des" in bagian and CATATAN_UJI in bagian
+    assert "Medali perak" in bagian and "12 Des" in bagian and CATATAN_UJI in bagian
 
 
 def test_hasil_anak_lain_tidak_tampil_di_halaman_orang_tua_lain(ortu):
@@ -75,7 +75,17 @@ def test_hasil_tetap_tampil_setelah_event_diarsip(ortu):
 
     bagian = _bagian_hasil(_halaman_raka(ortu))
 
-    assert "Emas" in bagian
+    assert "Medali emas" in bagian
+
+
+def test_chip_arsip_hanya_tampil_bila_event_sudah_diarsip(ortu):
+    _catat(ortu, ortu.a, hasil="emas")
+    aktif = _bagian_hasil(_halaman_raka(ortu))
+    with ortu.server.buka() as kon:
+        kon.execute("UPDATE lomba_event SET status = 'arsip' WHERE id = ?", (EVENT,))
+    arsip = _bagian_hasil(_halaman_raka(ortu))
+
+    assert "Arsip" not in aktif and '<span class="ceria-lencana">Arsip</span>' in arsip
 
 
 def test_hasil_di_balik_tirai_pin_sampai_tirai_dibuka(ortu):

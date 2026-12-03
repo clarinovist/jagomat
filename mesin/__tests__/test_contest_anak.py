@@ -257,6 +257,46 @@ def test_nilai_sebelumnya_tidak_menyentuh_sesi_anak_lain(kon, anak, anak_lain):
     assert A.nilai_sebelumnya(kon, anak, milik, SEKARANG) is None
 
 
+# --- nilai terbaik per sesi (tanda "nilai terbaikmu" di halaman hasil) ------------------------------------
+
+def test_sesi_terbaik_hanya_sesi_dengan_nilai_tertinggi_di_antara_sesi_sah(kon, anak):
+    pertama = _sesi_selesai(kon, anak, SEKARANG - 5000, LAMA_WAJAR, benar_sampai=4)
+    tertinggi = _sesi_selesai(kon, anak, SEKARANG - 4000, LAMA_WAJAR, benar_sampai=9)
+    _sesi_selesai(kon, anak, SEKARANG - 3000, LAMA_WAJAR, benar_sampai=7)
+
+    assert A.sesi_terbaik(kon, anak, tertinggi, SEKARANG) is True
+    assert A.sesi_terbaik(kon, anak, pertama, SEKARANG) is False
+
+
+def test_sesi_terbaik_membandingkan_dengan_sesi_sesudahnya(kon, anak):
+    lebih_dulu = _sesi_selesai(kon, anak, SEKARANG - 5000, LAMA_WAJAR, benar_sampai=9)
+    _sesi_selesai(kon, anak, SEKARANG - 3000, LAMA_WAJAR, benar_sampai=10)
+
+    assert A.sesi_terbaik(kon, anak, lebih_dulu, SEKARANG) is False
+
+
+def test_sesi_terbaik_seri_dengan_sesi_lain_dihitung_terbaik(kon, anak):
+    pertama = _sesi_selesai(kon, anak, SEKARANG - 5000, LAMA_WAJAR, benar_sampai=8)
+    kedua = _sesi_selesai(kon, anak, SEKARANG - 4000, LAMA_WAJAR, benar_sampai=8)
+
+    assert A.sesi_terbaik(kon, anak, pertama, SEKARANG) is True
+    assert A.sesi_terbaik(kon, anak, kedua, SEKARANG) is True
+
+
+def test_sesi_asal_kumpul_tidak_pernah_dihitung_terbaik(kon, anak):
+    _sesi_selesai(kon, anak, SEKARANG - 5000, LAMA_WAJAR, benar_sampai=7)
+    cepat = _sesi_selesai(kon, anak, SEKARANG - 4000, 30, benar_sampai=10)
+
+    assert A.sesi_terbaik(kon, anak, cepat, SEKARANG) is False
+
+
+def test_sesi_terbaik_tidak_terpengaruh_nilai_anak_lain(kon, anak, anak_lain):
+    milik = _sesi_selesai(kon, anak, SEKARANG - 3000, LAMA_WAJAR, benar_sampai=6)
+    _sesi_selesai(kon, anak_lain, SEKARANG - 2000, LAMA_WAJAR, benar_sampai=10)
+
+    assert A.sesi_terbaik(kon, anak, milik, SEKARANG) is True
+
+
 # --- nama dan tanggal dari event (lomba_event), bukan kolom per anak --------------------------------------
 
 def test_tanggal_per_anak_diabaikan_dan_tanggal_event_dipakai(kon, anak):

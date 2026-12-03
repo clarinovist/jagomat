@@ -47,6 +47,8 @@ COPY_ID_DIPAKAI = "Id event sudah dipakai. Pilih id lain."
 COPY_ID_TIDAK_BISA_DIUBAH = "Id tidak bisa diubah setelah event dibuat."
 COPY_BELUM_ADA = "Belum ada event di kelompok ini."
 COPY_BARU = "Event baru selalu dibuat sebagai Draf."
+COPY_NAMA_EVENT = "Tampil ke admin, guru, dan orang tua. Tidak tampil ke anak."
+COPY_TARGET = "%d sampai %d. Guru bisa mengubahnya per anak." % (st.TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN)
 COPY_LAYANAN = "Event lomba belum bisa diproses sekarang. Coba lagi sebentar. Tidak ada yang diubah."
 TOMBOL_SIMPAN = "Simpan perubahan"
 TOMBOL_BUAT = "Buat sebagai draf"
@@ -183,9 +185,22 @@ def _pilih_bank(nilai: Optional[str]) -> str:
             % (st.KUNCI_BANK, opsi, e(COPY_BANK_PILIH)))
 
 
-def _teks_field(label: str, nama: str, nilai: str, maks: int) -> str:
-    return ('<label>%s<input type="text" name="%s" value="%s" maxlength="%d" required></label>'
-            % (e(label), nama, e(nilai), maks))
+def _keterangan(teks: str) -> str:
+    return '<small class="admin-meta">%s</small>' % e(teks) if teks else ""
+
+
+def _teks_field(label: str, nama: str, nilai: str, maks: int, keterangan: str = "") -> str:
+    return ('<label>%s<input type="text" name="%s" value="%s" maxlength="%d" required>%s</label>'
+            % (e(label), nama, e(nilai), maks, _keterangan(keterangan)))
+
+
+def _pilihan_target(nilai: str) -> str:
+    """Target harian 0 sampai 5 sebagai deretan radio; nilai dan validasi server tetap di field `target_harian`."""
+    pilihan = "".join('<label><input type="radio" name="target_harian" value="%d"%s required> %d</label>'
+                      % (angka, " checked" if str(angka) == nilai else "", angka)
+                      for angka in range(st.TARGET_TERENDAH, PK.MAKS_TARGET_HARIAN + 1))
+    return ('<fieldset><legend>Target harian</legend><div class="admin-form-baris">%s</div>'
+            '<small class="admin-meta">%s</small></fieldset>' % (pilihan, e(COPY_TARGET)))
 
 
 def _angka_field(label: str, nama: str, nilai: str, digit: int) -> str:
@@ -200,13 +215,13 @@ def _centang(nilai: bool) -> str:
 
 def _field_isian(nilai: Mapping) -> str:
     return "".join((
-        _teks_field("Nama lomba", "nama", nilai["nama"], st.NAMA_MAKS),
+        _teks_field("Nama event", "nama", nilai["nama"], st.NAMA_MAKS, COPY_NAMA_EVENT),
         _teks_field("Nama pendek", "nama_pendek", nilai["nama_pendek"], st.NAMA_PENDEK_MAKS),
         '<label>Tanggal lomba (kosongkan bila belum ada)<input type="date" name="tanggal" value="%s"></label>'
         % e(nilai["tanggal"]),
         _angka_field("Kelas minimum (1 sampai 9)", "kelas_min", nilai["kelas_min"], 1),
         _angka_field("Kelas maksimum (1 sampai 9)", "kelas_maks", nilai["kelas_maks"], 1),
-        _angka_field("Target harian (0 sampai 5)", "target_harian", nilai["target_harian"], 1),
+        _pilihan_target(nilai["target_harian"]),
         _angka_field("Durasi latihan (menit, 5 sampai 180)", "durasi_latihan_menit",
                      nilai["durasi_latihan_menit"], 3),
         _angka_field("Durasi simulasi (menit, 5 sampai 180)", "durasi_simulasi_menit",

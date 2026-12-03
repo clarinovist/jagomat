@@ -1,4 +1,5 @@
 """Format tampilan Latihan Lomba: tanggal WIB (UTC+7 tetap), durasi mm:ss, persen, angka desimal Indonesia."""
+import datetime
 import sys
 from pathlib import Path
 
@@ -37,6 +38,22 @@ def test_tanggal_pendek_wib_membuang_jam():
                                            (-4, "00:00")])
 def test_durasi_menit_detik_dua_digit_dan_negatif_jadi_nol(detik, harapan):
     assert F.durasi_menit_detik(detik) == harapan
+
+
+@pytest.mark.parametrize("detik,harapan", [(-4, "kurang dari 1 menit"), (0, "kurang dari 1 menit"),
+                                           (59, "kurang dari 1 menit"), (60, "1 menit"), (61, "1 menit"),
+                                           (900, "15 menit")])
+def test_menit_teks_membulatkan_ke_bawah_tanpa_menit_nol(detik, harapan):
+    assert F.menit_teks(detik) == harapan
+
+
+def test_tanggal_panjang_penuh_memakai_nama_bulan_lengkap_tanpa_tahun():
+    assert F.tanggal_panjang_penuh(datetime.date(2026, 12, 12)) == "Sabtu, 12 Desember"
+    assert F.tanggal_panjang_penuh(datetime.date(2026, 8, 17)) == "Senin, 17 Agustus"
+
+
+def test_tanggal_panjang_singkat_tetap_dipakai_di_tempat_lain():
+    assert F.tanggal_panjang(datetime.date(2026, 12, 12)) == "Sabtu, 12 Des"
 
 
 @pytest.mark.parametrize("benar,total,harapan", [(0, 0, 0), (3, 0, 0), (0, 3, 0), (1, 3, 33), (2, 3, 66), (3, 3, 100),

@@ -9,6 +9,8 @@ import datetime
 OFFSET_WIB_DETIK = 7 * 3600
 DETIK_PER_MENIT = 60
 BULAN_SINGKAT = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+BULAN_PENUH = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
+               "November", "Desember")
 _NOL_UTC = datetime.datetime(1970, 1, 1)
 
 
@@ -27,6 +29,12 @@ def durasi_menit_detik(detik: int) -> str:
     """Detik -> "05:03"; nilai negatif dianggap nol."""
     detik = max(0, int(detik))
     return f"{detik // DETIK_PER_MENIT:02d}:{detik % DETIK_PER_MENIT:02d}"
+
+
+def menit_teks(detik: int) -> str:
+    """Detik -> "15 menit" (dibulatkan ke bawah); di bawah satu menit -> "kurang dari 1 menit"."""
+    menit = max(0, int(detik)) // DETIK_PER_MENIT
+    return f"{menit} menit" if menit else "kurang dari 1 menit"
 
 
 def persen(benar: int, total: int) -> int:
@@ -65,3 +73,8 @@ def label_tanggal_relatif(epoch: int, sekarang: int) -> str:
 def tanggal_panjang(tanggal: datetime.date) -> str:
     """Tanggal kalender -> "Sabtu, 12 Des" (hari dan bulan singkat Indonesia, tanpa tahun)."""
     return f"{NAMA_HARI[tanggal.weekday()]}, {tanggal.day} {BULAN_SINGKAT[tanggal.month - 1]}"
+
+
+def tanggal_panjang_penuh(tanggal: datetime.date) -> str:
+    """Tanggal kalender -> "Sabtu, 12 Desember" (nama bulan lengkap, tanpa tahun)."""
+    return f"{NAMA_HARI[tanggal.weekday()]}, {tanggal.day} {BULAN_PENUH[tanggal.month - 1]}"

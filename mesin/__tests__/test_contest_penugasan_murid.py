@@ -249,7 +249,7 @@ def test_halaman_awal_menampilkan_tanggal_panjang_event(server, jam):
     jam.t = SEBELUM_LOMBA
     _tugaskan(server, server.anak_satu, target=None)
 
-    assert "Sabtu, 12 Des" in _teks(server)
+    assert "Sabtu, 12 Desember" in _teks(server)
 
 
 def test_event_tanpa_tanggal_tidak_melihat_hitung_mundur(server, jam):
@@ -334,4 +334,4 @@ def test_baris_event_corexis_hilang_memakai_paket_kode_sebagai_cadangan(server, 
 
     teks = _teks(server)
 
-    assert "Mode Lomba" in teks and "Sabtu, 12 Des" in teks
+    assert "Mode Lomba" in teks and "Sabtu, 12 Desember" in teks
