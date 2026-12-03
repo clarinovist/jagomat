@@ -54,7 +54,7 @@ MS = 1000.0
 RUTE_PUTIH = frozenset({
     "/admin", "/akun", "/analitik", "/anak", "/anggota", "/aset", "/bagikan",
     "/batalkan", "/bubarkan", "/cabut-tautan", "/cari", "/cek-kemampuan", "/cerita",
-    "/cetak", "/contoh-peta-kemampuan", "/daftar", "/guru", "/hapus",
+    "/cetak", "/contoh-laporan-perkembangan", "/contoh-peta-kemampuan", "/daftar", "/guru", "/hapus",
     "/kebijakan-privasi", "/keluar", "/konfirmasi", "/lampiran", "/langganan",
     "/laporan", "/laporan-ortu", "/latihan-serupa", "/lembaga", "/lembar",
     "/lupa-sandi", "/masuk", "/mulai", "/murid", "/ortu", "/paket-coba", "/pendamping",

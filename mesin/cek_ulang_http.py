@@ -18,6 +18,7 @@ import admin_store_core
 import cek_gratis
 import cek_ulang
 import cek_ulang_aturan
+import contoh_laporan_perkembangan
 import database
 import format_tanggal
 import les_anak_teks
@@ -99,7 +100,9 @@ def _halaman_status(keadaan: str, info: Optional[dict] = None) -> bytes:
                '<p>Soalnya mirip, angkanya baru.</p></header>'
                f'<section class="la-panel"><form method="post" action="{RUTE_MULAI}">'
                f'<button type="submit" class="la-tombol">{html.escape(teks)}</button></form>'
-               '<p class="la-redup">Kerjakan sendiri tanpa bantuan, supaya hasilnya jujur.</p></section>')
+               '<p class="la-redup">Kerjakan sendiri tanpa bantuan, supaya hasilnya jujur.</p>'
+               f'<p class="la-redup"><a href="{contoh_laporan_perkembangan.JALUR}">'
+               f'{html.escape(contoh_laporan_perkembangan.COPY_TAUTAN)}</a></p></section>')
     isi += '<p class="la-aksi"><a class="la-tombol sekunder" href="/murid">Kembali ke beranda</a></p>'
     return tugas_anak_pages.bungkus_halaman("Cek ulang", isi, kembali="/murid", label_kembali="Beranda")
 

@@ -101,6 +101,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/paket-coba", "publik"),  # idem; tidak ada handler POST
     ("/contoh-peta-kemampuan", "publik"),  # idem; contoh laporan sintetis
     ("/contoh-peta-kemampuan/lembar", "publik"),  # idem; lembar 1 halaman A4 sintetis (exact, bukan prefix)
+    ("/contoh-laporan-perkembangan", "publik"),  # contoh Laporan Perkembangan sintetis (exact); tanpa sakelar dan DB
     ("/aset/", "publik"),
     ("/guru", "guru"),
     ("/ortu", "guru"),  # alias lama beranda guru

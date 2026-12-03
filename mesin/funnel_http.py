@@ -5,6 +5,8 @@ Dipanggil sebelum `_lolos_sandi`: publik untuk anonim dan guru. Tidak ada
 handler POST. Sakelar `FUNNEL_AKTIF` mati (bawaan) -> halaman status "belum
 dibuka" dengan kode 200, tanpa form dan tanpa tautan ke jalur cek.
 Tidak membaca data keluarga atau anak.
+`/contoh-laporan-perkembangan` (contoh sintetis) tidak memakai
+sakelar FUNNEL_AKTIF dan tidak membuka DB.
 
 Semua respons funnel membawa `Content-Security-Policy` berhash (`web.csp_tautan`):
 hash dihitung dari skrip inline yang benar-benar ada di respons, jadi skrip laporan
@@ -128,6 +130,10 @@ def tangani_beranda(penangan) -> bool:
 
 def tangani_get(penangan, jalur: str) -> bool:
     """Render halaman funnel atau status belum dibuka; False bila bukan rutenya."""
+    import contoh_laporan_perkembangan
+    if jalur == contoh_laporan_perkembangan.JALUR:
+        _kirim_funnel(penangan, contoh_laporan_perkembangan.halaman_contoh_laporan())
+        return True
     if jalur not in JALUR_FUNNEL:
         return False
     import funnel_flag

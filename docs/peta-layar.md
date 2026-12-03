@@ -18,6 +18,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | --- | --- | --- | --- | --- |
 | Landing cek kemampuan gratis (`cek-kemampuan-live`) | `/`, `/cek-kemampuan` | `public_http`, `funnel_http` → `landing`, `funnel_landing_pages`, `funnel_pages` | `FUNNEL_AKTIF` | Live |
 | Contoh Peta Kemampuan | `/contoh-peta-kemampuan`, `…/lembar` | `funnel_http` → `peta_komponen`, `peta_contoh_data` | `FUNNEL_AKTIF` | Live |
+| Contoh Laporan Perkembangan | `/contoh-laporan-perkembangan` | `funnel_http` → `contoh_laporan_perkembangan` (renderer `laporan_perkembangan`, data sintetis, tanpa DB) | — | Kode lokal 3 Des |
 | Anak mengerjakan cek lewat tautan | `/mulai/<token>` | `share_http` → `cek_anak_http`, `cek_anak_pages` | `FUNNEL_AKTIF` (jalur cek) | Live |
 | Masuk | `/masuk` | `auth_http` | — | Live |
 | Daftar akun anak / guru | `/daftar`, `/daftar?peran=guru` | `registration_http`, `registration_anak_http` → `daftar_anak_pages`, `guru_daftar_pages` | `DAFTAR_AKUN_ANAK`, `DAFTAR_GURU` | Live |
@@ -132,6 +133,7 @@ Sudah ada di `main` lokal, belum tayang. Selisih dari mockup yang sengaja diambi
 - **Langganan lama** (admin): kolom Akun, Mulai, Tagihan, Hak akses.
 - **Tawarkan kursi Mini** ke daftar tunggu: semi-manual. Pesan masuk antrean WhatsApp admin, tidak terkirim otomatis.
 - **Halaman guru lama** (cari, periksa, pertemuan, detail Mini lama): di HP memakai laci "Lainnya" seperti Panel Guru v2.
+- **Contoh Laporan Perkembangan** publik (data sintetis, tanpa DB) ditautkan dari layar cek ulang anak.
 - **Lampiran lama** (`/sesi/<id>/lampiran`) dipertahankan karena dipakai tombol "Tambah foto" di layar Tinjau.
 
 Menunggu keputusan Pemilik:
