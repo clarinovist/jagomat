@@ -24,13 +24,37 @@ STATUS_TURUN = "Turun"
 PERSEN_HIJAU_ASPEK = 60
 MAKS_TITIK_HADIR = 24
 LEBAR_JALUR_ASPEK = 120  # satuan viewBox; kolom aspek sempit (setengah kartu)
-DESKRIPSI_MATERI = {
-    "Bilangan dasar": "Nilai tempat dan urutan bilangan.",
-    "Penjumlahan & pengurangan": "Menjumlah dan mengurang, lalu soal cerita sederhana.",
-    "Pecahan": "Menyamakan penyebut, lalu soal cerita pecahan.",
+# Deskripsi langkah per (kelas cek ulang, materi), diturunkan dari templat `cek_materi.BLUEPRINT` kelas itu supaya orang
+# tua tidak membaca keterampilan yang tidak dicek. Kelas tanpa blueprint 20 soal / tidak dikenal = tanpa deskripsi.
+_DESKRIPSI_5_6 = {
+    "Bilangan dasar": "Nilai tempat bilangan besar, pembulatan, dan soal cerita dua langkah.",
+    "Pecahan": "Pecahan, desimal, dan persen, lalu soal cerita.",
     "Pengukuran": "Mengubah satuan sebelum menghitung.",
-    "Data & diagram": "Membaca skala diagram batang.",
-    "Geometri": "Mengenali sifat bangun, lalu menghitung keliling dan luas.",
+    "Data & diagram": "Membaca diagram batang dan garis, lalu rata-rata.",
+}
+DESKRIPSI_MATERI = {
+    1: {"Bilangan dasar": "Membilang benda, nilai tempat, dan membandingkan bilangan.",
+        "Penjumlahan & pengurangan": "Menjumlah dan mengurang sampai 20, lalu soal cerita.",
+        "Pengukuran": "Membandingkan panjang dan berat, lalu urutan waktu.",
+        "Data & diagram": "Membaca diagram gambar dan turus.",
+        "Geometri": "Mengenali bentuk, posisi, dan pola bangun."},
+    2: {"Bilangan dasar": "Nilai tempat dan menjumlah sampai 100.",
+        "Pecahan": "Mengenal setengah dan bagian yang sama besar.",
+        "Pengukuran": "Membaca jam dan mengukur dengan satuan baku.",
+        "Data & diagram": "Membaca turus dan diagram gambar.",
+        "Geometri": "Mengenali bangun, posisi, dan pola."},
+    3: {"Bilangan dasar": "Perkalian, pembagian, dan soal cerita dua langkah.",
+        "Pecahan": "Membaca dan membandingkan pecahan, lalu soal cerita.",
+        "Pengukuran": "Mengubah satuan sebelum menghitung.",
+        "Data & diagram": "Membaca tabel turus dan selisih data.",
+        "Geometri": "Keliling dan luas bangun datar."},
+    4: {"Bilangan dasar": "Perkalian, pembagian, dan soal cerita dua langkah.",
+        "Pecahan": "Menyamakan penyebut, lalu soal cerita pecahan.",
+        "Pengukuran": "Mengubah satuan sebelum menghitung.",
+        "Data & diagram": "Membaca tabel turus, lalu rata-rata.",
+        "Geometri": "Sudut segitiga, lalu keliling dan luas."},
+    5: {**_DESKRIPSI_5_6, "Geometri": "Sudut, lalu luas bangun gabungan dan arsiran."},
+    6: {**_DESKRIPSI_5_6, "Geometri": "Sudut, lingkaran, dan luas arsiran."},
 }
 SAPAAN_GURU = ("kak", "bu", "pak", "ibu", "bapak", "mas", "mbak", "miss", "ms", "mr", "mrs")
 COPY_URUT_SUB = "Disusun ulang dari hasil cek ulang."
@@ -245,12 +269,12 @@ def kartu_guru(paket: dict, guru: Optional[str], nama_anak: str, catatan: Option
             f'<p class="lp-sub">{_e(_meta_paket(paket))}</p>{topik}{kutip}</section>')
 
 
-def urutan(selesai: List[str], masih: List[str], berikutnya: Optional[str]) -> str:
+def urutan(selesai: List[str], masih: List[str], berikutnya: Optional[str], kelas: Optional[int] = None) -> str:
     """Urutan belajar berikutnya: materi yang tuntas paket ini bertanda ✓, lalu materi yang masih perlu bernomor."""
     butir = "".join(f'<li class="lp-selesai"><span class="lp-no" aria-hidden="true">✓</span><span><b>{_e(m)}</b>'
                     f'<small>{_e(COPY_SELESAI)}</small></span></li>' for m in selesai)
     for i, m in enumerate(masih, start=1):
-        ket = DESKRIPSI_MATERI.get(m)
+        ket = DESKRIPSI_MATERI.get(kelas, {}).get(m)
         kecil = f"<small>{_e(ket)}</small>" if ket else ""
         butir += f'<li><span class="lp-no">{i}</span><span><b>{_e(m)}</b>{kecil}</span></li>'
     kosong = "" if masih else f'<p class="lp-sub">{_e(COPY_SEMUA_KUAT)}</p>'

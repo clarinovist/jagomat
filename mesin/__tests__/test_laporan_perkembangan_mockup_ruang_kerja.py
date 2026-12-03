@@ -126,9 +126,26 @@ def test_urutan_berikutnya_tuntas_bercentang_lalu_bernomor_dengan_deskripsi():
     urut = isi.split('class="lp-urutan"', 1)[1].split("</ol>", 1)[0]
     assert urut.index("Bilangan dasar") < urut.index("Pecahan") and "Selesai di paket ini." in urut
     assert '<span class="lp-no">1</span><span><b>Pecahan</b><small>Menyamakan penyebut' in urut
+    # Materi 3/4 (bukan "perlu" di ringkasan) tetap masuk urutan karena belum dikuasai.
+    assert "Data &amp; diagram" in urut and "Pengukuran" in urut
     assert "Geometri" not in urut  # sudah kuat sejak awal: bukan "tuntas di paket ini"
     semua = lp.kartu_html(_data(baris=[_b("Geometri", 4, 4, lpm.STATUS_DIKUASAI)]), "Raka")
     assert lpb.COPY_SEMUA_KUAT in semua
+
+
+def test_deskripsi_urutan_mengikuti_kelas_cek_ulang():
+    kelas1 = lp.kartu_html({**_data(), "per_materi": {**_data()["per_materi"], "kelas": 1}}, "Raka")
+    assert "Menyamakan penyebut" not in kelas1 and "Mengubah satuan" not in kelas1
+    assert "Membandingkan panjang dan berat, lalu urutan waktu." in kelas1
+    tanpa = lp.kartu_html({**_data(), "per_materi": {**_data()["per_materi"], "kelas": None}}, "Raka")
+    urut = tanpa.split('class="lp-urutan"', 1)[1].split("</ol>", 1)[0]
+    assert "<small>" not in urut.split("lp-selesai", 1)[1].split("</li>", 1)[1]
+
+
+def test_masih_dari_ringkasan_saja_bila_tanpa_per_materi():
+    data = {**_data(baris=None), "akhir": {**_data()["akhir"], "ringkasan": {"kuat": [], "perlu": ["Pecahan"]}}}
+    urut = lp.kartu_html(data, "Raka").split('class="lp-urutan"', 1)[1].split("</ol>", 1)[0]
+    assert "Pecahan" in urut and "Pengukuran" not in urut
 
 
 def test_penutup_langkah_besar_hanya_bila_ada_kemajuan():

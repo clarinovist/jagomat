@@ -122,6 +122,27 @@ def _lengkap() -> dict:
     }
 
 
+def _data_penuh() -> dict:
+    """Kasus terberat susunan mockup 4 Des: 5 materi, 4 aspek, 4 ubin perilaku, 5 urutan, catatan guru panjang."""
+    nama = ("Bilangan dasar", "Pecahan", "Pengukuran", "Data & diagram", "Geometri")
+    baris = [{"materi": m, "awal": a, "akhir": b, "total": 4, "dilatih": "Dilatih di sesi 1–8", "status": "Mulai terbentuk"}
+             for m, a, b in zip(nama, (0, 0, 1, 1, 3), (1, 2, 2, 1, 3))]
+    data = _data_perkembangan(_lengkap(), jumlah=12)
+    data["akhir"]["ringkasan"] = {"kuat": [], "perlu": list(nama[:2])}
+    data["per_materi"] = {"baris": baris, "berikutnya": "setelah 12 sesi lagi, untuk melihat apakah Pecahan sudah dikuasai.",
+                          "kelas": 4}
+    data["guru"] = "Kak Guru Sintetis"
+    data["lengkap"] = {**data["lengkap"],
+                       "aspek": ([{"tingkat": t, "benar": 1, "total": 5} for t in (1, 2, 3, 4)],
+                                 [{"tingkat": t, "benar": 3, "total": 5} for t in (1, 2, 3, 4)]),
+                       "perilaku": ({"dilewati": 3, "jumlah": 20, "cepat": 4, "ganti": 1, "maks_ganti": 1,
+                                     "durasi_detik": 1500},
+                                    {"dilewati": 0, "jumlah": 20, "cepat": 0, "ganti": 5, "maks_ganti": 2,
+                                     "durasi_detik": 1700}),
+                       "catatan": {"teks": "Catatan sintetis panjang untuk uji cetak. " * 14}}
+    return data
+
+
 def _dokumen(badan: str) -> bytes:
     return orang_tua_pages._dokumen(badan)
 
@@ -166,6 +187,7 @@ def test_peta_v4_pdf_tepat_dua_halaman_a4(tmp_path, nama, bangun):
 @pytest.mark.parametrize("nama,data", [
     ("lengkap", lambda: _data_perkembangan(_lengkap(), jumlah=12)),
     ("tanpa-lengkap", lambda: _data_perkembangan()),
+    ("mockup-penuh", lambda: _data_penuh()),
 ])
 def test_laporan_perkembangan_pdf_tepat_dua_halaman_a4(tmp_path, nama, data):
     blok = lp.kartu_html(data(), "Alfa", "JM-K7P-4QX")

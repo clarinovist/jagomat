@@ -176,6 +176,18 @@ GAYA = f"""
   .lp-jalur {{ max-width: 16rem; }}
   .lp-legenda li {{ padding: 2px 5px; }}
   .lp-merek {{ display: flex; }}
+  .lp-atas .lp-sosok {{ grid-template-columns: 40px 1fr; gap: 3px 8px; }}
+  .lp-atas .lp-maskot {{ width: 40px; }}
+  /* Halaman 2 dipadatkan: aspek satu baris, urutan/catatan/penutup ringkas (kasus terberat tetap 2 halaman). */
+  .lp-hal2 {{ gap: 6px; }}
+  .lp-dua {{ gap: 6px; }}
+  .lp-aspek-daftar li {{ grid-template-columns: 5.5rem minmax(2.5rem, 1fr) 2.5rem 4.75rem;
+    grid-template-areas: "nm jalur angka status"; padding: 2px 0; gap: 2px 6px; }}
+  .lp-urutan {{ gap: 4px; }}
+  .lp-urutan li {{ padding: 3px 8px; }}
+  .lp-catatan {{ padding: 4px 8px; font-size: {T.UKURAN_TEKS_CATATAN}; line-height: 1.4; }}
+  .lp-penutup p {{ font-size: {T.UKURAN_BADAN_LAYAR}; }}
+  .lp-ubin {{ gap: 4px; }}
   .lp-ubin li, .lp-penutup {{ padding: 4px 8px; }}
   .lp-maskot-penutup {{ width: 40px; }}
 }}
@@ -367,6 +379,16 @@ def _benar(per_materi: Optional[dict]) -> Optional[tuple]:
     return (sum(int(b["awal"]) for b in baris), sum(int(b["akhir"]) for b in baris), sum(int(b["total"]) for b in baris))
 
 
+def _masih(data: dict, materi: dict) -> List[str]:
+    """Materi yang belum dikuasai untuk urutan berikutnya. Dengan per materi: SEMUA baris di bawah 4/4 (ringkasan cek
+    hanya memuat maksimal dua butir di bawah ambang perlu, jadi materi 3/4 bisa hilang), urut ringkasan "perlu" dulu."""
+    baris = (data.get("per_materi") or {}).get("baris")
+    if not baris:
+        return list(materi["masih"])
+    belum = [b["materi"] for b in baris if b["akhir"] < b["total"]]
+    return [m for m in materi["masih"] if m in belum] + [m for m in belum if m not in materi["masih"]]
+
+
 def _dikuasai_baru(data: dict, materi: dict) -> List[str]:
     """Materi yang dulu belum penuh dan sekarang dikuasai (per materi bila ada, selain itu ringkasan kuat/perlu)."""
     baris = (data.get("per_materi") or {}).get("baris")
@@ -479,7 +501,7 @@ def kartu_html(data: Optional[dict], nama_anak: str, kode_murid: Optional[str] =
     selesai = _dikuasai_baru(data, materi)
     berikutnya = (per_materi or {}).get("berikutnya")
     dua_bawah = (lpb.kartu_guru(data["paket"], data.get("guru"), nama_anak, lengkap.get("catatan"), not per_materi)
-                 + lpb.urutan(selesai, list(materi["masih"]), berikutnya))
+                 + lpb.urutan(selesai, _masih(data, materi), berikutnya, _kelas(data)))
     hal2 = ((f'<div class="lp-dua">{dua_atas}</div>' if dua_atas else "") + f'<div class="lp-dua">{dua_bawah}</div>'
             + lpb.penutup(nama_anak, selesai, int(akhir["skor"]) - int(awal["skor"]), lengkap.get("perilaku")))
     return (f'<style>{GAYA}</style><section class="ortu-kartu-st lp-kartu" id="{ID}" aria-labelledby="judul-perkembangan">'
