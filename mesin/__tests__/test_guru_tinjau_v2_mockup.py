@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 import database
 import guru_panel_http
 from cek_http_kit import AKUN_A, server  # noqa: F401
@@ -17,14 +19,16 @@ POLA = ("deret_aritmetika",) * 8
 JAWAB = (None, "K", None, "H", None, "B", None, None)  # None = benar
 
 
-def _sesi_tinjau(server, siswa: int) -> int:
+def _sesi_tinjau(server, siswa: int, *, mode: str = "diagnostik", konfirmasi: bool = False) -> int:
     with server.buka() as kon:
-        sesi_id = database.buat_sesi_dari_urutan(kon, siswa, 501, POLA, level="P3")
+        sesi_id = database.buat_sesi_dari_urutan(kon, siswa, 501, POLA, level="P3", mode=mode)
         for butir, kode in zip(database.isi_sesi(kon, sesi_id), JAWAB):
             jwb = butir["kunci"] if kode is None else "999"
             jid = database.simpan_jawaban(kon, butir["sesi_soal_id"], jwb, "aku tambah terus" if kode else "")
             database.simpan_diagnosis(kon, jid, kode is None, kode, kode)
         database.tandai_selesai(kon, sesi_id)
+        if konfirmasi:
+            database.konfirmasi_hasil(kon, sesi_id, "guru")
     return sesi_id
 
 
@@ -47,8 +51,9 @@ def _buka(server, sesi_id: int) -> str:
     return isi
 
 
-def test_field_form_v2_sama_dengan_tampilan_lama(server, dunia, monkeypatch):
-    sesi_id = _sesi_tinjau(server, dunia.beta)
+@pytest.mark.parametrize("mode, konfirmasi", [("diagnostik", False), ("diagnostik", True), ("drill", False)])
+def test_field_form_v2_sama_dengan_tampilan_lama(server, dunia, monkeypatch, mode, konfirmasi):
+    sesi_id = _sesi_tinjau(server, dunia.beta, mode=mode, konfirmasi=konfirmasi)
     v2 = _buka(server, sesi_id)
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: False)
     lama = _buka(server, sesi_id)
@@ -79,3 +84,18 @@ def test_isi_layar_seperti_mockup(server, dunia):
     assert "Foto kertas</h2>" in isi and 'href="/sesi/%d/lampiran"' % sesi_id in isi
     assert "Belum dikonfirmasi" in isi
     assert "&lt;time" not in isi
+
+
+def test_sesi_terkonfirmasi_menawarkan_konfirmasi_ulang(server, dunia):
+    sesi_id = _sesi_tinjau(server, dunia.beta, konfirmasi=True)
+    isi = _buka(server, sesi_id)
+    assert "Konfirmasi ulang hasil</button>" in isi and "Dikonfirmasi" in isi
+    assert 'class="panduan-edit-hasil-st"' not in isi
+
+
+def test_drill_tanpa_cara_dan_tanpa_kode_n(server, dunia):
+    sesi_id = _sesi_tinjau(server, dunia.beta, mode="drill")
+    form = _form(_buka(server, sesi_id), sesi_id)
+    assert 'name="cara_' not in form
+    assert '<option value="N"' not in form
+    assert "Latihan cepat" in _buka(server, sesi_id)

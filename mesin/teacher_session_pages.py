@@ -1123,7 +1123,7 @@ def halaman_sesi_stitch(
             "ada_draf": draf_koreksi is not None, "tinjauan_tersimpan": bool(tinjauan_sesi),
             "pernah_dikonfirmasi": pernah_dikonfirmasi, "opsi_pemetaan": opsi_pemetaan,
             "jumlah_foto": kon.execute("SELECT COUNT(*) FROM lampiran WHERE sesi_id=?", (sesi_id,)).fetchone()[0],
-            "boleh_tambah_foto": peran == "guru", "jumlah_benar": jumlah_benar_v2, "jumlah_soal": len(butir_sesi),
+            "boleh_tambah_foto": ada_tambah_foto, "jumlah_benar": jumlah_benar_v2, "jumlah_soal": len(butir_sesi),
             "bawah": (parent_help.kartu_pendampingan() + f'<div class="danger-zone-st"><p class="sub">'
                       f'{keterangan_bahaya}</p>{aksi_bahaya_tampil}</div>'),
             "penghubung": (__import__("penghubung_form").hubungkan_form(bantuan, f"form-koreksi-{sesi_id}")
