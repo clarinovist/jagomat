@@ -153,9 +153,32 @@ def test_tab_lain_tidak_membaca_ringkasan_belajar(data, monkeypatch):
     def terlarang(*a, **k):
         raise AssertionError("ringkasan belajar dibaca di tab lain")
     monkeypatch.setattr(AB, "baca", terlarang)
-    for tab in ("ringkasan", "paket", "login"):
+    for tab in ("paket", "login", "riwayat"):
         isi = _halaman(data, "%s&id=%d&tab=%s" % (RUTE_DAFTAR, data.anak["aktif"], tab))
         assert "Kehadiran les" not in isi
+
+
+def test_tab_ringkasan_memuat_kartu_terakhir_dari_sumber_belajar(data, monkeypatch):
+    """T4c-6 (mockup): Ringkasan = identitas + Terakhir (kehadiran, tugas, Latihan Harian) dari pembaca yang sama."""
+    monkeypatch.setattr(AB, "baca", lambda *a, **k: _penuh())
+    for tab in ("ringkasan", "tak-dikenal"):
+        isi = _halaman(data, "%s&id=%d&tab=%s" % (RUTE_DAFTAR, data.anak["aktif"], tab))
+        assert "Ringkasan anak" in isi and "admin-dua-kolom" in isi
+        assert "Hadir 5 dari 5 pertemuan tercatat" in isi
+        assert "4 dari 5 tugas dikirim, tenggat terdekat 3 Des" in isi
+        assert "5 dari 7 hari terakhir · 79% benar" in isi
+        assert "tab=belajar\">Lihat semua di tab Belajar" in isi
+
+
+def test_daftar_terakhir_sumber_gagal_dan_kosong():
+    gagal = hal.daftar_terakhir(AB.RingkasanBelajar(None, None, None, None), 7)
+    assert gagal.count(hal.COPY_TAK_TERBACA) == 3
+    kosong = hal.daftar_terakhir(_penuh(hadir=AB.HadirRingkas(0, 0), tugas=AB.TugasRingkas(0, 0, None),
+                                         harian=AB.HarianRingkas(HARI, 0, 0)), 7)
+    assert hal.COPY_HADIR_KOSONG in kosong and hal.COPY_TUGAS_KOSONG in kosong and "belum ada latihan" in kosong
+    assert hal.daftar_terakhir(None, 7) == ""
+    semua = hal.daftar_terakhir(_penuh(tugas=AB.TugasRingkas(5, 5, None)), 7)
+    assert "5 dari 5 tugas dikirim" in semua and "tenggat" not in semua
 
 
 def test_tab_belajar_anak_tidak_ada_tetap_404_identik(data):

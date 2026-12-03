@@ -13,7 +13,7 @@ from typing import Mapping, Optional, Sequence
 import admin_anak_baca as B
 import admin_labels as L
 import admin_pola
-from admin_anak_belajar_pages import kartu_belajar
+from admin_anak_belajar_pages import daftar_terakhir, kartu_belajar
 from admin_komponen import e, hidden_filter, kepala_cari, pager
 from learning_profile import label_kelas_sekolah
 import kontak_nama
@@ -374,6 +374,11 @@ def _kartu(judul: str, isi: str) -> str:
     return '<section class="admin-kartu"><h2>%s</h2>%s</section>' % (e(judul), isi)
 
 
+def tab_aktif(tab: str) -> str:
+    """Kode tab yang benar-benar dirender: tab tak dikenal jatuh ke Ringkasan."""
+    return tab if tab in TAB_DIKENAL else "ringkasan"
+
+
 def _tabs(anak_id: int, aktif: str) -> str:
     return '<div class="admin-tab-baris" role="group" aria-label="Bagian detail anak">%s</div>' % "".join(
         '<a class="admin-tab" href="/admin?section=siswa&amp;id=%d&amp;tab=%s"%s>%s</a>'
@@ -645,10 +650,9 @@ def render_detail(
     riwayat=None,
 ) -> str:
     """Detail anak bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
-    aktif = tab if tab in TAB_DIKENAL else "ringkasan"
+    aktif = tab_aktif(tab)
     isi = {
-        "ringkasan": _peringatan(data) + _identitas(data, form_kelas, boleh_aksi)
-        + _kartu("Terakhir", _terakhir(data)),
+        "ringkasan": _peringatan(data) + _ringkasan(data, form_kelas, boleh_aksi),
         "paket": _paket(data),
         "belajar": _belajar(data),
         "riwayat": _riwayat(riwayat),
@@ -661,6 +665,13 @@ def render_detail(
         + _tabs(data.anak.id, aktif) + isi
         + _zona_bahaya(data, boleh_aksi, boleh_hapus)
     )
+
+
+def _ringkasan(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
+    """Tab Ringkasan (mockup): identitas kiri, Terakhir kanan (kehadiran, tugas, Latihan Harian + sesi latihan terakhir)."""
+    terakhir = daftar_terakhir(data.belajar, data.anak.id) + _terakhir(data)
+    return ('<div class="admin-dua-kolom"><div>%s</div><div>%s</div></div>'
+            % (_identitas(data, form_kelas, boleh_aksi), _kartu("Terakhir", terakhir)))
 
 
 def judul_detail(data: B.DetailAnak) -> str:

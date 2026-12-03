@@ -93,6 +93,48 @@ def _kartu_harian(harian: Optional[B.HarianRingkas]) -> str:
             % (kepala, "".join(_hari_chip(t, ada) for t, ada in harian.hari), e(ringkas)))
 
 
+def _teks_hadir(hadir: Optional[B.HadirRingkas]) -> str:
+    if hadir is None:
+        return COPY_TAK_TERBACA
+    if hadir.total == 0:
+        return COPY_HADIR_KOSONG
+    return "Hadir %d dari %d pertemuan tercatat" % (hadir.hadir, hadir.total)
+
+
+def _teks_tugas(tugas: Optional[B.TugasRingkas]) -> str:
+    if tugas is None:
+        return COPY_TAK_TERBACA
+    if tugas.total == 0:
+        return COPY_TUGAS_KOSONG
+    teks = "%d dari %d tugas dikirim" % (tugas.terkirim, tugas.total)
+    if tugas.terkirim < tugas.total and tugas.tenggat_terdekat:
+        teks += ", tenggat terdekat %s" % _tanggal_pendek(tugas.tenggat_terdekat)
+    return teks
+
+
+def _teks_harian(harian: Optional[B.HarianRingkas]) -> str:
+    if harian is None:
+        return COPY_TAK_TERBACA
+    if harian.soal_dikerjakan == 0:
+        return COPY_HARIAN_KOSONG + " 7 hari terakhir"
+    aktif = sum(1 for _t, ada in harian.hari if ada)
+    return "%d dari 7 hari terakhir · %d%% benar" % (aktif, round(100 * harian.soal_benar / harian.soal_dikerjakan))
+
+
+def daftar_terakhir(ringkasan: Optional[B.RingkasanBelajar], anak_id: int) -> str:
+    """Kartu Terakhir tab Ringkasan (mockup): Kehadiran les, Tugas guru, Latihan Harian ringkas + tautan tab Belajar.
+
+    Sumber sama dengan tab Belajar; "" bila ringkasan tidak dibaca (pemanggil tetap menampilkan daftar sesi)."""
+    if ringkasan is None:
+        return ""
+    butir = (("Kehadiran les", _teks_hadir(ringkasan.hadir)), ("Tugas guru", _teks_tugas(ringkasan.tugas)),
+             ("Latihan Harian", _teks_harian(ringkasan.harian)))
+    baris = "".join('<li class="admin-entri"><div class="admin-entri-baris"><strong>%s</strong>'
+                    '<span class="admin-entri-kalimat">%s</span></div></li>' % (e(judul), e(teks)) for judul, teks in butir)
+    return ('<ol class="admin-entri-daftar">%s</ol><p class="admin-meta"><a class="admin-tautan" '
+            'href="/admin?section=siswa&amp;id=%d&amp;tab=belajar">Lihat semua di tab Belajar</a></p>' % (baris, anak_id))
+
+
 def kartu_belajar(ringkasan: Optional[B.RingkasanBelajar], anak_id: int) -> str:
     """Tiga kartu stat + kartu Latihan Harian; kosong bila ringkasan tidak dibaca sama sekali (`None`)."""
     if ringkasan is None:

@@ -211,7 +211,10 @@ Satu guard
   form yang sama. Tab Belajar (P9-4, KP-44; 2 Des 2026; kode lokal, belum rilis) memuat kartu Peta Kemampuan
   (Belum dibuat/Draf/Terbit + tautan `/anak/<id>/peta` baca-saja), Kehadiran les (hadir/tercatat), Tugas guru
   (terkirim/total + tenggat terdekat), dan Latihan Harian 7 hari; hanya agregat dan tanggal, tanpa jawaban, kunci,
-  atau isi laporan; sumber yang gagal dibaca tertulis "Tidak terbaca sekarang". Dibaca hanya saat tab itu dibuka.
+  atau isi laporan; sumber yang gagal dibaca tertulis "Tidak terbaca sekarang". Dibaca hanya saat tab Belajar atau
+  Ringkasan dibuka. Tab Ringkasan (T4c-6, 3 Des 2026; kode lokal) berkolom dua: identitas di kiri, kartu Terakhir di kanan
+  (kehadiran les, tugas guru, Latihan Harian dari pembaca yang sama + tautan tab Belajar + sesi latihan terakhir). Ubah
+  kelas sekolah tetap lewat form bersandi admin (KP-30), bukan select inline mockup.
 - **Guru satu rumah** (F5; `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → rute `section=guru`):
   daftar hanya guru les, yaitu akun berperan guru yang punya lembaga atau mendaftar sendiri
   (`admin_antrean_guru.id_guru_mandiri`); akun orang tua lama tidak tampil di sini. Chip filter Semua ·

@@ -513,7 +513,8 @@ def _render_get(penangan, principal, query):
                 tab = query.get("tab", "ringkasan")
                 data_anak = admin_anak_baca.baca_detail(
                     kon, konteks, detail, auth.muat_akun(), path_admin=_path_admin(),
-                    sekarang=alur.waktu_sekarang(), tab_belajar=tab == "belajar",
+                    sekarang=alur.waktu_sekarang(),
+                    tab_belajar=tab == "belajar" or admin_anak_pages.tab_aktif(tab) == "ringkasan",
                 )
                 riwayat = None
                 if tab == "riwayat":
