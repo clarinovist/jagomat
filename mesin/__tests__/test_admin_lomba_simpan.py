@@ -196,3 +196,19 @@ def test_arsip_tidak_bisa_disimpan_lewat_form_409_tanpa_tulis(server, tujuan):
     assert kode == 409
     assert PESAN_ARSIP in isi
     assert _baris(server, ID_LAIN) == sebelum
+
+
+def test_ubah_event_tidak_menulis_event_yang_diarsip_setelah_dibaca(server):
+    """Balapan dua admin: event diarsip setelah baris dibaca handler; UPDATE sendiri menolak arsip (tanpa tulis)."""
+    import admin_lomba_store as store
+
+    _tambah_event(server, ID_LAIN, "draf")
+    with server.buka() as kon:
+        kon.execute("UPDATE lomba_event SET status = 'arsip' WHERE id = ?", (ID_LAIN,))
+    sebelum = _baris(server, ID_LAIN)
+    nilai = store.periksa_isian(_isian(nama="Balapan Arsip"), dengan_id=False)
+
+    tertulis = store.ubah_event(ID_LAIN, nilai, "admin_uji", 1_800_000_000, "aktif")
+
+    assert tertulis is False
+    assert _baris(server, ID_LAIN) == sebelum
