@@ -14,7 +14,7 @@ Modul ini hanya MEMBACA dari koneksi admin yang diberi; satu-satunya tulis = `gu
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Dict, List, Mapping, Optional, Tuple
 
 import guru_izin
@@ -113,8 +113,10 @@ AWAL_RIWAYAT = kapasitas.ke_baku_wib(date(2000, 1, 1), 0)
 def terakhir_mengajar(kon, guru_id: str, kini: str) -> Optional[str]:
     """Waktu mulai pertemuan terakhir yang SUDAH mulai, tidak dibatalkan, dan guru efektifnya guru ini; None bila belum
     pernah. Sumber sama dengan kapasitas (pengganti/ganti guru diterapkan). Hanya membaca."""
-    # Batas atas sesi_dari_kon eksklusif: pakai BATAS_AKHIR lalu saring <= kini agar pertemuan tepat di `kini` ikut.
-    lewat = [s["mulai"] for s in kb.sesi_dari_kon(kon, AWAL_RIWAYAT, BATAS_AKHIR)
+    # Batas atas sesi_dari_kon eksklusif: `kini` + 1 detik agar pertemuan tepat di `kini` ikut. Batas sebenarnya
+    # tetap filter <= kini (pertemuan sesudah `kini` belum terjadi); bentuk teks ISO sama, jadi urutan teks aman.
+    akhir = (datetime.fromisoformat(kini) + timedelta(seconds=1)).isoformat(timespec="seconds")
+    lewat = [s["mulai"] for s in kb.sesi_dari_kon(kon, AWAL_RIWAYAT, akhir)
              if s["guru"] == guru_id and s["mulai"] <= kini]
     return max(lewat) if lewat else None
 

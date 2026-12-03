@@ -215,10 +215,13 @@ def _anak_guru(kon: sqlite3.Connection, guru: str) -> Tuple[AnakRingkas, ...]:
 
 
 def ringkasan(kon: sqlite3.Connection, lembaga) -> Tuple[GuruRingkas, ...]:
-    """Agregat per guru (pemilik dulu, anggota urut abjad); tanpa isi belajar."""
+    """Agregat per guru (pemilik dulu, anggota urut abjad); tanpa isi belajar.
+
+    Akun tak terbaca melempar `auth.AkunTakTerbaca` (gagal tertutup); pemanggil menjawab 503.
+    """
     guru = (lembaga["pemilik"], *anggota(kon, int(lembaga["id"])))
     import auth
-    semua = auth.muat_akun()
+    semua = auth.muat_akun_ketat()
     return tuple(GuruRingkas(g, _anak_guru(kon, g), guru_aktif(g, semua)) for g in guru)
 
 
@@ -226,13 +229,19 @@ def guru_aktif(nama: str, semua_akun=None) -> bool:
     """Akun guru ada dan TIDAK dinonaktifkan; satu-satunya syarat tujuan pindah anak (KP-35, T4c-4).
 
     Nama dicocokkan PERSIS (sama dengan pembanding `pemilik`/anggota di tempat lain); `semua_akun` = daftar
-    akun yang sudah dimuat (hindari baca ulang sandi.json per guru). Akun tak terbaca = gagal tertutup.
+    akun yang sudah dimuat (hindari baca ulang sandi.json per guru). Akun tak terbaca melempar
+    `auth.AkunTakTerbaca` (gagal tertutup, bukan "tidak ada guru aktif"; pemanggil menjawab 503).
+
+    Race yang DITERIMA (T4c-4 #1, tanpa perubahan perilaku): akun dibaca dari berkas di luar kunci DB. Bila admin
+    menonaktifkan guru bersamaan dengan pindah, hasilnya anak berada di guru yang baru dinonaktifkan. Keadaan itu
+    sah dan juga dicapai bila admin menonaktifkan guru pemegang anak lembaga: anak tetap tampil di /lembaga dan
+    bisa dipindah koordinator ke guru aktif.
     """
     if not isinstance(nama, str):
         return False
     if semua_akun is None:
         import auth
-        semua_akun = auth.muat_akun()
+        semua_akun = auth.muat_akun_ketat()
     return any(a.get("pengguna") == nama and a.get("peran") == "guru" and not a.get("dinonaktifkan")
                for a in semua_akun)
 

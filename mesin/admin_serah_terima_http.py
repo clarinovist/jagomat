@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import logging
 import sqlite3
 
 import admin_http as h
@@ -24,6 +25,8 @@ SEKSI = "kelas_belajar"
 AKSI_SIMPAN = "serah_terima_simpan"
 JUDUL = "Ringkasan Serah Terima Murid"
 SUBJUDUL = "Sunting draf otomatis dan terbitkan ke guru pengganti/tujuan (K8)."
+PESAN_AKUN_TAK_TERBACA = "Data akun sedang tidak bisa dibaca. Coba lagi sebentar."
+_log = logging.getLogger(__name__)
 
 
 def _e(nilai) -> str:
@@ -39,9 +42,15 @@ def _kirim(penangan, principal, isi: str) -> None:
         principal, SEKSI, isi, penangan=penangan, skrip=True, judul=JUDUL, subjudul=SUBJUDUL), skrip=True)
 
 
+def _tolak_akun_tak_terbaca(penangan, galat: auth.AkunTakTerbaca) -> None:
+    """Gagal tertutup: akun tak terbaca = 503 generik. Log hanya nama tipe galat (tanpa identitas)."""
+    _log.error("Akun guru tak terbaca: %s", type(galat).__name__)
+    h._galat(penangan, 503, PESAN_AKUN_TAK_TERBACA)
+
+
 def _guru_aktif() -> list:
     """Akun guru aktif: sumber tunggal pilihan form DAN validasi POST guru tujuan (T4c-4)."""
-    return [a for a in auth.muat_akun()
+    return [a for a in auth.muat_akun_ketat()
             if a.get("peran") == "guru" and not a.get("dinonaktifkan") and a.get("id_akun")]
 
 
@@ -80,11 +89,15 @@ def tangani_get(penangan, jalur: str) -> bool:
     tujuan_awal = tersimpan["guru_tujuan"] if tersimpan else ""
     status_label = tersimpan["status"] if tersimpan else "baru (draf otomatis)"
 
-    opsi_guru = "".join(
-        '<option value="%s"%s>%s</option>'
-        % (_e(a["id_akun"]), ' selected' if a["id_akun"] == tujuan_awal else "", _e(a.get("pengguna", "Guru")))
-        for a in _guru_aktif()
-    )
+    try:
+        opsi_guru = "".join(
+            '<option value="%s"%s>%s</option>'
+            % (_e(a["id_akun"]), ' selected' if a["id_akun"] == tujuan_awal else "", _e(a.get("pengguna", "Guru")))
+            for a in _guru_aktif()
+        )
+    except auth.AkunTakTerbaca as galat:
+        _tolak_akun_tak_terbaca(penangan, galat)
+        return True
 
     form_html = ""
     if principal.metode == "cookie":
@@ -146,6 +159,9 @@ def tangani_post(penangan, jalur: str) -> bool:
         return True
     except (jd.JadwalTidakSah, ValueError, KeyError, TypeError) as galat:
         h._galat(penangan, 400, str(galat) or "Isian tidak sah.")
+        return True
+    except auth.AkunTakTerbaca as galat:
+        _tolak_akun_tak_terbaca(penangan, galat)  # sebelum simpan_serah_terima: tidak ada yang tersimpan
         return True
     except (nd.GalatNotifikasi, admin_store_core.StoreBelumSiap, sqlite3.Error, OSError):
         h._galat(penangan, 503, "Layanan serah terima belum siap.")

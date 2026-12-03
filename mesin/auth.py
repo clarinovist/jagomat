@@ -406,6 +406,21 @@ def muat_akun(path: Path | None = None) -> list[dict]:
     return _normalisasi(muat_sandi(path))
 
 
+class AkunTakTerbaca(Exception):
+    """sandi.json tak terbaca, tidak sah, atau tidak ada: daftar akun tidak boleh dianggap kosong (gagal tertutup)."""
+
+
+def muat_akun_ketat(path: Path | None = None) -> list[dict]:
+    """Seperti `muat_akun`, tetapi galat baca melempar `AkunTakTerbaca` alih-alih daftar kosong.
+
+    Dipakai keputusan yang harus gagal tertutup (tujuan pindah anak, status aktif guru).
+    """
+    data = muat_sandi(path)
+    if data is None:
+        raise AkunTakTerbaca()
+    return _normalisasi(data)
+
+
 def _validasi_hash_akun(akun: dict) -> None:
     """Pastikan hash dapat dibaca sebelum akun dipakai sebagai principal."""
     try:
