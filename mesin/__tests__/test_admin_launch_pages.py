@@ -1,11 +1,15 @@
 """Markup daftar langganan admin: kontrak form tetap, tampilan mengikuti redesain."""
+import re
+
 import admin_launch_pages as ui
 
 
 def _rows():
     return [
-        dict(akun_id="akun_a", alias="Edi<x>", mulai=1790000000, peserta_promo=False, asal="transisi"),
-        dict(akun_id="akun_b", alias="Lion", mulai=1790086400, peserta_promo=True, asal="transisi"),
+        dict(akun_id="akun_a", alias="Edi<x>", mulai=1790000000, peserta_promo=False, asal="transisi",
+             tagihan=0, tagihan_terbuka=0, hak_akses=0),
+        dict(akun_id="akun_b", alias="Lion", mulai=1790086400, peserta_promo=True, asal="transisi",
+             tagihan=3, tagihan_terbuka=1, hak_akses=2),
     ]
 
 
@@ -26,9 +30,13 @@ def test_daftar_langganan_tabel_pill_dan_angka_tercatat():
     assert '<div class="admin-stat"><h2>Keluarga tercatat</h2><div><strong>2</strong></div></div>' in isi
     assert 'href="/admin?section=langganan&amp;id=akun_a"' in isi
     assert "Edi&lt;x&gt;" in isi and "Edi<x>" not in isi
-    # Pola bersama P0: status kecil memakai chip admin, bukan lencana lama.
-    assert '<span class="admin-chip admin-chip-baik">Ya</span>' in isi
-    assert '<span class="admin-chip admin-chip-netral">Tidak</span>' in isi
+    # Kolom mockup: Akun / Mulai / Tagihan / Hak akses (bukan peserta promo/sumber).
+    kepala = re.findall(r'<th scope="col">([^<]*)</th>', isi)
+    assert kepala == ["Akun", "Mulai", "Tagihan", "Hak akses"]
+    assert '<td data-l="Tagihan">3 · 1 tanpa hak akses</td>' in isi
+    assert '<td data-l="Hak akses">2 periode</td>' in isi
+    assert '<td data-l="Tagihan">—</td><td data-l="Hak akses">—</td>' in isi
+    assert "Peserta promo" not in isi
     assert "2 tercatat · Halaman 1" in isi
     assert "Diurutkan menurut nama" not in isi
     assert "Panel ini tidak mengaktifkan paywall." in isi

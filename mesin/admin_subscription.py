@@ -90,9 +90,38 @@ def daftar(path,path_auth,principal,*,halaman=1,cari=''):
         where=' WHERE akun_id IN (%s)' % ','.join('?' for _ in cocok) if cari else ''
         total=kon.execute('SELECT COUNT(*) FROM langganan_enrollment'+where,cocok).fetchone()[0]
         rows=kon.execute('SELECT akun_id,mulai,peserta_promo,asal FROM langganan_enrollment'+where+' ORDER BY mulai DESC,akun_id LIMIT 25 OFFSET ?',(*cocok,(halaman-1)*25)).fetchall()
-        hasil = tuple({**dict(r),'alias':akun.get(r['akun_id'],'Akun tidak tersedia')} for r in rows)
+        hitung = _hitung_tagihan(kon, [r['akun_id'] for r in rows])
+        hasil = tuple({**dict(r),'alias':akun.get(r['akun_id'],'Akun tidak tersedia'),
+                       **hitung.get(r['akun_id'], _HITUNG_KOSONG)} for r in rows)
     _otorisasi(path_auth, principal)
     return hasil, total
+
+
+_HITUNG_KOSONG = {'tagihan': 0, 'tagihan_terbuka': 0, 'hak_akses': 0}
+
+
+def _ada_tabel(kon, nama):
+    return kon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (nama,)).fetchone() is not None
+
+
+def _hitung_tagihan(kon, akun_ids):
+    """{akun_id: {tagihan, hak_akses}} untuk kolom daftar (mockup): jumlah tagihan dan hak akses tercatat. Baca saja."""
+    if not akun_ids:
+        return {}
+    tanda = ','.join('?' for _ in akun_ids)
+    hasil = {a: dict(_HITUNG_KOSONG) for a in akun_ids}
+    if _ada_tabel(kon, 'langganan_invoice') and _ada_tabel(kon, 'langganan_grant'):
+        # Tagihan "terbuka" = belum punya hak akses (grant); status lain diturunkan di halaman detail.
+        for akun_id, jumlah, terbuka in kon.execute(
+                'SELECT i.akun_id, COUNT(*), SUM(CASE WHEN g.invoice_id IS NULL THEN 1 ELSE 0 END) '
+                'FROM langganan_invoice i LEFT JOIN langganan_grant g ON g.invoice_id=i.invoice_id '
+                'WHERE i.akun_id IN (%s) GROUP BY i.akun_id' % tanda, akun_ids):
+            hasil[akun_id] = {**hasil[akun_id], 'tagihan': int(jumlah), 'tagihan_terbuka': int(terbuka or 0)}
+    if _ada_tabel(kon, 'langganan_grant'):
+        for akun_id, jumlah in kon.execute(
+                'SELECT akun_id, COUNT(*) FROM langganan_grant WHERE akun_id IN (%s) GROUP BY akun_id' % tanda, akun_ids):
+            hasil[akun_id] = {**hasil[akun_id], 'hak_akses': int(jumlah)}
+    return hasil
 
 
 def kandidat_transisi(path, path_auth, principal, *, cari):

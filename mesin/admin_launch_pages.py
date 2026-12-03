@@ -65,18 +65,31 @@ def _tabel_langganan(baris, keterangan):
     return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
             '<h2>Langganan keluarga</h2><span class="admin-meta">%s</span></div>'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Langganan keluarga">'
-            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Keluarga</th>'
-            '<th scope="col">Mulai</th><th scope="col">Peserta promo</th><th scope="col">Sumber</th>'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Akun</th>'
+            '<th scope="col">Mulai</th><th scope="col">Tagihan</th><th scope="col">Hak akses</th>'
             '</tr></thead><tbody>%s</tbody></table></div></section>' % (e(keterangan), baris))
+
+
+def _teks_tagihan(r):
+    """Kolom Tagihan (mockup): jumlah tagihan + yang masih terbuka; "—" bila tidak ada."""
+    jumlah = int(r.get('tagihan') or 0)
+    if not jumlah:
+        return '—'
+    terbuka = int(r.get('tagihan_terbuka') or 0)
+    return '%d · %d tanpa hak akses' % (jumlah, terbuka) if terbuka else '%d · semua berhak akses' % jumlah
+
+
+def _teks_hak(r):
+    jumlah = int(r.get('hak_akses') or 0)
+    return '%d periode' % jumlah if jumlah else '—'
 
 
 def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None):
     """Daftar langganan lama (baca-saja): tanggal manusiawi, chip status, dan keadaan kosong berpola admin."""
-    baris=''.join('<tr><td data-l="Keluarga">%s</td><td data-l="Mulai">%s</td><td data-l="Peserta promo">%s</td>'
-                  '<td data-l="Sumber">%s</td></tr>'%(
+    baris=''.join('<tr><td data-l="Akun">%s</td><td data-l="Mulai">%s</td><td data-l="Tagihan">%s</td>'
+                  '<td data-l="Hak akses">%s</td></tr>'%(
         sel_nama(r['alias'],'/admin?section=langganan&id=%s'%r['akun_id']),admin_pola.tanggal_wib(r['mulai']),
-        admin_pola.chip('Ya','baik') if r['peserta_promo'] else admin_pola.chip('Tidak'),
-        e(L.label_status(r['asal']))) for r in rows)
+        e(_teks_tagihan(r)),e(_teks_hak(r))) for r in rows)
     daftar=(_tabel_langganan(baris,'%d tercatat · Halaman %d'%(total,halaman))
             +_pager_langganan(halaman,total,cari,csrf)) if rows else admin_pola.kosong(
         'Belum ada langganan lama','Model berlangganan lama baca-saja sampai langganan aktif terakhir habis, '
