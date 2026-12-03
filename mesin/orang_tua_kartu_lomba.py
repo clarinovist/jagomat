@@ -167,7 +167,7 @@ def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[
     if not contest_gate.aktif_untuk(kon, siswa_id):
         return None
     ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini, baca_saja=baca_saja)
-    penugasan = AS.ambil(kon, siswa_id)
+    penugasan = None if baca_saja else AS.ambil(kon, siswa_id)  # tautan WA: tanpa nama guru (bisa diteruskan)
     pengubah = nama_guru_pengubah(penugasan.diubah_oleh if penugasan else None)
     return rakit(ringkas, R.progres(kon, siswa_id, kini, baca_saja=baca_saja), kini, pengubah)
 
@@ -228,26 +228,32 @@ def _chip_arsip(hasil: hasil_resmi.HasilResmi) -> str:
     return f'<span class="ceria-lencana">{COPY_ARSIP}</span>' if hasil.status == CE.STATUS_ARSIP else ""
 
 
-def _baris_hasil(hasil: hasil_resmi.HasilResmi) -> str:
-    """Nama event (chip Arsip bila diarsip), lalu tanggal dan hasil, catatan Guru bila ada; semua teks di-escape."""
+def _baris_hasil(hasil: hasil_resmi.HasilResmi, dengan_catatan: bool = True) -> str:
+    """Nama event (chip Arsip bila diarsip), lalu tanggal dan hasil, catatan Guru bila ada; semua teks di-escape.
+
+    `dengan_catatan=False` (jalur tautan WA yang bisa diteruskan): catatan Guru tidak ditampilkan.
+    """
     tanggal = tanggal_panjang(hasil.tanggal) if hasil.tanggal else ""
     info = " · ".join(x for x in (tanggal, hasil_resmi.LABEL_HASIL.get(hasil.hasil, "")) if x)
-    catatan = f'<p class="ortu-kecil-st">{html.escape(hasil.catatan)}</p>' if hasil.catatan else ""
+    catatan = f'<p class="ortu-kecil-st">{html.escape(hasil.catatan)}</p>' if hasil.catatan and dengan_catatan else ""
     return (f'<p class="ortu-kecil-st"><strong>{html.escape(hasil.nama)}</strong>{_chip_arsip(hasil)}</p>'
             f'<p class="ortu-kecil-st">{html.escape(info)}</p>{catatan}')
 
 
-def blok_hasil(hasil: Sequence[hasil_resmi.HasilResmi]) -> str:
+def blok_hasil(hasil: Sequence[hasil_resmi.HasilResmi], dengan_catatan: bool = True) -> str:
     """HTML bagian "Hasil lomba"; "" bila belum ada hasil resmi untuk anak ini."""
     if not hasil:
         return ""
-    isi = "".join(_baris_hasil(h) for h in hasil)
+    isi = "".join(_baris_hasil(h, dengan_catatan) for h in hasil)
     return (f'<section class="ortu-kartu-st" id="{ID_HASIL}"><div class="ortu-kepala-k-st">'
             f'<h2>{html.escape(JUDUL_HASIL)}</h2></div>{isi}</section>')
 
 
-def kartu_hasil(kon, siswa_id: int) -> str:
-    """HTML bagian Hasil lomba anak ini; "" bila sakelar `OSN_LOMBA` mati, belum ada hasil, atau galat baca."""
+def kartu_hasil(kon, siswa_id: int, *, baca_saja: bool = False) -> str:
+    """HTML bagian Hasil lomba anak ini; "" bila sakelar `OSN_LOMBA` mati, belum ada hasil, atau galat baca.
+
+    `baca_saja=True` (jalur tautan WA): tanpa catatan Guru.
+    """
     if not contest_gate.aktif():
         return ""
     try:
@@ -255,4 +261,4 @@ def kartu_hasil(kon, siswa_id: int) -> str:
     except sqlite3.Error as galat:
         _log.warning("bagian hasil lomba dilewati: %s", type(galat).__name__)
         return ""
-    return blok_hasil(hasil)
+    return blok_hasil(hasil, dengan_catatan=not baca_saja)

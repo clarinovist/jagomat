@@ -271,7 +271,7 @@ def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool) -> str:
     """
     kini = kartu_lomba.waktu_kini()
     return (kartu_lomba.kartu(kon, ctx.siswa_id, kini, baca_saja=baca_saja)
-            + kartu_lomba.kartu_hasil(kon, ctx.siswa_id))
+            + kartu_lomba.kartu_hasil(kon, ctx.siswa_id, baca_saja=baca_saja))
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:

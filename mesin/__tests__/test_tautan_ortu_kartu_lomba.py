@@ -79,8 +79,10 @@ def test_kartu_persiapan_dan_hasil_tampil_di_tautan_tanpa_pin(ortu, tautan):
 
     teks = _tautan_get(tautan.a)
 
-    assert ID_KARTU in teks and ID_HASIL in teks and CATATAN_A in teks
+    assert ID_KARTU in teks and ID_HASIL in teks
     assert "24 hari lagi" in teks and "3/6 latihan minggu ini" in teks
+    # Tautan WA bisa diteruskan: catatan Guru dan "ditugaskan oleh" tidak ikut tampil.
+    assert CATATAN_A not in teks and "ditugaskan oleh" not in teks
 
 
 def test_kartu_dan_hasil_tidak_dibentuk_saat_pin_belum_dibuka(ortu, tautan, monkeypatch):
@@ -106,7 +108,7 @@ def test_kartu_dan_hasil_tampil_setelah_pin_benar_lewat_cookie_tirai(ortu, tauta
 
     teks = _tautan_get(tautan.a, cookie=cookie)
 
-    assert ID_KARTU in teks and ID_HASIL in teks and CATATAN_A in teks
+    assert ID_KARTU in teks and ID_HASIL in teks and CATATAN_A not in teks
 
 
 def test_kartu_dan_hasil_tidak_tampil_saat_sakelar_lomba_mati(ortu, tautan, monkeypatch):
@@ -145,13 +147,15 @@ def test_anak_lain_tidak_bocor_di_tautan(ortu, tautan):
     teks_a = _tautan_get(tautan.a)
     teks_b = _tautan_get(tautan.b)
 
-    assert CATATAN_A in teks_a and CATATAN_B not in teks_a and NAMA_B not in teks_a
-    assert CATATAN_B in teks_b and CATATAN_A not in teks_b
+    assert ID_HASIL in teks_a and ID_HASIL in teks_b
+    assert CATATAN_B not in teks_a and NAMA_B not in teks_a and CATATAN_A not in teks_b
     assert ID_KARTU in teks_a and ID_KARTU not in teks_b
 
 
-def test_jalur_tautan_tidak_menulis_dan_kartu_sama_dengan_pembacaan_tulis(ortu, tautan, jejak_sql):
+def test_jalur_tautan_tidak_menulis_dan_kartu_sama_dengan_pembacaan_tulis(ortu, tautan, jejak_sql, monkeypatch):
     _tugaskan_dan_isi(ortu)
+    # Jalur tulis menambah "ditugaskan oleh"; disamakan supaya yang dibandingkan hanya angka kartu.
+    monkeypatch.setattr(kartu_lomba, "nama_guru_pengubah", lambda *_: None)
     with ortu.server.buka() as kon:
         sesi_id = _sesi_lewat_batas_belum_ditutup(kon, ortu.a)
     db_sebelum = ortu.server.db.read_bytes()
