@@ -8,7 +8,7 @@ import ulangi_http
 import xp_level
 from test_harian_http import (MURID_DUA, MURID_SATU, _get, _hapus_html, _mulai, _post, _selesaikan,  # noqa: F401
                               jam, server)
-from test_ulangi_salah_http import _jawab_u, _kunci_huruf, _mulai_ulangi, _sumber
+from test_ulangi_salah_http import _jawab_u, _kunci_u, _mulai_ulangi
 
 
 @pytest.mark.parametrize("total, teks", [(0, "Level 1 · 0 / 500 XP"), (490, "Level 1 · 490 / 500 XP"),
@@ -46,7 +46,7 @@ def test_jawaban_benar_di_ulangi_ikut_dihitung_dan_halaman_orang_tua(xp_hidup, m
     sesi = _mulai(xp_hidup)
     _selesaikan(xp_hidup, sesi, benar=False)
     sesi_u = _mulai_ulangi(xp_hidup)
-    _jawab_u(xp_hidup, sesi_u, 1, _kunci_huruf(xp_hidup, *_sumber(xp_hidup, sesi_u, 1)))
+    _jawab_u(xp_hidup, sesi_u, 1, _kunci_u(xp_hidup, sesi_u, 1))  # Ulangi = angka baru
     with xp_hidup.buka() as kon:
         assert xp_level.hitung(kon, xp_hidup.anak_satu).total == 10
         ringkas = harian_http.ringkasan_untuk_orang_tua(kon, xp_hidup.anak_satu)

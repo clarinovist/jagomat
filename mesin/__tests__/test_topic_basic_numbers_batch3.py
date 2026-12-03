@@ -441,7 +441,9 @@ def test_render_pg_murid_cetak_dan_guru_meng_escape_opsi(db, monkeypatch):
     sesi = _buat_sesi_sintetis(kon, siswa, monkeypatch, "pilihan_ganda")
     monkeypatch.setenv("OSN_MATERI_DASAR", "1")
     halaman = student_pages.halaman_kerja_baru(kon, siswa, sesi).decode()
-    assert re.search(r"[ABC]\. &lt;", halaman) and re.search(r"[ABC]\. &gt;", halaman)
+    # Markup opsi murid kini huruf dan teks terpisah (pg-huruf / pg-teks); tanda tetap di-escape.
+    assert re.search(r'class="pg-teks">&lt;<', halaman) and re.search(r'class="pg-teks">&gt;<', halaman)
+    assert not re.search(r'class="pg-teks">[<>][^/]', halaman)
     assert 'name="opsi_' in halaman and "Isi dengan &lt;, &gt;, atau =" in halaman
     for untuk_guru in (False, True):
         cetak = choice_pages.lembar_pilihan(kon, sesi, untuk_guru=untuk_guru)

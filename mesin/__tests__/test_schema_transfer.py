@@ -208,7 +208,7 @@ def test_guard_bukti_di_tingkat_db(db):
         oid = order["order_id"]
         for n, kwargs in enumerate((
                 dict(akun=AKUN_B),                       # bukan pemilik order
-                dict(waktu="2026-11-19T10:00:00"),       # tepat di batas kedaluwarsa jendela
+                dict(waktu="2026-11-21T10:00:00"),       # tepat di batas kedaluwarsa jendela (72 jam)
                 dict(mime="image/gif"), dict(ukuran=0), dict(ukuran=5 * 1024 * 1024 + 1),
                 dict(sha_hex="zz" * 32)), start=20):
             with pytest.raises(sqlite3.IntegrityError):

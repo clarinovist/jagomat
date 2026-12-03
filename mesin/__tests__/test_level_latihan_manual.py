@@ -44,7 +44,8 @@ def test_guard_tingkat_semantik_tuple(nilai):
 # (matematika-awal dikeluarkan 21 Nov 2026: kini memuat P1, P2, P3, P5, P6).
 TOPIK_DASAR_SAJA = frozenset({'bilangan-dasar'})
 # Topik yang komposisinya memuat P1/P2 (dasar saja ATAU bersama P3+): satu-satunya yang menerima profil dasar.
-TOPIK_DENGAN_DASAR = TOPIK_DASAR_SAJA | {'matematika-awal'}
+# cek-blueprint ditambahkan: blueprint cek kelas 1 dan 2 (P1/P2) disetujui Pemilik 30 Nov 2026.
+TOPIK_DENGAN_DASAR = TOPIK_DASAR_SAJA | {'matematika-awal', 'cek-blueprint'}
 
 
 @pytest.mark.parametrize('profil', DASAR)
