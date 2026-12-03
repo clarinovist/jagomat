@@ -13,6 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import akses_harian  # noqa: E402
+import database  # noqa: E402
 import harian_http  # noqa: E402
 import harian_tingkat as ht  # noqa: E402
 from test_harian_http import (  # noqa: E402,F401
@@ -27,11 +28,13 @@ def _profil(server, anak, kelas):
         kon.execute("INSERT INTO profil_belajar(siswa_id, kelas_sekolah, revisi) VALUES (?, ?, 1)", (anak, kelas))
 
 
-def _cek_selesai(server, anak, skor):
+def _cek_selesai(server, anak, skor, kelas=5, *, dengan_sesi=True):
+    """Cek selesai; kelas cek tercatat lewat level sesinya (`P<kelas>`), seperti cek sungguhan."""
     with server.buka() as kon:
+        sesi = database.buat_sesi(kon, anak, 1, level="P%d" % kelas) if dengan_sesi else None
         kon.execute(
-            "INSERT INTO cek_gratis(siswa_id, id_akun, setuju_pada, versi_notice, dibuat, selesai_pada, skor, kategori, ringkasan) "
-            "VALUES (?, ?, 't', 'v1', 't', 't', ?, 'Cukup baik', 'r')", (anak, ID_AKUN, skor))
+            "INSERT INTO cek_gratis(siswa_id, id_akun, sesi_id, setuju_pada, versi_notice, dibuat, selesai_pada, skor, "
+            "kategori, ringkasan) VALUES (?, ?, ?, 't', 'v1', 't', 't', ?, 'Cukup baik', 'r')", (anak, ID_AKUN, sesi, skor))
 
 
 def _tanpa_batas(monkeypatch):
@@ -161,5 +164,14 @@ def test_kartu_saran_menampilkan_persen_dari_cek_bila_ada(server):
 
 def test_kartu_saran_tanpa_cek_tidak_mengarang_persen(server):
     _profil(server, server.anak_satu, 5)
+
+    assert "dikuasai" not in _hapus_html(_get(server, DASAR).isi)
+
+
+@pytest.mark.parametrize("kelas_cek, dengan_sesi", [(4, True), (6, True), (5, False)])
+def test_persen_cek_kelas_lain_atau_tanpa_sesi_tidak_menempel_di_kelas_saran(server, kelas_cek, dengan_sesi):
+    """Profil kelas 5, cek dikerjakan di kelas lain (mis. sebelum naik kelas) atau sesi cek tak ada: tanpa persen."""
+    _profil(server, server.anak_satu, 5)
+    _cek_selesai(server, server.anak_satu, 60, kelas_cek, dengan_sesi=dengan_sesi)
 
     assert "dikuasai" not in _hapus_html(_get(server, DASAR).isi)

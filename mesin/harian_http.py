@@ -208,13 +208,14 @@ def _get_awal(penangan, kon, siswa_id: int) -> None:
     principal = penangan._principal()
     token_ganti = (pesanan_http.buat_token(principal, penangan._ambil_token(), P.AKSI_GANTI)
                    if principal is not None and berjalan is not None and berjalan.terjawab == 0 else "")
-    penangan._kirim_privat(P.halaman_beranda(berjalan, habis, ht.saran_tingkat(kon, siswa_id),
+    saran = ht.saran_tingkat(kon, siswa_id)
+    penangan._kirim_privat(P.halaman_beranda(berjalan, habis, saran,
                                              hs.tingkat_terakhir(kon, siswa_id), ada_ortu=_ada_halaman_ortu(),
                                              kunci=harian_kunci_store.kunci_untuk(kon, siswa_id),
                                              token_ganti=token_ganti,
                                              kartu_ulangi=ulangi_http.kartu_layar_awal(kon, siswa_id),
                                              batasi_saran=not kuota.akses.tanpa_batas,
-                                             skor_cek=ht.skor_cek(kon, siswa_id)))
+                                             skor_cek=ht.skor_cek(kon, siswa_id, saran)))
 
 
 def _nomor_dari_query(jalur_penuh: str) -> Optional[int]:

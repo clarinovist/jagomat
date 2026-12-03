@@ -97,10 +97,20 @@ def boleh_dimulai(kon, siswa_id: int, kode: str, tanpa_batas: bool) -> bool:
     return tanpa_batas or boleh_dimulai_dari_saran(saran_tingkat(kon, siswa_id), kode)
 
 
-def skor_cek(kon, siswa_id: int) -> Optional[int]:
-    """Skor (0-100) cek kemampuan terakhir yang SELESAI untuk anak ini, atau None. Hanya membaca; galat/tabel tak ada = None."""
+def skor_cek(kon, siswa_id: int, saran: Optional[str]) -> Optional[int]:
+    """Skor (0-100) cek kemampuan SELESAI anak ini bila cek itu untuk kelas `saran`, atau None. Hanya membaca.
+
+    Cek tidak menyimpan kelasnya sendiri, jadi kelas dibaca dari level sesi cek (`P<kelas>`, sama untuk cek biasa dan
+    blueprint). Saran bukan kelas yang dikenal, kelas cek beda (mis. profil kelas sudah naik), sesi cek sudah disapu retensi 30 hari (`cek_gratis_sapu`),
+    galat, atau tabel tak ada = None, supaya "N% dikuasai" tidak menempel di kelas yang tidak dicek.
+    """
+    tingkat = _PETA.get(saran_dikenal_kode(saran))
+    if tingkat is None:
+        return None
     try:
-        baris = kon.execute("SELECT skor FROM cek_gratis WHERE siswa_id = ? AND skor IS NOT NULL", (siswa_id,)).fetchone()
+        baris = kon.execute("SELECT c.skor FROM cek_gratis c JOIN sesi s ON s.id = c.sesi_id "
+                            "WHERE c.siswa_id = ? AND c.skor IS NOT NULL AND s.level = ?",
+                            (siswa_id, "P%d" % tingkat.kelas)).fetchone()
     except sqlite3.Error:
         return None
     return None if baris is None else int(baris["skor"])
