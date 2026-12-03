@@ -6,6 +6,7 @@ tidak ada rute tulis baru. Kepemilikan dan validasi tetap di handler lama.
 from __future__ import annotations
 
 import html
+import json
 import urllib.parse
 from datetime import date, timedelta
 from typing import Mapping, Optional, Sequence
@@ -1175,6 +1176,26 @@ _KOLOM_SEMUA_TUGAS = ("Tugas", "Untuk", "Dikirim", "Tenggat", "Status", "Nilai",
 _AKSI_PERIKSA = {"dikumpulkan": ("Periksa", "teal"), "dinilai": ("Lihat", "garis")}
 
 
+ID_PETA_DRAF = "draf-tugas-peta"
+ID_BARIS_DRAF = "draf-tugas-baris"
+HREF_LANJUTKAN_DRAF = "/guru/tugas-penilaian?tab=buat&draf=1"
+
+
+def _escape_json_html(teks: str) -> str:
+    """Ganti "<", ">", "&" dengan escape JSON (backslash-u-XXXX) agar tidak ada "</script" mentah di blok."""
+    return "".join("%cu%04x" % (chr(92), ord(c)) if c in "<>&" else c for c in teks)
+
+
+def _blok_draf(peta: Mapping) -> str:
+    """Peta label milik guru (JSON, non-eksekusi) dan <template> baris draf; skrip Draf mengisinya di klien."""
+    teks = json.dumps(peta, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    kelas = ("", "", "", "", "", ' class="%sangka-r"' % P, "")
+    sel = ("", "", "–", "", S.chip("", "netral"), "–", S.tombol("Lanjutkan", HREF_LANJUTKAN_DRAF, kecil=True))
+    baris = "<tr>%s</tr>" % "".join("<td%s>%s</td>" % (k, s) for k, s in zip(kelas, sel))
+    return ('<script type="application/json" id="%s">%s</script>'
+            '<template id="%s">%s</template>' % (ID_PETA_DRAF, _escape_json_html(teks), ID_BARIS_DRAF, baris))
+
+
 def _aksi_semua_tugas(t: Mapping) -> str:
     aksi = _AKSI_PERIKSA.get(t["status"])
     if aksi is None:
@@ -1252,11 +1273,13 @@ def tugas(data: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
         )
         tersaring = [t for t in semua if saring == "semua" or t["status"] == saring]
         baris = "".join(_baris_semua_tugas(t, tp.LABEL_STATUS_TUGAS) for t in tersaring) or (
-            '<tr><td colspan="%d" class="%ssub">Belum ada tugas.</td></tr>' % (len(_KOLOM_SEMUA_TUGAS), P))
+            '<tr data-tanpa-tugas><td colspan="%d" class="%ssub">Belum ada tugas.</td></tr>' % (len(_KOLOM_SEMUA_TUGAS), P))
         kepala = "".join("<th>%s</th>" % _e(k) for k in _KOLOM_SEMUA_TUGAS)
         isi += ('<div class="%salat">%s</div><div class="%sk"><div class="%stabel-wrap">'
-                '<table class="%stb %stugas-hp"><thead><tr>%s</tr></thead>'
-                '<tbody>%s</tbody></table></div></div>' % (P, chips, P, P, P, P, kepala, baris))
+                '<table class="%stb %stugas-hp" data-draf-akun="%s"><thead><tr>%s</tr></thead>'
+                '<tbody>%s</tbody></table></div></div>%s'
+                % (P, chips, P, P, P, P, _e(data.get("draf_akun", "")), kepala, baris,
+                   _blok_draf(data.get("draf_peta") or {})))
     else:
         isi += S.kartu(data.get("form_html") or '<p class="%ssub">Form buat tugas tidak tersedia.</p>' % P)
     return S.halaman("/guru/tugas-penilaian", menu, isi, judul="Tugas & Penilaian",

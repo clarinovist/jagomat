@@ -131,7 +131,7 @@ def test_hub_tugas_buat_5_8_10_dan_tolak_jumlah_lain(server, jadwal, jam, v2_hid
     k_p, isi_p, _ = server.minta("/guru/tugas-penilaian?tab=perlu", auth=AKUN_A)
     assert k_p == 200 and "Belum mengumpulkan" in isi_p and "Anak Sintetis Beta" in isi_p
     k_s, isi_s, _ = server.minta("/guru/tugas-penilaian?tab=semua", auth=AKUN_A)
-    assert k_s == 200 and "Anak Sintetis Beta" in isi_s and "Draf" not in isi_s
+    assert k_s == 200 and "Anak Sintetis Beta" in isi_s and "Draf</span>" not in isi_s  # chip Draf dari server; teks di skrip klien tidak dihitung
 
 
 def test_hub_buat_tugas_target_guru_lain_404_tanpa_efek_dan_mutation(server, jadwal, jam, v2_hidup, monkeypatch):

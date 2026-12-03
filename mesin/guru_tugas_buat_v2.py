@@ -5,6 +5,7 @@ Server menerima `token, untuk, topik, jumlah, tenggat`, `kesulitan` (`guru_tugas
 `kompetensi` (kosong = Semua kompetensi, jalur lama) dan `aksi`: "pratinjau" (tampilkan soal) atau "kirim" (buat
 tugas). Tombol bawaan "Pratinjau soal" dan "Kirim tugas" memakai aksi itu; setelah pratinjau, baris tombol diganti
 kartu pratinjau yang punya tombolnya sendiri.
+Simpan draf (localStorage per perangkat, skrip Draf): tombol type=button tanpa name; form memuat data-draf-akun.
 Tingkat kesulitan (keputusan Pemilik 3 Des 2026): Mudah, Sedang, Sulit dengan label relatif kelas anak; label itu
 hanya untuk panel guru. Campur belum dibangun dan tampil nonaktif dengan "segera" tanpa `name`.
 Kompetensi memakai `guru_tugas_kompetensi`: opsi tiap topik membawa `data-topik`, dan skrip
@@ -27,6 +28,8 @@ JUMLAH_BAWAAN = 8
 KELAS_KELOMPOK = "Sesuai anggota kelompok"
 ID_KELAS = "bt-kelas"
 ID_TOPIK = "bt-topik"
+ID_TOMBOL_DRAF = "bt-draf"
+ID_STATUS_DRAF = "bt-draf-status"
 
 
 def _opsi_untuk(opsi: Sequence[Mapping], terpilih: str) -> str:
@@ -83,16 +86,27 @@ def _nilai_tenggat(tenggat: str) -> str:
     return ' value="%s"' % _e(tenggat) if tenggat else ""
 
 
+def tombol_draf() -> str:
+    """Tombol Simpan draf: type=button tanpa name (tidak ikut dikirim); skrip Draf di klien yang melayaninya."""
+    return '<button class="%st %st-garis" type="button" id="%s">Simpan draf</button>' % (P, P, ID_TOMBOL_DRAF)
+
+
+def _status_draf() -> str:
+    """Teks status aria-live untuk Simpan draf; diisi skrip Draf di klien."""
+    return '<p class="%ssub" id="%s" aria-live="polite"></p>' % (P, ID_STATUS_DRAF)
+
+
 def _baris_aksi(pratinjau_html: str) -> str:
     if pratinjau_html:
         return pratinjau_html
     return ('<div class="%sbaris-aksi" style="margin-top:12px">'
             '<button class="%st" type="submit" name="aksi" value="pratinjau">Pratinjau soal</button>'
+            '%s'
             '<button class="%st %st-koral" type="submit" name="aksi" value="kirim">Kirim tugas</button></div>'
-            % (P, P, P, P))
+            % (P, P, tombol_draf(), P, P))
 
 
-def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tuple], terpilih: str,
+def form(*, aksi: str, token: str, akun_draf: str, opsi: Sequence[Mapping], topik: Sequence[tuple], terpilih: str,
          tanggal_min: str, isian: Optional[Mapping[str, str]] = None, pratinjau_html: str = "",
          kompetensi: Sequence[tuple] = ()) -> str:
     """HTML kartu Buat tugas v2; `opsi` = [{kode, label, kelas}] milik guru, `topik` = [(id, label)].
@@ -106,7 +120,7 @@ def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tupl
     nilai = isian or {}
     return (
         '<h3>Buat tugas</h3>'
-        '<form method="post" action="%s"><input type="hidden" name="token" value="%s">'
+        '<form method="post" action="%s" data-draf-akun="%s"><input type="hidden" name="token" value="%s">'
         '<div class="%sform-t">'
         '<label>Untuk<select name="untuk" required data-kelas-ke="%s">%s</select></label>'
         '<label>Kelas<input id="%s" value="%s" readonly aria-readonly="true"></label>'
@@ -116,12 +130,12 @@ def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tupl
         '<div class="%sf">Jumlah soal<div class="%spil-grup" role="radiogroup" aria-label="Jumlah soal">%s</div></div>'
         '<label class="%spenuh">Tenggat (opsional)<input type="date" name="tenggat" min="%s"%s>'
         '<small>Pengingat tenggat ke anak dan orang tua masuk antrean WhatsApp admin.</small></label>'
-        '</div>%s</form>'
-        % (_e(aksi), _e(token), P, ID_KELAS, _opsi_untuk(opsi, terpilih), ID_KELAS,
+        '</div>%s%s</form>'
+        % (_e(aksi), _e(akun_draf), _e(token), P, ID_KELAS, _opsi_untuk(opsi, terpilih), ID_KELAS,
            _e(_kelas_awal(opsi, terpilih)), ID_TOPIK, _opsi_topik(topik, nilai.get("topik", "")),
            ID_TOPIK, _opsi_kompetensi(kompetensi, nilai.get("kompetensi", "")),
            _kesulitan(nilai.get("kesulitan", gtk.BAWAAN)),
            P, P, _jumlah(nilai.get("jumlah", str(JUMLAH_BAWAAN))), P,
            _e(tanggal_min), _nilai_tenggat(nilai.get("tenggat", "")),
-           _baris_aksi(pratinjau_html))
+           _status_draf(), _baris_aksi(pratinjau_html))
     )

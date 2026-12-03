@@ -232,9 +232,19 @@ def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = ""
     opsi = _opsi_untuk_rinci(principal.id_akun, kini)
     token = form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN) if opsi else ""
     topik = aturan.daftar_topik_tugas()
-    return buat_v2.form(aksi=RUTE_BUAT, token=token, opsi=_dengan_kelas(opsi), topik=topik,
+    return buat_v2.form(aksi=RUTE_BUAT, token=token, akun_draf=principal.id_akun, opsi=_dengan_kelas(opsi), topik=topik,
                         terpilih=untuk_terpilih, tanggal_min=gth.hari_ini_wib(kini).isoformat(),
                         isian=isian, pratinjau_html=pratinjau_html, kompetensi=gkom.pilihan(topik))
+
+
+def _peta_draf(guru_id: str, kini: str) -> dict:
+    """Label untuk draf Buat tugas di tab Semua tugas: opsi milik guru ini, topik, dan kompetensi (sumber yang sama dengan form)."""
+    topik = aturan.daftar_topik_tugas()
+    return {
+        "untuk": {o["kode"]: o["label"] for o in _opsi_untuk_rinci(guru_id, kini)},
+        "topik": dict(topik),
+        "kompetensi": {template: topik_id for topik_id, template, _nama in gkom.pilihan(topik)},
+    }
 
 
 def _kirim_hub(penangan, principal, kini: str, *, tab: str, saring: str = "semua", pesan: str = "",
@@ -252,6 +262,8 @@ def _kirim_hub(penangan, principal, kini: str, *, tab: str, saring: str = "semua
     cat, periksa = guru_panel_http._lencana(principal, gerbang)
     penangan._kirim_privat(guru_v2_pages.tugas({
         "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan, "form_html": form_html,
+        "draf_akun": principal.id_akun,
+        "draf_peta": _peta_draf(principal.id_akun, kini) if tab == "semua" else {},
     }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
 

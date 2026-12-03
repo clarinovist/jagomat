@@ -17,7 +17,7 @@ RUTE = "/guru/tugas-penilaian?tab=buat"
 
 
 def _form(isi: str) -> str:
-    cocok = re.search(r'<form method="post" action="/guru/tugas-penilaian/buat">(.*?)</form>', isi, re.S)
+    cocok = re.search(r'<form method="post" action="/guru/tugas-penilaian/buat"[^>]*>(.*?)</form>', isi, re.S)
     assert cocok, "form buat tugas v2 tidak ada"
     return cocok.group(1)
 

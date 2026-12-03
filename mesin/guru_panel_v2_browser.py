@@ -192,3 +192,218 @@ Array.prototype.forEach.call(daftar, function (kom) {
 })();"""
 
 HASH_KOMPETENSI_TOPIK = _hash(SKRIP_KOMPETENSI_TOPIK)
+
+def memiliki_draf_tugas(isi: bytes) -> bool:
+    return bool(re.search(rb'<(?:form|table)\b[^>]*\bdata-draf-akun(?:\s|=|>)', isi))
+
+
+# 6. `SKRIP_DRAF_TUGAS` (butir 2 "Simpan draf", keputusan Pemilik 3 Des 2026): draf Buat tugas di localStorage per perangkat,
+#    satu slot per akun guru (`data-draf-akun`). Hanya nilai kontrol dan waktu simpan yang disimpan (tanpa teks label, seed,
+#    atau token). Tab Semua tugas menambah baris dari <template> dan peta label milik guru (`draf-tugas-peta`) dengan DOM aman
+#    (textContent); tanpa network. Server tetap memvalidasi saat kirim; draf dihapus hanya setelah kirim berhasil.
+SKRIP_DRAF_TUGAS = r"""(function () {
+'use strict';
+var ID_TOMBOL = 'bt-draf';
+var ID_STATUS = 'bt-draf-status';
+var ID_PETA = 'draf-tugas-peta';
+var ID_BARIS = 'draf-tugas-baris';
+var KUNCI_DRAF = 'jagomat:draf-tugas:';
+var KUNCI_KIRIM = 'jagomat:kirim-tugas:';
+var NAMA_KONTROL = ['untuk', 'topik', 'kompetensi', 'kesulitan', 'jumlah', 'tenggat'];
+var POLA_TENGGAT = /^(\d{4}-\d{2}-\d{2})?$/;
+var TEKS_TERSIMPAN = 'Draf tersimpan di perangkat ini.';
+var TEKS_GAGAL = 'Draf tidak bisa disimpan di perangkat ini.';
+var TEKS_KOSONG = '–';
+var TEKS_CHIP = 'Draf';
+var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+var form = document.querySelector('form[data-draf-akun]');
+var tabel = document.querySelector('table[data-draf-akun]');
+var wadah = form || tabel;
+if (!wadah || !wadah.getAttribute('data-draf-akun')) return;
+var akun = wadah.getAttribute('data-draf-akun');
+var kunci = KUNCI_DRAF + akun;
+var kunciKirim = KUNCI_KIRIM + akun;
+var parameter = new URLSearchParams(window.location.search);
+
+/* Akses storage yang gagal (mode privat, kuota) dianggap "tidak ada draf"; tidak pernah melempar. */
+function bacaJson(nama, kunciSimpan) {
+  try {
+    var teks = window[nama].getItem(kunciSimpan);
+    return teks === null ? null : JSON.parse(teks);
+  } catch (galat) {
+    return null;
+  }
+}
+function tulisJson(nama, kunciSimpan, nilai) {
+  try {
+    window[nama].setItem(kunciSimpan, JSON.stringify(nilai));
+    return true;
+  } catch (galat) {
+    return false;
+  }
+}
+function hapusKunci(nama, kunciSimpan) {
+  try {
+    window[nama].removeItem(kunciSimpan);
+  } catch (galat) {
+    return;
+  }
+}
+
+function nilaiKendali(formEl, nama) {
+  var kendali = formEl.querySelector('[name="' + nama + '"]');
+  return kendali ? kendali.value : '';
+}
+function daftarRadio(formEl, nama) {
+  return formEl.querySelectorAll('input[name="' + nama + '"]');
+}
+function nilaiRadio(formEl, nama) {
+  var terpilih = Array.prototype.filter.call(daftarRadio(formEl, nama), function (r) { return r.checked; });
+  return terpilih.length ? terpilih[0].value : '';
+}
+function nilaiKontrol(formEl) {
+  return {
+    untuk: nilaiKendali(formEl, 'untuk'),
+    topik: nilaiKendali(formEl, 'topik'),
+    kompetensi: nilaiKendali(formEl, 'kompetensi'),
+    kesulitan: nilaiRadio(formEl, 'kesulitan'),
+    jumlah: nilaiRadio(formEl, 'jumlah'),
+    tenggat: nilaiKendali(formEl, 'tenggat')
+  };
+}
+function drafSah(draf) {
+  return !!draf && typeof draf === 'object' && NAMA_KONTROL.every(function (nama) {
+    return typeof draf[nama] === 'string';
+  });
+}
+function sama(a, b) {
+  return NAMA_KONTROL.every(function (nama) { return a[nama] === b[nama]; });
+}
+function punyaKunci(objek, nama) {
+  return !!objek && Object.prototype.hasOwnProperty.call(objek, nama);
+}
+function adaOpsi(kendali, nilai, syarat) {
+  return !!kendali && Array.prototype.some.call(kendali.options, function (opsi) {
+    return opsi.value === nilai && (!syarat || syarat(opsi));
+  });
+}
+function adaRadio(formEl, nama, nilai) {
+  return Array.prototype.some.call(daftarRadio(formEl, nama), function (r) { return r.value === nilai; });
+}
+function drafCocokForm(formEl, draf) {
+  return adaOpsi(formEl.querySelector('[name="untuk"]'), draf.untuk)
+    && adaOpsi(formEl.querySelector('[name="topik"]'), draf.topik)
+    && adaOpsi(formEl.querySelector('[name="kompetensi"]'), draf.kompetensi, function (opsi) {
+      return draf.kompetensi === '' || opsi.getAttribute('data-topik') === draf.topik;
+    })
+    && adaRadio(formEl, 'kesulitan', draf.kesulitan)
+    && adaRadio(formEl, 'jumlah', draf.jumlah)
+    && POLA_TENGGAT.test(draf.tenggat);
+}
+function drafCocokPeta(draf, peta) {
+  if (!punyaKunci(peta.untuk, draf.untuk) || !punyaKunci(peta.topik, draf.topik)) return false;
+  return draf.kompetensi === '' || (punyaKunci(peta.kompetensi, draf.kompetensi)
+    && peta.kompetensi[draf.kompetensi] === draf.topik);
+}
+
+function setRadio(formEl, nama, nilai) {
+  Array.prototype.forEach.call(daftarRadio(formEl, nama), function (r) { r.checked = r.value === nilai; });
+}
+function pulihkanForm(formEl, draf) {
+  var untuk = formEl.querySelector('[name="untuk"]');
+  var topik = formEl.querySelector('[name="topik"]');
+  untuk.value = draf.untuk;
+  untuk.dispatchEvent(new Event('change'));
+  topik.value = draf.topik;
+  topik.dispatchEvent(new Event('change'));
+  formEl.querySelector('[name="kompetensi"]').value = draf.kompetensi;
+  setRadio(formEl, 'kesulitan', draf.kesulitan);
+  setRadio(formEl, 'jumlah', draf.jumlah);
+  formEl.querySelector('[name="tenggat"]').value = draf.tenggat;
+}
+
+function simpanDraf(formEl, status) {
+  var draf = Object.assign({}, nilaiKontrol(formEl), { waktu: Date.now() });
+  var tersimpan = tulisJson('localStorage', kunci, draf);
+  if (status) status.textContent = tersimpan ? TEKS_TERSIMPAN : TEKS_GAGAL;
+}
+function simpanSidik(formEl, e) {
+  var pengirim = e.submitter;
+  if (!pengirim || pengirim.value !== 'kirim') return;
+  /* Gagal menulis sidik: draf tidak dihapus otomatis setelah kirim, tetapi tetap utuh dan bisa dipakai lagi. */
+  tulisJson('sessionStorage', kunciKirim, nilaiKontrol(formEl));
+}
+function selesaikanKirim() {
+  var sidik = bacaJson('sessionStorage', kunciKirim);
+  hapusKunci('sessionStorage', kunciKirim);
+  if (parameter.get('pesan') !== 'dibuat') return;
+  var draf = bacaJson('localStorage', kunci);
+  if (drafSah(sidik) && drafSah(draf) && sama(sidik, draf)) hapusKunci('localStorage', kunci);
+}
+function pulihkanDariStorage(formEl) {
+  var draf = bacaJson('localStorage', kunci);
+  if (!drafSah(draf) || !drafCocokForm(formEl, draf)) {
+    hapusKunci('localStorage', kunci);
+    return;
+  }
+  pulihkanForm(formEl, draf);
+}
+function pasangForm(formEl) {
+  var status = document.getElementById(ID_STATUS);
+  var tombol = document.getElementById(ID_TOMBOL);
+  if (tombol) tombol.addEventListener('click', function () { simpanDraf(formEl, status); });
+  formEl.addEventListener('submit', function (e) { simpanSidik(formEl, e); });
+  if (parameter.get('draf') === '1') pulihkanDariStorage(formEl);
+}
+
+function bacaPeta() {
+  var el = document.getElementById(ID_PETA);
+  try {
+    return el ? JSON.parse(el.textContent) : null;
+  } catch (galat) {
+    return null;
+  }
+}
+/* '2026-12-10' -> '10 Des', sama dengan kolom Tenggat baris lain (guru_murid_pages._tanggal_cek). */
+function tanggalSingkat(iso) {
+  if (!iso) return TEKS_KOSONG;
+  var bagian = iso.split('-');
+  return parseInt(bagian[2], 10) + ' ' + BULAN[parseInt(bagian[1], 10) - 1];
+}
+function tambahBarisDraf(tabelEl, draf, peta) {
+  var tpl = document.getElementById(ID_BARIS);
+  var tbody = tabelEl.querySelector('tbody');
+  if (!tpl || !tbody) return;
+  var tr = tpl.content.cloneNode(true).querySelector('tr');
+  var sel = tr.querySelectorAll('td');
+  sel[0].textContent = peta.topik[draf.topik];
+  sel[1].textContent = peta.untuk[draf.untuk];
+  sel[3].textContent = tanggalSingkat(draf.tenggat);
+  sel[4].querySelector('span').textContent = TEKS_CHIP;
+  var kosong = tbody.querySelector('tr[data-tanpa-tugas]');
+  if (kosong) tbody.removeChild(kosong);
+  tbody.insertBefore(tr, tbody.firstChild);
+}
+function tampilkanDrafSemua(tabelEl) {
+  var draf = bacaJson('localStorage', kunci);
+  if (!drafSah(draf)) {
+    hapusKunci('localStorage', kunci);
+    return;
+  }
+  var peta = bacaPeta();
+  if (!peta) return;
+  if (!drafCocokPeta(draf, peta)) {
+    hapusKunci('localStorage', kunci);
+    return;
+  }
+  if ((parameter.get('status') || 'semua') !== 'semua') return;
+  tambahBarisDraf(tabelEl, draf, peta);
+}
+
+selesaikanKirim();
+if (form) pasangForm(form);
+if (tabel) tampilkanDrafSemua(tabel);
+})();"""
+
+HASH_DRAF_TUGAS = _hash(SKRIP_DRAF_TUGAS)
+

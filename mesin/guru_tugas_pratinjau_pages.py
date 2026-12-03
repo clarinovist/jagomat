@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 from typing import Sequence, Tuple
 
+import guru_tugas_buat_v2 as buat_v2
 import guru_v2_shell as S
 import question_views
 import templates
@@ -44,5 +45,6 @@ def kartu(blok: Sequence[Tuple[str, object]], seed: int, token: str) -> str:
             f'<input type="hidden" name="{NAMA_TOKEN_PRATINJAU}" value="{_e(token)}">'
             f'<div class="{P}baris-aksi">'
             f'<button class="{P}t" type="submit" name="aksi" value="pratinjau">Ganti semua soal</button>'
+            f'{buat_v2.tombol_draf()}'
             f'<button class="{P}t {P}t-koral" type="submit" name="aksi" value="kirim">Kirim tugas ini</button>'
             f'</div></div>')
