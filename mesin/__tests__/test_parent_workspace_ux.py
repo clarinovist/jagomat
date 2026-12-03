@@ -6,41 +6,11 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import assistant_components
 import assistant_inline
 import database
 import share_links
 import teacher_pages
 from test_assistant_panel_shell import StrukturPanel
-
-
-@pytest.mark.parametrize('dalam_form', [False, True])
-def test_mulai_tunggal_mode_native_dan_izin_tidak_dicentang(dalam_form):
-    target = assistant_inline.tujuan_anak(7, 'latihan')
-    panel = assistant_components.panel_konteks(
-        target, SimpleNamespace(jenis='anak', versi='v', kategori='ringkasan_netral'),
-        sumber={'nama': 'Anak <Sintetis>', 'label': 'Ringkasan anak', 'level': 'P3'},
-        dalam_form=dalam_form,
-    )
-    if dalam_form:
-        panel = assistant_components.hubungkan_form(panel, 'form-latihan')
-    elemen = StrukturPanel(panel).elemen
-    mulai = [a for t, a, _ in elemen if t == 'button' and a.get('formaction') == '/pendamping/inline/mulai']
-    assert len(mulai) == 1 and 'name' not in mulai[0]
-    cek = next(a for t, a, _ in elemen if a.get('name') == 'setuju_konteks')
-    assert 'checked' not in cek and 'required' not in cek
-    mode = [(a, atas) for t, a, atas in elemen if t == 'select' and a.get('name') == 'mode_chat']
-    assert len(mode) == 1
-    assert any(t == 'details' and a.get('class') == 'pendamping-pengaturan' for t, a in mode[0][1])
-    if dalam_form:
-        assert mode[0][0]['form'] == cek['form'] == mulai[0]['form'] == 'form-latihan'
-    assert '<option value="aktif" selected>' in panel
-    assert '<option value="tanpa_memori">' in panel
-    assert 'Riwayat tetap disimpan pada kedua pilihan.' in panel
-    assert 'Mulai tanpa memori' not in panel and 'Konteks belum diizinkan' not in panel
-    assert 'Anak &lt;Sintetis&gt;' in panel and 'P3' not in panel.split('</header>')[0]
-    assert 'DeepSeek' in panel and 'Ringkasan otomatis ini tidak memuat nama, jawaban, atau catatan anak' in panel
-    assert 'maksimal tiga sesi perlu ditinjau (alias, jumlah soal, urutan tinjauan)' in panel
 
 
 def test_header_akun_satu_kelompok_peran_nama_dan_tujuan_tetap():

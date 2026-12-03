@@ -10,7 +10,6 @@ import account_pages
 import admin_pages
 import admin_research_pages
 import admin_style
-import assistant_components
 import assistant_inline
 import child_header
 import child_latihan_style
@@ -184,16 +183,6 @@ def test_area_tabel_persaingan_bisa_difokuskan():
     wrapper = next(a for t, a in Markup(h).tags if a.get('class') == 'riset-tabel-bungkus')
     assert wrapper.get('tabindex') == '0' and wrapper.get('role') == 'region'
     assert wrapper.get('aria-label')
-
-
-def test_waktu_isi_ulang_mudah_dibaca_dalam_wib():
-    saat = int(datetime(2026, 10, 24, 18, 30, tzinfo=timezone.utc).timestamp())
-    def render(waktu):
-        return assistant_components.panel_akses(assistant_inline.tujuan_anak(1),
-            SimpleNamespace(status='kuota_habis', limit=10, digunakan=10, isi_ulang=waktu))
-    h = render(saat)
-    assert '25 Okt 2026, 01.30 WIB' in h and str(saat) not in h
-    assert 'Kuota berikutnya' not in render(None)
 
 
 def test_langganan_kosong_mengarahkan_ke_tab_anak():

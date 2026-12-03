@@ -70,12 +70,10 @@ def test_tab_mobile_satu_kelompok_dan_tombol_utama_lebar_penuh():
 
 
 def test_draf_semua_field_tetap_sama_dan_tidak_nested(db):
-    from assistant_inline import DrafLatihan, tujuan_anak
-    from assistant_components import panel_persetujuan
+    from assistant_inline import DrafLatihan
     kon, siswa = db
     draf = DrafLatihan('campuran', '30', 'drill', True, '47', '1', 'pilihan_ganda')
-    panel = panel_persetujuan(tujuan_anak(int(siswa['id']), 'latihan'), sumber={'label':'Latihan', 'level':'P3'}, dalam_form=True)
-    isi = teacher_pages.halaman_anak(kon, siswa, pengguna='guru', draf_latihan=draf, bantuan_latihan=panel).decode()
+    isi = teacher_pages.halaman_anak(kon, siswa, pengguna='guru', draf_latihan=draf).decode()
     assert '<option value="campuran" selected>Campuran semua topik (Kelas 3–6)</option>' in isi
     assert '<option value="30" selected>' in isi
     assert 'value="pilihan_ganda" selected' in isi

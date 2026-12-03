@@ -183,7 +183,7 @@ def test_fingerprint_source_bukan_import_atau_data(tmp_path):
     awal = jalankan_kontrak(tmp_path)
     assert awal.returncode == 0 and len(awal.stdout.strip()) == 64
     assert awal.stdout == jalankan_kontrak(tmp_path).stdout
-    p = tmp_path / "assistant_pages.py"
+    p = tmp_path / "teacher_style.py"
     p.write_text("raise RuntimeError('jangan import')\n")
     assert jalankan_kontrak(tmp_path).stdout == awal.stdout  # perubahan UI boleh
     (tmp_path / "schema_tambahan.py").write_text(

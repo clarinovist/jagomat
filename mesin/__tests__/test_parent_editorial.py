@@ -12,7 +12,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import account_pages
 import admin_pages
 import admin_queries
-import assistant_components
 import assistant_inline
 import attachments
 import auth
@@ -157,58 +156,6 @@ def test_header_sesi_memakai_tanggal_ramah_kelas_dan_jumlah_aktual(db):
     assert f"{jumlah} soal" in kepala
     assert "seed 7" not in kepala
     assert "campuran" not in kepala
-
-
-def test_empat_host_merender_style_dan_markup_composer_shared(db):
-    kon, sid, sesi, _ = db
-    siswa = kon.execute("SELECT * FROM siswa WHERE id = ?", (sid,)).fetchone()
-    chat = SimpleNamespace(id="chat_" + "a" * 32, mode_memori="aktif", dibuat=0)
-
-    def panel(target, dalam_form=False):
-        return assistant_components.panel_chat(
-            target, chat, (), (chat,),
-            sumber={"label": "Sumber sintetis", "level": "P3"},
-            dalam_form=dalam_form,
-            status_memori="Memori aktif · belum ada catatan",
-        )
-
-    halaman = {
-        "rencana": teacher_pages.halaman_anak(
-            kon, siswa, pengguna="pendamping-uji",
-            bantuan_rencana=panel(assistant_inline.tujuan_anak(sid, chat_id=chat.id)),
-        ).decode(),
-        "latihan": teacher_pages.halaman_anak(
-            kon, siswa, pengguna="pendamping-uji",
-            bantuan_latihan=panel(
-                assistant_inline.tujuan_anak(sid, "latihan", chat_id=chat.id), True
-            ),
-        ).decode(),
-        "sesi": teacher_pages.halaman_sesi_stitch(
-            kon, sesi, pengguna="pendamping-uji",
-            bantuan=panel(assistant_inline.tujuan_sesi(sesi, chat_id=chat.id)),
-        ).decode(),
-    }
-    database.tandai_selesai(kon, sesi)
-    halaman["soal"] = teacher_pages.halaman_sesi_stitch(
-        kon, sesi, pengguna="pendamping-uji",
-        bantuan=panel(
-            assistant_inline.tujuan_sesi(sesi, nomor=1, chat_id=chat.id), True
-        ),
-        bantuan_nomor=1,
-    ).decode()
-
-    for nama, isi in halaman.items():
-        assert '<div class="pendamping-composer">' in isi, nama
-        assert '.pendamping-inline .pendamping-transkrip, .pendamping-inline .pendamping-composer {' in isi, nama
-        assert f"max-width: {T.LEBAR_KONTEN}" in isi, nama
-        tombol_kirim = [a for a in Markup(isi).pilih('button')
-                        if a.get('formaction') == '/pendamping/inline/pesan']
-        assert len(tombol_kirim) == 1, nama
-        if nama in {'latihan', 'soal'}:
-            assert tombol_kirim[0]['form'] == (
-                f'form-latihan-manual-{sid}' if nama == 'latihan' else f'form-koreksi-{sesi}'
-            ), nama
-        assert '<summary>Preferensi</summary>' in isi, nama
 
 
 def test_form_upload_terapkan_baca_ulang_dan_hapus_tetap_terpisah(db):

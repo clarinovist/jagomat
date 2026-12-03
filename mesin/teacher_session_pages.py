@@ -1066,7 +1066,7 @@ def halaman_sesi_stitch(
         f'<p class="sub">{keterangan_bahaya}</p>'
         f'{aksi_bahaya_tampil}</div>'
         f"</main>"
-        + (__import__("assistant_components").hubungkan_form(
+        + (__import__("penghubung_form").hubungkan_form(
             bantuan, f"form-koreksi-{sesi_id}",
         ) if bantuan else "")
     )

@@ -6,7 +6,6 @@ import pytest
 import assistant_actions
 import assistant_catalog
 import assistant_inline
-import assistant_inline_http
 import auth
 import database
 import question_context
@@ -111,24 +110,6 @@ def test_mati_pendamping_katalog_dan_validasi(monkeypatch):
                                           'template_ids': ['tambah_dasar'], 'jumlah_soal': 10})
 
 
-def test_mati_topik_sah_draf(monkeypatch):
-    monkeypatch.setenv('OSN_MATERI_DASAR', '0')
-    nama = 'parse_draf_latihan'
-    asli = getattr(assistant_inline, nama)
-    terlihat = []
-
-    def periksa(data, topik_sah, **kwargs):
-        terlihat.extend(topik_sah)
-        return asli(data, topik_sah, **kwargs)
-
-    monkeypatch.setattr(assistant_inline, nama, periksa)
-    data = {'inline_form': ['manual'], 'topik': ['bilangan-dasar'], 'jumlah_soal': ['10'],
-            'mode': ['drill'], 'durasi_menit': ['15'], 'timer_auto': ['0']}
-    with pytest.raises(assistant_inline.GalatInline):
-        assistant_inline_http._pisahkan_draf_inline(data, assistant_inline.tujuan_anak(7, 'latihan'))
-    assert terlihat and 'bilangan-dasar' not in terlihat
-
-
 def test_mati_pemilih_legacy_tidak_menawarkan_dasar(monkeypatch):
     monkeypatch.setenv('OSN_MATERI_DASAR', '0')
     assert question_variants_ui.pemilih_dasar('bilangan-dasar', 'P1') == ''
@@ -214,8 +195,6 @@ def test_mati_writer_langsung_tanpa_efek(server, pembuat):
             else:
                 database.buat_sesi_gabungan(kon, server.siswa, 5, ['bilangan-dasar', 'pola-bilangan'])
     assert keadaan(server) == awal
-
-
 
 
 def test_hidup_kartu_dan_p1(server, monkeypatch):

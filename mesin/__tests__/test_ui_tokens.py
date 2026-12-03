@@ -48,7 +48,6 @@ def test_warna_css_bersumber_token_bukan_literal():
     ('style_stitch', 'CSS_SESI', 'BAYANGAN_FOKUS', '.koreksi-textarea-st:focus', 'box-shadow: __uji__'),
     ('screen_style', 'GAYA_LAYAR', 'GARIS_ISIAN', '.garis', 'border-bottom: 2px solid __uji__'),
     ('print_style', 'GAYA_CETAK', 'CETAK_TINTA', '.soal', 'border: 1.2pt solid __uji__'),
-    ('assistant_style', 'GAYA_PENDAMPING', 'UKURAN_BAGIAN_DEWASA', '.pendamping-halaman h2', 'font-size:__uji__'),
     ('admin_style', 'GAYA_ADMIN', 'UKURAN_JUDUL_DEWASA', '.admin-kepala h1', 'font-size: __uji__'),
     ('admin_style', 'GAYA_ADMIN', 'UKURAN_ANGKA_DEWASA', '.admin-angka', 'font-size: __uji__'),
     ('report_dashboard', 'GAYA_LAPORAN', 'TEBAL_GARIS', '.laporan-editorial-st .laporan-metrik .stat', 'border:__uji__ solid'),
@@ -71,7 +70,7 @@ def test_perubahan_token_mencapai_aturan_yang_tepat(modul, konstanta, token, sel
 
 
 def test_breakpoint_bersama_tidak_terpisah_dari_token():
-    for nama in ('teacher_style', 'style_stitch', 'assistant_style', 'profile_workspace', 'report_dashboard', 'mastery_report'):
+    for nama in ('teacher_style', 'style_stitch', 'profile_workspace', 'report_dashboard', 'mastery_report'):
         sumber = (ROOT / (nama + '.py')).read_text()
         sumber = re.sub(r'/\*.*?\*/', '', sumber, flags=re.S)
         assert not re.search(r'(?:min|max)-width:\s*(?:30|46|48|64)rem\)', sumber), nama

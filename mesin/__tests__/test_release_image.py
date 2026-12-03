@@ -383,8 +383,10 @@ def test_probe_candidate_mendeteksi_pendamping_hidup_dan_header_privat_rusak(tmp
     anchor = "            return admin_http.tidak_ada(self)\n        import share_http\n"
     assert teks.count(anchor) == 1
     web.write_text(teks.replace(anchor, (
-        "            return admin_http.tidak_ada(self)\n        import assistant_http\n"
-        "        if assistant_http.tangani_get(self, jalur):\n            return\n"
+        "            return admin_http.tidak_ada(self)\n"
+        "        if jalur == '/pendamping':  # simulasi rute Pendamping hidup (modulnya sudah dihapus)\n"
+        "            self.send_response(200)\n            self.end_headers()\n"
+        "            self.wfile.write(b'pendamping hidup')\n            return\n"
         "        import share_http\n"), 1))
     (tmp_path / "run-pendamping").mkdir()
     hasil = jalankan_probe(tmp_path / "run-pendamping", sumber=sumber, diagnostik=True)

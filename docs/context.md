@@ -574,8 +574,10 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   ringkas, panduan guru baru yang hilang setelah sesi pertama) tanpa menulis DB atau
   membuat ranking kemampuan. Respons privat no-store/no-referrer.
 - `teaching_playbook.py` membaca JSON internal dengan validasi identitas/versi/hash;
-  draf berlabel diizinkan tampil, bukan disahkan. `assistant_manage.py` menangani
-  pengelolaan data sebelum gate provider; AI tidak mengambil alih konfirmasi/reducer.
+  draf berlabel diizinkan tampil, bukan disahkan; AI tidak mengambil alih konfirmasi/reducer.
+- Modul UI/web Pendamping yatim dihapus 3 Des 2026 (`assistant_components/_http/_http_common/_inline_http/_manage/
+  _navigation/_pages/_style/_view`); helper HTML `hubungkan_form` dipindah ke `penghubung_form.py` (host sesi/profil).
+  `assistant_schema`, `assistant_maintenance`, dan modul `assistant_*` yang masih dipakai `/admin/ai`/lampiran tetap.
 - `catalog_versions.py`/`number_theory_versions.py` memisahkan writer dan reader
   historis. Bank kalimat hanya mengubah snapshot baru. `assessment_revision.py`
   revisi1 default0; `catalog_followup.py` menyediakan draf revisi2 terpisah

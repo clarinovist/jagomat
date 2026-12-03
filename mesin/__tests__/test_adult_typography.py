@@ -3,7 +3,6 @@
 import re
 
 import admin_style
-import assistant_style
 import design_tokens as T
 import mastery_report
 import report_dashboard
@@ -17,18 +16,6 @@ def _aturan(css, selector):
     hasil = re.findall(re.escape(selector) + r"\s*\{([^}]+)\}", css)
     assert hasil, selector
     return "\n".join(hasil)
-
-
-def test_judul_dewasa_seragam_dan_override_hp_tidak_membesar():
-    for css, selector in (
-        (style_stitch.GAYA_STITCH, '.guru-sapaan-st h1'),
-        (style_stitch.GAYA_STITCH, '.pendamping-editorial-st h1'),
-        (assistant_style.GAYA_PENDAMPING, '.pendamping-halaman h1'),
-    ):
-        aturan = _aturan(css, selector)
-        assert T.UKURAN_JUDUL_DEWASA in aturan
-        assert all(T.UKURAN_JUDUL_DEWASA in deklarasi for deklarasi in
-                   re.findall(r'font(?:-size)?:\s*([^;]+);', aturan))
 
 
 def test_angka_ringkasan_dan_bagian_dewasa_memakai_token():

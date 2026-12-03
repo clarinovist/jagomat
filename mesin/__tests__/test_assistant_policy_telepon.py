@@ -46,32 +46,6 @@ def _teks(halaman: bytes) -> str:
     return " ".join(halaman.decode("utf-8").split())
 
 
-def test_halaman_persetujuan_tidak_melarang_telepon_tapi_tetap_melarang_email_dan_sandi():
-    import assistant_pages
-
-    teks = _teks(assistant_pages.halaman_persetujuan())
-
-    assert "Jangan menulis email, sandi, token" in teks
-    assert "email, nomor telepon" not in teks
-    assert "DeepSeek" in teks
-    assert "Nomor telepon yang kamu tulis ikut terkirim" in teks
-
-
-def test_panel_persetujuan_tidak_melarang_telepon_tapi_tetap_melarang_email_dan_sandi():
-    import assistant_components
-    import assistant_inline
-
-    panel = assistant_components.panel_persetujuan(
-        assistant_inline.tujuan_anak(7), sumber={"label": "Ringkasan anak", "level": "P3"}
-    )
-    teks = _teks(panel.encode("utf-8"))
-
-    assert "Jangan tulis email, sandi, token" in teks
-    assert "kontak, sandi" not in teks
-    assert "DeepSeek" in teks
-    assert "Nomor telepon yang ditulis ikut terkirim" in teks
-
-
 def test_kebijakan_publik_tidak_melarang_telepon_di_chat_tapi_menyebut_ikut_terkirim():
     import landing
 

@@ -6,9 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 import admin_store
-import assistant_components
 import assistant_entitlement_runtime as runtime
-import assistant_http
 import assistant_inline
 import assistant_policy
 import assistant_service
@@ -71,34 +69,6 @@ def test_enforcement_memerlukan_env_dan_tahap_admin(monkeypatch):
     assert runtime.enforcement_aktif() is False
 
 
-def test_jago_terkunci_dan_panel_tidak_memuat_context():
-    state = runtime.StatusRuntime(
-        "jago_tanpa_ai", paket="jago", enforcement_aktif=True,
-    )
-    panel = assistant_components.panel_akses(
-        assistant_inline.tujuan_anak(7, "latihan"), state, dalam_form=False,
-    )
-    assert "Pendamping tersedia di Jago Pro" in panel
-    assert "Latihan dan rencana belajar tetap dapat digunakan" in panel
-    assert "Lihat paket" in panel
-    assert "data-pendamping-resource-id" not in panel
-    assert "inline_host_id" not in panel
-
-
-def test_pemicu_akses_memiliki_label_dan_lencana_bukan_disabled():
-    state = runtime.StatusRuntime(
-        "jago_tanpa_ai", paket="jago", enforcement_aktif=True,
-    )
-    markup = assistant_components.tombol_buka(
-        assistant_inline.tujuan_anak(7), dalam_form=True, status_akses=state,
-    )
-    assert 'aria-label="Pendamping — tersedia di Jago Pro"' in markup
-    assert 'class="pendamping-lencana-akses"' in markup
-    assert "disabled" not in markup
-
-
-
-
 def test_service_menahan_provider_saat_entitlement_tidak_sah(monkeypatch):
     monkeypatch.setattr(runtime, "boleh_outbound", lambda *_a, **_k: False)
     dipanggil = []
@@ -109,16 +79,3 @@ def test_service_menahan_provider_saat_entitlement_tidak_sah(monkeypatch):
     assert dipanggil == []
 
 
-
-
-def test_state_kuota_ui_tidak_mengarang_tanggal():
-    state = SimpleNamespace(
-        status="kuota_habis", paket="jago_pro", limit=50, digunakan=50,
-        direservasi=0, tersisa=0, isi_ulang=None, enforcement_aktif=True,
-    )
-    panel = assistant_components.panel_akses(
-        assistant_inline.tujuan_anak(7, "rencana"), state,
-    )
-    assert "50 dari 50 balasan sudah digunakan" in panel
-    assert "Kuota berikutnya" not in panel
-    assert "composer" not in panel
