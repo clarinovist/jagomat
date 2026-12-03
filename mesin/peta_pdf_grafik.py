@@ -44,10 +44,10 @@ def donat(k: Kanvas, x: float, y: float, diameter: float, skor: int) -> float:
     k.busur(cx, cy, jari, math.pi / 2, -2 * math.pi * skor / web.SKALA_SKOR,
             warna=g.DONAT_ISI, lebar=TEBAL_CINCIN)
     angka, skala = str(skor), f"/{web.SKALA_SKOR}"
-    lebar_angka = lebar_teks(angka, UKURAN_ANGKA_DONAT, True)
+    lebar_angka = lebar_teks(angka, UKURAN_ANGKA_DONAT, g.JUDUL)
     awal = cx - (lebar_angka + lebar_teks(skala, UKURAN_SKALA_DONAT)) / 2
     atas = cy - UKURAN_ANGKA_DONAT * g.SPASI_BARIS / 2
-    k.teks(awal, atas, angka, UKURAN_ANGKA_DONAT, warna=g.TEKS_JUDUL, tebal=True)
+    k.teks(awal, atas, angka, UKURAN_ANGKA_DONAT, warna=g.TEKS_JUDUL, tebal=g.JUDUL)
     k.teks(awal + lebar_angka, atas + UKURAN_ANGKA_DONAT - UKURAN_SKALA_DONAT, skala, UKURAN_SKALA_DONAT,
            warna=g.TEKS_ISI)
     return diameter

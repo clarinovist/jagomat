@@ -6,6 +6,7 @@ Status materi memakai kunci dari peta_v3_aturan supaya warnanya sama dengan kela
 import design_tokens as T
 import peta_v3_aturan as aturan
 from peta_pdf_gambar import LEBAR_HALAMAN, SPASI, TINGGI_HALAMAN
+from peta_pdf_ttf import JUDUL  # noqa: F401 (gaya huruf judul untuk parameter tebal)
 
 MARGIN = 22.68  # 8 mm di setiap sisi
 LEBAR_ISI = LEBAR_HALAMAN - 2 * MARGIN

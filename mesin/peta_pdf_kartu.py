@@ -15,7 +15,7 @@ PAD_PIL_Y = 2.2
 TEBAL_CENTANG_RASIO = 0.14
 
 
-def tinggi_teks(teks, lebar: float, ukuran: float, *, tebal: bool = False) -> float:
+def tinggi_teks(teks, lebar: float, ukuran: float, *, tebal=False) -> float:
     return Kanvas(simpan=False).paragraf(0.0, 0.0, lebar, teks, ukuran, warna=g.TEKS_ISI, tebal=tebal)
 
 
@@ -30,10 +30,10 @@ def lebar_pil(teks: str, ukuran: float = g.UKURAN_KECIL) -> float:
 def kartu(k: Kanvas, x: float, y: float, lebar: float, judul: str, isi, tinggi_min: float = 0.0) -> float:
     """Kartu bagian: latar, tepi, judul tebal, lalu isi; isi(k, x, y, lebar, tinggi_min) -> tinggi."""
     dalam = lebar - 2 * g.PAD_KARTU
-    tinggi_judul = tinggi_teks(judul, dalam, g.UKURAN_H3, tebal=True)
+    tinggi_judul = tinggi_teks(judul, dalam, g.UKURAN_H3, tebal=g.JUDUL)
     tinggi = max(tinggi_min, 2 * g.PAD_KARTU + tinggi_judul + JARAK_JUDUL + ukur(isi, dalam))
     k.kotak(x, y, lebar, tinggi, isi=g.KARTU, tepi=g.TEPI_KARTU, tebal_tepi=g.TEBAL_TEPI, jari=g.JARI_KARTU)
-    k.paragraf(x + g.PAD_KARTU, y + g.PAD_KARTU, dalam, judul, g.UKURAN_H3, warna=g.TEKS_JUDUL, tebal=True)
+    k.paragraf(x + g.PAD_KARTU, y + g.PAD_KARTU, dalam, judul, g.UKURAN_H3, warna=g.TEKS_JUDUL, tebal=g.JUDUL)
     isi(k, x + g.PAD_KARTU, y + g.PAD_KARTU + tinggi_judul + JARAK_JUDUL, dalam, 0.0)
     return tinggi
 

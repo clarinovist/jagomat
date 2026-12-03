@@ -1,6 +1,7 @@
 """Pembaca TrueType stdlib untuk PDF Peta Kemampuan: metrik WinAnsi dan objek font tersemat (FontFile2).
 
-Font merek (Be Vietnam Pro, lisensi SIL OFL; berkas sama dengan webfont `font_lokal`) disematkan utuh tanpa subset,
+Font merek (lisensi SIL OFL; berkas sama dengan webfont `font_lokal`) disematkan utuh tanpa subset: Be Vietnam Pro 400/700
+untuk badan (gaya False/True) dan Plus Jakarta Sans 800 untuk judul (gaya `JUDUL`, seperti FONT_HEADLINE web),
 dengan encoding WinAnsi supaya teks tetap cp1252 seperti sebelumnya. Hanya membaca tabel yang perlu: head, hhea,
 hmtx, cmap (format 4), OS/2, post, dan name. Berkas dibaca sekali per proses.
 """
@@ -15,7 +16,9 @@ import brand
 
 KODE_AWAL = 32
 KODE_AKHIR = 255
-BERKAS = {False: "font-be-vietnam-pro-400-v1.ttf", True: "font-be-vietnam-pro-700-v1.ttf"}
+JUDUL = "judul"  # gaya huruf judul; nilai lain parameter `tebal` tetap bool
+BERKAS = {False: "font-be-vietnam-pro-400-v1.ttf", True: "font-be-vietnam-pro-700-v1.ttf",
+          JUDUL: "font-plus-jakarta-sans-800-v1.ttf"}
 FS_TYPE_TERBATAS = 0x0002  # OS/2 fsType: Restricted License embedding (tidak boleh disematkan)
 FLAG_NONSIMBOLIK = 32
 
@@ -29,7 +32,7 @@ class FontTtf:
     descent: int
     cap_height: int
     italic_angle: float
-    tebal: bool
+    tebal: bool  # bobot tebal (700 atau 800), untuk StemV
     data: bytes
 
 
@@ -118,14 +121,20 @@ def baca(data: bytes, tebal: bool) -> FontTtf:
                    _skala(cap, unit), italic, tebal, data)
 
 
+def gaya(tebal) -> object:
+    """Kunci gaya huruf: `JUDUL`, atau bool untuk huruf badan biasa/tebal."""
+    return JUDUL if tebal == JUDUL else bool(tebal)
+
+
 @lru_cache(maxsize=None)
-def font(tebal: bool) -> FontTtf:
-    return baca(brand.FOLDER_ASET.joinpath(BERKAS[tebal]).read_bytes(), tebal)
+def font(tebal) -> FontTtf:
+    kunci = gaya(tebal)
+    return baca(brand.FOLDER_ASET.joinpath(BERKAS[kunci]).read_bytes(), kunci is not False)
 
 
-def lebar_kode(kode: int, tebal: bool) -> int:
-    """Lebar (per 1000 em) satu kode cp1252; kode di bawah KODE_AWAL = 0."""
-    return font(tebal).lebar[kode - KODE_AWAL] if KODE_AWAL <= kode <= KODE_AKHIR else 0
+def lebar_kode(kode: int, tebal) -> int:
+    """Lebar (per 1000 em) satu kode cp1252 pada gaya `tebal`; kode di bawah KODE_AWAL = 0."""
+    return font(gaya(tebal)).lebar[kode - KODE_AWAL] if KODE_AWAL <= kode <= KODE_AKHIR else 0
 
 
 def objek_font(f: FontTtf, nomor_deskriptor: int) -> bytes:

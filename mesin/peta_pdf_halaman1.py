@@ -62,12 +62,12 @@ def _blok_kepala(isi: dict):
     def blok(k, x, y, lebar, tinggi_min=0.0):
         lebar_lambang = merek.tulis_lambang(k, x, y, g.LOGO_PT)
         gx = x + lebar_lambang + 8.0
-        k.teks(gx, y + 2, T.NAMA_PRODUK, UKURAN_MEREK, warna=g.TEKS_JUDUL, tebal=True)
+        k.teks(gx, y + 2, T.NAMA_PRODUK, UKURAN_MEREK, warna=g.TEKS_JUDUL, tebal=g.JUDUL)
         k.teks(gx, y + 2 + UKURAN_MEREK * SPASI, T.TAGLINE, UKURAN_TAGLINE, warna=g.TEKS_ISI)
-        lebar_merek = max(lebar_teks(T.NAMA_PRODUK, UKURAN_MEREK, tebal=True), lebar_teks(T.TAGLINE, UKURAN_TAGLINE))
+        lebar_merek = max(lebar_teks(T.NAMA_PRODUK, UKURAN_MEREK, tebal=g.JUDUL), lebar_teks(T.TAGLINE, UKURAN_TAGLINE))
         mulai = gx + lebar_merek + JARAK_MEREK_KEPALA
         lebar_kolom = x + lebar - mulai
-        _teks_tengah(k, mulai, y, lebar_kolom, web.COPY_JUDUL, UKURAN_JUDUL, g.TEKS_JUDUL, tebal=True)
+        _teks_tengah(k, mulai, y, lebar_kolom, web.COPY_JUDUL, UKURAN_JUDUL, g.TEKS_JUDUL, tebal=g.JUDUL)
         y_info = y + UKURAN_JUDUL * SPASI + JARAK_JUDUL_INFO
         _teks_tengah(k, mulai, y_info, lebar_kolom, _baris_info(isi), UKURAN_INFO, g.TEKS_ISI)
         return max(tinggi_min, g.LOGO_PT, y_info + UKURAN_INFO * SPASI - y)
@@ -82,7 +82,7 @@ def _isi_hero(isi: dict, daftar: list):
         kt.pil(k, x, y, web.COPY_GELEMBUNG, g.KARTU, ukuran=UKURAN_GELEMBUNG)
         y_kategori = y + kt.tinggi_pil(UKURAN_GELEMBUNG) + JARAK_HERO_BARIS
         cur = y_kategori + k.paragraf(x, y_kategori, lebar, isi["kategori"], UKURAN_KATEGORI,
-                                      warna=g.TEKS_JUDUL, tebal=True)
+                                      warna=g.TEKS_JUDUL, tebal=g.JUDUL)
         for teks in kalimat:
             cur += JARAK_HERO_BARIS
             cur += k.paragraf(x, cur, lebar, teks, UKURAN_KALIMAT, warna=g.TEKS_ISI)
@@ -117,7 +117,7 @@ def _isi_skor(isi: dict, daftar: list):
     kalimat_benar = _kalimat_benar(isi)
 
     def blok(k, x, y, lebar, tinggi_min=0.0):
-        cur = y + k.paragraf(x, y, lebar, web.COPY_SKOR_JUDUL, g.UKURAN_H3, warna=g.TEKS_JUDUL, tebal=True)
+        cur = y + k.paragraf(x, y, lebar, web.COPY_SKOR_JUDUL, g.UKURAN_H3, warna=g.TEKS_JUDUL, tebal=g.JUDUL)
         cur += 4.0
         for status in aturan.URUTAN_STATUS:
             jumlah = sum(1 for m in daftar if m["status"] == status)

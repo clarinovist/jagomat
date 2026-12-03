@@ -73,7 +73,7 @@ def _kamus_halaman(nomor_font: dict, nomor_gambar: dict, nomor_konten: int) -> b
 
 
 def _tulis_font(daftar: _Daftar) -> dict:
-    """Nomor objek font per nama resource (F1 biasa, F2 tebal): berkas FontFile2, deskriptor, lalu kamus font."""
+    """Nomor objek font per nama resource (F1 biasa, F2 tebal, F3 judul): berkas FontFile2, deskriptor, lalu kamus font."""
     nomor = {}
     for tebal, nama in NAMA_FONT.items():
         f = ttf.font(tebal)

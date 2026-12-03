@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import re
 
+import peta_pdf_ttf as ttf
 from peta_pdf_huruf import aman, lebar_teks
 
 LEBAR_HALAMAN = 595.28
@@ -18,7 +19,7 @@ SPASI = 1.25  # tinggi baris relatif terhadap ukuran huruf (line-height)
 GARIS_DASAR = 0.88  # jarak garis dasar dari sisi atas kotak baris, relatif terhadap ukuran huruf
 KAPPA = 0.5523  # pendekatan Bezier untuk seperempat lingkaran
 SAPUAN_SEGMEN = math.pi / 2  # busur dipecah per 90 derajat
-FONT = {False: "F1", True: "F2"}  # Be Vietnam Pro 400 dan 700 tersemat (peta_pdf_ttf)
+FONT = {False: "F1", True: "F2", "judul": "F3"}  # Be Vietnam Pro 400/700 dan Plus Jakarta Sans 800 (peta_pdf_ttf)
 _PEMISAH_SPASI = re.compile(r"(\s+)")
 
 
@@ -144,7 +145,7 @@ class Kanvas:
             return lebar
         x_awal = {"tengah": x - lebar / 2, "kanan": x - lebar}.get(rata, x)
         garis_dasar = TINGGI_HALAMAN - (y + ukuran * GARIS_DASAR)
-        self._tulis(f"BT /{FONT[tebal]} {ukuran:.2f} Tf {_warna(warna)} rg 1 0 0 1 "
+        self._tulis(f"BT /{FONT[ttf.gaya(tebal)]} {ukuran:.2f} Tf {_warna(warna)} rg 1 0 0 1 "
                     f"{x_awal:.2f} {garis_dasar:.2f} Tm ({aman(isi)}) Tj ET")
         return lebar
 
