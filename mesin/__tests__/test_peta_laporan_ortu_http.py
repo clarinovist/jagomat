@@ -282,6 +282,19 @@ def _req_pdf(server, jalur, *, cookie=None):
         return galat.code, galat.read(), dict(galat.headers)
 
 
+_TJ = re.compile(rb"\(((?:\\.|[^\\()])*)\)\s*Tj")
+
+
+def _teks_pdf(isi: bytes) -> str:
+    """Teks semua operator Tj tanpa spasi: catatan panjang dibungkus ke beberapa baris (font merek tersemat)."""
+    potongan = (re.sub(rb"\\(.)", rb"\1", m.group(1)).decode("cp1252") for m in _TJ.finditer(isi))
+    return re.sub(r"\s+", "", "".join(potongan))
+
+
+def _ada_di_pdf(teks: str, isi: bytes) -> bool:
+    return re.sub(r"\s+", "", teks) in _teks_pdf(isi)
+
+
 def test_pdf_lunas_dan_terbit_mengunduh_a4_dua_halaman_tanpa_header_browser(dunia):
     _lunas(dunia)
     _peta(dunia, dunia.a)
@@ -291,7 +304,7 @@ def test_pdf_lunas_dan_terbit_mengunduh_a4_dua_halaman_tanpa_header_browser(duni
     assert header["Content-Disposition"] == 'attachment; filename="peta-kemampuan.pdf"'
     assert header["Cache-Control"] == "no-store"
     assert len(re.findall(rb"/Type\s*/Page\b", isi)) == 2
-    assert CATATAN_A.encode("cp1252") in isi
+    assert _ada_di_pdf(CATATAN_A, isi)
     for terlarang in (b"jagomat.id/murid", b"Halaman 1 dari", b"02/12/26"):
         assert terlarang not in isi
 
@@ -326,8 +339,8 @@ def test_pdf_query_siswa_lain_diabaikan(dunia):
     _peta(dunia, dunia.b, CATATAN_B, isi=ISI_B)
     kode, isi, _ = _req_pdf(dunia.server, f"{RUTE_PDF}?siswa_id={dunia.b}",
                            cookie=_login(dunia.server, "raka-m", SANDI_A))
-    assert kode == 200 and CATATAN_A.encode("cp1252") in isi
-    assert CATATAN_B.encode("cp1252") not in isi
+    assert kode == 200 and _ada_di_pdf(CATATAN_A, isi)
+    assert not _ada_di_pdf(CATATAN_B, isi)
 
 
 def test_pdf_sakelar_mati_identik_rute_tak_dikenal(dunia, monkeypatch):
