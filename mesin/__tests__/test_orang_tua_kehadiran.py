@@ -171,7 +171,8 @@ def test_blok_guru_tanpa_id_nama_guru_atau_kata_terlarang():
 def test_urutan_blok_guru_sesudah_hero_dan_sebelum_laporan_lama_dan_pin():
     html = _isi(guru=_guru(kehadiran=_kehadiran(("2026-11-30T08:00:00", "hadir", None)),
                            tugas=[_tugas(selesai=True, benar=1, total=2)]))
-    penanda = ['id="judul-ortu"', PENANDA_KEHADIRAN, PENANDA_TUGAS, 'id="ortu-laporan"', 'id="ortu-pin"']
+    penanda = ['id="judul-ortu"', PENANDA_KEHADIRAN, PENANDA_TUGAS, 'id="ortu-hasil-cek"', 'id="ortu-laporan"',
+               'id="ortu-pin"']
     posisi = [html.index(p) for p in penanda]
     assert posisi == sorted(posisi) and len(set(posisi)) == len(penanda)
 
