@@ -192,6 +192,9 @@ Satu guard
   hasil latihan, backup dan provider mempunyai batas retensi berbeda.
 - Akun, persetujuan awal, sensor internal opt-in, panel admin/tema, dukungan akun,
   riset publik dan wawancara privat tersedia. Sensor bukan bukti efektivitas belajar.
+  Persetujuan awal (Pintu Masuk F5, 3 Des 2026, kode lokal): tombol utama "Setuju dan lanjut" hanya menyimpan pilihan
+  yang dicentang (bawaan kosong); "Setuju dan aktifkan semua pilihan" sekunder. Pilihan kategori topik Pendamping
+  tidak lagi ditampilkan dan server selalu menyimpan `chat=0`; `policy_store.VERSI` tidak berubah (tanpa persetujuan ulang).
 - Menu admin (kerangka 6 grup + Lainnya; F4–F5 mengisi grup Orang): Hari ini; Pembayaran (Kotak masuk,
   Harga & rekening); Kelas & jadwal (Penempatan & peserta, Kelompok Mini, Jadwal Private, Ketersediaan guru,
   Pesan WhatsApp); Orang (Anak & orang tua, Guru, Lembaga); Konten (Kurikulum, Topik Cek Kemampuan, Templat
@@ -391,7 +394,10 @@ seed sudah terpakai = 409 tanpa tulis). Tanpa pratinjau = jalur lama (seed acak 
   kelas 1–6, WA orang tua, centang persetujuan, PIN tirai opsional 4 digit. Hasilnya akun **murid** terikat satu
   anak (baris `siswa` BARU milik koordinator, nama kembar diberi pembeda "(2)", tidak pernah digabung), kontak di
   akun anak, persetujuan (`versi_notice` sama dengan cek gratis) dan hash PIN (bila diisi) di transaksi yang sama,
-  lalu sesi murid dan redirect ke `/murid`. Sakelar hidup tetapi antrean belum siap = "Pendaftaran sementara belum
+  lalu sesi murid dan redirect ke layar **Akun siap** `/murid/akun-siap` (Pintu Masuk, keputusan Pemilik 3 Des 2026;
+  kode lokal): baca-saja, nama login + kelas + alamat masuk, tombol Mulai cek kemampuan bila gerbang cek hidup, tanpa
+  sandi/WA/kode murid; sakelar mati = 404 identik jalur murid asing. Galat nama login dipakai menyertakan saran dari isian
+  sendiri (`saran_nama_login`, tanpa membaca DB). Sakelar hidup tetapi antrean belum siap = "Pendaftaran sementara belum
   dibuka." tanpa menulis apa pun (tidak jatuh ke alur guru). Sakelar mati = alur akun guru seperti sebelumnya.
   Akun guru lama tidak dimigrasi.
 - **Halaman orang tua di akun murid (F3, 23 Nov 2026)**: di balik sakelar yang sama (`DAFTAR_AKUN_ANAK`; mati = 404 identik rute murid

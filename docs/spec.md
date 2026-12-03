@@ -35,9 +35,13 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   lembar persiapan sesi. HP anak adalah jalur utama sesi les.
 - **Ruang anak:** Beranda → Latihan → Riwayat → Perkembangan dengan satu CTA dari reducer;
   Latihan Harian, Ulangi soal salah, dan Latihan Lomba di balik sakelarnya masing-masing.
-- **Akun anak dan orang tua:** pendaftaran publik membuat akun anak; orang tua melihat hasil
+- **Akun anak dan orang tua:** pendaftaran publik membuat akun anak, lalu layar Akun siap
+  (nama login tanpa sandi/kontak) mengarah ke cek gratis; orang tua melihat hasil
   lewat halaman orang tua di akun anak (bisa dipasangi PIN tirai): cek kemampuan, Peta
   Kemampuan (otomatis, dengan jalur Guru sebagai cadangan), tagihan, jadwal, laporan, tugas.
+  Satu halaman Masuk untuk anak, guru, dan admin; lupa sandi disetel ulang admin setelah
+  mencocokkan nomor WhatsApp tercatat (tanpa reset otomatis). Persetujuan awal: tombol utama
+  hanya menyimpan pilihan opsional yang dicentang.
 - **Guru les:** Panel Guru (jadwal, kelas, kehadiran dan jurnal, tugas dari guru, izin,
   pengganti, kode anak, editor Peta). Guru hanya melihat anak miliknya.
 - **Penjualan dan pembayaran:** Paket Belajar, langganan Latihan Harian, Private dan Mini

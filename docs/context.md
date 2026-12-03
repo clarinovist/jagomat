@@ -45,6 +45,9 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
 
 - Pola permukaan: `*_baca.py` membaca (SELECT saja) → `*_pages.py` merender murni →
   `*_http.py` menangani rute dan palang. Domain dan aturan di modul tersendiri, bukan di HTTP.
+- Halaman "tidak ada"/"perlu masuk" umum lewat `support_pages.halaman_pesan(_murid)`: markup lama dipetakan
+  murni ke isi konstan (`isi_kanonis`), jadi 404 "tidak ada" dan "bukan milikmu" tetap identik byte per byte.
+  Isi baru tidak boleh memuat apa pun per permintaan (alamat, nama, id).
 - Tabel baru aditif lewat `schema_*.py`; bukti, pembayaran, dan jurnal append-only, status
   diturunkan dari baris terakhir ([alur status](alur-status.md)).
 - Fitur baru di balik sakelar: `feature_switch` (Pengaturan layanan) atau `pengaturan_les`

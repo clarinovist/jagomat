@@ -20,9 +20,11 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Contoh Peta Kemampuan | `/contoh-peta-kemampuan`, `…/lembar` | `funnel_http` → `peta_komponen`, `peta_contoh_data` | `FUNNEL_AKTIF` | Live |
 | Contoh Laporan Perkembangan | `/contoh-laporan-perkembangan` | `funnel_http` → `contoh_laporan_perkembangan` (renderer `laporan_perkembangan`, data sintetis, tanpa DB) | — | Kode lokal 3 Des |
 | Anak mengerjakan cek lewat tautan | `/mulai/<token>` | `share_http` → `cek_anak_http`, `cek_anak_pages` | `FUNNEL_AKTIF` (jalur cek) | Live |
-| Masuk | `/masuk` | `auth_http` | — | Live |
-| Daftar akun anak / guru | `/daftar`, `/daftar?peran=guru` | `registration_http`, `registration_anak_http` → `daftar_anak_pages`, `guru_daftar_pages` | `DAFTAR_AKUN_ANAK`, `DAFTAR_GURU` | Live |
-| Kebijakan, syarat, lupa sandi | `/kebijakan-privasi`, `/syarat-penggunaan`, `/lupa-sandi` | `public_http` → `landing`, `policy_terms` | — | Live |
+| Masuk (Pintu Masuk layar 1: tautan daftar ikut sakelar, pesan sesudah keluar) | `/masuk`, `/masuk?keluar=1` | `auth_http` | tautan daftar: `DAFTAR_AKUN_ANAK` | Live; tampilan Pintu Masuk kode lokal 3 Des |
+| Daftar akun anak / guru | `/daftar`, `/daftar?peran=guru` | `registration_http`, `registration_anak_http` → `daftar_anak_pages`, `guru_daftar_pages`, `saran_nama_login` | `DAFTAR_AKUN_ANAK`, `DAFTAR_GURU` | Live; tampilan Pintu Masuk kode lokal 3 Des |
+| Persetujuan sekali di awal | `/persetujuan` | `policy_http` → `policy_pages` | — | Live; teks Pintu Masuk kode lokal 3 Des |
+| Perlu masuk / Halaman tidak ada | (semua rute 401/404 umum) | `support_pages` (`isi_kanonis`) | — | Kode lokal 3 Des |
+| Kebijakan, syarat, lupa sandi | `/kebijakan-privasi`, `/syarat-penggunaan`, `/lupa-sandi` | `public_http` → `landing`, `policy_terms` | — | Live; teks Lupa sandi Pintu Masuk kode lokal 3 Des |
 
 ## Anak (Ruang Anak, `ruang-anak`)
 
@@ -38,6 +40,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Paket selesai + lencana | `/murid/paket-selesai` | `student_http` → `paket_selesai_pages`, `lencana_les` | `guru_tugas_aktif` | Live |
 | Cek ulang | `/murid/cek-ulang`, POST `…/mulai` | `cek_ulang_http` | `cek_ulang_aktif` | Live |
 | Cek dari akun anak | POST `/murid/cek/mulai` | `cek_murid_http` | `DAFTAR_AKUN_ANAK` + `FUNNEL_AKTIF` | Live |
+| Akun siap (sesudah daftar) | `/murid/akun-siap` | `student_http` → `akun_siap_pages` | `DAFTAR_AKUN_ANAK` (tombol cek: + `FUNNEL_AKTIF`) | Kode lokal 3 Des |
 | Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…` | `contest_http` → `contest_pages`, `contest_results_pages` | `OSN_LOMBA` | Live |
 
 ## Orang tua (halaman orang tua di akun anak, `halaman-orang-tua` dan alur beli)
@@ -107,9 +110,11 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 
 Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
 
-- `pintu-masuk` (mockup 3 Des 2026, usulan): penataan ulang halaman Masuk, Daftarkan anak, Akun siap, Lupa
-  sandi, Persetujuan pertama, serta Perlu masuk/Tidak ada. Halaman yang sekarang tayang ada di tabel Publik;
-  versi usulan belum dibangun dan keputusannya masih terbuka.
+- `pintu-masuk` (mockup 3 Des 2026): **sudah dibangun, kode lokal 3 Des, belum dirilis** (keputusan Pemilik 3 Des:
+  sandi anak 8/guru-admin 12 tidak disamakan, Akun siap dipakai, "Serahkan ke Ayah/Bunda" dipensiunkan, pilihan
+  Pendamping dibuang tanpa ubah VERSI, tombol ganti anak ditunda). Selisih dari mockup: tombol "Chat admin" di
+  halaman Tidak ada tidak dibuat (butuh konfigurasi dukungan di modul tanpa akses data); 404 varian lain
+  ("Sesi tidak ada", "Berkas hilang") tetap teks lama.
 - Buat tugas guru: pilihan tingkat kesulitan **Campur** dan isian **Kompetensi** tampil "segera" (belum dibangun).
   Campur menunggu keputusan Pemilik: satu sesi di generator berisi satu level, dan level sesi dipakai diagnosis serta
   siklus belajar. Kompetensi menunggu katalog kompetensi. **Simpan draf** tugas butuh tabel baru (rilis terpisah).
