@@ -36,7 +36,7 @@ ASAL_LAIN = {"Origin": "https://contoh.example"}
 HEADER_PENTING = ("location", "cache-control", "content-security-policy", "content-type")
 RUTE_GET = ("/murid/lomba", "/murid/lomba/sesi/1?no=1", "/murid/lomba/sesi/1/selesai", "/murid/lomba/hasil/1")
 RUTE_POST = ("/murid/lomba/mulai", "/murid/lomba/sesi/1/jawab", "/murid/lomba/sesi/1/kumpul")
-PESAN_404 = "Halaman tidak ada"
+PESAN_404 = "Halamannya tidak ketemu"
 P_GALAT = "Tulis angkanya saja, tanpa huruf atau tanda baca. Contoh: 120"
 
 

@@ -356,7 +356,7 @@ def test_gerbang_mati_tidak_menulis_apa_pun(s, monkeypatch):
 def _tidak_ada(s, auth=GURU, anak_id=None):
     """Referensi: 404 rute guru tak dikenal untuk anak yang bukan milik pemanggil."""
     hasil = raw(s, f"/anak/{anak_id or s.asing}/tidak-dikenal", auth=auth)
-    assert hasil[0] == 404 and b"Halaman tidak ada" in hasil[2]
+    assert hasil[0] == 404 and b"Halamannya tidak ketemu" in hasil[2]
     return sidik(hasil)
 
 

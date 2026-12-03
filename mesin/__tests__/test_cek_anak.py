@@ -337,7 +337,7 @@ def test_lewati_dulu_tautan_biasa_bukan_pengiriman_form(cek):
 def test_query_get_tidak_sah_ditolak_404_tanpa_efek(cek, query):
     sebelum, status = cek.jawaban(), cek.status_sesi()
     kode, isi, _t = minta(cek.server, f"/mulai/{cek.token}?{query}")
-    assert kode == 404 and "Halaman tidak ada" in isi
+    assert kode == 404 and "Halamannya tidak ketemu" in isi
     assert (cek.jawaban(), cek.status_sesi()) == (sebelum, status)
 
 

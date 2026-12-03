@@ -130,7 +130,7 @@ def test_tanpa_persetujuan_ditolak_404_tanpa_menulis(server, gerbang_hidup):
     cookie, siswa_id, _ = murid_guru(server, "murid-guru-2")
     sebelum = jumlah_baris(server, *TABEL_CEK)
     kode, isi, _ = kirim(server, "/murid/cek/mulai", {}, cookie=cookie)
-    assert kode == 404 and "Halaman tidak ada" in isi
+    assert kode == 404 and "Halamannya tidak ketemu" in isi
     assert jumlah_baris(server, *TABEL_CEK) == sebelum
 
 

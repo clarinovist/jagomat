@@ -202,7 +202,7 @@ def test_post_sesi_bukan_milik_murid_memakai_404_seragam(server):
     )
 
     assert kode == 404
-    assert "Halaman tidak ada" in isi
+    assert "Halamannya tidak ketemu" in isi
     with s.buka() as kon:
         assert kon.execute("SELECT COUNT(*) FROM jawaban").fetchone()[0] == 0
 

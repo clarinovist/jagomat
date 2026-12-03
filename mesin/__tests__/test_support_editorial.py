@@ -30,24 +30,37 @@ def test_dukungan_publik_landmark_statis_dan_satu_masuk(fungsi, kelas):
     assert 'tidak menyimpan email' in isi or 'tidak meminta email' in isi
 
 
-def test_pesan_mempertahankan_markup_dan_tidak_menambah_aksi():
+def test_pesan_tidak_ada_kanonis_konstan_dan_hanya_tautan_publik():
+    """Pintu Masuk F3: 404 lama dipetakan ke teks ramah yang konstan; satu-satunya aksi ke beranda publik."""
+    import support_pages
     markup = '<h1>Halaman tidak ada</h1>'
     isi = halaman_pesan('404', markup)
     assert web._halaman is halaman_pesan
     assert isi == halaman_pesan('404', markup)
-    assert markup.encode() in isi
+    assert support_pages.ISI_TIDAK_ADA.encode() in isi
     assert b'<main class="pesan-editorial-st">' in isi
-    assert b'<a ' not in isi
+    assert re.findall(rb'<a [^>]*>', isi) == [b'<a href="/">']
     assert b'<form' not in isi
     assert b'<script' not in isi
     assert b'&lt;judul&gt;' in halaman_pesan('<judul>', markup)
+    murid = halaman_pesan_murid('404', markup)
+    assert support_pages.ISI_TIDAK_ADA.encode() in murid and b'href="/murid' not in murid
+
+
+def test_pesan_markup_lain_tetap_apa_adanya():
+    markup = '<h1>Sesi tidak ada</h1>'
+    assert markup.encode() in halaman_pesan('404', markup)
+    assert b'<a ' not in halaman_pesan('404', markup)
 
 
 def test_pesan_aksi_lama_tetap_satu():
+    import support_pages
     markup = '<h1>Perlu masuk</h1><p><a href="/masuk">Masuk</a> untuk melanjutkan.</p>'
     isi = halaman_pesan('Perlu masuk', markup).decode()
-    assert markup in isi
+    assert support_pages.ISI_PERLU_MASUK in isi
     assert isi.count('href="/masuk"') == 1
+    murid = halaman_pesan_murid('Perlu masuk', '<h1>Halaman murid</h1>').decode()
+    assert support_pages.ISI_PERLU_MASUK in murid and murid.count('href="/masuk"') == 1
 
 
 @pytest.mark.parametrize('fungsi', [render.lembar_soal, render.lembar_penilaian])
