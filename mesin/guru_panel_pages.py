@@ -11,6 +11,7 @@ from typing import Mapping, Optional, Sequence
 
 import design_tokens as T
 from guru_panel_ikon import IKON_BAWAAN, IKON_MENU, ikon
+from guru_v2_shell import HREF_BILAH_HP, IKON_LAINNYA, LABEL_LAINNYA, RUTE_AKUN
 from teacher_shell import _halaman_stitch
 
 KELAS_BUNGKUS = "panel-guru-st"
@@ -106,6 +107,7 @@ GAYA = f"""<style>
 .pg-lnk:hover {{ text-decoration: underline; }}
 .pg-lnk:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 .pg-isi h2 .pg-lencana {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
+.pg-lainnya-hp {{ display: none; }}
 @media (max-width: 62rem) {{
   .pg-grid2 {{ grid-template-columns: minmax(0, 1fr); }}
 }}
@@ -115,6 +117,17 @@ GAYA = f"""<style>
   .pg-menu {{ display: flex; overflow-x: auto; gap: {T.SP_2}; padding: {T.SP_2} {T.SP_3};
     border-right: 0; border-bottom: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
   .pg-menu a {{ flex: none; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
+  .pg-menu {{ flex-wrap: wrap; overflow-x: visible; }}
+  .pg-menu > a.pg-hp-lainnya {{ display: none; }}
+  .pg-lainnya-hp {{ display: block; flex: none; }}
+  .pg-lainnya-hp[open] {{ flex-basis: 100%; }}
+  .pg-lainnya-hp > summary {{ display: flex; align-items: center; gap: {T.SP_2}; min-height: {T.TARGET_SENTUH};
+    padding: 0 {T.SP_3}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU};
+    cursor: pointer; list-style: none; font-weight: 700; }}
+  .pg-lainnya-hp > summary::-webkit-details-marker {{ display: none; }}
+  .pg-lainnya-hp > summary:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+  .pg-lainnya-isi {{ display: grid; gap: {T.SP_1}; margin-top: {T.SP_2}; }}
+  .pg-lainnya-isi a {{ border: 0; }}
   .pg-angka {{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {T.SP_2}; }}
   .pg-angka strong {{ font-size: 1.15rem; }}
   .pg-sesi {{ grid-template-columns: 4.75rem minmax(0, 1fr); gap: {T.SP_2}; }}
@@ -158,15 +171,35 @@ def _blok_profil_menu(nama: Optional[str], wa: Optional[str]) -> str:
             '<a href="/akun/kontak">Ubah nomor WA</a></div>' % (_e(nama), teks_wa))
 
 
+def _tautan_menu(i: Mapping, aktif: str, kelas: str = "") -> str:
+    tanda = ' aria-current="page"' if i["href"] == aktif else ""
+    lencana = '<span class="pg-lencana">%d</span>' % i["lencana"] if i.get("lencana") else ""
+    gambar = ikon(IKON_MENU.get(i["href"], IKON_BAWAAN))
+    atribut_kelas = ' class="%s"' % kelas if kelas else ""
+    return '<a href="%s"%s%s>%s<span>%s</span>%s</a>' % (
+        _e(i["href"]), atribut_kelas, tanda, gambar, _e(i["label"]), lencana)
+
+
+def _laci_lainnya(item: Sequence[Mapping], aktif: str) -> str:
+    """Laci "Lainnya" khusus HP (T4d, `<details>` tanpa JS): item di luar bilah v2 (`HREF_BILAH_HP`) plus Akun.
+
+    Di layar lebar tersembunyi; di HP item itu disembunyikan dari baris menu dan muncul di sini, sama dengan Panel Guru v2.
+    """
+    di_laci = [i for i in item if i["href"] not in HREF_BILAH_HP]
+    akun = {"href": RUTE_AKUN, "label": "Akun"}
+    isi = "".join(_tautan_menu(i, aktif) for i in di_laci) + _tautan_menu(akun, aktif)
+    return ('<details class="pg-lainnya-hp"><summary>%s<span>%s</span></summary><div class="pg-lainnya-isi">%s</div></details>'
+            % (IKON_LAINNYA, _e(LABEL_LAINNYA), isi))
+
+
 def menu(aktif: str, item: Sequence[Mapping], *, nama: Optional[str] = None, wa: Optional[str] = None) -> str:
-    """Menu samping. `item`: {href, label, lencana (int|None)}; `aktif` = href halaman ini."""
-    tautan = []
-    for i in item:
-        tanda = ' aria-current="page"' if i["href"] == aktif else ""
-        lencana = '<span class="pg-lencana">%d</span>' % i["lencana"] if i.get("lencana") else ""
-        gambar = ikon(IKON_MENU.get(i["href"], IKON_BAWAAN))
-        tautan.append('<a href="%s"%s>%s<span>%s</span>%s</a>' % (_e(i["href"]), tanda, gambar, _e(i["label"]), lencana))
-    return '<nav class="pg-menu" aria-label="Menu Panel Guru">%s%s</nav>' % ("".join(tautan), _blok_profil_menu(nama, wa))
+    """Menu samping. `item`: {href, label, lencana (int|None)}; `aktif` = href halaman ini.
+
+    Di HP hanya item bilah (`HREF_BILAH_HP`) yang tampil di baris menu; sisanya di laci "Lainnya".
+    """
+    tautan = "".join(_tautan_menu(i, aktif, "" if i["href"] in HREF_BILAH_HP else "pg-hp-lainnya") for i in item)
+    return '<nav class="pg-menu" aria-label="Menu Panel Guru">%s%s%s</nav>' % (
+        tautan, _laci_lainnya(item, aktif), _blok_profil_menu(nama, wa))
 
 
 def menu_dengan_gaya(aktif: str, item: Sequence[Mapping]) -> str:
