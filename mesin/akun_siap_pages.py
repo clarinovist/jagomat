@@ -19,8 +19,8 @@ ALAMAT_MASUK = "jagomat.id/masuk"
 COPY_ALIS = "Berhasil"
 COPY_SUB = "%s sudah masuk di HP ini. Simpan info di bawah supaya bisa masuk lagi nanti."
 COPY_CATATAN = (
-    "Tulis atau simpan nama login ini. Kalau sandinya lupa, Bunda/Ayah cukup chat admin dari nomor "
-    "WhatsApp yang tadi diisi."
+    "Tulis atau simpan nama login ini. Kalau sandinya lupa, Bunda/Ayah chat admin dari nomor WhatsApp "
+    "yang tadi diisi; admin mencocokkan nomornya dulu sebelum menyetel sandi baru."
 )
 COPY_LANGKAH_CEK = (
     "20 soal sesuai kelasnya, sekitar 25–30 menit. Biarkan %s mengerjakan sendiri.",
@@ -44,7 +44,7 @@ def nama_sapaan(nama_lengkap: Optional[str]) -> str:
 def _kartu_info(nama_login: str) -> str:
     baris = (
         ("Nama login", "<b>%s</b>" % _e(nama_login)),
-        ("Sandi", "Sandi yang tadi Bunda/Ayah buat"),
+        ("Sandi", "Sandi yang dibuat saat mendaftar"),
         ("Masuk di", _e(ALAMAT_MASUK)),
     )
     isi = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (_e(k), v) for k, v in baris)

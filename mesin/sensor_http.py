@@ -156,8 +156,8 @@ def form_akun(penangan):
         import product_analytics_http as lama
         cabut_token=lama._token(p,penangan._ambil_token(),'sensor-cabut')
         return ('<section class="kartu-st akun-pilihan-data" id="sensor"><h2>Kesepakatan dan pilihan data</h2>'+ringkas+status+
-                '<p class="sub">Data tambahan membantu memperbaiki Jagomat: aktivitas penggunaan, ringkasan hasil, '
-                'dan kategori topik percakapan. Tidak menyalin jawaban atau isi pesan mentah ke analitik.</p>'
+                '<p class="sub">Data tambahan membantu memperbaiki Jagomat: aktivitas penggunaan dan ringkasan hasil. '
+                'Tidak menyalin jawaban mentah ke analitik.</p>'
                 '<a class="akun-tautan-st" href="/persetujuan">Tinjau atau ubah persetujuan</a>'
                 '<p class="sub">Menolak penggunaan tambahan tidak mengurangi fitur belajar inti.</p>'
                 '<details class="akun-bahaya-st"><summary>Cabut izin dan hapus data tambahan</summary>'

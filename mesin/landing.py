@@ -343,7 +343,7 @@ pribadi lainnya.</li>
 <h2>Kesepakatan awal dan sensor perbaikan</h2>
 <p>Pada pendaftaran atau kunjungan awal setelah perubahan kebijakan, Anda dapat menyetujui
 syarat dan memilih penggunaan tambahan dalam satu layar. Tombol Setuju dan lanjut hanya
-menyimpan pilihan yang dicentang (bawaan tidak ada yang dicentang). Tombol Setuju dan aktifkan
+menyimpan pilihan yang dicentang (untuk akun baru tidak ada yang dicentang). Tombol Setuju dan aktifkan
 semua pilihan menyetujui analitik internal alur serta ringkasan jawaban/hasil/pola kesalahan
 pada konfirmasi pertama. Pilihan opsional dapat diubah kemudian melalui Akun; menolak tidak
 mengurangi fitur belajar inti.</p>
