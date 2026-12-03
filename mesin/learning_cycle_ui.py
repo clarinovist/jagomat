@@ -574,7 +574,7 @@ def render_rencana(
     petunjuk = ""
     if rencana.tindakan == "konfirmasi_hasil":
         petunjuk = (
-            '<p class="petunjuk-sesudah-cta-st">Belum yakin? Pilih <b>Simpan draf</b> '
+            '<p class="petunjuk-sesudah-cta-st">Belum yakin? Pilih <b>Simpan tinjauan</b> '
             'di halaman hasil untuk melanjutkan nanti. Konfirmasi hanya setelah hasil diperiksa.</p>'
         )
     return (

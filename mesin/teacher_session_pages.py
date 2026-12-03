@@ -39,7 +39,7 @@ def _rincian_triase(wajib: int, cek_dugaan: int, tanya_cara: int, *, cek_penguas
     """Ringkasan sisa tinjauan yang membedakan wajib dari yang boleh dikerjakan bila sempat."""
     bagian = []
     if wajib:
-        bagian.append(f'{wajib} soal wajib Anda putuskan sebelum Konfirmasi hasil sesi.')
+        bagian.append(f'{wajib} soal wajib Anda putuskan sebelum Konfirmasi hasil.')
     else:
         bagian.append('Tidak ada soal yang wajib diputuskan; hasil siap dikonfirmasi.')
     if cek_dugaan:
@@ -91,6 +91,21 @@ def _jejak_profil_v2(profil: str, nama: str) -> str:
     return (
         f'<div class="sesi-jejak-st"><a href="{html.escape(profil)}?tab=diagnosis">&larr; '
         f'{html.escape(nama)} &middot; Latihan &amp; Diagnosis</a></div>'
+    )
+
+
+def _kartu_arti_kode() -> str:
+    """Lipatan Arti kode untuk guru; teks diambil dari KAMUS_ORTU (satu sumber)."""
+    from reports import KAMUS_ORTU  # impor lokal: reports memuat teacher_pages
+
+    baris = "".join(
+        f"<li><b>{html.escape(kode)}</b> · {html.escape(sebutan)} — {html.escape(arti)}</li>"
+        for kode, sebutan, arti in KAMUS_ORTU
+    )
+    return (
+        '<details class="koreksi-opsi-st koreksi-arti-kode-st">'
+        "<summary>Arti kode</summary>"
+        f'<ul class="koreksi-catatan-st">{baris}</ul></details>'
     )
 
 
@@ -207,6 +222,7 @@ def halaman_sesi_stitch(
     kartu_perlu_diperiksa = []
     kartu_tanyakan_cara = []
     kartu_tercatat = []
+    ada_tambah_foto = False
     antrean_tinjauan = []
     outcome_tampilan = []
     wajib_diputuskan = 0
@@ -502,13 +518,13 @@ def halaman_sesi_stitch(
             '<p class="koreksi-catatan-st koreksi-status-dugaan-st">Dugaan Jagomat. Boleh disetujui apa adanya saat konfirmasi.</p>'
             if butir_dugaan else ''
         )
-        minta_foto = (
-            '<p class="koreksi-catatan-st">Minta anak menulis caranya di kertas, '
-            'lalu foto. Simpan draf sebelum pindah ke Lampiran. '
-            f'<a href="/sesi/{sesi_id}/lampiran">Minta foto cara</a></p>'
-            if kategori_tinjauan == TANYAKAN_CARA and peran == 'guru'
-            and not sesi_dibatalkan and (not pilihan_pg or ada_foto) else ''
+        tambah_foto = (
+            '<p class="koreksi-catatan-st">'
+            + ('Minta anak menulis caranya di kertas, lalu foto. ' if kategori_tinjauan == TANYAKAN_CARA else '')
+            + f'<a href="/sesi/{sesi_id}/lampiran">Tambah foto</a></p>'
+            if peran == 'guru' and not sesi_dibatalkan and (not pilihan_pg or ada_foto) else ''
         )
+        ada_tambah_foto = ada_tambah_foto or bool(tambah_foto)
         kontrol_tinjauan = review_pages.kontrol(kon, sid, tinjauan_butir, draf_butir)
         ada_catatan = bool(
             cara_tampil.strip() or belum_terpilih or koreksi_jawaban
@@ -546,7 +562,7 @@ def halaman_sesi_stitch(
         )
         petunjuk_penilaian = (
             'Sesi dibatalkan; penilaian ini hanya untuk melihat riwayat.' if sesi_dibatalkan else
-            'Simpan draf: pilihan tersimpan, hasil belum final. Konfirmasi hasil sesi: penilaian jadi final, termasuk dugaan Jagomat yang dipakai.'
+            'Simpan tinjauan: pilihan tersimpan, hasil belum final. Konfirmasi hasil: penilaian jadi final, termasuk dugaan Jagomat yang dipakai.'
         )
         dampak_lewati = 'Saat dikonfirmasi, soal ini dicatat sebagai dilewati: bukan benar, bukan salah, dan tidak dihitung sebagai bukti. Jawaban dan catatan anak tetap tersimpan.'
         playbook = ''
@@ -596,7 +612,7 @@ def halaman_sesi_stitch(
     <fieldset class="koreksi-pemahaman-st">
       <legend>Tinjau bersama anak</legend>
       <p class="koreksi-tanya-st">Tanyakan: “{html.escape(pertanyaan_tinjauan)}”</p>
-      {minta_foto}
+      {tambah_foto}
       <fieldset class="koreksi-radio-paham-st">
         <legend>Apakah anak bisa menjelaskan caranya?</legend>
         <div class="koreksi-pilihan-paham-grid-st">{pilihan_pemahaman}</div>
@@ -695,11 +711,11 @@ def halaman_sesi_stitch(
             pengantar_triase = _rincian_triase(
                 wajib_diputuskan, cek_dugaan, perlu_tanya,
                 cek_penguasaan=info["tujuan"] in {"evaluasi", "checkpoint"},
-            ) + f'{rincian_tercatat} Semua hasil tetap disahkan bersama saat Konfirmasi hasil sesi.'
+            ) + f'{rincian_tercatat} Semua hasil tetap disahkan bersama saat Konfirmasi hasil.'
         else:
             pengantar_triase = (
                 f'Tinjauan {tercatat} soal sudah tercatat; tidak perlu membuka kartu '
-                'satu per satu. Semua hasil tetap disahkan bersama saat Konfirmasi hasil sesi.'
+                'satu per satu. Semua hasil tetap disahkan bersama saat Konfirmasi hasil.'
             )
         status_sesi = (
             '<div class="status-sesi-st selesai">'
@@ -754,7 +770,7 @@ def halaman_sesi_stitch(
             )
         aksi_konfirmasi = ""
         if not sesi_dibatalkan:
-            label_konfirmasi = "Konfirmasi ulang hasil sesi" if pernah_dikonfirmasi else "Konfirmasi hasil sesi"
+            label_konfirmasi = "Konfirmasi ulang hasil" if pernah_dikonfirmasi else "Konfirmasi hasil"
             aksi_konfirmasi = (
                 f'<button type="submit" formaction="/sesi/{sesi_id}/konfirmasi">'
                 f'{label_konfirmasi}</button>'
@@ -765,7 +781,7 @@ def halaman_sesi_stitch(
                 '<section class="kelompok-tinjauan-st perlu-diperiksa-st" '
                 'aria-labelledby="judul-perlu-diperiksa">'
                 '<h2 id="judul-perlu-diperiksa">Perlu diperiksa</h2>'
-                '<p class="koreksi-catatan-st">Soal bertanda wajib harus diputuskan sebelum Konfirmasi hasil sesi. '
+                '<p class="koreksi-catatan-st">Soal bertanda wajib harus diputuskan sebelum Konfirmasi hasil. '
                 'Dugaan Jagomat boleh disetujui apa adanya.</p>'
                 + ''.join(kartu_perlu_diperiksa) + '</section>'
             )
@@ -782,7 +798,7 @@ def halaman_sesi_stitch(
                 '<section class="kelompok-tinjauan-st koreksi-tercatat-st" id="tinjauan-tercatat">'
                 f'<h2>Tinjauan tercatat · {len(kartu_tercatat)} soal tidak perlu dibuka lagi</h2>'
                 '<p class="koreksi-catatan-st">Termasuk jawaban salah yang sudah diperiksa. '
-                'Semuanya ikut final saat Konfirmasi hasil sesi. Buka lagi kalau perlu mengubah.</p>'
+                'Semuanya ikut final saat Konfirmasi hasil. Buka lagi kalau perlu mengubah.</p>'
                 + ''.join(kartu_tercatat) + '</section>'
             )
         if sesi_dibatalkan:
@@ -793,15 +809,20 @@ def halaman_sesi_stitch(
             urutan_aksi = (
                 f'<p class="koreksi-sisa-st"><b>{f"{wajib_diputuskan} wajib diputuskan" if wajib_diputuskan else "Sudah dikonfirmasi" if konfirmasi_masih_aktif and draf_koreksi is None else "Siap dikonfirmasi"}</b></p>'
                 '<div class="koreksi-aksi-sesi-st">'
-                f'<button type="submit" class="sekunder" formaction="/sesi/{sesi_id}/tinjauan">Simpan draf</button>'
+                f'<button type="submit" class="sekunder" formaction="/sesi/{sesi_id}/tinjauan">Simpan tinjauan</button>'
                 f'{aksi_konfirmasi}</div>'
+            )
+            catatan_foto = (
+                '<p class="koreksi-catatan-st">Tambah foto membuka Lampiran; simpan tinjauan dulu agar pilihan yang belum tersimpan tidak hilang.</p>'
+                if ada_tambah_foto else ''
             )
             penjelasan_aksi = (
                 '<div class="koreksi-penjelasan-aksi-st">'
                 '<p class="koreksi-catatan-st">Berlaku untuk seluruh sesi. '
-                'Simpan draf kalau mau lanjut nanti; hasil belum final.</p>'
+                'Simpan tinjauan kalau mau lanjut nanti; hasil belum final.</p>'
                 '<p class="koreksi-catatan-st">Konfirmasi menyimpan semua isian dan mengesahkan hasil sesi. '
-                'Jagomat memeriksa kelengkapannya dan menandai bagian yang masih kurang.</p></div>'
+                'Jagomat memeriksa kelengkapannya dan menandai bagian yang masih kurang.</p>'
+                f'{catatan_foto}</div>'
             )
             from review_navigation import render_antrean
             navigasi_tinjauan = (
@@ -820,16 +841,16 @@ def halaman_sesi_stitch(
                 + ('' if drill else '<li><b>Menebak:</b> periksa cara anak, bukan hanya jawaban akhirnya.</li>')
                 + '</ul><p class="koreksi-catatan-st">Pilihan pertama memakai dugaan Jagomat. Pilihan lain berarti Anda menetapkan sendiri.</p>'
                 '<p class="koreksi-catatan-st">Setuju dengan dugaan Jagomat? Tidak perlu mengubah pilihan. '
-                'Konfirmasi hasil sesi berarti Anda menyetujui semua penilaian, termasuk dugaan yang dipakai. '
-                'Simpan draf belum membuat hasil final.</p>'
-                '<p class="koreksi-catatan-st">Pilihan dropdown baru disimpan setelah menekan Simpan draf atau Konfirmasi hasil sesi. '
+                'Konfirmasi hasil berarti Anda menyetujui semua penilaian, termasuk dugaan yang dipakai. '
+                'Simpan tinjauan belum membuat hasil final.</p>'
+                '<p class="koreksi-catatan-st">Pilihan dropdown baru disimpan setelah menekan Simpan tinjauan atau Konfirmasi hasil. '
                 'Ringkasan di atas baru berubah setelah disimpan.</p>'
                 '<p class="koreksi-catatan-st">Belum yakin? Lihat cara anak dulu. Jangan menebak penilaian hanya supaya bisa lanjut.</p>'
                 '</details>'
             )
             form_hasil = (
                 f'<form id="form-koreksi-{sesi_id}" method="post" action="/sesi/{sesi_id}" data-tinjauan-ringkas>'
-                f'<div class="koreksi-simpan-st">{urutan_aksi}</div>{penjelasan_aksi}{legenda_penilaian}{navigasi_tinjauan}'
+                f'<div class="koreksi-simpan-st">{urutan_aksi}</div>{penjelasan_aksi}{legenda_penilaian}{_kartu_arti_kode()}{navigasi_tinjauan}'
                 f'{kumpulan_kartu}<input type="hidden" name="hadir_sertakan_pemetaan" value="1">{opsi_pemetaan}'
                 '</form>'
             )

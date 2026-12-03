@@ -116,8 +116,8 @@ def test_tombol_konfirmasi_tetap_ada_setelah_dikonfirmasi_dan_setelah_koreksi(db
             teacher_pages.halaman_sesi_stitch(kon, sesi_id)
         )
 
-    assert halaman_terkonfirmasi.count(">Konfirmasi ulang hasil sesi</button>") == 1
-    assert halaman_setelah_koreksi.count(">Konfirmasi ulang hasil sesi</button>") == 1
+    assert halaman_terkonfirmasi.count(">Konfirmasi ulang hasil</button>") == 1
+    assert halaman_setelah_koreksi.count(">Konfirmasi ulang hasil</button>") == 1
     assert 'formaction="/sesi/{}/konfirmasi"'.format(sesi_id) in halaman_setelah_koreksi
 
 
@@ -259,6 +259,6 @@ def test_penjelasan_exception_first_tidak_memakai_klaim_aman(db):
 
     assert "soal aman" not in halaman
     assert "Tanyakan cara anak" in halaman
-    assert "tetap disahkan bersama saat Konfirmasi hasil sesi" in halaman
+    assert "tetap disahkan bersama saat Konfirmasi hasil" in halaman
     assert "Konfirmasi menyimpan semua isian dan mengesahkan hasil sesi." in halaman
     assert ">Simpan koreksi</button>" not in halaman

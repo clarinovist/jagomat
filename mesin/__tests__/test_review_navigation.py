@@ -120,8 +120,8 @@ def test_antrean_kosong_dan_pekerjaan_sebagian_tanpa_mengubah_form_atau_data(db)
             assert kartu['tabindex'] == '-1'
         form = FormKoreksi(html, sesi).data
         assert all(f'jwb_{sid}' in form for sid in ids)
-        assert html.count('>Simpan draf</button>') == 1
-        assert html.count('>Konfirmasi hasil sesi</button>') == 1
+        assert html.count('>Simpan tinjauan</button>') == 1
+        assert html.count('>Konfirmasi hasil</button>') == 1
         assert tuple(kon.iterdump()) == sebelum
 
 
@@ -244,8 +244,8 @@ def test_simpan_tinjauan_redirect_get_menampilkan_status_tetap(server):
     status,html,_=s.minta(f'/sesi/{s.sesi}/tinjauan',auth=('guru',SANDI_GURU),data=data)
     assert status==200
     assert 'Tinjauan tersimpan. Konfirmasi hasil tetap merupakan langkah terpisah.' in html
-    assert html.count('>Simpan draf</button>')==1
-    assert html.count('>Konfirmasi hasil sesi</button>')==1
+    assert html.count('>Simpan tinjauan</button>')==1
+    assert html.count('>Konfirmasi hasil</button>')==1
     assert FormKoreksi(html,s.sesi).data[f'catatan_tinjauan_{s.ids[1]}']=='Catatan tinjauan sintetis'
     with s.buka() as kon:
         assert kon.execute('SELECT count(*) FROM snapshot_outcome').fetchone()[0]==0

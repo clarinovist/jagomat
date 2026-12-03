@@ -188,7 +188,7 @@ def test_preview_escaped_dan_bacaan_parsial(db):
     ('isian', False, 'guru', True), ('pilihan_ganda', False, 'guru', False),
     ('pilihan_ganda', True, 'guru', True), ('isian', True, 'admin', False),
 ])
-def test_minta_foto_hanya_kategori_tepat_dan_tujuan_tidak_buntu(db, format_jawaban, ada_foto, peran, tampil):
+def test_tambah_foto_hanya_guru_dan_tujuan_tidak_buntu(db, format_jawaban, ada_foto, peran, tampil):
     with database.buka(db) as kon:
         _, sesi, butir = sesi_foto(kon, format_jawaban)
         database.tandai_selesai(kon, sesi)
@@ -199,12 +199,12 @@ def test_minta_foto_hanya_kategori_tepat_dan_tujuan_tidak_buntu(db, format_jawab
         sebelum = tuple(kon.iterdump())
         teks = teacher_pages.halaman_sesi_stitch(kon, sesi, peran=peran).decode()
         kartu = teks.split('<article class="koreksi-kartu-st')[1:]
-        cta = [k.split('</article>')[0] for k in kartu if '>Minta foto cara</a>' in k.split('</article>')[0]]
-        assert len(cta) == int(tampil)
+        tautan = [k.split('</article>')[0] for k in kartu if '>Tambah foto</a>' in k.split('</article>')[0]]
+        assert len(tautan) == (len(kartu) if tampil else 0)
+        assert ('Tambah foto membuka Lampiran' in teks) == bool(tampil)
         if tampil:
-            assert 'kategori-tanyakan_cara' in cta[0]
-            assert f'href="/sesi/{sesi}/lampiran"' in cta[0]
-            assert 'Simpan draf' in cta[0]
+            assert all(f'href="/sesi/{sesi}/lampiran"' in k for k in tautan)
+            assert any('kategori-tanyakan_cara' in k for k in tautan)
             assert 'name="foto"' in teacher_pages.halaman_sesi_lampiran(kon, sesi).decode()
         assert tuple(kon.iterdump()) == sebelum
 
@@ -218,7 +218,7 @@ def test_sesi_dibatalkan_tanpa_cta_foto_tetap_menampilkan_riwayat(db):
         database.batalkan_sesi(kon, sesi)
         sebelum = tuple(kon.iterdump())
         teks = teacher_pages.halaman_sesi_stitch(kon, sesi).decode()
-        assert '>Minta foto cara</a>' not in teks
+        assert '>Tambah foto</a>' not in teks
         assert 'kategori-tanyakan_cara' in teks
         assert 'Sesi dibatalkan' in teks
         assert tuple(kon.iterdump()) == sebelum

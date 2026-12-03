@@ -23,7 +23,7 @@ kode langganan bukan penawaran berbayar aktif.
    halaman **Isi dari lembar** meminta transkripsi guru tanpa menyebutnya bacaan AI.
    Terapkan tidak menggantikan tinjauan dan konfirmasi hasil.
 5. **Tinjau:** periksa jawaban, cara dan pemahaman; usulan diagnosis bukan keputusan
-   final. Simpan draf bila perlu, lalu **Konfirmasi hasil sesi** secara eksplisit.
+   final. Simpan tinjauan bila perlu, lalu **Konfirmasi hasil** secara eksplisit.
 6. **Perkembangan:** Ringkasan/Per materi memproyeksikan bukti yang sama dengan
    Beranda. Angka aktivitas bukan skor kemampuan; belum dinilai bukan tidak mampu.
 

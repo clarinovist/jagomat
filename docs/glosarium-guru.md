@@ -19,7 +19,7 @@ peran **Guru**; "Pendamping" hanya nama fitur AI. Pegangan bahasa yang sama deng
 | reducer / rencana reducer | langkah berikutnya |
 | outcome / snapshot / bukti append-only | hasil yang sudah final |
 | mengesahkan | membuat final / menjadi final |
-| konfirmasi (sebagai kata kerja bebas) | tetap "Konfirmasi hasil sesi" bila merujuk tombol |
+| konfirmasi (sebagai kata kerja bebas) | tetap "Konfirmasi hasil" bila merujuk tombol |
 | server memeriksa | Jagomat memeriksa |
 | dropdown | pilihan (kecuali kalimat yang sudah dikunci test lama) |
 | prompt | pertanyaan yang tertulis |
@@ -32,7 +32,7 @@ peran **Guru**; "Pendamping" hanya nama fitur AI. Pegangan bahasa yang sama deng
 
 ## Istilah yang dipertahankan
 
-`Belum yakin`, `Simpan draf`, `Konfirmasi hasil sesi`, `Tinjauan tercatat`, `Perlu diperiksa`,
+`Belum yakin`, `Simpan tinjauan`, `Konfirmasi hasil`, `Tinjauan tercatat`, `Perlu diperiksa`,
 `Tanyakan cara anak`, `Perlu pengenalan`, kode diagnosis B/K/H/E/T/N hanya pada pil kode guru,
 `pancingan` (istilah pedagogi), `fokus`, `latihan`, `langkah berikutnya`.
 

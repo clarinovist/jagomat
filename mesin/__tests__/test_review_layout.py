@@ -111,8 +111,8 @@ def test_jawaban_utama_dan_koreksi_sumber_native_tanpa_duplikasi_terbuka(db):
         assert len(Kartu(isi).sumber) == 3
         assert all('open' not in a for a in Kartu(isi).sumber)
         assert 'rekaman saat pengiriman belum tersedia' in isi
-        assert isi.count('>Simpan draf</button>') == 1
-        assert isi.count('>Konfirmasi hasil sesi</button>') == 1
+        assert isi.count('>Simpan tinjauan</button>') == 1
+        assert isi.count('>Konfirmasi hasil</button>') == 1
         for sid in ids:
             assert isi.count(f'name="jwb_{sid}"') == 1
         assert 'Konfirmasi menyimpan semua isian dan mengesahkan hasil sesi.' in isi

@@ -196,7 +196,7 @@ evaluasi berjeda → checkpoint → maju atau eskalasi.**
   konfirmasi eksplisit guru. `direview` dan `kode_final` mutable bukan bukti sendiri.
   Tinjauan sesi diproyeksikan exception-first sebagai **Perlu diperiksa**,
   **Tanyakan cara anak**, atau **Tinjauan tercatat**; kelompok terakhir bukan
-  pengesahan dan tetap disahkan bersama saat Konfirmasi hasil sesi. Kartu aktif
+  pengesahan dan tetap disahkan bersama saat Konfirmasi hasil. Kartu aktif
   menampilkan pertanyaan/jawaban, empat pilihan pemahaman, dan penilaian langsung;
   dua disclosure datar (catatan tambahan dan kunci) tertutup tanpa menghilangkan
   input saat menyimpan seluruh sesi. Accordion tidak menilai atau mengirim otomatis;

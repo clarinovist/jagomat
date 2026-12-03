@@ -274,7 +274,7 @@ textarea dasar `GAYA_GURU` yang tidak ditimpa aturan lebih spesifik. Tab profil 
 
 - topbar/header dan tombol di dalamnya (harus muat `height: 44px`), termasuk tombol
   Keluar di kepala Akun;
-- tombol bar Simpan draf/Konfirmasi di tinjauan editorial (versi dasar
+- tombol bar Simpan tinjauan/Konfirmasi hasil di tinjauan editorial (versi dasar
   `.koreksi-simpan-st button` 48px) dan tombol ringkas/lewati di kartu tinjauan;
 - tombol panel Pendamping inline (`.pendamping-inline button`), tombol kirim bulat
   Pendamping, `.tombol-kecil-st`, dan `.tombol-mata` (inset);

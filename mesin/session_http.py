@@ -402,7 +402,7 @@ def tangani_get(
                 ),
                 ("Hasil lembar tersimpan",): (
                     "Hasil dari lembar tersimpan. Putuskan soal yang wajib, "
-                    "lalu tekan Konfirmasi hasil sesi."
+                    "lalu tekan Konfirmasi hasil."
                 ),
             }.get(tuple(nilai for kunci, nilai in pasangan if kunci == "pesan"), "")
             tampilan_v2 = _tampilan_v2(penangan, kon, sesi_id)

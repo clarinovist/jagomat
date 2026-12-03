@@ -92,7 +92,7 @@ def test_benar_tanpa_catatan_paham_membuka_pendampingan_dan_form_utuh(server, tu
     assert m.tertutup(f'jwb_{s.sid}')
     assert len(m.ids) == len(set(m.ids))
     assert isi.count(f'id="form-koreksi-{s.sesi}"') == 1
-    assert isi.count('>Konfirmasi hasil sesi</button>') == 1
+    assert isi.count('>Konfirmasi hasil</button>') == 1
     assert 'Ada catatan' in isi
     assert not m.tertutup(f'kode_{s.sid}')
 

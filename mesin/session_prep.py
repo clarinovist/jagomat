@@ -36,7 +36,7 @@ SAAT_SESI = (
     "lalu anak memindai kode QR. Kertas sebagai cadangan: tombol Cetak di halaman sesi."
 )
 SETELAH_SESI = (
-    "Setelah sesi: buka Tinjau hasil untuk latihan anak, lalu Konfirmasi hasil sesi. "
+    "Setelah sesi: buka Tinjau hasil untuk latihan anak, lalu Konfirmasi hasil. "
     "Tautan laporan untuk orang tua muncul sesudah konfirmasi."
 )
 JUMLAH_GARIS_CATATAN = 6

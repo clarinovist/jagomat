@@ -73,7 +73,7 @@ def tindakan_tinjauan(*, benar, kode, pilihan, pemahaman, dilewati,
 
 
 def wajib_sebelum_konfirmasi(**parameter):
-    """Apakah butir ini harus diputuskan guru sebelum Konfirmasi hasil sesi.
+    """Apakah butir ini harus diputuskan guru sebelum Konfirmasi hasil.
 
     Proyeksi UI untuk ringkasan, bukan palang: server tetap otoritatif. Dibuat
     konservatif (fail-closed) agar UI tidak pernah menyebut lebih sedikit butir

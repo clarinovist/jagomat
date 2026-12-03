@@ -106,7 +106,7 @@ def test_default_mesin_roundtrip_tidak_menciptakan_override_atau_pengakuan(serve
         assert keadaan(s)[1] == []
         return
     assert "Usulan Jagomat:" in isi
-    assert "Konfirmasi hasil sesi berarti Anda menyetujui semua penilaian" in isi
+    assert "Konfirmasi hasil berarti Anda menyetujui semua penilaian" in isi
     assert kirim(s, data)[0] == 200
     hasil, snapshot, bukti = keadaan(s)
     for key in ("cara", "jawaban", "manual", "belum_pernah", "kode_usulan", "alasan", "malrule_id"):
@@ -279,7 +279,7 @@ def test_hierarki_form_tunggal_dan_palang_enter(server):
     assert "Kode (kosong" not in badan and "— pilih —" not in badan
     assert badan.count(f'action="/sesi/{s.sesi}"') == 1
     assert ">Simpan koreksi</button>" not in badan
-    assert badan.count(">Konfirmasi hasil sesi</button>") == 1
+    assert badan.count(">Konfirmasi hasil</button>") == 1
     assert re.search(r'<button type="submit" form="form-koreksi-\d+" hidden disabled', badan)
     paham = re.search(r'<fieldset class="koreksi-pemahaman-st">(.*?)</fieldset>', badan, re.S)[1]
     pengalaman = re.search(r'<details class="koreksi-opsi-st koreksi-tambahan-st"[^>]*>(.*?)</details>', badan, re.S)[1]
