@@ -47,7 +47,8 @@ a.{P}profil-g:hover b {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}profil-g b {{ display: block; font: 800 .9rem {T.FONT_HEADLINE}; }}
 .{P}profil-g small {{ font-size: .76rem; color: {T.PG_SUBTLE}; }}
 .{P}bilah-hp {{ display: none; }}
-.{P}isi {{ padding: {T.SP_4} {T.SP_6} {T.SP_8}; min-width: 0; }}
+.{P}isi {{ padding: {T.SP_4} {T.SP_6} {T.SP_8}; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_4}; }}
+.{P}isi > * {{ min-width: 0; }}
 .{P}layar-g {{ display: flex; flex-direction: column; gap: {T.SP_4}; }}
 .{P}judul-l h1, .{P}judul-l h2 {{ font-size: 1.5rem; font-weight: 800; letter-spacing: -.01em; }}
 .{P}judul-l p {{ color: {T.TEKS_VARIAN}; font-size: .92rem; margin: 2px 0 0; }}
@@ -95,7 +96,7 @@ a.{P}profil-g:hover b {{ color: {T.AKSEN_TEAL_TUA}; }}
 .{P}lnk-nama:hover {{ color: {T.AKSEN_TEAL_TUA}; text-decoration-color: {T.AKSEN_TEAL_TUA}; }}
 
 /* Bilah atas: cari + lonceng. */
-.{P}atas-isi {{ display: flex; align-items: center; gap: 10px; margin-bottom: {T.SP_4}; }}
+.{P}atas-isi {{ display: flex; align-items: center; gap: 10px; }}
 .{P}cari-g {{ position: relative; flex: 1; max-width: 440px; }}
 .{P}cari-g input {{ width: 100%; min-height: 42px; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   border-radius: 12px; padding: 0 {T.SP_3} 0 38px; font: 600 .9rem {T.FONT_BODY};
@@ -431,6 +432,7 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
 .{P}antre li {{ display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center;
   padding: 9px 0; border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; font-size: .86rem; }}
 .{P}antre li:first-child {{ border-top: 0; }}
+.{P}antre li > p:only-child, .{P}tindak li > p:only-child {{ grid-column: 1 / -1; margin: 0; }}
 .{P}antre .{P}av {{ width: 36px; height: 36px; font-size: .85rem; }}
 .{P}antre li.aktif {{ background: {T.ANAK_AKSEN_LATAR}; margin: 0 -10px; padding: 9px 10px;
   border-radius: 12px; border-top-color: transparent; }}
@@ -598,8 +600,7 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   .{P}bilah-hp .{P}merek {{ padding: 0; font-size: 1rem; }}
   .{P}bilah-hp .{P}av {{ width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: .85rem; margin-left: auto;
     text-decoration: none; }}
-  .{P}isi {{ padding: {T.SP_3} {T.SP_3} {T.SP_6}; }}
-  .{P}atas-isi {{ margin-bottom: {T.SP_3}; }}
+  .{P}isi {{ padding: {T.SP_3} {T.SP_3} {T.SP_6}; gap: {T.SP_3}; }}
   .{P}judul-l h1, .{P}judul-l h2 {{ font-size: 1.25rem; }}
   .{P}grid2, .{P}grid-kal {{ grid-template-columns: 1fr; }}
   .{P}k {{ padding: {T.SP_3}; }}
