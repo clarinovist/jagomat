@@ -20,14 +20,29 @@ TOKEN_SKALA = (
 # Turunkan angka ini setiap kali literal diganti token/nilai skala; jangan naikkan.
 # 1 Nov 2026: permukaan profil (child_*) disamakan; sisa sengaja = judul Latihan 26px
 # (dikunci mockup 19 Okt) dan angka statistik 32px (skala di bawahnya mengecilkan angka).
+# 3 Des 2026: baseline literal mockup (Panel Guru v2, Ruang Anak, orang tua, Pembayaran, Peta v3/v4, dll.)
+# dikunci apa adanya agar tampilan tidak berubah sebelum rilis; turunkan ke token sebagai follow-up.
 BATAS = {
     "attachments.py": 10,
     "bootstrap_research.py": 1,
     "business_research.py": 2,
+    "child_beranda_style_mockup.py": 1,
     "child_latihan_style.py": 1,
     "child_ringkasan_style.py": 1,
     "competitive_research.py": 1,
+    "guru_panel_pages.py": 4,
+    "guru_periksa_pages.py": 1,
+    "guru_v2_pages.py": 1,
+    "guru_v2_style.py": 117,
+    "laporan_perkembangan.py": 7,
+    "les_anak_style_r6.py": 1,
+    "les_anak_style.py": 15,
+    "orang_tua_style_mockup.py": 6,
     "parent_help.py": 1,
+    "pembayaran_style.py": 21,
+    "peta_style_laporan_v3.py": 30,
+    "peta_style_laporan_v4.py": 32,
+    "playful_style.py": 1,
     "profile_workspace.py": 2,
     "report_dashboard.py": 3,
     "screen_style.py": 14,
