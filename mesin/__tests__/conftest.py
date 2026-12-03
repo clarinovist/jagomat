@@ -40,6 +40,23 @@ os.environ.setdefault("OSN_TEORI_BILANGAN_VERSI", "2")
 os.environ.setdefault("OSN_KATALOG_VERSI", "1")
 
 
+_DIREKTORI_DB_BAWAAN = tempfile.mkdtemp(prefix="db-bawaan-uji-")
+_NOMOR_DB_BAWAAN = [0]
+
+
+@pytest.fixture(autouse=True)
+def db_bawaan_sintetis(monkeypatch):
+    """`database.buka()` tanpa path (mis. `pengaturan_les.semua`) tidak boleh menyentuh `mesin/latihan.db` lokal.
+
+    Tiap test mendapat path unik yang belum ada (pengaturan les = bawaan); test yang butuh DB sendiri tetap
+    menimpa `database.BAWAAN` lewat monkeypatch-nya. Per test (bukan env sekali) karena beberapa test me-reload
+    modul `database` dan mengembalikan BAWAAN ke path sumber.
+    """
+    import database
+    _NOMOR_DB_BAWAAN[0] += 1
+    monkeypatch.setattr(database, "BAWAAN", Path(_DIREKTORI_DB_BAWAAN) / ("latihan-%d.db" % _NOMOR_DB_BAWAAN[0]))
+
+
 @pytest.fixture(autouse=True)
 def storage_ai_sintetis(monkeypatch):
     """Setiap test memakai ledger AI privat sendiri; tidak pernah /data/nyata."""
