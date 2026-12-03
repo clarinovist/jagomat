@@ -56,7 +56,7 @@ def test_hasil_anak_lain_tidak_tampil_di_halaman_orang_tua_lain(ortu):
     assert kode == 200 and ID_HASIL not in isi and CATATAN_UJI not in isi
 
 
-def test_hasil_tidak_tampil_di_jalur_tautan_tanpa_login(ortu):
+def test_hasil_tampil_di_jalur_tautan_tanpa_login(ortu):
     _catat(ortu, ortu.a, catatan=CATATAN_UJI)
 
     with ortu.server.buka() as kon:
@@ -64,7 +64,7 @@ def test_hasil_tidak_tampil_di_jalur_tautan_tanpa_login(ortu):
             kon, orang_tua_http.konteks_tautan(ortu.akun_a.id_akun, ortu.a),
             ada_pin=False, baca_saja=True).decode("utf-8")
 
-    assert ID_HASIL not in teks and CATATAN_UJI not in teks
+    assert ID_HASIL in teks and CATATAN_UJI in teks
 
 
 def test_hasil_tetap_tampil_setelah_event_diarsip(ortu):

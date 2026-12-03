@@ -265,11 +265,13 @@ def _catatan_anak(ctx: _Konteks):
 
 
 def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool) -> str:
-    """Kartu Persiapan lomba dan bagian Hasil lomba untuk akun murid. Jalur tautan (`baca_saja`) tidak memanggilnya:
-    membaca Lomba menutup sesi yang habis (tulis), dan hasil resmi belum diuji untuk jalur tanpa login."""
-    if baca_saja:
-        return ""
-    return kartu_lomba.kartu(kon, ctx.siswa_id, kartu_lomba.waktu_kini()) + kartu_lomba.kartu_hasil(kon, ctx.siswa_id)
+    """Kartu Persiapan lomba dan bagian Hasil lomba, untuk akun murid dan jalur tautan (`baca_saja`, tanpa tulis).
+
+    Pemanggil sudah menjalankan gerbang PIN tirai sebelum isi halaman dibentuk; gerbang sakelar ada di kartu itu sendiri.
+    """
+    kini = kartu_lomba.waktu_kini()
+    return (kartu_lomba.kartu(kon, ctx.siswa_id, kini, baca_saja=baca_saja)
+            + kartu_lomba.kartu_hasil(kon, ctx.siswa_id))
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:
