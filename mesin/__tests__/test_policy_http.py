@@ -89,3 +89,14 @@ def test_admin_tidak_digated_dan_post_anonim_ditolak(server,monkeypatch):
     token=_login(server,'Admin-C',SANDI_ADMIN)
     assert 'Satu persetujuan' not in _minta(server,'/admin',cookie=token)[1]
     assert _minta(server,'/persetujuan',data={})[0]==404
+
+
+def test_gate_dan_persetujuan_tanpa_tautan_atau_teks_pendamping(server,monkeypatch):
+    setup(monkeypatch)
+    token=_login(server,'guru',SANDI_GURU)
+    gate=_minta(server,'/guru',cookie=token)[1]
+    tinjau=_minta(server,'/persetujuan',cookie=token)[1]
+    assert 'Satu persetujuan' in gate and 'Tidak ada hak penggunaan data tanpa batas.' in gate
+    assert 'Tidak ada hak penggunaan data tanpa batas.' in tinjau
+    for halaman in (gate,tinjau):
+        assert '/pendamping' not in halaman and 'Izin penyedia AI' not in halaman

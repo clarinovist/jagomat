@@ -429,11 +429,7 @@ def halaman_akun(
         kiri = kartu_sandi + arsip_kartu
 
     if section == "akun" and peran == "guru":
-        kanan = (
-            '<section class="kartu-st"><h2>Data Pendamping AI</h2>'
-            '<p class="sub">Kelola chat tersimpan dan izin pengiriman AI, juga saat pengiriman AI tidak tersedia.</p>'
-            '<a class="akun-tombol-garis-st" href="/pendamping/kelola">Kelola data Pendamping</a></section>'
-        ) + analitik
+        kanan = analitik
     if penuh and section == "langganan":
         penuh = f'<div class="akun-kolom-st akun-langganan-st">{penuh}</div>'
     isi_section = penuh or (

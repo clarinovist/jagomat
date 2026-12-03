@@ -29,7 +29,7 @@ function kabar(form) {
 }
 function pilihManual(teks, status) {
   try { window.prompt('Salin tautan ini:', teks); } catch (galat) {}
-  if (status) status.textContent = 'Tautan sudah dibuat, tetapi belum tersalin. Salin tautan yang tampil; berlaku 7 hari.';
+  if (status) status.textContent = 'Tautan sudah dibuat, tetapi belum tersalin. Salin tautan yang tampil; berlaku 12 jam.';
 }
 function salinLama(teks) {
   var bidang = document.createElement('textarea');
@@ -56,7 +56,7 @@ async function salin(teks, status) {
       return false;
     }
   }
-  if (status) status.textContent = 'Tautan sesi sudah disalin. Tempel di chat mana pun; berlaku 7 hari.';
+  if (status) status.textContent = 'Tautan sesi sudah disalin. Tempel di chat mana pun; berlaku 12 jam.';
   return true;
 }
 document.querySelectorAll('form[data-bagikan-sesi]').forEach(function (form) {

@@ -44,7 +44,7 @@ def bidang(*, revisi=0, operasi='', pilihan=(False,False,False)):
             'Hasil/chat memerlukan pencatatan alur. Pilihan dapat diubah kapan saja di Akun.</p>'
             +''.join(checks)+'<button type="submit" name="policy_aksi" value="pilihan">Setuju dengan pilihan ini</button></details>'
             '<button class="masuk-tombol-st" type="submit" name="policy_aksi" value="semua">Setuju &amp; aktifkan semua</button>'
-            '<p class="daftar-petunjuk-st">Izin penyedia AI pada fitur Pendamping tetap terpisah. Tidak ada hak penggunaan data tanpa batas.</p></section>')
+            '<p class="daftar-petunjuk-st">Tidak ada hak penggunaan data tanpa batas.</p></section>')
 
 
 def halaman(*, token, operasi, revisi, lanjut='/guru', pilihan=(False,False,False), galat=''):
@@ -126,8 +126,7 @@ def halaman_tinjau(*, pengguna, token, operasi, revisi, pilihan, dibuat, berakhi
         '90 hari. Tidak memproses histori sebelum izin. Izin tidak hilang saat restart biasa.</p>'
         '<p class="sub">Berlaku <a href="/syarat-penggunaan" target="_blank" rel="noopener">Syarat Penggunaan</a> '
         'dan <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>. '
-        'Izin penyedia AI pada fitur Pendamping tetap terpisah dan dikelola di '
-        '<a href="/pendamping/kelola">Data Pendamping</a>. Tidak ada hak penggunaan data tanpa batas.</p></details>'
+        'Tidak ada hak penggunaan data tanpa batas.</p></details>'
         '<section class="kartu-st akun-bahaya-kartu-st" aria-labelledby="judul-cabut-semua"><h2 id="judul-cabut-semua">Cabut semua izin</h2>'
         '<p class="sub">Menghapus data analitik tambahan. Data belajar dan percakapan asli tetap ada.</p>'
         '<form method="post" action="/analitik/sensor-cabut">'

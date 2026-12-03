@@ -558,7 +558,8 @@ td.nol {{ color: {T.PG_SUBTLE}; }}
   .{P}bilah-hp {{ display: flex; align-items: center; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4};
     background: {T.LATAR_KARTU}; border-bottom: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; }}
   .{P}bilah-hp .{P}merek {{ padding: 0; font-size: 1rem; }}
-  .{P}bilah-hp .{P}av {{ width: 34px; height: 34px; font-size: .85rem; margin-left: auto; }}
+  .{P}bilah-hp .{P}av {{ width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: .85rem; margin-left: auto;
+    text-decoration: none; }}
   .{P}isi {{ padding: {T.SP_3} {T.SP_3} {T.SP_6}; }}
   .{P}atas-isi {{ margin-bottom: {T.SP_3}; }}
   .{P}judul-l h1, .{P}judul-l h2 {{ font-size: 1.25rem; }}

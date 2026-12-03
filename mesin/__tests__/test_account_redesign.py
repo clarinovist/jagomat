@@ -53,12 +53,12 @@ def test_wadah_akun_satu_wadah_shell_guru_dua_kolom_tetap_muat(siap):
     assert not re.search(r'<div class="bungkus-st [^"]*\blebar\b', isi)
 
 
-def test_akun_saya_dua_kolom_sandi_di_kiri_pendamping_di_kanan(siap):
+def test_akun_saya_dua_kolom_sandi_di_kiri_analitik_di_kanan(siap):
     badan = _badan(_halaman(siap))
     grid = badan.split('<div class="akun-grid-st">', 1)[1]
     kiri, _, kanan = grid.partition('<div class="akun-kolom-st">')[2].partition('<div class="akun-kolom-st">')
     assert "<h2>Ganti kata sandi</h2>" in kiri and "Kelola data Pendamping" not in kiri
-    assert "<h2>Data Pendamping AI</h2>" in kanan and "Analitik uji" in kanan
+    assert "Analitik uji" in kanan and "Data Pendamping AI" not in kanan
 
 
 def test_tombol_keluar_ada_di_menu_topbar_bukan_di_kepala_atau_kartu_sandi(siap):
@@ -93,11 +93,10 @@ def test_bantuan_pemulihan_sejajar_tombol_ganti_sandi(siap):
     assert '<a href="/lupa-sandi">Bantuan pemulihan akun</a>' in baris
 
 
-def test_kartu_pendamping_memakai_tombol_garis(siap):
+def test_akun_guru_tanpa_kartu_pendamping_dan_analitik_tetap_tampil(siap):
     badan = _badan(_halaman(siap))
-    assert re.search(
-        r'<a class="akun-tombol-garis-st" href="/pendamping/kelola">Kelola data Pendamping</a>', badan
-    )
+    assert "/pendamping" not in badan and "Data Pendamping AI" not in badan
+    assert "Analitik uji" in badan
 
 
 def test_siswa_dua_kolom_daftar_kiri_form_tambah_kanan(siap):

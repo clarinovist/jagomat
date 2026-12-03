@@ -303,6 +303,13 @@ def test_beranda_v2_latihan_mandiri_menuju_daftar_anak(server, dunia):
     assert 'id="anak-akun"' in daftar  # jangkar tujuan ada
 
 
+def test_beranda_v2_profil_murid_mati_tanpa_kartu_latihan_mandiri(server, dunia, monkeypatch):
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: False)
+    kode, isi, _ = server.minta("/guru", auth=AKUN_A)
+    assert kode == 200 and "Latihan mandiri" not in isi  # tab tujuan tak terjangkau, kartu disembunyikan
+    assert "Buka daftar anak" not in isi and 'href="/guru/murid#anak-akun"' not in isi
+
+
 def test_beranda_v2_tanpa_anak_tanpa_kartu_latihan(server, dunia):
     kode, isi, _ = server.minta("/guru", auth=AKUN_C)
     assert kode == 200 and "Latihan mandiri" not in isi and "#anak-akun" not in isi

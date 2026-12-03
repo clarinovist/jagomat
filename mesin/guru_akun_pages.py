@@ -3,7 +3,7 @@
 Hanya renderer. Form memakai rute dan field lama tanpa perubahan: WhatsApp -> POST /akun/kontak {token, wa}; sandi ->
 POST /akun {aksi=sandi, lama, baru, ulang}; tambah anak -> POST /akun {aksi=anak_baru, nama, kelas_sekolah, nama_akun,
 sandi_anak}. Langganan tidak dirender (tanpa grant aktif dan runtime tidak terpasang, 2 Des). Kartu Data Pendamping
-dan panel persetujuan analitik tetap (kewajiban data pengguna). Kelola kelas/hapus anak tetap di /akun?section=siswa.
+dihapus (3 Des); panel persetujuan analitik tetap (kewajiban data pengguna). Kelola kelas/hapus anak tetap di /akun?section=siswa.
 """
 from __future__ import annotations
 
@@ -63,15 +63,17 @@ def _kartu_sandi(data: Mapping) -> str:
     )
 
 
-def _butir_anak(a: Mapping) -> str:
+def _butir_anak(a: Mapping, profil_aktif: bool) -> str:
     rinci = " · ".join(x for x in (a.get("kelas") or "", ("login %s" % a["login"]) if a.get("login") else "") if x)
-    return ('<li><span><b>%s</b><small>%s</small></span><a class="%st %st-garis %st-kecil" href="/guru/anak/%d">'
-            'Lihat di Murid</a></li>' % (_e(a["nama"]), _e(rinci), P, P, P, int(a["siswa_id"])))
+    tautan = ('<a class="%st %st-garis %st-kecil" href="/guru/anak/%d">Lihat di Murid</a>'
+              % (P, P, P, int(a["siswa_id"]))) if profil_aktif else ""
+    return '<li><span><b>%s</b><small>%s</small></span>%s</li>' % (_e(a["nama"]), _e(rinci), tautan)
 
 
 def _kartu_anak(data: Mapping) -> str:
     anak = data.get("anak") or ()
-    daftar = ('<ul class="%sriw">%s</ul>' % (P, "".join(_butir_anak(a) for a in anak))) if anak else (
+    profil_aktif = bool(data.get("profil_murid_aktif"))
+    daftar = ('<ul class="%sriw">%s</ul>' % (P, "".join(_butir_anak(a, profil_aktif) for a in anak))) if anak else (
         '<p class="%ssub">Belum ada anak di akunmu.</p>' % P)
     tambah = (
         '<details><summary>Tambah anak</summary><form method="post" action="/akun">'
@@ -97,18 +99,12 @@ def _kartu_anak(data: Mapping) -> str:
     )
 
 
-def _kartu_pendamping() -> str:
-    return S.kartu('<h3>Data Pendamping AI</h3><p class="%ssub">Kelola chat tersimpan dan izin pengiriman AI, juga '
-                   'saat pengiriman AI tidak tersedia.</p><div class="%sbaris-aksi"><a class="%st %st-garis %st-kecil" '
-                   'href="/pendamping/kelola">Kelola data Pendamping</a></div>' % (P, P, P, P, P))
-
-
 def isi(data: Mapping) -> str:
     sub = "Kak %s · %s" % (data["nama"], data["login"])
     return (
         S.judul("Akun", sub) + _kabar(data)
-        + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s%s</div></div>'
-        % (P, P, _kartu_wa(data), _kartu_sandi(data), P, _kartu_anak(data), _kartu_pendamping(),
+        + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s</div></div>'
+        % (P, P, _kartu_wa(data), _kartu_sandi(data), P, _kartu_anak(data),
            data.get("analitik") or "")
     )
 

@@ -206,9 +206,9 @@ def _minggu(m: Optional[Mapping]) -> str:
     return S.kartu('<h3>Minggu ini</h3><div class="%subin">%s</div>' % (P, butir))
 
 
-def _latihan_mandiri(jumlah_anak: int) -> str:
+def _latihan_mandiri(jumlah_anak: int, profil_aktif: bool = False) -> str:
     """Kartu "Latihan mandiri" v2 (P3 3e): ke daftar "Anak di akunmu" (tab Latihan & Diagnosis), bukan /guru?tampilan=latihan."""
-    if not jumlah_anak:
+    if not jumlah_anak or not profil_aktif:
         return ""
     import guru_anak_pages
     return S.kartu('<h3>Latihan mandiri</h3><p class="%ssub">%d anak di akunmu punya ruang latihan sendiri. '
@@ -224,7 +224,7 @@ def beranda(data: Mapping, ident) -> bytes:
         + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s%s%s%s</div></div>'
         % (P, P, _bagian_jadwal_beranda(data["sesi"]), _ganti(data.get("tawaran_pengganti") or ()),
            P, _murid_baru(data.get("murid_baru") or ()), _perlu(data.get("perlu") or ()),
-           _latihan_mandiri(data.get("jumlah_anak") or 0),
+           _latihan_mandiri(data.get("jumlah_anak") or 0, bool(data.get("profil_murid_aktif"))),
            _notifikasi(data.get("notifikasi") or ()), _minggu(data.get("minggu")))
     )
     belum = sum(1 for n in (data.get("notifikasi") or ()) if not n.get("dibaca"))

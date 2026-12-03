@@ -80,11 +80,12 @@ def kirim(penangan, principal, *, pesan: str = "", galat: str = "", wa: Optional
             baris = kontak_akun.ambil(kon, principal.id_akun)
             wa = baris["wa"] if baris else ""
         anak = _anak(kon, principal.pengguna)
-    data = {"nama": panel_http._nama_guru(principal), "login": principal.pengguna, "pesan": pesan, "galat": galat,
-            "wa": wa, "wa_galat": wa_galat, "token_wa": kontak_http.buat_token(principal, penangan._ambil_token()),
-            "anak": anak, "opsi_kelas": learning_profile_ui.opsi_kelas(), "analitik": _analitik(penangan)}
     gerbang = panel_http._gerbang(principal)
     gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
+    data = {"nama": panel_http._nama_guru(principal), "login": principal.pengguna, "pesan": pesan, "galat": galat,
+            "wa": wa, "wa_galat": wa_galat, "token_wa": kontak_http.buat_token(principal, penangan._ambil_token()),
+            "anak": anak, "opsi_kelas": learning_profile_ui.opsi_kelas(), "analitik": _analitik(penangan),
+            "profil_murid_aktif": bool(gerbang["murid"])}
     cat, periksa = panel_http._lencana(principal, gerbang)
     isi = ui.halaman(data, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
                      nama_guru=data["nama"], wa=panel_http._wa_guru(principal) or "")

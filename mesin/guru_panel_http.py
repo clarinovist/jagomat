@@ -281,6 +281,7 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
         "menu": item_menu({**gerbang, "lembaga": _pemilik_lembaga(principal)},
                           catatan=len(belum), periksa=len(antre)),
         "jumlah_anak": _jumlah_anak_sendiri(principal),
+        "profil_murid_aktif": bool(gerbang["murid"]),
         "wa": _wa_guru(principal),
     }
     return halaman.halaman_beranda((principal.pengguna, principal.peran), data)

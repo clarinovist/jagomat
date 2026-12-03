@@ -11,6 +11,7 @@ import re
 
 import pytest
 
+import guru_murid_http
 import guru_panel_http
 import kontak_akun
 from cek_http_kit import (  # noqa: F401
@@ -38,17 +39,25 @@ def _token_wa(isi: str) -> str:
     return m.group(1)
 
 
-def test_akun_v2_satu_halaman_hanya_anak_sendiri(server, keluarga, v2_hidup):
+def test_akun_v2_satu_halaman_hanya_anak_sendiri(server, keluarga, v2_hidup, monkeypatch):
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: True)
     kode, isi, _ = minta_mentah(server, "/akun", AKUN_A)
     assert kode == 200 and "Nomor WhatsApp" in isi and "Kata sandi" in isi and "Anak saya" in isi
     assert 'action="/akun/kontak"' in isi and 'name="aksi" value="sandi"' in isi and 'value="anak_baru"' in isi
     assert NAMA_A in isi and 'href="/guru/anak/%d"' % server.anak_a in isi
     assert NAMA_B not in isi and 'href="/guru/anak/%d"' % server.anak_b not in isi
     assert "tidak pernah ditampilkan ke anak" in isi
-    assert "Kelola data Pendamping" in isi  # Pendamping tetap (2 Des)
+    assert "/pendamping" not in isi  # kartu Data Pendamping dihapus (3 Des)
     assert "section=langganan" not in isi and "Langganan" not in isi
     _, isi_b, _ = minta_mentah(server, "/akun", AKUN_B)
     assert NAMA_B in isi_b and NAMA_A not in isi_b
+
+
+def test_akun_v2_profil_murid_mati_tanpa_tautan_lihat_di_murid(server, keluarga, v2_hidup, monkeypatch):
+    monkeypatch.setattr(guru_murid_http, "aktif", lambda: False)
+    kode, isi, _ = minta_mentah(server, "/akun", AKUN_A)
+    assert kode == 200 and NAMA_A in isi
+    assert "Lihat di Murid" not in isi and 'href="/guru/anak/%d"' % server.anak_a not in isi
 
 
 def test_akun_v2_semua_skrip_inline_diizinkan_csp(server, keluarga, v2_hidup):

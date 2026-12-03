@@ -7,12 +7,14 @@ sidebar, bilah cari + lonceng tampil di semua halaman. Pencarian memakai form GE
 from __future__ import annotations
 
 import html
+import logging
 
 import guru_v2_style as G
 import guru_panel_ikon as ikon_modul
 import design_tokens as T
 
 P = G.P
+_log = logging.getLogger(__name__)
 
 _LABEL_HP = {
     "/guru": "Beranda",
@@ -73,12 +75,23 @@ def samping(aktif: str, item: list, *, nama: str, wa: str = "", sub: str = "") -
 
 def bilah_hp(nama: str) -> str:
     return (
-        '<div class="%sbilah-hp">%s<span class="%sav">%s</span></div>'
-        % (P, merek(), P, _e(inisial(nama)))
+        '<div class="%sbilah-hp">%s<a class="%sav" href="%s" aria-label="Akun %s">%s</a></div>'
+        % (P, merek(), P, RUTE_AKUN, _e(nama), _e(inisial(nama)))
     )
 
 
-def bilah_atas(nama: str, belum_notif: int = 0, q: str = "") -> str:
+def _lonceng(belum_notif: int) -> str:
+    lencana = '<span class="%sbadge">%d</span>' % (P, int(belum_notif)) if belum_notif else ""
+    return (
+        '<a class="%slonceng" href="/guru/notifikasi" aria-label="Notifikasi">'
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" aria-hidden="true">'
+        '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/>'
+        '<path d="M10 21h4"/></svg>%s</a>' % (P, lencana)
+    )
+
+
+def bilah_atas(nama: str, belum_notif: int = 0, q: str = "", *, notif_aktif: bool = False) -> str:
     cari = (
         '<form class="%scari-g" method="get" action="/guru/cari" data-cari-murid-v2 role="search">'
         '<label class="%ssr" for="pg-cari-q">Cari murid</label>'
@@ -90,15 +103,18 @@ def bilah_atas(nama: str, belum_notif: int = 0, q: str = "") -> str:
         '<div class="%shasil-cari" data-hasil-cari-v2 hidden></div></form>'
         % (P, P, _e(q), P)
     )
-    lencana = '<span class="%sbadge">%d</span>' % (P, int(belum_notif)) if belum_notif else ""
-    lonceng = (
-        '<a class="%slonceng" href="/guru/notifikasi" aria-label="Notifikasi">'
-        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-        'stroke-width="2" stroke-linecap="round" aria-hidden="true">'
-        '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/>'
-        '<path d="M10 21h4"/></svg>%s</a>' % (P, lencana)
-    )
+    lonceng = _lonceng(belum_notif) if notif_aktif else ""
     return '<div class="%satas-isi">%s%s</div>' % (P, cari, lonceng)
+
+
+def _notifikasi_aktif() -> bool:
+    """Sakelar lonceng; galat membaca sakelar dicatat dan lonceng disembunyikan (aman gagal)."""
+    import guru_notifikasi_dasar
+    try:
+        return bool(guru_notifikasi_dasar.aktif())
+    except Exception:
+        _log.warning("lonceng Panel Guru disembunyikan: sakelar notifikasi tidak terbaca", exc_info=True)
+        return False
 
 
 def halaman(aktif: str, item: list, isi: str, *, judul: str, nama: str, wa: str = "",
@@ -108,7 +124,7 @@ def halaman(aktif: str, item: list, isi: str, *, judul: str, nama: str, wa: str 
     utama = (
         '<div class="%sbingkai"><div class="%sapp">%s%s<main class="%sisi">%s%s</main></div></div>'
         % (P, P, samping(aktif, item, nama=nama, wa=wa, sub=sub_profil),
-           bilah_hp(nama), P, bilah_atas(nama, belum_notif, q), isi)
+           bilah_hp(nama), P, bilah_atas(nama, belum_notif, q, notif_aktif=_notifikasi_aktif()), isi)
     )
     return halaman_guru_v2(judul, utama)
 
