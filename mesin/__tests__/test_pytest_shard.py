@@ -140,6 +140,8 @@ JUMLAH_RECOVERY = {
     "770cdd08dfa28e3557e7e55c2ed4764f7aa2ca72": 36675,
     # 36285 nodeid di Python 3.9, 3 Des 2026, koleksi 0 error (recovery-p10-final + hapus modul Pendamping yatim + fix(test) impor).
     "34d10661da953fab70cddb5f2d292eacee7ce4ff": 36285,
+    # 36438 nodeid di Python 3.9, 3 Des 2026, koleksi 0 error (93b21f35 + T4f-1 + guard guru_aktif lembaga; kontrak aa9b01ff).
+    "14cb82a29b02e4a6de77878975b14be640725a84": 36438,
 }
 
 
