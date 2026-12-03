@@ -31,6 +31,7 @@ import guru_tugas_buat as gtb
 import guru_tugas_dasar as dasar
 import guru_tugas_http as gth
 import guru_tugas_kesulitan as gtk
+import guru_tugas_pratinjau as pratinjau
 import jadwal_store as js
 import kontak_http
 import lembaga_http
@@ -56,6 +57,12 @@ POLA_ORDER = re.compile(r"kor_[0-9a-f]{32}")
 POLA_KELOMPOK = re.compile(r"klp_[0-9a-f]{32}")
 KUNCI_FORM = frozenset({"token", "untuk", "topik", "jumlah", "tenggat"})
 KUNCI_FORM_V2 = KUNCI_FORM | frozenset({"kesulitan"})
+KUNCI_FORM_AKSI = KUNCI_FORM_V2 | frozenset({"aksi"})
+KUNCI_FORM_PRATINJAU = KUNCI_FORM_AKSI | frozenset({"seed", "token_pratinjau"})
+KUNCI_FORM_SAH = (KUNCI_FORM, KUNCI_FORM_V2, KUNCI_FORM_AKSI, KUNCI_FORM_PRATINJAU)
+BATAS_KOLOM_TUGAS = len(KUNCI_FORM_PRATINJAU)  # kirim setelah pratinjau = 9 kolom; melebihi ini = form tak sah
+TEKS_SEED_TERPAKAI = "Soal pratinjau ini sudah dipakai. Klik Ganti semua soal."
+TEKS_PRATINJAU_GAGAL = "Soal belum bisa dipratinjau sekarang. Coba lagi sebentar."
 TEKS_KESULITAN_TAK_SAH = "Pilih tingkat kesulitan Mudah, Sedang, atau Sulit."
 TEKS_KESULITAN_TIDAK_TERSEDIA = "Tingkat kesulitan ini tidak tersedia untuk kelas anak."
 
@@ -206,12 +213,47 @@ def _dengan_kelas(opsi: List[dict]) -> List[dict]:
             for o in opsi]
 
 
-def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = "") -> str:
+def _isian_form(isian: Optional[dict]) -> Optional[dict]:
+    """Nilai awal form dari isian yang sudah divalidasi; semua string seperti nilai form."""
+    if isian is None:
+        return None
+    return {"topik": isian["topik"], "kesulitan": isian["kesulitan"], "jumlah": str(isian["jumlah"]),
+            "tenggat": isian["tenggat"] or ""}
+
+
+def _render_tab_buat_v2(principal, penangan, kini: str, untuk_terpilih: str = "", *,
+                        isian: Optional[dict] = None, pratinjau_html: str = "") -> str:
     import guru_tugas_buat_v2 as buat_v2
     opsi = _opsi_untuk_rinci(principal.id_akun, kini)
     token = form_token.buat_token(principal, penangan._ambil_token(), domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN) if opsi else ""
     return buat_v2.form(aksi=RUTE_BUAT, token=token, opsi=_dengan_kelas(opsi), topik=aturan.daftar_topik_tugas(),
-                        terpilih=untuk_terpilih, tanggal_min=gth.hari_ini_wib(kini).isoformat())
+                        terpilih=untuk_terpilih, tanggal_min=gth.hari_ini_wib(kini).isoformat(),
+                        isian=isian, pratinjau_html=pratinjau_html)
+
+
+def _kirim_hub(penangan, principal, kini: str, *, tab: str, saring: str = "semua", pesan: str = "",
+               form_html: str = "") -> None:
+    """Halaman Tugas & Penilaian (tiga tab) untuk guru; dipakai GET dan hasil pratinjau."""
+    import guru_panel_http
+    import guru_v2_pages
+    semua = _muat_semua_tugas(principal.id_akun, kini)
+    try:
+        antre = periksa_baca.antrean(principal.id_akun, kini)
+    except Exception:  # noqa: BLE001 - antrean gagal baca = kosong
+        antre = []
+    gerbang = guru_panel_http._gerbang(principal)
+    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
+    cat, periksa = guru_panel_http._lencana(principal, gerbang)
+    penangan._kirim_privat(guru_v2_pages.tugas({
+        "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan, "form_html": form_html,
+    }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
+        nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
+
+
+def _kirim_tab_buat(penangan, principal, kini: str, *, untuk: str, isian: Optional[dict] = None,
+                    pratinjau_html: str = "") -> None:
+    form_html = _render_tab_buat_v2(principal, penangan, kini, untuk, isian=isian, pratinjau_html=pratinjau_html)
+    _kirim_hub(penangan, principal, kini, tab="buat", form_html=form_html)
 
 
 def tangani_get(penangan, jalur: str) -> bool:
@@ -228,23 +270,9 @@ def tangani_get(penangan, jalur: str) -> bool:
     saring = (params.get("status") or ["semua"])[0]
     pesan = "Tugas berhasil dibuat." if (params.get("pesan") or [""])[0] == "dibuat" else ""
     kini = jadwal_http._kini()
-    semua = _muat_semua_tugas(principal.id_akun, kini)
-
-    import guru_panel_http
-    import guru_v2_pages
-    try:
-        antre = periksa_baca.antrean(principal.id_akun, kini)
-    except Exception:  # noqa: BLE001 - antrean gagal baca = kosong
-        antre = []
-    gerbang = guru_panel_http._gerbang(principal)
-    gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
-    cat, periksa = guru_panel_http._lencana(principal, gerbang)
-    penangan._kirim_privat(guru_v2_pages.tugas({
-        "semua": semua, "tab": tab, "saring": saring, "antre": antre, "pesan": pesan,
-        "form_html": (_render_tab_buat_v2(principal, penangan, kini, (params.get("untuk") or [""])[0])
-                      if tab == "buat" else ""),
-    }, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
-        nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
+    form_html = (_render_tab_buat_v2(principal, penangan, kini, (params.get("untuk") or [""])[0])
+                 if tab == "buat" else "")
+    _kirim_hub(penangan, principal, kini, tab=tab, saring=saring, pesan=pesan, form_html=form_html)
     return True
 
 
@@ -310,6 +338,93 @@ def _sasaran_buat(penangan, guru_id: str, siswa_ids: List[int], topik: str, kesu
     return sasaran
 
 
+def _isian_form_sah(data) -> bool:
+    """Bentuk field form: salah satu dari empat himpunan kunci, dan `aksi` (bila ada) dikenal."""
+    return set(data) in KUNCI_FORM_SAH and data.get("aksi", pratinjau.AKSI_KIRIM) in pratinjau.AKSI_SAH
+
+
+def _isian_buat(penangan, data, kini: str) -> Optional[dict]:
+    """Isian form yang sudah divalidasi; None setelah respons 400 dikirim (tanpa efek)."""
+    jumlah_teks = data["jumlah"].strip()
+    if not jumlah_teks.isdigit() or int(jumlah_teks) not in JUMLAH_SOAL_SAH:
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, "Pilih jumlah soal 5, 8, atau 10.")
+        return None
+    kesulitan = data.get("kesulitan", gtk.BAWAAN)
+    if kesulitan not in gtk.KODE_SAH:
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, TEKS_KESULITAN_TAK_SAH)
+        return None
+    topik = data["topik"]
+    try:
+        if not aturan.topik_tugas_sah(topik):
+            _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, gth.TEKS_TOPIK_TIDAK_SAH)
+            return None
+        tenggat = aturan.baca_tenggat(data["tenggat"], gth.hari_ini_wib(kini))
+    except ValueError as galat:
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
+        return None
+    return {"untuk": data["untuk"], "topik": topik, "kesulitan": kesulitan, "jumlah": int(jumlah_teks),
+            "tenggat": tenggat}
+
+
+def _seed_dari_form(data) -> Optional[int]:
+    """Seed dari field form bila berbentuk benar (1..SEED_MAKS); None bila tidak ada atau tak sah."""
+    teks = data.get("seed", "")
+    return int(teks) if pratinjau.POLA_SEED.fullmatch(teks) else None
+
+
+def _buat_semua(penangan, guru_id: str, sasaran, isian: dict, kini: str, *, seed: Optional[int] = None) -> None:
+    for sid, level in sasaran:
+        try:
+            gtb.buat_sesi_dan_catat(guru_id, sid, isian["topik"], isian["tenggat"], kini,
+                                    jumlah_soal=isian["jumlah"], level=level, seed=seed)
+        except gtb.GalatBuat as galat:
+            gth._kirim_galat_buat(penangan, galat.kode)
+            return
+    lembaga_http._alihkan(penangan, RUTE + "?tab=semua&pesan=dibuat")
+
+
+def _tampil_pratinjau(penangan, principal, data, isian: dict, sasaran, kini: str) -> None:
+    """Pilih seed baru lalu tampilkan soalnya di form. Tidak menulis sesi, tugas, atau bank soal."""
+    import guru_tugas_pratinjau_pages as pages
+    seed = pratinjau.pilih_seed([sid for sid, _ in sasaran], kecuali=_seed_dari_form(data))
+    if seed is None:
+        _kirim_tolak(penangan, 503, gth.JUDUL_TOLAK, TEKS_PRATINJAU_GAGAL)
+        return
+    try:
+        blok = pratinjau.blok_per_level(seed, isian["topik"], isian["jumlah"], sasaran)
+    except ValueError as galat:
+        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
+        return
+    token = pratinjau.buat_token(principal, penangan._ambil_token(), isian, seed)
+    _kirim_tab_buat(penangan, principal, kini, untuk=isian["untuk"], isian=_isian_form(isian),
+                    pratinjau_html=pages.kartu(blok, seed, token))
+
+
+def _kirim_seed(penangan, principal, data, isian: dict, sasaran, kini: str) -> None:
+    """Kirim dengan soal yang dipratinjau: token pratinjau sah untuk isian+seed, dan seed belum dipakai anak sasaran."""
+    seed = _seed_dari_form(data)
+    if seed is None:
+        penangan._tolak_isian()
+        return
+    if not pratinjau.token_sah(principal, penangan._ambil_token(), data["token_pratinjau"], isian, seed):
+        penangan._tolak_isian(403)
+        return
+    if seed in pratinjau.seed_terpakai([sid for sid, _ in sasaran]):
+        _kirim_tolak(penangan, 409, gth.JUDUL_TOLAK, TEKS_SEED_TERPAKAI)
+        return
+    _buat_semua(penangan, principal.id_akun, sasaran, isian, kini, seed=seed)
+
+
+def _proses_aksi(penangan, principal, data, isian: dict, sasaran, kini: str) -> None:
+    """`aksi=pratinjau` menampilkan soal; kirim dengan `seed` memakai soal pratinjau; selain itu jalur lama."""
+    if data.get("aksi") == pratinjau.AKSI_PRATINJAU:
+        _tampil_pratinjau(penangan, principal, data, isian, sasaran, kini)
+    elif "seed" in data:
+        _kirim_seed(penangan, principal, data, isian, sasaran, kini)
+    else:
+        _buat_semua(penangan, principal.id_akun, sasaran, isian, kini)
+
+
 def tangani_post(penangan, jalur: str) -> bool:
     if jalur != RUTE_BUAT:
         return False
@@ -322,8 +437,8 @@ def tangani_post(penangan, jalur: str) -> bool:
     except GalatForm as galat:
         gth._kirim_galat_laju(penangan, galat)
         return True
-    data = kontak_http._baca_form(penangan)
-    if data is None or set(data) not in (KUNCI_FORM, KUNCI_FORM_V2):
+    data = kontak_http._baca_form(penangan, batas_kolom=BATAS_KOLOM_TUGAS)
+    if data is None or not _isian_form_sah(data):
         penangan._tolak_isian()
         return True
     kini = jadwal_http._kini()
@@ -335,35 +450,12 @@ def tangani_post(penangan, jalur: str) -> bool:
                                 domain=DOMAIN_TOKEN, aksi=AKSI_TOKEN):
         penangan._tolak_isian(403)
         return True
-    jumlah_teks = data["jumlah"].strip()
-    if not jumlah_teks.isdigit() or int(jumlah_teks) not in JUMLAH_SOAL_SAH:
-        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, "Pilih jumlah soal 5, 8, atau 10.")
+    isian = _isian_buat(penangan, data, kini)
+    if isian is None:
         return True
-    jumlah = int(jumlah_teks)
-    kesulitan = data.get("kesulitan", gtk.BAWAAN)
-    if kesulitan not in gtk.KODE_SAH:
-        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, TEKS_KESULITAN_TAK_SAH)
-        return True
-    topik = data["topik"]
-    try:
-        if not aturan.topik_tugas_sah(topik):
-            _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, gth.TEKS_TOPIK_TIDAK_SAH)
-            return True
-        tenggat = aturan.baca_tenggat(data["tenggat"], gth.hari_ini_wib(kini))
-    except ValueError as galat:
-        _kirim_tolak(penangan, 400, gth.JUDUL_TOLAK, str(galat))
-        return True
-
-    sasaran = _sasaran_buat(penangan, principal.id_akun, siswa_ids, topik, kesulitan, tenggat, kini)
+    sasaran = _sasaran_buat(penangan, principal.id_akun, siswa_ids, isian["topik"], isian["kesulitan"],
+                            isian["tenggat"], kini)
     if sasaran is None:
         return True
-
-    for sid, level in sasaran:
-        try:
-            gtb.buat_sesi_dan_catat(principal.id_akun, sid, topik, tenggat, kini, jumlah_soal=jumlah, level=level)
-        except gtb.GalatBuat as galat:
-            gth._kirim_galat_buat(penangan, galat.kode)
-            return True
-
-    lembaga_http._alihkan(penangan, RUTE + "?tab=semua&pesan=dibuat")
+    _proses_aksi(penangan, principal, data, isian, sasaran, kini)
     return True

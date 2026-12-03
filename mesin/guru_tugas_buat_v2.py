@@ -1,7 +1,9 @@
 """Form "Buat tugas" Panel Guru v2 mengikuti mockup (P6f): Untuk, Kelas, Topik, Kompetensi, Tingkat kesulitan,
 Jumlah soal, Tenggat.
 
-Server menerima `token, untuk, topik, jumlah, tenggat` dan `kesulitan` (`guru_tugas_penilaian_http.KUNCI_FORM_V2`).
+Server menerima `token, untuk, topik, jumlah, tenggat`, `kesulitan` (`guru_tugas_penilaian_http.KUNCI_FORM_V2`) dan
+`aksi`: "pratinjau" (tampilkan soal) atau "kirim" (buat tugas). Tombol bawaan "Pratinjau soal" dan "Kirim tugas" memakai
+aksi itu; setelah pratinjau, baris tombol diganti kartu pratinjau yang punya tombolnya sendiri.
 Tingkat kesulitan (keputusan Pemilik 3 Des 2026): Mudah, Sedang, Sulit dengan label relatif kelas anak; label itu
 hanya untuk panel guru. Campur belum dibangun dan tampil nonaktif dengan "segera" tanpa `name`. Kompetensi belum ada
 di katalog, jadi juga nonaktif dengan "segera". Kelas hanya tampilan: diisi dari `data-kelas`
@@ -10,7 +12,7 @@ pun benar untuk pilihan awal.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Mapping, Optional, Sequence
 
 import guru_tugas_kesulitan as gtk
 import guru_v2_shell as S
@@ -36,18 +38,25 @@ def _kelas_awal(opsi: Sequence[Mapping], terpilih: str) -> str:
     return cocok["kelas"]
 
 
-def _jumlah() -> str:
+def _jumlah(terpilih: str = str(JUMLAH_BAWAAN)) -> str:
     return "".join(
         '<label class="%spil %spil-r"><input type="radio" name="jumlah" value="%d"%s required>%d</label>'
-        % (P, P, n, " checked" if n == JUMLAH_BAWAAN else "", n)
+        % (P, P, n, " checked" if str(n) == terpilih else "", n)
         for n in JUMLAH_PILIHAN
     )
 
 
-def _kesulitan() -> str:
+def _opsi_topik(topik: Sequence[tuple], terpilih: str) -> str:
+    return "".join(
+        '<option value="%s"%s>%s</option>' % (_e(k), " selected" if k == terpilih else "", _e(lbl))
+        for k, lbl in topik
+    )
+
+
+def _kesulitan(terpilih: str = gtk.BAWAAN) -> str:
     pil = "".join(
         '<label class="%spil %spil-r"><input type="radio" name="kesulitan" value="%s"%s>%s <small>%s</small></label>'
-        % (P, P, kode, " checked" if kode == gtk.BAWAAN else "", gtk.LABEL_FORM[kode],
+        % (P, P, kode, " checked" if kode == terpilih else "", gtk.LABEL_FORM[kode],
            gtk.LABEL_PER_SELISIH[gtk.GESERAN_LEVEL[kode]])
         for kode in gtk.KODE_SAH
     )
@@ -56,12 +65,29 @@ def _kesulitan() -> str:
             '%s%s</div></div>' % (P, P, pil, campur))
 
 
+def _nilai_tenggat(tenggat: str) -> str:
+    return ' value="%s"' % _e(tenggat) if tenggat else ""
+
+
+def _baris_aksi(pratinjau_html: str) -> str:
+    if pratinjau_html:
+        return pratinjau_html
+    return ('<div class="%sbaris-aksi" style="margin-top:12px">'
+            '<button class="%st" type="submit" name="aksi" value="pratinjau">Pratinjau soal</button>'
+            '<button class="%st %st-koral" type="submit" name="aksi" value="kirim">Kirim tugas</button></div>'
+            % (P, P, P, P))
+
+
 def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tuple], terpilih: str,
-         tanggal_min: str) -> str:
-    """HTML kartu Buat tugas v2; `opsi` = [{kode, label, kelas}] milik guru, `topik` = [(id, label)]."""
+         tanggal_min: str, isian: Optional[Mapping[str, str]] = None, pratinjau_html: str = "") -> str:
+    """HTML kartu Buat tugas v2; `opsi` = [{kode, label, kelas}] milik guru, `topik` = [(id, label)].
+
+    `isian` (topik, kesulitan, jumlah, tenggat, semua string) mengisi nilai awal setelah pratinjau. `pratinjau_html`
+    menggantikan baris tombol bawaan dengan kartu pratinjau.
+    """
     if not opsi:
         return '<h3>Buat tugas</h3><p class="%ssub">Belum ada murid atau kelompok aktif.</p>' % P
-    opt_t = "".join('<option value="%s">%s</option>' % (_e(k), _e(lbl)) for k, lbl in topik)
+    nilai = isian or {}
     return (
         '<h3>Buat tugas</h3>'
         '<form method="post" action="%s"><input type="hidden" name="token" value="%s">'
@@ -72,10 +98,13 @@ def form(*, aksi: str, token: str, opsi: Sequence[Mapping], topik: Sequence[tupl
         '<label>Kompetensi <small>segera</small><select disabled><option>Segera tersedia</option></select></label>'
         '%s'
         '<div class="%sf">Jumlah soal<div class="%spil-grup" role="radiogroup" aria-label="Jumlah soal">%s</div></div>'
-        '<label class="%spenuh">Tenggat (opsional)<input type="date" name="tenggat" min="%s">'
+        '<label class="%spenuh">Tenggat (opsional)<input type="date" name="tenggat" min="%s"%s>'
         '<small>Pengingat tenggat ke anak dan orang tua masuk antrean WhatsApp admin.</small></label>'
-        '</div><div class="%sbaris-aksi" style="margin-top:12px">'
-        '<button class="%st %st-koral" type="submit">Kirim tugas</button></div></form>'
+        '</div>%s</form>'
         % (_e(aksi), _e(token), P, ID_KELAS, _opsi_untuk(opsi, terpilih), ID_KELAS,
-           _e(_kelas_awal(opsi, terpilih)), opt_t, _kesulitan(), P, P, _jumlah(), P, _e(tanggal_min), P, P, P)
+           _e(_kelas_awal(opsi, terpilih)), _opsi_topik(topik, nilai.get("topik", "")),
+           _kesulitan(nilai.get("kesulitan", gtk.BAWAAN)),
+           P, P, _jumlah(nilai.get("jumlah", str(JUMLAH_BAWAAN))), P,
+           _e(tanggal_min), _nilai_tenggat(nilai.get("tenggat", "")),
+           _baris_aksi(pratinjau_html))
     )

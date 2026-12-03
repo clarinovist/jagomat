@@ -120,6 +120,15 @@ def simpan_sesi(
     )
 
 
+def _kandidat_seed(seed: int | None):
+    """Seed yang diberikan apa adanya, atau 500 seed acak (jalur lama)."""
+    if seed is not None:
+        yield seed
+        return
+    for _ in range(500):
+        yield random.randint(1, 9_999_999)
+
+
 def buat_sesi_seed_baru(
     kon,
     siswa_id: int,
@@ -131,8 +140,12 @@ def buat_sesi_seed_baru(
     timer_auto: int = 0,
     jumlah_soal: int | None = None,
     format_jawaban: str = 'isian',
+    seed: int | None = None,
 ) -> int:
-    """Sesi baru dengan seed yang belum pernah dipakai siswa ini."""
+    """Sesi baru dengan seed yang belum pernah dipakai siswa ini.
+
+    `seed` diberi = pakai seed itu; ValueError bila siswa ini sudah pernah memakai seed tersebut.
+    """
     if level is None:
         baris = kon.execute(
             "SELECT tingkat FROM siswa WHERE id = ?", (siswa_id,)
@@ -149,12 +162,13 @@ def buat_sesi_seed_baru(
             "SELECT seed FROM sesi WHERE siswa_id = ?", (siswa_id,)
         ).fetchall()
     }
-    for _ in range(500):
-        seed = random.randint(1, 9_999_999)
-        if seed not in dipakai:
+    for kandidat in _kandidat_seed(seed):
+        if kandidat not in dipakai:
             return database.buat_sesi(
-                kon, siswa_id, seed, level=level, topik=topik, mode=mode,
+                kon, siswa_id, kandidat, level=level, topik=topik, mode=mode,
                 timer_mode=timer_mode, durasi_menit=durasi_menit,
                 timer_auto=timer_auto, jumlah_soal=jumlah_soal, format_jawaban=format_jawaban,
             )
+    if seed is not None:
+        raise ValueError("seed ini sudah dipakai siswa ini")
     raise RuntimeError("gagal menemukan seed baru")

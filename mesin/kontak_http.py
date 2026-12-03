@@ -75,15 +75,15 @@ def _kode_pesan(jalur_penuh: str) -> str:
     return nilai if nilai in kontak_pages.PESAN_SUKSES else ""
 
 
-def _baca_form(penangan):
-    """Form urlencoded kecil dengan kunci tunggal; None bila tidak sah."""
+def _baca_form(penangan, batas_kolom: int = BATAS_KOLOM_FORM):
+    """Form urlencoded kecil dengan kunci tunggal; None bila tidak sah. `batas_kolom` untuk form yang lebih lebar."""
     tubuh = penangan._baca_tubuh(BATAS_FORM)
     if tubuh is None or penangan.headers.get_content_type() != "application/x-www-form-urlencoded":
         return None
     try:
         pasangan = urllib.parse.parse_qs(
             tubuh.decode("utf-8", "strict"), keep_blank_values=True,
-            strict_parsing=bool(tubuh), max_num_fields=BATAS_KOLOM_FORM,
+            strict_parsing=bool(tubuh), max_num_fields=batas_kolom,
         )
     except (UnicodeDecodeError, ValueError):
         return None
