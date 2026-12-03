@@ -8,10 +8,13 @@ Urutan POST; tiap langkah yang gagal berhenti tanpa tulis:
 3. token sah untuk aksi yang terikat id event atau tujuan status (403);
 4. isian sah (400, form dikirim ulang dengan pesan);
 5. buat: id belum dipakai (409); tulis. Isian soal selalu dari konstanta perakit, tidak pernah dari form.
+Tujuan `aktif` (Simpan dan aktifkan) menulis status dalam INSERT/UPDATE yang sama dengan isian. Event arsip tidak
+bisa diubah lewat form (409 tanpa tulis); mengaktifkannya lagi lewat kartu Status.
 Sukses = PRG 303 ke halaman event dengan kode hasil.
 """
 from __future__ import annotations
 
+import datetime
 import logging
 import sqlite3
 import time
@@ -24,6 +27,7 @@ import admin_lomba_pages as halaman
 import admin_lomba_store as store
 import admin_security
 import contest_bank as BANK
+import contest_format as FMT
 import form_token
 
 _log = logging.getLogger(__name__)
@@ -32,7 +36,7 @@ SEKSI = "lomba"  # butir "Lomba" di grup Konten (P9-0)
 DOMAIN_TOKEN = b"admin-lomba-v1:"
 AKSI_BARU = "baru"
 KUNCI_TOKEN = "token"
-KUNCI_TUJUAN = "tujuan"
+KUNCI_TUJUAN = halaman.KUNCI_TUJUAN
 KUNCI_HASIL = "hasil"
 MAKS_FIELD = 16
 JENIS_DAFTAR, JENIS_BARU, JENIS_UBAH = "daftar", "baru", "ubah"
@@ -49,6 +53,11 @@ class _TidakAda(Exception):
 
 def _kini() -> int:
     return int(time.time())
+
+
+def _hari_ini(sekarang: int) -> datetime.date:
+    """Tanggal kalender WIB (UTC+7 tetap, seperti `contest_paket`) untuk hitung mundur ke tanggal lomba."""
+    return datetime.datetime.fromtimestamp(sekarang + FMT.OFFSET_WIB_DETIK, datetime.timezone.utc).date()
 
 
 # --- jalur -------------------------------------------------------------------------------------
@@ -161,8 +170,18 @@ def _tokens_ubah(penangan, principal, baris: Mapping) -> Optional[dict]:
 # --- isian -------------------------------------------------------------------------------------
 
 def _isian_form(data: Mapping) -> dict:
-    """Isian form tanpa token (dibuat baru, tidak mengubah `data`)."""
-    return {kunci: nilai for kunci, nilai in data.items() if kunci != KUNCI_TOKEN}
+    """Isian form tanpa token dan tujuan simpan (dibuat baru, tidak mengubah `data`)."""
+    return {kunci: nilai for kunci, nilai in data.items() if kunci not in (KUNCI_TOKEN, KUNCI_TUJUAN)}
+
+
+def _status_simpan(data: Mapping) -> Optional[str]:
+    """Tujuan "Simpan dan aktifkan" (aktif) atau tanpa tujuan (None). Tujuan lain = ValueError (400) sebelum tulis."""
+    tujuan = data.get(KUNCI_TUJUAN)
+    if tujuan is None:
+        return None
+    if tujuan != store.STATUS_AKTIF:
+        raise ValueError("tujuan simpan tidak sah")
+    return store.STATUS_AKTIF
 
 
 def _nilai_ulang(bawaan: Mapping, isian: Mapping) -> dict:
@@ -191,7 +210,8 @@ def _get(penangan, principal, jenis: str, id_event: Optional[str]) -> None:
         if tab == halaman.TAB_BANK:
             _kirim(penangan, principal, _isi_bank(penangan, principal, hasil))
         else:
-            _kirim(penangan, principal, halaman.halaman_daftar(store.daftar_event()))
+            daftar = halaman.halaman_daftar(store.daftar_event(), store.jumlah_penugasan_aktif(), _hari_ini(_kini()))
+            _kirim(penangan, principal, daftar)
     elif jenis == JENIS_BARU:
         _kueri_kosong(penangan)
         sesi = _sesi_cookie(penangan, principal)
@@ -230,9 +250,10 @@ def tangani_get(penangan, jalur) -> bool:
 def _post_baru(penangan, principal, sesi: str, data: Mapping) -> None:
     _pastikan_token(principal, sesi, data, AKSI_BARU)
     isian = _isian_form(data)
+    status = _status_simpan(data)
     try:
         nilai = store.periksa_isian(isian, dengan_id=True)
-        store.buat_event(nilai, principal.pengguna, _kini())
+        store.buat_event(nilai, principal.pengguna, _kini(), status or store.STATUS_DRAF)
     except store.IsianTolak as galat:
         nilai_ulang = _nilai_ulang(halaman.nilai_baru_kosong(), isian)
         _kirim(penangan, principal, halaman.halaman_baru(nilai_ulang, _token(principal, sesi, AKSI_BARU),
@@ -243,22 +264,29 @@ def _post_baru(penangan, principal, sesi: str, data: Mapping) -> None:
         _kirim(penangan, principal, halaman.halaman_baru(nilai_ulang, _token(principal, sesi, AKSI_BARU),
                                                          pesan=halaman.COPY_ID_DIPAKAI), 409)
         return
-    h._redirect(penangan, f"{halaman.RUTE}/{nilai['id']}?hasil={halaman.HASIL_DIBUAT}")
+    hasil = halaman.HASIL_DIBUAT_AKTIF if status else halaman.HASIL_DIBUAT
+    h._redirect(penangan, f"{halaman.RUTE}/{nilai['id']}?hasil={hasil}")
 
 
 def _post_ubah(penangan, principal, sesi: str, baris: Mapping, data: Mapping) -> None:
     id_event = baris["id"]
     _pastikan_token(principal, sesi, data, _aksi_ubah(id_event))
+    if baris["status"] == store.STATUS_ARSIP:
+        _kirim(penangan, principal, _isi_ubah(penangan, principal, baris, halaman.nilai_dari_baris(baris),
+                                              pesan=halaman.COPY_ARSIP_TERKUNCI), 409)
+        return
     isian = _isian_form(data)
+    status = _status_simpan(data)
     try:
         nilai = store.periksa_isian(isian, dengan_id=False)
     except store.IsianTolak as galat:
         nilai_ulang = _nilai_ulang(halaman.nilai_dari_baris(baris), isian)
         _kirim(penangan, principal, _isi_ubah(penangan, principal, baris, nilai_ulang, pesan=str(galat)), 400)
         return
-    if not store.ubah_event(id_event, nilai, principal.pengguna, _kini()):
+    if not store.ubah_event(id_event, nilai, principal.pengguna, _kini(), status):
         raise _TidakAda()
-    h._redirect(penangan, f"{halaman.RUTE}/{id_event}?hasil={halaman.HASIL_TERSIMPAN}")
+    hasil = halaman.HASIL_TERSIMPAN_AKTIF if status else halaman.HASIL_TERSIMPAN
+    h._redirect(penangan, f"{halaman.RUTE}/{id_event}?hasil={hasil}")
 
 
 def _post_status(penangan, principal, sesi: str, baris: Mapping, data: Mapping) -> None:

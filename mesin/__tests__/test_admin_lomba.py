@@ -111,7 +111,7 @@ def _token_status(server, cookie: str, tujuan: str, id_event: str = ID_CORE) -> 
 
 # --- daftar -------------------------------------------------------------------------------------
 
-def test_daftar_menampilkan_event_dikelompokkan_aktif_draf_arsip(server):
+def test_daftar_menampilkan_satu_tabel_dengan_aktif_draf_arsip_berurutan(server):
     # Arrange
     cookie = _cookie_admin(server)
     _tambah_event(server, ID_LAIN, "draf", nama="Lomba Draf Sintetis")
@@ -122,10 +122,10 @@ def test_daftar_menampilkan_event_dikelompokkan_aktif_draf_arsip(server):
 
     # Assert
     assert kode == 200
-    awal_aktif, awal_draf, awal_arsip = (isi.index(f"<h2>{judul}</h2>") for judul in ("Aktif", "Draf", "Arsip"))
-    assert awal_aktif < isi.index(PK.PAKET_AKTIF.nama) < awal_draf
-    assert awal_draf < isi.index("Lomba Draf Sintetis") < awal_arsip
-    assert isi.index("Lomba Arsip Sintetis") > awal_arsip
+    assert isi.count("<table") == 1
+    assert "<h2>Aktif</h2>" not in isi
+    awal_aktif, awal_draf, awal_arsip = (isi.index(nama) for nama in (PK.PAKET_AKTIF.nama, "Lomba Draf Sintetis", "Lomba Arsip Sintetis"))
+    assert awal_aktif < awal_draf < awal_arsip
 
 
 def test_daftar_menyediakan_tombol_buat_dan_ubah_per_event(server):
