@@ -580,6 +580,7 @@ def test_gerbang_tugas_mati_halaman_identik_dengan_halaman_tanpa_blok_guru(dunia
     # Tes ini mengisolasi gerbang tugas: kartu les (gerbang PAKET_BELAJAR, membuka DB jadwal sendiri) dimatikan.
     monkeypatch.setattr(orang_tua_http.kartu_les_baca, "baca", lambda *a, **k: None)
     monkeypatch.setattr(orang_tua_http.kartu_les_baca, "baca_catatan", lambda *a, **k: None)
+    monkeypatch.setattr(orang_tua_http.kartu_les_baca, "baca_belum_ditempatkan", lambda *a, **k: None)
     dibuka = []
     asli = js.buka
 

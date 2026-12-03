@@ -22,6 +22,7 @@ import jadwal_anak_baca as baca_jadwal
 import jadwal_dasar as jd
 import jadwal_store
 import kelas_dasar as dasar
+import kelas_status as ks
 import paket_belajar_katalog as katalog
 import paket_guru_baca
 import pesanan_transfer_pages
@@ -167,6 +168,34 @@ def _terlewat(kon, akun_id: str, siswa_id: int, kini: str) -> tuple:
     except GALAT_BACA + (guru_catatan_dasar.GalatCatatanSesi, guru_pertemuan_dasar.GalatCatatan) as galat:
         _log.warning("sesi terlewat halaman orang tua dilewati: %s", type(galat).__name__)
         return ()
+
+
+def _order_belum_ditempatkan(kon, akun_id: str, siswa_id: int, waktu: str) -> Optional[str]:
+    """Kode paket order AKTIF (terbaru dulu) yang belum berpenempatan; None bila semua order aktif sudah berpenempatan."""
+    sql = "SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? ORDER BY dibuat DESC,id DESC" % ks.KOLOM_ORDER
+    for order in kon.execute(sql, (akun_id, siswa_id)).fetchall():
+        if ks.status_dari(order, ks.fakta_order(kon, order["id"]), waktu) != dasar.STATUS_AKTIF:
+            continue
+        berakhir = kon.execute("SELECT MAX(berakhir) FROM kelas_akses WHERE order_id=?", (order["id"],)).fetchone()[0]
+        if berakhir is not None and berakhir <= waktu:  # status lunas tetap AKTIF; masa paket yang lewat tidak dihitung
+            continue
+        if baca_jadwal.penempatan_order(kon, order["id"]) is None:
+            return order["paket"]
+    return None
+
+
+def baca_belum_ditempatkan(akun_id: str, siswa_id: int, kini: str, *, path=None) -> Optional[str]:
+    """Kode paket (`private` atau `mini`) order aktif milik anak ini yang belum berpenempatan, untuk tombol pilih
+    kelompok/jadwal (F4). Berkas belum ada atau galat baca = None: tombol tidak tampil (fail-closed)."""
+    tujuan = admin_store.BAWAAN if path is None else path
+    if not Path(tujuan).exists():
+        return None
+    try:
+        with jadwal_store.buka(tujuan) as kon:
+            return _order_belum_ditempatkan(kon, akun_id, siswa_id, dasar.ke_baku(kini))
+    except GALAT_BACA as galat:
+        _log.warning("pilihan kelompok halaman orang tua dilewati: %s", type(galat).__name__)
+        return None
 
 
 def baca_catatan(siswa_id: int, *, path=None) -> Optional[dict]:

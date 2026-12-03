@@ -13,6 +13,7 @@ import html
 from typing import Mapping, Optional, Sequence
 
 import orang_tua_pintu as pintu
+import paket_belajar_katalog as katalog
 
 COPY_LANGKAH_UNTUK = "Langkah berikutnya untuk %s"
 COPY_MANFAAT = ("Penguasaan per materi, bukan cuma skor", "Pola salah yang paling sering muncul",
@@ -22,6 +23,8 @@ COPY_JALUR = ("Cek gratis", "Peta Kemampuan", "Kelas private / Mini Class")
 COPY_KELAS_KECIL_JUDUL = "Kelas private atau Mini Class"
 COPY_KELAS_KECIL_POTONGAN = "Potongan %s setelah beli Peta Kemampuan"
 COPY_KELAS_KECIL_TOMBOL = "Lihat kelas"
+COPY_PILIH_KELOMPOK = ("Pilih kelompok belajar untuk %s.", "Pilih kelompok")  # Mini: kalimat, teks tombol (F4)
+COPY_PILIH_JADWAL = ("Pilih jadwal belajar untuk %s.", "Pilih jadwal")  # Private (F4)
 COPY_GURU_JUDUL = "Belajar dengan guru"
 COPY_KELAS_AKTIF_ALIS = "Kelas sedang diikuti"
 COPY_PAKET_AKTIF_LENCANA = "Paket aktif"
@@ -124,19 +127,46 @@ def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan:
             % (_e(nama), _e(deskripsi), _e(menit), angka))
 
 
+def _awal_guru(anak: str, urutan: Sequence[str]) -> str:
+    """Kalimat 'Guru mulai dari ...' bila fokus dari Peta sudah ada."""
+    return '<p>Guru mulai dari %s, sesuai Peta Kemampuan %s.</p>' % (_e(urutan[0]), _e(anak)) if urutan else ""
+
+
+def _pilih_kelompok(paket_aktif: Mapping, anak: str, *, baca_saja: bool, nomor_wa: str) -> str:
+    """Satu kalimat status dan satu tombol pilih kelompok (Mini) atau pilih jadwal (Private) bila paket lunas belum
+    berpenempatan (F4). Tanpa `pilih` pada paket_aktif: kosong."""
+    pilih = paket_aktif.get("pilih")
+    if not pilih:
+        return ""
+    kalimat, teks = COPY_PILIH_JADWAL if pilih["kode"] == katalog.KODE_PRIVATE else COPY_PILIH_KELOMPOK
+    tombol = pintu.tautan_akun(pilih["href"], teks, baca_saja=baca_saja, nomor_wa=nomor_wa, gaya="ceria-tombol")
+    return '<p>%s</p>%s' % (_e(kalimat % anak), tombol)
+
+
+def kartu_paket_aktif(*, nama_anak: str, urutan: Sequence[str], paket_aktif: Mapping, dengan_jalur: bool = True,
+                      baca_saja: bool = False, nomor_wa: str = "") -> str:
+    """Kartu navy 'Kelas sedang diikuti' untuk paket kelas yang aktif (F4). `paket_aktif["pilih"]` = {kode, href} hanya
+    bila paket lunas belum berpenempatan. `dengan_jalur` False di kartu sebelum bayar: jalur sudah ada di kartu Peta."""
+    anak = nama_anak or "anak"
+    lencana = '<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_PAKET_AKTIF_LENCANA)
+    rincian = '<span>%s</span>' % _e(paket_aktif["rincian"]) if paket_aktif.get("rincian") else ""
+    ringkas = '<div class="ortu-opsi-kelas-st"><b>Paket %s</b>%s</div>' % (_e(paket_aktif["nama"]), rincian)
+    pilih = _pilih_kelompok(paket_aktif, anak, baca_saja=baca_saja, nomor_wa=nomor_wa)
+    jalur = _jalur(JALUR_LUNAS_PAKET) if dengan_jalur else ""
+    return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
+            '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s%s</section>'
+            % (_e(COPY_KELAS_AKTIF_ALIS), _e(COPY_GURU_JUDUL), _awal_guru(anak, urutan), lencana, ringkas, pilih, jalur))
+
+
 def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[Mapping], potongan: Optional[int],
                        rupiah, href: str, teks_tombol: str, paket_aktif: Optional[Mapping] = None, baca_saja: bool = False,
                        nomor_wa: str = "") -> str:
-    """Setelah lunas: kartu navy utama. `opsi`: {kode, nama, harga, menit_teks}; `potongan` None = tidak aktif."""
+    """Setelah lunas: kartu navy utama. `opsi`: {kode, nama, harga, menit_teks}; `potongan` None = tidak aktif.
+    `paket_aktif` (paket sudah dibeli): ringkasan paket dari `kartu_paket_aktif`, tanpa daftar pilihan kelas."""
     anak = nama_anak or "anak"
-    awal = '<p>Guru mulai dari %s, sesuai Peta Kemampuan %s.</p>' % (_e(urutan[0]), _e(anak)) if urutan else ""
     if paket_aktif is not None:
-        lencana = '<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_PAKET_AKTIF_LENCANA)
-        rincian = '<span>%s</span>' % _e(paket_aktif["rincian"]) if paket_aktif.get("rincian") else ""
-        ringkas = '<div class="ortu-opsi-kelas-st"><b>Paket %s</b>%s</div>' % (_e(paket_aktif["nama"]), rincian)
-        return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
-                '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s</section>'
-                % (_e(COPY_KELAS_AKTIF_ALIS), _e(COPY_GURU_JUDUL), awal, lencana, ringkas, _jalur(JALUR_LUNAS_PAKET)))
+        return kartu_paket_aktif(nama_anak=anak, urutan=urutan, paket_aktif=paket_aktif, baca_saja=baca_saja,
+                                 nomor_wa=nomor_wa)
     chip = ('<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_POTONGAN_AKTIF % rupiah(potongan))
             if potongan else "")
     baris = "".join(_opsi(o["nama"], COPY_DESKRIPSI["private"] % anak if o["kode"] == "private"
@@ -146,6 +176,7 @@ def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[
     return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s'
             '%s%s</section>'
-            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), awal, chip, baris, _jalur(JALUR_LUNAS),
+            % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), _awal_guru(anak, urutan), chip, baris,
+               _jalur(JALUR_LUNAS),
                pintu.tautan_akun(href, teks_tombol, baca_saja=baca_saja, nomor_wa=nomor_wa, gaya="ceria-tombol"),
                catatan))

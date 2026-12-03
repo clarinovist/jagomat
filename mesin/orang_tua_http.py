@@ -161,6 +161,7 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                kartu_kode=kartu_kode, guru=_guru_anak(kon, ctx),
                                harga_kelas=_harga_kelas() if tautan else {},
                                les=les, selesai=_selesai_anak(kon, ctx, les, baca_saja),
+                               belum_pilih=_belum_ditempatkan(ctx) if tautan and les is None else None,
                                catatan=_catatan_anak(ctx) if tautan else None,
                                pilihan_lain=True,
                                perkembangan=_perkembangan(kon, ctx, baca_saja),
@@ -251,6 +252,11 @@ def _nomor_wa() -> str:
 def _les_anak(ctx: _Konteks):
     """Kartu les dari jadwal anak (baca-saja, anak dari sesi/token). Galat baca = None (tanpa kartu)."""
     return kartu_les_baca.baca(ctx.id_akun, ctx.siswa_id, alur.waktu_sekarang())
+
+
+def _belum_ditempatkan(ctx: _Konteks) -> Optional[str]:
+    """Kode paket lunas yang belum berpenempatan (F4: tombol pilih kelompok/jadwal). Galat baca = None (tanpa tombol)."""
+    return kartu_les_baca.baca_belum_ditempatkan(ctx.id_akun, ctx.siswa_id, alur.waktu_sekarang())
 
 
 def _catatan_anak(ctx: _Konteks):
