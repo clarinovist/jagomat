@@ -111,7 +111,7 @@ def test_papan_merender_satu_kelas_per_tab_dan_kolom_lengkap(server):
     for kolom in ("Bab", "Jenis soal", "Status", "Aksi"):
         assert isi.count('<th scope="col">%s</th>' % kolom) == 1
     assert kk.SUMBER_BAB in isi and "Bab Kurikulum Merdeka" in isi and ">40<" in isi
-    assert len(re.findall(r'class="admin-chip" role="tab"', isi)) == 6
+    assert len(re.findall(r'class="kur-tab" role="tab"', isi)) == 6
     assert 'aria-current="true">Kelas 1</a>' in isi
     assert "Pengayaan di luar buku" in isi and '<div class="admin-tabel-wrap"' in isi
     assert "admin-tabel-kartu" in isi
@@ -159,7 +159,7 @@ def test_aksi_buat_soal_hanya_bila_ada_jenis_yang_bisa_dibuat(server, bab_tanpa_
     assert "Pratinjau soal" not in _baris(_tabel(server), 1, 4)[3]
     # K1 bab 1 hanya punya jenis yang sakelarnya mati: tidak ada tautan, variasi jujur 0 + catatan.
     sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" not in sel[3] and "belum dinyalakan" in sel[1]
+    assert "Pratinjau soal" not in sel[3] and "belum dinyalakan" in sel[0]
 
 
 def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(server):
@@ -171,7 +171,7 @@ def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(serv
 def test_sakelar_menyala_membuka_variasi_dan_tautan(server, monkeypatch):
     monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
     sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" in sel[3] and "belum dinyalakan" not in sel[1]
+    assert "Pratinjau soal" in sel[3] and "belum dinyalakan" not in sel[0]
 
 
 def test_sudah_dipakai_menghitung_template_dan_level_yang_tepat(server):
@@ -199,6 +199,29 @@ def test_waktu_render_di_bawah_batas(server):
     mulai = time.perf_counter()
     assert _minta(server, RUTE, cookie=admin)[0] == 200
     assert time.perf_counter() - mulai < BATAS_RENDER_DETIK
+
+
+def test_bab_satu_baris_dengan_rincian_dan_aksi_sebaris(server):
+    """Mockup Kurikulum: satu baris ringkas per bab; rincian dilipat di bawah judul, aksi berjajar satu baris."""
+    sel = _baris(_tabel(server), 1, 1)
+    assert sel[0].startswith("<strong>1. ") and '<details class="kur-rincian">' in sel[0]
+    assert "Soal Jagomat: " in sel[0] and "Variasi: " in sel[0] and "Dipakai: " in sel[0]
+    assert re.fullmatch(r"<strong data-angka>\d+</strong>", sel[1])
+    assert re.fullmatch(r'<span class="kur-pil kur-pil-ada"><strong>Sudah ada soal</strong></span>', sel[2])
+    assert sel[3].startswith('<div class="kur-aksi"><details class="kur-cp">')
+    assert sel[3].index("Pemetaan CP") < sel[3].index("Pratinjau soal") < sel[3].index(">Cetakan</a>")
+
+
+def test_kartu_angka_lepas_dan_keterangan_dilipat_di_bawah_tabel(server):
+    """Mockup Kurikulum: tiga kartu angka lepas di bawah judul; penjelasan dilipat di bawah tabel."""
+    isi = _tabel(server)
+    assert isi.count('class="admin-ringkas-kartu"') == 3
+    assert "Kurikulum Merdeka per kelas" not in isi and "Arti tiap kolom" not in isi
+    assert ">Kurikulum</h1>" in isi
+    selesai_tabel = isi.index("</section>", isi.index('<section class="admin-kartu admin-kartu-tabel"'))
+    keterangan = isi.index('<details class="kur-keterangan"><summary>Keterangan</summary>')
+    assert keterangan > selesai_tabel and kk.SUMBER_BAB in isi[keterangan:]
+    assert ('href="%s"' % RUTE_DETAIL) in isi[keterangan:]
 
 
 def test_query_apa_pun_di_papan_404(server):

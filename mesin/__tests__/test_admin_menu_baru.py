@@ -227,8 +227,6 @@ def test_pengaturan_layanan_urutan_bagian_dan_menu_aktif(transfer, admin):
     assert '<a href="/admin/sakelar" aria-current="page">' in _menu(isi)
     for sid in ("sakelar", "pembayaran", "rekening", "pendaftaran", "kesiapan", "dukungan"):
         assert utama.count('id="%s"' % sid) == 1, sid
-    for sid in ("kesiapan", "sakelar", "pembayaran", "rekening", "pendaftaran", "dukungan"):
-        assert 'href="#%s"' % sid in utama, sid
     assert 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama
     assert 'id="ai"' not in utama and 'href="#ai"' not in utama
 

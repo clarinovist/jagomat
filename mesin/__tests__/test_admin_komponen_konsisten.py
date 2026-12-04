@@ -98,7 +98,7 @@ def test_tab_admin_bergaris_bawah_dan_navigasi_bagian_bukan_tab():
     assert 'border-bottom-color: ' + T.ADMIN_AKSEN in aktif and 'color: ' + T.ADMIN_AKSEN in aktif
     assert 'border-bottom: 1px solid ' + T.ADMIN_BORDER in _aturan('.admin-tab-baris')
     operasional = LP.operasional(_ringkas(), _form_pembayaran(), LP.formulir_dukungan('c', 't', _config()))
-    assert '<nav class="admin-navigasi-bagian" aria-label="Bagian pengaturan layanan">' in operasional
+    assert 'admin-navigasi-bagian' not in operasional and 'Lompat ke' not in operasional
     assert 'admin-tab' not in operasional
 
 

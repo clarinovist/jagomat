@@ -46,8 +46,8 @@ def _semua(daftar, token=TOKEN, *, boleh=SEMUA_BOLEH, les=None, prasyarat=None, 
 
 
 def _baris(isi, id_):
-    """Satu baris tabel berdasarkan id jangkarnya (s-... untuk fitur, s-les-... untuk Pengaturan les)."""
-    cocok = re.search(r'<tr id="%s">.*?</tr>' % re.escape(id_), isi, re.S)
+    """Satu baris sakelar berdasarkan id jangkarnya (s-... untuk fitur, s-les-... untuk Pengaturan les)."""
+    cocok = re.search(r'<li class="admin-sakelar-baris" id="%s">.*?</div></li>' % re.escape(id_), isi, re.S)
     assert cocok is not None, "baris %s tidak dirender" % id_
     return cocok.group(0)
 
@@ -66,9 +66,9 @@ def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
         assert reg.info(nama).label in isi and reg.info(nama).dampak in isi
     hidup_bawaan = {kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL and data[1] is True}
     assert len(hidup_bawaan) == 4  # Ruang Anak les, cek ulang, jadwal tetap, antrean WA
-    assert isi.count('admin-badge admin-status-besar bien">Hidup<') == 1 + len(hidup_bawaan)
-    assert isi.count('admin-badge admin-status-besar">Mati<') == len(ui.URUTAN) - 1 - len(hidup_bawaan)
-    # Sumber dan revisi hanya di lipatan "Kenapa?", bukan di baris status.
+    assert isi.count('<span class="admin-sakelar-status">Hidup</span>') == 1 + len(hidup_bawaan)
+    assert isi.count('<span class="admin-sakelar-status">Mati</span>') == len(ui.URUTAN) - 1 - len(hidup_bawaan)
+    # Sumber dan revisi hanya di lipatan "Apa yang terjadi saat mati?", bukan di baris status.
     assert "diatur admin di halaman ini. Revisi 3." in _baris(isi, ui.id_kartu("OSN_CETAK_RINGKAS"))
     assert isi.count("nilai bawaan server, belum pernah diubah di sini. Revisi 0.") == len(fs.NAMA_SAKELAR) - 1
     for jargon in ("Admin (DB)", "Env (belum diatur admin)", "Sumber:"):
@@ -77,7 +77,7 @@ def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
 
 def test_satu_tabel_per_area_di_dalam_satu_form():
     isi = _semua(_daftar())
-    assert isi.count('class="admin-kartu admin-kartu-tabel admin-area"') == len(ui.AREA)
+    assert isi.count('class="admin-kartu admin-sakelar-area"') == len(ui.AREA) and "<table" not in isi
     assert len(POLA_FORM.findall(isi)) == 1
 
 
@@ -149,7 +149,7 @@ def test_nilai_dinamis_di_escape():
 
 def test_status_hidup_mati_menonjol_dan_istilah_teknis_hilang():
     isi = _semua(_daftar())
-    assert 'admin-badge admin-status-besar">Mati<' in isi
+    assert 'admin-sakelar-teks-mati" aria-hidden="true">Mati<' in isi and 'admin-sakelar-teks-hidup" aria-hidden="true">Hidup<' in isi
     assert "Sumber:" not in isi and "Admin (DB)" not in isi
 
 
@@ -246,3 +246,17 @@ def test_registry_info_lengkap_dan_nama_asing_ditolak():
         assert info.label.strip() and info.dampak.strip().endswith(".")
     with pytest.raises(KeyError):
         reg.info("PENDAMPING_AKTIF")
+
+
+def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
+    isi = _semua(_daftar())
+    for nama in fs.NAMA_SAKELAR:
+        baris = _baris(isi, ui.id_kartu(nama))
+        assert baris.count('type="checkbox"') == 1, nama
+        assert '<details class="admin-sakelar-ket"><summary>Apa yang terjadi saat mati?</summary>' in baris, nama
+
+
+def test_kepala_area_menampilkan_jumlah_hidup_per_area():
+    isi = _semua(_daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db")))
+    assert '<h2>Penjualan dan pembayaran</h2><span class="admin-meta">0/3 hidup</span>' in isi
+    assert '<h2>Kelas dan jadwal</h2><span class="admin-meta">2/5 hidup</span>' in isi

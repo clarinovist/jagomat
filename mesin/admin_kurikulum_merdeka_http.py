@@ -25,8 +25,8 @@ import kurikulum_override as override
 
 RUTE = ui.RUTE
 RUTE_BUAT = buat_ui.RUTE
-JUDUL = "Kurikulum Merdeka"
-SUBJUDUL = "Materi per kelas sesuai buku siswa Kurikulum Merdeka, dan jenis soal Jagomat yang melatihnya."
+JUDUL = "Kurikulum"
+SUBJUDUL = "Materi per kurikulum dan kelas, serta jenis soal Jagomat yang melatihnya."
 JUDUL_BUAT = "Pratinjau soal"
 SUBJUDUL_BUAT = "Contoh soal dari satu bab, hanya untuk dilihat. Tidak disimpan."
 KUNCI_QUERY_PAPAN = frozenset({"kelas"})

@@ -119,7 +119,7 @@ def test_cetakan_aktif_menjadikan_bab_belum_menjadi_sebagian_dengan_jenis_varias
     sel = _tabel(tertutup, admin, *BAB_BELUM)
     assert "Perlu disempurnakan" in sel.status and "Belum ada soal" not in sel.status
     assert "Cetakan: %s" % JUDUL_PENANDA in sel.soal
-    assert sel.jenis == 1 and "Variasi: banyak" in sel.jenis_sel and sel.dipakai == "0"
+    assert sel.jenis == 1 and "Variasi: banyak" in sel.bab and sel.dipakai == "0"
     assert "Pratinjau soal" in sel.aksi and "Cetakan" in sel.aksi
 
 
@@ -128,7 +128,7 @@ def test_bab_yang_sudah_ada_soal_kode_tetap_ada_dan_jenis_bertambah(tertutup, ad
     _aktif(bab=BAB_ADA)
     sel = _tabel(tertutup, admin, *BAB_ADA)
     assert "Sudah ada soal" in sel.status and "Cetakan: %s" % JUDUL_PENANDA in sel.soal
-    assert sel.jenis == sebelum.jenis + 1 and "Variasi: banyak" in sel.jenis_sel
+    assert sel.jenis == sebelum.jenis + 1 and "Variasi: banyak" in sel.bab
     assert sel.dipakai == sebelum.dipakai  # kolom Dipakai tak berubah
 
 
@@ -141,7 +141,7 @@ def test_variasi_cetakan_tidak_menjalankan_uji_kelayakan_atau_sampel_saat_render
     for nama in ("uji_kelayakan", "buat_soal", "contoh"):
         monkeypatch.setattr(pola, nama, gagal)
     sel = _tabel(tertutup, admin, *BAB_BELUM)
-    assert "Variasi: banyak" in sel.jenis_sel
+    assert "Variasi: banyak" in sel.bab
 
 
 def test_draf_dan_nonaktif_tidak_pernah_tampil_di_tabel_dan_buat_soal(tertutup, admin):

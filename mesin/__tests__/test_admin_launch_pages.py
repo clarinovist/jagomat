@@ -191,8 +191,8 @@ def test_operasional_kartu_qris_awam_tanpa_jargon_dan_prasyarat_satu_kolom():
                    "Callback dan rekonsiliasi", "Penegakan", "Nonaktif"):
         assert jargon not in isi, jargon
     # Prasyarat = daftar satu kolom (bukan grid), terbuka bila ada yang belum siap, dengan hitungan.
-    assert '<details class="admin-prasyarat" open><summary>Syarat membuka QRIS · 0 dari 4 siap</summary>' in kartu
-    assert kartu.count('class="admin-baris-status perhatian"') == 4 and "admin-prasyarat-item" not in isi
+    assert '<details class="admin-prasyarat" open><summary>Syarat membuka QRIS · 0 dari 4 siap</summary>' in _kartu(isi, "kesiapan")
+    assert _kartu(isi, "kesiapan").count('class="admin-baris-status perhatian"') == 4 and "admin-prasyarat-item" not in isi
     lengkap = ui.operasional(_ringkas(siap=True), "", "")
     assert '<details class="admin-prasyarat"><summary>Syarat membuka QRIS · 4 dari 4 siap' in lengkap
 
@@ -213,7 +213,7 @@ def test_operasional_urutan_bagian_dan_id_tetap_ada():
                          pendaftaran='<section id="pendaftaran">P</section>', status_rekening="terisi",
                          pendaftaran_dibuka=True)
 
-    # S2: Kesiapan layanan di atas, lalu satu tabel per area, lalu kartu pendukung. Blok "Yang aktif
+    # S2: Kesiapan layanan di atas, lalu satu kartu per area, lalu kartu pendukung. Blok "Yang aktif
     # sekarang", langkah buka transfer, dan stepper QRIS dibuang supaya halaman jauh lebih pendek.
     urutan = [isi.index(t) for t in ('id="kesiapan"', 'id="sakelar"',
                                      'id="penjualan"', 'id="s-funnel_aktif"', 'id="s-pesanan_transfer_aktif"',
@@ -221,10 +221,10 @@ def test_operasional_urutan_bagian_dan_id_tetap_ada():
                                      'id="pendaftaran"', 'id="dukungan"')]
     assert urutan == sorted(urutan)
     tabel = isi.split('id="sakelar"', 1)[1].split('id="pembayaran"', 1)[0]
-    assert '<table class="admin-tabel admin-tabel-kartu">' in tabel
+    assert 'class="admin-sakelar-daftar"' in tabel and "<table" not in tabel
     assert "Penjualan dan pembayaran" in tabel and "Fitur belajar" in tabel
     for sid in ("kesiapan", "sakelar", "pembayaran", "rekening", "pendaftaran", "dukungan"):
-        assert 'href="#%s"' % sid in isi and isi.count('id="%s"' % sid) == 1
+        assert isi.count('id="%s"' % sid) == 1
     for sid in ("ringkasan", "buka-transfer"):
         assert 'id="%s"' % sid not in isi and 'href="#%s"' % sid not in isi
 
@@ -235,7 +235,7 @@ def test_operasional_tanpa_bagian_isian_tidak_menautkan_bagian_kosong():
     assert 'href="#sakelar"' not in isi and 'id="sakelar"' not in isi and 'id="buka-transfer"' not in isi
     assert 'href="#ringkasan"' not in isi
     assert 'href="#pendaftaran"' not in isi
-    assert 'id="pembayaran"' in isi and 'href="#pembayaran"' in isi and 'href="#kesiapan"' in isi
+    assert 'id="pembayaran"' in isi and 'id="kesiapan"' in isi and "Lompat ke" not in isi
 
 
 def test_operasional_sakelar_galat_tetap_tampil_tanpa_ringkasan_sakelar_dan_checklist():
@@ -272,7 +272,7 @@ def test_operasional_backup_belum_tercatat_dan_prasyarat_belum_siap_tetap_teks()
 
     assert "Cadangan mencakup data sampai:" in isi and "belum tercatat" in isi
     assert isi.count("Belum siap") >= 4
-    assert 'admin-baris-status perhatian' in isi  # baris cadangan yang belum terverifikasi disorot
+    assert 'admin-baris-status perhatian' in isi  # syarat QRIS yang belum siap disorot
 
 
 def test_operasional_tanpa_config_dukungan_netral_bukan_kotak_merah():
@@ -292,3 +292,17 @@ def test_operasional_baca_saja_tanpa_form_walau_semua_bagian_ada():
 
     assert "<form" not in isi and 'name="reauth"' not in isi and "<button" not in isi
     assert "Tampilan baca-saja" in isi
+
+
+def test_operasional_kesiapan_berbaris_dengan_label_status_dan_tanpa_lompat_ke():
+    isi = ui.operasional(_ringkas(siap=False), "", "")
+    kesiapan = _kartu(isi, "kesiapan")
+    assert "Lompat ke" not in isi and "admin-navigasi-bagian" not in isi
+    assert kesiapan.count('<li class="admin-kesiapan-baris">') == 3
+    assert '<span class="admin-pri perhatian">● Penting</span>' in kesiapan  # cadangan belum terverifikasi
+    assert '<span class="admin-pri">● Siap</span>' in kesiapan  # penyimpanan dan QRIS terbuka
+
+
+def test_operasional_label_qris_tutup_saat_tahap_menutup_pesanan_baru():
+    kesiapan = _kartu(ui.operasional(_ringkas("nonaktif"), "", ""), "kesiapan")
+    assert '<span class="admin-pri">● Tutup</span>' in kesiapan

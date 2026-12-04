@@ -32,7 +32,7 @@ def test_section_pendaftaran_non_admin_tetap_404_identik(server):
 def test_pengaturan_layanan_memuat_bagian_pendaftaran_dengan_form_lama(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
     kode, isi, _ = _minta(server, "/admin/sakelar", cookie=token)
-    assert kode == 200 and 'id="pendaftaran"' in isi and 'href="#pendaftaran"' in isi
+    assert kode == 200 and 'id="pendaftaran"' in isi
     bagian = isi.split('id="pendaftaran"', 1)[1].split("</section>", 1)[0]
     assert "Pendaftaran mandiri: dibuka" in bagian
     assert '<form class="admin-form-bagian" method="post" action="/admin/pendaftaran">' in bagian

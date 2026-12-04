@@ -1,8 +1,8 @@
 """Renderer murni halaman admin sakelar fitur (tanpa I/O, tanpa JS baru selain skrip konfirmasi kecil).
 
-Satu tabel memuat semua sakelar — sakelar fitur Pengaturan layanan dan sakelar Pengaturan les — dengan satu baris
-per fitur, dikelompokkan per area (baris judul area). Penjelasan (dampak, akibat mati, sumber, revisi) dilipat di
-``<details>`` supaya tabel tetap rapat.
+Satu kartu per area memuat semua sakelar — sakelar fitur Pengaturan layanan dan sakelar Pengaturan les —
+satu baris per fitur (mockup Admin baru). Penjelasan (dampak, akibat mati, sumber, revisi) dilipat di
+``<details>``.
 
 Kontrak form (satu form untuk semua area):
 
@@ -38,7 +38,6 @@ AKSI_SIMPAN = "simpan_sakelar"
 ID_FORM = "form-sakelar"
 FUNNEL = "FUNNEL_AKTIF"
 TRANSFER = "PESANAN_TRANSFER_AKTIF"
-KETERANGAN_TABEL = "Keterangan: %d sakelar · %d hidup"
 COPY_SIMPAN = (
     "Centang fitur yang ingin hidup; yang tidak dicentang akan mati. Semua perubahan disimpan sekaligus dengan "
     "satu sandi. Jika ada yang gagal, tidak ada yang berubah."
@@ -75,7 +74,6 @@ COPY_GALAT_ISIAN = "Permintaan ubah sakelar tidak sah. Tidak ada yang diubah."
 COPY_PRASYARAT = "Sakelar belum bisa dinyalakan karena prasyarat belum terpenuhi. Tidak ada yang diubah."
 COPY_BELUM_FUNNEL = "Cek Kemampuan dan Paket Coba harus dibuka lebih dulu."
 COPY_BELUM_REKENING = "Rekening transfer harus diisi dulu di halaman Rekening transfer (atau belum bisa diperiksa)."
-COPY_TANPA_FORM = "Masuk melalui formulir untuk mengubah"
 LABEL_SUMBER = {
     "db": "diatur admin di halaman ini",
     "env": "nilai bawaan server, belum pernah diubah di sini",
@@ -169,21 +167,21 @@ def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
     info = sakelar_registry.info(sakelar.nama)
     akibat = ('<p class="admin-meta">Bila dimatikan: %s</p>' % e(info.akibat_mati)) if sakelar.aktif else ""
     return (
-        '<details class="admin-sakelar-ket"><summary>Kenapa?</summary>'
+        '<details class="admin-sakelar-ket"><summary>Apa yang terjadi saat mati?</summary>'
         '<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p></details>'
         % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi)
     )
 
 
-def _saklar_geser(aktif: bool, teks_aktif: str = "Hidup", teks_mati: str = "Mati") -> str:
-    """Status satu baris: badge teks ditambah gambar saklar geser CSS (dekoratif, tanpa JavaScript)."""
-    return ('%s <span class="admin-saklar%s" aria-hidden="true"><span class="admin-saklar-tuas"></span></span>'
-            % (badge_status(aktif, teks_aktif=teks_aktif, teks_mati=teks_mati),
-               " admin-saklar-hidup" if aktif else ""))
+def _status_statis(aktif: bool) -> str:
+    """Status baca-saja satu baris: teks Hidup/Mati dan saklar dekoratif (tanpa form, tanpa JavaScript)."""
+    return ('<span class="admin-sakelar-status">%s</span><span class="admin-saklar%s" aria-hidden="true">'
+            '<span class="admin-saklar-tuas"></span></span>'
+            % ("Hidup" if aktif else "Mati", " admin-saklar-hidup" if aktif else ""))
 
 
 def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
-    """Centang satu sakelar di dalam form tunggal; nilai "1" hanya terkirim bila dicentang (= hidup).
+    """Satu saklar di dalam form tunggal: centang = hidup (nilai "1"). Teks Hidup/Mati ikut centang lewat CSS.
 
     `akibat` diisi hanya untuk sakelar yang sedang hidup; skrip konfirmasi membacanya saat ada yang akan dimatikan.
     """
@@ -191,34 +189,37 @@ def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
     if akibat:
         atribut += ' data-akibat="%s"' % e("%s: %s" % (label, akibat))
     return ('<label class="admin-saklar-label"><input type="checkbox" name="%s" value="1"%s>'
+            '<span class="admin-sakelar-teks admin-sakelar-teks-mati" aria-hidden="true">Mati</span>'
+            '<span class="admin-sakelar-teks admin-sakelar-teks-hidup" aria-hidden="true">Hidup</span>'
             '<span class="admin-saklar" aria-hidden="true"><span class="admin-saklar-tuas"></span></span>'
             '<span class="admin-sr">%s</span></label>' % (e(nama), atribut, e(label)))
 
 
-def _baris(id_: str, label: str, penjelasan: str, badge: str, tindakan: str) -> str:
-    return ('<tr id="%s"><td data-l="Fitur"><strong>%s</strong>%s</td>'
-            '<td data-l="Status">%s</td><td data-l="Ubah" class="aksi">%s</td></tr>'
-            % (id_, e(label), penjelasan, badge, tindakan))
+def _baris(id_: str, label: str, penjelasan: str, kontrol: str) -> str:
+    """Satu sakelar = satu baris daftar: nama tebal dan penjelasan terlipat di kiri, status dan saklar di kanan."""
+    return ('<li class="admin-sakelar-baris" id="%s"><div class="admin-sakelar-isi"><strong>%s</strong>%s</div>'
+            '<div class="admin-sakelar-aksi">%s</div></li>' % (id_, e(label), penjelasan, kontrol))
 
 
 def _baris_fitur(sakelar: feature_switch.Sakelar, bisa_ubah: bool, boleh: AbstractSet[str],
                  belum: Sequence[str]) -> str:
     info = sakelar_registry.info(sakelar.nama)
+    penjelasan = _penjelasan_fitur(sakelar)
     if not bisa_ubah:
-        tindakan = '<span class="admin-meta">%s</span>' % e(COPY_TANPA_FORM)
+        kontrol = _status_statis(sakelar.aktif)
     elif sakelar.nama in boleh:
-        tindakan = _kontrol(sakelar.nama, info.label, sakelar.aktif, info.akibat_mati if sakelar.aktif else "")
+        kontrol = _kontrol(sakelar.nama, info.label, sakelar.aktif, info.akibat_mati if sakelar.aktif else "")
     elif belum:
-        tindakan = _tombol_terkunci("Hidupkan fitur ini") + _prasyarat(belum)
+        penjelasan = penjelasan + _prasyarat(belum)
+        kontrol = _status_statis(sakelar.aktif) + _tombol_terkunci("Hidupkan fitur ini")
     else:
-        tindakan = '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
-    return _baris(id_kartu(sakelar.nama), info.label, _penjelasan_fitur(sakelar), _saklar_geser(sakelar.aktif),
-                  tindakan)
+        kontrol = _status_statis(sakelar.aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
+    return _baris(id_kartu(sakelar.nama), info.label, penjelasan, kontrol)
 
 
 def _penjelasan_les() -> str:
     return (
-        '<details class="admin-sakelar-ket"><summary>Kenapa?</summary>'
+        '<details class="admin-sakelar-ket"><summary>Apa yang terjadi saat mati?</summary>'
         '<p class="admin-meta">Mati berarti fiturnya tersembunyi; data yang sudah ada tidak dihapus. '
         'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p></details>'
         % RUTE_LES
@@ -228,25 +229,15 @@ def _penjelasan_les() -> str:
 def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool, boleh: AbstractSet[str]) -> str:
     _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
     if les is None:
-        badge, tindakan = '<span class="admin-badge">Tidak bisa dibaca</span>', ""
+        return _baris(id_baris(kunci), label, _penjelasan_les(), '<span class="admin-badge">Tidak bisa dibaca</span>')
+    aktif = bool(les[kunci])
+    if not bisa_ubah:
+        kontrol = _status_statis(aktif)
+    elif kunci in boleh:
+        kontrol = _kontrol(kunci, label, aktif)
     else:
-        aktif = bool(les[kunci])
-        badge = _saklar_geser(aktif)
-        if not bisa_ubah:
-            tindakan = '<span class="admin-meta">%s</span>' % e(COPY_TANPA_FORM)
-        elif kunci in boleh:
-            tindakan = _kontrol(kunci, label, aktif)
-        else:
-            tindakan = '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
-    return _baris(id_baris(kunci), label, _penjelasan_les(), badge, tindakan)
-
-
-def _hitung(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]]) -> Tuple[int, int]:
-    jumlah_aktif = sum(1 for s in daftar if s.aktif)
-    if les is not None:
-        jumlah_aktif += sum(1 for kunci in KUNCI_LES if les[kunci])
-        return len(daftar) + len(KUNCI_LES), jumlah_aktif
-    return len(daftar), jumlah_aktif
+        kontrol = _status_statis(aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
+    return _baris(id_baris(kunci), label, _penjelasan_les(), kontrol)
 
 
 def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],
@@ -258,14 +249,16 @@ def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],
 
 def _kartu_simpan(token: Token) -> str:
     """Satu sandi dan satu tombol untuk semua centang di atas; penegakannya di server."""
-    return ('<div class="admin-area-simpan"><p class="admin-meta">%s</p>'
+    return ('<div class="admin-kartu admin-sakelar-simpan"><p class="admin-meta">%s</p>'
             '<label>Sandi admin saat ini<input type="password" name="reauth" required '
             'autocomplete="current-password"></label>'
-            '<button class="admin-tombol" type="submit">Simpan perubahan sakelar</button> '
-            '<a class="admin-tautan" href="%s">Batal</a></div>' % (e(COPY_SIMPAN), RUTE))
+            '<div class="admin-sakelar-simpan-aksi"><button class="admin-tombol" type="submit">'
+            'Simpan perubahan sakelar</button><a class="admin-tautan" href="%s">Batal</a></div></div>'
+            % (e(COPY_SIMPAN), RUTE))
 
 
-def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les, bisa_ubah, boleh, prasyarat) -> str:
+def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les, bisa_ubah, boleh,
+               prasyarat) -> str:
     baris = []
     for nama in anggota:
         if nama in peta_fitur:
@@ -275,29 +268,23 @@ def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les
         else:
             baris.append(_baris_les(nama, les, bisa_ubah, boleh))
     hidup_area = sum(1 for n in anggota if _hidup(n, peta_fitur, les))
-    return ('<section class="admin-kartu admin-kartu-tabel admin-area" id="%s">'
-            '<div class="admin-kartu-kepala"><h2>%s</h2><span class="admin-meta">%d sakelar · %d hidup</span></div>'
-            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Sakelar %s">'
-            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Fitur</th>'
-            '<th scope="col">Status</th><th scope="col"><span class="admin-meta">Ubah</span></th></tr></thead>'
-            '<tbody>%s</tbody></table></div></section>'
-            % (e(id_area), e(judul), len(anggota), hidup_area, e(judul), "".join(baris)))
+    return ('<section class="admin-kartu admin-sakelar-area" id="%s">'
+            '<div class="admin-sakelar-kepala"><h2>%s</h2><span class="admin-meta">%d/%d hidup</span></div>'
+            '<ul class="admin-sakelar-daftar" aria-label="Sakelar %s">%s</ul></section>'
+            % (e(id_area), e(judul), hidup_area, len(anggota), e(judul), "".join(baris)))
 
 
 def _tabel(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]],
            prasyarat: Mapping[str, Sequence[str]], boleh: AbstractSet[str], token: Optional[Token]) -> str:
-    """Satu tabel per area di dalam satu form; `token` None = baca-saja (tanpa form dan tanpa centang)."""
+    """Satu kartu per area di dalam satu form; `token` None = baca-saja (tanpa form dan tanpa centang)."""
     peta_fitur = {s.nama: s for s in daftar}
-    jumlah, hidup = _hitung(daftar, les)
     bisa_ubah = token is not None
     area = "".join(_area_html(id_area, judul, anggota, peta_fitur, les, bisa_ubah, boleh, prasyarat)
                    for id_area, judul, anggota in AREA)
     if bisa_ubah and boleh:
         area = ('<form id="%s" method="post" action="%s">%s%s%s</form>'
                 % (ID_FORM, RUTE, _hidden(*token), area, _kartu_simpan(token)))
-    return ('<div id="sakelar" class="admin-daftar-area"><div class="admin-kartu-kepala"><h2>%s</h2>'
-            '<span class="admin-meta">%s</span></div>%s</div>'
-            % (e(JUDUL), e(KETERANGAN_TABEL % (jumlah, hidup)), area))
+    return '<div id="sakelar" class="admin-daftar-area">%s</div>' % area
 
 
 def _umpan_balik(hasil: Optional[str]) -> str:

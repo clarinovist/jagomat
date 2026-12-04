@@ -110,7 +110,7 @@ def test_tab_kelas_hanya_merender_bab_kelas_itu(server):
     kelas2 = _isi(server, RUTE + "?kelas=2", admin)
     assert 'id="kelas-2"' in kelas2 and 'id="kelas-1"' not in kelas2
     assert kk.KELAS[1].bab[0].judul in kelas2 and kk.KELAS[0].bab[-1].judul not in kelas2
-    assert len(re.findall(r'class="admin-chip" role="tab"', kelas2)) == 6
+    assert len(re.findall(r'class="kur-tab" role="tab"', kelas2)) == 6
 
 
 def test_kelas_tak_sah_404_dan_nonadmin_404_identik(server):

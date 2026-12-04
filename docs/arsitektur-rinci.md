@@ -186,7 +186,7 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   sakelar fitur ditulis satu per satu lewat `feature_switch.ubah` (satu baris `audit_sakelar` per sakelar; gagal di tengah
   = `_kembalikan`); Pengaturan les ditulis terakhir dalam satu transaksi `pengaturan_les`; galat DB/IO = 503 tanpa path.
   Tombol netral (tanpa `admin-bahaya`), konfirmasi mati menyebut akibat lewat `data-akibat` + `SKRIP_KONFIRMASI_SAKELAR`
-  (`skrip_tambahan`), prasyarat transfer tetap ditegakkan server. Kesiapan layanan tampil di atas tabel. Handler
+  (`skrip_tambahan`), prasyarat transfer tetap ditegakkan server. Kesiapan layanan tampil di atas daftar sakelar per area. Handler
   `pengaturan_les_admin_http.py` (Aturan les) tetap terpisah dan tidak lagi dipanggil dari halaman ini. GET `/admin/sakelar` halaman Sakelar fitur
   (menggabungkan Operasional:
   `admin_launch_http.halaman_pengaturan` + kartu rekening `admin_rekening_http.bagian_pengaturan`; rombak 23 Nov 2026: `admin_sakelar_pages.bagian`

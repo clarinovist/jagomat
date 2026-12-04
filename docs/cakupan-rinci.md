@@ -260,7 +260,7 @@ Satu guard
   yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Penjelasan (dampak, akibat mati, sumber, revisi)
   dilipat; tombol Hidup/Mati netral, sedangkan konfirmasi mematikan fitur yang sedang hidup tetap menyebut
   akibatnya. Kesiapan layanan (penyimpanan, pembayaran, cadangan, langkah buka transfer) tampil di atas
-  tabel; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
+  daftar sakelar per area; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
   (`/admin/kelas/pengaturan-les`, section `aturan_les`) hanya memuat angka/teks aturan yang dikelompokkan per
   area (bintang, menit Masuk kelas, izin guru, bobot Bintang guru, jendela WA, nama lencana); sakelar dan harga hanya field
   tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. **Bintang guru (KP-32, 2 Des 2026; kode
