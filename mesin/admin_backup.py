@@ -636,6 +636,31 @@ def _validasi_receipt_profil(admin, belajar, tabel, row):
         raise BackupTidakSah('pasangan journal/receipt profil tidak cocok')
 
 
+def _baris_belajar(path: Path) -> dict:
+    """{tabel: (kolom, baris)} seluruh tabel DB belajar, baris urut rowid; untuk membandingkan sebelum/sesudah migrasi."""
+    with sqlite3.connect(path) as kon:
+        hasil = {}
+        for (tabel,) in kon.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
+            kolom = tuple(r[1] for r in kon.execute('PRAGMA table_info("' + tabel + '")'))
+            hasil[tabel] = (kolom, tuple(kon.execute('SELECT * FROM "' + tabel + '" ORDER BY rowid')))
+        return hasil
+
+
+def _belajar_berubah(awal: dict, akhir: dict) -> bool:
+    """True bila isi tabel awal berubah. Kolom yang DITAMBAH migrasi (ADD COLUMN) diabaikan: yang dibandingkan
+    hanya kolom yang sudah ada sebelum migrasi, sehingga nilai, baris, kolom, atau tabel yang hilang tetap terdeteksi."""
+    for tabel, (kolom_awal, baris_awal) in awal.items():
+        if tabel not in akhir:
+            return True
+        kolom_akhir, baris_akhir = akhir[tabel]
+        if any(k not in kolom_akhir for k in kolom_awal):
+            return True
+        indeks = [kolom_akhir.index(k) for k in kolom_awal]
+        if tuple(tuple(b[i] for i in indeks) for b in baris_akhir) != baris_awal:
+            return True
+    return False
+
+
 def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto=None,
                      target_registrasi=None, target_penutupan=None,
                      target_dukungan=None, target_sensor=None, target_policy=None,
@@ -744,11 +769,7 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
                 nama = sorted(ada) if sebelum.versi_admin >= 7 else TABEL + TABEL_PAKET
                 return {t: tuple(kon.execute('SELECT * FROM "' + t + '" ORDER BY rowid'))
                         for t in nama if t in ada}
-        def belajar_rows():
-            with sqlite3.connect(turunan / BERKAS_WAJIB['belajar']) as kon:
-                return {t: tuple(kon.execute('SELECT * FROM "' + t + '" ORDER BY rowid'))
-                        for (t,) in kon.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        belajar_awal = belajar_rows() if target_foto or target_registrasi else {}
+        belajar_awal = _baris_belajar(turunan / BERKAS_WAJIB['belajar']) if target_foto or target_registrasi else {}
         auth_awal = _sha256(turunan / BERKAS_WAJIB['auth'])
         billing_awal = ledger(turunan / BERKAS_WAJIB['admin'])
         # Pendamping tidak ikut: tabelnya sengaja di-DROP oleh tahap C (diperiksa `_versi_pendamping`).
@@ -795,8 +816,7 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
         registrasi_akhir = _validasi_registrasi_profil(turunan / BERKAS_WAJIB['belajar'], turunan / BERKAS_WAJIB['auth'])
         if registrasi_akhir != (target_registrasi, sebelum.operasi_registrasi_profil_pending):
             raise BackupTidakSah('state registrasi berubah selama rehearsal')
-        belajar_akhir = belajar_rows() if target_foto or target_registrasi else {}
-        if any(belajar_akhir.get(t) != rs for t, rs in belajar_awal.items()):
+        if belajar_awal and _belajar_berubah(belajar_awal, _baris_belajar(turunan / BERKAS_WAJIB['belajar'])):
             raise BackupTidakSah('state belajar berubah selama rehearsal foto')
         if _sha256(turunan / BERKAS_WAJIB['auth']) != auth_awal:
             raise BackupTidakSah('auth berubah selama rehearsal')
