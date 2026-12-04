@@ -171,3 +171,8 @@ def test_keterangan_private_dan_mini_ikut_mockup_dengan_angka_deposit_dari_atura
     assert "Tagihan setelah potongan deposit Peta = harga " + minus + " Rp49.000." in isi
     assert isi.count("Tagihan setelah potongan deposit Peta =") == 1  # rumus hanya di lipatan Private
     assert "Tagihan setelah potongan deposit: Rp251.000" in isi and "Tagihan setelah potongan deposit: Rp591.000" in isi
+    # Keputusan Pemilik 4 Des 2026: tagihan bersih di lipatan Ubah, bukan di baris tabel (selama form tersedia).
+    for tagihan in ("Tagihan setelah potongan deposit: Rp591.000", "Tagihan setelah potongan deposit: Rp251.000"):
+        assert isi.index('<details class="admin-ubah-harga">') < isi.index(tagihan)
+    baca_saja = ui.halaman(_tampilan(), None, None)
+    assert "Tagihan setelah potongan deposit: Rp591.000" in baca_saja and "<details" not in baca_saja

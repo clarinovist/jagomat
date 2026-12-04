@@ -407,7 +407,7 @@ def _tombol_satu(penangan, principal, kunci: str) -> str:
     """Form "Sudah saya hubungi" untuk satu kunci. Galat token hanya menghilangkan tombol; tautan tetap."""
     try:
         tok = jah.bentuk_token(penangan, principal, AKSI_TANDAI_GURU, {"target_id": kunci})
-    except Exception as galat:  # noqa: BLE001 - Hari ini tetap tampil; tautan "Ingatkan guru" tidak ikut hilang
+    except (PermissionError, ValueError, LookupError) as galat:  # Hari ini tetap tampil; tautan tetap ada
         _log.warning("Tombol Sudah saya hubungi dilewati (%s)", type(galat).__name__)
         return ""
     return form_tandai_guru(tok, COPY_SUDAH_HUBUNGI, KELAS_TOMBOL_HARI_INI)

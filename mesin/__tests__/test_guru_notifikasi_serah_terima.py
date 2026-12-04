@@ -238,6 +238,30 @@ def test_hari_ini_sudah_saya_hubungi_menandai_wa_guru_dan_tolak_tanpa_csrf(serve
     assert "Murid baru belum dibuka guru" not in isi_akhir
 
 
+def test_tandai_guru_menolak_tinjauan_aksi_lain_dan_basic_tanpa_tombol(server, jadwal, jam, notif_hidup):
+    """Guard: tinjauan aksi lain (pesan_wa_tandai) untuk kunci yang sama ditolak tanpa efek; sesi Basic tanpa form."""
+    import admin_http
+    import admin_security
+    jam.nilai = "2026-11-24T01:55:00"
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    st_id = _terbitkan_serah(server, jadwal["ord_beta"], c_admin, guru_a)
+    akun = auth.cari_akun(AKUN_ADMIN[0])
+    kunci = "serah:%d" % st_id
+
+    k_salah, _, _ = _minta(
+        server, ACTION_TANDAI_GURU, cookie=c_admin,
+        data={"csrf": admin_http._csrf(akun, c_admin),
+              "tinjauan": admin_security.buat_tinjauan(akun, c_admin, "pesan_wa_tandai", {"target_id": kunci})},
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert 400 <= k_salah < 500
+    assert nd.wa_guru_sudah() == set()
+
+    k_basic, isi_basic, _ = _minta(server, "/admin", auth_basic=AKUN_ADMIN)
+    assert k_basic == 200 and "Murid baru belum dibuka guru" in isi_basic
+    assert "Sudah saya hubungi" not in isi_basic and ACTION_TANDAI_GURU not in isi_basic
+
 def _bagian_post(bagian: dict) -> dict:
     """Lima field bagian seperti form browser: bagian yang tak disebut dikirim kosong."""
     return {kunci: bagian.get(kunci, "") for kunci in sf.KUNCI}

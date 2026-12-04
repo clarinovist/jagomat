@@ -119,7 +119,7 @@ def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
         '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
         % (RUTE, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _hidden(FIELD_KODE, produk.kode),
            _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi(),
-           e(_rentang_teks()), _catatan_deposit(produk))
+           e(_rentang_teks()), _tagihan_bersih(produk) + _catatan_deposit(produk))
     )
 
 
@@ -144,7 +144,7 @@ def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
         keterangan = '<br><small class="admin-meta">%s</small>' % e(COPY_PETA)
     else:
         aksi = _form_produk(produk, token) if token is not None else admin_pola.chip(COPY_BACA_SAJA, "netral")
-        keterangan = _keterangan_produk(produk)
+        keterangan = _keterangan_produk(produk, baca_saja=token is None)
     return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk), aksi, keterangan)
 
 
@@ -162,13 +162,24 @@ def _baris(label: str, harga_teks: str, sumber: str, aksi: str, keterangan: str)
     )
 
 
-def _keterangan_produk(produk: baca.BarisProduk) -> str:
-    """Subjudul satu baris (mockup): jumlah pertemuan dan potongan deposit Peta (Private dan Mini)."""
+def _keterangan_produk(produk: baca.BarisProduk, *, baca_saja: bool) -> str:
+    """Subjudul satu baris (mockup): jumlah pertemuan dan potongan deposit Peta (Private dan Mini).
+
+    Tagihan bersih ada di lipatan Ubah (keputusan Pemilik 4 Des 2026); tanpa form (baca-saja) ia ikut di sini."""
     if produk.setelah_deposit is None:
         return ""
-    tagihan = COPY_SETELAH_DEPOSIT % rupiah(produk.setelah_deposit)
-    return ('<br><small class="admin-meta">%s</small><br><small class="admin-meta">%s</small>'
-            % (e(_teks_pertemuan(produk)), e(tagihan)))
+    tagihan = '<br><small class="admin-meta">%s</small>' % e(_teks_tagihan(produk)) if baca_saja else ""
+    return '<br><small class="admin-meta">%s</small>%s' % (e(_teks_pertemuan(produk)), tagihan)
+
+
+def _teks_tagihan(produk: baca.BarisProduk) -> str:
+    return COPY_SETELAH_DEPOSIT % rupiah(produk.setelah_deposit)
+
+
+def _tagihan_bersih(produk: baca.BarisProduk) -> str:
+    if produk.setelah_deposit is None:
+        return ""
+    return '<span class="admin-meta">%s</span>' % e(_teks_tagihan(produk))
 
 
 def _teks_pertemuan(produk: baca.BarisProduk) -> str:
