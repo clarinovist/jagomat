@@ -23,6 +23,7 @@ import purna
 from admin_komponen import e
 import admin_verifikasi_pages
 import kontrol_pil
+import pesanan_refund_alasan as refund_alasan
 from admin_verifikasi_pages import nominal_sorot
 
 JUDUL = "Tagihan"
@@ -78,6 +79,15 @@ COPY_ALASAN_REFUND = {
     "permintaan_pembeli": "Permintaan keluarga",
     "lainnya": "Lainnya",
 }
+# K5b: alasan tulis sendiri saat "Lainnya" (aturan di `pesanan_refund_alasan`; tampil hanya di admin).
+COPY_LABEL_ALASAN_TEKS = "Tulis alasan (wajib bila memilih Lainnya)"
+COPY_PETUNJUK_ALASAN_TEKS = "%d–%d karakter. Jangan tulis nama anak, email, atau nomor HP." % (
+    refund_alasan.TEKS_MIN, refund_alasan.TEKS_MAKS)
+COPY_GALAT_ALASAN_REFUND = (
+    "Alasan uang kembali tidak sah: pilih Lainnya bila menulis alasan sendiri, isi %d–%d karakter, "
+    "tanpa email atau nomor HP. Tidak ada yang diubah." % (refund_alasan.TEKS_MIN, refund_alasan.TEKS_MAKS))
+COPY_ALASAN_TERCATAT = "Alasan uang kembali: %s"
+COPY_TANPA_KETERANGAN = "tanpa keterangan"
 
 COPY_JUDUL_PURNA = "Voucher dan laporan"
 COPY_PURNA_BELUM = "Voucher dan laporan belum dipasang di database ini."
@@ -126,9 +136,20 @@ def _form_refund(token: Tuple[str, str]) -> str:
     alasan = kontrol_pil.kartu_radio(
         "catatan_kode", [(k, COPY_ALASAN_REFUND[k], "") for k in URUTAN_ALASAN_REFUND],
         legend="Alasan", required=True, tanpa_pilihan_awal=True)
-    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s%s'
             '<button class="admin-tombol admin-bahaya-garis" type="submit">%s</button></form>'
-            % (ui.RUTE_REFUND, e(COPY_KONFIRMASI_REFUND), _hidden(*token), alasan, _SANDI, e(COPY_TOMBOL_REFUND)))
+            % (ui.RUTE_REFUND, e(COPY_KONFIRMASI_REFUND), _hidden(*token), alasan, _alasan_teks(), _SANDI,
+               e(COPY_TOMBOL_REFUND)))
+
+
+def _alasan_teks() -> str:
+    """Isian alasan tulis sendiri (K5b). Tampil lewat CSS `:has()` saat Lainnya dipilih; tanpa dukungan `:has()`
+    selalu tampil. Isian kosong bersama kode lain sah di server; wajib-isi ditegakkan server untuk Lainnya."""
+    return ('<div class="refund-teks"><label for="refund-keterangan">%s</label>'
+            '<textarea id="refund-keterangan" name="keterangan" rows="2" maxlength="%d" '
+            'aria-describedby="refund-keterangan-petunjuk"></textarea>'
+            '<p class="admin-meta" id="refund-keterangan-petunjuk">%s</p></div>'
+            % (e(COPY_LABEL_ALASAN_TEKS), refund_alasan.TEKS_MAKS, e(COPY_PETUNJUK_ALASAN_TEKS)))
 
 
 def _form_voucher(token: Tuple[str, str]) -> str:
@@ -246,8 +267,19 @@ def _perjalanan(detail: Mapping) -> str:
     if detail["jumlah_bukti"]:
         tautan = '<p><a class="admin-tautan" href="%s?order=%s">%s</a></p>' % (
             ui.RUTE_VERIFIKASI, e(detail["order_id"]), e(COPY_LIHAT_BUKTI))
-    return ('<section class="admin-kartu"><h2>Perjalanan order</h2><ol class="admin-perjalanan">%s</ol>%s</section>'
-            % ("".join(_langkah(x) for x in detail["langkah"]), tautan))
+    return ('<section class="admin-kartu"><h2>Perjalanan order</h2><ol class="admin-perjalanan">%s</ol>%s%s</section>'
+            % ("".join(_langkah(x) for x in detail["langkah"]), _alasan_tercatat(detail), tautan))
+
+
+def _alasan_tercatat(detail: Mapping) -> str:
+    """Alasan refund yang tercatat (kode + teks tulis sendiri bila ada); kosong bila belum direfund."""
+    alasan = detail.get("refund_alasan")
+    if not alasan:
+        return ""
+    label = COPY_ALASAN_REFUND.get(alasan["kode"], alasan["kode"])
+    if alasan["kode"] == refund_alasan.KODE_TEKS:
+        label += " — " + (alasan.get("teks") or COPY_TANPA_KETERANGAN)
+    return '<p class="admin-meta refund-alasan-tercatat">%s</p>' % e(COPY_ALASAN_TERCATAT % label)
 
 
 def _lipat(ringkas: str, isi: str) -> str:

@@ -83,6 +83,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   nama orang tua (`kontak_nama`, 2-60 karakter, tanpa kontrol/arah teks, tanpa "@" dan paling banyak lima angka)
   hanya diisi admin di form Orang tua, hanya tampil samar di halaman admin (Anak & orang tua, Penempatan), dan
   tidak pernah ke murid, guru, tautan orang tua, CSV, log, atau layanan AI; ikut terhapus bersama kontak;
+  alasan refund tulis sendiri (wajib saat memilih Lainnya; 3-200 karakter, tanpa email/nomor HP) hanya tampil
+  di Detail order admin, append-only, tidak pernah ke orang tua, murid, guru, atau layanan AI;
   sapuan berkala di pemeliharaan server menghapus sisa yatim dan yang kedaluwarsa, dan ditahan bila akan
   menghapus yatim melebihi batas aman (peringatan agregat tanpa id/nomor). Hapus keluarga memerlukan verifikasi,
   preview/backup/cutover; bukan sekadar menghapus login atau bukti immutable.

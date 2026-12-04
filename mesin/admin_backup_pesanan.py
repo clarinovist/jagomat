@@ -1,4 +1,4 @@
-"""Opt-in skema pesanan v1, `transfer_*`, `rekening_*`, `purna_*`, `kelas_*`, `jadwal_*`, `harga_*`, dan `tagihan_*` pada validator/rehearsal backup.
+"""Opt-in skema pesanan v1, `transfer_*`, `rekening_*`, `purna_*`, `kelas_*`, `jadwal_*`, `harga_*`, `tagihan_*`, dan `refund_*` pada validator/rehearsal backup.
 
 Urutan tetap (pesanan, transfer, rekening, purna, kelas, jadwal): transfer bergantung pada ledger pesanan, purna
 bergantung pada pesanan dan transfer, kelas bergantung pada ledger pesanan (dan memakai purna saat lunas),
@@ -107,3 +107,15 @@ def migrasikan_tagihan(path) -> None:
     """Pasang `tagihan_catatan` (idempoten) pada salinan temp; mensyaratkan `kelas_*` sudah terpasang."""
     import schema_tagihan_catatan
     schema_tagihan_catatan.migrasikan(path)
+
+
+def deteksi_refund(kon) -> bool:
+    """Namespace `refund_*` terpasang dan sah (True), absen (False), parsial/berbeda/tanpa ledger -> ValueError."""
+    import schema_refund
+    return schema_refund.validasi(kon)
+
+
+def migrasikan_refund(path) -> None:
+    """Pasang `refund_alasan` (idempoten) pada salinan temp; mensyaratkan ledger pesanan dan transfer sudah terpasang."""
+    import schema_refund
+    schema_refund.migrasikan(path)

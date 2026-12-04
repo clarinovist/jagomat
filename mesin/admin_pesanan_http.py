@@ -8,7 +8,9 @@ SEBELUM ledger dibaca. Aturan yang ditegakkan di sini:
   langganan: `h._token_final` (CSRF + tinjauan bertanda tangan terikat aksi dan sesi + sandi ulang)
   dan wajib sesi berkuki.
 - `order_id` hanya dari tinjauan bertanda tangan (`target_id`), bukan field form. Form periksa harus
-  kosong dan form refund hanya `catatan_kode`; field lain (termasuk `akun_id`) = 400.
+  kosong dan form refund hanya `catatan_kode` (+ `keterangan` alasan tulis sendiri); field lain (termasuk `akun_id`) = 400.
+  `keterangan` (K5b): wajib dan divalidasi (`pesanan_refund_alasan`) bila kode `lainnya`; kosong diabaikan untuk kode lain,
+  berisi + kode lain = 400. Teks tidak sah = 400 dengan copy khusus; tabel alasan belum terpasang = 503.
 - Periksa: `akun_id` dibaca dari ledger di server, bukan dari form; hanya bila gerbang pembayaran terbuka
   (`pesanan_http._runtime_bila_terbuka`); tertutup = pesan jujur tanpa panggilan provider dan tanpa efek.
 - Refund: hanya CATATAN (`pesanan.catat_refund`), tanpa panggilan API refund dan tidak dibatasi gerbang.
@@ -66,6 +68,7 @@ import pesanan_http
 import pesanan_midtrans
 import pesanan_rekening
 import pesanan_admin_order
+import pesanan_refund_alasan as refund_alasan
 import pesanan_status as st
 import purna
 from admin_komponen import e as _e
@@ -497,15 +500,33 @@ def _periksa(penangan, principal, order_id: str, data: dict) -> str:
     return "periksa_ok" if hasil.ok else "periksa_gagal"
 
 
+_FIELD_REFUND = ({"catatan_kode"}, {"catatan_kode", "keterangan"})
+
+
+def _keterangan_refund(catatan: str, data: dict):
+    """Alasan tulis sendiri: teks ternormalisasi untuk `lainnya`, None untuk kode lain (isian kosong diabaikan).
+
+    Textarea selalu terkirim tanpa JS, jadi `keterangan=""` bersama kode lain sah; berisi + kode lain ditolak.
+    """
+    teks = data.get("keterangan")
+    if catatan != refund_alasan.KODE_TEKS:
+        if teks is not None and teks.strip():
+            raise refund_alasan.AlasanTidakSah("alasan tulis sendiri hanya untuk Lainnya")
+        return None
+    return refund_alasan.normalisasi(teks)
+
+
 def _refund(principal, order_id: str, data: dict) -> str:
-    if set(data) != {"catatan_kode"}:
+    if set(data) not in _FIELD_REFUND:
         raise ValueError("isian tidak sah")
     catatan = data["catatan_kode"]
     if catatan not in CATATAN_REFUND:
         raise ValueError("catatan_kode tidak sah")
+    keterangan = _keterangan_refund(catatan, data)
     with pesanan.buka(h._path_admin(), tulis_data=True) as kon:
         hasil = pesanan.catat_refund(
-            kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang())
+            kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang(),
+            keterangan=keterangan)
     return "refund_dicatat" if hasil["baru"] else "refund_sudah_ada"
 
 
@@ -558,6 +579,8 @@ def tangani_post(penangan, jalur) -> bool:
         _jalankan(penangan, principal, jalur, data)
     except PermissionError:
         h._galat(penangan, 403, ui.COPY_GALAT_FORM)
+    except refund_alasan.AlasanTidakSah:
+        h._galat(penangan, 400, dui.COPY_GALAT_ALASAN_REFUND)
     except (LookupError, pesanan.PesananTidakDitemukan):
         h._tidak_ada(penangan)
     except pesanan.PesananKonflik:

@@ -68,7 +68,7 @@ def test_refund_order_direfund_isi_beda_409_dan_replay_identik_tanpa_baris_baru(
     kode, _i, tajuk = _refund_langsung(bayar, admin, order["order_id"], "kebijakan")
     assert (kode, hasil_dari(tajuk, order["order_id"])) == (303, "refund_dicatat")
     sesudah = _stempel()
-    assert _refund_langsung(bayar, admin, order["order_id"], "lainnya")[0] == 409
+    assert _refund_langsung(bayar, admin, order["order_id"], "kesalahan_sistem")[0] == 409
     kode, _i, tajuk = _refund_langsung(bayar, admin, order["order_id"], "kebijakan")
     assert (kode, hasil_dari(tajuk, order["order_id"])) == (303, "refund_sudah_ada")
     assert _stempel() == sesudah

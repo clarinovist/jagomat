@@ -283,6 +283,13 @@ def validasi_skema(kon: sqlite3.Connection) -> None:
         schema_purna.validasi(kon)
     except (ValueError, sqlite3.Error):
         raise StoreBelumSiap("struktur ledger purna tidak lengkap") from None
+    # Ledger alasan refund (`refund_*`) memakai namespace sendiri dan bergantung pada pesanan + transfer; sama: absent sah,
+    # parsial/berbeda/tanpa ledger fail-closed (migrasi eksplisit di schema_refund).
+    import schema_refund
+    try:
+        schema_refund.validasi(kon)
+    except (ValueError, sqlite3.Error):
+        raise StoreBelumSiap("struktur alasan refund tidak lengkap") from None
     # Konfigurasi dukungan adalah schema aditif opt-in tanpa bump user_version:
     # absent masih sah sebelum migrasi, tetapi struktur parsial harus fail-closed.
     import support_settings

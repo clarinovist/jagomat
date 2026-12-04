@@ -35,6 +35,7 @@ import pesanan_refund_aturan as ra
 import pesanan_status as st
 import pesanan_transfer_baca as tb
 from schema_pesanan import CATATAN_REFUND
+from schema_refund import KODE_TEKS as KODE_TEKS_REFUND
 from schema_transfer import (BATAS_ALASAN, BATAS_UKURAN_BUKTI, KODE_MAKS, KODE_MIN, MAKS_BUKTI,
                              MIME_BUKTI)
 
@@ -363,12 +364,15 @@ def tulis_refund_transfer(kon, operasi_id, isi, kini):
 
 
 def catat_refund_transfer(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang):
-    """Refund manual order lunas-transfer (transaksi sendiri); {status, baru}."""
+    """Refund manual order lunas-transfer (transaksi sendiri); {status, baru}.
+
+    Kode `lainnya` ditolak di sini: alasannya wajib ditulis, jadi harus lewat `pesanan_admin.catat_refund`.
+    """
     d.periksa_koneksi(kon)
     d.periksa_order_id(order_id)
     d.periksa_operasi_id(operasi_id)
     d.periksa_pelaku(dicatat_oleh)
-    if catatan_kode not in CATATAN_REFUND:
+    if catatan_kode not in CATATAN_REFUND or catatan_kode == KODE_TEKS_REFUND:
         raise d.PesananDataTidakSah("catatan_kode tidak sah")
     kini = d.waktu_baku(sekarang)
     with d.tulis(kon):

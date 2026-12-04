@@ -11,6 +11,7 @@ from typing import Optional
 
 import pesanan_admin_transfer as pat
 import pesanan_dasar as d
+import pesanan_refund_alasan as refund_alasan
 import purna
 import pesanan_status as st
 import pesanan_transfer_baca as tb
@@ -137,7 +138,8 @@ def detail_order(kon, order_id, sekarang) -> Optional[dict]:
     Kunci: order_id, akun (awalan), status, dibuat, kedaluwarsa (jendela bayar terbaru), cara, nominal
     (tagihan transfer atau None), jumlah_bukti, dua_jalur (receipt penyedia lunas + jejak transfer aktif),
     bukti_dipakai_ulang (jumlah order lain dengan sha256 bukti sama), purna (lihat :func:`purna_ringkas`),
-    langkah (tuple dict {kode, waktu, jumlah} terurut waktu; hanya langkah yang datanya ada). `order_id` tak sah = PesananDataTidakSah.
+    langkah (tuple dict {kode, waktu, jumlah} terurut waktu; hanya langkah yang datanya ada), refund_alasan ({kode, teks}
+    catatan refund, teks = alasan tulis sendiri atau None; None bila belum direfund). `order_id` tak sah = PesananDataTidakSah.
     """
     d.periksa_koneksi(kon)
     d.periksa_order_id(order_id)
@@ -157,4 +159,5 @@ def detail_order(kon, order_id, sekarang) -> Optional[dict]:
             "nominal": ringkas.get("nominal"), "jumlah_bukti": ringkas.get("jumlah_bukti", 0),
             "dua_jalur": _dua_jalur(kon, order_id), "purna": purna_ringkas(kon, order_id, kini),
             "bukti_dipakai_ulang": pat.order_lain_bukti_sama(kon, order_id),
-            "langkah": tuple(sorted(langkah, key=lambda x: x["waktu"]))}
+            "langkah": tuple(sorted(langkah, key=lambda x: x["waktu"])),
+            "refund_alasan": refund_alasan.baca(kon, order_id)}

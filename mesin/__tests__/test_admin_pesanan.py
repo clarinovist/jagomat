@@ -229,7 +229,7 @@ def test_refund_ulang_dari_form_baru_dengan_catatan_sama_idempoten(bayar, admin)
 def test_refund_kedua_dengan_catatan_beda_konflik_409_catatan_pertama_tetap(bayar, admin):
     order, _trx = order_lunas(bayar, admin)
     assert kirim_aksi(bayar, admin, REFUND, order["order_id"])[0] == 303
-    kode, isi, _t = kirim_aksi(bayar, admin, REFUND, order["order_id"], ganti={"catatan_kode": "lainnya"})
+    kode, isi, _t = kirim_aksi(bayar, admin, REFUND, order["order_id"], ganti={"catatan_kode": "kesalahan_sistem"})
     assert kode == 409 and "Traceback" not in isi
     (baris,) = baris_refund()
     assert baris["catatan_kode"] == "permintaan_pembeli"

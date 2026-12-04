@@ -689,6 +689,22 @@ finally:
     kon.close()
 '''
 PROBE_SKEMA = PROBE_SKEMA.replace("print('OSN_SCHEMA_ADMIN9_AI2_OK')", PROBE_TAGIHAN_SKEMA + "\nprint('OSN_SCHEMA_ADMIN9_AI2_OK')")
+# Alasan refund (refund_*: catatan lainnya) opt-in di admin-control.db; namespace TERPISAH dari pesanan_*, transfer_*, dan purna_*.
+# Tabel belum ada = lulus (preflight sebelum migrasi); bila ada, seluruh objek wajib persis DDL source image dan pesanan +
+# transfer wajib sah (schema_refund.validasi mengecek keduanya). Probe hanya membaca (mode=ro, query_only).
+PROBE_REFUND_SKEMA = '''
+from pathlib import Path
+kon = sqlite3.connect('file:/data/admin-control.db?mode=ro', uri=True, timeout=2)
+try:
+    kon.execute('PRAGMA query_only=ON')
+    ada = kon.execute("SELECT count(*) FROM sqlite_master WHERE tbl_name GLOB 'refund_*'").fetchone()[0]
+    if ada and Path('/app/schema_refund.py').is_file():
+        import schema_refund
+        assert schema_refund.validasi(kon), 'schema_refund_parsial'
+finally:
+    kon.close()
+'''
+PROBE_SKEMA = PROBE_SKEMA.replace("print('OSN_SCHEMA_ADMIN9_AI2_OK')", PROBE_REFUND_SKEMA + "\nprint('OSN_SCHEMA_ADMIN9_AI2_OK')")
 
 # Pesanan v1 + transfer_* + purna_* + rekening_* adalah migrasi opt-in yang eksplisit: probe image
 # (container synthetic tanpa data nyata) memastikan keempatnya idempoten. Impor diberi
@@ -727,6 +743,18 @@ if schema_purna is not None:
         schema_purna.migrasikan(Path('/data/admin-control.db'))
     with admin_store.buka_baca(Path('/data/admin-control.db')) as kon:
         assert schema_purna.validasi(kon)
+try:
+    import schema_refund
+except ImportError:
+    schema_refund = None
+if schema_refund is not None and schema_transfer is not None:
+    with admin_store.buka_baca(Path('/data/admin-control.db')) as kon:
+        assert not schema_refund.validasi(kon)
+    for _ in range(2):
+        schema_refund.migrasikan(Path('/data/admin-control.db'))
+    with admin_store.buka_baca(Path('/data/admin-control.db')) as kon:
+        assert schema_refund.validasi(kon)
+        assert not kon.execute('PRAGMA foreign_key_check').fetchone()
 try:
     import schema_kelas
 except ImportError:

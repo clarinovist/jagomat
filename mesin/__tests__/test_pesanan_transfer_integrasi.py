@@ -102,7 +102,7 @@ def test_refund_transfer_menolak_replay_beda_isi_dan_refund_kedua(kon):
     order = lunas(kon, 1)
     pesanan.catat_refund(kon, order["order_id"], operasi(3), ADMIN, "kebijakan", SESUDAH_UPLOAD)
     with pytest.raises(pesanan.PesananKonflik):
-        pesanan.catat_refund(kon, order["order_id"], operasi(3), ADMIN, "lainnya", SESUDAH_UPLOAD)
+        pesanan.catat_refund(kon, order["order_id"], operasi(3), ADMIN, "kesalahan_sistem", SESUDAH_UPLOAD)
     with pytest.raises(pesanan.PesananKonflik):
         pesanan.catat_refund(kon, order["order_id"], operasi(4), ADMIN, "kebijakan", SESUDAH_UPLOAD)
     assert hitung(kon, "transfer_refund") == 1

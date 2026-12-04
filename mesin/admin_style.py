@@ -509,6 +509,9 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-kartu button[type=submit]:disabled {{ opacity: .55; cursor: not-allowed; }}
 @media (forced-colors: active) {{ .admin-kartu .jt-sel[aria-pressed="true"] {{ background: Highlight; }} }}
 .admin-kartu .pil-grup > legend {{ padding: 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
+/* K5b: alasan refund tulis sendiri hanya tampil saat "Lainnya" dipilih (tanpa :has() = selalu tampil). */
+.admin-kartu form:has(input[name="catatan_kode"]) .refund-teks {{ display: none; }}
+.admin-kartu form:has(input[name="catatan_kode"][value="lainnya"]:checked) .refund-teks {{ display: block; margin: 0 0 {T.SP_3}; }}
 .admin-kartu .pil-grup label.pil, .admin-kartu .pil-grup label.kartu-radio {{ display: flex; margin: 0; padding: 0; min-height: 0; background: none; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .admin-kartu button:not(.tombol-mata) {{ min-height: {T.TINGGI_KONTROL}; }}
 .admin-kartu form + form, .admin-form-tindakan form + form {{ margin-top: {T.SP_5}; }}

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 import pesanan_dasar as d
+import pesanan_refund_alasan as alasan
 import pesanan_refund_aturan as ra
 import pesanan_status as st
 import pesanan_transfer as tf
@@ -61,11 +62,13 @@ def catat_yatim(kon, order_id_teks, status_hint, hash_payload, sekarang, operasi
         return True
 
 
-def catat_refund(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang):
+def catat_refund(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang, keterangan=None):
     """Catat refund manual untuk order ber-receipt; idempoten per `operasi_id`.
 
     Satu catatan refund per order (dicek di `pesanan_refund` DAN `transfer_refund`). Hanya status turunan
     `STATUS_BISA_REFUND`; selain itu (termasuk tanpa receipt) PesananKonflik.
+    `keterangan` = alasan tulis sendiri: wajib untuk `lainnya` (tabel `refund_alasan` wajib terpasang), wajib None
+    untuk kode lain (`pesanan_refund_alasan`). Teks ditulis di transaksi yang sama setelah baris refund.
     Status turunan menjadi `direfund`. Mengembalikan {status, baru}.
     """
     d.periksa_koneksi(kon)
@@ -74,10 +77,15 @@ def catat_refund(kon, order_id, operasi_id, dicatat_oleh, catatan_kode, sekarang
     d.periksa_pelaku(dicatat_oleh)
     if catatan_kode not in CATATAN_REFUND:
         raise d.PesananDataTidakSah("catatan_kode tidak sah")
+    teks = alasan.periksa(catatan_kode, keterangan)
     kini = d.waktu_baku(sekarang)
     isi = (order_id, dicatat_oleh, catatan_kode)
     with d.tulis(kon):
+        if teks is not None:
+            alasan.pastikan_terpasang(kon)
         baru = _tulis_refund(kon, operasi_id, isi, kini)
+        if teks is not None:
+            alasan.tulis(kon, operasi_id, order_id, teks, kini, baru)
         order = st.dict_order(st.baris_order(kon, order_id))
         return {"status": st.status_dari_db(kon, order, kini), "baru": baru}
 

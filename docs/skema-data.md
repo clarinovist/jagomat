@@ -44,6 +44,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `kelas_order`, `kelas_tagihan`, `kelas_bukti`, `kelas_verifikasi`, `kelas_akses`, `kelas_keluarga`, `tagihan_catatan` | Paket Belajar | `kelas_*` | ledger |
 | `jadwal_kelompok`, `jadwal_penempatan`, `jadwal_pertemuan` | Jadwal kelas | `jadwal_store`, `jadwal_*` | — |
 | `purna_voucher_pakai`, `purna_laporan_terbit` | Voucher Peta, laporan terbit | `purna` | ya |
+| `refund_alasan` | Alasan refund tulis sendiri (kode `lainnya`, 4 Des 2026; migrasi `refund_migrasi.py`) | `pesanan_refund_alasan` | ya |
 | `harga_produk`, `harga_riwayat` | Harga aktif dan riwayatnya | `harga` | `harga_riwayat` ya |
 | `paket_akun`, `paket_invoice`, `paket_receipt`, `paket_grant`, `paket_rekonsiliasi` | Paket langganan v2 lama | `subscription_package_*` | — |
 

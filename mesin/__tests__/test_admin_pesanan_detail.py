@@ -285,7 +285,8 @@ def test_refund_dari_form_detail_default_dicatat_sebagai_kebijakan_lalu_redirect
     assert REFUND not in form_order(sesudah)                    # sudah direfund: tidak ada form lagi
 
 
-@pytest.mark.parametrize("kode_alasan", CATATAN_REFUND)
+# `lainnya` wajib alasan tulis sendiri (K5b): diuji di test_refund_alasan_http.py.
+@pytest.mark.parametrize("kode_alasan", [k for k in CATATAN_REFUND if k != "lainnya"])
 def test_refund_dari_detail_menerima_setiap_enum_server(bayar, admin, kode_alasan):
     order, _trx = order_lunas(bayar, admin)
     assert kirim_dari_detail(bayar, admin, REFUND, order["order_id"], ganti={"catatan_kode": kode_alasan})[0] == 303
@@ -327,7 +328,7 @@ def test_refund_ganda_beda_isi_409_catatan_pertama_tetap(bayar, admin):
     kirim = lambda kode_alasan: minta_admin(bayar, REFUND, admin, {  # noqa: E731
         **form, "reauth": SANDI_ADMIN, "catatan_kode": kode_alasan})
     assert kirim("kebijakan")[0] == 303
-    kode, isi, _t = kirim("lainnya")
+    kode, isi, _t = kirim("kesalahan_sistem")  # bukan lainnya: lainnya wajib alasan teks (K5b)
     assert kode == 409 and "Traceback" not in isi
     (baris,) = baris_refund()
     assert baris["catatan_kode"] == "kebijakan"
