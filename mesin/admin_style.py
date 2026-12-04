@@ -1095,4 +1095,15 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-profil-urut {{ flex: none; min-width: 2.5rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
 .admin-profil-isi {{ flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_1}; }}
 .admin-profil-baris > .admin-aksi-ubah[open] {{ flex: 1 1 100%; }}
+.admin-profil-kendali {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
+.admin-profil-status {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
+.admin-togel-lipat {{ max-width: 100%; }}
+.admin-togel-lipat[open] {{ flex: 1 1 100%; }}
+.admin-togel-lipat > summary {{ list-style: none; }}
+.admin-togel-lipat > summary::-webkit-details-marker {{ display: none; }}
+.admin-togel {{ position: relative; display: inline-flex; align-items: center; box-sizing: border-box; width: calc({T.TARGET_SENTUH} + {T.SP_3}); min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_1}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_PIL}; background: {T.ADMIN_PERMUKAAN}; cursor: pointer; }}
+.admin-togel-bulat {{ display: block; width: {T.SP_5}; height: {T.SP_5}; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_REDUP}; }}
+.admin-togel[aria-checked="true"] {{ justify-content: flex-end; border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; }}
+.admin-togel[aria-checked="true"] .admin-togel-bulat {{ background: {T.ADMIN_AKSEN}; }}
+.admin-togel:focus-visible {{ outline: 2px solid {T.ADMIN_AKSEN}; outline-offset: 2px; }}
 """

@@ -396,6 +396,14 @@ def _status_layanan_hari_ini(antrean) -> dict:
     return hasil
 
 
+def _tombol_tandai_guru(penangan, principal, antrean):
+    """Form "Sudah saya hubungi" untuk Hari ini; kamus kosong bila antrean tidak terbaca (galat)."""
+    if antrean is None:
+        return {}
+    import wa_antrean_admin_http
+    return wa_antrean_admin_http.tombol_tandai_guru(penangan, principal, antrean.semua)
+
+
 def _render_get(penangan, principal, query):
     section = query.get("section", "ringkasan")
     import admin_launch_http
@@ -450,6 +458,7 @@ def _render_get(penangan, principal, query):
             isi = admin_pages.render_ringkasan(
                 None, status_layanan=ringkas_layanan, antrean=antrean_render,
                 hari_ini=hari_ini, galat_antrean=galat_antrean,
+                tandai_guru=_tombol_tandai_guru(penangan, principal, antrean_render),
             )
         elif section == "keluarga":
             if not query.get("id"):

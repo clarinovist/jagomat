@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 import html
-from typing import Iterable, Optional, Sequence, Tuple
+from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_antrean
 import admin_antrean_murid_baru
@@ -44,16 +44,14 @@ JALUR_SAKELAR = "/admin/sakelar"
 JALUR_PESANAN = "/admin/pesanan"
 JALUR_PENEMPATAN = "/admin/kelas/penempatan-murid"
 JALUR_PESAN_WA = "/admin/kelas/pesan-wa"
-JALUR_PRIVATE = "/admin/kelas/private"
 JALUR_GURU = "/admin?section=guru"
 AWALAN_JADWAL_GURU = "/admin/jadwal"  # peta kapasitas (izin) dan pengganti (tawaran)
 
-# Enam kelompok tampilan. Urutannya urutan kartu di halaman; grup tanpa item tidak dirender.
+# Lima kelompok tampilan, urutan sesuai mockup (mock/hari.js). Grup tanpa item tidak dirender.
 GRUP = (
     ("bukti", "Bukti transfer", JALUR_PESANAN),
-    ("penempatan", "Penempatan & anak", JALUR_PENEMPATAN),
+    ("penempatan", "Penempatan", JALUR_PENEMPATAN),
     ("pesan", "Pesan WhatsApp", JALUR_PESAN_WA),
-    ("jadwal", "Jadwal Private", JALUR_PRIVATE),
     ("guru", "Guru", JALUR_GURU),
     ("sistem", "Sistem", JALUR_SAKELAR),
 )
@@ -187,10 +185,10 @@ def baca(path_admin, sekarang: float) -> RingkasHariIni:
 def grup_item(item) -> str:
     """Peta satu `ItemAntrean` ke kunci grup; hanya membaca judul/jalur yang sudah ada.
 
-    Pemetaan: bukti transfer (termasuk pembayaran belum ada bukti), penempatan & anak (paket belum ditempatkan,
-    kursi, perpanjangan, akun keluarga/login anak), pesan WA (`/admin/kelas/pesan-wa`, dicek sebelum jalur
-    `/admin/kelas` lain), jadwal Private, guru (izin, pengganti, guru baru, laporan sesi tanpa jurnal), dan
-    sistem (operasi, cadangan, laporan Peta belum terbit).
+    Pemetaan: bukti transfer (termasuk pembayaran belum ada bukti), penempatan (paket belum ditempatkan, kursi,
+    perpanjangan, akun keluarga/login anak, pengajuan jadwal Private), pesan WA (`/admin/kelas/pesan-wa`, dicek
+    sebelum jalur `/admin/kelas` lain), guru (izin, pengganti, guru baru, laporan sesi tanpa jurnal, murid baru),
+    dan sistem (operasi, cadangan, laporan Peta belum terbit).
     """
     jalur = item.jalur or ""
     judul = item.judul or ""
@@ -200,8 +198,6 @@ def grup_item(item) -> str:
         return "bukti"
     if jalur.startswith(JALUR_PESAN_WA):
         return "pesan"
-    if jalur.startswith("/admin/kelas/private"):
-        return "jadwal"
     if jalur == admin_antrean.JALUR_JURNAL and admin_antrean.PENANDA_JUDUL_JURNAL in judul:
         return "guru"
     if jalur.startswith(JALUR_GURU) or jalur.startswith(AWALAN_JADWAL_GURU):
@@ -210,7 +206,7 @@ def grup_item(item) -> str:
             or jalur.startswith("/admin?section=siswa"):
         return "penempatan"
     if jalur.startswith("/admin/kelas"):
-        # `kelas_admin_pages.RUTE` dipakai penempatan dan tunggakan paket; judul membedakannya.
+        # `kelas_admin_pages.RUTE` dipakai penempatan, tunggakan paket, dan pengajuan Private (anak belum dapat jadwal).
         return "penempatan"
     return "sistem"
 
@@ -248,19 +244,26 @@ def _kelas_cta(item, tingkat: str) -> str:
     return "admin-tombol" if tingkat == "mendesak" or getattr(item, "utama", False) else "admin-antrean-cta"
 
 
-def _baris(item) -> str:
+def _tombol_tandai(item, tandai_guru: Optional[Mapping[str, str]]) -> str:
+    """Form "Sudah saya hubungi" bila butir punya kunci momen dan token tersedia; selain itu kosong."""
+    if not item.kunci_tandai or not tandai_guru:
+        return ""
+    return tandai_guru.get(item.kunci_tandai, "")
+
+
+def _baris(item, tandai_guru: Optional[Mapping[str, str]] = None) -> str:
     tingkat, label = _label_prioritas(item)
     return (
         '<li class="admin-antrean-item">'
         '<span class="admin-urgensi admin-urgensi-%s"><span aria-hidden="true">●</span> %s</span>'
         '<div class="admin-antrean-isi"><h3>%s</h3><p>%s</p></div>%s'
-        '<a class="%s" href="%s">%s</a></li>'
+        '%s<a class="%s" href="%s">%s</a></li>'
         % (tingkat, _e(label), _e(item.judul), _e(item.deskripsi), _umur(item),
-           _kelas_cta(item, tingkat), _e(item.jalur), _e(item.cta))
+           _tombol_tandai(item, tandai_guru), _kelas_cta(item, tingkat), _e(item.jalur), _e(item.cta))
     )
 
 
-def _kartu_grup(judul: str, jalur: str, butir: Tuple) -> str:
+def _kartu_grup(judul: str, jalur: str, butir: Tuple, tandai_guru: Optional[Mapping[str, str]] = None) -> str:
     tampil = butir[:MAKS_BARIS_GRUP]
     sisa = len(butir) - len(tampil)
     tautan = ('<a class="admin-tautan" href="%s">Lihat semua %d</a>' % (_e(jalur), len(butir))) if sisa else ""
@@ -268,7 +271,7 @@ def _kartu_grup(judul: str, jalur: str, butir: Tuple) -> str:
         '<section class="admin-kartu admin-prioritas" aria-label="%s">'
         '<header class="admin-prioritas-kepala"><h2>%s <span class="admin-prioritas-jumlah">(%d)</span></h2>%s</header>'
         '<ol class="admin-antrean">%s</ol>%s</section>'
-        % (_e(judul), _e(judul), len(butir), tautan, "".join(_baris(i) for i in tampil),
+        % (_e(judul), _e(judul), len(butir), tautan, "".join(_baris(i, tandai_guru) for i in tampil),
            ('<p class="admin-antrean-sisa">%d lainnya, terlama di atas.</p>' % sisa) if sisa else "")
     )
 
@@ -306,7 +309,8 @@ def _chip_layanan(status_layanan) -> str:
     return "".join(bagian)
 
 
-def render(ringkas: RingkasHariIni, *, antrean=None, status_layanan=None, galat_antrean: bool = False) -> str:
+def render(ringkas: RingkasHariIni, *, antrean=None, status_layanan=None, galat_antrean: bool = False,
+           tandai_guru: Optional[Mapping[str, str]] = None) -> str:
     """HTML papan Hari ini: tiga kartu angka, antrean per grup, lalu baris kondisi layanan."""
     kartu = (
         '<section class="admin-hari-angka" aria-label="Angka hari ini">'
@@ -326,7 +330,7 @@ def render(ringkas: RingkasHariIni, *, antrean=None, status_layanan=None, galat_
                 "Tidak ada bukti, penempatan, atau pesan yang menunggu. Angka di menu ikut nol.",
             )
         else:
-            antrean_html = "".join(_kartu_grup(judul, jalur, isi) for _kunci, judul, jalur, isi in grup)
+            antrean_html = "".join(_kartu_grup(judul, jalur, isi, tandai_guru) for _kunci, judul, jalur, isi in grup)
     layanan = (
         '<section class="admin-kartu admin-status-baris" aria-label="Kondisi layanan">'
         '<h2>Kondisi layanan</h2>%s'

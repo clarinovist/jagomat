@@ -103,24 +103,54 @@ def _form_hapus(profil: pg.ProfilGuru, token: TokenForm) -> str:
          _kolom_reauth())
 
 
+def _bisa_ubah(profil: pg.ProfilGuru, token: Optional[TokenForm]) -> bool:
+    return token is not None and profil.id in token.ubah and profil.id in token.hapus
+
+
+def _isian_tersembunyi(profil: pg.ProfilGuru, tampil: bool) -> str:
+    """Isian yang dibawa sakelar: nilai profil apa adanya; `tampil` hanya dikirim bila nilai barunya tampil."""
+    kolom = "".join('<input type="hidden" name="%s" value="%s">' % (nama, e(getattr(profil, nama)))
+                    for nama in ("nama", "latar", "lama_mengajar"))
+    urutan = '<input type="hidden" name="urutan" value="%d">' % profil.urutan
+    return kolom + urutan + ('<input type="hidden" name="tampil" value="1">' if tampil else "")
+
+
+def _sakelar(profil: pg.ProfilGuru, token: Optional[TokenForm]) -> str:
+    """Sakelar Tampil/Tersembunyi (mockup): lipatan yang memuat form ubah bersandi ulang, membalik `tampil`."""
+    if not _bisa_ubah(profil, token):
+        return ""
+    ubah = (
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
+        '<button class="admin-tombol" type="submit">Simpan</button></form>'
+    ) % (AKSI_UBAH, _tersembunyi(token.csrf, token.ubah[profil.id]),
+         _isian_tersembunyi(profil, not profil.tampil), _kolom_reauth())
+    tombol = ('<summary class="admin-togel" role="switch" aria-checked="%s" aria-label="%s">'
+              '<span class="admin-togel-bulat" aria-hidden="true"></span></summary>'
+              % ("true" if profil.tampil else "false", e("Tampilkan %s" % profil.nama)))
+    return '<details class="admin-togel-lipat">%s%s</details>' % (tombol, ubah)
+
+
+def _status(profil: pg.ProfilGuru) -> str:
+    return '<span class="admin-profil-status">%s</span>' % ("Tampil" if profil.tampil else "Tersembunyi")
+
+
 def _aksi_ubah(profil: pg.ProfilGuru, token: Optional[TokenForm]) -> str:
-    if token is None or profil.id not in token.ubah or profil.id not in token.hapus:
+    if not _bisa_ubah(profil, token):
         return ""
     ubah = (
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '<button class="admin-tombol" type="submit">Simpan perubahan</button></form>'
     ) % (AKSI_UBAH, _tersembunyi(token.csrf, token.ubah[profil.id]), _kolom_isian(profil, 1),
          _kolom_reauth())
-    return lipat_aksi("Ubah…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", ubah)
+    return lipat_aksi("Ubah", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", ubah)
 
 
 def _baris_profil(profil: pg.ProfilGuru, token: Optional[TokenForm]) -> str:
-    status = ('<span class="admin-badge bien">Tampil di halaman publik</span>' if profil.tampil
-              else '<span class="admin-badge">Tersembunyi</span>')
     isi = ('<div class="admin-profil-isi"><strong>%s</strong><span class="admin-meta">%s · %s</span></div>'
            % (e(profil.nama), e(profil.latar), e(profil.lama_mengajar)))
+    kendali = '<div class="admin-profil-kendali">%s%s</div>' % (_status(profil), _sakelar(profil, token))
     return ('<div class="admin-profil-baris"><span class="admin-profil-urut">#%d</span>%s%s%s</div>'
-            % (profil.urutan, isi, status, _aksi_ubah(profil, token)))
+            % (profil.urutan, isi, kendali, _aksi_ubah(profil, token)))
 
 
 def _daftar(profil: Sequence[pg.ProfilGuru], token: Optional[TokenForm]) -> str:

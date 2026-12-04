@@ -19,6 +19,7 @@ import admin_harga_baca as baca
 import admin_pola
 import harga
 import harga_aturan as a
+import paket_belajar_katalog as katalog
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
 
@@ -59,6 +60,8 @@ COPY_KONFIRMASI = "Saya yakin, harga ini memang benar (bisa jadi lebih dari 2 ka
 COPY_HARGA_SAMA = "Harga baru sama dengan harga aktif. Tidak ada yang diubah."
 COPY_PETA = "belum bisa diatur dari admin"
 COPY_BACA_SAJA = "baca-saja"
+COPY_RUMUS_DEPOSIT = "Tagihan setelah potongan deposit Peta = harga − %s."
+COPY_SETELAH_DEPOSIT = "Tagihan setelah potongan deposit: %s"
 COPY_HARIAN = (
     "Harga Latihan Harian Bulanan dan Tahunan diatur di sini (dulu di Pengaturan les). Tagihan yang sudah terbit "
     "tetap pada harga yang tersimpan."
@@ -112,11 +115,11 @@ def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
         '<details class="admin-ubah-harga"><summary class="admin-tautan admin-tautan-kecil">Ubah</summary>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s%s'
-        '<span class="admin-meta">%s</span>'
+        '<span class="admin-meta">%s</span>%s'
         '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
         % (RUTE, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _hidden(FIELD_KODE, produk.kode),
            _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi(),
-           e(_rentang_teks()))
+           e(_rentang_teks()), _catatan_deposit(produk))
     )
 
 
@@ -160,11 +163,26 @@ def _baris(label: str, harga_teks: str, sumber: str, aksi: str, keterangan: str)
 
 
 def _keterangan_produk(produk: baca.BarisProduk) -> str:
-    """Subjudul satu baris: jumlah pertemuan dan tagihan setelah potongan deposit Peta (info; Private dan Mini)."""
+    """Subjudul satu baris (mockup): jumlah pertemuan dan potongan deposit Peta (Private dan Mini)."""
     if produk.setelah_deposit is None:
         return ""
-    return '<br><small class="admin-meta">%d pertemuan · setelah deposit Peta %s</small>' % (
-        a.PERTEMUAN_PER_BULAN, rupiah(produk.setelah_deposit))
+    tagihan = COPY_SETELAH_DEPOSIT % rupiah(produk.setelah_deposit)
+    return ('<br><small class="admin-meta">%s</small><br><small class="admin-meta">%s</small>'
+            % (e(_teks_pertemuan(produk)), e(tagihan)))
+
+
+def _teks_pertemuan(produk: baca.BarisProduk) -> str:
+    potongan = "potongan deposit Peta %s" % rupiah(a.RUPIAH_DEPOSIT)
+    if produk.kode == katalog.KODE_MINI:
+        return "%d pertemuan · maks %d anak" % (a.PERTEMUAN_PER_BULAN, katalog.KUOTA_MINI)
+    return "%d pertemuan · %s" % (a.PERTEMUAN_PER_BULAN, potongan)
+
+
+def _catatan_deposit(produk: baca.BarisProduk) -> str:
+    """Rumus di lipatan Ubah Private (mockup): tagihan setelah potongan deposit Peta."""
+    if produk.kode != katalog.KODE_PRIVATE:
+        return ""
+    return '<span class="admin-meta">%s</span>' % e(COPY_RUMUS_DEPOSIT % rupiah(a.RUPIAH_DEPOSIT))
 
 
 def _sumber(produk: baca.BarisProduk) -> str:

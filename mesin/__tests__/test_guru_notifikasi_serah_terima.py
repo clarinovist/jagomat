@@ -137,23 +137,7 @@ def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, not
     guru_b = auth.cari_akun(AKUN_B[0])["id_akun"]
 
     c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
-    k_get, isi_get, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_beta}", cookie=c_admin)
-    assert k_get == 200 and "Anak Sintetis Beta" in isi_get
-
-    # Admin terbitkan ringkasan serah terima untuk guru_a
-    k_post, _, _ = _minta(
-        server, "/admin/kelas/serah-terima", cookie=c_admin,
-        data={
-            "csrf": _hidden_form(isi_get, "/admin/kelas/serah-terima", "csrf"),
-            "tinjauan": _hidden_form(isi_get, "/admin/kelas/serah-terima", "tinjauan"),
-            "guru_tujuan": guru_a,
-            **_bagian_post({"kuasai": "Anak perlu pendalaman pecahan dan soal cerita."}),
-            "terbit": "1",
-            "reauth": AKUN_ADMIN[1],
-        },
-        headers={"Origin": server.alamat, **ORIGIN},
-    )
-    assert k_post == 303
+    _terbitkan_serah(server, ord_beta, c_admin, guru_a)
 
     # Guru A melihat di Beranda (Perlu kamu kerjakan) & tab ringkasan murid
     _, isi_ber, _ = server.minta("/guru", auth=AKUN_A)
@@ -195,6 +179,64 @@ def test_serah_terima_k8_dan_mutation_guard_guru_tujuan(server, jadwal, jam, not
     assert k_a_baca == 303
     _, isi_ber_akhir, _ = server.minta("/guru", auth=AKUN_A)
     assert "Baca ringkasan serah terima" not in isi_ber_akhir
+
+def _terbitkan_serah(server, ord_beta, c_admin, guru_id) -> int:
+    """Admin menerbitkan ringkasan serah terima untuk satu guru; mengembalikan id serah terima yang terbit."""
+    k_get, isi_get, _ = _minta(server, f"/admin/kelas/serah-terima?order_id={ord_beta}", cookie=c_admin)
+    assert k_get == 200 and "Anak Sintetis Beta" in isi_get
+    k_post, _, _ = _minta(
+        server, "/admin/kelas/serah-terima", cookie=c_admin,
+        data={
+            "csrf": _hidden_form(isi_get, "/admin/kelas/serah-terima", "csrf"),
+            "tinjauan": _hidden_form(isi_get, "/admin/kelas/serah-terima", "tinjauan"),
+            "guru_tujuan": guru_id,
+            **_bagian_post({"kuasai": "Anak perlu pendalaman pecahan dan soal cerita."}),
+            "terbit": "1",
+            "reauth": AKUN_ADMIN[1],
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_post == 303
+    return nd.ambil_serah_terima_order(ord_beta)["id"]
+
+
+ACTION_TANDAI_GURU = "/admin/kelas/pesan-wa/guru"
+
+
+def test_hari_ini_sudah_saya_hubungi_menandai_wa_guru_dan_tolak_tanpa_csrf(server, jadwal, jam, notif_hidup):
+    jam.nilai = "2026-11-24T01:55:00"
+    guru_a = auth.cari_akun(AKUN_A[0])["id_akun"]
+    c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
+    st_id = _terbitkan_serah(server, jadwal["ord_beta"], c_admin, guru_a)
+
+    _, isi_hari, _ = _minta(server, "/admin", cookie=c_admin)
+    assert "Murid baru belum dibuka guru" in isi_hari and "Ingatkan guru" in isi_hari
+    assert "Sudah saya hubungi" in isi_hari
+    assert nd.wa_guru_sudah() == set()
+
+    # Tanpa CSRF: ditolak dan tidak ada tanda terkirim yang tersimpan
+    k_tolak, _, _ = _minta(
+        server, ACTION_TANDAI_GURU, cookie=c_admin,
+        data={"tinjauan": _hidden_form(isi_hari, ACTION_TANDAI_GURU, "tinjauan")},
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert 400 <= k_tolak < 500
+    assert nd.wa_guru_sudah() == set()
+
+    # Form tombol Hari ini (POST yang sama dengan halaman WA) menandai momen serah terima
+    k_tandai, _, _ = _minta(
+        server, ACTION_TANDAI_GURU, cookie=c_admin,
+        data={
+            "csrf": _hidden_form(isi_hari, ACTION_TANDAI_GURU, "csrf"),
+            "tinjauan": _hidden_form(isi_hari, ACTION_TANDAI_GURU, "tinjauan"),
+        },
+        headers={"Origin": server.alamat, **ORIGIN},
+    )
+    assert k_tandai == 303
+    assert nd.wa_guru_sudah() == {"serah:%d" % st_id}
+    _, isi_akhir, _ = _minta(server, "/admin", cookie=c_admin)
+    assert "Murid baru belum dibuka guru" not in isi_akhir
+
 
 def _bagian_post(bagian: dict) -> dict:
     """Lima field bagian seperti form browser: bagian yang tak disebut dikirim kosong."""

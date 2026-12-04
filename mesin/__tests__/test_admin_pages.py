@@ -148,7 +148,9 @@ def test_ringkasan_hierarki_grup_prioritas_dan_escape_nama():
     isi = pages.render_ringkasan(
         _ringkasan(), status_layanan={"Pendaftaran": ("Pendaftaran ditutup", "netral")}, antrean=ANTREAN_DEMO,
     )
-    assert isi.index('Penempatan &amp; anak <span class="admin-prioritas-jumlah">(1)</span>') < isi.index('Sistem <span class="admin-prioritas-jumlah">(2)</span>')
+    penempatan = isi.index('Penempatan <span class="admin-prioritas-jumlah">(1)</span>')
+    sistem = isi.index('Sistem <span class="admin-prioritas-jumlah">(2)</span>')
+    assert penempatan < sistem
     assert isi.count('<li class="admin-antrean-item">') == 3
     assert '<span aria-hidden="true">●</span> Mendesak' in isi
     assert '<span aria-hidden="true">●</span> Penting' in isi

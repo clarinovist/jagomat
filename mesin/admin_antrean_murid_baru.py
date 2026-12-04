@@ -28,12 +28,17 @@ KALIMAT_MURID_BARU = ("Pemberitahuan sudah masuk ke Panel Guru tetapi belum dibu
                       "Ingatkan guru lewat WhatsApp admin; server tidak mengirim apa pun.")
 
 
+def kunci_serah(serah_id: int) -> str:
+    """Kunci momen WA guru untuk satu serah terima; dipakai tombol Hari ini dan tandai terkirim di halaman WA."""
+    return "serah:%d" % serah_id
+
+
 def _item(serah: Mapping, nama_anak: Dict[int, str], nama_guru: Dict[str, str], kini: str) -> ItemAntrean:
     anak = admin_antrean_nama.nama_anak(nama_anak, serah["siswa_id"])
     guru = nama_guru.get(serah["guru_tujuan"]) or "Guru"
     umur = pengganti_cek.menit_sejak(serah["dibuat"], kini) // MENIT_PER_HARI
     return ItemAntrean("penting", "%s · %s → %s" % (PENANDA_JUDUL_MURID_BARU, anak, guru), KALIMAT_MURID_BARU,
-                       JALUR_PESAN_WA, CTA_INGATKAN_GURU, umur_hari=umur)
+                       JALUR_PESAN_WA, CTA_INGATKAN_GURU, umur_hari=umur, kunci_tandai=kunci_serah(serah["id"]))
 
 
 def _butir(sekarang: float) -> Tuple[ItemAntrean, ...]:
@@ -42,7 +47,7 @@ def _butir(sekarang: float) -> Tuple[ItemAntrean, ...]:
     kini = datetime.fromtimestamp(sekarang, timezone.utc).strftime(pengganti_cek.FORMAT_BAKU)
     nama_guru = kb.guru_aktif()
     sudah = nd.wa_guru_sudah()
-    belum = [s for s in gnb.murid_baru_belum_dibuka(list(nama_guru), kini) if "serah:%d" % s["id"] not in sudah]
+    belum = [s for s in gnb.murid_baru_belum_dibuka(list(nama_guru), kini) if kunci_serah(s["id"]) not in sudah]
     nama_anak = admin_antrean_nama.nama_siswa(s["siswa_id"] for s in belum)
     return tuple(_item(s, nama_anak, nama_guru, kini) for s in belum)
 

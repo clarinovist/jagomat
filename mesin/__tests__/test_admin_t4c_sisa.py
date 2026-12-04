@@ -90,6 +90,11 @@ def test_butir_murid_baru_satu_baris_dengan_tautan_ingatkan_guru(murid_baru_sint
     assert HI.grup_item(item) == "guru"
 
 
+def test_butir_murid_baru_membawa_kunci_serah_untuk_tombol_hari_ini(murid_baru_sintetis):
+    (item,) = AMB.butir(SEKARANG)
+    assert item.kunci_tandai == AMB.kunci_serah(5) == "serah:5"
+
+
 def test_butir_murid_baru_hilang_setelah_wa_guru_ditandai(murid_baru_sintetis, monkeypatch):
     monkeypatch.setattr(nd, "wa_guru_sudah", lambda **k: {"serah:5"})
     assert AMB.butir(SEKARANG) == ()

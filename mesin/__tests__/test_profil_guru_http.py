@@ -254,7 +254,7 @@ def test_tambah_ubah_hapus_end_to_end_dan_dampak_publik(server, admin, monkeypat
     funnel_http._reset_cache_profil()   # cache TTL: hapus di bawah harus terlihat segera
 
     body = _minta(server, RUTE, cookie=admin)[1]
-    assert "Tampil di halaman publik" in body and "checked" in body
+    assert '<span class="admin-profil-status">Tampil</span>' in body and "checked" in body
     kode, _body, header = _kirim(server, admin, "hapus", _isi(server, admin, "hapus"))
     assert kode == 303 and "status=dihapus" in header["Location"]
     assert "Guru Contoh Baru" not in _minta(server, "/paket-coba")[1]
@@ -337,3 +337,30 @@ def test_lookuperror_murni_dari_principal_hidup_tetap_404_identik(server, admin,
     monkeypatch.setattr(pg, "tambah", akun_hilang)
     kode, body, _ = _kirim(server, admin, "tambah", data)
     assert kode == 404 and (kode, body) == anon[:2]
+
+
+def _isi_sakelar(body: str) -> dict:
+    """Isian hidden sakelar Tampil/Tersembunyi (form di dalam lipatan `admin-togel-lipat`)."""
+    m = re.search(r'<details class="admin-togel-lipat">.*?<form[^>]*action="%s"[^>]*>(.*?)</form>'
+                  % re.escape(AKSI["ubah"]), body, re.S)
+    assert m, "sakelar tidak ada"
+    return {n: html.unescape(v) for n, v in re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', m.group(1))}
+
+
+def test_sakelar_membalik_tampil_dua_arah_lewat_form_bersandi(server, admin, monkeypatch):
+    monkeypatch.setenv("FUNNEL_AKTIF", "1")
+    _siap()
+    _tambah(server, admin)  # tampil tidak dicentang: Tersembunyi
+    body = _minta(server, RUTE, cookie=admin)[1]
+    assert '<span class="admin-profil-status">Tersembunyi</span>' in body and 'aria-checked="false"' in body
+
+    kode, _b, header = _kirim(server, admin, "ubah", {**_isi_sakelar(body), "reauth": SANDI_ADMIN})
+    assert kode == 303 and "status=tersimpan" in header["Location"]
+    assert "S1 Pendidikan Matematika (contoh)" in _minta(server, "/paket-coba")[1]
+    body = _minta(server, RUTE, cookie=admin)[1]
+    assert '<span class="admin-profil-status">Tampil</span>' in body and 'aria-checked="true"' in body
+
+    funnel_http._reset_cache_profil()  # cache TTL: sembunyikan lagi harus terlihat segera
+    kode, _b, header = _kirim(server, admin, "ubah", {**_isi_sakelar(body), "reauth": SANDI_ADMIN})
+    assert kode == 303 and "status=tersimpan" in header["Location"]
+    assert "S1 Pendidikan Matematika (contoh)" not in _minta(server, "/paket-coba")[1]

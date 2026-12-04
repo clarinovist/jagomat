@@ -165,7 +165,7 @@ def _item(judul, jalur, tingkat="tinjau", umur=None, cta="Buka"):
     return AP.ItemAntrean(tingkat, judul, "Keterangan sintetis.", jalur, cta, umur_hari=umur)
 
 
-def test_kelompokkan_memakai_enam_grup_tanpa_menambah_atau_menghapus_item():
+def test_kelompokkan_memakai_lima_grup_tanpa_menambah_atau_menghapus_item():
     butir = (
         _item("T", "/admin/pesanan/verifikasi?order=ord_1"),
         _item("P", "/admin/kelas/penempatan-murid"),
@@ -180,13 +180,12 @@ def test_kelompokkan_memakai_enam_grup_tanpa_menambah_atau_menghapus_item():
     )
     grup = H.kelompokkan(butir)
     assert [judul for _kunci, judul, _jalur, _butir in grup] == [
-        "Bukti transfer", "Penempatan & anak", "Pesan WhatsApp", "Jadwal Private", "Guru", "Sistem"]
+        "Bukti transfer", "Penempatan", "Pesan WhatsApp", "Guru", "Sistem"]
     jumlah = sum(len(isi) for _kunci, _judul, _jalur, isi in grup)
     assert jumlah == len(butir)  # tidak ada item yang hilang atau digandakan
     per_kunci = {kunci: [i.judul for i in isi] for kunci, _judul, _jalur, isi in grup}
-    assert per_kunci["penempatan"] == ["P", "Paket Mini Class anak #2 belum diperpanjang", "A"]
+    assert per_kunci["penempatan"] == ["P", "Paket Mini Class anak #2 belum diperpanjang", "A", "PV"]
     assert per_kunci["pesan"] == ["W"]
-    assert per_kunci["jadwal"] == ["PV"]
     assert per_kunci["guru"] == ["2 pertemuan lewat tanpa jurnal", "G"]
     assert per_kunci["sistem"] == ["S", "O"]
 
@@ -377,3 +376,42 @@ def test_paket_aktif_dan_habis_sama_sama_setrip_bila_sumber_gagal(db_kelas, kon_
     assert ringkas.paket_aktif.nilai is None and ringkas.paket_habis.nilai is None
     assert isi.count("<strong>—</strong><span>belum terbaca</span>") == 2
     assert "<strong>0</strong>" not in isi
+
+
+FORM_SUDAH = ('<form method="post" action="/admin/kelas/pesan-wa/guru" class="admin-form-pendek">'
+              '<button class="admin-tombol admin-tombol-kecil" type="submit">Sudah saya hubungi</button></form>')
+
+
+def _murid_baru(kunci="serah:7"):
+    return AP.ItemAntrean("penting", "Murid baru belum dibuka guru · Anak Uji → Guru Budi", "Kalimat uji.",
+                          "/admin/kelas/pesan-wa", "Ingatkan guru", umur_hari=2, kunci_tandai=kunci)
+
+
+def test_murid_baru_memakai_tombol_sudah_saya_hubungi_dan_tautan_tetap_bergaris():
+    # Arrange
+    antrean = AP.AntreanAdmin(item=(_murid_baru(),), semua=(_murid_baru(),), total=1)
+
+    # Act
+    html = H.render(H.RingkasHariIni(), antrean=antrean, tandai_guru={"serah:7": FORM_SUDAH})
+
+    # Assert
+    assert FORM_SUDAH in html
+    assert html.index(FORM_SUDAH) < html.index('class="admin-antrean-cta" href="/admin/kelas/pesan-wa">Ingatkan guru')
+
+
+def test_tanpa_token_murid_baru_hanya_menyisakan_tautan():
+    antrean = AP.AntreanAdmin(item=(_murid_baru(),), semua=(_murid_baru(),), total=1)
+    html = H.render(H.RingkasHariIni(), antrean=antrean)
+    assert "<form" not in html
+    assert "Ingatkan guru" in html
+
+
+def test_tombol_hanya_untuk_butir_yang_punya_kunci_dan_token():
+    assert H._tombol_tandai(_murid_baru("serah:8"), {"serah:7": FORM_SUDAH}) == ""
+    assert H._tombol_tandai(_murid_baru("serah:7"), {"serah:7": FORM_SUDAH}) == FORM_SUDAH
+    assert H._tombol_tandai(_item("T", "/admin/pesanan/verifikasi?order=ord_1"), {"": FORM_SUDAH}) == ""
+
+
+def test_pengajuan_jadwal_private_masuk_penempatan_bukan_grup_terpisah():
+    assert H.grup_item(_item("PV", "/admin/kelas/private")) == "penempatan"
+    assert "jadwal" not in {kunci for kunci, _judul, _jalur in H.GRUP}

@@ -22,6 +22,7 @@ class ItemAntrean:
     ref: str = ""
     umur_hari: Optional[int] = None
     utama: bool = False  # keputusan langsung di baris itu: CTA teal penuh di Hari ini (mockup `btn utama`)
+    kunci_tandai: str = ""  # kunci momen WA guru ("serah:12") bila baris punya tombol "Sudah saya hubungi"
 
 
 @dataclass(frozen=True)

@@ -375,7 +375,7 @@ def _aktivitas_ringkasan(items):
 def render_ringkasan(
     data: Optional[Q.RingkasanAdmin] = None, *, status_layanan: Optional[Mapping[str, object]] = None,
     antrean: Optional[AntreanAdmin] = None, hari_ini: Optional[admin_hari_ini.RingkasHariIni] = None,
-    galat_antrean: bool = False,
+    galat_antrean: bool = False, tandai_guru: Optional[Mapping[str, str]] = None,
 ) -> str:
     """Papan "Hari ini": tiga kartu K6, antrean per grup, dan satu baris kondisi layanan.
 
@@ -385,7 +385,7 @@ def render_ringkasan(
     """
     return admin_hari_ini.render(
         hari_ini if hari_ini is not None else admin_hari_ini.RingkasHariIni(),
-        antrean=antrean, status_layanan=status_layanan, galat_antrean=galat_antrean,
+        antrean=antrean, status_layanan=status_layanan, galat_antrean=galat_antrean, tandai_guru=tandai_guru,
     )
 
 

@@ -139,7 +139,7 @@ def test_ubah_harga_berupa_lipatan_bergaris_dan_produk_satu_baris_berinfo_deposi
     isi = ui.halaman(_tampilan(), _tokens(), None)
     assert isi.count('<summary class="admin-tautan admin-tautan-kecil">Ubah</summary>') == 2  # Private dan Mini; harian tanpa isian
     assert "Rentang harga Rp10.000 sampai" in isi
-    assert "8 pertemuan · setelah deposit Peta Rp591.000" in isi
+    assert "8 pertemuan · potongan deposit Peta Rp49.000" in isi
 
 
 def test_kartu_rekening_harga_baca_saja_satu_baris_dengan_tautan_ubah():
@@ -161,3 +161,13 @@ def test_kartu_rekening_kosong_menunjukkan_belum_diisi_tanpa_nomor():
     kosong = dict(KEADAAN_TERISI, status=rekening_ui.KEADAAN_KOSONG)
     isi = rekening_ui.kartu_harga_baca(kosong, sakelar_aktif=False)
     assert "Belum diisi" in isi and "******" not in isi
+
+
+def test_keterangan_private_dan_mini_ikut_mockup_dengan_angka_deposit_dari_aturan():
+    isi = ui.halaman(_tampilan(), _tokens(), None)
+    minus = chr(0x2212)  # tanda minus di rumus mockup: "harga − Rp49.000"
+    assert "8 pertemuan · potongan deposit Peta Rp49.000" in isi
+    assert "8 pertemuan · maks 5 anak<" in isi and "maks 5 anak · potongan" not in isi
+    assert "Tagihan setelah potongan deposit Peta = harga " + minus + " Rp49.000." in isi
+    assert isi.count("Tagihan setelah potongan deposit Peta =") == 1  # rumus hanya di lipatan Private
+    assert "Tagihan setelah potongan deposit: Rp251.000" in isi and "Tagihan setelah potongan deposit: Rp591.000" in isi

@@ -11,9 +11,11 @@ nomor WhatsApp orang tua dan tautan pribadi /ortu. Kontak tidak pernah dirender 
 from __future__ import annotations
 
 import html
+import logging
 import sqlite3
-from typing import List, Mapping
+from typing import Dict, List, Mapping
 
+import admin_antrean_murid_baru
 import admin_http as h
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -38,6 +40,10 @@ RUTE_DAFTAR_ANAK = "/admin?section=siswa"
 AKSI_TANDAI = "pesan_wa_tandai"
 AKSI_TEMPLAT = "pesan_wa_templat"
 AKSI_TANDAI_GURU = "pesan_wa_guru_tandai"
+COPY_TANDAI_GURU = "Tandai terkirim"
+COPY_SUDAH_HUBUNGI = "Sudah saya hubungi"
+KELAS_TOMBOL_HARI_INI = "admin-tombol admin-tombol-kecil"
+_log = logging.getLogger(__name__)
 COPY_BERLAKU_TEMPLAT = "Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan."
 COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} dan {url}, penanda lain hanya {ke}. "
                       "Tidak ada yang diubah.")
@@ -141,6 +147,15 @@ def _form_tandai(token, aktif: bool = True) -> str:
     return (f'<form method="post" action="{RUTE}" class="admin-form-pendek">'
             f'{vp._hidden(token["csrf"], token["tinjauan"])}'
             '<button class="admin-tombol" type="submit">Tandai terkirim</button></form>')
+
+
+def form_tandai_guru(token, label: str = COPY_TANDAI_GURU, kelas_tombol: str = "admin-tombol") -> str:
+    """Form POST "tandai terkirim" momen guru (target_id = kunci); kosong bila tanpa token (sesi non-cookie)."""
+    if token is None:
+        return ""
+    return (f'<form method="post" action="{RUTE_GURU}" class="admin-form-pendek">'
+            f'{vp._hidden(token["csrf"], token["tinjauan"])}'
+            f'<button class="{kelas_tombol}" type="submit">{_e(label)}</button></form>')
 
 
 def _baris(item: dict, token) -> str:
@@ -340,7 +355,9 @@ def _antrean_guru(kon_belajar) -> List[dict]:
                     })
             for st in nd.serah_terima_untuk_guru(gid):
                 calon.append({
-                    "kunci": f"serah:{st['id']}", "guru_id": gid, "momen": "Serah terima murid",
+                    "kunci": admin_antrean_murid_baru.kunci_serah(st["id"]),
+                    "guru_id": gid,
+                    "momen": "Serah terima murid",
                     "teks": f"Halo Kak {nama_guru.get(gid, 'Guru')}, ada ringkasan serah terima murid baru di Panel Guru.",
                 })
             for h_row in hd.riwayat_bayar_guru(gid):
@@ -376,12 +393,7 @@ def _bagian_guru(daftar_guru: List[dict], token_guru: Mapping[str, object]) -> s
         else:
             aksi_html = (f'<a class="admin-tombol" href="{_e(i["tautan_wa"])}" target="_blank" '
                          f'rel="noopener noreferrer">Buka WhatsApp</a>')
-        tok = token_guru.get(i["kunci"])
-        form = ""
-        if tok is not None:
-            form = (f'<form method="post" action="{RUTE_GURU}" class="admin-form-pendek">'
-                    f'{vp._hidden(tok["csrf"], tok["tinjauan"])}'
-                    '<button class="admin-tombol" type="submit">Tandai terkirim</button></form>')
+        form = form_tandai_guru(token_guru.get(i["kunci"]))
         wa = nomor_samar(i["wa"]) if i["wa"] else "-"
         baris += (f'<tr><td data-l="Momen">{_e(i["momen"])}</td>'
                   f'<td data-l="Guru">{_e(i["nama_guru"])}<br><span class="admin-meta">{_e(wa)}</span></td>'
@@ -389,6 +401,22 @@ def _bagian_guru(daftar_guru: List[dict], token_guru: Mapping[str, object]) -> s
                   f'<td data-l="Kirim">{aksi_html}{form}</td></tr>')
     return vp._tabel("Pesan WhatsApp ke Guru", ("Momen", "Guru", "Pesan", "Kirim"),
                      baris, "Tidak ada pesan guru yang menunggu.", kartu=True)
+
+
+def _tombol_satu(penangan, principal, kunci: str) -> str:
+    """Form "Sudah saya hubungi" untuk satu kunci. Galat token hanya menghilangkan tombol; tautan tetap."""
+    try:
+        tok = jah.bentuk_token(penangan, principal, AKSI_TANDAI_GURU, {"target_id": kunci})
+    except Exception as galat:  # noqa: BLE001 - Hari ini tetap tampil; tautan "Ingatkan guru" tidak ikut hilang
+        _log.warning("Tombol Sudah saya hubungi dilewati (%s)", type(galat).__name__)
+        return ""
+    return form_tandai_guru(tok, COPY_SUDAH_HUBUNGI, KELAS_TOMBOL_HARI_INI)
+
+
+def tombol_tandai_guru(penangan, principal, butir) -> Dict[str, str]:
+    """Form "Sudah saya hubungi" per butir murid baru di Hari ini, memakai POST AKSI_TANDAI_GURU yang sama dengan
+    halaman WA. Sesi non-cookie: form kosong, sehingga baris hanya menyisakan tautan."""
+    return {i.kunci_tandai: _tombol_satu(penangan, principal, i.kunci_tandai) for i in butir if i.kunci_tandai}
 
 
 def _get(penangan, principal) -> None:

@@ -21,6 +21,7 @@ import auth  # noqa: E402
 import database  # noqa: E402
 import kurikulum_override as override  # noqa: E402
 import lembaga_store as lembaga  # noqa: E402
+import admin_profil_guru_pages as ui_profil  # noqa: E402
 import profil_guru_settings as pg  # noqa: E402
 import topik_awam  # noqa: E402
 from http_test_kit import SANDI_MURID  # noqa: E402
@@ -233,7 +234,7 @@ def test_form_profil_identik_action_field_csrf_dan_sandi(profil_siap):
         assert 'name="csrf"' in blok and 'name="tinjauan"' in blok
         assert 'type="password" name="reauth" required' in blok
     # Ubah/Simpan tidak mengosongkan nilai yang sudah tersimpan.
-    _, blok_ubah = _form(isi, PROFIL_UBAH)
+    _, blok_ubah = _form(isi, PROFIL_UBAH, 'maxlength="80"')  # sakelar juga beraksi ubah; pilih form Ubah
     assert 'name="nama" maxlength="80" value="Guru Contoh F10"' in blok_ubah
     # Hapus (destruktif) ada di zona bahaya, bukan di kartu daftar.
     zona = isi.split('<section class="admin-kartu admin-zona-bahaya" aria-label="Zona bahaya">', 1)[1]
@@ -256,8 +257,8 @@ def test_daftar_profil_satu_kartu_dengan_satu_baris_per_profil(profil_siap):
     _, isi = _halaman(profil_siap, RUTE_PROFIL)
     kartu = isi.split('<section class="admin-kartu admin-profil">', 1)[1].split("</section>", 1)[0]
     assert kartu.count('class="admin-profil-baris"') == 1
-    assert '<span class="admin-badge">Tersembunyi</span>' in kartu  # fixture belum ditandai tampil
-    assert "Ubah…" in kartu  # tindakan ubah tetap ada, terlipat
+    assert '<span class="admin-profil-status">Tersembunyi</span>' in kartu  # fixture belum ditandai tampil
+    assert "Ubah</summary>" in kartu  # tindakan ubah tetap ada, terlipat
 
 
 def test_profil_kosong_menampilkan_langkah_berikutnya(admin):
@@ -284,3 +285,20 @@ def test_non_admin_404_identik_rute_tak_dikenal(admin, jalur):
     assert anonim == guru == murid == acuan
     for rahasia in ("Les F10", "Guru Contoh F10", "Hitung dasar"):
         assert rahasia not in anonim[1]
+
+
+def test_sakelar_tampil_role_switch_dengan_sandi_ulang_dan_isian_tersembunyi(profil_siap):
+    _, isi = _halaman(profil_siap, RUTE_PROFIL)
+    kartu = isi.split('<section class="admin-kartu admin-profil">', 1)[1].split("</section>", 1)[0]
+    assert kartu.count('role="switch"') == 1 and 'aria-checked="false"' in kartu
+    sakelar = kartu.split('<details class="admin-togel-lipat">', 1)[1].split("</details>", 1)[0]
+    assert 'type="password" name="reauth" required' in sakelar  # sandi ulang tetap wajib
+    assert 'type="hidden" name="tampil" value="1"' in sakelar  # profil tersembunyi: sakelar membuka tampil
+    assert 'type="hidden" name="nama"' in sakelar and 'type="hidden" name="urutan"' in sakelar
+
+
+def test_tanpa_token_profil_hanya_teks_status_tanpa_sakelar():
+    profil = (pg.ProfilGuru(1, "Guru Contoh", "S1 Matematika", "3 tahun", 1, False, 1, 0, 0),)
+    isi = ui_profil.halaman(profil, None)
+    assert '<span class="admin-profil-status">Tersembunyi</span>' in isi
+    assert 'role="switch"' not in isi and "admin-togel" not in isi
