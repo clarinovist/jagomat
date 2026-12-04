@@ -38,7 +38,7 @@ _ISIAN_BOLEH = _ISIAN_WAJIB | {"tampil"}
 
 
 def _buka_tambah(kueri: dict) -> bool:
-    """`?baru=1` membuka form tambah di `<details>` tanpa JavaScript; nilai lain ditolak."""
+    """`?baru=1` menampilkan form tambah yang tersembunyi tanpa JavaScript; nilai lain ditolak."""
     if "baru" not in kueri:
         return False
     if kueri["baru"] != "1":

@@ -187,14 +187,21 @@ def _tabel(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]],
         '<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu">'
         '<thead><tr><th>Produk</th><th data-angka>Harga aktif</th><th>Diubah</th><th>Aksi</th></tr></thead>'
         '<tbody>%s</tbody></table></div>%s</section>'
-        % ("".join(baris), _kaki_tabel(tokens))
+        % ("".join(baris), _kaki_tabel(tokens, tampilan.terpasang))
     )
 
 
-def _kaki_tabel(tokens: Optional[Mapping[str, Token]]) -> str:
-    """Catatan di bawah tabel: aturan Latihan Harian, lalu status sesi (form atau baca-saja)."""
+def _kaki_tabel(tokens: Optional[Mapping[str, Token]], terpasang: bool) -> str:
+    """Catatan di bawah tabel: aturan Latihan Harian, lalu status sesi (form atau baca-saja).
+
+    Saat pengaturan harga belum terpasang, kotak peringatan di atas sudah menjelaskan; baris sesi
+    ("masuk melalui formulir...") tidak ditampilkan karena bertentangan dengannya.
+    """
+    harian = '<p class="admin-meta">%s</p>' % e(COPY_HARIAN)
+    if not terpasang:
+        return harian
     sesi = COPY_TAGIHAN_BARU if tokens else COPY_TANPA_SESI
-    return '<p class="admin-meta">%s</p><p class="admin-meta">%s</p>' % (e(COPY_HARIAN), e(sesi))
+    return harian + '<p class="admin-meta">%s</p>' % e(sesi)
 
 
 def _baris_riwayat(riwayat: harga.RiwayatHarga) -> str:

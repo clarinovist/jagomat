@@ -72,6 +72,8 @@ def test_tanpa_tokens_tampil_baca_saja_tanpa_form():
 def test_skema_belum_terpasang_tanpa_form_dan_catatan_belum_dipasang():
     isi = ui.halaman(_tampilan(terpasang=False), None, None)
     assert ui.COPY_BELUM_DIPASANG in isi and "<form" not in isi and 'name="harga_baru"' not in isi
+    # Peringatan "belum dipasang" tidak boleh dibarengi ajakan "masuk melalui formulir" yang bertentangan.
+    assert ui.COPY_TANPA_SESI not in isi and ui.COPY_TAGIHAN_BARU not in isi
 
 
 def test_sumber_diubah_admin_menampilkan_waktu():
