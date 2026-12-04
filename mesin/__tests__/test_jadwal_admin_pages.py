@@ -60,9 +60,9 @@ def test_halaman_kelompok_memuat_anggota_dan_delapan_sesi_dengan_aksi():
     assert "kor_" + "b" * 32 in ui.halaman_kelompok(detail, GURU, tokens, tab="anggota")
 
 
-def test_petunjuk_menyebut_dua_kali_seminggu_selama_empat_pekan_bukan_mingguan():
-    assert "dua kali seminggu selama empat pekan" in ui.COPY_PETUNJUK
-    for teks in (ui.COPY_PETUNJUK, ui.blok_daftar([], GURU, TOKEN)):
+def test_subjudul_menyebut_dua_kali_seminggu_selama_empat_pekan_bukan_mingguan():
+    assert "dua kali seminggu selama empat pekan" in ui.SUBJUDUL_DAFTAR
+    for teks in (ui.SUBJUDUL_DAFTAR, ui.blok_daftar([], GURU, TOKEN)):
         assert "mingguan" not in teks
 
 

@@ -26,15 +26,16 @@ RUTE_POLA_SETUJUI = RUTE + "/pola/setujui"
 RUTE_POLA_TOLAK = RUTE + "/pola/tolak"
 RUTE_ORDER = "/admin/kelas/verifikasi"
 JUDUL = "Jadwal Private"
-SUBJUDUL = "Slot guru, pengajuan orang tua, dan daftar slot."
+SUBJUDUL = ("Pengajuan jadwal dari orang tua, lalu slot per guru. "
+            "Orang tua hanya melihat jam, bukan nama guru.")
 JUDUL_SLOT = "Slot Private"
 JUDUL_ANTREAN = "Pengajuan orang tua"
 JUDUL_POLA = "Pola orang tua (2 hari + 1 jam)"
 COPY_POLA_KOSONG = "Belum ada pola dari orang tua."
+COPY_POLA_MENUNGGU = "%d menunggu"
 COPY_TOLAK_POLA = "Tolak pola ini? Orang tua bisa memilih hari dan jam lain."
 JUDUL_DAFTAR = "Daftar slot"
-COPY_PETUNJUK = ("Orang tua hanya melihat waktu, bukan nama guru. "
-                 "Pengajuan yang bentrok tidak bisa disetujui; tawarkan jam lain.")
+COPY_BUAT_TOMBOL = "+ Buat slot"
 COPY_BENTROK = "bentrok dengan %s"
 COPY_BENTROK_SETUJUI = ("Setujui dikunci: pengajuan bentrok dengan jadwal guru ini. Tawarkan jam lain.")
 COPY_TOLAK_BENTROK = ("Pengajuan tidak bisa disetujui: slotnya bentrok dengan jadwal guru ini. "
@@ -60,6 +61,8 @@ LABEL_STATUS = {
     "dibatalkan": "Dibatalkan",
     "lewat": "Lewat",
 }
+NADA_STATUS = {"terbuka": "netral", "diajukan": "perhatian", "terisi": "baik",
+               "dibatalkan": "netral", "lewat": "netral"}
 
 
 def _e(nilai) -> str:
@@ -86,20 +89,29 @@ def _tanggal(nilai) -> str:
     return admin_pola.tanggal_wib(str(nilai) + "Z") if nilai else "—"
 
 
-def _kartu_slot_baru(guru: Mapping[str, str], token: Mapping) -> str:
-    """Form buat slot yang sama, dilipat di balik tombol "+ Buat slot" (tanpa JS)."""
+def _form_buat_slot(guru: Mapping[str, str], token: Mapping) -> str:
+    """Form buat slot (field, action, dan token tetap sama); dibuka dari tombol "+ Buat slot" di kepala halaman."""
+    return ('<section class="admin-kartu admin-form-pendek"><h2>%s</h2>'
+            '<form method="post" action="%s">%s'
+            '<label>Guru<select name="guru_id" required>%s</select></label>'
+            '<label>Tanggal mulai<input type="date" name="tanggal" required></label>'
+            '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
+            '<button class="admin-tombol" type="submit">Buat slot</button></form></section>'
+            % (JUDUL_SLOT, RUTE_SLOT, _hidden(token), _opsi_guru(guru)))
+
+
+def aksi_kepala(guru: Mapping[str, str], token: Mapping) -> str:
+    """Aksi kepala "+ Buat slot": form yang sama dilipat di kanan atas kepala halaman; tanpa guru aktif = kosong."""
     if not guru:
-        return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p></section>'
-                % (JUDUL_SLOT, _e(COPY_TANPA_GURU)))
-    return (
-        '<details class="admin-aksi-ubah"><summary class="admin-tombol">+ Buat slot</summary>'
-        '<section class="admin-kartu admin-form-pendek"><h2>%s</h2>'
-        '<form method="post" action="%s">%s'
-        '<label>Guru<select name="guru_id" required>%s</select></label>'
-        '<label>Tanggal mulai<input type="date" name="tanggal" required></label>'
-        '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
-        '<button class="admin-tombol" type="submit">Buat slot</button></form></section></details>'
-        % (JUDUL_SLOT, RUTE_SLOT, _hidden(token), _opsi_guru(guru)))
+        return ""
+    return ('<details class="admin-aksi-ubah">'
+            '<summary class="admin-tombol admin-tombol-sekunder">%s</summary>%s</details>'
+            % (COPY_BUAT_TOMBOL, _form_buat_slot(guru, token)))
+
+
+def _kartu_tanpa_guru() -> str:
+    return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p></section>'
+            % (JUDUL_SLOT, _e(COPY_TANPA_GURU)))
 
 
 def _badge_bentrok(entri) -> str:
@@ -181,10 +193,18 @@ def _baris_pola(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[M
                _e(teks_pola(pola.hari_a, pola.hari_b, pola.jam)), _e(_tanggal(pola.dibuat)), setujui, tawar, tolak))
 
 
+def _judul_pola(jumlah: int) -> str:
+    """Judul lipatan pola orang tua; jumlah yang menunggu hanya tampil bila ada."""
+    return JUDUL_POLA + ((" · " + COPY_POLA_MENUNGGU % jumlah) if jumlah else "")
+
+
 def _kartu_pola(entri_pola: Sequence, guru: Mapping[str, str], token: Mapping,
                 anak: Optional[Mapping] = None) -> str:
+    """Pola orang tua dilipat (tanpa JS); isi tabel tidak berubah."""
     baris = "".join(_baris_pola(entri, guru, token, anak) for entri in entri_pola)
-    return vp._tabel(JUDUL_POLA, ("Anak", "Pola", "Diajukan", "Aksi"), baris, COPY_POLA_KOSONG, kartu=True)
+    tabel = vp._tabel(JUDUL_POLA, ("Anak", "Pola", "Diajukan", "Aksi"), baris, COPY_POLA_KOSONG, kartu=True)
+    return ('<details class="admin-aksi-ubah"><summary class="admin-tautan-teks">%s</summary>%s</details>'
+            % (_e(_judul_pola(len(entri_pola))), tabel))
 
 
 def _tombol_batal(slot, token: Mapping) -> str:
@@ -199,10 +219,10 @@ def _baris_slot(slot, guru: Mapping[str, str], token: Mapping, *, luar_jam: bool
     status = LABEL_STATUS.get(slot.status, slot.status)
     if luar_jam:
         status += " · " + COPY_LUAR_JAM_SLOT
+    chip = admin_pola.chip(status, NADA_STATUS.get(slot.status, "netral"))
     return ('<tr><td data-l="Guru">%s</td><td data-l="Mulai (WIB)">%s</td>'
             '<td data-l="Status">%s</td><td data-l="Aksi">%s</td></tr>'
-            % (_e(_nama_guru(guru, slot.guru_id)), _e(_tanggal(slot.mulai)),
-               _e(status), _tombol_batal(slot, token)))
+            % (_e(_nama_guru(guru, slot.guru_id)), _e(_tanggal(slot.mulai)), chip, _tombol_batal(slot, token)))
 
 
 def _chip_pekan(label: str, aktif: bool) -> str:
@@ -227,15 +247,12 @@ def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
 def halaman(slot: Sequence, antrean: Sequence, guru: Mapping[str, str], token: Mapping, *,
             luar_jam: frozenset = frozenset(), pola: Sequence = (),
             anak: Optional[Mapping] = None, pekan: Optional[Tuple[str, bool]] = None) -> str:
-    """Petunjuk, pengajuan slot, pengajuan pola, daftar slot, lalu form "+ Buat slot" terlipat.
+    """Pengajuan slot, pengajuan pola (terlipat), lalu daftar slot. Form "+ Buat slot" ada di kepala (`aksi_kepala`).
 
-    Daftar lebih dulu; formulir pembuatan slot baru dibuka lewat `<details>` supaya tidak mendesak antrean.
     `luar_jam`: id slot yang punya pertemuan di luar jam tetap guru (ditandai, tidak diblokir).
     `pola`: entri pola 'diajukan' (token `pola_setujui` / `pola_tolak` per id pola).
     `anak`: {order_id: (siswa_id, nama atau None)} untuk kolom Anak; kosong = tautan memakai referensi order.
     """
-    petunjuk = '<p class="admin-meta">%s</p>' % _e(COPY_PETUNJUK)
-    return (petunjuk
-            + _kartu_antrean(antrean, guru, token, anak) + _kartu_pola(pola, guru, token, anak)
+    return (_kartu_antrean(antrean, guru, token, anak) + _kartu_pola(pola, guru, token, anak)
             + _kartu_daftar(slot, guru, token, luar_jam=luar_jam, pekan=pekan)
-            + _kartu_slot_baru(guru, token["buat"]))
+            + ("" if guru else _kartu_tanpa_guru()))

@@ -23,7 +23,7 @@ RUTE_KELOMPOK = "/admin/kelas/kelompok"
 RUTE_DAFTAR = "/admin/kelas"
 JUDUL_DAFTAR = "Kelompok Mini"
 # Jadwal ringkas (hari & jam WIB) dan kotak kursi masuk tabel supaya satu kelompok terbaca tanpa membuka detail.
-KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Pertemuan berikut", "Kursi", "Peringatan", "Aksi")
+KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Kursi", "Pertemuan berikut", "Peringatan", "Aksi")
 HARI_WIB = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 COPY_JADWAL_KOSONG = "Belum dijadwalkan"
 COPY_PRATINJAU = "Pratinjau pertemuan"
@@ -39,9 +39,7 @@ COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
 COPY_BUAT_TOMBOL = "+ Buat kelompok"
 COPY_JEJAK_BUAT = "Kelompok Mini › Buat kelompok"
 COPY_MENUNGGU = "%d menunggu"
-COPY_PETUNJUK = ("Mini Class dijadwalkan per kelompok (maksimal 5 anak): satu tautan Zoom atau Google Meet, "
-                 "satu guru, delapan pertemuan, dua kali seminggu selama empat pekan. "
-                 "Private dijadwalkan per anak dari halaman detail order (delapan pertemuan dalam masa akses 1 bulan).")
+SUBJUDUL_DAFTAR = ("Kelompok Mini Class: maksimal 5 anak, satu guru, 8 pertemuan dua kali seminggu selama empat pekan.")
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum menjadwalkan."
 COPY_KUOTA_PENUH = ("Semua kelompok sudah penuh, selesai, atau ditutup (pendaftaran ditutup setelah dua pertemuan "
                     "mulai); buat kelompok baru atau lepaskan anggota.")
@@ -375,8 +373,8 @@ def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping)
         '<a class="admin-tautan" href="%s">%s</a>' % (tautan, _e(kelompok["nama"])),
         _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
         jadwal_ringkas(kelompok),
-        _e(_waktu(kelompok["berikut"])),
         kursi,
+        _e(_waktu(kelompok["berikut"])),
         _e(_peringatan_kelompok(kelompok)),
         '<a class="admin-tombol admin-tombol-sekunder" href="%s">Buka</a>' % tautan,
     )
@@ -437,8 +435,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, fi
     baris = "".join(_baris_kelompok(b, guru, peta_tunggu) for b in tampil)
     tabel = _tabel_kelompok(baris, len(tampil)) if tampil else _kelompok_kosong(guru, filter)
     catatan = "<p class=\"admin-meta\">%s</p>" % _e(COPY_TANPA_GURU) if tampil and not guru else ""
-    return ('<p class="admin-kartu admin-catatan">%s</p>%s%s%s'
-            % (_e(COPY_PETUNJUK), _baris_saring(daftar, peta_tunggu, filter), tabel, catatan))
+    return "%s%s%s" % (_baris_saring(daftar, peta_tunggu, filter), tabel, catatan)
 
 
 def _aksi_sesi(sesi: Mapping, token_ubah, token_batal, *, rinci: bool = False, kini: str = "") -> str:

@@ -281,7 +281,7 @@ def test_tombol_bertumpuk_lama_tidak_ada_di_isi_admin_kelas(siap, admin):
     for jalur in RUTE_BERTUMPUK:
         assert 'href="%s"' % jalur not in utama, jalur
     # S2: aksi kepala (kanan atas) sehingga berada sebelum <main>, bukan di dalamnya.
-    assert "+ Buat kelompok" in isi and "Mini Class dijadwalkan per kelompok" in utama
+    assert "+ Buat kelompok" in isi and "Kelompok Mini Class: maksimal 5 anak" in isi
 
 
 def test_peserta_paket_aktif_tampil_di_penempatan_bukan_di_kelompok_mini(siap, admin):

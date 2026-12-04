@@ -44,7 +44,8 @@ COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} d
 SECTION = "pesan_wa"
 SECTION_TEMPLAT = "templat"
 JUDUL = "Pesan WhatsApp"
-SUBJUDUL = "Pesan siap kirim untuk orang tua. Buka WhatsApp, kirim, lalu tandai terkirim."
+SUBJUDUL = ("Pesan siap kirim untuk orang tua. Buka WhatsApp, kirim, lalu tandai terkirim. "
+             "Server tidak mengirim apa pun sendiri.")
 JUDUL_TEMPLAT = "Templat pesan"
 SUBJUDUL_TEMPLAT = "Teks pesan per momen dan kanal. Wajib memuat {nama} dan {url}; {ke} = nomor pertemuan."
 URUTAN_TAMPIL_TEMPLAT = (wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIHAN, wa_antrean.BUKTI_SETUJU,
@@ -54,9 +55,7 @@ PIL_WA_ADA = "ada"
 PIL_EMAIL_NANTI = "nanti"
 PENANDA_TEMPLAT = ("{nama}", "{url}", "{ke}")
 KEPALA_TABEL_TEMPLAT = ("Momen", "WhatsApp", "Email", "Aksi")
-COPY_PETUNJUK = ("Daftar ini disusun otomatis dari pendaftaran, catatan les, tagihan, dan paket selesai "
-                 "({hari} hari terakhir, bisa diubah di Pengaturan les). Server tidak mengirim apa pun: pesan baru "
-                 "terkirim setelah Anda menekan Kirim di WhatsApp.")
+COPY_TOMBOL_TEMPLAT = "Templat pesan"
 COPY_KOSONG = "Tidak ada pesan yang menunggu."
 COPY_TANPA_WA = "Nomor WhatsApp orang tua belum ada."
 COPY_TANPA_TAUTAN = "Tautan orang tua belum dibuat."
@@ -64,8 +63,6 @@ COPY_PERBAIKAN = "Buka daftar anak untuk memperbaiki"
 COPY_BUAT_TAUTAN = "Buat tautan"
 COPY_TERTAHAN = "Tertahan"
 COPY_LIHAT_PESAN = "Lihat pesan"
-COPY_TEMPLAT_PINDAH = "Templat pesan dipindah ke Konten"
-COPY_TEMPLAT_PINDAH_ISI = "Editor templat sekarang punya halaman sendiri; tautan lama tetap sampai di sini."
 CONTOH_NAMA = "Anak Contoh"
 CONTOH_URL = "https://jagomat.id/ortu/contoh-tautan"
 CONTOH_KE = "3"
@@ -218,15 +215,8 @@ def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, objec
             '</div></section>' % (kepala, baris))
 
 
-def catatan_templat_pindah() -> str:
-    """Jangkar lama `#templat-pesan`: beri tahu bahwa editor pindah ke halaman Konten."""
-    return (f'<section class="admin-kartu" id="templat-pesan"><h2>{_e(COPY_TEMPLAT_PINDAH)}</h2>'
-            f'<p class="admin-meta">{_e(COPY_TEMPLAT_PINDAH_ISI)}</p>'
-            f'<p><a class="admin-tautan" href="{RUTE_TEMPLAT_HALAMAN}">Buka Templat pesan</a></p></section>')
-
-
 COPY_ANTREAN_JUDUL = "Antrean pesan"
-COPY_TAB_ANTREAN = "Antrean"
+COPY_TAB_ANTREAN = "Antrean (%d)"
 COPY_TAB_TERKIRIM = "Terkirim %d hari"
 COPY_CHIP_SEMUA = "Semua momen"
 COPY_TERKIRIM_KOSONG = "Belum ada pesan yang ditandai terkirim dalam %d hari terakhir."
@@ -240,30 +230,40 @@ def _alamat_tab(tab: str, momen: str = "") -> str:
     return RUTE + "?" + "&".join("%s=%s" % (k, q) for k, q in pasangan)
 
 
-def _tab(tab: str, momen: str, hari: int) -> str:
-    isi = [(COPY_TAB_ANTREAN, "antrean"), (COPY_TAB_TERKIRIM % hari, "terkirim")]
-    return '<nav class="admin-tab-bukti" aria-label="Antrean atau terkirim">%s</nav>' % "".join(
+def _tautan_templat() -> str:
+    """Tautan kecil ke editor templat (pindah ke Konten) di bawah subjudul; `id` menjaga jangkar lama."""
+    return ('<p class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder" id="templat-pesan" '
+            'href="%s">%s</a></p>' % (RUTE_TEMPLAT_HALAMAN, _e(COPY_TOMBOL_TEMPLAT)))
+
+
+def _tab(tab: str, momen: str, hari: int, jumlah_antrean: int) -> str:
+    isi = [(COPY_TAB_ANTREAN % jumlah_antrean, "antrean"), (COPY_TAB_TERKIRIM % hari, "terkirim")]
+    return '<nav class="admin-tab-baris" aria-label="Antrean atau terkirim">%s</nav>' % "".join(
         '<a class="admin-tab"%s href="%s">%s</a>' % (
-            ' aria-current="true"' if kode == tab else "", _e(_alamat_tab(kode, momen if kode == "antrean" else "")),
+            ' aria-current="page"' if kode == tab else "", _e(_alamat_tab(kode, momen if kode == "antrean" else "")),
             _e(label)) for label, kode in isi)
 
 
+def _chip_filter_momen(alamat: str, label: str, jumlah: int, aktif: bool) -> str:
+    return '<a class="admin-chip"%s href="%s">%s<span class="admin-cnt">%d</span></a>' % (
+        ' aria-current="true"' if aktif else "", _e(alamat), _e(label), jumlah)
+
+
 def _chip_momen(daftar: List[dict], momen: str) -> str:
-    """Filter GET per jenis momen; hanya momen yang benar-benar ada di antrean."""
+    """Filter GET per jenis momen beserta jumlahnya; hanya momen yang benar-benar ada di antrean."""
     ada = []
     for item in daftar:
         if item["momen"] not in ada:
             ada.append(item["momen"])
     if not ada:
         return ""
-    chip = ['<a class="admin-chip"%s href="%s">%s</a>' % (
-        ' aria-current="true"' if not momen else "", _e(_alamat_tab("antrean")), _e(COPY_CHIP_SEMUA))]
+    chip = [_chip_filter_momen(_alamat_tab("antrean"), COPY_CHIP_SEMUA, len(daftar), not momen)]
     for kode in ada:
-        chip.append('<a class="admin-chip"%s href="%s">%s</a>' % (
-            ' aria-current="true"' if kode == momen else "", _e(_alamat_tab("antrean", kode)),
-            _e(wa_antrean.LABEL.get(kode, kode))))
-    return '<nav class="admin-chip-baris" aria-label="Saring momen"><span class="admin-meta">Momen</span>%s</nav>' % (
-        "".join(chip))
+        jumlah = sum(1 for item in daftar if item["momen"] == kode)
+        chip.append(_chip_filter_momen(_alamat_tab("antrean", kode), wa_antrean.LABEL.get(kode, kode), jumlah,
+                                       kode == momen))
+    return ('<nav class="admin-chip-baris" aria-label="Saring momen"><span class="admin-meta">Momen</span>%s</nav>'
+            % "".join(chip))
 
 
 def _tabel_terkirim(terkirim: List[dict], hari: int) -> str:
@@ -280,15 +280,13 @@ def halaman(daftar: List[dict], token: Mapping[str, object], *, tab: str = "antr
             terkirim: List[dict] | None = None) -> str:
     """Isi section Pesan WhatsApp: tab Antrean/Terkirim (GET), chip momen, dan tabel yang sesuai."""
     hari = wa_antrean.jendela_hari()
-    petunjuk = COPY_PETUNJUK.format(hari=hari)
-    kepala = f'<p class="admin-meta">{_e(petunjuk)}</p>' + _tab(tab, momen, hari)
+    kepala = _tautan_templat() + _tab(tab, momen, hari, len(daftar))
     if tab == "terkirim":
         return kepala + _tabel_terkirim(terkirim or [], hari)
     tampil = [i for i in daftar if not momen or i["momen"] == momen]
     baris = "".join(_baris(i, token.get(i["kunci"])) for i in tampil)
     return (kepala + _chip_momen(daftar, momen)
-            + vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True)
-            + catatan_templat_pindah())
+            + vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True))
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:

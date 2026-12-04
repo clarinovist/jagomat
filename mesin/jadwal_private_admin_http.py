@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from typing import Tuple
 
 import admin_http as h
 import admin_pembayaran_semua as bayar_semua
@@ -93,9 +94,10 @@ def _target(tinjauan, data) -> int:
     return pid
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, *, aksi_header: str = "") -> None:
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, SECTION_MENU, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL),
+        principal, SECTION_MENU, isi, penangan=penangan, skrip=True, judul=ui.JUDUL, subjudul=ui.SUBJUDUL,
+        aksi_header=aksi_header),
         kode, skrip=True)
 
 
@@ -139,7 +141,7 @@ def _label_anak(antrean, pola) -> dict:
     return {oid: (sid, nama.get(sid)) for oid, sid in siswa.items()}
 
 
-def _halaman(penangan, principal, pekan_ini: bool = False) -> str:
+def _halaman(penangan, principal, pekan_ini: bool = False) -> Tuple[str, str]:
     guru = jah.guru_map()
     sah = frozenset(guru)
     sekarang = alur.waktu_sekarang()
@@ -150,9 +152,11 @@ def _halaman(penangan, principal, pekan_ini: bool = False) -> str:
         slot = jpk.saring_pekan(slot, sekarang)  # sebelum token dan luar jam: keduanya memakai daftar yang tampil
     pola = jpp.antrean_admin(kd.ke_baku(sekarang))
     label = jpk.label_pekan(jpk.senin_kini(sekarang))
-    return ui.halaman(slot, antrean, guru, _token(penangan, principal, slot, antrean, pola),
-                      luar_jam=_slot_luar_jam(slot), pola=pola, anak=_label_anak(antrean, pola),
-                      pekan=(label, pekan_ini))
+    token = _token(penangan, principal, slot, antrean, pola)
+    isi = ui.halaman(slot, antrean, guru, token,
+                     luar_jam=_slot_luar_jam(slot), pola=pola, anak=_label_anak(antrean, pola),
+                     pekan=(label, pekan_ini))
+    return isi, ui.aksi_kepala(guru, token["buat"])
 
 
 def _slot_luar_jam(slot) -> frozenset:
@@ -184,12 +188,12 @@ def _get(penangan, principal) -> None:
     except ValueError:
         return h._tidak_ada(penangan)
     try:
-        isi = _halaman(penangan, principal, pekan_ini=pekan_ini)
+        isi, aksi_header = _halaman(penangan, principal, pekan_ini=pekan_ini)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, isi)
+    _kirim(penangan, principal, isi, aksi_header=aksi_header)
 
 
 # --- POST -----------------------------------------------------------------------------------

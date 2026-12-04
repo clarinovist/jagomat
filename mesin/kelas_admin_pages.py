@@ -128,7 +128,7 @@ def tautan_private(menunggu: int) -> str:
     """Tautan kepala ke antrean pola Jadwal Private bila ada yang menunggu (hanya angka, tanpa nama anak)."""
     if menunggu < 1:
         return ""
-    return ('<p class="admin-kartu admin-catatan">%s &rarr; <a class="admin-tautan" href="%s">%s</a></p>'
+    return ('<p class="admin-meta">%s &rarr; <a class="admin-tautan" href="%s">%s</a></p>'
             % (e(COPY_PRIVATE_MENUNGGU % menunggu), RUTE_PRIVATE, e(COPY_PRIVATE_LIHAT)))
 
 

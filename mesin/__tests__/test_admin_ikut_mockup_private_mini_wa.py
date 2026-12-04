@@ -1,0 +1,86 @@
+"""Layar Jadwal Private, Kelompok Mini, dan Pesan WhatsApp mengikuti mockup "Admin Jagomat baru".
+
+Mengunci struktur utama saja: "+ Buat slot" di kepala dengan form di dalam lipatan, pola orang tua terlipat dengan
+jumlah menunggu, status slot sebagai chip, petunjuk Mini sebagai subjudul tanpa kotak amber, kolom Kursi sebelum
+Pertemuan berikut, dan tab Antrean/Terkirim bergaris bawah dengan tautan Templat pesan kecil di bawah subjudul.
+"""
+from types import SimpleNamespace
+
+import admin_pola
+import jadwal_admin_pages as mini
+import jadwal_private_admin_pages as pv
+import wa_antrean
+import wa_antrean_admin_http as wa_http
+
+GURU = {"akun_" + "9" * 32: "guru-satu"}
+TOKEN = {"csrf": "c", "tinjauan": "t"}
+TOKEN_PRIVATE = {"csrf": "c", "tinjauan": "t", "buat": TOKEN, "batal": {}, "setujui": {}, "tolak": {},
+                 "pola_setujui": {}, "pola_tolak": {}}
+
+
+def test_aksi_kepala_private_membawa_form_buat_slot_dilipat():
+    isi = pv.aksi_kepala(GURU, TOKEN)
+    assert pv.COPY_BUAT_TOMBOL in isi and '<details class="admin-aksi-ubah">' in isi
+    assert 'action="%s"' % pv.RUTE_SLOT in isi and 'name="guru_id"' in isi
+
+
+def test_aksi_kepala_private_kosong_tanpa_guru_aktif():
+    assert pv.aksi_kepala({}, TOKEN) == ""
+
+
+def test_halaman_private_tidak_memuat_form_buat_slot_di_bawah_daftar():
+    isi = pv.halaman([], [], GURU, TOKEN_PRIVATE)
+    assert 'action="%s"' % pv.RUTE_SLOT not in isi
+    assert pv.JUDUL_DAFTAR in isi
+
+
+def test_halaman_private_tanpa_guru_menyebut_sebabnya_tanpa_form():
+    isi = pv.halaman([], [], {}, TOKEN_PRIVATE)
+    assert pv.COPY_TANPA_GURU in isi and 'action="%s"' % pv.RUTE_SLOT not in isi
+
+
+def test_judul_pola_menyebut_jumlah_menunggu_hanya_bila_ada():
+    assert pv._judul_pola(0) == pv.JUDUL_POLA
+    assert pv._judul_pola(2) == pv.JUDUL_POLA + " · 2 menunggu"
+
+
+def test_status_slot_tampil_sebagai_chip_bernada():
+    slot = SimpleNamespace(slot_id=1, guru_id="akun_x", mulai="2026-12-08T09:00:00", status="terisi")
+    isi = pv._baris_slot(slot, {}, TOKEN_PRIVATE)
+    assert admin_pola.chip(pv.LABEL_STATUS["terisi"], "baik") in isi
+
+
+def test_blok_daftar_mini_tanpa_kotak_penjelasan_amber():
+    assert "admin-catatan" not in mini.blok_daftar([], GURU, TOKEN)
+
+
+def test_subjudul_mini_memuat_aturan_kelompok_dalam_satu_kalimat():
+    assert "maksimal 5 anak" in mini.SUBJUDUL_DAFTAR and "dua kali seminggu" in mini.SUBJUDUL_DAFTAR
+
+
+def test_kolom_kursi_mendahului_pertemuan_berikut():
+    assert mini.KEPALA_DAFTAR.index("Kursi") < mini.KEPALA_DAFTAR.index("Pertemuan berikut")
+
+
+def test_tab_antrean_dan_terkirim_bergaris_bawah(monkeypatch):
+    monkeypatch.setattr(wa_antrean, "jendela_hari", lambda: 14)
+    isi = wa_http.halaman([], {}, tab="antrean")
+    assert 'class="admin-tab-baris"' in isi and 'class="admin-tab" aria-current="page"' in isi
+    assert "admin-tab-bukti" not in isi
+
+
+def test_tautan_templat_kecil_di_bawah_subjudul_dan_kartu_pindah_dihapus(monkeypatch):
+    monkeypatch.setattr(wa_antrean, "jendela_hari", lambda: 14)
+    isi = wa_http.halaman([], {}, tab="antrean")
+    assert 'id="templat-pesan"' in isi and 'href="/admin/templat-pesan"' in isi
+    assert "dipindah ke Konten" not in isi
+
+
+def test_chip_momen_menyebut_jumlah_tiap_momen():
+    isi = wa_http._chip_momen([{"momen": "a"}, {"momen": "a"}, {"momen": "b"}], "")
+    assert '<span class="admin-cnt">3</span>' in isi
+    assert '<span class="admin-cnt">2</span>' in isi and '<span class="admin-cnt">1</span>' in isi
+
+
+def test_tab_antrean_menyebut_jumlah_antrean():
+    assert "Antrean (3)" in wa_http._tab("antrean", "", 14, 3)

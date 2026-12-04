@@ -143,7 +143,7 @@ def _get_antrean(penangan, principal) -> None:
         aksi_header = jadwal_ui.aksi_kepala(token_jadwal, guru, kini=alur.waktu_sekarang())
         isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu)
     _kirim(penangan, principal, jadwal_ui.umpan_hasil(PESAN_HASIL.get(hasil, "")) + isi,
-           section=SECTION_DAFTAR, judul=None, subjudul=None, aksi_header=aksi_header,
+           section=SECTION_DAFTAR, judul=None, subjudul=jadwal_ui.SUBJUDUL_DAFTAR, aksi_header=aksi_header,
            skrip_tambahan=jadwal_ui.SKRIP_CEK_JADWAL)
 
 
