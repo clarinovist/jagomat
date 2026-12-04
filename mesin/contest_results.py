@@ -251,10 +251,14 @@ def progres(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False,
         terakhir_jumlah=sesi[-1].jumlah_soal, terbaik_simulasi=max(simulasi) if simulasi else None)
 
 
-def jenis_sering_salah(kon, siswa_id: int, sekarang: int, batas: int = BATAS_JENIS_BAWAAN) -> Tuple[JenisSering, ...]:
-    """Jenis soal yang paling sering salah (salah terbanyak, lalu rasio salah); sesi asal kumpul dan jenis yang selalu benar tidak ikut."""
+def jenis_sering_salah(kon, siswa_id: int, sekarang: int, batas: int = BATAS_JENIS_BAWAAN, *,
+                       paket_id: Optional[str] = None) -> Tuple[JenisSering, ...]:
+    """Jenis soal yang paling sering salah (salah terbanyak, lalu rasio salah); sesi asal kumpul dan jenis yang selalu benar tidak ikut.
+
+    `paket_id`: hanya sesi event itu (halaman Latihan guru per event); None = semua event.
+    """
     K.tutup_yang_habis(kon, siswa_id, sekarang)
-    ids = [s.sesi_id for s in riwayat_sesi(kon, siswa_id, sekarang) if not s.asal_kumpul]
+    ids = [s.sesi_id for s in riwayat_sesi(kon, siswa_id, sekarang, paket_id=paket_id) if not s.asal_kumpul]
     if not ids:
         return ()
     hitung: Dict[str, List[int]] = {}

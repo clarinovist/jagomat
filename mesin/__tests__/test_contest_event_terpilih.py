@@ -13,6 +13,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import contest_anak as A  # noqa: E402
+import contest_guru_http as GH  # noqa: E402
+import contest_guru_pages as GP  # noqa: E402
 import contest_assignment_store as AS  # noqa: E402
 import contest_paket as PK  # noqa: E402
 import contest_results as R  # noqa: E402
@@ -217,3 +219,36 @@ def test_tautan_wa_hanya_memuat_event_penugasan_aktif(ortu, tautan):
 
     assert "2/6 latihan minggu ini" in kartu and "Nilai terbaik Latihan: 6/10" in kartu
     assert "Simulasi terakhir" not in kartu and "9/10" not in kartu
+
+
+# --- halaman Latihan guru lama (/anak/<id>/lomba): progres dan sering salah per event -------------------------
+
+def _total_jenis(daftar) -> int:
+    return sum(j.total for j in daftar)
+
+
+def test_jenis_sering_salah_dengan_event_hanya_menghitung_sesi_event_itu(kon, anak):
+    _dua_event_dan_isi(kon, anak)
+
+    semua = R.jenis_sering_salah(kon, anak, SEKARANG, batas=100)
+    event_baru = R.jenis_sering_salah(kon, anak, SEKARANG, batas=100, paket_id=Y_ID)
+
+    assert _total_jenis(semua) > _total_jenis(event_baru)
+    assert sum(j.salah for j in event_baru) == (10 - 5) + (10 - 6)
+
+
+def test_halaman_latihan_guru_lama_hanya_memuat_sesi_event_penugasan(kon, anak, monkeypatch):
+    monkeypatch.setattr(GH, "_sekarang", lambda: SEKARANG)
+    skenario = _dua_event_dan_isi(kon, anak)
+    siswa = kon.execute("SELECT * FROM siswa WHERE id = ?", (anak,)).fetchone()
+
+    asli = R.jenis_sering_salah
+    diminta = []
+    monkeypatch.setattr(R, "jenis_sering_salah", lambda *a, **kw: diminta.append(kw.get("paket_id")) or asli(*a, **kw))
+
+    isi = GH._progres(kon, siswa, ("guru", "guru"), False).decode("utf-8")
+
+    assert diminta == [Y_ID]
+    assert GP.alamat_detail(anak, skenario.y1) in isi and GP.alamat_detail(anak, skenario.y2) in isi
+    for sesi_lama in (skenario.x1, skenario.x1b, skenario.x2):
+        assert GP.alamat_detail(anak, sesi_lama) not in isi

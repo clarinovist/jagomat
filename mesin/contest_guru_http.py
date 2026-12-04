@@ -195,7 +195,8 @@ def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "", token: str = "
     penugasan = AS.ambil(kon, siswa_id)
     paket_id = CE.id_bawaan(kon) if penugasan is None else penugasan.paket_id
     return H.halaman_progres(
-        siswa, R.progres(kon, siswa_id, sekarang), R.jenis_sering_salah(kon, siswa_id, sekarang), ident,
+        siswa, R.progres(kon, siswa_id, sekarang, paket_id=paket_id),
+        R.jenis_sering_salah(kon, siswa_id, sekarang, paket_id=paket_id), ident,
         penugasan=penugasan, paket=CE.paket_tampilan(kon, paket_id), tersimpan=tersimpan and not galat,
         galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id), token=token)
 
