@@ -79,19 +79,6 @@ def _kartu(isi: str, labelled_by=None, kelas: str = "admin-kartu") -> str:
     return '<section class="%s"%s>%s</section>' % (kelas, atribut, isi)
 
 
-def _stat(judul: str, angka, ket: str) -> str:
-    return ('<section class="admin-stat"><h2>%s</h2><div><strong>%s</strong><span>%s</span></div></section>'
-            % (_e(judul), _e(angka), _e(ket)))
-
-
-def _kartu_stat(stat) -> str:
-    return ('<div class="admin-grid-stat">%s%s%s%s</div>' % (
-        _stat("Guru berjadwal", "%d/%d" % (stat["guru_berjadwal"], stat["guru_aktif"]), "punya jadwal tetap"),
-        _stat("Jam kosong", stat["jam_kosong"], "jam guru pekan ini"),
-        _stat("Sesi terisi", stat["sesi_terisi"], "pertemuan pekan ini"),
-        _stat("Perlu tindakan", stat["perlu_tindakan"], stat.get("rincian") or "usulan jadwal + izin guru")))
-
-
 def _nav(senin: date, kini: date, tampil=None) -> str:
     awal = kapasitas.senin_dari(kini)
     return ('<p class="kap-nav"><a class="admin-tautan" href="%s">&larr; Pekan lalu</a>'
@@ -144,6 +131,14 @@ def _input_sel(hari: int, menit: int, terpilih, terkunci: bool, terisi=frozenset
             'aria-label="%s"></label></td>' % (hari, menit, centang, kunci, _e(label)))
 
 
+def _label_jam(menit: int) -> str:
+    """Jam penuh terlihat; setengah jam hanya untuk pembaca layar, karena grid 30 menit berlabel per jam."""
+    label = _e(aturan.label_menit(menit))
+    if menit % aturan.MENIT_PER_JAM:
+        return '<span class="admin-sr">%s</span>' % label
+    return label
+
+
 def tabel_grid(blok, terkunci: bool = False, terisi=frozenset()) -> str:
     """Tabel hari x jam berisi checkbox per sel; tanpa JS tetap bisa dicentang lalu disimpan. `terisi` = sel yang sudah
     dipakai murid (terkunci per sel)."""
@@ -151,7 +146,7 @@ def tabel_grid(blok, terkunci: bool = False, terisi=frozenset()) -> str:
     kepala = "".join('<th scope="col">%s</th>' % _e(NAMA_HARI_PENDEK[i]) for i in range(7))
     baris = "".join(
         '<tr><th scope="row">%s</th>%s</tr>' % (
-            aturan.label_menit(menit),
+            _label_jam(menit),
             "".join(_input_sel(hari, menit, terpilih, terkunci, terisi) for hari in range(1, 8)))
         for menit in baris_grid(blok))
     return ('<table class="admin-tabel admin-grid-ketersediaan" data-grid-ketersediaan '
@@ -166,7 +161,7 @@ def _pilih_guru(guru_pilih, daftar) -> str:
         '<a class="kap-pilih-guru-butir" href="%s"%s>%s</a>' % (
             _e(tautan_isi_jadwal(guru)), ' aria-current="true"' if guru == guru_pilih else "", _e(nama))
         for guru, nama in daftar)
-    return '<nav class="chips kap-pilih-guru" aria-label="%s">%s</nav>' % (_e(COPY_PILIH_GURU), butir)
+    return '<nav class="chips kap-pilih-guru kap-pilih-guru-utama" aria-label="%s">%s</nav>' % (_e(COPY_PILIH_GURU), butir)
 
 
 def _legenda_grid() -> str:
@@ -184,8 +179,7 @@ def _kartu_grid(view) -> str:
     kepala = ('<div class="admin-kartu-kepala"><h2 id="h-grid">%s</h2><span class="admin-meta">%s / minggu</span>'
               '</div>' % (_e(judul), _e(_jam(total) if blok else COPY_GRID_KOSONG)))
     tabel = tabel_grid(blok, terkunci=grid["token"] is None, terisi=grid.get("terisi", frozenset()))
-    isi = (_pilih_guru(view.get("guru_pilih"), view.get("daftar_guru") or ())
-           + '<p class="admin-meta">%s</p>' % _e(COPY_GRID_PETUNJUK))
+    isi = '<p class="admin-meta">%s</p>' % _e(COPY_GRID_PETUNJUK)
     if grid["token"] is None:
         isi += tabel + '<p class="admin-ket">%s</p>' % _e(COPY_GRID_BACA)
     else:
@@ -200,7 +194,7 @@ def _kartu_grid(view) -> str:
                 '<button class="admin-tombol admin-tombol-sekunder" type="reset">%s</button></form>' % (
                     _e(RUTE_TETAP), _e(grid["guru"]), _e(grid["token"]), tabel, _legenda_grid(), _e(COPY_GRID_SIMPAN),
                     _e(COPY_GRID_KEMBALIKAN)))
-    return '<section class="admin-kartu" aria-labelledby="h-grid">%s%s</section>' % (kepala, isi)
+    return '<section class="admin-kartu kap-kartu" aria-labelledby="h-grid">%s%s</section>' % (kepala, isi)
 
 
 def _sel(senin: date, hari: int, menit: int, isi, pilih, tampil=None) -> str:
@@ -240,9 +234,10 @@ def _kartu_peta(view) -> str:
     if tampil.guru:
         return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"])
     return _kartu(
-        '<h2 id="h-peta">Peta kapasitas</h2><p class="admin-meta">%s</p>%s%s%s%s' % (
-            _e(COPY_PETUNJUK), _nav(senin, view["hari_ini"], tampil),
-            tabel_peta(senin, view["peta"], view["pilih"], tampil), legenda(), _sorotan(view.get("sorotan"))),
+        '<h2 id="h-peta">Peta kapasitas</h2><p class="admin-meta">%s</p>%s%s%s%s%s' % (
+            _e(COPY_PETUNJUK), perguru.chips_kelas_dan_mode(senin, view["pilih"], tampil),
+            _nav(senin, view["hari_ini"], tampil), tabel_peta(senin, view["peta"], view["pilih"], tampil),
+            legenda(), _sorotan(view.get("sorotan"))),
         labelled_by="h-peta")
 
 
@@ -335,7 +330,7 @@ def tabel_guru(baris_guru) -> str:
 # --- pengajuan dari guru --------------------------------------------------------------------------
 
 def tabel_blok(judul: str, kepala, baris: str, kosong: str) -> str:
-    """Tabel tanpa kartu sendiri (dipakai di dalam kartu Pengajuan dari guru)."""
+    """Tabel tanpa kartu sendiri (dipakai di dalam kartu Perlu keputusan)."""
     th = "".join('<th scope="col">%s</th>' % _e(k) for k in kepala)
     isi = baris or '<tr><td colspan="%d" class="admin-kosong">%s</td></tr>' % (len(kepala), _e(kosong))
     return ('<div class="kap-blok"><h3 class="kap-judul-kecil">%s</h3>'
@@ -366,25 +361,48 @@ def _bagian_ubah(ubah) -> str:
 
 
 def kartu_pengajuan(izin_html: str, ubah, jumlah: int) -> str:
-    """Satu kartu "Pengajuan dari guru": tabel izin, lalu satu baris per usulan jadwal tetap dengan tautan Tinjau."""
+    """Satu kartu "Perlu keputusan": tabel izin, lalu satu baris per usulan jadwal tetap dengan tautan Tinjau."""
     if not izin_html and not ubah:
         return ""
-    return _kartu('<h2 id="h-pengajuan">Pengajuan dari guru <span class="kap-tanda">%d</span></h2>%s%s'
+    return _kartu('<h2 id="h-pengajuan">Perlu keputusan <span class="kap-tanda">%d</span></h2>%s%s'
                   % (jumlah, izin_html, _bagian_ubah(ubah)), labelled_by="h-pengajuan")
 
 
-def halaman(view) -> str:
+def _ringkas_stat(stat) -> str:
+    """Angka pekan ini sebagai satu baris keterangan kecil (pengganti empat kartu angka yang tak ada di mockup)."""
+    rincian = stat.get("rincian")
+    return ('<p class="admin-meta kap-ringkas">Guru berjadwal %s · Jam kosong %s · Sesi terisi %s · Perlu tindakan %s%s</p>'
+            % (_e("%d/%d" % (stat["guru_berjadwal"], stat["guru_aktif"])), _e(stat["jam_kosong"]),
+               _e(stat["sesi_terisi"]), _e(stat["perlu_tindakan"]), _e(" (%s)" % rincian if rincian else "")))
+
+
+def _bagian_guru(baris_guru) -> str:
+    """Tabel guru pekan ini dilipat di bawah; mockup tidak memuatnya, isinya tetap utuh."""
+    return ('<details class="kap-lipat"><summary>Semua guru pekan ini (%d)</summary>%s</details>'
+            % (len(baris_guru), tabel_guru(baris_guru)))
+
+
+def _susunan_peta(view, tampil) -> str:
+    """Per jam: Jadwal tetap di kiri, peta dan detail sel di kanan. Per guru: jadwal semua guru lebar penuh."""
+    if tampil.guru:
+        return _kartu_grid(view) + perguru.chips_kelas_dan_mode(view["senin"], view["pilih"], tampil) + _kartu_peta(view)
     detail = kartu_detail(view["senin"], view["pilih"], view["peta"], view["guru"], view["kelas"], view["izin"])
+    return ('<div class="admin-dua-kolom kap-dua-kolom">%s<div class="kap-kolom">%s%s</div></div>'
+            % (_kartu_grid(view), _kartu_peta(view), detail))
+
+
+def halaman(view) -> str:
+    tampil = view.get("tampil") or perguru.Tampil()
     pengajuan = view.get("keputusan_html") or kartu_pengajuan(
         view.get("izin_html", ""), view.get("ubah", []), view.get("jumlah_tindakan", 0))
-    tampil = view.get("tampil") or perguru.Tampil()
-    chips = perguru.chips_kelas_dan_mode(view["senin"], view["pilih"], tampil)
-    if tampil.guru:
-        bawah = "%s%s" % (chips, _kartu_peta(view))
-    else:
-        bawah = '%s<div class="admin-dua-kolom admin-kolom-2-1">%s%s</div>' % (chips, _kartu_peta(view), detail)
-    return "%s%s%s%s%s%s" % (_kartu_stat(view["stat"]), pengajuan, view.get("cari_html", ""), _kartu_grid(view), bawah,
-                            tabel_guru(view["baris_guru"]))
+    return "".join((
+        _ringkas_stat(view["stat"]),
+        pengajuan,
+        view.get("cari_html", ""),
+        _pilih_guru(view.get("guru_pilih"), view.get("daftar_guru") or ()),
+        _susunan_peta(view, tampil),
+        _bagian_guru(view["baris_guru"]),
+    ))
 
 
 def halaman_tidak_siap() -> str:

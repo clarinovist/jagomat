@@ -584,9 +584,29 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-grid-ketersediaan thead th {{ background: {T.ADMIN_LATAR}; }}
 .admin-grid-sel {{ display: flex; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; cursor: pointer; }}
 /* Grid 30 menit dirapatkan (F13): label 44 px + padding kartu dulu membuat satu baris ±78 px.
-   Kini satu baris ±38 px, checkbox tetap 24 px supaya nyaman disentuh. Markup dan form tidak berubah. */
+   Kini satu baris ±30 px (td tanpa padding, label tanpa margin), checkbox tetap 24 px supaya nyaman disentuh. Markup dan form tidak berubah. */
 .admin-kartu .admin-grid-ketersediaan label.admin-grid-sel {{ min-height: 1.75rem; padding: 0; background: none; border-radius: 0; }}
 .admin-grid-sel input {{ width: 1.5rem; height: 1.5rem; margin: 0; accent-color: {T.ADMIN_AKSEN}; }}
+/* Ketersediaan ikut mockup (2 Des): judul kartu sejajar isi, grid 30 menit rapat dan berwarna, peta di kolom kanan. */
+.kap-kartu > .admin-kartu-kepala {{ padding: 0 0 {T.SP_4}; }}
+.kap-pilih-guru-utama {{ margin-bottom: {T.SP_4}; }}
+.kap-ringkas {{ margin: 0 0 {T.SP_4}; }}
+.kap-kolom {{ display: flex; flex-direction: column; gap: {T.SP_5}; min-width: 0; }}
+.kap-kolom > .admin-kartu {{ margin-bottom: 0; }}
+.admin-tabel.kap-peta {{ min-width: 0; }}
+.admin-kartu fieldset.kap-pil {{ margin: {T.SP_3} 0 0; }}
+.admin-kartu .kap-pil .pil > input {{ width: 100%; height: 100%; margin: 0; }}
+.admin-kartu .admin-grid-ketersediaan th, .admin-kartu .admin-grid-ketersediaan td {{ padding: 0; }}
+.admin-kartu .admin-grid-ketersediaan td label.admin-grid-sel {{ margin: 0; }}
+.admin-kartu .admin-grid-ketersediaan td:has(input[name="sel"]:checked) {{ background: {T.ADMIN_AKSEN}; }}
+.admin-kartu .admin-grid-ketersediaan td:has(input[name="sel"]:checked) input {{ accent-color: {T.ADMIN_PERMUKAAN}; }}
+.admin-kartu .admin-grid-ketersediaan td.admin-grid-terisi {{ background-color: {T.ADMIN_AKSEN_LATAR}; background-image: repeating-linear-gradient(45deg, transparent 0 4px, {T.ADMIN_AKSEN_BORDER} 4px 6px); }}
+.kap-legenda .kap-g-tidak::before, .kap-legenda .kap-g-bisa::before, .kap-legenda .kap-g-isi::before {{ content: ""; display: inline-block; width: .9rem; height: .9rem; margin-right: {T.SP_2}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KECIL}; vertical-align: -2px; }}
+.kap-legenda .kap-g-tidak::before {{ background: {T.ADMIN_PERMUKAAN}; }}
+.kap-legenda .kap-g-bisa::before {{ background: {T.ADMIN_AKSEN}; border-color: {T.ADMIN_AKSEN}; }}
+.kap-legenda .kap-g-isi::before {{ background-color: {T.ADMIN_AKSEN_LATAR}; background-image: repeating-linear-gradient(45deg, transparent 0 4px, {T.ADMIN_AKSEN_BORDER} 4px 6px); border-color: {T.ADMIN_AKSEN_BORDER}; }}
+.kap-lipat {{ margin: {T.SP_5} 0 0; }}
+.kap-lipat > summary {{ min-height: {T.TARGET_SENTUH}; display: flex; align-items: center; font-weight: 600; color: {T.ADMIN_AKSEN_TEKS}; cursor: pointer; }}
 .admin-stat h2 {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; }}
 .admin-stat > div {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; }}
 .admin-stat strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.2; font-variant-numeric: tabular-nums; }}

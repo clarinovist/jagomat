@@ -99,7 +99,7 @@ def test_kartu_pengajuan_menggabungkan_izin_dan_usulan_dengan_lencana_dan_tinjau
 
     isi = halaman.kartu_pengajuan(izin_html="<p>BLOK IZIN</p>", ubah=ubah, jumlah=2)
 
-    assert "Pengajuan dari guru" in isi and '<span class="kap-tanda">2</span>' in isi
+    assert "Perlu keputusan" in isi and '<span class="kap-tanda">2</span>' in isi
     assert "BLOK IZIN" in isi
     assert "Kak Sari · ubah jadwal tetap" in isi and "Mulai 4 Jan" in isi
     assert 'href="/admin/jadwal/tetap/%s"' % G_SARI in isi and "Tinjau" in isi

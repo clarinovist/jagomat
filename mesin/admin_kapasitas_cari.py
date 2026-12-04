@@ -21,6 +21,7 @@ import jadwal_private_otomatis as otomatis
 import admin_kapasitas_tawarkan as tawarkan
 import kapasitas
 import kapasitas_baca as kb
+import kontrol_pil
 
 KUNCI = frozenset({"cj_kelas", "cj_a", "cj_b"})
 KUNCI_TAWAR = frozenset({"cj_tawar"})  # opsional, hanya bersama KUNCI utama
@@ -100,20 +101,21 @@ def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
 
-def _opsi(pilihan, terpilih) -> str:
-    return "".join('<option value="%d"%s>%s</option>' % (v, " selected" if v == terpilih else "", _e(label))
-                   for v, label in pilihan)
+HARI_PILIHAN = tuple((h, aturan.NAMA_HARI[h]) for h in sorted(dsr.HARI_BOLEH))  # Senin-Sabtu; `urai` menolak Minggu.
 
 
 def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
-    kelas = _opsi([(k, "Kelas %d" % k) for k in KELAS_PILIHAN], cari.kelas if cari else None)
-    hari = [(h, aturan.NAMA_HARI[h]) for h in sorted(dsr.HARI_BOLEH)]
+    """Form GET tanpa JS: pil kelas dan dua pil hari (radio). Nama field, nilai, dan bawaan sama dengan select lama."""
     sembunyi = "".join('<input type="hidden" name="%s" value="%s">' % (_e(k), _e(v)) for k, v in tersembunyi.items())
-    return ('<form method="get" action="%s" class="admin-form-pendek">%s<label>Kelas<select name="cj_kelas">%s</select></label>'
-            '<label>Hari pertama<select name="cj_a">%s</select></label><label>Hari kedua<select name="cj_b">%s</select></label>'
+    pil_kelas = kontrol_pil.pil("cj_kelas", [(k, str(k)) for k in KELAS_PILIHAN],
+                                cari.kelas if cari else None, legend="Kelas", kelas="kap-pil")
+    pil_a = kontrol_pil.pil("cj_a", HARI_PILIHAN, cari.hari_a if cari else None,
+                            legend="Hari pertama", kelas="kap-pil")
+    pil_b = kontrol_pil.pil("cj_b", HARI_PILIHAN, cari.hari_b if cari else HARI_B_BAWAAN,
+                            legend="Hari kedua", kelas="kap-pil")
+    return ('<form method="get" action="%s" class="admin-form-pendek">%s%s%s%s'
             '<button class="admin-tombol" type="submit">Cari jam kosong</button></form>' % (
-                RUTE, sembunyi, kelas, _opsi(hari, cari.hari_a if cari else None),
-                _opsi(hari, cari.hari_b if cari else HARI_B_BAWAAN)))
+                RUTE, sembunyi, pil_kelas, pil_a, pil_b))
 
 
 def _tautan_tawar(cari: Cari, jam: str, tersembunyi: Mapping[str, str]) -> str:
@@ -146,5 +148,5 @@ def kartu(cari: Optional[Cari], hasil: Optional[Hasil], galat: bool, tersembunyi
         tubuh = '<p class="admin-meta">%s</p>' % _e(COPY_PILIH)
     else:
         tubuh = _hasil(cari, hasil, tersembunyi) + tawarkan.kartu(cari, tawaran)
-    return ('<section class="admin-kartu" aria-labelledby="h-cari"><div class="admin-kartu-kepala"><h2 id="h-cari">Cari jam kosong'
+    return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-cari"><div class="admin-kartu-kepala"><h2 id="h-cari">Cari jam kosong'
             '</h2></div><p class="admin-meta">%s</p>%s%s</section>' % (_e(COPY_PETUNJUK), _form(cari, tersembunyi), tubuh))
