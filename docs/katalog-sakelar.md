@@ -55,7 +55,7 @@ pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md
 | `honor_guru_aktif` | Honor guru: aturan admin, rekening, Riwayat & Honor | — | mati | mati (bawaan) |
 | `notifikasi_guru_aktif` | Lonceng notifikasi guru, WA admin ke guru, serah terima | — | mati | mati (bawaan) |
 | `xp_level_aktif` | XP dan Level anak | — | mati | mati (bawaan) |
-| `lomba_unggah_aktif` | Admin mengunggah contoh soal Lomba | — | mati | mati (bawaan) |
+| `lomba_unggah_aktif` | Admin mengunggah contoh soal Lomba | — | mati | **hidup** (DB, dinyalakan 4 Des 2026 atas izin Pemilik) |
 
 Angka dan teks yang juga diatur di halaman ini (bukan sakelar): `izin_hari_minimal`, `bintang_tiga_persen`,
 `bintang_dua_persen`, `menit_buka_kelas`, `jendela_wa_hari`, `harga_harian_bulanan`, `harga_harian_tahunan`,

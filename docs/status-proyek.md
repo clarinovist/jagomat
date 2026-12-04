@@ -15,7 +15,8 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
   admin lewat lembaga ([spec.md](spec.md)). Penjualan yang aktif: Peta Kemampuan Rp49.000, Paket Belajar (Private,
   Mini Class), dan langganan Latihan Harian, semuanya lewat transfer rekening yang diverifikasi admin.
 - **Sakelar yang masih mati di produksi:** `private_otomatis_aktif`, `pengganti_tawar_aktif`, `honor_guru_aktif`,
-  `notifikasi_guru_aktif`, `xp_level_aktif`, `lomba_unggah_aktif`. Kodenya live; menyalakannya keputusan Pemilik.
+  `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. `lomba_unggah_aktif`
+  dinyalakan 4 Des 2026 atas izin Pemilik (berkas contoh di `/data`, tidak ikut bundle cadangan).
 - **Belum dibangun:** notifikasi email lewat Resend (plan lokal 25 Nov), pilihan Campur dan Kompetensi di Buat tugas,
   lencana guru.
 
