@@ -358,3 +358,43 @@ def test_http_daftar_gabungan_tab_lama_dialihkan_dan_non_admin_404(transfer, mon
     dapat = minta_mentah(transfer, RUTE_RIWAYAT, AKUN_A)[0:2]
     assert dapat == acuan == (404, acuan[1])
     assert minta_mentah(transfer, RUTE_RIWAYAT + "&sumber=batch", AKUN_A)[0:2] == acuan
+
+
+def test_chip_jenis_menampilkan_jumlah_per_jenis_dan_semua(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert 'Pembayaran<span class="admin-cnt">2</span>' in halaman
+    assert 'Semua<span class="admin-cnt">9</span>' in halaman
+
+
+def test_jumlah_chip_sama_dengan_total_setelah_diklik_dengan_filter_tanggal(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+    hasil = G.kumpulkan()
+    rentang = {"mulai": "2026-12-01", "selesai": "2026-12-02"}
+
+    # Act
+    jumlah = dict(G.saring(hasil, **rentang).hitung)
+    diklik = G.saring(hasil, jenis="Pembayaran", **rentang)
+
+    # Assert
+    assert jumlah["Pembayaran"] == diklik.total
+    assert jumlah["Semua"] == G.saring(hasil, **rentang).total
+
+
+def test_jumlah_hasil_tampil_sekali_dan_saringan_tanpa_kartu(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert halaman.count("9 hasil") == 1
+    assert 'class="admin-form-cari admin-filter-riwayat"' in halaman
+    assert 'class="admin-kartu admin-form-cari' not in halaman

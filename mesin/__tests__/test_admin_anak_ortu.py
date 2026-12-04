@@ -397,7 +397,7 @@ def test_pencarian_anak_di_badan_halaman_bukan_di_kepala(data):
 
 def test_anak_tanpa_akun_murid_hanya_kotak_nonaktif_tanpa_teks_terlihat(data):
     halaman = _halaman(data, RUTE_DAFTAR)
-    assert 'type="checkbox" disabled title="Belum ada akun murid"' in halaman
+    assert 'type="checkbox" disabled aria-label="' in halaman and 'title="Belum ada akun murid"' in halaman
     assert '<span class="admin-sr">Belum ada akun murid</span>' in halaman
     assert '<span class="admin-meta">Belum ada akun murid</span>' not in halaman
 

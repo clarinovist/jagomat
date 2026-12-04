@@ -42,8 +42,10 @@ CATATAN_RIWAYAT = (
 )
 # Harus sama dengan `admin_riwayat_gabungan.JENIS` (modul itu mengimpor halaman ini, jadi tak bisa diimpor balik).
 JENIS_GABUNGAN = ("Semua", "Pembayaran", "Akun", "Jadwal", "Harga", "Sakelar", "Status guru", "Batch", "AI")
-CATATAN_TIDAK_TERCATAT = (
-    '<p class="admin-meta admin-kartu-catatan">Perubahan lembaga dan aturan honor belum tercatat di riwayat.</p>'
+# Satu catatan kecil di bawah daftar gabungan, sesuai mockup (dulu dua paragraf terpisah).
+CATATAN_GABUNGAN = (
+    '<p class="admin-meta">Perubahan lembaga dan aturan honor belum tercatat di riwayat. '
+    'Riwayat per guru atau per anak juga tampil di tab Riwayat halaman detailnya.</p>'
 )
 
 
@@ -97,12 +99,16 @@ def _chip_jenis(filter_data) -> str:
             '<span class="admin-meta">Jenis</span>%s</nav>' % "".join(chip))
 
 
-def _form_filter(tersembunyi, isi, tombol, rentang="") -> str:
-    """Satu baris filter GET; penyaring selalu aksi sekunder (aksi utama halaman tetap satu)."""
+def _form_filter(tersembunyi, isi, tombol, rentang="", *, kartu=True) -> str:
+    """Satu baris filter GET; penyaring selalu aksi sekunder (aksi utama halaman tetap satu).
+
+    `kartu=False` = baris tanpa kartu, seperti mockup riwayat gabungan.
+    """
+    kelas = ("admin-kartu " if kartu else "") + "admin-form-cari admin-filter-riwayat"
     return (
-        '<form method="get" action="/admin" class="admin-kartu admin-form-cari admin-filter-riwayat" '
-        'aria-label="Saring riwayat">%s%s%s<button class="admin-tombol admin-tombol-sekunder">%s</button></form>'
-        % (tersembunyi, rentang, isi, e(tombol))
+        '<form method="get" action="/admin" class="%s" aria-label="Saring riwayat">%s%s%s'
+        '<button class="admin-tombol admin-tombol-sekunder">%s</button></form>'
+        % (kelas, tersembunyi, rentang, isi, e(tombol))
     )
 
 
@@ -319,17 +325,18 @@ def render_riwayat_guru(data, *, nama_akun, filter_id="", sekarang=None) -> str:
 
 # --- Riwayat gabungan (tabel Waktu/Jenis/Tindakan/Oleh sesuai mockup) -------------------
 
-def _chip_jenis_gabungan(filter_data) -> str:
-    """Chip Jenis berupa tautan GET; mempertahankan tanggal dan pengelola yang aktif."""
-    kini = (filter_data or {}).get("jenis", "")
+def _chip_jenis_gabungan(filter_data, hitung) -> str:
+    """Chip Jenis berupa tautan GET dengan jumlahnya; mempertahankan tanggal dan pengelola yang aktif."""
+    kini = (filter_data or {}).get("jenis") or "Semua"
     lain = [(kunci, nilai) for kunci, nilai in (filter_data or {}).items()
             if nilai and kunci in ("mulai", "selesai", "oleh")]
+    jumlah = dict(hitung)
     chip = []
     for label in JENIS_GABUNGAN:
         query = [("section", "riwayat"), ("sumber", "gabungan")] + (
             [("jenis", label)] if label != "Semua" else []) + lain
-        chip.append('<a class="admin-chip admin-chip-jenis"%s href="/admin?%s">%s</a>' % (
-            ' aria-current="true"' if kini == label else "", e(urlencode(query)), e(label)))
+        chip.append('<a class="admin-chip admin-chip-jenis"%s href="/admin?%s">%s<span class="admin-cnt">%d</span></a>' % (
+            ' aria-current="true"' if kini == label else "", e(urlencode(query)), e(label), jumlah.get(label, 0)))
     return ('<nav class="admin-chip-baris admin-jenis-riwayat" aria-label="Jenis catatan">'
             '<span class="admin-meta">Jenis</span>%s</nav>' % "".join(chip))
 
@@ -345,10 +352,11 @@ def _waktu_gabungan(epoch) -> str:
 
 
 def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
-    """Daftar ringkas lintas jurnal: tabel kartu, chip Jenis, dan saringan tanggal WIB.
+    """Daftar ringkas lintas jurnal: chip Jenis beserta jumlah, saringan tanggal WIB, dan tabel tanpa kartu judul.
 
     `hasil` berasal dari ``admin_riwayat_gabungan``; modul ini sengaja tidak mengimpor
     pembacanya supaya pembaca tetap bebas memakai label di sini tanpa impor berputar.
+    Jumlah "N hasil" hanya dari pager di kaki tabel, tidak ganda di kepala.
     """
     filter_data = _filter_bersih(filter_data, ("jenis", "mulai", "selesai", "oleh"))
     baris = "".join(
@@ -370,7 +378,7 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
         '<label>Pengelola<input name="oleh" maxlength="80" value="%s"></label>' % (
             e(filter_data.get("mulai", "")), e(filter_data.get("selesai", "")),
             e(filter_data.get("oleh", ""))),
-        "Saring riwayat",
+        "Saring", kartu=False,
     )
     dilewati = getattr(hasil, "dilewati", ()) or ()
     catatan_galat = (
@@ -381,10 +389,7 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
         section="riwayat", halaman=hasil.halaman, jumlah_halaman=hasil.jumlah_halaman,
         total=hasil.total, filter_data=dict(filter_data, sumber="gabungan"), via_post=False)
     return (
-        _chip_jenis_gabungan(filter_data) + form
-        + '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
-          '<h2>Riwayat admin</h2><span class="admin-meta">%d hasil</span></div>%s'
-          '<div class="admin-kartu-kaki">%s</div></section>' % (hasil.total, isi, kaki)
-        + CATATAN_TIDAK_TERCATAT + catatan_galat
-        + '<p class="admin-meta">Riwayat per guru atau per anak juga tampil di tab Riwayat halaman detailnya.</p>'
+        _chip_jenis_gabungan(filter_data, hasil.hitung) + form
+        + '<section class="admin-kartu admin-kartu-tabel">%s<div class="admin-kartu-kaki">%s</div></section>' % (isi, kaki)
+        + CATATAN_GABUNGAN + catatan_galat
     )

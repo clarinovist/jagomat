@@ -416,7 +416,7 @@ def test_draf_tidak_menentukan_penulis_honor(server, jadwal, jam, honor_hidup):
 def test_tautan_aturan_honor_di_aturan_les_menuju_halaman_get(server, jadwal, honor_hidup):
     """T2 (3 Des): kartu Aturan les menaut ke halaman GET /admin/honor yang 200, bukan rute POST /admin/honor/aturan."""
     import pengaturan_les_admin_http as pla
-    kartu = pla._kartu_tautan({"honor_guru_aktif": True})
+    kartu = pla._catatan_kaki({"honor_guru_aktif": True})
     m = re.search(r'href="([^"]+)">Buka Aturan honor guru', kartu)
     assert m and m.group(1) == "/admin/honor"
     c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])

@@ -62,8 +62,8 @@ def token(penangan, principal, aturan):
 def _medan(nama: str, label: str, nilai, batas: int, satuan: str, *, required: bool) -> str:
     wajib = " required" if required else " readonly"
     return (
-        '<label>%s<span class="admin-aksi-baca"><input type="number" name="%s" min="1" max="%d" '
-        'value="%d"%s><span class="admin-meta">%s</span></span></label>'
+        '<label>%s<span class="aturan-isian"><input type="number" name="%s" min="1" max="%d" '
+        'value="%d"%s><span class="aturan-satuan">%s</span></span></label>'
         % (_e(label), nama, batas, int(nilai), wajib, _e(satuan))
     )
 
@@ -73,9 +73,9 @@ def bagian(aturan, token_honor, *, aktif: bool, flag_pengganti: bool, rute_sakel
     sejak = aturan.get("berlaku_sejak")
     penjelasan = ("Berlaku sejak %s." % admin_pola.tanggal_wib(sejak)) if sejak else "Nilai bawaan, belum pernah disimpan."
     isian = (
-        _medan("persen_private", "Persen Private per sesi", aturan["persen_private"], 100,
+        _medan("persen_private", "Private per sesi", aturan["persen_private"], 100,
                SATUAN_PERSEN, required=bool(token_honor and aktif))
-        + _medan("persen_mini", "Persen Mini per anak hadir", aturan["persen_mini"], 100,
+        + _medan("persen_mini", "Mini Class per anak hadir", aturan["persen_mini"], 100,
                  SATUAN_PERSEN, required=bool(token_honor and aktif))
         + _medan("tanggal_bayar", "Tanggal bayar honor", aturan["tanggal_bayar"], 28,
                  SATUAN_TANGGAL, required=bool(token_honor and aktif))

@@ -80,6 +80,7 @@ class HasilGabungan:
     per_halaman: int
     jumlah_halaman: int
     dilewati: Tuple[str, ...] = ()
+    hitung: Tuple[Tuple[str, int], ...] = ()
 
 
 def _epoch(nilai) -> int:
@@ -314,6 +315,19 @@ def _batas_wib(teks: str, akhir: bool = False) -> Optional[int]:
     return int((datetime(hari.year, hari.month, hari.day, tzinfo=WIB) + jam).timestamp())
 
 
+def _cocok_pengelola_tanggal(x: EntriGabungan, oleh: str, awal: Optional[int], akhir: Optional[int]) -> bool:
+    """Filter pengelola dan rentang WIB saja; chip Jenis menghitung dari hasil filter ini."""
+    return ((not oleh or oleh in str(x.oleh).casefold())
+            and (awal is None or x.waktu >= awal)
+            and (akhir is None or x.waktu <= akhir))
+
+
+def _hitung_chip(sesuai) -> Tuple[Tuple[str, int], ...]:
+    """Jumlah per chip Jenis, "Semua" dulu, dari entri yang lolos filter selain Jenis (tanpa kueri baru)."""
+    per_jenis = tuple((jenis, sum(1 for x in sesuai if x.jenis == jenis)) for jenis in JENIS)
+    return (("Semua", len(sesuai)),) + per_jenis
+
+
 def saring(
    hasil_bacaan: HasilBacaan, *, jenis: str = "", mulai: str = "", selesai: str = "",
    oleh: str = "", halaman: int = 1, per_halaman: int = PER_HALAMAN,
@@ -330,17 +344,14 @@ def saring(
     awal, akhir = _batas_wib(mulai), _batas_wib(selesai, True)
     if awal is not None and akhir is not None and awal > akhir:
         awal = akhir = None
-    item = tuple(x for x in hasil_bacaan.item
-                 if (not jenis or x.jenis == jenis)
-                 and (not oleh or oleh in str(x.oleh).casefold())
-                 and (awal is None or x.waktu >= awal)
-                 and (akhir is None or x.waktu <= akhir))
+    sesuai = tuple(x for x in hasil_bacaan.item if _cocok_pengelola_tanggal(x, oleh, awal, akhir))
+    item = tuple(x for x in sesuai if not jenis or x.jenis == jenis)
     total = len(item)
     jumlah = max(1, (total + per_halaman - 1) // per_halaman)
     halaman = min(halaman, jumlah)
     return HasilGabungan(
         item[(halaman - 1) * per_halaman:halaman * per_halaman],
-        total, halaman, per_halaman, jumlah, hasil_bacaan.dilewati)
+        total, halaman, per_halaman, jumlah, hasil_bacaan.dilewati, _hitung_chip(sesuai))
 
 
 def alamat_lama(query: dict) -> Optional[str]:

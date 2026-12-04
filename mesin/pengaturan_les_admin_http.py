@@ -36,7 +36,7 @@ RUTE = "/admin/kelas/pengaturan-les"
 AKSI_SIMPAN = "pengaturan_les_simpan"
 SECTION = "aturan_les"
 JUDUL = "Aturan les"
-SUBJUDUL = "Angka dan nama aturan les. Berlaku di permintaan berikutnya, tanpa rilis."
+SUBJUDUL = "Angka yang mengatur les, honor, dan laporan. Berlaku di permintaan berikutnya, tanpa rilis."
 RUTE_SAKELAR = "/admin/sakelar"
 RUTE_HONOR = "/admin/honor"  # halaman GET; /admin/honor/aturan hanya POST
 COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis. Sakelar fitur diatur di halaman "
@@ -52,6 +52,20 @@ ATURAN_AREA = (
     ("pesan", "Pesan", ("jendela_wa_hari",)),
     ("lencana", "Lencana", ("nama_lencana_rajin", "nama_lencana_tepat")),
 )
+# Label dan satuan untuk tampilan (mockup "Aturan les"); nama kunci dan DEFINISI tidak berubah.
+TAMPILAN = {
+    "bintang_tiga_persen": ("Tiga bintang bila benar minimal", "%"),
+    "bintang_dua_persen": ("Dua bintang bila benar minimal", "%"),
+    "menit_buka_kelas": ("Tombol Masuk kelas aktif sebelum les", "menit"),
+    "izin_hari_minimal": ("Izin guru paling lambat", "hari sebelum"),
+    "jendela_wa_hari": ("Antrean WhatsApp memuat momen", "hari terakhir"),
+    "bobot_bintang_hadir": ("Bobot bintang guru: hadir sesuai jadwal", "%"),
+    "bobot_bintang_izin": ("Bobot bintang guru: jarang izin dan ganti jadwal", "%"),
+    "bobot_bintang_keluhan": ("Bobot bintang guru: tanpa keluhan", "%"),
+    "bobot_bintang_pengganti": ("Bobot bintang guru: mau jadi pengganti", "%"),
+    "bobot_bintang_lapor": ("Bobot bintang guru: laporan sesi tepat waktu", "%"),
+    "bobot_bintang_lanjut": ("Bobot bintang guru: murid lanjut paket", "%"),
+}
 KUNCI_SAKELAR = tuple(kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL)
 KUNCI_HARGA = tuple(pl.KUNCI_HARGA_HARIAN.values())
 
@@ -101,16 +115,20 @@ def _e(nilai) -> str:
 
 
 def _medan(kunci: str, nilai) -> str:
-    jenis, _bawaan, label, batas = pl.DEFINISI[kunci]
+    jenis, _bawaan, label_asli, batas = pl.DEFINISI[kunci]
     if jenis == pl.BOOL:
         raise ValueError("sakelar diatur di halaman Sakelar fitur")
     if jenis == pl.RUPIAH:
         raise ValueError("harga diatur di halaman Harga & rekening")
+    label, satuan = TAMPILAN.get(kunci, (label_asli, ""))
     if jenis == pl.ANGKA:
-        return (f'<label>{_e(label)}<input type="number" name="{kunci}" min="{batas[0]}" max="{batas[1]}" '
-                f'value="{_e(nilai)}" required></label>')
-    return (f'<label>{_e(label)}<input type="text" name="{kunci}" minlength="{batas[0]}" maxlength="{batas[1]}" '
-            f'value="{_e(nilai)}" required></label>')
+        isian = (f'<input type="number" name="{kunci}" min="{batas[0]}" max="{batas[1]}" '
+                 f'value="{_e(nilai)}" required>')
+    else:
+        isian = (f'<input type="text" name="{kunci}" minlength="{batas[0]}" maxlength="{batas[1]}" '
+                 f'value="{_e(nilai)}" required>')
+    unit = f'<span class="aturan-satuan">{_e(satuan)}</span>' if satuan else ""
+    return f'<label>{_e(label)}<span class="aturan-isian">{isian}{unit}</span></label>'
 
 
 def _harga_tersembunyi(atur: Mapping[str, object]) -> str:
@@ -144,23 +162,24 @@ def slug(judul: str) -> str:
     return judul.lower().replace(" ", "-")
 
 
-def _kartu_tautan(atur: Mapping[str, object]) -> str:
-    """Tautan ke halaman lain; tautan honor hanya bila modul honor hidup (kalau mati halamannya 404 = tautan mati)."""
+def _catatan_kaki(atur: Mapping[str, object]) -> str:
+    """Catatan kecil di bawah: sakelar, harga, dan honor diatur di halaman lain (tautan, bukan kartu)."""
+    return (
+        '<div class="aturan-catatan" id="aturan-pindah">'
+        '<p class="admin-meta">%s <a class="admin-tautan" href="%s">Buka Sakelar fitur</a></p>'
+        '<p class="admin-meta" id="harga-harian">%s <a class="admin-tautan" href="%s">%s</a></p>'
+        '%s<p class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</p></div>'
+        % (_e(COPY_SAKELAR_PINDAH), RUTE_SAKELAR, _e(COPY_HARGA_PINDAH), harga_ui.RUTE,
+           _e(COPY_HARGA_TAUTAN), _catatan_honor(atur))
+    )
+
+
+def _catatan_honor(atur: Mapping[str, object]) -> str:
+    """Tautan Aturan honor hanya bila modul honor hidup (kalau mati halamannya 404 = tautan mati)."""
     if atur.get("honor_guru_aktif") is True:
-        honor = ('<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>'
-                 % (_e(COPY_HONOR), RUTE_HONOR))
-    else:
-        honor = '<p class="admin-meta">%s</p>' % _e(COPY_HONOR_MATI)
-    return ('<section class="admin-kartu" id="aturan-pindah"><h2>Diatur di halaman lain</h2>'
-            '<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">Buka Sakelar fitur</a></p>'
-            '%s<p class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</p></section>'
-            % (_e(COPY_SAKELAR_PINDAH), RUTE_SAKELAR, honor))
-
-
-def _kartu_harga() -> str:
-    return ('<section class="admin-kartu" id="harga-harian"><h2>Harga Latihan Harian</h2>'
-            '<p class="admin-meta">%s</p><p><a class="admin-tautan" href="%s">%s</a></p></section>'
-            % (_e(COPY_HARGA_PINDAH), harga_ui.RUTE, _e(COPY_HARGA_TAUTAN)))
+        return ('<p class="admin-meta">%s <a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>'
+                % (_e(COPY_HONOR), RUTE_HONOR))
+    return '<p class="admin-meta">%s</p>' % _e(COPY_HONOR_MATI)
 
 
 def _aturan_pengganti() -> str:
@@ -174,16 +193,9 @@ def _aturan_pengganti() -> str:
     )
 
 
-def _tautan_honor(atur: Mapping[str, object]) -> str:
-    """Tautan Aturan honor di samping aturan pengganti; hanya bila modul honor hidup (halaman mati = tautan mati)."""
-    if atur.get("honor_guru_aktif") is not True:
-        return ""
-    return '<p><a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>' % RUTE_HONOR
-
-
 def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
     if id_area == "guru":
-        return _baris_pengganti(atur) + _aturan_pengganti() + _tautan_honor(atur)
+        return _baris_pengganti(atur) + _aturan_pengganti()
     if id_area == "bintang-guru":
         return '<p class="admin-meta">%s</p>' % _e(COPY_BOBOT_BINTANG)
     return ""
@@ -191,10 +203,10 @@ def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
 
 def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor=None,
             honor_aktif=None) -> str:
-    """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + tautan.
+    """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + catatan.
 
-    Bagian Honor guru memakai pembaca aturan yang sama dengan `/admin/honor`. Flag akses guru pengganti
-    hanya dibaca di sini dan disalin ke baris Guru; satu-satunya penulis tetap halaman Sakelar fitur.
+    Formulir aturan (Ruang Anak sampai Lencana) selesai dengan tombol Simpan aturan. Kartu Honor guru punya
+    formulir dan handler sendiri, jadi tidak digabung ke formulir ini; ia tampil sesudahnya.
     """
     if aturan_honor is None:
         aturan_honor = hd.aturan_aktif()
@@ -207,12 +219,12 @@ def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor
         form = f'<div class="admin-form">{area}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
     else:
         form = (f'<form method="post" action="{RUTE}" class="admin-form">{vp._hidden(token["csrf"], token["tinjauan"])}'
-                f'{tersembunyi}{area}<button class="admin-tombol" type="submit">Simpan aturan</button></form>')
+                f'{tersembunyi}{area}<div class="aturan-kaki"><button class="admin-tombol" type="submit">'
+                f'Simpan aturan</button></div></form>')
     honor = honor_ui.bagian(aturan_honor, token_honor, aktif=honor_aktif,
                             flag_pengganti=atur.get("pengganti_tawar_aktif") is True,
                             rute_sakelar=RUTE_SAKELAR)
-    return (f'<section class="admin-kartu"><h2>{_e(JUDUL)}</h2><p class="admin-meta">{_e(COPY_PETUNJUK)}</p></section>'
-            + form + honor + _kartu_tautan(atur) + _kartu_harga())
+    return f'<div class="aturan-les">{form}{honor}{_catatan_kaki(atur)}</div>'
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:

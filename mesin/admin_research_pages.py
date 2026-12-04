@@ -54,15 +54,9 @@ def _badge(status) -> str:
     return '<span class="admin-badge%s">%s</span>' % (kelas, e(STATUS_LABEL.get(status, status)))
 
 
-def aksi_data(*, csrf: str, token_ekspor: dict) -> str:
-    """Aksi data riset untuk kepala halaman; ekspor tetap POST signed. Matriks pindah ke tab di halaman daftar."""
-    return (
-        '<nav class="riset-aksi-atas" aria-label="Aksi data riset">'
-        '<form method="post" action="/admin/riset/ekspor">%s%s<input type="hidden" name="format" value="csv"><button class="admin-tautan" type="submit">Ekspor CSV anonim</button></form>'
-        '<form method="post" action="/admin/riset/ekspor">%s%s<input type="hidden" name="format" value="json"><button class="admin-tautan" type="submit">Ekspor JSON anonim</button></form></nav>'
-        % (_hidden("csrf", csrf), _hidden("tinjauan", token_ekspor["csv"]),
-           _hidden("csrf", csrf), _hidden("tinjauan", token_ekspor["json"]))
-    )
+def aksi_mulai() -> str:
+    """CTA kanan atas: menuju formulir "Mulai wawancara" di halaman yang sama (tanpa JS)."""
+    return '<a class="admin-tombol" href="#mulai-wawancara">+ Mulai wawancara</a>'
 
 
 def tab_riset(aktif: str) -> str:
@@ -75,24 +69,31 @@ def tab_riset(aktif: str) -> str:
 
 
 def _kartu_ringkasan(ringkas) -> str:
+    """Tiga kartu angka seperti mockup; kartu Retensi dilebur jadi sub-teks Perlu redaksi."""
+    kartu = (
+        ("Draf", ringkas["draf"], "wawancara"),
+        ("Final", ringkas["final"], "masuk matriks"),
+        ("Perlu redaksi", ringkas["perlu_redaksi"], "retensi ≤ 7 hari: %d" % ringkas["mendekati_retensi"]),
+    )
     return '<div class="admin-grid-stat riset-stat">%s</div>' % "".join(
-        '<div class="admin-stat"><h2>%s</h2><div><strong>%d</strong><span>wawancara</span></div></div>'
-        % (label, ringkas[kode])
-        for kode, label in (("draf", "Draf"), ("final", "Final"),
-                            ("perlu_redaksi", "Perlu redaksi"), ("mendekati_retensi", "Retensi ≤7 hari"))
+        '<div class="admin-stat"><h2>%s</h2><div><strong>%d</strong><span>%s</span></div></div>' % (label, angka, sub)
+        for label, angka, sub in kartu
     )
 
 
-def _form_filter(status_filter: str) -> str:
-    opsi_filter = [('', 'Semua status'), *[(kode, label) for kode, label in STATUS_LABEL.items()]]
-    return (
-        '<form class="admin-form-cari riset-filter" method="get" action="/admin/riset">'
-        '<label>Status<select name="status">%s</select></label>'
-        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Terapkan</button></form>'
-        % ''.join('<option value="%s"%s>%s</option>' % (
-            e(kode), ' selected' if kode == status_filter else '', e(label)
-        ) for kode, label in opsi_filter)
+def _url_status(kode: str) -> str:
+    return "/admin/riset?%s" % urlencode({"status": kode}) if kode else "/admin/riset"
+
+
+def _chip_status(status_filter: str) -> str:
+    """Filter status sebagai chip GET ke parameter `status` yang sama; menggantikan dropdown + Terapkan."""
+    pilihan = (("", "Semua"), *STATUS_LABEL.items())
+    chip = "".join(
+        '<a class="admin-chip"%s href="%s">%s</a>' % (
+            ' aria-current="true"' if kode == status_filter else "", e(_url_status(kode)), e(label))
+        for kode, label in pilihan
     )
+    return '<nav class="admin-chip-baris" aria-label="Filter status wawancara">%s</nav>' % chip
 
 
 def _daftar_sesi(halaman) -> str:
@@ -130,9 +131,9 @@ def _pager(halaman, status_filter: str) -> str:
 
 
 def _kartu_mulai(csrf: str, token_buat: str) -> str:
-    """Form wawancara yang sudah ada, di balik `<details>` (+ Mulai wawancara): daftar tetap tampil dulu."""
+    """Form wawancara yang sudah ada; tersembunyi sampai "+ Mulai wawancara" menuju #mulai-wawancara (tanpa JS)."""
     return (
-        '<details class="admin-kartu riset-mulai" id="mulai-wawancara"><summary>+ Mulai wawancara</summary>'
+        '<section class="admin-kartu riset-form-mulai" id="mulai-wawancara" tabindex="-1">'
         '<h2>Mulai wawancara</h2>'
         '<p class="admin-kartu admin-catatan">Gunakan kode anonim. Jangan masukkan nama orang tua, nama anak, sekolah, kontak, foto, atau jawaban soal anak.</p>'
         '<form method="post" action="/admin/riset/buat">%s%s'
@@ -143,7 +144,7 @@ def _kartu_mulai(csrf: str, token_buat: str) -> str:
         '<fieldset class="riset-persetujuan"><legend>Persetujuan</legend>'
         '<label><input type="checkbox" name="consent_wawancara" value="1" required> Responden setuju mengikuti wawancara.</label>'
         '<label><input type="checkbox" name="consent_rekaman" value="1"> Responden secara terpisah setuju direkam. Berkas rekaman tidak disimpan di Jagomat.</label>'
-        '</fieldset><div><button class="admin-tombol" type="submit">Buat draf wawancara</button></div></form></details>'
+        '</fieldset><div><button class="admin-tombol" type="submit">Buat draf wawancara</button> <a class="admin-tautan" href="/admin/riset">Batal</a></div></form></section>'
         % (_hidden("csrf", csrf), _hidden("tinjauan", token_buat), ''.join(
             '<option value="%s">%s</option>' % (e(k), e(v)) for k, v in SUMBER_LABEL.items()
         ))
@@ -152,17 +153,40 @@ def _kartu_mulai(csrf: str, token_buat: str) -> str:
 
 def dashboard(data, *, csrf: str, token_buat: str, token_ekspor: dict,
               status_filter: str = "") -> str:
-    """Isi <main>; aksi data dipasang di kepala halaman lewat ``aksi_data``. Daftar dulu, formulir di balik
-    "+ Mulai wawancara"; Matriks jadi tab, bukan halaman menu terpisah."""
-    halaman = data["daftar"]
+    """Isi <main>: formulir "Mulai wawancara" (tersembunyi sampai dibuka), kartu angka, tab, lalu daftar lebar penuh.
+
+    Ekspor pindah ke kaki daftar; Matriks tetap tab, bukan halaman menu terpisah.
+    """
     return (
-        tab_riset("wawancara")
+        _kartu_mulai(csrf, token_buat)
         + _kartu_ringkasan(data["ringkasan"])
-        + '<div class="admin-dua-kolom">'
-        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala riset-kepala-filter">'
-        '<h2>Wawancara</h2>%s</div>%s%s</section></div>'
-        % (_form_filter(status_filter), _daftar_sesi(halaman), _pager(halaman, status_filter))
-        + _kartu_mulai(csrf, token_buat)
+        + tab_riset("wawancara")
+        + _kartu_daftar(data["daftar"], csrf=csrf, token_ekspor=token_ekspor, status_filter=status_filter)
+    )
+
+
+def _kartu_daftar(halaman, *, csrf: str, token_ekspor: dict, status_filter: str) -> str:
+    """Daftar wawancara lebar penuh: chip status di kepala, pager dan ekspor di kaki."""
+    return (
+        '<section class="admin-kartu admin-kartu-tabel riset-daftar">'
+        '<div class="admin-kartu-kepala">%s</div>%s'
+        '<div class="admin-kartu-kaki">%s%s</div></section>'
+        % (_chip_status(status_filter), _daftar_sesi(halaman), _pager(halaman, status_filter),
+           _kaki_ekspor(csrf=csrf, token_ekspor=token_ekspor))
+    )
+
+
+def _kaki_ekspor(*, csrf: str, token_ekspor: dict) -> str:
+    """Ekspor CSV/JSON anonim sebagai tombol kecil bergaris; tetap POST bertanda tangan."""
+    return (
+        '<nav class="riset-ekspor" aria-label="Ekspor data riset">'
+        '<form method="post" action="/admin/riset/ekspor">%s%s<input type="hidden" name="format" value="csv">'
+        '<button class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" type="submit">Ekspor CSV anonim</button></form>'
+        '<form method="post" action="/admin/riset/ekspor">%s%s<input type="hidden" name="format" value="json">'
+        '<button class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" type="submit">Ekspor JSON anonim</button></form>'
+        '</nav>'
+        % (_hidden("csrf", csrf), _hidden("tinjauan", token_ekspor["csv"]),
+           _hidden("csrf", csrf), _hidden("tinjauan", token_ekspor["json"]))
     )
 
 

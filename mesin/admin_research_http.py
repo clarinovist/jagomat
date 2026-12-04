@@ -110,7 +110,7 @@ def tangani_get(penangan, jalur):
             _kirim(penangan, principal, ui.dashboard(
                 data, csrf=csrf, token_buat=token_buat,
                 token_ekspor=token_ekspor, status_filter=status,
-            ), aksi_header=ui.aksi_data(csrf=csrf, token_ekspor=token_ekspor))
+            ), aksi_header=ui.aksi_mulai())
             return True
         if jalur == "/admin/riset/matriks":
             if _query(penangan, set()):

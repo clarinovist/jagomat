@@ -161,8 +161,8 @@ def test_lencana_ketersediaan_menghitung_izin_menunggu():
     assert AP.sinyal_dari(AP.AntreanAdmin(izin_menunggu=3)).ketersediaan_menunggu == 3
 
 
-def test_aturan_les_guru_memuat_tautan_aturan_honor_hanya_saat_honor_hidup():
-    hidup = pla._tambahan_area("guru", {"honor_guru_aktif": True})
-    mati = pla._tambahan_area("guru", {"honor_guru_aktif": False})
+def test_aturan_les_memuat_tautan_aturan_honor_hanya_saat_honor_hidup():
+    hidup = pla._catatan_kaki({"honor_guru_aktif": True})
+    mati = pla._catatan_kaki({"honor_guru_aktif": False})
     assert 'href="%s"' % pla.RUTE_HONOR in hidup
     assert pla.RUTE_HONOR not in mati

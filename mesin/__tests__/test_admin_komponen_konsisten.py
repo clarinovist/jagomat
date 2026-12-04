@@ -48,7 +48,8 @@ def _halaman_dengan_pencarian():
 def test_tombol_cari_terapkan_saring_selalu_sekunder_di_semua_halaman():
     for nama, isi in _halaman_dengan_pencarian().items():
         tombol = TOMBOL_CARI.findall(isi)
-        assert tombol, nama
+        # Riset memakai chip status (tautan GET), jadi tidak punya tombol Terapkan; bila ada, harus sekunder.
+        assert tombol or nama == 'riset', nama
         for atribut, label in tombol:
             assert 'admin-tombol-sekunder' in atribut, (nama, label, atribut)
 

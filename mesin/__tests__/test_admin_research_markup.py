@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_pages  # noqa: E402
 import admin_research_pages as ui  # noqa: E402
+import admin_style  # noqa: E402
 
 FORM = re.compile(r'<form\b([^>]*)>(.*?)</form>', re.S)
 PERINGATAN = ("Gunakan kode anonim. Jangan masukkan nama orang tua, nama anak, sekolah, "
@@ -35,7 +36,7 @@ def _halaman(items=(), *, status_filter="", ringkasan=None):
     }
     isi = ui.dashboard(data, csrf="csrf-sintetis", token_buat="token-buat",
                        token_ekspor=TOKEN_EKSPOR, status_filter=status_filter)
-    aksi = ui.aksi_data(csrf="csrf-sintetis", token_ekspor=TOKEN_EKSPOR)
+    aksi = ui.aksi_mulai()
     return admin_pages.halaman_admin("riset", isi, pengguna="Pengelola Demo",
                                      judul="Riset konsumen", aksi_header=aksi).decode()
 
@@ -55,8 +56,8 @@ def _form(html, aksi, metode="post"):
 def test_tepat_empat_form_di_konten_dan_tanpa_form_lain():
     html = _halaman()
     daftar = FORM.findall(_konten(html))
-    assert len(daftar) == 4
-    assert len(_form(html, "/admin/riset", "get")) == 1
+    assert len(daftar) == 3
+    assert _form(html, "/admin/riset", "get") == []
     assert len(_form(html, "/admin/riset/buat")) == 1
     assert len(_form(html, "/admin/riset/ekspor")) == 2
 
@@ -75,17 +76,28 @@ def test_ekspor_tetap_post_signed_tanpa_tautan_get():
     assert '<form method="post" action="/admin/riset/ekspor">' in html
 
 
-def test_aksi_data_ada_di_header_dan_matriks_jadi_tab_di_konten():
+def test_cta_mulai_di_header_dan_ekspor_di_kaki_daftar():
     html = _halaman()
     kepala = html.split('<header class="admin-kepala', 1)[1].split("</header>", 1)[0]
     assert "admin-kepala-aksi" in html.split('<header class="admin-kepala', 1)[1][:40]
-    assert kepala.count('action="/admin/riset/ekspor"') == 2
-    assert "Ekspor CSV anonim" in kepala and "Ekspor JSON anonim" in kepala
-    # F12: Matriks jadi tab GET di konten (bukan tautan kepala halaman).
+    assert 'href="#mulai-wawancara">+ Mulai wawancara</a>' in kepala
+    assert 'action="/admin/riset/ekspor"' not in kepala
+    kaki = _konten(html).split('<div class="admin-kartu-kaki">', 1)[1].split("</section>", 1)[0]
+    assert kaki.count('action="/admin/riset/ekspor"') == 2
+    assert "Ekspor CSV anonim" in kaki and "Ekspor JSON anonim" in kaki
+    # F12: Matriks tetap tab GET di konten (bukan tautan kepala halaman).
     assert 'href="/admin/riset/matriks"' not in kepala
     assert 'role="group" aria-label="Tampilan riset konsumen"' in _konten(html)
     assert re.search(r'<a class="admin-tab" href="/admin/riset" aria-current="page">Wawancara</a>', _konten(html))
     assert re.search(r'<a class="admin-tab" href="/admin/riset/matriks">Matriks</a>', _konten(html))
+
+
+def test_form_mulai_di_bagian_bertarget_tanpa_details():
+    html = _halaman()
+    assert '<section class="admin-kartu riset-form-mulai" id="mulai-wawancara" tabindex="-1">' in html
+    assert "<details" not in _konten(html)
+    assert len(_form(html, "/admin/riset/buat")) == 1
+    assert ".riset-form-mulai:not(:target)" in admin_style.GAYA_ADMIN
 
 
 def test_kepala_tanpa_aksi_tidak_berubah():
@@ -117,21 +129,24 @@ def test_teks_privasi_dan_persetujuan_kata_per_kata():
     assert 'class="riset-persetujuan"' in html
 
 
-def test_penghitung_bertumpuk_dengan_label_dan_angka_dari_data():
+def test_penghitung_tiga_kartu_dengan_retensi_di_sub_teks_perlu_redaksi():
     html = _halaman(ringkasan=dict(draf=1, final=2, perlu_redaksi=3, mendekati_retensi=4))
     assert 'class="admin-grid-stat riset-stat"' in html
-    for label, angka in (("Draf", 1), ("Final", 2), ("Perlu redaksi", 3), ("Retensi ≤7 hari", 4)):
-        assert re.search(r'<h2>%s</h2><div><strong>%d</strong><span>wawancara</span>' % (label, angka), html)
+    assert "Retensi ≤7 hari" not in html
+    for label, angka, sub in (("Draf", 1, "wawancara"), ("Final", 2, "masuk matriks"),
+                              ("Perlu redaksi", 3, "retensi ≤ 7 hari: 4")):
+        assert re.search(r'<h2>%s</h2><div><strong>%d</strong><span>%s</span>' % (label, angka, sub), html)
 
 
-def test_filter_get_di_kepala_kartu_dengan_tombol_sekunder():
+def test_filter_status_berupa_chip_get_dengan_parameter_status_yang_sama():
     html = _halaman(status_filter="final")
-    m = _form(html, "/admin/riset", "get")[0]
-    assert 'class="admin-form-cari riset-filter"' in m.group(1)
-    assert re.search(r'<select name="status">.*<option value="final" selected>Final</option>', m.group(2), re.S)
-    assert 'class="admin-tombol admin-tombol-sekunder" type="submit">Terapkan' in m.group(2)
-    kepala = re.search(r'<div class="admin-kartu-kepala riset-kepala-filter"><h2>Wawancara</h2>(.*?)</div>', html, re.S)
-    assert kepala and "/admin/riset" in kepala.group(1)
+    kepala = re.search(r'<div class="admin-kartu-kepala">(.*?)</div>', html, re.S).group(1)
+    assert 'aria-label="Filter status wawancara"' in kepala
+    assert '<a class="admin-chip" aria-current="true" href="/admin/riset?status=final">Final</a>' in kepala
+    assert '<a class="admin-chip" href="/admin/riset">Semua</a>' in kepala
+    assert 'href="/admin/riset?status=perlu_redaksi">Perlu redaksi</a>' in kepala
+    assert 'href="/admin/riset?status=ditarik">Consent ditarik</a>' in kepala
+    assert "Terapkan" not in html and 'name="status"' not in html
 
 
 def test_keadaan_kosong_memakai_teks_aplikasi():

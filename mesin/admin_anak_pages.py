@@ -196,9 +196,9 @@ def _tautan_sel(item: B.BarisAnak, gagal_tautan: bool) -> str:
 def _sel_pilih(item: B.BarisAnak, akun_murid: Optional[str]) -> str:
     """Centang pilihan baris: hanya akun murid yang ada; tanpa akun = kotak nonaktif, alasannya di title dan pembaca layar."""
     if not akun_murid:
-        return ('<input type="checkbox" disabled title="%s" aria-label="%s tidak bisa dipilih">'
+        return ('<input type="checkbox" disabled aria-label="%s tidak bisa dipilih" title="%s">'
                 '<span class="admin-sr">%s</span>'
-                % (e(COPY_PILIH_KOSONG), e(item.nama), e(COPY_PILIH_KOSONG)))
+                % (e(item.nama), e(COPY_PILIH_KOSONG), e(COPY_PILIH_KOSONG)))
     return ('<input type="checkbox" form="%s" name="target" value="%s" aria-label="Pilih %s">'
             % (ID_FORM_PILIH, e(akun_murid), e(item.nama)))
 

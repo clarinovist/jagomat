@@ -316,6 +316,8 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-jejak a {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; color: {T.ADMIN_AKSEN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; text-decoration: none; }}
 .admin-jejak a:hover {{ text-decoration: underline; }}
 .admin-kartu.admin-filter-riwayat {{ padding: {T.SP_5} {T.SP_5}; margin-bottom: {T.SP_4}; }}
+.admin-filter-riwayat {{ margin-bottom: {T.SP_4}; }}
+.admin-filter-riwayat > label {{ margin: 0; flex: 0 1 11rem; }}
 .admin-kartu.admin-filter-riwayat > label {{ margin: 0; flex: 1 1 11rem; }}
 .admin-kartu.admin-filter-riwayat > label:first-of-type {{ flex-basis: 11rem; }}
 .admin-rentang-cepat {{ flex: 1 1 100%; margin: 0; }}
@@ -458,8 +460,8 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-form-cari, .admin-filtre-periode {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; align-items: end; }}
 .admin-form-cari > label {{ flex: 1 1 160px; }}
 .admin-form-cari > label:first-of-type {{ flex-basis: 260px; }}
-.admin-kartu label, .admin-filtre-periode label {{ display: block; margin: {T.SP_3} 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.admin-kartu input:not([type=hidden]):not([type=checkbox]):not([type=radio]), .admin-kartu select, .admin-kartu textarea, .admin-filtre-periode input {{ display: block; width: 100%; min-height: {T.TINGGI_KONTROL}; margin-top: {T.SP_2}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; }}
+.admin-kartu label, .admin-filtre-periode label, .admin-filter-riwayat label {{ display: block; margin: {T.SP_3} 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-kartu input:not([type=hidden]):not([type=checkbox]):not([type=radio]), .admin-kartu select, .admin-kartu textarea, .admin-filtre-periode input, .admin-filter-riwayat input:not([type=hidden]), .admin-filter-riwayat select {{ display: block; width: 100%; min-height: {T.TINGGI_KONTROL}; margin-top: {T.SP_2}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; }}
 .admin-kartu textarea {{ resize: vertical; min-height: 7rem; }}
 .admin-kartu fieldset {{ min-width: 0; margin: {T.SP_4} 0; padding: {T.SP_4} {T.SP_5}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
 .admin-kartu legend {{ padding: 0 {T.SP_2}; font-weight: 600; }}
@@ -1044,4 +1046,19 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .anak-pilih-aksi {{ margin: 0; }}
 .admin-sel-sub.anak-tautan-belum {{ color: var(--admin-aksen-perhatian); font-weight: 700; white-space: nowrap; }}
 .admin-kartu-kaki .admin-tautan-teks {{ text-decoration: underline; text-underline-offset: 3px; }}
+
+/* Aturan, Riset, Riwayat ikut mockup */
+.riset-daftar > .admin-kartu-kepala > .admin-chip-baris {{ margin: 0; }}
+.riset-daftar > .admin-kartu-kaki {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3} {T.SP_4}; padding-top: {T.SP_4}; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
+.riset-ekspor {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
+.riset-ekspor form {{ margin: 0; }}
+.riset-ekspor form + form {{ margin-top: 0; }}
+.riset-form-mulai:not(:target) {{ display: none; }}
+.riset-form-mulai:target {{ margin-bottom: {T.SP_4}; }}
+.aturan-les .aturan-isian input[type=number]:not([type=hidden]):not([type=checkbox]):not([type=radio]) {{ width: 110px; max-width: 100%; margin-top: 0; }}
+.aturan-les .aturan-isian input[type=text]:not([type=hidden]):not([type=checkbox]):not([type=radio]) {{ width: 260px; max-width: 100%; margin-top: 0; }}
+.aturan-isian {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
+.aturan-satuan {{ font-size: {T.UKURAN_TEKS_LABEL}; color: var(--admin-redup); }}
+.aturan-kaki {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: {T.SP_3}; margin-top: {T.SP_4}; }}
+.aturan-catatan {{ margin: {T.SP_4} 0 0; }}
 """

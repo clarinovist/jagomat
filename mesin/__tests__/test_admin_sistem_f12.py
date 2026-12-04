@@ -35,11 +35,11 @@ AKUN_NON_ADMIN = (None, ("guru", SANDI_GURU), ("feby", SANDI_MURID))
 
 
 def test_tautan_aturan_honor_hanya_bila_modul_honor_hidup():
-    hidup = pl_http._kartu_tautan({"honor_guru_aktif": True})
+    hidup = pl_http._catatan_kaki({"honor_guru_aktif": True})
     # GET /admin/honor (POST-only /admin/honor/aturan tidak boleh jadi tautan; perbaikan T3a).
     assert 'href="/admin/honor"' in hidup and 'href="/admin/sakelar"' in hidup
     assert 'href="/admin/honor/aturan"' not in hidup
-    mati = pl_http._kartu_tautan({"honor_guru_aktif": False})
+    mati = pl_http._catatan_kaki({"honor_guru_aktif": False})
     assert 'href="/admin/honor"' not in mati and 'href="/admin/sakelar"' in mati
     assert pl_http.COPY_HONOR_MATI in mati
 
@@ -206,7 +206,7 @@ def test_riset_tab_get_dan_form_mulai_di_balik_details(transfer, admin):
     assert 'aria-label="Tampilan riset konsumen"' in utama
     assert re.search(r'<a class="admin-tab" href="/admin/riset" aria-current="page">Wawancara</a>', utama)
     assert re.search(r'<a class="admin-tab" href="/admin/riset/matriks">Matriks</a>', utama)
-    assert '<details class="admin-kartu riset-mulai" id="mulai-wawancara"><summary>+ Mulai wawancara</summary>' in utama
+    assert '<section class="admin-kartu riset-form-mulai" id="mulai-wawancara" tabindex="-1">' in utama
     assert 'action="/admin/riset/buat"' in utama
     kode, isi, _t = minta_admin(transfer, "/admin/riset/matriks", admin)
     assert kode == 200
