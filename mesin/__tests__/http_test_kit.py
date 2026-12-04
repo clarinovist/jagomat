@@ -9,6 +9,7 @@ yang mengembalikan (kode_status, isi_html).
 from __future__ import annotations
 
 import base64
+import re
 import threading
 import urllib.error
 import urllib.parse
@@ -142,3 +143,26 @@ class ServerUji:
                 mentah if biner else mentah.decode("utf-8", "replace"),
                 dict(e.headers),
             )
+
+
+_POLA_PENGATURAN_LOMBA = re.compile(r"/anak/([0-9]+)/lomba/pengaturan")
+
+
+def isi_token_pengaturan(jalur: str, data, kredensial):
+    """Isian POST pengaturan Mode Lomba ditambah token form sah milik `kredensial` (Basic), bila belum ada `token`.
+
+    Jalur lain, tanpa isian, tanpa kredensial, atau isian yang sudah membawa `token` dikembalikan apa adanya, supaya test
+    token hilang/salah tetap bisa menguji 403.
+    """
+    cocok = _POLA_PENGATURAN_LOMBA.fullmatch(jalur)
+    if cocok is None or data is None or not kredensial:
+        return data
+    pasangan = list(data.items()) if isinstance(data, dict) else list(data)
+    if any(nama == "token" for nama, _ in pasangan):
+        return data
+    import contest_guru_http
+
+    principal = sessions.principal_basic(*kredensial)
+    if principal is None:
+        return data
+    return pasangan + [("token", contest_guru_http.buat_token_pengaturan(principal, None, int(cocok.group(1))))]

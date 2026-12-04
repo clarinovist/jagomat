@@ -29,7 +29,7 @@ import database  # noqa: E402
 import guru_lomba_baca as baca  # noqa: E402
 import guru_lomba_http as lomba_http  # noqa: E402
 import guru_panel_http  # noqa: E402
-from http_test_kit import ServerUji  # noqa: E402
+from http_test_kit import ServerUji, isi_token_pengaturan  # noqa: E402
 
 SANDI_LAIN = "sandi-guru-lain-lomba-123"
 SANDI_ADMIN = "sandi-admin-lomba-123"
@@ -51,7 +51,7 @@ def raw(s, jalur, data=None, auth=GURU, headers=None):
         kepala["Authorization"] = "Basic " + base64.b64encode(":".join(auth).encode()).decode()
     tubuh = None
     if data is not None:
-        tubuh = urllib.parse.urlencode(data)
+        tubuh = urllib.parse.urlencode(isi_token_pengaturan(jalur, data, auth))
         kepala["Content-Type"] = "application/x-www-form-urlencoded"
     kepala.update(headers or {})
     k = http.client.HTTPConnection(s.alamat.split("//")[1], timeout=10)

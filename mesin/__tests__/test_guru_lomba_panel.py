@@ -327,3 +327,35 @@ def test_baris_anak_tanpa_sesi_menampilkan_chip_tiga_hari_belum_latihan(s):
     teks = _teks(isi)
     assert kode == 200 and "3 hari belum latihan" in teks
     assert f'href="/guru/lomba?event={EVENT_ID}&amp;anak={s.a2}"' in teks
+
+
+# --- token form Atur di panel (Low #4, 4 Des 2026) ----------------------------------------------------------
+
+def _token_atur(isi: bytes) -> str:
+    form = isi[isi.index(b"form-atur"):]
+    cocok = re.search(rb'name="token" value="([^"]+)"', form)
+    assert cocok is not None, "token form Atur tidak ditemukan"
+    return cocok.group(1).decode()
+
+
+def test_form_atur_panel_membawa_token_yang_diterima(s):
+    _aktifkan(s, s.a1)
+    kembali = H.alamat_panel(EVENT_ID, s.a1)
+    token = _token_atur(_panel(s, EVENT_ID, s.a1)[2])
+
+    kode, header, _ = raw(s, f"/anak/{s.a1}/lomba/pengaturan", data=[
+        ("token", token), ("aktif", "1"), ("target", "3"), ("event", EVENT_ID), ("kembali", kembali)])
+
+    assert kode == 303 and header["location"] == kembali + "&hasil=atur"
+    assert _target(s, s.a1) == 3
+
+
+def test_token_tugaskan_tidak_berlaku_untuk_atur_403_tanpa_tulis(s):
+    _aktifkan(s, s.a1)
+    kembali = H.alamat_panel(EVENT_ID, s.a1)
+
+    kode, _, _ = raw(s, f"/anak/{s.a1}/lomba/pengaturan", data=[
+        ("token", _token_tugaskan(s, EVENT_ID)), ("aktif", "1"), ("target", "3"), ("event", EVENT_ID),
+        ("kembali", kembali)])
+
+    assert kode == 403 and _target(s, s.a1) is None

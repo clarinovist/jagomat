@@ -9,7 +9,7 @@ Rute: ``/anak/<siswa_id>/lomba`` (kartu Mode Lomba + progress), ``/anak/<siswa_i
 selesai), dan POST ``/anak/<siswa_id>/lomba/pengaturan`` (aktifkan/matikan Mode Lomba, target harian, hitung mundur,
 waktu Latihan/Simulasi dalam menit 5-180; kosong = bawaan; tanggal_lomba YYYY-MM-DD kosong = tanpa tanggal; nama_lomba
 <= 60 karakter, kosong = tanpa nama; kolom yang tidak dikirim = nilai tersimpan tetap; durasi/tanggal/nama tidak sah ->
-303 ke `?galat=durasi|tanggal|nama` tanpa tulis).
+303 ke `?galat=durasi|tanggal|nama` tanpa tulis; token form hilang/salah -> 403 tanpa tulis).
 Id hanya angka ASCII 1-12 digit. Anak tidak ada, bukan milik pemanggil (`_bisa_lihat_siswa`), sesi bukan
 milik anak itu, sesi masih berjalan, id tidak sah, dan sakelar induk mati semuanya dijawab 404 yang sama dengan
 rute `/anak/...` tak dikenal (tubuh dan header identik); POST dengan 404 tidak menulis apa pun. Isian POST dibaca SETELAH
@@ -33,6 +33,7 @@ import contest_paket as PK
 import contest_results as R
 import contest_store as K
 import database
+import form_token
 import guru_jadwal_http as jadwal_http
 import guru_lomba_panel_baca as panel
 import guru_panel_http
@@ -40,11 +41,13 @@ from support_pages import halaman_pesan
 
 MAKS_DIGIT_ID = 12
 BATAS_FORM = 2048
+DOMAIN_TOKEN = b"lomba-pengaturan-anak-v1:"
+AWAL_AKSI_TOKEN = "pengaturan:"
 _POLA_RUTE = re.compile(r"/anak/([^/]+)/lomba(?:/([^/]+))?")
 _POLA_PENGATURAN = re.compile(r"/anak/([^/]+)/lomba/pengaturan")
 _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
 _KOLOM_PENGATURAN = frozenset({"aktif", "target", "hitung_mundur", "durasi_latihan", "durasi_simulasi",
-                               "tanggal_lomba", "nama_lomba", "event", "kembali"})
+                               "tanggal_lomba", "nama_lomba", "event", "kembali", "token"})
 _NILAI_AKTIF = {"1": True, "0": False}
 _NILAI_CENTANG = "1"
 _NILAI_SEMBUNYI = "0"                       # radio Hitung mundur "Sembunyikan" (panel Atur)
@@ -88,10 +91,28 @@ class _Pengaturan:
     nama_lomba: object = _TETAP              # _TETAP, None (tanpa nama), atau teks tervalidasi
     event_id: Optional[str] = None           # event yang diatur (panel); None = penugasan terpilih atau bawaan
     kembali: Optional[str] = None            # alamat panel tervalidasi, dibangun ulang server
+    token: Optional[str] = None              # token form; dicek sebelum tulis (403 bila tidak sah)
 
 
 def _sekarang() -> int:
     return int(time.time())
+
+
+def buat_token_pengaturan(principal, sesi, siswa_id: int) -> str:
+    """Token form pengaturan Mode Lomba, terikat akun, sesi, dan anak ini."""
+    return form_token.buat_token(principal, sesi, domain=DOMAIN_TOKEN, aksi=AWAL_AKSI_TOKEN + str(int(siswa_id)))
+
+
+def token_pengaturan(penangan, siswa_id: int) -> str:
+    """Token untuk form di halaman; kosong bila tanpa principal (mode lokal tanpa sandi: POST ditolak 403)."""
+    principal = penangan._principal()
+    return "" if principal is None else buat_token_pengaturan(principal, penangan._ambil_token(), siswa_id)
+
+
+def _token_sah(penangan, siswa_id: int, token: Optional[str]) -> bool:
+    principal = penangan._principal()
+    return principal is not None and form_token.token_sah(
+        principal, penangan._ambil_token(), token, domain=DOMAIN_TOKEN, aksi=AWAL_AKSI_TOKEN + str(int(siswa_id)))
 
 
 def _kenali(jalur: str) -> Optional[Tuple[str, Optional[str]]]:
@@ -164,11 +185,11 @@ def _bangun(penangan, siswa_mentah: str, sesi_mentah: Optional[str], tersimpan: 
         if siswa is None or not penangan._bisa_lihat_siswa(kon, siswa_id):
             raise _TidakAda(siswa_id)
         if sesi_id is None:
-            return _progres(kon, siswa, ident, tersimpan, galat)
+            return _progres(kon, siswa, ident, tersimpan, galat, token=token_pengaturan(penangan, siswa_id))
         return H.halaman_detail(siswa, R.hasil_rinci(kon, siswa_id, sesi_id, _sekarang()), ident)
 
 
-def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "") -> bytes:
+def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "", token: str = "") -> bytes:
     sekarang = _sekarang()
     siswa_id = int(siswa["id"])
     penugasan = AS.ambil(kon, siswa_id)
@@ -176,7 +197,7 @@ def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "") -> bytes:
     return H.halaman_progres(
         siswa, R.progres(kon, siswa_id, sekarang), R.jenis_sering_salah(kon, siswa_id, sekarang), ident,
         penugasan=penugasan, paket=CE.paket_tampilan(kon, paket_id), tersimpan=tersimpan and not galat,
-        galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id))
+        galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id), token=token)
 
 
 # --- POST pengaturan Mode Lomba -------------------------------------------------------------------
@@ -289,7 +310,8 @@ def _baca_pengaturan(penangan, siswa_id: int) -> Optional[_Pengaturan]:
         aktif=_NILAI_AKTIF[isian["aktif"]], target_harian=target,
         tampil_hitung_mundur=centang == _NILAI_CENTANG,
         durasi_latihan=durasi_latihan, durasi_simulasi=durasi_simulasi,
-        tanggal_lomba=tanggal_lomba, nama_lomba=nama_lomba, event_id=event_id, kembali=kembali)
+        tanggal_lomba=tanggal_lomba, nama_lomba=nama_lomba, event_id=event_id, kembali=kembali,
+        token=isian.get("token"))
 
 
 def _pilih(baru, lama):
@@ -325,8 +347,9 @@ def _event_untuk_simpan(kon, siswa_id: int, event_id: Optional[str]) -> str:
 def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
     """Validasi lalu tulis dalam satu transaksi. Hasil: ("tersimpan" | "galat_<kode>" | "ditolak", alamat panel atau None).
 
-    Isian dibaca SETELAH kepemilikan terbukti (bukan pemilik selalu 404 identik, tanpa membaca isian). Event dicek ulang
-    di dalam transaksi, sama seperti kepemilikan.
+    Isian dibaca SETELAH kepemilikan terbukti (bukan pemilik selalu 404 identik, tanpa membaca isian). Token form
+    (terikat akun, sesi, dan anak) wajib sah sebelum tulis: hilang/salah = 403 tanpa tulis. Event dicek ulang di dalam
+    transaksi, sama seperti kepemilikan.
     """
     _pastikan_boleh(penangan, kon, siswa_id)
     try:
@@ -335,6 +358,9 @@ def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
         return _AWALAN_GALAT + galat.kode, galat.kembali
     if pengaturan is None:
         penangan._tolak_isian()
+        return "ditolak", None
+    if not _token_sah(penangan, siswa_id, pengaturan.token):
+        penangan._tolak_isian(403)
         return "ditolak", None
     kon.execute("BEGIN IMMEDIATE")
     _pastikan_boleh(penangan, kon, siswa_id)

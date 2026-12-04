@@ -65,11 +65,12 @@ def _radio_hitung_mundur(tampil: bool) -> str:
             % (P, " checked" if tampil else "", "" if tampil else " checked"))
 
 
-def _atur(p: panel.PanelAnak) -> str:
+def _atur(p: panel.PanelAnak, token: str) -> str:
     sid = int(p.anak.siswa_id)
     return (
         '<form class="%sform-atur" method="post" action="%s">' % (P, H.alamat_pengaturan(sid))
         + '<h3>Atur untuk %s</h3>' % _e(p.anak.nama)
+        + '<input type="hidden" name="token" value="%s">' % _e(token)
         + '<input type="hidden" name="aktif" value="1">'
         + '<input type="hidden" name="event" value="%s">' % _e(p.event_id)
         + '<input type="hidden" name="kembali" value="%s">' % _e(H.alamat_panel(p.event_id, sid))
@@ -82,9 +83,9 @@ def _atur(p: panel.PanelAnak) -> str:
         + '<button class="%st %st-teal" type="submit">Simpan</button></form>' % (P, P))
 
 
-def panel_html(p: panel.PanelAnak) -> str:
+def panel_html(p: panel.PanelAnak, token: str = "") -> str:
     """Panel samping satu anak: judul, persen per topik, daftar sesi, dan Atur (event aktif) atau catatan arsip."""
-    atur = _atur(p) if p.aktif else '<p class="%ssub">%s</p>' % (P, _e(TEKS_ARSIP))
+    atur = _atur(p, token) if p.aktif else '<p class="%ssub">%s</p>' % (P, _e(TEKS_ARSIP))
     isi = (
         '<h2>%s · Latihan dan simulasi</h2>' % _e(p.anak.nama)
         + '<h3>Nilai per topik</h3>' + _topik(p.progres)

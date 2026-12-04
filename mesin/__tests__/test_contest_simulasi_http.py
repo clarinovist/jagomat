@@ -25,7 +25,7 @@ import contest_guru_pages as H  # noqa: E402
 import contest_http  # noqa: E402
 import contest_store  # noqa: E402
 import database  # noqa: E402
-from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
+from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji, isi_token_pengaturan  # noqa: E402
 
 T0 = 1_800_000_000
 MURID = ("feby", SANDI_MURID)
@@ -66,7 +66,7 @@ def s(tmp_path, monkeypatch):
 
 def raw(s, jalur, data=None, kredensial=MURID):
     kepala = {"Authorization": "Basic " + base64.b64encode(":".join(kredensial).encode()).decode()}
-    tubuh = None if data is None else urllib.parse.urlencode(data)
+    tubuh = None if data is None else urllib.parse.urlencode(isi_token_pengaturan(jalur, data, kredensial))
     if tubuh is not None:
         kepala["Content-Type"] = "application/x-www-form-urlencoded"
     k = http.client.HTTPConnection(s.alamat.split("//")[1], timeout=10)

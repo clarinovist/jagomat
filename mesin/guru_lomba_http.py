@@ -23,6 +23,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 import contest_assignment_store as AS
 import contest_gate
+import contest_guru_http as pengaturan_http
 import database
 import form_token
 import guru_akses
@@ -135,7 +136,14 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
         data, token=token, token_hasil=token_hasil, menu=_menu(principal),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or "",
         hasil=params.get("hasil", ""), galat=params.get("galat", ""),
-        panel_html=panel_pages.panel_html(panel) if panel is not None else "", kode_hasil=kode_hasil)
+        panel_html=_panel_html(penangan, panel), kode_hasil=kode_hasil)
+
+
+def _panel_html(penangan, panel: Optional[panel_baca.PanelAnak]) -> str:
+    """Panel anak dengan token form Atur (terikat anak ini); kosong bila panel tidak diminta."""
+    if panel is None:
+        return ""
+    return panel_pages.panel_html(panel, token=pengaturan_http.token_pengaturan(penangan, int(panel.anak.siswa_id)))
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
