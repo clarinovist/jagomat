@@ -84,15 +84,29 @@ def _penanda_beranda(sesi: dict) -> str:
     return f'<span class="murid-jumlah-st">{jumlah} soal{format_label}</span>'
 
 
-def _kartu_beranda(sesi: dict, utama: bool = False) -> str:
-    """Satu tautan per sesi, tanpa tombol/link bersarang di kartu utama."""
+def _sesi_hasil_terbuka(siswa_id: int) -> frozenset:
+    """Sesi TUGAS guru milik anak saat gerbang tugas menyala: hasilnya boleh dibuka anak (O1), sama dengan
+    `student_http._tugas_aktif`. Gerbang mati/galat baca = kosong (non-tugas, lebih ketat)."""
+    import guru_tugas_aturan
+    import tugas_anak_baca
+    if not guru_tugas_aturan.guru_tugas_aktif():
+        return frozenset()
+    return tugas_anak_baca.sesi_tugas(siswa_id)
+
+
+def _kartu_beranda(sesi: dict, utama: bool = False, hasil_terbuka: bool = False) -> str:
+    """Satu tautan per sesi, tanpa tombol/link bersarang di kartu utama.
+
+    `hasil_terbuka`: sesi tugas guru (O1) yang hasilnya boleh dibuka anak; sesi non-tugas tidak (KP-5)."""
     judul, ikon = _judul_beranda(sesi)
     tahap = _tahap_beranda(sesi)
     selesai = sesi["selesai"] is not None
     direview = selesai and sesi["direview"] is not None
-    if direview:
+    if direview and hasil_terbuka:
+        label, kelas = "Selesai · sudah diperiksa", "diagnostik"
+        aksi, jalur = "Lihat hasil", f"/murid/hasil/{sesi['id']}"
+    elif direview:
         # Hasil sesi non-tugas tidak tampil ke anak (KP-5): status saja, tanpa tautan "Lihat hasil" yang berujung kosong.
-        # Sesi tugas guru disembunyikan dari daftar ini (kartu tugas punya jalurnya sendiri).
         label, kelas = "Sudah diperiksa · dibahas di les", "diagnostik"
         aksi, jalur = "", ""
     elif selesai:
@@ -293,12 +307,14 @@ def halaman_daftar_sesi_baru(
             + ''.join(_kartu_beranda(s) for s in menunggu) + '</section>'
         )
     if riwayat and not ada_paket:
+        hasil_terbuka = _sesi_hasil_terbuka(siswa_id)
         pendamping += (
             '<details class="murid-riwayat-st"><summary>'
             f'{ikon_murid("buku")}<span><b>Latihan selesai</b>'
             f'<span>{len(riwayat)} latihan sudah diperiksa</span></span>{ikon_murid("lipat")}'
             '</summary><div class="murid-riwayat-isi-st">'
-            + ''.join(_kartu_beranda(s) for s in riwayat) + '</div></details>'
+            + ''.join(_kartu_beranda(s, hasil_terbuka=s["id"] in hasil_terbuka) for s in riwayat)
+            + '</div></details>'
         )
     if ada_paket and info_les:
         topbar = topbar_murid(

@@ -640,3 +640,20 @@ def test_tugas_selesai_dan_diperiksa_tetap_punya_tautan_hasil_di_riwayat(db_bela
     assert sembunyi == frozenset()
     assert f'href="/murid/hasil/{tugas}"' in isi
     assert _kerjakan(tugas) not in isi
+
+
+def test_riwayat_hanya_tugas_yang_bertautan_hasil_non_tugas_tanpa_tautan(db_belajar, berkas_tugas, gerbang_menyala):
+    """Opsi A 4 Des: tugas guru (O1) tetap "Lihat hasil"; sesi non-tugas yang direview hanya status (KP-5)."""
+    with database.buka(db_belajar) as kon:
+        siswa = _siswa(kon, "Anak Alfa")
+        tugas = _sesi(kon, siswa, seed=22)
+        biasa = _sesi(kon, siswa, seed=23)
+        _tugas(berkas_tugas, tugas, siswa)
+        for sesi in (tugas, biasa):
+            database.tandai_selesai(kon, sesi)
+            kon.execute("UPDATE sesi SET direview='2026-12-02' WHERE id=?", (sesi,))
+        kartu, sembunyi = kartu_guru.tugas_beranda_untuk(kon, siswa, HARI_INI)
+        isi = _halaman(kon, siswa, kartu, sembunyi)
+    assert f'href="/murid/hasil/{tugas}"' in isi
+    assert f'href="/murid/hasil/{biasa}"' not in isi
+    assert "Sudah diperiksa · dibahas di les" in isi

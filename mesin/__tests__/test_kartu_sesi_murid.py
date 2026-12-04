@@ -195,7 +195,8 @@ def test_sesi_baru_dan_selesai_pakai_pill_statis(db):
     html = _html(db)
     for kunci, tujuan in (
         ("baru", f"/murid/kerjakan/{info['baru']}"),
-        ("selesai", f"/murid/hasil/{info['selesai']}"),
+        # sesi non-tugas yang sudah diperiksa: kartu status tanpa tautan hasil (KP-5, opsi A 4 Des)
+        ("selesai", "Sudah diperiksa · dibahas di les"),
     ):
         frag = [f for f in _kartu(html) if tujuan in f]
         assert len(frag) == 1, f"kartu {kunci} tidak ketemu"

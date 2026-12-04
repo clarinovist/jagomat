@@ -215,7 +215,9 @@ def test_hasil_hanya_satu_di_riwayat_setelah_selesai_dan_review(db):
         database.tandai_selesai(kon, sesi)
         kon.execute("UPDATE sesi SET direview='2026-09-09' WHERE id=?", (sesi,))
         html = _html(kon, siswa)
-    assert html.count(f'href="/murid/hasil/{sesi}"') == 1
+    # sesi non-tugas: tetap satu kartu di riwayat, tanpa tautan hasil (KP-5, opsi A 4 Des)
+    assert html.count("Sudah diperiksa · dibahas di les") == 1
+    assert f'href="/murid/hasil/{sesi}"' not in html
     assert '<details class="murid-riwayat-st"' in html
     assert f'href="/murid/kerjakan/{sesi}"' not in html
 

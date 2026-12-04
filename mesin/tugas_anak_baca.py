@@ -185,12 +185,17 @@ def nomor_tanpa_cara(kon_belajar, siswa_id: int, sesi_id: int) -> List[int]:
             if b["dijawab"] and not b["ada_cara"]]
 
 
+def sesi_tugas(siswa_id: int, *, path_tugas=None) -> frozenset:
+    """Id sesi yang tercatat sebagai tugas guru untuk anak ini. Galat baca = kosong (alur latihan biasa, lebih ketat)."""
+    try:
+        return frozenset(t["sesi_id"] for t in dasar.daftar_siswa(siswa_id, path=path_tugas))
+    except (dasar.GalatTugas, ValueError, OSError):
+        return frozenset()
+
+
 def adalah_tugas(siswa_id: int, sesi_id: int, *, path_tugas=None) -> bool:
     """True bila sesi ini tercatat sebagai tugas guru untuk anak ini. Galat baca = False (alur latihan biasa)."""
-    try:
-        return any(t["sesi_id"] == sesi_id for t in dasar.daftar_siswa(siswa_id, path=path_tugas))
-    except (dasar.GalatTugas, ValueError, OSError):
-        return False
+    return sesi_id in sesi_tugas(siswa_id, path_tugas=path_tugas)
 
 
 def total_bintang(daftar: List[dict]) -> int:

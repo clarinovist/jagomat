@@ -91,7 +91,7 @@ def test_sesi_selesai_direview_tidak_pakai_badge_abu_genit(db):
     # "Selesai · X/Y benar" harus dibawa kelas diagnostik (teal), bukan abu.
     import re
     potongan = re.findall(
-        r'<span class="st-badge ([a-z]+)">Selesai', html
+        r'<span class="st-badge ([a-z]+)">(?:Selesai|Sudah diperiksa)', html
     )
     assert potongan and all(k == "diagnostik" for k in potongan), potongan
 
