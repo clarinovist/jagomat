@@ -110,7 +110,7 @@ def test_http_pertanyaan_sama_dan_bantuan_hanya_setelah_review(server, monkeypat
         assert students.hasil_murid(kon, siswa + 100, sesi) is None
     kode, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert kode == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
     assert not any(x in isi.lower() for x in ("caranya", "jawabanmu:", "jawaban benar"))
     assert gambar(isi) == () and "data-bantuan-visual" not in isi
     with server.buka() as kon:

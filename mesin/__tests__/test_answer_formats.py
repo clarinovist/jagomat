@@ -173,7 +173,7 @@ def test_http_murid_kirim_dan_halaman_hasil(server, jenis, jawaban, benar):
     assert status == 200
     status, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert status == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
     assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
     assert '>Benar</span>' not in isi and '>Belum tepat</span>' not in isi
     with server.buka() as kon:

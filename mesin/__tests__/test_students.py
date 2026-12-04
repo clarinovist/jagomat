@@ -536,8 +536,10 @@ def test_daftar_sesi_sudah_direview_menaut_hasil_tanpa_skor(db_terjaga):
             "SELECT COUNT(*) AS n FROM sesi_soal WHERE sesi_id = ?", (ses,)
         ).fetchone()["n"]
         html = student_pages.halaman_daftar_sesi_baru(kon, sid, "AnakDaftar").decode()
-    assert '<span class="st-badge diagnostik">Selesai · sudah diperiksa</span>' in html
-    assert f'href="/murid/hasil/{ses}"' in html
+    assert '<span class="st-badge diagnostik">Sudah diperiksa · dibahas di les</span>' in html
+    # hasil sesi non-tugas tidak tampil ke anak (KP-5): kartu bukan tautan "Lihat hasil" yang berujung kosong
+    assert f'href="/murid/hasil/{ses}"' not in html
+    assert "Lihat hasil" not in html
     assert f'1/{jumlah} benar' not in html
 
 

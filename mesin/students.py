@@ -183,7 +183,7 @@ def soal_murid(kon, sesi_id: int, siswa_id: int) -> list[dict]:
 def hasil_tersedia(kon, siswa_id: int, sesi_id: int) -> bool:
     """Sesi ini milik anak dan sudah direview guru. TIDAK membaca kunci, jawaban, atau pembahasan (palang murid).
 
-    Dipakai halaman hasil sesi non-tugas (P5 5d): anak hanya diberi tahu bahwa jawabannya sudah sampai ke guru.
+    Dipakai halaman hasil sesi non-tugas (P5 5d): anak hanya diberi tahu bahwa jawabannya sudah diperiksa dan dibahas di les.
     """
     if not sesi_murid(kon, siswa_id, sesi_id):
         return False

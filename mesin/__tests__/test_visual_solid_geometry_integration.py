@@ -147,7 +147,7 @@ def test_http_share_murid_guru_cetak_simpan_reload_hasil(server, monkeypatch):
         kon.execute("UPDATE sesi SET direview=datetime('now') WHERE id=?", (sesi,))
     kode, isi, _ = server.minta(f'/murid/hasil/{sesi}', auth=('feby', SANDI_MURID))
     assert kode == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
     assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
     assert _svg(isi) == []
     with server.buka() as kon:

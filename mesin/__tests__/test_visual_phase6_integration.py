@@ -138,7 +138,7 @@ def test_http_semantik_sama_dan_jawaban_tidak_mengubah_snapshot(server, monkeypa
         kon.execute("UPDATE sesi SET direview = datetime('now') WHERE id = ?", (sesi,))
     kode, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert kode == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
     assert not any(x in isi.lower() for x in ("caranya", "jawabanmu:", "jawaban benar"))
     assert tuple(re.findall(r'<svg[^>]*role="img".*?</svg>', isi, re.S)) == ()
     with server.buka() as kon:

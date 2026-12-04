@@ -103,7 +103,7 @@ def test_http_seluruh_keluarga_simpan_reload_hasil_dan_palang(server, monkeypatc
         kon.execute("UPDATE sesi SET direview=datetime('now') WHERE id=?", (sesi,))
     kode, isi, _ = server.minta(f"/murid/hasil/{sesi}", auth=("feby", SANDI_MURID))
     assert kode == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
     assert not any(x in isi.lower() for x in ("caranya", "jawabanmu:", "jawaban benar"))
     assert gambar(isi) == ()
     with server.buka() as kon:

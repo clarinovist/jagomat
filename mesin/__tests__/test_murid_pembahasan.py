@@ -145,12 +145,15 @@ def test_halaman_hasil_tidak_menampilkan_kode_diagnosis(db):
     assert "diagnosis" not in rendah
 
 
-def test_kartu_sesi_direview_menuju_halaman_hasil(db):
-    """Setelah direview, kartu di /murid membuka hasil — bukan lembar lagi."""
+def test_kartu_sesi_direview_tanpa_tautan_hasil(db):
+    """Setelah direview, kartu di /murid hanya status "dibahas di les": hasil non-tugas tidak tampil ke anak (KP-5)."""
     with database.buka(db) as kon:
         sid, sesi_id = _sesi_dikerjakan(kon, "AnakKartu")
         html = student_pages.halaman_daftar_sesi_baru(kon, sid, "AnakKartu").decode()
-    assert f'href="/murid/hasil/{sesi_id}"' in html
+    assert "Sudah diperiksa · dibahas di les" in html
+    assert "membuka hasil" not in html
+    assert f'href="/murid/hasil/{sesi_id}"' not in html
+    assert f'href="/murid/kerjakan/{sesi_id}"' not in html
 
 
 def test_sesi_terkirim_belum_direview_hanya_status_menunggu(db):
@@ -241,7 +244,7 @@ def test_http_anak_buka_hasil_setelah_direview(server):
         f"/murid/hasil/{sesi_id}", auth=("feby", SANDI_MURID)
     )
     assert kode == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
     assert not any(kata in isi.lower() for kata in ('caranya', 'jawabanmu:', 'jawaban benar'))
     with server.buka() as kon:
         siswa_id = kon.execute("SELECT siswa_id FROM sesi WHERE id = ?", (sesi_id,)).fetchone()["siswa_id"]

@@ -91,8 +91,10 @@ def _kartu_beranda(sesi: dict, utama: bool = False) -> str:
     selesai = sesi["selesai"] is not None
     direview = selesai and sesi["direview"] is not None
     if direview:
-        label, kelas = "Selesai · sudah diperiksa", "diagnostik"
-        aksi, jalur = "Lihat hasil", f"/murid/hasil/{sesi['id']}"
+        # Hasil sesi non-tugas tidak tampil ke anak (KP-5): status saja, tanpa tautan "Lihat hasil" yang berujung kosong.
+        # Sesi tugas guru disembunyikan dari daftar ini (kartu tugas punya jalurnya sendiri).
+        label, kelas = "Sudah diperiksa · dibahas di les", "diagnostik"
+        aksi, jalur = "", ""
     elif selesai:
         label, kelas = "Menunggu diperiksa", "review"
         aksi, jalur = "", ""
@@ -176,7 +178,7 @@ def _keadaan_beranda(daftar: list, tugas: list, menunggu: list) -> str:
         )
     else:
         judul, pesan = "Latihanmu sudah diperiksa", (
-            "Kamu bisa membuka hasil latihan sebelumnya di bawah."
+            "Soal-soalnya akan dibahas bersama gurumu di les."
         )
     return (
         '<section class="murid-keadaan-st">'
@@ -791,7 +793,9 @@ def halaman_kerja_baru(
 
 
 def halaman_terkirim_non_tugas(sapaan: str) -> bytes:
-    """Layar akhir sesi non-tugas buatan guru (mockup layar 10): jawaban sudah sampai, TANPA skor/kunci/pembahasan.
+    """Isi `/murid/hasil/<id>` sesi non-tugas yang SUDAH direview: sudah diperiksa, dibahas di les.
+
+    TANPA skor/kunci/pembahasan (KP-5). Rute ini hanya terbuka setelah direview, jadi kalimatnya lampau, bukan "nanti diperiksa".
 
     Murni render dari satu string sapaan ("Kak <nama>" atau "gurumu"); tidak menerima data hasil sama sekali.
     """
@@ -800,14 +804,14 @@ def halaman_terkirim_non_tugas(sapaan: str) -> bytes:
     return f"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{brand.judul("Jawabanmu sudah sampai")}</title>
+<title>{brand.judul("Jawabanmu sudah diperiksa")}</title>
 {brand.tag_kepala()}
 {kepala_murid(gaya_stitch())}</head><body class="st hasil-editorial-st">
 <div class="murid-wadah-st">
 {topbar_murid(aksi_topbar("/murid", "Beranda", PANAH_KEMBALI))}
 <main class="kerja-badan-st" aria-labelledby="judul-hasil">
-<header class="kerja-pembuka-st"><h1 id="judul-hasil">Jawabanmu sudah sampai ke {nama}.</h1>
-<p class="kerja-meta-st">Terima kasih sudah mengerjakan, ya. Nanti {nama} yang memeriksa dan membahasnya di les.</p></header>
+<header class="kerja-pembuka-st"><h1 id="judul-hasil">Jawabanmu sudah diperiksa {nama}.</h1>
+<p class="kerja-meta-st">Terima kasih sudah mengerjakan, ya. Soal-soalnya akan dibahas bersama {nama} di les.</p></header>
 <div class="kerja-navigasi-st"><a class="kerja-btn-sekunder-st" href="/murid">Kembali ke beranda</a></div>
 </main></div></body></html>""".encode()
 

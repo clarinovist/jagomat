@@ -269,7 +269,7 @@ def _isi_hasil(kon, kredensial, siswa_id: int, sesi_id: int):
     """Isi `/murid/hasil/<id>`, atau None (404 yang sama untuk bukan milik anak dan belum direview).
 
     Sesi TUGAS guru: tampilan hasil lama (O1). Sesi non-tugas (latihan/diagnostik buatan guru, P5 5d, keputusan Pemilik
-    KP-5/KP-7): anak hanya melihat bahwa jawabannya sudah sampai ke guru; skor, benar/salah, jawaban benar, dan
+    KP-5/KP-7): anak hanya melihat bahwa jawabannya sudah diperiksa dan dibahas di les; skor, benar/salah, jawaban benar, dan
     pembahasan TIDAK dirender dan TIDAK dibaca (`students.hasil_tersedia` tidak menyentuh kunci).
     """
     import student_pages

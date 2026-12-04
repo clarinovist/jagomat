@@ -1,6 +1,6 @@
 """5d-i (P5, keputusan Pemilik 2 Des): hasil sesi NON-tugas tidak lagi menampilkan skor/pembahasan di sisi anak.
 
-Palang murid: anak hanya melihat "jawabanmu sudah sampai"; kunci, benar/salah, pembahasan tetap tertutup.
+Palang murid: anak hanya melihat "jawabanmu sudah diperiksa" (rute ini hanya untuk sesi yang sudah direview); kunci, benar/salah, pembahasan tetap tertutup.
 Tugas guru (O1) tidak diubah. Sesi anak lain dan sesi belum direview tetap 404 identik tanpa efek.
 """
 
@@ -65,11 +65,14 @@ def _jumlah_baris(server, tabel):
         return kon.execute(f"SELECT COUNT(*) AS n FROM {tabel}").fetchone()["n"]
 
 
-def test_hasil_non_tugas_direview_hanya_pesan_terkirim(server):
+def test_hasil_non_tugas_direview_hanya_pesan_sudah_diperiksa(server):
     sesi_id = _sesi_direview(server)
     kode, isi, _ = server.minta(f"/murid/hasil/{sesi_id}", auth=("feby", SANDI_MURID))
     assert kode == 200
-    assert "Jawabanmu sudah sampai" in isi
+    assert "Jawabanmu sudah diperiksa" in isi
+    assert "dibahas" in isi
+    # sesi sudah direview: tidak boleh berkata seolah belum diperiksa
+    assert "Nanti" not in isi and "memeriksanya" not in isi
     assert "Kembali ke beranda" in isi
     isi = _teks_terlihat(isi)
     for kata in KATA_TERLARANG:
@@ -94,7 +97,7 @@ def test_hasil_belum_direview_tetap_404_tanpa_pesan_terkirim(server):
     sesi_id = _sesi_direview(server, direview=False)
     kode, isi, _ = server.minta(f"/murid/hasil/{sesi_id}", auth=("feby", SANDI_MURID))
     assert kode == 404
-    assert "Jawabanmu sudah sampai" not in isi
+    assert "Jawabanmu sudah diperiksa" not in isi
 
 
 def test_hasil_sesi_anak_lain_404_identik_dan_tanpa_efek(server):
