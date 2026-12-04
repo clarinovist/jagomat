@@ -239,7 +239,7 @@ def test_daftar_anak_http_pilihan_masuk_alur_bulk(kidup):
     cookie = login_admin(kidup)
     kode, isi, _t = minta_admin(kidup, "/admin?section=siswa", cookie)
     assert kode == 200
-    form = re.search(r'<form class="admin-area-simpan" id="%s".*?</form>' % anak_ui.ID_FORM_PILIH,
+    form = re.search(r'<form class="anak-pilih-aksi" id="%s".*?</form>' % anak_ui.ID_FORM_PILIH,
                      isi, re.S).group(0)
     data = {k: html.unescape(v) for k, v in POLA_HIDDEN.findall(form)}
     assert set(data) == {"csrf", "pilihan", "halaman_token", "mode", "halaman"}

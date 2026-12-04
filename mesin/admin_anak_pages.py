@@ -14,7 +14,7 @@ import admin_anak_baca as B
 import admin_labels as L
 import admin_pola
 from admin_anak_belajar_pages import daftar_terakhir, kartu_belajar
-from admin_komponen import e, hidden_filter, kepala_cari, pager
+from admin_komponen import e, hidden_filter, pager
 from learning_profile import label_kelas_sekolah
 import kontak_nama
 
@@ -58,6 +58,7 @@ ID_FORM_PILIH = "form-pilih-anak"
 COPY_PILIH = ("Centang anak yang sudah punya akun murid, lalu tambahkan ke pilihan massal. Anak tanpa akun "
               "murid tidak bisa dicentang.")
 COPY_PILIH_KOSONG = "Belum ada akun murid"
+COPY_NOMOR_BELUM = "Nomor belum ada"
 _GAGAL_PAKET = "Paket dan tagihan belum bisa dibaca sekarang; daftar di bawah belum lengkap."
 _GAGAL_TAUTAN = "Status tautan orang tua belum bisa dibaca sekarang."
 _STATUS_PAKET = {
@@ -122,17 +123,17 @@ def _catatan(gagal_paket: bool, gagal_tautan: bool) -> str:
 
 def _form_cari(csrf: str, *, section: str, cari: str, filter_data: Mapping[str, str], label: str,
                placeholder: str) -> str:
-    """Pencarian tetap POST agar nama tidak masuk URL (Keputusan 20 Nov #3)."""
+    """Pencarian tetap POST agar nama tidak masuk URL (Keputusan 20 Nov #3); tampil di badan halaman, di bawah judul."""
     if not csrf:
         return '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
-    return kepala_cari(
-        '<div class="admin-grup-cari"><form id="form-cari-anak" class="admin-form-cari" method="post" action="/admin">'
+    return (
+        '<form id="form-cari-anak" class="admin-form-cari anak-cari" method="post" action="/admin">'
         '<input type="hidden" name="mode" value="cari">'
         '<input type="hidden" name="section" value="%s">'
         '<input type="hidden" name="csrf" value="%s">%s'
-        '<label class="admin-cari"><span class="admin-sr">%s</span>'
+        '<label class="admin-cari"><span>%s</span>'
         '<input name="cari" maxlength="80" value="%s" autocomplete="off" placeholder="%s"></label>'
-        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Cari</button></form></div>'
+        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Cari</button></form>'
         % (e(section), e(csrf), hidden_filter(filter_data), e(label), e(cari), e(placeholder))
     )
 
@@ -174,28 +175,35 @@ def _paket_sel(item: B.BarisAnak) -> str:
     return chip + detail
 
 
-def _orang_tua_sel(item: B.BarisAnak) -> str:
+def _orang_tua_sel(item: B.BarisAnak, gagal_tautan: bool = False) -> str:
+    """Nomor tersamar (atau strip) dan status tautan satu baris kecil; amber hanya bila tautan benar-benar belum dibuat."""
     if not item.wa:
-        wa = '<span class="admin-redup">Nomor belum ada</span>'
+        wa = '<span class="admin-redup" title="%s">\N{EM DASH}</span>' % e(COPY_NOMOR_BELUM)
     else:
         wa = '<span class="admin-wa-samar">%s</span>' % e(tampil_wa(item.nama_ortu, item.wa))
+    return wa + _tautan_sel(item, gagal_tautan)
+
+
+def _tautan_sel(item: B.BarisAnak, gagal_tautan: bool) -> str:
+    """Status tautan: aktif, belum dibuat (amber), atau strip bila statusnya tidak bisa dibaca (bukan 'belum')."""
     if item.tautan_dibuat:
-        tautan = "tautan aktif"
-    else:
-        tautan = '<span class="admin-redup">tautan belum dibuat</span>'
-    return '%s<span class="admin-sel-sub">%s</span>' % (wa, tautan)
+        return '<span class="admin-sel-sub">tautan aktif</span>'
+    if gagal_tautan:
+        return '<span class="admin-sel-sub admin-redup" title="%s">\N{EM DASH}</span>' % e(_GAGAL_TAUTAN)
+    return '<span class="admin-sel-sub anak-tautan-belum">tautan belum dibuat</span>'
 
 
 def _sel_pilih(item: B.BarisAnak, akun_murid: Optional[str]) -> str:
-    """Centang pilihan baris: hanya akun murid yang ada; tanpa akun = nonaktif + keterangan."""
+    """Centang pilihan baris: hanya akun murid yang ada; tanpa akun = kotak nonaktif, alasannya di title dan pembaca layar."""
     if not akun_murid:
-        return ('<input type="checkbox" disabled aria-label="%s tidak bisa dipilih">'
-                '<span class="admin-meta">%s</span>' % (e(item.nama), e(COPY_PILIH_KOSONG)))
+        return ('<input type="checkbox" disabled title="%s" aria-label="%s tidak bisa dipilih">'
+                '<span class="admin-sr">%s</span>'
+                % (e(COPY_PILIH_KOSONG), e(item.nama), e(COPY_PILIH_KOSONG)))
     return ('<input type="checkbox" form="%s" name="target" value="%s" aria-label="Pilih %s">'
             % (ID_FORM_PILIH, e(akun_murid), e(item.nama)))
 
 
-def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None) -> str:
+def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None, gagal_tautan: bool = False) -> str:
     return (
         '<tr>'
         '<td data-l="Pilih" class="aksi">%s</td>'
@@ -213,50 +221,80 @@ def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None) -> str:
             _sel_pilih(item, akun_murid),
             e((item.nama or "?")[:1].upper()), item.id, e(item.nama), e(_kode_kelas(item)),
             e(_kelas(item.kelas_sekolah)), _paket_sel(item),
-            e(item.guru or "\u2014"), _orang_tua_sel(item), item.id, e(item.nama),
+            e(item.guru or "\u2014"), _orang_tua_sel(item, gagal_tautan), item.id, e(item.nama),
         )
     )
 
 
 def _form_pilih(csrf: str, token_pilih: str, token_halaman: str) -> str:
-    """Form native ke alur bulk yang sudah ada: token pilihan + token halaman dari penerbit yang sama."""
+    """Form native ke alur bulk yang sudah ada; tombolnya tampil di kaki tabel lewat atribut form (saudara pager)."""
     return (
-        '<form class="admin-area-simpan" id="%s" method="post" action="/admin/bulk/pilih">'
+        '<form class="anak-pilih-aksi" id="%s" method="post" action="/admin/bulk/pilih">'
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="pilihan" value="%s">'
         '<input type="hidden" name="halaman_token" value="%s">'
         '<input type="hidden" name="mode" value="tambah">'
         '<input type="hidden" name="halaman" value="1">'
-        '<p class="admin-meta">%s</p>'
-        '<button class="admin-tombol" type="submit">Tambahkan yang dicentang ke pilihan</button></form>'
+        '<button class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" type="submit" title="%s">'
+        'Tambahkan yang dicentang ke pilihan</button></form>'
         % (ID_FORM_PILIH, e(csrf), e(token_pilih), e(token_halaman), e(COPY_PILIH))
     )
 
 
-def _kartu_tabel(judul: str, kepala: Sequence[str], baris: str, kaki: str, *, keterangan: str) -> str:
+def _kartu_tabel(judul: str, kepala: Sequence[str], baris: str, kaki: str, *, keterangan: str = "") -> str:
+    """Tabel kartu tanpa kepala judul (ikut mockup); judul jadi nama wilayah tabel, keterangan turun ke kaki."""
     th = "".join(kepala)
+    teks = '<p class="admin-meta">%s</p>' % e(keterangan) if keterangan else ""
     return (
-        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
-        '<h2>%s</h2><span class="admin-meta">%s</span></div>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s"><table class="admin-tabel admin-tabel-kartu">'
+        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-tabel-wrap" tabindex="0" role="region" '
+        'aria-label="%s"><table class="admin-tabel admin-tabel-kartu">'
         '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
-        '<div class="admin-kartu-kaki">%s</div></section>'
-        % (e(judul), e(keterangan), e(judul), th, baris, kaki)
+        '<div class="admin-kartu-kaki anak-kaki">%s%s</div></section>'
+        % (e(judul), th, baris, teks, kaki)
     )
 
 
 def _blok_massal(csrf: str, token_bulk: str) -> str:
-    """Pintu masuk alur bulk yang sudah ada (tanpa checkbox per baris)."""
+    """Pintu masuk alur bulk yang sudah ada (tanpa checkbox per baris), dilipat kecil di bawah tabel."""
     import admin_pages as P
     return (
-        '<details class="admin-kartu admin-lipat-kecil"><summary>Kelola akun massal</summary>'
-        '<p class="admin-meta">Pilihan akun dilakukan di halaman bulk yang sudah ada; tidak ada aksi per anak '
-        'yang bergantung pada centang di tabel ini.</p>'
-        '<p><a class="admin-tautan" href="/admin/bulk/pilih?peran=murid">Kelola akun murid terpilih</a> '
-        '<a class="admin-tautan" href="/admin/bulk/pilih?peran=guru">Kelola akun guru terpilih</a> '
-        '<a class="admin-tautan" href="/admin?section=guru&amp;buat=1">Buat akun guru</a></p>'
+        '<details class="admin-lipat-kecil"><summary>Kelola akun massal</summary>'
+        '<p><a class="admin-tautan-teks" href="/admin/bulk/pilih?peran=murid">Kelola akun murid terpilih</a> '
+        '&middot; <a class="admin-tautan-teks" href="/admin/bulk/pilih?peran=guru">Kelola akun guru terpilih</a> '
+        '&middot; <a class="admin-tautan-teks" href="/admin?section=guru&amp;buat=1">Buat akun guru</a></p>'
         '%s</details>'
         % (P.render_bulk_awal(csrf, token_bulk) if csrf and token_bulk else "")
+    )
+
+
+def _kosong_anak(data: B.HalamanAnak) -> str:
+    if data.cari:
+        return admin_pola.kosong("Tidak ada anak di filter ini", COPY_KOSONG_FILTER,
+                                 '<a class="admin-tautan" href="/admin?section=siswa">Hapus pencarian</a>')
+    return admin_pola.kosong("Belum ada anak", COPY_KOSONG_ANAK,
+                             '<a class="admin-tautan" href="/admin/kelas/penempatan-murid">'
+                             'Buka penempatan &amp; peserta</a>')
+
+
+def _isi_tabel_anak(data: B.HalamanAnak, baris: str, csrf: str, token_pilih: str, token_halaman: str) -> str:
+    """Tabel daftar anak; kaki memuat keterangan, pager, dan form pilihan (hanya bila token lengkap)."""
+    if not baris:
+        return _kosong_anak(data)
+    pilih = _form_pilih(csrf, token_pilih, token_halaman) if csrf and token_pilih and token_halaman else ""
+    halaman = pager(
+        section="siswa", halaman=data.halaman, jumlah_halaman=data.jumlah_halaman,
+        total=data.total,
+        filter_data={**{"filter": data.filter, "status": data.status_lama},
+                     **({"cari": data.cari} if data.cari else {})},
+        via_post=bool(data.cari), csrf=csrf,
+    )
+    return _kartu_tabel(
+        "Daftar anak",
+        ('<th scope="col">Pilih</th>', '<th scope="col">Anak</th>', '<th scope="col" data-angka>Kelas</th>',
+         '<th scope="col">Paket</th>', '<th scope="col">Guru / kelompok</th>',
+         '<th scope="col">Orang tua</th>', '<th scope="col">Aksi</th>'),
+        baris, halaman + pilih,
+        keterangan="Diurutkan menurut nama. %d anak per halaman." % data.per_halaman,
     )
 
 
@@ -273,34 +311,8 @@ def render_daftar(
     if data.filter == "akun_lama":
         return render_akun_lama(data, csrf=csrf)
     akun_murid = akun_murid or {}
-    baris = "".join(_baris_anak(item, akun_murid.get(item.id)) for item in data.item)
-    if not baris:
-        if data.cari:
-            kosong = admin_pola.kosong("Tidak ada anak di filter ini", COPY_KOSONG_FILTER,
-                                       '<a class="admin-tautan" href="/admin?section=siswa">Hapus pencarian</a>')
-        else:
-            kosong = admin_pola.kosong("Belum ada anak", COPY_KOSONG_ANAK,
-                                       '<a class="admin-tautan" href="/admin/kelas/penempatan-murid">'
-                                       'Buka penempatan &amp; peserta</a>')
-        isi_tabel = kosong
-    else:
-        isi_tabel = _kartu_tabel(
-            "Daftar anak",
-            ('<th scope="col">Pilih</th>', '<th scope="col">Anak</th>', '<th scope="col" data-angka>Kelas</th>',
-             '<th scope="col">Paket</th>', '<th scope="col">Guru / kelompok</th>',
-             '<th scope="col">Orang tua</th>', '<th scope="col">Aksi</th>'),
-            baris,
-            pager(
-                section="siswa", halaman=data.halaman, jumlah_halaman=data.jumlah_halaman,
-                total=data.total,
-                filter_data={**{"filter": data.filter, "status": data.status_lama},
-                             **({"cari": data.cari} if data.cari else {})},
-                via_post=bool(data.cari), csrf=csrf,
-            ),
-            keterangan="Diurutkan menurut nama. %d anak per halaman." % data.per_halaman,
-        )
-        if csrf and token_pilih and token_halaman:
-            isi_tabel += _form_pilih(csrf, token_pilih, token_halaman)
+    baris = "".join(_baris_anak(item, akun_murid.get(item.id), data.gagal_tautan) for item in data.item)
+    isi_tabel = _isi_tabel_anak(data, baris, csrf, token_pilih, token_halaman)
     catatan_cari = (
         '<p class="admin-meta">%d hasil pencarian. Chip menampilkan daftar tanpa kata kunci.</p>' % data.total
         if data.cari else ""
@@ -312,7 +324,7 @@ def render_daftar(
     )
     return (
         _form_cari(csrf, section="siswa", cari=data.cari, filter_data={"filter": data.filter},
-                   label="Cari nama, kode murid, atau 4 digit WA orang tua", placeholder="Nama, kode murid, atau 4 digit akhir WA")
+                   label="Cari nama, kode murid, atau 4 angka akhir WhatsApp", placeholder="Nama, kode murid, atau 4 digit akhir WA")
         + catatan_cari + _chip_filter(data) + catatan_status
         + _catatan(data.gagal_paket, data.gagal_tautan)
         + isi_tabel

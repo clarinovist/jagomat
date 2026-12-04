@@ -376,3 +376,43 @@ def test_akun_lama_punya_kolom_aktivitas_dari_sesi_terakhir_anak(data):
     assert '<th scope="col">Aktivitas</th>' in isi
     baris = next(b for b in isi.split("<tr>") if "ortu-lama-01" in b)
     assert 'data-l="Aktivitas"' in baris and "20 Nov 2026" in baris
+
+
+# --- Anak & Guru ikut mockup (pencarian di badan, kotak pilih, kaki tabel) ----------------------
+
+POLA_TABEL_ANAK_MOCKUP = re.compile(r'<section class="admin-kartu admin-kartu-tabel">(.*?)</section>', re.S)
+POLA_KAKI_ANAK_MOCKUP = re.compile(r'<div class="admin-kartu-kaki anak-kaki">(.*?)</div></section>', re.S)
+
+
+def test_pencarian_anak_di_badan_halaman_bukan_di_kepala(data):
+    # Arrange
+    halaman = _halaman(data, RUTE_DAFTAR)
+    # Act
+    kepala = re.search(r'<header class="admin-kepala[^"]*">.*?</header>', halaman, re.S).group(0)
+    # Assert
+    assert 'id="form-cari-anak"' not in kepala and 'name="cari"' not in kepala
+    assert 'id="form-cari-anak"' in halaman
+    assert '<label class="admin-cari"><span>Cari nama, kode murid, atau 4 angka akhir WhatsApp</span>' in halaman
+
+
+def test_anak_tanpa_akun_murid_hanya_kotak_nonaktif_tanpa_teks_terlihat(data):
+    halaman = _halaman(data, RUTE_DAFTAR)
+    assert 'type="checkbox" disabled title="Belum ada akun murid"' in halaman
+    assert '<span class="admin-sr">Belum ada akun murid</span>' in halaman
+    assert '<span class="admin-meta">Belum ada akun murid</span>' not in halaman
+
+
+def test_tabel_anak_tanpa_kepala_kartu_dan_form_pilih_di_kaki(data):
+    halaman = _halaman(data, RUTE_DAFTAR)
+    tabel = POLA_TABEL_ANAK_MOCKUP.search(halaman).group(1)
+    kaki = POLA_KAKI_ANAK_MOCKUP.search(halaman).group(1)
+    assert "admin-kartu-kepala" not in tabel and "<table" in tabel
+    assert 'id="form-pilih-anak"' in kaki
+    for nama in ("csrf", "pilihan", "halaman_token", "mode", "halaman"):
+        assert 'name="%s"' % nama in kaki
+
+
+def test_tautan_belum_dibuat_memakai_penanda_perhatian(data):
+    halaman = _halaman(data, RUTE_DAFTAR)
+    assert '<span class="admin-sel-sub anak-tautan-belum">tautan belum dibuat</span>' in halaman
+    assert 'admin-redup">tautan belum dibuat' not in halaman

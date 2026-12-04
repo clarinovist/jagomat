@@ -204,15 +204,21 @@ def _catatan_akun_lama(jumlah: int) -> str:
     if not jumlah:
         return ""
     return (
-        '<p class="admin-meta">%d %s <a class="admin-tautan" href="%s">%s</a></p>'
+        '<p class="admin-meta">%d %s <a class="admin-tautan-teks" href="%s">%s</a></p>'
         % (jumlah, e(COPY_AKUN_LAMA), e(RUTE_AKUN_LAMA), e(COPY_AKUN_LAMA_TAUTAN))
     )
 
 
+def aksi_daftar(*, boleh_aksi: bool) -> str:
+    """Satu pintu "+ Buat akun guru" di kanan atas kepala daftar; tanpa hak tulis tidak ada tombol."""
+    if not boleh_aksi:
+        return ""
+    return '<a class="admin-tombol" href="%s">+ Buat akun guru</a>' % e(RUTE_BUAT)
+
+
 def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
-    """Daftar guru les: tombol satu pintu, chip filter (GET), tabel kartu, dan catatan akun lama."""
-    buat = ('<p class="admin-aksi-baca"><a class="admin-tombol" href="%s">+ Buat akun guru</a></p>' % e(RUTE_BUAT)
-            if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA))
+    """Daftar guru les: chip filter (GET), tabel kartu, dan tautan akun lama; tombol buat ada di kepala (aksi_daftar)."""
+    baca = "" if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
     baris = "".join(
         _baris_tabel(item, data.jadwal_tersedia, data.bintang, data.gagal_terakhir) for item in data.item)
     if baris:
@@ -235,14 +241,9 @@ def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
             kosong = admin_pola.kosong("Tidak ada guru di filter ini", COPY_KOSONG_FILTER,
                                        '<a class="admin-tautan" href="%s">Tampilkan semua guru</a>' % e(RUTE))
         tabel = kosong + _catatan_akun_lama(data.jumlah_lama)
-    catatan = (
-        '<p class="admin-meta">Guru les = punya lembaga atau mendaftar sendiri. Akun orang tua lama '
-        'dibaca di <a class="admin-tautan" href="%s">Anak &amp; orang tua</a>. Pemakaian semua guru ada di '
-        '<a class="admin-tautan" href="%s">Pemakaian</a>.</p>' % (e(RUTE_ANAK), e(RUTE_PEMAKAIAN))
-    )
     peringatan = ("<p class=\"admin-meta\">%s</p>" % e(COPY_TANPA_PEMAKAIAN)) if data.gagal_pemakaian else ""
     terbaik = bintang_ui.kartu(data.bintang, alamat_guru) if data.bintang is not None and data.bintang.nama else ""
-    return tab_guru(TAB_AKUN) + buat + peringatan + _chip_filter(data) + terbaik + tabel + catatan
+    return tab_guru(TAB_AKUN) + baca + peringatan + _chip_filter(data) + terbaik + tabel
 
 
 def render_buat(*, form: str, bulk: str, boleh_aksi: bool) -> str:

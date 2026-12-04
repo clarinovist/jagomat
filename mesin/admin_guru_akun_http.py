@@ -163,7 +163,9 @@ def get(penangan, principal, query) -> None:
         data = B.baca_daftar(
             kon, akun, mentah, path_admin=h._path_admin(), saring=query.get("status", "semua"),
             sekarang=alur.waktu_sekarang())
-    _kirim(penangan, principal, rumah.render_daftar(data, boleh_aksi=principal.metode == "cookie"))
+    boleh_aksi = principal.metode == "cookie"
+    _kirim(penangan, principal, rumah.render_daftar(data, boleh_aksi=boleh_aksi),
+           aksi_header=rumah.aksi_daftar(boleh_aksi=boleh_aksi))
 
 
 def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi, csrf) -> None:

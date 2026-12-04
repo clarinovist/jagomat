@@ -14,6 +14,7 @@ import pytest
 
 import admin_guru_akun as G
 import admin_guru_akun_pages as lama
+import admin_guru_rumah_pages as rumah
 import admin_pages
 import admin_registration as reg
 import admin_store
@@ -291,3 +292,30 @@ def test_ruang_guru_get_lama_404_dan_pemakaian_tetap_ringkasan(siap):
     kode, pemakaian, _ = _minta(siap, "/admin/pemakaian", cookie=token)
     assert kode == 200 and "Pemakaian guru" in pemakaian
     assert '<a href="%s" aria-current="page">' % RUTE.replace("&", "&amp;") in pemakaian
+
+
+# --- Guru ikut mockup: satu pintu buat di kepala, tautan akun lama berupa teks ----------------
+
+POLA_AKSI_HEADER_MOCKUP = re.compile(r'<div class="admin-aksi-header">(.*?)</div>', re.S)
+
+
+def test_buat_akun_guru_satu_pintu_di_kepala_kanan_atas(siap):
+    token = _admin(siap)
+    _, isi, _ = _minta(siap, RUTE, cookie=token)
+    kepala = POLA_AKSI_HEADER_MOCKUP.search(isi)
+    assert kepala is not None
+    assert "+ Buat akun guru" in kepala.group(1)
+    assert 'href="%s"' % RUTE_BUAT.replace("&", "&amp;") in kepala.group(1)
+    assert isi.count("+ Buat akun guru") == 1
+
+
+def test_aksi_daftar_tanpa_hak_tulis_tidak_menampilkan_tombol():
+    assert rumah.aksi_daftar(boleh_aksi=False) == ""
+    assert "+ Buat akun guru" in rumah.aksi_daftar(boleh_aksi=True)
+
+
+def test_tautan_akun_lama_di_kaki_guru_adalah_teks_biasa(siap):
+    token = _admin(siap)
+    _, isi, _ = _minta(siap, RUTE, cookie=token)
+    assert 'class="admin-tautan-teks" href="/admin?section=siswa&amp;filter=akun_lama"' in isi
+    assert 'class="admin-tautan" href="/admin?section=siswa&amp;filter=akun_lama"' not in isi

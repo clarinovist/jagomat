@@ -1032,4 +1032,16 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .pen-lipat > summary::-webkit-details-marker {{ display: none; }}
 .pen-lipat-isi {{ margin-top: {T.SP_4}; }}
 @media (max-width: 40rem) {{ .pen-stat-kisi {{ grid-template-columns: minmax(0, 1fr); }} }}
+
+/* Anak & Guru ikut mockup */
+.anak-cari {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; align-items: flex-end; margin: 0; }}
+.anak-cari > label.admin-cari {{ flex: 1 1 280px; min-width: 0; margin: 0; }}
+.anak-cari > label.admin-cari > span {{ display: block; margin-bottom: {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
+.anak-cari > .admin-tombol {{ flex: none; }}
+.anak-kaki {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3} {T.SP_4}; padding: {T.SP_4} {T.SP_5}; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
+.anak-kaki > .admin-meta, .anak-kaki > .admin-pager {{ margin: 0; }}
+.anak-kaki .admin-aksi-baca {{ margin: 0; }}
+.anak-pilih-aksi {{ margin: 0; }}
+.admin-sel-sub.anak-tautan-belum {{ color: var(--admin-aksen-perhatian); font-weight: 700; white-space: nowrap; }}
+.admin-kartu-kaki .admin-tautan-teks {{ text-decoration: underline; text-underline-offset: 3px; }}
 """
