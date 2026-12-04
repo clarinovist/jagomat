@@ -636,14 +636,21 @@ def _validasi_receipt_profil(admin, belajar, tabel, row):
         raise BackupTidakSah('pasangan journal/receipt profil tidak cocok')
 
 
-def _baris_belajar(path: Path) -> dict:
-    """{tabel: (kolom, baris)} seluruh tabel DB belajar, baris urut rowid; untuk membandingkan sebelum/sesudah migrasi."""
-    with sqlite3.connect(path) as kon:
+def _baris_tabel(path: Path, pilih=None) -> dict:
+    """{tabel: (kolom, baris)} tabel DB (baca-saja), baris urut rowid; untuk membandingkan sebelum/sesudah migrasi.
+
+    `pilih` = daftar nama tabel yang dibaca (yang tidak ada dilewati); None = semua tabel.
+    """
+    with sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True) as kon:
+        ada = sorted(r[0] for r in kon.execute("SELECT name FROM sqlite_master WHERE type='table'"))
         hasil = {}
-        for (tabel,) in kon.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
+        for tabel in (ada if pilih is None else [t for t in pilih if t in ada]):
             kolom = tuple(r[1] for r in kon.execute('PRAGMA table_info("' + tabel + '")'))
             hasil[tabel] = (kolom, tuple(kon.execute('SELECT * FROM "' + tabel + '" ORDER BY rowid')))
         return hasil
+
+
+_baris_belajar = _baris_tabel
 
 
 def _belajar_berubah(awal: dict, akhir: dict) -> bool:
@@ -764,11 +771,7 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
         from subscription_schema import TABEL
         from subscription_package_schema import TABEL as TABEL_PAKET
         def ledger(path):
-            with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True) as kon:
-                ada = {r[0] for r in kon.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                nama = sorted(ada) if sebelum.versi_admin >= 7 else TABEL + TABEL_PAKET
-                return {t: tuple(kon.execute('SELECT * FROM "' + t + '" ORDER BY rowid'))
-                        for t in nama if t in ada}
+            return _baris_tabel(path, None if sebelum.versi_admin >= 7 else list(TABEL + TABEL_PAKET))
         belajar_awal = _baris_belajar(turunan / BERKAS_WAJIB['belajar']) if target_foto or target_registrasi else {}
         auth_awal = _sha256(turunan / BERKAS_WAJIB['auth'])
         billing_awal = ledger(turunan / BERKAS_WAJIB['admin'])
@@ -821,15 +824,14 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
         if _sha256(turunan / BERKAS_WAJIB['auth']) != auth_awal:
             raise BackupTidakSah('auth berubah selama rehearsal')
         for jenis, tabel_awal in privat_awal.items():
-            tabel_akhir = ledger(turunan / BERKAS_WAJIB[jenis])
-            if any(tabel_akhir.get(t) != rs for t, rs in tabel_awal.items()):
+            if _belajar_berubah(tabel_awal, ledger(turunan / BERKAS_WAJIB[jenis])):
                 raise BackupTidakSah('state privat berubah selama rehearsal kuota')
         billing_akhir = ledger(turunan / BERKAS_WAJIB['admin'])
-        if any(billing_akhir.get(t) != rows for t, rows in billing_awal.items()):
+        if _belajar_berubah(billing_awal, billing_akhir):
             raise BackupTidakSah('ledger berubah selama rehearsal')
         if (_penutupan_ada(turunan / BERKAS_WAJIB['admin']) != target_penutupan
                 or (target_penutupan and not penutupan_awal
-                    and billing_akhir.get('penutupan_tagihan'))):
+                    and billing_akhir.get('penutupan_tagihan', ((), ()))[1])):
             raise BackupTidakSah('state penutupan berubah selama rehearsal')
         with admin_store.buka_baca(turunan / BERKAS_WAJIB['admin']) as kon:
             import subscription_store

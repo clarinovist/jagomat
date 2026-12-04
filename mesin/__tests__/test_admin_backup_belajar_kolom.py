@@ -49,6 +49,14 @@ def test_baris_hilang_kolom_hilang_dan_tabel_hilang_terdeteksi(tmp_path):
     assert admin_backup._belajar_berubah(awal, {}) is True
 
 
+def test_baris_tabel_pilih_hanya_tabel_yang_ada_dan_baca_saja(tmp_path):
+    path = _db(tmp_path, "CREATE TABLE t(a INTEGER, b TEXT)", [(1, "x")])
+
+    hasil = admin_backup._baris_tabel(path, ["t", "tidak_ada"])
+
+    assert hasil == {"t": (("a", "b"), ((1, "x"),))}
+
+
 def test_migrasi_lomba_4des_pada_db_lama_tidak_mengubah_state_belajar(tmp_path):
     path = tmp_path / "latihan.db"
     _buat_db_lama(path)
