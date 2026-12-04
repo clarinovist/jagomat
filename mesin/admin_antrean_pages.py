@@ -21,6 +21,7 @@ class ItemAntrean:
     ref_awalan: str = ""
     ref: str = ""
     umur_hari: Optional[int] = None
+    utama: bool = False  # keputusan langsung di baris itu: CTA teal penuh di Hari ini (mockup `btn utama`)
 
 
 @dataclass(frozen=True)

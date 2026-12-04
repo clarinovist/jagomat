@@ -242,9 +242,10 @@ def _umur(item) -> str:
     return ('<span class="admin-umur admin-umur-telat">lewat 24 jam · %d hari</span>' % umur)
 
 
-def _kelas_cta(tingkat: str) -> str:
-    """Mendesak = keputusan admin di baris itu: teal penuh (mockup `btn utama`); lainnya bergaris."""
-    return "admin-tombol" if tingkat == "mendesak" else "admin-antrean-cta"
+def _kelas_cta(item, tingkat: str) -> str:
+    """Keputusan admin di baris itu (Mendesak, atau item bertanda `utama`): teal penuh seperti mockup
+    `btn utama`; lainnya bergaris."""
+    return "admin-tombol" if tingkat == "mendesak" or getattr(item, "utama", False) else "admin-antrean-cta"
 
 
 def _baris(item) -> str:
@@ -255,7 +256,7 @@ def _baris(item) -> str:
         '<div class="admin-antrean-isi"><h3>%s</h3><p>%s</p></div>%s'
         '<a class="%s" href="%s">%s</a></li>'
         % (tingkat, _e(label), _e(item.judul), _e(item.deskripsi), _umur(item),
-           _kelas_cta(tingkat), _e(item.jalur), _e(item.cta))
+           _kelas_cta(item, tingkat), _e(item.jalur), _e(item.cta))
     )
 
 

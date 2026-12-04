@@ -250,6 +250,21 @@ def test_cta_mendesak_teal_penuh_lainnya_bergaris_seperti_mockup():
     assert '<a class="admin-antrean-cta" href="/admin/pesanan?status=belum_bayar">Lihat daftar</a>' in isi
 
 
+def test_izin_guru_menunggu_dan_tanpa_pengganti_teal_penuh_tawaran_tetap_bergaris(monkeypatch):
+    import admin_antrean_izin as izin
+    monkeypatch.setattr(izin, "jumlah_izin_menunggu", lambda: 1)
+    monkeypatch.setattr(izin, "jumlah_izin_tanpa_pengganti", lambda _s: 2)
+    monkeypatch.setattr(izin, "jumlah_tawaran_belum_dijawab", lambda: 3)
+    monkeypatch.setattr(izin, "jumlah_tawaran_lewat_ingat", lambda _s: 1)
+    butir = izin.butir_guru(0.0)
+    assert [i.utama for i in butir] == [True, True, False, False]
+    antrean = AP.AntreanAdmin(item=butir, semua=butir, total=len(butir))
+    isi = H.render(H.RingkasHariIni(), antrean=antrean)
+    assert isi.count('<a class="admin-tombol" href="/admin/jadwal/kapasitas">') == 2
+    assert isi.count('<a class="admin-antrean-cta" href="/admin/jadwal/kapasitas">') == 1
+    assert '<a class="admin-antrean-cta" href="/admin/jadwal/pengganti">Lihat tawaran</a>' in isi
+
+
 def test_lihat_semua_memakai_jumlah_grup_lengkap_bukan_batas_baris():
     bukti = tuple(_item("Bukti %d" % n, "/admin/pesanan/verifikasi?order=ord_%d" % n, tingkat="mendesak")
                   for n in range(AP.BATAS_BARIS + 10))

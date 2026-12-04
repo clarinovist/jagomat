@@ -100,14 +100,14 @@ def butir_guru(sekarang: float, menunggu: Optional[int] = None) -> Tuple[ItemAnt
         hasil.append(ItemAntrean(
             "penting", "%d izin guru menunggu keputusan" % menunggu,
             "Setujui atau tolak izin guru di peta kapasitas. Sesi yang terdampak disusun setelah izin disetujui.",
-            JALUR_KAPASITAS, "Buka ketersediaan guru"))
+            JALUR_KAPASITAS, "Buka ketersediaan guru", utama=True))
     tanpa = jumlah_izin_tanpa_pengganti(sekarang)
     if tanpa:
         hasil.append(ItemAntrean(
             "penting", "%d sesi terdampak izin belum ada pengganti" % tanpa,
             "Izin sudah disetujui tetapi sesi di tanggal itu belum ditangani: pilih guru pengganti atau jadwal "
             "ulang bersama orang tua.",
-            JALUR_KAPASITAS, "Buka ketersediaan guru"))
+            JALUR_KAPASITAS, "Buka ketersediaan guru", utama=True))
     belum = jumlah_tawaran_belum_dijawab()
     lewat = min(belum, jumlah_tawaran_lewat_ingat(sekarang))
     if lewat:
