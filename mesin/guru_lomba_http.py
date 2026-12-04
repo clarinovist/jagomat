@@ -7,7 +7,8 @@ Asal sama untuk POST dicek dispatcher `web.py` sebelum modul ini.
 POST, berhenti tanpa tulis pada langkah pertama yang gagal: gerbang (404), isian (400), event harus ada di daftar guru
 (404) dan aktif untuk Tugaskan (404),
 token terikat event (403), tiap id lolos `guru_akses` (404 untuk SEMUA id bila satu gagal), kelas peserta dan event lain
-(400). Tanpa anak dipilih: PRG 303 `?galat=pilih`. Sukses: tulis dalam satu transaksi lalu PRG 303 `?hasil=ditugaskan`.
+(400). Tanpa anak dipilih: PRG 303 `?galat=pilih`. Sukses: tulis lalu PRG 303 `?hasil=ditugaskan`. Semua cek sesudah
+isian (event, token, `guru_akses`, aturan) dan tulisnya berada dalam SATU transaksi `BEGIN IMMEDIATE`.
 
 POST hasil (7f) mengikuti urutan yang sama, dengan isian satu anak + hasil + catatan. Anak yang lolos `guru_akses`
 tetapi tidak ditugaskan ke event ini = 400 tanpa tulis. Sukses: upsert lalu PRG 303 `?hasil=dicatat`.
@@ -240,6 +241,12 @@ def _periksa_penugasan(kon, ids: List[int], event_id: str) -> None:
             raise _Tolak(400)
 
 
+def _mulai_transaksi(kon) -> None:
+    """BEGIN IMMEDIATE sebelum cek event, token, dan `guru_akses`: cek dan tulis satu transaksi, jadi anak yang dipindah
+    guru (atau event yang diarsip) di antara cek dan tulis tidak ikut tertulis. Tolak = rollback oleh `database.buka`."""
+    kon.execute("BEGIN IMMEDIATE")
+
+
 def _tulis(kon, principal, ids: List[int], event_id: str) -> None:
     if not kon.in_transaction:
         kon.execute("BEGIN IMMEDIATE")
@@ -251,6 +258,7 @@ def _tugaskan(penangan, principal, pasangan: Dict[str, List[str]]) -> str:
     ids_mentah = _ids_dari_isian(pasangan)
     baku = jadwal_http._kini()
     with database.buka() as kon:
+        _mulai_transaksi(kon)
         pilih = _event_guru(kon, principal, pasangan, baku)
         _pastikan_aktif(pilih)
         event_id = pilih.paket.id
@@ -326,6 +334,7 @@ def _catat_hasil(penangan, principal, pasangan: Dict[str, List[str]]) -> str:
     siswa_id, hasil, catatan = _isian_hasil(pasangan)
     epoch, baku = _sekarang(), jadwal_http._kini()
     with database.buka() as kon:
+        _mulai_transaksi(kon)
         pilih = _event_guru(kon, principal, pasangan, baku)
         event_id = pilih.paket.id
         _periksa_token_hasil(penangan, principal, pasangan, event_id)
