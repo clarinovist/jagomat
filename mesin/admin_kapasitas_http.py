@@ -1,7 +1,7 @@
 """Rute admin peta kapasitas + izin guru: `GET`/`POST /admin/jadwal/kapasitas` (Fase 1-2 sisa mockup).
 
 GET baca-saja: kartu ringkas, peta pekan hari x jam (`?minggu=YYYY-MM-DD&sel=H-M`), daftar guru, dan (bila sakelar izin
-hidup) kartu "Pengajuan dari guru". Non-admin atau gerbang jadwal tetap mati = 404 identik (`admin_http._tidak_ada`).
+hidup) kartu "Perlu keputusan". Non-admin atau gerbang jadwal tetap mati = 404 identik (`admin_http._tidak_ada`).
 
 POST (hanya sesi berkuki, CSRF + tinjauan bertanda tangan pola `jadwal_admin_http`; id dari TINJAUAN, bukan form;
 `target_id` = izin/pertemuan, `target_revisi` = putusan atau izin pemicu):
@@ -155,10 +155,16 @@ def _stat(peta, guru_map, senin, sesi, perlu, rincian="") -> dict:
             "rincian": rincian}
 
 
-def _ubah_view(guru_map: Mapping[str, str], principal) -> List[dict]:
-    """Usulan jadwal tetap yang menunggu sebagai baris ringkas. Baca-saja: tanpa token, Setujui/Tolak ada di halaman guru."""
+def _sesi_penangan(penangan, principal):
+    """Sesi berkuki untuk token Setujui/Tolak; None tanpa penangan (pemanggil tanpa HTTP) atau tanpa cookie."""
+    return None if penangan is None else h._token_sesi(penangan, principal)
+
+
+def _ubah_view(guru_map: Mapping[str, str], principal, sesi) -> List[dict]:
+    """Usulan jadwal tetap yang menunggu sebagai baris ringkas, dengan id dan token Setujui/Tolak (None tanpa sesi)."""
     import admin_tetap_pengajuan as ajuan_tetap
-    return [ringkas.ringkas_ubah(x) for x in ajuan_tetap.data(None, principal, guru_map)]
+    return [{**ringkas.ringkas_ubah(x), "usulan_id": x["usulan_id"], "token": x["token"]}
+            for x in ajuan_tetap.data(sesi, principal, guru_map)]
 
 
 def _bagian_izin(penangan, principal, guru_map, hari_ini: date, ubah=()) -> Tuple[str, int, int, str]:
@@ -245,7 +251,7 @@ def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, ta
     tampil = perguru.Tampil() if tampil is None else tampil
     import guru_kelas
     peta, guru_map, sesi = kb.baca_pekan(senin)
-    ubah = _ubah_view(guru_map, principal)
+    ubah = _ubah_view(guru_map, principal, _sesi_penangan(penangan, principal))
     izin_html, n_izin, n_sesi, keputusan_html = _bagian_izin(penangan, principal, guru_map, hari_ini, ubah)
     perlu = n_izin + len(ubah) + n_sesi
     kelas = guru_kelas.rentang_semua()

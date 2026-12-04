@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 from datetime import date, timedelta
 
+import admin_kapasitas_keputusan as keputusan
 import admin_kapasitas_perguru as perguru
 import admin_pola
 import guru_jadwal_tetap_aturan as aturan
@@ -149,9 +150,10 @@ def tabel_grid(blok, terkunci: bool = False, terisi=frozenset()) -> str:
             _label_jam(menit),
             "".join(_input_sel(hari, menit, terpilih, terkunci, terisi) for hari in range(1, 8)))
         for menit in baris_grid(blok))
-    return ('<table class="admin-tabel admin-grid-ketersediaan" data-grid-ketersediaan '
+    return ('<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Jadwal tetap per hari dan jam">'
+            '<table class="admin-tabel admin-grid-ketersediaan" data-grid-ketersediaan '
             'aria-label="Jadwal tetap per hari dan jam"><thead><tr><th scope="col">Jam</th>%s</tr></thead>'
-            '<tbody>%s</tbody></table>' % (kepala, baris))
+            '<tbody>%s</tbody></table></div>' % (kepala, baris))
 
 
 def _pilih_guru(guru_pilih, daftar) -> str:
@@ -234,11 +236,12 @@ def _kartu_peta(view) -> str:
     if tampil.guru:
         return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"])
     return _kartu(
-        '<h2 id="h-peta">Peta kapasitas</h2><p class="admin-meta">%s</p>%s%s%s%s%s' % (
-            _e(COPY_PETUNJUK), perguru.chips_kelas_dan_mode(senin, view["pilih"], tampil),
+        perguru.kepala('<h2 id="h-peta">Peta kapasitas</h2>', senin, view["pilih"], tampil)
+        + '<p class="admin-meta">%s</p>%s%s%s%s%s' % (
+            _e(COPY_PETUNJUK), perguru.chip_kelas(senin, view["pilih"], tampil),
             _nav(senin, view["hari_ini"], tampil), tabel_peta(senin, view["peta"], view["pilih"], tampil),
             legenda(), _sorotan(view.get("sorotan"))),
-        labelled_by="h-peta")
+        labelled_by="h-peta", kelas="admin-kartu kap-kartu")
 
 
 # --- kartu detail sel (selalu tampil) -------------------------------------------------------------
@@ -327,7 +330,7 @@ def tabel_guru(baris_guru) -> str:
         labelled_by="h-guru", kelas="admin-kartu admin-kartu-tabel")
 
 
-# --- pengajuan dari guru --------------------------------------------------------------------------
+# --- perlu keputusan (usulan jadwal tetap tanpa kartu tawar pengganti) --------------------------------------------------------------------------
 
 def tabel_blok(judul: str, kepala, baris: str, kosong: str) -> str:
     """Tabel tanpa kartu sendiri (dipakai di dalam kartu Perlu keputusan)."""
@@ -348,9 +351,9 @@ def _dampak_teks(dampak) -> str:
 def _ubah_butir(baris) -> str:
     chip = '<span class="kap-tanda">Mulai %s</span>' % _e(baris["mulai"]) if baris.get("mulai") else ""
     return ('<li><span><strong>%s · ubah jadwal tetap</strong> %s<small>%s · %s</small></span>'
-            '<a class="admin-tautan" href="%s/%s">Tinjau</a></li>' % (
+            '<div class="kap-aksi">%s<a class="admin-tautan" href="%s/%s">Tinjau</a></div></li>' % (
                 _e(baris["nama"]), chip, _e(baris["selisih"]), _e(_dampak_teks(baris.get("dampak"))),
-                RUTE_TETAP, _e(baris["guru"])))
+                keputusan.aksi_usulan(baris), RUTE_TETAP, _e(baris["guru"])))
 
 
 def _bagian_ubah(ubah) -> str:
@@ -361,7 +364,7 @@ def _bagian_ubah(ubah) -> str:
 
 
 def kartu_pengajuan(izin_html: str, ubah, jumlah: int) -> str:
-    """Satu kartu "Perlu keputusan": tabel izin, lalu satu baris per usulan jadwal tetap dengan tautan Tinjau."""
+    """Satu kartu "Perlu keputusan": tabel izin, lalu satu baris per usulan jadwal tetap dengan Setujui/Tolak dan Tinjau."""
     if not izin_html and not ubah:
         return ""
     return _kartu('<div class="admin-kartu-kepala"><h2 id="h-pengajuan">Perlu keputusan</h2>'
@@ -386,7 +389,7 @@ def _bagian_guru(baris_guru, stat) -> str:
 def _susunan_peta(view, tampil) -> str:
     """Per jam: Jadwal tetap di kiri, peta dan detail sel di kanan. Per guru: jadwal semua guru lebar penuh."""
     if tampil.guru:
-        return _kartu_grid(view) + perguru.chips_kelas_dan_mode(view["senin"], view["pilih"], tampil) + _kartu_peta(view)
+        return _kartu_grid(view) + _kartu_peta(view)
     detail = kartu_detail(view["senin"], view["pilih"], view["peta"], view["guru"], view["kelas"], view["izin"])
     return ('<div class="admin-dua-kolom kap-dua-kolom">%s<div class="kap-kolom">%s%s</div></div>'
             % (_kartu_grid(view), _kartu_peta(view), detail))

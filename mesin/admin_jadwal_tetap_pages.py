@@ -178,7 +178,7 @@ def _tombol_putus(view: Mapping) -> str:
 
 
 def keterangan_usulan(menunggu: Mapping) -> str:
-    """Selisih, tanggal mulai, dan dampak usulan (dipakai juga kartu Pengajuan dari guru)."""
+    """Selisih, tanggal mulai, dan dampak usulan (dipakai juga kartu Perlu keputusan)."""
     teks_selisih = "; ".join(menunggu.get("selisih") or ()) or "Tanpa perubahan jam"
     dampak = menunggu.get("dampak")
     if dampak is None:

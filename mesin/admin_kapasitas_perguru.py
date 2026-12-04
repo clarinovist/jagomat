@@ -116,13 +116,21 @@ def _chip(href: str, label: str, aktif: bool) -> str:
     return '<a class="kap-pilih-guru-butir" href="%s"%s>%s</a>' % (_e(href), ' aria-current="true"' if aktif else "", _e(label))
 
 
-def chips_kelas_dan_mode(senin: date, pilih, tampil: Tampil) -> str:
+def chip_mode(senin: date, pilih, tampil: Tampil) -> str:
     mode = "".join((_chip(tautan(senin, pilih, tampil, guru=False), "Per jam", not tampil.guru),
                     _chip(tautan(senin, pilih, tampil, guru=True), "Per guru", tampil.guru)))
+    return '<nav class="chips kap-pilih-guru" aria-label="Tampilan peta">%s</nav>' % mode
+
+
+def chip_kelas(senin: date, pilih, tampil: Tampil) -> str:
     kelas = "".join(_chip(tautan(senin, pilih, tampil, kelas=int(v) if v else None), label,
                           (str(tampil.kelas) if tampil.kelas is not None else "") == v) for v, label in KELAS_CHIP)
-    return ('<nav class="chips kap-pilih-guru" aria-label="Tampilan peta">%s</nav>'
-            '<nav class="chips kap-pilih-guru" aria-label="Saring kelas"><span>Kelas</span>%s</nav>' % (mode, kelas))
+    return ('<nav class="chips kap-pilih-guru" aria-label="Saring kelas"><span>Kelas</span>%s</nav>' % kelas)
+
+
+def kepala(judul: str, senin: date, pilih, tampil: Tampil) -> str:
+    """Kepala kartu peta: judul (HTML sudah aman) dan chip Per jam / Per guru dalam satu baris bila muat."""
+    return '<div class="admin-kartu-kepala kap-kepala">%s%s</div>' % (judul, chip_mode(senin, pilih, tampil))
 
 
 def _sel_guru(status) -> str:
@@ -140,13 +148,15 @@ def kartu_per_guru(senin: date, pilih, tampil: Tampil, peta_pekan, guru_map: Map
     urut = (_chip(tautan(senin, pilih, tampil, urut="kosong"), "Paling banyak kosong dulu", tampil.urut == "kosong")
             + _chip(tautan(senin, pilih, tampil, urut="nama"), "Urut nama", tampil.urut == "nama")
             + _chip(tautan(senin, pilih, tampil, hanya=not tampil.hanya), "Hanya yang masih kosong", tampil.hanya))
-    kepala = "".join('<th scope="col">%s</th>' % _e(aturan.label_menit(m)) for m in waktu)
+    kepala_tabel = "".join('<th scope="col">%s</th>' % _e(aturan.label_menit(m)) for m in waktu)
     isi = "".join('<tr><th scope="row">%s</th>%s</tr>' % (_e(nama), "".join(_sel_guru(sel.get(m)) for m in waktu))
                   for _g, nama, sel, _k in baris)
     if not isi:
         isi = '<tr><td colspan="%d" class="admin-kosong">Tidak ada guru berjadwal di hari ini.</td></tr>' % (len(waktu) + 1)
-    return ('<section class="admin-kartu" aria-labelledby="h-peta"><h2 id="h-peta">Jadwal semua guru · %s %s</h2>'
+    judul = '<h2 id="h-peta">Jadwal semua guru · %s %s</h2>' % (
+        _e(aturan.NAMA_HARI[tampil.hari - 1]), _e("%d/%d" % (tanggal.day, tanggal.month)))
+    return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-peta">%s%s'
             '<nav class="chips kap-pilih-guru" aria-label="Hari">%s</nav><nav class="chips kap-pilih-guru" aria-label="Urutan">%s</nav>'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Jadwal semua guru"><table class="admin-tabel kap-per-guru">'
             '<thead><tr><th scope="col">Guru</th>%s</tr></thead><tbody>%s</tbody></table></div></section>' % (
-                _e(aturan.NAMA_HARI[tampil.hari - 1]), _e("%d/%d" % (tanggal.day, tanggal.month)), hari, urut, kepala, isi))
+                kepala(judul, senin, pilih, tampil), chip_kelas(senin, pilih, tampil), hari, urut, kepala_tabel, isi))

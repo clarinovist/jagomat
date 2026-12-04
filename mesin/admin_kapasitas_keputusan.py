@@ -1,7 +1,7 @@
 """Render kartu "Perlu keputusan" halaman Ketersediaan (P9-3, KP-27): satu antrean, hanya saat tawar pengganti hidup. Murni render.
 
 View-model dari `admin_kapasitas_http`: `menunggu` (izin menunggu: guru, tanggal, alasan, tok_setuju, tok_tolak), `ubah`
-(usulan jadwal tetap, dict `admin_kapasitas_ringkas.ringkas_ubah`; hanya tautan Tinjau), `sesi` (sesi terdampak izin:
+(usulan jadwal tetap, dict `admin_kapasitas_ringkas.ringkas_ubah` + `usulan_id` dan `token`; Setujui/Tolak lewat form halaman guru, plus Tinjau), `sesi` (sesi terdampak izin:
 tambahan `admin_kapasitas_tawar.data_sesi` + guru_izin, waktu, jenis, status_teks, calon [(id, nama)], token_ganti,
 token_ulang), `jumlah`. Teks dari data selalu di-escape; tanpa nomor WhatsApp dan tanpa nama anak.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 from typing import Mapping
 
+import admin_jadwal_tetap_pages as tp
 import admin_verifikasi_pages as vp
 from pengganti_cek import JAM_INGAT, MENIT_INGAT
 
@@ -21,6 +22,7 @@ COPY_MENDADAK = "Sesi kurang dari 24 jam lagi: tidak sempat menunggu jawaban di 
 COPY_SETUJU = "Saya sudah menelepon atau chat guru ini, dan guru sudah setuju mengajar"
 COPY_TANPA_SETUJU = "Tanpa persetujuan guru, pengganti tidak bisa ditetapkan."
 COPY_TANPA_CALON = "Tidak ada guru kosong yang cocok di jam ini."
+KEMBALI_KAPASITAS = "kapasitas"  # sama dengan admin_jadwal_tetap_http.KEMBALI_KAPASITAS (tidak diimpor: siklus)
 
 
 def _e(nilai) -> str:
@@ -42,10 +44,27 @@ def _baris(prioritas: str, label: str, judul: str, sub: str, aksi_html: str) -> 
                 prioritas, _e(label), _e(judul), _e(sub), aksi_html))
 
 
+def _sub_ubah(b: Mapping) -> str:
+    """Selisih, mulai, dan dampak usulan. Dampak ikut tampil agar Setujui yang terkunci punya alasannya."""
+    mulai = "mulai %s · " % b["mulai"] if b.get("mulai") else ""
+    dampak = b.get("dampak")
+    if dampak is None:
+        return "%s%s · %s" % (mulai, b["selisih"], tp.COPY_DAMPAK_GALAT)
+    return "%s%s%s" % (mulai, b["selisih"], " · %s" % dampak if dampak else "")
+
+
+def aksi_usulan(b: Mapping) -> str:
+    """Form Setujui dan Tolak dari halaman guru (rute putus), kembali ke peta ini. Tanpa token = kosong."""
+    token = b.get("token")
+    if token is None:
+        return ""
+    return "".join(tp.form_putus(b["guru"], b["usulan_id"], putusan, token[putusan], terkunci=tp.terkunci(b),
+                                 kembali=KEMBALI_KAPASITAS) for putusan in ("setuju", "tolak"))
+
+
 def _baris_ubah(b: Mapping) -> str:
-    sub = "%s%s" % ("mulai %s · " % b["mulai"] if b.get("mulai") else "", b["selisih"])
     tinjau = '<a class="admin-tautan" href="%s/%s">Tinjau</a>' % (RUTE_TETAP, _e(b["guru"]))
-    return _baris("usulan", "Usulan", "%s · ubah jadwal tetap" % b["nama"], sub, tinjau)
+    return _baris("usulan", "Usulan", "%s · ubah jadwal tetap" % b["nama"], _sub_ubah(b), aksi_usulan(b) + tinjau)
 
 
 def _baris_menunggu(i: Mapping) -> str:

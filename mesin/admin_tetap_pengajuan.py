@@ -1,7 +1,7 @@
-"""Data usulan jadwal tetap yang menunggu untuk kartu "Pengajuan dari guru" di peta kapasitas admin (baca-saja).
+"""Data usulan jadwal tetap yang menunggu untuk kartu "Perlu keputusan" di Ketersediaan guru (baca-saja).
 
 Per guru aktif: keterangan usulan (mulai, selisih, sesi terdampak dari `guru_jadwal_tetap_dampak`) dan token putus
-bila ada sesi berkuki. Setujui/Tolak dilakukan di halaman guru (`admin_jadwal_tetap_http`), bukan di peta."""
+bila ada sesi berkuki. Setujui/Tolak memakai form putus halaman guru (`admin_jadwal_tetap_http`) dengan `kembali=kapasitas`."""
 from __future__ import annotations
 
 from typing import List, Mapping, Optional

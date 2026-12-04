@@ -4,6 +4,7 @@ from datetime import date
 
 import admin_kapasitas_cari as cari_mod
 import admin_kapasitas_pages as halaman
+import admin_kapasitas_perguru as perguru
 
 POLA_RADIO = re.compile(r'<input type="radio" name="(cj_\w+)" value="([^"]*)"( checked)?')
 SENIN = date(2026, 12, 7)
@@ -74,7 +75,7 @@ def test_mode_per_jam_jadwal_tetap_di_kiri_dan_peta_di_kolom_kanan():
 
 def test_kartu_jadwal_dan_cari_memakai_kelas_kap_kartu_untuk_padding_kepala():
     assert 'class="admin-kartu kap-kartu" aria-labelledby="h-grid"' in halaman.halaman(_view())
-    assert 'class="admin-kartu kap-kartu" aria-labelledby="h-cari"' in cari_mod.kartu(None, None, False, {})
+    assert 'class="admin-kartu kap-kartu kap-cari" aria-labelledby="h-cari"' in cari_mod.kartu(None, None, False, {})
 
 
 def test_tabel_guru_dilipat_di_bawah_dan_tetap_ada():
@@ -82,3 +83,24 @@ def test_tabel_guru_dilipat_di_bawah_dan_tetap_ada():
 
     assert '<details class="kap-lipat"><summary>Semua guru pekan ini (0)</summary>' in isi
     assert 'aria-label="Guru pekan ini"' in isi
+
+
+def test_kepala_peta_memuat_chip_mode_sebaris_dengan_judul_dan_kelas_di_bawahnya():
+    isi = halaman.halaman(_view())
+
+    assert '<div class="admin-kartu-kepala kap-kepala"><h2 id="h-peta">Peta kapasitas</h2>' in isi
+    assert isi.index('aria-label="Tampilan peta"') < isi.index('aria-label="Saring kelas"') < isi.index('class="kap-nav"')
+
+
+def test_per_guru_chip_mode_dan_kelas_ada_di_dalam_kartu_jadwal_semua_guru():
+    isi = halaman.halaman(dict(_view(), tampil=perguru.Tampil(guru=True)))
+
+    assert isi.count('aria-label="Tampilan peta"') == 1 and isi.count('aria-label="Saring kelas"') == 1
+    assert isi.index('aria-labelledby="h-peta"') < isi.index('aria-label="Tampilan peta"') < isi.index('aria-label="Hari"')
+
+
+def test_tombol_cari_jam_kosong_kecil_dan_kartu_memakai_kap_cari():
+    isi = cari_mod.kartu(None, None, False, {})
+
+    assert 'class="admin-tombol admin-tombol-kecil" type="submit">Cari jam kosong</button>' in isi
+    assert 'class="admin-kartu kap-kartu kap-cari"' in isi

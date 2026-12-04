@@ -114,7 +114,7 @@ def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
     pil_b = kontrol_pil.pil("cj_b", HARI_PILIHAN, cari.hari_b if cari else HARI_B_BAWAAN,
                             legend="Hari kedua", kelas="kap-pil")
     return ('<form method="get" action="%s" class="admin-form-pendek">%s%s%s%s'
-            '<button class="admin-tombol" type="submit">Cari jam kosong</button></form>' % (
+            '<button class="admin-tombol admin-tombol-kecil" type="submit">Cari jam kosong</button></form>' % (
                 RUTE, sembunyi, pil_kelas, pil_a, pil_b))
 
 
@@ -148,5 +148,5 @@ def kartu(cari: Optional[Cari], hasil: Optional[Hasil], galat: bool, tersembunyi
         tubuh = '<p class="admin-meta">%s</p>' % _e(COPY_PILIH)
     else:
         tubuh = _hasil(cari, hasil, tersembunyi) + tawarkan.kartu(cari, tawaran)
-    return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-cari"><div class="admin-kartu-kepala"><h2 id="h-cari">Cari jam kosong'
+    return ('<section class="admin-kartu kap-kartu kap-cari" aria-labelledby="h-cari"><div class="admin-kartu-kepala"><h2 id="h-cari">Cari jam kosong'
             '</h2></div><p class="admin-meta">%s</p>%s%s</section>' % (_e(COPY_PETUNJUK), _form(cari, tersembunyi), tubuh))

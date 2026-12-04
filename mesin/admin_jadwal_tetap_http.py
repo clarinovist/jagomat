@@ -192,7 +192,7 @@ def _menunggu_view(guru: str, menunggu: Optional[dict], principal, sesi: Optiona
 
 
 def token_putus(principal, sesi: str, usulan_id: int) -> dict:
-    """Token Setujui/Tolak untuk satu usulan (dipakai juga kartu Pengajuan dari guru di peta kapasitas)."""
+    """Token Setujui/Tolak untuk satu usulan (dipakai juga kartu Perlu keputusan di Ketersediaan guru)."""
     return {putusan: _token(principal, sesi, _aksi_putus(usulan_id, putusan)) for putusan in tetap.PUTUSAN_SAH}
 
 
@@ -310,7 +310,7 @@ def _baca_isian(penangan) -> dict:
 
 
 def _kembali(data: dict) -> Optional[str]:
-    """Nilai `kembali` opsional: hanya "kapasitas" (kartu Pengajuan dari guru). Nilai lain = 400."""
+    """Nilai `kembali` opsional: hanya "kapasitas" (kartu Perlu keputusan). Nilai lain = 400."""
     if KUNCI_KEMBALI not in data:
         return None
     if data[KUNCI_KEMBALI] != KEMBALI_KAPASITAS:

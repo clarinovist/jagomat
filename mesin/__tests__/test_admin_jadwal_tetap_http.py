@@ -17,7 +17,7 @@ import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_dasar as tetap
 import admin_jadwal_tetap_http as jt
 import admin_jurnal_koreksi_http as kh
-from admin_pesanan_kit import id_admin, login_admin, minta_admin
+from admin_pesanan_kit import id_admin, login_admin, lokasi, minta_admin
 from cek_http_kit import AKUN_A, AKUN_ADMIN, AKUN_B, AKUN_MURID, id_akun, minta_mentah, server  # noqa: F401
 from harian_kit import jam  # noqa: F401
 import sessions
@@ -824,10 +824,11 @@ def test_detail_dan_kapasitas_menampilkan_dampak_dan_setujui_terkunci(server, co
         assert "Mulai 14 Des" in isi
     assert re.search(r'value="setuju">.*?<button[^>]*disabled', detail, re.S)
     assert "ubah jadwal tetap" in kapasitas and "0 izin, 1 perubahan jadwal" in kapasitas
-    # Peta kapasitas hanya menautkan ke halaman guru (Tinjau); Setujui/Tolak tidak diduplikasi di sana.
-    # Sejak F8 peta juga memuat form grid ketersediaan (Simpan) untuk guru terpilih, jadi `kembali` ada.
+    # Kartu Perlu keputusan memuat form putus yang sama dengan halaman guru, kembali ke peta; Setujui terkunci.
     assert 'href="%s"' % _jalur_guru(_guru_a()) in kapasitas and "Tinjau" in kapasitas
-    assert 'name="putusan"' not in kapasitas and 'name="usulan_id"' not in kapasitas
+    assert re.search(r'name="putusan" value="setuju"><input type="hidden" name="kembali" value="kapasitas">'
+                     r'<button class="admin-tombol" type="submit" disabled>', kapasitas)
+    assert 'name="putusan" value="tolak"' in kapasitas
     assert 'name="bentuk" value="grid"' in kapasitas
     assert "Jam yang sudah dipakai murid tidak bisa dihapus" in detail
     assert POLA_MENTAH.search(kapasitas) is None
@@ -879,3 +880,31 @@ def test_daftar_tanpa_form_grid_tidak_memuat_skrip(server, cookie, berkas_tetap)
     assert gb.SKRIP_GRID_JADWAL not in isi
     csp = {k.lower(): v for k, v in kepala.items()}["content-security-policy"]
     assert gb.HASH_GRID_JADWAL not in csp
+
+
+# --- kartu Perlu keputusan di Ketersediaan guru: Setujui/Tolak memakai rute putus halaman guru ------------
+
+def _hidupkan_kartu_keputusan(monkeypatch, tmp_path) -> None:
+    """Kartu Perlu keputusan dengan kartu tawar pengganti: sakelar izin dan tawar menyala, DB pengganti sementara."""
+    import guru_izin_aturan
+    import guru_pengganti_tawar as gpt
+    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
+    monkeypatch.setattr(gpt, "aktif", lambda: True)
+    monkeypatch.setenv(gpt.ENV_BERKAS_DB, str(tmp_path / "guru-pengganti-uji.db"))
+
+
+@pytest.mark.parametrize("kartu_tawar", [False, True])
+def test_setujui_dari_kartu_perlu_keputusan_memutus_lalu_kembali_ke_peta(
+        server, cookie, berkas_tetap, admin_jadwal, monkeypatch, tmp_path, kartu_tawar):
+    if kartu_tawar:
+        _hidupkan_kartu_keputusan(monkeypatch, tmp_path)
+    usulan_id = _usul(_guru_a(), BLOK_SENIN)
+    isian = _form_putus(_halaman(server, "/admin/jadwal/kapasitas", cookie), usulan_id, "setuju")
+    assert isian["kembali"] == "kapasitas"
+
+    kode, _isi, tajuk = minta_admin(server, _jalur_guru(_guru_a()), cookie, isian)
+
+    assert kode == 303 and lokasi(tajuk) == "/admin/jadwal/kapasitas"
+    assert tetap.menunggu(_guru_a()) is None
+    riwayat = tetap.riwayat(_guru_a(), batas=tetap.BATAS_RIWAYAT_BAWAAN)
+    assert riwayat[0]["putusan"] == "setuju"

@@ -1127,4 +1127,26 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .kap-daftar .kap-antre:has(details) {{ grid-template-columns: 8.5rem minmax(0, 1fr); }}
 .kap-daftar .kap-antre:has(details) > .kap-aksi {{ grid-column: 2; justify-content: flex-start; }}
 @media (max-width: 40rem) {{ .kap-daftar .kap-antre, .kap-daftar .kap-antre:has(details) {{ grid-template-columns: minmax(0, 1fr); }} .kap-daftar .kap-antre:has(details) > .kap-aksi {{ grid-column: 1; }} }}
+/* Ketersediaan guru ikut mockup (5 Des 2026): Cari jam kosong dengan pil kecil sebaris dan tombol kecil, kepala peta dengan chip mode sebaris, navigasi pekan sebagai tombol kecil, dan form pengganti selebar kartu. Blok ini berdiri sendiri di akhir GAYA_ADMIN; pil bersama (form_style) dan .admin-form-pendek global tidak diubah. */
+.kap-cari > .admin-meta {{ margin: 0 0 {T.SP_3}; }}
+.kap-cari fieldset.pil-grup {{ display: flow-root; margin: {T.SP_2} 0 0; }}
+.kap-cari fieldset.pil-grup > legend {{ float: left; width: 6.5rem; margin: {T.SP_2} 0 0; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
+.kap-cari .pil-daftar {{ display: flex; flex-wrap: wrap; gap: {T.SP_1} {T.SP_2}; }}
+.kap-cari .pil-isi {{ padding: 0 {T.SP_3}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.kap-cari .kap-daftar li {{ padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_SEDANG}; }}
+.kap-cari .kap-daftar li + li {{ margin-top: {T.SP_2}; }}
+.kap-cari > .admin-form-pendek > .admin-tombol {{ margin-top: {T.SP_3}; }}
+.kap-kepala > .kap-pilih-guru {{ margin-left: auto; }}
+.kap-kartu > .kap-pilih-guru {{ margin-bottom: {T.SP_3}; }}
+.kap-pilih-guru > span {{ align-self: center; min-width: 3.25rem; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
+.kap-nav {{ gap: {T.SP_2} {T.SP_3}; }}
+.kap-nav .admin-tautan {{ min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; }}
+.kap-legenda {{ gap: {T.SP_3}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.kap-daftar .kap-antre:has(details) > .kap-aksi {{ grid-column: 1 / -1; }}
+.kap-aksi > details {{ flex: 1 1 100%; min-width: 0; }}
+.kap-aksi details > summary {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; border: 1px solid {T.ADMIN_AKSEN}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_AKSEN}; color: {T.ADMIN_PERMUKAAN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; list-style: none; }}
+.kap-aksi details > summary::-webkit-details-marker {{ display: none; }}
+.kap-aksi details .admin-form-pendek {{ max-width: none; width: 100%; }}
+.kap-peta th, .kap-peta td {{ padding: {T.SP_1}; }}
+.kap-peta th small {{ font-weight: 400; }}
 """
