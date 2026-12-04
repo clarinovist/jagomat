@@ -17,7 +17,7 @@ import visual_renderer
 import design_tokens as T
 from learning_stage_labels import penanda_tahap
 from murid_shell import (
-    PANAH_KEMBALI, aksi_topbar, bungkus_murid, ikon_murid, kepala_murid, tombol_keluar, topbar_murid,
+    PANAH_KEMBALI, aksi_topbar, bungkus_murid, ikon_murid, kepala_murid, slot_tumpuk, tombol_keluar, topbar_murid,
 )
 from topics import Topik, dari_sesi
 from students import (
@@ -217,6 +217,13 @@ def _hero_sapaan(nama: str) -> str:
     return f'<div class="murid-sapa-st">{brand.maskot("menyapa", 96, kelas="murid-sapa-maskot-st")}{hero}</div>'
 
 
+def _label_topbar(nama: str, level: str) -> str:
+    """Label topbar beranda tanpa les (mockup Ruang Anak): "Nama · Kelas N"; kelas tak dikenal = nama saja."""
+    from templates import label_kelas
+    kelas = label_kelas(level)
+    return f"{nama} · {kelas}" if kelas.startswith("Kelas ") else nama
+
+
 def _sapaan_les(nama: str, kini_buka: str = "") -> str:
     """Sapaan ringkas beranda les: maskot di kiri, nama besar, tanggal (dan jam WIB saat jendela Masuk kelas buka)."""
     import domain_clock
@@ -289,8 +296,8 @@ def halaman_daftar_sesi_baru(
     else:
         # urutan mockup Ruang Anak: pekerjaan dulu (cek, jadwal, tugas, latihan utama), lalu Latihan Harian dan
         # lencana, baru ajakan "Bisa dibuka bersama Ayah/Bunda" (promo, Peta, Belajar bareng guru) di bawah.
-        kolom = (kartu_cek + kartu_jadwal + kartu_tugas + kolom + kartu_harian + kartu_lencana + promo_langganan
-                 + kartu_peta + kartu_belajar)
+        kolom = (kartu_cek + kartu_jadwal + kartu_tugas + kolom + kartu_harian + kartu_lencana + kartu_peta
+                 + promo_langganan + kartu_belajar)
     if tugas and not ada_paket:
         kolom += (
             '<section class="murid-latihan-lain-st" aria-labelledby="judul-lain">'
@@ -324,7 +331,7 @@ def halaman_daftar_sesi_baru(
             f'<span>{_escape(info_les)}</span></span>{tombol_keluar()}</div>'
         )
     else:
-        topbar = topbar_murid(tombol_keluar())
+        topbar = topbar_murid(slot_tumpuk(_label_topbar(nama, data.get("level") or ""), tombol_keluar()))
     sapaan = _sapaan_les(nama, kini_buka) if ada_paket else _hero_sapaan(nama)
     gaya_les = ""
     if ada_paket:

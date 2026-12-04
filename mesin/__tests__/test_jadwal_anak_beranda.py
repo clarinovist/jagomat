@@ -305,6 +305,24 @@ def test_beranda_tanpa_les_pekerjaan_dulu_lalu_harian_lalu_ajakan(siap):
         isi = student_pages.halaman_daftar_sesi_baru(
             kon, siap.a.siswa_id, siap.a.akun[0], kartu_tugas='<i id="uji-tugas"></i>',
             kartu_harian='<i id="uji-harian"></i>', kartu_lencana='<i id="uji-lencana"></i>',
-            kartu_peta='<i id="uji-peta"></i>', kartu_belajar='<i id="uji-belajar"></i>').decode("utf-8")
-    urutan = [isi.index(f'id="uji-{n}"') for n in ("tugas", "harian", "lencana", "peta", "belajar")]
+            kartu_peta='<i id="uji-peta"></i>', promo_langganan='<i id="uji-promo"></i>',
+            kartu_belajar='<i id="uji-belajar"></i>').decode("utf-8")
+    urutan = [isi.index(f'id="uji-{n}"') for n in ("tugas", "harian", "lencana", "peta", "promo", "belajar")]
     assert urutan == sorted(urutan)
+
+
+
+def test_topbar_beranda_tanpa_les_nama_dan_kelas_di_atas_keluar(siap):
+    """Mockup Ruang Anak: label nama (dan kelas bila dikenal) di slot kanan, tombol Keluar tetap di bawahnya."""
+    import re
+    with siap.buka() as kon:
+        isi = student_pages.halaman_daftar_sesi_baru(kon, siap.a.siswa_id, siap.a.akun[0]).decode("utf-8")
+    topbar = re.search(r'<header class="murid-topbar-st">.*?</header>', isi, re.S).group(0)
+    assert 'class="murid-topbar-tumpuk-st"' in topbar and ">Keluar</button>" in topbar
+    assert topbar.index("murid-topbar-label-st") < topbar.index(">Keluar<")
+
+
+def test_label_topbar_kelas_dikenal_dan_tidak_dikenal():
+    assert student_pages._label_topbar("Raka", "P4") == "Raka · Kelas 4"
+    assert student_pages._label_topbar("Raka", "") == "Raka"
+    assert student_pages._label_topbar("Raka", "XYZ") == "Raka"
