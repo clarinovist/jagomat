@@ -103,7 +103,7 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Orang: guru, anak, lembaga, profil guru | `/admin?section=guru`, `/admin/siswa`, `/admin/lembaga…`, `/admin/profil-guru` | `admin_http`, `admin_lembaga_http`, `admin_profil_guru_http`, `admin_guru_*`, `admin_anak_*` | — | Live |
 | Orang: honor guru | `/admin/honor…` | `admin_honor_http` | `honor_guru_aktif` | Live, sakelar mati |
 | Konten: kurikulum, CP, label, cetakan | `/admin/kurikulum…` | `admin_kurikulum_*_http` | — | Live |
-| Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA`; unggah contoh: `lomba_unggah_aktif` | Live (unggah: sakelar mati) |
+| Konten: Lomba (event, bank, contoh soal) | `/admin/lomba…` | `admin_lomba_http`, `admin_lomba_contoh_http` | `OSN_LOMBA`; unggah contoh: `lomba_unggah_aktif` | Live (unggah: sakelar hidup sejak 4 Des 2026) |
 | Sistem: sakelar fitur, pengaturan les | `/admin/sakelar`, `/admin/kelas/pengaturan-les` | `admin_sakelar_http`, `pengaturan_les_admin_http` | — | Live |
 
 ## Mockup yang belum dibangun
