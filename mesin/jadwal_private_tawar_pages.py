@@ -10,6 +10,7 @@ import html
 from typing import Mapping, Optional, Sequence
 
 import admin_verifikasi_pages as vp
+import kontrol_slot
 from jadwal_private_pola_aturan import teks_pola
 from jadwal_private_tawar import Chip, tanggal_teks
 
@@ -23,6 +24,7 @@ COPY_TOMBOL = "Tawarkan jam lain"
 COPY_TOMBOL_MINTA = "Tawarkan jam ini"
 COPY_PILIH_GURU = "Pilih guru"
 COPY_LIHAT = "Lihat jam kosong"
+COPY_MINTA_PENUH = "Semua jam pilihan sudah penuh; tidak ada jam yang bisa ditawarkan."
 COPY_TANPA_CHIP = ("Tidak ada jam kosong untuk guru ini pada dua hari pilihan orang tua (bentrok dengan jadwal guru, "
                    "di luar jam tetap guru, atau melewati masa akses paket). Coba guru lain atau tolak pola ini.")
 COPY_CATATAN = ("Tawaran dicatat setelah dipilih, dan pesannya belum dikirim. Kirim dari antrean Pesan WhatsApp, lalu "
@@ -82,10 +84,10 @@ def halaman_pilih(pola, label_anak: str, guru: Mapping[str, str], guru_id: str, 
 
 def form_tawar_minta(minta_id: int, pilihan: Sequence[Mapping], token: Mapping) -> str:
     """Form tawaran jam penuh: pilih satu kode grid yang masih tidak penuh (dicek ulang di server)."""
-    opsi = "".join('<option value="%s">%s%s</option>'
-                   % (_e(p["kode"]), _e(p["label"]), " (hampir habis)" if p["hampir"] else "") for p in pilihan)
+    slot = kontrol_slot.pilih_slot("kode", pilihan, legend="Jam kosong")
+    if not slot:
+        return '<p class="admin-meta">%s</p>' % _e(COPY_MINTA_PENUH)
     return ('<form method="post" action="%s" class="admin-form-pendek"><p class="admin-meta">%s</p>%s'
-            '<input type="hidden" name="id" value="%d">'
-            '<label>Jam kosong<select name="kode" required>%s</select></label>'
+            '<input type="hidden" name="id" value="%d">%s'
             '<button class="admin-tombol admin-tombol-sekunder" type="submit">%s</button></form>'
-            % (RUTE_MINTA, _e(COPY_MINTA), _hidden(token), minta_id, opsi, _e(COPY_TOMBOL_MINTA)))
+            % (RUTE_MINTA, _e(COPY_MINTA), _hidden(token), minta_id, slot, _e(COPY_TOMBOL_MINTA)))

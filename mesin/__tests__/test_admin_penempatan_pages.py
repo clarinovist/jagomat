@@ -190,7 +190,7 @@ def test_jam_penuh_dicoret_dan_bertulisan_penuh_dan_tidak_di_pilihan():
                {"kode": "1-3-17:00", "label": "Senin & Rabu pukul 17.00 WIB", "penuh": False, "hampir": False}]
     html = pages.halaman(_vm(kasus=[_kasus(pilihan=pilihan, token_kunci=TOKEN)]))
     assert "pen-pilihan-penuh" in html and "(penuh)" in html
-    assert '<option value="1-3-17:00">' in html and '<option value="1-3-15:00">' not in html
+    assert 'name="pilihan" value="1-3-17:00"' in html and 'name="pilihan" value="1-3-15:00"' not in html
 
 
 def test_chip_jam_dibatasi_dan_menyebut_sisanya():

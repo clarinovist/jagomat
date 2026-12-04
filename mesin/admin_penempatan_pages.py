@@ -16,6 +16,7 @@ import admin_pola
 import admin_verifikasi_pages as vp
 import kelas_admin_pages as kelas_ui
 import kode_murid
+import kontrol_slot
 import jadwal_private_tawar_pages as tawar_ui
 
 RUTE = "/admin/kelas/penempatan-murid"
@@ -195,14 +196,16 @@ def _pilih_guru_kunci(calon: List[dict]) -> str:
     return '<label>Guru<select name="guru_id">%s</select></label>' % "".join(opsi)
 
 
+COPY_SLOT_PENUH = "Semua jam pilihan sudah penuh; tawarkan jam lain ke orang tua."
+
+
 def _form_kunci(k: dict) -> str:
     if k["tanpa_jam"]:
         return '<p class="admin-meta">Tidak ada jam guru kosong; isi jadwal tetap guru atau hubungi orang tua.</p>'
-    bisa = [p for p in k["pilihan"] if not p["penuh"]]
-    opsi = "".join('<option value="%s">%s%s</option>' % (_e(p["kode"]), _e(p["label"]),
-                                                       " (hampir habis)" if p["hampir"] else "") for p in bisa)
-    isi = ('<label>Hari &amp; jam<select name="pilihan" required>%s</select></label>%s'
-           % (opsi, _pilih_guru_kunci(k["calon"])))
+    slot = kontrol_slot.pilih_slot("pilihan", [p for p in k["pilihan"] if not p["penuh"]], legend="Hari & jam")
+    if not slot:
+        return '<p class="admin-meta">%s</p>' % _e(COPY_SLOT_PENUH)
+    isi = slot + _pilih_guru_kunci(k["calon"])
     return _form(k["token_kunci"], AKSI_KUNCI, isi, "Tempatkan + buat 8 pertemuan")
 
 
