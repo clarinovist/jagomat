@@ -332,7 +332,7 @@ def test_baris_anak_tanpa_sesi_menampilkan_chip_tiga_hari_belum_latihan(s):
 # --- token form Atur di panel (Low #4, 4 Des 2026) ----------------------------------------------------------
 
 def _token_atur(isi: bytes) -> str:
-    form = isi[isi.index(b"form-atur"):]
+    form = isi[isi.index(b'form-atur" method="post"'):]
     cocok = re.search(rb'name="token" value="([^"]+)"', form)
     assert cocok is not None, "token form Atur tidak ditemukan"
     return cocok.group(1).decode()
