@@ -14,7 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import guru_honor_dasar  # noqa: E402
-import guru_jadwal_tetap_pages  # noqa: E402
+import guru_ketersediaan_v2  # noqa: E402
 import guru_notifikasi_dasar  # noqa: E402
 import guru_panel_http as panel  # noqa: E402
 import guru_v2_pages as v2  # noqa: E402
@@ -199,7 +199,7 @@ def test_kartu_murid_baru_memberi_tahu_admin_bisa_melihat_pembukaan():
 
 def test_ketersediaan_memakai_subjudul_mockup(monkeypatch):
     # Arrange
-    monkeypatch.setattr(guru_jadwal_tetap_pages, "_kartu_tetap", lambda tampilan: "")
+    monkeypatch.setattr(guru_ketersediaan_v2, "kartu_tetap", lambda tampilan: "")
     monkeypatch.setattr(guru_notifikasi_dasar, "aktif", lambda: False)
 
     # Act

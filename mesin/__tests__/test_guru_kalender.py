@@ -125,6 +125,20 @@ def test_dampak_izin_di_ketersediaan(server, jadwal, jam, monkeypatch):
     assert kode == 200 and "sesi terdampak" in isi
 
 
+def test_ketersediaan_v2_lewat_http_memakai_markup_mockup(server, jadwal, jam, v2_hidup, monkeypatch):
+    """Jalur Panel Guru v2: kartu bergaya v2 (grid, izin, pengajuan), bukan markup v1 tanpa CSS."""
+    jam.nilai = "2026-11-24T01:55:00"
+    monkeypatch.setattr(guru_izin_aturan, "aktif", lambda: True)
+    guru_a_id = auth.cari_akun(AKUN_A[0])["id_akun"]
+    guru_izin.ajukan(guru_a_id, "2026-11-28", "Acara", kini="2026-11-20T01:00:00", hari_minimal=1)
+    kode, isi, _ = server.minta("/guru/jadwal-tetap", auth=AKUN_A)
+    assert kode == 200
+    badan = isi.split('<main class="v2-isi">', 1)[1]
+    assert "Ketersediaan saya" in badan and 'aria-labelledby="h-pekan"' in badan
+    assert 'class="v2-form-izin"' in badan and 'class="v2-ajuan-g"' in badan
+    assert 'class="kt-' not in badan
+
+
 def test_bug3_label_periode_rentang_tanggal_bukan_kode_iso(server, jadwal, jam, v2_hidup):
     """BUG-3: navigasi minggu menampilkan rentang tanggal, bukan 'Minggu 2026-W48'."""
     jam.nilai = "2026-11-24T01:55:00"

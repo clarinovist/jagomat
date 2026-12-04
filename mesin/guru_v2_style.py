@@ -560,6 +560,39 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}dampak-g {{ background: {T.ANAK_PERHATIAN_LATAR}; border: 1px solid {T.LAPORAN_V3_HERO_TEPI};
   border-radius: 12px; padding: 10px 12px; font-size: .84rem; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .{P}dampak-g b {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.{P}m-izin {{ background: {T.LATAR_REVIEW}; box-shadow: inset 0 0 0 1px {T.BORDER_CATATAN}; }}
+.{P}mgrid th small {{ display: block; font-weight: 600; color: {T.PG_SUBTLE}; }}
+.{P}nav-m {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; margin: 0 0 {T.SP_2}; }}
+.{P}riw-tetap b {{ font: 700 .88rem {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums; }}
+.{P}ajuan-g .{P}riw {{ margin-top: {T.SP_1}; }}
+.{P}kartu-tetap .{P}ajuan-g, .{P}kabar {{ margin-top: {T.SP_3}; }}
+.{P}form-izin textarea {{ min-height: 72px; padding: 10px; resize: vertical; }}
+.{P}form-izin .{P}lbl, .{P}form-izin .{P}bantu {{ margin: 0; }}
+.{P}aksi-ajuan {{ margin-top: {T.SP_1}; }}
+/* Formulir perubahan jadwal tetap: markup v1 (`guru_jadwal_tetap_pages._form_ubah`), field identik. */
+.{P}ubah-tetap {{ margin-top: {T.SP_3}; }}
+.{P}ubah-tetap details > summary {{ list-style: none; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; min-height: {T.TARGET_SENTUH}; border-radius: 12px; border: 1.5px solid {T.AKSEN_TEAL_TUA};
+  color: {T.AKSEN_TEAL_TUA}; background: {T.LATAR_KARTU}; font: 800 .9rem {T.FONT_HEADLINE}; text-align: center; }}
+.{P}ubah-tetap details > summary::-webkit-details-marker {{ display: none; }}
+.{P}ubah-tetap details[open] > summary {{ margin-bottom: {T.SP_3}; }}
+.{P}ubah-tetap form {{ display: flex; flex-direction: column; gap: {T.SP_3}; margin: 0; }}
+.{P}ubah-tetap form > label {{ font: 800 .9rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.{P}ubah-tetap fieldset {{ border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 12px; margin: 0;
+  padding: {T.SP_2} {T.SP_3} {T.SP_3}; display: grid; gap: {T.SP_2}; counter-reset: blok; min-width: 0; }}
+.{P}ubah-tetap legend {{ font: 800 .86rem {T.FONT_HEADLINE}; padding: 0 {T.SP_1}; }}
+.{P}ubah-tetap .jt-blok-st {{ display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: {T.SP_2}; align-items: center; counter-increment: blok; }}
+.{P}ubah-tetap .jt-blok-st::before {{ content: "Blok " counter(blok); font: 700 .76rem {T.FONT_HEADLINE}; color: {T.PG_SUBTLE}; }}
+.{P}ubah-tetap .jt-blok-st label {{ position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; }}
+.{P}ubah-tetap select {{ min-height: {T.TARGET_SENTUH}; border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL};
+  border-radius: 10px; padding: 0 8px; font: 600 .88rem {T.FONT_BODY}; color: {T.TEKS_JUDUL};
+  background: {T.LATAR_KARTU}; width: 100%; min-width: 0; }}
+.{P}ubah-tetap .jt-meta-st {{ font-size: .8rem; color: {T.PG_SUBTLE}; margin: 0; }}
+.{P}ubah-tetap .jt-tombol-st {{ min-height: {T.TARGET_SENTUH}; border: 0; border-radius: 12px; cursor: pointer;
+  background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 800 .9rem {T.FONT_HEADLINE}; width: 100%; }}
+.{P}ubah-tetap :focus-visible, .{P}form-izin :focus-visible {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
 
 /* Honor. */
 .{P}ring-h {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }}

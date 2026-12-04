@@ -1152,13 +1152,9 @@ def _keterangan_persen(rincian) -> str:
 
 
 def ketersediaan(tampilan: Mapping, bagian: Mapping, *, menu: list, nama_guru: str, wa: str = "") -> bytes:
-    import guru_jadwal_tetap_pages as kt
-    isi = (
-        S.judul("Ketersediaan", "Jadwal tetap ini disepakati bersama admin saat wawancara. Jam kosong otomatis ditawarkan ke orang tua.")
-        + S.kartu('<h3>Jadwal tetap saya</h3>%s' % kt._kartu_tetap(tampilan))
-        + ('<div class="%sgrid2"><div class="%skolom">%s</div><div class="%skolom">%s%s</div></div>'
-           % (P, P, bagian.get("pekan", ""), P, bagian.get("izin", ""), bagian.get("pengajuan", "")))
-    )
+    """`bagian` = HTML kartu v2 dari `guru_ketersediaan_v2` (pekan, izin, pengajuan); markup v1 tidak dipakai di sini."""
+    import guru_ketersediaan_v2 as kv2
+    isi = kv2.isi_layar(tampilan, bagian)
     return S.halaman("/guru/jadwal-tetap", menu, isi, judul="Ketersediaan", nama=nama_guru, wa=wa,
                      sub_profil="Guru matematika SD · 3–6")
 

@@ -168,16 +168,14 @@ def _kirim_halaman(penangan, principal, tersimpan: bool, senin: date, hari_ini: 
     tampilan = {**keadaan, "token": token, "tersimpan": tersimpan, "opsi_mulai": aturan.senin_berlaku(hari_ini),
                 "mulai_terpilih": keadaan["menunggu_mulai"]}
     izin, izin_galat = guru_izin_http.izin_aman(penangan, principal)
-    bagian = {
-        "gaya": ketersediaan.GAYA,
-        "pekan": ketersediaan.bagian_pekan(guru_izin_http.pekan_aman(principal.id_akun, senin), senin,
-                                           _nav(senin, kapasitas.senin_dari(hari_ini))),
-        "izin": ketersediaan.bagian_izin(izin),
-        "pengajuan": ketersediaan.bagian_pengajuan(izin, keadaan["usulan"], izin_galat),
-    }
+    pekan = guru_izin_http.pekan_aman(principal.id_akun, senin)
+    nav = _nav(senin, kapasitas.senin_dari(hari_ini))
     import guru_panel_http
     if guru_panel_http.aktif():
+        import guru_ketersediaan_v2 as kv2
         import guru_v2_pages
+        bagian = {"pekan": kv2.bagian_pekan(pekan, senin, nav), "izin": kv2.bagian_izin(izin),
+                  "pengajuan": kv2.bagian_pengajuan(izin, keadaan["usulan"], izin_galat)}
         gerbang = guru_panel_http._gerbang(principal)
         gerbang["lembaga"] = guru_panel_http._pemilik_lembaga(principal)
         cat, periksa = guru_panel_http._lencana(principal, gerbang)
@@ -185,6 +183,12 @@ def _kirim_halaman(penangan, principal, tersimpan: bool, senin: date, hari_ini: 
             tampilan, bagian, menu=guru_panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
             nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or ""))
         return
+    bagian = {
+        "gaya": ketersediaan.GAYA,
+        "pekan": ketersediaan.bagian_pekan(pekan, senin, nav),
+        "izin": ketersediaan.bagian_izin(izin),
+        "pengajuan": ketersediaan.bagian_pengajuan(izin, keadaan["usulan"], izin_galat),
+    }
     penangan._kirim_privat(halaman.halaman_tetap(jadwal_http._ident(principal), tampilan, bagian,
                                                  guru_panel_http.menu_halaman(halaman.RUTE, principal)))
 
