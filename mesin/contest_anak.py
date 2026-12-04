@@ -115,13 +115,14 @@ def muat_ringkas(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) 
     `baca_saja=True` (jalur tautan tanpa tulis): tidak menutup sesi, `berjalan` selalu None, dan riwayat dibaca dengan
     `R.riwayat_sesi(baca_saja=True)`. Hanya untuk pembaca yang tidak memakai sesi berjalan (kartu Persiapan lomba).
 
-    Riwayat, nilai, dan target hanya dari sesi event penugasan terpilih (`paket.id`); sesi berjalan tidak difilter.
+    Riwayat, nilai, target, dan sesi berjalan hanya dari event penugasan terpilih (`paket.id`): sesi berjalan event lain
+    tidak tampil sebagai "Lanjutkan" dan tidak ditutup di sini (baca tanpa efek); ia dikumpulkan saat anak menekan Mulai.
     Tanpa penugasan yang event-nya terbaca -> `PaketTidakAda`. Pemanggil wajib lolos gerbang lebih dulu.
     """
     paket = paket_untuk_anak(kon, siswa_id)
     if paket is None:
         raise PaketTidakAda(siswa_id)
-    berjalan = None if baca_saja else K.sesi_berjalan(kon, siswa_id, sekarang)
+    berjalan = None if baca_saja else K.sesi_berjalan_event(kon, siswa_id, sekarang, paket.id)
     terisi = K.nomor_terjawab(kon, siswa_id, berjalan.id) if berjalan else frozenset()
     semua = R.riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja, paket_id=paket.id)
     sah = _saring_sah(kon, siswa_id, semua)
