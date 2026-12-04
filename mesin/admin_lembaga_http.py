@@ -5,7 +5,7 @@ bertanda tangan per aksi yang terikat sesi, dan sandi admin (`reauth`). Target (
 dilepas) diikat di dalam tinjauan; isian form hanya boleh mengulang nilai itu. Galat sandi/tinjauan/CSRF
 ditolak 403 sebelum isian dibaca, jadi tidak ada perubahan data.
 
-GET hanya membaca. `?baru=1` membuka form buat di `<details>` tanpa JavaScript; jumlah anak per lembaga
+GET hanya membaca. `?baru=1` menampilkan section form buat (tersembunyi tanpa parameter itu) tanpa JavaScript; jumlah anak per lembaga
 dihitung dari pembaca yang sudah ada (`lembaga_store.jumlah_anak_guru`), tanpa nama anak.
 """
 from __future__ import annotations

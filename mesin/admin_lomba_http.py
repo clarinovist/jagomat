@@ -193,10 +193,10 @@ def _nilai_ulang(bawaan: Mapping, isian: Mapping) -> dict:
 
 # --- GET ---------------------------------------------------------------------------------------
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, aksi_header: str = "") -> None:
     h._kirim_privat(penangan, h._halaman_admin(
         principal, SEKSI, isi, penangan=penangan, skrip=True, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL,
-        skrip_tambahan=contoh.SKRIP_UNGGAH),
+        skrip_tambahan=contoh.SKRIP_UNGGAH, aksi_header=aksi_header),
         kode, skrip=True, skrip_tambahan=contoh.SKRIP_UNGGAH)
 
 
@@ -212,7 +212,7 @@ def _get(penangan, principal, jenis: str, id_event: Optional[str]) -> None:
             _kirim(penangan, principal, _isi_bank(penangan, principal, hasil))
         else:
             daftar = halaman.halaman_daftar(store.daftar_event(), store.jumlah_penugasan_aktif(), _hari_ini(_kini()))
-            _kirim(penangan, principal, daftar)
+            _kirim(penangan, principal, daftar, aksi_header=halaman.aksi_kepala_daftar())
     elif jenis == JENIS_BARU:
         _kueri_kosong(penangan)
         sesi = _sesi_cookie(penangan, principal)

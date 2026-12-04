@@ -139,6 +139,17 @@ def test_daftar_menyediakan_tombol_buat_dan_ubah_per_event(server):
     assert f'href="{RUTE}/{ID_CORE}"' in isi
 
 
+def test_buat_event_di_kepala_halaman_bukan_di_bawah_tab(server):
+    cookie = _cookie_admin(server)
+
+    kode, isi, _tajuk = _get(server, RUTE, cookie)
+
+    assert kode == 200
+    assert f'<div class="admin-aksi-header"><a class="admin-tombol" href="{RUTE}/baru">Buat event</a></div>' in isi
+    assert isi.count('>Buat event</a>') == 1
+    assert '<p class="admin-aksi-header">' not in isi
+
+
 # --- form ubah ----------------------------------------------------------------------------------
 
 def test_form_ubah_menampilkan_isian_per_event_sebagai_radio(server):

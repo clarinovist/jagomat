@@ -165,7 +165,7 @@ def _tabel_event(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_
     """Satu tabel: aktif, lalu draf, lalu arsip. Di dalam setiap status urutan masukan (tanggal) dipertahankan."""
     terurut = sorted(baris, key=lambda b: URUTAN_STATUS[b["status"]])
     isi = "".join(_baris_event(b, jumlah_anak.get(b["id"], 0), hari_ini) for b in terurut)
-    return ('<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
+    return ('<div class="admin-tabel-wrap admin-lomba-tabel"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
             '<th>Event</th><th>Tanggal lomba</th><th>Bank soal</th><th data-angka>Anak</th>'
             '<th>Status</th><th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>' % isi)
 
@@ -183,13 +183,17 @@ def tab_lomba(aktif: str) -> str:
     )
 
 
+def aksi_kepala_daftar() -> str:
+    """Tombol Buat event untuk kepala halaman (aksi_header), tidak lagi di bawah tab."""
+    return '<a class="admin-tombol" href="%s">Buat event</a>' % RUTE_BARU
+
+
 def halaman_daftar(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_ini: datetime.date) -> str:
-    tombol = '<p class="admin-aksi-header"><a class="admin-tombol" href="%s">Buat event</a></p>' % RUTE_BARU
     isi = (_tabel_event(baris, jumlah_anak, hari_ini) if baris
            else '<p class="admin-meta">%s</p>' % e(COPY_DAFTAR_KOSONG))
-    kartu = ('<section class="admin-kartu" id="event"><h2>Event lomba</h2>%s<p class="admin-meta">%s</p></section>'
+    kartu = ('<section class="admin-kartu" id="event">%s<p class="admin-meta">%s</p></section>'
              % (isi, e(COPY_ALUR_STATUS)))
-    return tab_lomba(TAB_EVENT) + tombol + kartu
+    return tab_lomba(TAB_EVENT) + kartu
 
 
 def _baris_bank(ringkas: Mapping, dipakai: int, catatan: str = "") -> str:

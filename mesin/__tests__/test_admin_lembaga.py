@@ -138,7 +138,7 @@ def test_halaman_admin_memuat_form_dan_tautan_nav(data):
     assert kode == 200 and tajuk["Cache-Control"] == "no-store"
     assert 'href="/admin/lembaga"' in isi
     assert 'action="/admin/lembaga/buat"' in isi
-    assert '<details class="admin-kartu admin-lembaga-buat"' in isi
+    assert '<section class="admin-kartu admin-lembaga-buat" id="buat-lembaga" hidden>' in isi
     # Satu-satunya skrip: konfirmasi() tombol destruktif admin yang sudah disetujui.
     import admin_pages
     assert admin_pages.SKRIP_KONFIRMASI_LOGIN in isi

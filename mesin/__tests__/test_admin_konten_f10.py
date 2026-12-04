@@ -130,8 +130,8 @@ def test_bubarkan_di_zona_bahaya_dan_kartu_menampilkan_jumlah_tanpa_nama_anak(ad
     _, isi = _halaman(admin, RUTE_LEMBAGA)
     kartu = isi.split('<section class="admin-kartu admin-lembaga">', 1)[1]
     assert "<h2>Les F10</h2>" in kartu
-    assert "<h3>Koordinator</h3>" in kartu and "<strong>pemilik-f10</strong>" in kartu
-    assert "<h3>Anggota</h3>" in kartu and "<strong>anggota-f10</strong>" in kartu
+    assert '<span class="admin-pihak-peran">Koordinator</span>' in kartu and "<strong>pemilik-f10</strong>" in kartu
+    assert '<span class="admin-pihak-peran">Anggota</span>' in kartu and "<strong>anggota-f10</strong>" in kartu
     assert '<span class="admin-meta">2 guru · 2 anak</span>' in kartu
     assert "Anak Anggota F10" not in isi and "Anak Pemilik F10" not in isi
     # Bubarkan di kotak merah terpisah di luar kartu lembaga, pola ketik nama dipertahankan.
@@ -141,11 +141,13 @@ def test_bubarkan_di_zona_bahaya_dan_kartu_menampilkan_jumlah_tanpa_nama_anak(ad
     assert BUBARKAN not in kartu.split("</section>", 1)[0]
 
 
-def test_buat_lembaga_di_balik_details_dan_dibuka_lewat_query(admin):
+def test_buat_lembaga_tersembunyi_sampai_dibuka_lewat_query(admin):
     _, isi = _halaman(admin, RUTE_LEMBAGA)
-    assert '<details class="admin-kartu admin-lembaga-buat"><summary>+ Buat lembaga</summary>' in isi
+    assert '<section class="admin-kartu admin-lembaga-buat" id="buat-lembaga" hidden>' in isi
+    assert 'action="/admin/lembaga/buat"' in isi  # form tetap ada di markup, hanya tersembunyi
+    assert isi.count("+ Buat lembaga") == 1  # satu pintu: tombol kepala
     _kode, terbuka = _halaman(admin, RUTE_LEMBAGA + "?baru=1")
-    assert '<details class="admin-kartu admin-lembaga-buat" open><summary>+ Buat lembaga</summary>' in terbuka
+    assert '<section class="admin-kartu admin-lembaga-buat" id="buat-lembaga">' in terbuka
     assert 'href="/admin/lembaga?baru=1"' in isi  # tombol kepala tanpa JavaScript
     assert _halaman(admin, RUTE_LEMBAGA + "?baru=0")[0] == 404
     assert _halaman(admin, RUTE_LEMBAGA + "?x=1")[0] == 404
@@ -157,6 +159,7 @@ def test_lembaga_kosong_menampilkan_langkah_berikutnya(server):
     assert "Belum ada lembaga" in isi
     assert "Buat lembaga supaya guru bisa dikelompokkan" in isi
     assert 'href="/admin/lembaga?baru=1"' in isi
+    assert isi.count("+ Buat lembaga") == 1  # satu pintu: tombol kepala, tanpa tombol ketiga
 
 
 # --- Topik Cek: satu-satunya form adalah label --------------------------------------------
@@ -238,20 +241,30 @@ def test_form_profil_identik_action_field_csrf_dan_sandi(profil_siap):
     assert PROFIL_HAPUS not in isi.split('<section class="admin-kartu admin-profil">', 1)[1].split("</section>", 1)[0]
 
 
-def test_tambah_profil_di_balik_details_dan_dibuka_lewat_query(profil_siap):
+def test_tambah_profil_tersembunyi_sampai_dibuka_lewat_query(profil_siap):
     _, isi = _halaman(profil_siap, RUTE_PROFIL)
-    assert '<details class="admin-kartu admin-profil-baru"><summary>+ Tambah profil</summary>' in isi
+    assert '<section class="admin-kartu admin-profil-baru" id="tambah-profil" hidden>' in isi
+    assert isi.count("+ Tambah profil") == 1  # satu pintu: tombol kepala
     _kode, terbuka = _halaman(profil_siap, RUTE_PROFIL + "?baru=1")
-    assert '<details class="admin-kartu admin-profil-baru" open><summary>+ Tambah profil</summary>' in terbuka
+    assert '<section class="admin-kartu admin-profil-baru" id="tambah-profil">' in terbuka
     assert 'href="/admin/profil-guru?baru=1"' in isi
     assert _halaman(profil_siap, RUTE_PROFIL + "?baru=0")[0] == 404
     assert _halaman(profil_siap, RUTE_PROFIL + "?x=1")[0] == 404
+
+
+def test_daftar_profil_satu_kartu_dengan_satu_baris_per_profil(profil_siap):
+    _, isi = _halaman(profil_siap, RUTE_PROFIL)
+    kartu = isi.split('<section class="admin-kartu admin-profil">', 1)[1].split("</section>", 1)[0]
+    assert kartu.count('class="admin-profil-baris"') == 1
+    assert '<span class="admin-badge">Tersembunyi</span>' in kartu  # fixture belum ditandai tampil
+    assert "Ubah…" in kartu  # tindakan ubah tetap ada, terlipat
 
 
 def test_profil_kosong_menampilkan_langkah_berikutnya(admin):
     pg.migrasikan(admin_store.BAWAAN, sekarang=2)
     _, isi = _halaman(admin, RUTE_PROFIL)
     assert "Belum ada profil guru" in isi
+    assert isi.count("+ Tambah profil") == 1  # satu pintu: tombol kepala saja
     assert 'Tampilkan di halaman publik' in isi  # petunjuk langkah, bukan tabel kosong
     assert 'href="/admin/profil-guru?baru=1"' in isi
 

@@ -46,7 +46,7 @@ KASUS = [
      "test_profil_guru_http.py", "test_keyerror_dan_indexerror_internal_menjadi_400_bukan_404", "404"),
     ("funnel_pages.py", 'f\'<li><b>{_e(str(g.get("nama", "")))}</b>\'', 'f\'<li><b>{str(g.get("nama", ""))}</b>\'',
      "test_profil_guru_public.py", "test_escape_langsung_pada_sumber_data_renderer", "assert"),
-    ("admin_profil_guru_pages.py", "% (e(profil.nama), status, ringkas, forms))", "% (profil.nama, status, ringkas, forms))",
+    ("admin_profil_guru_pages.py", "% (e(profil.nama), e(profil.latar), e(profil.lama_mengajar)))", "% (profil.nama, e(profil.latar), e(profil.lama_mengajar)))",
      "test_profil_guru_http.py", "test_nama_di_escape_dan_konfirmasi_hapus_menyebut_konsekuensi", "assert"),
     # guard tambahan
     (PG, "if lama.revisi != revisi or sidik_profil(lama) != sidik_awal:", "if False:",

@@ -410,8 +410,6 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-pihak-isi {{ flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: 2px; }}
 .admin-lembaga .admin-bagian, .admin-profil .admin-bagian {{ margin: 0; padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}
 .admin-lembaga > .admin-bagian:last-child, .admin-profil > .admin-bagian:last-child {{ padding-bottom: {T.SP_5}; }}
-.admin-lembaga-buat > summary, .admin-profil-baru > summary {{ display: flex; align-items: center; min-height: {T.TINGGI_KONTROL}; padding: 0; cursor: pointer; font-weight: 600; color: {T.ADMIN_AKSEN}; }}
-.admin-lembaga-buat[open] > summary, .admin-profil-baru[open] > summary {{ margin-bottom: {T.SP_4}; }}
 .admin-ringkas {{ display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12.5rem),1fr)); gap: {T.SP_3}; margin-bottom: {T.SP_4}; }}
 .admin-ringkas-kartu {{ display: flex; flex-direction: column; gap: 2px; padding: {T.SP_4} {T.SP_5}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; }}
 .admin-ringkas-kartu strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.1; }}
@@ -1077,4 +1075,19 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 /* Chip status di tabel & angka grup Hari ini ikut mockup */
 .admin-tabel td span.admin-chip {{ min-height: 0; padding: 2px {T.SP_3}; border: 0; font-size: {T.UKURAN_TEKS_LABEL}; white-space: nowrap; }}
 .admin-prioritas-jumlah {{ font-weight: 400; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+
+/* Lembaga, Lomba, Profil ikut mockup (4 Des 2026) */
+.admin-lembaga-buat[hidden], .admin-profil-baru[hidden] {{ display: none; }}
+.admin-catatan-garis {{ margin: {T.SP_4} 0; padding: {T.SP_3} {T.SP_4}; border: 1px dashed {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; }}
+.admin-lembaga-riwayat > summary {{ display: flex; align-items: center; min-height: {T.TINGGI_KONTROL}; cursor: pointer; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.admin-lembaga-baris-form {{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: {T.SP_3} {T.SP_4}; }}
+.admin-lembaga-baris-form > label {{ flex: 1 1 14rem; }}
+.admin-lembaga-baris-form > .admin-meta {{ flex: 1 1 100%; margin: 0; }}
+.admin-lembaga-baris-form > .admin-tombol {{ flex: none; }}
+.admin-lomba-tabel .admin-chip {{ min-height: 0; border-color: transparent; }}
+.admin-profil-baris {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_3} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
+.admin-profil-baris:last-child {{ border-bottom: 0; }}
+.admin-profil-urut {{ flex: none; min-width: 2.5rem; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.admin-profil-isi {{ flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_1}; }}
+.admin-profil-baris > .admin-aksi-ubah[open] {{ flex: 1 1 100%; }}
 """
