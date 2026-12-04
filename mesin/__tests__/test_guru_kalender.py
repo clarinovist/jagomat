@@ -139,6 +139,17 @@ def test_ketersediaan_v2_lewat_http_memakai_markup_mockup(server, jadwal, jam, v
     assert 'class="kt-' not in badan
 
 
+def test_ketersediaan_v2_http_grid_ketuk_dengan_skrip_berhash(server, jadwal, jam, v2_hidup):
+    """Fase 4 (K1): form v2 memuat grid ketuk; skrip disuntik dan hash-nya ada di CSP respons."""
+    import guru_jadwal_grid_browser as gb
+    jam.nilai = "2026-11-24T01:55:00"
+    kode, isi, kepala = server.minta("/guru/jadwal-tetap", auth=AKUN_A)
+    assert kode == 200
+    assert "data-grid-jadwal" in isi and "<script>" + gb.SKRIP_GRID_JADWAL + "</script>" in isi
+    csp = {k.lower(): v for k, v in kepala.items()}["content-security-policy"]
+    assert "'sha256-%s'" % gb.HASH_GRID_JADWAL in csp
+
+
 def test_bug3_label_periode_rentang_tanggal_bukan_kode_iso(server, jadwal, jam, v2_hidup):
     """BUG-3: navigasi minggu menampilkan rentang tanggal, bukan 'Minggu 2026-W48'."""
     jam.nilai = "2026-11-24T01:55:00"

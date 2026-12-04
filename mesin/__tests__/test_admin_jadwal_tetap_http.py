@@ -851,3 +851,31 @@ def test_sesi_yang_diambil_guru_pengganti_tidak_dihitung(server, cookie, berkas_
                                  oleh="admin_sintetis", kini=DIBUAT)
 
     assert dampak.sesi_terdampak(_guru_a(), baru, date(2026, 12, 14)) == []
+
+
+# --- Fase 4b: grid ketuk di form Tetapkan --------------------------------------------------------
+
+def test_form_tetapkan_memuat_grid_dan_skrip_berhash_tanpa_field_baru(server, cookie, berkas_tetap):
+    import guru_jadwal_grid_browser as gb
+    from form_serial_kit import nama_kontrol
+    tetap.tetapkan_admin(guru_akun=_guru_a(), blok="1@900-1140", admin_akun=id_admin(), dibuat=DIBUAT)
+    kode, isi, kepala = minta_admin(server, _jalur_guru(_guru_a()), cookie)
+    assert kode == 200
+    form = isi.split("data-grid-jadwal>", 1)[1].split("</form>", 1)[0]
+    assert 'class="jt-grid" data-grid hidden' in form and "data-atur-menit" in form
+    assert nama_kontrol(form) == set(aturan.KUNCI_FORM) | {"token", "aksi"}
+    assert ("<script>" + gb.SKRIP_GRID_JADWAL + "</script>") in isi
+    csp = {k.lower(): v for k, v in kepala.items()}["content-security-policy"]
+    assert "'sha256-%s'" % gb.HASH_GRID_JADWAL in csp
+    # Payload bawaan tetap = blok aktif (grid tidak mengubah apa pun tanpa interaksi).
+    data = _isi_tetapkan(isi)
+    assert (data["h1a_m"], data["h1a_s"], data["h1b_m"]) == ("900", "1140", "")
+
+
+def test_daftar_tanpa_form_grid_tidak_memuat_skrip(server, cookie, berkas_tetap):
+    import guru_jadwal_grid_browser as gb
+    kode, isi, kepala = minta_admin(server, JALUR, cookie)
+    assert kode == 200
+    assert gb.SKRIP_GRID_JADWAL not in isi
+    csp = {k.lower(): v for k, v in kepala.items()}["content-security-policy"]
+    assert gb.HASH_GRID_JADWAL not in csp

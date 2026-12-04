@@ -524,6 +524,10 @@ def lengkapi_respons(isi: bytes):
     if memiliki_draf_tugas(isi):
         skrip.append(SKRIP_DRAF_TUGAS)
         hash_skrip.append(HASH_DRAF_TUGAS)
+    from guru_jadwal_grid_browser import HASH_GRID_JADWAL, SKRIP_GRID_JADWAL, memiliki_grid_jadwal
+    if memiliki_grid_jadwal(isi):
+        skrip.append(SKRIP_GRID_JADWAL)
+        hash_skrip.append(HASH_GRID_JADWAL)
     from lembaga_browser import HASH_HITUNG_CENTANG, SKRIP_HITUNG_CENTANG, memiliki_hitung_centang
     if memiliki_hitung_centang(isi):
         skrip.append(SKRIP_HITUNG_CENTANG)

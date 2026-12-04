@@ -487,6 +487,27 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-kartu input[type=checkbox], .admin-kartu input[type=radio] {{ width: 20px; height: 20px; vertical-align: middle; margin-right: {T.SP_2}; accent-color: {T.ADMIN_AKSEN}; }}
 .admin-kartu label:has(input[type=checkbox]), .admin-kartu label:has(input[type=radio]) {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} {T.SP_3}; background: {T.ADMIN_NETRAL_LATAR}; border-radius: {T.RADIUS_SEDANG}; }}
 .admin-kartu fieldset.pil-grup {{ margin: {T.SP_3} 0; padding: 0; border: 0; border-radius: 0; }}
+/* Grid ketuk jadwal tetap (Fase 4b): sel = tombol aria-pressed, warna mengikuti tema admin. */
+.admin-kartu .jt-grid {{ display: flex; flex-direction: column; gap: {T.SP_2}; overflow-x: auto; margin: {T.SP_3} 0; }}
+.admin-kartu .jt-grid[hidden] {{ display: none; }}
+.admin-kartu .jt-meta-st {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: var(--admin-redup); }}
+.admin-kartu .jt-grid-tabel {{ border-collapse: separate; border-spacing: 3px; width: 100%; max-width: 40rem; min-width: 300px; table-layout: fixed; }}
+.admin-kartu .jt-grid-tabel caption {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+.admin-kartu .jt-grid-tabel th {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: var(--admin-redup); text-align: center; padding: 2px; }}
+.admin-kartu .jt-grid-tabel tbody th {{ text-align: right; padding-right: {T.SP_2}; width: 3.5rem; font-variant-numeric: tabular-nums; }}
+.admin-kartu .jt-grid-tabel thead td {{ width: 3.5rem; }}
+.admin-kartu .jt-grid-tabel abbr {{ text-decoration: none; }}
+.admin-kartu .jt-grid-tabel td {{ padding: 0; }}
+.admin-kartu .jt-sel {{ display: block; width: 100%; min-height: 32px; margin: 0; padding: 0; border-radius: 6px; cursor: pointer;
+  background: var(--admin-netral-latar); border: 1px dashed var(--admin-border-kuat); touch-action: manipulation; }}
+.admin-kartu .jt-sel[aria-pressed="true"] {{ background: var(--admin-aksen); border: 1px solid var(--admin-aksen); }}
+.admin-kartu .jt-sel:hover:not(:disabled) {{ border-style: solid; border-color: var(--admin-aksen); }}
+.admin-kartu .jt-sel:disabled {{ cursor: not-allowed; opacity: .55; }}
+.admin-kartu .jt-grid-ringkas {{ margin: 0; font-weight: 600; }}
+.admin-kartu .jt-grid-galat {{ margin: 0; padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; background: var(--admin-bahaya-latar); color: var(--admin-bahaya-teks); }}
+.admin-kartu .jt-atur-menit > summary {{ min-height: {T.TARGET_SENTUH}; display: flex; align-items: center; font-weight: 600; color: var(--admin-aksen-teks); }}
+.admin-kartu button[type=submit]:disabled {{ opacity: .55; cursor: not-allowed; }}
+@media (forced-colors: active) {{ .admin-kartu .jt-sel[aria-pressed="true"] {{ background: Highlight; }} }}
 .admin-kartu .pil-grup > legend {{ padding: 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-kartu .pil-grup label.pil, .admin-kartu .pil-grup label.kartu-radio {{ display: flex; margin: 0; padding: 0; min-height: 0; background: none; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .admin-kartu button:not(.tombol-mata) {{ min-height: {T.TINGGI_KONTROL}; }}

@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 from typing import Mapping, Optional, Sequence
 
+import guru_jadwal_grid as grid_jadwal
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_selisih as selisih
 from pesanan_transfer_pages import waktu_wib
@@ -239,10 +240,15 @@ def _kartu_tetapkan(view: Mapping) -> str:
                    f'terjadwal mulai {_e(selisih.tanggal_pendek(view["terjadwal"][0]))}.</p>')
     hari = "".join(_hari_tetapkan(nomor, nama, terpilih)
                    for nomor, nama in enumerate(aturan.NAMA_HARI, start=aturan.HARI_MIN))
-    form = (f'<form method="post" action="{_e(tautan_guru(view["guru"]))}">'
+    sumber = {"blok": berlaku} if berlaku is not None else view["aktif"]
+    blok_grid = aturan.urai_blok(sumber["blok"]) if sumber is not None else ()
+    # Fase 4b (K1): grid ketuk mengisi select yang sama; dropdown tetap di "Atur menit".
+    form = (f'<form method="post" action="{_e(tautan_guru(view["guru"]))}" data-grid-jadwal>'
             f'<input type="hidden" name="token" value="{_e(view["token_tetapkan"])}">'
             f'<input type="hidden" name="aksi" value="tetapkan">'
-            f'{hari}<p class="admin-meta">Total {_e(selisih.total_jam(blok_tampil))} jam per minggu saat ini</p>'
+            f'{grid_jadwal.grid(blok_grid)}'
+            f'<details class="jt-atur-menit" data-atur-menit><summary>{_e(grid_jadwal.COPY_ATUR_MENIT)}</summary>'
+            f'<p class="admin-meta">{_e(grid_jadwal.COPY_ATUR_MENIT_PETUNJUK)}</p>{hari}</details><p class="admin-meta">Total {_e(selisih.total_jam(blok_tampil))} jam per minggu saat ini</p>'
             f'<button class="admin-tombol" type="submit">{_e(COPY_SIMPAN)}</button></form>')
     return (f'<section class="admin-kartu"><h2>{_e(JUDUL_TETAPKAN)}</h2>'
             f'<p class="admin-meta">{_e(COPY_EDITOR)}</p>{catatan}{form}</section>')

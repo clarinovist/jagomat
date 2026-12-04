@@ -593,6 +593,27 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}ubah-tetap .jt-tombol-st {{ min-height: {T.TARGET_SENTUH}; border: 0; border-radius: 12px; cursor: pointer;
   background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 800 .9rem {T.FONT_HEADLINE}; width: 100%; }}
 .{P}ubah-tetap :focus-visible, .{P}form-izin :focus-visible {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
+/* Grid ketuk jadwal tetap (K1): sel = tombol aria-pressed; warna sama dengan grid ketersediaan. */
+.{P}ubah-tetap .jt-grid {{ display: flex; flex-direction: column; gap: {T.SP_2}; overflow-x: auto; }}
+.{P}ubah-tetap .jt-grid[hidden] {{ display: none; }}
+.{P}ubah-tetap .jt-grid-tabel {{ border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 300px; table-layout: fixed; }}
+.{P}ubah-tetap .jt-grid-tabel th {{ font: 700 .72rem {T.FONT_HEADLINE}; color: {T.ANAK_TEKS_REDUP}; text-align: center; padding: 2px; }}
+.{P}ubah-tetap .jt-grid-tabel tbody th {{ text-align: right; padding-right: {T.SP_1}; width: 44px; font-variant-numeric: tabular-nums; }}
+.{P}ubah-tetap .jt-grid-tabel thead td {{ width: 44px; }}
+.{P}ubah-tetap .jt-grid-tabel abbr {{ text-decoration: none; }}
+.{P}ubah-tetap .jt-grid-tabel td {{ padding: 0; }}
+.{P}ubah-tetap .jt-sel {{ display: block; width: 100%; min-height: 36px; border-radius: 6px; cursor: pointer; padding: 0;
+  background: {T.ANAK_AKSEN_LATAR}; border: {T.TEBAL_GARIS} dashed {T.BORDER_TERSIMPAN}; touch-action: manipulation; }}
+.{P}ubah-tetap .jt-sel[aria-pressed="true"] {{ background: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
+.{P}ubah-tetap .jt-sel:hover:not(:disabled) {{ border-style: solid; border-color: {T.AKSEN_TEAL_TUA}; }}
+.{P}ubah-tetap .jt-sel:disabled {{ cursor: not-allowed; opacity: .55; }}
+.{P}ubah-tetap .jt-grid-ringkas {{ margin: 0; font: 700 .86rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.{P}ubah-tetap .jt-grid-galat {{ margin: 0; padding: {T.SP_2} {T.SP_3}; border-radius: 10px; background: {T.LATAR_GALAT};
+  color: {T.AKSEN_KORAL_TUA}; font-size: .84rem; }}
+.{P}ubah-tetap .jt-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+.{P}ubah-tetap .jt-tombol-st:disabled {{ opacity: .55; cursor: not-allowed; }}
+.{P}ubah-tetap .jt-atur-menit {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
+@media (forced-colors: active) {{ .{P}ubah-tetap .jt-sel[aria-pressed="true"] {{ background: Highlight; }} }}
 
 /* Honor. */
 .{P}ring-h {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }}

@@ -11,6 +11,7 @@ import html
 from datetime import date
 from typing import Mapping, Optional, Sequence
 
+import guru_jadwal_grid as grid_jadwal
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_pages as kt
 import guru_jadwal_tetap_selisih as selisih
@@ -147,7 +148,7 @@ def _isi_status(menunggu, menunggu_mulai, ditolak: bool) -> str:
 
 
 def kartu_tetap(tampilan: Mapping) -> str:
-    """Kartu "Jadwal tetap": daftar blok, status usulan, tombol buka formulir perubahan (formulir v1 apa adanya)."""
+    """Kartu "Jadwal tetap": daftar blok, status usulan, formulir perubahan (grid ketuk + dropdown "Atur menit")."""
     if tampilan.get("tidak_terbaca"):
         return ('<section class="%sk" aria-label="Galat baca"><p class="%ssub">%s</p></section>'
                 % (P, P, _e(kt.COPY_TIDAK_TERBACA)))
@@ -155,7 +156,7 @@ def kartu_tetap(tampilan: Mapping) -> str:
             '<div class="%subah-tetap">%s</div>%s</section>'
             % (P, P, _e(kt.COPY_KARTU_TETAP), _isi_aktif(tampilan["aktif"]), _isi_terjadwal(tampilan.get("terjadwal")),
                _isi_status(tampilan["menunggu"], tampilan.get("menunggu_mulai"), tampilan["ditolak"]),
-               P, kt._form_ubah(tampilan), _bantu(kt.COPY_BANTU_UBAH)))
+               P, grid_jadwal.form_ubah(tampilan), _bantu(kt.COPY_BANTU_UBAH)))
 
 
 def kabar_tersimpan(tersimpan: bool) -> str:

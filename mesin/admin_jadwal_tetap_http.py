@@ -34,6 +34,7 @@ import admin_jadwal_tetap_pages as halaman
 import admin_security
 import admin_store_core
 import form_token
+import guru_jadwal_grid_browser as gb
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_dampak as dampak
 import guru_jadwal_tetap_dasar as tetap
@@ -235,8 +236,11 @@ def _pesan_detail(penangan) -> Optional[str]:
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+    # Grid ketuk (Fase 4b) hanya bila form Tetapkan ada; hash skrip ikut CSP lewat skrip_tambahan.
+    skrip = gb.SKRIP_GRID_JADWAL if gb.memiliki_grid_jadwal(isi.encode("utf-8")) else ""
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, SEKSI, isi, penangan=penangan, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL), kode)
+        principal, SEKSI, isi, penangan=penangan, judul=halaman.JUDUL, subjudul=halaman.SUBJUDUL,
+        skrip_tambahan=skrip), kode, skrip_tambahan=skrip)
 
 
 def _get_daftar(penangan, principal) -> None:

@@ -71,7 +71,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Catat kehadiran dan laporan sesi | `/guru/pertemuan/<id>` | `guru_pertemuan_http` → `guru_pertemuan_pages` | — | Live |
 | Tugas & Penilaian (Perlu diperiksa, Semua tugas, Buat tugas) | `/guru/tugas-penilaian`, `/guru/periksa…`, `/guru/tugas…` | `guru_tugas_http` → `guru_tugas_penilaian_http`, `guru_periksa_http` | `guru_tugas_aktif` | Live |
 | Lomba (ringkasan, Tugaskan, catat hasil) | `/guru/lomba` | `guru_lomba_http` → `guru_lomba_pages` | `OSN_LOMBA` + `panel_guru_aktif` | Live |
-| Ketersediaan: jadwal tetap, izin | `/guru/jadwal-tetap`, POST `/guru/izin` | `guru_jadwal_tetap_http`, `guru_izin_http` → v2: `guru_ketersediaan_v2` (gaya `guru_v2_style`); v1: `guru_jadwal_tetap_pages`, `guru_ketersediaan_pages` | `jadwal_tetap_aktif`, `izin_guru_aktif` | Live |
+| Ketersediaan: jadwal tetap, izin | `/guru/jadwal-tetap`, POST `/guru/izin` | `guru_jadwal_tetap_http`, `guru_izin_http` → v2: `guru_ketersediaan_v2` (gaya `guru_v2_style`; editor grid ketuk `guru_jadwal_grid` + skrip `guru_jadwal_grid_browser`); v1: `guru_jadwal_tetap_pages`, `guru_ketersediaan_pages` | `jadwal_tetap_aktif`, `izin_guru_aktif` | Live |
 | Tawaran guru pengganti (terima/tolak) | POST `/guru/pengganti/terima`, `…/tolak` | `guru_pengganti_http`, `guru_pengganti_tawar` | `pengganti_tawar_aktif` | Live, sakelar mati |
 | Riwayat & Honor | `/guru/honor` | `guru_honor_http` → `guru_honor_pages` | `honor_guru_aktif` | Live, sakelar mati |
 | Notifikasi (lonceng) dan serah terima murid | `/guru/notifikasi` | `guru_notifikasi_http` → `guru_notifikasi_pages` | `notifikasi_guru_aktif` | Live, sakelar mati |
