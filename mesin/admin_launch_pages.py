@@ -220,7 +220,7 @@ def _baris_qris(r):
 def _baris_cadangan(r):
     penting=r['backup_cutoff'] is None
     cutoff='belum tercatat' if penting else tanggal(r['backup_cutoff'])
-    keterangan=('<span class="admin-meta">%s</span><span class="admin-meta">Cadangan mencakup data sampai: %s</span>'
+    keterangan=('<span class="admin-meta">%s · Cadangan mencakup data sampai: %s</span>'
                 %(e(r['backup']),e(cutoff)))
     return _baris_kesiapan(PRI_PENTING if penting else PRI_SIAP,penting,'Cadangan',keterangan)
 
