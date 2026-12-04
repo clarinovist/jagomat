@@ -287,8 +287,10 @@ def halaman_daftar_sesi_baru(
         kolom = (kartu_jadwal + kartu_tugas + kolom + kartu_cek + kartu_harian + promo_langganan + kartu_peta
                  + kartu_lencana)
     else:
-        kolom = (kartu_cek + kartu_harian + promo_langganan + kartu_peta + kartu_belajar + kartu_jadwal
-                 + kartu_tugas + kartu_lencana + kolom)
+        # urutan mockup Ruang Anak: pekerjaan dulu (cek, jadwal, tugas, latihan utama), lalu Latihan Harian dan
+        # lencana, baru ajakan "Bisa dibuka bersama Ayah/Bunda" (promo, Peta, Belajar bareng guru) di bawah.
+        kolom = (kartu_cek + kartu_jadwal + kartu_tugas + kolom + kartu_harian + kartu_lencana + promo_langganan
+                 + kartu_peta + kartu_belajar)
     if tugas and not ada_paket:
         kolom += (
             '<section class="murid-latihan-lain-st" aria-labelledby="judul-lain">'

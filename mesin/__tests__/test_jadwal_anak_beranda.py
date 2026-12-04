@@ -236,12 +236,13 @@ def test_kartu_jadwal_kosong_tidak_mengubah_halaman(siap):
     assert tanpa == dengan
 
 
-def test_kartu_jadwal_disisip_setelah_kartu_harian(siap):
+def test_kartu_jadwal_disisip_sebelum_kartu_harian(siap):
+    """Urutan mockup Ruang Anak (4 Des 2026, menggantikan urutan Fase 3a): les/pekerjaan dulu, Latihan Harian sesudahnya."""
     with siap.buka() as kon:
         isi = student_pages.halaman_daftar_sesi_baru(
             kon, siap.a.siswa_id, siap.a.akun[0],
             kartu_harian='<i id="uji-harian"></i>', kartu_jadwal='<i id="uji-jadwal"></i>').decode("utf-8")
-    assert isi.index('id="uji-harian"') < isi.index('id="uji-jadwal"')
+    assert isi.index('id="uji-jadwal"') < isi.index('id="uji-harian"')
 
 
 def test_kartu_jadwal_tampil_sebelum_kartu_utama_beranda(siap):
@@ -296,3 +297,14 @@ def test_les_berikutnya_akun_bukan_guru_tidak_ditampilkan(siap, kidup, monkeypat
     _tempat_mini(_aktifkan(siap, siap.a, "mini", JPEG), _kelompok(akun_anak_lain))
     isi = _beranda(siap, siap.a)
     assert "Les berikutnya" in isi and "murid-c" not in isi and akun_anak_lain not in isi
+
+
+def test_beranda_tanpa_les_pekerjaan_dulu_lalu_harian_lalu_ajakan(siap):
+    """Mockup Ruang Anak: tugas/jadwal di atas, Latihan Harian dan lencana di tengah, ajakan (Peta, guru) paling bawah."""
+    with siap.buka() as kon:
+        isi = student_pages.halaman_daftar_sesi_baru(
+            kon, siap.a.siswa_id, siap.a.akun[0], kartu_tugas='<i id="uji-tugas"></i>',
+            kartu_harian='<i id="uji-harian"></i>', kartu_lencana='<i id="uji-lencana"></i>',
+            kartu_peta='<i id="uji-peta"></i>', kartu_belajar='<i id="uji-belajar"></i>').decode("utf-8")
+    urutan = [isi.index(f'id="uji-{n}"') for n in ("tugas", "harian", "lencana", "peta", "belajar")]
+    assert urutan == sorted(urutan)
