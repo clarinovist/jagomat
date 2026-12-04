@@ -242,8 +242,10 @@ def _periksa_penugasan(kon, ids: List[int], event_id: str) -> None:
 
 
 def _mulai_transaksi(kon) -> None:
-    """BEGIN IMMEDIATE sebelum cek event, token, dan `guru_akses`: cek dan tulis satu transaksi, jadi anak yang dipindah
-    guru (atau event yang diarsip) di antara cek dan tulis tidak ikut tertulis. Tolak = rollback oleh `database.buka`."""
+    """BEGIN IMMEDIATE sebelum cek event, token, dan `guru_akses`: cek dan tulis satu transaksi di DB belajar, jadi
+    perubahan pemilik keluarga (`siswa.pemilik`) atau event yang diarsip di antara cek dan tulis tidak bisa menyelinap.
+    Batas: penugasan guru lembaga dibaca dari DB admin (berkas lain) sebagai snapshot tepat sebelum tulis; kunci ini tidak
+    menyerialkan pemindahan di DB admin, hanya mempersempit jendelanya. Tolak = rollback oleh `database.buka`."""
     kon.execute("BEGIN IMMEDIATE")
 
 
