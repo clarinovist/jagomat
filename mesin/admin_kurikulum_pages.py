@@ -66,6 +66,11 @@ def butir_tanpa_grup_efektif(daftar: Sequence[ItemCP]) -> Tuple[cp.ButirCP, ...]
     return tuple(b for b in cp.CAPAIAN if b.id not in terpakai)
 
 
+def butir_sd_tanpa_soal(daftar: Sequence[ItemCP]) -> Tuple[cp.ButirCP, ...]:
+    """Celah cakupan fase SD (A–C) dari pemetaan efektif; sumber angka Detail CP dan kartu Kurikulum."""
+    return tuple(b for b in butir_tanpa_grup_efektif(daftar) if b.fase in FASE_SD)
+
+
 def pelatih_per_butir(daftar: Optional[Sequence[ItemCP]] = None) -> Dict[str, Tuple[_Pelatih, ...]]:
     """Peta id butir CP -> grup yang melatihnya (pemetaan efektif), urut KATALOG."""
     peta = peta_efektif(_item_bawaan() if daftar is None else daftar)
@@ -222,7 +227,7 @@ def halaman(daftar: Optional[Sequence[ItemCP]] = None, label: Optional[Sequence[
     daftar = _item_bawaan() if daftar is None else tuple(daftar)
     per_grup = {(i.topik_id, i.grup_kode): i for i in daftar}
     per_label = {i.topik_id: i for i in (label or ())}
-    celah_sd = tuple(b for b in butir_tanpa_grup_efektif(daftar) if b.fase in FASE_SD)
+    celah_sd = butir_sd_tanpa_soal(daftar)
     peta = pelatih_per_butir(daftar)
     return (
         tab_kurikulum(TAB_DETAIL_CP)

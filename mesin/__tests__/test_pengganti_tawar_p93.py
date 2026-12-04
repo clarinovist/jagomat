@@ -111,7 +111,8 @@ def test_sakelar_tawar_mati_kartu_lama_dan_aksi_baru_404(skenario, monkeypatch):
     s = skenario
     monkeypatch.setattr(gpt, "aktif", lambda: False)
     isi = _halaman(s)
-    assert "Perlu keputusan" not in isi and "Tetapkan pengganti dan kabari orang tua" in isi
+    # Kartu antrean keputusan (h-keputusan) tidak ada; kartu pengajuan lama kini juga berjudul "Perlu keputusan" (mockup).
+    assert 'id="h-keputusan"' not in isi and "Tetapkan pengganti dan kabari orang tua" in isi
     assert "Tawarkan ke guru" not in isi
     acuan = minta_mentah(s["siap"], TAK_ADA, None)[0]
     for aksi in ("izin_tawar", "tawar_batal", "tawar_konfirmasi"):

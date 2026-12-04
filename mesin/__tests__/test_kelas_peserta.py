@@ -10,6 +10,7 @@ import jadwal_store as js
 import kelas_admin_pages as ui
 import kelas_kit
 import kelas_peserta as kp
+import paket_belajar_katalog as katalog
 import schema_jadwal
 
 ADMIN = "admin_sintetis"
@@ -36,6 +37,7 @@ def test_paket_aktif_belum_ditempatkan_terbaca_tanpa_nama(kon):
     (peserta,) = kp.daftar_peserta_aktif(kon, KINI)
     assert (peserta.order_id, peserta.siswa_id, peserta.kode_paket) == (tagihan.order_id, 7, "mini")
     assert peserta.berakhir == "2026-12-20T09:30:00" and peserta.ditempatkan is False
+    assert (peserta.guru_id, peserta.nama_kelompok) == (None, None)
 
 
 def test_paket_yang_sudah_ditempatkan_ditandai(kon):
@@ -45,6 +47,7 @@ def test_paket_yang_sudah_ditempatkan_ditandai(kon):
     js.tempatkan(kon, ADMIN, tagihan.order_id, kelompok_id=kelompok, sekarang=KINI)
     (peserta,) = kp.daftar_peserta_aktif(kon, KINI)
     assert peserta.ditempatkan is True
+    assert (peserta.guru_id, peserta.nama_kelompok) == (None, "Mini A")
 
 
 def test_belum_ditempatkan_tampil_lebih_dulu(kon):
@@ -93,3 +96,10 @@ def test_kode_paket_tak_dikenal_katalog_tidak_menjatuhkan_daftar(kon, monkeypatc
     monkeypatch.setattr(kp.katalog, "ambil", tak_dikenal)
     (peserta,) = kp.daftar_peserta_aktif(kon, KINI)
     assert peserta.nama_paket == peserta.kode_paket == "mini"
+
+
+def test_penempatan_privat_membawa_guru_id_tanpa_nama_kelompok(kon):
+    tagihan = kelas_kit.lunas(kon, siswa=7, paket=katalog.KODE_PRIVATE)
+    js.tempatkan(kon, ADMIN, tagihan.order_id, guru_id=GURU, tanggal="2026-11-26", jam="16:30", sekarang=KINI)
+    (peserta,) = kp.daftar_peserta_aktif(kon, KINI)
+    assert (peserta.guru_id, peserta.nama_kelompok, peserta.ditempatkan) == (GURU, None, True)

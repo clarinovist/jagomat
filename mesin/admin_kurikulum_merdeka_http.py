@@ -15,6 +15,7 @@ import admin_kurikulum_buat_pages as buat_ui
 import admin_kurikulum_cp_http as cp_http
 import admin_kurikulum_cp_pages as cp_ui
 import admin_kurikulum_merdeka_pages as ui
+import admin_kurikulum_pages as peta_ui
 import cetakan_ai
 import cetakan_ai_store as kuota_ai
 import cetakan_store as cetakan
@@ -95,8 +96,10 @@ def _tabel(penangan, principal, kelas_aktif: int) -> None:
     per_kelas = tuple((k.kelas, hitung.ringkasan_kelas(k, pemakaian)) for k in kk.KELAS)
     peta_cp = override.daftar_cp()
     aktif = len(cetakan.daftar(status=cetakan.STATUS_AKTIF))
+    celah = len(peta_ui.butir_sd_tanpa_soal(peta_cp))
     isi = ui.halaman(per_kelas, pemakaian is not None, _draf_ai_tersedia(), kelas_aktif=kelas_aktif,
-                     cp=peta_cp, token_cp=_tokens_cp(penangan, principal, peta_cp), cetakan_aktif=aktif)
+                     cp=peta_cp, token_cp=_tokens_cp(penangan, principal, peta_cp), cetakan_aktif=aktif,
+                     celah_sd=celah)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "kurikulum", isi, penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL))
 

@@ -364,7 +364,8 @@ def kartu_pengajuan(izin_html: str, ubah, jumlah: int) -> str:
     """Satu kartu "Perlu keputusan": tabel izin, lalu satu baris per usulan jadwal tetap dengan tautan Tinjau."""
     if not izin_html and not ubah:
         return ""
-    return _kartu('<h2 id="h-pengajuan">Perlu keputusan <span class="kap-tanda">%d</span></h2>%s%s'
+    return _kartu('<div class="admin-kartu-kepala"><h2 id="h-pengajuan">Perlu keputusan</h2>'
+                  '<span class="kap-tanda">%d</span></div>%s%s'
                   % (jumlah, izin_html, _bagian_ubah(ubah)), labelled_by="h-pengajuan")
 
 
@@ -376,10 +377,10 @@ def _ringkas_stat(stat) -> str:
                _e(stat["sesi_terisi"]), _e(stat["perlu_tindakan"]), _e(" (%s)" % rincian if rincian else "")))
 
 
-def _bagian_guru(baris_guru) -> str:
-    """Tabel guru pekan ini dilipat di bawah; mockup tidak memuatnya, isinya tetap utuh."""
-    return ('<details class="kap-lipat"><summary>Semua guru pekan ini (%d)</summary>%s</details>'
-            % (len(baris_guru), tabel_guru(baris_guru)))
+def _bagian_guru(baris_guru, stat) -> str:
+    """Ringkasan pekan dan tabel guru dilipat di bawah; mockup tidak memuatnya, isinya tetap utuh."""
+    return ('<details class="kap-lipat"><summary>Semua guru pekan ini (%d)</summary>%s%s</details>'
+            % (len(baris_guru), _ringkas_stat(stat), tabel_guru(baris_guru)))
 
 
 def _susunan_peta(view, tampil) -> str:
@@ -396,12 +397,11 @@ def halaman(view) -> str:
     pengajuan = view.get("keputusan_html") or kartu_pengajuan(
         view.get("izin_html", ""), view.get("ubah", []), view.get("jumlah_tindakan", 0))
     return "".join((
-        _ringkas_stat(view["stat"]),
         pengajuan,
         view.get("cari_html", ""),
         _pilih_guru(view.get("guru_pilih"), view.get("daftar_guru") or ()),
         _susunan_peta(view, tampil),
-        _bagian_guru(view["baris_guru"]),
+        _bagian_guru(view["baris_guru"], view["stat"]),
     ))
 
 

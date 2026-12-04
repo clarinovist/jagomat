@@ -313,6 +313,11 @@ def _murid_baru(ctx: dict, orders: List[dict]) -> dict:
     return {"bulan": BULAN_PANJANG[wib.month - 1], "jumlah": len(baru), "baris": baris}
 
 
+def _tempat_peserta(peserta, guru_map: dict) -> dict:
+    """Kolom Guru / kelompok per order: nama kelompok Mini Class bila ada, lalu nama guru Private (baca-saja)."""
+    return {p.order_id: p.nama_kelompok or guru_map.get(p.guru_id, "") for p in peserta}
+
+
 def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
     kini = _kini()
     guru_map = jah.guru_map()
@@ -333,6 +338,7 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
             "stat": _stat(kon, kini, len(antrean)),
             "peserta": peserta,
             "nama_peserta": bayar_semua.nama_anak(frozenset(p.siswa_id for p in peserta)),
+            "tempat_peserta": _tempat_peserta(peserta, guru_map),
             "murid_baru": _murid_baru(ctx, orders),
             "cari": {"q": q or "", "hasil": _murid_hasil(ctx, cari_ids, orders)},
             "kasus": [_kasus(ctx, x) for x in antrean],

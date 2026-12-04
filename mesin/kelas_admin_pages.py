@@ -101,20 +101,27 @@ def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) ->
 
 
 KEPALA_PESERTA = ("Anak", "Paket", "Aktif sampai", "Penempatan", "Aksi")
+KEPALA_PESERTA_TEMPAT = ("Anak", "Paket", "Guru / kelompok", "Aktif sampai", "Penempatan", "Aksi")
 
 
-def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None,
+                    tempat: Optional[Mapping[str, str]] = None) -> str:
+    """Satu baris peserta; `tempat` (order -> guru/kelompok) menambah kolom "Guru / kelompok" bila tidak None."""
     tautan = '<a class="admin-tautan" href="%s?order=%s">Buka</a>' % (RUTE_VERIFIKASI, e(peserta.order_id))
-    sel = (e(_label_anak(peserta.siswa_id, nama_anak)), e(_nama_paket(peserta.kode_paket)),
-           vp._waktu(peserta.berakhir), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan)
-    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
-                                    for label, isi in zip(KEPALA_PESERTA, sel))
+    sel = [e(_label_anak(peserta.siswa_id, nama_anak)), e(_nama_paket(peserta.kode_paket))]
+    if tempat is not None:
+        sel.append(e(tempat.get(peserta.order_id) or "—"))
+    sel += [vp._waktu(peserta.berakhir), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan]
+    kepala = KEPALA_PESERTA if tempat is None else KEPALA_PESERTA_TEMPAT
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi) for label, isi in zip(kepala, sel))
 
 
-def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = None) -> str:
-    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu."""
-    baris = "".join(_baris_peserta(p, nama_anak) for p in daftar)
-    return vp._tabel(JUDUL_PESERTA, KEPALA_PESERTA, baris, COPY_PESERTA_KOSONG, kartu=True)
+def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = None,
+                  tempat: Optional[Mapping[str, str]] = None) -> str:
+    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu. `tempat` = kolom Guru / kelompok (opsional)."""
+    baris = "".join(_baris_peserta(p, nama_anak, tempat) for p in daftar)
+    kepala = KEPALA_PESERTA if tempat is None else KEPALA_PESERTA_TEMPAT
+    return vp._tabel(JUDUL_PESERTA, kepala, baris, COPY_PESERTA_KOSONG, kartu=True)
 
 
 def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "",

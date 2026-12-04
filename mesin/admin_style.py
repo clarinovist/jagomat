@@ -1106,4 +1106,25 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-togel[aria-checked="true"] {{ justify-content: flex-end; border-color: {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; }}
 .admin-togel[aria-checked="true"] .admin-togel-bulat {{ background: {T.ADMIN_AKSEN}; }}
 .admin-togel:focus-visible {{ outline: 2px solid {T.ADMIN_AKSEN}; outline-offset: 2px; }}
+
+/* Ketersediaan, Kurikulum, dan Penempatan ikut mockup (4 Des 2026). Blok ini berdiri sendiri di akhir GAYA_ADMIN. */
+/* Jadwal tetap: checkbox jadi sel kotak berbingkai; tercentang = teal penuh, terisi = pola garis. Markup dan skrip tidak berubah. */
+.admin-kartu .admin-grid-ketersediaan input[type=checkbox] {{ -webkit-appearance: none; appearance: none; width: 100%; height: 1.5rem; min-height: 1.5rem; margin: 0; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KECIL}; background: {T.ADMIN_PERMUKAAN}; cursor: pointer; }}
+.admin-kartu .admin-grid-ketersediaan input[type=checkbox]:disabled {{ cursor: default; }}
+.admin-kartu .admin-grid-ketersediaan input[type=checkbox]:checked {{ background: {T.ADMIN_AKSEN}; border-color: {T.ADMIN_AKSEN}; }}
+@media (forced-colors: active) {{ .admin-kartu .admin-grid-ketersediaan input[type=checkbox]:checked {{ background: Highlight; }} }}
+.admin-kartu .admin-grid-ketersediaan td.admin-grid-terisi input[type=checkbox] {{ background: transparent; border-color: {T.ADMIN_AKSEN_BORDER}; }}
+.admin-kartu .admin-grid-ketersediaan input[type=checkbox]:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.ADMIN_AKSEN}; outline-offset: -3px; }}
+/* Kartu antrean keputusan ikut mockup: chip jumlah amber di kanan kepala; tiap baris = label prioritas, judul dan subjudul, aksi di kanan. */
+.admin-kartu-kepala > .kap-tanda {{ margin-left: auto; background: color-mix(in srgb, {T.ADMIN_AKSEN_PERHATIAN} 22%, {T.ADMIN_PERMUKAAN}); color: {T.ADMIN_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
+.kap-daftar .kap-antre {{ display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; align-items: center; gap: {T.SP_2} {T.SP_4}; min-width: 0; }}
+.kap-antre > .kap-tanda {{ justify-self: start; padding: 0; background: none; font-weight: 700; }}
+.kap-antre > .kap-usulan, .kap-antre > .kap-tinjau {{ color: {T.ADMIN_AKSEN_PERHATIAN}; }}
+.kap-antre > .kap-izin {{ color: {T.ADMIN_BAHAYA_TEKS}; }}
+.kap-antre > .kap-selesai {{ color: {T.ADMIN_REDUP}; }}
+.kap-antre > .kap-aksi {{ margin: 0; justify-content: flex-end; flex-wrap: wrap; min-width: 0; }}
+.kap-antre > .kap-aksi .admin-tombol, .kap-antre > .kap-aksi .admin-tombol-sekunder {{ padding: 0 {T.SP_3}; }}
+.kap-daftar .kap-antre:has(details) {{ grid-template-columns: 8.5rem minmax(0, 1fr); }}
+.kap-daftar .kap-antre:has(details) > .kap-aksi {{ grid-column: 2; justify-content: flex-start; }}
+@media (max-width: 40rem) {{ .kap-daftar .kap-antre, .kap-daftar .kap-antre:has(details) {{ grid-template-columns: minmax(0, 1fr); }} .kap-daftar .kap-antre:has(details) > .kap-aksi {{ grid-column: 1; }} }}
 """

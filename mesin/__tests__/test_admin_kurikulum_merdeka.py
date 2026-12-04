@@ -115,6 +115,7 @@ def test_papan_merender_satu_kelas_per_tab_dan_kolom_lengkap(server):
     assert 'aria-current="true">Kelas 1</a>' in isi
     assert "Pengayaan di luar buku" in isi and '<div class="admin-tabel-wrap"' in isi
     assert "admin-tabel-kartu" in isi
+    assert re.search(r"Butir CP SD tanpa soal</span><strong>\d+</strong>", isi)
     kelas3 = _tabel(server, 3)
     assert 'id="kelas-3"' in kelas3 and 'id="kelas-1"' not in kelas3
     assert len(re.findall(r'<tr><td data-l="Bab">', kelas3)) == len(kk.KELAS[2].bab)

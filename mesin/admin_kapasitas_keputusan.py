@@ -15,7 +15,6 @@ from pengganti_cek import JAM_INGAT, MENIT_INGAT
 
 RUTE = "/admin/jadwal/kapasitas"
 RUTE_TETAP = "/admin/jadwal/tetap"
-COPY_KOSONG = "Tidak ada izin, usulan, atau sesi yang menunggu keputusan."
 COPY_TAWAR = ("Guru menerima dulu, baru sesi terjadwal dan orang tua dikabari (pesan masuk antrean Pesan WhatsApp). "
               "Guru menjawab dari Panel Guru; tawaran yang belum dijawab setelah %d jam diingatkan di Hari ini." % JAM_INGAT)
 COPY_MENDADAK = "Sesi kurang dari 24 jam lagi: tidak sempat menunggu jawaban di aplikasi."
@@ -104,10 +103,13 @@ def _baris_sesi(s: Mapping) -> str:
 
 
 def kartu(view: Mapping) -> str:
-    """Kartu tunggal: usulan jadwal tetap, izin menunggu, lalu sesi terdampak izin (cari/tawar pengganti)."""
+    """Kartu tunggal: usulan jadwal tetap, izin menunggu, lalu sesi terdampak izin (cari/tawar pengganti).
+    Tanpa baris tidak ada kartu sama sekali, sesuai mockup yang hanya menampilkan kartu saat ada keputusan."""
     baris = ("".join(_baris_ubah(b) for b in view["ubah"]) + "".join(_baris_menunggu(i) for i in view["menunggu"])
              + "".join(_baris_sesi(s) for s in view["sesi"]))
-    isi = ('<ul class="kap-daftar kap-antrean">%s</ul>' % baris) if baris else '<p class="admin-kosong">%s</p>' % _e(COPY_KOSONG)
-    return ('<section class="admin-kartu" aria-labelledby="h-keputusan"><div class="admin-kartu-kepala">'
-            '<h2 id="h-keputusan">Perlu keputusan <span class="kap-tanda">%d</span></h2></div>%s'
-            '<p class="admin-meta">%s</p></section>' % (view["jumlah"], isi, _e(COPY_TAWAR)))
+    if not baris:
+        return ""
+    return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-keputusan"><div class="admin-kartu-kepala">'
+            '<h2 id="h-keputusan">Perlu keputusan</h2><span class="kap-tanda">%d</span></div>'
+            '<ul class="kap-daftar kap-antrean">%s</ul><p class="admin-meta">%s</p></section>'
+            % (view["jumlah"], baris, _e(COPY_TAWAR)))
