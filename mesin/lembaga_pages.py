@@ -10,7 +10,7 @@ import html
 from typing import Sequence
 
 import design_tokens as T
-from form_style import GAYA_SELECT
+from form_style import GAYA_PIL, GAYA_SELECT
 from lembaga_store import BATAS_PINDAH_BANYAK, GuruRingkas
 from teacher_shell import _halaman_stitch
 
@@ -73,7 +73,7 @@ GAYA = f"""<style>
   .lembaga-pindah-st {{ flex-direction: column; align-items: stretch; }}
   .lembaga-pindah-st select, .lembaga-pindah-st button {{ width: 100%; }}
 }}
-{GAYA_SELECT}
+{GAYA_SELECT}{GAYA_PIL}
 </style>"""
 
 

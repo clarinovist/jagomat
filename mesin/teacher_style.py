@@ -18,7 +18,7 @@ _halaman_masuk, _kartu_akun_murid, _halaman.
 """
 
 import design_tokens as T
-from form_style import GAYA_SELECT
+from form_style import GAYA_PIL, GAYA_SELECT
 from pecahan_style import GAYA_PECAHAN
 from presentation_style import GAYA_PENYAJIAN
 from question_variants_ui import GAYA_VARIASI
@@ -26,7 +26,7 @@ from question_variants_ui import GAYA_VARIASI
 GAYA_GURU = f"""
 {GAYA_PENYAJIAN}
 {GAYA_PECAHAN}
-{GAYA_SELECT}
+{GAYA_SELECT}{GAYA_PIL}
 {GAYA_VARIASI}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}

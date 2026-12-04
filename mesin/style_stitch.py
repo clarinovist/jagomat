@@ -11,7 +11,7 @@ masih bertugas.
 
 import design_tokens as T
 from font_lokal import IMPOR_FONT_CDN
-from form_style import GAYA_SELECT
+from form_style import GAYA_PIL, GAYA_SELECT
 from pecahan_style import GAYA_PECAHAN
 from presentation_style import GAYA_PENYAJIAN
 
@@ -23,7 +23,7 @@ GAYA_STITCH = f"""
 
 {GAYA_PENYAJIAN}
 {GAYA_PECAHAN}
-{GAYA_SELECT}
+{GAYA_SELECT}{GAYA_PIL}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}
 body.st {{

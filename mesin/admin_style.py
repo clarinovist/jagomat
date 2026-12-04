@@ -1,9 +1,9 @@
 """Panel privat memakai fondasi Jagomat bersama; tema scoped, tanpa aset eksternal."""
 import design_tokens as T
-from form_style import GAYA_SELECT
+from form_style import GAYA_PIL, GAYA_SELECT
 
 GAYA_ADMIN = f"""
-{GAYA_SELECT}
+{GAYA_SELECT}{GAYA_PIL}
 :root {{
   color-scheme: light;
   --admin-latar: {T.ADMIN_LATAR_CERAH};
@@ -157,6 +157,17 @@ select {{
   --select-garis: var(--admin-border-kuat);
   --select-garis-kuat: var(--admin-teks);
   --select-fokus: var(--admin-aksen);
+}}
+.pil-grup {{
+  --pil-latar: var(--admin-permukaan);
+  --pil-teks: var(--admin-teks);
+  --pil-teks-redup: var(--admin-redup);
+  --pil-garis: var(--admin-border-kuat);
+  --pil-garis-kuat: var(--admin-teks);
+  --pil-aktif-latar: var(--admin-aksen);
+  --pil-aktif-garis: var(--admin-aksen);
+  --pil-aktif-teks: var(--admin-permukaan);
+  --pil-kartu-aktif-latar: var(--admin-aksen-latar);
 }}
 select:not([multiple]):not([size]) {{
   background-image:
@@ -475,6 +486,9 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 ::placeholder {{ color: {T.ADMIN_REDUP}; opacity: 1; }}
 .admin-kartu input[type=checkbox], .admin-kartu input[type=radio] {{ width: 20px; height: 20px; vertical-align: middle; margin-right: {T.SP_2}; accent-color: {T.ADMIN_AKSEN}; }}
 .admin-kartu label:has(input[type=checkbox]), .admin-kartu label:has(input[type=radio]) {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} {T.SP_3}; background: {T.ADMIN_NETRAL_LATAR}; border-radius: {T.RADIUS_SEDANG}; }}
+.admin-kartu fieldset.pil-grup {{ margin: {T.SP_3} 0; padding: 0; border: 0; border-radius: 0; }}
+.admin-kartu .pil-grup > legend {{ padding: 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-kartu .pil-grup label.pil, .admin-kartu .pil-grup label.kartu-radio {{ display: flex; margin: 0; padding: 0; min-height: 0; background: none; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .admin-kartu button:not(.tombol-mata) {{ min-height: {T.TINGGI_KONTROL}; }}
 .admin-kartu form + form, .admin-form-tindakan form + form {{ margin-top: {T.SP_5}; }}
 .admin-form-baris, .admin-aksi-sesi-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; align-items: center; }}
