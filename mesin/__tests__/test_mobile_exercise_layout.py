@@ -76,7 +76,7 @@ def test_draf_semua_field_tetap_sama_dan_tidak_nested(db):
     isi = teacher_pages.halaman_anak(kon, siswa, pengguna='guru', draf_latihan=draf).decode()
     assert '<option value="campuran" selected>Campuran semua topik (Kelas 3–6)</option>' in isi
     assert '<option value="30" selected>' in isi
-    assert 'value="pilihan_ganda" selected' in isi
+    assert 'name="format_jawaban" value="pilihan_ganda" checked' in isi
     assert 'name="mode" value="drill" checked' in isi
     assert 'name="durasi_menit" value="47"' in isi
     assert 'name="timer_auto" value="1" checked' in isi

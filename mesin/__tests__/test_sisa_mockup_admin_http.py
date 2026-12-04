@@ -108,7 +108,7 @@ def test_penempatan_antrean_lalu_admin_kunci_jadwal(siap, admin):
     kode, isi, _ = minta_admin(siap, PENEMPATAN, admin)
     _simpan("penempatan.html", isi)
     assert kode == 200 and "Perlu admin" in isi and "Belum pilih jadwal" in isi
-    pilihan = re.search(r'<option value="(\d-\d-\d\d:\d\d)"', isi).group(1)
+    pilihan = re.search(r'name="pilihan" value="(\d-\d-\d\d:\d\d)"', isi).group(1)
     data = _token(admin, "penempatan_kunci", {"target_id": oid})
     data["pilihan"] = pilihan
     assert minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0] == 303
@@ -252,7 +252,7 @@ def admin_store_buka():
 def _kunci_admin(siap, admin, oid: str, guru_id=None) -> int:
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
     data = _token(admin, "penempatan_kunci", {"target_id": oid})
-    data["pilihan"] = re.search(r'<option value="(\d-\d-\d\d:\d\d)"', isi).group(1)
+    data["pilihan"] = re.search(r'name="pilihan" value="(\d-\d-\d\d:\d\d)"', isi).group(1)
     if guru_id is not None:
         data["guru_id"] = guru_id
     return minta_admin(siap, PENEMPATAN + "?aksi=kunci", admin, data)[0]
