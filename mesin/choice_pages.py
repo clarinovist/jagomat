@@ -7,6 +7,7 @@ import brand
 import feature_switch
 import pecahan
 import visual_renderer
+from kontrol_pil import pil
 import design_tokens as T
 
 ENV_TANPA_PETUNJUK_EKSAK = 'OSN_PG_TANPA_PETUNJUK_EKSAK'
@@ -21,11 +22,10 @@ def format_dari_form(data):
 
 
 def kontrol_format(identitas, nilai='isian'):
-    return (f'<div class="strip-kolom"><label for="{identitas}-format">Format jawaban</label>'
-            f'<select id="{identitas}-format" name="format_jawaban" class="st-input">'
-            + ''.join(f'<option value="{v}"{" selected" if v == nilai else ""}>{t}</option>'
-                      for v, t in (('isian', 'Isian'), ('pilihan_ganda', 'Pilihan ganda (3–5 opsi)')))
-            + '</select><small>Pilihan ganda untuk latihan manual, belum menjadi bukti penguasaan.</small></div>')
+    return (f'<div class="strip-kolom" id="{identitas}-format">'
+            + pil('format_jawaban', (('isian', 'Isian'), ('pilihan_ganda', 'Pilihan ganda (3–5 opsi)')),
+                  nilai, legend='Format jawaban')
+            + '<small>Pilihan ganda untuk latihan manual, belum menjadi bukti penguasaan.</small></div>')
 
 
 def pertanyaan(penyajian, pilihan, template_id, gaya='stitch', namespace='soal'):

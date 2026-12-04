@@ -27,7 +27,9 @@ SIDIK_BASELINE = {
     "katalog_target": "ff0d46793b3634a8a29e",
     "lintas_topik": "daa3ca1701bcbeb6abdc",
     "lintas_topik_40": "f1837d6c7e62c8384cfd",
-    "override_html": "5b232cdfe19b16616717",
+    # 4 Des 2026 (K3): "Jenis dukungan" select -> kartu radio. Dibuktikan: HTML baru dengan blok kartu dikembalikan
+    # ke select lama menghasilkan sidik lama 5b232cdfe19b16616717 persis; tidak ada perubahan lain.
+    "override_html": "6f99e5cb43be2b84942c",
     "pemilih_pemetaan_html": "96c934284b47c4d5c3c0",
 }
 # Topik yang sah bertambah di daftar Latihan manual hanya saat sakelar hidup.

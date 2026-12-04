@@ -8,12 +8,25 @@ from typing import Optional, Tuple
 
 import database
 import interventions
+import kontrol_pil
 import topics
 from learning_cycle import BuktiSiklus, RencanaBelajar, StatusFokus, rencana_berikutnya, pengingat_berikutnya
 from learning_history import catatan_histori_beda_level
 from template_labels import nama_tipe_soal as _nama_template
 
 KunciFokus = Tuple[str, str, Optional[str]]
+
+# K3 (4 Des 2026): "Jenis dukungan" sebagai kartu radio berpenjelasan; nilai dan bawaan (K) sama dengan select lama.
+_JENIS_DUKUNGAN = (
+    ("K", "Pelajari konsep", "Ulang ide dasarnya dengan contoh."),
+    ("H", "Periksa hitungan", "Cek langkah hitung satu per satu."),
+    ("B", "Baca ulang soal", "Baca soal pelan-pelan bersama."),
+    ("E", "Periksa jawaban akhir", "Cocokkan jawaban dengan pertanyaan."),
+    ("N", "Jelaskan cara", "Minta anak menceritakan caranya."),
+    ("T", "Kenalkan materi", "Perkenalan materi sebelum soal."),
+)
+_JENIS_DUKUNGAN_HTML = kontrol_pil.kartu_radio("kode_intervensi", _JENIS_DUKUNGAN, "K",
+                                               legend="Jenis dukungan", required=True)
 
 _LABEL_TAHAP = ("Kenali cara anak", "Pelajari", "Latihan", "Cek setelah jeda", "Cek kembali", "Lanjut")
 _TINDAKAN_BUAT = {
@@ -459,11 +472,7 @@ def _override(rencana: RencanaBelajar, siswa_id: int) -> str:
         f'<form method="post" action="/siklus/{siswa_id}/aksi">'
         '<input type="hidden" name="aksi" value="ubah_fokus">'
         f'<label>Materi<select name="template_id" required>{opsi_template}</select></label>'
-        '<label>Jenis dukungan<select name="kode_intervensi" required>'
-        '<option value="K">Pelajari konsep</option><option value="H">Periksa hitungan</option>'
-        '<option value="B">Baca ulang soal</option><option value="E">Periksa jawaban akhir</option>'
-        '<option value="N">Jelaskan cara</option><option value="T">Kenalkan materi</option>'
-        '</select></label><input type="hidden" name="malrule_id" value="">'
+        + _JENIS_DUKUNGAN_HTML + '<input type="hidden" name="malrule_id" value="">'
         '<label class="konfirmasi-dampak-st">'
         '<input id="konfirmasi-dampak" type="checkbox" required> '
         'Saya memahami konfigurasi lama dapat ditutup.</label>'

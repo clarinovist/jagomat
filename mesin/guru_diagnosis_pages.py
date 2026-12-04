@@ -19,6 +19,7 @@ import teacher_corrections as koreksi
 import teacher_workspace as tw
 import topics
 from diagnosis_bulanan import KODE_URUT
+from kontrol_pil import pil
 from template_labels import nama_tipe_soal
 
 P = S.P
@@ -174,14 +175,15 @@ def _label_level(kode: str, label_kelas: str, nama: str) -> str:
 
 
 def _pilih_jumlah() -> str:
-    opsi = "".join(_opsi(str(n), str(n), n == aturan.JUMLAH_BAWAAN) for n in aturan.JUMLAH_PILIHAN)
-    return _pilih("Jumlah soal", "jumlah_soal", opsi)
+    return pil("jumlah_soal", [(str(n), str(n)) for n in aturan.JUMLAH_PILIHAN],
+               str(aturan.JUMLAH_BAWAAN), legend="Jumlah soal")
 
 
 def _pilih_waktu() -> str:
-    opsi = (_opsi("", "Tanpa batas waktu", True)
-            + _opsi(str(aturan.DURASI_PILIHAN), "%d menit untuk satu sesi" % aturan.DURASI_PILIHAN, False))
-    return _pilih("Waktu", "durasi_menit", opsi)
+    return pil("durasi_menit",
+               [("", "Tanpa batas waktu"),
+                (str(aturan.DURASI_PILIHAN), "%d menit untuk satu sesi" % aturan.DURASI_PILIHAN)],
+               "", legend="Waktu")
 
 
 def _grup_cara(data: Mapping) -> str:

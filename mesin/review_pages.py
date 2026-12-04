@@ -2,6 +2,7 @@
 from html import escape
 
 import review_store
+from kontrol_pil import kartu_radio
 from student_submissions import ALASAN
 
 PERTANYAAN = {
@@ -84,15 +85,16 @@ def kontrol(kon, sid, tinjauan, draf, *, perlu_sumber=False):
     provenance = nilai(tinjauan, draf, 'provenance')
     bantuan = nilai(tinjauan, draf, 'jawaban_bantuan')
     versi = nilai({}, draf, 'versi_tinjauan', review_store.tanda(kon, sid))
-    opsi = ''.join(f'<option value="{v}"{" selected" if v == provenance else ""}>{label}</option>' for v, label in (
-        ('', 'Belum dicatat'), ('penjelasan_asli', 'Anak menjelaskan pekerjaannya sendiri, tanpa bantuan'),
-        ('koreksi_transkripsi', 'Koreksi salinan: yang diketik tidak sama dengan tulisan anak'), ('setelah_bantuan', 'Hasil setelah diberi petunjuk atau contoh'),
-    ))
+    pilihan = kartu_radio(f'provenance_{sid}', (
+        ('', 'Belum dicatat', ''),
+        ('penjelasan_asli', 'Anak menjelaskan pekerjaannya sendiri, tanpa bantuan', ''),
+        ('koreksi_transkripsi', 'Koreksi salinan: yang diketik tidak sama dengan tulisan anak', ''),
+        ('setelah_bantuan', 'Hasil setelah diberi petunjuk atau contoh', ''),
+    ), provenance, legend='Dari mana penjelasan atau koreksi ini')
     return f'''<div class="koreksi-tinjauan-st">
 <label class="koreksi-label-st" for="tinjauan-{sid}">Catatan percakapan dengan anak (boleh dilanjutkan nanti)</label>
 <textarea class="koreksi-textarea-st" name="catatan_tinjauan_{sid}" id="tinjauan-{sid}" maxlength="8000">{escape(catatan)}</textarea>
-<label class="koreksi-label-st" for="provenance-{sid}">Dari mana penjelasan atau koreksi ini</label>
-<select class="koreksi-select-st" name="provenance_{sid}" id="provenance-{sid}">{opsi}</select>
+{pilihan}
 <label class="koreksi-label-st" for="bantuan-{sid}">Jawaban setelah dibantu (kalau ada; tidak dihitung sebagai jawaban sendiri)</label>
 <input class="koreksi-input-st" name="jawaban_bantuan_{sid}" id="bantuan-{sid}" value="{escape(bantuan, quote=True)}" maxlength="8000">
 <input type="hidden" name="versi_tinjauan_{sid}" value="{escape(versi, quote=True)}">

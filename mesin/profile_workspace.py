@@ -2,6 +2,7 @@
 import html
 import design_tokens as T
 from child_components import pil_filter
+from kontrol_pil import pil
 import profile_history as H
 from topics import daftar_topik, ambil
 
@@ -200,13 +201,13 @@ def riwayat(
         '<input type="hidden" name="tinjauan" value="%s">'
         '<label>Cari sesi / topik<input type="search" name="q" value="%s" maxlength="64"></label>'
         '<label>Topik<select name="topik">%s</select></label>'
-        '<label>Jenis<select name="jenis">%s</select></label>'
+        '%s'
         '<label>Dari tanggal<input type="date" name="mulai" value="%s"></label>'
         '<label>Sampai tanggal<input type="date" name="sampai" value="%s"></label>'
         '<button class="st-tombol-sekunder" type="submit">Terapkan filter</button></form></details>'
     ) % (siswa_id, _e(f.tinjauan), _e(f.q),
          _opsi([('', 'Semua topik')] + [(k, _nama_topik_filter(k)) for k in daftar_topik()], f.topik),
-         _opsi([('semua','Semua jenis'), ('bebas','Latihan bebas'), ('terpandu','Rencana terpandu')], f.jenis),
+         pil('jenis', (('semua', 'Semua jenis'), ('bebas', 'Latihan bebas'), ('terpandu', 'Rencana terpandu')), f.jenis, legend='Jenis'),
          _e(f.mulai), _e(f.sampai))
     reset = ('<a class="profil-reset-st" href="/anak/%d?section=riwayat">Reset filter</a>' % siswa_id if ringkasan else '')
     isi = []

@@ -7,6 +7,7 @@ from skill_pilot import TUNTUTAN, RUJUKAN_LUAS
 from skill_pilot_materials import pilihan_materi
 from skill_pilot_service import keadaan, revisi
 from skill_pilot import LEVEL_PILOT
+from kontrol_pil import pil
 
 LABEL={'terbukti':'Menunjukkan pemahaman','belum_dinilai':'Belum dinilai',
        'dipelajari':'Sedang dipelajari','perlu_cek':'Perlu dicek kembali'}
@@ -36,9 +37,9 @@ def form_mulai(siswa_id, versi, balik_tersedia=False):
       '<label>Variasi soal<select name="profil" required><option value="">Pilih variasi soal</option>'
       + ''.join('<option value="%s">%s</option>' % (p, label_profil_parameter(p)) for p in LEVEL_PILOT)
       + '</select></label>'
-      '<label>Penyajian<select name="representasi" required><option value="teks-v1">Soal cerita</option>'
-      '<option value="geometri_datar-v1">Diagram</option></select></label>'
-      '<label><input type="checkbox" name="belum_dikenal" value="1"> Anak belum mengenal tugas ini; mulai dengan pengenalan</label>'
+      + pil('representasi', (('teks-v1', 'Soal cerita'), ('geometri_datar-v1', 'Diagram')),
+            'teks-v1', legend='Penyajian', required=True)
+      + '<label><input type="checkbox" name="belum_dikenal" value="1"> Anak belum mengenal tugas ini; mulai dengan pengenalan</label>'
       '<button class="st-tombol-sekunder" type="submit">Mulai pendampingan</button></form></details>')
 
 
