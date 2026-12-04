@@ -314,7 +314,7 @@ Ikon Info ⓘ berdiameter 18px dengan area sentuh 44px.
 | Tombol sekunder | `.admin-tombol-sekunder`, `.admin-tautan`, `.admin-antrean-cta`; keluarga `.guru-tambah-st`, `.akun-tombol-garis-st`, Keluar dan Kelola Akun | `admin_style.py`, `style_stitch.py`, `account_style.py` | Latar permukaan, garis teal, radius 10px, hover `ANAK_AKSEN_LATAR`; untuk aksi pendamping (Cari, Terapkan, pager, Tinjau) di samping satu aksi utama |
 | CTA rencana | `.rencana-cta-utama-st` | `style_stitch.py`, `child_beranda_style.py`, `profile_workspace.py` | Satu per halaman; 52px (`TINGGI_CTA`), 48px di beranda profil (`profile_workspace.py`); di profil teal |
 | Input teks | `.st-input` | `style_stitch.py` | 16px, 48px, fokus border + ring aksen |
-| Dropdown | `<select>` native | `form_style.GAYA_SELECT` | Chevron CSS 16px dari kanan, padding kanan 48px; `multiple`/forced-colors tetap native |
+| Dropdown | `<select>` native | `form_style.GAYA_SELECT` | Chevron CSS 16px dari kanan, padding kanan 48px; wujud dasar `:where()` (specificity 0): tinggi 44px, garis `BORDER_KONTROL`, `RADIUS_SEDANG`, fokus `FOKUS_AKSEN`; warna lewat `--select-latar/-teks/-garis/-fokus` (admin memetakannya ke tema). Gaya lokal tetap menang; `multiple`/forced-colors tetap native |
 | Toggle sandi | `.kolom-sandi`, `.tombol-mata` | `style_stitch.py`, `teacher_style.py`, `admin_style.py` | Wajib di setiap input sandi |
 | Info ⓘ | `button.info` + `.info-bubble[role=tooltip]` | `style_stitch.py` | Tanpa JS, `aria-label` = isi bubble; hanya penjelasan produk |
 | Disclosure | `.rincian-ui-st`, `.anak-disclosure-st`, `child_components.disclosure()` | `style_stitch.py`, `child_style.py` | Untuk penjelasan sekunder, bukan menyembunyikan status/konsekuensi |

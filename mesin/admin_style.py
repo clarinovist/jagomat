@@ -150,6 +150,14 @@ body.admin-readonly[data-tema="gelap"] {{
   --admin-baik-titik: {T.ADMIN_BAIK_TITIK_GELAP};
   --admin-netral-titik: {T.ADMIN_NETRAL_TITIK_GELAP};
 }}
+/* Warna dasar dropdown (form_style) mengikuti tema admin terang/gelap. */
+select {{
+  --select-latar: var(--admin-permukaan);
+  --select-teks: var(--admin-teks);
+  --select-garis: var(--admin-border-kuat);
+  --select-garis-kuat: var(--admin-teks);
+  --select-fokus: var(--admin-aksen);
+}}
 select:not([multiple]):not([size]) {{
   background-image:
     linear-gradient(45deg, transparent 50%, var(--admin-chevron-select) 50%),

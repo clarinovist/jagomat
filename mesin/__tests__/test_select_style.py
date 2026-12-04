@@ -36,3 +36,40 @@ def test_admin_mewarnai_chevron_select_sesuai_tema():
     aturan = blok.split('select:not([multiple]):not([size]) {', 1)[1].split('}', 1)[0]
     assert 'var(--admin-chevron-select)' in aturan
     assert '--admin-chevron-select: ' + T.ADMIN_REDUP_GELAP in blok
+
+
+def _aturan_dasar():
+    return GAYA_SELECT.split(
+        ":where(select:not([multiple]):not([size])) {", 1
+    )[1].split("}", 1)[0]
+
+
+def test_wujud_dasar_select_berspecificity_nol_dan_tinggi_sentuh():
+    aturan = _aturan_dasar()
+    assert f"min-height: {T.TARGET_SENTUH}" in aturan
+    assert f"border-radius: {T.RADIUS_SEDANG}" in aturan
+    assert f"var(--select-garis, {T.BORDER_KONTROL})" in aturan
+    assert f"background-color: var(--select-latar, {T.LATAR_KARTU})" in aturan
+    # Shorthand background akan menghapus chevron (background-image).
+    assert "background:" not in aturan
+    assert "!important" not in aturan
+
+
+def test_select_punya_fokus_terlihat_dan_status_nonaktif():
+    assert ":where(select:not([multiple]):not([size])):focus-visible" in GAYA_SELECT
+    fokus = GAYA_SELECT.split(":focus-visible {", 1)[1].split("}", 1)[0]
+    assert f"var(--select-fokus, {T.FOKUS_AKSEN})" in fokus
+    nonaktif = GAYA_SELECT.split(":disabled {", 1)[1].split("}", 1)[0]
+    assert "cursor: not-allowed" in nonaktif
+
+
+def test_admin_memetakan_warna_select_ke_variabel_tema():
+    aturan = GAYA_ADMIN.split("select {", 1)[1].split("}", 1)[0]
+    assert "--select-latar: var(--admin-permukaan)" in aturan
+    assert "--select-teks: var(--admin-teks)" in aturan
+    assert "--select-garis: var(--admin-border-kuat)" in aturan
+
+
+def test_semua_bingkai_memuat_wujud_dasar_select():
+    for gaya in (GAYA_ADMIN, GAYA_STITCH, GAYA_GURU):
+        assert ":where(select:not([multiple]):not([size]))" in gaya
