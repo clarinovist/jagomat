@@ -237,6 +237,19 @@ def test_render_maksimal_empat_baris_per_grup_dan_tombol_lihat_semua():
     assert '<span aria-hidden="true">●</span> Mendesak' in isi
 
 
+def test_cta_mendesak_teal_penuh_lainnya_bergaris_seperti_mockup():
+    butir = (
+        _item("Bukti", "/admin/pesanan/verifikasi?order=ord_1", tingkat="mendesak", cta="Periksa bukti"),
+        _item("Tempat", "/admin/kelas/penempatan-murid", tingkat="penting", cta="Tempatkan"),
+        _item("Belum bayar", "/admin/pesanan?status=belum_bayar", tingkat="tinjau", cta="Lihat daftar"),
+    )
+    antrean = AP.AntreanAdmin(item=butir, semua=butir, total=len(butir), mendesak=1)
+    isi = H.render(H.RingkasHariIni(), antrean=antrean)
+    assert '<a class="admin-tombol" href="/admin/pesanan/verifikasi?order=ord_1">Periksa bukti</a>' in isi
+    assert '<a class="admin-antrean-cta" href="/admin/kelas/penempatan-murid">Tempatkan</a>' in isi
+    assert '<a class="admin-antrean-cta" href="/admin/pesanan?status=belum_bayar">Lihat daftar</a>' in isi
+
+
 def test_lihat_semua_memakai_jumlah_grup_lengkap_bukan_batas_baris():
     bukti = tuple(_item("Bukti %d" % n, "/admin/pesanan/verifikasi?order=ord_%d" % n, tingkat="mendesak")
                   for n in range(AP.BATAS_BARIS + 10))
