@@ -550,6 +550,13 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}form-izin select, .{P}form-izin textarea, .{P}form-izin input[type="date"] {{ min-height: {T.TARGET_SENTUH};
   border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL}; border-radius: 12px; padding: 0 10px;
   font: 600 .9rem {T.FONT_BODY}; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; width: 100%; }}
+.{P}form-atur {{ display: flex; flex-direction: column; gap: 10px; }}
+.{P}form-atur .hl-isian {{ display: flex; flex-direction: column; gap: {T.SP_1}; font-weight: 700; }}
+.{P}form-atur select, .{P}form-atur input[type="text"], .{P}form-atur input[inputmode] {{ min-height: {T.TARGET_SENTUH};
+  border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL}; border-radius: 12px; padding: 0 10px;
+  font: 600 .9rem {T.FONT_BODY}; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; width: 100%; }}
+.{P}form-atur .{P}fs {{ border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL}; border-radius: 12px; padding: 8px 12px; }}
+.{P}form-atur button {{ align-self: flex-start; }}
 .{P}dampak-g {{ background: {T.ANAK_PERHATIAN_LATAR}; border: 1px solid {T.LAPORAN_V3_HERO_TEPI};
   border-radius: 12px; padding: 10px 12px; font-size: .84rem; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .{P}dampak-g b {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
