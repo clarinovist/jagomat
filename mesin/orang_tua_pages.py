@@ -36,7 +36,7 @@ import pesanan_transfer_pages
 import pesanan_voucher_pages
 import peta_laporan_ortu_pages
 from funnel_style import GAYA_FUNNEL
-from murid_shell import PANAH_KEMBALI, aksi_topbar, bungkus_murid, kepala_murid, slot_tumpuk, topbar_murid
+from murid_shell import PANAH_KEMBALI, aksi_topbar, bungkus_murid, kepala_murid, slot_tumpuk, teks_topbar, topbar_murid
 from orang_tua_style import GAYA_ORTU, RUTE
 from orang_tua_style_mockup import GAYA_ORTU_MOCKUP
 from parent_report_page import GAYA_LO
@@ -175,17 +175,30 @@ def _kepala() -> str:
     )
 
 
-def _kanan_topbar(kembali_href: str, kembali_label: str, kembali: bool) -> str:
-    """Slot kanan topbar (mockup): label "Halaman orang tua" di atas tautan Kembali; jalur tautan tanpa Kembali."""
-    aksi = aksi_topbar(kembali_href, kembali_label, PANAH_KEMBALI) if kembali else ""
+def _kanan_topbar(kembali_href: str, kembali_label: str, kembali: bool, sub: str = "") -> str:
+    """Slot kanan topbar (mockup): label "Halaman orang tua" di atas tautan Kembali.
+
+    Jalur tautan (tanpa Kembali) menampilkan `sub` ("Nama · Kelas N", mockup layar 1B/5) bila diberikan.
+    """
+    if kembali:
+        aksi = aksi_topbar(kembali_href, kembali_label, PANAH_KEMBALI)
+    else:
+        aksi = teks_topbar(sub) if sub else ""
     return slot_tumpuk(COPY_LABEL_TOPBAR, aksi)
 
 
+def _sub_topbar_tautan(data) -> str:
+    """"Nama · Kelas N" untuk topbar jalur tautan; tanpa kelas = nama saja; tanpa nama = kosong."""
+    nama = data.nama_anak or ""
+    kelas = getattr(data, "kelas", None)
+    return f"{nama} · Kelas {kelas}" if nama and type(kelas) is int else nama
+
+
 def _dokumen(badan: str, ceria: bool = False, *, kembali_href: str = "/murid", kembali_label: str = "Kembali",
-             judul: str = COPY_JUDUL, kembali: bool = True) -> bytes:
+             judul: str = COPY_JUDUL, kembali: bool = True, sub_topbar: str = "") -> bytes:
     css = (gaya_stitch() + GAYA_FUNNEL + GAYA_LO + GAYA_ORTU + GAYA_PETA_V2 + GAYA_PETA_V3
            + GAYA_PETA_V4 + ((GAYA_CERIA + GAYA_ORTU_MOCKUP) if ceria else ""))
-    topbar = topbar_murid(_kanan_topbar(kembali_href, kembali_label, kembali))
+    topbar = topbar_murid(_kanan_topbar(kembali_href, kembali_label, kembali, sub_topbar))
     return (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -627,7 +640,7 @@ def halaman_peta(data) -> bytes:
         )
     else:
         badan = '<div class="funnel-alur-st">' + _kode_di_peta(data) + peta_laporan_ortu_pages.blok_peta(data.peta) + "</div>"
-    return _dokumen(badan, ceria=True, kembali_href=RUTE, kembali_label=COPY_JUDUL, judul=COPY_PESANAN_JUDUL)
+    return _dokumen(badan, ceria=True, kembali_href=RUTE, judul=COPY_PESANAN_JUDUL)
 
 
 def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan_paket: bool = False,
@@ -694,4 +707,5 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + riwayat_pembayaran.kartu_html(list(riwayat), pesanan_transfer_pages.rupiah)
         + _blok_pin(ada_pin, pin_terbuka) + _kaki() + "</div>"
     )
-    return _dokumen(badan, ceria=True, kembali=not baca_saja)
+    return _dokumen(badan, ceria=True, kembali=not baca_saja,
+                    sub_topbar=_sub_topbar_tautan(data) if baca_saja else "")

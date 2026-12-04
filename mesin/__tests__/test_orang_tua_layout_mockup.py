@@ -71,3 +71,30 @@ def test_kartu_laporan_kosong_rata_kiri_dengan_bingkai_solid():
 def test_kartu_sambutan_cek_tetap_rata_tengah_keputusan_k4():
     regra = _aturan(orang_tua_style_mockup.GAYA_ORTU_MOCKUP, ".ortu-sambutan-st")
     assert "text-align: center" in regra and "justify-items: center" in regra
+
+
+def _data_ortu(**kw):
+    import orang_tua_data
+    return orang_tua_data.DataOrangTua("Anak Sintetis", {"status": "belum_mulai"}, None, None, **kw)
+
+
+def test_topbar_sub_halaman_peta_kembali_tanpa_judul_ganda():
+    topbar = _topbar(orang_tua_pages.halaman_peta(_data_ortu()).decode("utf-8"))
+    assert "Halaman orang tua" in topbar and "Kembali</a></span>" in topbar
+    assert "Ayah/Bunda" not in topbar  # mockup: "Halaman orang tua" + "← Kembali", bukan dua nama halaman
+
+
+def test_topbar_jalur_tautan_menampilkan_nama_dan_kelas_tanpa_tautan():
+    topbar = _topbar(orang_tua_pages.halaman_isi(_data_ortu(kelas=4), ada_pin=False, baca_saja=True).decode("utf-8"))
+    assert '<span class="murid-topbar-sub-st">Anak Sintetis · Kelas 4</span>' in topbar and "<a " not in topbar
+
+
+def test_topbar_jalur_tautan_tanpa_kelas_hanya_nama_dan_akun_tetap_kembali():
+    tanpa_kelas = _topbar(orang_tua_pages.halaman_isi(_data_ortu(), ada_pin=False, baca_saja=True).decode("utf-8"))
+    assert '<span class="murid-topbar-sub-st">Anak Sintetis</span>' in tanpa_kelas
+    akun = _topbar(orang_tua_pages.halaman_isi(_data_ortu(kelas=4), ada_pin=False).decode("utf-8"))
+    assert "Kembali</a></span>" in akun and "murid-topbar-sub-st" not in akun
+
+
+def test_topbar_pin_jalur_tautan_tanpa_data_anak():
+    assert "murid-topbar-sub-st" not in _topbar(_html_pin(kembali=False))

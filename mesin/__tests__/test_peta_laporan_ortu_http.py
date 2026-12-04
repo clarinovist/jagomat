@@ -101,7 +101,7 @@ def test_urutan_blok_cek_pesanan_peta_laporan(dunia):
     assert f'href="{RUTE_PETA}">Buka laporan Peta Kemampuan' in isi
     isi_peta, _ = _halaman_peta(dunia)
     assert isi_peta.count('id="ortu-peta"') == 1
-    assert f'href="{RUTE}"' in isi_peta and "Halaman Ayah/Bunda" in isi_peta
+    assert f'href="{RUTE}"' in isi_peta and "Kembali</a>" in isi_peta  # topbar mockup: "Halaman orang tua" + "← Kembali"
 
 
 def test_lunas_tanpa_laporan_guru_tidak_menampilkan_kartu_kosong(dunia):

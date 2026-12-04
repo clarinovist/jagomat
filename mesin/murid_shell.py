@@ -76,6 +76,11 @@ def slot_tumpuk(label: str, aksi: str = "") -> str:
             f'{aksi}</span>')
 
 
+def teks_topbar(teks: str) -> str:
+    """Baris keterangan biasa (bukan tautan) di bawah label `slot_tumpuk`, mis. "Raka · Kelas 4" di jalur tautan orang tua."""
+    return f'<span class="murid-topbar-sub-st">{html.escape(teks)}</span>'
+
+
 def bungkus_murid(isi: str) -> str:
     """Wadah kolom tunggal; topbar dan isi halaman menjadi anak langsungnya."""
     return f'<div class="murid-wadah-st">{isi}</div>'
@@ -131,11 +136,13 @@ GAYA_SHELL_MURID = f"""
 {_TOPBAR} > a:hover, {_TOPBAR} > .murid-topbar-tumpuk-st > a:hover, {_TOPBAR} button:hover {{ background: {T.LATAR_SEKUNDER_LEMBUT}; }}
 {_TOPBAR} :is(a, button):focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 {_TOPBAR} .murid-ikon-st {{ width: 1rem; height: 1rem; }}
-/* Slot kanan bertumpuk (mockup): label kecil di atas aksi, rata kanan; lihat `slot_tumpuk`. */
+/* Sisi kanan bertumpuk (mockup): label kecil di atas aksi, rata kanan; lihat `slot_tumpuk`. */
 {_TOPBAR} > .murid-topbar-tumpuk-st {{ display: grid; justify-items: end; gap: 0; }}
 {_TOPBAR} .murid-topbar-label-st {{ padding-inline: {T.SP_3}; color: {T.TEKS_JUDUL};
   font: 800 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; text-align: right; }}
 {_TOPBAR} > .murid-topbar-tumpuk-st > a {{ min-height: 0; padding-block: 2px; }}
+{_TOPBAR} .murid-topbar-sub-st {{ padding-inline: {T.SP_3}; color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_META};
+  font-weight: 600; text-align: right; }}
 """
 
 GAYA_CETAK_MURID = f"""
