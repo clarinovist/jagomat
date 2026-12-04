@@ -360,7 +360,7 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
     isi = (
         '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Riwayat admin">'
         '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
-        % (_kepala("Waktu", "Jenis", "Tindakan", "Oleh"), baris)
+        % ("".join(_kepala("Waktu", "Jenis", "Tindakan", "Oleh")), baris)
     ) if hasil.item else admin_pola.kosong(
         "Belum ada tindakan", "Tindakan admin tercatat di sini sejak fitur riwayat aktif.")
     form = _form_filter(

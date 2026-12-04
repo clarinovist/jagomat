@@ -150,6 +150,18 @@ def test_galat_satu_sumber_dilewati_dan_halaman_tetap_terrender(monkeypatch):
     assert "Perubahan lembaga dan aturan honor belum tercatat di riwayat." in halaman
 
 
+def test_kepala_tabel_gabungan_berupa_th_bukan_repr_tuple(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert '<thead><tr><th scope="col">Waktu</th><th scope="col">Jenis</th>' in halaman
+    assert "('<th" not in halaman and "</th>', '" not in halaman
+
+
 def test_status_guru_yang_jurnalnya_rusak_dilewati_tanpa_menggagalkan_daftar(monkeypatch):
     # Arrange
     _sintetis(monkeypatch)
