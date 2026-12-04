@@ -85,12 +85,18 @@ def _url_status(kode: str) -> str:
     return "/admin/riset?%s" % urlencode({"status": kode}) if kode else "/admin/riset"
 
 
-def _chip_status(status_filter: str) -> str:
-    """Filter status sebagai chip GET ke parameter `status` yang sama; menggantikan dropdown + Terapkan."""
+def _hitungan_status(ringkas) -> dict:
+    """Jumlah per chip status dari ringkasan yang sama dengan kartu angka (tanpa query baru); kunci "" = Semua."""
+    per_status = {kode: ringkas.get(kode, 0) for kode in STATUS_LABEL}
+    return {"": sum(per_status.values()), **per_status}
+
+
+def _chip_status(status_filter: str, hitungan: dict) -> str:
+    """Filter status sebagai chip GET ke parameter `status` yang sama, dengan hitungan; menggantikan dropdown + Terapkan."""
     pilihan = (("", "Semua"), *STATUS_LABEL.items())
     chip = "".join(
-        '<a class="admin-chip"%s href="%s">%s</a>' % (
-            ' aria-current="true"' if kode == status_filter else "", e(_url_status(kode)), e(label))
+        '<a class="admin-chip"%s href="%s">%s<span class="admin-cnt">%d</span></a>' % (
+            ' aria-current="true"' if kode == status_filter else "", e(_url_status(kode)), e(label), hitungan[kode])
         for kode, label in pilihan
     )
     return '<nav class="admin-chip-baris" aria-label="Filter status wawancara">%s</nav>' % chip
@@ -161,17 +167,18 @@ def dashboard(data, *, csrf: str, token_buat: str, token_ekspor: dict,
         _kartu_mulai(csrf, token_buat)
         + _kartu_ringkasan(data["ringkasan"])
         + tab_riset("wawancara")
-        + _kartu_daftar(data["daftar"], csrf=csrf, token_ekspor=token_ekspor, status_filter=status_filter)
+        + _kartu_daftar(data["daftar"], csrf=csrf, token_ekspor=token_ekspor, status_filter=status_filter,
+                         hitungan=_hitungan_status(data["ringkasan"]))
     )
 
 
-def _kartu_daftar(halaman, *, csrf: str, token_ekspor: dict, status_filter: str) -> str:
+def _kartu_daftar(halaman, *, csrf: str, token_ekspor: dict, status_filter: str, hitungan: dict) -> str:
     """Daftar wawancara lebar penuh: chip status di kepala, pager dan ekspor di kaki."""
     return (
         '<section class="admin-kartu admin-kartu-tabel riset-daftar">'
         '<div class="admin-kartu-kepala">%s</div>%s'
         '<div class="admin-kartu-kaki">%s%s</div></section>'
-        % (_chip_status(status_filter), _daftar_sesi(halaman), _pager(halaman, status_filter),
+        % (_chip_status(status_filter, hitungan), _daftar_sesi(halaman), _pager(halaman, status_filter),
            _kaki_ekspor(csrf=csrf, token_ekspor=token_ekspor))
     )
 

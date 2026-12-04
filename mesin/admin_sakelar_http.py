@@ -182,6 +182,7 @@ def _get(penangan, principal) -> None:
             rekening=admin_rekening_http.bagian_pengaturan(),
             pendaftaran=bagian_pendaftaran(penangan, principal, status_daftar),
             status_rekening=admin_rekening_http.status_keadaan(),
+            kesiapan_rekening=admin_rekening_http.kesiapan_rekening(),
             pendaftaran_dibuka=None if status_daftar is None else bool(status_daftar.dibuka))
     except PermissionError:
         return h._galat(penangan, 403, ui.COPY_TANPA_SESI)

@@ -191,12 +191,20 @@ def _baris_status(nama,nilai,perhatian=False):
 PRI_PENTING, PRI_SIAP, PRI_TUTUP = 'Penting', 'Siap', 'Tutup'
 
 
-def _baris_kesiapan(pri,penting,judul,keterangan):
-    """Satu baris Kesiapan layanan (mockup): label status kecil di kiri, judul tebal dan keterangan di kanan."""
+def _baris_kesiapan(pri,penting,judul,keterangan,aksi=''):
+    """Satu baris Kesiapan layanan (mockup): label status kecil di kiri, judul dan keterangan di tengah, aksi kecil di kanan."""
     kelas=' perhatian' if penting else ''
     html=('<li class="admin-kesiapan-baris"><span class="admin-pri%s">● %s</span>'
-          '<div class="admin-kesiapan-isi"><strong>%s</strong>%s</div></li>')%(kelas,pri,e(judul),keterangan)
+          '<div class="admin-kesiapan-isi"><strong>%s</strong>%s</div>%s</li>')%(kelas,pri,e(judul),keterangan,aksi)
     return html,penting
+
+
+def _baris_rekening(rekening):
+    """Baris Rekening transfer: `rekening` = (penting, subjudul) dari admin_rekening_pages; tombol kecil ke Harga & rekening."""
+    penting,subjudul=rekening
+    aksi='<a class="admin-antrean-cta admin-kesiapan-aksi" href="%s">Harga &amp; rekening</a>'%e(hg.RUTE)
+    return _baris_kesiapan(PRI_PENTING if penting else PRI_SIAP,penting,'Rekening transfer',
+                           '<span class="admin-meta">%s</span>'%e(subjudul),aksi)
 
 
 def _baris_penyimpanan(r):
@@ -211,27 +219,32 @@ def _baris_qris(r):
     if cfg is None: pri=PRI_PENTING
     elif cfg['tahap'] in TAHAP_QRIS_TUTUP: pri=PRI_TUTUP
     else: pri=PRI_SIAP
-    keterangan='<span class="admin-meta">%s</span>%s'%(e(r['pembayaran']),_syarat_qris(r.get('pembayaran_kesiapan',{})))
-    return _baris_kesiapan(pri,pri==PRI_PENTING,'Pembayaran QRIS (Midtrans)',keterangan)
+    keterangan='<span class="admin-meta">%s</span>'%e(r['pembayaran'])
+    return _baris_kesiapan(pri,pri==PRI_PENTING,'Pembayaran QRIS (Midtrans)',keterangan,_syarat_qris(r.get('pembayaran_kesiapan',{})))
 
 
 def _baris_cadangan(r):
     penting=r['backup_cutoff'] is None
-    return _baris_kesiapan(PRI_PENTING if penting else PRI_SIAP,penting,'Cadangan',
-                           '<span class="admin-meta">%s</span>'%e(r['backup']))
+    cutoff='belum tercatat' if penting else tanggal(r['backup_cutoff'])
+    keterangan=('<span class="admin-meta">%s</span><span class="admin-meta">Cadangan mencakup data sampai: %s</span>'
+                %(e(r['backup']),e(cutoff)))
+    return _baris_kesiapan(PRI_PENTING if penting else PRI_SIAP,penting,'Cadangan',keterangan)
 
 
-def _kartu_kesiapan(r):
-    """Kesiapan layanan (mockup Admin baru): satu baris per status nyata yang sudah dihitung; "Penting" = perlu dilihat."""
-    baris=(_baris_penyimpanan(r),_baris_qris(r),_baris_cadangan(r))
+def _kartu_kesiapan(r,rekening=None):
+    """Kesiapan layanan (mockup Admin baru): satu baris per status nyata yang sudah dihitung; "Penting" = perlu dilihat.
+
+    Urutan mengikuti mockup (Cadangan, Rekening transfer, QRIS); Penyimpanan admin tetap ada di bawah.
+    `rekening` = (penting, subjudul) dari admin_rekening_pages; None = tanpa baris rekening."""
+    baris=[_baris_cadangan(r),*([_baris_rekening(rekening)] if rekening is not None else []),
+           _baris_qris(r),_baris_penyimpanan(r)]
     perlu=sum(int(penting) for _html,penting in baris)+int(not r.get('dukungan_config'))
     badge=('<span class="admin-badge perhatian">%d perlu dilihat</span>'%perlu if perlu else
            '<span class="admin-badge bien">Semua siap</span>')
-    cutoff='belum tercatat' if r['backup_cutoff'] is None else tanggal(r['backup_cutoff'])
     return ('<section class="admin-kartu admin-kesiapan" id="kesiapan"><div class="admin-kesiapan-kepala"><h2>Kesiapan layanan</h2>%s</div>'
-            '<ul class="admin-kesiapan-daftar">%s</ul><div class="admin-kaki-garis"><p>Cadangan mencakup data sampai: %s</p>'
+            '<ul class="admin-kesiapan-daftar">%s</ul><div class="admin-kaki-garis">'
             '<p class="admin-meta">Cadangan yang valid belum tentu terjadwal, tersalin ke luar server, atau sudah dilatih pemulihannya.</p></div></section>'
-            )%(badge,''.join(html for html,_penting in baris),cutoff)
+            )%(badge,''.join(html for html,_penting in baris))
 
 
 def _kartu_dukungan(r,form_dukungan):
@@ -253,10 +266,12 @@ def _kartu_dukungan(r,form_dukungan):
 
 
 def _syarat_qris(kesiapan):
+    """Syarat QRIS dilipat di baris QRIS dengan tombol "Lihat syarat"; terbuka otomatis bila ada yang belum siap."""
     siap=sum(1 for k,_ in PRASYARAT_QRIS if kesiapan.get(k))
     baris=''.join(_baris_status(label,'Siap' if kesiapan.get(k) else 'Belum siap',not kesiapan.get(k)) for k,label in PRASYARAT_QRIS)
-    return ('<details class="admin-prasyarat"%s><summary>Syarat membuka QRIS · %d dari %d siap</summary>'
-            '<ul class="admin-daftar-status">%s</ul></details>')%('' if siap==len(PRASYARAT_QRIS) else ' open',siap,len(PRASYARAT_QRIS),baris)
+    return ('<details class="admin-kesiapan-syarat"%s><summary class="admin-antrean-cta">Lihat syarat</summary>'
+            '<p class="admin-meta">Syarat membuka QRIS · %d dari %d siap</p><ul class="admin-daftar-status">%s</ul></details>')%(
+                '' if siap==len(PRASYARAT_QRIS) else ' open',siap,len(PRASYARAT_QRIS),baris)
 
 
 def _kepala_qris(tahap):
@@ -278,11 +293,12 @@ def _kartu_pembayaran(r,form_pembayaran):
                 ubah,teknis,e(COPY_ATURAN_QRIS))
 
 
-def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',rekening='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None):
+def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',rekening='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):
     """Halaman Sakelar fitur (mockup Admin baru). Urutan: Kesiapan layanan, satu kartu per area, Pembayaran QRIS,
     rekening, Pendaftaran mandiri, Dukungan pengguna. Tanpa tautan "Lompat ke" dan tanpa judul kedua di tengah.
 
     `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` dan `rekening` sudah dirender modul pemiliknya.
+    `kesiapan_rekening` = (penting, subjudul) untuk baris Rekening transfer di Kesiapan layanan; None = tanpa baris.
     `status_rekening`/`pendaftaran_dibuka` tetap diterima pemanggil lama walau tidak lagi dipakai render."""
     status='<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>'%e(feedback) if feedback else ''
     bagian=sakelar if isinstance(sakelar,sak.BagianSakelar) else None
@@ -290,7 +306,7 @@ def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',r
     catatan=bagian.catatan if bagian else ''
     teknis=bagian.catatan_teknis if bagian else ''
     tabel=(bagian.galat_les+bagian.tabel) if bagian else sakelar
-    return (umpan+status+_kartu_kesiapan(r)
+    return (umpan+status+_kartu_kesiapan(r,kesiapan_rekening)
             +catatan+tabel+teknis
             +_kartu_pembayaran(r,form_pembayaran)+rekening+hg.tautan_pengaturan()
             +pendaftaran+_kartu_dukungan(r,form_dukungan))

@@ -96,6 +96,15 @@ def bagian_harga_baca() -> str:
     return _bagian_baca(lambda keadaan: ui.kartu_harga_baca(keadaan, sakelar_aktif=gerbang.transfer_aktif()))
 
 
+def kesiapan_rekening():
+    """(penting, subjudul) untuk baris Rekening transfer di Kesiapan layanan; galat baca = baris penting tanpa galat."""
+    try:
+        keadaan = _keadaan(h._path_admin())
+    except _GALAT_BACA:
+        return ui.KESIAPAN_GALAT
+    return ui.ringkas_kesiapan(keadaan)
+
+
 def kartu_harga(penangan, principal) -> str:
     """Kartu rekening (ringkasan + form ubah) untuk halaman Harga & rekening.
 

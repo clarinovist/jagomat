@@ -142,10 +142,10 @@ def test_filter_status_berupa_chip_get_dengan_parameter_status_yang_sama():
     html = _halaman(status_filter="final")
     kepala = re.search(r'<div class="admin-kartu-kepala">(.*?)</div>', html, re.S).group(1)
     assert 'aria-label="Filter status wawancara"' in kepala
-    assert '<a class="admin-chip" aria-current="true" href="/admin/riset?status=final">Final</a>' in kepala
-    assert '<a class="admin-chip" href="/admin/riset">Semua</a>' in kepala
-    assert 'href="/admin/riset?status=perlu_redaksi">Perlu redaksi</a>' in kepala
-    assert 'href="/admin/riset?status=ditarik">Consent ditarik</a>' in kepala
+    assert '<a class="admin-chip" aria-current="true" href="/admin/riset?status=final">Final<span class="admin-cnt">0</span></a>' in kepala
+    assert '<a class="admin-chip" href="/admin/riset">Semua<span class="admin-cnt">0</span></a>' in kepala
+    assert 'href="/admin/riset?status=perlu_redaksi">Perlu redaksi<span class="admin-cnt">0</span></a>' in kepala
+    assert 'href="/admin/riset?status=ditarik">Consent ditarik<span class="admin-cnt">0</span></a>' in kepala
     assert "Terapkan" not in html and 'name="status"' not in html
 
 
@@ -180,3 +180,14 @@ def test_kode_dan_id_wawancara_ter_escape_di_tabel():
     html = _halaman([_item("R<i>x", "draf")])
     assert "R<i>x" not in html
     assert "R&lt;i&gt;x" in html
+
+
+def test_chip_status_menampilkan_hitungan_dari_ringkasan_kartu_angka():
+    html = _halaman(ringkasan=dict(draf=1, final=2, perlu_redaksi=3, ditarik=4, mendekati_retensi=0))
+    kepala = re.search(r'<div class="admin-kartu-kepala">(.*?)</div>', html, re.S).group(1)
+    for href, label, angka in (("/admin/riset", "Semua", 10), ("/admin/riset?status=draf", "Draf", 1),
+                               ("/admin/riset?status=final", "Final", 2),
+                               ("/admin/riset?status=perlu_redaksi", "Perlu redaksi", 3),
+                               ("/admin/riset?status=ditarik", "Consent ditarik", 4)):
+        assert re.search(r'<a class="admin-chip"[^>]*href="%s">%s<span class="admin-cnt">%d</span></a>'
+                         % (re.escape(href), label, angka), kepala), label

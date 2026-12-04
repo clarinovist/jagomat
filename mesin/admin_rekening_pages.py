@@ -162,6 +162,20 @@ def _info_revisi(keadaan: Mapping) -> str:
         keadaan["revisi"], L.tanggal(keadaan["diperbarui"]), keadaan["actor"][:13])
 
 
+KESIAPAN_GALAT = (True, "Belum siap dibaca di server ini")
+
+
+def ringkas_kesiapan(keadaan: Mapping) -> Tuple[bool, str]:
+    """(penting, subjudul) untuk baris Rekening transfer di Kesiapan layanan: bank dan nomor ter-mask saja.
+
+    Nomor lengkap dan atas nama tidak ikut. Belum diisi atau belum dipasang = penting."""
+    if keadaan["status"] == KEADAAN_TERISI:
+        return False, "%s · %s" % (keadaan["nama_bank"], topeng_nomor(keadaan["nomor"]))
+    if keadaan["status"] == KEADAAN_KOSONG:
+        return True, COPY_BELUM_SINGKAT
+    return KESIAPAN_GALAT
+
+
 def kartu_ringkas(keadaan: Mapping) -> str:
     """Kartu #rekening di Pengaturan layanan: ringkasan ter-mask dan tautan ke halaman ubah.
 

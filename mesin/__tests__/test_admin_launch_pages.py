@@ -191,10 +191,11 @@ def test_operasional_kartu_qris_awam_tanpa_jargon_dan_prasyarat_satu_kolom():
                    "Callback dan rekonsiliasi", "Penegakan", "Nonaktif"):
         assert jargon not in isi, jargon
     # Prasyarat = daftar satu kolom (bukan grid), terbuka bila ada yang belum siap, dengan hitungan.
-    assert '<details class="admin-prasyarat" open><summary>Syarat membuka QRIS · 0 dari 4 siap</summary>' in _kartu(isi, "kesiapan")
+    assert '<details class="admin-kesiapan-syarat" open><summary class="admin-antrean-cta">Lihat syarat</summary>' in _kartu(isi, "kesiapan")
+    assert "Syarat membuka QRIS · 0 dari 4 siap" in _kartu(isi, "kesiapan")
     assert _kartu(isi, "kesiapan").count('class="admin-baris-status perhatian"') == 4 and "admin-prasyarat-item" not in isi
     lengkap = ui.operasional(_ringkas(siap=True), "", "")
-    assert '<details class="admin-prasyarat"><summary>Syarat membuka QRIS · 4 dari 4 siap' in lengkap
+    assert '<details class="admin-kesiapan-syarat"><summary class="admin-antrean-cta">Lihat syarat</summary>' in lengkap and "Syarat membuka QRIS · 4 dari 4 siap" in lengkap
 
 
 def test_operasional_sandi_di_dalam_details_untuk_qris_dan_dukungan():
@@ -306,3 +307,27 @@ def test_operasional_kesiapan_berbaris_dengan_label_status_dan_tanpa_lompat_ke()
 def test_operasional_label_qris_tutup_saat_tahap_menutup_pesanan_baru():
     kesiapan = _kartu(ui.operasional(_ringkas("nonaktif"), "", ""), "kesiapan")
     assert '<span class="admin-pri">● Tutup</span>' in kesiapan
+
+
+def test_baris_rekening_di_antara_cadangan_dan_qris_dengan_tombol_ke_harga():
+    # Arrange
+    kesiapan = ui._kartu_kesiapan(_ringkas(), (False, "Bank Contoh · ********0129"))
+
+    # Act
+    urutan = [kesiapan.index("<strong>%s</strong>" % judul)
+              for judul in ("Cadangan", "Rekening transfer", "Pembayaran QRIS (Midtrans)")]
+
+    # Assert
+    assert urutan == sorted(urutan)
+    assert '<span class="admin-pri">● Siap</span><div class="admin-kesiapan-isi"><strong>Rekening transfer</strong>' in kesiapan
+    assert '<a class="admin-antrean-cta admin-kesiapan-aksi" href="/admin/harga">Harga &amp; rekening</a>' in kesiapan
+    assert "Bank Contoh · ********0129" in kesiapan
+
+
+def test_baris_rekening_belum_diisi_menambah_hitungan_perlu_dilihat():
+    # Arrange + Act: cadangan belum tercatat (penting) dan rekening kosong (penting); dukungan terisi
+    kesiapan = ui._kartu_kesiapan(_ringkas(), (True, "Belum diisi"))
+
+    # Assert
+    assert '<span class="admin-badge perhatian">2 perlu dilihat</span>' in kesiapan
+    assert '<span class="admin-pri perhatian">● Penting</span><div class="admin-kesiapan-isi"><strong>Rekening transfer</strong>' in kesiapan

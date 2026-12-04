@@ -606,7 +606,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-hari-angka .admin-stat {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; }}
 .admin-hari-angka .admin-stat > div {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; }}
 .admin-hari-angka .admin-stat .admin-tautan {{ align-self: flex-start; }}
-.admin-umur-telat {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 600; }}
+.admin-umur.admin-umur-telat {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 600; }}
 /* Kotak masuk dan Harga & rekening ikut mockup (4 Des 2026); aturan di sini hanya untuk kelas baru di dua layar itu. */
 .admin-cari-kotak {{ flex-wrap: nowrap; align-items: flex-end; gap: {T.SP_3}; margin: 0 0 {T.SP_4}; }}
 .admin-cari-kotak > label {{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; }}
@@ -849,6 +849,11 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-simpan label {{ display: grid; gap: {T.SP_1}; justify-items: start; }}
 .admin-sakelar-simpan-aksi {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3}; }}
 .admin-kesiapan .admin-kaki-garis {{ margin: 0; padding: {T.SP_4} {T.SP_5}; border-top: 1px solid {T.ADMIN_BORDER}; }}
+.admin-kesiapan-aksi {{ flex: none; }}
+.admin-kesiapan-syarat {{ margin-left: auto; }}
+.admin-kesiapan-syarat > summary {{ list-style: none; cursor: pointer; }}
+.admin-kesiapan-syarat > summary::-webkit-details-marker {{ display: none; }}
+.admin-kesiapan-syarat[open] {{ flex: 1 1 100%; margin-left: 0; }}
 .admin-pri {{ flex: none; width: 7rem; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; color: {T.ADMIN_REDUP}; }}
 .admin-pri.perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; }}
 .admin-catatan-baris {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}
