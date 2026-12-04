@@ -151,7 +151,7 @@ def menit_anak(penugasan: Optional[AS.Penugasan], mode: str, paket: PK.PaketLomb
 
 
 def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
-                     tersimpan: bool = False, galat: str = "", boleh_atur: bool = True) -> str:
+                     tersimpan: bool = False, galat: str = "", boleh_atur: bool = True, token: str = "") -> str:
     """Kartu "Mode Lomba": status, form aktifkan/matikan, target harian, hitung mundur, dan waktu per mode."""
     sid = int(siswa["id"])
     nama = _e(siswa["nama"])
@@ -174,6 +174,7 @@ def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLo
         f"({paket.jumlah_soal} soal, {menit_anak(penugasan, PK.MODE_LATIHAN, paket)} menit) atau Simulasi Lomba "
         f"({paket.jumlah_soal_simulasi} soal, {menit_anak(penugasan, PK.MODE_SIMULASI, paket)} menit).</p>"
         f'<form class="hl-form" method="post" action="{alamat_pengaturan(sid)}">'
+        f'<input type="hidden" name="token" value="{_e(token)}">'
         '<fieldset class="pilihan-kartu-st"><legend>Mode Lomba</legend>'
         f'<label class="pilihan-kartu-opsi-st"><input type="radio" name="aktif" value="1"{" checked" if aktif else ""}> Aktif</label>'
         f'<label class="pilihan-kartu-opsi-st"><input type="radio" name="aktif" value="0"{"" if aktif else " checked"}> Belum aktif</label></fieldset>'
@@ -341,10 +342,11 @@ def _kartu_riwayat(siswa_id: int, progres: R.Progres) -> str:
 
 def halaman_progres(siswa, progres: R.Progres, sering: Sequence[R.JenisSering], ident, *,
                     penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
-                    tersimpan: bool = False, galat: str = "", boleh_atur: bool = True) -> bytes:
+                    tersimpan: bool = False, galat: str = "", boleh_atur: bool = True,
+                    token: str = "") -> bytes:
     """Kartu Mode Lomba (pengaturan), lalu progress satu anak: ringkasan, grafik, bar per topik, sering salah, riwayat."""
     kepala = (_kepala(siswa, "Latihan lomba", f"/anak/{int(siswa['id'])}?section=perkembangan", "Perkembangan")
-              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat, boleh_atur))
+              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat, boleh_atur, token))
     catatan = f'<p class="hl-catatan">{CATATAN_DUGAAN}</p>'
     if progres.jumlah == 0:
         kosong = ('<section class="hl-kartu"><h2>Belum ada sesi latihan yang selesai</h2>'

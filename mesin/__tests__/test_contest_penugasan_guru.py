@@ -20,7 +20,7 @@ import contest_assignment_store as AS  # noqa: E402
 import contest_guru_http  # noqa: E402
 import contest_guru_pages as H  # noqa: E402
 import database  # noqa: E402
-from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
+from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji, isi_token_pengaturan  # noqa: E402
 
 SEKARANG_UJI = 1_800_000_000
 GURU = ("guru", SANDI_GURU)
@@ -54,7 +54,7 @@ def raw(s, jalur, data=None, auth=GURU, tubuh=None, header=None):
     if auth:
         kepala["Authorization"] = "Basic " + base64.b64encode(":".join(auth).encode()).decode()
     if tubuh is None and data is not None:
-        tubuh = urllib.parse.urlencode(data)
+        tubuh = urllib.parse.urlencode(isi_token_pengaturan(jalur, data, auth))
     if tubuh is not None:
         kepala["Content-Type"] = "application/x-www-form-urlencoded"
     k = http.client.HTTPConnection(s.alamat.split("//")[1], timeout=10)
@@ -318,6 +318,7 @@ def test_nama_akun_pengubah_dipotong_enam_puluh_empat_karakter(s, monkeypatch):
     monkeypatch.setattr(contest_guru_http, "_pastikan_boleh", lambda *a: None)
     monkeypatch.setattr(contest_guru_http, "_baca_pengaturan",
                         lambda p, sid: contest_guru_http._Pengaturan(True, None, None))
+    monkeypatch.setattr(contest_guru_http, "_token_sah", lambda *a: True)
     penangan = _Penangan(panjang)
     penangan._identitas = lambda: (penangan.nama, "guru")
     with s.buka() as kon:
@@ -488,3 +489,60 @@ def test_post_guru_mempertahankan_event_penugasan_walau_event_bawaan_lain(s):
 
     assert kode == 303
     assert _pengaturan(s, s.anak).paket_id == "uji_akhir"
+
+
+# --- token form pengaturan (Low #4, 4 Des 2026) -------------------------------------------------------------
+
+def _token_dari(isi: str) -> str:
+    cocok = re.search(r'name="token" value="([^"]+)"', isi)
+    assert cocok is not None, "token form pengaturan tidak ada"
+    return cocok.group(1)
+
+
+def test_form_pengaturan_membawa_token_dan_token_halaman_diterima(s):
+    token = _token_dari(_halaman(s))
+
+    kode, header, _ = _post(s, s.anak, dict(FORM_SAH, token=token))
+
+    assert kode == 303 and header["location"].endswith("tersimpan=1")
+    assert _pengaturan(s, s.anak).aktif is True
+
+
+@pytest.mark.parametrize("token", ["", "tidak-sah", "1.abc", "9999999999." + "0" * 64])
+def test_token_hilang_atau_rusak_403_tanpa_tulis(s, token):
+    _post(s, s.anak, {"aktif": "1", "target": "2", "hitung_mundur": "1"})
+    sebelum = _tabel(s)
+
+    kode, _, isi = _post(s, s.anak, {"aktif": "0", "target": "paket", "token": token})
+
+    assert kode == 403 and b"Form tidak sah" in isi and _tabel(s) == sebelum
+
+
+def test_tanpa_kolom_token_403_tanpa_tulis(s):
+    kode, _, _ = raw(s, f"/anak/{s.anak}/lomba/pengaturan", tubuh="aktif=1&target=paket&hitung_mundur=1")
+
+    assert kode == 403 and _tabel(s) == []
+
+
+def test_token_milik_anak_lain_ditolak_403(s):
+    token_lain = _token_dari(raw(s, f"/anak/{s.lain}/lomba")[2].decode())
+
+    kode, _, _ = _post(s, s.anak, dict(FORM_SAH, token=token_lain))
+
+    assert kode == 403 and _tabel(s) == []
+
+
+def test_token_milik_akun_lain_ditolak_403(s):
+    token_admin = _token_dari(_halaman(s, auth=ADMIN))
+
+    kode, _, _ = _post(s, s.anak, dict(FORM_SAH, token=token_admin))
+
+    assert kode == 403 and _tabel(s) == []
+
+
+def test_bukan_pemilik_tetap_404_identik_walau_token_tidak_sah(s):
+    acuan = _404_get(s)
+
+    hasil = sidik(_post(s, s.asing, dict(FORM_SAH, token="tidak-sah")))
+
+    assert hasil == acuan and _tabel(s) == []
