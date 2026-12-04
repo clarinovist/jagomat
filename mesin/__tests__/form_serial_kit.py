@@ -42,7 +42,7 @@ class _Pengurai(HTMLParser):
             self._select = a if self._ikut(a) else None
             self._opsi = []
         elif tag == "option" and self._opsi is not None:
-            self._opsi.append([a.get("value"), "selected" in a, ""])
+            self._opsi.append([a.get("value"), "selected" in a, "", "disabled" in a])
         elif tag == "textarea" and self._ikut(a):
             self._teks_area = [a["name"], ""]
 
@@ -55,9 +55,14 @@ class _Pengurai(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "select" and self._opsi is not None:
             if self._select is not None and self._opsi:
-                pilih = next((o for o in self._opsi if o[1]), self._opsi[0])
-                nilai = pilih[0] if pilih[0] is not None else pilih[2].strip()
-                self.hasil.append((self._select["name"], nilai))
+                # Opsi selected terakhir menang; bila tak ada, browser memilih
+                # opsi pertama yang tidak disabled. Opsi disabled tidak dikirim.
+                terpilih = [o for o in self._opsi if o[1]]
+                pilih = terpilih[-1] if terpilih else next(
+                    (o for o in self._opsi if not o[3]), None)
+                if pilih is not None and not pilih[3]:
+                    nilai = pilih[0] if pilih[0] is not None else pilih[2].strip()
+                    self.hasil.append((self._select["name"], nilai))
             self._select = None
             self._opsi = None
         elif tag == "textarea" and self._teks_area is not None:

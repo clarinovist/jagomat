@@ -27,6 +27,18 @@ def _input(nama, nilai, terpilih, required, form, disabled):
             f'value="{_attr(nilai)}"{tanda}>')
 
 
+def _awal(opsi, terpilih, tanpa_pilihan_awal):
+    """Nilai yang dicentang, meniru <select>: nilai yang cocok, atau opsi
+    pertama bila tidak ada yang cocok. Grup required tanpa pilihan awal
+    (sengaja tidak mengirim apa pun) memakai tanpa_pilihan_awal=True."""
+    nilai = [str(o[0]) for o in opsi]
+    if terpilih is not None and str(terpilih) in nilai:
+        return str(terpilih)
+    if tanpa_pilihan_awal or not nilai:
+        return None
+    return nilai[0]
+
+
 def _grup(kelas_grup, kelas, legend, isi, legend_tersembunyi):
     kls = f"{kelas_grup} {kelas}".strip()
     lg = ' class="sr-only-pil"' if legend_tersembunyi else ""
@@ -35,8 +47,11 @@ def _grup(kelas_grup, kelas, legend, isi, legend_tersembunyi):
 
 
 def pil(nama, opsi, terpilih=None, *, legend, required=False, form=None,
-        kelas="", disabled=False, legend_tersembunyi=False):
+        kelas="", disabled=False, legend_tersembunyi=False,
+        tanpa_pilihan_awal=False):
     """Grup pil. `opsi` = urutan (nilai, label)."""
+    opsi = list(opsi)
+    terpilih = _awal(opsi, terpilih, tanpa_pilihan_awal)
     butir = "".join(
         f'<label class="pil">{_input(nama, nilai, terpilih, required, form, disabled)}'
         f'<span class="pil-isi">{escape(str(label))}</span></label>'
@@ -47,8 +62,11 @@ def pil(nama, opsi, terpilih=None, *, legend, required=False, form=None,
 
 
 def kartu_radio(nama, opsi, terpilih=None, *, legend, required=False,
-                form=None, kelas="", disabled=False, legend_tersembunyi=False):
+                form=None, kelas="", disabled=False, legend_tersembunyi=False,
+                tanpa_pilihan_awal=False):
     """Kartu radio berpenjelasan. `opsi` = urutan (nilai, judul, keterangan)."""
+    opsi = list(opsi)
+    terpilih = _awal(opsi, terpilih, tanpa_pilihan_awal)
     butir = []
     for nilai, judul, keterangan in opsi:
         ket = (f'<small>{escape(str(keterangan))}</small>' if keterangan else "")

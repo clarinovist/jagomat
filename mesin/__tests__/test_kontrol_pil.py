@@ -19,8 +19,16 @@ def test_pil_satu_checked_sesuai_terpilih_dan_payload_sama_dengan_select():
     assert serialisasi_form(baru) == serialisasi_form(lama) == [("format_jawaban", "pg")]
 
 
-def test_pil_tanpa_terpilih_tidak_mengirim_field():
-    html = pil("x", OPSI, legend="X", required=True)
+def test_pil_tanpa_terpilih_mencentang_opsi_pertama_seperti_select():
+    lama = '<select name="x"><option value="isian">I</option><option value="pg">P</option></select>'
+    for terpilih in (None, "tidak-ada"):
+        baru = pil("x", OPSI, terpilih, legend="X")
+        assert baru.count(" checked") == 1
+        assert serialisasi_form(baru) == serialisasi_form(lama) == [("x", "isian")]
+
+
+def test_pil_tanpa_pilihan_awal_tidak_mengirim_field():
+    html = pil("x", OPSI, legend="X", required=True, tanpa_pilihan_awal=True)
     assert "checked" not in html
     assert serialisasi_form(html) == []
     assert html.count(" required") == 2
@@ -57,6 +65,14 @@ def test_kartu_radio_berjudul_dan_keterangan():
     assert "<b>Hitung</b></span>" in html
     assert serialisasi_form(html) == [("jenis", "K")]
     assert nama_kontrol(html) == {"jenis"}
+
+
+def test_serialisasi_placeholder_disabled_selected_tidak_dikirim():
+    html = ('<select name="alasan" required><option value="" disabled selected>Pilih</option>'
+            '<option value="a">A</option></select>')
+    assert serialisasi_form(html) == []
+    lewati = '<select name="s"><option value="x" disabled>X</option><option value="y">Y</option></select>'
+    assert serialisasi_form(lewati) == [("s", "y")]
 
 
 def test_serialisasi_select_tanpa_selected_memakai_opsi_pertama_dan_hidden():
