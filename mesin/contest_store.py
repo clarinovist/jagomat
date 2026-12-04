@@ -125,6 +125,23 @@ def sesi_berjalan(kon, siswa_id: int, sekarang: int) -> Optional[SesiRingkas]:
     return _berjalan(kon, siswa_id)
 
 
+def _paket_sesi(kon, sesi_id: int) -> Optional[str]:
+    baris = kon.execute("SELECT paket_id FROM lomba_sesi WHERE id = ?", (sesi_id,)).fetchone()
+    return None if baris is None else baris["paket_id"]
+
+
+def sesi_berjalan_event(kon, siswa_id: int, sekarang: int, paket_id: str) -> Optional[SesiRingkas]:
+    """Sesi berjalan anak hanya bila milik event `paket_id`; sesi berjalan event lain = None.
+
+    Tidak menutup sesi event lain (hanya penutupan malas yang batasnya lewat, seperti `sesi_berjalan`), jadi aman untuk
+    pembaca mana pun, termasuk halaman orang tua. Sesi event lain ditutup saat anak menekan Mulai (`mulai_atau_lanjut`).
+    """
+    berjalan = sesi_berjalan(kon, siswa_id, sekarang)
+    if berjalan is None or _paket_sesi(kon, berjalan.id) != paket_id:
+        return None
+    return berjalan
+
+
 def ambil_sesi(kon, siswa_id: int, sesi_id: int, sekarang: int) -> SesiRingkas:
     _finalkan_habis(kon, siswa_id, sekarang)
     baris = kon.execute(f"SELECT {_KOLOM_SESI} FROM lomba_sesi WHERE id = ? AND siswa_id = ?",
@@ -226,22 +243,27 @@ def _jumlah_isian_event(kon, id_paket: str, mode: str) -> int:
 def mulai_atau_lanjut(kon, siswa_id: int, sekarang: int, *, seed: Optional[int] = None,
                       pool: Optional[Sequence[C.Template]] = None, mode: str = LATIHAN,
                       durasi_detik: Optional[int] = None, paket_id: Optional[str] = None) -> SesiRingkas:
-    """Lanjutkan sesi yang masih berjalan (apa pun modenya), atau rakit sesi baru mode `mode`.
+    """Lanjutkan sesi yang masih berjalan di event yang sama (apa pun modenya), atau rakit sesi baru mode `mode`.
 
     `durasi_detik` None = durasi bawaan mode. `paket_id` = id event penugasan anak (None = event bawaan).
+    Sesi berjalan milik event LAIN (event lama setelah anak ditugaskan ke event baru) dikumpulkan dulu dengan jawaban yang
+    sudah ada, sama seperti anak menekan Kumpulkan (status `dikumpul`, atau `waktu_habis` bila batasnya lewat), dan tetap
+    tercatat di event lamanya; lalu sesi baru dirakit. Pemanggil memegang transaksi tulis, jadi satu sesi berjalan per anak.
 
     Soal baru: tanpa ulang soal 5 sesi terakhir (dilonggarkan dari sesi
     tertua bila perlu, lihat `contest_session.rakit_dengan_pelonggaran`), rotasi jenis untuk Latihan.
     """
     durasi = _DURASI_BAWAAN.get(mode, 0) if durasi_detik is None else durasi_detik
     _periksa_mulai(mode, durasi)
+    id_paket = CE.id_bawaan(kon) if paket_id is None else paket_id
     _finalkan_habis(kon, siswa_id, sekarang)
     ada = _berjalan(kon, siswa_id)
     if ada is not None:
-        return ada
+        if _paket_sesi(kon, ada.id) == id_paket:
+            return ada
+        kumpulkan(kon, siswa_id, ada.id, sekarang)
     seed = secrets.randbits(SEED_BIT) if seed is None else seed
     katalog = contest_templates.katalog() if pool is None else pool
-    id_paket = CE.id_bawaan(kon) if paket_id is None else paket_id
     larangan, dihindari = _riwayat(kon, siswa_id)
     isian = _jumlah_isian_event(kon, id_paket, mode)
     sesi = S.rakit_dengan_pelonggaran(seed, katalog, larangan, template_dihindari=dihindari, mode=mode,
