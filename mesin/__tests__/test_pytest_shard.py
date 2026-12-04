@@ -145,6 +145,7 @@ JUMLAH_RECOVERY = {
     # 36816 nodeid di Python 3.9, 3 Des 2026, koleksi 0 error (904e654c + cherry-pick 9a82c74e akun tak terbaca 503; kontrak c91a4d80).
     "0ea360c4bf20fd24b2ed698660486877c523662f": 36816,
     "fdc22e8da9dc5b3066f8e826363ea0a3502680ce": 37272,
+    "6006dcd3146f335fd7e9959c0b5d936a3faf9d13": 37294,
 }
 
 

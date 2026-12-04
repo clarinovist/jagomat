@@ -1,6 +1,6 @@
 {
   "versi": 1,
   "mode": "migrasi",
-  "recovery_revision": "fdc22e8da9dc5b3066f8e826363ea0a3502680ce",
-  "recovery_contract": "1beff16a84e787f9a92c4fbdf3934bd84954cf1cdc419098dfaf4a00022d564a"
+  "recovery_revision": "6006dcd3146f335fd7e9959c0b5d936a3faf9d13",
+  "recovery_contract": "3c47d58b31360e9d6c4a4e173d8f4fcaf1475abc2de2a0965de90ddc40f74bda"
 }
