@@ -1,22 +1,20 @@
-"""Renderer HTML murni halaman admin "Topik Cek Kemampuan" (tanpa JS, tanpa tulis langsung).
+"""Renderer HTML murni halaman admin "Topik Cek Kemampuan" (tanpa JS, tanpa DB, tanpa tulis langsung).
 
-Semua isi diturunkan dari `cek_gratis_skor` (topik per kelas, jumlah soal),
-`topik_awam`/`kurikulum_override` (label yang dilihat orang tua) dan registri `topics`
-(nama resmi, id template); tidak ada topik, nama, atau angka yang ditulis tangan di sini.
-Id dan nama resmi ada di "Rincian teknis" per kelas.
+Tampilan mengikuti mockup "Admin Jagomat baru" (`L.topik`): SATU tabel dengan SATU baris per kelas.
+Semua isi diturunkan dari `cek_gratis_skor` (topik per kelas), `topik_awam`/`kurikulum_override` (label yang dilihat
+orang tua) dan registri `topics` (nama resmi, id template); tidak ada topik, nama, atau angka yang ditulis
+tangan di sini. Jumlah soal per kelas dikirim pemanggil (`jumlah`) karena sakelar blueprint dibaca dari DB;
+tanpa `jumlah`, dipakai bawaan `cek_gratis_skor.JUMLAH_SOAL`.
 
-Satu-satunya yang bisa diubah admin di halaman ini adalah label untuk orang tua: form
-label yang sama dengan halaman `/admin/kurikulum/label` (csrf, tinjauan, label, sandi
-admin), disisipkan inline `<details>` per baris. Tanpa JavaScript, hanya satu baris
-terbuka: GET `?ubah=<topik_id>` membuka baris itu dan menampilkan formnya; baris lain
-hanya menampilkan tautan.
+Satu-satunya yang bisa diubah admin di halaman ini adalah label untuk orang tua. "Ubah label" per kelas membuka
+`<details>` berisi tautan "Ubah label" per topik kelas itu. `?ubah=<topik_id>` membuka form label topik itu
+(form yang sama dengan `/admin/kurikulum/label`) di kelas pertama yang memuat topik itu, tanpa JavaScript.
 """
 from __future__ import annotations
 
-from typing import Mapping, Optional, Sequence, Tuple
+from typing import Mapping, Optional, Tuple
 from urllib.parse import urlencode
 
-import admin_pola
 import cek_gratis_skor as skor
 import topics
 import topik_awam
@@ -30,22 +28,30 @@ KUNCI_UBAH = "ubah"
 KELAS_CEK = (1, 2, 3, 4, 5, 6)
 KELAS_DASAR = (1, 2)
 MAKS_CONTOH_PER_TOPIK = 4
-LABEL_AKTIF = "Aktif"
 LABEL_BELUM_TERSEDIA = "Belum tersedia"
 COPY_KEPALA = (
     "Topik soal cek gratis per kelas. Topik diubah lewat rilis; label yang dilihat orang tua "
     "bisa diubah di sini."
 )
-COPY_TAUTAN_KURIKULUM = "Kurikulum per kelas dan detail CP ada di Kurikulum."
 COPY_CATATAN = (
     "Yang bisa diubah admin hanya label yang dilihat orang tua. Soal, jumlah soal, dan topik per "
     "kelas diubah lewat rilis."
 )
+COPY_TAUTAN_KURIKULUM = "Kurikulum per kelas dan detail CP ada di halaman Kurikulum."
 COPY_LABEL_BARIS = "Label untuk orang tua"
 COPY_BANTUAN = (
     "Tulis label baru, 1-%d karakter. Label tidak boleh sama dengan label topik lain "
     "(huruf besar-kecil dianggap sama) atau dengan nama resmi sebuah topik." % MAKS_LABEL
 )
+KOLOM_ANGKA = "Soal"
+KEPALA_TABEL = ("Kelas", "Topik", COPY_LABEL_BARIS, KOLOM_ANGKA, "Aksi")
+CATATAN_TEKNIS = (
+    "Contoh jenis soal diambil dari susunan lembar topik di level kelas itu "
+    "(maksimal %d per topik); cek sungguhan memilih soal dari topik tersebut. "
+    "Nama jenis soal ditampilkan sebagai id template. Nama resmi paket topik dan id topik "
+    "dipakai di lembar soal dan penilaian guru." % MAKS_CONTOH_PER_TOPIK
+)
+_TOMBOL_UBAH = '<summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">Ubah label</summary>'
 
 TokenLabel = Tuple[str, str]
 
@@ -57,11 +63,11 @@ def topik_kelas(kelas: int) -> tuple:
     return skor.topik_untuk_kelas(kelas)
 
 
-def soal_per_topik(kelas: int) -> str:
-    """Soal per topik: JUMLAH_SOAL dibagi jumlah topik ('5', atau rentang 'a–b' bila tak habis)."""
-    jumlah_topik = len(topik_kelas(kelas))
-    bagi, sisa = divmod(skor.JUMLAH_SOAL, jumlah_topik)
-    return str(bagi) if sisa == 0 else "%d–%d" % (bagi, bagi + 1)
+def jumlah_soal(kelas: int, jumlah: Optional[Mapping[int, int]]) -> int:
+    """Jumlah soal cek satu kelas: dari `jumlah` (sudah memperhitungkan sakelar), selain itu bawaan."""
+    if jumlah is None:
+        return skor.JUMLAH_SOAL
+    return jumlah.get(kelas, skor.JUMLAH_SOAL)
 
 
 def contoh_template(topik_id: str, kelas: int) -> tuple:
@@ -88,13 +94,6 @@ def nama_ramah(topik_id: str) -> str:
         return topik_id
 
 
-def status_kelas(kelas: int, dasar_aktif: bool) -> tuple:
-    """(label, kelas CSS pil); hanya kelas 1–2 (materi dasar) yang bergantung pada sakelar."""
-    if kelas in KELAS_DASAR and not dasar_aktif:
-        return LABEL_BELUM_TERSEDIA, "perhatian"
-    return LABEL_AKTIF, "bien"
-
-
 def url_ubah(topik_id: str) -> str:
     """URL halaman ini dengan satu baris label terbuka (`?ubah=<topik_id>`), tanpa JavaScript."""
     return "%s?%s" % (RUTE, urlencode({KUNCI_UBAH: topik_id}))
@@ -105,9 +104,16 @@ def url_ubah_penuh(topik_id: str) -> str:
     return "%s?%s" % (RUTE_LABEL, urlencode({"topik": topik_id}))
 
 
-def _pil_status(kelas: int, dasar_aktif: bool) -> str:
-    label, gaya = status_kelas(kelas, dasar_aktif)
-    return '<span class="admin-badge %s">%s</span>' % (gaya, e(label))
+def _sel_kelas(kelas: int, dasar_aktif: bool) -> str:
+    """Kolom Kelas; kelas dasar yang belum tersedia (sakelar materi dasar mati) diberi teks redup kecil."""
+    if kelas in KELAS_DASAR and not dasar_aktif:
+        return '%s <span class="admin-meta">%s</span>' % (e("Kelas %d" % kelas), e(LABEL_BELUM_TERSEDIA))
+    return e("Kelas %d" % kelas)
+
+
+def _label_efektif(label: Mapping[str, ItemLabel], topik_id: str) -> str:
+    item = label.get(topik_id)
+    return "—" if item is None else item.efektif
 
 
 def _sumber_label(item: Optional[ItemLabel]) -> str:
@@ -118,7 +124,7 @@ def _sumber_label(item: Optional[ItemLabel]) -> str:
     return "Sumber: diubah admin, revisi %d." % item.revisi
 
 
-def _form_label(topik_id: str, item: ItemLabel, token: TokenLabel) -> str:
+def _form_label(item: ItemLabel, token: TokenLabel) -> str:
     csrf, tinjauan = token
     return (
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">'
@@ -126,32 +132,32 @@ def _form_label(topik_id: str, item: ItemLabel, token: TokenLabel) -> str:
         '<label>%s<input type="text" name="label" value="%s" maxlength="%d" required autocomplete="off"></label>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required '
         'autocomplete="current-password"></label>'
-        '<p class="admin-meta">%s %s</p>'
+        '<p class="admin-meta">%s</p>'
         '<button class="admin-tombol" type="submit">Simpan label</button>'
         '<a class="admin-tautan" href="%s">Tutup</a></form>'
     ) % (
         RUTE_LABEL, e(csrf), e(tinjauan), e(COPY_LABEL_BARIS), e(item.efektif), MAKS_LABEL,
-        e(COPY_BANTUAN), e(_sumber_label(item)), RUTE,
+        e(COPY_BANTUAN), RUTE,
     )
 
 
-def _aksi_label(topik_id: str, item: Optional[ItemLabel], ubah: Optional[str],
-                token: Optional[TokenLabel], boleh_ubah: bool) -> str:
-    """Tautan "Ubah label" per baris; baris terpilih membuka `<details open>` berisi form label."""
-    terbuka = ubah == topik_id and item is not None and token is not None
-    if terbuka:
-        return (
-            '<details class="admin-aksi-ubah admin-topik-label" id="label-%s" open>'
-            '<summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">Ubah label</summary>'
-            '%s</details>' % (e(topik_id), _form_label(topik_id, item, token))
-        )
+def _tautan_ubah(topik_id: str, boleh_ubah: bool) -> str:
+    """Tautan "Ubah label" per topik: sesi bertoken membuka form di halaman ini, sesi baca-saja ke halaman penuh."""
     if boleh_ubah:
-        # Topik yang sama bisa muncul di beberapa kelas; tautan menuju form yang terbuka di
-        # kemunculan pertama supaya hanya satu baris terbuka.
         href = "%s#label-%s" % (url_ubah(topik_id), topik_id)
     else:
         href = url_ubah_penuh(topik_id)
     return '<a class="admin-tautan admin-tautan-kecil" href="%s">Ubah label</a>' % e(href)
+
+
+def _blok_topik(topik_id: str, item: Optional[ItemLabel], terbuka: bool, token: Optional[TokenLabel],
+                boleh_ubah: bool) -> str:
+    """Satu topik di dalam "Ubah label" kelasnya: nama ramah, sumber label, lalu form (bila terbuka) atau tautan."""
+    buka_form = terbuka and item is not None and token is not None
+    isi = _form_label(item, token) if buka_form else _tautan_ubah(topik_id, boleh_ubah)
+    id_blok = ' id="label-%s"' % e(topik_id) if buka_form else ""
+    return ('<div class="admin-topik-blok"%s><p><strong>%s</strong> <span class="admin-meta">%s</span></p>%s</div>'
+            % (id_blok, e(nama_ramah(topik_id)), e(_sumber_label(item)), isi))
 
 
 def _rincian_topik(topik_id: str, kelas: int) -> str:
@@ -167,72 +173,76 @@ def _rincian_topik(topik_id: str, kelas: int) -> str:
     ) % (e(resmi), e(topik_id), jenis)
 
 
-def _sel_label(item: Optional[ItemLabel]) -> str:
-    """Isi kolom "Label untuk orang tua": label berlaku + sumbernya (bawaan kode / revisi admin)."""
-    if item is None:
-        return "—"
-    return ('<strong>%s</strong><br><span class="admin-meta">%s</span>'
-            % (e(item.efektif), e(_sumber_label(item))))
+def _rincian_kelas(kelas: int) -> str:
+    """Rincian teknis kelas: id dan nama resmi tiap topik serta contoh jenis soal, terlipat."""
+    isi = "".join(_rincian_topik(t, kelas) for t in topik_kelas(kelas))
+    return ('<details class="admin-lipat-kecil"><summary>Rincian teknis</summary><ul>%s</ul>'
+            '<p class="admin-meta">%s</p></details>' % (isi, e(CATATAN_TEKNIS)))
 
 
-def _baris_topik(kelas: int, topik_id: str, dasar_aktif: bool, item: Optional[ItemLabel],
-                 ubah: Optional[str], token: Optional[TokenLabel], boleh_ubah: bool) -> str:
-    """Satu baris tabel: Kelas, Topik (+ rincian teknis terlipat), label, soal, aksi. `data-l` untuk kartu HP."""
-    rincian = ('<details class="admin-lipat-kecil"><summary>Rincian teknis</summary><ul>%s</ul>'
-               '<p class="admin-meta">%s</p></details>'
-               % (_rincian_topik(topik_id, kelas), e(CATATAN_TEKNIS)))
+def _aksi_kelas(kelas: int, label: Mapping[str, ItemLabel], ubah: Optional[str], token: Optional[TokenLabel],
+                boleh_ubah: bool) -> str:
+    """Kolom Aksi: "Ubah label" membuka <details> berisi satu blok per topik kelas itu, lalu rincian teknis."""
+    buka = " open" if ubah is not None else ""
+    blok = "".join(_blok_topik(t, label.get(t), t == ubah, token, boleh_ubah) for t in topik_kelas(kelas))
+    return ('<details class="admin-aksi-ubah admin-topik-kelas"%s>%s%s%s</details>'
+            % (buka, _TOMBOL_UBAH, blok, _rincian_kelas(kelas)))
+
+
+def _baris_kelas(kelas: int, dasar_aktif: bool, jumlah: Optional[Mapping[int, int]],
+                 label: Mapping[str, ItemLabel], ubah: Optional[str], token: Optional[TokenLabel],
+                 boleh_ubah: bool) -> str:
+    """Satu baris per kelas: Kelas | Topik (dipisah " · ") | Label (dipisah ", ") | Soal (rata kanan) | Aksi."""
+    topik = topik_kelas(kelas)
     sel = (
-        'Kelas %d %s' % (kelas, _pil_status(kelas, dasar_aktif)),
-        '<strong>%s</strong>%s' % (e(nama_ramah(topik_id)), rincian),
-        _sel_label(item),
-        '<span class="admin-badge">%s soal</span>' % e(soal_per_topik(kelas)),
-        _aksi_label(topik_id, item, ubah, token, boleh_ubah),
+        (_sel_kelas(kelas, dasar_aktif), ""),
+        (e(" · ".join(nama_ramah(t) for t in topik)), ""),
+        (e(", ".join(_label_efektif(label, t) for t in topik)), ""),
+        (e(str(jumlah_soal(kelas, jumlah))), ' data-angka=""'),
+        (_aksi_kelas(kelas, label, ubah, token, boleh_ubah), ""),
     )
-    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi)
-                                   for label, isi in zip(KEPALA_TABEL, sel))
+    return "<tr>%s</tr>" % "".join(
+        '<td data-l="%s"%s>%s</td>' % (e(kolom), atribut, isi) for kolom, (isi, atribut) in zip(KEPALA_TABEL, sel))
 
 
-KEPALA_TABEL = ("Kelas", "Topik", COPY_LABEL_BARIS, "Soal", "Aksi")
+def _kepala_tabel() -> str:
+    return "".join(
+        '<th scope="col"%s>%s</th>' % (' data-angka=""' if kolom == KOLOM_ANGKA else "", e(kolom))
+        for kolom in KEPALA_TABEL)
 
 
-CATATAN_TEKNIS = (
-    "Contoh jenis soal diambil dari susunan lembar topik di level kelas itu "
-    "(maksimal %d per topik); cek sungguhan memilih soal dari topik tersebut. "
-    "Nama jenis soal ditampilkan sebagai id template. Nama resmi paket topik dan id topik "
-    "dipakai di lembar soal dan penilaian guru." % MAKS_CONTOH_PER_TOPIK
-)
+def _tabel(baris: str) -> str:
+    return ('<section class="admin-kartu admin-kartu-tabel admin-topik-tabel">'
+            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Topik per kelas">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+            '</div></section>' % (_kepala_tabel(), baris))
 
 
-def halaman(dasar_aktif: bool, *, kelas: Optional[Sequence[int]] = None,
-            label: Optional[Mapping[str, ItemLabel]] = None, ubah: Optional[str] = None,
-            token_label: Optional[TokenLabel] = None, boleh_ubah: bool = False) -> str:
-    """Isi halaman: SATU tabel topik per kelas (mockup `L.topik`), tanpa kartu ringkasan.
+def _kelas_pertama_memuat(daftar_kelas: tuple, ubah: Optional[str]) -> Optional[int]:
+    """Kelas pertama yang memuat topik `ubah`: hanya di sana form labelnya dibuka (id `label-<topik>` unik)."""
+    if ubah is None:
+        return None
+    return next((k for k in daftar_kelas if ubah in topik_kelas(k)), None)
 
-    Satu topik bisa dipakai beberapa kelas; form label hanya dibuka di kemunculan pertama supaya hanya satu
-    baris yang terbuka. ``token_label`` = (csrf, tinjauan) untuk baris itu.
+
+def _catatan() -> str:
+    return ('<p class="admin-meta">%s %s <a class="admin-tautan admin-tautan-kecil" href="%s">Buka Kurikulum</a></p>'
+            % (e(COPY_CATATAN), e(COPY_TAUTAN_KURIKULUM), RUTE_KURIKULUM))
+
+
+def halaman(dasar_aktif: bool, *, kelas=None, label=None, ubah=None, token_label=None, boleh_ubah=False,
+            jumlah: Optional[Mapping[int, int]] = None) -> str:
+    """Isi halaman: SATU tabel, SATU baris per kelas (mockup `L.topik`), plus satu baris catatan kecil.
+
+    `ubah` = topik yang form labelnya dibuka; `token_label` = (csrf, tinjauan) untuk form itu.
     """
     daftar_kelas = tuple(kelas or KELAS_CEK)
     peta_label = label or {}
-    baris, sisa = [], ubah
-    for k in daftar_kelas:
-        for topik_id in topik_kelas(k):
-            aktif = sisa if sisa is not None and sisa == topik_id else None
-            baris.append(_baris_topik(k, topik_id, dasar_aktif, peta_label.get(topik_id), aktif, token_label,
-                                      boleh_ubah))
-            if aktif is not None:
-                sisa = None
-    tabel = (
-        '<h2 class="admin-topik-judul">Topik per kelas</h2>'
-        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>Daftar topik</h2></div>'
-        '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Topik per kelas">'
-        '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></section>'
-        % ("".join('<th scope="col">%s</th>' % e(k) for k in KEPALA_TABEL), "".join(baris))
+    kelas_buka = _kelas_pertama_memuat(daftar_kelas, ubah)
+    baris = "".join(
+        _baris_kelas(k, dasar_aktif, jumlah, peta_label, ubah if k == kelas_buka else None,
+                     token_label, boleh_ubah)
+        for k in daftar_kelas
     )
-    return (
-        '<p class="admin-meta"><a class="admin-tautan admin-tautan-kecil" href="%s">Buka Kurikulum</a> %s</p>'
-        % (RUTE_KURIKULUM, e(COPY_TAUTAN_KURIKULUM))
-        + tabel
-        + '<section class="admin-kartu admin-catatan"><p class="admin-meta">%d soal per cek, pilihan ganda.</p>'
-          '<p class="admin-meta">%s</p></section>' % (skor.JUMLAH_SOAL, e(COPY_CATATAN))
-    )
+    return _tabel(baris) + _catatan()

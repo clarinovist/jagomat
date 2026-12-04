@@ -27,6 +27,7 @@ import jadwal_store as js
 import kelas_kit
 import pesanan
 import schema_jadwal
+import wa_antrean
 import wa_antrean_admin_http as wa_http
 from admin_pesanan_kit import login_admin, minta_admin
 from cek_http_kit import AKUN_A as AKUN_GURU_BASIC
@@ -255,7 +256,7 @@ def test_templat_pesan_pindah_ke_rute_baru_dengan_form_dan_pratinjau(siap, admin
     assert 'action="%s"' % ACTION_TEMPLAT in isi and 'name="teks"' in isi
     assert 'name="templat-pesan"' in isi and "<details" in isi
     assert wa_http.CONTOH_NAMA in isi and wa_http.CONTOH_URL in isi
-    assert wa_http.COPY_TEMPLAT in isi
+    assert wa_http.COPY_BERLAKU_TEMPLAT in isi and wa_http.SUBJUDUL_TEMPLAT in isi
     assert 'href="%s" aria-current="page"' % RUTE_TEMPLAT in isi
     assert 'href="/admin/kelas/pesan-wa#templat-pesan" aria-current="page"' not in isi
 
@@ -303,3 +304,14 @@ def test_baris_tanpa_nomor_dengan_url_tetap_perbaikan_tanpa_buat_tautan(siap, ad
     assert 'admin-chip-perhatian">Tertahan</span>' in baris and wa_http.COPY_TANPA_WA in baris
     assert "Buat tautan" not in baris
     assert "Buka daftar anak untuk memperbaiki" in baris
+
+
+def test_templat_pesan_urut_mockup_kursi_di_akhir_dan_pil_ada_nanti(siap, admin, monkeypatch):
+    _siapkan_antrean(monkeypatch, [])
+    isi = minta_admin(siap, RUTE_TEMPLAT, admin)[1]
+    urut = wa_http._urut_momen()
+    posisi = [isi.index(wa_antrean.LABEL[m]) for m in urut]
+    assert posisi == sorted(posisi)
+    assert urut[:3] == [wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIHAN] and urut[-1] == wa_antrean.KURSI
+    assert '<span class="admin-chip admin-chip-baik">ada</span>' in isi
+    assert '<span class="admin-chip admin-chip-netral">nanti</span>' in isi

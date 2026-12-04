@@ -227,7 +227,8 @@ def test_topik_satu_tabel_kartu_tanpa_ringkasan():
     assert "Topik per kelas" in isi and "<script" not in isi
     assert 'class="admin-tabel admin-tabel-kartu"' in isi
     for kolom in ("Kelas", "Topik", topik_ui.COPY_LABEL_BARIS, "Soal", "Aksi"):
-        assert "<th scope=\"col\">%s</th>" % html.escape(kolom) in isi
+        atribut = ' data-angka=""' if kolom == "Soal" else ""
+        assert '<th scope="col"%s>%s</th>' % (atribut, html.escape(kolom)) in isi
     assert '<li class="admin-topik-ringkas">' not in isi
     assert "Ubah label" in isi
 

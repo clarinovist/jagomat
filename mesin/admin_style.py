@@ -445,18 +445,6 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-rincian-daftar {{ display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: {T.SP_1} {T.SP_4}; margin: 0 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-rincian-daftar dt {{ color: {T.ADMIN_REDUP}; }}
 .admin-rincian-daftar dd {{ margin: 0; min-width: 0; overflow-wrap: anywhere; }}
-.admin-topik-ringkasan {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: {T.SP_3}; list-style: none; margin: 0; padding: 0; }}
-.admin-topik-ringkas {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; padding: {T.SP_4}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
-.admin-topik-judul {{ margin: {T.SP_5} 0 {T.SP_3}; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
-.admin-topik-kepala {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2}; margin-bottom: {T.SP_3}; }}
-.admin-topik-kepala h3 {{ margin: 0; }}
-.admin-topik-daftar {{ list-style: none; margin: 0 0 {T.SP_3}; padding: 0; }}
-.admin-topik-item {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_2} 0; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
-.admin-topik-baris {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2} {T.SP_4}; width: 100%; }}
-.admin-topik-nama {{ display: flex; flex-direction: column; gap: 2px; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }}
-.admin-topik-baris .admin-aksi-ubah {{ margin: 0; flex: 0 1 auto; }}
-.admin-topik-label {{ flex: 1 1 100%; margin: {T.SP_3} 0 0; }}
-.admin-topik-label .admin-form-bagian {{ margin-top: {T.SP_3}; padding-top: {T.SP_4}; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-form-cari, .admin-filtre-periode {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; align-items: end; }}
 .admin-form-cari > label {{ flex: 1 1 160px; }}
 .admin-form-cari > label:first-of-type {{ flex-basis: 260px; }}
@@ -1061,4 +1049,12 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .aturan-satuan {{ font-size: {T.UKURAN_TEKS_LABEL}; color: var(--admin-redup); }}
 .aturan-kaki {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: {T.SP_3}; margin-top: {T.SP_4}; }}
 .aturan-catatan {{ margin: {T.SP_4} 0 0; }}
+
+/* Topik & Templat ikut mockup */
+.admin-topik-kelas[open], .admin-templat-edit[open] {{ min-width: min(30rem, 85vw); }}
+.admin-topik-blok {{ display: grid; gap: {T.SP_1}; padding: {T.SP_3} 0; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
+.admin-topik-blok > p {{ margin: 0; }}
+.admin-templat-simpan {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; }}
+.admin-templat-simpan .admin-meta {{ margin: 0; }}
+.admin-topik-tabel td[data-l="Kelas"], .admin-topik-kelas > summary {{ white-space: nowrap; }}
 """

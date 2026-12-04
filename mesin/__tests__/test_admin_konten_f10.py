@@ -173,8 +173,8 @@ def test_form_label_topik_identik_dengan_halaman_ubah_label(admin):
     nilai = re.search(r'<input type="text" name="label" value="([^"]*)"', blok).group(1)
     assert html.unescape(nilai) == topik_awam.nama(TOPIK)
     # Baris terpilih terbuka, satu-satunya form; baris lain hanya tautan.
-    assert '<details class="admin-aksi-ubah admin-topik-label" id="label-%s" open>' % TOPIK in isi
-    assert isi.count('class="admin-aksi-ubah admin-topik-label"') == 1
+    assert '<details class="admin-aksi-ubah admin-topik-kelas" open>' in isi and 'id="label-%s"' % TOPIK in isi
+    assert isi.count('class="admin-aksi-ubah admin-topik-kelas" open>') == 1
     # Form di halaman ubah label penuh memakai action dan field yang sama.
     kode_penuh, penuh = _halaman(admin, "%s?topik=%s" % (RUTE_LABEL, TOPIK))
     assert kode_penuh == 200

@@ -38,8 +38,7 @@ RUTE_DAFTAR_ANAK = "/admin?section=siswa"
 AKSI_TANDAI = "pesan_wa_tandai"
 AKSI_TEMPLAT = "pesan_wa_templat"
 AKSI_TANDAI_GURU = "pesan_wa_guru_tandai"
-COPY_TEMPLAT = ("Ubah teks pesan per momen. Wajib memuat {nama} (nama anak) dan {url} (tautan orang tua); {ke} = nomor "
-                "pertemuan (catatan les). Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan.")
+COPY_BERLAKU_TEMPLAT = "Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan."
 COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} dan {url}, penanda lain hanya {ke}. "
                       "Tidak ada yang diubah.")
 SECTION = "pesan_wa"
@@ -47,7 +46,14 @@ SECTION_TEMPLAT = "templat"
 JUDUL = "Pesan WhatsApp"
 SUBJUDUL = "Pesan siap kirim untuk orang tua. Buka WhatsApp, kirim, lalu tandai terkirim."
 JUDUL_TEMPLAT = "Templat pesan"
-SUBJUDUL_TEMPLAT = "Satu editor per momen dengan pratinjau memakai nama anak contoh."
+SUBJUDUL_TEMPLAT = "Teks pesan per momen dan kanal. Wajib memuat {nama} dan {url}; {ke} = nomor pertemuan."
+URUTAN_TAMPIL_TEMPLAT = (wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIHAN, wa_antrean.BUKTI_SETUJU,
+                         wa_antrean.BUKTI_TOLAK, wa_antrean.PAKET, wa_antrean.GANTI, wa_antrean.ULANG,
+                         wa_antrean.TENGGAT)
+PIL_WA_ADA = "ada"
+PIL_EMAIL_NANTI = "nanti"
+PENANDA_TEMPLAT = ("{nama}", "{url}", "{ke}")
+KEPALA_TABEL_TEMPLAT = ("Momen", "WhatsApp", "Email", "Aksi")
 COPY_PETUNJUK = ("Daftar ini disusun otomatis dari pendaftaran, catatan les, tagihan, dan paket selesai "
                  "({hari} hari terakhir, bisa diubah di Pengaturan les). Server tidak mengirim apa pun: pesan baru "
                  "terkirim setelah Anda menekan Kirim di WhatsApp.")
@@ -150,29 +156,66 @@ def _baris(item: dict, token) -> str:
             f'<td data-l="Kirim">{_sel_kirim(item, token, siap)}</td></tr>')
 
 
-def _editor_templat(momen: str, teks: str, token) -> str:
-    """Satu editor per momen di balik `<details>` (nama sama = hanya satu terbuka) dengan pratinjau."""
-    label = _e(wa_antrean.LABEL[momen])
-    pratinjau = ('<div class="admin-pratinjau" aria-label="Pratinjau pesan">%s</div>'
-                 % _e(wa_templat.isi(teks, {"nama": CONTOH_NAMA, "url": CONTOH_URL, "ke": CONTOH_KE})))
+def _urut_momen() -> List[str]:
+    """Momen sesuai urutan mockup; momen lain (mis. kursi kosong) menyusul sesuai urutan `TEMPLAT`."""
+    urut = [m for m in URUTAN_TAMPIL_TEMPLAT if m in wa_antrean.TEMPLAT]
+    return urut + [m for m in wa_antrean.TEMPLAT if m not in urut]
+
+
+def _penanda() -> str:
+    return '<p class="admin-meta">Penanda: %s</p>' % " ".join(admin_pola.chip(p, "netral") for p in PENANDA_TEMPLAT)
+
+
+def _pratinjau(teks: str) -> str:
+    isi = wa_templat.isi(teks, {"nama": CONTOH_NAMA, "url": CONTOH_URL, "ke": CONTOH_KE})
+    return ('<p class="admin-meta">Pratinjau dengan nama anak contoh:</p>'
+            '<div class="admin-pratinjau" aria-label="Pratinjau pesan">%s</div>' % _e(isi))
+
+
+def _form_templat(teks: str, token) -> str:
+    """Form teks WhatsApp (field `teks`, csrf dan tinjauan tetap), penanda, dan tombol Simpan."""
+    return "".join([
+        f'<form method="post" action="{RUTE_TEMPLAT}" class="admin-form-pendek">',
+        vp._hidden(token["csrf"], token["tinjauan"]),
+        f'<label>Teks WhatsApp<textarea name="teks" rows="4" maxlength="{wa_templat.PANJANG_MAKS}" '
+        f'required>{_e(teks)}</textarea></label>',
+        _penanda(),
+        '<div class="admin-templat-simpan"><button class="admin-tombol" type="submit">Simpan templat</button>',
+        f'<span class="admin-meta">{_e(COPY_BERLAKU_TEMPLAT)}</span></div></form>',
+    ])
+
+
+def _summary_templat(label: str) -> str:
+    return '<summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">%s</summary>' % _e(label)
+
+
+def _editor_templat(teks: str, token) -> str:
+    """Editor di kolom Aksi: `<details name="templat-pesan">` (satu terbuka sekali waktu). Tanpa token (sesi
+    baca-saja) hanya pratinjau, tanpa form."""
     if token is None:
-        return ('<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder">%s</summary>'
-                '%s</details>' % (label, pratinjau))
-    form = (f'<form method="post" action="{RUTE_TEMPLAT}" class="admin-form">'
-            f'{vp._hidden(token["csrf"], token["tinjauan"])}'
-            f'<label>{label}<textarea name="teks" rows="4" maxlength="{wa_templat.PANJANG_MAKS}" '
-            f'required>{_e(teks)}</textarea></label>'
-            '<button class="admin-tombol" type="submit">Simpan templat</button></form>')
-    return ('<details class="admin-aksi-ubah" name="templat-pesan">'
-            '<summary class="admin-tombol admin-tombol-sekunder">Ubah: %s</summary>'
-            '<div class="admin-form-pendek">%s<p class="admin-meta">Pratinjau dengan nama anak contoh:</p>%s</div>'
-            '</details>' % (label, form, pratinjau))
+        return '<details class="admin-aksi-ubah" name="templat-pesan">%s%s</details>' % (
+            _summary_templat("Lihat"), _pratinjau(teks))
+    return '<details class="admin-aksi-ubah admin-templat-edit" name="templat-pesan">%s%s%s</details>' % (
+        _summary_templat("Ubah"), _form_templat(teks, token), _pratinjau(teks))
+
+
+def _baris_templat(momen: str, teks: str, token) -> str:
+    """Satu momen: Momen (tebal), WhatsApp (pil ada), Email (pil nanti), Aksi (editor)."""
+    return ('<tr><td data-l="Momen"><strong>%s</strong></td><td data-l="WhatsApp">%s</td>'
+            '<td data-l="Email">%s</td><td data-l="Aksi">%s</td></tr>' % (
+                _e(wa_antrean.LABEL[momen]), admin_pola.chip(PIL_WA_ADA, "baik"),
+                admin_pola.chip(PIL_EMAIL_NANTI, "netral"), _editor_templat(teks, token)))
 
 
 def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, object]) -> str:
-    isi = "".join(_editor_templat(m, templat[m], token_templat.get(m)) for m in wa_antrean.TEMPLAT)
-    return (f'<section class="admin-kartu"><h2>{_e(JUDUL_TEMPLAT)}</h2>'
-            f'<p class="admin-meta">{_e(COPY_TEMPLAT)}</p>{isi}</section>')
+    """Tabel templat seperti mockup: satu baris per momen (urutan mockup), editor di kolom Aksi."""
+    baris = "".join(_baris_templat(m, templat[m], token_templat.get(m)) for m in _urut_momen())
+    kepala = "".join('<th scope="col">%s</th>' % _e(k) for k in KEPALA_TABEL_TEMPLAT)
+    return ('<section class="admin-kartu admin-kartu-tabel">'
+            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Templat pesan">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+            '</div></section>' % (kepala, baris))
 
 
 def catatan_templat_pindah() -> str:
