@@ -606,7 +606,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-hari-angka .admin-stat {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; }}
 .admin-hari-angka .admin-stat > div {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; }}
 .admin-hari-angka .admin-stat .admin-tautan {{ align-self: flex-start; }}
-.admin-umur.admin-umur-telat {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 600; }}
+.admin-umur.admin-umur-telat {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 700; }}
 /* Kotak masuk dan Harga & rekening ikut mockup (4 Des 2026); aturan di sini hanya untuk kelas baru di dua layar itu. */
 .admin-cari-kotak {{ flex-wrap: nowrap; align-items: flex-end; gap: {T.SP_3}; margin: 0 0 {T.SP_4}; }}
 .admin-cari-kotak > label {{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; }}

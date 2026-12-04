@@ -85,12 +85,6 @@ def _bagian_baca(render) -> str:
     return render(keadaan)
 
 
-def bagian_pengaturan() -> str:
-    """Kartu rekening untuk Pengaturan layanan. Hanya-baca: tanpa token dan tanpa form; kegagalan baca
-    menjadi kartu "belum siap" supaya bagian halaman lain tetap tampil."""
-    return _bagian_baca(ui.kartu_ringkas)
-
-
 def bagian_harga_baca() -> str:
     """Kartu rekening untuk halaman Harga tanpa sesi form: hanya-baca, satu baris, tautan ke rute rekening."""
     return _bagian_baca(lambda keadaan: ui.kartu_harga_baca(keadaan, sakelar_aktif=gerbang.transfer_aktif()))

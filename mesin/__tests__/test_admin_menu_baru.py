@@ -220,12 +220,12 @@ def test_pengaturan_layanan_urutan_bagian_dan_menu_aktif(transfer, admin):
     assert kode == 200
     utama = _utama(isi)
     # F12/S2: kesiapan layanan di atas tabel sakelar; blok ringkasan & checklist buka transfer sudah dibuang.
-    urutan = [utama.index(t) for t in ('id="kesiapan"', 'id="sakelar"', 'id="pembayaran"', 'id="rekening"',
+    urutan = [utama.index(t) for t in ('id="kesiapan"', 'id="sakelar"', 'id="pembayaran"',
                                        'id="pendaftaran"', 'id="dukungan"')]
     assert urutan == sorted(urutan)
     assert '<h1 id="judul-admin">Sakelar fitur</h1>' in isi
     assert '<a href="/admin/sakelar" aria-current="page">' in _menu(isi)
-    for sid in ("sakelar", "pembayaran", "rekening", "pendaftaran", "kesiapan", "dukungan"):
+    for sid in ("sakelar", "pembayaran", "pendaftaran", "kesiapan", "dukungan"):
         assert utama.count('id="%s"' % sid) == 1, sid
     assert 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama
     assert 'id="ai"' not in utama and 'href="#ai"' not in utama
@@ -244,16 +244,14 @@ def test_kendali_pembayaran_dan_sakelar_masing_masing_sekali_dan_tidak_ada_form_
     for nama in fs.NAMA_SAKELAR:  # tiap sakelar tepat satu baris (bukan dobel di ringkasan/checklist)
         assert utama.count('id="s-%s"' % nama.lower()) == 1, nama
     assert 'action="/admin/pesanan/rekening"' not in utama  # form berkata sandi tetap hanya di rutenya
-    assert utama.count('>Ubah rekening</a>') == 1  # satu tautan ubah di kartu rekening (checklist menautkan terpisah)
-    assert "Ubah rekening" in utama
+    assert "Ubah rekening" not in utama and 'id="rekening"' not in utama  # kartu lama dibuang; ubah lewat Harga & rekening
 
 
-def test_kartu_rekening_menampilkan_nomor_ter_mask_tanpa_nomor_lengkap(transfer, admin):
-    utama = _utama(minta_admin(transfer, PENGATURAN, admin)[1])
-    kartu = utama.split('id="rekening"', 1)[1].split("</section>", 1)[0]
-    assert NOMOR[-4:] in kartu and "*" * (len(NOMOR) - 4) in kartu
-    assert NOMOR not in utama and NOMOR not in minta_admin(transfer, PENGATURAN, admin)[1]
-    assert "Revisi" in kartu and "<form" not in kartu
+def test_baris_rekening_kesiapan_menampilkan_nomor_ter_mask_tanpa_nomor_lengkap(transfer, admin):
+    isi = minta_admin(transfer, PENGATURAN, admin)[1]
+    kesiapan = _utama(isi).split('id="kesiapan"', 1)[1].split("</section>", 1)[0]
+    assert NOMOR[-4:] in kesiapan and "*" * (len(NOMOR) - 4) in kesiapan
+    assert NOMOR not in isi and "Rekening transfer" in kesiapan
 
 
 def test_baris_ai_tidak_ada_lagi_di_pengaturan_layanan(transfer, admin):
@@ -275,15 +273,24 @@ def test_pengaturan_basic_auth_baca_saja_tanpa_form_bagian_lain_tampil(transfer)
     assert kode == 200
     utama = _utama(isi)
     assert 'name="reauth"' not in utama and 'name="tinjauan"' not in utama
-    for sid in ("sakelar", "rekening", "pendaftaran", "kesiapan", "dukungan"):
+    for sid in ("sakelar", "pendaftaran", "kesiapan", "dukungan"):
         assert 'id="%s"' % sid in utama
     assert 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama
     assert "<form" not in utama and "<button" not in utama
 
 
-def test_rekening_belum_dipasang_menjadi_kartu_galat_tanpa_membuang_bagian_lain(tertutup):
+def test_rekening_belum_dipasang_jadi_baris_penting_kesiapan_tanpa_membuang_bagian_lain(tertutup):
     admin = login_admin(tertutup)  # skema rekening belum dimigrasikan di fixture ini
     kode, isi, _t = minta_admin(tertutup, PENGATURAN, admin)
     assert kode == 200
     utama = _utama(isi)
-    assert 'id="rekening" role="alert"' in utama and 'id="kesiapan"' in utama and 'id="sakelar"' in utama
+    kesiapan = utama.split('id="kesiapan"', 1)[1].split("</section>", 1)[0]
+    assert 'id="rekening"' not in utama and 'id="sakelar"' in utama
+    assert "Rekening transfer" in kesiapan and "Belum siap dibaca di server ini" in kesiapan
+
+
+def test_tanpa_tautan_rekening_ke_sakelar_dan_kartu_rekening_ada_di_harga(transfer, admin):
+    isi = minta_admin(transfer, PENGATURAN, admin)[1]
+    assert 'href="/admin/sakelar#rekening"' not in isi
+    kode, harga, _t = minta_admin(transfer, "/admin/harga", admin)
+    assert kode == 200 and 'id="rekening"' in harga

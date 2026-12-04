@@ -35,8 +35,8 @@ def _kirim(penangan,p,section,isi,kode=200,skrip_tambahan=""):
     h._kirim_privat(penangan,h._halaman_admin(p,section,isi,penangan=penangan,skrip=True,judul=JUDUL[section],subjudul=None,skrip_tambahan=skrip_tambahan),kode,skrip=True,skrip_tambahan=skrip_tambahan)
 
 
-def halaman_pengaturan(penangan,p,*,kode_dukungan='',sakelar='',rekening='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):
-    """Isi halaman Pengaturan layanan; ``sakelar``/``rekening``/``pendaftaran`` dirender pemiliknya (admin_sakelar_http/admin_rekening_http).
+def halaman_pengaturan(penangan,p,*,kode_dukungan='',sakelar='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):
+    """Isi halaman Pengaturan layanan; ``sakelar``/``pendaftaran`` dirender pemiliknya (admin_sakelar_http).
 
     ``status_rekening`` dan ``pendaftaran_dibuka`` hanya bahan ringkasan dan checklist (tanpa efek pada form)."""
     kini=int(time.time())
@@ -62,7 +62,7 @@ def halaman_pengaturan(penangan,p,*,kode_dukungan='',sakelar='',rekening='',pend
         form_dukungan=ui.formulir_dukungan(c,t,config_dukungan)
     return ui.operasional(ringkas,form,form_dukungan,
                           feedback=FEEDBACK_DUKUNGAN.get(kode_dukungan,''),
-                          sakelar=sakelar,rekening=rekening,pendaftaran=pendaftaran,
+                          sakelar=sakelar,pendaftaran=pendaftaran,
                           status_rekening=status_rekening,pendaftaran_dibuka=pendaftaran_dibuka,kesiapan_rekening=kesiapan_rekening)
 
 

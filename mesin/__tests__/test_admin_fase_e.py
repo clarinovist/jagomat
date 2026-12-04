@@ -39,8 +39,8 @@ def test_pengaturan_layanan_memuat_bagian_pendaftaran_dengan_form_lama(server):
     for nama in ("aksi", "csrf", "tinjauan", "dibuka", "pesan_kode", "reauth"):
         assert 'name="%s"' % nama in bagian
     assert "<details><summary>Pratinjau saat ditutup" in bagian
-    # urutan: sakelar fitur + rekening (Penjualan dan pembayaran), fitur belajar, lalu pendaftaran
-    assert isi.index('id="sakelar"') < isi.index('id="rekening"') < isi.index('id="pendaftaran"')
+    # urutan: sakelar fitur (Penjualan dan pembayaran), fitur belajar, lalu pendaftaran
+    assert isi.index('id="sakelar"') < isi.index('id="pendaftaran"') and 'id="rekening"' not in isi
     assert '<details class="admin-aksi-ubah"><summary class="admin-tombol">Ubah pengaturan pendaftaran…</summary>' in isi
 
 

@@ -24,7 +24,7 @@ from admin_verifikasi_pages import nominal_sorot
 
 RUTE = S.RUTE_KOTAK_MASUK
 RUTE_TAGIHAN = S.RUTE_TAGIHAN
-RUTE_PENGATURAN_REKENING = "/admin/sakelar#rekening"
+RUTE_PENGATURAN_REKENING = "/admin/harga#rekening"
 RUTE_SAKELAR = "/admin/sakelar"
 RUTE_HARGA = "/admin/harga"
 PER_HALAMAN = 8
@@ -65,7 +65,7 @@ COPY_GERBANG_BUKA = "Pembayaran dibuka"
 COPY_GERBANG_TUTUP = "Pembayaran ditutup (verifikasi bukti tetap bisa)"
 COPY_REKENING_TERISI = "Rekening transfer terisi"
 COPY_REKENING_KOSONG = "Rekening transfer belum diisi"
-COPY_ATUR_LAYANAN = "Atur di Pengaturan layanan"
+COPY_ATUR_LAYANAN = "Atur di Harga dan rekening"
 COPY_SAKELAR_FITUR = "Sakelar fitur"
 COPY_HARGA_REKENING = "Harga & rekening"
 COPY_TIDAK_SIAP = "Data pembayaran belum bisa dibaca di server ini. Tidak ada yang diubah."

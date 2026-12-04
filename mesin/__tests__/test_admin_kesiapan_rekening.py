@@ -56,5 +56,5 @@ def test_galat_baca_rekening_jadi_baris_penting_tanpa_kartu_alert(monkeypatch):
 def test_umur_telat_memakai_aturan_yang_menang_di_atas_umur_biasa():
     aturan = re.search(r"\.admin-umur\.admin-umur-telat \{([^}]*)\}", admin_style.GAYA_ADMIN)
 
-    assert aturan and T.ADMIN_URGEN_TEKS in aturan.group(1) and "font-weight: 600" in aturan.group(1)
+    assert aturan and T.ADMIN_URGEN_TEKS in aturan.group(1) and "font-weight: 700" in aturan.group(1)
     assert re.search(r"(?m)^\.admin-umur-telat \{", admin_style.GAYA_ADMIN) is None

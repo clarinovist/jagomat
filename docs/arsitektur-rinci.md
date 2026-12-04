@@ -189,7 +189,7 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   (`skrip_tambahan`), prasyarat transfer tetap ditegakkan server. Kesiapan layanan tampil di atas daftar sakelar per area. Handler
   `pengaturan_les_admin_http.py` (Aturan les) tetap terpisah dan tidak lagi dipanggil dari halaman ini. GET `/admin/sakelar` halaman Sakelar fitur
   (menggabungkan Operasional:
-  `admin_launch_http.halaman_pengaturan` + kartu rekening `admin_rekening_http.bagian_pengaturan`; rombak 23 Nov 2026: `admin_sakelar_pages.bagian`
+  `admin_launch_http.halaman_pengaturan` (rekening tampil sebagai baris Kesiapan layanan; kartu rekening lama sudah dibuang); rombak 23 Nov 2026: `admin_sakelar_pages.bagian`
   mengembalikan `BagianSakelar` (kartu per kelompok dari `sakelar_registry.kelompok`, plus `akibat_mati` untuk konfirmasi), `admin_launch_pages.operasional` menyusun ringkasan,
   kelompok, checklist transfer (`admin_sakelar_pages.checklist_transfer`, bahan: `admin_rekening_http.status_keadaan`, tahap QRIS, sakelar transfer), dan Kesehatan sistem terlipat;
   tindakan terlipat memakai `admin_komponen.lipat_aksi`/`badge_aktif`, tanpa JS baru: konfirmasi lewat `data-konfirmasi` + skrip admin yang sudah ada);

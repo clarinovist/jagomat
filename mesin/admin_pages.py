@@ -36,7 +36,7 @@ SECTION = (
     ("pembayaran", "Semua pembayaran", "/admin/pembayaran"),
     ("pesanan", "Kotak masuk", "/admin/pesanan"),
     ("harga", "Harga & rekening", "/admin/harga"),
-    ("rekening", "Rekening transfer", "/admin/sakelar#rekening"),
+    ("rekening", "Rekening transfer", "/admin/harga#rekening"),
     ("langganan_harian", "Langganan Harian", "/admin/langganan"),
     ("kelas_belajar", "Paket belajar", "/admin/kelas"),
     ("kelompok_mini", "Kelompok Mini", "/admin/kelas"),

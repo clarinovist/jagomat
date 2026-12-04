@@ -10,7 +10,7 @@ from typing import Mapping, Optional, Tuple
 
 import admin_labels as L
 import admin_pola
-from admin_komponen import badge_aktif, e
+from admin_komponen import e
 from admin_pesanan_pages import RUTE, RUTE_REKENING
 from pesanan_rekening import BATAS_ATAS_NAMA, BATAS_NAMA_BANK, BATAS_NOMOR
 
@@ -79,16 +79,6 @@ def _form(keadaan: Mapping, token: Tuple[str, str]) -> str:
         % (RUTE_REKENING, _hidden(*token), BATAS_NAMA_BANK[0], BATAS_NAMA_BANK[1],
            e(keadaan.get("nama_bank", "")), BATAS_NOMOR[0], BATAS_NOMOR[1], e(COPY_PETUNJUK_NOMOR),
            BATAS_ATAS_NAMA[0], BATAS_ATAS_NAMA[1], e(keadaan.get("atas_nama", ""))))
-
-
-def _ringkasan(keadaan: Mapping) -> str:
-    if keadaan["status"] != KEADAAN_TERISI:
-        return '<p>%s</p>' % e(COPY_BELUM_DIISI)
-    return ('<p>Rekening terisi: <strong>%s</strong>, atas nama <strong>%s</strong>, nomor '
-            '<code class="admin-id">%s</code>.</p><p class="admin-meta">Revisi %d, diperbarui %s oleh '
-            '<code class="admin-id">%s</code>.</p>'
-            % (e(keadaan["nama_bank"]), e(keadaan["atas_nama"]), e(topeng_nomor(keadaan["nomor"])),
-               keadaan["revisi"], e(L.tanggal(keadaan["diperbarui"])), e(keadaan["actor"][:13])))
 
 
 def _umpan_balik(hasil: Optional[str]) -> str:
@@ -174,18 +164,6 @@ def ringkas_kesiapan(keadaan: Mapping) -> Tuple[bool, str]:
     if keadaan["status"] == KEADAAN_KOSONG:
         return True, COPY_BELUM_SINGKAT
     return KESIAPAN_GALAT
-
-
-def kartu_ringkas(keadaan: Mapping) -> str:
-    """Kartu #rekening di Pengaturan layanan: ringkasan ter-mask dan tautan ke halaman ubah.
-
-    Sengaja tanpa form: perubahan rekening (dengan sandi) hanya lewat `RUTE_REKENING`."""
-    terisi = keadaan["status"] == KEADAAN_TERISI
-    return (
-        '<section class="admin-kartu" id="rekening"><div class="admin-fitur-kepala"><h3>%s</h3>%s</div>%s'
-        '<p><a class="admin-tautan" href="%s">Ubah rekening</a></p></section>'
-        % (e(JUDUL), badge_aktif(terisi, "Terisi", "Belum diisi"), _ringkasan(keadaan), RUTE_REKENING)
-    )
 
 
 def kartu_tidak_siap() -> str:

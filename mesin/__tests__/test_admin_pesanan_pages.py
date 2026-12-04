@@ -239,7 +239,7 @@ def test_kosong_semua_memakai_pesan_umum():
 def test_strip_layanan_satu_baris_dengan_tautan_pengaturan_dan_tanpa_form():
     buka = _render(gerbang_terbuka=True, rekening_terisi=True)
     assert pg.COPY_GERBANG_BUKA in buka and pg.COPY_REKENING_TERISI in buka
-    assert 'href="/admin/sakelar#rekening"' in buka and pg.COPY_ATUR_LAYANAN in buka
+    assert 'href="/admin/harga#rekening"' in buka and pg.COPY_ATUR_LAYANAN in buka
     tutup = _render(gerbang_terbuka=False, rekening_terisi=False)
     assert pg.COPY_GERBANG_TUTUP in tutup and pg.COPY_REKENING_KOSONG in tutup
     assert pg.COPY_REKENING_TERISI not in _render(rekening_terisi=None)

@@ -247,7 +247,7 @@ Satu guard
   (K4) diubah dari sini; penjaga harga di server menolak lonjakan lebih dari 2 kali atau kurang dari separuh
   harga lama tanpa centang "Saya yakin", serta menolak nominal di luar Rp10.000–9.000.000 yang bukan kelipatan
   1.000 atau beririsan dengan pita produk lain. Rekening transfer tetap satu kartu di halaman itu dan di
-  Pengaturan layanan (nomor ter-mask; perubahan hanya lewat rutenya dengan sandi ulang). Lembaga les memakai
+  Pengaturan layanan sebagai baris Kesiapan layanan (nomor ter-mask; perubahan hanya lewat rutenya dengan sandi ulang). Lembaga les memakai
   zona bahaya untuk bubarkan (ketik nama), Topik Cek Kemampuan mengubah label orang tua inline, dan Profil
   guru publik pindah ke Konten. Kurikulum per kelas (Kelas 1–6) memakai chip kurikulum, pemetaan CP dan
   cetakan "+ Tambah butir" (render N+1), serta Pratinjau soal dan Cetakan sebagai halaman sendiri dengan
