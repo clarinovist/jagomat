@@ -1,7 +1,7 @@
 # Peta layar → rute → modul → sakelar
 
-Per 3 Des 2026 sore, kode = rilis live 904e654c. Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026
-(lihat [katalog sakelar](katalog-sakelar.md)). Dokumen ini **indeks**, bukan kontrak: perilaku rinci ada di
+Per 4 Des 2026 siang, kode = rilis live 47502613. Status dibaca dari nilai sakelar produksi yang dibaca read-only 3 Des 2026,
+kecuali `lomba_unggah_aktif` yang dinyalakan 4 Des 2026 (lihat [katalog sakelar](katalog-sakelar.md)). Dokumen ini **indeks**, bukan kontrak: perilaku rinci ada di
 [spec.md](spec.md) dan dokumen fitur; batas akses di [matriks akses](matriks-akses.md). Mockup ada di artifact
 Ruang Kerja Jagomat (nama berkas mockup di kolom pertama).
 
@@ -115,9 +115,10 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
   Pendamping dibuang tanpa ubah VERSI, tombol ganti anak ditunda). Selisih dari mockup: tombol "Chat admin" di
   halaman Tidak ada tidak dibuat (butuh konfigurasi dukungan di modul tanpa akses data); 404 varian lain
   ("Sesi tidak ada", "Berkas hilang") tetap teks lama.
-- Buat tugas guru: pilihan tingkat kesulitan **Campur** dan isian **Kompetensi** tampil "segera" (belum dibangun).
-  Campur menunggu keputusan Pemilik: satu sesi di generator berisi satu level, dan level sesi dipakai diagnosis serta
-  siklus belajar. Kompetensi menunggu katalog kompetensi. **Simpan draf** tugas butuh tabel baru (rilis terpisah).
+- Buat tugas guru: pilihan tingkat kesulitan **Campur** tampil "segera" (belum dibangun) dan menunggu keputusan
+  Pemilik: satu sesi di generator berisi satu level, dan level sesi dipakai diagnosis serta siklus belajar.
+  **Kompetensi** (satu template dari komposisi topik) dan **Simpan draf** (per perangkat, tanpa skema baru) sudah
+  LIVE sejak rilis 453d12a6 (3 Des 2026 malam).
 - Lencana untuk guru belum dibangun.
 
 ## Rilis 904e654c (LIVE 3 Des 2026 sore)
@@ -147,7 +148,6 @@ Menunggu keputusan Pemilik:
 - Papan coret.
 - Tombol "Beri penghargaan" guru.
 - Cari anak lewat 4 digit WhatsApp di Anak & orang tua (privasi).
-- Tautan Laporan Perkembangan dari catatan akhir.
 - Nama kelompok di pesan WhatsApp.
 - Momen WhatsApp untuk ganti guru.
 - Campur.
