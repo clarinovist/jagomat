@@ -237,7 +237,7 @@ def test_waktu_pendek_tampil_dalam_wib():
 
 def test_kartu_persen_nol_tanpa_bagi_nol():
     html = pages.halaman(_vm())
-    assert "0% tanpa disentuh admin" in html
+    assert "<strong>0%</strong><span>tanpa disentuh admin</span>" in html
 
 
 def test_halaman_tanpa_pola_nomor_wa():
@@ -300,3 +300,66 @@ def test_tautan_kelompok_hanya_untuk_mini_yang_belum_ditempatkan():
     assert aph._tautan_kelompok(dasar).endswith("?order=" + dasar["order_id"])
     assert aph._tautan_kelompok({**dasar, "jenis": pb.JENIS_USUL}) == ""
     assert aph._tautan_kelompok({**dasar, "paket": "private"}) == ""
+
+
+# --- tata letak ikut mockup (Penempatan & peserta) ----------------------------------------------------------------
+
+def test_tempatkan_manual_membungkus_form_kunci_di_balik_details():
+    # Arrange: kasus belum berjadwal dengan satu jam pilihan dan calon guru
+    pilihan = [{"kode": "0-2-16:00", "label": "Senin & Rabu pukul 16.00 WIB", "penuh": False, "hampir": False}]
+    kasus = _kasus(pilihan=pilihan, token_kunci=TOKEN, calon=_CALON)
+    # Act
+    html = pages.halaman(_vm(kasus=[kasus]))
+    # Assert: pil jam dan pilihan guru ada di dalam "Tempatkan manual" yang tertutup secara bawaan
+    buka = html.index('<details class="pen-manual"><summary>Tempatkan manual</summary>')
+    tutup = html.index("</details>", buka)
+    assert buka < html.index('name="pilihan" value="0-2-16:00"') < tutup
+    assert buka < html.index('name="guru_id"') < tutup
+    assert "Tempatkan + buat 8 pertemuan" in html[buka:tutup]
+
+
+def test_kartu_angka_tiga_dan_ganti_guru_pindah_ke_kaki_log():
+    # Arrange
+    stat = {"total": 11, "otomatis": 9, "persen": 82, "antrean": 1, "ganti": 2}
+    # Act
+    html = pages.halaman(_vm(stat=stat))
+    # Assert
+    assert html.count('<section class="pen-stat">') == 3
+    assert "<strong>82%</strong><span>tanpa disentuh admin</span>" in html
+    assert "Ganti guru bulan ini, oleh admin: <strong>2</strong>" in html
+
+
+def test_log_lima_kolom_dengan_kode_di_kolom_anak():
+    # Arrange
+    baris = [{"waktu": "2026-11-27T06:13:00", "kode": "JM-B4G-8WE", "nama": "Salsa", "kelas": "Kelas 3",
+              "paket": "Private", "jadwal": "Senin & Kamis pukul 15.00 WIB", "guru": "Kak Dimas",
+              "guru_kelas": "Kelas 3–6", "oleh_otomatis": True}]
+    # Act
+    html = pages.halaman(_vm(log={"asal": "semua", "baris": baris, "tampil": 1, "jumlah": 1}))
+    # Assert: kolom Ke menggabung guru dan jadwal; kode tetap tampil di kolom Anak
+    assert '<th scope="col">Ke</th>' in html and 'data-l="Kode"' not in html
+    assert '<span class="pen-kode">JM-B4G-8WE</span>' in html
+
+
+def test_murid_baru_dan_masukkan_murid_lama_dilipat_dengan_details():
+    # Arrange
+    murid_baru = {"bulan": "November", "jumlah": 1,
+                  "baris": [{"nama": "Raka", "kode": "JM-K7P-4QX", "paket": "Private", "jadwal": "Belum berjadwal"}]}
+    # Act
+    html = pages.halaman(_vm(murid_baru=murid_baru))
+    # Assert
+    assert '<details class="admin-kartu pen-kartu pen-lipat"><summary>Murid baru November, sudah bayar kelas</summary>' in html
+    assert '<details class="admin-kartu pen-kartu pen-lipat"><summary>Masukkan murid lama</summary>' in html
+
+
+def test_masukkan_murid_lama_terbuka_saat_sedang_mencari():
+    # Act
+    html = pages.halaman(_vm(cari={"q": "Raka", "hasil": []}))
+    # Assert
+    assert 'pen-lipat" open><summary>Masukkan murid lama</summary>' in html
+
+
+def test_css_pil_jam_tersusun_grid_di_kartu_kasus():
+    import admin_style
+    assert ".pen-kasus .pil-daftar {" in admin_style.GAYA_ADMIN
+    assert "repeat(auto-fill, minmax(12rem, 1fr))" in admin_style.GAYA_ADMIN

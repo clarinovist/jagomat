@@ -1004,4 +1004,32 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .kur-cp[open] {{ order: 1; flex: 1 1 100%; }}
 .kur-cp .kurikulum-daftar {{ margin-top: {T.SP_3}; }}
 .kur-keterangan {{ margin: {T.SP_4} 0 {T.SP_5}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+/* Penempatan ikut mockup */
+.pen-stat-kisi {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: {T.SP_4}; margin: 0 0 {T.SP_4}; }}
+.pen-stat {{ display: grid; gap: {T.SP_1}; align-content: start; padding: {T.SP_5}; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU_BESAR}; background: var(--admin-permukaan); }}
+.pen-stat h2 {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: var(--admin-teks); }}
+.pen-stat strong {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.2; color: var(--admin-teks); }}
+.pen-stat span {{ font-size: {T.UKURAN_TEKS_CATATAN}; color: var(--admin-redup); }}
+.pen-kartu-kepala {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; align-items: center; justify-content: space-between; }}
+.pen-kartu-kepala h2 {{ margin: 0; }}
+.pen-kartu > .pen-kasus {{ display: flex; flex-wrap: wrap; gap: {T.SP_3} {T.SP_4}; align-items: flex-start; margin: 0; padding: {T.SP_4} 0; border: 0; border-top: 1px solid var(--admin-pemisah); border-radius: 0; background: transparent; }}
+.pen-kasus-info {{ display: grid; gap: {T.SP_1}; flex: 1 1 16rem; min-width: 0; }}
+.pen-manual {{ flex: none; margin-left: auto; }}
+.pen-manual[open] {{ flex: 1 1 100%; }}
+.pen-manual > summary {{ display: flex; width: max-content; margin-left: auto; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; border: 1px solid var(--admin-aksen-border); border-radius: {T.RADIUS_SEDANG}; background: var(--admin-permukaan); color: var(--admin-aksen-teks); font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; cursor: pointer; list-style: none; }}
+.pen-manual > summary::-webkit-details-marker {{ display: none; }}
+.pen-manual-isi {{ margin-top: {T.SP_3}; padding: {T.SP_4}; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU}; }}
+.pen-kasus .admin-form-pendek {{ width: 100%; max-width: none; }}
+.pen-kasus .pil-grup {{ width: 100%; }}
+.pen-kasus .pil-daftar {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: {T.SP_2}; }}
+.pen-aksi-lain {{ flex: 1 1 100%; }}
+.pen-aksi-lain > form {{ flex: 1 1 100%; }}
+.pen-kaki {{ display: grid; gap: {T.SP_2}; margin-top: {T.SP_4}; padding-top: {T.SP_4}; border-top: 1px solid var(--admin-pemisah); }}
+.pen-kaki p, .pen-kosong p {{ margin: 0; }}
+.pen-kaki .admin-tombol {{ justify-self: start; }}
+.pen-kosong {{ display: grid; gap: {T.SP_1}; padding: {T.SP_4} 0; }}
+.pen-lipat > summary {{ cursor: pointer; color: var(--admin-teks); font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; list-style: none; }}
+.pen-lipat > summary::-webkit-details-marker {{ display: none; }}
+.pen-lipat-isi {{ margin-top: {T.SP_4}; }}
+@media (max-width: 40rem) {{ .pen-stat-kisi {{ grid-template-columns: minmax(0, 1fr); }} }}
 """

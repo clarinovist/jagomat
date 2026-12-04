@@ -262,8 +262,8 @@ def test_kartu_bulan_ini_menghitung_penempatan_oleh_admin(siap, admin, jam_tetap
     oid = _aktif_private()
     assert _kunci_admin(siap, admin, oid) == 303
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
-    assert re.search(r"Ditempatkan bulan ini</h2><div><strong>1</strong>", isi)
-    assert "0% tanpa disentuh admin" in isi
+    assert re.search(r"Ditempatkan bulan ini</h2><strong>1</strong>", isi)
+    assert "<strong>0%</strong><span>tanpa disentuh admin</span>" in isi
 
 
 def test_penempatan_oleh_orang_tua_masuk_otomatis_dan_filter_asal(siap, admin, jam_tetap):
@@ -276,7 +276,7 @@ def test_penempatan_oleh_orang_tua_masuk_otomatis_dan_filter_asal(siap, admin, j
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
     otomatis = minta_admin(siap, PENEMPATAN + "?asal=otomatis", admin)[1]
     oleh_admin = minta_admin(siap, PENEMPATAN + "?asal=admin", admin)[1]
-    assert "100% tanpa disentuh admin" in isi
+    assert "<strong>100%</strong><span>tanpa disentuh admin</span>" in isi
     assert "pukul 16.00 WIB" in otomatis
     assert "Tidak ada penempatan bulan ini dengan asal ini." in oleh_admin
 
@@ -307,7 +307,7 @@ def test_ganti_guru_bulan_ini_dihitung_per_order(siap, admin, jam_tetap):
     oleh = auth.cari_akun(AKUN_ADMIN[0])["id_akun"]
     guru_izin.tetapkan_banyak(pertemuan, cara=guru_izin.CARA_GANTI_GURU, guru_id=guru, oleh=oleh, kini=jam_tetap)
     isi = minta_admin(siap, PENEMPATAN, admin)[1]
-    assert re.search(r"Ganti guru</h2><div><strong>1</strong>", isi)
+    assert "Ganti guru bulan ini, oleh admin: <strong>1</strong>" in isi
     with admin_store_buka() as kon:
         assert oid in pb.ganti_terakhir(kon, [oid])
 

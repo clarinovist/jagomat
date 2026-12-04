@@ -1,5 +1,6 @@
-"""Render murni halaman admin Penempatan & peserta (papan P6): kartu bulan ini, murid baru, cari, antrean, log,
-peserta paket aktif (pindahan dari `/admin/kelas`, F6), dan aturan kode/langkah murid lama di balik "Kenapa?".
+"""Render murni halaman admin Penempatan & peserta (papan P6), urut seperti mockup "Admin Jagomat baru": kartu angka,
+Perlu admin (form "Tempatkan manual" di balik details), Penempatan terbaru, dan peserta paket aktif (pindahan dari
+`/admin/kelas`, F6). Murid baru, dan masukkan murid lama dengan cari serta aturan kode, dilipat dengan details.
 
 Tidak membaca DB dan tidak membuat token: `admin_penempatan_http` menyerahkan dict (view-model) yang sudah berisi token
 dan teks siap tampil. Semua nilai dari data di-escape. Nomor WhatsApp orang tua hanya masuk lewat tautan wa.me yang
@@ -74,17 +75,15 @@ def ringkas_aturan() -> dict:
 # --- kartu bulan ini -----------------------------------------------------------------------------
 
 def _stat(stat: dict) -> str:
-    ganti = stat["ganti"]
+    """Tiga kartu angka seperti mockup: ditempatkan bulan ini, otomatis, dan perlu admin."""
     kartu = [
         ("Ditempatkan bulan ini", str(stat["total"]), "penempatan sejak awal bulan (WIB)"),
-        ("Otomatis", str(stat["otomatis"]), "%d%% tanpa disentuh admin" % stat["persen"]),
+        ("Otomatis", "%d%%" % stat["persen"], "tanpa disentuh admin"),
         ("Perlu admin", str(stat["antrean"]), "antrean sekarang"),
-        ("Ganti guru", STRIP_KOSONG if ganti is None else str(ganti),
-         "riwayat belum terbaca" if ganti is None else "bulan ini, oleh admin"),
     ]
-    return '<div class="admin-grid-stat">%s</div>' % "".join(
-        '<section class="admin-stat"><h2>%s</h2><div><strong>%s</strong><span>%s</span></div></section>'
-        % (_e(a), _e(b), _e(c)) for a, b, c in kartu)
+    return '<div class="pen-stat-kisi">%s</div>' % "".join(
+        '<section class="pen-stat"><h2>%s</h2><strong>%s</strong><span>%s</span></section>' % (_e(a), _e(b), _e(c))
+        for a, b, c in kartu)
 
 
 _IKON_GEMBOK = ('<svg class="pen-banner-ikon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -210,7 +209,8 @@ def _form_kunci(k: dict) -> str:
 
 
 def _aksi_kasus(k: dict) -> str:
-    isi = _form_kunci(k)
+    """Aksi di luar form kunci: tawar jam, tautan kelompok, WhatsApp orang tua, dan tandai selesai."""
+    isi = ""
     if k.get("tawar_minta"):
         tm = k["tawar_minta"]
         isi += tawar_ui.form_tawar_minta(tm["id"], tm["pilihan"], tm["token"])
@@ -220,7 +220,16 @@ def _aksi_kasus(k: dict) -> str:
         isi += ('<a class="admin-tombol admin-tombol-sekunder" href="%s" target="_blank" rel="noopener noreferrer">'
                 'Kirim pilihan ke orang tua lewat WhatsApp</a>' % _e(k["wa_pilihan"]))
     isi += _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True)
-    return '<div class="pen-aksi">%s</div>' % isi if isi else ""
+    return '<div class="pen-aksi pen-aksi-lain">%s</div>' % isi if isi else ""
+
+def _manual(k: dict) -> str:
+    """Form penempatan langsung (pil jam dan pilihan guru) di balik "Tempatkan manual", seperti mockup."""
+    isi = _form_kunci(k)
+    if not isi:
+        return ""
+    return ('<details class="pen-manual"><summary>Tempatkan manual</summary>'
+            '<div class="pen-manual-isi">%s</div></details>' % isi)
+
 
 
 def _kartu_kasus(k: dict) -> str:
@@ -230,8 +239,9 @@ def _kartu_kasus(k: dict) -> str:
                              '<span class="admin-meta">%s</span>' % _e(k["kelas"]) if k["kelas"] else "", kode))
     alasan = "<p>%s &middot; %s</p>" % (_e(k["paket"]), _e(k["alasan"]))
     batas = '<p class="admin-meta">Hubungi paling lambat %s</p>' % _e(k["batas"]) if k["batas"] else ""
-    return '<article class="pen-kasus">%s%s%s%s%s%s</article>' % (
-        kepala, alasan, _ortu_baris(k.get("ortu", "")), _chip_pilihan(k["pilihan"]), batas, _aksi_kasus(k))
+    info = '<div class="pen-kasus-info">%s%s%s%s%s</div>' % (
+        kepala, alasan, _ortu_baris(k.get("ortu", "")), _chip_pilihan(k["pilihan"]), batas)
+    return '<article class="pen-kasus">%s%s%s</article>' % (info, _manual(k), _aksi_kasus(k))
 
 
 def _bagian_antrean(kasus: List[dict]) -> str:
@@ -256,7 +266,17 @@ def _tab_asal(asal: str, q: str) -> str:
     return '<nav class="pen-tab" aria-label="Filter asal penempatan">%s</nav>' % "".join(tautan)
 
 
-KEPALA_LOG = ("Waktu", "Kode", "Anak", "Paket", "Jadwal", "Guru", "Oleh")
+KEPALA_LOG = ("Waktu", "Anak", "Paket", "Ke", "Oleh")
+PENJELASAN_LOG = ("Kalau admin tidak memilih guru, sistem memilih guru yang kelas ajarnya cocok (bila kelas anak sudah diisi) dan "
+                  "kosong di semua pertemuan. Kalau ada lebih dari satu, dipilih guru dengan jam kosong paling sedikit di "
+                  "pekan pertama, supaya jam yang sudah padat terisi dulu dan guru yang jamnya longgar tetap tersedia.")
+KOSONG_LOG_SEMUA = ("Belum ada penempatan bulan ini", "Penempatan otomatis dan oleh admin akan muncul di sini.")
+KOSONG_LOG_ASAL = ("Tidak ada penempatan bulan ini dengan asal ini.", "Ganti filter asal penempatan atau unduh log.")
+
+
+def _meta_ke(x: dict) -> str:
+    """Jadwal dan kelas guru dalam satu baris kecil, seperti kolom Ke di mockup; bagian kosong dilewati."""
+    return " · ".join(bagian for bagian in (x["jadwal"], x["guru_kelas"]) if bagian)
 
 
 def _baris_log(x: dict) -> str:
@@ -265,42 +285,55 @@ def _baris_log(x: dict) -> str:
             else '<span class="pen-oleh pen-oleh-admin">Admin</span>')
     serah = (' <a class="admin-tautan" href="/admin/kelas/serah-terima?order_id=%s">Ringkasan serah terima</a>'
              % _e(x["order_id"]) if nd.aktif() and x.get("order_id") else "")
-    sel = (_e(waktu_pendek(x["waktu"])), '<span class="pen-kode">%s</span>' % _e(x["kode"] or "—"),
-           "%s<br><span class=\"admin-meta\">%s</span>" % (_e(x["nama"]), _e(x["kelas"] or "")),
-           _e(x["paket"]), _e(x["jadwal"] or "—"),
-           "%s<br><span class=\"admin-meta\">%s</span>" % (_e(x["guru"]), _e(x["guru_kelas"] or "")),
-           oleh + serah)
+    anak = ('<b>%s</b><br><span class="pen-kode">%s</span> <span class="admin-meta">%s</span>'
+            % (_e(x["nama"]), _e(x["kode"] or "—"), _e(x["kelas"] or "")))
+    ke = '%s<br><span class="admin-meta">%s</span>' % (_e(x["guru"]), _e(_meta_ke(x)))
+    sel = (_e(waktu_pendek(x["waktu"])), anak, _e(x["paket"]), ke, oleh + serah)
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi)
                                     for label, isi in zip(KEPALA_LOG, sel))
 
 
-def _bagian_log(log: dict, q: str) -> str:
-    """Tabel log penempatan bulan ini (kartu di HP); kosong memakai pola `admin_pola.kosong`."""
-    kepala = ('<section class="admin-kartu pen-kartu" aria-labelledby="h-log"><h2 id="h-log">Penempatan terbaru</h2>'
-              '%s<p class="admin-meta">Kalau admin tidak memilih guru, sistem memilih guru yang kelas ajarnya cocok '
-              '(bila kelas anak sudah diisi) dan '
-              'kosong di semua pertemuan. Kalau ada lebih dari satu, dipilih guru dengan jam kosong paling sedikit di '
-              'pekan pertama, supaya jam yang sudah padat terisi dulu dan guru yang jamnya longgar tetap tersedia.</p>'
-              % _tab_asal(log["asal"], q))
-    tautan_csv = ('<p><a class="admin-tautan" href="%s?csv=1&amp;asal=%s">Unduh log (CSV, tanpa kontak)</a></p>'
-                  % (RUTE, _e(log["asal"])))
-    if not log["baris"]:
-        if log["asal"] == "semua":
-            kosong = admin_pola.kosong("Belum ada penempatan bulan ini",
-                                       "Penempatan otomatis dan oleh admin akan muncul di sini.")
-        else:
-            kosong = admin_pola.kosong("Tidak ada penempatan bulan ini dengan asal ini.",
-                                       "Ganti filter asal penempatan atau unduh log.")
-        return kepala + tautan_csv + "</section>" + kosong
+def _bagian_log(log: dict, q: str, ganti: Optional[int]) -> str:
+    """Kartu Penempatan terbaru: tab asal di kepala, tabel lima kolom, dan kaki (keterangan, ganti guru, unduh CSV)."""
+    kepala = ('<section class="admin-kartu pen-kartu" aria-labelledby="h-log"><header class="pen-kartu-kepala">'
+              '<h2 id="h-log">Penempatan terbaru</h2>%s</header>' % _tab_asal(log["asal"], q))
+    isi = _tabel_log(log) if log["baris"] else _kosong_log(log["asal"])
+    return kepala + isi + _kaki_log(log, ganti) + "</section>"
+
+
+def _tabel_log(log: dict) -> str:
     baris = "".join(_baris_log(x) for x in log["baris"])
-    kolom = "".join('<th scope="col">%s</th>' % _e(label) for label in KEPALA_LOG)
-    tabel = ('<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya '
-             '&rarr;</p><div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Penempatan terbaru">'
-             '<table class="admin-tabel pen-log admin-tabel-kartu"><thead><tr>%s</tr></thead>'
-             '<tbody>%s</tbody></table></div>' % (kolom, baris))
+    return _tabel("Penempatan terbaru", KEPALA_LOG, baris, "admin-tabel pen-log admin-tabel-kartu")
+
+
+def _tabel(judul: str, kepala: tuple, baris: str, kelas: str) -> str:
+    """Tabel dengan geser untuk layar sempit; tiap sel membawa data-l supaya di HP tampil sebagai kartu."""
+    kolom = "".join('<th scope="col">%s</th>' % _e(label) for label in kepala)
+    return ('<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s">'
+            '<table class="%s"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
+            % (_e(judul), kelas, kolom, baris))
+
+
+def _kosong_log(asal: str) -> str:
+    judul, kalimat = KOSONG_LOG_SEMUA if asal == "semua" else KOSONG_LOG_ASAL
+    return '<div class="pen-kosong"><b>%s</b><p class="admin-meta">%s</p></div>' % (_e(judul), _e(kalimat))
+
+
+def _ganti_baris(ganti: Optional[int]) -> str:
+    if ganti is None:
+        return '<p class="admin-meta pen-ganti">Ganti guru bulan ini: riwayat belum terbaca.</p>'
+    return '<p class="admin-meta pen-ganti">Ganti guru bulan ini, oleh admin: <strong>%s</strong></p>' % _e(ganti)
+
+
+def _kaki_log(log: dict, ganti: Optional[int]) -> str:
     keterangan = ('<p class="admin-meta">Menampilkan %d dari %d penempatan bulan ini. '
-                  'CSV memuat semua baris sesuai tab.</p>' % (len(log["baris"]), log["jumlah"]))
-    return kepala + tabel + keterangan + tautan_csv + "</section>"
+                  'CSV memuat semua baris sesuai tab.</p>' % (len(log["baris"]), log["jumlah"])
+                  if log["baris"] else "")
+    tautan_csv = ('<a class="admin-tombol admin-tombol-sekunder" href="%s?csv=1&amp;asal=%s">'
+                  'Unduh log (CSV, tanpa kontak)</a>' % (RUTE, _e(log["asal"])))
+    return '<div class="pen-kaki">%s<p class="admin-meta">%s</p>%s%s</div>' % (
+        keterangan, PENJELASAN_LOG, _ganti_baris(ganti), tautan_csv)
 
 
 # --- murid lama, aturan kode ---------------------------------------------------------------------
@@ -323,12 +356,12 @@ def _bagian_murid_lama(cari: dict) -> str:
     ])
     # Blok "Cari" dipindah ke dalam kartu ini: hasil carinya memuat aksi "Buat kode murid" dan "Ganti guru",
     # jadi aksinya tidak boleh hilang saat kartu cari terpisah dibuang (mockup tidak punya blok itu).
-    return ('<section class="admin-kartu pen-kartu" aria-labelledby="h-lama" id="murid-lama"><h2 id="h-lama">Masukkan murid '
-            'lama</h2><p class="admin-meta">Untuk murid dari sebelum aplikasi ada, atau yang daftar lewat WhatsApp. Kode '
-            'dibuat sistem, admin tidak mengetik kode sendiri.</p><p class="admin-meta">Cari kode murid, nama anak, '
-            'atau 4 angka terakhir WhatsApp orang tua. Huruf kecil dan tanpa strip tetap ketemu.</p>%s%s'
-            '<ol class="pen-langkah">%s</ol>%s</section>'
-            % (_form_cari(cari["q"]), _hasil_cari(cari), langkah, _bagian_aturan()))
+    isi = ('<p class="admin-meta">Untuk murid dari sebelum aplikasi ada, atau yang daftar lewat WhatsApp. Kode '
+           'dibuat sistem, admin tidak mengetik kode sendiri.</p><p class="admin-meta">Cari kode murid, nama anak, '
+           'atau 4 angka terakhir WhatsApp orang tua. Huruf kecil dan tanpa strip tetap ketemu.</p>%s%s'
+           '<ol class="pen-langkah">%s</ol>%s'
+           % (_form_cari(cari["q"]), _hasil_cari(cari), langkah, _bagian_aturan()))
+    return _lipat("Masukkan murid lama", isi, buka=bool(cari["q"]))
 
 
 def _bagian_aturan() -> str:
@@ -349,16 +382,23 @@ def _bagian_aturan() -> str:
             % (a["panjang"], a["jumlah_karakter"], tanpa, a["juta"], kode_tertera))
 
 
+def _lipat(judul: str, isi: str, buka: bool = False) -> str:
+    """Bagian pendukung di luar mockup, dilipat dengan <details> supaya antrean dan log tetap di atas."""
+    atribut = " open" if buka else ""
+    return ('<details class="admin-kartu pen-kartu pen-lipat"%s><summary>%s</summary>'
+            '<div class="pen-lipat-isi">%s</div></details>' % (atribut, _e(judul), isi))
+
+
 def _bagian_murid_baru(vm: dict) -> str:
-    """Kartu "Murid baru <bulan>, sudah bayar kelas" (mockup Penempatan): nama, kode, paket, jadwal."""
+    """Kartu "Murid baru <bulan>, sudah bayar kelas": tidak ada di mockup, jadi dilipat."""
     if not vm or not vm.get("baris"):
         return ""
     baris = "".join(
         '<tr><td data-l="Anak">%s</td><td data-l="Kode"><span class="pen-kode">%s</span></td>'
         '<td data-l="Paket">%s</td><td data-l="Jadwal">%s</td></tr>' % (
             _e(x["nama"]), _e(x["kode"]), _e(x["paket"]), _e(x["jadwal"])) for x in vm["baris"])
-    return vp._tabel("Murid baru %s, sudah bayar kelas" % vm["bulan"], ("Anak", "Kode", "Paket", "Jadwal"), baris,
-                     "Belum ada murid baru yang sudah bayar kelas.", kartu=True)
+    judul = "Murid baru %s, sudah bayar kelas" % vm["bulan"]
+    return _lipat(judul, _tabel(judul, ("Anak", "Kode", "Paket", "Jadwal"), baris, "admin-tabel admin-tabel-kartu"))
 
 
 def _bagian_peserta(peserta, nama_anak) -> str:
@@ -374,12 +414,12 @@ def _bagian_kenapa() -> str:
 
 
 def halaman(vm: dict) -> str:
-    """HTML isi halaman Penempatan & peserta dari view-model (lihat admin_penempatan_http._muat)."""
+    """HTML isi halaman Penempatan & peserta, urut seperti mockup; bagian di luar mockup dilipat."""
     return "".join([
         _stat(vm["stat"]),
-        _bagian_murid_baru(vm.get("murid_baru") or {}),
         _bagian_antrean(vm["kasus"]),
-        _bagian_log(vm["log"], vm["cari"]["q"]),
+        _bagian_log(vm["log"], vm["cari"]["q"], vm["stat"].get("ganti")),
         _bagian_peserta(vm.get("peserta") or (), vm.get("nama_peserta") or {}),
+        _bagian_murid_baru(vm.get("murid_baru") or {}),
         _bagian_murid_lama(vm["cari"]),
     ])
