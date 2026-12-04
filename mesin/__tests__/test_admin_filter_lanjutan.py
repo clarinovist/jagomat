@@ -59,7 +59,7 @@ def test_kategori_dan_aktivitas_berpadu_dengan_status_dan_menolak_nilai_asing(db
 
 def test_panel_keluarga_tanpa_select_lama_dan_chip_membawa_filter():
     isi = D.render_keluarga(replace(_keluarga(), kategori="orang_tua", aktivitas="7_hari"), csrf="sintetis")
-    assert '<select form="form-cari-keluarga" name="kategori">' in isi and '<select form="form-cari-keluarga" name="aktivitas">' in isi
+    assert '<input type="radio" form="form-cari-keluarga" name="kategori"' in isi and '<select form="form-cari-keluarga" name="aktivitas">' in isi
     assert 'name="status">' not in isi and 'name="memiliki_anak">' not in isi
     assert '<input type="hidden" name="status" value="semua">' in isi
     assert PANEL_BUKA in isi and 'Terapkan</button>' in isi

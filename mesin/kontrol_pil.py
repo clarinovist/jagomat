@@ -49,14 +49,18 @@ def _grup(kelas_grup, kelas, legend, isi, legend_tersembunyi):
 def pil(nama, opsi, terpilih=None, *, legend, required=False, form=None,
         kelas="", disabled=False, legend_tersembunyi=False,
         tanpa_pilihan_awal=False):
-    """Grup pil. `opsi` = urutan (nilai, label)."""
+    """Grup pil. `opsi` = urutan (nilai, label) atau (nilai, label, tanda);
+    `tanda` = teks chip kecil opsional (mis. "hampir habis")."""
     opsi = list(opsi)
     terpilih = _awal(opsi, terpilih, tanpa_pilihan_awal)
-    butir = "".join(
-        f'<label class="pil">{_input(nama, nilai, terpilih, required, form, disabled)}'
-        f'<span class="pil-isi">{escape(str(label))}</span></label>'
-        for nilai, label in opsi
-    )
+    butir = []
+    for nilai, label, *sisa in opsi:
+        tanda = sisa[0] if sisa else ""
+        chip = f' <span class="pil-tanda">{escape(str(tanda))}</span>' if tanda else ""
+        butir.append(
+            f'<label class="pil">{_input(nama, nilai, terpilih, required, form, disabled)}'
+            f'<span class="pil-isi">{escape(str(label))}{chip}</span></label>')
+    butir = "".join(butir)
     return _grup("pil-grup", kelas, legend,
                  f'<div class="pil-daftar">{butir}</div>', legend_tersembunyi)
 
@@ -73,7 +77,7 @@ def kartu_radio(nama, opsi, terpilih=None, *, legend, required=False,
         butir.append(
             f'<label class="kartu-radio">'
             f'{_input(nama, nilai, terpilih, required, form, disabled)}'
-            f'<span class="kartu-radio-isi"><b>{escape(str(judul))}</b>{ket}</span></label>'
+            f'<span class="kartu-radio-isi"><span class="kartu-radio-judul">{escape(str(judul))}</span>{ket}</span></label>'
         )
     return _grup("pil-grup kartu-radio-grup", kelas, legend,
                  f'<div class="kartu-radio-daftar">{"".join(butir)}</div>',

@@ -14,6 +14,7 @@ import re
 import unicodedata
 from types import MappingProxyType
 
+import kontrol_pil
 from schema_transfer import BATAS_ALASAN
 
 KODE_ALASAN = "alasan_kode"
@@ -35,13 +36,16 @@ COPY_GALAT_ALASAN = ("Pilih salah satu alasan; catatan opsional tanpa karakter k
 
 
 def field_html() -> str:
-    """Field form tolak: pilihan alasan (wajib, placeholder kosong) dan catatan (opsional, dibatasi MAKS_CATATAN)."""
-    opsi = "".join('<option value="%s">%s</option>' % (kode, label) for kode, label in LABEL_ALASAN.items())
-    return ('<label>Alasan penolakan (dikirim ke orang tua)<select name="%s" required>'
-            '<option value="" disabled selected>Pilih alasan…</option>%s</select></label>'
-            '<label>Catatan untuk orang tua (opsional)<textarea name="%s" maxlength="%d" placeholder="%s">'
+    """Field form tolak: kartu radio alasan (wajib, tanpa pilihan awal) dan catatan (opsional, dibatasi MAKS_CATATAN).
+
+    Tanpa pilihan awal sama dengan select lama yang berplaceholder disabled: kirim tanpa memilih ditolak browser,
+    dan server tetap menolak kode kosong/di luar allow-list."""
+    alasan = kontrol_pil.kartu_radio(
+        KODE_ALASAN, [(kode, label, "") for kode, label in LABEL_ALASAN.items()],
+        legend="Alasan penolakan (dikirim ke orang tua)", required=True, tanpa_pilihan_awal=True)
+    return (alasan + '<label>Catatan untuk orang tua (opsional)<textarea name="%s" maxlength="%d" placeholder="%s">'
             '</textarea></label>'
-            % (KODE_ALASAN, opsi, FIELD_CATATAN, MAKS_CATATAN, PLACEHOLDER_CATATAN))
+            % (FIELD_CATATAN, MAKS_CATATAN, PLACEHOLDER_CATATAN))
 
 
 def _label_untuk(kode) -> str:

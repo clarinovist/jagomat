@@ -82,11 +82,16 @@ def test_pencarian_privat_bisa_melepas_filter_tanpa_menaruh_nama_di_url(bagian):
     assert 'Sesuai chip di atas' not in h
     assert 'name="cari" maxlength="80" value="Demo &lt;&amp;&gt;"' in h
     for n in nama:
-        select = next(a for t, a in dom.tags if t == 'select' and a.get('name') == n)
-        assert select['form'] == 'form-cari-' + bagian
-        block = re.search(r'<select[^>]* name="'+n+r'">(.*?)</select>', h).group(1)
-        assert 'value="semua"' in block
-        assert f'value="{getattr(data, n)}" selected' in block
+        if bagian == 'keluarga':
+            radio = [a for t, a in dom.tags if t == 'input' and a.get('type') == 'radio' and a.get('name') == n]
+            assert radio and all(a['form'] == 'form-cari-keluarga' for a in radio)
+            assert [a['value'] for a in radio if 'checked' in a] == [getattr(data, n)]
+        else:
+            select = next(a for t, a in dom.tags if t == 'select' and a.get('name') == n)
+            assert select['form'] == 'form-cari-' + bagian
+            block = re.search(r'<select[^>]* name="'+n+r'">(.*?)</select>', h).group(1)
+            assert 'value="semua"' in block
+            assert f'value="{getattr(data, n)}" selected' in block
         pencarian = re.search(r'<form id="form-cari-'+bagian+r'".*?</form>', h, re.S).group(0)
         assert not [a for t, a in Markup(pencarian).tags if t == 'input' and a.get('name') == n]
     assert all('cari=' not in a.get('href', '') for t, a in dom.tags if t == 'a')

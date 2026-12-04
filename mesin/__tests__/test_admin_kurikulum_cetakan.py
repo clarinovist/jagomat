@@ -444,7 +444,7 @@ def test_isi_tak_sah_buat_400_input_dipertahankan_tanpa_baris_tersimpan(tertutup
     field = formulir(halaman, ui.RUTE_BARU)
     assert field["reauth"] == "" and SANDI_ADMIN not in halaman
     for nama, nilai in isi.items():
-        if nama != "nama":  # select: nilai di luar pilihan tak bisa ditampilkan
+        if nama != "nama":  # pilihan (select/pil): nilai di luar pilihan tak bisa ditampilkan
             assert field[nama] == nilai  # nilai yang diketik dipertahankan
 
 

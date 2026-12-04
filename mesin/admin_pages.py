@@ -27,6 +27,7 @@ import design_tokens as T
 import learning_profile_ui
 from learning_profile import label_kelas_sekolah
 from templates import LEVEL_TINGKAT
+from kontrol_pil import kartu_radio
 
 
 SECTION = (
@@ -686,6 +687,18 @@ def form_hapus_siswa(csrf, token):
         % (_e(csrf), _e(token)))
 
 
+def _pilih_pesan_pendaftaran(status) -> str:
+    return kartu_radio(
+        "pesan_kode",
+        (
+            ("closed_standard", "Pendaftaran baru sedang ditutup", ""),
+            ("closed_maintenance", "Pendaftaran sementara ditutup untuk pemeliharaan", ""),
+        ),
+        status.pesan_kode,
+        legend="Pesan saat ditutup",
+    )
+
+
 def _form_pendaftaran(status, csrf: str, token: str) -> str:
     """Form pengaturan pendaftaran; field dan aksi tidak berubah (kontrak ``admin_form_contract.json``)."""
     return (
@@ -695,18 +708,13 @@ def _form_pendaftaran(status, csrf: str, token: str) -> str:
         '<label class="admin-cek"><input type="checkbox" name="dibuka" value="1"%s>'
         '<span><strong>Buka pendaftaran baru</strong>'
         '<span class="admin-meta">Matikan untuk menutup pendaftaran. Keluarga yang sudah punya akun tetap bisa masuk.</span></span></label>'
-        '<div class="admin-bagian"><label>Pesan saat ditutup<select name="pesan_kode">'
-        '<option value="closed_standard"%s>Pendaftaran baru sedang ditutup</option>'
-        '<option value="closed_maintenance"%s>Pendaftaran sementara ditutup untuk pemeliharaan</option>'
-        '</select></label></div>'
+        '<div class="admin-bagian">%s</div>'
         '<div class="admin-bagian"><label>Sandi admin saat ini'
         '<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<span class="admin-meta">Diminta untuk setiap perubahan pengaturan.</span>'
         '<div><button class="admin-tombol" type="submit">Simpan pengaturan</button></div></div>'
         '</form>' % (
-            _e(csrf), _e(token), ' checked' if status.dibuka else '',
-            ' selected' if status.pesan_kode == 'closed_standard' else '',
-            ' selected' if status.pesan_kode == 'closed_maintenance' else '',
+            _e(csrf), _e(token), ' checked' if status.dibuka else '', _pilih_pesan_pendaftaran(status),
         )
     )
 

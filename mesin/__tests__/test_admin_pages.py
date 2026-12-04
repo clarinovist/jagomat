@@ -535,7 +535,7 @@ def test_pendaftaran_kontrak_form_tidak_berubah():
     ):
         assert tersembunyi in isi
     assert 'name="dibuka" value="1" checked' in isi
-    assert '<option value="closed_maintenance" selected>' in isi
+    assert '<input type="radio" name="pesan_kode" value="closed_maintenance" checked>' in isi
     assert 'name="reauth" required autocomplete="current-password"' in isi
     assert 'name="judul"' not in isi and '<textarea' not in isi and '<script' not in isi
     assert 'Diminta untuk setiap perubahan pengaturan.' in isi

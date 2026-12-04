@@ -58,7 +58,7 @@ def test_pendaftaran_ditutup_lewat_pengaturan_layanan_prg_ke_halaman_yang_sama(s
     kode, isi, _ = _minta(server, lokasi.split("#")[0], cookie=token)
     assert kode == 200 and "Pengaturan pendaftaran mandiri tersimpan." in isi
     assert "Pendaftaran mandiri: ditutup" in isi
-    assert '<option value="closed_maintenance" selected>' in isi
+    assert '<input type="radio" name="pesan_kode" value="closed_maintenance" checked>' in isi
 
 
 def test_hasil_asing_di_pengaturan_layanan_tetap_ditolak(server):

@@ -26,6 +26,9 @@ GAYA_PIL = f"""
   border-radius: {T.RADIUS_PIL}; }}
 .kartu-radio-isi {{ display: flex; flex-direction: column; gap: {T.SP_1}; width: 100%;
   padding: {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; }}
+.kartu-radio-judul {{ font-weight: 600; }}
+.pil-tanda {{ margin-inline-start: {T.SP_2}; padding: 0 {T.SP_2}; border-radius: {T.RADIUS_PIL};
+  background-color: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; font-size: .8em; font-weight: 600; }}
 .kartu-radio-isi small {{ color: var(--pil-teks-redup, {T.TEKS_VARIAN}); }}
 .pil > input:hover:not(:disabled) + .pil-isi,
 .kartu-radio > input:hover:not(:disabled) + .kartu-radio-isi {{

@@ -61,8 +61,9 @@ def test_kartu_radio_berjudul_dan_keterangan():
     html = kartu_radio("jenis", [("K", "Konsep", "Ulang dasar"), ("H", "Hitung", "")],
                        "K", legend="Jenis dukungan", required=True)
     assert 'class="pil-grup kartu-radio-grup"' in html
-    assert "<b>Konsep</b><small>Ulang dasar</small>" in html
-    assert "<b>Hitung</b></span>" in html
+    assert '<span class="kartu-radio-judul">Konsep</span><small>Ulang dasar</small>' in html
+    assert '<span class="kartu-radio-judul">Hitung</span></span>' in html
+    assert "<b>" not in html  # judul bukan <b>: probe XSS halaman admin mencari tag mentah
     assert serialisasi_form(html) == [("jenis", "K")]
     assert nama_kontrol(html) == {"jenis"}
 

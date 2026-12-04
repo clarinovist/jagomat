@@ -63,7 +63,7 @@ def test_sakelar_pembayaran_http_gate_reauth_csrf_dan_tahap(server,monkeypatch):
     assert '<span class="admin-badge admin-status-besar">Tutup</span>' in kartu_awal
     assert 'Pembeli tidak bisa membayar lewat QRIS dan tidak ada transaksi QRIS yang diperiksa.' in body
     assert 'Status tujuan' in body and 'Terapkan perubahan tahap' in body
-    assert '<option value="nonaktif" selected>Tutup</option>' in body  # label awam, value tetap
+    assert 'name="tahap" value="nonaktif" checked>' in body and '1. Tutup (sekarang)' in body  # label awam, value tetap
     # Halaman Pengaturan layanan memuat banyak form; ambil token dari kartu pembayaran saja.
     kartu=body.split('id="pembayaran"',1)[1].split('</section>',1)[0]
     form=dict(csrf=_hidden(kartu,'csrf'),tinjauan=_hidden(kartu,'tinjauan'),
@@ -89,7 +89,8 @@ def test_sakelar_pembayaran_http_gate_reauth_csrf_dan_tahap(server,monkeypatch):
         assert c.execute('SELECT COUNT(*) FROM pembayaran_audit').fetchone()[0]==1
     body=_minta(server,'/admin/sakelar',cookie=token)[1]
     assert '<span class="admin-badge admin-status-besar perhatian">Tutup untuk pesanan baru</span>' in body
-    assert '<option value="rekonsiliasi" selected>Tutup untuk pesanan baru (pesanan lama tetap diproses)</option>' in body
+    assert 'name="tahap" value="rekonsiliasi" checked>' in body
+    assert '2. Tutup untuk pesanan baru (pesanan lama tetap diproses) (sekarang)' in body
     assert '<span>Kunci Midtrans produksi terpasang di server</span><span class="admin-badge">Siap</span>' in body
     assert 'kunci-sintetis' not in body and 'Server Key' not in body
 

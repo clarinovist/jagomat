@@ -329,7 +329,7 @@ def test_form_voucher_membawa_data_konfirmasi_konsekuensi_persis(lunas):
     isi = _detail(server, admin, oid)
     voucher = re.search(r'<form method="post" action="/admin/pesanan/voucher" data-konfirmasi="([^"]+)">(.*?)</form>', isi, re.S)
     assert html.unescape(voucher.group(1)) == "Voucher ditandai sudah dipakai dan order ini tidak bisa direfund lagi. Tidak bisa dibatalkan."
-    opsi = re.findall(r'<option value="([^"]+)"', voucher.group(2))
+    opsi = re.findall(r'name="catatan_kode" value="([^"]+)"', voucher.group(2))
     assert opsi == list(schema_purna.CATATAN_PAKAI) == list(dui.URUTAN_ALASAN_VOUCHER)
     assert 'name="reauth"' in markup(isi)
 

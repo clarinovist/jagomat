@@ -98,8 +98,8 @@ def test_keluarga_filter_lanjutan_di_details_dan_kontrak_hidden_tidak_berubah():
     isi = D.render_keluarga(_keluarga(), csrf="x", sekarang=SEKARANG)
     assert '<details class="admin-filter-lanjutan">' in isi
     assert '<input type="hidden" name="status" value="semua">' in isi
-    assert 'name="status">' not in isi  # select kondisi hanya saat mencari (kontrak form POST)
-    assert 'name="status">' in D.render_keluarga(_keluarga(cari="x"), csrf="x", sekarang=SEKARANG)
+    assert 'name="status">' not in isi  # pil kondisi hanya saat mencari (kontrak form POST)
+    assert '<input type="radio" form="form-cari-keluarga" name="status"' in D.render_keluarga(_keluarga(cari="x"), csrf="x", sekarang=SEKARANG)
 
 
 def _siswa_dengan(status, login=None):

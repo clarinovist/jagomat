@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 import research_instrument as instrumen
 import admin_labels as L
+from kontrol_pil import pil
 
 
 SUMBER_LABEL = {
@@ -253,7 +254,7 @@ def formulir_pertanyaan(detail, kode_q, *, csrf, token, readonly=False) -> str:
         '<h2>%s</h2><p class="riset-prompt">%s</p><p class="admin-meta">%s</p>'
         '<div class="admin-kartu admin-catatan"><strong>Catatan privasi</strong><p>Jangan tulis nama, sekolah, kontak, foto, atau jawaban soal anak.</p></div>'
         '<form method="post" action="/admin/riset/jawaban">%s%s%s%s%s%s'
-        '<label>Status jawaban<select name="status_jawaban"%s>%s</select></label>'
+        '%s'
         '<label>Jawaban responden<textarea name="jawaban_responden" rows="5" maxlength="6000"%s>%s</textarea></label>'
         '<p class="admin-meta">Ringkas setia pada ucapan responden. Tidak perlu membuat jawabannya lebih ideal.</p>'
         '<label>Kutipan persis, opsional<textarea name="kutipan_responden" rows="3" maxlength="2000"%s>%s</textarea></label>'
@@ -261,17 +262,17 @@ def formulir_pertanyaan(detail, kode_q, *, csrf, token, readonly=False) -> str:
         '<label>Catatan interviewer<textarea name="catatan_interviewer" rows="4" maxlength="4000"%s>%s</textarea></label>'
         '<p class="admin-meta">Konteks atau interpretasi interviewer—bukan ucapan responden dan bukan kesimpulan pasar.</p>'
         '<details class="riset-kode"%s><summary>Kode jawaban</summary><p class="admin-meta">Pilih setelah mendengar jawaban. Bacakan kategori hanya jika responden buntu.</p>%s</details>'
-        '<label>Status klarifikasi<select name="status_klarifikasi"%s>%s</select></label>%s</form></section>' % (
+        '%s%s</form></section>' % (
             e(detail["id"]), nomor, len(detail["instrumen"]["pertanyaan"]), e(item["judul"]), e(item["pertanyaan"]), e(item["bantuan"]),
             _hidden("csrf",csrf),_hidden("tinjauan",token),_hidden("id",detail["id"]),_hidden("q",kode_q),
             _hidden("revisi_wawancara",detail["revisi"]),_hidden("revisi_jawaban",jawaban.get("revisi",0)),
-            ' disabled' if readonly else '', ''.join('<option value="%s"%s>%s</option>'%(e(k),' selected' if k==status else '',e(v)) for k,v in STATUS_JAWABAN),
+            pil("status_jawaban", STATUS_JAWABAN, status, legend="Status jawaban", disabled=readonly),
             ' readonly' if readonly else '', e(jawaban.get("jawaban_responden","")),
             ' readonly' if readonly else '', e(jawaban.get("kutipan_responden","")),
             ' checked' if jawaban.get("kutipan_terpilih") else '', ' disabled' if readonly else '',
             ' readonly' if readonly else '', e(jawaban.get("catatan_interviewer","")),
             ' open' if utama or tambahan else '', ''.join(isi_opsi),
-            ' disabled' if readonly else '', ''.join('<option value="%s"%s>%s</option>'%(e(k),' selected' if k==jawaban.get("status_klarifikasi","tidak_perlu") else '',e(v)) for k,v in STATUS_KLARIFIKASI),
+            pil("status_klarifikasi", STATUS_KLARIFIKASI, jawaban.get("status_klarifikasi", "tidak_perlu"), legend="Status klarifikasi", disabled=readonly),
             '<div class="riset-tombol"><button class="admin-tombol admin-tombol-sekunder" name="lanjut" value="ringkasan" type="submit">Simpan draf</button><button class="admin-tombol" name="lanjut" value="berikut" type="submit">Simpan &amp; lanjut</button></div>' if not readonly else '',
         )
     )

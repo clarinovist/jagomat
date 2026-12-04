@@ -57,6 +57,9 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   CI/container 3.12. Nama modul Inggris; fungsi/docstring/UI/commit Bahasa Indonesia.
 - JS boleh dipakai bebas sejak keputusan Pemilik 2 Des 2026 (lihat CLAUDE.md); validasi
   server tetap otoritatif dan skrip inline memakai hash CSP otomatis dari `web.py`.
+- Kontrol pilihan (4 Des 2026): pilihan pendek tetap → `kontrol_pil` (pil/kartu radio), slot jadwal →
+  `kontrol_slot`, daftar panjang/dinamis tetap `<select>` (gaya dasar `form_style`). Konversi select → radio wajib
+  menjaga payload bawaan (satu `checked`), dibuktikan dengan `__tests__/form_serial_kit.serialisasi_form`.
 - Token visual di `design_tokens.py` (`T.*`), kontrak di [design system](design-system.md);
   teks untuk guru mengikuti [glosarium guru](glosarium-guru.md).
 

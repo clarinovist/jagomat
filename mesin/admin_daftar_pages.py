@@ -13,6 +13,7 @@ from admin_komponen import badge_status, e, hidden_filter, kepala_cari, opsi, pa
 from admin_labels import LABEL_STATUS, label_status, relatif
 from learning_profile import label_kelas_sekolah
 from templates import LEVEL_TINGKAT
+from kontrol_pil import pil
 
 LABEL_KATEGORI = {
     "orang_tua": "Orang tua",
@@ -137,13 +138,19 @@ def kartu_tabel(
     )
 
 
+def _atur_form(lanjutan: str, id_form: str) -> str:
+    """Select dan radio di panel ikut form pencarian lewat atribut form=."""
+    return lanjutan.replace("<select ", '<select form="%s" ' % id_form).replace(
+        '<input type="radio" ', '<input type="radio" form="%s" ' % id_form)
+
+
 def _bar_cari(
     section: str, csrf: str, cari: str, label: str, lanjutan: str, aksi: str = "",
     kelas: str = "", tersembunyi: str = "", terbuka: bool = False,
 ) -> str:
     """Form pencarian (pindah ke baris judul) + panel Filter lanjutan di bawah header.
 
-    Select panel memakai atribut ``form`` agar tetap terkirim bersama pencarian.
+    Select dan radio panel memakai atribut ``form`` agar tetap terkirim bersama pencarian.
     """
     if not csrf:
         return '<p class="admin-meta">Tampilan baca-saja. Masuk melalui formulir untuk mencari dan mengelola akun.</p>'
@@ -160,7 +167,7 @@ def _bar_cari(
     panel = (
         '<details class="admin-filter-lanjutan"%s><summary>Filter lanjutan</summary><div>%s'
         '<button class="admin-tombol admin-tombol-sekunder" type="submit" form="%s">Terapkan</button></div></details>'
-        % (" open" if terbuka else "", lanjutan.replace("<select ", '<select form="%s" ' % id_form), id_form)
+        % (" open" if terbuka else "", _atur_form(lanjutan, id_form), id_form)
     )
     return kepala_cari(pencarian) + panel
 
@@ -202,18 +209,17 @@ def render_keluarga(
         '<tr><td colspan="5" class="admin-kosong">Tidak ada keluarga yang cocok.</td></tr>'
     )
     # Kontrak form POST tidak berubah: saat tidak mencari, kondisi dan "memiliki siswa"
-    # ikut sebagai hidden dari chip; saat mencari keduanya menjadi select agar bisa dilepas
+    # ikut sebagai hidden dari chip; saat mencari keduanya menjadi pil agar bisa dilepas
     # tanpa memasukkan kata kunci ke URL. Chip tetap tampil di kedua mode.
     lanjutan = (
-        '<label>Kategori akun<select name="kategori">%s</select></label>'
-        '<label>Aktivitas terakhir<select name="aktivitas">%s</select></label>'
-        % (_opsi_semua(OPSI_KATEGORI, data.kategori), _opsi_semua(OPSI_AKTIVITAS, data.aktivitas))
+        pil("kategori", OPSI_KATEGORI, data.kategori, legend="Kategori akun")
+        + '<label>Aktivitas terakhir<select name="aktivitas">%s</select></label>'
+        % _opsi_semua(OPSI_AKTIVITAS, data.aktivitas)
     )
     if data.cari:
         lanjutan += (
-            '<label>Kondisi<select name="status">%s</select></label>'
-            '<label>Memiliki siswa<select name="memiliki_anak">%s</select></label>'
-            % (_opsi_semua(OPSI_KONDISI_KELUARGA, data.status), _opsi_semua(OPSI_MEMILIKI_SISWA, data.memiliki_anak))
+            pil("status", OPSI_KONDISI_KELUARGA, data.status, legend="Kondisi")
+            + pil("memiliki_anak", OPSI_MEMILIKI_SISWA, data.memiliki_anak, legend="Memiliki siswa")
         )
     tersembunyi = "" if data.cari else hidden_filter({"status": data.status, "memiliki_anak": data.memiliki_anak})
     buat = (

@@ -176,7 +176,7 @@ def test_dua_form_tetap_terpisah_dengan_token_tinjauan_berbeda_dan_atribut_keama
     assert forms[SETUJUI]["tinjauan"] != forms[TOLAK]["tinjauan"] and forms[SETUJUI]["csrf"] == forms[TOLAK]["csrf"]
     kartu = _keputusan(isi)
     assert kartu.count("<form ") == 2 and kartu.count("data-konfirmasi=") == 2
-    assert kartu.count('type="password"') == 2 and kartu.count(" required") == 4   # 2 sandi + alasan + centang
+    assert kartu.count('type="password"') == 2 and kartu.count(" required") == 7   # 2 sandi + 4 radio alasan + centang
     assert kartu.count('name="csrf"') == 2 and kartu.count('name="tinjauan"') == 2
 
 

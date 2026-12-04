@@ -10,6 +10,7 @@ import re
 import pytest
 
 import alasan_tolak as at
+from form_serial_kit import serialisasi_form
 from schema_transfer import BATAS_ALASAN
 
 LABEL_TERPANJANG = "Bukti untuk tagihan lain"  # 24 karakter, label terpanjang
@@ -116,11 +117,21 @@ def test_catatan_melebihi_batas_total_dengan_label_pendek_ditolak():
 
 # --- markup field form ------------------------------------------------------------------------
 
-def test_field_html_berisi_select_wajib_dengan_placeholder_dan_empat_opsi_berurutan():
+_FIELD_LAMA = ('<label>Alasan penolakan (dikirim ke orang tua)<select name="alasan_kode" required>'
+               '<option value="" disabled selected>Pilih alasan…</option><option value="nominal">Nominal tidak sesuai</option>'
+               '<option value="tak_terbaca">Bukti tidak terbaca</option><option value="rekening">Rekening tujuan salah</option>'
+               '<option value="tagihan_lain">Bukti untuk tagihan lain</option></select></label>')
+
+
+def test_field_html_kartu_radio_wajib_tanpa_pilihan_awal_dan_empat_opsi_berurutan():
     isi = at.field_html()
-    assert '<label>Alasan penolakan (dikirim ke orang tua)<select name="alasan_kode" required>' in isi
-    assert '<option value="" disabled selected>Pilih alasan…</option>' in isi
-    opsi = re.findall(r'<option value="(\w+)">([^<]+)</option>', isi)
+    assert "<legend>Alasan penolakan (dikirim ke orang tua)</legend>" in isi
+    assert "<select" not in isi and " checked" not in isi
+    assert isi.count('type="radio" name="alasan_kode"') == 4
+    assert isi.count(" required") == 4
+    # Payload bawaan sama dengan select berplaceholder disabled: tidak ada alasan terkirim.
+    assert serialisasi_form(_FIELD_LAMA) == [] == [p for p in serialisasi_form(isi) if p[0] == "alasan_kode"]
+    opsi = re.findall(r'value="(\w+)" required><span class="kartu-radio-isi"><span class="kartu-radio-judul">([^<]+)</span>', isi)
     assert opsi == [
         ("nominal", "Nominal tidak sesuai"), ("tak_terbaca", "Bukti tidak terbaca"),
         ("rekening", "Rekening tujuan salah"), ("tagihan_lain", "Bukti untuk tagihan lain"),

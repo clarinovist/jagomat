@@ -17,6 +17,7 @@ import cetakan_store as store
 import kurikulum_kelas as kk
 from admin_komponen import e
 from admin_kurikulum_tab import TAB_KURIKULUM, tab_kurikulum
+from kontrol_pil import pil
 
 RUTE = "/admin/kurikulum/cetakan"
 RUTE_BARU = RUTE + "/baru"
@@ -121,9 +122,8 @@ def _area(nama: str, label: str, nilai: Dict[str, str], *, wajib: bool = True) -
 
 
 def _pilih_nama(nilai: Dict[str, str]) -> str:
-    opsi = "".join('<option value="%s"%s>%s</option>' % (
-        e(v), " selected" if nilai["nama"] == v else "", e(v)) for v in form.PILIHAN_NAMA)
-    return '<label>Pakai nama anak ({nama}) di teks<select name="nama">%s</select></label>' % opsi
+    opsi = tuple((v, v) for v in form.PILIHAN_NAMA)
+    return pil("nama", opsi, nilai["nama"], legend="Pakai nama anak ({nama}) di teks")
 
 
 def _baris_variabel(no: int, nilai: Dict[str, str]) -> str:

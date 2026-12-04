@@ -110,7 +110,7 @@ def aktifkan_langsung(item):
 
 
 class _ParserForm(HTMLParser):
-    """Field form seperti peramban mengirimnya: hidden/text apa adanya, textarea isinya, select opsi terpilih."""
+    """Field form seperti peramban mengirimnya: hidden/text apa adanya, radio hanya yang dicentang, textarea isinya, select opsi terpilih."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -127,7 +127,8 @@ class _ParserForm(HTMLParser):
         elif self._kini is None:
             return
         elif tag == "input" and a.get("name"):
-            self._kini["field"][a["name"]] = a.get("value", "")
+            if (a.get("type") or "").lower() != "radio" or "checked" in a:
+                self._kini["field"][a["name"]] = a.get("value", "")
         elif tag == "textarea":
             self._area = a.get("name")
             self._kini["field"][self._area] = ""

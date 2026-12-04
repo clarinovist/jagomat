@@ -20,6 +20,7 @@ import jadwal_store as js
 import kelas_store as ks
 import pesanan_alur as alur
 import serah_terima_format as sf
+from kontrol_pil import pil
 
 RUTE = "/admin/kelas/serah-terima"
 SEKSI = "kelas_belajar"
@@ -67,6 +68,15 @@ def _kolom_bagian(bagian: dict) -> str:
         '<label>%s<textarea name="%s" rows="3" maxlength="%d">%s</textarea></label>'
         % (_e(label), kunci, sf.MAKS_BAGIAN, _e(bagian.get(kunci, "")))
         for kunci, label in sf.PASANGAN
+    )
+
+
+def _tindakan_terbit() -> str:
+    return pil(
+        "terbit",
+        (("0", "Simpan sebagai draf"), ("1", "Terbitkan ke guru tujuan")),
+        "1",
+        legend="Tindakan",
     )
 
 
@@ -122,13 +132,10 @@ def tangani_get(penangan, jalur: str) -> bool:
             '<form method="post" action="%s" class="admin-form">%s'
             '<label>Guru tujuan<select name="guru_tujuan" required>%s</select></label>'
             '%s'
-            '<label>Tindakan<select name="terbit">'
-            '<option value="0">Simpan sebagai draf</option>'
-            '<option value="1" selected>Terbitkan ke guru tujuan</option>'
-            '</select></label>'
+            '%s'
             '<label>Kata sandi admin<input type="password" name="reauth" autocomplete="current-password" required></label>'
             '<button class="admin-tombol" type="submit">Simpan ringkasan</button></form>'
-            % (RUTE, vp._hidden(csrf, tinjauan), opsi_guru, _kolom_bagian(bagian_awal))
+            % (RUTE, vp._hidden(csrf, tinjauan), opsi_guru, _kolom_bagian(bagian_awal), _tindakan_terbit())
         )
     pesan = "Ringkasan serah terima disimpan." if query.get("pesan") == "simpan" else ""
     banner = ('<section class="admin-kartu"><p><strong>%s</strong></p></section>' % _e(pesan)) if pesan else ""

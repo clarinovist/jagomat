@@ -49,8 +49,7 @@ def halaman_pengaturan(penangan,p,*,kode_dukungan='',sakelar='',rekening='',pend
     config=ringkas['pembayaran_config']
     if p.metode=='cookie' and config:
         c,t=_form(penangan,p,'atur_pembayaran',{'revisi':config['revisi'],'tahap':config['tahap']})
-        opsi=''.join('<option value="%s"%s>%s</option>'%(nilai,' selected' if nilai==config['tahap'] else '',ui.e(ui.LABEL_TAHAP[nilai])) for nilai in ui.TAHAP_PEMBAYARAN)
-        fields='<p><strong>Aturan perubahan:</strong> membuka hanya boleh satu langkah sekali. Menutup boleh langsung saat ada masalah; pilih Tutup untuk pesanan baru agar pesanan yang sudah berjalan tetap bisa diperiksa.</p><label>Status tujuan<select name="tahap">%s</select></label><label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah meninjau tahap saat ini, tahap tujuan, prasyarat, dan dampaknya pada pembayaran baru serta transaksi berjalan.</label>'%opsi
+        fields='<p><strong>Aturan perubahan:</strong> membuka hanya boleh satu langkah sekali. Menutup boleh langsung saat ada masalah; pilih Tutup untuk pesanan baru agar pesanan yang sudah berjalan tetap bisa diperiksa.</p>%s<label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah meninjau tahap saat ini, tahap tujuan, prasyarat, dan dampaknya pada pembayaran baru serta transaksi berjalan.</label>'%ui.stepper_tahap(config['tahap'])
         form=ui.formulir('pembayaran',c,t,fields,'Terapkan perubahan tahap')
     config_dukungan=ringkas['dukungan_config']
     if p.metode=='cookie' and config_dukungan:

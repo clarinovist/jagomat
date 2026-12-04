@@ -22,6 +22,7 @@ import pesanan_admin_order as po
 import purna
 from admin_komponen import e
 import admin_verifikasi_pages
+import kontrol_pil
 from admin_verifikasi_pages import nominal_sorot
 
 JUDUL = "Tagihan"
@@ -121,19 +122,22 @@ def _form_periksa(token: Tuple[str, str]) -> str:
 
 
 def _form_refund(token: Tuple[str, str]) -> str:
-    opsi = "".join('<option value="%s">%s</option>' % (e(k), e(COPY_ALASAN_REFUND[k])) for k in URUTAN_ALASAN_REFUND)
-    return ('<form method="post" action="%s" data-konfirmasi="%s">%s'
-            '<label>Alasan<select name="catatan_kode" required>%s</select></label>%s'
+    # K5a (4 Des 2026): wajib pilih, tanpa pilihan awal; server tetap menolak kode kosong/di luar enum.
+    alasan = kontrol_pil.kartu_radio(
+        "catatan_kode", [(k, COPY_ALASAN_REFUND[k], "") for k in URUTAN_ALASAN_REFUND],
+        legend="Alasan", required=True, tanpa_pilihan_awal=True)
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol admin-bahaya-garis" type="submit">%s</button></form>'
-            % (ui.RUTE_REFUND, e(COPY_KONFIRMASI_REFUND), _hidden(*token), opsi, _SANDI, e(COPY_TOMBOL_REFUND)))
+            % (ui.RUTE_REFUND, e(COPY_KONFIRMASI_REFUND), _hidden(*token), alasan, _SANDI, e(COPY_TOMBOL_REFUND)))
 
 
 def _form_voucher(token: Tuple[str, str]) -> str:
-    opsi = "".join('<option value="%s">%s</option>' % (e(k), e(COPY_ALASAN_VOUCHER[k])) for k in URUTAN_ALASAN_VOUCHER)
-    return ('<form method="post" action="%s" data-konfirmasi="%s">%s'
-            '<label>Dipakai untuk<select name="catatan_kode" required>%s</select></label>%s'
+    dipakai = kontrol_pil.pil(
+        "catatan_kode", [(k, COPY_ALASAN_VOUCHER[k]) for k in URUTAN_ALASAN_VOUCHER],
+        URUTAN_ALASAN_VOUCHER[0], legend="Dipakai untuk", required=True)
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol admin-bahaya-garis" type="submit">%s</button></form>'
-            % (ui.RUTE_VOUCHER, e(COPY_KONFIRMASI_VOUCHER), _hidden(*token), opsi, _SANDI, e(COPY_TOMBOL_VOUCHER)))
+            % (ui.RUTE_VOUCHER, e(COPY_KONFIRMASI_VOUCHER), _hidden(*token), dipakai, _SANDI, e(COPY_TOMBOL_VOUCHER)))
 
 
 def _baris_rincian(label: str, nilai: str) -> str:

@@ -16,6 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_pesanan_detail_pages as dui  # noqa: E402
+from form_serial_kit import serialisasi_form  # noqa: E402
 import admin_pesanan_http as ap  # noqa: E402
 from admin_pesanan_kit import (  # noqa: E402
     HALAMAN, ORDER_ASING, PERIKSA, REFUND, TAK_ADA, alamat_detail, baris_refund, form_order, hasil_dari,
@@ -236,14 +237,38 @@ def test_refund_ada_dalam_details_tertutup_dengan_copy_keputusan_18_dan_konfirma
     assert 'name="reauth"' in markup(isi) and set(form_order(isi)) == {REFUND}
 
 
-def test_refund_select_default_laporan_terlambat_dan_enum_server_utuh(bayar, admin):
+_REFUND_LAMA = ('<label>Alasan<select name="catatan_kode" required>'
+                '<option value="kebijakan">Laporan terlambat (pengecualian kebijakan)</option>'
+                '<option value="kesalahan_sistem">x</option></select></label>')
+
+
+def test_refund_kartu_radio_wajib_pilih_tanpa_pilihan_awal_dan_enum_server_utuh(bayar, admin):
     order, _trx = order_lunas(bayar, admin)
     isi = _detail(bayar, admin, order["order_id"])
-    opsi = re.findall(r'<option value="([^"]+)">([^<]+)</option>', re.search(r"<select.*?</select>", isi, re.S).group(0))
+    form = isi.split('action="/admin/pesanan/refund"', 1)[1].split("</form>", 1)[0]
+    opsi = re.findall(r'name="catatan_kode" value="([^"]+)" required><span class="kartu-radio-isi"><span class="kartu-radio-judul">([^<]+)</span>', form)
     assert [v for v, _l in opsi] == list(dui.URUTAN_ALASAN_REFUND)
     assert set(v for v, _l in opsi) == set(CATATAN_REFUND)
     assert opsi[0] == ("kebijakan", "Laporan terlambat (pengecualian kebijakan)")
-    assert "selected" not in isi.split("<select")[1].split("</select>")[0]  # bawaan = opsi pertama
+    assert "<select" not in form and " checked" not in form and "<legend>Alasan</legend>" in form
+    # K5a: dulu select mengirim opsi pertama diam-diam; kini tanpa pilihan, catatan_kode tidak terkirim.
+    assert ("catatan_kode", "kebijakan") in serialisasi_form(_REFUND_LAMA)
+    assert [p for p in serialisasi_form(form) if p[0] == "catatan_kode"] == []
+
+
+def test_refund_tanpa_catatan_kode_ditolak_server(bayar, admin):
+    order, _trx = order_lunas(bayar, admin)
+    kode = kirim_dari_detail(bayar, admin, REFUND, order["order_id"], hapus=("catatan_kode",))[0]
+    assert kode != 303
+    assert baris_refund() == []
+
+
+def test_voucher_pil_wajib_dengan_bawaan_opsi_pertama_sama_dengan_select_lama():
+    lama = ('<select name="catatan_kode" required><option value="kelas">Dipakai untuk kelas</option>'
+            '<option value="lainnya">Lainnya</option></select>')
+    baru = dui._form_voucher(("c", "t"))
+    assert "<legend>Dipakai untuk</legend>" in baru and "<select" not in baru
+    assert [p for p in serialisasi_form(baru) if p[0] == "catatan_kode"] == serialisasi_form(lama) == [("catatan_kode", "kelas")]
 
 
 def test_refund_dari_form_detail_default_dicatat_sebagai_kebijakan_lalu_redirect_ke_detail(bayar, admin):

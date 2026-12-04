@@ -3,6 +3,7 @@
 import html
 from datetime import datetime
 
+import kontrol_pil
 import support_settings as dukungan
 import admin_labels as L
 import admin_harga_pages as hg
@@ -163,6 +164,15 @@ DAMPAK_TAHAP={'nonaktif':'Pembeli tidak bisa membayar lewat QRIS dan tidak ada t
               'penegakan':'Sama seperti Buka, ditambah akses berbayar mulai diberlakukan.'}
 TAHAP_PEMBAYARAN=('nonaktif','rekonsiliasi','checkout','penegakan')
 TAHAP_QRIS_TUTUP=('nonaktif','rekonsiliasi')
+
+
+def stepper_tahap(tahap_kini):
+    """Stepper 4 tahap pembayaran (K2, 4 Des 2026): kartu radio berurutan, tahap sekarang tercentang.
+
+    Hanya tampilan: field `tahap` dan nilainya sama dengan select lama; aturan satu langkah tetap di server."""
+    opsi=[(nilai,'%d. %s%s'%(i,LABEL_TAHAP[nilai],' (sekarang)' if nilai==tahap_kini else ''),DAMPAK_TAHAP[nilai])
+          for i,nilai in enumerate(TAHAP_PEMBAYARAN,1)]
+    return kontrol_pil.kartu_radio('tahap',opsi,tahap_kini,legend='Status tujuan',kelas='pil-stepper')
 PRASYARAT_QRIS=(('provider_produksi','Kunci Midtrans produksi terpasang di server'),
                 ('callback','Server siap menerima notifikasi pembayaran dari Midtrans'),
                 ('recovery','Pemulihan rilis (rollback) sudah terverifikasi'),
