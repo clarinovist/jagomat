@@ -609,6 +609,22 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-hari-angka .admin-stat > div {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; }}
 .admin-hari-angka .admin-stat .admin-tautan {{ align-self: flex-start; }}
 .admin-umur-telat {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 600; }}
+/* Kotak masuk dan Harga & rekening ikut mockup (4 Des 2026); aturan di sini hanya untuk kelas baru di dua layar itu. */
+.admin-cari-kotak {{ flex-wrap: nowrap; align-items: flex-end; gap: {T.SP_3}; margin: 0 0 {T.SP_4}; }}
+.admin-cari-kotak > label {{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; }}
+.admin-cari-kotak > label input {{ width: 100%; min-height: {T.TINGGI_KONTROL}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; font: inherit; }}
+.admin-cari-kotak > .admin-tombol {{ flex: none; }}
+.admin-chip-baris {{ align-items: center; }}
+.admin-chip-baris > .admin-chip-judul {{ flex: 0 0 {T.LEBAR_LABEL_CHIP}; }}
+.admin-masuk-tabel .admin-chip, .admin-rekening-baris .admin-chip {{ min-height: 0; border-color: transparent; }}
+.admin-ubah-harga > summary, .admin-rekening-ubah > summary {{ list-style: none; }}
+.admin-ubah-harga > summary::-webkit-details-marker, .admin-rekening-ubah > summary::-webkit-details-marker {{ display: none; }}
+.admin-rekening-baris {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3} {T.SP_4}; }}
+.admin-rekening-judul {{ flex: 1 1 14rem; min-width: 0; }}
+.admin-rekening-judul h2 {{ margin: 0; }}
+.admin-rekening-baris > .admin-rekening-meta {{ flex: 1 1 100%; margin: 0; }}
+.admin-rekening-ubah {{ margin-left: auto; }}
+.admin-rekening-ubah[open] {{ flex: 1 1 100%; margin-left: 0; }}
 .admin-kartu.admin-prioritas {{ padding: 0; background: {T.ADMIN_PERMUKAAN}; overflow: hidden; }}
 .admin-prioritas-kepala, .admin-seksi-kepala {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: {T.SP_2}; }}
 .admin-prioritas-kepala {{ padding: {T.SP_5} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_BORDER}; }}
@@ -1057,4 +1073,8 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-templat-simpan {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; }}
 .admin-templat-simpan .admin-meta {{ margin: 0; }}
 .admin-topik-tabel td[data-l="Kelas"], .admin-topik-kelas > summary {{ white-space: nowrap; }}
+
+/* Chip status di tabel & angka grup Hari ini ikut mockup */
+.admin-tabel td span.admin-chip {{ min-height: 0; padding: 2px {T.SP_3}; border: 0; font-size: {T.UKURAN_TEKS_LABEL}; white-space: nowrap; }}
+.admin-prioritas-jumlah {{ font-weight: 400; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 """

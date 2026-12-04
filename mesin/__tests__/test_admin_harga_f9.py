@@ -157,11 +157,11 @@ def test_satu_tabel_memuat_semua_produk_dan_kolom_baru(siap, admin):
     for teks in ("Private", "Mini Class", "Latihan Harian · Bulanan", "Latihan Harian · Tahunan",
                  "Peta Kemampuan", "Rp640.000", "Rp300.000", "Rp39.000", "Rp299.000", "Rp49.000"):
         assert teks in isi, teks
-    for kolom in ("<th>Produk</th>", '<th data-angka>Harga</th>', "<th>Berlaku sejak</th>", "<th>Aksi</th>"):
+    for kolom in ("<th>Produk</th>", '<th data-angka>Harga aktif</th>', "<th>Diubah</th>", "<th>Aksi</th>"):
         assert kolom in isi, kolom
     # Empat baris bisa diubah (2 produk kelas + 2 paket Latihan Harian); Peta tetap baca-saja.
-    assert isi.count("<summary>Ubah</summary>") == 4
-    assert 'value="peta"' not in isi and "diatur lewat rilis" in isi
+    assert isi.count('<summary class="admin-tautan admin-tautan-kecil">Ubah</summary>') == 4
+    assert 'value="peta"' not in isi and "belum bisa diatur dari admin" in isi
     assert 'type="number"' not in isi
 
 

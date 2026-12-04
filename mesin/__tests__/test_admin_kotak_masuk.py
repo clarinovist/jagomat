@@ -12,6 +12,7 @@ menyuntikkan baris sintetis ke pembaca supaya ketiga jenis bisa diuji tanpa tiga
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -134,7 +135,7 @@ def test_chip_jenis_dan_status_berlabel_dengan_jumlah_dari_data_yang_sama():
              _baris(S.JENIS_HARIAN, HARIAN_MENUNGGU, S.S_BELUM_BAYAR, T0),
              _baris(S.JENIS_KELAS, KELAS_BELUM, S.S_MENUNGGU, T0))
     isi = _render(baris)
-    assert '<span class="admin-meta">Jenis</span>' in isi and '<span class="admin-meta">Status</span>' in isi
+    assert '<span class="admin-meta admin-chip-judul">Jenis</span>' in isi and '<span class="admin-meta admin-chip-judul">Status</span>' in isi
     assert re.search(r'href="/admin/pesanan\?jenis=peta">Peta Kemampuan<span class="admin-cnt">1</span>', isi)
     assert re.search(r'href="/admin/pesanan\?jenis=semua"', isi) is None       # "Semua" jenis = tanpa parameter
     assert re.search(r'aria-current="true" href="/admin/pesanan\?status=menunggu"', isi)
@@ -356,3 +357,52 @@ def test_tidak_ada_sql_tulis_di_pembaca_kotak_masuk():
         sumber = Path(modul.__file__).read_text(encoding="utf-8").upper()
         for tulis in ("INSERT ", "UPDATE ", "DELETE ", "DROP "):
             assert tulis not in sumber
+
+
+# --- Ikut mockup (4 Des 2026): tata letak Kotak masuk; perilaku dikunci oleh tes di atas ---------
+
+def _iso_utc_naif(detik: float) -> str:
+    return datetime.fromtimestamp(detik, timezone.utc).replace(tzinfo=None).isoformat()
+
+
+def test_kotak_cari_label_di_atas_input_penuh_dengan_tombol_garis_di_kanan():
+    isi = ui.form_cari("", None, "menunggu", "csrf-uji")
+    assert 'class="admin-form-cari admin-cari-kotak"' in isi
+    assert '<button class="admin-tombol admin-tombol-sekunder" type="submit">Cari</button>' in isi
+    assert 'name="q"' in isi and ui.COPY_CARI_CONTOH in isi
+
+
+def test_kepala_kartu_tabel_dihapus_dan_hitungan_tetap_di_kaki():
+    isi = _render((_baris(S.JENIS_PETA, PETA_MENUNGGU, S.S_MENUNGGU, T0),))
+    assert "admin-kartu-kepala" not in isi and "tampil</span>" not in isi
+    assert 'class="admin-kartu admin-kartu-tabel admin-masuk-tabel"' in isi
+    assert "Halaman 1 dari 1 · 1 pembayaran" in isi
+
+
+def test_menunggu_lewat_24_jam_ditandai_telat_dan_yang_baru_tidak():
+    sekarang = 1_800_000_000.0
+    lewat = _iso_utc_naif(sekarang - (ui.JAM_MENUNGGU_TELAT + 1) * 3600)
+    baru = _iso_utc_naif(sekarang - 3600)
+    baris = (_baris(S.JENIS_PETA, PETA_MENUNGGU, S.S_MENUNGGU, lewat),
+             _baris(S.JENIS_PETA, PETA_LUNAS, S.S_MENUNGGU, baru))
+    isi = _render(baris)
+    assert ui.JAM_MENUNGGU_TELAT == 24
+    assert isi.count('class="admin-umur admin-umur-telat"') == 1
+
+
+def test_baris_layanan_hanya_muncul_bila_pembayaran_ditutup_atau_rekening_kosong():
+    dasar = dict(jenis=None, status="semua", halaman=1, total=0, hitungan_jenis={}, hitungan_status={},
+                 sekarang=1_800_000_000.0)
+    normal = ui.halaman([], gerbang_terbuka=True, rekening_terisi=True, **dasar)
+    assert "Sakelar fitur" not in normal and "Pembayaran dibuka" not in normal
+    tutup = ui.halaman([], gerbang_terbuka=False, rekening_terisi=True, **dasar)
+    assert '<a class="admin-tautan-teks" href="/admin/sakelar">Sakelar fitur</a>' in tutup
+    assert "Pembayaran ditutup" in tutup and 'class="admin-tautan"' not in tutup
+
+
+def test_label_jenis_dan_status_di_baris_chip_berlabel_tetap():
+    dasar = dict(jenis=None, status="semua", halaman=1, total=0, hitungan_jenis={}, hitungan_status={},
+                 sekarang=1_800_000_000.0)
+    isi = ui.halaman([], gerbang_terbuka=True, rekening_terisi=True, **dasar)
+    assert 'class="admin-meta admin-chip-judul">Jenis</span>' in isi
+    assert 'class="admin-meta admin-chip-judul">Status</span>' in isi

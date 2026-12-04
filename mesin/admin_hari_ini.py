@@ -266,7 +266,7 @@ def _kartu_grup(judul: str, jalur: str, butir: Tuple) -> str:
     tautan = ('<a class="admin-tautan" href="%s">Lihat semua %d</a>' % (_e(jalur), len(butir))) if sisa else ""
     return (
         '<section class="admin-kartu admin-prioritas" aria-label="%s">'
-        '<header class="admin-prioritas-kepala"><h2>%s (%d)</h2>%s</header>'
+        '<header class="admin-prioritas-kepala"><h2>%s <span class="admin-prioritas-jumlah">(%d)</span></h2>%s</header>'
         '<ol class="admin-antrean">%s</ol>%s</section>'
         % (_e(judul), _e(judul), len(butir), tautan, "".join(_baris(i) for i in tampil),
            ('<p class="admin-antrean-sisa">%d lainnya, terlama di atas.</p>' % sisa) if sisa else "")

@@ -8,7 +8,7 @@ yang boleh diubah admin punya form di dalam `<details>` per baris:
   pengaturan dikirim apa adanya sebagai field tersembunyi), sandi per aksi mengikuti handler itu.
 - Peta Kemampuan: harga tetap di kode, tampil baca-saja dengan catatan "diatur lewat rilis".
 
-Kolom "Berlaku sejak" memakai tanggal manusiawi WIB (`admin_pola.tanggal_wib`); waktu UTC mentah tetap ada di
+Kolom "Diubah" memakai tanggal manusiawi WIB (`admin_pola.tanggal_wib`); waktu UTC mentah tetap ada di
 atribut `title`/`datetime` elemen `<time>`. Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
@@ -57,7 +57,8 @@ COPY_SELISIH_BESAR = (
 )
 COPY_KONFIRMASI = "Saya yakin, harga ini memang benar (bisa jadi lebih dari 2 kali atau kurang dari separuh harga aktif)."
 COPY_HARGA_SAMA = "Harga baru sama dengan harga aktif. Tidak ada yang diubah."
-COPY_PETA = "Harga Peta Kemampuan diatur lewat rilis, bukan dari admin. Di sini hanya dibaca."
+COPY_PETA = "belum bisa diatur dari admin"
+COPY_BACA_SAJA = "baca-saja"
 COPY_HARIAN = (
     "Harga Latihan Harian Bulanan dan Tahunan diatur di sini (dulu di Pengaturan les). Tagihan yang sudah terbit "
     "tetap pada harga yang tersimpan."
@@ -108,12 +109,14 @@ def _kolom_harga(label: str, nama: str, nilai, *, wajib: bool) -> str:
 def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
     csrf, tinjauan = token
     return (
-        '<details class="admin-lipat-kecil"><summary>Ubah</summary>'
+        '<details class="admin-ubah-harga"><summary class="admin-tautan admin-tautan-kecil">Ubah</summary>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s%s'
+        '<span class="admin-meta">%s</span>'
         '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
         % (RUTE, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _hidden(FIELD_KODE, produk.kode),
-           _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi())
+           _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi(),
+           e(_rentang_teks()))
     )
 
 
@@ -122,7 +125,7 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
     csrf, tinjauan = token
     tetap = "".join(_hidden(kunci, nilai) for kunci, nilai in isian.nilai.items() if kunci != baris.medan)
     return (
-        '<details class="admin-lipat-kecil"><summary>Ubah</summary>'
+        '<details class="admin-ubah-harga"><summary class="admin-tautan admin-tautan-kecil">Ubah</summary>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s'
         '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
@@ -134,34 +137,34 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
 
 def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
     if not produk.bisa_diubah:
-        aksi = '%s<p class="admin-meta">%s</p>' % (admin_pola.chip("Belum bisa diatur"), e(COPY_PETA))
-    elif token is not None:
-        aksi = _form_produk(produk, token)
+        aksi = admin_pola.chip(COPY_BACA_SAJA, "netral")
+        keterangan = '<br><small class="admin-meta">%s</small>' % e(COPY_PETA)
     else:
-        aksi = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
-    return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk), aksi, _keterangan_produk(produk))
+        aksi = _form_produk(produk, token) if token is not None else admin_pola.chip(COPY_BACA_SAJA, "netral")
+        keterangan = _keterangan_produk(produk)
+    return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk), aksi, keterangan)
 
 
 def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optional[Token]) -> str:
-    aksi = (_form_harian(baris, isian, token) if token is not None
-            else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI))
+    aksi = _form_harian(baris, isian, token) if token is not None else admin_pola.chip(COPY_BACA_SAJA, "netral")
     sumber = "diubah pada %s" % _time(baris.diubah) if baris.diubah else "nilai awal"
     return _baris(baris.label, rupiah(baris.rupiah), sumber, aksi, "")
 
 
 def _baris(label: str, harga_teks: str, sumber: str, aksi: str, keterangan: str) -> str:
     return (
-        '<tr><td data-l="Produk"><b>%s</b>%s</td><td data-l="Harga" data-angka><strong>%s</strong></td>'
-        '<td data-l="Berlaku sejak">%s</td><td data-l="Aksi">%s</td></tr>'
+        '<tr><td data-l="Produk"><b>%s</b>%s</td><td data-l="Harga aktif" data-angka><strong>%s</strong></td>'
+        '<td data-l="Diubah">%s</td><td data-l="Aksi">%s</td></tr>'
         % (e(label), keterangan, e(harga_teks), sumber, aksi)
     )
 
 
 def _keterangan_produk(produk: baca.BarisProduk) -> str:
+    """Subjudul satu baris: jumlah pertemuan dan tagihan setelah potongan deposit Peta (info; Private dan Mini)."""
     if produk.setelah_deposit is None:
         return ""
-    return ('<br><small class="admin-meta">Tagihan setelah potongan deposit Peta (info): %s</small>'
-            % rupiah(produk.setelah_deposit))
+    return '<br><small class="admin-meta">%d pertemuan · setelah deposit Peta %s</small>' % (
+        a.PERTEMUAN_PER_BULAN, rupiah(produk.setelah_deposit))
 
 
 def _sumber(produk: baca.BarisProduk) -> str:
@@ -180,12 +183,18 @@ def _tabel(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]],
         baris.extend(_sel_harian(b, isian, token_harian) for b in tampilan.harian)
     baris.extend(_sel_produk(p, None) for p in tampilan.produk if not p.bisa_diubah)
     return (
-        '<section class="admin-kartu" id="produk"><h2>Harga produk</h2>'
-        '<p class="admin-meta">%s</p><div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu">'
-        '<thead><tr><th>Produk</th><th data-angka>Harga</th><th>Berlaku sejak</th><th>Aksi</th></tr></thead>'
-        '<tbody>%s</tbody></table></div><p class="admin-meta">%s</p></section>'
-        % (e(_rentang_teks()), "".join(baris), e(COPY_HARIAN))
+        '<section class="admin-kartu" id="produk" aria-label="Harga produk">'
+        '<div class="admin-tabel-wrap"><table class="admin-tabel admin-tabel-kartu">'
+        '<thead><tr><th>Produk</th><th data-angka>Harga aktif</th><th>Diubah</th><th>Aksi</th></tr></thead>'
+        '<tbody>%s</tbody></table></div>%s</section>'
+        % ("".join(baris), _kaki_tabel(tokens))
     )
+
+
+def _kaki_tabel(tokens: Optional[Mapping[str, Token]]) -> str:
+    """Catatan di bawah tabel: aturan Latihan Harian, lalu status sesi (form atau baca-saja)."""
+    sesi = COPY_TAGIHAN_BARU if tokens else COPY_TANPA_SESI
+    return '<p class="admin-meta">%s</p><p class="admin-meta">%s</p>' % (e(COPY_HARIAN), e(sesi))
 
 
 def _baris_riwayat(riwayat: harga.RiwayatHarga) -> str:
@@ -214,12 +223,10 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _catatan(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]]) -> str:
-    if not tampilan.terpasang:
-        return '<p class="admin-kartu admin-catatan" role="note">%s</p>' % e(COPY_BELUM_DIPASANG)
-    if tokens is None:
-        return '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
-    return '<p class="admin-meta">%s</p>' % e(COPY_TAGIHAN_BARU)
+def _peringatan_pasang(tampilan: baca.Tampilan) -> str:
+    if tampilan.terpasang:
+        return ""
+    return '<p class="admin-kartu admin-catatan" role="note">%s</p>' % e(COPY_BELUM_DIPASANG)
 
 
 def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasil: Optional[str],
@@ -231,7 +238,7 @@ def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasi
     """
     return "".join((
         _umpan_balik(hasil),
-        _catatan(tampilan, tokens),
+        _peringatan_pasang(tampilan),
         _tabel(tampilan, tokens if tampilan.terpasang else None, harian if tampilan.terpasang else None),
         _riwayat(tampilan.riwayat),
         rekening,

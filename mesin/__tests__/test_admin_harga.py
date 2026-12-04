@@ -124,7 +124,7 @@ def test_halaman_admin_menampilkan_produk_dan_form_hanya_untuk_private_mini(harg
     kode, isi, tajuk = minta_admin(harga_terpasang, RUTE, admin)
     assert kode == 200 and tajuk["Cache-Control"] == "no-store"
     for teks in ("Private", "Mini Class", "Peta Kemampuan", "Latihan Harian", "Bulanan", "Tahunan",
-                 "Belum bisa diatur", "Rp640.000", "Rp300.000", "Rp591.000", "Rp251.000", "nilai awal"):
+                 "belum bisa diatur dari admin", "Rp640.000", "Rp300.000", "Rp591.000", "Rp251.000", "nilai awal"):
         assert teks in isi, teks
     assert isi.count('name="harga_baru"') == 2
     assert 'value="peta"' not in isi and 'type="number"' not in isi and 'inputmode="numeric"' in isi

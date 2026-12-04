@@ -74,16 +74,26 @@ def _token(penangan, principal, keadaan: dict):
             admin_security.buat_tinjauan(akun, sesi, ui.AKSI_UBAH, {"revisi": revisi, "sidik": sidik}))
 
 
-def bagian_pengaturan() -> str:
-    """Kartu rekening untuk Pengaturan layanan. Hanya-baca: tanpa token dan tanpa form; kegagalan baca
-    menjadi kartu "belum siap" supaya bagian halaman lain tetap tampil."""
+def _bagian_baca(render) -> str:
+    """Baca keadaan lalu susun kartu dengan `render`; gagal baca atau belum dipasang = kartu "belum siap"."""
     try:
         keadaan = _keadaan(h._path_admin())
     except _GALAT_BACA:
         return ui.kartu_tidak_siap()
     if keadaan["status"] == ui.KEADAAN_BELUM_DIPASANG:
         return ui.kartu_tidak_siap()
-    return ui.kartu_ringkas(keadaan)
+    return render(keadaan)
+
+
+def bagian_pengaturan() -> str:
+    """Kartu rekening untuk Pengaturan layanan. Hanya-baca: tanpa token dan tanpa form; kegagalan baca
+    menjadi kartu "belum siap" supaya bagian halaman lain tetap tampil."""
+    return _bagian_baca(ui.kartu_ringkas)
+
+
+def bagian_harga_baca() -> str:
+    """Kartu rekening untuk halaman Harga tanpa sesi form: hanya-baca, satu baris, tautan ke rute rekening."""
+    return _bagian_baca(lambda keadaan: ui.kartu_harga_baca(keadaan, sakelar_aktif=gerbang.transfer_aktif()))
 
 
 def kartu_harga(penangan, principal) -> str:

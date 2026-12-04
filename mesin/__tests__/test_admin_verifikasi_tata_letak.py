@@ -236,7 +236,7 @@ def test_kotak_masuk_menautkan_sakelar_fitur_dan_harga_rekening():
     assert 'href="/admin/sakelar"' in kosong and "Sakelar fitur" in kosong
     assert 'href="/admin/harga"' in kosong and "Harga &amp; rekening" in kosong
     terisi = kotak.halaman([], rekening_terisi=True, **dasar)
-    assert "Sakelar fitur" in terisi and 'href="/admin/harga"' not in terisi
+    assert "Sakelar fitur" not in terisi and "Pembayaran dibuka" not in terisi  # normal = tanpa baris meta
 
 
 # --- bukti PDF: selalu diunduh (keputusan Pemilik 3 Des 2026, opsi A) -------------------------

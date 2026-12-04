@@ -229,7 +229,7 @@ def test_render_maksimal_empat_baris_per_grup_dan_tombol_lihat_semua():
                         tingkat="mendesak", umur=2) for n in range(1, 6))
     antrean = AP.AntreanAdmin(item=bukti, semua=bukti, total=len(bukti), mendesak=len(bukti))
     isi = H.render(H.RingkasHariIni(), antrean=antrean)
-    assert "Bukti transfer (5)" in isi
+    assert 'Bukti transfer <span class="admin-prioritas-jumlah">(5)</span>' in isi
     assert isi.count('<li class="admin-antrean-item">') == 4
     assert "Lihat semua 5" in isi
     assert "1 lainnya, terlama di atas." in isi
@@ -270,7 +270,7 @@ def test_lihat_semua_memakai_jumlah_grup_lengkap_bukan_batas_baris():
                   for n in range(AP.BATAS_BARIS + 10))
     antrean = AP.AntreanAdmin(item=bukti[:AP.BATAS_BARIS], semua=bukti, total=len(bukti))
     isi = H.render(H.RingkasHariIni(), antrean=antrean)
-    assert "Bukti transfer (60)" in isi
+    assert 'Bukti transfer <span class="admin-prioritas-jumlah">(60)</span>' in isi
     assert "Lihat semua 60" in isi
     assert "56 lainnya, terlama di atas." in isi
 

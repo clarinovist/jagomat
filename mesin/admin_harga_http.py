@@ -124,7 +124,7 @@ def _get(penangan, principal) -> None:
         return
     # Rekening hanya memakai form bila halaman ini memang menampilkan form (skema harga terpasang, sesi cookie).
     kartu_rekening = (rekening_http.kartu_harga(penangan, principal) if tokens is not None
-                      else rekening_http.bagian_pengaturan())
+                      else rekening_http.bagian_harga_baca())
     _kirim_halaman(penangan, principal, ui.halaman(tampilan, tokens, hasil, harian=harian,
                                                   rekening=kartu_rekening))
 

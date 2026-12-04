@@ -28,6 +28,8 @@ RUTE_PENGATURAN_REKENING = "/admin/sakelar#rekening"
 RUTE_SAKELAR = "/admin/sakelar"
 RUTE_HARGA = "/admin/harga"
 PER_HALAMAN = 8
+JAM_SEHARI = 24  # ambang "sehari" untuk umur baris (jam)
+JAM_MENUNGGU_TELAT = JAM_SEHARI  # "Menunggu verifikasi" yang lewat ini diberi penanda merah tebal
 JUDUL = "Kotak masuk"
 SUBJUDUL = "Semua pembayaran dalam satu daftar, terlama di atas. Periksa bukti langsung dari sini."
 _KOLOM = (("Anak", ""), ("Jenis", ""), ("Nominal", ' data-angka'), ("Menunggu", ""), ("Status", ""),
@@ -46,7 +48,7 @@ COPY_STATUS = {
 # Nada chip mengikuti arti status, bukan jenisnya.
 NADA_STATUS = {S.S_LUNAS: "baik", S.S_MENUNGGU: "perhatian", S.S_PERLU_DIPERIKSA: "perhatian",
                S.S_DITOLAK: "bahaya", S.S_KEDALUWARSA: "bahaya", S.S_DIBATALKAN: "bahaya"}
-COPY_PERIKSA = "Periksa"
+COPY_PERIKSA = "Periksa bukti"
 COPY_DETAIL = "Detail"
 COPY_BUKTI_KE = "bukti ke-%d"
 COPY_GAGAL = "Belum bisa membaca: %s. Daftar di bawah belum lengkap; coba lagi sebentar lagi."
@@ -91,9 +93,9 @@ def form_cari(q: str, jenis: Optional[str], status: str, csrf: str) -> str:
         return ""
     sembunyi = "".join('<input type="hidden" name="%s" value="%s">' % (k, e(v))
                        for k, v in (("jenis", jenis), ("status", status), ("csrf", csrf)) if v)
-    return ('<form class="admin-form-cari" method="post" action="%s" role="search">%s'
+    return ('<form class="admin-form-cari admin-cari-kotak" method="post" action="%s" role="search">%s'
             '<label>%s<input type="search" name="q" value="%s" maxlength="60" autocomplete="off" '
-            'placeholder="%s"></label><button class="admin-tombol" type="submit">Cari</button></form>'
+            'placeholder="%s"></label><button class="admin-tombol admin-tombol-sekunder" type="submit">Cari</button></form>'
             % (RUTE, sembunyi, e(COPY_CARI_LABEL), e(q), e(COPY_CARI_CONTOH)))
 
 
@@ -104,7 +106,7 @@ def _chip(label: str, alamat: str, jumlah, aktif: bool) -> str:
 
 
 def _baris_chip(judul: str, isi: Sequence[str]) -> str:
-    return ('<nav class="admin-chip-baris" aria-label="Saring %s"><span class="admin-meta">%s</span>%s</nav>'
+    return ('<nav class="admin-chip-baris" aria-label="Saring %s"><span class="admin-meta admin-chip-judul">%s</span>%s</nav>'
             % (e(judul), e(judul), "".join(isi)))
 
 
@@ -126,13 +128,13 @@ def umur(dibuat, sekarang: float, *, telat: bool = False) -> str:
     if waktu is None:
         return '<span class="admin-sr">Umur tidak tersedia</span>'
     jam = max(0, int((sekarang - waktu.timestamp()) // 3600))
-    if jam >= 24:
-        teks = "%d hari" % (jam // 24)
+    if jam >= JAM_SEHARI:
+        teks = "%d hari" % (jam // JAM_SEHARI)
     elif jam >= 1:
         teks = "%d jam" % jam
     else:
         teks = "baru saja"
-    if telat and jam >= 24:
+    if telat and jam >= JAM_MENUNGGU_TELAT:
         return '<span class="admin-umur admin-umur-telat">lewat 24 jam · %s</span>' % e(teks)
     return '<span class="admin-umur">%s</span>' % e(teks)
 
@@ -194,18 +196,23 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
+def _tautan_teks(alamat: str, teks: str) -> str:
+    """Tautan teks biasa (bukan tombol) untuk baris meta."""
+    return '<a class="admin-tautan-teks" href="%s">%s</a>' % (alamat, e(teks))
+
+
 def _strip_layanan(gerbang_terbuka: Optional[bool], rekening_terisi: Optional[bool]) -> str:
-    """Satu baris ringkas status pembayaran + rekening, dengan tautan ke Sakelar fitur dan Harga & rekening."""
-    if gerbang_terbuka is None and rekening_terisi is None:
+    """Satu baris meta hanya bila pembayaran ditutup atau rekening belum diisi; selain itu tidak ada (ikut mockup)."""
+    if gerbang_terbuka is not False and rekening_terisi is not False:
         return ""
     bagian = []
     if gerbang_terbuka is not None:
         bagian.append(COPY_GERBANG_BUKA if gerbang_terbuka else COPY_GERBANG_TUTUP)
     if rekening_terisi is not None:
         bagian.append(COPY_REKENING_TERISI if rekening_terisi else COPY_REKENING_KOSONG)
-    tautan = ['<a class="admin-tautan" href="%s">%s</a>' % (RUTE_SAKELAR, e(COPY_SAKELAR_FITUR))]
+    tautan = [_tautan_teks(RUTE_SAKELAR, COPY_SAKELAR_FITUR)]
     if rekening_terisi is False:
-        tautan.insert(0, '<a class="admin-tautan" href="%s">%s</a>' % (RUTE_HARGA, e(COPY_HARGA_REKENING)))
+        tautan.insert(0, _tautan_teks(RUTE_HARGA, COPY_HARGA_REKENING))
     return '<p class="admin-meta">%s · %s</p>' % (e(" · ".join(bagian)), " · ".join(tautan))
 
 
@@ -251,13 +258,12 @@ def halaman(baris_tampil: Sequence[S.BarisBayar], *, jenis: Optional[str], statu
     if baris_tampil:
         isi = "".join(baris(item, sekarang) for item in baris_tampil)
         tabel = (
-            '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
-            '<h2>Pembayaran</h2><span class="admin-meta">%d tampil</span></div>'
+            '<section class="admin-kartu admin-kartu-tabel admin-masuk-tabel" aria-label="Pembayaran">'
             '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Pembayaran">'
             '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<div class="admin-kartu-kaki">%s</div></section>'
-            % (len(baris_tampil), kepala, isi, _pager(halaman, total, jenis, status, q, csrf)))
+            % (kepala, isi, _pager(halaman, total, jenis, status, q, csrf)))
     else:
         tabel = _kosong(jenis, status, q)
     return (_umpan_balik(hasil) + _strip_layanan(gerbang_terbuka, rekening_terisi) + _peringatan_gagal(gagal)

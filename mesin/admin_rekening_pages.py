@@ -26,6 +26,7 @@ KARAKTER_TOPENG = "*"
 
 COPY_TRANSFER_HIDUP = "Transfer hidup"
 COPY_TRANSFER_TERTUTUP = "Transfer tertutup"
+COPY_BELUM_SINGKAT = "Belum diisi"
 COPY_HASIL = {"tersimpan": "Rekening tersimpan. Nomor lengkap tidak ditampilkan lagi di halaman ini."}
 KODE_HASIL = frozenset(COPY_HASIL)
 COPY_BELUM_DIISI = (
@@ -96,32 +97,69 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _sakelar(aktif: bool) -> str:
-    """Chip status sakelar transfer + penjelasan; gerbang lain (funnel, runtime, rekening) tetap ikut menentukan."""
+def _sakelar_teks(aktif: bool) -> str:
+    """Penjelasan status transfer; gerbang lain (funnel, runtime, rekening) tetap ikut menentukan."""
     if aktif:
-        chip = admin_pola.chip(COPY_TRANSFER_HIDUP, "baik")
-        teks = "Pembayaran baru dibuka hanya setelah funnel, runtime produksi, dan rekening terisi."
-    else:
-        chip = admin_pola.chip(COPY_TRANSFER_TERTUTUP, "netral")
-        teks = "Pembayaran lewat transfer belum dibuka untuk orang tua."
-    return '<p class="admin-meta">%s %s</p>' % (chip, e(teks))
+        return "Pembayaran baru dibuka hanya setelah funnel, runtime produksi, dan rekening terisi."
+    return "Pembayaran lewat transfer belum dibuka untuk orang tua."
 
 
 def halaman(keadaan: Mapping, token: Optional[Tuple[str, str]], *, hasil: Optional[str] = None,
             sakelar_aktif: bool = False) -> str:
-    """Isi section rekening. `token` = (csrf, tinjauan) atau None (baca-saja, tanpa form)."""
-    return (kartu_ubah(keadaan, token, sakelar_aktif=sakelar_aktif, hasil=hasil)
+    """Isi halaman rekening: form selalu terbuka di sini, karena halaman ini memang tempat mengubah rekening."""
+    return (kartu_ubah(keadaan, token, sakelar_aktif=sakelar_aktif, hasil=hasil, terbuka=True)
             + '<p class="admin-meta"><a class="admin-tautan" href="%s">Kembali ke pesanan</a></p>' % RUTE)
 
 
 def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_aktif: bool = False,
-               hasil: Optional[str] = None) -> str:
-    """Satu kartu rekening lengkap (ringkasan, status sakelar, form ubah) untuk rutenya dan halaman Harga."""
-    form = _form(keadaan, token) if token else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI)
-    return (_umpan_balik(hasil)
-            + '<section class="admin-kartu" id="rekening"><h2>%s</h2>%s%s'
-              '<div class="admin-form-tindakan">%s</div></section>'
-            % (e(JUDUL), _ringkasan(keadaan), _sakelar(sakelar_aktif), form))
+               hasil: Optional[str] = None, terbuka: bool = False) -> str:
+    """Kartu rekening untuk halaman Harga (form terlipat) dan halaman rekening (form terbuka).
+
+    `token` None = baca-saja: tanpa form.
+    """
+    if not token:
+        return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI))
+    aksi = ('<details class="admin-rekening-ubah"%s><summary class="admin-tautan admin-tautan-kecil">%s</summary>'
+            '<div class="admin-form-tindakan">%s</div></details>'
+            % (" open" if terbuka else "", e(_label_ubah(keadaan)), _form(keadaan, token)))
+    return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, aksi)
+
+
+def kartu_harga_baca(keadaan: Mapping, *, sakelar_aktif: bool = False) -> str:
+    """Kartu rekening untuk halaman Harga tanpa sesi form: satu baris, tautan ke rute rekening, tanpa nomor."""
+    aksi = '<a class="admin-tautan admin-tautan-kecil" href="%s">%s</a>' % (RUTE_REKENING, e(_label_ubah(keadaan)))
+    return _kartu_baris(keadaan, sakelar_aktif, aksi)
+
+
+def _kartu_baris(keadaan: Mapping, sakelar_aktif: bool, aksi: str) -> str:
+    """Judul dan subjudul, chip status transfer kecil, aksi di kanan; meta di baris bawahnya. Sama untuk form dan baca-saja."""
+    terisi = keadaan["status"] == KEADAAN_TERISI
+    subjudul = _subjudul(keadaan) if terisi else COPY_BELUM_SINGKAT
+    meta = _info_revisi(keadaan) if terisi else COPY_BELUM_DIISI
+    return ('<section class="admin-kartu admin-rekening-baris" id="rekening">'
+            '<div class="admin-rekening-judul"><h2>%s</h2><p class="admin-meta">%s</p></div>%s%s'
+            '<p class="admin-meta admin-rekening-meta">%s %s</p></section>'
+            % (e(JUDUL), e(subjudul), _chip_transfer(sakelar_aktif), aksi, e(meta), e(_sakelar_teks(sakelar_aktif))))
+
+
+def _chip_transfer(aktif: bool) -> str:
+    if aktif:
+        return admin_pola.chip(COPY_TRANSFER_HIDUP, "baik")
+    return admin_pola.chip(COPY_TRANSFER_TERTUTUP, "netral")
+
+
+def _label_ubah(keadaan: Mapping) -> str:
+    return "Ubah rekening" if keadaan["status"] == KEADAAN_TERISI else "Isi rekening"
+
+
+def _subjudul(keadaan: Mapping) -> str:
+    """Bank, nomor ter-mask seperti topeng_nomor (empat digit terakhir), dan atas nama; nomor lengkap tidak tampil."""
+    return "%s · %s · a.n. %s" % (keadaan["nama_bank"], topeng_nomor(keadaan["nomor"]), keadaan["atas_nama"])
+
+
+def _info_revisi(keadaan: Mapping) -> str:
+    return "Revisi %d, diperbarui %s oleh %s." % (
+        keadaan["revisi"], L.tanggal(keadaan["diperbarui"]), keadaan["actor"][:13])
 
 
 def kartu_ringkas(keadaan: Mapping) -> str:

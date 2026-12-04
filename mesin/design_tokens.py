@@ -536,6 +536,7 @@ RADIUS_KARTU_BESAR = "22px"
 
 # Tinggi kontrol & CTA (ukuran Figma: kontrol 48, CTA utama 52) + ikon standar.
 TINGGI_KONTROL = "48px"
+LEBAR_LABEL_CHIP = "4rem"  # label "Jenis"/"Status" di baris chip Kotak masuk: lebar tetap supaya chip sejajar
 TINGGI_CTA = "52px"
 UKURAN_IKON = "24px"
 

@@ -124,7 +124,7 @@ def _item_guru(i):
 def test_grup_guru_murid_baru_maksimal_empat_baris_dengan_lihat_semua():
     semua = tuple(_item_guru(i) for i in range(5))
     html_ = HI.render(HI.RingkasHariIni(), antrean=AP.AntreanAdmin(item=semua, semua=semua, total=5))
-    assert "Guru (5)" in html_ and "Lihat semua 5" in html_ and "1 lainnya" in html_
+    assert 'Guru <span class="admin-prioritas-jumlah">(5)</span>' in html_ and "Lihat semua 5" in html_ and "1 lainnya" in html_
     assert html_.count(BARIS) == 4
 
 

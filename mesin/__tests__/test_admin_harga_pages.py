@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_harga_baca as baca  # noqa: E402
 import admin_harga_pages as ui  # noqa: E402
 import harga  # noqa: E402
+import admin_rekening_pages as rekening_ui  # noqa: E402
 import harga_aturan  # noqa: E402
 
 TOKEN = ("csrf-sintetis", "tinjauan-sintetis")
@@ -37,7 +38,7 @@ def _tokens():
 
 def test_halaman_memuat_produk_harian_dan_teks_tagihan_baru():
     isi = ui.halaman(_tampilan(), _tokens(), None)
-    for teks in ("Private", "Mini Class", "Peta Kemampuan", "Bulanan", "Tahunan", "Belum bisa diatur", "Rp640.000",
+    for teks in ("Private", "Mini Class", "Peta Kemampuan", "Bulanan", "Tahunan", "belum bisa diatur dari admin", "Rp640.000",
                  "Rp591.000", "Rp251.000", "Rp49.000", "nilai awal", ui.COPY_TAGIHAN_BARU):
         assert teks in isi, teks
 
@@ -108,3 +109,53 @@ def test_galat_belum_dipasang_dan_layanan_tanpa_detail_internal():
 
 def test_tautan_pengaturan_menunjuk_rute_harga():
     assert 'href="%s"' % ui.RUTE in ui.tautan_pengaturan()
+
+
+# --- Ikut mockup (4 Des 2026): tata letak Harga & rekening -----------------------------------------
+
+KEADAAN_TERISI = {"status": rekening_ui.KEADAAN_TERISI, "nama_bank": "Bank Contoh", "nomor": "1234567890",
+                  "atas_nama": "Jagomat Contoh", "revisi": 2, "diperbarui": "2026-11-25T08:00:00",
+                  "actor": "admin-sintetis"}
+
+
+def test_tabel_harga_memakai_kolom_mockup_dan_tanpa_judul_kartu_ganda():
+    isi = ui.halaman(_tampilan(), _tokens(), None)
+    for kepala in ("<th>Produk</th>", "<th data-angka>Harga aktif</th>", "<th>Diubah</th>", "<th>Aksi</th>"):
+        assert kepala in isi, kepala
+    assert "Berlaku sejak" not in isi and "<h2>Harga produk</h2>" not in isi
+    assert 'aria-label="Harga produk"' in isi
+
+
+def test_baca_saja_memakai_chip_per_baris_dan_satu_kalimat_di_bawah_tabel():
+    isi = ui.halaman(_tampilan(), None, None)
+    assert isi.count('<span class="admin-chip admin-chip-netral">baca-saja</span>') == 5
+    assert isi.count(ui.COPY_TANPA_SESI) == 1
+    assert "Belum bisa diatur" not in isi
+
+
+def test_ubah_harga_berupa_lipatan_bergaris_dan_produk_satu_baris_berinfo_deposit():
+    isi = ui.halaman(_tampilan(), _tokens(), None)
+    assert isi.count('<summary class="admin-tautan admin-tautan-kecil">Ubah</summary>') == 2  # Private dan Mini; harian tanpa isian
+    assert "Rentang harga Rp10.000 sampai" in isi
+    assert "8 pertemuan · setelah deposit Peta Rp591.000" in isi
+
+
+def test_kartu_rekening_harga_baca_saja_satu_baris_dengan_tautan_ubah():
+    isi = rekening_ui.kartu_harga_baca(KEADAAN_TERISI, sakelar_aktif=True)
+    assert 'class="admin-kartu admin-rekening-baris" id="rekening"' in isi
+    assert "******7890" in isi and "a.n. Jagomat Contoh" in isi
+    assert '<a class="admin-tautan admin-tautan-kecil" href="%s">Ubah rekening</a>' % rekening_ui.RUTE_REKENING in isi
+    assert "<form" not in isi and "1234567890" not in isi
+
+
+def test_kartu_rekening_dengan_form_terlipat_dan_halaman_rekening_terbuka():
+    token = ("csrf-sintetis", "tinjauan-sintetis")
+    lipat = rekening_ui.kartu_ubah(KEADAAN_TERISI, token)
+    assert '<details class="admin-rekening-ubah">' in lipat and 'name="nomor_rekening"' in lipat
+    assert '<details class="admin-rekening-ubah" open>' in rekening_ui.halaman(KEADAAN_TERISI, token)
+
+
+def test_kartu_rekening_kosong_menunjukkan_belum_diisi_tanpa_nomor():
+    kosong = dict(KEADAAN_TERISI, status=rekening_ui.KEADAAN_KOSONG)
+    isi = rekening_ui.kartu_harga_baca(kosong, sakelar_aktif=False)
+    assert "Belum diisi" in isi and "******" not in isi
