@@ -12,11 +12,12 @@ import beranda_anak  # noqa: E402
 import child_beranda_ikon as ikon  # noqa: E402
 import child_beranda_style_mockup as gaya  # noqa: E402
 import harian_pages  # noqa: E402
+import paket_belajar_gate  # noqa: E402
 import student_pages  # noqa: E402
 
 
 def test_ikon_hiasan_tanpa_warna_tetap_dan_tanpa_skrip():
-    for svg in (ikon.PETA, ikon.BINTANG, ikon.API, ikon.LONCENG):
+    for svg in (ikon.PETA, ikon.BINTANG, ikon.API, ikon.LONCENG, ikon.ORANG):
         assert svg.startswith("<svg") and 'aria-hidden="true"' in svg and "currentColor" in svg
         assert "#" not in svg and "<script" not in svg and "style=" not in svg
 
@@ -48,3 +49,29 @@ def test_kartu_beruntun_berikon_api_dan_tetap_memuat_teks_lama():
     html = harian_pages.kartu_beruntun(5)
     assert "5 hari beruntun" in html and "murid-ik-api-st" in html and html.count("<svg") == 1
     assert harian_pages.kartu_beruntun(0) == ""
+
+
+def test_kartu_belajar_guru_berikon_dengan_judul_di_dalam_kartu(monkeypatch):
+    monkeypatch.setattr(paket_belajar_gate, "aktif", lambda: True)
+    html = beranda_anak.kartu_belajar_bareng(ada_paket=False, ada_ortu=True)
+    assert re.search(
+        r'<div class="st-kartu murid-buka-st murid-putus-st"><span class="murid-ik-st"><svg[^>]*>.*?</svg></span>'
+        r'<div><h2 class="murid-judul-kartu-st" id="judul-belajar-guru">Belajar bareng guru</h2>', html)
+
+
+def test_kartu_belajar_guru_berbingkai_putus_putus_dan_judul_tanpa_margin():
+    css = gaya.GAYA_BERANDA_MOCKUP
+    assert ".murid-latihan-lain-st > .st-kartu.murid-putus-st { border-style: dashed;" in css
+    assert ".murid-buka-st h2 { margin: 0; }" in css
+
+
+def test_kartu_utama_beranda_bersapaan_hanya_di_bawah_pita_sapaan():
+    css = gaya.GAYA_BERANDA_MOCKUP
+    aturan_utama = [baris for baris in css.splitlines() if "[data-utama]" in baris and "{" in baris]
+    assert aturan_utama and all(".murid-beranda-st:has(.murid-sapa-st) " in baris for baris in aturan_utama)
+
+
+def test_kartu_utama_tanpa_grid_judul_sedang_dan_maskot_besar_disembunyikan():
+    css = gaya.GAYA_BERANDA_MOCKUP
+    assert "background-image: none" in css and "font: 800 1.5rem/1.25" in css and "2.65rem" not in css
+    assert ".murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] .murid-ilustrasi-st { display: none; }" in css

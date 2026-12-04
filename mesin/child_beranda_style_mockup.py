@@ -37,4 +37,21 @@ a.murid-kabari-st {{ display: inline-flex; align-items: center; gap: {T.SP_2}; j
   color: {T.AKSEN_TEAL_TUA}; font: 700 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; text-decoration: none; }}
 a.murid-kabari-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 a.murid-kabari-st:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+
+/* Kartu berikon ajakan ke orang tua: bingkai putus-putus, judul h2 tanpa margin bawaan. */
+.murid-latihan-lain-st > .st-kartu.murid-putus-st {{ border-style: dashed; border-color: {T.ANAK_BORDER_PIL}; }}
+.murid-buka-st h2 {{ margin: 0; }}
+
+/* Kartu utama latihan di beranda bersapaan (ada pita .murid-sapa-st): kartu putih bingkai krem, tanpa latar grid,
+   judul sedang, dan maskot besar dilepas (satu maskot per layar). Beranda les tanpa pita tidak terkena aturan ini. */
+.murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] {{
+  background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR};
+  box-shadow: none;
+}}
+.murid-beranda-st:has(.murid-sapa-st) a.st-kartu-baris[data-utama]:hover {{ border-color: {T.AKSEN_TEAL_TUA}; }}
+.murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] > .st-kartu-teks {{
+  min-height: 0; padding: {T.SP_4} {T.SP_5}; background-image: none;
+}}
+.murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] .murid-judul-sampul-st {{ font: 800 1.5rem/1.25 {T.FONT_HEADLINE}; }}
+.murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] .murid-ilustrasi-st {{ display: none; }}
 """

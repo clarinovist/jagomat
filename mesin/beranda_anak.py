@@ -62,6 +62,15 @@ def kartu_lencana(kon, siswa_id: int) -> str:
     return _bagian("judul-lencana-anak", "Lencana", isi, "murid-buka-st")
 
 
+def _kartu_belajar_guru() -> str:
+    """Kartu berikon (mockup Ruang Anak): ikon kotak di kiri, judul DI DALAM kartu, bingkai putus-putus."""
+    return ('<section class="murid-latihan-lain-st" aria-labelledby="judul-belajar-guru">'
+            '<div class="st-kartu murid-buka-st murid-putus-st">'
+            f'<span class="murid-ik-st">{ikon.ORANG}</span>'
+            f'<div><h2 class="murid-judul-kartu-st" id="judul-belajar-guru">{_e(COPY_GURU_JUDUL)}</h2>'
+            f'<p>{_e(COPY_GURU_ISI)}</p></div></div></section>')
+
+
 def kartu_belajar_bareng(*, ada_paket: bool, ada_ortu: bool) -> str:
     """Kartu "Belajar bareng guru" tanpa paket aktif: ajakan netral tanpa harga (RA-1).
 
@@ -70,7 +79,7 @@ def kartu_belajar_bareng(*, ada_paket: bool, ada_ortu: bool) -> str:
     """
     if ada_paket or not ada_ortu or not paket_belajar_gate.aktif():
         return ""
-    return _bagian("judul-belajar-guru", COPY_GURU_JUDUL, f'<p>{_e(COPY_GURU_ISI)}</p>')
+    return _kartu_belajar_guru()
 
 
 def peta_terbit(kon, siswa_id: int) -> bool:

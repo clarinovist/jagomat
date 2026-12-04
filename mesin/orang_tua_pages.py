@@ -36,7 +36,7 @@ import pesanan_transfer_pages
 import pesanan_voucher_pages
 import peta_laporan_ortu_pages
 from funnel_style import GAYA_FUNNEL
-from murid_shell import PANAH_KEMBALI, aksi_topbar, bungkus_murid, kepala_murid, topbar_murid
+from murid_shell import PANAH_KEMBALI, aksi_topbar, bungkus_murid, kepala_murid, slot_tumpuk, topbar_murid
 from orang_tua_style import GAYA_ORTU, RUTE
 from orang_tua_style_mockup import GAYA_ORTU_MOCKUP
 from parent_report_page import GAYA_LO
@@ -57,6 +57,7 @@ RUTE_PILIH_KELOMPOK = kelas_pages.RUTE  # F4: pilih kelompok/jadwal dari kartu p
 
 COPY_JUDUL = "Halaman Ayah/Bunda"
 COPY_ALIS = "UNTUK AYAH/BUNDA"
+COPY_LABEL_TOPBAR = "Halaman orang tua"
 COPY_SAPAAN = "Halo, Ayah/Bunda"
 COPY_RINGKASAN_ANAK = "Ringkasan belajar %s"
 COPY_RINGKASAN_UMUM = "Ringkasan belajar anak"
@@ -174,11 +175,17 @@ def _kepala() -> str:
     )
 
 
+def _kanan_topbar(kembali_href: str, kembali_label: str, kembali: bool) -> str:
+    """Slot kanan topbar (mockup): label "Halaman orang tua" di atas tautan Kembali; jalur tautan tanpa Kembali."""
+    aksi = aksi_topbar(kembali_href, kembali_label, PANAH_KEMBALI) if kembali else ""
+    return slot_tumpuk(COPY_LABEL_TOPBAR, aksi)
+
+
 def _dokumen(badan: str, ceria: bool = False, *, kembali_href: str = "/murid", kembali_label: str = "Kembali",
              judul: str = COPY_JUDUL, kembali: bool = True) -> bytes:
     css = (gaya_stitch() + GAYA_FUNNEL + GAYA_LO + GAYA_ORTU + GAYA_PETA_V2 + GAYA_PETA_V3
            + GAYA_PETA_V4 + ((GAYA_CERIA + GAYA_ORTU_MOCKUP) if ceria else ""))
-    topbar = topbar_murid(aksi_topbar(kembali_href, kembali_label, PANAH_KEMBALI) if kembali else "")
+    topbar = topbar_murid(_kanan_topbar(kembali_href, kembali_label, kembali))
     return (
         '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'

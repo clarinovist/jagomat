@@ -70,6 +70,12 @@ def tombol_keluar() -> str:
     return f'<form method="post" action="{ALAMAT_KELUAR}"><button type="submit">Keluar</button></form>'
 
 
+def slot_tumpuk(label: str, aksi: str = "") -> str:
+    """Slot kanan bertumpuk: `label` (teks, di-escape) di atas `aksi` (markup tepercaya, mis. `aksi_topbar`)."""
+    return (f'<span class="murid-topbar-tumpuk-st"><span class="murid-topbar-label-st">{html.escape(label)}</span>'
+            f'{aksi}</span>')
+
+
 def bungkus_murid(isi: str) -> str:
     """Wadah kolom tunggal; topbar dan isi halaman menjadi anak langsungnya."""
     return f'<div class="murid-wadah-st">{isi}</div>'
@@ -87,7 +93,7 @@ def kepala_murid(css: str, cetak: bool = True) -> str:
 _W = ".murid-wadah-st"
 _TOPBAR = ".murid-topbar-st"
 # Selektor aksi kanan: dipakai bersama oleh aturan dasar dan hover/fokus.
-AKSI_TOPBAR = f"{_TOPBAR} > a, {_TOPBAR} button"
+AKSI_TOPBAR = f"{_TOPBAR} > a, {_TOPBAR} > .murid-topbar-tumpuk-st > a, {_TOPBAR} button"
 
 GAYA_SHELL_MURID = f"""
 /* Shell murid: kolom tunggal T.LEBAR_KONTEN + gutter, sama di HP dan desktop. */
@@ -122,9 +128,14 @@ GAYA_SHELL_MURID = f"""
   color: {T.AKSEN_TEAL_TUA}; font: 700 {T.UKURAN_TEKS_LABEL}/1.4 {T.FONT_HEADLINE};
   text-decoration: none; cursor: pointer;
 }}
-{_TOPBAR} > a:hover, {_TOPBAR} button:hover {{ background: {T.LATAR_SEKUNDER_LEMBUT}; }}
+{_TOPBAR} > a:hover, {_TOPBAR} > .murid-topbar-tumpuk-st > a:hover, {_TOPBAR} button:hover {{ background: {T.LATAR_SEKUNDER_LEMBUT}; }}
 {_TOPBAR} :is(a, button):focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 {_TOPBAR} .murid-ikon-st {{ width: 1rem; height: 1rem; }}
+/* Slot kanan bertumpuk (mockup): label kecil di atas aksi, rata kanan; lihat `slot_tumpuk`. */
+{_TOPBAR} > .murid-topbar-tumpuk-st {{ display: grid; justify-items: end; gap: 0; }}
+{_TOPBAR} .murid-topbar-label-st {{ padding-inline: {T.SP_3}; color: {T.TEKS_JUDUL};
+  font: 800 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; text-align: right; }}
+{_TOPBAR} > .murid-topbar-tumpuk-st > a {{ min-height: 0; padding-block: 2px; }}
 """
 
 GAYA_CETAK_MURID = f"""

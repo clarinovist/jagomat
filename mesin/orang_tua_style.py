@@ -59,7 +59,7 @@ a.ortu-tombol-st {{ display: inline-flex; align-items: center; justify-content: 
 .ortu-hasil-st .funnel-pil-hasil-st {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; border-radius: {T.RADIUS_KECIL};
   transform: rotate(-2deg); box-shadow: {T.BAYANGAN_TIMBUL_GELAP}; }}
 .ortu-hasil-st .funnel-benar-st {{ text-align: left; }}
-.ortu-kosong-st {{ justify-items: center; text-align: center; border-style: dashed; }}
+.ortu-kosong-st {{ justify-items: start; text-align: left; }}
 .ortu-kosong-st .ceria-maskot {{ width: 64px; }}
 .ortu-pin-maskot-st {{ display: block; margin: 0 auto {T.SP_2}; }}
 .ortu-pesanan-st .ceria-lencana {{ justify-self: start; }}
@@ -146,4 +146,8 @@ a.ortu-lebar-st {{ width: 100%; box-sizing: border-box; }}
 .ortu-langgan-kecil-st .ceria-sorot {{ color: {T.AKSEN_AMBER_TUA}; font-weight: 800; }}
 .ortu-langgan-kecil-st .ortu-langgan-aksi-st {{ display: inline-block; min-height: {T.TARGET_SENTUH};
   padding: {T.SP_2} 0; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
-"""
+
+/* Lebar kolom halaman orang tua = lebar main (T.LEBAR_KONTEN), termasuk pemberitahuan bersarang jalur tautan.
+   Berskop ke `.murid-kanvas-st`; funnel_style_alur (halaman publik) tetap 30rem. Dimuat sebelum GAYA_PETA_V3 supaya
+   laporan Peta yang terbit tetap melebar (spesifisitas sama, urutan yang menang). */
+.murid-kanvas-st .funnel-alur-st {{ max-width: none; }}"""
