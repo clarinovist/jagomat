@@ -401,9 +401,9 @@ def _bagian_murid_baru(vm: dict) -> str:
     return _lipat(judul, _tabel(judul, ("Anak", "Kode", "Paket", "Jadwal"), baris, "admin-tabel admin-tabel-kartu"))
 
 
-def _bagian_peserta(peserta, nama_anak, tempat) -> str:
-    """Peserta paket aktif: pindahan dari halaman Paket belajar (papan P6), tetap baca-saja; kolom Guru / kelompok."""
-    return kelas_ui.blok_peserta(peserta, nama_anak=nama_anak, tempat=tempat)
+def _bagian_peserta(peserta, nama_anak, tempat, sesi, habis) -> str:
+    """Peserta paket aktif: pindahan dari halaman Paket belajar (papan P6), tetap baca-saja; kolom Guru / kelompok dan Sesi."""
+    return kelas_ui.blok_peserta(peserta, nama_anak=nama_anak, tempat=tempat, sesi=sesi, habis=habis)
 
 
 def _bagian_kenapa() -> str:
@@ -419,7 +419,8 @@ def halaman(vm: dict) -> str:
         _stat(vm["stat"]),
         _bagian_antrean(vm["kasus"]),
         _bagian_log(vm["log"], vm["cari"]["q"], vm["stat"].get("ganti")),
-        _bagian_peserta(vm.get("peserta") or (), vm.get("nama_peserta") or {}, vm.get("tempat_peserta") or {}),
+        _bagian_peserta(vm.get("peserta") or (), vm.get("nama_peserta") or {}, vm.get("tempat_peserta") or {},
+                        vm.get("sesi_peserta") or {}, vm.get("habis_peserta") or frozenset()),
         _bagian_murid_baru(vm.get("murid_baru") or {}),
         _bagian_murid_lama(vm["cari"]),
     ])

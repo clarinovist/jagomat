@@ -18,14 +18,14 @@ import paket_belajar_katalog as katalog
 BATAS_PESERTA = 200
 _SQL_DENGAN_PENEMPATAN = (
     "SELECT a.order_id AS order_id, a.siswa_id AS siswa_id, o.paket AS paket, a.berakhir AS berakhir, "
-    "(p.order_id IS NOT NULL) AS ditempatkan, p.guru_id AS guru_id, k.nama AS nama_kelompok "
+    "(p.order_id IS NOT NULL) AS ditempatkan, p.guru_id AS guru_id, k.nama AS nama_kelompok, p.kelompok_id AS kelompok_id "
     "FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
     "LEFT JOIN jadwal_penempatan p ON p.order_id=a.order_id "
     "LEFT JOIN jadwal_kelompok k ON k.id=p.kelompok_id "
     "WHERE a.mulai<=? AND a.berakhir>? ORDER BY ditempatkan, a.berakhir, a.order_id LIMIT ?")
 _SQL_TANPA_PENEMPATAN = (
     "SELECT a.order_id AS order_id, a.siswa_id AS siswa_id, o.paket AS paket, a.berakhir AS berakhir, "
-    "NULL AS ditempatkan, NULL AS guru_id, NULL AS nama_kelompok "
+    "NULL AS ditempatkan, NULL AS guru_id, NULL AS nama_kelompok, NULL AS kelompok_id "
     "FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
     "WHERE a.mulai<=? AND a.berakhir>? ORDER BY a.berakhir, a.order_id LIMIT ?")
 
@@ -40,6 +40,7 @@ class PesertaAktif:
     ditempatkan: Optional[bool]
     guru_id: Optional[str] = None        # penempatan guru (Private); None bila belum ditempatkan
     nama_kelompok: Optional[str] = None  # nama kelompok Mini Class bila ditempatkan ke kelompok
+    kelompok_id: Optional[str] = None    # id kelompok itu; kunci pertemuan kelompok untuk kolom Sesi
 
 
 def _peserta(baris) -> PesertaAktif:
@@ -49,7 +50,7 @@ def _peserta(baris) -> PesertaAktif:
     except ValueError:        # kode sudah dicabut dari katalog (rollback/perubahan katalog): tampilkan kodenya saja
         nama = baris["paket"]
     return PesertaAktif(baris["order_id"], baris["siswa_id"], baris["paket"], nama, baris["berakhir"], ditempatkan,
-                        baris["guru_id"], baris["nama_kelompok"])
+                        baris["guru_id"], baris["nama_kelompok"], baris["kelompok_id"])
 
 
 def daftar_peserta_aktif(kon, sekarang: str) -> Tuple[PesertaAktif, ...]:

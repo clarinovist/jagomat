@@ -22,10 +22,11 @@ import io
 import logging
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 import admin_http as h
+import admin_hari_ini as hari
 import admin_pembayaran_semua as bayar_semua
 import admin_penempatan_pages as pages
 import admin_pesanan_aksi as aksi
@@ -318,6 +319,38 @@ def _tempat_peserta(peserta, guru_map: dict) -> dict:
     return {p.order_id: p.nama_kelompok or guru_map.get(p.guru_id, "") for p in peserta}
 
 
+def _teks_sesi(jadwal: Optional[dict]) -> str:
+    """Teks kolom Sesi "N/T": N pertemuan yang tanggalnya sudah lewat dari T pertemuan tidak batal; tanpa pertemuan = strip."""
+    if not jadwal or not jadwal["total"]:
+        return pages.STRIP_KOSONG
+    return "%d/%d" % (jadwal["lewat"], jadwal["total"])
+
+
+def _hitung_sesi(kon, peserta, kini: str) -> dict:
+    kelompok = {p.kelompok_id for p in peserta if p.kelompok_id}
+    orders = {p.order_id for p in peserta if not p.kelompok_id}
+    jadwal = {**pb.ringkas_pertemuan(kon, "order_id", orders, kini),
+              **pb.ringkas_pertemuan(kon, "kelompok_id", kelompok, kini)}
+    return {p.order_id: _teks_sesi(jadwal.get(p.kelompok_id or p.order_id)) for p in peserta}
+
+
+def _sesi_peserta(kon, peserta, kini: str) -> dict:
+    """{order_id: "N/T"} untuk kolom Sesi (baca-saja). N = pertemuan yang tanggalnya sudah lewat (`mulai <= kini`), bukan
+    kehadiran tercatat; T = semua pertemuan yang tidak dibatalkan. Anak di kelompok Mini memakai pertemuan kelompok, selain
+    itu pertemuan order. Galat baca dicatat dan menghasilkan {} supaya kolom tampil "—" tanpa menggagalkan halaman."""
+    try:
+        return _hitung_sesi(kon, peserta, kini)
+    except sqlite3.Error as galat:
+        _log.warning("kolom Sesi peserta tidak terbaca (%s); sel dikosongkan", type(galat).__name__)
+        return {}
+
+
+def _habis_7_hari(peserta, kini: str) -> frozenset:
+    """Order yang paketnya berakhir dalam 0 < sisa <= 7 hari: rumus yang sama dengan kartu "Paket habis <= 7 hari" di Hari ini."""
+    sekarang = datetime.strptime(kini, pages.FORMAT_BAKU).replace(tzinfo=timezone.utc).timestamp()
+    return frozenset(p.order_id for p in peserta if hari.hitung_paket([(p.kode_paket, p.berakhir)], sekarang)[3])
+
+
 def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
     kini = _kini()
     guru_map = jah.guru_map()
@@ -339,6 +372,8 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
             "peserta": peserta,
             "nama_peserta": bayar_semua.nama_anak(frozenset(p.siswa_id for p in peserta)),
             "tempat_peserta": _tempat_peserta(peserta, guru_map),
+            "sesi_peserta": _sesi_peserta(kon, peserta, kini),
+            "habis_peserta": _habis_7_hari(peserta, kini),
             "murid_baru": _murid_baru(ctx, orders),
             "cari": {"q": q or "", "hasil": _murid_hasil(ctx, cari_ids, orders)},
             "kasus": [_kasus(ctx, x) for x in antrean],

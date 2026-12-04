@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Mapping, Optional, Sequence, Tuple
+from typing import AbstractSet, List, Mapping, Optional, Sequence, Tuple
 
 from admin_komponen import e
 import admin_verifikasi_pages as vp
@@ -100,27 +100,48 @@ def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) ->
     return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
 
 
-KEPALA_PESERTA = ("Anak", "Paket", "Aktif sampai", "Penempatan", "Aksi")
-KEPALA_PESERTA_TEMPAT = ("Anak", "Paket", "Guru / kelompok", "Aktif sampai", "Penempatan", "Aksi")
+COPY_HABIS_7_HARI = "habis ≤7 hari"
+CHIP_HABIS = '<span class="admin-chip admin-chip-perhatian">%s</span>' % COPY_HABIS_7_HARI
 
 
-def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None,
-                    tempat: Optional[Mapping[str, str]] = None) -> str:
-    """Satu baris peserta; `tempat` (order -> guru/kelompok) menambah kolom "Guru / kelompok" bila tidak None."""
+def _kepala_peserta(tempat: bool, sesi: bool) -> Tuple[str, ...]:
+    """Judul kolom tabel peserta; kolom Guru / kelompok dan Sesi hanya ada bila datanya diberikan pemanggil."""
+    tengah = (("Guru / kelompok",) if tempat else ()) + (("Sesi",) if sesi else ())
+    return ("Anak", "Paket") + tengah + ("Aktif sampai", "Penempatan", "Aksi")
+
+
+def _sampai(peserta, habis) -> str:
+    """Tanggal berakhir, plus chip amber bila paket berakhir dalam 7 hari (`habis` = order yang memenuhi)."""
+    chip = " " + CHIP_HABIS if peserta.order_id in habis else ""
+    return vp._waktu(peserta.berakhir) + chip
+
+
+def _sel_peserta(peserta, nama_anak, tempat, sesi, habis) -> List[str]:
+    """Isi sel satu baris, berurutan seperti `_kepala_peserta`; teks kosong (galat baca, belum ada) jadi tanda strip."""
     tautan = '<a class="admin-tautan" href="%s?order=%s">Buka</a>' % (RUTE_VERIFIKASI, e(peserta.order_id))
     sel = [e(_label_anak(peserta.siswa_id, nama_anak)), e(_nama_paket(peserta.kode_paket))]
     if tempat is not None:
         sel.append(e(tempat.get(peserta.order_id) or "—"))
-    sel += [vp._waktu(peserta.berakhir), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan]
-    kepala = KEPALA_PESERTA if tempat is None else KEPALA_PESERTA_TEMPAT
+    if sesi is not None:
+        sel.append(e(sesi.get(peserta.order_id) or "—"))
+    return sel + [_sampai(peserta, habis), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan]
+
+
+def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None, tempat: Optional[Mapping[str, str]] = None,
+                   sesi: Optional[Mapping[str, str]] = None, habis: AbstractSet[str] = frozenset()) -> str:
+    """Satu baris peserta; `tempat` (order -> guru/kelompok) dan `sesi` (order -> "N/T") menambah kolomnya bila tidak None."""
+    sel = _sel_peserta(peserta, nama_anak, tempat, sesi, habis)
+    kepala = _kepala_peserta(tempat is not None, sesi is not None)
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi) for label, isi in zip(kepala, sel))
 
 
 def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = None,
-                  tempat: Optional[Mapping[str, str]] = None) -> str:
-    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu. `tempat` = kolom Guru / kelompok (opsional)."""
-    baris = "".join(_baris_peserta(p, nama_anak, tempat) for p in daftar)
-    kepala = KEPALA_PESERTA if tempat is None else KEPALA_PESERTA_TEMPAT
+                 tempat: Optional[Mapping[str, str]] = None, sesi: Optional[Mapping[str, str]] = None,
+                 habis: AbstractSet[str] = frozenset()) -> str:
+    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu. `tempat` = kolom Guru / kelompok dan
+    `sesi` = kolom Sesi "N/T" (opsional; None = kolom tidak tampil); `habis` = order yang berakhir dalam 7 hari."""
+    baris = "".join(_baris_peserta(p, nama_anak, tempat, sesi, habis) for p in daftar)
+    kepala = _kepala_peserta(tempat is not None, sesi is not None)
     return vp._tabel(JUDUL_PESERTA, kepala, baris, COPY_PESERTA_KOSONG, kartu=True)
 
 
