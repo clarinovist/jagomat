@@ -220,16 +220,16 @@ button, summary {{ cursor: pointer; }}
 .admin-nama {{ color: {T.ADMIN_TEKS}; font-weight: 600; }}
 .admin-panah {{ flex: none; margin-left: auto; color: {T.ADMIN_REDUP}; }}
 .menu-pengguna[open] .admin-panah {{ transform: rotate(180deg); }}
-.menu-pengguna .menu-isi {{ position: absolute; right: 0; z-index: 20; width: min(260px, calc(100vw - 32px)); padding: {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; background: {T.ADMIN_PERMUKAAN}; border-radius: {T.RADIUS_KARTU}; }}
-.menu-isi a, .menu-isi > form:not(.admin-tema) button {{ display: flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; width: 100%; text-align: left; }}
-.menu-isi > form:not(.admin-tema) button {{ border: 1px solid {T.ADMIN_BORDER_KUAT}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; border-radius: {T.RADIUS_SEDANG}; }}
+.menu-pengguna .menu-isi {{ position: absolute; right: 0; z-index: 20; width: min(260px, calc(100vw - 32px)); margin-top: {T.SP_2}; padding: {T.SP_4}; border: 1px solid {T.ADMIN_BORDER}; background: {T.ADMIN_PERMUKAAN}; border-radius: {T.RADIUS_KARTU}; box-shadow: {T.BAYANGAN_MENU}; }}
+.menu-isi a, .menu-isi > form:not(.admin-tema) button {{ display: flex; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; width: 100%; border: 1px solid {T.ADMIN_AKSEN}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_AKSEN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; text-decoration: none; cursor: pointer; }}
+.menu-isi a:hover, .menu-isi > form:not(.admin-tema) button:hover {{ background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; text-decoration: none; }}
+.menu-isi > form:not(.admin-tema) {{ margin-top: {T.SP_2}; }}
 .admin-tema {{ padding: {T.SP_1} 0 {T.SP_3}; margin-bottom: {T.SP_2}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
 .admin-tema > span {{ display: block; margin: 0 0 {T.SP_2}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
-.admin-tema-pilihan {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_1}; }}
-.menu-isi .admin-tema-pilihan button {{ min-height: {T.TARGET_SENTUH}; width: 100%; padding: {T.SP_2} {T.SP_1}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_KECIL}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
-.menu-isi .admin-tema-pilihan button:hover {{ background: {T.ADMIN_NAV_HOVER}; }}
-.menu-isi .admin-tema-pilihan button[aria-pressed="true"] {{ border: 2px solid {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; font-weight: 700; }}
-.menu-isi .admin-tema-pilihan button[aria-pressed="true"]::before {{ content: '✓'; margin-right: 3px; }}
+.admin-tema-pilihan {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_1}; padding: {T.SP_1}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_PIL}; background: {T.ADMIN_PERMUKAAN}; }}
+.menu-isi .admin-tema-pilihan button {{ min-height: {T.TARGET_SENTUH}; width: 100%; padding: {T.SP_2} {T.SP_1}; border: 0; border-radius: {T.RADIUS_PIL}; background: transparent; color: {T.ADMIN_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; cursor: pointer; }}
+.menu-isi .admin-tema-pilihan button:hover {{ background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; }}
+.menu-isi .admin-tema-pilihan button[aria-pressed="true"] {{ background: {T.ADMIN_AKSEN}; color: {T.ADMIN_PERMUKAAN}; }}
 .admin-nav-mobile {{ display: none; }}
 .admin-nav-mobile > summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; }}
 .admin-nav-mobile > summary {{ display: flex; align-items: center; gap: {T.SP_2}; }}
@@ -625,7 +625,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-prioritas .admin-antrean-item h3 {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 600; }}
 .admin-antrean-isi p {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-ref {{ font-family: ui-monospace, Menlo, monospace; font-size: {T.UKURAN_TEKS_LABEL}; background: {T.ADMIN_NETRAL_LATAR}; border-radius: {T.RADIUS_KECIL}; padding: 2px {T.SP_2}; }}
-.admin-umur {{ flex: 0 0 84px; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
+.admin-umur {{ flex: 0 0 auto; min-width: 84px; white-space: nowrap; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-umur-mendesak {{ color: {T.ADMIN_URGEN_TEKS}; font-weight: 600; }}
 .admin-antrean-sisa {{ padding: {T.SP_4} {T.SP_5}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-antrean-catatan, .admin-antrean-kosong {{ margin: 0; padding: {T.SP_4} {T.SP_5}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
