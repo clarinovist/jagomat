@@ -230,13 +230,17 @@ def test_checkpoint_tidak_menghidupkan_bukti_lama_setelah_gagal(db):
 
 
 def test_backup_pilot_baca_saja_dan_menolak_arsip_rusak(db,tmp_path):
+    import contextlib
     import sqlite3
     from admin_backup import _validasi_pilot, BackupTidakSah
     kon,siswa=db
     sid,_=mulai(kon,siswa); sahkan(kon,sid)
     kon.commit()
     path=tmp_path/'backup.db'
-    with sqlite3.connect(path) as target: kon.backup(target)
+    with contextlib.closing(sqlite3.connect(path)) as target:
+        kon.backup(target)
+        # Bundle backup selalu portabel (DELETE, tanpa sidecar WAL); validator membuka mode=ro.
+        target.execute('PRAGMA journal_mode=DELETE')
     sebelum=path.read_bytes()
     _validasi_pilot(path)
     assert path.read_bytes()==sebelum

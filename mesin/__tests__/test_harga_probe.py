@@ -114,7 +114,9 @@ def test_probe_image_memasang_harga_dua_kali_sebelum_rekening(tmp_path):
     assert "assert not schema_harga.validasi(kon)" in potongan
     assert "for _ in range(2):" in potongan
     assert "assert schema_harga.validasi(kon)" in potongan
-    assert "PRAGMA foreign_key_check" in potongan
+    # Cek FK harus menempel pada validasi harga, bukan milik blok skema lain di antaranya.
+    assert ("assert schema_harga.validasi(kon)\n        assert not kon.execute('PRAGMA foreign_key_check').fetchone()\n"
+            in potongan)
     skrip = ("import sys\nsys.path.insert(0, " + repr(str(SUMBER_MESIN)) + ")\n"
              + sumber.replace("/data/", str(tmp_path) + "/"))
     hasil = subprocess.run([sys.executable, "-E", "-B", "-"], input=skrip, cwd=str(tmp_path),

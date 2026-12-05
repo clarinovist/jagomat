@@ -296,7 +296,7 @@ def test_kartu_riwayat_menampilkan_aksi_tanpa_nama_anak(siap):
     _anak(siap, "ANAK-RAHASIA-JURNAL", "guru-bebas")
     _post_aksi(siap, ANGGOTA, _sah(siap, ANGGOTA, lid=siap.satu, guru="guru-bebas"))
     isi = _halaman(siap)
-    bagian = re.search(r"<h3>Riwayat aksi</h3>(.*?)</table>", isi, re.S)
+    bagian = re.search(r"<summary>Riwayat aksi</summary>(.*?)</table>", isi, re.S)
     assert bagian is not None
     assert "Tambah anggota" in bagian.group(1)
     assert "guru-bebas" in bagian.group(1)

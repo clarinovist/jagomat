@@ -66,6 +66,190 @@
         "Minta anak menggambar kotak 10 x 10 dan mengarsir sebanyak persennya."
       ],
       "tindak_lanjut": "Pakai kotak 100 petak: arsir setengahnya (50%), seperempatnya (25%), dan seperlimanya (20%). Hafalkan pasangan pecahan, desimal, dan persen baku dari gambar itu."
+    },
+    "bangun_gabung_awal": {
+      "pertanyaan": [
+        "Minta anak menunjuk bangun kecil yang dipakai untuk menyusun satu bangun besar.",
+        "Tanya: satu bangun besar butuh berapa bangun kecil? Bagaimana kamu tahu?",
+        "Minta anak menggambar bangun besar yang diminta soal, lalu menghitung bangun kecilnya satu per satu."
+      ],
+      "tindak_lanjut": "Susun satu bangun besar dari potongan kertas, hitung potongannya, lalu ulangi untuk bangun berikutnya. Banyak potongan dikali banyak bangun besar."
+    },
+    "cerita_tambah_kurang_awal": {
+      "pertanyaan": [
+        "Minta anak menceritakan ulang soal langkah demi langkah dengan kata-katanya sendiri.",
+        "Tanya: di langkah mana bendanya bertambah, dan di langkah mana berkurang?",
+        "Minta anak menulis hitungan tiap langkah secara berurutan, bukan sekaligus."
+      ],
+      "tindak_lanjut": "Peragakan cerita dengan benda nyata: ambil atau tambah sesuai urutan kejadian, lalu tulis satu hitungan untuk setiap langkah."
+    },
+    "data_agar_sama_banyak": {
+      "pertanyaan": [
+        "Tanya: satu gambar di piktogram ini berarti berapa benda?",
+        "Minta anak menghitung banyak benda kedua orang yang dibandingkan, bukan banyak gambarnya saja.",
+        "Tanya: kurang berapa lagi supaya yang sedikit menjadi sama banyak dengan yang banyak?"
+      ],
+      "tindak_lanjut": "Ubah tiap baris piktogram menjadi bilangan dulu (banyak gambar dikali nilai satu gambar), lalu cari selisih kedua bilangan itu."
+    },
+    "data_cerita_dua_langkah_awal": {
+      "pertanyaan": [
+        "Minta anak menunjuk dua kategori yang harus digabung lebih dulu.",
+        "Tanya: setelah digabung, hasilnya dibandingkan dengan kategori mana?",
+        "Minta anak menulis dua hitungan terpisah: penjumlahan dulu, lalu pengurangan."
+      ],
+      "tindak_lanjut": "Kerjakan dalam dua langkah yang ditulis terpisah: jumlahkan dulu yang diminta digabung, lalu kurangi dengan kategori pembandingnya."
+    },
+    "data_jumlah_selisih_p3": {
+      "pertanyaan": [
+        "Minta anak menunjuk di tabel dua kategori yang ditanyakan soal.",
+        "Tanya: soal ini minta jumlah atau selisih? Kata mana yang memberi tahu?",
+        "Minta anak membacakan bilangan kedua kategori itu sebelum menghitung."
+      ],
+      "tindak_lanjut": "Garis bawahi dua kategori yang ditanya, salin bilangannya, lalu pilih tambah untuk \"semua\" atau kurang untuk \"lebih banyak berapa\"."
+    },
+    "data_selisih_awal": {
+      "pertanyaan": [
+        "Minta anak menunjuk dua bunga atau benda yang dibandingkan di tabel.",
+        "Tanya: \"lebih banyak berapa\" itu berarti kita menambah atau mengurangi?",
+        "Minta anak memeriksa hasilnya: bilangan kecil ditambah hasil, apakah jadi bilangan besar?"
+      ],
+      "tindak_lanjut": "Selisih = bilangan besar dikurangi bilangan kecil. Cek dengan menambahkan selisih ke bilangan kecil sampai sama dengan bilangan besar."
+    },
+    "data_selisih_gambar_awal": {
+      "pertanyaan": [
+        "Minta anak menghitung titik setiap baris dan menuliskan bilangannya.",
+        "Tanya: setelah ada tambahan, berapa banyak yang baru?",
+        "Minta anak membandingkan banyak yang baru dengan baris pembandingnya."
+      ],
+      "tindak_lanjut": "Tulis bilangan tiap baris, perbarui baris yang berubah dulu, baru cari selisihnya dengan baris pembanding."
+    },
+    "data_terbanyak_awal": {
+      "pertanyaan": [
+        "Minta anak membacakan semua bilangan di tabel satu per satu.",
+        "Tanya: bilangan mana yang paling besar? Bagaimana kamu membandingkannya?",
+        "Minta anak menunjuk nama benda yang sesuai dengan bilangan terbesar itu."
+      ],
+      "tindak_lanjut": "Bandingkan bilangan dua-dua: mulai dari puluhannya, lalu satuannya. Jawabannya nama benda, bukan bilangannya."
+    },
+    "keliling_sisi_hilang": {
+      "pertanyaan": [
+        "Minta anak menggambar persegi panjang dan menulis panjang yang sudah diketahui di sisinya.",
+        "Tanya: keliling itu jumlah berapa sisi? Sisi mana saja yang sama panjang?",
+        "Minta anak memeriksa jawaban dengan menjumlahkan keempat sisi."
+      ],
+      "tindak_lanjut": "Keliling dibagi 2 dulu (satu panjang + satu lebar), lalu kurangi panjangnya. Periksa dengan menjumlahkan keempat sisi."
+    },
+    "lama_jam_penuh_awal": {
+      "pertanyaan": [
+        "Minta anak menunjukkan jam mulai dan jam selesai pada gambar jam atau jari.",
+        "Tanya: dari jam mulai, berapa kali jarum pendek berpindah sampai jam selesai?",
+        "Minta anak menghitung maju satu jam demi satu jam sambil bersuara."
+      ],
+      "tindak_lanjut": "Hitung maju dari jam mulai ke jam selesai, satu jam setiap langkah, pakai jari atau gambar jam."
+    },
+    "lama_kegiatan_cerita": {
+      "pertanyaan": [
+        "Minta anak menulis jam mulai dan jam selesai, lalu menunjuk mana yang lebih dulu.",
+        "Tanya: dari jam mulai ke jam bulat berikutnya ada berapa menit?",
+        "Minta anak menjelaskan kenapa 1 jam dihitung 60 menit, bukan 100."
+      ],
+      "tindak_lanjut": "Lompat bertahap: dari jam mulai ke jam bulat terdekat, lalu jam penuh, lalu sisa menit. Jumlahkan semua lompatan dalam menit."
+    },
+    "lebih_panjang_berat_awal": {
+      "pertanyaan": [
+        "Minta anak membacakan ukuran setiap benda.",
+        "Tanya: bilangan yang lebih besar berarti bendanya lebih panjang atau lebih pendek?",
+        "Minta anak menunjuk benda yang dipilih dan menyebut ukurannya."
+      ],
+      "tindak_lanjut": "Diukur dengan satuan yang sama, benda dengan bilangan terbesar adalah yang paling panjang atau paling berat."
+    },
+    "pecahan_bagian_sama": {
+      "pertanyaan": [
+        "Tanya: apa artinya dibagi menjadi bagian yang sama besar?",
+        "Minta anak membandingkan panjang kedua potongan setiap pita.",
+        "Minta anak menggambar pita yang dibagi dua sama besar dan yang tidak sama besar."
+      ],
+      "tindak_lanjut": "Setengah berarti dua bagian yang sama besar. Periksa tiap pita: kedua potongannya harus sama panjang."
+    },
+    "pecahan_bandingkan_cerita": {
+      "pertanyaan": [
+        "Minta anak menggambar dua pita sama panjang dan mengarsir bagian masing-masing.",
+        "Tanya: apakah kedua pecahan dibagi menjadi bagian yang sama banyak?",
+        "Tanya: kurang berapa bagian lagi supaya arsiran pertama sama dengan arsiran kedua?"
+      ],
+      "tindak_lanjut": "Bila penyebutnya sama, bandingkan pembilangnya saja. Selisihnya ditulis sebagai pecahan dengan penyebut yang sama."
+    },
+    "pecahan_cerita_sisa_awal": {
+      "pertanyaan": [
+        "Minta anak membagi benda menjadi dua kelompok sama banyak dengan gambar atau benda nyata.",
+        "Tanya: setelah setengahnya diambil, berapa yang masih ada?",
+        "Tanya: soal ini menanyakan yang diambil atau yang tersisa?"
+      ],
+      "tindak_lanjut": "Bagi kumpulan menjadi dua kelompok sama banyak. Satu kelompok diambil, satu kelompok tersisa."
+    },
+    "pecahan_dari_kumpulan_awal": {
+      "pertanyaan": [
+        "Minta anak membagi kumpulan benda menjadi kelompok sama banyak sesuai pecahannya.",
+        "Tanya: setengah dari sekumpulan benda itu berarti berapa kelompok, lalu ambil berapa?",
+        "Minta anak menghitung isi satu kelompok sambil bersuara."
+      ],
+      "tindak_lanjut": "Bagi kumpulan menjadi kelompok sama banyak sesuai penyebut, lalu ambil kelompok sebanyak pembilang dan hitung isinya."
+    },
+    "pola_bangun_awal": {
+      "pertanyaan": [
+        "Minta anak menyebut bangun-bangun di pola satu per satu sambil menunjuk.",
+        "Tanya: bagian mana yang mulai berulang?",
+        "Minta anak melanjutkan pola dua langkah lagi dengan gambar."
+      ],
+      "tindak_lanjut": "Lingkari satu kelompok bangun yang berulang, lalu teruskan urutan kelompok itu untuk menemukan bangun berikutnya."
+    },
+    "posisi_benda_awal": {
+      "pertanyaan": [
+        "Minta anak menunjuk tangan kiri dan tangan kanannya.",
+        "Minta anak menggambar benda-benda itu berjajar dari kiri ke kanan sesuai soal.",
+        "Tanya: benda yang dimaksud ada di sebelah mana dari benda patokan?"
+      ],
+      "tindak_lanjut": "Susun benda nyata dari kiri ke kanan seperti di soal, lalu tunjuk benda patokan dan lihat tetangga di sisi yang diminta."
+    },
+    "turus_baca_awal": {
+      "pertanyaan": [
+        "Tanya: satu kelompok turus lima itu bentuknya seperti apa?",
+        "Minta anak menghitung turus baris yang ditanya: lompat lima-lima dulu, lalu sisanya satu-satu.",
+        "Minta anak menunjuk baris yang ditanyakan soal sebelum menghitung."
+      ],
+      "tindak_lanjut": "Hitung kelompok lima dengan lompatan 5, 10, 15, lalu tambahkan garis sisa satu per satu."
+    },
+    "ukur_campuran_cerita": {
+      "pertanyaan": [
+        "Tanya: 1 meter sama dengan berapa sentimeter?",
+        "Minta anak mengubah semua ukuran ke sentimeter sebelum menjumlah.",
+        "Tanya: kenapa meter dan sentimeter tidak boleh langsung dijumlah?"
+      ],
+      "tindak_lanjut": "Samakan satuan dulu: ubah meter ke sentimeter (dikali 100), baru jumlahkan semua dalam sentimeter."
+    },
+    "ukur_panjang_baku_awal": {
+      "pertanyaan": [
+        "Minta anak menunjuk angka di ujung kiri dan ujung kanan benda pada penggaris.",
+        "Tanya: kalau ujung kiri tidak di angka 0, apa yang harus dilakukan?",
+        "Minta anak menghitung loncatan sentimeter dari ujung kiri ke ujung kanan."
+      ],
+      "tindak_lanjut": "Panjang = angka ujung kanan dikurangi angka ujung kiri. Coba ukur benda nyata yang ujungnya tidak di angka 0."
+    },
+    "ukur_tak_baku_cerita": {
+      "pertanyaan": [
+        "Minta anak menggambar benda pertama dengan kotak-kotak satuan sesuai panjangnya.",
+        "Tanya: benda kedua lebih pendek berapa satuan? Jadi panjangnya berapa?",
+        "Tanya: kalau disambung ujung ke ujung, panjang keduanya dijumlah atau dikurangi?"
+      ],
+      "tindak_lanjut": "Cari dulu panjang benda kedua, lalu jumlahkan kedua panjang karena disambung. Gambar kotak satuan membantu."
+    },
+    "urut_kejadian_waktu_awal": {
+      "pertanyaan": [
+        "Minta anak menyebut nama hari secara berurutan mulai hari ini.",
+        "Tanya: besok itu berapa hari lagi? Lusa itu berapa hari lagi?",
+        "Minta anak menghitung maju hari dengan jari sambil bersuara."
+      ],
+      "tindak_lanjut": "Tulis urutan hari dalam seminggu. Besok = maju 1 hari, lusa = maju 2 hari, kemarin = mundur 1 hari."
     }
   }
 }
