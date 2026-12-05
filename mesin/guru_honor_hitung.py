@@ -7,6 +7,8 @@ Aturan dari `docs/plan/2026-12-01-panel-guru-v2.md`:
 - Private: hanya dihitung bila anak `hadir` DAN laporan sesi `terkirim`.
 - Mini Class: tiap anak yang `hadir` pada sesi berlaporan `terkirim` dihitung `tarif_per_sesi * persen_mini // 100`.
 - Pengganti: dibayar sekali ke guru pelaksana efektif (`guru_pengganti.peta()`), bukan dobel ke guru utama.
+- Order yang direfund (`pengembalian_kelas`) tetap dihitung untuk sesi yang mulai sebelum refund berlaku, dari
+  snapshot penempatan (kelompok Mini, order Private, guru Private bila penempatan sudah dilepas).
 - Guru sesi (rincian honor): pengganti (`guru_pengganti.peta()`) menang, lalu penulis catatan `terkirim` terkini
   (id terbesar bila beberapa anak beda penulis), lalu guru kelompok/penempatan sekarang. Ubah kelompok tidak menggeser
   honor sesi yang sudah ditulis guru lama; pindah anak antarkelompok tetap menggeser honor anak itu.
@@ -26,6 +28,7 @@ import guru_pengganti
 import guru_pertemuan_aturan as aturan_p
 import guru_pertemuan_dasar as hadir_db
 import kelas_store
+import pengembalian_kelas_baca as pkb
 
 JUMLAH_SESI_PAKET = 8
 _WIB = timedelta(hours=7)
@@ -61,7 +64,25 @@ def _peta_order(kon_kelas) -> Dict[str, dict]:
         return {}
 
 
-def _anggota_sesi(kon_jadwal, order_map: Dict[str, dict], row) -> List[dict]:
+def _snapshot_cocok_sesi(row, refund: dict) -> bool:
+    """Snapshot refund cocok dengan sesi: kelompok sama (Mini) atau order sama (Private)."""
+    if row["kelompok_id"]:
+        return refund["kelompok_id"] == row["kelompok_id"]
+    return refund["order_id"] == row["order_id"]
+
+
+def _order_direfund_sesi(row, direfund: List[dict], sudah: List[str]) -> List[str]:
+    """Order direfund yang masih anggota sesi lampau: sesi mulai sebelum refund berlaku dan belum ada di `sudah`."""
+    return [r["order_id"] for r in direfund
+            if r["order_id"] not in sudah and row["mulai"] < r["berlaku"] and _snapshot_cocok_sesi(row, r)]
+
+
+def _anggota(oid: str, order_map: Dict[str, dict]) -> dict:
+    info = order_map.get(oid) or {}
+    return {"order_id": oid, "siswa_id": info.get("siswa_id"), "nominal": info.get("nominal", 0)}
+
+
+def _anggota_sesi(kon_jadwal, order_map: Dict[str, dict], row, direfund: List[dict]) -> List[dict]:
     if row["kelompok_id"]:
         rows = kon_jadwal.execute(
             "SELECT order_id FROM jadwal_penempatan WHERE kelompok_id=?",
@@ -74,12 +95,9 @@ def _anggota_sesi(kon_jadwal, order_map: Dict[str, dict], row) -> List[dict]:
         ).fetchall()
     else:
         return []
-    hasil = []
-    for r in rows:
-        oid = r["order_id"]
-        info = order_map.get(oid) or {}
-        hasil.append({"order_id": oid, "siswa_id": info.get("siswa_id"), "nominal": info.get("nominal", 0)})
-    return hasil
+    ids = [r["order_id"] for r in rows]
+    ids = ids + _order_direfund_sesi(row, direfund, ids)
+    return [_anggota(oid, order_map) for oid in ids]
 
 
 def _penulis_terkirim(cat_map: Dict[int, dict]) -> Optional[str]:
@@ -107,6 +125,8 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
     p_mini = int(aturan["persen_mini"])
     tgl_bayar = int(aturan["tanggal_bayar"])
     order_map = _peta_order(kon_kelas)
+    direfund = pkb.penempatan_direfund(kon_jadwal)
+    guru_direfund = {r["order_id"]: r["guru_id"] for r in direfund}
     peta_pg = guru_pengganti.peta()
     rekening_map = hd.semua_rekening(path=path_honor)
     bayar_map = hd.status_bayar_periode(periode, path=path_honor)
@@ -157,7 +177,7 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
         if not id_awal:
             continue
         kunci = aturan_p.kunci_pertemuan(id_awal, int(s["ke"]))
-        anggota = _anggota_sesi(kon_jadwal, order_map, s)
+        anggota = _anggota_sesi(kon_jadwal, order_map, s, direfund)
         if not anggota:
             continue
 
@@ -175,7 +195,7 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
 
         if not any(v.get("status") == "terkirim" for v in cat_map.values()):
             continue
-        guru_sekarang = s["k_guru"] or s["p_guru"]
+        guru_sekarang = s["k_guru"] or s["p_guru"] or guru_direfund.get(s["order_id"])
         guru_efektif, dari_pengganti = _guru_efektif(
             peta_pg, int(s["id"]), _penulis_terkirim(cat_map), guru_sekarang)
         if not guru_efektif:

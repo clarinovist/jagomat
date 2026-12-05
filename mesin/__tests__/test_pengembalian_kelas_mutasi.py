@@ -18,6 +18,7 @@ AKAR = Path(__file__).resolve().parents[2]
 EFEK = "mesin/__tests__/test_pengembalian_kelas_efek.py::"
 SKEMA = "mesin/__tests__/test_pengembalian_kelas_schema.py::"
 DOMAIN = "mesin/__tests__/test_pengembalian_kelas_domain.py::"
+LEPAS = "mesin/__tests__/test_pengembalian_kelas_lepas.py::"
 SRC_DOMAIN, SRC_SKEMA = "mesin/pengembalian_kelas.py", "mesin/schema_pengembalian_kelas.py"
 
 KASUS = (
@@ -52,6 +53,23 @@ KASUS = (
        '    if sesi["order_id"] and pkb.sudah_direfund(kon, sesi["order_id"], kini):\n',
        "    if False:\n"),),
      (EFEK + "test_pertemuan_tidak_bisa_diubah_atau_dipulihkan_setelah_refund",)),
+    ("honor-abaikan-snapshot",
+     (("mesin/guru_honor_hitung.py",
+       "    ids = ids + _order_direfund_sesi(row, direfund, ids)\n",
+       "    ids = ids\n"),),
+     (LEPAS + "test_honor_mini_periode_lampau_identik_sebelum_dan_sesudah_refund",
+      LEPAS + "test_honor_private_periode_lampau_identik_sesudah_refund")),
+    ("lepas-penempatan-dimatikan",
+     ((SRC_DOMAIN,
+       "    dilepas = lepas_penempatan_order(kon, oid)\n    return _hasil(oid, op, \"dicatat\", kini, dibatalkan, dilepas)\n",
+       "    dilepas = 0\n    return _hasil(oid, op, \"dicatat\", kini, dibatalkan, dilepas)\n"),),
+     (LEPAS + "test_refund_melepas_kursi_mini_dan_slot_private",)),
+    ("snapshot-tidak-disimpan",
+     ((SRC_DOMAIN,
+       "    kelompok_id, guru_id = _penempatan_order(kon, oid)\n",
+       "    kelompok_id, guru_id = None, None\n"),),
+     (LEPAS + "test_snapshot_penempatan_tersimpan_di_ledger",
+      LEPAS + "test_honor_mini_periode_lampau_identik_sebelum_dan_sesudah_refund")),
 )
 
 

@@ -26,7 +26,7 @@ def test_catat_refund_penuh_menulis_ledger_dan_bisa_dibaca(kon_refund):
     hasil = catat(kon_refund, oid)
 
     assert hasil == {"order_id": oid, "operasi_id": OPERASI, "status": "dicatat", "berlaku": REFUND,
-                     "pertemuan_dibatalkan": 0}
+                     "pertemuan_dibatalkan": 0, "penempatan_dilepas": 0}
     catatan = pk.baca_refund_kelas(kon_refund, oid)
     assert (catatan["catatan_kode"], catatan["keterangan"], catatan["nominal"], catatan["dicatat_oleh"]) == (
         "kebijakan", None, None, ADMIN)

@@ -4,9 +4,10 @@ Keputusan pengguna 5 Des 2026: paket dicabut otomatis. Efek dalam satu transaksi
 * ledger `pengembalian_kelas` (append-only, lihat schema_pengembalian_kelas);
 * status turunan `direfund` (kelas_status), sehingga akses Latihan Harian, akses guru, dan daftar yang membaca status
   berhenti otomatis;
-* pertemuan order (Private) dengan mulai >= waktu berlaku dibatalkan; pertemuan lampau TIDAK disentuh.
-Penempatan (kursi Mini dan penempatan Private) SENGAJA belum dilepas: honor pertemuan lampau dihitung dari penempatan
-(guru_honor_hitung), jadi keputusan itu dibawa ke pengguna (lihat docs/cakupan-rinci.md).
+* pertemuan order (Private) dengan mulai >= waktu berlaku dibatalkan; pertemuan lampau TIDAK disentuh;
+* baris penempatan order (kursi Mini dan slot Private) DIHAPUS lewat `DELETE` langsung, bukan `lepas_penempatan`
+  (yang menolak sesi Private yang sudah mulai dan menghapus sesinya). Snapshot kelompok dan guru disimpan di ledger
+  lebih dulu, sehingga honor pertemuan lampau tetap dihitung (guru_honor_hitung).
 
 Replay dengan operasi dan isi identik = no-op pada ledger; efek dijalankan ulang dengan waktu berlaku yang tersimpan.
 Replay beda atau order sudah direfund = konflik (409).
@@ -39,7 +40,8 @@ def pastikan_terpasang(kon) -> None:
 def catat_refund_kelas(kon, order_id, operasi_id, actor, catatan, sekarang, keterangan=None, nominal=None) -> dict:
     """Catat refund kelas (penuh bila `nominal` None, sebagian bila 1..tagihan-1) dan jalankan efek jadwal.
 
-    Mengembalikan {order_id, operasi_id, status ('dicatat' | 'sudah_dicatat'), berlaku, pertemuan_dibatalkan}.
+    Mengembalikan {order_id, operasi_id, status ('dicatat' | 'sudah_dicatat'), berlaku, pertemuan_dibatalkan,
+    penempatan_dilepas}.
     """
     d.periksa_koneksi(kon)
     oid = kd.periksa_order_id(order_id)
@@ -86,6 +88,21 @@ def batalkan_pertemuan_mendatang(kon, order_id: str, berlaku: str, aktor: str) -
     return cur.rowcount
 
 
+def lepas_penempatan_order(kon, order_id: str) -> int:
+    """Hapus baris penempatan order dan kembalikan jumlah baris yang dihapus (0 bila tidak ada).
+
+    Hanya `jadwal_penempatan`; sesi Private tetap sebagai riwayat dan honor lampau dibaca dari snapshot.
+    """
+    return kon.execute("DELETE FROM jadwal_penempatan WHERE order_id=?", (order_id,)).rowcount
+
+
+def _penempatan_order(kon, order_id: str) -> tuple:
+    """(kelompok_id, guru_id) penempatan order saat ini; (None, None) bila belum ditempatkan."""
+    baris = kon.execute("SELECT kelompok_id, guru_id FROM jadwal_penempatan WHERE order_id=?",
+                        (order_id,)).fetchone()
+    return (None, None) if baris is None else (baris[0], baris[1])
+
+
 def _catat(kon, oid, op, aktor, kode, teks, jumlah, kini) -> dict:
     lama = baca_refund_kelas(kon, oid)
     if lama is not None:
@@ -95,18 +112,22 @@ def _catat(kon, oid, op, aktor, kode, teks, jumlah, kini) -> dict:
     tagihan = _tagihan_lunas(kon, oid)
     if jumlah is not None and jumlah >= tagihan:
         raise d.PesananDataTidakSah("nominal refund harus kurang dari tagihan")
+    kelompok_id, guru_id = _penempatan_order(kon, oid)
     kon.execute(
-        "INSERT INTO pengembalian_kelas(operasi_id,order_id,catatan_kode,keterangan,nominal,berlaku,dicatat_oleh,dibuat) "
-        "VALUES(?,?,?,?,?,?,?,?)", (op, oid, kode, teks, jumlah, kini, aktor, kini))
+        "INSERT INTO pengembalian_kelas(operasi_id,order_id,catatan_kode,keterangan,nominal,berlaku,dicatat_oleh,dibuat,"
+        "kelompok_id,guru_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        (op, oid, kode, teks, jumlah, kini, aktor, kini, kelompok_id, guru_id))
     dibatalkan = batalkan_pertemuan_mendatang(kon, oid, kini, aktor)
-    return _hasil(oid, op, "dicatat", kini, dibatalkan)
+    dilepas = lepas_penempatan_order(kon, oid)
+    return _hasil(oid, op, "dicatat", kini, dibatalkan, dilepas)
 
 
 def _ulang(kon, oid, lama, isi, aktor) -> dict:
     if (lama["operasi_id"], lama["catatan_kode"], lama["keterangan"], lama["nominal"]) != (isi[0], isi[1], isi[2], isi[3]):
         raise d.PesananKonflik(PESAN_KONFLIK)
     dibatalkan = batalkan_pertemuan_mendatang(kon, oid, lama["berlaku"], aktor)
-    return _hasil(oid, lama["operasi_id"], "sudah_dicatat", lama["berlaku"], dibatalkan)
+    dilepas = lepas_penempatan_order(kon, oid)
+    return _hasil(oid, lama["operasi_id"], "sudah_dicatat", lama["berlaku"], dibatalkan, dilepas)
 
 
 def _tagihan_lunas(kon, oid) -> int:
@@ -119,9 +140,9 @@ def _tagihan_lunas(kon, oid) -> int:
     return int(baris[0])
 
 
-def _hasil(oid, op, status, berlaku, dibatalkan) -> dict:
+def _hasil(oid, op, status, berlaku, dibatalkan, dilepas) -> dict:
     return {"order_id": oid, "operasi_id": op, "status": status, "berlaku": berlaku,
-            "pertemuan_dibatalkan": dibatalkan}
+            "pertemuan_dibatalkan": dibatalkan, "penempatan_dilepas": dilepas}
 
 
 def _periksa_operasi_id(nilai) -> str:

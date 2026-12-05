@@ -5,7 +5,7 @@ akses berhenti. Tanpa tabel (belum dimigrasikan) tidak ada refund, sehingga pemb
 """
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
 import schema_pengembalian_kelas as spk
 
@@ -43,3 +43,18 @@ def filter_tanpa_refund(kon, kolom_order: str) -> Tuple[str, tuple]:
     if not spk.terpasang(kon):
         return "", ()
     return " AND NOT EXISTS(SELECT 1 FROM %s r WHERE r.order_id=%s)" % (TABEL, kolom_order), ()
+
+
+KOLOM_PENEMPATAN = ("order_id", "kelompok_id", "guru_id", "berlaku")
+
+
+def penempatan_direfund(kon) -> List[dict]:
+    """Refund yang menyimpan snapshot penempatan (kelompok atau guru saat refund): dasar honor sesi lampau.
+
+    Kosong bila tabel belum dimigrasikan atau tidak ada refund dengan penempatan.
+    """
+    if not spk.terpasang(kon):
+        return []
+    baris = kon.execute("SELECT %s FROM %s WHERE kelompok_id IS NOT NULL OR guru_id IS NOT NULL"
+                        % (",".join(KOLOM_PENEMPATAN), TABEL)).fetchall()
+    return [dict(zip(KOLOM_PENEMPATAN, b)) for b in baris]

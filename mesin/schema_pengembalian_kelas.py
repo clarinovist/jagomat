@@ -10,6 +10,10 @@ ditolak (ValueError), migrasi hanya lewat :func:`migrasikan` eksplisit. Tabel be
 
 Satu baris = satu refund untuk satu order kelas (kolom `nominal` NULL = penuh, 1 sampai tagihan - 1 = sebagian).
 Status `direfund` diturunkan dari baris ini (`kelas_status`), tidak disimpan di tabel lain.
+Kolom snapshot `kelompok_id` (Mini) dan `guru_id` menyimpan penempatan order SAAT refund dicatat, karena baris
+`jadwal_penempatan` dihapus dalam transaksi yang sama; honor pertemuan lampau membacanya dari sini. NULL bila order
+belum ditempatkan. Tanpa FK ke `jadwal_kelompok`: ledger append-only dengan RESTRICT akan memblokir penghapusan
+kelompok selamanya, dan ledger tidak boleh bergantung pada skema jadwal. `guru_id` adalah id akun, bukan baris DB.
 Aturan lapis kedua (BEFORE INSERT): order harus sudah lunas, nominal kurang dari tagihan, dan satu order hanya
 satu refund; keterangan wajib untuk kode `lainnya` dan dilarang untuk kode lain (sama dengan refund Peta).
 """
@@ -46,6 +50,8 @@ CREATE TABLE pengembalian_kelas (
     berlaku TEXT NOT NULL CHECK(berlaku GLOB {waktu}),
     dicatat_oleh TEXT NOT NULL CHECK(length(dicatat_oleh) BETWEEN 1 AND 64),
     dibuat TEXT NOT NULL CHECK(dibuat GLOB {waktu}),
+    kelompok_id TEXT,
+    guru_id TEXT,
     CHECK((catatan_kode='lainnya')=(keterangan IS NOT NULL))
 );
 CREATE TRIGGER pengembalian_kelas_tolak_update BEFORE UPDATE ON pengembalian_kelas

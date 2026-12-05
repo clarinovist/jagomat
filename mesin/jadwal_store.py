@@ -288,7 +288,10 @@ def _order_aktif(kon, order_id, kini):
     order = ks.baris_order(kon, order_id)
     if order is None:
         raise jd.JadwalTidakDitemukan()
-    if ks.status_dari(order, ks.fakta_order(kon, order_id), kini) != dasar.STATUS_AKTIF:
+    status = ks.status_dari(order, ks.fakta_order(kon, order_id), kini)
+    if status == dasar.STATUS_DIREFUND:
+        raise jd.JadwalKonflik("paket sudah direfund")
+    if status != dasar.STATUS_AKTIF:
         raise jd.JadwalKonflik("paket belum aktif; setujui bukti dulu")
     return order
 
