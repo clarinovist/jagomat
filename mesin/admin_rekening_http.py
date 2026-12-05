@@ -4,7 +4,7 @@ Dijawab `admin_http` sebelum palang guru: anonim/murid/guru = 404 identik rute a
 dibaca. Tidak bergantung pada gerbang transfer (rekening diisi SEBELUM sakelar dinyalakan). Aturan:
 
 - Aksi = pola uang admin (`h._token_final`: CSRF + tinjauan terikat aksi dan sesi + sandi ulang, sesi berkuki),
-  same-origin, tepat tiga field isian. `revisi` dan `sidik` snapshot yang dilihat admin HANYA dari tinjauan
+  same-origin, tepat empat field isian (nomor diketik dua kali). `revisi` dan `sidik` snapshot yang dilihat admin HANYA dari tinjauan
   bertanda tangan (bukan field form); `pesanan_rekening.ubah` menegakkan optimistic concurrency (konflik = 409
   ramah, bukan menimpa). `operasi` = id operasi tinjauan sehingga kirim ulang form yang sama idempoten.
 - Nomor rekening tidak pernah tampil lengkap (hanya ter-mask), tidak dipantulkan di galat, dan audit hanya
@@ -26,7 +26,7 @@ import pesanan_rekening
 import pesanan_transfer_gerbang as gerbang
 
 RUTE = ui.RUTE_REKENING
-_FIELD = frozenset({"nama_bank", "nomor_rekening", "atas_nama"})
+_FIELD = frozenset({"nama_bank", "nomor_rekening", "atas_nama", ui.FIELD_NOMOR_ULANG})
 HASIL_TERSIMPAN = "tersimpan"
 _GALAT_BACA = (admin_store.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
 
@@ -173,6 +173,9 @@ def _snapshot_tinjauan(tinjauan):
 def _simpan(penangan, principal) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, ui.AKSI_UBAH)
     aksi.wajib_field(data, _FIELD)
+    if data[ui.FIELD_NOMOR_ULANG] != data["nomor_rekening"]:
+        h._galat(penangan, 400, ui.COPY_GALAT_ULANG)
+        return
     revisi, sidik = _snapshot_tinjauan(tinjauan)
     pesanan_rekening.ubah(
         h._path_admin(), auth.BERKAS_SANDI, principal, operasi=tinjauan["op"], revisi=revisi,

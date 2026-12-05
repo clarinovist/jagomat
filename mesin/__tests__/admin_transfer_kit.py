@@ -121,6 +121,7 @@ def token_rekening(cookie: str, revisi: int, sidik: str) -> dict:
 def isian_rekening(**ganti) -> dict:
     dasar = {"nama_bank": "Bank Contoh Baru", "nomor_rekening": "9876543210", "atas_nama": "PT Contoh Dua"}
     dasar.update(ganti)
+    dasar.setdefault("nomor_rekening_ulang", dasar["nomor_rekening"])  # ketik ulang bawaan = nomor yang sama
     return dasar
 
 

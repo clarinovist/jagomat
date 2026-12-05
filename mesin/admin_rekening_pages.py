@@ -47,6 +47,8 @@ COPY_GALAT_ISIAN = (
     "%d digit dan bukan satu angka berulang; tanpa spasi ganda atau di awal/akhir. Tidak ada yang diubah."
     % (BATAS_NAMA_BANK + BATAS_ATAS_NAMA + BATAS_NOMOR)
 )
+FIELD_NOMOR_ULANG = "nomor_rekening_ulang"
+COPY_GALAT_ULANG = "Ketik ulang nomor rekening harus sama persis dengan nomor rekening. Tidak ada yang diubah."
 COPY_GALAT_KONFLIK = (
     "Rekening sudah diubah sejak halaman ini dibuka, atau permintaan ini bentrok dengan catatan yang ada. "
     "Buka ulang halaman rekening, periksa nilai terbaru, lalu coba lagi. Tidak ada yang diubah."
@@ -71,6 +73,8 @@ def _form(keadaan: Mapping, token: Tuple[str, str]) -> str:
         '<label>Nomor rekening<input type="text" name="nomor_rekening" required inputmode="numeric" '
         'pattern="[0-9]*" minlength="%d" maxlength="%d" autocomplete="off"></label>'
         '<p class="admin-meta">%s</p>'
+        '<label>Ketik ulang nomor rekening<input type="text" name="%s" required inputmode="numeric" '
+        'pattern="[0-9]*" minlength="%d" maxlength="%d" autocomplete="off"></label>'
         '<label>Atas nama<input type="text" name="atas_nama" required minlength="%d" maxlength="%d" '
         'autocomplete="off" value="%s"></label>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required '
@@ -78,6 +82,7 @@ def _form(keadaan: Mapping, token: Tuple[str, str]) -> str:
         '<button class="admin-tombol" type="submit">Simpan rekening</button></form>'
         % (RUTE_REKENING, _hidden(*token), BATAS_NAMA_BANK[0], BATAS_NAMA_BANK[1],
            e(keadaan.get("nama_bank", "")), BATAS_NOMOR[0], BATAS_NOMOR[1], e(COPY_PETUNJUK_NOMOR),
+           FIELD_NOMOR_ULANG, BATAS_NOMOR[0], BATAS_NOMOR[1],
            BATAS_ATAS_NAMA[0], BATAS_ATAS_NAMA[1], e(keadaan.get("atas_nama", ""))))
 
 

@@ -329,7 +329,8 @@ def test_kartu_rekening_memakai_form_lama_dengan_copy_baru(lengkap, admin):
     isi = minta_admin(lengkap, RUTE, admin)[1]
     form = [f for f in _forms(isi) if f["action"] == RUTE_REKENING]
     assert len(form) == 1
-    assert set(_nilai(form[0])) == {"csrf", "tinjauan", "nama_bank", "nomor_rekening", "atas_nama", "reauth"}
+    assert set(_nilai(form[0])) == {"csrf", "tinjauan", "nama_bank", "nomor_rekening", "nomor_rekening_ulang",
+                                    "atas_nama", "reauth"}
     assert BANK in isi and ATAS_NAMA in isi and re.search(r"\*{6}7890", isi)
     assert NOMOR not in isi
     for lama in ("Paket Coba", "PESANAN_TRANSFER_AKTIF", "bagi guru"):
@@ -339,7 +340,7 @@ def test_kartu_rekening_memakai_form_lama_dengan_copy_baru(lengkap, admin):
 def test_form_rekening_dari_halaman_harga_tersimpan(lengkap, admin):
     isi = minta_admin(lengkap, RUTE, admin)[1]
     form = next(f for f in _forms(isi) if f["action"] == RUTE_REKENING)
-    data = {**_nilai(form), "nomor_rekening": NOMOR_BARU, "reauth": SANDI_ADMIN}
+    data = {**_nilai(form), "nomor_rekening": NOMOR_BARU, "nomor_rekening_ulang": NOMOR_BARU, "reauth": SANDI_ADMIN}
     kode, _isi, _tajuk = minta_mentah(lengkap, RUTE_REKENING, None, data, {"Cookie": "osn_sesi=" + admin})
     assert kode == 303
     assert pesanan_rekening.baca(admin_store.BAWAAN).nomor_rekening == NOMOR_BARU
