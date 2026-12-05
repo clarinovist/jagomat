@@ -99,20 +99,31 @@ def _hidden(csrf: str, tinjauan: str) -> str:
 SANDI = ('<label>Sandi admin saat ini<input type="password" name="reauth" required '
          'autocomplete="current-password"></label>')
 _SANDI = SANDI  # nama lama tetap dipakai modul pemanggil yang belum diubah
+COPY_LABEL_SANDI_BUKTI = "Sandi admin (sekali, berlaku 15 menit)"
+COPY_KETERANGAN_SANDI_BUKTI = ("Diisi sekali. Setelah Setujui atau Tolak, sandi berlaku 15 menit "
+                              "untuk bukti berikutnya.")
+# Kolom sandi form keputusan bukti (Peta). SANDI tetap apa adanya: modul lain memakainya untuk aksi tanpa jendela.
+SANDI_BUKTI = ('<label>%s<input type="password" name="reauth" required autocomplete="current-password"></label>'
+              '<p class="admin-meta">%s</p>' % (e(COPY_LABEL_SANDI_BUKTI), e(COPY_KETERANGAN_SANDI_BUKTI)))
 
 
 def kolom_sandi(teks_berlaku: str = "") -> str:
     """Kolom sandi form aksi rutin: teks jendela sah (sudah di-escape) atau kolom sandi biasa."""
     if not teks_berlaku:
         return SANDI
-    return '<p class="admin-meta admin-sandi-jendela">%s</p>' % e(teks_berlaku)
+    return ('<p class="admin-meta admin-sandi-jendela" data-jendela="1">%s</p>' % e(teks_berlaku))
+
+
+def _sandi_bukti(sandi: str) -> str:
+    """Kolom sandi bukti: label 15 menit bila kolom biasa; teks jendela yang sudah sah dibiarkan apa adanya."""
+    return SANDI_BUKTI if sandi == SANDI else sandi
 
 
 def _form_setujui(token: Tuple[str, str], sandi: str = SANDI) -> str:
     """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(*token), sandi, cek_nominal()))
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(*token), _sandi_bukti(sandi), cek_nominal()))
 
 
 def _form_tolak(token: Tuple[str, str], sandi: str = SANDI) -> str:
@@ -122,7 +133,7 @@ def _form_tolak(token: Tuple[str, str], sandi: str = SANDI) -> str:
             '%s%s'
             '<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
             % (e(COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), _hidden(*token),
-               alasan_tolak.field_html(), sandi))
+               alasan_tolak.field_html(), _sandi_bukti(sandi)))
 
 
 def nominal_sorot(nominal: int) -> str:

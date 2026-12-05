@@ -21,6 +21,8 @@ ORDER_HARIAN = "hor_" + "0" * 32
 ORDER_KELAS = "kls_" + "b" * 32
 SEKARANG = 1_796_176_800.0  # 2 Des 2026 09.00 WIB (epoch detik, untuk umur "menunggu")
 FORMS = {"setujui": ("csrf-s", "tinjauan-s"), "tolak": ("csrf-t", "tinjauan-t")}
+# Elemen input sandi sama di semua modul; label/keterangan kolom bukti diuji di test_admin_verifikasi_siap.py.
+INPUT_SANDI = '<input type="password" name="reauth" required autocomplete="current-password">'
 KARTU_BUKTI = 'class="admin-kartu admin-bukti-utama"'
 
 
@@ -130,13 +132,13 @@ def test_field_form_setujui_dan_tolak_tidak_berubah():
         setujui = mod._form_setujui(FORMS["setujui"])
         assert setujui.startswith('<form method="post" action="%s"' % rute_setujui)
         assert re.findall(r'name="(\w+)"', setujui) == ["csrf", "tinjauan", "reauth"]
-        assert vp._hidden(*FORMS["setujui"]) in setujui and vp._SANDI in setujui
+        assert vp._hidden(*FORMS["setujui"]) in setujui and INPUT_SANDI in setujui
         tolak = mod._form_tolak(FORMS["tolak"])
         assert tolak.startswith('<details class="admin-form-tolak"><summary>')
         assert 'action="%s"' % rute_tolak in tolak
         # alasan_kode = kartu radio: satu input per alasan, nama field tetap sama.
         assert re.findall(r'name="(\w+)"', tolak) == ["csrf", "tinjauan"] + ["alasan_kode"] * 4 + ["catatan", "reauth"]
-        assert vp._hidden(*FORMS["tolak"]) in tolak and vp._SANDI in tolak
+        assert vp._hidden(*FORMS["tolak"]) in tolak and INPUT_SANDI in tolak
 
 
 def test_form_setujui_tetap_memakai_aksi_dan_rute_handler_post():
