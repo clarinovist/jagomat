@@ -34,14 +34,16 @@ def test_pengaturan_layanan_memuat_bagian_pendaftaran_dengan_form_lama(server):
     kode, isi, _ = _minta(server, "/admin/sakelar", cookie=token)
     assert kode == 200 and 'id="pendaftaran"' in isi
     bagian = isi.split('id="pendaftaran"', 1)[1].split("</section>", 1)[0]
-    assert "Pendaftaran mandiri: dibuka" in bagian
+    assert "Pendaftaran mandiri</h2>" in bagian and ">Dibuka</span>" in bagian
     assert '<form class="admin-form-bagian" method="post" action="/admin/pendaftaran">' in bagian
     for nama in ("aksi", "csrf", "tinjauan", "dibuka", "pesan_kode", "reauth"):
         assert 'name="%s"' % nama in bagian
-    assert "<details><summary>Pratinjau saat ditutup" in bagian
+    assert '<span class="admin-ubah-tutup">Lihat pratinjau</span>' in bagian
     # urutan: sakelar fitur (Penjualan dan pembayaran), fitur belajar, lalu pendaftaran
     assert isi.index('id="sakelar"') < isi.index('id="pendaftaran"') and 'id="rekening"' not in isi
-    assert '<details class="admin-aksi-ubah"><summary class="admin-tombol">Ubah pengaturan pendaftaran…</summary>' in isi
+    assert ('<details class="admin-baris-ubah"><summary class="admin-antrean-cta"><span class="admin-ubah-tutup">Ubah</span>'
+            '<span class="admin-ubah-buka">Sembunyikan</span></summary><form class="admin-form-bagian" method="post" '
+            'action="/admin/pendaftaran">') in isi
 
 
 def test_pendaftaran_ditutup_lewat_pengaturan_layanan_prg_ke_halaman_yang_sama(server):
@@ -57,7 +59,8 @@ def test_pendaftaran_ditutup_lewat_pengaturan_layanan_prg_ke_halaman_yang_sama(s
     assert lokasi == "/admin/sakelar?hasil=pendaftaran_tersimpan#pendaftaran"
     kode, isi, _ = _minta(server, lokasi.split("#")[0], cookie=token)
     assert kode == 200 and "Pengaturan pendaftaran mandiri tersimpan." in isi
-    assert "Pendaftaran mandiri: ditutup" in isi
+    bagian = isi.split('id="pendaftaran"', 1)[1].split("</section>", 1)[0]
+    assert "Pendaftaran mandiri</h2>" in bagian and ">Ditutup</span>" in bagian
     assert '<input type="radio" name="pesan_kode" value="closed_maintenance" checked>' in isi
 
 

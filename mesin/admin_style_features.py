@@ -348,6 +348,20 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-simpan {{ display: grid; gap: {T.SP_2}; padding: {T.SP_4} {T.SP_5}; border-top: 1px solid {T.ADMIN_BORDER}; }}
 .admin-sakelar-simpan label {{ display: grid; gap: {T.SP_1}; justify-items: start; }}
 .admin-sakelar-simpan-aksi {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3}; }}
+/* Kartu bergaya baris (mockup sakelar): kepala judul+badge, baris judul+keterangan, tombol ubah terlipat di kanan. */
+.admin-kartu.admin-kartu-baris {{ padding: 0; overflow: hidden; }}
+.admin-kartu-baris-isi {{ padding: {T.SP_4} {T.SP_5}; }}
+.admin-kartu-baris-isi > p {{ margin: 0 0 {T.SP_3}; }}
+.admin-kartu-baris-isi > :last-child {{ margin-bottom: 0; }}
+.admin-baris-ubah {{ margin-left: auto; }}
+.admin-baris-ubah > summary {{ list-style: none; cursor: pointer; }}
+.admin-baris-ubah > summary::-webkit-details-marker {{ display: none; }}
+.admin-baris-ubah[open] {{ flex: 1 1 100%; margin-left: 0; }}
+.admin-baris-ubah[open] > :not(summary) {{ margin-top: {T.SP_3}; }}
+.admin-baris-ubah[open] > form {{ display: grid; gap: {T.SP_3}; justify-items: start; }}
+.admin-ubah-buka {{ display: none; }}
+.admin-baris-ubah[open] .admin-ubah-tutup {{ display: none; }}
+.admin-baris-ubah[open] .admin-ubah-buka {{ display: inline; }}
 .admin-kesiapan .admin-kaki-garis {{ margin: 0; padding: {T.SP_4} {T.SP_5}; border-top: 1px solid {T.ADMIN_BORDER}; }}
 .admin-kesiapan-aksi {{ flex: none; }}
 .admin-kesiapan-syarat {{ margin-left: auto; }}

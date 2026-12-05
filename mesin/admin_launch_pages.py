@@ -10,7 +10,7 @@ import admin_harga_pages as hg
 import admin_pola
 import admin_sakelar_pages as sak
 from admin_daftar_pages import sel_nama
-from admin_komponen import kepala_cari, lipat_aksi
+from admin_komponen import badge_aktif, baris_aksi, kartu_baris, kepala_cari, teks_meta
 
 
 def e(nilai):
@@ -244,18 +244,18 @@ def _kartu_dukungan(r,form_dukungan):
     """Dukungan pengguna (dulu bagian dari lipatan Kesehatan sistem); form ubah tetap di rutenya sendiri."""
     support=r.get('dukungan_config')
     if not support:
-        return ('<section class="admin-kartu" id="dukungan"><h3>Dukungan pengguna</h3>'
-                '<p><span class="admin-badge">Belum siap</span></p><p>%s</p></section>')%e(COPY_DUKUNGAN_BELUM)
+        return kartu_baris('dukungan','Dukungan pengguna',badge_aktif(False,'Siap','Belum siap'),'',
+                           isi_atas=teks_meta(COPY_DUKUNGAN_BELUM))
     publik=dukungan.proyeksi_publik(support)
-    ubah=lipat_aksi('Ubah kontak dukungan…','admin-tombol admin-tombol-sekunder',form_dukungan) if form_dukungan else ''
-    return ('<section class="admin-kartu" id="dukungan"><div class="admin-fitur-kepala"><h3>Dukungan pengguna</h3>'
-            '<span class="admin-badge bien">Siap</span></div>'
-            '<dl class="admin-rincian"><dt>WhatsApp Business</dt><dd>%s</dd><dt>Jam layanan</dt><dd>%s</dd>'
-            '<dt>Respons awal</dt><dd>Maksimal %d hari kerja</dd><dt>Status awal</dt><dd>Maksimal %d hari kerja</dd></dl>%s'
-            '<p class="admin-meta">WhatsApp adalah kanal komunikasi, bukan bukti kepemilikan akun. Reset hanya setelah verifikasi independen; bila tidak tersedia, reset ditahan.</p>'
-            '<details class="admin-detail-teknis"><summary>Detail teknis</summary><p class="admin-meta">Revisi %d.</p></details></section>')%(
-                e(publik.whatsapp_label),e(publik.jam_layanan_label),
-                support.sla_respons_hari,support.sla_status_hari,ubah,support.revisi)
+    isi=('<dl class="admin-rincian"><dt>WhatsApp Business</dt><dd>%s</dd><dt>Jam layanan</dt><dd>%s</dd>'
+         '<dt>Respons awal</dt><dd>Maksimal %d hari kerja</dd><dt>Status awal</dt><dd>Maksimal %d hari kerja</dd></dl>'
+         '<p class="admin-meta">WhatsApp adalah kanal komunikasi, bukan bukti kepemilikan akun. Reset hanya setelah verifikasi independen; bila tidak tersedia, reset ditahan.</p>'
+         '<details class="admin-detail-teknis"><summary>Detail teknis</summary><p class="admin-meta">Revisi %d.</p></details>')%(
+             e(publik.whatsapp_label),e(publik.jam_layanan_label),
+             support.sla_respons_hari,support.sla_status_hari,support.revisi)
+    baris=baris_aksi('Kontak dukungan',teks_meta('Nomor yang tampil di halaman bantuan dan pesan otomatis.'),
+                     'Ubah kontak',form_dukungan)
+    return kartu_baris('dukungan','Dukungan pengguna',badge_aktif(True,'Siap','Belum siap'),baris,isi_atas=isi)
 
 
 def _syarat_qris(kesiapan):
@@ -274,16 +274,26 @@ def _kepala_qris(tahap):
     return '<span class="admin-badge admin-status-besar%s">%s</span>'%(varian,e(teks))
 
 
+def _detail_teknis(teks):
+    return '<details class="admin-detail-teknis"><summary>Detail teknis</summary>%s</details>'%teks_meta(teks)
+
+
 def _kartu_pembayaran(r,form_pembayaran):
     cfg=r.get('pembayaran_config')
     tahap=cfg['tahap'] if cfg else None
-    ubah=lipat_aksi('Ubah status QRIS…','admin-tombol',form_pembayaran) if form_pembayaran else ''
-    teknis=('<details class="admin-detail-teknis"><summary>Detail teknis</summary><p class="admin-meta">Tahap internal: %s · revisi %d.</p></details>'%(e(tahap),cfg['revisi'])) if cfg else ''
-    # Stepper empat tahap dibuang (S2); tahap saat ini tetap terbaca sebagai badge di kepala kartu ini.
-    return ('<section class="admin-kartu admin-kartu-fitur" id="pembayaran"><div class="admin-fitur-kepala"><h3>Pembayaran QRIS (Midtrans)</h3>%s</div>'
-            '<p>%s</p>%s%s<p class="admin-meta">%s</p></section>')%(
-                _kepala_qris(tahap),e(DAMPAK_TAHAP.get(tahap,'Status pembayaran QRIS tidak tersedia.')),
-                ubah,teknis,e(COPY_ATURAN_QRIS))
+    teknis=('Tahap internal: %s · revisi %d.'%(tahap,cfg['revisi'])) if cfg else ''
+    judul='Status sekarang: %s'%(BADGE_TAHAP[tahap][0] if tahap in BADGE_TAHAP else 'tidak bisa dibaca')
+    dampak=teks_meta(DAMPAK_TAHAP.get(tahap,'Status pembayaran QRIS tidak tersedia.'))
+    detail=_detail_teknis(teknis) if teknis else ''
+    if form_pembayaran:
+        keterangan=dampak
+        panel=teks_meta(COPY_ATURAN_QRIS)+form_pembayaran+detail
+    else:
+        # Baca-saja tanpa blok ubah: aturan tampil sebagai keterangan; teknis tetap terlipat.
+        keterangan=dampak+teks_meta(COPY_ATURAN_QRIS)+detail
+        panel=''
+    return kartu_baris('pembayaran','Pembayaran QRIS (Midtrans)',_kepala_qris(tahap),
+                       baris_aksi(judul,keterangan,'Ubah status',panel))
 
 
 def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):

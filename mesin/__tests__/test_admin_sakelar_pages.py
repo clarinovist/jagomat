@@ -259,4 +259,5 @@ def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
 def test_kepala_area_menampilkan_jumlah_hidup_per_area():
     isi = _semua(_daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db")))
     assert '<h2>Penjualan dan pembayaran</h2><span class="admin-meta">0/3 hidup</span>' in isi
-    assert '<h2>Kelas dan jadwal</h2><span class="admin-meta">2/5 hidup</span>' in isi
+    assert '<h2>Kelas dan jadwal</h2><span class="admin-meta">1/4 hidup</span>' in isi
+    assert '<h2>Pesan</h2><span class="admin-meta">1/1 hidup</span>' in isi

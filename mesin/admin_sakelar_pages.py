@@ -27,7 +27,7 @@ from typing import AbstractSet, Mapping, Optional, Sequence, Tuple
 import feature_switch
 import pengaturan_les as pl
 import sakelar_registry
-from admin_komponen import badge_aktif, e, lipat_aksi
+from admin_komponen import badge_aktif, baris_aksi, e, kartu_baris, lipat_aksi, teks_meta
 from admin_rekening_pages import KEADAAN_KOSONG, KEADAAN_TERISI, RUTE_REKENING
 
 RUTE = "/admin/sakelar"
@@ -88,8 +88,7 @@ AREA = (
     ("pendaftaran-layanan", "Pendaftaran",
      ("DAFTAR_AKUN_ANAK", "DAFTAR_GURU")),
     ("kelas-jadwal", "Kelas dan jadwal",
-     ("jadwal_tetap_aktif", "izin_guru_aktif", "private_otomatis_aktif", "pengganti_tawar_aktif",
-      "wa_antrean_aktif")),
+     ("jadwal_tetap_aktif", "izin_guru_aktif", "private_otomatis_aktif", "pengganti_tawar_aktif")),
     ("ruang-anak", "Ruang Anak dan laporan",
      ("guru_tugas_aktif", "cek_ulang_aktif", "laporan_lengkap_aktif", "honor_guru_aktif")),
     ("belajar", "Fitur belajar",
@@ -97,6 +96,7 @@ AREA = (
       "OSN_MATERI_DASAR", "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA", "lomba_unggah_aktif")),
     ("latihan-harian", "Latihan Harian",
      ("LATIHAN_HARIAN", "ulangi_soal_aktif", "xp_level_aktif")),
+    ("pesan", "Pesan", ("wa_antrean_aktif",)),
     ("panel-guru", "Panel Guru",
      ("panel_guru_aktif", "profil_murid_guru_aktif", "notifikasi_guru_aktif")),
 )
@@ -401,9 +401,9 @@ def halaman_pendaftaran_galat() -> str:
 
 
 def halaman_pendaftaran_baca(dibuka: bool) -> str:
-    """Sesi tanpa kuki (baca-saja): status saja, tanpa form."""
-    return ('<section class="admin-kartu" id="pendaftaran"><div class="admin-fitur-kepala">'
-            '<h2>Pendaftaran mandiri: %s</h2>%s</div>'
-            '<p class="admin-meta">%s</p></section>'
-            % ("dibuka" if dibuka else "ditutup",
-               badge_status(dibuka, teks_aktif="Dibuka", teks_mati="Ditutup"), e(COPY_TANPA_SESI)))
+    """Sesi tanpa kuki (baca-saja): status dan keterangan saja, tanpa form."""
+    return kartu_baris(
+        "pendaftaran", "Pendaftaran mandiri",
+        badge_status(dibuka, teks_aktif="Dibuka", teks_mati="Ditutup"),
+        baris_aksi("Pendaftaran baru", teks_meta(COPY_TANPA_SESI), "", ""),
+    )

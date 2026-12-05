@@ -545,28 +545,29 @@ def test_pendaftaran_kontrak_form_tidak_berubah():
     assert 'Diminta untuk setiap perubahan pengaturan.' in isi
 
 
-def test_bagian_pendaftaran_di_pengaturan_layanan_punya_id_dan_pratinjau_dalam_details():
+def test_bagian_pendaftaran_di_pengaturan_layanan_punya_id_dan_pratinjau_dalam_blok_ubah():
     isi = pages.render_bagian_pendaftaran(_status_pendaftaran(False), csrf="c", token="t")
 
-    assert '<section class="admin-kartu admin-pendaftaran" id="pendaftaran"' in isi
-    assert '<details><summary>Pratinjau saat ditutup</summary>' in isi
-    assert isi.index('<form') < isi.index('<details>')  # form selalu terlihat, pratinjau terlipat
-    assert "pendaftaran" not in [sid for _g, daftar in pages.GRUP_SECTION for sid in daftar]
-    assert pages.MENU_INDUK["pendaftaran"] == "sakelar"
+    assert '<section class="admin-kartu admin-kartu-baris" id="pendaftaran" aria-labelledby="judul-pendaftaran">' in isi
+    assert '<span class="admin-ubah-tutup">Lihat pratinjau</span>' in isi
+    # form selalu di dalam baris pertama (terlipat); pratinjau di baris kedua (juga terlipat)
+    assert isi.index('<details class="admin-baris-ubah">') < isi.index('<form class="admin-form-bagian"') < isi.index("</details>")
+    assert isi.index("</details>") < isi.index('class="admin-pratinjau"')
 
 
 def test_pendaftaran_status_teks_dan_pratinjau_mengikuti_keadaan():
     buka = pages.render_bagian_pendaftaran(_status_pendaftaran(True, "closed_standard"), csrf="c", token="t")
     tutup = pages.render_bagian_pendaftaran(_status_pendaftaran(False, "closed_maintenance"), csrf="c", token="t")
 
-    assert "Pendaftaran mandiri: dibuka</h2>" in buka and "admin-titik-netral" not in buka
+    assert '<h2 id="judul-pendaftaran"><span class="admin-titik-status" aria-hidden="true"></span>Pendaftaran mandiri</h2>' in buka
+    assert '<span class="admin-badge admin-status-besar bien">Dibuka</span>' in buka and "admin-titik-netral" not in buka
     assert "pesan ini belum tampil" in buka
     assert '<div class="admin-pratinjau"><strong>Pendaftaran baru sedang ditutup</strong>' in buka
-    assert "Pendaftaran mandiri: ditutup</h2>" in tutup and "admin-titik-netral" in tutup
+    assert '<span class="admin-titik-status admin-titik-netral" aria-hidden="true"></span>Pendaftaran mandiri</h2>' in tutup
+    assert '<span class="admin-badge admin-status-besar">Ditutup</span>' in tutup
     assert 'name="dibuka" value="1" checked' not in tutup
     assert '<div class="admin-pratinjau"><strong>Pendaftaran sementara ditutup untuk pemeliharaan</strong>' in tutup
     assert "Pesan tersimpan. Pratinjau diperbarui setelah pengaturan disimpan." in tutup
-
 
 def test_riwayat_tab_jenis_dan_kartu_tabel_di_tiga_tampilan():
     import admin_riwayat_pages as rw

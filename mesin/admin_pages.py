@@ -18,7 +18,7 @@ import admin_pola
 import font_lokal
 from admin_antrean_pages import AntreanAdmin, SinyalNav, render_antrean
 from admin_ikon import ikon
-from admin_komponen import badge_aktif as _badge_aktif, lipat_aksi as _lipat_aksi, badge_status as _badge_status, e as _e, hidden_filter as _hidden_filter, opsi as _opsi, pager as _pager, pisah_kepala_cari as _pisah_kepala_cari, waktu as _waktu
+from admin_komponen import badge_aktif as _badge_aktif, badge_status as _badge_status, e as _e, hidden_filter as _hidden_filter, opsi as _opsi, pager as _pager, pisah_kepala_cari as _pisah_kepala_cari, waktu as _waktu, baris_aksi as _baris_aksi, kartu_baris as _kartu_baris, teks_meta as _teks_meta
 from admin_daftar_pages import render_keluarga, render_siswa  # noqa: F401 (API publik admin_pages)
 from admin_riwayat_pages import nav_riwayat, render_audit_batch, render_riwayat, render_riwayat_ai, render_riwayat_guru  # noqa: F401 (API publik admin_pages)
 import brand
@@ -721,32 +721,37 @@ def _pratinjau_pendaftaran(status) -> str:
         'Pendaftaran sementara ditutup untuk pemeliharaan'
         if status.pesan_kode == 'closed_maintenance' else 'Pendaftaran baru sedang ditutup'
     )
+    return (
+        '<div class="admin-pratinjau"><strong>%s</strong></div>'
+        '<p class="admin-meta">Pesan tersimpan. Pratinjau diperbarui setelah pengaturan disimpan.</p>'
+        % _e(pesan)
+    )
+
+
+def _keterangan_pratinjau(status) -> str:
+    """Keterangan baris Pratinjau: apa yang dilihat calon pengguna dan apakah pesannya sedang tampil."""
     keadaan = (
         "Saat ini pendaftaran dibuka, jadi pesan ini belum tampil."
         if status.dibuka else "Saat ini pendaftaran ditutup, jadi pesan ini yang tampil."
     )
-    return (
-        '<p class="admin-meta">Yang dilihat calon pengguna jika pendaftaran ditutup. %s</p>'
-        '<div class="admin-pratinjau"><strong>%s</strong></div>'
-        '<p class="admin-meta">Pesan tersimpan. Pratinjau diperbarui setelah pengaturan disimpan.</p>'
-        % (keadaan, _e(pesan))
-    )
+    return "Yang dilihat calon pengguna jika pendaftaran ditutup. " + keadaan
 
 
 def render_bagian_pendaftaran(status, *, csrf: str, token: str) -> str:
     """Bagian "Pendaftaran mandiri" di halaman Pengaturan layanan (sakelar ke-6); POST tetap ke /admin/pendaftaran."""
     dibuka = bool(status.dibuka)
-    return (
-        '<section class="admin-kartu admin-pendaftaran" id="pendaftaran" aria-labelledby="judul-pendaftaran">'
-        '<div class="admin-fitur-kepala"><h2 id="judul-pendaftaran">'
-        '<span class="admin-titik-status%s" aria-hidden="true"></span>Pendaftaran mandiri: %s</h2>%s</div>'
-        '<p class="admin-meta">Perubahan tidak memengaruhi login yang sudah ada.</p>%s'
-        '<details><summary>Pratinjau saat ditutup</summary>%s</details></section>' % (
-            "" if dibuka else " admin-titik-netral", "dibuka" if dibuka else "ditutup",
-            _badge_aktif(dibuka, "Dibuka", "Ditutup"),
-            _lipat_aksi("Ubah pengaturan pendaftaran…", "admin-tombol", _form_pendaftaran(status, csrf, token)),
-            _pratinjau_pendaftaran(status),
-        )
+    baris = _baris_aksi(
+        "Pendaftaran baru", _teks_meta("Perubahan tidak memengaruhi login yang sudah ada."), "Ubah",
+        _form_pendaftaran(status, csrf, token),
+    ) + _baris_aksi(
+        "Pratinjau saat ditutup", _teks_meta(_keterangan_pratinjau(status)),
+        "Lihat pratinjau", _pratinjau_pendaftaran(status),
+    )
+    titik = "" if dibuka else " admin-titik-netral"
+    return _kartu_baris(
+        "pendaftaran", "Pendaftaran mandiri", _badge_aktif(dibuka, "Dibuka", "Ditutup"), baris,
+        judul_id="judul-pendaftaran",
+        judul_depan='<span class="admin-titik-status%s" aria-hidden="true"></span>' % titik,
     )
 
 

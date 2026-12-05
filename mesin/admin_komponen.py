@@ -107,6 +107,48 @@ def lipat_aksi(ringkasan: str, kelas_ringkasan: str, isi: str) -> str:
             % (e(kelas_ringkasan), e(ringkasan), isi))
 
 
+TEKS_TUTUP_UBAH = "Sembunyikan"
+
+
+def teks_meta(teks: str) -> str:
+    """Keterangan kecil di baris kartu; teks di-escape."""
+    return '<p class="admin-meta">%s</p>' % e(teks)
+
+
+def baris_aksi(judul: str, keterangan_html: str, label: str, isi_html: str) -> str:
+    """Satu baris kartu bergaya sakelar: judul dan keterangan di kiri, tombol ubah terlipat di kanan.
+
+    `keterangan_html` sudah HTML (pakai teks_meta). `isi_html` kosong berarti baca-saja: baris tanpa <details>."""
+    aksi = ""
+    if isi_html:
+        aksi = (
+            '<details class="admin-baris-ubah"><summary class="admin-antrean-cta">'
+            '<span class="admin-ubah-tutup">%s</span><span class="admin-ubah-buka">%s</span></summary>%s</details>'
+            % (e(label), TEKS_TUTUP_UBAH, isi_html)
+        )
+    return (
+        '<li class="admin-sakelar-baris"><div class="admin-sakelar-isi"><strong>%s</strong>%s</div>%s</li>'
+        % (e(judul), keterangan_html, aksi)
+    )
+
+
+def kartu_baris(id_: str, judul: str, badge_html: str, baris_html: str, *, isi_atas: str = "",
+                judul_id: str = "", judul_depan: str = "") -> str:
+    """Kartu bergaya baris (mockup sakelar): kepala judul dan badge, blok isi opsional, lalu daftar baris.
+
+    `judul` di-escape; `judul_depan` (HTML, mis. titik status) ditaruh sebelum judul di dalam h2.
+    `baris_html` kosong berarti tanpa daftar baris."""
+    atribut_judul = ' id="%s"' % e(judul_id) if judul_id else ""
+    aria = ' aria-labelledby="%s"' % e(judul_id) if judul_id else ""
+    isi = '<div class="admin-kartu-baris-isi">%s</div>' % isi_atas if isi_atas else ""
+    daftar = '<ul class="admin-sakelar-daftar" aria-label="%s">%s</ul>' % (e(judul), baris_html) if baris_html else ""
+    return (
+        '<section class="admin-kartu admin-kartu-baris" id="%s"%s><div class="admin-sakelar-kepala">'
+        '<h2%s>%s%s</h2>%s</div>%s%s</section>'
+        % (e(id_), aria, atribut_judul, judul_depan, e(judul), badge_html, isi, daftar)
+    )
+
+
 def waktu(nilai: Optional[str]) -> str:
     return e(L.tanggal(nilai))
 

@@ -2,6 +2,7 @@
 import re
 
 import admin_launch_pages as ui
+from test_admin_sakelar_kartu_baris import _baris_ubah
 
 
 def _rows():
@@ -182,7 +183,7 @@ def test_operasional_kartu_qris_awam_tanpa_jargon_dan_prasyarat_satu_kolom():
     isi = ui.operasional(_ringkas(siap=False), _form_pembayaran(), "")
     kartu = _kartu(isi, "pembayaran")
 
-    assert "<h3>Pembayaran QRIS (Midtrans)</h3>" in kartu and "Sakelar pembayaran" not in isi
+    assert "<h2>Pembayaran QRIS (Midtrans)</h2>" in kartu and "Sakelar pembayaran" not in isi
     # S2: stepper empat langkah dibuang; tahap saat ini tetap terbaca di badge kepala kartu.
     assert 'aria-current="step"' not in isi and 'class="admin-stepper"' not in isi
     assert '<span class="admin-badge admin-status-besar bien">Buka</span>' in kartu
@@ -197,13 +198,18 @@ def test_operasional_kartu_qris_awam_tanpa_jargon_dan_prasyarat_satu_kolom():
     assert '<details class="admin-kesiapan-syarat"><summary class="admin-antrean-cta">Lihat syarat</summary>' in lengkap and "Syarat membuka QRIS · 4 dari 4 siap" in lengkap
 
 
-def test_operasional_sandi_di_dalam_details_untuk_qris_dan_dukungan():
+def test_operasional_sandi_di_dalam_blok_ubah_untuk_qris_dan_dukungan():
     isi = ui.operasional(_ringkas(), _form_pembayaran(), ui.formulir_dukungan("c", "t", _config()))
 
-    sisa = re.sub(r'<details class="admin-aksi-ubah">.*?</details>', "", isi, flags=re.S)
+    blok = _baris_ubah(isi)
+    assert len(blok) == 2
+    sisa = isi
+    for potongan in blok:
+        sisa = sisa.replace(potongan, "")
     assert 'name="reauth"' not in sisa and isi.count('name="reauth"') == 2
-    assert isi.count('<details class="admin-aksi-ubah"><summary class="admin-tombol">Ubah status QRIS…</summary>') == 1
-    assert 'Ubah kontak dukungan…</summary><form method="post" action="/admin/layanan/dukungan"' in isi
+    assert '<span class="admin-ubah-tutup">Ubah status</span>' in blok[0]
+    assert '<span class="admin-ubah-tutup">Ubah kontak</span>' in blok[1]
+    assert 'action="/admin/layanan/dukungan"' in blok[1]
 
 
 def test_operasional_urutan_bagian_dan_id_tetap_ada():
@@ -279,7 +285,7 @@ def test_operasional_tanpa_config_dukungan_netral_bukan_kotak_merah():
 
     kartu = _kartu(isi, "dukungan")
     assert "admin-galat" not in kartu and 'role="alert"' not in kartu
-    assert '<span class="admin-badge">Belum siap</span>' in kartu and "kontak publik ditahan" in kartu
+    assert '<span class="admin-badge admin-status-besar">Belum siap</span>' in kartu and "kontak publik ditahan" in kartu
     assert "migrator" not in isi and "<form" not in isi
     assert '<span class="admin-badge perhatian">2 perlu dilihat</span>' in isi  # cadangan + dukungan
 
