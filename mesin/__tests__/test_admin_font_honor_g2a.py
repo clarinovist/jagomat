@@ -98,8 +98,8 @@ def test_aturan_les_menampilkan_nilai_honor_aktif_dan_flag_baca_saja(siap):
     assert "Akses guru pengganti sampai laporan dikirim" in isi
     assert "Ubah di Sakelar" in isi and 'href="/admin/sakelar' in isi
     assert "pengganti_tawar_aktif" not in badan  # penulis tetap satu: form Sakelar lama
-    # Form aturan lama tidak berubah isiannya.
-    assert set(re.findall(r'name="(\w+)"', _form(isi, RUTE_LES))) == set(pl.DEFINISI) | {"csrf", "tinjauan"}
+    # Form aturan lama tidak berubah isiannya, kecuali sandi admin wajib (N2, 5 Des 2026).
+    assert set(re.findall(r'name="(\w+)"', _form(isi, RUTE_LES))) == set(pl.DEFINISI) | {"csrf", "tinjauan", "reauth"}
 
 
 def test_simpan_honor_di_aturan_les_dibaca_juga_oleh_halaman_honor_lama(siap):
