@@ -1,6 +1,5 @@
 """Probe soal C→B→C: bank/arsip sintetis, reader tetap mengenali seluruh ID."""
 from release_catalog_pair import TULIS as KATALOG_TULIS, BACA as KATALOG_BACA
-import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 
 BERSAMA = r'''
 import hashlib,json,os
