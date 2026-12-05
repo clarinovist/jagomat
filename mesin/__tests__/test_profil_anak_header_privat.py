@@ -17,13 +17,10 @@ SKRIP_INLINE = re.compile(r"<script(?P<attr>[^>]*)>(?P<isi>.*?)</script>", re.S)
 HANDLER_INLINE = re.compile(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", re.S)
 
 
-@pytest.fixture(params=["dengan_pendamping", "tanpa_pendamping"])
-def profil(request, tmp_path, monkeypatch):
-    """Tanpa tombol Pendamping halaman tidak memuat penanda panel yang memicu jalur privat di `_kirim`: header privat
-    harus tetap berlaku (bukan kebetulan dari isi halaman)."""
-    if request.param == "tanpa_pendamping":
-        import child_header
-        monkeypatch.setattr(child_header, "tombol_pendamping", lambda *a, **k: "")
+@pytest.fixture
+def profil(tmp_path, monkeypatch):
+    """Halaman anak tanpa tombol Pendamping (fitur sudah dilepas): header privat harus tetap berlaku, bukan kebetulan
+    dari isi halaman."""
     s = ServerUji(tmp_path, monkeypatch)
     with s.buka() as kon:
         anak = database.tambah_siswa(kon, "Anak Sintetis", "P3", pemilik="guru")
@@ -74,10 +71,8 @@ def test_profil_anak_punya_skrip_inline_yang_diverifikasi(profil):
 
 
 def test_profil_anak_tanpa_pendamping_memang_tanpa_penanda_panel(tmp_path, monkeypatch):
-    # penjaga varian: tanpa tombol, isi halaman tidak memuat penanda panel/latihan/bagikan yang mengalihkan `_kirim`
+    # penjaga: isi halaman tidak memuat penanda panel/latihan/bagikan yang mengalihkan `_kirim`
     import assistant_browser
-    import child_header
-    monkeypatch.setattr(child_header, "tombol_pendamping", lambda *a, **k: "")
     s = ServerUji(tmp_path, monkeypatch)
     try:
         with s.buka() as kon:
