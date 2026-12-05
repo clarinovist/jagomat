@@ -34,7 +34,7 @@ def _stempel():
 
 
 def _refund_langsung(server, admin, order_id, catatan="kebijakan"):
-    data = {**token_langsung(admin, ap.AKSI_REFUND, order_id), "catatan_kode": catatan}
+    data = {**token_langsung(admin, ap.AKSI_REFUND, order_id), "catatan_kode": catatan, "transfer_balik": "1"}
     return minta_admin(server, REFUND, admin, data)
 
 

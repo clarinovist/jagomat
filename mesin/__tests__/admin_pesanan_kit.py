@@ -32,7 +32,7 @@ TERBIT_LAMA = HALAMAN + "/terbit"  # aksi admin dihapus (D1-2): kini rute tak di
 RUTE_AKSI = (PERIKSA, REFUND)  # aksi lama; aksi purna (voucher) ada di RUTE_PURNA dan diuji terpisah
 RUTE_PURNA = (VOUCHER,)
 AKSI_RUTE = {PERIKSA: ap.AKSI_PERIKSA, REFUND: ap.AKSI_REFUND, VOUCHER: ap.AKSI_VOUCHER}
-ISIAN_BAWAAN = {REFUND: {"catatan_kode": "permintaan_pembeli"}, VOUCHER: {"catatan_kode": "kelas"}}
+ISIAN_BAWAAN = {REFUND: {"catatan_kode": "permintaan_pembeli", "transfer_balik": "1"}, VOUCHER: {"catatan_kode": "kelas"}}
 TAK_ADA = "/admin/tidak-ada"
 ORDER_ASING = "ord_" + "0" * 32
 POLA_FORM = re.compile(r'<form method="post" action="([^"]+)"[^>]*>(.*?)</form>', re.S)

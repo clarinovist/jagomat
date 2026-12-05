@@ -211,7 +211,7 @@ def test_refund_sukses_dicatat_oleh_admin_sesi_tanpa_panggilan_provider(bayar, a
 
 def test_refund_idempoten_replay_form_sama(bayar, admin):
     order, _trx = order_lunas(bayar, admin)
-    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan"}
+    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan", "transfer_balik": "1"}
     assert hasil_dari(minta_admin(bayar, REFUND, admin, data)[2]) == "refund_dicatat"
     kode, _i, tajuk = minta_admin(bayar, REFUND, admin, data)
     assert (kode, hasil_dari(tajuk)) == (303, "refund_sudah_ada")
@@ -248,7 +248,7 @@ def test_refund_order_tanpa_receipt_konflik_409_tanpa_catatan(bayar, admin):
     ({"catatan_kode": ""}, (), None),
     ({"catatan_kode": "' OR 1=1 --"}, (), None),
     (None, ("catatan_kode",), None),
-    (None, (), {"nominal": "1"}),
+    (None, (), {"nominal_lain": "1"}),
     (None, (), {"akun_id": "akun_x"}),
 ])
 def test_refund_isian_tak_sah_400_tanpa_efek(bayar, admin, ganti, hapus, ekstra):

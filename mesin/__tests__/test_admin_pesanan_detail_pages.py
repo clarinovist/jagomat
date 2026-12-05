@@ -20,6 +20,7 @@ FORMS = {"periksa": TOKEN, "refund": TOKEN}
 
 def _detail(**ganti):
     dasar = {"order_id": ORDER, "akun": "akun_a1a1a1a1", "status": "belum_bayar", "dibuat": "2026-11-18T10:00:00",
+             "rupiah": 49000,
              "kedaluwarsa": "2026-11-19T10:00:00", "cara": "qris", "nominal": None, "jumlah_bukti": 0,
              "langkah": ({"kode": "dibuat", "waktu": "2026-11-18T10:00:00", "jumlah": 0},)}
     return {**dasar, **ganti}

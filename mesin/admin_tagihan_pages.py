@@ -1,7 +1,7 @@
 """Kerangka render bersama halaman "Detail tagihan" (pola layar 48) untuk tiga jenis pembayaran admin.
 
 Satu bentuk untuk Peta Kemampuan, Latihan Harian, dan Paket Belajar: jejak "Kotak masuk › Tagihan <kode>", kepala
-"Tagihan · <anak>" dengan chip status, lalu tiga bagian berurutan tanpa JavaScript: Ringkasan, Bukti, Perjalanan.
+"Tagihan · <anak>" dengan chip status, lalu tiga tab (Ringkasan, Bukti (n), Perjalanan) lewat `?tab=` tanpa JavaScript.
 Aksi yang tidak bisa dibatalkan (mis. catat pengembalian dana) ditaruh pemanggil di `admin_pola.zona_bahaya`.
 
 Modul ini murni: tanpa I/O dan tanpa form sendiri (token tetap dibuat modul pemanggil dengan pola yang sudah ada).
@@ -29,6 +29,11 @@ COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
 COPY_BUKA = "Buka"
 COPY_UNDUH_PDF = "Unduh PDF"  # PDF selalu diunduh (lihat admin_verifikasi_http._header_bukti)
 COPY_SALIN = "Salin"
+RUTE_TAGIHAN = RUTE_KOTAK_MASUK + "/tagihan"  # sama dengan admin_pembayaran_semua.RUTE_TAGIHAN
+TAB_RINGKASAN, TAB_BUKTI, TAB_PERJALANAN = "ringkasan", "bukti", "perjalanan"
+TAB_TAGIHAN = (TAB_RINGKASAN, TAB_BUKTI, TAB_PERJALANAN)
+LABEL_TAB = "Bagian tagihan"
+COPY_TAB_BUKTI = "Bukti (%d)"
 # Nada chip per status seragam (`admin_pembayaran_semua.S_*`); status asing tampil netral.
 NADA_STATUS = {
     "menunggu": "perhatian",
@@ -164,9 +169,34 @@ def perjalanan(langkah: Sequence[Mapping]) -> str:
             % "".join(_satu_langkah(x) for x in langkah))
 
 
+def tab_dari(nilai) -> str:
+    """Tab dari `?tab=`; kosong atau nilai asing = Ringkasan (tanpa galat)."""
+    return nilai if nilai in TAB_TAGIHAN else TAB_RINGKASAN
+
+
+def tab_bagian(kode: str, aktif: str, jumlah_bukti: int) -> str:
+    """Tab Ringkasan / Bukti (n) / Perjalanan (role=tablist, tautan ?tab=); server tetap otoritatif tanpa JavaScript."""
+    butir = [(label, "%s?kode=%s&tab=%s" % (RUTE_TAGIHAN, kode, nama), nama == aktif)
+             for nama, label in ((TAB_RINGKASAN, "Ringkasan"), (TAB_BUKTI, COPY_TAB_BUKTI % jumlah_bukti),
+                                 (TAB_PERJALANAN, "Perjalanan"))]
+    return admin_pola.tab_baris(LABEL_TAB, butir)
+
+
+def _isi_tab(aktif: str, pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
+             bahaya_html: str) -> str:
+    """Isi satu tab. Zona bahaya (pengembalian dana) hanya menempel di tab Ringkasan."""
+    if aktif == TAB_BUKTI:
+        return bukti(daftar_bukti)
+    if aktif == TAB_PERJALANAN:
+        return perjalanan(langkah)
+    return ringkasan(pasangan_ringkasan) + (bahaya_html or "")
+
+
 def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label_status: str,
             pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
-            aksi_html: str = "", bahaya_html: str = "") -> str:
-    """Susun satu halaman detail tagihan: jejak, kepala, Ringkasan, Bukti, Perjalanan, lalu zona bahaya (opsional)."""
+            tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "") -> str:
+    """Susun satu halaman detail tagihan: jejak, kepala, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan)."""
+    aktif = tab_dari(tab)
     return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html)
-            + ringkasan(pasangan_ringkasan) + bukti(daftar_bukti) + perjalanan(langkah) + (bahaya_html or ""))
+            + tab_bagian(kode, aktif, len(daftar_bukti))
+            + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html))

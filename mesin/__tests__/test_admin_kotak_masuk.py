@@ -301,14 +301,17 @@ def test_tagihan_peta_ringkasan_bukti_perjalanan_dan_refund_di_zona_bahaya(bayar
     order, _trx = order_lunas(bayar, admin)
     kode, isi, _t = minta_admin(bayar, KOTAK + "/tagihan?kode=" + order["order_id"], admin)
     assert kode == 200
-    assert "Tagihan · " in isi and "<h2>Ringkasan</h2>" in isi and "<h2>Bukti</h2>" in isi
-    assert "<h2>Perjalanan</h2>" in isi
-    assert 'class="admin-tabel admin-tabel-kartu"' in isi
-    assert '<th scope="col">Keadaan</th>' in isi
-    # Refund yang sudah ada pindah ke zona bahaya; form + handler tidak berubah.
+    assert "Tagihan · " in isi and "<h2>Ringkasan</h2>" in isi
+    assert 'role="tablist"' in isi and "Bukti (" in isi and "Perjalanan" in isi
+    assert "<h2>Bukti</h2>" not in isi and "<h2>Perjalanan</h2>" not in isi  # hanya tab terpilih yang dirender
+    # Refund yang sudah ada pindah ke zona bahaya (tab Ringkasan); form + handler tidak berubah.
     assert 'class="admin-kartu admin-zona-bahaya"' in isi and 'action="/admin/pesanan/refund"' in isi
     assert 'name="reauth"' in isi
     assert tp.COPY_JUDUL % "" in isi
+    _kode, bukti, _t = minta_admin(bayar, KOTAK + "/tagihan?kode=" + order["order_id"] + "&tab=bukti", admin)
+    assert "<h2>Bukti</h2>" in bukti and 'class="admin-tabel admin-tabel-kartu"' in bukti
+    assert '<th scope="col">Keadaan</th>' in bukti
+    assert 'action="/admin/pesanan/refund"' not in bukti  # zona refund hanya di tab Ringkasan
 
 
 def test_tagihan_langganan_harian_memakai_kerangka_sama_tanpa_form_refund(hidup):  # noqa: F811
@@ -320,10 +323,11 @@ def test_tagihan_langganan_harian_memakai_kerangka_sama_tanpa_form_refund(hidup)
     kode, isi, _t = minta_admin(hidup, KOTAK + "/tagihan?kode=" + oid, admin)
     assert kode == 200
     assert "Anak Alfa (#%d)" % murid.siswa_id in isi
-    assert "<h2>Ringkasan</h2>" in isi and "<h2>Bukti</h2>" in isi and "<h2>Perjalanan</h2>" in isi
+    assert "<h2>Ringkasan</h2>" in isi and "<h2>Bukti</h2>" not in isi
     assert "Latihan Harian" in isi and "Bulanan" in isi
-    assert 'href="/admin/langganan/bukti?id=' in isi                     # bukti lewat rute yang sudah ada
     assert 'action="/admin/pesanan/refund"' not in isi                  # refund Peta saja, tanpa pintu samping
+    _kode, bukti, _t = minta_admin(hidup, KOTAK + "/tagihan?kode=" + oid + "&tab=bukti", admin)
+    assert "<h2>Bukti</h2>" in bukti and 'href="/admin/langganan/bukti?id=' in bukti  # bukti lewat rute yang sudah ada
 
 
 def test_tagihan_kode_tak_dikenal_atau_tak_ada_404_identik(hidup):  # noqa: F811

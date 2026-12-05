@@ -98,10 +98,10 @@ def test_http_refund_ditolak_403_tanpa_efek_setelah_lima_sandi_ulang_gagal(bayar
     order, _trx = order_lunas(bayar, admin)
     laju_masuk._reset()
     for _ in range(laju_masuk.BATAS_GAGAL):
-        data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan",
+        data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan", "transfer_balik": "1",
                 "reauth": SALAH}
         assert minta_admin(bayar, REFUND, admin, data)[0] == 403
-    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan"}
+    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan", "transfer_balik": "1"}
     assert minta_admin(bayar, REFUND, admin, data)[0] == 403         # sandi benar, tetap diblokir
     assert baris_refund() == []
     laju_masuk._reset()                                              # jendela lewat (state in-memory dibuang)

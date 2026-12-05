@@ -54,7 +54,7 @@ def _detail(bayar, admin, oid):
 
 
 def test_form_refund_memuat_textarea_alasan_dengan_batas_dan_petunjuk():
-    form = dui._form_refund(("c", "t"))
+    form = dui._form_refund(("c", "t"), 49000)
     assert '<textarea id="refund-keterangan" name="keterangan" rows="2" maxlength="200"' in form
     assert dui.COPY_PETUNJUK_ALASAN_TEKS in form and "nomor HP" in dui.COPY_PETUNJUK_ALASAN_TEKS
     # Tanpa JS textarea ikut terkirim kosong; bersama kode lain itu sah di server.

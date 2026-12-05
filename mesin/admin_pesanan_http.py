@@ -8,7 +8,9 @@ SEBELUM ledger dibaca. Aturan yang ditegakkan di sini:
   langganan: `h._token_final` (CSRF + tinjauan bertanda tangan terikat aksi dan sesi + sandi ulang)
   dan wajib sesi berkuki.
 - `order_id` hanya dari tinjauan bertanda tangan (`target_id`), bukan field form. Form periksa harus
-  kosong dan form refund hanya `catatan_kode` (+ `keterangan` alasan tulis sendiri); field lain (termasuk `akun_id`) = 400.
+  kosong dan form refund hanya `catatan_kode` (+ `keterangan` alasan tulis sendiri, `nominal` opsional, dan
+  `transfer_balik` = centang wajib); field lain (termasuk `akun_id`) = 400. Nominal tidak sah, centang kosong, atau
+  tabel nominal belum terpasang untuk refund sebagian = galat sebelum tulisan.
   `keterangan` (K5b): wajib dan divalidasi (`pesanan_refund_alasan`) bila kode `lainnya`; kosong diabaikan untuk kode lain,
   berisi + kode lain = 400. Teks tidak sah = 400 dengan copy khusus; tabel alasan belum terpasang = 503.
 - Periksa: `akun_id` dibaca dari ledger di server, bukan dari form; hanya bila gerbang pembayaran terbuka
@@ -69,12 +71,14 @@ import pesanan_midtrans
 import pesanan_rekening
 import pesanan_admin_order
 import pesanan_refund_alasan as refund_alasan
+import pesanan_refund_nominal as refund_nominal
 import pesanan_status as st
 import purna
 from admin_komponen import e as _e
 from admin_pesanan_aksi import periksa_order
 from schema_pesanan import CATATAN_REFUND
 from schema_purna import CATATAN_PAKAI
+import schema_refund_nominal
 
 RUTE = ui.RUTE
 RUTE_PERIKSA = ui.RUTE_PERIKSA
@@ -82,6 +86,7 @@ RUTE_REFUND = ui.RUTE_REFUND
 RUTE_VOUCHER = ui.RUTE_VOUCHER
 RUTE_ORDER = ui.RUTE_ORDER
 RUTE_TAGIHAN = bayar_semua.RUTE_TAGIHAN
+RUTE_ANAK = "/admin?section=siswa"  # detail anak admin (tab Ringkasan)
 AKSI_PERIKSA = "periksa_pesanan"
 AKSI_REFUND = "catat_refund_pesanan"
 AKSI_VOUCHER = "catat_voucher_pakai"
@@ -154,9 +159,9 @@ def _saring_cari(baris, q: str):
                  if kunci in (b.nama_anak or "").lower() or kunci in (b.order_id or "").lower())
 
 
-def _tagihan_query(penangan) -> str:
-    """Kode tagihan dari query Detail tagihan; bentuk tak dikenal (`ord_`/`hor_`/`kor_` + 32 hex) = 404."""
-    return tagihan_baca.periksa_kode(h._query(penangan, diizinkan={"kode"}).get("kode"))
+def _query_tagihan(penangan) -> dict:
+    """Query Detail tagihan: `kode` (bentuk tak dikenal = 404 lewat `periksa_kode`) dan `tab` (nilai asing = Ringkasan)."""
+    return h._query(penangan, diizinkan={"kode", "tab"})
 
 
 def _detail_query(penangan):
@@ -276,6 +281,7 @@ def _get_detail(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     try:
         detail = _baca_detail(order_id)
+        detail = None if detail is None else _dengan_rupiah(detail)
         gerbang = _runtime_periksa(penangan) is not None
         forms = {} if detail is None else _token_detail(penangan, principal, detail, gerbang)
     except PermissionError:
@@ -303,12 +309,27 @@ def _token_refund(penangan, principal, detail):
             admin_security.buat_tinjauan(akun, sesi, AKSI_REFUND, {"target_id": detail["order_id"]}))
 
 
+def _dengan_rupiah(detail: dict) -> dict:
+    """Detail + `rupiah` (tagihan `pesanan_order`, batas nominal refund) dari ledger; dict baru, hanya baca."""
+    with pesanan.buka(h._path_admin()) as kon:
+        return {**detail, "rupiah": refund_nominal.rupiah_order(kon, detail["order_id"])}
+
+
+def _anak_tagihan(detail: dict, nama) -> str:
+    """Anak sebagai tombol ke detail anak admin bila id-nya ada; tanpa id = teks biasa (tanpa tautan palsu)."""
+    siswa_id = detail.get("siswa_id")
+    label = tagihan_ui.label_anak(nama, siswa_id)
+    if isinstance(siswa_id, int) and not isinstance(siswa_id, bool):
+        return admin_pola.tombol_baris(label, "%s&id=%d" % (RUTE_ANAK, siswa_id))
+    return _e(label)
+
+
 def _pasangan_tagihan(detail, nama) -> tuple:
     """Ringkasan Detail tagihan untuk semua jenis: anak, produk, nominal persis, status, waktu, kode."""
     label = masuk_ui.COPY_STATUS.get(detail["status"], detail["status"])
     produk = detail["produk"] + (" · " + detail["paket"] if detail.get("paket") else "")
     pasangan = [
-        ("Anak", _e(tagihan_ui.label_anak(nama, detail.get("siswa_id")))),
+        ("Anak", _anak_tagihan(detail, nama)),
         ("Produk", _e(produk)),
     ]
     if detail.get("akun"):
@@ -329,28 +350,33 @@ def _zona_tagihan(detail, gerbang, token) -> str:
         aksi = ui.aksi_tersedia({"status": detail.get("status_mentah"), "purna": detail.get("purna") or {}},
                                 gerbang)
         if ui.AKSI_REFUND in aksi:
-            return dui.zona_refund(dui.form_refund(token) if token else "")
+            return dui.zona_refund(dui.form_refund(token, detail["rupiah"]) if token else "")
         return ""
     if detail["status"] != bayar_semua.S_LUNAS:
         return ""
-    catatan = ('<p class="admin-meta">Pengembalian dana baru tersedia untuk Peta Kemampuan. '
-               'Untuk paket ini, catat di luar aplikasi dan hubungi pemilik.</p>')
+    catatan = ('<p class="admin-meta">Pengembalian dana lewat aplikasi belum didukung untuk jenis paket ini. '
+               'Catat di luar aplikasi dan hubungi pemilik.</p>')
     return admin_pola.zona_bahaya("Pengembalian dana", catatan)
 
 
 def _get_tagihan(penangan, principal) -> None:
     try:
-        kode = _tagihan_query(penangan)
+        query = _query_tagihan(penangan)
+        kode = tagihan_baca.periksa_kode(query.get("kode"))
     except (ValueError, pesanan.PesananDataTidakSah):
         return h._tidak_ada(penangan)
+    tab = tagihan_ui.tab_dari(query.get("tab"))
     try:
         detail = tagihan_baca.baca(h._path_admin(), kode, alur.waktu_sekarang())
         if detail is None:
             return h._tidak_ada(penangan)
+        if detail["jenis"] == bayar_semua.JENIS_PETA:
+            detail = _dengan_rupiah(detail)
         siswa_id = detail.get("siswa_id")
         nama = bayar_semua.nama_anak(frozenset([siswa_id]) if siswa_id is not None else ()).get(siswa_id)
         gerbang = _runtime_periksa(penangan) is not None
-        token = _token_refund(penangan, principal, detail)
+        ringkasan = tab == tagihan_ui.TAB_RINGKASAN
+        token = _token_refund(penangan, principal, detail) if ringkasan else None
     except PermissionError:
         return h._galat(penangan, 403, ui.COPY_GALAT_FORM)
     except _GALAT_BACA:
@@ -360,13 +386,13 @@ def _get_tagihan(penangan, principal) -> None:
     aksi = ("" if detail["status"] != bayar_semua.S_MENUNGGU else
             '<a class="admin-tombol" href="%s">%s</a>' % (
                 _e(bayar_semua.jalur_verifikasi(detail["jenis"], detail["order_id"])), _e(masuk_ui.COPY_PERIKSA)))
-    bahaya_html = _zona_tagihan(detail, gerbang, token)
+    bahaya_html = _zona_tagihan(detail, gerbang, token) if ringkasan else ""
     _kirim(penangan, principal,
            tagihan_ui.halaman(kode=detail["order_id"], nama_anak=nama, siswa_id=siswa_id,
                               status=detail["status"], label_status=label,
                               pasangan_ringkasan=_pasangan_tagihan(detail, nama),
                               daftar_bukti=detail["bukti"], langkah=detail["langkah"],
-                              aksi_html=aksi, bahaya_html=bahaya_html),
+                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html),
            judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL,
            skrip="data-konfirmasi" in bahaya_html, skrip_tambahan=tagihan_browser.SKRIP_SALIN_KODE)
 
@@ -500,7 +526,9 @@ def _periksa(penangan, principal, order_id: str, data: dict) -> str:
     return "periksa_ok" if hasil.ok else "periksa_gagal"
 
 
-_FIELD_REFUND = ({"catatan_kode"}, {"catatan_kode", "keterangan"})
+# Field form refund (K1b): `nominal` terkirim selalu (kosong = penuh); `transfer_balik` hanya bila dicentang.
+_FIELD_REFUND = frozenset({"catatan_kode", "keterangan", "nominal", "transfer_balik"})
+TANDA_CENTANG = "1"
 
 
 def _keterangan_refund(catatan: str, data: dict):
@@ -516,17 +544,59 @@ def _keterangan_refund(catatan: str, data: dict):
     return refund_alasan.normalisasi(teks)
 
 
-def _refund(principal, order_id: str, data: dict) -> str:
-    if set(data) not in _FIELD_REFUND:
+class _TransferBalikBelumDicentang(ValueError):
+    """Centang "uang sudah saya transfer balik" tidak ada: tidak ada tulisan."""
+
+
+class _NominalTidakSah(ValueError):
+    """Nominal bukan angka bulat 1..tagihan: tidak ada tulisan."""
+
+
+class _NominalBelumAktif(Exception):
+    """Refund sebagian sebelum tabel nominal dimigrasikan: fail-closed, tidak ada tulisan."""
+
+
+def _periksa_field_refund(data: dict) -> None:
+    if "catatan_kode" not in data or not set(data) <= _FIELD_REFUND:
         raise ValueError("isian tidak sah")
+
+
+def _pastikan_transfer_balik(data: dict) -> None:
+    """Centang transfer balik wajib di server; tanpa centang tidak ada tulisan."""
+    if data.get("transfer_balik") != TANDA_CENTANG:
+        raise _TransferBalikBelumDicentang()
+
+
+def _nominal_refund(kon, order_id: str, teks):
+    """Nominal dari form, digit saja: kosong atau sama tagihan = penuh (None); 1..tagihan-1 = sebagian."""
+    bersih = (teks or "").strip()
+    if not bersih:
+        return None
+    if not (bersih.isascii() and bersih.isdigit()):
+        raise _NominalTidakSah()
+    nominal = int(bersih)
+    tagihan = refund_nominal.rupiah_order(kon, order_id)
+    if not 0 < nominal <= tagihan:
+        raise _NominalTidakSah()
+    if nominal == tagihan:
+        return None
+    if not schema_refund_nominal.terpasang(kon):
+        raise _NominalBelumAktif()
+    return nominal
+
+
+def _refund(principal, order_id: str, data: dict) -> str:
+    _periksa_field_refund(data)
     catatan = data["catatan_kode"]
     if catatan not in CATATAN_REFUND:
         raise ValueError("catatan_kode tidak sah")
     keterangan = _keterangan_refund(catatan, data)
+    _pastikan_transfer_balik(data)
     with pesanan.buka(h._path_admin(), tulis_data=True) as kon:
+        nominal = _nominal_refund(kon, order_id, data.get("nominal"))
         hasil = pesanan.catat_refund(
             kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang(),
-            keterangan=keterangan)
+            keterangan=keterangan, nominal=nominal)
     return "refund_dicatat" if hasil["baru"] else "refund_sudah_ada"
 
 
@@ -581,6 +651,12 @@ def tangani_post(penangan, jalur) -> bool:
         h._galat(penangan, 403, ui.COPY_GALAT_FORM)
     except refund_alasan.AlasanTidakSah:
         h._galat(penangan, 400, dui.COPY_GALAT_ALASAN_REFUND)
+    except _TransferBalikBelumDicentang:
+        h._galat(penangan, 400, dui.COPY_GALAT_TRANSFER_BALIK)
+    except _NominalTidakSah:
+        h._galat(penangan, 400, dui.COPY_GALAT_NOMINAL)
+    except _NominalBelumAktif:
+        h._galat(penangan, 503, dui.COPY_NOMINAL_BELUM_AKTIF)
     except (LookupError, pesanan.PesananTidakDitemukan):
         h._tidak_ada(penangan)
     except pesanan.PesananKonflik:

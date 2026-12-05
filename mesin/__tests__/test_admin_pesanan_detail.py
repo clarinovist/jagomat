@@ -326,7 +326,7 @@ def test_refund_ganda_beda_isi_409_catatan_pertama_tetap(bayar, admin):
     order, _trx = order_lunas(bayar, admin)
     form = form_order(_detail(bayar, admin, order["order_id"]))[REFUND]      # halaman dibuka sekali, dikirim dua kali
     kirim = lambda kode_alasan: minta_admin(bayar, REFUND, admin, {  # noqa: E731
-        **form, "reauth": SANDI_ADMIN, "catatan_kode": kode_alasan})
+        **form, "reauth": SANDI_ADMIN, "catatan_kode": kode_alasan, "transfer_balik": "1"})
     assert kirim("kebijakan")[0] == 303
     kode, isi, _t = kirim("kesalahan_sistem")  # bukan lainnya: lainnya wajib alasan teks (K5b)
     assert kode == 409 and "Traceback" not in isi
@@ -336,7 +336,7 @@ def test_refund_ganda_beda_isi_409_catatan_pertama_tetap(bayar, admin):
 
 def test_refund_ulang_isi_sama_idempoten_303_sudah_ada(bayar, admin):
     order, _trx = order_lunas(bayar, admin)
-    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan"}
+    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan", "transfer_balik": "1"}
     assert hasil_dari(minta_admin(bayar, REFUND, admin, data)[2], order["order_id"]) == "refund_dicatat"
     kode, _i, tajuk = minta_admin(bayar, REFUND, admin, data)
     assert (kode, hasil_dari(tajuk, order["order_id"])) == (303, "refund_sudah_ada")
@@ -346,7 +346,7 @@ def test_refund_ulang_isi_sama_idempoten_303_sudah_ada(bayar, admin):
 def test_refund_status_tak_layak_belum_bayar_409_tanpa_catatan(bayar, admin):
     order, _trx = order_bayar(bayar)
     sebelum = _stempel(bayar)
-    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan"}
+    data = {**token_langsung(admin, ap.AKSI_REFUND, order["order_id"]), "catatan_kode": "kebijakan", "transfer_balik": "1"}
     kode, isi, _t = minta_admin(bayar, REFUND, admin, data)
     assert kode == 409 and "receipt" not in isi.lower()
     assert _stempel(bayar) == sebelum
@@ -355,7 +355,7 @@ def test_refund_status_tak_layak_belum_bayar_409_tanpa_catatan(bayar, admin):
 def test_refund_order_tak_ada_404_identik(bayar, admin):
     order_lunas(bayar, admin)
     acuan = minta_admin(bayar, TAK_ADA, admin, {"x": "1"})
-    data = {**token_langsung(admin, ap.AKSI_REFUND, ORDER_ASING), "catatan_kode": "kebijakan"}
+    data = {**token_langsung(admin, ap.AKSI_REFUND, ORDER_ASING), "catatan_kode": "kebijakan", "transfer_balik": "1"}
     kode, isi, _t = minta_admin(bayar, REFUND, admin, data)
     assert (kode, isi) == acuan[:2] and kode == 404
 
@@ -376,7 +376,8 @@ def test_refund_transfer_lunas_dari_detail_dicatat_ke_transfer_refund(transfer):
 def test_tinjauan_dari_detail_tidak_berlaku_untuk_order_lain_karena_target_ada_di_tanda_tangan(bayar, admin):
     satu, _ = order_lunas(bayar, admin)
     isi = _detail(bayar, admin, satu["order_id"])
-    data = {**form_order(isi)[REFUND], "reauth": SANDI_ADMIN, "catatan_kode": "kebijakan", "order_id": ORDER_ASING}
+    data = {**form_order(isi)[REFUND], "reauth": SANDI_ADMIN, "catatan_kode": "kebijakan", "transfer_balik": "1",
+            "order_id": ORDER_ASING}
     assert minta_admin(bayar, REFUND, admin, data)[0] == 400          # field order_id asing ditolak
     assert baris_refund() == []
     data.pop("order_id")

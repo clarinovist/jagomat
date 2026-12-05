@@ -1,0 +1,73 @@
+"""Halaman Tagihan bertab (K1b): Ringkasan / Bukti (n) / Perjalanan lewat ?tab=, zona refund hanya di Ringkasan,
+anak sebagai tombol ke detail anak, dan kalimat "belum didukung" untuk jenis selain Peta. Data sintetis."""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import admin_pembayaran_semua as bayar_semua  # noqa: E402
+import admin_pesanan_http as ap  # noqa: E402
+import admin_tagihan_pages as tagihan_ui  # noqa: E402
+from admin_pesanan_kit import login_admin, minta_admin, order_lunas  # noqa: E402
+from pesanan_http_kit import bayar, jam, keluarga, server, tertutup  # noqa: E402,F401
+
+KOTAK = "/admin/pesanan"
+
+
+@pytest.fixture()
+def admin(bayar):
+    return login_admin(bayar)
+
+
+@pytest.fixture()
+def lunas(bayar, admin):
+    order, _trx = order_lunas(bayar, admin)
+    return order["order_id"]
+
+
+def _halaman(bayar, admin, order_id, tab=None):
+    jalur = KOTAK + "/tagihan?kode=" + order_id + ("" if tab is None else "&tab=" + tab)
+    kode, isi, _t = minta_admin(bayar, jalur, admin)
+    assert kode == 200
+    return isi
+
+
+def test_tab_bagian_menandai_tab_aktif_dan_menghitung_bukti():
+    isi = tagihan_ui.tab_bagian("kor_" + "a" * 32, tagihan_ui.TAB_BUKTI, 2)
+    assert isi.count('aria-selected="true"') == 1 and 'aria-selected="true"' in isi
+    assert "Bukti (2)" in isi and 'role="tablist"' in isi
+
+
+@pytest.mark.parametrize("nilai,hasil", [(None, "ringkasan"), ("", "ringkasan"), ("asing", "ringkasan"),
+                                         ("bukti", "bukti"), ("perjalanan", "perjalanan")])
+def test_tab_dari_nilai_asing_jatuh_ke_ringkasan(nilai, hasil):
+    assert tagihan_ui.tab_dari(nilai) == hasil
+
+
+def test_default_dan_tab_asing_menampilkan_ringkasan_dengan_zona_refund(bayar, admin, lunas):
+    for tab in (None, "asing"):
+        isi = _halaman(bayar, admin, lunas, tab)
+        assert "<h2>Ringkasan</h2>" in isi and "<h2>Bukti</h2>" not in isi
+        assert 'name="transfer_balik"' in isi
+
+
+def test_tab_perjalanan_tanpa_zona_refund(bayar, admin, lunas):
+    isi = _halaman(bayar, admin, lunas, "perjalanan")
+    assert "<h2>Perjalanan</h2>" in isi and "<h2>Ringkasan</h2>" not in isi
+    assert 'name="transfer_balik"' not in isi and 'name="nominal"' not in isi
+
+
+def test_anak_menjadi_tombol_ke_detail_anak_admin(bayar, admin, lunas):
+    isi = _halaman(bayar, admin, lunas)
+    assert re.search(r'<a class="admin-tombol[^"]*" href="/admin\?section=siswa&amp;id=\d+">Anak', isi)
+
+
+def test_zona_harian_dan_kelas_menyebut_belum_didukung_aplikasi():
+    for jenis in (bayar_semua.JENIS_HARIAN, bayar_semua.JENIS_KELAS):
+        zona = ap._zona_tagihan({"jenis": jenis, "status": bayar_semua.S_LUNAS}, False, None)
+        assert "belum didukung untuk jenis paket ini" in zona and "name=\"transfer_balik\"" not in zona
