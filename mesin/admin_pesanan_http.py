@@ -281,7 +281,7 @@ def _get_detail(penangan, principal) -> None:
         return h._tidak_ada(penangan)
     try:
         detail = _baca_detail(order_id)
-        detail = None if detail is None else _dengan_rupiah(detail)
+        detail = None if detail is None else _dengan_nominal_refund(detail)
         gerbang = _runtime_periksa(penangan) is not None
         forms = {} if detail is None else _token_detail(penangan, principal, detail, gerbang)
     except PermissionError:
@@ -311,10 +311,11 @@ def _token_refund(penangan, principal, detail):
             admin_security.buat_tinjauan(akun, sesi, AKSI_REFUND, {"target_id": detail["order_id"]}))
 
 
-def _dengan_rupiah(detail: dict) -> dict:
-    """Detail + `rupiah` (tagihan `pesanan_order`, batas nominal refund) dari ledger; dict baru, hanya baca."""
+def _dengan_nominal_refund(detail: dict) -> dict:
+    """Detail + `rupiah` (tagihan `pesanan_order`, batas nominal refund) dan `refund_nominal` dari ledger; dict baru, hanya baca."""
     with pesanan.buka(h._path_admin()) as kon:
-        return {**detail, "rupiah": refund_nominal.rupiah_order(kon, detail["order_id"])}
+        return {**detail, "rupiah": refund_nominal.rupiah_order(kon, detail["order_id"]),
+                "refund_nominal": refund_nominal.baca(kon, detail["order_id"])}
 
 
 def _anak_tagihan(detail: dict, nama) -> str:
@@ -343,7 +344,7 @@ def _pasangan_tagihan(detail, nama) -> tuple:
         ("Batas bayar", _e(tagihan_ui.tanggal(detail.get("kedaluwarsa")))),
         ("Kode tagihan", tagihan_ui.kode_salin(detail["order_id"])),
     ))
-    return tuple(pasangan)
+    return tuple(pasangan) + dui.baris_uang_kembali(detail.get("status_mentah"), detail.get("refund_nominal"))
 
 
 def _zona_tagihan(detail, gerbang, token) -> str:
@@ -352,7 +353,7 @@ def _zona_tagihan(detail, gerbang, token) -> str:
         aksi = ui.aksi_tersedia({"status": detail.get("status_mentah"), "purna": detail.get("purna") or {}},
                                 gerbang)
         if ui.AKSI_REFUND in aksi:
-            return dui.zona_refund(dui.form_refund(token, detail["rupiah"]) if token else "")
+            return dui.zona_refund(dui.form_refund(token, detail["rupiah"], detail.get("nominal")) if token else "")
         return ""
     if detail["status"] != bayar_semua.S_LUNAS:
         return ""
@@ -373,7 +374,7 @@ def _get_tagihan(penangan, principal) -> None:
         if detail is None:
             return h._tidak_ada(penangan)
         if detail["jenis"] == bayar_semua.JENIS_PETA:
-            detail = _dengan_rupiah(detail)
+            detail = _dengan_nominal_refund(detail)
         siswa_id = detail.get("siswa_id")
         nama = bayar_semua.nama_anak(frozenset([siswa_id]) if siswa_id is not None else ()).get(siswa_id)
         gerbang = _runtime_periksa(penangan) is not None

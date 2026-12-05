@@ -72,6 +72,10 @@ COPY_SATU_CATATAN = "Satu order hanya bisa punya satu catatan uang kembali."
 # K1b (5 Des 2026): nominal sebagian dan centang "uang sudah saya transfer balik" wajib (server juga memeriksa).
 COPY_LABEL_NOMINAL = "Nominal dikembalikan (Rp, tanpa titik)"
 COPY_PETUNJUK_NOMINAL = "Boleh sebagian, paling banyak %s."
+COPY_PETUNJUK_KODE_UNIK = (
+    "Boleh sebagian, paling banyak %s (tagihan). Orang tua mentransfer %s termasuk kode unik; "
+    "selisihnya dikembalikan di luar aplikasi bila perlu."
+)
 COPY_LABEL_TRANSFER_BALIK = "Uang sudah saya transfer balik ke rekening orang tua"
 COPY_GALAT_TRANSFER_BALIK = 'Centang "Uang sudah saya transfer balik" dulu. Tidak ada yang diubah.'
 COPY_GALAT_NOMINAL = (
@@ -145,7 +149,7 @@ def _form_periksa(token: Tuple[str, str]) -> str:
             'type="submit">%s</button></form>' % (ui.RUTE_PERIKSA, _hidden(*token), _SANDI, e(COPY_TOMBOL_PERIKSA)))
 
 
-def _form_refund(token: Tuple[str, str], tagihan: int) -> str:
+def _form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None) -> str:
     # K5a (4 Des 2026): wajib pilih, tanpa pilihan awal; server tetap menolak kode kosong/di luar enum.
     alasan = kontrol_pil.kartu_radio(
         "catatan_kode", [(k, COPY_ALASAN_REFUND[k], "") for k in URUTAN_ALASAN_REFUND],
@@ -153,16 +157,23 @@ def _form_refund(token: Tuple[str, str], tagihan: int) -> str:
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s%s%s%s'
             '<button class="admin-tombol admin-bahaya-garis" type="submit">%s</button></form>'
             % (ui.RUTE_REFUND, e(COPY_KONFIRMASI_REFUND), _hidden(*token), alasan, _alasan_teks(),
-               _isian_nominal(tagihan), _cek_transfer_balik(), _SANDI, e(COPY_TOMBOL_REFUND)))
+               _isian_nominal(tagihan, transfer), _cek_transfer_balik(), _SANDI, e(COPY_TOMBOL_REFUND)))
 
 
-def _isian_nominal(tagihan: int) -> str:
+def _petunjuk_nominal(tagihan: int, transfer: Optional[int]) -> str:
+    """Batas tetap tagihan; bila transfer memuat kode unik (beda dari tagihan), sebut jumlah yang ditransfer."""
+    if transfer is None or transfer == tagihan:
+        return COPY_PETUNJUK_NOMINAL % rupiah(tagihan)
+    return COPY_PETUNJUK_KODE_UNIK % (rupiah(tagihan), rupiah(transfer))
+
+
+def _isian_nominal(tagihan: int, transfer: Optional[int] = None) -> str:
     """Nominal uang kembali (K1b): bawaan = tagihan (refund penuh), boleh diturunkan (sebagian). Server tetap memeriksa."""
     return ('<div class="refund-nominal"><label for="refund-nominal">%s</label>'
             '<input id="refund-nominal" name="nominal" type="text" inputmode="numeric" pattern="[0-9]+" required '
             'value="%d" aria-describedby="refund-nominal-petunjuk">'
             '<p class="admin-meta" id="refund-nominal-petunjuk">%s</p></div>'
-            % (e(COPY_LABEL_NOMINAL), tagihan, e(COPY_PETUNJUK_NOMINAL % rupiah(tagihan))))
+            % (e(COPY_LABEL_NOMINAL), tagihan, e(_petunjuk_nominal(tagihan, transfer))))
 
 
 def _cek_transfer_balik() -> str:
@@ -171,11 +182,13 @@ def _cek_transfer_balik() -> str:
             % e(COPY_LABEL_TRANSFER_BALIK))
 
 
-def _baris_uang_kembali(detail: Mapping) -> tuple:
-    """Baris Ringkasan "Uang kembali" hanya untuk order yang sudah direfund: sebagian bila nominalnya tercatat."""
-    if detail.get("status") != STATUS_DIREFUND:
+def baris_uang_kembali(status: Optional[str], nominal: Optional[int]) -> tuple:
+    """Baris "Uang kembali" hanya untuk order yang sudah direfund: sebagian bila nominalnya tercatat.
+
+    Satu sumber untuk Detail order dan Detail tagihan; `status` harus status mentah (`direfund`).
+    """
+    if status != STATUS_DIREFUND:
         return ()
-    nominal = detail.get("refund_nominal")
     teks = COPY_DIKEMBALIKAN_SEBAGIAN % rupiah(nominal) if nominal else COPY_DIKEMBALIKAN_PENUH
     return ((COPY_LABEL_URAIAN_KEMBALI, e(teks)),)
 
@@ -224,7 +237,7 @@ def _ringkasan(detail: Mapping, nama_anak: Optional[str] = None, siswa_id=None) 
         ("Dibuat", _waktu(detail["dibuat"])),
         ("Batas bayar", _waktu(detail["kedaluwarsa"])),
         ("Kode tagihan", tp.id_tagihan(detail["order_id"])),
-    ) + _baris_uang_kembali(detail)
+    ) + baris_uang_kembali(detail["status"], detail.get("refund_nominal"))
     return tp.ringkasan(pasangan)
 
 
@@ -352,13 +365,13 @@ def _refund(detail: Mapping, gerbang_terbuka: bool, forms: Mapping) -> str:
     pur = detail.get("purna") or {}
     if ui.AKSI_REFUND not in ui.aksi_tersedia(detail, gerbang_terbuka):
         return _catatan(COPY_REFUND_VOUCHER_DIPAKAI) if pur.get("dipakai") else ""
-    form = form_refund(forms[ui.AKSI_REFUND], detail["rupiah"]) if ui.AKSI_REFUND in forms else ""
+    form = form_refund(forms[ui.AKSI_REFUND], detail["rupiah"], detail.get("nominal")) if ui.AKSI_REFUND in forms else ""
     return zona_refund(form)
 
 
-def form_refund(token: Tuple[str, str], tagihan: int) -> str:
+def form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None) -> str:
     """Form "Catat uang kembali" (token final admin); dipakai halaman Detail order dan Detail tagihan."""
-    return _form_refund(token, tagihan)
+    return _form_refund(token, tagihan, transfer)
 
 
 def zona_refund(form_html: str = "") -> str:
