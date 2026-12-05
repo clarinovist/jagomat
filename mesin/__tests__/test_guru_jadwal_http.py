@@ -717,9 +717,13 @@ def test_tautan_jadwal_tetap_tampil_saat_gerbang_menyala(server, jadwal, monkeyp
 
 def test_detail_kelompok_v2_form_laporan_sama_dengan_halaman_pertemuan(server, jadwal, jam, monkeypatch):
     """Form laporan kelompok memakai builder & POST handler yang sama; kepemilikan tetap 404 byte-identik."""
+    import types
+    import form_token
     import guru_panel_http
     import jadwal_store as js
     monkeypatch.setattr(guru_panel_http, "aktif", lambda: True)
+    # Token memuat detik sekarang; bekukan agar dua request tidak lintas detik dan menghasilkan token berbeda.
+    monkeypatch.setattr(form_token, "time", types.SimpleNamespace(time=lambda: 1796470173.0))
     jam.nilai = "2026-11-23T03:00:00"
     with js.buka(admin_store.BAWAAN) as kon:
         pid = kon.execute("SELECT id FROM jadwal_pertemuan WHERE kelompok_id=? ORDER BY ke LIMIT 1",
