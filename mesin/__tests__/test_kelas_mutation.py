@@ -119,7 +119,7 @@ KASUS = (
      ((PUTUSAN, '    if not baris or baris[0]["berakhir"] < kini:\n', "    if not baris:\n"),),
      (P + "test_akses_yang_sudah_berakhir_memulai_rantai_baru",)),
     ("rantai-akses-lintas-paket",
-     ((PUTUSAN, 'WHERE a.siswa_id=? AND o.paket=? ORDER BY a.id DESC"', 'WHERE a.siswa_id=? AND ? IS NOT NULL ORDER BY a.id DESC"'),),
+     ((PUTUSAN, 'WHERE a.siswa_id=? AND o.paket=?" + klausa', 'WHERE a.siswa_id=? AND ? IS NOT NULL" + klausa'),),
      (P + "test_rantai_per_paket_mini_tidak_menunggu_akhir_private",)),
     # --- masa paket per anak (banner perpanjang): kepemilikan dan order terbuka ---
     ("masa-paket-tanpa-filter-akun",
