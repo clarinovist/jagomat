@@ -80,7 +80,9 @@ def test_kosong_semua_refleksi_opsional_dan_arsip_utuh(server, tautan):
     status, isi, _ = _kirim(server, {'aksi': 'selesai', 'flow_kosong': '1', 'revisi_pekerjaan': '0'}, jalur)
     assert status == 200 and 'Latihan belum dikirim' in isi
     assert 'Boleh tanpa mengisi alasan' in isi
-    assert ' required' not in isi and ' checked' not in isi
+    import re
+    # Cek atribut pada tag form saja; teks "required" di komentar CSS bukan kontrol yang wajib diisi.
+    assert not re.search(r'<(input|select|textarea)\b[^>]*\s(required|checked)\b', isi)
     with server.buka() as kon:
         assert kon.execute('SELECT selesai FROM sesi').fetchone()[0] is None
         assert kon.execute('SELECT COUNT(*) FROM pengiriman_sesi').fetchone()[0] == 0
