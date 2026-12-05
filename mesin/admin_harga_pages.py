@@ -19,6 +19,7 @@ import admin_harga_baca as baca
 import admin_pola
 import harga
 import harga_aturan as a
+import harian_langganan_dasar as paket_harian
 import paket_belajar_katalog as katalog
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
@@ -58,6 +59,10 @@ COPY_SELISIH_BESAR = (
 )
 COPY_KONFIRMASI = "Saya yakin, harga ini memang benar (bisa jadi lebih dari 2 kali atau kurang dari separuh harga aktif)."
 COPY_HARGA_SAMA = "Harga baru sama dengan harga aktif. Tidak ada yang diubah."
+COPY_TANPA_BATAS = "tanpa batas latihan"
+COPY_SETARA_BULANAN = "setara ±Rp%s rb/bulan"
+BULAN_PER_TAHUN = 12
+RIBU = 1000
 COPY_PETA = "belum bisa diatur dari admin"
 COPY_BACA_SAJA = "baca-saja"
 COPY_RUMUS_DEPOSIT = "Tagihan setelah potongan deposit Peta = harga − %s."
@@ -164,11 +169,28 @@ def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
             + _baris_ubah(produk.kode, _form_produk(produk, token)))
 
 
+def _setara_bulanan(tahunan: int) -> str:
+    """Harga tahunan dibagi 12 bulan dalam ribuan, satu desimal dengan koma (299.000 -> 24,9)."""
+    return ("%.1f" % (tahunan / BULAN_PER_TAHUN / RIBU)).replace(".", ",")
+
+
+def _keterangan_harian(baris: baca.BarisHarian) -> str:
+    """Keterangan baris Latihan Harian (mockup): Bulanan tanpa batas; Tahunan setara harga per bulan."""
+    if baris.kode == paket_harian.PAKET_BULANAN:
+        teks = COPY_TANPA_BATAS
+    elif baris.kode == paket_harian.PAKET_TAHUNAN:
+        teks = COPY_SETARA_BULANAN % _setara_bulanan(baris.rupiah)
+    else:
+        return ""
+    return '<br><small class="admin-meta">%s</small>' % e(teks)
+
+
 def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optional[Token]) -> str:
     sumber = "diubah pada %s" % _time(baris.diubah) if baris.diubah else "nilai awal"
     if token is None:
-        return _baris(baris.label, rupiah(baris.rupiah), sumber, admin_pola.chip(COPY_BACA_SAJA, "netral"), "")
-    return (_baris(baris.label, rupiah(baris.rupiah), sumber, _ubah_tautan(baris.medan), "")
+        return _baris(baris.label, rupiah(baris.rupiah), sumber, admin_pola.chip(COPY_BACA_SAJA, "netral"),
+                      _keterangan_harian(baris))
+    return (_baris(baris.label, rupiah(baris.rupiah), sumber, _ubah_tautan(baris.medan), _keterangan_harian(baris))
             + _baris_ubah(baris.medan, _form_harian(baris, isian, token)))
 
 
