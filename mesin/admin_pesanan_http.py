@@ -286,6 +286,8 @@ def _get_detail(penangan, principal) -> None:
         forms = {} if detail is None else _token_detail(penangan, principal, detail, gerbang)
     except PermissionError:
         return h._galat(penangan, 403, ui.COPY_GALAT_FORM)
+    except pesanan.PesananTidakDitemukan:
+        return h._tidak_ada(penangan)
     except _GALAT_BACA:
         return _kirim(penangan, principal, ui.halaman_tidak_siap(), 503, judul=dui.JUDUL, subjudul=dui.SUBJUDUL)
     if detail is None:
@@ -379,6 +381,8 @@ def _get_tagihan(penangan, principal) -> None:
         token = _token_refund(penangan, principal, detail) if ringkasan else None
     except PermissionError:
         return h._galat(penangan, 403, ui.COPY_GALAT_FORM)
+    except pesanan.PesananTidakDitemukan:
+        return h._tidak_ada(penangan)
     except _GALAT_BACA:
         return _kirim(penangan, principal, masuk_ui.halaman_tidak_siap(), 503,
                       judul=masuk_ui.JUDUL, subjudul=masuk_ui.SUBJUDUL, skrip=False)
