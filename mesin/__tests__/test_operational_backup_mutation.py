@@ -40,7 +40,7 @@ def test_mutation_backup(tmp_path, name, old, new, test):
     mesin.mkdir()
     for p in (ROOT / 'mesin').glob('*.py'):
         shutil.copy2(p, mesin / p.name)
-    # Instrumen riset memuat konten internal kanonis, bukan data responden.
+    # Konten internal kanonis (playbook, pancingan) dibaca modul mesin, bukan data responden.
     shutil.copytree(ROOT / 'mesin/konten', mesin / 'konten')
     tests = mesin / '__tests__'
     tests.mkdir()
