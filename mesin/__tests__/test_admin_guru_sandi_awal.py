@@ -6,6 +6,8 @@ sandi lagi. Reauth tetap wajib.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -14,7 +16,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import admin_pages  # noqa: E402
 import auth  # noqa: E402
+from teacher_style import SKRIP_MATA_SANDI  # noqa: E402
 from test_admin_http_c import SANDI_ADMIN, _hidden, _login, _minta, server  # noqa: E402,F401
 
 ALIAS = "guru-sandi-awal"
@@ -132,3 +136,20 @@ def test_field_sandi_baru_dari_form_diabaikan(admin):
     assert sandi != KIRIMAN_ADMIN
     assert not auth.periksa_peran(ALIAS, KIRIMAN_ADMIN, "guru")
     assert auth.periksa_peran(ALIAS, sandi, "guru")
+
+
+def _hash_csp(skrip: str) -> str:
+    return "'sha256-%s'" % base64.b64encode(hashlib.sha256(skrip.encode()).digest()).decode()
+
+
+def test_kartu_sandi_awal_memuat_skrip_mata_sandi_dan_hash_csp_sama(admin):
+    # Arrange
+    skrip = SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN
+
+    # Act
+    _, isi, headers = _kirim(admin, _form(admin))
+
+    # Assert
+    assert "<script>" + skrip + "</script>" in isi
+    assert _hash_csp(skrip) in headers.get("Content-Security-Policy", "")
+    assert '<input type="password" readonly' in isi
