@@ -206,7 +206,7 @@ def test_ringkasan_hierarki_baca_total_antrean_dan_tanpa_mutasi(server, monkeypa
     total = int(re.search(r'· (\d+) hal menunggu keputusan', isi).group(1))
     assert total >= 32
     assert 'admin-nav-badge">%d<' % total in isi
-    assert re.search(r'Sistem \(\d+\)', isi)
+    assert re.search(r'Sistem <span class="admin-prioritas-jumlah">\(\d+\)</span>', isi)
     assert 'Cadangan belum terverifikasi' in isi
     for chip in ('Pendaftaran', 'Transfer rekening', 'QRIS', 'Cadangan'):
         assert chip in isi, chip
