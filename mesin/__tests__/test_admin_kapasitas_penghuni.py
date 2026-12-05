@@ -3,8 +3,10 @@
 Data sintetis. Bagian murni memakai kapasitas.bangun dan nama tiruan; dua tes HTTP memakai sesi nyata dari fixture
 test_sisa_mockup_admin_http, supaya jalur baca nama (kelompok, order -> murid) ikut teruji.
 """
+import re
 from datetime import date, timedelta
 
+import admin_kapasitas_pages as halaman
 import admin_kapasitas_penghuni as penghuni
 import admin_kapasitas_perguru as perguru
 import jadwal_dasar as jd
@@ -130,31 +132,40 @@ def test_nama_tidak_terbaca_memakai_label_cadangan_dan_sel_tetap_berlabel():
 
 # --- kartu Per guru (murni) ------------------------------------------------------------------------------------
 
-def test_terisi_per_minggu_menghitung_sel_semua_hari():
-    # Arrange: G1 terisi 4 sel Senin; G2 izin seharian Selasa (9 sel)
+def _baris_tabel_lipat(peta, guru):
+    total, terisi = kapasitas.menit_pekan(peta, guru, SENIN)
+    return {"guru": guru, "nama": guru, "blok_teks": "", "total": total, "terisi": terisi}
+
+
+def test_terisi_minggu_per_guru_memakai_jam_sama_dengan_tabel_lipat():
+    # Arrange: G1 terisi 2 jam (Private 15.00 + Mini 16.00) dari blok Senin; G2 izin seharian Selasa (blok 5 jam)
     sesi = [_sesi_private(), _sesi_mini()]
-    _peta, pekan = _peta_pekan(sesi, izin={(G2, SELASA)})
+    peta, _pekan = _peta_pekan(sesi, izin={(G2, SELASA)})
+    baris = [_baris_tabel_lipat(peta, G1), _baris_tabel_lipat(peta, G2)]
 
     # Act
-    hitung = perguru.terisi_per_minggu(pekan)
+    teks = halaman._teks_terisi_per_guru(baris)
 
-    # Assert
-    assert hitung == {G1: 4, G2: 9}
+    # Assert: teks sama dengan kolom jam tabel lipat "Semua guru pekan ini"
+    assert teks == {G1: "2 jam", G2: "5 jam"}
+    lipat = halaman.tabel_guru(baris)
+    assert "</meter>2 jam</span>" in lipat and "</meter>5 jam</span>" in lipat
 
 
 def test_kartu_per_guru_menampilkan_nama_di_sel_dan_kolom_minggu():
     sesi = [_sesi_private(), _sesi_mini()]
-    _peta, pekan = _peta_pekan(sesi, blok={G1: ((1, 900, 1200),)})
+    peta, pekan = _peta_pekan(sesi, blok={G1: ((1, 900, 1200),)})
     hasil = _label(sesi, pekan)
+    teks = halaman._teks_terisi_per_guru([_baris_tabel_lipat(peta, G1)])
 
-    html = perguru.kartu_per_guru(SENIN, None, perguru.Tampil(guru=True, hari=1), pekan, {G1: "Budi"}, hasil)
+    html = perguru.kartu_per_guru(SENIN, None, perguru.Tampil(guru=True, hari=1), pekan, {G1: "Budi"}, hasil, teks)
 
     assert '<th scope="col">Terisi / minggu</th>' in html
     assert '<td class="kap-g-isi">Anak Contoh Satu</td>' in html
     assert '<td class="kap-g-isi">Anak Contoh Satu, Kelas 4 Pagi</td>' in html
     assert html.count('<td class="kap-g-isi">') == 4
     assert html.count('<td class="kap-g-bisa">kosong</td>') == 5
-    assert '<td>4</td></tr>' in html
+    assert '<td>2 jam</td></tr>' in html
 
 
 def test_kartu_per_guru_tanpa_penghuni_tetap_menulis_terisi():
@@ -178,6 +189,18 @@ def test_nama_penghuni_di_escape_html():
 
 # --- HTTP nyata (data sintetis, sesi dari penempatan admin) ---------------------------------------------------
 
+def _teks_per_guru(isi: str, guru: str) -> str:
+    """Teks kolom Terisi / minggu pada baris guru di tabel Per guru."""
+    cocok = re.search(r'<th scope="row">%s</th>(?:<td[^>]*>[^<]*</td>)*<td>([^<]*)</td></tr>' % re.escape(guru), isi)
+    return cocok.group(1)
+
+
+def _teks_tabel_lipat(isi: str, guru: str) -> str:
+    """Teks jam pada kolom terisi baris guru di tabel lipat "Semua guru pekan ini"."""
+    cocok = re.search(r"<strong>%s</strong>(?:(?!</tr>).)*?</meter>([^<]*)</span>" % re.escape(guru), isi, re.S)
+    return cocok.group(1)
+
+
 def _halaman_per_guru(siap, admin, mulai_baku: str) -> str:
     tanggal = jd.tanggal_wib(mulai_baku)
     senin = kapasitas.senin_dari(tanggal)
@@ -196,6 +219,7 @@ def test_per_guru_sel_mini_menampilkan_nama_kelompok_dari_halaman_admin(siap, ad
 
     assert '<td class="kap-g-isi">Mini uji</td>' in isi
     assert "Terisi / minggu" in isi
+    assert _teks_per_guru(isi, "guru-b") == _teks_tabel_lipat(isi, "guru-b") != "—"
 
 
 def test_per_guru_sel_private_menampilkan_nama_murid_dari_halaman_admin(siap, admin, jam_tetap, server):
@@ -207,3 +231,4 @@ def test_per_guru_sel_private_menampilkan_nama_murid_dari_halaman_admin(siap, ad
     isi = _halaman_per_guru(siap, admin, mulai)
 
     assert '<td class="kap-g-isi">%s</td>' % NAMA_MURID_UJI in isi
+    assert _teks_per_guru(isi, "guru-b") == _teks_tabel_lipat(isi, "guru-b") != "—"

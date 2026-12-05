@@ -235,7 +235,7 @@ def _kartu_peta(view) -> str:
     tampil = view.get("tampil") or perguru.Tampil()
     if tampil.guru:
         return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"],
-                                      view.get("penghuni") or {})
+                                      view.get("penghuni") or {}, _teks_terisi_per_guru(view["baris_guru"]))
     return _kartu(
         perguru.kepala('<h2 id="h-peta">Peta kapasitas</h2>', senin, view["pilih"], tampil)
         + '<p class="admin-meta">%s</p>%s%s%s%s%s' % (
@@ -305,12 +305,22 @@ def _nama_kolom(baris) -> str:
     return '<strong>%s</strong><div>%s</div>' % (_e(baris["nama"]), tanda)
 
 
+def _jam_terisi(baris) -> str:
+    """Teks jam terisi sepanjang pekan satu guru. Satu rumus untuk kolom tabel lipat dan kolom Per guru."""
+    return "—" if not baris["total"] else _jam(baris["terisi"])
+
+
+def _teks_terisi_per_guru(baris_guru) -> dict:
+    """{guru: teks jam} dari baris yang sama dengan tabel lipat, supaya kedua tempat selalu sama."""
+    return {b["guru"]: _jam_terisi(b) for b in baris_guru}
+
+
 def _terisi_kolom(baris) -> str:
     total, terisi = baris["total"], baris["terisi"]
     if not total:
         return "—"
     return ('<span class="kap-beban"><meter class="kap-meter" min="0" max="%d" value="%d"></meter>%s</span>'
-            % (total, terisi, _e(_jam(terisi))))
+            % (total, terisi, _e(_jam_terisi(baris))))
 
 
 def _baris_guru_html(baris) -> str:
