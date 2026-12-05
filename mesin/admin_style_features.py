@@ -287,49 +287,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-cek-nominal input {{ flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }}
 .admin-keputusan-bukti .admin-tombol, .admin-keputusan-bukti .admin-form-tolak {{ margin-bottom: {T.SP_3}; }}
 .admin-bukti-kosong h2, .admin-keputusan-bukti h2 {{ margin: 0 0 {T.SP_2}; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
-.riset-grid-form {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_4}; }}
-.admin-dua-kolom .riset-grid-form {{ grid-template-columns: 1fr; }}
-.riset-aksi-atas form {{ margin: 0; }}
 .admin-kepala-aksi {{ display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: {T.SP_4}; }}
 .admin-kepala-aksi > div:first-child {{ flex: 1 1 22rem; min-width: 0; }}
 .admin-aksi-header {{ flex: 0 1 auto; max-width: 100%; }}
-.admin-aksi-header .riset-aksi-atas {{ margin: 0; justify-content: flex-end; }}
-.riset-stat .admin-stat > div {{ flex-direction: column; align-items: flex-start; gap: 2px; }}
-.riset-mulai form {{ display: flex; flex-direction: column; gap: {T.SP_4}; }}
-.riset-mulai > summary {{ display: flex; align-items: center; min-height: {T.TARGET_SENTUH}; cursor: pointer; color: {T.ADMIN_AKSEN}; font-weight: 600; }}
-.riset-mulai[open] > summary {{ margin-bottom: {T.SP_3}; }}
-.riset-mulai > h2 {{ margin-top: 0; }}
-.riset-mulai label {{ margin: 0; font-weight: 600; }}
-.riset-mulai .admin-catatan {{ margin: 0 0 {T.SP_4}; padding: {T.SP_4} {T.SP_4}; font-size: {T.UKURAN_TEKS_LABEL}; line-height: 1.5; }}
-.admin-kartu fieldset.riset-persetujuan {{ display: flex; flex-direction: column; gap: {T.SP_3}; margin: 0; padding: 0; border: 0; }}
-.riset-persetujuan legend {{ padding: 0 0 {T.SP_2}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.admin-kartu .riset-persetujuan label:has(input[type=checkbox]) {{ display: flex; align-items: flex-start; gap: {T.SP_2}; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} 0; background: none; font-weight: 400; }}
-.admin-kartu .riset-persetujuan input[type=checkbox] {{ flex: none; margin: 1px 0 0; }}
-.riset-kepala-filter {{ align-items: flex-end; }}
-.riset-filter {{ display: flex; flex-wrap: nowrap; align-items: flex-end; gap: {T.SP_3}; }}
-.admin-form-cari.riset-filter > label {{ flex: 0 1 180px; margin: 0; font-weight: 600; }}
-.riset-filter .admin-tombol {{ flex: none; }}
-.riset-kosong {{ display: flex; flex-direction: column; align-items: center; gap: {T.SP_2}; margin: 0; padding: {T.SP_7} {T.SP_5}; text-align: center; }}
-.riset-kosong span {{ max-width: 380px; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_BADAN_LAYAR}; line-height: 1.6; }}
-.riset-prompt {{ max-width: 50rem; font-size: {T.UKURAN_BAGIAN_DEWASA}; font-weight: 600; }}
-.riset-kode-baris {{ display: grid; grid-template-columns: 8rem 9rem minmax(0,1fr); gap: {T.SP_2}; align-items: center; }}
-.riset-tombol, .riset-aksi-form {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; align-items: end; margin-top: {T.SP_4}; }}
-.riset-aksi-form form {{ flex: 1 1 15rem; }}
-.riset-daftar-pertanyaan, .riset-daftar-sesi {{ list-style: none; margin: 0; padding: 0; }}
-.riset-daftar-pertanyaan li, .riset-sesi {{ padding: {T.SP_4}; border-bottom: 1px solid {T.ADMIN_BORDER}; }}
-.riset-daftar-pertanyaan li, .riset-daftar-pertanyaan li > div, .riset-sesi-kepala {{ display: flex; justify-content: space-between; align-items: start; gap: {T.SP_3}; }}
-.riset-daftar-pertanyaan > li {{ flex-wrap: wrap; }}
-.riset-daftar-pertanyaan > li > div {{ flex: 1 1 12rem; min-width: 0; }}
-.riset-daftar-pertanyaan > li > a {{ flex: none; }}
-.riset-daftar-pertanyaan p {{ margin: {T.SP_2} 0; }}
-.riset-daftar-pertanyaan > li > div > div {{ flex: 1; min-width: 0; }}
-.riset-daftar-sesi + .admin-pager {{ padding: 0 {T.SP_5} {T.SP_5}; }}
-.riset-sesi {{ display: block; text-decoration: none; }}
-.riset-sesi-meta {{ display: block; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
-.riset-nomor {{ min-width: 28px; font-weight: 600; }}
-.riset-matriks {{ min-width: 80rem; }}
-.riset-matriks q {{ display: block; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
-.riset-grid-ringkas {{ display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: {T.SP_4}; }}
 .sensor-tabel {{ min-width: 50rem; }}
 /* Pola bersama P0: zona bahaya, keadaan kosong, chip status, dan tabel kartu di HP. */
 .admin-zona-bahaya {{ border: 1px solid {T.ADMIN_BAHAYA_BORDER}; background: {T.ADMIN_BAHAYA_LATAR}; }}
@@ -438,9 +398,8 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-kartu {{ padding: {T.SP_5}; }}
   .admin-kepala {{ margin: {T.SP_5} 0; }}
   .admin-nav-mobile > summary {{ display: flex; flex-wrap: wrap; }}
-  .admin-nav-mobile .admin-nav-daftar, .admin-rincian, .riset-grid-form {{ grid-template-columns: 1fr; }}
+  .admin-nav-mobile .admin-nav-daftar, .admin-rincian {{ grid-template-columns: 1fr; }}
   .admin-kartu.admin-kartu-tabel {{ padding: 0; }}
-  .riset-filter {{ flex-wrap: wrap; }}
   .admin-kartu-kepala, .admin-kartu-catatan {{ padding-left: {T.SP_5}; padding-right: {T.SP_5}; }}
   .admin-kartu-kaki {{ padding: 0 {T.SP_5} {T.SP_5}; }}
   .admin-kepala-aksi .admin-form-cari, .admin-kepala-aksi > .admin-grup-cari {{ flex-basis: 100%; }}
@@ -451,10 +410,6 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-hari-angka {{ grid-template-columns: 1fr; gap: {T.SP_3}; }}
   .admin-stat {{ padding: {T.SP_4}; }}
   .admin-stepper {{ grid-template-columns: 1fr 1fr; }}
-  .riset-kode-baris {{ grid-template-columns: 1fr 1fr; }}
-  .riset-kode-baris span {{ grid-column: 1 / -1; }}
-  .riset-aksi-atas {{ display: grid; }}
-  .riset-aksi-atas .admin-tautan {{ width: 100%; }}
 }}
 @media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ scroll-behavior: auto; animation: none; transition: none; }} }}
 @media (forced-colors: active) {{ select:not([multiple]):not([size]) {{ background-image: none !important; }} }}

@@ -14,10 +14,6 @@ import pytest
 
 AKAR = Path(__file__).resolve().parents[1]
 KASUS = [
-    # Principal/akses: hapus pemeriksaan cookie hidup pada GET.
-    ("admin_research_http.py", "    try:\n        h._wajib_cookie(penangan, principal)\n    except PermissionError:\n        return None",
-     "    return principal", "test_admin_research_http.py",
-     "test_dashboard_privat_hanya_cookie_admin_dan_get_hilang_tidak_bootstrap", "cookie admin hidup wajib"),
     # Pemisahan bukti: jangan buang bukti saat status nonnarasi.
     ("research_store.py", "        if any((jawaban_responden, kutipan_responden, kode_utama, kode_tambahan, kutipan_terpilih)):\n            raise ValueError(\"jawaban nonnarasi tidak boleh membawa bukti\")",
      "        if False:\n            raise ValueError(\"jawaban nonnarasi tidak boleh membawa bukti\")",
@@ -31,19 +27,6 @@ KASUS = [
     ("research_store.py", "        kon.execute(\"DELETE FROM jawaban_riset WHERE wawancara_id=?\", (wawancara_id,))",
      "        pass", "test_admin_research_store.py",
      "test_tarik_consent_menghapus_semua_teks_tapi_audit_tanpa_payload", "assert"),
-    # Ekspor: jangan netralkan formula spreadsheet.
-    ("admin_research_service.py", "    if teks.startswith((\"=\", \"+\", \"-\", \"@\", \"\\t\", \"\\r\")):\n        return \"'\" + teks",
-     "    if False:\n        return \"'\" + teks", "test_admin_research_store.py",
-     "test_ekspor_csv_netral_formula_dan_tidak_membawa_actor", "'=FORMULA"),
-    # CSRF wajib pada form buat.
-    ("admin_research_http.py", "    h._cek_csrf(akun, sesi, csrf)", "    pass",
-     "test_admin_research_http.py",
-     "test_buat_wawancara_memerlukan_consent_csrf_dan_tidak_duplikat", "assert 303 == 403"),
-    # Reauth wajib pada penarikan consent.
-    ("admin_research_http.py", "    if not h._reauth(principal, sandi):\n        raise PermissionError(\"Autentikasi ulang tidak sah.\")",
-     "    if False:\n        raise PermissionError(\"Autentikasi ulang tidak sah.\")",
-     "test_admin_research_http.py",
-     "test_tarik_consent_perlu_reauth_dan_menghapus_teks", "assert 303 == 403"),
     # Revisi optimistik: jangan diam-diam memakai revisi server untuk tab lama.
     ("research_store.py", "        if int(wawancara[\"revisi\"]) != revisi_wawancara:\n            raise KonflikRiset(\"wawancara telah berubah\")",
      "        revisi_wawancara = int(wawancara[\"revisi\"])",

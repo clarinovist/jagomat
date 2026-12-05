@@ -54,7 +54,6 @@ SECTION = (
     ("lembaga", "Lembaga", "/admin/lembaga"),
     ("pemakaian", "Guru & pemakaian", "/admin/pemakaian"),
     ("profil_guru", "Profil guru publik", "/admin/profil-guru"),
-    ("riset", "Riset konsumen", "/admin/riset"),
     ("operasional", "Pengaturan layanan", "/admin/sakelar"),
     ("sakelar", "Sakelar fitur", "/admin/sakelar"),
     ("aturan_les", "Aturan les", "/admin/kelas/pengaturan-les"),
@@ -74,7 +73,7 @@ GRUP_SECTION = (
     ("Orang", ("siswa", "guru", "lembaga")),
     ("Konten", ("kurikulum", "lomba", "cek-topik", "templat", "profil_guru")),
     ("Sistem", ("sakelar", "aturan_les", "riwayat")),
-    (GRUP_LAINNYA, ("riset", "laporan")),
+    (GRUP_LAINNYA, ("laporan",)),
 )
 # Id section yang valid tetapi tidak punya butir menu sendiri: menyorot butir menu induknya.
 MENU_INDUK = {
@@ -123,8 +122,6 @@ def _judul_section(section: str) -> Tuple[str, str]:
         return "Pendaftaran", "Status pengaturan pendaftaran mandiri."
     if section == "riwayat":
         return "Riwayat admin", "Tindakan pengelola yang tercatat sejak fitur diaktifkan."
-    if section == "riset":
-        return "Riset konsumen", "Data wawancara eksploratif anonim untuk keputusan produk."
     judul, subjudul = {
         'ringkasan': ('Hari ini', L.hari_ini()),
         'perhatian': ('Perlu ditangani', 'Periksa hasil operasi yang memerlukan keputusan.'),

@@ -1,4 +1,4 @@
-"""F12 — Riset, Sakelar satu halaman, Aturan les, Riwayat filter Jenis, dan Laporan kosong.
+"""F12 — Sakelar satu halaman, Aturan les, Riwayat filter Jenis, dan Laporan kosong.
 
 Data SINTETIS. DB sakelar dan DB admin diarahkan ke tmp_path oleh fixture bersama; tidak ada DB nyata.
 """
@@ -30,7 +30,6 @@ SAKELAR = "/admin/sakelar"
 RUTE_LES = "/admin/kelas/pengaturan-les"
 LAPORAN = "/admin/laporan"
 POLA_NAV = re.compile(r'<nav class="admin-nav admin-menu"[^>]*>(.*?)</nav>', re.S)
-POLA_HIDDEN = re.compile(r'<input type="hidden" name="(\w+)" value="([^"]*)"')
 AKUN_NON_ADMIN = (None, ("guru", SANDI_GURU), ("feby", SANDI_MURID))
 
 
@@ -65,10 +64,6 @@ def _utama(isi: str) -> str:
 
 def _menu(isi: str) -> str:
     return POLA_NAV.search(isi).group(1)
-
-
-def _semua_hidden(form: str):
-    return {nama: html.unescape(nilai) for nama, nilai in POLA_HIDDEN.findall(form)}
 
 
 # --- Sakelar satu halaman ----------------------------------------------------------------
@@ -192,49 +187,9 @@ def test_laporan_200_dua_kartu_dan_punya_butir_menu(transfer, admin):
     assert kode == 303 and tajuk["Location"] == LAPORAN
 
 
-# --- Riset: tab GET, form di balik details, zona bahaya tetap ---------------------------
-
-def _token_buat(isi: str):
-    body = re.search(r'<form method="post" action="/admin/riset/buat">(.*?)</form>', isi, re.S).group(1)
-    return _semua_hidden(body)
-
-
-def test_riset_tab_get_dan_form_mulai_di_balik_details(transfer, admin):
-    kode, isi, _t = minta_admin(transfer, "/admin/riset", admin)
-    assert kode == 200
-    utama = _utama(isi)
-    assert 'aria-label="Tampilan riset konsumen"' in utama
-    assert re.search(r'<a class="admin-tab" href="/admin/riset" aria-current="page">Wawancara</a>', utama)
-    assert re.search(r'<a class="admin-tab" href="/admin/riset/matriks">Matriks</a>', utama)
-    assert '<section class="admin-kartu riset-form-mulai" id="mulai-wawancara" tabindex="-1">' in utama
-    assert 'action="/admin/riset/buat"' in utama
-    kode, isi, _t = minta_admin(transfer, "/admin/riset/matriks", admin)
-    assert kode == 200
-    utama = _utama(isi)
-    assert re.search(r'<a class="admin-tab" href="/admin/riset/matriks" aria-current="page">Matriks</a>', utama)
-
-
-def test_detail_wawancara_status_per_topik_dan_zona_bahaya_tetap(transfer, admin):
-    isi = minta_admin(transfer, "/admin/riset", admin)[1]
-    data = {**_token_buat(isi), "kode_responden": "R09", "sumber": "internal",
-            "diwawancarai": "2026-12-01T09:00", "consent_wawancara": "1"}
-    kode, _isi, tajuk = minta_admin(transfer, "/admin/riset/buat", admin, data)
-    assert kode == 303
-    detail = re.match(r"^/admin/riset/isi\?id=([^&]+)&q=Q1$", tajuk["Location"]).group(1)
-    kode, isi, _t = minta_admin(transfer, "/admin/riset/wawancara?id=" + detail, admin)
-    assert kode == 200
-    utama = _utama(isi)
-    assert "Topik wawancara" in utama and "Belum diberi status" in utama
-    assert utama.count('class="riset-nomor"') == 9  # status per topik bila datanya ada
-    tag = re.search(r'<form[^>]*class="admin-zona-bahaya"[^>]*>', utama).group(0)
-    assert 'action="/admin/riset/tarik"' in tag and "data-konfirmasi=" in tag
-    zona = utama.split(tag, 1)[1].split("</form>", 1)[0]
-    assert 'name="reauth"' in zona and "Tarik consent dan hapus jawaban" in zona
-
-
 # --- Palang: rute baru 404 identik untuk non-admin --------------------------------------
 
-RUTE_BARU = (LAPORAN, SAKELAR, RUTE_LES, "/admin/riset", "/admin/riset/matriks")
+RUTE_BARU = (LAPORAN, SAKELAR, RUTE_LES)
 
 
 @pytest.mark.parametrize("jalur", RUTE_BARU)

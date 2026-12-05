@@ -8,7 +8,6 @@ import pytest
 
 import account_pages
 import admin_pages
-import admin_research_pages
 import admin_style
 import assistant_inline
 import child_header
@@ -19,7 +18,6 @@ import database
 import design_tokens as T
 import landing
 import reports
-import research_instrument
 import style_stitch
 import subscription_produksi_pages
 import teacher_pages
@@ -152,20 +150,6 @@ def test_status_sesi_privat_memakai_svg_lokal(db, status):
     assert tuple(db.iterdump()) == awal
 
 
-@pytest.mark.parametrize('readonly', [False, True])
-def test_kode_riset_mempunyai_nama_opsi_pada_setiap_kontrol(readonly):
-    detail = dict(id='sintetis', instrumen=research_instrument.snapshot(), jawaban={}, revisi=0)
-    h = admin_research_pages.formulir_pertanyaan(detail, 'Q1', csrf='sintetis', token='sintetis', readonly=readonly)
-    labels = research_instrument.label_kode(detail['instrumen'])
-    controls = [(a, teks) for champs, teks in Markup(h).labels for a in champs
-                if a.get('name') in ('kode_utama', 'kode_tambahan')]
-    assert len(controls) >= 4
-    for a, teks in controls:
-        assert labels[a['value']] in teks
-        assert ('disabled' in a) == readonly
-    assert len({teks for _, teks in controls}) == len(controls)
-
-
 def test_area_tabel_ai_dan_daftar_bisa_difokuskan(render_ai):
     from admin_daftar_pages import kartu_tabel
     for h in (render_ai(), kartu_tabel('Daftar sintetis', ('<th>Nama</th>',), '<tr><td>Demo</td></tr>', '')):
@@ -217,6 +201,5 @@ def test_pil_dan_teks_meta_memakai_token_shared():
 
 def test_target_tema_consent_dan_tab_mobile():
     assert f'min-height: {T.TARGET_SENTUH}' in _aturan(admin_style.GAYA_ADMIN, '.menu-isi .admin-tema-pilihan button')
-    assert f'min-height: {T.TARGET_SENTUH}' in _aturan(admin_style.GAYA_ADMIN, '.admin-kartu .riset-persetujuan label:has(input[type=checkbox])')
     hp = child_header.GAYA_HEADER_ANAK.split('@media (max-width: 36rem)', 1)[1]
     assert f'padding-inline: {T.SP_1}; font-size: {T.UKURAN_TEKS_LABEL}' in hp

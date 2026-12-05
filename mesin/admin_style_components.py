@@ -98,7 +98,7 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-kartu input:disabled:not([type=hidden]):not([type=checkbox]):not([type=radio]), .admin-kartu select:disabled, .admin-kartu textarea:disabled {{ background-color: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_REDUP}; cursor: not-allowed; }}
 .admin-zona-bahaya {{ padding: {T.SP_4}; border: 1px solid {T.ADMIN_BAHAYA_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_BAHAYA_LATAR}; }}
 .admin-zona-bahaya label {{ color: {T.ADMIN_BAHAYA_TEKS}; }}
-.admin-chip-baris, .admin-aksi-baca, .riset-aksi-atas {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: {T.SP_4} 0; }}
+.admin-chip-baris, .admin-aksi-baca {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: {T.SP_4} 0; }}
 .admin-chip {{ min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border-radius: {T.RADIUS_PIL}; border-color: {T.ADMIN_BORDER_PIL}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_REDUP}; }}
 .admin-chip:hover {{ border-color: {T.ADMIN_AKSEN}; text-decoration: none; }}
 .admin-chip[aria-current="true"] {{ padding: 0 calc({T.SP_4} - 1px); border: 2px solid {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; font-weight: 700; }}

@@ -73,7 +73,6 @@ def test_css_keterbacaan_sampai_ke_halaman_publik():
     '.admin-tahap-hint', '.admin-cnt', '.admin-badge', '.admin-tabel th',
     '.admin-stat span', '.admin-alis', '.admin-urgensi', '.admin-ref',
     '.admin-antrean-catatan, .admin-antrean-kosong', '.admin-pil',
-    '.riset-sesi-meta', '.riset-matriks q',
 ])
 def test_teks_admin_informatif_minimal_label(selector):
     assert f'font-size: {T.UKURAN_TEKS_LABEL}' in aturan(admin_style.GAYA_ADMIN, selector)[-1]

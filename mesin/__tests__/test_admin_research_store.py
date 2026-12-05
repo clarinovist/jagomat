@@ -4,7 +4,6 @@ import sqlite3
 
 import pytest
 
-import admin_research_service as layanan
 import research_schema as schema
 import research_store as store
 
@@ -221,23 +220,3 @@ def test_retensi_bounded_menghapus_teks(db):
     ) == 1
     assert store.detail_wawancara(db, identitas)["status"] == "ditarik"
     assert b"hapus-saat-retensi" not in db.read_bytes()
-
-
-def test_ekspor_csv_netral_formula_dan_tidak_membawa_actor(db):
-    identitas = _buat(db)
-    for i in range(1, 10):
-        _simpan(
-            db, identitas, "Q%d" % i, operasi="%x" % (i + 60),
-            jawaban="=FORMULA" if i == 1 else "Jawaban %d" % i,
-            kutipan="+KUTIPAN" if i == 1 else "", terpilih=i == 1,
-            catatan="@CATATAN" if i == 1 else "", sekarang=120 + i,
-        )
-    detail = store.detail_wawancara(db, identitas)
-    store.finalisasi(db, actor_id=ACTOR, operasi_id="op_" + "e" * 32,
-                     wawancara_id=identitas, revisi=detail["revisi"], sekarang=200)
-    csv = layanan.ekspor_csv(db).decode("utf-8-sig")
-    js = layanan.ekspor_json(db).decode()
-    assert "'=FORMULA" in csv
-    assert "+KUTIPAN" in csv and "@CATATAN" in csv
-    assert ACTOR not in csv and ACTOR not in js
-    assert "bukan bukti PMF" in js

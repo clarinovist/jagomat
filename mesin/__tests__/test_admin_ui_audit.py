@@ -1,9 +1,7 @@
 """Regresi audit admin: affordance, akses keyboard, dan kontrak form sintetis."""
 import re
-from types import SimpleNamespace as NS
 
 import admin_pages as P
-import admin_research_pages as R
 import admin_style
 import design_tokens as T
 from test_admin_navigation_style import _kontras
@@ -50,28 +48,6 @@ def test_tabel_semua_kolom_dan_disclosure_punya_target_fokus():
     assert 'min-height: ' + T.TARGET_SENTUH in css
     assert 'min-width: ' + T.TARGET_SENTUH in css
     assert 'outline-offset: -3px' in _aturan('.admin-tabel-wrap:focus-visible')
-    assert 'flex: none' in _aturan('.riset-daftar-pertanyaan > li > a')
-
-
-def test_pager_riset_memakai_kontrol_yang_sama_tanpa_mengubah_query():
-    isi = R._pager(NS(halaman=2, total=61, per_halaman=20), 'final')
-    assert isi.count('class="admin-tautan"') == 2
-    assert 'status=final&amp;halaman=1' in isi
-    assert 'status=final&amp;halaman=3' in isi
-
-
-def test_aksi_riset_memiliki_label_konteks_dan_hierarki_tetap_native():
-    detail = dict(id='rw_demo', status='draf', jawaban={}, kode_responden='DEMO',
-                  kode_versi='v1', sumber='internal', diwawancarai=1, retensi_hingga=2,
-                  instrumen={'pertanyaan': [{'kode':'Q1','judul':'Konteks sintetis'}]})
-    isi = R.ringkasan_wawancara(detail, csrf='c', token_aksi={'finalisasi':'f','redaksi':'r','tarik':'t'})
-    assert 'class="admin-tautan" aria-label="Isi topik: Konteks sintetis"' in isi
-    assert 'class="admin-tombol admin-tombol-sekunder" type="submit">Tandai perlu redaksi' in isi
-    assert 'class="admin-zona-bahaya"' in isi
-    assert 'data-konfirmasi="Tarik consent dan hapus seluruh jawaban serta kutipan responden ini?"' in isi
-    assert 'type="submit" disabled>Selesaikan wawancara' in isi
-    assert isi.count('<form') == 3
-    assert '<script' not in isi
 
 
 def test_hapus_profil_kosong_memakai_konfirmasi_existing_tanpa_mengubah_field():

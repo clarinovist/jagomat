@@ -48,7 +48,6 @@ STRUKTUR = (
         ("riwayat", "Riwayat admin", "/admin?section=riwayat"),
     )),
     (P.GRUP_LAINNYA, (
-        ("riset", "Riset konsumen", "/admin/riset"),
         ("laporan", "Laporan", "/admin/laporan"),
     )),
 )
@@ -91,7 +90,7 @@ def test_menu_hp_memakai_grup_dan_butir_yang_sama_dengan_desktop():
     assert navs[0] == navs[1]
     for label in ("Pembayaran", "Kelas &amp; jadwal", "Orang", "Konten", "Sistem", "Lainnya"):
         assert '<p class="admin-nav-label">%s</p>' % label in navs[0] or label == "Lainnya"
-    assert '<summary class="admin-nav-label"><span>Lainnya (2)</span>' in navs[0]
+    assert '<summary class="admin-nav-label"><span>Lainnya (1)</span>' in navs[0]
 
 
 def test_kpi_dan_ai_tidak_tampil_di_menu_tetapi_tetap_id_sah():
