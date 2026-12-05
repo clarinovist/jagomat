@@ -5,8 +5,8 @@ View-model dari `admin_kapasitas_http`: `senin` (date), `hari_ini` (date), `stat
 `baris_guru` (list dict), `izin_html` (tabel izin, sudah di-escape pembuatnya), `ubah` (list dict dari
 `admin_kapasitas_ringkas.ringkas_ubah`), `jumlah_tindakan` (int), `sorotan` (str atau None), `daftar_guru`
 (list (id, nama) urut nama), `guru_pilih` (id guru terpilih atau None), `grid` (None atau dict {`guru`, `nama`,
-`blok` teks kanonik atau None, `token` token tetapkan atau None}).
-Nama guru hanya dari peta guru aktif. Tanpa data anak dan tanpa nomor WhatsApp. Sel = tautan GET.
+`blok` teks kanonik atau None, `token` token tetapkan atau None}), `penghuni` ({(hari, menit): {guru: label}} dari `admin_kapasitas_penghuni`, hanya mode Per guru).
+Nama guru hanya dari peta guru aktif. Nama murid hanya tampil di sel Per guru (halaman admin); tanpa nomor WhatsApp. Sel = tautan GET.
 """
 from __future__ import annotations
 
@@ -234,7 +234,8 @@ def _kartu_peta(view) -> str:
     senin = view["senin"]
     tampil = view.get("tampil") or perguru.Tampil()
     if tampil.guru:
-        return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"])
+        return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"],
+                                      view.get("penghuni") or {})
     return _kartu(
         perguru.kepala('<h2 id="h-peta">Peta kapasitas</h2>', senin, view["pilih"], tampil)
         + '<p class="admin-meta">%s</p>%s%s%s%s%s' % (

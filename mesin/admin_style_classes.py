@@ -12,4 +12,5 @@ def gaya_kelas(T) -> str:
 .admin-kelompok-nama:hover {{ background: none; color: inherit; text-decoration: underline; }}
 .admin-kursi-sisa {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; max-width: 100%; min-width: 0; }}
 .admin-kursi-sisa .admin-chip {{ min-height: 0; padding: 2px {T.SP_3}; }}
+td.kap-g-isi {{ background: {T.ADMIN_AKSEN_LATAR}; font-weight: 700; }}
 """

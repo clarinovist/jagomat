@@ -8,6 +8,7 @@ tidak berubah. Tabel Per guru memakai sel yang sama dengan peta (`kapasitas.peta
 from __future__ import annotations
 
 import html
+from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Dict, List, Mapping, Optional, Tuple
@@ -133,15 +134,30 @@ def kepala(judul: str, senin: date, pilih, tampil: Tampil) -> str:
     return '<div class="admin-kartu-kepala kap-kepala">%s%s</div>' % (judul, chip_mode(senin, pilih, tampil))
 
 
-def _sel_guru(status) -> str:
+def _sel_guru(status, label: str = "") -> str:
     if status == "terisi":
-        return '<td class="kap-g-isi">terisi</td>'
+        return '<td class="kap-g-isi">%s</td>' % _e(label or "terisi")
     if status == "kosong":
         return '<td class="kap-g-bisa">kosong</td>'
     return "<td>–</td>"
 
 
-def kartu_per_guru(senin: date, pilih, tampil: Tampil, peta_pekan, guru_map: Mapping[str, str]) -> str:
+def terisi_per_minggu(peta_pekan) -> Dict[str, int]:
+    """{guru: jumlah sel terisi sepanjang pekan} dari semua hari di peta, bukan hanya hari yang dipilih."""
+    return dict(Counter(g for isi in peta_pekan.values() for g in isi.terisi))
+
+
+def _baris_html(guru: str, nama: str, sel, waktu, hari: int, penghuni: Mapping, terisi_minggu: int) -> str:
+    cel = "".join(_sel_guru(sel.get(m), penghuni.get((hari, m), {}).get(guru, "")) for m in waktu)
+    return '<tr><th scope="row">%s</th>%s<td>%d</td></tr>' % (_e(nama), cel, terisi_minggu)
+
+
+def kartu_per_guru(senin: date, pilih, tampil: Tampil, peta_pekan, guru_map: Mapping[str, str],
+                   penghuni: Optional[Mapping] = None) -> str:
+    """Kartu Per guru. `penghuni` = {(hari, menit): {guru: label}} dari `admin_kapasitas_penghuni`; sel terisi tanpa
+    label memakai kata "terisi"."""
+    nama_sel = penghuni or {}
+    minggu = terisi_per_minggu(peta_pekan)
     waktu, baris = baris_per_guru(peta_pekan, guru_map, tampil)
     tanggal = senin + timedelta(days=tampil.hari - 1)
     hari = "".join(_chip(tautan(senin, pilih, tampil, hari=h), NAMA_HARI_PENDEK[h - 1], tampil.hari == h) for h in range(1, 8))
@@ -149,10 +165,11 @@ def kartu_per_guru(senin: date, pilih, tampil: Tampil, peta_pekan, guru_map: Map
             + _chip(tautan(senin, pilih, tampil, urut="nama"), "Urut nama", tampil.urut == "nama")
             + _chip(tautan(senin, pilih, tampil, hanya=not tampil.hanya), "Hanya yang masih kosong", tampil.hanya))
     kepala_tabel = "".join('<th scope="col">%s</th>' % _e(aturan.label_menit(m)) for m in waktu)
-    isi = "".join('<tr><th scope="row">%s</th>%s</tr>' % (_e(nama), "".join(_sel_guru(sel.get(m)) for m in waktu))
-                  for _g, nama, sel, _k in baris)
+    kepala_tabel += '<th scope="col">Terisi / minggu</th>'
+    isi = "".join(_baris_html(g, nama, sel, waktu, tampil.hari, nama_sel, minggu.get(g, 0))
+                  for g, nama, sel, _k in baris)
     if not isi:
-        isi = '<tr><td colspan="%d" class="admin-kosong">Tidak ada guru berjadwal di hari ini.</td></tr>' % (len(waktu) + 1)
+        isi = '<tr><td colspan="%d" class="admin-kosong">Tidak ada guru berjadwal di hari ini.</td></tr>' % (len(waktu) + 2)
     judul = '<h2 id="h-peta">Jadwal semua guru · %s %s</h2>' % (
         _e(aturan.NAMA_HARI[tampil.hari - 1]), _e("%d/%d" % (tanggal.day, tanggal.month)))
     return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-peta">%s%s'

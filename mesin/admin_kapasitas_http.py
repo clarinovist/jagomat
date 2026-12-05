@@ -28,6 +28,7 @@ import admin_kapasitas_tawarkan
 import admin_kapasitas_keputusan
 import admin_kapasitas_perguru as perguru
 import admin_kapasitas_pages as halaman
+import admin_kapasitas_penghuni as penghuni
 import admin_kapasitas_tawar as tawar
 import admin_ketersediaan_browser
 import admin_kapasitas_ringkas as ringkas
@@ -247,6 +248,14 @@ def _kartu_cari(cari, tampil, guru) -> str:
     return admin_kapasitas_cari.kartu(cari, hasil, galat, {"guru": guru} if guru else {}, tawaran)
 
 
+def _penghuni_view(tampil, peta, peta_pekan, sesi, senin: date) -> dict:
+    """Nama penghuni sel Per guru; mode Per jam tidak membaca nama sama sekali."""
+    if not tampil.guru:
+        return {}
+    kelompok, murid = penghuni.muat_nama(sesi)
+    return penghuni.penghuni_pekan(peta_pekan, sesi, peta.izin, senin, kelompok, murid)
+
+
 def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, tampil=None, cari=None) -> dict:
     tampil = perguru.Tampil() if tampil is None else tampil
     import guru_kelas
@@ -264,7 +273,8 @@ def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, ta
             "daftar_guru": sorted(guru_map.items(), key=lambda item: item[1].casefold()),
             "guru_pilih": dipilih, "grid": _grid_view(penangan, principal, dipilih, guru_map, peta, senin),
             "stat": _stat(peta, guru_map, senin, sesi, perlu, _rincian(n_izin, len(ubah), n_sesi)),
-            "sorotan": ringkas.kalimat_sorotan(peta_pekan), "tampil": tampil, "cari_html": _kartu_cari(cari, tampil, guru)}
+            "sorotan": ringkas.kalimat_sorotan(peta_pekan), "tampil": tampil, "cari_html": _kartu_cari(cari, tampil, guru),
+            "penghuni": _penghuni_view(tampil, peta, peta_pekan, sesi, senin)}
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, *, skrip_tambahan: str = "") -> None:
