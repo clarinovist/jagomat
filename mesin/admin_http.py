@@ -1130,6 +1130,8 @@ def _post_akun(penangan, principal, data):
             tinjauan["op"], akun["id_akun"], auth.revisi_auth(akun), aksi,
             meta["target_id"], "guru", alias, token_domain(token),
         )
+        # sandi_baru dari form tidak dipakai lagi: sandi awal dibuat server, sama seperti bulk.
+        sandi = admin_accounts.buat_sandi_awal()
         _pastikan_isian_akun_guru(perintah, sandi, isian, section_asal)
         hasil = admin_service.buat_akun(
             _path_admin(), auth.BERKAS_SANDI, database.BAWAAN,
@@ -1151,9 +1153,7 @@ def _post_akun(penangan, principal, data):
             id_baru = akun_baru["id_akun"] if akun_baru is not None else ""
             gagal = guru_buat_tambahan.tulis_lanjutan(
                 id_baru, tambahan, alias=alias)
-            isi = admin_pages.render_hasil_credential(
-                alias, hasil.credential_sekali, kembali=kembali
-            )
+            isi = admin_pages.render_sandi_awal_guru(alias, hasil.credential_sekali, kembali=kembali)
             if gagal:
                 isi += guru_buat_tambahan.render_gagal(gagal, id_baru)
             return _kirim_privat(

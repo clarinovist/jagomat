@@ -227,8 +227,7 @@ Satu guard
   disembunyikan saat sakelar jadwal tetap mati); nilai filter lama `mandiri`/`di_lembaga` tetap sah. Tabel
   kartu: nama + asal akun + aktivitas terakhir, lembaga, rentang kelas yang diajar, jumlah anak, jadwal tetap
   ringkas, sinyal pemakaian (`admin_usage_heatmap.sinyal`, 8 minggu), dan tombol Buka. Satu pintu
-  "+ Buat akun guru" (`/admin?section=guru&buat=1`) memakai form buat akun guru lama (alias, sandi baru,
-  sandi admin; POST `/admin/akun` dengan `account_teacher_create`) plus alur CSV massal yang sama
+  "+ Buat akun guru" (`/admin?section=guru&buat=1`) memakai form buat akun guru lama (nama pengguna, WA, lembaga, kelas, sandi admin; sandi awal dibuat sistem dan tampil sekali setelah disimpan, tanpa field sandi baru; POST `/admin/akun` dengan `account_teacher_create`) plus alur CSV massal yang sama
   (`POST /admin/bulk/impor`). Detail guru bertab GET: Ringkasan (peringatan dan form masukkan ke lembaga
   yang ada, angka anak dipegang/jadwal tetap/pemakaian, kontak WA guru yang disamarkan, form ruang kelas
   Private inline, tautan tindakan), Kelas & jadwal (rentang kelas yang diajar lewat handler

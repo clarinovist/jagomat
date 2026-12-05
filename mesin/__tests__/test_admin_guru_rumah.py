@@ -172,7 +172,7 @@ def test_buat_akun_guru_satu_pintu_memakai_form_lama(siap):
     }
     kode, hasil, _ = _minta(siap, "/admin/akun", cookie=token, data=data,
                             headers={"Origin": siap.alamat, **ORIGIN})
-    assert kode == 200 and "Simpan akses sekarang" in hasil
+    assert kode == 200 and "Sandi awal, catat sekarang" in hasil
     # K1: akun baru tanpa lembaga belum masuk daftar Guru; setelah dimasukkan ke lembaga, ia muncul.
     baru = auth.cari_akun("guru-baru-pintu")
     assert baru is not None
@@ -359,10 +359,10 @@ def test_zona_bahaya_koordinator_tombol_nonaktifkan_tidak_aktif(siap):
     assert "/admin/guru/nonaktifkan" not in zona
 
 
-def test_form_buat_guru_memakai_nama_pengguna_dan_sandi_tetap(siap):
+def test_form_buat_guru_memakai_nama_pengguna_tanpa_field_sandi_baru(siap):
     token = _admin(siap)
     kode, isi, _ = _minta(siap, RUTE_BUAT, cookie=token)
     assert kode == 200
     assert '<label>Nama pengguna<input name="alias"' in isi
     assert "Alias akun" not in isi
-    assert 'name="sandi_baru"' in isi and 'name="reauth"' in isi
+    assert 'name="sandi_baru"' not in isi and 'name="reauth"' in isi

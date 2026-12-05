@@ -73,8 +73,9 @@ def test_form_pendek_dibatasi_tanpa_mengubah_payload():
     assert '<section class="admin-kartu admin-form-pendek">' in isi
     assert 'max-width: ' + T.LEBAR_KONTEN in _aturan('.admin-form-pendek')
     assert 'action="/admin/akun"' in isi
-    for nama in ('aksi', 'csrf', 'tinjauan', 'alias', 'sandi_baru', 'reauth'):
+    for nama in ('aksi', 'csrf', 'tinjauan', 'alias', 'reauth'):
         assert 'name="%s"' % nama in isi
+    assert 'name="sandi_baru"' not in isi
 
 
 def test_toolbar_membedakan_pencarian_dan_aksi_utama():

@@ -10,7 +10,6 @@ import hashlib
 import io
 import os
 from pathlib import Path
-import secrets
 import stat
 import threading
 import time
@@ -783,7 +782,7 @@ def proses_kelompok(path_admin, path_auth, path_db, *, path_transient,
                         row["operasi_id"], actor_id, actor_revisi, AKSI_BUAT_GURU,
                         row["target_id"], "guru", row["alias_valid"], token_sesi,
                     )
-                    sandi = secrets.token_urlsafe(24)
+                    sandi = admin_accounts.buat_sandi_awal()
                     layanan = admin_service.buat_akun(
                         path_admin, path_auth, path_db, perintah,
                         sandi_baru=sandi, sekarang=int(kini),
@@ -794,7 +793,7 @@ def proses_kelompok(path_admin, path_auth, path_db, *, path_transient,
                         row["target_id"], int(row["target_revisi"]),
                         batch["target_peran"], token_sesi,
                     )
-                    sandi = secrets.token_urlsafe(24) if batch["aksi"] == AKSI_RESET_SANDI else None
+                    sandi = admin_accounts.buat_sandi_awal() if batch["aksi"] == AKSI_RESET_SANDI else None
                     layanan = admin_service.jalankan(
                         path_admin, path_auth, perintah,
                         sandi_baru=sandi, sekarang=int(kini),

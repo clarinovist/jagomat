@@ -543,7 +543,7 @@ def form_buat_keluarga(
     return (
         '<p class="admin-jejak"><a href="%s">← %s</a></p>%s'
         '<section class="admin-kartu admin-form-pendek"><h2>Buat akun guru</h2>'
-        '<p class="admin-meta">Alias baru tidak boleh mengambil alih keluarga lama. Setelah dibuat, ikat guru ke lembaga di Lembaga les.</p>'
+        '<p class="admin-meta">Alias baru tidak boleh mengambil alih keluarga lama. Sandi awal dibuat sistem dan tampil sekali setelah disimpan. Setelah dibuat, ikat guru ke lembaga di Lembaga les.</p>'
         '<form method="post" action="/admin/akun">'
         '<input type="hidden" name="aksi" value="account_teacher_create">'
         '<input type="hidden" name="csrf" value="%s">'
@@ -555,7 +555,6 @@ def form_buat_keluarga(
         '<option value="">Tanpa lembaga</option>%s</select></label>'
         '<label>Kelas dari (opsional)<select name="kelas_dari"><option value="">Tidak diisi</option>%s</select></label>'
         '<label>Kelas sampai (opsional)<select name="kelas_sampai"><option value="">Tidak diisi</option>%s</select></label>'
-        '<label>Sandi baru<input type="password" name="sandi_baru" required minlength="12" autocomplete="new-password"></label>'
         '<label>Sandi admin<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Buat akun guru</button>'
         '</form></section>' % (
@@ -883,12 +882,27 @@ def render_audit_batch_detail(data):
            item, kelompok, penyerahan))
 
 
-def render_hasil_credential(alias: str, sandi: str, *, kembali: str = "/admin?section=keluarga") -> str:
+def render_hasil_credential(
+    alias: str, sandi: str, *, kembali: str = "/admin?section=keluarga",
+    judul: str = "Simpan akses sekarang",
+    catatan: str = "Sandi ini hanya ditampilkan pada respons ini dan tidak dapat dibaca ulang.",
+    label: str = "Sandi baru",
+) -> str:
     return (
-        '<section class="admin-kartu admin-catatan"><h2>Simpan akses sekarang</h2>'
-        '<p>Sandi ini hanya ditampilkan pada respons ini dan tidak dapat dibaca ulang.</p>'
+        '<section class="admin-kartu admin-catatan"><h2>%s</h2>'
+        '<p>%s</p>'
         '<dl class="admin-rincian"><dt>Alias</dt><dd>%s</dd>'
-        '<dt>Sandi baru</dt><dd><input type="password" readonly value="%s" aria-label="Sandi baru"></dd></dl>'
+        '<dt>%s</dt><dd><input type="password" readonly value="%s" aria-label="%s"></dd></dl>'
         '<p><a class="admin-tautan" href="%s">Selesai</a></p></section>'
-        % (_e(alias), _e(sandi), _e(kembali))
+        % (_e(judul), _e(catatan), _e(alias), _e(label), _e(sandi), _e(label), _e(kembali))
+    )
+
+
+def render_sandi_awal_guru(alias: str, sandi: str, *, kembali: str) -> str:
+    """Kartu sandi awal akun guru: dibuat sistem, tampil sekali pada respons POST pertama."""
+    return render_hasil_credential(
+        alias, sandi, kembali=kembali,
+        judul="Sandi awal, catat sekarang",
+        catatan="Sandi ini tidak akan tampil lagi. Simpan sebelum meninggalkan halaman.",
+        label="Sandi awal",
     )

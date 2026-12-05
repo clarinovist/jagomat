@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import hashlib
+import secrets
 import time
 from pathlib import Path
 import re
@@ -441,6 +442,14 @@ def validasi_pembuatan_input(
     if type(sandi_baru) is not str or len(sandi_baru) < minimum:
         raise KontrakTidakSah("sandi akun baru tidak memenuhi batas")
     return alias
+
+
+SANDI_AWAL_BYTE = 24  # token_urlsafe(24): 32 karakter; generator tunggal untuk sandi awal akun baru dan reset.
+
+
+def buat_sandi_awal() -> str:
+    """Sandi acak yang dibuat server (bulk dan buat akun guru); admin tidak pernah mengetik sandi awal."""
+    return secrets.token_urlsafe(SANDI_AWAL_BYTE)
 
 
 def validasi_guard_create(

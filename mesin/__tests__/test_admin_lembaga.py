@@ -647,7 +647,7 @@ def test_buat_akun_guru_dari_lembaga_kembali_ke_lembaga(siap):
     }
     kode2, hasil, _ = _post(siap, "/admin/akun", form)
     assert kode2 == 200
-    assert "Simpan akses sekarang" in hasil
+    assert "Sandi awal, catat sekarang" in hasil
     assert 'href="/admin/lembaga">Selesai</a>' in hasil
     assert auth.cari_akun("guru-baru-les") is not None
 
@@ -671,8 +671,8 @@ def test_buat_akun_guru_alias_duplikat_menampilkan_pesan_jelas(siap):
 
 SANDI_BARU_GURU = "sandi-guru-baru-unik-7d31c9"
 SANDI_ULANG_GURU = "sandi-guru-ulang-4b8e0f6d21"
-# sha256 keluaran form_buat_keluarga tanpa isian. Dikunci ulang 5 Des 2026 karena label S3 (Nama pengguna, Sandi admin) berubah sengaja; identitas tanpa isian tetap dijaga assert kedua.
-GOLDEN_FORM_BUAT_GURU_KOSONG = "81e2017870dde2b18c8ca01285c5a63431d5109f87bbf65a94b5f8ae7a97767b"
+# sha256 keluaran form_buat_keluarga tanpa isian. Dikunci ulang 5 Des 2026 (K2): field Sandi baru dibuang, sandi awal dibuat sistem; identitas tanpa isian tetap dijaga assert kedua.
+GOLDEN_FORM_BUAT_GURU_KOSONG = "63a8639ae089f6cc27fc6de629a06ab12e39c09fc97bad1eabe9f2c449e8460b"
 
 
 def _form_buat_guru(server):
@@ -747,18 +747,17 @@ def test_buat_akun_guru_wa_tidak_sah_render_ulang_dan_tanpa_efek(siap):
     assert _keadaan(siap) == sebelum
 
 
-def test_buat_akun_guru_sandi_pendek_render_ulang_tanpa_sandi(siap):
+def test_buat_akun_guru_sandi_pendek_dari_form_diabaikan(siap):
+    """K2: field sandi_baru dibuang dari form; kiriman pendek tidak lagi ditolak dan tidak dipakai sebagai sandi."""
     _, tersembunyi = _form_buat_guru(siap)
-    sebelum = _keadaan(siap)
 
     kode, isi, _ = _kirim_buat_guru(siap, tersembunyi, alias="guru-sandi-pendek", sandi_baru="pendek-1")
 
-    assert kode == 400
-    assert "Sandi baru belum memenuhi batas minimal untuk akun guru." in isi
-    assert re.search(r'name="alias"[^>]*value="guru-sandi-pendek"', isi)
+    assert kode == 200
+    assert "Sandi awal, catat sekarang" in isi
     assert "pendek-1" not in isi
-    assert auth.cari_akun("guru-sandi-pendek") is None
-    assert _keadaan(siap) == sebelum
+    assert not auth.periksa_peran("guru-sandi-pendek", "pendek-1", "guru")
+    assert auth.cari_akun("guru-sandi-pendek") is not None
 
 
 def test_buat_akun_guru_setelah_galat_bisa_dikirim_ulang_dengan_token_baru(siap):
@@ -770,7 +769,7 @@ def test_buat_akun_guru_setelah_galat_bisa_dikirim_ulang_dengan_token_baru(siap)
         siap, _tersembunyi_akun_guru(isi), alias="guru-baru-ulang", sandi_baru=SANDI_ULANG_GURU)
 
     assert kode2 == 200
-    assert "Simpan akses sekarang" in hasil
+    assert "Sandi awal, catat sekarang" in hasil
     assert auth.cari_akun("guru-baru-ulang") is not None
 
 

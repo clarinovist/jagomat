@@ -344,8 +344,10 @@ def test_create_guru_review_final_reauth_csrf_dan_replay_metadata(server):
         server, "/admin/akun", cookie=token, data=data,
         headers={"Origin": server.alamat, "Sec-Fetch-Site": "same-origin"},
     )
-    assert kode == 200 and "Simpan akses sekarang" in hasil
-    assert "sandi-orang-tua-baru-c" in hasil
+    assert kode == 200 and "Sandi awal, catat sekarang" in hasil
+    assert "sandi-orang-tua-baru-c" not in hasil  # field sandi_baru dari form diabaikan
+    sandi_awal = re.search(r'value="([^"]+)" aria-label="Sandi awal"', hasil).group(1)
+    assert auth.periksa_peran("Ortu-Baru-C", sandi_awal, "guru")
     assert header["Cache-Control"] == "no-store"
     akun = auth.cari_akun("Ortu-Baru-C")
     assert akun is not None and akun["peran"] == "guru"

@@ -5,6 +5,7 @@ menghapus akun dan dilaporkan di halaman hasil dengan tautan ke detail guru.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -52,6 +53,15 @@ def _post(siap, data):
                   headers={"Origin": siap.alamat, "Sec-Fetch-Site": "same-origin"})
 
 
+POLA_SANDI_AWAL = re.compile(r'value="([^"]+)" aria-label="Sandi awal"')
+
+
+def _sandi_awal(isi):
+    cocok = POLA_SANDI_AWAL.search(isi)
+    assert cocok is not None
+    return cocok.group(1)
+
+
 def _tambahan(**kw):
     dasar = {"wa": "", "lembaga_id": "", "kelas_dari": "", "kelas_sampai": ""}
     dasar.update(kw)
@@ -75,8 +85,9 @@ def test_validasi_gagal_tidak_membuat_akun(siap, tambahan, potongan):
 def test_form_lama_tanpa_field_baru_tetap_diterima(siap):
     data = _form_dasar(siap)
     kode, isi, _ = _post(siap, data)
-    assert kode == 200 and "Simpan akses sekarang" in isi
-    assert auth.periksa_peran(ALIAS, SANDI_BARU, "guru")
+    assert kode == 200 and "Sandi awal, catat sekarang" in isi
+    assert auth.periksa_peran(ALIAS, _sandi_awal(isi), "guru")
+    assert not auth.periksa_peran(ALIAS, SANDI_BARU, "guru")
     with siap.buka() as kon:
         assert L.lembaga_milik(kon, ALIAS) is None and L.lembaga_dari_anggota(kon, ALIAS) is None
         assert kontak_akun.ambil(kon, auth.cari_akun(ALIAS)["id_akun"]) is None
@@ -87,7 +98,7 @@ def test_sukses_penuh_menulis_wa_kelas_dan_lembaga(siap):
     data = {**_form_dasar(siap), **_tambahan(wa="0812-3456-7890", lembaga_id=str(siap.lembaga_id),
                                             kelas_dari="2", kelas_sampai="5")}
     kode, isi, _ = _post(siap, data)
-    assert kode == 200 and "Simpan akses sekarang" in isi
+    assert kode == 200 and "Sandi awal, catat sekarang" in isi
     akun = auth.cari_akun(ALIAS)
     assert akun is not None
     with siap.buka() as kon:
@@ -112,9 +123,9 @@ def test_tulisan_lanjutan_gagal_akun_tetap_ada(siap, monkeypatch, caplog, modul,
     data = {**_form_dasar(siap), **_tambahan(wa="08123456789", lembaga_id=str(siap.lembaga_id),
                                             kelas_dari="3", kelas_sampai="4")}
     kode, isi, _ = _post(siap, data)
-    assert kode == 200 and "Simpan akses sekarang" in isi
+    assert kode == 200 and "Sandi awal, catat sekarang" in isi
     akun = auth.cari_akun(ALIAS)
-    assert akun is not None and auth.periksa_peran(ALIAS, SANDI_BARU, "guru")
+    assert akun is not None and auth.periksa_peran(ALIAS, _sandi_awal(isi), "guru")
     assert "bagian yang belum tersimpan" in isi.lower() and label.lower() in isi.lower()
     assert 'href="/admin?section=guru&amp;id=%s">Buka detail guru' % akun["id_akun"] in isi
     with siap.buka() as kon:

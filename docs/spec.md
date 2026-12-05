@@ -22,6 +22,7 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
   yang dipegang lembaga Jagomat lalu dipindah ke guru anggota.
 - **Akses guru:** alat diagnosis anak hanya untuk admin, guru pemilik keluarga, atau guru dengan penugasan aktif
   atas anak itu; selain itu 404 identik. Rincian di [matriks akses](matriks-akses.md).
+- **Akun guru (K2):** admin membuat akun dari Buat akun guru dengan nama pengguna, WhatsApp, lembaga, kelas, dan sandi admin. Sandi awal dibuat sistem, tampil sekali pada layar hasil (tanpa redirect, `no-store`), dan hanya hash yang disimpan; admin menyerahkannya secara privat. Replay token yang sama tidak membuat akun lagi.
 - Pengembangan memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang privasi tersendiri.
 
 
