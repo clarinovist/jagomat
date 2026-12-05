@@ -563,7 +563,7 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}m-izin {{ background: {T.LATAR_REVIEW}; box-shadow: inset 0 0 0 1px {T.BORDER_CATATAN}; }}
 .{P}mgrid th small {{ display: block; font-weight: 600; color: {T.PG_SUBTLE}; }}
 .{P}nav-m {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; margin: 0 0 {T.SP_2}; }}
-.{P}riw-tetap b {{ font: 700 .88rem {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums; }}
+.{P}riw-tetap b {{ font: 700 {T.UKURAN_TEKS_LABEL} {T.FONT_HEADLINE}; font-variant-numeric: tabular-nums; }}
 .{P}ajuan-g .{P}riw {{ margin-top: {T.SP_1}; }}
 .{P}kartu-tetap .{P}ajuan-g, .{P}kabar {{ margin-top: {T.SP_3}; }}
 .{P}form-izin textarea {{ min-height: 72px; padding: 10px; resize: vertical; }}
@@ -580,16 +580,16 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}ubah-tetap form > label {{ font: 800 .9rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .{P}ubah-tetap fieldset {{ border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 12px; margin: 0;
   padding: {T.SP_2} {T.SP_3} {T.SP_3}; display: grid; gap: {T.SP_2}; counter-reset: blok; min-width: 0; }}
-.{P}ubah-tetap legend {{ font: 800 .86rem {T.FONT_HEADLINE}; padding: 0 {T.SP_1}; }}
+.{P}ubah-tetap legend {{ font: 800 {T.UKURAN_TEKS_LABEL} {T.FONT_HEADLINE}; padding: 0 {T.SP_1}; }}
 .{P}ubah-tetap .jt-blok-st {{ display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 1fr);
   gap: {T.SP_2}; align-items: center; counter-increment: blok; }}
-.{P}ubah-tetap .jt-blok-st::before {{ content: "Blok " counter(blok); font: 700 .76rem {T.FONT_HEADLINE}; color: {T.PG_SUBTLE}; }}
+.{P}ubah-tetap .jt-blok-st::before {{ content: "Blok " counter(blok); font: 700 {T.UKURAN_TEKS_META} {T.FONT_HEADLINE}; color: {T.PG_SUBTLE}; }}
 .{P}ubah-tetap .jt-blok-st label {{ position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; }}
 .{P}ubah-tetap select {{ min-height: {T.TARGET_SENTUH}; border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL};
-  border-radius: 10px; padding: 0 8px; font: 600 .88rem {T.FONT_BODY}; color: {T.TEKS_JUDUL};
+  border-radius: 10px; padding: 0 8px; font: 600 {T.UKURAN_TEKS_LABEL} {T.FONT_BODY}; color: {T.TEKS_JUDUL};
   background: {T.LATAR_KARTU}; width: 100%; min-width: 0; }}
-.{P}ubah-tetap .jt-meta-st {{ font-size: .8rem; color: {T.PG_SUBTLE}; margin: 0; }}
+.{P}ubah-tetap .jt-meta-st {{ font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.PG_SUBTLE}; margin: 0; }}
 .{P}ubah-tetap .jt-tombol-st {{ min-height: {T.TARGET_SENTUH}; border: 0; border-radius: 12px; cursor: pointer;
   background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 800 .9rem {T.FONT_HEADLINE}; width: 100%; }}
 .{P}ubah-tetap :focus-visible, .{P}form-izin :focus-visible {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
@@ -597,7 +597,7 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}ubah-tetap .jt-grid {{ display: flex; flex-direction: column; gap: {T.SP_2}; overflow-x: auto; }}
 .{P}ubah-tetap .jt-grid[hidden] {{ display: none; }}
 .{P}ubah-tetap .jt-grid-tabel {{ border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 300px; table-layout: fixed; }}
-.{P}ubah-tetap .jt-grid-tabel th {{ font: 700 .72rem {T.FONT_HEADLINE}; color: {T.ANAK_TEKS_REDUP}; text-align: center; padding: 2px; }}
+.{P}ubah-tetap .jt-grid-tabel th {{ font: 700 {T.UKURAN_TEKS_META} {T.FONT_HEADLINE}; color: {T.ANAK_TEKS_REDUP}; text-align: center; padding: 2px; }}
 .{P}ubah-tetap .jt-grid-tabel tbody th {{ text-align: right; padding-right: {T.SP_1}; width: 44px; font-variant-numeric: tabular-nums; }}
 .{P}ubah-tetap .jt-grid-tabel thead td {{ width: 44px; }}
 .{P}ubah-tetap .jt-grid-tabel abbr {{ text-decoration: none; }}
@@ -607,9 +607,9 @@ table.{P}mgrid {{ border-collapse: separate; border-spacing: 3px; width: 100%; m
 .{P}ubah-tetap .jt-sel[aria-pressed="true"] {{ background: {T.AKSEN_TEAL_TUA}; border: {T.TEBAL_GARIS} solid {T.AKSEN_TEAL_TUA}; }}
 .{P}ubah-tetap .jt-sel:hover:not(:disabled) {{ border-style: solid; border-color: {T.AKSEN_TEAL_TUA}; }}
 .{P}ubah-tetap .jt-sel:disabled {{ cursor: not-allowed; opacity: .55; }}
-.{P}ubah-tetap .jt-grid-ringkas {{ margin: 0; font: 700 .86rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.{P}ubah-tetap .jt-grid-ringkas {{ margin: 0; font: 700 {T.UKURAN_TEKS_LABEL} {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .{P}ubah-tetap .jt-grid-galat {{ margin: 0; padding: {T.SP_2} {T.SP_3}; border-radius: 10px; background: {T.LATAR_GALAT};
-  color: {T.AKSEN_KORAL_TUA}; font-size: .84rem; }}
+  color: {T.AKSEN_KORAL_TUA}; font-size: {T.UKURAN_TEKS_CATATAN}; }}
 .{P}ubah-tetap .jt-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
 .{P}ubah-tetap .jt-tombol-st:disabled {{ opacity: .55; cursor: not-allowed; }}
 .{P}ubah-tetap .jt-atur-menit {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
