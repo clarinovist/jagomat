@@ -296,7 +296,7 @@ def test_satu_angka_kepala_sama_dengan_lencana_menu():
     ).decode()
     assert ">7<span class=\"admin-sr\"> hal menunggu keputusan</span>" in halaman
     assert H.subjudul(SEKARANG, 0).endswith("tidak ada yang menunggu")
-    assert H.subjudul(SEKARANG, 0, galat=True).endswith("antrean belum terbaca")
+    assert H.subjudul(SEKARANG, 0, galat=True).endswith("2 Desember 2026")
 
 
 def test_halaman_menampilkan_kondisi_layanan_dan_sakelar_fitur():
@@ -326,7 +326,7 @@ def test_http_galat_antrean_menyembunyikan_lencana_dan_menampilkan_alert(transfe
     assert kode == 200
     assert "Antrean tidak bisa dimuat" in isi and 'role="alert"' in isi
     assert 'href="/admin">Coba lagi' in isi
-    assert "antrean belum terbaca" in isi
+    assert "supaya tidak tampil nol yang keliru" in isi
     assert 'admin-nav-badge">' not in isi
 
 
@@ -415,3 +415,12 @@ def test_tombol_hanya_untuk_butir_yang_punya_kunci_dan_token():
 def test_pengajuan_jadwal_private_masuk_penempatan_bukan_grup_terpisah():
     assert H.grup_item(_item("PV", "/admin/kelas/private")) == "penempatan"
     assert "jadwal" not in {kunci for kunci, _judul, _jalur in H.GRUP}
+
+
+def test_grup_guru_menuju_ketersediaan_dan_tombol_buka_grup():
+    guru = tuple(_item("Guru %d" % n, "/admin?section=guru&status=belum_lembaga", tingkat="penting", umur=2)
+                 for n in range(1, 6))
+    antrean = AP.AntreanAdmin(item=guru, semua=guru, total=len(guru), mendesak=0)
+    isi = H.render(H.RingkasHariIni(), antrean=antrean)
+    assert '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/jadwal/kapasitas">Lihat semua 5</a>' in isi
+    assert '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/jadwal/kapasitas">Buka Guru</a>' in isi

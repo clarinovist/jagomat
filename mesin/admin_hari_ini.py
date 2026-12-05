@@ -45,6 +45,7 @@ JALUR_PESANAN = "/admin/pesanan"
 JALUR_PENEMPATAN = "/admin/kelas/penempatan-murid"
 JALUR_PESAN_WA = "/admin/kelas/pesan-wa"
 JALUR_GURU = "/admin?section=guru"
+JALUR_KETERSEDIAAN = "/admin/jadwal/kapasitas"  # tujuan grup Guru (mockup: ke "sedia")
 AWALAN_JADWAL_GURU = "/admin/jadwal"  # peta kapasitas (izin) dan pengganti (tawaran)
 
 # Lima kelompok tampilan, urutan sesuai mockup (mock/hari.js). Grup tanpa item tidak dirender.
@@ -52,7 +53,7 @@ GRUP = (
     ("bukti", "Bukti transfer", JALUR_PESANAN),
     ("penempatan", "Penempatan", JALUR_PENEMPATAN),
     ("pesan", "Pesan WhatsApp", JALUR_PESAN_WA),
-    ("guru", "Guru", JALUR_GURU),
+    ("guru", "Guru", JALUR_KETERSEDIAAN),
     ("sistem", "Sistem", JALUR_SAKELAR),
 )
 LABEL_PRIORITAS = {"mendesak": "Mendesak", "penting": "Penting", "tinjau": "Ringan"}
@@ -83,7 +84,7 @@ def subjudul(sekarang: float, total: int, *, galat: bool = False) -> str:
     """Kalimat kepala "Hari ini": tanggal WIB + jumlah item antrean (angka yang sama dengan lencana)."""
     harinya = L.hari_ini(datetime.fromtimestamp(sekarang, WIB))
     if galat:
-        return "%s · antrean belum terbaca" % harinya
+        return harinya  # galat: hanya tanggal, sesuai mockup galatKartu
     if not total:
         return "%s · tidak ada yang menunggu" % harinya
     return "%s · %d hal menunggu keputusan" % (harinya, total)
@@ -266,23 +267,24 @@ def _baris(item, tandai_guru: Optional[Mapping[str, str]] = None) -> str:
 def _kartu_grup(judul: str, jalur: str, butir: Tuple, tandai_guru: Optional[Mapping[str, str]] = None) -> str:
     tampil = butir[:MAKS_BARIS_GRUP]
     sisa = len(butir) - len(tampil)
-    tautan = ('<a class="admin-tautan" href="%s">Lihat semua %d</a>' % (_e(jalur), len(butir))) if sisa else ""
+    tautan = admin_pola.tombol_baris("Lihat semua %d" % len(butir), jalur) if sisa else ""
     return (
         '<section class="admin-kartu admin-prioritas" aria-label="%s">'
         '<header class="admin-prioritas-kepala"><h2>%s <span class="admin-prioritas-jumlah">(%d)</span></h2>%s</header>'
         '<ol class="admin-antrean">%s</ol>%s</section>'
         % (_e(judul), _e(judul), len(butir), tautan, "".join(_baris(i, tandai_guru) for i in tampil),
-           ('<p class="admin-antrean-sisa">%d lainnya, terlama di atas.</p>' % sisa) if sisa else "")
+           ('<p class="admin-antrean-sisa">%d lainnya, terlama di atas. %s</p>'
+            % (sisa, admin_pola.tombol_baris("Buka %s" % judul, jalur))) if sisa else "")
     )
 
 
 def kartu_galat_antrean() -> str:
     """Kartu galat antrean; lencana menu disembunyikan pemanggil dengan `SinyalNav()` kosong."""
-    return (
-        '<section class="admin-kartu admin-galat" role="alert">'
-        '<h2>Antrean tidak bisa dimuat</h2>'
-        '<p>Sumber antrean sedang sibuk atau belum siap. Angka di menu disembunyikan sampai data terbaca lagi.</p>'
-        '<p><a class="admin-tombol admin-tombol-sekunder" href="/admin">Coba lagi</a></p></section>'
+    return admin_pola.galat_kartu(
+        "Antrean tidak bisa dimuat",
+        "Basis data pembayaran sedang sibuk. Angka di menu disembunyikan sampai data terbaca lagi, "
+        "supaya tidak tampil nol yang keliru.",
+        alamat_ulang="/admin",
     )
 
 
