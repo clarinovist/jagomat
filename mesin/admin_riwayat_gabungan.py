@@ -25,12 +25,12 @@ from urllib.parse import urlencode
 import admin_labels as L
 import admin_riwayat_pages as tampilan_riwayat
 import admin_store
-import auth
 import database
 import feature_switch
 import guru_jadwal_tetap_dasar
 import guru_status_jurnal
 import harga
+import nama_akun
 import sakelar_registry
 
 _log = logging.getLogger(__name__)
@@ -51,8 +51,6 @@ LABEL_BUKTI = {
     "kelas_verifikasi": "Bukti Paket Belajar",
 }
 WIB = L.WIB
-PANJANG_ID_SINGKAT = 13  # 'akun_' + 8 hex, sama dengan _PANJANG_AKUN_SINGKAT di pesanan_admin*
-COPY_AKUN_TERHAPUS = "Akun terhapus (%s)"
 
 
 class GalatSumber(Exception):
@@ -283,32 +281,20 @@ def baca_jadwal(batas: int) -> Tuple[EntriGabungan, ...]:
         for putusan, oleh, dibuat in baris)
 
 
-def nama_pelaku(oleh, nama_akun: Mapping[str, str]) -> str:
-    """Id akun pelaku menjadi nama login; id sah yang tak ada di peta = "Akun terhapus (akun_xxxxxxxx)".
-
-    Nilai yang bukan id akun (nama lama, "Tidak tercatat") dikembalikan apa adanya.
-    """
-    teks = str(oleh or "")
-    if not auth.id_akun_sah(teks):
-        return teks
-    nama = nama_akun.get(teks)
-    return nama if nama else COPY_AKUN_TERHAPUS % teks[:PANJANG_ID_SINGKAT]
-
-
-def _beri_nama(entri: Tuple[EntriGabungan, ...], nama_akun: Optional[Mapping[str, str]]) -> list:
+def _beri_nama(entri: Tuple[EntriGabungan, ...], peta_nama: Optional[Mapping[str, str]]) -> list:
     """Kolom Oleh memakai nama login; id mentah disimpan di `oleh_id` untuk saringan dan tautan lama."""
-    if nama_akun is None:
+    if peta_nama is None:
         return list(entri)
-    return [replace(x, oleh=nama_pelaku(x.oleh, nama_akun), oleh_id=x.oleh_id or str(x.oleh or ""))
+    return [replace(x, oleh=nama_akun.nama(x.oleh, peta_nama), oleh_id=x.oleh_id or str(x.oleh or ""))
             for x in entri]
 
 
 def kumpulkan(path_admin=None, batas_per_sumber: int = BATAS_PER_SUMBER,
               nama_guru: Optional[Mapping[str, str]] = None,
-              nama_akun: Optional[Mapping[str, str]] = None) -> HasilBacaan:
+              peta_nama: Optional[Mapping[str, str]] = None) -> HasilBacaan:
     """Baca semua sumber; satu sumber gagal tidak menggagalkan yang lain.
 
-    `nama_akun` (id_akun -> nama login) mengganti id pelaku dengan nama; None = id ditampilkan apa adanya.
+    `peta_nama` (id_akun -> nama login, lihat `nama_akun.peta`) mengganti id pelaku dengan nama; None = id apa adanya.
     """
     if type(batas_per_sumber) is not int or batas_per_sumber < 1:
         raise ValueError("batas per sumber harus bilangan bulat positif")
@@ -325,7 +311,7 @@ def kumpulkan(path_admin=None, batas_per_sumber: int = BATAS_PER_SUMBER,
     hasil, dilewati = [], []
     for nama, baca in sumber:
         try:
-            hasil.extend(_beri_nama(baca()[:batas_per_sumber], nama_akun))
+            hasil.extend(_beri_nama(baca()[:batas_per_sumber], peta_nama))
         except Exception as galat:  # noqa: BLE001  baca-saja: galat satu jurnal tak boleh mematahkan halaman
             _log.warning("riwayat %s dilewati: %s", nama, type(galat).__name__)
             dilewati.append(nama)

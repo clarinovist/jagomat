@@ -450,7 +450,7 @@ def test_oleh_memakai_nama_login_dan_akun_terhapus_berupa_id_singkat(monkeypatch
     _sumber_dengan_id(monkeypatch)
 
     # Act
-    hasil = G.kumpulkan(nama_akun={ID_ADMIN: "admin"})
+    hasil = G.kumpulkan(peta_nama={ID_ADMIN: "admin"})
     halaman = H.render_riwayat_gabungan(G.saring(hasil), filter_data={})
 
     # Assert
@@ -468,7 +468,7 @@ def test_tanpa_peta_nama_id_tetap_apa_adanya(monkeypatch):
 def test_saring_pengelola_cocok_ke_nama_dan_id_mentah(monkeypatch):
     # Arrange
     _sumber_dengan_id(monkeypatch)
-    hasil = G.kumpulkan(nama_akun={ID_ADMIN: "admin"})
+    hasil = G.kumpulkan(peta_nama={ID_ADMIN: "admin"})
 
     # Act and Assert
     assert G.saring(hasil, oleh="ADMIN").total == 1
