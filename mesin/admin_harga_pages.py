@@ -26,7 +26,7 @@ from pesanan_transfer_pages import rupiah
 RUTE = "/admin/harga"
 RUTE_HARIAN = "/admin/kelas/pengaturan-les"
 JUDUL = "Harga & rekening"
-SUBJUDUL = "Semua harga produk di satu tempat. Harga baru hanya berlaku untuk tagihan baru."
+SUBJUDUL = "Semua harga produk di satu tempat. Harga baru hanya berlaku untuk tagihan baru; tagihan lama tetap."
 AKSI_UBAH = "ubah_harga"
 FIELD_KODE = "kode"
 FIELD_HARGA = "harga_baru"
@@ -109,14 +109,29 @@ def _kolom_harga(label: str, nama: str, nilai, *, wajib: bool) -> str:
             % (e(label), e(nama), e(pola_isian_harga()), e(nilai), " required" if wajib else ""))
 
 
+def _id_ubah(medan: str) -> str:
+    return "ubah-%s" % medan
+
+
+def _ubah_tautan(medan: str) -> str:
+    """Tautan Ubah: membuka baris terbuka di bawah produknya (`:target`, tanpa JavaScript)."""
+    return '<a class="admin-tautan admin-tautan-kecil" href="#%s">Ubah</a>' % _id_ubah(medan)
+
+
+def _baris_ubah(medan: str, form: str) -> str:
+    """Baris terbuka (colspan) berisi form ubah; tersembunyi sampai tautan Ubah dipilih. Batal kembali ke tabel."""
+    return ('<tr id="%s" class="admin-ubah-baris"><td colspan="4">%s'
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#produk">Batal</a></td></tr>'
+            % (_id_ubah(medan), form))
+
+
 def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
     csrf, tinjauan = token
     return (
-        '<details class="admin-ubah-harga"><summary class="admin-tautan admin-tautan-kecil">Ubah</summary>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s%s'
         '<span class="admin-meta">%s</span>%s'
-        '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
+        '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
         % (RUTE, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _hidden(FIELD_KODE, produk.kode),
            _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi(),
            e(_rentang_teks()), _tagihan_bersih(produk) + _catatan_deposit(produk))
@@ -128,10 +143,9 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
     csrf, tinjauan = token
     tetap = "".join(_hidden(kunci, nilai) for kunci, nilai in isian.nilai.items() if kunci != baris.medan)
     return (
-        '<details class="admin-ubah-harga"><summary class="admin-tautan admin-tautan-kecil">Ubah</summary>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s'
-        '<button class="admin-tombol" type="submit">Simpan harga</button></form></details>'
+        '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
         % (RUTE_HARIAN, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), tetap,
            _kolom_harga("Harga %s" % baris.label, baris.medan, isian.nilai.get(baris.medan, ""), wajib=True),
            _centang_yakin())
@@ -140,18 +154,23 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
 
 def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
     if not produk.bisa_diubah:
-        aksi = admin_pola.chip(COPY_BACA_SAJA, "netral")
         keterangan = '<br><small class="admin-meta">%s</small>' % e(COPY_PETA)
-    else:
-        aksi = _form_produk(produk, token) if token is not None else admin_pola.chip(COPY_BACA_SAJA, "netral")
-        keterangan = _keterangan_produk(produk, baca_saja=token is None)
-    return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk), aksi, keterangan)
+        return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk),
+                      admin_pola.chip(COPY_BACA_SAJA, "netral"), keterangan)
+    keterangan = _keterangan_produk(produk, baca_saja=token is None)
+    if token is None:
+        return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk),
+                      admin_pola.chip(COPY_BACA_SAJA, "netral"), keterangan)
+    return (_baris(produk.label, rupiah(produk.rupiah), _sumber(produk), _ubah_tautan(produk.kode), keterangan)
+            + _baris_ubah(produk.kode, _form_produk(produk, token)))
 
 
 def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optional[Token]) -> str:
-    aksi = _form_harian(baris, isian, token) if token is not None else admin_pola.chip(COPY_BACA_SAJA, "netral")
     sumber = "diubah pada %s" % _time(baris.diubah) if baris.diubah else "nilai awal"
-    return _baris(baris.label, rupiah(baris.rupiah), sumber, aksi, "")
+    if token is None:
+        return _baris(baris.label, rupiah(baris.rupiah), sumber, admin_pola.chip(COPY_BACA_SAJA, "netral"), "")
+    return (_baris(baris.label, rupiah(baris.rupiah), sumber, _ubah_tautan(baris.medan), "")
+            + _baris_ubah(baris.medan, _form_harian(baris, isian, token)))
 
 
 def _baris(label: str, harga_teks: str, sumber: str, aksi: str, keterangan: str) -> str:
@@ -295,7 +314,7 @@ def galat_belum_dipasang() -> str:
 
 
 def galat_skema_rusak() -> str:
-    return _galat_kartu("Belum siap", COPY_TIDAK_SIAP)
+    return _galat_kartu("Harga tidak bisa dimuat", "Tagihan baru tetap memakai harga terakhir yang tersimpan. " + COPY_TIDAK_SIAP)
 
 
 def galat_layanan() -> str:

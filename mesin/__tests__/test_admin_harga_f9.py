@@ -160,7 +160,7 @@ def test_satu_tabel_memuat_semua_produk_dan_kolom_baru(siap, admin):
     for kolom in ("<th>Produk</th>", '<th data-angka>Harga aktif</th>', "<th>Diubah</th>", "<th>Aksi</th>"):
         assert kolom in isi, kolom
     # Empat baris bisa diubah (2 produk kelas + 2 paket Latihan Harian); Peta tetap baca-saja.
-    assert isi.count('<summary class="admin-tautan admin-tautan-kecil">Ubah</summary>') == 4
+    assert isi.count('href="#ubah-') == 4
     assert 'value="peta"' not in isi and "belum bisa diatur dari admin" in isi
     assert 'type="number"' not in isi
 

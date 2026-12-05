@@ -135,9 +135,9 @@ def test_baca_saja_memakai_chip_per_baris_dan_satu_kalimat_di_bawah_tabel():
     assert "Belum bisa diatur" not in isi
 
 
-def test_ubah_harga_berupa_lipatan_bergaris_dan_produk_satu_baris_berinfo_deposit():
+def test_ubah_harga_berupa_baris_terbuka_dan_produk_satu_baris_berinfo_deposit():
     isi = ui.halaman(_tampilan(), _tokens(), None)
-    assert isi.count('<summary class="admin-tautan admin-tautan-kecil">Ubah</summary>') == 2  # Private dan Mini; harian tanpa isian
+    assert isi.count('href="#ubah-') == 2  # Private dan Mini; harian tanpa isian
     assert "Rentang harga Rp10.000 sampai" in isi
     assert "8 pertemuan · potongan deposit Peta Rp49.000" in isi
 
@@ -173,6 +173,6 @@ def test_keterangan_private_dan_mini_ikut_mockup_dengan_angka_deposit_dari_atura
     assert "Tagihan setelah potongan deposit: Rp251.000" in isi and "Tagihan setelah potongan deposit: Rp591.000" in isi
     # Keputusan Pemilik 4 Des 2026: tagihan bersih di lipatan Ubah, bukan di baris tabel (selama form tersedia).
     for tagihan in ("Tagihan setelah potongan deposit: Rp591.000", "Tagihan setelah potongan deposit: Rp251.000"):
-        assert isi.index('<details class="admin-ubah-harga">') < isi.index(tagihan)
+        assert isi.index('class="admin-ubah-baris"') < isi.index(tagihan)
     baca_saja = ui.halaman(_tampilan(), None, None)
     assert "Tagihan setelah potongan deposit: Rp591.000" in baca_saja and "<details" not in baca_saja
