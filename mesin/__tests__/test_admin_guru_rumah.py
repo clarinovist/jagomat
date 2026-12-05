@@ -319,3 +319,50 @@ def test_tautan_akun_lama_di_kaki_guru_adalah_teks_biasa(siap):
     _, isi, _ = _minta(siap, RUTE, cookie=token)
     assert 'class="admin-tautan-teks" href="/admin?section=siswa&amp;filter=akun_lama"' in isi
     assert 'class="admin-tautan" href="/admin?section=siswa&amp;filter=akun_lama"' not in isi
+
+
+# --- S3 (5 Des 2026): tampilan detail dan daftar guru ikut mockup -------------------------------
+
+
+def test_tab_detail_guru_memakai_tablist_dengan_aria_selected(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, "%s&id=%s&tab=murid" % (RUTE, _id(MANDIRI)), cookie=token)
+    assert kode == 200
+    assert 'role="tablist" aria-label="Bagian detail guru"' in isi
+    assert 'role="group"' not in isi
+    assert 'aria-selected="true" aria-current="page"' in isi
+
+
+def test_daftar_guru_tanpa_hasil_memakai_kalimat_ganti_filter(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, RUTE + "&status=nonaktif", cookie=token)
+    assert kode == 200
+    assert "Tidak ada guru di filter ini" in isi and "Ganti filter." in isi
+    assert "Tidak ada guru di filter ini. Ganti filter." not in isi
+
+
+def test_zona_bahaya_guru_biasa_memakai_tombol_nonaktifkan(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    assert kode == 200
+    zona = isi.split('aria-label="Zona bahaya"', 1)[1]
+    assert 'class="admin-tombol admin-bahaya" href="/admin/guru/nonaktifkan?id=%s"' % _id(MANDIRI) in zona
+    assert "Nonaktifkan guru…" in zona
+
+
+def test_zona_bahaya_koordinator_tombol_nonaktifkan_tidak_aktif(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(LEMBAGA_GURU)), cookie=token)
+    assert kode == 200
+    zona = isi.split('aria-label="Zona bahaya"', 1)[1]
+    assert '<button type="button" class="admin-tombol admin-bahaya" disabled>Nonaktifkan guru' in zona
+    assert "/admin/guru/nonaktifkan" not in zona
+
+
+def test_form_buat_guru_memakai_nama_pengguna_dan_sandi_tetap(siap):
+    token = _admin(siap)
+    kode, isi, _ = _minta(siap, RUTE_BUAT, cookie=token)
+    assert kode == 200
+    assert '<label>Nama pengguna<input name="alias"' in isi
+    assert "Alias akun" not in isi
+    assert 'name="sandi_baru"' in isi and 'name="reauth"' in isi

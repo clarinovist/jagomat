@@ -672,7 +672,7 @@ def test_buat_akun_guru_alias_duplikat_menampilkan_pesan_jelas(siap):
 SANDI_BARU_GURU = "sandi-guru-baru-unik-7d31c9"
 SANDI_ULANG_GURU = "sandi-guru-ulang-4b8e0f6d21"
 # sha256 keluaran form_buat_keluarga sebelum fitur isian/galat (dicatat dari kode lama, byte-per-byte).
-GOLDEN_FORM_BUAT_GURU_KOSONG = "62406a8005a0e6bad8d0e46729b600e86c73dffe768953311692f4d3cd857b80"
+GOLDEN_FORM_BUAT_GURU_KOSONG = "81e2017870dde2b18c8ca01285c5a63431d5109f87bbf65a94b5f8ae7a97767b"
 
 
 def _form_buat_guru(server):

@@ -416,3 +416,23 @@ def test_tautan_belum_dibuat_memakai_penanda_perhatian(data):
     halaman = _halaman(data, RUTE_DAFTAR)
     assert '<span class="admin-sel-sub anak-tautan-belum">tautan belum dibuat</span>' in halaman
     assert 'admin-redup">tautan belum dibuat' not in halaman
+
+
+# --- S3 (5 Des 2026): tampilan detail dan daftar anak ikut mockup -------------------------------
+
+
+def test_tab_detail_anak_memakai_tablist_dengan_riwayat_di_akhir(data):
+    isi = _halaman(data, "%s&id=%d&tab=belajar" % (RUTE_DAFTAR, data.anak["aktif"]))
+    assert 'role="tablist" aria-label="Bagian detail anak"' in isi
+    assert 'role="group"' not in isi
+    tab = isi.split('role="tablist" aria-label="Bagian detail anak"', 1)[1].split("</div>", 1)[0]
+    label = ("Ringkasan", "Paket &amp; tagihan", "Belajar", "Orang tua", "Login", "Riwayat")
+    urutan = [tab.index(nama) for nama in label]
+    assert urutan == sorted(urutan)
+    assert 'aria-selected="true" aria-current="page"' in tab
+
+
+def test_daftar_anak_memakai_tombol_buka_dengan_label_aria(data):
+    isi = _halaman(data, RUTE_DAFTAR)
+    assert 'class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin?section=siswa&amp;id=' in isi
+    assert 'aria-label="Buka anak ' in isi

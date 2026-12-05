@@ -39,9 +39,9 @@ SUBJUDUL = "Guru les yang bisa masuk ke aplikasi, lembaganya, jadwal, dan pemaka
 JUDUL_BUAT = "Buat akun guru"
 SUBJUDUL_BUAT = "Akun untuk guru les. Guru langsung bisa masuk setelah dimasukkan ke lembaga."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir pengelola untuk mengubah data."
-COPY_KOSONG = "Belum ada guru les"
+COPY_KOSONG = "Belum ada guru"
 COPY_KOSONG_LANGKAH = "Buat akun guru pertama, lalu masukkan ke lembaga."
-COPY_KOSONG_FILTER = "Tidak ada guru di filter ini. Ganti filter."
+COPY_KOSONG_FILTER = "Ganti filter."
 COPY_AKUN_LAMA = "akun lama (sebelum 23 Nov) tidak ada di sini."
 COPY_AKUN_LAMA_TAUTAN = "Lihat di Anak & orang tua \u203a Akun lama"
 COPY_TANPA_JADWAL = "Jadwal tetap belum bisa dibaca sekarang."
@@ -187,7 +187,7 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhi
         '<td data-l="Pemakaian">%s</td>'
         '<td data-l="Terakhir mengajar">%s</td>'
         '<td data-l="Bintang">%s</td>'
-        '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="%s" aria-label="Buka guru %s">Buka</a></td>'
+        '<td data-l="Aksi" class="aksi"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s" aria-label="Buka guru %s">Buka</a></td>'
         '</tr>'
         % (
             e(alamat_guru(baris.id_akun)), e(baris.pengguna), lencana_nonaktif(baris),
@@ -263,11 +263,11 @@ def _chip_kepala(data: B.DetailGuru) -> str:
 
 
 def _tabs(id_akun: str, aktif: str) -> str:
-    return '<div class="admin-tab-baris" role="group" aria-label="Bagian detail guru">%s</div>' % "".join(
-        '<a class="admin-tab" href="%s&amp;tab=%s"%s>%s</a>'
-        % (e(alamat_guru(id_akun)), e(kode), ' aria-current="page"' if kode == aktif else "", e(label))
+    butir = [
+        (label, "%s&tab=%s" % (alamat_guru(id_akun), kode), kode == aktif)
         for kode, label in LABEL_TAB
-    )
+    ]
+    return admin_pola.tab_baris("Bagian detail guru", butir)
 
 
 def _stat(label: str, nilai: str, keterangan: str) -> str:
@@ -444,7 +444,7 @@ def _murid(data: B.DetailGuru) -> str:
     baris = "".join(
         '<tr><td data-l="Anak"><a href="%s&amp;id=%d">%s</a></td>'
         '<td data-l="Kelas">%s</td>'
-        '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="%s&amp;id=%d" aria-label="Buka anak %s">Buka</a></td>'
+        '<td data-l="Aksi" class="aksi"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s&amp;id=%d" aria-label="Buka anak %s">Buka</a></td>'
         '</tr>'
         % (e(RUTE_ANAK), item.id, e(item.nama), e(_kelas_anak(item.kelas)),
            e(RUTE_ANAK), item.id, e(item.nama))
@@ -529,6 +529,15 @@ def _riwayat(data: B.DetailGuru) -> str:
     )
 
 
+def _tombol_nonaktifkan(g: G.GuruRingkas) -> str:
+    """Tombol Nonaktifkan guru (mockup S3): koordinator ditahan, guru lain menuju alur nonaktif yang sudah ada."""
+    if g.peran_lembaga == G.PERAN_KOORDINATOR:
+        return ('<button type="button" class="admin-tombol admin-bahaya" disabled>Nonaktifkan guru\u2026</button>'
+                + lama._tautan_nonaktifkan(g))
+    return ('<a class="admin-tombol admin-bahaya" href="%s?id=%s">Nonaktifkan guru\u2026</a>'
+            % (e(lama.RUTE_NONAKTIFKAN), e(g.id_akun)))
+
+
 def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool) -> str:
     if not boleh_aksi:
         return ""
@@ -537,7 +546,7 @@ def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool) -> str:
     else:
         isi = ('<p>Nonaktifkan: guru keluar dari semua perangkat dan tidak muncul di penempatan baru. '
                'Anak dan jadwal tidak dihapus, dan tindakan bisa dibatalkan.</p>%s'
-               % lama._tautan_nonaktifkan(data.guru))
+               % _tombol_nonaktifkan(data.guru))
     return admin_pola.zona_bahaya("Zona bahaya", isi)
 
 

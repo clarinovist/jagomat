@@ -22,9 +22,9 @@ TAB = (
     ("ringkasan", "Ringkasan"),
     ("paket", "Paket & tagihan"),
     ("belajar", "Belajar"),
-    ("riwayat", "Riwayat"),
     ("orang_tua", "Orang tua"),
     ("login", "Login"),
+    ("riwayat", "Riwayat"),
 )
 TAB_DIKENAL = frozenset(kode for kode, _label in TAB)
 KOP_DAFTAR = "Setiap anak dengan kontak orang tua, paket, dan gurunya. Orang tua tidak punya akun sendiri."
@@ -214,7 +214,7 @@ def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None, gagal_tauta
         '<td data-l="Paket">%s</td>'
         '<td data-l="Guru / kelompok">%s</td>'
         '<td data-l="Orang tua">%s</td>'
-        '<td data-l="Aksi" class="aksi"><a class="admin-tautan" href="/admin?section=siswa&amp;id=%d"'
+        '<td data-l="Aksi" class="aksi"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin?section=siswa&amp;id=%d"'
         ' aria-label="Buka anak %s">Buka</a></td>'
         '</tr>'
         % (
@@ -392,11 +392,11 @@ def tab_aktif(tab: str) -> str:
 
 
 def _tabs(anak_id: int, aktif: str) -> str:
-    return '<div class="admin-tab-baris" role="group" aria-label="Bagian detail anak">%s</div>' % "".join(
-        '<a class="admin-tab" href="/admin?section=siswa&amp;id=%d&amp;tab=%s"%s>%s</a>'
-        % (anak_id, e(kode), ' aria-current="page"' if kode == aktif else "", e(label))
+    butir = [
+        (label, "/admin?section=siswa&id=%d&tab=%s" % (anak_id, kode), kode == aktif)
         for kode, label in TAB
-    )
+    ]
+    return admin_pola.tab_baris("Bagian detail anak", butir)
 
 
 def _peringatan(data: B.DetailAnak) -> str:
@@ -412,7 +412,7 @@ def _peringatan(data: B.DetailAnak) -> str:
                      "paket", "Buka Paket & tagihan"))
     return "".join(
         '<div class="admin-kartu admin-catatan"><span><b>%s</b> \u00b7 %s</span> '
-        '<a class="admin-tautan admin-tautan-kecil" href="/admin?section=siswa&amp;id=%d&amp;tab=%s">%s</a></div>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin?section=siswa&amp;id=%d&amp;tab=%s">%s</a></div>'
         % (e(judul), e(kalimat), data.anak.id, e(tab), e(label))
         for judul, kalimat, tab, label in item
     )
@@ -453,8 +453,8 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
         '<dt>Jumlah sesi</dt><dd>%d</dd>'
         '</dl>'
         '<div class="admin-aksi-baca">'
-        '<a class="admin-tautan" href="/anak/%d?section=rencana">Buka profil</a>'
-        '<a class="admin-tautan" href="/anak/%d?section=perkembangan">Buka laporan</a></div>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=rencana">Buka profil</a>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=perkembangan">Buka laporan</a></div>'
         % (
             e(data.kode) if data.kode else COPY_KODE_BELUM,
             e(_kelas(anak.kelas_sekolah)), tautan_kelas,
@@ -534,8 +534,8 @@ def _aktivitas_sesi(data: B.DetailAnak) -> str:
         '<th scope="col">Level soal sesi</th><th scope="col">Waktu</th><th scope="col">Status</th></tr></thead>'
         '<tbody>%s</tbody></table></div>'
         '<div class="admin-aksi-baca">'
-        '<a class="admin-tautan" href="/anak/%d?section=rencana">Buka profil</a>'
-        '<a class="admin-tautan" href="/anak/%d?section=perkembangan">Buka laporan</a></div></section>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=rencana">Buka profil</a>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=perkembangan">Buka laporan</a></div></section>'
         % (baris, data.anak.id, data.anak.id)
     )
 
@@ -590,9 +590,9 @@ def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool) -> str:
             else:
                 isi += (
                     '<div class="admin-aksi-baca">'
-                    '<a class="admin-tautan" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">'
+                    '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">'
                     'Setel ulang sandi\u2026</a>'
-                    '<a class="admin-tautan" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">'
+                    '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">'
                     'Keluarkan perangkat\u2026</a></div>' % (e(anak.login_id), e(anak.login_id))
                 )
     else:
@@ -608,10 +608,10 @@ def _zona_bahaya(data: B.DetailAnak, boleh_aksi: bool, boleh_hapus: bool) -> str
         return ""
     aksi = []
     if data.anak.login_id:
-        aksi.append('<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">'
+        aksi.append('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">'
                     'Hapus login\u2026</a>' % e(data.anak.login_id))
     if boleh_hapus:
-        aksi.append('<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=student_delete&amp;id=%d">'
+        aksi.append('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=student_delete&amp;id=%d">'
                     'Hapus anak\u2026</a>' % data.anak.id)
     if not aksi:
         return ""

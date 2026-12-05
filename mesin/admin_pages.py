@@ -551,15 +551,15 @@ def form_buat_keluarga(
         '<input type="hidden" name="aksi" value="account_teacher_create">'
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="tinjauan" value="%s">'
-        '<label>Alias akun<input name="alias" required maxlength="40" autocomplete="off"%s></label>'
-        '<label>WhatsApp guru (opsional, tidak tampil ke orang tua)<input type="tel" name="wa" '
+        '<label>Nama pengguna<input name="alias" required maxlength="40" autocomplete="off" placeholder="guru-dewi"%s></label>'
+        '<label>WhatsApp guru (opsional, untuk pesan admin; tidak tampil ke orang tua atau murid)<input type="tel" name="wa" '
         'maxlength="32" placeholder="0812... atau 628..."%s></label>'
         '<label>Lembaga (opsional)<select name="lembaga_id">'
         '<option value="">Tanpa lembaga</option>%s</select></label>'
         '<label>Kelas dari (opsional)<select name="kelas_dari"><option value="">Tidak diisi</option>%s</select></label>'
         '<label>Kelas sampai (opsional)<select name="kelas_sampai"><option value="">Tidak diisi</option>%s</select></label>'
         '<label>Sandi baru<input type="password" name="sandi_baru" required minlength="12" autocomplete="new-password"></label>'
-        '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
+        '<label>Sandi admin<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Buat akun guru</button>'
         '</form></section>' % (
             _e(kembali), _e(label_kembali), _kotak_galat_buat(galat), _e(csrf), _e(token),
