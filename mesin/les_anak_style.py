@@ -112,7 +112,7 @@ GAYA_KARTU = f"""
 .la-titik .la-o {{ width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   font: 800 0.75rem {T.FONT_HEADLINE}; background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS};
   border: 2px solid transparent; }}
-.la-titik.hadir .la-o {{ background: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; }}
+.la-titik.hadir .la-o {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .la-titik.tidak .la-o {{ background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; border-color: {T.BORDER_GALAT}; }}
 .la-titik.izin .la-o {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS};
   border-color: {T.ANAK_PERHATIAN_BORDER}; }}

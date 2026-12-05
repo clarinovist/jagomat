@@ -343,7 +343,7 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
   font: 700 .68rem {T.FONT_HEADLINE}; color: {T.PG_SUBTLE}; }}
 .{P}titik8 .{P}o {{ width: 28px; height: 28px; border-radius: {T.RADIUS_BULAT}; display: grid; place-items: center;
   font: 800 .72rem {T.FONT_HEADLINE}; background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_TEKS_REDUP}; }}
-.{P}titik8 .h .{P}o {{ background: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; }}
+.{P}titik8 .h .{P}o {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .{P}titik8 .a .{P}o {{ background: {T.LAPORAN_V3_KORAL_MUDA}; color: {T.TEKS_GALAT}; }}
 .{P}titik8 .k2 .{P}o {{ background: {T.LATAR_KARTU}; border: 2px dashed {T.AKSEN_TEAL_TUA};
   color: {T.AKSEN_TEAL_TUA}; }}

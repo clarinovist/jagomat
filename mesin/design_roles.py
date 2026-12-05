@@ -246,6 +246,7 @@ AKSEN_TERANG_DIIZINKAN = MappingProxyType({
     ("playful_style", "GAYA_CERIA", ".ceria-centang li::before"): "glif centang dekoratif amber di atas kartu ajakan navy TEKS_JUDUL; makna di teks butir",
     ("playful_style", "GAYA_CERIA", ".ceria-sorot"): "kata kunci amber hanya di latar gelap: kartu navy TEKS_JUDUL, dan hero teal tua sebagai teks besar tebal (3,47:1 memenuhi 3:1); di kartu putih ditimpa .ortu-langgan-kecil-st .ceria-sorot",
     ("admin_style", "GAYA_ADMIN", ".pen-banner-ikon"): "ikon gembok dekoratif aria-hidden amber di atas latar navy TEKS_JUDUL; makna di teks banner",
+    ("pembayaran_style", "GAYA_PEMBAYARAN", ".by-ikon-peta"): "ikon amber di atas latar navy TEKS_JUDUL (8,69:1)",
     ("orang_tua_style_mockup", "GAYA_ORTU_MOCKUP", ".ortu-les-st h2"): "label kecil amber di atas kartu les navy TEKS_JUDUL",
     ("screen_style", "GAYA_LAYAR", ".nomor"): "lembar dibekukan gate rilis; tertimpa .lembar-editorial .nomor",
     ("screen_style", "GAYA_LAYAR", ".bintang"): "lembar dibekukan gate rilis",

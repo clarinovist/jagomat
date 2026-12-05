@@ -354,7 +354,7 @@ GAYA_BAWAH = f"""
   border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .lp-penutup > div {{ display: grid; gap: {T.SP_1}; }}
 .lp-penutup p {{ margin: 0; font: 800 {T.UKURAN_BAGIAN_DEWASA}/1.35 {T.FONT_HEADLINE}; color: {T.TEKS_PUTIH}; }}
-.lp-penutup p span {{ color: {T.AKSEN_MURID_AMBER}; }}
+.lp-penutup p span {{ color: {T.LAPORAN_V3_AMBER_DI_TEAL}; }}
 .lp-penutup small {{ font: 700 {T.UKURAN_TEKS_CATATAN}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_PUTIH}; }}
 .lp-maskot-penutup {{ width: 64px; height: auto; flex: none; }}
 @container (min-width: 20rem) {{
