@@ -12,6 +12,7 @@ seed-nya bisa ditelusuri kalau kertasnya tertukar.
 """
 
 from __future__ import annotations
+import topik_pemuat  # noqa: F401  (topik cek-blueprint sebelum paket topik dimuat)
 
 import argparse
 import datetime as dt

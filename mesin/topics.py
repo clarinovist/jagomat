@@ -114,6 +114,15 @@ class Topik:
 PAKET: dict[str, Topik] = {}
 _SUDAH_DIMUAT = False
 _SEDANG_MEMUAT = False
+# Pemuat tambahan di luar inti (mis. topik cek-blueprint), dipasang sebelum paket dimuat lewat topik_pemuat.
+_PEMUAT_TAMBAHAN: list = []
+
+
+def pasang_pemuat_tambahan(fungsi) -> None:
+    """Tambahkan pemuat topik di luar inti. Harus dipanggil sebelum paket topik dimuat."""
+    if _SUDAH_DIMUAT or _SEDANG_MEMUAT:
+        raise RuntimeError("pemuat tambahan harus dipasang sebelum paket topik dimuat")
+    _PEMUAT_TAMBAHAN.append(fungsi)
 
 
 def daftarkan(topik: Topik) -> None:
@@ -141,7 +150,8 @@ def _pastikan_dimuat() -> None:
     import topic_school_basics  # noqa: F401  (mendaftarkan diri saat impor)
     import topic_school_numbers  # noqa: F401  (mendaftarkan diri saat impor)
     import topic_matematika_awal  # noqa: F401  (mendaftarkan diri saat impor)
-    import topic_cek_blueprint  # noqa: F401  (mendaftarkan diri saat impor)
+    for fungsi in _PEMUAT_TAMBAHAN:
+        fungsi()
 
     if not PAKET:
         raise RuntimeError("paket topik dimuat tapi tidak mendaftarkan diri")
