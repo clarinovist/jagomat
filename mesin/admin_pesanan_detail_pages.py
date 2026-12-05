@@ -119,8 +119,9 @@ COPY_ALASAN_REFUND = {
 }
 # K5b: alasan tulis sendiri saat "Lainnya" (aturan di `pesanan_refund_alasan`; tampil hanya di admin).
 COPY_LABEL_ALASAN_TEKS = "Tulis alasan (wajib bila memilih Lainnya)"
-COPY_PETUNJUK_ALASAN_TEKS = "%d–%d karakter. Jangan tulis nama anak, email, atau nomor HP." % (
-    refund_alasan.TEKS_MIN, refund_alasan.TEKS_MAKS)
+COPY_PETUNJUK_ALASAN_TEKS = ("%d–%d karakter. Jangan tulis nama anak atau orang tua, email, atau nomor HP: "
+                             "catatan ini tersimpan permanen dan tidak bisa dihapus." % (
+                                 refund_alasan.TEKS_MIN, refund_alasan.TEKS_MAKS))
 COPY_GALAT_ALASAN_REFUND = (
     "Alasan uang kembali tidak sah: pilih Lainnya bila menulis alasan sendiri, isi %d–%d karakter, "
     "tanpa email atau nomor HP. Tidak ada yang diubah." % (refund_alasan.TEKS_MIN, refund_alasan.TEKS_MAKS))

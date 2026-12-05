@@ -532,5 +532,6 @@ Yang membaca ledger (tampilan dan pembukuan saja):
 
 Nominal penuh (bawaan) atau sebagian 1 sampai tagihan-1; hanya order lunas; kode `lainnya` wajib keterangan. Uji:
 `test_pengembalian_kelas_{domain,schema,wiring,http,http_mutation,mutasi}.py` (mutan: trigger dan domain nominal, form
-tampil lagi sesudah refund, pembukuan mengabaikan refund). Catatan terbuka: keterangan "Lainnya" hanya menolak email dan
-nomor HP, sehingga nama anak bisa ikut tersimpan di ledger yang tidak bisa dihapus (pola sama dengan refund Peta).
+tampil lagi sesudah refund, pembukuan mengabaikan refund). Keterangan "Lainnya" hanya menolak email dan nomor HP;
+nama tidak ditolak otomatis (keputusan pengguna 5 Des 2026), cukup petunjuk di bawah isian bahwa nama anak atau orang tua
+jangan ditulis karena catatan tersimpan permanen (berlaku untuk form Peta, Latihan Harian, dan Paket Belajar).
