@@ -4,7 +4,7 @@
 Memulihkan lima berkas `latihan.db`, `admin-control.db`, `ai-control.db`, `pendamping.db`, `sandi.json` dari
 `<root>/bundle/` ke `/opt/osn/data`. Hanya stdlib; tanpa shell. Dipakai operator di VPS saat aplikasi berhenti
 dan hold (Caddy/cron) masih terpasang. Skrip ini TIDAK menghentikan/menjalankan container, tidak membuka hold, dan
-tidak menyentuh `riset-konsumen.db` (retensi dan backup terpisah; tidak diubah rilis ini).
+tidak menyentuh `riset-konsumen.db` (store riset dicabut K3 tahap 2; berkas sisa di volume tidak dibaca atau dipulihkan di sini).
 
 Pemakaian (dry-run bawaan; tulis hanya dengan --terapkan):
     python3 -B pulihkan_bundle.py --root /opt/osn/cadangan/<kit>
@@ -19,7 +19,7 @@ sakelar.db, lomba-contoh.db, tautan-ortu.db, kurikulum.db, cetakan*.db, riset-ko
 ada snapshot pelengkap (dibuat SETELAH hold, container mati; dry-run bawaan):
     python3 -B pulihkan_bundle.py --root <kit> --buat-pelengkap [--terapkan]   # -> <kit>/pelengkap/ + manifest.json
     python3 -B pulihkan_bundle.py --root <kit> --pelengkap [--hanya a.db,b.db] [--terapkan]   # pulihkan dari snapshot itu
-riset-konsumen.db DIKECUALIKAN (retensi/backup sendiri; DB_DIKECUALIKAN): tidak disalin, ditolak di manifest dan --hanya.
+riset-konsumen.db DIKECUALIKAN (store riset dicabut K3 tahap 2; DB_DIKECUALIKAN): tidak disalin, ditolak di manifest dan --hanya.
 Snapshot memakai sqlite backup() dari sumber mode=ro (konsisten, -wal ikut terbaca) dan menolak symlink, nama DB aneh,
 dan -journal panas. Restore pelengkap memakai guard yang sama dengan bundle (hash manifest, integrity/FK, container mati,
 tmp yatim, arsip pra-pulih) dan melaporkan *.db live yang TIDAK tercakup. Berkas hasil sapuan retensi (bukti transfer,
@@ -59,8 +59,8 @@ POLA_SHA = re.compile(r"[0-9a-f]{64}")
 KUNCI_BACKUP = {"bundle_id", "cutoff", "files"}
 MODE_BARU = 0o600
 DIR_PELENGKAP = "pelengkap"
-# DB riset konsumen punya retensi dan backup sendiri (CLAUDE.md §7); rilis ini tidak mengubahnya, jadi tidak ikut snapshot
-# pelengkap, tidak boleh ada di manifest, dan tidak boleh disebut di --hanya.
+# DB riset konsumen (store dicabut K3 tahap 2) tidak ikut snapshot pelengkap, tidak boleh ada di manifest,
+# dan tidak boleh disebut di --hanya.
 DB_DIKECUALIKAN = frozenset({"riset-konsumen.db"})
 POLA_NAMA_DB = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\.db")
 KUNCI_MANIFEST = {"snapshot_id", "cutoff", "files"}

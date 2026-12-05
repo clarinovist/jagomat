@@ -29,7 +29,7 @@ def test_janitor_startup_periodik_dan_shutdown_tanpa_tidur(monkeypatch, tmp_path
     service.mulai()
     service.tutup()
     assert len(panggilan) == 3
-    assert all(args == (tmp_path/'admin.db', tmp_path/'transient.db') and kwargs == {'path_riset': None}
+    assert all(args == (tmp_path/'admin.db', tmp_path/'transient.db') and kwargs == {}
                for args, kwargs in panggilan)
     assert service.berhenti.interval == [60, 60, 60]
     assert not service.ulir.is_alive() and service.berhenti.disetel
@@ -100,12 +100,9 @@ def test_main_memulai_janitor_setelah_bootstrap_dan_menutup_pada_keyboardinterru
     monkeypatch.setattr(serve, 'siapkan_admin_dan_pemilik', lambda: None)
     monkeypatch.setattr(auth, 'wajib_sandi', lambda: False)
     monkeypatch.setattr(sys, 'argv', ['serve.py'])
-    monkeypatch.setattr(serve.research_store, 'BAWAAN', tmp_path/'riset.db')
-    monkeypatch.setattr(serve.research_store, 'siapkan', lambda: urutan.append('riset'))
     class Janitor:
-        def __init__(self, path_admin, path_transient, path_riset, path_kontak_db=None, path_auth=None):
+        def __init__(self, path_admin, path_transient, path_kontak_db=None, path_auth=None):
             assert path_admin == tmp_path/'admin.db'
-            assert path_riset == tmp_path/'riset.db'
             # sapuan kontak WhatsApp: DB aplikasi dan berkas akun aktual diteruskan ke pemeliharaan
             assert path_kontak_db == path_db
             assert path_auth == auth.BERKAS_SANDI
@@ -129,7 +126,7 @@ def test_main_memulai_janitor_setelah_bootstrap_dan_menutup_pada_keyboardinterru
     else:
         assert serve.main() == 0
     assert sinyal[-1] == 'handler_lama'
-    assert urutan == ['belajar', 'ai', 'admin', 'siswa', 'riset', 'transient', 'server_buat',
+    assert urutan == ['belajar', 'ai', 'admin', 'siswa', 'transient', 'server_buat',
                       'janitor_mulai', 'layani', 'janitor_tutup', 'server_tutup']
 
 

@@ -33,7 +33,6 @@ import database
 import feature_switch
 import jurnal_wal
 import kurikulum_override
-import research_store
 
 MODE_AMAN = 0o600
 SUFIKS_SIDECAR = ("-wal", "-shm")
@@ -55,13 +54,12 @@ def _jalur_sakelar_dll() -> List[Path]:
 
 
 def jalur_db_durable() -> List[Path]:
-    """Sembilan DB durable, jalurnya mengikuti env/bawaan masing-masing store."""
+    """Delapan DB durable, jalurnya mengikuti env/bawaan masing-masing store."""
     return [
         Path(database.BAWAAN),
         Path(admin_store.BAWAAN),
         Path(ai_store.BAWAAN),
         Path(assistant_schema.BAWAAN),
-        Path(research_store.BAWAAN),
     ] + _jalur_sakelar_dll()
 
 

@@ -12,7 +12,6 @@ import pytest
 
 import admin_backup
 import assistant_schema
-import research_store
 from test_admin_backup import _buat_bundle
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
@@ -53,8 +52,6 @@ def _db_sintetis(path):
 def test_capture_operasional_pasca_drop_lolos_validasi(tmp_path):
     data = _buat_bundle(tmp_path)  # siapkan: v4 lalu DROP tahap C
     (data / "manifest.json").unlink()
-    research_store.siapkan(data / "riset-konsumen.db", sekarang=1)
-    (data / "riset-konsumen.db").chmod(0o600)
     (data / "transient").mkdir()
     target = tmp_path / "backup-uji"
 

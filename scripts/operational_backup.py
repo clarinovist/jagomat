@@ -1,7 +1,7 @@
 """Paket backup operasional privat; capture hanya sesudah quiesce terverifikasi.
 
 Tidak menghentikan layanan, memasang jadwal, memangkas retensi atau restore live.
-Core memakai validator admin_backup existing; riset/lampiran terpisah di envelope.
+Core memakai validator admin_backup existing; lampiran terpisah di envelope.
 Manifest v2 menambah DB opsional (OPSIONAL) di opsional/; bundle v1 tetap valid.
 """
 from contextlib import ExitStack, closing
@@ -36,7 +36,10 @@ OPSIONAL = ('sakelar.db', 'kurikulum.db', 'cetakan.db', 'cetakan_ai.db', 'guru-p
             'guru-honor.db', 'guru-pengganti.db', 'guru-panel-v2.db', 'guru-kontak-jurnal.db', 'guru-status-jurnal.db')
 DIR_OPSIONAL = 'opsional'
 KEYS_V1 = {'version', 'id', 'cutoff', 'revision', 'image', 'coherence', 'files', 'directories', 'excluded'}
-ROOT_V1 = {'bundle', 'riset-separate.db', 'lampiran', MANIFEST}
+# Bundle sebelum K3 tahap 2 memuat salinan store riset di root; bundle baru tidak. Keduanya
+# diterima; isi berkas riset itu tidak dibaca lagi (hanya integritas dan mode privat).
+RISET_LAMA = 'riset-separate.db'
+ROOT_V1 = {'bundle', 'lampiran', MANIFEST}
 VERSI_MANIFEST = 2
 
 
@@ -313,6 +316,12 @@ def optional_paths(data):
     return [Path(data) / n for n in sorted(OPSIONAL) if os.path.lexists(str(Path(data) / n))]
 
 
+def _root_sah(nama_root, is_v2):
+    """Inventaris root: inti (+ opsional pada v2); `riset-separate.db` hanya boleh sebagai sisa bundle lama."""
+    wajib = ROOT_V1 | ({DIR_OPSIONAL} if is_v2 else set())
+    return wajib <= nama_root and nama_root - wajib <= {RISET_LAMA}
+
+
 def validate(root):
     """Hanya membaca; tidak memperbaiki bundle rusak atau mengesahkan quiesce."""
     root = Path(root)
@@ -333,7 +342,7 @@ def validate(root):
             or m['excluded'] != ['sessions', 'transient', 'generated', 'provider_credentials']):
         raise Ditolak('metadata operasional invalid')
     optional = optional_names(m['optional']) if is_v2 else ()
-    if {p.name for p in root.iterdir()} != (ROOT_V1 | {DIR_OPSIONAL} if is_v2 else ROOT_V1):
+    if not _root_sah({p.name for p in root.iterdir()}, is_v2):
         raise Ditolak('inventaris root invalid')
     actual, dirs = inventory(root)
     if m['files'] != actual or m['directories'] != dirs:
@@ -342,19 +351,15 @@ def validate(root):
     core_m = read_json(root / 'bundle' / 'manifest.json')
     if core_m['cutoff'] != m['cutoff']:
         raise Ditolak('cutoff core berbeda')
-    sqlite_check(root / 'riset-separate.db')
-    import research_store
-    try:
-        with research_store.buka_baca(root / 'riset-separate.db'):
-            pass
-    except RuntimeError:
-        raise Ditolak('schema riset tidak lengkap') from None
+    riset_lama = os.path.lexists(str(root / RISET_LAMA))
+    if riset_lama:
+        sqlite_check(root / RISET_LAMA)
     attachment_links(root / 'bundle' / 'latihan.db', root / 'lampiran')
     if is_v2:
         validate_optional(root / DIR_OPSIONAL, optional)
     return {'ok': True, 'id': m['id'], 'files': len(actual),
             'attachments': sum(k.startswith('lampiran/') for k in actual),
-            'core_files': len(core.berkas), 'research_separate': True,
+            'core_files': len(core.berkas), 'riset_lama_diabaikan': riset_lama,
             'optional': optional,
             'needs_reconciliation': core.perlu_rekonsiliasi}
 
@@ -378,7 +383,7 @@ def capture(data, output, revision, image, check_quiescent):
     (stage / DIR_OPSIONAL).mkdir(mode=0o700)
     try:
         with ExitStack() as stack:
-            for name in ('latihan.db', 'sandi.json', 'admin-control.db', 'ai-control.db', 'pendamping.db', 'riset-konsumen.db'):
+            for name in ('latihan.db', 'sandi.json', 'admin-control.db', 'ai-control.db', 'pendamping.db'):
                 regular(data / name)
                 if name == 'sandi.json':
                     fd = os.open(str(data / '.sandi.json.lock'), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
@@ -402,7 +407,6 @@ def capture(data, output, revision, image, check_quiescent):
                     sqlite_copy(data / name, core / name)
                 else:
                     copy_file(data / name, core / name)
-            sqlite_copy(data / 'riset-konsumen.db', stage / 'riset-separate.db')
             for name in optional:
                 sqlite_copy(data / name, stage / DIR_OPSIONAL / name)
             if (data / 'lampiran').exists() or (data / 'lampiran').is_symlink():
@@ -458,8 +462,8 @@ def host_quiescent(data=Path('/opt/osn/data')):
 
 
 def check_file_writers(data):
-    """fuser pada DB core, riset dan DB opsional yang ada; hanya collector sendiri boleh membuka."""
-    paths = [str(data / n) for n in (*CORE, 'riset-konsumen.db')]
+    """fuser pada DB core dan DB opsional yang ada; hanya collector sendiri boleh membuka."""
+    paths = [str(data / n) for n in CORE]
     paths += [str(p) for p in optional_paths(data)]
     r = run(['fuser', *paths], allowed=(0, 1))
     pids = r.stdout.split()

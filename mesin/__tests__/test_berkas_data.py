@@ -207,8 +207,8 @@ def test_jalur_db_durable_menghormati_env(tmp_path, monkeypatch):
 
     for nama in ("s.db", "k.db", "c.db", "ca.db"):
         assert tmp_path / nama in jalur
-    assert len(jalur) == 9
-    assert len(set(jalur)) == 9
+    assert len(jalur) == 8
+    assert len(set(jalur)) == 8
 
 
 def test_jalur_wal_hanya_empat_ditambah_pendamping(tmp_path, monkeypatch):
@@ -264,7 +264,6 @@ def test_serve_main_memanggil_penguatan_sesudah_semua_siapkan(monkeypatch):
     monkeypatch.setattr(serve.ai_store, "purge", catat("ai_purge"))
     monkeypatch.setattr(serve.admin_store, "siapkan", catat("admin"))
     monkeypatch.setattr(serve.admin_students, "siapkan", catat("siswa"))
-    monkeypatch.setattr(serve.research_store, "siapkan", catat("riset"))
     monkeypatch.setattr(serve.admin_bulk, "siapkan_transient", catat("transient"))
     monkeypatch.setattr(serve.sessions, "bersihkan", catat("sesi"))
     monkeypatch.setattr(
@@ -282,6 +281,6 @@ def test_serve_main_memanggil_penguatan_sesudah_semua_siapkan(monkeypatch):
 
     assert urutan[-1] == "kencangkan"
     assert urutan[:-1] == [
-        "database", "ai", "ai_purge", "admin", "siswa", "riset",
+        "database", "ai", "ai_purge", "admin", "siswa",
         "transient", "sesi", "pemilik",
     ]
