@@ -21,6 +21,8 @@ AKSI_HAPUS = "/admin/profil-guru/hapus"
 RUTE = "/admin/profil-guru"
 RUTE_TAMBAH_BARU = "/admin/profil-guru?baru=1"
 ID_FORM_TAMBAH = "tambah-profil"
+KOLOM_SETUJU = "setuju_tertulis"  # centang persetujuan tertulis guru; wajib di form tambah, tidak disimpan
+LABEL_SETUJU = "Guru sudah memberi persetujuan tertulis untuk ditampilkan"
 JUDUL = "Profil guru publik"
 SUBJUDUL = (
     "Nama, pendidikan, dan lama mengajar yang tampil di halaman publik. "
@@ -73,6 +75,12 @@ def _kolom_isian(profil: Optional[pg.ProfilGuru], urutan_awal: int) -> str:
     )
 
 
+def _kolom_setuju() -> str:
+    """Centang wajib di form tambah: persetujuan tertulis guru. Hanya gerbang server, tidak disimpan."""
+    return ('<label class="admin-setuju"><input type="checkbox" name="%s" value="1" required> %s</label>'
+            % (KOLOM_SETUJU, e(LABEL_SETUJU)))
+
+
 def _form_tambah(token: TokenForm, jumlah: int, buka: bool = False) -> str:
     """Form tambah selalu ada di markup; tersembunyi sampai `?baru=1` dari tombol kepala."""
     if jumlah >= pg.BATAS_BARIS:
@@ -82,10 +90,10 @@ def _form_tambah(token: TokenForm, jumlah: int, buka: bool = False) -> str:
     sembunyi = "" if buka else " hidden"
     return (
         '<section class="admin-kartu admin-profil-baru" id="%s"%s><h2>Tambah profil guru</h2>'
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s%s'
         '<button class="admin-tombol" type="submit">Tambah profil</button></form></section>'
     ) % (ID_FORM_TAMBAH, sembunyi, AKSI_TAMBAH, _tersembunyi(token.csrf, token.tambah),
-         _kolom_isian(None, jumlah + 1), _kolom_reauth())
+         _kolom_isian(None, jumlah + 1), _kolom_setuju(), _kolom_reauth())
 
 
 def _konfirmasi_hapus(profil: pg.ProfilGuru) -> str:

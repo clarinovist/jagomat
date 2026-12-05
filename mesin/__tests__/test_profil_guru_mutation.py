@@ -58,6 +58,9 @@ KASUS = [
     ("funnel_http.py", "    dukungan = _dukungan()\n    if not funnel_flag.funnel_aktif():",
      "    _profil_guru()\n    dukungan = _dukungan()\n    if not funnel_flag.funnel_aktif():",
      "test_profil_guru_public.py", "test_sakelar_mati_tidak_membaca_database", "profil guru dibaca"),
+    # (d) persetujuan tertulis guru wajib di form tambah (N1d): gerbang HTTP sebelum penulisan domain
+    (HTTP, 'if data.get(ui.KOLOM_SETUJU) != "1":', "if False:",
+     "test_profil_guru_http.py", "test_tambah_tanpa_centang_persetujuan_ditolak_400_tanpa_profil_tertulis", "== 400"),
 ]
 
 

@@ -216,7 +216,7 @@ def profil_siap(admin):
     _, isi = _halaman(admin, RUTE_PROFIL)
     _, blok = _form(isi, PROFIL_TAMBAH)
     data = {nama: html.unescape(nilai) for nama, nilai in POLA_HIDDEN.findall(blok)}
-    data.update(ISIAN_PROFIL, reauth=SANDI_ADMIN)
+    data.update(ISIAN_PROFIL, reauth=SANDI_ADMIN, setuju_tertulis="1")
     assert _post(admin, PROFIL_TAMBAH, data)[0] == 303
     return admin
 
@@ -224,7 +224,7 @@ def profil_siap(admin):
 def test_form_profil_identik_action_field_csrf_dan_sandi(profil_siap):
     _, isi = _halaman(profil_siap, RUTE_PROFIL)
     harap = {
-        PROFIL_TAMBAH: {"csrf", "tinjauan", "nama", "latar", "lama_mengajar", "urutan", "tampil", "reauth"},
+        PROFIL_TAMBAH: {"csrf", "tinjauan", "nama", "latar", "lama_mengajar", "urutan", "tampil", "setuju_tertulis", "reauth"},
         PROFIL_UBAH: {"csrf", "tinjauan", "nama", "latar", "lama_mengajar", "urutan", "tampil", "reauth"},
         PROFIL_HAPUS: {"csrf", "tinjauan", "reauth"},
     }

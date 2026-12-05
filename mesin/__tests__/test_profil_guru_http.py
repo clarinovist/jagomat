@@ -17,6 +17,7 @@ RUTE = "/admin/profil-guru"
 AKSI = {"tambah": RUTE + "/tambah", "ubah": RUTE + "/ubah", "hapus": RUTE + "/hapus"}
 ISIAN = dict(nama="Guru Contoh", latar="S1 Pendidikan Matematika (contoh)",
              lama_mengajar="5 tahun (contoh)", urutan="1")
+TAMBAH = {**ISIAN, "setuju_tertulis": "1"}  # form tambah wajib centang persetujuan tertulis guru
 
 
 def _siap():
@@ -40,7 +41,7 @@ def _kirim(server, token, aksi, data):
 
 
 def _tambah(server, token, **timpa):
-    data = {**_isi(server, token, "tambah"), **ISIAN, **timpa}
+    data = {**_isi(server, token, "tambah"), **TAMBAH, **timpa}
     kode = _kirim(server, token, "tambah", data)[0]
     assert kode == 303
     return data
@@ -145,7 +146,7 @@ def test_admin_dengan_sesi_basic_hanya_baca_dan_post_ditolak(server):
 
 def test_principal_basi_ditolak_404_tanpa_tulis(server, admin):
     _siap()
-    data = {**_isi(server, admin, "tambah"), **ISIAN}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH}
     auth.naikkan_revisi_auth(auth.cari_akun("Admin-C")["id_akun"])
     awal = admin_store.BAWAAN.read_bytes()
     assert _kirim(server, admin, "tambah", data)[0] == 404
@@ -162,7 +163,7 @@ def test_principal_basi_ditolak_404_tanpa_tulis(server, admin):
 ])
 def test_csrf_tinjauan_dan_reauth_wajib_tanpa_tulis(server, admin, timpa, status):
     _siap()
-    data = {**_isi(server, admin, "tambah"), **ISIAN, **timpa}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH, **timpa}
     awal = admin_store.BAWAAN.read_bytes()
     assert _kirim(server, admin, "tambah", data)[0] == status
     assert admin_store.BAWAAN.read_bytes() == awal
@@ -170,7 +171,7 @@ def test_csrf_tinjauan_dan_reauth_wajib_tanpa_tulis(server, admin, timpa, status
 
 def test_csrf_hilang_ditolak(server, admin):
     _siap()
-    data = {**_isi(server, admin, "tambah"), **ISIAN}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH}
     del data["csrf"]
     assert _kirim(server, admin, "tambah", data)[0] == 403
     assert _jumlah("profil_guru") == 0
@@ -188,9 +189,9 @@ def test_tinjauan_aksi_lain_tidak_boleh_dipakai_ulang(server, admin):
 def test_isian_asing_dan_checkbox_aneh_ditolak(server, admin):
     _siap()
     for timpa in ({"email": "guru@contoh.test"}, {"tampil": "ya"}, {"id": "9"}):
-        data = {**_isi(server, admin, "tambah"), **ISIAN, **timpa}
+        data = {**_isi(server, admin, "tambah"), **TAMBAH, **timpa}
         assert _kirim(server, admin, "tambah", data)[0] == 400, timpa
-    data = {**_isi(server, admin, "tambah"), **ISIAN}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH}
     del data["latar"]
     assert _kirim(server, admin, "tambah", data)[0] == 400
     assert _jumlah("profil_guru") == 0
@@ -217,7 +218,7 @@ def test_hapus_dengan_isian_asing_ditolak(server, admin):
 ])
 def test_validasi_menolak_dengan_pesan_jelas_tanpa_memantulkan_isian(server, admin, timpa, pesan):
     _siap()
-    data = {**_isi(server, admin, "tambah"), **ISIAN, **timpa}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH, **timpa}
     kode, body, _ = _kirim(server, admin, "tambah", data)
     assert kode == 400 and pesan in body
     assert "<b>" not in body
@@ -228,7 +229,7 @@ def test_batas_enam_baris_lewat_http(server, admin):
     _siap()
     for i in range(5):
         _tambah(server, admin, nama="Guru Contoh %d" % i, urutan=str(i + 1))
-    form_ketujuh = {**_isi(server, admin, "tambah"), **ISIAN, "nama": "Guru Contoh Ketujuh"}
+    form_ketujuh = {**_isi(server, admin, "tambah"), **TAMBAH, "nama": "Guru Contoh Ketujuh"}
     _tambah(server, admin, nama="Guru Contoh Keenam", urutan="6")
     body = _minta(server, RUTE, cookie=admin)[1]
     assert "Daftar penuh" in body and AKSI["tambah"] not in body
@@ -318,7 +319,7 @@ def test_konfirmasi_hapus_untuk_profil_tersembunyi_tidak_menyebut_hilang_dari_pu
 @pytest.mark.parametrize("galat", [KeyError("kunci"), IndexError("indeks")])
 def test_keyerror_dan_indexerror_internal_menjadi_400_bukan_404(server, admin, monkeypatch, galat):
     _siap()
-    data = {**_isi(server, admin, "tambah"), **ISIAN}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH}
 
     def meledak(*a, **kw):
         raise galat
@@ -330,7 +331,7 @@ def test_keyerror_dan_indexerror_internal_menjadi_400_bukan_404(server, admin, m
 def test_lookuperror_murni_dari_principal_hidup_tetap_404_identik(server, admin, monkeypatch):
     _siap()
     anon = _minta(server, AKSI["tambah"], data={})
-    data = {**_isi(server, admin, "tambah"), **ISIAN}
+    data = {**_isi(server, admin, "tambah"), **TAMBAH}
 
     def akun_hilang(*a, **kw):
         raise LookupError("resource tidak ditemukan")
@@ -364,3 +365,58 @@ def test_sakelar_membalik_tampil_dua_arah_lewat_form_bersandi(server, admin, mon
     kode, _b, header = _kirim(server, admin, "ubah", {**_isi_sakelar(body), "reauth": SANDI_ADMIN})
     assert kode == 303 and "status=tersimpan" in header["Location"]
     assert "S1 Pendidikan Matematika (contoh)" not in _minta(server, "/paket-coba")[1]
+
+
+# --- persetujuan tertulis guru wajib di form tambah (N1d) ----------------------------
+
+def test_form_tambah_memuat_centang_persetujuan_tertulis_wajib(server, admin):
+    # Arrange
+    _siap()
+
+    # Act
+    body = _minta(server, RUTE, cookie=admin)[1]
+
+    # Assert
+    assert '<input type="checkbox" name="setuju_tertulis" value="1" required>' in body
+
+
+def test_tambah_tanpa_centang_persetujuan_ditolak_400_tanpa_profil_tertulis(server, admin):
+    # Arrange
+    _siap()
+    data = {**_isi(server, admin, "tambah"), **ISIAN}
+
+    # Act
+    kode, body, _ = _kirim(server, admin, "tambah", data)
+
+    # Assert
+    assert kode == 400
+    assert "persetujuan tertulis" in body
+    assert _jumlah("profil_guru") == 0 and _jumlah("profil_guru_audit") == 0
+
+
+@pytest.mark.parametrize("nilai", ["0", "ya", ""])
+def test_tambah_centang_persetujuan_selain_satu_ditolak_400(server, admin, nilai):
+    # Arrange
+    _siap()
+    data = {**_isi(server, admin, "tambah"), **ISIAN, "setuju_tertulis": nilai}
+
+    # Act
+    kode, _body, _ = _kirim(server, admin, "tambah", data)
+
+    # Assert
+    assert kode == 400
+    assert _jumlah("profil_guru") == 0
+
+
+def test_tambah_dengan_centang_persetujuan_tersimpan_tanpa_kolom_persetujuan(server, admin):
+    # Arrange
+    _siap()
+
+    # Act
+    _tambah(server, admin)
+
+    # Assert
+    assert _jumlah("profil_guru") == 1
+    with admin_store.buka_baca() as kon:
+        kolom = [baris[1] for baris in kon.execute("PRAGMA table_info(profil_guru)")]
+    assert not any("setuju" in nama for nama in kolom)

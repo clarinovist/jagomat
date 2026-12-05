@@ -95,6 +95,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
 - [Backup operasional](operational-backup.md) manual mencakup core, riset dan foto (panel admin Riset konsumen dicabut 5 Des 2026; penyimpanan `riset-konsumen.db` dan backupnya tetap sampai data dihapus lewat operasi terpisah berizin);
   scheduler/off-site otomatis belum tersedia, bukan janji pemulihan seluruh VPS.
 
+- **Profil guru publik:** kartu tampil di halaman publik hanya setelah admin mencentang persetujuan tertulis guru di form tambah; server menolak tambah tanpa centang. Persetujuan itu tidak disimpan sebagai data. Yang tampil hanya nama, latar pendidikan, dan lama mengajar.
+
 ## Batas dan keputusan
 
 Batch katalog aktif dan bank kalimat tidak mengesahkan seluruh katalog. Revisi

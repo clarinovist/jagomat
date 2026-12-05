@@ -35,6 +35,8 @@ FEEDBACK = {
 }
 _ISIAN_WAJIB = frozenset(("nama", "latar", "lama_mengajar", "urutan"))
 _ISIAN_BOLEH = _ISIAN_WAJIB | {"tampil"}
+PESAN_SETUJU_WAJIB = ("Centang persetujuan tertulis guru sebelum menambah profil. "
+                      "Profil tidak disimpan tanpa persetujuan itu.")
 
 
 def _buka_tambah(kueri: dict) -> bool:
@@ -107,6 +109,13 @@ def _isian_form(data: dict) -> dict:
     )
 
 
+def _isian_tambah(data: dict) -> dict:
+    """Form tambah wajib mencentang persetujuan tertulis guru; kolom centang itu hanya gerbang dan tidak disimpan."""
+    if data.get(ui.KOLOM_SETUJU) != "1":
+        raise pg.ProfilTidakSah(PESAN_SETUJU_WAJIB)
+    return _isian_form({nama: nilai for nama, nilai in data.items() if nama != ui.KOLOM_SETUJU})
+
+
 def _snapshot(meta: dict) -> dict:
     profil_id, revisi, sidik = meta.get("target_id"), meta.get("revisi"), meta.get("sidik")
     if type(profil_id) is not int or type(revisi) is not int or type(sidik) is not str:
@@ -123,10 +132,10 @@ def _jalankan(aksi: str, principal, tinjauan: dict, data: dict) -> str:
             raise ValueError("isian asing")
         pg.hapus(path, auth.BERKAS_SANDI, principal, **umum, **_snapshot(tinjauan["data"]))
         return "dihapus"
-    isian = _isian_form(data)
     if aksi == "tambah_profil_guru":
-        pg.tambah(path, auth.BERKAS_SANDI, principal, **umum, **isian)
+        pg.tambah(path, auth.BERKAS_SANDI, principal, **umum, **_isian_tambah(data))
     else:
+        isian = _isian_form(data)
         pg.ubah(path, auth.BERKAS_SANDI, principal, **umum, **_snapshot(tinjauan["data"]), **isian)
     return "tersimpan"
 
