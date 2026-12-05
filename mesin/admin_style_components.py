@@ -141,7 +141,7 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-kpi-hero .admin-bilah {{ margin: 0; background: {T.ADMIN_NAV_HOVER}; }}
 .admin-bilah-skala {{ display: flex; justify-content: space-between; margin-top: -12px; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-kartu.admin-kosong-kartu {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_5}; padding: {T.SP_6} {T.SP_5}; text-align: left; }}
-.admin-kosong-maskot {{ display: flex; align-items: center; justify-content: center; flex: none; width: 72px; height: 72px; border-radius: 50%; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN}; }}
+.admin-kosong-maskot {{ display: flex; align-items: center; justify-content: center; flex: none; width: 72px; height: 72px; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN}; }}
 .admin-galat-kartu .admin-kosong-maskot {{ background: {T.ADMIN_BAHAYA_LATAR}; color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-kosong-isi {{ display: flex; flex-direction: column; gap: {T.SP_2}; flex: 1 1 16rem; min-width: 0; }}
 .admin-kosong-isi .admin-aksi-baca {{ margin-top: {T.SP_2}; }}
