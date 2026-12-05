@@ -125,11 +125,12 @@ def _ubah_tautan(medan: str) -> str:
 
 def _baris_ubah(medan: str, form: str, *, terbuka: bool = False) -> str:
     """Baris terbuka (colspan) berisi form ubah; tersembunyi sampai tautan Ubah dipilih, kecuali `terbuka`
-    (galat selisih besar). Batal kembali ke tabel."""
+    (galat selisih besar). Batal kembali ke tabel; baris `terbuka` memuat ulang halaman agar benar-benar tertutup."""
     kelas = "admin-ubah-baris admin-ubah-baris-terbuka" if terbuka else "admin-ubah-baris"
+    batal = (RUTE if terbuka else "") + "#produk"
     return ('<tr id="%s" class="%s"><td colspan="4">%s'
-            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#produk">Batal</a></td></tr>'
-            % (_id_ubah(medan), kelas, form))
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Batal</a></td></tr>'
+            % (_id_ubah(medan), kelas, form, batal))
 
 
 def _form_produk(produk: baca.BarisProduk, token: Token, *, yakin: bool = False) -> str:

@@ -358,9 +358,13 @@ def test_centang_yakin_muncul_di_form_produk_yang_kena_galat_selisih(siap, admin
     assert _nilai(_form_produk(isi, "private"))["yakin"] == "1"
     assert "yakin" not in _nilai(_form_produk(isi, "mini"))
     assert isi.count('class="admin-ubah-baris admin-ubah-baris-terbuka"') == 1
+    assert 'href="/admin/harga#produk"' in isi
 
 
 def test_centang_yakin_dari_galat_menyimpan_harga_setelah_dikirim_ulang(siap, admin):
-    _kirim(siap, admin, "private", 1_290_000)
-    assert _kirim(siap, admin, "private", 1_290_000, yakin="1")[0] == 303
+    _kode, isi_galat, _tajuk = _kirim(siap, admin, "private", 1_290_000)
+    form = _form_produk(isi_galat, "private")
+    # Admin mencentang "Saya yakin" dan mengisi sandi pada form yang dirender halaman galat (tinjauan baru).
+    data = {**_nilai(form), "harga_baru": "1290000", "yakin": "1", "reauth": SANDI_ADMIN}
+    assert minta_mentah(siap, RUTE, None, data, {"Cookie": "osn_sesi=" + admin})[0] == 303
     assert dict((k, r) for k, r, _d in _produk())["private"] == 1_290_000
