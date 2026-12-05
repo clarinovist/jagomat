@@ -511,7 +511,7 @@ Dipindahkan dari bagian "Kontrak belajar dan perlindungan" di spec.md pada 3 Des
 
 ## Refund Paket Belajar (rinci)
 
-Kode lokal, 5 Des 2026, belum dirilis. Domain `pengembalian_kelas.catat_refund_kelas` sudah ada dan diuji, tetapi **belum ada tombol admin**, jadi refund Paket Belajar belum bisa dijalankan dari aplikasi. Ledger `pengembalian_kelas` bersifat append-only, berada di namespace `pengembalian_*`, memuat satu baris per order, dan tidak menaikkan `user_version`. Pemasangannya lewat migrator operator (lihat [catatan rilis](production-release.md)).
+Kode lokal, 5 Des 2026, belum dirilis. Domain `pengembalian_kelas.catat_refund_kelas` dipanggil dari zona "Pengembalian dana" di Detail tagihan admin (`admin_pesanan_http._refund_kelas`, order `kor_`): form sama dengan Latihan Harian (alasan wajib, nominal bawaan = tagihan, centang "uang sudah saya transfer balik" dan sandi setiap kali; tabel belum dimigrasikan = 503 tanpa tulis), konfirmasi menyebut paket dihentikan, pertemuan mendatang dibatalkan, kursi/slot dilepas, honor yang sudah diajar tetap; sesudahnya baris "Uang kembali" tampil. Ledger `pengembalian_kelas` bersifat append-only, berada di namespace `pengembalian_*`, memuat satu baris per order, dan tidak menaikkan `user_version`. Pemasangannya lewat migrator operator (lihat [catatan rilis](production-release.md)).
 
 **Efek satu refund** (satu transaksi; bila tabel belum dipasang, ditolak tanpa tulis):
 
@@ -571,5 +571,6 @@ Kode lokal, 5 Des 2026, belum dirilis. Domain `pengembalian_kelas.catat_refund_k
 - **D3 (tampilan keanggotaan): SEBAGIAN.** `detail_kelompok` dan `_batas_akses_kelompok` membaca penempatan saat ini, jadi anak yang direfund hilang dari daftar anggota dan dari batas akses kelompok. Riwayat pembelian dan pemasukan tidak berubah (lihat tabel di atas).
 - **D4 (tawaran Private): SELESAI di antrean.** `baca_terbuka` tidak diubah: DB tawaran terpisah dan satu-satunya pemanggil produksi adalah `jadwal_private_tawaran_antrean`, yang menyaring lewat `fakta.aktif`. Uji `test_order_private_direfund_tidak_aktif_untuk_tawaran` mencakup gerbang fakta, bukan tawaran lengkap.
 - **F (pesan): SELESAI.** `jadwal_store._order_aktif` menolak order direfund dengan "paket sudah direfund" (uji `test_tempatkan_order_direfund_ditolak_dengan_pesan_jelas`).
-- **E (tampilan): belum.** Teks untuk orang tua dan murid hanya label "Dihentikan, uang dikembalikan"; belum ada UI tambahan.
+- **E (tampilan): admin SELESAI** (tombol di Detail tagihan, uji `test_pengembalian_kelas_http.py` dan mutasinya). Sisi orang tua dan murid hanya label "Dihentikan, uang dikembalikan".
+- **Tindak lanjut:** antrean jurnal admin dan kalender guru (`admin_antrean_jurnal.py`, `guru_jadwal_baca.py`, `guru_kalender_baca.py`) memakai INNER JOIN ke penempatan, jadi sesi Private lampau milik order direfund yang belum dijurnal hilang dari antrean itu.
 - **Uji belum ada.** `bintang_guru_baca._baca_lanjut` hanya terlindungi klausa bersama. Pemanggil `status_murid` (label Baru) belum diverifikasi terhadap refund.
