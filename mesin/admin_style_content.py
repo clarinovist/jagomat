@@ -15,8 +15,8 @@ def gaya_konten(T) -> str:
   .admin-templat-kolom {{ grid-template-columns: minmax(0, 1fr); }}
 }}
 /* Cetakan baru: isian kiri, pratinjau 3 soal kanan (mockup); satu kolom di HP. */
-.s4-dua-kolom {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
+.kur-cetakan-dua {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: {T.SP_4}; align-items: start; }}
 @media (max-width: 40rem) {{
-  .s4-dua-kolom {{ grid-template-columns: minmax(0, 1fr); }}
+  .kur-cetakan-dua {{ grid-template-columns: minmax(0, 1fr); }}
 }}
 """

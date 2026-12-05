@@ -19,9 +19,9 @@ def test_daftar_cetakan_kosong_memakai_keadaan_kosong_bermaskot():
 
 def test_bagian_baru_dengan_pratinjau_berdampingan_dalam_dua_kolom():
     html = cetakan._bagian_baru_dan_pratinjau(None, None, ())
-    assert html.startswith('<div class="s4-dua-kolom">')
+    assert html.startswith('<div class="kur-cetakan-dua">')
     assert "Pratinjau 0 contoh soal" in html
 
 
 def test_bagian_baru_tanpa_pratinjau_tidak_membungkus_kolom():
-    assert "s4-dua-kolom" not in cetakan._bagian_baru_dan_pratinjau(None, None, None)
+    assert "kur-cetakan-dua" not in cetakan._bagian_baru_dan_pratinjau(None, None, None)

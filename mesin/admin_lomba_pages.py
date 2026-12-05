@@ -26,8 +26,8 @@ _TAB = ((TAB_EVENT, "Event", RUTE), (TAB_BANK, "Bank soal", RUTE + "?tab=" + TAB
 COPY_BANK = ("Soal Lomba dibuat oleh template: tiap jenis soal menghasilkan banyak variasi angka dan cerita, "
              "lengkap dengan kunci, pengecoh, dan pembahasan.")
 COPY_BANK_PILIH = "Memilih bank yang sudah ada. Bank baru disusun di tab Bank soal."
-JUDUL = "Event Lomba"
-SUBJUDUL = "Nama, tanggal, dan status event Mode Lomba. Hanya event Aktif yang membuka Mode Lomba untuk anak."
+JUDUL = "Lomba"
+SUBJUDUL = "Event lomba dan bank soal untuk Mode Lomba. Satu event = satu lomba; anak yang ditugaskan guru berlatih sampai hari H."
 HASIL_TERSIMPAN, HASIL_DIBUAT, HASIL_STATUS = "tersimpan", "dibuat", "status"
 HASIL_TERSIMPAN_AKTIF, HASIL_DIBUAT_AKTIF = "tersimpan_aktif", "dibuat_aktif"
 COPY_HASIL = {

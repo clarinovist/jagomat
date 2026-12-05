@@ -23,7 +23,7 @@ RUTE_TAMBAH_BARU = "/admin/profil-guru?baru=1"
 ID_FORM_TAMBAH = "tambah-profil"
 JUDUL = "Profil guru publik"
 SUBJUDUL = (
-    "Nama, latar pendidikan, dan lama mengajar yang tampil di halaman publik. "
+    "Nama, pendidikan, dan lama mengajar yang tampil di halaman publik. "
     "Tanpa foto, kontak, atau data anak."
 )
 CATATAN = (

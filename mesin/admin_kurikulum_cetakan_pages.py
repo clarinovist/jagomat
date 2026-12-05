@@ -271,7 +271,7 @@ def _bagian_baru_dan_pratinjau(token: Optional[Token], nilai: Optional[Dict[str,
     """Isian baru dan pratinjau 3 soal berdampingan (mockup): isian kiri, contoh kanan; satu kolom di HP."""
     if pratinjau is None:
         return _bagian_baru(token, nilai)
-    return '<div class="s4-dua-kolom">%s%s</div>' % (_bagian_baru(token, nilai), _pratinjau_baru(pratinjau))
+    return '<div class="kur-cetakan-dua">%s%s</div>' % (_bagian_baru(token, nilai), _pratinjau_baru(pratinjau))
 
 
 def halaman_baru(kelas: int, bab: kk.Bab, token: Optional[Token], nilai: Optional[Dict[str, str]] = None,
