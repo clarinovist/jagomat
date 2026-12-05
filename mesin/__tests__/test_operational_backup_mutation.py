@@ -27,6 +27,10 @@ MUTASI = (
      'test_host_tolak_state_tidak_pasti'),
     ('traversal', "any(x in ('', '.', '..') for x in parts)", 'False',
      'test_arsip_traversal_dan_link_ditolak'),
+    ('root-asing', "    return wajib <= nama_root and nama_root - wajib <= {RISET_LAMA}",
+     "    return True", 'test_berkas_asing_di_root_bundle_ditolak'),
+    ('riset-lama-rusak', "    if riset_lama:\n        sqlite_check(root / RISET_LAMA)",
+     "    if False:\n        pass", 'test_riset_separate_lama_yang_rusak_ditolak'),
 )
 
 
