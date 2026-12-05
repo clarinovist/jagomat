@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import akses_harian
+import harian_langganan_akses
 import harian_langganan_dasar as h
 import harian_langganan_store as store
 
@@ -21,6 +22,7 @@ class Ringkasan:
     status_tagihan: Optional[str]
     alasan_tolak: Optional[str] = None
     nama_paket_tagihan: Optional[str] = None
+    dihentikan: bool = False  # akses terakhir dipotong refund (tanpa keterangan atau nominal)
 
     @property
     def langganan_aktif(self) -> bool:
@@ -37,7 +39,8 @@ def ringkasan(kon, siswa_id: int, kini) -> Ringkasan:
     akses = akses_harian.akses(kon, siswa_id, kini)
     tampil = store.tampilan_terbuka(kon, siswa_id, kini)
     sisa = h.sisa_hari(akses.berakhir, kini) if akses.berakhir else 0
+    dihentikan = akses.sumber != akses_harian.SUMBER_LANGGANAN and harian_langganan_akses.dihentikan_refund(kon, siswa_id)
     if tampil is None:
-        return Ringkasan(akses.sumber, akses.berakhir, sisa, None)
+        return Ringkasan(akses.sumber, akses.berakhir, sisa, None, dihentikan=dihentikan)
     alasan = tampil.alasan_tolak if tampil.status == h.STATUS_DITOLAK else None
-    return Ringkasan(akses.sumber, akses.berakhir, sisa, tampil.status, alasan, tampil.paket.nama)
+    return Ringkasan(akses.sumber, akses.berakhir, sisa, tampil.status, alasan, tampil.paket.nama, dihentikan)

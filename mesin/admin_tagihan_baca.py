@@ -21,6 +21,7 @@ import admin_pembayaran_semua as semua
 import database
 import harian_langganan_dasar as hd
 import harian_langganan_putusan as harian_putusan
+import harian_refund
 import kelas_dasar as kd
 import kelas_putusan
 import kelas_store
@@ -127,15 +128,21 @@ def _harian(kode: str, sekarang_iso: str) -> Optional[dict]:
         detail = harian_putusan.detail(kon, kode, sekarang_iso)
         if detail is None:
             return None
-        order = kon.execute("SELECT dibuat,kedaluwarsa FROM harian_order WHERE id=?", (kode,)).fetchone()
+        order = kon.execute("SELECT dibuat,kedaluwarsa,rupiah FROM harian_order WHERE id=?", (kode,)).fetchone()
+        refund = harian_refund.baca(kon, kode)
     status = semua.status_seragam(semua.JENIS_HARIAN, detail["status"])
     bukti = _bukti(detail["bukti"], semua.JENIS_HARIAN)
     dibuat, kedaluwarsa = (order["dibuat"], order["kedaluwarsa"]) if order else (None, None)
     return {"jenis": semua.JENIS_HARIAN, "order_id": kode, "siswa_id": detail["siswa_id"],
             "produk": semua.label_jenis(semua.JENIS_HARIAN), "paket": detail["paket"],
-            "nominal": detail["nominal"], "status": status, "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
+            "nominal": detail["nominal"], "rupiah": order["rupiah"] if order else None,
+            "status": status, "status_mentah": detail["status"],
+            "refund_nominal": (refund or {}).get("nominal"),
+            "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
-            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status), "bisa_refund": False}
+            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status),
+            # Refund hanya untuk order lunas yang belum direfund (status mentah = aktif).
+            "bisa_refund": detail["status"] == hd.STATUS_AKTIF}
 
 
 def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:

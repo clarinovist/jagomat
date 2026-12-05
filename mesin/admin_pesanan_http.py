@@ -63,8 +63,11 @@ import admin_verifikasi_http
 import auth
 import cek_ringkasan_admin
 import database
+import harian_langganan_dasar as hd
+import harian_refund
 import pesanan
 import pesanan_admin_transfer
+import pesanan_dasar as pd
 import pesanan_alur as alur
 import pesanan_http
 import pesanan_midtrans
@@ -98,6 +101,7 @@ KUNCI_QUERY_KOTAK = frozenset(("hal", "halaman", "hasil", "status", "jenis", "q"
 KUNCI_POST_KOTAK = frozenset(("q", "jenis", "status", "hal"))
 PANJANG_CARI = 60  # sama dengan maxlength isian cari
 _POLA_ORDER = re.compile(r"ord_[0-9a-f]{32}")
+_POLA_REFUND = re.compile(r"(?:ord|hor)_[0-9a-f]{32}")  # Peta dan Latihan Harian; kor_ belum dipasang
 _PANJANG_OPERASI = 32
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 # Galat baca kartu data cek (DB belajar): kartu menampilkan "tidak terbaca", halaman tetap utuh. ValueError/LookupError
@@ -160,8 +164,8 @@ def _saring_cari(baris, q: str):
 
 
 def _query_tagihan(penangan) -> dict:
-    """Query Detail tagihan: `kode` (bentuk tak dikenal = 404 lewat `periksa_kode`) dan `tab` (nilai asing = Ringkasan)."""
-    return h._query(penangan, diizinkan={"kode", "tab"})
+    """Query Detail tagihan: `kode` (bentuk tak dikenal = 404 lewat `periksa_kode`), `tab` (nilai asing = Ringkasan), `hasil`."""
+    return h._query(penangan, diizinkan={"kode", "tab", "hasil"})
 
 
 def _detail_query(penangan):
@@ -347,8 +351,23 @@ def _pasangan_tagihan(detail, nama) -> tuple:
     return tuple(pasangan) + dui.baris_uang_kembali(detail.get("status_mentah"), detail.get("refund_nominal"))
 
 
+def _umpan_tagihan(hasil) -> str:
+    return ui.umpan_balik(hasil if hasil in ui.KODE_HASIL_DETAIL else None)
+
+
+def _zona_harian(detail, token) -> str:
+    """Zona "Pengembalian dana" Latihan Harian: form yang sama dengan Peta; konfirmasi menyebut akses berhenti."""
+    if not detail.get("bisa_refund"):
+        return ""
+    form = (dui.form_refund(token, detail["rupiah"], detail.get("nominal"),
+                            konfirmasi=dui.COPY_KONFIRMASI_REFUND_HARIAN) if token else "")
+    return dui.zona_refund(form, kebijakan=dui.COPY_KEBIJAKAN_REFUND_HARIAN)
+
+
 def _zona_tagihan(detail, gerbang, token) -> str:
-    """Zona bahaya pengembalian dana: form yang sudah ada untuk Peta, catatan jujur untuk jenis lain."""
+    """Zona bahaya pengembalian dana: form yang sudah ada untuk Peta dan Latihan Harian, catatan jujur untuk jenis lain."""
+    if detail["jenis"] == bayar_semua.JENIS_HARIAN:
+        return _zona_harian(detail, token)
     if detail["jenis"] == bayar_semua.JENIS_PETA:
         aksi = ui.aksi_tersedia({"status": detail.get("status_mentah"), "purna": detail.get("purna") or {}},
                                 gerbang)
@@ -397,7 +416,7 @@ def _get_tagihan(penangan, principal) -> None:
                               status=detail["status"], label_status=label,
                               pasangan_ringkasan=_pasangan_tagihan(detail, nama),
                               daftar_bukti=detail["bukti"], langkah=detail["langkah"],
-                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html),
+                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html, umpan_html=_umpan_tagihan(query.get("hasil"))),
            judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL,
            skrip="data-konfirmasi" in bahaya_html, skrip_tambahan=tagihan_browser.SKRIP_SALIN_KODE)
 
@@ -500,9 +519,9 @@ def operasi_voucher(order_id: str) -> str:
     return "vch_" + hashlib.sha256(order_id.encode("utf-8")).hexdigest()[:_PANJANG_OPERASI]
 
 
-def _order_dari_tinjauan(tinjauan) -> str:
+def _order_dari_tinjauan(tinjauan, pola=_POLA_ORDER) -> str:
     order_id = tinjauan["data"].get("target_id")
-    if type(order_id) is not str or _POLA_ORDER.fullmatch(order_id) is None:
+    if type(order_id) is not str or pola.fullmatch(order_id) is None:
         raise ValueError("order tidak sah")
     return order_id
 
@@ -572,14 +591,21 @@ def _pastikan_transfer_balik(data: dict) -> None:
         raise _TransferBalikBelumDicentang()
 
 
-def _nominal_refund(kon, order_id: str, teks):
-    """Nominal dari form, digit saja: kosong atau sama tagihan = penuh (None); 1..tagihan-1 = sebagian."""
+def _angka_nominal(teks) -> Optional[int]:
+    """Angka nominal dari form: kosong = None (penuh); selain digit ASCII = _NominalTidakSah tanpa tulisan."""
     bersih = (teks or "").strip()
     if not bersih:
         return None
     if not (bersih.isascii() and bersih.isdigit()):
         raise _NominalTidakSah()
-    nominal = int(bersih)
+    return int(bersih)
+
+
+def _nominal_refund(kon, order_id: str, teks):
+    """Nominal Peta: kosong atau sama tagihan = penuh (None); 1..tagihan-1 = sebagian (tabel nominal wajib)."""
+    nominal = _angka_nominal(teks)
+    if nominal is None:
+        return None
     tagihan = refund_nominal.rupiah_order(kon, order_id)
     if not 0 < nominal <= tagihan:
         raise _NominalTidakSah()
@@ -590,6 +616,46 @@ def _nominal_refund(kon, order_id: str, teks):
     return nominal
 
 
+def _nominal_harian(kon, order_id: str, teks) -> Optional[int]:
+    """Nominal Latihan Harian: 1..tagihan (sama tagihan dinormalkan domain menjadi penuh)."""
+    nominal = _angka_nominal(teks)
+    if nominal is not None and not 0 < nominal <= harian_refund.rupiah_order(kon, order_id):
+        raise _NominalTidakSah()
+    return nominal
+
+
+def _kode_refund(hasil: dict) -> str:
+    return "refund_dicatat" if hasil["baru"] else "refund_sudah_ada"
+
+
+def _refund_peta(principal, order_id: str, catatan: str, keterangan, teks_nominal) -> str:
+    with pesanan.buka(h._path_admin(), tulis_data=True) as kon:
+        nominal = _nominal_refund(kon, order_id, teks_nominal)
+        hasil = pesanan.catat_refund(
+            kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang(),
+            keterangan=keterangan, nominal=nominal)
+    return _kode_refund(hasil)
+
+
+def _refund_harian(principal, order_id: str, catatan: str, keterangan, teks_nominal) -> str:
+    """Latihan Harian: ledger `harian_refund` di DB belajar; akses order berhenti saat ini juga (lihat domain)."""
+    with database.buka() as kon:
+        nominal = _nominal_harian(kon, order_id, teks_nominal)
+        hasil = harian_refund.catat_refund_harian(
+            kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang(),
+            keterangan=keterangan, nominal=nominal)
+    return _kode_refund(hasil)
+
+
+def _penulis_refund(order_id: str):
+    """Penulis catatan refund per jenis order. Titik sambung kor_ (Paket Belajar): cabang baru di sini bila dipasang."""
+    if order_id.startswith(pd.PREFIX_ORDER):
+        return _refund_peta
+    if order_id.startswith(hd.PREFIX_ORDER):
+        return _refund_harian
+    raise LookupError("jenis refund belum didukung")
+
+
 def _refund(principal, order_id: str, data: dict) -> str:
     _periksa_field_refund(data)
     catatan = data["catatan_kode"]
@@ -597,12 +663,7 @@ def _refund(principal, order_id: str, data: dict) -> str:
         raise ValueError("catatan_kode tidak sah")
     keterangan = _keterangan_refund(catatan, data)
     _pastikan_transfer_balik(data)
-    with pesanan.buka(h._path_admin(), tulis_data=True) as kon:
-        nominal = _nominal_refund(kon, order_id, data.get("nominal"))
-        hasil = pesanan.catat_refund(
-            kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang(),
-            keterangan=keterangan, nominal=nominal)
-    return "refund_dicatat" if hasil["baru"] else "refund_sudah_ada"
+    return _penulis_refund(order_id)(principal, order_id, catatan, keterangan, data.get("nominal"))
 
 
 def _voucher(principal, order_id: str, data: dict) -> str:
@@ -629,12 +690,20 @@ def _kode_hasil(penangan, principal, jalur: str, order_id: str, data: dict) -> s
     raise LookupError("rute tidak dikenal")
 
 
+def _tujuan_hasil(order_id: str, kode: str) -> str:
+    """Pengalihan PRG: Latihan Harian kembali ke Detail tagihan (Detail order hanya untuk Peta)."""
+    if order_id.startswith(hd.PREFIX_ORDER):
+        return "%s?kode=%s&hasil=%s" % (RUTE_TAGIHAN, order_id, kode)
+    return "%s?id=%s&hasil=%s" % (RUTE_ORDER, order_id, kode)
+
+
 def _jalankan(penangan, principal, jalur: str, data: dict) -> None:
     aksi = AKSI_RUTE[jalur]
     _akun, tinjauan, _token = h._token_final(penangan, principal, data, aksi)
-    order_id = _order_dari_tinjauan(tinjauan)
+    pola = _POLA_REFUND if jalur == RUTE_REFUND else _POLA_ORDER
+    order_id = _order_dari_tinjauan(tinjauan, pola)
     kode = _kode_hasil(penangan, principal, jalur, order_id, data)
-    h._redirect(penangan, "%s?id=%s&hasil=%s" % (RUTE_ORDER, order_id, kode))
+    h._redirect(penangan, _tujuan_hasil(order_id, kode))
 
 
 def tangani_post(penangan, jalur) -> bool:

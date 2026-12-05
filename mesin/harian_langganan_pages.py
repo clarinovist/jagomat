@@ -112,6 +112,9 @@ COPY_ISIAN_TIDAK_SAH = "Isian tidak sah. Muat ulang halaman, lalu coba lagi."
 COPY_BERKAS = {"kosong": COPY_BERKAS_KOSONG, "besar": COPY_BERKAS_BESAR, "tipe": COPY_TIPE_TIDAK_DIDUKUNG,
                "terbaca": COPY_BERKAS_TAK_TERBACA}
 
+# Refund langganan (5 Des 2026): akses berhenti; sengaja tanpa keterangan admin dan tanpa nominal, untuk anak dan orang tua.
+COPY_DIHENTIKAN = "Langganan Latihan Harian dihentikan."
+
 # sumber akses tanpa batas selain langganan -> (lencana, judul kartu, kalimat status)
 _COPY_BUKAN_LANGGANAN = {
     akses_harian.SUMBER_LES: (COPY_LENCANA_LES, COPY_LES_JUDUL, COPY_LES),
@@ -142,9 +145,11 @@ def tanggal_berakhir(berakhir: str) -> str:
 
 
 def kalimat_status(r: ringkas.Ringkasan) -> str:
-    """Satu kalimat status akses (dipakai halaman langganan dan kartu halaman orang tua)."""
+    """Satu kalimat status akses (dipakai halaman langganan dan kartu halaman orang tua). Tanpa alasan atau nominal refund."""
     if r.langganan_aktif and r.berakhir:
         return COPY_AKTIF % tanggal_berakhir(r.berakhir)
+    if r.dihentikan:
+        return COPY_DIHENTIKAN
     return _COPY_BUKAN_LANGGANAN.get(r.sumber, (None, None, COPY_GRATIS))[2]
 
 

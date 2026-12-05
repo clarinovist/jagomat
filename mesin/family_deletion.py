@@ -307,6 +307,8 @@ def _hapus_lomba(kon, siswa_ids) -> None:
         kon.execute("DELETE FROM lomba_hasil_resmi WHERE siswa_id IN (%s)" % q, siswa_ids)
 
 
+# Ledger finansial Latihan Harian (harian_order, harian_tagihan, harian_verifikasi, harian_akses, harian_refund)
+# tidak dihapus di sini; masuk baris matriks "ledger layanan/finansial immutable" (pertahankan).
 def _hapus_harian(kon, siswa_ids) -> None:
     """Hapus seluruh data Latihan Harian anak-anak target (jawaban, soal beku, sesi).
 

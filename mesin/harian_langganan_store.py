@@ -36,6 +36,7 @@ class Fakta:
     bukti_terakhir_id: Optional[int]
     jumlah_bukti: int
     menunggu: bool
+    direfund: bool = False
 
 
 @dataclass(frozen=True)
@@ -59,11 +60,14 @@ def fakta_order(kon, order_id: str) -> Fakta:
     bukti = kon.execute("SELECT MAX(id),COUNT(*) FROM harian_bukti WHERE order_id=?", (order_id,)).fetchone()
     terakhir, jumlah = bukti[0], bukti[1]
     menunggu = terakhir is not None and (putusan is None or terakhir > putusan["bukti_hingga_id"])
+    direfund = kon.execute("SELECT 1 FROM harian_refund WHERE order_id=?", (order_id,)).fetchone() is not None
     return Fakta(lunas, None if putusan is None else putusan["keputusan"],
-                 None if putusan is None else putusan["alasan"], terakhir, jumlah, menunggu)
+                 None if putusan is None else putusan["alasan"], terakhir, jumlah, menunggu, direfund)
 
 
 def status_dari(order, fakta: Fakta, kini: str) -> str:
+    if fakta.direfund:
+        return h.STATUS_DIREFUND
     if fakta.lunas:
         return h.STATUS_AKTIF
     if fakta.menunggu:

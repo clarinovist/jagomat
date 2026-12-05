@@ -13,6 +13,8 @@ Status TIDAK disimpan, diturunkan dari fakta:
 * `harian_akses`      masa aktif langganan; baris hanya sah bila ada verifikasi setuju untuk order yang sama;
 * `harian_bukti_hapus` penanda berkas bukti sudah dihapus retensi 30 hari (`harian_bukti_retensi`); tabel
   terpisah supaya `harian_bukti` tetap tak berubah, dan hanya bukti yang sudah diputuskan yang bisa ditandai.
+* `harian_refund`   catatan uang kembali (satu per order lunas); `berlaku` = waktu dicatat. Akses order itu
+  berakhir di `min(berakhir, berlaku)` (`harian_langganan_akses`). Nominal NULL = penuh, 1..tagihan-1 = sebagian.
 
 Ledger keuangan ini dipertahankan saat keluarga dihapus (siswa hanya dianonimkan); FK ke `siswa` RESTRICT.
 Dua trigger penting lapis kedua: tepat satu order terbuka per anak, dan akses tanpa verifikasi setuju ditolak DB.
@@ -21,6 +23,7 @@ import sqlite3
 
 import harian_langganan_dasar as h
 import harga_aturan as _harga
+import schema_pesanan as _sp
 from schema_transfer import BATAS_ALASAN, BATAS_UKURAN_BUKTI, MIME_BUKTI
 
 _WAKTU = "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]'"
@@ -31,6 +34,10 @@ _PAKET = ",".join("'%s'" % k for k in h.PAKET)
 # Harga yang berlaku dibaca server saat order dibuat dan dikunci di baris order (snapshot); CHECK ini hanya batas kewajaran.
 _HARGA = "rupiah BETWEEN %d AND %d AND rupiah %% %d = 0" % (_harga.HARGA_MIN, _harga.HARGA_MAKS, _harga.KELIPATAN)
 _MIME = ",".join("'%s'" % m for m in MIME_BUKTI)
+_CATATAN = ",".join("'%s'" % k for k in _sp.CATATAN_REFUND)
+REFUND_KODE_TEKS = "lainnya"
+REFUND_TEKS_MIN = 3
+REFUND_TEKS_MAKS = 200
 
 _TABEL = """
 CREATE TABLE IF NOT EXISTS harian_order (
@@ -80,13 +87,27 @@ CREATE TABLE IF NOT EXISTS harian_bukti_hapus (
     bukti_id INTEGER PRIMARY KEY REFERENCES harian_bukti(id) ON DELETE RESTRICT,
     dihapus TEXT NOT NULL CHECK(dihapus GLOB {waktu})
 );
+CREATE TABLE IF NOT EXISTS harian_refund (
+    id INTEGER PRIMARY KEY,
+    order_id TEXT NOT NULL UNIQUE REFERENCES harian_order(id) ON DELETE RESTRICT,
+    operasi_id TEXT NOT NULL UNIQUE CHECK(length(operasi_id) BETWEEN 8 AND 64 AND operasi_id {pelaku}),
+    catatan_kode TEXT NOT NULL CHECK(catatan_kode IN ({catatan})),
+    keterangan TEXT CHECK(keterangan IS NULL OR length(keterangan) BETWEEN {alasan_teks_min} AND {alasan_teks_maks}),
+    nominal INTEGER CHECK(nominal IS NULL OR nominal >= 1),
+    berlaku TEXT NOT NULL CHECK(berlaku GLOB {waktu}),
+    dicatat_oleh TEXT NOT NULL CHECK(length(dicatat_oleh) BETWEEN 1 AND 64 AND dicatat_oleh {pelaku}),
+    dibuat TEXT NOT NULL CHECK(dibuat GLOB {waktu}),
+    CHECK((catatan_kode='lainnya')=(keterangan IS NOT NULL))
+);
 CREATE INDEX IF NOT EXISTS idx_harian_order_siswa ON harian_order(siswa_id, dibuat);
 CREATE INDEX IF NOT EXISTS idx_harian_bukti_order ON harian_bukti(order_id, id);
 CREATE INDEX IF NOT EXISTS idx_harian_akses_siswa ON harian_akses(siswa_id, berakhir);
 """.format(hex=_HEX, waktu=_WAKTU, paket=_PAKET, harga=_HARGA, kode_min=h.KODE_MIN, kode_maks=h.KODE_MAKS,
-           mime=_MIME, ukuran_maks=BATAS_UKURAN_BUKTI, pelaku=_PELAKU, alasan_maks=BATAS_ALASAN)
+           mime=_MIME, ukuran_maks=BATAS_UKURAN_BUKTI, pelaku=_PELAKU, alasan_maks=BATAS_ALASAN,
+           catatan=_CATATAN, alasan_teks_min=REFUND_TEKS_MIN, alasan_teks_maks=REFUND_TEKS_MAKS)
 
-TABEL = ("harian_order", "harian_tagihan", "harian_bukti", "harian_verifikasi", "harian_akses", "harian_bukti_hapus")
+TABEL = ("harian_order", "harian_tagihan", "harian_bukti", "harian_verifikasi", "harian_akses", "harian_bukti_hapus",
+         "harian_refund")
 
 # Kunci unik per tabel untuk replace-guard (INSERT OR REPLACE menghapus baris lama tanpa memicu trigger DELETE).
 _KUNCI = {
@@ -97,6 +118,7 @@ _KUNCI = {
     "harian_akses": ("(NEW.id IS NOT NULL AND id=NEW.id)", "order_id=NEW.order_id",
                      "verifikasi_id=NEW.verifikasi_id"),
     "harian_bukti_hapus": ("bukti_id=NEW.bukti_id",),
+    "harian_refund": ("(NEW.id IS NOT NULL AND id=NEW.id)", "order_id=NEW.order_id", "operasi_id=NEW.operasi_id"),
 }
 
 # Bukti terbaru yang belum diputuskan: id bukti lebih besar dari keputusan terakhir untuk order itu.
@@ -139,6 +161,12 @@ _ATURAN = (
     ("harian_akses_siswa", "harian_akses",
      "NEW.siswa_id IS NOT (SELECT siswa_id FROM harian_order WHERE id=NEW.order_id)",
      "akses langganan bukan untuk anak pemilik order"),
+    ("harian_refund_wajib_akses", "harian_refund",
+     "NOT EXISTS(SELECT 1 FROM harian_akses WHERE order_id=NEW.order_id)",
+     "refund langganan tanpa akses lunas"),
+    ("harian_refund_nominal_tagihan", "harian_refund",
+     "NEW.nominal IS NOT NULL AND NEW.nominal>=(SELECT rupiah FROM harian_order WHERE id=NEW.order_id)",
+     "nominal refund langganan tidak kurang dari tagihan"),
 )
 
 

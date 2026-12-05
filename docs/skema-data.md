@@ -23,7 +23,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `operasi_foto_baca` | Receipt operasi baca foto | `attachments` | ya |
 | `profil_belajar` | Profil belajar anak | `learning_profile` | — |
 | `harian_sesi`, `harian_soal`, `harian_jawaban`, `harian_kunci_tingkat`, `harian_kunci_log` | Latihan Harian, kunci tingkat oleh guru | `harian_*` | `harian_kunci_log` ya |
-| `harian_order`, `harian_tagihan`, `harian_bukti`, `harian_verifikasi`, `harian_akses`, `harian_bukti_hapus` | Langganan Latihan Harian | `harian_langganan_store` | ledger append-only |
+| `harian_order`, `harian_tagihan`, `harian_bukti`, `harian_verifikasi`, `harian_akses`, `harian_bukti_hapus`, `harian_refund` | Langganan Latihan Harian | `harian_langganan_store`, `harian_refund` | ledger append-only |
 | `pengaturan_les` | Pengaturan les dan sakelar `*_aktif` | `pengaturan_les` | ya |
 | `lomba_sesi`, `lomba_soal`, `lomba_jawaban` | Sesi Mode Lomba | `contest_*` | — |
 | `cek_ulang`, `catatan_akhir_paket`, `tugas_ragu`, `lomba_ragu`, `lembaga_jurnal`, `peta_laporan` | Tabel aditif fitur | modul senama | `catatan_akhir_paket`, `lembaga_jurnal` ya |

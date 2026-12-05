@@ -67,10 +67,14 @@ def test_anak_menjadi_tombol_ke_detail_anak_admin(bayar, admin, lunas):
     assert re.search(r'<a class="admin-tombol[^"]*" href="/admin\?section=siswa&amp;id=\d+">Anak', isi)
 
 
-def test_zona_harian_dan_kelas_menyebut_belum_didukung_aplikasi():
-    for jenis in (bayar_semua.JENIS_HARIAN, bayar_semua.JENIS_KELAS):
-        zona = ap._zona_tagihan({"jenis": jenis, "status": bayar_semua.S_LUNAS}, False, None)
-        assert "belum didukung untuk jenis paket ini" in zona and "name=\"transfer_balik\"" not in zona
+def test_zona_kelas_menyebut_belum_didukung_dan_harian_punya_zona_refund():
+    zona_kelas = ap._zona_tagihan({"jenis": bayar_semua.JENIS_KELAS, "status": bayar_semua.S_LUNAS}, False, None)
+    assert "belum didukung untuk jenis paket ini" in zona_kelas and "name=\"transfer_balik\"" not in zona_kelas
+    # Latihan Harian (5 Des 2026): zona refund ikut tampil; tanpa token (baca saja) tidak ada form.
+    zona_harian = ap._zona_tagihan({"jenis": bayar_semua.JENIS_HARIAN, "status": bayar_semua.S_LUNAS,
+                                    "bisa_refund": True, "rupiah": 49000, "nominal": 49001}, False, None)
+    assert "belum didukung" not in zona_harian and "Akses Latihan Harian anak langsung berhenti" in zona_harian
+    assert "name=\"transfer_balik\"" not in zona_harian
 
 
 def test_bukti_kosong_hanya_kalimat_tanpa_tabel_dan_petunjuk_geser():

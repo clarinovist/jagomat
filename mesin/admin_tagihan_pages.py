@@ -199,9 +199,9 @@ def _isi_tab(aktif: str, pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Ma
 
 def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label_status: str,
             pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
-            tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "") -> str:
-    """Susun satu halaman detail tagihan: jejak, kepala, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan)."""
+            tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "", umpan_html: str = "") -> str:
+    """Susun satu halaman detail tagihan: jejak, kepala, banner hasil aksi, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan)."""
     aktif = tab_dari(tab)
-    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html)
+    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
             + tab_bagian(kode, aktif, len(daftar_bukti))
             + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html))

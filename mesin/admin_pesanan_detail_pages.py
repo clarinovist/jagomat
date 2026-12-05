@@ -64,6 +64,15 @@ COPY_KEBIJAKAN_REFUND = (
     "yang diputuskan tim. Aplikasi hanya mencatat; dana dikembalikan manual lewat rekening."
 )
 COPY_TOMBOL_REFUND = "Catat uang kembali"
+# Latihan Harian (5 Des 2026): akses anak berhenti saat refund dicatat, penuh maupun sebagian.
+COPY_KEBIJAKAN_REFUND_HARIAN = (
+    "Langganan Latihan Harian tidak ada uang kembali otomatis. Catat hanya untuk pengecualian yang diputuskan tim. "
+    "Akses Latihan Harian anak langsung berhenti saat dicatat. Aplikasi hanya mencatat; dana dikembalikan manual lewat rekening."
+)
+COPY_KONFIRMASI_REFUND_HARIAN = (
+    "Catat uang kembali untuk langganan ini? Akses Latihan Harian anak berhenti saat ini juga. Aplikasi tidak "
+    "mengembalikan dana; catatan ini ber-audit dan tidak dapat dibatalkan."
+)
 COPY_KONFIRMASI_REFUND = (
     "Catat uang kembali untuk order ini? Aplikasi tidak mengembalikan dana; catatan ini ber-audit "
     "dan tidak dapat dibatalkan."
@@ -149,14 +158,15 @@ def _form_periksa(token: Tuple[str, str]) -> str:
             'type="submit">%s</button></form>' % (ui.RUTE_PERIKSA, _hidden(*token), _SANDI, e(COPY_TOMBOL_PERIKSA)))
 
 
-def _form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None) -> str:
+def _form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None, *,
+                 konfirmasi: str = COPY_KONFIRMASI_REFUND) -> str:
     # K5a (4 Des 2026): wajib pilih, tanpa pilihan awal; server tetap menolak kode kosong/di luar enum.
     alasan = kontrol_pil.kartu_radio(
         "catatan_kode", [(k, COPY_ALASAN_REFUND[k], "") for k in URUTAN_ALASAN_REFUND],
         legend="Alasan", required=True, tanpa_pilihan_awal=True)
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s%s%s%s'
             '<button class="admin-tombol admin-bahaya-garis" type="submit">%s</button></form>'
-            % (ui.RUTE_REFUND, e(COPY_KONFIRMASI_REFUND), _hidden(*token), alasan, _alasan_teks(),
+            % (ui.RUTE_REFUND, e(konfirmasi), _hidden(*token), alasan, _alasan_teks(),
                _isian_nominal(tagihan, transfer), _cek_transfer_balik(), _SANDI, e(COPY_TOMBOL_REFUND)))
 
 
@@ -369,15 +379,16 @@ def _refund(detail: Mapping, gerbang_terbuka: bool, forms: Mapping) -> str:
     return zona_refund(form)
 
 
-def form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None) -> str:
+def form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = None, *,
+                 konfirmasi: str = COPY_KONFIRMASI_REFUND) -> str:
     """Form "Catat uang kembali" (token final admin); dipakai halaman Detail order dan Detail tagihan."""
-    return _form_refund(token, tagihan, transfer)
+    return _form_refund(token, tagihan, transfer, konfirmasi=konfirmasi)
 
 
-def zona_refund(form_html: str = "") -> str:
+def zona_refund(form_html: str = "", *, kebijakan: str = COPY_KEBIJAKAN_REFUND) -> str:
     """Zona bahaya pengembalian dana untuk kerangka Detail tagihan (kartu merah terpisah, pola layar 49/50)."""
     isi = ('<p>%s</p>%s<p class="admin-meta">%s</p>'
-           % (e(COPY_KEBIJAKAN_REFUND), form_html or "", e(COPY_SATU_CATATAN)))
+           % (e(kebijakan), form_html or "", e(COPY_SATU_CATATAN)))
     return admin_pola.zona_bahaya(COPY_RINGKAS_REFUND, isi)
 
 

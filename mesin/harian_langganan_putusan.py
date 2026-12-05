@@ -14,6 +14,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Optional
 
+import harian_langganan_akses
 import harian_langganan_dasar as h
 import harian_langganan_store as store
 import pesanan_dasar as d
@@ -85,24 +86,27 @@ def bukti_meta(kon, bukti_id) -> Optional[dict]:
 
 
 def _rantai_akses(kon, siswa_id: int, kini: str) -> tuple:
-    """(mulai_baru, jangkar, bulan_terpakai) untuk akses berikutnya milik anak.
+    """(mulai_baru, jangkar, bulan_terpakai) untuk akses berikutnya milik anak, dengan akses EFEKTIF (lihat `harian_langganan_akses`).
 
-    Rantai = akses terakhir bila belum berakhir (berakhir >= kini) ditambah akses sebelumnya yang tersambung
-    (mulai baris == berakhir baris sebelumnya), mundur sampai putus. Jangkar = mulai akses pertama rantai;
-    bulan_terpakai = jumlah bulan paket seluruh rantai. Tanpa akses, atau akses terakhir sudah berakhir:
-    rantai baru (mulai = jangkar = kini, bulan_terpakai = 0). Hanya SELECT; dipanggil di dalam transaksi tulis.
+    Akses terakhir = akhir efektif terbesar (seri: id terbesar). Rantai = akses terakhir bila belum berakhir ditambah akses
+    sebelumnya yang tersambung (mulai baris == akhir efektif baris sebelumnya) dan tidak dipotong refund, mundur sampai
+    putus. Jangkar = mulai akses pertama rantai; bulan_terpakai = jumlah bulan paket seluruh rantai. Tanpa akses, akses
+    terakhir sudah berakhir, atau akses terakhir dipotong refund: rantai baru (mulai = jangkar = kini, bulan_terpakai = 0).
+    Hanya SELECT; dipanggil di dalam transaksi tulis.
     """
-    baris = kon.execute(
-        "SELECT a.mulai,a.berakhir,o.paket FROM harian_akses a JOIN harian_order o ON o.id=a.order_id "
-        "WHERE a.siswa_id=? ORDER BY a.id DESC", (siswa_id,)).fetchall()
-    if not baris or baris[0]["berakhir"] < kini:
+    baris = harian_langganan_akses.baris_efektif(kon, siswa_id)
+    if not baris:
         return kini, kini, 0
-    rantai = [baris[0]]
-    for sebelumnya in baris[1:]:
-        if sebelumnya["berakhir"] != rantai[-1]["mulai"]:
+    indeks = max(range(len(baris)), key=lambda i: (baris[i]["berakhir"], baris[i]["id"]))
+    terakhir = baris[indeks]
+    if terakhir["berakhir"] < kini or terakhir["terpotong"]:
+        return kini, kini, 0
+    rantai = [terakhir]
+    for sebelumnya in reversed(baris[:indeks]):
+        if sebelumnya["terpotong"] or sebelumnya["berakhir"] != rantai[-1]["mulai"]:
             break
         rantai.append(sebelumnya)
-    return baris[0]["berakhir"], rantai[-1]["mulai"], sum(h.PAKET[b["paket"]].bulan for b in rantai)
+    return terakhir["berakhir"], rantai[-1]["mulai"], sum(b["bulan"] for b in rantai)
 
 
 def _tulis_akses(kon, order, verifikasi_id: int, kini: str) -> None:
