@@ -174,7 +174,8 @@ def test_refund_post_dengan_form_lama_sesudah_voucher_dipakai_tetap_409(lunas):
     server, admin, oid = lunas
     form = form_order(_detail(server, admin, oid))[REFUND]      # dibuka sebelum voucher dipakai
     assert kirim_aksi(server, admin, VOUCHER, oid)[0] == 303
-    data = {**form, "reauth": SANDI_ADMIN, "catatan_kode": "kebijakan"}
+    # Centang "uang sudah saya transfer balik" wajib sejak K1b; tanpa itu 400 sebelum cek voucher.
+    data = {**form, "reauth": SANDI_ADMIN, "catatan_kode": "kebijakan", "transfer_balik": "1"}
     assert minta_admin(server, REFUND, admin, data)[0] == 409
     assert potret_efek()["pesanan_refund"] == [] and potret_efek()["transfer_refund"] == []
 
