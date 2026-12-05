@@ -84,3 +84,28 @@ def test_chip_momen_menyebut_jumlah_tiap_momen():
 
 def test_tab_antrean_menyebut_jumlah_antrean():
     assert "Antrean (3)" in wa_http._tab("antrean", "", 14, 3)
+
+
+def test_daftar_tunggu_kosong_memakai_kartu_bermaskot():
+    isi = mini.blok_tunggu([], {})
+    assert "admin-kosong-kartu" in isi and "Daftar tunggu kosong" in isi
+    assert mini.COPY_TUNGGU_KOSONG in isi
+
+
+def test_pengajuan_private_dan_slot_kosong_memakai_kartu_bermaskot():
+    antrean = pv._kartu_antrean([], GURU, TOKEN_PRIVATE)
+    assert "admin-kosong-kartu" in antrean and pv.COPY_ANTREAN_KOSONG in antrean
+    slot = pv._kartu_daftar([], GURU, TOKEN_PRIVATE)
+    assert "admin-kosong-kartu" in slot and pv.COPY_SLOT_KOSONG in slot
+
+
+def test_antrean_wa_kosong_memakai_kartu_bermaskot():
+    isi = wa_http.halaman([], {}, tab="antrean")
+    assert "admin-kosong-kartu" in isi and wa_http.COPY_KOSONG in isi
+
+
+def test_tertahan_tanpa_nomor_memakai_label_perbaiki_nomor_dan_tab_orang_tua():
+    tanpa_nomor = wa_http._tautan_perbaikan({"wa": None, "url": "https://x", "siswa_id": 3})
+    assert "Perbaiki nomor" in tanpa_nomor and "tab=orang_tua" in tanpa_nomor
+    ada_nomor = wa_http._tautan_perbaikan({"wa": "+62812", "url": "https://x", "siswa_id": 3})
+    assert "Perbaiki nomor" not in ada_nomor and wa_http.COPY_PERBAIKAN in ada_nomor

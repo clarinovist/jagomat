@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 import logging
 import sqlite3
-from typing import Dict, List, Mapping
+from typing import Dict, List, Mapping, Optional
 
 import admin_antrean_murid_baru
 import admin_http as h
@@ -66,6 +66,7 @@ COPY_KOSONG = "Tidak ada pesan yang menunggu."
 COPY_TANPA_WA = "Nomor WhatsApp orang tua belum ada."
 COPY_TANPA_TAUTAN = "Tautan orang tua belum dibuat."
 COPY_PERBAIKAN = "Buka daftar anak untuk memperbaiki"
+COPY_PERBAIKAN_NOMOR = "Perbaiki nomor"
 COPY_BUAT_TAUTAN = "Buat tautan"
 COPY_TERTAHAN = "Tertahan"
 COPY_LIHAT_PESAN = "Lihat pesan"
@@ -91,15 +92,27 @@ def _tanggal(nilai) -> str:
     return admin_pola.tanggal_wib(str(nilai) + "Z") if nilai else "—"
 
 
+def _siswa_id(item: dict) -> Optional[int]:
+    siswa_id = item.get("siswa_id")
+    return siswa_id if type(siswa_id) is int and siswa_id > 0 else None
+
+
 def alamat_perbaikan(item: dict) -> str:
     """Tautan perbaikan: detail anak tab Orang tua bila `siswa_id` ada, selain itu daftar anak.
 
     Tab Orang tua (F4) memuat nomor WA dan tombol putar tautan, jadi admin bisa memperbaiki tepat di sana.
     """
-    siswa_id = item.get("siswa_id")
-    if type(siswa_id) is int and siswa_id > 0:
+    siswa_id = _siswa_id(item)
+    if siswa_id is not None:
         return "%s&id=%d&tab=orang_tua" % (RUTE_DAFTAR_ANAK, siswa_id)
     return RUTE_DAFTAR_ANAK
+
+
+def _label_perbaikan(item: dict) -> str:
+    """Nomor kosong tetapi siswa diketahui: tautan langsung ke tab Orang tua, jadi labelnya "Perbaiki nomor"."""
+    if item.get("wa") is None and _siswa_id(item) is not None:
+        return COPY_PERBAIKAN_NOMOR
+    return COPY_PERBAIKAN
 
 
 def _tautan_perbaikan(item: dict) -> str:
@@ -107,7 +120,7 @@ def _tautan_perbaikan(item: dict) -> str:
     if item.get("url") is None:
         return ('<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>'
                 % (_e(alamat_perbaikan(item)), _e(COPY_BUAT_TAUTAN)))
-    return '<a class="admin-tautan" href="%s">%s</a>' % (_e(alamat_perbaikan(item)), _e(COPY_PERBAIKAN))
+    return '<a class="admin-tautan" href="%s">%s</a>' % (_e(alamat_perbaikan(item)), _e(_label_perbaikan(item)))
 
 
 def _sebab(item: dict) -> str:
@@ -300,8 +313,9 @@ def halaman(daftar: List[dict], token: Mapping[str, object], *, tab: str = "antr
         return kepala + _tabel_terkirim(terkirim or [], hari)
     tampil = [i for i in daftar if not momen or i["momen"] == momen]
     baris = "".join(_baris(i, token.get(i["kunci"])) for i in tampil)
-    return (kepala + _chip_momen(daftar, momen)
-            + vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True))
+    tabel = (vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True)
+             if baris else admin_pola.kosong(COPY_ANTREAN_JUDUL, COPY_KOSONG))
+    return kepala + _chip_momen(daftar, momen) + tabel
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:

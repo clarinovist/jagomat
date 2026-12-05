@@ -165,6 +165,8 @@ def _baris_antrean(entri, guru: Mapping[str, str], token: Mapping, anak: Optiona
 def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping,
                    anak: Optional[Mapping] = None) -> str:
     baris = "".join(_baris_antrean(entri, guru, token, anak) for entri in antrean)
+    if not baris:
+        return admin_pola.kosong(JUDUL_ANTREAN, COPY_ANTREAN_KOSONG)
     return vp._tabel(JUDUL_ANTREAN, ("Anak", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
                      COPY_ANTREAN_KOSONG, kartu=True)
 
@@ -240,8 +242,9 @@ def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
                if luar_jam else "")
     chip = _chip_pekan(*pekan) if pekan else ""
     kosong = COPY_SLOT_PEKAN_KOSONG if pekan and pekan[1] else COPY_SLOT_KOSONG
-    return chip + catatan + vp._tabel(JUDUL_DAFTAR, ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris,
-                                      kosong, kartu=True)
+    kartu = (vp._tabel(JUDUL_DAFTAR, ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris, kosong, kartu=True)
+             if baris else admin_pola.kosong(JUDUL_DAFTAR, kosong))
+    return chip + catatan + kartu
 
 
 def halaman(slot: Sequence, antrean: Sequence, guru: Mapping[str, str], token: Mapping, *,

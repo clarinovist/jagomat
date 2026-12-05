@@ -39,7 +39,7 @@ COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
 COPY_BUAT_TOMBOL = "+ Buat kelompok"
 COPY_JEJAK_BUAT = "Kelompok Mini › Buat kelompok"
 COPY_MENUNGGU = "%d menunggu"
-SUBJUDUL_DAFTAR = ("Kelompok Mini Class: maksimal 5 anak, satu guru, 8 pertemuan dua kali seminggu selama empat pekan.")
+SUBJUDUL_DAFTAR = "Kelompok Mini Class: maksimal 5 anak, satu guru, 8 pertemuan dua kali seminggu."
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum menjadwalkan."
 COPY_KUOTA_PENUH = ("Semua kelompok sudah penuh, selesai, atau ditutup (pendaftaran ditutup setelah dua pertemuan "
                     "mulai); buat kelompok baru atau lepaskan anggota.")
@@ -61,10 +61,12 @@ COPY_PINDAH_CATATAN = "Sisa pertemuan ikut pindah. Hanya kelompok dengan kursi k
 COPY_PINDAH_KOSONG = "Tidak ada kelompok lain yang masih punya kursi."
 COPY_TEMPATKAN_TUNGGU = "Tempatkan"
 COPY_TEMPATKAN_KONFIRMASI = ("Tempatkan anak ini ke kelompok terpilih sekarang? Penempatan langsung dilakukan admin; "
-                             "daftar tunggu tidak menawarkan kursi ke orang tua.")
-COPY_TEMPATKAN_CATATAN = "Daftar tunggu tidak menawarkan kursi otomatis; admin menempatkan anak ke kelompok yang masih punya kursi."
+                             "anak tidak lagi ditawari kursi dari daftar tunggu.")
+COPY_TEMPATKAN_CATATAN = ("Kursi kosong ditawarkan ke urutan pertama secara otomatis lewat antrean WA. Bila tidak dijawab "
+                          "dalam 24 jam, tawaran pindah ke urutan berikutnya. Admin tetap bisa menempatkan manual.")
 COPY_TUNGGU_JUDUL = "Daftar tunggu Mini Class"
-COPY_TUNGGU_KOSONG = "Belum ada anak di daftar tunggu kelompok ini."
+COPY_TUNGGU_KOSONG_JUDUL = "Daftar tunggu kosong"
+COPY_TUNGGU_KOSONG = "Anak masuk daftar tunggu bila memilih kelompok yang penuh."
 COPY_TUNGGU_GAGAL = "Daftar tunggu belum bisa dibaca. Muat ulang halaman; penempatan tetap bisa dilakukan dari antrean."
 COPY_HAPUS_TUNGGU = ("Hapus anak ini dari daftar tunggu? Orang tua harus masuk daftar lagi bila masih mau menunggu "
                      "kursi di kelompok ini.")
@@ -368,9 +370,10 @@ def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping)
     kursi = kotak_kursi(kelompok["terisi"], kelompok["kuota"])
     if menunggu:
         kursi += " " + admin_pola.chip(COPY_MENUNGGU % menunggu, "perhatian")
+    kursi = '<span class="admin-kursi-sisa">%s</span>' % kursi
     tautan = "%s?id=%s" % (RUTE_KELOMPOK, _e(kelompok["id"]))
     sel = (
-        '<a class="admin-tautan" href="%s">%s</a>' % (tautan, _e(kelompok["nama"])),
+        '<a class="admin-tautan admin-kelompok-nama" href="%s">%s</a>' % (tautan, _e(kelompok["nama"])),
         _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
         jadwal_ringkas(kelompok),
         kursi,
@@ -576,6 +579,8 @@ def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping],
     if entri is None:
         return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p></section>'
                 % (_e(COPY_TUNGGU_JUDUL), _e(COPY_TUNGGU_GAGAL)))
+    if not entri:
+        return admin_pola.kosong(COPY_TUNGGU_KOSONG_JUDUL, COPY_TUNGGU_KOSONG)
     tempatkan = token_tempatkan or {}
     opsi = _sisa_kelompok(kelompok) if tempatkan else ""
     baris = "".join(_baris_tunggu(x, token_hapus.get(x.id), tempatkan.get(x.id), opsi, tawaran) for x in entri)
@@ -669,8 +674,8 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
         '<p class="admin-meta"><a class="admin-tautan" href="%s">%s</a> &rsaquo; %s</p>'
         '<section class="admin-kartu"><h2>%s</h2>'
         '<p>%s · Tautan: %s · Guru %s · %d/%d anak</p></section>'
-        % (RUTE_DAFTAR, _e(COPY_JEJAK_DAFTAR), _e(b["nama"]), _e(b["nama"]), _e(b["lokasi"]),
-           _e(katalog.ambil(b["paket"]).nama), _e(guru.get(b["guru_id"], "Akun guru tidak aktif")),
+        % (RUTE_DAFTAR, _e(COPY_JEJAK_DAFTAR), _e(b["nama"]), _e(b["nama"]), _e(katalog.ambil(b["paket"]).nama),
+           _e(b["lokasi"]), _e(guru.get(b["guru_id"], "Akun guru tidak aktif")),
            detail["terisi"], b["kuota"])
         + ubah + _tab_kelompok(b["id"], tab, detail["terisi"], jumlah_tunggu) + isi)
 

@@ -303,7 +303,7 @@ def test_baris_tanpa_nomor_dengan_url_tetap_perbaikan_tanpa_buat_tautan(siap, ad
     baris = _baris_tabel(isi, "Anak Tanpa Nomor")
     assert 'admin-chip-perhatian">Tertahan</span>' in baris and wa_http.COPY_TANPA_WA in baris
     assert "Buat tautan" not in baris
-    assert "Buka daftar anak untuk memperbaiki" in baris
+    assert "Perbaiki nomor" in baris and "tab=orang_tua" in baris
 
 
 def test_templat_pesan_urut_mockup_kursi_di_akhir_dan_pil_ada_nanti(siap, admin, monkeypatch):

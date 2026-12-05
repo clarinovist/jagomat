@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 import admin_style
 import jadwal_admin_pages as ui
+import paket_belajar_katalog as katalog
 
 GURU = {"akun_" + "9" * 32: "guru-satu"}
 TOKEN = {"csrf": "c", "tinjauan": "t"}
@@ -60,10 +61,42 @@ def test_halaman_kelompok_memuat_anggota_dan_delapan_sesi_dengan_aksi():
     assert "kor_" + "b" * 32 in ui.halaman_kelompok(detail, GURU, tokens, tab="anggota")
 
 
-def test_subjudul_menyebut_dua_kali_seminggu_selama_empat_pekan_bukan_mingguan():
-    assert "dua kali seminggu selama empat pekan" in ui.SUBJUDUL_DAFTAR
+def test_ringkasan_kelompok_menyebut_paket_lalu_tautan_lalu_guru():
+    """Regresi: argumen ringkasan tertukar (lokasi menggantikan nama paket). Urutan: paket · Tautan: lokasi · Guru."""
+    detail = {"kelompok": {"id": "klp_" + "a" * 32, "paket": "mini", "nama": "Mini A",
+                           "lokasi": "https://zoom.example/kelas-a", "guru_id": "akun_" + "9" * 32, "kuota": 5},
+              "anggota": [], "sesi": [], "terisi": 1}
+    tokens = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
+    isi = ui.halaman_kelompok(detail, GURU, tokens)
+    ringkasan = re.search(r"<p>([^<]*) · Tautan: ([^<]*) · Guru ([^<]*) · 1/5 anak</p>", isi)
+    assert ringkasan is not None
+    paket, lokasi, guru = ringkasan.groups()
+    assert paket == katalog.ambil("mini").nama
+    assert lokasi == "https://zoom.example/kelas-a"
+    assert guru == "guru-satu"
+
+
+def test_subjudul_menyebut_delapan_pertemuan_dua_kali_seminggu_ikut_mockup():
+    """Ikut mockup 5 Des: subjudul menyebut 8 pertemuan dua kali seminggu, tanpa tambahan "selama empat pekan"."""
+    assert "8 pertemuan dua kali seminggu." in ui.SUBJUDUL_DAFTAR
     for teks in (ui.SUBJUDUL_DAFTAR, ui.blok_daftar([], GURU, TOKEN)):
         assert "mingguan" not in teks
+
+
+def test_kursi_dan_chip_menunggu_dibungkus_agar_tidak_mendorong_kolom():
+    """Blok kursi Mini (kotak + chip menunggu) berada di satu pembungkus yang boleh turun baris, bukan melebarkan tabel."""
+    isi = ui.blok_daftar([_kelompok(kuota=5, terisi=1)], GURU, TOKEN, tunggu={"klp_" + "a" * 32: 2})
+    assert '<span class="admin-kursi-sisa">' in isi
+    sel = isi.split('<span class="admin-kursi-sisa">')[1].split("</span></td>")[0]
+    assert "1/5" in sel and "2 menunggu" in sel
+
+
+def test_css_kursi_sisa_membungkus_dan_nama_kelompok_tanpa_kotak_tautan():
+    css = admin_style.GAYA_ADMIN
+    badan = _aturan(css, ".admin-kursi-sisa", "display: flex")
+    assert "flex-wrap: wrap" in badan and "max-width: 100%" in badan
+    nama = _aturan(css, ".admin-kelompok-nama", "border: 0")
+    assert "#" not in badan + nama
 
 
 def test_penempatan_mini_menyembunyikan_kelompok_selesai():

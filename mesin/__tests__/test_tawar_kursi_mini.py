@@ -112,6 +112,15 @@ def test_batas_tawaran_dua_puluh_empat_jam_sesudah_tandai():
     assert jt.batas_tawaran(T0) == T_JAM_24
 
 
+def test_copy_kursi_menyebut_tawaran_otomatis_dan_batas_sesuai_kode():
+    """Copy kursi tidak boleh membantah perilaku: tawaran otomatis lewat antrean WA, batas 24 jam, lalu urutan berikutnya."""
+    catatan, konfirmasi = ui.COPY_TEMPATKAN_CATATAN, ui.COPY_TEMPATKAN_KONFIRMASI
+    assert "tidak menawarkan kursi" not in catatan + konfirmasi
+    assert "ditawarkan ke urutan pertama secara otomatis" in catatan and "antrean WA" in catatan
+    assert "%d jam" % jt.BATAS_TAWARAN_JAM in catatan and "urutan berikutnya" in catatan
+    assert "tidak lagi ditawari kursi" in konfirmasi
+
+
 def test_tawaran_terbit_kursi_nol_tidak_menawarkan_apa_pun():
     assert jt.tawaran_terbit(((1, None), (2, None)), 0, KINI) == ()
 
