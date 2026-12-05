@@ -409,6 +409,7 @@ sys.path.insert(0, %(akar)r)
 for k, v in {"OSN_PBKDF2_ITERASI": "1000", "OSN_MATEMATIKA_VERSI": "2",
              "OSN_TEORI_BILANGAN_VERSI": "2", "OSN_KATALOG_VERSI": "1"}.items():
     os.environ.setdefault(k, v)
+import pasang_inti
 import generator
 hasil = []
 for level in ("P1", "P2"):

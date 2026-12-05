@@ -1,6 +1,7 @@
 """Server preview soft launch dengan seluruh state sintetis dan terisolasi."""
 from __future__ import annotations
 
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 from http.server import ThreadingHTTPServer
 import json
 import os

@@ -322,6 +322,7 @@ _PROSES = (
     "import os,sys,random\n"
     "sys.path.insert(0, %r)\n"
     "os.environ['OSN_BILANGAN_SEKOLAH']='1'\n"
+    "import pasang_inti\n"
     "import generator\n"
     "for lv in ('P3','P4','P5'):\n"
     "    for seed in range(25):\n"

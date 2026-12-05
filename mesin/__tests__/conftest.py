@@ -25,7 +25,7 @@ _AKAR_MESIN = str(Path(__file__).resolve().parent.parent)
 if _AKAR_MESIN not in sys.path:
     sys.path.insert(0, _AKAR_MESIN)
 
-import topik_pemuat  # noqa: E402,F401  (topik cek-blueprint sebelum paket topik dimuat)
+import pasang_inti  # noqa: E402,F401  (pembaca sakelar dan topik di luar inti)
 
 os.environ.setdefault("OSN_PBKDF2_ITERASI", "1000")
 # Epoch sintetis stabil untuk fixture; test missing/restore menggantinya eksplisit.

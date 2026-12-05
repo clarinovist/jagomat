@@ -14,6 +14,7 @@ from pathlib import Path
 AKAR = Path(__file__).resolve().parents[1]
 if str(AKAR / "mesin") not in sys.path:
     sys.path.insert(0, str(AKAR / "mesin"))
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 
 import generator
 import interventions

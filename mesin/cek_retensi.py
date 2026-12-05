@@ -14,6 +14,7 @@ aplikasi hidup; backup operasional menahan cron writer sebelum menyalin DB.
 """
 from __future__ import annotations
 
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 import argparse
 from datetime import datetime, timezone
 from pathlib import Path

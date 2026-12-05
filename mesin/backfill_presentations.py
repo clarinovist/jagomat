@@ -6,7 +6,7 @@ snapshot. Semua keluaran CLI hanya berupa hitungan agregat.
 """
 
 from __future__ import annotations
-import topik_pemuat  # noqa: F401  (topik cek-blueprint sebelum paket topik dimuat)
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 
 import argparse
 import json

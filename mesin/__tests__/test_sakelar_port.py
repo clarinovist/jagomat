@@ -1,13 +1,19 @@
-"""Port sakelar untuk inti soal: pembaca DB dipasang oleh feature_switch, dan env dipakai bila belum ada."""
+"""Port sakelar untuk inti soal: pembaca DB dipasang oleh feature_switch (lewat pasang_inti); tanpa pembaca, aktif melempar galat."""
 import basic_numbers_versions
 import feature_switch
+import pytest
 import sakelar_port
 
 
-def test_tanpa_pembaca_pakai_nilai_env(monkeypatch):
+def test_tanpa_pembaca_melempar_galat_bukan_env(monkeypatch):
     monkeypatch.setattr(sakelar_port, "_pembaca", None)
-    assert sakelar_port.aktif("OSN_X", lambda: True) is True
-    assert sakelar_port.aktif("OSN_X", lambda: False) is False
+    with pytest.raises(RuntimeError, match="pasang_inti"):
+        sakelar_port.aktif("OSN_X", lambda: True)
+
+
+def test_pasang_inti_memasang_pembaca():
+    import pasang_inti  # noqa: F401  (impor di titik masuk memasang pembaca)
+    assert sakelar_port._pembaca is not None
 
 
 def test_pembaca_terpasang_menggantikan_env(monkeypatch):

@@ -15,6 +15,7 @@ tanpa identitas anak, tanpa id invoice, tanpa kredensial. Exit: 0 sukses, 2 konf
 produksi tidak sah, 3 lease dipegang proses lain, 4 sakelar/state belum siap, 1 galat lain.
 """
 
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 import argparse
 import json
 from pathlib import Path

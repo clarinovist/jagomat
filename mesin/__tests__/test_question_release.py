@@ -23,7 +23,7 @@ def _jalankan(tmp_path, sumber, injeksi="", akar_mesin=None):
     if sumber == pair.SUMBER_BACA:
         injeksi += "import catalog_versions\nassert catalog_versions.versi_writer() in (1, 2), 'recovery_writer_katalog_tidak_dikenal'\n"
     return subprocess.run([sys.executable, "-B", "-"],
-        input=injeksi + sumber.replace("/data/", str(tmp_path) + "/"),
+        input=pair.PEMASANG_INTI + injeksi + sumber.replace("/data/", str(tmp_path) + "/"),
         env=env, capture_output=True, text=True, timeout=30)
 
 

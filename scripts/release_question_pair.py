@@ -1,5 +1,6 @@
 """Probe soal C→B→C: bank/arsip sintetis, reader tetap mengenali seluruh ID."""
 from release_catalog_pair import TULIS as KATALOG_TULIS, BACA as KATALOG_BACA
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 
 BERSAMA = r'''
 import hashlib,json,os
@@ -46,7 +47,9 @@ def periksa(c,m):
     database.muat_bukti_siklus(c,m['anak'])
     sehat(c)
 '''
-SUMBER_TULIS = "import os\nos.environ.pop('OSN_TEORI_BILANGAN_VERSI',None)\n" + BERSAMA + r'''
+# Pasang pembaca sakelar sebelum kode lain; image lama tidak punya modul ini.
+PEMASANG_INTI = "try:\n    import pasang_inti\nexcept ModuleNotFoundError:\n    pass\n"
+SUMBER_TULIS = "import os\n" + PEMASANG_INTI + "os.environ.pop('OSN_TEORI_BILANGAN_VERSI',None)\n" + BERSAMA + r'''
 from number_theory_versions import versi_writer
 assert versi_writer()==2, 'kandidat_writer_bukan_batch_baru'
 root.mkdir()
@@ -131,7 +134,7 @@ with database.buka(path) as c:
 (root/'manifest.json').write_text(json.dumps(m,sort_keys=True))
 print('OSN_QUESTION_WRITER_OK')
 '''
-SUMBER_BACA = "import os\nos.environ.pop('OSN_TEORI_BILANGAN_VERSI',None)\n" + BERSAMA + r'''
+SUMBER_BACA = "import os\n" + PEMASANG_INTI + "os.environ.pop('OSN_TEORI_BILANGAN_VERSI',None)\n" + BERSAMA + r'''
 from number_theory_versions import versi_writer
 assert versi_writer() in (1, 2), 'recovery_writer_tidak_dikenal'
 from catalog_versions import versi_writer as versi_katalog
@@ -175,7 +178,7 @@ with database.buka(path) as c:
     sehat(c)
 print('OSN_QUESTION_RECOVERY_OK')
 '''
-SUMBER_KEMBALI = "import os\nos.environ.pop('OSN_TEORI_BILANGAN_VERSI',None)\n" + BERSAMA + r'''
+SUMBER_KEMBALI = "import os\n" + PEMASANG_INTI + "os.environ.pop('OSN_TEORI_BILANGAN_VERSI',None)\n" + BERSAMA + r'''
 from number_theory_versions import versi_writer
 assert versi_writer()==2, 'return_writer_bukan_batch_baru'
 os.environ['OSN_BANK_KALIMAT']='0'

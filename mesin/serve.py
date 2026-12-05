@@ -20,7 +20,7 @@ from threading import Event, Thread
 from http.server import ThreadingHTTPServer
 
 import ai_store
-import topik_pemuat  # noqa: F401  (topik cek-blueprint sebelum paket topik dimuat)
+import pasang_inti  # noqa: F401  (pembaca sakelar dan topik di luar inti)
 import assistant_schema
 import admin_bulk
 import admin_store

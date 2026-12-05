@@ -213,6 +213,7 @@ def test_mati_http_latihan_hanya_tambah_dasar(server, level):
 SKRIP_LEMBAR = """
 import json, sys
 {tambahan}
+import pasang_inti
 import generator, topics
 paket = topics.ambil('bilangan-dasar')
 hasil = {{
@@ -273,6 +274,7 @@ def test_nilai_salah_di_lingkungan_ditolak_saat_dipakai_bukan_saat_impor():
 SKRIP_MUTASI = """
 import sys
 sys.path.insert(0, {folder!r})
+import pasang_inti
 import basic_numbers_versions
 {mutasi}
 import topics

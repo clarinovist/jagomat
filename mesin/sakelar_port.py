@@ -1,8 +1,8 @@
 """Port pembaca sakelar untuk inti soal.
 
-Inti soal tidak boleh mengimpor `feature_switch` (DB sakelar, di luar inti). Pembaca yang sebenarnya dipasang dari
-luar lewat `pasang_pembaca`, saat `feature_switch` dimuat. Bila belum dipasang, nilai env (fallback) dipakai,
-sama dengan `feature_switch.aktif` ketika DB belum ada.
+Inti soal tidak boleh mengimpor `feature_switch` (DB sakelar, di luar inti). Pembaca yang sebenarnya dipasang
+oleh `feature_switch` saat dimuat. Titik masuk (server, tes, skrip) wajib mengimpor `pasang_inti` agar pembaca
+terpasang. Bila belum terpasang, `aktif` menolak dengan galat yang jelas, bukan diam-diam memakai env.
 """
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ def pasang_pembaca(pembaca: PembacaSakelar) -> None:
 
 
 def aktif(nama: str, dari_env: Callable[[], bool]) -> bool:
-    """Status sakelar: lewat pembaca terpasang, atau nilai env bila belum ada pembaca."""
+    """Status sakelar lewat pembaca terpasang. Tanpa pembaca: galat, supaya nilai tidak diam-diam dari env."""
     if _pembaca is None:
-        return dari_env()
+        raise RuntimeError(
+            "pembaca sakelar belum dipasang untuk %s; impor pasang_inti di titik masuk" % nama)
     return _pembaca(nama, dari_env)

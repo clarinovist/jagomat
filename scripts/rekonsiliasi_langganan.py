@@ -26,6 +26,7 @@ while _MESIN in sys.path:
     sys.path.remove(_MESIN)
 sys.path.insert(0, _MESIN)
 
+import pasang_inti  # noqa: E402,F401  (pembaca sakelar dan topik di luar inti)
 import subscription_produksi as prod  # noqa: E402,F401  (dipakai test/alat dev)
 from rekonsiliasi_langganan import main  # noqa: E402
 
