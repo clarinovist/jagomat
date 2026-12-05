@@ -15,9 +15,15 @@ from __future__ import annotations
 import html
 
 import admin_labels as L
+import brand
 
 NADA_CHIP = ("netral", "baik", "perhatian", "bahaya")
 KELAS_TABEL_KARTU = "admin-tabel-kartu"
+KELAS_TOMBOL_BARIS = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
+COPY_COBA_LAGI = "Coba lagi"
+_IKON_GALAT = ('<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+               '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>')
 
 
 def _e(nilai) -> str:
@@ -32,13 +38,49 @@ def zona_bahaya(judul: str, isi_html: str) -> str:
     )
 
 
-def kosong(judul: str, kalimat: str, aksi_html: str = "") -> str:
-    """Keadaan kosong dengan langkah berikutnya, bukan tabel kosong tanpa petunjuk."""
-    aksi = ('<div class="admin-aksi-baca">%s</div>' % aksi_html) if aksi_html else ""
+def _kartu_bermaskot(kelas: str, tanda_html: str, judul: str, kalimat: str, aksi: str, peran: str = "") -> str:
     return (
-        '<section class="admin-kartu admin-kosong-kartu admin-kosong-langkah">'
-        '<h2>%s</h2><p>%s</p>%s</section>' % (_e(judul), _e(kalimat), aksi)
+        '<section class="admin-kartu admin-kosong-kartu %s"%s>'
+        '<div class="admin-kosong-maskot" aria-hidden="true">%s</div>'
+        '<div class="admin-kosong-isi"><h2>%s</h2><p>%s</p>%s</div></section>'
+        % (kelas, peran, tanda_html, _e(judul), _e(kalimat), aksi)
     )
+
+
+def kosong(judul: str, kalimat: str, aksi_html: str = "") -> str:
+    """Keadaan kosong bermaskot (lambang Jagomat) dengan langkah berikutnya, bukan tabel kosong tanpa petunjuk."""
+    aksi = ('<div class="admin-aksi-baca">%s</div>' % aksi_html) if aksi_html else ""
+    return _kartu_bermaskot("admin-kosong-langkah", brand.mark("badge"), judul, kalimat, aksi)
+
+
+def galat_kartu(judul: str, kalimat: str, alamat_ulang: str = "") -> str:
+    """Kartu galat bentuk kosong (mockup ``galatKartu``): ikon, kalimat, dan tautan "Coba lagi" (role=alert).
+
+    ``alamat_ulang`` kosong = muat ulang halaman yang sama; galat tidak pernah menyamar sebagai daftar kosong.
+    """
+    aksi = ('<div class="admin-aksi-baca"><a class="%s" href="%s">%s</a></div>'
+            % (KELAS_TOMBOL_BARIS, _e(alamat_ulang), COPY_COBA_LAGI))
+    return _kartu_bermaskot("admin-galat-kartu", _IKON_GALAT, judul, kalimat, aksi, ' role="alert"')
+
+
+def tombol_baris(label: str, alamat: str) -> str:
+    """Aksi baris (Detail, Lihat semua, Buka) sebagai tombol kecil, bukan tautan teks (pola mockup ``btn kecil``)."""
+    return '<a class="%s" href="%s">%s</a>' % (KELAS_TOMBOL_BARIS, _e(alamat), _e(label))
+
+
+def tab_baris(label_aria: str, butir) -> str:
+    """Tab sungguhan (role=tablist/tab, aria-selected); ``butir`` = urutan ``(label, alamat, aktif)``.
+
+    Setiap tab tetap tautan ``?tab=`` supaya server tetap otoritatif dan halaman jalan tanpa JS.
+    """
+    bagian = []
+    for label, alamat, aktif in butir:
+        pilih = "true" if aktif else "false"
+        kini = ' aria-current="page"' if aktif else ""
+        bagian.append('<a class="admin-tab" role="tab" href="%s" aria-selected="%s"%s>%s</a>'
+                      % (_e(alamat), pilih, kini, _e(label)))
+    return ('<div class="admin-tab-baris" role="tablist" aria-label="%s">%s</div>'
+            % (_e(label_aria), "".join(bagian)))
 
 
 def galat(judul: str, kalimat: str) -> str:

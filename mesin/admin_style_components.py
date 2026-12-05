@@ -140,9 +140,14 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-kpi-hero-angka .admin-angka {{ font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1.1; }}
 .admin-kpi-hero .admin-bilah {{ margin: 0; background: {T.ADMIN_NAV_HOVER}; }}
 .admin-bilah-skala {{ display: flex; justify-content: space-between; margin-top: -12px; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
-.admin-kartu.admin-kosong-kartu {{ display: flex; flex-direction: column; align-items: center; gap: {T.SP_2}; padding: {T.SP_6} {T.SP_5}; text-align: center; }}
+.admin-kartu.admin-kosong-kartu {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_5}; padding: {T.SP_6} {T.SP_5}; text-align: left; }}
+.admin-kosong-maskot {{ display: flex; align-items: center; justify-content: center; flex: none; width: 72px; height: 72px; border-radius: 50%; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN}; }}
+.admin-galat-kartu .admin-kosong-maskot {{ background: {T.ADMIN_BAHAYA_LATAR}; color: {T.ADMIN_BAHAYA_TEKS}; }}
+.admin-kosong-isi {{ display: flex; flex-direction: column; gap: {T.SP_2}; flex: 1 1 16rem; min-width: 0; }}
+.admin-kosong-isi .admin-aksi-baca {{ margin-top: {T.SP_2}; }}
 .admin-kosong-kartu h2, .admin-kosong-kartu p {{ margin: 0; }}
 .admin-kosong-kartu p {{ max-width: 34rem; color: {T.ADMIN_REDUP}; line-height: 1.6; }}
+.admin-tab[aria-selected="true"] {{ color: {T.ADMIN_AKSEN}; border-bottom-color: {T.ADMIN_AKSEN}; font-weight: 700; }}
 .admin-tab-baris {{ display: flex; flex-wrap: wrap; column-gap: {T.SP_5}; margin-bottom: {T.SP_4}; border-bottom: 1px solid {T.ADMIN_BORDER}; }}
 .admin-tab {{ display: inline-flex; align-items: center; flex: none; min-height: {T.TINGGI_KONTROL}; padding: 0; border-bottom: 3px solid transparent; color: {T.ADMIN_REDUP}; font-weight: 600; text-decoration: none; }}
 .admin-tab:hover {{ color: {T.ADMIN_AKSEN}; text-decoration: none; }}
