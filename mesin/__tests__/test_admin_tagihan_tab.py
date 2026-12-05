@@ -77,6 +77,7 @@ def test_bukti_kosong_hanya_kalimat_tanpa_tabel_dan_petunjuk_geser():
     isi = tagihan_ui.bukti([])
     assert tagihan_ui.COPY_BUKTI_KOSONG in isi
     assert "<table" not in isi and "admin-geser" not in isi and "admin-kosong" not in isi
+    assert 'class="admin-meta admin-bukti-kosong"' in isi
 
 
 def test_bukti_berisi_tetap_tabel_dengan_petunjuk_geser():

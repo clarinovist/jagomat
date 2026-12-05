@@ -142,7 +142,7 @@ def bukti(daftar: Sequence[Mapping]) -> str:
     berubah menjadi kartu per bukti (`admin-tabel-kartu`), jadi tombol Buka tidak perlu digeser.
     """
     if not daftar:
-        return _bagian_bukti('<p class="admin-meta">%s</p>' % e(COPY_BUKTI_KOSONG))
+        return _bagian_bukti('<p class="admin-meta admin-bukti-kosong">%s</p>' % e(COPY_BUKTI_KOSONG))
     baris = "".join(
         "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(nama), nilai)
                                 for nama, nilai in zip(_KOLOM_BUKTI, _sel_bukti(b)))

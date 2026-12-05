@@ -220,6 +220,7 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-cnt {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; line-height: 1.25; background: {T.ADMIN_NAV_HOVER}; color: {T.ADMIN_NETRAL_TEKS}; border-radius: {T.RADIUS_PIL}; padding: 2px {T.SP_2}; }}
 .admin-chip[aria-current="true"] .admin-cnt {{ background: {T.ADMIN_PERMUKAAN}; }}
 .admin-kartu.admin-kartu-tabel {{ padding: 0; overflow: hidden; }}
+.admin-bukti-kosong {{ margin: 0; padding: {T.SP_4} {T.SP_5}; }}
 .admin-kartu-kepala {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: {T.SP_2}; padding: {T.SP_4} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_BORDER}; }}
 .admin-kartu-kepala h2 {{ margin: 0; }}
 .admin-kartu-catatan {{ margin: 0; padding: {T.SP_3} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
