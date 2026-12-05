@@ -4,7 +4,7 @@ Non-admin = 404 identik. Sakelar fitur Pengaturan les sudah pindah ke halaman Sa
 harga Latihan Harian ke Harga & rekening (/admin/harga); di sini keduanya hanya tautan. Form tetap satu form berisi
 kunci `pengaturan_les.DEFINISI`: sakelar dan harga dikirim sebagai field tersembunyi bernilai apa adanya (handler
 tetap menuntut semua kunci itu), sedangkan angka dan teks aturan tampil dikelompokkan per area. Simpan memakai
-CSRF + tinjauan bertanda tangan (pola `ruang_guru_admin_http`), isian harus persis kunci yang dikenal, hanya nilai
+CSRF + tinjauan bertanda tangan + sandi admin (aksi berat, tiap kali; pola `ruang_guru_admin_http`), isian harus persis kunci yang dikenal, hanya nilai
 yang berubah yang dicatat (append-only, siapa dan kapan tersimpan). Halaman ini sendiri TIDAK di balik sakelar yang
 diaturnya, supaya fitur yang dimatikan selalu bisa dinyalakan lagi. Galat dipetakan ke pesan tetap tanpa gema isian.
 """
@@ -99,6 +99,8 @@ COPY_SELISIH_BESAR = (
 )
 # Field di luar kunci DEFINISI yang boleh ikut dikirim: centang konfirmasi selisih besar di halaman Harga.
 _ISIAN_TAMBAHAN = frozenset((harga_ui.FIELD_YAKIN,))
+# csrf, tinjauan, sandi ulang (reauth), dan centang yakin: batas jumlah kolom form Simpan aturan.
+MAKS_FIELD_SIMPAN = len(pl.DEFINISI) + len(_ISIAN_TAMBAHAN) + 3
 _GALAT_LAYANAN = (sqlite3.Error, OSError)
 
 
@@ -201,6 +203,12 @@ def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
     return ""
 
 
+def _kolom_sandi() -> str:
+    """Sandi admin untuk Simpan aturan: aksi berat, diminta setiap kali (tidak masuk jendela ingatan)."""
+    return ('<label class="aturan-sandi">Sandi admin<input type="password" name="reauth" '
+            'autocomplete="current-password" required></label>')
+
+
 def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor=None,
             honor_aktif=None) -> str:
     """Halaman Aturan les: angka/teks aturan per area; sakelar dan harga hanya field tersembunyi + catatan.
@@ -219,7 +227,7 @@ def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor
         form = f'<div class="admin-form">{area}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
     else:
         form = (f'<form method="post" action="{RUTE}" class="admin-form">{vp._hidden(token["csrf"], token["tinjauan"])}'
-                f'{tersembunyi}{area}<div class="aturan-kaki"><button class="admin-tombol" type="submit">'
+                f'{tersembunyi}{area}<div class="aturan-kaki">{_kolom_sandi()}<button class="admin-tombol" type="submit">'
                 f'Simpan aturan</button></div></form>')
     honor = honor_ui.bagian(aturan_honor, token_honor, aktif=honor_aktif,
                             flag_pengganti=atur.get("pengganti_tawar_aktif") is True,
@@ -329,11 +337,11 @@ def _wajib_revisi_sama(revisi_form: int, revisi_kini: int) -> None:
 
 
 def _simpan(penangan, principal) -> None:
-    tinjauan, data = jah._terima(penangan, principal, AKSI_SIMPAN,
-                                 maks=len(pl.DEFINISI) + len(_ISIAN_TAMBAHAN) + 2)
-    revisi_form = tinjauan["data"].get("target_revisi")
-    if tinjauan["data"].get("target_id") != "pengaturan" or type(revisi_form) is not int:
+    tinjauan, data = aksi.terima_form(penangan, principal, AKSI_SIMPAN, maksimum_field=MAKS_FIELD_SIMPAN)
+    meta = tinjauan["data"]
+    if type(meta) is not dict or meta.get("target_id") != "pengaturan" or type(meta.get("target_revisi")) is not int:
         raise PermissionError("Tinjauan tidak cocok.")
+    revisi_form = meta["target_revisi"]
     _wajib_isian(data)
     _wajib_revisi_sama(revisi_form, pl.revisi())     # form usang ditolak sebelum validasi apa pun
     _periksa_harga_harian(data)

@@ -139,9 +139,13 @@ def _kirim(server, cookie, kode_produk: str, baru, *, yakin=None, reauth=SANDI_A
     return minta_mentah(server, RUTE, None, data, {"Cookie": "osn_sesi=" + cookie})
 
 
-def _kirim_harian(server, cookie, kode_paket: str, baru, *, yakin=None):
+def _kirim_harian(server, cookie, kode_paket: str, baru, *, yakin=None, reauth=SANDI_ADMIN):
     form = _form_harian(minta_admin(server, RUTE, cookie)[1], kode_paket)
     data = {**_nilai(form), pl.KUNCI_HARGA_HARIAN[kode_paket]: str(baru)}
+    if reauth is None:
+        data.pop("reauth", None)
+    else:
+        data["reauth"] = reauth
     if yakin is None:
         data.pop("yakin", None)
     else:
@@ -186,9 +190,9 @@ def test_form_harian_memakai_handler_pengaturan_les_yang_sama(siap, admin):
     isi = minta_admin(siap, RUTE, admin)[1]
     form = [f for f in _forms(isi) if f["action"] == RUTE_HARIAN]
     assert len(form) == 2
-    # Isian harus persis kunci DEFINISI + token + centang: handler lama menolak isian yang kurang/asing.
+    # Isian harus persis kunci DEFINISI + token + centang + sandi: handler menolak isian yang kurang/asing.
     for f in form:
-        assert set(_nilai(f)) == set(pl.DEFINISI) | {"csrf", "tinjauan", "yakin"}
+        assert set(_nilai(f)) == set(pl.DEFINISI) | {"csrf", "tinjauan", "yakin", "reauth"}
     assert _kirim_harian(siap, admin, "bulanan", 45_000)[0] == 303
     assert pl.semua()["harga_harian_bulanan"] == 45_000
     assert pl.semua()["harga_harian_tahunan"] == TAHUNAN_AWAL
@@ -294,6 +298,22 @@ def test_pengaturan_les_tidak_lagi_mengubah_harga_harian_dan_menautkan_halaman_h
         tag = re.search(r'<input\b[^>]*name="%s"[^>]*>' % kunci, isi).group(0)
         assert 'type="hidden"' in tag, tag
     assert 'href="%s"' % RUTE in isi and "Harga diatur di Harga &amp; rekening" in isi
+
+
+def test_form_harian_memuat_kolom_sandi_admin(siap, admin):
+    form = [f for f in _forms(minta_admin(siap, RUTE, admin)[1]) if f["action"] == RUTE_HARIAN]
+    assert len(form) == 2
+    for f in form:
+        assert f["isian"]["reauth"][1] == "password"
+
+
+@pytest.mark.parametrize("reauth", [None, "", "sandi-salah"], ids=["tanpa-kolom", "kosong", "salah"])
+def test_harga_harian_tanpa_sandi_benar_ditolak_tanpa_tulis(siap, admin, reauth):
+    revisi = pl.revisi()
+    kode, _isi, _tajuk = _kirim_harian(siap, admin, "bulanan", 45_000, reauth=reauth)
+    assert kode == 403
+    assert _jumlah_harian() == 0 and pl.revisi() == revisi
+    assert pl.semua()["harga_harian_bulanan"] == BULANAN_AWAL
 
 
 # --- rekening dalam kartu sendiri ---------------------------------------------------------------

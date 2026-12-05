@@ -8,6 +8,7 @@ import admin_security
 import auth
 import database
 import guru_tugas_aturan
+import laju_masuk
 import lencana_les
 import masuk_kelas
 import pengaturan_les as pl
@@ -17,7 +18,7 @@ import tugas_anak_baca as tab
 import wa_antrean
 import wa_antrean_aturan
 from admin_pesanan_kit import login_admin, minta_admin
-from cek_http_kit import AKUN_ADMIN
+from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN
 from kelas_http_kit import buat_murid, jam, kidup, kmati, minta_mentah, server  # noqa: F401
 
 KINI = "2026-12-20T03:00:00"
@@ -173,11 +174,12 @@ def siap(kidup):  # noqa: F811
     return kidup
 
 
-def _token(cookie, target="pengaturan", revisi=None):
+def _token(cookie, target="pengaturan", revisi=None, sandi=SANDI_ADMIN):
     akun = auth.cari_akun(AKUN_ADMIN[0])
     isi = {"target_id": target, "target_revisi": pl.revisi() if revisi is None else revisi}
     return {"csrf": admin_http._csrf(akun, cookie),
-            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi)}
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi),
+            "reauth": sandi}
 
 
 def _jumlah():
@@ -234,3 +236,59 @@ def test_aturan_pengganti_bawaan_menampilkan_jam_ingat_dan_mendadak():
     isi = ui_les._tambahan_area("guru", {"pengganti_tawar_aktif": False})
     assert "%d jam" % pengganti_cek.JAM_INGAT in isi and "%d jam" % pengganti_cek.JAM_MENDADAK in isi
     assert "<input" not in isi  # baca-saja: tidak ada isian
+
+# --- sandi admin di Simpan aturan (N2: aksi berat, diminta setiap kali, tidak masuk jendela ingatan) ---
+
+def _kiriman_menit(cookie, sandi=SANDI_ADMIN):
+    """Kiriman yang mengubah angka; nilai sama dengan yang tersimpan tidak menulis apa pun dan tidak membuktikan guard."""
+    return {**_token(cookie, sandi=sandi), **_isian(menit_buka_kelas="5")}
+
+
+def test_halaman_aturan_les_meminta_sandi_admin(siap):
+    cookie = login_admin(siap)
+    kode, isi, _tajuk = minta_admin(siap, RUTE, cookie)
+    assert kode == 200
+    assert 'type="password" name="reauth"' in isi and "Sandi admin" in isi
+
+
+def test_simpan_aturan_tanpa_sandi_ditolak_tanpa_tulis(siap):
+    cookie = login_admin(siap)
+    revisi = pl.revisi()
+    assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie, sandi=""))[0] == 403
+    tanpa_kolom = _kiriman_menit(cookie)
+    tanpa_kolom.pop("reauth")
+    assert minta_admin(siap, RUTE, cookie, tanpa_kolom)[0] == 403
+    assert _jumlah() == 0 and pl.revisi() == revisi and pl.semua()["menit_buka_kelas"] == 10
+
+
+def test_simpan_aturan_sandi_salah_ditolak_dan_terhitung_pembatas(siap):
+    cookie = login_admin(siap)
+    for _ in range(laju_masuk.BATAS_GAGAL):
+        assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie, sandi="sandi-salah"))[0] == 403
+    assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie))[0] == 403  # sandi benar pun kini kena batas
+    assert _jumlah() == 0 and pl.semua()["menit_buka_kelas"] == 10
+
+
+def test_simpan_aturan_sandi_benar_tersimpan(siap):
+    cookie = login_admin(siap)
+    assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie))[0] == 303
+    assert _jumlah() == 1 and pl.semua()["menit_buka_kelas"] == 5
+
+
+def test_simpan_aturan_tidak_memakai_jendela_ingatan(siap):
+    cookie = login_admin(siap)
+    assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie))[0] == 303
+    kiriman_kedua = {**_token(cookie, sandi=""), **_isian(menit_buka_kelas="7")}
+    assert minta_admin(siap, RUTE, cookie, kiriman_kedua)[0] == 403  # kiriman kedua tetap minta sandi
+    assert pl.semua()["menit_buka_kelas"] == 5
+
+
+def test_simpan_aturan_gagal_baca_akun_ditolak_tanpa_tulis(siap, monkeypatch):
+    cookie = login_admin(siap)
+
+    def store_akun_rusak(*_args, **_kw):
+        raise OSError("store akun tidak terbaca")
+
+    monkeypatch.setattr(auth, "autentikasi", store_akun_rusak)
+    assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie))[0] == 503
+    assert _jumlah() == 0 and pl.semua()["menit_buka_kelas"] == 10

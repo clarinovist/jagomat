@@ -209,7 +209,8 @@ def _kirim(server, token, **ubah):
     akun = auth.cari_akun("Admin-C")
     tanda = {"csrf": admin_http._csrf(akun, token),
              "tinjauan": admin_security.buat_tinjauan(akun, token, "pengaturan_les_simpan",
-                                                      {"target_id": "pengaturan", "target_revisi": pl.revisi()})}
+                                                      {"target_id": "pengaturan", "target_revisi": pl.revisi()}),
+             "reauth": SANDI_ADMIN}
     return _minta(server, RUTE_ATURAN, data={**tanda, **_isian(**ubah)}, cookie=token, headers=ORIGIN)
 
 

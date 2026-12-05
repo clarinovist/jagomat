@@ -167,6 +167,7 @@ def test_daftar_putih_hanya_aksi_rutin():
     berat = {
         "ubah_harga", "ubah_rekening", "account_password_reset", "account_session_revoke",
         "account_delete", "hapus_profil_guru", "tutup_tagihan", "honor_aturan", "lembaga_bubarkan",
+        "pengaturan_les_simpan",
     }
     assert rutin <= jendela.AKSI_DIINGATKAN
     assert not (berat & jendela.AKSI_DIINGATKAN)

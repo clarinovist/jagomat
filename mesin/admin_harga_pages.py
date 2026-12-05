@@ -139,16 +139,15 @@ def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
 
 
 def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token) -> str:
-    # Tanpa sandi ulang: handler Pengaturan les tidak memintanya, dan form lama rute itu harus tetap diterima apa adanya.
     csrf, tinjauan = token
     tetap = "".join(_hidden(kunci, nilai) for kunci, nilai in isian.nilai.items() if kunci != baris.medan)
     return (
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
-        '%s%s'
+        '%s%s%s'
         '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
         % (RUTE_HARIAN, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), tetap,
            _kolom_harga("Harga %s" % baris.label, baris.medan, isian.nilai.get(baris.medan, ""), wajib=True),
-           _centang_yakin())
+           _centang_yakin(), _kunci_sandi())
     )
 
 

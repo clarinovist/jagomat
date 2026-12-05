@@ -24,7 +24,7 @@ import harian_pages
 import pengaturan_les as pl
 import schema_harian_langganan as sk
 from admin_pesanan_kit import login_admin, minta_admin
-from cek_http_kit import AKUN_ADMIN
+from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN
 from kelas_http_kit import buat_murid, jam, kidup, kmati, minta_mentah, server  # noqa: F401
 
 T0 = "2026-11-23T03:00:00"
@@ -368,7 +368,8 @@ def _token(cookie, target="pengaturan", revisi=None):
     akun = auth.cari_akun(AKUN_ADMIN[0])
     isi = {"target_id": target, "target_revisi": pl.revisi() if revisi is None else revisi}
     return {"csrf": admin_http._csrf(akun, cookie),
-            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi)}
+            "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi),
+            "reauth": SANDI_ADMIN}
 
 
 def _jumlah():
@@ -451,7 +452,8 @@ def test_tinjauan_tanpa_revisi_atau_revisi_bukan_bilangan_ditolak_tanpa_tulis(si
     akun = auth.cari_akun(AKUN_ADMIN[0])
     for isi in ({"target_id": "pengaturan"}, {"target_id": "pengaturan", "target_revisi": "0"}):
         token = {"csrf": admin_http._csrf(akun, cookie),
-                 "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi)}
+                 "tinjauan": admin_security.buat_tinjauan(akun, cookie, "pengaturan_les_simpan", isi),
+            "reauth": SANDI_ADMIN}
         kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**token, **_isian(harga_harian_bulanan="45000")})
         assert kode in (400, 403), isi
     assert _jumlah() == 0 and h.paket_berlaku()["bulanan"].rupiah == 39_000
