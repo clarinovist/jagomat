@@ -1,4 +1,4 @@
-"""Rute admin cetakan soal berpola (C2, manual): GET daftar/baru/periksa dan POST baru/pratinjau/ubah/setujui/nonaktifkan/aktifkan.
+"""Rute admin cetakan soal berpola (C2, manual): GET daftar/baru/periksa dan POST baru/pratinjau/pratinjau-fragmen (N1c)/ubah/setujui/nonaktifkan/aktifkan.
 
 Dijawab `admin_http` sebelum palang guru: anonim/murid/guru = 404 identik rute admin tak dikenal. Aturan
 mengikuti `admin_kurikulum_cp_http` (pola `admin_sakelar_http`):
@@ -187,8 +187,7 @@ def tangani_get(penangan, jalur) -> bool:
     except ValueError:
         h._tidak_ada(penangan)
         return True
-    h._kirim_privat(penangan, h._halaman_admin(
-        principal, "kurikulum", isi, penangan=penangan, judul=judul, subjudul=subjudul))
+    _kirim_halaman(penangan, principal, isi, judul, subjudul, langsung=jalur == ui.RUTE_BARU)
     return True
 
 
@@ -234,15 +233,25 @@ def _selesai(penangan, id_cetakan: int, hasil: str) -> None:
     h._redirect(penangan, ui.url_periksa(id_cetakan, hasil))
 
 
-def _tampilkan(penangan, principal, isi: str, judul: str, subjudul: str, kode: int = 400) -> None:
-    """Halaman 400 (isi tak sah, default): dirender ulang, tanpa PRG dan tanpa tulis DB. Pratinjau memakai 200."""
+def _kirim_halaman(penangan, principal, isi: str, judul: str, subjudul: str, kode: int = 200, *,
+                   langsung: bool = False) -> None:
+    """Kirim halaman cetakan. `langsung` (form baru) menambah skrip pratinjau langsung yang berhash di CSP dan
+    `connect-src 'self'`; halaman cetakan lain tidak mendapat keduanya. Skrip yang sama masuk markup dan CSP."""
+    skrip = ui.SKRIP_PRATINJAU_LANGSUNG if langsung else ""
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "kurikulum", isi, penangan=penangan, judul=judul, subjudul=subjudul), kode)
+        principal, "kurikulum", isi, penangan=penangan, judul=judul, subjudul=subjudul, skrip_tambahan=skrip),
+        kode, skrip_tambahan=skrip, connect_self=langsung)
+
+
+def _tampilkan(penangan, principal, isi: str, judul: str, subjudul: str, kode: int = 400, *,
+               langsung: bool = False) -> None:
+    """Halaman 400 (isi tak sah, default): dirender ulang, tanpa PRG dan tanpa tulis DB. Pratinjau memakai 200."""
+    _kirim_halaman(penangan, principal, isi, judul, subjudul, kode, langsung=langsung)
 
 
 def _tampilkan_baru(penangan, principal, kelas: int, bab: kk.Bab, nilai: dict, galat: str) -> None:
     isi = ui.halaman_baru(kelas, bab, _token_buat(penangan, principal, kelas, bab.nomor), nilai, galat)
-    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR, langsung=True)
 
 
 def _tampilkan_periksa(penangan, principal, item: store.ItemCetakan, revisi: int, galat: str,
@@ -283,7 +292,22 @@ def _pratinjau(penangan, principal) -> None:
         return
     contoh = pola.contoh(cetakan, n=ui.BANYAK_PRATINJAU)
     isi = ui.halaman_baru(kelas, bab, _token_buat(penangan, principal, kelas, bab.nomor), data, pratinjau=contoh)
-    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR, kode=200)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR, kode=200, langsung=True)
+
+
+def _pratinjau_fragmen(penangan, principal) -> None:
+    """Fragmen pratinjau langsung: panel 3 soal (200), atau panel galat untuk isian belum sah (400). Tanpa tulis DB."""
+    kelas, bab, data = _terima_isi_baru(penangan, principal)
+    try:
+        cetakan = pola.validasi(form.ke_isi(data, kelas, bab.nomor))
+    except ValueError as galat:
+        _kirim_fragmen(penangan, ui.fragmen_galat(str(galat)), 400)
+        return
+    _kirim_fragmen(penangan, ui.fragmen_pratinjau(pola.contoh(cetakan, n=ui.BANYAK_PRATINJAU)), 200)
+
+
+def _kirim_fragmen(penangan, isi: str, kode: int) -> None:
+    h._kirim_privat(penangan, isi.encode("utf-8"), kode)
 
 
 def _ubah(penangan, principal) -> None:
@@ -329,6 +353,7 @@ def _aktifkan(penangan, principal) -> None:
 
 _AKSI_POST = {
     ui.RUTE_BARU: _buat, ui.RUTE_PRATINJAU: _pratinjau, ui.RUTE_UBAH: _ubah, ui.RUTE_SETUJUI: _setujui,
+    ui.RUTE_PRATINJAU_FRAGMEN: _pratinjau_fragmen,
     ui.RUTE_NONAKTIFKAN: _nonaktifkan, ui.RUTE_AKTIFKAN: _aktifkan,
 }
 

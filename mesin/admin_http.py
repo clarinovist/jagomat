@@ -187,13 +187,14 @@ def _token_tema(penangan, principal) -> str:
     return admin_security.buat_tinjauan(akun, sesi, "tema_admin", {"section": "tema"})
 
 
-def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_tambahan=""):
+def _kirim_privat(penangan, isi: bytes, kode: int = 200, *, skrip=False, skrip_tambahan="", connect_self=False):
     """Kirim HTML privat. `skrip_tambahan` ikut digabung ke skrip berhash yang sudah ada."""
     penangan.send_response(kode)
     penangan.send_header("Content-Type", "text/html; charset=utf-8")
     penangan.send_header("Content-Length", str(len(isi)))
     for nama, nilai in admin_security.header_privat(
-        skrip_sandi=((SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "") + skrip_tambahan
+        skrip_sandi=((SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN) if skrip else "") + skrip_tambahan,
+        connect_self=connect_self,
     ).items():
         penangan.send_header(nama, nilai)
     penangan.send_header("Vary", "Cookie")

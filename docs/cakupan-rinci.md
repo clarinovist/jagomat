@@ -306,7 +306,7 @@ Satu guard
   Admin juga menulis **cetakan soal berpola** per bab (C2, manual, tanpa AI; `/admin/kurikulum/cetakan?kelas=&bab=`, tautan
   "Kelola cetakan" di tiap baris tabel): cetakan = data (teks dengan `{a}`, rentang variabel, syarat, rumus kunci), kunci selalu
   dihitung mesin. Form baru punya tombol **Pratinjau 3 soal** (P9-5, KP-39; `POST /cetakan/baru/pratinjau`, tinjauan
-  dan sandi sama): tiga contoh dari isian yang belum disimpan, tanpa tulis DB; isian tak sah = 400 seperti simpan.
+  dan sandi sama): tiga contoh dari isian yang belum disimpan, tanpa tulis DB; isian tak sah = 400 seperti simpan. Pratinjau langsung (N1c): saat isian atau sandi berubah, panel itu diperbarui dengan jeda ±400 ms lewat `POST /cetakan/baru/pratinjau-fragmen` (fragmen HTML tanpa tulis; berhenti sampai sandi diubah bila respons tanpa panel), dan hanya halaman form baru yang memuat skrip berhash serta `connect-src 'self'`; halaman admin lain tetap tanpa connect-src.
   Draf diperiksa di `/cetakan/periksa?id=` (10 contoh soal + kunci, uji kelayakan, riwayat), lalu **Setujui**
   (draf -> aktif, wajib lolos uji kelayakan), **Nonaktifkan**, atau **Aktifkan kembali**; semua aksi memakai tinjauan bertanda tangan
   + sandi ulang, semua admin boleh menyetujui. Isi tak sah = halaman dirender ulang 400 tanpa tulis. Hanya cetakan AKTIF

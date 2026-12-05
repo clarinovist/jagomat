@@ -1,4 +1,4 @@
-"""Renderer HTML murni halaman admin cetakan soal berpola (tanpa JS, tanpa DB, tanpa I/O): daftar per bab,
+"""Renderer HTML halaman admin cetakan soal berpola (tanpa DB, tanpa I/O; satu skrip inline untuk pratinjau langsung): daftar per bab,
 form baru, dan periksa (pola, 10 contoh soal, uji kelayakan, riwayat, aksi menurut status).
 
 Form hanya membawa csrf, tinjauan, sandi ulang, dan isian cetakan; target (kelas/bab atau id/revisi) hidup di
@@ -23,6 +23,9 @@ from kontrol_pil import pil
 RUTE = "/admin/kurikulum/cetakan"
 RUTE_BARU = RUTE + "/baru"
 RUTE_PRATINJAU = RUTE_BARU + "/pratinjau"  # POST dari form baru yang sama; tanpa tulis store
+RUTE_PRATINJAU_FRAGMEN = RUTE_BARU + "/pratinjau-fragmen"  # POST pratinjau langsung (JS): hanya panel, tanpa tulis
+ID_WADAH_PRATINJAU = "kur-pratinjau-langsung"
+ATRIBUT_CONTOH = "data-pratinjau-contoh"  # penanda panel pratinjau; JS hanya mengganti panel bertanda ini
 BANYAK_PRATINJAU = 3  # contoh soal pada pratinjau form baru (KP-39)
 RUTE_PERIKSA = RUTE + "/periksa"
 RUTE_UBAH = RUTE + "/ubah"
@@ -262,16 +265,79 @@ def _pratinjau_baru(contoh: Sequence[pola.SoalCetakan]) -> str:
         isi = '<p class="admin-meta">Tidak ada contoh soal yang bisa dibuat dari isian ini.</p>'
     else:
         isi = '<ol class="kur-soal-daftar">%s</ol>' % "".join("<li>%s</li>" % baris_soal(s) for s in contoh)
-    return ('<section class="admin-kartu"><h2>Pratinjau %d contoh soal</h2><p class="admin-meta">Dihitung mesin '
-            'dari isian di bawah dan belum disimpan; kunci tidak ditulis tangan.</p>%s</section>' % (len(contoh), isi))
+    return ('<section class="admin-kartu" %s><h2>Pratinjau %d contoh soal</h2><p class="admin-meta">Dihitung mesin '
+            'dari isian di bawah dan belum disimpan; kunci tidak ditulis tangan.</p>%s</section>' % (ATRIBUT_CONTOH, len(contoh), isi))
+
+
+def _wadah_langsung(isi: str = "") -> str:
+    """Tempat pratinjau langsung yang diisi JS lewat fragmen. Tanpa isi = tersembunyi sampai pembaruan pertama."""
+    return '<div id="%s" data-url="%s"%s>%s</div>' % (
+        ID_WADAH_PRATINJAU, e(RUTE_PRATINJAU_FRAGMEN), "" if isi else " hidden", isi)
+
+
+def fragmen_pratinjau(contoh: Sequence[pola.SoalCetakan]) -> str:
+    """Fragmen pembaruan langsung: panel yang sama persis dengan panel di halaman penuh."""
+    return _pratinjau_baru(contoh)
+
+
+def fragmen_galat(pesan: str) -> str:
+    """Fragmen galat untuk isian belum sah; memakai penanda panel yang sama agar JS menggantinya.
+    "Coba lagi" menuju wadah, bukan muat ulang, supaya isian yang sedang diketik tidak hilang."""
+    return '<div %s>%s</div>' % (ATRIBUT_CONTOH, admin_pola.galat_kartu(
+        "Pratinjau belum bisa dibuat", pesan, "#" + ID_WADAH_PRATINJAU))
+
+
+# Skrip pratinjau langsung (satu-satunya skrip inline form baru; hashnya masuk CSP halaman itu saja).
+# Sandi dikirim hanya bila terisi. Respons tanpa panel (sandi salah, tinjauan kedaluwarsa, galat server)
+# menghentikan pembaruan sampai kolom sandi diubah, supaya pembatas reauth tidak terkuras oleh debounce.
+SKRIP_PRATINJAU_LANGSUNG = """(function(){
+var wadah=document.getElementById('kur-pratinjau-langsung');
+if(!wadah||!window.fetch||!window.DOMParser){return;}
+var bungkus=wadah.parentNode,form=bungkus.querySelector('form');
+var sandi=form&&form.querySelector('input[type=password]');
+if(!sandi){return;}
+var TUNDA_MS=400,tunda=null,giliran=0,terhenti=false;
+var GALAT='Pratinjau langsung berhenti. Ubah kolom sandi admin untuk mencoba lagi.';
+function tampil(simpul){wadah.replaceChildren(simpul);wadah.hidden=false;bungkus.classList.remove('kur-cetakan-satu');}
+function catat(pesan){
+var kartu=document.createElement('section'),teks=document.createElement('p');
+kartu.className='admin-kartu';teks.className='admin-meta';teks.textContent=pesan;
+kartu.appendChild(teks);tampil(kartu);
+}
+function muat(){
+if(terhenti){return;}
+if(!sandi.value){catat('Ketik sandi admin untuk melihat pratinjau langsung, atau tekan Pratinjau 3 soal.');return;}
+var nomor=++giliran;
+fetch(wadah.getAttribute('data-url'),{method:'POST',credentials:'same-origin',body:new URLSearchParams(new FormData(form))})
+.then(function(r){return r.text();})
+.then(function(teks){
+if(nomor!==giliran){return;}
+var panel=new DOMParser().parseFromString(teks,'text/html').querySelector('[data-pratinjau-contoh]');
+if(panel){tampil(panel);return;}
+terhenti=true;catat(GALAT);
+},function(){
+if(nomor===giliran){terhenti=true;catat(GALAT);}
+});
+}
+function jadwal(){clearTimeout(tunda);tunda=setTimeout(muat,TUNDA_MS);}
+sandi.addEventListener('change',function(){terhenti=false;jadwal();});
+form.addEventListener('input',function(e){if(e.target!==sandi){jadwal();}});
+form.addEventListener('change',function(e){if(e.target!==sandi){jadwal();}});
+})();"""
 
 
 def _bagian_baru_dan_pratinjau(token: Optional[Token], nilai: Optional[Dict[str, str]],
                               pratinjau: Optional[Sequence[pola.SoalCetakan]]) -> str:
-    """Isian baru dan pratinjau 3 soal berdampingan (mockup): isian kiri, contoh kanan; satu kolom di HP."""
-    if pratinjau is None:
+    """Isian baru dan pratinjau 3 soal berdampingan (mockup): isian kiri, contoh kanan; satu kolom di HP.
+    Tanpa pratinjau, kolom kanan disiapkan kosong untuk pembaruan langsung; kelas kur-cetakan-satu menahan
+    isian satu kolom sampai pembaruan pertama."""
+    if pratinjau is not None:
+        return '<div class="kur-cetakan-dua">%s%s</div>' % (
+            _bagian_baru(token, nilai), _wadah_langsung(_pratinjau_baru(pratinjau)))
+    if token is None:
         return _bagian_baru(token, nilai)
-    return '<div class="kur-cetakan-dua">%s%s</div>' % (_bagian_baru(token, nilai), _pratinjau_baru(pratinjau))
+    return '<div class="kur-cetakan-dua kur-cetakan-satu">%s%s</div>' % (
+        _bagian_baru(token, nilai), _wadah_langsung())
 
 
 def halaman_baru(kelas: int, bab: kk.Bab, token: Optional[Token], nilai: Optional[Dict[str, str]] = None,

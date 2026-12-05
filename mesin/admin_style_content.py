@@ -19,4 +19,6 @@ def gaya_konten(T) -> str:
 @media (max-width: 40rem) {{
   .kur-cetakan-dua {{ grid-template-columns: minmax(0, 1fr); }}
 }}
+/* Form baru sebelum pratinjau langsung punya pembaruan pertama: isian tetap satu kolom (JS menghapus kelas ini). */
+.kur-cetakan-satu {{ grid-template-columns: minmax(0, 1fr); }}
 """
