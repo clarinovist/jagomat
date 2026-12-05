@@ -130,24 +130,29 @@ def _sel_bukti(bukti: Mapping) -> tuple:
             e(KEADAAN_BUKTI.get(keadaan, "Menunggu keputusan")), tautan)
 
 
+def _bagian_bukti(isi: str) -> str:
+    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>Bukti</h2></div>'
+            '%s</section>' % isi)
+
+
 def bukti(daftar: Sequence[Mapping]) -> str:
     """Bagian Bukti: satu baris per bukti + statusnya, tautan Buka ke rute bukti yang sudah ada per jenis.
 
-    Di lebar HP tabel berubah menjadi kartu per bukti (`admin-tabel-kartu`), jadi tombol Buka tidak perlu digeser.
+    Tanpa bukti cukup satu kalimat (seperti mockup): tanpa tabel dan tanpa petunjuk geser. Di lebar HP tabel
+    berubah menjadi kartu per bukti (`admin-tabel-kartu`), jadi tombol Buka tidak perlu digeser.
     """
     if not daftar:
-        baris = '<tr><td colspan="%d" class="admin-kosong">%s</td></tr>' % (len(_KOLOM_BUKTI), e(COPY_BUKTI_KOSONG))
-    else:
-        baris = "".join(
-            "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(nama), nilai)
-                                    for nama, nilai in zip(_KOLOM_BUKTI, _sel_bukti(b)))
-            for b in daftar)
+        return _bagian_bukti('<p class="admin-meta">%s</p>' % e(COPY_BUKTI_KOSONG))
+    baris = "".join(
+        "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(nama), nilai)
+                                for nama, nilai in zip(_KOLOM_BUKTI, _sel_bukti(b)))
+        for b in daftar)
     kepala_tabel = "".join('<th scope="col">%s</th>' % e(nama) for nama in _KOLOM_BUKTI)
-    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>Bukti</h2></div>'
-            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
-            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Bukti transfer">'
-            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
-            '</div></section>' % (kepala_tabel, baris))
+    return _bagian_bukti(
+        '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Bukti transfer">'
+        '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+        '</div>' % (kepala_tabel, baris))
 
 
 def _satu_langkah(langkah: Mapping) -> str:

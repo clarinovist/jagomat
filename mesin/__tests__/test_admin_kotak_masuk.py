@@ -309,8 +309,9 @@ def test_tagihan_peta_ringkasan_bukti_perjalanan_dan_refund_di_zona_bahaya(bayar
     assert 'name="reauth"' in isi
     assert tp.COPY_JUDUL % "" in isi
     _kode, bukti, _t = minta_admin(bayar, KOTAK + "/tagihan?kode=" + order["order_id"] + "&tab=bukti", admin)
-    assert "<h2>Bukti</h2>" in bukti and 'class="admin-tabel admin-tabel-kartu"' in bukti
-    assert '<th scope="col">Keadaan</th>' in bukti
+    # Order tanpa bukti: kalimat kosong, tanpa tabel (tabel bukti dites di test_admin_tagihan_tab.py).
+    assert "<h2>Bukti</h2>" in bukti and tp.COPY_BUKTI_KOSONG in bukti
+    assert 'class="admin-tabel admin-tabel-kartu"' not in bukti
     assert 'action="/admin/pesanan/refund"' not in bukti  # zona refund hanya di tab Ringkasan
 
 

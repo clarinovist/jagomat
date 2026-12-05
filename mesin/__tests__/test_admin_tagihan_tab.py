@@ -71,3 +71,22 @@ def test_zona_harian_dan_kelas_menyebut_belum_didukung_aplikasi():
     for jenis in (bayar_semua.JENIS_HARIAN, bayar_semua.JENIS_KELAS):
         zona = ap._zona_tagihan({"jenis": jenis, "status": bayar_semua.S_LUNAS}, False, None)
         assert "belum didukung untuk jenis paket ini" in zona and "name=\"transfer_balik\"" not in zona
+
+
+def test_bukti_kosong_hanya_kalimat_tanpa_tabel_dan_petunjuk_geser():
+    isi = tagihan_ui.bukti([])
+    assert tagihan_ui.COPY_BUKTI_KOSONG in isi
+    assert "<table" not in isi and "admin-geser" not in isi and "admin-kosong" not in isi
+
+
+def test_bukti_berisi_tetap_tabel_dengan_petunjuk_geser():
+    bukti = {"nomor": 1, "keadaan": "menunggu", "waktu": None, "mime": "image/jpeg", "ukuran": 1024, "jalur": None}
+    isi = tagihan_ui.bukti([bukti])
+    assert "<table" in isi and "admin-geser" in isi and tagihan_ui.COPY_BUKTI_KOSONG not in isi
+    assert '<th scope="col">Keadaan</th>' in isi
+
+
+def test_tab_bukti_tanpa_bukti_menampilkan_kalimat_biasa(bayar, admin, lunas):
+    isi = _halaman(bayar, admin, lunas, "bukti")
+    assert "<h2>Bukti</h2>" in isi and tagihan_ui.COPY_BUKTI_KOSONG in isi
+    assert 'aria-label="Bukti transfer"' not in isi
