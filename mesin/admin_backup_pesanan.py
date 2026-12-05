@@ -119,3 +119,15 @@ def migrasikan_refund(path) -> None:
     """Pasang `refund_alasan` (idempoten) pada salinan temp; mensyaratkan ledger pesanan dan transfer sudah terpasang."""
     import schema_refund
     schema_refund.migrasikan(path)
+
+
+def deteksi_nominal(kon) -> bool:
+    """Namespace `nominal_*` terpasang dan sah (True), absen (False), parsial/berbeda/tanpa ledger -> ValueError."""
+    import schema_refund_nominal
+    return schema_refund_nominal.validasi(kon)
+
+
+def migrasikan_nominal(path) -> None:
+    """Pasang `nominal_refund` (idempoten) pada salinan temp; mensyaratkan ledger pesanan dan transfer sudah terpasang."""
+    import schema_refund_nominal
+    schema_refund_nominal.migrasikan(path)

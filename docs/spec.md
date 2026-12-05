@@ -85,6 +85,7 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   tidak pernah ke murid, guru, tautan orang tua, CSV, log, atau layanan AI; ikut terhapus bersama kontak;
   alasan refund tulis sendiri (wajib saat memilih Lainnya; 3-200 karakter, tanpa email/nomor HP) hanya tampil
   di Detail order admin, append-only, tidak pernah ke orang tua, murid, guru, atau layanan AI;
+  refund (domain) boleh sebagian: nominal 1 sampai tagihan (tanpa nilai nol atau melebihi tagihan); refund sebagian tetap menghentikan paket dan nominalnya hanya untuk pembukuan (status tetap `direfund`);
   sapuan berkala di pemeliharaan server menghapus sisa yatim dan yang kedaluwarsa, dan ditahan bila akan
   menghapus yatim melebihi batas aman (peringatan agregat tanpa id/nomor). Hapus keluarga memerlukan verifikasi,
   preview/backup/cutover; bukan sekadar menghapus login atau bukti immutable.

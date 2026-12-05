@@ -705,6 +705,22 @@ finally:
     kon.close()
 '''
 PROBE_SKEMA = PROBE_SKEMA.replace("print('OSN_SCHEMA_ADMIN9_AI2_OK')", PROBE_REFUND_SKEMA + "\nprint('OSN_SCHEMA_ADMIN9_AI2_OK')")
+# Nominal refund sebagian (nominal_*) opt-in di admin-control.db; namespace TERPISAH dari refund_* (validasi refund
+# mengikat semua objek refund_*). Tabel belum ada = lulus; bila ada, objek wajib persis DDL source image dan pesanan +
+# transfer wajib sah. Probe hanya membaca (mode=ro, query_only).
+PROBE_NOMINAL_SKEMA = '''
+from pathlib import Path
+kon = sqlite3.connect('file:/data/admin-control.db?mode=ro', uri=True, timeout=2)
+try:
+    kon.execute('PRAGMA query_only=ON')
+    ada = kon.execute("SELECT count(*) FROM sqlite_master WHERE tbl_name GLOB 'nominal_*'").fetchone()[0]
+    if ada and Path('/app/schema_refund_nominal.py').is_file():
+        import schema_refund_nominal
+        assert schema_refund_nominal.validasi(kon), 'schema_nominal_parsial'
+finally:
+    kon.close()
+'''
+PROBE_SKEMA = PROBE_SKEMA.replace("print('OSN_SCHEMA_ADMIN9_AI2_OK')", PROBE_NOMINAL_SKEMA + "\nprint('OSN_SCHEMA_ADMIN9_AI2_OK')")
 
 # Pesanan v1 + transfer_* + purna_* + rekening_* adalah migrasi opt-in yang eksplisit: probe image
 # (container synthetic tanpa data nyata) memastikan keempatnya idempoten. Impor diberi
@@ -754,6 +770,18 @@ if schema_refund is not None and schema_transfer is not None:
         schema_refund.migrasikan(Path('/data/admin-control.db'))
     with admin_store.buka_baca(Path('/data/admin-control.db')) as kon:
         assert schema_refund.validasi(kon)
+        assert not kon.execute('PRAGMA foreign_key_check').fetchone()
+try:
+    import schema_refund_nominal
+except ImportError:
+    schema_refund_nominal = None
+if schema_refund_nominal is not None and schema_transfer is not None:
+    with admin_store.buka_baca(Path('/data/admin-control.db')) as kon:
+        assert not schema_refund_nominal.validasi(kon)
+    for _ in range(2):
+        schema_refund_nominal.migrasikan(Path('/data/admin-control.db'))
+    with admin_store.buka_baca(Path('/data/admin-control.db')) as kon:
+        assert schema_refund_nominal.validasi(kon)
         assert not kon.execute('PRAGMA foreign_key_check').fetchone()
 try:
     import schema_kelas

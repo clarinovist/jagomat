@@ -45,6 +45,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `jadwal_kelompok`, `jadwal_penempatan`, `jadwal_pertemuan` | Jadwal kelas | `jadwal_store`, `jadwal_*` | — |
 | `purna_voucher_pakai`, `purna_laporan_terbit` | Voucher Peta, laporan terbit | `purna` | ya |
 | `refund_alasan` | Alasan refund tulis sendiri (kode `lainnya`, 4 Des 2026; migrasi `refund_migrasi.py`) | `pesanan_refund_alasan` | ya |
+| `nominal_refund` | Nominal refund sebagian (K1a, 5 Des 2026; baris hanya untuk refund sebagian; migrasi `refund_nominal_migrasi.py`) | `pesanan_refund_nominal` | ya |
 | `harga_produk`, `harga_riwayat` | Harga aktif dan riwayatnya | `harga` | `harga_riwayat` ya |
 | `paket_akun`, `paket_invoice`, `paket_receipt`, `paket_grant`, `paket_rekonsiliasi` | Paket langganan v2 lama | `subscription_package_*` | — |
 

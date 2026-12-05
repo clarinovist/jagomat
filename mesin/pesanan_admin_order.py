@@ -12,6 +12,7 @@ from typing import Optional
 import pesanan_admin_transfer as pat
 import pesanan_dasar as d
 import pesanan_refund_alasan as refund_alasan
+import pesanan_refund_nominal as refund_nominal
 import purna
 import pesanan_status as st
 import pesanan_transfer_baca as tb
@@ -139,7 +140,8 @@ def detail_order(kon, order_id, sekarang) -> Optional[dict]:
     (tagihan transfer atau None), jumlah_bukti, dua_jalur (receipt penyedia lunas + jejak transfer aktif),
     bukti_dipakai_ulang (jumlah order lain dengan sha256 bukti sama), purna (lihat :func:`purna_ringkas`),
     langkah (tuple dict {kode, waktu, jumlah} terurut waktu; hanya langkah yang datanya ada), refund_alasan ({kode, teks}
-    catatan refund, teks = alasan tulis sendiri atau None; None bila belum direfund). `order_id` tak sah = PesananDataTidakSah.
+    catatan refund, teks = alasan tulis sendiri atau None; None bila belum direfund), refund_nominal (nominal refund
+    sebagian, None bila penuh atau belum direfund). `order_id` tak sah = PesananDataTidakSah.
     """
     d.periksa_koneksi(kon)
     d.periksa_order_id(order_id)
@@ -160,4 +162,5 @@ def detail_order(kon, order_id, sekarang) -> Optional[dict]:
             "dua_jalur": _dua_jalur(kon, order_id), "purna": purna_ringkas(kon, order_id, kini),
             "bukti_dipakai_ulang": pat.order_lain_bukti_sama(kon, order_id),
             "langkah": tuple(sorted(langkah, key=lambda x: x["waktu"])),
-            "refund_alasan": refund_alasan.baca(kon, order_id)}
+            "refund_alasan": refund_alasan.baca(kon, order_id),
+            "refund_nominal": refund_nominal.baca(kon, order_id)}
