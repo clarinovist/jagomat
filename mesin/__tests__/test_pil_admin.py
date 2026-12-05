@@ -16,9 +16,7 @@ import admin_daftar_pages as D
 import admin_kurikulum_cetakan_pages as KUR
 import admin_labels as L
 import admin_pages as P
-import admin_research_pages as RP
 import admin_serah_terima_http as SERAH
-import research_instrument
 from form_serial_kit import nama_kontrol, serialisasi_form
 from test_admin_pages import _keluarga
 
@@ -26,7 +24,6 @@ SEKARANG = datetime(2026, 9, 16, 12, tzinfo=L.WIB)
 FORM_KELUARGA = "form-cari-keluarga"
 POLA_PESAN = r'<div class="admin-bagian"><fieldset.*?</fieldset></div>'
 POLA_PANEL_KELUARGA = r'<div class="admin-grup-cari">.*?</details>'
-POLA_RISET = r'<fieldset class="pil-grup"><legend>Status (?:jawaban|klarifikasi)</legend>.*?</fieldset>'
 POLA_RADIO = r'<input type="radio"[^>]*>'
 
 # Markup LAMA: hasil render HEAD (sebelum konversi), disalin apa adanya.
@@ -127,46 +124,6 @@ KELUARGA_LAMA = {
     ),
 }
 
-RISET_LAMA = {
-    "kosong": [
-        (
-            "<label>Status jawaban<select name=\"status_jawaban\"><option value=\"dijawab\" selected>Dijawab</opt"
-            "ion><option value=\"tidak_dibahas\">Tidak dibahas</option><option value=\"tidak_tahu\">Responden tid"
-            "ak tahu</option><option value=\"menolak\">Responden tidak ingin menjawab</option></select></label>"
-        ),
-        (
-            "<label>Status klarifikasi<select name=\"status_klarifikasi\"><option value=\"tidak_perlu\" selected>"
-            "Tidak perlu klarifikasi</option><option value=\"sudah\">Sudah diklarifikasi</option><option value="
-            "\"ambigu\">Masih ambigu</option></select></label>"
-        ),
-    ],
-    "terisi": [
-        (
-            "<label>Status jawaban<select name=\"status_jawaban\"><option value=\"dijawab\">Dijawab</option><opti"
-            "on value=\"tidak_dibahas\">Tidak dibahas</option><option value=\"tidak_tahu\">Responden tidak tahu</"
-            "option><option value=\"menolak\" selected>Responden tidak ingin menjawab</option></select></label>"
-        ),
-        (
-            "<label>Status klarifikasi<select name=\"status_klarifikasi\"><option value=\"tidak_perlu\">Tidak per"
-            "lu klarifikasi</option><option value=\"sudah\">Sudah diklarifikasi</option><option value=\"ambigu\" "
-            "selected>Masih ambigu</option></select></label>"
-        ),
-    ],
-    "readonly": [
-        (
-            "<label>Status jawaban<select name=\"status_jawaban\" disabled><option value=\"dijawab\">Dijawab</opt"
-            "ion><option value=\"tidak_dibahas\">Tidak dibahas</option><option value=\"tidak_tahu\" selected>Resp"
-            "onden tidak tahu</option><option value=\"menolak\">Responden tidak ingin menjawab</option></select"
-            "></label>"
-        ),
-        (
-            "<label>Status klarifikasi<select name=\"status_klarifikasi\" disabled><option value=\"tidak_perlu\">"
-            "Tidak perlu klarifikasi</option><option value=\"sudah\" selected>Sudah diklarifikasi</option><opti"
-            "on value=\"ambigu\">Masih ambigu</option></select></label>"
-        ),
-    ],
-}
-
 SERAH_LAMA = (
     "<label>Tindakan<select name=\"terbit\"><option value=\"0\">Simpan sebagai draf</option><option value"
     "=\"1\" selected>Terbitkan ke guru tujuan</option></select></label>"
@@ -246,36 +203,6 @@ def test_panel_keluarga_sama_dengan_select_lama(kasus, kwargs, payload):
     if "status" in kwargs:
         assert _label_baru(baru, "Kondisi") == _label_lama(lama, "status")
         assert _label_baru(baru, "Memiliki siswa") == _label_lama(lama, "memiliki_anak")
-
-
-def _formulir_riset(jawaban, readonly):
-    detail = dict(DETAIL_RISET, jawaban={"Q1": jawaban} if jawaban else {})
-    return RP.formulir_pertanyaan(detail, "Q1", csrf="sintetis", token="sintetis", readonly=readonly)
-
-
-DETAIL_RISET = dict(id="sintetis", instrumen=research_instrument.snapshot(), jawaban={}, revisi=0)
-KONTROL_RISET = (
-    ("status_jawaban", "Status jawaban"),
-    ("status_klarifikasi", "Status klarifikasi"),
-)
-
-
-@pytest.mark.parametrize("kasus, jawaban, readonly, bawaan", [
-    ("kosong", {}, False, ([("status_jawaban", "dijawab")], [("status_klarifikasi", "tidak_perlu")])),
-    ("terisi", {"status_jawaban": "menolak", "status_klarifikasi": "ambigu"}, False,
-     ([("status_jawaban", "menolak")], [("status_klarifikasi", "ambigu")])),
-    ("readonly", {"status_jawaban": "tidak_tahu", "status_klarifikasi": "sudah"}, True, ([], [])),
-])
-def test_status_jawaban_dan_klarifikasi_sama_dengan_select_lama(kasus, jawaban, readonly, bawaan):
-    baru = re.findall(POLA_RISET, _formulir_riset(jawaban, readonly), re.S)
-    lama = RISET_LAMA[kasus]
-    assert len(baru) == len(lama) == len(KONTROL_RISET)
-    for frag_lama, frag_baru, payload, (nama, legend) in zip(lama, baru, bawaan, KONTROL_RISET):
-        assert serialisasi_form(frag_lama) == serialisasi_form(frag_baru) == payload
-        assert nama_kontrol(frag_lama) == nama_kontrol(frag_baru) == {nama}
-        assert _label_baru(frag_baru, legend) == _label_lama(frag_lama, nama)
-        if readonly:
-            assert all("disabled" in t for t in re.findall(POLA_RADIO, frag_baru))
 
 
 def test_terbit_serah_terima_sama_dengan_select_lama():

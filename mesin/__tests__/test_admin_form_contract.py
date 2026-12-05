@@ -51,11 +51,11 @@ def _kanonis(forms):
     return sorted((json.dumps(f,sort_keys=True) for f in forms))
 
 
-@pytest.mark.parametrize('nama', ['ringkasan','keluarga','siswa','pendaftaran','langganan','kpi','operasional','ai','riwayat','riset','perhatian'])
+@pytest.mark.parametrize('nama', ['ringkasan','keluarga','siswa','pendaftaran','langganan','kpi','operasional','ai','riwayat','perhatian'])
 def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
     baseline = json.loads(Path(__file__).with_name('admin_form_contract.json').read_text())
     token = _login(server, 'Admin-C', SANDI_ADMIN)
-    jalur = '/admin/'+nama if nama in ('ai','riset') else '/admin?section='+nama
+    jalur = '/admin/'+nama if nama in ('ai',) else '/admin?section='+nama
     if nama == 'operasional':
         # Halaman Operasional sudah digabung ke Pengaturan layanan (/admin/sakelar); rute lama hanya 303.
         code, _body, kepala = _minta(server, jalur, cookie=token)

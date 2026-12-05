@@ -650,7 +650,6 @@ def tangani_get(penangan, jalur):
     import admin_pembayaran_http
     import admin_pesanan_http
     import admin_profil_guru_http
-    import admin_research_http
     import admin_harga_http
     import admin_guru_status_http
     import admin_guru_kontak_http
@@ -697,8 +696,6 @@ def tangani_get(penangan, jalur):
     if admin_kurikulum_label_http.tangani_get(penangan, jalur):
         return True
     if admin_kurikulum_cetakan_http.tangani_get(penangan, jalur):
-        return True
-    if admin_research_http.tangani_get(penangan, jalur):
         return True
     if admin_profil_guru_http.tangani_get(penangan, jalur):
         return True
@@ -1468,7 +1465,6 @@ def _tangani_post_admin(penangan, jalur):
     import admin_lembaga_http
     import admin_pesanan_http
     import admin_profil_guru_http
-    import admin_research_http
     import admin_harga_http
     import admin_guru_status_http
     import admin_guru_kontak_http
@@ -1528,8 +1524,6 @@ def _tangani_post_admin(penangan, jalur):
     if admin_kurikulum_cetakan_http.tangani_post(penangan, jalur):
         return True
     if admin_kurikulum_cetakan_ai_http.tangani_post(penangan, jalur):
-        return True
-    if admin_research_http.tangani_post(penangan, jalur):
         return True
     if admin_profil_guru_http.tangani_post(penangan, jalur):
         return True

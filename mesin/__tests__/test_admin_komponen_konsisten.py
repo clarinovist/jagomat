@@ -10,14 +10,12 @@ import admin_komponen as K
 import admin_launch_pages as LP
 import admin_operations
 import admin_pages as P
-import admin_research_pages as RP
 import admin_style
 import design_roles as R
 import design_tokens as T
 from admin_history_store import HalamanRiwayat
 from test_admin_launch_pages import _config, _form_pembayaran, _ringkas, _rows
 from test_admin_pages import _keluarga, _riwayat_contoh, _ringkasan, _siswa
-from test_admin_research_markup import _item
 
 ROOT = Path(__file__).resolve().parent.parent
 MODUL_ADMIN = sorted(ROOT.glob("admin_*.py")) + [ROOT / "ai_pages.py", ROOT / "sensor_pages.py"]
@@ -32,8 +30,6 @@ def _aturan(selector):
 
 def _halaman_dengan_pencarian():
     kosong = HalamanRiwayat((), 0, 1, 25, 1)
-    riset = {'ringkasan': dict(draf=1, final=0, perlu_redaksi=0, mendekati_retensi=0),
-             'daftar': NS(item=[_item('R01')], total=1, per_halaman=20, halaman=1)}
     return {
         'keluarga': P.render_keluarga(_keluarga(), csrf='sintetis'),
         'siswa': P.render_siswa(_siswa(), _keluarga().item, csrf='sintetis'),
@@ -41,15 +37,13 @@ def _halaman_dengan_pencarian():
         'riwayat': P.render_riwayat(_riwayat_contoh(), filter_data={}),
         'riwayat-ai': P.render_riwayat_ai(kosong, filter_data={}),
         'riwayat-batch': P.render_audit_batch(kosong, filter_data={}),
-        'riset': RP.dashboard(riset, csrf='c', token_buat='t', token_ekspor={'csv': 'c', 'json': 'j'}),
     }
 
 
 def test_tombol_cari_terapkan_saring_selalu_sekunder_di_semua_halaman():
     for nama, isi in _halaman_dengan_pencarian().items():
         tombol = TOMBOL_CARI.findall(isi)
-        # Riset memakai chip status (tautan GET), jadi tidak punya tombol Terapkan; bila ada, harus sekunder.
-        assert tombol or nama == 'riset', nama
+        assert tombol, nama
         for atribut, label in tombol:
             assert 'admin-tombol-sekunder' in atribut, (nama, label, atribut)
 

@@ -45,7 +45,7 @@ def test_tema_disimpan_per_browser_dan_diterapkan_ke_seluruh_admin(tmp_path, mon
         assert int(cookie["max-age"]) == 31536000
 
         gabung = "osn_sesi=%s; jagomat_admin_tema=gelap" % sesi
-        for jalur in ("/admin", "/admin/riset", "/admin/ai"):
+        for jalur in ("/admin", "/admin/ai"):
             kode, html, header = _minta(server, jalur, headers={"Cookie": gabung})
             assert kode == 200
             assert 'data-tema="gelap"' in html

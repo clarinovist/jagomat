@@ -47,7 +47,6 @@ RUTE_ADMIN = (
     ("/admin/pesanan", 200),
     ("/admin/cek-topik", 200),
     ("/admin/lembaga", 200),
-    ("/admin/riset", 200),
     ("/admin/ai", 200),
 )
 
@@ -122,30 +121,25 @@ def test_menu_inti_sesuai_mockup_di_luar_lainnya():
 
 
 def test_grup_lainnya_berisi_tiga_butir_tanpa_kpi_dan_ai():
-    # F12: Laporan jadi butir baru di Lainnya (Riset, Laporan); Langganan lama disembunyikan dari menu.
-    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("riset", "laporan")
+    # F12: Laporan jadi butir di Lainnya (Riset konsumen sudah dicabut 5 Des 2026); Langganan lama disembunyikan dari menu.
+    assert dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA] == ("laporan",)
     html = admin_pages.halaman_admin("ringkasan", "", pengguna="Pengelola").decode()
     lainnya = _menu(html).split('<li class="admin-nav-grup admin-nav-lainnya">', 1)[1]
     assert lainnya.count('<span class="admin-nav-tanda">akan dimatikan</span>') == 0
-    assert "<summary" in lainnya and "Lainnya (2)" in lainnya
+    assert "<summary" in lainnya and "Lainnya (1)" in lainnya
     assert 'href="/admin/laporan"' in lainnya and "Laporan" in lainnya
     assert "KPI" not in lainnya and ">AI<" not in lainnya
 
 
 @pytest.mark.parametrize("section,terbuka", [
     ("ringkasan", False), ("keluarga", False), ("operasional", False), ("pemakaian", False),
-    ("pendaftaran", False), ("langganan", False), ("riset", True), ("kpi", False), ("ai", False),
+    ("pendaftaran", False), ("langganan", False), ("laporan", True), ("kpi", False), ("ai", False),
 ])
 def test_lainnya_terlipat_dan_terbuka_otomatis_bila_section_aktif_di_dalamnya(section, terbuka):
     html = admin_pages.halaman_admin(section, "", pengguna="Pengelola").decode()
     for nav in re.findall(r'<nav\b[^>]*>(.*?)</nav>', html, re.S):
         assert ("<details open>" in nav) is terbuka
         assert nav.count("<details>") == (0 if terbuka else 1)
-
-
-def test_riset_konsumen_di_grup_lainnya():
-    assert "riset" in dict(admin_pages.GRUP_SECTION)[admin_pages.GRUP_LAINNYA]
-    assert "riset" not in dict(admin_pages.GRUP_SECTION)["Konten"]
 
 
 def test_titik_perhatian_menempel_di_sakelar_fitur_bukan_butir_lain():

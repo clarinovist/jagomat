@@ -9,7 +9,6 @@ import pytest
 import admin_pages
 import admin_daftar_pages
 import admin_queries as Q
-import admin_research_pages
 import admin_launch_pages
 import sensor_pages
 import attachments
@@ -101,7 +100,7 @@ def test_pencarian_privat_bisa_melepas_filter_tanpa_menaruh_nama_di_url(bagian):
 def test_seluruh_wrapper_admin_memiliki_region_fokus():
     # Cegah wrapper detail/rare state baru kembali melewatkan kontrak scroll.
     root = Path(__file__).resolve().parents[1]
-    for name in ('admin_pages.py','admin_daftar_pages.py','admin_launch_pages.py','admin_research_pages.py','ai_pages.py','sensor_pages.py'):
+    for name in ('admin_pages.py','admin_daftar_pages.py','admin_launch_pages.py','ai_pages.py','sensor_pages.py'):
         for attrs in re.findall(r'<div class="admin-tabel-wrap"([^>]*)>', (root/name).read_text()):
             assert 'tabindex="0"' in attrs and 'role="region"' in attrs and 'aria-label=' in attrs, name
     regions(admin_launch_pages.tabel(('Kolom',), [], label='Data sintetis'))
