@@ -81,9 +81,9 @@ def test_peta_hanya_satu_tabel_bawah_yaitu_riwayat():
 
 def test_tab_bukti_tampil_bila_lebih_dari_satu_bukti():
     html = vp.halaman(_peta([_bukti_map(4), _bukti_map(9)]), FORMS)
-    assert "admin-tab-bukti" in html and "Bukti 1 ·" in html and "Bukti 2 ·" in html
+    assert 'role="tablist"' in html and "Bukti 1 ·" in html and "Bukti 2 ·" in html
     satu = vp.halaman(_peta([_bukti_map(9)]), FORMS)
-    assert "admin-tab-bukti" not in satu
+    assert 'role="tablist"' not in satu
 
 
 def test_form_keputusan_tidak_berubah_aksi_dan_field():
