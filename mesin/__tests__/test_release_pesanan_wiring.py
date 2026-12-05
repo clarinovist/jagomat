@@ -76,11 +76,10 @@ def test_preview_soft_launch_memasang_skema_pesanan_transfer_rekening(tmp_path, 
     import auth
     import database
     import launch_preview
-    import research_store
     import sessions
     for modul, nama in ((admin_store, "BAWAAN"), (auth, "BERKAS_SANDI"), (database, "BAWAAN"),
                         (ai_store, "BAWAAN"), (assistant_schema, "BAWAAN"),
-                        (research_store, "BAWAAN"), (sessions, "BERKAS_SESI")):
+                        (sessions, "BERKAS_SESI")):
         monkeypatch.setattr(modul, nama, getattr(modul, nama))
     for env in ("ADMIN_TRANSIENT_DB", "AI_BERKAS_DB", "PENDAMPING_BERKAS_DB"):
         monkeypatch.setenv(env, "sementara")

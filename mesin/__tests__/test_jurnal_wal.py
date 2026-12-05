@@ -16,7 +16,6 @@ import cetakan_store
 import database
 import feature_switch
 import kurikulum_override
-import research_store
 
 
 def _mode(path):
@@ -29,7 +28,6 @@ KASUS = [
     ("admin", lambda path: admin_store.siapkan(path)),
     ("ai", lambda path: ai_store.siapkan(path)),
     ("pendamping", lambda path: assistant_schema.siapkan(path)),
-    ("riset", lambda path: research_store.siapkan(path)),
 ]
 
 

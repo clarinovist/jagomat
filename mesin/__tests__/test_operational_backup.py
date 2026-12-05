@@ -23,15 +23,12 @@ IMAGE = 'sha256:' + 'b' * 64
 def sumber(tmp_path):
     data = _buat_bundle(tmp_path)
     (data / 'manifest.json').unlink()
-    import research_store
-    research_store.siapkan(data / 'riset-konsumen.db', sekarang=1)
     import database
     with database.buka(data / 'latihan.db') as c:
         anak = database.tambah_siswa(c, 'Fixture', 'P3', pemilik='guru')
         sid = database.buat_sesi(c, anak, 1, topik='pola-bilangan', level='P3')
         assert sid == 1
         database.simpan_lampiran(c, sid, 'acak.jpg')
-    (data / 'riset-konsumen.db').chmod(0o600)
     (data / 'lampiran').mkdir(mode=0o700)
     (data / 'lampiran' / '1').mkdir(mode=0o700)
     (data / 'lampiran' / '1' / 'acak.jpg').write_bytes(b'foto sintetis')
@@ -40,6 +37,26 @@ def sumber(tmp_path):
     (data / 'deepseek.key').write_text('BUKAN CREDENTIAL NYATA')
     (data / 'transient').mkdir()
     return data
+
+
+def _sahkan_ulang(target):
+    """Hitung ulang inventaris manifest setelah isi bundle diubah sengaja untuk uji."""
+    m = backup.read_json(target / backup.MANIFEST)
+    m['files'], m['directories'] = backup.inventory(target)
+    (target / backup.MANIFEST).write_text(json.dumps(m))
+
+
+def _tambah_riset_lama(target, *, mode=0o600, isi=None):
+    """Simulasi bundle sebelum K3 tahap 2: root memuat riset-separate.db (isinya tidak dibaca validator)."""
+    jalur = target / 'riset-separate.db'
+    if isi is None:
+        with sqlite3.connect(jalur) as kon:
+            kon.execute('CREATE TABLE wawancara_riset (id INTEGER)')
+    else:
+        jalur.write_bytes(isi)
+    jalur.chmod(0o600)
+    _sahkan_ulang(target)
+    jalur.chmod(mode)
 
 
 def buat(sumber, tmp_path):
@@ -54,7 +71,8 @@ def test_capture_lengkap_privat_dan_transfer_roundtrip(sumber, tmp_path):
     result = backup.capture(sumber, target, REV, IMAGE, lambda: calls.append(1))
     assert calls == [1, 1]
     assert result['ok'] and result['core_files'] == 5 and result['attachments'] == 1
-    assert result['research_separate']
+    assert result['riset_lama_diabaikan'] is False
+    assert not (target / 'riset-separate.db').exists()
     assert (target / 'lampiran/1/acak.jpg').read_bytes() == b'foto sintetis'
     assert not (target / 'sesi.json').exists() and not (target / 'deepseek.key').exists()
     for p in target.rglob('*'):
@@ -69,7 +87,7 @@ def test_capture_lengkap_privat_dan_transfer_roundtrip(sumber, tmp_path):
 
 
 def test_sumber_wal_menjadi_snapshot_portabel_tanpa_sidecar(sumber, tmp_path):
-    for name in ('latihan.db', 'admin-control.db', 'ai-control.db', 'pendamping.db', 'riset-konsumen.db'):
+    for name in ('latihan.db', 'admin-control.db', 'ai-control.db', 'pendamping.db'):
         with sqlite3.connect(sumber / name) as c:
             assert c.execute('PRAGMA journal_mode=WAL').fetchone()[0] == 'wal'
     target = buat(sumber, tmp_path)
@@ -113,7 +131,7 @@ def test_writer_muncul_ulang_tidak_publikasi(sumber, tmp_path):
     assert len(list(tmp_path.glob('.partial-*'))) == 1
 
 
-@pytest.mark.parametrize('name', ('admin-control.db', 'sandi.json', 'riset-konsumen.db', 'lampiran'))
+@pytest.mark.parametrize('name', ('admin-control.db', 'sandi.json', 'lampiran'))
 def test_state_wajib_hilang_tidak_sukses(sumber, tmp_path, name):
     p = sumber / name
     if p.is_dir():
@@ -141,13 +159,27 @@ def test_referensi_lampiran_tidak_aman_ditolak(sumber, tmp_path, name):
         buat(sumber, tmp_path)
 
 
-def test_riset_schema_parsial_ditolak(sumber, tmp_path):
-    (sumber / 'riset-konsumen.db').unlink()
-    with sqlite3.connect(sumber / 'riset-konsumen.db') as c:
-        c.execute('CREATE TABLE palsu(id INTEGER)')
-    with pytest.raises((RuntimeError, ValueError)):
-        buat(sumber, tmp_path)
-    assert not (tmp_path / 'backup-uji').exists()
+def test_bundle_lama_dengan_riset_separate_diterima_dan_ditandai(sumber, tmp_path):
+    target = buat(sumber, tmp_path)
+    _tambah_riset_lama(target)
+    hasil = backup.validate(target)
+    assert hasil['ok'] and hasil['riset_lama_diabaikan'] is True
+
+
+def test_riset_separate_lama_yang_rusak_ditolak(sumber, tmp_path):
+    target = buat(sumber, tmp_path)
+    _tambah_riset_lama(target, isi=b'bukan basis data')
+    with pytest.raises((backup.Ditolak, sqlite3.DatabaseError)):
+        backup.validate(target)
+
+
+def test_berkas_asing_di_root_bundle_ditolak(sumber, tmp_path):
+    target = buat(sumber, tmp_path)
+    (target / 'catatan.txt').write_text('asing')
+    (target / 'catatan.txt').chmod(0o600)
+    _sahkan_ulang(target)
+    with pytest.raises(backup.Ditolak, match='inventaris root'):
+        backup.validate(target)
 
 
 def test_hash_berubah_dan_file_tambahan_ditolak(sumber, tmp_path):
@@ -206,7 +238,7 @@ def test_validator_tolak_referensi_hilang_meski_manifest_diperbarui(sumber, tmp_
 
 def test_private_mode_ditolak(sumber, tmp_path):
     target = buat(sumber, tmp_path)
-    (target / 'riset-separate.db').chmod(0o644)
+    _tambah_riset_lama(target, mode=0o644)
     with pytest.raises(backup.Ditolak, match='privat'):
         backup.validate(target)
 

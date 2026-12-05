@@ -733,7 +733,6 @@ def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, sumber, versi, 
     (tmp_path / 'admin_store.py').write_text("VERSI_SKEMA = 7\nraise RuntimeError('jangan import')\n")
     (tmp_path / 'subscription_package_schema.py').write_text("VERSI_SKEMA = 8\nraise RuntimeError('jangan import')\n")
     (tmp_path / 'assistant_quota_schema.py').write_text("VERSI_SKEMA = 9\nraise RuntimeError('jangan import')\n")
-    (tmp_path / 'research_schema.py').write_text("VERSI_SKEMA = 1\nraise RuntimeError('jangan import')\n")
     (tmp_path / 'support_settings.py').write_text((AKAR / 'mesin/support_settings.py').read_text())
     privat = tmp_path / "pendamping.db"
     belajar = tmp_path / "latihan.db"
@@ -765,10 +764,11 @@ def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, sumber, versi, 
             kon.execute('PRAGMA user_version='+str(v))
             for tabel in tables:kon.execute('CREATE TABLE '+tabel+' (id TEXT)')
     (tmp_path/'sandi.json').write_text(json.dumps({'akun':[{'id_akun':'akun_'+'a'*32,'revisi_auth':0}]}))
-    import research_store
-    research_store.siapkan(tmp_path/'riset-konsumen.db', sekarang=1)
-    if not riset_ada:
-        (tmp_path/'riset-konsumen.db').unlink()
+    # Riset dicabut (K3 tahap 2): berkas sisa di volume boleh ada atau tidak; probe tidak membacanya.
+    riset = tmp_path/'riset-konsumen.db'
+    if riset_ada:
+        with sqlite3.connect(riset) as kon:
+            kon.execute('CREATE TABLE wawancara_riset (id INTEGER)')
     from submission_schema import SKEMA_PENGIRIMAN
     with sqlite3.connect(belajar) as kon:
         kon.execute('CREATE TABLE sesi_soal (id INTEGER, sesi_id INTEGER, nomor INTEGER)')
@@ -796,20 +796,25 @@ def test_script_health_sql_readonly_dengan_db_sintetis(tmp_path, sumber, versi, 
         kon.execute("INSERT INTO dukungan_schema VALUES(1,1,1)")
         kon.execute("INSERT INTO dukungan_konfigurasi VALUES(1,?,?,?,?,?,?,?)",
                     ('082137111988','weekday_0900_1700_wib',1,3,1,1,'sistem_uji'))
-    sebelum = (privat.read_bytes(), belajar.read_bytes(), ai.read_bytes())
+    def keadaan():
+        riset_bytes = riset.read_bytes() if riset.exists() else None
+        return (privat.read_bytes(), belajar.read_bytes(), ai.read_bytes(), riset_bytes,
+                sorted(p.name for p in tmp_path.iterdir()))
+    sebelum = keadaan()
     script = d.PROBE_SKEMA.replace(
         "akar_app = Path('/app')", "akar_app = Path(" + repr(str(tmp_path)) + ")"
     ).replace("/data/", str(tmp_path) + "/")
     hasil = subprocess.run([sys.executable, "-E", "-B", "-"], input=script,
                            capture_output=True, text=True, timeout=10, check=False, shell=False)
     assert hasil.returncode == expected
-    assert (privat.read_bytes(), belajar.read_bytes(), ai.read_bytes()) == sebelum
+    assert keadaan() == sebelum
     if expected == 0:
         assert hasil.stdout.strip() == "OSN_SCHEMA_ADMIN9_AI2_OK"
     else:
         assert "AssertionError" in hasil.stderr
     assert "mode=ro" in d.PROBE_SKEMA and "query_only = ON" in d.PROBE_SKEMA
     assert "siapkan" not in d.PROBE_SKEMA
+    assert "riset" not in d.PROBE_SKEMA and "research" not in d.PROBE_SKEMA and "research" not in d.PROBE_IMAGE
 
 
 def test_approval_io_memakai_fd_privat(tmp_path, fstat_root, monkeypatch):
@@ -1364,7 +1369,7 @@ def test_env_tetap_known_live_tanpa_semantic_baru():
         "OSN_BERKAS_DB=/data/latihan.db", "PENDAMPING_BERKAS_DB=/data/pendamping.db",
         "AI_BERKAS_DB=/data/ai-control.db", "OSN_FOLDER_LEMBAR=/data/lembar",
         "ADMIN_BERKAS_DB=/data/admin-control.db", "ADMIN_TRANSIENT_DB=/data/transient/admin-drafts.db",
-        "RISET_BERKAS_DB=/data/riset-konsumen.db", "PENDAMPING_AKTIF=0",
+        "PENDAMPING_AKTIF=0",
         "DEEPSEEK_MODEL=deepseek-flash", "DEEPSEEK_VISION_MODEL=deepseek-flash",
         "PYTHONDONTWRITEBYTECODE=1", "PYTHONUNBUFFERED=1",
     }

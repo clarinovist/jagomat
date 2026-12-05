@@ -614,7 +614,7 @@ def test_version_3_ditolak(sumber, tmp_path):
 
 def test_berkas_di_opsional_tidak_tercantum_ditolak(sumber, tmp_path):
     target = buat(sumber, tmp_path)
-    shutil.copy2(sumber / 'riset-konsumen.db', target / 'opsional/sakelar.db')
+    shutil.copy2(sumber / 'admin-control.db', target / 'opsional/sakelar.db')
     sahkan_ulang(target)
     with pytest.raises(backup.Ditolak, match='opsional'):
         backup.validate(target)

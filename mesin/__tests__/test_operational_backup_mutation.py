@@ -15,8 +15,6 @@ MUTASI = (
      'test_hash_berubah_dan_file_tambahan_ditolak'),
     ('linkage', "    attachment_links(root / 'bundle' / 'latihan.db', root / 'lampiran')", '    pass',
      'test_validator_tolak_referensi_hilang_meski_manifest_diperbarui'),
-    ('riset', "        with research_store.buka_baca(root / 'riset-separate.db'):\n            pass", '        pass',
-     'test_riset_schema_parsial_ditolak'),
     ('opsional-isi', "    if {p.name for p in folder.iterdir()} != set(names):", '    if False:',
      'test_berkas_di_opsional_tidak_tercantum_ditolak'),
     ('opsional-skema', "if version != feature_switch.VERSI_SKEMA or not {'sakelar', 'audit_sakelar'} <= tables:",

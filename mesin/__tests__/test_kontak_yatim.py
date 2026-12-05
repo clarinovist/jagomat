@@ -447,7 +447,7 @@ def test_server_meneruskan_path_kontak_ke_pemeliharaan(monkeypatch, tmp_path):
     panggilan = []
     monkeypatch.setitem(sys.modules, "admin_maintenance", SimpleNamespace(
         jalankan=lambda *a, **k: panggilan.append(k)))
-    layanan = serve.PemeliharaanAdmin(tmp_path / "a.db", tmp_path / "t.db", None, tmp_path / "app.db", tmp_path / "s.json")
+    layanan = serve.PemeliharaanAdmin(tmp_path / "a.db", tmp_path / "t.db", tmp_path / "app.db", tmp_path / "s.json")
     layanan._putaran()
-    assert panggilan == [{"path_riset": None, "path_kontak_db": tmp_path / "app.db",
+    assert panggilan == [{"path_kontak_db": tmp_path / "app.db",
                           "path_auth_kontak": tmp_path / "s.json"}]

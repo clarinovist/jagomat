@@ -27,7 +27,6 @@ import admin_students
 import berkas_data
 import database
 import metrik_runtime
-import research_store
 import auth
 import sessions
 from web import Penangan
@@ -44,10 +43,9 @@ class PemeliharaanAdmin:
     Tidak menyimpan rincian galat yang mungkin mengandung path atau data privat.
     """
 
-    def __init__(self, path_admin, path_transient, path_riset=None, path_kontak_db=None, path_auth=None):
+    def __init__(self, path_admin, path_transient, path_kontak_db=None, path_auth=None):
         self.path_admin = path_admin
         self.path_transient = path_transient
-        self.path_riset = path_riset
         self.path_kontak_db = path_kontak_db
         self.path_auth = path_auth
         self.berhenti = Event()
@@ -60,7 +58,7 @@ class PemeliharaanAdmin:
             if self.path_kontak_db is not None and self.path_auth is not None:
                 kwargs = {"path_kontak_db": self.path_kontak_db, "path_auth_kontak": self.path_auth}
             admin_maintenance.jalankan(
-                self.path_admin, self.path_transient, path_riset=self.path_riset, **kwargs,
+                self.path_admin, self.path_transient, **kwargs,
             )
         except Exception:
             print("Pemeliharaan admin tertunda; akan dicoba pada putaran berikutnya.", file=sys.stderr)
@@ -143,9 +141,6 @@ def main() -> int:
     # Store admin dan receipt siswa hanya dibuat saat startup, bukan dari GET.
     admin_store.siapkan()
     admin_students.siapkan(database.BAWAAN)
-    # Database riset terpisah: startup eksplisit boleh bootstrap; GET tidak pernah
-    # membuat atau memperbaiki file yang hilang.
-    research_store.siapkan()
     path_transient = os.environ.get(
         "ADMIN_TRANSIENT_DB", str(admin_store.BAWAAN.parent / "transient" / "admin-drafts.db")
     )
@@ -194,7 +189,7 @@ def main() -> int:
 
     server = ThreadingHTTPServer((inang, arg.port), Penangan)
     pemeliharaan = PemeliharaanAdmin(
-        admin_store.BAWAAN, path_transient, research_store.BAWAAN,
+        admin_store.BAWAAN, path_transient,
         path_kontak_db=database.BAWAAN, path_auth=auth.BERKAS_SANDI,
     )
     def hentikan_teratur(_nomor, _frame):
