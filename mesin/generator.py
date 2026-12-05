@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, replace
+from functools import lru_cache
+from typing import Callable
 
 from basic_numbers_versions import pastikan_template_dibuka
-from generator_domain import domain_sidik
 from templates import LEVEL, LEVEL_BAWAAN, Soal
 from topics import TOPIK_BAWAAN, Topik, ambil
 
@@ -222,3 +223,50 @@ def buat_soal(
     return _soal_layak(
         paket, template_id, random.Random(seed), _level_efektif(paket, level)
     )
+
+
+@dataclass(frozen=True)
+class DomainSidik:
+    """Sidik jari domain satu template di satu level.
+
+    `tanda` dan `indeks` sejajar. Urutan = urutan kemunculan PERTAMA sidik jari
+    itu; `indeks` = posisi parameter TERAKHIR yang menghasilkannya. Itu persis
+    perilaku dict `{tanda_tangan: Soal}` lama (nilai ditimpa, posisi kunci tetap).
+    """
+
+    jumlah_parameter: int
+    tanda: tuple[str, ...]
+    indeks: tuple[int, ...]
+    himpunan: frozenset[str]
+
+
+@lru_cache(maxsize=None)
+def domain_sidik(
+    templat: Callable[..., object],
+    enumerator: Callable[[str, str], tuple],
+    template_id: str,
+    level: str,
+) -> DomainSidik:
+    """Bangun (atau ambil dari cache) sidik jari domain; hanya soal bermalrule.
+
+    Kunci cache memakai objek fungsi, bukan id topik, supaya paket ad-hoc
+    (gabungan) dan test yang mengganti template otomatis dapat entri baru.
+    Galat enumerator/template merambat apa adanya dan tidak di-cache.
+    """
+    parameter = enumerator(template_id, level)
+    posisi: dict[str, int] = {}
+    for i, p in enumerate(parameter):
+        soal = replace(templat(**p), level=level)
+        if soal.malrule:
+            posisi[soal.tanda_tangan] = i
+    return DomainSidik(
+        jumlah_parameter=len(parameter),
+        tanda=tuple(posisi),
+        indeks=tuple(posisi.values()),
+        himpunan=frozenset(posisi),
+    )
+
+
+def bersihkan_cache_domain() -> None:
+    """Kosongkan cache; untuk test yang mengubah internal enumerator/template."""
+    domain_sidik.cache_clear()
