@@ -73,7 +73,7 @@
         "Tanya: satu bangun besar butuh berapa bangun kecil? Bagaimana kamu tahu?",
         "Minta anak menggambar bangun besar yang diminta soal, lalu menghitung bangun kecilnya satu per satu."
       ],
-      "tindak_lanjut": "Susun satu bangun besar dari potongan kertas, hitung potongannya, lalu ulangi untuk bangun berikutnya. Banyak potongan dikali banyak bangun besar."
+      "tindak_lanjut": "Susun satu bangun besar dari potongan kertas, hitung potongannya, lalu ulangi untuk bangun berikutnya. Banyak potongan dijumlah berulang (atau dikali) sebanyak bangun besar."
     },
     "cerita_tambah_kurang_awal": {
       "pertanyaan": [
@@ -158,7 +158,7 @@
     "lebih_panjang_berat_awal": {
       "pertanyaan": [
         "Minta anak membacakan ukuran setiap benda.",
-        "Tanya: bilangan yang lebih besar berarti bendanya lebih panjang atau lebih pendek?",
+        "Tanya: bilangan yang lebih besar berarti bendanya lebih panjang/berat atau lebih pendek/ringan?",
         "Minta anak menunjuk benda yang dipilih dan menyebut ukurannya."
       ],
       "tindak_lanjut": "Diukur dengan satuan yang sama, benda dengan bilangan terbesar adalah yang paling panjang atau paling berat."
@@ -175,7 +175,7 @@
       "pertanyaan": [
         "Minta anak menggambar dua pita sama panjang dan mengarsir bagian masing-masing.",
         "Tanya: apakah kedua pecahan dibagi menjadi bagian yang sama banyak?",
-        "Tanya: kurang berapa bagian lagi supaya arsiran pertama sama dengan arsiran kedua?"
+        "Tanya: selisih arsiran kedua pita berapa bagian?"
       ],
       "tindak_lanjut": "Bila penyebutnya sama, bandingkan pembilangnya saja. Selisihnya ditulis sebagai pecahan dengan penyebut yang sama."
     },
