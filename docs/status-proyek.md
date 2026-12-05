@@ -34,7 +34,7 @@ Versi sebelumnya dari bagian ini (log rilis 19–25 Nov) tersimpan di riwayat Gi
 | Katalog/variasi | Batch A–C writer2 dan bank kalimat aktif; reader histori/recovery tetap terjaga | [Katalog](catalog-corrections.md), [bank kalimat](story-frames.md) |
 | Admin | Audit51state, kontrol/fokus/tema/cetak selaras; guard akun/kepemilikan tetap | [Audit admin](admin-ui-audit.md), [arsitektur](architecture-reference.md) |
 | Persetujuan/sensor | Receipt persetujuan awal dan sensor terpisah dari KPI lama; koleksi tetap memerlukan izin keluarga | [Persetujuan](persetujuan-awal.md), [sensor](sensor-perbaikan.md) |
-| Riset | Halaman riset publik tersedia; panel wawancara privat admin dicabut 5 Des 2026; bukan bukti outcome atau launch komersial | [Produk](product-reference.md) |
+| Riset | Halaman riset publik tersedia; panel dan store wawancara privat admin dicabut 5 Des 2026 (K3 tahap 2 menghapus kodenya); bukan bukti outcome atau launch komersial | [Produk](product-reference.md) |
 
 “Tersedia” tidak menyatakan efektivitas belajar, penerimaan perangkat fisik, atau
 seluruh kombinasi penggunaan nyata telah terbukti.

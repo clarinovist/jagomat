@@ -111,7 +111,7 @@ keluaran terisolasi, bukan asumsi CLI mengorkestrasi siklus terpandu.
 | Data/identitas | `database.py`, `*_store.py`, `*_schema.py`, `auth.py`, `sessions.py`, `students.py` |
 | Belajar/laporan | `diagnosis.py`, `learning_cycle.py`, `learning_cycle_service.py`, `reports.py`, `mastery_*` |
 | Halaman/HTTP | `web.py`, `*_http.py`, `*_pages.py`, `teacher_shell.py`, `child_*` |
-| Layanan | `assistant_*`, `ai_*`, `subscription_*`, `midtrans_*`, `admin_*`, `research_*` |
+| Layanan | `assistant_*`, `ai_*`, `subscription_*`, `midtrans_*`, `admin_*` |
 | Gaya | `design_tokens.py`, `style_stitch.py`, `teacher_style.py`, `admin_style.py` (+ `admin_style_theme/components/features/pages.py`), `child_*_style.py` |
 
 Peta façade dan alasan boundary: [referensi arsitektur](../docs/architecture-reference.md).
@@ -131,7 +131,7 @@ Peta façade dan alasan boundary: [referensi arsitektur](../docs/architecture-re
 - Smoke anonim: `/`200, `/akun`401, `/murid/`303 ke `/masuk`. Jangan memakai akun
   atau data anak untuk smoke dan jangan membuang log privat ke chat.
 - `cadangkan.sh` adalah helper lama dua DB dengan retensi; **bukan** backup lengkap
-  rilis saat ini. Bundle inti: empat DB+auth; riset terpisah. Jadwal/off-site/restore
+  rilis saat ini. Bundle inti: empat DB+auth (bundle lama yang memuat riset terpisah tetap bisa divalidasi). Jadwal/off-site/restore
   berkala perlu bukti operasional sendiri. Jangan menjalankan prune atau restore
   hanya demi perapian. Tidak build di VPS atau menyalakan Docker lokal otomatis.
 

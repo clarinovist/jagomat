@@ -250,7 +250,7 @@ Satu guard
   guru publik pindah ke Konten. Kurikulum per kelas (Kelas 1–6) memakai chip kurikulum, pemetaan CP dan
   cetakan "+ Tambah butir" (render N+1), serta Pratinjau soal dan Cetakan sebagai halaman sendiri dengan
   pratinjau sebelum simpan draf; Templat pesan memakai satu editor + pratinjau gelembung.
-- **Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik); rutenya kini 404 dan butirnya tidak ada di menu.
+- **Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik); rutenya kini 404 dan butirnya tidak ada di menu; store dan kodenya dihapus pada K3 tahap 2 (ikut rilis tahap 1).
   Sakelar fitur (`/admin/sakelar`, K3; KP-36 P9-5) memuat SATU tabel per area dalam SATU form `#form-sakelar`:
   14 sakelar `feature_switch` dan 16 sakelar Pengaturan les, satu sandi ulang, satu tombol simpan. Hanya sakelar
   yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Penjelasan (dampak, akibat mati, sumber, revisi)

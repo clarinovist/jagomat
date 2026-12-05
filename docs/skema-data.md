@@ -55,7 +55,7 @@ aditif secara lazy tanpa menaikkan versi.
 | --- | --- | --- |
 | `ai-control.db` (`AI_BERKAS_DB`) | Konfigurasi dan ledger AI (draf cetakan) | `ai_store.VERSI_SKEMA = 2` |
 | `pendamping.db` | Sisa skema Pendamping: kuota, kebijakan, konteks | `assistant_schema.VERSI_SKEMA = 5` (tabel chat di-DROP 3 Des) |
-| `riset-konsumen.db` (`RISET_BERKAS_DB`) | Riset konsumen | Retensi dan backup terpisah, tidak ikut bundle kampanye |
+| `riset-konsumen.db` (sisa, tidak dibaca) | Riset konsumen (store dicabut K3 tahap 2) | Dihapus lewat operasi terpisah berizin; tidak ikut backup baru |
 | `sandi.json` (`OSN_BERKAS_SANDI`) | Akun dan hash sandi | Ditulis atomik (`auth`, `json_storage`) |
 
 ## DB fitur (dibuat saat fiturnya pertama dipakai)

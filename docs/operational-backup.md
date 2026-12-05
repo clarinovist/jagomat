@@ -19,8 +19,7 @@
 
 - `bundle/`: empat DB durable dan `sandi.json`, dengan manifest/validator
   `admin_backup` existing;
-- `riset-separate.db`: salinan terpisah dengan validasi schema+instrumen kanonis
-  `research_store.buka_baca`; retensi riset tetap terpisah;
+- `riset-separate.db`: hanya pada bundle sebelum K3 tahap 2 (5 Des 2026); bundle baru tidak memuatnya. Validator memeriksa integritas dan mode privat berkas itu, isinya tidak dibaca, dan hasilnya menandai `riset_lama_diabaikan`;
 - `lampiran/`: seluruh berkas foto; setiap referensi metadata harus menunjuk file
   aman yang ada. Direktori sumber belum terbentuk sah hanya bila tanpa referensi;
 - `opsional/` (manifest **v2**): DB SQLite di `/data` yang boleh tidak ada,
@@ -82,7 +81,7 @@ proses file lain) harus ditahan. Jangan memakai produksi sebagai test.
 Capture memverifikasi app `exited`, maintenance terpasang, tiga cron writer
 terkomentar, tidak ada container lain me-mount data/ancestor/subtree dan fuser
 (termasuk DB opsional yang ada) hanya melihat collector sendiri. Lock deploy mencegah persaingan deployment;
-DB/auth diambil berurutan belajar→auth→admin→AI→Pendamping→riset. Caller wajib
+DB/auth diambil berurutan belajar→auth→admin→AI→Pendamping. Caller wajib
 mempertahankan hold selama capture; pemeriksaan sesaat bukan penghalang proses
 root nakal. Tidak menjalankan callback DB/provider atau migrasi saat capture.
 
@@ -130,7 +129,7 @@ mengklaim off-site otomatis24/7.
 ## Pemulihan dan verifikasi
 
 Uji hanya pada turunan privat/sintetis, tidak restore live. Validator memastikan
-core/hash/schema/FK/auth/linkage foto/riset. Rehearsal startup memakai artifact exact
+core/hash/schema/FK/auth/linkage foto. Rehearsal startup memakai artifact exact
 teruji dan salinan terisolasi, tanpa network; periksa idempotensi, preservasi dan
 kebutuhan rekonsiliasi. Pemulihan manual `opsional/*` ke `/data` (hanya saat semua writer ditahan, mode
 600, owner sama dengan DB lain di `/data`; jangan menimpa tanpa backup berkas yang
@@ -142,7 +141,7 @@ izin/sensor dan billing direkonsiliasi sesuai kontrak, backup sebelum cutover,
 operator memverifikasi target dan recovery. Jangan menimpa seluruh data dengan
 `cp` atau menghapus histori untuk membuat startup hijau.
 
-Tes: `test_operational_backup*`, `test_backup_location`, validator core/riset existing.
+Tes: `test_operational_backup*`, `test_backup_location`, validator core existing.
 Mutation menghapus guard hash/linkage/schema/writer/traversal untuk membuktikan
 kegagalan ditangkap; data sintetis saja. Status live/hasil satu eksekusi dicatat
 terpisah di plan/runbook, bukan disimpulkan dari keberadaan skrip.
@@ -188,8 +187,8 @@ Bukti lokal ignored: `docs/plan/backup-operation-retry-20261025/`.
   (`id`, `status`, jumlah `db`/`berkas`, `ukuran_total`, `salinan_tersisa`) setelah
   bundle divalidasi ulang (hash + `integrity_check`); validasi gagal membuat skrip keluar
   dengan galat sehingga jejaknya masuk log.
-- **Isi**: lima DB wajib (`latihan`, `admin-control`, `ai-control`, `pendamping`,
-  `riset-konsumen`) + `sandi.json`, ditambah `sakelar.db`, `kurikulum.db`, `cetakan.db`,
+- **Isi**: empat DB wajib (`latihan`, `admin-control`, `ai-control`, `pendamping`)
+  + `sandi.json`, ditambah `sakelar.db`, `kurikulum.db`, `cetakan.db`,
   `cetakan_ai.db`, `guru-pertemuan.db`, `guru-tautan.db`, `guru-tugas.db`, `guru-jadwal-tetap.db`, `jadwal-private.db`, `guru-catatan.db`, `tautan-ortu.db`, `guru-honor.db`, `guru-pengganti.db`, `guru-panel-v2.db`, `guru-kontak-jurnal.db`, `guru-status-jurnal.db` bila ada (dibuat saat fiturnya pertama dipakai), serta `kelas-daftar.db`
   (sumber `/var/lib/kelas-daftar/daftar.db`, pendaftaran `kelas.jagomat.id` milik service
   `kelas-daftar` di port 8731) yang disalin lewat backup API baca-saja. Salinan memakai SQLite backup API, dinormalkan `journal_mode=DELETE`,

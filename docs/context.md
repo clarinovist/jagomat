@@ -19,7 +19,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
 | Penyajian | `question_views.py`, `render.py`, `worksheets.py`, `*_pages.py`, `*_ui.py` |
 | Persistensi | `database.py`/`schema.py` sebagai façade; `*_store.py`, `*_schema.py` menjaga transaksi/provenance; `berkas_data.py` saat start: DB durable + sidecar 0600 dan WAL pulih bila berkas ada (tanpa DDL) |
 | Belajar/laporan | `diagnosis.py`; `learning_cycle.py` reducer murni tunggal; service/sessions mengorkestrasi; `reports.py`, `mastery_*`, `report_*` memproyeksi bukti |
-| Layanan | `assistant_*`/`ai_*`, `subscription_*`/`midtrans_*`, `admin_*`, `research_*`, `support_settings.py` |
+| Layanan | `assistant_*`/`ai_*`, `subscription_*`/`midtrans_*`, `admin_*`, `support_settings.py` |
 
 ## Struktur dan data
 
@@ -31,9 +31,9 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Aturan penempatan fitur admin baru (tujuh titik sambung, grup Laporan, hak akses per grup, pohon
   keputusan): [admin-penempatan-fitur.md](admin-penempatan-fitur.md).
 - Empat DB durable inti: belajar, Pendamping (sejak tahap C skema v5: tabel dihapus, berkas tetap ada tanpa tabel), kontrol AI, kontrol admin; auth
-  `sandi.json` ikut bundle backup. Riset konsumen mempunyai DB/retensi/backup terpisah (panel admin-nya dicabut 5 Des 2026; DB dihapus lewat operasi terpisah berizin).
+  `sandi.json` ikut bundle backup. Riset konsumen dicabut seluruhnya (5 Des 2026; K3 tahap 2 menghapus kodenya); berkas `riset-konsumen.db` sisa di volume dihapus lewat operasi terpisah berizin dan tidak lagi dicadangkan.
   Sesi/transient bukan pengganti state durable; detail inventaris di runbook.
-  `scripts/operational_backup.py` menambahkan envelope core+riset+lampiran
+  `scripts/operational_backup.py` menambahkan envelope core+lampiran
   (+ `sakelar.db`/`kurikulum.db`/`cetakan.db` opsional, manifest v2) saat quiescent dan transfer privat tervalidasi; `mesin/cadangkan.sh` fetch-only, tanpa prune.
   Off-site dari VPS (terpasang 21 Nov 2026): `scripts/backup_offsite_vps.py` (enkripsi hibrida kunci publik, klien SigV4 `r2_s3.py`, format `offsite_kripto.py`, retensi/penanda/tar `offsite_retensi.py`, `offsite_penanda.py`, `offsite_kerja.py`) dan `scripts/pulihkan_offsite.py` (Mac, kunci privat); kunci dekripsi tidak pernah di VPS. Monitor kesehatannya jalan di Mac: `scripts/pantau_offsite_vps.py` (job Hermes pagi, alert Telegram).
 - Riset/materi historis di `../riset/referensi/`; bukan dependency runtime.

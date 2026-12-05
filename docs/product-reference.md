@@ -44,7 +44,7 @@ mengerjakan latihan; **admin** = pengelola lintas keluarga dengan batas akun khu
   dan gate rilis. Snapshot lama/kunci/diagnosis tetap. Paket cetak
   mandiri 6 tantangan KPK/pencacahan kelas5 memiliki solusi terpisah tanpa akun,
   penyimpanan jawaban, atau kaitan ke diagnosis/penguasaan aplikasi.
-- Panel privat admin Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik). Wawancara eksploratif konsumen yang masih tersimpan di database terpisah tanpa hubungan ke akun keluarga/siswa tidak lagi bisa dibuka admin dari panel; penghapusan datanya dilakukan lewat operasi berizin terpisah. Hitungan studi lama bukan klaim populasi, PMF, atau keputusan launch otomatis.
+- Panel privat admin Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik). Store wawancara konsumen dihapus dari kode pada K3 tahap 2; sisa berkas di database terpisah tidak dibaca aplikasi dan penghapusannya dilakukan lewat operasi berizin terpisah. Hitungan studi lama bukan klaim populasi, PMF, atau keputusan launch otomatis.
 - Pusat publik read-only `/riset` dan PDF unduhannya menyajikan business case
   peluang pasar/unit economics, strategi persaingan, psikologi konsumen, serta
   validasi GTM. Ia membedakan fakta, proxy, asumsi, hasil hitung, dan rekomendasi;
