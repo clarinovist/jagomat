@@ -106,7 +106,7 @@ def test_konfirmasi_kelas_menyebut_konsekuensi_paket(kref, admin):
     assert "pertemuan mendatang dibatalkan" in konfirmasi
     assert "kursi dan slot dilepas" in konfirmasi
     assert "akses Latihan Harian" in konfirmasi
-    assert "Honor pertemuan yang sudah diajar tetap" in konfirmasi
+    assert "Honor pertemuan yang sudah dilaporkan guru tetap" in konfirmasi
 
 
 def test_refund_penuh_mencabut_paket_dan_membatalkan_pertemuan_mendatang(kref, admin, jam):

@@ -38,6 +38,13 @@ def filter_belum_direfund(kon, kolom_order: str, kini: str) -> Tuple[str, tuple]
     return klausa, (kini,)
 
 
+def order_direfund_semua(kon, kini: str) -> frozenset:
+    """Id order kelas yang refund-nya sudah berlaku pada `kini`; kosong bila tabel belum dimigrasikan."""
+    if not spk.terpasang(kon):
+        return frozenset()
+    return frozenset(r[0] for r in kon.execute("SELECT order_id FROM %s WHERE berlaku<=?" % TABEL, (kini,)))
+
+
 def filter_tanpa_refund(kon, kolom_order: str) -> Tuple[str, tuple]:
     """Klausa SQL `AND NOT EXISTS(...)` untuk order yang punya catatan refund apa pun (tanpa pembandingan waktu)."""
     if not spk.terpasang(kon):

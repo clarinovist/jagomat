@@ -548,7 +548,7 @@ Kode lokal, 5 Des 2026, belum dirilis. Domain `pengembalian_kelas.catat_refund_k
 | BATAS PENEMPATAN | `jadwal_store.py:154` `_pensiunkan_penempatan_lama`; `jadwal_pilih.py:41-48` `_penempatan_lain_menghalangi` | perpanjangan tidak diubah; untuk refund baris penempatan sudah dihapus, sehingga anak boleh ditempatkan ulang (D2) |
 | DISPLAY (keanggotaan) | `jadwal_store.py:265-275` `detail_kelompok` | anggota = penempatan saat ini; anak yang direfund hilang dari daftar (D3) |
 | DISPLAY-HISTORY | `admin_pemasukan.py:130` `_waktu_lunas` | waktu lunas pembukuan; tidak berubah |
-| DISPLAY-HISTORY | `admin_anak_baca.py:289` `_order_semua` | daftar admin; label "Uang dikembalikan" |
+| EXPLICIT | `admin_anak_baca.py` `_order_semua`, `_ringkas_paket` | order direfund (`pengembalian_kelas_baca.order_direfund_semua`) tidak dihitung paket aktif/segera; label "Uang dikembalikan" |
 | DISPLAY-HISTORY | `guru_murid_baca.py:426` `_riwayat_program` | riwayat program guru; tidak berubah |
 | DISPLAY | `guru_murid_baca.py:263` `_order_baru` | label Baru saja, tanpa keputusan akses (lihat catatan terbuka) |
 
@@ -572,5 +572,5 @@ Kode lokal, 5 Des 2026, belum dirilis. Domain `pengembalian_kelas.catat_refund_k
 - **D4 (tawaran Private): SELESAI di antrean.** `baca_terbuka` tidak diubah: DB tawaran terpisah dan satu-satunya pemanggil produksi adalah `jadwal_private_tawaran_antrean`, yang menyaring lewat `fakta.aktif`. Uji `test_order_private_direfund_tidak_aktif_untuk_tawaran` mencakup gerbang fakta, bukan tawaran lengkap.
 - **F (pesan): SELESAI.** `jadwal_store._order_aktif` menolak order direfund dengan "paket sudah direfund" (uji `test_tempatkan_order_direfund_ditolak_dengan_pesan_jelas`).
 - **E (tampilan): admin SELESAI** (tombol di Detail tagihan, uji `test_pengembalian_kelas_http.py` dan mutasinya). Sisi orang tua dan murid hanya label "Dihentikan, uang dikembalikan".
-- **Tindak lanjut:** antrean jurnal admin dan kalender guru (`admin_antrean_jurnal.py`, `guru_jadwal_baca.py`, `guru_kalender_baca.py`) memakai INNER JOIN ke penempatan, jadi sesi Private lampau milik order direfund yang belum dijurnal hilang dari antrean itu.
+- **Tindak lanjut:** antrean jurnal admin dan kalender guru (`admin_antrean_jurnal.py`, `guru_jadwal_baca.py`, `guru_kalender_baca.py`) memakai INNER JOIN ke penempatan, jadi sesi Private lampau milik order direfund yang belum dijurnal hilang dari antrean itu (konfirmasi admin meminta guru mengirim laporan dulu). Temuan Low security review 5 Des yang belum dikerjakan: subquery lanjutan `bintang_guru_baca._SQL_LANJUT` belum memfilter order lanjutan yang direfund; CHECK `harian_refund` belum setara `pengembalian_kelas` (trim, typeof); `kelas_tunggakan` menekan pengingat per (anak, paket), bukan per order; form refund kelas tampil walau tabel belum dimigrasikan (submit 503 tanpa tulis).
 - **Uji belum ada.** `bintang_guru_baca._baca_lanjut` hanya terlindungi klausa bersama. Pemanggil `status_murid` (label Baru) belum diverifikasi terhadap refund.

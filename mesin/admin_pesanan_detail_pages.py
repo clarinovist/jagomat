@@ -77,12 +77,14 @@ COPY_KONFIRMASI_REFUND_HARIAN = (
 COPY_KEBIJAKAN_REFUND_KELAS = (
     "Paket Belajar tidak ada uang kembali otomatis. Catat hanya untuk pengecualian yang diputuskan tim. "
     "Paket dihentikan saat dicatat: pertemuan mendatang dibatalkan, kursi dan slot dilepas, dan akses Latihan "
-    "Harian dari paket ini berhenti. Honor pertemuan yang sudah diajar tetap. Aplikasi hanya mencatat; dana "
-    "dikembalikan manual lewat rekening."
+    "Harian dari paket ini berhenti. Honor pertemuan yang sudah dilaporkan guru tetap; laporan sesi lampau yang "
+    "belum dikirim tidak bisa diisi lagi sesudah refund, jadi minta guru mengirimnya dulu. Aplikasi hanya mencatat; "
+    "dana dikembalikan manual lewat rekening."
 )
 COPY_KONFIRMASI_REFUND_KELAS = (
     "Catat uang kembali dan hentikan paket ini? Paket dihentikan, pertemuan mendatang dibatalkan, kursi dan slot "
-    "dilepas, dan akses Latihan Harian dari paket berhenti saat ini juga. Honor pertemuan yang sudah diajar tetap. "
+    "dilepas, dan akses Latihan Harian dari paket berhenti saat ini juga. Honor pertemuan yang sudah dilaporkan guru "
+    "tetap; laporan sesi lampau yang belum dikirim tidak bisa diisi lagi. "
     "Aplikasi tidak mengembalikan dana; catatan ini ber-audit dan tidak dapat dibatalkan."
 )
 COPY_KONFIRMASI_REFUND = (
