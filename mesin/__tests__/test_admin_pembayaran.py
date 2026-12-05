@@ -2,17 +2,20 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 
 import pytest
 
 import admin_pages
 import admin_pembayaran_pages as ui
 import admin_pembayaran_semua as S
+import admin_pemasukan as pemasukan
 import admin_security
 import auth
 import database
 import harian_langganan_putusan as hp
 import harian_langganan_store as hs
+import harian_refund as hr
 import kelas_kit as kk
 from admin_pesanan_kit import login_admin, minta_admin
 from bukti_kit import JPEG
@@ -23,6 +26,7 @@ from kelas_kit import db_kelas, kon_kelas  # noqa: F401
 
 T0 = "2026-11-23T03:00:00"
 T_UNGGAH = "2026-11-23T03:10:00"
+T_REFUND = "2026-11-24T03:00:00"
 KINI_PETA = "2026-11-18T11:00:00"  # sesudah order Peta sintetis (18 Nov 10.00), sebelum kedaluwarsa
 ADMIN = "admin_sintetis"
 
@@ -85,6 +89,26 @@ def test_harian_kedaluwarsa_dan_ditolak_memakai_status_halaman_acc(belajar, db_k
     assert (_status(baris, lama), _status(baris, tolak)) == (S.S_BELUM_BAYAR, S.S_DITOLAK)
     # Batas bayar 72 jam sejak T0 (pesanan_dasar.KEDALUWARSA_JAM): kedaluwarsa setelah 2026-11-26T03:00.
     assert _status(S.baca(db_kelas, "2026-11-26T04:00:00")[0], lama) == S.S_KEDALUWARSA
+
+
+def _pasangan_lunas(path_admin, iso):
+    """Pasangan (nominal, waktu) pembacaan pemasukan pada waktu `iso` (UTC)."""
+    sekarang = datetime.strptime(iso, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+    hasil = pemasukan.baca_lunas(path_admin, sekarang)
+    assert hasil is not None
+    return hasil.pasangan
+
+
+def test_harian_direfund_keluar_dari_lunas_dan_pemasukan(belajar, db_kelas):
+    siswa = _anak(belajar, "Anak Refund")
+    oid = hs.buat_tagihan(belajar, siswa, "bulanan", T0)["order_id"]
+    bukti = hs.catat_bukti(belajar, siswa, "image/png", 100, "%064x" % 3, "%032x" % 3, T_UNGGAH)
+    hp.setujui(belajar, oid, ADMIN, T_UNGGAH, bukti_dilihat=bukti["bukti_id"])
+    assert _status(S.baca(db_kelas, T_UNGGAH)[0], oid) == S.S_LUNAS
+    assert len(_pasangan_lunas(db_kelas, T_UNGGAH)) == 1
+    hr.catat_refund_harian(belajar, oid, "rfd_" + "3" * 32, ADMIN, "kebijakan", T_REFUND)
+    assert _status(S.baca(db_kelas, T_REFUND)[0], oid) == S.S_DIREFUND
+    assert _pasangan_lunas(db_kelas, T_REFUND) == ()
 
 
 def test_kelas_menunggu_lalu_lunas(belajar, db_kelas, kon_kelas):

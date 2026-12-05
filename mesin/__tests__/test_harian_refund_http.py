@@ -1,6 +1,7 @@
 """HTTP refund Latihan Harian (5 Des 2026): centang dan sandi diperiksa server sebelum tulisan, nominal 1..tagihan,
 PRG ke Detail tagihan, dan akses anak berhenti pada saat refund dicatat (data sintetis, sakelar hidup)."""
 import html
+import urllib.parse
 
 import pytest
 
@@ -180,6 +181,11 @@ def test_refund_sebagian_tampil_di_detail_tagihan(server, admin, lunas):
     assert "Catatan refund tersimpan" in isi
     assert "(sebagian)" in isi and "Uang kembali" in isi
     assert _refund_tercatat(server) == 1
+
+
+def test_hasil_tak_dikenal_tidak_dipantulkan_ke_halaman_tagihan(server, admin, lunas):
+    kode, isi, _t = _tagihan(server, admin, lunas, urllib.parse.quote("<b>x</b>"))
+    assert kode == 200 and "<b>x</b>" not in isi
 
 
 def test_detail_tagihan_setelah_refund_tanpa_form_dan_tanpa_keterangan_admin(server, admin, lunas):
