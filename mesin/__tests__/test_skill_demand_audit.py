@@ -19,9 +19,12 @@ SPEC.loader.exec_module(audit)
 def test_audit_semua_pasangan_dan_pilot_bukan_penyebut():
     hasil = audit.audit(3)
     baris = hasil["konteks"]
-    assert {b["konteks_id"] for b in baris} == {k.id for k in daftar_konteks()}
+    # Topik tanpa katalog warisan (cek-blueprint) dilewati dan dicatat, bukan membuat audit gagal.
+    dilewati = {k.id for k in daftar_konteks() if k.topik_id == "cek-blueprint"}
+    assert hasil["dilewati"] == sorted(dilewati) and dilewati
+    assert {b["konteks_id"] for b in baris} == {k.id for k in daftar_konteks()} - dilewati
     assert hasil["jumlah_soal"] == hasil["jumlah_pasangan"] * 3
-    assert hasil["jumlah_pola"] == len({k.template_id for k in daftar_konteks()})
+    assert hasil["jumlah_pola"] == len({b["template_id"] for b in baris})
     for b in baris:
         assert b["prasyarat_terverifikasi"] is None
         assert b["kecocokan_intervensi_per_varian"] == "belum disahkan"

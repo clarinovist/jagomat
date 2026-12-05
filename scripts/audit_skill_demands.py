@@ -68,8 +68,11 @@ def audit(jumlah_seed=25):
     """Semua pasangan komposisi aktual, tanpa profil anak atau urutan kemampuan."""
     if type(jumlah_seed) is not int or not 1 <= jumlah_seed <= 500:
         raise ValueError("jumlah seed harus 1–500")
-    baris = []
+    baris, dilewati = [], []
     for konteks in daftar_konteks():
+        if konteks.topik_id not in mastery_catalog.KELOMPOK:
+            dilewati.append(konteks.id)
+            continue
         paket = topics.ambil(konteks.topik_id)
         fungsi = paket.templates[konteks.template_id]
         target = [konteks.topik_id + "." + kode
@@ -155,7 +158,7 @@ def audit(jumlah_seed=25):
                       "Inventaris bukan penyebut target wajib", "Tidak ada kebijakan aktif"],
             "jumlah_pola": len({b["template_id"] for b in baris}),
             "jumlah_pasangan": len(baris), "jumlah_soal": len(baris) * jumlah_seed,
-            "konteks": baris}
+            "dilewati": sorted(dilewati), "konteks": baris}
 
 
 def main():
