@@ -58,7 +58,7 @@ COPY_PERIKSA_TIDAK_PERLU = (
     "Pemeriksaan hanya untuk order yang belum dibayar atau sudah kedaluwarsa. Status order ini tidak perlu diperiksa."
 )
 COPY_TOMBOL_PERIKSA = "Periksa status"
-COPY_RINGKAS_REFUND = "Pengecualian: catat uang kembali"
+COPY_RINGKAS_REFUND = "Pengembalian dana"
 COPY_KEBIJAKAN_REFUND = (
     "Peta Kemampuan tidak ada uang kembali otomatis. Catat hanya untuk pengecualian "
     "yang diputuskan tim. Aplikasi hanya mencatat; dana dikembalikan manual lewat rekening."
