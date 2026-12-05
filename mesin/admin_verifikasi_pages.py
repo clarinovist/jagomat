@@ -260,12 +260,12 @@ def _baris_aksi(bukti: Optional[BuktiTampil]) -> str:
         return ""
     ukuran = max(1, -(-int(bukti.ukuran or 0) // BYTE_PER_KB))
     if not bukti.mime.startswith("image/"):  # PDF selalu diunduh: tanpa "Buka ukuran penuh" yang menipu
-        return ('<div class="admin-aksi-baca"><a class="admin-tautan" href="%s&amp;unduh=1">%s</a>'
+        return ('<div class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s&amp;unduh=1">%s</a>'
                 '<span class="admin-meta">%s · %d KB · diunggah %s</span></div>'
                 % (bukti.alamat, e(COPY_UNDUH_PDF), e(label_berkas(bukti.mime)), ukuran, _waktu(bukti.waktu)))
     return ('<div class="admin-aksi-baca">'
-            '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
-            '<a class="admin-tautan" href="%s&amp;unduh=1">%s</a>'
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s" target="_blank" rel="noopener noreferrer">%s</a>'
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s&amp;unduh=1">%s</a>'
             '<span class="admin-meta">%s · %d KB · diunggah %s</span></div>'
             % (bukti.alamat, e(COPY_BUKA_PENUH), bukti.alamat, e(COPY_UNDUH),
                e(label_berkas(bukti.mime)), ukuran, _waktu(bukti.waktu)))
@@ -289,16 +289,14 @@ def _tab_bukti(daftar: Sequence[BuktiTampil], dipilih: Optional[BuktiTampil], or
     if len(daftar) < 2:
         return ""
     jumlah = len(daftar)
-    tautan = []
+    butir = []
     for nomor, b in reversed(list(enumerate(daftar, 1))):
         lama = nomor < jumlah
         ditolak = lama and (ada_tolak or b.keadaan == "diputuskan")
         status = COPY_BUKTI_DITOLAK if ditolak else COPY_BUKTI_BARU
-        alamat = "%s?order=%s&amp;bukti=%s" % (rute_verifikasi, e(order_id), e(b.id))
-        tautan.append('<a class="admin-tab"%s href="%s">%s · %s</a>'
-                      % (' aria-current="true"' if b is dipilih else "", alamat,
-                         e(COPY_BUKTI_N % nomor), e(status)))
-    return '<nav class="admin-tab-bukti" aria-label="Pilih bukti">%s</nav>' % "".join(tautan)
+        alamat = "%s?order=%s&bukti=%s" % (rute_verifikasi, order_id, b.id)
+        butir.append(("%s · %s" % (COPY_BUKTI_N % nomor, status), alamat, b is dipilih))
+    return admin_pola.tab_baris("Pilih bukti", butir)
 
 
 def _catatan_lama(lihat_lama: bool, alasan_tolak: Optional[Mapping]) -> str:
@@ -319,7 +317,7 @@ def _tautan_lanjut(lanjut: Optional[Tuple[str, int]]) -> str:
     if not lanjut:
         return '<p class="admin-meta">%s</p>' % e(COPY_TIDAK_ADA_LANJUT)
     jalur, jumlah = lanjut
-    return '<p><a class="admin-tautan" href="%s">%s</a></p>' % (e(jalur), COPY_LANJUT_BUKTI % max(1, int(jumlah)))
+    return '<p>%s</p>' % admin_pola.tombol_baris(COPY_LANJUT_BUKTI % max(1, int(jumlah)), jalur)
 
 
 def remah_bukti(anak: Optional[str]) -> str:
@@ -370,10 +368,10 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
     isian = "" if lihat_lama else (form_setujui + form_tolak)
     kanan = ('<section class="admin-kartu admin-keputusan-bukti" aria-label="Keputusan">'
              '<h2>%s</h2><p class="admin-meta">%s</p><p class="admin-nominal-besar">%s</p>%s%s%s%s'
-             '<p><a class="admin-tautan" href="%s?kode=%s">%s</a></p></section>'
+             '%s</section>'
              % (e(COPY_JUDUL_KEPUTUSAN), e(COPY_NOMINAL_JUDUL), nominal_sorot(nominal) if nominal else "&mdash;",
                 catatan_nominal_html, hasil_html, isian, _tautan_lanjut(lanjut),
-                RUTE_TAGIHAN, e(order_id), e(COPY_DETAIL_TAGIHAN)))
+                admin_pola.tombol_baris(COPY_DETAIL_TAGIHAN, "%s?kode=%s" % (RUTE_TAGIHAN, order_id))))
     return kepala + (ringkasan_html or "") + '<div class="admin-verif">%s%s</div>' % (kiri, kanan)
 
 

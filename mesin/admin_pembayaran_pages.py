@@ -39,7 +39,7 @@ COPY_STATUS = {
     S.S_BELUM_BAYAR: "Menunggu pembayaran",
     S.S_MENUNGGU: "Menunggu verifikasi",
     S.S_LUNAS: "Lunas",
-    S.S_DITOLAK: "Ditolak (menunggu unggah ulang)",
+    S.S_DITOLAK: "Ditolak",
     S.S_KEDALUWARSA: "Kedaluwarsa",
     S.S_DIBATALKAN: "Dibatalkan oleh orang tua",
     S.S_PERLU_DIPERIKSA: "Perlu diperiksa",
@@ -48,6 +48,8 @@ COPY_STATUS = {
 # Nada chip mengikuti arti status, bukan jenisnya.
 NADA_STATUS = {S.S_LUNAS: "baik", S.S_MENUNGGU: "perhatian", S.S_PERLU_DIPERIKSA: "perhatian",
                S.S_DITOLAK: "bahaya", S.S_KEDALUWARSA: "bahaya", S.S_DIBATALKAN: "bahaya"}
+# Kode chip Status "Menunggu verifikasi" (filter `?status=`), berbeda dari nilai status S_MENUNGGU.
+KODE_CHIP_VERIFIKASI = "menunggu"
 COPY_PERIKSA = "Periksa bukti"
 COPY_DETAIL = "Detail"
 COPY_BUKTI_KE = "bukti ke-%d"
@@ -57,7 +59,7 @@ COPY_KOSONG_SARING = "Ganti filter, atau tunggu orang tua mengunggah bukti."
 COPY_KOSONG_SEMUA = "Belum ada pembayaran sama sekali. Tagihan muncul setelah orang tua memilih paket."
 COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
 COPY_CARI_LABEL = "Cari nama anak atau kode tagihan"
-COPY_CARI_CONTOH = "Anak Contoh Dua, kor_15cc, 0002"
+COPY_CARI_CONTOH = "Anak Contoh Dua, kor_2d04"
 COPY_CARI_KOSONG_JUDUL = "Tidak ada yang cocok"
 COPY_CARI_KOSONG = "Tidak ada pembayaran yang cocok dengan pencarian itu. Hapus kata kuncinya untuk melihat semua."
 COPY_CARI_HAPUS = "Hapus pencarian"
@@ -99,8 +101,11 @@ def form_cari(q: str, jenis: Optional[str], status: str, csrf: str) -> str:
             % (RUTE, sembunyi, e(COPY_CARI_LABEL), e(q), e(COPY_CARI_CONTOH)))
 
 
-def _chip(label: str, alamat: str, jumlah, aktif: bool) -> str:
-    angka = "" if jumlah is None else '<span class="admin-cnt">%d</span>' % int(jumlah)
+def _chip(label: str, alamat: str, jumlah, aktif: bool, perhatian: bool = False) -> str:
+    angka = ""
+    if jumlah is not None:
+        kelas = "admin-cnt admin-cnt-perhatian" if perhatian and int(jumlah) > 0 else "admin-cnt"
+        angka = '<span class="%s">%d</span>' % (kelas, int(jumlah))
     return '<a class="admin-chip"%s href="%s">%s%s</a>' % (
         ' aria-current="true"' if aktif else "", e(alamat), e(label), angka)
 
@@ -118,7 +123,8 @@ def chip_jenis(jenis: Optional[str], hitungan: Mapping) -> str:
 
 def chip_status(jenis: Optional[str], status: str, hitungan: Mapping) -> str:
     """Baris chip Status; jumlah per kelompok dihitung atas jenis terpilih (sama dengan isi tabel)."""
-    return _baris_chip("Status", [_chip(label, _alamat(jenis, kode), hitungan.get(kode), kode == status)
+    return _baris_chip("Status", [_chip(label, _alamat(jenis, kode), hitungan.get(kode), kode == status,
+                                        kode == KODE_CHIP_VERIFIKASI)
                                   for kode, label in S.STATUS_FILTER])
 
 
@@ -169,8 +175,7 @@ def _sel_aksi(item: S.BarisBayar) -> str:
     if item.status == S.S_MENUNGGU:
         return '<a class="admin-tombol" href="%s">%s</a>' % (
             e(S.jalur_verifikasi(item.jenis, item.order_id)), e(COPY_PERIKSA))
-    return '<a class="admin-tautan" href="%s">%s</a>' % (
-        e(S.jalur_tagihan(item.order_id)), e(COPY_DETAIL))
+    return admin_pola.tombol_baris(COPY_DETAIL, S.jalur_tagihan(item.order_id))
 
 
 def baris(item: S.BarisBayar, sekarang: float) -> str:

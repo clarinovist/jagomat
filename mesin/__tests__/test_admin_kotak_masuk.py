@@ -252,7 +252,7 @@ def test_http_kotak_masuk_tiga_jenis_chip_urutan_dan_tombol_per_jenis(hidup, mon
     assert isi.index("Anak Harian (#2)") < isi.index("Anak Peta (#1)") < isi.index("Anak Kelas (#3)")
     # Jumlah chip status dari data (menunggu 2, belum_bayar 1, semua 3).
     assert re.search(r'href="/admin/pesanan\?status=menunggu"[^>]*>Menunggu verifikasi'
-                     r'<span class="admin-cnt">2</span>', isi)
+                     r'<span class="admin-cnt[^"]*">2</span>', isi)
     assert re.search(r'href="/admin/pesanan\?status=belum_bayar">Menunggu pembayaran'
                      r'<span class="admin-cnt">1</span>', isi)
     assert re.search(r'href="/admin/pesanan\?status=semua">Semua<span class="admin-cnt">3</span>', isi)
@@ -406,3 +406,19 @@ def test_label_jenis_dan_status_di_baris_chip_berlabel_tetap():
     isi = ui.halaman([], gerbang_terbuka=True, rekening_terisi=True, **dasar)
     assert 'class="admin-meta admin-chip-judul">Jenis</span>' in isi
     assert 'class="admin-meta admin-chip-judul">Status</span>' in isi
+
+
+def test_detail_jadi_tombol_kecil_dan_status_ditolak_ringkas_s1():
+    baris = (_baris(S.JENIS_PETA, PETA_MENUNGGU, S.S_MENUNGGU, T0),
+             _baris(S.JENIS_KELAS, "kor_" + "e" * 32, S.S_DITOLAK, T0))
+    isi = _render(baris, status="semua")
+    assert 'admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/pesanan/tagihan?kode=kor_' in isi
+    assert '>Ditolak</span>' in isi and "menunggu unggah ulang" not in isi
+
+
+def test_chip_menunggu_verifikasi_diberi_penanda_perhatian_saat_ada_isinya_s1():
+    baris = (_baris(S.JENIS_PETA, PETA_MENUNGGU, S.S_MENUNGGU, T0),)
+    isi = _render(baris, status="semua")
+    assert re.search(r'status=menunggu"[^>]*>Menunggu verifikasi<span class="admin-cnt admin-cnt-perhatian">1</span>', isi)
+    kosong = _render((), status="semua")
+    assert "admin-cnt-perhatian" not in kosong
