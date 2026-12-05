@@ -426,3 +426,98 @@ def test_catatan_gabungan_hanya_kalimat_cakupan_tanpa_catatan_desainer(monkeypat
     # Assert
     assert H.CATATAN_GABUNGAN in halaman
     assert "Riwayat per guru atau per anak" not in halaman
+
+
+# --- Nama pengelola di kolom Oleh dan tautan Pembayaran ke Tagihan (6 Des 2026) -------------------------------------
+
+ID_ADMIN = "akun_" + "a" * 32
+ID_HILANG = "akun_" + "b" * 32
+KODE_ORDER = "ord_" + "c" * 32
+
+
+def _sumber_dengan_id(monkeypatch, order_id=KODE_ORDER):
+    for nama in ("baca_akun", "baca_sakelar", "baca_harga", "baca_guru", "baca_jadwal", "baca_batch", "baca_ai"):
+        monkeypatch.setattr(G, nama, lambda *args: ())
+    monkeypatch.setattr(G, "baca_bukti", lambda *args: (
+        G.EntriGabungan(_waktu(12, 5, 3, 5), "Pembayaran", "Bukti transfer disetujui", ID_ADMIN, order_id=order_id),
+        G.EntriGabungan(_waktu(12, 4, 3, 5), "Pembayaran", "Bukti Paket Belajar disetujui", ID_HILANG),
+        G.EntriGabungan(_waktu(12, 3, 3, 5), "Pembayaran", "Bukti Latihan Harian ditolak", "Tidak tercatat"),
+    ))
+
+
+def test_oleh_memakai_nama_login_dan_akun_terhapus_berupa_id_singkat(monkeypatch):
+    # Arrange
+    _sumber_dengan_id(monkeypatch)
+
+    # Act
+    hasil = G.kumpulkan(nama_akun={ID_ADMIN: "admin"})
+    halaman = H.render_riwayat_gabungan(G.saring(hasil), filter_data={})
+
+    # Assert
+    assert [x.oleh for x in hasil.item] == ["admin", "Akun terhapus (akun_bbbbbbbb)", "Tidak tercatat"]
+    assert hasil.item[0].oleh_id == ID_ADMIN
+    assert ID_ADMIN not in halaman and ID_HILANG not in halaman
+    assert '<td data-l="Oleh">admin</td>' in halaman
+
+
+def test_tanpa_peta_nama_id_tetap_apa_adanya(monkeypatch):
+    _sumber_dengan_id(monkeypatch)
+    assert G.kumpulkan().item[0].oleh == ID_ADMIN
+
+
+def test_saring_pengelola_cocok_ke_nama_dan_id_mentah(monkeypatch):
+    # Arrange
+    _sumber_dengan_id(monkeypatch)
+    hasil = G.kumpulkan(nama_akun={ID_ADMIN: "admin"})
+
+    # Act and Assert
+    assert G.saring(hasil, oleh="ADMIN").total == 1
+    assert G.saring(hasil, oleh=ID_ADMIN).total == 1  # tautan lama actor_id=akun_... dialihkan ke oleh=
+    assert G.saring(hasil, oleh="akun terhapus").total == 1
+
+
+def test_entri_pembayaran_bertautan_ke_tagihan_hanya_bila_kode_sah(monkeypatch):
+    # Arrange
+    _sumber_dengan_id(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert '<a class="admin-tautan" href="/admin/pesanan/tagihan?kode=%s">Bukti transfer disetujui</a>' % KODE_ORDER \
+        in halaman
+    assert halaman.count('href="/admin/pesanan/tagihan?') == 1
+
+
+@pytest.mark.parametrize("kode", ["ord_x\"><script>", "bukan-kode", "ord_" + "C" * 32])
+def test_kode_tagihan_tidak_sah_tanpa_tautan(monkeypatch, kode):
+    _sumber_dengan_id(monkeypatch, order_id=kode)
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+    assert "/admin/pesanan/tagihan" not in halaman and "<script>" not in halaman
+
+
+def test_http_riwayat_menampilkan_nama_admin_dan_bukti_bisa_dibuka_dari_tagihan(transfer):
+    # Arrange: bukti transfer diunggah lalu disetujui admin lewat HTTP (data sintetis).
+    from admin_transfer_kit import SETUJUI, kirim_putusan, minta_biner, order_menunggu
+    from cek_http_kit import AKUN_ADMIN
+    from pesanan_transfer_http_kit import JPEG
+    import html as html_std
+    order_id = order_menunggu(transfer)
+    cookie = login_admin(transfer)
+    assert kirim_putusan(transfer, cookie, SETUJUI, order_id)[0] == 303
+
+    # Act
+    kode, isi, _ = minta_admin(transfer, RUTE_RIWAYAT + "&jenis=Pembayaran", cookie)
+
+    # Assert: kolom Oleh = nama login, baris bertaut ke Tagihan, dan bukti di sana bisa dibuka.
+    assert kode == 200
+    assert '<td data-l="Oleh">%s</td>' % AKUN_ADMIN[0] in isi
+    assert not re.search(r'data-l="Oleh">akun_[0-9a-f]{32}<', isi)
+    tautan = "/admin/pesanan/tagihan?kode=" + order_id
+    assert 'href="%s"' % tautan in isi
+    kode_t, isi_t, _ = minta_admin(transfer, tautan + "&tab=bukti", cookie)
+    assert kode_t == 200
+    buka = re.findall(r'href="(/admin/pesanan/bukti\?id=[^"]+)"', isi_t)
+    assert buka, "tautan Buka bukti tidak ada di halaman Tagihan"
+    kode_b, badan, _ = minta_biner(transfer, html_std.unescape(buka[0]), cookie)
+    assert kode_b == 200 and badan == JPEG

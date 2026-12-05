@@ -359,6 +359,24 @@ def _waktu_gabungan(epoch) -> str:
         e(detik.isoformat()), e(admin_pola.tanggal_wib(detik)))
 
 
+def _tindakan_gabungan(x) -> str:
+    """Tindakan; entri Pembayaran dengan kode tagihan sah menjadi tautan ke halaman Tagihan (bukti bisa dibuka di sana).
+
+    Diimpor saat dipanggil: modul tagihan menarik banyak modul pembayaran, dan halaman ini diimpor `admin_pages`.
+    """
+    order_id = getattr(x, "order_id", "")
+    if not order_id:
+        return e(x.tindakan)
+    import admin_pembayaran_semua
+    import admin_tagihan_baca
+    try:
+        kode = admin_tagihan_baca.periksa_kode(order_id)
+    except ValueError:
+        return e(x.tindakan)
+    return '<a class="admin-tautan" href="%s">%s</a>' % (
+        e(admin_pembayaran_semua.jalur_tagihan(kode)), e(x.tindakan))
+
+
 def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
     """Daftar ringkas lintas jurnal: chip Jenis beserta jumlah, saringan tanggal WIB, dan tabel tanpa kartu judul.
 
@@ -370,7 +388,7 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
     baris = "".join(
         '<tr><td data-l="Waktu">%s</td><td data-l="Jenis">%s</td><td data-l="Tindakan">%s</td>'
         '<td data-l="Oleh">%s</td></tr>' % (
-            _waktu_gabungan(x.waktu), admin_pola.chip(x.jenis), e(x.tindakan), e(x.oleh))
+            _waktu_gabungan(x.waktu), admin_pola.chip(x.jenis), _tindakan_gabungan(x), e(x.oleh))
         for x in hasil.item
     )
     isi = (

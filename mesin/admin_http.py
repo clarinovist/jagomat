@@ -350,6 +350,23 @@ def _nama_guru_akun() -> dict:
     }
 
 
+def _nama_semua_akun() -> dict:
+    """id_akun -> nama login untuk kolom Oleh di Riwayat admin (semua peran; tombstone dilewati).
+
+    sandi.json tak terbaca = peta kosong: halaman tetap tampil dengan id singkat, bukan 503.
+    """
+    try:
+        akun_semua = auth.muat_akun()
+    except Exception as galat:  # noqa: BLE001  baca-saja: nama hanya kosmetik, riwayat tetap harus tampil
+        _log.warning("nama akun riwayat tidak terbaca: %s", type(galat).__name__)
+        return {}
+    return {
+        akun["id_akun"]: akun.get("pengguna", "")
+        for akun in akun_semua
+        if akun.get("id_akun") and not str(akun.get("pengguna", "")).startswith(guru_status.AWALAN_TOMBSTONE)
+    }
+
+
 def _isi_riwayat_guru(query, halaman) -> str:
     """Tab Status guru. ID tak sah = ValueError (404 lewat jalur galat yang ada); galat baca diteruskan."""
     id_akun = query.get("id", "")
@@ -611,7 +628,8 @@ def _render_get(penangan, principal, query):
             sumber = query.get("sumber") or "gabungan"
             if sumber == "gabungan":
                 import admin_riwayat_gabungan
-                bacaan = admin_riwayat_gabungan.kumpulkan(_path_admin(), nama_guru=_nama_guru_akun())
+                bacaan = admin_riwayat_gabungan.kumpulkan(
+                    _path_admin(), nama_guru=_nama_guru_akun(), nama_akun=_nama_semua_akun())
                 data = admin_riwayat_gabungan.saring(
                     bacaan, jenis=query.get("jenis", ""), mulai=query.get("mulai", ""),
                     selesai=query.get("selesai", ""), oleh=query.get("oleh", ""), halaman=halaman)
