@@ -16,6 +16,7 @@ rincian + kode unik 1..999, unik di antara tagihan yang masih dipegang (terbuka,
 from __future__ import annotations
 
 from contextlib import contextmanager
+import pengembalian_kelas_baca as pkb
 import secrets
 import sqlite3
 from typing import List, Optional, Tuple
@@ -137,12 +138,13 @@ def berakhir_aktif(kon, akun_id, siswa_id, kode_paket, sekarang) -> Optional[str
     k.periksa_siswa_id(siswa_id)
     k.kode_paket_sah(kode_paket)
     kini = k.ke_baku(sekarang)
+    klausa, par = pkb.filter_belum_direfund(kon, "a.order_id", kini)
     dasar = ("FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
-             "WHERE o.akun_id=? AND a.siswa_id=? AND o.paket=?")
+             "WHERE o.akun_id=? AND a.siswa_id=? AND o.paket=?" + klausa)
     baris = kon.execute(
         "SELECT MAX(a.berakhir) " + dasar + " AND a.berakhir>? AND EXISTS(SELECT 1 " + dasar +
         " AND a.mulai<=? AND a.berakhir>?)",
-        (akun_id, siswa_id, kode_paket, kini, akun_id, siswa_id, kode_paket, kini, kini)).fetchone()
+        (akun_id, siswa_id, kode_paket) + par + (kini,) + (akun_id, siswa_id, kode_paket) + par + (kini, kini)).fetchone()
     return baris[0]
 
 

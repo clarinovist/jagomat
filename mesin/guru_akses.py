@@ -17,6 +17,7 @@ import sqlite3
 import admin_store
 import admin_store_core
 import database
+import pengembalian_kelas_baca as pkb
 
 _log = logging.getLogger(__name__)
 PERAN_ADMIN = "admin"
@@ -53,6 +54,8 @@ def _akses_habis(kon, order_id: str, kini) -> bool:
     penugasan berakhir bersama masa paket (opsi teraman, plan 3a). Tanpa baris akses = tidak dianggap habis.
     """
     import kelas_dasar
+    if pkb.sudah_direfund(kon, order_id, kelas_dasar.ke_baku(kini)):
+        return True
     baris = kon.execute("SELECT MAX(berakhir) FROM kelas_akses WHERE order_id = ?", (order_id,)).fetchone()
     berakhir = baris[0] if baris else None
     return berakhir is not None and berakhir <= kelas_dasar.ke_baku(kini)

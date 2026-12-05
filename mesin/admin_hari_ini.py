@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 import html
+import pengembalian_kelas_baca as pkb
 from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_antrean
@@ -142,14 +143,15 @@ def _baca_pemasukan(path_admin, sekarang: float):
 
 _SQL_PAKET = (
     "SELECT a.siswa_id AS siswa_id, o.paket AS paket, MAX(a.berakhir) AS berakhir "
-    "FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
+    "FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id WHERE 1=1{tanpa_refund} "
     "GROUP BY a.siswa_id, o.paket")
 
 
 def _baca_paket(path_admin) -> Tuple[Tuple[str, str], ...]:
     """(kode paket, berakhir) per (anak, paket); kelas belum dipasang/galat baca diteruskan."""
     with kelas_store.buka(path_admin) as kon:
-        baris = kon.execute(_SQL_PAKET).fetchall()
+        klausa, _ = pkb.filter_tanpa_refund(kon, "a.order_id")
+        baris = kon.execute(_SQL_PAKET.format(tanpa_refund=klausa)).fetchall()
     return tuple((b["paket"], b["berakhir"]) for b in baris)
 
 

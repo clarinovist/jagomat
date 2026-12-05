@@ -72,6 +72,7 @@ LABEL_STATUS_TAGIHAN = {
     "ditolak": "Perlu unggah ulang",
     "kedaluwarsa": "Kedaluwarsa",
     "dibatalkan": "Dibatalkan",
+    "direfund": "Uang dikembalikan",
 }
 _GALAT_BACA = (admin_store.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
 

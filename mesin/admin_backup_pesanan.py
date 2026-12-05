@@ -131,3 +131,15 @@ def migrasikan_nominal(path) -> None:
     """Pasang `nominal_refund` (idempoten) pada salinan temp; mensyaratkan ledger pesanan dan transfer sudah terpasang."""
     import schema_refund_nominal
     schema_refund_nominal.migrasikan(path)
+
+
+def deteksi_pengembalian_kelas(kon) -> bool:
+    """Namespace `pengembalian_*` terpasang dan sah (True), absen (False), parsial/berbeda/tanpa ledger kelas -> ValueError."""
+    import schema_pengembalian_kelas
+    return schema_pengembalian_kelas.validasi(kon)
+
+
+def migrasikan_pengembalian_kelas(path) -> None:
+    """Pasang `pengembalian_kelas` (idempoten) pada salinan temp; mensyaratkan ledger kelas sudah terpasang."""
+    import schema_pengembalian_kelas
+    schema_pengembalian_kelas.migrasikan(path)

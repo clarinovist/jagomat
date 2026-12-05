@@ -17,6 +17,7 @@ Sumber yang gagal dibaca menjadi None (tidak tersedia) dan namanya dicatat di `H
 from __future__ import annotations
 
 import logging
+import pengembalian_kelas_baca as pkb
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -116,7 +117,8 @@ def _baca_lanjut(bulan: Bulan, kini: str, path_admin) -> Dict[str, Tuple[int, in
                   - timedelta(days=HARI_JENDELA_LANJUT))
     hasil: Dict[str, Tuple[int, int]] = {}
     with kelas_store.buka(path_admin) as kon:
-        for guru_id, berakhir, lanjut in kon.execute(_SQL_LANJUT, (bulan.awal_utc, kini[:19])):
+        klausa, par = pkb.filter_belum_direfund(kon, "a.order_id", kini[:19])
+        for guru_id, berakhir, lanjut in kon.execute(_SQL_LANJUT + klausa, (bulan.awal_utc, kini[:19]) + par):
             if not lanjut and berakhir > batas:
                 continue
             ya, total = hasil.get(guru_id, (0, 0))

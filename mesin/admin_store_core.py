@@ -297,6 +297,13 @@ def validasi_skema(kon: sqlite3.Connection) -> None:
         schema_refund_nominal.validasi(kon)
     except (ValueError, sqlite3.Error):
         raise StoreBelumSiap("struktur nominal refund tidak lengkap") from None
+    # Pengembalian dana kelas (`pengembalian_*`) memakai namespace sendiri dan bergantung pada ledger kelas; sama:
+    # absent sah, parsial/berbeda/tanpa ledger fail-closed (migrasi eksplisit di schema_pengembalian_kelas).
+    import schema_pengembalian_kelas
+    try:
+        schema_pengembalian_kelas.validasi(kon)
+    except (ValueError, sqlite3.Error):
+        raise StoreBelumSiap("struktur pengembalian kelas tidak lengkap") from None
     # Konfigurasi dukungan adalah schema aditif opt-in tanpa bump user_version:
     # absent masih sah sebelum migrasi, tetapi struktur parsial harus fail-closed.
     import support_settings

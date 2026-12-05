@@ -2,6 +2,7 @@
 
 Status TIDAK disimpan; selalu diturunkan dari fakta dan waktu:
 
+* `direfund`    refund sudah berlaku (`pengembalian_kelas`); diperiksa sebelum `aktif`;
 * `aktif`        ada keputusan setuju (akses ada di `kelas_akses`);
 * `menunggu`     ada bukti belum diputuskan; TIDAK kedaluwarsa, admin tetap dapat memutuskan;
 * `kedaluwarsa`  jendela bayar (72 jam) lewat tanpa bukti menunggu; pembeli boleh membuat tagihan baru;
@@ -24,6 +25,7 @@ from typing import Iterator, Optional, Tuple
 import kelas_catatan as cat
 import kelas_dasar as k
 import paket_belajar_katalog as katalog
+import pengembalian_kelas_baca as pkb
 import schema_kelas as sk
 
 KOLOM_ORDER = "id,akun_id,siswa_id,paket,dibuat,kedaluwarsa"
@@ -40,6 +42,7 @@ class Fakta:
     jumlah_bukti: int
     menunggu: bool
     dibatalkan: bool = False
+    direfund_pada: Optional[str] = None
 
 
 def fakta_order(kon, order_id: str) -> Fakta:
@@ -52,10 +55,12 @@ def fakta_order(kon, order_id: str) -> Fakta:
     menunggu = terakhir is not None and (putusan is None or terakhir > putusan["bukti_hingga_id"])
     return Fakta(lunas, None if putusan is None else putusan["keputusan"],
                  None if putusan is None else putusan["alasan"], terakhir, jumlah, menunggu,
-                 cat.dibatalkan(kon, order_id))
+                 cat.dibatalkan(kon, order_id), pkb.berlaku_refund(kon, order_id))
 
 
 def status_dari(order, fakta: Fakta, kini: str) -> str:
+    if fakta.direfund_pada is not None and fakta.direfund_pada <= kini:
+        return k.STATUS_DIREFUND
     if fakta.lunas:
         return k.STATUS_AKTIF
     if fakta.menunggu:

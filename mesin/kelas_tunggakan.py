@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import pengembalian_kelas_baca as pkb
 from typing import Tuple
 
 import kelas_dasar as k
@@ -54,8 +55,19 @@ def _ada_order_terbuka(kon, siswa_id: int, kode_paket: str, kini: str) -> bool:
     return False
 
 
+def _ada_order_direfund(kon, siswa_id: int, kode_paket: str, kini: str) -> bool:
+    """True bila ada order (anak, paket) yang refundnya sudah berlaku: paket dicabut, bukan tunggakan bayar."""
+    for (order_id,) in kon.execute("SELECT id FROM kelas_order WHERE siswa_id=? AND paket=?",
+                                   (siswa_id, kode_paket)).fetchall():
+        if pkb.sudah_direfund(kon, order_id, kini):
+            return True
+    return False
+
+
 def _tunggakan_dari_baris(kon, baris, kini: str):
     """Tunggakan untuk satu (anak, paket) bila dalam jendela hari dan tidak ada order terbuka; selain itu None."""
+    if _ada_order_direfund(kon, baris["siswa_id"], baris["paket"], kini):
+        return None
     hari = _hari_lewat(baris["berakhir"], kini)
     if not HARI_TUNGGAKAN_MIN <= hari <= HARI_TUNGGAKAN_MAKS:
         return None

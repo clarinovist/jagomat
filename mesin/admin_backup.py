@@ -78,6 +78,7 @@ class RingkasanBackup:
     skema_tagihan: bool = False
     skema_refund: bool = False
     skema_nominal: bool = False
+    skema_pengembalian: bool = False
 
 
 def _sha256(path: Path) -> str:
@@ -380,6 +381,7 @@ def validasi_bundle(bundle, *, bundle_id: Optional[str] = None) -> RingkasanBack
     skema_tagihan = False
     skema_refund = False
     skema_nominal = False
+    skema_pengembalian = False
     if versi_admin in (VERSI_TARGET['admin'], 8, 9):
         import admin_store
         import support_settings
@@ -400,6 +402,7 @@ def validasi_bundle(bundle, *, bundle_id: Optional[str] = None) -> RingkasanBack
                 skema_tagihan = admin_backup_pesanan.deteksi_tagihan(kon)
                 skema_refund = admin_backup_pesanan.deteksi_refund(kon)
                 skema_nominal = admin_backup_pesanan.deteksi_nominal(kon)
+                skema_pengembalian = admin_backup_pesanan.deteksi_pengembalian_kelas(kon)
                 if versi_admin == 9:
                     import assistant_quota_store
                     assistant_quota_store.validasi_sumber(kon)
@@ -442,7 +445,7 @@ def validasi_bundle(bundle, *, bundle_id: Optional[str] = None) -> RingkasanBack
         kuota_pending, kuota_unknown, skema_foto, foto_pending, foto_unknown,
         skema_registrasi, registrasi_pending, skema_dukungan, skema_sensor, skema_policy,
         skema_pesanan_transfer, skema_kelas, skema_jadwal, skema_harga, skema_tagihan,
-        skema_refund, skema_nominal,
+        skema_refund, skema_nominal, skema_pengembalian,
     )
 
 
@@ -682,14 +685,14 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
                      target_rekening=None, target_purna=None,
                      target_kelas=None, target_jadwal=None, target_harga=None,
                      target_tagihan=None, target_refund=None,
-                     target_nominal=None) -> RingkasanBackup:
+                     target_nominal=None, target_pengembalian=None) -> RingkasanBackup:
     """Migrasikan turunan temp dua kali; backup induk tidak pernah ditulis.
 
     ``migrator_ai`` wajib dari candidate AI2. ``target_admin`` None mempertahankan
     versi8/9 atau menaikkan legacy ke7; target9 eksplisit menguji8→9. ``target_pesanan``/
     ``target_transfer``/``target_rekening``/``target_purna``/``target_kelas``/``target_jadwal``/``target_harga``/``target_tagihan`` opt-in skema pesanan v1,
     ``transfer_*`` (menyeret pesanan), ``rekening_*``, ``purna_*`` (menyeret pesanan + transfer), ``kelas_*`` (menyeret
-    pesanan), ``jadwal_*`` (menyeret kelas + pesanan), ``harga_*`` (berdiri sendiri, tanpa kunci asing), dan ``tagihan_*`` (menyeret kelas + pesanan), ``refund_*`` dan ``nominal_*`` (menyeret pesanan + transfer) hanya pada turunan; None mempertahankan, menurun ditolak. Bukan izin
+    pesanan), ``jadwal_*`` (menyeret kelas + pesanan), ``harga_*`` (berdiri sendiri, tanpa kunci asing), dan ``tagihan_*`` (menyeret kelas + pesanan), ``refund_*`` dan ``nominal_*`` (menyeret pesanan + transfer), ``pengembalian_*`` (menyeret kelas + pesanan + transfer) hanya pada turunan; None mempertahankan, menurun ditolak. Bukan izin
     migrasi backup induk, downgrade, aktivasi entitlement, atau provider.
     ``target_foto=True`` memasang receipt hanya pada turunan; None mempertahankan
     schema induk. ``target_registrasi=True`` juga opt-in hanya turunan. Receipt,
@@ -786,6 +789,12 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
         raise BackupTidakSah('target rehearsal nominal refund tidak sah')
     if target_nominal and not (target_pesanan_transfer[0] and target_pesanan_transfer[1]):
         raise BackupTidakSah('target rehearsal nominal refund memerlukan pesanan dan transfer')
+    if target_pengembalian is None:
+        target_pengembalian = sebelum.skema_pengembalian
+    if type(target_pengembalian) is not bool or (sebelum.skema_pengembalian and not target_pengembalian):
+        raise BackupTidakSah('target rehearsal pengembalian kelas tidak sah')
+    if target_pengembalian and not (target_kelas and target_pesanan_transfer[0] and target_pesanan_transfer[1]):
+        raise BackupTidakSah('target rehearsal pengembalian kelas memerlukan kelas, pesanan, dan transfer')
     with tempfile.TemporaryDirectory(prefix="jagomat-rehearsal-") as direktori:
         turunan = Path(direktori)
         turunan.chmod(0o700)
@@ -833,6 +842,8 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
                 admin_backup_pesanan.migrasikan_nominal(turunan / BERKAS_WAJIB['admin'])
             if target_kelas:
                 admin_backup_pesanan.migrasikan_kelas(turunan / BERKAS_WAJIB['admin'])
+            if target_pengembalian:
+                admin_backup_pesanan.migrasikan_pengembalian_kelas(turunan / BERKAS_WAJIB['admin'])
             if target_jadwal:
                 admin_backup_pesanan.migrasikan_jadwal(turunan / BERKAS_WAJIB['admin'])
             if target_harga:
@@ -887,6 +898,8 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
                 raise BackupTidakSah('state refund berubah selama rehearsal')
             if admin_backup_pesanan.deteksi_nominal(kon) != target_nominal:
                 raise BackupTidakSah('state nominal refund berubah selama rehearsal')
+            if admin_backup_pesanan.deteksi_pengembalian_kelas(kon) != target_pengembalian:
+                raise BackupTidakSah('state pengembalian kelas berubah selama rehearsal')
             if target_admin == 9:
                 import assistant_quota_store
                 assistant_quota_store.validasi_sumber(kon)
@@ -922,5 +935,5 @@ def rehearsal_bundle(bundle, *, migrator_ai=None, target_admin=None, target_foto
         target_registrasi, sebelum.operasi_registrasi_profil_pending,
         target_dukungan, target_sensor, target_policy, target_pesanan_transfer,
         target_kelas, target_jadwal, target_harga, target_tagihan,
-        target_refund, target_nominal,
+        target_refund, target_nominal, target_pengembalian,
     )

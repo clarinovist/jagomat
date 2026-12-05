@@ -12,6 +12,10 @@ jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang s
 konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
 deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
 
+## Catatan rilis: migrasi aditif `pengembalian_kelas` (belum dirilis)
+
+- **Skema:** tabel `pengembalian_kelas` (append-only, namespace `pengembalian_*`, tanpa bump `user_version`) dipasang lewat migrator operator `mesin/pengembalian_kelas_migrasi.py --database <admin-control.db>` (exit 2 bila ledger kelas belum terpasang). Probe `PROBE_PENGEMBALIAN_SKEMA` ikut `PROBE_SKEMA`; blok `PROBE_IMAGE` memasang tabel di container sintetis dan melewati image lama tanpa modul. Pin recovery belum dibuat; migrasi produksi hanya dalam rilis yang diizinkan, dengan backup, rehearsal, dan recovery.
+
 ## K3 tahap 2: store Riset konsumen dicabut (belum dirilis)
 
 - **Isi:** modul `research_store.py`, `research_schema.py`, `research_instrument.py`, dan `research_backup.py` dihapus beserta sambungannya: `serve.py`, `berkas_data.py`, `admin_maintenance.py` (retensi riset), `launch_preview.py`, env `RISET_BERKAS_DB` di Dockerfile dan `ENV_TETAP`, probe riset di `scripts/deploy.py`, cek riset di `scripts/verify_release_image.py`, serta `operational_backup.py` dan `backup_harian.py` yang tidak lagi mewajibkan riset. `jurnal_wal` dipertahankan. Halaman publik `/riset` tidak berubah.

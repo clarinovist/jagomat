@@ -8,6 +8,7 @@ lama atau rollback), penempatan = None (tidak diketahui) dan peserta tetap tampi
 """
 from __future__ import annotations
 
+import pengembalian_kelas_baca as pkb
 import sqlite3
 from dataclasses import dataclass
 from typing import Optional, Tuple
@@ -43,6 +44,11 @@ class PesertaAktif:
     kelompok_id: Optional[str] = None    # id kelompok itu; kunci pertemuan kelompok untuk kolom Sesi
 
 
+def _sql_tanpa_refund(sql: str, klausa: str) -> str:
+    """Sisipkan klausa pengecualian refund sebelum ORDER BY (klausa kosong bila tabel refund belum ada)."""
+    return sql.replace(" ORDER BY", klausa + " ORDER BY", 1)
+
+
 def _peserta(baris) -> PesertaAktif:
     ditempatkan = None if baris["ditempatkan"] is None else bool(baris["ditempatkan"])
     try:
@@ -59,8 +65,9 @@ def daftar_peserta_aktif(kon, sekarang: str) -> Tuple[PesertaAktif, ...]:
     `sekarang` waktu baku UTC naif (atau str ISO yang dinormalkan `kelas_dasar.ke_baku`). Dipotong `BATAS_PESERTA`.
     """
     kini = k.ke_baku(sekarang)
+    klausa, par = pkb.filter_belum_direfund(kon, "a.order_id", kini)
     try:
-        baris = kon.execute(_SQL_DENGAN_PENEMPATAN, (kini, kini, BATAS_PESERTA)).fetchall()
+        baris = kon.execute(_sql_tanpa_refund(_SQL_DENGAN_PENEMPATAN, klausa), (kini, kini) + par + (BATAS_PESERTA,)).fetchall()
     except sqlite3.OperationalError:
-        baris = kon.execute(_SQL_TANPA_PENEMPATAN, (kini, kini, BATAS_PESERTA)).fetchall()
+        baris = kon.execute(_sql_tanpa_refund(_SQL_TANPA_PENEMPATAN, klausa), (kini, kini) + par + (BATAS_PESERTA,)).fetchall()
     return tuple(_peserta(b) for b in baris)

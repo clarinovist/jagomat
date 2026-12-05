@@ -66,7 +66,8 @@ KELOMPOK = {
 _PETA = {d.STATUS_SUDAH_DIBAYAR: S_LUNAS}
 _HARIAN = {hd.STATUS_AKTIF: S_LUNAS, hd.STATUS_DIREFUND: S_DIREFUND}
 _KELAS = {kelas_dasar.STATUS_MENUNGGU: S_MENUNGGU, kelas_dasar.STATUS_AKTIF: S_LUNAS,
-          kelas_dasar.STATUS_DIBATALKAN: S_DIBATALKAN}
+          kelas_dasar.STATUS_DIBATALKAN: S_DIBATALKAN,
+          kelas_dasar.STATUS_DIREFUND: S_DIREFUND}
 
 RUTE_PETA = "/admin/pesanan"
 RUTE_HARIAN = "/admin/langganan"
