@@ -40,6 +40,14 @@ class _PesanTolak(ValueError):
     """Isian atau perintah ditolak; pesannya berbahasa Indonesia dan di-escape saat ditampilkan."""
 
 
+class _SelisihBesar(_PesanTolak):
+    """Harga baru melewati BATAS_RASIO tanpa centang `yakin`; halaman dibuka lagi dengan form produk `kode`."""
+
+    def __init__(self, kode: str) -> None:
+        super().__init__(ui.COPY_SELISIH_BESAR)
+        self.kode = kode
+
+
 class _BelumDipasang(Exception):
     """Skema harga_* belum dipasang: 409, tidak ada yang ditulis."""
 
@@ -103,6 +111,17 @@ def _token_harian(penangan, principal, tampilan: baca.Tampilan) -> Optional[Toke
                                          {"target_id": "pengaturan", "target_revisi": isian.revisi}))
 
 
+def _isi_halaman(penangan, principal, tampilan: baca.Tampilan, tokens, harian: Optional[Token],
+                hasil: Optional[str], *, galat: Optional[str] = None,
+                terbuka_untuk: Optional[str] = None) -> str:
+    """Isi halaman Harga; kartu rekening memakai form hanya bila sesi cookie dan skema harga terpasang."""
+    # Rekening hanya memakai form bila halaman ini memang menampilkan form (skema harga terpasang, sesi cookie).
+    kartu_rekening = (rekening_http.kartu_harga(penangan, principal) if tokens is not None
+                      else rekening_http.bagian_harga_baca())
+    return ui.halaman(tampilan, tokens, hasil, harian=harian, rekening=kartu_rekening,
+                      galat=galat, terbuka_untuk=terbuka_untuk)
+
+
 def _get(penangan, principal) -> None:
     try:
         hasil = _hasil_query(penangan)
@@ -122,11 +141,22 @@ def _get(penangan, principal) -> None:
     except (admin_store.StoreBelumSiap, sqlite3.Error, OSError):
         _kirim_halaman(penangan, principal, ui.galat_layanan(), 503)
         return
-    # Rekening hanya memakai form bila halaman ini memang menampilkan form (skema harga terpasang, sesi cookie).
-    kartu_rekening = (rekening_http.kartu_harga(penangan, principal) if tokens is not None
-                      else rekening_http.bagian_harga_baca())
-    _kirim_halaman(penangan, principal, ui.halaman(tampilan, tokens, hasil, harian=harian,
-                                                  rekening=kartu_rekening))
+    _kirim_halaman(penangan, principal,
+                   _isi_halaman(penangan, principal, tampilan, tokens, harian, hasil))
+
+
+def _kirim_selisih(penangan, principal, galat: _SelisihBesar) -> None:
+    """Galat selisih besar: halaman dibuka lagi dengan form produk itu (centang `yakin`); harga baru tidak dipantulkan."""
+    try:
+        tampilan = baca.muat(h._path_admin())
+        tokens = _tokens(penangan, principal, tampilan)
+        harian = _token_harian(penangan, principal, tampilan)
+    except (PermissionError, ValueError, admin_store.StoreBelumSiap, sqlite3.Error, OSError):
+        _kirim_halaman(penangan, principal, ui.galat_isian(str(galat)), 400)
+        return
+    isi = _isi_halaman(penangan, principal, tampilan, tokens, harian, None,
+                       galat=str(galat), terbuka_untuk=galat.kode)
+    _kirim_halaman(penangan, principal, isi, 400)
 
 
 def tangani_get(penangan, jalur) -> bool:
@@ -167,14 +197,14 @@ def _harga_untuk_ubah(path) -> Mapping[str, int]:
         raise _SkemaRusak() from None
 
 
-def _periksa_selisih(data, rupiah: int, lama: int) -> None:
+def _periksa_selisih(kode: str, data, rupiah: int, lama: int) -> None:
     """Selisih besar (lebih dari BATAS_RASIO kali atau kurang dari 1/BATAS_RASIO) butuh konfirmasi admin."""
     konfirmasi = _konfirmasi(data)
     if konfirmasi is not None and konfirmasi != ui.NILAI_KONFIRMASI:
         raise _PesanTolak(ui.COPY_ISIAN)
     besar = a.selisih_besar(lama, rupiah, BATAS_RASIO)
     if besar and konfirmasi is None:
-        raise _PesanTolak(ui.COPY_SELISIH_BESAR)
+        raise _SelisihBesar(kode)
 
 
 def _konfirmasi(data) -> Optional[str]:
@@ -226,7 +256,7 @@ def _simpan(penangan, principal) -> None:
     kode, lama = _perintah(tinjauan, data)
     rupiah = parse_rupiah(data[ui.FIELD_HARGA])
     aktif = _harga_untuk_ubah(h._path_admin())
-    _periksa_selisih(data, rupiah, lama)
+    _periksa_selisih(kode, data, rupiah, lama)
     _validasi_pra(kode, rupiah, lama, aktif)
     _ubah(principal, kode, rupiah, lama)
     h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, ui.HASIL_TERSIMPAN))
@@ -235,6 +265,8 @@ def _simpan(penangan, principal) -> None:
 def _jalankan(penangan, principal) -> None:
     try:
         _simpan(penangan, principal)
+    except _SelisihBesar as galat:
+        _kirim_selisih(penangan, principal, galat)
     except _PesanTolak as galat:
         _kirim_halaman(penangan, principal, ui.galat_isian(str(galat)), 400)
     except _BelumDipasang:

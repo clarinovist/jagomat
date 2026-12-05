@@ -123,22 +123,26 @@ def _ubah_tautan(medan: str) -> str:
     return '<a class="admin-tautan admin-tautan-kecil" href="#%s">Ubah</a>' % _id_ubah(medan)
 
 
-def _baris_ubah(medan: str, form: str) -> str:
-    """Baris terbuka (colspan) berisi form ubah; tersembunyi sampai tautan Ubah dipilih. Batal kembali ke tabel."""
-    return ('<tr id="%s" class="admin-ubah-baris"><td colspan="4">%s'
+def _baris_ubah(medan: str, form: str, *, terbuka: bool = False) -> str:
+    """Baris terbuka (colspan) berisi form ubah; tersembunyi sampai tautan Ubah dipilih, kecuali `terbuka`
+    (galat selisih besar). Batal kembali ke tabel."""
+    kelas = "admin-ubah-baris admin-ubah-baris-terbuka" if terbuka else "admin-ubah-baris"
+    return ('<tr id="%s" class="%s"><td colspan="4">%s'
             '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#produk">Batal</a></td></tr>'
-            % (_id_ubah(medan), form))
+            % (_id_ubah(medan), kelas, form))
 
 
-def _form_produk(produk: baca.BarisProduk, token: Token) -> str:
+def _form_produk(produk: baca.BarisProduk, token: Token, *, yakin: bool = False) -> str:
+    """Form harga produk; centang `yakin` hanya ikut setelah galat selisih besar untuk produk ini."""
     csrf, tinjauan = token
+    centang = _centang_yakin() if yakin else ""
     return (
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s%s'
         '<span class="admin-meta">%s</span>%s'
         '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
         % (RUTE, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _hidden(FIELD_KODE, produk.kode),
-           _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), _centang_yakin(), _kunci_sandi(),
+           _kolom_harga("Harga baru per bulan", FIELD_HARGA, "", wajib=True), centang, _kunci_sandi(),
            e(_rentang_teks()), _tagihan_bersih(produk) + _catatan_deposit(produk))
     )
 
@@ -156,7 +160,7 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
     )
 
 
-def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
+def _sel_produk(produk: baca.BarisProduk, token: Optional[Token], *, terbuka: bool = False) -> str:
     if not produk.bisa_diubah:
         keterangan = '<br><small class="admin-meta">%s</small>' % e(COPY_PETA)
         return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk),
@@ -166,7 +170,7 @@ def _sel_produk(produk: baca.BarisProduk, token: Optional[Token]) -> str:
         return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk),
                       admin_pola.chip(COPY_BACA_SAJA, "netral"), keterangan)
     return (_baris(produk.label, rupiah(produk.rupiah), _sumber(produk), _ubah_tautan(produk.kode), keterangan)
-            + _baris_ubah(produk.kode, _form_produk(produk, token)))
+            + _baris_ubah(produk.kode, _form_produk(produk, token, yakin=terbuka), terbuka=terbuka))
 
 
 def _setara_bulanan(tahunan: int) -> str:
@@ -243,8 +247,8 @@ def _sumber(produk: baca.BarisProduk) -> str:
 
 
 def _tabel(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]],
-           harian: Optional[Token]) -> str:
-    baris = [_sel_produk(p, tokens.get(p.kode) if tokens else None)
+           harian: Optional[Token], *, terbuka_untuk: Optional[str] = None) -> str:
+    baris = [_sel_produk(p, tokens.get(p.kode) if tokens else None, terbuka=p.kode == terbuka_untuk)
              for p in tampilan.produk if p.bisa_diubah]
     if tampilan.harian:
         isian = tampilan.isian_harian
@@ -306,16 +310,20 @@ def _peringatan_pasang(tampilan: baca.Tampilan) -> str:
 
 
 def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasil: Optional[str],
-            *, harian: Optional[Token] = None, rekening: str = "") -> str:
+            *, harian: Optional[Token] = None, rekening: str = "", galat: Optional[str] = None,
+            terbuka_untuk: Optional[str] = None) -> str:
     """Isi section halaman Harga & rekening (tanpa kerangka admin).
 
     `tokens` None = baca-saja tanpa form harga; `harian` = token form Pengaturan les untuk harga Latihan Harian;
-    `rekening` = kartu rekening transfer yang sudah dirakit pemanggil (dengan atau tanpa form).
+    `rekening` = kartu rekening transfer yang sudah dirakit pemanggil (dengan atau tanpa form). `galat` (pesan
+    selisih besar) tampil di atas; `terbuka_untuk` = produk yang form-nya dibuka dengan centang `yakin`.
     """
     return "".join((
+        "" if galat is None else galat_isian(galat),
         _umpan_balik(hasil),
         _peringatan_pasang(tampilan),
-        _tabel(tampilan, tokens if tampilan.terpasang else None, harian if tampilan.terpasang else None),
+        _tabel(tampilan, tokens if tampilan.terpasang else None, harian if tampilan.terpasang else None,
+               terbuka_untuk=terbuka_untuk),
         _riwayat(tampilan.riwayat),
         rekening,
     ))

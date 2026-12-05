@@ -169,14 +169,13 @@ def test_satu_tabel_memuat_semua_produk_dan_kolom_baru(siap, admin):
     assert 'type="number"' not in isi
 
 
-def test_form_ubah_produk_identik_dengan_handler_lama_plus_centang_yakin(siap, admin):
+def test_form_ubah_produk_identik_dengan_handler_lama_tanpa_centang_yakin(siap, admin):
     isi = minta_admin(siap, RUTE, admin)[1]
     form = [f for f in _forms(isi) if f["action"] == RUTE]
     assert len(form) == 2
     assert {_nilai(f)["kode"] for f in form} == {"private", "mini"}
     for f in form:
-        assert set(_nilai(f)) == {"csrf", "tinjauan", "kode", "harga_baru", "yakin", "reauth"}
-        assert _nilai(f)["yakin"] == "1"
+        assert set(_nilai(f)) == {"csrf", "tinjauan", "kode", "harga_baru", "reauth"}
         assert f["isian"]["reauth"][1] == "password"
     assert 'inputmode="numeric"' in isi and 'type="number"' not in isi
 
@@ -344,3 +343,24 @@ def test_form_rekening_dari_halaman_harga_tersimpan(lengkap, admin):
     kode, _isi, _tajuk = minta_mentah(lengkap, RUTE_REKENING, None, data, {"Cookie": "osn_sesi=" + admin})
     assert kode == 303
     assert pesanan_rekening.baca(admin_store.BAWAAN).nomor_rekening == NOMOR_BARU
+
+
+# --- centang "Saya yakin" muncul hanya setelah galat selisih besar (F6a) -----------------------------
+
+def test_centang_yakin_tidak_tampil_di_form_produk_sebelum_galat(siap, admin):
+    isi = minta_admin(siap, RUTE, admin)[1]
+    assert all("yakin" not in _nilai(f) for f in _forms(isi) if f["action"] == RUTE)
+
+
+def test_centang_yakin_muncul_di_form_produk_yang_kena_galat_selisih(siap, admin):
+    kode, isi, _tajuk = _kirim(siap, admin, "private", 1_290_000)
+    assert kode == 400 and "Permintaan tidak dapat diproses" in isi
+    assert _nilai(_form_produk(isi, "private"))["yakin"] == "1"
+    assert "yakin" not in _nilai(_form_produk(isi, "mini"))
+    assert isi.count('class="admin-ubah-baris admin-ubah-baris-terbuka"') == 1
+
+
+def test_centang_yakin_dari_galat_menyimpan_harga_setelah_dikirim_ulang(siap, admin):
+    _kirim(siap, admin, "private", 1_290_000)
+    assert _kirim(siap, admin, "private", 1_290_000, yakin="1")[0] == 303
+    assert dict((k, r) for k, r, _d in _produk())["private"] == 1_290_000
