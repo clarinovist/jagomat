@@ -76,6 +76,7 @@ INTI_SOAL = frozenset({
     "number_theory_expansion",
     "number_theory_versions",
     "plane_geometry_visual_data",
+    "sakelar_port",
     "school_numbers_column",
     "school_numbers_common",
     "school_numbers_equation",

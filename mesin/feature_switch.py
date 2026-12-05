@@ -24,6 +24,7 @@ import time
 from typing import Callable
 
 import jurnal_wal
+import sakelar_port
 
 NAMA_SAKELAR = (
     "FUNNEL_AKTIF",
@@ -341,3 +342,7 @@ def ubah(nama: str, aktif: bool, *, actor_id: str, revisi_diharapkan: int,
     except OSError:
         pass
     return hasil
+
+
+# Pasang pembaca untuk inti soal (lihat sakelar_port). Lookup `aktif` saat dipanggil, bukan saat dimuat.
+sakelar_port.pasang_pembaca(lambda nama, dari_env: aktif(nama, dari_env))

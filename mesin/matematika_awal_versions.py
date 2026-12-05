@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import os
 
-import feature_switch
+import sakelar_port
 
 NAMA_SAKELAR = "OSN_MATEMATIKA_AWAL"
 TOPIK_ID = "matematika-awal"
@@ -68,7 +68,7 @@ def dari_env() -> bool:
 
 def matematika_awal_aktif() -> bool:
     """Sakelar admin: baris DB menang; env hanya fallback (lihat `feature_switch.aktif`)."""
-    return feature_switch.aktif(NAMA_SAKELAR, dari_env)
+    return sakelar_port.aktif(NAMA_SAKELAR, dari_env)
 
 
 def topik_dibuka(topik_id: str) -> bool:
