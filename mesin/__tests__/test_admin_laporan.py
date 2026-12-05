@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import re
 
 import pytest
 
@@ -271,3 +272,83 @@ def test_http_galat_pemasukan_menjadi_pesan_di_kartu_dan_halaman_200(transfer, m
     assert kode == 200
     assert laporan.PESAN_GALAT in isi and 'role="alert"' in isi
     assert "Honor guru per bulan" in isi
+
+
+# --- grafik batang pemasukan (angka sama dengan tabel) -----------------------------------------
+
+
+def _pemasukan_enam_bulan():
+    return laporan.Kartu(baris=(
+        laporan.BarisBulan("Des 2026", 160_000, 2),
+        laporan.BarisBulan("Nov 2026", 640_000, 1),
+        laporan.BarisBulan("Okt 2026", 0, 0),
+        laporan.BarisBulan("Sep 2026", 0, 0),
+        laporan.BarisBulan("Agu 2026", 0, 0),
+        laporan.BarisBulan("Jul 2026", 0, 0),
+    ))
+
+
+def _tinggi_batang(isi, label):
+    cocok = re.search(r'aria-label="%s: [^"]*" style="height:([0-9.]+)%%"' % re.escape(label), isi)
+    assert cocok, label
+    return cocok.group(1)
+
+
+def test_grafik_pemasukan_memakai_angka_yang_sama_dengan_tabel():
+    kartu = _pemasukan_enam_bulan()
+
+    isi = ui.halaman(kartu, laporan.Kartu(nonaktif=True))
+
+    assert 'aria-label="Des 2026: Rp160.000"' in isi and 'aria-label="Nov 2026: Rp640.000"' in isi
+    assert ">Rp160.000</td>" in isi and ">Rp640.000</td>" in isi
+    assert 'role="group" aria-label="Grafik pemasukan per bulan"' in isi
+
+
+def test_tinggi_batang_sebanding_dengan_bulan_terbesar_dan_nol_tetap_nol():
+    isi = ui.halaman(_pemasukan_enam_bulan(), laporan.Kartu(nonaktif=True))
+
+    assert _tinggi_batang(isi, "Nov 2026") == "100.0"
+    assert _tinggi_batang(isi, "Des 2026") == "25.0"
+    assert _tinggi_batang(isi, "Okt 2026") == "0.0"
+
+
+def test_bulan_nol_tetap_tampil_sebagai_batang_dan_label():
+    isi = ui.halaman(_pemasukan_enam_bulan(), laporan.Kartu(nonaktif=True))
+
+    assert isi.count('class="admin-grafik-batang"') == 6
+    assert 'aria-label="Jul 2026: Rp0"' in isi
+    assert '<span class="admin-grafik-label" aria-hidden="true">Jul 2026</span>' in isi
+
+
+def test_grafik_semua_bulan_nol_tidak_membagi_nol():
+    kosong = laporan.Kartu(baris=tuple(
+        laporan.BarisBulan(label, 0, 0)
+        for label in ("Des 2026", "Nov 2026", "Okt 2026", "Sep 2026", "Agu 2026", "Jul 2026")))
+
+    isi = ui.halaman(kosong, laporan.Kartu(nonaktif=True))
+
+    assert isi.count('class="admin-grafik-batang"') == 6
+    assert _tinggi_batang(isi, "Des 2026") == "0.0"
+
+
+def test_bulan_bernilai_kecil_mendapat_tinggi_minimum():
+    assert ui.tinggi_batang_persen(1, 10_000_000) == ui.TINGGI_BATANG_MIN_PERSEN
+    assert ui.tinggi_batang_persen(0, 5) == 0.0
+    assert ui.tinggi_batang_persen(5, 0) == 0.0
+    assert ui.tinggi_batang_persen(640_000, 640_000) == 100.0
+
+
+def test_grafik_hanya_di_kartu_pemasukan_dan_hilang_saat_galat():
+    honor = laporan.Kartu(baris=(laporan.BarisBulan("Des 2026", 500_000),))
+
+    isi = ui.halaman(_pemasukan_enam_bulan(), honor)
+    galat = ui.halaman(laporan.Kartu(galat=laporan.PESAN_GALAT), honor)
+
+    assert isi.count('class="admin-grafik"') == 1
+    assert 'class="admin-grafik"' not in galat
+
+
+def test_css_grafik_terpasang_di_gaya_admin():
+    from admin_style import GAYA_ADMIN
+
+    assert ".admin-grafik-batang {" in GAYA_ADMIN

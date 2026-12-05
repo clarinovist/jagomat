@@ -18,7 +18,7 @@ import admin_pages  # noqa: E402
 import feature_switch as fs  # noqa: E402
 import pengaturan_les as pl  # noqa: E402
 import pengaturan_les_admin_http as pl_http  # noqa: E402
-from admin_riwayat_pages import JENIS_GABUNGAN  # noqa: E402
+from admin_riwayat_pages import jenis_chip_tampil  # noqa: E402
 from admin_transfer_kit import TAK_ADA, login_admin, minta_admin  # noqa: E402
 from cek_http_kit import AKUN_ADMIN  # noqa: E402
 from http_test_kit import SANDI_GURU, SANDI_MURID  # noqa: E402
@@ -158,8 +158,8 @@ def test_riwayat_punya_filter_chip_jenis_dan_filter_tanggal(transfer, admin):
     assert kode == 200
     utama = _utama(isi)
     assert 'aria-label="Jenis catatan"' in utama
-    assert utama.count('class="admin-chip admin-chip-jenis"') == len(JENIS_GABUNGAN)
-    for jenis in JENIS_GABUNGAN:
+    assert utama.count('class="admin-chip admin-chip-jenis"') == len(jenis_chip_tampil())
+    for jenis in jenis_chip_tampil():
         assert "jenis=%s" % quote_plus(jenis) in utama or jenis == "Semua", jenis
     for nama in ("oleh", "mulai", "selesai"):
         assert 'name="%s"' % nama in utama

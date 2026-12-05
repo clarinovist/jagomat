@@ -187,7 +187,7 @@ def test_daftar_gabungan_memuat_chip_dan_entri_dari_tiap_jenis(monkeypatch):
     halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
 
     # Assert
-    for jenis in G.JENIS:
+    for jenis in [j for j in G.JENIS if j in H.jenis_chip_tampil()]:
         assert 'href="/admin?section=riwayat&amp;sumber=gabungan&amp;jenis=%s"' % quote_plus(jenis) in halaman
     for tindakan in ("Bukti transfer disetujui", "Buat guru · 3 item", "Tes koneksi AI (Berhasil)",
                      "Guru dinonaktifkan", "Reset sandi pada akun"):
@@ -206,7 +206,7 @@ def test_tampilan_gabungan_tidak_memakai_data_sensitif(monkeypatch):
         assert rahasia not in halaman
     assert 'aria-label="Jenis riwayat"' not in halaman
     assert 'aria-label="Jenis catatan"' in halaman
-    for jenis in G.JENIS:
+    for jenis in [j for j in G.JENIS if j in H.jenis_chip_tampil()]:
         assert 'jenis=%s' % quote_plus(jenis) in halaman.replace("&amp;", "&")
     sql = " ".join(re.findall(r'"(?:SELECT|INSERT|UPDATE|DELETE)[^"]+"',
                              (Path(G.__file__).parent / "admin_riwayat_gabungan.py").read_text()))
@@ -398,3 +398,19 @@ def test_jumlah_hasil_tampil_sekali_dan_saringan_tanpa_kartu(monkeypatch):
     assert halaman.count("9 hasil") == 1
     assert 'class="admin-form-cari admin-filter-riwayat"' in halaman
     assert 'class="admin-kartu admin-form-cari' not in halaman
+
+
+def test_chip_ai_tidak_dirender_selama_section_ai_akan_dimatikan(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+    import admin_pages
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert "AI" not in H.jenis_chip_tampil()
+    assert "jenis=AI" not in halaman
+    assert "jenis=Akun" in halaman
+    monkeypatch.setattr(admin_pages, "SECTION_AKAN_DIMATIKAN", frozenset())
+    assert "AI" in H.jenis_chip_tampil()

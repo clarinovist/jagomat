@@ -42,7 +42,9 @@ CATATAN_RIWAYAT = (
 )
 # Harus sama dengan `admin_riwayat_gabungan.JENIS` (modul itu mengimpor halaman ini, jadi tak bisa diimpor balik).
 JENIS_GABUNGAN = ("Semua", "Pembayaran", "Akun", "Jadwal", "Harga", "Sakelar", "Status guru", "Batch", "AI")
-# Satu catatan kecil di bawah daftar gabungan, sesuai mockup (dulu dua paragraf terpisah).
+# Jenis yang chip-nya disembunyikan bila section terkait dijadwalkan mati (DROP AI); data lamanya tetap ada.
+SECTION_JENIS_GABUNGAN = {"AI": "ai"}
+# Satu catatan kecil di bawah daftar gabungan.
 CATATAN_GABUNGAN = (
     '<p class="admin-meta">Perubahan lembaga dan aturan honor belum tercatat di riwayat. '
     'Riwayat per guru atau per anak juga tampil di tab Riwayat halaman detailnya.</p>'
@@ -325,6 +327,15 @@ def render_riwayat_guru(data, *, nama_akun, filter_id="", sekarang=None) -> str:
 
 # --- Riwayat gabungan (tabel Waktu/Jenis/Tindakan/Oleh sesuai mockup) -------------------
 
+def jenis_chip_tampil() -> tuple:
+    """Jenis yang punya chip: semua kecuali yang section-nya ada di `admin_pages.SECTION_AKAN_DIMATIKAN`.
+
+    Diimpor saat dipanggil: `admin_pages` mengimpor modul ini, jadi impor di tingkat modul akan berputar.
+    """
+    from admin_pages import SECTION_AKAN_DIMATIKAN
+    return tuple(j for j in JENIS_GABUNGAN if SECTION_JENIS_GABUNGAN.get(j) not in SECTION_AKAN_DIMATIKAN)
+
+
 def _chip_jenis_gabungan(filter_data, hitung) -> str:
     """Chip Jenis berupa tautan GET dengan jumlahnya; mempertahankan tanggal dan pengelola yang aktif."""
     kini = (filter_data or {}).get("jenis") or "Semua"
@@ -332,7 +343,7 @@ def _chip_jenis_gabungan(filter_data, hitung) -> str:
             if nilai and kunci in ("mulai", "selesai", "oleh")]
     jumlah = dict(hitung)
     chip = []
-    for label in JENIS_GABUNGAN:
+    for label in jenis_chip_tampil():
         query = [("section", "riwayat"), ("sumber", "gabungan")] + (
             [("jenis", label)] if label != "Semua" else []) + lain
         chip.append('<a class="admin-chip admin-chip-jenis"%s href="/admin?%s">%s<span class="admin-cnt">%d</span></a>' % (

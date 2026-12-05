@@ -93,7 +93,7 @@ def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None):
         e(_teks_tagihan(r)),e(_teks_hak(r))) for r in rows)
     daftar=(_tabel_langganan(baris,'%d tercatat · Halaman %d'%(total,halaman))
             +_pager_langganan(halaman,total,cari,csrf)) if rows else admin_pola.kosong(
-        'Belum ada langganan lama','Model berlangganan lama baca-saja sampai langganan aktif terakhir habis, '
+        'Tidak ada langganan lama','Model berlangganan lama baca-saja sampai langganan aktif terakhir habis, '
         'lalu butir ini pensiun.')
     kartu_kandidat=''
     if cari and kandidat:
