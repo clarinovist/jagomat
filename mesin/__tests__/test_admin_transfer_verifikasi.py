@@ -516,7 +516,8 @@ def test_refund_order_lunas_transfer_replay_idempoten_dan_catatan_beda_409(trans
     order_id = _lunas_transfer(transfer, admin)
     assert hasil_dari(kirim_aksi(transfer, admin, REFUND, order_id)[2]) == "refund_dicatat"
     assert hasil_dari(kirim_aksi(transfer, admin, REFUND, order_id)[2]) == "refund_sudah_ada"
-    assert kirim_aksi(transfer, admin, REFUND, order_id, ganti={"catatan_kode": "lainnya"})[0] == 409
+    # Kode lain yang sah tanpa keterangan (sejak K5b "lainnya" wajib keterangan, jadi 400 sebelum ledger).
+    assert kirim_aksi(transfer, admin, REFUND, order_id, ganti={"catatan_kode": "kebijakan"})[0] == 409
     assert len(tabel("transfer_refund")) == 1
 
 
