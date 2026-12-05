@@ -69,10 +69,14 @@ def test_http_pilih_buat_cetak_tinjau_konfirmasi(server):
     assert 'pilot' not in _teks_tampil(teks).lower()
     assert teks.count('class="rencana-cta-utama-st"')<=1
     assert 'Pendampingan keliling dan luas' not in teks
+    import learning_profile
+    with s.buka() as kon:
+        profil = learning_profile.baca(kon, siswa, pemilik='guru')
+        learning_profile.simpan_kelas(kon, siswa, 3, revisi=profil.revisi, pemilik='guru')
     kode,body,_=s.minta('/anak/%d?section=latihan'%siswa,auth=('guru',SANDI_GURU))
     assert kode==200
     latihan = body.decode() if isinstance(body,bytes) else body
-    assert 'profil_parameter' in latihan
+    assert learning_profile.label_kelas_sekolah(3) in latihan
     # Putaran aktif tetap menjadi pekerjaan Berikutnya, bukan starter baru.
     assert 'Pendampingan keliling dan luas' not in latihan
 
