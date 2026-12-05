@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_http  # noqa: E402
 import admin_security  # noqa: E402
 import auth  # noqa: E402
-import research_store  # noqa: E402
 from admin_transfer_kit import login_admin, minta_admin  # noqa: E402
 from cek_http_kit import AKUN_ADMIN  # noqa: E402
 from pesanan_transfer_http_kit import (  # noqa: E402,F401
@@ -72,8 +71,8 @@ def test_rute_riset_admin_post_menjawab_404(transfer, jalur):
 
 def test_post_buat_wawancara_dengan_token_sah_tetap_404_dan_tidak_menulis(transfer, monkeypatch, tmp_path):
     db = tmp_path / "riset-konsumen.db"
-    research_store.siapkan(db, sekarang=1)
-    monkeypatch.setattr(research_store, "BAWAAN", db)
+    with sqlite3.connect(db) as kon:
+        kon.execute("CREATE TABLE wawancara_riset (id INTEGER)")
     cookie = login_admin(transfer)
 
     kode, _isi, _tajuk = minta_admin(transfer, "/admin/riset/buat", cookie, _data_buat(cookie))

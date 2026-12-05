@@ -44,7 +44,7 @@ KASUS = (
          '"0 AND NOT EXISTS(SELECT 1 FROM harian_verifikasi v WHERE v.bukti_hingga_id>=NEW.bukti_id "'),
     ], "test_penanda_bukti_belum_diputuskan_ditolak_skema"),
     ("penanda_tidak_append_only", "schema_harian_langganan.py", [
-        ('"harian_akses", "harian_bukti_hapus")', '"harian_akses")'),
+        ('"harian_akses", "harian_bukti_hapus",', '"harian_akses",'),
     ], "test_penanda_append_only_dan_tidak_bisa_ditimpa"),
     ("opsi_db_belajar_diabaikan", RT, [
         ("    if opsi:\n        return Path(opsi)\n", ""),
