@@ -46,7 +46,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `purna_voucher_pakai`, `purna_laporan_terbit` | Voucher Peta, laporan terbit | `purna` | ya |
 | `refund_alasan` | Alasan refund tulis sendiri (kode `lainnya`, 4 Des 2026; migrasi `refund_migrasi.py`) | `pesanan_refund_alasan` | ya |
 | `nominal_refund` | Nominal refund sebagian (K1a, 5 Des 2026; baris hanya untuk refund sebagian; migrasi `refund_nominal_migrasi.py`) | `pesanan_refund_nominal` | ya |
-| `pengembalian_kelas` | Catatan refund Paket Belajar (kolom `nominal` kosong = penuh; `kelompok_id` dan `guru_id` = snapshot penempatan saat refund; migrasi `pengembalian_kelas_migrasi.py`; seperti `kelas_order`, tidak ikut dihapus bersama keluarga) | `pengembalian_*` | ya |
+| `pengembalian_kelas` | Catatan refund Paket Belajar (hanya catatan uang, paket tidak diubah; kolom `nominal` kosong = penuh; migrasi `pengembalian_kelas_migrasi.py`; seperti `kelas_order`, tidak ikut dihapus bersama keluarga) | `pengembalian_*` | ya |
 | `harga_produk`, `harga_riwayat` | Harga aktif dan riwayatnya | `harga` | `harga_riwayat` ya |
 | `paket_akun`, `paket_invoice`, `paket_receipt`, `paket_grant`, `paket_rekonsiliasi` | Paket langganan v2 lama | `subscription_package_*` | — |
 

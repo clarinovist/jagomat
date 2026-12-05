@@ -57,7 +57,7 @@ KASUS = (
 ''', ""),),
      (S + "test_anak_tidak_bisa_punya_dua_penempatan",)),
     ("hanya-order-aktif",
-     ((STORE, '''    if status != dasar.STATUS_AKTIF:
+     ((STORE, '''    if ks.status_dari(order, ks.fakta_order(kon, order_id), kini) != dasar.STATUS_AKTIF:
 ''', "    if False:\n"),),
      (S + "test_hanya_order_aktif_yang_bisa_ditempatkan",)),
     ("akses-private-tempatkan",

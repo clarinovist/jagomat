@@ -15,61 +15,28 @@ from pathlib import Path
 import pytest
 
 AKAR = Path(__file__).resolve().parents[2]
-EFEK = "mesin/__tests__/test_pengembalian_kelas_efek.py::"
 SKEMA = "mesin/__tests__/test_pengembalian_kelas_schema.py::"
 DOMAIN = "mesin/__tests__/test_pengembalian_kelas_domain.py::"
-LEPAS = "mesin/__tests__/test_pengembalian_kelas_lepas.py::"
+HTTP = "mesin/__tests__/test_pengembalian_kelas_http.py::"
 SRC_DOMAIN, SRC_SKEMA = "mesin/pengembalian_kelas.py", "mesin/schema_pengembalian_kelas.py"
 
 KASUS = (
-    ("status-abaikan-refund",
-     (("mesin/kelas_status.py",
-       "    if fakta.direfund_pada is not None and fakta.direfund_pada <= kini:\n",
-       "    if False:\n"),),
-     (EFEK + "test_status_direfund_berlaku_sejak_waktu_refund",
-      EFEK + "test_akses_harian_anak_berhenti_setelah_refund")),
-    ("batal-ikut-sesi-lampau",
-     ((SRC_DOMAIN, "WHERE order_id=? AND mulai>=? AND dibatalkan=0",
-       "WHERE order_id=? AND ?<>'x' AND dibatalkan=0"),),
-     (EFEK + "test_pertemuan_mendatang_dibatalkan_dan_sesi_lampau_tetap",)),
     ("trigger-nominal-tidak-dijaga",
      ((SRC_SKEMA, "WHEN {tidak_sebagian}\n", "WHEN 0\n"),),
      (SKEMA + "test_nominal_positif_dan_kurang_dari_tagihan",)),
     ("domain-nominal-tidak-dijaga",
      ((SRC_DOMAIN, "    if jumlah is not None and jumlah >= tagihan:\n", "    if False:\n"),),
      (DOMAIN + "test_nominal_sama_atau_melebihi_tagihan_ditolak_tanpa_tulis",)),
-    ("akses-guru-abaikan-refund",
-     (("mesin/guru_akses.py",
-       "    if pkb.sudah_direfund(kon, order_id, kelas_dasar.ke_baku(kini)):\n        return True\n",
-       "    if False:\n        return True\n"),),
-     (EFEK + "test_akses_guru_berakhir_pada_waktu_refund",)),
-    ("masa-paket-abaikan-refund",
-     (("mesin/kelas_masa.py",
-       '    klausa, par = pkb.filter_belum_direfund(kon, "a.order_id", kini)\n',
-       '    klausa, par = "", ()\n'),),
-     (EFEK + "test_masa_paket_anak_tidak_memuat_paket_direfund",)),
-    ("jadwal-ubah-sesudah-refund",
-     (("mesin/jadwal_store.py",
-       '    if sesi["order_id"] and pkb.sudah_direfund(kon, sesi["order_id"], kini):\n',
-       "    if False:\n"),),
-     (EFEK + "test_pertemuan_tidak_bisa_diubah_atau_dipulihkan_setelah_refund",)),
-    ("honor-abaikan-snapshot",
-     (("mesin/guru_honor_hitung.py",
-       "    ids = ids + _order_direfund_sesi(row, direfund, ids)\n",
-       "    ids = ids\n"),),
-     (LEPAS + "test_honor_mini_periode_lampau_identik_sebelum_dan_sesudah_refund",
-      LEPAS + "test_honor_private_periode_lampau_identik_sesudah_refund")),
-    ("lepas-penempatan-dimatikan",
-     ((SRC_DOMAIN,
-       "    dilepas = lepas_penempatan_order(kon, oid)\n    return _hasil(oid, op, \"dicatat\", kini, dibatalkan, dilepas)\n",
-       "    dilepas = 0\n    return _hasil(oid, op, \"dicatat\", kini, dibatalkan, dilepas)\n"),),
-     (LEPAS + "test_refund_melepas_kursi_mini_dan_slot_private",)),
-    ("snapshot-tidak-disimpan",
-     ((SRC_DOMAIN,
-       "    kelompok_id, guru_id = _penempatan_order(kon, oid)\n",
-       "    kelompok_id, guru_id = None, None\n"),),
-     (LEPAS + "test_snapshot_penempatan_tersimpan_di_ledger",
-      LEPAS + "test_honor_mini_periode_lampau_identik_sebelum_dan_sesudah_refund")),
+    ("form-refund-tampil-lagi-sesudah-refund",
+     (("mesin/admin_tagihan_baca.py",
+       '"bisa_refund": detail["status"] == kd.STATUS_AKTIF and refund is None}',
+       '"bisa_refund": detail["status"] == kd.STATUS_AKTIF}'),),
+     (HTTP + "test_detail_tagihan_setelah_refund_menampilkan_uang_kembali_tanpa_form",)),
+    ("pembukuan-abaikan-refund-kelas",
+     (("mesin/admin_pembayaran_semua.py",
+       'S_DIREFUND if b["id"] in direfund else _KELAS.get(',
+       '_KELAS.get('),),
+     (HTTP + "test_pembayaran_memisahkan_kelas_direfund_dari_lunas_dan_pemasukan",)),
 )
 
 

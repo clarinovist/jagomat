@@ -671,7 +671,7 @@ def _refund_harian(principal, order_id: str, catatan: str, keterangan, teks_nomi
 
 
 def _refund_kelas(principal, order_id: str, catatan: str, keterangan, teks_nominal) -> str:
-    """Paket Belajar: ledger `pengembalian_kelas` di admin-control.db; paket dihentikan dalam satu transaksi (domain)."""
+    """Paket Belajar: ledger `pengembalian_kelas` di admin-control.db; hanya catatan uang, paket tidak diubah."""
     with kelas_store.buka(h._path_admin(), tulis_data=True) as kon:
         nominal = _nominal_kelas(kon, order_id, teks_nominal)
         hasil = pengembalian_kelas.catat_refund_kelas(

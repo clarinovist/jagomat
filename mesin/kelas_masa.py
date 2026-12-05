@@ -14,7 +14,6 @@ Aturan:
 - Paket yang berakhir lebih awal daripada paket lain milik anak yang sama dilewati (anak yang pindah paket tidak
   mendapat banner "berakhir" untuk paket lamanya).
 - Paket tanpa akses dilewati. Urutan hasil mengikuti katalog.
-- Paket yang refundnya sudah berlaku (`pengembalian_kelas`) dilewati: paket dicabut, bukan masa berjalan.
 - `sisa_hari` dibulatkan ke atas (0 bila sudah berakhir). Status: `habis` bila sisa 0, `segera` bila sisa
   1..HARI_PENGINGAT, selain itu `aktif`.
 - Modul ini tidak mengimpor domain harian; alat waktu dan validasi dari `kelas_dasar` dan `pesanan_dasar`.
@@ -29,7 +28,6 @@ from typing import Optional, Tuple
 import kelas_dasar as k
 import kelas_status as ks
 import paket_belajar_katalog as katalog
-import pengembalian_kelas_baca as pkb
 import pesanan_dasar as d
 
 HARI_PENGINGAT = 3
@@ -98,17 +96,8 @@ def _status(sisa: int) -> str:
     return STATUS_SEGERA if sisa <= HARI_PENGINGAT else STATUS_AKTIF
 
 
-def _dengan_belum_direfund(kon, sql: str, parameter: tuple, kini: Optional[str]) -> Tuple[str, tuple]:
-    """Tambahkan pengecualian paket direfund bila `kini` diberikan; None = riwayat (tanpa pengecualian)."""
-    if kini is None:
-        return sql, parameter
-    klausa, par = pkb.filter_belum_direfund(kon, "a.order_id", kini)
-    return sql + klausa, parameter + par
-
-
-def _berakhir_terakhir(kon, akun_id: str, siswa_id: int, kode_paket: str, kini: Optional[str] = None) -> Optional[str]:
-    sql, parameter = _dengan_belum_direfund(kon, _SQL_BERAKHIR, (akun_id, siswa_id, kode_paket), kini)
-    baris = kon.execute(sql, parameter).fetchone()
+def _berakhir_terakhir(kon, akun_id: str, siswa_id: int, kode_paket: str) -> Optional[str]:
+    baris = kon.execute(_SQL_BERAKHIR, (akun_id, siswa_id, kode_paket)).fetchone()
     return baris[0]
 
 
@@ -122,7 +111,7 @@ def _masa_paket(kon, akun_id: str, siswa_id: int, paket: katalog.PaketBelajar, k
     """Masa satu paket, atau None bila tak ada akses, ada order terbuka, atau anak punya paket lain yang lebih akhir."""
     if ks.order_terbuka(kon, akun_id, siswa_id, paket.kode, kini) is not None:
         return None
-    berakhir = _berakhir_terakhir(kon, akun_id, siswa_id, paket.kode, kini)
+    berakhir = _berakhir_terakhir(kon, akun_id, siswa_id, paket.kode)
     if berakhir is None or berakhir < akhir_semua_paket:
         return None
     sisa = _sisa_hari(berakhir, kini)
@@ -201,7 +190,6 @@ def masa_paket_anak(kon, akun_id: str, siswa_id: int, sekarang) -> Tuple[MasaPak
     d.periksa_akun_id(akun_id)
     k.periksa_siswa_id(siswa_id)
     kini = k.ke_baku(sekarang)
-    sql, parameter = _dengan_belum_direfund(kon, _SQL_BERAKHIR_SEMUA_PAKET, (akun_id, siswa_id), kini)
-    akhir_semua = kon.execute(sql, parameter).fetchone()[0]
+    akhir_semua = kon.execute(_SQL_BERAKHIR_SEMUA_PAKET, (akun_id, siswa_id)).fetchone()[0]
     masa = (_masa_paket(kon, akun_id, siswa_id, paket, kini, akhir_semua) for paket in katalog.DAFTAR_PAKET)
     return tuple(m for m in masa if m is not None)

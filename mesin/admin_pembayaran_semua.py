@@ -29,6 +29,7 @@ import harian_langganan_store
 import kelas_dasar
 import kelas_status
 import kelas_store
+import pengembalian_kelas_baca
 import paket_belajar_katalog as katalog
 import pesanan
 import pesanan_admin
@@ -66,8 +67,7 @@ KELOMPOK = {
 _PETA = {d.STATUS_SUDAH_DIBAYAR: S_LUNAS}
 _HARIAN = {hd.STATUS_AKTIF: S_LUNAS, hd.STATUS_DIREFUND: S_DIREFUND}
 _KELAS = {kelas_dasar.STATUS_MENUNGGU: S_MENUNGGU, kelas_dasar.STATUS_AKTIF: S_LUNAS,
-          kelas_dasar.STATUS_DIBATALKAN: S_DIBATALKAN,
-          kelas_dasar.STATUS_DIREFUND: S_DIREFUND}
+          kelas_dasar.STATUS_DIBATALKAN: S_DIBATALKAN}
 
 RUTE_PETA = "/admin/pesanan"
 RUTE_HARIAN = "/admin/langganan"
@@ -190,7 +190,10 @@ def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBa
             "LEFT JOIN kelas_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
             (batas,)).fetchall()
         status = {b["id"]: kelas_status.status_dari(b, kelas_status.fakta_order(kon, b["id"]), kini) for b in baris}
-    return tuple(BarisBayar(JENIS_KELAS, b["id"], b["nominal"], _KELAS.get(status[b["id"]], status[b["id"]]),
+        # Refund kelas hanya catatan uang (paket tetap berjalan); pembukuan tetap memisahkannya dari Lunas/pemasukan.
+        direfund = pengembalian_kelas_baca.order_direfund(kon)
+    return tuple(BarisBayar(JENIS_KELAS, b["id"], b["nominal"],
+                            S_DIREFUND if b["id"] in direfund else _KELAS.get(status[b["id"]], status[b["id"]]),
                             b["dibuat"], siswa_id=b["siswa_id"], paket=_paket_kelas(b["paket"]),
                             jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"]) for b in baris)
 

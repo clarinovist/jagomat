@@ -17,7 +17,6 @@ berakhir = rantai baru. Tanpa nama anak atau kontak.
 """
 from __future__ import annotations
 
-import pengembalian_kelas_baca as pkb
 import sqlite3
 from typing import Optional
 
@@ -73,10 +72,9 @@ def _rantai_akses(kon, siswa_id: int, kode_paket: str, kini: str) -> tuple:
     (mulai baris == berakhir baris sesudahnya), mundur sampai putus. Jangkar = mulai akses pertama rantai. Tanpa akses,
     atau akses terakhir sudah berakhir: rantai baru (mulai = jangkar = kini, bulan_terpakai = 0).
     """
-    klausa, par = pkb.filter_belum_direfund(kon, "a.order_id", kini)
     baris = kon.execute(
         "SELECT a.mulai,a.berakhir FROM kelas_akses a JOIN kelas_order o ON o.id=a.order_id "
-        "WHERE a.siswa_id=? AND o.paket=?" + klausa + " ORDER BY a.id DESC", (siswa_id, kode_paket) + par).fetchall()
+        "WHERE a.siswa_id=? AND o.paket=? ORDER BY a.id DESC", (siswa_id, kode_paket)).fetchall()
     if not baris or baris[0]["berakhir"] < kini:
         return kini, kini, 0
     rantai = [baris[0]]

@@ -36,7 +36,6 @@ STATUS_AKTIF = "aktif"
 STATUS_KEDALUWARSA = "kedaluwarsa"
 STATUS_DITOLAK = "ditolak"
 STATUS_DIBATALKAN = "dibatalkan"
-STATUS_DIREFUND = "direfund"
 
 
 @dataclass(frozen=True)

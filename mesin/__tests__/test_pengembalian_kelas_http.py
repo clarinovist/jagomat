@@ -1,5 +1,5 @@
 """HTTP refund Paket Belajar (kelas, 5 Des 2026): centang, sandi setiap kali, nominal 1..tagihan, replay, galat tanpa
-tulis, dan efek pada pertemuan mendatang (data sintetis; server loopback dan DB admin sintetis)."""
+tulis, dan refund hanya catatan uang: paket dan jadwal tidak berubah (data sintetis; server loopback dan DB admin sintetis)."""
 import html
 import sqlite3
 
@@ -13,6 +13,9 @@ import admin_security
 import admin_store
 import auth
 import pengembalian_kelas as pk
+import admin_pembayaran_semua as semua
+import kelas_dasar as kd
+import kelas_status
 import pesanan
 import schema_jadwal
 import schema_pengembalian_kelas as spk
@@ -52,6 +55,10 @@ def _escape(teks: str) -> str:
 def _lunas(siswa: int) -> str:
     with _kon() as kon:
         return lunas_kelas(kon, siswa=siswa, paket="mini", n=siswa).order_id  # berkas unik per order
+
+
+def _baris(kon, tabel: str, oid: str) -> list:
+    return [tuple(b) for b in kon.execute("SELECT * FROM %s WHERE order_id=? ORDER BY rowid" % tabel, (oid,))]
 
 
 def _jumlah_ledger() -> int:
@@ -100,31 +107,39 @@ def test_form_refund_kelas_memuat_konfirmasi_dan_kebijakan(kref, admin):
     assert "belum didukung" not in isi
 
 
-def test_konfirmasi_kelas_menyebut_konsekuensi_paket(kref, admin):
+def test_konfirmasi_kelas_menyebut_hanya_mencatat_uang(kref, admin):
     konfirmasi = dui.COPY_KONFIRMASI_REFUND_KELAS
-    assert "Paket dihentikan" in konfirmasi
-    assert "pertemuan mendatang dibatalkan" in konfirmasi
-    assert "kursi dan slot dilepas" in konfirmasi
-    assert "akses Latihan Harian" in konfirmasi
-    assert "Honor pertemuan yang sudah dilaporkan guru tetap" in konfirmasi
+    assert "Hanya uang yang dicatat" in konfirmasi
+    assert "paket, akses, jadwal, kursi, dan honor tidak berubah" in konfirmasi
+    assert "menu Jadwal" in konfirmasi
+    assert "Paket dihentikan" not in konfirmasi and "pertemuan mendatang dibatalkan" not in konfirmasi
 
 
-def test_refund_penuh_mencabut_paket_dan_membatalkan_pertemuan_mendatang(kref, admin, jam):
+def test_refund_penuh_hanya_mencatat_tanpa_menyentuh_paket_dan_jadwal(kref, admin, jam):
     with _kon() as kon:
         oid = privat_berjalan(kon)
-        sebelum = pertemuan(kon, oid)
+        sebelum = (pertemuan(kon, oid), _baris(kon, "jadwal_penempatan", oid), _baris(kon, "kelas_akses", oid))
     jam.nilai = REFUND
     kode, _isi, tajuk = kirim(kref, admin, oid)
     assert kode == 303
     assert tajuk["Location"] == "%s?kode=%s&hasil=refund_dicatat" % (TAGIHAN, oid)
     with _kon() as kon:
-        sesudah = pertemuan(kon, oid)
-    mendatang = {id_ for id_, mulai, _b in sebelum if mulai >= REFUND}
-    dibatalkan = {id_ for id_, _m, batal in sesudah if batal}
-    assert mendatang and mendatang != {id_ for id_, _m, _b in sebelum}
-    assert dibatalkan == mendatang
+        sesudah = (pertemuan(kon, oid), _baris(kon, "jadwal_penempatan", oid), _baris(kon, "kelas_akses", oid))
+        status = kelas_status.status_dari(kelas_status.baris_order(kon, oid), kelas_status.fakta_order(kon, oid), REFUND)
+    assert sebelum[1] and sesudah == sebelum
+    assert status == kd.STATUS_AKTIF
     assert _nominal_tercatat(oid) is None
     assert _jumlah_ledger() == 1
+
+
+def test_pembayaran_memisahkan_kelas_direfund_dari_lunas_dan_pemasukan(kref, admin):
+    lain = _lunas(siswa=17)
+    oid = _lunas(siswa=18)
+    assert kirim(kref, admin, oid)[0] == 303
+    daftar, _gagal = semua.baca(admin_store.BAWAAN, REFUND)
+    baris = {b.order_id: b.status for b in daftar}
+    assert baris[oid] == semua.S_DIREFUND
+    assert baris[lain] == semua.S_LUNAS
 
 
 def test_refund_sebagian_tercatat_dan_tampil_sebagian(kref, admin):

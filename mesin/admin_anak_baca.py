@@ -38,7 +38,6 @@ import kontak_nama
 import kode_murid
 import lembaga_store
 import paket_belajar_katalog as katalog
-import pengembalian_kelas_baca as pkb
 import pin_orang_tua_store as pin_store
 import students
 import tautan_ortu_dasar as tautan
@@ -73,7 +72,6 @@ LABEL_STATUS_TAGIHAN = {
     "ditolak": "Perlu unggah ulang",
     "kedaluwarsa": "Kedaluwarsa",
     "dibatalkan": "Dibatalkan",
-    "direfund": "Uang dikembalikan",
 }
 _GALAT_BACA = (admin_store.StoreBelumSiap, sqlite3.Error, OSError, ValueError)
 
@@ -282,7 +280,6 @@ def _order_semua(kon_admin, siswa_ids: Sequence[int], kini: str) -> Tuple[Dict[i
                 batal[item["order_id"]] = item["aksi"]
         except sqlite3.OperationalError:
             batal = {}
-        direfund = pkb.order_direfund_semua(kon_admin, kini)
         for potong in _bagian(ids):
             for item in kon_admin.execute(
                 "SELECT o.rowid AS urut,o.id,o.akun_id,o.siswa_id,o.paket,o.dibuat,o.kedaluwarsa,"
@@ -293,7 +290,6 @@ def _order_semua(kon_admin, siswa_ids: Sequence[int], kini: str) -> Tuple[Dict[i
             ):
                 data = dict(item)
                 data["batal"] = data["id"] in batal and batal[data["id"]] == "batal"
-                data["direfund"] = data["id"] in direfund
                 data["terbuka"] = bool(
                     not data["lunas"] and not data["batal"] and data["kedaluwarsa"] > kini
                 )
@@ -307,8 +303,7 @@ def _ringkas_paket(orders: Sequence[Mapping], kini: str) -> dict:
     """Status paket satu anak: belum lunas > aktif/segera > tanpa."""
     if not orders:
         return {"status": PAKET_TANPA, "kode": None, "nama": None, "berakhir": None, "sisa": None}
-    aktif = [o for o in orders if o["berakhir"] and o["mulai"] and o["mulai"] <= kini <= o["berakhir"]
-             and not o.get("direfund")]  # paket yang direfund berhenti walau baris akses masih ada
+    aktif = [o for o in orders if o["berakhir"] and o["mulai"] and o["mulai"] <= kini <= o["berakhir"]]
     if aktif:
         terbaru = max(aktif, key=lambda o: o["berakhir"])
         sisa = _sisa_hari(terbaru["berakhir"], kini)

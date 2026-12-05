@@ -84,7 +84,6 @@ COPY_SIMPAN_KALENDER = "Simpan ke kalender"
 COPY_LIHAT_RINGKASAN = "Lihat ringkasan pendaftaran"
 COPY_TAUTAN_KELAS = "Tautan kelas"
 COPY_DIBATALKAN = "Dibatalkan"
-COPY_DIREFUND = "Dihentikan, uang dikembalikan"
 COPY_KEDALUWARSA = "Waktu pembayaran tagihan ini sudah habis. Silakan daftar lagi dari halaman pilih paket."
 COPY_KEMBALI = "Kembali ke pilih paket"
 COPY_TAUTAN_TAGIHAN = "Lanjutkan pembayaran"
@@ -121,8 +120,7 @@ _STATUS = {k.STATUS_BELUM_BAYAR: ("kuning", "Menunggu pembayaran"),
            k.STATUS_MENUNGGU: ("kuning", "Menunggu verifikasi"),
            k.STATUS_DITOLAK: ("koral", "Ditolak"),
            k.STATUS_KEDALUWARSA: ("koral", "Kedaluwarsa"),
-           k.STATUS_DIBATALKAN: ("koral", COPY_DIBATALKAN),
-           k.STATUS_DIREFUND: ("koral", COPY_DIREFUND)}
+           k.STATUS_DIBATALKAN: ("koral", COPY_DIBATALKAN)}
 _BOLEH_UNGGAH = (k.STATUS_BELUM_BAYAR, k.STATUS_DITOLAK)
 
 TokenUntuk = Callable[[str], str]

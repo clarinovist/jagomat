@@ -25,8 +25,7 @@ def test_catat_refund_penuh_menulis_ledger_dan_bisa_dibaca(kon_refund):
 
     hasil = catat(kon_refund, oid)
 
-    assert hasil == {"order_id": oid, "operasi_id": OPERASI, "status": "dicatat", "berlaku": REFUND,
-                     "pertemuan_dibatalkan": 0, "penempatan_dilepas": 0}
+    assert hasil == {"order_id": oid, "operasi_id": OPERASI, "status": "dicatat", "berlaku": REFUND}
     catatan = pk.baca_refund_kelas(kon_refund, oid)
     assert (catatan["catatan_kode"], catatan["keterangan"], catatan["nominal"], catatan["dicatat_oleh"]) == (
         "kebijakan", None, None, ADMIN)
@@ -147,19 +146,6 @@ def test_tabel_belum_dipasang_ditolak_fail_closed(tmp_path):
             catat(kon, oid)
         assert pk.baca_refund_kelas(kon, oid) is None
         assert pk.tagihan_refund_kelas(kon, oid)["sudah_direfund"] is False
-
-
-def test_efek_gagal_membatalkan_catatan_refund(kon_refund, monkeypatch):
-    oid = lunas(kon_refund).order_id
-
-    def gagal(*_argumen):
-        raise RuntimeError("efek gagal (uji)")
-
-    monkeypatch.setattr(pk, "batalkan_pertemuan_mendatang", gagal)
-    with pytest.raises(RuntimeError):
-        catat(kon_refund, oid)
-    assert baris_tabel(kon_refund, "pengembalian_kelas") == []
-    assert pk.baca_refund_kelas(kon_refund, oid) is None
 
 
 def test_refund_tidak_mengubah_tagihan_verifikasi_dan_akses(kon_refund):

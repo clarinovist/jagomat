@@ -16,7 +16,6 @@ Lepas penempatan wajib membawa `versi` (= `dibuat` penempatan saat halaman dibuk
 """
 from __future__ import annotations
 
-import pengembalian_kelas_baca as pkb
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -288,10 +287,7 @@ def _order_aktif(kon, order_id, kini):
     order = ks.baris_order(kon, order_id)
     if order is None:
         raise jd.JadwalTidakDitemukan()
-    status = ks.status_dari(order, ks.fakta_order(kon, order_id), kini)
-    if status == dasar.STATUS_DIREFUND:
-        raise jd.JadwalKonflik("paket sudah direfund")
-    if status != dasar.STATUS_AKTIF:
+    if ks.status_dari(order, ks.fakta_order(kon, order_id), kini) != dasar.STATUS_AKTIF:
         raise jd.JadwalKonflik("paket belum aktif; setujui bukti dulu")
     return order
 
@@ -497,16 +493,9 @@ def ubah_pertemuan(kon, admin_id, pertemuan_id, *, tanggal, jam, sekarang) -> No
         sesi = pertemuan_dari(kon, pid)
         if sesi is None:
             raise jd.JadwalTidakDitemukan()
-        _tolak_bila_direfund(kon, sesi, kini)
         _pastikan_dalam_akses(mulai, _batas_akses_sesi(kon, sesi), PESAN_GESER_LEWAT_AKSES)
         kon.execute("UPDATE jadwal_pertemuan SET mulai=?,diubah=?,diubah_oleh=? WHERE id=?",
                     (mulai, kini, aktor, pid))
-
-
-def _tolak_bila_direfund(kon, sesi: dict, kini: str) -> None:
-    """Pertemuan order yang refundnya sudah berlaku tidak boleh diubah (pembatalan tidak bisa dibatalkan balik)."""
-    if sesi["order_id"] and pkb.sudah_direfund(kon, sesi["order_id"], kini):
-        raise jd.JadwalKonflik("paket sudah dikembalikan; pertemuan tidak diubah")
 
 
 def batalkan_pertemuan(kon, admin_id, pertemuan_id, *, batal, sekarang) -> None:
@@ -518,9 +507,7 @@ def batalkan_pertemuan(kon, admin_id, pertemuan_id, *, batal, sekarang) -> None:
         raise d.PesananDataTidakSah("status batal tidak sah")
     kini = dasar.ke_baku(sekarang)
     with d.tulis(kon):
-        sesi = pertemuan_dari(kon, pid)
-        if sesi is None:
+        if pertemuan_dari(kon, pid) is None:
             raise jd.JadwalTidakDitemukan()
-        _tolak_bila_direfund(kon, sesi, kini)
         kon.execute("UPDATE jadwal_pertemuan SET dibatalkan=?,diubah=?,diubah_oleh=? WHERE id=?",
                     (1 if batal else 0, kini, aktor, pid))

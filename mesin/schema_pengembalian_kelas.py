@@ -2,18 +2,13 @@
 
 Namespace `pengembalian_*` SENGAJA terpisah dari `kelas_*`: validasi `schema_kelas` membandingkan semua objek `kelas_*`
 persis dengan DDL acuannya, jadi objek baru di sana membuat store pada image lama ditolak (rollback putus). Tabel ini
-bergantung pada ledger kelas (`kelas_order`, `kelas_tagihan`, `kelas_verifikasi`) yang ada di DB yang sama, sehingga
-catatan refund dan efek jadwal dapat ditulis atomik dalam satu transaksi.
+bergantung pada ledger kelas (`kelas_order`, `kelas_tagihan`, `kelas_verifikasi`) yang ada di DB yang sama.
 
 Pola sama dengan `schema_refund_nominal`: tanpa bump `user_version`, absen sah (belum dimigrasikan), parsial/berbeda
 ditolak (ValueError), migrasi hanya lewat :func:`migrasikan` eksplisit. Tabel belum terpasang = domain menolak (fail-closed).
 
 Satu baris = satu refund untuk satu order kelas (kolom `nominal` NULL = penuh, 1 sampai tagihan - 1 = sebagian).
-Status `direfund` diturunkan dari baris ini (`kelas_status`), tidak disimpan di tabel lain.
-Kolom snapshot `kelompok_id` (Mini) dan `guru_id` menyimpan penempatan order SAAT refund dicatat, karena baris
-`jadwal_penempatan` dihapus dalam transaksi yang sama; honor pertemuan lampau membacanya dari sini. NULL bila order
-belum ditempatkan. Tanpa FK ke `jadwal_kelompok`: ledger append-only dengan RESTRICT akan memblokir penghapusan
-kelompok selamanya, dan ledger tidak boleh bergantung pada skema jadwal. `guru_id` adalah id akun, bukan baris DB.
+Baris ini hanya catatan uang kembali: status paket, akses, dan jadwal tidak membacanya.
 Aturan lapis kedua (BEFORE INSERT): order harus sudah lunas, nominal kurang dari tagihan, dan satu order hanya
 satu refund; keterangan wajib untuk kode `lainnya` dan dilarang untuk kode lain (sama dengan refund Peta).
 """
@@ -50,8 +45,6 @@ CREATE TABLE pengembalian_kelas (
     berlaku TEXT NOT NULL CHECK(berlaku GLOB {waktu}),
     dicatat_oleh TEXT NOT NULL CHECK(length(dicatat_oleh) BETWEEN 1 AND 64),
     dibuat TEXT NOT NULL CHECK(dibuat GLOB {waktu}),
-    kelompok_id TEXT,
-    guru_id TEXT,
     CHECK((catatan_kode='lainnya')=(keterangan IS NOT NULL))
 );
 CREATE TRIGGER pengembalian_kelas_tolak_update BEFORE UPDATE ON pengembalian_kelas

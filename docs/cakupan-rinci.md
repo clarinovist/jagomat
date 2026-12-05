@@ -511,66 +511,26 @@ Dipindahkan dari bagian "Kontrak belajar dan perlindungan" di spec.md pada 3 Des
 
 ## Refund Paket Belajar (rinci)
 
-Kode lokal, 5 Des 2026, belum dirilis. Domain `pengembalian_kelas.catat_refund_kelas` dipanggil dari zona "Pengembalian dana" di Detail tagihan admin (`admin_pesanan_http._refund_kelas`, order `kor_`): form sama dengan Latihan Harian (alasan wajib, nominal bawaan = tagihan, centang "uang sudah saya transfer balik" dan sandi setiap kali; tabel belum dimigrasikan = 503 tanpa tulis), konfirmasi menyebut paket dihentikan, pertemuan mendatang dibatalkan, kursi/slot dilepas, honor yang sudah diajar tetap; sesudahnya baris "Uang kembali" tampil. Ledger `pengembalian_kelas` bersifat append-only, berada di namespace `pengembalian_*`, memuat satu baris per order, dan tidak menaikkan `user_version`. Pemasangannya lewat migrator operator (lihat [catatan rilis](production-release.md)).
+Kode lokal, 5 Des 2026, belum dirilis; disederhanakan atas keputusan pengguna 5 Des 2026 (refund jarang, jadi aturannya
+dibuat sesedikit mungkin). Domain `pengembalian_kelas.catat_refund_kelas` dipanggil dari zona "Pengembalian dana" di
+Detail tagihan admin (`admin_pesanan_http._refund_kelas`, order `kor_`): form sama dengan Latihan Harian (alasan wajib,
+nominal bawaan = tagihan, centang "uang sudah saya transfer balik" dan sandi setiap kali; tabel belum dimigrasikan = 503
+tanpa tulis). Ledger `pengembalian_kelas` append-only, namespace `pengembalian_*`, satu baris per order, tanpa bump
+`user_version`; pemasangan lewat migrator operator (lihat [catatan rilis](production-release.md)).
 
-**Efek satu refund** (satu transaksi; bila tabel belum dipasang, ditolak tanpa tulis):
+**Refund kelas hanya catatan uang.** Paket tetap `aktif`; akses (termasuk Latihan Harian bawaan paket), akses guru,
+pertemuan, kursi Mini, slot Private, honor, tunggakan, dan masa paket tidak membaca ledger ini. Bila paket perlu
+dihentikan, admin melepas penempatan dan membatalkan pertemuan sendiri lewat menu Jadwal (`jadwal_store.lepas_penempatan`,
+`batalkan_pertemuan`); tidak ada alat "hentikan paket" tersendiri, jadi akses berjalan sampai masa paket habis.
 
-- Order berstatus `direfund` sejak waktu refund berlaku (turunan `kelas_status`); sebelum waktu itu order tetap berjalan normal.
-- Pertemuan mendatang (mulai sejak waktu refund) dibatalkan (`dibatalkan=1`); sesi yang sudah lewat tidak disentuh. Pertemuan order yang direfund tidak bisa diubah, dibatalkan, atau dipulihkan (`jadwal_store._tolak_bila_direfund`).
-- Akses guru berakhir (`guru_akses._akses_habis`). Akses Latihan Harian anak berhenti (`jadwal_anak_baca.ada_order_aktif_siswa`).
-- Daftar peserta, tunggakan, rantai perpanjangan, ringkasan Hari ini, dan masa paket anak di halaman orang tua melewati paket yang direfund.
-- Penempatan (`jadwal_penempatan`) DILEPAS dalam transaksi yang sama (kursi Mini dan slot Private, lewat `DELETE` langsung, bukan `lepas_penempatan`). Snapshot `kelompok_id` dan `guru_id` disimpan di ledger sebelum baris dihapus; honor sesi lampau tetap dihitung dari snapshot. Baris akses (`kelas_akses`) dibiarkan. Honor sesi yang sudah diajar tidak berubah. Hasil refund memuat `penempatan_dilepas`.
-- Nominal penuh (bawaan) atau sebagian 1 sampai tagihan-1. Refund sebagian hanya untuk pembukuan; status tetap `direfund`. Refund hanya untuk order lunas, dan kode `lainnya` wajib keterangan.
+Yang membaca ledger (tampilan dan pembukuan saja):
 
-**Keputusan untuk setiap pembaca `kelas_akses`** (berkas di `mesin/`; angka = baris kode):
+- Detail tagihan: label status refund, baris "Uang kembali" (penuh atau sebagian), dan form refund tidak tampil lagi
+  (`admin_tagihan_baca._kelas`: `bisa_refund` = aktif dan belum ada catatan).
+- Daftar Pembayaran dan pemasukan: order yang direfund berstatus Direfund, bukan Lunas
+  (`admin_pembayaran_semua._kelas` lewat `pengembalian_kelas_baca.order_direfund`), sama dengan Latihan Harian.
 
-| Keputusan | Pembaca | Perlakuan |
-|---|---|---|
-| EXPLICIT | `guru_akses.py:57,59` `_akses_habis` | cek refund sebelum masa dibaca |
-| EXPLICIT | `kelas_store.py:141-142` `berakhir_aktif` | klausa `filter_belum_direfund` |
-| EXPLICIT | `kelas_peserta.py:23,30,47-72` `daftar_peserta_aktif` | `_sql_tanpa_refund` |
-| EXPLICIT | `kelas_tunggakan.py:58-69` | `_ada_order_direfund`; tunggakan dibuang |
-| EXPLICIT | `kelas_putusan.py:76-78` `_rantai_akses` | klausa refund; masa paket lama tidak dihitung |
-| EXPLICIT | `kelas_masa.py:101-110,204` | `_dengan_belum_direfund` untuk `_berakhir_terakhir` dan `masa_paket_anak` |
-| EXPLICIT | `admin_hari_ini.py:144-153` `_baca_paket` | `filter_tanpa_refund` |
-| EXPLICIT | `bintang_guru_baca.py:63,66,120` | klausa refund pada SQL bersama `_baca_lanjut` (tanpa tes langsung) |
-| EXPLICIT | `kelas_status.py:58,62` | `direfund_pada`; status `direfund` bila waktu refund sudah lewat |
-| AUTO (gerbang status) | `guru_jadwal_baca.py:30,36,62-67,87` | `_order_aktif_ids` memakai `kelas_status`; masa dibaca sesudahnya |
-| AUTO (gerbang status) | `guru_tugas_baca.py:28,112` | status AKTIF |
-| AUTO (gerbang status) | `jadwal_anak_baca.py:101,118,120` | status AKTIF sebelum `MAX(berakhir)` |
-| AUTO (gerbang status) | `orang_tua_kartu_les_baca.py:177,179` | status AKTIF sebelum masa dibaca |
-| AUTO (gerbang status) | `kelas_store.py:50-61` `_berakhir_order` | hanya dipakai `_tagihan_kelas` saat status AKTIF |
-| AUTO (gerbang status) | `kelas_masa.py:55,153` `_SQL_AKSES` di `tagihan_tampil` | status `direfund` tidak masuk daftar kartu; `mulai` dibaca hanya untuk order AKTIF (paket lanjutan) |
-| WRITE-REFUSAL | `kelas_putusan.py:93` `_tulis_akses` | hanya lewat `_masuk_keputusan` (status MENUNGGU); order direfund ditolak tanpa tulis |
-| WRITE-REFUSAL | `jadwal_store.py:497,521` `ubah_pertemuan`, `batalkan_pertemuan` | `_tolak_bila_direfund` (`:503-505`) |
-| WRITE-REFUSAL | `jadwal_store.py:296-307` `tempatkan` | `_order_aktif` (`:287`) menolak order direfund (diuji) |
-| BATAS PENEMPATAN | `jadwal_store.py:65,70` `_batas_akses_order`, `_batas_akses_kelompok` | tidak diubah; lihat D2 dan D3 |
-| BATAS PENEMPATAN | `jadwal_store.py:154` `_pensiunkan_penempatan_lama`; `jadwal_pilih.py:41-48` `_penempatan_lain_menghalangi` | perpanjangan tidak diubah; untuk refund baris penempatan sudah dihapus, sehingga anak boleh ditempatkan ulang (D2) |
-| DISPLAY (keanggotaan) | `jadwal_store.py:265-275` `detail_kelompok` | anggota = penempatan saat ini; anak yang direfund hilang dari daftar (D3) |
-| DISPLAY-HISTORY | `admin_pemasukan.py:130` `_waktu_lunas` | waktu lunas pembukuan; tidak berubah |
-| EXPLICIT | `admin_anak_baca.py` `_order_semua`, `_ringkas_paket` | order direfund (`pengembalian_kelas_baca.order_direfund_semua`) tidak dihitung paket aktif/segera; label "Uang dikembalikan" |
-| DISPLAY-HISTORY | `guru_murid_baca.py:426` `_riwayat_program` | riwayat program guru; tidak berubah |
-| DISPLAY | `guru_murid_baca.py:263` `_order_baru` | label Baru saja, tanpa keputusan akses (lihat catatan terbuka) |
-
-**Pembaca penempatan setelah refund (D1)**
-
-| Pembaca | Perlakuan setelah refund |
-|---|---|
-| `orang_tua_kartu_les_baca.py:35,111` `_kelompok_order` | `fetchone` kosong = None, tanpa galat; kartu order direfund tidak memakai kelompok |
-| `guru_pertemuan_ortu.py:28,50` `_penempatan_order` | None, tanpa galat; `_penempatan_aktif` melewati order yang tidak AKTIF |
-| `jadwal_anak_baca.py:27-33` | None, tanpa galat; jadwal anak untuk order direfund tidak tampil |
-| `guru_murid_baca.py:426` `_riwayat_program` | tidak bergantung penempatan; riwayat pembelian order lunas tetap tampil |
-| `admin_pemasukan.py:130` | tidak bergantung penempatan (waktu dari `kelas_akses`); tidak berubah |
-| `jadwal_private_baca.py:83,88` `_berjadwal`, `terisi_penempatan` | slot dibebaskan; order direfund tidak AKTIF |
-| `jadwal_private_tawaran_antrean._lengkapi` | `fakta.aktif` False: tawaran order direfund tidak tampil (D4) |
-
-**Status keputusan (5 Des 2026)**
-
-- **D1 (penempatan dilepas): SELESAI.** Keputusan "cabut paket otomatis": refund menulis ledger dengan snapshot `kelompok_id`/`guru_id`, membatalkan pertemuan mendatang, lalu menghapus baris `jadwal_penempatan` dalam satu transaksi (`pengembalian_kelas.lepas_penempatan_order`, bukan `lepas_penempatan`). Honor sesi lampau (mulai sebelum refund berlaku) dihitung dari snapshot di `guru_honor_hitung._anggota_sesi` dan `_order_direfund_sesi`; order yang tidak direfund tidak berubah. Uji: `test_pengembalian_kelas_lepas.py`; mutan `honor-abaikan-snapshot`, `lepas-penempatan-dimatikan`, `snapshot-tidak-disimpan` di `test_pengembalian_kelas_mutasi.py`.
-- **D2 (baris penempatan tertinggal): SELESAI untuk refund.** Baris yang dihapus tidak lagi memblokir penempatan ulang anak yang sama dengan order baru (`jadwal_penempatan_anak`). Perpanjangan dan jalur pindah yang sudah ada tidak diubah (di luar scope).
-- **D3 (tampilan keanggotaan): SEBAGIAN.** `detail_kelompok` dan `_batas_akses_kelompok` membaca penempatan saat ini, jadi anak yang direfund hilang dari daftar anggota dan dari batas akses kelompok. Riwayat pembelian dan pemasukan tidak berubah (lihat tabel di atas).
-- **D4 (tawaran Private): SELESAI di antrean.** `baca_terbuka` tidak diubah: DB tawaran terpisah dan satu-satunya pemanggil produksi adalah `jadwal_private_tawaran_antrean`, yang menyaring lewat `fakta.aktif`. Uji `test_order_private_direfund_tidak_aktif_untuk_tawaran` mencakup gerbang fakta, bukan tawaran lengkap.
-- **F (pesan): SELESAI.** `jadwal_store._order_aktif` menolak order direfund dengan "paket sudah direfund" (uji `test_tempatkan_order_direfund_ditolak_dengan_pesan_jelas`).
-- **E (tampilan): admin SELESAI** (tombol di Detail tagihan, uji `test_pengembalian_kelas_http.py` dan mutasinya). Sisi orang tua dan murid hanya label "Dihentikan, uang dikembalikan".
-- **Tindak lanjut:** antrean jurnal admin dan kalender guru (`admin_antrean_jurnal.py`, `guru_jadwal_baca.py`, `guru_kalender_baca.py`) memakai INNER JOIN ke penempatan, jadi sesi Private lampau milik order direfund yang belum dijurnal hilang dari antrean itu (konfirmasi admin meminta guru mengirim laporan dulu). Temuan Low security review 5 Des yang belum dikerjakan: subquery lanjutan `bintang_guru_baca._SQL_LANJUT` belum memfilter order lanjutan yang direfund; CHECK `harian_refund` belum setara `pengembalian_kelas` (trim, typeof); `kelas_tunggakan` menekan pengingat per (anak, paket), bukan per order; form refund kelas tampil walau tabel belum dimigrasikan (submit 503 tanpa tulis).
-- **Uji belum ada.** `bintang_guru_baca._baca_lanjut` hanya terlindungi klausa bersama. Pemanggil `status_murid` (label Baru) belum diverifikasi terhadap refund.
+Nominal penuh (bawaan) atau sebagian 1 sampai tagihan-1; hanya order lunas; kode `lainnya` wajib keterangan. Uji:
+`test_pengembalian_kelas_{domain,schema,wiring,http,http_mutation,mutasi}.py` (mutan: trigger dan domain nominal, form
+tampil lagi sesudah refund, pembukuan mengabaikan refund). Catatan terbuka: keterangan "Lainnya" hanya menolak email dan
+nomor HP, sehingga nama anak bisa ikut tersimpan di ledger yang tidak bisa dihapus (pola sama dengan refund Peta).

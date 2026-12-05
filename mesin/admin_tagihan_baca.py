@@ -154,18 +154,21 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
         order = kon.execute("SELECT dibuat,kedaluwarsa FROM kelas_order WHERE id=?", (kode,)).fetchone()
         tagihan = pengembalian_kelas.tagihan_refund_kelas(kon, kode) or {}
         refund = pengembalian_kelas.baca_refund_kelas(kon, kode)
-    status = semua.status_seragam(semua.JENIS_KELAS, detail["status"])
+    # Refund kelas hanya catatan uang: paket tetap aktif, tetapi tampilan tagihan memakai label refund (sama dengan
+    # daftar Pembayaran) supaya baris "Uang kembali" tampil dan tagihan tidak terbaca lunas biasa.
+    mentah = d.STATUS_DIREFUND if refund is not None else detail["status"]
+    status = semua.S_DIREFUND if refund is not None else semua.status_seragam(semua.JENIS_KELAS, detail["status"])
     bukti = _bukti(detail["bukti"], semua.JENIS_KELAS)
     dibuat, kedaluwarsa = (order["dibuat"], order["kedaluwarsa"]) if order else (None, None)
     return {"jenis": semua.JENIS_KELAS, "order_id": kode, "siswa_id": detail["siswa_id"],
             "produk": semua.label_jenis(semua.JENIS_KELAS), "paket": semua._paket_kelas(detail["kode_paket"]),
             "nominal": detail["total"], "status": status, "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
-            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status),
-            "status_mentah": detail["status"], "rupiah": tagihan.get("tagihan"),
+            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, refund=refund is not None),
+            "status_mentah": mentah, "rupiah": tagihan.get("tagihan"),
             "refund_nominal": (refund or {}).get("nominal"),
-            # Refund hanya untuk paket lunas yang belum direfund (status mentah = aktif).
-            "bisa_refund": detail["status"] == kd.STATUS_AKTIF}
+            # Refund hanya catatan uang: paket tetap aktif sesudahnya, jadi gerbangnya juga "belum ada catatan refund".
+            "bisa_refund": detail["status"] == kd.STATUS_AKTIF and refund is None}
 
 
 def baca(path_admin, kode, sekarang_iso: str) -> Optional[dict]:

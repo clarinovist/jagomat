@@ -73,19 +73,16 @@ COPY_KONFIRMASI_REFUND_HARIAN = (
     "Catat uang kembali untuk langganan ini? Akses Latihan Harian anak berhenti saat ini juga. Aplikasi tidak "
     "mengembalikan dana; catatan ini ber-audit dan tidak dapat dibatalkan."
 )
-# Paket Belajar (kelas, 5 Des 2026): paket dihentikan saat refund dicatat; konfirmasi menyebut akibatnya persis.
+# Paket Belajar (kelas, 5 Des 2026, disederhanakan): refund hanya catatan uang; paket dan jadwal tidak diubah otomatis.
 COPY_KEBIJAKAN_REFUND_KELAS = (
     "Paket Belajar tidak ada uang kembali otomatis. Catat hanya untuk pengecualian yang diputuskan tim. "
-    "Paket dihentikan saat dicatat: pertemuan mendatang dibatalkan, kursi dan slot dilepas, dan akses Latihan "
-    "Harian dari paket ini berhenti. Honor pertemuan yang sudah dilaporkan guru tetap; laporan sesi lampau yang "
-    "belum dikirim tidak bisa diisi lagi sesudah refund, jadi minta guru mengirimnya dulu. Aplikasi hanya mencatat; "
-    "dana dikembalikan manual lewat rekening."
+    "Catatan ini hanya mencatat uang kembali: paket, akses, jadwal, kursi, dan honor tidak berubah. Bila paket perlu "
+    "dihentikan, lepas kursi atau slot dan batalkan pertemuan lewat menu Jadwal. Dana dikembalikan manual lewat rekening."
 )
 COPY_KONFIRMASI_REFUND_KELAS = (
-    "Catat uang kembali dan hentikan paket ini? Paket dihentikan, pertemuan mendatang dibatalkan, kursi dan slot "
-    "dilepas, dan akses Latihan Harian dari paket berhenti saat ini juga. Honor pertemuan yang sudah dilaporkan guru "
-    "tetap; laporan sesi lampau yang belum dikirim tidak bisa diisi lagi. "
-    "Aplikasi tidak mengembalikan dana; catatan ini ber-audit dan tidak dapat dibatalkan."
+    "Catat uang kembali untuk paket ini? Hanya uang yang dicatat: paket, akses, jadwal, kursi, dan honor tidak "
+    "berubah (atur sendiri lewat menu Jadwal bila perlu). Aplikasi tidak mengembalikan dana; catatan ini ber-audit "
+    "dan tidak dapat dibatalkan."
 )
 COPY_KONFIRMASI_REFUND = (
     "Catat uang kembali untuk order ini? Aplikasi tidak mengembalikan dana; catatan ini ber-audit "
