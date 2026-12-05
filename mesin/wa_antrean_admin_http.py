@@ -220,8 +220,9 @@ def _editor_templat(teks: str, token) -> str:
     if token is None:
         return '<details class="admin-aksi-ubah" name="templat-pesan">%s%s</details>' % (
             _summary_templat("Lihat"), _pratinjau(teks))
-    return '<details class="admin-aksi-ubah admin-templat-edit" name="templat-pesan">%s%s%s</details>' % (
-        _summary_templat("Ubah"), _form_templat(teks, token), _pratinjau(teks))
+    return ('<details class="admin-aksi-ubah admin-templat-edit" name="templat-pesan">%s'
+            '<div class="admin-templat-kolom"><div>%s</div><div>%s</div></div></details>' % (
+                _summary_templat("Ubah"), _form_templat(teks, token), _pratinjau(teks)))
 
 
 def _baris_templat(momen: str, teks: str, token) -> str:

@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 import admin_kurikulum_cetakan_ai_pages as ui_ai
 import admin_kurikulum_cp_pages as cp_ui
 import admin_kurikulum_pages as peta_ui
+import admin_pola
 from admin_komponen import e
 import kurikulum_kelas as kk
 import kurikulum_cp as kcp
@@ -28,6 +29,8 @@ RUTE_DETAIL_CP = "/admin/kurikulum/cp-detail"
 TANPA_DATA = "–"
 # Satu-satunya kurikulum yang ada di `kurikulum_katalog` saat ini (sumbu kurikulum, T6).
 KURIKULUM_ADA = ("Merdeka",)
+# Kurikulum dan jalur yang tampil di mockup tetapi belum dinyalakan (chip nonaktif "· nanti").
+KURIKULUM_NANTI = ("Cambridge", "OSN (pengayaan)")
 # Empat kolom ringkas (S2): bab, jenis soal, status, dan aksi; di HP tabel menjadi kartu (`admin-tabel-kartu`).
 KOLOM = ("Bab", "Jenis soal", "Status", "Aksi")
 # Kelas CSS pil status (mockup): hijau sudah ada, amber perlu disempurnakan, netral belum ada.
@@ -121,9 +124,9 @@ def _pemetaan_cp(b: hitung.RingkasanBab, per_grup: Mapping[Tuple[str, str], obje
     if not bagian:
         return '<p class="admin-meta">Grup bab ini belum ada di katalog CP.</p>'
     return (
-        '<details class="kur-cp"><summary class="admin-tautan admin-tautan-kecil">Pemetaan CP</summary>'
+        '<details class="kur-cp"><summary class="%s">Pemetaan CP</summary>'
         '<ul class="kurikulum-daftar" aria-label="Butir CP grup bab ini">%s</ul></details>'
-    ) % "".join(bagian)
+    ) % (admin_pola.KELAS_TOMBOL_BARIS, "".join(bagian))
 
 
 def _sel_aksi(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mapping[Tuple[str, str], object],
@@ -131,14 +134,11 @@ def _sel_aksi(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mappi
     """Aksi sebaris (mockup): Pemetaan CP, Pratinjau soal, lalu Cetakan (dan draf AI bila tersedia)."""
     aksi = []
     if b.jenis - len(b.variasi.tertutup) > 0:
-        aksi.append('<a class="admin-tautan admin-tautan-kecil" href="%s">Pratinjau soal</a>'
-                    % e(url_buat(kelas, b.nomor)))
+        aksi.append(admin_pola.tombol_baris("Pratinjau soal", url_buat(kelas, b.nomor)))
     if draf_ai and b.status in (hitung.STATUS_BELUM, hitung.STATUS_SEBAGIAN):
         # Tautan GET ke halaman cetakan bab itu; tombol POST (dengan sandi ulang) hanya ada di sana.
-        aksi.append('<a class="admin-tautan admin-tautan-kecil" href="%s">%s</a>'
-                    % (e(url_cetakan(kelas, b.nomor)), e(ui_ai.LABEL_TAUTAN_TABEL)))
-    aksi.append('<a class="admin-tautan admin-tautan-kecil" href="%s">Cetakan</a>'
-                % e(url_cetakan(kelas, b.nomor)))
+        aksi.append(admin_pola.tombol_baris(ui_ai.LABEL_TAUTAN_TABEL, url_cetakan(kelas, b.nomor)))
+    aksi.append(admin_pola.tombol_baris("Cetakan", url_cetakan(kelas, b.nomor)))
     return '<div class="kur-aksi">%s%s</div>' % (_pemetaan_cp(b, per_grup, token_cp), "".join(aksi))
 
 
@@ -200,7 +200,11 @@ def _tab_kelas(kelas_aktif: int) -> str:
 def _chip_kurikulum() -> str:
     chip = "".join(
         '<span class="admin-chip" aria-current="true">%s</span>' % e(nama) for nama in KURIKULUM_ADA)
-    return '<div class="admin-chip-baris"><span class="admin-meta">Kurikulum</span>%s</div>' % chip
+    nanti = "".join(
+        '<span class="admin-chip admin-chip-nanti" aria-disabled="true">%s · nanti</span>' % e(nama)
+        for nama in KURIKULUM_NANTI)
+    return ('<div class="admin-chip-baris"><span class="admin-meta">Kurikulum</span>%s%s</div>'
+            % (chip, nanti))
 
 
 def _angka(judul: str, angka: str, catatan: str) -> str:

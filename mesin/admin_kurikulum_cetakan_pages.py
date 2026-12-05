@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 import admin_kurikulum_cetakan_form as form
 import admin_labels
+import admin_pola
 import cetakan_pola as pola
 import cetakan_store as store
 import kurikulum_kelas as kk
@@ -226,14 +227,20 @@ def halaman_daftar(kelas: int, bab: kk.Bab, items: Sequence[store.ItemCetakan], 
 
     `atas` = ringkasan permintaan draf AI (C3) dan `ai` = kartu tombol draf AI; keduanya HTML jadi dari
     renderer sendiri (sudah di-escape), kosong bila tak berlaku."""
-    daftar = ('<ul class="kurikulum-daftar" aria-label="Cetakan bab ini">%s</ul>' % "".join(
-        _baris_daftar(i) for i in items)) if items else '<p class="admin-meta">Belum ada cetakan untuk bab ini.</p>'
     return (
         tab_kurikulum(TAB_KURIKULUM)
         + '<p class="admin-jejak"><a href="%s">Kurikulum</a> \u203a Cetakan</p>' % e(RUTE_KURIKULUM) + atas
         + '<section class="admin-kartu">%s<p><a class="admin-tombol" href="%s">Buat cetakan baru</a></p></section>'
         % (_kepala_bab(kelas, bab), e(url_baru(kelas, bab.nomor))) + ai
-        + '<section class="admin-kartu"><h2>Cetakan bab ini</h2>%s</section>' % daftar)
+        + _bagian_daftar(items))
+
+
+def _bagian_daftar(items: Sequence[store.ItemCetakan]) -> str:
+    """Daftar cetakan satu bab; kosong = keadaan kosong bermaskot (mockup), bukan satu baris teks."""
+    if not items:
+        return admin_pola.kosong("Belum ada cetakan", "Belum ada cetakan untuk bab ini.")
+    return ('<section class="admin-kartu"><h2>Cetakan bab ini</h2><ul class="kurikulum-daftar" '
+            'aria-label="Cetakan bab ini">%s</ul></section>' % "".join(_baris_daftar(i) for i in items))
 
 
 def _tombol_pratinjau() -> str:
@@ -259,6 +266,14 @@ def _pratinjau_baru(contoh: Sequence[pola.SoalCetakan]) -> str:
             'dari isian di bawah dan belum disimpan; kunci tidak ditulis tangan.</p>%s</section>' % (len(contoh), isi))
 
 
+def _bagian_baru_dan_pratinjau(token: Optional[Token], nilai: Optional[Dict[str, str]],
+                              pratinjau: Optional[Sequence[pola.SoalCetakan]]) -> str:
+    """Isian baru dan pratinjau 3 soal berdampingan (mockup): isian kiri, contoh kanan; satu kolom di HP."""
+    if pratinjau is None:
+        return _bagian_baru(token, nilai)
+    return '<div class="s4-dua-kolom">%s%s</div>' % (_bagian_baru(token, nilai), _pratinjau_baru(pratinjau))
+
+
 def halaman_baru(kelas: int, bab: kk.Bab, token: Optional[Token], nilai: Optional[Dict[str, str]] = None,
                  galat: Optional[str] = None, pratinjau: Optional[Sequence[pola.SoalCetakan]] = None) -> str:
     """Form cetakan baru; `nilai` (bila ada) = isian yang diketik sebelumnya (dipertahankan, di-escape).
@@ -268,8 +283,7 @@ def halaman_baru(kelas: int, bab: kk.Bab, token: Optional[Token], nilai: Optiona
         tab_kurikulum(TAB_KURIKULUM) + _balik("Kembali ke daftar cetakan bab", url_daftar(kelas, bab.nomor))
         + _umpan_balik(None, galat)
         + '<section class="admin-kartu">%s<p class="admin-meta">%s</p></section>' % (_kepala_bab(kelas, bab), e(COPY_PETUNJUK))
-        + ("" if pratinjau is None else _pratinjau_baru(pratinjau))
-        + _bagian_baru(token, nilai))
+        + _bagian_baru_dan_pratinjau(token, nilai, pratinjau))
 
 
 def _daftar_pola(c: pola.Cetakan) -> str:
