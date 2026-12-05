@@ -28,7 +28,7 @@ COPY_BUKTI_KOSONG = "Belum ada bukti transfer yang diunggah."
 COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
 COPY_BUKA = "Buka"
 COPY_UNDUH_PDF = "Unduh PDF"  # PDF selalu diunduh (lihat admin_verifikasi_http._header_bukti)
-COPY_SALIN = "Salin kode tagihan"
+COPY_SALIN = "Salin"
 # Nada chip per status seragam (`admin_pembayaran_semua.S_*`); status asing tampil netral.
 NADA_STATUS = {
     "menunggu": "perhatian",
