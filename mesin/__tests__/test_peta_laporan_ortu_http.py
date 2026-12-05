@@ -134,11 +134,16 @@ def test_terbit_tanpa_order_atau_penyimpanan_pesanan_belum_siap_tidak_tampil(dun
 
 
 def test_terbit_tetapi_direfund_tidak_tampil(dunia):
+    import schema_refund
+    import schema_transfer
     _lunas(dunia)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    schema_transfer.migrasikan(admin_store.BAWAAN)
+    schema_refund.migrasikan(admin_store.BAWAAN)
     with pesanan_dasar.buka(admin_store.BAWAAN, tulis_data=True) as kon:
         order_id = kon.execute("SELECT order_id FROM pesanan_order").fetchone()[0]
-        hasil = pesanan_admin.catat_refund(kon, order_id, operasi(90), "admin-sintetis", "lainnya", now)
+        hasil = pesanan_admin.catat_refund(kon, order_id, operasi(90), "admin-sintetis", "lainnya", now,
+                                           keterangan="Alasan sintetis untuk uji refund lainnya")
     assert hasil["status"] == pesanan_dasar.STATUS_DIREFUND
     _peta(dunia, dunia.a)
     isi, _ = _halaman_peta(dunia)

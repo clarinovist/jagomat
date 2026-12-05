@@ -110,7 +110,7 @@ KASUS = (
      ((PHTTP, "    if runtime is None:\n        return None\n    return (alur.AKSI_ULANG", "    return (alur.AKSI_ULANG"),),
      (H + "test_transfer_saja_halaman_hanya_transfer_tanpa_qris",)),
     ("T22-alasan-tolak-tidak-di-escape",
-     ((TPAGES, "<strong>{_e(tampilan.alasan_tolak)}</strong>", "<strong>{tampilan.alasan_tolak}</strong>"),),
+     ((TPAGES, "<strong>{_e(alasan)}</strong>", "<strong>{alasan}</strong>"),),
      (PG + "test_ditolak_menampilkan_alasan_ter_escape_dan_unggah_ulang",
       B + "test_ditolak_menampilkan_alasan_dan_unggah_ulang_kembali_menunggu")),
     ("T23-nominal-bukan-dari-tagihan",
