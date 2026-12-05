@@ -105,14 +105,7 @@ def gaya_layar(T):
 .admin-sel-sub.anak-tautan-belum {{ color: var(--admin-aksen-perhatian); font-weight: 700; white-space: nowrap; }}
 .admin-kartu-kaki .admin-tautan-teks {{ text-decoration: underline; text-underline-offset: 3px; }}
 
-/* Aturan, Riset, Riwayat ikut mockup */
-.riset-daftar > .admin-kartu-kepala > .admin-chip-baris {{ margin: 0; }}
-.riset-daftar > .admin-kartu-kaki {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3} {T.SP_4}; padding-top: {T.SP_4}; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
-.riset-ekspor {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; align-items: center; }}
-.riset-ekspor form {{ margin: 0; }}
-.riset-ekspor form + form {{ margin-top: 0; }}
-.riset-form-mulai:not(:target) {{ display: none; }}
-.riset-form-mulai:target {{ margin-bottom: {T.SP_4}; }}
+/* Aturan, Riwayat ikut mockup */
 .aturan-les .aturan-isian input[type=number]:not([type=hidden]):not([type=checkbox]):not([type=radio]) {{ width: 110px; max-width: 100%; margin-top: 0; }}
 .aturan-les .aturan-isian input[type=text]:not([type=hidden]):not([type=checkbox]):not([type=radio]) {{ width: 260px; max-width: 100%; margin-top: 0; }}
 .aturan-isian {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
