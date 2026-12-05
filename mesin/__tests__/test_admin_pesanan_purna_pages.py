@@ -27,6 +27,7 @@ def _purna(**ganti):
 def _detail(status="sudah_dibayar", **purna):
     return {"order_id": ORDER, "akun": "akun_a1a1a1a1", "status": status, "dibuat": "2026-11-18T10:00:00",
             "kedaluwarsa": "2026-11-19T10:00:00", "cara": "qris", "nominal": None, "jumlah_bukti": 0,
+            "rupiah": 49_000,  # tagihan dari pesanan_order, diisi handler (K1b)
             "langkah": ({"kode": "dibuat", "waktu": "2026-11-18T10:00:00", "jumlah": 0},),
             "purna": _purna(**purna)}
 
