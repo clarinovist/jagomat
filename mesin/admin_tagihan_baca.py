@@ -25,6 +25,7 @@ import harian_refund
 import kelas_dasar as kd
 import kelas_putusan
 import kelas_store
+import pengembalian_kelas
 import pesanan
 import pesanan_admin_order
 import pesanan_admin_transfer as pat
@@ -151,6 +152,8 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
         if detail is None:
             return None
         order = kon.execute("SELECT dibuat,kedaluwarsa FROM kelas_order WHERE id=?", (kode,)).fetchone()
+        tagihan = pengembalian_kelas.tagihan_refund_kelas(kon, kode) or {}
+        refund = pengembalian_kelas.baca_refund_kelas(kon, kode)
     status = semua.status_seragam(semua.JENIS_KELAS, detail["status"])
     bukti = _bukti(detail["bukti"], semua.JENIS_KELAS)
     dibuat, kedaluwarsa = (order["dibuat"], order["kedaluwarsa"]) if order else (None, None)
@@ -158,7 +161,11 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
             "produk": semua.label_jenis(semua.JENIS_KELAS), "paket": semua._paket_kelas(detail["kode_paket"]),
             "nominal": detail["total"], "status": status, "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
-            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status), "bisa_refund": False}
+            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status),
+            "status_mentah": detail["status"], "rupiah": tagihan.get("tagihan"),
+            "refund_nominal": (refund or {}).get("nominal"),
+            # Refund hanya untuk paket lunas yang belum direfund (status mentah = aktif).
+            "bisa_refund": detail["status"] == kd.STATUS_AKTIF}
 
 
 def baca(path_admin, kode, sekarang_iso: str) -> Optional[dict]:

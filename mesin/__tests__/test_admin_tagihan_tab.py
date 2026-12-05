@@ -1,5 +1,5 @@
 """Halaman Tagihan bertab (K1b): Ringkasan / Bukti (n) / Perjalanan lewat ?tab=, zona refund hanya di Ringkasan,
-anak sebagai tombol ke detail anak, dan kalimat "belum didukung" untuk jenis selain Peta. Data sintetis."""
+anak sebagai tombol ke detail anak, dan zona refund per jenis (Peta, Latihan Harian, Paket Belajar). Data sintetis."""
 from __future__ import annotations
 
 import re
@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_pembayaran_semua as bayar_semua  # noqa: E402
+import admin_pesanan_detail_pages as dui  # noqa: E402
 import admin_pesanan_http as ap  # noqa: E402
 import admin_tagihan_pages as tagihan_ui  # noqa: E402
 from admin_pesanan_kit import login_admin, minta_admin, order_lunas  # noqa: E402
@@ -67,9 +68,16 @@ def test_anak_menjadi_tombol_ke_detail_anak_admin(bayar, admin, lunas):
     assert re.search(r'<a class="admin-tombol[^"]*" href="/admin\?section=siswa&amp;id=\d+">Anak', isi)
 
 
-def test_zona_kelas_menyebut_belum_didukung_dan_harian_punya_zona_refund():
-    zona_kelas = ap._zona_tagihan({"jenis": bayar_semua.JENIS_KELAS, "status": bayar_semua.S_LUNAS}, False, None)
-    assert "belum didukung untuk jenis paket ini" in zona_kelas and "name=\"transfer_balik\"" not in zona_kelas
+def test_zona_kelas_tampil_untuk_paket_bisa_direfund_dan_kosong_selain_itu():
+    # Paket Belajar (5 Des 2026): zona refund tampil bila bisa direfund; tanpa token (baca saja) tidak ada form.
+    lunas = {"jenis": bayar_semua.JENIS_KELAS, "status": bayar_semua.S_LUNAS, "bisa_refund": True,
+             "rupiah": 250000, "nominal": 250000}
+    zona_kelas = ap._zona_tagihan(lunas, False, None)
+    assert dui.COPY_KEBIJAKAN_REFUND_KELAS in zona_kelas and "name=\"transfer_balik\"" not in zona_kelas
+    assert "belum didukung" not in zona_kelas
+    zona_form = ap._zona_tagihan(lunas, False, ("csrf-sintetis", "tinjauan-sintetis"))
+    assert "name=\"transfer_balik\"" in zona_form and dui.COPY_KONFIRMASI_REFUND_KELAS in zona_form
+    assert ap._zona_tagihan({**lunas, "bisa_refund": False}, False, None) == ""
     # Latihan Harian (5 Des 2026): zona refund ikut tampil; tanpa token (baca saja) tidak ada form.
     zona_harian = ap._zona_tagihan({"jenis": bayar_semua.JENIS_HARIAN, "status": bayar_semua.S_LUNAS,
                                     "bisa_refund": True, "rupiah": 49000, "nominal": 49001}, False, None)

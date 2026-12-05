@@ -143,9 +143,10 @@ def test_order_asing_404_tanpa_tulis(server, admin, lunas):
     assert kode == 404 and _refund_tercatat(server) == 0
 
 
-def test_kor_belum_didukung_400_tanpa_tulis(server, admin, lunas):
+def test_kor_tanpa_skema_kelas_503_tanpa_tulis(server, admin, lunas):
+    """Paket Belajar (kor_) kini lewat domain kelas (5 Des 2026); skema kelas tak ada di DB uji ini = 503, tanpa tulis."""
     kode, _isi, _t = kirim(server, admin, ORDER_KOR)
-    assert kode == 400 and _refund_tercatat(server) == 0
+    assert kode == 503 and _refund_tercatat(server) == 0
 
 
 def test_order_belum_lunas_409_tanpa_tulis(server, admin, hidup):
