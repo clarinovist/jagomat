@@ -45,10 +45,7 @@ JENIS_GABUNGAN = ("Semua", "Pembayaran", "Akun", "Jadwal", "Harga", "Sakelar", "
 # Jenis yang chip-nya disembunyikan bila section terkait dijadwalkan mati (DROP AI); data lamanya tetap ada.
 SECTION_JENIS_GABUNGAN = {"AI": "ai"}
 # Satu catatan kecil di bawah daftar gabungan.
-CATATAN_GABUNGAN = (
-    '<p class="admin-meta">Perubahan lembaga dan aturan honor belum tercatat di riwayat. '
-    'Riwayat per guru atau per anak juga tampil di tab Riwayat halaman detailnya.</p>'
-)
+CATATAN_GABUNGAN = '<p class="admin-meta">Perubahan lembaga dan aturan honor belum tercatat di riwayat.</p>'
 
 
 def nav_riwayat(aktif=None) -> str:

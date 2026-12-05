@@ -414,3 +414,15 @@ def test_chip_ai_tidak_dirender_selama_section_ai_akan_dimatikan(monkeypatch):
     assert "jenis=Akun" in halaman
     monkeypatch.setattr(admin_pages, "SECTION_AKAN_DIMATIKAN", frozenset())
     assert "AI" in H.jenis_chip_tampil()
+
+
+def test_catatan_gabungan_hanya_kalimat_cakupan_tanpa_catatan_desainer(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert H.CATATAN_GABUNGAN in halaman
+    assert "Riwayat per guru atau per anak" not in halaman
