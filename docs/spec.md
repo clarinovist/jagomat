@@ -90,7 +90,7 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   preview/backup/cutover; bukan sekadar menghapus login atau bukti immutable.
 - Funnel publik, Paket Coba, pembayaran transfer, deposit/voucher Peta, serta perilaku Panel Guru v2 dan
   Latihan Harian per fitur: lihat [cakupan fitur rinci](cakupan-rinci.md#kontrak-per-fitur-rinci).
-- [Backup operasional](operational-backup.md) manual mencakup core, riset dan foto;
+- [Backup operasional](operational-backup.md) manual mencakup core, riset dan foto (panel admin Riset konsumen dicabut 5 Des 2026; penyimpanan `riset-konsumen.db` dan backupnya tetap sampai data dihapus lewat operasi terpisah berizin);
   scheduler/off-site otomatis belum tersedia, bukan janji pemulihan seluruh VPS.
 
 ## Batas dan keputusan

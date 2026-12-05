@@ -191,15 +191,14 @@ Satu guard
   Hapus chat/cabut izin tersedia walau provider mati; tombstone/purge, memori,
   hasil latihan, backup dan provider mempunyai batas retensi berbeda.
 - Akun, persetujuan awal, sensor internal opt-in, panel admin/tema, dukungan akun,
-  riset publik dan wawancara privat tersedia. Sensor bukan bukti efektivitas belajar.
+  riset publik tersedia (panel wawancara privat admin dicabut 5 Des 2026). Sensor bukan bukti efektivitas belajar.
   Persetujuan awal (Pintu Masuk F5, 3 Des 2026, kode lokal): tombol utama "Setuju dan lanjut" hanya menyimpan pilihan
   yang dicentang (bawaan kosong); "Setuju dan aktifkan semua pilihan" sekunder. Pilihan kategori topik Pendamping
   tidak lagi ditampilkan dan server selalu menyimpan `chat=0`; `policy_store.VERSI` tidak berubah (tanpa persetujuan ulang).
 - Menu admin (kerangka 6 grup + Lainnya; F4–F5 mengisi grup Orang): Hari ini; Pembayaran (Kotak masuk,
   Harga & rekening); Kelas & jadwal (Penempatan & peserta, Kelompok Mini, Jadwal Private, Ketersediaan guru,
   Pesan WhatsApp); Orang (Anak & orang tua, Guru, Lembaga); Konten (Kurikulum, Topik Cek Kemampuan, Templat
-  pesan, Profil guru publik); Sistem (Sakelar fitur, Aturan les, Riwayat admin); Lainnya terlipat (Riset
-  konsumen, Laporan). Semua id section lama tetap sah dan menyorot butir induknya (`section=langganan` →
+  pesan, Profil guru publik); Sistem (Sakelar fitur, Aturan les, Riwayat admin); Lainnya terlipat (Laporan). Semua id section lama tetap sah dan menyorot butir induknya (`section=langganan` →
   Ringkasan, tanpa butir menu); Pendaftaran mandiri menjadi bagian `#pendaftaran` di Pengaturan layanan
   (`/admin?section=pendaftaran` mengalihkan 303). Menu Keluarga hilang: `section=keluarga` tanpa `id`
   mengalihkan 303 ke Anak & orang tua › Akun lama, sedangkan detail akun lama tetap di rute itu.
@@ -252,9 +251,7 @@ Satu guard
   guru publik pindah ke Konten. Kurikulum per kelas (Kelas 1–6) memakai chip kurikulum, pemetaan CP dan
   cetakan "+ Tambah butir" (render N+1), serta Pratinjau soal dan Cetakan sebagai halaman sendiri dengan
   pratinjau sebelum simpan draf; Templat pesan memakai satu editor + pratinjau gelembung.
-- **Riset, Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`, grup Lainnya)
-  menampilkan daftar dulu dengan tab GET Wawancara/Matriks (bukan butir menu kedua), formulir "+ Mulai
-  wawancara" di balik `<details>`, status per topik di detail, dan zona bahaya tarik consent tetap apa adanya.
+- **Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik); rutenya kini 404 dan butirnya tidak ada di menu.
   Sakelar fitur (`/admin/sakelar`, K3; KP-36 P9-5) memuat SATU tabel per area dalam SATU form `#form-sakelar`:
   14 sakelar `feature_switch` dan 16 sakelar Pengaturan les, satu sandi ulang, satu tombol simpan. Hanya sakelar
   yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Penjelasan (dampak, akibat mati, sumber, revisi)
@@ -278,8 +275,7 @@ Satu guard
   baca-saja untuk enam bulan WIB terakhir: "Pemasukan per bulan" (pembayaran lunas semua jenis) dan "Honor guru
   per bulan" (total per bulan tanpa nama guru; mati bila sakelar honor mati). Galat baca menjadi pesan di kartu
   itu, halaman tetap 200. "Ruang tumbuh" tidak dibangun (belum ada sumber data). `?section=laporan` mengalihkan 303.
-  Rute baru 404 identik untuk anonim/guru/murid. Riset konsumen: daftar wawancara berbentuk tabel
-  Kode/Sumber/Waktu/Status/Topik; status "Tidak relevan" belum ada karena CHECK status di skema riset.
+  Rute baru 404 identik untuk anonim/guru/murid.
 - Admin melihat **Pemakaian guru** (`/admin/pemakaian`, baca-saja; satu butir menu **Guru**, K8, plus tab
   Pemakaian di detail tiap guru): per akun guru per minggu
   WIB, 8 minggu terakhir: minggu aktif, sesi dibuat/selesai/dikonfirmasi, median lama anak,

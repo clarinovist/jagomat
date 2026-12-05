@@ -24,7 +24,7 @@ mengerjakan latihan; **admin** = pengelola lintas keluarga dengan batas akun khu
   lainnya"); umur hanya tampil bila waktu awalnya tercatat. Tanpa penanggung jawab
   dan pencarian global (belum ada fiturnya). Aktivitas mengelompokkan sesi berurutan
   siswa/hari WIB tanpa mengubah bukti. Rute Perlu ditangani tetap hidup; pencarian
-  identitas dan ekspor riset tetap POST privat. Label login tertaut tidak meniadakan
+  identitas tetap POST privat. Label login tertaut tidak meniadakan
   kemungkinan akses akun lama melalui kecocokan nama.
 
 - [Persetujuan awal](persetujuan-awal.md) menyatukan Terms, Privacy, dan pilihan
@@ -44,14 +44,7 @@ mengerjakan latihan; **admin** = pengelola lintas keluarga dengan batas akun khu
   dan gate rilis. Snapshot lama/kunci/diagnosis tetap. Paket cetak
   mandiri 6 tantangan KPK/pencacahan kelas5 memiliki solusi terpisah tanpa akun,
   penyimpanan jawaban, atau kaitan ke diagnosis/penguasaan aplikasi.
-- Panel privat admin `/admin/riset` menyimpan wawancara eksploratif konsumen
-  dalam database terpisah tanpa hubungan ke akun keluarga/siswa. Instrumen hybrid
-  berversi memisahkan jawaban/kutipan responden, coding, dan catatan interviewer;
-  jawaban boleh berstatus tidak dibahas/tidak tahu tanpa dipaksa lengkap. Hanya admin
-  dengan sesi cookie hidup yang dapat membaca atau menulis. Kontak, nama, sekolah,
-  foto, rekaman, dan jawaban soal anak tidak disimpan; consent, redaksi, penarikan,
-  retensi 90 hari, matriks ber-denominator, serta ekspor anonim CSV/JSON dipagari.
-  Hitungan studi bukan klaim populasi, PMF, atau keputusan launch otomatis.
+- Panel privat admin Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik). Wawancara eksploratif konsumen yang masih tersimpan di database terpisah tanpa hubungan ke akun keluarga/siswa tidak lagi bisa dibuka admin dari panel; penghapusan datanya dilakukan lewat operasi berizin terpisah. Hitungan studi lama bukan klaim populasi, PMF, atau keputusan launch otomatis.
 - Pusat publik read-only `/riset` dan PDF unduhannya menyajikan business case
   peluang pasar/unit economics, strategi persaingan, psikologi konsumen, serta
   validasi GTM. Ia membedakan fakta, proxy, asumsi, hasil hitung, dan rekomendasi;

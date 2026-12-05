@@ -233,9 +233,7 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   Jadwal, Status guru, Batch, AI; baca-saja, maks 200 per sumber) lalu `saring` (Jenis, pengelola, tanggal WIB, halaman 25)
   dan `alamat_lama` (303 untuk `sumber=panel|batch|ai|guru` tanpa `id`). `admin_riwayat_pages.render_riwayat_gabungan`
   merender tabel + chip Jenis (`JENIS_GABUNGAN` harus sama dengan `JENIS`). Render tab lama (`render_riwayat*`,
-  `render_audit_batch`) tak lagi dipanggil rute; tetap diekspor karena `admin_pages.py` mengimpornya. `admin_research_pages.tab_riset` menjadikan Matriks tab
-  GET di halaman daftar (bukan tautan kepala), dan formulir "+ Mulai wawancara" ada di balik `<details>`.
-  Daftar wawancara berbentuk tabel Kode/Sumber/Waktu/Status/Topik (`admin-tabel-kartu`; metadata saja).
+  `render_audit_batch`) tak lagi dipanggil rute; tetap diekspor karena `admin_pages.py` mengimpornya. Panel Riset konsumen (`admin_research_http.py`, `admin_research_pages.py`, `admin_research_service.py`) dicabut 5 Des 2026; modul penyimpanan `research_*` tetap sampai tahap 2.
 - `admin_profil_guru_pages.py` → `admin_profil_guru_http.py` + `profil_guru_settings.py` untuk
   `/admin/profil-guru`; `funnel_http._profil_guru` membaca `tampil=1` dengan cache 30 detik dan
   mengoper kartu ke halaman contoh/paket coba.

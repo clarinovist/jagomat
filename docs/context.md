@@ -31,7 +31,7 @@ terhadap `mesin/`. Alur: topik/generator → penyajian tersimpan → tinjauan/di
   Aturan penempatan fitur admin baru (tujuh titik sambung, grup Laporan, hak akses per grup, pohon
   keputusan): [admin-penempatan-fitur.md](admin-penempatan-fitur.md).
 - Empat DB durable inti: belajar, Pendamping (sejak tahap C skema v5: tabel dihapus, berkas tetap ada tanpa tabel), kontrol AI, kontrol admin; auth
-  `sandi.json` ikut bundle backup. Riset konsumen mempunyai DB/retensi/backup terpisah.
+  `sandi.json` ikut bundle backup. Riset konsumen mempunyai DB/retensi/backup terpisah (panel admin-nya dicabut 5 Des 2026; DB dihapus lewat operasi terpisah berizin).
   Sesi/transient bukan pengganti state durable; detail inventaris di runbook.
   `scripts/operational_backup.py` menambahkan envelope core+riset+lampiran
   (+ `sakelar.db`/`kurikulum.db`/`cetakan.db` opsional, manifest v2) saat quiescent dan transfer privat tervalidasi; `mesin/cadangkan.sh` fetch-only, tanpa prune.
