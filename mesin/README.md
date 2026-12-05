@@ -112,7 +112,7 @@ keluaran terisolasi, bukan asumsi CLI mengorkestrasi siklus terpandu.
 | Belajar/laporan | `diagnosis.py`, `learning_cycle.py`, `learning_cycle_service.py`, `reports.py`, `mastery_*` |
 | Halaman/HTTP | `web.py`, `*_http.py`, `*_pages.py`, `teacher_shell.py`, `child_*` |
 | Layanan | `assistant_*`, `ai_*`, `subscription_*`, `midtrans_*`, `admin_*`, `research_*` |
-| Gaya | `design_tokens.py`, `style_stitch.py`, `teacher_style.py`, `admin_style.py`, `child_*_style.py` |
+| Gaya | `design_tokens.py`, `style_stitch.py`, `teacher_style.py`, `admin_style.py` (+ `admin_style_theme/components/features/pages.py`), `child_*_style.py` |
 
 Peta façade dan alasan boundary: [referensi arsitektur](../docs/architecture-reference.md).
 `konten/` internal guru, `publik/` aset publik; jangan mencampurkan keduanya.

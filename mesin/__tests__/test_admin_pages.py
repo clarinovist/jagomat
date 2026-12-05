@@ -330,7 +330,9 @@ def test_kelola_akun_satu_pintu_dan_konfirmasi_login_eksplisit():
 
 def test_css_scoped_memakai_token_dan_responsif():
     css = admin_style.GAYA_ADMIN
-    sumber = Path(admin_style.__file__).read_text(encoding="utf-8")
+    berkas = sorted(Path(admin_style.__file__).parent.glob("admin_style*.py"))
+    assert len(berkas) >= 5  # façade + bagian tema/komponen/fitur/layar
+    sumber = "".join(p.read_text(encoding="utf-8") for p in berkas)
 
     assert "body.admin-readonly" in css
     assert "@media (max-width: 51.25rem)" in css

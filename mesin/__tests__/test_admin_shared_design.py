@@ -47,7 +47,8 @@ def test_admin_tidak_memiliki_skala_tipe_radius_sendiri():
     ):
         assert deklarasi in _aturan(selector)
     assert 'min-height: ' + T.TINGGI_KONTROL in _aturan('.admin-kartu button:not(.tombol-mata)')
-    sumber = (ROOT / 'admin_style.py').read_text()
+    # admin_style dipecah per bagian; semua berkas admin_style*.py ikut diperiksa.
+    sumber = ''.join(p.read_text() for p in sorted(ROOT.glob('admin_style*.py')))
     assert not re.search(r'font-size:\s*[\d.]+(?:px|rem)', sumber)
     assert not re.search(r'border-radius:\s*[\d.]+(?:px|%)', sumber)
 
