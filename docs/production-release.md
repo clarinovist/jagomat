@@ -6,24 +6,36 @@ SHA/pin/status lama bukan target deploy saat ini. Pin/mode otoritatif source ada
 Kontrak [mode](#kontrak-mode-dan-bootstrap) dan [operasi](#deploy-rutin-vs-migrasi)
 tetap berlaku. Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
 
-Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py`**
-(sha256 `9e41e9b8f44fc5e1…`, dipasang 3 Des 2026 di rilis gabungan dari `1be64797…`; cadangan lama `/opt/osn/osn-deploy.bak-20261203T074254`), jadi sumbernya terlacak di Git; hanya satu
-jalur `docker run` untuk container `osn-mesin` (rollback memanggil fungsi yang sama dengan
-konfigurasi lama). Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan
-deployer tetap perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit.
+Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py` per commit 21098113..09e7c242**
+(sha256 `87854d90e0593fce…`, dipasang 5 Des 2026 di rilis refund2; cadangan deployer `9e41e9b8…` di `/opt/osn/osn-deploy.bak-20261205T174450`,
+cadangan lebih lama `/opt/osn/osn-deploy.bak-20261203T074254`), jadi sumbernya terlacak di Git. Hanya satu fungsi `docker run`
+(`Docker.jalankan`) yang dipakai jalur utama dan rollback, jadi `ENV_TETAP` (tanpa `RISET_BERKAS_DB`, dengan `PENDAMPING_AKTIF=0`),
+mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan deployer tetap
+perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
+deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
-## Catatan rilis: migrasi aditif `pengembalian_kelas` (belum dirilis)
+## Rilis: refund disederhanakan (Paket Belajar hanya catatan uang), refund Peta nominal sebagian, sandi awal guru dibuat sistem, sandi admin di Aturan les, K3 Riset konsumen dicabut, ganti deployer — LIVE 5 Desember 2026 sore (09e7c242)
 
-- **Skema:** tabel `pengembalian_kelas` (append-only, namespace `pengembalian_*`, tanpa bump `user_version`) dipasang lewat migrator operator `mesin/pengembalian_kelas_migrasi.py --database <admin-control.db>` (exit 2 bila ledger kelas belum terpasang). Probe `PROBE_PENGEMBALIAN_SKEMA` ikut `PROBE_SKEMA`; blok `PROBE_IMAGE` memasang tabel di container sintetis dan melewati image lama tanpa modul. Pin recovery belum dibuat; migrasi produksi hanya dalam rilis yang diizinkan, dengan backup, rehearsal, dan recovery.
+**Deploy:** controlled `deploy-v2` mode **migrasi** memasang **09e7c242** (`09e7c242006957f02ff2fbb30df05b80fee3c907`, digest `sha256:af619ce6…1877`) dengan recovery baru **faeb8f5b** (`recovery-refund2-20261205` = 0f57404d live + K3 tahap 1/2 + berkas lapisan data `admin_store_core`, `schema_harian_langganan`, `harian_langganan_store`, `harian_langganan_dasar`, `schema_refund_nominal`, `schema_pengembalian_kelas` byte-identik main; digest `sha256:65ab1ce5…3478`), menggantikan 0f57404d. **Kontrak bergeser** `847bbd1d…` → `1bc7c03d…`; kandidat = recovery. **Deployer host diganti** `9e41e9b8…` → `87854d90…` (langkah `install-deployer` setelah arsip approval dan sebelum policy/prepare; deployer lama memprobe `research_store` yang sudah tidak ada di kedua image). **Migrasi aditif** `nominal_refund` dan `pengembalian_kelas` (admin-control.db, append-only, tanpa bump `user_version`) di dalam hold setelah backup terverifikasi dan tersalin lokal (`MIGRASI_NOMINAL_PENGEMBALIAN_OK`; `sebelum` [false, false], idempoten, integrity + FK bersih, 0 baris). `harian_refund` (latihan.db) dibuat lazy oleh kandidat. Policy root diperbarui (recovery faeb8f5b, kontrak 1bc7c03d, deployer 87854d90, `enabled` tetap false). Approval 0f57404d (`f6866c02…`) diarsipkan sebelum `install-deployer`.
 
-## K3 tahap 2: store Riset konsumen dicabut (belum dirilis)
+**riset-konsumen.db tidak disentuh:** berkas tetap di volume (90.112 byte, mtime 20 Nov, sha `97859f82…` sama dengan hash mentah saat hold; `reopen` mencocokkan ulang). Container baru tidak lagi menerima `RISET_BERKAS_DB`. Backup terpisah `riset-separate.db` ada di bundle kit. Penghapusan berkas itu tetap operasi terpisah berizin.
+
+**CI & Kit:** push `47510118166` hijau; dispatch `47510132813` hijau (`compatible`/`pair_verified` true). Kit lokal `docs/plan/deploy-rilis-refund2-20261205` (turunan kit admin: REV_OLD 0f57404d, OLD_CONTRACT 847bbd1d, G1d image 0f57404d + recovery 8ff6e732 dengan deployer lama; `migrate`/`pulihkan-migrasi` dari kit refund 4 Des; `install-deployer` + `restore-deployer`; `prepare` menjalankan PROBE_SKEMA deployer baru terhadap container lama). `uji_kit.py` 45/45 (simulasi `UJI_MESIN` 09e7c242, `UJI_LAMA` f30cbe31). `PERSIAPAN_OK`, latihan G1b/G1c/G1c2/G1d lulus. Hold: backup 5 berkas + riset, pelengkap 4, dry-run bundle, rehearsal C–B–C, hash lokal cocok, migrasi, deploy exit 0, `LIVE_ADMIN_HEALTHY`; cleanup 4 folder, backup induk tetap.
+
+**Verifikasi:** postcheck lulus (container healthy, revisi 09e7c242, `nominal_pengembalian_valid`, `harian_refund_absen_atau_sah`, galat log nol, histori hash utuh, config pulih). Smoke publik `https://jagomat.id`: `/` 200, `/akun` 401, `/murid/` 303. Test deployer/probe/kontrak lokal: 476 + 154 + 5 lolos. Bukti test fitur = test terarah lokal per batch; full suite tidak dijalankan (keputusan Pemilik). Merah pra-ada yang dicatat di rilis 0f57404d (`test_design_roles`, `test_type_scale`, `test_batas_soal` ×2, `test_harga_rilis_mutation[probe-image-tanpa-foreign-key-check]`, refund 400≠409) sudah hijau di 3b16c62c/0685fae6; test hierarki Hari ini (regex grup Sistem) diperbaiki di 6e9adc0c.
+
+## Catatan rilis: migrasi aditif `pengembalian_kelas` (dirilis 5 Des 2026, 09e7c242)
+
+- **Skema:** tabel `pengembalian_kelas` (append-only, namespace `pengembalian_*`, tanpa bump `user_version`) dipasang lewat migrator operator `mesin/pengembalian_kelas_migrasi.py --database <admin-control.db>` (exit 2 bila ledger kelas belum terpasang). Probe `PROBE_PENGEMBALIAN_SKEMA` ikut `PROBE_SKEMA`; blok `PROBE_IMAGE` memasang tabel di container sintetis dan melewati image lama tanpa modul. Dimigrasi di produksi dalam hold rilis 09e7c242 (recovery faeb8f5b), setelah backup dan rehearsal. DDL final tanpa kolom snapshot (refund Paket Belajar hanya catatan uang, adaa0657).
+
+## K3 tahap 2: store Riset konsumen dicabut (dirilis 5 Des 2026, 09e7c242)
 
 - **Isi:** modul `research_store.py`, `research_schema.py`, `research_instrument.py`, dan `research_backup.py` dihapus beserta sambungannya: `serve.py`, `berkas_data.py`, `admin_maintenance.py` (retensi riset), `launch_preview.py`, env `RISET_BERKAS_DB` di Dockerfile dan `ENV_TETAP`, probe riset di `scripts/deploy.py`, cek riset di `scripts/verify_release_image.py`, serta `operational_backup.py` dan `backup_harian.py` yang tidak lagi mewajibkan riset. `jurnal_wal` dipertahankan. Halaman publik `/riset` tidak berubah.
 - **Skema:** tanpa migrasi. Kode ini tidak membuat, membaca, atau menghapus `riset-konsumen.db`. Berkas sisa di volume produksi dihapus lewat operasi terpisah berizin, setelah backup rutin terakhir terverifikasi (belum dilakukan). Salinan `backup_harian` yang masih mewajibkan berkas itu harus sudah diganti sebelum berkas dihapus.
 - **Backup:** bundle baru tidak memuat `riset-separate.db`. Bundle lama yang memuatnya tetap diterima dan ditandai `riset_lama_diabaikan`; integritas dan mode privat tetap diperiksa, isinya tidak dibaca.
-- **Rollback:** image tahap 1 tetap bisa dipakai pada volume yang masih memuat `riset-konsumen.db` maupun yang tidak. Probe baru tidak membutuhkan berkas itu (diuji di `test_deployer.py`). Pasangan image-volume ini belum diuji di container nyata; uji itu dijalankan di CI atau remote terisolasi sebelum rilis.
-- **Pin yang diganti saat rilis:** `recovery_contract` dan `recovery_revision` di `scripts/release-metadata.json`, serta `RECOVERY_SHA` di `.github/workflows/deploy.yml`. Kontrak berubah karena `research_store.py` dan `research_schema.py` keluar dari sidik kontrak, sehingga `test_release_contract_compatibility` tetap merah sampai pin itu diganti.
-- **Deployer host:** `/usr/local/bin/osn-deploy` di VPS masih salinan lama yang mengimpor `research_store`. Penggantiannya memerlukan persetujuan tersendiri dan harus terpasang sebelum image tahap 2 dipasang.
+- **Rollback:** image tahap 1 tetap bisa dipakai pada volume yang masih memuat `riset-konsumen.db` maupun yang tidak. Probe baru tidak membutuhkan berkas itu (diuji di `test_deployer.py`). Pada rilis 09e7c242, rehearsal C–B–C dan PROBE_SKEMA kedua image berjalan di VPS terhadap salinan volume yang masih memuat berkas itu.
+- **Pin:** `recovery_revision` faeb8f5b dan `recovery_contract` 1bc7c03d (09e7c242).
+- **Deployer host:** diganti ke `87854d90…` (tanpa `research_store`) sebelum `prepare` rilis 09e7c242; cadangan `9e41e9b8…` disimpan.
 
 ## Rilis: audit visual admin 21 menu ikut mockup "Admin Jagomat baru" (Hari ini lima grup + Sudah saya hubungi, Kesiapan layanan, Harga, Sakelar, Ketersediaan, Penempatan Sesi N/T, dll.) — LIVE 4 Desember 2026 malam (0f57404d)
 
