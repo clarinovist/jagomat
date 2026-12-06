@@ -115,8 +115,8 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
   Pendamping dibuang tanpa ubah VERSI, tombol ganti anak ditunda). Selisih dari mockup: tombol "Chat admin" di
   halaman Tidak ada tidak dibuat (butuh konfigurasi dukungan di modul tanpa akses data); 404 varian lain
   ("Sesi tidak ada", "Berkas hilang") tetap teks lama.
-- Buat tugas guru: pilihan tingkat kesulitan **Campur** tampil "segera" (belum dibangun) dan menunggu keputusan
-  Pemilik: satu sesi di generator berisi satu level, dan level sesi dipakai diagnosis serta siklus belajar.
+- Buat tugas guru: pilihan tingkat kesulitan **Campur** dibuang dari layar (keputusan Pemilik 7 Des 2026): satu sesi
+  di generator berisi satu level, dan level sesi dipakai diagnosis serta siklus belajar.
   **Kompetensi** (satu template dari komposisi topik) dan **Simpan draf** (per perangkat, tanpa skema baru) sudah
   LIVE sejak rilis 453d12a6 (3 Des 2026 malam).
 - Lencana untuk guru belum dibangun.
@@ -150,4 +150,3 @@ Menunggu keputusan Pemilik:
 - Cari anak lewat 4 digit WhatsApp di Anak & orang tua (privasi).
 - Nama kelompok di pesan WhatsApp.
 - Momen WhatsApp untuk ganti guru.
-- Campur.

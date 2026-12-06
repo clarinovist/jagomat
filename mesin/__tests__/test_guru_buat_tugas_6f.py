@@ -1,7 +1,7 @@
 """P6f: form Buat tugas v2 mengikuti mockup; server menerima untuk/topik/jumlah/tenggat dan kesulitan.
 
 Kompetensi aktif (pilihan per topik, lihat test_guru_tugas_kompetensi); Tingkat kesulitan tiga pilihan (keputusan
-3 Des 2026) dan Campur nonaktif ("segera"). Kelas tampilan saja dengan skrip berhash CSP.
+3 Des 2026); Campur dibuang dari layar (keputusan Pemilik 7 Des 2026). Kelas tampilan saja dengan skrip berhash CSP.
 """
 from __future__ import annotations
 
@@ -31,8 +31,8 @@ def test_form_v2_isian_mockup_dan_hanya_nama_yang_diterima_server(server, jadwal
         assert label in form, label
     assert set(re.findall(r'name="([^"]+)"', form)) == {
         "token", "untuk", "topik", "kompetensi", "jumlah", "tenggat", "kesulitan", "aksi"}
-    assert form.count("segera") == 1 and "<select disabled>" not in form  # hanya Campur
-    assert form.count('type="button" disabled') == 1  # hanya Campur
+    assert "segera" not in form and "<select disabled>" not in form
+    assert "Campur" not in form and 'type="button" disabled' not in form  # Campur dibuang (Pemilik 7 Des 2026)
     assert re.findall(r'name="jumlah" value="(\d+)"', form) == ["5", "8", "10", "15", "20", "30"]
     assert 'value="8" checked' in form
     assert re.findall(r'name="kesulitan" value="(\w+)"', form) == ["mudah", "sedang", "sulit"]

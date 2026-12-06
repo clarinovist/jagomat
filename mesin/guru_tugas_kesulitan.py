@@ -6,7 +6,8 @@ urutan `templates.LEVEL`. Di ujung urutan (P1 untuk "di bawah", P6 untuk "di ata
 tugas ditolak, bukan digeser diam-diam.
 
 Label relatif ("Di bawah kelasnya", "Sesuai kelas", "Di atas kelasnya") hanya untuk panel guru. Modul ini murni:
-tanpa baca DB dan tanpa HTML. Campur belum dibangun, karena satu sesi berisi satu level di generator.
+tanpa baca DB dan tanpa HTML. Campur tidak dibangun (keputusan Pemilik 7 Des 2026): satu sesi berisi satu level di
+generator, dan level itu dipakai diagnosis serta siklus belajar.
 """
 from __future__ import annotations
 

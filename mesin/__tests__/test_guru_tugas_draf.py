@@ -301,7 +301,7 @@ def test_form_bawaan_punya_simpan_draf_tanpa_name_sebelum_kirim(server, jadwal, 
     assert form.count(TOMBOL_DRAF) == 1
     assert form.index(TOMBOL_DRAF) < form.index(">Kirim tugas</button>")
     assert 'id="bt-draf-status" aria-live="polite"' in form
-    assert form.count('type="button" disabled') == 1  # hanya Campur
+    assert 'type="button" disabled' not in form  # Campur dibuang (Pemilik 7 Des 2026)
 
 
 def test_kartu_pratinjau_punya_simpan_draf_sebelum_kirim_tugas_ini(server, jadwal, jam, v2_hidup):

@@ -7,7 +7,7 @@ tugas). Tombol bawaan "Pratinjau soal" dan "Kirim tugas" memakai aksi itu; setel
 kartu pratinjau yang punya tombolnya sendiri.
 Simpan draf (localStorage per perangkat, skrip Draf): tombol type=button tanpa name; form memuat data-draf-akun.
 Tingkat kesulitan (keputusan Pemilik 3 Des 2026): Mudah, Sedang, Sulit dengan label relatif kelas anak; label itu
-hanya untuk panel guru. Campur belum dibangun dan tampil nonaktif dengan "segera" tanpa `name`.
+hanya untuk panel guru. Campur tidak dibangun dan tidak ditampilkan (keputusan Pemilik 7 Des 2026).
 Kompetensi memakai `guru_tugas_kompetensi`: opsi tiap topik membawa `data-topik`, dan skrip
 `guru_panel_v2_browser.SKRIP_KOMPETENSI_TOPIK` menyembunyikan opsi topik lain. Server tetap memvalidasi.
 Kelas hanya tampilan: diisi dari `data-kelas`
@@ -77,9 +77,8 @@ def _kesulitan(terpilih: str = gtk.BAWAAN) -> str:
            gtk.LABEL_PER_SELISIH[gtk.GESERAN_LEVEL[kode]])
         for kode in gtk.KODE_SAH
     )
-    campur = '<button class="%spil" type="button" disabled>Campur <small>segera</small></button>' % P
     return ('<div class="%sf">Tingkat kesulitan<div class="%spil-grup" role="radiogroup" aria-label="Tingkat kesulitan">'
-            '%s%s</div></div>' % (P, P, pil, campur))
+            '%s</div></div>' % (P, P, pil))
 
 
 def _nilai_tenggat(tenggat: str) -> str:
