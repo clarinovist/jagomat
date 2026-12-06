@@ -118,6 +118,14 @@ def _isi_tinjau_v2(data: dict) -> str:
     return guru_diagnosis_style.GAYA_TINJAU + guru_v2_tinjau.isi_halaman({**data, "kamus": KAMUS_ORTU})
 
 
+def _tautan_papan_lama(lampiran_id, nomor: int) -> str:
+    """Tautan papan coret anak di kartu Tinjau lama (sakelar Panel Guru v2 mati atau admin); kosong bila tanpa coretan."""
+    if lampiran_id is None:
+        return ""
+    return (f'<p class="koreksi-catatan-st"><a href="/lampiran/berkas/{int(lampiran_id)}">'
+            f'Lihat papan coret soal {int(nomor)}</a></p>')
+
+
 def halaman_sesi_stitch(
     kon, sesi_id: int, pesan: str = "", peran: str = "guru",
     pengguna: str = "", bantuan: str = "", bantuan_nomor: int | None = None,
@@ -240,7 +248,7 @@ def halaman_sesi_stitch(
     gaya_playbook = ''
     gaya_pancingan = ''
     butir_sesi = database.isi_sesi(kon, sesi_id)
-    coretan_v2 = tugas_lampiran.daftar(kon, sesi_id)["coretan"] if bungkus_v2 is not None else {}
+    coretan_sesi_ini = tugas_lampiran.daftar(kon, sesi_id)["coretan"]  # papan coret per nomor (tugas + sesi guru)
     nomor_v2 = {}
     jumlah_benar_v2 = 0
     butir_diagnostik = []
@@ -614,6 +622,7 @@ def halaman_sesi_stitch(
     {ringkas_opsi(pg_butir, b['template_id'])}
     {'<p>Pilihan ganda · latihan manual, bukan bukti penguasaan.</p>' if pg_butir else ''}
     {review_pages.jawaban_utama(label_jawaban, dikoreksi=koreksi_jawaban)}
+    {_tautan_papan_lama(coretan_sesi_ini.get(int(b['nomor'])), int(b['nomor']))}
     <details class="koreksi-opsi-st koreksi-kunci-st" id="pembahasan-soal-{sid}">
       <summary>Lihat kunci &amp; pembahasan soal {int(b['nomor'])}</summary>
       <p class="koreksi-catatan-st">Untuk guru. Dengarkan cara anak dulu, baru beri petunjuk. Jawaban setelah dibantu tidak dihitung sebagai jawaban sendiri.</p>
@@ -680,7 +689,7 @@ def halaman_sesi_stitch(
                 "ada_jawaban": bool(jawaban_tampil.strip()), "benar": bool(benar_tampil), "kunci": b["kunci"],
                 "dikoreksi": koreksi_jawaban, "cara_anak": cara_asli, "usul_benar": bool(rekomendasi.benar),
                 "usul_kode": rekomendasi.kode, "atribut_penilaian": atribut_penilaian, "pilih": pilih,
-                "coretan_id": coretan_v2.get(int(b["nomor"])),
+                "coretan_id": coretan_sesi_ini.get(int(b["nomor"])),
                 "penanda_wajib": penanda_wajib, "penilaian_status": penilaian_status,
                 "buka_rinci": bool(masalah_butir or sumber_perlu_diperiksa or (
                     cek_penguasaan and kategori_tinjauan != TINJAUAN_TERCATAT)),

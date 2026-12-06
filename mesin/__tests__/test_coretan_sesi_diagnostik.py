@@ -315,6 +315,7 @@ def test_tinjau_v2_memuat_papan_anak_per_soal_dan_tidak_menghitungnya_sebagai_fo
     assert f'<img src="/lampiran/berkas/{lid1}" alt="Papan coret soal 1"' in isi
     assert f'<img src="/lampiran/berkas/{lid2}" alt="Papan coret soal 2"' in isi
     assert "1 foto dari lembar cetak." in isi
+    assert "Lihat papan coret soal" not in isi  # v2 memakai gambar, bukan tautan kartu lama
 
 
 def test_berkas_coretan_guru_lain_404_identik_dengan_id_tidak_ada(server):
@@ -344,3 +345,12 @@ def test_skrip_papan_mengisi_field_setiap_goresan_selesai():
     skrip = tcb.SKRIP_PAPAN_TUGAS
     assert "if (turun) { turun = false; isi(); }" in skrip
     assert "dicoret = false; isi();" in skrip and "papanSemua.push(isi);" in skrip
+
+
+def test_tinjau_lama_menautkan_papan_coret_saat_panel_v2_mati(server):
+    sesi, lid1, lid2 = _coretan_di_sesi_guru(server)
+    kode, isi, _ = minta_mentah(server, f"/sesi/{sesi}", akun=AKUN_A)
+    assert kode == 200
+    assert f'<a href="/lampiran/berkas/{lid1}">Lihat papan coret soal 1</a>' in isi
+    assert f'<a href="/lampiran/berkas/{lid2}">Lihat papan coret soal 2</a>' in isi
+    assert "Lihat papan coret soal 3" not in isi
