@@ -20,8 +20,11 @@ def _salin_sumber(tmp_path: Path, berkas_tes) -> Path:
         shutil.copy2(f, sumber / f.name)
     for nama_tes in berkas_tes:
         shutil.copy2(Path(__file__).with_name(nama_tes), tmp_path / nama_tes)
-    # Salinan tidak membawa conftest; pasang topik cek-blueprint seperti setelan tes utama.
-    (tmp_path / "conftest.py").write_text("import pasang_inti  # noqa: F401\n")
+    # Conftest asli (bila ikut disalin) sudah memasang pasang_inti DAN fixture DB sintetis (jadwal private, jurnal
+    # guru, dst.); jangan ditimpa. Tanpa conftest, pasang inti seperti setelan tes utama.
+    conftest = tmp_path / "conftest.py"
+    if not conftest.exists():
+        conftest.write_text("import pasang_inti  # noqa: F401\n")
     if (AKAR / "mesin" / "aset").exists():
         os.symlink(AKAR / "mesin" / "aset", sumber / "aset")
     return sumber
