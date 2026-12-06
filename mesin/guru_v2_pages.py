@@ -1070,7 +1070,9 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
                      nama=nama_guru, wa=wa, sub_profil="Guru matematika SD · 3–6")
 
 
-def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: str, wa: str = "") -> bytes:
+def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: str, wa: str = "",
+          aturan_honor: Optional[Mapping] = None, periode_kini: str = "") -> bytes:
+    import guru_honor_teks
     def rp(n) -> str:
         return "Rp" + f"{int(n):,}".replace(",", ".")
     kartu = [
@@ -1084,12 +1086,7 @@ def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: s
     ringkas = '<div class="%sring-h">%s</div>' % (P, "".join(
         '<div%s><b>%s</b><span>%s</span></div>' % ((' class="utama"' if utama else ""), _e(angka), _e(label))
         for angka, label, utama in kartu))
-    aturan = (  # isi butir dibungkus <span>: li = grid titik+teks, teks lepas jatuh ke kolom 22px
-        '<ul class="%saturan-h"><li><span><b>Private &amp; Mini Class</b> — persentase mengikuti aturan honor admin yang aktif.</span></li>'
-        '<li class="x"><span><b>Tidak hadir</b> dan laporan wajib dikirim sebelum sesi dihitung.</span></li>'
-        '<li><span><b>Pengganti</b> dibayar sesuai aturan yang berlaku pada pertemuan tersebut.</span></li>'
-        '<li><span><b>Peta Kemampuan</b> — potongan mengikuti pengaturan admin.</span></li></ul>' % P
-    )
+    aturan = guru_honor_teks.daftar_aturan_html(aturan_honor, P)
     baris_rincian = tuple(data.get("rincian") or ())
     rincian = "".join(
         '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>Terkirim</td>'
@@ -1108,10 +1105,8 @@ def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: s
         for b in riwayat
     ) or '<li><p class="%ssub">Belum ada riwayat pembayaran.</p></li>' % P
     isi = (
-        S.judul("Riwayat & Honor", "Honor dihitung dari sesi yang hadir dan laporannya sudah dikirim.")
-        + '<div class="%salat"><a class="%sfchip" href="%s" aria-pressed="true">Bulan ini</a>'
-        '<a class="%sfchip" href="%s?periode=%s" aria-pressed="false">Bulan lalu</a></div>'
-        % (P, P, "/guru/honor", P, "/guru/honor", _e(data["periode"]))
+        S.judul("Riwayat & Honor", guru_honor_teks.SUBJUDUL)
+        + guru_honor_teks.chip_bulan(data["periode"], periode_kini or data["periode"], "/guru/honor", P)
         + ringkas
         + '<div class="%sgrid2"><div class="%skolom">'
         % (P, P)

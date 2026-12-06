@@ -24,7 +24,8 @@ def tangani_get(penangan, jalur: str) -> bool:
         return True
 
     params = urllib.parse.parse_qs(urllib.parse.urlparse(penangan.path).query)
-    periode = (params.get("periode") or [hitung.periode_kini(panel_http._kini())])[0]
+    periode_kini = hitung.periode_kini(panel_http._kini())
+    periode = (params.get("periode") or [periode_kini])[0]
     if not hd.periode_sah(periode):
         lembaga_http._tidak_ada(penangan)
         return True
@@ -39,11 +40,21 @@ def tangani_get(penangan, jalur: str) -> bool:
             "status": "dihitung", "rekening_bank": None, "rekening_samar": None, "rincian": [],
         }
     riwayat = hd.riwayat_bayar_guru(principal.id_akun)
+    aturan = _aturan_aktif()
     import guru_v2_pages
     gerbang = panel_http._gerbang(principal)
     gerbang["lembaga"] = panel_http._pemilik_lembaga(principal)
     cat, periksa = panel_http._lencana(principal, gerbang)
     penangan._kirim_privat(guru_v2_pages.honor(
         data, riwayat, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
-        nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or ""))
+        nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or "",
+        aturan_honor=aturan, periode_kini=periode_kini))
     return True
+
+
+def _aturan_aktif():
+    """Aturan honor yang berlaku untuk teks "Cara honor dihitung"; store belum siap = bawaan (None)."""
+    try:
+        return hd.aturan_aktif()
+    except admin_store_core.StoreBelumSiap:
+        return None
