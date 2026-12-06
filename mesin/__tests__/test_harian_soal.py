@@ -242,7 +242,7 @@ def test_rakitan_deterministik_per_seed():
 
 
 def test_rakitan_sama_lintas_proses_dengan_pythonhashseed_berbeda():
-    kode = ("import sys; sys.path.insert(0, %r); import harian_rakit as r; "
+    kode = ("import sys; sys.path.insert(0, %r); import pasang_inti; import harian_rakit as r; "
             "print([(s.soal.tanda_tangan, s.soal.opsi, s.soal.kunci_indeks) for s in r.rakit_sesi('t5', 2024)])" % AKAR_MESIN)
     env = dict(os.environ, OSN_BILANGAN_SEKOLAH="1", OSN_DASAR_LENGKAP="1", SAKELAR_BERKAS_DB="/tidak/ada.db")
 

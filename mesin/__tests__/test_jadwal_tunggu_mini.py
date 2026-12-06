@@ -399,7 +399,8 @@ def test_admin_hapus_entri_dengan_tinjauan_bertanda_tangan(siap, server, jam):
     # F6: daftar tunggu punya tab sendiri di detail kelompok (`?tab=tunggu`), bukan blok di bawah halaman.
     kode, isi, _ = minta_admin(server, "%s?id=%s&tab=tunggu" % (KELOMPOK_ADMIN, kid), cookie)
     assert kode == 200 and "Daftar tunggu Mini Class" in isi and "menunggu kursi" in isi
-    assert "Anak Beta" not in isi and "murid-b" not in isi        # tanpa nama anak di halaman admin
+    # Sejak e2f49031 kolom Anak menampilkan nama anak (admin boleh membaca data murid); nama login murid tetap tidak tampil.
+    assert "Anak Beta" in isi and "murid-b" not in isi
     form = re.search(r'<form method="post" action="%s"[^>]*>(.*?)</form>' % re.escape(HAPUS_ADMIN), isi, re.S)
     assert form is not None
     sah = {nama: html.unescape(nilai) for nama, nilai in re.findall(r'name="(csrf|tinjauan)" value="([^"]*)"', form.group(1))}

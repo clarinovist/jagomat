@@ -204,6 +204,7 @@ def test_determinisme_lintas_proses_dan_writer():
     _paket()
     skrip = (
         "from dataclasses import asdict\n"
+        "import pasang_inti\n"
         "import json, generator, topics\n"
         "print(json.dumps([asdict(generator.buat_lembar(s, level=lv, topik='bilangan-dasar')) "
         "for lv in ('P1','P2') for s in range(25)], sort_keys=True))\n"

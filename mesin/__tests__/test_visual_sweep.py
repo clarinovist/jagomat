@@ -164,6 +164,7 @@ def test_seluruh_bank_minimal_100_seed(topik, monkeypatch, tmp_path):
 
 def test_snapshot_dan_html_seluruh_bank_identik_antarproses():
     kode = '''import hashlib,json
+import pasang_inti
 from visual_test_support import pasangan_aktif,buat_soal
 from question_views import penyajian_dari_soal
 from visual_contract import serialisasi_penyajian
