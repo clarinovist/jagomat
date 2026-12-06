@@ -208,3 +208,18 @@ def test_ketersediaan_memakai_subjudul_mockup(monkeypatch):
     # Assert
     assert ("Jadwal tetap ini disepakati bersama admin saat wawancara. "
             "Jam kosong otomatis ditawarkan ke orang tua.") in html
+
+
+def test_laci_lainnya_memuat_keterangan_per_item_seperti_mockup(monkeypatch):
+    # Arrange
+    item = _menu(monkeypatch)
+
+    # Act
+    laci = S.laci_lainnya(item, "/guru", nama="Ani")
+
+    # Assert: keterangan per item (keputusan Pemilik 7 Des 2026), tidak bocor ke sidebar layar lebar
+    for href, ket in S.KETERANGAN_LACI.items():
+        if 'href="%s"' % href in laci:
+            assert '<small>%s</small>' % ket in laci, href
+    assert "<small>Jam kosong untuk jadwal tetap dan pengganti</small>" in laci
+    assert "<small>%s</small>" % S.SUB_AKUN_LACI in laci

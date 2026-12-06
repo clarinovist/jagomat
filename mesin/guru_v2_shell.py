@@ -72,20 +72,31 @@ def _item_menu(item: dict, aktif: str) -> str:
 
 RUTE_AKUN = "/akun"
 SUB_PROFIL = "Akun dan nomor WhatsApp"
+SUB_AKUN_LACI = "Kata sandi, nomor WhatsApp, anak saya"
+# Keterangan singkat per item di laci Lainnya HP (mockup panel-guru.html, keputusan Pemilik 7 Des 2026).
+KETERANGAN_LACI = {
+    "/guru/kelas": "Kelompok yang kamu ajar",
+    "/guru/lomba": "Anak yang kamu tugaskan ke lomba",
+    "/guru/jadwal-tetap": "Jam kosong untuk jadwal tetap dan pengganti",
+    "/guru/honor": "Sesi yang sudah diajar dan honornya",
+    "/lembaga": "Hanya untuk pemilik les",
+}
 
 
 def _kartu_lainnya(item: dict, aktif: str) -> str:
     href = item["href"]
     tanda = ' aria-current="page"' if href == aktif else ""
     gambar = ikon_modul.ikon(ikon_modul.IKON_MENU.get(href, ikon_modul.IKON_BAWAAN), 20, P + "ik")
-    return '<a class="%slainnya-k" href="%s"%s>%s<span>%s</span></a>' % (
-        P, _e(href), tanda, gambar, _e(item["label"]))
+    ket = KETERANGAN_LACI.get(href, "")
+    sub = "<small>%s</small>" % _e(ket) if ket else ""
+    return '<a class="%slainnya-k" href="%s"%s>%s<span>%s%s</span></a>' % (
+        P, _e(href), tanda, gambar, _e(item["label"]), sub)
 
 
 def _kartu_akun(nama: str, aktif: str) -> str:
     tanda = ' aria-current="page"' if aktif == RUTE_AKUN else ""
     return ('<a class="%slainnya-k" href="%s"%s><span class="%sav">%s</span><span>Akun<small>%s</small></span></a>'
-            % (P, RUTE_AKUN, tanda, P, _e(inisial(nama)), _e(SUB_PROFIL)))
+            % (P, RUTE_AKUN, tanda, P, _e(inisial(nama)), _e(SUB_AKUN_LACI)))
 
 
 RUTE_KELUAR = "/keluar"
