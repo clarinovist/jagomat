@@ -20,6 +20,7 @@ import admin_pola
 import harga
 import harga_aturan as a
 import harian_langganan_dasar as paket_harian
+import nama_akun
 import paket_belajar_katalog as katalog
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
@@ -278,19 +279,19 @@ def _kaki_tabel(tokens: Optional[Mapping[str, Token]], terpasang: bool) -> str:
     return harian + '<p class="admin-meta">%s</p>' % e(sesi)
 
 
-def _baris_riwayat(riwayat: harga.RiwayatHarga) -> str:
+def _baris_riwayat(riwayat: harga.RiwayatHarga, peta_nama: Mapping[str, str]) -> str:
     lama = "nilai awal" if riwayat.lama is None else rupiah(riwayat.lama)
     return ('<tr><td data-l="Waktu">%s</td><td data-l="Produk">%s</td><td data-l="Perubahan">%s → %s</td>'
             '<td data-l="Oleh">%s</td></tr>'
             % (_time(riwayat.waktu), e(baca.LABEL_PRODUK.get(riwayat.kode, riwayat.kode)), e(lama),
-               rupiah(riwayat.baru), e(riwayat.oleh)))
+               rupiah(riwayat.baru), e(nama_akun.nama(riwayat.oleh, peta_nama))))
 
 
-def _riwayat(riwayat: Sequence[harga.RiwayatHarga]) -> str:
+def _riwayat(riwayat: Sequence[harga.RiwayatHarga], peta_nama: Mapping[str, str]) -> str:
     if not riwayat:
         return ('<section class="admin-kartu" id="riwayat"><h2>Riwayat perubahan harga</h2>'
                 '<p class="admin-meta">Belum ada perubahan harga oleh admin.</p></section>')
-    baris = "".join(_baris_riwayat(r) for r in riwayat)
+    baris = "".join(_baris_riwayat(r, peta_nama) for r in riwayat)
     return ('<section class="admin-kartu" id="riwayat"><h2>Riwayat perubahan harga</h2>'
             '<p class="admin-meta">Terbaru dulu, paling banyak %d baris.</p><div class="admin-tabel-wrap">'
             '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th>Waktu</th><th>Produk</th>'
@@ -312,7 +313,7 @@ def _peringatan_pasang(tampilan: baca.Tampilan) -> str:
 
 def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasil: Optional[str],
             *, harian: Optional[Token] = None, rekening: str = "", galat: Optional[str] = None,
-            terbuka_untuk: Optional[str] = None) -> str:
+            terbuka_untuk: Optional[str] = None, peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Isi section halaman Harga & rekening (tanpa kerangka admin).
 
     `tokens` None = baca-saja tanpa form harga; `harian` = token form Pengaturan les untuk harga Latihan Harian;
@@ -325,7 +326,7 @@ def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasi
         _peringatan_pasang(tampilan),
         _tabel(tampilan, tokens if tampilan.terpasang else None, harian if tampilan.terpasang else None,
                terbuka_untuk=terbuka_untuk),
-        _riwayat(tampilan.riwayat),
+        _riwayat(tampilan.riwayat, peta_nama or {}),
         rekening,
     ))
 

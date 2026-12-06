@@ -22,6 +22,7 @@ import admin_rekening_pages as ui
 import admin_security
 import admin_store
 import auth
+import nama_akun
 import pesanan_rekening
 import pesanan_transfer_gerbang as gerbang
 
@@ -85,9 +86,16 @@ def _bagian_baca(render) -> str:
     return render(keadaan)
 
 
-def bagian_harga_baca() -> str:
+def _peta_atau_baca(peta_nama):
+    """Peta nama dari pemanggil (dimuat sekali per halaman); None = baca sekarang."""
+    return nama_akun.peta() if peta_nama is None else peta_nama
+
+
+def bagian_harga_baca(*, peta_nama=None) -> str:
     """Kartu rekening untuk halaman Harga tanpa sesi form: hanya-baca, satu baris, tautan ke rute rekening."""
-    return _bagian_baca(lambda keadaan: ui.kartu_harga_baca(keadaan, sakelar_aktif=gerbang.transfer_aktif()))
+    peta = _peta_atau_baca(peta_nama)
+    return _bagian_baca(lambda keadaan: ui.kartu_harga_baca(
+        keadaan, sakelar_aktif=gerbang.transfer_aktif(), peta_nama=peta))
 
 
 def kesiapan_rekening():
@@ -99,7 +107,7 @@ def kesiapan_rekening():
     return ui.ringkas_kesiapan(keadaan)
 
 
-def kartu_harga(penangan, principal) -> str:
+def kartu_harga(penangan, principal, *, peta_nama=None) -> str:
     """Kartu rekening (ringkasan + form ubah) untuk halaman Harga & rekening.
 
     Form dan handler-nya sama dengan rute rekening; token dibuat dari pembacaan yang sama dengan ringkasannya.
@@ -115,7 +123,8 @@ def kartu_harga(penangan, principal) -> str:
         token = _token(penangan, principal, keadaan)
     except PermissionError:
         token = None
-    return ui.kartu_ubah(keadaan, token, sakelar_aktif=gerbang.transfer_aktif())
+    return ui.kartu_ubah(keadaan, token, sakelar_aktif=gerbang.transfer_aktif(),
+                         peta_nama=_peta_atau_baca(peta_nama))
 
 
 def status_keadaan():
@@ -148,7 +157,7 @@ def _get(penangan, principal) -> None:
     except _GALAT_BACA:
         return _kirim(penangan, principal, ui.halaman_tidak_siap(), 503)
     _kirim(penangan, principal, ui.halaman(
-        keadaan, token, hasil=hasil, sakelar_aktif=gerbang.transfer_aktif()))
+        keadaan, token, hasil=hasil, sakelar_aktif=gerbang.transfer_aktif(), peta_nama=nama_akun.peta()))
 
 
 def tangani_get(penangan, jalur) -> bool:

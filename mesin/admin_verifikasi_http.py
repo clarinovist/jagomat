@@ -39,6 +39,7 @@ import admin_verifikasi_browser
 import admin_verifikasi_pages as ui
 import alasan_tolak
 import bukti_berkas
+import nama_akun as nama_akun_mod
 import nominal_kembar
 import pesanan
 import pesanan_admin_transfer as pat
@@ -126,9 +127,19 @@ def _forms(penangan, principal, detail):
             for nama, kode in (("setujui", ui.AKSI_SETUJUI), ("tolak", ui.AKSI_TOLAK))}
 
 
+def _nama_akun_order(kon, order_id: str) -> Optional[str]:
+    """Nama login pemesan dari id akun penuh di ledger; None bila tak dikenal (halaman memakai awalan id)."""
+    baris = kon.execute("SELECT akun_id FROM pesanan_order WHERE order_id=?", (order_id,)).fetchone()
+    return nama_akun_mod.peta().get(baris["akun_id"]) if baris else None
+
+
 def _baca_detail(order_id: str):
     with pesanan_transfer.buka(h._path_admin()) as kon:
-        return pat.detail(kon, order_id, alur.waktu_sekarang())
+        detail = pat.detail(kon, order_id, alur.waktu_sekarang())
+        nama = None if detail is None else _nama_akun_order(kon, order_id)
+    if detail is None:
+        return None
+    return {**detail, "akun_nama": nama} if nama else detail
 
 
 def _get_detail(penangan, principal) -> None:

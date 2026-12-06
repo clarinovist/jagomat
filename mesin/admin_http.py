@@ -355,7 +355,8 @@ def _isi_riwayat_guru(query, halaman) -> str:
     """Tab Status guru. ID tak sah = ValueError (404 lewat jalur galat yang ada); galat baca diteruskan."""
     id_akun = query.get("id", "")
     jurnal = guru_status_jurnal.daftar(halaman=halaman, id_akun=id_akun)
-    return admin_pages.render_riwayat_guru(jurnal, nama_akun=_nama_guru_akun(), filter_id=id_akun)
+    return admin_pages.render_riwayat_guru(jurnal, nama_akun=_nama_guru_akun(), filter_id=id_akun,
+                                           peta_nama=nama_akun_mod.peta())
 
 
 def _status_layanan_hari_ini(antrean) -> dict:
@@ -622,7 +623,7 @@ def _render_get(penangan, principal, query):
                 riwayat = admin_store.baca_batch_durable(_path_admin(), query["id"])
                 if riwayat is None:
                     return _tidak_ada(penangan)
-                isi = admin_pages.render_audit_batch_detail(riwayat)
+                isi = admin_pages.render_audit_batch_detail(riwayat, peta_nama=nama_akun_mod.peta())
             elif sumber == "guru" and query.get("id"):
                 try:
                     isi = _isi_riwayat_guru(query, halaman)

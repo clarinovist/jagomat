@@ -239,8 +239,9 @@ def _baris_rincian(label: str, nilai: str) -> str:
 
 
 def _akun_html(detail: Mapping) -> str:
-    return ('%s <code class="admin-id">%s</code>' % (e(detail["akun_nama"]), e(detail["akun"]))
-            if detail.get("akun_nama") else '<code class="admin-id">%s</code>' % e(detail["akun"]))
+    """Nama login pemesan bila terbaca; id singkat hanya bila nama tidak ada (akun dihapus/tak terbaca)."""
+    return (e(detail["akun_nama"]) if detail.get("akun_nama")
+            else '<code class="admin-id">%s</code>' % e(detail["akun"]))
 
 
 def _ringkasan(detail: Mapping, nama_anak: Optional[str] = None, siswa_id=None) -> str:

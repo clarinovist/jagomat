@@ -6,9 +6,10 @@ Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
 
-from typing import Optional, Sequence, Tuple
+from typing import Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlencode
 
+import nama_akun
 from admin_komponen import e
 from admin_kurikulum_tab import TAB_DETAIL_CP, tab_kurikulum
 from kurikulum_override import MAKS_LABEL, SUMBER_ADMIN, ItemLabel, RiwayatLabel
@@ -110,14 +111,14 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _riwayat(daftar: Sequence[RiwayatLabel]) -> str:
+def _riwayat(daftar: Sequence[RiwayatLabel], peta_nama: Mapping[str, str]) -> str:
     if not daftar:
         isi = '<p class="admin-meta">Belum ada perubahan tercatat untuk topik ini.</p>'
     else:
         isi = '<ul class="kurikulum-daftar" aria-label="Riwayat perubahan">%s</ul>' % "".join(
-            '<li><p class="kurikulum-kepala">Revisi %d · %s · <code>%s</code></p>'
+            '<li><p class="kurikulum-kepala">Revisi %d · %s · %s</p>'
             '<p class="admin-meta">%s → %s</p></li>' % (
-                r.revisi, e(r.dibuat), e(r.actor_id), e(r.lama), e(r.baru))
+                r.revisi, e(r.dibuat), e(nama_akun.nama(r.actor_id, peta_nama)), e(r.lama), e(r.baru))
             for r in daftar)
     return '<section class="admin-kartu"><h2>Riwayat terakhir</h2>%s</section>' % isi
 
@@ -136,11 +137,12 @@ def _tindakan(item: ItemLabel, token_ubah: Optional[Token], token_kembalikan: Op
 
 def halaman_edit(item: ItemLabel, *, nama_resmi: str, riwayat: Sequence[RiwayatLabel],
                  token_ubah: Optional[Token], token_kembalikan: Optional[Token],
-                 hasil: Optional[str] = None) -> str:
+                 hasil: Optional[str] = None,
+                 peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Isi halaman ubah satu topik. Token `(csrf, tinjauan)` None = sesi tanpa kuki (baca-saja, tanpa form)."""
     return (
         tab_kurikulum(TAB_DETAIL_CP) + _umpan_balik(hasil)
         + '<p><a href="%s">&larr; Kembali ke Detail CP</a></p>' % RUTE_DETAIL_CP
         + _kepala(item, nama_resmi)
-        + _tindakan(item, token_ubah, token_kembalikan) + _riwayat(riwayat)
+        + _tindakan(item, token_ubah, token_kembalikan) + _riwayat(riwayat, peta_nama or {})
     )

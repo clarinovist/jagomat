@@ -1,5 +1,6 @@
 """Nonaktifkan / aktifkan guru lewat HTTP nyata: cookie lama dan Basic ditolak, sandi ulang, CSRF, koordinator, tombstone (25 Nov 2026; sintetis)."""
 import logging
+import re
 import sqlite3
 
 import pytest
@@ -280,7 +281,7 @@ def test_detail_guru_menautkan_jurnal_status(isi):
     assert "section=riwayat&amp;sumber=guru&amp;id=" + _id(GURU) in detail
 
 
-def test_riwayat_status_guru_akun_hilang_tampil_sebagai_tidak_ditemukan(isi):
+def test_riwayat_status_guru_akun_hilang_tampil_sebagai_akun_terhapus(isi):
     # Arrange
     token = _admin(isi)
     id_hilang = "akun_" + "d" * 32
@@ -290,7 +291,9 @@ def test_riwayat_status_guru_akun_hilang_tampil_sebagai_tidak_ditemukan(isi):
     kode, halaman, _ = _riwayat_guru(isi, token, "&id=" + id_hilang)
 
     # Assert
-    assert kode == 200 and "Akun tidak ditemukan" in halaman and id_hilang in halaman
+    # Nama login, bukan id mentah: id hanya boleh ada di atribut (href/title), tidak di teks yang terlihat.
+    teks = re.sub(r"<[^>]+>", " ", halaman)
+    assert kode == 200 and "Akun terhapus (akun_dddddddd)" in teks and id_hilang not in teks
 
 
 def test_jurnal_tidak_terbaca_menampilkan_pesan_tetap_tanpa_detail(isi, monkeypatch):

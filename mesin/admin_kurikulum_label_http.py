@@ -25,6 +25,7 @@ import admin_kurikulum_pages as peta_ui
 import admin_pesanan_aksi as aksi
 import admin_security
 import admin_store
+import nama_akun
 import kurikulum_katalog as kat
 import kurikulum_override as override
 import topik_awam
@@ -71,7 +72,7 @@ def _isi_halaman(penangan, principal, topik_id: str, hasil: Optional[str]) -> st
     tokens = _tokens(penangan, principal, topik_id, item.revisi)
     return ui.halaman_edit(
         item, nama_resmi=peta_ui._nama_topik(topik_id),
-        riwayat=override.riwayat_label(topik_id), hasil=hasil,
+        riwayat=override.riwayat_label(topik_id), hasil=hasil, peta_nama=nama_akun.peta(),
         token_ubah=None if tokens is None else tokens[ui.AKSI_UBAH_LABEL],
         token_kembalikan=None if tokens is None else tokens[ui.AKSI_KEMBALIKAN_LABEL])
 

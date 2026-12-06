@@ -448,14 +448,21 @@ def _riwayat(keputusan) -> str:
     return _tabel("Riwayat keputusan", ("Keputusan", "Alasan", "Waktu"), baris, COPY_TIDAK_ADA_KEPUTUSAN)
 
 
+def _akun_ringkas(detail: Mapping) -> str:
+    """Nama login pemesan bila sudah dibaca (`akun_nama`, diisi HTTP); tanpa itu hanya awalan id akun."""
+    if detail.get("akun_nama"):
+        return e(detail["akun_nama"])
+    return '<code class="admin-id">%s</code>' % e(detail["akun"])
+
+
 def _ringkasan(detail: Mapping) -> str:
     """Ringkasan order di bawah kepala halaman (nominal besar ada di kolom keputusan)."""
     status = detail["status"]
     badge = '<span class="admin-badge%s">%s</span>' % (KELAS_BADGE.get(status, ""), e(COPY_STATUS.get(status, status)))
     return ('<section class="admin-kartu"><h2>%s</h2>'
-            '<p>Order %s · Akun <code class="admin-id">%s</code> · %s</p>'
+            '<p>Order %s · Akun %s · %s</p>'
             '<p><a class="admin-tautan" href="%s?status=menunggu">Kembali ke daftar menunggu verifikasi</a></p>'
-            '</section>' % (e(JUDUL), L.referensi(detail["order_id"]), e(detail["akun"]), badge, RUTE))
+            '</section>' % (e(JUDUL), L.referensi(detail["order_id"]), _akun_ringkas(detail), badge, RUTE))
 
 
 def _form_keputusan(detail: Mapping, forms: Optional[Mapping], sandi: str = SANDI) -> str:

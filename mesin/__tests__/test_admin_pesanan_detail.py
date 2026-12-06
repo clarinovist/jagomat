@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_pesanan_detail_pages as dui  # noqa: E402
 from form_serial_kit import serialisasi_form  # noqa: E402
 import admin_pesanan_http as ap  # noqa: E402
+import nama_akun  # noqa: E402
 from admin_pesanan_kit import (  # noqa: E402
     HALAMAN, ORDER_ASING, PERIKSA, REFUND, TAK_ADA, alamat_detail, baris_refund, form_order, hasil_dari,
     id_admin, jumlah_panggilan, kirim_dari_detail, login_admin, markup, minta_admin, order_bayar,
@@ -65,7 +66,10 @@ def test_detail_admin_200_privat_memuat_ringkasan_minimal_tanpa_pii(bayar, admin
     kode, isi, tajuk = minta_admin(bayar, alamat_detail(order["order_id"]), admin)
     assert kode == 200 and tajuk["Cache-Control"] == "no-store"
     assert "Tagihan" in isi and order["order_id"] in isi and "Peta Kemampuan" in isi
-    assert order["akun_id"][:13] in isi and order["akun_id"] not in isi
+    # Akun pemesan tampil sebagai nama login, bukan id (6 Des 2026: id hanya bila akun tak terbaca).
+    nama_pemesan = nama_akun.nama(order["akun_id"])
+    assert not nama_pemesan.startswith("Akun terhapus") and html.escape(nama_pemesan) in isi
+    assert order["akun_id"][:13] not in isi and order["akun_id"] not in isi
     assert "QRIS" in isi and "Menunggu pembayaran" in isi
     assert "18 Nov 2026, 17.00 WIB" in isi      # dibuat 10.00 UTC
     assert "21 Nov 2026, 17.00 WIB" in isi      # batas bayar +72 jam

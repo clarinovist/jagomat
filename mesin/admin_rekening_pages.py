@@ -10,6 +10,7 @@ from typing import Mapping, Optional, Tuple
 
 import admin_labels as L
 import admin_pola
+import nama_akun
 from admin_komponen import e
 from admin_pesanan_pages import RUTE, RUTE_REKENING
 from pesanan_rekening import BATAS_ATAS_NAMA, BATAS_NAMA_BANK, BATAS_NOMOR
@@ -100,37 +101,41 @@ def _sakelar_teks(aktif: bool) -> str:
 
 
 def halaman(keadaan: Mapping, token: Optional[Tuple[str, str]], *, hasil: Optional[str] = None,
-            sakelar_aktif: bool = False) -> str:
+            sakelar_aktif: bool = False, peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Isi halaman rekening: form selalu terbuka di sini, karena halaman ini memang tempat mengubah rekening."""
-    return (kartu_ubah(keadaan, token, sakelar_aktif=sakelar_aktif, hasil=hasil, terbuka=True)
+    return (kartu_ubah(keadaan, token, sakelar_aktif=sakelar_aktif, hasil=hasil, terbuka=True, peta_nama=peta_nama)
             + '<p class="admin-meta"><a class="admin-tautan" href="%s">Kembali ke pesanan</a></p>' % RUTE)
 
 
 def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_aktif: bool = False,
-               hasil: Optional[str] = None, terbuka: bool = False) -> str:
+               hasil: Optional[str] = None, terbuka: bool = False,
+               peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Kartu rekening untuk halaman Harga (form terlipat) dan halaman rekening (form terbuka).
 
     `token` None = baca-saja: tanpa form.
     """
     if not token:
-        return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI))
+        return _umpan_balik(hasil) + _kartu_baris(
+            keadaan, sakelar_aktif, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI), peta_nama)
     aksi = ('<details class="admin-rekening-ubah"%s><summary class="admin-tautan admin-tautan-kecil">%s</summary>'
             '<div class="admin-form-tindakan">%s</div></details>'
             % (" open" if terbuka else "", e(_label_ubah(keadaan)), _form(keadaan, token)))
-    return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, aksi)
+    return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, aksi, peta_nama)
 
 
-def kartu_harga_baca(keadaan: Mapping, *, sakelar_aktif: bool = False) -> str:
+def kartu_harga_baca(keadaan: Mapping, *, sakelar_aktif: bool = False,
+                      peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Kartu rekening untuk halaman Harga tanpa sesi form: satu baris, tautan ke rute rekening, tanpa nomor."""
     aksi = '<a class="admin-tautan admin-tautan-kecil" href="%s">%s</a>' % (RUTE_REKENING, e(_label_ubah(keadaan)))
-    return _kartu_baris(keadaan, sakelar_aktif, aksi)
+    return _kartu_baris(keadaan, sakelar_aktif, aksi, peta_nama)
 
 
-def _kartu_baris(keadaan: Mapping, sakelar_aktif: bool, aksi: str) -> str:
+def _kartu_baris(keadaan: Mapping, sakelar_aktif: bool, aksi: str,
+                 peta_nama: Optional[Mapping[str, str]]) -> str:
     """Judul dan subjudul, chip status transfer kecil, aksi di kanan; meta di baris bawahnya. Sama untuk form dan baca-saja."""
     terisi = keadaan["status"] == KEADAAN_TERISI
     subjudul = _subjudul(keadaan) if terisi else COPY_BELUM_SINGKAT
-    meta = _info_revisi(keadaan) if terisi else COPY_BELUM_DIISI
+    meta = _info_revisi(keadaan, peta_nama) if terisi else COPY_BELUM_DIISI
     return ('<section class="admin-kartu admin-rekening-baris" id="rekening">'
             '<div class="admin-rekening-judul"><h2>%s</h2><p class="admin-meta">%s</p></div>%s%s'
             '<p class="admin-meta admin-rekening-meta">%s %s</p></section>'
@@ -152,9 +157,9 @@ def _subjudul(keadaan: Mapping) -> str:
     return "%s · %s · a.n. %s" % (keadaan["nama_bank"], topeng_nomor(keadaan["nomor"]), keadaan["atas_nama"])
 
 
-def _info_revisi(keadaan: Mapping) -> str:
+def _info_revisi(keadaan: Mapping, peta_nama: Optional[Mapping[str, str]]) -> str:
     return "Revisi %d, diperbarui %s oleh %s." % (
-        keadaan["revisi"], L.tanggal(keadaan["diperbarui"]), keadaan["actor"][:13])
+        keadaan["revisi"], L.tanggal(keadaan["diperbarui"]), nama_akun.nama(keadaan["actor"], peta_nama or {}))
 
 
 KESIAPAN_GALAT = (True, "Belum siap dibaca di server ini")

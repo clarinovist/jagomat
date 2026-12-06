@@ -12,6 +12,7 @@ import ai_store
 import ai_service
 import admin_pages
 import admin_labels as L
+import nama_akun as nama_akun_mod
 from admin_komponen import kartu_akan_dimatikan
 
 
@@ -139,10 +140,10 @@ def _kartu_uji(csrf, tinjauan):
     )
 
 
-def _kartu_riwayat(audit):
+def _kartu_riwayat(audit, peta_nama):
     butir = "".join(
         f'<li>{L.tanggal(a["dibuat"])} · Revisi {a["revisi"]}: {html.escape(L.label_status(a["field"]))} diubah oleh '
-        f'{L.referensi(a["actor_id"])}.</li>' for a in audit
+        f'{nama_akun_mod.nama_html(a["actor_id"], peta_nama)}.</li>' for a in audit
     ) or "<li>Belum ada perubahan.</li>"
     return f'<section class="admin-kartu"><h2>Riwayat pengaturan</h2><ul>{butir}</ul></section>'
 
@@ -168,7 +169,7 @@ def halaman(path, *, pengguna, csrf, pesan="", galat="",
         + _kartu_fitur(batas, pakai)
         + _kartu_batas(utama, batas, csrf, tinjauan_pengaturan)
         + _kartu_uji(csrf, tinjauan_uji)
-        + _kartu_riwayat(audit)
+        + _kartu_riwayat(audit, nama_akun_mod.peta())
     )
     return admin_pages.halaman_admin(
         "ai", isi, pengguna=pengguna, judul="Pengaturan AI",

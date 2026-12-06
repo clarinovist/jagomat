@@ -486,7 +486,7 @@ def test_gabung_memotong_hasil_di_batas_baris_terbaru():
 
 @pytest.mark.parametrize("nama_akun, oleh_tampil", [
     ({AKUN_ADMIN: "admin-uji"}, "admin-uji"),
-    (None, AKUN_ADMIN),
+    (None, "Akun terhapus (akun_22222222)"),
 ], ids=["dengan_nama_akun", "tanpa_nama_akun"])
 def test_gabung_memetakan_pelaku_ke_nama_akun_bila_ada(nama_akun, oleh_tampil):
     jurnal = riwayat.HasilRiwayat((), dipindai=0)

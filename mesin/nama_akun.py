@@ -33,7 +33,8 @@ def peta() -> dict:
     return {
         akun["id_akun"]: str(akun.get("pengguna", ""))
         for akun in akun_semua
-        if akun.get("id_akun") and not str(akun.get("pengguna", "")).startswith(AWALAN_TOMBSTONE)
+        if akun.get("id_akun") and str(akun.get("pengguna", "")).strip()
+        and not str(akun.get("pengguna", "")).startswith(AWALAN_TOMBSTONE)
     }
 
 

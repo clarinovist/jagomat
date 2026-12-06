@@ -258,7 +258,8 @@ def test_ubah_sah_menyimpan_audit_satu_redirect_banner_dan_peta_ikut_berubah(
     kode, halaman, _t = minta_admin(tertutup, tajuk["Location"], admin)
     assert kode == 200 and "tersimpan dan langsung berlaku" in halaman
     assert "diubah admin, revisi 1" in halaman and "Kembalikan ke bawaan" in halaman
-    assert id_admin() in halaman and "<code>A.geometri.1</code>" in halaman  # riwayat + nilai efektif
+    assert "· %s</p>" % AKUN_ADMIN[0] in halaman and id_admin() not in halaman  # riwayat: nama, bukan id
+    assert "<code>A.geometri.1</code>" in halaman  # nilai efektif
     peta = minta_admin(tertutup, HALAMAN_PETA, admin)[1]
     assert "diubah admin, revisi 1" in peta and "Grup dengan pemetaan diubah admin</dt><dd>1" in peta
     celah = peta.split("<h2>Butir CP per fase</h2>")[0]

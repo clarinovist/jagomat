@@ -179,7 +179,7 @@ def test_periksa_menampilkan_alasan_bila_tak_layak_dan_riwayat(tertutup, admin):
     assert kirim_buat(tertutup, admin, isi_tak_layak())[0] == 303
     isi = minta_admin(tertutup, _alamat_periksa(1), admin)[1]
     assert "Belum lolos uji kelayakan" in isi and "25 soal unik" in isi
-    assert "Revisi 1 · dibuat" in isi and "<code>%s</code>" % id_admin() in isi
+    assert "Revisi 1 · dibuat" in isi and "· %s" % AKUN_ADMIN[0] in isi and id_admin() not in isi
 
 
 def test_kunci_di_contoh_memakai_titik_ribuan_bila_besar(tertutup, admin):

@@ -151,13 +151,13 @@ def _detail(*, lembaga=None, peran=None, jadwal=None, jadwal_menunggu=False, sin
 def test_perlu_perhatian_kosong_tidak_tampil():
     isi = guru_ui.render_detail(_detail(lembaga="Lembaga Uji", peran=G.PERAN_KOORDINATOR,
                                         jadwal="Sen 16.00", sinyal="stabil"),
-                                boleh_aksi=False)
+                                boleh_aksi=False, peta_nama={})
     assert "Perlu perhatian" not in isi
 
 
 def test_perlu_perhatian_memuat_butir_yang_datanya_sudah_dibaca():
     isi = guru_ui.render_detail(_detail(sinyal=heat.SINYAL_TURUN), boleh_aksi=True,
-                                lembaga=[(1, "Lembaga Uji", "c", "t")])
+                                lembaga=[(1, "Lembaga Uji", "c", "t")], peta_nama={})
     kartu = isi.split("Perlu perhatian", 1)[1]
     assert B.COPY_TANPA_LEMBAGA in kartu
     assert "Jadwal tetap belum diisi" in kartu
@@ -169,7 +169,7 @@ def test_perlu_perhatian_memuat_butir_yang_datanya_sudah_dibaca():
 def test_reset_sandi_dan_keluarkan_perangkat_hanya_sekali():
     data = _detail(lembaga="Lembaga Uji", peran=G.PERAN_KOORDINATOR, jadwal="Sen 16.00")
     kepala = guru_ui.aksi_kepala(data, boleh_aksi=True)
-    isi = guru_ui.render_detail(data, boleh_aksi=True)
+    isi = guru_ui.render_detail(data, boleh_aksi=True, peta_nama={})
     halaman = kepala + isi
     assert halaman.count("Reset sandi") == 1 and halaman.count("Keluarkan perangkat") == 1
     # Satu tempat: aksi kepala (kanan atas), bukan juga di kartu Tindakan.
@@ -183,7 +183,7 @@ def test_teks_rusak_kelas_semua_kelas_dan_belum_diisi_berlaku():
     assert "kelas Semua kelas" not in guru_ui.ringkas_kepala(_detail(lembaga="Lembaga Uji"))
     assert guru_ui.ringkas_kepala(_detail(lembaga="Lembaga Uji")) == "Lembaga Uji \u00b7 semua kelas"
     isi = guru_ui.render_detail(_detail(lembaga="Lembaga Uji", peran=G.PERAN_KOORDINATOR),
-                                boleh_aksi=False)
+                                boleh_aksi=False, peta_nama={})
     assert "Belum diisi berlaku" not in isi
     assert re.search(r"Jadwal tetap</h2><div><strong>Belum diisi</strong><span>belum diatur</span>", isi)
 

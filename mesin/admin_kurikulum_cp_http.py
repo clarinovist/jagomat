@@ -22,6 +22,7 @@ import admin_kurikulum_pages as peta_ui
 import admin_pesanan_aksi as aksi
 import admin_security
 import admin_store
+import nama_akun
 import kurikulum_cp as cp
 import kurikulum_katalog as kat
 import kurikulum_override as override
@@ -81,7 +82,7 @@ def _isi_halaman(penangan, principal, kunci: Kunci, hasil: Optional[str]) -> str
     nama_topik, nama_grup, pola = _info_grup(kunci)
     return ui.halaman_edit(
         item, nama_topik=nama_topik, nama_grup=nama_grup, pola=pola,
-        riwayat=override.riwayat_cp(*kunci), hasil=hasil,
+        riwayat=override.riwayat_cp(*kunci), hasil=hasil, peta_nama=nama_akun.peta(),
         token_ubah=None if tokens is None else tokens[ui.AKSI_UBAH_CP],
         token_kembalikan=None if tokens is None else tokens[ui.AKSI_KEMBALIKAN_CP])
 

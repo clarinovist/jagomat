@@ -517,6 +517,12 @@ def test_http_riwayat_menampilkan_nama_admin_dan_bukti_bisa_dibuka_dari_tagihan(
     assert 'href="%s"' % tautan in isi
     kode_t, isi_t, _ = minta_admin(transfer, tautan + "&tab=bukti", cookie)
     assert kode_t == 200
+    # Baris Akun di Tagihan dan judul Verifikasi memakai nama login pemesan, bukan awalan id.
+    kode_r, isi_r, _ = minta_admin(transfer, tautan, cookie)
+    assert kode_r == 200 and '<dd>%s</dd>' % AKUN_A[0] in isi_r
+    kode_v, isi_v, _ = minta_admin(transfer, "/admin/pesanan/verifikasi?order=" + order_id, cookie)
+    assert kode_v == 200 and not re.search(r"akun_[0-9a-f]{8}", isi_v)
+    assert not re.search(r">[^<]*akun_[0-9a-f]{8}", isi_r)  # tidak ada id akun sebagai teks tampil di Tagihan
     buka = re.findall(r'href="(/admin/pesanan/bukti\?id=[^"]+)"', isi_t)
     assert buka, "tautan Buka bukti tidak ada di halaman Tagihan"
     kode_b, badan, _ = minta_biner(transfer, html_std.unescape(buka[0]), cookie)

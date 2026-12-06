@@ -12,6 +12,8 @@ from urllib.parse import urlencode
 import admin_guru_akun_pages as P
 import admin_labels as L
 import admin_pola
+import auth
+import nama_akun as nama_akun_mod
 from admin_daftar_pages import kartu_tabel
 from admin_komponen import badge_status, e, opsi, pager, waktu
 
@@ -124,25 +126,38 @@ def _kalimat_entri(item) -> str:
     return "Pengelola melakukan <strong>%s</strong> pada %s." % (e(_huruf_kecil_awal(label)), e(target))
 
 
-def _rincian_entri(item) -> str:
+def _peta_nama(peta_nama):
+    """Peta id -> nama login untuk satu render; None = baca sekali di sini, bukan per baris."""
+    return nama_akun_mod.peta() if peta_nama is None else peta_nama
+
+
+def _akun_atau_referensi(nilai, peta_nama) -> str:
+    """Id akun tampil sebagai nama login; id lain (operasi, batch, target siswa) tetap referensi kode."""
+    if auth.id_akun_sah(nilai):
+        return nama_akun_mod.nama_html(nilai, peta_nama)
+    return L.referensi(nilai)
+
+
+def _rincian_entri(item, peta_nama) -> str:
     return (
         '<details class="admin-lipat-kecil"><summary>Rincian</summary><dl class="admin-rincian-daftar">'
         '<dt>Waktu</dt><dd>%s</dd><dt>Pelaku</dt><dd>%s</dd><dt>Aksi</dt><dd>%s</dd><dt>Target</dt><dd>%s</dd>'
         '</dl></details>' % (
-            e(L.tanggal(item.dibuat)), L.referensi(item.actor_id), L.referensi(item.aksi), L.referensi(item.target_id))
+            e(L.tanggal(item.dibuat)), nama_akun_mod.nama_html(item.actor_id, peta_nama), L.referensi(item.aksi),
+            _akun_atau_referensi(item.target_id, peta_nama))
     )
 
 
-def _entri_tindakan(item) -> str:
+def _entri_tindakan(item, peta_nama) -> str:
     return (
         '<li class="admin-entri"><div class="admin-entri-baris"><span class="admin-entri-jam">%s</span>'
         '<span class="admin-entri-kalimat">%s</span>%s</div>%s</li>' % (
             e(L.waktu(item.dibuat).strftime("%H.%M") if L.waktu(item.dibuat) else "—"),
-            _kalimat_entri(item), badge_status((item.status,)), _rincian_entri(item))
+            _kalimat_entri(item), badge_status((item.status,)), _rincian_entri(item, peta_nama))
     )
 
 
-def _kelompok_per_hari(item, sekarang=None) -> str:
+def _kelompok_per_hari(item, peta_nama, sekarang=None) -> str:
     """Kelompokkan berurutan per hari WIB; judul "Hari ini", "Kemarin", atau tanggal."""
     kelompok, judul_kini = [], None
     for entri in item:
@@ -150,7 +165,7 @@ def _kelompok_per_hari(item, sekarang=None) -> str:
         if judul != judul_kini:
             kelompok.append((judul, []))
             judul_kini = judul
-        kelompok[-1][1].append(_entri_tindakan(entri))
+        kelompok[-1][1].append(_entri_tindakan(entri, peta_nama))
     return "".join(
         '<section class="admin-hari"><h3>%s</h3><ul class="admin-entri-daftar">%s</ul></section>' % (e(judul), "".join(isi))
         for judul, isi in kelompok
@@ -173,9 +188,9 @@ def _opsi_aksi(label, kini, semua="Semua aksi") -> str:
     return opsi("", semua, kini) + "".join(opsi(k, v, kini) for k, v in label.items())
 
 
-def render_riwayat(data, *, filter_data=None, sekarang=None) -> str:
+def render_riwayat(data, *, filter_data=None, sekarang=None, peta_nama=None) -> str:
     filter_data = _filter_bersih(filter_data, ("actor_id", "aksi", "status", "mulai", "selesai"))
-    isi = _kelompok_per_hari(data.item, sekarang) or '<p class="admin-kosong admin-kartu-catatan">Belum ada tindakan admin.</p>'
+    isi = _kelompok_per_hari(data.item, _peta_nama(peta_nama), sekarang) or '<p class="admin-kosong admin-kartu-catatan">Belum ada tindakan admin.</p>'
     aksi = filter_data.get("aksi", "")
     form = _form_filter(
         _hidden(section="riwayat") + (_hidden(aksi=aksi) if aksi else ""),
@@ -197,12 +212,13 @@ def render_riwayat(data, *, filter_data=None, sekarang=None) -> str:
     )
 
 
-def render_riwayat_ai(data, *, filter_data=None, sekarang=None) -> str:
+def render_riwayat_ai(data, *, filter_data=None, sekarang=None, peta_nama=None) -> str:
     filter_data = _filter_bersih(filter_data, ("actor_id", "aksi", "mulai", "selesai"))
+    peta = _peta_nama(peta_nama)
     baris = "".join(
         '<tr><td>%s</td><td>%s</td><td><strong>%s</strong></td><td>%s</td><td>%s</td></tr>' % (
             e(L.tanggal(x.dibuat)),
-            L.referensi(x.actor_id or "Tidak tercatat (sebelum metadata)"), e(LABEL_AKSI_AI[x.aksi]),
+            nama_akun_mod.nama_html(x.actor_id or "Tidak tercatat (sebelum metadata)", peta), e(LABEL_AKSI_AI[x.aksi]),
             badge_status((x.status,)),
             L.referensi(x.operasi_id or (
                 "Revisi %s (sebelum metadata operasi)" % x.revisi if x.revisi else "Sebelum metadata operasi")),
@@ -232,12 +248,13 @@ def render_riwayat_ai(data, *, filter_data=None, sekarang=None) -> str:
     )
 
 
-def render_audit_batch(data, *, filter_data=None, sekarang=None) -> str:
+def render_audit_batch(data, *, filter_data=None, sekarang=None, peta_nama=None) -> str:
     filters = _filter_bersih(filter_data, ("actor_id", "aksi", "status", "mulai", "selesai"))
+    peta = _peta_nama(peta_nama)
     baris = "".join(
         '<tr><td><a href="/admin?section=riwayat&amp;sumber=batch&amp;id=%s">%s</a></td>'
         '<td>%s</td><td><strong>%s</strong></td><td data-angka>%d</td><td>%s</td><td>%s</td></tr>' % (
-            e(x.batch_id), e(x.batch_id), e(x.actor_id), e(LABEL_AKSI_BATCH.get(x.aksi, x.aksi)),
+            e(x.batch_id), e(x.batch_id), nama_akun_mod.nama_html(x.actor_id, peta), e(LABEL_AKSI_BATCH.get(x.aksi, x.aksi)),
             x.jumlah_total,
             e(" · ".join("%d %s" % (n, L.label_status(status)) for status, n in x.jumlah_status)),
             e(L.tanggal(x.dibuat))) for x in data.item
@@ -273,22 +290,22 @@ def render_audit_batch(data, *, filter_data=None, sekarang=None) -> str:
 LABEL_AKSI_GURU = {"nonaktifkan": "Nonaktifkan", "aktifkan": "Aktifkan"}
 CATATAN_JURNAL_GURU = (
     '<p class="admin-meta admin-kartu-catatan">Mencatat nonaktifkan dan aktifkan kembali sejak fitur ini aktif. '
-    'Nama diambil dari akun yang masih ada; ID ditampilkan lengkap.</p>'
+    'Nama diambil dari akun yang masih ada; akun yang sudah dihapus ditandai.</p>'
 )
 
 
 def _sel_guru(id_akun: str, nama_akun) -> str:
-    """Nama guru dengan tautan selama akunnya masih ada; bila tidak, keterangan dan ID."""
+    """Nama guru dengan tautan selama akunnya masih ada; bila tidak, "Akun terhapus" beserta awalan ID."""
     if id_akun not in nama_akun:
-        return '<span class="admin-redup">Akun tidak ditemukan</span> %s' % L.referensi(id_akun)
+        return '<span class="admin-redup">%s</span>' % nama_akun_mod.nama_html(id_akun, nama_akun)
     return '<a class="admin-tautan" href="%s">%s</a>' % (e(P.alamat_guru(id_akun)), e(nama_akun[id_akun]))
 
 
-def _baris_guru(x, nama_akun) -> str:
+def _baris_guru(x, nama_akun, peta_nama) -> str:
     return (
         "<tr><td>%s</td><td><strong>%s</strong></td><td>%s</td><td>%s</td><td data-angka>%d</td></tr>" % (
             e(L.tanggal(x.pada)), e(LABEL_AKSI_GURU.get(x.aksi, x.aksi)), _sel_guru(x.id_akun, nama_akun),
-            L.referensi(x.oleh), x.revisi)
+            nama_akun_mod.nama_html(x.oleh, peta_nama), x.revisi)
     )
 
 
@@ -301,13 +318,14 @@ def _catatan_filter_guru(filter_id: str) -> str:
     )
 
 
-def render_riwayat_guru(data, *, nama_akun, filter_id="", sekarang=None) -> str:
+def render_riwayat_guru(data, *, nama_akun, filter_id="", sekarang=None, peta_nama=None) -> str:
     """Tab Status guru: jejak nonaktifkan / aktifkan dari jurnal; nama diambil dari akun yang masih ada.
 
     `sekarang` diterima demi kesamaan dengan render_riwayat, tidak dipakai: tabel ini tidak dikelompokkan per hari.
     """
     filter_pager = {"sumber": "guru", **({"id": filter_id} if filter_id else {})}
-    baris = "".join(_baris_guru(x, nama_akun) for x in data.item) or (
+    peta = _peta_nama(peta_nama)
+    baris = "".join(_baris_guru(x, nama_akun, peta) for x in data.item) or (
         '<tr><td colspan="5" class="admin-kosong">Belum ada perubahan status guru.</td></tr>'
     )
     return (

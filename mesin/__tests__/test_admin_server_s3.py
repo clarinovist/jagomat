@@ -168,8 +168,9 @@ def test_riwayat_menyaring_id_siswa_dan_akun_murid_di_python(monkeypatch):
     hasil = riwayat_ui.baca("/tidak/dibaca", 7, ["akun_" + "m" * 32],
                             nama_akun={"akun_" + "b" * 32: "Pengelola"})
     assert not hasil.gagal
+    # Akun yang tak ada di peta tampil sebagai "Akun terhapus (...)", bukan id mentah (nama_akun.nama).
     assert [(b.aksi, b.oleh) for b in hasil.baris] == [
-        ("Ubah tingkat", "akun_" + "a" * 32), ("Ubah tingkat", "akun_" + "a" * 32)]
+        ("Ubah tingkat", "Akun terhapus (akun_aaaaaaaa)"), ("Ubah tingkat", "Akun terhapus (akun_aaaaaaaa)")]
     assert panggilan[0]["per_halaman"] == riwayat_ui.PER_HALAMAN
 
 

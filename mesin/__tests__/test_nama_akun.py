@@ -37,6 +37,7 @@ def test_peta_semua_peran_tanpa_tombstone(monkeypatch):
         {"id_akun": ID_B, "pengguna": "murid-contoh", "peran": "murid"},
         {"id_akun": ID_TOMB, "pengguna": nama_akun.AWALAN_TOMBSTONE + "x", "peran": "guru"},
         {"pengguna": "tanpa-id", "peran": "guru"},
+        {"id_akun": "akun_" + "d" * 32, "pengguna": "  ", "peran": "guru"},
     ]
     monkeypatch.setattr(nama_akun.auth, "muat_akun", lambda: akun)
     assert nama_akun.peta() == {ID_A: "admin", ID_B: "murid-contoh"}

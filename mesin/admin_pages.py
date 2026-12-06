@@ -15,6 +15,7 @@ import admin_queries as Q
 import admin_labels as L
 import admin_hari_ini
 import admin_pola
+import nama_akun as nama_akun_mod
 import font_lokal
 from admin_antrean_pages import AntreanAdmin, SinyalNav, render_antrean
 from admin_ikon import ikon
@@ -859,8 +860,9 @@ def _waktu_audit_batch(epoch):
     return L.tanggal(epoch)
 
 
-def render_audit_batch_detail(data):
+def render_audit_batch_detail(data, peta_nama=None):
     batch = data.batch
+    peta = nama_akun_mod.peta() if peta_nama is None else peta_nama
     item = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
         _e(x.item_id), _e(x.operasi_id), _e(x.hasil_id or x.target_id), _e(_label_status_batch(x.status)),
         _e({'confirmed': 'Sudah dikonfirmasi (confirmed)', 'unconfirmed': 'Belum dikonfirmasi',
@@ -870,7 +872,7 @@ def render_audit_batch_detail(data):
         _e(x.kelompok_id), _e(_label_status_batch(x.status)), len(x.item_ids), _e(', '.join(x.item_ids))
     ) for x in data.kelompok) or '<li>Belum ada kelompok.</li>'
     penyerahan = ''.join('<li>%s · %s · %d item · %s</li>' % (
-        _e(x.operasi_id), _e(x.actor_id), x.jumlah, _e(_waktu_audit_batch(x.dibuat))
+        _e(x.operasi_id), nama_akun_mod.nama_html(x.actor_id, peta), x.jumlah, _e(_waktu_audit_batch(x.dibuat))
     ) for x in data.penyerahan) or '<li>Belum ada konfirmasi penyerahan.</li>'
     return (nav_riwayat("batch") + '<section class="admin-kartu"><h2>Metadata batch %s</h2>'
         '<p>Actor: %s · Aksi: %s · Status: %s · %d target.</p>'
@@ -878,8 +880,8 @@ def render_audit_batch_detail(data):
         '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Metadata item batch"><table class="admin-tabel"><thead><tr><th scope="col">Item</th><th scope="col">Operasi</th>'
         '<th scope="col">Target/hasil</th><th scope="col">Status</th><th scope="col">Penyerahan</th></tr></thead><tbody>%s</tbody></table></div>'
         '<h3>Kelompok</h3><ul>%s</ul><h3>Konfirmasi penyerahan</h3><ul>%s</ul></section>'
-        % (_e(batch.batch_id), _e(batch.actor_id), _e(batch.aksi), _e(_label_status_batch(batch.status)), batch.jumlah_total,
-           item, kelompok, penyerahan))
+        % (_e(batch.batch_id), nama_akun_mod.nama_html(batch.actor_id, peta), _e(batch.aksi),
+           _e(_label_status_batch(batch.status)), batch.jumlah_total, item, kelompok, penyerahan))
 
 
 def render_hasil_credential(

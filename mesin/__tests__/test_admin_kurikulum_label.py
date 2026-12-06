@@ -201,7 +201,8 @@ def test_ubah_sah_menyimpan_audit_satu_redirect_banner_dan_label_langsung_berlak
     kode, halaman, _t = minta_admin(tertutup, tajuk["Location"], admin)
     assert kode == 200 and "langsung berlaku untuk hasil cek berikutnya" in halaman
     assert "diubah admin, revisi 1" in halaman and "Kembalikan ke bawaan" in halaman
-    assert id_admin() in halaman and "%s → %s" % (BAWAAN, BARU) in halaman  # riwayat
+    assert "· %s</p>" % AKUN_ADMIN[0] in halaman and id_admin() not in halaman  # riwayat: nama, bukan id
+    assert "%s → %s" % (BAWAAN, BARU) in halaman
     peta = minta_admin(tertutup, HALAMAN_PETA, admin)[1]
     assert "Label awam: %s" % BARU in peta
 

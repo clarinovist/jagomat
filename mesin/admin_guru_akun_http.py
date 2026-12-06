@@ -19,6 +19,7 @@ import admin_guru_baca as B
 import admin_guru_rumah_pages as rumah
 import admin_http as h
 import admin_lembaga_pages as lembaga_ui
+import nama_akun as nama_akun_mod
 import admin_pages
 import admin_security
 import auth
@@ -156,6 +157,7 @@ def get(penangan, principal, query) -> None:
                     ruang_token=_token_ruang(penangan, principal, guru),
                     lembaga=_lembaga_calon(penangan, principal, kon, guru),
                     pesan=query.get("pesan", ""),
+                    peta_nama=nama_akun_mod.peta(),
                 ),
                 judul=guru.pengguna, subjudul=rumah.ringkas_kepala(data),
                 aksi_header=rumah.aksi_kepala(data, boleh_aksi=boleh_aksi),
@@ -187,4 +189,4 @@ def tinjau(penangan, principal, aksi: str, id_akun: str, akun_admin, token_sesi,
         tindakan = admin_pages.form_tindakan_akun(
             target["pengguna"], "guru", csrf, {aksi: token}, kembali=ui.alamat_guru(guru.id_akun),
             jumlah_siswa=guru.jumlah_siswa, jumlah_sesi=guru.jumlah_sesi)
-    _kirim(penangan, principal, ui.render_detail(guru, tindakan=tindakan))
+    _kirim(penangan, principal, ui.render_detail(guru, tindakan=tindakan, peta_nama=nama_akun_mod.peta()))

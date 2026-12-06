@@ -19,6 +19,7 @@ from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_store
 import guru_kontak_jurnal
+import nama_akun as nama_akun_mod
 
 _log = logging.getLogger(__name__)
 
@@ -89,19 +90,24 @@ def _epoch_utc(teks) -> Optional[int]:
         return None
 
 
+def _peta_nama(nama_akun: Optional[Mapping[str, str]]) -> Mapping[str, str]:
+    """Peta id -> nama login; None = baca sekali sekarang (pemanggil yang memberi peta tidak membaca ulang)."""
+    return nama_akun_mod.peta() if nama_akun is None else nama_akun
+
+
 def gabung_jejak_pin(hasil: HasilRiwayat, jejak: Sequence[tuple], *,
                      nama_akun: Optional[Mapping[str, str]] = None) -> HasilRiwayat:
     """Gabungkan jejak PIN tirai (DB utama: (aksi, oleh, dibuat UTC)) ke riwayat jurnal; terbaru dulu, maks `BATAS`.
 
     Jurnal gagal dibaca tidak menyembunyikan jejak PIN yang terbaca: `gagal` tetap dibawa supaya halaman jujur.
     """
-    nama = nama_akun or {}
+    nama = _peta_nama(nama_akun)
     tambahan = []
     for aksi, oleh, dibuat in jejak:
         waktu = _epoch_utc(dibuat)
         if waktu is None:
             continue
-        tambahan.append(BarisRiwayat(waktu, LABEL_JEJAK_PIN.get(aksi, aksi), nama.get(oleh) or oleh))
+        tambahan.append(BarisRiwayat(waktu, LABEL_JEJAK_PIN.get(aksi, aksi), nama_akun_mod.nama(oleh, nama)))
     if not tambahan:
         return hasil
     semua = sorted(hasil.baris + tuple(tambahan), key=lambda b: b.waktu, reverse=True)[:BATAS]
@@ -124,10 +130,10 @@ def gabung_jejak_kontak(hasil: HasilRiwayat, entri, *, nama_akun: Optional[Mappi
     seperti jejak PIN: galat sudah dicatat di `baca_jejak_kontak`, dan riwayat admin tetap tampil apa adanya."""
     if entri is None:
         return hasil
-    nama = nama_akun or {}
+    nama = _peta_nama(nama_akun)
     tambahan = tuple(
         BarisRiwayat(int(item.pada), LABEL_JEJAK_KONTAK.get(item.aksi, item.aksi),
-                     nama.get(item.oleh) or item.oleh)
+                     nama_akun_mod.nama(item.oleh, nama))
         for item in entri
     )
     if not tambahan:
@@ -140,7 +146,7 @@ def baca(path_admin, siswa_id: int, akun_ids: Iterable[str] = (), *,
          nama_akun: Optional[Mapping[str, str]] = None) -> HasilRiwayat:
     """Baris jurnal terbaru yang merujuk satu anak; maksimal `BATAS` baris dari `PINDAI_MAKS` terbaru."""
     rujukan = _rujukan(int(siswa_id), akun_ids)
-    nama = nama_akun or {}
+    nama = _peta_nama(nama_akun)
     hasil = []
     dipindai = 0
     halaman = 1
@@ -153,7 +159,7 @@ def baca(path_admin, siswa_id: int, akun_ids: Iterable[str] = (), *,
                     continue
                 hasil.append(BarisRiwayat(
                     int(entri.dibuat), _nama_aksi(entri.aksi),
-                    nama.get(entri.actor_id) or entri.actor_id,
+                    nama_akun_mod.nama(entri.actor_id, nama),
                 ))
                 if len(hasil) >= BATAS:
                     break

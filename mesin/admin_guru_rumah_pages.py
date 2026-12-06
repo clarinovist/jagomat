@@ -19,6 +19,7 @@ import admin_guru_baca as B
 import admin_guru_bintang_pages as bintang_ui
 import admin_guru_terakhir
 import admin_labels as L
+import nama_akun as nama_akun_mod
 import admin_pola
 import admin_usage_heatmap as heat
 from admin_guru_tab import TAB_AKUN, tab_guru
@@ -504,7 +505,7 @@ def _pemakaian(data: B.DetailGuru) -> str:
     )
 
 
-def _riwayat(data: B.DetailGuru) -> str:
+def _riwayat(data: B.DetailGuru, peta_nama) -> str:
     if data.gagal_jurnal:
         return admin_pola.galat("Jurnal status guru belum terbaca", "Coba lagi beberapa saat.")
     if not data.jurnal:
@@ -515,7 +516,7 @@ def _riwayat(data: B.DetailGuru) -> str:
         '<tr><td data-l="Waktu">%s</td><td data-l="Aksi">%s</td><td data-l="Oleh">%s</td>'
         '<td data-l="Revisi" data-angka>%d</td></tr>'
         % (e(admin_pola.tanggal_wib(item.pada)),
-           e(_LABEL_JURNAL.get(item.aksi, item.aksi)), L.referensi(item.oleh), item.revisi)
+           e(_LABEL_JURNAL.get(item.aksi, item.aksi)), nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi)
         for item in data.jurnal
     )
     return _kartu_tabel(
@@ -538,11 +539,11 @@ def _tombol_nonaktifkan(g: G.GuruRingkas) -> str:
             % (e(lama.RUTE_NONAKTIFKAN), e(g.id_akun)))
 
 
-def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool) -> str:
+def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool, peta_nama) -> str:
     if not boleh_aksi:
         return ""
     if data.baris.nonaktif:
-        isi = lama._kartu_nonaktif(data.guru)
+        isi = lama._kartu_nonaktif(data.guru, peta_nama)
     else:
         isi = ('<p>Nonaktifkan: guru keluar dari semua perangkat dan tidak muncul di penempatan baru. '
                'Anak dan jadwal tidak dihapus, dan tindakan bisa dibatalkan.</p>%s'
@@ -561,8 +562,9 @@ def render_detail(
     ruang_token=None,
     lembaga: Sequence[Tuple[int, str, str, str]] = (),
     pesan: str = "",
+    peta_nama,
 ) -> str:
-    """Detail guru bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
+    """Detail guru bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan. `peta_nama` dibaca HTTP."""
     aktif = tab if tab in TAB_DIKENAL else "ringkasan"
     isi = {
         "ringkasan": lambda: _ringkasan(data, boleh_aksi=boleh_aksi, kontak_token=kontak_token,
@@ -571,7 +573,7 @@ def render_detail(
         "murid": lambda: _murid(data),
         "honor": lambda: _honor(data, rekening_token),
         "pemakaian": lambda: _pemakaian(data),
-        "riwayat": lambda: _riwayat(data),
+        "riwayat": lambda: _riwayat(data, peta_nama),
     }[aktif]()
     banner = ""
     if pesan == "kontak":
@@ -582,7 +584,7 @@ def render_detail(
         '<p class="admin-jejak"><a href="%s">\u2190 Guru</a> \u203a %s</p>'
         % (e(RUTE), e(data.baris.pengguna))
         + banner + _chip_kepala(data) + _tabs(data.guru.id_akun, aktif) + isi
-        + _zona_bahaya(data, boleh_aksi)
+        + _zona_bahaya(data, boleh_aksi, peta_nama)
     )
 
 

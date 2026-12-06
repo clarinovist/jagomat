@@ -25,6 +25,7 @@ import admin_store
 import harga
 import harga_aturan as a
 import harga_validasi as hv
+import nama_akun
 import pengaturan_les_admin_http as pengaturan
 import schema_harga
 
@@ -116,10 +117,11 @@ def _isi_halaman(penangan, principal, tampilan: baca.Tampilan, tokens, harian: O
                 terbuka_untuk: Optional[str] = None) -> str:
     """Isi halaman Harga; kartu rekening memakai form hanya bila sesi cookie dan skema harga terpasang."""
     # Rekening hanya memakai form bila halaman ini memang menampilkan form (skema harga terpasang, sesi cookie).
-    kartu_rekening = (rekening_http.kartu_harga(penangan, principal) if tokens is not None
-                      else rekening_http.bagian_harga_baca())
+    peta = nama_akun.peta()
+    kartu_rekening = (rekening_http.kartu_harga(penangan, principal, peta_nama=peta) if tokens is not None
+                      else rekening_http.bagian_harga_baca(peta_nama=peta))
     return ui.halaman(tampilan, tokens, hasil, harian=harian, rekening=kartu_rekening,
-                      galat=galat, terbuka_untuk=terbuka_untuk)
+                      galat=galat, terbuka_untuk=terbuka_untuk, peta_nama=peta)
 
 
 def _get(penangan, principal) -> None:

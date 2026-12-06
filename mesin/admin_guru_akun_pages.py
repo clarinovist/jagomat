@@ -9,6 +9,7 @@ import time
 from typing import Optional, Sequence
 
 import admin_guru_akun as G
+import nama_akun as nama_akun_mod
 from admin_daftar_pages import kartu_tabel, sel_aktivitas, sel_nama
 from admin_guru_tab import TAB_AKUN, tab_guru
 from admin_komponen import e
@@ -100,11 +101,12 @@ def _tanggal(epoch) -> str:
     return time.strftime(" pada %d-%m-%Y", time.gmtime(epoch)) if type(epoch) is int else ""
 
 
-def _kartu_nonaktif(g: G.GuruRingkas) -> str:
+def _kartu_nonaktif(g: G.GuruRingkas, peta_nama) -> str:
+    oleh = nama_akun_mod.nama(g.nonaktif_oleh or "admin", peta_nama)
     return (
         '<section class="admin-kartu"><h2>Akun nonaktif</h2><p>%s</p><p class="admin-aksi-baca">'
         '<a class="admin-tautan" href="%s?id=%s">Aktifkan kembali</a></p></section>'
-        % (e(COPY_NONAKTIF % (g.nonaktif_oleh or "admin", _tanggal(g.nonaktif_pada))), e(RUTE_AKTIFKAN), e(g.id_akun)))
+        % (e(COPY_NONAKTIF % (oleh, _tanggal(g.nonaktif_pada))), e(RUTE_AKTIFKAN), e(g.id_akun)))
 
 
 def _tautan_nonaktifkan(g: G.GuruRingkas) -> str:
@@ -113,9 +115,9 @@ def _tautan_nonaktifkan(g: G.GuruRingkas) -> str:
     return '<a class="admin-tautan admin-bahaya" href="%s?id=%s">Nonaktifkan akun</a>' % (e(RUTE_NONAKTIFKAN), e(g.id_akun))
 
 
-def _tautan_aksi(g: G.GuruRingkas) -> str:
+def _tautan_aksi(g: G.GuruRingkas, peta_nama) -> str:
     if g.nonaktif:
-        return _kartu_nonaktif(g)
+        return _kartu_nonaktif(g, peta_nama)
     hapus = (
         '<p class="admin-meta">%s</p>' % e(COPY_TAHAN_HAPUS % (
             "pemilik" if g.peran_lembaga == G.PERAN_KOORDINATOR else "anggota", g.lembaga))
@@ -177,7 +179,7 @@ def _form_rekening(rekening_token, rek: Optional[dict] = None) -> str:
 
 
 def render_detail(g: G.GuruRingkas, *, tindakan: Optional[str] = None, sekarang=None,
-                  kontak_token=None, rekening_token=None, rekening_data=None, pesan: str = "") -> str:
+                  kontak_token=None, rekening_token=None, rekening_data=None, pesan: str = "", peta_nama) -> str:
     """Identitas guru + tindakan. `tindakan` (formulir dari alur tinjauan) menggantikan tautan aksi."""
     banner_teks = COPY_PESAN_KONTAK if pesan == "kontak" else ("Rekening honor guru diperbarui." if pesan == "rekening" else "")
     banner = ('<p class="admin-pesan" role="status">%s</p>' % e(banner_teks) if banner_teks else "")
@@ -194,4 +196,4 @@ def render_detail(g: G.GuruRingkas, *, tindakan: Optional[str] = None, sekarang=
         + _tautan_jurnal(g)
         + _form_kontak(g, kontak_token)
         + _form_rekening(rekening_token, rekening_data)
-        + (tindakan if tindakan is not None else _tautan_aksi(g)))
+        + (tindakan if tindakan is not None else _tautan_aksi(g, peta_nama)))

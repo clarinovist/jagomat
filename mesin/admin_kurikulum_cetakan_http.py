@@ -27,6 +27,7 @@ import admin_kurikulum_merdeka_http as peta_http
 import admin_pesanan_aksi as aksi
 import admin_security
 import admin_store
+import nama_akun
 import cetakan_ai
 import cetakan_ai_store as kuota_ai
 import cetakan_pola as pola
@@ -156,7 +157,7 @@ def _isi_periksa(penangan, principal, item: store.ItemCetakan, revisi: int, *, h
     return ui.halaman_periksa(
         item, contoh=pola.contoh(item.cetakan), kelayakan=pola.uji_kelayakan(item.cetakan),
         riwayat=store.riwayat(item.id), tokens=_tokens_item(penangan, principal, item, revisi),
-        hasil=hasil, galat=galat, nilai=nilai)
+        hasil=hasil, galat=galat, nilai=nilai, peta_nama=nama_akun.peta())
 
 
 def _isi_periksa_get(penangan, principal):

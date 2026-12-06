@@ -26,6 +26,7 @@ import admin_verifikasi_pages as vp
 import database
 import jadwal_admin_http as jah
 import jadwal_store
+import nama_akun
 import pesanan_alur as alur
 import wa_antrean
 import wa_antrean_aturan
@@ -295,23 +296,23 @@ def _chip_momen(daftar: List[dict], momen: str) -> str:
             % "".join(chip))
 
 
-def _tabel_terkirim(terkirim: List[dict], hari: int) -> str:
+def _tabel_terkirim(terkirim: List[dict], hari: int, peta_nama: Mapping[str, str]) -> str:
     baris = "".join(
         '<tr><td data-l="Momen">%s</td><td data-l="Anak">%s</td><td data-l="Ditandai">%s</td>'
         '<td data-l="Oleh">%s</td></tr>' % (
             _e(wa_antrean.LABEL.get(i["momen"], i["momen"])), _e(i["nama"] or "—"),
-            _e(_tanggal(i["ditandai"])), _e(i["oleh"])) for i in terkirim)
+            _e(_tanggal(i["ditandai"])), _e(nama_akun.nama(i["oleh"], peta_nama))) for i in terkirim)
     return vp._tabel(COPY_TERKIRIM_JUDUL % hari, ("Momen", "Anak", "Ditandai", "Oleh"), baris,
                      COPY_TERKIRIM_KOSONG % hari, kartu=True)
 
 
 def halaman(daftar: List[dict], token: Mapping[str, object], *, tab: str = "antrean", momen: str = "",
-            terkirim: List[dict] | None = None) -> str:
+            terkirim: List[dict] | None = None, peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Isi section Pesan WhatsApp: tab Antrean/Terkirim (GET), chip momen, dan tabel yang sesuai."""
     hari = wa_antrean.jendela_hari()
     kepala = _tautan_templat() + _tab(tab, momen, hari, len(daftar))
     if tab == "terkirim":
-        return kepala + _tabel_terkirim(terkirim or [], hari)
+        return kepala + _tabel_terkirim(terkirim or [], hari, peta_nama or {})
     tampil = [i for i in daftar if not momen or i["momen"] == momen]
     baris = "".join(_baris(i, token.get(i["kunci"])) for i in tampil)
     tabel = (vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True)
@@ -452,6 +453,7 @@ def _get(penangan, principal) -> None:
         daftar = _antrean(kini) if ortu_aktif else []
         token = {i["kunci"]: jah.bentuk_token(penangan, principal, AKSI_TANDAI, {"target_id": i["kunci"]})
                  for i in daftar}
+        peta_akun = nama_akun.peta() if tab == "terkirim" else {}
         with database.buka() as kon:
             daftar_guru = _antrean_guru(kon) if nd.aktif() else []
             terkirim = []
@@ -469,7 +471,7 @@ def _get(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    isi = halaman(daftar, token, tab=tab, momen=momen, terkirim=terkirim) if ortu_aktif else ""
+    isi = halaman(daftar, token, tab=tab, momen=momen, terkirim=terkirim, peta_nama=peta_akun) if ortu_aktif else ""
     if nd.aktif():
         isi += _bagian_guru(daftar_guru, token_guru)
     _kirim(penangan, principal, isi)

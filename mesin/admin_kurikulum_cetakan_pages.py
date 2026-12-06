@@ -7,13 +7,14 @@ pesan galat, nama pelaku) di-escape: isi cetakan nanti juga datang dari draf AI 
 """
 from __future__ import annotations
 
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlencode
 
 import admin_kurikulum_cetakan_form as form
 import admin_labels
 import admin_pola
 import cetakan_pola as pola
+import nama_akun
 import cetakan_store as store
 import kurikulum_kelas as kk
 from admin_komponen import e
@@ -399,19 +400,21 @@ def _kelayakan(hasil: pola.HasilKelayakan) -> str:
     return '<section class="admin-kartu"><h2>Uji kelayakan</h2><p>%s</p></section>' % e(isi)
 
 
-def _entri_riwayat(r: store.RiwayatCetakan) -> str:
+def _entri_riwayat(r: store.RiwayatCetakan, peta_nama: Mapping[str, str]) -> str:
     perubahan = ""
     if r.aksi not in ("buat", "ubah") and r.lama and r.baru:
         perubahan = " · %s → %s" % (r.lama, r.baru)
-    return '<li><p class="kurikulum-kepala">Revisi %d · %s</p><p class="admin-meta">%s · <code>%s</code>%s</p></li>' % (
-        r.revisi, e(LABEL_AKSI.get(r.aksi, r.aksi)), e(admin_labels.tanggal(r.dibuat)), e(r.actor_id), e(perubahan))
+    return '<li><p class="kurikulum-kepala">Revisi %d · %s</p><p class="admin-meta">%s · %s%s</p></li>' % (
+        r.revisi, e(LABEL_AKSI.get(r.aksi, r.aksi)), e(admin_labels.tanggal(r.dibuat)),
+        e(nama_akun.nama(r.actor_id, peta_nama)), e(perubahan))
 
 
-def _riwayat(daftar: Sequence[store.RiwayatCetakan]) -> str:
+def _riwayat(daftar: Sequence[store.RiwayatCetakan], peta_nama: Mapping[str, str]) -> str:
     if not daftar:
         isi = '<p class="admin-meta">Belum ada riwayat terbaca untuk cetakan ini.</p>'
     else:
-        isi = '<ul class="kurikulum-daftar" aria-label="Riwayat">%s</ul>' % "".join(_entri_riwayat(r) for r in daftar)
+        isi = '<ul class="kurikulum-daftar" aria-label="Riwayat">%s</ul>' % "".join(
+            _entri_riwayat(r, peta_nama) for r in daftar)
     return '<section class="admin-kartu"><h2>Riwayat terakhir</h2>%s</section>' % isi
 
 
@@ -439,10 +442,11 @@ def _aksi(item: store.ItemCetakan, tokens: Tokens, nilai: Optional[Dict[str, str
 
 def halaman_periksa(item: store.ItemCetakan, *, contoh: Sequence[pola.SoalCetakan], kelayakan: pola.HasilKelayakan,
                     riwayat: Sequence[store.RiwayatCetakan], tokens: Tokens, hasil: Optional[str] = None,
-                    galat: Optional[str] = None, nilai: Optional[Dict[str, str]] = None) -> str:
+                    galat: Optional[str] = None, nilai: Optional[Dict[str, str]] = None,
+                    peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Isi halaman periksa. `tokens` None = sesi tanpa kuki (baca-saja). `nilai` = isian form edit yang
     diketik sebelumnya (dipertahankan); contoh dan uji kelayakan selalu atas isi TERSIMPAN."""
     return (
         tab_kurikulum(TAB_KURIKULUM) + _balik("Kembali ke daftar cetakan bab", url_daftar(item.kelas, item.bab))
         + _umpan_balik(hasil, galat) + _kepala_item(item) + _contoh(contoh) + _kelayakan(kelayakan)
-        + _aksi(item, tokens, nilai) + _riwayat(riwayat))
+        + _aksi(item, tokens, nilai) + _riwayat(riwayat, peta_nama or {}))
