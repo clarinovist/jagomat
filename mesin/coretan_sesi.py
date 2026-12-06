@@ -5,6 +5,11 @@ memastikan sesi itu milik anak yang sedang masuk (`students.sesi_murid`) sebelum
 
 Sesi cek gratis dan cek ulang tidak pernah boleh berpapan: datanya dijaga ketat dan tidak boleh memuat coretan
 anak. Galat basis data dianggap False (fail-closed): papan tidak tampil dan coretan tidak disimpan.
+
+Keputusan Pemilik 7 Des 2026 (1A): papan HANYA untuk sesi buatan guru/pengelola. Saat ini setiap baris `sesi` selain cek
+gratis/cek ulang dibuat dari alat guru/admin, jadi pengecualian di bawah setara dengan daftar putih itu. Test
+`test_pembuat_sesi_terdaftar` mengunci daftar modul pembuat sesi: pembuat baru (terutama dari sisi anak) wajib
+ditinjau di sini dulu.
 """
 import sqlite3
 

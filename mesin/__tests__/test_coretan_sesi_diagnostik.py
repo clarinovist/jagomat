@@ -462,3 +462,25 @@ def test_timer_soal_tidak_mematikan_field_coretan():
     import inspect
     import student_pages
     assert 'inp.name.indexOf("coretan_") === 0) return;' in inspect.getsource(student_pages)
+
+
+# Keputusan Pemilik 7 Des 2026 (1A): papan hanya untuk sesi buatan guru/pengelola. Semua pembuat baris `sesi` di bawah
+# adalah alat guru/admin, kecuali cek gratis dan cek ulang yang ditolak coretan_sesi.boleh_papan. Pembuat baru = merah:
+# tinjau dulu apakah sesinya boleh berpapan, lalu perbarui daftar ini.
+PEMBUAT_SESI_TERDAFTAR = {
+    "assistant_actions.py", "cek_gratis.py", "cek_sesi_blueprint.py", "cek_ulang.py", "database.py",
+    "generate_worksheet.py", "guru_sesi_v2_http.py", "guru_tugas_buat.py", "learning_cycle_service.py",
+    "learning_sessions.py", "session_http.py", "session_store.py", "setup_db.py", "skill_pilot_service.py",
+    "skill_pilot_sessions.py", "teacher_pages.py",
+}
+
+
+def test_pembuat_sesi_terdaftar():
+    import re
+    from pathlib import Path
+    pola = re.compile(r"\b(buat_sesi|_buat_sesi|buat_sesi_dari_urutan|buat_sesi_dari_rencana|buat_sesi_seed_baru"
+                      r"|konfirmasi_dan_buat_sesi)\(|INSERT INTO sesi[ (]")
+    mesin = Path(coretan_sesi.__file__).resolve().parent
+    pembuat = {p.name for p in mesin.glob("*.py") if pola.search(p.read_text(encoding="utf-8"))}
+    assert pembuat == PEMBUAT_SESI_TERDAFTAR
+    assert not {n for n in pembuat if n.startswith(("student_", "murid", "harian", "share_", "tugas_anak"))}
