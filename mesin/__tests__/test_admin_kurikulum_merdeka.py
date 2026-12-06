@@ -26,12 +26,11 @@ RUTE_BUAT = "/admin/kurikulum/buat"
 RUTE_EDIT_CP = "/admin/kurikulum/cp?grup=aritmatika-lanjut%2Fkonversi"
 DIR_RENDER = Path(tempfile.gettempdir()) / "jagomat-render"
 POLA_SEL = re.compile(r"<td[^>]*>(.*?)</td>", re.S)
-POLA_DIPAKAI = re.compile(r"Dipakai: ([^<]*)")
 
 
 def _dipakai(sel) -> str:
-    """Nilai "Dipakai" dari sel Bab (indeks 0) sejak tabel diringkas jadi empat kolom (S2)."""
-    return POLA_DIPAKAI.search(sel[0]).group(1)
+    """Nilai kolom "Dipakai" (indeks 3 di baris penuh; kolom sendiri sejak keputusan Pemilik 6 Des)."""
+    return sel[3]
 BATAS_RENDER_DETIK = 2.0
 
 
@@ -59,7 +58,13 @@ def _admin(server):
 
 
 def _baris(isi: str, kelas: int, bab: int) -> list:
-    """Sel-sel baris tabel untuk (kelas, bab). Kolom S2: [Bab, Jenis soal, Status, Aksi]."""
+    """Sel [Bab, Jenis soal, Status, Aksi] untuk (kelas, bab); Variasi/Dipakai dibaca lewat `_baris_penuh`."""
+    sel = _baris_penuh(isi, kelas, bab)
+    return [sel[0], sel[1], sel[4], sel[5]]
+
+
+def _baris_penuh(isi: str, kelas: int, bab: int) -> list:
+    """Semua sel baris: [Bab, Jenis soal, Variasi, Dipakai, Status, Aksi]."""
     kartu = isi[isi.index('id="kelas-%d"' % kelas):]
     kartu = kartu[:kartu.index("</section>")]
     for baris in kartu.split("<tr>")[1:]:
@@ -108,7 +113,7 @@ def test_papan_merender_satu_kelas_per_tab_dan_kolom_lengkap(server):
     isi = _tabel(server)
     assert len(re.findall(r'<h2 id="kelas-\d">Kelas \d</h2>', isi)) == 1
     assert 'id="kelas-1"' in isi and len(re.findall(r'<tr><td data-l="Bab">', isi)) == len(kk.KELAS[0].bab)
-    for kolom in ("Bab", "Jenis soal", "Status", "Aksi"):
+    for kolom in ("Bab", "Jenis soal", "Variasi", "Dipakai", "Status", "Aksi"):
         assert isi.count('<th scope="col">%s</th>' % kolom) == 1
     assert kk.SUMBER_BAB in isi and "Bab Kurikulum Merdeka" in isi and ">40<" in isi
     assert len(re.findall(r'class="kur-tab" role="tab"', isi)) == 6
@@ -159,8 +164,8 @@ def test_aksi_buat_soal_hanya_bila_ada_jenis_yang_bisa_dibuat(server, bab_tanpa_
     assert 'href="/admin/kurikulum/buat?kelas=3&amp;bab=1"' in _baris(isi, 3, 1)[3]
     assert "Pratinjau soal" not in _baris(_tabel(server), 1, 4)[3]
     # K1 bab 1 hanya punya jenis yang sakelarnya mati: tidak ada tautan, variasi jujur 0 + catatan.
-    sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" not in sel[3] and "belum dinyalakan" in sel[0]
+    sel = _baris_penuh(_tabel(server), 1, 1)
+    assert "Pratinjau soal" not in sel[5] and "belum dinyalakan" in sel[2]  # catatan di kolom Variasi
 
 
 def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(server):
@@ -171,26 +176,26 @@ def test_bab_k1_b1_bisa_dibuat_lewat_jenis_baru_walau_pelatih_lama_tertutup(serv
 
 def test_sakelar_menyala_membuka_variasi_dan_tautan(server, monkeypatch):
     monkeypatch.setenv("OSN_DASAR_LENGKAP", "1")
-    sel = _baris(_tabel(server), 1, 1)
-    assert "Pratinjau soal" in sel[3] and "belum dinyalakan" not in sel[0]
+    sel = _baris_penuh(_tabel(server), 1, 1)
+    assert "Pratinjau soal" in sel[5] and "belum dinyalakan" not in sel[2]
 
 
 def test_sudah_dipakai_menghitung_template_dan_level_yang_tepat(server):
     admin = _admin(server)
-    awal = int(_dipakai(_baris(_tabel(server), 1, 2)))
-    awal_k2 = int(_dipakai(_baris(_tabel(server, 2), 2, 2)))
+    awal = int(_dipakai(_baris_penuh(_tabel(server), 1, 2)))
+    awal_k2 = int(_dipakai(_baris_penuh(_tabel(server, 2), 2, 2)))
     _sisip_soal(server, "tambah_dasar", "P1", 3)
     _sisip_soal(server, "tambah_dasar", "P2", 2)
     isi = _tabel(server)
-    assert int(_dipakai(_baris(isi, 1, 2))) == awal + 3  # level P2 tidak ikut
-    assert int(_dipakai(_baris(_tabel(server, 2), 2, 2))) == awal_k2 + 2  # level P1 tidak ikut
+    assert int(_dipakai(_baris_penuh(isi, 1, 2))) == awal + 3  # level P2 tidak ikut
+    assert int(_dipakai(_baris_penuh(_tabel(server, 2), 2, 2))) == awal_k2 + 2  # level P1 tidak ikut
 
 
 def test_db_rusak_sudah_dipakai_strip_dan_halaman_tetap_200(server):
     admin = _admin(server)
     server.db.write_bytes(b"bukan sqlite sama sekali")
     kode, isi, _t = _minta(server, RUTE, cookie=admin)
-    assert kode == 200 and _dipakai(_baris(isi, 1, 2)) == "–"
+    assert kode == 200 and _dipakai(_baris_penuh(isi, 1, 2)) == "–"
     assert "belum bisa dibaca" in isi
     assert str(server.db) not in isi
 
@@ -206,7 +211,9 @@ def test_bab_satu_baris_dengan_rincian_dan_aksi_sebaris(server):
     """Mockup Kurikulum: satu baris ringkas per bab; rincian dilipat di bawah judul, aksi berjajar satu baris."""
     sel = _baris(_tabel(server), 1, 1)
     assert sel[0].startswith("<strong>1. ") and '<details class="kur-rincian">' in sel[0]
-    assert "Soal Jagomat: " in sel[0] and "Variasi: " in sel[0] and "Dipakai: " in sel[0]
+    assert "Soal Jagomat: " in sel[0] and "Variasi: " not in sel[0] and "Dipakai: " not in sel[0]
+    penuh = _baris_penuh(_tabel(server), 1, 1)
+    assert re.match(r"[≥±]?\d[\d.]*", penuh[2]) and re.fullmatch(r"\d[\d.]*", penuh[3])
     assert re.fullmatch(r"<strong data-angka>\d+</strong>", sel[1])
     assert re.fullmatch(r'<span class="kur-pil kur-pil-ada"><strong>Sudah ada soal</strong></span>', sel[2])
     assert sel[3].startswith('<div class="kur-aksi"><details class="kur-cp">')
@@ -216,7 +223,7 @@ def test_bab_satu_baris_dengan_rincian_dan_aksi_sebaris(server):
 def test_kartu_angka_lepas_dan_keterangan_dilipat_di_bawah_tabel(server):
     """Mockup Kurikulum: tiga kartu angka lepas di bawah judul; penjelasan dilipat di bawah tabel."""
     isi = _tabel(server)
-    assert isi.count('class="admin-ringkas-kartu"') == 3
+    assert isi.count('class="admin-ringkas-kartu"') == 4  # + "Soal sudah dibuat" (Pemilik 6 Des)
     assert "Kurikulum Merdeka per kelas" not in isi and "Arti tiap kolom" not in isi
     assert ">Kurikulum</h1>" in isi
     selesai_tabel = isi.index("</section>", isi.index('<section class="admin-kartu admin-kartu-tabel"'))

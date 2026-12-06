@@ -101,7 +101,7 @@ def _tabel(penangan, principal, kelas_aktif: int) -> None:
     celah = len(peta_ui.butir_sd_tanpa_soal(peta_cp))
     isi = ui.halaman(per_kelas, pemakaian is not None, _draf_ai_tersedia(), kelas_aktif=kelas_aktif,
                      cp=peta_cp, token_cp=_tokens_cp(penangan, principal, peta_cp), cetakan_aktif=aktif,
-                     celah_sd=celah)
+                     celah_sd=celah, total_soal=None if pemakaian is None else sum(pemakaian.values()))
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "kurikulum", isi, penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL))
 

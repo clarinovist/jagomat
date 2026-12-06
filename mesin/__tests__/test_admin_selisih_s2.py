@@ -198,7 +198,8 @@ def test_kurikulum_tanpa_bar_tab_lama_dan_tetap_menautkan_detail_cp():
 
 
 def test_kurikulum_tabel_empat_kolom():
-    assert kur_ui.KOLOM == ("Bab", "Jenis soal", "Status", "Aksi")
+    """S2 empat kolom, ditambah Variasi dan Dipakai atas keputusan Pemilik 6 Des."""
+    assert kur_ui.KOLOM == ("Bab", "Jenis soal", "Variasi", "Dipakai", "Status", "Aksi")
     isi = kur_ui.halaman((), True, False, kelas_aktif=1)
     for kolom in kur_ui.KOLOM:
         assert '<th scope="col">%s</th>' % kolom in isi

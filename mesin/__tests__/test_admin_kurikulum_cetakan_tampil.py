@@ -62,12 +62,11 @@ def admin(tertutup):
 
 
 class Baris:
-    """Satu baris tabel Kurikulum (empat kolom sejak F11/P9-5: Bab, Jenis soal, Status, Aksi)."""
+    """Satu baris tabel Kurikulum (Bab, Jenis soal, Variasi, Dipakai, Status, Aksi; Variasi/Dipakai sejak 6 Des)."""
 
     def __init__(self, sel: list):
-        self.bab, self.jenis_sel, self.status, self.aksi = sel
+        self.bab, self.jenis_sel, self.variasi, self.dipakai, self.status, self.aksi = sel
         self.soal = re.search(r"Soal Jagomat: (.*?)</span>", self.bab, re.S).group(1)  # pelatih kode + "Cetakan: <judul>"
-        self.dipakai = re.search(r"Dipakai: ([^<]*)", self.bab).group(1)
         self.jenis = int(re.search(r"<strong data-angka>(\d+)</strong>", self.jenis_sel).group(1))
 
 
@@ -76,7 +75,7 @@ def _baris(isi: str, kelas: int, bab: int) -> Baris:
     kartu = kartu[:kartu.index("</section>")]
     for baris in kartu.split("<tr>")[1:]:
         sel = POLA_SEL.findall(baris)
-        if len(sel) == 4 and re.match(r"<strong>%d\. " % bab, sel[0]):
+        if len(sel) == 6 and re.match(r"<strong>%d\. " % bab, sel[0]):
             return Baris(sel)
     raise AssertionError((kelas, bab))
 
@@ -119,7 +118,7 @@ def test_cetakan_aktif_menjadikan_bab_belum_menjadi_sebagian_dengan_jenis_varias
     sel = _tabel(tertutup, admin, *BAB_BELUM)
     assert "Perlu disempurnakan" in sel.status and "Belum ada soal" not in sel.status
     assert "Cetakan: %s" % JUDUL_PENANDA in sel.soal
-    assert sel.jenis == 1 and "Variasi: banyak" in sel.bab and sel.dipakai == "0"
+    assert sel.jenis == 1 and sel.variasi.startswith("≥") and sel.dipakai == "0"
     assert "Pratinjau soal" in sel.aksi and "Cetakan" in sel.aksi
 
 
@@ -128,7 +127,7 @@ def test_bab_yang_sudah_ada_soal_kode_tetap_ada_dan_jenis_bertambah(tertutup, ad
     _aktif(bab=BAB_ADA)
     sel = _tabel(tertutup, admin, *BAB_ADA)
     assert "Sudah ada soal" in sel.status and "Cetakan: %s" % JUDUL_PENANDA in sel.soal
-    assert sel.jenis == sebelum.jenis + 1 and "Variasi: banyak" in sel.bab
+    assert sel.jenis == sebelum.jenis + 1 and sel.variasi.startswith("≥")
     assert sel.dipakai == sebelum.dipakai  # kolom Dipakai tak berubah
 
 
@@ -141,7 +140,7 @@ def test_variasi_cetakan_tidak_menjalankan_uji_kelayakan_atau_sampel_saat_render
     for nama in ("uji_kelayakan", "buat_soal", "contoh"):
         monkeypatch.setattr(pola, nama, gagal)
     sel = _tabel(tertutup, admin, *BAB_BELUM)
-    assert "Variasi: banyak" in sel.bab
+    assert sel.variasi.startswith("≥")
 
 
 def test_draf_dan_nonaktif_tidak_pernah_tampil_di_tabel_dan_buat_soal(tertutup, admin):
