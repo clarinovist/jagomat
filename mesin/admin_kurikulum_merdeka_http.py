@@ -93,7 +93,9 @@ def _tokens_cp(penangan, principal, items):
 
 def _tabel(penangan, principal, kelas_aktif: int) -> None:
     pemakaian = hitung.pemakaian_per_template_level()
-    per_kelas = tuple((k.kelas, hitung.ringkasan_kelas(k, pemakaian)) for k in kk.KELAS)
+    # Variasi (enumerasi generator, mahal saat cache dingin) hanya untuk kelas yang dibuka; kelas lain cukup status.
+    per_kelas = tuple((k.kelas, hitung.ringkasan_kelas(k, pemakaian, hitung_variasi=k.kelas == kelas_aktif))
+                      for k in kk.KELAS)
     peta_cp = override.daftar_cp()
     aktif = len(cetakan.daftar(status=cetakan.STATUS_AKTIF))
     celah = len(peta_ui.butir_sd_tanpa_soal(peta_cp))

@@ -224,19 +224,45 @@ def _variasi_dengan_cetakan(variasi: VariasiBab, cetakan: Tuple[cetakan_store.It
     return replace(variasi, ada_banyak=True) if cetakan else variasi
 
 
-def ringkasan_bab(bab: kk.Bab, kelas: int, pemakaian: Optional[Mapping[Tuple[str, str], int]]) -> RingkasanBab:
+def variasi_tutup_saja(template: Tuple[RefTemplate, ...]) -> VariasiBab:
+    """Variasi tanpa menjalankan generator: hanya daftar template yang belum dinyalakan (palang murah).
+
+    Dipakai untuk kelas yang tidak sedang dibuka: kepala halaman cukup butuh status dan tanda "tertutup"."""
+    return VariasiBab(0, False, False, tuple(tid for _topik, tid in template if not template_dibuka(tid)), ())
+
+
+def ringkasan_bab(bab: kk.Bab, kelas: int, pemakaian: Optional[Mapping[Tuple[str, str], int]],
+                  hitung_variasi: bool = True) -> RingkasanBab:
+    """`hitung_variasi` False = lewati enumerasi generator yang mahal (variasi hanya berisi daftar tertutup)."""
     pelatih = tuple(pelatih_kelas(t, g, c, kelas) for t, g, c in bab.pelatih)
     template = template_unik(pelatih)
     level = level_kelas(kelas)
     cetakan = cetakan_store.aktif_untuk_bab(kelas, bab.nomor)
+    variasi = variasi_bab(template, level) if hitung_variasi else variasi_tutup_saja(template)
     return RingkasanBab(bab.nomor, bab.judul, bab.sub_materi, pelatih,
                         _status_dengan_cetakan(status_bab(pelatih), cetakan), template,
-                        _variasi_dengan_cetakan(variasi_bab(template, level), cetakan),
+                        _variasi_dengan_cetakan(variasi, cetakan),
                         _terpakai(template, level, pemakaian), cetakan)
 
 
-def ringkasan_kelas(kelas: kk.Kelas, pemakaian: Optional[Mapping[Tuple[str, str], int]]) -> Tuple[RingkasanBab, ...]:
-    return tuple(ringkasan_bab(b, kelas.kelas, pemakaian) for b in kelas.bab)
+def ringkasan_kelas(kelas: kk.Kelas, pemakaian: Optional[Mapping[Tuple[str, str], int]],
+                    hitung_variasi: bool = True) -> Tuple[RingkasanBab, ...]:
+    return tuple(ringkasan_bab(b, kelas.kelas, pemakaian, hitung_variasi) for b in kelas.bab)
+
+
+def panaskan() -> int:
+    """Isi cache variasi semua kelas lewat jalur yang sama dengan permintaan (template tertutup dilewati).
+
+    Dipanggil sekali di utas latar saat server menyala, supaya admin tidak menanggung enumerasi pertama.
+    Hanya hitung di memori: tidak membaca data anak, tidak menulis apa pun. Mengembalikan jumlah bab."""
+    jumlah = 0
+    for k in kk.KELAS:
+        level = level_kelas(k.kelas)
+        for b in k.bab:
+            pelatih = tuple(pelatih_kelas(t, g, c, k.kelas) for t, g, c in b.pelatih)
+            variasi_bab(template_unik(pelatih), level)
+            jumlah += 1
+    return jumlah
 
 
 def cari_bab(kelas: int, nomor: int) -> Optional[Tuple[kk.Kelas, kk.Bab]]:
