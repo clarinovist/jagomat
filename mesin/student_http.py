@@ -374,10 +374,10 @@ def _simpan_coretan(kon, sesi_id: int, coretan: dict) -> None:
     import logging
     import tugas_lampiran
     nomor = {str(b[0]): int(b[1]) for b in kon.execute("SELECT id, nomor FROM sesi_soal WHERE sesi_id=?", (sesi_id,))}
+    if any(nama[len(AWALAN_CORETAN):] not in nomor for nama in coretan):
+        raise ValueError("Butir bukan milik sesi ini.")   # sebelum berkas apa pun ditulis
     for nama, nilai in coretan.items():
         ssid = nama[len(AWALAN_CORETAN):]
-        if ssid not in nomor:
-            raise ValueError("Butir bukan milik sesi ini.")
         try:
             tugas_lampiran.simpan_coretan(kon, sesi_id, nomor[ssid], nilai)
         except tugas_lampiran.LampiranDitolak as galat:
@@ -635,10 +635,6 @@ def _post_kerjakan(penangan, jalur: str) -> None:
             data, isian_coretan = _pisah_coretan(data)
         try:
             kiriman.validasi_versi(kon, sesi_id, data)
-            if tugas and aksi in ("simpan", "selesai", "tinjau") and (isian_ragu or isian_coretan):
-                _simpan_isian_tugas(kon, sesi_id, isian_ragu, isian_coretan)
-            elif not tugas and aksi in ("simpan", "selesai") and isian_coretan:
-                _simpan_coretan(kon, sesi_id, isian_coretan)
             if aksi in ("kirim_latihan", "kembali"):
                 kiriman.simpan_refleksi(kon, sesi_id, data)
                 hasil = 0
@@ -646,6 +642,11 @@ def _post_kerjakan(penangan, jalur: str) -> None:
                 hasil = students.simpan_jawaban_murid(
                     kon, siswa_id, sesi_id, data
                 )
+            # Sesudah jawaban lolos validasi: berkas coretan baru ditulis hanya bila tidak ada ValueError jawaban.
+            if tugas and aksi in ("simpan", "selesai", "tinjau") and (isian_ragu or isian_coretan):
+                _simpan_isian_tugas(kon, sesi_id, isian_ragu, isian_coretan)
+            elif not tugas and aksi in ("simpan", "selesai") and isian_coretan:
+                _simpan_coretan(kon, sesi_id, isian_coretan)
         except ValueError as galat:
             kon.rollback()
             penangan._kirim(

@@ -289,11 +289,12 @@ def test_post_raksasa_ditolak_413(server):
     alamat = urlparse(s.alamat)
 
     # Kirim header dengan Content-Length raksasa TANPA mengirim body:
-    # server wajib menjawab 413 sebelum membaca, bukan menggantung.
+    # server wajib menjawab 413 sebelum membaca, bukan menggantung. Di atas 8 MB: sesi biasa kini berpapan coret
+    # (7 Des 2026) sehingga 1-8 MB sah untuk token aktifnya; batas mutlak tetap ditolak sebelum dibaca.
     conn = http.client.HTTPConnection(alamat.hostname, alamat.port, timeout=10)
     conn.putrequest("POST", jalur)
     conn.putheader("Content-Type", "application/x-www-form-urlencoded")
-    conn.putheader("Content-Length", "1100000")
+    conn.putheader("Content-Length", "8100000")
     conn.endheaders()
     resp = conn.getresponse()
     kode = resp.status

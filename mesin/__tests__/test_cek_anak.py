@@ -204,7 +204,10 @@ def test_sesi_biasa_dengan_funnel_hidup_byte_identik_dengan_jalur_lama(server):
     siswa, sesi, token = daftar_sesi_biasa(server)
     kode, isi, _t = minta(server, f"/mulai/{token}")
     with server.buka() as kon:
-        lama = student_pages.halaman_kerja_baru(kon, siswa, sesi, jalur_aksi=f"/mulai/{token}", akses_tautan=True)
+        import share_http
+        papan = share_http._papan_tautan(kon, {"siswa_id": siswa, "sesi_id": sesi})  # papan coret 7 Des 2026
+        lama = student_pages.halaman_kerja_baru(kon, siswa, sesi, jalur_aksi=f"/mulai/{token}", akses_tautan=True,
+                                                **papan)
     assert kode == 200 and isi.encode() == lama
     assert "cek-anak" not in isi
     kode, isi, _t = minta(server, f"/mulai/{token}", {"aksi": "mulai"})

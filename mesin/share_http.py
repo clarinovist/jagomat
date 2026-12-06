@@ -30,6 +30,36 @@ def _sesi_cek(kon, akses) -> bool:
     return cek_anak_http.adalah_sesi_cek(kon, int(akses["sesi_id"]))
 
 
+BATAS_TUBUH_TAUTAN = 1_000_000
+BATAS_FIELD_TAUTAN = 160   # +-5 field/soal termasuk coretan_<id>; dulu 64 tanpa papan
+
+
+def _papan_tautan(kon, akses) -> dict:
+    """Papan coret sesi buatan guru lewat tautan HP (token = kepemilikan satu sesi); {} bila tidak berlaku.
+
+    Sesi cek gratis ditangani cek_anak_http sebelum titik ini; kelayakan lain (bukan tugas, bukan cek ulang, belum
+    selesai/dibatalkan) sama dengan jalur akun (`student_http._keadaan_papan_kerja`).
+    """
+    import student_http
+    return student_http._keadaan_papan_kerja(kon, int(akses["siswa_id"]), int(akses["sesi_id"]))
+
+
+def _batas_tubuh_tautan(penangan, token: str) -> int:
+    """Batas body POST tautan: di atas 1 MB hanya untuk token aktif yang sesinya berpapan coret (dicek sebelum dibaca)."""
+    import student_http
+    try:
+        panjang = int(penangan.headers.get("Content-Length", "0"))
+    except (TypeError, ValueError):
+        return BATAS_TUBUH_TAUTAN
+    if panjang <= BATAS_TUBUH_TAUTAN or panjang > student_http.BATAS_ISIAN_TUGAS:
+        return BATAS_TUBUH_TAUTAN
+    with database.buka() as kon:
+        akses = share_links.ambil(kon, token)
+        if not akses or _sesi_cek(kon, akses) or not _papan_tautan(kon, akses):
+            return BATAS_TUBUH_TAUTAN
+    return student_http.BATAS_ISIAN_TUGAS
+
+
 def tangani_tautan_get(penangan, jalur: str) -> bool:
     """Buka tepat satu lembar dari capability bearer tanpa membuat login."""
     if not jalur.startswith("/mulai/"):
@@ -52,6 +82,7 @@ def tangani_tautan_get(penangan, jalur: str) -> bool:
             int(akses["sesi_id"]),
             jalur_aksi=f"/mulai/{token}",
             akses_tautan=True,
+            **_papan_tautan(kon, akses),
         )
     if isi is None:
         penangan._kirim_tautan(tidak_ada, 404)
@@ -68,7 +99,7 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
 
     token = jalur[len("/mulai/"):]
     tidak_ada = _halaman_murid("404", "<h1>Halaman tidak ada</h1>")
-    tubuh = penangan._baca_tubuh(1_000_000)
+    tubuh = penangan._baca_tubuh(_batas_tubuh_tautan(penangan, token))
     if tubuh is None:
         penangan._kirim_tautan(_halaman_murid(
             "Terlalu besar",
@@ -82,9 +113,15 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
             _halaman_murid("Isian tidak sah", "<h1>Isian tidak sah</h1>"), 400
         )
         return True
-    pasangan = urllib.parse.parse_qs(
-        mentah, keep_blank_values=True, max_num_fields=64
-    )
+    try:
+        pasangan = urllib.parse.parse_qs(
+            mentah, keep_blank_values=True, max_num_fields=BATAS_FIELD_TAUTAN
+        )
+    except ValueError:
+        penangan._kirim_tautan(
+            _halaman_murid("Isian tidak sah", "<h1>Isian terlalu banyak</h1>"), 400
+        )
+        return True
     if any(len(nilai) != 1 for nilai in pasangan.values()):
         penangan._kirim_tautan(
             _halaman_murid("Isian tidak sah", "<h1>Isian ganda tidak diizinkan</h1>"),
@@ -111,10 +148,14 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
             )
             return True
 
+        import student_http
         import student_submissions as kiriman
         aksi = data.get("aksi", "simpan")
         if aksi not in ("simpan", "selesai", "kirim_latihan", "kembali"):
             aksi = "simpan"
+        isian_coretan = {}
+        if _papan_tautan(kon, akses):
+            data, isian_coretan = student_http._pisah_coretan(data)
         try:
             kiriman.validasi_versi(kon, sesi_id, data)
             if aksi in ("kirim_latihan", "kembali"):
@@ -124,6 +165,8 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
                 hasil = students.simpan_jawaban_murid(
                     kon, siswa_id, sesi_id, data
                 )
+            if aksi in ("simpan", "selesai") and isian_coretan and hasil is not None:
+                student_http._simpan_coretan(kon, sesi_id, isian_coretan)
         except ValueError as galat:
             kon.rollback()
             penangan._kirim_tautan(
@@ -167,6 +210,7 @@ def tangani_tautan_post(penangan, jalur: str) -> bool:
             isi = student_pages.halaman_kerja_baru(
                 kon, siswa_id, sesi_id, hasil,
                 jalur_aksi=f"/mulai/{token}", akses_tautan=True,
+                **_papan_tautan(kon, akses),
             )
             if isi is None:
                 penangan._kirim_tautan(tidak_ada, 404)

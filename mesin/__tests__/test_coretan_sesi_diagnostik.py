@@ -400,3 +400,65 @@ def test_isian_kerjakan_terlalu_banyak_field_400_tanpa_tulis(server):
     with server.buka() as kon:
         baris = kon.execute("SELECT jawaban FROM jawaban WHERE sesi_soal_id=?", (d["ss"][0],)).fetchone()
     assert baris is None or baris[0] != "7"
+
+
+# --- Jalur tautan HP (/mulai/<token>) ------------------------------------------------------------
+
+
+def _token(server, sesi: int) -> str:
+    import share_links
+    with server.buka() as kon:
+        return share_links.buat(kon, sesi)
+
+
+def test_tautan_hp_menampilkan_papan_dan_menyimpan_coretan(server):
+    d = _latihan(server)
+    token = _token(server, d["sesi"])
+    kode, isi, _ = minta_mentah(server, f"/mulai/{token}")
+    assert kode == 200 and 'name="coretan_' in isi and "<canvas" in isi and 'name="ragu_' not in isi
+    ss = d["ss"]
+    kode, _, _ = minta_mentah(server, f"/mulai/{token}",
+                              data={"aksi": "simpan", f"jwb_{ss[0]}": "7", f"coretan_{ss[1]}": _url_png()})
+    assert kode in (200, 303)
+    assert _jawaban(server, ss[0]) == "7"
+    nama = _lampiran(server, d["sesi"])
+    assert len(nama) == 1 and nama[0].startswith("tugas-coretan-2-")
+
+
+def test_tautan_hp_body_besar_hanya_untuk_token_berpapan(server):
+    d = _latihan(server)
+    token = _token(server, d["sesi"])
+    besar = tl.AWALAN_DATA_URL + base64.b64encode(png_besar(300_000)).decode()
+    isian = {"aksi": "simpan", **{f"coretan_{x}": besar for x in d["ss"]}}
+    kode_sah, _, _ = minta_mentah(server, f"/mulai/{token}", data=isian)
+    assert kode_sah != 413
+    # Token palsu: hanya header 2 MB tanpa body; server wajib 413 sebelum membaca (tanpa menggantung).
+    import http.client
+    from urllib.parse import urlparse
+    alamat = urlparse(server.alamat)
+    conn = http.client.HTTPConnection(alamat.hostname, alamat.port, timeout=10)
+    conn.putrequest("POST", "/mulai/" + "a" * len(token))
+    conn.putheader("Content-Type", "application/x-www-form-urlencoded")
+    conn.putheader("Content-Length", "2000000")
+    conn.endheaders()
+    resp = conn.getresponse()
+    kode_palsu = resp.status
+    resp.read()
+    conn.close()
+    assert kode_palsu == 413
+
+
+def test_coretan_tidak_ditulis_bila_jawaban_ditolak(server):
+    d = _latihan(server)
+    ss = d["ss"]
+    kode, _, _ = _kirim(server, d["sesi"], {"aksi": "simpan", f"jwb_{ss[0]}": "9" * 9000, f"coretan_{ss[1]}": _url_png()})
+    assert kode == 400
+    assert _lampiran(server, d["sesi"]) == []
+    direktori = attachments.direktori_lampiran() / str(d["sesi"])
+    assert not direktori.exists() or not any(direktori.iterdir())
+
+
+def test_timer_soal_tidak_mematikan_field_coretan():
+    import inspect
+    import student_pages
+    assert 'inp.name.indexOf("coretan_") === 0) return;' in inspect.getsource(student_pages)

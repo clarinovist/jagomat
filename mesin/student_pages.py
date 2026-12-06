@@ -673,6 +673,7 @@ def halaman_kerja_baru(
         if (sisa > 0) return;
         if (AUTO) {{
           k.querySelectorAll("input, textarea, button").forEach(function(inp){{
+            if (inp.name && inp.name.indexOf("coretan_") === 0) return;  // coretan tetap ikut terkirim
             inp.disabled = true;
           }});
         }}
