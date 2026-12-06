@@ -222,7 +222,8 @@ def halaman_sesi_stitch(
     pilihan_pg = daftar_pilihan(kon, sesi_id)
     tinjauan_sesi = review_store.muat(kon, sesi_id)
     pengiriman_sesi = review_store.pengiriman(kon, sesi_id)
-    ada_foto = kon.execute('SELECT 1 FROM lampiran WHERE sesi_id=? LIMIT 1', (sesi_id,)).fetchone() is not None
+    import tugas_lampiran
+    ada_foto = tugas_lampiran.jumlah_bukan_coretan(kon, sesi_id) > 0  # papan coret bukan foto jawaban
     from review_navigation import (
         KATEGORI_TINJAUAN, PERLU_DIPERIKSA, TANYAKAN_CARA,
         TINJAUAN_TERCATAT, klasifikasi_tinjauan, tindakan_tinjauan,
@@ -239,6 +240,7 @@ def halaman_sesi_stitch(
     gaya_playbook = ''
     gaya_pancingan = ''
     butir_sesi = database.isi_sesi(kon, sesi_id)
+    coretan_v2 = tugas_lampiran.daftar(kon, sesi_id)["coretan"] if bungkus_v2 is not None else {}
     nomor_v2 = {}
     jumlah_benar_v2 = 0
     butir_diagnostik = []
@@ -678,6 +680,7 @@ def halaman_sesi_stitch(
                 "ada_jawaban": bool(jawaban_tampil.strip()), "benar": bool(benar_tampil), "kunci": b["kunci"],
                 "dikoreksi": koreksi_jawaban, "cara_anak": cara_asli, "usul_benar": bool(rekomendasi.benar),
                 "usul_kode": rekomendasi.kode, "atribut_penilaian": atribut_penilaian, "pilih": pilih,
+                "coretan_id": coretan_v2.get(int(b["nomor"])),
                 "penanda_wajib": penanda_wajib, "penilaian_status": penilaian_status,
                 "buka_rinci": bool(masalah_butir or sumber_perlu_diperiksa or (
                     cek_penguasaan and kategori_tinjauan != TINJAUAN_TERCATAT)),
@@ -1122,7 +1125,7 @@ def halaman_sesi_stitch(
             "masalah": bool(masalah_konfirmasi), "wajib": wajib_diputuskan, "dikonfirmasi": konfirmasi_masih_aktif,
             "ada_draf": draf_koreksi is not None, "tinjauan_tersimpan": bool(tinjauan_sesi),
             "pernah_dikonfirmasi": pernah_dikonfirmasi, "opsi_pemetaan": opsi_pemetaan,
-            "jumlah_foto": kon.execute("SELECT COUNT(*) FROM lampiran WHERE sesi_id=?", (sesi_id,)).fetchone()[0],
+            "jumlah_foto": tugas_lampiran.jumlah_bukan_coretan(kon, sesi_id),
             "boleh_tambah_foto": ada_tambah_foto, "jumlah_benar": jumlah_benar_v2, "jumlah_soal": len(butir_sesi),
             "bawah": (parent_help.kartu_pendampingan() + f'<div class="danger-zone-st"><p class="sub">'
                       f'{keterangan_bahaya}</p>{aksi_bahaya_tampil}</div>'),

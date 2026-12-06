@@ -39,7 +39,8 @@ def halaman_refleksi(kon, siswa_id, sesi_id, jalur_aksi):
             + catatan + '<fieldset class="kerja-cara-pilih-st"><legend>Alasan (boleh tidak diisi)</legend>'
             f'<div class="refleksi-pilihan-st">{pilihan}</div></fieldset></section>'
         )
-    foto = kon.execute('SELECT 1 FROM lampiran WHERE sesi_id=? LIMIT 1', (sesi_id,)).fetchone()
+    import tugas_lampiran
+    foto = tugas_lampiran.jumlah_bukan_coretan(kon, sesi_id) > 0  # papan coret bukan foto jawaban
     petunjuk_foto = ('<p>Isian digital masih kosong; jawaban mungkin ada di foto. '
                      'Tidak perlu mengetik ulang jawaban dari foto.</p>' if foto else '')
     return (f'<!doctype html><html lang="id"><head><meta charset="utf-8">'

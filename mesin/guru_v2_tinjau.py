@@ -49,6 +49,15 @@ def _cara_anak(cara: str) -> str:
     return '<p class="%scara-t"><b>Cara anak:</b> “%s”</p>' % (P, _e(cara))
 
 
+def _papan_anak(b: Mapping) -> str:
+    """Papan coret anak untuk soal ini (lampiran tugas-coretan), kosong bila soal tidak punya coretan."""
+    if b.get("coretan_id") is None:
+        return ""
+    return ('<figure class="%(p)scoret"><img src="/lampiran/berkas/%(id)d" alt="Papan coret soal %(no)d" loading="lazy">'
+            '<figcaption>Papan coret anak</figcaption></figure>'
+            % {"p": P, "id": int(b["coretan_id"]), "no": int(b["nomor"])})
+
+
 def kartu_soal(b: Mapping) -> str:
     """Satu kartu soal v2. Bagian yang jarang dipakai (pemahaman, kunci & pembahasan, catatan, lewati) di lipatan."""
     sid = int(b["sid"])
@@ -57,7 +66,7 @@ def kartu_soal(b: Mapping) -> str:
     return (
         '<article class="%(p)ssoal %(p)ssoal-t%(salah)s kategori-%(kat)s"%(atr)s>'
         '<span class="%(p)sno-s">%(no)d</span><div class="%(p)ssoal-isi">%(masalah)s'
-        '<div class="%(p)stanya">%(tanya)s</div>%(opsi)s%(jwb)s%(cara)s'
+        '<div class="%(p)stanya">%(tanya)s</div>%(opsi)s%(jwb)s%(cara)s%(coret)s'
         '<div class="%(p)skode-pilih"><span class="%(p)susul">Usulan sistem %(usul)s</span>'
         '<label for="kode-%(sid)d">Kode</label>'
         '<select class="%(p)spilih-kode" id="kode-%(sid)d" name="kode_%(sid)d"%(atr_pilih)s>%(pilih)s</select></div>'
@@ -68,7 +77,7 @@ def kartu_soal(b: Mapping) -> str:
     ) % {
         "p": P, "salah": salah, "kat": _e(b["kategori"]), "atr": b["atribut_kartu"], "no": int(b["nomor"]),
         "masalah": b["petunjuk_masalah"], "tanya": b["teks_pertanyaan"], "opsi": b["opsi"],
-        "jwb": _baris_jawaban(b), "cara": _cara_anak(b["cara_anak"]), "usul": _chip_usulan(b["usul_benar"], b["usul_kode"]),
+        "jwb": _baris_jawaban(b), "cara": _cara_anak(b["cara_anak"]), "coret": _papan_anak(b), "usul": _chip_usulan(b["usul_benar"], b["usul_kode"]),
         "sid": sid, "atr_pilih": b["atribut_penilaian"], "pilih": b["pilih"], "wajib": b["penanda_wajib"],
         "status": b["penilaian_status"], "buka": buka, "rinci": b["rinci"],
     }

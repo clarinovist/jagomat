@@ -97,6 +97,10 @@ main.{P}tinjau-v2.sesi-badan-st {{ max-width: none; width: 100%; padding: 0; mar
 .{P}soal-t .{P}jwb {{ margin: 0; font-size: {T.UKURAN_TEKS_CATATAN}; }}
 .{P}cara-t {{ margin: 0; background: {T.LATAR_KARTU}; border: 1px solid {T.ANAK_BORDER}; border-radius: 10px;
   padding: {T.SP_2} 10px; font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.TEKS_JUDUL}; }}
+.{P}coret {{ margin: {T.SP_2} 0 0; }}
+.{P}coret img {{ display: block; max-width: 100%; height: auto; background: {T.ANAK_ABU_HANGAT};
+  border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
+.{P}coret figcaption {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; margin-top: {T.SP_1}; }}
 .{P}kode-pilih {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
 .{P}kode-pilih label, .{P}usul {{ font: 800 {T.UKURAN_TEKS_CATATAN} {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .{P}usul {{ color: {T.TEKS_VARIAN}; display: inline-flex; align-items: center; gap: {T.SP_1}; }}

@@ -240,7 +240,7 @@ def _get(penangan, kon, jalur: str, jalur_penuh: str) -> None:
             database.tandai_mulai(kon, sesi_id_kerja)
             kon.commit()
         tugas_kirim = _tugas_aktif(siswa_id, sesi_id_kerja)
-        ekstra = _keadaan_tugas_kerja(kon, sesi_id_kerja) if tugas_kirim else {}
+        ekstra = _keadaan_tugas_kerja(kon, sesi_id_kerja) if tugas_kirim else _keadaan_papan_kerja(kon, siswa_id, sesi_id_kerja)
         isi = student_pages.halaman_kerja_baru(
             kon, siswa_id, sesi_id_kerja, tersimpan,
             kabar_foto=kabar_foto, foto_galat=foto_galat,
@@ -288,12 +288,27 @@ def _tugas_aktif(siswa_id: int, sesi_id: int) -> bool:
     return guru_tugas_aturan.guru_tugas_aktif() and tugas_anak_baca.adalah_tugas(siswa_id, sesi_id)
 
 
+def _papan_coret_aktif(kon, siswa_id: int, sesi_id: int) -> bool:
+    """Papan coret untuk sesi non-tugas: bukan sesi tugas dan sesinya boleh berpapan. Kepemilikan dicek pemanggil."""
+    import coretan_sesi
+    return not _tugas_aktif(siswa_id, sesi_id) and coretan_sesi.boleh_papan(kon, sesi_id)
+
+
+def _papan_untuk_anak(kon, siswa_id: int, sesi_id: int) -> bool:
+    """Sesi ini milik anak ini, belum dibatalkan atau dikirim, dan boleh berpapan coret."""
+    import students
+    info = students.sesi_murid(kon, siswa_id, sesi_id)
+    if not info or info.get("dibatalkan") or info.get("selesai"):
+        return False
+    return _papan_coret_aktif(kon, siswa_id, sesi_id)
+
+
 BATAS_ISIAN = 1_000_000
 BATAS_ISIAN_TUGAS = 8_000_000   # coretan papan coret (PNG base64, +-300 KB/soal saat padat) ikut form native tugas
 
 
 def _batas_isian(pengguna: str, jalur: str, panjang: int) -> int:
-    """Batas body POST kerjakan. Di atas 1 MB hanya untuk sesi tugas guru milik anak ini saat gerbang menyala."""
+    """Batas body POST kerjakan. Di atas 1 MB hanya untuk sesi tugas guru, atau papan coret sesi milik anak ini."""
     if panjang <= BATAS_ISIAN or panjang > BATAS_ISIAN_TUGAS:
         return BATAS_ISIAN
     import students
@@ -301,9 +316,11 @@ def _batas_isian(pengguna: str, jalur: str, panjang: int) -> int:
         sesi_id = int(jalur.split("/")[3])
         with database.buka() as kon:
             siswa_id = students.siswa_dari_akun(kon, pengguna)
+            boleh_besar = siswa_id is not None and (
+                _tugas_aktif(siswa_id, sesi_id) or _papan_untuk_anak(kon, siswa_id, sesi_id))
     except (ValueError, IndexError):
         return BATAS_ISIAN
-    return BATAS_ISIAN_TUGAS if siswa_id is not None and _tugas_aktif(siswa_id, sesi_id) else BATAS_ISIAN
+    return BATAS_ISIAN_TUGAS if boleh_besar else BATAS_ISIAN
 
 
 def _keadaan_tugas_kerja(kon, sesi_id: int) -> dict:
@@ -314,28 +331,47 @@ def _keadaan_tugas_kerja(kon, sesi_id: int) -> dict:
             "coretan_ada": frozenset(tugas_lampiran.daftar(kon, sesi_id)["coretan"])}
 
 
+def _keadaan_papan_kerja(kon, siswa_id: int, sesi_id: int) -> dict:
+    """Papan coret sesi non-tugas milik anak ini untuk halaman kerjakan; {} bila tidak berlaku."""
+    if not _papan_untuk_anak(kon, siswa_id, sesi_id):
+        return {}
+    import tugas_lampiran
+    return {"papan_coret": True, "coretan_ada": frozenset(tugas_lampiran.daftar(kon, sesi_id)["coretan"])}
+
+
 AWALAN_CORETAN = "coretan_"
+
+
+def _pisah_coretan(data: dict) -> tuple:
+    """(isian sisa, isian coretan): field coretan_ tidak pernah sampai ke penyimpan jawaban generik."""
+    coretan = {k: v for k, v in data.items() if k.startswith(AWALAN_CORETAN)}
+    sisa = {k: v for k, v in data.items() if k not in coretan}
+    return sisa, coretan
 
 
 def _pisah_isian_tugas(data: dict) -> tuple:
     """(isian jawaban, isian ragu, isian coretan): field tugas tidak pernah sampai ke penyimpan jawaban generik."""
     import tugas_ragu
     ragu = tugas_ragu.ambil_dari_form(data)
-    coretan = {k: v for k, v in data.items() if k.startswith(AWALAN_CORETAN)}
-    sisa = {k: v for k, v in data.items() if k not in ragu and k not in coretan}
+    sisa, coretan = _pisah_coretan({k: v for k, v in data.items() if k not in ragu})
     return sisa, ragu, coretan
 
 
 def _simpan_isian_tugas(kon, sesi_id: int, ragu: dict, coretan: dict) -> None:
-    """Tanda ragu + coretan sesi tugas, di transaksi yang sama dengan jawaban. Butir asing = ValueError (400).
+    """Tanda ragu + coretan sesi tugas, di transaksi yang sama dengan jawaban. Butir asing = ValueError (400)."""
+    import tugas_ragu
+    tugas_ragu.simpan_dari_form(kon, sesi_id, ragu)
+    _simpan_coretan(kon, sesi_id, coretan)
+
+
+def _simpan_coretan(kon, sesi_id: int, coretan: dict) -> None:
+    """Coretan per soal. Butir asing = ValueError (400).
 
     Coretan yang ditolak (terlalu besar/rusak) dilewati supaya jawaban tetap tersimpan; layar Kirim menampilkan
     coretan mana yang benar-benar tersimpan.
     """
     import logging
     import tugas_lampiran
-    import tugas_ragu
-    tugas_ragu.simpan_dari_form(kon, sesi_id, ragu)
     nomor = {str(b[0]): int(b[1]) for b in kon.execute("SELECT id, nomor FROM sesi_soal WHERE sesi_id=?", (sesi_id,))}
     for nama, nilai in coretan.items():
         ssid = nama[len(AWALAN_CORETAN):]
@@ -344,7 +380,7 @@ def _simpan_isian_tugas(kon, sesi_id: int, ragu: dict, coretan: dict) -> None:
         try:
             tugas_lampiran.simpan_coretan(kon, sesi_id, nomor[ssid], nilai)
         except tugas_lampiran.LampiranDitolak as galat:
-            logging.getLogger(__name__).warning("coretan tugas dilewati: %s", type(galat).__name__)
+            logging.getLogger(__name__).warning("coretan dilewati: %s", type(galat).__name__)
 
 
 def _alihkan(penangan, tujuan: str) -> None:
@@ -586,13 +622,18 @@ def _post_kerjakan(penangan, jalur: str) -> None:
             return
 
         import student_submissions as kiriman
+        tugas = _tugas_aktif(siswa_id, sesi_id)
         isian_ragu, isian_coretan = {}, {}
-        if _tugas_aktif(siswa_id, sesi_id):
+        if tugas:
             data, isian_ragu, isian_coretan = _pisah_isian_tugas(data)
+        elif _papan_coret_aktif(kon, siswa_id, sesi_id):
+            data, isian_coretan = _pisah_coretan(data)
         try:
             kiriman.validasi_versi(kon, sesi_id, data)
-            if aksi in ("simpan", "selesai", "tinjau") and (isian_ragu or isian_coretan):
+            if tugas and aksi in ("simpan", "selesai", "tinjau") and (isian_ragu or isian_coretan):
                 _simpan_isian_tugas(kon, sesi_id, isian_ragu, isian_coretan)
+            elif not tugas and aksi in ("simpan", "selesai") and isian_coretan:
+                _simpan_coretan(kon, sesi_id, isian_coretan)
             if aksi in ("kirim_latihan", "kembali"):
                 kiriman.simpan_refleksi(kon, sesi_id, data)
                 hasil = 0

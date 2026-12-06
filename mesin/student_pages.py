@@ -356,6 +356,20 @@ def halaman_daftar_sesi_baru(
     return isi.encode()
 
 
+KALIMAT_PAPAN_SOAL = "Coretan di papan ikut terkirim ke Guru saat kamu menyimpan."
+
+
+def _papan_coret_html(ssid: int, nomor: int, coretan_ada: bool) -> str:
+    """Papan coret satu soal: tombol buka, kanvas, dan isian tersembunyi coretan_<ssid> yang dikirim bersama form."""
+    tersimpan = ('<p class="tugas-coret-tersimpan">Coretan soal ini sudah tersimpan. Coretan baru akan '
+                 'menggantikannya.</p>' if coretan_ada else "")
+    return (f'<div class="tugas-coret" data-soal="{nomor}">'
+            f'<button type="button" class="tugas-coret-buka" aria-expanded="false" hidden>Papan coret soal {nomor}</button>'
+            '<div class="tugas-papan" hidden><button type="button" class="tugas-coret-hapus">Hapus</button>'
+            f'<canvas width="600" height="300" data-warna="{T.TEKS_JUDUL}" aria-label="Papan coret soal {nomor}"></canvas></div>'
+            f'<input type="hidden" name="coretan_{ssid}" value="">{tersimpan}</div>')
+
+
 def _ekstra_tugas(ssid: int, nomor: int, ragu: bool, coretan_ada: bool) -> str:
     """Tanda ragu (form native) dan papan coret per soal untuk sesi tugas guru (Ruang Anak les 1c).
 
@@ -363,16 +377,10 @@ def _ekstra_tugas(ssid: int, nomor: int, ragu: bool, coretan_ada: bool) -> str:
     (Simpan sementara / Lanjut ke kirim), tanpa simpan otomatis atau koneksi latar.
     """
     centang = " checked" if ragu else ""
-    tersimpan = ('<p class="tugas-coret-tersimpan">Coretan soal ini sudah tersimpan. Coretan baru akan '
-                 'menggantikannya.</p>' if coretan_ada else "")
     return (f'<input type="hidden" name="hadir_ragu_{ssid}" value="1">'
             f'<label class="kerja-centang-st"><input type="checkbox" name="ragu_{ssid}"{centang}> '
             'Aku ragu dengan jawaban ini</label>'
-            f'<div class="tugas-coret" data-soal="{nomor}">'
-            f'<button type="button" class="tugas-coret-buka" aria-expanded="false" hidden>Papan coret soal {nomor}</button>'
-            '<div class="tugas-papan" hidden><button type="button" class="tugas-coret-hapus">Hapus</button>'
-            f'<canvas width="600" height="300" data-warna="{T.TEKS_JUDUL}" aria-label="Papan coret soal {nomor}"></canvas></div>'
-            f'<input type="hidden" name="coretan_{ssid}" value="">{tersimpan}</div>')
+            + _papan_coret_html(ssid, nomor, coretan_ada))
 
 
 def halaman_kerja_baru(
@@ -380,7 +388,7 @@ def halaman_kerja_baru(
     topik_paket: Topik | None = None, kabar_foto: str = "",
     jalur_aksi: str | None = None, akses_tautan: bool = False, foto_galat: bool = False,
     tugas_kirim: bool = False, ragu: dict | None = None, coretan_ada: frozenset = frozenset(),
-    sapaan: str = "",
+    sapaan: str = "", papan_coret: bool = False,
 ) -> bytes | None:
     """Versi Stitch dari halaman kerja murid (S4).
 
@@ -453,7 +461,12 @@ def halaman_kerja_baru(
         t = s["terjawab"] or {}
         ssid = s["sesi_soal_id"]
         id_soal = f' id="soal-{s["nomor"]}"' if tugas_kirim else ""
-        ekstra_tugas = _ekstra_tugas(ssid, s["nomor"], bool((ragu or {}).get(ssid)), s["nomor"] in coretan_ada) if tugas_kirim else ""
+        ada_coretan = s["nomor"] in coretan_ada
+        ekstra_soal = ""
+        if tugas_kirim:
+            ekstra_soal = _ekstra_tugas(ssid, s["nomor"], bool((ragu or {}).get(ssid)), ada_coretan)
+        elif papan_coret:
+            ekstra_soal = _papan_coret_html(ssid, s["nomor"], ada_coretan)
         belum = " checked" if t.get("belum_pernah") else ""
         bintang = '<span class="kerja-bintang-st">★</span>' if s["tantangan"] else ""
         nomor = f'<span class="kerja-nomor-st">{s["nomor"]}</span>'
@@ -470,7 +483,7 @@ def halaman_kerja_baru(
                          f'<label class="kerja-label-st" for="cara-{ssid}">Caraku (boleh dikosongkan)</label>'
                          f'<textarea class="kerja-cara-st" id="cara-{ssid}" name="cara_{ssid}">{_escape(t.get("cara", ""))}</textarea></details>'
                          f'<input type="hidden" name="hadir_blm_{ssid}" value="1">'
-                         f'<label class="kerja-centang-st"><input type="checkbox" name="blm_{ssid}"{belum}> belum pernah lihat soal seperti ini</label>{ekstra_tugas}</div>')
+                         f'<label class="kerja-centang-st"><input type="checkbox" name="blm_{ssid}"{belum}> belum pernah lihat soal seperti ini</label>{ekstra_soal}</div>')
             continue
 
         if drill:
@@ -493,7 +506,7 @@ def halaman_kerja_baru(
     <input type="checkbox" name="blm_{ssid}"{belum}>
     belum pernah lihat soal seperti ini
   </label>
-  {catatan_soal}{ekstra_tugas}
+  {catatan_soal}{ekstra_soal}
 </div>""")
             continue
 
@@ -545,7 +558,7 @@ def halaman_kerja_baru(
   <label class="kerja-centang-st">
     <input type="checkbox" name="blm_{ssid}"{belum}>
     belum pernah lihat soal seperti ini
-  </label>{ekstra_tugas}
+  </label>{ekstra_soal}
 </div>""")
 
     # Konfirmasi setelah simpan.
@@ -718,9 +731,8 @@ def halaman_kerja_baru(
     blok_foto = ""
     n_foto = 0
     if not akses_tautan:
-        n_foto = kon.execute(
-            "SELECT COUNT(*) AS n FROM lampiran WHERE sesi_id = ?", (sesi_id,)
-        ).fetchone()["n"]
+        import tugas_lampiran
+        n_foto = tugas_lampiran.jumlah_bukan_coretan(kon, sesi_id)
     if not akses_tautan and (info.get('format_jawaban') != 'pilihan_ganda' or n_foto):
         daftar_foto = ""
         kabar_foto_html = ""
@@ -758,6 +770,7 @@ def halaman_kerja_baru(
         # Tugas guru: kirim lewat layar Kirim tugas (ringkasan + konfirmasi), dan foto TIDAK lewat jalur AI vision.
         tombol_kirim = f'<button type="submit" name="aksi" value="tinjau">Lanjut ke kirim\n    {ikon_murid("panah")}</button>'
         blok_foto = ""
+    if tugas_kirim or papan_coret:
         from tugas_coret_browser import GAYA_PAPAN_TUGAS, SKRIP_PAPAN_TUGAS
         skrip = skrip + f"<style>{GAYA_PAPAN_TUGAS}</style>" + SKRIP_PAPAN_TUGAS
 
@@ -767,6 +780,7 @@ def halaman_kerja_baru(
         satu_soal_posisi = kerja_satu_soal.penanda_posisi()
         satu_soal_skrip = f"<style>{kerja_satu_soal.GAYA}</style>" + kerja_satu_soal.SKRIP
 
+    papan_nota = (f'<p class="tugas-coret-tersimpan">{KALIMAT_PAPAN_SOAL}</p>' if papan_coret and not tugas_kirim else "")
     aksi = _escape(jalur_aksi or f"/murid/kerjakan/{sesi_id}")
     tautan_tutup = "" if akses_tautan else aksi_topbar("/murid", "Tutup", ikon_murid("tutup"))
     script_mulai = ""
@@ -806,7 +820,7 @@ def halaman_kerja_baru(
 {satu_soal_posisi}<input type="hidden" name="flow_kosong" value="1">
 <input type="hidden" name="revisi_pekerjaan" value="{__import__('student_submissions').revisi(kon, sesi_id)}">
 {" ".join(kartu)}
-<div class="kerja-simpan-strip-st hanya-layar">
+{papan_nota}<div class="kerja-simpan-strip-st hanya-layar">
   <button type="submit" name="aksi" value="simpan" class="sekunder">Simpan sementara</button>
   {tombol_kirim}
 </div>

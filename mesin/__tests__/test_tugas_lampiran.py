@@ -371,9 +371,8 @@ def test_body_besar_hanya_diterima_untuk_sesi_tugas(tmp_path, monkeypatch, gerba
     server = ServerUji(tmp_path, monkeypatch)
     url = tl.AWALAN_DATA_URL + base64.b64encode(png_sintetis()).decode()
     try:
-        d = _siapkan(server)
-        with server.buka() as kon:
-            biasa = database.buat_sesi(kon, d["siswa"], seed=31, level="P4", jumlah_soal=4)
+        d = _siapkan(server, lain=True)
+        biasa = d["sesi_lain"]  # sesi anak lain: bukan sesi tugas anak ini dan bukan papan milik anak ini, batas 1 MB
         besar = tl.AWALAN_DATA_URL + base64.b64encode(png_besar(300_000)).decode()
         tugas = _minta(server, f"/murid/kerjakan/{d['sesi']}",
                        {"aksi": "simpan", **{f"coretan_{x}": besar for x in d["ss"]}})

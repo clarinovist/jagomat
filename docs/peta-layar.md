@@ -143,9 +143,10 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
 - **Halaman guru lama** (cari, periksa, pertemuan, detail Mini lama): di HP memakai laci "Lainnya" seperti Panel Guru v2.
 - **Contoh Laporan Perkembangan** publik (data sintetis, tanpa DB) ditautkan dari layar cek ulang anak.
 - **Lampiran lama** (`/sesi/<id>/lampiran`) dipertahankan karena dipakai tombol "Tambah foto" di layar Tinjau.
+- **Papan coret sesi diagnostik** (keputusan Pemilik 7 Des 2026): sesi buatan guru non-tugas punya papan coret per soal
+  di `/murid/kerjakan`; coretan tampil sebagai gambar "Papan coret soal N" di Tinjau v2. Cek gratis dan cek ulang tanpa papan.
 
 Menunggu keputusan Pemilik:
-- Papan coret.
 - Cari anak lewat 4 digit WhatsApp di Anak & orang tua (privasi).
 - Nama kelompok di pesan WhatsApp.
 - Momen WhatsApp untuk ganti guru.

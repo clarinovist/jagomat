@@ -33,7 +33,8 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
 
 - **Inti belajar:** generator soal deterministik, lembar cetak, latihan daring/manual, foto
   atau isi lembar, Tes Diagnostik Baku, tinjauan guru dengan diagnosis B/K/H/E/T/N, dan
-  lembar persiapan sesi. HP anak adalah jalur utama sesi les.
+  lembar persiapan sesi. Papan coret per soal (PNG tanpa AI) tersimpan untuk tugas guru dan sesi buatan guru,
+  bukan cek gratis/cek ulang; hanya guru tertaut dan admin yang membukanya. HP anak adalah jalur utama sesi les.
 - **Ruang anak:** Beranda → Latihan → Riwayat → Perkembangan dengan satu CTA dari reducer;
   Latihan Harian, Ulangi soal salah, dan Latihan Lomba di balik sakelarnya masing-masing.
 - **Akun anak dan orang tua:** pendaftaran publik membuat akun anak, lalu layar Akun siap

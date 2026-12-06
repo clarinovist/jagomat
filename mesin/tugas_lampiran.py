@@ -170,6 +170,12 @@ def jumlah_foto(kon, sesi_id: int) -> int:
                        (sesi_id,)).fetchone()[0]
 
 
+def jumlah_bukan_coretan(kon, sesi_id: int) -> int:
+    """Jumlah lampiran sesi selain papan coret (foto kertas dan foto tugas), untuk hitungan yang dilihat anak dan guru."""
+    return kon.execute("SELECT COUNT(*) FROM lampiran WHERE sesi_id=? AND nama_berkas NOT LIKE ?",
+                       (sesi_id, f"{AWALAN_CORETAN}%")).fetchone()[0]
+
+
 def simpan_foto(kon, sesi_id: int, isi: bytes) -> int:
     """Simpan satu foto kertas. Kosong, terlalu besar, bukan JPEG/PNG, rusak, atau melewati batas = LampiranDitolak."""
     if not isi:

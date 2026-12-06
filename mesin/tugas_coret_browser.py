@@ -1,7 +1,8 @@
 """Papan coret sesi tugas guru (Ruang Anak les 1c; kasus JS disetujui Pemilik P3, 29 Nov 2026).
 
-Satu kanvas per soal. Coretan diserialisasi ke field tersembunyi `coretan_<id>` HANYA saat form dikirim (Simpan
-sementara / Lanjut ke kirim) dan hanya untuk kanvas yang dicoret sejak halaman dibuka. Tanpa fetch, tanpa
+Satu kanvas per soal. Coretan diserialisasi ke field tersembunyi `coretan_<id>` setiap goresan selesai dan saat form dikirim, dan hanya
+untuk kanvas yang dicoret sejak halaman dibuka; terkirim HANYA bersama form (Simpan sementara / Lanjut ke kirim, atau
+kirim otomatis timer sesi yang memakai form.submit() tanpa event submit). Tanpa fetch, tanpa
 localStorage, tanpa simpan otomatis. Tanpa JS: tombol papan tetap tersembunyi; jawaban, tanda ragu, dan foto tetap jalan.
 Server tetap otoritatif (`tugas_lampiran`: PNG saja, batas ukuran, metadata dibuang).
 """
@@ -57,13 +58,14 @@ SKRIP_PAPAN_TUGAS = """<script>
       var p = titik(e);
       ctx.lineTo(p[0], p[1]); ctx.stroke();
     });
+    function isi() { isian.value = dicoret ? kanvas.toDataURL('image/png') : ''; }
     ['pointerup', 'pointercancel'].forEach(function (nama) {
-      kanvas.addEventListener(nama, function () { turun = false; });
+      kanvas.addEventListener(nama, function () { if (turun) { turun = false; isi(); } });
     });
     hapus.addEventListener('click', function () {
-      ctx.clearRect(0, 0, kanvas.width, kanvas.height); dicoret = false;
+      ctx.clearRect(0, 0, kanvas.width, kanvas.height); dicoret = false; isi();
     });
-    papanSemua.push(function () { isian.value = dicoret ? kanvas.toDataURL('image/png') : ''; });
+    papanSemua.push(isi);
   });
   form.addEventListener('submit', function () { papanSemua.forEach(function (isi) { isi(); }); });
 })();
