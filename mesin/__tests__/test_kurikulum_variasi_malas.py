@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_kurikulum_merdeka_pages as ui  # noqa: E402
 import kurikulum_kelas as kk  # noqa: E402
 import kurikulum_kelas_hitung as hitung  # noqa: E402
-import serve  # noqa: E402
+import kurikulum_panas  # noqa: E402
 from test_admin_http_c import SANDI_ADMIN, _login, _minta, server  # noqa: E402,F401
 
 
@@ -68,18 +68,18 @@ def test_panaskan_mengisi_cache_semua_kelas(catat_variasi):
 
 
 def test_pemanasan_latar_bisa_dimatikan_lewat_env(monkeypatch):
-    monkeypatch.setenv(serve.ENV_PANASKAN_KURIKULUM, "0")
-    assert serve.mulai_panaskan_kurikulum() is None
+    monkeypatch.setenv(kurikulum_panas.ENV_PANASKAN, "0")
+    assert kurikulum_panas.mulai() is None
 
 
 def test_pemanasan_latar_daemon_dan_galat_tidak_merambat(monkeypatch, capsys):
-    monkeypatch.delenv(serve.ENV_PANASKAN_KURIKULUM, raising=False)
+    monkeypatch.delenv(kurikulum_panas.ENV_PANASKAN, raising=False)
 
     def rusak():
         raise RuntimeError("rahasia-jangan-dicetak")
 
     monkeypatch.setattr(hitung, "panaskan", rusak)
-    utas = serve.mulai_panaskan_kurikulum()
+    utas = kurikulum_panas.mulai()
     assert utas is not None and utas.daemon
     utas.join(5)
     galat = capsys.readouterr().err

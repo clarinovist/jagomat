@@ -17,7 +17,6 @@ import signal
 import socket
 import sys
 from threading import Event, Thread
-from typing import Optional
 from http.server import ThreadingHTTPServer
 
 import ai_store
@@ -28,7 +27,7 @@ import admin_store
 import admin_students
 import berkas_data
 import database
-import kurikulum_kelas_hitung
+import kurikulum_panas
 import metrik_runtime
 import auth
 import sessions
@@ -191,7 +190,7 @@ def main() -> int:
     print("Ctrl-C untuk berhenti.")
 
     server = ThreadingHTTPServer((inang, arg.port), Penangan)
-    mulai_panaskan_kurikulum()
+    kurikulum_panas.mulai()  # cache papan Kurikulum, utas daemon (lihat kurikulum_panas.py)
     pemeliharaan = PemeliharaanAdmin(
         admin_store.BAWAAN, path_transient,
         path_kontak_db=database.BAWAAN, path_auth=auth.BERKAS_SANDI,
@@ -211,28 +210,6 @@ def main() -> int:
             server.server_close()
             signal.signal(signal.SIGTERM, handler_lama)
     return 0
-
-
-ENV_PANASKAN_KURIKULUM = "OSN_PANASKAN_KURIKULUM"
-
-
-def _panaskan_kurikulum() -> None:
-    """Badan utas latar: galat hanya dicatat nama tipenya; server tetap jalan (halaman menghitung sendiri)."""
-    try:
-        kurikulum_kelas_hitung.panaskan()
-    except Exception as galat:  # noqa: BLE001 - utas latar tidak boleh menjatuhkan server
-        print(f"panaskan kurikulum gagal: {type(galat).__name__}", file=sys.stderr)
-
-
-def mulai_panaskan_kurikulum() -> Optional[Thread]:
-    """Isi cache variasi Kurikulum di utas daemon agar admin tidak menunggu enumerasi pertama setelah restart.
-
-    Matikan dengan OSN_PANASKAN_KURIKULUM=0. Tidak menahan serve_forever."""
-    if os.environ.get(ENV_PANASKAN_KURIKULUM, "1") == "0":
-        return None
-    utas = Thread(target=_panaskan_kurikulum, name="panaskan-kurikulum", daemon=True)
-    utas.start()
-    return utas
 
 
 if __name__ == "__main__":
