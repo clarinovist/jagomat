@@ -26,7 +26,8 @@ from test_guru_anak_v2 import LOGIN_A, berkas_ekstra, dunia, v2_hidup  # noqa: F
 
 TOPIK = "pola-bilangan"
 RUTE = "/guru/murid"
-JENIS_CHIP = (("", "Semua"), ("private", "Private"), ("anak", "Anak saya"), ("tinjau", "Perlu ditinjau"))
+JENIS_CHIP = (("", "Semua"), ("private", "Private"), ("mini", "Mini Class"), ("anak", "Anak saya"),
+              ("tinjau", "Perlu ditinjau"))
 JAM_LEWAT_14_HARI = "2026-12-10T02:00:00"  # 20 hari sesudah akses pertama fixture (20 Nov): tidak lagi Baru
 
 
@@ -95,10 +96,13 @@ def _sesi_perlu(kon, siswa_id: int, seed: int) -> None:
 
 # --- satu tabel: Private + anak akun ------------------------------------------------------------------
 
-def test_tabel_satu_memuat_private_dan_anak_akun_tanpa_duplikat(server, dunia):
+def test_tabel_satu_memuat_private_mini_dan_anak_akun_tanpa_duplikat(server, dunia):
+    # Sejak 7 Des 2026 Alfa (Mini Class guru A) tampil lewat profil order-nya, bukan lagi sebagai anak akun.
     tautan = _tautan(_isi(server, AKUN_A))
-    assert len(tautan) == 4
-    assert set(tautan) == {_order(dunia.ord_beta), _order(dunia.ord_titipan), _anak(dunia.rumah), _anak(dunia.alfa)}
+    assert len(tautan) == len(set(tautan)) == 4
+    order_lain = set(tautan) - {_order(dunia.ord_beta), _order(dunia.ord_titipan), _anak(dunia.rumah)}
+    assert len(order_lain) == 1 and next(iter(order_lain)).startswith("/guru/murid/kor_")
+    assert _anak(dunia.alfa) not in tautan
 
 
 def test_anak_guru_lain_tidak_muncul(server, dunia):
@@ -149,7 +153,7 @@ def test_kolom_diagnosis_sama_dengan_pembaca_per_anak(server, dunia):
 
 def test_chip_jenis_berangka_sama_dengan_baris_yang_tampil(server, dunia):
     hitung = _hitung_jenis(_isi(server, AKUN_A, "per=50"))
-    assert hitung == {"Semua": 4, "Private": 2, "Anak saya": 3, "Perlu ditinjau": 0}
+    assert hitung == {"Semua": 4, "Private": 2, "Mini Class": 1, "Anak saya": 3, "Perlu ditinjau": 0}
     for kode, label in JENIS_CHIP:
         query = ("jenis=%s&" % kode if kode else "") + "per=50"
         assert len(_baris(_isi(server, AKUN_A, query))) == hitung[label], label
@@ -167,9 +171,10 @@ def test_urut_sesi_berikutnya_naik_dan_turun(server, dunia):
     naik = _tautan(_isi(server, AKUN_A, "urut=sesi&arah=naik"))
     turun = _tautan(_isi(server, AKUN_A, "urut=sesi&arah=turun"))
     privat_naik = [t for t in naik if t.startswith("/guru/murid/")]
-    assert privat_naik == [_order(dunia.ord_titipan), _order(dunia.ord_beta)]  # titipan pukul 10.00, beta 16.30
+    assert len(privat_naik) == 3  # Private beta + titipan dan Mini alfa (7 Des 2026)
+    assert privat_naik.index(_order(dunia.ord_titipan)) < privat_naik.index(_order(dunia.ord_beta))  # 10.00 < 16.30
     assert [t for t in turun if t.startswith("/guru/murid/")] == privat_naik[::-1]
-    assert naik[2:] == turun[2:] == [_anak(dunia.alfa), _anak(dunia.rumah)]  # tanpa sesi berikutnya: di akhir
+    assert naik[3:] == turun[3:] == [_anak(dunia.rumah)]  # tanpa sesi berikutnya: di akhir
 
 
 def test_urut_bawaan_sama_dengan_naik_dan_tautan_header_membalik(server, dunia):

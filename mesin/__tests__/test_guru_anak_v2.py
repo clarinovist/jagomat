@@ -247,7 +247,7 @@ def test_daftar_bagian_anak_akun_tanpa_duplikat_private(server, dunia):
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode == 200 and 'id="anak-akun"' in isi
     assert _tautan_anak(dunia.rumah) in isi  # tanpa order, pemilik keluarga
-    assert _tautan_anak(dunia.alfa) in isi  # Mini, pemilik keluarga: bukan tabel Private, tetap di bagian anak
+    assert _tautan_anak(dunia.alfa) not in isi  # Mini guru ini: sejak 7 Des 2026 di tabel lewat order-nya
     assert _tautan_anak(dunia.beta) not in isi  # Private guru ini: hanya di tabel Private
     assert 'href="/guru/murid/%s"' % dunia.ord_beta in isi  # tabel Private tetap memuat murid itu
     assert _tautan_anak(dunia.delta) not in isi  # anak keluarga lain
@@ -275,9 +275,9 @@ def test_daftar_v1_tanpa_bagian_anak(server, dunia, monkeypatch):
 
 
 def test_bagian_anak_dibatasi_dan_menyebut_total(server, dunia, monkeypatch):
-    monkeypatch.setattr(guru_murid_baca, "MAKS_ANAK_AKUN", 1)
+    monkeypatch.setattr(guru_murid_baca, "MAKS_ANAK_AKUN", 0)
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
-    assert kode == 200 and "Menampilkan 1 dari 2 anak." in isi  # rumah dan alfa; beta sudah di tabel Private
+    assert kode == 200 and "Menampilkan 0 dari 1 anak." in isi  # rumah saja; beta (Private) dan alfa (Mini) di tabel
 
 
 # --- tab Latihan & Diagnosis di profil Private ---------------------------------------------------------------

@@ -65,7 +65,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | --- | --- | --- | --- | --- |
 | Beranda (Halo, jadwal hari ini, Perlu kamu kerjakan) | `/guru` | `teacher_http` → `guru_panel_http` → `guru_v2_pages`, `guru_v2_shell` | `panel_guru_aktif` | Live |
 | Jadwal Mengajar | `/guru/jadwal-mengajar` | `guru_panel_http` → `guru_kalender_pages` | `panel_guru_aktif` | Live |
-| Murid + profil 5 tab | `/guru/murid`, `/guru/murid/<order>`, `/guru/anak/<siswa>` | `guru_murid_http` → `guru_murid_pages`, `guru_anak_pages` | `profil_murid_guru_aktif` | Live |
+| Murid (Private + Mini Class) + profil 5 tab | `/guru/murid`, `/guru/murid/<order>`, `/guru/anak/<siswa>` | `guru_murid_http` → `guru_murid_pages`, `guru_anak_pages` | `profil_murid_guru_aktif` | Live |
 | Tab Latihan & Diagnosis (buat sesi, cetak, tinjau B/K/H/E/N/T, konfirmasi) | `/guru/anak/<siswa>`, POST `…/sesi`, `/sesi/…`, `/lembar/` | `guru_sesi_v2_http`, `session_http`, `learning_cycle_http` → `guru_diagnosis_pages`, `teacher_print_pages` | `panel_guru_aktif` | Live |
 | Mini Class | `/guru/kelas`, `/guru/kelas/<kelompok>` | `guru_jadwal_http` → `guru_jadwal_pages` | `panel_guru_aktif` | Live |
 | Catat kehadiran dan laporan sesi | `/guru/pertemuan/<id>` | `guru_pertemuan_http` → `guru_pertemuan_pages` | — | Live |
@@ -144,7 +144,6 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
 - **Lampiran lama** (`/sesi/<id>/lampiran`) dipertahankan karena dipakai tombol "Tambah foto" di layar Tinjau.
 
 Menunggu keputusan Pemilik:
-- Mini Class di menu Murid.
 - Papan coret.
 - Tombol "Beri penghargaan" guru.
 - Cari anak lewat 4 digit WhatsApp di Anak & orang tua (privasi).

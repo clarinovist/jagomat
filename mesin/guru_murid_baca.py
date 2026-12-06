@@ -31,6 +31,7 @@ MAKS_MATERI = 5
 MAKS_ANAK_AKUN = 100  # daftar anak akun (K2): baris paling banyak per halaman
 BARU_HARI = 14  # order paket ke-1 yang akses pertamanya mulai < BARU_HARI hari lalu berstatus Baru
 MAKS_SISA_HAMPIR = 2  # sisa sesi <= ini berstatus Hampir selesai
+PAKET_TABEL = ("private", "mini")  # paket yang tampil di tabel Murid v2 (Mini sejak 7 Des 2026)
 URUT_SESI = "sesi"  # satu-satunya kolom urut tabel Murid (?urut=)
 ARAH_NAIK = "naik"
 ARAH_TURUN = "turun"
@@ -300,9 +301,10 @@ def _progress_fokus(tugas: list) -> Optional[int]:
 
 
 def daftar_tabel_v2(kon_jadwal, guru_id: str, kini) -> List[dict]:
-    """Murid Private guru ini untuk tabel Murid v2, terurut sesi berikutnya terdekat (tanpa sesi berikutnya di akhir)."""
+    """Murid Private dan Mini Class guru ini untuk tabel Murid v2, terurut sesi berikutnya terdekat (tanpa sesi
+    berikutnya di akhir). Anak Mini ikut sejak keputusan Pemilik 7 Des 2026; kepemilikan tetap `murid_saya`."""
     waktu = kd.ke_baku(kini)
-    murid = [m for m in murid_saya(kon_jadwal, guru_id, waktu) if m.get("paket") == "private"]
+    murid = [m for m in murid_saya(kon_jadwal, guru_id, waktu) if m.get("paket") in PAKET_TABEL]
     if not murid:
         return []
     identitas = nama_dan_kode(m["siswa_id"] for m in murid)

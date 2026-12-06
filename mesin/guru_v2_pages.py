@@ -510,6 +510,9 @@ def _sel_jenis(m: Mapping) -> str:
     if m.get("order_id") is None:
         return S.chip("Anak saya", "biru")
     status = S.chip(_STATUS_LABEL.get(m["status"], m["status"]), _STATUS_WARNA.get(m["status"], "netral"))
+    if m.get("paket") == "mini":
+        kelompok = " · %s" % m["nama_kelompok"] if m.get("nama_kelompok") else ""
+        return S.chip("Mini Class" + kelompok, "navy") + " " + status
     return S.chip("Private", "teal") + " " + status
 
 
@@ -577,7 +580,8 @@ def murid_daftar(data: Mapping, ident) -> bytes:
     data = {**data, "hal": min(max(1, data["hal"]), maks_hal)}
     potong = tersaring[(data["hal"] - 1) * data["per"]: data["hal"] * data["per"]]
     isi = (
-        S.judul("Murid", "Murid yang sedang kamu pegang: murid Private dari admin, dan anak yang terdaftar langsung di akunmu. "
+        S.judul("Murid", "Murid yang sedang kamu pegang: murid Private dan Mini Class dari admin, dan anak yang terdaftar "
+                 "langsung di akunmu. "
                  "Penempatan dan pindah guru diatur admin.")
         + _chip_jenis(data)
         + S.kartu(_isian_murid(data, semua, total) + _tabel_murid(data, potong)

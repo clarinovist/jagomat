@@ -179,15 +179,29 @@ def test_profil_tombol_beri_tugas_dan_persentase_hadir(server, jadwal, jam, v2_m
     assert f"/guru/tugas-penilaian?tab=buat&amp;untuk=kelompok:{jadwal['kid_a']}" in isi_klp
 
 
-def test_bug4_k1_tabel_private_tanpa_anak_mini(server, jadwal, jam, v2_murid_hidup):
-    """BUG-4/K1: tabel dan hitungan Murid Private hanya paket private; profil Mini tetap 200."""
+def test_anak_mini_milik_guru_ikut_tabel_murid_dengan_chip_mini(server, jadwal, jam, v2_murid_hidup):
+    """Keputusan Pemilik 7 Des 2026 (menggantikan BUG-4/K1): anak Mini Class milik guru ini tampil di tabel Murid
+    (chip Mini Class) di samping Private; chip "Private" dan "Mini Class" menyaring per paket."""
     jam.nilai = "2026-11-24T01:55:00"
     kode, isi, _ = server.minta("/guru/murid", auth=AKUN_A)
     assert kode == 200 and "Anak Sintetis Beta" in isi
-    # Alfa (Mini) tidak masuk tabel Private; ia tampil sebagai anak akun karena pemilik keluarganya guru ini (K2)
-    assert "/guru/murid/" + jadwal["ord_alfa"] not in isi
+    assert 'href="/guru/murid/%s"' % jadwal["ord_alfa"] in isi and "Mini Class" in isi
+    _, isi_mini, _ = server.minta("/guru/murid?jenis=mini", auth=AKUN_A)
+    assert 'href="/guru/murid/%s"' % jadwal["ord_alfa"] in isi_mini
+    assert 'href="/guru/murid/%s"' % jadwal["ord_beta"] not in isi_mini
+    _, isi_priv, _ = server.minta("/guru/murid?jenis=private", auth=AKUN_A)
+    assert 'href="/guru/murid/%s"' % jadwal["ord_alfa"] not in isi_priv
     k_prof, isi_prof, _ = server.minta("/guru/murid/" + jadwal["ord_alfa"], auth=AKUN_A)
     assert k_prof == 200 and "Anak Sintetis Alfa" in isi_prof
+
+
+def test_anak_mini_guru_lain_tidak_tampil_di_tabel_murid(server, jadwal, jam, v2_murid_hidup):
+    """Kepemilikan tetap `murid_saya`: Mini guru lain tidak ada di tabel (semua chip) dan profilnya 404."""
+    jam.nilai = "2026-11-24T01:55:00"
+    for q in ("", "?jenis=mini", "?jenis=private"):
+        _, isi_b, _ = server.minta("/guru/murid" + q, auth=AKUN_B)
+        assert 'href="/guru/murid/%s"' % jadwal["ord_alfa"] not in isi_b
+    assert server.minta("/guru/murid/" + jadwal["ord_alfa"], auth=AKUN_B)[0] == 404
 
 
 def test_daftar_murid_v2_id_order_hanya_di_tautan_tanpa_anak_guru_lain(server, jadwal, v2_murid_hidup):

@@ -1,7 +1,7 @@
-"""Chip daftar Murid Panel Guru v2 (P6e, KP-11): Semua / Private / Anak saya / Perlu ditinjau.
+"""Chip daftar Murid Panel Guru v2 (P6e, KP-11): Semua / Private / Mini Class / Anak saya / Perlu ditinjau.
 
-Penyaringan per guru (Kritis): baris yang bisa tampil SELALU berasal dari daftar milik guru sesi (tabel Private dari
-`murid_saya`, anak dari `siswa.pemilik`); sumber "perlu ditinjau" hanya mempersempit, lalu dipotong ke id anak yang
+Penyaringan per guru (Kritis): baris yang bisa tampil SELALU berasal dari daftar milik guru sesi (tabel Private dan Mini Class
+dari `murid_saya`, anak dari `siswa.pemilik`); sumber "perlu ditinjau" hanya mempersempit, lalu dipotong ke id anak yang
 sudah milik guru ini. Turunan data yang ada, tanpa kolom baru. Galat baca satu sumber = sumber itu kosong.
 """
 from __future__ import annotations
@@ -12,7 +12,8 @@ from contextlib import closing
 from typing import Iterable, Mapping, Set
 
 _log = logging.getLogger(__name__)
-JENIS = (("", "Semua"), ("private", "Private"), ("anak", "Anak saya"), ("tinjau", "Perlu ditinjau"))
+JENIS = (("", "Semua"), ("private", "Private"), ("mini", "Mini Class"), ("anak", "Anak saya"),
+         ("tinjau", "Perlu ditinjau"))
 _KODE = {kode for kode, _ in JENIS}
 _POTONG_IN = 500  # di bawah batas variabel SQLite lama (999)
 

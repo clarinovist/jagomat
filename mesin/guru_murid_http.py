@@ -145,9 +145,10 @@ def _query_teks(penangan) -> dict:
 
 
 def _pilih_baris(jenis: str, daftar: list, anak_lepas: list, anak_semua: list, perlu: set) -> list:
-    """Baris tabel untuk satu chip. Semua = Private + anak di luar Private; Perlu ditinjau memakai filter yang juga menghitung chip."""
-    if jenis == "private":
-        return daftar
+    """Baris tabel untuk satu chip. Semua = Private + Mini Class + anak di luar keduanya; Perlu ditinjau memakai filter
+    yang juga menghitung chip."""
+    if jenis in ("private", "mini"):
+        return [m for m in daftar if m.get("paket") == jenis]
     if jenis == "anak":
         return anak_semua
     if jenis == "tinjau":
@@ -188,7 +189,8 @@ def _data_daftar(principal, kon, kini: str, q: dict) -> dict:
     anak_lepas, total_lepas = baca.anak_akun_v2(principal.pengguna, [m["siswa_id"] for m in daftar])
     perlu = _perlu_tinjau(principal, kini, daftar, anak_semua)
     baris = _pilih_baris(jenis, daftar, anak_lepas, anak_semua, perlu)
-    hitung = {"": len(daftar) + total_lepas, "private": len(daftar), "anak": total_semua,
+    hitung = {"": len(daftar) + total_lepas, "private": sum(1 for m in daftar if m.get("paket") == "private"),
+              "mini": sum(1 for m in daftar if m.get("paket") == "mini"), "anak": total_semua,
               "tinjau": len(_pilih_baris("tinjau", daftar, anak_lepas, anak_semua, perlu))}
     total_anak = total_semua if jenis == "anak" else total_lepas
     return {
