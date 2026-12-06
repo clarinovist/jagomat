@@ -422,7 +422,7 @@ def halaman(detail: Mapping, *, gerbang_terbuka: bool, forms: Optional[Mapping] 
     `nama_anak`/`siswa_id` = label anak "nama (#id)" dari lapisan HTTP (tanpa kontak).
     """
     token = forms or {}
-    return (tp.jejak(detail["order_id"])
+    return (tp.jejak()
             + tp.kepala(nama_anak, siswa_id, detail["status"],
                         ui.COPY_STATUS.get(detail["status"], detail["status"]), _aksi_periksa(detail))
             + _banner_form(baca_saja)

@@ -116,15 +116,6 @@ def _token(penangan, principal, slot, antrean, pola) -> dict:
     }
 
 
-def _siswa_per_order(kon, order_ids) -> dict:
-    """{order_id: siswa_id} untuk order yang ada, satu query batch (tanpa N+1); id tak dikenal tidak masuk hasil."""
-    ids = tuple(sorted(set(order_ids)))
-    if not ids:
-        return {}  # `IN ()` tidak sah di SQLite
-    baris = kon.execute("SELECT id,siswa_id FROM kelas_order WHERE id IN (%s)" % ",".join("?" * len(ids)), ids)
-    return {b["id"]: b["siswa_id"] for b in baris.fetchall() if b["siswa_id"] is not None}
-
-
 def _label_anak(antrean, pola) -> dict:
     """{order_id: (siswa_id, nama atau None)} untuk kolom Anak antrean dan pola.
 
@@ -133,7 +124,7 @@ def _label_anak(antrean, pola) -> dict:
     order_ids = [e.order_id for e in antrean] + [e.pola.order_id for e in pola]
     try:
         with _buka() as kon:
-            siswa = _siswa_per_order(kon, order_ids)
+            siswa = jah.siswa_per_order(kon, order_ids)
         nama = bayar_semua.nama_anak(frozenset(siswa.values()))
     except _GALAT_LAYANAN as galat:
         _log.warning("nama anak jadwal private tidak terbaca: %s", type(galat).__name__)
@@ -259,7 +250,7 @@ def _label_pola(pola) -> str:
     """"Nama (#id)" / "Anak #id" untuk judul halaman tawaran; galat baca = referensi order (tanpa data anak di log)."""
     try:
         with _buka() as kon:
-            siswa = _siswa_per_order(kon, [pola.order_id]).get(pola.order_id)
+            siswa = jah.siswa_per_order(kon, [pola.order_id]).get(pola.order_id)
     except _GALAT_LAYANAN as galat:
         _log.warning("nama anak tawaran tidak terbaca: %s", type(galat).__name__)
         return "Pola " + str(pola.id)

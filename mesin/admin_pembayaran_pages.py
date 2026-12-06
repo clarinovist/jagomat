@@ -146,9 +146,8 @@ def umur(dibuat, sekarang: float, *, telat: bool = False) -> str:
 
 
 def _sel_anak(item: S.BarisBayar) -> str:
-    """`nama (#id)` seperti daftar admin lain + kode tagihan pendek (kode penuh di `title`)."""
-    return ("<strong>%s</strong>" % e(tagihan_pages.label_anak(item.nama_anak, item.siswa_id))
-            + "<br>" + admin_pola.id_pendek(item.order_id))
+    """`nama (#id)` seperti daftar admin lain; kode tagihan tidak ditampilkan (ada di halaman Tagihan)."""
+    return "<strong>%s</strong>" % e(tagihan_pages.label_anak(item.nama_anak, item.siswa_id))
 
 
 def _sel_jenis(item: S.BarisBayar) -> str:

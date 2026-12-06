@@ -81,11 +81,11 @@ def kode_salin(kode: str) -> str:
                tagihan_browser.ID_STATUS))
 
 
-def jejak(kode: str) -> str:
-    """Jejak ringkas di atas kepala halaman: Kotak masuk › Tagihan <kode pendek>."""
+def jejak() -> str:
+    """Jejak ringkas di atas kepala halaman: Kotak masuk › Tagihan (kode lengkap ada di Ringkasan, bisa disalin)."""
     return ('<nav class="admin-remah" aria-label="Jejak halaman"><a class="admin-tautan" href="%s">%s</a>'
-            ' <span aria-hidden="true">›</span> <span>Tagihan %s</span></nav>'
-            % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK), admin_pola.id_pendek(kode, 12)))
+            ' <span aria-hidden="true">›</span> <span>Tagihan</span></nav>'
+            % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK)))
 
 
 def kepala(nama_anak: Optional[str], siswa_id, status: str, label_status: str, aksi_html: str = "") -> str:
@@ -202,6 +202,6 @@ def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label
             tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "", umpan_html: str = "") -> str:
     """Susun satu halaman detail tagihan: jejak, kepala, banner hasil aksi, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan)."""
     aktif = tab_dari(tab)
-    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
+    return (jejak() + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
             + tab_bagian(kode, aktif, len(daftar_bukti))
             + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html))

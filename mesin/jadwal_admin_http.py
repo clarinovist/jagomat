@@ -135,6 +135,15 @@ def _guru_sah(guru: dict, nilai) -> str:
 
 # --- GET ------------------------------------------------------------------------------------
 
+def siswa_per_order(kon, order_ids) -> dict:
+    """{order_id: siswa_id} untuk order yang ada, satu query batch (tanpa N+1); id tak dikenal tidak masuk hasil."""
+    ids = tuple(sorted(set(order_ids)))
+    if not ids:
+        return {}  # `IN ()` tidak sah di SQLite
+    baris = kon.execute("SELECT id,siswa_id FROM kelas_order WHERE id IN (%s)" % ",".join("?" * len(ids)), ids)
+    return {b["id"]: b["siswa_id"] for b in baris.fetchall() if b["siswa_id"] is not None}
+
+
 def _daftar_tunggu(kon, kid: str):
     """Entri daftar tunggu kelompok, atau None bila berkas private tak terbaca (halaman admin tetap tampil)."""
     try:
@@ -201,6 +210,7 @@ def _get_kelompok(penangan, principal) -> None:
         with _buka() as kon:
             detail = js.detail_kelompok(kon, kid)
             entri = _daftar_tunggu(kon, kid)
+            siswa_tunggu = siswa_per_order(kon, [x.order_id for x in entri or ()])
             kelompok_lain = jadwal_mini_aksi.daftar_kelompok(kon, alur.waktu_sekarang())
             versi = jadwal_mini_aksi.versi_penempatan(kon, kid)
         detail = {**detail, "sesi": tetap.tandai(detail["sesi"], detail["kelompok"]["guru_id"])}
@@ -218,9 +228,11 @@ def _get_kelompok(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"]))
+    nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"])
+                                      | frozenset(siswa_tunggu.values()))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
                                                    tunggu=entri, nama_anak=nama_anak, tab=tab,
+                                                   siswa_tunggu=siswa_tunggu,
                                                    kelompok_lain=kelompok_lain, tawaran=_tawaran_kursi(entri)),
            judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK)
 

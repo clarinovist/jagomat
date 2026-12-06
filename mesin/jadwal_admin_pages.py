@@ -65,6 +65,8 @@ COPY_TEMPATKAN_KONFIRMASI = ("Tempatkan anak ini ke kelompok terpilih sekarang? 
 COPY_TEMPATKAN_CATATAN = ("Kursi kosong ditawarkan ke urutan pertama secara otomatis lewat antrean WA. Bila tidak dijawab "
                           "dalam 24 jam, tawaran pindah ke urutan berikutnya. Admin tetap bisa menempatkan manual.")
 COPY_TUNGGU_JUDUL = "Daftar tunggu Mini Class"
+KOLOM_TUNGGU = ("Urutan", "Anak", "Masuk", "Keadaan", "Aksi")
+COPY_LIHAT_TAGIHAN = "Lihat tagihan"
 COPY_TUNGGU_KOSONG_JUDUL = "Daftar tunggu kosong"
 COPY_TUNGGU_KOSONG = "Anak masuk daftar tunggu bila memilih kelompok yang penuh."
 COPY_TUNGGU_GAGAL = "Daftar tunggu belum bisa dibaca. Muat ulang halaman; penempatan tetap bisa dilakukan dari antrean."
@@ -549,8 +551,16 @@ def _teks_tawaran(keadaan: str, ditawarkan: Optional[str], batas: Optional[str])
     return COPY_TAWARAN_BELUM
 
 
+def _sel_anak_tunggu(order_id: str, siswa: Optional[Mapping[str, int]], nama_anak: Optional[Mapping[int, str]]) -> str:
+    """Nama anak pemesan; kode order ringkas hanya bila anaknya tidak terbaca (order lama/hilang)."""
+    siswa_id = (siswa or {}).get(order_id)
+    if siswa_id is None:
+        return L.referensi_pendek(order_id)
+    return _e(_label_anak(siswa_id, nama_anak))
+
+
 def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Mapping] = None,
-                  opsi_tempatkan: str = "", tawaran: Optional[Mapping] = None) -> str:
+                  opsi_tempatkan: str = "", tawaran: Optional[Mapping] = None, anak: str = "") -> str:
     """Satu baris daftar tunggu. Hapus dan tempatkan hanya untuk entri yang masih antre dan punya token (sesi cookie)."""
     aksi = ""
     if token_tempatkan is not None and not entri.sudah_ditempatkan:
@@ -563,15 +573,16 @@ def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Map
     keadaan = COPY_TUNGGU_DITEMPATKAN if entri.sudah_ditempatkan else COPY_TUNGGU_ANTRE
     if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan:
         keadaan += " · " + _teks_tawaran(*tawaran[entri.id])
-    sel = (_e(urutan), L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)), _e(keadaan), aksi)
+    sel = (_e(urutan), anak or L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)), _e(keadaan), aksi)
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi) for label, isi in zip(
-        ("Urutan", "Order", "Masuk", "Keadaan", "Aksi"), sel))
+        KOLOM_TUNGGU, sel))
 
 
 def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping],
                 token_tempatkan: Optional[Mapping[int, Mapping]] = None, kelompok: Sequence[Mapping] = (),
-                tawaran: Optional[Mapping] = None) -> str:
-    """Daftar tunggu kelompok: urutan, order ringkas, tanggal masuk, keadaan, tempatkan, dan hapus. `entri` None = tak terbaca.
+                tawaran: Optional[Mapping] = None, siswa: Optional[Mapping[str, int]] = None,
+                nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """Daftar tunggu kelompok: urutan, nama anak (`siswa` = {order_id: siswa_id}), tanggal masuk, keadaan, tempatkan, dan hapus. `entri` None = tak terbaca.
 
     `token_tempatkan` + `kelompok` (hasil `jadwal_mini_aksi.daftar_kelompok`) menambah form "Tempatkan ke" per entri antre;
     tanpa keduanya blok tampil seperti semula.
@@ -583,9 +594,10 @@ def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping],
         return admin_pola.kosong(COPY_TUNGGU_KOSONG_JUDUL, COPY_TUNGGU_KOSONG)
     tempatkan = token_tempatkan or {}
     opsi = _sisa_kelompok(kelompok) if tempatkan else ""
-    baris = "".join(_baris_tunggu(x, token_hapus.get(x.id), tempatkan.get(x.id), opsi, tawaran) for x in entri)
+    baris = "".join(_baris_tunggu(x, token_hapus.get(x.id), tempatkan.get(x.id), opsi, tawaran,
+                                  _sel_anak_tunggu(x.order_id, siswa, nama_anak)) for x in entri)
     catatan = '<p class="admin-meta">%s</p>' % _e(COPY_TEMPATKAN_CATATAN) if tempatkan and entri else ""
-    return vp._tabel(COPY_TUNGGU_JUDUL, ("Urutan", "Order", "Masuk", "Keadaan", "Aksi"), baris,
+    return vp._tabel(COPY_TUNGGU_JUDUL, KOLOM_TUNGGU, baris,
                      COPY_TUNGGU_KOSONG, kartu=True) + catatan
 
 
@@ -634,7 +646,8 @@ def _aksi_pindah(anggota: Mapping, asal: Mapping, tokens: Mapping, kelompok_lain
 def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, *,
                      kini: Optional[str] = None, tunggu: Optional[Sequence] = (),
                      nama_anak: Optional[Mapping[int, str]] = None, tab: str = "pertemuan",
-                     kelompok_lain: Sequence[Mapping] = (), tawaran: Optional[Mapping] = None) -> str:
+                     kelompok_lain: Sequence[Mapping] = (), tawaran: Optional[Mapping] = None,
+                     siswa_tunggu: Optional[Mapping[str, int]] = None) -> str:
     """Detail kelompok: jejak, ringkasan, ubah kelompok, dan tiga tab GET (Pertemuan/Anggota/Daftar tunggu).
 
     `tunggu` = entri daftar tunggu (`jadwal_tunggu_mini.daftar_admin`); None = berkas tak terbaca (pesan jujur, halaman
@@ -660,16 +673,17 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
                           rinci=True)
     elif tab == "anggota":
         anggota = "".join(
-            '<tr><td data-l="Order"><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td>'
-            '<td data-l="Anak">%s</td><td data-l="Akses berakhir">%s</td><td data-l="Aksi">%s</td></tr>'
-            % (_e(a["order_id"]), _e(a["order_id"]), _e(_label_anak(a["siswa_id"], nama_anak)),
-               _e(_waktu(a["berakhir"])), _aksi_pindah(a, b, tokens, kelompok_lain))
+            '<tr><td data-l="Anak">%s</td><td data-l="Akses berakhir">%s</td>'
+            '<td data-l="Tagihan"><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td>'
+            '<td data-l="Aksi">%s</td></tr>'
+            % (_e(_label_anak(a["siswa_id"], nama_anak)), _e(_waktu(a["berakhir"])), _e(a["order_id"]),
+               _e(COPY_LIHAT_TAGIHAN), _aksi_pindah(a, b, tokens, kelompok_lain))
             for a in detail["anggota"])
-        isi = vp._tabel(JUDUL_DAFTAR_ANGGOTA, ("Order", "Anak", "Akses berakhir", "Aksi"), anggota,
+        isi = vp._tabel(JUDUL_DAFTAR_ANGGOTA, ("Anak", "Akses berakhir", "Tagihan", "Aksi"), anggota,
                         COPY_TANPA_ANGGOTA, kartu=True)
     else:
         isi = blok_tunggu(tunggu, tokens.get("hapus_tunggu", {}), tokens.get("tempatkan_tunggu"), kelompok_lain,
-                          tawaran=tawaran)
+                          tawaran=tawaran, siswa=siswa_tunggu, nama_anak=nama_anak)
     return (
         '<p class="admin-meta"><a class="admin-tautan" href="%s">%s</a> &rsaquo; %s</p>'
         '<section class="admin-kartu"><h2>%s</h2>'
