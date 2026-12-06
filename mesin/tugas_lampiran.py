@@ -24,6 +24,7 @@ import attachments
 import database
 
 BATAS_FOTO = attachments.BATAS_UKURAN
+MAKS_LEBAR_CORETAN, MAKS_TINGGI_CORETAN = 1200, 600   # kanvas 600x300; dimensi raksasa = bom memori browser guru
 BATAS_CORETAN = 400 * 1024       # coretan sangat padat 600x300 = +-220 KB (diukur 29 Nov 2026)
 MAKS_FOTO_PER_SESI = 3
 AWALAN_FOTO = "tugas-foto-"
@@ -217,12 +218,22 @@ def _buang_coretan_lama(kon, sesi_id: int, nomor: int) -> None:
                 pass
 
 
+def _cek_dimensi_coretan(png: bytes) -> None:
+    """IHDR (chunk pertama, dijamin _png_bersih) tidak boleh melebihi batas kanvas; selain itu LampiranDitolak."""
+    if len(png) < 24 or png[12:16] != b"IHDR":
+        raise LampiranDitolak("Berkas PNG rusak.")
+    lebar, tinggi = struct.unpack(">II", png[16:24])
+    if not (0 < lebar <= MAKS_LEBAR_CORETAN and 0 < tinggi <= MAKS_TINGGI_CORETAN):
+        raise LampiranDitolak("Ukuran coretan tidak sah.", kode="ukuran")
+
+
 def simpan_coretan(kon, sesi_id: int, nomor: int, data_url: str) -> Optional[int]:
     """Simpan coretan satu soal (PNG dari kanvas), MENGGANTI coretan lama soal itu. Kosong = None tanpa tulis."""
     isi = _dekode_coretan(data_url)
     if isi is None:
         return None
     bersih = _png_bersih(isi)
+    _cek_dimensi_coretan(bersih)
     _buang_coretan_lama(kon, sesi_id, nomor)
     nama = f"{AWALAN_CORETAN}{int(nomor)}-{secrets.token_hex(8)}.png"
     _tulis(sesi_id, nama, bersih)

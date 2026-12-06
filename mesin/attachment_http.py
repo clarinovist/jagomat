@@ -104,7 +104,12 @@ def _kirim_berkas(penangan, kon, lampiran_id: int) -> None:
     penangan.send_response(200)
     penangan.send_header("Content-Type", lampiran["mime"])
     penangan.send_header("Content-Length", str(len(isi)))
-    penangan.send_header("Cache-Control", "private, max-age=3600")
+    if str(lampiran["nama_berkas"]).startswith("tugas-"):
+        # Coretan/foto tugas anak: sama dengan guru_periksa_http._kirim_lampiran (tanpa cache, sandbox).
+        penangan.send_header("Cache-Control", "private, no-store")
+        penangan.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+    else:
+        penangan.send_header("Cache-Control", "private, max-age=3600")
     penangan.end_headers()
     penangan.wfile.write(isi)
 

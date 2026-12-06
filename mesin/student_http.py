@@ -304,6 +304,7 @@ def _papan_untuk_anak(kon, siswa_id: int, sesi_id: int) -> bool:
 
 
 BATAS_ISIAN = 1_000_000
+BATAS_FIELD_KERJA = 4_000   # form kerjakan +-8 field/soal; membatasi parse_qs pada body 8 MB
 BATAS_ISIAN_TUGAS = 8_000_000   # coretan papan coret (PNG base64, +-300 KB/soal saat padat) ikut form native tugas
 
 
@@ -585,7 +586,11 @@ def _post_kerjakan(penangan, jalur: str) -> None:
         )
         return
     mentah = penangan.rfile.read(panjang).decode("utf-8")
-    pasangan = urllib.parse.parse_qs(mentah, keep_blank_values=True)
+    try:
+        pasangan = urllib.parse.parse_qs(mentah, keep_blank_values=True, max_num_fields=BATAS_FIELD_KERJA)
+    except ValueError:
+        penangan._kirim(_halaman("Isian tidak sah", "<h1>Isian terlalu banyak</h1>"), 400)
+        return
     if any(len(nilai) != 1 for nilai in pasangan.values()):
         penangan._kirim(
             _halaman("Isian tidak sah", "<h1>Isian ganda tidak diizinkan</h1>"),

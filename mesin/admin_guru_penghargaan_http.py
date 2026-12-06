@@ -84,7 +84,7 @@ def _guru_terverifikasi(kon, id_akun, revisi, akun, mentah) -> G.GuruRingkas:
 
 def _pastikan_guru_terbaik(bintang, guru: G.GuruRingkas) -> None:
     """Guru harus aktif dan tepat peringkat 1 bulan ini; selain itu ValueError (400) tanpa tulis."""
-    if guru.nonaktif or not bintang.terbaik or bintang.terbaik[0] != guru.id_akun:
+    if bintang is None or guru.nonaktif or not bintang.terbaik or bintang.terbaik[0] != guru.id_akun:
         raise ValueError("bukan guru terbaik")
 
 

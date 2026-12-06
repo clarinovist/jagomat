@@ -354,3 +354,49 @@ def test_tinjau_lama_menautkan_papan_coret_saat_panel_v2_mati(server):
     assert f'<a href="/lampiran/berkas/{lid1}">Lihat papan coret soal 1</a>' in isi
     assert f'<a href="/lampiran/berkas/{lid2}">Lihat papan coret soal 2</a>' in isi
     assert "Lihat papan coret soal 3" not in isi
+
+
+def _png_dimensi(lebar: int, tinggi: int) -> bytes:
+    import struct
+    import zlib
+
+    def chunk(jenis: bytes, isi: bytes) -> bytes:
+        return struct.pack(">I", len(isi)) + jenis + isi + struct.pack(">I", zlib.crc32(jenis + isi) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", lebar, tinggi, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"\x00" * 64)) + chunk(b"IEND", b""))
+
+
+def test_coretan_berdimensi_raksasa_ditolak_jawaban_tetap_tersimpan(server):
+    d = _latihan(server)
+    ss = d["ss"]
+    raksasa = tl.AWALAN_DATA_URL + base64.b64encode(_png_dimensi(30_000, 30_000)).decode()
+    kode, _, _ = _kirim(server, d["sesi"], {"aksi": "simpan", f"jwb_{ss[0]}": "7", f"coretan_{ss[1]}": raksasa})
+    assert kode == 303 and _jawaban(server, ss[0]) == "7"
+    assert _lampiran(server, d["sesi"]) == []
+
+
+def test_coretan_seukuran_kanvas_diterima(server):
+    d = _latihan(server)
+    sah = tl.AWALAN_DATA_URL + base64.b64encode(_png_dimensi(600, 300)).decode()
+    kode, _, _ = _kirim(server, d["sesi"], {"aksi": "simpan", f"coretan_{d['ss'][0]}": sah})
+    assert kode == 303 and len(_lampiran(server, d["sesi"])) == 1
+
+
+def test_berkas_coretan_tanpa_cache_dan_bersandbox(server):
+    _sesi, lid1, _ = _coretan_di_sesi_guru(server)
+    kode, _, header = minta_mentah(server, f"/lampiran/berkas/{lid1}", akun=AKUN_A)
+    assert kode == 200
+    assert header.get("Cache-Control") == "private, no-store"
+    assert header.get("Content-Security-Policy") == "default-src 'none'; sandbox"
+
+
+def test_isian_kerjakan_terlalu_banyak_field_400_tanpa_tulis(server):
+    import student_http
+    d = _latihan(server)
+    data = {"aksi": "simpan", f"jwb_{d['ss'][0]}": "7"}
+    data.update({f"x{i}": "" for i in range(student_http.BATAS_FIELD_KERJA + 1)})
+    kode, _, _ = _kirim(server, d["sesi"], data)
+    assert kode == 400
+    with server.buka() as kon:
+        baris = kon.execute("SELECT jawaban FROM jawaban WHERE sesi_soal_id=?", (d["ss"][0],)).fetchone()
+    assert baris is None or baris[0] != "7"
