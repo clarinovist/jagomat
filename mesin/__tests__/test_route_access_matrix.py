@@ -156,6 +156,7 @@ _PROBE_POST = {
     "/admin/kelas/penempatan/pindah": "/admin/kelas/penempatan/pindah",
     "/admin/kelas/kode-anak": "/admin/kelas/kode-anak",
     "/admin/guru/kontak": "/admin/guru/kontak",
+    "/admin/guru/penghargaan": "/admin/guru/penghargaan",
     "/admin/jadwal/pengganti/tawar": "/admin/jadwal/pengganti/tawar",
     "/admin/jadwal/pengganti/konfirmasi": "/admin/jadwal/pengganti/konfirmasi",
     "/admin/jadwal/pengganti/batal": "/admin/jadwal/pengganti/batal",

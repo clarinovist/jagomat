@@ -109,7 +109,11 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   penempatan order lama dihapus saat perpanjangan; hadir, laporan tepat waktu, dan keluhan belum punya sumber, jadi None),
   `admin_guru_bintang.py` + `admin_guru_bintang_pages.py` (kartu Guru terbaik + kolom Bintang di daftar Guru). Bobot di
   `pengaturan_les` (`bobot_bintang_*`, jumlah wajib 100). Hanya admin; tes penjaga memastikan tidak ada modul lain yang
-  memakainya. Tombol "Beri penghargaan" tidak dibangun (lencana guru butuh tabel baru).
+  memakainya. Penghargaan (7 Des 2026): `admin_guru_penghargaan_http.py` (POST `/admin/guru/penghargaan`, tinjauan + CSRF +
+  sandi ulang, peringkat dihitung ulang di server, hanya Guru terbaik peringkat 1 yang aktif) menulis tabel aditif
+  `guru_penghargaan` (latihan.db, CREATE IF NOT EXISTS dalam transaksi tulis, UNIQUE guru+bulan) lewat
+  `guru_penghargaan.py`; modul itu tanpa bintang karena Panel Guru (`guru_panel_http._penghargaan_guru`) membaca
+  `milik` untuk kartu "Penghargaan". Angka bintang tidak disimpan dan tidak tampil di Panel.
 - `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → `admin_guru_akun_http.get` untuk `section=guru` (F5,
   Guru): daftar hanya guru les (punya lembaga ATAU `admin_antrean_guru.id_guru_mandiri`); anak yang dipegang
   = penempatan `jadwal_penempatan` ∪ anak milik akun guru; jadwal tetap dari `guru_jadwal_tetap_dasar`

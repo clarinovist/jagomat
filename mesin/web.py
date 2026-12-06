@@ -192,6 +192,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/kelas/private/tawar", "admin"),  # Jadwal Private: tawarkan jam lain (GET pilih guru+chip; POST siapkan pesan WA, tanpa tulis DB)
     ("/admin/kelas/kode-anak", "admin"),  # 3b-5: kode anak (buat/ganti/cabut) di detail order Paket Belajar; token + cookie, tanpa sandi ulang
     ("/admin/guru/kontak", "admin"),  # Fase 0b: admin sunting/hapus nomor WA guru (tinjauan + CSRF + sandi ulang)
+    ("/admin/guru/penghargaan", "admin"),  # Penghargaan Guru bintang: admin beri ke Guru terbaik bulan berjalan (tinjauan + CSRF + sandi ulang)
     ("/admin/jadwal/pengganti/tawar", "admin"),  # Panel Guru v2 Fase 5: tawar sesi ke guru pengganti
     ("/admin/jadwal/pengganti/konfirmasi", "admin"),  # Panel Guru v2 Fase 5: konfirmasi tawaran diterima
     ("/admin/jadwal/pengganti/batal", "admin"),  # Panel Guru v2 Fase 5: batalkan penawaran / pengalihan guru pengganti

@@ -119,7 +119,8 @@ Semua layar mockup di atas sudah punya kode. Selisih yang masih terbuka:
   di generator berisi satu level, dan level sesi dipakai diagnosis serta siklus belajar.
   **Kompetensi** (satu template dari komposisi topik) dan **Simpan draf** (per perangkat, tanpa skema baru) sudah
   LIVE sejak rilis 453d12a6 (3 Des 2026 malam).
-- Lencana untuk guru belum dibangun.
+- Lencana guru (keputusan Pemilik 7 Des 2026): admin memberi penghargaan "Guru bintang <Bulan>" ke Guru terbaik
+  peringkat 1 dari kartu Guru terbaik; guru penerima melihat lencananya di kartu "Penghargaan" beranda Panel Guru.
 
 ## Rilis 904e654c (LIVE 3 Des 2026 sore)
 
@@ -145,7 +146,6 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
 
 Menunggu keputusan Pemilik:
 - Papan coret.
-- Tombol "Beri penghargaan" guru.
 - Cari anak lewat 4 digit WhatsApp di Anak & orang tua (privasi).
 - Nama kelompok di pesan WhatsApp.
 - Momen WhatsApp untuk ganti guru.

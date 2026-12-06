@@ -192,6 +192,14 @@ def _murid_baru(daftar: Sequence[Mapping]) -> str:
     )
 
 
+def _penghargaan(daftar: Sequence[Mapping]) -> str:
+    """Kartu "Penghargaan": lencana "Guru bintang <Bulan>" dari admin. Tanpa angka bintang; kosong = tidak tampil."""
+    if not daftar:
+        return ""
+    lencana = "".join(S.chip(str(p["judul"]), "teal") for p in daftar)
+    return S.kartu("<h3>Penghargaan</h3>%s" % lencana)
+
+
 def _notifikasi(daftar: Sequence[Mapping]) -> str:
     belum = [n for n in daftar if not n.get("dibaca")]
     if not belum:
@@ -233,10 +241,11 @@ def beranda(data: Mapping, ident) -> bytes:
     isi = (
         S.judul("Halo, Kak %s!" % data["nama"], "%s · %s" % (tanggal_panjang(data["kini"]), jam(data["kini"])))
         + ringkas
-        + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s%s%s%s</div></div>'
+        + '<div class="%sgrid2"><div class="%skolom">%s%s</div><div class="%skolom">%s%s%s%s%s%s</div></div>'
         % (P, P, _bagian_jadwal_beranda(data["sesi"]), _ganti(data.get("tawaran_pengganti") or ()),
            P, _murid_baru(data.get("murid_baru") or ()), _perlu(data.get("perlu") or ()),
            _latihan_mandiri(data.get("jumlah_anak") or 0, bool(data.get("profil_murid_aktif"))),
+           _penghargaan(data.get("penghargaan") or ()),
            _notifikasi(data.get("notifikasi") or ()), _minggu(data.get("minggu")))
     )
     belum = sum(1 for n in (data.get("notifikasi") or ()) if not n.get("dibaca"))

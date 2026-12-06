@@ -265,7 +265,10 @@ Satu guard
   berbobot (hadir 25, izin/ganti jadwal 15, keluhan 15, pengganti 10, laporan tepat waktu 15, lanjut paket 20; bobot di Aturan les,
   jumlah wajib 100). Hanya hal yang punya data yang dihitung (izin dan pengganti bila fiturnya hidup, lanjut paket); hadir, laporan
   tepat waktu, dan keluhan BELUM dihitung dan teks "Cara menghitung" menyebutnya. Bintang tampil bila minimal 3 dari 6 hal ada,
-  selain itu "Belum cukup data"; Guru terbaik hanya dari guru yang bintangnya tampil. Penghargaan/lencana guru belum ada.
+  selain itu "Belum cukup data"; Guru terbaik hanya dari guru yang bintangnya tampil. Penghargaan (keputusan Pemilik 7 Des 2026): Peringkat 1
+  punya tombol "Beri penghargaan" (sandi ulang) yang mencatat lencana "Guru bintang <Bulan>" satu kali per guru per bulan,
+  lalu kartu menampilkan "Penghargaan sudah diberikan"; server menolak guru yang bukan peringkat 1 atau nonaktif tanpa
+  tulis. Guru penerima melihat lencana itu di kartu "Penghargaan" beranda Panel Guru, tanpa angka bintang.
   Riwayat admin menjadi **satu
   daftar gabungan** tanpa tab (P9-5, KP-37): filter chip **Jenis** (GET: Semua, Pembayaran, Akun, Jadwal, Harga,
   Sakelar, Status guru, Batch, AI) di samping filter tanggal dan pelaku. URL tab lama (`sumber=panel|batch|ai|guru`

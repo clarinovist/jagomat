@@ -33,6 +33,8 @@ RUTE_HONOR = "/admin/honor"
 RUTE_KETERSEDIAAN = "/admin/jadwal/kapasitas"
 RUTE_RUANG = "/admin/kelas/ruang-guru"
 RUTE_LEMBAGA = "/admin/lembaga"
+RUTE_PENGHARGAAN = "/admin/guru/penghargaan"
+COPY_PENGHARGAAN = 'Penghargaan dicatat. Guru melihat lencana "%s" di Panel Guru.'
 RUTE_ANAK = "/admin?section=siswa"
 RUTE_AKUN_LAMA = RUTE_ANAK + "&filter=akun_lama"
 JUDUL = "Guru"
@@ -217,7 +219,30 @@ def aksi_daftar(*, boleh_aksi: bool) -> str:
     return '<a class="admin-tombol" href="%s">+ Buat akun guru</a>' % e(RUTE_BUAT)
 
 
-def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
+def _kartu_terbaik(bintang, penghargaan: Optional[bintang_ui.KondisiPenghargaan]) -> str:
+    if penghargaan is None:
+        return bintang_ui.kartu(bintang, alamat_guru)
+    return bintang_ui.kartu(bintang, alamat_guru, penghargaan, _form_penghargaan(penghargaan.token))
+
+
+def _form_penghargaan(token) -> str:
+    """Form "Beri penghargaan" untuk Guru terbaik (tinjauan terikat aksi, CSRF, sandi ulang); tanpa token = kosong."""
+    if token is None:
+        return ""
+    csrf, tinjauan = token
+    return ('<form method="post" action="%s" class="admin-form-pendek">%s%s%s'
+            '<button class="admin-tombol" type="submit">Beri penghargaan</button></form>'
+            % (e(RUTE_PENGHARGAAN), _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), _sandi()))
+
+
+def _banner_daftar(pesan: str, penghargaan: Optional[bintang_ui.KondisiPenghargaan]) -> str:
+    if pesan != bintang_ui.PESAN_PENGHARGAAN or penghargaan is None:
+        return ""
+    return '<p class="admin-pesan" role="status">%s</p>' % e(COPY_PENGHARGAAN % penghargaan.judul)
+
+
+def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True,
+                  penghargaan: Optional[bintang_ui.KondisiPenghargaan] = None, pesan: str = "") -> str:
     """Daftar guru les: chip filter (GET), tabel kartu, dan tautan akun lama; tombol buat ada di kepala (aksi_daftar)."""
     baca = "" if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
     baris = "".join(
@@ -243,8 +268,9 @@ def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True) -> str:
                                        '<a class="admin-tautan" href="%s">Tampilkan semua guru</a>' % e(RUTE))
         tabel = kosong + _catatan_akun_lama(data.jumlah_lama)
     peringatan = ("<p class=\"admin-meta\">%s</p>" % e(COPY_TANPA_PEMAKAIAN)) if data.gagal_pemakaian else ""
-    terbaik = bintang_ui.kartu(data.bintang, alamat_guru) if data.bintang is not None and data.bintang.nama else ""
-    return tab_guru(TAB_AKUN) + baca + peringatan + _chip_filter(data) + terbaik + tabel
+    terbaik = _kartu_terbaik(data.bintang, penghargaan) if data.bintang is not None and data.bintang.nama else ""
+    return (tab_guru(TAB_AKUN) + _banner_daftar(pesan, penghargaan) + baca + peringatan + _chip_filter(data)
+            + terbaik + tabel)
 
 
 def render_buat(*, form: str, bulk: str, boleh_aksi: bool) -> str:

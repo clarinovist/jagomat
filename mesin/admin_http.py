@@ -1472,6 +1472,7 @@ def _tangani_post_admin(penangan, jalur):
     import admin_harga_http
     import admin_guru_status_http
     import admin_guru_kontak_http
+    import admin_guru_penghargaan_http
     import admin_sakelar_http
     import harian_langganan_admin_http
     import kelas_admin_http
@@ -1544,6 +1545,8 @@ def _tangani_post_admin(penangan, jalur):
     if admin_guru_status_http.tangani_post(penangan, jalur):
         return True
     if admin_guru_kontak_http.tangani_post(penangan, jalur):
+        return True
+    if admin_guru_penghargaan_http.tangani_post(penangan, jalur):
         return True
     import admin_pengganti_http
     if admin_pengganti_http.tangani_post(penangan, jalur):

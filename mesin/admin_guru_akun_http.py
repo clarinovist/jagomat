@@ -16,6 +16,7 @@ import sqlite3
 import admin_guru_akun as G
 import admin_guru_akun_pages as ui
 import admin_guru_baca as B
+import admin_guru_penghargaan_http as penghargaan_http
 import admin_guru_rumah_pages as rumah
 import admin_http as h
 import admin_lembaga_pages as lembaga_ui
@@ -162,11 +163,14 @@ def get(penangan, principal, query) -> None:
                 judul=guru.pengguna, subjudul=rumah.ringkas_kepala(data),
                 aksi_header=rumah.aksi_kepala(data, boleh_aksi=boleh_aksi),
             )
+        sekarang = alur.waktu_sekarang()
         data = B.baca_daftar(
             kon, akun, mentah, path_admin=h._path_admin(), saring=query.get("status", "semua"),
-            sekarang=alur.waktu_sekarang())
+            sekarang=sekarang)
+        penghargaan = penghargaan_http.kondisi_daftar(penangan, principal, kon, data.bintang, sekarang)
     boleh_aksi = principal.metode == "cookie"
-    _kirim(penangan, principal, rumah.render_daftar(data, boleh_aksi=boleh_aksi),
+    _kirim(penangan, principal,
+           rumah.render_daftar(data, boleh_aksi=boleh_aksi, penghargaan=penghargaan, pesan=query.get("pesan", "")),
            aksi_header=rumah.aksi_daftar(boleh_aksi=boleh_aksi))
 
 

@@ -122,10 +122,13 @@ def test_guru_nonaktif_tidak_dinilai_dan_tidak_jadi_terbaik(guru_bintang):
     assert kode == 200 and _sel(nonaktif, "bintang-a") == '<span class="admin-redup">—</span>'
 
 
-def test_tidak_ada_tombol_penghargaan(guru_bintang):
-    isi = _halaman(guru_bintang)
-    assert "Beri penghargaan" not in isi and "hadiah" not in isi.lower()
-    assert 'name="reauth"' not in _kartu(isi) and "<form" not in _kartu(isi)
+def test_tombol_penghargaan_hanya_di_guru_peringkat_satu(guru_bintang):
+    kartu = _kartu(_halaman(guru_bintang))
+    butir = kartu.split('<li class="admin-antrean-item">')[1:]
+    assert len(butir) == 3 and "Peringkat 1" in butir[0]
+    assert "Beri penghargaan" in butir[0] and 'name="reauth"' in butir[0]
+    assert all("Beri penghargaan" not in b and "<form" not in b for b in butir[1:])
+    assert "hadiah" not in kartu.lower()
 
 
 def test_bobot_aturan_les_dipakai_untuk_peringkat_dan_penjelasan(guru_bintang):
@@ -178,7 +181,7 @@ def test_hanya_modul_admin_yang_memakai_bintang_guru():
                if re.search(r"\bbintang_guru(_baca)?\b|\badmin_guru_bintang", p.read_text(encoding="utf-8"))}
     assert pemakai == {
         "bintang_guru_baca.py", "admin_guru_bintang.py", "admin_guru_bintang_pages.py",
-        "admin_guru_baca.py", "admin_guru_rumah_pages.py", "pengaturan_les.py",
+        "admin_guru_baca.py", "admin_guru_penghargaan_http.py", "admin_guru_rumah_pages.py", "pengaturan_les.py",
     }
 
 

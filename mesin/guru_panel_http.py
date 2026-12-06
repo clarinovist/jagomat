@@ -197,6 +197,20 @@ def _wa_guru(principal) -> Optional[str]:
         return None
 
 
+def _penghargaan_guru(principal) -> List[dict]:
+    """Lencana "Guru bintang" milik guru sesi sendiri dari `guru_penghargaan`; galat baca = kosong."""
+    import sqlite3
+    import guru_jadwal_http
+    import guru_penghargaan as gp
+    if not principal or not principal.id_akun:
+        return []
+    try:
+        with guru_jadwal_http._buka_belajar_baca() as kon:
+            return gp.milik(kon, principal.id_akun)
+    except (sqlite3.Error, ValueError, OSError):
+        return []
+
+
 def _tawaran_pengganti_view(principal, penangan) -> List[dict]:
     import guru_pengganti_http as gph
     import guru_pengganti_tawar as gpt
@@ -285,6 +299,7 @@ def halaman_beranda(principal, pesan: str = "", penangan=None) -> bytes:
         "jumlah_anak": _jumlah_anak_sendiri(principal),
         "profil_murid_aktif": bool(gerbang["murid"]),
         "wa": _wa_guru(principal),
+        "penghargaan": _penghargaan_guru(principal),
     }
     return halaman.halaman_beranda((principal.pengguna, principal.peran), data)
 

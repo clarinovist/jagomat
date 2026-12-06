@@ -1,11 +1,13 @@
 """Renderer Bintang guru di daftar Guru admin (KP-32): kartu Guru terbaik, sel kolom Bintang, dan cara menghitung.
 
-Murni (tanpa I/O), hanya dipakai halaman admin. Tidak ada tombol penghargaan: lencana guru butuh tabel baru dan belum
-dibangun. Semua nilai dinamis di-escape. Bintang tidak pernah dirender di sisi murid, orang tua, atau Panel Guru.
+Murni (tanpa I/O), hanya dipakai halaman admin. Kolom penghargaan hanya untuk Guru terbaik peringkat 1: chip bila
+sudah diberikan bulan ini, selain itu form dari lapisan HTTP (kosong untuk baca-saja). Semua nilai dinamis di-escape.
+Bintang tidak pernah dirender di sisi murid, orang tua, atau Panel Guru.
 """
 from __future__ import annotations
 
-from typing import Callable
+from dataclasses import dataclass
+from typing import Callable, FrozenSet, Optional, Tuple
 
 import admin_guru_bintang as GB
 import admin_pola
@@ -20,6 +22,18 @@ COPY_KOSONG = ("Belum ada guru dengan data cukup bulan ini. Bintang baru tampil 
                "data." % B.MIN_KOMPONEN)
 COPY_BELUM_CUKUP = B.COPY_BELUM_CUKUP
 LABEL_SUMBER = {"izin": "izin dan ganti jadwal", "pengganti": "tawaran pengganti", "lanjut": "paket anak"}
+PESAN_PENGHARGAAN = "penghargaan"
+COPY_SUDAH = "Penghargaan sudah diberikan"
+
+
+@dataclass(frozen=True)
+class KondisiPenghargaan:
+    """Bahan kolom penghargaan: bulan berjalan, guru yang sudah diberi, dan token (csrf, tinjauan) untuk Guru terbaik."""
+
+    bulan: str
+    judul: str
+    sudah: FrozenSet[str]
+    token: Optional[Tuple[str, str]] = None
 
 
 def angka(nilai: float) -> str:
@@ -41,14 +55,25 @@ def sel_tabel(ringkas: GB.RingkasBintang, id_akun: str) -> str:
     return '<strong>%s %s</strong><span class="admin-sel-sub">%s</span>' % (BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)))
 
 
-def _item(urutan: int, id_akun: str, ringkas: GB.RingkasBintang, alamat: Callable[[str], str]) -> str:
+def _kolom_penghargaan(urutan: int, id_akun: str, penghargaan: Optional[KondisiPenghargaan], form: str) -> str:
+    """Kolom penghargaan hanya untuk Peringkat 1: chip bila sudah diberikan bulan ini, selain itu form (kosong = baca-saja)."""
+    if penghargaan is None or urutan != 1:
+        return ""
+    if id_akun in penghargaan.sudah:
+        return '<div class="admin-chip-baris">%s</div>' % admin_pola.chip(COPY_SUDAH, "baik")
+    return form
+
+
+def _item(urutan: int, id_akun: str, ringkas: GB.RingkasBintang, alamat: Callable[[str], str],
+          penghargaan: Optional[KondisiPenghargaan], form: str) -> str:
     hasil = ringkas.hasil[id_akun]
     chip = "".join(admin_pola.chip(teks, "baik") for teks in hasil.lencana)
     return (
         '<li class="admin-antrean-item"><div class="admin-antrean-isi"><span class="admin-meta">Peringkat %d</span>'
         '<b><a href="%s">%s</a></b><span>%s %s</span><span class="admin-meta">%s</span>'
-        '<div class="admin-chip-baris">%s</div></div></li>'
-        % (urutan, e(alamat(id_akun)), e(ringkas.nama[id_akun]), BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)), chip)
+        '<div class="admin-chip-baris">%s</div>%s</div></li>'
+        % (urutan, e(alamat(id_akun)), e(ringkas.nama[id_akun]), BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)), chip,
+           _kolom_penghargaan(urutan, id_akun, penghargaan, form))
     )
 
 
@@ -59,11 +84,15 @@ def _catatan_gagal(ringkas: GB.RingkasBintang) -> str:
         ", ".join(LABEL_SUMBER.get(k, k) for k in ringkas.gagal))
 
 
-def kartu(ringkas: GB.RingkasBintang, alamat: Callable[[str], str]) -> str:
-    """Kartu Guru terbaik (maksimal tiga, hanya yang bintangnya tampil) + penjelasan cara menghitung yang jujur."""
+def kartu(ringkas: GB.RingkasBintang, alamat: Callable[[str], str],
+          penghargaan: Optional[KondisiPenghargaan] = None, form: str = "") -> str:
+    """Kartu Guru terbaik (maksimal tiga, hanya yang bintangnya tampil) + penjelasan cara menghitung yang jujur.
+
+    `penghargaan` (bila ada) menambah kolom penghargaan untuk Peringkat 1; `form` formulir yang sudah dibentuk HTTP.
+    """
     if ringkas.terbaik:
         isi = '<ol class="admin-antrean">%s</ol>' % "".join(
-            _item(n, i, ringkas, alamat) for n, i in enumerate(ringkas.terbaik, start=1))
+            _item(n, i, ringkas, alamat, penghargaan, form) for n, i in enumerate(ringkas.terbaik, start=1))
     else:
         isi = '<p class="admin-meta">%s</p>' % e(COPY_KOSONG)
     cara = ('<details><summary class="admin-meta">Cara menghitung bintang</summary><p class="admin-meta">%s</p></details>'
