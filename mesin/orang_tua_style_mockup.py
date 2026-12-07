@@ -84,6 +84,15 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-daftar-st li:first-child {{ border-top: 0; }}
 .ortu-daftar-st li > b {{ grid-column: 1; color: {T.TEKS_JUDUL}; }}
 .ortu-daftar-st li > p {{ grid-column: 1; margin: 0; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+/* "Lihat contoh" di bawah jenis Sering salah: panel krem selebar baris, langkah bernomor tanpa garis pemisah. */
+.ortu-daftar-st li > .ortu-contoh {{ grid-column: 1 / -1; }}
+.ortu-contoh > summary {{ cursor: pointer; min-height: {T.TARGET_SENTUH}; display: flex; align-items: center;
+  font-weight: 700; color: {T.AKSEN_TEAL_TUA}; }}
+.ortu-contoh[open] {{ display: grid; gap: {T.SP_2}; padding: 0 {T.SP_3} {T.SP_3}; background: {T.LATAR_CATATAN};
+  border: 1px solid {T.BORDER_CATATAN}; border-radius: {T.RADIUS_SEDANG}; }}
+.ortu-contoh > p {{ margin: 0; }}
+.ortu-contoh ol {{ margin: 0; padding-left: 1.4em; }}
+.ortu-contoh ol li {{ display: list-item; border: 0; padding: 2px 0; }}
 .ortu-daftar-tugas-st li > p:last-child, .ortu-daftar-hadir-st li > b + p {{ grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: end;
   padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE};
   background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; text-align: center; max-width: 11rem; }}

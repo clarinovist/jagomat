@@ -22,6 +22,9 @@ from contest_style import GAYA_LOMBA
 DASAR = "/murid/lomba"
 ALAMAT_AWAL = DASAR
 ALAMAT_MULAI = DASAR + "/mulai"
+ALAMAT_FOKUS = DASAR + "/fokus"    # layar pengantar Latihan Fokus (F1)
+JUDUL_LOMBA = "Latihan Lomba"
+JUDUL_FOKUS = "Latihan Fokus"
 BATAS_MERAH_DETIK = 180
 JUMLAH_SOAL = K.NOMOR_TERAKHIR    # banyak soal Latihan; sesi lebih panjang (Simulasi) memindahkan grid nomor ke bawah kartu
 MAKS_ISI_GALAT = 12               # maxlength input isian = panjang ketikan galat yang dipertahankan; beri ruang untuk spasi ("1 2 3 4"), server tetap memvalidasi
@@ -160,7 +163,7 @@ def _tombol_selesai(kosong: int) -> str:
 
 def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sisa: int,
                  galat: bool = False, isi_galat: str = "", jumlah: int = JUMLAH_SOAL,
-                 ragu: AbstractSet[int] = frozenset()) -> bytes:
+                 ragu: AbstractSet[int] = frozenset(), judul: str = JUDUL_LOMBA) -> bytes:
     """Satu soal per layar (`jumlah` = banyak soal sesi: 10 Latihan, 35 Simulasi; `ragu` = nomor bertanda ragu).
 
     Urutan DOM: tombol Simpan bawaan (tersembunyi-visual) paling awal di form. Latihan: strip nomor di atas
@@ -174,7 +177,7 @@ def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sis
     strip_atas = "" if panjang else _strip_nomor(soal.nomor, terjawab, jumlah, ragu)
     daftar_bawah = _daftar_nomor(soal.nomor, terjawab, jumlah, ragu) if panjang else ""
     isi = f"""{_bilah(sesi_id, sisa, f"Soal {soal.nomor} dari {int(jumlah)}")}
-<main class="isi"><h1 class="sr-saja">Latihan Lomba</h1>
+<main class="isi"><h1 class="sr-saja">{judul}</h1>
 <form method="post" action="{alamat_jawab(sesi_id)}" novalidate>
 <button type="submit" name="aksi" value="simpan" class="sr-saja">Simpan</button>
 <input type="hidden" name="no" value="{soal.nomor}">

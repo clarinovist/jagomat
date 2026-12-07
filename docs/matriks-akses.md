@@ -35,6 +35,7 @@ kedua sumber itu yang benar dan dokumen ini yang diperbaiki.
 | Tugas guru: belum dikirim | jumlah soal terisi saja | — | ✓ | — | ✓ |
 | Tugas guru: sudah dikirim | skor benar/total, bintang, nomor soal yang dibahas | status dan skor | ✓ | — | ✓ |
 | Komentar guru pada soal "Bahas di kelas" | ✓ setelah guru selesai memeriksa | — | ✓ | — | ✓ |
+| Lomba "Sering salah" + contoh soal baru (jawaban dan langkah) | ✓ lewat halaman orang tua | ✓ | — | — | — |
 | Kontak orang tua (WhatsApp, email) | ✗ (termasuk di halaman orang tua) | — | ✗ | ✗ | ✓ |
 | Nomor WhatsApp guru | ✗ | ✗ | ✓ miliknya sendiri | ✗ | ✓ |
 | Profil murid di Panel Guru | ✗ | ✗ | ✓ *sendiri* | ✗ (tanpa profil) | ✓ |
@@ -45,6 +46,10 @@ Catatan:
 - **Halaman orang tua bisa dibuka dari akun anak** (keputusan Pemilik 23 Nov 2026), baca-saja, kecuali orang tua
   memasang **PIN tirai**. PIN tirai menutup halaman itu dari anak, tetapi **bukan batas keamanan data**.
 - Tautan `/ortu/<token>` membuka halaman baca-saja yang sama; bila PIN tirai terpasang, tautan meminta PIN.
+- **Contoh soal "Sering salah"** (keputusan Pemilik 7 Des 2026) di kartu Persiapan lomba: soal BARU per jenis yang
+  sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya
+  kunci/pembahasan yang terlihat dari halaman orang tua; soal yang tersimpan di sesi anak tetap tidak ditampilkan,
+  dan tanda contoh hari itu dilarang masuk Latihan Fokus.
 - "*sendiri*" untuk guru = anak miliknya (pemilik keluarga) atau penugasan aktif. Guru pengganti hanya memegang sesi
   yang ditetapkan, tanpa profil murid.
 - Admin membaca/menulis data murid semua keluarga lewat permukaan pengelola dan bisa menghapus PIN tirai, tetapi

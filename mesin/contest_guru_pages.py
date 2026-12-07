@@ -289,8 +289,23 @@ def label_mode(sesi) -> str:
     return PK.LABEL_MODE_PENDEK.get(sesi.mode, PK.LABEL_MODE_PENDEK[PK.MODE_LATIHAN])
 
 
+def label_jenis_riwayat(sesi: R.RingkasSesi) -> str:
+    """Label jenis di riwayat (daftar dan kartu): "Fokus" untuk Latihan Fokus, selain itu label mode."""
+    return PK.LABEL_FOKUS_PENDEK if sesi.fokus else label_mode(sesi)
+
+
+def _label_hasil(hasil: R.HasilRinci) -> str:
+    """Label jenis untuk halaman detail: "Fokus" bila Latihan Fokus (`HasilRinci.fokus`), selain itu label mode."""
+    return PK.LABEL_FOKUS_PENDEK if hasil.fokus else label_mode(hasil.sesi)
+
+
+CATATAN_FOKUS = "tidak masuk nilai terbaik"
+
+
 def _chip_sesi(sesi: R.RingkasSesi) -> str:
-    chip = [_chip(label_mode(sesi)), _chip(durasi_menit_detik(sesi.waktu_terpakai_detik))]
+    chip = [_chip(label_jenis_riwayat(sesi)), _chip(durasi_menit_detik(sesi.waktu_terpakai_detik))]
+    if sesi.fokus:
+        chip.append(_chip(CATATAN_FOKUS, "hl-chip-cepat"))
     if sesi.status == K.WAKTU_HABIS:
         chip.append(_chip(_LABEL_STATUS[K.WAKTU_HABIS]))
     chip.extend(_chip(f"{_LABEL_TOPIK_PENDEK.get(n.topik, RP.label_topik(n.topik))} {n.benar}/{n.total}")
@@ -312,6 +327,8 @@ def _kartu_sesi_hp(siswa_id: int, sesi: R.RingkasSesi) -> str:
 
 def _status_tabel(sesi: R.RingkasSesi) -> str:
     teks = _e(_LABEL_STATUS.get(sesi.status, sesi.status))
+    if sesi.fokus:
+        teks += f' <span class="hl-sub">{_e(CATATAN_FOKUS)}</span>'
     if sesi.asal_kumpul:
         teks += f' <span class="hl-chip hl-chip-cepat">{LABEL_CEPAT}</span>'
     return teks
@@ -319,7 +336,7 @@ def _status_tabel(sesi: R.RingkasSesi) -> str:
 
 def _baris_riwayat(siswa_id: int, sesi: R.RingkasSesi) -> str:
     return (
-        f'<tr><td class="hl-angka">{_e(tanggal_wib(sesi.mulai_epoch))}</td><td>{_e(label_mode(sesi))}</td>'
+        f'<tr><td class="hl-angka">{_e(tanggal_wib(sesi.mulai_epoch))}</td><td>{_e(label_jenis_riwayat(sesi))}</td>'
         f'<td class="hl-angka">{sesi.nilai}/{sesi.jumlah_soal}</td>'
         f'<td class="hl-angka">{durasi_menit_detik(sesi.waktu_terpakai_detik)}</td>'
         f'<td>{_status_tabel(sesi)}</td><td>{_e(_teks_topik_sesi(sesi))}</td>'
@@ -363,7 +380,7 @@ def halaman_detail(siswa, hasil: R.HasilRinci, ident) -> bytes:
     status = _LABEL_STATUS.get(hasil.sesi.status, hasil.sesi.status)
     ringkas = ('<div class="hl-ringkas">'
                + _stat(f"{hasil.nilai}/{hasil.jumlah_soal}", "Nilai")
-               + _stat(_e(label_mode(hasil.sesi)), "Jenis")
+               + _stat(_e(_label_hasil(hasil)), "Jenis")
                + _stat(durasi_menit_detik(hasil.waktu_terpakai_detik), "Waktu")
                + _stat(_e(status), "Status")
                + _stat(_e(tanggal_wib(hasil.sesi.mulai_epoch)), "Mulai (WIB)")

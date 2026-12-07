@@ -25,11 +25,12 @@ import logging
 import sqlite3
 import time
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Optional, Sequence, Tuple
 
 import auth
 import contest_anak
 import contest_assignment_store as AS
+import contest_contoh as CC
 import contest_core as C
 import contest_event as CE
 import contest_gate
@@ -53,6 +54,20 @@ COPY_DITUGASKAN = "ditugaskan oleh %s"
 COPY_NILAI_LATIHAN = "Nilai terbaik Latihan: %d/%d"
 COPY_SIMULASI_TERAKHIR = "Simulasi terakhir: %d/%d"
 COPY_PERLU_DILATIH = "Paling perlu dilatih: %s"
+JUMLAH_SERING_SALAH = 3                 # kartu menampilkan tiga jenis yang paling sering salah
+COPY_SERING_SALAH = "Sering salah"
+COPY_SALAH_DARI = "salah %d dari %d"
+COPY_LIHAT_CONTOH = "Lihat contoh"
+COPY_JAWABAN_CONTOH = "Jawaban: %s"
+COPY_CATATAN_CONTOH = "Contoh dibuat baru dengan angka acak setiap hari; boleh dibahas bersama anak."
+
+
+@dataclass(frozen=True)
+class JenisContoh:
+    label: str                           # label ramah Guru (`contest_results.label_jenis`), bukan id template
+    salah: int                           # salah dalam jendela percobaan terakhir
+    total: int                           # banyak percobaan dalam jendela itu
+    soal: Optional[C.SoalLomba]          # contoh baru; None bila tidak bisa dibuat (kartu tetap menampilkan label)
 
 
 @dataclass(frozen=True)
@@ -68,6 +83,7 @@ class RingkasLomba:
     simulasi_terakhir: Optional[int]
     jumlah_simulasi: int
     topik_perlu_dilatih: Optional[str]
+    sering_salah: Tuple[JenisContoh, ...] = ()
 
 
 def waktu_kini() -> int:
@@ -141,7 +157,8 @@ def nama_guru_pengubah(pengguna: Optional[str]) -> str:
     return pengguna if cocok else ""
 
 
-def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, pengubah: str) -> RingkasLomba:
+def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, pengubah: str,
+          sering: Tuple[JenisContoh, ...] = ()) -> RingkasLomba:
     """Gabungkan ringkasan anak dan progres (keduanya baca-saja) menjadi data kartu; tanpa akses DB."""
     paket = ringkas.paket
     return RingkasLomba(
@@ -156,6 +173,7 @@ def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, peng
         simulasi_terakhir=nilai_simulasi_terakhir(progres.sesi),
         jumlah_simulasi=paket.jumlah_soal_simulasi,
         topik_perlu_dilatih=topik_perlu_dilatih(progres.per_topik_total),
+        sering_salah=sering,
     )
 
 
@@ -171,7 +189,15 @@ def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[
     penugasan = None if baca_saja else AS.ambil(kon, siswa_id)  # tautan WA: tanpa nama guru (bisa diteruskan)
     pengubah = nama_guru_pengubah(penugasan.diubah_oleh if penugasan else None)
     progres = R.progres(kon, siswa_id, kini, baca_saja=baca_saja, paket_id=ringkas.paket.id)
-    return rakit(ringkas, progres, kini, pengubah)
+    sering = _sering_salah(kon, siswa_id, kini, ringkas.paket.id, baca_saja)
+    return rakit(ringkas, progres, kini, pengubah, sering)
+
+
+def _sering_salah(kon, siswa_id: int, kini: int, paket_id: str, baca_saja: bool) -> Tuple[JenisContoh, ...]:
+    """Tiga jenis yang paling sering salah beserta contoh baru per jenis; tanpa tulis bila `baca_saja`."""
+    jenis = R.jenis_sering_salah(kon, siswa_id, kini, JUMLAH_SERING_SALAH, paket_id=paket_id, baca_saja=baca_saja)
+    hari = CC.hari_contoh(kini)
+    return tuple(JenisContoh(j.label, j.salah, j.total, CC.contoh_soal(j.template_id, siswa_id, hari)) for j in jenis)
 
 
 def _butir(data: RingkasLomba) -> list:
@@ -205,7 +231,32 @@ def blok(data: RingkasLomba) -> str:
     return (f'<section class="ortu-kartu-st" id="{ID_KARTU}"><div class="ortu-kepala-k-st">'
             f'<h2>{html.escape(JUDUL)}</h2></div>'
             f'<p class="ortu-kecil-st">{html.escape(data.nama_lomba)}</p>{_baris_info(data)}'
-            f'<ul class="ortu-daftar-st">{isi}</ul></section>')
+            f'<ul class="ortu-daftar-st">{isi}</ul>{_blok_sering(data.sering_salah)}</section>')
+
+
+def _blok_sering(sering: Tuple[JenisContoh, ...]) -> str:
+    """Judul "Sering salah" dan daftar jenis; kosong bila belum ada jenis yang salah."""
+    if not sering:
+        return ""
+    butir = "".join(
+        f'<li><span>{html.escape(j.label)}</span> <span class="ortu-kecil-st">'
+        f'{html.escape(COPY_SALAH_DARI % (j.salah, j.total))}</span>{_blok_contoh(j)}</li>'
+        for j in sering)
+    return (f'<h3 class="ortu-kecil-st">{html.escape(COPY_SERING_SALAH)}</h3>'
+            f'<ul class="ortu-daftar-st">{butir}</ul>')
+
+
+def _blok_contoh(jenis: JenisContoh) -> str:
+    """"Lihat contoh": teks, gambar (svg dari generator, sama seperti halaman hasil), jawaban, langkah, catatan."""
+    if jenis.soal is None:
+        return ""
+    soal = jenis.soal
+    gambar = f'<div class="hl-gambar">{C.tanpa_atribut_data(soal.svg)}</div>' if soal.svg else ""
+    langkah = "".join(f"<li>{html.escape(baris)}</li>" for baris in soal.pembahasan)
+    return (f'<details class="ortu-contoh"><summary>{html.escape(COPY_LIHAT_CONTOH)}</summary>'
+            f'<p>{html.escape(soal.teks)}</p>{gambar}'
+            f'<p><strong>{html.escape(COPY_JAWABAN_CONTOH % soal.kunci)}</strong></p>'
+            f'<ol>{langkah}</ol><p class="ortu-kecil-st">{html.escape(COPY_CATATAN_CONTOH)}</p></details>')
 
 
 def kartu(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> str:

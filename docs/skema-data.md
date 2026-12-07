@@ -26,7 +26,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `harian_order`, `harian_tagihan`, `harian_bukti`, `harian_verifikasi`, `harian_akses`, `harian_bukti_hapus`, `harian_refund` | Langganan Latihan Harian | `harian_langganan_store`, `harian_refund` | ledger append-only |
 | `pengaturan_les` | Pengaturan les dan sakelar `*_aktif` | `pengaturan_les` | ya |
 | `lomba_sesi`, `lomba_soal`, `lomba_jawaban` | Sesi Mode Lomba | `contest_*` | — |
-| `cek_ulang`, `catatan_akhir_paket`, `tugas_ragu`, `lomba_ragu`, `lembaga_jurnal`, `peta_laporan` | Tabel aditif fitur | modul senama | `catatan_akhir_paket`, `lembaga_jurnal` ya |
+| `cek_ulang`, `catatan_akhir_paket`, `tugas_ragu`, `lomba_ragu`, `lomba_sesi_fokus`, `lembaga_jurnal`, `peta_laporan` | Tabel aditif fitur | modul senama | `catatan_akhir_paket`, `lembaga_jurnal` ya |
 | `lembaga`, `anggota_lembaga`, `pindah_siswa` | Lembaga les | `lembaga_store` | `pindah_siswa` ya |
 | `persetujuan_daftar_anak`, `pin_orang_tua`, `pin_orang_tua_jejak` | Pendaftaran akun anak, PIN tirai | `daftar_anak_store`, `pin_orang_tua_store` | `pin_orang_tua_jejak` ya |
 | `kontak_akun`, `kontak_nama` | WhatsApp dan nama orang dewasa pembayar (tanpa FK ke anak) | `kontak_akun`, `kontak_nama` | — |

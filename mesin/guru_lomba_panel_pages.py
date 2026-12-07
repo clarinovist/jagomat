@@ -46,7 +46,7 @@ def _sesi_item(siswa_id: int, sesi: R.RingkasSesi) -> str:
     return (
         '<li class="%sbaris"><strong>%s · %s</strong> <span class="%ssub">%d soal · %d menit</span> '
         '<span class="%sn">%d/%d</span> <a href="%s">Lihat soal</a>%s</li>'
-        % (P, _e(H.label_mode(sesi)), _e(tanggal_wib(sesi.mulai_epoch)), P, sesi.jumlah_soal, menit,
+        % (P, _e(H.label_jenis_riwayat(sesi)), _e(tanggal_wib(sesi.mulai_epoch)), P, sesi.jumlah_soal, menit,
            P, sesi.nilai, sesi.jumlah_soal, _e(H.alamat_detail(siswa_id, sesi.sesi_id)), asal))
 
 

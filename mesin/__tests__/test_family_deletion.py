@@ -413,6 +413,36 @@ def test_bundle_hasil_menghapus_tanda_ragu_lomba_anak_target_dan_tidak_menyentuh
         assert _hitung_ragu_lomba(kon, target_sid) == 1
 
 
+def _hitung_fokus_lomba(kon, siswa_id):
+    import contest_fokus
+
+    if not contest_fokus.ada(kon):
+        return 0
+    return kon.execute("SELECT COUNT(*) FROM lomba_sesi_fokus f JOIN lomba_sesi s ON s.id = f.sesi_id "
+                       "WHERE s.siswa_id = ?", (siswa_id,)).fetchone()[0]
+
+
+def test_bundle_hasil_menghapus_tanda_fokus_lomba_anak_target_dan_tidak_menyentuh_lain(penyimpanan):
+    import contest_fokus
+
+    paths, _bundle, hasil, target_sid, lain_sid, *_ = penyimpanan
+    with database.buka(paths["belajar"]) as kon:
+        sesi_target = _buat_lomba(kon, target_sid, seed=1)
+        sesi_lain = _buat_lomba(kon, lain_sid, seed=2)
+        contest_fokus.tandai(kon, sesi_target, 1_800_000_020)
+        contest_fokus.tandai(kon, sesi_lain, 1_800_000_020)
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+
+    _jalankan(penyimpanan, _perintah(inv))
+
+    with database.buka(hasil / "bundle" / "latihan.db") as kon:
+        assert _hitung_fokus_lomba(kon, target_sid) == 0
+        assert _hitung_fokus_lomba(kon, lain_sid) == 1
+    with database.buka(paths["belajar"]) as kon:
+        assert _hitung_fokus_lomba(kon, target_sid) == 1
+
+
 def test_bundle_hasil_tanpa_tabel_latihan_lomba_tetap_berhasil(penyimpanan):
     """Basis lama tanpa tabel lomba (belum migrasi aditif) tidak menggagalkan hapus."""
     paths, *_ = penyimpanan

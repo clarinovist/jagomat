@@ -57,6 +57,7 @@ pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md
 | `notifikasi_guru_aktif` | Lonceng notifikasi guru, WA admin ke guru, serah terima | — | mati | mati (bawaan) |
 | `xp_level_aktif` | XP dan Level anak | — | mati | mati (bawaan) |
 | `lomba_unggah_aktif` | Admin mengunggah contoh soal Lomba | — | mati | **hidup** (DB, dinyalakan 4 Des 2026 atas izin Pemilik) |
+| `lomba_fokus_aktif` | Anak melihat Latihan Fokus (soal yang perlu diulang) di Mode Lomba | — | mati | mati (bawaan; menyalakan = keputusan Pemilik) |
 | `honor_mini_izin_dihitung` | Bukan sakelar fitur: pilihan Ya/Tidak di kartu Honor Mini Class (Aturan les), anak Mini yang izin tetap dihitung honornya. Tidak tampil di `/admin/sakelar` | — | tidak | belum rilis (keputusan Pemilik 7 Des 2026) |
 
 Angka dan teks yang juga diatur di halaman ini (bukan sakelar): `izin_hari_minimal`, `jam_jawab_pengganti`, `jam_mendadak_pengganti`, `bintang_tiga_persen`,

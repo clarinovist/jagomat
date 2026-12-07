@@ -232,6 +232,60 @@ def _susun_jumlah(seed: int, rng: random.Random, soal_semua: Sequence[C.SoalLomb
     return Sesi(seed=seed, butir=tuple(butir))
 
 
+
+def _unik_keluarga(templates: Sequence[C.Template]) -> List[C.Template]:
+    """Satu template per keluarga (urut awal dipertahankan): padanan Inggris tidak muncul bersama dalam satu sesi."""
+    dilihat: set = set()
+    hasil: List[C.Template] = []
+    for template in templates:
+        if _keluarga(template) not in dilihat:
+            dilihat.add(_keluarga(template))
+            hasil.append(template)
+    return hasil
+
+
+def _rakit_fokus_sekali(seed: int, rng: random.Random, templates: Sequence[C.Template],
+                        terlarang: AbstractSet[str], jumlah: int) -> Optional[Sesi]:
+    slot = [templates[indeks % len(templates)] for indeks in range(jumlah)]   # bergilir: urutan prioritas dipertahankan
+    try:
+        soal_semua = _bangun_unik(rng, slot, terlarang)
+    except C.GagalMembuatSoal as galat:
+        raise GagalMerakitSesi(f"soal fokus gagal dibuat: {galat}") from galat
+    if soal_semua is None:
+        return None
+    jumlah_pg = sum(1 for soal in soal_semua if soal.jenis == C.JENIS_PG)
+    return _susun_jumlah(seed, rng, soal_semua, jumlah_pg)
+
+
+def _rakit_fokus(seed: int, templates: Sequence[C.Template], terlarang: AbstractSet[str], jumlah: int) -> Sesi:
+    rng = random.Random(seed)            # satu rng untuk semua percobaan: tiap percobaan memakai angka berbeda
+    for _ in range(MAKS_PERCOBAAN_RAKIT):
+        sesi = _rakit_fokus_sekali(seed, rng, templates, terlarang, jumlah)
+        if sesi is not None:
+            return sesi
+    raise GagalMerakitSesi(f"tidak bisa merakit fokus dari {len(templates)} jenis setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
+
+
+def rakit_fokus(seed: int, templates: Sequence[C.Template], tanda_terlarang: AbstractSet[str],
+                jumlah: int = JUMLAH_SOAL) -> Sesi:
+    """Sesi Latihan Fokus: `jumlah` soal bergilir dari `templates` (urut prioritas, paling sering salah dulu).
+
+    Hanya jenis yang dipilih yang dipakai; tanpa aturan tingkat dan topik (kumpulan kecil tidak bisa memenuhinya).
+    Tanda soal unik dalam sesi, jumlah PG mengikuti soal yang benar-benar terbentuk (0 sampai `jumlah` PG), posisi
+    kunci seimbang. Larangan `tanda_terlarang` dilepas bila gagal; gagal juga tanpa larangan -> GagalMerakitSesi.
+    Murni dan deterministik untuk `seed` yang sama; tidak menyentuh DB.
+    """
+    pilihan = _unik_keluarga(templates)
+    if not pilihan:
+        raise GagalMerakitSesi("tidak ada jenis untuk fokus")
+    try:
+        return _rakit_fokus(seed, pilihan, tanda_terlarang, jumlah)
+    except GagalMerakitSesi:
+        if not tanda_terlarang:
+            raise
+    return _rakit_fokus(seed, pilihan, frozenset(), jumlah)
+
+
 def rakit_dengan_pelonggaran(seed: int, pool: Sequence[C.Template],
                              larangan_per_sesi: Sequence[AbstractSet[str]],
                              template_dihindari: AbstractSet[str] = frozenset(),

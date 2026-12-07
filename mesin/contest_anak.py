@@ -139,7 +139,7 @@ def muat_ringkas(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False) 
 
 
 def _terbaik(sah: Sequence[R.RingkasSesi], mode: str) -> Optional[int]:
-    return max((s.nilai for s in sah if s.mode == mode), default=None)
+    return max((s.nilai for s in sah if s.mode == mode and not s.fokus), default=None)
 
 
 def _paket_id_sesi(kon, siswa_id: int, sesi_id: int) -> Optional[str]:
@@ -166,16 +166,16 @@ def _sesi_ini(
 def nilai_sebelumnya(kon, siswa_id: int, sesi_id: int, sekarang: int) -> Optional[int]:
     """Nilai sesi sah SEBELUMNYA dengan mode yang sama; None bila sesi ini asal kumpul atau tak ada pendahulu."""
     sah, ini = _sesi_ini(kon, siswa_id, sesi_id, sekarang)
-    if ini is None:
+    if ini is None or ini.fokus:
         return None
-    sebelum = [s for s in sah if s.sesi_id < sesi_id and s.mode == ini.mode]
+    sebelum = [s for s in sah if s.sesi_id < sesi_id and s.mode == ini.mode and not s.fokus]
     return sebelum[-1].nilai if sebelum else None
 
 
 def sesi_terbaik(kon, siswa_id: int, sesi_id: int, sekarang: int) -> bool:
-    """True bila sesi sah ini setara nilai terbaik sah untuk modenya (seri dihitung terbaik); asal kumpul tidak."""
+    """True bila sesi sah ini setara nilai terbaik sah untuk modenya (seri dihitung terbaik); asal kumpul dan Fokus tidak."""
     sah, ini = _sesi_ini(kon, siswa_id, sesi_id, sekarang)
-    return ini is not None and ini.nilai == _terbaik(sah, ini.mode)
+    return ini is not None and not ini.fokus and ini.nilai == _terbaik(sah, ini.mode)
 
 
 _KATA_BANDING = {PK.MODE_LATIHAN: "latihan", PK.MODE_SIMULASI: "simulasi"}

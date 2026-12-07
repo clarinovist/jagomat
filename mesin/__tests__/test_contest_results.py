@@ -225,6 +225,47 @@ def test_jenis_sering_salah_hanya_menghitung_soal_anak_itu(kon, anak, anak_lain)
     assert R.jenis_sering_salah(kon, anak, SEKARANG + 99999) == ()
 
 
+def _sesi_sintetis(kon, siswa_id, urut, percobaan):
+    """Sesi selesai dengan satu soal PG per (template, benar) di `percobaan`, ditambah tiga soal pengisi benar.
+
+    Pengisi dibutuhkan karena sesi dengan kurang dari tiga soal terisi dianggap asal kumpul. Template pengisi unik
+    per sesi, jadi tidak pernah ikut "sering salah".
+    """
+    mulai = SEKARANG + urut * 5000
+    kursor = kon.execute(
+        "INSERT INTO lomba_sesi(siswa_id, paket_id, seed, mulai_epoch, batas_epoch, selesai_epoch, status, mode) "
+        "VALUES (?, 'corexis_l1_matematika', ?, ?, ?, ?, 'dikumpul', 'latihan')",
+        (siswa_id, urut, mulai, mulai + 900, mulai + 300))
+    sesi_id = kursor.lastrowid
+    pengisi = [(f"pengisi_{urut}_{k}", True) for k in range(3)]
+    for nomor, (template_id, benar) in enumerate(list(percobaan) + pengisi, start=1):
+        kon.execute(
+            "INSERT INTO lomba_soal(sesi_id, nomor, template_id, topik, jenis, tingkat, tanda_tangan, parameter, "
+            "inggris, teks, kunci, pilihan_json, posisi_kunci, pembahasan_json) "
+            "VALUES (?, ?, ?, 'bilangan', 'pg', 1, ?, '{}', 0, 'soal', 'A', '[\"A\",\"B\",\"C\",\"D\"]', 0, '[]')",
+            (sesi_id, nomor, template_id, f"{sesi_id}-{nomor}"))
+        kon.execute("INSERT INTO lomba_jawaban(sesi_id, nomor, jawaban, diubah_epoch) VALUES (?, ?, ?, ?)",
+                    (sesi_id, nomor, "A" if benar else "B", mulai + 10))
+    return sesi_id
+
+
+def test_jenis_sering_salah_mengabaikan_jenis_yang_sudah_benar_dalam_enam_percobaan_terakhir(kon, anak):
+    for urut in range(1, 5):
+        _sesi_sintetis(kon, anak, urut, [("bil_lama", False)])          # salah 4 kali di awal
+    for urut in range(5, 11):
+        _sesi_sintetis(kon, anak, urut, [("bil_lama", True)])           # lalu benar 6 kali berturut-turut
+    assert R.jenis_sering_salah(kon, anak, SEKARANG + 999999) == ()
+
+
+def test_jenis_sering_salah_menghitung_salah_dan_total_hanya_dalam_jendela_enam_percobaan(kon, anak):
+    for urut in range(1, 7):
+        _sesi_sintetis(kon, anak, urut, [("ops_baru", True)])           # enam percobaan lama benar
+    for urut in range(7, 9):
+        _sesi_sintetis(kon, anak, urut, [("ops_baru", False)])          # dua salah terbaru
+    hasil = R.jenis_sering_salah(kon, anak, SEKARANG + 999999)
+    assert [(j.template_id, j.salah, j.total) for j in hasil] == [("ops_baru", 2, 6)]
+
+
 
 
 # --- sesi dikumpulkan asal (asal_kumpul) ------------------------------------------------------

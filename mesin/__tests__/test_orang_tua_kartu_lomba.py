@@ -5,6 +5,7 @@ fixture `dunia` dari test_orang_tua_http (sakelar `OSN_LOMBA` lewat env, penugas
 Data sepenuhnya sintetis di tmp_path; waktu dipalsukan lewat `orang_tua_kartu_lomba.waktu_kini`.
 """
 import dataclasses
+import re
 import datetime
 import json
 import sqlite3
@@ -20,7 +21,9 @@ import contest_assignment_store as AS  # noqa: E402
 import contest_core as C  # noqa: E402
 import contest_paket as PK  # noqa: E402
 import contest_results as R  # noqa: E402
+import contest_contoh as CC  # noqa: E402
 import contest_store as K  # noqa: E402
+import contest_templates  # noqa: E402
 import database  # noqa: E402
 import orang_tua_http  # noqa: E402
 import orang_tua_kartu_lomba as kartu_lomba  # noqa: E402
@@ -356,13 +359,18 @@ def test_kartu_tampil_setelah_tirai_dibuka_dengan_pin_benar(ortu):
     assert ID_KARTU in _halaman_raka(ortu, cookie=token)
 
 
+def _tanpa_contoh(isi):
+    """Buang blok "Lihat contoh": soal contoh baru + jawaban + langkahnya boleh tampil (keputusan Pemilik 7 Des 2026)."""
+    return re.sub(r'<details class="ortu-contoh">.*?</details>', "", isi, flags=re.S)
+
+
 def test_kartu_tidak_memuat_soal_kunci_atau_pembahasan(ortu):
     _tugaskan_dan_isi(ortu)
     with ortu.server.buka() as kon:
-        pembahasan = [p for baris in kon.execute("SELECT pembahasan_json FROM lomba_soal").fetchall()
-                      for p in json.loads(baris["pembahasan_json"])]
+        tersimpan = kon.execute("SELECT pembahasan_json FROM lomba_soal").fetchall()
+    pembahasan = [p for baris in tersimpan for p in json.loads(baris["pembahasan_json"])]
 
-    isi = _halaman_raka(ortu)
+    isi = _tanpa_contoh(_halaman_raka(ortu))
     kartu = _bagian_kartu(isi).lower()
 
     assert pembahasan and not [p for p in pembahasan if p in isi]
@@ -393,3 +401,48 @@ def test_jalur_tautan_tanpa_login_memanggil_kartu_lomba_baca_saja(ortu, monkeypa
                                           ada_pin=False, baca_saja=True).decode("utf-8")
 
     assert ID_KARTU in teks and panggilan == [{"baca_saja": True}]
+
+
+# --- Sering salah dan Lihat contoh (kartu orang tua) -----------------------------------------------
+
+def test_kartu_menampilkan_sering_salah_dengan_lihat_contoh(ortu):
+    _tugaskan_dan_isi(ortu)
+
+    kartu = _bagian_kartu(_halaman_raka(ortu))
+
+    assert "Sering salah" in kartu and "Lihat contoh" in kartu
+    assert "Jawaban: " in kartu
+    assert kartu_lomba.COPY_CATATAN_CONTOH in kartu
+
+
+def test_baca_saja_sering_salah_tidak_menulis_ke_db(kon, anak_sintetis):
+    _tugaskan(kon, anak_sintetis)
+    _skenario(kon, anak_sintetis)
+    sebelum = kon.total_changes
+
+    kon.execute("PRAGMA query_only = 1")
+    try:
+        isi = kartu_lomba.kartu(kon, anak_sintetis, SEKARANG, baca_saja=True)
+    finally:
+        kon.execute("PRAGMA query_only = 0")
+
+    assert "Sering salah" in isi
+    assert kon.total_changes == sebelum
+
+
+def test_blok_sering_kosong_tanpa_jenis_salah():
+    assert kartu_lomba._blok_sering(()) == ""
+
+
+def test_blok_contoh_kosong_bila_soal_tidak_dibuat():
+    assert kartu_lomba._blok_contoh(kartu_lomba.JenisContoh("Pengukuran", 1, 2, None)) == ""
+
+
+def test_blok_contoh_meng_escape_teks_soal():
+    soal = CC.contoh_soal(contest_templates.katalog()[0].id, 1, 0)
+    palsu = dataclasses.replace(soal, teks="<img src=x onerror=alert(1)>")
+
+    isi = kartu_lomba._blok_contoh(kartu_lomba.JenisContoh("Pengukuran", 1, 2, palsu))
+
+    assert "<img src=x" not in isi
+    assert "&lt;img src=x" in isi

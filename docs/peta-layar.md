@@ -41,7 +41,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Cek ulang | `/murid/cek-ulang`, POST `…/mulai` | `cek_ulang_http` | `cek_ulang_aktif` | Live |
 | Cek dari akun anak | POST `/murid/cek/mulai` | `cek_murid_http` | `DAFTAR_AKUN_ANAK` + `FUNNEL_AKTIF` | Live |
 | Akun siap (sesudah daftar) | `/murid/akun-siap` | `student_http` → `akun_siap_pages` | `DAFTAR_AKUN_ANAK` (tombol cek: + `FUNNEL_AKTIF`) | Live 3 Des |
-| Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…` | `contest_http` → `contest_pages`, `contest_results_pages` | `OSN_LOMBA` | Live |
+| Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…`, Latihan Fokus `/murid/lomba/fokus` | `contest_http` → `contest_pages`, `contest_results_pages`, `contest_fokus_pages` | `OSN_LOMBA`; Latihan Fokus: `lomba_fokus_aktif` (bawaan mati, tidak masuk nilai terbaik) | Live; Latihan Fokus belum rilis |
 
 ## Orang tua (halaman orang tua di akun anak, `halaman-orang-tua` dan alur beli)
 
@@ -57,7 +57,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Jadwal Private otomatis (pilih jam, guru dipilih sistem) | POST `/murid/paket/jadwal-private/otomatis` | `jadwal_private_otomatis_http` | `private_otomatis_aktif` | Live, sakelar mati |
 | Langganan Latihan Harian | `/murid/langganan` | `harian_langganan_murid_http` → `harian_langganan_pages` | `LATIHAN_HARIAN` | Live |
 | Halaman Pembayaran (`pembayaran`) | `/pembayaran?produk=peta\|private\|mini\|lanjut\|langganan` | `pembayaran_http` → `pembayaran_pages` | `DAFTAR_AKUN_ANAK` + sakelar produk | Live |
-| Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba` | `OSN_LOMBA` | Live |
+| Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh` | `OSN_LOMBA` | Live; Sering salah + contoh belum rilis |
 
 ## Guru (Panel Guru v2, `panel-guru`, `panel-guru-diagnosis`, `lomba`)
 

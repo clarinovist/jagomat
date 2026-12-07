@@ -24,6 +24,8 @@ from typing import Dict, Optional, Tuple
 
 import contest_anak
 import contest_awal
+import contest_fokus as CF
+import contest_fokus_pages as FP
 import contest_gate
 import contest_pages as P
 import contest_ragu as CR
@@ -34,6 +36,7 @@ import contest_session
 import contest_store as K
 import database
 import lomba_hasil_resmi
+import pengaturan_les
 from support_pages import halaman_pesan_murid as _halaman
 
 BATAS_TUBUH = 2048
@@ -41,6 +44,8 @@ MAKS_DIGIT_ID = 12
 _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
 _POLA_NOMOR = re.compile(r"[0-9]{1,2}")
 _GET_AWAL, _GET_SESI, _GET_SELESAI, _GET_HASIL = "awal", "sesi", "selesai", "hasil"
+_GET_FOKUS = "fokus"              # GET /murid/lomba/fokus: layar pengantar Latihan Fokus (F1)
+MODE_FOKUS = "fokus"              # isian mode di POST mulai; bukan mode sesi (sesi Fokus tetap mode latihan)
 _POST_MULAI, _POST_JAWAB, _POST_KUMPUL = "mulai", "jawab", "kumpul"
 _AKSI_SELESAI = "selesai"          # tombol "Selesai & kumpulkan" di layar soal (kirim lewat /jawab)
 _NILAI_RAGU = ("0", "1")           # tombol "Aku masih ragu" mengirim keadaan yang diminta, bukan membalik
@@ -63,6 +68,8 @@ def _kenali(jalur: str, method: str) -> Optional[tuple]:
     if method == "GET":
         if sisa == []:
             return _GET_AWAL, None
+        if sisa == [_GET_FOKUS]:
+            return _GET_FOKUS, None
         if len(sisa) == 2 and sisa[0] == "sesi":
             return _GET_SESI, sisa[1]
         if len(sisa) == 3 and sisa[0] == "sesi" and sisa[2] == "selesai":
@@ -195,7 +202,11 @@ def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     sekarang = _sekarang()
     if nama == _GET_AWAL:
         ringkas = contest_anak.muat_ringkas(kon, siswa_id, sekarang)
-        return _halaman_tautan(contest_awal.halaman_awal(ringkas, lomba_hasil_resmi.untuk_siswa(kon, siswa_id)))
+        fokus = _fokus_tersedia_untuk_awal(kon, siswa_id, sekarang)
+        return _halaman_tautan(contest_awal.halaman_awal(
+            ringkas, lomba_hasil_resmi.untuk_siswa(kon, siswa_id), fokus_tersedia=fokus))
+    if nama == _GET_FOKUS:
+        return _layani_fokus_awal(kon, siswa_id, sekarang)
     pasangan = _query(jalur_penuh)
     nomor = K.NOMOR_PERTAMA
     if nama == _GET_SESI and "no" in pasangan:
@@ -212,8 +223,9 @@ def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     ragu = CR.ragu_untuk_sesi(kon, siswa_id, sesi.id)
     soal = K.soal_untuk_anak(kon, siswa_id, sesi.id, nomor)
     galat = _tunggal(pasangan, "galat") == "angka"
+    judul = P.JUDUL_FOKUS if _sesi_fokus(kon, sesi.id) else P.JUDUL_LOMBA
     return _halaman_tautan(P.halaman_soal(sesi.id, soal, terjawab, sisa, galat, _isi_galat(pasangan),
-                                          sesi.jumlah_soal, ragu))
+                                          sesi.jumlah_soal, ragu, judul=judul))
 
 
 def _isi_galat(pasangan: Dict[str, list]) -> str:
@@ -229,6 +241,8 @@ def _layani_hasil(kon, siswa_id: int, sesi: K.SesiRingkas, sekarang: int) -> _Re
     if sesi.status == K.BERJALAN:
         return _alihkan(P.alamat_sesi(sesi.id))
     hasil = contest_results.hasil_rinci(kon, siswa_id, sesi.id, sekarang)
+    if hasil.fokus:
+        return _halaman_tautan(RP.halaman_hasil_anak(hasil, fokus=True))
     sebelumnya = contest_anak.nilai_sebelumnya(kon, siswa_id, sesi.id, sekarang)
     banding = contest_anak.kalimat_banding(hasil.nilai, sebelumnya, sesi.mode)
     naik = sebelumnya is not None and hasil.nilai > sebelumnya
@@ -308,6 +322,8 @@ def _layani_post(kon, siswa_id: int, rute: tuple, isian: Dict[str, str]) -> _Res
 def _mulai(kon, siswa_id: int, sekarang: int, isian: Dict[str, str]) -> _Respons:
     """Mulai sesi mode `mode` (tanpa isian = Latihan) dengan durasi anak itu; sesi yang masih berjalan dilanjutkan."""
     mode = isian.get("mode", PK.MODE_LATIHAN)
+    if mode == MODE_FOKUS:
+        return _mulai_fokus(kon, siswa_id, sekarang)
     if mode not in PK.MODE_SAH:
         raise _TidakAda(mode)
     paket = contest_anak.paket_untuk_anak(kon, siswa_id)
@@ -398,3 +414,54 @@ def _simpan_bila_perlu(kon, siswa_id: int, sesi_id: int, nomor: int, pindah: Opt
     except K.JawabanTidakSah:
         return P.alamat_sesi(sesi_id, nomor, galat=True, isi=nilai), False
     return None, ada_isi
+
+
+def _sesi_fokus(kon, sesi_id: int) -> bool:
+    return sesi_id in CF.sesi_fokus(kon, [sesi_id])
+
+
+def _fokus_tersedia(kon, siswa_id: int, sekarang: int) -> Tuple[PK.PaketLomba, Tuple[str, ...]]:
+    """Paket dan jenis Latihan Fokus anak ini bila tersedia; _TidakAda (404 identik) bila tidak.
+
+    Hanya membaca: sakelar `lomba_fokus_aktif` mati, tanpa paket, atau jenis yang sering salah kurang dari
+    `CF.MIN_JENIS_FOKUS` berarti tidak ada yang ditulis. Dipakai GET pengantar dan POST mulai sebelum apa pun ditulis.
+    """
+    if not pengaturan_les.semua(kon)[CF.KUNCI_SAKELAR]:
+        raise _TidakAda(CF.KUNCI_SAKELAR)
+    paket = contest_anak.paket_untuk_anak(kon, siswa_id)
+    if paket is None:
+        raise _TidakAda(siswa_id)
+    jenis = contest_results.jenis_untuk_fokus(kon, siswa_id, sekarang, paket_id=paket.id, baca_saja=True)
+    if not jenis:
+        raise _TidakAda(siswa_id)
+    return paket, jenis
+
+
+def _fokus_tersedia_untuk_awal(kon, siswa_id: int, sekarang: int) -> bool:
+    try:
+        _fokus_tersedia(kon, siswa_id, sekarang)
+    except _TidakAda:
+        return False
+    return True
+
+
+def _layani_fokus_awal(kon, siswa_id: int, sekarang: int) -> _Respons:
+    """GET pengantar F1; sesi berjalan event sama dialihkan ke sesi itu."""
+    paket, _ = _fokus_tersedia(kon, siswa_id, sekarang)
+    berjalan = K.sesi_berjalan_event(kon, siswa_id, sekarang, paket.id)
+    if berjalan is not None:
+        return _alihkan(P.alamat_sesi(berjalan.id))
+    menit = paket.format_mode(PK.MODE_LATIHAN).durasi_menit
+    return _halaman_tautan(FP.halaman_pengantar(paket.jumlah_soal, menit))
+
+
+def _mulai_fokus(kon, siswa_id: int, sekarang: int) -> _Respons:
+    """POST mulai mode=fokus: gerbang sama dengan pengantar; sesi berjalan event sama dilanjutkan (tanpa tulis baru)."""
+    paket, jenis = _fokus_tersedia(kon, siswa_id, sekarang)
+    durasi = paket.format_mode(PK.MODE_LATIHAN).durasi_detik
+    try:
+        sesi = K.mulai_atau_lanjut(kon, siswa_id, sekarang, mode=PK.MODE_LATIHAN, durasi_detik=durasi,
+                                   paket_id=paket.id, fokus_templates=jenis)
+    except contest_session.GagalMerakitSesi:
+        return _halaman_biasa(P.halaman_gagal_siapkan(), 503)
+    return _alihkan(P.alamat_sesi(sesi.id))

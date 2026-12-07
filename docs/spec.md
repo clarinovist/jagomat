@@ -22,6 +22,9 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
   yang dipegang lembaga Jagomat lalu dipindah ke guru anggota.
 - **Akses guru:** alat diagnosis anak hanya untuk admin, guru pemilik keluarga, atau guru dengan penugasan aktif
   atas anak itu; selain itu 404 identik. Rincian di [matriks akses](matriks-akses.md).
+- **Pengecualian palang (Pemilik 7 Des 2026):** kartu Persiapan lomba di halaman orang tua (yang juga terbuka dari
+  akun anak dan tautan) menampilkan "Sering salah" (6 percobaan terakhir per jenis) dan contoh soal BARU berikut
+  jawaban serta langkahnya; soal sesi anak tetap tertutup dan contoh hari itu tidak dipakai di Latihan Fokus.
 - **Akun guru (K2):** admin membuat akun dari Buat akun guru dengan nama pengguna, WhatsApp, lembaga, kelas, dan sandi admin. Sandi awal dibuat sistem, tampil sekali pada layar hasil (tanpa redirect, `no-store`), dan hanya hash yang disimpan; admin menyerahkannya secara privat. Replay token yang sama tidak membuat akun lagi.
 - Pengembangan memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang privasi tersendiri.
 
@@ -36,7 +39,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   lembar persiapan sesi. Papan coret per soal (PNG tanpa AI) tersimpan untuk tugas guru dan sesi buatan guru,
   bukan cek gratis/cek ulang; hanya guru tertaut dan admin yang membukanya. HP anak adalah jalur utama sesi les.
 - **Ruang anak:** Beranda → Latihan → Riwayat → Perkembangan dengan satu CTA dari reducer;
-  Latihan Harian, Ulangi soal salah, dan Latihan Lomba di balik sakelarnya masing-masing.
+  Latihan Harian, Ulangi soal salah, dan Latihan Lomba di balik sakelarnya masing-masing; Latihan Fokus (soal yang perlu diulang) di balik `lomba_fokus_aktif` (bawaan mati) dan tidak masuk nilai terbaik.
 - **Akun anak dan orang tua:** pendaftaran publik membuat akun anak, lalu layar Akun siap
   (nama login tanpa sandi/kontak) mengarah ke cek gratis; orang tua melihat hasil
   lewat halaman orang tua di akun anak (bisa dipasangi PIN tirai): cek kemampuan, Peta

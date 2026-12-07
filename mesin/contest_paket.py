@@ -33,6 +33,8 @@ MODE_SAH = (MODE_LATIHAN, MODE_SIMULASI)
 LABEL_MODE = {MODE_LATIHAN: "Latihan", MODE_SIMULASI: "Simulasi Lomba"}
 LABEL_MODE_PENDEK = {MODE_LATIHAN: "Latihan", MODE_SIMULASI: "Simulasi"}
 LABEL_BERJALAN = {MODE_LATIHAN: "Latihanmu", MODE_SIMULASI: "Simulasi lombamu"}   # "... masih berjalan" (anak)
+LABEL_FOKUS = "Latihan Fokus"       # sesi Latihan Fokus (mode tetap latihan); nama jenis soal tidak pernah tampil ke anak
+LABEL_FOKUS_PENDEK = "Fokus"
 _NOL_UTC = datetime.datetime(1970, 1, 1)
 _TEKS_HARI_H = "Hari ini lombanya. Semangat!"
 

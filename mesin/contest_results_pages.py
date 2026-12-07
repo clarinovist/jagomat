@@ -225,36 +225,45 @@ def _kelompok_soal(butir: Sequence[R.ButirRinci]) -> str:
     return bagian
 
 
+KALIMAT_FOKUS_HASIL = "Soal yang sudah sering benar akan makin jarang muncul di Latihan Fokus."
+
+
 def _baris_waktu(detik: int, terbaik: bool) -> str:
     """Baris "Waktu 12 menit"; "· nilai terbaikmu" ditambahkan bila sesi ini nilai terbaik untuk modenya."""
     tambahan = " · nilai terbaikmu" if terbaik else ""
     return f"<p>Waktu {menit_teks(detik)}{tambahan}</p>"
 
 
-def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = False, terbaik: bool = False) -> bytes:
+def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = False, terbaik: bool = False,
+                       fokus: bool = False) -> bytes:
     """Hasil setelah sesi selesai: ringkasan, peta nomor, bar topik, soal yang perlu dilihat lagi, lalu yang benar.
 
     `banding` = kalimat pembanding dengan latihan sebelumnya (kosong bila tidak ada pembanding yang sah).
     `naik` = nilai lebih tinggi dari sesi sebelumnya yang sah (hanya memilih pose maskot).
     `terbaik` = sesi ini nilai terbaik sah untuk modenya (hanya menambah "· nilai terbaikmu" di baris Waktu).
+    `fokus` = sesi Latihan Fokus: label Fokus, tanpa banding dan nilai terbaik, tombol "Fokus lagi" ke pengantar.
     """
     judul = "Waktu habis!" if hasil.sesi.status == K.WAKTU_HABIS else "Sesi selesai!"
     kalimat = f'<p class="hl-banding">{_e(banding)}</p>' if banding else ""
     mode = hasil.sesi.mode if hasil.sesi.mode in PK.MODE_SAH else PK.MODE_LATIHAN
     label_ulang = "Simulasi lagi" if mode == PK.MODE_SIMULASI else "Latihan lagi"
+    label_mode = PK.LABEL_FOKUS if fokus else PK.LABEL_MODE[mode]
+    catatan_fokus = f'<p class="hl-sub">{_e(KALIMAT_FOKUS_HASIL)}</p>' if fokus else ""
+    ulang = (f'<a class="tombol" href="{P.ALAMAT_FOKUS}">Fokus lagi</a>' if fokus else
+             f'<form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">'
+             f'<button type="submit" class="tombol">{label_ulang}</button></form>')
     isi = f"""{KP.bilah_beranda()}
 <main class="isi hasil-lomba"><section class="hl-kartu hl-ringkas-anak">
 {KP.maskot_kartu(_pose_maskot(hasil.nilai, hasil.jumlah_soal, naik))}
-<p class="hl-mode">{PK.LABEL_MODE[mode]}</p>
+<p class="hl-mode">{label_mode}</p>
 <h1 class="judul">{judul}</h1>
 <p class="angka-besar"><span class="sr-saja">Nilai: </span>{int(hasil.nilai)}/{int(hasil.jumlah_soal)}</p>
-{_baris_waktu(hasil.waktu_terpakai_detik, terbaik)}{kalimat}
+{_baris_waktu(hasil.waktu_terpakai_detik, terbaik and not fokus)}{kalimat}{catatan_fokus}
 <p class="hl-semangat">{pesan_semangat(hasil.nilai, hasil.jumlah_soal)}</p>
 </section>
 <section aria-labelledby="judul-peta"><h2 id="judul-peta" class="sr-saja">Peta soal</h2>{_peta_nomor(hasil.butir)}{_catatan_peta(hasil.butir)}</section>
 <section class="hl-kartu"><h2>Nilai tiap topik</h2>{daftar_topik(hasil.per_topik, tampil_bintang=True)}</section>
 {_kelompok_soal(hasil.butir)}
-<div class="aksi"><form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">
-<button type="submit" class="tombol">{label_ulang}</button></form>
+<div class="aksi">{ulang}
 <a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Kembali</a></div></main>"""
     return P.dokumen("Hasil latihan", isi, gaya_tambahan=GAYA_HASIL + GAYA_HASIL_ANAK)
