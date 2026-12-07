@@ -1,24 +1,27 @@
 # Status proyek dan pekerjaan tersisa
 
-**Diperbarui 3 Desember 2026.** Indeks status, bukan perubahan keputusan produk atau izin aktivasi. Kontrak detail
+**Diperbarui 7 Desember 2026.** Indeks status, bukan perubahan keputusan produk atau izin aktivasi. Kontrak detail
 tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan bertanggal dibaca menurut tanggalnya.
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** rilis T4 **904e654c**, live 3 Des 2026 14.31 WIB, di atas rilis gabungan 93b21f35 pagi harinya
-  (Panel Guru v2 untuk semua guru, Lomba banyak event, pencabutan Pendamping AI). T4 menambah pratinjau dan ganti soal
-  di Buat tugas, kartu dampak saat menonaktifkan guru, laci Lainnya di HP, dan contoh Laporan Perkembangan publik. Rincian dan bukti tiap
-  rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
+- **Rilis terakhir:** **327e6421**, live 7 Des 2026 pagi (keputusan Panel Guru: penghargaan Guru bintang, papan coret
+  sesi diagnostik, Cara honor dari aturan admin, Mini Class di daftar Murid, pilihan Campur dibuang). Rincian dan bukti
+  tiap rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
+- **Kode lokal belum rilis (7 Des 2026):** momen WhatsApp "Guru baru" untuk ganti guru permanen Private, nama kelompok
+  Mini di pesan WhatsApp, pilihan Honor Mini Class (anak Mini yang izin tetap dihitung), dan penyelarasan tampilan
+  admin dengan mockup.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
-  [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026).
+  [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
 - **Arah produk:** akun publik = akun anak, orang tua melihat lewat halaman orang tua di akun anak, guru les dibuat
   admin lewat lembaga ([spec.md](spec.md)). Penjualan yang aktif: Peta Kemampuan Rp49.000, Paket Belajar (Private,
   Mini Class), dan langganan Latihan Harian, semuanya lewat transfer rekening yang diverifikasi admin.
 - **Sakelar yang masih mati di produksi:** `private_otomatis_aktif`, `pengganti_tawar_aktif`, `honor_guru_aktif`,
   `notifikasi_guru_aktif`, `xp_level_aktif`. Kodenya live; menyalakannya keputusan Pemilik. `lomba_unggah_aktif`
   dinyalakan 4 Des 2026 atas izin Pemilik (berkas contoh di `/data`, tidak ikut bundle cadangan).
-- **Belum dibangun:** notifikasi email lewat Resend (plan lokal 25 Nov), pilihan Campur dan Kompetensi di Buat tugas,
-  lencana guru.
+- **Belum dibangun:** notifikasi email lewat Resend (plan lokal 25 Nov); momen WhatsApp "Guru baru" untuk Mini Class
+  (butuh jejak guru lama, ditunda Pemilik 7 Des); nama tampil guru terpisah dari nama pengguna (ditunda). Campur di
+  Buat tugas dibuang (keputusan 7 Des); Kompetensi dan lencana guru sudah live.
 
 Versi sebelumnya dari bagian ini (log rilis 19–25 Nov) tersimpan di riwayat Git berkas ini.
 
