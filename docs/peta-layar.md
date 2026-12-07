@@ -41,7 +41,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Cek ulang | `/murid/cek-ulang`, POST `…/mulai` | `cek_ulang_http` | `cek_ulang_aktif` | Live |
 | Cek dari akun anak | POST `/murid/cek/mulai` | `cek_murid_http` | `DAFTAR_AKUN_ANAK` + `FUNNEL_AKTIF` | Live |
 | Akun siap (sesudah daftar) | `/murid/akun-siap` | `student_http` → `akun_siap_pages` | `DAFTAR_AKUN_ANAK` (tombol cek: + `FUNNEL_AKTIF`) | Live 3 Des |
-| Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…`, Latihan Fokus `/murid/lomba/fokus` | `contest_http` → `contest_pages`, `contest_results_pages`, `contest_fokus_pages` | `OSN_LOMBA`; Latihan Fokus: `lomba_fokus_aktif` (hidup di produksi sejak 7 Des 2026, tidak masuk nilai terbaik) | Live; Latihan Fokus live 7 Des 2026 |
+| Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…`, Latihan Fokus `/murid/lomba/fokus` | `contest_http` → `contest_pages`, `contest_results_pages`, `contest_fokus_pages` | `OSN_LOMBA`; Latihan Fokus: `lomba_fokus_aktif` (bawaan mati; hidup di produksi sejak 7 Des 2026; tidak masuk nilai terbaik) | Live; Latihan Fokus live 7 Des 2026 |
 
 ## Orang tua (halaman orang tua di akun anak, `halaman-orang-tua` dan alur beli)
 
