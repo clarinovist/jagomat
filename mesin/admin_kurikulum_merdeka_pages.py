@@ -1,8 +1,8 @@
 """Renderer HTML murni halaman admin "Kurikulum" (papan P14: satu kelas per tab; tanpa JS, tanpa I/O).
 
 Tiap bab satu baris ringkas (judul, jenis soal, variasi, dipakai, status, aksi sebaris; keputusan Pemilik 6 Des:
-angka soal tampil, tidak lagi tersembunyi). Rincian (sub-bab, Soal Jagomat) ada di <details> "Rincian" di bawah judul bab; "Pemetaan CP" juga <details> yang dibuka di
-tempat. Data (status, jenis, variasi, pemakaian) dihitung `kurikulum_kelas_hitung` dan disuntikkan pemanggil.
+angka soal tampil, tidak lagi tersembunyi). Rincian (sub-bab, Soal Jagomat) ada di <details> "Rincian" di bawah judul bab; "Pemetaan CP" membuka baris
+colspan di bawah bab (`:target`, tanpa JS). Data (status, jenis, variasi, pemakaian) dihitung `kurikulum_kelas_hitung` dan disuntikkan pemanggil.
 Hanya bab kelas terpilih yang dirender, jadi halaman tidak lagi 8.700 px. Form CP dan cetakan merender N+1 baris
 (terisi + satu baris kosong), bukan 12/4/5 slot kosong. Halaman hanya menampilkan agregat; tidak ada data atau
 jawaban anak.
@@ -120,7 +120,7 @@ def _sel_variasi(b: hitung.RingkasanBab) -> str:
 
 def _pemetaan_cp(b: hitung.RingkasanBab, per_grup: Mapping[Tuple[str, str], object],
                  token_cp: Optional[TokenCP]) -> str:
-    """`<details>` "Pemetaan CP" berisi form CP yang ADA untuk tiap grup soal yang melatih bab ini."""
+    """Isi Pemetaan CP: form CP yang ADA untuk tiap grup soal yang melatih bab ini (di baris terbuka bawah bab)."""
     if not b.pelatih:
         return '<p class="admin-meta">Belum ada grup soal untuk dipetakan.</p>'
     bagian = []
@@ -140,10 +140,7 @@ def _pemetaan_cp(b: hitung.RingkasanBab, per_grup: Mapping[Tuple[str, str], obje
                 e(peta_ui.url_ubah(p.topik_id, p.kode))))
     if not bagian:
         return '<p class="admin-meta">Grup bab ini belum ada di katalog CP.</p>'
-    return (
-        '<details class="kur-cp"><summary class="%s">Pemetaan CP</summary>'
-        '<ul class="kurikulum-daftar" aria-label="Butir CP grup bab ini">%s</ul></details>'
-    ) % (admin_pola.KELAS_TOMBOL_BARIS, "".join(bagian))
+    return '<ul class="kurikulum-daftar" aria-label="Butir CP grup bab ini">%s</ul>' % "".join(bagian)
 
 
 def _sel_aksi(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mapping[Tuple[str, str], object],
@@ -156,7 +153,8 @@ def _sel_aksi(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mappi
         # Tautan GET ke halaman cetakan bab itu; tombol POST (dengan sandi ulang) hanya ada di sana.
         aksi.append(admin_pola.tombol_baris(ui_ai.LABEL_TAUTAN_TABEL, url_cetakan(kelas, b.nomor)))
     aksi.append(admin_pola.tombol_baris("Cetakan", url_cetakan(kelas, b.nomor)))
-    return '<div class="kur-aksi">%s%s</div>' % (_pemetaan_cp(b, per_grup, token_cp), "".join(aksi))
+    pemetaan = admin_pola.tombol_baris("Pemetaan CP", "#" + _id_cp(kelas, b.nomor))
+    return '<div class="kur-aksi">%s%s</div>' % (pemetaan, "".join(aksi))
 
 
 def _rincian(b: hitung.RingkasanBab) -> str:
@@ -177,14 +175,27 @@ def _pil_status(status: str) -> str:
         KELAS_PIL_STATUS[status], e(hitung.LABEL_STATUS[status]))
 
 
+def _id_cp(kelas: int, nomor: int) -> str:
+    return "cp-%d-%d" % (kelas, nomor)
+
+
+def _baris_cp(kelas: int, b: hitung.RingkasanBab, per_grup: Mapping[Tuple[str, str], object],
+              token_cp: Optional[TokenCP]) -> str:
+    """Baris terbuka (colspan) di bawah bab berisi Pemetaan CP; tersembunyi sampai tautan di kolom Aksi dipilih."""
+    return ('<tr id="%s" class="admin-ubah-baris"><td colspan="6">%s'
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#kelas-%d">Tutup</a></td></tr>'
+            % (_id_cp(kelas, b.nomor), _pemetaan_cp(b, per_grup, token_cp), kelas))
+
+
 def _baris(kelas: int, b: hitung.RingkasanBab, draf_ai: bool, per_grup: Mapping[Tuple[str, str], object],
            token_cp: Optional[TokenCP]) -> str:
-    return (
+    baris = (
         '<tr><td data-l="Bab">%s</td><td data-l="Jenis soal" data-angka><strong data-angka>%d</strong></td>'
         '<td data-l="Variasi" data-angka>%s</td><td data-l="Dipakai" data-angka>%s</td>'
         '<td data-l="Status">%s</td><td data-l="Aksi">%s</td></tr>'
     ) % (_sel_bab(b), b.jenis, _sel_variasi(b), e(_teks_dipakai(b.terpakai)), _pil_status(b.status),
          _sel_aksi(kelas, b, draf_ai, per_grup, token_cp))
+    return baris + _baris_cp(kelas, b, per_grup, token_cp)
 
 
 def _kartu_kelas(kelas: int, bab: Sequence[hitung.RingkasanBab], draf_ai: bool,

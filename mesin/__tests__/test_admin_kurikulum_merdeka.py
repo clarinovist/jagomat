@@ -216,8 +216,15 @@ def test_bab_satu_baris_dengan_rincian_dan_aksi_sebaris(server):
     assert re.match(r"[≥±]?\d[\d.]*", penuh[2]) and re.fullmatch(r"\d[\d.]*", penuh[3])
     assert re.fullmatch(r"<strong data-angka>\d+</strong>", sel[1])
     assert re.fullmatch(r'<span class="kur-pil kur-pil-ada"><strong>Sudah ada soal</strong></span>', sel[2])
-    assert sel[3].startswith('<div class="kur-aksi"><details class="kur-cp">')
+    assert sel[3].startswith('<div class="kur-aksi"><a class="') and 'href="#cp-1-1"' in sel[3]
     assert sel[3].index("Pemetaan CP") < sel[3].index("Pratinjau soal") < sel[3].index(">Cetakan</a>")
+
+
+def test_pemetaan_cp_terbuka_sebagai_baris_colspan_di_bawah_bab(server):
+    """Mockup Kurikulum: Pemetaan CP membuka baris colspan di bawah bab, bukan lipatan di sel Aksi."""
+    isi = _tabel(server)
+    assert 'id="cp-1-1" class="admin-ubah-baris"><td colspan="6">' in isi
+    assert 'href="#kelas-1">Tutup</a>' in isi and '<details class="kur-cp">' not in isi
 
 
 def test_kartu_angka_lepas_dan_keterangan_dilipat_di_bawah_tabel(server):
