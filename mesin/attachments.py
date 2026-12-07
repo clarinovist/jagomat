@@ -245,6 +245,11 @@ def _ekstraksi_untuk(kon, sesi_id: int, isi: bytes) -> tuple[str, str]:
     )
 
 
+def _berkas_tugas(nama_berkas) -> bool:
+    """Lampiran tugas anak (coretan/foto tugas, Ruang Anak les 1c): tidak pernah dibaca AI, jadi tidak dibaca ulang."""
+    return str(nama_berkas).startswith("tugas-")
+
+
 def baca_ulang(kon, lampiran_id: int) -> str:
     """Jalankan ulang ekstraksi AI atas foto yang SUDAH terunggah.
 
@@ -257,7 +262,7 @@ def baca_ulang(kon, lampiran_id: int) -> str:
     lampiran = database.ambil_lampiran(kon, lampiran_id)
     if not lampiran:
         return "Lampiran tidak ditemukan."
-    if str(lampiran["nama_berkas"]).startswith("tugas-"):
+    if _berkas_tugas(lampiran["nama_berkas"]):
         # Lampiran tugas guru (coretan/foto anak, Ruang Anak les 1c) tidak pernah dikirim ke AI vision.
         return "Lampiran tugas tidak dibaca AI. Periksa langsung dari gambarnya."
     berkas = (
@@ -1011,6 +1016,10 @@ def halaman_konfirmasi(
         '<span class="sub">Foto tidak perlu diunggah ulang.</span>'
         "</form>"
     )
+
+    if _berkas_tugas(lampiran["nama_berkas"]):
+        # Penjaga yang sama dengan baca_ulang: tombol yang pasti ditolak server tidak ditawarkan.
+        blok_baca_ulang = ""
 
     if ai_aktif:
         judul_halaman = f"Konfirmasi bacaan AI — Sesi #{sesi_id}"
