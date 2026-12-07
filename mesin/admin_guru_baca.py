@@ -28,6 +28,7 @@ from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 import admin_antrean_guru
 import admin_guru_akun as G
 import admin_guru_bintang
+import admin_guru_pekan as guru_pekan
 import admin_guru_terakhir
 import admin_jadwal_tetap_pages as tetap_pages
 import admin_queries as Q
@@ -139,6 +140,7 @@ class DetailGuru:
     jurnal: Tuple[guru_status_jurnal.EntriJurnal, ...]
     gagal_jurnal: bool
     ruang_kelas: Optional[str]
+    pekan: Optional[guru_pekan.RingkasPekan] = None
 
 
 def _peta_lembaga(kon) -> Dict[str, Tuple[str, str]]:
@@ -527,4 +529,5 @@ def baca_detail(
         jurnal=jurnal,
         gagal_jurnal=gagal_jurnal,
         ruang_kelas=_ruang_kelas(guru.id_akun),
+        pekan=guru_pekan.baca(guru.id_akun, _kini_baku(sekarang)),
     )

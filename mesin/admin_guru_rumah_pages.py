@@ -17,6 +17,7 @@ import admin_guru_akun as G
 import admin_guru_akun_pages as lama
 import admin_guru_baca as B
 import admin_guru_bintang_pages as bintang_ui
+import admin_guru_pekan as guru_pekan
 import admin_guru_terakhir
 import admin_labels as L
 import nama_akun as nama_akun_mod
@@ -375,7 +376,7 @@ def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool,
     """Kartu "Perlu perhatian" Ringkasan: hanya peringatan yang datanya SUDAH dibaca ringkasan ini.
 
     Butir: belum masuk lembaga (form masukkan ke lembaga yang sudah ada tetap di sini), jadwal tetap belum
-    diisi, dan pemakaian turun. Tanpa butir, kartu tidak dirender sama sekali.
+    diisi, pemakaian turun, laporan belum dikirim dan izin tanpa pengganti pekan ini. Tanpa butir, kartu tidak dirender sama sekali.
     """
     butir = []
     if data.baris.lembaga is None:
@@ -391,6 +392,7 @@ def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool,
         butir.append(("Pemakaian turun",
                       '<p>Pemakaian delapan minggu terakhir lebih rendah dari periode sebelumnya. '
                       '<a class="admin-tautan" href="%s">Lihat ringkasan pemakaian</a>.</p>' % e(RUTE_PEMAKAIAN)))
+    butir.extend(_butir_pekan(data.pekan))
     if not butir:
         return ""
     item = "".join(
@@ -398,6 +400,29 @@ def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool,
         for judul, isi in butir
     )
     return '<section class="admin-kartu admin-catatan"><h2>Perlu perhatian</h2>%s</section>' % item
+
+
+COPY_PEKAN_BELUM = "belum terbaca"
+KETERANGAN_PEKAN = "Senin sampai Minggu, WIB"
+
+
+def _stat_pekan(ringkas: Optional[guru_pekan.RingkasPekan]) -> str:
+    nilai = "%d" % ringkas.pertemuan_pekan_ini if ringkas is not None else COPY_PEKAN_BELUM
+    return _stat("Pertemuan pekan ini", nilai, KETERANGAN_PEKAN)
+
+
+def _butir_pekan(ringkas: Optional[guru_pekan.RingkasPekan]) -> list:
+    """Butir "Perlu perhatian" dari ringkasan pekan: laporan belum terkirim dan izin tanpa pengganti."""
+    if ringkas is None:
+        return []
+    butir = []
+    if ringkas.laporan_belum_dikirim:
+        butir.append(("Laporan belum dikirim", "<p>%d sesi selesai dalam %d hari terakhir belum punya laporan terkirim.</p>"
+                      % (ringkas.laporan_belum_dikirim, guru_pekan.JENDELA_LAPORAN_HARI)))
+    if ringkas.izin_tanpa_pengganti:
+        butir.append(("Izin tanpa pengganti", "<p>%d pertemuan dari izin yang disetujui belum punya pengganti.</p>"
+                      % ringkas.izin_tanpa_pengganti))
+    return butir
 
 
 def _tindakan_akun(guru: G.GuruRingkas) -> str:
@@ -431,6 +456,7 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
               ("menunggu putusan" if data.jadwal_menunggu else "berlaku") if data.jadwal
               else "belum diatur"),
         _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
+        _stat_pekan(data.pekan),
     ))
     kontak = (
         '<dl class="admin-rincian"><dt>WhatsApp guru</dt><dd>%s <span class="admin-meta">(disamarkan)</span></dd>'
@@ -539,20 +565,17 @@ def _riwayat(data: B.DetailGuru, peta_nama) -> str:
                                  '<a class="admin-tautan" href="%s">Buka Riwayat admin</a>'
                                  % e("/admin?section=riwayat&sumber=guru"))
     baris = "".join(
-        '<tr><td data-l="Waktu">%s</td><td data-l="Aksi">%s</td><td data-l="Oleh">%s</td>'
-        '<td data-l="Revisi" data-angka>%d</td></tr>'
-        % (e(admin_pola.tanggal_wib(item.pada)),
-           e(_LABEL_JURNAL.get(item.aksi, item.aksi)), nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi)
+        '<dt>%s</dt><dd>%s, oleh %s, revisi %d</dd>'
+        % (e(admin_pola.tanggal_wib(item.pada)), e(_LABEL_JURNAL.get(item.aksi, item.aksi)),
+           nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi)
         for item in data.jurnal
     )
-    return _kartu_tabel(
+    return _kartu(
         "Riwayat status guru",
-        ('<th scope="col">Waktu</th>', '<th scope="col">Aksi</th>', '<th scope="col">Oleh</th>',
-         '<th scope="col" data-angka>Revisi</th>'),
-        baris,
+        '<dl class="admin-rincian" aria-label="Riwayat status guru">%s</dl>'
+        '<p class="admin-meta">Jejak nonaktifkan dan aktifkan kembali.</p>'
         '<p class="admin-meta"><a class="admin-tautan" href="%s">Lihat semua riwayat status guru</a></p>'
-        % e("/admin?section=riwayat&sumber=guru&id=" + data.guru.id_akun),
-        "Jejak nonaktifkan dan aktifkan kembali.",
+        % (baris, e("/admin?section=riwayat&sumber=guru&id=" + data.guru.id_akun)),
     )
 
 
