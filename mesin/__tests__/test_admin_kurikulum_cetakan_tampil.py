@@ -227,7 +227,7 @@ def test_buat_soal_melewati_seed_gagal_tanpa_500(tertutup, admin):
     store.bersihkan_cache()
     kode, isi, _t = _buat_soal(tertutup, admin)
     assert kode == 200 and "Pengurangan berisiko negatif" in isi
-    kunci = [int(k) for k in re.findall(r"Kunci jawaban:</strong> (\d+)</p>", isi)]
+    kunci = [int(k) for k in re.findall(r"Kunci:</strong> (\d+)</p>", isi)]
     assert kunci and all(k >= 0 for k in kunci)
 
 

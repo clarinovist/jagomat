@@ -23,6 +23,7 @@ CATATAN_BELUM_TERSIMPAN = (
     "Soal ini belum tersimpan; untuk dipakai anak, buat lewat Latihan guru seperti biasa."
 )
 CATATAN_CETAK = "Untuk mencetak halaman ini, gunakan Cetak di browser."
+LABEL_KUNCI = "Kunci:"  # mockup Pratinjau soal; halaman cetakan periksa tetap "Kunci jawaban:"
 PESAN_TANPA_PELATIH = "Bab ini belum punya jenis soal di kelas %d."
 PESAN_TERTUTUP = "Jenis soal bab ini sudah ada di kode, tetapi belum dinyalakan di server ini, jadi belum bisa dibuatkan contoh."
 
@@ -47,7 +48,7 @@ def _form(kelas: int, bab: int, jumlah: int, seed: int) -> str:
 
 def _baris_cetakan(item: buat.ItemSoalCetakan) -> str:
     return '<li><p class="admin-meta">Soal %d · %s</p>%s</li>' % (
-        item.nomor, e("Cetakan: %s" % item.judul), baris_soal(item.soal))
+        item.nomor, e("Cetakan: %s" % item.judul), baris_soal(item.soal, LABEL_KUNCI))
 
 
 def _baris_item(item: buat.Item) -> str:
@@ -57,9 +58,9 @@ def _baris_item(item: buat.Item) -> str:
     jenis = [item.nama_grup, nama_tipe_soal(s.template_id)]
     return (
         '<li><p class="admin-meta">Soal %d · %s</p><div class="kur-soal">%s</div>'
-        '<p class="kur-kunci"><strong>Kunci jawaban:</strong> %s</p></li>'
+        '<p class="kur-kunci"><strong>%s</strong> %s</p></li>'
     ) % (item.nomor, e(" · ".join(dict.fromkeys(jenis))),
-         _badan_soal(s, item.paket, "buat-%d" % item.nomor), e(s.kunci))
+         _badan_soal(s, item.paket, "buat-%d" % item.nomor), e(LABEL_KUNCI), e(s.kunci))
 
 
 def _isi_soal(kelas: int, hasil: buat.HasilBuat) -> str:

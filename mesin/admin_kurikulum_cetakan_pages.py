@@ -375,11 +375,11 @@ def _tampil_angka(teks: str) -> str:
     return pola.ribuan(int(teks)) if teks.isdigit() else teks
 
 
-def baris_soal(soal: pola.SoalCetakan) -> str:
-    """Soal cetakan satu blok: teks, kunci (titik ribuan), pembahasan; semua di-escape."""
+def baris_soal(soal: pola.SoalCetakan, label_kunci: str = "Kunci jawaban:") -> str:
+    """Soal cetakan satu blok: teks, kunci (titik ribuan), pembahasan; semua di-escape. `label_kunci` ikut halaman pemanggil."""
     pembahasan = ('<p class="admin-meta">Pembahasan: %s</p>' % e(soal.pembahasan)) if soal.pembahasan else ""
-    return ('<div class="kur-soal"><p>%s</p></div><p class="kur-kunci"><strong>Kunci jawaban:</strong> %s</p>%s'
-            % (e(soal.teks), e(_tampil_angka(soal.kunci)), pembahasan))
+    return ('<div class="kur-soal"><p>%s</p></div><p class="kur-kunci"><strong>%s</strong> %s</p>%s'
+            % (e(soal.teks), e(label_kunci), e(_tampil_angka(soal.kunci)), pembahasan))
 
 
 def _contoh(contoh: Sequence[pola.SoalCetakan]) -> str:

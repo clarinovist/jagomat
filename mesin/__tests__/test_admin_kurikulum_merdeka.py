@@ -285,7 +285,7 @@ def _item(isi: str) -> list:
 def test_buat_soal_sah_menampilkan_jumlah_soal_kunci_dan_seed(server):
     kode, isi, _t = _minta(server, RUTE_BUAT + "?kelas=3&bab=1&jumlah=10&seed=7", cookie=_admin(server))
     assert kode == 200
-    assert len(_item(isi)) == 10 and isi.count("Kunci jawaban:") == 10
+    assert len(_item(isi)) == 10 and isi.count("Kunci:") == 10 and "Kunci jawaban" not in isi
     assert "Seed: 7" in isi and "seed=7" in isi
     assert "Buat ulang dengan soal lain" in isi and "Soal ini belum tersimpan" in isi
     assert '<select name="jumlah">' in isi and 'name="seed" value="7"' in isi
