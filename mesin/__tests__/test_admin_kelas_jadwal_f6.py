@@ -1,8 +1,8 @@
 """F6 (papan P6/P7): Penempatan & peserta dapat tabel peserta aktif, Kelompok Mini jadi daftar dulu.
 
 Yang diuji di sini hanya perubahan tata letak/penempatan blok dan parameter GET fase ini:
-- daftar kelompok lebih dulu + chip filter GET (Semua / Ada kursi / Penuh / Ada daftar tunggu) + formulir buat
-  di balik "<details>" dan jejak "Kelompok Mini › Buat kelompok";
+- daftar kelompok lebih dulu + chip filter GET (Semua / Ada kursi / Penuh / Ada daftar tunggu) +
+  tautan "+ Buat kelompok" ke layar buat (GET ?buat=1) dan jejak "Kelompok Mini › Buat kelompok";
 - tombol bertumpuk lama ke butir menu lain (Penempatan, Jadwal Private, Ketersediaan, Pesan WA, Aturan les)
   tidak lagi dirender di halaman ini;
 - detail kelompok: judul = nama kelompok, tiga tab GET (Pertemuan / Anggota (n) / Daftar tunggu (n)), form ubah
@@ -118,15 +118,17 @@ def test_chip_filter_aktif_ditandai_dan_filter_asing_jatuh_ke_semua():
 
 
 def test_form_buat_kelompok_ada_di_kepala_halaman_dengan_jejak():
-    """S2: tombol "+ Buat kelompok" pindah dari bawah tabel ke kanan atas kepala halaman."""
-    isi = ui.aksi_kepala(TOKEN, {GURU: "guru-satu"})
-    assert "+ Buat kelompok" in isi and ui.COPY_JEJAK_BUAT in isi
-    assert "<details" in isi and "<summary" in isi
+    """Mockup 7 Des: "+ Buat kelompok" di kepala = tautan ke layar buat (?buat=1); form dan jejak pindah ke sana."""
+    isi = ui.aksi_kepala({GURU: "guru-satu"})
+    assert "+ Buat kelompok" in isi and 'href="%s"' % ui.RUTE_BUAT in isi
+    assert "<details" not in isi and "<form" not in isi
+    buat = ui.halaman_buat(TOKEN, {GURU: "guru-satu"})
     # form buat kelompok yang sudah ada: field dan tombolnya tidak berubah
     for field in ('name="nama"', 'name="lokasi"', 'name="guru_id"', 'name="kuota"', 'name="tanggal"',
                   'name="jam"'):
-        assert field in isi
-    assert "Buat kelompok + 8 pertemuan" in isi and 'name="reauth"' not in isi
+        assert field in buat
+    assert "Buat kelompok + 8 pertemuan" in buat and 'name="reauth"' not in buat
+    assert 'href="%s"' % ui.RUTE_DAFTAR in buat
     # daftar dulu: tabel/kosong tidak lagi memuat tombol buat
     daftar = ui.blok_daftar([], {GURU: "guru-satu"}, TOKEN)
     assert "Belum ada kelompok Mini Class" in daftar and "+ Buat kelompok" not in daftar
@@ -328,13 +330,13 @@ def test_checker_isian_jadwal_terpasang_dengan_csp_yang_cocok(siap, admin, kelom
     """Checker hanya membantu mengisi; aturan dan CSP tetap berasal dari server."""
     gabung = teacher_style.SKRIP_MATA_SANDI + admin_pages.SKRIP_KONFIRMASI_LOGIN + ui.SKRIP_CEK_JADWAL
     sidik = "sha256-" + base64.b64encode(hashlib.sha256(gabung.encode()).digest()).decode()
-    for jalur in (DAFTAR, "%s?id=%s" % (KELOMPOK, kelompok)):
+    for jalur in (DAFTAR + "?buat=1", "%s?id=%s" % (KELOMPOK, kelompok)):
         kode, isi, tajuk = minta_admin(siap, jalur, admin)
         assert kode == 200
         assert 'data-cek-jadwal="1"' in isi
         assert 'data-sekarang="' in isi
         assert ui.SKRIP_CEK_JADWAL in isi
         assert sidik in tajuk["Content-Security-Policy"]
-    assert "data-ringkas-jadwal" in minta_admin(siap, DAFTAR, admin)[1]
+    assert "data-ringkas-jadwal" in minta_admin(siap, DAFTAR + "?buat=1", admin)[1]
     assert "Periksa isian:" in ui.SKRIP_CEK_JADWAL
     assert "zoom" in ui.SKRIP_CEK_JADWAL and "meet.google.com" in ui.SKRIP_CEK_JADWAL

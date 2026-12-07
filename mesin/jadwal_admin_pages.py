@@ -37,7 +37,11 @@ COPY_KOSONG_LANGKAH = "Buat kelompok pertama supaya anak Mini Class bisa ditempa
 COPY_GANTI_FILTER = "Ganti filter untuk melihat kelompok lain."
 COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
 COPY_BUAT_TOMBOL = "+ Buat kelompok"
-COPY_JEJAK_BUAT = "Kelompok Mini › Buat kelompok"
+RUTE_BUAT = RUTE_DAFTAR + "?buat=1"
+JUDUL_BUAT = "Buat kelompok Mini Class"
+SUBJUDUL_BUAT = "8 pertemuan dibuat otomatis, dua kali seminggu selama empat minggu."
+KUOTA_PILIHAN = (5, 4, 3)
+KUOTA_BAWAAN = 5
 COPY_MENUNGGU = "%d menunggu"
 SUBJUDUL_DAFTAR = "Kelompok Mini Class: maksimal 5 anak, satu guru, 8 pertemuan dua kali seminggu."
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum menjadwalkan."
@@ -291,27 +295,44 @@ def _opsi_hari() -> str:
         '<option value="%d">%s</option>' % (nilai, _e(nama)) for nilai, nama in enumerate(pola.NAMA_HARI))
 
 
-def _form_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
+def _opsi_kuota() -> str:
+    return "".join('<option value="%d"%s>%d</option>' % (nilai, " selected" if nilai == KUOTA_BAWAAN else "", nilai)
+                   for nilai in KUOTA_PILIHAN)
+
+
+def _jejak_buat() -> str:
+    return '<p class="admin-meta"><a class="admin-tautan" href="%s">%s</a> &rsaquo; Buat kelompok</p>' % (
+        RUTE_DAFTAR, _e(JUDUL_DAFTAR))
+
+
+def halaman_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
+    """Layar penuh "Buat kelompok Mini" (mockup L.miniBaru): jejak, form di kiri, pratinjau 8 pertemuan di kanan.
+
+    Field dan action sama dengan POST `/admin/kelas/kelompok`; pratinjau diisi skrip cek jadwal yang sudah ada.
+    """
+    if not guru:
+        return _jejak_buat() + admin_pola.kosong(JUDUL_BUAT, COPY_TANPA_GURU)
     sekarang = _data_sekarang(kini)
-    return (
-        '<section class="admin-kartu admin-form-pendek"><h2>Buat kelompok Mini Class</h2>'
-        '<form method="post" action="%s" data-cek-jadwal="1" data-sekarang="%s" data-libur-tetap="%s" '
-        'data-teks-libur="%s">%s'
+    return _jejak_buat() + (
+        '<form method="post" action="%s" class="admin-form-dua" data-cek-jadwal="1" data-sekarang="%s" '
+        'data-libur-tetap="%s" data-teks-libur="%s">%s'
+        '<div class="admin-kartu admin-form-pendek">'
         '<label>Nama kelompok<input type="text" name="nama" required maxlength="80" autocomplete="off"></label>'
+        '<div class="admin-form-baris"><label>Guru<select name="guru_id" required>%s</select></label>'
+        '<label>Kuota<select name="kuota" required>%s</select></label></div>'
         '<label>Tautan Zoom atau Google Meet<input type="url" inputmode="url" name="lokasi" required maxlength="200" '
         'autocomplete="off" placeholder="https://..."></label>'
-        '<label>Guru<select name="guru_id" required>%s</select></label>'
-        '<label>Kuota<input type="number" name="kuota" min="1" max="5" value="5" required></label>'
-        '<label>Hari 1<select name="hari1" required>%s</select></label>'
+        '<div class="admin-form-baris"><label>Hari 1<select name="hari1" required>%s</select></label>'
         '<label>Hari 2<select name="hari2" required>%s</select></label>'
-        '<label>Tanggal mulai<input type="date" name="tanggal" min="%s" required></label>'
         '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
+        '<label>Tanggal mulai<input type="date" name="tanggal" min="%s" required></label></div>'
         '<p class="admin-meta" data-ringkas-jadwal></p>'
-        '<section class="admin-kartu" data-kartu-pratinjau hidden><h3>%s</h3>'
+        '<button class="admin-tombol" type="submit">Buat kelompok + 8 pertemuan</button></div>'
+        '<section class="admin-kartu" data-kartu-pratinjau><h3>%s</h3>'
         '<ol class="admin-pratinjau" data-pratinjau-jadwal></ol><p class="admin-meta">%s</p></section>'
-        '<button class="admin-tombol" type="submit">Buat kelompok + 8 pertemuan</button></form></section>'
+        '</form>'
         % (RUTE_KELOMPOK, _e(sekarang), _e(libur.atribut_data()), _e(libur.COPY_LIBUR), _hidden(token),
-           _opsi_guru(guru), _opsi_hari(), _opsi_hari(), _e(sekarang[:10]), _e(COPY_PRATINJAU),
+           _opsi_guru(guru), _opsi_kuota(), _opsi_hari(), _opsi_hari(), _e(sekarang[:10]), _e(COPY_PRATINJAU),
            _e(libur.COPY_LIBUR_CATATAN)))
 
 
@@ -414,16 +435,11 @@ def _kelompok_kosong(guru: Mapping[str, str], filter: str) -> str:
     return admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH)
 
 
-def aksi_kepala(token, guru: Mapping[str, str], kini: str = "") -> str:
-    """Aksi kepala "+ Buat kelompok": form buat yang sama, dilipat di kanan atas kepala halaman.
-
-    Tanpa akun guru aktif tidak ada tombol (kartu kosong tabel sudah menyebut sebabnya).
-    """
+def aksi_kepala(guru: Mapping[str, str]) -> str:
+    """Aksi kepala "+ Buat kelompok": tautan ke layar buat (GET ?buat=1); tanpa guru aktif tidak ada tombol."""
     if not guru:
         return ""
-    return ('<details class="admin-aksi-ubah"><summary class="admin-tombol">%s</summary>'
-            '<p class="admin-meta">%s</p>%s</details>'
-            % (_e(COPY_BUAT_TOMBOL), _e(COPY_JEJAK_BUAT), _form_buat(token, guru, kini)))
+    return '<a class="admin-tombol" href="%s">%s</a>' % (RUTE_BUAT, _e(COPY_BUAT_TOMBOL))
 
 
 def umpan_hasil(pesan: str) -> str:

@@ -98,7 +98,7 @@ def test_daftar_menampilkan_kelompok_form_dan_guru(siap, admin):
     kid = _buat_kelompok(siap, admin, kuota=3)
     kode, isi, _ = minta_admin(siap, DAFTAR, admin)
     assert kode == 200
-    assert "Buat kelompok Mini Class" in isi and "Mini A" in isi
+    assert 'href="/admin/kelas?buat=1"' in isi and "Mini A" in isi
     assert "guru-b" in isi and "0/3" in isi
     assert kid in isi
 
@@ -221,7 +221,7 @@ def test_kuota_tidak_boleh_turun_di_bawah_anggota_lewat_http(siap, admin):
 def test_sakelar_paket_mati_admin_jadwal_tetap_terbuka(siap, admin, monkeypatch):
     monkeypatch.delenv("PAKET_BELAJAR", raising=False)
     _buat_kelompok(siap, admin)
-    kode, isi, _ = minta_admin(siap, DAFTAR, admin)
+    kode, isi, _ = minta_admin(siap, DAFTAR + "?buat=1", admin)
     assert kode == 200 and "Buat kelompok Mini Class" in isi
 
 
@@ -408,7 +408,7 @@ def test_ubah_kelompok_tautan_sah_tersimpan_lewat_http(siap, admin):
 
 def test_halaman_admin_memuat_isian_tautan_zoom_atau_meet(siap, admin):
     kid = _buat_kelompok(siap, admin)
-    for jalur in (DAFTAR, "%s?id=%s" % (KELOMPOK, kid)):
+    for jalur in (DAFTAR + "?buat=1", "%s?id=%s" % (KELOMPOK, kid)):
         kode, isi, _ = minta_admin(siap, jalur, admin)
         assert kode == 200
         assert "Tautan Zoom atau Google Meet" in isi
@@ -430,3 +430,15 @@ def test_guru_map_menyaring_akun_orang_tua_lama(siap):
     peta = ah.guru_map()
     assert _guru() in peta
     assert id_ortu not in peta
+
+
+def test_layar_buat_kelompok_lewat_get_buat_satu(siap, admin):
+    """Mockup 7 Des: layar buat penuh dibuka dengan GET ?buat=1 dan memuat form POST yang sama."""
+    kode, isi, _ = minta_admin(siap, DAFTAR + "?buat=1", admin)
+    assert kode == 200 and "Buat kelompok Mini Class" in isi
+    assert 'action="%s"' % KELOMPOK in isi and 'name="kuota"' in isi
+
+
+def test_buat_bernilai_tidak_dikenal_ditolak_404(siap, admin):
+    kode, _, _ = minta_admin(siap, DAFTAR + "?buat=ya", admin)
+    assert kode == 404

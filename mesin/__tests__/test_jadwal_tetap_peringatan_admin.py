@@ -211,8 +211,8 @@ def test_blok_daftar_tidak_lagi_memuat_tombol_bertumpuk_ke_butir_menu_lain():
         assert ('href="%s"' % jalur) not in isi, jalur
     # S2: form buat kelompok ada di aksi kepala halaman, bukan lagi di blok daftar.
     assert "Mini A" in isi and "kor_" not in isi
-    kepala = ui.aksi_kepala(TOKEN, GURU_RENDER)
-    assert "Buat kelompok + 8 pertemuan" in kepala and "Mini A" not in kepala
+    kepala = ui.aksi_kepala(GURU_RENDER)
+    assert 'href="%s"' % ui.RUTE_BUAT in kepala and "Mini A" not in kepala
 
 
 def _slot_render(slot_id, status="terbuka", guru="akun_" + "9" * 32, mulai="2026-11-25T03:00:00"):

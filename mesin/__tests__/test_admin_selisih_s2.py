@@ -70,9 +70,10 @@ def test_tabel_kelompok_memuat_kolom_jadwal_dan_kursi():
 
 
 def test_tombol_buat_kelompok_pindah_ke_kepala_dan_tidak_dobel():
-    kepala = mini_ui.aksi_kepala(TOKEN, GURU)
-    assert "+ Buat kelompok" in kepala and 'action="%s"' % mini_ui.RUTE_KELOMPOK in kepala
-    assert "Buat kelompok + 8 pertemuan" in kepala and 'name="reauth"' not in kepala
+    kepala = mini_ui.aksi_kepala(GURU)
+    assert "+ Buat kelompok" in kepala and 'href="%s"' % mini_ui.RUTE_BUAT in kepala
+    assert "<form" not in kepala and 'name="reauth"' not in kepala
+    assert "Buat kelompok + 8 pertemuan" in mini_ui.halaman_buat(TOKEN, GURU)
     daftar = mini_ui.blok_daftar([_kelompok()], GURU, TOKEN)
     assert "+ Buat kelompok" not in daftar
 

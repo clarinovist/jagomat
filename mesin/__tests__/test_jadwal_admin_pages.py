@@ -22,17 +22,12 @@ def test_blok_daftar_memuat_kelompok_dan_escape():
     assert 'name="reauth"' not in isi
 
 
-def test_aksi_kepala_membawa_form_buat_kelompok_yang_sama():
-    """S2: tombol "+ Buat kelompok" pindah ke kepala halaman; form/aksi tidak berubah."""
-    isi = ui.aksi_kepala(TOKEN, GURU)
-    assert ui.COPY_BUAT_TOMBOL in isi and ui.COPY_JEJAK_BUAT in isi
-    assert 'action="%s"' % ui.RUTE_KELOMPOK in isi
-    assert 'name="nama"' in isi and 'name="jumlah"' not in isi
-    assert 'name="kuota"' in isi and 'name="tanggal"' in isi and 'name="jam"' in isi
-    assert "Buat kelompok + 8 pertemuan" in isi
-    assert 'name="reauth"' not in isi
-    # Tanpa akun guru aktif tidak ada tombol buat (sama seperti sebelumnya).
-    assert ui.aksi_kepala(TOKEN, {}) == ""
+def test_aksi_kepala_hanya_tautan_ke_layar_buat_kelompok():
+    """Mockup 7 Des: "+ Buat kelompok" di kepala = tautan ke layar buat (GET ?buat=1), tanpa form di kepala."""
+    isi = ui.aksi_kepala(GURU)
+    assert 'href="%s"' % ui.RUTE_BUAT in isi and ui.COPY_BUAT_TOMBOL in isi
+    assert "<form" not in isi and 'name="nama"' not in isi
+    assert ui.aksi_kepala({}) == ""
     assert "Buat kelompok" not in ui.blok_daftar([], {}, TOKEN)
 
 
@@ -255,3 +250,31 @@ def test_peringatan_bentrok_tampil_sebagai_chip_di_sel_nama():
 
 def test_tanpa_bentrok_sel_nama_tanpa_chip_peringatan():
     assert "Bentrok jadwal guru" not in ui.blok_daftar([_kelompok()], GURU, TOKEN)
+
+
+def test_halaman_buat_dua_kolom_pratinjau_tampil_dan_kuota_pilihan_5_4_3():
+    isi = ui.halaman_buat(TOKEN, GURU, KINI_UJI)
+    assert 'class="admin-form-dua"' in isi
+    assert '<section class="admin-kartu" data-kartu-pratinjau>' in isi
+    assert ('<select name="kuota" required><option value="5" selected>5</option>'
+            '<option value="4">4</option><option value="3">3</option></select>') in isi
+    assert 'type="number" name="kuota"' not in isi
+
+
+def test_halaman_buat_memuat_form_yang_sama_dan_jejak_ke_daftar():
+    isi = ui.halaman_buat(TOKEN, GURU, KINI_UJI)
+    assert 'action="%s"' % ui.RUTE_KELOMPOK in isi and 'name="reauth"' not in isi
+    assert "Buat kelompok + 8 pertemuan" in isi and 'href="%s"' % ui.RUTE_DAFTAR in isi
+    assert isi.count("<form") == 1
+
+
+def test_halaman_buat_urutan_field_ikut_mockup():
+    isi = ui.halaman_buat(TOKEN, GURU, KINI_UJI)
+    urut = [isi.index('name="%s"' % nama) for nama in ("nama", "guru_id", "kuota", "lokasi", "hari1", "hari2",
+                                                        "jam", "tanggal")]
+    assert urut == sorted(urut)
+
+
+def test_halaman_buat_tanpa_guru_tidak_menampilkan_form():
+    isi = ui.halaman_buat(TOKEN, {}, KINI_UJI)
+    assert ui.COPY_TANPA_GURU in isi and "<form" not in isi

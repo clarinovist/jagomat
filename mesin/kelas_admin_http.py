@@ -97,6 +97,25 @@ def _token_form(penangan, principal, kode_aksi: str, isi: dict):
 
 # --- antrean dan detail -----------------------------------------------------------------------
 
+def _guru_form() -> dict:
+    """Peta akun guru aktif untuk form; galat baca = peta kosong (form tampil tanpa pilihan guru)."""
+    try:
+        return jadwal_http.guru_map()
+    except (OSError, ValueError):
+        return {}
+
+
+def _get_buat(penangan, principal) -> None:
+    """Layar penuh "Buat kelompok Mini" (GET `?buat=1`): form yang sama dengan POST `/admin/kelas/kelompok`."""
+    try:
+        token_jadwal = jadwal_http.bentuk_token(penangan, principal, jadwal_http.AKSI_BUAT, {"section": ui.SECTION})
+    except PermissionError:
+        return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
+    isi = jadwal_ui.halaman_buat(token_jadwal, _guru_form(), kini=alur.waktu_sekarang())
+    _kirim(penangan, principal, isi, section=SECTION_DAFTAR, judul=jadwal_ui.JUDUL_BUAT,
+           subjudul=jadwal_ui.SUBJUDUL_BUAT, skrip_tambahan=jadwal_ui.SKRIP_CEK_JADWAL)
+
+
 def _get_antrean(penangan, principal) -> None:
     """Halaman daftar kelompok Mini (chip filter GET) dengan tombol buat di kepala halaman.
 
@@ -105,15 +124,20 @@ def _get_antrean(penangan, principal) -> None:
     `?hasil=` tetap dirender.
     """
     try:
-        kueri = h._query(penangan, diizinkan={"hasil", "mini"})
+        kueri = h._query(penangan, diizinkan={"hasil", "mini", "buat"})
         hasil = kueri.get("hasil")
         if hasil is not None and hasil not in PESAN_HASIL:
             raise ValueError("hasil tidak sah")
         mini = kueri.get("mini", "semua")
         if mini not in jadwal_ui.FILTER_MINI_SAH:
             raise ValueError("filter tidak sah")
+        buat = kueri.get("buat")
+        if buat not in (None, "1"):
+            raise ValueError("buat tidak sah")
     except ValueError:
         return h._tidak_ada(penangan)
+    if buat == "1":
+        return _get_buat(penangan, principal)
     try:
         with _buka() as kon:
             daftar = store.antrean(kon)
@@ -136,11 +160,8 @@ def _get_antrean(penangan, principal) -> None:
     isi = ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
     aksi_header = ""
     if kelompok is not None and token_jadwal is not None:
-        try:
-            guru = jadwal_http.guru_map()
-        except (OSError, ValueError):
-            guru = {}
-        aksi_header = jadwal_ui.aksi_kepala(token_jadwal, guru, kini=alur.waktu_sekarang())
+        guru = _guru_form()
+        aksi_header = jadwal_ui.aksi_kepala(guru)
         isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu)
     _kirim(penangan, principal, jadwal_ui.umpan_hasil(PESAN_HASIL.get(hasil, "")) + isi,
            section=SECTION_DAFTAR, judul=None, subjudul=jadwal_ui.SUBJUDUL_DAFTAR, aksi_header=aksi_header,
