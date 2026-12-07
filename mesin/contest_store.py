@@ -269,8 +269,8 @@ def _rakit_fokus_anak(kon, siswa_id: int, sekarang: int, seed: int, katalog: Seq
     dicari = {template.id: template for template in katalog}
     pilihan = [dicari[template_id] for template_id in fokus_templates if template_id in dicari]
     larangan, _ = _riwayat(kon, siswa_id)
-    hari = CC.hari_contoh(sekarang)
-    contoh = {CC.tanda_contoh(template.id, siswa_id, hari) for template in pilihan} - {None}
+    contoh = {C.tanda_tangan(soal) for soal in CC.contoh_anak(kon, siswa_id, [t.id for t in pilihan], sekarang).values()
+              if soal is not None}
     return S.rakit_fokus(seed, pilihan, frozenset().union(*larangan, contoh))
 
 

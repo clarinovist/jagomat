@@ -1,4 +1,5 @@
 """Latihan Fokus: tabel tanda `lomba_sesi_fokus` (lazy), perakit `rakit_fokus`, pemilihan jenis, dan agregat."""
+import dataclasses
 import json
 
 import pytest
@@ -249,13 +250,16 @@ def test_larangan_contoh_benar_benar_mengubah_rakitan_saat_contoh_bertabrakan(ko
     # jadi bila larangan contoh hilang, sesi Fokus anak ini akan memuat soal yang sama persis dengan contoh orang tua.
     pilihan = _jenis_bilangan()
     acuan = T.mulai_atau_lanjut(kon, anak_lain, SEKARANG, seed=5, fokus_templates=pilihan)
+    dicari = {t.id: t for t in contest_templates.katalog()}
+    rakitan = S.rakit_fokus(5, [dicari[i] for i in pilihan], frozenset())
+    assert [C.tanda_tangan(b.soal) for b in rakitan.butir] == [tanda for _, tanda in _tanda_sesi(kon, acuan.id)]
     tabrak = {}
-    for template_id, tanda in _tanda_sesi(kon, acuan.id):
-        tabrak.setdefault(template_id, tanda)
-    monkeypatch.setattr(CC, "tanda_contoh", lambda template_id, siswa_id, hari: tabrak.get(template_id))
+    for butir in rakitan.butir:
+        tabrak.setdefault(butir.soal.template_id, butir.soal)
+    monkeypatch.setattr(CC, "contoh_anak", lambda kon_, siswa_id, template_ids, sekarang: dict(tabrak))
     fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=5, fokus_templates=pilihan)
     tanda_fokus = {tanda for _, tanda in _tanda_sesi(kon, fokus.id)}
-    assert tabrak and not (tanda_fokus & set(tabrak.values()))
+    assert tabrak and not (tanda_fokus & {C.tanda_tangan(soal) for soal in tabrak.values()})
 
 
 def test_jenis_untuk_fokus_tanpa_riwayat_kosong(kon, anak):
@@ -313,3 +317,43 @@ def test_sesi_fokus_bernilai_tertinggi_tidak_membuat_latihan_biasa_kehilangan_st
 
     assert CA.sesi_terbaik(kon, anak, latihan1.id, SEKARANG + 99999) is True
     assert CA.sesi_terbaik(kon, anak, fokus.id, SEKARANG + 99999) is False
+
+
+def test_tanda_tersimpan_memuat_sesi_berjalan_anak_itu_saja(kon, anak, anak_lain):
+    berjalan = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=4)
+    lain = T.mulai_atau_lanjut(kon, anak_lain, SEKARANG, seed=8)
+    milik = {tanda for _, tanda in _tanda_sesi(kon, berjalan.id)}
+    jenis = {template_id for template_id, _ in _tanda_sesi(kon, berjalan.id)}
+    hanya_lain = {tanda for template_id, tanda in _tanda_sesi(kon, lain.id) if template_id in jenis} - milik
+    tersimpan = CC.tanda_tersimpan(kon, anak, jenis)
+    assert tersimpan == milik
+    assert not hanya_lain & tersimpan
+    assert CC.tanda_tersimpan(kon, anak, []) == frozenset()
+
+
+def test_contoh_anak_tidak_pernah_sama_dengan_soal_tersimpan(kon, anak):
+    sesi = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=4)
+    milik = _tanda_sesi(kon, sesi.id)
+    contoh = CC.contoh_anak(kon, anak, [template_id for template_id, _ in milik], SEKARANG)
+    tanda_contoh = {C.tanda_tangan(soal) for soal in contoh.values() if soal is not None}
+    assert not tanda_contoh & {tanda for _, tanda in milik}
+
+
+def test_contoh_anak_menghindari_soal_sesi_berjalan_saat_bertabrakan(kon, anak, monkeypatch):
+    # Percobaan pertama contoh dipaksa sama persis (tanda tangan) dengan soal di sesi anak yang masih berjalan.
+    sesi = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=4)
+    template_id, tanda = _tanda_sesi(kon, sesi.id)[0]
+    parameter = tanda.split("|", 1)[1]
+    asli, panggilan = C.buat_soal, []
+
+    def buat_palsu(template, rng):
+        soal = asli(template, rng)
+        panggilan.append(template.id)
+        if template.id == template_id and panggilan.count(template_id) == 1:
+            return dataclasses.replace(soal, parameter=parameter)
+        return soal
+
+    monkeypatch.setattr(C, "buat_soal", buat_palsu)
+    contoh = CC.contoh_anak(kon, anak, [template_id], SEKARANG)[template_id]
+    assert panggilan.count(template_id) >= 2                       # tabrakan pertama memang terjadi
+    assert contoh is not None and C.tanda_tangan(contoh) != tanda

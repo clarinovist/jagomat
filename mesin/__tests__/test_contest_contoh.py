@@ -1,4 +1,5 @@
 """Soal contoh kartu "Sering salah": deterministik per anak, jenis, dan hari WIB; murni tanpa DB."""
+import random
 import sys
 from pathlib import Path
 
@@ -53,3 +54,19 @@ def test_tanda_contoh_sama_dengan_tanda_tangan_soal_contoh_yang_dibuat():
 
     assert isinstance(soal, C.SoalLomba)
     assert CC.tanda_contoh(JENIS, 7, hari) == C.tanda_tangan(soal)
+
+
+def test_contoh_menghindari_tanda_tangan_yang_dilarang():
+    hari = CC.hari_contoh(SEKARANG)
+    pertama = CC.contoh_soal(JENIS, 7, hari)
+    pengganti = CC.contoh_soal(JENIS, 7, hari, frozenset({C.tanda_tangan(pertama)}))
+    assert pengganti is not None and C.tanda_tangan(pengganti) != C.tanda_tangan(pertama)
+    assert CC.tanda_contoh(JENIS, 7, hari, frozenset({C.tanda_tangan(pertama)})) == C.tanda_tangan(pengganti)
+
+
+def test_semua_percobaan_bertabrakan_berarti_tanpa_contoh():
+    hari = CC.hari_contoh(SEKARANG)
+    template = {t.id: t for t in contest_templates.katalog()}[JENIS]
+    semua = frozenset(C.tanda_tangan(C.buat_soal(template, random.Random(CC._seed(JENIS, 7, hari, n))))
+                      for n in range(CC.MAKS_PERCOBAAN_CONTOH))
+    assert CC.contoh_soal(JENIS, 7, hari, semua) is None

@@ -196,8 +196,8 @@ def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[
 def _sering_salah(kon, siswa_id: int, kini: int, paket_id: str, baca_saja: bool) -> Tuple[JenisContoh, ...]:
     """Tiga jenis yang paling sering salah beserta contoh baru per jenis; tanpa tulis bila `baca_saja`."""
     jenis = R.jenis_sering_salah(kon, siswa_id, kini, JUMLAH_SERING_SALAH, paket_id=paket_id, baca_saja=baca_saja)
-    hari = CC.hari_contoh(kini)
-    return tuple(JenisContoh(j.label, j.salah, j.total, CC.contoh_soal(j.template_id, siswa_id, hari)) for j in jenis)
+    contoh = CC.contoh_anak(kon, siswa_id, [j.template_id for j in jenis], kini)
+    return tuple(JenisContoh(j.label, j.salah, j.total, contoh[j.template_id]) for j in jenis)
 
 
 def _butir(data: RingkasLomba) -> list:

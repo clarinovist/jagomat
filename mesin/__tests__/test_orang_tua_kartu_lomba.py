@@ -5,6 +5,7 @@ fixture `dunia` dari test_orang_tua_http (sakelar `OSN_LOMBA` lewat env, penugas
 Data sepenuhnya sintetis di tmp_path; waktu dipalsukan lewat `orang_tua_kartu_lomba.waktu_kini`.
 """
 import dataclasses
+import html
 import re
 import datetime
 import json
@@ -367,14 +368,22 @@ def _tanpa_contoh(isi):
 def test_kartu_tidak_memuat_soal_kunci_atau_pembahasan(ortu):
     _tugaskan_dan_isi(ortu)
     with ortu.server.buka() as kon:
-        tersimpan = kon.execute("SELECT pembahasan_json FROM lomba_soal").fetchall()
+        tersimpan = kon.execute("SELECT teks, svg, kunci, pembahasan_json FROM lomba_soal").fetchall()
     pembahasan = [p for baris in tersimpan for p in json.loads(baris["pembahasan_json"])]
 
-    isi = _tanpa_contoh(_halaman_raka(ortu))
+    isi_utuh = _halaman_raka(ortu)
+    isi = _tanpa_contoh(isi_utuh)
     kartu = _bagian_kartu(isi).lower()
 
     assert pembahasan and not [p for p in pembahasan if p in isi]
     assert not [kata for kata in KATA_TERLARANG if kata in kartu]
+    # Contoh boleh berteks sama (template tanpa angka di teks), tetapi tidak boleh soal yang SAMA dengan soal tersimpan
+    # anak (teks, gambar, dan jawaban sekaligus): halaman ini terbuka dari akun anak.
+    blok = re.findall(r'<details class="ortu-contoh">.*?</details>', isi_utuh, flags=re.S)
+    assert blok
+    sama = [b["teks"] for b in tersimpan for k in blok
+            if html.escape(b["teks"]) in k and b["svg"] in k and kartu_lomba.COPY_JAWABAN_CONTOH % html.escape(b["kunci"]) in k]
+    assert not sama
 
 
 def test_galat_baca_lomba_tidak_menjatuhkan_halaman_orang_tua(ortu, monkeypatch):
