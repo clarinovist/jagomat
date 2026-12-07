@@ -501,11 +501,12 @@ def test_gabung_jurnal_gagal_tetap_membawa_jejak_pin():
     assert [baris.aksi for baris in hasil.baris] == ["PIN tirai dihapus admin"]
 
 
-def test_riwayat_gagal_dengan_baris_menampilkan_tabel_dan_galat_sebagian():
+def test_riwayat_gagal_dengan_baris_menampilkan_rincian_dan_galat_sebagian():
     hasil = riwayat.HasilRiwayat((riwayat.BarisRiwayat(KINI, "PIN tirai dihapus admin", "admin-uji"),),
                                  dipindai=0, gagal=True)
     isi = admin_anak_pages.render_detail(_detail(), tab="riwayat", riwayat=hasil)
-    assert "<table" in isi
+    # Ikut mockup 7 Des 2026: riwayat anak jadi daftar rincian, bukan tabel.
+    assert '<dl class="admin-rincian" aria-label="Riwayat anak">' in isi
     assert "PIN tirai dihapus admin" in isi
     assert "Jurnal admin belum bisa dibaca sekarang" in isi
 
