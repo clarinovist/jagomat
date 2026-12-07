@@ -23,7 +23,7 @@ RUTE_KELOMPOK = "/admin/kelas/kelompok"
 RUTE_DAFTAR = "/admin/kelas"
 JUDUL_DAFTAR = "Kelompok Mini"
 # Jadwal ringkas (hari & jam WIB) dan kotak kursi masuk tabel supaya satu kelompok terbaca tanpa membuka detail.
-KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Kursi", "Pertemuan berikut", "Peringatan", "Aksi")
+KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Kursi", "Pertemuan berikut", "Aksi")
 HARI_WIB = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 COPY_JADWAL_KOSONG = "Belum dijadwalkan"
 COPY_PRATINJAU = "Pratinjau pertemuan"
@@ -278,6 +278,13 @@ def _peringatan_kelompok(kelompok: Mapping) -> str:
     return COPY_BENTROK_KOLOM % jumlah if jumlah > 0 else STRIP
 
 
+def _peringatan_chip(kelompok: Mapping) -> str:
+    """Chip peringatan bentrok di sel nama (kolom Peringatan dilebur ke sini, mockup L.mini); kosong bila tidak bentrok."""
+    if int(kelompok.get("bentrok", 0)) <= 0:
+        return ""
+    return " " + admin_pola.chip(_peringatan_kelompok(kelompok), "perhatian")
+
+
 def _opsi_hari() -> str:
     """Pilihan hari Senin..Minggu (nilai 0..6, sama dengan `date.weekday()`)."""
     return '<option value="">Pilih hari</option>' + "".join(
@@ -375,26 +382,25 @@ def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping)
     kursi = '<span class="admin-kursi-sisa">%s</span>' % kursi
     tautan = "%s?id=%s" % (RUTE_KELOMPOK, _e(kelompok["id"]))
     sel = (
-        '<a class="admin-tautan admin-kelompok-nama" href="%s">%s</a>' % (tautan, _e(kelompok["nama"])),
+        '<a class="admin-tautan admin-kelompok-nama" href="%s">%s</a>%s'
+        % (tautan, _e(kelompok["nama"]), _peringatan_chip(kelompok)),
         _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
         jadwal_ringkas(kelompok),
         kursi,
         _e(_waktu(kelompok["berikut"])),
-        _e(_peringatan_kelompok(kelompok)),
         '<a class="admin-tombol admin-tombol-sekunder" href="%s">Buka</a>' % tautan,
     )
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi)
                                     for label, isi in zip(KEPALA_DAFTAR, sel))
 
 
-def _tabel_kelompok(baris: str, jumlah: int) -> str:
+def _tabel_kelompok(baris: str) -> str:
+    """Tabel daftar Mini tanpa judul kartu dan tanpa petunjuk geser (mockup L.mini); wrap tetap bisa digulir lewat keyboard."""
     kepala = "".join('<th scope="col">%s</th>' % _e(label) for label in KEPALA_DAFTAR)
-    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>%s</h2>'
-            '<span class="admin-meta">%d tampil</span></div>'
-            '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+    return ('<section class="admin-kartu admin-kartu-tabel">'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s">'
             '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
-            '</div></section>' % (_e(JUDUL_DAFTAR), jumlah, _e(JUDUL_DAFTAR), kepala, baris))
+            '</div></section>' % (_e(JUDUL_DAFTAR), kepala, baris))
 
 
 def _kelompok_kosong(guru: Mapping[str, str], filter: str) -> str:
@@ -438,7 +444,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, fi
     peta_tunggu = tunggu or {}
     tampil = [b for b in daftar if _cocok_filter(b, filter, peta_tunggu)]
     baris = "".join(_baris_kelompok(b, guru, peta_tunggu) for b in tampil)
-    tabel = _tabel_kelompok(baris, len(tampil)) if tampil else _kelompok_kosong(guru, filter)
+    tabel = _tabel_kelompok(baris) if tampil else _kelompok_kosong(guru, filter)
     catatan = "<p class=\"admin-meta\">%s</p>" % _e(COPY_TANPA_GURU) if tampil and not guru else ""
     return "%s%s%s" % (_baris_saring(daftar, peta_tunggu, filter), tabel, catatan)
 

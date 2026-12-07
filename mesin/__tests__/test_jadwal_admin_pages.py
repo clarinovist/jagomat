@@ -217,3 +217,41 @@ def test_halaman_kelompok_menampilkan_nama_anak_anggota_dan_fallback():
     assert "Budi &lt;script&gt; (#48)" in isi
     assert "<script>" not in isi
     assert "Anak #49" in isi
+
+
+# --- Mockup 7 Des (L.mini, L.miniBaru, L.miniD): daftar 6 kolom, layar buat, detail ---------------
+
+KINI_UJI = "2026-12-07T10:00:00"
+TOKENS_UJI = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
+
+
+def _sesi_uji(ke, mulai, dibatalkan=0):
+    return {"id": 100 + ke, "ke": ke, "menit": 60, "dibatalkan": dibatalkan, "mulai": mulai}
+
+
+def _detail_uji(sesi):
+    return {"kelompok": {"id": "klp_" + "a" * 32, "paket": "mini", "nama": "Mini A", "lokasi": "Ruang 1",
+                         "guru_id": "akun_" + "9" * 32, "kuota": 5},
+            "anggota": [{"order_id": "kor_" + "b" * 32, "siswa_id": 12, "paket": "mini",
+                         "berakhir": "2026-12-20T10:00:00"}],
+            "sesi": sesi, "terisi": 1}
+
+
+def _sel_kelompok(isi):
+    return re.search(r'<td data-l="Kelompok">(.*?)</td>', isi, re.S).group(1)
+
+
+def test_daftar_enam_kolom_tanpa_kolom_peringatan_geser_atau_judul_kartu():
+    isi = ui.blok_daftar([_kelompok()], GURU, TOKEN)
+    assert len(ui.KEPALA_DAFTAR) == 6 and "Peringatan" not in ui.KEPALA_DAFTAR
+    assert 'data-l="Peringatan"' not in isi and "Geser tabel" not in isi
+    assert "<h2>Kelompok Mini</h2>" not in isi and 'aria-label="Kelompok Mini"' in isi
+
+
+def test_peringatan_bentrok_tampil_sebagai_chip_di_sel_nama():
+    isi = ui.blok_daftar([{**_kelompok(), "bentrok": 2}], GURU, TOKEN)
+    assert "Bentrok jadwal guru: 2 pertemuan" in _sel_kelompok(isi)
+
+
+def test_tanpa_bentrok_sel_nama_tanpa_chip_peringatan():
+    assert "Bentrok jadwal guru" not in ui.blok_daftar([_kelompok()], GURU, TOKEN)
