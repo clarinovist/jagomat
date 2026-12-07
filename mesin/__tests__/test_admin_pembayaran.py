@@ -260,7 +260,7 @@ def test_render_escape_status_asing_dan_cta_menurut_status():
             S.BarisBayar(S.JENIS_KELAS, "kor_" + "1" * 32, 250007, S.S_MENUNGGU, T0)]
     isi = _render(item)
     assert "<b>x</b>" not in isi and "<script>" not in isi
-    assert "Rp39." in isi and 'class="admin-digit-unik"' in isi      # nominal persis, kode unik disorot
+    assert "Rp39.798" in isi and 'class="admin-digit-unik"' not in isi      # nominal persis, tanpa sorotan kode unik (mockup)
     assert ui.COPY_PERIKSA in isi and ui.COPY_DETAIL in isi
     assert "Latihan Harian" in isi and "Paket Belajar" in isi
 

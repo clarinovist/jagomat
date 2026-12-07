@@ -20,7 +20,7 @@ import admin_pembayaran_semua as S
 import admin_pola
 import admin_tagihan_pages as tagihan_pages
 from admin_komponen import e
-from admin_verifikasi_pages import nominal_sorot
+from pesanan_transfer_pages import rupiah
 
 RUTE = S.RUTE_KOTAK_MASUK
 RUTE_TAGIHAN = S.RUTE_TAGIHAN
@@ -158,8 +158,8 @@ def _sel_jenis(item: S.BarisBayar) -> str:
 
 
 def _sel_nominal(item: S.BarisBayar) -> str:
-    """Nominal persis (tiga digit kode unik disorot) rata kanan + jumlah bukti bila ada."""
-    teks = nominal_sorot(item.nominal) if item.nominal else "—"
+    """Nominal persis rata kanan, tanpa sorotan kode unik (mockup Kotak masuk) + jumlah bukti bila ada."""
+    teks = e(rupiah(item.nominal)) if item.nominal else "—"
     if item.jumlah_bukti:
         teks += '<br><span class="admin-meta">%s</span>' % e(COPY_BUKTI_KE % item.jumlah_bukti)
     return teks
