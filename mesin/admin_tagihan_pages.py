@@ -6,8 +6,7 @@ Aksi yang tidak bisa dibatalkan (mis. catat pengembalian dana) ditaruh pemanggil
 
 Modul ini murni: tanpa I/O dan tanpa form sendiri (token tetap dibuat modul pemanggil dengan pola yang sudah ada).
 Semua teks dari pemanggil di-escape; `bahaya_html` sengaja sudah aman. Waktu manusiawi lewat
-`admin_pola.tanggal_wib`, chip lewat `admin_pola.chip`, dan tabel bukti memakai `admin-tabel-kartu` supaya di lebar
-390 px tidak ada tautan bukti yang harus digeser.
+`admin_pola.tanggal_wib`, chip lewat `admin_pola.chip`, dan daftar bukti memakai butir tanpa tabel, jadi tidak ada yang perlu digeser.
 """
 from __future__ import annotations
 
@@ -42,10 +41,10 @@ NADA_STATUS = {
     "ditolak": "bahaya",
     "kedaluwarsa": "bahaya",
 }
-KEADAAN_BUKTI = {"menunggu": "Menunggu keputusan", "diputuskan": "Sudah diputuskan", "dihapus": "Dihapus (retensi)"}
+KEADAAN_BUKTI = {"menunggu": "Menunggu", "diputuskan": "Sudah diputuskan", "dihapus": "Dihapus (retensi)"}
+NADA_KEADAAN = {"menunggu": "perhatian", "diputuskan": "netral", "dihapus": "netral"}
 LABEL_MIME = {"image/jpeg": "JPEG", "image/png": "PNG", "application/pdf": "PDF"}
 BYTE_PER_KB = 1024
-_KOLOM_BUKTI = ("Bukti", "Diunggah", "Jenis", "Ukuran", "Keadaan", "Aksi")
 
 
 def label_anak(nama: Optional[str], siswa_id) -> str:
@@ -127,7 +126,7 @@ def _sel_bukti(bukti: Mapping) -> tuple:
             e(bukti["jalur"]), e(COPY_BUKA))
     return (e("Bukti %d" % bukti.get("nomor", 0)), tanggal(bukti.get("waktu")),
             e(LABEL_MIME.get(bukti.get("mime") or "", "Berkas")), e(_ukuran(bukti)),
-            e(KEADAAN_BUKTI.get(keadaan, "Menunggu keputusan")), tautan)
+            admin_pola.chip(KEADAAN_BUKTI.get(keadaan, KEADAAN_BUKTI["menunggu"]), NADA_KEADAAN.get(keadaan, "netral")), tautan)
 
 
 def _bagian_bukti(isi: str) -> str:
@@ -135,24 +134,22 @@ def _bagian_bukti(isi: str) -> str:
             '%s</section>' % isi)
 
 
-def bukti(daftar: Sequence[Mapping]) -> str:
-    """Bagian Bukti: satu baris per bukti + statusnya, tautan Buka ke rute bukti yang sudah ada per jenis.
+def _butir_bukti(bukti: Mapping) -> str:
+    """Satu bukti sebagai butir: nomor, jenis, waktu, dan ukuran; lalu chip keadaan dan tautan (Buka, atau Unduh PDF)."""
+    nomor, waktu, jenis, ukuran, chip, tautan = _sel_bukti(bukti)
+    return ('<li><p><strong>%s</strong> · %s · %s <span class="admin-meta">%s</span></p>'
+            '<p>%s %s</p></li>' % (nomor, jenis, waktu, ukuran, chip, tautan))
 
-    Tanpa bukti cukup satu kalimat (seperti mockup): tanpa tabel dan tanpa petunjuk geser. Di lebar HP tabel
-    berubah menjadi kartu per bukti (`admin-tabel-kartu`), jadi tombol Buka tidak perlu digeser.
+
+def bukti(daftar: Sequence[Mapping]) -> str:
+    """Bagian Bukti: satu butir per bukti dengan chip keadaan dan tautan ke rute bukti yang sudah ada.
+
+    Tanpa bukti cukup satu kalimat (seperti mockup). Daftar butir, bukan tabel, jadi tidak ada yang perlu digeser.
     """
     if not daftar:
         return _bagian_bukti('<p class="admin-meta admin-bukti-kosong">%s</p>' % e(COPY_BUKTI_KOSONG))
-    baris = "".join(
-        "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(nama), nilai)
-                                for nama, nilai in zip(_KOLOM_BUKTI, _sel_bukti(b)))
-        for b in daftar)
-    kepala_tabel = "".join('<th scope="col">%s</th>' % e(nama) for nama in _KOLOM_BUKTI)
-    return _bagian_bukti(
-        '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Bukti transfer">'
-        '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
-        '</div>' % (kepala_tabel, baris))
+    butir = "".join(_butir_bukti(b) for b in daftar)
+    return _bagian_bukti('<ul class="kurikulum-daftar" aria-label="Bukti transfer">%s</ul>' % butir)
 
 
 def _satu_langkah(langkah: Mapping) -> str:

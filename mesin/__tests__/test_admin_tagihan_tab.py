@@ -92,11 +92,24 @@ def test_bukti_kosong_hanya_kalimat_tanpa_tabel_dan_petunjuk_geser():
     assert 'class="admin-meta admin-bukti-kosong"' in isi
 
 
-def test_bukti_berisi_tetap_tabel_dengan_petunjuk_geser():
-    bukti = {"nomor": 1, "keadaan": "menunggu", "waktu": None, "mime": "image/jpeg", "ukuran": 1024, "jalur": None}
+def test_bukti_berisi_tampil_daftar_butir_dengan_chip_dan_tautan_buka():
+    bukti = {"nomor": 1, "keadaan": "menunggu", "waktu": None, "mime": "image/jpeg", "ukuran": 1024,
+             "jalur": "/admin/pesanan/bukti?id=1"}
     isi = tagihan_ui.bukti([bukti])
-    assert "<table" in isi and "admin-geser" in isi and tagihan_ui.COPY_BUKTI_KOSONG not in isi
-    assert '<th scope="col">Keadaan</th>' in isi
+    assert '<ul class="kurikulum-daftar" aria-label="Bukti transfer">' in isi
+    assert "<table" not in isi and "admin-geser" not in isi and tagihan_ui.COPY_BUKTI_KOSONG not in isi
+    assert 'admin-chip admin-chip-perhatian">Menunggu</span>' in isi and ">Buka</a>" in isi
+
+
+@pytest.mark.parametrize("keadaan, teks_chip, nada", [
+    ("menunggu", "Menunggu", "perhatian"),
+    ("diputuskan", "Sudah diputuskan", "netral"),
+    ("dihapus", "Dihapus (retensi)", "netral"),
+])
+def test_chip_keadaan_bukti_mengikuti_status_bukti(keadaan, teks_chip, nada):
+    bukti = {"nomor": 2, "keadaan": keadaan, "waktu": None, "mime": "application/pdf", "ukuran": 2048, "jalur": None}
+    isi = tagihan_ui.bukti([bukti])
+    assert 'admin-chip admin-chip-%s">%s</span>' % (nada, teks_chip) in isi
 
 
 def test_tab_bukti_tanpa_bukti_menampilkan_kalimat_biasa(bayar, admin, lunas):
