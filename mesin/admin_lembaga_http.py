@@ -22,6 +22,7 @@ import admin_lembaga_pages as ui
 import admin_security
 import auth
 import database
+import lembaga_baca
 import lembaga_jurnal
 import lembaga_koordinator as koordinator
 import lembaga_store as toko
@@ -155,7 +156,7 @@ def tangani_get(penangan, jalur) -> bool:
                 for b, a in lembaga
             }
             riwayat = _riwayat_tampil(kon, lembaga)
-            sejak = toko.tanggal_anggota(kon)
+            sejak = lembaga_baca.tanggal_anggota(kon)
         calon = tuple(g for g in nama_guru_aktif() if g not in terikat)
         token = _token_form(penangan, principal, lembaga, anak_guru)
     except ValueError:

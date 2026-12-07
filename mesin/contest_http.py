@@ -25,6 +25,7 @@ from typing import Dict, Optional, Tuple
 import contest_anak
 import contest_awal
 import contest_fokus as CF
+import contest_fokus_mulai
 import contest_fokus_pages as FP
 import contest_gate
 import contest_pages as P
@@ -460,8 +461,7 @@ def _mulai_fokus(kon, siswa_id: int, sekarang: int) -> _Respons:
     paket, jenis = _fokus_tersedia(kon, siswa_id, sekarang)
     durasi = paket.format_mode(PK.MODE_LATIHAN).durasi_detik
     try:
-        sesi = K.mulai_atau_lanjut(kon, siswa_id, sekarang, mode=PK.MODE_LATIHAN, durasi_detik=durasi,
-                                   paket_id=paket.id, fokus_templates=jenis)
+        sesi = contest_fokus_mulai.mulai(kon, siswa_id, sekarang, jenis, durasi_detik=durasi, paket_id=paket.id)
     except contest_session.GagalMerakitSesi:
         return _halaman_biasa(P.halaman_gagal_siapkan(), 503)
     return _alihkan(P.alamat_sesi(sesi.id))

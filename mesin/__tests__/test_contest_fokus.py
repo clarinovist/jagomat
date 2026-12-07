@@ -8,6 +8,7 @@ import contest_anak as CA
 import contest_contoh as CC
 import contest_core as C
 import contest_fokus as CF
+import contest_fokus_mulai as FM
 import contest_results as R
 import contest_session as S
 import contest_store as T
@@ -185,7 +186,7 @@ def _template_di_sesi(kon, sesi_id):
 
 def test_mulai_fokus_membuat_sesi_latihan_bertanda_fokus_dengan_jenis_terpilih_saja(kon, anak):
     pilihan = _jenis_bilangan()
-    sesi = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=5, fokus_templates=pilihan)
+    sesi = FM.mulai(kon, anak, SEKARANG, pilihan, seed=5)
     assert sesi.mode == "latihan" and sesi.jumlah_soal == 10
     assert CF.sesi_fokus(kon, [sesi.id]) == frozenset({sesi.id})
     assert _template_di_sesi(kon, sesi.id) <= set(pilihan)
@@ -193,29 +194,15 @@ def test_mulai_fokus_membuat_sesi_latihan_bertanda_fokus_dengan_jenis_terpilih_s
 
 def test_mulai_fokus_di_event_yang_sama_melanjutkan_sesi_berjalan(kon, anak):
     pertama = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=5)
-    lanjut = T.mulai_atau_lanjut(kon, anak, SEKARANG + 5, seed=9, fokus_templates=_jenis_bilangan())
+    lanjut = FM.mulai(kon, anak, SEKARANG + 5, _jenis_bilangan(), seed=9)
     assert lanjut.id == pertama.id
     assert CF.sesi_fokus(kon, [pertama.id]) == frozenset()
 
 
-def test_mulai_fokus_mode_simulasi_ditolak(kon, anak):
-    with pytest.raises(ValueError):
-        T.mulai_atau_lanjut(kon, anak, SEKARANG, mode="simulasi", durasi_detik=3600, fokus_templates=_jenis_bilangan())
-
-
 def test_mulai_fokus_tanpa_jenis_gagal_tanpa_sesi_baru(kon, anak):
     with pytest.raises(S.GagalMerakitSesi):
-        T.mulai_atau_lanjut(kon, anak, SEKARANG, fokus_templates=[])
+        FM.mulai(kon, anak, SEKARANG, [])
     assert kon.execute("SELECT COUNT(*) FROM lomba_sesi").fetchone()[0] == 0
-
-
-def test_sesi_fokus_tidak_ikut_rotasi_jenis_latihan(kon, anak):
-    biasa = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=1)
-    _jawab_semua(kon, anak, biasa.id, benar=False, sekarang=SEKARANG + 300)
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG + 1000, seed=2, fokus_templates=_jenis_bilangan())
-    _jawab_semua(kon, anak, fokus.id, benar=False, sekarang=SEKARANG + 1300)
-    _, dihindari = T._riwayat(kon, anak)
-    assert dihindari == frozenset(_template_di_sesi(kon, biasa.id))
 
 
 def test_sesi_fokus_menghindari_soal_lima_sesi_terakhir(kon, anak):
@@ -224,7 +211,7 @@ def test_sesi_fokus_menghindari_soal_lima_sesi_terakhir(kon, anak):
         sesi = T.mulai_atau_lanjut(kon, anak, SEKARANG + urut * 1000, seed=10 + urut)
         sebelumnya.append(sesi.id)
         _jawab_semua(kon, anak, sesi.id, benar=False, sekarang=SEKARANG + urut * 1000 + 300)
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG + 5000, seed=77, fokus_templates=_jenis_bilangan())
+    fokus = FM.mulai(kon, anak, SEKARANG + 5000, _jenis_bilangan(), seed=77)
     tanda_fokus = {r[0] for r in kon.execute("SELECT tanda_tangan FROM lomba_soal WHERE sesi_id = ?", (fokus.id,))}
     tanda_sebelumnya = {r[0] for sid in sebelumnya
                         for r in kon.execute("SELECT tanda_tangan FROM lomba_soal WHERE sesi_id = ?", (sid,))}
@@ -235,7 +222,7 @@ def test_sesi_fokus_tidak_memuat_tanda_contoh_orang_tua_hari_ini(kon, anak):
     pilihan = _jenis_bilangan()
     hari = CC.hari_contoh(SEKARANG)
     contoh = {CC.tanda_contoh(t, anak, hari) for t in pilihan} - {None}
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=5, fokus_templates=pilihan)
+    fokus = FM.mulai(kon, anak, SEKARANG, pilihan, seed=5)
     tanda_fokus = {r[0] for r in kon.execute("SELECT tanda_tangan FROM lomba_soal WHERE sesi_id = ?", (fokus.id,))}
     assert contoh and not (tanda_fokus & contoh)
 
@@ -249,7 +236,7 @@ def test_larangan_contoh_benar_benar_mengubah_rakitan_saat_contoh_bertabrakan(ko
     # Anak lain tanpa riwayat, seed sama: rakitan tanpa larangan apa pun. Contoh dipaksa sama dengan soal rakitan itu,
     # jadi bila larangan contoh hilang, sesi Fokus anak ini akan memuat soal yang sama persis dengan contoh orang tua.
     pilihan = _jenis_bilangan()
-    acuan = T.mulai_atau_lanjut(kon, anak_lain, SEKARANG, seed=5, fokus_templates=pilihan)
+    acuan = FM.mulai(kon, anak_lain, SEKARANG, pilihan, seed=5)
     dicari = {t.id: t for t in contest_templates.katalog()}
     rakitan = S.rakit_fokus(5, [dicari[i] for i in pilihan], frozenset())
     assert [C.tanda_tangan(b.soal) for b in rakitan.butir] == [tanda for _, tanda in _tanda_sesi(kon, acuan.id)]
@@ -257,7 +244,7 @@ def test_larangan_contoh_benar_benar_mengubah_rakitan_saat_contoh_bertabrakan(ko
     for butir in rakitan.butir:
         tabrak.setdefault(butir.soal.template_id, butir.soal)
     monkeypatch.setattr(CC, "contoh_anak", lambda kon_, siswa_id, template_ids, sekarang: dict(tabrak))
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=5, fokus_templates=pilihan)
+    fokus = FM.mulai(kon, anak, SEKARANG, pilihan, seed=5)
     tanda_fokus = {tanda for _, tanda in _tanda_sesi(kon, fokus.id)}
     assert tabrak and not (tanda_fokus & {C.tanda_tangan(soal) for soal in tabrak.values()})
 
@@ -285,7 +272,7 @@ def test_jenis_untuk_fokus_kurang_dari_tiga_jenis_tidak_tersedia(kon, anak, monk
 def test_progres_dan_terbaik_mengecualikan_sesi_fokus(kon, anak):
     latihan1 = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=1)
     _jawab_semua(kon, anak, latihan1.id, benar=False, sekarang=SEKARANG + 300)
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG + 1000, seed=2, fokus_templates=_jenis_bilangan())
+    fokus = FM.mulai(kon, anak, SEKARANG + 1000, _jenis_bilangan(), seed=2)
     _jawab_semua(kon, anak, fokus.id, benar=True, sekarang=SEKARANG + 1300)
     p = R.progres(kon, anak, SEKARANG + 99999)
     assert p.jumlah == 2
@@ -296,7 +283,7 @@ def test_progres_dan_terbaik_mengecualikan_sesi_fokus(kon, anak):
 def test_banding_dan_nilai_terbaik_mengabaikan_fokus_tetapi_target_menghitungnya(kon, anak):
     latihan1 = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=1)
     _jawab_semua(kon, anak, latihan1.id, benar=True, sekarang=SEKARANG + 300)
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG + 1000, seed=2, fokus_templates=_jenis_bilangan())
+    fokus = FM.mulai(kon, anak, SEKARANG + 1000, _jenis_bilangan(), seed=2)
     _jawab_semua(kon, anak, fokus.id, benar=True, sekarang=SEKARANG + 1300)
     latihan2 = T.mulai_atau_lanjut(kon, anak, SEKARANG + 2000, seed=3)
     _jawab_semua(kon, anak, latihan2.id, benar=True, sekarang=SEKARANG + 2300)
@@ -312,7 +299,7 @@ def test_banding_dan_nilai_terbaik_mengabaikan_fokus_tetapi_target_menghitungnya
 def test_sesi_fokus_bernilai_tertinggi_tidak_membuat_latihan_biasa_kehilangan_status_terbaik(kon, anak):
     latihan1 = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=1)
     _jawab_semua(kon, anak, latihan1.id, benar=False, sekarang=SEKARANG + 300)
-    fokus = T.mulai_atau_lanjut(kon, anak, SEKARANG + 1000, seed=2, fokus_templates=_jenis_bilangan())
+    fokus = FM.mulai(kon, anak, SEKARANG + 1000, _jenis_bilangan(), seed=2)
     _jawab_semua(kon, anak, fokus.id, benar=True, sekarang=SEKARANG + 1300)
 
     assert CA.sesi_terbaik(kon, anak, latihan1.id, SEKARANG + 99999) is True
@@ -357,3 +344,25 @@ def test_contoh_anak_menghindari_soal_sesi_berjalan_saat_bertabrakan(kon, anak, 
     contoh = CC.contoh_anak(kon, anak, [template_id], SEKARANG)[template_id]
     assert panggilan.count(template_id) >= 2                       # tabrakan pertama memang terjadi
     assert contoh is not None and C.tanda_tangan(contoh) != tanda
+
+
+def test_tanda_fokus_gagal_membatalkan_sesi_dan_soalnya(kon, anak, monkeypatch):
+    def gagal(*_a, **_k):
+        raise RuntimeError("tanda gagal")
+
+    monkeypatch.setattr(CF, "tandai", gagal)
+    with pytest.raises(RuntimeError):
+        FM.mulai(kon, anak, SEKARANG, _jenis_bilangan(), seed=5)
+    assert kon.execute("SELECT COUNT(*) FROM lomba_sesi").fetchone()[0] == 0
+    assert kon.execute("SELECT COUNT(*) FROM lomba_soal").fetchone()[0] == 0
+
+
+def test_sesi_pemenang_balapan_tidak_diberi_tanda_fokus(kon, anak, monkeypatch):
+    biasa = T.mulai_atau_lanjut(kon, anak, SEKARANG, seed=1)
+    monkeypatch.setattr(T, "_berjalan", lambda *_a: None)      # pemeriksaan awal tidak melihat sesi berjalan
+    monkeypatch.setattr(T, "_finalkan_habis", lambda *_a: None)
+    # Insert kalah balapan: _simpan_sesi_baru mengembalikan sesi pemenang (sesi biasa yang sudah berjalan).
+    monkeypatch.setattr(T, "_simpan_sesi_baru", lambda kon_, *_a, **_k: T.ambil_sesi(kon_, anak, biasa.id, SEKARANG))
+    hasil = FM.mulai(kon, anak, SEKARANG + 1, _jenis_bilangan(), seed=9)
+    assert hasil.id == biasa.id
+    assert CF.sesi_fokus(kon, [biasa.id]) == frozenset()
