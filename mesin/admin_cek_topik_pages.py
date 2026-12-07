@@ -30,7 +30,7 @@ KELAS_DASAR = (1, 2)
 MAKS_CONTOH_PER_TOPIK = 4
 LABEL_BELUM_TERSEDIA = "Belum tersedia"
 COPY_KEPALA = (
-    "Topik soal cek gratis per kelas. Topik diubah lewat rilis; label yang dilihat orang tua "
+    "Topik soal cek gratis per kelas (15–20 soal). Topik diubah lewat rilis; label yang dilihat orang tua "
     "bisa diubah di sini."
 )
 COPY_CATATAN = (

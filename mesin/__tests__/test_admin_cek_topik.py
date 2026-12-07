@@ -156,3 +156,14 @@ def test_menu_memuat_entri_di_grup_konten(server):
     assert "cek-topik" in dict(admin_pages.GRUP_SECTION)["Konten"]
     token = _login(server, "Admin-C", SANDI_ADMIN)
     assert 'href="/admin/cek-topik"' in _minta(server, "/admin", cookie=token)[1]
+
+
+def test_subjudul_topik_cek_kemampuan_menyebut_jumlah_soal():
+    # Arrange
+    kalimat_wajib = "Topik soal cek gratis per kelas (15–20 soal)."
+
+    # Act
+    kepala = ui.COPY_KEPALA
+
+    # Assert
+    assert kepala.startswith(kalimat_wajib)
