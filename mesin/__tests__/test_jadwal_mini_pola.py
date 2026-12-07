@@ -142,7 +142,7 @@ def test_isian_lama_tanpa_hari_tetap_memakai_offset_lama(siap, admin):
 
 
 def test_form_buat_memuat_hari_pratinjau_dan_data_libur(siap, admin):
-    _, isi, _ = minta_admin(siap, "/admin/kelas", admin)
+    _, isi, _ = minta_admin(siap, "/admin/kelas?buat=1", admin)
     assert 'name="hari1"' in isi and 'name="hari2"' in isi
     assert "data-pratinjau-jadwal" in isi and "Pratinjau pertemuan" in isi
     assert "12-25=Hari Natal" in isi and "data-libur-tetap" in isi
