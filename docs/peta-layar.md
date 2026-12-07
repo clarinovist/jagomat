@@ -41,7 +41,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Cek ulang | `/murid/cek-ulang`, POST `…/mulai` | `cek_ulang_http` | `cek_ulang_aktif` | Live |
 | Cek dari akun anak | POST `/murid/cek/mulai` | `cek_murid_http` | `DAFTAR_AKUN_ANAK` + `FUNNEL_AKTIF` | Live |
 | Akun siap (sesudah daftar) | `/murid/akun-siap` | `student_http` → `akun_siap_pages` | `DAFTAR_AKUN_ANAK` (tombol cek: + `FUNNEL_AKTIF`) | Live 3 Des |
-| Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…`, Latihan Fokus `/murid/lomba/fokus` | `contest_http` → `contest_pages`, `contest_results_pages`, `contest_fokus_pages` | `OSN_LOMBA`; Latihan Fokus: `lomba_fokus_aktif` (bawaan mati, tidak masuk nilai terbaik) | Live; Latihan Fokus belum rilis |
+| Mode Lomba (`lomba`, peran anak) | `/murid/lomba/…`, Latihan Fokus `/murid/lomba/fokus` | `contest_http` → `contest_pages`, `contest_results_pages`, `contest_fokus_pages` | `OSN_LOMBA`; Latihan Fokus: `lomba_fokus_aktif` (hidup di produksi sejak 7 Des 2026, tidak masuk nilai terbaik) | Live; Latihan Fokus live 7 Des 2026 |
 
 ## Orang tua (halaman orang tua di akun anak, `halaman-orang-tua` dan alur beli)
 
@@ -57,7 +57,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Jadwal Private otomatis (pilih jam, guru dipilih sistem) | POST `/murid/paket/jadwal-private/otomatis` | `jadwal_private_otomatis_http` | `private_otomatis_aktif` | Live, sakelar mati |
 | Langganan Latihan Harian | `/murid/langganan` | `harian_langganan_murid_http` → `harian_langganan_pages` | `LATIHAN_HARIAN` | Live |
 | Halaman Pembayaran (`pembayaran`) | `/pembayaran?produk=peta\|private\|mini\|lanjut\|langganan` | `pembayaran_http` → `pembayaran_pages` | `DAFTAR_AKUN_ANAK` + sakelar produk | Live |
-| Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh` | `OSN_LOMBA` | Live; Sering salah + contoh belum rilis |
+| Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh` | `OSN_LOMBA` | Live (Sering salah + contoh sejak 7 Des 2026) |
 
 ## Guru (Panel Guru v2, `panel-guru`, `panel-guru-diagnosis`, `lomba`)
 
@@ -135,7 +135,7 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
   - login dicabut seketika saat Nonaktifkan, bukan "setelah tanggal terakhir";
   - honor dihitung sampai tanggal terakhir mengajar;
   - draf serah terima ditinjau admin, tidak terbit otomatis;
-  - orang tua **tidak** dikabari otomatis soal guru baru; admin mendapat momen "Guru baru (ganti permanen)" di antrean Pesan WhatsApp (Private; Mini belum), lalu mengirim manual (kode lokal, belum rilis).
+  - orang tua **tidak** dikabari otomatis soal guru baru; admin mendapat momen "Guru baru (ganti permanen)" di antrean Pesan WhatsApp (Private; Mini belum), lalu mengirim manual (live 7 Des 2026).
 
   Guru nonaktif juga ditolak sebagai tujuan pindah anak lembaga dan serah terima.
 - **Langganan lama** (admin): kolom Akun, Mulai, Tagihan, Hak akses.
@@ -148,6 +148,6 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
 
 Keputusan Pemilik 7 Des 2026:
 - Cari anak lewat 4 digit WhatsApp hanya di Anak & orang tua (privasi).
-- Nama kelompok Mini tampil di pesan WhatsApp (momen ganti/ulang dan tenggat Mini; momen kursi sudah memuatnya; kode lokal, belum rilis).
-- Momen WhatsApp "guru baru" untuk Private (satu per anak per batch ganti guru permanen). Mini belum: belum ada jejak guru lama. Kode lokal, belum rilis.
-- Aturan les › Honor Mini Class: pilihan Ya/Tidak "anak Mini Class yang izin tetap dihitung honornya" (bawaan Tidak). Izin Private tidak punya pilihan: tetap dijadwal ulang dan dibayar saat terlaksana. Kode lokal, belum rilis.
+- Nama kelompok Mini tampil di pesan WhatsApp (momen ganti/ulang dan tenggat Mini; momen kursi sudah memuatnya; live 7 Des 2026).
+- Momen WhatsApp "guru baru" untuk Private (satu per anak per batch ganti guru permanen). Mini belum: belum ada jejak guru lama. Live 7 Des 2026.
+- Aturan les › Honor Mini Class: pilihan Ya/Tidak "anak Mini Class yang izin tetap dihitung honornya" (bawaan Tidak). Izin Private tidak punya pilihan: tetap dijadwal ulang dan dibayar saat terlaksana. Live 7 Des 2026.

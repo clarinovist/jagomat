@@ -5,12 +5,11 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **327e6421**, live 7 Des 2026 pagi (keputusan Panel Guru: penghargaan Guru bintang, papan coret
-  sesi diagnostik, Cara honor dari aturan admin, Mini Class di daftar Murid, pilihan Campur dibuang). Rincian dan bukti
+- **Rilis terakhir:** **d729f292**, live 7 Des 2026 malam: kartu orang tua "Sering salah" dengan contoh soal angka baru
+  dan Latihan Fokus anak di Mode Lomba (sakelar `lomba_fokus_aktif` dinyalakan 7 Des atas izin Pemilik), momen WhatsApp
+  "Guru baru" Private, nama kelompok Mini di pesan WhatsApp, pilihan Honor Mini Class untuk anak izin, dan penyelarasan
+  tampilan admin dengan mockup. Rilis sebelumnya **327e6421** (7 Des pagi, keputusan Panel Guru). Rincian dan bukti
   tiap rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
-- **Kode lokal belum rilis (7 Des 2026):** momen WhatsApp "Guru baru" untuk ganti guru permanen Private, nama kelompok
-  Mini di pesan WhatsApp, pilihan Honor Mini Class (anak Mini yang izin tetap dihitung), dan penyelarasan tampilan
-  admin dengan mockup.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
 - **Arah produk:** akun publik = akun anak, orang tua melihat lewat halaman orang tua di akun anak, guru les dibuat
