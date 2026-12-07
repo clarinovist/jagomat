@@ -29,6 +29,12 @@ def _templates() -> Dict[str, C.Template]:
     return {template.id: template for template in contest_templates.katalog()}
 
 
+def topik_jenis(template_id: str) -> str:
+    """Label topik jenis soal (`C.LABEL_TOPIK`); "" bila id tak dikenal."""
+    template = _templates().get(template_id)
+    return "" if template is None else C.LABEL_TOPIK.get(template.topik, template.topik)
+
+
 def hari_contoh(sekarang: int) -> int:
     """Kunci hari WIB untuk contoh (awal hari, epoch detik): satu nilai sepanjang hari kalender WIB."""
     return PK.awal_hari_wib(sekarang)

@@ -444,14 +444,32 @@ def test_blok_sering_kosong_tanpa_jenis_salah():
 
 
 def test_blok_contoh_kosong_bila_soal_tidak_dibuat():
-    assert kartu_lomba._blok_contoh(kartu_lomba.JenisContoh("Pengukuran", 1, 2, None)) == ""
+    assert kartu_lomba._blok_contoh(kartu_lomba.JenisContoh("Pengukuran", "Pengukuran", 1, 2, None)) == ""
 
 
 def test_blok_contoh_meng_escape_teks_soal():
     soal = CC.contoh_soal(contest_templates.katalog()[0].id, 1, 0)
     palsu = dataclasses.replace(soal, teks="<img src=x onerror=alert(1)>")
 
-    isi = kartu_lomba._blok_contoh(kartu_lomba.JenisContoh("Pengukuran", 1, 2, palsu))
+    isi = kartu_lomba._blok_contoh(kartu_lomba.JenisContoh("Pengukuran", "Pengukuran", 1, 2, palsu))
 
     assert "<img src=x" not in isi
     assert "&lt;img src=x" in isi
+
+
+def test_blok_sering_ikut_mockup_topik_langkah_lalu_jawaban_dan_satu_catatan():
+    template = contest_templates.katalog()[0]
+    soal = CC.contoh_soal(template.id, 1, 0)
+    jenis = tuple(kartu_lomba.JenisContoh(f"Jenis {i}", "Topik Uji", 1, 2, soal) for i in range(2))
+
+    isi = kartu_lomba._blok_sering(jenis)
+
+    assert isi.count(kartu_lomba.COPY_CATATAN_CONTOH) == 1                  # sekali di bawah daftar, bukan per contoh
+    assert "<small>Topik Uji</small>" in isi
+    contoh = re.search(r'<details class="ortu-contoh">.*?</details>', isi, flags=re.S).group(0)
+    assert contoh.index("<ol>") < contoh.index("Jawaban: ")                 # langkah dulu, lalu jawaban
+
+
+def test_blok_sering_tanpa_contoh_tanpa_catatan():
+    isi = kartu_lomba._blok_sering((kartu_lomba.JenisContoh("Jenis", "", 1, 2, None),))
+    assert kartu_lomba.COPY_CATATAN_CONTOH not in isi and "<small>" not in isi

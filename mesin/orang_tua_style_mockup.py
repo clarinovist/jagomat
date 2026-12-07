@@ -93,6 +93,7 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-contoh > p {{ margin: 0; }}
 .ortu-contoh ol {{ margin: 0; padding-left: 1.4em; }}
 .ortu-contoh ol li {{ display: list-item; border: 0; padding: 2px 0; }}
+.ortu-daftar-st li > span > small {{ display: block; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
 .ortu-daftar-tugas-st li > p:last-child, .ortu-daftar-hadir-st li > b + p {{ grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: end;
   padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE};
   background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; text-align: center; max-width: 11rem; }}
