@@ -467,19 +467,13 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
 
 def _paket(data: B.DetailAnak) -> str:
     masa = "".join(
-        '<tr><td data-l="Paket">%s</td><td data-l="Aktif sampai">%s</td>'
-        '<td data-l="Sisa">%s</td></tr>'
+        '<dt>Paket</dt><dd>%s</dd><dt>Aktif sampai</dt><dd>%s</dd><dt>Sisa</dt><dd>%s</dd>'
         % (e(item.nama), e(_tanggal_paket(item.berakhir)),
            e("%d hari" % item.sisa_hari if item.sisa_hari else "habis"))
         for item in data.masa
     )
     if masa:
-        isi_masa = (
-            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Paket berjalan">'
-            '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Paket</th>'
-            '<th scope="col">Aktif sampai</th><th scope="col">Sisa</th></tr></thead><tbody>%s</tbody></table></div>'
-            % masa
-        )
+        isi_masa = '<dl class="admin-rincian" aria-label="Paket berjalan">%s</dl>' % masa
     else:
         isi_masa = '<p class="admin-meta">Belum ada paket berjalan. Paket aktif muncul setelah pembayaran disetujui.</p>'
     tagihan = "".join(
@@ -635,7 +629,7 @@ def _zona_bahaya(data: B.DetailAnak, boleh_aksi: bool, boleh_hapus: bool) -> str
 
 
 def _riwayat(hasil) -> str:
-    """Tabel Waktu (WIB), Tindakan, Oleh; tanpa kontak, sandi, atau token."""
+    """Daftar Waktu (WIB), Tindakan, Oleh; tanpa kontak, sandi, atau token."""
     if hasil is None or (getattr(hasil, "gagal", True) and not getattr(hasil, "baris", ())):
         return _kartu("Riwayat", '<p class="admin-kartu admin-galat" role="alert">%s</p>'
                       % e(COPY_RIWAYAT_GAGAL))
@@ -644,17 +638,15 @@ def _riwayat(hasil) -> str:
     if not hasil.baris:
         return admin_pola.kosong("Belum ada riwayat", COPY_RIWAYAT_KOSONG)
     baris = "".join(
-        '<tr><td data-l="Waktu">%s</td><td data-l="Tindakan">%s</td><td data-l="Oleh">%s</td></tr>'
+        '<dt>%s</dt><dd><b>%s</b> <span class="admin-meta">oleh %s</span></dd>'
         % (e(admin_pola.tanggal_wib(item.waktu)), e(item.aksi), e(item.oleh))
         for item in hasil.baris
     )
     return (
-        '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
+        '<section class="admin-kartu"><div class="admin-kartu-kepala">'
         '<h2>Riwayat</h2><span class="admin-meta">%d tindakan terbaru</span></div>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Riwayat anak">'
-        '<table class="admin-tabel admin-tabel-kartu"><thead><tr><th scope="col">Waktu</th>'
-        '<th scope="col">Tindakan</th><th scope="col">Oleh</th></tr></thead>'
-        '<tbody>%s</tbody></table></div></section>' % (len(hasil.baris), baris)
+        '<dl class="admin-rincian" aria-label="Riwayat anak">%s</dl></section>'
+        % (len(hasil.baris), baris)
     ) + galat
 
 

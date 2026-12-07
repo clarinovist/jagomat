@@ -50,3 +50,32 @@ def test_zona_hapus_anak_tautan_tinjau_saat_boleh_dihapus():
 def test_zona_bahaya_kosong_untuk_baca_saja():
     data = SimpleNamespace(anak=SimpleNamespace(login_id="akun_a", id=7))
     assert P._zona_bahaya(data, False, True) == ""
+
+
+def test_paket_berjalan_tampil_sebagai_daftar_rincian():
+    # Arrange
+    masa = SimpleNamespace(nama="Private 8 sesi", berakhir="2026-12-31T00:00:00", sisa_hari=3)
+    data = SimpleNamespace(masa=(masa,), tagihan=())
+
+    # Act
+    isi = P._paket(data)
+
+    # Assert
+    assert '<dl class="admin-rincian" aria-label="Paket berjalan">' in isi
+    assert "<dt>Sisa</dt><dd>3 hari</dd>" in isi
+    assert "<th" not in isi.split("Tagihan", 1)[0]
+
+
+def test_riwayat_anak_tampil_sebagai_daftar_rincian_tanpa_tabel():
+    # Arrange
+    from datetime import datetime
+    baris = SimpleNamespace(waktu=datetime(2026, 12, 1, 14, 0), aksi="Ganti kelas", oleh="admin-contoh")
+    hasil = SimpleNamespace(gagal=False, baris=(baris,))
+
+    # Act
+    isi = P._riwayat(hasil)
+
+    # Assert
+    assert '<dl class="admin-rincian" aria-label="Riwayat anak">' in isi
+    assert "Ganti kelas" in isi and "admin-contoh" in isi
+    assert "<table" not in isi

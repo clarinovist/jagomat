@@ -1,4 +1,4 @@
-"""Render admin jadwal: penanda bentrok guru berupa TEKS, kolom Peringatan, dan kelompok ditutup tidak bisa dipilih."""
+"""Render admin jadwal: penanda bentrok guru berupa TEKS (chip di daftar), dan kelompok ditutup tidak bisa dipilih."""
 import jadwal_admin_pages as ui
 
 GURU = {"akun_" + "9" * 32: "guru-satu"}
@@ -32,14 +32,15 @@ def _privat(sesi):
 
 
 def test_daftar_kolom_peringatan_menyebut_jumlah_pertemuan_bentrok_dengan_teks():
+    """Mockup 7 Des: kolom Peringatan dilebur jadi chip di sel nama; teks bentrok tetap sama."""
     isi = ui.blok_daftar([_kelompok(bentrok=3)], GURU, TOKEN)
-    assert "Peringatan" in isi and "Bentrok jadwal guru: 3 pertemuan" in isi
+    assert "Bentrok jadwal guru: 3 pertemuan" in isi and 'data-l="Peringatan"' not in isi
 
 
 def test_daftar_tanpa_bentrok_atau_tanpa_kunci_menampilkan_strip():
     for kelompok in (_kelompok(bentrok=0), _kelompok()):
         isi = ui.blok_daftar([kelompok], GURU, TOKEN)
-        assert "Peringatan" in isi and 'data-l="Peringatan">—</td>' in isi and "Bentrok jadwal guru" not in isi
+        assert "Bentrok jadwal guru" not in isi and 'data-l="Peringatan"' not in isi
 
 
 def test_halaman_kelompok_menandai_sesi_bentrok_dengan_teks_dan_satu_baris_peringatan():
