@@ -221,6 +221,21 @@ def ganti_guru_terbaru(*, path=None) -> Dict[int, Tuple[int, str]]:
     return _baca(path, _f, {})
 
 
+def ganti_guru_sejak(batas: str, *, path=None) -> List[Tuple[int, int, str, str]]:
+    """Semua baris ganti guru admin dengan `dibuat` >= batas, urut id: (id, pertemuan_id, guru_id, dibuat).
+
+    Berbeda dari `ganti_guru_terbaru`, SETIAP baris dikembalikan: satu batch (satu transaksi `tetapkan_banyak`)
+    adalah beberapa baris dengan `dibuat` sama, satu per pertemuan.
+    """
+    def _f(kon):
+        if not dsr.ada_tabel(kon, TABEL_PENGGANTI):
+            return []
+        return [(int(b[0]), int(b[1]), b[2], b[3]) for b in kon.execute(
+            "SELECT id, pertemuan_id, guru_id, dibuat FROM sesi_pengganti WHERE cara=? AND guru_id IS NOT NULL "
+            "AND dibuat>=? ORDER BY id", (CARA_GANTI_GURU, batas))]
+    return dsr.dengan_baca(path, _f, [])
+
+
 def pengganti_aktif(*, path=None) -> Dict[int, str]:
     """{pertemuan_id: guru efektif} untuk penanganan terbaru bercara 'pengganti' (izin) atau 'ganti_guru' (admin)."""
     return {pid: v["guru_id"] for pid, v in penanganan(path=path).items()

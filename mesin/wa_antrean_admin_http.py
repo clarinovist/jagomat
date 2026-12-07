@@ -57,7 +57,7 @@ JUDUL_TEMPLAT = "Templat pesan"
 SUBJUDUL_TEMPLAT = "Teks pesan per momen dan kanal. Wajib memuat {nama} dan {url}; {ke} = nomor pertemuan."
 URUTAN_TAMPIL_TEMPLAT = (wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIHAN, wa_antrean.BUKTI_SETUJU,
                          wa_antrean.BUKTI_TOLAK, wa_antrean.PAKET, wa_antrean.GANTI, wa_antrean.ULANG,
-                         wa_antrean.TENGGAT)
+                         wa_antrean.TENGGAT, wa_antrean.GURU_BARU)
 PIL_WA_ADA = "ada"
 PIL_EMAIL_NANTI = "nanti"
 PENANDA_TEMPLAT = ("{nama}", "{url}", "{ke}")

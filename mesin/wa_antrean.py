@@ -8,6 +8,7 @@ Empat momen, masing-masing dengan kunci tetap supaya penanda terkirim (`wa_tanda
 - `bukti:<order>:<setuju|tolak>`  keputusan admin atas bukti transfer paket kelas dalam JENDELA_HARI (dari
   `kelas_verifikasi`; bukti yang belum diputuskan tidak punya momen).
 - `tawar_jam:<id>`  tawaran jam Private yang masih berlaku (`jadwal_private_tawaran`, F2).
+- `guru_baru:<siswa>_<id>`  ganti guru permanen admin untuk Private: satu momen per anak per batch (`_momen_guru_baru`).
 Tidak ada pengiriman dari server: admin membuka wa.me lalu menandai terkirim. Nomor hanya dari `kontak_akun` (orang
 tua pembayar, per akun anak) dan hanya dirender di halaman admin. Tautan orang tua dibentuk ulang dari handle
 tersimpan (`tautan_ortu_dasar.tautan_aktif`) dan TIDAK PERNAH dibuat/diputar dari antrean; anak tanpa tautan aktif
@@ -40,12 +41,14 @@ FORMAT = "%Y-%m-%dT%H:%M:%S"
 DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
 GANTI, ULANG, TENGGAT = "ganti", "ulang", "tenggat"
 BUKTI_SETUJU, BUKTI_TOLAK = "bukti_setuju", "bukti_tolak"
+GURU_BARU = "guru_baru"  # ganti guru permanen admin untuk Private (satu momen per anak per batch, _momen_guru_baru)
 KURSI = "kursi"  # tawaran kursi Mini ke urutan daftar tunggu (T4c-2): teks TEMPLAT + keterangan kelompok
 TAWAR_JAM = "tawar_jam"  # tawaran jam Private (F2): teks dibentuk `jadwal_private_tawaran_antrean`, bukan TEMPLAT
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
          GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)", TENGGAT: "Tenggat tugas lewat",
          BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang",
-         TAWAR_JAM: "Tawaran jam", KURSI: "Kursi kosong ditawarkan"}
+         TAWAR_JAM: "Tawaran jam", KURSI: "Kursi kosong ditawarkan",
+         GURU_BARU: "Guru baru (ganti permanen)"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
     DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
@@ -65,6 +68,8 @@ TEMPLAT = {
                    "Jadwal dan catatan les ada di halaman orang tua: {url}"),
     BUKTI_TOLAK: ("Halo Ayah/Bunda {nama}, bukti transfer paket belajar {nama} belum bisa kami terima. Silakan unggah "
                   "ulang bukti yang benar lewat halaman orang tua: {url}"),
+    GURU_BARU: ("Halo Ayah/Bunda {nama}, mulai pertemuan berikutnya les {nama} akan dibimbing guru baru dari Jagomat. "
+                "Jadwal lengkap ada di sini: {url}"),
     KURSI: ("Halo Ayah/Bunda {nama}, ada kursi kosong di kelompok Mini Class. Kalau masih berminat, silakan balas "
             "pesan ini. Jadwal kelompok ada di sini: {url}"),
 }
@@ -193,7 +198,7 @@ def _momen_cara(kon_jadwal, pertemuan_id: int, info: dict, ganti_guru: dict) -> 
 
     Daftar putih per cara: 'pengganti' (izin guru) = Guru pengganti, kecuali penggantinya pemegang sesi sebelum
     baris ini (guru ganti-guru terakhir bila ada, selain itu guru asal; terjadi saat tawaran dibatalkan dan sesi dikembalikan); 'jadwal_ulang' = Jadwal ulang. 'ganti_guru' (admin memindahkan murid permanen) bukan
-    guru berhalangan, jadi tanpa momen; cara lain/baru juga tanpa momen sampai punya maksud dan templat sendiri.
+    guru berhalangan, jadi tanpa momen di sini (momen guru baru tersendiri: `_momen_guru_baru`); cara lain/baru juga tanpa momen sampai punya maksud dan templat sendiri.
     """
     import guru_izin
     import guru_pengganti
@@ -231,8 +236,50 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
     return hasil
 
 
+_SQL_ORDER_PERTEMUAN = ("SELECT o.id, o.siswa_id, o.akun_id FROM jadwal_pertemuan p JOIN kelas_order o ON o.id = p.order_id "
+                        "WHERE p.id = ?")
+
+
+def _momen_guru_baru(kon_jadwal, kini: str) -> List[dict]:
+    """Ganti guru permanen (admin, cara ganti_guru) untuk Private: SATU momen per anak per batch, dalam jendela.
+
+    Batch = baris `sesi_pengganti` dengan `dibuat` sama pada satu order (satu baris per pertemuan mendatang). Kunci
+    memakai id baris terkecil batch (tabel append-only), jadi tidak bergantung pada sakelar izin atau baris izin/jadwal
+    ulang yang lebih baru. Hanya membaca; nama guru diambil dari akun guru batch itu, bukan guru order saat ini.
+    """
+    import guru_izin
+    import jadwal_private_dasar as dsr
+    try:
+        baris = guru_izin.ganti_guru_sejak(_batas(kini))
+    except (dsr.GalatJadwalPrivate, OSError, sqlite3.Error) as galat:
+        _log.warning("ganti guru tidak terbaca: %s", type(galat).__name__)
+        return []
+    return _momen_per_batch(kon_jadwal, baris)
+
+
+def _momen_per_batch(kon_jadwal, baris) -> List[dict]:
+    """Satu momen per (order, dibuat). `baris` urut id naik, jadi baris pertama tiap batch memuat id terkecil."""
+    hasil, sudah = [], set()
+    for baris_id, pertemuan_id, guru_id, dibuat in baris:
+        order = kon_jadwal.execute(_SQL_ORDER_PERTEMUAN, (pertemuan_id,)).fetchone()
+        if order is None or (order[0], dibuat) in sudah:
+            continue
+        sudah.add((order[0], dibuat))
+        hasil.append({"kunci": "%s:%d_%d" % (GURU_BARU, int(order[1]), baris_id), "momen": GURU_BARU,
+                      "siswa_id": int(order[1]), "akun": order[2], "waktu": dibuat, **_tambahan_guru_baru(guru_id)})
+    return hasil
+
+
+def _tambahan_guru_baru(guru_id) -> dict:
+    """Sufiks nama guru baru (nama login guru yang masih aktif). Tanpa nama = tanpa sufiks; id tidak pernah tampil."""
+    import jadwal_anak_kartu
+    nama = jadwal_anak_kartu.nama_guru(guru_id)
+    return {"tambahan": GURU_BARU_TAMBAHAN % nama} if nama else {}
+
+
 AWALAN_KUNCI = {DAFTAR: DAFTAR, CATATAN: CATATAN, TAGIHAN: TAGIHAN, PAKET: PAKET,
-                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT, TAWAR_JAM: TAWAR_JAM, KURSI: KURSI}
+                 GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT, TAWAR_JAM: TAWAR_JAM, KURSI: KURSI,
+                 GURU_BARU: GURU_BARU}
 
 
 def momen_dari_kunci(kunci: str) -> Optional[str]:
@@ -294,6 +341,7 @@ def _momen_tawaran(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
         return []
 
 
+GURU_BARU_TAMBAHAN = " Nama guru baru: %s."
 KURSI_TAMBAHAN = " Nama kelompok: %s. Balas dalam %d jam sejak pesan ini dikirim."
 
 
@@ -370,7 +418,8 @@ def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     tawaran = []
     if kon_jadwal is not None:
         mentah += (_momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
-                   + _momen_kursi(kon_belajar, kon_jadwal, kini))
+                   + _momen_kursi(kon_belajar, kon_jadwal, kini)
+                   + _momen_guru_baru(kon_jadwal, kini))
         tawaran = _momen_tawaran(kon_belajar, kon_jadwal, kini)
     sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah + tawaran])
     templat = wa_templat.berlaku(kon_belajar, TEMPLAT)
