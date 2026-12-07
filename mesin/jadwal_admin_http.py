@@ -22,6 +22,7 @@ import auth
 import guru_jadwal_tetap_peringatan as tetap
 import jadwal_admin_pages as ui
 import jadwal_dasar as jd
+import jadwal_kehadiran_baca as jkb
 import jadwal_mini_aksi
 import jadwal_private_dasar as dsr
 import jadwal_tunggu_mini as jtg
@@ -103,12 +104,13 @@ def _buka(*, tulis: bool = False):
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, *, judul: str = "Paket Belajar 1 Bulan",
-           subjudul: str = "Kelompok, guru, tautan pertemuan, dan jadwal pertemuan.") -> None:
+           subjudul: str = "Kelompok, guru, tautan pertemuan, dan jadwal pertemuan.",
+           aksi_header: str = "") -> None:
     if h._principal_admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "kelas_belajar", isi, penangan=penangan, skrip=True, judul=judul,
-        subjudul=subjudul, skrip_tambahan=ui.SKRIP_CEK_JADWAL), kode, skrip=True,
+        subjudul=subjudul, aksi_header=aksi_header, skrip_tambahan=ui.SKRIP_CEK_JADWAL), kode, skrip=True,
         skrip_tambahan=ui.SKRIP_CEK_JADWAL)
 
 
@@ -230,11 +232,14 @@ def _get_kelompok(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"])
                                       | frozenset(siswa_tunggu.values()))
+    kehadiran = jkb.kehadiran_pertemuan(detail["kelompok"]["id"], detail["sesi"],
+                                        [a["siswa_id"] for a in detail["anggota"]], alur.waktu_sekarang())
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
                                                    tunggu=entri, nama_anak=nama_anak, tab=tab,
-                                                   siswa_tunggu=siswa_tunggu,
-                                                   kelompok_lain=kelompok_lain, tawaran=_tawaran_kursi(entri)),
-           judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK)
+                                                   siswa_tunggu=siswa_tunggu, kelompok_lain=kelompok_lain,
+                                                   tawaran=_tawaran_kursi(entri), kehadiran=kehadiran),
+           judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK,
+           aksi_header=ui.aksi_ubah_kelompok(tokens["ubah"], detail["kelompok"], guru, alur.waktu_sekarang()))
 
 
 def tangani_get(penangan, jalur) -> bool:

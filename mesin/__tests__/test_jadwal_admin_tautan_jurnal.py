@@ -112,12 +112,19 @@ def _tanpa_sekarang(isi: str) -> str:
     return re.sub(r'data-sekarang="[^"]*"', 'data-sekarang=""', isi)
 
 
+def _tanpa_kemajuan(isi: str) -> str:
+    """Label kemajuan pertemuan (mockup Mini) juga bergantung pada `kini`; kolom Status dibandingkan tanpa label itu."""
+    return re.sub(r'(<td data-l="Status">)(?:berikutnya|terjadwal|selesai)[^<]*(</td>)', r'\1Aktif\2', isi)
+
+
 def test_tanpa_pertemuan_berlalu_keluaran_halaman_identik_dengan_tanpa_kini():
     sesi = [_sesi(i, BELUM) for i in range(1, 9)]
     tanpa = _halaman(sesi)
     dengan = _halaman(sesi, kini=KINI)
     assert 'data-sekarang="2026-' in dengan and 'data-sekarang="2026-' not in tanpa  # atribut berasal dari kini, bukan dari tautan
-    assert _tanpa_sekarang(dengan) == tanpa and TAUTAN_TEKS not in tanpa
+    # label kemajuan memang berubah dengan kini (mockup); selain kolom Status, keluaran sama dan tanpa tautan
+    assert "berikutnya" in dengan
+    assert _tanpa_kemajuan(_tanpa_sekarang(dengan)) == tanpa and TAUTAN_TEKS not in tanpa
 
 
 def test_tanpa_pertemuan_berlalu_keluaran_blok_private_identik_dengan_tanpa_kini():
@@ -131,7 +138,7 @@ def test_tautan_hanya_menambah_anchor_tanpa_form_atau_kolom_baru():
     sesi = [_sesi(1, LAMPAU), _sesi(2, BELUM)]
     tanpa = _halaman(sesi)
     dengan = _halaman(sesi, kini=KINI)
-    assert _tanpa_sekarang(dengan.replace(_anchor(1), "")) == tanpa
+    assert _tanpa_kemajuan(_tanpa_sekarang(dengan.replace(_anchor(1), ""))) == tanpa
     assert dengan.count("<form") == tanpa.count("<form")
     assert dengan.count("<th") == tanpa.count("<th")
 

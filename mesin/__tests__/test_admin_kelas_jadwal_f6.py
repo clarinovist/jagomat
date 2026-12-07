@@ -187,8 +187,10 @@ def test_form_ubah_dan_batal_pertemuan_identik_dengan_sebelumnya():
     assert isi.count('name="pertemuan_id"') == 16          # 8 form ubah + 8 form batal
     assert isi.count('name="tanggal"') == 8 and isi.count('name="jam"') == 8
     assert isi.count('name="batal"') == 8 and 'value="1"' in isi
-    # 16 form pertemuan + 1 form ubah kelompok: token per form, tidak ada yang hilang
-    assert isi.count('name="csrf" value="c"') == 17 and isi.count('name="tinjauan" value="t"') == 17
+    # 16 form pertemuan; "Ubah kelompok" pindah ke kepala halaman (aksi_ubah_kelompok) dan punya token sendiri
+    assert isi.count('name="csrf" value="c"') == 16 and isi.count('name="tinjauan" value="t"') == 16
+    kepala = ui.aksi_ubah_kelompok(TOKENS["ubah"], _detail()["kelompok"], {GURU: "guru-satu"})
+    assert kepala.count('name="csrf" value="c"') == 1 and 'name="nama"' in kepala
     # 09.30 UTC = 16.30 WIB: nilai awal form ubah pertemuan tetap jam WIB
     assert 'value="2026-12-01"' in isi and 'value="16:30"' in isi
     assert 'name="reauth"' not in isi

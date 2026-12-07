@@ -1,6 +1,7 @@
 """Render admin jadwal: teks kunci, form, escape, dan tidak ada sandi ulang."""
 import re
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import admin_style
 import jadwal_admin_pages as ui
@@ -50,7 +51,7 @@ def test_halaman_kelompok_memuat_anggota_dan_delapan_sesi_dengan_aksi():
     assert "Mini A" in isi and "Ruang 1" in isi and "guru-satu" in isi
     assert isi.count('action="/admin/kelas/pertemuan"') == 8
     assert isi.count('action="/admin/kelas/pertemuan/batal"') == 8
-    assert "Ubah kelompok" in isi and "Lepas" not in isi
+    assert "Lepas" not in isi and "Ubah kelompok" not in isi  # Ubah pindah ke kepala (aksi_ubah_kelompok)
     assert 'name="reauth"' not in isi
     # Anggota punya tab sendiri sejak F6 (tab GET), jadi order anggota diambil dari tab Anggota.
     assert "kor_" + "b" * 32 in ui.halaman_kelompok(detail, GURU, tokens, tab="anggota")
@@ -278,3 +279,55 @@ def test_halaman_buat_urutan_field_ikut_mockup():
 def test_halaman_buat_tanpa_guru_tidak_menampilkan_form():
     isi = ui.halaman_buat(TOKEN, {}, KINI_UJI)
     assert ui.COPY_TANPA_GURU in isi and "<form" not in isi
+
+
+def test_ubah_kelompok_ada_di_kepala_bukan_di_body():
+    assert "Ubah kelompok" not in ui.halaman_kelompok(_detail_uji([]), GURU, TOKENS_UJI)
+    kepala = ui.aksi_ubah_kelompok(TOKEN, _detail_uji([])["kelompok"], GURU, KINI_UJI)
+    assert "Ubah kelompok" in kepala and 'action="%s/ubah"' % ui.RUTE_KELOMPOK in kepala
+
+
+def _sesi_kemajuan():
+    return [_sesi_uji(1, "2026-11-28T02:00:00"), _sesi_uji(2, "2026-11-30T02:00:00"),
+            _sesi_uji(3, "2026-12-05T02:00:00"), _sesi_uji(4, "2026-12-09T02:00:00"),
+            _sesi_uji(5, "2026-12-11T02:00:00"), _sesi_uji(6, "2026-12-12T02:00:00", dibatalkan=1)]
+
+
+KEHADIRAN_UJI = {1: {"hadir": 3, "jumlah": 4, "laporan": True},
+                 2: {"hadir": 2, "jumlah": 2, "laporan": False},
+                 3: {"hadir": None, "jumlah": None, "laporan": None}}
+
+
+def test_pertemuan_menampilkan_hadir_dan_kemajuan_sesuai_waktu():
+    isi = ui.halaman_kelompok(_detail_uji(_sesi_kemajuan()), GURU, TOKENS_UJI, kini=KINI_UJI,
+                              kehadiran=KEHADIRAN_UJI)
+    assert '<td data-l="Hadir">3/4</td>' in isi and '<td data-l="Hadir">2/2</td>' in isi
+    assert '<td data-l="Hadir">—</td>' in isi
+    assert '<td data-l="Status">selesai · laporan terkirim</td>' in isi
+    assert '<td data-l="Status">selesai</td>' in isi
+    assert '<td data-l="Status">berikutnya</td>' in isi and '<td data-l="Status">terjadwal</td>' in isi
+    assert '<td data-l="Status">Dibatalkan</td>' in isi
+
+
+def test_pertemuan_tanpa_kehadiran_terbaca_tidak_mengaku_laporan_terkirim():
+    isi = ui.halaman_kelompok(_detail_uji(_sesi_kemajuan()), GURU, TOKENS_UJI, kini=KINI_UJI, kehadiran=None)
+    assert "laporan terkirim" not in isi
+    assert '<td data-l="Hadir">—</td>' in isi and '<td data-l="Status">selesai</td>' in isi
+
+
+def test_pertemuan_tanpa_waktu_sekarang_tetap_label_aktif():
+    isi = ui.halaman_kelompok(_detail_uji(_sesi_kemajuan()), GURU, TOKENS_UJI, kini=None)
+    assert "berikutnya" not in isi and '<td data-l="Status">Aktif</td>' in isi
+
+
+def test_daftar_tunggu_punya_tautan_tawarkan_kursi_lain_ke_antrean_wa():
+    entri = SimpleNamespace(id=1, order_id="kor_" + "c" * 32, urutan=1, dibuat="2026-12-01T10:00:00",
+                            sudah_ditempatkan=False)
+    isi = ui.blok_tunggu([entri], {}, None)
+    assert ui.COPY_TAWARKAN_KURSI in isi and 'href="%s"' % ui.RUTE_PESAN_WA in isi
+
+
+def test_daftar_tunggu_sudah_ditempatkan_tanpa_tautan_tawarkan():
+    entri = SimpleNamespace(id=1, order_id="kor_" + "c" * 32, urutan=1, dibuat="2026-12-01T10:00:00",
+                            sudah_ditempatkan=True)
+    assert ui.COPY_TAWARKAN_KURSI not in ui.blok_tunggu([entri], {}, None)
