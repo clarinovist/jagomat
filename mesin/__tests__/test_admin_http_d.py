@@ -13,6 +13,7 @@ import ai_store
 import assistant_client
 import auth
 import admin_store
+import admin_anak_baca
 from test_admin_http_c import server, _minta, _login, _hidden, _unggah, SANDI_ADMIN
 
 
@@ -207,7 +208,8 @@ def test_upload_multipart_invalid_semua_ditolak_tanpa_draft_atau_echo(server):
 
 def test_native_origin_null_same_origin_tetap_wajib_token_dan_search_pager(server):
     token = _login(server, 'Admin-C', SANDI_ADMIN)
-    for i in range(27):
+    jumlah = admin_anak_baca.BATAS_BARIS + 2   # dua akun meluber ke halaman kedua
+    for i in range(jumlah):
         auth.tambah_akun('Pager-%02d' % i, 'sandi-pager-sintetis', 'guru')
     _, body, _ = _minta(server, '/admin?section=siswa', cookie=token)
     data = {'mode': 'cari', 'section': 'keluarga', 'csrf': _hidden(body, 'csrf'), 'cari': 'Pager-'}
@@ -220,7 +222,7 @@ def test_native_origin_null_same_origin_tetap_wajib_token_dan_search_pager(serve
     pager = forms[-1]
     data = {name: _hidden(pager, name) for name in ('mode', 'section', 'csrf', 'cari', 'halaman', 'filter')}
     kode, body, _ = _minta(server, '/admin', cookie=token, headers=headers, data=data)
-    assert kode == 200 and 'Pager-26' in body and 'Pager-00' not in body
+    assert kode == 200 and 'Pager-%02d' % (jumlah - 1) in body and 'Pager-00' not in body
     assert not re.search(r'href="[^"]*Pager-', body)
 
 
