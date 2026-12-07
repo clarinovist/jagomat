@@ -29,7 +29,6 @@ import harga_validasi
 import guru_honor_dasar as hd
 import jadwal_admin_http as jah
 import pengaturan_les as pl
-import pengganti_cek
 import pesanan_alur as alur
 
 RUTE = "/admin/kelas/pengaturan-les"
@@ -49,7 +48,7 @@ COPY_HONOR_MATI = "Modul honor sedang mati, jadi halaman Aturan honor belum bisa
 # Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
 ATURAN_AREA = (
     ("ruang-anak", "Ruang Anak", ("bintang_tiga_persen", "bintang_dua_persen", "menit_buka_kelas")),
-    ("guru", "Guru", ("izin_hari_minimal",)),
+    ("guru", "Guru", ("izin_hari_minimal", "jam_jawab_pengganti", "jam_mendadak_pengganti")),
     ("bintang-guru", "Bintang guru", tuple(pl.KUNCI_BOBOT_BINTANG.values())),
     ("pesan", "Pesan", ("jendela_wa_hari",)),
     ("lencana", "Lencana", ("nama_lencana_rajin", "nama_lencana_tepat")),
@@ -61,6 +60,8 @@ TAMPILAN = {
     "bintang_dua_persen": ("Dua bintang bila benar minimal", "%"),
     "menit_buka_kelas": ("Tombol Masuk kelas aktif sebelum les", "menit"),
     "izin_hari_minimal": ("Izin guru paling lambat", "hari sebelum"),
+    "jam_jawab_pengganti": ("Batas menjawab tawaran pengganti", "jam"),
+    "jam_mendadak_pengganti": ("Sesi mulai kurang dari, guru dihubungi manual dulu", "jam lagi"),
     "jendela_wa_hari": ("Antrean WhatsApp memuat momen", "hari terakhir"),
     "bobot_bintang_hadir": ("Bobot bintang guru: hadir sesuai jadwal", "%"),
     "bobot_bintang_izin": ("Bobot bintang guru: jarang izin dan ganti jadwal", "%"),
@@ -200,13 +201,12 @@ def _catatan_honor(atur: Mapping[str, object]) -> str:
 
 
 def _aturan_pengganti() -> str:
-    """Aturan pengganti baca-saja; angka diambil dari konstanta `pengganti_cek`, tidak ditulis tangan di sini."""
+    """Penjelasan aturan pengganti; angkanya diisi di area Guru (Batas menjawab dan Sesi mendadak), bukan di sini."""
     return (
-        '<p class="admin-meta">Tawaran pengganti yang belum dijawab guru selama %d jam diingatkan ke admin '
+        '<p class="admin-meta">Tawaran pengganti yang belum dijawab guru sampai batas jam di atas diingatkan ke admin '
         'untuk ditawarkan ke guru lain.</p>'
         '<p class="admin-meta">Jika akses guru pengganti aktif, admin hanya bisa menetapkan pengganti langsung '
-        'untuk sesi yang mulai kurang dari %d jam lagi, dan wajib mencentang bahwa guru sudah setuju.</p>'
-        % (pengganti_cek.JAM_INGAT, pengganti_cek.JAM_MENDADAK)
+        'untuk sesi yang mulai kurang dari batas sesi mendadak di atas, dan wajib mencentang bahwa guru sudah setuju.</p>'
     )
 
 

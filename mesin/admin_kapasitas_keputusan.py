@@ -12,13 +12,13 @@ from typing import Mapping
 
 import admin_jadwal_tetap_pages as tp
 import admin_verifikasi_pages as vp
-from pengganti_cek import JAM_INGAT, MENIT_INGAT
+import pengganti_cek
 
 RUTE = "/admin/jadwal/kapasitas"
 RUTE_TETAP = "/admin/jadwal/tetap"
 COPY_TAWAR = ("Guru menerima dulu, baru sesi terjadwal dan orang tua dikabari (pesan masuk antrean Pesan WhatsApp). "
-              "Guru menjawab dari Panel Guru; tawaran yang belum dijawab setelah %d jam diingatkan di Hari ini." % JAM_INGAT)
-COPY_MENDADAK = "Sesi kurang dari 24 jam lagi: tidak sempat menunggu jawaban di aplikasi."
+              "Guru menjawab dari Panel Guru; tawaran yang belum dijawab setelah %d jam diingatkan di Hari ini.")
+COPY_MENDADAK = "Sesi kurang dari %d jam lagi: tidak sempat menunggu jawaban di aplikasi."
 COPY_SETUJU = "Saya sudah menelepon atau chat guru ini, dan guru sudah setuju mengajar"
 COPY_TANPA_SETUJU = "Tanpa persetujuan guru, pengganti tidak bisa ditetapkan."
 COPY_TANPA_CALON = "Tidak ada guru kosong yang cocok di jam ini."
@@ -80,11 +80,12 @@ def _radio_calon(calon) -> str:
 
 
 def _form_tetapkan(s: Mapping, radio: str) -> str:
-    """Jalur sesi <24 jam: kotak "guru sudah setuju" wajib; server tetap menghitung ulang jamnya sendiri."""
+    """Jalur sesi mendadak: kotak "guru sudah setuju" wajib; server tetap menghitung ulang jamnya sendiri."""
     isi = (radio + '<label class="pilihan"><input type="checkbox" name="guru_setuju" value="1" required><span>%s</span></label>'
            % _e(COPY_SETUJU))
     return '<p class="admin-meta">%s</p>%s<p class="admin-meta">%s</p>' % (
-        _e(COPY_MENDADAK), form(s["token_ganti"], "izin_pengganti", isi, "Tetapkan pengganti"), _e(COPY_TANPA_SETUJU))
+        _e(COPY_MENDADAK % pengganti_cek.jam_mendadak()), form(s["token_ganti"], "izin_pengganti", isi, "Tetapkan pengganti"),
+        _e(COPY_TANPA_SETUJU))
 
 
 def _bagian_cari(s: Mapping) -> str:
@@ -98,37 +99,42 @@ def _bagian_cari(s: Mapping) -> str:
     return '<details><summary>Cari pengganti</summary>%s</details>' % isi
 
 
-def _status_tawaran(t: Mapping) -> str:
+def _sudah_lewat_ingat(t: Mapping, jam_ingat: int) -> bool:
+    return t["menit"] >= jam_ingat * 60
+
+
+def _status_tawaran(t: Mapping, jam_ingat: int) -> str:
     if t["diterima"]:
         return "%s menerima, tetapi belum bisa dijadwalkan otomatis: periksa lalu Konfirmasi, atau Batalkan" % t["guru_nama"]
     teks = "Ditawarkan ke %s · %d jam lalu, menunggu jawaban" % (t["guru_nama"], t["menit"] // 60)
-    return teks + (" · lewat %d jam, tawarkan ke guru lain" % JAM_INGAT if t["menit"] >= MENIT_INGAT else "")
+    return teks + (" · lewat %d jam, tawarkan ke guru lain" % jam_ingat if _sudah_lewat_ingat(t, jam_ingat) else "")
 
 
-def _baris_sesi(s: Mapping) -> str:
+def _baris_sesi(s: Mapping, jam_ingat: int) -> str:
     judul = "%s · %s · %s" % (s["guru_izin"], s["waktu"], s["jenis"])
     if not s["perlu"]:
         return _baris("selesai", "Izin", judul, s["status_teks"], '<span class="kap-tanda">Sudah ditangani</span>')
     t = s["tawaran"]
-    sub = [_status_tawaran(t)] if t else ["Izin disetujui, belum ada pengganti"]
+    sub = [_status_tawaran(t, jam_ingat)] if t else ["Izin disetujui, belum ada pengganti"]
     sub += ["%s menolak tawaran sebelumnya. Pilih guru lain." % nama for nama in s["ditolak"]]
     aksi_html = ""
     if t:
         aksi_html += form(t["token_konfirmasi"], "tawar_konfirmasi", "", "Konfirmasi") if t["diterima"] else ""
         aksi_html += form(t["token_batal"], "tawar_batal", "", "Batalkan", sekunder=True)
     aksi_html += _bagian_cari(s) + form(s["token_ulang"], "izin_jadwal_ulang", "", "Jadwal ulang dengan orang tua", sekunder=True)
-    penting = "izin" if not t or t["menit"] >= MENIT_INGAT else "tinjau"
+    penting = "izin" if not t or _sudah_lewat_ingat(t, jam_ingat) else "tinjau"
     return _baris(penting, "Izin", judul, " · ".join(sub), aksi_html)
 
 
 def kartu(view: Mapping) -> str:
     """Kartu tunggal: usulan jadwal tetap, izin menunggu, lalu sesi terdampak izin (cari/tawar pengganti).
     Tanpa baris tidak ada kartu sama sekali, sesuai mockup yang hanya menampilkan kartu saat ada keputusan."""
+    jam_ingat = pengganti_cek.jam_ingat()
     baris = ("".join(_baris_ubah(b) for b in view["ubah"]) + "".join(_baris_menunggu(i) for i in view["menunggu"])
-             + "".join(_baris_sesi(s) for s in view["sesi"]))
+             + "".join(_baris_sesi(s, jam_ingat) for s in view["sesi"]))
     if not baris:
         return ""
     return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-keputusan"><div class="admin-kartu-kepala">'
             '<h2 id="h-keputusan">Perlu keputusan</h2><span class="kap-tanda">%d</span></div>'
             '<ul class="kap-daftar kap-antrean">%s</ul><p class="admin-meta">%s</p></section>'
-            % (view["jumlah"], baris, _e(COPY_TAWAR)))
+            % (view["jumlah"], baris, _e(COPY_TAWAR % jam_ingat)))

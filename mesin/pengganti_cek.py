@@ -13,11 +13,27 @@ import guru_izin
 import jadwal_dasar as jd
 import kapasitas
 import kapasitas_baca as kb
+import pengaturan_les as pl
 
 FORMAT_BAKU = "%Y-%m-%dT%H:%M:%S"
-JAM_MENDADAK = 24  # sesi yang mulai kurang dari ini tidak sempat menunggu jawaban di aplikasi
-JAM_INGAT = 3  # tawaran belum dijawab selama ini = ingatkan admin menawarkan ke guru lain (kartu Ketersediaan + Hari ini)
+# Bawaan saja (dan nilai bila pengaturan tak terbaca). Nilai yang berlaku dibaca lewat jam_ingat() / jam_mendadak().
+JAM_MENDADAK = pl.JAM_MENDADAK_BAWAAN  # sesi yang mulai kurang dari ini tidak sempat menunggu jawaban di aplikasi
+JAM_INGAT = pl.JAM_JAWAB_BAWAAN  # tawaran belum dijawab selama ini = ingatkan admin menawarkan ke guru lain
 MENIT_INGAT = JAM_INGAT * 60
+
+
+def jam_ingat() -> int:
+    """Batas menjawab tawaran pengganti (jam) yang berlaku sekarang; bawaan JAM_INGAT bila tidak terbaca."""
+    return pl.nilai("jam_jawab_pengganti")
+
+
+def menit_ingat() -> int:
+    return jam_ingat() * 60
+
+
+def jam_mendadak() -> int:
+    """Batas sesi mendadak (jam) yang berlaku sekarang; bawaan JAM_MENDADAK bila tidak terbaca."""
+    return pl.nilai("jam_mendadak_pengganti")
 
 
 def terdampak(izin_list, sesi: List[dict], tangan: Mapping[int, dict]) -> List[dict]:
@@ -97,5 +113,5 @@ def menit_sejak(awal_baku: str, kini_baku: str) -> int:
 
 
 def mendadak(mulai_baku: str, kini_baku: str) -> bool:
-    """True bila sesi mulai KURANG dari `JAM_MENDADAK` jam lagi (termasuk yang sudah lewat). Dihitung server."""
-    return menit_sejak(kini_baku, mulai_baku) < JAM_MENDADAK * 60
+    """True bila sesi mulai KURANG dari `jam_mendadak()` jam lagi (termasuk yang sudah lewat). Dihitung server."""
+    return menit_sejak(kini_baku, mulai_baku) < jam_mendadak() * 60

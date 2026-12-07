@@ -43,7 +43,7 @@ def _per_sesi(tawaran: List[dict]) -> Dict[int, dict]:
 
 def data_sesi(item: dict, per_sesi: Mapping[int, dict], guru_map: Mapping[str, str], kini: str,
               buat_token: Callable[[str, dict], object]) -> dict:
-    """Tambahan view satu sesi terdampak untuk kartu tawar: perlu ditangani, mendadak (<24 jam), tawaran aktif, token."""
+    """Tambahan view satu sesi terdampak untuk kartu tawar: perlu ditangani, mendadak, tawaran aktif, token."""
     izin = item["izin"]
     info = per_sesi.get(item["id"], {"aktif": None, "ditolak": []})
     aktif = info["aktif"]

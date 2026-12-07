@@ -32,6 +32,9 @@ DDL = (
 )
 
 BOOL, ANGKA, TEKS, RUPIAH = "bool", "angka", "teks", "rupiah"
+# Bawaan aturan pengganti (P9-3): pengganti_cek memakai nilai ini sebagai JAM_INGAT / JAM_MENDADAK.
+JAM_JAWAB_BAWAAN = 3
+JAM_MENDADAK_BAWAAN = 24
 KUNCI_HONOR_MINI_IZIN = "honor_mini_izin_dihitung"
 KUNCI_HARGA_HARIAN = {"bulanan": "harga_harian_bulanan", "tahunan": "harga_harian_tahunan"}  # kode paket -> kunci
 DIGIT_RUPIAH_MAKS = len(str(_harga.HARGA_MAKS))
@@ -56,6 +59,9 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "xp_level_aktif": (BOOL, False, "XP dan Level anak dari jawaban benar Latihan Harian", (0, 1)),
     "lomba_unggah_aktif": (BOOL, False, "Lomba: unggah contoh soal (berkas privat admin)", (0, 1)),
     "izin_hari_minimal": (ANGKA, 2, "Izin guru paling lambat H-berapa", (1, 14)),
+    "jam_jawab_pengganti": (ANGKA, JAM_JAWAB_BAWAAN, "Batas menjawab tawaran pengganti (jam)", (1, 24)),
+    "jam_mendadak_pengganti": (ANGKA, JAM_MENDADAK_BAWAAN,
+                               "Sesi mulai kurang dari ini: guru dihubungi manual dulu (jam)", (1, 72)),
     "bintang_tiga_persen": (ANGKA, 85, "Tiga bintang bila benar minimal (%)", (51, 100)),
     "bintang_dua_persen": (ANGKA, 60, "Dua bintang bila benar minimal (%)", (1, 99)),
     "menit_buka_kelas": (ANGKA, 10, "Tombol Masuk kelas aktif sebelum les (menit)", (0, 60)),

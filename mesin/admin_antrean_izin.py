@@ -70,10 +70,11 @@ def _hitung_tawaran_belum_dijawab() -> int:
 
 
 def _hitung_tawaran_lewat_ingat(sekarang: float) -> int:
-    """Tawaran belum dijawab selama `JAM_INGAT` jam atau lebih (P9-3); waktu tawaran = waktu baku UTC naif."""
+    """Tawaran belum dijawab selama batas menjawab (Aturan les) atau lebih (P9-3); waktu tawaran = waktu baku UTC naif."""
     kini = datetime.fromtimestamp(sekarang, timezone.utc).strftime(pengganti_cek.FORMAT_BAKU)
+    menit_ingat = pengganti_cek.menit_ingat()
     return sum(1 for t in _tawaran_menunggu()
-               if pengganti_cek.menit_sejak(t["ditawarkan_pada"], kini) >= pengganti_cek.MENIT_INGAT)
+               if pengganti_cek.menit_sejak(t["ditawarkan_pada"], kini) >= menit_ingat)
 
 
 def jumlah_izin_menunggu() -> int:
@@ -112,7 +113,7 @@ def butir_guru(sekarang: float, menunggu: Optional[int] = None) -> Tuple[ItemAnt
     lewat = min(belum, jumlah_tawaran_lewat_ingat(sekarang))
     if lewat:
         hasil.append(ItemAntrean(
-            "penting", "%d tawaran guru pengganti belum dijawab lebih dari %d jam" % (lewat, pengganti_cek.JAM_INGAT),
+            "penting", "%d tawaran guru pengganti belum dijawab lebih dari %d jam" % (lewat, pengganti_cek.jam_ingat()),
             "Tawarkan ke guru lain atau batalkan tawaran itu di kartu Perlu keputusan.",
             JALUR_KAPASITAS, "Buka ketersediaan guru"))
     sisa = belum - lewat

@@ -224,18 +224,29 @@ def test_isian_buruk_tanpa_csrf_dan_bukan_admin_tanpa_tulis(siap):
     assert _jumlah() == 0
 
 
-def test_aturan_pengganti_membaca_konstanta_bukan_angka_tertulis(monkeypatch):
-    monkeypatch.setattr(pengganti_cek, "JAM_INGAT", 7)
-    monkeypatch.setattr(pengganti_cek, "JAM_MENDADAK", 36)
-    isi = ui_les._tambahan_area("guru", {"pengganti_tawar_aktif": True})
-    assert "7 jam" in isi and "36 jam" in isi
-    assert "3 jam" not in isi and "24 jam" not in isi
+_TOKEN_UJI = {"csrf": "csrf-uji", "tinjauan": "tinjauan-uji"}
+_HONOR_UJI = {"id": 0, "persen_private": 50, "persen_mini": 25, "tanggal_bayar": 5}
 
 
-def test_aturan_pengganti_bawaan_menampilkan_jam_ingat_dan_mendadak():
-    isi = ui_les._tambahan_area("guru", {"pengganti_tawar_aktif": False})
-    assert "%d jam" % pengganti_cek.JAM_INGAT in isi and "%d jam" % pengganti_cek.JAM_MENDADAK in isi
-    assert "<input" not in isi  # baca-saja: tidak ada isian
+def _halaman_uji(atur):
+    return ui_les.halaman(atur, _TOKEN_UJI, aturan_honor=_HONOR_UJI, token_honor={"csrf": "c", "tinjauan": "t"},
+                          honor_aktif=True)
+
+
+def test_aturan_pengganti_membaca_isian_bukan_angka_tertulis():
+    atur = {kunci: data[1] for kunci, data in pl.DEFINISI.items()}
+    atur.update(jam_jawab_pengganti=7, jam_mendadak_pengganti=36)
+    isi = _halaman_uji(atur)
+    assert 'name="jam_jawab_pengganti" min="1" max="24" value="7"' in isi
+    assert 'name="jam_mendadak_pengganti" min="1" max="72" value="36"' in isi
+
+
+def test_aturan_pengganti_bawaan_tampil_sebagai_isian_sekali():
+    isi = _halaman_uji({kunci: data[1] for kunci, data in pl.DEFINISI.items()})
+    assert isi.count('name="jam_jawab_pengganti"') == 1 and isi.count('name="jam_mendadak_pengganti"') == 1
+    assert 'name="jam_jawab_pengganti" min="1" max="24" value="%d"' % pengganti_cek.JAM_INGAT in isi
+    assert 'name="jam_mendadak_pengganti" min="1" max="72" value="%d"' % pengganti_cek.JAM_MENDADAK in isi
+    assert "<input" not in ui_les._tambahan_area("guru", {"pengganti_tawar_aktif": False})  # baca-saja: tidak ada isian
 
 # --- sandi admin di Simpan aturan (N2: aksi berat, diminta setiap kali, tidak masuk jendela ingatan) ---
 
@@ -292,3 +303,19 @@ def test_simpan_aturan_gagal_baca_akun_ditolak_tanpa_tulis(siap, monkeypatch):
     monkeypatch.setattr(auth, "autentikasi", store_akun_rusak)
     assert minta_admin(siap, RUTE, cookie, _kiriman_menit(cookie))[0] == 503
     assert _jumlah() == 0 and pl.semua()["menit_buka_kelas"] == 10
+
+
+def test_jam_pengganti_di_luar_batas_ditolak_tanpa_tulis(siap):
+    cookie = login_admin(siap)
+    revisi = pl.revisi()
+    for kunci, salah in (("jam_jawab_pengganti", "0"), ("jam_jawab_pengganti", "25"),
+                         ("jam_mendadak_pengganti", "0"), ("jam_mendadak_pengganti", "73")):
+        assert minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(**{kunci: salah})})[0] == 400
+    assert _jumlah() == 0 and pl.revisi() == revisi
+
+
+def test_simpan_jam_pengganti_tersimpan_dan_dibaca_pengganti_cek(siap):
+    cookie = login_admin(siap)
+    kiriman = {**_token(cookie), **_isian(jam_jawab_pengganti="2", jam_mendadak_pengganti="6")}
+    assert minta_admin(siap, RUTE, cookie, kiriman)[0] == 303
+    assert _jumlah() == 2 and pengganti_cek.jam_ingat() == 2 and pengganti_cek.jam_mendadak() == 6

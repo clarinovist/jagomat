@@ -426,7 +426,7 @@ def _item_terdampak(pertemuan_id, izin_id) -> tuple:
 def _post_pengganti(penangan, principal) -> None:
     tinjauan, data = jah._terima(penangan, principal, AKSI_PENGGANTI)
     tawar_hidup = gpt.aktif()
-    # Tawar hidup: tetapkan langsung hanya untuk sesi <24 jam dan wajib kotak "guru sudah setuju" (dihitung dan dicek server).
+    # Tawar hidup: tetapkan langsung hanya untuk sesi mendadak dan wajib kotak "guru sudah setuju" (dicek server).
     aksi.wajib_field(data, frozenset({"guru_id", "guru_setuju"}) if tawar_hidup else frozenset({"guru_id"}))
     if tawar_hidup and data["guru_setuju"] != "1":
         raise ValueError("guru_setuju")
@@ -440,7 +440,7 @@ def _post_pengganti(penangan, principal) -> None:
     guru_izin.tetapkan_pengganti(item["id"], izin_id=item["izin"].id, cara=guru_izin.CARA_PENGGANTI, guru_id=guru,
                                  oleh=principal.id_akun, kini=_kini())
     if tawar_hidup:
-        _log.warning("pengganti ditetapkan langsung (sesi <24 jam, guru setuju menurut admin): pertemuan=%d guru=%s admin=%s",
+        _log.warning("pengganti ditetapkan langsung (sesi mendadak, guru setuju menurut admin): pertemuan=%d guru=%s admin=%s",
                      item["id"], guru, principal.id_akun)
 
 
