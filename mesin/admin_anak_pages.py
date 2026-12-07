@@ -603,22 +603,33 @@ def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool) -> str:
     return _kartu("Login anak", isi) + (form_login if boleh_aksi else "")
 
 
+COPY_HAPUS_ANAK_TERTAHAN = (
+    "Hapus anak tidak tersedia: profil punya riwayat atau referensi terlindungi, "
+    "atau pemeriksaan hapus belum bisa dibaca."
+)
+
+
+def _tombol_hapus_anak(siswa_id: int, boleh_hapus: bool) -> str:
+    """Hapus anak: tautan ke halaman tinjau bila pemeriksaan lolos; tombol nonaktif bila tidak."""
+    if not boleh_hapus:
+        return '<button type="button" class="admin-tombol admin-bahaya admin-tombol-kecil" disabled>Hapus anak…</button>'
+    return ('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=student_delete&amp;id=%d">'
+            'Hapus anak…</a>' % siswa_id)
+
+
 def _zona_bahaya(data: B.DetailAnak, boleh_aksi: bool, boleh_hapus: bool) -> str:
     if not boleh_aksi:
         return ""
     aksi = []
     if data.anak.login_id:
         aksi.append('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">'
-                    'Hapus login\u2026</a>' % e(data.anak.login_id))
-    if boleh_hapus:
-        aksi.append('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=student_delete&amp;id=%d">'
-                    'Hapus anak\u2026</a>' % data.anak.id)
-    if not aksi:
-        return ""
+                    'Hapus login…</a>' % e(data.anak.login_id))
+    aksi.append(_tombol_hapus_anak(data.anak.id, boleh_hapus))
+    tertahan = "" if boleh_hapus else '<p class="admin-meta">%s</p>' % e(COPY_HAPUS_ANAK_TERTAHAN)
     isi = (
         '<p>Hapus login: data belajar dan tagihan tetap. Hapus anak hanya untuk profil tanpa riwayat atau '
         'referensi terlindungi; pemeriksaan diulang saat konfirmasi.</p>'
-        '<div class="admin-aksi-baca">%s</div>' % "".join(aksi)
+        '<div class="admin-aksi-baca">%s</div>%s' % ("".join(aksi), tertahan)
     )
     return admin_pola.zona_bahaya("Zona bahaya", isi)
 
