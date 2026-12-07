@@ -225,6 +225,7 @@ def test_pemetaan_cp_terbuka_sebagai_baris_colspan_di_bawah_bab(server):
     isi = _tabel(server)
     assert 'id="cp-1-1" class="admin-ubah-baris"><td colspan="6">' in isi
     assert 'href="#kelas-1">Tutup</a>' in isi and '<details class="kur-cp">' not in isi
+    assert ".admin-ubah-baris:not(:target)" in isi
 
 
 def test_kartu_angka_lepas_dan_keterangan_dilipat_di_bawah_tabel(server):
