@@ -155,6 +155,7 @@ def tangani_get(penangan, jalur) -> bool:
                 for b, a in lembaga
             }
             riwayat = _riwayat_tampil(kon, lembaga)
+            sejak = toko.tanggal_anggota(kon)
         calon = tuple(g for g in nama_guru_aktif() if g not in terikat)
         token = _token_form(penangan, principal, lembaga, anak_guru)
     except ValueError:
@@ -166,7 +167,7 @@ def tangani_get(penangan, jalur) -> bool:
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "lembaga",
         ui.halaman(lembaga, calon, token, buka_buat=buka_buat, anak_lembaga=anak_lembaga,
-                   riwayat=riwayat),
+                   riwayat=riwayat, sejak=sejak),
         penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL, skrip=True,
         aksi_header=ui.aksi_kepala(token),
     ), skrip=True)

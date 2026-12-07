@@ -159,6 +159,13 @@ def test_halaman_lembaga_memakai_copy_mockup_koordinator_tanpa_tanda_nama_anak(d
     assert "Pemilik les (akun guru)" not in isi
 
 
+def test_anggota_menampilkan_sejak_tanggal_bergabung(siap):
+    with siap.buka() as kon:
+        kon.execute("UPDATE anggota_lembaga SET dibuat = ? WHERE guru = ?", ("2026-11-20 10:05:00", "guru-x1"))
+    isi = _halaman(siap)
+    assert re.search(r'<strong>guru-x1</strong><span class="admin-meta">sejak 20 Nov 2026</span>', isi)
+
+
 def test_setiap_form_tulis_membawa_csrf_tinjauan_dan_sandi(siap):
     isi = _halaman(siap)
     forms = [b for b in re.findall(r"<form\b.*?</form>", isi, re.S) if 'action="/admin/lembaga/' in b]

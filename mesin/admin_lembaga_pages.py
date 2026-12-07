@@ -9,8 +9,10 @@ tidak ada nama anak di halaman ini.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Mapping, Optional, Sequence, Tuple
 
+import admin_labels as L
 import admin_pola
 from admin_komponen import e, lipat_aksi
 
@@ -124,17 +126,33 @@ COPY_LEPAS_BARIS = (
 )
 
 
-def _baris_anggota(token: TokenLembaga, lembaga_id: int, guru: str) -> str:
+def _tanggal_sejak(dibuat: Optional[str]) -> str:
+    """'2026-11-20 10:05:00' (WIB naif) -> '20 Nov 2026'; nilai tak terbaca = kosong."""
+    try:
+        tanggal = datetime.strptime((dibuat or "")[:10], "%Y-%m-%d")
+    except ValueError:
+        return ""
+    return "%d %s %d" % (tanggal.day, L.BULAN[tanggal.month - 1], tanggal.year)
+
+
+def _sejak_teks(sejak: Optional[Mapping[str, str]], guru: str) -> str:
+    tanggal = _tanggal_sejak((sejak or {}).get(guru))
+    return '<span class="admin-meta">sejak %s</span>' % e(tanggal) if tanggal else ""
+
+
+def _baris_anggota(token: TokenLembaga, lembaga_id: int, guru: str,
+                   sejak: Optional[Mapping[str, str]] = None) -> str:
     form = _form_lepas(token, lembaga_id, guru)
     aksi = lipat_aksi("Lepas…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", form) if form else ""
     return (
         '<div class="admin-pihak"><span class="admin-pihak-peran">Anggota</span>'
-        '<div class="admin-pihak-isi"><strong>%s</strong></div>%s</div>' % (e(guru), aksi)
+        '<div class="admin-pihak-isi"><strong>%s</strong>%s</div>%s</div>' % (e(guru), _sejak_teks(sejak, guru), aksi)
     )
 
 
-def _bagian_anggota(token: TokenLembaga, lembaga_id: int, anggota: Tuple[str, ...]) -> str:
-    isi = "".join(_baris_anggota(token, lembaga_id, g) for g in anggota) or (
+def _bagian_anggota(token: TokenLembaga, lembaga_id: int, anggota: Tuple[str, ...],
+                    sejak: Optional[Mapping[str, str]] = None) -> str:
+    isi = "".join(_baris_anggota(token, lembaga_id, g, sejak) for g in anggota) or (
         '<p class="admin-meta">Belum ada anggota.</p>')
     return '<div class="admin-bagian admin-lembaga-bagian">%s</div>' % isi
 
@@ -277,10 +295,11 @@ def _riwayat(baris: Sequence[BarisRiwayat]) -> str:
 
 
 def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon: Sequence[str],
-           jumlah_anak: Optional[int], riwayat: Sequence[BarisRiwayat] = ()) -> str:
+           jumlah_anak: Optional[int], riwayat: Sequence[BarisRiwayat] = (),
+           sejak: Optional[Mapping[str, str]] = None) -> str:
     lembaga_id = int(baris["id"])
-    kelola = _bagian_anggota(token, lembaga_id, anggota) if token is not None else (
-        '<div class="admin-bagian admin-lembaga-bagian">%s</div>' % _baris_anggota_baca(anggota))
+    kelola = _bagian_anggota(token, lembaga_id, anggota, sejak) if token is not None else (
+        '<div class="admin-bagian admin-lembaga-bagian">%s</div>' % _baris_anggota_baca(anggota, sejak))
     return (
         '<section class="admin-kartu admin-lembaga"><div class="admin-kartu-kepala"><h2>%s</h2>'
         '<span class="admin-meta">%s</span></div>'
@@ -293,19 +312,20 @@ def _kartu(baris, anggota: Tuple[str, ...], token: Optional[TokenLembaga], calon
     )
 
 
-def _baris_anggota_baca(anggota: Tuple[str, ...]) -> str:
+def _baris_anggota_baca(anggota: Tuple[str, ...], sejak: Optional[Mapping[str, str]] = None) -> str:
     if not anggota:
         return '<p class="admin-meta">Belum ada anggota.</p>'
     return "".join(
         '<div class="admin-pihak"><span class="admin-pihak-peran">Anggota</span>'
-        '<div class="admin-pihak-isi"><strong>%s</strong></div></div>' % e(g)
+        '<div class="admin-pihak-isi"><strong>%s</strong>%s</div></div>' % (e(g), _sejak_teks(sejak, g))
         for g in anggota
     )
 
 
 def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[TokenLembaga],
             *, buka_buat: bool = False, anak_lembaga: Optional[Mapping[int, int]] = None,
-            riwayat: Optional[Mapping[int, Sequence[BarisRiwayat]]] = None) -> str:
+            riwayat: Optional[Mapping[int, Sequence[BarisRiwayat]]] = None,
+            sejak: Optional[Mapping[str, str]] = None) -> str:
     """``lembaga`` = [(baris, anggota)], ``calon`` = guru yang belum terikat.
 
     ``token`` None (sesi bukan cookie) = halaman hanya-baca tanpa form tulis.
@@ -317,7 +337,7 @@ def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[Toke
 
     if lembaga:
         isi = "".join(
-            _kartu(b, a, token, calon, jumlah(b), (riwayat or {}).get(int(b["id"]), ()))
+            _kartu(b, a, token, calon, jumlah(b), (riwayat or {}).get(int(b["id"]), ()), sejak)
             + _zona_bahaya(token, b) for b, a in lembaga)
     else:
         isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG)

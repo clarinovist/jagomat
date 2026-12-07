@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import sqlite3
-from typing import Iterable, Optional, Tuple
+from typing import Dict, Iterable, Optional, Tuple
 
 STATUS_OK = "ok"
 STATUS_TIDAK_BERWENANG = "tidak_berwenang"
@@ -96,6 +96,11 @@ def lembaga_dari_anggota(kon: sqlite3.Connection, guru: str):
         "SELECT l.id, l.nama, l.pemilik FROM anggota_lembaga a "
         "JOIN lembaga l ON l.id = a.lembaga_id WHERE a.guru = ?", (guru,)
     ).fetchone()
+
+
+def tanggal_anggota(kon: sqlite3.Connection) -> Dict[str, str]:
+    """Waktu bergabung (`dibuat`, WIB naif) per guru anggota; baca saja. Satu guru hanya di satu lembaga."""
+    return {guru: dibuat for guru, dibuat in kon.execute("SELECT guru, dibuat FROM anggota_lembaga")}
 
 
 def anggota(kon: sqlite3.Connection, lembaga_id: int) -> Tuple[str, ...]:
