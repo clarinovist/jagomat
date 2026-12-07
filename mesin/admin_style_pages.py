@@ -110,6 +110,9 @@ def gaya_layar(T):
 .aturan-les .aturan-isian input[type=text]:not([type=hidden]):not([type=checkbox]):not([type=radio]) {{ width: 260px; max-width: 100%; margin-top: 0; }}
 .aturan-isian {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
 .aturan-satuan {{ font-size: {T.UKURAN_TEKS_LABEL}; color: var(--admin-redup); }}
+.aturan-pil {{ margin: 0; padding: 0; border: 0; min-width: 0; }}
+.aturan-pil-pilihan {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3}; }}
+.aturan-pil-pilihan label {{ display: inline-flex; align-items: center; gap: {T.SP_1}; }}
 .aturan-kaki {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: {T.SP_3}; margin-top: {T.SP_4}; }}
 .aturan-catatan {{ margin: {T.SP_4} 0 0; }}
 

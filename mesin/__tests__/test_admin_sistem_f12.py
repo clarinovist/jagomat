@@ -80,7 +80,7 @@ def test_semua_sakelar_tampil_sekali_di_tabel_per_area(transfer, admin):
     # Sakelar fitur Pengaturan layanan + sakelar Pengaturan les, masing-masing tepat sekali.
     for nama in fs.NAMA_SAKELAR:
         assert utama.count('id="s-%s"' % nama.lower()) == 1, nama
-    for kunci in (k for k, d in pl.DEFINISI.items() if d[0] == pl.BOOL):
+    for kunci in pl.KUNCI_SAKELAR_LES:
         assert utama.count('id="s-les-%s"' % kunci) == 1, kunci
     # Judul area muncul sekali, berurutan.
     for _id, judul, _anggota in __import__("admin_sakelar_pages").AREA:
@@ -99,7 +99,7 @@ def test_satu_form_sakelar_memuat_semua_centang_dan_satu_sandi(transfer, admin):
     tubuh = formulir[0][1]
     assert tubuh.count('name="reauth"') == 1 and tubuh.count("Simpan perubahan sakelar") == 1
     centang = set(re.findall(r'<input type="checkbox" name="(\w+)"', tubuh))
-    les_bool = {kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL}
+    les_bool = set(pl.KUNCI_SAKELAR_LES)
     assert les_bool <= centang
     assert set(fs.NAMA_SAKELAR) - centang <= {"PESANAN_TRANSFER_AKTIF"}  # hanya prasyarat yang boleh tak tercentang
 
@@ -125,7 +125,7 @@ def test_aturan_les_hanya_angka_teks_tanpa_sakelar_dan_tanpa_harga(transfer, adm
     kode, isi, _t = minta_admin(transfer, RUTE_LES, admin)
     assert kode == 200 and '<h1 id="judul-admin">Aturan les</h1>' in isi
     utama = _utama(isi)
-    bool_les = [k for k, d in pl.DEFINISI.items() if d[0] == pl.BOOL]
+    bool_les = list(pl.KUNCI_SAKELAR_LES)
     harga = list(pl.KUNCI_HARGA_HARIAN.values())
     for kunci in bool_les + harga:
         assert '<input type="hidden" name="%s" value="' % kunci in utama, kunci

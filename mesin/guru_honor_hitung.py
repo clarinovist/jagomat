@@ -26,9 +26,44 @@ import guru_pengganti
 import guru_pertemuan_aturan as aturan_p
 import guru_pertemuan_dasar as hadir_db
 import kelas_store
+import pengaturan_les as pl
 
 JUMLAH_SESI_PAKET = 8
 _WIB = timedelta(hours=7)
+
+
+def mini_izin_dihitung() -> bool:
+    """Kenop admin: anak Mini Class yang izin tetap dihitung honornya (bawaan Tidak). Dibaca sekali per hitung.
+
+    Gagal baca ditangani `pengaturan_les.semua`: jatuh ke bawaan dan dicatat di log.
+    """
+    return pl.nilai(pl.KUNCI_HONOR_MINI_IZIN) is True
+
+
+def _kehadiran_dihitung(status: Optional[str], jenis: str, kenop_mini_izin: bool) -> Optional[str]:
+    """'hadir' bila dihitung, 'izin' bila izin Mini Class yang dihitung kenop, None bila tidak dihitung."""
+    if status == "hadir":
+        return "hadir"
+    if status == "izin" and jenis == "mini" and kenop_mini_izin:
+        return "izin"
+    return None
+
+
+def _honor_sesi(anggota: List[dict], hadir_map: Dict[str, str], persen: int, jenis: str,
+                kenop_mini_izin: bool) -> Tuple[int, int, int]:
+    """(total rupiah, jumlah anak hadir, jumlah anak izin yang dihitung) untuk satu sesi."""
+    total = hadir = izin = 0
+    for a in anggota:
+        kehadiran = _kehadiran_dihitung(hadir_map.get(a["order_id"]), jenis, kenop_mini_izin)
+        if kehadiran is None:
+            continue
+        if kehadiran == "hadir":
+            hadir += 1
+        else:
+            izin += 1
+        tarif_sesi = int(a.get("nominal") or 0) // JUMLAH_SESI_PAKET
+        total += (tarif_sesi * persen) // 100
+    return total, hadir, izin
 
 
 def _periode_wib(mulai_utc: str) -> str:
@@ -110,6 +145,7 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
     peta_pg = guru_pengganti.peta()
     rekening_map = hd.semua_rekening(path=path_honor)
     bayar_map = hd.status_bayar_periode(periode, path=path_honor)
+    mini_izin = mini_izin_dihitung()
 
     nama_guru = {a["id_akun"]: a.get("pengguna", "Guru") for a in auth.muat_akun() if a.get("id_akun")}
     hasil: Dict[str, dict] = {}
@@ -182,18 +218,8 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
             continue
 
         persen = p_mini if jenis == "mini" else p_priv
-        total_sesi = 0
-        hadir_count = 0
-        for a in anggota:
-            oid = a["order_id"]
-            if hadir_map.get(oid) != "hadir":
-                continue
-            hadir_count += 1
-            nominal_order = int(a.get("nominal") or 0)
-            tarif_sesi = nominal_order // JUMLAH_SESI_PAKET
-            total_sesi += (tarif_sesi * persen) // 100
-
-        if hadir_count == 0:
+        total_sesi, hadir_count, izin_dihitung = _honor_sesi(anggota, hadir_map, persen, jenis, mini_izin)
+        if hadir_count + izin_dihitung == 0:
             continue
 
         w = _wadah(guru_efektif)
@@ -206,6 +232,7 @@ def hitung_semua(kon_jadwal, kon_kelas, periode: str, *,
             "label": (s["k_nama"] or "Mini Class") if jenis == "mini" else "Private",
             "ke": int(s["ke"]),
             "hadir_count": hadir_count,
+            "izin_dihitung": izin_dihitung,
             "persen": persen,
             "nominal": total_sesi,
             "pengganti": dari_pengganti and guru_efektif != guru_sekarang,

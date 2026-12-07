@@ -48,7 +48,8 @@ def tangani_get(penangan, jalur: str) -> bool:
     penangan._kirim_privat(guru_v2_pages.honor(
         data, riwayat, menu=panel_http.item_menu(gerbang, catatan=cat, periksa=periksa),
         nama_guru=panel_http._nama_guru(principal), wa=panel_http._wa_guru(principal) or "",
-        aturan_honor=aturan, periode_kini=periode_kini))
+        aturan_honor=aturan, periode_kini=periode_kini,
+        mini_izin_dihitung=hitung.mini_izin_dihitung()))
     return True
 
 

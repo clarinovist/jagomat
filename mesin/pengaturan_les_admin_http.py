@@ -43,6 +43,7 @@ COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis
                  "Sakelar fitur; harga diatur di Harga & rekening.")
 COPY_SAKELAR_PINDAH = "Sakelar fitur Ruang Anak, Panel Guru, dan lainnya diatur di halaman Sakelar fitur."
 COPY_HONOR = "Persentase honor guru dan tanggal bayar diatur di halaman Aturan honor guru."
+COPY_HONOR_IZIN = "Berlaku untuk honor yang belum dibayar."
 COPY_HONOR_MATI = "Modul honor sedang mati, jadi halaman Aturan honor belum bisa dibuka. Nyalakan sakelarnya di Sakelar fitur."
 # Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
 ATURAN_AREA = (
@@ -51,6 +52,7 @@ ATURAN_AREA = (
     ("bintang-guru", "Bintang guru", tuple(pl.KUNCI_BOBOT_BINTANG.values())),
     ("pesan", "Pesan", ("jendela_wa_hari",)),
     ("lencana", "Lencana", ("nama_lencana_rajin", "nama_lencana_tepat")),
+    ("honor-izin", "Honor Mini Class", (pl.KUNCI_HONOR_MINI_IZIN,)),
 )
 # Label dan satuan untuk tampilan (mockup "Aturan les"); nama kunci dan DEFINISI tidak berubah.
 TAMPILAN = {
@@ -66,7 +68,7 @@ TAMPILAN = {
     "bobot_bintang_lapor": ("Bobot bintang guru: laporan sesi tepat waktu", "%"),
     "bobot_bintang_lanjut": ("Bobot bintang guru: murid lanjut paket", "%"),
 }
-KUNCI_SAKELAR = tuple(kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL)
+KUNCI_SAKELAR = pl.KUNCI_SAKELAR_LES
 KUNCI_HARGA = tuple(pl.KUNCI_HARGA_HARIAN.values())
 
 
@@ -75,7 +77,7 @@ def _periksa_area() -> None:
     tampil = tuple(kunci for _id, _judul, daftar in ATURAN_AREA for kunci in daftar)
     if set(tampil) & (set(KUNCI_SAKELAR) | set(KUNCI_HARGA)) or \
             set(tampil) | set(KUNCI_SAKELAR) | set(KUNCI_HARGA) != set(pl.DEFINISI):
-        raise RuntimeError("Aturan les harus memuat semua kunci angka/teks; sakelar dan harga hanya tersembunyi.")
+        raise RuntimeError("Aturan les harus memuat semua kunci selain sakelar dan harga; sakelar dan harga hanya tersembunyi.")
 
 
 _periksa_area()
@@ -116,8 +118,20 @@ def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
 
+def _pilihan_ya_tidak(kunci: str, label: str, nilai) -> str:
+    """Dua pil radio Ya/Tidak; nilai tersimpan yang terpilih, jadi kiriman selalu memuat satu nilai untuk kunci ini."""
+    ya = " checked" if nilai is True else ""
+    tidak = "" if nilai is True else " checked"
+    return ('<fieldset class="aturan-pil"><legend>%s</legend><div class="aturan-pil-pilihan">'
+            '<label><input type="radio" name="%s" value="1"%s> Ya</label>'
+            '<label><input type="radio" name="%s" value="0"%s> Tidak</label>'
+            '</div></fieldset>' % (_e(label), kunci, ya, kunci, tidak))
+
+
 def _medan(kunci: str, nilai) -> str:
     jenis, _bawaan, label_asli, batas = pl.DEFINISI[kunci]
+    if kunci in pl.KUNCI_PILIHAN_ATURAN:
+        return _pilihan_ya_tidak(kunci, label_asli, nilai)
     if jenis == pl.BOOL:
         raise ValueError("sakelar diatur di halaman Sakelar fitur")
     if jenis == pl.RUPIAH:
@@ -196,6 +210,8 @@ def _aturan_pengganti() -> str:
 
 
 def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
+    if id_area == "honor-izin":
+        return '<p class="admin-meta">%s</p>' % _e(COPY_HONOR_IZIN)
     if id_area == "guru":
         return _baris_pengganti(atur) + _aturan_pengganti()
     if id_area == "bintang-guru":

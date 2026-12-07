@@ -100,7 +100,7 @@ def test_kontrak_form_http_sama_dengan_sebelum_redesain(server, nama):
         # tidak ada lagi di halaman ini; tidak ada form rekening (ubah rekening di rutenya).
         import feature_switch
         import pengaturan_les
-        les_bool = {k for k, d in pengaturan_les.DEFINISI.items() if d[0] == pengaturan_les.BOOL}
+        les_bool = set(pengaturan_les.KUNCI_SAKELAR_LES)
         tambahan = [form for form in form_domain if form['action'] == '/admin/sakelar']
         form_domain = [form for form in form_domain if form['action'] != '/admin/sakelar']
         assert len(tambahan) == 1

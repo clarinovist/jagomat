@@ -281,7 +281,7 @@ def ui_name(nama):
 
 def ui_kunci_les():
     import pengaturan_les
-    return tuple(k for k, v in pengaturan_les.DEFINISI.items() if v[0] == pengaturan_les.BOOL)
+    return pengaturan_les.KUNCI_SAKELAR_LES
 
 
 

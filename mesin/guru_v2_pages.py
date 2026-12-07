@@ -1084,7 +1084,7 @@ def laporan(tampilan: Mapping, ident, *, menu: list, nama_guru: str, wa: str = "
 
 
 def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: str, wa: str = "",
-          aturan_honor: Optional[Mapping] = None, periode_kini: str = "") -> bytes:
+          aturan_honor: Optional[Mapping] = None, periode_kini: str = "", mini_izin_dihitung: bool = False) -> bytes:
     import guru_honor_teks
     def rp(n) -> str:
         return "Rp" + f"{int(n):,}".replace(",", ".")
@@ -1099,7 +1099,7 @@ def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: s
     ringkas = '<div class="%sring-h">%s</div>' % (P, "".join(
         '<div%s><b>%s</b><span>%s</span></div>' % ((' class="utama"' if utama else ""), _e(angka), _e(label))
         for angka, label, utama in kartu))
-    aturan = guru_honor_teks.daftar_aturan_html(aturan_honor, P)
+    aturan = guru_honor_teks.daftar_aturan_html(aturan_honor, P, mini_izin_dihitung)
     baris_rincian = tuple(data.get("rincian") or ())
     rincian = "".join(
         '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>Terkirim</td>'
@@ -1143,7 +1143,9 @@ def honor(data: Mapping, riwayat: Sequence[Mapping], *, menu: list, nama_guru: s
 def _kehadiran_honor(r: Mapping) -> str:
     """Kolom Kehadiran tabel honor (mockup): Mini = "N anak hadir", Private = "Hadir"."""
     if r.get("jenis") == "Mini Class":
-        return "%d anak hadir" % int(r.get("hadir_count") or 0)
+        teks = "%d anak hadir" % int(r.get("hadir_count") or 0)
+        izin = int(r.get("izin_dihitung") or 0)
+        return teks + (", %d izin dihitung" % izin if izin else "")
     return "Hadir"
 
 

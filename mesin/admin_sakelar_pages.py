@@ -100,7 +100,7 @@ AREA = (
     ("panel-guru", "Panel Guru",
      ("panel_guru_aktif", "profil_murid_guru_aktif", "notifikasi_guru_aktif")),
 )
-KUNCI_LES = tuple(kunci for kunci, data in pl.DEFINISI.items() if data[0] == pl.BOOL)
+KUNCI_LES = pl.KUNCI_SAKELAR_LES
 
 
 def _periksa_area() -> Tuple[str, ...]:

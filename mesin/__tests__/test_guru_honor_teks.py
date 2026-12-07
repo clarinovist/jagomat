@@ -61,3 +61,23 @@ def test_halaman_guru_honor_memakai_aturan_tersimpan_admin(server, jadwal, jam, 
     assert kode == 200
     assert "Private</b> 70% dari" in isi and "Mini Class</b> 35% dari" in isi and "tanggal 12 bulan berikutnya" in isi
     assert re.search(r'aria-pressed="true">[A-Z][a-z]+</a>', isi)
+
+# --- Kenop Mini Class izin (keputusan Pemilik 7 Des 2026) ---------------------------------
+
+def _butir_izin(mini_izin_dihitung: bool) -> str:
+    return dict(ht.butir_aturan(None, mini_izin_dihitung))["Izin dengan kabar"]
+
+
+def test_butir_izin_dengan_kabar_bawaan_mini_izin_tidak_dihitung():
+    assert _butir_izin(False) == ("sesi Private dijadwal ulang dan dibayar saat sesinya terlaksana; "
+                                  "anak Mini Class yang izin tidak dihitung.")
+
+
+def test_butir_izin_dengan_kabar_mengikuti_kenop_mini_izin_dihitung():
+    assert _butir_izin(True) == ("sesi Private dijadwal ulang dan dibayar saat sesinya terlaksana; "
+                                 "anak Mini Class yang izin tetap dihitung.")
+
+
+def test_daftar_aturan_html_membawa_kalimat_sesuai_kenop():
+    assert "anak Mini Class yang izin tetap dihitung." in ht.daftar_aturan_html(None, "x-", True)
+    assert "anak Mini Class yang izin tidak dihitung." in ht.daftar_aturan_html(None, "x-")

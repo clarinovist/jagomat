@@ -20,6 +20,14 @@ BUTIR_TANDA_X = ("Tidak hadir tanpa kabar",)
 CATATAN_ADMIN = "Persentase dan tanggal bayar diatur admin di Aturan honor guru; halaman ini memakai aturan yang berlaku."
 
 
+KALIMAT_IZIN_TIDAK_DIHITUNG = (
+    "sesi Private dijadwal ulang dan dibayar saat sesinya terlaksana; anak Mini Class yang izin tidak dihitung."
+)
+KALIMAT_IZIN_DIHITUNG = (
+    "sesi Private dijadwal ulang dan dibayar saat sesinya terlaksana; anak Mini Class yang izin tetap dihitung."
+)
+
+
 def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
@@ -37,7 +45,7 @@ def aturan_atau_bawaan(aturan: Optional[Mapping]) -> dict:
     return hasil
 
 
-def butir_aturan(aturan: Optional[Mapping]) -> Tuple[Tuple[str, str], ...]:
+def butir_aturan(aturan: Optional[Mapping], mini_izin_dihitung: bool = False) -> Tuple[Tuple[str, str], ...]:
     """(judul tebal, kalimat) per butir; urutan mengikuti mockup."""
     a = aturan_atau_bawaan(aturan)
     return (
@@ -46,17 +54,16 @@ def butir_aturan(aturan: Optional[Mapping]) -> Tuple[Tuple[str, str], ...]:
          % (a["persen_mini"], SESI_PER_PAKET)),
         ("Potongan Peta Kemampuan", "tidak mengurangi honor: dasar hitungnya harga paket sebelum potongan itu."),
         ("Tidak hadir tanpa kabar", "tidak dibayar. Di Mini Class, hanya anak itu yang tidak dihitung."),
-        ("Izin dengan kabar", "sesi Private dijadwal ulang dan dibayar saat sesinya terlaksana; anak Mini Class "
-         "yang izin tidak dihitung."),
+        ("Izin dengan kabar", KALIMAT_IZIN_DIHITUNG if mini_izin_dihitung else KALIMAT_IZIN_TIDAK_DIHITUNG),
         ("Sesi pengganti", "dibayar ke guru yang mengajar, bukan ke guru utama."),
         ("Laporan sesi harus terkirim", "supaya sesi dihitung."),
         ("Pembayaran", "tanggal %d bulan berikutnya." % a["tanggal_bayar"]),
     )
 
 
-def daftar_aturan_html(aturan: Optional[Mapping], prefiks: str) -> str:
+def daftar_aturan_html(aturan: Optional[Mapping], prefiks: str, mini_izin_dihitung: bool = False) -> str:
     butir = "".join('<li%s><span><b>%s</b> %s</span></li>' % (' class="x"' if j in BUTIR_TANDA_X else "", _e(j), _e(k))
-                    for j, k in butir_aturan(aturan))
+                    for j, k in butir_aturan(aturan, mini_izin_dihitung))
     return '<ul class="%saturan-h">%s</ul><p class="%ssub">%s</p>' % (prefiks, butir, prefiks, _e(CATATAN_ADMIN))
 
 

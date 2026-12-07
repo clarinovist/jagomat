@@ -32,6 +32,7 @@ DDL = (
 )
 
 BOOL, ANGKA, TEKS, RUPIAH = "bool", "angka", "teks", "rupiah"
+KUNCI_HONOR_MINI_IZIN = "honor_mini_izin_dihitung"
 KUNCI_HARGA_HARIAN = {"bulanan": "harga_harian_bulanan", "tahunan": "harga_harian_tahunan"}  # kode paket -> kunci
 DIGIT_RUPIAH_MAKS = len(str(_harga.HARGA_MAKS))
 # Bobot Bintang guru (KP-32): komponen -> kunci DEFINISI. Bukan `bintang_tiga_persen`/`bintang_dua_persen` (itu bintang tugas anak).
@@ -49,6 +50,7 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "panel_guru_aktif": (BOOL, False, "Panel Guru baru: beranda Halo, jadwal hari ini, Perlu kamu kerjakan, menu samping", (0, 1)),
     "pengganti_tawar_aktif": (BOOL, False, "Kelas pengganti v2: tawar-terima-konfirmasi + akses terbatas pengganti", (0, 1)),
     "honor_guru_aktif": (BOOL, False, "Modul honor guru: aturan admin, rekening, dan Riwayat & Honor Panel Guru", (0, 1)),
+    KUNCI_HONOR_MINI_IZIN: (BOOL, False, "Anak Mini Class yang izin tetap dihitung honornya", (0, 1)),
     "notifikasi_guru_aktif": (BOOL, False, "Notifikasi Panel Guru, WA admin ke guru, dan serah terima murid pindahan", (0, 1)),
     "ulangi_soal_aktif": (BOOL, False, "Ulangi soal salah Latihan Harian (pelanggan Jagoan Plus)", (0, 1)),
     "xp_level_aktif": (BOOL, False, "XP dan Level anak dari jawaban benar Latihan Harian", (0, 1)),
@@ -74,6 +76,13 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "nama_lencana_rajin": (TEKS, "Jagoan Rajin", "Nama lencana hadir + tugas lengkap", (3, 40)),
     "nama_lencana_tepat": (TEKS, "Selalu Tepat Waktu", "Nama lencana tugas tepat waktu", (3, 40)),
 }
+
+
+# BOOL yang diatur sebagai pilihan Ya/Tidak di Aturan les, bukan sakelar fitur di halaman Sakelar.
+KUNCI_PILIHAN_ATURAN = (KUNCI_HONOR_MINI_IZIN,)
+KUNCI_SAKELAR_LES = tuple(
+    kunci for kunci, data in DEFINISI.items() if data[0] == BOOL and kunci not in KUNCI_PILIHAN_ATURAN
+)
 
 
 class PengaturanTidakSah(ValueError):
