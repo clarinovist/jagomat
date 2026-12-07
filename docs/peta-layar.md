@@ -150,3 +150,4 @@ Keputusan Pemilik 7 Des 2026:
 - Cari anak lewat 4 digit WhatsApp hanya di Anak & orang tua (privasi).
 - Nama kelompok Mini tampil di pesan WhatsApp (momen ganti/ulang dan tenggat Mini; momen kursi sudah memuatnya; kode lokal, belum rilis).
 - Momen WhatsApp "guru baru" untuk Private (satu per anak per batch ganti guru permanen). Mini belum: belum ada jejak guru lama. Kode lokal, belum rilis.
+- Aturan les › Honor Mini Class: pilihan Ya/Tidak "anak Mini Class yang izin tetap dihitung honornya" (bawaan Tidak). Izin Private tidak punya pilihan: tetap dijadwal ulang dan dibayar saat terlaksana. Kode lokal, belum rilis.

@@ -43,7 +43,8 @@ COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis
                  "Sakelar fitur; harga diatur di Harga & rekening.")
 COPY_SAKELAR_PINDAH = "Sakelar fitur Ruang Anak, Panel Guru, dan lainnya diatur di halaman Sakelar fitur."
 COPY_HONOR = "Persentase honor guru dan tanggal bayar diatur di halaman Aturan honor guru."
-COPY_HONOR_IZIN = "Berlaku untuk honor yang belum dibayar."
+COPY_HONOR_IZIN = ("Ikut dipakai saat menghitung ulang bulan-bulan sebelumnya. Jumlah yang sudah dibayar di Riwayat "
+                   "tetap seperti saat dibayar.")
 COPY_HONOR_MATI = "Modul honor sedang mati, jadi halaman Aturan honor belum bisa dibuka. Nyalakan sakelarnya di Sakelar fitur."
 # Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
 ATURAN_AREA = (

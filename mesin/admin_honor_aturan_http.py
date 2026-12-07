@@ -75,7 +75,7 @@ def bagian(aturan, token_honor, *, aktif: bool, flag_pengganti: bool, rute_sakel
     isian = (
         _medan("persen_private", "Private per sesi", aturan["persen_private"], 100,
                SATUAN_PERSEN, required=bool(token_honor and aktif))
-        + _medan("persen_mini", "Mini Class per anak hadir", aturan["persen_mini"], 100,
+        + _medan("persen_mini", "Mini Class per anak yang dihitung", aturan["persen_mini"], 100,
                  SATUAN_PERSEN, required=bool(token_honor and aktif))
         + _medan("tanggal_bayar", "Tanggal bayar honor", aturan["tanggal_bayar"], 28,
                  SATUAN_TANGGAL, required=bool(token_honor and aktif))
