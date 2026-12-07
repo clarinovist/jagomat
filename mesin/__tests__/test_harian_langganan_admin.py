@@ -149,7 +149,7 @@ def test_antrean_memuat_nama_anak_paket_nominal_persis_dan_tautan_tanpa_kontak(h
     assert "Bulanan" in isi and 'href="%s?order=%s"' % (DETAIL, oid) in isi
     with hidup.buka() as kon:
         nominal = kon.execute("SELECT nominal_transfer FROM harian_tagihan").fetchone()[0]
-    assert 'Rp39.<mark class="admin-digit-unik">%03d</mark>' % (nominal - 39000) in isi
+    assert "Rp" + format(nominal, ",").replace(",", ".") in isi and 'class="admin-digit-unik"' not in isi  # nominal persis, tanpa sorotan (mockup)
     assert "Anak Alfa (#%d)" % murid.siswa_id in isi and "murid-a" not in isi
     # Tabel bisa digeser di layar sempit: ada petunjuk visual (hanya tampil di layar sempit lewat CSS).
     assert 'class="admin-geser"' in isi and "Geser tabel ke samping" in isi
