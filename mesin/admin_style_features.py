@@ -65,6 +65,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-antrean.admin-guru-terbaik {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_4}; margin: 0; padding: 0; list-style: none; }}
 .admin-antrean.admin-guru-terbaik > li:first-child {{ background: {T.ADMIN_AKSEN_LATAR}; border-color: {T.ADMIN_AKSEN_BORDER}; }}
 @media (max-width: 40rem) {{ .admin-antrean.admin-guru-terbaik {{ grid-template-columns: minmax(0,1fr); }} }}
+.admin-batang-grafik {{ display: flex; align-items: flex-end; gap: {T.SP_2}; height: 8rem; margin: 0; padding: 0; list-style: none; }}
+.admin-batang {{ flex: 1 1 0; display: flex; align-items: flex-end; height: 100%; margin: 0; min-width: 0; }}
+.admin-batang-isi {{ display: block; width: 100%; min-height: 2px; background: {T.ADMIN_AKSEN_BORDER}; border-radius: {T.RADIUS_KECIL} {T.RADIUS_KECIL} 0 0; }}
 .admin-belajar-stat .admin-stat {{ display: flex; flex-direction: column; gap: {T.SP_2}; align-items: flex-start; }}
 .admin-belajar-stat .admin-stat h3 {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-belajar-stat .admin-stat > div {{ display: flex; flex-direction: column; gap: 2px; }}

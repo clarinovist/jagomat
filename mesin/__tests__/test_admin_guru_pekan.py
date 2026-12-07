@@ -10,8 +10,19 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import pytest  # noqa: E402
+
 import admin_guru_pekan as P  # noqa: E402
 import admin_guru_rumah_pages as rumah  # noqa: E402
+import admin_store  # noqa: E402
+import guru_catatan_dasar  # noqa: E402
+import jadwal_private_dasar  # noqa: E402
+import schema_jadwal  # noqa: E402
+import schema_tagihan_catatan  # noqa: E402
+from cek_http_kit import AKUN_A, id_akun, server  # noqa: E402,F401
+from harian_kit import jam  # noqa: E402,F401
+from kelas_http_kit import pasang_skema  # noqa: E402
+from test_guru_jadwal_http import _isi_contoh  # noqa: E402
 
 KELAS_A = "klp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 AWAL_PEKAN = "2026-12-06T17:00:00"
@@ -154,3 +165,41 @@ def test_butir_pekan_kosong_saat_belum_terbaca_atau_tidak_ada_masalah():
     # Act / Assert
     assert rumah._butir_pekan(None) == []
     assert rumah._butir_pekan(P.RingkasPekan(3, 0, 0)) == []
+
+
+def test_laporan_belum_dikirim_melewati_sesi_dengan_kunci_tidak_sah():
+    # Arrange
+    sesi = [
+        _sesi(1, "2026-12-01T03:00:00", "selesai", ke=3),
+        _sesi(2, "2026-12-02T03:00:00", "selesai", kelompok_id="bukan-id", ke=3),
+        _sesi(3, "2026-12-03T03:00:00", "selesai", ke=9),
+    ]
+
+    # Act
+    hasil = P.hitung_laporan_belum(sesi, AWAL_LAPOR, set())
+
+    # Assert
+    assert hasil == 1
+
+
+@pytest.fixture()
+def jadwal_siap(server, jam, tmp_path, monkeypatch):
+    monkeypatch.setenv(guru_catatan_dasar.ENV_DB, str(tmp_path / "catatan-uji.db"))
+    monkeypatch.setenv(jadwal_private_dasar.ENV_BERKAS_DB, str(tmp_path / "jadwal-private-uji.db"))
+    pasang_skema(admin_store.BAWAAN)
+    schema_jadwal.migrasikan(admin_store.BAWAAN)
+    schema_tagihan_catatan.migrasikan(admin_store.BAWAAN)
+    return _isi_contoh(server)
+
+
+def test_baca_dengan_jadwal_sungguhan_menghitung_pertemuan_pekan_ini(server, jadwal_siap, jam):
+    # Arrange
+    kini = "2026-11-24T01:55:00"
+    jam.nilai = kini
+
+    # Act
+    hasil = P.baca(id_akun(AKUN_A), kini)
+
+    # Assert
+    assert hasil is not None and hasil.pertemuan_pekan_ini >= 1
+

@@ -100,9 +100,10 @@ def _izin_setuju_mendatang(guru_id: str, hari: date) -> Dict[str, guru_izin.Izin
 
 
 def _laporan_belum(s: dict, awal: str, terkirim: Set[Tuple[str, str]]) -> bool:
+    if s["status"] != STATUS_SELESAI or s["mulai"] < awal:
+        return False
     kunci = _kunci_pertemuan(s)
-    return (s["status"] == STATUS_SELESAI and s["mulai"] >= awal and kunci is not None
-            and (kunci, s["mulai"]) not in terkirim)
+    return kunci is not None and (kunci, s["mulai"]) not in terkirim
 
 
 def _butuh_pengganti(s: dict, izin_setuju: Mapping[str, object], penanganan: Mapping[int, dict]) -> bool:
@@ -113,8 +114,14 @@ def _butuh_pengganti(s: dict, izin_setuju: Mapping[str, object], penanganan: Map
 
 
 def _kunci_pertemuan(s: dict) -> Optional[str]:
+    """Kunci laporan sesi. Id atau nomor yang tidak sah tidak bisa dicocokkan, jadi sesi itu tidak dihitung."""
     id_awal = s["kelompok_id"] or s["order_id"]
-    return aturan.kunci_pertemuan(id_awal, int(s["ke"])) if id_awal else None
+    if not id_awal:
+        return None
+    try:
+        return aturan.kunci_pertemuan(id_awal, int(s["ke"]))
+    except ValueError:
+        return None
 
 
 def _awal_hari_baku(hari: date) -> str:

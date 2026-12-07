@@ -376,7 +376,7 @@ def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool,
     """Kartu "Perlu perhatian" Ringkasan: hanya peringatan yang datanya SUDAH dibaca ringkasan ini.
 
     Butir: belum masuk lembaga (form masukkan ke lembaga yang sudah ada tetap di sini), jadwal tetap belum
-    diisi, pemakaian turun, laporan belum dikirim dan izin tanpa pengganti pekan ini. Tanpa butir, kartu tidak dirender sama sekali.
+    diisi, pemakaian turun, laporan belum dikirim, dan izin tanpa pengganti 28 hari ke depan. Tanpa butir, kartu tidak dirender sama sekali.
     """
     butir = []
     if data.baris.lembaga is None:
@@ -547,13 +547,30 @@ def _honor(data: B.DetailGuru, rekening_token) -> str:
     )
 
 
+def _batang_pemakaian(minggu: Sequence[object]) -> str:
+    """Batang sesi dibuat per minggu (WIB). Tinggi dalam persen dari minggu terbanyak; tiap batang punya teks sendiri."""
+    maks = max([m.sesi_dibuat for m in minggu] + [1])
+    batang = "".join(
+        '<li class="admin-batang"><span class="admin-batang-isi" style="height:%d%%"></span>'
+        '<span class="admin-sr">Minggu %s: %d sesi dibuat</span></li>'
+        % (round(100 * m.sesi_dibuat / maks), m.senin.isoformat(), m.sesi_dibuat)
+        for m in minggu
+    )
+    return _kartu(
+        "Sesi dibuat per minggu",
+        '<ol class="admin-batang-grafik" aria-label="Sesi dibuat per minggu">%s</ol>'
+        '<p class="admin-meta">Delapan minggu terakhir, WIB. Tinggi batang dihitung dari minggu terbanyak.</p>'
+        % batang,
+    )
+
+
 def _pemakaian(data: B.DetailGuru) -> str:
     if data.pemakaian is None:
         return _kartu("Pemakaian", '<p class="admin-meta">%s</p>' % e(COPY_TANPA_PEMAKAIAN))
     return (
         _kartu("Pemakaian", '<p class="admin-meta">Sinyal: %s. <a class="admin-tautan" href="%s">Ringkasan '
               'semua guru</a>.</p>' % (e(B.LABEL_SINYAL.get(data.sinyal or "", "\u2014")), e(RUTE_PEMAKAIAN)))
-        + heat.heatmap([data.pemakaian])
+        + _batang_pemakaian(data.pemakaian.minggu)
     )
 
 
