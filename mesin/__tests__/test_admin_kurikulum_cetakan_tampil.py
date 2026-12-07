@@ -73,7 +73,7 @@ class Baris:
 def _baris(isi: str, kelas: int, bab: int) -> Baris:
     kartu = isi[isi.index('id="kelas-%d"' % kelas):]
     kartu = kartu[:kartu.index("</section>")]
-    for baris in kartu.split("<tr>")[1:]:
+    for baris in re.split(r"<tr(?: [^>]*)?>", kartu)[1:]:
         sel = POLA_SEL.findall(baris)
         if len(sel) == 6 and re.match(r"<strong>%d\. " % bab, sel[0]):
             return Baris(sel)
