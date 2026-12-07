@@ -117,24 +117,34 @@ def _momen_catatan(kini: str) -> List[dict]:
              "ke": ke} for i, s, ke, dibuat in catatan.baca(baca, [])]
 
 
-_SQL_TENGGAT = ("SELECT sesi_id, siswa_id, pertemuan_ke, tenggat FROM tugas_pertemuan "
+_SQL_TENGGAT = ("SELECT sesi_id, siswa_id, pertemuan_ke, tenggat, pertemuan_ref FROM tugas_pertemuan "
                 "WHERE tenggat IS NOT NULL AND tenggat < ?")
 
 
-def _momen_tenggat(kon_belajar, kini: str) -> List[dict]:
+def _momen_tenggat(kon_belajar, kini: str, kon_jadwal=None) -> List[dict]:
     """Tugas Mini dan Private yang tenggatnya sudah lewat dan sesinya belum dikirim (satu momen per sesi/anak)."""
     def baca(kon):
         if not catatan.ada_tabel(kon, "tugas_pertemuan"):
             return []
         return kon.execute(_SQL_TENGGAT, (kini,)).fetchall()
     hasil = []
-    for sesi_id, siswa_id, ke, tenggat in catatan.baca(baca, []):
+    for sesi_id, siswa_id, ke, tenggat, ref in catatan.baca(baca, []):
         belum = kon_belajar.execute("SELECT 1 FROM sesi WHERE id=? AND siswa_id=? AND selesai IS NULL "
                                     "AND dibatalkan IS NULL", (int(sesi_id), int(siswa_id))).fetchone()
         if belum is not None:
             hasil.append({"kunci": f"{TENGGAT}:{int(sesi_id)}:{int(siswa_id)}", "momen": TENGGAT,
-                          "siswa_id": int(siswa_id), "akun": None, "waktu": tenggat, "ke": int(ke)})
+                          "siswa_id": int(siswa_id), "akun": None, "waktu": tenggat, "ke": int(ke),
+                          **_tambahan_kelompok(_nama_kelompok_ref(kon_jadwal, ref))})
     return hasil
+
+
+def _nama_kelompok_ref(kon_jadwal, pertemuan_ref) -> Optional[str]:
+    """Nama kelompok Mini bila `pertemuan_ref` (`klp_...:<ke>`) milik kelompok; Private (`kor_...`) = None."""
+    kelompok_id = str(pertemuan_ref).split(":", 1)[0]
+    if kon_jadwal is None or not kelompok_id.startswith("klp_"):
+        return None
+    baris = kon_jadwal.execute("SELECT nama FROM jadwal_kelompok WHERE id=?", (kelompok_id,)).fetchone()
+    return None if baris is None else baris[0]
 
 
 def _order_kini(kon_jadwal, kini: str):
@@ -187,8 +197,8 @@ def _momen_bukti(kon_jadwal, kini: str) -> List[dict]:
     return hasil
 
 
-_SQL_ANAK_SESI = (    "SELECT o.siswa_id, o.akun_id, s.ke FROM jadwal_pertemuan s JOIN kelas_order o ON o.id = s.order_id WHERE s.id = ? "
-    "UNION ALL SELECT o.siswa_id, o.akun_id, s.ke FROM jadwal_pertemuan s "
+_SQL_ANAK_SESI = (    "SELECT o.siswa_id, o.akun_id, s.ke, NULL FROM jadwal_pertemuan s JOIN kelas_order o ON o.id = s.order_id WHERE s.id = ? "
+    "UNION ALL SELECT o.siswa_id, o.akun_id, s.ke, k.nama FROM jadwal_pertemuan s JOIN jadwal_kelompok k ON k.id = s.kelompok_id "
     "JOIN jadwal_penempatan p ON p.kelompok_id = s.kelompok_id JOIN kelas_order o ON o.id = p.order_id WHERE s.id = ?"
 )
 
@@ -230,10 +240,16 @@ def _momen_izin(kon_jadwal, kini: str) -> List[dict]:
         momen = _momen_cara(kon_jadwal, pid, info, ganti_guru)
         if momen is None:
             continue
-        for siswa_id, akun_id, ke in kon_jadwal.execute(_SQL_ANAK_SESI, (pid, pid)).fetchall():
+        for siswa_id, akun_id, ke, kelompok in kon_jadwal.execute(_SQL_ANAK_SESI, (pid, pid)).fetchall():
             hasil.append({"kunci": "%s:%d_%d" % (momen, pid, int(siswa_id)), "momen": momen, "siswa_id": int(siswa_id),
-                          "akun": akun_id, "waktu": info["dibuat"], "ke": int(ke)})
+                          "akun": akun_id, "waktu": info["dibuat"], "ke": int(ke),
+                          **_tambahan_kelompok(kelompok)})
     return hasil
+
+
+def _tambahan_kelompok(nama) -> dict:
+    """Sufiks nama kelompok Mini (keputusan Pemilik 7 Des 2026); Private (nama None) tanpa sufiks."""
+    return {"tambahan": KELOMPOK_TAMBAHAN % nama} if nama else {}
 
 
 _SQL_ORDER_PERTEMUAN = ("SELECT o.id, o.siswa_id, o.akun_id FROM jadwal_pertemuan p JOIN kelas_order o ON o.id = p.order_id "
@@ -342,6 +358,7 @@ def _momen_tawaran(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
 
 
 GURU_BARU_TAMBAHAN = " Nama guru baru: %s."
+KELOMPOK_TAMBAHAN = " Nama kelompok: %s."
 KURSI_TAMBAHAN = " Nama kelompok: %s. Balas dalam %d jam sejak pesan ini dikirim."
 
 
@@ -414,7 +431,7 @@ def keadaan_kursi(kon_belajar, tunggu_ids, kini: str) -> Dict[int, tuple]:
 
 def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     """Momen yang BELUM ditandai terkirim, terbaru dulu. Hanya membaca; tidak membuat tautan atau tabel."""
-    mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini) + _momen_tenggat(kon_belajar, kini)
+    mentah = _momen_daftar(kon_belajar, kini) + _momen_catatan(kini) + _momen_tenggat(kon_belajar, kini, kon_jadwal)
     tawaran = []
     if kon_jadwal is not None:
         mentah += (_momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
