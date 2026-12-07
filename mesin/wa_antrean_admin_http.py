@@ -211,38 +211,52 @@ def _form_templat(teks: str, token) -> str:
     ])
 
 
-def _summary_templat(label: str) -> str:
-    return '<summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">%s</summary>' % _e(label)
+ID_TABEL_TEMPLAT = "templat-tabel"
 
 
-def _editor_templat(teks: str, token) -> str:
-    """Editor di kolom Aksi: `<details name="templat-pesan">` (satu terbuka sekali waktu). Tanpa token (sesi
-    baca-saja) hanya pratinjau, tanpa form."""
+def _id_ubah_templat(momen: str) -> str:
+    return "ubah-templat-%s" % momen
+
+
+def _tautan_ubah_templat(momen: str, label: str) -> str:
+    """Tautan ke baris terbuka di bawah momennya (`:target`, tanpa JavaScript), seperti tautan Ubah di Harga."""
+    return '<a class="admin-tautan admin-tautan-kecil" href="#%s">%s</a>' % (_id_ubah_templat(momen), _e(label))
+
+
+def _isi_ubah_templat(teks: str, token) -> str:
+    """Isi baris terbuka: form dan pratinjau bila ada token; sesi baca-saja hanya pratinjau."""
     if token is None:
-        return '<details class="admin-aksi-ubah" name="templat-pesan">%s%s</details>' % (
-            _summary_templat("Lihat"), _pratinjau(teks))
-    return ('<details class="admin-aksi-ubah admin-templat-edit" name="templat-pesan">%s'
-            '<div class="admin-templat-kolom"><div>%s</div><div>%s</div></div></details>' % (
-                _summary_templat("Ubah"), _form_templat(teks, token), _pratinjau(teks)))
+        return _pratinjau(teks)
+    return ('<div class="admin-templat-kolom"><div>%s</div><div>%s</div></div>'
+            % (_form_templat(teks, token), _pratinjau(teks)))
+
+
+def _baris_ubah_templat(momen: str, isi: str) -> str:
+    """Baris colspan di bawah momen; tersembunyi sampai tautannya dipilih. Tutup kembali ke tabel."""
+    return ('<tr id="%s" class="admin-ubah-baris"><td colspan="4">%s'
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#%s">Tutup</a></td></tr>'
+            % (_id_ubah_templat(momen), isi, ID_TABEL_TEMPLAT))
 
 
 def _baris_templat(momen: str, teks: str, token) -> str:
-    """Satu momen: Momen (tebal), WhatsApp (pil ada), Email (pil nanti), Aksi (editor)."""
-    return ('<tr><td data-l="Momen"><strong>%s</strong></td><td data-l="WhatsApp">%s</td>'
-            '<td data-l="Email">%s</td><td data-l="Aksi">%s</td></tr>' % (
-                _e(wa_antrean.LABEL[momen]), admin_pola.chip(PIL_WA_ADA, "baik"),
-                admin_pola.chip(PIL_EMAIL_NANTI, "netral"), _editor_templat(teks, token)))
+    """Satu momen: Momen (tebal), WhatsApp (pil ada), Email (pil nanti), Aksi (Ubah/Lihat); editor di baris terbuka."""
+    label = "Ubah" if token is not None else "Lihat"
+    baris = ('<tr><td data-l="Momen"><strong>%s</strong></td><td data-l="WhatsApp">%s</td>'
+             '<td data-l="Email">%s</td><td data-l="Aksi">%s</td></tr>' % (
+                 _e(wa_antrean.LABEL[momen]), admin_pola.chip(PIL_WA_ADA, "baik"),
+                 admin_pola.chip(PIL_EMAIL_NANTI, "netral"), _tautan_ubah_templat(momen, label)))
+    return baris + _baris_ubah_templat(momen, _isi_ubah_templat(teks, token))
 
 
 def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, object]) -> str:
-    """Tabel templat seperti mockup: satu baris per momen (urutan mockup), editor di kolom Aksi."""
+    """Tabel templat seperti mockup: satu baris per momen (urutan mockup), editor terbuka di baris colspan bawahnya."""
     baris = "".join(_baris_templat(m, templat[m], token_templat.get(m)) for m in _urut_momen())
     kepala = "".join('<th scope="col">%s</th>' % _e(k) for k in KEPALA_TABEL_TEMPLAT)
-    return ('<section class="admin-kartu admin-kartu-tabel">'
+    return ('<section class="admin-kartu admin-kartu-tabel" id="%s">'
             '<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Templat pesan">'
             '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
-            '</div></section>' % (kepala, baris))
+            '</div></section>' % (ID_TABEL_TEMPLAT, kepala, baris))
 
 
 COPY_ANTREAN_JUDUL = "Antrean pesan"

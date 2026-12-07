@@ -254,7 +254,7 @@ def test_templat_pesan_pindah_ke_rute_baru_dengan_form_dan_pratinjau(siap, admin
     kode, isi, _ = minta_admin(siap, RUTE_TEMPLAT, admin)
     assert kode == 200
     assert 'action="%s"' % ACTION_TEMPLAT in isi and 'name="teks"' in isi
-    assert 'name="templat-pesan"' in isi and "<details" in isi
+    assert 'name="templat-pesan"' not in isi and 'id="ubah-templat-daftar"' in isi
     assert wa_http.CONTOH_NAMA in isi and wa_http.CONTOH_URL in isi
     assert wa_http.COPY_BERLAKU_TEMPLAT in isi and wa_http.SUBJUDUL_TEMPLAT in isi
     assert 'href="%s" aria-current="page"' % RUTE_TEMPLAT in isi
