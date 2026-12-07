@@ -14,6 +14,18 @@ mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catata
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
+## Rilis ulang: build baru dari HEAD tanpa perubahan kode aplikasi — LIVE 8 Desember 2026 dini hari (5384095f)
+
+**Deploy:** atas permintaan Pemilik ("deploy ulang dan bangun lagi"), controlled `deploy-v2` memasang **5384095f** (`5384095f56a7165b850697ba5df4f175f5e35850`, digest `sha256:91fc8720…4b75`) menggantikan **d729f292**. Selisih d729f292..5384095f hanya dokumen dan satu test (`test_admin_http_d.py`); tidak ada berkas yang masuk image, jadi perilaku aplikasi identik. Recovery **faeb8f5b** dibangun ulang CI (digest `sha256:c6050868…e836`). **Kontrak TETAP `1bc7c03d…`**, tanpa migrasi (`PEMERIKSAAN_SKEMA_OK`). Deployer host tidak diubah (`87854d90…`).
+
+**Gate:** dispatch CI `47889409479` hijau (`compatible`/`pair_verified` true); push `47856204870` hijau. Full suite atas kode aplikasi yang sama sudah lolos (lihat rilis d729f292: 38.264 lolos, 1 test usang diperbaiki). `uji_kit.py`: 2 gagal + 1 error = tes usang warisan yang sama.
+
+**Self-attestation agen:** approval ditulis agen atas perintah eksplisit Pemilik, id `c161bb313677724aff37687a3eb5b29d`; approval d729f292 (`ef1cd124…`) diarsipkan sebelum `prepare`. Kit `docs/plan/deploy-rilis-ulang-20261208` = turunan kit fokus-20261207 (REV_OLD → d729f292).
+
+**Verifikasi:** `PERSIAPAN_OK`, `LATIHAN_PEMULIHAN_OK` (G1b/G1c/G1c2/G1d), `PELENGKAP_OK`, `DRY_RUN_BUNDLE_OK`, `REHEARSAL_ADMIN_C_B_C_OK`, `BACKUP_LOCAL_HASH_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; postcheck lulus penuh (healthy, revisi 5384095f, smoke internal tanpa 5xx, Traceback/OperationalError/IntegrityError 0, `config_restored`, `cron_cek`, `history_hash_preserved`). Smoke publik `https://jagomat.id`: `/` 200, `/akun` 401, `/murid/` 303, `/murid/lomba/fokus` 303, `/cek-kemampuan` 200, `/kebijakan-privasi` 200. Sakelar `lomba_fokus_aktif` tetap terbaca hidup di container baru. Log: satu `BrokenPipeError` (klien memutus koneksi). Cleanup VPS: 4 direktori sementara dihapus, backup tetap. Situs 503 beberapa menit selama hold.
+
+**Rollback:** sesudah reopen = image d729f292 (kode aplikasi sama) atau recovery `faeb8f5b` lewat runbook §5, atas keputusan Pemilik. Approval rilis ini ada di `/opt/osn/rollout-approval.json`; **arsipkan sebelum `prepare` berikutnya**.
+
 ## Rilis: Lomba Sering salah + Latihan Fokus, momen WA guru baru, Honor Mini izin, admin ikut mockup — LIVE 7 Desember 2026 malam (d729f292)
 
 **Deploy:** controlled `deploy-v2` memasang **d729f292** (`d729f292f439f75ca4128e5d1ab6c986959612b7`, digest `sha256:6c7acd3d…0ede`) menggantikan **327e6421**. Recovery **revisi tetap faeb8f5b**, dibangun ulang CI (digest `sha256:16382c54…41ac1`). **Kontrak TETAP `1bc7c03d…`**, tanpa migrasi skema (`PEMERIKSAAN_SKEMA_OK`); tabel aditif `lomba_sesi_fokus` dibuat lazy saat Latihan Fokus pertama dimulai. Deployer host tidak diubah (`87854d90…`). Isi (327e6421..d729f292, 40+ commit termasuk sesi lain): kartu orang tua "Sering salah" di Persiapan lomba dengan contoh soal angka baru (tidak pernah sama dengan soal tersimpan anak) dan Latihan Fokus anak (`/murid/lomba/fokus`, tidak masuk nilai terbaik); momen WhatsApp "Guru baru" Private dan nama kelompok Mini di pesan WA; pilihan Honor Mini izin di Aturan les; jam jawab/mendadak pengganti di Aturan les; banyak penyelarasan tampilan admin dengan mockup; perbaikan lampiran/papan coret.

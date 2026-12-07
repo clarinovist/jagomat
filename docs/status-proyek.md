@@ -5,7 +5,8 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **d729f292**, live 7 Des 2026 malam: kartu orang tua "Sering salah" dengan contoh soal angka baru
+- **Rilis terakhir:** **5384095f**, live 8 Des 2026 dini hari: build ulang dari HEAD, kode aplikasi identik dengan
+  **d729f292** (7 Des 2026 malam), yang membawa: kartu orang tua "Sering salah" dengan contoh soal angka baru
   dan Latihan Fokus anak di Mode Lomba (sakelar `lomba_fokus_aktif` dinyalakan 7 Des atas izin Pemilik), momen WhatsApp
   "Guru baru" Private, nama kelompok Mini di pesan WhatsApp, pilihan Honor Mini Class untuk anak izin, dan penyelarasan
   tampilan admin dengan mockup. Rilis sebelumnya **327e6421** (7 Des pagi, keputusan Panel Guru). Rincian dan bukti
