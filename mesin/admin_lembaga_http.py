@@ -27,8 +27,8 @@ import lembaga_koordinator as koordinator
 import lembaga_store as toko
 
 RUTE = "/admin/lembaga"
-JUDUL = "Lembaga les"
-SUBJUDUL = "Pemilik les dan guru anggotanya. Setiap aksi meminta sandi admin. Tanpa nama anak."
+JUDUL = "Lembaga"
+SUBJUDUL = "Pemilik les dan guru anggotanya. Setiap aksi meminta sandi admin."
 KUNCI_QUERY = frozenset({"baru", ui.KUNCI_TINJAU_KOORDINATOR, "lembaga_id", "calon", "guru"})
 AKSI_POST = {
     "/admin/lembaga/buat": ui.AKSI_BUAT,

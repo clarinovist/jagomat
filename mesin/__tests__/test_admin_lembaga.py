@@ -150,6 +150,15 @@ def test_halaman_admin_memuat_form_dan_tautan_nav(data):
         assert 'value="%s"' % nama not in isi
 
 
+def test_halaman_lembaga_memakai_copy_mockup_koordinator_tanpa_tanda_nama_anak(data):
+    isi = _halaman(data, data.token)
+    assert re.search(r'id="judul-admin"[^>]*>Lembaga<', isi)
+    assert "Pemilik les dan guru anggotanya. Setiap aksi meminta sandi admin." in isi
+    assert "Tanpa nama anak" not in isi
+    assert 'Koordinator (guru)<select name="pemilik"' in isi
+    assert "Pemilik les (akun guru)" not in isi
+
+
 def test_setiap_form_tulis_membawa_csrf_tinjauan_dan_sandi(siap):
     isi = _halaman(siap)
     forms = [b for b in re.findall(r"<form\b.*?</form>", isi, re.S) if 'action="/admin/lembaga/' in b]

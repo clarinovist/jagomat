@@ -94,7 +94,7 @@ def _form_buat(token: Optional[TokenLembaga], calon: Sequence[str], buka: bool =
         '<section class="admin-kartu admin-lembaga-buat" id="%s"%s><h2>Buat lembaga</h2>'
         '<form class="admin-lembaga-baris-form" method="post" action="%s/buat">%s'
         '<label>Nama lembaga (maksimal %d huruf)<input name="nama" maxlength="%d" required></label>'
-        '<label>Pemilik les (akun guru)<select name="pemilik" required>%s</select></label>%s'
+        '<label>Koordinator (guru)<select name="pemilik" required>%s</select></label>%s'
         '<button class="admin-tombol" type="submit">Buat lembaga</button></form></section>'
     ) % (
         ID_FORM_BUAT, sembunyi, RUTE, _tersembunyi(token.csrf, token.buat), BATAS_NAMA, BATAS_NAMA,
