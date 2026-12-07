@@ -9,6 +9,7 @@ import design_tokens as T
 import question_views
 import parent_help
 import share_links
+import tugas_lampiran
 from font_lokal import tag_font_lokal, tanpa_impor_font_cdn
 from diagnosis import diagnosa, Usulan
 from generator import LEVEL_BAWAAN
@@ -55,9 +56,7 @@ def _rincian_triase(wajib: int, cek_dugaan: int, tanya_cara: int, *, cek_penguas
 
 def _pil_sesi_stitch(kon, sesi_id: int, aktif: str) -> str:
     """Pil navigasi sesi versi Stitch."""
-    n_lamp = kon.execute(
-        "SELECT COUNT(*) FROM lampiran WHERE sesi_id = ?", (sesi_id,)
-    ).fetchone()[0]
+    n_lamp = tugas_lampiran.jumlah_bukan_coretan(kon, sesi_id)  # papan coret punya tempat sendiri di Tinjau
     def _a(kunci: str, label: str, href: str) -> str:
         cls = "aktif" if kunci == aktif else ""
         kini = ' aria-current="page"' if kunci == aktif else ''

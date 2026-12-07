@@ -91,3 +91,13 @@ def test_halaman_konfirmasi_foto_kertas_tetap_punya_tombol_baca_ulang(db):
         lampiran_id = database.simpan_lampiran(kon, sesi_id, "lembar-1.jpg", hasil_json="")
         html = attachments.halaman_konfirmasi(kon, lampiran_id, ai_aktif=True).decode()
     assert f'action="/lampiran/{lampiran_id}/baca-ulang"' in html
+
+
+def test_pil_lampiran_tidak_menghitung_papan_coret(db):
+    """Papan coret punya tempat sendiri di Tinjau; pill Lampiran hanya menghitung foto kertas dan foto tugas."""
+    with database.buka(db) as kon:
+        sesi_id = _sesi_anak_uji(kon)
+        database.simpan_lampiran(kon, sesi_id, "lembar-1.jpg", hasil_json="")
+        tugas_lampiran.simpan_coretan(kon, sesi_id, 1, _data_url_coretan())
+        pil = teacher_pages._pil_sesi_stitch(kon, sesi_id, "lampiran")
+    assert "Lampiran (1)" in pil
