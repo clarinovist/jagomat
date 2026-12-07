@@ -42,7 +42,7 @@ import pin_orang_tua_store as pin_store
 import students
 import tautan_ortu_dasar as tautan
 
-BATAS_BARIS = 25
+BATAS_BARIS = 10
 BATAS_BILL = 25
 BATAS_SESI_RINGKAS = 5
 BATAS_IN = 400
