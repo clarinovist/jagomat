@@ -91,7 +91,7 @@ def test_langganan_subjudul_model_lama_tanpa_ubah_aksi(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
     kode, isi, _ = _minta(server, "/admin?section=langganan", cookie=token)
     assert kode == 200
-    assert "Model berlangganan lama. Akan jadi baca-saja lalu pensiun setelah langganan aktif terakhir habis." in isi
+    assert "Model berlangganan lama. Baca-saja sampai langganan aktif terakhir habis." in isi
 
 
 def test_ai_dan_riwayat_memakai_istilah_baru(server):

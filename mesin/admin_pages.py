@@ -122,7 +122,7 @@ def _judul_section(section: str) -> Tuple[str, str]:
     if section == "pendaftaran":
         return "Pendaftaran", "Status pengaturan pendaftaran mandiri."
     if section == "riwayat":
-        return "Riwayat admin", "Tindakan pengelola yang tercatat sejak fitur diaktifkan."
+        return "Riwayat admin", "Semua tindakan pengelola yang tercatat sejak fitur riwayat aktif."
     judul, subjudul = {
         'ringkasan': ('Hari ini', L.hari_ini()),
         'perhatian': ('Perlu ditangani', 'Periksa hasil operasi yang memerlukan keputusan.'),
@@ -135,10 +135,10 @@ def _judul_section(section: str) -> Tuple[str, str]:
         'templat': ('Templat pesan', 'Templat pesan WhatsApp.'),
         'lomba': ('Lomba', 'Event lomba: identitas, latihan, simulasi, kelas peserta, dan status.'),
         'aturan_les': ('Aturan les', 'Angka aturan dan pengaturan les.'),
-        'sakelar': ('Sakelar fitur', 'Semua sakelar dalam satu halaman, dikelompokkan per area.'),
+        'sakelar': ('Sakelar fitur', 'Semua sakelar dalam satu halaman, dikelompokkan per area. Mati = fitur tersembunyi, data tidak dihapus.'),
         'laporan': ('Laporan', 'Rekap lintas fitur tanpa dasbor terpisah.'),
-        'langganan': ('Langganan lama', 'Model berlangganan lama. Akan jadi baca-saja lalu pensiun setelah langganan aktif terakhir habis.'),
-        'operasional': ('Sakelar fitur', 'Semua sakelar per area, kesiapan layanan, rekening transfer, dan pendaftaran mandiri.'),
+        'langganan': ('Langganan lama', 'Model berlangganan lama. Baca-saja sampai langganan aktif terakhir habis.'),
+        'operasional': ('Sakelar fitur', 'Semua sakelar dalam satu halaman, dikelompokkan per area. Mati = fitur tersembunyi, data tidak dihapus.'),
         'kpi': ('Sensor internal', 'Dasbor sensor internal. Halaman KPI sudah dimatikan.'),
         'ai': ('Pengaturan AI', 'Kesiapan, batas biaya, dan pemakaian panggilan Jagomat.'),
     }.get(section, ('Ringkasan', L.hari_ini()))
