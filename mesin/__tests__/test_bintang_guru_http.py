@@ -122,6 +122,13 @@ def test_guru_nonaktif_tidak_dinilai_dan_tidak_jadi_terbaik(guru_bintang):
     assert kode == 200 and _sel(nonaktif, "bintang-a") == '<span class="admin-redup">—</span>'
 
 
+def test_kartu_terbaik_berjajar_tiga_dan_peringkat_satu_disorot(guru_bintang):
+    isi = _halaman(guru_bintang)
+    assert 'class="admin-antrean admin-guru-terbaik"' in _kartu(isi)
+    assert ".admin-guru-terbaik > li:first-child" in isi
+    assert "grid-template-columns: repeat(3,minmax(0,1fr))" in isi
+
+
 def test_tombol_penghargaan_hanya_di_guru_peringkat_satu(guru_bintang):
     kartu = _kartu(_halaman(guru_bintang))
     butir = kartu.split('<li class="admin-antrean-item">')[1:]

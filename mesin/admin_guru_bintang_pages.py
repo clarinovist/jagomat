@@ -91,7 +91,7 @@ def kartu(ringkas: GB.RingkasBintang, alamat: Callable[[str], str],
     `penghargaan` (bila ada) menambah kolom penghargaan untuk Peringkat 1; `form` formulir yang sudah dibentuk HTTP.
     """
     if ringkas.terbaik:
-        isi = '<ol class="admin-antrean">%s</ol>' % "".join(
+        isi = '<ol class="admin-antrean admin-guru-terbaik">%s</ol>' % "".join(
             _item(n, i, ringkas, alamat, penghargaan, form) for n, i in enumerate(ringkas.terbaik, start=1))
     else:
         isi = '<p class="admin-meta">%s</p>' % e(COPY_KOSONG)

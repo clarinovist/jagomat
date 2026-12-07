@@ -62,6 +62,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-rincian dd {{ margin: 0; overflow-wrap: anywhere; }}
 .admin-grid-stat {{ display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: {T.SP_4}; margin-bottom: {T.SP_5}; }}
 .admin-grid-stat.admin-belajar-stat {{ grid-template-columns: repeat(3,minmax(0,1fr)); }}
+.admin-antrean.admin-guru-terbaik {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: {T.SP_4}; margin: 0; padding: 0; list-style: none; }}
+.admin-antrean.admin-guru-terbaik > li:first-child {{ background: {T.ADMIN_AKSEN_LATAR}; border-color: {T.ADMIN_AKSEN_BORDER}; }}
+@media (max-width: 40rem) {{ .admin-antrean.admin-guru-terbaik {{ grid-template-columns: minmax(0,1fr); }} }}
 .admin-belajar-stat .admin-stat {{ display: flex; flex-direction: column; gap: {T.SP_2}; align-items: flex-start; }}
 .admin-belajar-stat .admin-stat h3 {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ADMIN_REDUP}; }}
 .admin-belajar-stat .admin-stat > div {{ display: flex; flex-direction: column; gap: 2px; }}
