@@ -167,8 +167,13 @@ def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping,
     baris = "".join(_baris_antrean(entri, guru, token, anak) for entri in antrean)
     if not baris:
         return admin_pola.kosong(JUDUL_ANTREAN, COPY_ANTREAN_KOSONG)
-    return vp._tabel(JUDUL_ANTREAN, ("Anak", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
+    return vp._tabel(_judul_antrean(len(antrean)), ("Anak", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
                      COPY_ANTREAN_KOSONG, kartu=True)
+
+
+def _judul_antrean(jumlah: int) -> str:
+    """Judul kartu pengajuan dengan jumlah yang menunggu (mockup L.private), mis. "Pengajuan orang tua · 2 menunggu"."""
+    return "%s · %s" % (JUDUL_ANTREAN, COPY_POLA_MENUNGGU % jumlah)
 
 
 def _baris_pola(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping] = None) -> str:

@@ -109,3 +109,16 @@ def test_tertahan_tanpa_nomor_memakai_label_perbaiki_nomor_dan_tab_orang_tua():
     assert "Perbaiki nomor" in tanpa_nomor and "tab=orang_tua" in tanpa_nomor
     ada_nomor = wa_http._tautan_perbaikan({"wa": "+62812", "url": "https://x", "siswa_id": 3})
     assert "Perbaiki nomor" not in ada_nomor and wa_http.COPY_PERBAIKAN in ada_nomor
+
+
+def _pengajuan(pid):
+    return SimpleNamespace(pengajuan_id=pid, order_id="kor_" + "d" * 32, guru_id="akun_" + "9" * 32,
+                           mulai="2026-12-08T09:00:00", dibuat="2026-12-01T10:00:00", bentrok=[], basi=None,
+                           alasan_basi=None)
+
+
+def test_kepala_pengajuan_orang_tua_memuat_jumlah_menunggu():
+    """Mockup private: kartu Pengajuan orang tua memuat chip "N menunggu" di kepala."""
+    token = {"csrf": "c", "tinjauan": "t", "setujui": {1: TOKEN, 2: TOKEN}, "tolak": {1: TOKEN, 2: TOKEN}}
+    isi = pv._kartu_antrean([_pengajuan(1), _pengajuan(2)], GURU, token)
+    assert "Pengajuan orang tua · 2 menunggu" in isi
