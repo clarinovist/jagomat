@@ -135,7 +135,7 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
   - login dicabut seketika saat Nonaktifkan, bukan "setelah tanggal terakhir";
   - honor dihitung sampai tanggal terakhir mengajar;
   - draf serah terima ditinjau admin, tidak terbit otomatis;
-  - orang tua **tidak** dikabari otomatis soal guru baru; admin mendapat momen "Guru baru (ganti permanen)" di antrean Pesan WhatsApp (Private; Mini belum), lalu mengirim manual.
+  - orang tua **tidak** dikabari otomatis soal guru baru; admin mendapat momen "Guru baru (ganti permanen)" di antrean Pesan WhatsApp (Private; Mini belum), lalu mengirim manual (kode lokal, belum rilis).
 
   Guru nonaktif juga ditolak sebagai tujuan pindah anak lembaga dan serah terima.
 - **Langganan lama** (admin): kolom Akun, Mulai, Tagihan, Hak akses.
@@ -148,5 +148,5 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
 
 Keputusan Pemilik 7 Des 2026:
 - Cari anak lewat 4 digit WhatsApp hanya di Anak & orang tua (privasi).
-- Nama kelompok Mini tampil di pesan WhatsApp (momen ganti/ulang dan tenggat Mini; momen kursi sudah memuatnya).
-- Momen WhatsApp "guru baru" untuk Private (satu per anak per batch ganti guru permanen). Mini belum: belum ada jejak guru lama.
+- Nama kelompok Mini tampil di pesan WhatsApp (momen ganti/ulang dan tenggat Mini; momen kursi sudah memuatnya; kode lokal, belum rilis).
+- Momen WhatsApp "guru baru" untuk Private (satu per anak per batch ganti guru permanen). Mini belum: belum ada jejak guru lama. Kode lokal, belum rilis.
