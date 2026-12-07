@@ -130,8 +130,8 @@ def _sel_bukti(bukti: Mapping) -> tuple:
 
 
 def _bagian_bukti(isi: str) -> str:
-    return ('<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala"><h2>Bukti</h2></div>'
-            '%s</section>' % isi)
+    """Kartu Bukti berpadding (bukan kartu tabel tanpa padding): judul h2 lalu isi daftar atau kalimat kosong."""
+    return '<section class="admin-kartu"><h2>Bukti</h2>%s</section>' % isi
 
 
 def _butir_bukti(bukti: Mapping) -> str:

@@ -98,6 +98,7 @@ def test_bukti_berisi_tampil_daftar_butir_dengan_chip_dan_tautan_buka():
     isi = tagihan_ui.bukti([bukti])
     assert '<ul class="kurikulum-daftar" aria-label="Bukti transfer">' in isi
     assert "<table" not in isi and "admin-geser" not in isi and tagihan_ui.COPY_BUKTI_KOSONG not in isi
+    assert '<section class="admin-kartu"><h2>Bukti</h2>' in isi and "admin-kartu-tabel" not in isi
     assert 'admin-chip admin-chip-perhatian">Menunggu</span>' in isi and ">Buka</a>" in isi
 
 
