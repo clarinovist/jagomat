@@ -815,6 +815,12 @@ TEKS_DI_TEAL = "#e3f2ee"
 TEKS_DI_TEAL_REDUP = "#cfe6e0"
 # Teks di atas navy (TEKS_JUDUL): kontras 14:1 dan 10,3:1.
 TEKS_DI_NAVY = "#eef1f7"
+ADMIN_BILAH_LATAR_CERAH = TEKS_JUDUL  # bilah simpan sakelar: navy di terang, sama seperti sebelumnya
+ADMIN_BILAH_TEKS_CERAH = TEKS_DI_NAVY
+ADMIN_BILAH_LATAR_GELAP = "#273230"  # latar bilah di tema gelap (tidak sama dengan kartu gelap)
+ADMIN_BILAH_TEKS_GELAP = "#F4F8F7"
+ADMIN_BILAH_LATAR = "var(--admin-bilah-latar)"
+ADMIN_BILAH_TEKS = "var(--admin-bilah-teks)"
 TEKS_DI_NAVY_REDUP = "#c9d0e4"
 # Jalur bar/cincin yang belum terisi dan garis kisi buku latihan.
 LATAR_JALUR_BAR = "#e2e6ef"

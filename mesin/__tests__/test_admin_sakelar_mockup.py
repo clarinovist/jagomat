@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_launch_pages as launch  # noqa: E402
+import admin_style  # noqa: E402
 import admin_sakelar_pages as ui  # noqa: E402
 import design_tokens as T  # noqa: E402
 import feature_switch as fs  # noqa: E402
@@ -73,7 +74,9 @@ def test_penanda_belum_disimpan_hanya_untuk_baris_yang_bisa_diubah():
 
 
 def test_bar_simpan_berlatar_navy_dari_token():
-    assert 'style="background:%s;color:%s"' % (T.TEKS_JUDUL, T.TEKS_DI_NAVY) in _tabel()
+    """Bar simpan tanpa warna inline; latarnya token bilah yang ikut tema terang dan gelap."""
+    assert 'style="background' not in _tabel()
+    assert 'background: %s; color: %s' % (T.ADMIN_BILAH_LATAR, T.ADMIN_BILAH_TEKS) in admin_style.GAYA_ADMIN
 
 
 def test_tombol_i_berpasangan_dengan_panel_yang_mulai_tersembunyi():

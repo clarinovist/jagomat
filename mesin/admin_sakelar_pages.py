@@ -400,12 +400,12 @@ def _filter_sakelar(hidup: int, dengan_berubah: bool) -> str:
 
 def _bar() -> str:
     """Bar lengket: muncul saat ada centang yang berbeda dari keadaan tersimpan (diatur skrip)."""
-    return ('<div class="admin-sakelar-bar" data-bar hidden role="status" style="background:%s;color:%s">'
+    return ('<div class="admin-sakelar-bar" data-bar hidden role="status">'
             '<span data-bar-teks></span>'
             '<div class="admin-sakelar-bar-aksi">'
             '<button class="admin-tombol admin-tombol-sekunder" type="button" data-batal>Batal</button>'
             '<button class="admin-tombol" type="button" data-tinjau>Tinjau dan simpan</button></div></div>'
-            % (T.TEKS_JUDUL, T.TEKS_DI_NAVY))
+            )
 
 
 def _tinjau(token: Token) -> str:
