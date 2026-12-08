@@ -23,6 +23,7 @@ _log = logging.getLogger(__name__)
 WIB = timezone(timedelta(hours=7))
 GALAT_BACA = (sqlite3.Error, ValueError, OSError, RuntimeError, KeyError, TypeError)
 JALUR_KAPASITAS = "/admin/jadwal/kapasitas"
+JALUR_PERLU_KEPUTUSAN = JALUR_KAPASITAS + "#h-pengajuan"  # kartu "Perlu keputusan" di peta kapasitas
 JALUR_PENGGANTI = "/admin/jadwal/pengganti"
 
 
@@ -101,21 +102,21 @@ def butir_guru(sekarang: float, menunggu: Optional[int] = None) -> Tuple[ItemAnt
         hasil.append(ItemAntrean(
             "penting", "%d izin guru menunggu keputusan" % menunggu,
             "Setujui atau tolak izin guru di peta kapasitas. Sesi yang terdampak disusun setelah izin disetujui.",
-            JALUR_KAPASITAS, "Tinjau", utama=True))
+            JALUR_PERLU_KEPUTUSAN, "Tinjau", utama=True))
     tanpa = jumlah_izin_tanpa_pengganti(sekarang)
     if tanpa:
         hasil.append(ItemAntrean(
             "penting", "%d sesi terdampak izin belum ada pengganti" % tanpa,
             "Izin sudah disetujui tetapi sesi di tanggal itu belum ditangani: pilih guru pengganti atau jadwal "
             "ulang bersama orang tua.",
-            JALUR_KAPASITAS, "Cari pengganti", utama=True))
+            JALUR_PERLU_KEPUTUSAN, "Cari pengganti", utama=True))
     belum = jumlah_tawaran_belum_dijawab()
     lewat = min(belum, jumlah_tawaran_lewat_ingat(sekarang))
     if lewat:
         hasil.append(ItemAntrean(
             "penting", "%d tawaran guru pengganti belum dijawab lebih dari %d jam" % (lewat, pengganti_cek.jam_ingat()),
             "Tawarkan ke guru lain atau batalkan tawaran itu di kartu Perlu keputusan.",
-            JALUR_KAPASITAS, "Buka ketersediaan guru"))
+            JALUR_PERLU_KEPUTUSAN, "Cari pengganti"))
     sisa = belum - lewat
     if sisa:
         hasil.append(ItemAntrean(
