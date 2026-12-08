@@ -442,6 +442,18 @@ def render_detail_keluarga(
     )
 
 
+KELAS_SEKOLAH_AKSI = 'name="aksi" value="student_school_grade_update"'
+COPY_JUDUL_UBAH_KELAS = "Ubah kelas sekolah"
+
+
+def _judul_tindakan_kelas(tindakan: str) -> str:
+    """Form kelas sekolah di halaman tinjau diberi judul sendiri (hilang sejak b3386dc7); tindakan lain tetap."""
+    if KELAS_SEKOLAH_AKSI not in tindakan:
+        return tindakan
+    return ('<section class="admin-kartu admin-form-tindakan admin-form-pendek"><h2>%s</h2>%s</section>'
+            % (COPY_JUDUL_UBAH_KELAS, tindakan))
+
+
 def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) -> str:
     siswa = data.siswa
     sesi = "".join(
@@ -484,7 +496,7 @@ def render_detail_siswa(data: Q.DetailSiswa, *, tindakan: Optional[str] = None) 
             _e(siswa.login_pengguna or "Belum ada login eksplisit"),
             siswa.jumlah_sesi, _badge_status(siswa.status), siswa.id, siswa.id,
         )
-        + tindakan
+        + _judul_tindakan_kelas(tindakan)
         + '<section class="admin-kartu"><h2>Aktivitas sesi terbaru</h2>'
         '<p class="admin-meta">Kelas sekolah tidak menentukan kemampuan atau konteks soal lama. '
         'Data P3–P6 lama tidak dipakai untuk menebak kelas. '

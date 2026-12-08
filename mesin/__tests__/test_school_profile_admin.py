@@ -313,3 +313,8 @@ def test_reservasi_journal_mengikat_kelas(server):
 def test_sidik_mengikat_kelas_dan_revisi(server):
     p = _perintah(server)
     assert len({C.sidik_perintah(p), C.sidik_perintah(replace(p, kelas_sekolah=3)), C.sidik_perintah(replace(p, revisi_profil=1)), C.sidik_perintah(replace(p, token_tinjauan='u'*64))}) == 4
+
+def test_halaman_tinjau_kelas_sekolah_memuat_judul_form(server):
+    token = _login(server, 'Admin-Profil', SANDI_ADMIN)
+    kode, isi, _ = _minta(server, '/admin/tinjau?aksi=student_school_grade_update&id=%d' % server.sid, cookie=token)
+    assert kode == 200 and '<h2>Ubah kelas sekolah</h2>' in isi and 'name="kelas_sekolah"' in isi
