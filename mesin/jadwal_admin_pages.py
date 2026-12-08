@@ -699,7 +699,8 @@ def _tautan_tawarkan_kursi() -> str:
 
 
 def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Mapping] = None,
-                  opsi_tempatkan: str = "", tawaran: Optional[Mapping] = None, anak: str = "") -> str:
+                  opsi_tempatkan: str = "", tawaran: Optional[Mapping] = None, anak: str = "",
+                  kelas: Optional[int] = None) -> str:
     """Satu baris daftar tunggu. Hapus dan tempatkan hanya untuk entri yang masih antre dan punya token (sesi cookie)."""
     aksi = ""
     if token_tempatkan is not None and not entri.sudah_ditempatkan:
@@ -715,7 +716,7 @@ def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Map
     if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan:
         keadaan += " · " + _teks_tawaran(*tawaran[entri.id])
     nada = "perhatian" if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan else "netral"
-    masuk = '<span class="admin-meta">masuk %s</span>' % _e(_tanggal_ringkas(entri.dibuat))
+    masuk = '<span class="admin-meta">%s</span>' % _e(_teks_masuk(entri.dibuat, kelas))
     sel = (_e(urutan), (anak or L.referensi_pendek(entri.order_id)) + "<br>" + masuk,
            admin_pola.chip(keadaan, nada), aksi)
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi) for label, isi in zip(
@@ -725,7 +726,8 @@ def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Map
 def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping],
                 token_tempatkan: Optional[Mapping[int, Mapping]] = None, kelompok: Sequence[Mapping] = (),
                 tawaran: Optional[Mapping] = None, siswa: Optional[Mapping[str, int]] = None,
-                nama_anak: Optional[Mapping[int, str]] = None) -> str:
+                nama_anak: Optional[Mapping[int, str]] = None,
+                kelas_anak: Optional[Mapping[int, int]] = None) -> str:
     """Daftar tunggu kelompok: urutan, nama anak (`siswa` = {order_id: siswa_id}), tanggal masuk, keadaan, tempatkan, dan hapus. `entri` None = tak terbaca.
 
     `token_tempatkan` + `kelompok` (hasil `jadwal_mini_aksi.daftar_kelompok`) menambah form "Tempatkan ke" per entri antre;
@@ -739,7 +741,8 @@ def blok_tunggu(entri: Optional[Sequence], token_hapus: Mapping[int, Mapping],
     tempatkan = token_tempatkan or {}
     opsi = _sisa_kelompok(kelompok) if tempatkan else ""
     baris = "".join(_baris_tunggu(x, token_hapus.get(x.id), tempatkan.get(x.id), opsi, tawaran,
-                                  _sel_anak_tunggu(x.order_id, siswa, nama_anak)) for x in entri)
+                                  _sel_anak_tunggu(x.order_id, siswa, nama_anak),
+                                  _kelas_tunggu(x.order_id, siswa, kelas_anak)) for x in entri)
     catatan = '<p class="admin-meta">%s</p>' % _e(COPY_TEMPATKAN_CATATAN) if tempatkan and entri else ""
     return vp._tabel(COPY_TUNGGU_JUDUL, KOLOM_TUNGGU, baris,
                      COPY_TUNGGU_KOSONG, kartu=True) + catatan
@@ -771,6 +774,18 @@ def _tab_kelompok(kid: str, tab: str, jumlah_anggota: int, jumlah_tunggu) -> str
         tab_html.append('<a class="admin-tab"%s href="%s">%s</a>' % (
             ' aria-current="page"' if nilai == tab else "", alamat, _e(label[nilai])))
     return '<nav class="admin-tab-baris" aria-label="Bagian kelompok">%s</nav>' % "".join(tab_html)
+
+
+def _kelas_tunggu(order_id: str, siswa: Optional[Mapping[str, int]], kelas_anak: Optional[Mapping[int, int]]) -> Optional[int]:
+    """Kelas sekolah anak pemesan (baca-saja); None bila anaknya tidak terbaca atau kelasnya belum diisi."""
+    siswa_id = (siswa or {}).get(order_id)
+    return None if siswa_id is None else (kelas_anak or {}).get(siswa_id)
+
+
+def _teks_masuk(dibuat: str, kelas: Optional[int]) -> str:
+    """'kelas 4 · masuk 28 Nov 2026' seperti mockup; tanpa kelas hanya tanggal masuk."""
+    masuk = "masuk %s" % _tanggal_ringkas(dibuat)
+    return masuk if kelas is None else "kelas %d · %s" % (kelas, masuk)
 
 
 def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
@@ -852,7 +867,8 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
                      nama_anak: Optional[Mapping[int, str]] = None, tab: str = "pertemuan",
                      kelompok_lain: Sequence[Mapping] = (), tawaran: Optional[Mapping] = None,
                      siswa_tunggu: Optional[Mapping[str, int]] = None,
-                     kehadiran: Optional[Mapping] = None, status_anggota: Optional[Mapping] = None) -> str:
+                     kehadiran: Optional[Mapping] = None, status_anggota: Optional[Mapping] = None,
+                     kelas_anak: Optional[Mapping[int, int]] = None) -> str:
     """Detail kelompok: jejak dan tiga tab GET (Pertemuan/Anggota/Daftar tunggu). Nama, jadwal, dan terisi ada di
     subjudul kepala (`subjudul_kelompok`); "Ubah kelompok" ada di kepala halaman (`aksi_ubah_kelompok`).
 
@@ -871,7 +887,7 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
         isi = _daftar_anggota(b, detail["anggota"], tokens, kelompok_lain, nama_anak, status_anggota)
     else:
         isi = blok_tunggu(tunggu, tokens.get("hapus_tunggu", {}), tokens.get("tempatkan_tunggu"), kelompok_lain,
-                          tawaran=tawaran, siswa=siswa_tunggu, nama_anak=nama_anak)
+                          tawaran=tawaran, siswa=siswa_tunggu, nama_anak=nama_anak, kelas_anak=kelas_anak)
     return (
         '<p class="admin-meta"><a class="admin-tautan" href="%s">%s</a> &rsaquo; %s</p>'
         % (RUTE_DAFTAR, _e(COPY_JEJAK_DAFTAR), _e(b["nama"]))

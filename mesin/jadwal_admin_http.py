@@ -19,6 +19,7 @@ import admin_pesanan_pages as daftar_ui
 import admin_security
 import admin_store
 import auth
+import database
 import guru_jadwal_tetap_peringatan as tetap
 import jadwal_admin_pages as ui
 import jadwal_dasar as jd
@@ -155,6 +156,23 @@ def _daftar_tunggu(kon, kid: str):
         return None
 
 
+def _kelas_anak_tunggu(siswa_ids) -> dict:
+    """Kelas sekolah anak daftar tunggu dari profil_belajar di DB utama (baca-saja, seperti nama anak).
+    Galat baca = tanpa kelas; halaman tetap tampil."""
+    ids = sorted(set(siswa_ids))
+    if not ids:
+        return {}
+    try:
+        with database.buka() as kon:
+            baris = kon.execute(
+                "SELECT siswa_id,kelas_sekolah FROM profil_belajar WHERE siswa_id IN (%s)" % ",".join("?" * len(ids)),
+                tuple(ids)).fetchall()
+    except (sqlite3.Error, OSError) as galat:
+        logging.getLogger(__name__).warning("kelas anak daftar tunggu tidak terbaca: %s", type(galat).__name__)
+        return {}
+    return {int(b["siswa_id"]): int(b["kelas_sekolah"]) for b in baris if b["kelas_sekolah"] is not None}
+
+
 def _token_hapus_tunggu(penangan, principal, kid: str, entri) -> dict:
     """Token hapus per entri yang masih antre; tinjauan mengikat kelompok dan id entri. Tanpa entri terbaca = kosong."""
     if not entri:
@@ -233,6 +251,7 @@ def _get_kelompok(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     nama_anak = bayar_semua.nama_anak(frozenset(a["siswa_id"] for a in detail["anggota"])
                                       | frozenset(siswa_tunggu.values()))
+    kelas_tunggu = _kelas_anak_tunggu(siswa_tunggu.values())
     kehadiran = jkb.kehadiran_pertemuan(detail["kelompok"]["id"], detail["sesi"],
                                         [a["siswa_id"] for a in detail["anggota"]], alur.waktu_sekarang())
     kini = dasar.ke_baku(alur.waktu_sekarang())
@@ -240,7 +259,7 @@ def _get_kelompok(penangan, principal) -> None:
     jadwal = ui.jadwal_ringkas(next((k for k in kelompok_lain if k["id"] == kid), {}))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
                                                    tunggu=entri, nama_anak=nama_anak, tab=tab,
-                                                   siswa_tunggu=siswa_tunggu, kelompok_lain=kelompok_lain,
+                                                   siswa_tunggu=siswa_tunggu, kelas_anak=kelas_tunggu, kelompok_lain=kelompok_lain,
                                                    tawaran=_tawaran_kursi(entri), kehadiran=kehadiran,
                                                    status_anggota=status),
            judul=detail["kelompok"]["nama"], subjudul=ui.subjudul_kelompok(detail["kelompok"], guru,
