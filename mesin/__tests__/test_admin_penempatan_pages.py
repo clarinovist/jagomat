@@ -4,7 +4,9 @@ Data sintetis. Pembaca yang menyentuh berkas diuji dengan latihan.db sementara; 
 """
 import re
 import sqlite3
+from types import SimpleNamespace
 
+import admin_penempatan_calon as calon
 import admin_penempatan_pages as pages
 import database
 import jadwal_private_pola_aturan as pola
@@ -435,3 +437,38 @@ def test_kartu_ditempatkan_bulan_ini_menulis_sejak_tanggal_1_wib():
     # Assert
     assert "sejak 1 Des (WIB)" in html
     assert "awal bulan" not in html
+
+
+def test_baris_calon_menampilkan_jam_spesifik_seperti_mockup():
+    # Arrange
+    calon = {"id": "akun_ani", "nama": "Guru Contoh Ani", "kelas": "kelas 1–6", "kosong_menit": 240,
+             "jam": ["Kam 16.00 & Sab 16.00"]}
+
+    # Act
+    html = pages._baris_calon(calon)
+
+    # Assert
+    assert 'value="akun_ani"' in html and "Guru Contoh Ani" in html
+    assert "4 jam kosong pekan ini · Kam 16.00 &amp; Sab 16.00" in html
+
+
+def test_baris_calon_tanpa_jam_tetap_tampil_tanpa_bagian_jam():
+    # Arrange
+    calon = {"id": "akun_budi", "nama": "Guru Contoh Budi", "kelas": "", "kosong_menit": 60}
+
+    # Act
+    html = pages._baris_calon(calon)
+
+    # Assert
+    assert "Guru Contoh Budi" in html and "&amp;" not in html
+
+
+def test_label_jam_pendek_memakai_tiga_huruf_hari_dan_jam_bertitik():
+    # Arrange: Kamis (3) dan Sabtu (5) pukul 16:00
+    pilihan = SimpleNamespace(hari_a=3, hari_b=5, jam="16:00")
+
+    # Act
+    label = calon.label_jam_pendek(pilihan)
+
+    # Assert
+    assert label == "Kam 16.00 & Sab 16.00"

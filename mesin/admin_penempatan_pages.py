@@ -196,6 +196,8 @@ def _label_kosong(menit: int) -> str:
 def _baris_calon(c: dict) -> str:
     """Satu calon guru: nama, kelas yang diajar, dan jam kosong pekan ini (bagian kosong dilewati)."""
     bagian = [_e(c["nama"])] + [_e(x) for x in (c.get("kelas"), _label_kosong(c["kosong_menit"])) if x]
+    if c.get("jam"):
+        bagian.append(_e(", ".join(c["jam"])))
     return ('<label class="pen-pilihan"><input type="radio" name="guru_id" value="%s"><span>%s</span></label>'
             % (_e(c["id"]), " · ".join(bagian)))
 

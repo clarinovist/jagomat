@@ -28,6 +28,7 @@ from typing import List, Optional
 import admin_http as h
 import admin_hari_ini as hari
 import admin_pembayaran_semua as bayar_semua
+import admin_penempatan_calon as calon_jam
 import admin_penempatan_pages as pages
 import admin_pesanan_aksi as aksi
 import admin_pesanan_pages as daftar_ui
@@ -207,12 +208,14 @@ def _wa_pilihan(nomor: str, nama: str, paket: str, pilihan: List[dict]) -> str:
 
 
 def _calon_kunci(ctx: dict, item: dict, token_kunci) -> List[dict]:
-    """Guru pilihan admin untuk form kunci (urut jam kosong pekan ini); kosong bila form kunci tidak ditampilkan."""
+    """Guru pilihan admin untuk form kunci (urut jam kosong pekan ini) dengan jam spesifiknya; kosong bila form kunci tidak tampil."""
     if token_kunci is None:
         return []
+    kon, oid, kini = ctx["kon"], item["order_id"], ctx["kini"]
+    jam = calon_jam.jam_per_calon(kon, oid, kini, _pilihan_order(kon, oid, kini))
     return [{"id": g, "nama": ctx["guru"].get(g, "Guru"), "kelas": _label_rentang(ctx["rentang"].get(g)),
-             "kosong_menit": menit}
-            for g, menit in oto.calon_manual(ctx["kon"], item["order_id"], ctx["kini"])]
+             "kosong_menit": menit, "jam": jam.get(g, [])}
+            for g, menit in oto.calon_manual(kon, oid, kini)]
 
 
 def _tawar_minta(ctx: dict, item: dict, pilihan: list, tanpa_jam: bool):
