@@ -27,6 +27,7 @@ from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import admin_antrean_guru
 import admin_guru_akun as G
+import admin_labels as L
 import admin_guru_bintang
 import admin_guru_pekan as guru_pekan
 import admin_guru_terakhir
@@ -486,14 +487,23 @@ def _teks_blok(blok: str) -> Optional[str]:
         return None
 
 
+def _epoch_baku_utc(baku: str) -> Optional[int]:
+    """Waktu baku UTC naif (jadwal tetap) sebagai epoch detik; tak sah = None."""
+    try:
+        return int(datetime.fromisoformat(baku).replace(tzinfo=timezone.utc).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
 def _entri_tetap(baris: Mapping) -> Optional[Mapping]:
     """Satu usulan jadwal tetap sebagai entri Riwayat bila sudah disetujui dan teksnya sah; selain itu None."""
-    if baris.get("putusan") != "setuju" or not baris.get("diputus"):
+    if baris.get("putusan") != "setuju":
         return None
+    pada = _epoch_baku_utc(baris.get("diputus") or "")
     teks = _teks_blok(baris.get("blok") or "")
-    if not teks:
+    if pada is None or not teks:
         return None
-    return {"pada": baris["diputus"], "judul": "Jadwal tetap disetujui", "isi": teks,
+    return {"pada": pada, "judul": "Jadwal tetap disetujui", "isi": teks,
             "oleh": baris.get("diputus_oleh") or ""}
 
 
@@ -512,11 +522,12 @@ def _riwayat_lembaga(kon, pengguna: str, peta_lembaga: Mapping) -> List[Mapping]
         dibuat = lembaga_baca.tanggal_anggota(kon).get(pengguna)
     except sqlite3.Error:
         return []
-    if not dibuat:
+    waktu = L.waktu(dibuat) if dibuat else None  # anggota_lembaga.dibuat = WIB naif (DEFAULT datetime +7 hours)
+    if waktu is None:
         return []
     nama_lembaga = peta_lembaga.get(pengguna, ("", ""))[0]
     judul = "Masuk lembaga %s" % nama_lembaga if nama_lembaga else "Masuk lembaga"
-    return [{"pada": dibuat, "judul": judul, "isi": "", "oleh": ""}]
+    return [{"pada": int(waktu.timestamp()), "judul": judul, "isi": "", "oleh": ""}]
 
 
 def _riwayat_tambahan(kon, guru: G.GuruRingkas, peta_lembaga: Mapping) -> Tuple[Mapping, ...]:

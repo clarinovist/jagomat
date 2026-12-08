@@ -757,11 +757,6 @@ def _li_tambahan(entri: dict, peta_nama) -> str:
             '<span class="admin-meta">%s</span></span></li>' % (judul, meta))
 
 
-def _kunci_waktu(pada) -> str:
-    """Urutan Riwayat: waktu ISO terbaru dahulu (spasi dan 'T' disamakan)."""
-    return str(pada or "").replace("T", " ")
-
-
 def _riwayat(data: B.DetailGuru, peta_nama) -> str:
     if data.gagal_jurnal:
         return admin_pola.galat("Jurnal status guru belum terbaca", "Coba lagi beberapa saat.")
@@ -771,7 +766,7 @@ def _riwayat(data: B.DetailGuru, peta_nama) -> str:
         return admin_pola.kosong("Belum ada riwayat", COPY_TANPA_JURNAL,
                                  '<a class="admin-tautan" href="%s">Buka Riwayat admin</a>'
                                  % e("/admin?section=riwayat&sumber=guru"))
-    urut = sorted(entri, key=lambda pasangan: _kunci_waktu(pasangan[0]), reverse=True)
+    urut = sorted(entri, key=lambda pasangan: pasangan[0] or 0, reverse=True)
     butir = "".join(html for _pada, html in urut)
     return _kartu(
         "Riwayat status guru",
