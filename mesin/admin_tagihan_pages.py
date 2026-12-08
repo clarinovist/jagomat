@@ -17,6 +17,7 @@ import admin_tagihan_browser as tagihan_browser
 import pesanan_dasar as dasar
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
+import admin_pembayaran_semua as semua
 
 RUTE_KOTAK_MASUK = "/admin/pesanan"
 JUDUL = "Tagihan"
@@ -37,16 +38,21 @@ TAB_RINGKASAN, TAB_BUKTI, TAB_PERJALANAN = "ringkasan", "bukti", "perjalanan"
 TAB_TAGIHAN = (TAB_RINGKASAN, TAB_BUKTI, TAB_PERJALANAN)
 LABEL_TAB = "Bagian tagihan"
 COPY_TAB_BUKTI = "Bukti (%d)"
-# Nada chip per status seragam (`admin_pembayaran_semua.S_*`); status asing tampil netral.
+# Nada chip per nilai status nyata (`admin_pembayaran_semua.S_*`, mockup stChip); status asing tampil netral.
 NADA_STATUS = {
-    "menunggu": "perhatian",
-    "belum_bayar": "netral",
-    "dibayar": "baik",
-    "ditolak": "bahaya",
-    "kedaluwarsa": "bahaya",
+    semua.S_MENUNGGU: "perhatian",
+    semua.S_BELUM_BAYAR: "netral",
+    semua.S_LUNAS: "baik",
+    semua.S_DITOLAK: "bahaya",
+    semua.S_KEDALUWARSA: "netral",
+    semua.S_DIBATALKAN: "netral",
+    semua.S_PERLU_DIPERIKSA: "perhatian",
+    semua.S_DIREFUND: "biru",
 }
-KEADAAN_BUKTI = {"menunggu": "Menunggu", "diputuskan": "Sudah diputuskan", "dihapus": "Dihapus (retensi)"}
-NADA_KEADAAN = {"menunggu": "perhatian", "diputuskan": "netral", "dihapus": "netral"}
+KEADAAN_BUKTI = {"menunggu": "Menunggu", "disetujui": "Disetujui", "ditolak": "Ditolak",
+                 "diputuskan": "Sudah diputuskan", "dihapus": "Dihapus (retensi)"}
+NADA_KEADAAN = {"menunggu": "perhatian", "disetujui": "baik", "ditolak": "bahaya", "diputuskan": "netral",
+                "dihapus": "netral"}
 LABEL_MIME = {"image/jpeg": "JPEG", "image/png": "PNG", "application/pdf": "PDF"}
 BYTE_PER_KB = 1024
 PANJANG_KODE_PENDEK = 8  # `kor_` + 4 karakter, sama dengan contoh cari di mockup
@@ -139,16 +145,33 @@ def _ukuran(bukti: Mapping) -> str:
     return "%d KB" % max(1, -(-ukuran // BYTE_PER_KB))
 
 
-def _sel_bukti(bukti: Mapping) -> tuple:
+def _chip_bukti(bukti: Mapping) -> str:
+    """Chip keadaan: Menunggu, Disetujui, Ditolak: alasan (alasan hanya tampil di admin), atau keadaan lain."""
     keadaan = bukti.get("keadaan") or "menunggu"
-    tautan = ""
-    if keadaan != "dihapus" and bukti.get("jalur") and bukti.get("mime") == "application/pdf":
-        tautan = _tautan_aksi(bukti["jalur"] + "&unduh=1", COPY_UNDUH_PDF)
-    elif keadaan != "dihapus" and bukti.get("jalur"):
-        tautan = _tautan_aksi(bukti["jalur"], COPY_BUKA, baru=True)
+    teks = KEADAAN_BUKTI.get(keadaan, KEADAAN_BUKTI["menunggu"])
+    if keadaan == "ditolak" and bukti.get("alasan"):
+        teks = "%s: %s" % (teks, bukti["alasan"])
+    return admin_pola.chip(teks, NADA_KEADAAN.get(keadaan, "netral"))
+
+
+def _tautan_bukti(bukti: Mapping) -> str:
+    """Bukti menunggu: Buka ke halaman verifikasi. Sudah diputuskan: berkas (PDF diunduh). Dihapus: tanpa tautan."""
+    keadaan = bukti.get("keadaan") or "menunggu"
+    if keadaan == "dihapus":
+        return ""
+    if keadaan == "menunggu" and bukti.get("jalur_verifikasi"):
+        return _tautan_aksi(bukti["jalur_verifikasi"], COPY_BUKA)
+    if not bukti.get("jalur"):
+        return ""
+    if bukti.get("mime") == "application/pdf":
+        return _tautan_aksi(bukti["jalur"] + "&unduh=1", COPY_UNDUH_PDF)
+    return _tautan_aksi(bukti["jalur"], COPY_BUKA, baru=True)
+
+
+def _sel_bukti(bukti: Mapping) -> tuple:
     return (e("Bukti %d" % bukti.get("nomor", 0)), tanggal(bukti.get("waktu")),
             e(LABEL_MIME.get(bukti.get("mime") or "", "Berkas")), e(_ukuran(bukti)),
-            admin_pola.chip(KEADAAN_BUKTI.get(keadaan, KEADAAN_BUKTI["menunggu"]), NADA_KEADAAN.get(keadaan, "netral")), tautan)
+            _chip_bukti(bukti), _tautan_bukti(bukti))
 
 
 def _tautan_aksi(alamat: str, label: str, baru: bool = False) -> str:

@@ -15,7 +15,7 @@ atau sha256). Waktu tetap UTC naif seperti ledger; renderer menampilkannya dalam
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Mapping, Optional, Sequence
 
 import admin_pembayaran_semua as semua
 import database
@@ -80,17 +80,42 @@ def periksa_kode(nilai) -> str:
     return _PERIKSA_KODE[jenis](nilai)
 
 
-def _bukti(daftar, jenis: str) -> tuple:
-    """Daftar bukti untuk renderer: nomor, waktu, jenis berkas, ukuran, keadaan, dan tautan buka.
+KEADAAN_DISETUJUI = "disetujui"
+KEADAAN_DITOLAK = "ditolak"
 
-    Tanpa nama berkas dan tanpa sha256: hanya yang sudah tampil di halaman verifikasi jenis itu.
+
+def _dengan_putusan(bukti: Mapping, putusan: Mapping) -> dict:
+    setuju = putusan.get("keputusan") == "setuju"
+    return {**bukti, "keadaan": KEADAAN_DISETUJUI if setuju else KEADAAN_DITOLAK,
+            "alasan": "" if setuju else (putusan.get("alasan") or "")}
+
+
+def _pasangkan_putusan(daftar: Sequence[Mapping], keputusan: Sequence[Mapping]) -> list:
+    """Bukti yang sudah diputuskan diberi Disetujui atau Ditolak dari riwayat putusan, terlama dulu.
+
+    Satu putusan per bukti (halaman verifikasi memutuskan satu bukti pada satu waktu). Jumlah keduanya tidak cocok =
+    tidak ada yang ditebak: bukti tetap "diputuskan" (netral).
+    """
+    diputuskan = [b for b in daftar if b.get("keadaan") == "diputuskan"]
+    if len(diputuskan) != len(keputusan):
+        return list(daftar)
+    per_id = {b.get("id"): k for b, k in zip(diputuskan, keputusan)}
+    return [_dengan_putusan(b, per_id[b.get("id")]) if b.get("id") in per_id else b for b in daftar]
+
+
+def _bukti(daftar, jenis: str, kode: str, keputusan) -> tuple:
+    """Daftar bukti untuk renderer: nomor, waktu, jenis berkas, ukuran, keadaan (termasuk Disetujui/Ditolak), dan tautan.
+
+    Tautan "Buka" menuju halaman verifikasi jenis itu (`jalur_verifikasi`) untuk bukti yang masih menunggu, dan
+    berkas bukti untuk yang sudah diputuskan. Tanpa nama berkas dan tanpa sha256.
     """
     alamat = JALUR_BUKTI[jenis]
     return tuple({"nomor": nomor, "waktu": b.get("diunggah") or b.get("waktu"),
                   "mime": b.get("mime") or "", "ukuran": b.get("ukuran"),
-                  "keadaan": b.get("keadaan") or "menunggu",
-                  "jalur": "%s?id=%s" % (alamat, b.get("id"))}
-                 for nomor, b in enumerate(daftar or (), 1))
+                  "keadaan": b.get("keadaan") or "menunggu", "alasan": b.get("alasan") or "",
+                  "jalur": "%s?id=%s" % (alamat, b.get("id")),
+                  "jalur_verifikasi": semua.jalur_verifikasi(jenis, kode)}
+                 for nomor, b in enumerate(_pasangkan_putusan(list(daftar or ()), list(keputusan or ())), 1))
 
 
 def _baris(judul: str, waktu, keterangan: str = "", nada: str = "") -> dict:
@@ -138,7 +163,7 @@ def _peta(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
         transfer = pat.detail(kon, kode, sekarang_iso) or {}
         baris = kon.execute("SELECT siswa_id FROM pesanan_order WHERE order_id=?", (kode,)).fetchone()
     status = semua.status_seragam(semua.JENIS_PETA, detail["status"])
-    bukti = _bukti(transfer.get("bukti"), semua.JENIS_PETA)
+    bukti = _bukti(transfer.get("bukti"), semua.JENIS_PETA, kode, transfer.get("keputusan"))
     keputusan = transfer.get("keputusan") or ()
     return {"jenis": semua.JENIS_PETA, "order_id": kode, "siswa_id": baris["siswa_id"] if baris else None,
             "akun": detail["akun"], "produk": semua.label_jenis(semua.JENIS_PETA), "paket": "",
@@ -158,7 +183,7 @@ def _harian(kode: str, sekarang_iso: str) -> Optional[dict]:
         order = kon.execute("SELECT dibuat,kedaluwarsa,rupiah FROM harian_order WHERE id=?", (kode,)).fetchone()
         refund = harian_refund.baca(kon, kode)
     status = semua.status_seragam(semua.JENIS_HARIAN, detail["status"])
-    bukti = _bukti(detail["bukti"], semua.JENIS_HARIAN)
+    bukti = _bukti(detail["bukti"], semua.JENIS_HARIAN, kode, detail["keputusan"])
     dibuat, kedaluwarsa = (order["dibuat"], order["kedaluwarsa"]) if order else (None, None)
     return {"jenis": semua.JENIS_HARIAN, "order_id": kode, "siswa_id": detail["siswa_id"],
             "produk": semua.label_jenis(semua.JENIS_HARIAN), "paket": detail["paket"],
@@ -184,7 +209,7 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
     # daftar Pembayaran) supaya baris "Uang kembali" tampil dan tagihan tidak terbaca lunas biasa.
     mentah = d.STATUS_DIREFUND if refund is not None else detail["status"]
     status = semua.S_DIREFUND if refund is not None else semua.status_seragam(semua.JENIS_KELAS, detail["status"])
-    bukti = _bukti(detail["bukti"], semua.JENIS_KELAS)
+    bukti = _bukti(detail["bukti"], semua.JENIS_KELAS, kode, detail["keputusan"])
     dibuat, kedaluwarsa = (order["dibuat"], order["kedaluwarsa"]) if order else (None, None)
     return {"jenis": semua.JENIS_KELAS, "order_id": kode, "siswa_id": detail["siswa_id"],
             "produk": semua.label_jenis(semua.JENIS_KELAS), "paket": semua._paket_kelas(detail["kode_paket"]),

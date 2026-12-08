@@ -329,7 +329,7 @@ def test_tagihan_langganan_harian_memakai_kerangka_sama_tanpa_form_refund(hidup)
     assert "Latihan Harian" in isi and "Bulanan" in isi
     assert 'action="/admin/pesanan/refund"' not in isi                  # refund Peta saja, tanpa pintu samping
     _kode, bukti, _t = minta_admin(hidup, KOTAK + "/tagihan?kode=" + oid + "&tab=bukti", admin)
-    assert "<h2>Bukti</h2>" in bukti and 'href="/admin/langganan/bukti?id=' in bukti  # bukti lewat rute yang sudah ada
+    assert "<h2>Bukti</h2>" in bukti and 'href="/admin/langganan/verifikasi?order=%s"' % oid in bukti  # menunggu: Buka ke verifikasi
 
 
 def test_tagihan_kode_tak_dikenal_atau_tak_ada_404_identik(hidup):  # noqa: F811
