@@ -201,7 +201,13 @@ def _teks_jam_calon(jam: List[str]) -> str:
 
 
 def _baris_calon(c: dict) -> str:
-    """Satu calon guru: nama, kelas yang diajar, dan jam kosong pekan ini (bagian kosong dilewati)."""
+    """Satu calon guru: nama, kelas yang diajar, dan jam kosong pekan ini (bagian kosong dilewati).
+
+    Calon `belum_lembaga` (mockup) tampil sebagai radio mati dengan keterangan; tidak punya nilai untuk dikirim.
+    """
+    if c.get("belum_lembaga"):
+        return ('<label class="pen-pilihan"><input type="radio" name="guru_id" disabled>'
+                '<span><b>%s</b> · belum masuk lembaga</span></label>' % _e(c["nama"]))
     bagian = [_e(c["nama"])] + [_e(x) for x in (c.get("kelas"), _label_kosong(c["kosong_menit"])) if x]
     if c.get("jam"):
         bagian.append(_e(_teks_jam_calon(c["jam"])))
