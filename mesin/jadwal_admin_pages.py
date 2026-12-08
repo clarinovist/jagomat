@@ -193,6 +193,38 @@ SKRIP_CEK_JADWAL = r"""
     sasaran.textContent = "Delapan pertemuan: " + nilai + " s.d. " + akhir.toISOString().slice(0, 10) +
       ". Pastikan semuanya masuk masa akses paket.";
   }
+  var WIB_SELISIH_MS = 7 * 60 * 60 * 1000;
+  var JAM_SAH = /^([01]\d|2[0-3]):[0-5]\d$/;
+  function tanggalMulai(form) {
+    var tanggal = form.querySelector('[name="tanggal"]'), pola = polaSah(form);
+    if (!tanggal || !pola || !/^\d{4}-\d{2}-\d{2}$/.test(tanggal.value.trim())) return [];
+    var awal = new Date(tanggal.value.trim() + "T00:00:00Z");
+    return pola.indexOf(hariKe(awal)) >= 0 ? tanggalPertemuan(awal, pola) : [];
+  }
+  function sibukSemua(form) {
+    var teks = form.getAttribute("data-sibuk");
+    if (teks === null) return null;
+    try { return JSON.parse(teks); } catch (galat) { return null; }
+  }
+  function bentrokSesi(tgl, jam, menit, sibuk) {
+    var bagian = jam.split(":"), awal = Date.UTC(tgl.getUTCFullYear(), tgl.getUTCMonth(), tgl.getUTCDate(),
+      Number(bagian[0]), Number(bagian[1])) - WIB_SELISIH_MS, akhir = awal + menit * 60000;
+    return sibuk.some(function (rentang) {
+      return Date.parse(rentang[0] + "Z") < akhir && awal < Date.parse(rentang[1] + "Z");
+    });
+  }
+  function statusGuru(form) {
+    var sasaran = form.querySelector("[data-status-guru]"), guru = form.querySelector('[name="guru_id"]');
+    var jam = form.querySelector('[name="jam"]'), daftar = tanggalMulai(form);
+    if (!sasaran || !guru || !jam) return;
+    if (!guru.value || !daftar.length || !JAM_SAH.test(jam.value.trim())) { sasaran.textContent = ""; return; }
+    var peta = sibukSemua(form), menit = Number(form.getAttribute("data-menit"));
+    if (!peta || !(menit > 0)) { sasaran.textContent = "Jadwal guru belum bisa dicek. Muat ulang halaman."; return; }
+    var sibuk = peta[guru.value] || [], nama = guru.options[guru.selectedIndex].textContent;
+    var bentrok = daftar.filter(function (tgl) { return bentrokSesi(tgl, jam.value.trim(), menit, sibuk); }).length;
+    sasaran.textContent = bentrok ? "Guru " + nama + " bentrok di " + bentrok + " dari " + daftar.length + " pertemuan."
+      : "Guru " + nama + " kosong di semua jam ini.";
+  }
   function periksa(form) {
     var galat = [], rusak = [];
     function tandai(field, pesanGalat) { if (field) { rusak.push(field); galat.push(pesanGalat); } }
@@ -241,7 +273,8 @@ SKRIP_CEK_JADWAL = r"""
   }
   document.querySelectorAll("form[data-cek-jadwal]").forEach(function (form) {
     ringkas(form);
-    form.addEventListener("change", function () { ringkas(form); periksa(form); });
+    statusGuru(form);
+    form.addEventListener("change", function () { ringkas(form); statusGuru(form); periksa(form); });
     form.addEventListener("submit", function (acara) {
       if (!periksa(form)) {
         acara.preventDefault();
@@ -313,17 +346,24 @@ def _jejak_buat() -> str:
         RUTE_DAFTAR, _e(JUDUL_DAFTAR))
 
 
-def halaman_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
+def _atribut_sibuk(sibuk_json: Optional[str]) -> str:
+    """Atribut jam sibuk guru untuk skrip pratinjau; None = data tak terbaca (pratinjau bilang belum bisa dicek)."""
+    return "" if sibuk_json is None else ' data-sibuk="%s"' % _e(sibuk_json)
+
+
+def halaman_buat(token, guru: Mapping[str, str], kini: str = "", sibuk_json: Optional[str] = None,
+                 menit: int = 0) -> str:
     """Layar penuh "Buat kelompok Mini" (mockup L.miniBaru): jejak, form di kiri, pratinjau 8 pertemuan di kanan.
 
-    Field dan action sama dengan POST `/admin/kelas/kelompok`; pratinjau diisi skrip cek jadwal yang sudah ada.
+    Field dan action sama dengan POST `/admin/kelas/kelompok`; pratinjau dan status guru diisi skrip cek jadwal.
+    `sibuk_json`: jam sibuk per guru (JSON, baca saja); `menit`: lama satu pertemuan Mini.
     """
     if not guru:
         return _jejak_buat() + admin_pola.kosong(JUDUL_BUAT, COPY_TANPA_GURU)
     sekarang = _data_sekarang(kini)
     return _jejak_buat() + (
         '<form method="post" action="%s" class="admin-form-dua" data-cek-jadwal="1" data-sekarang="%s" '
-        'data-libur-tetap="%s" data-teks-libur="%s">%s'
+        'data-libur-tetap="%s" data-teks-libur="%s" data-menit="%d"%s>%s'
         '<div class="admin-kartu admin-form-pendek">'
         '<label>Nama kelompok<input type="text" name="nama" required maxlength="80" autocomplete="off"></label>'
         '<div class="admin-form-baris"><label>Guru<select name="guru_id" required>%s</select></label>'
@@ -337,11 +377,14 @@ def halaman_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
         '<p class="admin-meta" data-ringkas-jadwal></p>'
         '<button class="admin-tombol" type="submit">Buat kelompok + 8 pertemuan</button></div>'
         '<section class="admin-kartu" data-kartu-pratinjau><h3>%s</h3>'
-        '<ol class="admin-pratinjau" data-pratinjau-jadwal></ol><p class="admin-meta">%s</p></section>'
+        '<ol class="admin-pratinjau" data-pratinjau-jadwal></ol>'
+        '<p class="admin-meta" data-status-guru></p><p class="admin-meta">%s</p></section>'
         '</form>'
-        % (RUTE_KELOMPOK, _e(sekarang), _e(libur.atribut_data()), _e(libur.COPY_LIBUR), _hidden(token),
+        % (RUTE_KELOMPOK, _e(sekarang), _e(libur.atribut_data()), _e(libur.COPY_LIBUR), menit,
+           _atribut_sibuk(sibuk_json), _hidden(token),
            _opsi_guru(guru), _opsi_kuota(), _opsi_hari(), _opsi_hari(), _e(sekarang[:10]), _e(COPY_PRATINJAU),
            _e(libur.COPY_LIBUR_CATATAN)))
+
 
 
 def _alamat_filter(kode: str) -> str:

@@ -47,6 +47,7 @@ import kelas_store as store
 import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
 import jadwal_admin_baca
+import jadwal_admin_sibuk as jadwal_sibuk
 import jadwal_mini_aksi
 import jadwal_private_dasar as jadwal_dsr
 import jadwal_store
@@ -106,13 +107,25 @@ def _guru_form() -> dict:
         return {}
 
 
+def _sibuk_json(guru: dict) -> Optional[str]:
+    """Jam sibuk guru untuk pratinjau Buat kelompok (baca saja); galat baca = None, pratinjau bilang belum bisa dicek."""
+    try:
+        with jadwal_http._buka() as kon:
+            peta = jadwal_sibuk.sesi_guru(kon, guru.keys(), dasar.ke_baku(alur.waktu_sekarang()))
+    except (sqlite3.Error, ValueError, OSError):
+        return None
+    return jadwal_sibuk.json_sibuk(peta)
+
+
 def _get_buat(penangan, principal) -> None:
     """Layar penuh "Buat kelompok Mini" (GET `?buat=1`): form yang sama dengan POST `/admin/kelas/kelompok`."""
     try:
         token_jadwal = jadwal_http.bentuk_token(penangan, principal, jadwal_http.AKSI_BUAT, {"section": ui.SECTION})
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
-    isi = jadwal_ui.halaman_buat(token_jadwal, _guru_form(), kini=alur.waktu_sekarang())
+    guru = _guru_form()
+    isi = jadwal_ui.halaman_buat(token_jadwal, guru, kini=alur.waktu_sekarang(),
+                                 sibuk_json=_sibuk_json(guru), menit=jadwal_sibuk.menit_mini())
     _kirim(penangan, principal, isi, section=SECTION_DAFTAR, judul=jadwal_ui.JUDUL_BUAT,
            subjudul=jadwal_ui.SUBJUDUL_BUAT, skrip_tambahan=jadwal_ui.SKRIP_CEK_JADWAL)
 
