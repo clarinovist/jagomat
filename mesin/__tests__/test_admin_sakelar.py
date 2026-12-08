@@ -213,7 +213,7 @@ def test_db_rusak_halaman_503_jujur_tanpa_path_dan_tanpa_form(tertutup, admin, t
     assert kode == 503 and 'action="/admin/sakelar"' not in isi  # tanpa form sakelar
     assert str(tmp_path) not in isi and "sakelar.db" not in isi and "Traceback" not in isi
     # Halaman Pengaturan layanan lain tetap tampil: galat sakelar tidak membuang kesiapan.
-    assert "Database sakelar tidak dapat dibaca" in isi
+    assert "Sakelar tidak bisa dibaca" in isi
     assert 'id="kesiapan"' in isi and 'id="rekening"' not in isi
 
 

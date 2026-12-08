@@ -112,7 +112,7 @@ def test_prasyarat_belum_terpenuhi_tanpa_centang_dan_tombol_nonaktif():
     isi = _semua(_daftar(), boleh=boleh, prasyarat=prasyarat)
     assert 'name="PESANAN_TRANSFER_AKTIF"' not in isi
     baris = _baris(isi, ui.id_kartu(ui.TRANSFER))
-    assert "disabled" in baris and "Belum bisa dinyalakan karena" in baris
+    assert "disabled" in baris and "Belum bisa dinyalakan:" in baris
     assert "Cek Kemampuan dan Paket Coba" in baris
 
 
@@ -259,6 +259,6 @@ def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
 
 def test_kepala_area_menampilkan_jumlah_hidup_per_area():
     isi = _semua(_daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db")))
-    assert '<h2>Penjualan dan pembayaran</h2><span class="admin-badge">0/3 hidup</span>' in isi
-    assert '<h2>Kelas dan jadwal</h2><span class="admin-badge">1/4 hidup</span>' in isi
+    assert '<h2>Penjualan</h2><span class="admin-badge">0/3 hidup</span>' in isi
+    assert '<h2>Kelas &amp; jadwal</h2><span class="admin-badge">1/4 hidup</span>' in isi
     assert '<h2>Pesan</h2><span class="admin-badge bien">1/1 hidup</span>' in isi

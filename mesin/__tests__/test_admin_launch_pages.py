@@ -239,7 +239,7 @@ def test_operasional_urutan_bagian_dan_id_tetap_ada():
     assert urutan == sorted(urutan)
     tabel = isi.split('id="sakelar"', 1)[1].split('id="kesiapan"', 1)[0]
     assert 'class="admin-sakelar-daftar"' in tabel and "<table" not in tabel
-    assert "Penjualan dan pembayaran" in tabel and "Fitur belajar" in tabel
+    assert "<h2>Penjualan</h2>" in tabel and "Fitur belajar" in tabel
     for sid in ("kesiapan", "sakelar", "pembayaran", "pendaftaran", "dukungan"):
         assert isi.count('id="%s"' % sid) == 1
     for sid in ("ringkasan", "buka-transfer"):

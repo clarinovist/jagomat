@@ -304,10 +304,10 @@ def _kartu_pembayaran(r,form_pembayaran):
 def _tab_sakelar(jumlah_sakelar):
     """Dua tab (role=tab). Bar tab disembunyikan sampai skrip berjalan; tanpa JS kedua panel tampil berurutan."""
     return ('<div class="admin-tab-sakelar" role="tablist" aria-label="Bagian Pengaturan layanan" hidden>'
-            '<button class="admin-tab-sakelar-tombol" type="button" role="tab" id="tab-sakelar" '
-            'aria-controls="panel-sakelar" aria-selected="true" data-tab="sakelar">Sakelar (%d)</button>'
-            '<button class="admin-tab-sakelar-tombol" type="button" role="tab" id="tab-layanan" '
-            'aria-controls="panel-layanan" aria-selected="false" data-tab="layanan">Pembayaran dan layanan</button>'
+            '<button class="admin-sakelar-pil" type="button" role="tab" id="tab-sakelar" '
+            'aria-controls="panel-sakelar" aria-selected="true" aria-pressed="true" data-tab="sakelar">Sakelar (%d)</button>'
+            '<button class="admin-sakelar-pil" type="button" role="tab" id="tab-layanan" '
+            'aria-controls="panel-layanan" aria-selected="false" aria-pressed="false" data-tab="layanan">Pembayaran dan layanan</button>'
             '</div>' % jumlah_sakelar)
 
 

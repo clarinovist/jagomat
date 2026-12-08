@@ -101,7 +101,7 @@ def test_satu_kartu_per_area_dan_bukan_satu_tabel_panjang():
     isi = _bagian().tabel
     assert isi.count('class="admin-kartu admin-sakelar-area"') == len(sak.AREA) and "<table" not in isi
     for _id, judul, _anggota in sak.AREA:
-        assert 'id="%s"' % _id in isi and judul in isi
+        assert 'id="%s"' % _id in isi and judul.replace("&", "&amp;") in isi
     assert 'id="sakelar"' in isi
 
 

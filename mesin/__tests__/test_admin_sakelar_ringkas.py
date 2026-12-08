@@ -120,7 +120,7 @@ def test_area_dengan_sakelar_terkunci_prasyarat_ikut_terbuka_dan_menampilkan_sya
     prasyarat = {"LATIHAN_HARIAN": ("Syarat sintetis untuk uji.",)}
     isi = _bagian(boleh=SEMUA_BOLEH - {"LATIHAN_HARIAN"}, prasyarat=prasyarat).tabel
     assert _area_terbuka(isi) == {"penjualan", "pendaftaran-layanan", "latihan-harian"}
-    assert "Belum bisa dinyalakan karena" in _baris(isi, ui.id_kartu("LATIHAN_HARIAN"))
+    assert "Belum bisa dinyalakan:" in _baris(isi, ui.id_kartu("LATIHAN_HARIAN"))
 
 
 def test_prasyarat_terpenuhi_atau_sakelar_hidup_tidak_membuka_area():
