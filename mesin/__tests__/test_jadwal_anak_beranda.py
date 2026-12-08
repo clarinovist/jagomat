@@ -152,12 +152,14 @@ def test_anak_lain_tidak_melihat_jadwal_anak_lain(siap, jam):  # noqa: F811
 
 # --- keadaan yang tanpa kartu ------------------------------------------------------------------
 
-def test_anak_tanpa_penempatan_tanpa_kartu_walau_anak_lain_punya(siap, jam):  # noqa: F811
+def test_anak_tanpa_penempatan_kartu_tunggu_walau_anak_lain_punya(siap, jam):  # noqa: F811
+    # mockup ruang-anak 5b (8 Des 2026): lunas belum ditempatkan = kartu tunggu, bukan kolom kosong
     _aktifkan(siap, siap.a, "mini", JPEG)
     jam.maju_jam(1)                  # order_terakhir() memilih yang terbaru: butuh waktu beda, bukan tie acak
     _tempat_mini(_aktifkan(siap, siap.b, "mini", PNG), _kelompok(_guru(GURU_A)))
     isi = _beranda(siap, siap.a)
-    assert _kartu(isi) == "" and "Sesi berikutnya" not in isi
+    assert "Sesi berikutnya" not in isi and "Jadwal les sedang disiapkan" in isi
+    assert "pengajar-alfa" not in isi and "/murid/kelas/masuk" not in isi
 
 
 def test_sakelar_mati_tanpa_kartu_dan_halaman_sama_seperti_tanpa_penempatan(siap, monkeypatch):

@@ -10,6 +10,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Optional
 
+import guru_pertemuan_aturan as aturan_pertemuan
 import jadwal_dasar as jd
 import kelas_dasar as dasar
 import kelas_status as ks
@@ -144,3 +145,38 @@ def sesi_berikutnya_murid(kon, akun_id, siswa_id, kini) -> Optional[dict]:
     return {"guru_id": penempatan["guru_id"], "ke": sesi["ke"], "mulai": sesi["mulai"],
             "menit": sesi["menit"], "berlangsung": sesi["mulai"] <= waktu,
             "kelompok": ringkas["kelompok"], "anggota": ringkas["anggota"]}
+
+
+KEADAAN_TUNGGU_PENEMPATAN = "tunggu_penempatan"   # lunas, guru/kelompok belum ditempatkan admin (mockup 5b)
+KEADAAN_TUNGGU_JADWAL = "tunggu_jadwal"           # sudah ditempatkan, belum ada pertemuan mendatang (mockup 5c)
+KEADAAN_SELESAI = "selesai"                       # pertemuan ke-8 sudah lewat, tanpa paket baru (mockup 5d)
+
+
+def _order_aktif(kon, akun_id: str, siswa_id: int, waktu: str) -> list:
+    orders = kon.execute("SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? "
+                         "ORDER BY dibuat DESC,id DESC" % ks.KOLOM_ORDER, (akun_id, siswa_id)).fetchall()
+    return [o for o in orders if ks.status_dari(o, ks.fakta_order(kon, o["id"]), waktu) == dasar.STATUS_AKTIF]
+
+
+def keadaan_tanpa_sesi(kon, akun_id, siswa_id, kini) -> Optional[dict]:
+    """`{"keadaan", "paket", "guru_id"}` untuk beranda les yang TIDAK punya sesi mendatang, atau None. Hanya SELECT.
+
+    None bila anak masih punya sesi mendatang (kartu Les berikutnya yang tampil) atau tidak punya order aktif.
+    Order aktif terbaru tanpa penempatan menang (perpanjangan yang belum ditempatkan = menunggu penempatan).
+    `guru_id` None untuk menunggu penempatan; `paket` = kode katalog order yang dipakai.
+    """
+    d.periksa_koneksi(kon)
+    d.periksa_akun_id(akun_id)
+    dasar.periksa_siswa_id(siswa_id)
+    waktu = dasar.ke_baku(kini)
+    if sesi_berikutnya_murid(kon, akun_id, siswa_id, waktu) is not None:
+        return None
+    for order in _order_aktif(kon, akun_id, siswa_id, waktu):
+        penempatan = _penempatan_order(kon, order["id"])
+        if penempatan is None:
+            return {"keadaan": KEADAAN_TUNGGU_PENEMPATAN, "paket": order["paket"], "guru_id": None}
+        pertemuan = _pertemuan_penempatan(kon, penempatan)
+        selesai = any(not p["dibatalkan"] and int(p["ke"]) == aturan_pertemuan.PERTEMUAN_KE_MAKS for p in pertemuan)
+        return {"keadaan": KEADAAN_SELESAI if selesai else KEADAAN_TUNGGU_JADWAL, "paket": order["paket"],
+                "guru_id": penempatan["guru_id"]}
+    return None

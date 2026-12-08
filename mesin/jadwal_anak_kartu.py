@@ -143,11 +143,79 @@ def _kartu_les_dari_db(kon, akun_id: str, siswa_id: int, sesi: dict, kini: str) 
     return kartu_les_html(sesi, _nama_guru(sesi["guru_id"]), masuk=masuk, ada_tautan=ada, sekarang=kini), buka
 
 
+JUDUL_TUNGGU_PENEMPATAN = "Jadwal les sedang disiapkan"
+JUDUL_TUNGGU_JADWAL = "Jadwal pertemuan sedang disusun"
+JUDUL_SELESAI = "Paket lesmu sudah selesai"
+TEKS_SETELAH_JADWAL = "Tombol Masuk kelas muncul di sini setelah jadwalnya siap."
+TEKS_SETELAH_SUSUN = "Tombol Masuk kelas muncul di sini setelah jadwalnya ada."
+ALIS_PRIVATE = "Les privat"
+ALIS_MINI = "Mini Class"
+LABEL_SELESAI = "paket selesai"
+
+
+def _mini(kode_paket: str) -> bool:
+    import paket_belajar_katalog as katalog
+    return kode_paket == katalog.KODE_MINI
+
+
+def _jenis_topbar(kode_paket: str) -> str:
+    import paket_belajar_katalog as katalog
+    return katalog.ambil(kode_paket).nama
+
+
+def _judul_tunggu(keadaan: str) -> str:
+    # dibaca saat dipanggil: konstanta `baca` belum ada saat impor melingkar (paket_guru_baca -> kelas_alur_baca -> modul ini)
+    if keadaan == baca.KEADAAN_TUNGGU_PENEMPATAN:
+        return JUDUL_TUNGGU_PENEMPATAN
+    return JUDUL_TUNGGU_JADWAL if keadaan == baca.KEADAAN_TUNGGU_JADWAL else JUDUL_SELESAI
+
+
+def _meta_tunggu(keadaan: str, mini: bool, sapaan: str) -> str:
+    if keadaan == baca.KEADAAN_TUNGGU_PENEMPATAN:
+        cari = "kelompok dan jadwal les" if mini else "guru dan jam les"
+        return f"Admin Jagomat sedang mencarikan {cari} untukmu. {TEKS_SETELAH_JADWAL}"
+    if keadaan == baca.KEADAAN_TUNGGU_JADWAL:
+        susun = "jadwal kelompokmu" if mini else "jadwal pertemuanmu"
+        return f"{sapaan} sedang menyusun {susun}. {TEKS_SETELAH_SUSUN}"
+    maks = pertemuan.PERTEMUAN_KE_MAKS
+    return f"{maks} dari {maks} pertemuan selesai. Mau lanjut les? Minta Ayah/Bunda memperpanjang paketnya."
+
+
+def kartu_tunggu_html(keadaan: dict, nama_guru: Optional[str]) -> str:
+    """Kartu pengganti "Les berikutnya" saat tanpa sesi mendatang (mockup ruang-anak 5b/5c/5d, 8 Des 2026).
+
+    Tanpa tombol: Masuk kelas belum/tidak ada, dan tautan layar Paket selesai tetap satu-satunya di kartu Perjalanan les
+    (`perjalanan_les_kartu`, pembaca paket yang sama dengan rutenya). Hanya sapaan guru, tanpa id/lokasi/tautan meeting.
+    """
+    import les_anak_style
+    import les_anak_teks as teks
+
+    jenis = keadaan["keadaan"]
+    mini = _mini(keadaan["paket"])
+    sapaan = teks.sapaan_guru(nama_guru)
+    alis = ALIS_MINI if mini else ALIS_PRIVATE
+    if jenis != baca.KEADAAN_TUNGGU_PENEMPATAN:
+        alis = f"{alis} · bersama {sapaan}"
+    return (f'<style>{les_anak_style.GAYA_KARTU}</style>'
+            f'<section class="la-les" aria-labelledby="{ID_JUDUL}">'
+            f'<h2 id="{ID_JUDUL}" class="la-les-alis">{html.escape(alis)}</h2>'
+            f'<p class="la-les-judul">{html.escape(_judul_tunggu(jenis))}</p>'
+            f'<p class="la-les-meta">{html.escape(_meta_tunggu(jenis, mini, sapaan))}</p></section>')
+
+
+def _kartu_tunggu_dari_db(kon, akun_id: str, siswa_id: int, kini: str) -> str:
+    keadaan = baca.keadaan_tanpa_sesi(kon, akun_id, siswa_id, kini)
+    if keadaan is None:
+        return ""
+    nama = _nama_guru(keadaan["guru_id"]) if keadaan["guru_id"] else None
+    return kartu_tunggu_html(keadaan, nama)
+
+
 def _kartu_dari_db(akun_id: str, siswa_id: int, kini: str) -> Tuple[str, bool]:
     with jadwal_store.buka(admin_store.BAWAAN) as kon:
         sesi = baca.sesi_berikutnya_murid(kon, akun_id, siswa_id, kini)
         if sesi is None:
-            return "", False
+            return _kartu_tunggu_dari_db(kon, akun_id, siswa_id, kini), False
         if guru_tugas_aturan.guru_tugas_aktif():
             return _kartu_les_dari_db(kon, akun_id, siswa_id, sesi, kini)
     return kartu_html(sesi, _nama_guru(sesi["guru_id"])), False
@@ -167,7 +235,10 @@ def ada_paket_aktif(akun_id, siswa_id, *, sekarang=None) -> bool:
 
 
 def info_paket_topbar(akun_id, siswa_id, *, sekarang=None) -> str:
-    """'Private · Kak X' atau 'Mini Class · Kak X' untuk topbar beranda les; "" bila tanpa penempatan atau galat."""
+    """'Private · Kak X' atau 'Mini Class · Kak X' untuk topbar beranda les; "" bila galat.
+
+    Tanpa sesi mendatang (mockup 5b/5d): menunggu penempatan = jenis paket saja; paket selesai = 'Private · paket selesai'.
+    """
     if akun_id is None or not paket_belajar_gate.aktif():
         return ""
     kini = pesanan_alur.waktu_sekarang() if sekarang is None else sekarang
@@ -175,6 +246,11 @@ def info_paket_topbar(akun_id, siswa_id, *, sekarang=None) -> str:
         import les_anak_teks as teks
         import paket_guru_baca
         with jadwal_store.buka(admin_store.BAWAAN) as kon:
+            keadaan = baca.keadaan_tanpa_sesi(kon, akun_id, siswa_id, kini)
+            if keadaan is not None and keadaan["keadaan"] == baca.KEADAAN_TUNGGU_PENEMPATAN:
+                return _jenis_topbar(keadaan["paket"])
+            if keadaan is not None and keadaan["keadaan"] == baca.KEADAAN_SELESAI:
+                return f"{_jenis_topbar(keadaan['paket'])} · {LABEL_SELESAI}"
             penempatan = baca.penempatan_terbaru(kon, akun_id, siswa_id, kini)
             if penempatan is None:
                 return ""
