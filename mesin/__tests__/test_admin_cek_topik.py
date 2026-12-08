@@ -52,9 +52,9 @@ def test_admin_melihat_topik_per_kelas_dengan_nama_ramah_dan_id_di_rincian(serve
         daftar = ui.topik_kelas(kelas)
         assert _sel(baris, "Topik") == " · ".join(topik_awam.nama(t) for t in daftar)
         for topik_id in daftar:
-            assert "<code>%s</code>" % topik_id in baris          # id hanya di rincian teknis
+            assert "<code>%s</code>" % topik_id in isi            # id ada di rincian teknis (di bawah tabel)
             assert "<code>%s</code>" % topik_id not in _sel(baris, "Topik")
-            assert topics.ambil(topik_id).nama in baris           # nama resmi tetap tersedia
+            assert topics.ambil(topik_id).nama in isi             # nama resmi tetap tersedia
         assert _sel(baris, "Soal") == str(skor.jumlah_soal_untuk_kelas(kelas))
     assert "Topik diubah lewat rilis; label yang dilihat orang tua bisa diubah di sini." in isi
     assert "Soal, jumlah soal, dan topik per kelas diubah lewat rilis." in isi
@@ -68,8 +68,7 @@ def test_satu_tabel_satu_baris_per_kelas_dengan_label_dan_tanpa_kartu_ringkasan(
     isi = _minta(server, RUTE, cookie=token)[1]
     assert len(_baris_tabel(isi)) == len(ui.KELAS_CEK)
     for kelas in ui.KELAS_CEK:
-        label = _sel(_baris_kelas(isi, kelas), ui.COPY_LABEL_BARIS)
-        assert len(label.split(", ")) == len(ui.topik_kelas(kelas))
+        assert _baris_kelas(isi, kelas).count('class="admin-topik-blok"') == len(ui.topik_kelas(kelas))
     assert '<li class="admin-topik-ringkas">' not in isi      # kartu ringkasan lama dibuang
 
 
@@ -120,13 +119,12 @@ def test_soal_per_kelas_mengikuti_sakelar_blueprint(server, monkeypatch, bluepri
     assert all(_sel(_baris_kelas(isi, k), "Soal") == tujuan for k in ui.KELAS_CEK)
 
 
-def test_ubah_membuka_form_hanya_di_kelas_pertama_yang_memuat_topik(server):
+def test_ubah_membuka_form_per_topik_hanya_di_baris_kelas_yang_dipilih(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
-    isi = _minta(server, "%s?ubah=%s" % (RUTE, skor.TOPIK_DASAR), cookie=token)[1]
-    assert isi.count('id="label-%s"' % skor.TOPIK_DASAR) == 1
-    assert isi.count('<details class="admin-aksi-ubah admin-topik-kelas" open>') == 1
-    assert 'action="/admin/kurikulum/label"' in _baris_kelas(isi, 1)
+    isi = _minta(server, "%s?ubah=1" % RUTE, cookie=token)[1]
+    assert _baris_kelas(isi, 1).count('action="/admin/kurikulum/label"') == len(ui.topik_kelas(1))
     assert 'action="/admin/kurikulum/label"' not in _baris_kelas(isi, 2)
+    assert "Ubah label" not in _baris_kelas(isi, 1)  # tombol kelas disembunyikan saat baris terbuka
 
 
 def test_404_identik_untuk_anonim_guru_dan_murid_tanpa_efek_samping(server):
@@ -167,3 +165,17 @@ def test_subjudul_topik_cek_kemampuan_menyebut_jumlah_soal():
 
     # Assert
     assert kepala.startswith(kalimat_wajib)
+
+
+def test_data_topik_tak_terbaca_menampilkan_kartu_galat_bukan_daftar_kosong(server, monkeypatch):
+    import sqlite3
+    import kurikulum_override
+
+    def rusak():
+        raise sqlite3.DatabaseError("basis data rusak")
+
+    monkeypatch.setattr(kurikulum_override, "daftar_label", rusak)
+    token = _login(server, "Admin-C", SANDI_ADMIN)
+    kode, isi, _header = _minta(server, RUTE, cookie=token)
+    assert kode == 200 and "Topik tidak bisa dimuat" in isi and 'role="alert"' in isi
+    assert 'class="admin-tabel admin-tabel-kartu"' not in isi
