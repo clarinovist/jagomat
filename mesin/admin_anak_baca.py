@@ -19,6 +19,7 @@ menulis peringatan; daftar tidak pernah diam-diam dianggap kosong.
 """
 from __future__ import annotations
 
+import logging
 import math
 import sqlite3
 from dataclasses import dataclass, replace
@@ -124,6 +125,7 @@ class HalamanAnak:
     status_lama: str = ""
     gagal_paket: bool = False
     gagal_tautan: bool = False
+    gagal_daftar: bool = False
 
 
 @dataclass(frozen=True)
@@ -451,6 +453,18 @@ def _halaman(jumlah: int, halaman: int, per_halaman: int) -> Tuple[int, int]:
     return min(halaman, total_halaman), total_halaman
 
 
+_log = logging.getLogger(__name__)
+
+
+def _halaman_gagal(*, per_halaman: int, cari: str, filter: str, status_lama: str) -> HalamanAnak:
+    """Daftar yang tidak terbaca: kosong dan ditandai gagal, supaya halaman tidak menyamar sebagai "belum ada anak"."""
+    return HalamanAnak(
+        item=(), total=0, halaman=1, per_halaman=per_halaman, jumlah_halaman=1, cari=cari, filter=filter,
+        jumlah_filter=(), akun_lama=(), akun_lama_total=0, akun_lama_halaman=1, akun_lama_jumlah_halaman=1,
+        status_lama=status_lama, gagal_daftar=True,
+    )
+
+
 def baca_daftar(
     kon,
     konteks: Q.KonteksAdmin,
@@ -474,7 +488,11 @@ def baca_daftar(
     halaman, per_halaman = Q._paginasi(halaman, per_halaman)
     kini = _kini_baku(sekarang)
     mentah_akun = list(akun_mentah)
-    identitas, kondisi = _identitas_anak(kon, konteks)
+    try:
+        identitas, kondisi = _identitas_anak(kon, konteks)
+    except _GALAT_BACA as galat:
+        _log.warning("Anak: daftar tidak terbaca (%s)", type(galat).__name__)
+        return _halaman_gagal(per_halaman=per_halaman, cari=cari, filter=filter, status_lama=status_lama)
     siswa_ids = [int(item["id"]) for item in identitas]
 
     gagal_paket = False

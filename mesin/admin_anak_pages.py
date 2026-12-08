@@ -46,6 +46,8 @@ PESAN_PIN = {
 PESAN_KONTAK_ORTU = {
     "kontak-ubah": "Nomor WhatsApp orang tua disimpan.",
 }
+COPY_GALAT_DAFTAR_JUDUL = "Daftar anak tidak bisa dimuat"
+COPY_GALAT_DAFTAR_KALIMAT = "Basis data belajar sedang sibuk. Tidak ada data yang berubah."
 COPY_KOSONG_ANAK = "Anak muncul setelah orang tua mendaftar lewat Cek Kemampuan."
 COPY_TANPA_AKTIVITAS = "—"  # akun lama tanpa sesi anak sama sekali
 COPY_KOSONG_FILTER = "Ganti filter atau kata kunci."
@@ -314,6 +316,8 @@ def render_daftar(
     akun_murid: Optional[Mapping[int, str]] = None,
 ) -> str:
     """Halaman daftar anak atau daftar akun lama (satu filter yang sama)."""
+    if data.gagal_daftar:
+        return admin_pola.galat_kartu(COPY_GALAT_DAFTAR_JUDUL, COPY_GALAT_DAFTAR_KALIMAT)
     if data.filter == "akun_lama":
         return render_akun_lama(data, csrf=csrf)
     akun_murid = akun_murid or {}
@@ -350,9 +354,9 @@ def _baris_akun_lama(item: B.AkunLamaBaris) -> str:
         '<td data-l="Dibuat">%s</td>'
         '<td data-l="Aktivitas">%s</td>'
         '<td data-l="Aksi" class="aksi">'
-        '<a class="admin-tautan" href="/admin?section=keluarga&amp;id=%s">Lihat anak</a> '
-        '<a class="admin-tautan" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">Reset sandi</a> '
-        '<a class="admin-tautan admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">Hapus login\u2026</a>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin?section=keluarga&amp;id=%s">Lihat anak</a> '
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">Reset sandi</a> '
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil admin-bahaya" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">Hapus login\u2026</a>'
         '</td></tr>'
         % (e(item.alias), item.jumlah_anak, _tanggal_epoch(item.dibuat), _aktivitas_akun(item), e(item.id_akun),
            e(item.id_akun), e(item.id_akun))

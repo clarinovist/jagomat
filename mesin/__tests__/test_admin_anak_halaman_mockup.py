@@ -90,3 +90,20 @@ def test_kelas_angka_daftar_hanya_angka_dan_login_murid_berbentuk_tombol():
     isi = P._login(SimpleNamespace(anak=anak), "", True)
     assert ('class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" '
             'href="/admin/tinjau?aksi=student_login_create&amp;id=7">Buat login murid</a>') in isi
+
+
+# Mockup 8 Des (anak daftar): daftar yang gagal dibaca tampil kartu galat, bukan daftar kosong.
+def test_baca_daftar_anak_gagal_ditandai_dan_tidak_kosong_diam_diam(monkeypatch):
+    import sqlite3
+    import admin_anak_baca as B
+    import admin_anak_pages as P
+
+    def _gagal(kon, konteks):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(B, "_identitas_anak", _gagal)
+    hasil = B.baca_daftar(None, None, [], None, path_admin=None)
+    isi = P.render_daftar(hasil)
+    assert hasil.gagal_daftar and hasil.item == ()
+    assert "Daftar anak tidak bisa dimuat" in isi and 'role="alert"' in isi
+    assert "Belum ada anak" not in isi
