@@ -189,9 +189,15 @@ def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:
 
 
 def _form_tolak(token: Token, sandi: str = vp.SANDI) -> str:
-    return ('<details class="admin-form-tolak"><summary>%s</summary>'
+    """Tombol "Tolak bukti…" membuka form tolak seperti halaman verifikasi (skrip SKRIP_KUNCI_SETUJU).
+
+    Tombol ada di pembungkus `hidden` (CSS tombol memakai display sendiri, jadi atribut hidden pada tombol
+    tidak cukup); form tampil di markup, sehingga tanpa JavaScript Tolak tetap bisa dilakukan.
+    """
+    return ('<div class="admin-form-tolak"><div hidden><button class="admin-tombol admin-tombol-sekunder" '
+            'type="button" data-buka-tolak aria-expanded="false">%s</button></div>'
             '<form method="post" action="%s" data-konfirmasi="%s">%s%s'
-            '%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
+            '%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></div>'
             % (e(vp.COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), vp._hidden(*token),
                alasan_tolak.field_html(), sandi))
 

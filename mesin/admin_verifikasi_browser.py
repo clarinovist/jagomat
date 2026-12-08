@@ -37,7 +37,9 @@ SKRIP_KUNCI_SETUJU = """\
   });
   var sandiSetujui = setujui ? setujui.querySelector('input[name=reauth]') : null;
   document.querySelectorAll('[data-buka-tolak]').forEach(function(tombol){
-    var form = tombol.parentNode.querySelector('form');
+    var form = tombol.closest('.admin-form-tolak').querySelector('form');
+    tombol.parentNode.hidden = false;
+    form.hidden = true;
     var sandiTolak = form.querySelector('input[name=reauth]');
     function siapSandi() {
       if (!setujui) { return true; }
