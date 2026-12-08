@@ -188,7 +188,8 @@ def test_semua_sumber_gagal_tampil_kartu_galat_riwayat_bukan_tabel(monkeypatch):
                  "baca_batch", "baca_ai"):
         monkeypatch.setattr(G, nama, _rusak)
 
-    # Act
+    # Assert
+    assert len(G.kumpulkan().dilewati) == H.JUMLAH_SUMBER_RIWAYAT
     halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
 
     # Assert
@@ -207,6 +208,7 @@ def test_filter_riwayat_memakai_label_dari_dan_sampai(monkeypatch):
     # Assert
     assert '<label>Dari<input type="date" name="mulai"' in halaman
     assert '<label>Sampai<input type="date" name="selesai"' in halaman
+    assert "WIB</time>" in halaman
 
 
 def test_daftar_gabungan_memuat_chip_dan_entri_dari_tiap_jenis(monkeypatch):

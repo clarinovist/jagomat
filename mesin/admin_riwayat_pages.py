@@ -397,11 +397,13 @@ def _tindakan_gabungan(x) -> str:
 
 JUDUL_GALAT_RIWAYAT = "Riwayat tidak bisa dimuat"
 KALIMAT_GALAT_RIWAYAT = "Coba lagi."
+# Jumlah sumber gabungan di admin_riwayat_gabungan.kumpulkan; dijaga test agar tidak bergeser diam-diam.
+JUMLAH_SUMBER_RIWAYAT = 8
 
 
 def _galat_total(hasil) -> bool:
-    """Semua sumber gagal dibaca (ada sumber yang dilewati dan tak ada satu baris pun): kartu galat, bukan tabel."""
-    return bool(getattr(hasil, "dilewati", ()) or ()) and not hasil.item
+    """Semua sumber gagal dibaca: kartu galat, bukan tabel kosong yang menyamar sebagai "tidak ada tindakan"."""
+    return len(getattr(hasil, "dilewati", ()) or ()) >= JUMLAH_SUMBER_RIWAYAT
 
 
 def _catatan_sumber(hasil) -> str:
