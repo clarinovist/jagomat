@@ -78,7 +78,7 @@ def test_halaman_terisi_menampilkan_nomor_ter_mask_dan_form_dengan_token(transfe
 
 def test_halaman_belum_diisi_menjelaskan_transfer_tetap_tertutup(kosong):
     kode, isi, _t = minta_admin(kosong, REKENING, login_admin(kosong))
-    assert kode == 200 and "belum diisi" in isi.lower() and "tetap tertutup" in isi
+    assert kode == 200 and "Belum diisi. Orang tua belum bisa membayar lewat transfer." in isi
     assert 'name="nomor_rekening"' in isi
 
 
@@ -98,7 +98,7 @@ def test_halaman_menunjukkan_chip_status_sakelar_transfer(transfer, admin, monke
     assert 'admin-chip-baik">Transfer hidup</span>' in isi
     monkeypatch.delenv("PESANAN_TRANSFER_AKTIF")
     _kode, isi, _t = minta_admin(transfer, REKENING, admin)
-    assert 'admin-chip-netral">Transfer tertutup</span>' in isi
+    assert 'admin-chip-perhatian">Transfer tertutup</span>' in isi
 
 
 @pytest.mark.parametrize("query", ["?hasil=sembarang", "?x=1", "?hasil=tersimpan&hasil=tersimpan"])

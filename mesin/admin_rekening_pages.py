@@ -30,10 +30,7 @@ COPY_TRANSFER_TERTUTUP = "Transfer tertutup"
 COPY_BELUM_SINGKAT = "Belum diisi"
 COPY_HASIL = {"tersimpan": "Rekening tersimpan. Nomor lengkap tidak ditampilkan lagi di halaman ini."}
 KODE_HASIL = frozenset(COPY_HASIL)
-COPY_BELUM_DIISI = (
-    "Rekening belum diisi. Pembayaran lewat transfer tetap tertutup sampai rekening diisi di sini dan sakelar "
-    "transfer dinyalakan operator."
-)
+COPY_BELUM_DIISI = "Belum diisi. Orang tua belum bisa membayar lewat transfer."
 COPY_TIDAK_SIAP = (
     "Skema rekening belum dipasang atau database belum siap di server ini. Operator memasangnya lebih dulu "
     "lewat mesin/pesanan_transfer_migrasi.py (lihat docs/production-release.md). Tidak ada yang diubah."
@@ -78,7 +75,7 @@ def _form(keadaan: Mapping, token: Tuple[str, str]) -> str:
         'pattern="[0-9]*" minlength="%d" maxlength="%d" autocomplete="off"></label>'
         '<label>Atas nama<input type="text" name="atas_nama" required minlength="%d" maxlength="%d" '
         'autocomplete="off" value="%s"></label>'
-        '<label>Sandi admin saat ini<input type="password" name="reauth" required '
+        '<label>Sandi admin<input type="password" name="reauth" required '
         'autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Simpan rekening</button></form>'
         % (RUTE_REKENING, _hidden(*token), BATAS_NAMA_BANK[0], BATAS_NAMA_BANK[1],
@@ -117,7 +114,7 @@ def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_ak
     if not token:
         return _umpan_balik(hasil) + _kartu_baris(
             keadaan, sakelar_aktif, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI), peta_nama)
-    aksi = ('<details class="admin-rekening-ubah"%s><summary class="admin-tautan admin-tautan-kecil">%s</summary>'
+    aksi = ('<details class="admin-rekening-ubah"%s><summary class="admin-tombol admin-tombol-sekunder">%s</summary>'
             '<div class="admin-form-tindakan">%s</div></details>'
             % (" open" if terbuka else "", e(_label_ubah(keadaan)), _form(keadaan, token)))
     return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, aksi, peta_nama)
@@ -126,7 +123,7 @@ def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_ak
 def kartu_harga_baca(keadaan: Mapping, *, sakelar_aktif: bool = False,
                       peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Kartu rekening untuk halaman Harga tanpa sesi form: satu baris, tautan ke rute rekening, tanpa nomor."""
-    aksi = '<a class="admin-tautan admin-tautan-kecil" href="%s">%s</a>' % (RUTE_REKENING, e(_label_ubah(keadaan)))
+    aksi = '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (RUTE_REKENING, e(_label_ubah(keadaan)))
     return _kartu_baris(keadaan, sakelar_aktif, aksi, peta_nama)
 
 
@@ -134,18 +131,19 @@ def _kartu_baris(keadaan: Mapping, sakelar_aktif: bool, aksi: str,
                  peta_nama: Optional[Mapping[str, str]]) -> str:
     """Judul dan subjudul, chip status transfer kecil, aksi di kanan; meta di baris bawahnya. Sama untuk form dan baca-saja."""
     terisi = keadaan["status"] == KEADAAN_TERISI
-    subjudul = _subjudul(keadaan) if terisi else COPY_BELUM_SINGKAT
-    meta = _info_revisi(keadaan, peta_nama) if terisi else COPY_BELUM_DIISI
+    subjudul = _subjudul(keadaan) if terisi else COPY_BELUM_DIISI
+    meta = _info_revisi(keadaan, peta_nama) if terisi else ""
+    bawah = " ".join(e(teks) for teks in (meta, _sakelar_teks(sakelar_aktif)) if teks)
     return ('<section class="admin-kartu admin-rekening-baris" id="rekening">'
             '<div class="admin-rekening-judul"><h2>%s</h2><p class="admin-meta">%s</p></div>%s%s'
-            '<p class="admin-meta admin-rekening-meta">%s %s</p></section>'
-            % (e(JUDUL), e(subjudul), _chip_transfer(sakelar_aktif), aksi, e(meta), e(_sakelar_teks(sakelar_aktif))))
+            '<p class="admin-meta admin-rekening-meta">%s</p></section>'
+            % (e(JUDUL), e(subjudul), _chip_transfer(sakelar_aktif), aksi, bawah))
 
 
 def _chip_transfer(aktif: bool) -> str:
     if aktif:
         return admin_pola.chip(COPY_TRANSFER_HIDUP, "baik")
-    return admin_pola.chip(COPY_TRANSFER_TERTUTUP, "netral")
+    return admin_pola.chip(COPY_TRANSFER_TERTUTUP, "perhatian")
 
 
 def _label_ubah(keadaan: Mapping) -> str:
@@ -154,7 +152,8 @@ def _label_ubah(keadaan: Mapping) -> str:
 
 def _subjudul(keadaan: Mapping) -> str:
     """Bank, nomor ter-mask seperti topeng_nomor (empat digit terakhir), dan atas nama; nomor lengkap tidak tampil."""
-    return "%s · %s · a.n. %s" % (keadaan["nama_bank"], topeng_nomor(keadaan["nomor"]), keadaan["atas_nama"])
+    return "%s · %s · a.n. %s · dipakai semua produk" % (
+        keadaan["nama_bank"], topeng_nomor(keadaan["nomor"]), keadaan["atas_nama"])
 
 
 def _info_revisi(keadaan: Mapping, peta_nama: Optional[Mapping[str, str]]) -> str:

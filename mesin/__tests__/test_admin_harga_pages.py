@@ -39,7 +39,7 @@ def _tokens():
 def test_halaman_memuat_produk_harian_dan_teks_tagihan_baru():
     isi = ui.halaman(_tampilan(), _tokens(), None)
     for teks in ("Private", "Mini Class", "Peta Kemampuan", "Bulanan", "Tahunan", "belum bisa diatur dari admin", "Rp640.000",
-                 "Rp591.000", "Rp251.000", "Rp49.000", "nilai awal", ui.COPY_TAGIHAN_BARU):
+                 "Rp591.000", "Rp251.000", "Rp49.000", "tetap", ui.COPY_TAGIHAN_BARU):
         assert teks in isi, teks
 
 
@@ -79,7 +79,7 @@ def test_skema_belum_terpasang_tanpa_form_dan_catatan_belum_dipasang():
 def test_sumber_diubah_admin_menampilkan_waktu():
     produk = (baca.BarisProduk("private", "Private", 700_000, True, "2026-11-25T08:00:00", 651_000),) + _produk()[1:]
     isi = ui.halaman(_tampilan(produk=produk), _tokens(), None)
-    assert "diubah admin" in isi and "2026-11-25T08:00:00" in isi
+    assert '<time datetime="2026-11-25T08:00:00">25 Nov 2026</time>' in isi
 
 
 def test_riwayat_tampil_sesuai_urutan_masukan_dan_nilai_dinamis_di_escape():
@@ -138,7 +138,7 @@ def test_baca_saja_memakai_chip_per_baris_dan_satu_kalimat_di_bawah_tabel():
 def test_ubah_harga_berupa_baris_terbuka_dan_produk_satu_baris_berinfo_deposit():
     isi = ui.halaman(_tampilan(), _tokens(), None)
     assert isi.count('href="#ubah-') == 2  # Private dan Mini; harian tanpa isian
-    assert "Rentang harga Rp10.000 sampai" in isi
+    assert "Rentang Rp10.000–Rp" in isi and "perlu centang" in isi and "Saya yakin" in isi
     assert "8 pertemuan · potongan deposit Peta Rp49.000" in isi
 
 
@@ -146,7 +146,7 @@ def test_kartu_rekening_harga_baca_saja_satu_baris_dengan_tautan_ubah():
     isi = rekening_ui.kartu_harga_baca(KEADAAN_TERISI, sakelar_aktif=True)
     assert 'class="admin-kartu admin-rekening-baris" id="rekening"' in isi
     assert "******7890" in isi and "a.n. Jagomat Contoh" in isi
-    assert '<a class="admin-tautan admin-tautan-kecil" href="%s">Ubah rekening</a>' % rekening_ui.RUTE_REKENING in isi
+    assert '<a class="admin-tombol admin-tombol-sekunder" href="%s">Ubah rekening</a>' % rekening_ui.RUTE_REKENING in isi
     assert "<form" not in isi and "1234567890" not in isi
 
 

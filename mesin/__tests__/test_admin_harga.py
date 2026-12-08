@@ -124,7 +124,7 @@ def test_halaman_admin_menampilkan_produk_dan_form_hanya_untuk_private_mini(harg
     kode, isi, tajuk = minta_admin(harga_terpasang, RUTE, admin)
     assert kode == 200 and tajuk["Cache-Control"] == "no-store"
     for teks in ("Private", "Mini Class", "Peta Kemampuan", "Latihan Harian", "Bulanan", "Tahunan",
-                 "belum bisa diatur dari admin", "Rp640.000", "Rp300.000", "Rp591.000", "Rp251.000", "nilai awal"):
+                 "belum bisa diatur dari admin", "Rp640.000", "Rp300.000", "Rp591.000", "Rp251.000", "tetap"):
         assert teks in isi, teks
     assert isi.count('name="harga_baru"') == 2
     assert 'value="peta"' not in isi and 'type="number"' not in isi and 'inputmode="numeric"' in isi
@@ -167,7 +167,7 @@ def test_hasil_tersimpan_tampil_setelah_prg(harga_terpasang, admin):
     _kirim(harga_terpasang, admin, "mini", MINI_AWAL, MINI_BARU)
     kode, isi, _t = minta_admin(harga_terpasang, RUTE + "?hasil=tersimpan", admin)
     assert kode == 200 and 'role="status"' in isi and "Harga tersimpan" in isi
-    assert "Rp320.000" in isi and "diubah admin" in isi
+    assert "Rp320.000" in isi and '<time datetime="' in isi
 
 
 # --- b. tinjauan, CSRF, sandi, asal ------------------------------------------------------------

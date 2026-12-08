@@ -200,7 +200,7 @@ def test_form_harian_memakai_handler_pengaturan_les_yang_sama(siap, admin):
 def test_harga_harian_tampil_berlaku_sejak_dari_catatan_pengaturan(siap, admin):
     assert _kirim_harian(siap, admin, "bulanan", 45_000)[0] == 303
     baris = _baris_tabel(minta_admin(siap, RUTE, admin)[1], "Latihan Harian · Bulanan")
-    assert "diubah pada" in baris
+    assert '<time datetime="' in baris
 
 
 def _baris_tabel(isi: str, label: str) -> str:
