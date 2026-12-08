@@ -312,10 +312,12 @@ def _blok_transfer(penangan, principal, rekening, runtime) -> tuple:
         permukaan.rute_untuk(principal)), tampil.ditolak_lewat
 
 
-def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
+def _pembayaran_murid(penangan, principal, rekening, anak, voucher=None) -> str:
     """Isi halaman Pembayaran bersama untuk murid (keputusan Pemilik 30 Nov 2026: tampilan seragam, transfer saja).
 
-    '' bila bukan murid, rekening belum siap, belum ada order, atau status tidak lagi dibayar (halaman status lama).
+    Termasuk keadaan jarang (kedaluwarsa, perlu diperiksa, refund, lunas yang laporannya belum terbit; kartu potongan
+    ikut bila `voucher` ada). '' bila bukan murid, rekening belum siap, belum ada order, lunas dengan laporan terbit
+    (`_lunas_murid`), atau status tak terpetakan (halaman status lama).
     """
     if principal.peran != permukaan.PERAN_MURID or rekening is None:
         return ""
@@ -328,10 +330,19 @@ def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
         waktu = pembayaran_waktu.peta(kon, order_id)  # order sudah terbukti milik akun (baca di atas)
     ident = pembayaran_identitas.baca(anak["id"])
     sesi = penangan._ambil_token()
-    data = pesanan_pembayaran.pembayaran(tampil, rekening, lambda aksi: buat_token(principal, sesi, aksi),
-                                         permukaan.rute_untuk(principal), anak["nama"] or ident.nama, ident.kelas,
-                                         ident.kode_murid)
-    return "" if data is None else pembayaran_pages.isi(replace(data, waktu=waktu))
+    token_untuk = lambda aksi: buat_token(principal, sesi, aksi)  # noqa: E731
+    rute = permukaan.rute_untuk(principal)
+    nama = anak["nama"] or ident.nama
+    data = pesanan_pembayaran.pembayaran(tampil, rekening, token_untuk, rute, nama, ident.kelas, ident.kode_murid)
+    if data is not None:
+        return pembayaran_pages.isi(replace(data, waktu=waktu))
+    terbit = voucher is not None and voucher.terbit is not None
+    akhir = pesanan_pembayaran.pembayaran_akhir(tampil, token_untuk, rute, nama, ident.kelas, ident.kode_murid,
+                                                laporan_terbit=terbit)
+    if akhir is None:
+        return ""
+    kartu = halaman.kartu_voucher(voucher) if voucher is not None else ""  # hanya sudah_dibayar (keadaan_kartu)
+    return pembayaran_pages.isi(akhir) + kartu
 
 
 def _lunas_murid(principal, status, anak, voucher) -> str:
@@ -392,8 +403,8 @@ def _get_status(penangan, principal, runtime, rekening) -> None:
         _belum_ada_pesanan(penangan, principal, anak)
         return
     voucher = _data_voucher(principal, tampil.status)
-    bayar = (_pembayaran_murid(penangan, principal, rekening, anak)
-             or _lunas_murid(principal, tampil.status, anak, voucher))
+    bayar = (_lunas_murid(principal, tampil.status, anak, voucher)
+             or _pembayaran_murid(penangan, principal, rekening, anak, voucher))
     if bayar:  # murid: satu susunan Pembayaran untuk semua produk; QRIS tidak ditampilkan (menyusul)
         penangan._kirim_privat(halaman.halaman_pembayaran_murid(_ident(principal), bayar))
         return

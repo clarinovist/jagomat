@@ -394,4 +394,5 @@ def isi(p: Pembayaran) -> str:
     if p.tahap == TAHAP_LUNAS:
         status = _kartu_status(p) if p.daftar_tahap_lunas else ""
         return kepala + _sukses(p) + status + _tombol_lunas(p) + _tautan(p)
-    return kepala + _kartu_selesai(p) + _kartu_produk(p) + _tautan(p)
+    aksi = _form_tagihan(p.form_tagihan) if p.form_tagihan is not None else ""  # mis. buka waktu bayar baru (Peta)
+    return kepala + _kartu_selesai(p) + _kartu_produk(p) + aksi + _tautan(p)
