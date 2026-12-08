@@ -5,11 +5,11 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **3170edc1**, live 8 Des 2026 siang: halaman Pembayaran ikut mockup (satu tampilan bayar paket,
-  satu kolom seukuran HP di laptop), keadaan jarang Peta Kemampuan di sisi orang tua memakai halaman Pembayaran baru,
-  kartu Pilih jadwal Private / Pilih kelompok Mini + bar langkah 4 segmen + layar Terdaftar ikut mockup, halaman
-  sakelar admin ringkas, dan kuota antrean pesanan Peta diatur admin di Aturan les. Rilis sebelumnya **5384095f**
-  (8 Des dini hari, build ulang kode d729f292: Lomba Sering salah + Latihan Fokus). Rincian dan bukti
+- **Rilis terakhir:** **59c8c371**, live 8 Des 2026 sore: tombol Kumpulkan cek anak tidak dobel, kartu Private/Mini
+  di halaman orang tua (Peta lunas) langsung ke Ringkasan, layar Ringkasan ikut mockup, tombol Cek status pembayaran,
+  paket aktif tidak ditawarkan lagi, jadwal Private kosong tanpa "jam penuh", dan alur paket di laptop seukuran HP.
+  Rilis sebelumnya **3170edc1** (8 Des siang: Pembayaran ikut mockup, keadaan jarang Peta, pilih jadwal/kelompok +
+  Terdaftar, sakelar admin ringkas, kuota antrean Peta). Rincian dan bukti
   tiap rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
