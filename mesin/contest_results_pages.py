@@ -64,6 +64,15 @@ def _bintang_topik(nilai: R.NilaiTopik) -> str:
     return f'<span class="hl-bintang" role="img" aria-label="{jumlah} bintang">{BINTANG * jumlah}</span>'
 
 
+def _bintang_aman(benar, total) -> int:
+    """`jumlah_bintang` tanpa jalur galat di halaman anak: total < 1 = 0 bintang, benar dijepit ke 0..total."""
+    import tugas_anak_baca
+    total = int(total or 0)
+    if total < 1:
+        return 0
+    return tugas_anak_baca.jumlah_bintang(max(0, min(int(benar or 0), total)), total)
+
+
 def _bintang_tiga(jumlah: int) -> str:
     """Tiga bintang (menyala sebanyak `jumlah`), hiasan; arti angkanya dibacakan oleh pemanggil."""
     nyala = max(0, min(BINTANG_MAKS, int(jumlah)))
@@ -74,10 +83,9 @@ def _ubin_topik(per_topik: Sequence[R.NilaiTopik]) -> str:
     """Ubin 2 kolom per topik untuk anak (mockup Lomba layar 3): nama + tiga bintang; angka untuk pembaca layar."""
     if not per_topik:
         return ""
-    import tugas_anak_baca
     ubin = []
     for nilai in per_topik:
-        jumlah = tugas_anak_baca.jumlah_bintang(nilai.benar, nilai.total) if nilai.total else 0
+        jumlah = _bintang_aman(nilai.benar, nilai.total)
         ubin.append(f'<li><span class="hl-ubin-nama">{_e(label_topik(nilai.topik))}</span>'
                     f'<span class="hl-ubin-bintang" aria-hidden="true">{_bintang_tiga(jumlah)}</span>'
                     f'<span class="sr-saja">{nilai.benar} dari {nilai.total} benar, {jumlah} bintang</span></li>')
@@ -266,8 +274,7 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
     ulang = (f'<a class="tombol tombol-amber" href="{P.ALAMAT_FOKUS}">Fokus lagi</a>' if fokus else
              f'<form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">'
              f'<button type="submit" class="tombol tombol-amber">{label_ulang}</button></form>')
-    import tugas_anak_baca
-    bintang = tugas_anak_baca.jumlah_bintang(hasil.nilai, hasil.jumlah_soal) if hasil.jumlah_soal else 0
+    bintang = _bintang_aman(hasil.nilai, hasil.jumlah_soal)
     isi = f"""{KP.bilah_beranda()}
 <main class="isi hasil-lomba"><section class="hl-kartu hl-ringkas-anak">
 <p class="hl-mode">{label_mode}</p>

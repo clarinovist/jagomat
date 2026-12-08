@@ -66,9 +66,7 @@ a.ortu-tombol-st {{ display: inline-flex; align-items: center; justify-content: 
 .ortu-banner-st:has(.ortu-banner-baris) {{ flex-direction: column; align-items: stretch; padding: 0; background: none; border: 0; }}
 .ortu-banner-baris {{ display: flex; gap: {T.SP_3}; align-items: flex-start; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU};
   background: {T.LATAR_GALAT}; color: {T.TEKS_JUDUL}; line-height: 1.45; }}
-.ortu-banner-baris.amber {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
-.ortu-banner-baris .ortu-ubin-ik {{ background: {T.LATAR_KARTU}; }}
-.ortu-hasil-st .funnel-pil-hasil-st {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; border-radius: {T.RADIUS_KECIL};
+.ortu-banner-baris.amber {{ background: {T.ANAK_PERHATIAN_LATAR}; }}.ortu-hasil-st .funnel-pil-hasil-st {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; border-radius: {T.RADIUS_KECIL};
   transform: rotate(-2deg); box-shadow: {T.BAYANGAN_TIMBUL_GELAP}; }}
 .ortu-hasil-st .funnel-benar-st {{ text-align: left; }}
 .ortu-kosong-st {{ justify-items: start; text-align: left; }}

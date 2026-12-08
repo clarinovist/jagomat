@@ -24,6 +24,7 @@ GAYA_UBIN = f"""
 .ortu-ubin-ik.amber {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .ortu-ubin-ik.teal {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
 .ortu-ubin-ik.netral {{ background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; }}
+.ortu-banner-baris .ortu-ubin-ik {{ background: {T.LATAR_KARTU}; }}
 .ortu-info-ik {{ display: grid; grid-template-columns: 40px 1fr; gap: {T.SP_3}; align-items: start; }}
 .ortu-info-ik > div {{ display: grid; gap: {T.SP_2}; min-width: 0; }}
 .ortu-info-ik h2, .ortu-info-ik p {{ margin: 0; }}
