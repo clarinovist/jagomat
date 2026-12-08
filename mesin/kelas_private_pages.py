@@ -15,6 +15,7 @@ from jadwal_private_baca import SlotTerbuka, StatusPengajuan
 from jadwal_private_pola_aturan import NAMA_HARI, Pola, teks_pola
 import kelas_langkah as langkah
 from kelas_pages import RUTE
+from kelas_pilih_komponen import COPY_INFO_PILIH, info_hijau, kotak_admin
 from pesanan_transfer_pages import waktu_wib
 
 RUTE_PRIVATE = RUTE + "/jadwal-private"
@@ -26,14 +27,28 @@ RUTE_POLA = RUTE_PRIVATE + "/pola"
 RUTE_POLA_BATAL = RUTE_PRIVATE + "/pola/batal"
 RUTE_OTOMATIS = RUTE_PRIVATE + "/otomatis"
 AKSI_OTOMATIS = "jadwal_private_otomatis"
-COPY_OTOMATIS_PENGANTAR = ("Pilih dua hari dan satu jam yang cocok. Jam yang tampil adalah jam guru yang masih kosong; "
-                           "begitu Anda memilih, guru dipilihkan otomatis dan jadwal 8 pertemuan langsung terkunci.")
+COPY_OTOMATIS_JUDUL = "Pilih jadwal private"
+COPY_OTOMATIS_SUB = "%d sesi per bulan, 2× seminggu dengan guru yang sama."
 COPY_OTOMATIS_KOSONG = ("Belum ada jam guru yang kosong untuk paket ini. Hubungi admin, kami bantu atur jadwalnya "
                         "dalam 24 jam.")
-COPY_OTOMATIS_ADMIN = "Jam yang cocok tidak ada? Atur jadwal dengan admin"
-COPY_OTOMATIS_KUNCI = "Kunci jadwal ini"
+COPY_OTOMATIS_ADMIN = "Atur jadwal dengan admin"
+COPY_OTOMATIS_KUNCI = "Kunci jadwal"
+COPY_OTOMATIS_META = "Jadwal masih bisa diubah lewat WhatsApp sebelum sesi pertama."
+COPY_OTOMATIS_ADMIN_JUDUL = "Jam yang kamu mau penuh?"
+COPY_OTOMATIS_ADMIN_KALIMAT = "Admin bantu atur jadwal atau carikan guru lain."
+COPY_SARAN = "Saran jadwal untuk %s"
+COPY_PILIH_SENDIRI = "Atau pilih sendiri · hari (pilih 2)"
+COPY_JAM = "Jam"
+COPY_SLOT_AWAL = "Hanya jam yang masih ada gurunya yang ditampilkan untuk %s & %s. Guru dipilihkan sistem setelah jadwal dikunci."
+COPY_FOKUS_MATERI = "Materi awal: %s."
+COPY_FOKUS_SUMBER = "Diambil dari urutan belajar di Peta Kemampuan %s."
 COPY_HAMPIR = "hampir habis"
-COPY_PENUH = "penuh"
+COPY_TERSEDIA = "tersedia"
+SARAN_MAKS = 3
+JAM_SARAN_MENIT = 17 * 60  # saran diurutkan dari jam terdekat 17.00
+SINGKAT_HARI = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+_RANK_STATUS = {"ada": 0, "hampir": 1}
+
 AKSI_POLA = "jadwal_private_pola_ajukan"
 AKSI_POLA_BATAL = "jadwal_private_pola_batal"
 COPY_JUDUL = "Jadwal Private"
@@ -180,42 +195,113 @@ def _form_ganti(token_untuk: TokenUntuk, terpilih: Pola) -> str:
             f'{_p(COPY_POLA_GANTI_PERINGATAN, "lg-kecil")}{_form_pola(token_untuk, terpilih)}</details>')
 
 
-def _opsi_otomatis(p) -> str:
-    """Radio satu pilihan; 'penuh' dicoret dan tidak bisa dipilih (server tetap menolak), 'hampir' diberi label."""
-    tanda = ""
-    atribut = ""
-    if p.status == "penuh":
-        tanda = f' <s>{_e(COPY_PENUH)}</s>'
-        atribut = " disabled"
-    elif p.status == "hampir":
-        tanda = f' <strong>{_e(COPY_HAMPIR)}</strong>'
-    teks = _e(p.label) + f' <span class="lg-kecil">(mulai {_e(_tanggal_pendek(p.mulai))})</span>'
-    return (f'<label class="lg-pilihan"><input type="radio" name="pilihan" value="{_e(p.kode)}" required{atribut}> '
-            f"{teks}{tanda}</label>")
+def _menit(jam: str) -> int:
+    jam_, menit = jam.split(":")
+    return int(jam_) * 60 + int(menit)
 
 
-def _tanggal_pendek(iso: str) -> str:
-    bulan = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
-    tahun, nomor_bulan, hari = (int(x) for x in iso.split("-"))
-    return "%d %s" % (hari, bulan[nomor_bulan - 1])
+def _kunci_saran(pilihan) -> tuple:
+    """Urutan saran: status 'ada' dulu, lalu jam terdekat 17.00, lalu tanggal mulai paling awal, lalu jam (tetap)."""
+    return (_RANK_STATUS.get(pilihan.status, len(_RANK_STATUS)), abs(_menit(pilihan.jam) - JAM_SARAN_MENIT),
+            pilihan.mulai, pilihan.jam)
 
 
-def kartu_otomatis(pilihan: Sequence, token_untuk: TokenUntuk, tautan_admin: Optional[str]) -> str:
-    """Kartu 'Jadwal Private' K-A: pilih 2 hari + jam dari slot guru kosong; guru dipilih sistem (tanpa nama guru)."""
-    admin = (f'<p><a class="lg-tautan" href="{_e(tautan_admin)}" target="_blank" rel="noopener noreferrer">'
-             f"{_e(COPY_OTOMATIS_ADMIN)}</a></p>") if tautan_admin else ""
+def _saran(bisa: Sequence) -> list:
+    """Hingga `SARAN_MAKS` pasangan hari; tiap pasangan diwakili jam terbaiknya (urutan pasangan = urutan kuncinya)."""
+    terpilih, sudah = [], set()
+    for pilihan in sorted(bisa, key=_kunci_saran):
+        pasangan = (pilihan.hari_a, pilihan.hari_b)
+        if pasangan not in sudah:
+            sudah.add(pasangan)
+            terpilih.append(pilihan)
+        if len(terpilih) == SARAN_MAKS:
+            break
+    return terpilih
+
+
+def _nama_pasangan(pilihan) -> str:
+    return f"{NAMA_HARI[pilihan.hari_a]} & {NAMA_HARI[pilihan.hari_b]}"
+
+
+def _jam_pendek(jam: str) -> str:
+    return jam.replace(":", ".")
+
+
+def _tombol_saran(pilihan, aktif: bool) -> str:
+    """Saran: dua hari, jam, dan keadaan kursi (teks). `data-kode` dibaca skrip; tombol ini tanpa `name` (tidak dikirim)."""
+    tanda = COPY_HAMPIR if pilihan.status == "hampir" else COPY_TERSEDIA
+    pressed = "true" if aktif else "false"
+    return (f'<button type="button" data-kode="{_e(pilihan.kode)}" aria-pressed="{pressed}">'
+            f"{_e(_nama_pasangan(pilihan))} · {_e(_jam_pendek(pilihan.jam))}<small>{_e(tanda)}</small></button>")
+
+
+def _chip_hari(bisa: Sequence, pasangan: tuple) -> str:
+    """Tombol hari Sen..Sab (pilih 2); hari tanpa pilihan tersedia = disabled. `data-nama` dipakai skrip untuk teks."""
+    hari_bisa = {h for p in bisa for h in (p.hari_a, p.hari_b)}
+    chip = []
+    for nomor in sorted(dsr.HARI_BOLEH):
+        pressed = "true" if nomor in pasangan else "false"
+        nonaktif = "" if nomor in hari_bisa else " disabled"
+        chip.append(f'<button type="button" class="lg-chip" data-hari="{nomor}" data-nama="{_e(NAMA_HARI[nomor])}" '
+                    f'aria-pressed="{pressed}"{nonaktif}>{_e(SINGKAT_HARI[nomor])}</button>')
+    return "".join(chip)
+
+
+def _chip_jam(bisa: Sequence, pasangan: tuple, kode_awal: str) -> str:
+    """Jam dari semua pilihan tersedia; chip di luar pasangan terpilih diberi `hidden` (skrip yang menampilkannya)."""
+    chip = []
+    for pilihan in sorted(bisa, key=lambda p: (p.jam, p.hari_a, p.hari_b)):
+        sembunyi = "" if (pilihan.hari_a, pilihan.hari_b) == pasangan else " hidden"
+        pressed = "true" if pilihan.kode == kode_awal else "false"
+        tanda = f'<span class="lg-chip-sisa">{_e(COPY_HAMPIR)}</span>' if pilihan.status == "hampir" else ""
+        chip.append(f'<button type="button" class="lg-chip" data-kode="{_e(pilihan.kode)}" '
+                    f'data-pasangan="{pilihan.hari_a}-{pilihan.hari_b}" aria-pressed="{pressed}"{sembunyi}>'
+                    f"{_e(_jam_pendek(pilihan.jam))}{tanda}</button>")
+    return "".join(chip)
+
+
+def _fokus(materi_awal: Optional[str], nama_anak: str) -> str:
+    if not materi_awal:
+        return ""
+    return (f'<p class="lg-fokus"><b>{_e(COPY_FOKUS_MATERI % materi_awal)}</b> '
+            f"{_e(COPY_FOKUS_SUMBER % (nama_anak or 'anak'))}</p>")
+
+
+def _form_jadwal(bisa: Sequence, token_untuk: TokenUntuk, nama_anak: str, materi_awal: Optional[str],
+                 tautan_admin: Optional[str]) -> str:
+    """Form kunci jadwal: saran, pilih hari dan jam, fokus materi, kotak admin, lalu tombol kunci. Nilai awal = saran pertama."""
+    saran = _saran(bisa)
+    awal = saran[0]
+    pasangan = (awal.hari_a, awal.hari_b)
+    tombol = "".join(_tombol_saran(p, p is awal) for p in saran)
+    ket = COPY_SLOT_AWAL % (NAMA_HARI[awal.hari_a], NAMA_HARI[awal.hari_b])
+    admin = kotak_admin(COPY_OTOMATIS_ADMIN_JUDUL, COPY_OTOMATIS_ADMIN_KALIMAT, tautan_admin, COPY_OTOMATIS_ADMIN)
+    return (f'<form method="post" action="{RUTE_OTOMATIS}" class="lg-jp">'
+            f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_OTOMATIS))}">'
+            f'<input type="hidden" name="pilihan" value="{_e(awal.kode)}">'
+            f'<p class="lg-label">{_e(COPY_SARAN % (nama_anak or "anak"))}</p><div class="lg-saran">{tombol}</div>'
+            f'<p class="lg-label">{_e(COPY_PILIH_SENDIRI)}</p>'
+            f'<div class="lg-chips" data-peran="hari">{_chip_hari(bisa, pasangan)}</div>'
+            f'<p class="lg-label">{_e(COPY_JAM)}</p>'
+            f'<div class="lg-chips" data-peran="jam">{_chip_jam(bisa, pasangan, awal.kode)}</div>'
+            f'<p class="lg-slot-ket">{_e(ket)}</p>{_fokus(materi_awal, nama_anak)}{admin}'
+            f'<div class="lg-dorong">{_tombol(COPY_OTOMATIS_KUNCI)}{_p(COPY_OTOMATIS_META, "lg-meta")}</div></form>')
+
+
+def kartu_otomatis(pilihan: Sequence, token_untuk: TokenUntuk, tautan_admin: Optional[str], *,
+                   nama_anak: str = "", materi_awal: Optional[str] = None) -> str:
+    """Kartu 'Jadwal Private' K-A (mockup 8 Des 2026): saran, pilih hari dan jam, fokus materi, lalu kunci.
+
+    Pilihan 'penuh' disembunyikan (bukan dicoret). Tanpa pilihan tersedia: kabar dan kotak admin, tanpa form.
+    Tanpa nama guru dan id slot; semua nilai dinamis di-escape.
+    """
     bisa = [p for p in pilihan if p.status != "penuh"]
+    kepala = (langkah.penanda_langkah(langkah.JADWAL) + info_hijau(COPY_INFO_PILIH)
+              + f"<h2>{_e(COPY_OTOMATIS_JUDUL)}</h2>" + _p(COPY_OTOMATIS_SUB % katalog.ambil(dsr.PAKET).pertemuan, "lg-kecil"))
     if not bisa:
-        form = _p(COPY_OTOMATIS_KOSONG)
-    else:
-        opsi = "".join(_opsi_otomatis(p) for p in pilihan)
-        form = (f'<form method="post" action="{RUTE_OTOMATIS}">'
-                f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_OTOMATIS))}">'
-                f'<fieldset class="lg-pilihan-grup"><legend>{_e(COPY_POLA_HARI)}</legend>{opsi}</fieldset>'
-                f"{_tombol(COPY_OTOMATIS_KUNCI)}</form>")
-    isi = (langkah.penanda_langkah(langkah.JADWAL)
-           + f"<h2>{_e(COPY_JUDUL)}</h2>{_p(_ritme())}{_p(COPY_OTOMATIS_PENGANTAR)}{form}{admin}")
-    return f'<section class="lg-kartu">{isi}</section>'
+        admin = kotak_admin(COPY_OTOMATIS_ADMIN_JUDUL, COPY_OTOMATIS_ADMIN_KALIMAT, tautan_admin, COPY_OTOMATIS_ADMIN)
+        return f'<section class="lg-kartu">{kepala}{_p(COPY_OTOMATIS_KOSONG)}{admin}</section>'
+    return f'<section class="lg-kartu">{kepala}{_form_jadwal(bisa, token_untuk, nama_anak, materi_awal, tautan_admin)}</section>'
 
 
 def kartu_pola(terakhir: Optional[Pola], token_untuk: TokenUntuk,

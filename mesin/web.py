@@ -429,6 +429,10 @@ class Penangan(BaseHTTPRequestHandler):
         if SKRIP_BERKAS.encode() in isi:
             izin_skrip = izin_skrip.replace(
                 "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_BERKAS)) + " ", 1)
+        from kelas_pilih_komponen import SKRIP_PILIH_JADWAL
+        if SKRIP_PILIH_JADWAL.encode() in isi:
+            izin_skrip = izin_skrip.replace(
+                "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_PILIH_JADWAL)) + " ", 1)
         # Halaman privat: tanpa host pihak ketiga; font merek same-origin dari /aset/.
         izin_gaya = "style-src 'unsafe-inline'; font-src 'self'; "
         if beranda_guru:

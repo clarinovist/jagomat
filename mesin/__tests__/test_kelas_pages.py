@@ -246,37 +246,37 @@ def test_kelompok_penuh_tampil_sebagai_penuh_tanpa_form_dan_semua_penuh_diberi_k
     penuh = PilihanKelompok("klp_" + "1" * 32, "Mini A", "2026-11-26T02:00:00", 0, True)
     isi = _pilih(_dua_kartu(), pilihan_jadwal=(penuh,))
     teks = _teks(isi)
-    assert "Mini A" in teks and "penuh" in teks and "Semua kelompok sedang penuh." in teks
-    assert 'name="kelompok"' not in isi and "Pilih kelompok ini" not in teks
+    assert "Mini A" in teks and "Penuh" in teks and "Semua kelompok sedang penuh." in teks
+    assert 'action="/murid/paket/jadwal"' not in isi and "data-token" not in isi and "Gabung kelompok" not in teks
 
 
 def test_kelompok_terbuka_tetap_punya_form_dan_tanpa_kabar_penuh():
     terbuka = PilihanKelompok("klp_" + "2" * 32, "Mini B", "2026-11-26T02:00:00", 3, False)
     penuh = PilihanKelompok("klp_" + "1" * 32, "Mini A", "2026-11-26T02:00:00", 0, True)
     isi = _pilih(_dua_kartu(), pilihan_jadwal=(terbuka, penuh))
-    assert 'value="klp_' + "2" * 32 + '"' in isi and 'value="klp_' + "1" * 32 + '"' not in isi
-    assert "sisa 3 kursi" in _teks(isi) and "Semua kelompok sedang penuh." not in _teks(isi)
+    assert 'value="klp_' + "2" * 32 + '" data-token="' in isi      # kelompok terbuka membawa tokennya sendiri
+    assert 'value="klp_' + "1" * 32 + '" disabled>' in isi          # kelompok penuh tidak bisa dipilih
+    assert "Sisa 3 kursi" in _teks(isi) and "Semua kelompok sedang penuh." not in _teks(isi)
 
 
-def test_tombol_pilih_kelompok_memakai_kelas_khusus_ukuran_kecil():
+def test_tombol_gabung_kelompok_tepat_satu_di_kartu_mini():
     terbuka = PilihanKelompok("klp_" + "2" * 32, "Mini B", "2026-11-26T02:00:00", 3, False)
     isi = _pilih(_dua_kartu(), pilihan_jadwal=(terbuka,))
-    assert 'class="ceria-tombol lg-tombol-kelompok"' in isi
-    assert "Pilih kelompok ini" in _teks(isi)
+    assert isi.count("Gabung kelompok") == 1 and 'class="ceria-tombol"' in isi
 
 
-def test_info_kelompok_dan_jam_memakai_kelas_utama_sebelum_tombol():
+def test_rinci_kelompok_tampil_sebelum_tombol_gabung():
     terbuka = PilihanKelompok("klp_" + "2" * 32, "Mini B", "2026-11-26T02:00:00", 3, False)
     isi = _pilih(_dua_kartu(), pilihan_jadwal=(terbuka,))
-    info = 'class="lg-ket lg-info-kelompok"'
-    assert info in isi and "Mini B · mulai" in _teks(isi) and "sisa 3 kursi" in _teks(isi)
-    assert isi.index(info) < isi.index("lg-tombol-kelompok")
+    teks = _teks(isi)
+    assert 'class="lg-kel-rinci"' in isi and "Mini B" in teks and "mulai" in teks and "Sisa 3 kursi" in teks
+    assert isi.index('class="lg-kel-rinci"') < isi.index("Gabung kelompok")
 
 
-def test_info_kelompok_penuh_juga_memakai_kelas_utama():
+def test_kelompok_penuh_tetap_menampilkan_rinci_dan_tag_penuh():
     penuh = PilihanKelompok("klp_" + "1" * 32, "Mini A", "2026-11-26T02:00:00", 0, True)
     isi = _pilih(_dua_kartu(), pilihan_jadwal=(penuh,))
-    assert 'class="lg-ket lg-info-kelompok"' in isi
+    assert 'class="lg-kel-rinci"' in isi and "lg-tag-penuh" in isi
 
 
 def test_tombol_ceria_lain_tetap_kelas_polos_di_halaman_pilih_jadwal():

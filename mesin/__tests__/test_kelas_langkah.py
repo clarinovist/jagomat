@@ -57,7 +57,7 @@ def test_daftar_paket_dengan_kartu_pilih_jadwal_menampilkan_langkah_tiga(siap):
     lunaskan(order_id)
     buat_kelompok(buat_guru("pengajar-alfa"))
     kode, isi, _ = minta_mentah(siap, M, siap.a.akun)
-    assert kode == 200 and "Pilih jadwal kelas" in teks(isi)
+    assert kode == 200 and "Pilih kelompok Mini Class" in teks(isi)
     assert "Langkah 3 dari 4 · Jadwal" in teks(isi)
 
 

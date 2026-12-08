@@ -86,4 +86,42 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-kembali a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 .lg-isi .ceria-hero > .ceria-maskot-baris {{ margin: 0; }}
 .lg-isi .ceria-hero p {{ line-height: 1.5; }}
+.lg-kel {{ position: relative; display: flex; flex-direction: column; gap: {T.SP_1}; min-width: 0; overflow-wrap: anywhere;
+  padding: {T.SP_3} calc({T.SP_4} + 2.25rem) {T.SP_3} {T.SP_4}; background: {T.LATAR_KARTU};
+  border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.lg-kel:has(input:disabled) {{ opacity: .55; cursor: default; }}
+.lg-kel > * {{ margin: 0; }}
+.lg-kel-rinci {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.lg-kel-daftar {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
+.lg-tags {{ display: flex; flex-wrap: wrap; gap: {T.SP_1}; }}
+.lg-tag {{ padding: {T.SP_1} {T.SP_2}; border-radius: {T.RADIUS_PIL}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; }}
+.lg-tag-cocok {{ background: {T.LATAR_TERSIMPAN}; color: {T.TEKS_TERSIMPAN}; }}
+.lg-tag-sisa {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.lg-tag-penuh {{ background: {T.LATAR_JALUR_BAR}; color: {T.TEKS_VARIAN}; }}
+.lg-label {{ margin: 0; font: 700 {T.UKURAN_TEKS_LABEL}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.lg-saran {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
+.lg-isi .lg-saran button {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; min-width: 0; min-height: {T.TARGET_SENTUH};
+  padding: {T.SP_2} {T.SP_3}; font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer;
+  background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 2px solid {T.BORDER_VARIAN}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.lg-isi .lg-saran button small {{ font-weight: 400; color: {T.TEKS_VARIAN}; }}
+.lg-isi .lg-saran button[aria-pressed=true] {{ border-color: {T.ANAK_AKSEN}; background: {T.ANAK_AKSEN_LATAR}; }}
+.lg-chips {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
+.lg-isi .lg-chips .lg-chip {{ display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: {T.TARGET_SENTUH};
+  min-height: {T.TARGET_SENTUH}; padding: {T.SP_1} {T.SP_3}; font: 700 {T.UKURAN_TEKS_LABEL}/1.2 {T.FONT_HEADLINE}; cursor: pointer;
+  background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; border: 2px solid {T.BORDER_VARIAN}; border-radius: {T.RADIUS_PIL}; }}
+.lg-isi .lg-chips .lg-chip[hidden] {{ display: none; }}
+.lg-isi .lg-chips .lg-chip[aria-pressed=true] {{ background: {T.AKSEN_TEAL_TUA}; border-color: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.lg-isi .lg-chips .lg-chip:disabled {{ opacity: .4; cursor: not-allowed; }}
+.lg-isi .lg-chips .lg-chip[aria-pressed=true] .lg-chip-sisa {{ color: {T.TEKS_PUTIH}; }}
+.lg-chip-sisa {{ font-size: {T.UKURAN_TEKS_META}; font-weight: 400; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.lg-slot-ket {{ margin: 0; font-size: {T.UKURAN_BADAN_LAYAR}; color: {T.TEKS_VARIAN}; }}
+.lg-fokus {{ margin: 0; padding: {T.SP_3} {T.SP_4}; border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.ANAK_AKSEN_LATAR};
+  color: {T.AKSEN_TEAL_TUA}; overflow-wrap: anywhere; }}
+.lg-admin {{ display: flex; flex-direction: column; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4}; border-radius: {T.RADIUS_KARTU_BESAR};
+  background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; overflow-wrap: anywhere; }}
+.lg-admin > * {{ margin: 0; }}
+.lg-admin a, .lg-tautan {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.lg-dorong {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
+.lg-dorong > * {{ margin: 0; }}
+.lg-meta {{ font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; text-align: center; }}
 """

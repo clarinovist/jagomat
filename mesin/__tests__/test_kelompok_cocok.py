@@ -50,7 +50,8 @@ def _blok(isi, nama):
     """Teks satu kelompok: dari namanya sampai tombol pilih (label tampil di bawah nama)."""
     t = teks(isi)
     awal = t.index(nama)
-    return t[awal: t.index("Pilih kelompok ini", awal)]
+    akhir = [t.find(p, awal + 1) for p in ("Mini Data", "Mini Ukur", "Gabung kelompok")]
+    return t[awal: min(i for i in akhir if i != -1)]
 
 
 def test_label_hanya_di_kelompok_yang_fokusnya_sama_dengan_peta_anak(dua_kelompok, monkeypatch, caplog):

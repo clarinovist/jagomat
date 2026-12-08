@@ -5,7 +5,8 @@ penempatan per anak; kelompok Mini boleh selesai melewati masa akses order); mod
 syarat orang tua: anak milik akun, order Mini aktif, dan order itu BELUM punya penempatan. Semua dalam SATU transaksi, jadi penempatan admin
 yang masuk bersamaan tidak pernah tertimpa dan dua orang tua tidak bisa merebut kursi terakhir sekaligus. Mengubah atau
 melepas penempatan tetap lewat admin. Private tidak ditangani: butuh guru, tanggal, dan jam yang ditentukan admin.
-Modul sengaja bukan berkas `*store*` (kontrak recovery tidak bergeser). Pilihan untuk orang tua tanpa guru atau lokasi.
+Modul sengaja bukan berkas `*store*` (kontrak recovery tidak bergeser). Pilihan membawa guru kelompok (id; nama dibaca
+pemanggil) dan hari-jam pertemuan (WIB), tanpa lokasi.
 """
 from __future__ import annotations
 
@@ -20,6 +21,9 @@ import kelas_status as ks
 import kelas_store
 import pesanan_dasar as d
 import schema_jadwal
+from jadwal_private_pola_aturan import NAMA_HARI
+
+JUMLAH_PERTEMUAN_HARI_JAM = 2  # "Selasa & Kamis, 16.00": dua pertemuan pertama kelompok
 
 
 @dataclass(frozen=True)
@@ -29,6 +33,8 @@ class PilihanKelompok:
     mulai: str          # pertemuan aktif berikutnya, UTC baku
     sisa: int           # kursi yang masih kosong (0 bila penuh)
     penuh: bool = False  # terbuka tetapi kursinya habis: tampil sebagai "penuh", tidak bisa dipilih
+    hari_jam: str = ""  # "Selasa & Kamis, 16.00" (WIB); "" bila kelompok belum punya pertemuan
+    guru_id: Optional[str] = None  # guru kelompok; None bila belum ada
 
 
 PESAN_BUKAN_MILIK_GURU = "kelompok sudah dipindah ke guru lain sejak permintaan diajukan"
@@ -84,10 +90,27 @@ def _kelompok_terbuka(kon, kelompok: dict, order_id: str, kini: str) -> Optional
     return berikut
 
 
+def _hari_jam(kon, kelompok_id: str) -> str:
+    """'Selasa & Kamis, 16.00' dari dua pertemuan pertama yang tidak dibatalkan (WIB); kosong bila belum ada pertemuan."""
+    baris = kon.execute("SELECT mulai FROM jadwal_pertemuan WHERE kelompok_id=? AND dibatalkan=0 ORDER BY ke LIMIT ?",
+                        (kelompok_id, JUMLAH_PERTEMUAN_HARI_JAM)).fetchall()
+    if not baris:
+        return ""
+    hari = []
+    for (mulai,) in baris:
+        nama = NAMA_HARI[jd.tanggal_wib(mulai).weekday()]
+        if nama not in hari:
+            hari.append(nama)
+    _tanggal, jam = jd.tanggal_jam_wib(baris[0][0])
+    gabung = " & ".join(hari)
+    return gabung + ", " + jam.replace(":", ".")
+
+
 def _pilihan(kon, kelompok: dict, berikut: str) -> PilihanKelompok:
     isi = js._isi_kelompok(kon, kelompok["id"])
     penuh = isi >= kelompok["kuota"]
-    return PilihanKelompok(kelompok["id"], kelompok["nama"], berikut, max(0, kelompok["kuota"] - isi), penuh)
+    return PilihanKelompok(kelompok["id"], kelompok["nama"], berikut, max(0, kelompok["kuota"] - isi), penuh,
+                           hari_jam=_hari_jam(kon, kelompok["id"]), guru_id=kelompok["guru_id"])
 
 
 def pilihan_untuk(kon, akun_id, siswa_id, sekarang) -> Tuple[PilihanKelompok, ...]:
@@ -105,7 +128,7 @@ def pilihan_untuk(kon, akun_id, siswa_id, sekarang) -> Tuple[PilihanKelompok, ..
     if order is None:
         return ()
     hasil = []
-    for baris in kon.execute("SELECT id,nama,kuota FROM jadwal_kelompok ORDER BY nama,id").fetchall():
+    for baris in kon.execute("SELECT id,nama,kuota,guru_id FROM jadwal_kelompok ORDER BY nama,id").fetchall():
         kelompok = dict(baris)
         berikut = _kelompok_terbuka(kon, kelompok, order["id"], kini)
         if berikut is not None:

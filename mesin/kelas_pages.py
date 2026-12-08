@@ -23,6 +23,7 @@ import harian_langganan_style
 import jadwal_tautan as jt
 import kelas_langkah as langkah
 import kelas_masa as km
+from kelas_pilih_komponen import COPY_INFO_PILIH, SKRIP_PILIH_JADWAL, info_hijau, kotak_admin
 import orang_tua_pintu as pintu
 import paket_belajar_katalog as k
 import pesanan_murid_pages
@@ -67,11 +68,15 @@ COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
 COPY_LOKASI = "Kelas berlangsung online lewat Zoom atau Google Meet. Tautan dikirim setelah Anda daftar."
 COPY_ADA_TAGIHAN = "Tagihan paket ini ada di atas."
 COPY_JUDUL_JADWAL = "Jadwal pertemuan"
-COPY_JUDUL_PILIH_JADWAL = "Pilih jadwal kelas"
-COPY_PENGANTAR_PILIH_JADWAL = ("Pembayaran sudah disetujui. Pilih kelompok belajar untuk anak. Pilihan hanya bisa sekali; "
-                               "bila perlu pindah, hubungi tim.")
-COPY_TOMBOL_PILIH_JADWAL = "Pilih kelompok ini"
-COPY_PENUH = "penuh"
+COPY_JUDUL_PILIH_JADWAL = "Pilih kelompok Mini Class"
+COPY_SUB_MINI = "Kelas kecil, maksimal %d anak seumuran %s. %d pertemuan × %d menit, %s."
+COPY_TOMBOL_GABUNG = "Gabung kelompok"
+COPY_META_GABUNG = "Admin juga bisa memindahkan %s ke kelompok lain nanti."
+COPY_ADMIN_MINI_JUDUL = "Kelompok yang cocok penuh atau jamnya tidak pas?"
+COPY_ADMIN_MINI_KALIMAT = "Masuk daftar tunggu, atau admin bantu carikan kelompok lain."
+COPY_ADMIN_TAUTAN = "Atur dengan admin"
+COPY_PENUH = "Penuh"
+COPY_TAG_SISA = "Sisa %d kursi"
 COPY_COCOK_PETA = "Cocok dengan Peta Kemampuan"
 COPY_SEMUA_PENUH = "Semua kelompok sedang penuh."
 COPY_BELUM_ADA_KELOMPOK = ("Pembayaran sudah disetujui, tetapi belum ada kelompok Mini Class yang dibuka. Kelompok yang "
@@ -275,57 +280,90 @@ def _baris_tunggu(pilihan, token_untuk: TokenUntuk, tunggu: Optional["StatusTung
             f'{_tombol(COPY_TOMBOL_TUNGGU)}</form>')
 
 
-def _label_cocok(pilihan, cocok: frozenset) -> str:
-    """Lencana hijau "Cocok dengan Peta Kemampuan" (`kelompok_cocok`); hanya penanda, urutan tidak berubah."""
-    return f'<div>{C.lencana(COPY_COCOK_PETA, "hijau")}</div>' if pilihan.kelompok_id in cocok else ""
+def _rinci_kelompok(pilihan, guru_kelompok: Mapping[str, str]) -> str:
+    """'Selasa & Kamis, 16.00 · Bu Rina': hari dan jam pertemuan (WIB), lalu nama guru kelompok bila ada."""
+    bagian = [pilihan.hari_jam or f"mulai {waktu_wib(pilihan.mulai)}"]
+    guru = guru_kelompok.get(pilihan.kelompok_id)
+    if guru:
+        bagian.append(guru)
+    return " · ".join(bagian)
 
 
-_KELAS_INFO_KELOMPOK = "lg-ket lg-info-kelompok"  # info kelompok + jam: elemen utama, di atas tombol sekunder
-
-
-def _form_pilih_jadwal(pilihan, token_untuk: TokenUntuk, tunggu: Optional["StatusTunggu"] = None,
-                       cocok: frozenset = frozenset()) -> str:
-    """Satu kelompok: nama, pertemuan pertama (WIB), sisa kursi, dan tombol pilih. Kelompok penuh tanpa form pilih.
-
-    `tunggu` menambah baris daftar tunggu (lihat `_baris_tunggu`). `cocok` = id kelompok berlabel cocok Peta.
-    Tanpa guru atau lokasi.
-    """
-    ringkas = f"{pilihan.nama} · mulai {waktu_wib(pilihan.mulai)}"
-    label = _label_cocok(pilihan, cocok)
+def _tag_kelompok(pilihan, cocok: frozenset) -> str:
+    """Lencana teks: 'Cocok dengan Peta Kemampuan' (bila cocok), lalu sisa kursi atau 'Penuh' (teks, bukan hanya warna)."""
+    tag = []
+    if pilihan.kelompok_id in cocok:
+        tag.append(f'<span class="lg-tag lg-tag-cocok">{_e(COPY_COCOK_PETA)}</span>')
     if pilihan.penuh:
-        return _p(f"{ringkas} · {COPY_PENUH}", _KELAS_INFO_KELOMPOK) + label + _baris_tunggu(pilihan, token_untuk, tunggu)
-    ringkas += f" · sisa {int(pilihan.sisa)} kursi"
-    return (f'<form method="post" action="{RUTE_JADWAL}">{_p(ringkas, _KELAS_INFO_KELOMPOK)}{label}'
-            f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_JADWAL + pilihan.kelompok_id))}">'
-            f'<input type="hidden" name="kelompok" value="{_e(pilihan.kelompok_id)}">'
-            f'{_tombol(COPY_TOMBOL_PILIH_JADWAL, "lg-tombol-kelompok")}</form>'
-            + _baris_tunggu(pilihan, token_untuk, tunggu))
+        tag.append(f'<span class="lg-tag lg-tag-penuh">{_e(COPY_PENUH)}</span>')
+    else:
+        tag.append(f'<span class="lg-tag lg-tag-sisa">{_e(COPY_TAG_SISA % int(pilihan.sisa))}</span>')
+    return "".join(tag)
+
+
+def _kartu_kelompok(pilihan, token_untuk: TokenUntuk, cocok: frozenset, guru_kelompok: Mapping[str, str],
+                    terpilih: bool) -> str:
+    """Satu kelompok sebagai kartu radio; penuh = disabled tanpa `data-token`, yang lain membawa tokennya sendiri."""
+    nilai = _e(pilihan.kelompok_id)
+    if pilihan.penuh:
+        radio = f'<input type="radio" name="kelompok" value="{nilai}" disabled>'
+    else:
+        centang = " checked" if terpilih else ""
+        token = _e(token_untuk(AKSI_JADWAL + pilihan.kelompok_id))
+        radio = f'<input type="radio" name="kelompok" value="{nilai}" data-token="{token}"{centang}>'
+    return (f'<label class="lg-pilih-kartu lg-kel">{radio}'
+            f'<span class="lg-centang" aria-hidden="true"></span><b>{_e(pilihan.nama)}</b>'
+            f'<span class="lg-kel-rinci">{_e(_rinci_kelompok(pilihan, guru_kelompok))}</span>'
+            f'<span class="lg-tags">{_tag_kelompok(pilihan, cocok)}</span></label>')
+
+def _daftar_mini(urut: Sequence, token_untuk: TokenUntuk, cocok: frozenset, guru_kelompok: Mapping[str, str],
+                 nama_anak: str, tautan_admin: Optional[str]) -> str:
+    """Semua kelompok dalam SATU form dengan satu tombol Gabung; tanpa form bila semua penuh."""
+    terpilih = next((x for x in urut if not x.penuh), None)
+    kartu = "".join(_kartu_kelompok(x, token_untuk, cocok, guru_kelompok, x is terpilih) for x in urut)
+    admin = kotak_admin(COPY_ADMIN_MINI_JUDUL, COPY_ADMIN_MINI_KALIMAT, tautan_admin, COPY_ADMIN_TAUTAN)
+    if terpilih is None:
+        return f'<div class="lg-kel-daftar">{kartu}</div>{_p(COPY_SEMUA_PENUH, "lg-kecil")}{admin}'
+    gabung = _tombol(COPY_TOMBOL_GABUNG) + _p(COPY_META_GABUNG % (nama_anak or "anak"), "lg-meta")
+    return (f'<form method="post" action="{RUTE_JADWAL}" class="lg-kel-form">'
+            f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_JADWAL + terpilih.kelompok_id))}">'
+            f'{kartu}{admin}<div class="lg-dorong">{gabung}</div></form>')
+
+
+def _tunggu_kelompok(pilihan, token_untuk: TokenUntuk, tunggu: Optional["StatusTunggu"]) -> str:
+    """Daftar tunggu satu kelompok, di luar form utama; kelompok penuh diberi namanya supaya jelas."""
+    isi = _baris_tunggu(pilihan, token_untuk, tunggu)
+    return _p(pilihan.nama, "lg-kecil") + isi if pilihan.penuh and isi else isi
 
 
 def _kartu_pilih_jadwal(pilihan: Sequence, token_untuk: TokenUntuk, html_tambahan: str = "",
                         tunggu: Optional["StatusTunggu"] = None, cocok: frozenset = frozenset(),
-                        menunggu_kelompok: bool = False) -> str:
-    """Kartu 'Pilih jadwal kelas' untuk Mini aktif yang belum ditempatkan (butir QA #4); kosong = tanpa kartu.
+                        menunggu_kelompok: bool = False, *, nama_anak: str = "",
+                        guru_kelompok: Optional[Mapping[str, str]] = None,
+                        tautan_admin: Optional[str] = None) -> str:
+    """Kartu 'Pilih kelompok Mini Class' (mockup 8 Des 2026); kosong = tanpa kartu, atau kabar bila `menunggu_kelompok`.
 
-    Tanpa kelompok terbuka tetapi `menunggu_kelompok` (order Mini lunas belum ditempatkan): kartu yang sama berisi kabar
-    belum ada kelompok, supaya halaman tidak buntu (follow-up uji 3 Des 2026).
-
-    Bila semua kelompok penuh, kartu tetap tampil dengan kabar penuh. `tunggu` (F2c) menambah tombol daftar tunggu per
-    kelompok penuh; None = tanpa tombol. `html_tambahan` = titik sambung tanpa tombol. Kelompok berlabel "cocok" naik ke
-    atas (urutan relatif selain itu tetap; mockup 30 Nov 2026).
+    Kelompok "cocok" naik ke atas; daftar tunggu di luar form; `guru_kelompok` dan `tautan_admin` dari pemanggil.
     """
+    kepala = langkah.penanda_langkah(langkah.JADWAL) + info_hijau(COPY_INFO_PILIH)
+    judul = f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>"
     if not pilihan:
         if not menunggu_kelompok:
             return ""
-        return _kartu(langkah.penanda_langkah(langkah.JADWAL) + f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>"
-                      + _p(COPY_BELUM_ADA_KELOMPOK, "lg-kecil"))
+        return _kartu(kepala + judul + _p(COPY_BELUM_ADA_KELOMPOK, "lg-kecil"))
     urut = sorted(pilihan, key=lambda x: 0 if x.kelompok_id in cocok else 1)
-    daftar = "".join(_form_pilih_jadwal(x, token_untuk, tunggu, cocok) for x in urut)
-    kabar = _p(COPY_SEMUA_PENUH, "lg-kecil") if all(x.penuh for x in pilihan) else ""
+    daftar = _daftar_mini(urut, token_untuk, cocok, guru_kelompok or {}, nama_anak, tautan_admin)
+    tunggu_html = "".join(_tunggu_kelompok(x, token_untuk, tunggu) for x in urut)
     pindah = _p(COPY_TUNGGU_PINDAH, "lg-kecil") if tunggu is not None and tunggu.saya is not None else ""
-    return _kartu(langkah.penanda_langkah(langkah.JADWAL)
-                  + f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>{_p(COPY_PENGANTAR_PILIH_JADWAL, 'lg-kecil')}"
-                  f"{daftar}{kabar}{pindah}{html_tambahan}")
+    paket = k.ambil(k.KODE_MINI)
+    sub = COPY_SUB_MINI % (int(paket.kuota or 0), nama_anak or "anak", paket.pertemuan, paket.menit, rupiah(paket.harga))
+    return _kartu(kepala + judul + _p(sub, "lg-kecil") + daftar + tunggu_html + pindah + html_tambahan)
+
+
+def _skrip_pilih(pilihan_jadwal: Sequence, privat: str) -> str:
+    """Skrip pilih jadwal disisipkan sekali bila ada form Mini (kelompok tak penuh) atau form Private di halaman."""
+    ada_mini = any(not x.penuh for x in pilihan_jadwal)
+    return SKRIP_PILIH_JADWAL if ada_mini or 'class="lg-jp"' in privat else ""
 
 
 def _boleh_hapus_tagihan(tagihan: k.TagihanKelas, boleh_hapus: bool) -> bool:
@@ -359,7 +397,9 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
                         dibatalkan: Optional[Mapping[str, str]] = None, boleh_hapus: bool = False,
                         tunggu: Optional["StatusTunggu"] = None, kode_terdaftar: Optional[str] = None,
                         cocok: frozenset = frozenset(), ada_paket_aktif: bool = False,
-                        menunggu_kelompok: bool = False) -> bytes:
+                        menunggu_kelompok: bool = False, nama_anak: str = "",
+                        guru_kelompok: Optional[Mapping[str, str]] = None,
+                        tautan_admin: Optional[str] = None) -> bytes:
     """Halaman /murid/paket: kartu yang sedang berjalan di atas, daftar paket di bawah.
 
     Bila ada yang sedang berjalan (tagihan terbuka, jadwal, pilih jadwal, kartu Private, atau `ada_paket_aktif`),
@@ -376,12 +416,15 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
     `tunggu` (`jadwal_tunggu_mini.status_tunggu`) menambah tombol daftar tunggu di kartu pilih; None = tanpa tombol.
     `cocok` (`kelompok_cocok.kelompok_cocok`) = id kelompok yang diberi label cocok Peta Kemampuan.
     `menunggu_kelompok` = order Mini lunas belum ditempatkan dan belum ada kelompok terbuka (kartu kabar, tanpa tombol).
+    `nama_anak`, `guru_kelompok` ({kelompok_id: nama guru}) dan `tautan_admin` mengisi kartu Mini.
     `privat` (kartu Jadwal Private dari `kelas_private_pages`) menambah kartu di bawahnya; "" = tanpa kartu.
     """
     pesan = ((_kartu(_p(galat)) if galat else "") + (_kartu(_p(kabar)) if kabar else "")
              + _kartu_jadwal(jadwal, kode_terdaftar)
              + _kartu_pilih_jadwal(pilihan_jadwal, token_untuk, tunggu=tunggu, cocok=cocok,
-                                   menunggu_kelompok=menunggu_kelompok) + privat)
+                                   menunggu_kelompok=menunggu_kelompok, nama_anak=nama_anak,
+                                   guru_kelompok=guru_kelompok, tautan_admin=tautan_admin) + privat)
+    skrip = _skrip_pilih(pilihan_jadwal, privat)
     kartu_tagihan = "".join(_kartu_tagihan(t, boleh_hapus) for t in tagihan_terbuka)
     tanda = dibatalkan or {}
     daftar = "".join(_kartu_paket(x, token_untuk, tanda.get(x.paket.kode)) for x in kartu)
@@ -389,10 +432,10 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
     if sedang_berjalan:
         lipat = (f'<details class="lg-lain"><summary>{_e(COPY_PAKET_LAIN)}</summary>'
                  f'<div class="lg-lain-isi">{daftar}</div></details>') if daftar else ""
-        return _bungkus(pesan + kartu_tagihan + lipat)
+        return _bungkus(pesan + kartu_tagihan + lipat + skrip)
     sapa = C.maskot_bicara("menunjuk", COPY_SAPA)
     judul = f'<div class="lg-pilih-judul"><h2>Pilih paket</h2>{_p(COPY_PENGANTAR)}</div>'
-    return _bungkus(pesan + kartu_tagihan + sapa + judul + daftar)
+    return _bungkus(pesan + kartu_tagihan + sapa + judul + daftar + skrip)
 
 
 # --- tagihan ----------------------------------------------------------------------------------

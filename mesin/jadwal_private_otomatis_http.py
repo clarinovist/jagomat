@@ -41,7 +41,7 @@ def aktif() -> bool:
     return guru_jadwal_tetap_aturan.guru_jadwal_tetap_aktif() and pengaturan_les.nilai("private_otomatis_aktif") is True
 
 
-def _tautan_admin() -> Optional[str]:
+def tautan_admin() -> Optional[str]:
     try:
         dukungan = support_settings.baca_publik()
     except Exception:  # noqa: BLE001 - kartu tetap tampil tanpa tautan admin
@@ -59,7 +59,9 @@ def kartu_untuk(akun_id: str, siswa_id: int, kini: str, token_untuk) -> str:
         return ""
     if oid is None:
         return ""
-    return priv.kartu_otomatis(pilihan, token_untuk, _tautan_admin())
+    import kelas_murid_baca as murid  # impor malas: hindari siklus dengan halaman murid
+    return priv.kartu_otomatis(pilihan, token_untuk, tautan_admin(), nama_anak=murid._nama_anak_aman(siswa_id),
+                               materi_awal=murid._materi_awal_aman(siswa_id))
 
 
 def post_kunci(penangan, principal, siswa_id: int) -> None:

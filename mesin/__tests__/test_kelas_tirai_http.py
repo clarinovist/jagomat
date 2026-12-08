@@ -72,7 +72,7 @@ def test_unggah_saat_tirai_tertutup_dicatat_alasan_tirai_tanpa_data(kidup, murid
 def test_halaman_paket_memberi_kabar_terkunci_dan_menyembunyikan_pilihan_jadwal(kidup, murid):
     _pasang_pin(murid)
     isi = halaman(kidup, murid)
-    assert "terkunci PIN" in isi and "Pilih jadwal kelas" not in isi
+    assert "terkunci PIN" in isi and "Pilih kelompok Mini Class" not in isi
 
 
 def test_hapus_jadwal_dan_bukti_juga_ditahan_saat_tirai_tertutup(kidup, murid, jam):

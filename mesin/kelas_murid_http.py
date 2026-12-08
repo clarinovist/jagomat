@@ -65,6 +65,7 @@ import kelas_catatan as cat
 import kelas_dasar as dasar
 import kelas_langkah as langkah
 from kelas_murid_baca import _cocok_peta, _lanjutan, _menunggu_kelompok, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
+from kelas_murid_baca import _nama_anak_aman, _nama_guru_kelompok
 import kelas_status as ks
 import kelas_pages as halaman
 import kelas_pilih_kelas as pilih
@@ -268,18 +269,21 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
     if tertutup:
         kabar = (kabar + " " if kabar else "") + COPY_TIRAI_KABAR
         pilihan, privat, tunggu, cocok, menunggu = (), "", None, frozenset(), False
+        guru_kelompok, nama_anak, tautan = {}, "", None
     else:
         pilihan = _pilihan_jadwal(principal.id_akun, siswa_id, kini)
         menunggu = not pilihan and _menunggu_kelompok(principal.id_akun, siswa_id, kini)
         privat = jpo.kartu_untuk(principal.id_akun, siswa_id, kini, token_untuk)
         tunggu = jtm.status_untuk(principal.id_akun, siswa_id, kini) if pilihan else None
         cocok = _cocok_peta(siswa_id, pilihan, kini)
+        guru_kelompok, nama_anak, tautan = _nama_guru_kelompok(pilihan), _nama_anak_aman(siswa_id), jpo.tautan_admin()
     # Tirai menahan layar Terdaftar (403), jadi tautan ringkasan ikut ditahan.
     kode_terdaftar = None if tertutup or jadwal is None else _kode_terdaftar_jadwal(principal, siswa_id, kini)
     return halaman.halaman_pilih_paket(kartu, tagihan, token_untuk, kabar=kabar, jadwal=jadwal,
                                        pilihan_jadwal=pilihan, privat=privat, dibatalkan=dibatalkan,
                                        boleh_hapus=tampil_hapus, tunggu=tunggu, kode_terdaftar=kode_terdaftar,
-                                       cocok=cocok, ada_paket_aktif=ada_paket_aktif, menunggu_kelompok=menunggu)
+                                       cocok=cocok, ada_paket_aktif=ada_paket_aktif, menunggu_kelompok=menunggu,
+                                       nama_anak=nama_anak, guru_kelompok=guru_kelompok, tautan_admin=tautan)
 
 
 def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_untuk):

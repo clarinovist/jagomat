@@ -38,7 +38,7 @@ GURU = "akun_" + "9" * 32
 LOKASI = "https://meet.google.com/abc-defg-hij"
 KINI = "2026-11-25T03:00:00"          # akses lunas kelas_kit sampai sekitar 20 Des 2026 (UTC naif)
 TES_MUTASI = "test_kelompok_tutup_atau_lewat_akses_404_tanpa_berkas"
-JUDUL = "Pilih jadwal kelas"
+JUDUL = "Pilih kelompok Mini Class"
 MASUK = M + "/tunggu"
 KELUAR = M + "/tunggu/keluar"
 KELOMPOK_ADMIN = "/admin/kelas/kelompok"
@@ -350,12 +350,14 @@ def _siapkan_penuh(siap, server, jam):
 
 def test_penuh_tampil_tombol_masuk_lalu_urutan_dan_tombol_keluar(siap, server, jam):
     kid = _siapkan_penuh(siap, server, jam)
-    t = _teks(halaman(siap, siap.b))
-    assert JUDUL in t and "penuh" in t and "Masuk daftar tunggu" in t and "Pilih kelompok ini" not in t
+    isi = halaman(siap, siap.b)
+    t = _teks(isi)
+    assert JUDUL in t and "penuh" in t and 'action="%s"' % MASUK in isi and "Gabung kelompok" not in t
     assert _masuk(server, siap.b, kid)[0] == 303
-    t = _teks(halaman(siap, siap.b))
+    isi = halaman(siap, siap.b)
+    t = _teks(isi)
     assert "Anda di daftar tunggu kelompok Mini A. Urutan 1." in t and "Keluar dari daftar tunggu" in t
-    assert "Masuk daftar tunggu" not in t
+    assert 'action="%s"' % MASUK not in isi
     assert _jumlah_tunggu_aktif() == 1
 
 
@@ -387,9 +389,9 @@ def test_kartu_tanpa_tombol_tunggu_saat_berkas_tak_terbaca_dan_pilih_tetap_ada(s
         rusak.commit()
     isi = halaman(siap, siap.a)
     t = _teks(isi)
-    assert JUDUL in t and "Mini Penuh" in t and "penuh" in t and "Mini Bebas" in t
-    assert "Pilih kelompok ini" in t and kid_bebas in isi
-    assert "Masuk daftar tunggu" not in t and 'action="%s"' % MASUK not in isi
+    assert JUDUL in t and "Mini Penuh" in t and "Penuh" in t and "Mini Bebas" in t
+    assert "Gabung kelompok" in t and kid_bebas in isi
+    assert 'action="%s"' % MASUK not in isi
 
 
 def test_admin_hapus_entri_dengan_tinjauan_bertanda_tangan(siap, server, jam):

@@ -18,6 +18,7 @@ import kelas_alur_baca as alur_baca
 import kelas_dasar as dasar
 import kelas_masa as km
 import kelas_store as store
+import pembayaran_identitas
 import pesanan_alur as alur
 import pesanan_dasar as d
 
@@ -88,3 +89,33 @@ def _nama_guru_order(order_id: str) -> str:
         return alur_baca.nama_guru(guru_id) or ""
     except _GALAT_BACA_LANJUTAN:
         return ""
+
+
+def _nama_guru_kelompok(pilihan) -> dict:
+    """{kelompok_id: nama guru} untuk kelompok yang punya guru; galat baca = {} (halaman tetap tampil)."""
+    try:
+        nama = {}
+        for p in pilihan:
+            teks = alur_baca.nama_guru(p.guru_id) if p.guru_id is not None else None
+            if teks:
+                nama[p.kelompok_id] = teks
+        return nama
+    except _GALAT_LAYANAN:
+        return {}
+
+
+def _nama_anak_aman(siswa_id: int) -> str:
+    """Nama anak untuk kalimat kartu; galat baca = "" (kalimat memakai "anak")."""
+    try:
+        return pembayaran_identitas.baca(siswa_id).nama
+    except _GALAT_LAYANAN:
+        return ""
+
+
+def _materi_awal_aman(siswa_id: int) -> Optional[str]:
+    """Materi pertama urutan belajar di Peta Kemampuan anak; tanpa Peta atau galat = None (kalimat fokus tidak tampil)."""
+    import kelompok_cocok
+    try:
+        return kelompok_cocok.peta_pertama([siswa_id]).get(siswa_id)
+    except _GALAT_LAYANAN:
+        return None

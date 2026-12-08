@@ -17,7 +17,7 @@ from kelas_http_kit import (ADMIN, AWAL, M, baca_admin, bukti_terakhir, buat, bu
 JADWAL = M + "/jadwal"
 GURU = "akun_" + "9" * 32
 LOKASI = "https://meet.google.com/rahasia-kelas-xyz"
-JUDUL = "Pilih jadwal kelas"
+JUDUL = "Pilih kelompok Mini Class"
 
 
 @pytest.fixture()
@@ -62,7 +62,7 @@ def test_kartu_pilih_jadwal_memuat_nama_waktu_sisa_tanpa_guru_atau_lokasi(siap):
     kid = _kelompok()
     isi = halaman(siap, siap.a)
     t = teks(isi)
-    assert JUDUL in t and "Mini A" in t and "24 November 2026 pukul 09.00 WIB" in t and "5 kursi" in t
+    assert JUDUL in t and "Mini A" in t and "Sisa 5 kursi" in t and "09.00" in t
     assert 'action="/murid/paket/jadwal"' in isi and kid in isi
     assert GURU not in isi and LOKASI not in isi
 
@@ -134,7 +134,7 @@ def test_kelompok_penuh_ditolak_409(siap, jam):  # noqa: F811
     assert len(_penempatan()) == 1
     isi = halaman(siap, siap.b)                                  # kelompok penuh tampil sebagai "penuh", tanpa tombol
     assert JUDUL in teks(isi) and "Mini A" in teks(isi) and "penuh" in teks(isi)
-    assert "Semua kelompok sedang penuh." in teks(isi) and "Pilih kelompok ini" not in teks(isi)
+    assert "Semua kelompok sedang penuh." in teks(isi) and "Gabung kelompok" not in teks(isi)
     assert 'action="/murid/paket/jadwal"' not in isi             # tanpa form pilih; hanya tombol daftar tunggu (F2c)
     assert 'action="/murid/paket/tunggu"' in isi
 
