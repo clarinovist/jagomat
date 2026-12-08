@@ -549,7 +549,7 @@ GAYA_BERANDA = f"""
 .lb-status {{ align-self: stretch; padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU};
   background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; }}
 .lb-meta, .lomba-beranda .hitung-mundur, .lomba-beranda .target-teks {{ color: {T.ANAK_AKSEN_LATAR}; }}
-.lb-tombol, .lomba-beranda.besar .lb-tombol {{ background: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; border-color: transparent;
+.lb-tombol, .lomba-beranda.besar .lb-tombol {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; border-color: transparent;
   border-radius: {T.RADIUS_PIL}; }}
 .lb-tombol:hover, .lomba-beranda.besar .lb-tombol:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
 .lb-tombol.koral {{ background: {T.AKSEN_KORAL_TUA}; }}

@@ -250,6 +250,7 @@ AKSEN_TERANG_DIIZINKAN = MappingProxyType({
     ("orang_tua_style_mockup", "GAYA_ORTU_MOCKUP", ".ortu-les-st h2"): "label kecil amber di atas kartu les navy TEKS_JUDUL",
     ("screen_style", "GAYA_LAYAR", ".nomor"): "lembar dibekukan gate rilis; tertimpa .lembar-editorial .nomor",
     ("screen_style", "GAYA_LAYAR", ".bintang"): "lembar dibekukan gate rilis",
+("contest_style", "GAYA_HASIL_ANAK", ".hl-bintang-besar .nyala, .hl-ubin-bintang .nyala"): "bintang grafis (role=img dengan aria-label jumlah bintang, atau aria-hidden di samping skor teks); amber = warna bintang kanonis AKSEN_MURID_AMBER, bukan teks bacaan",
 ("contest_style", "GAYA_AWAL", ".awal-lomba .judul"): "judul kecil amber di dalam kartu navy .lomba-hero (TEKS_JUDUL), 8,69:1",
 ("contest_style", "GAYA_AWAL", ".lomba-hero .hero-ikon"): "ikon piala dekoratif aria-hidden amber di atas navy TEKS_JUDUL, 8,69:1",
 ("contest_style", "GAYA_BERANDA", ".lomba-beranda .murid-tahap-st"): "label tahap amber di atas kartu navy .lomba-beranda (TEKS_JUDUL, ditimpa di bagian akhir GAYA_BERANDA), 8,69:1",
