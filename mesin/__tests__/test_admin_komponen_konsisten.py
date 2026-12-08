@@ -97,6 +97,11 @@ def test_kartu_kosong_dan_galat_ikut_mockup():
     assert 'color: ' + T.ADMIN_BAHAYA_TEKS in _aturan('.admin-galat-kartu h2')
 
 
+def test_chip_status_teks_sejajar_lencana_batas_informatif():
+    status = _aturan('.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti')
+    assert 'font-size: ' + T.UKURAN_TEKS_LABEL in status
+
+
 def test_tab_admin_bergaris_bawah_dan_navigasi_bagian_bukan_tab():
     tab = _aturan('.admin-tab')
     assert 'border-bottom: 3px solid transparent' in tab

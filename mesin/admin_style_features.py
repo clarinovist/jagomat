@@ -301,7 +301,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-zona-bahaya h2 {{ margin-top: 0; color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-kosong-langkah {{ border-style: dashed; }}
 .admin-kosong-langkah h2 {{ margin: 0; }}
-.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border-color: transparent; border-radius: {T.ADMIN_SUDUT_CHIP_STATUS}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; }}
+.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border-color: transparent; border-radius: {T.ADMIN_SUDUT_CHIP_STATUS}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
 .admin-chip-netral {{ color: {T.ADMIN_NETRAL_TEKS}; background: {T.ADMIN_NETRAL_LATAR}; }}
 .admin-chip-baik {{ color: {T.ADMIN_BAIK_TEKS}; background: {T.ADMIN_BAIK_LATAR}; }}
 .admin-chip-perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; background: {T.ADMIN_PERHATIAN_LATAR}; }}
