@@ -302,8 +302,9 @@ def _blok_transfer(penangan, principal, rekening, runtime) -> tuple:
     order_id = alur.order_id_akun(admin_store.BAWAAN, principal)
     if order_id is None:
         return "", False
+    kuota = alur.kuota_antrean()
     with pesanan_transfer.buka(admin_store.BAWAAN) as kon:
-        tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang())
+        tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang(), kuota=kuota)
     tampil = replace(tampil, boleh_ulang=tampil.boleh_ulang and runtime is None)
     sesi = penangan._ambil_token()
     return halaman_transfer.blok_transfer(
@@ -321,8 +322,9 @@ def _pembayaran_murid(penangan, principal, rekening, anak) -> str:
     order_id = alur.order_id_akun(admin_store.BAWAAN, principal)
     if order_id is None:
         return ""
+    kuota = alur.kuota_antrean()
     with pesanan_transfer.buka(admin_store.BAWAAN) as kon:
-        tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang())
+        tampil = pesanan_transfer_tampil.baca(kon, order_id, principal.id_akun, alur.waktu_sekarang(), kuota=kuota)
         waktu = pembayaran_waktu.peta(kon, order_id)  # order sudah terbukti milik akun (baca di atas)
     ident = pembayaran_identitas.baca(anak["id"])
     sesi = penangan._ambil_token()

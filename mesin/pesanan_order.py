@@ -54,17 +54,19 @@ def _sisipkan(kon, *, order_id, akun_id, siswa_id, cek_id, merchant, kini):
 
 
 def buat_order(kon, *, akun_id, siswa_id, cek_id, cek_selesai, punya_kontak,
-               sekarang, merchant, order_id=None):
+               sekarang, merchant, order_id=None, kuota=None):
     """Buat (atau kembalikan) order Paket Coba milik `akun_id` untuk satu anak.
 
     Urutan, semuanya dalam satu `BEGIN IMMEDIATE`: cek selesai (bukan True ->
     PesananTidakDitemukan, tanpa menyentuh DB) -> order yang sudah ada untuk anak
     ini (idempoten bila milik akun yang sama, selain itu PesananTidakDitemukan)
     -> kontak (PesananButuhKontak) -> kuota antrean belum bayar (PesananKuotaHabis) -> tulis order
-    beserta jendela bayar #1 (`pesanan_jendela`).
+    beserta jendela bayar #1 (`pesanan_jendela`). Argumen kuota opsional (None = d.KUOTA_ORDER)
+    divalidasi sebelum transaksi tulis.
     Mengembalikan dict order baru dengan kunci tambahan `baru`.
     """
     kini = _validasi_masukan(akun_id, siswa_id, cek_id, merchant, order_id, sekarang)
+    batas = d.batas_kuota(kuota)
     d.periksa_koneksi(kon)
     if cek_selesai is not True:
         raise d.PesananTidakDitemukan()
@@ -78,7 +80,7 @@ def buat_order(kon, *, akun_id, siswa_id, cek_id, cek_selesai, punya_kontak,
             return {**st.dict_order(st.baris_order(kon, ada["order_id"])), "baru": False}
         if punya_kontak is not True:
             raise d.PesananButuhKontak()
-        if jd.jumlah_aktif(kon, kini) >= d.KUOTA_ORDER:
+        if jd.jumlah_aktif(kon, kini) >= batas:
             raise d.PesananKuotaHabis()
         try:
             _sisipkan(kon, order_id=ident, akun_id=akun_id, siswa_id=siswa_id,

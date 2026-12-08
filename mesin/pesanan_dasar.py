@@ -114,6 +114,16 @@ def periksa_bilangan(nilai, nama):
     return nilai
 
 
+def batas_kuota(kuota=None):
+    """Batas antrean order belum bayar: kuota dari admin bila diberi (bilangan >= 1), selain itu KUOTA_ORDER.
+
+    KUOTA_ORDER dibaca saat dipanggil (bukan saat impor) supaya tes yang menggantinya tetap berlaku.
+    """
+    if kuota is None:
+        return KUOTA_ORDER
+    return periksa_bilangan(kuota, "kuota pesanan")
+
+
 def status_aman(nilai):
     """Status provider yang aman disimpan; selain itu 'tidak_dikenal' (tanpa gema)."""
     if type(nilai) is str and _POLA_STATUS.fullmatch(nilai):

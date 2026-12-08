@@ -14,6 +14,7 @@ import masuk_kelas
 import pengaturan_les as pl
 import pengaturan_les_admin_http as ui_les
 import pengganti_cek
+import pesanan_dasar
 import tugas_anak_baca as tab
 import wa_antrean
 import wa_antrean_aturan
@@ -319,3 +320,44 @@ def test_simpan_jam_pengganti_tersimpan_dan_dibaca_pengganti_cek(siap):
     kiriman = {**_token(cookie), **_isian(jam_jawab_pengganti="2", jam_mendadak_pengganti="6")}
     assert minta_admin(siap, RUTE, cookie, kiriman)[0] == 303
     assert _jumlah() == 2 and pengganti_cek.jam_ingat() == 2 and pengganti_cek.jam_mendadak() == 6
+
+
+# --- kuota antrean pesanan Peta (Aturan les) ---------------------------------------------------
+
+def test_kuota_antrean_peta_bawaan_batas_dan_ubah_nilai():
+    jenis, bawaan, _label, batas = pl.DEFINISI["kuota_antrean_peta"]
+    assert (jenis, bawaan, batas) == (pl.ANGKA, 100, (1, 999))
+    assert bawaan == pesanan_dasar.KUOTA_ORDER
+    assert pl.ubah_nilai("kuota_antrean_peta", "1") == 1 and pl.ubah_nilai("kuota_antrean_peta", "999") == 999
+    for salah in ("0", "1000", "-1", "1.5", "", "x"):
+        with pytest.raises(pl.PengaturanTidakSah):
+            pl.ubah_nilai("kuota_antrean_peta", salah)
+
+
+@pytest.mark.parametrize("tersimpan", ["0", "1000", "abc"])
+def test_kuota_antrean_peta_tersimpan_tidak_sah_jatuh_ke_bawaan(db, tersimpan):
+    with database.buka(db) as kon:
+        kon.execute(pl.DDL)
+        kon.execute("INSERT INTO pengaturan_les (kunci, nilai, dibuat, oleh) VALUES ('kuota_antrean_peta', ?, ?, 'x')",
+                    (tersimpan, KINI))
+    assert pl.semua()["kuota_antrean_peta"] == 100
+
+
+def test_kuota_antrean_peta_tersimpan_berlaku_setelah_simpan(db):
+    with database.buka(db) as kon:
+        assert pl.simpan(kon, _isian(kuota_antrean_peta="250"), "akun_admin", KINI) == 1
+    assert pl.semua()["kuota_antrean_peta"] == 250
+
+
+def test_aturan_les_memuat_kuota_antrean_peta_di_area_peta(siap):
+    cookie = login_admin(siap)
+    kode, isi, _tajuk = minta_admin(siap, RUTE, cookie)
+    assert kode == 200 and 'id="aturan-peta-kemampuan"' in isi
+    assert 'name="kuota_antrean_peta" min="1" max="999" value="100"' in isi
+
+
+def test_admin_menyimpan_kuota_antrean_peta_lewat_form(siap):
+    cookie = login_admin(siap)
+    kode, _isi, _ = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(kuota_antrean_peta="250")})
+    assert kode == 303
+    assert pl.semua()["kuota_antrean_peta"] == 250

@@ -30,6 +30,7 @@ from typing import Optional
 import cek_gratis
 import database
 import kontak_akun
+import pengaturan_les
 import pesanan
 import pesanan_jendela as jendela_modul
 import pesanan_provider as provider_modul
@@ -89,6 +90,11 @@ def _sekarang() -> str:
 def waktu_sekarang() -> str:
     """Waktu baku UTC naif untuk modul lain (jalur transfer); diputuskan saat dipanggil."""
     return _sekarang()
+
+
+def kuota_antrean() -> int:
+    """Kuota antrean order belum bayar dari Aturan les (bawaan 100). Dipanggil di luar transaksi tulis."""
+    return pengaturan_les.semua()["kuota_antrean_peta"]
 
 
 def _hash(*bagian) -> str:
@@ -239,10 +245,11 @@ def pesan(path, principal, klien, merchant) -> None:
     siswa_id, cek_id, selesai, punya_kontak = _prasyarat(principal)
     if not selesai:
         raise PesananCekBelumSelesai()
+    kuota = kuota_antrean()
     with pesanan.buka(path, tulis_data=True) as kon:
         order = pesanan.buat_order(
             kon, akun_id=principal.id_akun, siswa_id=siswa_id, cek_id=cek_id,
-            cek_selesai=True, punya_kontak=punya_kontak, sekarang=_sekarang(), merchant=merchant)
+            cek_selesai=True, punya_kontak=punya_kontak, sekarang=_sekarang(), merchant=merchant, kuota=kuota)
     if klien is not None:
         pastikan_transaksi(path, order["order_id"], principal.id_akun, klien)
 
@@ -337,9 +344,10 @@ def ulang(path, principal, klien) -> bool:
     keadaan = _baca_keadaan(path, principal.id_akun, order_id)
     if not _boleh_ulang(keadaan):
         return False
+    kuota = kuota_antrean()
     with pesanan.buka(path, tulis_data=True) as kon:
         pesanan.buka_jendela_ulang(kon, order_id, principal.id_akun, _sekarang(),
-                                   operasi_ulang(order_id, keadaan.jendela["urutan"] + 1))
+                                   operasi_ulang(order_id, keadaan.jendela["urutan"] + 1), kuota=kuota)
     pastikan_transaksi(path, order_id, principal.id_akun, klien)
     return True
 

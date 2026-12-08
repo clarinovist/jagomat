@@ -31,15 +31,17 @@ def _wajib_kedaluwarsa(kon, order_id, akun_id, sekarang) -> None:
         raise d.PesananKonflik("jendela pembayaran transfer belum dapat dibuka ulang")
 
 
-def buka_ulang(kon, order_id, akun_id, sekarang, operasi_id) -> dict:
+def buka_ulang(kon, order_id, akun_id, sekarang, operasi_id, *, kuota=None) -> dict:
     """Buka jendela bayar baru untuk order MILIK `akun_id` yang kedaluwarsa tanpa bukti menunggu.
 
     Order bukan milik akun / tak dikenal -> PesananTidakDitemukan identik; status selain `kedaluwarsa`
     (terbuka, menunggu_verifikasi, lunas, ...) -> PesananKonflik; batas jendela -> PesananBatasJendela;
-    kuota -> PesananKuotaHabis. Gagal = tanpa tulis. Mengembalikan dict jendela baru dengan `baru`.
+    kuota -> PesananKuotaHabis. Gagal = tanpa tulis.
+    kuota (kw, opsional) divalidasi di awal; None = d.KUOTA_ORDER. Mengembalikan dict jendela baru dengan `baru`.
     """
     d.periksa_koneksi(kon)
     d.periksa_operasi_id(operasi_id)
+    batas = d.batas_kuota(kuota)
     if not _operasi_sudah_dipakai(kon, operasi_id):
         _wajib_kedaluwarsa(kon, order_id, akun_id, sekarang)
-    return jd.buka_jendela_ulang(kon, order_id, akun_id, sekarang, operasi_id)
+    return jd.buka_jendela_ulang(kon, order_id, akun_id, sekarang, operasi_id, kuota=batas)

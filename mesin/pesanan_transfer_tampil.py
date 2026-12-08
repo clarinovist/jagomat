@@ -59,15 +59,16 @@ def ditolak_lewat_jendela(kon, order_id) -> bool:
     return _alasan_tolak(kon, order_id, st.jendela_terbaru(kon, order_id)["urutan"]) is not None
 
 
-def _boleh_ulang(kon, order_id, status, jendela, kini) -> bool:
+def _boleh_ulang(kon, order_id, status, jendela, kini, batas) -> bool:
     """Jendela habis tanpa bukti menunggu/lunas, belum di batas jendela, dan kuota masih ada."""
     return (status == d.STATUS_KEDALUWARSA and jendela["urutan"] < jd.MAKS_JENDELA
-            and jd.jumlah_aktif(kon, kini, kecuali=order_id) < d.KUOTA_ORDER)
+            and jd.jumlah_aktif(kon, kini, kecuali=order_id) < batas)
 
 
-def baca(kon, order_id, akun_id, sekarang) -> TampilanTransfer:
+def baca(kon, order_id, akun_id, sekarang, *, kuota=None) -> TampilanTransfer:
     """Tampilan transfer satu order milik `akun_id` pada waktu `sekarang`."""
     d.periksa_koneksi(kon)
+    batas = d.batas_kuota(kuota)
     kini = d.waktu_baku(sekarang)
     order = st.ambil_order(kon, order_id, akun_id)
     jendela = st.jendela_terbaru(kon, order_id)
@@ -86,7 +87,7 @@ def baca(kon, order_id, akun_id, sekarang) -> TampilanTransfer:
         boleh_tagihan=tagihan is None and status == d.STATUS_BELUM_BAYAR,
         boleh_unggah=(tagihan is not None and status in _STATUS_BOLEH_UNGGAH
                       and jendela_terbuka and jumlah < MAKS_BUKTI),
-        boleh_ulang=_boleh_ulang(kon, order_id, status, jendela, kini),
+        boleh_ulang=_boleh_ulang(kon, order_id, status, jendela, kini, batas),
         ditolak_lewat=status == d.STATUS_KEDALUWARSA and alasan is not None)
 
 

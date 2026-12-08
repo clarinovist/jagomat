@@ -20,6 +20,8 @@ from pesanan_transfer_http_kit import (  # noqa: E402
     siap_tagihan, teks_tampak, tertutup, token, transfer, JPEG,
 )
 
+from pesanan_kuota_kit import kuota_admin_penuh  # noqa: E402
+
 ULANG = "/pesanan/tagihan/ulang"
 JUDUL_TOMBOL = teks.COPY_TOMBOL_ULANG
 
@@ -134,14 +136,22 @@ def test_batas_lima_jendela_empat_kali_ulang_lalu_ditolak_dan_tombol_hilang(tran
     assert _jendela() == [(n,) for n in range(1, 6)]
 
 
-def test_kuota_habis_tombol_hilang_dan_ulang_ditolak(transfer, jam, monkeypatch):
+def test_tombol_ulang_transfer_hilang_bila_kuota_admin_penuh(transfer, jam):
     siap_tagihan(transfer)
     _kedaluwarsakan(jam)
-    monkeypatch.setattr(pesanan_dasar, "KUOTA_ORDER", 0)
+    assert 'action="%s"' % ULANG in _halaman(transfer)          # kontrol: kuota bawaan masih memberi tombol
+    kuota_admin_penuh(jam.nilai)
     assert ULANG not in _halaman(transfer)
+
+
+def test_ulang_transfer_ditolak_bila_kuota_admin_penuh_tanpa_efek(transfer, jam):
+    siap_tagihan(transfer)
+    _kedaluwarsakan(jam)
+    kuota_admin_penuh(jam.nilai)
+    sebelum = _jendela()
     kode, isi, _t = _kirim_ulang(transfer)
     assert kode == 409 and pesanan_pages.COPY_KUOTA_HABIS in isi
-    assert _jendela() == [(1,)]
+    assert _jendela() == sebelum
 
 
 # --- guard ---------------------------------------------------------------------

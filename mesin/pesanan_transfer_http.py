@@ -159,10 +159,11 @@ def _buka_ulang(principal) -> None:
     order_id = alur.order_id_akun(admin_store.BAWAAN, principal)
     if order_id is None:
         raise pesanan.PesananTidakDitemukan()
+    kuota = alur.kuota_antrean()
     with pesanan_transfer.buka(admin_store.BAWAAN, tulis_data=True) as kon:
         urutan = pesanan.jendela_terbaru(kon, order_id)["urutan"] + 1
         pesanan_transfer_ulang.buka_ulang(
-            kon, order_id, principal.id_akun, alur.waktu_sekarang(), alur.operasi_ulang(order_id, urutan))
+            kon, order_id, principal.id_akun, alur.waktu_sekarang(), alur.operasi_ulang(order_id, urutan), kuota=kuota)
 
 
 def _ulang(penangan, principal) -> bool:

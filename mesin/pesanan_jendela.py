@@ -108,7 +108,7 @@ def _mati_teramati(kon, order_id, terbaru):
     return kon.execute(_SQL_MATI, (order_id, terbaru["dibuat"])).fetchone() is not None
 
 
-def _wajib_dapat_dibuka(kon, order_id, terbaru, kini):
+def _wajib_dapat_dibuka(kon, order_id, terbaru, kini, batas):
     if st.receipt_order(kon, order_id) is not None:
         raise _tidak_dapat_dibuka()
     transfer = tb.fakta(kon, order_id)
@@ -118,7 +118,7 @@ def _wajib_dapat_dibuka(kon, order_id, terbaru, kini):
         raise _tidak_dapat_dibuka()
     if terbaru["urutan"] >= MAKS_JENDELA:
         raise PesananBatasJendela()
-    if jumlah_aktif(kon, kini, kecuali=order_id) >= d.KUOTA_ORDER:
+    if jumlah_aktif(kon, kini, kecuali=order_id) >= batas:
         raise d.PesananKuotaHabis()
 
 
@@ -133,7 +133,7 @@ def _validasi(order_id, akun_id, operasi_id, idem_baru, sekarang):
     return kunci, d.waktu_baku(sekarang)
 
 
-def buka_jendela_ulang(kon, order_id, akun_id, sekarang, operasi_id, idem_baru=None):
+def buka_jendela_ulang(kon, order_id, akun_id, sekarang, operasi_id, idem_baru=None, *, kuota=None):
     """Buka jendela bayar baru untuk order MILIK `akun_id` (atomik, idempoten per `operasi_id`).
 
     Urutan, semuanya dalam satu `BEGIN IMMEDIATE`: kepemilikan (selain pemilik ->
@@ -142,18 +142,20 @@ def buka_jendela_ulang(kon, order_id, akun_id, sekarang, operasi_id, idem_baru=N
     provider menyatakan expire/cancel/deny sesudahnya) selain itu PesananKonflik
     -> batas jumlah jendela (PesananBatasJendela) -> kuota tanpa menghitung order
     ini (PesananKuotaHabis). Gagal = tanpa tulis. `idem_baru` opsional (validasi
-    format); bila None diturunkan deterministik dari (order_id, urutan).
+    format); bila None diturunkan deterministik dari (order_id, urutan). kuota (kw, opsional;
+    None = d.KUOTA_ORDER) divalidasi sebelum transaksi tulis.
     Mengembalikan dict jendela baru dengan kunci tambahan `baru`.
     """
     d.periksa_koneksi(kon)
     kunci, kini = _validasi(order_id, akun_id, operasi_id, idem_baru, sekarang)
+    batas = d.batas_kuota(kuota)
     with d.tulis(kon):
         st.ambil_order(kon, order_id, akun_id)
         ulang = _replay(kon, order_id, operasi_id, kunci)
         if ulang is not None:
             return ulang
         terbaru = st.jendela_terbaru(kon, order_id)
-        _wajib_dapat_dibuka(kon, order_id, terbaru, kini)
+        _wajib_dapat_dibuka(kon, order_id, terbaru, kini, batas)
         urutan = terbaru["urutan"] + 1
         try:
             sisipkan_jendela(kon, order_id=order_id, urutan=urutan, operasi_id=operasi_id,

@@ -18,6 +18,7 @@ from typing import Dict, Mapping, Tuple
 
 import bintang_guru as _bintang
 import harga_aturan as _harga
+import pesanan_dasar as _pesanan_dasar
 
 _log = logging.getLogger(__name__)
 TABEL = "pengaturan_les"
@@ -67,6 +68,8 @@ DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
     "bintang_dua_persen": (ANGKA, 60, "Dua bintang bila benar minimal (%)", (1, 99)),
     "menit_buka_kelas": (ANGKA, 10, "Tombol Masuk kelas aktif sebelum les (menit)", (0, 60)),
     "jendela_wa_hari": (ANGKA, 14, "Antrean WhatsApp memuat momen berapa hari terakhir", (1, 60)),
+    "kuota_antrean_peta": (ANGKA, _pesanan_dasar.KUOTA_ORDER, "Kuota antrean pesanan Peta Kemampuan (order belum dibayar)",
+                           (1, 999)),
     "harga_harian_bulanan": (RUPIAH, _harga.RUPIAH_HARIAN_AWAL["bulanan"], "Harga Latihan Harian per bulan (Rp)",
                              (_harga.HARGA_MIN, _harga.HARGA_MAKS)),
     "harga_harian_tahunan": (RUPIAH, _harga.RUPIAH_HARIAN_AWAL["tahunan"], "Harga Latihan Harian per tahun (Rp)",

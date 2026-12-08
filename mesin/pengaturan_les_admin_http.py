@@ -52,6 +52,7 @@ ATURAN_AREA = (
     ("bintang-guru", "Bintang guru", tuple(pl.KUNCI_BOBOT_BINTANG.values())),
     ("pesan", "Pesan", ("jendela_wa_hari",)),
     ("lencana", "Lencana", ("nama_lencana_rajin", "nama_lencana_tepat")),
+    ("peta", "Peta Kemampuan", ("kuota_antrean_peta",)),
     ("honor-izin", "Honor Mini Class", (pl.KUNCI_HONOR_MINI_IZIN,)),
 )
 # Label dan satuan untuk tampilan (mockup "Aturan les"); nama kunci dan DEFINISI tidak berubah.
@@ -63,6 +64,7 @@ TAMPILAN = {
     "jam_jawab_pengganti": ("Batas menjawab tawaran pengganti", "jam"),
     "jam_mendadak_pengganti": ("Sesi mulai kurang dari, guru dihubungi manual dulu", "jam lagi"),
     "jendela_wa_hari": ("Antrean WhatsApp memuat momen", "hari terakhir"),
+    "kuota_antrean_peta": ("Kuota antrean pesanan belum dibayar", "pesanan"),
     "bobot_bintang_hadir": ("Bobot bintang guru: hadir sesuai jadwal", "%"),
     "bobot_bintang_izin": ("Bobot bintang guru: jarang izin dan ganti jadwal", "%"),
     "bobot_bintang_keluhan": ("Bobot bintang guru: tanpa keluhan", "%"),

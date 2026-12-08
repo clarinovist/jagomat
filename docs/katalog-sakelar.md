@@ -62,7 +62,9 @@ pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md
 
 Angka dan teks yang juga diatur di halaman ini (bukan sakelar): `izin_hari_minimal`, `jam_jawab_pengganti`, `jam_mendadak_pengganti`, `bintang_tiga_persen`,
 `bintang_dua_persen`, `menit_buka_kelas`, `jendela_wa_hari`, `harga_harian_bulanan`, `harga_harian_tahunan`,
-`bobot_bintang_*`, `nama_lencana_rajin`, `nama_lencana_tepat`. Bawaan dan batasnya ada di `pengaturan_les.DEFINISI`.
+`bobot_bintang_*`, `nama_lencana_rajin`, `nama_lencana_tepat`, `kuota_antrean_peta` (area Peta Kemampuan: batas order
+Peta yang belum dibayar, 1–999, bawaan `pesanan_dasar.KUOTA_ORDER` = 100; order lunas tidak dihitung; galat baca =
+bawaan). Bawaan dan batasnya ada di `pengaturan_les.DEFINISI`.
 
 **Baris yatim:** produksi masih punya baris `ganti_paket_status_aktif = 1`. Kunci itu sudah dihapus dari kode
 (ganti paket berstatus dipensiunkan 2 Des 2026) dan diabaikan.
