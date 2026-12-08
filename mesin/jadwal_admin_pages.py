@@ -570,9 +570,17 @@ def _sudah_mulai_aktif(sesi: Mapping, kini: Optional[str]) -> bool:
     return kini is not None and not bool(sesi["dibatalkan"]) and _waktu_baku(sesi["mulai"]) <= _waktu_baku(kini)
 
 
+def _nada_status(status: str) -> str:
+    if status.startswith(COPY_KEMAJUAN_SELESAI):
+        return "baik"
+    if status.startswith(COPY_KEMAJUAN_BERIKUT):
+        return "teal"
+    return "netral"
+
+
 def _chip_status(status: str) -> str:
-    """Chip status pertemuan (mockup): "selesai" hijau, lainnya netral."""
-    return admin_pola.chip(status, "baik" if status.startswith(COPY_KEMAJUAN_SELESAI) else "netral")
+    """Chip status pertemuan (mockup): "selesai" hijau, "berikutnya" teal, lainnya netral."""
+    return admin_pola.chip(status, _nada_status(status))
 
 
 def _teks_hadir(info: Optional[Mapping]) -> str:

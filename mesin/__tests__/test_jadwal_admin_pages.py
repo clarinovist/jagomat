@@ -300,7 +300,7 @@ def test_pertemuan_menampilkan_hadir_dan_kemajuan_sesuai_waktu():
     assert '<td data-l="Hadir">—</td>' in isi
     assert '<span class="admin-chip admin-chip-baik">selesai · laporan terkirim</span>' in isi
     assert '<span class="admin-chip admin-chip-baik">selesai</span>' in isi
-    assert '<span class="admin-chip admin-chip-netral">berikutnya</span>' in isi and '<span class="admin-chip admin-chip-netral">terjadwal</span>' in isi
+    assert '<span class="admin-chip admin-chip-teal">berikutnya</span>' in isi and '<span class="admin-chip admin-chip-netral">terjadwal</span>' in isi
     assert '<span class="admin-chip admin-chip-netral">Dibatalkan</span>' in isi
 
 
