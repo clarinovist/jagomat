@@ -287,12 +287,14 @@ def test_form_kelas_sekolah_dan_tautan_orang_tua_pindah_tanpa_mengubah_isian(dat
     assert 'name="token"' in tab and 'name="konfirmasi" value="1" required' in tab
 
 
-def test_tab_login_memakai_form_reset_dan_cabut_yang_sama(data):
+def test_tab_login_tanpa_form_reset_ketik_dan_memuat_sandi_sementara(data):
     auth.tambah_akun_dan_principal("login-segera-xyz", SANDI, "murid", siswa_id=data.anak["segera"])
     isi = _halaman(data, "%s&id=%d&tab=login" % (RUTE_DAFTAR, data.anak["segera"]))
-    assert "login-segera-xyz" in isi and isi.count('action="/admin/akun"') == 2
-    assert 'value="account_password_reset"' in isi and 'value="account_session_revoke"' in isi
-    for nama in ("sandi_baru", "verifikasi_independen", "konfirmasi", "reauth", "tinjauan", "csrf"):
+    assert "login-segera-xyz" in isi and isi.count('action="/admin/akun"') == 1
+    assert 'value="account_session_revoke"' in isi and 'value="account_password_reset"' not in isi
+    assert 'name="sandi_baru"' not in isi  # keputusan 3: reset ketik lama diganti sandi sementara
+    assert 'action="/admin/siswa/sandi-sementara"' in isi
+    for nama in ("konfirmasi", "reauth", "tinjauan", "csrf"):
         assert 'name="%s"' % nama in isi, nama
     daftar = _halaman(data, RUTE_DAFTAR)
     csrf = re.search(r'name="csrf" value="([^"]+)"', daftar).group(1)

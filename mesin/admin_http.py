@@ -434,6 +434,7 @@ def _render_get(penangan, principal, query):
         section = "ringkasan"
     halaman = _angka(query.get("halaman"), 1)
     sinyal = judul = subjudul = None
+    skrip_tambahan = ""
     with database.buka() as kon:
         konteks = _konteks(kon)
         if section == "ringkasan":
@@ -483,7 +484,7 @@ def _render_get(penangan, principal, query):
                 if detail is None:
                     return _tidak_ada(penangan)
                 csrf = ""
-                form_kelas = kartu_tautan = form_login = form_pin = form_kontak = ""
+                form_kelas = kartu_tautan = form_login = form_pin = form_kontak = form_sandi = ""
                 boleh_aksi = principal.metode == "cookie"
                 if boleh_aksi:
                     import pin_admin_http
@@ -501,6 +502,8 @@ def _render_get(penangan, principal, query):
                     form_pin = pin_admin_http.form_hapus(principal, sesi, detail.siswa.id)
                     import admin_anak_kontak_http
                     form_kontak = admin_anak_kontak_http.form_ubah(kon, akun_admin, sesi, csrf, detail.siswa.id)
+                    import admin_anak_sandi_http
+                    form_sandi = admin_anak_sandi_http.form_sandi(kon, akun_admin, sesi, csrf, detail.siswa.id)
                     if detail.siswa.login_id:
                         target = _target_akun(detail.siswa.login_id)
                         if (target is not None and target.get("peran") == "murid"
@@ -509,9 +512,10 @@ def _render_get(penangan, principal, query):
                                 "target_id": target["id_akun"], "target_revisi": auth.revisi_auth(target),
                                 "target_peran": "murid", "section": "siswa",
                             }
+                            # Sandi ulang diganti sandi sementara (form_sandi); tab Login hanya memuat cabut sesi.
                             tokens = {
                                 nama: admin_security.buat_tinjauan(akun_admin, sesi, nama, isi_token)
-                                for nama in (AKSI_RESET_SANDI, AKSI_CABUT_SESI)
+                                for nama in (AKSI_CABUT_SESI,)
                             }
                             form_login = admin_pages.form_tindakan_akun(
                                 target["pengguna"], "murid", csrf, tokens,
@@ -523,11 +527,18 @@ def _render_get(penangan, principal, query):
                 except admin_accounts.KonflikAkun:
                     snapshot = None
                 tab = query.get("tab", "ringkasan")
-                data_anak = admin_anak_baca.baca_detail(
-                    kon, konteks, detail, auth.muat_akun(), path_admin=_path_admin(),
-                    sekarang=alur.waktu_sekarang(),
-                    tab_belajar=tab == "belajar" or admin_anak_pages.tab_aktif(tab) == "ringkasan",
-                )
+                try:
+                    data_anak = admin_anak_baca.baca_detail(
+                        kon, konteks, detail, auth.muat_akun(), path_admin=_path_admin(),
+                        sekarang=alur.waktu_sekarang(),
+                        tab_belajar=tab == "belajar" or admin_anak_pages.tab_aktif(tab) == "ringkasan",
+                    )
+                except sqlite3.Error as galat:
+                    _log.error("Detail anak tidak bisa dibaca: %s", type(galat).__name__)
+                    return _kirim_privat(
+                        penangan, _halaman_admin(principal, section, admin_anak_pages.render_detail_galat(), penangan=penangan),
+                        503,
+                    )
                 riwayat = None
                 if tab == "riwayat":
                     import admin_anak_riwayat
@@ -556,9 +567,11 @@ def _render_get(penangan, principal, query):
                     kartu_tautan=kartu_tautan, form_login=form_login, form_pin=form_pin, form_kontak=form_kontak,
                     pesan=query.get("pesan", "") if tab == "orang_tua" else "", boleh_aksi=boleh_aksi,
                     boleh_hapus=boleh_aksi and snapshot is not None, riwayat=riwayat,
+                    form_sandi=form_sandi,
                 )
                 judul = detail.siswa.nama
                 subjudul = admin_anak_pages.judul_detail(data_anak)
+                skrip_tambahan = admin_anak_pages.SKRIP_SALIN
             else:
                 csrf = (
                     _csrf(_akun_principal(principal), _token_sesi(penangan, principal))
@@ -637,8 +650,9 @@ def _render_get(penangan, principal, query):
     _kirim_privat(
         penangan,
         _halaman_admin(principal, section, isi, penangan=penangan, skrip=skrip, judul=judul,
-                       subjudul=subjudul, sinyal=sinyal),
+                       subjudul=subjudul, sinyal=sinyal, skrip_tambahan=skrip_tambahan),
         skrip=skrip,
+        skrip_tambahan=skrip_tambahan,
     )
 
 
