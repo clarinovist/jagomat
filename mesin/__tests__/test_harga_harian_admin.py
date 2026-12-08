@@ -388,7 +388,7 @@ def test_halaman_pengaturan_memuat_harga_harian_sebagai_nilai_tersembunyi_dan_ta
         assert '<input type="hidden" name="%s" value="' % kunci in isi
         assert 'type="number" name="%s"' % kunci not in isi
     assert 'name="harga_harian_bulanan" min=' not in isi
-    assert 'href="/admin/harga"' in isi and "Harga diatur di Harga &amp; rekening" in isi
+    assert 'href="/admin/harga"' in isi and ">Harga &amp; rekening</a>" in isi  # tombol kecil catatan kaki ikut mockup (d1f911e8)
 
 
 def test_admin_mengubah_harga_harian_dan_berlaku_tanpa_rilis(siap):

@@ -296,7 +296,7 @@ def test_pengaturan_les_tidak_lagi_mengubah_harga_harian_dan_menautkan_halaman_h
     for kunci in pl.KUNCI_HARGA_HARIAN.values():
         tag = re.search(r'<input\b[^>]*name="%s"[^>]*>' % kunci, isi).group(0)
         assert 'type="hidden"' in tag, tag
-    assert 'href="%s"' % RUTE in isi and "Harga diatur di Harga &amp; rekening" in isi
+    assert 'href="%s"' % RUTE in isi and ">Harga &amp; rekening</a>" in isi  # tombol kecil catatan kaki ikut mockup (d1f911e8)
 
 
 def test_form_harian_memuat_kolom_sandi_admin(siap, admin):
