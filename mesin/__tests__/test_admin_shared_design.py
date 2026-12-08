@@ -41,7 +41,7 @@ def test_admin_tidak_memiliki_skala_tipe_radius_sendiri():
         ('.admin-angka', 'font-size: ' + T.UKURAN_ANGKA_DEWASA),
         ('.admin-kartu, .admin-stat', 'border-radius: ' + T.ADMIN_SUDUT_KARTU),
         ('.admin-cari input', 'border-radius: ' + T.RADIUS_SEDANG),
-        ('.admin-cari input', 'min-height: ' + T.TINGGI_KONTROL),
+        ('.admin-cari input', 'min-height: ' + T.ADMIN_TINGGI_INPUT),
         ('.admin-layanan-kartu', 'border-radius: ' + T.RADIUS_KARTU),
         (':focus-visible', 'outline: ' + T.TEBAL_FOKUS + ' solid ' + T.ADMIN_AKSEN),
     ):

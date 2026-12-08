@@ -182,7 +182,7 @@ def _permukaan_admin(tema):
         _grafis(sisi("pil_aktif_batas", "AKSEN", pil_aktif, "border"), latar_pil_aktif),
         _teks(sisi("tab_teks", "REDUP", ".admin-tab", "color"), halaman),
         _teks(sisi("tab_aktif", "AKSEN", '.admin-tab[aria-current="page"]', "color"), halaman),
-        _teks(sisi("jejak", "AKSEN", ".admin-jejak a", "color"), halaman),
+        _teks(sisi("jejak", "AKSEN_TEKS", ".admin-jejak a", "color"), halaman),
     )
     return komponen + (
         _teks(sisi("teks_utama", "TEKS", "body.admin-readonly", "color"), halaman),

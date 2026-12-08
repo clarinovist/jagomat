@@ -97,9 +97,9 @@ def test_kartu_kosong_dan_galat_ikut_mockup():
     assert 'color: ' + T.ADMIN_BAHAYA_TEKS in _aturan('.admin-galat-kartu h2')
 
 
-def test_chip_status_teks_sejajar_lencana_batas_informatif():
+def test_chip_status_dan_lencana_12px_seperti_mockup():
     status = _aturan('.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti')
-    assert 'font-size: ' + T.UKURAN_TEKS_LABEL in status
+    assert 'font-size: ' + T.UKURAN_TEKS_META in status
 
 
 def test_tab_admin_bergaris_bawah_dan_navigasi_bagian_bukan_tab():
@@ -136,7 +136,7 @@ def test_tautan_kembali_berupa_jejak_teks_dan_langganan_punya_kembali():
         teks = path.read_text()
         assert not re.search(r'class="admin-tautan"[^>]*>←', teks), path.name
     jejak = _aturan('.admin-jejak a')
-    assert 'color: ' + T.ADMIN_AKSEN in jejak and 'text-decoration: underline' in jejak
+    assert 'color: ' + T.ADMIN_AKSEN_TEKS in jejak and 'text-decoration: underline' in jejak
     assert 'border: 0' in jejak and 'background: none' in jejak
     assert '<p class="admin-jejak"><a href="/admin?section=keluarga">← Kembali ke daftar keluarga</a></p>' \
         in P.form_buat_keluarga('c', 't')

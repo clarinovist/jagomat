@@ -156,7 +156,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 /* Kotak masuk dan Harga & rekening ikut mockup (4 Des 2026); aturan di sini hanya untuk kelas baru di dua layar itu. */
 .admin-cari-kotak {{ flex-wrap: nowrap; align-items: flex-end; gap: {T.SP_3}; margin: 0 0 {T.SP_4}; }}
 .admin-cari-kotak > label {{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; }}
-.admin-cari-kotak > label input {{ width: 100%; min-height: {T.TINGGI_KONTROL}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; font: inherit; }}
+.admin-cari-kotak > label input {{ width: 100%; min-height: {T.ADMIN_TINGGI_INPUT}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; font: inherit; }}
 .admin-cari-kotak > .admin-tombol {{ flex: none; }}
 .admin-chip-baris {{ align-items: center; }}
 .admin-chip-baris > .admin-chip-judul {{ flex: 0 0 {T.LEBAR_LABEL_CHIP}; }}
@@ -301,7 +301,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-zona-bahaya h2 {{ margin-top: 0; color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-kosong-langkah {{ border-style: dashed; }}
 .admin-kosong-langkah h2 {{ margin: 0; }}
-.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border-color: transparent; border-radius: {T.ADMIN_SUDUT_CHIP_STATUS}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; }}
+.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border-color: transparent; border-radius: {T.ADMIN_SUDUT_CHIP_STATUS}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; }}
 .admin-chip-netral {{ color: {T.ADMIN_NETRAL_TEKS}; background: {T.ADMIN_NETRAL_LATAR}; }}
 .admin-chip-baik {{ color: {T.ADMIN_BAIK_TEKS}; background: {T.ADMIN_BAIK_LATAR}; }}
 .admin-chip-perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; background: {T.ADMIN_PERHATIAN_LATAR}; }}
