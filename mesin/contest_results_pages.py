@@ -49,6 +49,7 @@ def pesan_semangat(nilai: int, jumlah: int) -> str:
 
 
 BINTANG = "★"
+BINTANG_MAKS = 3
 
 
 def _bintang_topik(nilai: R.NilaiTopik) -> str:
@@ -61,6 +62,26 @@ def _bintang_topik(nilai: R.NilaiTopik) -> str:
     import tugas_anak_baca
     jumlah = tugas_anak_baca.jumlah_bintang(nilai.benar, nilai.total)
     return f'<span class="hl-bintang" role="img" aria-label="{jumlah} bintang">{BINTANG * jumlah}</span>'
+
+
+def _bintang_tiga(jumlah: int) -> str:
+    """Tiga bintang (menyala sebanyak `jumlah`), hiasan; arti angkanya dibacakan oleh pemanggil."""
+    nyala = max(0, min(BINTANG_MAKS, int(jumlah)))
+    return "".join(f'<span class="{"nyala" if i < nyala else "padam"}">{BINTANG}</span>' for i in range(BINTANG_MAKS))
+
+
+def _ubin_topik(per_topik: Sequence[R.NilaiTopik]) -> str:
+    """Ubin 2 kolom per topik untuk anak (mockup Lomba layar 3): nama + tiga bintang; angka untuk pembaca layar."""
+    if not per_topik:
+        return ""
+    import tugas_anak_baca
+    ubin = []
+    for nilai in per_topik:
+        jumlah = tugas_anak_baca.jumlah_bintang(nilai.benar, nilai.total) if nilai.total else 0
+        ubin.append(f'<li><span class="hl-ubin-nama">{_e(label_topik(nilai.topik))}</span>'
+                    f'<span class="hl-ubin-bintang" aria-hidden="true">{_bintang_tiga(jumlah)}</span>'
+                    f'<span class="sr-saja">{nilai.benar} dari {nilai.total} benar, {jumlah} bintang</span></li>')
+    return f'<ul class="hl-ubin-topik">{"".join(ubin)}</ul>'
 
 
 def daftar_topik(per_topik: Sequence[R.NilaiTopik], tampil_persen: bool = False, tampil_bintang: bool = False) -> str:
@@ -160,16 +181,6 @@ def _jenis_hasil(butir: R.ButirRinci) -> str:
     return "benar" if butir.benar else "salah"
 
 
-def _pose_maskot(nilai: int, jumlah: int, naik: bool = False) -> str:
-    """Piala untuk hasil tinggi; naik-level bila nilai naik dari sesi sebelumnya (tapi belum tinggi)."""
-    persen_benar = persen(nilai, jumlah)
-    if persen_benar >= BATAS_SEMANGAT_TINGGI:
-        return "piala"
-    if naik:
-        return "naik-level"
-    return "menyapa" if persen_benar >= BATAS_SEMANGAT_SEDANG else "berpikir"
-
-
 def _peta_nomor(butir: Sequence[R.ButirRinci]) -> str:
     """Semua nomor (10 atau 35) ber-tautan ke kartu soalnya: benar hijau, salah merah, kosong putus-putus (teks sr-saja)."""
     sel = []
@@ -239,31 +250,36 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
     """Hasil setelah sesi selesai: ringkasan, peta nomor, bar topik, soal yang perlu dilihat lagi, lalu yang benar.
 
     `banding` = kalimat pembanding dengan latihan sebelumnya (kosong bila tidak ada pembanding yang sah).
-    `naik` = nilai lebih tinggi dari sesi sebelumnya yang sah (hanya memilih pose maskot).
+    `naik` = nilai lebih tinggi dari sesi sebelumnya yang sah (tidak lagi dipakai tampilan sejak maskot hasil diganti bintang;
+    parameter dipertahankan untuk pemanggil).
     `terbaik` = sesi ini nilai terbaik sah untuk modenya (hanya menambah "· nilai terbaikmu" di baris Waktu).
     `fokus` = sesi Latihan Fokus: label Fokus, tanpa banding dan nilai terbaik, tombol "Fokus lagi" ke pengantar.
     """
-    judul = "Waktu habis!" if hasil.sesi.status == K.WAKTU_HABIS else "Sesi selesai!"
+    habis = hasil.sesi.status == K.WAKTU_HABIS
+    judul = (f'<h1 class="hl-habis">{KP.IKON_JAM_KECIL}Waktu habis!</h1>' if habis
+             else '<h1 class="judul">Sesi selesai!</h1>')
     kalimat = f'<p class="hl-banding">{_e(banding)}</p>' if banding else ""
     mode = hasil.sesi.mode if hasil.sesi.mode in PK.MODE_SAH else PK.MODE_LATIHAN
     label_ulang = "Simulasi lagi" if mode == PK.MODE_SIMULASI else "Latihan lagi"
     label_mode = PK.LABEL_FOKUS if fokus else PK.LABEL_MODE[mode]
     catatan_fokus = f'<p class="hl-sub">{_e(KALIMAT_FOKUS_HASIL)}</p>' if fokus else ""
-    ulang = (f'<a class="tombol" href="{P.ALAMAT_FOKUS}">Fokus lagi</a>' if fokus else
+    ulang = (f'<a class="tombol tombol-amber" href="{P.ALAMAT_FOKUS}">Fokus lagi</a>' if fokus else
              f'<form method="post" action="{P.ALAMAT_MULAI}"><input type="hidden" name="mode" value="{mode}">'
-             f'<button type="submit" class="tombol">{label_ulang}</button></form>')
+             f'<button type="submit" class="tombol tombol-amber">{label_ulang}</button></form>')
+    import tugas_anak_baca
+    bintang = tugas_anak_baca.jumlah_bintang(hasil.nilai, hasil.jumlah_soal) if hasil.jumlah_soal else 0
     isi = f"""{KP.bilah_beranda()}
 <main class="isi hasil-lomba"><section class="hl-kartu hl-ringkas-anak">
-{KP.maskot_kartu(_pose_maskot(hasil.nilai, hasil.jumlah_soal, naik))}
 <p class="hl-mode">{label_mode}</p>
-<h1 class="judul">{judul}</h1>
-<p class="angka-besar"><span class="sr-saja">Nilai: </span>{int(hasil.nilai)}/{int(hasil.jumlah_soal)}</p>
-{_baris_waktu(hasil.waktu_terpakai_detik, terbaik and not fokus)}{kalimat}{catatan_fokus}
+{judul}
+<p class="angka-besar"><span class="sr-saja">Nilai: </span>{int(hasil.nilai)}<small>/{int(hasil.jumlah_soal)}</small></p>
+{_baris_waktu(hasil.waktu_terpakai_detik, terbaik and not fokus)}
+<p class="hl-bintang-besar" role="img" aria-label="{bintang} bintang">{_bintang_tiga(bintang)}</p>{kalimat}{catatan_fokus}
 <p class="hl-semangat">{pesan_semangat(hasil.nilai, hasil.jumlah_soal)}</p>
 </section>
 <section aria-labelledby="judul-peta"><h2 id="judul-peta" class="sr-saja">Peta soal</h2>{_peta_nomor(hasil.butir)}{_catatan_peta(hasil.butir)}</section>
-<section class="hl-kartu"><h2>Nilai tiap topik</h2>{daftar_topik(hasil.per_topik, tampil_bintang=True)}</section>
+<section aria-labelledby="judul-topik"><h2 id="judul-topik" class="sr-saja">Nilai tiap topik</h2>{_ubin_topik(hasil.per_topik)}</section>
 {_kelompok_soal(hasil.butir)}
-<div class="aksi">{ulang}
-<a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Kembali</a></div></main>"""
+<div class="aksi aksi-hasil"><a class="tombol sekunder" href="{KP.ALAMAT_BERANDA}">Kembali</a>
+{ulang}</div></main>"""
     return P.dokumen("Hasil latihan", isi, gaya_tambahan=GAYA_HASIL + GAYA_HASIL_ANAK)

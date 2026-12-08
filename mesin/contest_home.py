@@ -28,7 +28,7 @@ def _isi_berjalan(ringkas: "RingkasAnak") -> str:
     return (f'<p class="lb-status">{siapa} masih berjalan</p>'
             f'<p class="lb-meta">Sisa waktu {P.mmss(ringkas.sisa_detik)} &middot; '
             f'{len(ringkas.terisi)} dari {int(sesi.jumlah_soal)} soal terisi</p>'
-            f'<a class="lb-tombol" href="{P.alamat_sesi(sesi.id, ringkas.nomor_lanjut)}">Lanjutkan</a>')
+            f'<a class="lb-tombol koral" href="{P.alamat_sesi(sesi.id, ringkas.nomor_lanjut)}">Lanjutkan</a>')
 
 
 def _isi_belum_jalan(ringkas: "RingkasAnak") -> str:
@@ -42,15 +42,15 @@ def _isi_belum_jalan(ringkas: "RingkasAnak") -> str:
 def kartu_beranda(ringkas: "RingkasAnak", besar: bool = False) -> str:
     """Satu kartu: nama paket, sesi berjalan (Lanjutkan) atau Mulai latihan, hitung mundur, dan target hari ini."""
     kelas = "lomba-beranda besar" if besar else "lomba-beranda"
-    maskot = KP.maskot_kartu("menunjuk") if besar else ""
+    ikon = KP.maskot_kartu("menunjuk") if besar else f'<span class="murid-ikon-topik-st">{ikon_murid("piala")}</span>'
     aksi = _isi_berjalan(ringkas) if ringkas.berjalan is not None else _isi_belum_jalan(ringkas)
     kemajuan = KP.blok_hitung_mundur(ringkas.hitung_mundur) + KP.blok_target(
         ringkas.selesai_hari_ini, ringkas.paket.target_harian)
     catatan = f'<p class="lb-catatan">{CATATAN_TANPA_GURU}</p>' if besar else ""
-    kepala = (f'<div class="lb-kepala"><span class="murid-ikon-topik-st">{ikon_murid("piala")}</span>'
+    kepala = (f'<div class="lb-kepala">{ikon}'
               f'<div><span class="murid-tahap-st">{EYEBROW}</span>'
               f'<h2 id="judul-lomba">{PK.JUDUL_ANAK}</h2></div></div>')
-    return (f'<section class="{kelas}" aria-labelledby="judul-lomba">{maskot}{kepala}'
+    return (f'<section class="{kelas}" aria-labelledby="judul-lomba">{kepala}'
             f'{aksi}{kemajuan}</section>{catatan}')
 
 

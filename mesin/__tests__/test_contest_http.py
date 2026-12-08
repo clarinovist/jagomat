@@ -395,7 +395,7 @@ def test_kumpul_menampilkan_sesi_selesai_dan_kumpul_kedua_tidak_mengubah_apa_pun
 
     assert kumpul.kode == 303 and kumpul.lokasi == f"/murid/lomba/hasil/{sesi_id}"
     assert hasil.kode == 200 and b"Sesi selesai!" in hasil.isi and b"Waktu 5 menit" in hasil.isi
-    assert re.search(rb'<span class="sr-saja">Nilai: </span>\d+/10', hasil.isi)
+    assert re.search(rb'<span class="sr-saja">Nilai: </span>\d+<small>/10</small>', hasil.isi)
     assert _status(server, sesi_id) == ("dikumpul", T0 + 330)
     assert kumpul_lagi.kode == 303 and _keadaan(server) == sebelum
 
@@ -449,7 +449,8 @@ def _huruf_kunci(soal):
 
 
 def _nilai(isi):
-    return re.search(r'<span class="sr-saja">Nilai: </span>(\d+/\d+)</p>', isi).group(1)
+    cocok = re.search(r'<span class="sr-saja">Nilai: </span>(\d+)<small>/(\d+)</small></p>', isi)
+    return f"{cocok.group(1)}/{cocok.group(2)}"
 
 
 def _isi_semua(uji, sesi_id, benar):
@@ -1041,7 +1042,7 @@ def test_aku_masih_ragu_menyalakan_tanda_lalu_kembali_ke_soal_yang_sama(server):
 
     assert hasil.kode == 303 and hasil.lokasi == f"/murid/lomba/sesi/{sesi_id}?no=2"
     assert 'value="2" class="nomor belum ragu aktif" aria-current="step"' in soal
-    assert 'name="ragu" value="0" class="tombol sekunder tombol-ragu dipilih" aria-pressed="true"' in soal
+    assert 'name="ragu" value="0" class="tombol-ragu dipilih" aria-pressed="true"' in soal
 
 
 def test_aku_masih_ragu_dimatikan_lalu_kirim_ulang_nilai_sama_tidak_membalik(server):
@@ -1053,7 +1054,7 @@ def test_aku_masih_ragu_dimatikan_lalu_kirim_ulang_nilai_sama_tidak_membalik(ser
     soal = _get(server, f"/murid/lomba/sesi/{sesi_id}?no=2").isi.decode()
 
     assert 'value="2" class="nomor belum aktif" aria-current="step"' in soal
-    assert 'name="ragu" value="1" class="tombol sekunder tombol-ragu" aria-pressed="false"' in soal
+    assert 'name="ragu" value="1" class="tombol-ragu" aria-pressed="false"' in soal
 
 
 def test_aku_masih_ragu_ikut_menyimpan_isian_terketik_seperti_pindah_soal(server):
@@ -1149,7 +1150,7 @@ def test_awal_menampilkan_hitung_mundur_target_nilai_terbaik_dan_riwayat_relatif
 
     isi = _get(server, "/murid/lomba").isi.decode()
 
-    assert "Target hari ini 1 dari 2" in isi and 'style="width:50%"' in isi
+    assert 'aria-label="Target hari ini 1 dari 2"' in isi and 'class="bar-target"' not in isi
     assert "Nilai terbaikmu" in isi and "<strong>10/10</strong>" in isi
     assert "Hari ini, 15.00" in isi and "hitung-mundur" not in re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
 

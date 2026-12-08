@@ -224,7 +224,7 @@ def _layani_get(kon, siswa_id: int, rute: tuple, jalur_penuh: str) -> _Respons:
     ragu = CR.ragu_untuk_sesi(kon, siswa_id, sesi.id)
     soal = K.soal_untuk_anak(kon, siswa_id, sesi.id, nomor)
     galat = _tunggal(pasangan, "galat") == "angka"
-    judul = P.JUDUL_FOKUS if _sesi_fokus(kon, sesi.id) else P.JUDUL_LOMBA
+    judul = P.JUDUL_FOKUS if _sesi_fokus(kon, sesi.id) else PK.LABEL_MODE.get(sesi.mode, P.JUDUL_LOMBA)
     return _halaman_tautan(P.halaman_soal(sesi.id, soal, terjawab, sisa, galat, _isi_galat(pasangan),
                                           sesi.jumlah_soal, ragu, judul=judul))
 

@@ -35,6 +35,30 @@ body.lomba {{
 /* Lebar kolom dan gutter dari shell murid (.murid-wadah-st); di sini hanya tinggi layar. */
 .bingkai {{ min-height: 100vh; min-height: 100dvh; }}
 
+/* ===== bilah sesi navy (mockup Lomba layar 2): nama mode + timer amber, menempel di atas ===== */
+.bilah-sesi {{
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: {T.SP_3};
+  margin: {T.SP_3} 0 0; padding: {T.SP_3} {T.SP_4}; background: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH};
+  border-radius: {T.RADIUS_KARTU_BESAR};
+}}
+.bilah-judul {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_BAGIAN_DEWASA}; font-weight: 800; }}
+.bilah-sesi .timer {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; border-color: {T.AKSEN_MURID_AMBER}; }}
+.bilah-sesi .timer.merah {{ background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; border-color: {T.BORDER_GALAT}; }}
+.kartu-soal .topik {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_TEKS_META}; letter-spacing: .04em; text-transform: uppercase; }}
+.tombol-ragu {{
+  display: flex; align-items: center; gap: {T.SP_2}; min-height: {T.TARGET_SENTUH}; padding: 0; font: inherit;
+  font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_UTAMA}; text-align: left; cursor: pointer; background: none; border: 0;
+}}
+.kotak-centang {{
+  flex: none; width: 1.375rem; height: 1.375rem; display: grid; place-items: center; background: {T.LATAR_KARTU};
+  border: 2px solid {T.BORDER_KONTROL}; border-radius: {T.RADIUS_KECIL};
+}}
+.tombol-ragu.dipilih .kotak-centang {{ background: {T.AKSEN_MURID_AMBER}; border-color: {T.PG_AMBER_TEPI}; }}
+.tombol-ragu.dipilih .kotak-centang::after {{ content: "\2713"; font-weight: 800; color: {T.TEKS_JUDUL}; }}
+.tombol.teal {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.tombol.teal:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
+.tombol.geser {{ min-height: {T.TARGET_SENTUH}; font-size: 1rem; }}
+
 /* ===== topbar murid menempel di soal supaya timer (slot kanan) selalu terlihat ===== */
 body.lomba .murid-topbar-st {{
   position: sticky; top: 0; z-index: 10; margin-bottom: {T.SP_3}; padding-top: {T.SP_2};
@@ -66,13 +90,13 @@ body.lomba .murid-topbar-st {{
 .nomor {{
   display: inline-flex; align-items: center; justify-content: center; width: 100%; min-width: {T.TARGET_SENTUH};
   min-height: {_LEBAR_NOMOR}; padding: 0; font-family: inherit; font-size: {T.UKURAN_BAGIAN_STITCH}; font-weight: 800;
-  text-decoration: none; cursor: pointer; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL};
-  border: 2px solid {T.BORDER_KONTROL}; border-radius: {T.RADIUS_SEDANG};
+  text-decoration: none; cursor: pointer; background: {T.LATAR_KARTU}; color: {T.ANAK_TEKS_REDUP};
+  border: 1.5px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_SEDANG};
 }}
 span.nomor {{ cursor: default; }}
-.nomor.sudah {{ background: {T.ANAK_AKSEN}; color: {T.TEKS_PUTIH}; border-color: {T.ANAK_AKSEN}; }}
+.nomor.sudah {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; border-color: {T.ANAK_AKSEN_LATAR}; }}
 .nomor.ragu {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: {T.AKSEN_MURID_AMBER}; }}
-.nomor.aktif {{ box-shadow: 0 0 0 2px {T.LATAR_MURID}, 0 0 0 {_TEBAL_CINCIN} {T.TEKS_JUDUL}; }}
+.nomor.aktif {{ border: {_TEBAL_TANDA} solid {T.TEKS_JUDUL}; }}
 
 /* ===== pilihan jawaban ===== */
 .pilihan {{ display: grid; grid-template-columns: 1fr; gap: {T.SP_3}; }}
@@ -129,7 +153,8 @@ span.nomor {{ cursor: default; }}
 /* Kumpulkan: amber selebar layar, sama dengan mockup Lomba layar Mengerjakan. */
 .tombol.tombol-kumpul {{ width: 100%; background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; box-shadow: 0 3px 0 {T.PG_AMBER_TEPI}; }}
 .tombol.tombol-kumpul:hover {{ background: {T.AKSEN_MURID_AMBER}; filter: brightness(1.05); }}
-.tombol-ragu.dipilih {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: {T.AKSEN_MURID_AMBER}; }}
+.tombol.tombol-amber {{ width: 100%; background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; box-shadow: 0 3px 0 {T.PG_AMBER_TEPI}; }}
+.tombol.tombol-amber:hover {{ background: {T.AKSEN_MURID_AMBER}; filter: brightness(1.05); }}
 
 /* Sesi panjang (Simulasi): grid nomor dilipat di bawah kartu soal dan tombol geser. */
 .daftar-nomor {{ background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
@@ -291,7 +316,81 @@ GAYA_HASIL = f"""
 }}
 """
 
+_LEBAR_IKON_MODE = "2.75rem"
+_TINGGI_BARIS_MODE = "4.25rem"
+_UKURAN_TITIK = ".875rem"
+_HURUF_SISA = "2.4rem"
+
 GAYA_AWAL = f"""
+.awal-lomba {{ gap: {T.SP_3}; }}
+.awal-lomba .judul {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; letter-spacing: .04em; text-transform: uppercase; color: {T.AKSEN_MURID_AMBER}; }}
+.lomba-hero {{
+  display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_1}; padding: {T.SP_4} {T.SP_4} {T.SP_4};
+  background: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH}; border-radius: {T.RADIUS_KARTU_BESAR};
+}}
+.lomba-hero .hero-ikon {{ color: {T.AKSEN_MURID_AMBER}; display: flex; }}
+.lomba-hero .hero-ikon svg {{ width: 2.25rem; height: 2.25rem; }}
+.lomba-hero .hitung-mundur {{ margin: 0; color: {T.TEKS_PUTIH}; }}
+.lomba-hero .catatan-kecil {{ margin: 0; color: {T.TEKS_PUTIH}; opacity: .85; }}
+.target-baris {{
+  display: flex; align-items: center; gap: {T.SP_3}; padding: {T.SP_3}; font-size: {T.UKURAN_TEKS_LABEL};
+  background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU};
+}}
+.target-baris b {{ margin-left: auto; font-family: {T.FONT_HEADLINE}; font-weight: 800; color: {T.TEKS_JUDUL}; }}
+.target-baris.capai {{ background: {T.ANAK_BAIK_LATAR}; border-color: {T.ANAK_BAIK_LATAR}; }}
+.titik-target {{ display: inline-flex; flex-wrap: wrap; gap: 5px; }}
+.titik-target i {{
+  width: {_UKURAN_TITIK}; height: {_UKURAN_TITIK}; border-radius: {T.RADIUS_BULAT};
+  background: {T.ANAK_NETRAL_LATAR}; border: 2px solid {T.BORDER_KONTROL};
+}}
+.titik-target i.on {{ background: {T.AKSEN_MURID_UTAMA}; border-color: {T.AKSEN_MURID_UTAMA}; }}
+.target-capai {{ margin: 0; text-align: center; }}
+.target-capai span {{
+  display: inline-flex; align-items: center; gap: {T.SP_1}; padding: {T.SP_1} {T.SP_3}; font-size: {T.UKURAN_TEKS_LABEL};
+  font-weight: 800; color: {T.ANAK_BAIK_TEKS}; background: {T.ANAK_BAIK_LATAR}; border-radius: {T.RADIUS_PIL};
+}}
+.aksi-awal {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
+.pilih-mode form {{ display: block; }}
+.pilihan-mode {{
+  display: grid; grid-template-columns: {_LEBAR_IKON_MODE} minmax(0, 1fr) 1rem; gap: {T.SP_3}; align-items: center;
+  width: 100%; min-height: {_TINGGI_BARIS_MODE}; padding: {T.SP_3}; text-align: left; font: inherit; color: {T.TEKS_JUDUL};
+  text-decoration: none; cursor: pointer; background: {T.LATAR_KARTU};
+  border: 1.5px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR};
+}}
+.pilihan-mode:hover {{ border-color: {T.ANAK_AKSEN}; }}
+.pm-teks {{ display: flex; flex-direction: column; min-width: 0; }}
+.pilihan-mode .mode-nama {{ font-family: {T.FONT_HEADLINE}; font-size: 1rem; font-weight: 800; }}
+.pilihan-mode .mode-detail {{ font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.ANAK_TEKS_REDUP}; }}
+.pm-ik {{
+  width: {_LEBAR_IKON_MODE}; height: {_LEBAR_IKON_MODE}; display: grid; place-items: center; border-radius: {T.RADIUS_KARTU};
+}}
+.pm-ik.lat {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
+.pm-ik.sim {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
+.pm-ik.fok {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}
+.pm-panah {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_ANGKA_DEWASA}; font-weight: 800; color: {T.ANAK_TEKS_REDUP}; }}
+.kotak-berjalan {{
+  display: flex; flex-direction: column; align-items: center; gap: {T.SP_1}; padding: {T.SP_4}; text-align: center;
+  background: {T.ANAK_PERHATIAN_LATAR}; border: {T.TEBAL_GARIS} solid {T.AKSEN_MURID_AMBER}; border-radius: {T.RADIUS_KARTU_BESAR};
+}}
+.kotak-berjalan p {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.kotak-berjalan .pm-ik {{ background: {T.LATAR_KARTU}; margin-bottom: {T.SP_1}; }}
+.kotak-berjalan .berjalan-judul {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_BAGIAN_DEWASA}; font-weight: 800; color: {T.TEKS_JUDUL}; }}
+.kotak-berjalan .berjalan-sisa {{
+  font-family: {T.FONT_HEADLINE}; font-size: {_HURUF_SISA}; font-weight: 800; line-height: 1; color: {T.ANAK_PERHATIAN_TEKS};
+  font-variant-numeric: tabular-nums;
+}}
+.peta-berjalan {{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.peta-berjalan li {{
+  display: grid; place-items: center; min-height: 2.25rem; font-family: {T.FONT_HEADLINE}; font-weight: 800;
+  font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_TEKS_REDUP}; background: {T.LATAR_KARTU};
+  border: 1.5px solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_SEDANG};
+}}
+.peta-berjalan li.isi {{ color: {T.AKSEN_TEAL_TUA}; background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN_LATAR}; }}
+.peta-berjalan li.kini {{ color: {T.TEKS_JUDUL}; border: 2px solid {T.TEKS_JUDUL}; }}
+.catatan-tengah {{ text-align: center; }}
+.label-mode.latihan {{ color: {T.AKSEN_TEAL_TUA}; background: {T.ANAK_AKSEN_LATAR}; }}
+.label-mode.simulasi {{ color: {T.ANAK_PERHATIAN_TEKS}; background: {T.ANAK_PERHATIAN_LATAR}; }}
+.nilai-terbaik-baris .label-mode {{ margin-left: {T.SP_2}; }}
 .kartu-awal {{ align-items: flex-start; }}
 .pilih-mode {{ display: flex; flex-direction: column; gap: {T.SP_3}; align-self: stretch; }}
 /* Tombol mode dua baris yang disengaja: nama mode di atas, "35 soal · 60 menit" di bawah (tidak patah acak di HP). */
@@ -313,7 +412,8 @@ GAYA_AWAL = f"""
 .bar-target-isi {{ height: 100%; background: {T.ANAK_AKSEN}; border-radius: {T.RADIUS_PIL}; }}
 .target-capai {{ font-weight: 800; color: {T.ANAK_BAIK_TEKS}; }}
 .nilai-terbaik {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
-.nilai-terbaik-baris {{ display: flex; align-items: baseline; justify-content: space-between; gap: {T.SP_3}; margin: 0; }}
+.nilai-terbaik-baris {{ display: flex; align-items: center; gap: {T.SP_2}; margin: 0; color: {T.ANAK_TEKS_REDUP}; }}
+.nilai-terbaik-baris strong {{ margin-left: auto; color: {T.TEKS_JUDUL}; }}
 .nilai-terbaik strong {{ font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_JUDUL_STITCH}; font-weight: 800; }}
 .latihan-terakhir {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
 .latihan-terakhir h2 {{ font-size: {T.UKURAN_BAGIAN_STITCH}; font-weight: 800; }}
@@ -329,8 +429,26 @@ GAYA_AWAL = f"""
 
 # ===== hasil anak: ringkasan, peta nomor, kelompok soal (hanya halaman anak, bukan guru) =====
 GAYA_HASIL_ANAK = f"""
-.hl-ringkas-anak {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; }}
-.hl-ringkas-anak .angka-besar {{ line-height: 1; }}
+.hl-ringkas-anak {{ display: flex; flex-direction: column; align-items: center; gap: {T.SP_1}; text-align: center; }}
+.hl-ringkas-anak .judul {{ font-size: {T.UKURAN_BAGIAN_STITCH}; }}
+.hl-ringkas-anak .angka-besar {{ line-height: 1; font-size: 2.5rem; color: {T.AKSEN_TEAL_TUA}; font-variant-numeric: tabular-nums; }}
+.hl-ringkas-anak .angka-besar small {{ font-size: {T.UKURAN_ANGKA_DEWASA}; color: {T.ANAK_TEKS_REDUP}; }}
+.hl-habis {{
+  display: inline-flex; align-items: center; gap: {T.SP_1}; padding: {T.SP_1} {T.SP_3}; font-size: {T.UKURAN_TEKS_LABEL};
+  font-weight: 800; color: {T.TEKS_GALAT}; background: {T.LATAR_GALAT}; border-radius: {T.RADIUS_PIL};
+}}
+.hl-bintang-besar {{ display: flex; gap: {T.SP_1}; font-size: {T.UKURAN_ANGKA_DEWASA}; line-height: 1; }}
+.hl-bintang-besar .nyala, .hl-ubin-bintang .nyala {{ color: {T.AKSEN_MURID_AMBER}; }}
+.hl-bintang-besar .padam, .hl-ubin-bintang .padam {{ color: {T.ANAK_NETRAL_LATAR}; }}
+.hl-ubin-topik {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.hl-ubin-topik li {{
+  display: flex; flex-direction: column; gap: 2px; padding: {T.SP_2} {T.SP_3}; font-family: {T.FONT_HEADLINE}; font-weight: 700;
+  font-size: {T.UKURAN_TEKS_LABEL}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU};
+}}
+.hl-ubin-bintang {{ letter-spacing: 2px; }}
+.aksi-hasil {{ flex-wrap: nowrap; }}
+.aksi-hasil > form {{ flex: 1 1 0; }}
+.aksi-hasil > .tombol {{ flex: 1 1 0; }}
 .hl-banding {{ font-weight: 700; color: {T.ANAK_BAIK_TEKS}; }}
 .hl-mode {{ margin: 0; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; color: {T.ANAK_TEKS_REDUP}; }}
 .peta {{ display: grid; grid-template-columns: repeat(10, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
@@ -339,7 +457,7 @@ GAYA_HASIL_ANAK = f"""
   min-height: {_LEBAR_PETA}; font-weight: 800; text-decoration: none; line-height: 1.2;
   color: {T.TEKS_JUDUL}; border: 2px solid transparent; border-radius: {T.RADIUS_SEDANG};
 }}
-.peta-nomor.hl-benar {{ color: {T.ANAK_BAIK_TEKS}; background: {T.ANAK_BAIK_LATAR}; border-color: {T.ANAK_BAIK_TEKS}; }}
+.peta-nomor.hl-benar {{ color: {T.ANAK_BAIK_TEKS}; background: {T.ANAK_BAIK_LATAR}; border-color: {T.ANAK_BAIK_LATAR}; }}
 .peta-nomor.hl-salah {{ color: {T.TEKS_GALAT}; background: {T.LATAR_GALAT}; border-color: {T.BORDER_GALAT}; }}
 .peta-nomor.hl-kosong-jawab {{ color: {T.ANAK_NETRAL_TEKS}; background: {T.ANAK_NETRAL_LATAR}; border: 2px dashed {T.BORDER_KONTROL}; }}
 .hl-kelompok {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
@@ -419,4 +537,26 @@ GAYA_BERANDA = f"""
 .lomba-beranda .bar-target-isi {{ height: 100%; background: {T.ANAK_AKSEN}; border-radius: {T.RADIUS_PIL}; }}
 .lomba-beranda .target-capai {{ font-weight: 800; color: {T.ANAK_BAIK_TEKS}; }}
 .lb-catatan {{ margin-top: {T.SP_3}; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_TEKS_REDUP}; }}
+
+/* Mockup Ruang Anak K8 (8 Des 2026): kartu navy, label amber, status sesi berjalan = pita amber, tombol lanjut koral,
+   tombol mulai teal, bar target amber; kartu besar = maskot di kiri judul, catatan jadi kotak netral di tengah. */
+.lomba-beranda {{ background: {T.TEKS_JUDUL}; border-color: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH}; }}
+.lomba-beranda h2 {{ color: {T.TEKS_PUTIH}; }}
+.lomba-beranda .murid-tahap-st {{ color: {T.AKSEN_MURID_AMBER}; font-weight: 800; }}
+.lomba-beranda .murid-ikon-topik-st {{ background: {T.LATAR_BENING_PUTIH}; color: {T.AKSEN_MURID_AMBER}; }}
+.lomba-beranda.besar .lb-kepala {{ display: grid; grid-template-columns: 72px 1fr; }}
+.lomba-beranda.besar .maskot-kartu {{ width: 72px; }}
+.lb-status {{ align-self: stretch; padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU};
+  background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; }}
+.lb-meta, .lomba-beranda .hitung-mundur, .lomba-beranda .target-teks {{ color: {T.ANAK_AKSEN_LATAR}; }}
+.lb-tombol, .lomba-beranda.besar .lb-tombol {{ background: {T.AKSEN_MURID_UTAMA}; color: {T.TEKS_PUTIH}; border-color: transparent;
+  border-radius: {T.RADIUS_PIL}; }}
+.lb-tombol:hover, .lomba-beranda.besar .lb-tombol:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
+.lb-tombol.koral {{ background: {T.AKSEN_KORAL_TUA}; }}
+.lb-tombol.koral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
+.lomba-beranda .bar-target {{ background: {T.GARIS_BENING_PUTIH}; }}
+.lomba-beranda .bar-target-isi {{ background: {T.AKSEN_MURID_AMBER}; }}
+.lomba-beranda .target-capai {{ color: {T.AKSEN_MURID_AMBER}; }}
+.lb-catatan {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS};
+  text-align: center; }}
 """

@@ -81,9 +81,10 @@ def _timer(sesi_id: int, sisa: int) -> str:
             f'data-hasil="{alamat_hasil(sesi_id)}">{mmss(sisa)}</div>')
 
 
-def _bilah(sesi_id: int, sisa: int, kiri: str) -> str:
-    """Topbar murid dengan timer di slot kanan, lalu label posisi ("Soal 1 dari 35") di bawahnya."""
-    return MS.topbar_murid(_timer(sesi_id, sisa)) + f'<p class="bilah-nomor">{kiri}</p>'
+def _bilah(sesi_id: int, sisa: int, judul: str) -> str:
+    """Topbar anak bersama, lalu bilah sesi navy (mockup Lomba layar 2): nama mode di kiri, timer amber di kanan."""
+    return (MS.topbar_murid() + f'<div class="bilah-sesi"><span class="bilah-judul">{html.escape(judul)}</span>'
+            f'{_timer(sesi_id, sisa)}</div>')
 
 
 def _tombol_nomor(nomor: int, aktif: bool, terjawab: bool, ragu: bool = False) -> str:
@@ -139,9 +140,9 @@ def _blok_isian(soal: K.SoalAnak, galat: bool, isi_galat: str) -> str:
 
 def _tombol_geser(nomor: int, jumlah: int) -> str:
     """Maju = tombol utama; mundur = sekunder. Pindah selalu menyimpan isian (teks bantuan isian menyebutnya)."""
-    sebelumnya = (f'<button type="submit" name="pindah" value="{nomor - 1}" class="tombol sekunder">'
+    sebelumnya = (f'<button type="submit" name="pindah" value="{nomor - 1}" class="tombol sekunder geser">'
                   f'\u2039\u00a0Sebelumnya</button>') if nomor > K.NOMOR_PERTAMA else ""
-    berikutnya = (f'<button type="submit" name="pindah" value="{nomor + 1}" class="tombol">'
+    berikutnya = (f'<button type="submit" name="pindah" value="{nomor + 1}" class="tombol teal geser">'
                   f'Berikutnya\u00a0\u203a</button>') if nomor < jumlah else ""
     return f'<div class="aksi">{sebelumnya}{berikutnya}</div>'
 
@@ -150,9 +151,10 @@ def _tombol_ragu(ragu: bool) -> str:
     """"Aku masih ragu" sebagai sakelar. Nilai yang dikirim = keadaan yang DIMINTA (kebalikan dari keadaan sekarang),
     jadi klik ganda tidak membalik tanda."""
     nilai = "0" if ragu else "1"
-    kelas = "tombol sekunder tombol-ragu" + (" dipilih" if ragu else "")
-    return (f'<div class="aksi"><button type="submit" name="ragu" value="{nilai}" class="{kelas}" '
-            f'aria-pressed="{"true" if ragu else "false"}">Aku masih ragu</button></div>')
+    kelas = "tombol-ragu" + (" dipilih" if ragu else "")
+    return (f'<button type="submit" name="ragu" value="{nilai}" class="{kelas}" '
+            f'aria-pressed="{"true" if ragu else "false"}"><span class="kotak-centang" aria-hidden="true"></span>'
+            'Aku masih ragu</button>')
 
 
 def _tombol_selesai(kosong: int) -> str:
@@ -176,15 +178,15 @@ def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sis
     panjang = int(jumlah) > JUMLAH_SOAL
     strip_atas = "" if panjang else _strip_nomor(soal.nomor, terjawab, jumlah, ragu)
     daftar_bawah = _daftar_nomor(soal.nomor, terjawab, jumlah, ragu) if panjang else ""
-    isi = f"""{_bilah(sesi_id, sisa, f"Soal {soal.nomor} dari {int(jumlah)}")}
+    posisi = f"Soal {soal.nomor} dari {int(jumlah)}" + (f" · {topik}" if topik else "")
+    isi = f"""{_bilah(sesi_id, sisa, judul)}
 <main class="isi"><h1 class="sr-saja">{judul}</h1>
 <form method="post" action="{alamat_jawab(sesi_id)}" novalidate>
 <button type="submit" name="aksi" value="simpan" class="sr-saja">Simpan</button>
 <input type="hidden" name="no" value="{soal.nomor}">
 {strip_atas}
-<section class="kartu"><p class="topik">{topik}</p>
-<p class="teks-soal">{html.escape(soal.teks)}</p>{gambar}{jawaban}</section>
-{_tombol_ragu(soal.nomor in ragu)}
+<section class="kartu kartu-soal"><p class="topik">{posisi}</p>
+<p class="teks-soal">{html.escape(soal.teks)}</p>{gambar}{jawaban}{_tombol_ragu(soal.nomor in ragu)}</section>
 {_tombol_geser(soal.nomor, jumlah)}
 {daftar_bawah}
 {_tombol_selesai(max(0, int(jumlah) - len(terjawab)))}

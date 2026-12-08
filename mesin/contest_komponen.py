@@ -15,6 +15,18 @@ UKURAN_MASKOT = 96
 _PERSEN_PENUH = 100
 
 
+_SVG = ('<svg width="{u}" height="{u}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{isi}</svg>')
+IKON_PIALA = _SVG.format(u=24, isi='<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4'
+                                   'M12 13v4M8 21h8M9 17h6"/>')
+_JAM = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+IKON_JAM = _SVG.format(u=22, isi=_JAM)
+IKON_JAM_KECIL = _SVG.format(u=16, isi=_JAM)
+_BINTANG = '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/>'
+IKON_BINTANG = _SVG.format(u=22, isi=_BINTANG)
+IKON_BINTANG_KECIL = _SVG.format(u=14, isi=_BINTANG)
+
+
 def bilah_beranda() -> str:
     """Topbar murid dengan satu tautan kembali ke beranda di slot kanan."""
     return MS.topbar_murid(f'<a class="tautan-beranda" href="{ALAMAT_BERANDA}">'

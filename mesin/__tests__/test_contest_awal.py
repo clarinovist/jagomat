@@ -44,16 +44,23 @@ def _badan(isi):
     return re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
 
 
+def _titik_target(isi):
+    """Pasangan (terisi, kosong) titik target di halaman awal; hanya span titik-target yang dihitung."""
+    titik = re.search(r'<span class="titik-target" aria-hidden="true">(.*?)</span>', isi).group(1)
+    return titik.count('<i class="on"></i>'), titik.count("<i></i>")
+
+
 # --- halaman awal: kepala dan aturan ---------------------------------------------------------------------
 
-def test_awal_memuat_tautan_beranda_maskot_judul_paket_dan_dua_tombol_mode():
+def test_awal_memuat_tautan_beranda_hero_judul_paket_dan_dua_tombol_mode():
     isi = _badan(_awal())
 
     assert '<a class="tautan-beranda" href="/murid">' in isi and "Beranda</a>" in isi
-    assert re.search(r'<img src="/aset/maskot-menunjuk-v3-96\.png" alt="" class="maskot-kartu"', isi)
-    assert '<h1 class="judul">Mode Lomba</h1>' in isi
-    assert '<span class="mode-nama">Latihan</span><span class="mode-detail">10 soal · 15 menit</span></button>' in isi
-    assert '<span class="mode-nama">Simulasi Lomba</span><span class="mode-detail">35 soal · 60 menit · seperti lomba asli</span></button>' in isi
+    assert "maskot" not in isi
+    assert '<section class="lomba-hero">' in isi and '<h1 class="judul">Mode Lomba</h1>' in isi
+    assert '<button type="submit" class="pilihan-mode">' in isi
+    assert '<span class="mode-nama">Latihan</span><span class="mode-detail">10 soal · 15 menit</span></span>' in isi
+    assert '<span class="mode-nama">Simulasi Lomba</span><span class="mode-detail">35 soal · 60 menit · seperti lomba asli</span></span>' in isi
     assert "Simulasi Lomba mirip lomba sungguhan: 30 pilihan ganda + 5 isian." in isi
 
 
@@ -68,14 +75,16 @@ def test_tombol_mode_mengikuti_durasi_paket_anak_bukan_angka_tetap():
 
     isi = _badan(W.halaman_awal(_ringkas(paket=paket)).decode())
 
-    assert '<span class="mode-nama">Latihan</span><span class="mode-detail">10 soal · 20 menit</span></button>' in isi and ">Mode Lomba</h1>" in isi
-    assert '<span class="mode-nama">Simulasi Lomba</span><span class="mode-detail">35 soal · 45 menit · seperti lomba asli</span></button>' in isi
+    assert '<span class="mode-nama">Latihan</span><span class="mode-detail">10 soal · 20 menit</span></span>' in isi and ">Mode Lomba</h1>" in isi
+    assert '<span class="mode-nama">Simulasi Lomba</span><span class="mode-detail">35 soal · 45 menit · seperti lomba asli</span></span>' in isi
 
 
-def test_catatan_waktu_tetap_berjalan_dan_jawaban_tersimpan():
-    isi = _awal()
+def test_catatan_waktu_hanya_tampil_saat_sesi_berjalan_dengan_jawaban_tersimpan():
+    idle = _awal()
+    berjalan = _awal(berjalan=_berjalan(), sisa_detik=700, terisi=frozenset({1}))
 
-    assert "Waktu terus berjalan walaupun kamu keluar dari halaman ini. Jawabanmu tetap tersimpan." in isi
+    assert W.CATATAN_WAKTU not in idle
+    assert "Waktu terus berjalan walaupun kamu keluar dari halaman ini. Jawabanmu tetap tersimpan." in berjalan
 
 
 def test_nama_acara_paket_tidak_tampil_ke_anak():
@@ -112,25 +121,28 @@ def test_lanjutkan_ke_soal_satu_bila_semua_terisi():
 
 # --- hitung mundur dan target ------------------------------------------------------------------------------
 
-def test_awal_menampilkan_hitung_mundur_dan_target_hari_ini_dengan_bar():
+def test_awal_menampilkan_hitung_mundur_dan_target_hari_ini_dengan_titik():
     isi = _awal(selesai_hari_ini=1)
 
     assert '<p class="hitung-mundur">Lomba tinggal 24 hari lagi</p>' in isi
-    assert "Target hari ini 1 dari 2" in isi and 'style="width:50%"' in isi
-    assert 'role="progressbar"' in isi and 'aria-valuenow="1"' in isi and 'aria-valuemax="2"' in isi
+    assert 'aria-label="Target hari ini 1 dari 2"' in isi and "<b>1 dari 2</b>" in isi
+    assert _titik_target(isi) == (1, 1)
+    assert 'class="bar-target"' not in isi and 'role="progressbar"' not in isi
     assert "Target hari ini tercapai!" not in isi
 
 
-def test_target_tercapai_menampilkan_ucapan_dan_bar_penuh():
+def test_target_tercapai_menampilkan_ucapan_dan_semua_titik_terisi():
     isi = _awal(selesai_hari_ini=2)
 
-    assert "Target hari ini tercapai!" in isi and 'style="width:100%"' in isi
+    assert "Target hari ini tercapai!" in isi and 'class="target-baris capai"' in isi
+    assert _titik_target(isi) == (2, 0)
 
 
-def test_target_melebihi_batas_tetap_tercapai_dengan_bar_tidak_lebih_dari_penuh():
+def test_target_melebihi_batas_tetap_tercapai_dengan_titik_tidak_lebih_dari_target():
     isi = _awal(selesai_hari_ini=5)
 
-    assert "Target hari ini 5 dari 2" in isi and 'style="width:100%"' in isi and 'aria-valuenow="2"' in isi
+    assert "Target hari ini 5 dari 2" in isi and 'class="target-baris capai"' in isi
+    assert _titik_target(isi) == (2, 0)
 
 
 def test_target_nol_tidak_tampil_sama_sekali():
@@ -216,7 +228,7 @@ def test_kartu_dengan_sesi_berjalan_menampilkan_status_sisa_terisi_dan_lanjutkan
     kartu = H.kartu_beranda(_ringkas(berjalan=_berjalan(9), sisa_detik=754, terisi=frozenset({1, 2}), nomor_lanjut=3))
 
     assert "Latihanmu masih berjalan" in kartu and "Sisa waktu 12:34" in kartu and "2 dari 10 soal terisi" in kartu
-    assert '<a class="lb-tombol" href="/murid/lomba/sesi/9?no=3">Lanjutkan</a>' in kartu and "Mulai latihan" not in kartu
+    assert '<a class="lb-tombol koral" href="/murid/lomba/sesi/9?no=3">Lanjutkan</a>' in kartu and "Mulai latihan" not in kartu
 
 
 def test_kartu_memuat_hitung_mundur_dan_target_hari_ini():
@@ -247,7 +259,7 @@ def test_kartu_beranda_tanpa_skrip_dan_tanpa_nama_acara():
 def test_awal_catatan_waktu_dan_simulasi_teks_kecil_tanpa_kotak_kuning_saat_idle():
     isi = _badan(_awal())
 
-    assert f'<p class="catatan-kecil">{W.CATATAN_WAKTU}</p>' in isi
+    assert W.CATATAN_WAKTU not in isi
     assert 'class="catatan-kecil">Simulasi Lomba mirip' in isi
     assert 'class="catatan"' not in isi
 
@@ -255,8 +267,8 @@ def test_awal_catatan_waktu_dan_simulasi_teks_kecil_tanpa_kotak_kuning_saat_idle
 def test_awal_sesi_berjalan_hanya_satu_kotak_catatan():
     isi = _badan(_awal(berjalan=_berjalan(), sisa_detik=700, terisi=frozenset({1})))
 
-    assert isi.count('class="catatan"') == 1 and "masih berjalan" in isi
-    assert f'<p class="catatan-kecil">{W.CATATAN_WAKTU}</p>' in isi
+    assert isi.count('class="kotak-berjalan"') == 1 and "masih berjalan" in isi
+    assert isi.count(W.CATATAN_WAKTU) == 1 and '<p class="catatan-kecil catatan-tengah">' in isi
 
 
 def test_kartu_beranda_punya_ikon_eyebrow_dan_judul_seperti_kartu_lain():

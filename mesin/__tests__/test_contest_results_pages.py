@@ -52,20 +52,22 @@ def _kartu(butir, **kw):
 
 # --- judul, nilai, waktu (teks yang dipakai tes Tahap 2) -----------------------------------
 
-@pytest.mark.parametrize("status,judul", [("dikumpul", "Sesi selesai!"), ("waktu_habis", "Waktu habis!")])
-def test_judul_nilai_dan_waktu_memakai_teks_tahap_dua(status, judul):
+@pytest.mark.parametrize("status,pola_h1", [("dikumpul", r'<h1 class="judul">Sesi selesai!</h1>'),
+                                                   ("waktu_habis", r'<h1 class="hl-habis"><svg[^>]*>.*?</svg>Waktu habis!</h1>')])
+def test_judul_nilai_dan_waktu_memakai_teks_tahap_dua(status, pola_h1):
     isi = _halaman(status=status)
 
-    assert f'<h1 class="judul">{judul}</h1>' in isi
-    assert '<p class="angka-besar"><span class="sr-saja">Nilai: </span>1/2</p>' in isi and "Waktu 5 menit" in isi
+    assert re.search(pola_h1, isi, flags=re.S)
+    assert '<p class="angka-besar"><span class="sr-saja">Nilai: </span>1<small>/2</small></p>' in isi and "Waktu 5 menit" in isi
     assert 'action="/murid/lomba/mulai"' in isi and "Latihan lagi" in isi
 
 
-def test_bar_nilai_per_topik_menampilkan_angka_benar_per_total():
+def test_ubin_nilai_per_topik_menampilkan_angka_benar_per_total_dan_bintang():
     isi = _halaman()
 
-    assert re.search(r'<span class="hl-topik-nama">Bilangan</span><svg [^>]*aria-label="Bilangan: 1 dari 2 benar".*?</svg>'
-                     r'<span class="hl-topik-angka">1/2 <span class="hl-bintang"', isi)
+    assert '<ul class="hl-ubin-topik">' in isi and '<span class="hl-ubin-nama">Bilangan</span>' in isi
+    assert '<span class="sr-saja">1 dari 2 benar, 1 bintang</span>' in isi
+    assert 'class="hl-topik-nama"' not in isi
 
 
 @pytest.mark.parametrize("benar,total,bintang", [(3, 3, 3), (2, 3, 2), (1, 3, 1), (0, 4, 1), (2, 2, 3)])
@@ -256,24 +258,35 @@ def _tanpa_gaya(isi):
     return re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
 
 
-@pytest.mark.parametrize("benar,berkas", [(10, "piala-v4"), (8, "piala-v4"), (7, "menyapa-v3"), (5, "menyapa-v3"),
-                                            (4, "berpikir-v3"), (0, "berpikir-v3")])
-def test_pose_maskot_menurut_persen_benar(benar, berkas):
+def _blok_bintang_besar(isi):
+    """Isi blok bintang besar hasil anak; ubin per topik juga memakai nyala/padam, jadi tidak ikut dihitung."""
+    return re.search(r'<p class="hl-bintang-besar"[^>]*>(.*?)</p>', isi, flags=re.S).group(1)
+
+
+@pytest.mark.parametrize("benar,nyala", [(10, 3), (9, 3), (8, 2), (7, 2), (5, 1), (4, 1), (0, 1)])
+def test_bintang_hasil_menurut_persen_benar(benar, nyala):
     butir = _sepuluh(salah=range(benar + 1, 11))
 
     isi = _halaman(butir=butir)
 
-    assert f"maskot-{berkas}-96.png" in isi and isi.count("/aset/maskot-") == 1
+    blok = _blok_bintang_besar(isi)
+    assert blok.count('class="nyala"') == nyala and blok.count('class="padam"') == 3 - nyala
+    assert f'aria-label="{nyala} bintang"' in isi
 
 
-@pytest.mark.parametrize("benar,naik,berkas", [(5, True, "naik-level-v4"), (0, True, "naik-level-v4"),
-                                               (5, False, "menyapa-v3"), (9, True, "piala-v4")])
-def test_pose_naik_level_bila_nilai_naik_tapi_belum_tinggi(benar, naik, berkas):
-    butir = _sepuluh(salah=range(benar + 1, 11))
+@pytest.mark.parametrize("naik", [False, True])
+def test_naik_tidak_mengubah_jumlah_bintang_hasil(naik):
+    butir = _sepuluh(salah=range(8, 11))
 
     isi = RP.halaman_hasil_anak(_hasil(butir=butir), "Naik 2 dari latihan sebelumnya", naik).decode()
 
-    assert f"maskot-{berkas}-96.png" in isi and isi.count("/aset/maskot-") == 1
+    assert _blok_bintang_besar(isi).count('class="nyala"') == 2
+
+
+def test_hasil_anak_tidak_memuat_maskot():
+    isi = _halaman()
+
+    assert "/aset/maskot-" not in isi and "maskot" not in _tanpa_gaya(isi)
 
 
 def test_waktu_menyebut_nilai_terbaik_hanya_bila_sesi_ini_terbaik():

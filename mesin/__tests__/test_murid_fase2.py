@@ -43,7 +43,7 @@ def _halaman(jumlah: int, terjawab=frozenset()) -> str:
 def test_simulasi_35_grid_nomor_dilipat_di_bawah_kartu_dan_tombol_geser():
     isi = _halaman(35, frozenset(range(1, 13)))
 
-    assert isi.index('<section class="kartu">') < isi.index('<details class="daftar-nomor">')
+    assert isi.index('<section class="kartu kartu-soal">') < isi.index('<details class="daftar-nomor">')
     assert isi.index('class="aksi"') < isi.index('<details class="daftar-nomor">')
     assert isi.index('<details class="daftar-nomor">') < isi.index('class="tombol tombol-kumpul"')
     assert "<summary>Semua nomor · 12 dari 35 terjawab</summary>" in isi
@@ -67,7 +67,7 @@ def test_simulasi_35_tombol_nomor_ada_di_form_yang_sama_dan_simpan_tetap_submit_
 def test_latihan_10_strip_nomor_tetap_di_atas_kartu_tanpa_details():
     isi = _halaman(10, frozenset({1}))
 
-    assert isi.index('<ol class="strip">') < isi.index('<section class="kartu">')
+    assert isi.index('<ol class="strip">') < isi.index('<section class="kartu kartu-soal">')
     assert "daftar-nomor" not in re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
 
 

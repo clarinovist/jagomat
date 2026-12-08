@@ -141,7 +141,7 @@ def test_layar_awal_anak_hanya_menampilkan_nilai_event_penugasan_aktif(kon, anak
     assert "6/10" in isi and "9/10" not in isi and "12/35" not in isi
     assert P.alamat_hasil(skenario.y1) in isi and P.alamat_hasil(skenario.y2) in isi
     assert P.alamat_hasil(skenario.x1) not in isi and P.alamat_hasil(skenario.x2) not in isi
-    assert KP.blok_target(1, 2) in isi and KP.blok_target(2, 2) not in isi
+    assert 'aria-label="Target hari ini 1 dari 2"' in isi and 'aria-label="Target hari ini 2 dari 2"' not in isi
 
 
 def test_kartu_beranda_hanya_menghitung_target_dan_nilai_event_penugasan_aktif(kon, anak):

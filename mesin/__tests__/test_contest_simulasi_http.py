@@ -137,7 +137,7 @@ def test_halaman_awal_menawarkan_latihan_dan_simulasi_dengan_menit_anak(s):
 
     teks = isi.decode()
     assert kode == 200
-    assert '<span class="mode-nama">Latihan</span><span class="mode-detail">10 soal · 20 menit</span></button>' in teks and '<span class="mode-nama">Simulasi Lomba</span><span class="mode-detail">35 soal · 75 menit · seperti lomba asli</span></button>' in teks
+    assert '<span class="mode-nama">Latihan</span><span class="mode-detail">10 soal · 20 menit</span></span>' in teks and '<span class="mode-nama">Simulasi Lomba</span><span class="mode-detail">35 soal · 75 menit · seperti lomba asli</span></span>' in teks
 
 
 def test_simulasi_35_soal_60_menit_dan_soal_35_bisa_dibuka(s):
@@ -239,9 +239,9 @@ def test_simulasi_sah_dihitung_satu_sesi_target_dan_hasil_dari_35(s):
     _, _, awal = raw(s, "/murid/lomba")
 
     teks = hasil.decode()
-    assert "12/35" in teks and ">Simulasi lagi</button>" in teks and 'name="mode" value="simulasi"' in teks
+    assert "12<small>/35</small>" in teks and ">Simulasi lagi</button>" in teks and 'name="mode" value="simulasi"' in teks
     assert ringkas.selesai_hari_ini == 1 and ringkas.terbaik_simulasi == 12 and ringkas.nilai_terbaik is None
-    assert "Simulasi terbaik" in awal.decode() and '<span class="label-mode">Simulasi</span>' in awal.decode()
+    assert "Simulasi terbaik" in awal.decode() and '<span class="label-mode simulasi">Simulasi</span>' in awal.decode()
 
 
 def test_simulasi_asal_asalan_tidak_dihitung_target_tetapi_tampil_di_riwayat(s):

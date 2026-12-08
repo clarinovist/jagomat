@@ -195,16 +195,16 @@ def test_tombol_maju_utama_dan_mundur_sekunder_dengan_nomor_tujuan_menyesuaikan_
 
     assert "\u2039\u00a0Sebelumnya" not in awal and "Berikutnya\u00a0\u203a" in awal
     assert "Berikutnya" not in akhir and "\u2039\u00a0Sebelumnya" in akhir
-    assert 'value="4" class="tombol sekunder">\u2039\u00a0Sebelumnya<' in tengah
-    assert 'value="6" class="tombol">Berikutnya\u00a0\u203a<' in tengah
+    assert 'value="4" class="tombol sekunder geser">\u2039\u00a0Sebelumnya<' in tengah
+    assert 'value="6" class="tombol teal geser">Berikutnya\u00a0\u203a<' in tengah
     assert "Soal 4 \u2190" not in tengah and "Soal 6 \u2192" not in tengah
 
 
 def test_tombol_maju_soal_isian_pendek_dan_bantuan_menyebut_pindah_ikut_menyimpan():
     isi = _html(_isian(nomor=4, jawaban="12"))
 
-    assert 'name="pindah" value="5" class="tombol">Berikutnya\u00a0\u203a<' in isi
-    assert 'name="pindah" value="3" class="tombol sekunder">\u2039\u00a0Sebelumnya<' in isi
+    assert 'name="pindah" value="5" class="tombol teal geser">Berikutnya\u00a0\u203a<' in isi
+    assert 'name="pindah" value="3" class="tombol sekunder geser">\u2039\u00a0Sebelumnya<' in isi
     assert "jawabanmu ikut tersimpan" in isi
 
 
@@ -222,8 +222,8 @@ def test_strip_nomor_tanpa_titik_atau_garis_putus_dan_nomor_terisi_berkelas_suda
 
     nomor = GAYA_LOMBA[GAYA_LOMBA.index("/* ===== strip nomor"):GAYA_LOMBA.index("/* ===== pilihan jawaban")]
     assert "dashed" not in nomor and "::after" not in nomor
-    assert re.search(r"\.nomor\.sudah \{ background: " + re.escape(T.ANAK_AKSEN) + "; color: " + re.escape(T.TEKS_PUTIH), nomor)
-    assert re.search(r"\.nomor\.aktif \{ box-shadow: [^;]*" + re.escape(T.TEKS_JUDUL), nomor)
+    assert re.search(r"\.nomor\.sudah \{ background: " + re.escape(T.ANAK_AKSEN_LATAR) + "; color: " + re.escape(T.AKSEN_TEAL_TUA), nomor)
+    assert re.search(r"\.nomor\.aktif \{ border: [^;]*" + re.escape(T.TEKS_JUDUL), nomor)
 
 
 # --- timer ----------------------------------------------------------------------------
@@ -302,15 +302,15 @@ def test_halaman_soal_tidak_memuat_kata_kunci_atau_pembahasan(nama):
 def test_tombol_ragu_belum_ditandai_menawarkan_nyala_tanpa_tampak_dipilih():
     isi = _html(_soal(nomor=3))
 
-    assert ('<button type="submit" name="ragu" value="1" class="tombol sekunder tombol-ragu" '
-            'aria-pressed="false">Aku masih ragu</button>') in isi
+    assert ('<button type="submit" name="ragu" value="1" class="tombol-ragu" '
+            'aria-pressed="false"><span class="kotak-centang" aria-hidden="true"></span>Aku masih ragu</button>') in isi
 
 
 def test_tombol_ragu_sudah_ditandai_menawarkan_mati_dan_tampak_dipilih():
     isi = _html(_soal(nomor=3), ragu=frozenset({3}))
 
-    assert ('<button type="submit" name="ragu" value="0" class="tombol sekunder tombol-ragu dipilih" '
-            'aria-pressed="true">Aku masih ragu</button>') in isi
+    assert ('<button type="submit" name="ragu" value="0" class="tombol-ragu dipilih" '
+            'aria-pressed="true"><span class="kotak-centang" aria-hidden="true"></span>Aku masih ragu</button>') in isi
 
 
 def test_tombol_ragu_hanya_untuk_nomor_soal_ini_bukan_nomor_lain_yang_ditandai():
@@ -345,7 +345,7 @@ def test_gaya_ragu_memakai_token_perhatian_anak_dan_setelah_sudah_agar_menang():
 
     assert re.search(r"\.nomor\.ragu \{ background: " + re.escape(T.ANAK_PERHATIAN_LATAR) + "; color: "
                      + re.escape(T.ANAK_PERHATIAN_TEKS), GAYA_LOMBA)
-    assert re.search(r"\.tombol-ragu\.dipilih \{ background: " + re.escape(T.ANAK_PERHATIAN_LATAR), GAYA_LOMBA)
+    assert re.search(r"\.tombol-ragu\.dipilih \.kotak-centang \{ background: " + re.escape(T.AKSEN_MURID_AMBER), GAYA_LOMBA)
     assert GAYA_LOMBA.index(".nomor.ragu") > GAYA_LOMBA.index(".nomor.sudah")
 
 
