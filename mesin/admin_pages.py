@@ -630,22 +630,23 @@ def form_tindakan_akun(
 
 
 def form_kelas_sekolah(data: Q.DetailSiswa, csrf: str, token: str) -> str:
-    """Aksi baru metadata, bukan form ubah level warisan."""
+    """Kelas sekolah sebaris di kartu Ringkasan anak (mockup): select, sandi admin, dan Simpan dalam satu form.
+
+    Field POST tetap (csrf, tinjauan, aksi, revisi_profil, kelas_sekolah, reauth); pemeriksaan tetap di server.
+    """
     return (
-        '<section class="admin-kartu admin-form-pendek"><h2>Ubah kelas sekolah</h2>'
-        '<p id="keterangan-kelas">%s</p>'
-        '<form method="post" action="/admin/siswa">'
+        '<form method="post" action="/admin/siswa" class="admin-form-baris">'
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="tinjauan" value="%s">'
         '<input type="hidden" name="aksi" value="student_school_grade_update">'
         '<input type="hidden" name="revisi_profil" value="%d">'
-        '<label for="admin-kelas-sekolah">Kelas sekolah (opsional)</label>'
-        '<select id="admin-kelas-sekolah" name="kelas_sekolah" aria-describedby="keterangan-kelas">%s</select>'
+        '<select name="kelas_sekolah" aria-label="Kelas sekolah" aria-describedby="keterangan-kelas">%s</select>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">Simpan kelas sekolah</button>'
-        '</form></section>'
-    ) % (_e(learning_profile_ui.KETERANGAN_KELAS), _e(csrf), _e(token),
-         data.siswa.revisi_profil, learning_profile_ui.opsi_kelas(data.siswa.kelas_sekolah))
+        '<button class="admin-tombol admin-tombol-kecil" type="submit">Simpan</button>'
+        '<p id="keterangan-kelas" class="admin-meta">%s</p>'
+        '</form>'
+    ) % (_e(csrf), _e(token), data.siswa.revisi_profil,
+         learning_profile_ui.opsi_kelas(data.siswa.kelas_sekolah), _e(learning_profile_ui.KETERANGAN_KELAS))
 
 
 def form_tindakan_siswa(data: Q.DetailSiswa, csrf: str, token_level: str, token_login: str = "") -> str:

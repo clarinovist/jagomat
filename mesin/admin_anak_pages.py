@@ -555,7 +555,7 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
     isi = (
         '<dl class="admin-rincian">'
         '<dt>Kode murid</dt><dd>%s</dd>'
-        '<dt>Kelas sekolah</dt><dd>%s %s</dd>'
+        '<dt>Kelas sekolah</dt><dd>%s</dd>'
         '<dt>Guru / kelompok</dt><dd>%s</dd>'
         '<dt>Paket</dt><dd>%s <span class="admin-meta">%s</span></dd>'
         '<dt>Konteks latihan</dt><dd>Profil %s</dd>'
@@ -566,12 +566,12 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
         '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=perkembangan">Buka laporan</a></div>'
         % (
             _kode_html(data.kode),
-            e(_kelas(anak.kelas_sekolah)), tautan_kelas,
+            form_kelas or ("%s %s" % (e(_kelas(anak.kelas_sekolah)), tautan_kelas)),
             _guru_kelompok(data), paket, e(catatan_paket), e(anak.tingkat),
             anak.jumlah_sesi, anak.id, anak.id,
         )
     )
-    return _kartu("Ringkasan anak", isi) + form_kelas
+    return _kartu("Ringkasan anak", isi)
 
 
 def _paket(data: B.DetailAnak) -> str:

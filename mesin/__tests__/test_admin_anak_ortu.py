@@ -274,7 +274,7 @@ def _nilai(isi, nama):
 
 def test_form_kelas_sekolah_dan_tautan_orang_tua_pindah_tanpa_mengubah_isian(data):
     isi = _halaman(data, "%s&id=%d" % (RUTE_DAFTAR, data.anak["aktif"]))
-    assert "Ubah kelas sekolah" in isi and "guru-lembaga" in isi
+    assert 'aria-label="Kelas sekolah"' in isi and "Ubah kelas sekolah" not in isi and "guru-lembaga" in isi
     assert _isian_form(isi, "/admin/siswa") == {"csrf", "tinjauan", "aksi", "revisi_profil", "reauth"}
     assert 'name="kelas_sekolah"' in isi and 'name="reauth"' in isi
     badan = _badan_form(isi, "/admin/siswa")
