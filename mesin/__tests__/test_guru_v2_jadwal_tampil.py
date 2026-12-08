@@ -47,3 +47,18 @@ def test_detail_kelompok_tanpa_id_mentah_dan_tabel_lebar_penuh():
     assert "Mini Class · Sel &amp; Sab 09.00 · 2 anak" in isi
     assert "<h3>Target kelompok</h3>" in isi and "Target kelompok:" not in isi
     assert isi.index("Anak di kelompok ini") < isi.index("Laporan sesi kelompok")
+
+
+def test_kisi_meringkas_jam_kosong_berurutan_sesuai_rentang():
+    from datetime import date, datetime
+    senin = date(2026, 11, 23)
+    sesi = [{"wib": datetime(2026, 11, 24, 9, 0)}, {"wib": datetime(2026, 11, 25, 16, 0)}]
+    pg_blok = pg._blok
+    try:
+        pg._blok = lambda s, data: "<i>sesi</i>"
+        isi = pg._kisi({"senin": senin, "sesi": sesi, "hari_ini": senin})
+    finally:
+        pg._blok = pg_blok
+    assert "10.00–16.00 tidak ada jadwal" in isi
+    assert ">13.00</div>" not in isi and ">09.00</div>" in isi and ">16.00</div>" in isi
+    assert "17.00–21.00 tidak ada jadwal" in isi

@@ -22,6 +22,7 @@ from guru_panel_pages import _wib as _ke_wib, jam, tanggal_panjang, tanggal_pend
 
 P = S.P
 _HARI_PENDEK = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+JEDA_MINIMAL_JAM = 3  # jam kosong berurutan sebanyak ini diringkas jadi satu garis "tidak ada jadwal" (mockup)
 _BULAN_PENDEK = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
 
@@ -304,6 +305,15 @@ def _kisi(data: Mapping) -> str:
         for i, tgl in enumerate(hari)
     )
     baris = []
+    jeda = []  # (jam, baris HTML) kosong berurutan yang belum ditulis
+
+    def _tulis_jeda():
+        if len(jeda) >= JEDA_MINIMAL_JAM:
+            baris.append('<div class="%sputus">%02d.00–%02d.00 tidak ada jadwal</div>' % (P, jeda[0][0], jeda[-1][0] + 1))
+        else:
+            baris.extend(isi for _, isi in jeda)
+        jeda.clear()
+
     for jam_v in range(9, 21):
         sel = []
         kosong = True
@@ -315,10 +325,13 @@ def _kisi(data: Mapping) -> str:
             else:
                 luar = " luar" if tgl.weekday() >= 5 else ""
                 sel.append('<div class="%ssel%s"></div>' % (P, luar))
-        if kosong and jam_v == 12:
-            baris.append('<div class="%sputus">12.00–15.00 tidak ada jadwal</div>' % P)
+        isi = '<div class="%sjm">%02d.00</div>%s' % (P, jam_v, "".join(sel))
+        if kosong:
+            jeda.append((jam_v, isi))
             continue
-        baris.append('<div class="%sjm">%02d.00</div>%s' % (P, jam_v, "".join(sel)))
+        _tulis_jeda()
+        baris.append(isi)
+    _tulis_jeda()
     leg = (
         ('b-private', 'Private'), ('b-mini', 'Mini Class'), ('b-ganti', 'Pengganti'),
         ('b-ulang', 'Jadwal ulang'), ('b-batal', 'Batal'), ('selesai', 'Sudah lewat'),
