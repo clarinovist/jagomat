@@ -72,6 +72,12 @@ COPY_MENUNGGU_JUDUL = "Bukti sudah kami terima."
 COPY_DITOLAK_JUDUL = "Bukti belum sesuai."
 COPY_DITOLAK = "Unggah bukti yang benar sebelum batas waktu."
 COPY_ALASAN = "Alasan dari tim:"
+COPY_BATAS_LENCANA = ("kuning", "Dibantu tim")
+COPY_BATAS_LABEL = "Batas unggah tercapai"
+COPY_BATAS_JUDUL = "Tim yang akan membantu"
+COPY_BATAS_ISI = "Bukti untuk tagihan ini sudah mencapai batas unggah, jadi kotak unggah ditutup supaya tidak dobel."
+COPY_BATAS_ALASAN = "Alasan penolakan terakhir: %s."
+COPY_BATAS_HUBUNGI = "Hubungi tim lewat WhatsApp untuk menyelesaikannya."
 COPY_SR_SELESAI = " (selesai)"
 COPY_SR_SEKARANG = " (tahap sekarang)"
 
@@ -147,6 +153,7 @@ class Pembayaran:
     label_selesai: str = ""                          # lencana tahap selesai, mis. "Kedaluwarsa"
     daftar_tahap_lunas: bool = True                  # False bila cara bayar lunas tak pasti transfer (mis. QRIS)
     waktu: Tuple[str, str, str] = ("", "", "")       # waktu ledger (UTC naif): tagihan dibuat, bukti terakhir, putusan
+    batas_unggah: bool = False                       # bukti sudah mencapai batas: kotak unggah ditutup, tim membantu
 
     def __post_init__(self) -> None:
         if self.tahap not in TAHAP:
@@ -352,7 +359,7 @@ def _daftar_tahap(p: Pembayaran) -> str:
 
 
 def _kartu_status(p: Pembayaran) -> str:
-    nada, teks = COPY_LENCANA[p.tahap]
+    nada, teks = COPY_BATAS_LENCANA if p.batas_unggah else COPY_LENCANA[p.tahap]
     kepala = f'<div class="by-kepala-k"><h2>{_e(p.produk)}</h2><span class="by-chip by-chip-{nada}">{_e(teks)}</span></div>'
     return _kartu(kepala + _daftar_tahap(p))
 
@@ -399,6 +406,13 @@ def _tautan(p: Pembayaran) -> str:
     return f'<p class="by-tautan">{isi}</p>'
 
 
+def _kartu_batas(p: Pembayaran) -> str:
+    """Kartu kuning batas unggah (mockup Pembayaran 8 Des 2026, layar 5): tanpa kotak unggah, tim yang membantu."""
+    alasan = " " + COPY_BATAS_ALASAN % p.alasan_tolak if p.alasan_tolak else ""
+    teks = f"{COPY_BATAS_ISI}{alasan} {COPY_BATAS_HUBUNGI}"
+    return C.kartu_status("kuning", COPY_BATAS_LABEL, COPY_BATAS_JUDUL, f"<p>{_e(teks)}</p>", level=2)
+
+
 def _kartu_selesai(p: Pembayaran) -> str:
     nada, teks = p.info
     return C.kartu_status(nada, p.label_selesai or teks, p.produk, f"<p>{_e(teks)}</p>", level=2)
@@ -411,6 +425,10 @@ def _bagian_bayar(p: Pembayaran) -> str:
 def isi(p: Pembayaran) -> str:
     """HTML isi halaman Pembayaran (tanpa bingkai) sesuai tahap; diawali penanda tersembunyi `KELAS_PENANDA`."""
     kepala = f'<span class="{KELAS_PENANDA}" hidden></span>' + _untuk(p)
+    if p.batas_unggah and p.tahap == TAHAP_BAYAR:
+        return kepala + _kartu_produk(p) + _kartu_tagihan(p) + _kartu_batas(p) + _tombol_ortu(p)
+    if p.batas_unggah and p.tahap == TAHAP_TOLAK:
+        return kepala + _kartu_status(p) + _kartu_batas(p) + _tombol_ortu(p)
     if p.tahap == TAHAP_BAYAR:
         return kepala + _bagian_bayar(p) + _tautan(p)
     if p.tahap == TAHAP_TOLAK:

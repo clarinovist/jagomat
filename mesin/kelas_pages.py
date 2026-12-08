@@ -570,7 +570,8 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
                       guru_lanjutan: Optional[str] = None) -> byr.Pembayaran:
     tahap = _TAHAP_KELAS.get(tagihan.status, byr.TAHAP_SELESAI)
     unggah = None
-    if tagihan.status in _BOLEH_UNGGAH:
+    batas_unggah = tagihan.status in _BOLEH_UNGGAH and tagihan.jumlah_bukti >= h.MAKS_BUKTI
+    if tagihan.status in _BOLEH_UNGGAH and not batas_unggah:
         unggah = byr.FormAksi(f"{RUTE_BUKTI}?kode={tagihan.kode_paket}", token_untuk(AKSI_BUKTI + tagihan.kode_paket),
                               COPY_TOMBOL_UNGGAH_ULANG if tagihan.status == k.STATUS_DITOLAK else COPY_TOMBOL_UNGGAH)
     lanjutan = guru_lanjutan is not None
@@ -586,7 +587,7 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
         setelah_lunas=COPY_LALU_LANJUTAN if lanjutan else _setelah_lunas(paket, kelas_label),
         tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas)),
         tombol_lunas=_tombol_lunas_paket(paket, lanjutan), tautan=tautan,
-        label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "")
+        label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "", batas_unggah=batas_unggah)
 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,

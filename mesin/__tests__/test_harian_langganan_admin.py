@@ -371,3 +371,20 @@ def test_bukti_menunggu_muncul_di_lencana_sidebar_dan_perlu_ditangani(hidup, men
     assert "Langganan Latihan Harian: transfer menunggu verifikasi" in perhatian
     assert 'href="%s?order=%s"' % (DETAIL, oid) in perhatian
     assert "Anak Alfa" not in perhatian and "murid-a" not in perhatian
+
+
+def test_setelah_diperpanjang_di_halaman_bayar_sama_dengan_akses_yang_ditulis(hidup, menunggu, admin, jam):
+    """Baris "Setelah diperpanjang" memakai rumus putusan setuju yang sama, bukan aritmetika bulan tersendiri."""
+    from harian_kit import halaman as halaman_murid
+    murid, oid = menunggu
+    putus(hidup, admin, SETUJUI, oid)
+    jam.maju_jam(24 * 5)
+    assert buat(hidup, murid, "tahunan")[0] == 303
+    isi = halaman_murid(hidup, murid)
+    isi = isi.decode() if isinstance(isi, bytes) else isi
+    assert "Setelah diperpanjang" in isi and "23 Des 2027" in isi
+    assert unggah(hidup, murid, PNG)[0] == 303
+    assert putus(hidup, admin, SETUJUI, order_id(hidup))[0] == 303
+    with hidup.buka() as kon:
+        akhir = kon.execute("SELECT berakhir FROM harian_akses ORDER BY id DESC LIMIT 1").fetchone()["berakhir"]
+    assert akhir == "2027-12-23T03:00:00"

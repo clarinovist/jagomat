@@ -94,13 +94,21 @@ COPY_TOMBOL_UNGGAH = "Unggah bukti"
 COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
 # Halaman Pembayaran (susunan bersama `pembayaran_pages`)
 COPY_PRODUK = "Latihan Harian tanpa batas"
+COPY_PRODUK_BILAH = "Latihan Harian"
 COPY_KET_PAKET = "Paket %s"
+COPY_KET_BULANAN = "Berhenti kapan saja"
+COPY_KET_TAHUNAN = "Bayar sekali untuk 12 bulan"
+COPY_KET_PERPANJANG = "Perpanjangan · %s"
 COPY_RINCI_PERIODE = "Periode"
 COPY_RINCI_ISI = "Isi"
-COPY_RINCI_ISI_NILAI = "Sesi Latihan Harian tanpa batas setiap hari"
+COPY_RINCI_ISI_NILAI = "Tingkat 1–6, Tantangan OSN, lencana"
 COPY_RINCI_AKTIF_SAMPAI = "Aktif sekarang sampai"
+COPY_RINCI_SETELAH = "Setelah diperpanjang"
+COPY_RINCI_AKTIF = "Aktif"
+COPY_RINCI_AKTIF_NILAI = "%d bulan sejak disetujui"
 COPY_INFO_HEMAT = "Hemat %s dibanding %d × %s."
 COPY_LALU = ("Setelah lunas: langsung aktif", "Latihan Harian tanpa batas terbuka di akun anak begitu bukti disetujui.")
+COPY_LALU_PERPANJANG = ("Setelah lunas: langsung lanjut", "Latihan Harian %s tidak terputus.")
 COPY_LALU_TAUTAN_BULANAN = "Perpanjang 1 bulan · %s"
 COPY_LALU_TAUTAN_TAHUNAN = "Ganti ke tahunan · %s"
 COPY_TAHAP_AKHIR = "Langganan aktif"
@@ -262,11 +270,25 @@ def _info_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
     return "", ""
 
 
-def _rincian_tagihan(r: ringkas.Ringkasan, paket: h.Paket) -> tuple:
-    """Periode dan isi; saat perpanjangan juga tanggal berakhir langganan sekarang (perpanjangan menyambung dari sana)."""
+def _keterangan(r: ringkas.Ringkasan, paket: h.Paket) -> str:
+    """Keterangan produk (mockup Pembayaran): bulanan/tahunan; perpanjangan diawali 'Perpanjangan · '."""
+    dasar = {h.PAKET_BULANAN: COPY_KET_BULANAN, h.PAKET_TAHUNAN: COPY_KET_TAHUNAN}.get(paket.kode,
+                                                                                    COPY_KET_PAKET % paket.nama)
+    if not r.langganan_aktif:
+        return dasar
+    return COPY_KET_PERPANJANG % (dasar[:1].lower() + dasar[1:])
+
+
+def _rincian_tagihan(r: ringkas.Ringkasan, paket: h.Paket, berakhir_baru: Optional[str] = None) -> tuple:
+    """Periode dan isi; perpanjangan: tanggal berakhir sekarang + setelah diperpanjang (`berakhir_baru`, rumus yang sama
+    dengan saat disetujui); langganan baru: lama aktif dihitung sejak disetujui (tanggalnya belum pasti)."""
     rincian = ((COPY_RINCI_PERIODE, _periode(paket)), (COPY_RINCI_ISI, COPY_RINCI_ISI_NILAI))
     if r.langganan_aktif and r.berakhir:
         rincian += ((COPY_RINCI_AKTIF_SAMPAI, tanggal_berakhir(r.berakhir)),)
+        if berakhir_baru:
+            rincian += ((COPY_RINCI_SETELAH, tanggal_berakhir(berakhir_baru)),)
+    elif not r.langganan_aktif:
+        rincian += ((COPY_RINCI_AKTIF, COPY_RINCI_AKTIF_NILAI % paket.bulan),)
     return rincian
 
 
@@ -298,8 +320,15 @@ def _tautan_setelah_lunas(r: ringkas.Ringkasan, paket_dibayar) -> tuple[tuple[st
     return tuple(hasil)
 
 
+def _setelah_lunas(r: ringkas.Ringkasan, nama_anak: str) -> tuple:
+    if not r.langganan_aktif:
+        return COPY_LALU
+    judul, kalimat = COPY_LALU_PERPANJANG
+    return judul, kalimat % (nama_anak or "anak")
+
+
 def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
-               identitas: Optional["Identitas"] = None) -> byr.Pembayaran:
+               identitas: Optional["Identitas"] = None, berakhir_baru: Optional[str] = None) -> byr.Pembayaran:
     """Isi halaman Pembayaran untuk tagihan langganan terbuka (`harian_langganan_store.Tampilan`)."""
     paket = tampil.paket
     ditolak = tampil.status == h.STATUS_DITOLAK
@@ -307,16 +336,16 @@ def pembayaran(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
     if rekening is not None and tampil.boleh_unggah:
         unggah = byr.FormAksi(RUTE_BUKTI, token_untuk(AKSI_BUKTI),
                               COPY_TOMBOL_UNGGAH_ULANG if ditolak else COPY_TOMBOL_UNGGAH)
-    catatan = COPY_BATAS_BUKTI if unggah is None and tampil.jumlah_bukti >= h.MAKS_BUKTI else ""
+    batas_unggah = rekening is not None and unggah is None and tampil.jumlah_bukti >= h.MAKS_BUKTI
     ident = identitas if identitas is not None else _IDENTITAS_KOSONG
     return byr.Pembayaran(
-        produk=COPY_PRODUK, keterangan=COPY_KET_PAKET % paket.nama, tahap=_TAHAP_HARIAN.get(tampil.status, byr.TAHAP_BAYAR),
+        produk=COPY_PRODUK, keterangan=_keterangan(r, paket), tahap=_TAHAP_HARIAN.get(tampil.status, byr.TAHAP_BAYAR),
         untuk=ident.nama, kelas=ident.kelas, kode_murid=ident.kode_murid, ikon="lh",
-        rincian=_rincian_tagihan(r, paket),
+        rincian=_rincian_tagihan(r, paket, berakhir_baru),
         baris=(("Latihan Harian, " + _periode(paket), paket.rupiah),), info=_info_tagihan(r, paket),
         nominal=tampil.nominal, rekening=_rekening_baris(rekening), batas=tampil.kedaluwarsa,
-        alasan_tolak=tampil.alasan_tolak or "", form_unggah=unggah, catatan_bayar=catatan,
-        setelah_lunas=COPY_LALU, setelah_lunas_tautan=_tautan_setelah_lunas(r, paket),
+        alasan_tolak=tampil.alasan_tolak or "", form_unggah=unggah, batas_unggah=batas_unggah,
+        setelah_lunas=_setelah_lunas(r, ident.nama), setelah_lunas_tautan=_tautan_setelah_lunas(r, paket),
         tahap_akhir=COPY_TAHAP_AKHIR)
 
 
@@ -350,15 +379,15 @@ def _badan(r: ringkas.Ringkasan, rekening, token_untuk: TokenUntuk) -> str:
 
 def halaman_langganan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: TokenUntuk,
                       tautan_paket: bool = False, identitas: Optional["Identitas"] = None,
-                      waktu: tuple = byr.WAKTU_KOSONG) -> bytes:
+                      waktu: tuple = byr.WAKTU_KOSONG, berakhir_baru: Optional[str] = None) -> bytes:
     """Halaman /murid/langganan: status akses + (pilih paket | tagihan terbuka).
 
     `tautan_paket` (pemanggil menyalakannya hanya saat sakelar PAKET_BELAJAR aktif) menambah satu tautan kecil ke
     `/murid/paket`; mati = byte halaman sama dengan sebelum parameter ini ada.
     """
     if tampil is not None:  # tagihan terbuka: halaman Pembayaran yang sama dengan produk lain, tanpa pilih paket
-        data = replace(pembayaran(r, tampil, rekening, token_untuk, identitas), waktu=waktu)
-        return _bungkus(byr.isi(data), byr.COPY_JUDUL, topbar_produk=f"{COPY_PRODUK} · {tampil.paket.nama}")
+        data = replace(pembayaran(r, tampil, rekening, token_untuk, identitas, berakhir_baru), waktu=waktu)
+        return _bungkus(byr.isi(data), byr.COPY_JUDUL, topbar_produk=f"{COPY_PRODUK_BILAH} · {tampil.paket.nama}")
     return _bungkus(_badan(r, rekening, token_untuk) + (kelas_pages.tautan_masuk() if tautan_paket else ""))
 
 

@@ -488,3 +488,11 @@ def test_semua_layar_alur_paket_membawa_penanda_lebar_hp_tepat_sekali():
     ]
     for isi in layar:
         assert isi.count(halaman.PENANDA_LEBAR_HP) == 1
+
+
+def test_kelas_batas_bukti_tercapai_kotak_unggah_ditutup_dan_tim_membantu():
+    import harian_langganan_dasar as h
+    html = _tagih(_tagihan(status=k.STATUS_DITOLAK, bukti=h.MAKS_BUKTI))
+    assert byr.COPY_BATAS_JUDUL in _teks(html) and 'enctype="multipart/form-data"' not in html
+    masih = _tagih(_tagihan(status=k.STATUS_DITOLAK, bukti=h.MAKS_BUKTI - 1))
+    assert byr.COPY_BATAS_JUDUL not in masih and 'enctype="multipart/form-data"' in masih

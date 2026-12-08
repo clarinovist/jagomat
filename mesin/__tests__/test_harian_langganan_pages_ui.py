@@ -302,3 +302,32 @@ def test_tautan_paket_belajar_hanya_bila_diminta():
     assert 'href="/murid/paket"' in dengan and dengan.count('href="/murid/paket"') == 1
     assert "Belajar bersama Guru" in _teks(dengan)
     assert halaman.halaman_langganan(_gratis(), None, REKENING, _token, tautan_paket=False) == bawaan
+
+
+# --- teks dan perpanjangan ikut mockup Pembayaran (keputusan Pemilik 8 Des 2026) ------------------------------------
+
+def test_teks_langganan_baru_ikut_mockup():
+    html = _halaman(_gratis(), _tampil())
+    teks = _teks(html)
+    assert "Berhenti kapan saja" in teks and "Tingkat 1–6, Tantangan OSN, lencana" in teks
+    assert "Aktif 1 bulan sejak disetujui" in teks and "Latihan Harian · Bulanan" in teks
+    assert "Paket Bulanan" not in teks and "Setelah diperpanjang" not in teks
+    tahunan = _teks(_halaman(_gratis(), _tampil(paket="tahunan")))
+    assert "Bayar sekali untuk 12 bulan" in tahunan and "12 bulan sejak disetujui" in tahunan
+
+
+def test_perpanjangan_menyebut_tanggal_setelah_diperpanjang_dan_tidak_terputus():
+    html = halaman.halaman_langganan(_aktif(), _tampil(), REKENING, _token,
+                                     berakhir_baru="2027-01-23T03:00:00").decode().split("</head>", 1)[1]
+    teks = _teks(html)
+    assert "Perpanjangan · berhenti kapan saja" in teks
+    assert "Aktif sekarang sampai 23 Des 2026" in teks and "Setelah diperpanjang 23 Jan 2027" in teks
+    assert "Setelah lunas: langsung lanjut" in teks and "Latihan Harian anak tidak terputus." in teks
+    assert "Aktif 1 bulan sejak disetujui" not in teks
+
+
+def test_langganan_batas_unggah_kartu_tim_membantu_tanpa_form():
+    html = _halaman(_gratis(), _tampil(dasar.STATUS_DITOLAK, alasan="Buram", jumlah_bukti=dasar.MAKS_BUKTI, boleh=False))
+    teks = _teks(html)
+    assert byr.COPY_BATAS_JUDUL in teks and "Alasan penolakan terakhir: Buram." in teks and "WhatsApp" in teks
+    assert "<form" not in html and byr.COPY_DITOLAK not in teks and halaman.COPY_BATAS_BUKTI not in teks

@@ -18,7 +18,7 @@ from pesanan_dasar import (
     STATUS_PERLU_DIPERIKSA, STATUS_SUDAH_DIBAYAR,
 )
 from pesanan_permukaan import Rute
-from pesanan_transfer_pages import AKSI_BUKTI, AKSI_TAGIHAN, COPY_BATAS_TERCAPAI, rupiah
+from pesanan_transfer_pages import AKSI_BUKTI, AKSI_TAGIHAN, rupiah
 from schema_transfer import MAKS_BUKTI
 
 COPY_PRODUK = "Peta Kemampuan"
@@ -69,12 +69,13 @@ def _form_unggah(tampil, token_untuk, rute: Rute) -> Optional[byr.FormAksi]:
     return byr.FormAksi(rute.bukti, token_untuk(AKSI_BUKTI), teks)
 
 
-def _catatan(tampil, unggah) -> str:
-    if tampil.nominal is None:
-        return COPY_PENGANTAR_TAGIHAN
-    if unggah is None and tampil.jumlah_bukti >= MAKS_BUKTI:
-        return COPY_BATAS_TERCAPAI
-    return ""
+def _catatan(tampil) -> str:
+    return COPY_PENGANTAR_TAGIHAN if tampil.nominal is None else ""
+
+
+def _batas_unggah(tampil, unggah) -> bool:
+    """Bukti sudah mencapai batas: kotak unggah ditutup, tim yang membantu (mockup Pembayaran 8 Des 2026)."""
+    return tampil.nominal is not None and unggah is None and tampil.jumlah_bukti >= MAKS_BUKTI
 
 
 def pembayaran(tampil, rekening, token_untuk, rute: Rute, nama_anak: str = "", kelas: str = "",
@@ -93,8 +94,8 @@ def pembayaran(tampil, rekening, token_untuk, rute: Rute, nama_anak: str = "", k
         kelas=kelas, kode_murid=kode_murid, ikon="peta", rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),),
         info=("hijau", info_teks), nominal=tampil.nominal, rekening=_rekening(rekening), batas=tampil.kedaluwarsa,
         alasan_tolak=tampil.alasan_tolak or "", form_tagihan=form_tagihan, form_unggah=unggah,
-        catatan_bayar=_catatan(tampil, unggah), setelah_lunas=(COPY_LALU[0], COPY_LALU[1] % anak),
-        tahap_akhir=COPY_TAHAP_AKHIR)
+        catatan_bayar=_catatan(tampil), batas_unggah=_batas_unggah(tampil, unggah),
+        setelah_lunas=(COPY_LALU[0], COPY_LALU[1] % anak), tahap_akhir=COPY_TAHAP_AKHIR)
 
 
 def pembayaran_lunas(nama_anak: str = "", kelas: str = "", kode_murid: str = "") -> byr.Pembayaran:

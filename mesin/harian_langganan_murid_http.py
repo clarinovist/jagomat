@@ -27,6 +27,7 @@ import database
 import harian_langganan_berkas as berkas
 import harian_langganan_dasar as h
 import harian_langganan_pages as halaman
+import harian_langganan_putusan as putusan
 import harian_langganan_ringkas as ringkas
 import harian_langganan_store as store
 import paket_belajar_gate
@@ -93,13 +94,15 @@ def _get_halaman(penangan, principal, siswa_id: int) -> None:
             r = ringkas.ringkasan(kon, siswa_id, kini)
             tampil = store.tampilan_terbuka(kon, siswa_id, kini)
             waktu = pembayaran_waktu.KOSONG if tampil is None else pembayaran_waktu.harian(kon, tampil.order_id)
+            berakhir_baru = (putusan.berakhir_bila_disetujui(kon, siswa_id, tampil.paket.kode, kini)
+                             if tampil is not None and r.langganan_aktif else None)
     except _GALAT_LAYANAN:
         _info(penangan, "Belum bisa diproses", halaman.COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
         return
     identitas = None if tampil is None else pembayaran_identitas.baca(siswa_id)
     penangan._kirim_privat(halaman.halaman_langganan(r, tampil, rekening, _token_untuk(penangan, principal),
                                                      tautan_paket=paket_belajar_gate.aktif(), identitas=identitas,
-                                                     waktu=waktu))
+                                                     waktu=waktu, berakhir_baru=berakhir_baru))
 
 
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:

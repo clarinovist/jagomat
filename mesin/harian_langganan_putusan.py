@@ -109,9 +109,22 @@ def _rantai_akses(kon, siswa_id: int, kini: str) -> tuple:
     return terakhir["berakhir"], rantai[-1]["mulai"], sum(b["bulan"] for b in rantai)
 
 
+def _berakhir_rantai(jangkar: str, bulan_terpakai: int, kode_paket: str) -> str:
+    return h.tambah_bulan_wib(jangkar, bulan_terpakai + h.PAKET[kode_paket].bulan)
+
+
+def berakhir_bila_disetujui(kon, siswa_id: int, kode_paket: str, sekarang) -> str:
+    """Akhir akses bila order paket `kode_paket` anak ini disetujui pada `sekarang`; rumus sama dengan `_tulis_akses`.
+
+    Hanya SELECT (dipakai halaman Pembayaran perpanjangan: baris "Setelah diperpanjang").
+    """
+    _mulai, jangkar, bulan_terpakai = _rantai_akses(kon, siswa_id, h.ke_baku(sekarang))
+    return _berakhir_rantai(jangkar, bulan_terpakai, kode_paket)
+
+
 def _tulis_akses(kon, order, verifikasi_id: int, kini: str) -> None:
     mulai, jangkar, bulan_terpakai = _rantai_akses(kon, order["siswa_id"], kini)
-    berakhir = h.tambah_bulan_wib(jangkar, bulan_terpakai + h.PAKET[order["paket"]].bulan)
+    berakhir = _berakhir_rantai(jangkar, bulan_terpakai, order["paket"])
     kon.execute("INSERT INTO harian_akses(order_id,siswa_id,verifikasi_id,mulai,berakhir,dibuat) VALUES(?,?,?,?,?,?)",
                 (order["id"], order["siswa_id"], verifikasi_id, mulai, berakhir, kini))
 

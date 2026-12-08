@@ -311,3 +311,31 @@ def test_halaman_bayar_di_laptop_satu_kolom_seukuran_hp_lewat_penanda_isi_pembay
     for tahap in (byr.TAHAP_BAYAR, byr.TAHAP_PERIKSA, byr.TAHAP_TOLAK):
         html = byr.isi(_data(tahap=tahap))
         assert html.startswith('<span class="%s" hidden></span>' % byr.KELAS_PENANDA)
+
+
+# --- batas unggah (keputusan Pemilik 8 Des 2026, mockup Pembayaran layar 5) ---------------------------------------
+
+def test_batas_unggah_tolak_tanpa_kotak_unggah_dan_tanpa_kalimat_bertentangan():
+    html = byr.isi(_data(tahap=byr.TAHAP_TOLAK, form_unggah=None, batas_unggah=True, alasan_tolak="<b>kurang</b>"))
+    teks = _teks(html)
+    assert byr.COPY_BATAS_LABEL in teks and byr.COPY_BATAS_JUDUL in teks and byr.COPY_BATAS_HUBUNGI in teks
+    assert "Dibantu tim" in teks and "Perlu unggah ulang" not in teks
+    assert byr.COPY_DITOLAK not in teks and "<form" not in html and "by-kode-unik" not in html
+    assert "Alasan penolakan terakhir: &lt;b&gt;kurang&lt;/b&gt;." in html and "<b>kurang</b>" not in html
+    assert 'href="/murid/orang-tua"' in html
+
+
+def test_tolak_biasa_tetap_memuat_unggah_ulang_dan_rekening():
+    html = byr.isi(_data(tahap=byr.TAHAP_TOLAK, alasan_tolak="Nominal kurang"))
+    assert byr.COPY_DITOLAK in _teks(html) and 'enctype="multipart/form-data"' in html and "by-kode-unik" in html
+    assert byr.COPY_BATAS_JUDUL not in html
+
+
+def test_peta_batas_bukti_tercapai_memakai_kartu_batas_unggah():
+    tampil = _tampil(STATUS_DITOLAK, boleh_unggah=False, jumlah=pesanan_pembayaran.MAKS_BUKTI, alasan="Buram")
+    data = pesanan_pembayaran.pembayaran(tampil, REK_PETA, _token, RUTE_MURID, "Raka")
+    assert data.batas_unggah and data.catatan_bayar == "" and data.form_unggah is None
+    teks = _teks(byr.isi(data))
+    assert byr.COPY_BATAS_JUDUL in teks and "Alasan penolakan terakhir: Buram." in teks
+    belum = pesanan_pembayaran.pembayaran(_tampil(STATUS_DITOLAK, jumlah=1), REK_PETA, _token, RUTE_MURID, "Raka")
+    assert not belum.batas_unggah and belum.form_unggah is not None
