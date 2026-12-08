@@ -2360,20 +2360,29 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
 /* ── Akun siap (sisi murid, Pintu Masuk layar 3) ── */
 .siap-label-st {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; color: {T.TEKS_VARIAN}; }}
 .siap-badan-st {{ max-width: 34rem; margin: 0 auto; padding: {T.SP_5} {T.SP_4} {T.SP_8}; }}
-.siap-badan-st .siap-maskot-st {{ display: block; margin: 0 0 {T.SP_3}; }}
+.siap-sapa-st {{ text-align: center; }}
+.siap-badan-st .siap-maskot-st {{ display: block; margin: 0 auto {T.SP_3}; }}
 .siap-badan-st .siap-alis-st {{ margin: 0; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: {T.AKSEN_TEAL_TUA}; }}
-.siap-badan-st h1 {{ margin: {T.SP_2} 0; font: 800 clamp(1.6rem, 5vw, 2.2rem)/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.siap-badan-st h1 {{ margin: {T.SP_2} 0; font: 800 clamp(1.4rem, 5vw, 1.8rem)/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .siap-badan-st h2 {{ margin: 0 0 {T.SP_3}; font: 700 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .siap-sub-st, .siap-catatan-st {{ color: {T.TEKS_VARIAN}; line-height: 1.6; }}
-.siap-info-st, .siap-cek-st {{ margin-top: {T.SP_5}; padding: {T.SP_4}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; border-radius: 16px; }}
-.siap-info-st dl {{ margin: 0; display: grid; gap: {T.SP_2}; }}
-.siap-info-st dl div {{ display: flex; justify-content: space-between; gap: {T.SP_3}; flex-wrap: wrap; }}
+.siap-info-st, .siap-cek-st {{ margin-top: {T.SP_4}; padding: {T.SP_4}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.BORDER_VARIAN}; border-radius: 16px; }}
+.siap-info-st dl {{ margin: 0; display: grid; gap: {T.SP_2}; font-size: {T.UKURAN_TEKS_BANTUAN}; }}
+.siap-info-st dl div {{ display: grid; grid-template-columns: auto 1fr; align-items: start; gap: {T.SP_3}; }}
 .siap-info-st dt {{ color: {T.TEKS_VARIAN}; }}
-.siap-info-st dd {{ margin: 0; color: {T.TEKS_JUDUL}; overflow-wrap: anywhere; }}
-.siap-catatan-st {{ margin: {T.SP_3} 0 0; font-size: {T.UKURAN_TEKS_BANTUAN}; }}
-.siap-cek-st ol {{ margin: 0; padding-left: {T.SP_5}; display: grid; gap: {T.SP_2}; color: {T.TEKS_VARIAN}; }}
+.siap-info-st dd {{ margin: 0; text-align: right; font-weight: 700; color: {T.TEKS_JUDUL}; overflow-wrap: anywhere; }}
+.siap-info-st .siap-sandi-st {{ font-weight: 600; color: {T.TEKS_VARIAN}; }}
+.siap-kode-st {{ display: inline-block; padding: 1px {T.SP_2}; border-radius: 6px; background: {T.ANAK_NETRAL_LATAR}; font-family: {T.FONT_MONO}; }}
+.siap-catatan-st {{ display: flex; gap: {T.SP_2}; align-items: flex-start; margin: {T.SP_3} 0 0; padding: {T.SP_3}; border-radius: 12px;
+  background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; font-size: {T.UKURAN_TEKS_BANTUAN}; }}
+.siap-catatan-st .murid-ikon-st {{ flex: none; width: 18px; height: 18px; margin-top: 2px; }}
+.siap-cek-st ol {{ margin: 0; padding: 0; list-style: none; display: grid; gap: {T.SP_3}; color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_BANTUAN}; line-height: 1.5; }}
+.siap-cek-st li {{ display: grid; grid-template-columns: 26px 1fr; gap: {T.SP_3}; align-items: start; }}
+.siap-cek-st li b {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.siap-no-st {{ width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH}; font: 800 {T.UKURAN_TEKS_META}/1 {T.FONT_HEADLINE}; }}
 .siap-aksi-st {{ margin: {T.SP_5} 0 0; }}
-.siap-tombol-st {{ display: flex; width: 100%; align-items: center; justify-content: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border: 0; border-radius: 999px; background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 1rem/1 {T.FONT_HEADLINE}; text-decoration: none; cursor: pointer; }}
+.siap-tombol-st {{ display: flex; width: 100%; align-items: center; justify-content: center; gap: {T.SP_2}; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border: 0; border-radius: 999px; background: {T.AKSEN_KORAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 1rem/1 {T.FONT_HEADLINE}; text-decoration: none; cursor: pointer; }}
+.siap-tombol-st .murid-ikon-st {{ width: 18px; height: 18px; }}
 .siap-nanti-st {{ text-align: center; margin: {T.SP_3} 0 0; }}
 .siap-nanti-st a {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
 /* Rencana belajar jelas — kartu */

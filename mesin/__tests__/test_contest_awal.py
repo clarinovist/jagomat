@@ -141,7 +141,8 @@ def test_target_tercapai_menampilkan_ucapan_dan_semua_titik_terisi():
 def test_target_melebihi_batas_tetap_tercapai_dengan_titik_tidak_lebih_dari_target():
     isi = _awal(selesai_hari_ini=5)
 
-    assert "Target hari ini 5 dari 2" in isi and 'class="target-baris capai"' in isi
+    assert "5 dari 2" not in isi and "<b>Tercapai (+3)</b>" in isi
+    assert 'aria-label="Target hari ini tercapai, 5 latihan (lebih 3)"' in isi and 'class="target-baris capai"' in isi
     assert _titik_target(isi) == (2, 0)
 
 
@@ -236,6 +237,13 @@ def test_kartu_memuat_hitung_mundur_dan_target_hari_ini():
 
     assert "Lomba tinggal 24 hari lagi" in kartu
     assert "Target hari ini 2 dari 2" in kartu and "Target hari ini tercapai!" in kartu
+
+
+def test_kartu_beranda_melebihi_target_menyebut_kelebihan_tanpa_x_dari_y():
+    kartu = H.kartu_beranda(_ringkas(selesai_hari_ini=3))
+
+    assert "Target hari ini tercapai, 3 latihan (lebih 1)" in kartu and "3 dari 2" not in kartu
+    assert kartu.count("tercapai") == 1
 
 
 def test_kartu_besar_memuat_maskot_dan_catatan_belum_ada_latihan_guru():

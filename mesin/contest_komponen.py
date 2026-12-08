@@ -54,8 +54,11 @@ def blok_target(selesai: int, target: int) -> str:
     """"Target hari ini 1 dari 2" + bar progres (div berlebar persen, tanpa JS); kosong bila target 0."""
     if target <= 0:
         return ""
-    capai = ('<p class="target-capai">Target hari ini tercapai!</p>' if selesai >= target else "")
-    return (f'<div class="target"><p class="target-teks">Target hari ini {int(selesai)} dari {int(target)}</p>'
+    lebih = int(selesai) - int(target)
+    capai = ('<p class="target-capai">Target hari ini tercapai!</p>' if lebih == 0 else "")
+    teks = (f"Target hari ini tercapai, {int(selesai)} latihan (lebih {lebih})" if lebih > 0
+            else f"Target hari ini {int(selesai)} dari {int(target)}")
+    return (f'<div class="target"><p class="target-teks">{teks}</p>'
             f'<div class="bar-target" role="progressbar" aria-label="Target hari ini" aria-valuemin="0" '
             f'aria-valuemax="{int(target)}" aria-valuenow="{min(int(selesai), int(target))}">'
             f'<div class="bar-target-isi" style="width:{persen_target(selesai, target)}%"></div></div>{capai}</div>')

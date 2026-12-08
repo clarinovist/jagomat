@@ -33,6 +33,7 @@ _BENTUK_IKON = {
     "tutup": '<path d="M6 6l12 12M18 6 6 18"/>',
     "piala": '<path d="M8 4h8v5a4 4 0 0 1-8 0Zm0 2H5v1a3 3 0 0 0 3 3m8-4h3v1a3 3 0 0 1-3 3m-4 3v4m-3 3h6"/>',
     "lampu": '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
 }
 
 

@@ -113,10 +113,14 @@ def _baris_target(ringkas: "RingkasAnak") -> str:
     if target <= 0:
         return ""
     capai = selesai >= target
+    lebih = selesai - target
+    angka = f"Tercapai (+{lebih})" if lebih > 0 else f"{selesai} dari {target}"
+    label = (f"Target hari ini tercapai, {selesai} latihan (lebih {lebih})" if lebih > 0
+             else f"Target hari ini {selesai} dari {target}")
     titik = "".join('<i class="on"></i>' if n < selesai else "<i></i>" for n in range(min(target, BATAS_TITIK_TARGET)))
     baris = (f'<div class="target-baris{" capai" if capai else ""}" role="group" '
-             f'aria-label="Target hari ini {selesai} dari {target}"><span>Target hari ini</span>'
-             f'<span class="titik-target" aria-hidden="true">{titik}</span><b>{selesai} dari {target}</b></div>')
+             f'aria-label="{label}"><span>Target hari ini</span>'
+             f'<span class="titik-target" aria-hidden="true">{titik}</span><b>{angka}</b></div>')
     chip = (f'<p class="target-capai"><span>{KP.IKON_BINTANG_KECIL}Target hari ini tercapai!</span></p>'
             if capai else "")
     return baris + chip
