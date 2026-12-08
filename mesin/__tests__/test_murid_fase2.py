@@ -45,7 +45,7 @@ def test_simulasi_35_grid_nomor_dilipat_di_bawah_kartu_dan_tombol_geser():
 
     assert isi.index('<section class="kartu">') < isi.index('<details class="daftar-nomor">')
     assert isi.index('class="aksi"') < isi.index('<details class="daftar-nomor">')
-    assert isi.index('<details class="daftar-nomor">') < isi.index('class="tautan-selesai"')
+    assert isi.index('<details class="daftar-nomor">') < isi.index('class="tombol tombol-kumpul"')
     assert "<summary>Semua nomor · 12 dari 35 terjawab</summary>" in isi
     assert "open" not in re.search(r"<details class=\"daftar-nomor\"[^>]*>", isi).group(0)
     detail = isi[isi.index('<details class="daftar-nomor">'):isi.index("</details>")]

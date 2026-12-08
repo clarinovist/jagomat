@@ -140,9 +140,9 @@ def _blok_isian(soal: K.SoalAnak, galat: bool, isi_galat: str) -> str:
 def _tombol_geser(nomor: int, jumlah: int) -> str:
     """Maju = tombol utama; mundur = sekunder. Pindah selalu menyimpan isian (teks bantuan isian menyebutnya)."""
     sebelumnya = (f'<button type="submit" name="pindah" value="{nomor - 1}" class="tombol sekunder">'
-                  f'\u2190\u00a0Sebelumnya</button>') if nomor > K.NOMOR_PERTAMA else ""
+                  f'\u2039\u00a0Sebelumnya</button>') if nomor > K.NOMOR_PERTAMA else ""
     berikutnya = (f'<button type="submit" name="pindah" value="{nomor + 1}" class="tombol">'
-                  f'Berikutnya\u00a0\u2192</button>') if nomor < jumlah else ""
+                  f'Berikutnya\u00a0\u203a</button>') if nomor < jumlah else ""
     return f'<div class="aksi">{sebelumnya}{berikutnya}</div>'
 
 
@@ -157,8 +157,8 @@ def _tombol_ragu(ragu: bool) -> str:
 
 def _tombol_selesai(kosong: int) -> str:
     """Kumpul dari layar soal. `data-kosong` dibaca skrip konfirmasi (`confirm()`); server tetap menerima kumpul tanpa itu."""
-    return (f'<button type="submit" name="aksi" value="selesai" class="tautan-selesai" '
-            f'data-kosong="{max(0, int(kosong))}">Selesai &amp; kumpulkan</button>')
+    return (f'<button type="submit" name="aksi" value="selesai" class="tombol tombol-kumpul" '
+            f'data-kosong="{max(0, int(kosong))}">Kumpulkan</button>')
 
 
 def halaman_soal(sesi_id: int, soal: K.SoalAnak, terjawab: AbstractSet[int], sisa: int,

@@ -376,7 +376,7 @@ def test_layar_soal_menyebut_jumlah_kosong_untuk_konfirmasi_kumpul_tanpa_halaman
     halaman = _get(server, f"/murid/lomba/sesi/{sesi_id}?no=4")
 
     isi = halaman.isi.decode()
-    assert halaman.kode == 200 and 'data-kosong="7">Selesai &amp; kumpulkan<' in isi
+    assert halaman.kode == 200 and 'data-kosong="7">Kumpulkan<' in isi
     assert f'action="/murid/lomba/sesi/{sesi_id}/jawab"' in isi
     assert halaman.header["cache-control"] == "no-store"
 

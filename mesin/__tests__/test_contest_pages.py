@@ -193,27 +193,27 @@ def test_tombol_maju_utama_dan_mundur_sekunder_dengan_nomor_tujuan_menyesuaikan_
     akhir = _html(_soal(nomor=10))
     tengah = _html(_soal(nomor=5))
 
-    assert "\u2190\u00a0Sebelumnya" not in awal and "Berikutnya\u00a0\u2192" in awal
-    assert "Berikutnya" not in akhir and "\u2190\u00a0Sebelumnya" in akhir
-    assert 'value="4" class="tombol sekunder">\u2190\u00a0Sebelumnya<' in tengah
-    assert 'value="6" class="tombol">Berikutnya\u00a0\u2192<' in tengah
+    assert "\u2039\u00a0Sebelumnya" not in awal and "Berikutnya\u00a0\u203a" in awal
+    assert "Berikutnya" not in akhir and "\u2039\u00a0Sebelumnya" in akhir
+    assert 'value="4" class="tombol sekunder">\u2039\u00a0Sebelumnya<' in tengah
+    assert 'value="6" class="tombol">Berikutnya\u00a0\u203a<' in tengah
     assert "Soal 4 \u2190" not in tengah and "Soal 6 \u2192" not in tengah
 
 
 def test_tombol_maju_soal_isian_pendek_dan_bantuan_menyebut_pindah_ikut_menyimpan():
     isi = _html(_isian(nomor=4, jawaban="12"))
 
-    assert 'name="pindah" value="5" class="tombol">Berikutnya\u00a0\u2192<' in isi
-    assert 'name="pindah" value="3" class="tombol sekunder">\u2190\u00a0Sebelumnya<' in isi
+    assert 'name="pindah" value="5" class="tombol">Berikutnya\u00a0\u203a<' in isi
+    assert 'name="pindah" value="3" class="tombol sekunder">\u2039\u00a0Sebelumnya<' in isi
     assert "jawabanmu ikut tersimpan" in isi
 
 
-def test_selesai_adalah_tombol_kirim_bergaya_tautan_di_dalam_form_agar_isian_terketik_ikut_tersimpan():
+def test_kumpulkan_adalah_tombol_amber_di_dalam_form_agar_isian_terketik_ikut_tersimpan():
     isi = _html()
     form_akhir = isi.index("</form>")
 
-    assert 'name="aksi" value="selesai" class="tautan-selesai" data-kosong="10">Selesai &amp; kumpulkan<' in isi[:form_akhir]
-    assert 'value="selesai" class="tombol' not in isi
+    assert 'name="aksi" value="selesai" class="tombol tombol-kumpul" data-kosong="10">Kumpulkan<' in isi[:form_akhir]
+    assert isi.count('value="selesai"') == 1
     assert 'href="/murid/lomba/sesi/42/selesai"' not in isi and 'action="/murid/lomba/sesi/42/kumpul"' not in isi
 
 
@@ -354,7 +354,7 @@ def test_gaya_ragu_memakai_token_perhatian_anak_dan_setelah_sudah_agar_menang():
 def test_selesai_menyebut_jumlah_kosong_dan_kirim_lewat_form_jawab():
     isi = _html(terjawab=frozenset({1, 2, 3, 4, 5, 6, 7}))
 
-    assert 'data-kosong="3">Selesai &amp; kumpulkan<' in isi
+    assert 'data-kosong="3">Kumpulkan<' in isi
     assert 'action="/murid/lomba/sesi/42/jawab"' in isi and 'action="/murid/lomba/sesi/42/kumpul"' not in isi
 
 

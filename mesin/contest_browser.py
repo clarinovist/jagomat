@@ -47,7 +47,7 @@ SKRIP_TIMER = """
 })();
 """
 
-# Konfirmasi sebelum "Selesai & kumpulkan": menyebut jumlah soal kosong. Soal yang sedang diketik dan belum tersimpan
+# Konfirmasi sebelum "Kumpulkan": menyebut jumlah soal kosong. Soal yang sedang diketik dan belum tersimpan
 # dihitung terisi bila isiannya angka yang sah (sama dengan aturan server). Tanpa JS, kumpul tetap berjalan langsung.
 SKRIP_KUMPUL = r"""
 (function () {

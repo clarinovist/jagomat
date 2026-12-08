@@ -126,11 +126,9 @@ span.nomor {{ cursor: default; }}
 .tombol.sekunder:hover {{ border-color: {T.ANAK_AKSEN}; }}
 .tombol.besar {{ width: 100%; min-height: 4.5rem; font-size: {_HURUF_SOAL}; }}
 
-.tautan-selesai {{
-  align-self: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; font-family: inherit; font-size: {T.UKURAN_TEKS_LABEL};
-  font-weight: 700; color: {T.ANAK_TEKS_REDUP}; text-decoration: underline; background: none; border: 0; cursor: pointer;
-}}
-.tautan-selesai:hover {{ color: {T.TEKS_JUDUL}; }}
+/* Kumpulkan: amber selebar layar, sama dengan mockup Lomba layar Mengerjakan. */
+.tombol.tombol-kumpul {{ width: 100%; background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; box-shadow: 0 3px 0 {T.PG_AMBER_TEPI}; }}
+.tombol.tombol-kumpul:hover {{ background: {T.AKSEN_MURID_AMBER}; filter: brightness(1.05); }}
 .tombol-ragu.dipilih {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: {T.AKSEN_MURID_AMBER}; }}
 
 /* Sesi panjang (Simulasi): grid nomor dilipat di bawah kartu soal dan tombol geser. */
