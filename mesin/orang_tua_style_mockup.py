@@ -23,6 +23,7 @@ GAYA_ORTU_MOCKUP = f"""
 .ceria-lencana-kuning {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: transparent; }}
 .ceria-lencana-hijau {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; border-color: transparent; }}
 .ceria-lencana-koral {{ background: {T.LATAR_UBIN_KORAL}; color: {T.TEKS_GALAT}; border-color: transparent; }}
+.ceria-lencana-netral {{ background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; border-color: transparent; margin-left: {T.SP_2}; }}
 .ortu-chip-st {{ display: inline-block; white-space: nowrap; padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL};
   font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; }}
 .ortu-chip-hijau-st {{ background: {T.ANAK_BAIK_LATAR}; color: {T.ANAK_BAIK_TEKS}; }}

@@ -286,7 +286,7 @@ COPY_ARSIP = "Arsip"
 
 def _chip_arsip(hasil: hasil_resmi.HasilResmi) -> str:
     """Chip "Arsip" bila event sudah diarsip; kosong untuk event lain."""
-    return f'<span class="ceria-lencana">{COPY_ARSIP}</span>' if hasil.status == CE.STATUS_ARSIP else ""
+    return f'<span class="ceria-lencana ceria-lencana-netral">{COPY_ARSIP}</span>' if hasil.status == CE.STATUS_ARSIP else ""
 
 
 def _baris_hasil(hasil: hasil_resmi.HasilResmi, dengan_catatan: bool = True) -> str:

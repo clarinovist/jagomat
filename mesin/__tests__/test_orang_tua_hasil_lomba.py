@@ -86,7 +86,7 @@ def test_chip_arsip_hanya_tampil_bila_event_sudah_diarsip(ortu):
         kon.execute("UPDATE lomba_event SET status = 'arsip' WHERE id = ?", (EVENT,))
     arsip = _bagian_hasil(_halaman_raka(ortu))
 
-    assert "Arsip" not in aktif and '<span class="ceria-lencana">Arsip</span>' in arsip
+    assert "Arsip" not in aktif and '<span class="ceria-lencana ceria-lencana-netral">Arsip</span>' in arsip
 
 
 def test_hasil_di_balik_tirai_pin_sampai_tirai_dibuka(ortu):
