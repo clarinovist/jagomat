@@ -398,10 +398,25 @@ def form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] = 
     return _form_refund(token, tagihan, transfer, konfirmasi=konfirmasi)
 
 
+COPY_BUKA_REFUND = "Catat pengembalian dana…"
+COPY_BATAL_REFUND = "Batal"
+
+
+def _lipatan_refund(form_html: str) -> str:
+    """Form refund terlipat di balik tombol "Catat pengembalian dana…" (tanpa JavaScript).
+
+    Batal = tautan href kosong, yaitu halaman yang sama dimuat ulang dengan lipatan tertutup. Isi form tidak
+    berubah: field kiriman dan centang wajib tetap seperti _form_refund.
+    """
+    return ('<details class="admin-lipatan-refund"><summary class="admin-tombol admin-bahaya-garis">%s</summary>'
+            '%s<p><a class="admin-tombol admin-tombol-sekunder" href="">%s</a></p></details>'
+            % (e(COPY_BUKA_REFUND), form_html, e(COPY_BATAL_REFUND)))
+
+
 def zona_refund(form_html: str = "", *, kebijakan: str = COPY_KEBIJAKAN_REFUND) -> str:
     """Zona bahaya pengembalian dana untuk kerangka Detail tagihan (kartu merah terpisah, pola layar 49/50)."""
     isi = ('<p>%s</p>%s<p class="admin-meta">%s</p>'
-           % (e(kebijakan), form_html or "", e(COPY_SATU_CATATAN)))
+           % (e(kebijakan), _lipatan_refund(form_html) if form_html else "", e(COPY_SATU_CATATAN)))
     return admin_pola.zona_bahaya(COPY_RINGKAS_REFUND, isi)
 
 

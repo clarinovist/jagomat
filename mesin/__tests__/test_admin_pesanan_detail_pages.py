@@ -111,3 +111,22 @@ def test_peringatan_tanpa_form_dan_tanpa_hex_atau_id_order_lain():
     isi = _render(_detail(status="perlu_diperiksa", dua_jalur=True, bukti_dipakai_ulang=2))
     assert 'role="note"' in isi and isi.count('role="note"') == 2
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", isi.replace("&#", ""))
+
+
+def test_zona_refund_melipat_form_di_balik_tombol_dan_batal_memuat_ulang():
+    isi = dp.zona_refund(dp.form_refund(TOKEN, 49000))
+    assert '<details class="admin-lipatan-refund">' in isi and "Catat pengembalian dana…" in isi
+    assert isi.index("<details") < isi.index('<form method="post"') < isi.index("</details>")
+    assert 'href=""' in isi and ">Batal</a>" in isi
+
+
+def test_zona_refund_tanpa_form_tidak_menampilkan_lipatan():
+    isi = dp.zona_refund("")
+    assert "admin-lipatan-refund" not in isi and "Catat pengembalian dana…" not in isi
+
+
+def test_form_refund_di_dalam_lipatan_memuat_field_kiriman_dan_centang_wajib():
+    isi = dp.zona_refund(dp.form_refund(TOKEN, 49000, 49007))
+    assert set(re.findall(r'name="([^"]+)"', isi)) == {
+        "csrf", "tinjauan", "catatan_kode", "keterangan", "nominal", "transfer_balik", "reauth"}
+    assert '<input type="checkbox" name="transfer_balik" value="1" required>' in isi
