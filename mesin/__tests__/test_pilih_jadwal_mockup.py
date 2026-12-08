@@ -111,6 +111,25 @@ def test_tanpa_pilihan_tersedia_tampil_kabar_tanpa_form():
     assert "<form" not in isi and priv.COPY_OTOMATIS_KOSONG in teks(isi)
 
 
+def test_tanpa_pilihan_kotak_admin_tidak_bertanya_jam_penuh_dan_tidak_dobel():
+    # Arrange: semua jam penuh, nomor admin tersedia
+    pilihan = [_pil(1, 3, "17:00", "penuh")]
+
+    # Act
+    isi = priv.kartu_otomatis(pilihan, _tok, "https://wa.me/620000000000")
+    t = teks(isi)
+
+    # Assert: judul kotak = ajakan ke admin, bukan pertanyaan jam penuh; kalimat "Hubungi admin" hanya sekali (tautan)
+    assert priv.COPY_OTOMATIS_ADMIN_JUDUL not in t
+    assert "<b>Atur jadwal dengan admin</b>" in isi and ">Hubungi admin</a>" in isi
+    assert t.count("Hubungi admin") == 1 and t.count("24 jam") == 1
+
+
+def test_dengan_pilihan_kotak_admin_tetap_bertanya_jam_penuh():
+    isi = teks(priv.kartu_otomatis([_pil(1, 3, "17:00")], _tok, "https://wa.me/620000000000"))
+    assert priv.COPY_OTOMATIS_ADMIN_JUDUL in isi and priv.COPY_OTOMATIS_ADMIN in isi
+
+
 def test_nama_anak_dan_materi_di_escape():
     isi = priv.kartu_otomatis([_pil(1, 3, "17:00")], _tok, None, nama_anak="<script>x</script>", materi_awal="<b>p</b>")
     assert "<script>x" not in isi and "<b>p</b>" not in isi

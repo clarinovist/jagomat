@@ -29,8 +29,11 @@ RUTE_OTOMATIS = RUTE_PRIVATE + "/otomatis"
 AKSI_OTOMATIS = "jadwal_private_otomatis"
 COPY_OTOMATIS_JUDUL = "Pilih jadwal private"
 COPY_OTOMATIS_SUB = "%d sesi per bulan, 2× seminggu dengan guru yang sama."
-COPY_OTOMATIS_KOSONG = ("Belum ada jam guru yang kosong untuk paket ini. Hubungi admin, kami bantu atur jadwalnya "
-                        "dalam 24 jam.")
+COPY_OTOMATIS_KOSONG = "Belum ada jam guru yang kosong untuk paket ini."
+# Keadaan kosong (8 Des 2026, usulan disetujui Pemilik): kotak admin tanpa "Jam yang kamu mau penuh?" karena tak ada jam.
+COPY_KOSONG_ADMIN_JUDUL = "Atur jadwal dengan admin"
+COPY_KOSONG_ADMIN_KALIMAT = "Kami bantu atur jadwal atau carikan guru lain dalam 24 jam."
+COPY_KOSONG_ADMIN_TAUTAN = "Hubungi admin"
 COPY_OTOMATIS_ADMIN = "Atur jadwal dengan admin"
 COPY_OTOMATIS_KUNCI = "Kunci jadwal"
 COPY_OTOMATIS_META = "Jadwal masih bisa diubah lewat WhatsApp sebelum sesi pertama."
@@ -299,7 +302,7 @@ def kartu_otomatis(pilihan: Sequence, token_untuk: TokenUntuk, tautan_admin: Opt
     kepala = (langkah.penanda_langkah(langkah.JADWAL) + info_hijau(COPY_INFO_PILIH)
               + f"<h2>{_e(COPY_OTOMATIS_JUDUL)}</h2>" + _p(COPY_OTOMATIS_SUB % katalog.ambil(dsr.PAKET).pertemuan, "lg-kecil"))
     if not bisa:
-        admin = kotak_admin(COPY_OTOMATIS_ADMIN_JUDUL, COPY_OTOMATIS_ADMIN_KALIMAT, tautan_admin, COPY_OTOMATIS_ADMIN)
+        admin = kotak_admin(COPY_KOSONG_ADMIN_JUDUL, COPY_KOSONG_ADMIN_KALIMAT, tautan_admin, COPY_KOSONG_ADMIN_TAUTAN)
         return f'<section class="lg-kartu">{kepala}{_p(COPY_OTOMATIS_KOSONG)}{admin}</section>'
     return f'<section class="lg-kartu">{kepala}{_form_jadwal(bisa, token_untuk, nama_anak, materi_awal, tautan_admin)}</section>'
 
