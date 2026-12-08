@@ -64,8 +64,10 @@ def _cocok_peta(siswa_id: int, pilihan, kini: str) -> frozenset:
 _GALAT_BACA_LANJUTAN = _GALAT_LAYANAN + (admin_store.StoreBelumSiap,)
 
 
-def _lanjutan(principal, siswa_id: int, kode: str) -> Optional[str]:
+def _lanjutan(principal, siswa_id: int, kode: str, kecuali_order: Optional[str] = None) -> Optional[str]:
     """Paket lanjutan: nama guru paket yang sedang aktif ("" bila belum berpenempatan); None = paket pertama.
+
+    `kecuali_order` = order yang sedang ditampilkan; aksesnya sendiri tidak menjadikannya paket lanjutan.
 
     Baca-saja dan gagal-diam: galat baca = None (halaman bayar tetap tampil sebagai paket biasa). Slot jadwal TIDAK
     ditahan untuk perpanjangan (penempatan melekat per order), jadi yang ditampilkan hanya guru sebagai info.
@@ -73,7 +75,7 @@ def _lanjutan(principal, siswa_id: int, kode: str) -> Optional[str]:
     kini = dasar.ke_baku(alur.waktu_sekarang())
     try:
         with _buka() as kon:
-            if not km.pernah_aktif(kon, principal.id_akun, siswa_id, kode):
+            if not km.pernah_aktif(kon, principal.id_akun, siswa_id, kode, kecuali_order):
                 return None
             order = alur_baca.order_lunas(kon, principal.id_akun, siswa_id, kode, kini)
     except _GALAT_BACA_LANJUTAN:

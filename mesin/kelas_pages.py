@@ -128,6 +128,7 @@ COPY_LUNAS_JUDUL = "Pembayaran lunas"
 COPY_LUNAS_PRIVATE = "Sekarang pilih jadwal private %s."
 COPY_LUNAS_MINI = "Sekarang pilih kelompok Mini Class %s."
 COPY_AKTIF_SAMPAI = "Paket aktif sampai %s."
+COPY_LUNAS_MINI_PENUH = "Kelompok penuh? Masuk daftar tunggu atau admin carikan kelompok lain."
 COPY_TOMBOL_JADWAL = "Pilih jadwal"
 COPY_TOMBOL_KELOMPOK = "Pilih kelompok"
 COPY_TOMBOL_ORTU_LANJUT = "Kembali ke halaman orang tua"
@@ -541,7 +542,7 @@ def _tahap_akhir(paket: k.PaketBelajar) -> str:
 def _sub_lunas(paket: k.PaketBelajar, nama_anak: str) -> str:
     anak = nama_anak or "anak"
     if paket.kode == k.KODE_MINI:
-        return COPY_LUNAS_MINI % anak
+        return f"{COPY_LUNAS_MINI % anak} {COPY_LUNAS_MINI_PENUH}"
     return COPY_LUNAS_PRIVATE % anak
 
 
@@ -553,8 +554,9 @@ def _tombol_lunas_paket(paket: k.PaketBelajar, lanjutan: bool) -> tuple:
     return COPY_TOMBOL_JADWAL, RUTE
 
 
-def _kalimat_lunas(tagihan: k.TagihanKelas, lanjut: str) -> str:
-    if not tagihan.berakhir:
+def _kalimat_lunas(tagihan: k.TagihanKelas, lanjut: str, lanjutan: bool) -> str:
+    """Paket pertama: ajakan pilih jadwal/kelompok saja; paket lanjutan: "Paket aktif sampai ..." (mockup 8 Des 2026)."""
+    if not lanjutan or not tagihan.berakhir:
         return lanjut
     return f"{COPY_AKTIF_SAMPAI % _tanggal(tagihan.berakhir)} {lanjut}".rstrip()
 
@@ -577,7 +579,7 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
     lanjutan = guru_lanjutan is not None
     info = _info_selesai(tagihan) if tahap == byr.TAHAP_SELESAI else _info_bayar(tagihan, nama_anak, lanjutan)
     keterangan = (COPY_KET_LANJUTAN + " · " if lanjutan else "") + _keterangan_paket(paket, nama_anak)
-    tautan = () if lanjutan else (("Ganti pilihan kelas", RUTE),)
+    tautan = () if lanjutan or tahap == byr.TAHAP_LUNAS else (("Ganti pilihan kelas", RUTE),)
     sub_lunas = "" if lanjutan else _sub_lunas(paket, nama_anak)
     return byr.Pembayaran(
         produk=_nama_bayar(paket), keterangan=keterangan, tahap=tahap, untuk=nama_anak, kelas=kelas_label,
@@ -585,7 +587,7 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
         baris=_baris_bayar(tagihan, paket), info=info, nominal=tagihan.total, rekening=_rekening_baris(rekening),
         batas=tagihan.kedaluwarsa or "", form_unggah=unggah,
         setelah_lunas=COPY_LALU_LANJUTAN if lanjutan else _setelah_lunas(paket, kelas_label),
-        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas)),
+        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas, lanjutan)),
         tombol_lunas=_tombol_lunas_paket(paket, lanjutan), tautan=tautan,
         label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "", batas_unggah=batas_unggah)
 

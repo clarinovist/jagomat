@@ -163,7 +163,7 @@ def test_lencana_status_tagihan():
         assert label in _teks(_tagih(_tagihan(status=status)))
     assert 'class="by-tahap"' not in _tagih(_tagihan())  # belum bayar: cara bayar, bukan daftar tahap
     aktif = _teks(_tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR)))
-    assert "Paket aktif sampai 23 Des 2026." in aktif and "Lunas" in aktif
+    assert "Pembayaran lunas" in aktif and "Lunas" in aktif
 
 
 def test_tagihan_mini_tanpa_baris_tempat_dan_tanpa_lokasi_fisik():
@@ -389,9 +389,11 @@ def test_rincian_dan_info_bayar_private_dan_mini():
 def test_layar_lunas_dan_tahap_empat_sesuai_jenis_paket():
     private_html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR))
     assert "Sekarang pilih jadwal private anak." in _teks(private_html) and ">Pilih jadwal</a>" in private_html
-    assert "Paket aktif sampai 23 Des 2026." in _teks(private_html)
+    # Paket pertama (mockup Pembayaran layar 2, 8 Des 2026): tanpa tanggal aktif dan tanpa "Ganti pilihan kelas".
+    assert "Paket aktif sampai" not in _teks(private_html) and "Ganti pilihan kelas" not in _teks(private_html)
     mini_html = _tagih(_tagihan(k.KODE_MINI, k.STATUS_AKTIF, berakhir=AKHIR))
     assert "Sekarang pilih kelompok Mini Class anak." in _teks(mini_html) and ">Pilih kelompok</a>" in mini_html
+    assert "Kelompok penuh? Masuk daftar tunggu atau admin carikan kelompok lain." in _teks(mini_html)
     assert "Lunas, lanjut pilih kelompok" in _teks(_tagih(_tagihan(k.KODE_MINI, k.STATUS_MENUNGGU)))
     assert "Lunas, lanjut pilih jadwal" in _teks(_tagih(_tagihan(status=k.STATUS_MENUNGGU)))
 
@@ -399,7 +401,7 @@ def test_layar_lunas_dan_tahap_empat_sesuai_jenis_paket():
 def test_layar_lunas_paket_lanjutan_kembali_ke_halaman_orang_tua():
     html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR), guru_lanjutan="Kak Sintetis")
     assert ">Kembali ke halaman orang tua</a>" in html and 'href="/murid/orang-tua"' in html
-    assert "Sekarang pilih jadwal" not in _teks(html)
+    assert "Sekarang pilih jadwal" not in _teks(html) and "Paket aktif sampai 23 Des 2026." in _teks(html)
 
 
 def test_paket_lanjutan_setelah_lunas_ke_halaman_orang_tua_bukan_pilih_jadwal():

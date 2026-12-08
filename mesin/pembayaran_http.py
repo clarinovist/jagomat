@@ -70,17 +70,32 @@ def _pembeli(penangan):
     return (principal, siswa_id) if siswa_id is not None else (None, None)
 
 
+_KODE_KELAS = (katalog.KODE_PRIVATE, katalog.KODE_MINI)
+
+
 def _kode_lanjut(principal, siswa_id: int) -> Optional[str]:
-    """Kode paket kelas perpanjangan: tagihan terbuka pada paket yang pernah berakses, tepat satu kandidat."""
+    """Kode paket kelas perpanjangan, tepat satu kandidat; None bila tidak ada atau ganda.
+
+    Kandidat = tagihan terbuka pada paket yang pernah berakses; tanpa itu, perpanjangan yang baru lunas (order lunas
+    terbaru yang bukan paket pertama) supaya tautan yang sama menampilkan layar Lunas (mockup Pembayaran 8 Des 2026).
+    """
     waktu = kd.ke_baku(pesanan_alur.waktu_sekarang())
+    akun = principal.id_akun
     try:
         with kelas_store.buka(admin_store.BAWAAN) as kon:
-            kandidat = [kode for kode in (katalog.KODE_PRIVATE, katalog.KODE_MINI)
-                        if kelas_masa.pernah_aktif(kon, principal.id_akun, siswa_id, kode)
-                        and kelas_store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, waktu) is not None]
+            kandidat = [kode for kode in _KODE_KELAS if kelas_masa.pernah_aktif(kon, akun, siswa_id, kode)
+                        and kelas_store.tagihan_terbuka(kon, akun, siswa_id, kode, waktu) is not None]
+            if not kandidat:
+                kandidat = [kode for kode in _KODE_KELAS if _lanjutan_lunas(kon, akun, siswa_id, kode, waktu)]
     except _GALAT_BACA:
         return None
     return kandidat[0] if len(kandidat) == 1 else None
+
+
+def _lanjutan_lunas(kon, akun: str, siswa_id: int, kode: str, waktu: str) -> bool:
+    """Order lunas terbaru paket ini adalah perpanjangan (ada akses lain sebelumnya milik akun yang sama)."""
+    lunas = kelas_store.tagihan_lunas_terbaru(kon, akun, siswa_id, kode, waktu)
+    return lunas is not None and kelas_masa.pernah_aktif(kon, akun, siswa_id, kode, lunas.order_id)
 
 
 def _kelas(penangan, kode: str) -> None:

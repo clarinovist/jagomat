@@ -481,3 +481,56 @@ def test_tagihan_perpanjangan_ditandai_paket_lanjutan(dua):
     t = teks(tagihan_halaman(dua, dua.a, "mini")[1])
     assert "Paket lanjutan" in t and "Potongan Peta Kemampuan hanya untuk paket pertama." in t
     assert "disimpan" not in t.lower()
+
+
+# --- layar Lunas setelah disetujui (keputusan Pemilik 8 Des 2026, mockup Pembayaran layar 2) -----------------------
+
+def test_tagihan_disetujui_menampilkan_layar_lunas_bukan_404(dua):
+    setujui(buat_dan_unggah(dua, dua.a, "mini"))
+    kode, isi, _ = tagihan_halaman(dua, dua.a, "mini")
+    assert kode == 200
+    t = teks(isi)
+    assert "Pembayaran lunas" in t and "Pilih kelompok" in t and "Kelompok penuh?" in t
+    assert "Paket lanjutan" not in t and "Kembali ke halaman orang tua" not in t
+    assert "Ganti pilihan kelas" not in t and "multipart/form-data" not in isi
+
+
+def test_lunas_private_paket_pertama_mengarah_ke_pilih_jadwal(dua):
+    setujui(buat_dan_unggah(dua, dua.a, "private"))
+    t = teks(tagihan_halaman(dua, dua.a, "private")[1])
+    assert "Sekarang pilih jadwal private" in t and "Pilih jadwal" in t and "Paket aktif sampai" not in t
+
+
+def test_lunas_paket_lanjutan_kembali_ke_halaman_orang_tua(dua, jam):
+    setujui(buat_dan_unggah(dua, dua.a, "mini"))
+    jam.maju_jam(1)  # order kedua lebih baru (urutan `order_terakhir` memakai waktu dibuat)
+    setujui(buat_dan_unggah(dua, dua.a, "mini", PNG))  # berkas lain: bukti duplikat ditolak
+    t = teks(tagihan_halaman(dua, dua.a, "mini")[1])
+    assert "Pembayaran lunas" in t and "Paket aktif sampai" in t and "Kembali ke halaman orang tua" in t
+    assert "Pilih kelompok" not in t
+    kode, isi, _ = minta_mentah(dua, "/pembayaran?produk=lanjut", dua.a.akun)
+    assert kode == 200 and "Pembayaran lunas" in teks(isi)
+
+
+def test_lunas_milik_akun_lain_404_identik_tanpa_efek(dua):
+    setujui(buat_dan_unggah(dua, dua.a, "mini"))
+    sebelum = hitung()
+    acuan = tagihan_halaman(dua, dua.b, "private")[:2]
+    assert acuan[0] == 404
+    assert tagihan_halaman(dua, dua.b, "mini")[:2] == acuan
+    assert minta_mentah(dua, "/pembayaran?produk=mini", dua.b.akun)[:2] == acuan
+    assert hitung() == sebelum
+
+
+def test_lunas_anak_sama_atas_nama_akun_lain_404_identik(dua):
+    """Order lunas anak ini yang tercatat atas nama akun LAIN tidak pernah tampil sebagai layar Lunas (filter akun)."""
+    lain = "akun_" + "9" * 32
+    with kelas_store.buka(_admin_store.BAWAAN, tulis_data=True) as kon:
+        oid = kelas_store.buat_tagihan(kon, lain, dua.a.siswa_id, "mini", AWAL).order_id
+        kelas_store.catat_bukti(kon, lain, dua.a.siswa_id, "mini", "image/jpeg", 10, "a" * 64, "b" * 32, AWAL)
+    setujui(oid)
+    sebelum = hitung()
+    acuan = tagihan_halaman(dua, dua.b, "private")[:2]
+    assert acuan[0] == 404
+    assert tagihan_halaman(dua, dua.a, "mini")[:2] == acuan
+    assert hitung() == sebelum

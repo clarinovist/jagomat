@@ -116,6 +116,26 @@ def tagihan_terbuka(kon, akun_id, siswa_id, kode_paket, sekarang) -> Optional[ka
     return None if ada is None else _tagihan_kelas(kon, *ada)
 
 
+def tagihan_lunas_terbaru(kon, akun_id, siswa_id, kode_paket, sekarang) -> Optional[katalog.TagihanKelas]:
+    """Tagihan order LUNAS (aktif) terbaru akun ini untuk (anak, paket), atau None. SELECT saja.
+
+    Untuk layar Lunas halaman Pembayaran setelah bukti disetujui (mockup Pembayaran 8 Des 2026). Selalu disaring
+    `akun_id` + `siswa_id` + paket: order akun lain tidak pernah terbaca (pemanggil menjawab 404 identik).
+    """
+    d.periksa_koneksi(kon)
+    d.periksa_akun_id(akun_id)
+    k.periksa_siswa_id(siswa_id)
+    k.kode_paket_sah(kode_paket)
+    kini = k.ke_baku(sekarang)
+    for order in kon.execute("SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? AND paket=? ORDER BY rowid DESC"
+                             % ks.KOLOM_ORDER, (akun_id, siswa_id, kode_paket)).fetchall():
+        fakta = ks.fakta_order(kon, order["id"])
+        status = ks.status_dari(order, fakta, kini)
+        if status == k.STATUS_AKTIF:
+            return _tagihan_kelas(kon, order, fakta, status)
+    return None
+
+
 def tagihan_terbuka_semua(kon, akun_id, siswa_id, sekarang) -> Tuple[katalog.TagihanKelas, ...]:
     """Semua tagihan terbuka (belum bayar, menunggu, ditolak) milik akun untuk anak ini, terbaru dulu. Tanpa tulis."""
     d.periksa_koneksi(kon)

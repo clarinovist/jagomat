@@ -298,16 +298,23 @@ def _badan_get(penangan, principal, siswa_id: int, rekening: str):
 
 
 def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_untuk):
-    """Halaman tagihan satu paket bila tagihan terbuka milik akun dan anak ini; selain itu PesananTidakDitemukan."""
+    """Halaman tagihan satu paket milik akun dan anak ini; selain itu PesananTidakDitemukan.
+
+    Tagihan terbuka didahulukan; tanpa itu, order lunas terbaru tampil sebagai layar Lunas (mockup Pembayaran 8 Des 2026).
+    Paket lanjutan dihitung tanpa order yang ditampilkan, jadi paket pertama yang baru lunas tetap "paket pertama".
+    """
     kini = alur.waktu_sekarang()
     with _buka() as kon:
         tagihan = store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, kini)
+        if tagihan is None:
+            tagihan = store.tagihan_lunas_terbaru(kon, principal.id_akun, siswa_id, kode, kini)
         waktu = pembayaran_waktu.KOSONG if tagihan is None else pembayaran_waktu.kelas(kon, tagihan.order_id)
     if tagihan is None:
         raise d.PesananTidakDitemukan()
+    penanda = "" if tagihan.status == dasar.STATUS_AKTIF else langkah.penanda_langkah(langkah.BAYAR)
     return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk,
-                                   penanda=langkah.penanda_langkah(langkah.BAYAR), identitas=pembayaran_identitas.baca(siswa_id),
-                                   guru_lanjutan=_lanjutan(principal, siswa_id, kode), waktu=waktu)
+                                   penanda=penanda, identitas=pembayaran_identitas.baca(siswa_id),
+                                   guru_lanjutan=_lanjutan(principal, siswa_id, kode, tagihan.order_id), waktu=waktu)
 
 
 def _badan_hapus(principal, siswa_id: int, kode: str, token_untuk):

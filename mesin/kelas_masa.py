@@ -101,9 +101,14 @@ def _berakhir_terakhir(kon, akun_id: str, siswa_id: int, kode_paket: str) -> Opt
     return baris[0]
 
 
-def pernah_aktif(kon, akun_id: str, siswa_id: int, kode_paket: str) -> bool:
-    """Akun ini pernah punya akses paket itu untuk anak ini (tagihan baru = paket lanjutan). SELECT saja."""
-    return _berakhir_terakhir(kon, akun_id, siswa_id, kode_paket) is not None
+def pernah_aktif(kon, akun_id: str, siswa_id: int, kode_paket: str, kecuali_order: Optional[str] = None) -> bool:
+    """Akun ini pernah punya akses paket itu untuk anak ini (tagihan baru = paket lanjutan). SELECT saja.
+
+    `kecuali_order`: abaikan akses dari order ini (layar Lunas: order yang baru disetujui bukan bukti paket lanjutan).
+    """
+    if kecuali_order is None:
+        return _berakhir_terakhir(kon, akun_id, siswa_id, kode_paket) is not None
+    return kon.execute(_SQL_BERAKHIR + " AND o.id<>?", (akun_id, siswa_id, kode_paket, kecuali_order)).fetchone()[0] is not None
 
 
 def _masa_paket(kon, akun_id: str, siswa_id: int, paket: katalog.PaketBelajar, kini: str,
