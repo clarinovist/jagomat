@@ -74,6 +74,20 @@ def test_kapasitas_menampilkan_peta_dan_guru(siap, admin):
     assert "Peta kapasitas" in isi and "guru-b" in isi and "Senin" in isi
 
 
+def test_kapasitas_pil_cari_jam_reaktif_dengan_hash_csp(siap, admin):
+    """G2-44: pil Cari jam kosong langsung mencari; skrip terpasang di halaman dan diizinkan CSP lewat hash."""
+    import base64
+    import hashlib
+
+    import admin_kapasitas_cari as kc
+    kode, isi, tajuk = minta_admin(siap, KAPASITAS + "?minggu=2026-11-23", admin)
+    assert kode == 200 and "data-cari-jam" in isi
+    skrip = [s for s in re.findall(r"<script>(.*?)</script>", isi, re.S) if kc.SKRIP_CARI in s]
+    assert len(skrip) == 1
+    digest = base64.b64encode(hashlib.sha256(skrip[0].encode()).digest()).decode()
+    assert "'sha256-" + digest + "'" in tajuk["Content-Security-Policy"]
+
+
 def test_kapasitas_kueri_asing_404(siap, admin):
     assert minta_admin(siap, KAPASITAS + "?x=1", admin)[0] == 404
     assert minta_admin(siap, KAPASITAS + "?sel=9-0", admin)[0] == 404

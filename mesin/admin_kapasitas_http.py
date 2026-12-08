@@ -305,7 +305,7 @@ def _get(penangan, principal) -> None:
     except _GALAT_BACA as galat:
         _log.warning("kapasitas guru tidak terbaca: %s", type(galat).__name__)
         return _kirim(penangan, principal, halaman.halaman_tidak_siap(), 503)
-    skrip = SKRIP_KETERSEDIAAN if view.get("grid") else ""
+    skrip = "\n".join(s for s in (SKRIP_KETERSEDIAAN if view.get("grid") else "", admin_kapasitas_cari.SKRIP_CARI) if s)
     _kirim(penangan, principal, halaman.halaman(view), skrip_tambahan=skrip)
 
 
