@@ -506,7 +506,7 @@ def test_riwayat_gagal_dengan_baris_menampilkan_rincian_dan_galat_sebagian():
                                  dipindai=0, gagal=True)
     isi = admin_anak_pages.render_detail(_detail(), tab="riwayat", riwayat=hasil)
     # Ikut mockup 7 Des 2026: riwayat anak jadi daftar rincian, bukan tabel.
-    assert '<dl class="admin-rincian" aria-label="Riwayat anak">' in isi
+    assert '<ol class="admin-entri-daftar" aria-label="Riwayat anak">' in isi
     assert "PIN tirai dihapus admin" in isi
     assert "Jurnal admin belum bisa dibaca sekarang" in isi
 
