@@ -660,31 +660,48 @@ def _kabar_pin(pesan: str) -> str:
     return '<p class="admin-kartu admin-catatan" role="status">%s</p>' % e(teks) if teks else ""
 
 
+KELAS_TOMBOL_LIPAT = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
+
+
+def _tautan_status(data: B.DetailAnak) -> str:
+    if data.tautan_dibuat:
+        return '%s <span class="admin-meta">· dibuat %s</span>' % (
+            e(COPY_TAUTAN_AKTIF), e(admin_pola.tanggal_wib(data.tautan_dibuat + "Z")))
+    return '<span class="admin-redup">%s</span>' % e(COPY_TAUTAN_BELUM)
+
+
+def _kontak_orang_tua(data: B.DetailAnak, boleh_aksi: bool, form_kontak: str) -> str:
+    nama = ('<dt>Nama orang tua</dt><dd>%s</dd>' % e(data.nama_ortu)) if boleh_aksi and data.nama_ortu else ""
+    isi = ('<dl class="admin-rincian">%s<dt>WhatsApp orang tua</dt><dd>%s</dd>'
+           '<dt>Pesan terakhir</dt><dd>%s</dd></dl>'
+           % (nama, _kontak_wa(data, boleh_aksi), e(COPY_PESAN_BELUM)))
+    if boleh_aksi and data.wa:
+        isi += '<p class="admin-meta">%s</p>' % e(COPY_NOMOR_DAFTAR)
+    if boleh_aksi and form_kontak:
+        isi += lipat_aksi("Ubah kontak…", KELAS_TOMBOL_LIPAT, form_kontak)
+    return isi
+
+
+def _halaman_ortu(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str) -> str:
+    """Kartu "Halaman orang tua" (mockup): status tautan dan PIN, lalu Putar tautan dan Hapus PIN tirai.
+
+    Tombol Salin tautan sengaja tidak ada: tautan baru hanya tampil sekali di respons privat (tautan_ortu_admin).
+    """
+    isi = ('<dl class="admin-rincian"><dt>Tautan</dt><dd>%s</dd><dt>PIN tirai</dt><dd>%s</dd></dl>'
+           % (_tautan_status(data), _status_pin(data)))
+    if not boleh_aksi:
+        return isi + '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
+    isi += lipat_aksi("Putar tautan…", KELAS_TOMBOL_LIPAT,
+                      kartu_tautan or '<p class="admin-meta">Formulir tautan belum tersedia.</p>')
+    if data.pin_terpasang and form_pin:
+        isi += form_pin
+    return isi
+
+
 def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str = "",
                pesan: str = "", form_kontak: str = "") -> str:
-    if data.tautan_dibuat:
-        tautan = '%s <span class="admin-meta">\u00b7 dibuat %s</span>' % (
-            e(COPY_TAUTAN_AKTIF), e(admin_pola.tanggal_wib(data.tautan_dibuat + "Z")))
-    else:
-        tautan = '<span class="admin-redup">%s</span>' % e(COPY_TAUTAN_BELUM)
-    nama = ('<dt>Nama orang tua</dt><dd>%s</dd>' % e(data.nama_ortu)) if boleh_aksi and data.nama_ortu else ""
-    isi_kontak = (
-        '<dl class="admin-rincian">%s<dt>WhatsApp orang tua</dt><dd>%s</dd>'
-        '<dt>Pesan terakhir</dt><dd>%s</dd>'
-        '<dt>Halaman orang tua</dt><dd>%s</dd><dt>PIN tirai</dt><dd>%s</dd></dl>'
-        % (nama, _kontak_wa(data, boleh_aksi), e(COPY_PESAN_BELUM), tautan, _status_pin(data))
-    )
-    if boleh_aksi and data.wa:
-        isi_kontak += '<p class="admin-meta">%s</p>' % e(COPY_NOMOR_DAFTAR)
-    if boleh_aksi and form_kontak:
-        isi_kontak += lipat_aksi("Ubah kontak…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", form_kontak)
-    if boleh_aksi and data.pin_terpasang and form_pin:
-        isi_kontak += form_pin
-    if not boleh_aksi:
-        kartu = '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
-    else:
-        kartu = kartu_tautan or '<p class="admin-meta">Formulir tautan belum tersedia.</p>'
-    return _kabar_pin(pesan) + _kartu("Kontak orang tua", isi_kontak) + kartu
+    return (_kabar_pin(pesan) + _kartu("Kontak orang tua", _kontak_orang_tua(data, boleh_aksi, form_kontak))
+            + _kartu("Halaman orang tua", _halaman_ortu(data, kartu_tautan, boleh_aksi, form_pin)))
 
 
 COPY_PERANGKAT_KOSONG = "Tidak ada"

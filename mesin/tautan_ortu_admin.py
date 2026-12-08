@@ -46,10 +46,9 @@ def _aksi(siswa_id: int) -> str:
 
 
 def kartu_putar(principal, sesi, siswa_id: int) -> str:
-    """Kartu "Tautan orang tua" untuk halaman admin (detail siswa): penjelasan + form putar."""
-    return ('<section class="admin-kartu"><h2>Tautan orang tua</h2>'
-            '<p class="admin-meta">Satu tautan pribadi per anak. Putar mematikan tautan lama; bagikan tautan baru '
-            'hanya ke orang tua anak ini.</p>%s</section>' % form_putar(principal, sesi, siswa_id))
+    """Isi kartu "Halaman orang tua" di detail siswa (kartu dibungkus pemanggil): penjelasan + form putar."""
+    return ('<p class="admin-meta">Satu tautan pribadi per anak. Putar mematikan tautan lama; bagikan tautan baru '
+            'hanya ke orang tua anak ini.</p>%s' % form_putar(principal, sesi, siswa_id))
 
 
 def form_putar(principal, sesi, siswa_id: int) -> str:
