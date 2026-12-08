@@ -279,7 +279,7 @@ body.cek-anak {{
   font-weight: 700; font-size: {T.UKURAN_BADAN_LAYAR}; box-shadow: 0 4px 0 {T.AKSEN_KORAL_HOVER};
 }}
 .kumpul summary::-webkit-details-marker {{ display: none; }}
-.kumpul[open] summary {{ background: {T.AKSEN_KORAL_HOVER}; }}
+.kumpul[open] summary {{ display: none; }}
 .kumpul-panel {{
   display: flex; flex-direction: column; gap: {T.SP_3}; margin-top: {T.SP_3}; padding: {T.SP_4};
   border: 2px solid {T.TEKS_JUDUL}; border-radius: {T.RADIUS_KARTU_BESAR}; background: {T.LATAR_KARTU};

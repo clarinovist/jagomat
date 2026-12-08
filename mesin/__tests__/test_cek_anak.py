@@ -291,6 +291,13 @@ def test_gaya_dan_modul_anak_tanpa_hex_literal():
         assert not pola.search(sumber), nama
 
 
+def test_tombol_kumpulkan_hilang_saat_konfirmasi_terbuka():
+    # Satu aksi satu tombol: saat panel "Kumpulkan sekarang?" terbuka, hanya "Ya, kumpulkan" yang tampil.
+    import cek_anak_style
+    gaya = re.sub(r"\s+", " ", cek_anak_style.GAYA_CEK_ANAK)
+    assert re.search(r"\.kumpul\[open\] summary \{[^}]*display: none;", gaya)
+
+
 def test_css_hanya_di_halaman_cek_anak_dan_bukan_gaya_stitch(cek):
     _k, isi, _t = cek.get()
     assert 'class="cek-anak"' in isi and ".kerja-editorial-st" not in isi
