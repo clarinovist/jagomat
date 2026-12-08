@@ -240,7 +240,7 @@ def test_kartu_angka_lepas_dan_keterangan_dilipat_di_bawah_tabel(server):
     keterangan = isi.index('<details class="kur-keterangan"><summary>Keterangan</summary>')
     assert keterangan > selesai_tabel and kk.SUMBER_BAB in isi[keterangan:]
     assert ('href="%s"' % RUTE_DETAIL) in isi[keterangan:]
-    assert "Fase D (Kelas 7-9) di luar pilot" in isi and "cetakan aktif" not in isi
+    assert "Fase D (kelas 7–9) di luar pilot" in isi and "cetakan aktif" not in isi
 
 
 def test_katalog_tak_terbaca_menampilkan_kartu_galat_bukan_papan_kosong(server, monkeypatch):

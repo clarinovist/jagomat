@@ -71,15 +71,17 @@ def test_kartu_perlu_keputusan_jalur_pengajuan_memakai_kepala_dengan_chip_terpis
             '<span class="kap-tanda">1</span></div>') in isi
 
 
-def test_kepala_kurikulum_menampilkan_butir_cp_sd_tanpa_soal_dan_cetakan_sebagai_keterangan():
-    isi = kurikulum_ui._kepala([], True, 2, 3)
+def test_kepala_kurikulum_menampilkan_butir_cp_sd_tanpa_soal_dan_soal_dibuat_sebagai_kartu():
+    isi = kurikulum_ui._kepala([], True, celah_sd=3, total_soal=2)
 
     assert "<span>Butir CP SD tanpa soal</span><strong>3</strong>" in isi
-    assert "cetakan aktif 2" in isi and "<span>Cetakan aktif</span>" not in isi
+    assert "Fase D (kelas 7–9) di luar pilot" in isi
+    assert "<span>Soal sudah dibuat</span><strong>2</strong>" in isi
+    assert "cetakan aktif" not in isi
 
 
 def test_kepala_kurikulum_tampil_tanda_strip_bila_celah_belum_dihitung():
-    assert "<strong>—</strong>" in kurikulum_ui._kepala([], True, 0, None)
+    assert "<strong>—</strong>" in kurikulum_ui._kepala([], True, celah_sd=None, total_soal=None)
 
 
 def test_butir_sd_tanpa_soal_dari_pemetaan_kosong_hanya_fase_a_sampai_c():

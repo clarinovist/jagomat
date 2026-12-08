@@ -18,7 +18,6 @@ import admin_kurikulum_pages as peta_ui
 import admin_pola
 from admin_komponen import e
 import kurikulum_kelas as kk
-import kurikulum_cp as kcp
 import kurikulum_kelas_hitung as hitung
 from template_labels import nama_tipe_soal
 
@@ -241,6 +240,7 @@ def _angka(judul: str, angka: str, catatan: str) -> str:
             % (e(judul), e(angka), e(catatan)))
 
 
+CATATAN_CELAH_SD = "Fase D (kelas 7–9) di luar pilot"
 JUDUL_GALAT_KATALOG = "Katalog kurikulum tidak bisa dimuat"
 COPY_GALAT_KATALOG = "Data kurikulum belum bisa dibaca dari server ini."
 
@@ -260,7 +260,7 @@ def _kepala(semua: Sequence[hitung.RingkasanBab], pemakaian_terbaca: bool,
         _angka("Sudah ada soal", str(st.count(hitung.STATUS_ADA)),
                "%d perlu disempurnakan" % st.count(hitung.STATUS_SEBAGIAN)),
         _angka("Butir CP SD tanpa soal", "—" if celah_sd is None else str(celah_sd),
-               "Fase D (%s) di luar pilot" % kcp.FASE["D"]),
+               CATATAN_CELAH_SD),
         _angka("Soal sudah dibuat", _teks_dipakai(total_soal), "untuk latihan, semua kelas dan level"),
     )
     catatan = "" if pemakaian_terbaca else (
