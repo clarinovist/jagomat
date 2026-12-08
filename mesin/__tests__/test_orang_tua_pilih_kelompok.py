@@ -225,3 +225,37 @@ def test_order_private_yang_sudah_dijadwalkan_tidak_dibaca_sebagai_belum(db, kon
     oid = kelas_kit.lunas(kon, 1, "private", akun=AKUN_A).order_id
     js.tempatkan(kon, ADMIN, oid, guru_id=GURU, tanggal="2026-11-23", jam="16:30", sekarang=SEKARANG)
     assert baca_modul.baca_belum_ditempatkan(AKUN_A, 1, SEKARANG, path=db) is None
+
+
+# --- dua paket lunas tampil keduanya (temuan uji 9 Des 2026) ------------------------------------------------
+
+MASA_PRIVATE_AKTIF = (km.MasaPaket("private", "Private", "2026-12-30T17:00:00", 27, km.STATUS_AKTIF),)
+
+
+def test_dua_paket_lunas_belum_ditempatkan_keduanya_tampil_dengan_tombol_masing_masing():
+    html = _halaman(belum_pilih=("private", "mini"), masa_paket=MASA_MINI_AKTIF + MASA_PRIVATE_AKTIF)
+    assert "Paket Mini Class" in html and "Paket Private" in html
+    assert html.count(TOMBOL_JADWAL) == 1 and html.count(TOMBOL_KELOMPOK) == 1
+
+
+def test_dua_masa_paket_aktif_tanpa_les_keduanya_tampil():
+    html = _halaman(masa_paket=MASA_MINI_AKTIF + MASA_PRIVATE_AKTIF)
+    assert "Paket Mini Class" in html and "Paket Private" in html
+
+
+def test_satu_paket_berpenempatan_paket_lain_belum_tetap_tampil_dengan_tombol_pilih_jadwal():
+    html = _halaman(les=_les_mini(), belum_pilih=("private",), masa_paket=MASA_MINI_AKTIF + MASA_PRIVATE_AKTIF)
+    assert "3 dari 8 sesi selesai" in html  # kartu les paket Mini
+    assert "Paket Private" in html and KALIMAT_JADWAL in html and html.count(TOMBOL_JADWAL) == 1
+    assert TOMBOL_KELOMPOK not in html
+
+
+def test_pembaca_semua_belum_berpenempatan_mengembalikan_kedua_paket(db, kon):
+    kelas_kit.lunas(kon, 1, "mini", akun=AKUN_A)
+    kelas_kit.lunas(kon, 1, "private", 2, akun=AKUN_A)
+    assert set(baca_modul.baca_semua_belum_ditempatkan(AKUN_A, 1, SEKARANG, path=db)) == {"mini", "private"}
+    assert baca_modul.baca_semua_belum_ditempatkan(AKUN_B, 1, SEKARANG, path=db) == ()
+
+
+def test_pembaca_semua_berkas_belum_ada_menjadi_kosong(tmp_path):
+    assert baca_modul.baca_semua_belum_ditempatkan(AKUN_A, 1, SEKARANG, path=tmp_path / "tidak-ada.db") == ()

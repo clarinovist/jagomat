@@ -168,15 +168,20 @@ def _pilih_kelompok(paket_aktif: Mapping, anak: str, *, baca_saja: bool, nomor_w
     return '<p>%s</p>%s' % (_e(kalimat % anak), tombol)
 
 
+def _ringkas_paket(paket: Mapping) -> str:
+    rincian = '<span>%s</span>' % _e(paket["rincian"]) if paket.get("rincian") else ""
+    return '<div class="ortu-opsi-kelas-st"><b>Paket %s</b>%s</div>' % (_e(paket["nama"]), rincian)
+
+
 def kartu_paket_aktif(*, nama_anak: str, urutan: Sequence[str], paket_aktif: Mapping, dengan_jalur: bool = True,
                       baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Kartu navy 'Kelas sedang diikuti' untuk paket kelas yang aktif (F4). `paket_aktif["pilih"]` = {kode, href} hanya
     bila paket lunas belum berpenempatan. `dengan_jalur` False di kartu sebelum bayar: jalur sudah ada di kartu Peta."""
     anak = nama_anak or "anak"
     lencana = '<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_PAKET_AKTIF_LENCANA)
-    rincian = '<span>%s</span>' % _e(paket_aktif["rincian"]) if paket_aktif.get("rincian") else ""
-    ringkas = '<div class="ortu-opsi-kelas-st"><b>Paket %s</b>%s</div>' % (_e(paket_aktif["nama"]), rincian)
-    pilih = _pilih_kelompok(paket_aktif, anak, baca_saja=baca_saja, nomor_wa=nomor_wa)
+    semua = (paket_aktif,) + tuple(paket_aktif.get("lain", ()))  # dua paket lunas tampil keduanya (temuan uji 9 Des)
+    ringkas = "".join(_ringkas_paket(p) for p in semua)
+    pilih = "".join(_pilih_kelompok(p, anak, baca_saja=baca_saja, nomor_wa=nomor_wa) for p in semua)
     jalur = _jalur(JALUR_LUNAS_PAKET) if dengan_jalur else ""
     return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s%s</section>'

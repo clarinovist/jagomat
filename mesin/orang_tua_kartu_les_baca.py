@@ -171,7 +171,14 @@ def _terlewat(kon, akun_id: str, siswa_id: int, kini: str) -> tuple:
 
 
 def _order_belum_ditempatkan(kon, akun_id: str, siswa_id: int, waktu: str) -> Optional[str]:
-    """Kode paket order AKTIF (terbaru dulu) yang belum berpenempatan; None bila semua order aktif sudah berpenempatan."""
+    """Kode paket order AKTIF terbaru yang belum berpenempatan; None bila semua order aktif sudah berpenempatan."""
+    semua = _semua_belum_ditempatkan(kon, akun_id, siswa_id, waktu)
+    return semua[0] if semua else None
+
+
+def _semua_belum_ditempatkan(kon, akun_id: str, siswa_id: int, waktu: str) -> tuple:
+    """Kode paket unik semua order AKTIF (terbaru dulu) yang belum berpenempatan."""
+    hasil = []
     sql = "SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? ORDER BY dibuat DESC,id DESC" % ks.KOLOM_ORDER
     for order in kon.execute(sql, (akun_id, siswa_id)).fetchall():
         if ks.status_dari(order, ks.fakta_order(kon, order["id"]), waktu) != dasar.STATUS_AKTIF:
@@ -179,9 +186,9 @@ def _order_belum_ditempatkan(kon, akun_id: str, siswa_id: int, waktu: str) -> Op
         berakhir = kon.execute("SELECT MAX(berakhir) FROM kelas_akses WHERE order_id=?", (order["id"],)).fetchone()[0]
         if berakhir is not None and berakhir <= waktu:  # status lunas tetap AKTIF; masa paket yang lewat tidak dihitung
             continue
-        if baca_jadwal.penempatan_order(kon, order["id"]) is None:
-            return order["paket"]
-    return None
+        if baca_jadwal.penempatan_order(kon, order["id"]) is None and order["paket"] not in hasil:
+            hasil.append(order["paket"])
+    return tuple(hasil)
 
 
 def baca_belum_ditempatkan(akun_id: str, siswa_id: int, kini: str, *, path=None) -> Optional[str]:
@@ -196,6 +203,20 @@ def baca_belum_ditempatkan(akun_id: str, siswa_id: int, kini: str, *, path=None)
     except GALAT_BACA as galat:
         _log.warning("pilihan kelompok halaman orang tua dilewati: %s", type(galat).__name__)
         return None
+
+
+def baca_semua_belum_ditempatkan(akun_id: str, siswa_id: int, kini: str, *, path=None) -> tuple:
+    """Seperti `baca_belum_ditempatkan` tetapi semua kode paket (dua paket lunas tampil keduanya, temuan uji 9 Des
+    2026). Berkas belum ada atau galat baca = () (fail-closed: tanpa tombol pilih)."""
+    tujuan = admin_store.BAWAAN if path is None else path
+    if not Path(tujuan).exists():
+        return ()
+    try:
+        with jadwal_store.buka(tujuan) as kon:
+            return _semua_belum_ditempatkan(kon, akun_id, siswa_id, dasar.ke_baku(kini))
+    except GALAT_BACA as galat:
+        _log.warning("pilihan kelompok halaman orang tua dilewati: %s", type(galat).__name__)
+        return ()
 
 
 def baca_catatan(siswa_id: int, *, path=None) -> Optional[dict]:

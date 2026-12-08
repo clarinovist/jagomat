@@ -108,7 +108,6 @@ COPY_KEHADIRAN_JUDUL = "Kehadiran dan jurnal"
 COPY_URUTAN_JUDUL = "Urutan belajar %s"
 COPY_URUTAN_PERTAMA = "Fokus pertama"
 COPY_URUTAN_BERIKUTNYA = "Berikutnya"
-COPY_URUTAN_LAPORAN = "Buka laporan Peta Kemampuan"
 BATAS_URUTAN = 6
 COPY_TUGAS_JUDUL = "Tugas dari Guru"
 COPY_TUGAS_HITUNG = "%d dari %d selesai"
@@ -332,7 +331,8 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     kelas_tunggu = " ortu-pesanan-tunggu-st" if tunggu else ""
     kartu = (f'<section class="ortu-kartu-st ortu-pesanan-st{kelas_tunggu}" id="ortu-pesanan"><h2>{_e(judul)}</h2>'
              f'{isi}</section>')
-    ganda = kartu_les_tampil and paket_aktif is not None and "pilih" not in paket_aktif
+    ganda = (kartu_les_tampil and paket_aktif is not None and "pilih" not in paket_aktif
+             and not paket_aktif.get("tambahan"))
     if tautan_paket and not ganda:
         kartu += kartu_peta.kartu_belajar_guru(
             nama_anak=nama_anak, urutan=urutan, opsi=_opsi_guru(harga_kelas),
@@ -509,11 +509,12 @@ def _gabung_harian_tanpa_batas(data) -> bool:
     return data.harian is not None and harian_langganan_pages.tanpa_batas_belum(data.langganan)
 
 
-def _blok_urutan(peta, nama_anak: str, href_peta: str = RUTE_PETA) -> str:
+def _blok_urutan(peta, nama_anak: str) -> str:
     """Urutan materi dari laporan Peta terbit (mockup 30 Nov 2026): nomor bulat, materi pertama ditandai "Fokus pertama".
 
     Hanya memakai `perlu_dilatih` dari laporan Peta yang sudah ada; tanpa laporan Peta, kartu tidak tampil. Tidak
-    menyebut "sedang dilatih": app tidak punya data materi yang sedang dikerjakan guru.
+    menyebut "sedang dilatih": app tidak punya data materi yang sedang dikerjakan guru. Tanpa tautan laporan: kartu
+    Peta sudah punya "Buka laporan lengkap" ke tujuan yang sama (temuan uji 9 Des 2026).
     """
     urutan = kartu_peta.fokus(peta)[:BATAS_URUTAN]
     if not urutan:
@@ -524,8 +525,7 @@ def _blok_urutan(peta, nama_anak: str, href_peta: str = RUTE_PETA) -> str:
         f'{_e(COPY_URUTAN_PERTAMA if nomor == 1 else COPY_URUTAN_BERIKUTNYA)}</span></li>'
         for nomor, materi in enumerate(urutan, 1))
     judul = COPY_URUTAN_JUDUL % (nama_anak or "anak")
-    return (f'<section class="ortu-kartu-st" id="ortu-urutan"><h2>{_e(judul)}</h2><ol class="ortu-urut-st">{baris}</ol>'
-            f'<a class="ortu-tautan-panah-st" href="{_e(href_peta)}">{_e(COPY_URUTAN_LAPORAN)} &rarr;</a></section>')
+    return f'<section class="ortu-kartu-st" id="ortu-urutan"><h2>{_e(judul)}</h2><ol class="ortu-urut-st">{baris}</ol></section>'
 
 
 def _form_atur(ada_pin: bool) -> str:
@@ -589,7 +589,7 @@ def _kartu_kelas_ortu(data, tautan_paket: bool, paket_aktif=None, *, baca_saja: 
     if not tautan_paket or lunas:
         return ""
     if paket_aktif is not None:
-        if kartu_les_tampil and "pilih" not in paket_aktif:
+        if kartu_les_tampil and "pilih" not in paket_aktif and not paket_aktif.get("tambahan"):
             return ""
         return kartu_peta.kartu_paket_aktif(nama_anak=data.nama_anak, urutan=(), paket_aktif=paket_aktif,
                                             dengan_jalur=False, baca_saja=baca_saja, nomor_wa=nomor_wa)
@@ -611,22 +611,53 @@ def _ringkas_masa_tagihan(masa_paket, tagihan_paket, kode: Optional[str] = None)
     return None
 
 
-def _paket_aktif(les, masa_paket, tagihan_paket, belum_pilih: Optional[str] = None) -> Optional[dict]:
-    """Ringkasan kelas yang sedang diikuti untuk kartu Belajar dengan guru (butir #14); None bila belum ada paket aktif.
-    Anak yang sudah berpenempatan memakai ringkasan les. `belum_pilih` (F4): paket lunas yang belum berpenempatan;
-    ringkasannya masa atau tagihan paket itu (atau nama katalog bila tidak ada), dengan tujuan tombol pilih."""
-    if les is not None:
-        bagian = [f"{les.sesi_selesai} dari {les.total} sesi selesai"]
-        if les.jadwal_rutin:
-            bagian.append(les.jadwal_rutin)
-        if les.kelompok:
-            bagian.append(f"Kelompok {les.kelompok}")
-        return {"nama": les.paket_nama, "rincian": " · ".join(bagian)}
+def _daftar_belum(belum_pilih) -> tuple:
+    """`belum_pilih` boleh satu kode (str), urutan kode, atau None; hasil selalu tuple kode."""
     if belum_pilih is None:
-        return _ringkas_masa_tagihan(masa_paket, tagihan_paket)
-    ringkas = _ringkas_masa_tagihan(masa_paket, tagihan_paket, belum_pilih)
-    ringkas = ringkas or {"nama": katalog.ambil(belum_pilih).nama, "rincian": ""}
-    return {**ringkas, "pilih": {"kode": belum_pilih, "href": RUTE_PILIH_KELOMPOK}}
+        return ()
+    return (belum_pilih,) if isinstance(belum_pilih, str) else tuple(belum_pilih)
+
+
+def _kode_aktif(masa_paket, tagihan_paket, belum: tuple) -> tuple:
+    """Kode paket aktif unik: belum berpenempatan dulu, lalu masa aktif/segera, lalu tagihan lunas (urutan lama)."""
+    kode = list(belum)
+    kode += [m.kode_paket for m in masa_paket or ()
+             if m.status in (kelas_pages.km.STATUS_AKTIF, kelas_pages.km.STATUS_SEGERA)]
+    kode += [t.kode_paket for t in tagihan_paket or () if t.status == katalog.STATUS_AKTIF]
+    return tuple(dict.fromkeys(kode))
+
+
+def _ringkas_paket(kode: str, masa_paket, tagihan_paket, belum: tuple) -> dict:
+    """Ringkasan satu paket; paket lunas yang belum berpenempatan membawa tujuan tombol pilih (F4)."""
+    ringkas = _ringkas_masa_tagihan(masa_paket, tagihan_paket, kode) or {"nama": katalog.ambil(kode).nama, "rincian": ""}
+    return {**ringkas, "pilih": {"kode": kode, "href": RUTE_PILIH_KELOMPOK}} if kode in belum else ringkas
+
+
+def _ringkas_les(les) -> dict:
+    bagian = [f"{les.sesi_selesai} dari {les.total} sesi selesai"]
+    if les.jadwal_rutin:
+        bagian.append(les.jadwal_rutin)
+    if les.kelompok:
+        bagian.append(f"Kelompok {les.kelompok}")
+    return {"nama": les.paket_nama, "rincian": " · ".join(bagian)}
+
+
+def _paket_aktif(les, masa_paket, tagihan_paket, belum_pilih=None) -> Optional[dict]:
+    """Ringkasan kelas yang sedang diikuti untuk kartu Belajar dengan guru (butir #14); None bila belum ada paket aktif.
+
+    Paket utama + `lain` (paket aktif berikutnya, temuan uji 9 Des 2026: dua paket lunas harus tampil keduanya).
+    Anak berpenempatan: paket les sudah tampil di kartu les, jadi ringkasan ini hanya memuat paket LAIN dengan
+    penanda `tambahan`; tanpa paket lain, ringkasan les (kartu ganda dibuang pemanggil). `belum_pilih` (F4): kode paket
+    lunas yang belum berpenempatan; ringkasannya membawa tujuan tombol pilih."""
+    belum = _daftar_belum(belum_pilih)
+    kode = [k for k in _kode_aktif(masa_paket, tagihan_paket, belum) if les is None or k != les.paket_kode]
+    daftar = [_ringkas_paket(k, masa_paket, tagihan_paket, belum) for k in kode]
+    if les is not None and not daftar:
+        return _ringkas_les(les)
+    if not daftar:
+        return None
+    utama = {**daftar[0], "tambahan": True} if les is not None else dict(daftar[0])
+    return {**utama, "lain": tuple(daftar[1:])} if len(daftar) > 1 else utama
 
 
 def _blok_les(data, les, catatan, pilihan_lain: bool, selesai=None, nomor_wa: str = "",
@@ -657,7 +688,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
                 les=None, catatan=None, pilihan_lain: bool = False, perkembangan=None, selesai=None,
                 riwayat=(), nomor_wa: str = "", sertakan_peta: bool = False, baca_saja: bool = False,
                 dibuka_dari_akun: bool = False, token_pesan: Optional[str] = None,
-                kartu_lomba_html: str = "", belum_pilih: Optional[str] = None) -> bytes:
+                kartu_lomba_html: str = "", belum_pilih=None) -> bytes:
     """Isi halaman (tirai terbuka atau anak tanpa PIN); `data` = `orang_tua_data.DataOrangTua`.
 
     Urutan: banner perpanjang Latihan Harian, banner tagihan Latihan Harian belum dibayar, kartu tagihan paket belajar
@@ -670,7 +701,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
     tidak ada dua kartu berjudul sama (K4 1 Des 2026). `kartu_lomba_html` = kartu Persiapan lomba (kosong bila anak
     tidak ditugaskan atau jalur tautan); kartu ini hanya ada di isi halaman, jadi tertutup bersama tirai PIN.
 
-    `belum_pilih` (F4): kode paket lunas yang belum berpenempatan dari pembaca jalur ini; None = tanpa tombol pilih.
+    `belum_pilih` (F4): kode (atau tuple kode) paket lunas yang belum berpenempatan; None = tanpa tombol pilih.
     """
     pin_terbuka = bool(KABAR.get(kabar) or galat)
     gabung_harian = _gabung_harian_tanpa_batas(data)
@@ -707,7 +738,7 @@ def halaman_isi(data, ada_pin: bool, kabar: str = "", galat: str = "", *, tautan
         + blok_peta_isi
         + _blok_harian(data.harian, getattr(data, "xp", None), ajakan_harian)
         + kartu_lomba_html
-        + _blok_urutan(data.peta, data.nama_anak, href_peta=tujuan_peta)
+        + _blok_urutan(data.peta, data.nama_anak)
         + ("" if gabung_harian else harian_langganan_pages.kartu_orang_tua(data.langganan, baca_saja=baca_saja,
                                                                       nomor_wa=nomor_wa))
         + _kartu_kelas_ortu(data, tautan_paket, paket_aktif, baca_saja=baca_saja, nomor_wa=nomor_wa,

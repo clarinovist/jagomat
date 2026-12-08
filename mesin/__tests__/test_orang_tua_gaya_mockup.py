@@ -55,7 +55,7 @@ def test_urutan_belajar_dari_laporan_peta_dengan_fokus_pertama():
     html = op._blok_urutan(peta, "Raka")
     assert 'id="ortu-urutan"' in html and "Urutan belajar Raka" in html
     assert html.count("<li>") == 3 and html.count("Fokus pertama") == 1 and html.count("Berikutnya") == 2
-    assert 'href="/murid/orang-tua/peta"' in html and "#ortu-peta" not in html
+    assert "href=" not in html and "Buka laporan" not in html  # temuan uji 9 Des: tautan cukup di kartu Peta
     assert "sedang dilatih" not in html.lower()
 
 

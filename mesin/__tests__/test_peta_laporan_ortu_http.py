@@ -98,7 +98,7 @@ def test_urutan_blok_cek_pesanan_peta_laporan(dunia):
     assert posisi == sorted(posisi)
     assert 'id="ortu-peta"' not in isi and CATATAN_A not in isi
     assert f'href="{RUTE_PETA}">Buka laporan lengkap' in isi
-    assert f'href="{RUTE_PETA}">Buka laporan Peta Kemampuan' in isi
+    assert isi.count(f'href="{RUTE_PETA}"') == 1  # temuan uji 9 Des: tanpa tautan kedua di kartu Urutan belajar
     isi_peta, _ = _halaman_peta(dunia)
     assert isi_peta.count('id="ortu-peta"') == 1
     assert f'href="{RUTE}"' in isi_peta and "Kembali</a>" in isi_peta  # topbar mockup: "Halaman orang tua" + "← Kembali"
