@@ -534,3 +534,21 @@ def test_lunas_anak_sama_atas_nama_akun_lain_404_identik(dua):
     assert acuan[0] == 404
     assert tagihan_halaman(dua, dua.a, "mini")[:2] == acuan
     assert hitung() == sebelum
+
+
+def test_lunas_lama_tidak_tampil_bila_order_terbaru_kedaluwarsa(dua, jam):
+    """Hanya order TERBARU yang dinilai: perpanjangan yang kedaluwarsa tidak memunculkan layar Lunas paket lama."""
+    setujui(buat_dan_unggah(dua, dua.a, "mini"))
+    jam.maju_jam(1)
+    assert buat(dua, dua.a, "mini")[0] == 303
+    jam.maju_jam(pesanan_dasar.KEDALUWARSA_JAM + 1)
+    acuan = tagihan_halaman(dua, dua.b, "private")[:2]
+    assert acuan[0] == 404
+    assert tagihan_halaman(dua, dua.a, "mini")[:2] == acuan
+
+
+def test_lunas_tidak_tampil_setelah_masa_paket_berakhir(dua, jam):
+    setujui(buat_dan_unggah(dua, dua.a, "mini"))
+    jam.maju_jam(24 * 120)  # jauh melewati masa satu paket bulanan
+    acuan = tagihan_halaman(dua, dua.b, "private")[:2]
+    assert tagihan_halaman(dua, dua.a, "mini")[:2] == acuan
