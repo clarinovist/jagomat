@@ -49,6 +49,14 @@ def test_kolom_sandi_jendela_menandai_data_jendela_dan_tanpa_kolom_password():
 
 def test_kolom_sandi_biasa_tidak_memberi_penanda_jendela():
     assert "data-jendela" not in V.kolom_sandi()
+
+
+def test_kolom_sandi_habis_memberi_spanduk_lalu_kolom_sandi_15_menit():
+    kolom = V.kolom_sandi(habis=True)
+    assert 'role="status"' in kolom and "sudah habis" in kolom and "data-jendela" not in kolom
+    assert 'name="reauth"' in kolom
+    assert "berlaku 15 menit" in V._form_setujui(TOKEN, kolom)
+    assert V.kolom_sandi() == V.SANDI
     assert 'name="reauth"' in V.kolom_sandi()
 
 

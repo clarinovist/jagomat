@@ -35,6 +35,8 @@ AKSI_JADWAL = frozenset((
 AKSI_DIINGATKAN = AKSI_BUKTI | AKSI_JADWAL
 
 _JENDELA = {}
+# Jendela yang sudah lewat, hanya untuk spanduk habis (fungsi habis); tidak pernah memberi akses.
+_HABIS = {}
 _KUNCI = threading.Lock()
 
 
@@ -69,6 +71,10 @@ def _bersihkan(sekarang: float) -> None:
     for kunci, entri in list(_JENDELA.items()):
         if entri["berlaku_sampai"] <= sekarang:
             _JENDELA.pop(kunci, None)
+            _HABIS[kunci] = entri
+    for kunci, entri in list(_HABIS.items()):
+        if entri["berlaku_sampai"] + DURASI_DETIK <= sekarang:
+            _HABIS.pop(kunci, None)
 
 
 def buka(token, principal, sekarang: float | None = None) -> bool:
@@ -81,6 +87,7 @@ def buka(token, principal, sekarang: float | None = None) -> bool:
     saat = _sekarang() if sekarang is None else sekarang
     with _KUNCI:
         _bersihkan(saat)
+        _HABIS.pop(kunci, None)
         _JENDELA[kunci] = {
             "id_akun": principal.id_akun,
             "revisi_auth": principal.revisi_auth,
@@ -121,6 +128,22 @@ def sisa_detik(token, principal, sekarang: float | None = None) -> int:
         return 0 if entri is None else max(1, int(math.ceil(entri["berlaku_sampai"] - saat)))
 
 
+def habis(token, principal, sekarang: float | None = None) -> bool:
+    """True bila jendela sesi ini pernah sah lalu lewat dan belum dibuka lagi (spanduk saja; tidak memberi akses)."""
+    if not _admin_sah(principal):
+        return False
+    kunci = _kunci(token)
+    if kunci is None:
+        return False
+    saat = _sekarang() if sekarang is None else sekarang
+    if sah(token, principal, saat):
+        return False
+    with _KUNCI:
+        _bersihkan(saat)
+        bekas = _HABIS.get(kunci)
+    return bekas is not None and bekas["id_akun"] == principal.id_akun and bekas["revisi_auth"] == principal.revisi_auth
+
+
 def tutup(token) -> None:
     """Tutup jendela satu token sesi (logout)."""
     kunci = _kunci(token)
@@ -128,6 +151,7 @@ def tutup(token) -> None:
         return
     with _KUNCI:
         _JENDELA.pop(kunci, None)
+        _HABIS.pop(kunci, None)
 
 
 def tutup_akun(id_akun: str) -> None:
@@ -135,6 +159,7 @@ def tutup_akun(id_akun: str) -> None:
     if not isinstance(id_akun, str) or not id_akun:
         return
     with _KUNCI:
-        for kunci, entri in list(_JENDELA.items()):
+        for kunci, entri in list(_JENDELA.items()) + list(_HABIS.items()):
             if entri["id_akun"] == id_akun:
                 _JENDELA.pop(kunci, None)
+                _HABIS.pop(kunci, None)

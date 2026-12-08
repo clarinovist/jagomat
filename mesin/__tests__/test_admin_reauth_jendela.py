@@ -108,6 +108,19 @@ def test_buka_sah_dan_habis_setelah_15_menit(monkeypatch):
     assert not jendela._JENDELA  # entri kedaluwarsa dibersihkan saat akses
 
 
+def test_habis_menandai_jendela_lewat_sampai_dibuka_lagi_atau_ditutup(monkeypatch):
+    jam = _jam_palsu(monkeypatch)
+    p = _principal()
+    assert jendela.buka("tokoh-sesi", p) and not jendela.habis("tokoh-sesi", p)
+    jam["nilai"] += jendela.DURASI_DETIK
+    assert not jendela.sah("tokoh-sesi", p) and jendela.habis("tokoh-sesi", p)
+    assert jendela.buka("tokoh-sesi", p) and not jendela.habis("tokoh-sesi", p)
+    jam["nilai"] += jendela.DURASI_DETIK
+    assert jendela.habis("tokoh-sesi", p)
+    jendela.tutup("tokoh-sesi")
+    assert not jendela.habis("tokoh-sesi", p)
+
+
 def test_durasi_tidak_sliding_walau_dibaca_berkali_kali(monkeypatch):
     jam = _jam_palsu(monkeypatch)
     p = _principal()
@@ -182,6 +195,7 @@ def test_bukti_sandi_benar_membuka_jendela_lalu_form_tanpa_sandi(transfer, admin
     tanpa_gaya = re.sub(r"<style>.*?</style>", "", isi, flags=re.S)  # CSS menyebut selector reauth
     assert 'name="reauth"' not in tanpa_gaya and 'type="password"' not in tanpa_gaya
     assert "Sandi berlaku sampai" in tanpa_gaya and " WIB" in tanpa_gaya
+    assert "· sisa 15 menit" in tanpa_gaya  # jendela baru dibuka: 900 detik dibulatkan ke atas
     forms = form_detail(isi)
     assert set(forms) == {SETUJUI, "/admin/pesanan/tolak"}
     for isian in forms.values():
@@ -244,6 +258,18 @@ def test_jendela_habis_saat_kirim_menolak_tanpa_efek(transfer, admin, monkeypatc
     assert kode == 403 and "Sandi perlu diketik lagi" in isi
     with ledger() as kon:
         assert kon.execute("SELECT COUNT(*) FROM transfer_verifikasi WHERE order_id=?", (order,)).fetchone()[0] == 0
+
+
+def test_jendela_habis_menampilkan_spanduk_dan_kolom_sandi_biasa(transfer, admin, monkeypatch):
+    awal = time.monotonic()
+    jam = _jam_palsu(monkeypatch, awal)
+    order = _buka_lewat_http(transfer, admin)
+    jam["nilai"] = awal + jendela.DURASI_DETIK + 1
+    kode, isi, _tajuk = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, order), admin)
+    tanpa_gaya = re.sub(r"<style>.*?</style>", "", isi, flags=re.S)
+    assert kode == 200
+    assert "Masa berlaku sandi 15 menit sudah habis" in tanpa_gaya
+    assert 'name="reauth"' in tanpa_gaya and "Sandi berlaku sampai" not in tanpa_gaya
 
 
 def test_logout_menutup_jendela_sesi_itu(transfer, admin):

@@ -107,16 +107,25 @@ SANDI_BUKTI = ('<label>%s<input type="password" name="reauth" required autocompl
               '<p class="admin-meta">%s</p>' % (e(COPY_LABEL_SANDI_BUKTI), e(COPY_KETERANGAN_SANDI_BUKTI)))
 
 
-def kolom_sandi(teks_berlaku: str = "") -> str:
-    """Kolom sandi form aksi rutin: teks jendela sah (sudah di-escape) atau kolom sandi biasa."""
-    if not teks_berlaku:
+COPY_SANDI_HABIS = ("Masa berlaku sandi 15 menit sudah habis. Centang dan pilihan Anda tidak hilang; "
+                    "isi sandi lagi untuk melanjutkan.")
+
+
+def kolom_sandi(teks_berlaku: str = "", *, habis: bool = False) -> str:
+    """Kolom sandi form aksi rutin: teks jendela sah (sudah di-escape), atau kolom sandi biasa.
+
+    habis = jendela yang tadi sah sudah lewat: spanduk amber di atas kolom sandi (centang dan pilihan tetap).
+    """
+    if teks_berlaku:
+        return ('<p class="admin-meta admin-sandi-jendela" data-jendela="1">%s</p>' % e(teks_berlaku))
+    if not habis:
         return SANDI
-    return ('<p class="admin-meta admin-sandi-jendela" data-jendela="1">%s</p>' % e(teks_berlaku))
+    return '<p class="admin-catatan" role="status">%s</p>%s' % (e(COPY_SANDI_HABIS), SANDI)
 
 
 def _sandi_bukti(sandi: str) -> str:
-    """Kolom sandi bukti: label 15 menit bila kolom biasa; teks jendela yang sudah sah dibiarkan apa adanya."""
-    return SANDI_BUKTI if sandi == SANDI else sandi
+    """Kolom sandi bukti: label 15 menit di setiap kolom biasa (juga di belakang spanduk); teks jendela dibiarkan."""
+    return sandi.replace(SANDI, SANDI_BUKTI)
 
 
 def _form_setujui(token: Tuple[str, str], sandi: str = SANDI) -> str:

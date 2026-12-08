@@ -991,17 +991,25 @@ def _jendela_sah(penangan, principal, aksi) -> bool:
         _token_sesi(penangan, principal), principal)
 
 
+DETIK_PER_MENIT = 60
+
+
 def _kolom_sandi(penangan, principal, aksi) -> str:
-    """Markup kolom sandi form aksi rutin: teks jendela bila sah, sandi seperti lama bila tidak."""
+    """Markup kolom sandi form aksi rutin: teks jendela bila sah; spanduk habis bila jendela sudah lewat."""
     import admin_verifikasi_pages as halaman_verifikasi
 
-    sisa = jendela.sisa_detik(_token_sesi(penangan, principal), principal)
-    if aksi not in jendela.AKSI_DIINGATKAN or sisa <= 0:
+    if aksi not in jendela.AKSI_DIINGATKAN:
         return halaman_verifikasi.SANDI
+    token = _token_sesi(penangan, principal)
+    sisa = jendela.sisa_detik(token, principal)
+    if sisa <= 0:
+        return halaman_verifikasi.kolom_sandi(habis=jendela.habis(token, principal))
     akhir = admin_pola.tanggal_wib(
         datetime.now(timezone(timedelta(hours=7))) + timedelta(seconds=sisa))
     jam_menit = akhir.rsplit(", ", 1)[-1]  # tanggal_wib: "2 Des 2026, 15.30 WIB"
-    return halaman_verifikasi.kolom_sandi("Sandi berlaku sampai " + jam_menit)
+    menit = -(-sisa // DETIK_PER_MENIT)  # pembulatan ke atas: sisa 1 detik tetap sisa 1 menit
+    return halaman_verifikasi.kolom_sandi(
+        "Sandi berlaku sampai %s · sisa %d menit" % (jam_menit, menit))
 
 
 def _token_final(penangan, principal, data, aksi):
