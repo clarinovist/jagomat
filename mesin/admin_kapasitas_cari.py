@@ -104,8 +104,18 @@ def _e(nilai) -> str:
 HARI_PILIHAN = tuple((h, aturan.NAMA_HARI[h]) for h in sorted(dsr.HARI_BOLEH))  # Senin-Sabtu; `urai` menolak Minggu.
 
 
+# Pil kelas dan hari langsung mencari saat berubah (mockup). Tanpa skrip ini tombol "Cari jam kosong" tetap bekerja.
+SKRIP_CARI = """(function(){
+  var form = document.querySelector('form[data-cari-jam]');
+  if (!form) { return; }
+  form.addEventListener('change', function(){
+    if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+  });
+})();"""
+
+
 def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
-    """Form GET tanpa JS: pil kelas dan dua pil hari (radio). Nama field, nilai, dan bawaan sama dengan select lama."""
+    """Form GET: pil kelas dan dua pil hari (radio). Nama field, nilai, dan bawaan sama dengan select lama."""
     sembunyi = "".join('<input type="hidden" name="%s" value="%s">' % (_e(k), _e(v)) for k, v in tersembunyi.items())
     pil_kelas = kontrol_pil.pil("cj_kelas", [(k, str(k)) for k in KELAS_PILIHAN],
                                 cari.kelas if cari else None, legend="Kelas", kelas="kap-pil")
@@ -113,7 +123,7 @@ def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
                             legend="Hari pertama", kelas="kap-pil")
     pil_b = kontrol_pil.pil("cj_b", HARI_PILIHAN, cari.hari_b if cari else HARI_B_BAWAAN,
                             legend="Hari kedua", kelas="kap-pil")
-    return ('<form method="get" action="%s" class="admin-form-pendek">%s%s%s%s'
+    return ('<form method="get" action="%s" class="admin-form-pendek" data-cari-jam>%s%s%s%s'
             '<button class="admin-tombol admin-tombol-kecil" type="submit">Cari jam kosong</button></form>' % (
                 RUTE, sembunyi, pil_kelas, pil_a, pil_b))
 
@@ -142,7 +152,7 @@ def _hasil(cari: Cari, hasil: Hasil, tersembunyi: Optional[Mapping[str, str]] = 
 
 def kartu(cari: Optional[Cari], hasil: Optional[Hasil], galat: bool, tersembunyi: Mapping[str, str],
           tawaran: Optional[tawarkan.Tawaran] = None) -> str:
-    """Kartu Cari jam kosong: form GET (tanpa JS) + hasil. `tersembunyi` = kueri halaman yang dipertahankan."""
+    """Kartu Cari jam kosong: form GET + hasil. `tersembunyi` = kueri halaman yang dipertahankan."""
     if galat:
         tubuh = '<p class="admin-galat">%s</p>' % _e(COPY_TIDAK_SIAP)
     elif cari is None or hasil is None:
