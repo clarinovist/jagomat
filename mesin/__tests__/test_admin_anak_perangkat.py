@@ -156,6 +156,7 @@ def test_tab_login_baca_saja_tanpa_formulir_dan_tanpa_aksi():
     # Assert
     assert "Perangkat aktif" in isi
     assert "Keluarkan perangkat</button>" not in isi and "/admin/tinjau" not in isi
+    assert 'action="/admin/akun"' not in isi and 'name="reauth"' not in isi
 
 
 def test_tab_login_tidak_memuat_token_sesi():
