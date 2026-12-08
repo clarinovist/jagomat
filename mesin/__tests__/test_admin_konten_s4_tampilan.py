@@ -20,7 +20,7 @@ def test_daftar_cetakan_kosong_memakai_keadaan_kosong_bermaskot():
 def test_bagian_baru_dengan_pratinjau_berdampingan_dalam_dua_kolom():
     html = cetakan._bagian_baru_dan_pratinjau(None, None, ())
     assert html.startswith('<div class="kur-cetakan-dua">')
-    assert "Pratinjau 0 contoh soal" in html
+    assert "Pratinjau 0 soal dari cetakan ini" in html
 
 
 def test_bagian_baru_tanpa_pratinjau_tidak_membungkus_kolom():

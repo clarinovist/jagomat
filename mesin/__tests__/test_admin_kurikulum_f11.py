@@ -39,6 +39,7 @@ TAMBAHAN = ("A.bilangan.2", "penuh")
 POLA_FORM = re.compile(r'<form\b[^>]*action="(/admin/kurikulum/(?:cp|cetakan/[^"]*))"[^>]*>(.*?)</form>', re.S)
 POLA_SELECT = re.compile(r'<select name="((?:butir|cocok)_\d+)">(.*?)</select>', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="(\w+)" value="([^"]*)">')
+POLA_TEKS = re.compile(r'<input type="text" name="(\w+)" value="([^"]*)"')
 POLA_TERPILIH = re.compile(r'<option value="([^"]*)" selected>')
 
 
@@ -79,7 +80,7 @@ def _blok_form(isi, action):
 
 def _data_form(blok):
     """Field form seperti peramban mengirimnya: hidden + opsi terpilih tiap select."""
-    data = {nama: nilai for nama, nilai in POLA_HIDDEN.findall(blok)}
+    data = {nama: nilai for nama, nilai in POLA_HIDDEN.findall(blok) + POLA_TEKS.findall(blok)}
     for nama, opsi in POLA_SELECT.findall(blok):
         terpilih = POLA_TERPILIH.search(opsi)
         data[nama] = terpilih.group(1) if terpilih else re.search(r'value="([^"]*)"', opsi).group(1)
@@ -154,11 +155,11 @@ def test_form_cetakan_baru_dan_ubah_memakai_n_plus_satu_baris(server):
     admin = _admin(server)
     baru = _isi(server, RUTE_CETAKAN + "/baru?kelas=3&bab=1", admin).split('<main id="konten-admin"', 1)[1]
     blok = _blok_form(baru, cetakan_ui.RUTE_BARU)
-    assert len(re.findall(r'<input type="text" name="var_\d+_nama"', blok)) == 1
-    assert len(re.findall(r'<input type="hidden" name="var_\d+_nama"', blok)) == 3
-    assert len(re.findall(r'name="syarat_\d+"', blok)) - len(
-        re.findall(r'<input type="hidden" name="syarat_\d+"', blok)) == 1
-    assert len(re.findall(r'<input type="hidden" name="syarat_\d+"', blok)) == 4
+    assert len(re.findall(r'<li data-baris="variabel">', blok)) == 1  # hanya N+1 baris tampil tanpa skrip
+    assert len(re.findall(r'<li data-baris="variabel" hidden>', blok)) == 3
+    assert len(re.findall(r'name="var_\d+_nama"', blok)) == 4  # semua baris tetap terkirim
+    assert len(re.findall(r'<li data-baris="syarat" hidden>', blok)) == 4
+    assert len(re.findall(r'name="syarat_\d+"', blok)) == 5
     assert "+ Tambah variabel" in blok and "+ Tambah syarat" in blok
 
     isi = {
@@ -168,10 +169,12 @@ def test_form_cetakan_baru_dan_ubah_memakai_n_plus_satu_baris(server):
     item = store.buat_draf(isi, sumber="manual", actor_id="admin-sintetis")
     periksa = _isi(server, cetakan_ui.url_periksa(item.id), admin).split('<main id="konten-admin"', 1)[1]
     ubah = _blok_form(periksa, cetakan_ui.RUTE_UBAH)
-    assert len(re.findall(r'<input type="text" name="var_\d+_nama"', ubah)) == 3  # 2 terisi + 1 kosong
-    assert len(re.findall(r'<input type="hidden" name="var_\d+_nama"', ubah)) == 1
-    assert len(re.findall(r'<input type="text" name="syarat_\d+"', ubah)) == 2  # 1 terisi + 1 kosong
-    assert len(re.findall(r'<input type="hidden" name="syarat_\d+"', ubah)) == 3
+    assert len(re.findall(r'<li data-baris="variabel">', ubah)) == 3  # 2 terisi + 1 kosong tampil
+    assert len(re.findall(r'<li data-baris="variabel" hidden>', ubah)) == 1
+    assert len(re.findall(r'name="var_\d+_nama"', ubah)) == 4  # tetap terkirim semua
+    assert len(re.findall(r'<li data-baris="syarat">', ubah)) == 1  # syarat 2 kosong tampil
+    assert len(re.findall(r'<li data-baris="syarat" hidden>', ubah)) == 3
+    assert len(re.findall(r'name="syarat_\d+"', ubah)) == 5  # semua tetap terkirim
 
 
 # --- submit dari tata letak baru -------------------------------------------------------------

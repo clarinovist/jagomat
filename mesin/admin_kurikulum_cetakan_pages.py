@@ -129,20 +129,27 @@ def _pilih_nama(nilai: Dict[str, str]) -> str:
     return pil("nama", opsi, nilai["nama"], legend="Pakai nama anak ({nama}) di teks")
 
 
-def _baris_variabel(no: int, nilai: Dict[str, str]) -> str:
+def _baris_isian(nama: str, isi: str, label_hapus: str, *, tersembunyi: bool = False) -> str:
+    """Satu baris daftar (variabel/syarat) dengan tombol × yang dimunculkan skrip. Baris tersembunyi tetap terkirim
+    (isiannya kosong) sehingga tanpa skrip form berperilaku seperti N+1 baris."""
+    return ('<li data-baris="%s"%s>%s<button class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" '
+            'type="button" data-hapus-baris style="display:none" aria-label="%s">&times;</button></li>'
+            % (nama, " hidden" if tersembunyi else "", isi, e(label_hapus)))
+
+
+def _daftar(nama: str, label: str, isi: str, tambah: str) -> str:
+    """Daftar baris beserta tombol "+ Tambah …" yang disembunyikan sampai skrip menemukan baris tersembunyi."""
+    return ('<ul class="kurikulum-daftar" aria-label="%s" data-daftar="%s">%s</ul>'
+            '<button class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" type="button" '
+            'data-tambah-baris="%s" style="display:none">%s</button>'
+            % (e(label), nama, isi, nama, e(tambah)))
+
+
+def _baris_variabel(no: int, nilai: Dict[str, str], *, tersembunyi: bool = False) -> str:
     kolom = "".join(_teks("var_%d_%s" % (no, b), label, nilai, wajib=False)
                     for b, label in (("nama", "Variabel %d (satu huruf kecil)" % no), ("min", "Terkecil"),
                                      ("max", "Terbesar")))
-    return "<li>%s</li>" % kolom
-
-
-def _baris_variabel_hidden(no: int) -> str:
-    return "".join('<input type="hidden" name="var_%d_%s" value="">' % (no, b)
-                   for b in ("nama", "min", "max"))
-
-
-def _syarat_hidden(no: int) -> str:
-    return '<input type="hidden" name="syarat_%d" value="">' % no
+    return _baris_isian("variabel", kolom, "Hapus variabel %d" % no, tersembunyi=tersembunyi)
 
 
 def _maks_variabel(nilai: Dict[str, str]) -> int:
@@ -158,29 +165,25 @@ def _maks_syarat(nilai: Dict[str, str]) -> int:
 
 
 def _bidang_isi(nilai: Dict[str, str]) -> str:
-    maks_var = _maks_variabel(nilai)
-    tampil_var = min(maks_var + 1, form.BANYAK_VARIABEL)
-    variabel = "".join(_baris_variabel(no, nilai) for no in range(1, tampil_var + 1))
-    if maks_var < form.BANYAK_VARIABEL:
-        variabel += '<li><p class="admin-meta">+ Tambah variabel</p></li>'
-    variabel_hidden = "".join(_baris_variabel_hidden(no)
-                              for no in range(tampil_var + 1, form.BANYAK_VARIABEL + 1))
-    maks_syarat = _maks_syarat(nilai)
-    tampil_syarat = min(maks_syarat + 1, form.BANYAK_SYARAT)
-    baris_syarat = [_teks("syarat_%d" % no, "Syarat %d" % no, nilai, wajib=False)
-                    for no in range(1, tampil_syarat + 1)]
-    syarat_lanjut = "".join("<li>%s</li>" % baris for baris in baris_syarat[1:])
-    if maks_syarat < form.BANYAK_SYARAT:
-        syarat_lanjut += '<li><p class="admin-meta">+ Tambah syarat</p></li>'
-    syarat_hidden = "".join(_syarat_hidden(no) for no in range(tampil_syarat + 1, form.BANYAK_SYARAT + 1))
+    """Isian form cetakan. Hanya N+1 baris yang tampil tanpa skrip; sisanya tersembunyi (tetap terkirim, kosong).
+    Skrip kecil di dalam form memunculkan baris dan tombol × / + Tambah (validasi tetap di server)."""
+    tampil_var = min(_maks_variabel(nilai) + 1, form.BANYAK_VARIABEL)
+    variabel = "".join(_baris_variabel(no, nilai, tersembunyi=no > tampil_var)
+                       for no in range(1, form.BANYAK_VARIABEL + 1))
+    tampil_syarat = min(_maks_syarat(nilai) + 1, form.BANYAK_SYARAT)
+    syarat_lanjut = "".join(
+        _baris_isian("syarat", _teks("syarat_%d" % no, "Syarat %d" % no, nilai, wajib=False),
+                      "Hapus syarat %d" % no, tersembunyi=no > tampil_syarat)
+        for no in range(2, form.BANYAK_SYARAT + 1))
     rumus_dan_syarat_1 = '<div class="admin-form-baris">%s%s</div>' % (
-        _teks("kunci", "Rumus kunci jawaban", nilai), baris_syarat[0])
+        _teks("kunci", "Rumus kunci jawaban", nilai), _teks("syarat_1", "Syarat 1", nilai, wajib=False))
     return (
         _teks("judul", "Judul", nilai) + _area("teks", "Teks soal", nilai) + _pilih_nama(nilai)
-        + '<ul class="kurikulum-daftar" aria-label="Variabel">%s</ul>%s' % (variabel, variabel_hidden)
+        + _daftar("variabel", "Variabel", variabel, "+ Tambah variabel")
         + rumus_dan_syarat_1
-        + '<ul class="kurikulum-daftar" aria-label="Syarat">%s</ul>%s' % (syarat_lanjut, syarat_hidden)
-        + _area("pembahasan", "Pembahasan (boleh kosong)", nilai, wajib=False))
+        + _daftar("syarat", "Syarat", syarat_lanjut, "+ Tambah syarat")
+        + _area("pembahasan", "Pembahasan (boleh kosong)", nilai, wajib=False)
+        + "<script>%s</script>" % SKRIP_DAFTAR_BARIS)
 
 
 def _form_isi(aksi_url: str, token: Token, nilai: Dict[str, str], tombol: str, tambahan: str = "") -> str:
@@ -294,6 +297,41 @@ def fragmen_galat(pesan: str) -> str:
     "Coba lagi" menuju wadah, bukan muat ulang, supaya isian yang sedang diketik tidak hilang."""
     return '<div %s>%s</div>' % (ATRIBUT_CONTOH, admin_pola.galat_kartu(
         "Pratinjau belum bisa dibuat", pesan, "#" + ID_WADAH_PRATINJAU))
+
+
+# Skrip kecil daftar variabel/syarat (satu blok <script> polos di dalam form; hash CSP otomatis dari web.py).
+# Menampilkan tombol × dan + Tambah, mengosongkan isian baris yang dihapus, lalu memicu "input" agar pratinjau ikut.
+SKRIP_DAFTAR_BARIS = """(function(){
+var skrip=document.currentScript,form=skrip&&skrip.closest('form');
+if(!form){return;}
+function barisDi(daftar){return Array.prototype.filter.call(daftar.children,function(li){return li.hasAttribute('data-baris');});}
+function perbarui(daftar){
+var baris=barisDi(daftar);
+baris.forEach(function(li){var x=li.querySelector('[data-hapus-baris]');if(x){x.style.display=li.hidden?'none':'';}});
+var tambah=form.querySelector('[data-tambah-baris="'+daftar.getAttribute('data-daftar')+'"]');
+if(tambah){tambah.style.display=baris.some(function(li){return li.hidden;})?'':'none';}
+}
+function daftarBernama(nama){return form.querySelector('[data-daftar="'+nama+'"]');}
+Array.prototype.forEach.call(form.querySelectorAll('[data-daftar]'),perbarui);
+form.addEventListener('click',function(ev){
+var sasaran=ev.target;
+if(!(sasaran instanceof Element)){return;}
+var hapus=sasaran.closest('[data-hapus-baris]'),tambah=sasaran.closest('[data-tambah-baris]');
+if(hapus&&form.contains(hapus)){
+var li=hapus.closest('li[data-baris]');
+Array.prototype.forEach.call(li.querySelectorAll('input'),function(i){i.value='';});
+li.hidden=true;perbarui(li.parentNode);
+form.dispatchEvent(new Event('input',{bubbles:true}));
+return;
+}
+if(tambah&&form.contains(tambah)){
+var daftar=daftarBernama(tambah.getAttribute('data-tambah-baris'));
+var sisa=barisDi(daftar).filter(function(li){return li.hidden;});
+if(sisa.length){sisa[0].hidden=false;var isian=sisa[0].querySelector('input');if(isian){isian.focus();}}
+perbarui(daftar);
+}
+});
+})();"""
 
 
 # Skrip pratinjau langsung (satu-satunya skrip inline form baru; hashnya masuk CSP halaman itu saja).

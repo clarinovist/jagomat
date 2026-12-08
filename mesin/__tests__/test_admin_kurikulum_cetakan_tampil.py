@@ -309,6 +309,7 @@ def test_renderer_langsung_meng_escape_item_yang_berisi_markup():
         ui.baris_soal(soal),
     ]
     for isi in kumpulan:
+        isi = isi.replace("<script>%s</script>" % ui.SKRIP_DAFTAR_BARIS, "")  # skrip baris sendiri, bukan isian
         for mentah in ("<script>", "<img onerror", "<svg", "<u onclick", "<b>", "<i>", "<alasan>", "<waktu>", "<pelaku>",
                        "<galat>", "<lama>", "<baru>", "<x>", "<json>"):
             assert mentah not in isi, mentah
@@ -318,3 +319,30 @@ def test_renderer_langsung_meng_escape_item_yang_berisi_markup():
 def test_tampil_angka_ribuan_hanya_untuk_angka():
     assert ui._tampil_angka("1234567") == "1.234.567" and ui._tampil_angka("42") == "42"
     assert ui._tampil_angka("<x>") == "<x>"  # bukan angka: apa adanya (di-escape oleh pemanggil)
+
+
+def test_form_baru_memuat_skrip_baris_dan_tombol_hapus_tambah_tersembunyi():
+    # Arrange
+    _k, bab = hitung.cari_bab(3, 1)
+
+    # Act
+    html = ui.halaman_daftar(3, bab, (), token=("c", "t"), nilai=ui.form.kosong())
+
+    # Assert
+    assert "<script>%s</script>" % ui.SKRIP_DAFTAR_BARIS in html
+    assert 'data-tambah-baris="variabel" style="display:none"' in html
+    assert 'data-tambah-baris="syarat" style="display:none"' in html
+    assert html.count('data-hapus-baris style="display:none"') == 8  # 4 variabel + 4 syarat lanjutan
+    assert '<li data-baris="variabel" hidden>' in html
+
+
+def test_variabel_berlubang_akibat_tombol_hapus_tetap_sah():
+    # Arrange
+    nilai = dict(ui.form.kosong(), judul="Judul", teks="{nama} punya {b} kelereng", kunci="b",
+                 var_2_nama="b", var_2_min="1", var_2_max="9")
+
+    # Act
+    isi = ui.form.ke_isi(nilai, 3, 1)
+
+    # Assert
+    assert isi["variabel"] == {"b": [1, 9]}
