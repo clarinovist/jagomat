@@ -79,7 +79,7 @@ def _stat(stat: dict) -> str:
     kartu = [
         ("Ditempatkan bulan ini", str(stat["total"]), "penempatan sejak awal bulan (WIB)"),
         ("Otomatis", "%d%%" % stat["persen"], "tanpa disentuh admin"),
-        ("Perlu admin", str(stat["antrean"]), "antrean sekarang"),
+        ("Perlu admin", str(stat["antrean"]), "lunas, belum dapat jadwal" if stat["antrean"] else "semua beres"),
     ]
     return '<div class="pen-stat-kisi">%s</div>' % "".join(
         '<section class="pen-stat"><h2>%s</h2><strong>%s</strong><span>%s</span></section>' % (_e(a), _e(b), _e(c))
@@ -196,6 +196,8 @@ def _pilih_guru_kunci(calon: List[dict]) -> str:
 
 
 COPY_SLOT_PENUH = "Semua jam pilihan sudah penuh; tawarkan jam lain ke orang tua."
+COPY_ANTREAN_KOSONG = "Tidak ada yang perlu admin"
+RUTE_BUAT_KELOMPOK = "/admin/kelas?buat=1"  # layar Buat kelompok Mini (jadwal_admin_pages.RUTE_BUAT)
 
 
 def _form_kunci(k: dict) -> str:
@@ -215,11 +217,19 @@ def _aksi_kasus(k: dict) -> str:
         tm = k["tawar_minta"]
         isi += tawar_ui.form_tawar_minta(tm["id"], tm["pilihan"], tm["token"])
     if k["href_kelompok"]:
-        isi += '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % _e(k["href_kelompok"])
+        isi += ('<p class="admin-meta">Mini Class ditempatkan ke kelompok, bukan ke guru. Semua kelompok kelas ini penuh: '
+                'masukkan ke daftar tunggu kelompok atau buat kelompok baru.</p>'
+                '<a class="admin-tombol admin-tombol-kecil" href="%s">Tempatkan ke kelompok</a>'
+                '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">+ Buat kelompok</a>'
+                % (_e(k["href_kelompok"]), RUTE_BUAT_KELOMPOK))
+    if k.get("tawar_minta") or k.get("wa_pilihan"):
+        isi += ('<p class="admin-meta">Jam pilihan orang tua penuh semua? Tawarkan jam lain, atau kirim pilihan yang ada '
+                'lewat WhatsApp lalu tunggu balasan.</p>')
     if k.get("wa_pilihan"):
         isi += ('<a class="admin-tombol admin-tombol-sekunder" href="%s" target="_blank" rel="noopener noreferrer">'
                 'Kirim pilihan ke orang tua lewat WhatsApp</a>' % _e(k["wa_pilihan"]))
-    isi += _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True)
+    isi += ('<p class="admin-meta">Tandai selesai bila kasus sudah ditangani di luar aplikasi; anak keluar dari antrean ini.</p>'
+            + _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True))
     return '<div class="pen-aksi pen-aksi-lain">%s</div>' % isi if isi else ""
 
 def _manual(k: dict) -> str:
@@ -245,10 +255,10 @@ def _kartu_kasus(k: dict) -> str:
 
 
 def _bagian_antrean(kasus: List[dict]) -> str:
-    isi = "".join(_kartu_kasus(k) for k in kasus) or '<p class="admin-meta">Tidak ada yang perlu ditangani.</p>'
+    isi = "".join(_kartu_kasus(k) for k in kasus) or admin_pola.kosong(
+        COPY_ANTREAN_KOSONG, "Semua anak yang lunas sudah ditempatkan otomatis.")
     return ('<section class="admin-kartu pen-kartu" id="perlu-admin" aria-labelledby="h-antre"><h2 id="h-antre">Perlu admin'
-            '</h2><p class="admin-meta">Hanya kasus yang tidak bisa diselesaikan sistem. Sisanya sudah ditempatkan '
-            'otomatis.</p>%s</section>' % isi)
+            '</h2><p class="admin-meta">terlama di atas</p>%s</section>' % isi)
 
 
 # --- log penempatan ------------------------------------------------------------------------------
@@ -270,7 +280,7 @@ KEPALA_LOG = ("Waktu", "Anak", "Paket", "Ke", "Oleh")
 PENJELASAN_LOG = ("Kalau admin tidak memilih guru, sistem memilih guru yang kelas ajarnya cocok (bila kelas anak sudah diisi) dan "
                   "kosong di semua pertemuan. Kalau ada lebih dari satu, dipilih guru dengan jam kosong paling sedikit di "
                   "pekan pertama, supaya jam yang sudah padat terisi dulu dan guru yang jamnya longgar tetap tersedia.")
-KOSONG_LOG_SEMUA = ("Belum ada penempatan bulan ini", "Penempatan otomatis dan oleh admin akan muncul di sini.")
+KOSONG_LOG_SEMUA = ("Belum ada penempatan bulan ini.", "")
 KOSONG_LOG_ASAL = ("Tidak ada penempatan bulan ini dengan asal ini.", "Ganti filter asal penempatan atau unduh log.")
 
 
@@ -317,6 +327,8 @@ def _tabel(judul: str, kepala: tuple, baris: str, kelas: str) -> str:
 
 def _kosong_log(asal: str) -> str:
     judul, kalimat = KOSONG_LOG_SEMUA if asal == "semua" else KOSONG_LOG_ASAL
+    if not kalimat:
+        return '<p class="admin-meta pen-kosong">%s</p>' % _e(judul)
     return '<div class="pen-kosong"><b>%s</b><p class="admin-meta">%s</p></div>' % (_e(judul), _e(kalimat))
 
 

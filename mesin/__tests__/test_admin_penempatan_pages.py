@@ -163,7 +163,8 @@ def test_tempatkan_ke_kelompok_menaut_detail_order_mini():
     # Act
     html = pages.halaman(_vm(kasus=[kasus]))
     # Assert: tautan ke detail order (yang memuat form kelompok), bukan rute daftar kelompok tanpa ?id=
-    assert '<a class="admin-tautan" href="%s">Tempatkan ke kelompok</a>' % HREF_MINI in html
+    assert '<a class="admin-tombol admin-tombol-kecil" href="%s">Tempatkan ke kelompok</a>' % HREF_MINI in html
+    assert "+ Buat kelompok" in html
     assert 'href="/admin/kelas/kelompok"' not in html
 
 
