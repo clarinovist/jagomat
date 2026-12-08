@@ -10,6 +10,7 @@ nominal Peta terbaca DAN voucher aktif; selain itu harga apa adanya, tanpa meneb
 from __future__ import annotations
 
 import html
+import urllib.parse
 from typing import Mapping, Optional, Sequence
 
 import orang_tua_pintu as pintu
@@ -115,7 +116,17 @@ def kalimat_fokus(urutan: Sequence[str]) -> str:
     return "Fokus pertama: %s" % urutan[0] + (", lalu %s." % urutan[1] if len(urutan) > 1 else ".")
 
 
-def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan: Optional[int], rupiah) -> str:
+PANAH_OPSI = '<span class="ortu-opsi-panah-st" aria-hidden="true">&rsaquo;</span>'
+
+
+def _href_kode(href_ringkasan: str, kode: str) -> str:
+    """Tautan ringkasan satu kelas: `href_ringkasan?kode=<kode>`; kode dari katalog, tetap di-quote."""
+    return "%s?kode=%s" % (href_ringkasan, urllib.parse.quote(kode))
+
+
+def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan: Optional[int], rupiah,
+          href: str = "") -> str:
+    """Satu opsi kelas: div statis, atau tautan ke ringkasan kelas bila `href` diisi (jalur akun)."""
     if harga is None:
         angka = ""
     elif potongan:
@@ -123,8 +134,22 @@ def _opsi(nama: str, deskripsi: str, menit: str, harga: Optional[int], potongan:
                  % (_e(rupiah(harga)), _e(rupiah(max(harga - potongan, 0)))))
     else:
         angka = '<span class="ortu-harga-kelas-st"><b>%s</b></span>' % _e(rupiah(harga))
-    return ('<div class="ortu-opsi-kelas-st"><b>%s</b><span>%s &middot; %s</span>%s</div>'
-            % (_e(nama), _e(deskripsi), _e(menit), angka))
+    isi = '<b>%s</b><span>%s &middot; %s</span>%s' % (_e(nama), _e(deskripsi), _e(menit), angka)
+    if not href:
+        return '<div class="ortu-opsi-kelas-st">%s</div>' % isi
+    return '<a class="ortu-opsi-kelas-st ortu-opsi-tautan-st" href="%s">%s%s</a>' % (_e(href), isi, PANAH_OPSI)
+
+
+def _baris_opsi(opsi: Sequence[Mapping], anak: str, potongan: Optional[int], rupiah, href_ringkasan: str,
+                baca_saja: bool) -> str:
+    """Opsi kelas Private dan Mini. Jalur akun: tiap opsi menaut ke ringkasannya; jalur tautan: tetap div statis."""
+    baris = []
+    for o in opsi:
+        deskripsi = (COPY_DESKRIPSI["private"] % anak if o["kode"] == "private"
+                     else COPY_DESKRIPSI["mini"] % o.get("kuota", 5))
+        href = "" if baca_saja else _href_kode(href_ringkasan, o["kode"])
+        baris.append(_opsi(o["nama"], deskripsi, o["menit_teks"], o["harga"], potongan, rupiah, href=href))
+    return "".join(baris)
 
 
 def _awal_guru(anak: str, urutan: Sequence[str]) -> str:
@@ -159,24 +184,24 @@ def kartu_paket_aktif(*, nama_anak: str, urutan: Sequence[str], paket_aktif: Map
 
 
 def kartu_belajar_guru(*, nama_anak: str, urutan: Sequence[str], opsi: Sequence[Mapping], potongan: Optional[int],
-                       rupiah, href: str, teks_tombol: str, paket_aktif: Optional[Mapping] = None, baca_saja: bool = False,
-                       nomor_wa: str = "") -> str:
+                       rupiah, href_ringkasan: str, teks_tombol: str, paket_aktif: Optional[Mapping] = None,
+                       baca_saja: bool = False, nomor_wa: str = "") -> str:
     """Setelah lunas: kartu navy utama. `opsi`: {kode, nama, harga, menit_teks}; `potongan` None = tidak aktif.
-    `paket_aktif` (paket sudah dibeli): ringkasan paket dari `kartu_paket_aktif`, tanpa daftar pilihan kelas."""
+    Jalur akun: tiap opsi menaut ke `href_ringkasan?kode=<kode>` tanpa tombol. Jalur tautan (`baca_saja`): opsi statis
+    dan satu tautan admin. `paket_aktif` (paket sudah dibeli): ringkasan paket dari `kartu_paket_aktif`,
+    tanpa pilihan kelas."""
     anak = nama_anak or "anak"
     if paket_aktif is not None:
         return kartu_paket_aktif(nama_anak=anak, urutan=urutan, paket_aktif=paket_aktif, baca_saja=baca_saja,
                                  nomor_wa=nomor_wa)
     chip = ('<span class="ceria-lencana ceria-lencana-hijau">%s</span>' % _e(COPY_POTONGAN_AKTIF % rupiah(potongan))
             if potongan else "")
-    baris = "".join(_opsi(o["nama"], COPY_DESKRIPSI["private"] % anak if o["kode"] == "private"
-                          else COPY_DESKRIPSI["mini"] % o.get("kuota", 5), o["menit_teks"], o["harga"], potongan, rupiah)
-                    for o in opsi)
+    baris = _baris_opsi(opsi, anak, potongan, rupiah, href_ringkasan, baca_saja)
     catatan = '<p class="ortu-tidak-kembali-st">%s</p>' % _e(COPY_HARGA_TERMASUK % rupiah(potongan)) if potongan else ""
+    tombol = (pintu.tautan_akun(href_ringkasan, teks_tombol, baca_saja=True, nomor_wa=nomor_wa, gaya="ceria-tombol")
+              if baca_saja else "")
     return ('<section class="ceria-ortu ortu-guru-st" id="ortu-belajar-guru"><p class="ceria-alis">%s</p>'
             '<h2 class="ceria-judul">%s</h2>%s%s<div class="ortu-kelas-st">%s</div>%s'
             '%s%s</section>'
             % (_e(COPY_LANGKAH_UNTUK % anak), _e(COPY_GURU_JUDUL), _awal_guru(anak, urutan), chip, baris,
-               _jalur(JALUR_LUNAS),
-               pintu.tautan_akun(href, teks_tombol, baca_saja=baca_saja, nomor_wa=nomor_wa, gaya="ceria-tombol"),
-               catatan))
+               _jalur(JALUR_LUNAS), tombol, catatan))

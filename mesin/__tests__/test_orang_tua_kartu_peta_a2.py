@@ -27,9 +27,9 @@ HARGA = {"private": 640000, "mini": 300000}
 KEADAAN_AKTIF = replace(KEADAAN_TERLAMBAT, terbit=None, voucher=purna.VOUCHER_AKTIF)
 KEADAAN_KEDALUWARSA = replace(KEADAAN_TERLAMBAT, terbit=None, voucher=purna.VOUCHER_KEDALUWARSA)
 RUTE_BAYAR = "/murid/pesanan"
-# Jalur A (C2): tombol Daftar kelas menaut ke pilih paket, bukan daftar. Asersi "tanpa tautan kelas" di bawah
-# sekarang mengunci rute pilih yang benar-benar dipakai tombol itu (sebelumnya "/murid/paket" tak pernah cocok).
+# Rute pilih paket (kartu kecil sebelum bayar). Kartu Belajar dengan guru memakai RUTE_RINGKASAN per kelas (8 Des).
 RUTE_PAKET = "/murid/paket/pilih"
+RUTE_RINGKASAN = "/murid/paket/ringkasan"
 RUTE_LANGGANAN = "/murid/langganan"
 STATUS_BUTUH_BAYAR = (pesanan_pages.STATUS_BELUM_BAYAR, pesanan_pages.STATUS_KEDALUWARSA, pesanan_pages.STATUS_DITOLAK)
 STATUS_TANPA_BAYAR_LAGI = (pesanan_pages.STATUS_MENUNGGU_VERIFIKASI, pesanan_pages.STATUS_PERLU_DIPERIKSA,
@@ -125,7 +125,7 @@ def test_lunas_dengan_nominal_menampilkan_potongan_sesuai_nominal_bukan_konstant
 def test_lunas_nominal_tidak_terbaca_tanpa_kalimat_potongan_tetapi_pilihan_kelas_tetap():
     html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=None)
     assert "Potongan deposit" not in html and "sudah aktif" not in html and "<s>" not in html
-    assert "Daftar kelas" in html
+    assert f'href="{RUTE_RINGKASAN}?kode=private"' in html
 
 
 def test_lunas_voucher_tidak_aktif_atau_purna_belum_terbaca_tanpa_kalimat_potongan():
@@ -142,13 +142,13 @@ def test_lunas_tanpa_tautan_paket_tanpa_pilihan_kelas_tetapi_chip_dan_laporan_te
     assert "Private" not in html and "Potongan deposit" not in html
 
 
-def test_pilihan_kelas_berupa_informasi_dengan_harga_dan_satu_pintu_daftar_kelas():
+def test_pilihan_kelas_berupa_tautan_ke_ringkasan_dengan_harga():
     html = _lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000)
-    assert '<div class="ortu-opsi-kelas-st"><b>Private</b>' in html
-    assert '<div class="ortu-opsi-kelas-st"><b>Mini Class</b>' in html
-    assert html.count('class="ortu-opsi-kelas-st"') == 2 and '<a class="ortu-opsi-kelas-st"' not in html
+    assert f'<a class="ortu-opsi-kelas-st ortu-opsi-tautan-st" href="{RUTE_RINGKASAN}?kode=private">' in html
+    assert f'<a class="ortu-opsi-kelas-st ortu-opsi-tautan-st" href="{RUTE_RINGKASAN}?kode=mini">' in html
+    assert "<b>Private</b>" in html and "<b>Mini Class</b>" in html
     assert rupiah(640000) in html and rupiah(300000) in html
-    assert html.count(f'href="{RUTE_PAKET}"') == 1  # satu-satunya pintu kelas: tombol Daftar kelas
+    assert html.count('class="ortu-opsi-panah-st"') == 2
 
 
 def test_pilihan_kelas_tanpa_form_button_dan_tanpa_kata_terlarang():
@@ -224,11 +224,12 @@ def _kartu_pesanan_dari(html: str) -> str:
     return html[awal:html.index("</section>", awal)]
 
 
-def test_halaman_penuh_lunas_dengan_paket_hanya_satu_pintu_kelas_tanpa_kartu_kelas_ganda():
+def test_halaman_penuh_lunas_dengan_paket_tanpa_tombol_daftar_kelas_dan_tanpa_kartu_kelas_ganda():
     data = DataOrangTua("Anak Sintetis", {"status": "belum_mulai"}, None, pesanan_pages.STATUS_SUDAH_DIBAYAR,
                         langganan=LANGGANAN, purna=KEADAAN_AKTIF, nominal_bayar=49000)
     html = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA).decode()
-    assert html.count(f'href="{RUTE_PAKET}"') == 1  # satu pintu: tombol Daftar kelas di kartu Belajar dengan guru
+    assert html.count(f'href="{RUTE_PAKET}"') == 0  # tombol Daftar kelas sudah dihapus dari kartu Belajar dengan guru
+    assert html.count(f'href="{RUTE_RINGKASAN}?kode=') == 2  # tiap opsi kelas menaut ke ringkasan
     assert 'id="ortu-belajar-guru"' in html
     assert 'id="ortu-paket"' not in html  # kartu kelas lama tidak tampil ganda di samping blok kelas Peta
 
@@ -306,7 +307,7 @@ def test_halaman_isi_meneruskan_paket_aktif_dari_les_masa_atau_tagihan():
 
     masa_habis = (km.MasaPaket("private", "Private", "2026-11-01T17:00:00", 0, km.STATUS_HABIS),)
     html_habis = halaman.halaman_isi(data, False, tautan_paket=True, harga_kelas=HARGA, masa_paket=masa_habis).decode()
-    assert html_habis.count('class="ortu-jalur-selesai"') == 2 and "Daftar kelas" in html_habis
+    assert html_habis.count('class="ortu-jalur-selesai"') == 2 and f'href="{RUTE_RINGKASAN}?kode=private"' in html_habis
 
     tagihan_aktif = (km.KartuTagihan("mini", "Mini Class", 2, "aktif", "2026-12-02T10:00:00", 300_000, 300_123,
                                      mulai="2026-12-05T00:00:00"),)
@@ -375,3 +376,44 @@ def test_status_tanpa_tindakan_tidak_berubah_oleh_paket_aktif():
         tanpa_paket = halaman._blok_pesanan(status, True)
         dengan_paket = halaman._blok_pesanan(status, True, paket_aktif=PAKET_SINTETIS)
         assert dengan_paket == tanpa_paket, status
+
+
+# --- Kartu Belajar dengan guru: tiap opsi kelas menaut ke ringkasan (keputusan 8 Des 2026) ----------
+
+NOMOR_WA = "https://wa.me/6200000000001"
+
+
+def _kartu_belajar_dari(html: str) -> str:
+    awal = html.index('id="ortu-belajar-guru"')
+    return html[awal:html.index("</section>", awal)]
+
+
+def test_kartu_belajar_guru_jalur_akun_setiap_opsi_menaut_ke_ringkasan_tanpa_tombol_daftar_kelas():
+    kartu = _kartu_belajar_dari(_lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000))
+    assert f'<a class="ortu-opsi-kelas-st ortu-opsi-tautan-st" href="{RUTE_RINGKASAN}?kode=private">' in kartu
+    assert f'<a class="ortu-opsi-kelas-st ortu-opsi-tautan-st" href="{RUTE_RINGKASAN}?kode=mini">' in kartu
+    assert kartu.count('class="ortu-opsi-panah-st"') == 2
+    assert "Daftar kelas" not in kartu and f'href="{RUTE_PAKET}"' not in kartu and "<button" not in kartu
+
+
+def test_kartu_belajar_guru_jalur_tautan_memuat_satu_tautan_admin_tanpa_rute_login():
+    kartu = _kartu_belajar_dari(_lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000,
+                                       baca_saja=True, nomor_wa=NOMOR_WA))
+    assert RUTE_RINGKASAN not in kartu and RUTE_PAKET not in kartu
+    assert kartu.count('<div class="ortu-opsi-kelas-st">') == 2 and "ortu-opsi-tautan-st" not in kartu
+    assert kartu.count("<a ") == 1 and f'href="{NOMOR_WA}"' in kartu
+
+
+def test_kartu_belajar_guru_jalur_tautan_tanpa_nomor_admin_hanya_kalimat_tanpa_tautan():
+    kartu = _kartu_belajar_dari(_lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000, baca_saja=True))
+    assert "<a " not in kartu and RUTE_RINGKASAN not in kartu
+    assert kartu.count('<div class="ortu-opsi-kelas-st">') == 2
+
+
+def test_kartu_belajar_guru_cabang_paket_aktif_tetap_tanpa_tautan_ringkasan():
+    paket = {"nama": "Mini Class", "rincian": "3 dari 8 sesi selesai"}
+    kartu = _kartu_belajar_dari(_lunas(tautan_paket=True, harga_kelas=HARGA, nominal_bayar=49000,
+                                       nama_anak="Raka", paket_aktif=paket))
+    assert "Paket aktif" in kartu and "Paket Mini Class" in kartu
+    assert RUTE_RINGKASAN not in kartu and "ortu-opsi-tautan-st" not in kartu and "Daftar kelas" not in kartu
+

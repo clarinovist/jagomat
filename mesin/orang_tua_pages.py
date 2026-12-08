@@ -52,7 +52,7 @@ RUTE_PIN = RUTE + "/pin"
 RUTE_ATUR = RUTE_PIN + "/atur"
 RUTE_HAPUS = RUTE_PIN + "/hapus"
 RUTE_PETA = RUTE + "/peta"
-RUTE_PAKET = kelas_pages.RUTE_PILIH  # pintu Daftar kelas (jalur A): langsung ke pilih paket, tidak ke daftar
+RUTE_PAKET = kelas_pages.RUTE_PILIH  # pintu "Lihat kelas" kartu kecil sebelum bayar (jalur A): langsung ke pilih paket
 RUTE_PILIH_KELOMPOK = kelas_pages.RUTE  # F4: pilih kelompok/jadwal dari kartu paket (daftar paket anak)
 
 COPY_JUDUL = "Halaman Ayah/Bunda"
@@ -328,7 +328,8 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     if tautan_paket and not ganda:
         kartu += kartu_peta.kartu_belajar_guru(
             nama_anak=nama_anak, urutan=urutan, opsi=_opsi_guru(harga_kelas),
-            potongan=_potongan_aktif(nominal_bayar, purna), rupiah=pesanan_transfer_pages.rupiah, href=RUTE_PAKET,
+            potongan=_potongan_aktif(nominal_bayar, purna), rupiah=pesanan_transfer_pages.rupiah,
+            href_ringkasan=kelas_pages.RUTE_RINGKASAN,
             teks_tombol=COPY_DAFTAR_KELAS, paket_aktif=paket_aktif, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return kartu
 

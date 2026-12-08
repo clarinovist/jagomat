@@ -107,6 +107,13 @@ a.ortu-tombol-pinggir-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .ortu-opsi-kelas-st .ortu-harga-kelas-st {{ color: {T.TEKS_JUDUL}; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .ortu-harga-kelas-st s {{ color: {T.TEKS_VARIAN}; font-weight: 400; }}
 .ortu-harga-kelas-st b {{ font: 800 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+/* Jalur akun (8 Des): tiap opsi kelas menaut ke ringkasannya; seluruh kartu bisa diketuk, panah di kanan tengah. */
+.ortu-opsi-tautan-st {{ position: relative; padding-right: {T.SP_6}; text-decoration: none; cursor: pointer; }}
+.ortu-opsi-tautan-st:hover {{ border-color: {T.AKSEN_TEAL_TUA}; }}
+.ortu-opsi-tautan-st:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN};
+  outline-offset: -{T.TEBAL_FOKUS}; }}
+.ortu-opsi-tautan-st .ortu-opsi-panah-st {{ position: absolute; right: {T.SP_4}; top: 50%; transform: translateY(-50%);
+  font-size: {T.UKURAN_JUDUL_STITCH}; line-height: 1; color: {T.AKSEN_TEAL_TUA}; }}
 .ortu-jalur-st {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none;
   font-size: {T.UKURAN_TEKS_BANTUAN}; }}
 .ortu-jalur-st li {{ display: inline-flex; align-items: center; gap: {T.SP_1}; }}
