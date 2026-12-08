@@ -74,10 +74,16 @@ def ringkas_aturan() -> dict:
 
 # --- kartu bulan ini -----------------------------------------------------------------------------
 
+def label_awal_bulan(kini: str) -> str:
+    """Tanggal 1 bulan berjalan (WIB) seperti mockup, "1 Des". `kini` = waktu UTC baku; jatuh di batas bulan dihitung WIB."""
+    wib = datetime.strptime(kini, FORMAT_BAKU) + timedelta(hours=WIB_JAM)
+    return "1 %s" % BULAN_SINGKAT[wib.month - 1]
+
+
 def _stat(stat: dict) -> str:
     """Tiga kartu angka seperti mockup: ditempatkan bulan ini, otomatis, dan perlu admin."""
     kartu = [
-        ("Ditempatkan bulan ini", str(stat["total"]), "penempatan sejak awal bulan (WIB)"),
+        ("Ditempatkan bulan ini", str(stat["total"]), "sejak %s (WIB)" % stat["sejak"]),
         ("Otomatis", "%d%%" % stat["persen"], "tanpa disentuh admin"),
         ("Perlu admin", str(stat["antrean"]), "lunas, belum dapat jadwal" if stat["antrean"] else "semua beres"),
     ]

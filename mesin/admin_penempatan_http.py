@@ -273,7 +273,7 @@ def _log_baris(ctx: dict, x: dict) -> dict:
 def _stat(kon, kini: str, antrean: int) -> dict:
     s = pb.statistik_bulan(kon, kini)
     return {"total": s["total"], "otomatis": s["otomatis"], "persen": pb.persen_otomatis(s["otomatis"], s["total"]),
-            "antrean": antrean, "ganti": pb.ganti_guru_bulan(kon, kini)}
+            "antrean": antrean, "ganti": pb.ganti_guru_bulan(kon, kini), "sejak": pages.label_awal_bulan(kini)}
 
 
 def _siswa_terkait(orders: List[dict], log: List[dict], cari_ids: List[int]) -> List[int]:

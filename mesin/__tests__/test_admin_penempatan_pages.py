@@ -30,7 +30,7 @@ def _kasus(**ubah) -> dict:
 
 
 def _vm(**ubah) -> dict:
-    vm = {"stat": {"total": 0, "otomatis": 0, "persen": 0, "antrean": 0, "ganti": 0},
+    vm = {"stat": {"total": 0, "otomatis": 0, "persen": 0, "antrean": 0, "ganti": 0, "sejak": "1 Des"},
           "cari": {"q": "", "hasil": []}, "kasus": [],
           "murid_baru": {"bulan": "November", "jumlah": 0, "baris": []},
           "log": {"asal": "semua", "baris": [], "tampil": 0, "jumlah": 0}}
@@ -343,7 +343,7 @@ def test_kasus_private_memakai_label_tempatkan_manual_dan_tutup():
 
 def test_kartu_angka_tiga_dan_ganti_guru_pindah_ke_kaki_log():
     # Arrange
-    stat = {"total": 11, "otomatis": 9, "persen": 82, "antrean": 1, "ganti": 2}
+    stat = {"total": 11, "otomatis": 9, "persen": 82, "antrean": 1, "ganti": 2, "sejak": "1 Des"}
     # Act
     html = pages.halaman(_vm(stat=stat))
     # Assert
@@ -401,3 +401,37 @@ def test_log_oleh_admin_dengan_tombol_serah_terima_bila_notifikasi_aktif(monkeyp
     assert '<span class="pen-oleh pen-oleh-admin">Oleh admin</span>' in html
     assert ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" '
             'href="/admin/kelas/serah-terima?order_id=kor_satu">Serah terima</a>') in html
+
+
+def test_label_awal_bulan_memakai_tanggal_1_wib_meski_utc_masih_bulan_lalu():
+    # Arrange: 30 Nov 2026 18.00 UTC sudah 1 Des 2026 01.00 WIB
+    kini = "2026-11-30T18:00:00"
+
+    # Act
+    label = pages.label_awal_bulan(kini)
+
+    # Assert
+    assert label == "1 Des"
+
+
+def test_label_awal_bulan_sebelum_tengah_malam_wib_tetap_bulan_lalu():
+    # Arrange: 30 Nov 2026 16.59 UTC = 30 Nov 2026 23.59 WIB
+    kini = "2026-11-30T16:59:59"
+
+    # Act
+    label = pages.label_awal_bulan(kini)
+
+    # Assert
+    assert label == "1 Nov"
+
+
+def test_kartu_ditempatkan_bulan_ini_menulis_sejak_tanggal_1_wib():
+    # Arrange
+    stat = {"total": 3, "otomatis": 2, "persen": 67, "antrean": 0, "ganti": 0, "sejak": "1 Des"}
+
+    # Act
+    html = pages._stat(stat)
+
+    # Assert
+    assert "sejak 1 Des (WIB)" in html
+    assert "awal bulan" not in html
