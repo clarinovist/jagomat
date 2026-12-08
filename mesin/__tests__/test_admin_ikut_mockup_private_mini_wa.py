@@ -98,11 +98,11 @@ def test_daftar_tunggu_kosong_memakai_kartu_bermaskot():
     assert mini.COPY_TUNGGU_KOSONG in isi
 
 
-def test_pengajuan_private_dan_slot_kosong_memakai_kartu_bermaskot():
+def test_pengajuan_private_bermaskot_dan_slot_kosong_satu_kalimat():
     antrean = pv._kartu_pengajuan([], [], GURU, TOKEN_PRIVATE, None, None)
     assert "admin-kosong-kartu" in antrean and pv.COPY_ANTREAN_KOSONG in antrean
     slot = pv._kartu_daftar([], GURU, TOKEN_PRIVATE)
-    assert "admin-kosong-kartu" in slot and pv.COPY_SLOT_KOSONG in slot
+    assert '<p class="admin-meta">%s</p>' % pv.COPY_SLOT_KOSONG in slot and "admin-kosong-kartu" not in slot
 
 
 def test_antrean_wa_kosong_memakai_kartu_bermaskot():

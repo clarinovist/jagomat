@@ -46,7 +46,7 @@ def _entri(i, oid):
 def test_daftar_tunggu_menampilkan_nama_anak_bukan_kode_order():
     isi = ui.blok_tunggu((_entri(1, KOR), _entri(2, KOR_LAIN)), {}, siswa={KOR: 12, KOR_LAIN: 13},
                          nama_anak={12: "Sinta <b>"})
-    assert "Sinta &lt;b&gt; (#12)" in isi and "<b>" not in isi
+    assert "Sinta &lt;b&gt;" in isi and "(#12)" not in isi and "<b>" not in isi
     assert "Anak #13" in isi
     assert 'data-l="Anak"' in isi and 'data-l="Order"' not in isi
     assert "kor_" not in _teks_terlihat(isi)
@@ -64,7 +64,7 @@ def test_tab_anggota_kode_order_hanya_di_tautan():
               "sesi": [], "terisi": 1}
     isi = ui.halaman_kelompok(detail, GURU, {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN},
                               nama_anak={12: "Sinta"}, tab="anggota")
-    assert "Sinta (#12)" in isi and ui.COPY_LIHAT_TAGIHAN in isi
+    assert "Sinta" in isi and "(#12)" not in isi and ui.COPY_LIHAT_TAGIHAN in isi
     assert "/admin/kelas/verifikasi?order=" + KOR in isi
     assert "kor_" not in _teks_terlihat(isi)
 
