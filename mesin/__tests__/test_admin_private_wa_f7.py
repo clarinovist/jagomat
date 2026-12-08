@@ -143,7 +143,7 @@ def test_urutan_daftar_dulu_dan_form_aksi_tetap_identik(siap, admin):
     _ajukan_pola(2)
 
     isi = minta_admin(siap, RUTE_PRIVATE, admin)[1]
-    urutan = [isi.index(teks) for teks in (pv.JUDUL_ANTREAN, "Pola orang tua", pv.JUDUL_DAFTAR)]
+    urutan = [isi.index(teks) for teks in (pv.JUDUL_ANTREAN, pv.JUDUL_DAFTAR)]
     assert urutan == sorted(urutan)
     assert isi.index("+ Buat slot") < isi.index(pv.JUDUL_ANTREAN)
 

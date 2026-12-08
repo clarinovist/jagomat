@@ -25,6 +25,7 @@ import jadwal_private_admin_pages as ui
 import jadwal_private_dasar as dsr
 import jadwal_private_pekan as jpk
 import jadwal_private_pola as jpp
+import jadwal_private_admin_baca as jpb
 import jadwal_private_pola_setujui as jpps
 import jadwal_private_tawar as jtw
 import jadwal_private_tawar_pages as tawar_ui
@@ -113,15 +114,15 @@ def _token(penangan, principal, slot, antrean, pola) -> dict:
         "tolak": {e.pengajuan_id: bentuk(AKSI_TOLAK, {KUNCI_TINJAUAN_ID: e.pengajuan_id}) for e in antrean},
         "pola_setujui": {e.pola.id: bentuk(AKSI_POLA_SETUJUI, {KUNCI_TINJAUAN_ID: e.pola.id}) for e in pola},
         "pola_tolak": {e.pola.id: bentuk(AKSI_POLA_TOLAK, {KUNCI_TINJAUAN_ID: e.pola.id}) for e in pola},
+        "tawar": {e.pola.id: bentuk(AKSI_TAWAR, {KUNCI_TINJAUAN_ID: e.pola.id}) for e in pola},
     }
 
 
-def _label_anak(antrean, pola) -> dict:
-    """{order_id: (siswa_id, nama atau None)} untuk kolom Anak antrean dan pola.
+def _label_anak(order_ids) -> dict:
+    """{order_id: (siswa_id, nama atau None)} untuk kolom Anak (antrean, pola, dan slot terisi).
 
     Galat baca hanya dicatat (nama tipe galat, tanpa data anak) dan menghasilkan {}: sel kembali ke referensi order.
     """
-    order_ids = [e.order_id for e in antrean] + [e.pola.order_id for e in pola]
     try:
         with _buka() as kon:
             siswa = jah.siswa_per_order(kon, order_ids)
@@ -144,10 +145,30 @@ def _halaman(penangan, principal, pekan_ini: bool = False) -> Tuple[str, str]:
     pola = jpp.antrean_admin(kd.ke_baku(sekarang))
     label = jpk.label_pekan(jpk.senin_kini(sekarang))
     token = _token(penangan, principal, slot, antrean, pola)
+    terisi = jpb.order_per_slot([s.slot_id for s in slot if s.status == "terisi"])
+    labels = _label_anak(_order_ids(antrean, pola) + list(terisi.values()))
     isi = ui.halaman(slot, antrean, guru, token,
-                     luar_jam=_slot_luar_jam(slot), pola=pola, anak=_label_anak(antrean, pola),
-                     pekan=(label, pekan_ini))
+                     luar_jam=_slot_luar_jam(slot), pola=pola, anak=labels,
+                     anak_slot={sid: labels[oid] for sid, oid in terisi.items() if oid in labels},
+                     pekan=(label, pekan_ini), pilihan=_pilihan_pola(pola, guru, sekarang))
     return isi, ui.aksi_kepala(guru, token["buat"])
+
+
+def _order_ids(antrean, pola) -> list:
+    return [e.order_id for e in antrean] + [e.pola.order_id for e in pola]
+
+
+def _pilihan_pola(pola, guru: Mapping[str, str], sekarang) -> dict:
+    """Pilihan jam per pola (baca saja). Galat baca = {}: tiap pola tampil dengan tautan tawaran terpisah."""
+    if not pola:
+        return {}
+    linimasa = {akun: tetap.linimasa_aktif(akun) for akun in guru}
+    try:
+        with _buka() as kon:
+            return jpb.pilihan_pola(kon, [e.pola for e in pola], tuple(guru), kd.ke_baku(sekarang), linimasa)
+    except _GALAT_LAYANAN + (ValueError,) as galat:
+        _log.warning("pilihan jam pola tidak terbaca: %s", type(galat).__name__)
+        return {}
 
 
 def _slot_luar_jam(slot) -> frozenset:

@@ -15,6 +15,7 @@ import admin_labels as L
 import admin_pola
 import admin_verifikasi_pages as vp
 from jadwal_private_pola_aturan import teks_pola
+from jadwal_private_tawar import tanggal_teks
 from jadwal_private_tawar_pages import COPY_TOMBOL as COPY_TAWAR_TOMBOL, RUTE as RUTE_TAWAR
 
 RUTE = "/admin/kelas/private"
@@ -32,6 +33,11 @@ JUDUL_SLOT = "Slot Private"
 JUDUL_ANTREAN = "Pengajuan orang tua"
 JUDUL_POLA = "Pola orang tua (2 hari + 1 jam)"
 COPY_POLA_KOSONG = "Belum ada pola dari orang tua."
+COPY_JAM_TIDAK_TERSEDIA = "jam tidak tersedia"
+COPY_TAWAR_KOSONG = "Tidak ada jam kosong untuk pola ini. Coba guru lain atau tolak pola ini."
+COPY_KIRIM_TAWARAN = "Kirim tawaran ke orang tua"
+COPY_TERISI = "Terisi · %s"
+JUDUL_SLOT_PEKAN = "Slot pekan ini · %s"
 COPY_POLA_MENUNGGU = "%d menunggu"
 COPY_TOLAK_POLA = "Tolak pola ini? Orang tua bisa memilih hari dan jam lain."
 JUDUL_DAFTAR = "Daftar slot"
@@ -153,66 +159,103 @@ def _sel_anak(order_id: str, anak: Optional[Mapping]) -> str:
             % (RUTE_ORDER, _e(order_id), _e(order_id), teks))
 
 
-def _baris_antrean(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping] = None) -> str:
-    return ('<tr><td data-l="Anak">%s</td><td data-l="Guru">%s</td>'
-            '<td data-l="Mulai (WIB)">%s</td><td data-l="Diajukan">%s</td>'
-            '<td data-l="Aksi">%s%s<div class="admin-aksi-sesi-baris">%s%s</div></td></tr>'
-            % (_sel_anak(entri.order_id, anak),
-               _e(_nama_guru(guru, entri.guru_id)), _e(_tanggal(entri.mulai)), _e(_tanggal(entri.dibuat)),
-               _badge_basi(entri), _badge_bentrok(entri), _tombol_setujui(entri, token),
-               _tombol_tolak(entri, token)))
+def _opsi_guru_terpilih(guru: Mapping[str, str], terpilih: str) -> str:
+    """Opsi guru dengan guru terpilih (guru pertama yang jam pilihan orang tua masih kosong)."""
+    opsi = ['<option value="">Pilih guru</option>']
+    for akun, nama in sorted(guru.items(), key=lambda x: x[1].casefold()):
+        opsi.append('<option value="%s"%s>%s</option>' % (_e(akun), " selected" if akun == terpilih else "", _e(nama)))
+    return "".join(opsi)
 
 
-def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping,
-                   anak: Optional[Mapping] = None) -> str:
-    baris = "".join(_baris_antrean(entri, guru, token, anak) for entri in antrean)
-    if not baris:
-        return admin_pola.kosong(JUDUL_ANTREAN_KOSONG, COPY_ANTREAN_KOSONG)
-    return vp._tabel(_judul_antrean(len(antrean)), ("Anak", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
-                     COPY_ANTREAN_KOSONG, kartu=True)
+def _bisa_guru(pilihan: Optional[Mapping]) -> Tuple[str, ...]:
+    """Guru yang jam pilihan orang tua masih kosong; data tak terbaca = tuple kosong."""
+    return tuple((pilihan or {}).get("bisa", ()))
 
 
-def _judul_antrean(jumlah: int) -> str:
-    """Judul kartu pengajuan dengan jumlah yang menunggu (mockup L.private), mis. "Pengajuan orang tua · 2 menunggu"."""
-    return "%s · %s" % (JUDUL_ANTREAN, COPY_POLA_MENUNGGU % jumlah)
+def _tombol_setujui_pola(pola, tanggal: str, guru: Mapping[str, str], token: Mapping,
+                         pilihan: Optional[Mapping]) -> str:
+    """Setujui pola: guru (pra-pilih guru pertama yang jam kosong) dan tanggal usulan. Mati bila tak ada guru kosong."""
+    bisa = _bisa_guru(pilihan)
+    kunci = pilihan is not None and not bisa
+    return ('<form method="post" action="%s" class="admin-form-baris">%s<input type="hidden" name="id" value="%d">'
+            '<select name="guru_id" required aria-label="Guru">%s</select> '
+            '<input type="date" name="tanggal" value="%s" required aria-label="Tanggal mulai">'
+            '<button class="admin-tombol" type="submit"%s>Setujui</button></form>'
+            % (RUTE_POLA_SETUJUI, _hidden(token["pola_setujui"][pola.id]), pola.id,
+               _opsi_guru_terpilih(guru, bisa[0] if bisa else ""), _e(tanggal),
+               ' disabled title="%s"' % _e(COPY_BENTROK_SETUJUI) if kunci else ""))
 
 
-def _baris_pola(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping] = None) -> str:
-    """Satu pola: tautan ke order (teks nama anak bila diketahui), pola, form setujui (guru + tanggal mulai), tolak.
+def _tombol_tolak_pola(pola, token: Mapping) -> str:
+    return ('<form method="post" action="%s" data-konfirmasi="%s">%s<input type="hidden" name="id" value="%d">'
+            '<button class="admin-tombol admin-bahaya" type="submit">Tolak</button></form>'
+            % (RUTE_POLA_TOLAK, _e(COPY_TOLAK_POLA), _hidden(token["pola_tolak"][pola.id]), pola.id))
 
-    Tanpa nama atau kontak orang tua.
-    """
+
+def _radio_jam(chip, pertama: bool) -> str:
+    return ('<label class="admin-pilihan"><input type="radio" name="jam" value="%s"%s>'
+            '<span>%s WIB · mulai %s</span></label>'
+            % (_e(chip.jam), " checked" if pertama else "", _e(chip.jam.replace(":", ".")),
+               _e(tanggal_teks(chip.tanggal_mulai))))
+
+
+def _form_tawar_guru(pola, guru_id: str, nama: str, chips, token: Mapping) -> str:
+    """Form tawaran satu guru: radio name="jam" + guru_id + id pola, POST ke rute tawar yang sudah ada (FORM_TAWAR)."""
+    radio = "".join(_radio_jam(c, i == 0) for i, c in enumerate(chips))
+    return ('<form method="post" action="%s" class="admin-form-pendek">%s'
+            '<input type="hidden" name="id" value="%d"><input type="hidden" name="guru_id" value="%s">'
+            '<p class="admin-meta">%s</p><div class="admin-chip-baris">%s</div>'
+            '<button class="admin-tombol admin-tombol-sekunder" type="submit">%s</button></form>'
+            % (RUTE_TAWAR, _hidden(token["tawar"][pola.id]), pola.id, _e(guru_id), _e(nama), radio,
+               _e(COPY_KIRIM_TAWARAN)))
+
+
+def _bagian_tawar(pola, guru: Mapping[str, str], token: Mapping, pilihan: Optional[Mapping]) -> str:
+    """"Tawarkan jam lain" dilipat di baris pola: radio jam kosong per guru. Tanpa data pilihan = tautan halaman tawaran."""
+    if pilihan is None:
+        return ('<a class="admin-tombol admin-tombol-sekunder" href="%s?id=%d">%s</a>'
+                % (RUTE_TAWAR, pola.id, _e(COPY_TAWAR_TOMBOL)))
+    bagian = [_form_tawar_guru(pola, akun, guru.get(akun, GURU_TIDAK_AKTIF), chips, token)
+              for akun, chips in sorted(pilihan.get("chips", {}).items(), key=lambda x: guru.get(x[0], "").casefold())
+              if chips]
+    isi = "".join(bagian) or '<p class="admin-meta">%s</p>' % _e(COPY_TAWAR_KOSONG)
+    return ('<details class="admin-aksi-ubah"><summary class="admin-tombol admin-tombol-sekunder">%s</summary>'
+            '<div class="admin-kartu">%s</div></details>' % (_e(COPY_TAWAR_TOMBOL), isi))
+
+
+def _item_pola(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping],
+               pilihan: Optional[Mapping]) -> str:
+    """Pengajuan pola sebagai daftar utama: nama anak, pola, chip jam tak tersedia, Setujui, tawaran, dan Tolak."""
     pola = entri.pola
-    setujui = ('<form method="post" action="%s">%s<input type="hidden" name="id" value="%d">'
-               '<select name="guru_id" required>%s</select> '
-               '<input type="date" name="tanggal" value="%s" required>'
-               '<button class="admin-tombol" type="submit">Setujui</button></form>'
-               % (RUTE_POLA_SETUJUI, _hidden(token["pola_setujui"][pola.id]), pola.id, _opsi_guru(guru),
-                  _e(entri.tanggal_usulan)))
-    tolak = ('<form method="post" action="%s" data-konfirmasi="%s">%s<input type="hidden" name="id" value="%d">'
-             '<button class="admin-tombol admin-bahaya" type="submit">Tolak</button></form>'
-             % (RUTE_POLA_TOLAK, _e(COPY_TOLAK_POLA), _hidden(token["pola_tolak"][pola.id]), pola.id))
-    tawar = ('<a class="admin-tombol admin-tombol-sekunder" href="%s?id=%d">%s</a>'
-             % (RUTE_TAWAR, pola.id, _e(COPY_TAWAR_TOMBOL)))
-    return ('<tr><td data-l="Anak">%s</td><td data-l="Pola">%s</td>'
-            '<td data-l="Diajukan">%s</td>'
-            '<td data-l="Aksi"><div class="admin-aksi-sesi-baris">%s%s%s</div></td></tr>'
-            % (_sel_anak(pola.order_id, anak),
-               _e(teks_pola(pola.hari_a, pola.hari_b, pola.jam)), _e(_tanggal(pola.dibuat)), setujui, tawar, tolak))
+    jam_penuh = pilihan is not None and not _bisa_guru(pilihan)
+    chip = admin_pola.chip(COPY_JAM_TIDAK_TERSEDIA, "perhatian") if jam_penuh else ""
+    return ('<li class="admin-antrean-item"><div class="admin-antrean-isi"><b>%s</b> %s'
+            '<span class="admin-meta">%s · diajukan %s</span></div>'
+            '<div class="admin-aksi-sesi-baris">%s%s</div>%s</li>'
+            % (_sel_anak(pola.order_id, anak), chip, _e(teks_pola(pola.hari_a, pola.hari_b, pola.jam)),
+               _e(_tanggal(pola.dibuat)), _tombol_setujui_pola(pola, entri.tanggal_usulan, guru, token, pilihan),
+               _tombol_tolak_pola(pola, token), _bagian_tawar(pola, guru, token, pilihan)))
 
 
-def _judul_pola(jumlah: int) -> str:
-    """Judul lipatan pola orang tua; jumlah yang menunggu hanya tampil bila ada."""
-    return JUDUL_POLA + ((" · " + COPY_POLA_MENUNGGU % jumlah) if jumlah else "")
+def _item_antrean(entri, guru: Mapping[str, str], token: Mapping, anak: Optional[Mapping]) -> str:
+    """Pengajuan slot (orang tua memilih slot): chip bentrok/kedaluwarsa, Setujui (dikunci bila bentrok), dan Tolak."""
+    return ('<li class="admin-antrean-item"><div class="admin-antrean-isi"><b>%s</b> %s%s'
+            '<span class="admin-meta">%s · mulai %s · diajukan %s</span></div>'
+            '<div class="admin-aksi-sesi-baris">%s%s</div></li>'
+            % (_sel_anak(entri.order_id, anak), _badge_basi(entri), _badge_bentrok(entri),
+               _e(_nama_guru(guru, entri.guru_id)), _e(_tanggal(entri.mulai)), _e(_tanggal(entri.dibuat)),
+               _tombol_setujui(entri, token), _tombol_tolak(entri, token)))
 
 
-def _kartu_pola(entri_pola: Sequence, guru: Mapping[str, str], token: Mapping,
-                anak: Optional[Mapping] = None) -> str:
-    """Pola orang tua dilipat (tanpa JS); isi tabel tidak berubah."""
-    baris = "".join(_baris_pola(entri, guru, token, anak) for entri in entri_pola)
-    tabel = vp._tabel(JUDUL_POLA, ("Anak", "Pola", "Diajukan", "Aksi"), baris, COPY_POLA_KOSONG, kartu=True)
-    return ('<details class="admin-aksi-ubah"><summary class="admin-tautan-teks">%s</summary>%s</details>'
-            % (_e(_judul_pola(len(entri_pola))), tabel))
+def _kartu_pengajuan(antrean: Sequence, pola: Sequence, guru: Mapping[str, str], token: Mapping,
+                     anak: Optional[Mapping], pilihan: Optional[Mapping]) -> str:
+    """Satu kartu pengajuan: pola orang tua dulu (daftar utama), lalu pengajuan slot; jumlah menunggu = chip amber."""
+    items = [_item_pola(e, guru, token, anak, (pilihan or {}).get(e.pola.id)) for e in pola]
+    items += [_item_antrean(e, guru, token, anak) for e in antrean]
+    if not items:
+        return admin_pola.kosong(JUDUL_ANTREAN_KOSONG, COPY_ANTREAN_KOSONG)
+    return ('<section class="admin-kartu"><h2>%s</h2><p>%s</p><ul class="admin-antrean">%s</ul></section>'
+            % (_e(JUDUL_ANTREAN), admin_pola.chip(COPY_POLA_MENUNGGU % len(items), "perhatian"), "".join(items)))
 
 
 def _tombol_batal(slot, token: Mapping) -> str:
@@ -223,14 +266,28 @@ def _tombol_batal(slot, token: Mapping) -> str:
             % (RUTE_SLOT_BATAL, _e(COPY_BATAL), _hidden(token["batal"][slot.slot_id]), slot.slot_id))
 
 
-def _baris_slot(slot, guru: Mapping[str, str], token: Mapping, *, luar_jam: bool = False) -> str:
+def _status_slot(slot, anak_slot: Optional[Mapping], luar_jam: bool) -> str:
+    """Status slot: "Terisi · <nama anak>" bila pengajuan disetujui terbaca; selain itu label status biasa."""
+    if slot.status == "terisi" and anak_slot and slot.slot_id in anak_slot:
+        return admin_pola.chip(COPY_TERISI % _nama_anak(anak_slot[slot.slot_id]), "baik")
     status = LABEL_STATUS.get(slot.status, slot.status)
     if luar_jam:
         status += " · " + COPY_LUAR_JAM_SLOT
-    chip = admin_pola.chip(status, NADA_STATUS.get(slot.status, "netral"))
+    return admin_pola.chip(status, NADA_STATUS.get(slot.status, "netral"))
+
+
+def _nama_anak(nilai) -> str:
+    """Label anak dari (siswa_id, nama) hasil `_label_anak`; nama tidak terbaca = "Anak #id"."""
+    siswa_id, nama = nilai
+    return vp.label_anak(nama, siswa_id) if nama else "Anak #%d" % siswa_id
+
+
+def _baris_slot(slot, guru: Mapping[str, str], token: Mapping, *, luar_jam: bool = False,
+                anak_slot: Optional[Mapping] = None) -> str:
     return ('<tr><td data-l="Guru">%s</td><td data-l="Mulai (WIB)">%s</td>'
             '<td data-l="Status">%s</td><td data-l="Aksi">%s</td></tr>'
-            % (_e(_nama_guru(guru, slot.guru_id)), _e(_tanggal(slot.mulai)), chip, _tombol_batal(slot, token)))
+            % (_e(_nama_guru(guru, slot.guru_id)), _e(_tanggal(slot.mulai)), _status_slot(slot, anak_slot, luar_jam),
+               _tombol_batal(slot, token)))
 
 
 def _chip_pekan(label: str, aktif: bool) -> str:
@@ -241,27 +298,36 @@ def _chip_pekan(label: str, aktif: bool) -> str:
             % (chip(PEKAN_SEMUA, RUTE, not aktif), chip("Slot pekan ini · " + label, RUTE + "?pekan=" + PEKAN_INI, aktif)))
 
 
+def _judul_slot(pekan: Optional[Tuple[str, bool]]) -> str:
+    """Judul kartu slot: "Slot pekan ini · <rentang>" bila difilter pekan ini; selain itu "Daftar slot"."""
+    return JUDUL_SLOT_PEKAN % pekan[0] if pekan and pekan[1] else JUDUL_DAFTAR
+
+
 def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
-                  luar_jam: frozenset = frozenset(), pekan: Optional[Tuple[str, bool]] = None) -> str:
-    baris = "".join(_baris_slot(s, guru, token, luar_jam=s.slot_id in luar_jam) for s in slot)
+                  luar_jam: frozenset = frozenset(), pekan: Optional[Tuple[str, bool]] = None,
+                  anak_slot: Optional[Mapping] = None) -> str:
+    baris = "".join(_baris_slot(s, guru, token, luar_jam=s.slot_id in luar_jam, anak_slot=anak_slot) for s in slot)
     catatan = ('<p class="admin-catatan" role="note">%s</p>' % _e(COPY_LUAR_JAM_SLOT_PERINGATAN)
                if luar_jam else "")
     chip = _chip_pekan(*pekan) if pekan else ""
     kosong = COPY_SLOT_PEKAN_KOSONG if pekan and pekan[1] else COPY_SLOT_KOSONG
-    kartu = (vp._tabel(JUDUL_DAFTAR, ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris, kosong, kartu=True)
-             if baris else admin_pola.kosong(JUDUL_DAFTAR, kosong))
+    kartu = (vp._tabel(_judul_slot(pekan), ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris, kosong, kartu=True)
+             if baris else admin_pola.kosong(_judul_slot(pekan), kosong))
     return chip + catatan + kartu
 
 
 def halaman(slot: Sequence, antrean: Sequence, guru: Mapping[str, str], token: Mapping, *,
-            luar_jam: frozenset = frozenset(), pola: Sequence = (),
-            anak: Optional[Mapping] = None, pekan: Optional[Tuple[str, bool]] = None) -> str:
-    """Pengajuan slot, pengajuan pola (terlipat), lalu daftar slot. Form "+ Buat slot" ada di kepala (`aksi_kepala`).
+            luar_jam: frozenset = frozenset(), pola: Sequence = (), anak: Optional[Mapping] = None,
+            anak_slot: Optional[Mapping] = None, pekan: Optional[Tuple[str, bool]] = None,
+            pilihan: Optional[Mapping] = None) -> str:
+    """Pengajuan orang tua (pola dan slot dalam satu kartu, daftar utama), lalu daftar slot. Form "+ Buat slot" di kepala.
 
     `luar_jam`: id slot yang punya pertemuan di luar jam tetap guru (ditandai, tidak diblokir).
-    `pola`: entri pola 'diajukan' (token `pola_setujui` / `pola_tolak` per id pola).
-    `anak`: {order_id: (siswa_id, nama atau None)} untuk kolom Anak; kosong = tautan memakai referensi order.
+    `pola`: entri pola 'diajukan' (token `pola_setujui` / `pola_tolak` / `tawar` per id pola).
+    `anak`: {order_id: (siswa_id, nama atau None)} untuk kolom Anak. `anak_slot`: {slot_id: (siswa_id, nama)} untuk
+    status "Terisi · nama". `pilihan`: {pola_id: {"bisa": guru yang jam pilihan masih kosong, "chips": {guru: jam}}};
+    None per pola = data tak terbaca (Setujui tanpa pra-pilih dan tautan tawaran terpisah).
     """
-    return (_kartu_antrean(antrean, guru, token, anak) + _kartu_pola(pola, guru, token, anak)
-            + _kartu_daftar(slot, guru, token, luar_jam=luar_jam, pekan=pekan)
+    return (_kartu_pengajuan(antrean, pola, guru, token, anak, pilihan)
+            + _kartu_daftar(slot, guru, token, luar_jam=luar_jam, pekan=pekan, anak_slot=anak_slot)
             + ("" if guru else _kartu_tanpa_guru()))

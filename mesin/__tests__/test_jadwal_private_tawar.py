@@ -101,7 +101,7 @@ def test_get_tanpa_id_atau_parameter_asing_404(siap, admin):
 
 def test_tombol_tawarkan_ada_di_baris_pola(siap, admin, pola):
     _, isi, _ = minta_admin(siap, "/admin/kelas/private", admin)
-    assert 'href="%s?id=%d"' % (RUTE, pola) in isi and ui.COPY_TOMBOL in isi
+    assert 'action="%s"' % RUTE in isi and 'name="jam"' in isi and ui.COPY_TOMBOL in isi
 
 
 def test_get_tanpa_guru_hanya_pilih_guru_tanpa_nomor(siap, admin, pola):

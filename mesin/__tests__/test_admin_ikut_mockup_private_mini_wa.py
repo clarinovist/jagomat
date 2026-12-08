@@ -39,9 +39,12 @@ def test_halaman_private_tanpa_guru_menyebut_sebabnya_tanpa_form():
     assert pv.COPY_TANPA_GURU in isi and 'action="%s"' % pv.RUTE_SLOT not in isi
 
 
-def test_judul_pola_menyebut_jumlah_menunggu_hanya_bila_ada():
-    assert pv._judul_pola(0) == pv.JUDUL_POLA
-    assert pv._judul_pola(2) == pv.JUDUL_POLA + " · 2 menunggu"
+def test_kartu_pengajuan_menyebut_jumlah_menunggu_hanya_bila_ada():
+    kosong = pv._kartu_pengajuan([], [], GURU, TOKEN_PRIVATE, None, None)
+    assert "menunggu" not in kosong
+    token = {"csrf": "c", "tinjauan": "t", "setujui": {1: TOKEN, 2: TOKEN}, "tolak": {1: TOKEN, 2: TOKEN}}
+    isi = pv._kartu_pengajuan([_pengajuan(1), _pengajuan(2)], [], GURU, token, None, None)
+    assert admin_pola.chip(pv.COPY_POLA_MENUNGGU % 2, "perhatian") in isi
 
 
 def test_status_slot_tampil_sebagai_chip_bernada():
@@ -96,7 +99,7 @@ def test_daftar_tunggu_kosong_memakai_kartu_bermaskot():
 
 
 def test_pengajuan_private_dan_slot_kosong_memakai_kartu_bermaskot():
-    antrean = pv._kartu_antrean([], GURU, TOKEN_PRIVATE)
+    antrean = pv._kartu_pengajuan([], [], GURU, TOKEN_PRIVATE, None, None)
     assert "admin-kosong-kartu" in antrean and pv.COPY_ANTREAN_KOSONG in antrean
     slot = pv._kartu_daftar([], GURU, TOKEN_PRIVATE)
     assert "admin-kosong-kartu" in slot and pv.COPY_SLOT_KOSONG in slot
@@ -123,5 +126,5 @@ def _pengajuan(pid):
 def test_kepala_pengajuan_orang_tua_memuat_jumlah_menunggu():
     """Mockup private: kartu Pengajuan orang tua memuat chip "N menunggu" di kepala."""
     token = {"csrf": "c", "tinjauan": "t", "setujui": {1: TOKEN, 2: TOKEN}, "tolak": {1: TOKEN, 2: TOKEN}}
-    isi = pv._kartu_antrean([_pengajuan(1), _pengajuan(2)], GURU, token)
-    assert "Pengajuan orang tua · 2 menunggu" in isi
+    isi = pv._kartu_pengajuan([_pengajuan(1), _pengajuan(2)], [], GURU, token, None, None)
+    assert pv.JUDUL_ANTREAN in isi and admin_pola.chip("2 menunggu", "perhatian") in isi

@@ -321,7 +321,7 @@ def test_pola_tampil_dengan_tanggal_usulan_lalu_setujui_menempatkan_delapan_pert
     oid = _aktif(1)
     pid = _ajukan_pola(1)
     kode, isi, _ = minta_admin(siap, RUTE, admin)
-    assert kode == 200 and "Pola orang tua" in isi and "Kamis &amp; Jumat pukul 15.00 WIB" in isi
+    assert kode == 200 and ui.JUDUL_ANTREAN in isi and "Kamis &amp; Jumat pukul 15.00 WIB" in isi
     assert 'value="2026-11-26"' in isi and 'action="%s"' % ui.RUTE_POLA_SETUJUI in isi
     data = _form_target(admin, "jadwal_private_pola_setujui", pid)
     data.update({"guru_id": _guru_id(), "tanggal": "2026-11-26"})
@@ -358,8 +358,8 @@ def test_antrean_dan_pola_tampil_nama_anak_dan_tautan_order_tetap(siap, admin):
     _ajukan_pola(anak_b)
     kode, isi, _ = minta_admin(siap, RUTE, admin)
     assert kode == 200
-    assert '<th scope="col">Anak</th>' in isi and '<th scope="col">Order</th>' not in isi
-    assert 'data-l="Anak"' in isi and 'data-l="Order"' not in isi
+    assert '<th scope="col">Order</th>' not in isi
+    assert 'data-l="Order"' not in isi
     assert 'title="%s">Aisyah Sintetis (#%d)</a>' % (oid_a, anak_a) in isi
     assert 'title="%s">Bilal Sintetis (#%d)</a>' % (oid_b, anak_b) in isi
     assert 'href="%s?order=%s"' % (ui.RUTE_ORDER, oid_a) in isi
@@ -401,12 +401,12 @@ def test_nama_anak_di_admin_di_escape(siap, admin):
     assert "<b>x</b>" not in isi
 
 
-def test_baris_antrean_tanpa_peta_anak_memakai_referensi_order():
+def test_item_antrean_tanpa_peta_anak_memakai_referensi_order():
     guru = "akun_" + "9" * 32
     oid = "kor_" + "c" * 32
     entri = bc.EntriAntrean(3, oid, 9, MULAI, guru, MULAI, False, None)
     token = {"setujui": {3: {"csrf": "c", "tinjauan": "t"}}, "tolak": {3: {"csrf": "c", "tinjauan": "t"}}}
-    isi = ui._baris_antrean(entri, {}, token)
+    isi = ui._item_antrean(entri, {}, token, {})
     assert L.referensi(oid) in isi
     assert 'title="%s">' % oid in isi
 
