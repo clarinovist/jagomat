@@ -434,6 +434,11 @@ def _tabel_riwayat(hasil, filter_data) -> str:
     return '<section class="admin-kartu admin-kartu-tabel">%s<div class="admin-kartu-kaki">%s</div></section>' % (isi, kaki)
 
 
+def _opsi_pengelola(pilihan, kini: str) -> str:
+    """Opsi Pengelola: "Semua", lalu nama pelaku dari seluruh bacaan (id mentah tidak ditampilkan di halaman)."""
+    return opsi("", "Semua", kini) + "".join(opsi(nama, nama, kini) for nama in pilihan)
+
+
 def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
     """Daftar ringkas lintas jurnal: chip Jenis beserta jumlah, saringan tanggal WIB, dan tabel tanpa kartu judul.
 
@@ -450,9 +455,9 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
         _hidden(section="riwayat", sumber="gabungan"),
         '<label>Dari<input type="date" name="mulai" value="%s"></label>'
         '<label>Sampai<input type="date" name="selesai" value="%s"></label>'
-        '<label>Pengelola<input name="oleh" maxlength="80" value="%s"></label>' % (
+        '<label>Pengelola<select name="oleh">%s</select></label>' % (
             e(filter_data.get("mulai", "")), e(filter_data.get("selesai", "")),
-            e(filter_data.get("oleh", ""))),
+            _opsi_pengelola(hasil.pengelola, filter_data.get("oleh", ""))),
         "Saring", kartu=False,
     )
     return (

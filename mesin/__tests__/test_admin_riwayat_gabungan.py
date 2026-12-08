@@ -92,7 +92,7 @@ def test_saring_jenis_tanggal_pengelola_dan_halaman(monkeypatch):
     assert rentang.total == 4 and all(x.waktu >= _waktu(12, 1, 0, 0) - 7 * 3600 for x in rentang.item)
     assert G.saring(hasil, mulai="2026-12-02", selesai="2026-12-01").total == 9
     assert G.saring(hasil, oleh="admin-CONTOH").total == 9
-    assert G.saring(hasil, oleh="orang lain").total == 0
+    assert G.saring(hasil, oleh="orang lain").total == 9  # nilai asing bukan pilihan: diabaikan seperti Jenis asing
     satu = G.saring(hasil, per_halaman=2, halaman=2)
     assert len(satu.item) == 2 and satu.halaman == 2 and satu.jumlah_halaman == 5
     assert G.saring(hasil, halaman=99).halaman == 1
@@ -505,7 +505,24 @@ def test_saring_pengelola_cocok_ke_nama_dan_id_mentah(monkeypatch):
     # Act and Assert
     assert G.saring(hasil, oleh="ADMIN").total == 1
     assert G.saring(hasil, oleh=ID_ADMIN).total == 1  # tautan lama actor_id=akun_... dialihkan ke oleh=
-    assert G.saring(hasil, oleh="akun terhapus").total == 1
+    assert G.saring(hasil, oleh="Akun terhapus (akun_bbbbbbbb)").total == 1
+    assert G.saring(hasil, oleh="akun terhapus").total == 3  # nama sebagian bukan pilihan: diabaikan
+
+
+def test_pengelola_berupa_pilihan_dari_seluruh_bacaan_dan_id_mentah_tidak_tampil(monkeypatch):
+    # Arrange
+    _sumber_dengan_id(monkeypatch)
+    hasil = G.kumpulkan(peta_nama={ID_ADMIN: "admin"})
+
+    # Act
+    data = G.saring(hasil, per_halaman=1, oleh="admin")
+    halaman = H.render_riwayat_gabungan(data, filter_data={"oleh": "admin"})
+
+    # Assert
+    assert data.pengelola == ("admin", "Akun terhapus (akun_bbbbbbbb)", "Tidak tercatat")
+    assert '<select name="oleh">' in halaman
+    assert '<option value="admin" selected>admin</option>' in halaman
+    assert ID_ADMIN not in halaman
 
 
 def test_entri_pembayaran_bertautan_ke_tagihan_hanya_bila_kode_sah(monkeypatch):

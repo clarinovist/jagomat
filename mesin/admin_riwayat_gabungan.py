@@ -84,6 +84,7 @@ class HasilGabungan:
     jumlah_halaman: int
     dilewati: Tuple[str, ...] = ()
     hitung: Tuple[Tuple[str, int], ...] = ()
+    pengelola: Tuple[str, ...] = ()  # pilihan saringan Pengelola (nama tampil), dari seluruh bacaan
 
 
 def _epoch(nilai) -> int:
@@ -331,9 +332,21 @@ def _batas_wib(teks: str, akhir: bool = False) -> Optional[int]:
     return int((datetime(hari.year, hari.month, hari.day, tzinfo=WIB) + jam).timestamp())
 
 
+def _pilihan_pengelola(hasil_bacaan: HasilBacaan) -> Tuple[str, ...]:
+    """Pilihan saringan Pengelola dari SELURUH bacaan (bukan hanya halaman ini): nama tampil, urut huruf."""
+    return tuple(sorted({str(x.oleh) for x in hasil_bacaan.item if x.oleh}, key=str.casefold))
+
+
+def _pengelola_pilihan(oleh: str, hasil_bacaan: HasilBacaan) -> str:
+    """Allow-list: nama pilihan, atau id mentah dari tautan lama (actor_id); nilai lain diabaikan seperti Jenis asing."""
+    izin = {nama.casefold() for nama in _pilihan_pengelola(hasil_bacaan)}
+    izin |= {str(x.oleh_id).casefold() for x in hasil_bacaan.item if x.oleh_id}
+    return oleh.casefold() if oleh.casefold() in izin else ""
+
+
 def _cocok_pengelola_tanggal(x: EntriGabungan, oleh: str, awal: Optional[int], akhir: Optional[int]) -> bool:
-    """Filter pengelola dan rentang WIB saja; chip Jenis menghitung dari hasil filter ini."""
-    return ((not oleh or oleh in str(x.oleh).casefold() or oleh in str(x.oleh_id).casefold())
+    """Filter pengelola (nama atau id persis) dan rentang WIB saja; chip Jenis menghitung dari hasil filter ini."""
+    return ((not oleh or oleh in (str(x.oleh).casefold(), str(x.oleh_id).casefold()))
             and (awal is None or x.waktu >= awal)
             and (akhir is None or x.waktu <= akhir))
 
@@ -348,7 +361,7 @@ def saring(
    hasil_bacaan: HasilBacaan, *, jenis: str = "", mulai: str = "", selesai: str = "",
    oleh: str = "", halaman: int = 1, per_halaman: int = PER_HALAMAN,
 ) -> HasilGabungan:
-    """Saring jenis, pengelola, dan rentang tanggal WIB di Python, lalu paginasi sederhana."""
+    """Saring jenis, pengelola (pilihan saja), dan rentang tanggal WIB di Python, lalu paginasi sederhana."""
     if type(per_halaman) is not int or per_halaman < 1:
         raise ValueError("per_halaman tidak sah")
     try:
@@ -356,7 +369,7 @@ def saring(
     except (TypeError, ValueError):
         halaman = 1
     jenis = jenis if jenis in JENIS else ""
-    oleh = str(oleh or "")[:80].strip().casefold()
+    oleh = _pengelola_pilihan(str(oleh or "")[:80].strip(), hasil_bacaan)
     awal, akhir = _batas_wib(mulai), _batas_wib(selesai, True)
     if awal is not None and akhir is not None and awal > akhir:
         awal = akhir = None
@@ -367,7 +380,8 @@ def saring(
     halaman = min(halaman, jumlah)
     return HasilGabungan(
         item[(halaman - 1) * per_halaman:halaman * per_halaman],
-        total, halaman, per_halaman, jumlah, hasil_bacaan.dilewati, _hitung_chip(sesuai))
+        total, halaman, per_halaman, jumlah, hasil_bacaan.dilewati, _hitung_chip(sesuai),
+        _pilihan_pengelola(hasil_bacaan))
 
 
 def alamat_lama(query: dict) -> Optional[str]:
