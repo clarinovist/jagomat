@@ -366,3 +366,24 @@ def test_form_buat_guru_memakai_nama_pengguna_tanpa_field_sandi_baru(siap):
     assert '<label>Nama pengguna<input name="alias"' in isi
     assert "Alias akun" not in isi
     assert 'name="sandi_baru"' not in isi and 'name="reauth"' in isi
+
+
+# Mockup 8 Des (guruBaru): satu jejak "Guru > Buat akun guru", sandi di satu baris, CSV di dalam lipatan.
+def test_form_buat_guru_tanpa_jejak_dobel_dan_sandi_sebaris():
+    import admin_pages
+    # Arrange / Act
+    tanpa_jejak = admin_pages.form_buat_keluarga("c", "t", jejak=False)
+    dengan_jejak = admin_pages.form_buat_keluarga("c", "t")
+    # Assert
+    assert 'class="admin-jejak"' not in tanpa_jejak
+    assert dengan_jejak.count('class="admin-jejak"') == 1
+    assert '<option value="">Belum, nanti saja</option>' in tanpa_jejak
+    assert 'class="admin-form-baris"' in tanpa_jejak and "<label>Sandi admin<input" in tanpa_jejak
+
+
+def test_render_bulk_awal_kelola_akun_ada_di_dalam_lipatan_csv():
+    import admin_pages
+    isi = admin_pages.render_bulk_awal("c", "t")
+    assert isi.startswith('<details class="admin-kartu"><summary>Buat banyak akun sekaligus (CSV)</summary>')
+    assert isi.index("Kelola akun guru terpilih") < isi.index("</details>")
+    assert "Tinjau CSV" in isi

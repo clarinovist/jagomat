@@ -525,42 +525,50 @@ def _kotak_galat_buat(pesan: str) -> str:
 def form_buat_keluarga(
     csrf: str, token: str, *, kembali: str = "/admin?section=keluarga",
     label_kembali: str = "Kembali ke daftar keluarga", lembaga=(),
-    isian: Optional[Mapping[str, str]] = None, galat: str = "",
+    isian: Optional[Mapping[str, str]] = None, galat: str = "", jejak: bool = True,
 ) -> str:
     """Form buat akun guru. Field tambahan (WA, lembaga, kelas) bersifat opsional.
 
     ``lembaga`` = [(id, nama)] dari pembaca lembaga yang sudah ada; kosong berarti
-    hanya ada pilihan "Tanpa lembaga". Field/form lama tetap dikirim sama seperti
+    hanya ada pilihan "Belum, nanti saja". Field/form lama tetap dikirim sama seperti
     sebelumnya.
 
     ``isian`` (alias, wa, lembaga_id, kelas_dari, kelas_sampai) dan ``galat`` dipakai
     saat aksi ditolak dan form dirender ulang. Sandi tidak pernah diisi kembali.
-    Tanpa keduanya, HTML sama persis dengan form kosong.
+    ``jejak``=False: halaman pemanggil sudah memuat jejak sendiri (Guru > Buat akun guru).
     """
     pilihan_lembaga = ''.join(
         '<option value="%d"%s>%s</option>' % (int(id_), _terpilih(isian, "lembaga_id", id_), _e(nama))
         for id_, nama in lembaga)
+    jejak_html = (
+        '<p class="admin-jejak"><a href="%s">← %s</a></p>' % (_e(kembali), _e(label_kembali))
+    ) if jejak else ""
     return (
-        '<p class="admin-jejak"><a href="%s">← %s</a></p>%s'
+        '%s%s'
         '<section class="admin-kartu admin-form-pendek"><h2>Buat akun guru</h2>'
-        '<p class="admin-meta">Alias baru tidak boleh mengambil alih keluarga lama. Sandi awal dibuat sistem dan tampil sekali setelah disimpan. Setelah dibuat, ikat guru ke lembaga di Lembaga les.</p>'
+        '<p class="admin-meta">Sandi awal dibuat sistem dan tampil sekali setelah disimpan.</p>'
         '<form method="post" action="/admin/akun">'
         '<input type="hidden" name="aksi" value="account_teacher_create">'
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="tinjauan" value="%s">'
         '<label>Nama pengguna<input name="alias" required maxlength="40" autocomplete="off" placeholder="guru-dewi"%s></label>'
-        '<label>WhatsApp guru (opsional, untuk pesan admin; tidak tampil ke orang tua atau murid)<input type="tel" name="wa" '
+        '<label>WhatsApp guru (untuk pesan admin, tidak tampil ke orang tua atau murid)<input type="tel" name="wa" '
         'maxlength="32" placeholder="0812... atau 628..."%s></label>'
-        '<label>Lembaga (opsional)<select name="lembaga_id">'
-        '<option value="">Tanpa lembaga</option>%s</select></label>'
-        '<label>Kelas dari (opsional)<select name="kelas_dari"><option value="">Tidak diisi</option>%s</select></label>'
-        '<label>Kelas sampai (opsional)<select name="kelas_sampai"><option value="">Tidak diisi</option>%s</select></label>'
+        '<div class="admin-form-baris">'
+        '<label>Lembaga<select name="lembaga_id">'
+        '<option value="">Belum, nanti saja</option>%s</select></label>'
+        '<label>Kelas dari<select name="kelas_dari"><option value="">Tidak diisi</option>%s</select></label>'
+        '<label>sampai<select name="kelas_sampai"><option value="">Tidak diisi</option>%s</select></label>'
+        '</div>'
+        '<div class="admin-form-baris">'
         '<label>Sandi admin<input type="password" name="reauth" required autocomplete="current-password"></label>'
         '<button class="admin-tombol" type="submit">Buat akun guru</button>'
-        '</form></section>' % (
-            _e(kembali), _e(label_kembali), _kotak_galat_buat(galat), _e(csrf), _e(token),
-            _atribut_isi(isian, "alias"), _atribut_isi(isian, "wa"), pilihan_lembaga,
-            _pilihan_kelas(isian, "kelas_dari"), _pilihan_kelas(isian, "kelas_sampai"))
+        '</div>'
+        '</form></section>'
+    ) % (
+        jejak_html, _kotak_galat_buat(galat), _e(csrf), _e(token),
+        _atribut_isi(isian, "alias"), _atribut_isi(isian, "wa"), pilihan_lembaga,
+        _pilihan_kelas(isian, "kelas_dari"), _pilihan_kelas(isian, "kelas_sampai"),
     )
 
 
@@ -756,18 +764,19 @@ def render_bagian_pendaftaran(status, *, csrf: str, token: str) -> str:
 
 def render_bulk_awal(csrf: str, token: str) -> str:
     return (
-        '<p><a class="admin-tautan" href="/admin/bulk/pilih?peran=guru">Kelola akun guru terpilih</a></p>'
         '<details class="admin-kartu"><summary>Buat banyak akun sekaligus (CSV)</summary>'
-        '<p class="admin-meta">CSV UTF-8 satu kolom <code>pengguna</code>; maksimal 100 akun dan 64 KiB. Tahap ini hanya meninjau alias, bukan membuat akun.</p>'
-        '<p><a class="admin-tautan" href="/admin/bulk/templat">Unduh templat CSV kosong</a></p>'
-        '<form method="post" action="/admin/bulk/impor" enctype="multipart/form-data">'
+        '<p class="admin-meta">Unggah CSV satu kolom <code>pengguna</code>, maksimal 100. Ditinjau dulu sebelum dibuat.</p>'
+        '<form method="post" action="/admin/bulk/impor" enctype="multipart/form-data" class="admin-form-baris">'
         '<input type="hidden" name="aksi" value="bulk_teacher_create">'
         '<input type="hidden" name="csrf" value="%s">'
         '<input type="hidden" name="tinjauan" value="%s">'
-        '<label>File CSV<input type="file" name="csv" accept=".csv,text/csv" required></label>'
-        '<label>Sandi admin saat ini<input type="password" name="reauth" required autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">Tinjau batch</button>'
-        '</form></details>' % (_e(csrf), _e(token))
+        '<label>Berkas CSV<input type="file" name="csv" accept=".csv,text/csv" required></label>'
+        '<label>Sandi admin<input type="password" name="reauth" required autocomplete="current-password"></label>'
+        '<button class="admin-tombol" type="submit">Tinjau CSV</button>'
+        '</form>'
+        '<p><a class="admin-tautan" href="/admin/bulk/templat">Unduh templat CSV kosong</a> '
+        '<a class="admin-tautan" href="/admin/bulk/pilih?peran=guru">Kelola akun guru terpilih</a></p>'
+        '</details>' % (_e(csrf), _e(token))
     )
 
 

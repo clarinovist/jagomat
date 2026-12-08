@@ -83,8 +83,7 @@ def halaman_buat(penangan, principal, *, isian=None, galat: str = "", kode: int 
     token = _token(akun, sesi, AKSI_BUAT_GURU, {
         "target_id": "candidate_" + secrets.token_hex(16), "target_peran": "guru", "section": SECTION})
     form = admin_pages.form_buat_keluarga(
-        csrf, token, kembali=rumah.RUTE, label_kembali="Kembali ke daftar Guru",
-        lembaga=guru_buat_tambahan.daftar_pilihan(), isian=isian, galat=galat)
+        csrf, token, lembaga=guru_buat_tambahan.daftar_pilihan(), isian=isian, galat=galat, jejak=False)
     token_bulk = _token(akun, sesi, "bulk_teacher_create", {"section": SECTION})
     bulk = admin_pages.render_bulk_awal(csrf, token_bulk)
     _kirim(penangan, principal, rumah.render_buat(form=form, bulk=bulk, boleh_aksi=True),

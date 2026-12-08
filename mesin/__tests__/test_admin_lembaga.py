@@ -687,8 +687,9 @@ def test_buat_akun_guru_alias_duplikat_menampilkan_pesan_jelas(siap):
 
 SANDI_BARU_GURU = "sandi-guru-baru-unik-7d31c9"
 SANDI_ULANG_GURU = "sandi-guru-ulang-4b8e0f6d21"
-# sha256 keluaran form_buat_keluarga tanpa isian. Dikunci ulang 5 Des 2026 (K2): field Sandi baru dibuang, sandi awal dibuat sistem; identitas tanpa isian tetap dijaga assert kedua.
-GOLDEN_FORM_BUAT_GURU_KOSONG = "63a8639ae089f6cc27fc6de629a06ab12e39c09fc97bad1eabe9f2c449e8460b"
+# sha256 keluaran form_buat_keluarga tanpa isian. Dikunci ulang 8 Des 2026 (ikut mockup): jejak dobel dihapus dari form
+# guru, CSV dan sandi di satu baris, copy WA/lembaga/kelas ikut mockup. Identitas tanpa isian tetap dijaga assert kedua.
+GOLDEN_FORM_BUAT_GURU_KOSONG = "4f1658c295ca4daf4a4fca7f7c2bfdf0bbac49638bb219aab2b7dbe6be3f6d90"
 
 
 def _form_buat_guru(server):
@@ -801,7 +802,7 @@ def test_buat_akun_guru_dari_lembaga_galat_tetap_di_halaman_lembaga(siap):
     assert re.search(r'name="alias"[^>]*value="guru-bebas"', isi)
 
 
-def test_form_buat_keluarga_tanpa_isian_identik_dengan_keluaran_lama():
+def test_form_buat_keluarga_tanpa_isian_mengunci_keluaran_ikut_mockup():
     isi = admin_pages.form_buat_keluarga(
         "CSRF-X", "TOKEN-X", lembaga=[(1, "Lembaga <A>"), (7, 'Bimbel "B"')])
 
