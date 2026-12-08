@@ -19,7 +19,7 @@ def test_riwayat_keputusan_tampil_sebagai_garis_waktu_bukan_tabel():
     isi = verif._riwayat(KEPUTUSAN)
     assert "<table" not in isi and '<ol class="admin-perjalanan">' in isi
     assert 'class="admin-langkah-merah"' in isi and "Nominal tidak cocok" in isi
-    assert isi.index("Ditolak") < isi.index("Disetujui")
+    assert isi.index("Disetujui") < isi.index("Ditolak")  # terbaru di atas, seperti mockup
 
 
 def test_riwayat_kosong_memakai_kalimat_belum_ada_keputusan():

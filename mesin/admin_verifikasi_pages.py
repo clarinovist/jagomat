@@ -455,7 +455,7 @@ def _riwayat(keputusan) -> str:
     if not keputusan:
         isi = '<p class="admin-meta">%s</p>' % e(COPY_TIDAK_ADA_KEPUTUSAN)
     else:
-        isi = '<ol class="admin-perjalanan">%s</ol>' % "".join(_butir_riwayat(k) for k in keputusan)
+        isi = '<ol class="admin-perjalanan">%s</ol>' % "".join(_butir_riwayat(k) for k in reversed(tuple(keputusan)))
     return '<section class="admin-kartu" aria-label="Riwayat keputusan"><h2>Riwayat keputusan</h2>%s</section>' % isi
 
 
