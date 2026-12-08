@@ -258,15 +258,17 @@ def test_form_menampilkan_nama_tersimpan_dengan_escape(anak):
     assert 'value="Ibu &lt;Uji&gt; Dua"' in form
 
 
-def test_detail_menampilkan_nama_samar_bukan_nomor_utuh(anak):
+def test_detail_orang_tua_menampilkan_nomor_lengkap_hanya_di_detail(anak):
+    """Keputusan 8 Des no.2: nomor lengkap + Salin hanya di detail (tab Orang tua); daftar tetap disamarkan."""
     cookie, form = _form_admin(anak)
     _kirim(anak, cookie, form, anak.siswa_c, ubah={"nama_ortu": NAMA})
 
     kode, isi, _ = _detail(anak, cookie, anak.siswa_c)
 
     assert kode == 200
-    assert NAMA_TAMPIL_AKHIR in isi
-    assert NOMOR_NORMAL not in isi and NOMOR not in isi
+    assert NAMA in isi
+    assert NAMA_TAMPIL_AKHIR not in isi
+    assert 'data-salin="+%s"' % NOMOR_NORMAL in isi
 
 
 def test_jurnal_dan_riwayat_tidak_memuat_nama(anak):

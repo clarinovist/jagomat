@@ -200,9 +200,9 @@ def test_tab_riwayat_menampilkan_waktu_tindakan_oleh_tanpa_kontak(monkeypatch):
         riwayat_ui.BarisRiwayat(1764000000, "Ubah kelas sekolah", "Pengelola"),
     ), 1)
     isi = anak_ui._riwayat(hasil)
-    # Ikut mockup 7 Des 2026: riwayat jadi daftar rincian (waktu = dt, tindakan + oleh = dd), bukan tabel.
-    assert '<dl class="admin-rincian" aria-label="Riwayat anak">' in isi and "<dt>" in isi
-    assert "<b>Ubah kelas sekolah</b>" in isi and "oleh Pengelola" in isi
+    # Ikut mockup 8 Des 2026: riwayat jadi garis waktu (tindakan + waktu · oleh), bukan tabel atau daftar dl.
+    assert '<ol class="admin-entri-daftar" aria-label="Riwayat anak">' in isi
+    assert '<span class="admin-entri-kalimat">Ubah kelas sekolah</span>' in isi and "oleh Pengelola" in isi
     assert "WIB" in isi and "6281234567890" not in isi and "sandi" not in isi.lower()
 
 

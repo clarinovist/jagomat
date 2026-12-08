@@ -573,6 +573,7 @@ def _render_get(penangan, principal, query):
                 subjudul = admin_anak_pages.judul_detail(data_anak)
                 skrip_tambahan = admin_anak_pages.SKRIP_SALIN
             else:
+                skrip_tambahan = admin_anak_pages.SKRIP_PILIH
                 csrf = (
                     _csrf(_akun_principal(principal), _token_sesi(penangan, principal))
                     if principal.metode == "cookie" else ""

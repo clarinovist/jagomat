@@ -161,6 +161,11 @@ def _chip_filter(data: B.HalamanAnak) -> str:
 
 
 COPY_KODE_BELUM = "Belum dibuat"
+COPY_NOMOR_DAFTAR = ("Nomor lengkap hanya tampil di halaman detail. Di daftar dan antrean tetap disamarkan "
+                     "(4 angka terakhir) supaya aman kalau layar difoto atau dibagikan.")
+ID_BAR_PILIH = "bar-pilih"
+COPY_BAR_LANJUT = "Lanjut ke aksi massal"
+COPY_BAR_BATAL = "Batal"
 # Skrip Salin (isi tanpa tag <script>). Dipasang lewat hash CSP halaman; tanpa itu tombol tidak berfungsi,
 # nomor tetap terlihat dan bisa dipilih manual.
 SKRIP_SALIN = (
@@ -194,6 +199,13 @@ def _kontak_wa(data: "B.DetailAnak", boleh_aksi: bool) -> str:
     if boleh_aksi:
         return "<b>%s</b> %s" % (e(_wa_lengkap(data.wa)), _tombol_salin(_wa_lengkap(data.wa)))
     return "%s <span class=\"admin-meta\">(disamarkan)</span>" % e(tampil_wa(data.nama_ortu, data.wa))
+
+
+def _tanggal_aktif(aktivitas) -> str:
+    """Tanggal sesi terakhir anak untuk daftar ("aktif 1 Des 2026"); tanpa sesi = strip."""
+    if not aktivitas:
+        return "—"
+    return _tanggal(aktivitas).split(",")[0]
 
 
 def _kode_kelas(item: B.BarisAnak) -> str:
@@ -260,7 +272,7 @@ def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None, gagal_tauta
         '</tr>'
         % (
             _sel_pilih(item, akun_murid),
-            e((item.nama or "?")[:1].upper()), item.id, e(item.nama), e(_kode_kelas(item)),
+            e((item.nama or "?")[:1].upper()), item.id, e(item.nama), e("%s · aktif %s" % (_kode_kelas(item), _tanggal_aktif(item.aktivitas))),
             e(_kelas_angka(item.kelas_sekolah)), _paket_sel(item),
             e(item.guru or "\u2014"), _orang_tua_sel(item, gagal_tautan), item.id, e(item.nama),
         )
@@ -308,6 +320,34 @@ def _blok_massal(csrf: str, token_bulk: str) -> str:
     )
 
 
+def _bar_pilih() -> str:
+    """Bilah "n anak dipilih" di atas tabel; tampil lewat JS. Tombolnya membawa centang ke halaman pilihan massal
+    yang sudah ada (tinjau, sandi admin, CSRF di sana); bilah ini tidak menjalankan aksi sendiri."""
+    return (
+        '<div id="%s" class="admin-bar-pilih" role="status" hidden>'
+        '<span id="%s-jumlah">0 anak dipilih</span> '
+        '<button class="admin-tombol admin-tombol-kecil" type="submit" form="%s">%s</button> '
+        '<button id="%s-batal" class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" type="button">%s</button>'
+        '</div>'
+    ) % (ID_BAR_PILIH, ID_BAR_PILIH, ID_FORM_PILIH, COPY_BAR_LANJUT, ID_BAR_PILIH, COPY_BAR_BATAL)
+
+
+# Skrip bilah (isi tanpa tag <script>, hash CSP otomatis lewat skrip_tambahan). Tanpa JS bilah tetap tersembunyi.
+SKRIP_PILIH = (
+    "(function(){"
+    "var kotak=document.querySelectorAll('input[form=\"%s\"][name=\"target\"]');"
+    "var bar=document.getElementById('%s');"
+    "if(!bar||!kotak.length){return;}"
+    "var jumlah=document.getElementById('%s-jumlah');"
+    "function perbarui(){var n=0;for(var i=0;i<kotak.length;i++){if(kotak[i].checked){n++;}}"
+    "bar.hidden=n===0;jumlah.textContent=n+' anak dipilih';}"
+    "for(var i=0;i<kotak.length;i++){kotak[i].addEventListener('change',perbarui);}"
+    "document.getElementById('%s-batal').addEventListener('click',function(){"
+    "for(var i=0;i<kotak.length;i++){kotak[i].checked=false;}perbarui();});"
+    "})();"
+) % (ID_FORM_PILIH, ID_BAR_PILIH, ID_BAR_PILIH, ID_BAR_PILIH)
+
+
 def _kosong_anak(data: B.HalamanAnak) -> str:
     if data.cari:
         return admin_pola.kosong("Tidak ada anak di filter ini", COPY_KOSONG_FILTER,
@@ -335,7 +375,7 @@ def _isi_tabel_anak(data: B.HalamanAnak, baris: str, csrf: str, token_pilih: str
          '<th scope="col">Paket</th>', '<th scope="col">Guru / kelompok</th>',
          '<th scope="col">Orang tua</th>', '<th scope="col">Aksi</th>'),
         baris, halaman + pilih,
-        keterangan="Diurutkan menurut nama. %d anak per halaman." % data.per_halaman,
+        keterangan="Diurutkan menurut nama. %d anak per halaman. %s" % (data.per_halaman, COPY_NOMOR_DAFTAR),
     )
 
 
@@ -356,6 +396,7 @@ def render_daftar(
     akun_murid = akun_murid or {}
     baris = "".join(_baris_anak(item, akun_murid.get(item.id), data.gagal_tautan) for item in data.item)
     isi_tabel = _isi_tabel_anak(data, baris, csrf, token_pilih, token_halaman)
+    bar = _bar_pilih() if baris and csrf and token_pilih and token_halaman else ""
     catatan_cari = (
         '<p class="admin-meta">%d hasil pencarian. Chip menampilkan daftar tanpa kata kunci.</p>' % data.total
         if data.cari else ""
@@ -370,6 +411,7 @@ def render_daftar(
                    label="Cari nama, kode murid, atau 4 angka akhir WhatsApp", placeholder="JM-K7P-4QX")
         + catatan_cari + _chip_filter(data) + catatan_status
         + _catatan(data.gagal_paket, data.gagal_tautan)
+        + bar
         + isi_tabel
         + _blok_massal(csrf, token_bulk)
     )

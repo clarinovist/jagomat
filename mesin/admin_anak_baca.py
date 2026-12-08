@@ -97,6 +97,7 @@ class BarisAnak:
     status_lama: Tuple[str, ...] = ()
     login: Optional[str] = None
     nama_ortu: Optional[str] = None
+    aktivitas: Optional[str] = None  # sesi terakhir anak (waktu naif); None = belum ada sesi
 
 
 @dataclass(frozen=True)
@@ -534,6 +535,7 @@ def baca_daftar(
             tautan_peta.get(siswa_id),
             kondisi.get(siswa_id, ()),
             login_peta.get(siswa_id),
+            aktivitas=item.get("aktivitas"),
         ))
 
     cocok_wa = _siswa_cocok_wa(kon, siswa_ids, mentah_akun, cari)
