@@ -34,13 +34,25 @@ def test_daftar_langganan_tabel_pill_dan_angka_tercatat():
     # Kolom mockup: Akun / Mulai / Tagihan / Hak akses (bukan peserta promo/sumber).
     kepala = re.findall(r'<th scope="col">([^<]*)</th>', isi)
     assert kepala == ["Akun", "Mulai", "Tagihan", "Hak akses"]
-    assert '<td data-l="Tagihan">3 · 1 tanpa hak akses</td>' in isi
+    assert '<td data-l="Tagihan">3 · belum dibayar</td>' in isi
     assert '<td data-l="Hak akses">2 periode</td>' in isi
     assert '<td data-l="Tagihan">—</td><td data-l="Hak akses">—</td>' in isi
     assert "Peserta promo" not in isi
     assert "2 tercatat · Halaman 1" in isi
     assert "Diurutkan menurut nama" not in isi
     assert "Panel ini tidak mengaktifkan paywall." in isi
+
+
+def test_langganan_mulai_bulan_tahun_tabel_utama_dan_kosong_ikut_mockup():
+    from datetime import datetime, timedelta, timezone
+
+    epoch = datetime(2026, 10, 1, 10, 0, tzinfo=timezone(timedelta(hours=7))).timestamp()
+    isi = ui.daftar_langganan(_rows(), 2, halaman=1, cari="", csrf="x")
+    kosong = ui.daftar_langganan([], 0, halaman=1, cari="", csrf="x")
+
+    assert ui._bulan_tahun(epoch) == "Okt 2026"
+    assert isi.index("<table") < isi.index('class="admin-stat"')
+    assert "Butir menu ini bisa dihapus (K9)." in kosong
 
 
 def test_daftar_langganan_tanpa_csrf_tidak_menampilkan_form_cari():

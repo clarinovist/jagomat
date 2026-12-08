@@ -71,13 +71,19 @@ def _tabel_langganan(baris, keterangan):
             '</tr></thead><tbody>%s</tbody></table></div></section>' % (e(keterangan), baris))
 
 
+def _bulan_tahun(nilai):
+    """Kolom Mulai (mockup): bulan dan tahun WIB, mis. "Okt 2026"; "—" bila tidak sah."""
+    dt = L.waktu(nilai)
+    return '%s %d' % (L.BULAN[dt.month - 1], dt.year) if dt else '—'
+
+
 def _teks_tagihan(r):
-    """Kolom Tagihan (mockup): jumlah tagihan + yang masih terbuka; "—" bila tidak ada."""
+    """Kolom Tagihan (mockup): jumlah tagihan dan statusnya; "—" bila tidak ada."""
     jumlah = int(r.get('tagihan') or 0)
     if not jumlah:
         return '—'
     terbuka = int(r.get('tagihan_terbuka') or 0)
-    return '%d · %d tanpa hak akses' % (jumlah, terbuka) if terbuka else '%d · semua berhak akses' % jumlah
+    return '%d · belum dibayar' % jumlah if terbuka else '%d · lunas' % jumlah
 
 
 def _teks_hak(r):
@@ -89,12 +95,11 @@ def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None):
     """Daftar langganan lama (baca-saja): tanggal manusiawi, chip status, dan keadaan kosong berpola admin."""
     baris=''.join('<tr><td data-l="Akun">%s</td><td data-l="Mulai">%s</td><td data-l="Tagihan">%s</td>'
                   '<td data-l="Hak akses">%s</td></tr>'%(
-        sel_nama(r['alias'],'/admin?section=langganan&id=%s'%r['akun_id']),admin_pola.tanggal_wib(r['mulai']),
+        sel_nama(r['alias'],'/admin?section=langganan&id=%s'%r['akun_id']),_bulan_tahun(r['mulai']),
         e(_teks_tagihan(r)),e(_teks_hak(r))) for r in rows)
     daftar=(_tabel_langganan(baris,'%d tercatat · Halaman %d'%(total,halaman))
             +_pager_langganan(halaman,total,cari,csrf)) if rows else admin_pola.kosong(
-        'Tidak ada langganan lama','Model berlangganan lama baca-saja sampai langganan aktif terakhir habis, '
-        'lalu butir ini pensiun.')
+        'Tidak ada langganan lama','Butir menu ini bisa dihapus (K9).')
     kartu_kandidat=''
     if cari and kandidat:
         baris_k=''.join('<tr><td>%s</td><td>%s</td></tr>'%(e(k['alias']),(forms or {}).get(k['akun_id'],'Tidak ada tindakan')) for k in kandidat)
@@ -102,8 +107,8 @@ def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None):
                         +tabel(('Keluarga','Tindakan'),baris_k,label='Keluarga calon transisi')
                         +'<p class="admin-meta">Jalur transisi untuk akun lama sebelum sinkron registrasi publik. Satu aksi melengkapi enrollment dan paket v2 akun; tidak membuat pembayaran dan tidak mengaktifkan paywall.</p></section>')
     stat='<section class="admin-grid-stat" aria-label="Ringkasan langganan"><div class="admin-stat"><h2>Keluarga tercatat</h2><div><strong>%d</strong></div></div></section>'%total
-    return (_form_cari_langganan(csrf,cari)+stat
-            +daftar
+    return (_form_cari_langganan(csrf,cari)
+            +daftar+stat
             +kartu_kandidat
             +'<p class="admin-meta">Akun yang belum diikutkan tidak dianggap kedaluwarsa. Panel ini tidak mengaktifkan paywall.</p>')
 
