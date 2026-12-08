@@ -97,3 +97,20 @@ def test_aturan_les_gagal_dibaca_tampil_kartu_galat_tanpa_formulir(monkeypatch):
     isi = kiriman[0]
     assert 'role="alert"' in isi and "Aturan tidak bisa dimuat" in isi and ">Coba lagi</a>" in isi
     assert "<form" not in isi and 'name="reauth"' not in isi and "tabel tidak terbaca" not in isi
+
+
+def test_aturan_les_revisi_tak_terbaca_tampil_kartu_galat_lewat_jalur_asli(monkeypatch, tmp_path):
+    """Berkas latihan.db rusak: pl.revisi() melempar RuntimeError (bukan sqlite3.Error); halaman tetap kartu galat."""
+    rusak = tmp_path / "latihan.db"
+    rusak.write_bytes(b"bukan berkas sqlite " * 200)
+
+    kiriman = []
+    monkeypatch.setattr(pla.h, "_query", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pla.pl, "_path", lambda: rusak)
+    monkeypatch.setattr(pla, "_kirim", lambda penangan, principal, isi, kode=200: kiriman.append(isi))
+
+    pla._get(None, None)
+
+    isi = kiriman[0]
+    assert 'role="alert"' in isi and "Aturan tidak bisa dimuat" in isi and ">Coba lagi</a>" in isi
+    assert "<form" not in isi and 'name="reauth"' not in isi

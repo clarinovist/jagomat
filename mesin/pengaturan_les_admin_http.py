@@ -107,6 +107,8 @@ _ISIAN_TAMBAHAN = frozenset((harga_ui.FIELD_YAKIN,))
 # csrf, tinjauan, sandi ulang (reauth), dan centang yakin: batas jumlah kolom form Simpan aturan.
 MAKS_FIELD_SIMPAN = len(pl.DEFINISI) + len(_ISIAN_TAMBAHAN) + 3
 _GALAT_LAYANAN = (sqlite3.Error, OSError)
+# GET: RuntimeError = pl.revisi() galat baca (pengaturan_les.py) -> kartu galat, bukan 500. POST tetap _GALAT_LAYANAN.
+_GALAT_BACA = _GALAT_LAYANAN + (RuntimeError,)
 _log = logging.getLogger(__name__)
 
 
@@ -289,7 +291,7 @@ def _get(penangan, principal) -> None:
                        if aktif_honor and principal.metode == "cookie" else None)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
-    except _GALAT_LAYANAN as galat:
+    except _GALAT_BACA as galat:
         _log.warning("Aturan les tidak terbaca: %s", type(galat).__name__)
         return _kirim(penangan, principal, _halaman_galat())
     _kirim(penangan, principal, halaman(atur, token, aturan_honor=aturan_honor,
