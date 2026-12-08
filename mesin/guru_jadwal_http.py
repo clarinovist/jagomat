@@ -154,13 +154,18 @@ def _topik_kelompok_terakhir(kelompok_id: str, sesi_list: list) -> str:
     return ""
 
 
+def _berjalan(sesi, kini: str) -> int:
+    """Jumlah pertemuan yang sudah dimulai (tidak dibatalkan, mulai <= kini); sama untuk kartu dan detail kelompok."""
+    return sum(1 for s in sesi if not s["dibatalkan"] and s["mulai"] <= kini)
+
+
 def _perkaya_kelas_v2(kon, kelas: list, kini: str) -> list:
     hasil = []
     for k in kelas:
         sesi = kon.execute("SELECT ke, mulai, dibatalkan FROM jadwal_pertemuan WHERE kelompok_id=? ORDER BY ke",
                            (k["id"],)).fetchall()
         sesi_d = [{"ke": int(s["ke"]), "mulai": s["mulai"], "dibatalkan": bool(s["dibatalkan"])} for s in sesi]
-        berjalan = sum(1 for s in sesi_d if not s["dibatalkan"] and s["mulai"] <= kini)
+        berjalan = _berjalan(sesi_d, kini)
         total = len(sesi_d) or 8
         status = "Selesai" if total > 0 and berjalan >= total else "Aktif"
         topik = _topik_kelompok_terakhir(k["id"], sesi_d)
@@ -270,7 +275,7 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
     data_v2 = {
         "nama": detail["nama"], "lokasi": detail.get("lokasi") or "", "kelompok_id": kelompok_id,
         "kuota": int(detail["kuota"]), "terisi": len(baris),
-        "total_sesi": len(detail["sesi"]), "topik": target, "baris": baris,
+        "total_sesi": len(detail["sesi"]), "berjalan": _berjalan(detail["sesi"], kini), "topik": target, "baris": baris,
         "masuk": masuk, "buka_pada": buka_pada, "catat_href": catat,
         "beri_tugas_href": beri_tugas_href, "usul_html": usul, "form_html": form_html,
         "sesi": [{"ke": int(s["ke"]), "mulai": s["mulai"], "dibatalkan": bool(s["dibatalkan"]),

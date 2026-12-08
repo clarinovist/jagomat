@@ -28,7 +28,7 @@ def test_kartu_mini_tanpa_kata_mulai_ganda():
 
 
 def test_info_kelompok_menghitung_pertemuan_dan_tanggal_mulai():
-    isi = pg._info_kel({"terisi": 2, "kuota": 5, "total_sesi": 3, "topik": "Pecahan", "sesi": SESI})
+    isi = pg._info_kel({"terisi": 2, "kuota": 5, "total_sesi": 3, "berjalan": 1, "topik": "Pecahan", "sesi": SESI})
     assert "<span>Anak</span><b>2 dari 5</b>" in isi
     assert "<span>Pertemuan</span><b>1 dari 3</b>" in isi
     assert "<span>Mulai</span><b>21 Nov</b>" in isi

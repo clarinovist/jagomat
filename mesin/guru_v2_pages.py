@@ -976,11 +976,10 @@ def waktu_wib(baku: Optional[str]) -> str:
 
 def _info_kel(data: Mapping) -> str:
     aktif = _sesi_aktif(data.get("sesi"))
-    terkirim = sum(1 for s in aktif if s.get("tercatat"))
     kuota = data.get("kuota")
     butir = [
         ("%d dari %d" % (int(data["terisi"]), int(kuota)) if kuota else str(int(data["terisi"])), "Anak"),
-        ("%d dari %d" % (terkirim, int(data["total_sesi"])), "Pertemuan"),
+        ("%d dari %d" % (int(data.get("berjalan", 0)), int(data["total_sesi"])), "Pertemuan"),
         (data.get("topik") or "Belum ada topik", "Topik · Level"),
         (_tanggal_mulai(aktif), "Mulai"),
     ]
