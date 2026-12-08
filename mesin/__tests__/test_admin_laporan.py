@@ -203,6 +203,7 @@ def test_honor_per_bulan_menjumlah_semua_guru_tanpa_nama(honor_sintetis):
         ("Des 2026", 500_000), ("Nov 2026", 150_000), ("Okt 2026", 0),
         ("Sep 2026", 0), ("Agu 2026", 0), ("Jul 2026", 0)]
     assert "Guru Sintetis" not in repr(kartu)
+    assert [b.guru for b in kartu.baris] == [2, 1, 0, 0, 0, 0]
 
 
 def test_honor_galat_baca_menjadi_pesan_bukan_nol(monkeypatch):
@@ -243,11 +244,31 @@ def test_tabel_pemasukan_memakai_rupiah_dan_label_kolom_untuk_kartu_hp():
 
 
 def test_kartu_galat_memakai_pesan_alert_bukan_tabel_kosong():
-    isi = ui.halaman(laporan.Kartu(galat=laporan.PESAN_GALAT), laporan.Kartu(galat=laporan.PESAN_GALAT))
+    isi = ui.halaman(laporan.Kartu(galat=laporan.PESAN_GALAT), laporan.Kartu(galat=laporan.PESAN_GALAT_HONOR))
 
     assert isi.count('role="alert"') == 2
     assert "<table" not in isi
-    assert laporan.PESAN_GALAT in isi
+    assert laporan.PESAN_GALAT in isi and laporan.PESAN_GALAT_HONOR in isi
+    assert "Laporan tidak bisa dimuat" in isi and "Honor tidak bisa dimuat" in isi
+    assert ">Coba lagi</a>" in isi and 'href="/admin/laporan"' in isi
+
+
+def test_tabel_honor_menampilkan_kolom_guru_tanpa_nama():
+    honor = laporan.Kartu(baris=(laporan.BarisBulan("Des 2026", 500_000, guru=2,
+                                                    nama_penuh="Desember 2026", berjalan=True),))
+
+    isi = ui.halaman(_pemasukan_enam_bulan(), honor)
+
+    assert 'data-l="Guru"' in isi and "Desember 2026 (berjalan)" in isi
+    assert '<td data-angka data-l="Guru">2</td>' in isi
+    assert "Guru Sintetis" not in isi
+
+
+def test_tata_letak_dua_kartu_berdampingan_dan_subjudul_enam_bulan():
+    isi = ui.halaman(_pemasukan_enam_bulan(), laporan.Kartu(nonaktif=True))
+
+    assert 'grid-template-columns:repeat(auto-fit' in isi
+    assert "enam bulan terakhir (WIB)" in ui.SUBJUDUL
 
 
 # --- HTTP ------------------------------------------------------------------------------------
@@ -257,7 +278,7 @@ def test_halaman_laporan_menampilkan_dua_kartu_dan_bukan_kartu_kosong_lama(trans
     admin = login_admin(transfer)
     kode, isi, _header = minta_admin(transfer, "/admin/laporan", admin)
     assert kode == 200
-    assert "Pemasukan per bulan" in isi and "Honor guru per bulan" in isi
+    assert "Laporan tidak bisa dimuat" in isi and "Honor guru per bulan" in isi
     assert "Belum ada laporan" not in isi
     assert "Modul honor sedang mati" in isi  # sakelar honor bawaan mati
 
@@ -317,7 +338,7 @@ def test_bulan_nol_tetap_tampil_sebagai_batang_dan_label():
 
     assert isi.count('class="admin-grafik-batang"') == 6
     assert 'aria-label="Jul 2026: Rp0"' in isi
-    assert '<span class="admin-grafik-label" aria-hidden="true">Jul 2026</span>' in isi
+    assert '<span class="admin-grafik-label" aria-hidden="true">Jul</span>' in isi
 
 
 def test_grafik_semua_bulan_nol_tidak_membagi_nol():
@@ -325,10 +346,18 @@ def test_grafik_semua_bulan_nol_tidak_membagi_nol():
         laporan.BarisBulan(label, 0, 0)
         for label in ("Des 2026", "Nov 2026", "Okt 2026", "Sep 2026", "Agu 2026", "Jul 2026")))
 
+    grafik = ui._grafik(kosong)
+
+    assert grafik.count('class="admin-grafik-batang"') == 6
+    assert _tinggi_batang(grafik, "Des 2026") == "0.0"
+
+
+def test_pemasukan_semua_nol_tampil_keadaan_kosong_bukan_grafik():
+    kosong = laporan.Kartu(baris=tuple(laporan.BarisBulan(label, 0, 0) for label in ("Des 2026", "Nov 2026")))
+
     isi = ui.halaman(kosong, laporan.Kartu(nonaktif=True))
 
-    assert isi.count('class="admin-grafik-batang"') == 6
-    assert _tinggi_batang(isi, "Des 2026") == "0.0"
+    assert "Belum ada pemasukan" in isi and 'class="admin-grafik"' not in isi
 
 
 def test_bulan_bernilai_kecil_mendapat_tinggi_minimum():

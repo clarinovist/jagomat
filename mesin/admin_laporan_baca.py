@@ -1,7 +1,7 @@
 """Pembaca kartu Laporan: "Pemasukan per bulan" dan "Honor guru per bulan" untuk enam bulan WIB terakhir.
 
 Baca-saja. Tiap kartu dibaca terpisah: galat baca, atau data pembayaran yang belum utuh, menjadi pesan di kartu itu
-(`Kartu.galat`), bukan angka nol dan bukan kegagalan halaman. Honor hanya total per bulan, tanpa nama guru.
+(`Kartu.galat`), bukan angka nol dan bukan kegagalan halaman. Honor hanya total dan banyak guru per bulan, tanpa nama.
 """
 from __future__ import annotations
 
@@ -20,18 +20,24 @@ import kelas_store as ks
 
 JUMLAH_BULAN = 6
 BATAS_PEMASUKAN = pemasukan.BATAS_PEMASUKAN
-PESAN_GALAT = "Angka belum bisa dibaca utuh. Muat ulang halaman, lalu coba lagi."
+PESAN_GALAT = "Data pembayaran sedang tidak terbaca. Coba muat ulang sebentar lagi."
+PESAN_GALAT_HONOR = "Data honor sedang tidak terbaca. Coba muat ulang sebentar lagi."
 _GALAT_BACA = menunggu.GALAT_BACA + (ValueError,)
 _log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class BarisBulan:
-    """Satu bulan di kartu. `jumlah` = banyak pembayaran (kartu pemasukan); None untuk kartu honor."""
+    """Satu bulan di kartu. `jumlah` = banyak pembayaran (pemasukan); `guru` = banyak guru yang dibayar (honor).
+
+    `nama_penuh` dan `berjalan` hanya untuk kolom Bulan di tabel (bulan berjalan diberi tanda)."""
 
     label: str
     total: int
     jumlah: Optional[int] = None
+    guru: Optional[int] = None
+    nama_penuh: str = ""
+    berjalan: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,8 +50,18 @@ class Kartu:
 
 
 def label_bulan(tahun: int, bulan: int) -> str:
-    """Label kolom bulan memakai singkatan bulan admin, mis. "Des 2026"."""
+    """Label singkat bulan, mis. "Des 2026"; sumbu grafik memakai tiga huruf pertamanya."""
     return "%s %d" % (L.BULAN[bulan - 1], tahun)
+
+
+def nama_bulan_penuh(tahun: int, bulan: int) -> str:
+    """Nama bulan lengkap untuk kolom tabel, mis. "Desember 2026"."""
+    return "%s %d" % (L.BULAN_PENUH[bulan - 1], tahun)
+
+
+def _baris(tahun: int, bulan: int, kini: Tuple[int, int], total: int, *, jumlah=None, guru=None) -> BarisBulan:
+    return BarisBulan(label_bulan(tahun, bulan), total, jumlah, guru,
+                      nama_penuh=nama_bulan_penuh(tahun, bulan), berjalan=(tahun, bulan) == kini)
 
 
 def kartu_pemasukan(path_admin, sekarang: float) -> Kartu:
@@ -57,8 +73,9 @@ def kartu_pemasukan(path_admin, sekarang: float) -> Kartu:
         return Kartu(galat=PESAN_GALAT)
     if hasil is None or hasil.terpotong:
         return Kartu(galat=PESAN_GALAT)
+    kini = pemasukan.bulan_mundur(sekarang, 1)[0]
     per_bulan = pemasukan.hitung_per_bulan(hasil.pasangan, sekarang, JUMLAH_BULAN)
-    return Kartu(baris=tuple(BarisBulan(label_bulan(b.tahun, b.bulan), b.total, b.jumlah) for b in per_bulan))
+    return Kartu(baris=tuple(_baris(b.tahun, b.bulan, kini, b.total, jumlah=b.jumlah) for b in per_bulan))
 
 
 @contextmanager
@@ -72,26 +89,30 @@ def _periode(tahun: int, bulan: int) -> str:
     return "%04d-%02d" % (tahun, bulan)
 
 
-def _jumlah_honor(per_guru: dict) -> int:
-    """Total honor semua guru pada satu periode; nama dan rincian per guru tidak dibawa keluar."""
-    return sum(int(ringkasan["total_rupiah"]) for ringkasan in per_guru.values())
+def _ringkas_honor(per_guru: dict) -> Tuple[int, int]:
+    """Total honor semua guru dan banyak guru yang dibayar (total > 0) pada satu periode; nama tidak dibawa keluar."""
+    totals = [int(ringkasan["total_rupiah"]) for ringkasan in per_guru.values()]
+    return sum(totals), sum(1 for total in totals if total > 0)
 
 
 def _honor_per_bulan(path_admin, sekarang: float) -> Tuple[BarisBulan, ...]:
     bulan_terpilih = pemasukan.bulan_mundur(sekarang, JUMLAH_BULAN)
+    kini = bulan_terpilih[0]
+    baris = []
     with _buka_jadwal_kelas(path_admin) as (kon_jadwal, kon_kelas):
-        return tuple(
-            BarisBulan(label_bulan(tahun, bulan),
-                       _jumlah_honor(hitung.hitung_semua(kon_jadwal, kon_kelas, _periode(tahun, bulan))))
-            for tahun, bulan in bulan_terpilih)
+        for tahun, bulan in bulan_terpilih:
+            per_guru = hitung.hitung_semua(kon_jadwal, kon_kelas, _periode(tahun, bulan))
+            total, guru = _ringkas_honor(per_guru)
+            baris.append(_baris(tahun, bulan, kini, total, guru=guru))
+    return tuple(baris)
 
 
 def kartu_honor(path_admin, sekarang: float) -> Kartu:
-    """Total honor guru per bulan WIB; modul honor mati tidak membaca sumber sama sekali."""
+    """Total honor guru dan banyak guru per bulan WIB; modul honor mati tidak membaca sumber sama sekali."""
     try:
         if not hd.aktif():
             return Kartu(nonaktif=True)
         return Kartu(baris=_honor_per_bulan(path_admin, sekarang))
     except _GALAT_BACA as galat:
         _log.warning("Honor Laporan tidak terbaca: %s", type(galat).__name__)
-        return Kartu(galat=PESAN_GALAT)
+        return Kartu(galat=PESAN_GALAT_HONOR)
