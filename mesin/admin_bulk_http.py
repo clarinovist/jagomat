@@ -22,7 +22,22 @@ def _snapshot(akun):
     return [akun['id_akun'], auth.revisi_auth(akun), akun['peran']]
 
 
-def _render(penangan, principal, *, peran, pilihan, cari='', halaman=1):
+_AKSI_BULK = ((AKSI_RESET_SANDI, 'Setel ulang sandi unik'), (AKSI_CABUT_SESI, 'Keluarkan semua perangkat'))
+
+
+def _aksi_awal(nilai: str) -> str:
+    """Aksi awal form tinjau dari query GET: hanya nilai allow-list; kosong berarti tanpa preselect."""
+    if nilai and nilai not in dict(_AKSI_BULK):
+        raise ValueError('Aksi pilihan tidak sah.')
+    return nilai
+
+
+def _opsi_aksi(terpilih: str) -> str:
+    return ''.join('<option value="%s"%s>%s</option>' % (
+        _e(nilai), ' selected' if nilai == terpilih else '', _e(label)) for nilai, label in _AKSI_BULK)
+
+
+def _render(penangan, principal, *, peran, pilihan, cari='', halaman=1, aksi=''):
     import admin_http as H
     if peran not in ('guru', 'murid') or not 1 <= halaman <= 100000:
         raise ValueError('Pilihan tidak sah.')
@@ -71,19 +86,19 @@ def _render(penangan, principal, *, peran, pilihan, cari='', halaman=1):
         '<div class="admin-aksi-baca"><button name="mode" value="hapus" class="admin-tautan">Hapus yang dicentang dari pilihan</button>'
         '<button name="mode" value="kosongkan" class="admin-tautan">Kosongkan pilihan</button></div></form>'
         '<form class="admin-form-pendek" method="post" action="/admin/bulk/pilih">%s'
-        '<label>Aksi<select name="aksi"><option value="account_password_reset">Setel ulang sandi unik</option>'
-        '<option value="account_session_revoke">Keluarkan semua perangkat</option></select></label>'
+        '<label>Aksi<select name="aksi">%s</select></label>'
         '<label><input type="checkbox" name="verifikasi_independen" value="1"> Untuk reset sandi, saya sudah memverifikasi setiap pemohon secara independen.</label>'
         '<label>Sandi admin saat ini<input type="password" name="reauth" autocomplete="current-password" required></label>'
         '<button name="mode" value="tinjau" class="admin-tombol">Tinjau pilihan</button></form></section>'
-        % (len(pilihan), dasar, dipilih or '<p>Belum ada pilihan.</p>', dasar))
+        % (len(pilihan), dasar, dipilih or '<p>Belum ada pilihan.</p>', dasar, _opsi_aksi(aksi)))
     H._kirim_privat(penangan, H._halaman_admin(principal, 'keluarga' if peran == 'guru' else 'siswa', isi, penangan=penangan, skrip=True), skrip=True)
 
 
 def get_pilihan(penangan, principal):
     import admin_http as H
-    query = H._query(penangan, diizinkan={'peran'})
-    _render(penangan, principal, peran=query.get('peran', 'guru'), pilihan=[])
+    query = H._query(penangan, diizinkan={'peran', 'aksi'})
+    _render(penangan, principal, peran=query.get('peran', 'guru'), pilihan=[],
+            aksi=_aksi_awal(query.get('aksi', '')))
 
 
 def post_pilihan(penangan, principal, data):
