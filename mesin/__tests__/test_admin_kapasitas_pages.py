@@ -72,25 +72,26 @@ def test_legenda_memuat_empat_tingkat_seperti_mockup():
         assert label in isi
 
 
-def test_tabel_guru_memuat_lencana_izin_ajukan_ubah_dan_tautan_ubah_jadwal():
+def test_daftar_guru_memuat_lencana_izin_ajukan_ubah_dan_tautan_isi_jadwal():
     baris = [{"guru": G_SARI, "nama": "Kak Sari", "blok_teks": "Senin 15.00–17.00", "total": 120, "terisi": 60,
               "kelas_html": "", "izin_tgl": "17 Des", "ajukan": True}]
 
-    isi = halaman.tabel_guru(baris)
+    isi = halaman.daftar_guru(baris, {G_SARI: (1, 6)})
 
     assert "Izin 17 Des" in isi and "Ajukan ubah" in isi
     assert 'href="/admin/jadwal/kapasitas?guru=%s"' % G_SARI in isi and "Isi jadwal" in isi
-    assert '<meter' in isi and 'value="60"' in isi and 'max="120"' in isi
-    assert "1 jam" in isi
+    assert "SD 1–6 · 1 jam kosong · 1 jam terisi" in isi
+    assert "<meter" not in isi
 
 
-def test_tabel_guru_tanpa_jam_tetap_tidak_memakai_meter():
+def test_daftar_guru_tanpa_jam_tetap_tetap_memuat_tautan_isi_jadwal():
     baris = [{"guru": G_BUDI, "nama": "Pak Budi", "blok_teks": "Belum ada jadwal tetap", "total": 0, "terisi": 0,
               "kelas_html": "", "izin_tgl": None, "ajukan": False}]
 
-    isi = halaman.tabel_guru(baris)
+    isi = halaman.daftar_guru(baris, {})
 
-    assert "<meter" not in isi and "Isi jadwal" in isi
+    assert "Pak Budi" in isi and "Isi jadwal" in isi
+    assert "SD " not in isi and "0 jam kosong · 0 jam terisi" in isi
 
 
 def test_kartu_pengajuan_menggabungkan_izin_dan_usulan_dengan_lencana_dan_tinjau():
@@ -101,7 +102,7 @@ def test_kartu_pengajuan_menggabungkan_izin_dan_usulan_dengan_lencana_dan_tinjau
 
     assert "Perlu keputusan" in isi and '<span class="kap-tanda">2</span>' in isi
     assert "BLOK IZIN" in isi
-    assert "Kak Sari · ubah jadwal tetap" in isi and "Mulai 4 Jan" in isi
+    assert "Kak Sari · hapus Jumat 16.00–17.00" in isi and "mulai 4 Jan" in isi
     assert 'href="/admin/jadwal/tetap/%s"' % G_SARI in isi and "Tinjau" in isi
     assert 'name="putusan"' not in isi
 

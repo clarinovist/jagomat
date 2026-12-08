@@ -78,11 +78,11 @@ def test_kartu_jadwal_dan_cari_memakai_kelas_kap_kartu_untuk_padding_kepala():
     assert 'class="admin-kartu kap-kartu kap-cari" aria-labelledby="h-cari"' in cari_mod.kartu(None, None, False, {})
 
 
-def test_tabel_guru_dilipat_di_bawah_dan_tetap_ada():
+def test_daftar_guru_dilipat_di_bawah_dan_tetap_ada():
     isi = halaman.halaman(_view())
 
     assert '<details class="kap-lipat"><summary>Semua guru pekan ini (0)</summary>' in isi
-    assert 'aria-label="Guru pekan ini"' in isi
+    assert "Belum ada guru aktif" in isi
 
 
 def test_kepala_peta_memuat_chip_mode_sebaris_dengan_judul_dan_kelas_di_bawahnya():

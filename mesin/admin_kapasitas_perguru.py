@@ -155,31 +155,50 @@ def _sel_guru(status, label: str = "") -> str:
     return "<td>–</td>"
 
 
-def _baris_html(guru: str, nama: str, sel, waktu, hari: int, penghuni: Mapping, terisi_minggu: str) -> str:
-    cel = "".join(_sel_guru(sel.get(m), penghuni.get((hari, m), {}).get(guru, "")) for m in waktu)
-    return '<tr><th scope="row">%s</th>%s<td>%s</td></tr>' % (_e(nama), cel, _e(terisi_minggu))
+_LABEL_KELAS = {v: label for v, label in KELAS_CHIP}
+
+
+def _sub_guru(guru: str, rentang: Mapping, kelas: Optional[int]) -> str:
+    """Keterangan di bawah nama guru: SD a–b, dan bila tidak mengajar kelas yang disaring, tanda itu."""
+    bagian = ["SD %s" % rentang_teks(rentang[guru])] if guru in rentang else []
+    if not guru_kelas.cocok(rentang, guru, (kelas,)):
+        bagian.append("tidak mengajar kelas %s" % _LABEL_KELAS[str(kelas)])
+    return " · ".join(bagian)
+
+
+def _label_guru(nama: str, sub: str) -> str:
+    return _e(nama) + ('<br><span class="admin-meta">%s</span>' % _e(sub) if sub else "")
+
+
+def _baris_html(guru: str, nama: str, sel, waktu, tampil: Tampil, penghuni: Mapping, terisi_minggu: str,
+                rentang: Mapping) -> str:
+    cel = "".join(_sel_guru(sel.get(m), penghuni.get((tampil.hari, m), {}).get(guru, "")) for m in waktu)
+    pudar = "" if guru_kelas.cocok(rentang, guru, (tampil.kelas,)) else ' style="opacity:.4"'
+    return '<tr%s><th scope="row">%s</th>%s<td>%s</td></tr>' % (
+        pudar, _label_guru(nama, _sub_guru(guru, rentang, tampil.kelas)), cel, _e(terisi_minggu))
 
 
 def kartu_per_guru(senin: date, pilih, tampil: Tampil, peta_pekan, guru_map: Mapping[str, str],
-                   penghuni: Optional[Mapping] = None, terisi_minggu: Optional[Mapping] = None) -> str:
-    """Kartu Per guru. `penghuni` = {(hari, menit): {guru: label}} dari `admin_kapasitas_penghuni`; sel terisi tanpa
-    label memakai kata "terisi". `terisi_minggu` = {guru: teks jam} dari tabel lipat (rumus sama); tanpa itu "—"."""
+                   penghuni: Optional[Mapping] = None, terisi_minggu: Optional[Mapping] = None,
+                   rentang: Optional[Mapping] = None) -> str:
+    """Kartu Per guru seperti mockup. penghuni = {(hari, menit): {guru: label}} dari admin_kapasitas_penghuni; sel
+    terisi tanpa label memakai kata "terisi". terisi_minggu = {guru: teks jam} dari lipatan (rumus sama); tanpa itu "—".
+    rentang = {guru: (kelas_min, kelas_maks)} untuk keterangan SD dan pudar bila tidak mengajar kelas yang disaring."""
     nama_sel = penghuni or {}
     teks_minggu = terisi_minggu or {}
+    rentang_guru = rentang or {}
     waktu, baris = baris_per_guru(peta_pekan, guru_map, tampil)
-    tanggal = senin + timedelta(days=tampil.hari - 1)
     hari = "".join(_chip(tautan(senin, pilih, tampil, hari=h), NAMA_HARI_PENDEK[h - 1], tampil.hari == h) for h in range(1, 8))
     urut = (_chip(tautan(senin, pilih, tampil, urut="kosong"), "Paling banyak kosong dulu", tampil.urut == "kosong")
             + _chip(tautan(senin, pilih, tampil, urut="nama"), "Urut nama", tampil.urut == "nama")
-            + _chip(tautan(senin, pilih, tampil, hanya=not tampil.hanya), "Hanya yang masih kosong", tampil.hanya))
+            + _chip(tautan(senin, pilih, tampil, hanya=not tampil.hanya), "Hanya yang masih kosong hari ini", tampil.hanya))
     kepala_tabel = "".join('<th scope="col">%s</th>' % _e(aturan.label_menit(m)) for m in waktu)
     kepala_tabel += '<th scope="col">Terisi / minggu</th>'
-    isi = "".join(_baris_html(g, nama, sel, waktu, tampil.hari, nama_sel, teks_minggu.get(g, "—"))
+    isi = "".join(_baris_html(g, nama, sel, waktu, tampil, nama_sel, teks_minggu.get(g, "—"), rentang_guru)
                   for g, nama, sel, _k in baris)
     if not isi:
         isi = '<tr><td colspan="%d" class="admin-kosong">Tidak ada guru berjadwal di hari ini.</td></tr>' % (len(waktu) + 2)
-    judul = '<h2 id="h-peta">Jadwal semua guru · %s %s</h2>' % (
-        _e(aturan.NAMA_HARI[tampil.hari - 1]), _e("%d/%d" % (tanggal.day, tanggal.month)))
+    judul = '<h2 id="h-peta">Jadwal semua guru · %s</h2>' % _e(rentang_pekan(senin))
     return ('<section class="admin-kartu kap-kartu" aria-labelledby="h-peta">%s%s'
             '<nav class="chips kap-pilih-guru" aria-label="Hari">%s</nav><nav class="chips kap-pilih-guru" aria-label="Urutan">%s</nav>'
             '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Jadwal semua guru"><table class="admin-tabel kap-per-guru">'

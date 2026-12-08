@@ -137,6 +137,10 @@ def _baris_tabel_lipat(peta, guru):
     return {"guru": guru, "nama": guru, "blok_teks": "", "total": total, "terisi": terisi}
 
 
+def _dari(baris):
+    return "%d dari %d jam" % (baris["terisi"] // 60, baris["total"] // 60)
+
+
 def test_terisi_minggu_per_guru_memakai_jam_sama_dengan_tabel_lipat():
     # Arrange: G1 terisi 2 jam (Private 15.00 + Mini 16.00) dari blok Senin; G2 izin seharian Selasa (blok 5 jam)
     sesi = [_sesi_private(), _sesi_mini()]
@@ -147,9 +151,9 @@ def test_terisi_minggu_per_guru_memakai_jam_sama_dengan_tabel_lipat():
     teks = halaman._teks_terisi_per_guru(baris)
 
     # Assert: teks sama dengan kolom jam tabel lipat "Semua guru pekan ini"
-    assert teks == {G1: "2 jam", G2: "5 jam"}
-    lipat = halaman.tabel_guru(baris)
-    assert "</meter>2 jam</span>" in lipat and "</meter>5 jam</span>" in lipat
+    assert teks == {G1: _dari(baris[0]), G2: _dari(baris[1])}
+    lipat = halaman.daftar_guru(baris, {})
+    assert "2 jam terisi" in lipat and "5 jam terisi" in lipat
 
 
 def test_kartu_per_guru_menampilkan_nama_di_sel_dan_kolom_minggu():
@@ -165,7 +169,7 @@ def test_kartu_per_guru_menampilkan_nama_di_sel_dan_kolom_minggu():
     assert '<td class="kap-g-isi">Anak Contoh Satu, Kelas 4 Pagi</td>' in html
     assert html.count('<td class="kap-g-isi">') == 4
     assert html.count('<td class="kap-g-bisa">kosong</td>') == 5
-    assert '<td>2 jam</td></tr>' in html
+    assert '<td>2 dari 5 jam</td></tr>' in html
 
 
 def test_kartu_per_guru_tanpa_penghuni_tetap_menulis_terisi():
@@ -191,13 +195,13 @@ def test_nama_penghuni_di_escape_html():
 
 def _teks_per_guru(isi: str, guru: str) -> str:
     """Teks kolom Terisi / minggu pada baris guru di tabel Per guru."""
-    cocok = re.search(r'<th scope="row">%s</th>(?:<td[^>]*>[^<]*</td>)*<td>([^<]*)</td></tr>' % re.escape(guru), isi)
+    cocok = re.search(r'<th scope="row">%s(?:<br><span class="admin-meta">[^<]*</span>)?</th>(?:<td[^>]*>[^<]*</td>)*<td>([^<]*)</td></tr>' % re.escape(guru), isi)
     return cocok.group(1)
 
 
 def _teks_tabel_lipat(isi: str, guru: str) -> str:
-    """Teks jam pada kolom terisi baris guru di tabel lipat "Semua guru pekan ini"."""
-    cocok = re.search(r"<strong>%s</strong>(?:(?!</tr>).)*?</meter>([^<]*)</span>" % re.escape(guru), isi, re.S)
+    """Jam terisi pada baris guru di lipatan "Semua guru pekan ini" (angka sebelum "jam terisi")."""
+    cocok = re.search(r"<strong>%s</strong>(?:(?!</li>).)*?([\d.]+ jam) terisi" % re.escape(guru), isi, re.S)
     return cocok.group(1)
 
 
@@ -219,7 +223,7 @@ def test_per_guru_sel_mini_menampilkan_nama_kelompok_dari_halaman_admin(siap, ad
 
     assert '<td class="kap-g-isi">Mini uji</td>' in isi
     assert "Terisi / minggu" in isi
-    assert _teks_per_guru(isi, "guru-b") == _teks_tabel_lipat(isi, "guru-b") != "—"
+    assert _teks_per_guru(isi, "guru-b").split(" dari ")[0] + " jam" == _teks_tabel_lipat(isi, "guru-b")
 
 
 def test_per_guru_sel_private_menampilkan_nama_murid_dari_halaman_admin(siap, admin, jam_tetap, server):
@@ -231,4 +235,4 @@ def test_per_guru_sel_private_menampilkan_nama_murid_dari_halaman_admin(siap, ad
     isi = _halaman_per_guru(siap, admin, mulai)
 
     assert '<td class="kap-g-isi">%s</td>' % NAMA_MURID_UJI in isi
-    assert _teks_per_guru(isi, "guru-b") == _teks_tabel_lipat(isi, "guru-b") != "—"
+    assert _teks_per_guru(isi, "guru-b").split(" dari ")[0] + " jam" == _teks_tabel_lipat(isi, "guru-b")

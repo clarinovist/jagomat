@@ -44,13 +44,15 @@ def _baris(prioritas: str, label: str, judul: str, sub: str, aksi_html: str) -> 
                 prioritas, _e(label), _e(judul), _e(sub), aksi_html))
 
 
-def _sub_ubah(b: Mapping) -> str:
-    """Selisih, mulai, dan dampak usulan. Dampak ikut tampil agar Setujui yang terkunci punya alasannya."""
-    mulai = "mulai %s · " % b["mulai"] if b.get("mulai") else ""
+def sub_ubah(b: Mapping) -> str:
+    """Tanggal mulai dan dampak usulan (selisih sudah di judul). Dampak tetap tampil agar Setujui yang terkunci punya alasannya."""
+    bagian = ["mulai %s" % b["mulai"]] if b.get("mulai") else []
     dampak = b.get("dampak")
     if dampak is None:
-        return "%s%s · %s" % (mulai, b["selisih"], tp.COPY_DAMPAK_GALAT)
-    return "%s%s%s" % (mulai, b["selisih"], " · %s" % dampak if dampak else "")
+        bagian.append(tp.COPY_DAMPAK_GALAT)
+    elif dampak:
+        bagian.append(dampak)
+    return " · ".join(bagian)
 
 
 def aksi_usulan(b: Mapping) -> str:
@@ -62,9 +64,15 @@ def aksi_usulan(b: Mapping) -> str:
                                  kembali=KEMBALI_KAPASITAS) for putusan in ("setuju", "tolak"))
 
 
+def judul_ubah(b: Mapping) -> str:
+    """Judul seperti mockup: "Nama · tambah Rabu 15.00–17.00", selisih dimulai huruf kecil."""
+    selisih = b["selisih"]
+    return "%s · %s" % (b["nama"], selisih[:1].lower() + selisih[1:])
+
+
 def _baris_ubah(b: Mapping) -> str:
     tinjau = '<a class="admin-tautan" href="%s/%s">Tinjau</a>' % (RUTE_TETAP, _e(b["guru"]))
-    return _baris("usulan", "Usulan", "%s · ubah jadwal tetap" % b["nama"], _sub_ubah(b), aksi_usulan(b) + tinjau)
+    return _baris("usulan", "Usulan", judul_ubah(b), sub_ubah(b), aksi_usulan(b) + tinjau)
 
 
 def _baris_menunggu(i: Mapping) -> str:

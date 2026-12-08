@@ -31,8 +31,6 @@ COPY_TIDAK_SIAP = "Data kapasitas belum bisa dibaca di server. Coba lagi beberap
 COPY_DETAIL_KOSONG = "Pilih satu sel — lihat guru yang masih kosong dan sesi yang sudah terisi di jam itu."
 COPY_TANPA_GURU_SEL = "Tidak ada guru berjadwal."
 COPY_TANPA_DAFTAR = "Tidak ada."
-COPY_DAMPAK_BELUM = "Sesi terdampak belum dihitung."
-COPY_TANPA_DAMPAK = "Tanpa sesi terdampak."
 COPY_GRID_PETUNJUK = ("Centang jam yang bisa mengajar, lalu Simpan. Satu blok minimal 60 menit; jam yang sudah "
                       "dipakai murid tidak bisa dihapus sebelum muridnya dipindahkan.")
 COPY_GRID_JUDUL = "Jadwal tetap"
@@ -47,8 +45,9 @@ COPY_KOSONG_GURU_LANGKAH = "Tambahkan akun guru lebih dulu, lalu isi jadwal teta
 GRID_AWAL_MENIT = 8 * 60
 GRID_AKHIR_MENIT = 21 * 60
 NAMA_HARI_PENDEK = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
-KEPALA_GURU = ("Guru", "Kelas diajar", "Jadwal tetap", "Terisi / minggu", "Kosong / minggu", "Jadwal")
 _BULAN = perguru.BULAN_PENDEK
+MENIT_PER_JAM = 60
+TEKS_BELUM_DIISI = "belum diisi"
 KELAS_LUAR = "kap-luar"
 KELAS_BANYAK = "kap-banyak"
 # Jumlah guru kosong per sel -> kelas warna, seperti mockup: 0 = koral, 1 = amber, 2 atau lebih = aksen penuh.
@@ -234,7 +233,8 @@ def _kartu_peta(view) -> str:
     tampil = view.get("tampil") or perguru.Tampil()
     if tampil.guru:
         return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"],
-                                      view.get("penghuni") or {}, _teks_terisi_per_guru(view["baris_guru"]))
+                                      view.get("penghuni") or {}, _teks_terisi_per_guru(view["baris_guru"]),
+                                      view.get("kelas") or {})
     judul = '<h2 id="h-peta">Peta kapasitas · %s</h2>' % _e(perguru.rentang_pekan(senin))
     return _kartu(
         perguru.kepala(judul, senin, view["pilih"], tampil)
@@ -296,50 +296,46 @@ def _jam(menit: int) -> str:
     return "%d jam" % jam if not sisa else "%d j %d m" % (jam, sisa)
 
 
-def _nama_kolom(baris) -> str:
+def _lencana_guru(baris) -> str:
     lencana = []
     if baris.get("izin_tgl"):
         lencana.append("Izin %s" % baris["izin_tgl"])
     if baris.get("ajukan"):
         lencana.append("Ajukan ubah")
-    tanda = "".join('<span class="kap-tanda">%s</span> ' % _e(teks) for teks in lencana)
-    return '<strong>%s</strong><div>%s</div>' % (_e(baris["nama"]), tanda)
+    return "".join('<span class="kap-tanda">%s</span> ' % _e(teks) for teks in lencana)
+
+
+def _angka_jam(menit) -> str:
+    return "%g" % (menit / MENIT_PER_JAM)
 
 
 def _jam_terisi(baris) -> str:
-    """Teks jam terisi sepanjang pekan satu guru. Satu rumus untuk kolom tabel lipat dan kolom Per guru."""
-    return "—" if not baris["total"] else _jam(baris["terisi"])
+    """Teks "N dari M jam" sepanjang pekan satu guru, atau "belum diisi". Satu rumus untuk Per guru dan lipatan."""
+    if not baris["total"]:
+        return TEKS_BELUM_DIISI
+    return "%s dari %s jam" % (_angka_jam(baris["terisi"]), _angka_jam(baris["total"]))
 
 
 def _teks_terisi_per_guru(baris_guru) -> dict:
-    """{guru: teks jam} dari baris yang sama dengan tabel lipat, supaya kedua tempat selalu sama."""
+    """{guru: teks jam} dari baris yang sama dengan lipatan, supaya kedua tempat selalu sama."""
     return {b["guru"]: _jam_terisi(b) for b in baris_guru}
 
 
-def _terisi_kolom(baris) -> str:
-    total, terisi = baris["total"], baris["terisi"]
-    if not total:
-        return "—"
-    return ('<span class="kap-beban"><meter class="kap-meter" min="0" max="%d" value="%d"></meter>%s</span>'
-            % (total, terisi, _e(_jam_terisi(baris))))
+def _ringkas_guru(baris, rentang) -> str:
+    """Satu baris guru di lipatan, seperti mockup: nama, SD a–b, jam kosong dan terisi pekan ini."""
+    kosong = max(0, baris["total"] - baris["terisi"])
+    sd = ["SD %s" % perguru.rentang_teks(rentang[baris["guru"]])] if baris["guru"] in rentang else []
+    sub = " · ".join(sd + ["%s kosong" % _jam(kosong), "%s terisi" % _jam(baris["terisi"])])
+    ubah_kelas = ('<details class="kap-kelas"><summary>Kelas</summary>%s</details>' % baris["kelas_html"]
+                  if baris.get("kelas_html") else "")
+    return ('<li><span><strong>%s</strong> %s<small>%s</small></span>'
+            '<div class="kap-aksi"><a class="admin-tautan kap-ubah" href="%s">Isi jadwal</a>%s</div></li>' % (
+                _e(baris["nama"]), _lencana_guru(baris), _e(sub), _e(tautan_isi_jadwal(baris["guru"])), ubah_kelas))
 
 
-def _baris_guru_html(baris) -> str:
-    return "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        _nama_kolom(baris), baris.get("kelas_html", ""), _e(baris["blok_teks"]), _terisi_kolom(baris),
-        _e(_jam(max(0, baris["total"] - baris["terisi"]))),
-        '<a class="admin-tautan kap-ubah" href="%s">Isi jadwal</a>' % _e(tautan_isi_jadwal(baris["guru"])))
-
-
-def tabel_guru(baris_guru) -> str:
-    isi = "".join(_baris_guru_html(b) for b in baris_guru) or (
-        '<tr><td colspan="6" class="admin-kosong">Belum ada guru aktif.</td></tr>')
-    kepala = "".join('<th scope="col">%s</th>' % _e(k) for k in KEPALA_GURU)
-    return _kartu(
-        '<div class="admin-kartu-kepala"><h2 id="h-guru">Guru pekan ini</h2></div>'
-        '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="Guru pekan ini">'
-        '<table class="admin-tabel"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (kepala, isi),
-        labelled_by="h-guru", kelas="admin-kartu admin-kartu-tabel")
+def daftar_guru(baris_guru, rentang) -> str:
+    isi = "".join(_ringkas_guru(b, rentang) for b in baris_guru) or ('<li class="admin-meta">%s</li>' % _e(COPY_KOSONG_GURU))
+    return '<ul class="kap-daftar kap-guru-ringkas">%s</ul>' % isi
 
 
 # --- perlu keputusan (usulan jadwal tetap tanpa kartu tawar pengganti) --------------------------------------------------------------------------
@@ -354,17 +350,11 @@ def tabel_blok(judul: str, kepala, baris: str, kosong: str) -> str:
             % (_e(judul), _e(judul), th, isi))
 
 
-def _dampak_teks(dampak) -> str:
-    if dampak is None:
-        return COPY_DAMPAK_BELUM
-    return dampak or COPY_TANPA_DAMPAK
-
-
 def _ubah_butir(baris) -> str:
-    chip = '<span class="kap-tanda">Mulai %s</span>' % _e(baris["mulai"]) if baris.get("mulai") else ""
-    return ('<li><span><strong>%s · ubah jadwal tetap</strong> %s<small>%s · %s</small></span>'
+    """Satu usulan seperti mockup; judul dan sub sama dengan kartu Perlu keputusan (keputusan.judul_ubah dan sub_ubah)."""
+    return ('<li><span><strong>%s</strong><small>%s</small></span>'
             '<div class="kap-aksi">%s<a class="admin-tautan" href="%s/%s">Tinjau</a></div></li>' % (
-                _e(baris["nama"]), chip, _e(baris["selisih"]), _e(_dampak_teks(baris.get("dampak"))),
+                _e(keputusan.judul_ubah(baris)), _e(keputusan.sub_ubah(baris)),
                 keputusan.aksi_usulan(baris), RUTE_TETAP, _e(baris["guru"])))
 
 
@@ -392,10 +382,10 @@ def _ringkas_stat(stat) -> str:
                _e(stat["sesi_terisi"]), _e(stat["perlu_tindakan"]), _e(" (%s)" % rincian if rincian else "")))
 
 
-def _bagian_guru(baris_guru, stat) -> str:
-    """Ringkasan pekan dan tabel guru dilipat di bawah; mockup tidak memuatnya, isinya tetap utuh."""
+def _bagian_guru(baris_guru, stat, rentang) -> str:
+    """Lipatan "Semua guru pekan ini (n)" seperti mockup: angka pekan satu baris, lalu satu baris per guru."""
     return ('<details class="kap-lipat"><summary>Semua guru pekan ini (%d)</summary>%s%s</details>'
-            % (len(baris_guru), _ringkas_stat(stat), tabel_guru(baris_guru)))
+            % (len(baris_guru), _ringkas_stat(stat), daftar_guru(baris_guru, rentang)))
 
 
 def _susunan_peta(view, tampil) -> str:
@@ -416,7 +406,7 @@ def halaman(view) -> str:
         view.get("cari_html", ""),
         _pilih_guru(view.get("guru_pilih"), view.get("daftar_guru") or ()),
         _susunan_peta(view, tampil),
-        _bagian_guru(view["baris_guru"], view["stat"]),
+        _bagian_guru(view["baris_guru"], view["stat"], view.get("kelas") or {}),
     ))
 
 

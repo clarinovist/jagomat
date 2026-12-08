@@ -817,13 +817,12 @@ def test_detail_dan_kapasitas_menampilkan_dampak_dan_setujui_terkunci(server, co
 
     detail = _halaman(server, _jalur_guru(_guru_a()), cookie)
     kapasitas = _halaman(server, "/admin/jadwal/kapasitas", cookie)
-
+    assert "Hapus Kamis 16.00–18.00" in detail and "Mulai 14 Des" in detail
+    assert " · hapus Kamis 16.00–18.00" in kapasitas and "mulai 14 Des" in kapasitas
     for isi in (detail, kapasitas):
-        assert "Hapus Kamis 16.00–18.00" in isi
         assert "1 sesi terdampak: Private (Kamis 16.30)" in isi
-        assert "Mulai 14 Des" in isi
     assert re.search(r'value="setuju">.*?<button[^>]*disabled', detail, re.S)
-    assert "ubah jadwal tetap" in kapasitas and "0 izin, 1 perubahan jadwal" in kapasitas
+    assert "0 izin, 1 perubahan jadwal" in kapasitas
     # Kartu Perlu keputusan memuat form putus yang sama dengan halaman guru, kembali ke peta; Setujui terkunci.
     assert 'href="%s"' % _jalur_guru(_guru_a()) in kapasitas and "Tinjau" in kapasitas
     assert re.search(r'name="putusan" value="setuju"><input type="hidden" name="kembali" value="kapasitas">'

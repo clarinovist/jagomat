@@ -112,7 +112,7 @@ def test_grid_merender_blok_tersimpan_dan_peta_kapasitas_tetap(siap, admin):
     assert set(tercentang) == set(SEL_BLOK)
     assert "1-600" not in tercentang and "3-1020" not in tercentang
     assert "Jadwal tetap · guru-b" in isi and "4 jam / minggu" in isi
-    assert "Peta kapasitas" in isi and "Guru pekan ini" in isi and "Isi jadwal" in isi
+    assert "Peta kapasitas" in isi and "Semua guru pekan ini" in isi and "Isi jadwal" in isi
     assert 'aria-current="true"' in isi
 
 
