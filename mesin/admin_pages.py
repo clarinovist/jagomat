@@ -543,9 +543,11 @@ def form_buat_keluarga(
     jejak_html = (
         '<p class="admin-jejak"><a href="%s">← %s</a></p>' % (_e(kembali), _e(label_kembali))
     ) if jejak else ""
+    # Judul kartu hanya untuk jalur lama; halaman Buat akun guru sudah memuat judul di kepala (mockup).
+    judul_kartu = "<h2>Buat akun guru</h2>" if jejak else ""
     return (
         '%s%s'
-        '<section class="admin-kartu admin-form-pendek"><h2>Buat akun guru</h2>'
+        '<section class="admin-kartu admin-form-pendek">%s'
         '<p class="admin-meta">Sandi awal dibuat sistem dan tampil sekali setelah disimpan.</p>'
         '<form method="post" action="/admin/akun">'
         '<input type="hidden" name="aksi" value="account_teacher_create">'
@@ -566,7 +568,7 @@ def form_buat_keluarga(
         '</div>'
         '</form></section>'
     ) % (
-        jejak_html, _kotak_galat_buat(galat), _e(csrf), _e(token),
+        jejak_html, _kotak_galat_buat(galat), judul_kartu, _e(csrf), _e(token),
         _atribut_isi(isian, "alias"), _atribut_isi(isian, "wa"), pilihan_lembaga,
         _pilihan_kelas(isian, "kelas_dari"), _pilihan_kelas(isian, "kelas_sampai"),
     )
