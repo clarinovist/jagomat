@@ -214,7 +214,7 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhi
         '<td data-l="Guru"><a href="%s">%s</a>%s<span class="admin-sel-sub">%s</span></td>'
         '<td data-l="Lembaga">%s</td>'
         '<td data-l="Kelas">%s</td>'
-        '<td data-l="Anak" data-angka>%d</td>'
+        '<td data-l="Anak" data-angka>%d<span class="admin-sel-sub">%d Private · %d Mini</span></td>'
         '<td data-l="Jadwal tetap">%s</td>'
         '<td data-l="Pemakaian">%s</td>'
         '<td data-l="Terakhir mengajar">%s</td>'
@@ -224,7 +224,7 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhi
         % (
             e(alamat_guru(baris.id_akun)), e(baris.pengguna), lencana_nonaktif(baris),
             e(_aktif_sejak(baris.aktivitas_terakhir, kini)),
-            _lembaga(baris), e(_kelas(baris.kelas)), baris.jumlah_anak,
+            _lembaga(baris), e(_kelas(baris.kelas)), baris.jumlah_anak, baris.jumlah_privat, baris.jumlah_mini,
             _jadwal_cell(baris, tersedia), _sinyal(baris), _terakhir_cell(baris, gagal_terakhir),
             _sel_bintang(bintang, baris.id_akun),
             e(alamat_guru(baris.id_akun)), e(baris.pengguna),
@@ -496,7 +496,7 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
     banner = _banner_belum_lembaga(data, boleh_aksi=boleh_aksi, lembaga=lembaga)
     peringatan = _perlu_perhatian(data, boleh_aksi=boleh_aksi)
     stat = '<div class="admin-grid-stat">%s</div>' % "".join((
-        _stat("Anak dipegang", "%d" % data.total_anak, "penempatan dan milik sendiri"),
+        _stat("Anak dipegang", "%d" % data.total_anak, "%d Private · %d Mini" % (baris.jumlah_privat, baris.jumlah_mini)),
         _stat("Jadwal tetap", data.jadwal or B.COPY_TANPA_JADWAL,
               ("menunggu putusan" if data.jadwal_menunggu else "berlaku") if data.jadwal
               else "belum diatur",
@@ -583,6 +583,11 @@ def _kelas_jadwal(data: B.DetailGuru, kelas_token) -> str:
             + _kartu("Jadwal tetap", isi_jadwal))
 
 
+def _paket_teks(paket: Optional[str]) -> str:
+    """Nama paket anak di tab Murid; tanpa penempatan = strip (mockup)."""
+    return e(paket) if paket else '<span class="admin-redup">—</span>'
+
+
 def _murid(data: B.DetailGuru) -> str:
     if not data.anak:
         return admin_pola.kosong("Belum ada murid", COPY_TANPA_MURID,
@@ -590,15 +595,17 @@ def _murid(data: B.DetailGuru) -> str:
     baris = "".join(
         '<tr><td data-l="Anak"><a href="%s&amp;id=%d">%s</a></td>'
         '<td data-l="Kelas">%s</td>'
+        '<td data-l="Paket">%s</td>'
         '<td data-l="Aksi" class="aksi"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s&amp;id=%d" aria-label="Buka anak %s">Buka</a></td>'
         '</tr>'
-        % (e(RUTE_ANAK), item.id, e(item.nama), e(_kelas_anak(item.kelas)),
+        % (e(RUTE_ANAK), item.id, e(item.nama), e(_kelas_anak(item.kelas)), _paket_teks(item.paket),
            e(RUTE_ANAK), item.id, e(item.nama))
         for item in data.anak
     )
     return _kartu_tabel(
         "Anak yang dipegang",
-        ('<th scope="col">Anak</th>', '<th scope="col">Kelas</th>', '<th scope="col">Aksi</th>'),
+        ('<th scope="col">Anak</th>', '<th scope="col">Kelas</th>', '<th scope="col">Paket</th>',
+         '<th scope="col">Aksi</th>'),
         baris, "", "%d anak." % data.total_anak,
     )
 

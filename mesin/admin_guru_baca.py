@@ -45,6 +45,7 @@ import guru_status_jurnal
 import jadwal_store
 import kelas_store
 import lembaga_store
+import paket_belajar_katalog as katalog
 import ruang_guru
 import teacher_usage
 
@@ -98,6 +99,8 @@ class BarisGuru:
     nonaktif_pada: Optional[int] = None
     wa: Optional[str] = None
     terakhir_mengajar: Optional[str] = None  # `mulai` UTC pertemuan selesai terbaru; None = belum pernah/tak terbaca
+    jumlah_privat: int = 0
+    jumlah_mini: int = 0
 
 
 @dataclass(frozen=True)
@@ -118,6 +121,7 @@ class AnakGuru:
     id: int
     nama: str
     kelas: Optional[int]
+    paket: Optional[str] = None  # nama paket dari katalog; None = tanpa penempatan (strip di renderer)
 
 
 @dataclass(frozen=True)
@@ -204,20 +208,42 @@ def _siswa_semua(kon) -> Dict[int, Tuple[str, Optional[int], str]]:
     }
 
 
-def _penempatan(path_admin) -> Dict[str, frozenset]:
-    """{id akun guru: id anak yang ditempatkan padanya}; tabel jadwal belum ada = kosong."""
+def _penempatan(path_admin) -> Dict[str, Dict[int, str]]:
+    """{id akun guru: {id anak: kode paket order penempatannya}}; tabel jadwal belum ada = kosong.
+
+    Satu bacaan untuk daftar dan detail: jumlah Private/Mini, dan nama paket di tab Murid, diturunkan dari sini.
+    """
     try:
         with kelas_store.buka(path_admin) as kon_admin:
             baris = kon_admin.execute(
-                "SELECT o.siswa_id,p.guru_id FROM jadwal_penempatan p "
+                "SELECT o.siswa_id,o.paket,p.guru_id FROM jadwal_penempatan p "
                 "JOIN kelas_order o ON o.id=p.order_id WHERE p.guru_id IS NOT NULL"
             ).fetchall()
     except _GALAT_BACA:
         return {}
-    hasil: Dict[str, set] = {}
+    hasil: Dict[str, Dict[int, str]] = {}
     for item in baris:
-        hasil.setdefault(item["guru_id"], set()).add(int(item["siswa_id"]))
-    return {guru_id: frozenset(ids) for guru_id, ids in hasil.items()}
+        hasil.setdefault(item["guru_id"], {})[int(item["siswa_id"])] = item["paket"] or ""
+    return hasil
+
+
+def _jumlah_jenis(penempatan: Mapping[str, Mapping[int, str]]) -> Dict[str, Tuple[int, int]]:
+    """{id akun guru: (jumlah Private, jumlah Mini)} per anak yang ditempatkan; dihitung sekali di _siap."""
+    hasil = {}
+    for guru_id, anak in penempatan.items():
+        kode = list(anak.values())
+        hasil[guru_id] = (kode.count(katalog.KODE_PRIVATE), kode.count(katalog.KODE_MINI))
+    return hasil
+
+
+def _nama_paket(kode: Optional[str]) -> Optional[str]:
+    """Nama paket dari katalog; kode tak dikenal tampil apa adanya; tanpa kode = None."""
+    if not kode:
+        return None
+    try:
+        return katalog.ambil(kode).nama
+    except ValueError:
+        return kode
 
 
 def _per_pemilik(siswa: Mapping[int, Tuple[str, Optional[int], str]]) -> Dict[str, set]:
@@ -316,12 +342,13 @@ def _peta_terakhir(path_admin, kini: str) -> Tuple[Dict[str, str], bool]:
 
 def _baris(akun, peta_lembaga: Mapping, teks_jadwal: Mapping, menunggu, peta_pemakaian,
            pemilik_anak, siswa, penempatan, wa_map, mandiri, kelas_map, aktivitas,
-           terakhir: Optional[Mapping] = None) -> BarisGuru:
+           terakhir: Optional[Mapping] = None, jenis: Optional[Mapping] = None) -> BarisGuru:
     id_akun = akun["id_akun"]
     pengguna = akun.get("pengguna") or ""
     nama_lembaga, peran = peta_lembaga.get(pengguna, (None, None))
     marka = guru_status.nonaktif_admin(akun)
     ids = _id_dipegang(akun, siswa, penempatan, pemilik_anak)
+    privat, mini = (jenis or {}).get(id_akun, (0, 0))
     return BarisGuru(
         id_akun=id_akun,
         pengguna=pengguna,
@@ -339,6 +366,8 @@ def _baris(akun, peta_lembaga: Mapping, teks_jadwal: Mapping, menunggu, peta_pem
         nonaktif_pada=(akun.get(guru_status.KUNCI_MARKA) or {}).get("pada") if marka else None,
         wa=wa_map.get(id_akun),
         terakhir_mengajar=(terakhir or {}).get(id_akun),
+        jumlah_privat=privat,
+        jumlah_mini=mini,
     )
 
 
@@ -380,6 +409,7 @@ def _siap(kon, akun_mentah: Iterable[Mapping], mentah, *, path_admin, kini: str)
     aktivitas = _aktivitas_pemilik(kon)
     terakhir, gagal_terakhir = _peta_terakhir(path_admin, kini)
     return {
+        "jenis": _jumlah_jenis(penempatan),
         "akun_mentah": akun_mentah,
         "peta_lembaga": peta_lembaga,
         "les": les,
@@ -420,6 +450,7 @@ def baca_daftar(
             akun, bahan["peta_lembaga"], bahan["teks_jadwal"], bahan["menunggu"],
             bahan["peta_pemakaian"], bahan["pemilik_anak"], bahan["siswa"], bahan["penempatan"],
             bahan["wa_map"], bahan["mandiri"], bahan["kelas_map"], bahan["aktivitas"], bahan["terakhir"],
+            jenis=bahan["jenis"],
         ))
     baris.sort(key=lambda g: (g.pengguna.casefold(), g.pengguna, g.id_akun))
     jumlah = []
@@ -501,10 +532,13 @@ def baca_detail(
             akun, bahan["peta_lembaga"], bahan["teks_jadwal"], bahan["menunggu"],
             bahan["peta_pemakaian"], bahan["pemilik_anak"], bahan["siswa"], bahan["penempatan"],
             bahan["wa_map"], bahan["mandiri"], bahan["kelas_map"], bahan["aktivitas"], bahan["terakhir"],
+            jenis=bahan["jenis"],
         )
         ids = _id_dipegang(akun, bahan["siswa"], bahan["penempatan"], bahan["pemilik_anak"])
+    placement = bahan["penempatan"].get(guru.id_akun, {})
     anak = tuple(
-        AnakGuru(siswa_id, bahan["siswa"][siswa_id][0], bahan["siswa"][siswa_id][1])
+        AnakGuru(siswa_id, bahan["siswa"][siswa_id][0], bahan["siswa"][siswa_id][1],
+                 _nama_paket(placement.get(siswa_id)))
         for siswa_id in ids[:BATAS_ANAK_DETAIL]
     )
     pemakaian = bahan["peta_pemakaian"].get(baris.pengguna)
