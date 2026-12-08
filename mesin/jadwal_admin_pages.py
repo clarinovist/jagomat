@@ -15,7 +15,6 @@ import admin_verifikasi_pages as vp
 import jadwal_dasar as jd
 import jadwal_libur as libur
 import jadwal_mini_pola as pola
-import paket_belajar_katalog as katalog
 from pesanan_transfer_pages import waktu_wib
 
 RUTE_KELOMPOK = "/admin/kelas/kelompok"
@@ -94,6 +93,9 @@ STRIP = "—"
 COPY_TANPA_KELOMPOK = "Belum ada kelompok Mini Class. Buat kelompok dulu di halaman antrean."
 COPY_SESI_KOSONG = "Belum ada pertemuan."
 COPY_TANPA_ANGGOTA = "Belum ada anggota."
+COPY_TUGAS_BELUM = "tugas %d belum dikirim"
+COPY_TUGAS_LENGKAP = "tugas lengkap"
+COPY_TUGAS_KOSONG = "belum ada tugas"
 COPY_BELUM_AKTIF = "Jadwal bisa dibuat setelah bukti transfer disetujui (paket aktif)."
 COPY_LEPAS = ("Lepas penempatan anak ini? Private hanya bisa dilepas sebelum pertemuan pertama; sesinya ikut dihapus. "
               "Mini Class bisa dilepas kapan saja; sesi kelompok tetap milik kelompok. "
@@ -660,7 +662,9 @@ def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Map
     keadaan = COPY_TUNGGU_DITEMPATKAN if entri.sudah_ditempatkan else COPY_TUNGGU_ANTRE
     if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan:
         keadaan += " · " + _teks_tawaran(*tawaran[entri.id])
-    sel = (_e(urutan), anak or L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)), _e(keadaan), aksi)
+    nada = "perhatian" if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan else "netral"
+    sel = (_e(urutan), anak or L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)),
+           admin_pola.chip(keadaan, nada), aksi)
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi) for label, isi in zip(
         KOLOM_TUNGGU, sel))
 
@@ -746,15 +750,61 @@ def aksi_ubah_kelompok(token, kelompok: Mapping, guru: Mapping[str, str], kini: 
                kelompok["kuota"]))
 
 
+def _meta_hadir(status: Optional[Mapping]) -> str:
+    """"hadir x/y" untuk satu anggota (y = pertemuan yang sudah mulai); jurnal tak terbaca = strip, tidak mengarang."""
+    if not status or status.get("hadir") is None:
+        return "hadir %s" % STRIP
+    return "hadir %d/%d" % (status["hadir"], status["jumlah"])
+
+
+def _meta_tugas(status: Optional[Mapping]) -> str:
+    """"tugas lengkap" / "tugas n belum dikirim" untuk satu anggota (mockup L.miniD)."""
+    if not status or status.get("tugas") is None:
+        return "tugas %s" % STRIP
+    if status["belum"]:
+        return COPY_TUGAS_BELUM % status["belum"]
+    return COPY_TUGAS_LENGKAP if status["tugas"] else COPY_TUGAS_KOSONG
+
+
+def _baris_anggota(anggota: Mapping, asal: Mapping, tokens: Mapping, kelompok_lain: Sequence[Mapping],
+                   nama_anak: Optional[Mapping[int, str]], status: Optional[Mapping]) -> str:
+    """Satu anggota sebagai baris daftar (mockup L.miniD): nama, "hadir x/y · tugas", tautan tagihan, dan pindah."""
+    tagihan = '<a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a>' % (
+        _e(anggota["order_id"]), _e(COPY_LIHAT_TAGIHAN))
+    meta = " · ".join([_e(_meta_hadir(status)), _e(_meta_tugas(status))]) + " · " + tagihan
+    return ('<li class="admin-antrean-item"><div class="admin-antrean-isi"><b>%s</b>'
+            '<span class="admin-meta">%s</span></div>%s</li>'
+            % (_e(_label_anak(anggota["siswa_id"], nama_anak)), meta,
+               _aksi_pindah(anggota, asal, tokens, kelompok_lain)))
+
+
+def _daftar_anggota(asal: Mapping, anggota: Sequence[Mapping], tokens: Mapping, kelompok_lain: Sequence[Mapping],
+                    nama_anak: Optional[Mapping[int, str]], status_anggota: Optional[Mapping]) -> str:
+    """Tab Anggota: daftar baris, atau keadaan kosong bila belum ada anak yang ditempatkan."""
+    if not anggota:
+        return '<section class="admin-kartu"><p class="admin-meta">%s</p></section>' % _e(COPY_TANPA_ANGGOTA)
+    baris = "".join(_baris_anggota(a, asal, tokens, kelompok_lain, nama_anak, (status_anggota or {}).get(a["order_id"]))
+                    for a in anggota)
+    return '<section class="admin-kartu"><ul class="admin-antrean">%s</ul></section>' % baris
+
+
+def subjudul_kelompok(kelompok: Mapping, guru: Mapping[str, str], terisi: int, jadwal: str) -> str:
+    """Subjudul kepala detail (mockup L.miniD): "guru · jadwal · terisi/kuota anak". Kelas belum tersimpan di kelompok."""
+    nama_guru = guru.get(kelompok["guru_id"], "Akun guru tidak aktif")
+    return _e("%s · %s · %d/%d anak" % (nama_guru, jadwal, terisi, kelompok["kuota"]))
+
+
 def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, *,
                      kini: Optional[str] = None, tunggu: Optional[Sequence] = (),
                      nama_anak: Optional[Mapping[int, str]] = None, tab: str = "pertemuan",
                      kelompok_lain: Sequence[Mapping] = (), tawaran: Optional[Mapping] = None,
                      siswa_tunggu: Optional[Mapping[str, int]] = None,
-                     kehadiran: Optional[Mapping] = None) -> str:
-    """Detail kelompok: jejak, ringkasan, dan tiga tab GET (Pertemuan/Anggota/Daftar tunggu). "Ubah kelompok" ada di
-    kepala halaman (`aksi_ubah_kelompok`). `kehadiran` = {ke: {hadir, jumlah, laporan}} dari jadwal_kehadiran_baca.
+                     kehadiran: Optional[Mapping] = None, status_anggota: Optional[Mapping] = None) -> str:
+    """Detail kelompok: jejak dan tiga tab GET (Pertemuan/Anggota/Daftar tunggu). Nama, jadwal, dan terisi ada di
+    subjudul kepala (`subjudul_kelompok`); "Ubah kelompok" ada di kepala halaman (`aksi_ubah_kelompok`).
 
+    `kehadiran` = {ke: {hadir, jumlah, laporan}} dari jadwal_kehadiran_baca. `status_anggota` = {order_id: {hadir,
+    jumlah, tugas, belum}} dari jadwal_admin_baca.status_anggota.
     `tunggu` = entri daftar tunggu (`jadwal_tunggu_mini.daftar_admin`); None = berkas tak terbaca (pesan jujur, halaman
     utuh). Tab tidak dikenal jatuh ke Pertemuan supaya tautan lama tetap menampilkan sesuatu.
     """
@@ -765,25 +815,13 @@ def halaman_kelompok(detail: Mapping, guru: Mapping[str, str], tokens: Mapping, 
         isi = _baris_sesi(detail["sesi"], tokens["sesi_ubah"], tokens["sesi_batal"], bisa_ubah=True, kini=kini,
                           rinci=True, kehadiran=kehadiran)
     elif tab == "anggota":
-        anggota = "".join(
-            '<tr><td data-l="Anak">%s</td><td data-l="Akses berakhir">%s</td>'
-            '<td data-l="Tagihan"><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td>'
-            '<td data-l="Aksi">%s</td></tr>'
-            % (_e(_label_anak(a["siswa_id"], nama_anak)), _e(_waktu(a["berakhir"])), _e(a["order_id"]),
-               _e(COPY_LIHAT_TAGIHAN), _aksi_pindah(a, b, tokens, kelompok_lain))
-            for a in detail["anggota"])
-        isi = vp._tabel(JUDUL_DAFTAR_ANGGOTA, ("Anak", "Akses berakhir", "Tagihan", "Aksi"), anggota,
-                        COPY_TANPA_ANGGOTA, kartu=True)
+        isi = _daftar_anggota(b, detail["anggota"], tokens, kelompok_lain, nama_anak, status_anggota)
     else:
         isi = blok_tunggu(tunggu, tokens.get("hapus_tunggu", {}), tokens.get("tempatkan_tunggu"), kelompok_lain,
                           tawaran=tawaran, siswa=siswa_tunggu, nama_anak=nama_anak)
     return (
         '<p class="admin-meta"><a class="admin-tautan" href="%s">%s</a> &rsaquo; %s</p>'
-        '<section class="admin-kartu"><h2>%s</h2>'
-        '<p>%s · Tautan: %s · Guru %s · %d/%d anak</p></section>'
-        % (RUTE_DAFTAR, _e(COPY_JEJAK_DAFTAR), _e(b["nama"]), _e(b["nama"]), _e(katalog.ambil(b["paket"]).nama),
-           _e(b["lokasi"]), _e(guru.get(b["guru_id"], "Akun guru tidak aktif")),
-           detail["terisi"], b["kuota"])
+        % (RUTE_DAFTAR, _e(COPY_JEJAK_DAFTAR), _e(b["nama"]))
         + _tab_kelompok(b["id"], tab, detail["terisi"], jumlah_tunggu) + isi)
 
 

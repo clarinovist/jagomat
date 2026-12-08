@@ -217,7 +217,7 @@ def test_tab_anggota_menampilkan_tabel_kartu_dan_tautan_detail_tagihan():
                 "berakhir": "2026-12-20T10:00:00"}]
     isi = ui.halaman_kelompok(_detail(anggota=anggota), {GURU: "guru-satu"}, TOKENS, tab="anggota")
     assert "kor_" + "b" * 32 in isi and "Anak #12" in isi
-    assert "admin-tabel-kartu" in isi and "Belum ada pertemuan." not in isi
+    assert "admin-antrean-item" in isi and "Belum ada pertemuan." not in isi
     pertemuan = ui.halaman_kelompok(_detail(anggota=anggota), {GURU: "guru-satu"}, TOKENS)
     assert "kor_" + "b" * 32 not in pertemuan
 

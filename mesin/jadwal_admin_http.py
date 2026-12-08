@@ -22,6 +22,7 @@ import auth
 import guru_jadwal_tetap_peringatan as tetap
 import jadwal_admin_pages as ui
 import jadwal_dasar as jd
+import jadwal_admin_baca
 import jadwal_kehadiran_baca as jkb
 import jadwal_mini_aksi
 import jadwal_private_dasar as dsr
@@ -234,11 +235,16 @@ def _get_kelompok(penangan, principal) -> None:
                                       | frozenset(siswa_tunggu.values()))
     kehadiran = jkb.kehadiran_pertemuan(detail["kelompok"]["id"], detail["sesi"],
                                         [a["siswa_id"] for a in detail["anggota"]], alur.waktu_sekarang())
+    kini = dasar.ke_baku(alur.waktu_sekarang())
+    status = jadwal_admin_baca.status_anggota(kid, detail["sesi"], detail["anggota"], kini)
+    jadwal = ui.jadwal_ringkas(next((k for k in kelompok_lain if k["id"] == kid), {}))
     _kirim(penangan, principal, ui.halaman_kelompok(detail, guru, tokens, kini=alur.waktu_sekarang(),
                                                    tunggu=entri, nama_anak=nama_anak, tab=tab,
                                                    siswa_tunggu=siswa_tunggu, kelompok_lain=kelompok_lain,
-                                                   tawaran=_tawaran_kursi(entri), kehadiran=kehadiran),
-           judul=detail["kelompok"]["nama"], subjudul=ui.JUDUL_DETAIL_KELOMPOK,
+                                                   tawaran=_tawaran_kursi(entri), kehadiran=kehadiran,
+                                                   status_anggota=status),
+           judul=detail["kelompok"]["nama"], subjudul=ui.subjudul_kelompok(detail["kelompok"], guru,
+                                                                          detail["terisi"], jadwal),
            aksi_header=ui.aksi_ubah_kelompok(tokens["ubah"], detail["kelompok"], guru, alur.waktu_sekarang()))
 
 

@@ -48,7 +48,7 @@ def test_halaman_kelompok_memuat_anggota_dan_delapan_sesi_dengan_aksi():
               "sesi": sesi, "terisi": 1}
     tokens = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
     isi = ui.halaman_kelompok(detail, GURU, tokens)
-    assert "Mini A" in isi and "Ruang 1" in isi and "guru-satu" in isi
+    assert "Mini A" in isi and "Ruang 1" not in isi  # tautan hanya di form Ubah kelompok (kepala)
     assert isi.count('action="/admin/kelas/pertemuan"') == 8
     assert isi.count('action="/admin/kelas/pertemuan/batal"') == 8
     assert "Lepas" not in isi and "Ubah kelompok" not in isi  # Ubah pindah ke kepala (aksi_ubah_kelompok)
@@ -57,20 +57,15 @@ def test_halaman_kelompok_memuat_anggota_dan_delapan_sesi_dengan_aksi():
     assert "kor_" + "b" * 32 in ui.halaman_kelompok(detail, GURU, tokens, tab="anggota")
 
 
-def test_ringkasan_kelompok_menyebut_paket_lalu_tautan_lalu_guru():
-    """Regresi: argumen ringkasan tertukar (lokasi menggantikan nama paket). Urutan: paket · Tautan: lokasi · Guru."""
+def test_subjudul_kelompok_menyebut_guru_jadwal_lalu_terisi_kuota():
+    """Mockup L.miniD: kepala memuat guru, jadwal, dan terisi/kuota; tautan tidak lagi diulang di badan halaman."""
     detail = {"kelompok": {"id": "klp_" + "a" * 32, "paket": "mini", "nama": "Mini A",
                            "lokasi": "https://zoom.example/kelas-a", "guru_id": "akun_" + "9" * 32, "kuota": 5},
               "anggota": [], "sesi": [], "terisi": 1}
     tokens = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
-    isi = ui.halaman_kelompok(detail, GURU, tokens)
-    ringkasan = re.search(r"<p>([^<]*) · Tautan: ([^<]*) · Guru ([^<]*) · 1/5 anak</p>", isi)
-    assert ringkasan is not None
-    paket, lokasi, guru = ringkasan.groups()
-    assert paket == katalog.ambil("mini").nama
-    assert lokasi == "https://zoom.example/kelas-a"
-    assert guru == "guru-satu"
-
+    subjudul = ui.subjudul_kelompok(detail["kelompok"], GURU, detail["terisi"], "Sen &amp; Kam 16.00")
+    assert subjudul == "guru-satu · Sen &amp;amp; Kam 16.00 · 1/5 anak"
+    assert "https://zoom.example/kelas-a" not in ui.halaman_kelompok(detail, GURU, tokens)
 
 def test_subjudul_menyebut_delapan_pertemuan_dua_kali_seminggu_ikut_mockup():
     """Ikut mockup 5 Des: subjudul menyebut 8 pertemuan dua kali seminggu, tanpa tambahan "selama empat pekan"."""
