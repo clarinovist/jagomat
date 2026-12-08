@@ -33,11 +33,11 @@ def _post(server, token, data):
     return _minta(server, "/admin/akun", cookie=token, data=data, headers={"Origin": server.alamat, **ORIGIN})
 
 
-def test_daftar_menampilkan_guru_dengan_asal_dan_lembaga_tanpa_kredensial(isi_guru):
+def test_daftar_menampilkan_guru_dengan_lembaga_dan_sub_aktif_tanpa_kredensial(isi_guru):
     token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
     kode, isi, _ = _minta(isi_guru, "/admin?section=guru", cookie=token)
     assert kode == 200
-    for harap in (GURU_BARU, "belum pernah aktif", "Koordinator-C", "Jagomat", "Koordinator", "Belum masuk lembaga",
+    for harap in (GURU_BARU, "Koordinator-C", "Jagomat", "Koordinator", "Belum masuk lembaga",
                   'href="/admin?section=guru&amp;id=' + _id(GURU_BARU)):
         assert harap in isi, harap
     # K1: akun orang tua lama (peran guru tanpa lembaga, bukan daftar sendiri) tidak tampil di Guru.

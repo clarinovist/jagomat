@@ -393,7 +393,8 @@ def test_aktif_sejak_menghitung_hari_dari_aktivitas_terakhir():
     import admin_guru_rumah_pages as rp
     assert rp._aktif_sejak("2026-12-05 10:00:00", "2026-12-08 09:00:00") == "aktif 3 hari lalu"
     assert rp._aktif_sejak("2026-12-08 01:00:00", "2026-12-08 09:00:00") == "aktif hari ini"
-    assert rp._aktif_sejak(None, "2026-12-08 09:00:00") == "belum pernah aktif"
+    assert rp._aktif_sejak(None, "2026-12-08 09:00:00") == "—"
+    assert rp._aktif_sejak(1733400000, "2026-12-08 09:00:00") == "—"
 
 
 def test_render_galat_daftar_guru_tidak_menyamar_sebagai_daftar_kosong():

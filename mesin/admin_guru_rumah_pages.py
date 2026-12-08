@@ -50,7 +50,7 @@ COPY_KOSONG_FILTER = "Ganti filter."
 COPY_AKUN_LAMA = "akun lama (sebelum 23 Nov) tidak ada di sini."
 COPY_GALAT_DAFTAR_JUDUL = "Daftar guru tidak bisa dimuat"
 COPY_GALAT_DAFTAR_KALIMAT = "Berkas akun sedang dikunci oleh proses lain. Coba lagi."
-COPY_BELUM_AKTIF = "belum pernah aktif"
+COPY_BELUM_AKTIF = "—"
 COPY_AKUN_LAMA_TAUTAN = "Lihat di Anak & orang tua \u203a Akun lama"
 COPY_TANPA_JADWAL = "Jadwal tetap belum bisa dibaca sekarang."
 COPY_TANPA_PEMAKAIAN = "Pemakaian belum bisa dibaca sekarang."
@@ -187,10 +187,15 @@ def _sel_bintang(bintang, id_akun: str) -> str:
 
 
 def _aktif_sejak(aktivitas: Optional[str], kini: Optional[str]) -> str:
-    """"aktif N hari lalu" dari aktivitas sesi terakhir (waktu UTC naif, tanggal di depan); tanpa data = belum pernah aktif."""
+    """"aktif N hari lalu" dari aktivitas sesi anak pemilik guru (tanggal di depan, UTC naif).
+
+    Tanpa data (anak hanya lewat penempatan, belum ada sesi, atau tanggal tak terbaca) tampil strip, bukan klaim "tidak pernah aktif".
+    """
+    if not isinstance(aktivitas, str) or not isinstance(kini, str):
+        return COPY_BELUM_AKTIF
     try:
-        dulu = datetime.strptime((aktivitas or "")[:10], "%Y-%m-%d").date()
-        sekarang = datetime.strptime((kini or "")[:10], "%Y-%m-%d").date()
+        dulu = datetime.strptime(aktivitas[:10], "%Y-%m-%d").date()
+        sekarang = datetime.strptime(kini[:10], "%Y-%m-%d").date()
     except ValueError:
         return COPY_BELUM_AKTIF
     selisih = (sekarang - dulu).days
@@ -518,7 +523,7 @@ def _kelas_jadwal(data: B.DetailGuru, kelas_token) -> str:
         isi_jadwal = (
             '<dl class="admin-rincian"><dt>Jadwal tetap</dt><dd>%s</dd>'
             '<dt>Usulan menunggu</dt><dd>%s</dd></dl>'
-            '<p class="admin-meta"><a class="admin-tautan" href="%s">Buka Ketersediaan guru</a> '
+            '<p class="admin-meta"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Buka Ketersediaan guru</a> '
             'untuk melihat dan mengubah grid minggu.</p>'
             % (e(data.jadwal or B.COPY_TANPA_JADWAL), "Ya" if data.jadwal_menunggu else "Tidak",
                e(RUTE_KETERSEDIAAN))
@@ -605,7 +610,7 @@ def _pemakaian(data: B.DetailGuru) -> str:
         return _kartu("Pemakaian", '<p class="admin-meta">%s</p>' % e(COPY_TANPA_PEMAKAIAN))
     return (
         _kartu("Pemakaian", '<p class="admin-meta">Sinyal: %s. <a class="admin-tautan" href="%s">Ringkasan '
-              'semua guru</a>.</p>' % (e(B.LABEL_SINYAL.get(data.sinyal or "", "\u2014")), e(RUTE_PEMAKAIAN)))
+              'semua guru</a>.</p>' % (admin_pola.chip(B.LABEL_SINYAL.get(data.sinyal or "", "—"), B.NADA_SINYAL.get(data.sinyal or "", "netral")), e(RUTE_PEMAKAIAN)))
         + _batang_pemakaian(data.pemakaian.minggu)
     )
 
