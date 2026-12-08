@@ -11,6 +11,7 @@ diaturnya, supaya fitur yang dimatikan selalu bisa dinyalakan lagi. Galat dipeta
 from __future__ import annotations
 
 import html
+import logging
 import sqlite3
 from typing import Mapping
 
@@ -40,11 +41,11 @@ RUTE_SAKELAR = "/admin/sakelar"
 RUTE_HONOR = "/admin/honor"  # halaman GET; /admin/honor/aturan hanya POST
 COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis. Sakelar fitur diatur di halaman "
                  "Sakelar fitur; harga diatur di Harga & rekening.")
-COPY_SAKELAR_PINDAH = "Sakelar fitur Ruang Anak, Panel Guru, dan lainnya diatur di halaman Sakelar fitur."
-COPY_HONOR = "Persentase honor guru dan tanggal bayar diatur di halaman Aturan honor guru."
 COPY_HONOR_IZIN = ("Ikut dipakai saat menghitung ulang bulan-bulan sebelumnya. Jumlah yang sudah dibayar di Riwayat "
                    "tetap seperti saat dibayar.")
-COPY_HONOR_MATI = "Modul honor sedang mati, jadi halaman Aturan honor belum bisa dibuka. Nyalakan sakelarnya di Sakelar fitur."
+JUDUL_GALAT = "Aturan tidak bisa dimuat"
+KALIMAT_GALAT = "Angka aturan belum bisa dibaca dari server. Tidak ada yang diubah."
+BOBOT_BINTANG_TOTAL = 100
 # Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
 ATURAN_AREA = (
     ("ruang-anak", "Ruang Anak", ("bintang_tiga_persen", "bintang_dua_persen", "menit_buka_kelas")),
@@ -64,6 +65,8 @@ TAMPILAN = {
     "jam_jawab_pengganti": ("Batas menjawab tawaran pengganti", "jam"),
     "jam_mendadak_pengganti": ("Sesi mulai kurang dari, guru dihubungi manual dulu", "jam lagi"),
     "jendela_wa_hari": ("Antrean WhatsApp memuat momen", "hari terakhir"),
+    "nama_lencana_rajin": ("Lencana hadir + tugas lengkap", ""),
+    "nama_lencana_tepat": ("Lencana tugas tepat waktu", ""),
     "kuota_antrean_peta": ("Kuota antrean pesanan belum dibayar", "pesanan"),
     "bobot_bintang_hadir": ("Bobot bintang guru: hadir sesuai jadwal", "%"),
     "bobot_bintang_izin": ("Bobot bintang guru: jarang izin dan ganti jadwal", "%"),
@@ -91,10 +94,6 @@ COPY_BOBOT_BINTANG = ("Bobot bintang guru dihitung per bulan dari data mengajar;
                       "Hal yang datanya belum ada tidak dihitung dan bobotnya dibagi ke hal yang ada.")
 COPY_KONFLIK = "Pengaturan berubah di tab lain. Muat ulang halaman."
 COPY_LAYANAN = "Pengaturan belum bisa disimpan. Coba lagi beberapa saat; tidak ada yang diubah."
-COPY_HARGA_PINDAH = (
-    "Harga Latihan Harian (Bulanan dan Tahunan) diatur di halaman Harga & rekening, beserta riwayat perubahannya."
-)
-COPY_HARGA_TAUTAN = "Harga diatur di Harga & rekening"
 COPY_HARGA_TIDAK_SAH = (
     "Harga Latihan Harian harus rupiah bulat %s sampai %s, kelipatan %s, dan tidak beririsan dengan nominal produk "
     "lain. Tidak ada yang diubah."
@@ -108,6 +107,7 @@ _ISIAN_TAMBAHAN = frozenset((harga_ui.FIELD_YAKIN,))
 # csrf, tinjauan, sandi ulang (reauth), dan centang yakin: batas jumlah kolom form Simpan aturan.
 MAKS_FIELD_SIMPAN = len(pl.DEFINISI) + len(_ISIAN_TAMBAHAN) + 3
 _GALAT_LAYANAN = (sqlite3.Error, OSError)
+_log = logging.getLogger(__name__)
 
 
 def _rupiah(nilai: int) -> str:
@@ -160,10 +160,29 @@ def _tersembunyi(atur: Mapping[str, object], kunci) -> str:
     return "".join(f'<input type="hidden" name="{nama}" value="{_e(pl.ke_teks(atur[nama]))}">' for nama in kunci)
 
 
-def _kartu_area(judul: str, kunci, atur: Mapping[str, object], tambahan: str = "") -> str:
-    medan = "".join(_medan(k, atur[k]) for k in kunci)
-    return ('<section class="admin-kartu" id="aturan-%s"><h2>%s</h2><div class="admin-form">%s</div>%s</section>'
-            % (slug(judul), _e(judul), medan, tambahan))
+def _kepala_area(id_area: str, judul: str, atur: Mapping[str, object]) -> str:
+    """Judul kartu; kartu Bintang guru memuat chip total bobot (hijau bila tepat 100, seperti mockup)."""
+    chip = ""
+    if id_area == "bintang-guru":
+        total = sum(int(atur[kunci]) for kunci in pl.KUNCI_BOBOT_BINTANG.values())
+        chip = admin_pola.chip("Total %d dari %d" % (total, BOBOT_BINTANG_TOTAL),
+                               "baik" if total == BOBOT_BINTANG_TOTAL else "perhatian")
+    return '<div class="admin-kartu-kepala"><h2>%s</h2>%s</div>' % (_e(judul), chip)
+
+
+def _isi_area(id_area: str, kunci, atur: Mapping[str, object]) -> str:
+    """Isian area. Pada Guru, baris akses guru pengganti (baca-saja) tampil tepat sesudah izin guru, seperti mockup."""
+    medan = [_medan(k, atur[k]) for k in kunci]
+    if id_area != "guru":
+        return '<div class="admin-form">%s</div>' % "".join(medan)
+    return ('<div class="admin-form">%s</div>%s<div class="admin-form">%s</div>'
+            % (medan[0], _baris_pengganti(atur), "".join(medan[1:])))
+
+
+def _kartu_area(id_area: str, judul: str, kunci, atur: Mapping[str, object]) -> str:
+    return ('<section class="admin-kartu" id="aturan-%s">%s%s%s</section>'
+            % (slug(judul), _kepala_area(id_area, judul, atur), _isi_area(id_area, kunci, atur),
+               _tambahan_area(id_area, atur)))
 
 
 def _baris_pengganti(atur: Mapping[str, object]) -> str:
@@ -183,40 +202,24 @@ def slug(judul: str) -> str:
 
 
 def _catatan_kaki(atur: Mapping[str, object]) -> str:
-    """Catatan kecil di bawah: sakelar, harga, dan honor diatur di halaman lain (tautan, bukan kartu)."""
+    """Tombol kecil ke Sakelar fitur dan Harga & rekening, lalu satu kalimat (mockup). Tautan Aturan honor guru
+    ikut hanya bila modul honor hidup (kalau mati halamannya 404 = tautan mati)."""
+    honor = ('<a class="%s" href="%s">Buka Aturan honor guru</a>'
+             % (admin_pola.KELAS_TOMBOL_BARIS, _e(RUTE_HONOR))) if atur.get("honor_guru_aktif") is True else ""
     return (
-        '<div class="aturan-catatan" id="aturan-pindah">'
-        '<p class="admin-meta">%s <a class="admin-tautan" href="%s">Buka Sakelar fitur</a></p>'
-        '<p class="admin-meta" id="harga-harian">%s <a class="admin-tautan" href="%s">%s</a></p>'
-        '%s<p class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</p></div>'
-        % (_e(COPY_SAKELAR_PINDAH), RUTE_SAKELAR, _e(COPY_HARGA_PINDAH), harga_ui.RUTE,
-           _e(COPY_HARGA_TAUTAN), _catatan_honor(atur))
-    )
-
-
-def _catatan_honor(atur: Mapping[str, object]) -> str:
-    """Tautan Aturan honor hanya bila modul honor hidup (kalau mati halamannya 404 = tautan mati)."""
-    if atur.get("honor_guru_aktif") is True:
-        return ('<p class="admin-meta">%s <a class="admin-tautan" href="%s">Buka Aturan honor guru</a></p>'
-                % (_e(COPY_HONOR), RUTE_HONOR))
-    return '<p class="admin-meta">%s</p>' % _e(COPY_HONOR_MATI)
-
-
-def _aturan_pengganti() -> str:
-    """Penjelasan aturan pengganti; angkanya diisi di area Guru (Batas menjawab dan Sesi mendadak), bukan di sini."""
-    return (
-        '<p class="admin-meta">Tawaran pengganti yang belum dijawab guru sampai batas jam di atas diingatkan ke admin '
-        'untuk ditawarkan ke guru lain.</p>'
-        '<p class="admin-meta">Jika akses guru pengganti aktif, admin hanya bisa menetapkan pengganti langsung '
-        'untuk sesi yang mulai kurang dari batas sesi mendadak di atas, dan wajib mencentang bahwa guru sudah setuju.</p>'
+        '<div class="aturan-catatan" id="aturan-pindah"><div class="admin-aksi-baca">'
+        '<a class="%s" href="%s">Buka Sakelar fitur</a>'
+        '<a class="%s" id="harga-harian" href="%s">Harga &amp; rekening</a>%s'
+        '<span class="admin-meta">Batas keamanan foto dan coretan tidak diatur di sini.</span>'
+        '</div></div>'
+        % (admin_pola.KELAS_TOMBOL_BARIS, _e(RUTE_SAKELAR), admin_pola.KELAS_TOMBOL_BARIS,
+           _e(harga_ui.RUTE), honor)
     )
 
 
 def _tambahan_area(id_area: str, atur: Mapping[str, object]) -> str:
     if id_area == "honor-izin":
         return '<p class="admin-meta">%s</p>' % _e(COPY_HONOR_IZIN)
-    if id_area == "guru":
-        return _baris_pengganti(atur) + _aturan_pengganti()
     if id_area == "bintang-guru":
         return '<p class="admin-meta">%s</p>' % _e(COPY_BOBOT_BINTANG)
     return ""
@@ -240,8 +243,7 @@ def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor
     if honor_aktif is None:
         honor_aktif = hd.aktif()
     tersembunyi = _harga_tersembunyi(atur)
-    area = "".join(_kartu_area(judul, kunci, atur, _tambahan_area(id_area, atur))
-                   for id_area, judul, kunci in ATURAN_AREA)
+    area = "".join(_kartu_area(id_area, judul, kunci, atur) for id_area, judul, kunci in ATURAN_AREA)
     if token is None:
         form = f'<div class="admin-form">{area}</div><p class="admin-meta">Masuk dengan sesi cookie untuk mengubah.</p>'
     else:
@@ -252,6 +254,11 @@ def halaman(atur: Mapping[str, object], token, *, aturan_honor=None, token_honor
                             flag_pengganti=atur.get("pengganti_tawar_aktif") is True,
                             rute_sakelar=RUTE_SAKELAR)
     return f'<div class="aturan-les">{form}{honor}{_catatan_kaki(atur)}</div>'
+
+
+def _halaman_galat() -> str:
+    """Angka aturan tidak terbaca: kartu galat dengan Coba lagi; tanpa formulir dan tanpa kartu honor (mockup)."""
+    return '<div class="aturan-les">%s%s</div>' % (admin_pola.galat_kartu(JUDUL_GALAT, KALIMAT_GALAT, RUTE), _catatan_kaki({}))
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
@@ -274,6 +281,9 @@ def _get(penangan, principal) -> None:
                        if aktif_honor and principal.metode == "cookie" else None)
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
+    except _GALAT_LAYANAN as galat:
+        _log.warning("Aturan les tidak terbaca: %s", type(galat).__name__)
+        return _kirim(penangan, principal, _halaman_galat())
     _kirim(penangan, principal, halaman(atur, token, aturan_honor=aturan_honor,
                                         token_honor=token_honor, honor_aktif=aktif_honor))
 

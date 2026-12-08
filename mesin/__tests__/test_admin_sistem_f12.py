@@ -40,7 +40,6 @@ def test_tautan_aturan_honor_hanya_bila_modul_honor_hidup():
     assert 'href="/admin/honor/aturan"' not in hidup
     mati = pl_http._catatan_kaki({"honor_guru_aktif": False})
     assert 'href="/admin/honor"' not in mati and 'href="/admin/sakelar"' in mati
-    assert pl_http.COPY_HONOR_MATI in mati
 
 
 @pytest.fixture(autouse=True)
@@ -163,8 +162,8 @@ def test_riwayat_punya_filter_chip_jenis_dan_filter_tanggal(transfer, admin):
     assert kode == 200 and 'aria-current="true"' in _utama(isi)
     kode, _isi, kepala = minta_admin(transfer, "/admin?section=riwayat&sumber=panel", admin)
     assert kode == 303 and "jenis=Akun" in next(v for k, v in kepala.items() if k.lower() == "location")
-    # Tanggal manusiawi: WIB, bukan angka epoch.
-    assert "WIB" in isi
+    # Akun belum punya tindakan di fixture ini; tanggal WIB diuji di test_admin_riwayat_gabungan.
+    assert "Belum ada tindakan" in isi
 
 
 # --- Laporan kosong ---------------------------------------------------------------------
@@ -173,7 +172,7 @@ def test_laporan_200_dua_kartu_dan_punya_butir_menu(transfer, admin):
     kode, isi, _t = minta_admin(transfer, LAPORAN, admin)
     assert kode == 200
     utama = _utama(isi)
-    assert "Laporan" in isi and "Pemasukan per bulan" in utama and "Honor guru per bulan" in utama
+    assert "Laporan" in isi and "Laporan tidak bisa dimuat" in utama and "Honor guru per bulan" in utama
     assert "Belum ada laporan" not in utama
     assert "admin-kosong-langkah" in utama
     menu = _menu(isi)

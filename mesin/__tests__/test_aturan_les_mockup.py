@@ -4,11 +4,13 @@ Honor guru tetap formulir terpisah (handler sendiri): ia tampil sesudah formulir
 """
 from __future__ import annotations
 
+import sqlite3
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import admin_honor_aturan_http as honor_ui  # noqa: E402
 import pengaturan_les as pl  # noqa: E402
 import pengaturan_les_admin_http as pla  # noqa: E402
 
@@ -57,3 +59,41 @@ def test_tautan_honor_hanya_sekali_dan_hanya_saat_modul_hidup():
     mati = _halaman(False, {**ATUR_BAWAAN, "honor_guru_aktif": False})
     assert hidup.count('href="/admin/honor"') == 1
     assert mati.count('href="/admin/honor"') == 0
+    assert honor_ui.COPY_MATI in mati and "Simpan honor" in hidup
+
+
+def test_akses_pengganti_tepat_sesudah_izin_guru():
+    html = _halaman()
+    izin = html.index('name="izin_hari_minimal"')
+    pengganti = html.index("Akses guru pengganti sampai laporan dikirim")
+    batas = html.index('name="jam_jawab_pengganti"')
+    assert izin < pengganti < batas
+    assert "Dibaca dari Sakelar fitur" in html
+
+
+def test_bintang_guru_punya_chip_total_bobot_hijau_hanya_saat_tepat_100():
+    hijau = _halaman()
+    koral = _halaman(atur={**ATUR_BAWAAN, "bobot_bintang_hadir": 20})
+    assert "Total 100 dari 100" in hijau and "admin-chip-baik" in hijau
+    assert "Total 95 dari 100" in koral and "admin-chip-perhatian" in koral
+
+
+def test_lencana_memakai_label_mockup():
+    html = _halaman()
+    assert "Lencana hadir + tugas lengkap" in html and "Lencana tugas tepat waktu" in html
+
+
+def test_aturan_les_gagal_dibaca_tampil_kartu_galat_tanpa_formulir(monkeypatch):
+    def _rusak():
+        raise sqlite3.OperationalError("tabel tidak terbaca")
+
+    kiriman = []
+    monkeypatch.setattr(pla.h, "_query", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pla.pl, "semua", _rusak)
+    monkeypatch.setattr(pla, "_kirim", lambda penangan, principal, isi, kode=200: kiriman.append(isi))
+
+    pla._get(None, None)
+
+    isi = kiriman[0]
+    assert 'role="alert"' in isi and "Aturan tidak bisa dimuat" in isi and ">Coba lagi</a>" in isi
+    assert "<form" not in isi and 'name="reauth"' not in isi and "tabel tidak terbaca" not in isi
