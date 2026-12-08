@@ -250,6 +250,14 @@ AKSEN_TERANG_DIIZINKAN = MappingProxyType({
     ("orang_tua_style_mockup", "GAYA_ORTU_MOCKUP", ".ortu-les-st h2"): "label kecil amber di atas kartu les navy TEKS_JUDUL",
     ("screen_style", "GAYA_LAYAR", ".nomor"): "lembar dibekukan gate rilis; tertimpa .lembar-editorial .nomor",
     ("screen_style", "GAYA_LAYAR", ".bintang"): "lembar dibekukan gate rilis",
+("contest_style", "GAYA_AWAL", ".awal-lomba .judul"): "judul kecil amber di dalam kartu navy .lomba-hero (TEKS_JUDUL), 8,69:1",
+("contest_style", "GAYA_AWAL", ".lomba-hero .hero-ikon"): "ikon piala dekoratif aria-hidden amber di atas navy TEKS_JUDUL, 8,69:1",
+("contest_style", "GAYA_BERANDA", ".lomba-beranda .murid-tahap-st"): "label tahap amber di atas kartu navy .lomba-beranda (TEKS_JUDUL, ditimpa di bagian akhir GAYA_BERANDA), 8,69:1",
+("contest_style", "GAYA_BERANDA", ".lomba-beranda .target-capai"): "teks target amber di atas kartu navy .lomba-beranda (TEKS_JUDUL), 8,69:1",
+("contest_style", "GAYA_BERANDA", ".lomba-beranda .murid-ikon-topik-st"): "glif ikon amber di atas latar putih transparan di kartu navy .lomba-beranda: 5,69:1 (komposit)",
+("harian_langganan_style", "GAYA_LANGGANAN_HARIAN", ".lg-sesi-label"): "label kecil amber di atas kartu navy .lg-sesi (TEKS_JUDUL), 8,69:1",
+("les_anak_style", "GAYA_HALAMAN", ".cu-alis"): "label kecil amber di atas kartu navy .cu-ajak (TEKS_JUDUL), 8,69:1",
+("les_anak_style", "GAYA_HALAMAN", ".cu-pesan"): "catatan amber di atas kartu navy .cu-ajak (TEKS_JUDUL), 8,69:1",
 })
 
 
