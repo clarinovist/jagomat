@@ -326,18 +326,29 @@ def _dengan_nominal_refund(detail: dict) -> dict:
 
 
 def _akun_tagihan(detail: dict) -> str:
-    """Nama login pemesan bila terbaca (`akun_nama`); tanpa itu hanya awalan id akun."""
+    """Nama login pemesan bila terbaca (`akun_nama`); tanpa itu awalan id akun (Peta) atau "—" (Harian dan Kelas)."""
     if detail.get("akun_nama"):
         return _e(detail["akun_nama"])
-    return '<code class="admin-id">%s</code>' % _e(detail["akun"])
+    if detail.get("akun"):
+        return '<code class="admin-id">%s</code>' % _e(detail["akun"])
+    return "—"
 
 
 def _dengan_akun_nama(detail: dict) -> dict:
-    """Detail tagihan + `akun_nama` bila jenisnya punya akun (Peta Kemampuan); dict baru, hanya baca."""
+    """Detail tagihan + `akun_nama` Peta lewat pemesan, Harian dan Kelas lewat login murid; dict baru, hanya baca."""
     if not detail.get("akun"):
-        return detail
+        return _dengan_login_murid(detail)
     with pesanan.buka(h._path_admin()) as kon:
         nama = _peta_username(kon, (detail["order_id"],)).get(detail["order_id"])
+    return {**detail, "akun_nama": nama} if nama else detail
+
+
+def _dengan_login_murid(detail: dict):
+    """Login murid anak untuk Harian dan Kelas lewat pembaca akun bersama (baca-saja); tanpa login = detail apa adanya."""
+    baris = bayar_semua.BarisBayar(
+        jenis=detail["jenis"], order_id=detail["order_id"], nominal=detail.get("nominal"),
+        status=detail["status"], dibuat=str(detail.get("dibuat") or ""), siswa_id=detail.get("siswa_id"))
+    nama = bayar_semua.lengkapi_anak_akun((baris,), auth.BERKAS_SANDI)[0].akun
     return {**detail, "akun_nama": nama} if nama else detail
 
 
@@ -358,8 +369,7 @@ def _pasangan_tagihan(detail, nama) -> tuple:
         ("Anak", _anak_tagihan(detail, nama)),
         ("Produk", _e(produk)),
     ]
-    if detail.get("akun"):
-        pasangan.append(("Akun", _akun_tagihan(detail)))
+    pasangan.append(("Akun", _akun_tagihan(detail)))
     pasangan.extend((
         ("Nominal persis", tagihan_ui.nominal_persis(detail.get("nominal"))),
         ("Status", admin_pola.chip(label, tagihan_ui.NADA_STATUS.get(detail["status"], "netral"))),
@@ -443,7 +453,9 @@ def _get_tagihan(penangan, principal) -> None:
                               status=detail["status"], label_status=label,
                               pasangan_ringkasan=_pasangan_tagihan(detail, nama),
                               daftar_bukti=detail["bukti"], langkah=detail["langkah"],
-                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html, umpan_html=_umpan_tagihan(query.get("hasil"))),
+                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html, umpan_html=_umpan_tagihan(query.get("hasil")),
+                              subjudul_kepala=tagihan_ui.subjudul(detail["produk"], detail.get("paket") or "",
+                                                                   detail.get("nominal"))),
            judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL,
            skrip="data-konfirmasi" in bahaya_html, skrip_tambahan=tagihan_browser.SKRIP_SALIN_KODE)
 

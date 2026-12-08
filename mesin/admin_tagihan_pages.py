@@ -98,11 +98,23 @@ def jejak(kode: Optional[str] = None) -> str:
             % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK), e(label)))
 
 
-def kepala(nama_anak: Optional[str], siswa_id, status: str, label_status: str, aksi_html: str = "") -> str:
+def _subjudul_kepala(subjudul: str) -> str:
+    return '<p class="admin-meta">%s</p>' % e(subjudul) if subjudul else ""
+
+
+def kepala(nama_anak: Optional[str], siswa_id, status: str, label_status: str, aksi_html: str = "",
+           subjudul: str = "") -> str:
     """Kepala "Tagihan · <anak>" + chip status (nada mengikuti status seragam) + aksi tambahan pemanggil."""
     nada = NADA_STATUS.get(status, "netral")
-    return ('<div class="admin-kepala-aksi"><h2>%s</h2><div class="admin-aksi-baca">%s%s</div></div>'
-            % (e(COPY_JUDUL % label_anak(nama_anak, siswa_id)), admin_pola.chip(label_status, nada), aksi_html or ""))
+    return ('<div class="admin-kepala-aksi"><h2>%s</h2>%s<div class="admin-aksi-baca">%s%s</div></div>'
+            % (e(COPY_JUDUL % label_anak(nama_anak, siswa_id)), _subjudul_kepala(subjudul), admin_pola.chip(label_status, nada),
+               aksi_html or ""))
+
+
+def subjudul(produk: str, paket: str, nominal: Optional[int]) -> str:
+    """Subjudul detail tagihan seperti mockup: "<jenis> <paket> · Rp…"; nominal belum tercatat = "—"."""
+    nama = produk + (" " + paket if paket else "")
+    return "%s · %s" % (nama, rupiah(nominal) if nominal else "—")
 
 
 def _baris(label: str, nilai_html: str) -> str:
@@ -219,9 +231,10 @@ def _isi_tab(aktif: str, pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Ma
 
 def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label_status: str,
             pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
-            tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "", umpan_html: str = "") -> str:
+            tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "", umpan_html: str = "",
+            subjudul_kepala: str = "") -> str:
     """Susun satu halaman detail tagihan: jejak, kepala, banner hasil aksi, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan)."""
     aktif = tab_dari(tab)
-    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
+    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html, subjudul_kepala) + umpan_html
             + tab_bagian(kode, aktif, len(daftar_bukti))
             + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html, status))
