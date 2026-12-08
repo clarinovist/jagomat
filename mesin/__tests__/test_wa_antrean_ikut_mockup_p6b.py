@@ -55,3 +55,9 @@ def test_terkirim_kosong_jadi_kartu_kosong_bermaskot_seperti_mockup():
 def test_pratinjau_templat_berbentuk_gelembung_chat():
     html = wah._pratinjau("Halo {nama}, tagihan sudah terbit.")
     assert '<div class="admin-pratinjau" aria-label="Pratinjau pesan"><div class="gelembung">' in html
+
+
+def test_buka_whatsapp_tombol_kecil_sekunder_seperti_tandai_di_baris():
+    html = wah._antre(_butir(), TOKEN_SINTETIS)
+    assert 'class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="' in html
+    assert "Buka WhatsApp</a>" in html and 'class="admin-tombol admin-tombol-kecil" type="submit">Tandai terkirim' in html

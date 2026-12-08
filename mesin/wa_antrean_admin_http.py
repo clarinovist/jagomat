@@ -152,7 +152,7 @@ def _sel_pesan(teks) -> str:
 def _sel_kirim(item: dict, token, siap: bool) -> str:
     """Kolom Kirim: "Buka WhatsApp" + "Tandai terkirim" bila siap; bila tertahan, baris sebab + perbaikan saja (tanpa Tandai)."""
     if siap:
-        aksi_html = ('<a class="admin-tombol" href="%s" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>'
+        aksi_html = ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>'
                      % _e(item["tautan_wa"]))
     else:
         aksi_html = _sebab(item)
