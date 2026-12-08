@@ -325,12 +325,9 @@ def render_buat(*, form: str, bulk: str, boleh_aksi: bool) -> str:
     return jejak + form + bulk
 
 
-def _chip_kepala(data: B.DetailGuru) -> str:
-    """Chip lembaga di kepala (mockup); kelas dan aktif ada di subjudul (ringkas_kepala)."""
-    item = [_lembaga(data.baris)]
-    if data.baris.nonaktif:
-        item.append(_chip("Nonaktif", "netral"))
-    return '<div class="admin-chip-baris" aria-label="Status guru">%s</div>' % "".join(item)
+def kepala_sub_html(data: B.DetailGuru) -> str:
+    """Subjudul kepala detail (mockup): chip lembaga INLINE lalu "kelas … · aktif …" (teks di-escape)."""
+    return "%s · %s" % (_lembaga(data.baris), e(ringkas_kepala(data)))
 
 
 def _label_tab(kode: str, label: str, jumlah_murid: int) -> str:
@@ -833,7 +830,7 @@ def render_detail(
     return (
         '<p class="admin-jejak"><a href="%s">\u2190 Guru</a> \u203a %s</p>'
         % (e(RUTE), e(data.baris.pengguna))
-        + banner + _chip_kepala(data) + _tabs(data.guru.id_akun, aktif, data.total_anak) + isi
+        + banner + _tabs(data.guru.id_akun, aktif, data.total_anak) + isi
         + _zona_bahaya(data, boleh_aksi, peta_nama)
     )
 

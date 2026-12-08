@@ -248,6 +248,7 @@ def halaman_admin(
     tema: str = "sistem",
     csrf_tema: str = "",
     jejak: str = "",
+    subjudul_html: Optional[str] = None,
 ) -> bytes:
     """Frame privat tanpa aset eksternal atau JS.
 
@@ -257,6 +258,7 @@ def halaman_admin(
     tersebut diam-diam.
 
     ``jejak`` = HTML jejak halaman yang SUDAH aman (dibangun ``admin_pola.jejak``); dirender di atas ``<h1>``.
+    ``subjudul_html`` = HTML subjudul yang SUDAH di-escape pemanggil (mis. chip + teks); menggantikan ``subjudul``.
     """
     if section not in SECTION_LOKAL and section != "ai":
         section = "ringkasan"
@@ -281,13 +283,14 @@ def halaman_admin(
     judul_bawaan, sub_bawaan = _judul_section(section)
     judul = judul_bawaan if judul is None else judul
     subjudul = sub_bawaan if subjudul is None else subjudul
+    sub = subjudul_html if subjudul_html is not None else _e(subjudul)
     isi, pencarian = _pisah_kepala_cari(isi)
     if aksi_header or pencarian:
         blok_aksi = f'<div class="admin-aksi-header">{aksi_header}</div>' if aksi_header else ""
         kepala = (f'<header class="admin-kepala admin-kepala-aksi"><div><h1 id="judul-admin">{_e(judul)}</h1>'
-                  f'<p class="admin-sub">{_e(subjudul)}</p></div>{pencarian}{blok_aksi}</header>')
+                  f'<p class="admin-sub">{sub}</p></div>{pencarian}{blok_aksi}</header>')
     else:
-        kepala = f'<header class="admin-kepala"><h1 id="judul-admin">{_e(judul)}</h1><p class="admin-sub">{_e(subjudul)}</p></header>'
+        kepala = f'<header class="admin-kepala"><h1 id="judul-admin">{_e(judul)}</h1><p class="admin-sub">{sub}</p></header>'
     if jejak:
         kepala = jejak + kepala
     dokumen = f"""<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">

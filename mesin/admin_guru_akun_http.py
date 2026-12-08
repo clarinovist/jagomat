@@ -41,10 +41,11 @@ AKSI_TINJAU = frozenset(("account_password_reset", "account_session_revoke", AKS
 
 
 def _kirim(penangan, principal, isi: str, *, judul: str = rumah.JUDUL,
-           subjudul: str = rumah.SUBJUDUL, aksi_header: str = "", kode: int = 200) -> None:
+           subjudul: str = rumah.SUBJUDUL, aksi_header: str = "", kode: int = 200,
+           subjudul_html=None) -> None:
     h._kirim_privat(penangan, h._halaman_admin(
         principal, SECTION, isi, penangan=penangan, skrip=True, judul=judul, subjudul=subjudul,
-        aksi_header=aksi_header), kode, skrip=True)
+        aksi_header=aksi_header, subjudul_html=subjudul_html), kode, skrip=True)
 
 
 def _kontak_token(penangan, principal, guru: G.GuruRingkas):
@@ -167,6 +168,7 @@ def get(penangan, principal, query) -> None:
                     peta_nama=nama_akun_mod.peta(),
                 ),
                 judul=guru.pengguna, subjudul=rumah.ringkas_kepala(data),
+                subjudul_html=rumah.kepala_sub_html(data),
                 aksi_header=rumah.aksi_kepala(data, boleh_aksi=boleh_aksi),
             )
         sekarang = alur.waktu_sekarang()

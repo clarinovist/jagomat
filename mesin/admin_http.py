@@ -324,7 +324,7 @@ def _hitung_sinyal_nav():
     return admin_antrean_pages.sinyal_dari(antrean)
 
 
-def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header="", skrip_tambahan="", jejak=""):
+def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header="", skrip_tambahan="", jejak="", subjudul_html=None):
     return admin_pages.halaman_admin(
         section, isi, pengguna=principal.pengguna, judul=judul,
         subjudul=subjudul,
@@ -334,6 +334,7 @@ def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul
         tema=_tema_cookie(penangan) if penangan is not None else "sistem",
         csrf_tema=_token_tema(penangan, principal) if penangan is not None else "",
         jejak=jejak,
+        subjudul_html=subjudul_html,
     )
 
 

@@ -150,6 +150,25 @@ def _detail(*, lembaga=None, peran=None, jadwal=None, jadwal_menunggu=False, sin
     )
 
 
+def test_chip_lembaga_inline_di_subjudul_kepala_bukan_baris_terpisah():
+    """G3-36 (mockup): "[chip lembaga] · kelas … · aktif …" di subjudul; badan detail tanpa baris chip sendiri."""
+    import admin_pages
+    data = _detail(lembaga="Lembaga <Uji>", peran=G.PERAN_KOORDINATOR)
+    sub = guru_ui.kepala_sub_html(data)
+    assert sub.endswith(" · semua kelas · aktif —") and "Lembaga &lt;Uji&gt;" in sub and "<Uji>" not in sub
+    badan = guru_ui.render_detail(data, boleh_aksi=False, peta_nama={})
+    assert 'aria-label="Status guru"' not in badan
+    halaman = admin_pages.halaman_admin("guru", badan, pengguna="admin-uji", judul="Guru Uji",
+                                        subjudul="tidak dipakai", subjudul_html=sub).decode()
+    assert '<p class="admin-sub">%s</p>' % sub in halaman and "tidak dipakai" not in halaman
+
+
+def test_subjudul_teks_biasa_tetap_di_escape():
+    import admin_pages
+    halaman = admin_pages.halaman_admin("guru", "", pengguna="admin-uji", judul="J", subjudul="<b>x</b>").decode()
+    assert "&lt;b&gt;x&lt;/b&gt;" in halaman
+
+
 def test_perlu_perhatian_kosong_tampil_keadaan_tenang():
     isi = guru_ui.render_detail(_detail(lembaga="Lembaga Uji", peran=G.PERAN_KOORDINATOR,
                                         jadwal="Sen 16.00", sinyal="stabil"),
