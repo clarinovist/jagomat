@@ -64,6 +64,7 @@ import kelas_berkas as berkas
 import kelas_catatan as cat
 import kelas_dasar as dasar
 import kelas_langkah as langkah
+import kelas_lunas_baca
 from kelas_murid_baca import _berpenempatan, _cocok_peta, _lanjutan, _menunggu_kelompok, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
 from kelas_murid_baca import _materi_awal_aman, _nama_anak_aman, _nama_guru_kelompok
 import kelas_status as ks
@@ -307,7 +308,7 @@ def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_unt
     with _buka() as kon:
         tagihan = store.tagihan_terbuka(kon, principal.id_akun, siswa_id, kode, kini)
         if tagihan is None:
-            tagihan = store.tagihan_lunas_terbaru(kon, principal.id_akun, siswa_id, kode, kini)
+            tagihan = kelas_lunas_baca.tagihan_lunas_terbaru(kon, principal.id_akun, siswa_id, kode, kini)
         waktu = pembayaran_waktu.KOSONG if tagihan is None else pembayaran_waktu.kelas(kon, tagihan.order_id)
     if tagihan is None:
         raise d.PesananTidakDitemukan()

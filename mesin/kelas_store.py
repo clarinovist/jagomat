@@ -116,30 +116,6 @@ def tagihan_terbuka(kon, akun_id, siswa_id, kode_paket, sekarang) -> Optional[ka
     return None if ada is None else _tagihan_kelas(kon, *ada)
 
 
-def tagihan_lunas_terbaru(kon, akun_id, siswa_id, kode_paket, sekarang) -> Optional[katalog.TagihanKelas]:
-    """Tagihan order TERBARU akun ini untuk (anak, paket) bila lunas dan masanya belum berakhir, atau None. SELECT saja.
-
-    Untuk layar Lunas halaman Pembayaran setelah bukti disetujui (mockup Pembayaran 8 Des 2026). Hanya order terbaru
-    yang dinilai (perpanjangan yang kedaluwarsa tidak memunculkan Lunas paket lama), dan paket yang masanya sudah
-    berakhir tidak tampil lagi. Selalu disaring `akun_id` + `siswa_id` + paket: order akun lain tidak pernah terbaca
-    (pemanggil menjawab 404 identik).
-    """
-    d.periksa_koneksi(kon)
-    d.periksa_akun_id(akun_id)
-    k.periksa_siswa_id(siswa_id)
-    k.kode_paket_sah(kode_paket)
-    kini = k.ke_baku(sekarang)
-    order = kon.execute("SELECT %s FROM kelas_order WHERE akun_id=? AND siswa_id=? AND paket=? ORDER BY rowid DESC LIMIT 1"
-                        % ks.KOLOM_ORDER, (akun_id, siswa_id, kode_paket)).fetchone()
-    if order is None:
-        return None
-    fakta = ks.fakta_order(kon, order["id"])
-    if ks.status_dari(order, fakta, kini) != k.STATUS_AKTIF:
-        return None
-    tagihan = _tagihan_kelas(kon, order, fakta, k.STATUS_AKTIF)
-    return None if tagihan.berakhir and tagihan.berakhir <= kini else tagihan
-
-
 def tagihan_terbuka_semua(kon, akun_id, siswa_id, sekarang) -> Tuple[katalog.TagihanKelas, ...]:
     """Semua tagihan terbuka (belum bayar, menunggu, ditolak) milik akun untuk anak ini, terbaru dulu. Tanpa tulis."""
     d.periksa_koneksi(kon)

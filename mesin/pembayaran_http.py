@@ -27,6 +27,7 @@ import kelas_dasar as kd
 import kelas_masa
 import kelas_murid_http
 import kelas_pages as halaman
+import kelas_lunas_baca
 import kelas_store
 import paket_belajar_katalog as katalog
 import pesanan_alur
@@ -94,7 +95,7 @@ def _kode_lanjut(principal, siswa_id: int) -> Optional[str]:
 
 def _lanjutan_lunas(kon, akun: str, siswa_id: int, kode: str, waktu: str) -> bool:
     """Order lunas terbaru paket ini adalah perpanjangan (ada akses lain sebelumnya milik akun yang sama)."""
-    lunas = kelas_store.tagihan_lunas_terbaru(kon, akun, siswa_id, kode, waktu)
+    lunas = kelas_lunas_baca.tagihan_lunas_terbaru(kon, akun, siswa_id, kode, waktu)
     return lunas is not None and kelas_masa.pernah_aktif(kon, akun, siswa_id, kode, lunas.order_id)
 
 
