@@ -48,13 +48,13 @@ GRID_AWAL_MENIT = 8 * 60
 GRID_AKHIR_MENIT = 21 * 60
 NAMA_HARI_PENDEK = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 KEPALA_GURU = ("Guru", "Kelas diajar", "Jadwal tetap", "Terisi / minggu", "Kosong / minggu", "Jadwal")
-_BULAN = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+_BULAN = perguru.BULAN_PENDEK
 KELAS_LUAR = "kap-luar"
 KELAS_BANYAK = "kap-banyak"
-# (batas inklusif jumlah guru kosong, kelas): 0 penuh, 1 tipis, 2 lega, 3-4 cukup; lebih dari itu kap-banyak.
-TINGKAT_KELAS = ((0, "kap-penuh"), (1, "kap-tipis"), (2, "kap-lega"), (4, "kap-cukup"))
-LEGENDA = (("kap-penuh", "Tidak ada guru"), ("kap-tipis", "1 guru"), ("kap-lega", "2 guru"),
-           ("kap-cukup", "3–4 guru"), (KELAS_BANYAK, "5+ guru"), (KELAS_LUAR, "Di luar jam layanan"))
+# Jumlah guru kosong per sel -> kelas warna, seperti mockup: 0 = koral, 1 = amber, 2 atau lebih = aksen penuh.
+TINGKAT_KELAS = ((0, "kap-penuh"), (1, "kap-tipis"))
+LEGENDA = (("kap-penuh", "0 guru"), ("kap-tipis", "1 guru"), (KELAS_BANYAK, "2 guru atau lebih"),
+           (KELAS_LUAR, "Di luar jam layanan"))
 
 
 def _e(nilai) -> str:
@@ -81,13 +81,12 @@ def _kartu(isi: str, labelled_by=None, kelas: str = "admin-kartu") -> str:
 
 
 def _nav(senin: date, kini: date, tampil=None) -> str:
+    """Navigasi pekan di bawah kepala halaman, seperti mockup: pekan lalu, rentang pekan, pekan ini, pekan depan."""
     awal = kapasitas.senin_dari(kini)
-    return ('<p class="kap-nav"><a class="admin-tautan" href="%s">&larr; Pekan lalu</a>'
-            '<strong>%s &ndash; %s</strong><a class="admin-tautan" href="%s">Pekan ini</a>'
-            '<a class="admin-tautan" href="%s">Pekan depan &rarr;</a></p>' % (
-                _e(tautan_pekan(senin - timedelta(days=7), None, tampil)), _e(tgl_pendek(senin)),
-                _e(tgl_pendek(senin + timedelta(days=6))), _e(tautan_pekan(awal, None, tampil)),
-                _e(tautan_pekan(senin + timedelta(days=7), None, tampil))))
+    return ('<p class="kap-nav"><a class="admin-tautan" href="%s">‹ Pekan lalu</a><strong>%s</strong>'
+            '<a class="admin-tautan" href="%s">Pekan ini</a><a class="admin-tautan" href="%s">Pekan depan ›</a></p>' % (
+                _e(tautan_pekan(senin - timedelta(days=7), None, tampil)), _e(perguru.rentang_pekan(senin)),
+                _e(tautan_pekan(awal, None, tampil)), _e(tautan_pekan(senin + timedelta(days=7), None, tampil))))
 
 
 def kelas_sel(isi) -> str:
@@ -236,16 +235,18 @@ def _kartu_peta(view) -> str:
     if tampil.guru:
         return perguru.kartu_per_guru(senin, view["pilih"], tampil, view["peta"], view["guru"],
                                       view.get("penghuni") or {}, _teks_terisi_per_guru(view["baris_guru"]))
+    judul = '<h2 id="h-peta">Peta kapasitas · %s</h2>' % _e(perguru.rentang_pekan(senin))
     return _kartu(
-        perguru.kepala('<h2 id="h-peta">Peta kapasitas</h2>', senin, view["pilih"], tampil)
+        perguru.kepala(judul, senin, view["pilih"], tampil)
         + '<p class="admin-meta">%s</p>%s%s%s%s%s' % (
             _e(COPY_PETUNJUK), perguru.chip_kelas(senin, view["pilih"], tampil),
-            _nav(senin, view["hari_ini"], tampil), tabel_peta(senin, view["peta"], view["pilih"], tampil),
+            tabel_peta(senin, view["peta"], view["pilih"], tampil),
+            detail_sel(senin, view["pilih"], view["peta"], view["guru"], view["kelas"], view["izin"]),
             legenda(), _sorotan(view.get("sorotan"))),
         labelled_by="h-peta", kelas="admin-kartu kap-kartu")
 
 
-# --- kartu detail sel (selalu tampil) -------------------------------------------------------------
+# --- detail sel: kotak di dalam kartu peta, seperti mockup ----------------------------------------------
 
 def _nama_guru(guru_id: str, guru, kelas) -> str:
     nama = guru.get(guru_id, "Guru")
@@ -270,22 +271,22 @@ def _judul_sel(senin: date, pilih) -> tuple:
     return tanggal, judul
 
 
-def kartu_detail(senin: date, pilih, peta, guru, kelas, izin) -> str:
-    """Kartu detail sel: tanpa sel terpilih = petunjuk; dengan sel = jumlah dan dua daftar (kosong, sudah terisi)."""
+def detail_sel(senin: date, pilih, peta, guru, kelas, izin) -> str:
+    """Detail sel di dalam kartu peta: tanpa sel terpilih = petunjuk; dengan sel = jumlah dan dua daftar (kosong, terisi)."""
     if pilih is None:
-        return _kartu('<h2>Detail sel</h2><p class="admin-meta">%s</p>' % _e(COPY_DETAIL_KOSONG))
+        return '<p class="admin-meta">%s</p>' % _e(COPY_DETAIL_KOSONG)
     tanggal, judul = _judul_sel(senin, pilih)
     isi = peta.get(pilih)
     if isi is None:
-        return _kartu('<h2>%s</h2><p class="admin-meta">%s</p>' % (_e(judul), _e(COPY_TANPA_GURU_SEL)))
+        return ('<div class="kap-detail"><strong>%s</strong><p class="admin-meta">%s</p></div>'
+                % (_e(judul), _e(COPY_TANPA_GURU_SEL)))
     sesi = sum(1 for g in isi.terisi if (g, tanggal) not in izin)
     ringkasan = "%d guru kosong · %d sesi terisi" % (len(isi.kosong), sesi)
     kosong_butir = [(_nama_guru(g, guru, kelas), "Kosong") for g in isi.kosong]
     terisi_butir = [(_nama_guru(g, guru, kelas), "Izin" if (g, tanggal) in izin else "Sesi") for g in isi.terisi]
-    return _kartu(
-        '<h2>%s</h2><p class="admin-meta">%s</p><h3 class="kap-judul-kecil">Masih kosong</h3>%s'
-        '<h3 class="kap-judul-kecil">Sudah terisi</h3>%s' % (
-            _e(judul), _e(ringkasan), _daftar(kosong_butir), _daftar(terisi_butir)))
+    return ('<div class="kap-detail"><strong>%s</strong><p class="admin-meta">%s</p>'
+            '<h3 class="kap-judul-kecil">Masih kosong</h3>%s<h3 class="kap-judul-kecil">Sudah terisi</h3>%s</div>'
+            % (_e(judul), _e(ringkasan), _daftar(kosong_butir), _daftar(terisi_butir)))
 
 
 # --- daftar guru ----------------------------------------------------------------------------------
@@ -398,12 +399,11 @@ def _bagian_guru(baris_guru, stat) -> str:
 
 
 def _susunan_peta(view, tampil) -> str:
-    """Per jam: Jadwal tetap di kiri, peta dan detail sel di kanan. Per guru: jadwal semua guru lebar penuh."""
+    """Per jam: Jadwal tetap di kiri, peta (dengan detail sel) di kanan. Per guru: jadwal semua guru lebar penuh."""
     if tampil.guru:
         return _kartu_grid(view) + _kartu_peta(view)
-    detail = kartu_detail(view["senin"], view["pilih"], view["peta"], view["guru"], view["kelas"], view["izin"])
-    return ('<div class="admin-dua-kolom kap-dua-kolom">%s<div class="kap-kolom">%s%s</div></div>'
-            % (_kartu_grid(view), _kartu_peta(view), detail))
+    return ('<div class="admin-dua-kolom kap-dua-kolom">%s<div class="kap-kolom">%s</div></div>'
+            % (_kartu_grid(view), _kartu_peta(view)))
 
 
 def halaman(view) -> str:
@@ -411,6 +411,7 @@ def halaman(view) -> str:
     pengajuan = view.get("keputusan_html") or kartu_pengajuan(
         view.get("izin_html", ""), view.get("ubah", []), view.get("jumlah_tindakan", 0))
     return "".join((
+        _nav(view["senin"], view["hari_ini"], tampil),
         pengajuan,
         view.get("cari_html", ""),
         _pilih_guru(view.get("guru_pilih"), view.get("daftar_guru") or ()),

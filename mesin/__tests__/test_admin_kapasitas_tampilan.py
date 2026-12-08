@@ -88,8 +88,8 @@ def test_tabel_guru_dilipat_di_bawah_dan_tetap_ada():
 def test_kepala_peta_memuat_chip_mode_sebaris_dengan_judul_dan_kelas_di_bawahnya():
     isi = halaman.halaman(_view())
 
-    assert '<div class="admin-kartu-kepala kap-kepala"><h2 id="h-peta">Peta kapasitas</h2>' in isi
-    assert isi.index('aria-label="Tampilan peta"') < isi.index('aria-label="Saring kelas"') < isi.index('class="kap-nav"')
+    assert '<div class="admin-kartu-kepala kap-kepala"><h2 id="h-peta">Peta kapasitas · ' in isi
+    assert isi.index('id="h-peta"') < isi.index('aria-label="Tampilan peta"') < isi.index('aria-label="Saring kelas"')
 
 
 def test_per_guru_chip_mode_dan_kelas_ada_di_dalam_kartu_jadwal_semua_guru():

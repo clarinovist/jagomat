@@ -21,6 +21,7 @@ KELAS_CHIP = (("", "Semua"), ("2", "1–3"), ("4", "4"), ("5", "5"), ("6", "6"))
 URUT_SAH = ("kosong", "nama")
 RUTE = "/admin/jadwal/kapasitas"
 NAMA_HARI_PENDEK = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+BULAN_PENDEK = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,19 @@ def _e(nilai) -> str:
 
 def _chip(href: str, label: str, aktif: bool) -> str:
     return '<a class="kap-pilih-guru-butir" href="%s"%s>%s</a>' % (_e(href), ' aria-current="true"' if aktif else "", _e(label))
+
+
+def rentang_pekan(senin: date) -> str:
+    """Rentang tanggal pekan seperti mockup: "8–14 Des", atau lintas bulan "29 Nov–5 Des"."""
+    akhir = senin + timedelta(days=6)
+    awal = str(senin.day) if senin.month == akhir.month else "%d %s" % (senin.day, BULAN_PENDEK[senin.month - 1])
+    return "%s–%d %s" % (awal, akhir.day, BULAN_PENDEK[akhir.month - 1])
+
+
+def rentang_teks(rentang) -> str:
+    """Rentang kelas guru: "1–6", atau "4" bila hanya satu kelas."""
+    awal, akhir = rentang
+    return str(awal) if awal == akhir else "%d–%d" % (awal, akhir)
 
 
 def chip_mode(senin: date, pilih, tampil: Tampil) -> str:

@@ -13,9 +13,9 @@ NAMA = {G_SARI: "Kak Sari", G_BUDI: "Pak Budi"}
 
 
 def test_detail_tanpa_sel_terpilih_tetap_tampil_dengan_petunjuk():
-    isi = halaman.kartu_detail(SENIN, None, {}, NAMA, {}, frozenset())
+    isi = halaman.detail_sel(SENIN, None, {}, NAMA, {}, frozenset())
 
-    assert 'class="admin-kartu"' in isi
+    assert 'class="kap-detail"' not in isi
     assert "Pilih satu sel — lihat guru yang masih kosong dan sesi yang sudah terisi di jam itu." in isi
 
 
@@ -25,7 +25,7 @@ def test_detail_sel_terpilih_memisahkan_sesi_dan_izin_dalam_hitungan():
     izin = frozenset({(G_SARI, SENIN)})
 
     # Act
-    isi = halaman.kartu_detail(SENIN, (1, 900), peta, NAMA, {}, izin)
+    isi = halaman.detail_sel(SENIN, (1, 900), peta, NAMA, {}, izin)
 
     # Assert
     assert "Senin 7 Des pukul 15.00 WIB" in isi
@@ -39,20 +39,20 @@ def test_detail_sel_terpilih_memisahkan_sesi_dan_izin_dalam_hitungan():
 def test_detail_sel_kosong_menyebut_nama_guru_dan_kelas_bila_ada():
     peta = {(1, 900): k.Sel((G_SARI,), (G_BUDI,))}
 
-    isi = halaman.kartu_detail(SENIN, (1, 900), peta, NAMA, {G_SARI: (1, 6)}, frozenset())
+    isi = halaman.detail_sel(SENIN, (1, 900), peta, NAMA, {G_SARI: (1, 6)}, frozenset())
 
     assert "1 guru kosong · 1 sesi terisi" in isi
     assert "Kak Sari · Kelas 1–6" in isi
 
 
 def test_detail_sel_tanpa_guru_berjadwal_menyebut_tidak_ada_guru():
-    isi = halaman.kartu_detail(SENIN, (1, 900), {}, NAMA, {}, frozenset())
+    isi = halaman.detail_sel(SENIN, (1, 900), {}, NAMA, {}, frozenset())
 
     assert "Tidak ada guru berjadwal." in isi
 
 
 @pytest.mark.parametrize("jumlah_kosong, kelas", [
-    (0, "kap-penuh"), (1, "kap-tipis"), (2, "kap-lega"), (3, "kap-cukup"), (4, "kap-cukup"), (5, "kap-banyak"),
+    (0, "kap-penuh"), (1, "kap-tipis"), (2, "kap-banyak"), (3, "kap-banyak"), (4, "kap-banyak"), (5, "kap-banyak"),
     (9, "kap-banyak"),
 ])
 def test_kelas_sel_mengikuti_jumlah_guru_kosong(jumlah_kosong, kelas):
@@ -65,10 +65,10 @@ def test_sel_di_luar_jam_layanan_memakai_kelas_luar():
     assert halaman.kelas_sel(None) == "kap-luar"
 
 
-def test_legenda_memuat_enam_tingkat_seperti_mockup():
+def test_legenda_memuat_empat_tingkat_seperti_mockup():
     isi = halaman.legenda()
 
-    for label in ("Tidak ada guru", "1 guru", "2 guru", "3–4 guru", "5+ guru", "Di luar jam layanan"):
+    for label in ("0 guru", "1 guru", "2 guru atau lebih", "Di luar jam layanan"):
         assert label in isi
 
 
