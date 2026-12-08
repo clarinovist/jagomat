@@ -114,7 +114,7 @@ def test_notifikasi_in_app_dan_wa_admin_ke_guru(server, jadwal, jam, notif_hidup
     c_admin = _login(server, AKUN_ADMIN[0], AKUN_ADMIN[1])
     k_wa, isi_wa, _ = _minta(server, "/admin/kelas/pesan-wa", cookie=c_admin)
     assert k_wa == 200
-    assert "Pesan WhatsApp ke Guru" in isi_wa
+    assert "Pesan ke guru" in isi_wa
     assert "+62 ••• 7890" in isi_wa and "wa.me/6281234567890" in isi_wa
 
     k_tnd, _, _ = _minta(

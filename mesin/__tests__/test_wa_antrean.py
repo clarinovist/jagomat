@@ -320,7 +320,7 @@ def test_admin_melihat_antrean_privat_dan_menandai_terkirim(siap, monkeypatch):
     kode, _isi, _ = minta_admin(siap, RUTE, cookie, _token(cookie, "daftar:1"))
     assert kode == 303 and _jumlah_tanda() == 1
     kode, isi, _ = minta_admin(siap, RUTE, cookie)
-    assert "wa.me" not in isi and "Tidak ada pesan yang menunggu" in isi
+    assert "wa.me" not in isi and "Semua pesan sudah terkirim" in isi
 
 
 def test_tanpa_csrf_kunci_asing_dan_bukan_admin_tanpa_tulis(siap, monkeypatch):

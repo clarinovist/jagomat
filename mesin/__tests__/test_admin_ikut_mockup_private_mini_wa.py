@@ -69,10 +69,13 @@ def test_tab_antrean_dan_terkirim_bergaris_bawah(monkeypatch):
     assert "admin-tab-bukti" not in isi
 
 
-def test_tautan_templat_kecil_di_bawah_subjudul_dan_kartu_pindah_dihapus(monkeypatch):
+def test_tombol_templat_di_kepala_halaman_bukan_di_isi_section(monkeypatch):
+    """Mockup L.wa: "Templat pesan" adalah tombol di kepala (aksi_header), bukan tautan di badan section."""
     monkeypatch.setattr(wa_antrean, "jendela_hari", lambda: 14)
     isi = wa_http.halaman([], {}, tab="antrean")
-    assert 'id="templat-pesan"' in isi and 'href="/admin/templat-pesan"' in isi
+    tombol = wa_http._tautan_templat()
+    assert 'id="templat-pesan"' in tombol and 'href="/admin/templat-pesan"' in tombol
+    assert 'id="templat-pesan"' not in isi
     assert "dipindah ke Konten" not in isi
 
 

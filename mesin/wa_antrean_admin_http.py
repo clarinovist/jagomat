@@ -65,7 +65,8 @@ PIL_EMAIL_NANTI = "nanti"
 PENANDA_TEMPLAT = ("{nama}", "{url}", "{ke}")
 KEPALA_TABEL_TEMPLAT = ("Momen", "WhatsApp", "Email", "Aksi")
 COPY_TOMBOL_TEMPLAT = "Templat pesan"
-COPY_KOSONG = "Tidak ada pesan yang menunggu."
+COPY_KOSONG = "Semua pesan sudah terkirim"
+COPY_KOSONG_LANGKAH = "Pesan baru muncul saat ada tagihan, catatan les, atau paket selesai."
 COPY_TANPA_WA = "Nomor WhatsApp orang tua belum ada."
 COPY_TANPA_TAUTAN = "Tautan orang tua belum dibuat."
 COPY_PERBAIKAN = "Buka daftar anak untuk memperbaiki"
@@ -264,8 +265,8 @@ def bagian_templat(templat: Mapping[str, str], token_templat: Mapping[str, objec
 COPY_ANTREAN_JUDUL = "Antrean pesan"
 COPY_TAB_ANTREAN = "Antrean (%d)"
 COPY_TAB_TERKIRIM = "Terkirim %d hari"
-COPY_CHIP_SEMUA = "Semua momen"
-COPY_TERKIRIM_KOSONG = "Belum ada pesan yang ditandai terkirim dalam %d hari terakhir."
+COPY_CHIP_SEMUA = "Semua"
+COPY_TERKIRIM_KOSONG = "Belum ada pesan terkirim. Pesan yang ditandai terkirim muncul di sini selama %d hari."
 COPY_TERKIRIM_JUDUL = "Terkirim %d hari terakhir"
 
 
@@ -277,9 +278,9 @@ def _alamat_tab(tab: str, momen: str = "") -> str:
 
 
 def _tautan_templat() -> str:
-    """Tautan kecil ke editor templat (pindah ke Konten) di bawah subjudul; `id` menjaga jangkar lama."""
-    return ('<p class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder" id="templat-pesan" '
-            'href="%s">%s</a></p>' % (RUTE_TEMPLAT_HALAMAN, _e(COPY_TOMBOL_TEMPLAT)))
+    """Tombol "Templat pesan" di kepala halaman (mockup L.wa); `id` menjaga jangkar lama."""
+    return ('<a class="admin-tombol admin-tombol-sekunder" id="templat-pesan" href="%s">%s</a>'
+            % (RUTE_TEMPLAT_HALAMAN, _e(COPY_TOMBOL_TEMPLAT)))
 
 
 def _tab(tab: str, momen: str, hari: int, jumlah_antrean: int) -> str:
@@ -313,12 +314,12 @@ def _chip_momen(daftar: List[dict], momen: str) -> str:
 
 
 def _tabel_terkirim(terkirim: List[dict], hari: int, peta_nama: Mapping[str, str]) -> str:
+    """Tabel terkirim seperti mockup: tiga kolom, Ditandai memuat waktu dan nama admin (`waktu · admin`)."""
     baris = "".join(
-        '<tr><td data-l="Momen">%s</td><td data-l="Anak">%s</td><td data-l="Ditandai">%s</td>'
-        '<td data-l="Oleh">%s</td></tr>' % (
+        '<tr><td data-l="Momen">%s</td><td data-l="Anak">%s</td><td data-l="Ditandai terkirim">%s</td></tr>' % (
             _e(wa_antrean.LABEL.get(i["momen"], i["momen"])), _e(i["nama"] or "—"),
-            _e(_tanggal(i["ditandai"])), _e(nama_akun.nama(i["oleh"], peta_nama))) for i in terkirim)
-    return vp._tabel(COPY_TERKIRIM_JUDUL % hari, ("Momen", "Anak", "Ditandai", "Oleh"), baris,
+            _e("%s · %s" % (_tanggal(i["ditandai"]), nama_akun.nama(i["oleh"], peta_nama)))) for i in terkirim)
+    return vp._tabel(COPY_TERKIRIM_JUDUL % hari, ("Momen", "Anak", "Ditandai terkirim"), baris,
                      COPY_TERKIRIM_KOSONG % hari, kartu=True)
 
 
@@ -326,19 +327,20 @@ def halaman(daftar: List[dict], token: Mapping[str, object], *, tab: str = "antr
             terkirim: List[dict] | None = None, peta_nama: Optional[Mapping[str, str]] = None) -> str:
     """Isi section Pesan WhatsApp: tab Antrean/Terkirim (GET), chip momen, dan tabel yang sesuai."""
     hari = wa_antrean.jendela_hari()
-    kepala = _tautan_templat() + _tab(tab, momen, hari, len(daftar))
+    kepala = _tab(tab, momen, hari, len(daftar))
     if tab == "terkirim":
         return kepala + _tabel_terkirim(terkirim or [], hari, peta_nama or {})
     tampil = [i for i in daftar if not momen or i["momen"] == momen]
     baris = "".join(_baris(i, token.get(i["kunci"])) for i in tampil)
     tabel = (vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True)
-             if baris else admin_pola.kosong(COPY_ANTREAN_JUDUL, COPY_KOSONG))
+             if baris else admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH))
     return kepala + _chip_momen(daftar, momen) + tabel
 
 
-def _kirim(penangan, principal, isi: str, kode: int = 200) -> None:
+def _kirim(penangan, principal, isi: str, kode: int = 200, aksi_header: str = "") -> None:
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, SECTION, isi, penangan=penangan, skrip=True, judul=JUDUL, subjudul=SUBJUDUL), kode, skrip=True)
+        principal, SECTION, isi, penangan=penangan, skrip=True, judul=JUDUL, subjudul=SUBJUDUL,
+        aksi_header=aksi_header), kode, skrip=True)
 
 
 def _antrean(kini: str) -> List[dict]:
@@ -421,7 +423,7 @@ def _bagian_guru(daftar_guru: List[dict], token_guru: Mapping[str, object]) -> s
     baris = ""
     for i in daftar_guru:
         if i["wa"] is None:
-            aksi_html = '<span class="admin-meta">Nomor WhatsApp guru belum ada.</span>'
+            aksi_html = '<span class="admin-meta">Tertahan: nomor WhatsApp guru belum ada.</span>'
         else:
             aksi_html = (f'<a class="admin-tombol" href="{_e(i["tautan_wa"])}" target="_blank" '
                          f'rel="noopener noreferrer">Buka WhatsApp</a>')
@@ -431,8 +433,8 @@ def _bagian_guru(daftar_guru: List[dict], token_guru: Mapping[str, object]) -> s
                   f'<td data-l="Guru">{_e(i["nama_guru"])}<br><span class="admin-meta">{_e(wa)}</span></td>'
                   f'<td data-l="Pesan"><p class="admin-meta">{_e(i["teks"])}</p></td>'
                   f'<td data-l="Kirim">{aksi_html}{form}</td></tr>')
-    return vp._tabel("Pesan WhatsApp ke Guru", ("Momen", "Guru", "Pesan", "Kirim"),
-                     baris, "Tidak ada pesan guru yang menunggu.", kartu=True)
+    judul = "Pesan ke guru" + (" · %d menunggu" % len(daftar_guru) if daftar_guru else "")
+    return vp._tabel(judul, ("Momen", "Guru", "Pesan", "Kirim"), baris, "Tidak ada pesan guru yang menunggu.", kartu=True)
 
 
 def _tombol_satu(penangan, principal, kunci: str) -> str:
@@ -488,9 +490,9 @@ def _get(penangan, principal) -> None:
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     isi = halaman(daftar, token, tab=tab, momen=momen, terkirim=terkirim, peta_nama=peta_akun) if ortu_aktif else ""
-    if nd.aktif():
+    if nd.aktif() and tab == "antrean":
         isi += _bagian_guru(daftar_guru, token_guru)
-    _kirim(penangan, principal, isi)
+    _kirim(penangan, principal, isi, aksi_header=_tautan_templat())
 
 
 def _kirim_templat(penangan, principal, isi: str, kode: int = 200) -> None:
