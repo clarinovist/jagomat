@@ -730,9 +730,9 @@ def _riwayat(data: B.DetailGuru, peta_nama) -> str:
                                  % e("/admin?section=riwayat&sumber=guru"))
     butir = "".join(
         '<li><span class="admin-titik"></span><span><strong>%s</strong><br>'
-        '<span class="admin-meta">%s, oleh %s</span></span></li>'
+        '<span class="admin-meta">%s, oleh %s, revisi %d</span></span></li>'
         % (e(_LABEL_JURNAL.get(item.aksi, item.aksi)), e(admin_pola.tanggal_wib(item.pada)),
-           nama_akun_mod.nama_html(item.oleh, peta_nama))
+           nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi)
         for item in data.jurnal
     )
     return _kartu(

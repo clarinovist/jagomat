@@ -1,4 +1,4 @@
-"""Riwayat status guru di detail guru tampil sebagai daftar rincian (waktu lalu aksi), bukan tabel."""
+"""Riwayat status guru di detail guru tampil sebagai garis waktu (aksi, waktu, oleh, revisi), bukan tabel."""
 
 import sys
 from datetime import datetime
@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_guru_rumah_pages as rumah  # noqa: E402
 
 
-def test_riwayat_guru_tampil_sebagai_daftar_rincian_tanpa_tabel():
+def test_riwayat_guru_tampil_sebagai_garis_waktu_tanpa_tabel():
     # Arrange
     jurnal = (SimpleNamespace(aksi="nonaktifkan", oleh="admin-contoh", pada=datetime(2026, 12, 1, 14, 0), revisi=2),)
     data = SimpleNamespace(jurnal=jurnal, gagal_jurnal=False, guru=SimpleNamespace(id_akun="akun_contoh"))
@@ -19,7 +19,7 @@ def test_riwayat_guru_tampil_sebagai_daftar_rincian_tanpa_tabel():
     isi = rumah._riwayat(data, {})
 
     # Assert
-    assert '<dl class="admin-rincian" aria-label="Riwayat status guru">' in isi
+    assert '<ol class="admin-perjalanan">' in isi
     assert "Nonaktifkan" in isi and "revisi 2" in isi
     assert "<table" not in isi
 
