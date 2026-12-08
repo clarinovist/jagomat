@@ -324,3 +324,25 @@ def test_susun_pesan_nilai_tidak_ditafsirkan_ulang():
     chip = jtw.Chip("16:00", "2026-11-26", ())
     teks = jtw.susun_pesan(_pola_unit(), chip, jtw.Penerima("{url} {nama}", WA, None))
     assert "{url} {nama}" in teks and "ya." in teks
+
+
+def _form_tawar_daftar(isi: str) -> dict:
+    """Isian form tawaran inline di daftar pola: token, id pola, guru, dan jam pertama yang dipilih."""
+    blok = re.search(r'<form method="post" action="%s" class="admin-form-pendek">(.*?)</form>' % re.escape(RUTE),
+                     isi, re.S)
+    assert blok is not None
+    isian = blok.group(1)
+    tersembunyi = {nama: html.unescape(nilai)
+                   for nama, nilai in re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', isian)}
+    jam = re.search(r'name="jam" value="([^"]+)"', isian).group(1)
+    return {**tersembunyi, "jam": html.unescape(jam)}
+
+
+def test_form_tawar_inline_di_daftar_private_mengirim_jam_pilihan(siap, admin, pola):
+    """Form tawaran per guru di daftar pola memakai id, guru, dan token dari halaman itu (tanpa pindah halaman)."""
+    _, isi, _ = minta_admin(siap, "/admin/kelas/private", admin)
+    data = _form_tawar_daftar(isi)
+    assert set(data) == {"csrf", "tinjauan", "id", "guru_id", "jam"} and data["id"] == str(pola)
+    kode, _, tajuk = minta_admin(siap, RUTE, admin, data)
+    assert kode == 303 and tajuk["Location"] == RUTE_ANTREAN
+    assert [(b["ref_id"], b["slot"], b["guru_id"]) for b in _tawaran()] == [(pola, data["jam"], data["guru_id"])]

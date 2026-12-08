@@ -145,7 +145,7 @@ def _halaman(penangan, principal, pekan_ini: bool = False) -> Tuple[str, str]:
     pola = jpp.antrean_admin(kd.ke_baku(sekarang))
     label = jpk.label_pekan(jpk.senin_kini(sekarang))
     token = _token(penangan, principal, slot, antrean, pola)
-    terisi = jpb.order_per_slot([s.slot_id for s in slot if s.status == "terisi"])
+    terisi = _order_terisi(slot)
     labels = _label_anak(_order_ids(antrean, pola) + list(terisi.values()))
     isi = ui.halaman(slot, antrean, guru, token,
                      luar_jam=_slot_luar_jam(slot), pola=pola, anak=labels,
@@ -158,17 +158,27 @@ def _order_ids(antrean, pola) -> list:
     return [e.order_id for e in antrean] + [e.pola.order_id for e in pola]
 
 
+def _order_terisi(slot) -> dict:
+    """{slot_id: order_id} untuk slot terisi (baca saja); galat baca = {}: status tampil tanpa nama anak."""
+    try:
+        return jpb.order_per_slot([s.slot_id for s in slot if s.status == "terisi"])
+    except _GALAT_LAYANAN as galat:
+        _log.warning("slot terisi tidak terbaca: %s", type(galat).__name__)
+        return {}
+
+
 def _pilihan_pola(pola, guru: Mapping[str, str], sekarang) -> dict:
     """Pilihan jam per pola (baca saja). Galat baca = {}: tiap pola tampil dengan tautan tawaran terpisah."""
     if not pola:
         return {}
-    linimasa = {akun: tetap.linimasa_aktif(akun) for akun in guru}
     try:
+        linimasa = {akun: tetap.linimasa_aktif(akun) for akun in guru}
         with _buka() as kon:
             return jpb.pilihan_pola(kon, [e.pola for e in pola], tuple(guru), kd.ke_baku(sekarang), linimasa)
     except _GALAT_LAYANAN + (ValueError,) as galat:
         _log.warning("pilihan jam pola tidak terbaca: %s", type(galat).__name__)
         return {}
+
 
 
 def _slot_luar_jam(slot) -> frozenset:

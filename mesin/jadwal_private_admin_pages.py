@@ -44,6 +44,8 @@ JUDUL_DAFTAR = "Daftar slot"
 COPY_BUAT_TOMBOL = "+ Buat slot"
 COPY_BENTROK = "bentrok dengan %s"
 COPY_BENTROK_SETUJUI = ("Setujui dikunci: pengajuan bentrok dengan jadwal guru ini. Tawarkan jam lain.")
+COPY_JAM_PENUH_SETUJUI = ("Setujui dikunci: tidak ada guru yang bisa memakai jam pilihan orang tua sekarang. "
+                          "Tawarkan jam lain atau tolak.")
 COPY_TOLAK_BENTROK = ("Pengajuan tidak bisa disetujui: slotnya bentrok dengan jadwal guru ini. "
                       "Tawarkan jam lain atau tolak pengajuannya. Tidak ada yang diubah.")
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum membuat slot."
@@ -183,7 +185,7 @@ def _tombol_setujui_pola(pola, tanggal: str, guru: Mapping[str, str], token: Map
             '<button class="admin-tombol" type="submit"%s>Setujui</button></form>'
             % (RUTE_POLA_SETUJUI, _hidden(token["pola_setujui"][pola.id]), pola.id,
                _opsi_guru_terpilih(guru, bisa[0] if bisa else ""), _e(tanggal),
-               ' disabled title="%s"' % _e(COPY_BENTROK_SETUJUI) if kunci else ""))
+               ' disabled title="%s"' % _e(COPY_JAM_PENUH_SETUJUI) if kunci else ""))
 
 
 def _tombol_tolak_pola(pola, token: Mapping) -> str:

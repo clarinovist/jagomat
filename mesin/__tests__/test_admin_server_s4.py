@@ -148,12 +148,12 @@ def test_render_bentrok_memberi_chip_dan_mengunci_tombol_setujui():
                             ("Mini Kelas 4-5 Pagi",))
     token = {"setujui": {1: {"csrf": "c", "tinjauan": "t"}},
              "tolak": {1: {"csrf": "c", "tinjauan": "t"}}}
-    isi = ui._baris_antrean(entri, {}, token)
+    isi = ui._item_antrean(entri, {}, token, {})
     assert "bentrok dengan Mini Kelas 4-5 Pagi" in isi
     assert "disabled" in isi
     bersih = bc.EntriAntrean(2, "kor_" + "b" * 32, 9, MULAI, guru, MULAI, False, None)
-    tanpa = ui._baris_antrean(bersih, {}, {"setujui": {2: {"csrf": "c", "tinjauan": "t"}},
-                                           "tolak": {2: {"csrf": "c", "tinjauan": "t"}}})
+    tanpa = ui._item_antrean(bersih, {}, {"setujui": {2: {"csrf": "c", "tinjauan": "t"}},
+                                          "tolak": {2: {"csrf": "c", "tinjauan": "t"}}}, {})
     assert "bentrok dengan" not in tanpa and "disabled" not in tanpa
 
 

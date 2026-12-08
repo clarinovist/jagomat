@@ -23,6 +23,9 @@ import auth
 import jadwal_admin_http as jah
 import jadwal_private as jp
 import jadwal_private_baca as bc
+import guru_jadwal_tetap_peringatan as tetap
+import jadwal_private_admin_baca as jpb
+import jadwal_private_dasar as dsr
 import jadwal_private_pola as jpp
 import jadwal_store as js
 import kelas_kit
@@ -421,3 +424,27 @@ def test_filter_slot_pekan_ini_menyaring_daftar_ke_pekan_berjalan(siap, admin, j
     assert "25 Nov 2026" in isi and "2 Des 2026" not in isi
     assert "Slot pekan ini · 23–29 Nov" in isi
     assert minta_admin(siap, RUTE + "?pekan=lain", admin)[0] == 404
+
+
+def _rusak_linimasa(akun):
+    raise sqlite3.Error("rusak")
+
+
+def _rusak_terisi(slot_ids):
+    raise dsr.GalatJadwalPrivate("rusak")
+
+
+def test_galat_baca_linimasa_guru_tidak_menggagalkan_halaman_private(siap, admin, monkeypatch):
+    """Galat baca jadwal tetap saat memilih jam pola: halaman tetap 200 dan pola diberi tautan tawaran terpisah."""
+    _aktif(1)
+    pid = _ajukan_pola(1)
+    monkeypatch.setattr(tetap, "linimasa_aktif", _rusak_linimasa)
+    kode, isi, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200 and 'href="%s?id=%d"' % (ui.RUTE_TAWAR, pid) in isi
+
+
+def test_galat_baca_slot_terisi_tidak_menggagalkan_halaman_private(siap, admin, monkeypatch):
+    """Galat baca order slot terisi: halaman tetap 200 (status tampil tanpa nama anak)."""
+    monkeypatch.setattr(jpb, "order_per_slot", _rusak_terisi)
+    kode, _, _ = minta_admin(siap, RUTE, admin)
+    assert kode == 200

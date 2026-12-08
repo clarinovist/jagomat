@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import html
 import http.cookies
+import json
 import re
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -14,6 +16,7 @@ import auth
 import jadwal_admin_http as ah
 import jadwal_dasar as jd
 import kelas_kit
+import pesanan_alur as alur
 import pesanan
 import schema_jadwal
 from admin_pesanan_kit import login_admin, minta_admin
@@ -442,3 +445,14 @@ def test_layar_buat_kelompok_lewat_get_buat_satu(siap, admin):
 def test_buat_bernilai_tidak_dikenal_ditolak_404(siap, admin):
     kode, _, _ = minta_admin(siap, DAFTAR + "?buat=ya", admin)
     assert kode == 404
+
+
+def test_layar_buat_memuat_jam_sibuk_guru_dari_sesi_tersimpan(siap, admin):
+    """Pratinjau Buat kelompok: jam sibuk guru dibaca dari sesi tersimpan (skema asli) dan memuat pertemuan baru."""
+    hari = datetime.strptime(alur.waktu_sekarang()[:10], "%Y-%m-%d") + timedelta(days=14)
+    tanggal = hari.strftime("%Y-%m-%d")
+    _buat_kelompok(siap, admin, tanggal=tanggal, jam="09:00")
+    kode, isi, _ = minta_admin(siap, DAFTAR + "?buat=1", admin)
+    assert kode == 200 and 'data-sibuk="' in isi
+    peta = json.loads(html.unescape(re.search(r'data-sibuk="([^"]*)"', isi).group(1)))
+    assert tanggal + "T02:00:00" in [mulai for mulai, _selesai in peta[_guru()]]

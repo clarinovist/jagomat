@@ -20,7 +20,7 @@ TOKEN = {"csrf": "c", "tinjauan": "t"}
 OID_POLA = "kor_" + "d" * 32
 OID_SLOT = "kor_" + "c" * 32
 KINI = "2026-12-08T10:00:00"
-COPY_SETUJUI_DIKUNCI = ' disabled title="%s"' % html.escape(pv.COPY_BENTROK_SETUJUI, quote=True)
+COPY_SETUJUI_DIKUNCI = ' disabled title="%s"' % html.escape(pv.COPY_JAM_PENUH_SETUJUI, quote=True)
 
 
 def _token(pid=7, sid=1):
