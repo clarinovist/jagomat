@@ -11,6 +11,7 @@ admin tidak berubah; modul ini hanya menaruhnya di tempat baru.
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Optional, Sequence, Tuple
 
 import admin_guru_akun as G
@@ -47,6 +48,9 @@ COPY_KOSONG = "Belum ada guru"
 COPY_KOSONG_LANGKAH = "Buat akun guru pertama, lalu masukkan ke lembaga."
 COPY_KOSONG_FILTER = "Ganti filter."
 COPY_AKUN_LAMA = "akun lama (sebelum 23 Nov) tidak ada di sini."
+COPY_GALAT_DAFTAR_JUDUL = "Daftar guru tidak bisa dimuat"
+COPY_GALAT_DAFTAR_KALIMAT = "Berkas akun sedang dikunci oleh proses lain. Coba lagi."
+COPY_BELUM_AKTIF = "belum pernah aktif"
 COPY_AKUN_LAMA_TAUTAN = "Lihat di Anak & orang tua \u203a Akun lama"
 COPY_TANPA_JADWAL = "Jadwal tetap belum bisa dibaca sekarang."
 COPY_TANPA_PEMAKAIAN = "Pemakaian belum bisa dibaca sekarang."
@@ -180,7 +184,21 @@ def _sel_bintang(bintang, id_akun: str) -> str:
     return bintang_ui.sel_tabel(bintang, id_akun) if bintang is not None else '<span class="admin-redup">—</span>'
 
 
-def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhir: bool = False) -> str:
+def _aktif_sejak(aktivitas: Optional[str], kini: Optional[str]) -> str:
+    """"aktif N hari lalu" dari aktivitas sesi terakhir (waktu UTC naif, tanggal di depan); tanpa data = belum pernah aktif."""
+    try:
+        dulu = datetime.strptime((aktivitas or "")[:10], "%Y-%m-%d").date()
+        sekarang = datetime.strptime((kini or "")[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return COPY_BELUM_AKTIF
+    selisih = (sekarang - dulu).days
+    if selisih <= 0:
+        return "aktif hari ini"
+    return "aktif %d hari lalu" % selisih
+
+
+def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhir: bool = False,
+                 kini: Optional[str] = None) -> str:
     return (
         '<tr>'
         '<td data-l="Guru"><a href="%s">%s</a>%s<span class="admin-sel-sub">%s</span></td>'
@@ -195,7 +213,7 @@ def _baris_tabel(baris: B.BarisGuru, tersedia: bool, bintang=None, gagal_terakhi
         '</tr>'
         % (
             e(alamat_guru(baris.id_akun)), e(baris.pengguna), lencana_nonaktif(baris),
-            e(G.LABEL_ASAL.get(baris.asal, baris.asal)),
+            e(_aktif_sejak(baris.aktivitas_terakhir, kini)),
             _lembaga(baris), e(_kelas(baris.kelas)), baris.jumlah_anak,
             _jadwal_cell(baris, tersedia), _sinyal(baris), _terakhir_cell(baris, gagal_terakhir),
             _sel_bintang(bintang, baris.id_akun),
@@ -208,9 +226,14 @@ def _catatan_akun_lama(jumlah: int) -> str:
     if not jumlah:
         return ""
     return (
-        '<p class="admin-meta">%d %s <a class="admin-tautan-teks" href="%s">%s</a></p>'
+        '<p class="admin-meta">%d %s</p><p><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">%s</a></p>'
         % (jumlah, e(COPY_AKUN_LAMA), e(RUTE_AKUN_LAMA), e(COPY_AKUN_LAMA_TAUTAN))
     )
+
+
+def render_galat_daftar() -> str:
+    """Kartu galat daftar guru (mockup galatKartu): daftar yang gagal dibaca tidak menyamar sebagai daftar kosong."""
+    return admin_pola.galat_kartu(COPY_GALAT_DAFTAR_JUDUL, COPY_GALAT_DAFTAR_KALIMAT)
 
 
 def aksi_daftar(*, boleh_aksi: bool) -> str:
@@ -243,11 +266,12 @@ def _banner_daftar(pesan: str, penghargaan: Optional[bintang_ui.KondisiPengharga
 
 
 def render_daftar(data: B.HalamanGuru, *, boleh_aksi: bool = True,
-                  penghargaan: Optional[bintang_ui.KondisiPenghargaan] = None, pesan: str = "") -> str:
+                  penghargaan: Optional[bintang_ui.KondisiPenghargaan] = None, pesan: str = "",
+                  kini: Optional[str] = None) -> str:
     """Daftar guru les: chip filter (GET), tabel kartu, dan tautan akun lama; tombol buat ada di kepala (aksi_daftar)."""
     baca = "" if boleh_aksi else '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)
     baris = "".join(
-        _baris_tabel(item, data.jadwal_tersedia, data.bintang, data.gagal_terakhir) for item in data.item)
+        _baris_tabel(item, data.jadwal_tersedia, data.bintang, data.gagal_terakhir, kini) for item in data.item)
     if baris:
         tabel = _kartu_tabel(
             "Daftar guru",

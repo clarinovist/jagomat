@@ -314,11 +314,11 @@ def test_aksi_daftar_tanpa_hak_tulis_tidak_menampilkan_tombol():
     assert "+ Buat akun guru" in rumah.aksi_daftar(boleh_aksi=True)
 
 
-def test_tautan_akun_lama_di_kaki_guru_adalah_teks_biasa(siap):
+def test_tautan_akun_lama_di_kaki_guru_berbentuk_tombol_ikut_mockup(siap):
     token = _admin(siap)
     _, isi, _ = _minta(siap, RUTE, cookie=token)
-    assert 'class="admin-tautan-teks" href="/admin?section=siswa&amp;filter=akun_lama"' in isi
-    assert 'class="admin-tautan" href="/admin?section=siswa&amp;filter=akun_lama"' not in isi
+    assert 'class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin?section=siswa&amp;filter=akun_lama"' in isi
+    assert 'class="admin-tautan-teks" href="/admin?section=siswa&amp;filter=akun_lama"' not in isi
 
 
 # --- S3 (5 Des 2026): tampilan detail dan daftar guru ikut mockup -------------------------------
@@ -387,3 +387,32 @@ def test_render_bulk_awal_kelola_akun_ada_di_dalam_lipatan_csv():
     assert isi.startswith('<details class="admin-kartu"><summary>Buat banyak akun sekaligus (CSV)</summary>')
     assert isi.index("Kelola akun guru terpilih") < isi.index("</details>")
     assert "Tinjau CSV" in isi
+
+# Mockup 8 Des (guru daftar): sub nama "aktif N hari lalu", kartu galat, dan enam hal Guru terbaik.
+def test_aktif_sejak_menghitung_hari_dari_aktivitas_terakhir():
+    import admin_guru_rumah_pages as rp
+    assert rp._aktif_sejak("2026-12-05 10:00:00", "2026-12-08 09:00:00") == "aktif 3 hari lalu"
+    assert rp._aktif_sejak("2026-12-08 01:00:00", "2026-12-08 09:00:00") == "aktif hari ini"
+    assert rp._aktif_sejak(None, "2026-12-08 09:00:00") == "belum pernah aktif"
+
+
+def test_render_galat_daftar_guru_tidak_menyamar_sebagai_daftar_kosong():
+    import admin_guru_rumah_pages as rp
+    isi = rp.render_galat_daftar()
+    assert "Daftar guru tidak bisa dimuat" in isi and 'role="alert"' in isi
+    assert "Belum ada guru" not in isi
+
+
+def test_rincian_bintang_enam_hal_dan_belum_ada_data():
+    import admin_guru_bintang_pages as bp
+    import bintang_guru as bg
+    metrik = bg.Metrik(hadir=80, izin=1, ubah=0, keluhan=0, pengganti=(2, 3), lapor=90, lanjut=(3, 4))
+    isi = bp._rincian_html(metrik)
+    assert "<li>Hadir sesuai jadwal 80%</li>" in isi
+    assert "<li>Izin 1× · ganti jadwal 0×</li>" in isi
+    assert "<li>Keluhan tercatat 0×</li>" in isi
+    assert "<li>Terima tawaran pengganti 2 dari 3</li>" in isi
+    assert "<li>Laporan sesi tepat waktu 90%</li>" in isi
+    assert "<li>Murid lanjut paket 75%</li>" in isi
+    kosong = bp._rincian_html(None)
+    assert kosong.count("<li>") == 6 and "<li>Keluhan tercatat belum ada data</li>" in kosong

@@ -10,6 +10,7 @@ dulu tampil di daftar lama, jadi URL lama tidak menjadi 404 baru.
 """
 from __future__ import annotations
 
+import logging
 import secrets
 import sqlite3
 
@@ -32,6 +33,8 @@ import jadwal_admin_http as jah
 import lembaga_store
 import pesanan_alur as alur
 from admin_contracts import AKSI_BUAT_GURU, AKSI_HAPUS_LOGIN
+
+_log = logging.getLogger(__name__)
 
 SECTION = "guru"
 AKSI_TINJAU = frozenset(("account_password_reset", "account_session_revoke", AKSI_HAPUS_LOGIN))
@@ -163,13 +166,18 @@ def get(penangan, principal, query) -> None:
                 aksi_header=rumah.aksi_kepala(data, boleh_aksi=boleh_aksi),
             )
         sekarang = alur.waktu_sekarang()
-        data = B.baca_daftar(
-            kon, akun, mentah, path_admin=h._path_admin(), saring=query.get("status", "semua"),
-            sekarang=sekarang)
+        try:
+            data = B.baca_daftar(
+                kon, akun, mentah, path_admin=h._path_admin(), saring=query.get("status", "semua"),
+                sekarang=sekarang)
+        except sqlite3.Error as galat:
+            _log.warning("Guru: daftar tidak terbaca (%s)", type(galat).__name__)
+            return _kirim(penangan, principal, rumah.render_galat_daftar(), kode=503)
         penghargaan = penghargaan_http.kondisi_daftar(penangan, principal, kon, data.bintang, sekarang)
     boleh_aksi = principal.metode == "cookie"
     _kirim(penangan, principal,
-           rumah.render_daftar(data, boleh_aksi=boleh_aksi, penghargaan=penghargaan, pesan=query.get("pesan", "")),
+           rumah.render_daftar(data, boleh_aksi=boleh_aksi, penghargaan=penghargaan, pesan=query.get("pesan", ""),
+                               kini=sekarang),
            aksi_header=rumah.aksi_daftar(boleh_aksi=boleh_aksi))
 
 

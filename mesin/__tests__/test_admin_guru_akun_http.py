@@ -37,7 +37,7 @@ def test_daftar_menampilkan_guru_dengan_asal_dan_lembaga_tanpa_kredensial(isi_gu
     token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
     kode, isi, _ = _minta(isi_guru, "/admin?section=guru", cookie=token)
     assert kode == 200
-    for harap in (GURU_BARU, "Daftar sendiri", "Koordinator-C", "Jagomat", "Koordinator", "Belum masuk lembaga",
+    for harap in (GURU_BARU, "belum pernah aktif", "Koordinator-C", "Jagomat", "Koordinator", "Belum masuk lembaga",
                   'href="/admin?section=guru&amp;id=' + _id(GURU_BARU)):
         assert harap in isi, harap
     # K1: akun orang tua lama (peran guru tanpa lembaga, bukan daftar sendiri) tidak tampil di Guru.
@@ -158,3 +158,17 @@ def test_daftar_kelola_dan_tinjauan_guru_dengan_aktivitas_tidak_500(isi_guru):
         kode, isi, _ = _minta(isi_guru, alamat, cookie=token)
         assert kode == 200, (alamat, kode)
         assert GURU_BARU in isi
+
+def test_daftar_guru_gagal_baca_tampil_kartu_galat_503(isi_guru, monkeypatch):
+    import sqlite3
+    import admin_guru_baca as bacaan
+
+    def _baca_gagal(*_args, **_kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(bacaan, "baca_daftar", _baca_gagal)
+    token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
+    kode, isi, _ = _minta(isi_guru, "/admin?section=guru", cookie=token)
+    assert kode == 503
+    assert "Daftar guru tidak bisa dimuat" in isi and 'role="alert"' in isi
+    assert "Belum ada guru" not in isi

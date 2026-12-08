@@ -6,7 +6,7 @@ pengaturan_les (gagal baca = bobot bawaan mockup). Semua kegagalan sumber ditang
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Mapping, Sequence, Tuple
 
 import bintang_guru as B
@@ -23,6 +23,7 @@ class RingkasBintang:
     belum: Tuple[str, ...]
     gagal: Tuple[str, ...]
     bobot: Mapping[str, int]
+    metrik: Mapping[str, B.Metrik] = field(default_factory=dict)
 
 
 def _bobot(kon) -> Mapping[str, int]:
@@ -41,4 +42,5 @@ def ringkas(kon, guru: Sequence[Tuple[str, str, bool]], kini: str, *, path_admin
     nama = {i: n for i, n in aktif}
     # Hal yang tidak punya data pada SATU PUN guru aktif = "belum dihitung" (hadir, keluhan, laporan selalu begini).
     belum = tuple(k for k in B.KOMPONEN if all(k in h.belum for h in hasil.values()))
-    return RingkasBintang(hasil, tuple(B.peringkat(hasil, nama)), nama, baca.bulan.label, belum, baca.gagal, bobot)
+    return RingkasBintang(hasil, tuple(B.peringkat(hasil, nama)), nama, baca.bulan.label, belum, baca.gagal, bobot,
+                          baca.metrik)

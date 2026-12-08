@@ -64,6 +64,41 @@ def _kolom_penghargaan(urutan: int, id_akun: str, penghargaan: Optional[KondisiP
     return form
 
 
+COPY_BELUM_DATA = "belum ada data"
+
+
+def _persen(nilai) -> str:
+    return COPY_BELUM_DATA if nilai is None else "%d%%" % nilai
+
+
+def _kali(nilai) -> str:
+    return COPY_BELUM_DATA if nilai is None else "%d×" % nilai
+
+
+def _pasangan(nilai) -> str:
+    return COPY_BELUM_DATA if nilai is None else "%d dari %d" % nilai
+
+
+def _rasio_persen(nilai) -> str:
+    if nilai is None or nilai[1] <= 0:
+        return COPY_BELUM_DATA
+    return "%d%%" % round(100 * nilai[0] / nilai[1])
+
+
+def _rincian_html(metrik) -> str:
+    """Enam hal bintang seperti mockup; hal tanpa data tampil "belum ada data", bukan 0 (sesuai bintang_guru)."""
+    m = metrik if metrik is not None else B.Metrik()
+    butir = (
+        "Hadir sesuai jadwal %s" % _persen(m.hadir),
+        "Izin %s · ganti jadwal %s" % (_kali(m.izin), _kali(m.ubah)),
+        "Keluhan tercatat %s" % _kali(m.keluhan),
+        "Terima tawaran pengganti %s" % _pasangan(m.pengganti),
+        "Laporan sesi tepat waktu %s" % _persen(m.lapor),
+        "Murid lanjut paket %s" % _rasio_persen(m.lanjut),
+    )
+    return '<ul class="admin-meta admin-guru-rincian">%s</ul>' % "".join("<li>%s</li>" % e(t) for t in butir)
+
+
 def _item(urutan: int, id_akun: str, ringkas: GB.RingkasBintang, alamat: Callable[[str], str],
           penghargaan: Optional[KondisiPenghargaan], form: str) -> str:
     hasil = ringkas.hasil[id_akun]
@@ -71,8 +106,9 @@ def _item(urutan: int, id_akun: str, ringkas: GB.RingkasBintang, alamat: Callabl
     return (
         '<li class="admin-antrean-item"><div class="admin-antrean-isi"><span class="admin-meta">Peringkat %d</span>'
         '<b><a href="%s">%s</a></b><span>%s %s</span><span class="admin-meta">%s</span>'
-        '<div class="admin-chip-baris">%s</div>%s</div></li>'
-        % (urutan, e(alamat(id_akun)), e(ringkas.nama[id_akun]), BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)), chip,
+        '%s<div class="admin-chip-baris">%s</div>%s</div></li>'
+        % (urutan, e(alamat(id_akun)), e(ringkas.nama[id_akun]), BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)),
+           _rincian_html(ringkas.metrik.get(id_akun)), chip,
            _kolom_penghargaan(urutan, id_akun, penghargaan, form))
     )
 
