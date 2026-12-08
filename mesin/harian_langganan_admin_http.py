@@ -121,11 +121,12 @@ def _get_detail(penangan, principal) -> None:
               and nominal_kembar.lain("harian", detail["nominal"], kini))
     nama = bayar_semua.nama_anak((detail["siswa_id"],))
     anak = vp.label_anak(nama.get(detail["siswa_id"]), detail["siswa_id"])
+    rusak = bukti_umum._berkas_rusak(detail, bukti_id, _muat_bukti)
     _kirim(penangan, principal, ui.halaman_detail(
         detail, forms, baca_saja=principal.metode != "cookie", kembar=kembar, nama_anak=nama,
         sekarang=bukti_umum._sekarang_epoch(kini), bukti_id=bukti_id,
         bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id),
-        sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI)),
+        sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI), berkas_rusak=rusak),
         jejak=vp.remah_bukti(anak),
         skrip_tambahan=admin_verifikasi_browser.SKRIP_KUNCI_SETUJU)
 

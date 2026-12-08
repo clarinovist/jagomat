@@ -93,8 +93,9 @@ def _hidden(token: Token) -> str:
 def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:
     """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
-            '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(token), sandi, vp.cek_nominal()))
+            '<button class="admin-tombol" type="submit">Setujui transfer</button>%s</form>'
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(token), sandi, vp.cek_nominal(),
+               vp._bantu_setujui()))
 
 
 def _form_tolak(token: Token, sandi: str = vp.SANDI) -> str:
@@ -173,7 +174,8 @@ def _daftar_bukti(detail: Mapping) -> tuple:
 def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
                    kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None,
                    sekarang: Optional[float] = None, bukti_id: Optional[str] = None,
-                   bukti_berikut: Optional[Tuple[str, int]] = None, sandi: str = vp.SANDI) -> str:
+                   bukti_berikut: Optional[Tuple[str, int]] = None, sandi: str = vp.SANDI,
+                   berkas_rusak: bool = False) -> str:
     """Isi detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
 
     `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC).
@@ -200,6 +202,7 @@ def halaman_detail(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool
                             hasil_html=vp.kartu_hasil(_diputuskan(detail["status"])),
                             catatan_nominal_html='%s<p class="admin-meta">%s</p>' % (
                                 _status(detail), e(COPY_CATATAN_NOMINAL)),
-                            alasan_tolak=vp.tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
+                            alasan_tolak=vp.tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut,
+                            berkas_rusak=berkas_rusak)
             + kembali + catatan_hapus + sesi
             + _riwayat(detail["keputusan"]))

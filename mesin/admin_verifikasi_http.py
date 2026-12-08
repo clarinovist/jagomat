@@ -142,19 +142,20 @@ def _baca_detail(order_id: str):
     return {**detail, "akun_nama": nama} if nama else detail
 
 
-def _berkas_rusak(detail, bukti_id: Optional[str]) -> bool:
+def _berkas_rusak(detail, bukti_id: Optional[str], muat=None) -> bool:
     """True bila berkas bukti yang sedang dilihat hilang atau tidak cocok (kartu galat, Setujui disembunyikan).
 
+    `muat` = pemuat berkas milik modul pemanggil (harian/kelas punya sendiri); None = pemuat Peta.
     Bukti terhapus tidak dihitung rusak (kartu retensi sudah tampil). Galat baca DB tidak menjatuhkan halaman.
     """
     pilih = bukti_id or detail.get("bukti_terakhir_id")
     if pilih is None:
         return False
     meta = next((b for b in detail["bukti"] if str(b.get("id")) == str(pilih)), None)
-    if meta is None or meta["keadaan"] == "dihapus":
+    if meta is None or meta.get("keadaan") == "dihapus":
         return False
     try:
-        return _muat_bukti(int(pilih)) is None
+        return (muat or _muat_bukti)(int(pilih)) is None
     except bukti_berkas.BuktiBerkasError:
         return True
     except _GALAT_BACA:

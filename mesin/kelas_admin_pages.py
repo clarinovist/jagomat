@@ -184,8 +184,9 @@ def tautan_private(menunggu: int) -> str:
 def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:
     """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
-            '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), vp._hidden(*token), sandi, vp.cek_nominal()))
+            '<button class="admin-tombol" type="submit">Setujui transfer</button>%s</form>'
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), vp._hidden(*token), sandi, vp.cek_nominal(),
+               vp._bantu_setujui()))
 
 
 def _form_tolak(token: Token, sandi: str = vp.SANDI) -> str:
@@ -269,7 +270,8 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
                    kembar: bool = False, nama_anak: Optional[Mapping[int, str]] = None,
                    sekarang: Optional[float] = None, bukti_id: Optional[str] = None,
                    bukti_berikut: Optional[Tuple[str, int]] = None,
-                   alasan_tolak: Optional[Mapping] = None, sandi: str = vp.SANDI) -> str:
+                   alasan_tolak: Optional[Mapping] = None, sandi: str = vp.SANDI,
+                   keputusan: Sequence[Mapping] = (), berkas_rusak: bool = False) -> str:
     """Detail verifikasi. Form hanya bila `forms` ada dan tagihan menunggu; `baca_saja` memberi catatan tanpa sesi.
 
     `kembar` = nominal yang sama juga dipegang tagihan produk lain (spanduk sebelum ACC). `sekarang` = epoch untuk
@@ -294,5 +296,6 @@ def halaman_detail(item: k.ItemAntrean, tagihan: k.TagihanKelas, bukti: Sequence
                             hasil_html=vp.kartu_hasil(_diputuskan(tagihan.status)),
                             catatan_nominal_html='%s<p class="admin-meta">%s</p>%s' % (
                                 _status(tagihan), e(COPY_CATATAN_NOMINAL), _rincian(tagihan)),
-                            alasan_tolak=alasan_tolak, lanjut=bukti_berikut)
-            + kembali + sesi)
+                            alasan_tolak=alasan_tolak, lanjut=bukti_berikut,
+                            berkas_rusak=berkas_rusak)
+            + kembali + sesi + vp._riwayat(keputusan))

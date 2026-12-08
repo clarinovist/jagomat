@@ -242,6 +242,7 @@ def _get_detail(penangan, principal) -> None:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
     if detail is None:
         return h._tidak_ada(penangan)
+    rusak = bukti_umum._berkas_rusak(detail, bukti_id, _muat_bukti)
     kembar = (detail["status"] == dasar.STATUS_MENUNGGU
               and nominal_kembar.lain("kelas", detail["total"], kini))
     nama_anak = bayar_semua.nama_anak((detail["siswa_id"],))
@@ -250,7 +251,8 @@ def _get_detail(penangan, principal) -> None:
                             sekarang=bukti_umum._sekarang_epoch(kini), bukti_id=bukti_id,
                             bukti_berikut=bukti_umum.bukti_berikutnya(h._path_admin(), kini, order_id),
                             alasan_tolak=verifikasi_ui.tolak_terakhir(detail["keputusan"]),
-                            sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI))
+                            sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI),
+                            berkas_rusak=rusak, keputusan=detail["keputusan"])
     if principal.metode == "cookie":
         kelompok, ringkas, tersedia = [], None, False
         try:
