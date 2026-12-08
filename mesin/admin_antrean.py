@@ -1,10 +1,12 @@
 """Kumpulan antrean "Perlu ditangani" per item; read-only, tanpa migrasi atau tulis."""
 from __future__ import annotations
 
+import dataclasses
 from typing import Optional, Tuple
 
 import admin_labels as L
 import admin_operations
+import admin_pembayaran_semua
 import admin_queries as Q
 import admin_store
 import admin_antrean_bayar
@@ -64,38 +66,80 @@ def _ringkas_ref(ref) -> str:
     return teks if len(teks) <= 16 else "%s…%s" % (teks[:8], teks[-6:])
 
 
-def _item_transfer_satu(transfer, sekarang: float, judul: str = "Transfer menunggu verifikasi",
-                       rute: str = admin_verifikasi_pages.RUTE_VERIFIKASI) -> ItemAntrean:
-    waktu_unggah = transfer.diunggah + "Z" if transfer.diunggah else None  # ledger UTC naif; L.waktu menganggap WIB
+MIME_PDF = "application/pdf"
+
+
+def _judul_bukti(baris) -> str:
+    return "%s · %s (#%s)" % (admin_pembayaran_semua.label_jenis(baris.jenis), baris.nama_anak, baris.siswa_id)
+
+
+def _sub_bukti(baris) -> str:
+    """Nominal, lalu "diunggah ulang" bila bukti lebih dari satu, lalu "PDF" bila berkasnya PDF (mockup Hari ini)."""
+    bagian = [rupiah(baris.nominal) if baris.nominal else "nominal belum tercatat"]
+    if (baris.jumlah_bukti or 0) > 1:
+        bagian.append("diunggah ulang")
+    if baris.mime_bukti == MIME_PDF:
+        bagian.append("PDF")
+    return " · ".join(bagian)
+
+
+def _deskripsi_lama(transfer, waktu_unggah) -> str:
     nominal = rupiah(transfer.nominal) if transfer.nominal else "nominal belum tercatat"
     unggah = ("bukti diunggah %s" % L.tanggal(waktu_unggah) if L.waktu(waktu_unggah)
               else "waktu unggah bukti tidak tercatat")
+    return "%s · %s. Cocokkan dengan mutasi rekening sebelum menyetujui." % (nominal, unggah)
+
+
+def _teks_bukti(transfer, waktu_unggah, judul: str, baris) -> Tuple[str, str]:
+    """Judul dan sub baris bukti. Tanpa baris pembayaran (order di luar batas baca) judul dan sub lama dipakai."""
+    if baris is None:
+        return judul, _deskripsi_lama(transfer, waktu_unggah)
+    return _judul_bukti(baris), _sub_bukti(baris)
+
+
+def _item_transfer_satu(transfer, sekarang: float, judul: str = "Transfer menunggu verifikasi",
+                       rute: str = admin_verifikasi_pages.RUTE_VERIFIKASI, baris=None) -> ItemAntrean:
+    waktu_unggah = transfer.diunggah + "Z" if transfer.diunggah else None  # ledger UTC naif; L.waktu menganggap WIB
+    judul_tampil, deskripsi = _teks_bukti(transfer, waktu_unggah, judul, baris)
     return ItemAntrean(
-        "mendesak", judul,
-        "%s · %s. Cocokkan dengan mutasi rekening sebelum menyetujui." % (nominal, unggah),
+        "mendesak", judul_tampil, deskripsi,
         "%s?order=%s" % (rute, transfer.order_id),
         "Periksa", "Order", _ringkas_ref(transfer.order_id), _umur_hari(waktu_unggah, sekarang),
     )
 
 
-def _item_transfer(path_admin, sekarang: float) -> Tuple[ItemAntrean, ...]:
+def _pengayaan_bukti(path_admin, sekarang: float) -> dict:
+    """Order menunggu verifikasi -> baris pembayaran semua dengan nama anak. Galat baca = {} (judul lama dipakai)."""
+    try:
+        baris, _gagal = admin_pembayaran_semua.baca(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
+    except admin_transfer_menunggu.GALAT_BACA:
+        return {}
+    ids = sorted({b.siswa_id for b in baris if b.siswa_id is not None})
+    kamus = admin_antrean_nama.nama_siswa(ids)
+    return {b.order_id: dataclasses.replace(b, nama_anak=admin_antrean_nama.nama_anak(kamus, b.siswa_id))
+            for b in baris if b.status == admin_pembayaran_semua.S_MENUNGGU and b.siswa_id is not None}
+
+
+def _item_transfer(path_admin, sekarang: float, pembayaran: dict) -> Tuple[ItemAntrean, ...]:
     """Satu item mendesak per transfer menunggu, terlama dulu. Transfer belum terpasang/galat baca = ()."""
     try:
         menunggu = admin_transfer_menunggu.baca(path_admin, admin_transfer_menunggu.waktu_iso(sekarang))
     except admin_transfer_menunggu.GALAT_BACA:
         return ()
-    return tuple(_item_transfer_satu(t, sekarang) for t in menunggu)
+    return tuple(_item_transfer_satu(t, sekarang, baris=pembayaran.get(t.order_id)) for t in menunggu)
 
 
-def _item_bayar_lain(path_admin, sekarang: float):
+def _item_bayar_lain(path_admin, sekarang: float, pembayaran: dict):
     """(item Latihan Harian, item Paket Belajar): bukti menunggu di jalur selain Peta, terlama dulu."""
     harian = admin_antrean_bayar.harian_menunggu(admin_transfer_menunggu.waktu_iso(sekarang))
     kelas = admin_antrean_bayar.kelas_menunggu(path_admin)
     return (
         tuple(_item_transfer_satu(t, sekarang, admin_antrean_bayar.JUDUL_HARIAN,
-                                  harian_langganan_admin_pages.RUTE_VERIFIKASI) for t in harian),
+                                  harian_langganan_admin_pages.RUTE_VERIFIKASI,
+                                  baris=pembayaran.get(t.order_id)) for t in harian),
         tuple(_item_transfer_satu(t, sekarang, admin_antrean_bayar.JUDUL_KELAS,
-                                  kelas_admin_pages.RUTE_VERIFIKASI) for t in kelas),
+                                  kelas_admin_pages.RUTE_VERIFIKASI,
+                                  baris=pembayaran.get(t.order_id)) for t in kelas),
     )
 
 
@@ -315,8 +359,9 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     `semua` memuat seluruh butir; `item` dipotong ``BATAS_BARIS`` untuk tampilan lama. `total` menghitung baris
     (operasi memakai jumlah sebenarnya dari sumbernya, bukan baris yang terbaca; WA dan Guru = satu baris per butir).
     """
-    transfer = _item_transfer(path_admin, sekarang)
-    harian, kelas = _item_bayar_lain(path_admin, sekarang)
+    pembayaran = _pengayaan_bukti(path_admin, sekarang)
+    transfer = _item_transfer(path_admin, sekarang, pembayaran)
+    harian, kelas = _item_bayar_lain(path_admin, sekarang, pembayaran)
     operasi, total_operasi, tersedia = _item_operasi_semua(path_admin, sekarang)
     if not tersedia:
         operasi = _fallback_operasi(path_admin)

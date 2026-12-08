@@ -114,13 +114,14 @@ def test_antrean_memuat_harian_dan_kelas_sebagai_mendesak_dengan_tautan_halaman_
     antrean = _kumpulkan(db_kelas)
     assert (antrean.harian_menunggu, antrean.kelas_menunggu, antrean.transfer_menunggu) == (1, 1, 0)
     assert antrean.mendesak == 2 and antrean.perlu_keputusan == 2 and antrean.total == 2
-    judul = {i.judul: i for i in antrean.item}
-    item_harian = judul["Langganan Latihan Harian: transfer menunggu verifikasi"]
-    item_kelas = judul["Paket Belajar: transfer menunggu verifikasi"]
+    per_rute = {i.jalur.split("?")[0]: i for i in antrean.item}
+    item_harian = per_rute["/admin/langganan/verifikasi"]
+    item_kelas = per_rute["/admin/kelas/verifikasi"]
+    assert item_harian.judul.startswith("Latihan Harian · Anak Uji (#") and item_kelas.judul.startswith("Paket Belajar · ")
     assert item_harian.jalur == "/admin/langganan/verifikasi?order=" + harian["order_id"]
     assert item_kelas.jalur == "/admin/kelas/verifikasi?order=" + kelas.order_id
     assert {item_harian.tingkat, item_kelas.tingkat} == {"mendesak"}
-    assert "Rp" in item_harian.deskripsi and "Anak Uji" not in item_harian.deskripsi
+    assert "Rp" in item_harian.deskripsi and "Anak Uji" not in item_harian.deskripsi  # nama hanya di judul
 
 
 def test_antrean_tanpa_bukti_menunggu_tidak_menambah_hitungan(belajar, db_kelas):
