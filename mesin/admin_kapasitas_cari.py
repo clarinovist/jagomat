@@ -121,7 +121,8 @@ def _form(cari: Optional[Cari], tersembunyi: Mapping[str, str]) -> str:
 def _tautan_tawar(cari: Cari, jam: str, tersembunyi: Mapping[str, str]) -> str:
     """GET ke halaman yang sama dengan jam terpilih."""
     kueri = urlencode({**tersembunyi, "cj_kelas": cari.kelas, "cj_a": cari.hari_a, "cj_b": cari.hari_b, "cj_tawar": jam})
-    return '<a class="admin-tautan" href="%s?%s#h-tawarkan">%s</a>' % (RUTE, _e(kueri), _e(tawarkan.COPY_TOMBOL))
+    return ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s?%s#h-tawarkan">%s</a>'
+            % (RUTE, _e(kueri), _e(tawarkan.COPY_TOMBOL)))
 
 
 def _hasil(cari: Cari, hasil: Hasil, tersembunyi: Optional[Mapping[str, str]] = None) -> str:

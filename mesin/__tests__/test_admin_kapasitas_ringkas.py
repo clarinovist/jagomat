@@ -107,7 +107,7 @@ def test_ringkas_ubah_menggabungkan_selisih_dan_tanggal_mulai():
 
     # Assert
     assert hasil == {"guru": "akun_" + "a" * 32, "nama": "Kak Bayu", "selisih": "Hapus Jumat 16.00–17.00",
-                     "mulai": "4 Jan", "dampak": "1 sesi terdampak: Kelompok Data (Jumat 16.00)"}
+                     "mulai": "4 Jan", "diajukan": "", "dampak": "1 sesi terdampak: Kelompok Data (Jumat 16.00)"}
 
 
 def test_ringkas_ubah_tanpa_selisih_dan_dampak_belum_terhitung():
@@ -116,3 +116,26 @@ def test_ringkas_ubah_tanpa_selisih_dan_dampak_belum_terhitung():
     hasil = ringkas.ringkas_ubah(usulan)
 
     assert hasil["selisih"] == "Tanpa perubahan jam" and hasil["mulai"] == "" and hasil["dampak"] is None
+
+
+def test_ringkas_ubah_memuat_tanggal_pengajuan_wib_seperti_mockup():
+    # Arrange: diajukan 30 Nov 2026 18.00 UTC = 1 Des 2026 01.00 WIB
+    usulan = {"guru": "g1", "nama": "Guru Contoh", "selisih": ["tambah Rabu 15.00-17.00"], "mulai": date(2026, 12, 10),
+              "dampak": "", "dibuat": "2026-11-30T18:00:00"}
+
+    # Act
+    hasil = ringkas.ringkas_ubah(usulan)
+
+    # Assert
+    assert hasil["diajukan"] == "1 Des"
+
+
+def test_ringkas_ubah_tanpa_tanggal_pengajuan_mengosongkan_diajukan():
+    # Arrange
+    usulan = {"guru": "g1", "nama": "Guru Contoh", "selisih": [], "mulai": None, "dampak": "", "dibuat": None}
+
+    # Act
+    hasil = ringkas.ringkas_ubah(usulan)
+
+    # Assert
+    assert hasil["diajukan"] == ""

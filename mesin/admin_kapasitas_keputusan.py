@@ -47,6 +47,8 @@ def _baris(prioritas: str, label: str, judul: str, sub: str, aksi_html: str) -> 
 def sub_ubah(b: Mapping) -> str:
     """Tanggal mulai dan dampak usulan (selisih sudah di judul). Dampak tetap tampil agar Setujui yang terkunci punya alasannya."""
     bagian = ["mulai %s" % b["mulai"]] if b.get("mulai") else []
+    if b.get("diajukan"):
+        bagian.append("diajukan %s" % b["diajukan"])
     dampak = b.get("dampak")
     if dampak is None:
         bagian.append(tp.COPY_DAMPAK_GALAT)

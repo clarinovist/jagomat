@@ -7,10 +7,12 @@ bila tidak, None dan kotak sorotan disembunyikan.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import guru_jadwal_tetap_aturan as aturan
 import guru_jadwal_tetap_selisih as selisih
+import jadwal_dasar as jd
 import kapasitas
 
 PetaPekan = Mapping[Tuple[int, int], kapasitas.Sel]
@@ -77,10 +79,19 @@ def kalimat_sorotan(peta_pekan: PetaPekan) -> Optional[str]:
         _periode(menit), jam, _rentang_angka(nilai))
 
 
+def _tanggal_diajukan(dibuat: Optional[str]) -> str:
+    """Tanggal pengajuan usulan seperti mockup ("1 Des", WIB); waktu tersimpan UTC baku. Kosong bila tidak ada."""
+    if not dibuat:
+        return ""
+    waktu = datetime.strptime(dibuat, jd.FORMAT_BAKU).replace(tzinfo=timezone.utc).astimezone(jd.WIB)
+    return selisih.tanggal_pendek(waktu.date())
+
+
 def ringkas_ubah(usulan: Mapping) -> Dict[str, object]:
     """Baris ringkas satu usulan jadwal tetap yang menunggu (dari `admin_tetap_pengajuan.data`, baca-saja)."""
     mulai = usulan.get("mulai")
     return {"guru": usulan["guru"], "nama": usulan["nama"],
             "selisih": "; ".join(usulan.get("selisih") or ()) or COPY_TANPA_PERUBAHAN_JAM,
             "mulai": selisih.tanggal_pendek(mulai) if mulai else "",
+            "diajukan": _tanggal_diajukan(usulan.get("dibuat")),
             "dampak": usulan.get("dampak")}
