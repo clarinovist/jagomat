@@ -12,6 +12,7 @@ from typing import Dict, Optional, Tuple
 
 import contest_event as CE
 import contest_guru_pages as H
+import design_tokens as T
 import contest_paket as PK
 import guru_lomba_baca as baca
 import guru_v2_shell as S
@@ -33,9 +34,56 @@ TEKS_KOSONG = "Tidak ada anak lain yang bisa ditugaskan."
 TEKS_BELUM_ANAK = "Belum ada anak yang kamu tugaskan ke lomba ini."
 TEKS_HASIL = "Catat hasil setelah lomba. Hanya anak yang sudah ditugaskan ke Lomba ini."
 TEKS_HASIL_TAMPIL = "Hasil tampil di halaman orang tua dan riwayat anak. Tidak wajib diisi."
+TEKS_TUGASKAN_BANTU = "Hanya anak yang kamu pegang. Anak langsung melihat Mode Lomba di berandanya."
+JUDUL_DAFTAR = "Anak di lomba ini"
+LABEL_TUGASKAN = "Tugaskan anak"
 # "Tidak ikut" hanya bila DB sudah termigrasi; bawaan halaman = tanpa "Tidak ikut" (fail-closed).
 KODE_HASIL_TANPA_TIDAK_IKUT: Tuple[str, ...] = tuple(
     kode for kode in hasil_resmi.LABEL_HASIL if kode != hasil_resmi.HASIL_TIDAK_IKUT)
+
+
+_L = ".%slomba-g" % P
+_GAYA = f"""<style>
+{_L} .{P}pilih-ev {{ display: flex; align-items: center; gap: {T.SP_2}; margin: 0; }}
+{_L} .{P}pilih-ev select {{ min-width: 220px; min-height: {T.TARGET_SENTUH}; border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL};
+  border-radius: {T.RADIUS_KARTU}; padding: 0 10px; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; font: inherit; }}
+{_L} .{P}guru-dua {{ grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }}
+{_L} .{P}laci-t {{ margin: 0 0 10px; }}
+{_L} .{P}laci-t > summary {{ list-style: none; display: inline-flex; }}
+{_L} .{P}laci-t > summary::-webkit-details-marker {{ display: none; }}
+{_L} .{P}laci-t[open] {{ background: {T.PG_SEL_KALENDER}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU}; padding: 10px 12px; }}
+{_L} .{P}laci-t form {{ display: flex; flex-direction: column; align-items: flex-start; gap: {T.SP_2}; margin-top: {T.SP_2}; }}
+{_L} .{P}anak-l {{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: {T.SP_2}; }}
+{_L} .{P}anak-b {{ display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "av nama skor" "av chip chip";
+  gap: 4px 12px; align-items: center; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
+  border-radius: 14px; padding: 10px 12px; color: inherit; text-decoration: none; }}
+{_L} .{P}anak-b:hover {{ border-color: {T.AKSEN_TEAL_TUA}; }}
+{_L} .{P}anak-b[aria-current="true"] {{ border: 2px solid {T.AKSEN_TEAL_TUA}; background: {T.ANAK_HEADER_AVATAR_LATAR}; }}
+{_L} .{P}anak-b .{P}av {{ grid-area: av; }}
+{_L} .{P}ab-nama {{ grid-area: nama; min-width: 0; }}
+{_L} .{P}ab-skor {{ grid-area: skor; text-align: right; }}
+{_L} .{P}anak-b .{P}chip {{ grid-area: chip; justify-self: start; }}
+{_L} .{P}ab-nama b, {_L} .{P}ab-skor b {{ display: block; font-family: {T.FONT_HEADLINE}; font-weight: 800;
+  font-size: {T.UKURAN_TEKS_BANTUAN}; font-variant-numeric: tabular-nums; }}
+{_L} .{P}ab-nama small, {_L} .{P}ab-skor small {{ font-size: {T.UKURAN_TEKS_META}; color: {T.PG_SUBTLE}; }}
+{_L} .{P}panel-anak {{ display: flex; flex-direction: column; gap: {T.SP_3}; }}
+{_L} .{P}panel-anak h2 .{P}sub, {_L} .{P}panel-anak h3 .{P}sub {{ font-weight: 400; font-family: {T.FONT_BODY};
+  font-size: {T.UKURAN_TEKS_CATATAN}; color: {T.PG_SUBTLE}; }}
+{_L} .{P}panel-anak .{P}riw a {{ color: inherit; font-weight: 700; }}
+{_L} .{P}riw li.{P}redup {{ color: {T.PG_SUBTLE}; }}
+{_L} .{P}riw li.{P}redup b {{ text-decoration: line-through; }}
+{_L} details.{P}atur {{ border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; padding: 0 12px;
+  background: {T.PG_SEL_KALENDER}; }}
+{_L} details.{P}atur > summary {{ cursor: pointer; min-height: {T.TARGET_SENTUH}; display: flex; align-items: center;
+  font-family: {T.FONT_HEADLINE}; font-weight: 800; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.AKSEN_TEAL_TUA}; }}
+{_L} details.{P}atur[open] {{ padding-bottom: 12px; }}
+{_L} .{P}panel-anak .{P}bar-m .{P}bar i {{ background: {T.AKSEN_TEAL_TUA}; }}
+@media (max-width: 44rem) {{ {_L} .{P}guru-dua {{ grid-template-columns: 1fr; }} {_L} .{P}judul-baris > div {{ min-width: 0; max-width: 100%; }}
+  {_L} .{P}pilih-ev {{ flex-wrap: wrap; max-width: 100%; }} {_L} .{P}pilih-ev label {{ min-width: 0; flex: 1 1 12rem; }}
+  {_L} .{P}pilih-ev select {{ min-width: 0; width: 100%; }} }}
+{_L} .{P}hasil-l h2 {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
+</style>"""
 
 
 def _e(nilai) -> str:
@@ -76,16 +124,18 @@ def _opsi_event(pilihan: baca.PilihanEvent, terpilih: str) -> str:
 
 
 def _pemilih(data: baca.HalamanLomba) -> str:
-    """Pemilih event: GET tanpa token. Daftar = event aktif lalu arsip yang punya anak guru ini (draf tidak pernah)."""
+    """Pemilih event di kanan judul: GET tanpa token. Daftar = event aktif lalu arsip milik anak guru ini (tanpa draf)."""
     opsi = "".join(_opsi_event(p, data.event_id) for p in data.pilihan)
-    return S.kartu('<form method="get" action="%s"><label>Event <select name="event">%s</select></label> '
-                   '<button class="%st %st-teal" type="submit">Buka</button></form>' % (RUTE, opsi, P, P))
+    return ('<form class="%spilih-ev" method="get" action="%s"><label><span class="%ssr">Event</span>'
+            '<select name="event">%s</select></label> <button class="%st %st-garis %st-kecil" type="submit">Buka</button>'
+            '</form>' % (P, RUTE, P, opsi, P, P, P))
 
 
 def _kepala(data: baca.HalamanLomba) -> str:
+    """Judul "Lomba" seperti mockup; nama event, tanggal, dan hitung mundur di subjudul; pemilih event di kanan."""
     tanggal = CE.tanggal_teks(data.paket)
-    rincian = " · ".join(x for x in (tanggal, _hitung_mundur(data.hari_lagi)) if x)
-    return S.judul(data.paket.nama, sub=rincian)
+    rincian = " · ".join(x for x in (data.paket.nama, tanggal, _hitung_mundur(data.hari_lagi)) if x)
+    return S.judul(JUDUL, sub=rincian, kanan=_pemilih(data))
 
 
 def _ubin(angka: str, label: str) -> str:
@@ -101,7 +151,7 @@ def _ringkasan(data: baca.HalamanLomba) -> str:
     ubin = (_ubin(str(len(data.ditugaskan)), "anak kamu ditugaskan") + latihan
             + _ubin(str(data.simulasi_minggu_ini), "simulasi selesai")
             + _ubin(str(data.belum_latihan), "anak belum latihan %d hari" % baca.HARI_BELUM_LATIHAN))
-    return S.kartu('<h2>Ringkasan minggu ini</h2><div class="%sring4">%s</div>' % (P, ubin))
+    return '<div class="%sring4" aria-label="Ringkasan minggu ini">%s</div>' % (P, ubin)
 
 
 def _chip_status(anak: baca.AnakLomba) -> str:
@@ -113,20 +163,22 @@ def _chip_status(anak: baca.AnakLomba) -> str:
     return ""
 
 
-def _baris_anak(anak: baca.AnakLomba, event_id: str, aktif: bool) -> str:
-    terbaik = ('<span class="%ssub">%d/%d terbaik</span>' % (P, anak.terbaik, PK.JUMLAH_SOAL_WAJIB)
-               if anak.terbaik is not None else "")
-    atur = S.tombol("Atur", H.alamat_panel(event_id, anak.siswa_id), gaya="garis", kecil=True) if aktif else ""
-    return ('<li class="%sbaris"><strong>%s</strong> <span class="%ssub">%s · %s</span> %s %s %s</li>'
-            % (P, _e(anak.nama), P, _e(_label_kelas(anak.kelas)),
-               _e(_latihan_guru(anak.sesi_minggu_ini, anak.target_minggu_ini)), terbaik, _chip_status(anak), atur))
+def _isi_baris(anak: baca.AnakLomba) -> str:
+    """Avatar, nama + kelas + latihan, nilai terbaik, dan chip status (urutan mockup `anak-b`)."""
+    avatar = '<span class="%sav%s" aria-hidden="true">%s</span>' % (
+        P, " amber" if anak.belum_latihan else "", _e(anak.nama[:1].upper()))
+    nama = '<span class="%sab-nama"><b>%s</b><small>%s · %s</small></span>' % (
+        P, _e(anak.nama), _e(_label_kelas(anak.kelas)), _e(_latihan_guru(anak.sesi_minggu_ini, anak.target_minggu_ini)))
+    skor = ('<span class="%sab-skor"><b>%d/%d</b><small>terbaik</small></span>' % (P, anak.terbaik, PK.JUMLAH_SOAL_WAJIB)
+            if anak.terbaik is not None else "")
+    return avatar + nama + skor + _chip_status(anak)
 
 
-def _daftar(data: baca.HalamanLomba) -> str:
-    if not data.ditugaskan:
-        return S.kartu('<h2>Anak yang ditugaskan</h2><p class="%ssub">%s</p>' % (P, TEKS_BELUM_ANAK))
-    baris = "".join(_baris_anak(a, data.event_id, data.aktif) for a in data.ditugaskan)
-    return S.kartu('<h2>Anak yang ditugaskan</h2><ul class="%sdaftar">%s</ul>' % (P, baris))
+def _baris_anak(anak: baca.AnakLomba, event_id: str, terpilih: int) -> str:
+    """Satu baris = tautan ke panel anak itu di event ini; baris yang panelnya terbuka diberi aria-current."""
+    kini = ' aria-current="true"' if anak.siswa_id == terpilih else ""
+    return '<li><a class="%sanak-b" href="%s"%s>%s</a></li>' % (
+        P, _e(H.alamat_panel(event_id, anak.siswa_id)), kini, _isi_baris(anak))
 
 
 def _opsi_anak(anak: baca.AnakKandidat) -> str:
@@ -139,17 +191,30 @@ def _form(data: baca.HalamanLomba, token: str) -> str:
     opsi = "".join(_opsi_anak(a) for a in data.kandidat)
     return ('<form method="post" action="%s"><input type="hidden" name="token" value="%s">'
             '<input type="hidden" name="event" value="%s">%s'
-            '<button class="%st %st-teal" type="submit">Tugaskan</button></form>'
-            % (RUTE_TUGASKAN, _e(token), _e(data.event_id), opsi, P, P))
+            '<button class="%st %st-koral %st-kecil" type="submit">Tugaskan</button></form>'
+            % (RUTE_TUGASKAN, _e(token), _e(data.event_id), opsi, P, P, P))
 
 
 def _tugaskan(data: baca.HalamanLomba, token: str) -> str:
-    """Kartu Tugaskan hanya untuk event aktif; event arsip tidak punya aksi ini."""
+    """Laci "Tugaskan anak" di kartu daftar, hanya untuk event aktif; terbuka sendiri bila belum ada anak."""
     if not data.aktif:
         return ""
     peserta = ("Peserta kelas %d sampai %d." % data.rentang_kelas) if data.rentang_kelas else ""
     isi = _form(data, token) if data.kandidat else '<p class="%ssub">%s</p>' % (P, TEKS_KOSONG)
-    return S.kartu('<h2>Tugaskan</h2><p class="%ssub">%s</p>%s' % (P, _e(peserta), isi))
+    return ('<details class="%slaci-t"%s><summary class="%st %st-garis %st-kecil">%s</summary>'
+            '<p class="%ssub">%s</p>%s<p class="%sbantu">%s</p></details>'
+            % (P, "" if data.ditugaskan else " open", P, P, P, LABEL_TUGASKAN, P, _e(peserta), isi,
+               P, _e(TEKS_TUGASKAN_BANTU)))
+
+
+def _daftar(data: baca.HalamanLomba, token: str, terpilih: int) -> str:
+    """Kartu "Anak di lomba ini": laci Tugaskan lalu daftar anak (atau kalimat kosong)."""
+    if not data.ditugaskan:
+        daftar = '<p class="%ssub">%s</p>' % (P, TEKS_BELUM_ANAK)
+    else:
+        daftar = '<ul class="%sanak-l">%s</ul>' % (
+            P, "".join(_baris_anak(a, data.event_id, terpilih) for a in data.ditugaskan))
+    return S.kartu('<h2>%s</h2>%s%s' % (JUDUL_DAFTAR, _tugaskan(data, token), daftar))
 
 
 def _opsi_hasil(terpilih: str, kode_hasil: Tuple[str, ...]) -> str:
@@ -186,23 +251,25 @@ def _hasil(data: baca.HalamanLomba, token_hasil: str, kode_hasil: Tuple[str, ...
     if not data.ditugaskan:
         return ""
     if not data.bisa_catat:
-        return S.kartu('<h2>%s</h2><p class="%ssub">%s</p>'
-                       % (JUDUL_HASIL, P, _e("Muncul setelah " + CE.tanggal_teks(data.paket))))
+        return S.kartu('<h2>%s %s</h2>' % (JUDUL_HASIL, S.chip("Muncul setelah " + CE.tanggal_teks(data.paket))),
+                       "%shasil-l" % P)
     baris = "".join(_baris_hasil(a, token_hasil, data.event_id, kode_hasil) for a in data.ditugaskan)
-    return S.kartu('<h2>%s</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul><p class="%ssub">%s</p>'
-                   % (JUDUL_HASIL, P, _e(TEKS_HASIL), P, baris, P, _e(TEKS_HASIL_TAMPIL)))
+    return S.kartu('<h2>%s</h2><p class="%ssub">%s</p><ul class="%sdaftar">%s</ul><p class="%sbantu">%s</p>'
+                   % (JUDUL_HASIL, P, _e(TEKS_HASIL), P, baris, P, _e(TEKS_HASIL_TAMPIL)), "%shasil-l" % P)
 
 
 def halaman(data: baca.HalamanLomba, *, token: str, token_hasil: str, menu: list, nama_guru: str, wa: str = "",
-            hasil: str = "", galat: str = "", panel_html: str = "",
+            hasil: str = "", galat: str = "", panel_html: str = "", terpilih: int = 0,
             kode_hasil: Tuple[str, ...] = KODE_HASIL_TANPA_TIDAK_IKUT) -> bytes:
     """Halaman Lomba lengkap dalam bingkai v2; `hasil`/`galat` hanya dipakai bila ada di daftar putih.
 
-    Pemilih event (GET, tanpa token) di atas. Token Tugaskan dan token Catat hasil terpisah (domain berbeda); bagian
-    Hasil diletakkan SETELAH Tugaskan supaya token pertama di halaman tetap token Tugaskan (bila kartu itu tampil).
-    `panel_html` (T4b-C) tampil di kolom kedua di samping daftar, di bawahnya pada layar HP.
+    Tata letak ikut mockup `lomba.html` (guru): judul + pemilih event (GET, tanpa token), empat angka, lalu dua kolom
+    "Anak di lomba ini" (laci Tugaskan di dalamnya) | `panel_html` anak `terpilih`, lalu Catat hasil lebar penuh.
+    Token Tugaskan dan token Catat hasil terpisah (domain berbeda); laci Tugaskan ada SEBELUM panel dan Hasil supaya
+    token pertama di halaman tetap token Tugaskan (bila laci itu punya form).
     """
-    utama = (_banner(hasil, galat) + _pemilih(data) + _kepala(data) + _ringkasan(data) + _daftar(data)
-             + _tugaskan(data, token) + _hasil(data, token_hasil, kode_hasil))
-    isi = '<div class="%sgrid2"><div>%s</div>%s</div>' % (P, utama, panel_html) if panel_html else utama
+    daftar = _daftar(data, token, terpilih)
+    dua = '<div class="%sgrid2 %sguru-dua">%s%s</div>' % (P, P, daftar, panel_html) if panel_html else daftar
+    isi = (_GAYA + '<div class="%slomba-g %slayar-g">' % (P, P) + _banner(hasil, galat) + _kepala(data)
+           + _ringkasan(data) + dua + _hasil(data, token_hasil, kode_hasil) + "</div>")
     return S.halaman(RUTE, menu, isi, judul=JUDUL, nama=nama_guru, wa=wa)

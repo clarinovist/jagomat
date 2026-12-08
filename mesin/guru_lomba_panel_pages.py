@@ -23,6 +23,7 @@ TEKS_ASAL_KUMPUL = "Asal kumpul: %d menit, %d terisi. Tidak dihitung."
 TEKS_LIHAT_SOAL = "Kamu bisa membuka soal per nomor beserta pembahasannya dari tiap sesi."
 TEKS_BELUM_SESI = "Belum ada sesi latihan yang selesai."
 TEKS_BELUM_TOPIK = "Belum ada sesi sah untuk dihitung."
+JUDUL_SERING = "Paling sering salah"
 
 
 def _e(nilai) -> str:
@@ -41,21 +42,32 @@ def _topik(progres: R.Progres) -> str:
 
 
 def _sesi_item(siswa_id: int, sesi: R.RingkasSesi) -> str:
+    """Baris riwayat mockup: "Jenis · tanggal" (tautan ke soal per nomor), rincian kecil, nilai di kanan."""
     menit = sesi.waktu_terpakai_detik // PK.DETIK_PER_MENIT
-    asal = ('<p class="%ssub">%s</p>' % (P, _e(TEKS_ASAL_KUMPUL % (menit, sesi.terisi)))) if sesi.asal_kumpul else ""
+    if sesi.asal_kumpul:
+        rincian, kelas = TEKS_ASAL_KUMPUL % (menit, sesi.terisi), ' class="%sredup"' % P
+    else:
+        rincian, kelas = "%d soal · %d menit" % (sesi.jumlah_soal, menit), ""
     return (
-        '<li class="%sbaris"><strong>%s · %s</strong> <span class="%ssub">%d soal · %d menit</span> '
-        '<span class="%sn">%d/%d</span> <a href="%s">Lihat soal</a>%s</li>'
-        % (P, _e(H.label_jenis_riwayat(sesi)), _e(tanggal_wib(sesi.mulai_epoch)), P, sesi.jumlah_soal, menit,
-           P, sesi.nilai, sesi.jumlah_soal, _e(H.alamat_detail(siswa_id, sesi.sesi_id)), asal))
+        '<li%s><span><a href="%s">%s · %s</a><small>%s</small></span><b class="%sangka-r">%d/%d</b></li>'
+        % (kelas, _e(H.alamat_detail(siswa_id, sesi.sesi_id)), _e(H.label_jenis_riwayat(sesi)),
+           _e(tanggal_wib(sesi.mulai_epoch)), _e(rincian), P, sesi.nilai, sesi.jumlah_soal))
 
 
 def _sesi(siswa_id: int, progres: R.Progres) -> str:
     if not progres.sesi:
         return '<p class="%ssub">%s</p>' % (P, TEKS_BELUM_SESI)
     terbaru = tuple(reversed(progres.sesi))[:BATAS_SESI_PANEL]
-    baris = "".join(_sesi_item(siswa_id, s) for s in terbaru)
-    return ('<ul class="%sdaftar">%s</ul><p class="%ssub">%s</p>' % (P, baris, P, TEKS_LIHAT_SOAL))
+    return '<ul class="%sriw">%s</ul>' % (P, "".join(_sesi_item(siswa_id, s) for s in terbaru))
+
+
+def _sering(sering) -> str:
+    """Paling sering salah dari sesi event ini (sama dengan halaman Latihan lama); kosong = bagian tidak tampil."""
+    if not sering:
+        return ""
+    baris = "".join('<li><span>%s</span><b class="%sangka-r">salah %d dari %d</b></li>' % (_e(j.label), P, j.salah, j.total)
+                    for j in sering)
+    return '<h3>%s <span class="%ssub">event ini</span></h3><ul class="%sriw">%s</ul>' % (JUDUL_SERING, P, P, baris)
 
 
 def _radio_hitung_mundur(tampil: bool) -> str:
@@ -68,8 +80,8 @@ def _radio_hitung_mundur(tampil: bool) -> str:
 def _atur(p: panel.PanelAnak, token: str) -> str:
     sid = int(p.anak.siswa_id)
     return (
-        '<form class="%sform-atur" method="post" action="%s">' % (P, H.alamat_pengaturan(sid))
-        + '<h3>Atur untuk %s</h3>' % _e(p.anak.nama)
+        '<details class="%satur"><summary>Atur untuk %s</summary>' % (P, _e(p.anak.nama))
+        + '<form class="%sform-atur" method="post" action="%s">' % (P, H.alamat_pengaturan(sid))
         + '<input type="hidden" name="token" value="%s">' % _e(token)
         + '<input type="hidden" name="aktif" value="1">'
         + '<input type="hidden" name="event" value="%s">' % _e(p.event_id)
@@ -80,15 +92,17 @@ def _atur(p: panel.PanelAnak, token: str) -> str:
         + H._isian_durasi(p.penugasan, PK.MODE_SIMULASI, p.paket)
         + _radio_hitung_mundur(H._hitung_mundur_tampil(p.penugasan, p.paket))
         + '<p class="%ssub">%s</p>' % (P, _e(TEKS_BAWAAN % p.anak.nama))
-        + '<button class="%st %st-teal" type="submit">Simpan</button></form>' % (P, P))
+        + '<button class="%st %st-teal" type="submit">Simpan</button></form></details>' % (P, P))
 
 
 def panel_html(p: panel.PanelAnak, token: str = "") -> str:
-    """Panel samping satu anak: judul, persen per topik, daftar sesi, dan Atur (event aktif) atau catatan arsip."""
+    """Panel samping mockup `laci-anak`: judul, persen per topik, sesi, paling sering salah, Atur (aktif) atau arsip."""
     atur = _atur(p, token) if p.aktif else '<p class="%ssub">%s</p>' % (P, _e(TEKS_ARSIP))
     isi = (
-        '<h2>%s · Latihan dan simulasi</h2>' % _e(p.anak.nama)
-        + '<h3>Nilai per topik</h3>' + _topik(p.progres)
-        + '<h3>Sesi</h3>' + _sesi(int(p.anak.siswa_id), p.progres)
-        + atur)
+        '<h2>%s <span class="%ssub">Latihan dan simulasi</span></h2>' % (_e(p.anak.nama), P)
+        + _topik(p.progres)
+        + _sesi(int(p.anak.siswa_id), p.progres)
+        + _sering(p.sering)
+        + atur
+        + ('<p class="%sbantu">%s</p>' % (P, _e(TEKS_LIHAT_SOAL)) if p.progres.sesi else ""))
     return S.kartu(isi, "%spanel-anak" % P)

@@ -88,7 +88,7 @@ def _halaman_event(s, event_id: str) -> str:
 def _jumlah_sesi_panel(s, event_id: str, siswa_id: int) -> int:
     kode, _, isi = raw(s, f"/guru/lomba?event={event_id}&anak={siswa_id}")
     assert kode == 200
-    return isi.count(b"Lihat soal")
+    return len(re.findall(rb'href="/anak/%d/lomba/[0-9]+"' % siswa_id, isi))   # satu tautan soal per sesi
 
 
 def _tabel_hasil_sebelum_migrasi(s) -> None:
@@ -116,8 +116,8 @@ def test_terbaik_dan_jumlah_sesi_hanya_dari_event_yang_dibuka(s):
 
     corexis, arsip = _halaman_event(s, EVENT_ID), _halaman_event(s, ARSIP)
 
-    assert "8/10 terbaik" in corexis and "3/10 terbaik" not in corexis
-    assert "3/10 terbaik" in arsip and "8/10 terbaik" not in arsip
+    assert "<b>8/10</b><small>terbaik</small>" in corexis and "<b>3/10</b>" not in corexis
+    assert "<b>3/10</b><small>terbaik</small>" in arsip and "<b>8/10</b>" not in arsip
     assert _jumlah_sesi_panel(s, EVENT_ID, s.a1) == 2
     assert _jumlah_sesi_panel(s, ARSIP, s.a1) == 1
 

@@ -104,8 +104,15 @@ def _parameter(jalur_penuh: str) -> Dict[str, str]:
 
 
 def _panel(kon, data: baca.HalamanLomba, params: Dict[str, str], epoch: int) -> Optional[panel_baca.PanelAnak]:
-    """Panel anak bila diminta lewat `anak`; None bila tidak diminta, atau bila anak tidak sah/tidak ditugaskan (404)."""
-    return panel_baca.muat(kon, data, params["anak"], epoch) if params.get("anak") else None
+    """Panel anak `anak`; tanpa `anak` = anak pertama di daftar (mockup: satu anak selalu terbuka).
+
+    None bila belum ada anak ditugaskan, atau bila `anak` tidak sah/tidak ditugaskan (pemanggil menjawab 404).
+    """
+    if params.get("anak"):
+        return panel_baca.muat(kon, data, params["anak"], epoch)
+    if not data.ditugaskan:
+        return None
+    return panel_baca.muat(kon, data, str(int(data.ditugaskan[0].siswa_id)), epoch)
 
 
 def _kode_hasil(kon) -> Tuple[str, ...]:
@@ -137,7 +144,8 @@ def _halaman(penangan, principal, params: Dict[str, str]) -> Optional[bytes]:
         data, token=token, token_hasil=token_hasil, menu=_menu(principal),
         nama_guru=guru_panel_http._nama_guru(principal), wa=guru_panel_http._wa_guru(principal) or "",
         hasil=params.get("hasil", ""), galat=params.get("galat", ""),
-        panel_html=_panel_html(penangan, panel), kode_hasil=kode_hasil)
+        panel_html=_panel_html(penangan, panel), terpilih=int(panel.anak.siswa_id) if panel else 0,
+        kode_hasil=kode_hasil)
 
 
 def _panel_html(penangan, panel: Optional[panel_baca.PanelAnak]) -> str:

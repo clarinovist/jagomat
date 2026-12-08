@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Tuple
 
 import contest_assignment_store as AS
 import contest_guru_pages as H
@@ -27,6 +27,7 @@ class PanelAnak:
     aktif: bool                          # event aktif: form Atur tampil; arsip hanya baca
     penugasan: Optional[AS.Penugasan]    # baris penugasan anak ke event ini (nilai bawaan form)
     progres: R.Progres
+    sering: Tuple[R.JenisSering, ...] = ()   # paling sering salah, hanya dari sesi event ini
 
 
 def ada_anak(data: baca.HalamanLomba, siswa_id: int) -> bool:
@@ -44,7 +45,8 @@ def muat(kon, data: baca.HalamanLomba, mentah: str, epoch: int) -> Optional[Pane
     return PanelAnak(
         anak=anak, event_id=data.event_id, paket=data.paket, aktif=data.aktif,
         penugasan=AS.ambil_event(kon, siswa_id, data.event_id),
-        progres=R.progres(kon, siswa_id, epoch, paket_id=data.event_id))
+        progres=R.progres(kon, siswa_id, epoch, paket_id=data.event_id),
+        sering=R.jenis_sering_salah(kon, siswa_id, epoch, paket_id=data.event_id))
 
 
 def alamat_panel_anak(kon, principal, siswa_id: int, epoch: int, baku: str) -> Optional[str]:

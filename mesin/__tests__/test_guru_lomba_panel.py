@@ -268,7 +268,7 @@ def test_panel_menampilkan_judul_topik_sesi_dan_form_atur_untuk_anak(s):
 
     teks = _teks(isi)
     assert kode == 200
-    assert "Anak Sintetis A1 · Latihan dan simulasi" in teks
+    assert 'Anak Sintetis A1 <span class="v2-sub">Latihan dan simulasi</span>' in teks
     assert "Atur untuk Anak Sintetis A1" in teks
     assert "Bawaan dari event. Ubah di sini hanya untuk Anak Sintetis A1." in teks
     assert f'action="/anak/{s.a1}/lomba/pengaturan"' in teks
@@ -314,7 +314,7 @@ def test_ringkasan_dan_baris_menampilkan_terbaik_latihan_dan_simulasi_minggu_ini
 
     teks = _teks(isi)
     assert kode == 200
-    assert "8/10 terbaik" in teks                      # nilai terbaik Latihan saja, Simulasi tidak dihitung
+    assert "<b>8/10</b><small>terbaik</small>" in teks  # nilai terbaik Latihan saja, Simulasi tidak dihitung
     assert "<b>1</b><span>simulasi selesai</span>" in teks
     assert "<b>1</b><span>anak kamu ditugaskan</span>" in teks
 
