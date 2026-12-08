@@ -59,8 +59,8 @@ COPY_PINDAH_RINGKAS = "Pindah kelompok…"
 COPY_PINDAH_PILIH = "Pilih kelompok tujuan"
 COPY_PINDAH_TOMBOL = "Pindahkan"
 COPY_PINDAH_KONFIRMASI = ("Pindahkan anak ini ke kelompok terpilih? Sisa pertemuan mengikuti kelompok baru; pertemuan yang "
-                          "sudah berlangsung tetap tercatat. Orang tua tidak diberi pesan otomatis.")
-COPY_PINDAH_CATATAN = "Sisa pertemuan ikut pindah. Hanya kelompok dengan kursi kosong yang masih terbuka yang tampil."
+                          "sudah berlangsung tetap tercatat. Pesan untuk orang tua masuk antrean Pesan WhatsApp.")
+COPY_PINDAH_CATATAN = "Sisa sesi ikut pindah; orang tua mendapat pesan. Hanya kelompok dengan kursi kosong yang tampil."
 COPY_PINDAH_KOSONG = "Tidak ada kelompok lain yang masih punya kursi."
 COPY_TEMPATKAN_TUNGGU = "Tempatkan"
 COPY_TEMPATKAN_KONFIRMASI = ("Tempatkan anak ini ke kelompok terpilih sekarang? Penempatan langsung dilakukan admin; "

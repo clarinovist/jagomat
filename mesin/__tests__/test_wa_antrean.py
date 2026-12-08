@@ -100,6 +100,8 @@ def _orders_db():
     kon.execute("CREATE TABLE kelas_order (id TEXT, akun_id TEXT, siswa_id INTEGER, paket TEXT, dibuat TEXT, "
                 "kedaluwarsa TEXT)")
     kon.execute("CREATE TABLE kelas_verifikasi (id INTEGER PRIMARY KEY, order_id TEXT, keputusan TEXT, dibuat TEXT)")
+    kon.execute("CREATE TABLE jadwal_kelompok (id TEXT, nama TEXT)")
+    kon.execute("CREATE TABLE jadwal_penempatan (order_id TEXT, kelompok_id TEXT, dibuat TEXT, dibuat_oleh TEXT)")
     for oid in (ORDER_TAGIH, ORDER_PAKET):
         kon.execute("INSERT INTO kelas_order VALUES (?, ?, 1, 'mini', '2026-12-01T00:00:00', '2026-12-30T00:00:00')",
                     (oid, "akun_" + "e" * 32))

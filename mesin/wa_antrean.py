@@ -42,13 +42,14 @@ DAFTAR, CATATAN, TAGIHAN, PAKET = "daftar", "catatan", "tagihan", "paket"
 GANTI, ULANG, TENGGAT = "ganti", "ulang", "tenggat"
 BUKTI_SETUJU, BUKTI_TOLAK = "bukti_setuju", "bukti_tolak"
 GURU_BARU = "guru_baru"  # ganti guru permanen admin untuk Private (satu momen per anak per batch, _momen_guru_baru)
+KELOMPOK = "kelompok"  # penempatan Mini oleh ADMIN (pindah/tempatkan) dalam jendela; pilihan orang tua tidak punya momen
 KURSI = "kursi"  # tawaran kursi Mini ke urutan daftar tunggu (T4c-2): teks TEMPLAT + keterangan kelompok
 TAWAR_JAM = "tawar_jam"  # tawaran jam Private (F2): teks dibentuk `jadwal_private_tawaran_antrean`, bukan TEMPLAT
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
          GANTI: "Guru pengganti", ULANG: "Jadwal ulang", TENGGAT: "Tenggat tugas lewat",
          BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti perlu diunggah ulang",
          TAWAR_JAM: "Tawaran jam", KURSI: "Kursi kosong ditawarkan",
-         GURU_BARU: "Guru baru (ganti permanen)"}
+         GURU_BARU: "Guru baru (ganti permanen)", KELOMPOK: "Kelompok Mini baru"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).
 TEMPLAT = {
     DAFTAR: ("Halo Ayah/Bunda {nama}, terima kasih sudah mendaftar di Jagomat. Perkembangan belajar {nama} bisa "
@@ -70,6 +71,8 @@ TEMPLAT = {
                   "ulang bukti yang benar lewat halaman orang tua: {url}"),
     GURU_BARU: ("Halo Ayah/Bunda {nama}, mulai pertemuan berikutnya les {nama} akan dibimbing guru baru dari Jagomat. "
                 "Jadwal lengkap ada di sini: {url}"),
+    KELOMPOK: ("Halo Ayah/Bunda {nama}, mulai sekarang {nama} belajar di kelompok Mini Class. Sisa pertemuan ikut pindah. "
+               "Jadwal lengkapnya ada di halaman orang tua: {url}"),
     KURSI: ("Halo Ayah/Bunda {nama}, ada kursi kosong di kelompok Mini Class. Kalau masih berminat, silakan balas "
             "pesan ini. Jadwal kelompok ada di sini: {url}"),
 }
@@ -251,6 +254,28 @@ def _tambahan_kelompok(nama) -> dict:
     """Sufiks nama kelompok Mini (keputusan Pemilik 7 Des 2026); Private (nama None) tanpa sufiks."""
     return {"tambahan": KELOMPOK_TAMBAHAN % nama} if nama else {}
 
+_SQL_KELOMPOK = ("SELECT o.id, o.siswa_id, o.akun_id, p.kelompok_id, k.nama, p.dibuat FROM jadwal_penempatan p "
+                 "JOIN kelas_order o ON o.id = p.order_id JOIN jadwal_kelompok k ON k.id = p.kelompok_id "
+                 "WHERE p.kelompok_id IS NOT NULL AND p.dibuat >= ? AND p.dibuat_oleh IS NOT o.akun_id")
+
+
+def _digit_waktu(waktu: str) -> str:
+    """'2026-12-08T16:10:00' → '20261208161000' (maks 20 digit, cocok pola kunci wa_tanda)."""
+    return "".join(ch for ch in str(waktu) if ch.isdigit())[:20] or "0"
+
+
+def _momen_kelompok(kon_jadwal, kini: str) -> List[dict]:
+    """Penempatan Mini yang DIBUAT ADMIN (pindah atau tempatkan) dalam jendela; pilihan orang tua tidak punya momen.
+
+    `dibuat_oleh` penempatan = akun admin bila admin yang menempatkan, dan = akun pemesan bila orang tua memilih sendiri
+    (jadwal_pilih). Pindah menulis ulang baris penempatan (DELETE + INSERT), jadi `dibuat` = waktu pindah.
+    Kunci `kelompok:<siswa>_<digit waktu dibuat>` (pendek: kolom `wa_terkirim.kunci` maks 60) = satu momen per penempatan;
+    rowid tidak dipakai karena SQLite memakai ulang rowid setelah DELETE.
+    """
+    baris = kon_jadwal.execute(_SQL_KELOMPOK, (_batas(kini),)).fetchall()
+    return [{"kunci": f"{KELOMPOK}:{int(b[1])}_{_digit_waktu(b[5])}", "momen": KELOMPOK, "siswa_id": int(b[1]), "akun": b[2],
+             "waktu": b[5], **_tambahan_kelompok(b[4])} for b in baris]
+
 
 _SQL_ORDER_PERTEMUAN = ("SELECT o.id, o.siswa_id, o.akun_id FROM jadwal_pertemuan p JOIN kelas_order o ON o.id = p.order_id "
                         "WHERE p.id = ?")
@@ -295,7 +320,7 @@ def _tambahan_guru_baru(guru_id) -> dict:
 
 AWALAN_KUNCI = {DAFTAR: DAFTAR, CATATAN: CATATAN, TAGIHAN: TAGIHAN, PAKET: PAKET,
                  GANTI: GANTI, ULANG: ULANG, TENGGAT: TENGGAT, TAWAR_JAM: TAWAR_JAM, KURSI: KURSI,
-                 GURU_BARU: GURU_BARU}
+                 GURU_BARU: GURU_BARU, KELOMPOK: KELOMPOK}
 
 
 def momen_dari_kunci(kunci: str) -> Optional[str]:
@@ -435,8 +460,8 @@ def antrean(kon_belajar, kon_jadwal, kini: str) -> List[dict]:
     tawaran = []
     if kon_jadwal is not None:
         mentah += (_momen_order(kon_jadwal, kini) + _momen_bukti(kon_jadwal, kini) + _momen_izin(kon_jadwal, kini)
-                   + _momen_kursi(kon_belajar, kon_jadwal, kini)
-                   + _momen_guru_baru(kon_jadwal, kini))
+                   + _momen_kursi(kon_belajar, kon_jadwal, kini) + _momen_guru_baru(kon_jadwal, kini)
+                   + _momen_kelompok(kon_jadwal, kini))
         tawaran = _momen_tawaran(kon_belajar, kon_jadwal, kini)
     sudah = wa_tanda.sudah(kon_belajar, [m["kunci"] for m in mentah + tawaran])
     templat = wa_templat.berlaku(kon_belajar, TEMPLAT)

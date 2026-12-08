@@ -15,7 +15,7 @@ TABEL = "wa_terkirim"
 POLA_KUNCI = re.compile(
     r"(?:(?:daftar|catatan|tagihan|paket|ganti|ulang|bukti):[A-Za-z0-9_]{1,40}(?::(?:setuju|tolak))?"
     r"|tenggat:[0-9]{1,20}:[0-9]{1,20}|tawar_jam:[0-9]{1,20}|kursi:[0-9]{1,20}"
-    r"|guru_baru:[0-9]{1,20}_[0-9]{1,20})")
+    r"|guru_baru:[0-9]{1,20}_[0-9]{1,20}|kelompok:[0-9]{1,20}_[0-9]{1,20})")
 DDL = (
     "CREATE TABLE IF NOT EXISTS wa_terkirim (\n"
     "    kunci TEXT PRIMARY KEY CHECK(length(kunci) BETWEEN 3 AND 60),\n"
