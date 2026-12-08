@@ -306,6 +306,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-chip-baik {{ color: {T.ADMIN_BAIK_TEKS}; background: {T.ADMIN_BAIK_LATAR}; }}
 .admin-chip-perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; background: {T.ADMIN_PERHATIAN_LATAR}; }}
 .admin-chip-bahaya {{ color: {T.ADMIN_BAHAYA_TEKS}; background: {T.ADMIN_BAHAYA_LATAR}; }}
+.admin-chip-biru, .admin-chip-teal {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border-color: transparent; border-radius: {T.ADMIN_SUDUT_CHIP_STATUS}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; }}
+.admin-chip-biru {{ color: {T.ADMIN_BIRU_TEKS}; background: {T.ADMIN_BIRU_LATAR}; }}
+.admin-chip-teal {{ color: {T.ADMIN_AKSEN_TEKS}; background: {T.ADMIN_AKSEN_LATAR}; }}
 .admin-tabel.admin-tabel-kartu {{ min-width: 0; }}
 .admin-tabel .admin-tabel-area th {{ padding: {T.SP_3} {T.SP_4}; background: {T.ADMIN_NAV_HOVER}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; text-align: left; }}
 .admin-tabel .admin-tabel-area th .admin-meta {{ margin-left: {T.SP_2}; font-weight: 500; }}

@@ -67,6 +67,7 @@ URUTAN_TAMPIL_TEMPLAT = (wa_antrean.DAFTAR, wa_antrean.CATATAN, wa_antrean.TAGIH
 PIL_WA_ADA = "ada"
 PIL_EMAIL_NANTI = "nanti"
 PENANDA_TEMPLAT = ("{nama}", "{url}", "{ke}")
+PENANDA_NETRAL = ("{ke}",)  # penanda netral; {nama} dan {url} memakai chip teal
 KEPALA_TABEL_TEMPLAT = ("Momen", "WhatsApp", "Email", "Aksi")
 COPY_TOMBOL_TEMPLAT = "Templat pesan"
 COPY_KOSONG = "Semua pesan sudah terkirim"
@@ -196,7 +197,7 @@ def _urut_momen() -> List[str]:
 
 
 def _penanda() -> str:
-    return '<p class="admin-meta">Penanda: %s</p>' % " ".join(admin_pola.chip(p, "netral") for p in PENANDA_TEMPLAT)
+    return '<p class="admin-meta">Penanda: %s</p>' % " ".join(admin_pola.chip(p, "netral" if p in PENANDA_NETRAL else "teal") for p in PENANDA_TEMPLAT)
 
 
 def _pratinjau(teks: str) -> str:

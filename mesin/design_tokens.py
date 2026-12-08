@@ -688,6 +688,8 @@ ADMIN_URGEN_TEKS_CERAH = TEKS_GALAT
 ADMIN_AKSEN_PERHATIAN_CERAH = AKSEN_AMBER_TUA
 ADMIN_BAIK_TITIK_CERAH = AKSEN_TEAL_TUA
 ADMIN_NETRAL_TITIK_CERAH = TEKS_SUBTLE
+ADMIN_BIRU_LATAR_CERAH = BAYAR_CHIP_BIRU_LATAR  # mockup --biru-muda: chip Arsip Lomba
+ADMIN_BIRU_TEKS_CERAH = BAYAR_CHIP_BIRU_TEKS  # mockup --biru-teks (7,86:1 di latar terang)
 
 ADMIN_LATAR_GELAP = "#0F1717"
 ADMIN_PERMUKAAN_GELAP = "#182222"
@@ -721,6 +723,8 @@ ADMIN_URGEN_TEKS_GELAP = "#FFACA6"
 ADMIN_AKSEN_PERHATIAN_GELAP = "#F8B65D"
 ADMIN_BAIK_TITIK_GELAP = "#4FD08A"
 ADMIN_NETRAL_TITIK_GELAP = "#9BA8A6"
+ADMIN_BIRU_LATAR_GELAP = "#1E2B4D"
+ADMIN_BIRU_TEKS_GELAP = "#B7C8F2"  # 8,33:1 di latar gelap
 
 ADMIN_LATAR = "var(--admin-latar)"
 ADMIN_PERMUKAAN = "var(--admin-permukaan)"
@@ -754,6 +758,8 @@ ADMIN_URGEN_TEKS = "var(--admin-urgen-teks)"
 ADMIN_AKSEN_PERHATIAN = "var(--admin-aksen-perhatian)"
 ADMIN_BAIK_TITIK = "var(--admin-baik-titik)"
 ADMIN_NETRAL_TITIK = "var(--admin-netral-titik)"
+ADMIN_BIRU_LATAR = "var(--admin-biru-latar)"
+ADMIN_BIRU_TEKS = "var(--admin-biru-teks)"
 ADMIN_SIDEBAR = "264px"  # mockup admin: sidebar 264 px (hanya dipakai panel admin)
 # Kerangka admin ikut mockup (8 Des 2026). Token murid/guru di atas tidak diubah; token ini khusus admin.
 ADMIN_JARAK_JEJAK = "6px"  # mockup .jejak: jarak antar butir

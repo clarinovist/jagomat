@@ -46,6 +46,8 @@ def gaya_tema(T):
   --admin-aksen-perhatian: {T.ADMIN_AKSEN_PERHATIAN_CERAH};
   --admin-baik-titik: {T.ADMIN_BAIK_TITIK_CERAH};
   --admin-netral-titik: {T.ADMIN_NETRAL_TITIK_CERAH};
+  --admin-biru-latar: {T.ADMIN_BIRU_LATAR_CERAH};
+  --admin-biru-teks: {T.ADMIN_BIRU_TEKS_CERAH};
 }}
 @media screen and (prefers-color-scheme: dark) {{
   :root {{
@@ -83,6 +85,8 @@ def gaya_tema(T):
     --admin-aksen-perhatian: {T.ADMIN_AKSEN_PERHATIAN_GELAP};
     --admin-baik-titik: {T.ADMIN_BAIK_TITIK_GELAP};
     --admin-netral-titik: {T.ADMIN_NETRAL_TITIK_GELAP};
+    --admin-biru-latar: {T.ADMIN_BIRU_LATAR_GELAP};
+    --admin-biru-teks: {T.ADMIN_BIRU_TEKS_GELAP};
   }}
 }}
 body.admin-readonly[data-tema="terang"] {{
@@ -120,6 +124,8 @@ body.admin-readonly[data-tema="terang"] {{
   --admin-aksen-perhatian: {T.ADMIN_AKSEN_PERHATIAN_CERAH};
   --admin-baik-titik: {T.ADMIN_BAIK_TITIK_CERAH};
   --admin-netral-titik: {T.ADMIN_NETRAL_TITIK_CERAH};
+  --admin-biru-latar: {T.ADMIN_BIRU_LATAR_CERAH};
+  --admin-biru-teks: {T.ADMIN_BIRU_TEKS_CERAH};
 }}
 body.admin-readonly[data-tema="gelap"] {{
   color-scheme: dark;
@@ -156,6 +162,8 @@ body.admin-readonly[data-tema="gelap"] {{
   --admin-aksen-perhatian: {T.ADMIN_AKSEN_PERHATIAN_GELAP};
   --admin-baik-titik: {T.ADMIN_BAIK_TITIK_GELAP};
   --admin-netral-titik: {T.ADMIN_NETRAL_TITIK_GELAP};
+    --admin-biru-latar: {T.ADMIN_BIRU_LATAR_GELAP};
+    --admin-biru-teks: {T.ADMIN_BIRU_TEKS_GELAP};
 }}
 /* Warna dasar dropdown (form_style) mengikuti tema admin terang/gelap. */
 select {{

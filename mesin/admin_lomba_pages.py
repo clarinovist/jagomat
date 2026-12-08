@@ -40,7 +40,7 @@ COPY_HASIL = {
 KODE_HASIL = frozenset(COPY_HASIL)
 LABEL_STATUS = {st.STATUS_AKTIF: "Aktif", st.STATUS_DRAF: "Draf", st.STATUS_ARSIP: "Arsip"}
 URUTAN_STATUS = {st.STATUS_AKTIF: 0, st.STATUS_DRAF: 1, st.STATUS_ARSIP: 2}
-NADA_STATUS = {st.STATUS_AKTIF: "baik", st.STATUS_DRAF: "netral", st.STATUS_ARSIP: "netral"}
+NADA_STATUS = {st.STATUS_AKTIF: "baik", st.STATUS_DRAF: "netral", st.STATUS_ARSIP: "biru"}
 AKSI_STATUS = {st.STATUS_AKTIF: "Aktifkan", st.STATUS_DRAF: "Jadikan draf", st.STATUS_ARSIP: "Arsipkan"}
 COPY_ARSIP = ("Arsipkan event ini? Anak yang ditugaskan tidak bisa membuka Mode Lomba event ini lagi. "
               "Sesi lama tetap tersimpan.")

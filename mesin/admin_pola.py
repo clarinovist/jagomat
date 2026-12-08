@@ -17,7 +17,7 @@ import html
 import admin_labels as L
 import brand
 
-NADA_CHIP = ("netral", "baik", "perhatian", "bahaya")
+NADA_CHIP = ("netral", "baik", "perhatian", "bahaya", "biru", "teal")
 KELAS_TABEL_KARTU = "admin-tabel-kartu"
 KELAS_TOMBOL_BARIS = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
 COPY_COBA_LAGI = "Coba lagi"
