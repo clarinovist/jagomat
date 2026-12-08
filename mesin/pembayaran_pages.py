@@ -52,6 +52,7 @@ COPY_UNGGAH_SUB = "JPEG, PNG, atau PDF, maksimal 5 MB"
 COPY_TOMBOL_UNGGAH = "Unggah bukti"
 COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
 COPY_TOMBOL_ORTU = "Ke halaman orang tua"
+COPY_TOMBOL_CEK = "Cek status pembayaran"
 COPY_LENCANA = {
     TAHAP_BAYAR: ("kuning", "Menunggu pembayaran"),
     TAHAP_PERIKSA: ("biru", "Bukti diperiksa"),
@@ -366,6 +367,11 @@ def _info_tahap(p: Pembayaran) -> str:
     return ""
 
 
+def _tombol_cek() -> str:
+    """Muat ulang alamat yang sedang dibuka (href kosong = dokumen ini, tanpa POST ulang): semua jalur bayar PRG ke GET."""
+    return f'<a class="ceria-tombol by-tombol" href="">{_e(COPY_TOMBOL_CEK)}</a>'
+
+
 def _tombol_ortu(p: Pembayaran) -> str:
     teks, href = p.tujuan_ortu
     return f'<a class="by-tombol-garis" href="{_href(href)}">{_e(teks)}</a>'
@@ -410,7 +416,7 @@ def isi(p: Pembayaran) -> str:
     if p.tahap == TAHAP_TOLAK:
         return kepala + _kartu_status(p) + _info_tahap(p) + _kartu_bayar(p, dengan_lalu=False)
     if p.tahap == TAHAP_PERIKSA:
-        return kepala + _kartu_status(p) + _info_tahap(p) + _tombol_ortu(p)
+        return kepala + _kartu_status(p) + _info_tahap(p) + _tombol_cek() + _tombol_ortu(p)
     if p.tahap == TAHAP_LUNAS:
         status = _kartu_status(p) if p.daftar_tahap_lunas else ""
         return kepala + _sukses(p) + status + _tombol_lunas(p) + _tautan(p)

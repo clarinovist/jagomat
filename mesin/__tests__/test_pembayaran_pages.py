@@ -282,6 +282,25 @@ def test_periksa_kabar_lewat_aplikasi_dan_batas_1x24_jam():
     assert "WhatsApp" not in teks and "email" not in teks.lower()
 
 
+def test_periksa_punya_tombol_cek_status_yang_memuat_ulang_halaman_ini_tanpa_form():
+    # Arrange: bukti sudah diunggah, menunggu pemeriksaan tim
+    data = _data(tahap=byr.TAHAP_PERIKSA, form_unggah=None)
+
+    # Act
+    html = byr.isi(data)
+
+    # Assert: satu tautan GET ke dokumen ini (href kosong), di atas tombol ke halaman orang tua; tanpa POST ulang
+    tombol = '<a class="ceria-tombol by-tombol" href="">Cek status pembayaran</a>'
+    assert html.count(tombol) == 1
+    assert html.index(tombol) < html.index("by-tombol-garis")
+    assert "<form" not in html
+
+
+def test_tombol_cek_status_hanya_saat_bukti_diperiksa():
+    for tahap in (byr.TAHAP_BAYAR, byr.TAHAP_TOLAK, byr.TAHAP_LUNAS):
+        assert byr.COPY_TOMBOL_CEK not in byr.isi(_data(tahap=tahap))
+
+
 def test_halaman_bayar_di_laptop_satu_kolom_seukuran_hp_lewat_penanda_isi_pembayaran():
     import design_tokens as T
     import pembayaran_style
