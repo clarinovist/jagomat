@@ -391,7 +391,7 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     tunggu_mini = _item_tunggu_mini(path_admin, sekarang)
     wa_siap = admin_antrean_wa.daftar_siap(sekarang)
     jumlah_wa = len(wa_siap)
-    wa = admin_antrean_wa.butir(wa_siap)
+    wa = admin_antrean_wa.butir(wa_siap, sekarang)
     izin_menunggu = admin_antrean_izin.jumlah_izin_menunggu()
     guru = admin_antrean_izin.butir_guru(sekarang, izin_menunggu) + admin_antrean_murid_baru.butir(sekarang)
     semua = _urutkan_tingkat(transfer + harian + kelas + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)

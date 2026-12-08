@@ -179,3 +179,14 @@ def test_aturan_les_memuat_tautan_aturan_honor_hanya_saat_honor_hidup():
     mati = pla._catatan_kaki({"honor_guru_aktif": False})
     assert 'href="%s"' % pla.RUTE_HONOR in hidup
     assert pla.RUTE_HONOR not in mati
+
+
+def test_butir_wa_berumur_jam_sejak_masuk_seperti_mockup():
+    """G1-05: baris Pesan WA di Hari ini memakai umur sejak masuk (UTC naif), "N jam" di bawah 48 jam."""
+    import admin_antrean_wa as AW
+    (item,) = AW.butir([{"momen": "daftar", "nama": "Anak Contoh", "waktu": "2026-12-03T03:00:00"}], SEKARANG)
+    assert (item.umur_hari, item.umur_jam) == (0, 5)
+    assert "5 jam" in HI._umur(item, False)
+    (masa_depan,) = AW.butir([{"momen": "daftar", "nama": "Anak", "waktu": "2026-12-04T03:00:00"}], SEKARANG)
+    (rusak,) = AW.butir([{"momen": "daftar", "nama": "Anak", "waktu": "bukan-waktu"}], SEKARANG)
+    assert masa_depan.umur_jam is None and rusak.umur_jam is None and rusak.umur_hari is None
