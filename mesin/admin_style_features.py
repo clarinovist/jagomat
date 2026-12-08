@@ -379,8 +379,8 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-catatan {{ margin: 0; padding: {T.SP_3} {T.SP_5}; border-top: 1px solid var(--admin-pemisah); color: var(--admin-redup); }}
 .admin-sakelar-berubah {{ background: var(--admin-hover); }}
 .admin-sakelar-filter {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}
-.admin-sakelar-pil {{ min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border: 1px solid var(--admin-border-kuat); border-radius: {T.RADIUS_PIL}; background: var(--admin-permukaan); color: var(--admin-teks); font: inherit; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; cursor: pointer; }}
-.admin-sakelar-pil[aria-pressed="true"] {{ border-color: var(--admin-aksen-border); background: var(--admin-aksen-latar); color: var(--admin-aksen-teks); }}
+.admin-sakelar-pil {{ min-height: {T.ADMIN_TINGGI_CHIP}; padding: {T.ADMIN_PADDING_CHIP}; border: 1px solid var(--admin-border-kuat); border-radius: {T.ADMIN_SUDUT_CHIP}; background: var(--admin-permukaan); color: var(--admin-teks); font: inherit; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; cursor: pointer; }}
+.admin-sakelar-pil[aria-pressed="true"] {{ border: 2px solid var(--admin-aksen-border); background: var(--admin-aksen-latar); color: var(--admin-aksen-teks); }}
 .admin-sakelar-cari {{ flex: 1 1 14rem; max-width: 22rem; min-height: {T.TARGET_SENTUH}; }}
 .admin-sakelar-bar {{ position: sticky; bottom: {T.SP_3}; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3}; margin: {T.SP_4} 0 0; padding: {T.SP_3} {T.SP_5}; border: 1px solid var(--admin-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-bilah-latar); color: var(--admin-bilah-teks); box-shadow: {T.BAYANGAN_MENU}; }}
 .admin-sakelar-bar-aksi {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
@@ -391,7 +391,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-tinjau .admin-sakelar-simpan {{ padding: {T.SP_4} 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }}
 .admin-sakelar-tinjau .admin-sakelar-simpan-aksi > .admin-tautan {{ display: none; }}
 .admin-sakelar-tinjau [data-kembali] {{ margin-top: {T.SP_3}; }}
-.admin-tab-sakelar {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0 0 {T.SP_4}; border-bottom: 1px solid var(--admin-border); }}
+.admin-tab-sakelar {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0 0 {T.SP_4}; }}
 .admin-sakelar-baris[hidden], .admin-sakelar-area[hidden], .admin-sakelar-bar[hidden], .admin-tab-sakelar[hidden] {{ display: none; }}
 /* Kartu bergaya baris (mockup sakelar): kepala judul+badge, baris judul+keterangan, tombol ubah terlipat di kanan. */
 .admin-kartu.admin-kartu-baris {{ padding: 0; overflow: hidden; }}
