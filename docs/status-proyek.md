@@ -5,11 +5,11 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **59c8c371**, live 8 Des 2026 sore: tombol Kumpulkan cek anak tidak dobel, kartu Private/Mini
-  di halaman orang tua (Peta lunas) langsung ke Ringkasan, layar Ringkasan ikut mockup, tombol Cek status pembayaran,
-  paket aktif tidak ditawarkan lagi, jadwal Private kosong tanpa "jam penuh", dan alur paket di laptop seukuran HP.
-  Rilis sebelumnya **3170edc1** (8 Des siang: Pembayaran ikut mockup, keadaan jarang Peta, pilih jadwal/kelompok +
-  Terdaftar, sakelar admin ringkas, kuota antrean Peta). Rincian dan bukti
+- **Rilis terakhir:** **c9f95818**, live 8 Des 2026 sore: kartu Peta lunas di halaman orang tua dan layar lunas
+  `/murid/pesanan` ikut mockup (tanpa tombol/kotak potongan), halaman 500 dan form ditolak ikut mockup, kartu tunggu
+  beranda les (5b/5c/5d), dan hold rilis bersyarat untuk halaman galat Caddy (halaman galat belum dipasang di VPS).
+  Rilis sebelumnya **59c8c371** (8 Des sore: Kumpulkan cek anak, kartu kelas ortu ke Ringkasan, Ringkasan ikut
+  mockup, Cek status bayar, paket aktif, jadwal Private kosong). Rincian dan bukti
   tiap rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
