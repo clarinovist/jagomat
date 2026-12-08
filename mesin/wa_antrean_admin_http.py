@@ -145,7 +145,8 @@ def _sel_pesan(teks) -> str:
     """Teks pesan di balik "Lihat pesan" (`<details>`, tanpa JavaScript) sebagai gelembung; tanpa teks = tautan belum ada."""
     if not teks:
         return '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_TAUTAN)
-    return ('<details class="antre-pesan"><summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">%s</summary>'
+    return ('<details class="antre-pesan"><summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">'
+            '<span class="admin-label-tertutup">%s</span><span class="admin-label-terbuka">Tutup</span></summary>'
             '<div class="gelembung">%s</div></details>' % (_e(COPY_LIHAT_PESAN), _e(teks)))
 
 

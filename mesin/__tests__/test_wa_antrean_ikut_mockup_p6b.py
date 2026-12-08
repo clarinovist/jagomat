@@ -61,3 +61,15 @@ def test_buka_whatsapp_tombol_kecil_sekunder_seperti_tandai_di_baris():
     html = wah._antre(_butir(), TOKEN_SINTETIS)
     assert 'class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="' in html
     assert "Buka WhatsApp</a>" in html and 'class="admin-tombol admin-tombol-kecil" type="submit">Tandai terkirim' in html
+
+
+def test_lihat_pesan_berganti_tutup_dan_gelembung_melebar_saat_dibuka():
+    """G2-46 (mockup): tombol "Lihat pesan" <-> "Tutup"; kolom aksi melebar penuh saat pesan dibuka."""
+    import admin_style_features
+    import design_tokens as T
+    import wa_antrean_admin_http as wa_http_g246
+    isi = wa_http_g246._sel_pesan("Halo, pesan sintetis.")
+    assert '<span class="admin-label-tertutup">Lihat pesan</span><span class="admin-label-terbuka">Tutup</span>' in isi
+    css = admin_style_features.gaya_fitur(T)
+    assert ".antre-pesan:not([open]) .admin-label-terbuka, .antre-pesan[open] .admin-label-tertutup" in css
+    assert ".admin-kartu .antre-aksi:has(.antre-pesan[open]) {{ flex: 1 1 100%; }}".replace("{{", "{").replace("}}", "}") in css
