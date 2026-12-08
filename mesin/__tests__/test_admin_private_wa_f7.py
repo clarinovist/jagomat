@@ -183,9 +183,10 @@ def _item(kunci, momen, nama, *, wa=WA, tautan="https://wa.me/%s?text=halo" % WA
 
 
 def _baris_tabel(isi: str, nama: str) -> str:
-    for baris in re.findall(r"<tr>.*?</tr>", isi, re.S):
+    """Satu baris antrean (`div.antre`) yang memuat nama anak: dari pembukanya sampai akhir kartu."""
+    for baris in isi.split('<div class="antre">')[1:]:
         if nama in baris:
-            return baris
+            return baris.split("</section>")[0]
     raise AssertionError("baris %s tidak ditemukan" % nama)
 
 
@@ -280,9 +281,9 @@ def test_lihat_pesan_menyembunyikan_teks_di_details_dan_meng_escape(siap, admin,
     isi = minta_admin(siap, RUTE_WA, admin)[1]
     # Assert
     baris = _baris_tabel(isi, "Anak Siap")
-    assert "<details><summary>Lihat pesan</summary>" in baris
+    assert '<details class="antre-pesan"><summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">Lihat pesan</summary>' in baris
     assert "Halo &lt;b&gt;&quot;Ayah&quot;&lt;/b&gt;" in baris
-    assert "<b>" not in baris
+    assert "Halo <b>" not in baris
     assert "Buka WhatsApp" in baris and "Tertahan" not in baris
 
 

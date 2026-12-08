@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import logging
 import sqlite3
+import urllib.parse
 from typing import Dict, List, Mapping, Optional
 
 import admin_antrean_murid_baru
@@ -38,6 +39,9 @@ RUTE_TEMPLAT = RUTE + "/templat"
 RUTE_GURU = RUTE + "/guru"
 RUTE_TEMPLAT_HALAMAN = "/admin/templat-pesan"
 RUTE_DAFTAR_ANAK = "/admin?section=siswa"
+RUTE_GURU_DETAIL = "/admin?section=guru"
+COPY_GURU_TANPA_NOMOR = "Nomor WhatsApp guru belum ada"
+COPY_GURU_SUB = "muncul bila sakelar Notifikasi guru hidup"
 AKSI_TANDAI = "pesan_wa_tandai"
 AKSI_TEMPLAT = "pesan_wa_templat"
 AKSI_TANDAI_GURU = "pesan_wa_guru_tandai"
@@ -140,11 +144,11 @@ def _sebab(item: dict) -> str:
 
 
 def _sel_pesan(teks) -> str:
-    """Teks pesan di balik "Lihat pesan" (`<details>`, tanpa JavaScript); tanpa teks = tautan belum ada."""
+    """Teks pesan di balik "Lihat pesan" (`<details>`, tanpa JavaScript) sebagai gelembung; tanpa teks = tautan belum ada."""
     if not teks:
         return '<p class="admin-meta">%s</p>' % _e(COPY_TANPA_TAUTAN)
-    return ('<details><summary>%s</summary><p class="admin-catatan">%s</p></details>'
-            % (_e(COPY_LIHAT_PESAN), _e(teks)))
+    return ('<details class="antre-pesan"><summary class="admin-tombol admin-tombol-sekunder admin-tombol-kecil">%s</summary>'
+            '<div class="gelembung">%s</div></details>' % (_e(COPY_LIHAT_PESAN), _e(teks)))
 
 
 def _sel_kirim(item: dict, token, siap: bool) -> str:
@@ -163,7 +167,7 @@ def _form_tandai(token, aktif: bool = True) -> str:
         return ""
     return (f'<form method="post" action="{RUTE}" class="admin-form-pendek">'
             f'{vp._hidden(token["csrf"], token["tinjauan"])}'
-            '<button class="admin-tombol" type="submit">Tandai terkirim</button></form>')
+            '<button class="admin-tombol admin-tombol-kecil" type="submit">Tandai terkirim</button></form>')
 
 
 def form_tandai_guru(token, label: str = COPY_TANDAI_GURU, kelas_tombol: str = "admin-tombol") -> str:
@@ -175,14 +179,14 @@ def form_tandai_guru(token, label: str = COPY_TANDAI_GURU, kelas_tombol: str = "
             f'<button class="{kelas_tombol}" type="submit">{_e(label)}</button></form>')
 
 
-def _baris(item: dict, token) -> str:
+def _antre(item: dict, token) -> str:
+    """Baris antrean (mockup `.antre`): "Momen · Anak", nomor dan waktu masuk, lalu pesan dan aksi kirim."""
     siap = item["wa"] is not None and item["tautan_wa"] is not None
     wa = nomor_samar(item["wa"]) if item["wa"] else "-"
-    return (f'<tr><td data-l="Momen">{_e(wa_antrean.LABEL[item["momen"]])}<br>'
-            f'<span class="admin-meta">{_e(_tanggal(item["waktu"]))}</span></td>'
-            f'<td data-l="Anak">{_e(item["nama"])}<br><span class="admin-meta">{_e(wa)}</span></td>'
-            f'<td data-l="Pesan">{_sel_pesan(item["teks"])}</td>'
-            f'<td data-l="Kirim">{_sel_kirim(item, token, siap)}</td></tr>')
+    return ('<div class="antre"><div class="t"><b>%s · %s</b><br><span class="sub">%s · masuk %s</span></div>'
+            '<div class="antre-aksi">%s%s</div></div>'
+            % (_e(wa_antrean.LABEL[item["momen"]]), _e(item["nama"]), _e(wa), _e(_tanggal(item["waktu"])),
+               _sel_pesan(item["teks"]), _sel_kirim(item, token, siap)))
 
 
 def _urut_momen() -> List[str]:
@@ -325,16 +329,22 @@ def _tabel_terkirim(terkirim: List[dict], hari: int, peta_nama: Mapping[str, str
 
 def halaman(daftar: List[dict], token: Mapping[str, object], *, tab: str = "antrean", momen: str = "",
             terkirim: List[dict] | None = None, peta_nama: Optional[Mapping[str, str]] = None) -> str:
-    """Isi section Pesan WhatsApp: tab Antrean/Terkirim (GET), chip momen, dan tabel yang sesuai."""
+    """Isi section Pesan WhatsApp: tab Antrean/Terkirim (GET), chip momen, dan baris antrean atau tabel terkirim."""
     hari = wa_antrean.jendela_hari()
     kepala = _tab(tab, momen, hari, len(daftar))
     if tab == "terkirim":
         return kepala + _tabel_terkirim(terkirim or [], hari, peta_nama or {})
     tampil = [i for i in daftar if not momen or i["momen"] == momen]
-    baris = "".join(_baris(i, token.get(i["kunci"])) for i in tampil)
-    tabel = (vp._tabel(COPY_ANTREAN_JUDUL, ("Momen", "Anak", "Pesan", "Kirim"), baris, COPY_KOSONG, kartu=True)
-             if baris else admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH))
+    baris = "".join(_antre(i, token.get(i["kunci"])) for i in tampil)
+    tabel = (_kartu_antre(COPY_ANTREAN_JUDUL, baris) if baris else admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH))
     return kepala + _chip_momen(daftar, momen) + tabel
+
+
+def _kartu_antre(judul: str, baris: str, sub: str = "") -> str:
+    """Kartu berisi baris `.antre` (mockup): judul di kepala, sub opsional, baris di badan."""
+    catatan = '<span class="admin-meta">%s</span>' % _e(sub) if sub else ""
+    return ('<section class="admin-kartu"><div class="admin-kartu-kepala"><h2>%s</h2>%s</div>%s</section>'
+            % (_e(judul), catatan, baris))
 
 
 def _kirim(penangan, principal, isi: str, kode: int = 200, aksi_header: str = "") -> None:
@@ -419,22 +429,35 @@ def _antrean_guru(kon_belajar) -> List[dict]:
     return hasil
 
 
+def _alamat_guru(item: dict) -> str:
+    """Tautan "Isi nomor guru": detail guru (kontak WA) untuk akun guru pemilik momen."""
+    return "%s&id=%s" % (RUTE_GURU_DETAIL, urllib.parse.quote(str(item["guru_id"]), safe=""))
+
+
+def _antre_guru(item: dict, token) -> str:
+    """Baris "Pesan ke guru" (mockup): momen · guru, nomor, pesan; nomor kosong = tertahan + Isi nomor guru."""
+    siap = item["wa"] is not None and item["tautan_wa"] is not None
+    if siap:
+        sub, tertahan = nomor_samar(item["wa"]), ""
+        aksi = ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s" target="_blank" '
+                'rel="noopener noreferrer">Buka WhatsApp</a>' % _e(item["tautan_wa"]))
+        form = form_tandai_guru(token, kelas_tombol="admin-tombol admin-tombol-kecil")
+    else:
+        sub, tertahan = COPY_GURU_TANPA_NOMOR, '<br><span class="admin-meta">Tertahan: %s.</span>' % _e(COPY_GURU_TANPA_NOMOR)
+        aksi = ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Isi nomor guru</a>'
+                % _e(_alamat_guru(item)))
+        form = ""
+    return ('<div class="antre"><div class="t"><b>%s · %s</b><br><span class="sub">%s</span>%s</div>'
+            '<div class="antre-aksi">%s%s%s</div></div>'
+            % (_e(item["momen"]), _e(item["nama_guru"]), _e(sub), tertahan, _sel_pesan(item["teks"]), aksi, form))
+
+
 def _bagian_guru(daftar_guru: List[dict], token_guru: Mapping[str, object]) -> str:
-    baris = ""
-    for i in daftar_guru:
-        if i["wa"] is None:
-            aksi_html = '<span class="admin-meta">Tertahan: nomor WhatsApp guru belum ada.</span>'
-        else:
-            aksi_html = (f'<a class="admin-tombol" href="{_e(i["tautan_wa"])}" target="_blank" '
-                         f'rel="noopener noreferrer">Buka WhatsApp</a>')
-        form = form_tandai_guru(token_guru.get(i["kunci"]))
-        wa = nomor_samar(i["wa"]) if i["wa"] else "-"
-        baris += (f'<tr><td data-l="Momen">{_e(i["momen"])}</td>'
-                  f'<td data-l="Guru">{_e(i["nama_guru"])}<br><span class="admin-meta">{_e(wa)}</span></td>'
-                  f'<td data-l="Pesan"><p class="admin-meta">{_e(i["teks"])}</p></td>'
-                  f'<td data-l="Kirim">{aksi_html}{form}</td></tr>')
+    """Kartu "Pesan ke guru" (mockup waGuru): hanya di tab Antrean; tanpa pesan = satu kalimat."""
+    baris = "".join(_antre_guru(i, token_guru.get(i["kunci"])) for i in daftar_guru)
     judul = "Pesan ke guru" + (" · %d menunggu" % len(daftar_guru) if daftar_guru else "")
-    return vp._tabel(judul, ("Momen", "Guru", "Pesan", "Kirim"), baris, "Tidak ada pesan guru yang menunggu.", kartu=True)
+    return _kartu_antre(judul, baris or '<p class="sub">Tidak ada pesan guru yang menunggu.</p>',
+                        COPY_GURU_SUB)
 
 
 def _tombol_satu(penangan, principal, kunci: str) -> str:

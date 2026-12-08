@@ -1,0 +1,45 @@
+"""Baris antrean WA ikut mockup (P6b): `.antre`, gelembung pesan, dan kartu "Pesan ke guru" dengan "Isi nomor guru".
+
+Render murni (tanpa basis data): aturan tampilan saja. Handler POST tidak disentuh.
+"""
+from __future__ import annotations
+
+import wa_antrean
+import wa_antrean_admin_http as wah
+
+NOMOR_SINTETIS = "6281312345678"
+TOKEN_SINTETIS = {"csrf": "csrf_sintetis", "tinjauan": "tinjauan_sintetis"}
+
+
+def _butir(**ubah):
+    tautan = wa_antrean.tautan_wa(NOMOR_SINTETIS, "Halo")
+    butir = {"kunci": "daftar:1", "momen": wa_antrean.DAFTAR, "siswa_id": 1, "nama": "Anak Contoh Satu",
+             "wa": NOMOR_SINTETIS, "tautan_wa": tautan, "url": "https://jagomat.id/ortu/tes", "teks": "Halo Ayah/Bunda",
+             "waktu": "2026-12-08T10:00:00"}
+    return {**butir, **ubah}
+
+
+def test_baris_antrean_memakai_kelas_antre_dengan_pesan_dan_tandai_terkirim():
+    html = wah._antre(_butir(), TOKEN_SINTETIS)
+    assert html.startswith('<div class="antre">')
+    assert '<details class="antre-pesan">' in html and '<div class="gelembung">Halo Ayah/Bunda</div>' in html
+    assert "Buka WhatsApp" in html and "Tandai terkirim" in html
+    assert "+62 ••• 5678" in html and NOMOR_SINTETIS not in html.replace(wa_antrean.tautan_wa(NOMOR_SINTETIS, "Halo"), "")
+
+
+def test_baris_antrean_tertahan_tanpa_nomor_tanpa_tandai_terkirim():
+    html = wah._antre(_butir(wa=None, tautan_wa=None), TOKEN_SINTETIS)
+    assert "Tertahan" in html and "Tandai terkirim" not in html and "Buka WhatsApp" not in html
+
+
+def test_pesan_ke_guru_tanpa_nomor_menawarkan_isi_nomor_guru_ke_detail_guru():
+    butir = {"kunci": "tawar:1", "momen": "Tawaran pengganti", "guru_id": "akun_guru a", "nama_guru": "Guru Contoh",
+             "wa": None, "tautan_wa": None, "teks": "Halo Kak Guru Contoh"}
+    html = wah._antre_guru(butir, TOKEN_SINTETIS)
+    assert 'href="/admin?section=guru&amp;id=akun_guru%20a"' in html and "Isi nomor guru" in html
+    assert "Tandai terkirim" not in html and "Tertahan: Nomor WhatsApp guru belum ada." in html
+
+
+def test_kartu_pesan_ke_guru_tanpa_butir_menyebut_tidak_ada_yang_menunggu():
+    html = wah._bagian_guru([], {})
+    assert "Pesan ke guru" in html and "Tidak ada pesan guru yang menunggu." in html
