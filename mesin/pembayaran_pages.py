@@ -35,6 +35,7 @@ TAHAP = (TAHAP_BAYAR, TAHAP_PERIKSA, TAHAP_TOLAK, TAHAP_LUNAS, TAHAP_SELESAI)
 NADA_INFO = ("hijau", "kuning", "teal", "koral")
 IKON_PRODUK = ("", "peta", "kelas", "lh")
 DIGIT_KODE = 3
+KELAS_PENANDA = "by-halaman-bayar"  # penanda halaman Pembayaran (lebar laptop di pembayaran_style), tak tampil
 FORMAT_WAKTU_LEDGER = "%Y-%m-%dT%H:%M:%S"  # sama dengan ledger transfer (UTC naif)
 _ACCEPT_BUKTI = "image/jpeg,image/png,application/pdf"
 
@@ -402,8 +403,8 @@ def _bagian_bayar(p: Pembayaran) -> str:
 
 
 def isi(p: Pembayaran) -> str:
-    """HTML isi halaman Pembayaran (tanpa bingkai) sesuai tahap."""
-    kepala = _untuk(p)
+    """HTML isi halaman Pembayaran (tanpa bingkai) sesuai tahap; diawali penanda tersembunyi `KELAS_PENANDA`."""
+    kepala = f'<span class="{KELAS_PENANDA}" hidden></span>' + _untuk(p)
     if p.tahap == TAHAP_BAYAR:
         return kepala + _bagian_bayar(p) + _tautan(p)
     if p.tahap == TAHAP_TOLAK:

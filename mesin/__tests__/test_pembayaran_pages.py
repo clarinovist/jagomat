@@ -280,3 +280,14 @@ def test_periksa_kabar_lewat_aplikasi_dan_batas_1x24_jam():
     teks = _teks(html)
     assert "kabarnya muncul di sini dan di halaman Ayah/Bunda" in teks and "Paling lambat 1×24 jam" in teks
     assert "WhatsApp" not in teks and "email" not in teks.lower()
+
+
+def test_halaman_bayar_di_laptop_satu_kolom_seukuran_hp_lewat_penanda_isi_pembayaran():
+    import design_tokens as T
+    import pembayaran_style
+    aturan = ".murid-wadah-st:has(.%s) { max-width: calc(%s + 2 * %s); }" % (byr.KELAS_PENANDA, T.BATAS_HP, T.ANAK_GUTTER)
+    assert aturan in pembayaran_style.GAYA_PEMBAYARAN
+    assert "by-topbar)" not in pembayaran_style.GAYA_PEMBAYARAN  # bilah atas dipakai halaman lain juga
+    for tahap in (byr.TAHAP_BAYAR, byr.TAHAP_PERIKSA, byr.TAHAP_TOLAK):
+        html = byr.isi(_data(tahap=tahap))
+        assert html.startswith('<span class="%s" hidden></span>' % byr.KELAS_PENANDA)
