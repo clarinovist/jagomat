@@ -12,6 +12,7 @@ from typing import Optional
 
 import design_tokens as T
 import guru_pertemuan_aturan as aturan
+import kontrol_pil
 from pesanan_transfer_pages import waktu_wib
 from teacher_shell import _halaman_stitch
 
@@ -229,13 +230,22 @@ def _bagian_tugas(tugas: Optional[dict], *, v2: bool = False) -> str:
             f'<p class="pertemuan-meta-st">{_e(COPY_TUGAS_BANTU)}</p>{atur_v2}</section>')
 
 
+def _pilih_topik(tampilan: dict, *, v2: bool) -> str:
+    """Topik pertemuan: v2 = pil ketuk (mockup "Materi yang dibahas"), v1 = select. Field `topik` dan nilainya sama;
+    tanpa topik tersimpan tidak ada pil tercentang (sama dengan opsi kosong disabled di select)."""
+    terpilih = tampilan["topik_terkini"]
+    if v2:
+        return kontrol_pil.pil("topik", tampilan["opsi_topik"], terpilih, legend="Topik pertemuan", required=True,
+                               kelas="pertemuan-topik-st", tanpa_pilihan_awal=terpilih is None)
+    return ('<label for="topik">Topik pertemuan</label>'
+            f'<select id="topik" name="topik" required>{_opsi_topik(tampilan["opsi_topik"], terpilih)}</select>')
+
+
 def _form(tampilan: dict, *, v2: bool = False) -> str:
     anak = "".join(_fieldset_anak(a) for a in tampilan["anggota"])
     return (f'<form class="pertemuan-form-st" method="post" action="{_e(tampilan["aksi_form"])}">'
             f'<input type="hidden" name="token" value="{_e(tampilan["token"])}">'
-            '<label for="topik">Topik pertemuan</label>'
-            f'<select id="topik" name="topik" required>{_opsi_topik(tampilan["opsi_topik"], tampilan["topik_terkini"])}'
-            "</select>"
+            f'{_pilih_topik(tampilan, v2=v2)}'
             f"{_bagian_materi(tampilan['catatan'], tampilan['jenis'])}"
             f"{anak}"
             f"{_bagian_tugas(tampilan.get('tugas'), v2=v2)}"

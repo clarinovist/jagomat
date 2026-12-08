@@ -455,7 +455,7 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
 
 /* Form laporan pertemuan (markup v1 guru_pertemuan_pages) di shell v2. */
 .{P}form-sesi form {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
-.{P}form-sesi label:not(.pertemuan-pilihan-st) {{ display: block; font-weight: 800; font-family: {T.FONT_HEADLINE};
+.{P}form-sesi label:not(.pertemuan-pilihan-st):not(.pil) {{ display: block; font-weight: 800; font-family: {T.FONT_HEADLINE};
   margin-top: {T.SP_2}; }}
 .{P}form-sesi select, .{P}form-sesi textarea {{ width: 100%; border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL};
   border-radius: 12px; padding: 10px 12px; font: inherit; color: {T.TEKS_JUDUL}; background: {T.LATAR_KARTU}; }}
@@ -465,19 +465,21 @@ table.{P}tb th a[aria-sort], table.{P}tb th a:hover {{ color: {T.AKSEN_TEAL_TUA}
 .{P}form-sesi fieldset {{ margin: {T.SP_2} 0 0; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: 14px;
   padding: 12px 14px; display: flex; flex-direction: column; gap: {T.SP_2}; min-width: 0; }}
 .{P}form-sesi legend {{ padding: 0 6px; font-weight: 800; font-family: {T.FONT_HEADLINE}; }}
-.{P}form-sesi .pertemuan-status-st {{ display: flex; flex-wrap: wrap; gap: {T.SP_1}; }}
-.{P}form-sesi .pertemuan-pilihan-st {{ position: relative; display: inline-flex; align-items: center;
+.{P}form-sesi .pertemuan-status-st, .{P}form-sesi .pil-daftar {{ display: flex; flex-wrap: wrap; gap: {T.SP_1}; }}
+.{P}form-sesi .pertemuan-topik-st {{ border: 0; padding: 0; }}
+.{P}form-sesi .pertemuan-topik-st > legend {{ padding: 0; margin-bottom: {T.SP_1}; }}
+.{P}form-sesi .pertemuan-pilihan-st, .{P}form-sesi label.pil {{ position: relative; display: inline-flex; align-items: center;
   min-height: {T.TARGET_SENTUH}; padding: 0 14px; border-radius: 12px; cursor: pointer;
   border: {T.TEBAL_GARIS} solid {T.BORDER_KONTROL}; background: {T.LATAR_KARTU}; font-weight: 700;
   font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
-.{P}form-sesi .pertemuan-pilihan-st input {{ position: absolute; opacity: 0; width: 1px; height: 1px; }}
-.{P}form-sesi .pertemuan-pilihan-st:has(input:checked) {{ background: {T.AKSEN_TEAL_TUA};
+.{P}form-sesi .pertemuan-pilihan-st input, .{P}form-sesi label.pil input {{ position: absolute; opacity: 0; width: 1px; height: 1px; }}
+.{P}form-sesi .pertemuan-pilihan-st:has(input:checked), .{P}form-sesi label.pil:has(input:checked) {{ background: {T.AKSEN_TEAL_TUA};
   border-color: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
 .{P}form-sesi .pertemuan-pilihan-st:has(input[value="izin"]:checked) {{ background: {T.AKSEN_MURID_AMBER};
   border-color: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; }}
 .{P}form-sesi .pertemuan-pilihan-st:has(input[value="tidak_hadir"]:checked) {{ background: {T.AKSEN_KORAL_TUA};
   border-color: {T.AKSEN_KORAL_TUA}; }}
-.{P}form-sesi .pertemuan-pilihan-st:focus-within {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
+.{P}form-sesi .pertemuan-pilihan-st:focus-within, .{P}form-sesi label.pil:focus-within {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 2px; }}
 .{P}form-sesi .pertemuan-tugas-st {{ margin-top: {T.SP_2}; padding-top: {T.SP_3};
   border-top: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; display: flex; flex-direction: column; gap: {T.SP_2}; }}
 .{P}form-sesi .pertemuan-tugas-judul-st {{ margin: 0; }}

@@ -271,7 +271,7 @@ def _panel_detail(penangan, principal, kelompok_id: str, detail: dict, nama: dic
         pertemuan = pert_http._muat_pertemuan(principal, "%s%d" % (pert_http.RUTE_PREFIX, bisa[-1]), kini)
         if pertemuan is not None:
             tampilan = pert_http._tampilan_halaman(penangan, principal, pertemuan, None, kini)
-            form_html = pert_pages._form(tampilan)
+            form_html = pert_pages._form(tampilan, v2=True)
     data_v2 = {
         "nama": detail["nama"], "lokasi": detail.get("lokasi") or "", "kelompok_id": kelompok_id,
         "kuota": int(detail["kuota"]), "terisi": len(baris),
