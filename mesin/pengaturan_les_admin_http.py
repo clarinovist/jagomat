@@ -161,12 +161,12 @@ def _tersembunyi(atur: Mapping[str, object], kunci) -> str:
 
 
 def _kepala_area(id_area: str, judul: str, atur: Mapping[str, object]) -> str:
-    """Judul kartu; kartu Bintang guru memuat chip total bobot (hijau bila tepat 100, seperti mockup)."""
+    """Judul kartu; kartu Bintang guru memuat chip total bobot (hijau bila tepat 100, koral bila tidak, seperti mockup)."""
     chip = ""
     if id_area == "bintang-guru":
         total = sum(int(atur[kunci]) for kunci in pl.KUNCI_BOBOT_BINTANG.values())
         chip = admin_pola.chip("Total %d dari %d" % (total, BOBOT_BINTANG_TOTAL),
-                               "baik" if total == BOBOT_BINTANG_TOTAL else "perhatian")
+                               "baik" if total == BOBOT_BINTANG_TOTAL else "bahaya")
     return '<div class="admin-kartu-kepala"><h2>%s</h2>%s</div>' % (_e(judul), chip)
 
 

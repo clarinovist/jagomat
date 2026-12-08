@@ -75,7 +75,7 @@ def test_bintang_guru_punya_chip_total_bobot_hijau_hanya_saat_tepat_100():
     hijau = _halaman()
     koral = _halaman(atur={**ATUR_BAWAAN, "bobot_bintang_hadir": 20})
     assert "Total 100 dari 100" in hijau and "admin-chip-baik" in hijau
-    assert "Total 95 dari 100" in koral and "admin-chip-perhatian" in koral
+    assert "Total 95 dari 100" in koral and "admin-chip-bahaya" in koral
 
 
 def test_lencana_memakai_label_mockup():
