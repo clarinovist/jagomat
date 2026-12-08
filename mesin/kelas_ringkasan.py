@@ -1,9 +1,9 @@
-"""Layar "Ringkasan" (`/murid/paket/ringkasan?kode=`): rincian sebelum bayar; baris potongan Peta hanya bila ada potongan.
+"""Layar "Ringkasan" (`/murid/paket/ringkasan?kode=`): "Cek dulu sebelum bayar" sesuai mockup "Ringkasan dan potongan".
 
-Render murni dari `KartuPaket` (rincian dihitung server) dan token form yang disuntik pemanggil. Form POST ke
-`/murid/paket/buat` yang SUDAH ADA (token + kode) tampil bila tidak ada tagihan terbuka untuk paket ini dan `token`
-bukan None. `token` None (tirai PIN menahan) = tanpa form; tagihan terbuka = tautan ke halaman tagihan, bukan form.
-Nominal tidak pernah dari form. Semua nilai dinamis di-escape.
+Render murni dari `KartuPaket` (rincian dihitung server), nama dan kelas sekolah anak, serta token form yang disuntik
+pemanggil. Form POST ke `/murid/paket/buat` yang SUDAH ADA (token + kode) tampil bila tidak ada tagihan terbuka untuk
+paket ini dan `token` bukan None. `token` None (tirai PIN menahan) = tanpa form; tagihan terbuka = tautan ke halaman
+tagihan, bukan form. Nominal tidak pernah dari form. Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
 
@@ -18,19 +18,33 @@ from pesanan_transfer_pages import rupiah
 
 COPY_CEK = "Cek dulu sebelum bayar"
 COPY_BARIS_KELAS = "Kelas"
-COPY_BARIS_ISI = "Isi"
-COPY_BARIS_HARGA = "Harga paket"
+COPY_BARIS_ISI = "Isi paket"
+COPY_ISI = "%d pertemuan × %d menit, 2× seminggu, online"
+COPY_BARIS_JADWAL = "Jadwal"
+COPY_JADWAL_PILIH = "Dipilih setelah pembayaran"
+COPY_TAGIHAN_PERTEMUAN = ", %d pertemuan"
 COPY_BARIS_POTONGAN = "Potongan Peta Kemampuan"
 COPY_BARIS_TOTAL = "Total bayar"
 COPY_POTONGAN_TERPASANG = "Potongan terpasang karena Peta Kemampuan %s sudah lunas."
-COPY_ANAK_CADANGAN = "anak"
-COPY_JADWAL_NANTI = ("Jadwal diatur setelah lunas. Pilih sendiri hari dan jamnya, "
+COPY_JADWAL_TEBAL = "Jadwal diatur setelah lunas."
+COPY_JADWAL_NANTI = ("Pilih sendiri hari dan jamnya, "
                      "atau admin bantu atur bila jam yang diinginkan penuh.")
+COPY_ANAK_CADANGAN = "anak"
 COPY_TOMBOL_BAYAR = "Lanjut ke pembayaran"
 COPY_TAGIHAN_ADA = "Tagihan %s sudah ada. Lanjutkan pembayarannya di sana."
 COPY_TAUTAN_TAGIHAN = "Lanjutkan pembayaran"
 COPY_GANTI = "Ganti pilihan kelas"
 BILAH_JUDUL = "Ringkasan"
+TANDA_KURANG = "−"  # U+2212, sama dengan pembayaran_pages
+KELAS_KARTU = "lg-kartu"
+KELAS_KARTU_RINCI = "lg-kartu by-kartu"
+PENANDA_LEBAR = '<span class="lg-halaman-hp" hidden></span>'  # penanda lebar HP (pembayaran_style), tak tampil
+_IKON_CEK = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+             'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+             '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+_IKON_KALENDER = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                  'stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">'
+                  '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>')
 
 
 def _e(teks: object) -> str:
@@ -42,32 +56,55 @@ def _p(teks: str, kelas: str = "") -> str:
     return f"<p{atribut}>{_e(teks)}</p>"
 
 
-def _kartu(isi: str) -> str:
-    return f'<section class="lg-kartu">{isi}</section>'
+def _kartu(isi: str, kelas: str = KELAS_KARTU) -> str:
+    return f'<section class="{kelas}">{isi}</section>'
 
 
-def _baris(label: str, nilai: str) -> str:
-    return f'<div class="lg-baris"><span>{_e(label)}</span> <strong>{_e(nilai)}</strong></div>'
+def _ada_potongan(kartu: k.KartuPaket) -> bool:
+    return kartu.rincian.potongan_deposit > 0
 
 
-def _rincian(kartu: k.KartuPaket) -> str:
-    """Baris kelas, isi, harga, potongan (hanya bila > 0), dan total bayar; nominal dari rincian server."""
+def _dl(label: str, nilai: str) -> str:
+    return f"<dt>{_e(label)}</dt><dd>{_e(nilai)}</dd>"
+
+
+def _kartu_rincian(kartu: k.KartuPaket, kelas_sekolah: str) -> str:
+    """Kartu Kelas, Isi paket, dan Jadwal; kelas sekolah anak ikut di baris Kelas bila ada."""
+    paket = kartu.paket
+    kelas = " · ".join(bagian for bagian in (paket.nama, kelas_sekolah) if bagian)
+    isi = (_dl(COPY_BARIS_KELAS, kelas)
+           + _dl(COPY_BARIS_ISI, COPY_ISI % (paket.pertemuan, paket.menit))
+           + _dl(COPY_BARIS_JADWAL, COPY_JADWAL_PILIH))
+    return _kartu(f'<dl class="by-rinci">{isi}</dl>', KELAS_KARTU_RINCI)
+
+
+def _baris_tagihan(label: str, angka: str, kelas: str = "") -> str:
+    atribut = f' class="{kelas}"' if kelas else ""
+    return f'<li{atribut}><span>{_e(label)}</span><span class="by-angka">{_e(angka)}</span></li>'
+
+
+def _kartu_tagihan(kartu: k.KartuPaket) -> str:
+    """Harga paket, potongan Peta (hanya bila > 0), dan total bayar; nominal dari rincian server."""
     paket, rincian = kartu.paket, kartu.rincian
-    baris = [_baris(COPY_BARIS_KELAS, paket.nama),
-             _baris(COPY_BARIS_ISI, f"{paket.pertemuan} pertemuan × {paket.menit} menit"),
-             _baris(COPY_BARIS_HARGA, rupiah(rincian.harga_dasar))]
-    if rincian.potongan_deposit > 0:
-        baris.append(_baris(COPY_BARIS_POTONGAN, "-" + rupiah(rincian.potongan_deposit)))
-    baris.append(_baris(COPY_BARIS_TOTAL, rupiah(rincian.nominal)))
-    return "".join(baris)
+    label_paket = kelas_bilah.label_produk(paket.kode) + COPY_TAGIHAN_PERTEMUAN % paket.pertemuan
+    potongan = ([_baris_tagihan(COPY_BARIS_POTONGAN, TANDA_KURANG + rupiah(rincian.potongan_deposit), "by-kurang")]
+                if _ada_potongan(kartu) else [])
+    baris = [_baris_tagihan(label_paket, rupiah(rincian.harga_dasar)), *potongan,
+             _baris_tagihan(COPY_BARIS_TOTAL, rupiah(rincian.nominal), "by-total")]
+    isi = "".join(baris)
+    return _kartu(f'<ul class="by-tagihan">{isi}</ul>', KELAS_KARTU_RINCI)
+
+
+def _info(nada: str, ikon: str, isi_aman: str) -> str:
+    return f'<div class="by-info by-info-{nada}">{ikon}<span>{isi_aman}</span></div>'
 
 
 def _catatan(kartu: k.KartuPaket, nama_anak: str) -> str:
-    """Potongan terpasang (hanya bila ada) dan catatan jadwal setelah lunas."""
-    potongan = ""
-    if kartu.rincian.potongan_deposit > 0:
-        potongan = _p(COPY_POTONGAN_TERPASANG % (nama_anak or COPY_ANAK_CADANGAN), "lg-kecil")
-    return potongan + _p(COPY_JADWAL_NANTI, "lg-kecil")
+    """Potongan terpasang (hanya bila ada) lalu catatan jadwal setelah lunas (selalu)."""
+    potongan = (_info("hijau", _IKON_CEK, _e(COPY_POTONGAN_TERPASANG % (nama_anak or COPY_ANAK_CADANGAN)))
+                if _ada_potongan(kartu) else "")
+    jadwal = _info("teal", _IKON_KALENDER, f"<b>{_e(COPY_JADWAL_TEBAL)}</b> {_e(COPY_JADWAL_NANTI)}")
+    return potongan + jadwal
 
 
 def _aksi(kartu: k.KartuPaket, token: Optional[str]) -> str:
@@ -84,17 +121,19 @@ def _aksi(kartu: k.KartuPaket, token: Optional[str]) -> str:
             f'<button type="submit" class="ceria-tombol">{_e(COPY_TOMBOL_BAYAR)}</button></form>')
 
 
-def _judul(kartu: k.KartuPaket, nama_anak: str) -> str:
-    return f"Kelas {kartu.paket.nama}" + (f" · {nama_anak}" if nama_anak else "")
+def _dorong(kartu: k.KartuPaket, token: Optional[str], tautan_pilih: str) -> str:
+    """Aksi utama (tagihan, form, atau kosong) lalu tautan ganti pilihan kelas sebagai tombol garis."""
+    ganti = f'<a class="lg-tombol-garis" href="{_e(tautan_pilih)}">{_e(COPY_GANTI)}</a>'
+    return f'<div class="lg-dorong">{_aksi(kartu, token)}{ganti}</div>'
 
 
 def halaman_ringkasan(nama_anak: str, kartu: k.KartuPaket, *, token: Optional[str], tautan_pilih: str,
-                      kabar: str = "") -> bytes:
-    """Halaman ringkasan satu paket: penanda langkah 1, rincian, catatan, aksi, dan tautan ganti pilihan."""
+                      kabar: str = "", kelas_sekolah: str = "") -> bytes:
+    """Halaman ringkasan satu paket: penanda langkah 1, judul, kartu rincian dan tagihan, catatan, lalu aksi."""
     pesan = _kartu(_p(kabar)) if kabar else ""
-    ringkasan = _kartu(f"<h2>{_e(COPY_CEK)}</h2><h3>{_e(_judul(kartu, nama_anak))}</h3>"
-                       f"{_rincian(kartu)}{_catatan(kartu, nama_anak)}")
-    ganti = f'<p class="lg-kembali"><a href="{_e(tautan_pilih)}">{_e(COPY_GANTI)}</a></p>'
+    judul = f'<h2 class="lg-ringkas-judul">{_e(COPY_CEK)}</h2>'
+    isi = (PENANDA_LEBAR + pesan + langkah.penanda_langkah(langkah.RINGKASAN) + judul
+           + _kartu_rincian(kartu, kelas_sekolah) + _kartu_tagihan(kartu) + _catatan(kartu, nama_anak)
+           + _dorong(kartu, token, tautan_pilih))
     bilah = (BILAH_JUDUL, kelas_bilah.label_produk(kartu.paket.kode, nama_anak))
-    return halaman.bungkus_alur(pesan + langkah.penanda_langkah(langkah.RINGKASAN) + ringkasan
-                                + _aksi(kartu, token) + ganti, topbar=bilah)
+    return halaman.bungkus_alur(isi, topbar=bilah)

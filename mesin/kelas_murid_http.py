@@ -437,7 +437,8 @@ def _badan_ringkasan(principal, siswa_id: int, kode: str, token_untuk, tertutup:
         kartu = _kartu_kode(store.kartu_paket(kon, principal.id_akun, siswa_id, kini), kode)
     token = None if tertutup else token_untuk(halaman.AKSI_BUAT + kode)
     return ringkas.halaman_ringkasan(_nama_anak(siswa_id), kartu, token=token, tautan_pilih=halaman.RUTE_PILIH,
-                                     kabar=_kabar_tirai(tertutup))
+                                     kabar=_kabar_tirai(tertutup),
+                                     kelas_sekolah=pembayaran_identitas.baca(siswa_id).kelas)
 
 
 def _get_ringkasan(penangan, principal, siswa_id: int, jalur_penuh: str = "") -> None:

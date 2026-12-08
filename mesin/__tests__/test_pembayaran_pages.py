@@ -304,7 +304,8 @@ def test_tombol_cek_status_hanya_saat_bukti_diperiksa():
 def test_halaman_bayar_di_laptop_satu_kolom_seukuran_hp_lewat_penanda_isi_pembayaran():
     import design_tokens as T
     import pembayaran_style
-    aturan = ".murid-wadah-st:has(.%s) { max-width: calc(%s + 2 * %s); }" % (byr.KELAS_PENANDA, T.BATAS_HP, T.ANAK_GUTTER)
+    aturan = (".murid-wadah-st:has(.%s), .murid-wadah-st:has(.lg-halaman-hp) { max-width: calc(%s + 2 * %s); }"
+              % (byr.KELAS_PENANDA, T.BATAS_HP, T.ANAK_GUTTER))
     assert aturan in pembayaran_style.GAYA_PEMBAYARAN
     assert "by-topbar)" not in pembayaran_style.GAYA_PEMBAYARAN  # bilah atas dipakai halaman lain juga
     for tahap in (byr.TAHAP_BAYAR, byr.TAHAP_PERIKSA, byr.TAHAP_TOLAK):

@@ -14,9 +14,10 @@ GAYA_PEMBAYARAN = f"""
 @media (max-width: {T.ANAK_BATAS_HP}) {{
   .murid-topbar-st.by-topbar {{ margin: -{T.SP_4} -{T.SP_4} {T.SP_3}; }}
 }}
-/* Laptop: halaman bayar tetap satu kolom seukuran HP (mockup HP). Diikat ke penanda isi Pembayaran
-   (`pembayaran_pages.KELAS_PENANDA`), bukan ke bilah atas, karena bilah .by-topbar juga dipakai halaman alur paket. */
-.murid-wadah-st:has(.by-halaman-bayar) {{ max-width: calc({T.BATAS_HP} + 2 * {T.ANAK_GUTTER}); }}
+/* Laptop: halaman bayar dan Ringkasan tetap satu kolom seukuran HP (mockup HP). Diikat ke penanda isi Pembayaran
+   (`pembayaran_pages.KELAS_PENANDA`) dan Ringkasan (`.lg-halaman-hp`, kelas_ringkasan), bukan ke bilah atas, karena
+   bilah .by-topbar juga dipakai halaman alur paket. */
+.murid-wadah-st:has(.by-halaman-bayar), .murid-wadah-st:has(.lg-halaman-hp) {{ max-width: calc({T.BATAS_HP} + 2 * {T.ANAK_GUTTER}); }}
 .murid-topbar-st.by-topbar .murid-brand-st {{ font: 800 1rem/1.4 {T.FONT_HEADLINE}; letter-spacing: normal; gap: 6px;
   min-height: auto; }}
 .murid-topbar-st.by-topbar .murid-brand-st img {{ width: auto; height: auto; max-width: 24px; max-height: 24px; }}

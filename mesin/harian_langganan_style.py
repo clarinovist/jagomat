@@ -112,6 +112,7 @@ GAYA_LANGGANAN_HARIAN = f"""
   background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; font: inherit; font-weight: 700; cursor: pointer; }}
 .lg-kembali {{ margin: 0; text-align: center; }}
 .lg-kembali a {{ color: {T.AKSEN_TEAL_TUA}; font-weight: 700; }}
+.lg-ringkas-judul {{ margin: 0; font: 800 {T.UKURAN_BAGIAN_STITCH}/1.25 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .lg-isi .ceria-hero > .ceria-maskot-baris {{ margin: 0; }}
 .lg-isi .ceria-hero p {{ line-height: 1.5; }}
 .lg-kel {{ position: relative; display: flex; flex-direction: column; gap: {T.SP_1}; min-width: 0; overflow-wrap: anywhere;
