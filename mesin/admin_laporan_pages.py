@@ -40,8 +40,8 @@ def _e(nilai) -> str:
 
 
 def _kolom(dengan_jumlah: bool) -> Tuple[str, str]:
-    """Dua kolom angka: pemasukan (Pemasukan, Pembayaran) atau honor (Honor, Guru)."""
-    return ("Pemasukan", "Pembayaran") if dengan_jumlah else ("Honor", "Guru")
+    """Dua kolom angka: pemasukan (Pemasukan, Transaksi) atau honor (Honor, Guru), seperti mockup."""
+    return ("Pemasukan", "Transaksi") if dengan_jumlah else ("Honor", "Guru")
 
 
 def _label_tabel(baris: baca.BarisBulan) -> str:

@@ -239,7 +239,7 @@ def test_tabel_pemasukan_memakai_rupiah_dan_label_kolom_untuk_kartu_hp():
 
     assert "Rp88.000" in isi
     assert 'class="admin-tabel admin-tabel-kartu"' in isi
-    assert 'data-l="Pemasukan"' in isi and 'data-l="Pembayaran"' in isi
+    assert 'data-l="Pemasukan"' in isi and 'data-l="Transaksi"' in isi
     assert "Modul honor sedang mati" in isi and 'href="/admin/sakelar"' in isi
 
 
