@@ -124,20 +124,16 @@ def jadikan_ditahan(siap, jam):
 
 # --- kartu: tampil dan isi ---------------------------------------------------------------------
 
-def test_kartu_tampil_untuk_order_lunas_dengan_deposit_tenggat_dan_janji_tanpa_tombol(lunas_murid):
+def test_halaman_pesanan_lunas_ikut_mockup_tanpa_kotak_potongan_sebelum_dan_sesudah_terbit(lunas_murid, jam):
     siap = lunas_murid
-    k = keadaan(siap)
-    isi = kartu(halaman(siap))
-    assert isi is not None
-    tampak = teks_tampak(isi)
-    assert "Potongan dan laporan" in tampak
-    assert "Potongan " + rupiah(pesanan_dasar.RUPIAH_PAKET) in tampak
-    assert "Memotong tagihan bulan pertama kelas Jagomat bila Anda mendaftar." in tampak
-    assert "otomatis" not in tampak.lower()
-    assert "Berlaku hingga " + waktu_wib(k.berlaku_hingga) in tampak
-    assert "Laporan langsung terbit setelah pembayaran terverifikasi." in tampak and "paling lambat" not in tampak
-    assert hv.COPY_STATUS_VOUCHER[purna.VOUCHER_AKTIF] in tampak
-    assert "<form" not in isi and "<button" not in isi and "<input" not in isi
+    isi = halaman(siap)
+    assert "Pembayaran diterima" in teks_tampak(isi)
+    assert "kartu-voucher" not in isi and "Potongan dan laporan" not in isi and "Berlaku hingga" not in teks_tampak(isi)
+    with ledger() as kon:
+        purna.catat_terbit(kon, siap.order_id, "admin_sintetis", jam())
+    isi = halaman(siap)
+    assert "Buka laporan Peta Kemampuan" in teks_tampak(isi) and 'href="/murid/orang-tua"' in isi
+    assert "kartu-voucher" not in isi and "Potongan dan laporan" not in isi and "Berlaku hingga" not in teks_tampak(isi)
 
 
 def test_kode_voucher_internal_tidak_tampil_ke_pembeli_tetapi_ada_di_domain(lunas_murid):
@@ -148,17 +144,15 @@ def test_kode_voucher_internal_tidak_tampil_ke_pembeli_tetapi_ada_di_domain(luna
     assert k.kode not in isi and "JGV-" not in isi and "Kode voucher" not in isi and PILIH not in isi
 
 
-def test_kalimat_status_deposit_awam_mengikuti_keadaan(lunas_murid, jam):
+def test_potongan_terpakai_atau_kedaluwarsa_tidak_memunculkan_kotak_di_pesanan(lunas_murid, jam):
     siap = lunas_murid
-    assert hv.COPY_STATUS_VOUCHER[purna.VOUCHER_AKTIF] in teks_tampak(kartu(halaman(siap)))
     with ledger() as kon:
         purna.catat_pakai(kon, siap.order_id, "vch_sintetis_0001", "admin_sintetis", "kelas", jam())
-    assert hv.COPY_STATUS_VOUCHER[purna.VOUCHER_DIPAKAI] in teks_tampak(kartu(halaman(siap)))
-
-
-def test_kalimat_status_deposit_kedaluwarsa(lunas_murid, jam):
+    assert keadaan(siap).voucher == purna.VOUCHER_DIPAKAI
+    isi = halaman(siap)
+    assert "kartu-voucher" not in isi and hv.COPY_STATUS_VOUCHER[purna.VOUCHER_DIPAKAI] not in teks_tampak(isi)
     jam.maju_jam(24 * 90 + 1)
-    assert hv.COPY_STATUS_VOUCHER[purna.VOUCHER_KEDALUWARSA] in teks_tampak(kartu(halaman(lunas_murid)))
+    assert "kartu-voucher" not in halaman(siap)
 
 
 def test_kartu_tidak_tampil_sebelum_lunas(sakelar_hidup, bayar_purna):
@@ -171,7 +165,6 @@ def test_kartu_tidak_tampil_sebelum_lunas(sakelar_hidup, bayar_purna):
 
 def test_kartu_tidak_tampil_untuk_order_direfund(lunas_murid, jam):
     siap = lunas_murid
-    assert kartu(halaman(siap)) is not None
     refund_mentah(siap, jam)
     isi = halaman(siap)
     assert "kartu-voucher" not in isi
@@ -194,29 +187,19 @@ def test_kartu_tidak_tampil_untuk_order_perlu_diperiksa_ditahan(lunas_murid, jam
     assert "kartu-voucher" not in halaman(siap)              # kartu pembeli hanya untuk sudah_dibayar
 
 
-def test_kartu_terlambat_tanpa_tombol_dengan_kalimat_maaf_lalu_terbit_menurut_keadaan(lunas_murid, jam):
+def test_terlambat_pesanan_tanpa_kotak_lalu_terbit_menampilkan_tombol_laporan(lunas_murid, jam):
     siap = lunas_murid
     terlambat(siap, jam)
-    isi = kartu(halaman(siap))
-    assert "Laporan belum terbit. Hubungi tim lewat WhatsApp; kami bantu sampai laporan Anda terbit." in teks_tampak(isi)
-    assert "WhatsApp" in teks_tampak(isi)
-    assert "<form" not in isi and "<button" not in isi and PILIH not in halaman(siap)
+    isi = halaman(siap)
+    assert "kartu-voucher" not in isi and PILIH not in isi
+    tampak = teks_tampak(isi).lower()
+    for kata in ("uang kembali", "yakin", "tetap menunggu", "voucher"):
+        assert kata not in tampak, kata
     with ledger() as kon:
         purna.catat_terbit(kon, siap.order_id, "admin_sintetis", jam())
     hal_terbit = halaman(siap)
-    isi = kartu(hal_terbit)
-    assert "Laporan sudah terbit" in teks_tampak(isi) and "<form" not in isi
-    assert "sudah lewat janji" not in teks_tampak(isi)
     assert "Buka laporan Peta Kemampuan" in teks_tampak(hal_terbit) and 'href="/murid/orang-tua"' in hal_terbit
-    assert "Perkiraan terbit menyusul" not in teks_tampak(hal_terbit)
-
-
-def test_kartu_tidak_menyebut_uang_kembali_pilihan_atau_voucher(lunas_murid, jam):
-    siap = lunas_murid
-    terlambat(siap, jam)
-    tampak = teks_tampak(kartu(halaman(siap))).lower()
-    for kata in ("uang kembali", "pilihan", "yakin", "tetap menunggu", "voucher"):
-        assert kata not in tampak, kata
+    assert "Perkiraan terbit menyusul" not in teks_tampak(hal_terbit) and "kartu-voucher" not in hal_terbit
 
 
 # --- rute pilihan lama sudah dihapus ----------------------------------------------------------------
@@ -274,15 +257,16 @@ def test_murid_lain_tanpa_order_tidak_melihat_kartu_atau_identitas_order_milik_l
     assert siap.order_id not in isi and keadaan(siap).kode not in isi and NAMA_ANAK_A not in isi
 
 
-def test_kartu_murid_b_memakai_order_miliknya_bukan_order_milik_lain(sakelar_hidup, bayar_purna, jam):
+def test_layar_lunas_murid_b_memakai_order_miliknya_bukan_order_milik_lain(sakelar_hidup, bayar_purna, jam):
     a = _siapkan(bayar_purna, "qris", "murid-a", NAMA_ANAK_A)
     jam.maju_jam(5)
     b = _siapkan(bayar_purna, "qris", "murid-b", NAMA_ANAK_B)
-    ka, kb = keadaan(a), keadaan(b)
-    assert ka.berlaku_hingga != kb.berlaku_hingga
-    tampak_a, tampak_b = teks_tampak(kartu(halaman(a))), teks_tampak(kartu(halaman(b)))
-    assert waktu_wib(ka.berlaku_hingga) in tampak_a and waktu_wib(kb.berlaku_hingga) not in tampak_a
-    assert waktu_wib(kb.berlaku_hingga) in tampak_b and waktu_wib(ka.berlaku_hingga) not in tampak_b
+    with ledger() as kon:
+        purna.catat_terbit(kon, a.order_id, "admin_sintetis", jam())
+    assert keadaan(a).terbit is not None and keadaan(b).terbit is None
+    tampak_a, tampak_b = teks_tampak(halaman(a)), teks_tampak(halaman(b))
+    assert "Buka laporan Peta Kemampuan" in tampak_a
+    assert "Buka laporan Peta Kemampuan" not in tampak_b and "Pembayaran diterima" in tampak_b
 
 
 def test_halaman_murid_tanpa_kata_terlarang_kontak_atau_id_internal(lunas_murid, jam):
@@ -314,4 +298,6 @@ def test_halaman_orang_tua_memuat_satu_baris_janji_tanpa_tombol_dan_beranda_teta
 
 def test_halaman_orang_tua_tanpa_baris_janji_bila_purna_belum_dipasang(transfer_lunas_tanpa_purna):
     isi = minta_mentah(transfer_lunas_tanpa_purna.server, "/murid/orang-tua", transfer_lunas_tanpa_purna.murid.akun)[1]
-    assert "dijanjikan terbit" not in teks_tampak(isi)
+    tampak = teks_tampak(isi)
+    assert "Pembayaran diterima" in tampak                       # kartu Peta lunas tetap tampil
+    assert "dijanjikan terbit" not in tampak and hv.COPY_JANJI not in tampak and hv.COPY_TERLAMBAT not in tampak

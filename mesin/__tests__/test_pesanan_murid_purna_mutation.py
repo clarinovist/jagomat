@@ -6,6 +6,12 @@ salinan yang sama. Pola mutasi harus unik di berkasnya. Salinan tanpa `.venv`, c
 
 Catatan: `pesanan_status.ambil_order` di `keadaan_order` adalah lapis kedua (order sudah diturunkan dari akun sesi
 lewat `order_id_akun`); karena itu kasus kepemilikan juga mengganti SUMBER order ke order mana pun di DB.
+
+Ikut mockup (8 Des 2026): kotak "Potongan dan laporan" tidak lagi tampil di /murid/pesanan dan tautan "Lihat potongan"
+dihapus dari kartu Peta orang tua. Akibatnya dua kasus lama kini setara (equivalent) dan dihapus: syarat status
+`sudah_dibayar` di `keadaan_kartu` (V6) dan syarat peran murid di `_data_voucher` (V7) tidak lagi punya efek
+teramati, karena `_lunas_murid`/`_pembayaran_murid` memeriksa status dan peran sendiri dan halaman status lama tidak
+lagi menerima `purna`. Kasus kartu (V2-V4) dijaga tes unit renderer; V8 kini menjaga pilihan layar lunas.
 """
 from __future__ import annotations
 
@@ -28,6 +34,8 @@ BACA, HALAMAN, HTTP, MURID = (
 ORTU = "mesin/orang_tua_pages.py"
 KARTU_AKHIR = "        + _blok_laporan(k)\n    )"
 PILIH_BARU = '"/murid/pesanan/pilih"'
+JANJI_ORTU = ("    if purna is not None and not terbit:  # mockup 8 Des: setelah terbit lencana sudah cukup, tanpa tautan Pembayaran\n"
+              "        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>'")
 
 KASUS = (
     ("V1a-rute-pilih-dihidupkan-lagi-untuk-murid",
@@ -35,43 +43,39 @@ KASUS = (
      (P + "test_murid_post_rute_pilih_404_identik_dengan_rute_tak_dikenal_tanpa_efek",)),
     ("V2-kartu-memuat-tombol",
      ((HALAMAN, KARTU_AKHIR, "        + _blok_laporan(k)\n        + '<button type=\"submit\">Pilih</button>'\n    )"),),
-     (P + "test_kartu_tampil_untuk_order_lunas_dengan_deposit_tenggat_dan_janji_tanpa_tombol",
-      P + "test_kartu_terlambat_tanpa_tombol_dengan_kalimat_maaf_lalu_terbit_menurut_keadaan",
-      U + "test_kartu_tanpa_tombol_form_atau_pilihan_apa_pun")),
+     (U + "test_kartu_tanpa_tombol_form_atau_pilihan_apa_pun",)),
     ("V3-kartu-menampilkan-kode-voucher",
      ((HALAMAN, KARTU_AKHIR, "        + _blok_laporan(k)\n        + '<code>%s</code>' % k.kode\n    )"),),
-     (P + "test_kode_voucher_internal_tidak_tampil_ke_pembeli_tetapi_ada_di_domain",
-      U + "test_kode_voucher_internal_tidak_ditampilkan_ke_pembeli")),
+     (U + "test_kode_voucher_internal_tidak_ditampilkan_ke_pembeli",)),
     ("V4-kartu-merender-kontak",
      ((HALAMAN, KARTU_AKHIR, "        + _blok_laporan(k)\n        + '<a href=\"https://wa.me/6281234567890\">Hubungi</a>'\n    )"),),
-     (P + "test_halaman_murid_tanpa_kata_terlarang_kontak_atau_id_internal", U + "test_kartu_tanpa_kontak_dan_id_internal")),
+     (U + "test_kartu_tanpa_kontak_dan_id_internal",)),
     ("V5-kartu-tanpa-syarat-purna-terpasang",
      ((BACA, "            if not purna.terpasang(kon):\n                return None\n", ""),),
      (P + "test_kartu_tidak_tampil_bila_skema_purna_belum_dipasang",
       P + "test_halaman_orang_tua_tanpa_baris_janji_bila_purna_belum_dipasang")),
-    ("V6-kartu-tanpa-syarat-status-sudah-dibayar-ditahan-dan-direfund-tampil",
-     ((BACA, "    if status != dasar.STATUS_SUDAH_DIBAYAR:\n        return None\n", ""),),
-     (P + "test_kartu_tidak_tampil_untuk_order_direfund",
-      P + "test_kartu_tidak_tampil_untuk_order_perlu_diperiksa_ditahan")),
-    ("V7-kartu-juga-untuk-permukaan-guru",
-     ((HTTP, "    if principal.peran != permukaan.PERAN_MURID:\n        return None\n", ""),),
-     (P + "test_guru_lama_rute_pilih_identik_rute_tak_dikenal_tanpa_kartu",)),
-    ("V8-kepemilikan-kartu-order-bukan-dari-akun-sesi",
+    ("V8-kepemilikan-layar-lunas-order-bukan-dari-akun-sesi",
      ((BACA, "    order_id = alur.order_id_akun(admin_store.BAWAAN, principal)\n    if order_id is None:\n        return None\n",
        "    with pesanan_transfer.buka(admin_store.BAWAAN) as kon0:\n"
        "        baris0 = kon0.execute('SELECT order_id FROM pesanan_order ORDER BY rowid LIMIT 1').fetchone()\n"
        "    order_id = None if baris0 is None else baris0[0]\n    if order_id is None:\n        return None\n"),
       (BACA, "            order = pesanan_status.ambil_order(kon, order_id, akun_id)\n",
        "            order = {\"order_id\": order_id}\n")),
-     (P + "test_kartu_murid_b_memakai_order_miliknya_bukan_order_milik_lain",)),
-    ("V9-baris-janji-orang-tua-tidak-tampil",
-     ((ORTU, "    if purna is not None:\n        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>'",
-       "    if purna is None:\n        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>'"),),
-     (K + "test_sudah_dibayar_dengan_purna_menambah_satu_baris_janji_dan_tautan_deposit_tanpa_form",
+     (P + "test_layar_lunas_murid_b_memakai_order_miliknya_bukan_order_milik_lain",)),
+    ("V9-baris-janji-orang-tua-tidak-tampil-saat-belum-terbit",
+     ((ORTU, JANJI_ORTU, JANJI_ORTU.replace("if purna is not None and not terbit:", "if purna is None and not terbit:")),),
+     (K + "test_sudah_dibayar_belum_terbit_dengan_purna_satu_baris_janji_tanpa_tautan_potongan_atau_form",
       P + "test_halaman_orang_tua_memuat_satu_baris_janji_tanpa_tombol_dan_beranda_tetap_satu_tautan")),
-    ("V10-tautan-deposit-hilang-saat-sudah-dibayar",
-     ((ORTU, " + _tautan_bayar(COPY_PESANAN_LIHAT_DEPOSIT, baca_saja=baca_saja, nomor_wa=nomor_wa)", ""),),
-     (K + "test_sudah_dibayar_dengan_purna_menambah_satu_baris_janji_dan_tautan_deposit_tanpa_form",)),
+    ("V9b-baris-janji-orang-tua-diulang-setelah-terbit",
+     ((ORTU, JANJI_ORTU, JANJI_ORTU.replace("if purna is not None and not terbit:", "if purna is not None:")),),
+     (K + "test_lunas_laporan_terbit_ikut_mockup_lencana_fokus_dan_buka_laporan_saja",)),
+    ("V10-tautan-potongan-ke-pembayaran-muncul-lagi-setelah-lunas",
+     ((ORTU, JANJI_ORTU, JANJI_ORTU + "\n    isi += _tautan_bayar('Lihat potongan & rincian pesanan', baca_saja=baca_saja, nomor_wa=nomor_wa)"),),
+     (K + "test_sudah_dibayar_belum_terbit_dengan_purna_satu_baris_janji_tanpa_tautan_potongan_atau_form",
+      K + "test_lunas_laporan_terbit_ikut_mockup_lencana_fokus_dan_buka_laporan_saja")),
+    ("V11-kotak-potongan-ditempel-lagi-di-layar-lunas-murid",
+     ((HTTP, "    return pembayaran_pages.isi(data)\n", "    return pembayaran_pages.isi(data) + halaman.kartu_voucher(voucher)\n"),),
+     (P + "test_halaman_pesanan_lunas_ikut_mockup_tanpa_kotak_potongan_sebelum_dan_sesudah_terbit",)),
 )
 
 

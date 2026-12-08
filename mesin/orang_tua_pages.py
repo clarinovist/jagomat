@@ -101,7 +101,6 @@ STATUS_PESANAN_BUTUH_BAYAR = frozenset((
 STATUS_PESANAN_KALIMAT_KARTU = frozenset((pesanan_pages.STATUS_KEDALUWARSA, pesanan_pages.STATUS_DITOLAK))
 COPY_PESANAN_TERBIT = "Pembayaran diterima. Laporan Peta Kemampuan sudah tersedia."
 COPY_PESANAN_DISIAPKAN = "Pembayaran diterima. Laporan sedang disiapkan."
-COPY_PESANAN_LIHAT_DEPOSIT = "Lihat potongan & rincian pesanan"
 COPY_PETA_BELUM_TERSEDIA = "Laporan Peta Kemampuan belum tersedia."
 COPY_KEMBALI_ORTU = "Kembali ke Halaman Ayah/Bunda"
 COPY_KEHADIRAN_JUDUL = "Kehadiran dan jurnal"
@@ -308,6 +307,9 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     """Setelah lunas (Usulan A): kartu putih Peta (lencana, fokus pertama, buka laporan) lalu, bila tautan paket aktif,
     kartu navy "Belajar dengan guru" dengan harga kelas setelah potongan atau ringkasan kelas aktif.
 
+    Ikut mockup peta-kemampuan-harga.html (keputusan 8 Des 2026): tidak ada tautan "Lihat potongan" ke halaman
+    Pembayaran; baris janji laporan hanya selama laporan belum terbit (termasuk kalimat maaf bila terlambat).
+
     `kartu_les_tampil` (mockup 3 Des): kartu les sudah memuat paket aktif, jadi ringkasan "Kelas sedang diikuti" tidak
     diulang di sini; paket lunas yang masih punya tombol pilih (`pilih`) tetap tampil."""
     terbit = _sudah_terbit(laporan_terbit, purna)
@@ -316,8 +318,8 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     fokus = kartu_peta.kalimat_fokus(urutan)
     isi = C.lencana(lencana, "hijau") + (f'<p class="ortu-fokus-st">{_e(fokus)}</p>' if fokus else
                                           f'<p>{_e(_teks_lunas(terbit))}</p>')
-    if purna is not None:
-        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>' + _tautan_bayar(COPY_PESANAN_LIHAT_DEPOSIT, baca_saja=baca_saja, nomor_wa=nomor_wa)
+    if purna is not None and not terbit:  # mockup 8 Des: setelah terbit lencana sudah cukup, tanpa tautan Pembayaran
+        isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>'
     if laporan_terbit:
         isi += (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(href_peta)}">'
                 f'{_e(COPY_BUKA_LAPORAN)} &rarr;</a>')
