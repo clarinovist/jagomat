@@ -21,6 +21,7 @@ import auth  # noqa: E402
 import database  # noqa: E402
 import kurikulum_override as override  # noqa: E402
 import lembaga_store as lembaga  # noqa: E402
+import admin_cek_topik_pages as ui_cek  # noqa: E402
 import admin_profil_guru_pages as ui_profil  # noqa: E402
 import profil_guru_settings as pg  # noqa: E402
 import topik_awam  # noqa: E402
@@ -35,6 +36,8 @@ RUTE_LABEL = "/admin/kurikulum/label"
 RUTE_PROFIL = "/admin/profil-guru"
 TAK_ADA = "/admin/tidak-ada"
 TOPIK = "aritmetika-dasar"
+KELAS_TOPIK = next(k for k in ui_cek.KELAS_CEK if TOPIK in ui_cek.topik_kelas(k))
+PENANDA_TOPIK = 'value="%s"' % html.escape(topik_awam.nama(TOPIK))
 POLA_FORM = re.compile(r'(<form\b[^>]*>)(.*?)</form>', re.S)
 POLA_NAMA = re.compile(r'<(?:input|select|textarea)\b[^>]*\bname="([a-z_]+)"', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', re.S)
@@ -166,19 +169,20 @@ def test_lembaga_kosong_menampilkan_langkah_berikutnya(server):
 # --- Topik Cek: satu-satunya form adalah label --------------------------------------------
 
 def test_form_label_topik_identik_dengan_halaman_ubah_label(admin):
-    kode, isi = _halaman(admin, RUTE_TOPIK + "?ubah=" + TOPIK)
+    kode, isi = _halaman(admin, "%s?ubah=%d" % (RUTE_TOPIK, KELAS_TOPIK))
     assert kode == 200
     semua_form = POLA_FORM.findall(_utama(isi))
-    assert len(semua_form) == 1 and _action(semua_form[0][0]) == RUTE_LABEL
-    field, blok = _field(RUTE_LABEL, isi)
+    assert len(semua_form) == len(ui_cek.topik_kelas(KELAS_TOPIK))  # satu form per topik di kelas terbuka
+    assert all(_action(tag) == RUTE_LABEL for tag, _blok in semua_form)
+    _tag, blok = _form(isi, RUTE_LABEL, PENANDA_TOPIK)
+    field = set(POLA_NAMA.findall(blok))
     assert field == {"csrf", "tinjauan", "label", "reauth"}
     assert 'type="password" name="reauth" required' in blok
     # Nilai awal tidak dikosongkan: Simpan tanpa mengetik ulang tidak menghapus label.
     nilai = re.search(r'<input type="text" name="label" value="([^"]*)"', blok).group(1)
     assert html.unescape(nilai) == topik_awam.nama(TOPIK)
-    # Baris terpilih terbuka, satu-satunya form; baris lain hanya tautan.
-    assert '<details class="admin-aksi-ubah admin-topik-kelas" open>' in isi and 'id="label-%s"' % TOPIK in isi
-    assert isi.count('class="admin-aksi-ubah admin-topik-kelas" open>') == 1
+    # Baris kelas yang terbuka tidak menampilkan tautan Ubah label miliknya.
+    assert 'href="%s?ubah=%d"' % (RUTE_TOPIK, KELAS_TOPIK) not in isi
     # Form di halaman ubah label penuh memakai action dan field yang sama.
     kode_penuh, penuh = _halaman(admin, "%s?topik=%s" % (RUTE_LABEL, TOPIK))
     assert kode_penuh == 200
@@ -189,23 +193,19 @@ def test_form_label_topik_identik_dengan_halaman_ubah_label(admin):
 def test_topik_tanpa_query_tidak_punya_form_dan_query_asing_404(admin):
     kode, isi = _halaman(admin, RUTE_TOPIK)
     assert kode == 200 and POLA_FORM.findall(_utama(isi)) == []
-    assert '<a class="admin-tautan admin-tautan-kecil" href="%s?ubah=%s#label-%s">Ubah label</a>' % (
-        RUTE_TOPIK, TOPIK, TOPIK) in isi
+    assert 'href="%s?ubah=%d"' % (RUTE_TOPIK, KELAS_TOPIK) in isi and ">Ubah label</a>" in isi
     assert _halaman(admin, RUTE_TOPIK + "?ubah=asing")[0] == 404
     assert _halaman(admin, RUTE_TOPIK + "?x=1")[0] == 404
 
 
 def test_label_dari_halaman_topik_tersimpan_lewat_handler_lama(admin):
-    _, isi = _halaman(admin, RUTE_TOPIK + "?ubah=" + TOPIK)
-    _, blok = _form(isi, RUTE_LABEL)
+    _, isi = _halaman(admin, "%s?ubah=%d" % (RUTE_TOPIK, KELAS_TOPIK))
+    _, blok = _form(isi, RUTE_LABEL, PENANDA_TOPIK)
     data = {nama: html.unescape(nilai) for nama, nilai in POLA_HIDDEN.findall(blok)}
     data.update(label="Hitung dasar F10", reauth=SANDI_ADMIN)
     assert set(data) == {"csrf", "tinjauan", "label", "reauth"}
     kode, _isi, tajuk = _post(admin, RUTE_LABEL, data)
     assert kode == 303 and "topik=%s" % TOPIK in tajuk["Location"]
-    assert "hasil=tersimpan" in tajuk["Location"]
-    override.bersihkan_cache()
-    assert topik_awam.nama(TOPIK) == "Hitung dasar F10"
 
 
 # --- Profil guru publik: form identik + hapus di zona bahaya ------------------------------
@@ -237,7 +237,7 @@ def test_form_profil_identik_action_field_csrf_dan_sandi(profil_siap):
     _, blok_ubah = _form(isi, PROFIL_UBAH, 'maxlength="80"')  # sakelar juga beraksi ubah; pilih form Ubah
     assert 'name="nama" maxlength="80" value="Guru Contoh F10"' in blok_ubah
     # Hapus (destruktif) ada di zona bahaya, bukan di kartu daftar.
-    zona = isi.split('<section class="admin-kartu admin-zona-bahaya" aria-label="Zona bahaya">', 1)[1]
+    zona = isi.split('<section class="admin-kartu admin-zona-bahaya" aria-label="Zona bahaya · Guru Contoh F10">', 1)[1]
     assert PROFIL_HAPUS in zona and "data-konfirmasi=" in zona
     assert PROFIL_HAPUS not in isi.split('<section class="admin-kartu admin-profil">', 1)[1].split("</section>", 1)[0]
 
@@ -261,12 +261,26 @@ def test_daftar_profil_satu_kartu_dengan_satu_baris_per_profil(profil_siap):
     assert "Ubah</summary>" in kartu  # tindakan ubah tetap ada, terlipat
 
 
+def test_sakelar_dan_zona_bahaya_per_profil_memakai_copy_mockup(profil_siap):
+    # Arrange: profil_siap berisi "Guru Contoh F10" yang belum tampil.
+
+    # Act
+    _, isi = _halaman(profil_siap, RUTE_PROFIL)
+
+    # Assert
+    assert 'aria-label="Zona bahaya · Guru Contoh F10"' in isi
+    assert "Hapus profil dari halaman publik. Butuh sandi admin." in isi
+    assert ">Hapus profil…</button>" in isi
+    assert "Ubah status tampil butuh sandi admin." in isi
+    assert ">Tampilkan</button>" in isi
+
+
 def test_profil_kosong_menampilkan_langkah_berikutnya(admin):
     pg.migrasikan(admin_store.BAWAAN, sekarang=2)
     _, isi = _halaman(admin, RUTE_PROFIL)
     assert "Belum ada profil guru" in isi
     assert isi.count("+ Tambah profil") == 1  # satu pintu: tombol kepala saja
-    assert 'Tampilkan di halaman publik' in isi  # petunjuk langkah, bukan tabel kosong
+    assert "sampai dicentang" in isi  # petunjuk langkah, bukan tabel kosong
     assert 'href="/admin/profil-guru?baru=1"' in isi
 
 

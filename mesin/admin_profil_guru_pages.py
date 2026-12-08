@@ -33,7 +33,7 @@ CATATAN = (
     "dan lama mengajar; tanpa foto, kontak, atau data anak. Profil baru tersembunyi sampai "
     "Anda mencentang \"Tampilkan di halaman publik\"."
 )
-COPY_KOSONG = "Profil baru tersembunyi sampai dicentang \"Tampilkan di halaman publik\"."
+COPY_KOSONG = "Profil baru tersembunyi sampai dicentang \"Tampilkan\"."
 COPY_ZONA = "Hapus profil menghilangkan kartunya dari halaman publik. Jejak audit tetap tersimpan."
 
 
@@ -56,7 +56,8 @@ def _kolom_reauth() -> str:
             'autocomplete="current-password"></label>')
 
 
-def _kolom_isian(profil: Optional[pg.ProfilGuru], urutan_awal: int) -> str:
+def _kolom_dasar(profil: Optional[pg.ProfilGuru], urutan_awal: int) -> str:
+    """Nama, latar, lama mengajar, dan urutan (satu baris di form tambah, mockup)."""
     def nilai(nama):
         return e(getattr(profil, nama)) if profil else ""
 
@@ -67,12 +68,19 @@ def _kolom_isian(profil: Optional[pg.ProfilGuru], urutan_awal: int) -> str:
         '<label>Lama mengajar<input name="lama_mengajar" maxlength="%d" value="%s" required></label>'
         '<label>Urutan tampil (%d sampai %d)<input name="urutan" type="number" min="%d" max="%d" '
         'value="%d" required></label>'
-        '<label><input type="checkbox" name="tampil" value="1"%s> Tampilkan di halaman publik</label>'
     ) % (
         pg.BATAS_NAMA, nilai("nama"), pg.BATAS_LATAR, nilai("latar"), pg.BATAS_LAMA,
-        nilai("lama_mengajar"), pg.URUTAN_MIN, pg.URUTAN_MAKS, pg.URUTAN_MIN, pg.URUTAN_MAKS,
-        urutan, " checked" if profil and profil.tampil else "",
+        nilai("lama_mengajar"), pg.URUTAN_MIN, pg.URUTAN_MAKS, pg.URUTAN_MIN, pg.URUTAN_MAKS, urutan,
     )
+
+
+def _kolom_tampil(profil: Optional[pg.ProfilGuru]) -> str:
+    return '<label><input type="checkbox" name="tampil" value="1"%s> Tampilkan di halaman publik</label>' % (
+        " checked" if profil and profil.tampil else "")
+
+
+def _kolom_isian(profil: Optional[pg.ProfilGuru], urutan_awal: int) -> str:
+    return _kolom_dasar(profil, urutan_awal) + _kolom_tampil(profil)
 
 
 def _kolom_setuju() -> str:
@@ -90,10 +98,12 @@ def _form_tambah(token: TokenForm, jumlah: int, buka: bool = False) -> str:
     sembunyi = "" if buka else " hidden"
     return (
         '<section class="admin-kartu admin-profil-baru" id="%s"%s><h2>Tambah profil guru</h2>'
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s%s'
-        '<button class="admin-tombol" type="submit">Tambah profil</button></form></section>'
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s'
+        '<div class="admin-form-baris">%s</div>%s'
+        '<div class="admin-form-baris">%s%s<button class="admin-tombol" type="submit">Tambah profil</button></div>'
+        '</form></section>'
     ) % (ID_FORM_TAMBAH, sembunyi, AKSI_TAMBAH, _tersembunyi(token.csrf, token.tambah),
-         _kolom_isian(None, jumlah + 1), _kolom_setuju(), _kolom_reauth())
+         _kolom_dasar(None, jumlah + 1), _kolom_setuju(), _kolom_tampil(None), _kolom_reauth())
 
 
 def _konfirmasi_hapus(profil: pg.ProfilGuru) -> str:
@@ -105,8 +115,9 @@ def _konfirmasi_hapus(profil: pg.ProfilGuru) -> str:
 
 def _form_hapus(profil: pg.ProfilGuru, token: TokenForm) -> str:
     return (
+        '<p class="admin-meta">Hapus profil dari halaman publik. Butuh sandi admin.</p>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s" data-konfirmasi="%s">'
-        '%s%s<button class="admin-tombol admin-bahaya" type="submit">Hapus profil</button></form>'
+        '%s%s<button class="admin-tombol admin-bahaya" type="submit">Hapus profil…</button></form>'
     ) % (AKSI_HAPUS, e(_konfirmasi_hapus(profil)), _tersembunyi(token.csrf, token.hapus[profil.id]),
          _kolom_reauth())
 
@@ -128,10 +139,13 @@ def _sakelar(profil: pg.ProfilGuru, token: Optional[TokenForm]) -> str:
     if not _bisa_ubah(profil, token):
         return ""
     ubah = (
-        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
-        '<button class="admin-tombol" type="submit">Simpan</button></form>'
+        '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s'
+        '<p class="admin-meta">Ubah status tampil butuh sandi admin.</p>'
+        '<div class="admin-form-baris">%s<button class="admin-tombol" type="submit">%s</button>'
+        '<a class="admin-tautan" href="%s">Batal</a></div></form>'
     ) % (AKSI_UBAH, _tersembunyi(token.csrf, token.ubah[profil.id]),
-         _isian_tersembunyi(profil, not profil.tampil), _kolom_reauth())
+         _isian_tersembunyi(profil, not profil.tampil), _kolom_reauth(),
+         "Tampilkan" if not profil.tampil else "Sembunyikan", RUTE)
     tombol = ('<summary class="admin-togel" role="switch" aria-checked="%s" aria-label="%s">'
               '<span class="admin-togel-bulat" aria-hidden="true"></span></summary>'
               % ("true" if profil.tampil else "false", e("Tampilkan %s" % profil.nama)))
@@ -170,13 +184,13 @@ def _daftar(profil: Sequence[pg.ProfilGuru], token: Optional[TokenForm]) -> str:
 
 
 def _zona_bahaya(profil: Sequence[pg.ProfilGuru], token: Optional[TokenForm]) -> str:
+    """Satu zona bahaya per profil (mockup): judul "Zona bahaya · <nama>" dengan sandi dan tombol hapus."""
     if token is None or not profil:
         return ""
-    isi = "".join(
-        '<div class="admin-bagian"><h3>%s</h3>%s</div>' % (e(p.nama), _form_hapus(p, token))
+    return "".join(
+        admin_pola.zona_bahaya("Zona bahaya · %s" % p.nama, _form_hapus(p, token))
         for p in profil if p.id in token.hapus
     )
-    return admin_pola.zona_bahaya("Zona bahaya", isi) if isi else ""
 
 
 def halaman(profil: Optional[Sequence[pg.ProfilGuru]], token: Optional[TokenForm] = None,
