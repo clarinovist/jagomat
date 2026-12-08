@@ -8,7 +8,6 @@ Nama lokal `GAYA_KOMPONEN` sengaja diawali GAYA agar tetap ikut pemindaian warna
 
 
 def gaya_komponen(T):
-    # Tautan jejak (teks teal bergaris bawah, bukan tombol berbingkai): menimpa .admin-tautan di dalam jejak.
     tautan_jejak = (f"display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; "
                     f"font: inherit; color: {T.ADMIN_AKSEN}; text-decoration: underline; text-underline-offset: .2em;")
     GAYA_KOMPONEN = f"""\
@@ -31,13 +30,13 @@ button, summary {{ cursor: pointer; }}
 .admin-brand small {{ display: block; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-brand-mobile {{ display: none; }}
 .admin-nav-daftar, .admin-nav-pilihan, .admin-nav-anak {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }}
-.admin-nav-daftar {{ gap: {T.SP_4}; }}
-.admin-nav-label {{ margin: 0; padding: 0 {T.SP_3} {T.SP_2}; line-height: normal; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }}
-.admin-menu a {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_SEDANG}; color: {T.ADMIN_TEKS}; text-decoration: none; font-size: {T.UKURAN_BADAN_LAYAR}; font-weight: 500; }}
+.admin-nav-daftar {{ gap: {T.ADMIN_JARAK_GRUP_MENU}; }}
+.admin-nav-label {{ margin: 0; padding: {T.ADMIN_PADDING_LABEL_GRUP}; line-height: normal; color: {T.ADMIN_REDUP}; font-size: {T.ADMIN_TEKS_GRUP_MENU}; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
+.admin-menu a {{ display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH}; padding: {T.ADMIN_PADDING_BUTIR_MENU}; border-radius: {T.RADIUS_SEDANG}; color: {T.ADMIN_TEKS}; text-decoration: none; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; }}
 .admin-menu a svg {{ flex: none; color: {T.ADMIN_REDUP}; }}
 .admin-menu a[aria-current="page"] svg {{ color: {T.ADMIN_AKSEN_TEKS}; }}
 .admin-nav-label-menu {{ flex: 1; min-width: 0; }}
-.admin-nav-badge {{ background: {T.ADMIN_AKSEN_PERHATIAN}; color: {T.ADMIN_PERMUKAAN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; line-height: 1.25; border-radius: {T.RADIUS_PIL}; padding: 2px {T.SP_2}; }}
+.admin-nav-badge {{ display: inline-flex; align-items: center; justify-content: center; min-width: {T.ADMIN_TINGGI_LENCANA}; height: {T.ADMIN_TINGGI_LENCANA}; margin-left: auto; padding: {T.ADMIN_PADDING_LENCANA}; background: {T.ADMIN_AKSEN_PERHATIAN}; color: {T.ADMIN_PERMUKAAN}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; line-height: 1; border-radius: {T.ADMIN_SUDUT_LENCANA}; }}
 .admin-nav-titik {{ width: 8px; height: 8px; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_AKSEN_PERHATIAN}; flex: none; }}
 .admin-nav-tanda {{ flex: none; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; }}
 .admin-menu a[aria-current="page"] .admin-nav-tanda {{ color: inherit; }}
@@ -46,7 +45,7 @@ button, summary {{ cursor: pointer; }}
 .admin-nav-lainnya > details[open] > summary .admin-panah {{ transform: rotate(180deg); }}
 .admin-sr {{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }}
 .admin-menu a:hover {{ background: {T.ADMIN_NAV_HOVER}; }}
-.admin-menu a[aria-current="page"] {{ color: {T.ADMIN_AKSEN_TEKS}; background: {T.ADMIN_AKSEN_LATAR}; font-weight: 600; }}
+.admin-menu a[aria-current="page"] {{ color: {T.ADMIN_AKSEN_TEKS}; background: {T.ADMIN_AKSEN_LATAR}; font-weight: 700; }}
 .admin-utama {{ min-width: 0; width: 100%; max-width: 100rem; margin: 0 auto; padding: {T.SP_5} {T.SP_6} {T.SP_7}; }}
 .admin-topbar {{ display: flex; justify-content: flex-end; align-items: center; gap: {T.SP_3}; margin-bottom: {T.SP_4}; }}
 .menu-pengguna {{ position: relative; min-width: 0; }}

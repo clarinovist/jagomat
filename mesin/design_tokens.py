@@ -757,6 +757,13 @@ ADMIN_NETRAL_TITIK = "var(--admin-netral-titik)"
 ADMIN_SIDEBAR = "264px"  # mockup admin: sidebar 264 px (hanya dipakai panel admin)
 # Kerangka admin ikut mockup (8 Des 2026). Token murid/guru di atas tidak diubah; token ini khusus admin.
 ADMIN_JARAK_JEJAK = "6px"  # mockup .jejak: jarak antar butir
+ADMIN_JARAK_GRUP_MENU = "20px"  # mockup .grp: jarak antar grup menu
+ADMIN_TEKS_GRUP_MENU = "11px"  # mockup .grp: label grup menu
+ADMIN_PADDING_LABEL_GRUP = "0 12px 6px"  # mockup .grp: padding label grup
+ADMIN_PADDING_BUTIR_MENU = "0 14px"  # mockup .menu button: padding butir menu
+ADMIN_TINGGI_LENCANA = "20px"  # mockup .badge: tinggi lencana menu
+ADMIN_SUDUT_LENCANA = "10px"  # mockup .badge: radius lencana menu
+ADMIN_PADDING_LENCANA = "0 6px"  # mockup .badge: padding lencana menu
 
 
 # ─────────────────────────────────────────────────────────────────────

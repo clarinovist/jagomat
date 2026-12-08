@@ -72,9 +72,9 @@ GRUP_SECTION = (
     ("Pembayaran", ("pesanan", "harga")),
     ("Kelas & jadwal", ("penempatan", "kelompok_mini", "jadwal_private", "ketersediaan", "pesan_wa")),
     ("Orang", ("siswa", "guru", "lembaga")),
-    ("Konten", ("kurikulum", "lomba", "cek-topik", "templat", "profil_guru")),
+    ("Konten", ("kurikulum", "cek-topik", "lomba", "templat", "profil_guru")),
     ("Sistem", ("sakelar", "aturan_les", "riwayat")),
-    (GRUP_LAINNYA, ("laporan",)),
+    (GRUP_LAINNYA, ("langganan", "laporan")),
 )
 # Id section yang valid tetapi tidak punya butir menu sendiri: menyorot butir menu induknya.
 MENU_INDUK = {
@@ -88,7 +88,6 @@ MENU_INDUK = {
     "operasional": "sakelar",
     "pendaftaran": "sakelar",
     "kpi": "ringkasan",
-    "langganan": "ringkasan",  # halaman lama tanpa butir menu (sama seperti kpi)
     "ai": "sakelar",
 }
 # Fitur yang dijadwalkan mati (docs/plan/2026-11-20-matikan-kpi-dan-ai.md): diberi tanda kecil di menu.
@@ -150,6 +149,14 @@ def _badge_satuan(jumlah: int, keterangan: str) -> str:
             % (jumlah, keterangan))
 
 
+def _badge_total(sinyal: Optional[SinyalNav]) -> str:
+    """Lencana total Hari ini; sama dengan angka di butir menu Hari ini dan di bilah HP."""
+    if sinyal is None or not sinyal.total:
+        return ""
+    return ('<span class="admin-nav-badge">%d<span class="admin-sr"> hal menunggu keputusan</span></span>'
+            % sinyal.total)
+
+
 def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
     """Lencana per butir menu.
 
@@ -158,9 +165,8 @@ def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
     """
     if sinyal is None:
         return ""
-    if sid == "ringkasan" and sinyal.total:
-        return ('<span class="admin-nav-badge">%d<span class="admin-sr"> hal menunggu keputusan</span></span>'
-                % sinyal.total)
+    if sid == "ringkasan":
+        return _badge_total(sinyal)
     pasangan = []
     if sid == "pesanan":
         # Satu angka: semua bukti yang menunggu diperiksa (sumber yang sama dengan daftar Kotak masuk).
@@ -222,13 +228,6 @@ def _nav(section: str, sinyal: Optional[SinyalNav] = None) -> str:
         )
         grup.append(_grup_nav(label_grup, tautan, len(daftar_section), aktif in daftar_section))
     return '<ul class="admin-nav-daftar">%s</ul>' % "".join(grup)
-
-
-def _badge_mendesak(sinyal: Optional[SinyalNav]) -> str:
-    if sinyal is None or not sinyal.mendesak:
-        return ""
-    return ('<span class="admin-nav-badge admin-nav-badge-mendesak">%d<span class="admin-sr"> item mendesak</span></span>'
-            % sinyal.mendesak)
 
 
 def _label_section(section: str) -> str:
@@ -306,7 +305,7 @@ def halaman_admin(
 </aside>
 <section class="admin-utama"><header class="admin-topbar">
 <a class="admin-brand admin-brand-mobile" href="/admin">{brand.mark('topbar')}<strong>{_e(T.NAMA_PRODUK)}</strong></a>
-<details class="admin-nav-mobile"><summary><span>Menu pengelola</span><strong>{_e(_label_section(section))}</strong>{_badge_mendesak(sinyal)}</summary>
+<details class="admin-nav-mobile"><summary><span>Menu</span> · <strong>{_e(_label_section(section))}</strong>{_badge_total(sinyal)}</summary>
 <nav class="admin-menu" aria-label="Bagian panel pengelola seluler">{_nav(section, sinyal)}</nav></details>
 <details class="menu-pengguna"><summary><span class="admin-identitas"><span class="admin-peran">Pengelola</span><span class="admin-nama">{_e(pengguna)}</span></span>{_PANAH_MENU}</summary>
 <div class="menu-isi">{form_tema}<a href="/akun?section=akun">Ganti sandi</a>

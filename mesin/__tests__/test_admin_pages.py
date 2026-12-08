@@ -213,19 +213,19 @@ def test_nav_badge_titik_dan_label_persis_mockup():
                   'Topik Cek Kemampuan', 'Templat pesan', 'Profil guru publik',
                   'Sakelar fitur', 'Aturan les', 'Riwayat admin'):
         assert '<span class="admin-nav-label-menu">%s</span>' % label in isi
-    assert '<span class="admin-nav-label-menu">Langganan lama</span>' not in isi
+    assert '<span class="admin-nav-label-menu">Langganan lama</span>' in isi  # mockup: butir di grup Lainnya
     assert isi.count('<svg') >= 20  # ikon per menu, desktop + seluler
     assert 'admin-nav-badge">4<span class="admin-sr"> hal menunggu keputusan' in isi
     assert 'role="img" aria-label="Perlu perhatian"' in isi
-    # Toggle seluler membawa badge jumlah item mendesak.
+    # Toggle seluler membawa badge total Hari ini (angka yang sama dengan butir menu Hari ini).
     toggle = isi.split('<details class="admin-nav-mobile">', 1)[1].split('</summary>', 1)[0]
-    assert 'admin-nav-badge-mendesak">1<' in toggle
+    assert 'admin-nav-badge">4<span class="admin-sr"> hal menunggu keputusan' in toggle
     tanpa = pages.halaman_admin('ringkasan', '', pengguna='Pengelola').decode()
     assert 'admin-nav-badge"' not in tanpa and 'Perlu perhatian' not in tanpa
 
 
-def test_nav_tanpa_mendesak_tidak_menampilkan_badge_toggle():
-    isi = pages.halaman_admin('ringkasan', '', pengguna='P', sinyal=SinyalNav(total=2, mendesak=0)).decode()
+def test_nav_tanpa_total_tidak_menampilkan_badge_toggle():
+    isi = pages.halaman_admin('ringkasan', '', pengguna='P', sinyal=SinyalNav(total=0, mendesak=2)).decode()
     toggle = isi.split('<details class="admin-nav-mobile">', 1)[1].split('</summary>', 1)[0]
     assert 'admin-nav-badge' not in toggle
 
