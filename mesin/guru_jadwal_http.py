@@ -164,7 +164,7 @@ def _perkaya_kelas_v2(kon, kelas: list, kini: str) -> list:
         total = len(sesi_d) or 8
         status = "Selesai" if total > 0 and berjalan >= total else "Aktif"
         topik = _topik_kelompok_terakhir(k["id"], sesi_d)
-        hasil.append({**k, "berjalan": berjalan, "total_sesi": total, "status": status, "topik": topik})
+        hasil.append({**k, "berjalan": berjalan, "total_sesi": total, "status": status, "topik": topik, "sesi": sesi_d})
     return hasil
 
 
