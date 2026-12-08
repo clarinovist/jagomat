@@ -5,11 +5,11 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **76d57742**, live 9 Des 2026 dini hari: panel admin ikut mockup admin-baru (P1–P7: gaya
-  dasar, Hari ini, Pembayaran/Tagihan, Konten, Sistem, Anak/Guru/Lembaga, Kelas & jadwal; K1–K4: WA lengkap di detail,
-  sandi sementara anak, jendela sandi "sisa N menit", lipatan refund), momen WA "Kelompok Mini baru".
-  Rilis sebelumnya **c9f95818** (8 Des sore: kartu Peta lunas, halaman 500/form ditolak, kartu tunggu beranda les). Rincian dan bukti
-  tiap rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
+- **Rilis terakhir:** **77c7c962**, live 9 Des 2026 dini hari: panel admin ikut mockup admin-baru lanjutan
+  (audit 217/228 = 95,2%; sisa 11 butir menunggu keputusan Pemilik/skema/jalur Kritis) dan perbaikan kartu galat Aturan les.
+  Full suite pada SHA ini tidak lengkap (6/56 batch, dihentikan atas permintaan Pemilik). Sebelumnya **76d57742**
+  (9 Des dini hari: panel admin ikut mockup P1–P7 + K1–K4). Rincian dan bukti tiap rilis ada di
+  [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
 - **Arah produk:** akun publik = akun anak, orang tua melihat lewat halaman orang tua di akun anak, guru les dibuat
