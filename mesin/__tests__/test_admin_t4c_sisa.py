@@ -90,6 +90,14 @@ def test_butir_murid_baru_satu_baris_dengan_tautan_ingatkan_guru(murid_baru_sint
     assert HI.grup_item(item) == "guru"
 
 
+def test_butir_murid_baru_di_bawah_48_jam_berumur_jam_seperti_mockup(murid_baru_sintetis, monkeypatch):
+    monkeypatch.setattr(gnb, "murid_baru_belum_dibuka", lambda ids, kini, **k: [
+        {"id": 5, "siswa_id": 7, "guru_tujuan": GURU, "dibuat": "2026-12-02T06:00:00"}])
+    (item,) = AMB.butir(SEKARANG)
+    assert (item.umur_hari, item.umur_jam) == (1, 26)
+    assert "26 jam" in HI._umur(item, False)
+
+
 def test_butir_murid_baru_membawa_kunci_serah_untuk_tombol_hari_ini(murid_baru_sintetis):
     (item,) = AMB.butir(SEKARANG)
     assert item.kunci_tandai == AMB.kunci_serah(5) == "serah:5"

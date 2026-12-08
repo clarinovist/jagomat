@@ -126,18 +126,19 @@ def _ubah_tautan(medan: str, *, terbuka: bool = False) -> str:
     terbuka dari server (galat selisih besar) memakai Tutup yang memuat ulang halaman tanpa baris itu."""
     if terbuka:
         return ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s#produk">Tutup</a>' % RUTE)
-    return '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#%s">Ubah</a>' % _id_ubah(medan)
+    # Mockup: tombol yang sama berganti Ubah <-> Tutup. Tanpa JS: dua tautan, CSS memilih lewat baris form :target.
+    return ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil admin-harga-ubah" href="#%s">Ubah</a>'
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil admin-harga-tutup" href="#produk">Tutup</a>'
+            % _id_ubah(medan))
 
 
 def _baris_ubah(medan: str, form: str, *, terbuka: bool = False) -> str:
     """Baris terbuka (colspan) berisi form ubah; tersembunyi sampai tautan Ubah dipilih, kecuali `terbuka`
-    (galat selisih besar). Batal kembali ke tabel; baris `terbuka` memuat ulang halaman agar benar-benar tertutup."""
+    (galat selisih besar). Tutup ada di tombol baris produk (Ubah <-> Tutup); baris `terbuka` memuat ulang halaman."""
     kelas = "admin-ubah-baris admin-ubah-baris-terbuka" if terbuka else "admin-ubah-baris"
     if terbuka:
         return '<tr id="%s" class="%s"><td colspan="4">%s</td></tr>' % (_id_ubah(medan), kelas, form)
-    return ('<tr id="%s" class="%s"><td colspan="4">%s'
-            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#produk">Tutup</a></td></tr>'
-            % (_id_ubah(medan), kelas, form))
+    return '<tr id="%s" class="%s"><td colspan="4">%s</td></tr>' % (_id_ubah(medan), kelas, form)
 
 
 def _form_produk(produk: baca.BarisProduk, token: Token, *, yakin: bool = False) -> str:

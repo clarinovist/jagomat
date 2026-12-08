@@ -69,10 +69,18 @@ def test_baris_produk_terbuka_dari_server_menampilkan_tutup_bukan_ubah():
     assert 'id="ubah-private" class="admin-ubah-baris admin-ubah-baris-terbuka"' in isi
 
 
-def test_baris_produk_tertutup_tetap_menampilkan_ubah_dan_tutup_di_bawah_form():
+def test_baris_produk_tertutup_ubah_dan_tutup_di_tombol_yang_sama_dipilih_css_target():
+    """G1-34: tombol baris produk Ubah <-> Tutup (mockup); tidak ada Tutup kedua di bawah form."""
+    import admin_style_payments
+    import design_tokens as T
     isi = ui.halaman(_tampilan(), _tokens(), None)
-    assert 'href="#ubah-private"' in isi and 'href="#ubah-mini"' in isi
-    assert isi.count('href="#produk">Tutup</a>') == 2
+    for medan in ("private", "mini"):
+        assert ('admin-harga-ubah" href="#ubah-%s">Ubah</a><a class="admin-tombol admin-tombol-sekunder '
+                'admin-tombol-kecil admin-harga-tutup" href="#produk">Tutup</a>' % medan) in isi
+    assert isi.count('href="#produk">Tutup</a>') == isi.count('admin-harga-tutup"')
+    css = "".join(f(T) for n, f in vars(admin_style_payments).items() if n.startswith("gaya") and callable(f))
+    assert "tr:has(+ .admin-ubah-baris:target) .admin-harga-ubah" in css
+    assert "tr:not(:has(+ .admin-ubah-baris:target)) .admin-harga-tutup" in css
 
 
 def test_chip_transfer_hidup_hanya_bila_sakelar_dan_rekening_terisi():
