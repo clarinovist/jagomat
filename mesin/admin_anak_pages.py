@@ -161,6 +161,39 @@ def _chip_filter(data: B.HalamanAnak) -> str:
 
 
 COPY_KODE_BELUM = "Belum dibuat"
+# Skrip Salin (isi tanpa tag <script>). Dipasang lewat hash CSP halaman; tanpa itu tombol tidak berfungsi,
+# nomor tetap terlihat dan bisa dipilih manual.
+SKRIP_SALIN = (
+    "document.addEventListener('click',function(ev){"
+    "var t=ev.target.closest&&ev.target.closest('[data-salin]');"
+    "if(t&&navigator.clipboard){navigator.clipboard.writeText(t.getAttribute('data-salin'));}});"
+)
+
+
+def _tombol_salin(nilai: str) -> str:
+    return ('<button type="button" class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" '
+            'data-salin="%s">Salin</button>' % e(nilai))
+
+
+def _wa_lengkap(wa) -> str:
+    """Nomor lengkap untuk tampilan detail admin: digit saja dengan awalan +."""
+    return "+" + "".join(c for c in str(wa) if c.isdigit())
+
+
+def _kode_html(kode: Optional[str]) -> str:
+    """Kode murid lengkap + Salin (detail admin); tanpa kode = teks 'Belum dibuat'."""
+    if not kode:
+        return e(COPY_KODE_BELUM)
+    return "<code>%s</code> %s" % (e(kode), _tombol_salin(kode))
+
+
+def _kontak_wa(data: "B.DetailAnak", boleh_aksi: bool) -> str:
+    """Nomor WA orang tua: lengkap + Salin hanya di detail untuk admin yang boleh aksi; selain itu disamarkan."""
+    if not data.wa:
+        return "Nomor WhatsApp belum ada."
+    if boleh_aksi:
+        return "<b>%s</b> %s" % (e(_wa_lengkap(data.wa)), _tombol_salin(_wa_lengkap(data.wa)))
+    return "%s <span class=\"admin-meta\">(disamarkan)</span>" % e(tampil_wa(data.nama_ortu, data.wa))
 
 
 def _kode_kelas(item: B.BarisAnak) -> str:
@@ -455,7 +488,7 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
     ) if boleh_aksi and not form_kelas else ""
     isi = (
         '<dl class="admin-rincian">'
-        '<dt>Kode murid</dt><dd><code>%s</code></dd>'
+        '<dt>Kode murid</dt><dd>%s</dd>'
         '<dt>Kelas sekolah</dt><dd>%s %s</dd>'
         '<dt>Guru / kelompok</dt><dd>%s</dd>'
         '<dt>Paket</dt><dd>%s <span class="admin-meta">%s</span></dd>'
@@ -466,7 +499,7 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
         '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=rencana">Buka profil</a>'
         '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/anak/%d?section=perkembangan">Buka laporan</a></div>'
         % (
-            e(data.kode) if data.kode else COPY_KODE_BELUM,
+            _kode_html(data.kode),
             e(_kelas(anak.kelas_sekolah)), tautan_kelas,
             e(data.guru or "Belum ditempatkan"), paket, e(catatan_paket), e(anak.tingkat),
             anak.jumlah_sesi, anak.id, anak.id,
@@ -561,16 +594,16 @@ def _kabar_pin(pesan: str) -> str:
 
 def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str = "",
                pesan: str = "", form_kontak: str = "") -> str:
-    wa = tampil_wa(data.nama_ortu, data.wa) if data.wa else "Nomor WhatsApp belum ada."
     if data.tautan_dibuat:
         tautan = '%s <span class="admin-meta">\u00b7 dibuat %s</span>' % (
             e(COPY_TAUTAN_AKTIF), e(admin_pola.tanggal_wib(data.tautan_dibuat + "Z")))
     else:
         tautan = '<span class="admin-redup">%s</span>' % e(COPY_TAUTAN_BELUM)
+    nama = ('<dt>Nama orang tua</dt><dd>%s</dd>' % e(data.nama_ortu)) if boleh_aksi and data.nama_ortu else ""
     isi_kontak = (
-        '<dl class="admin-rincian"><dt>WhatsApp orang tua</dt><dd>%s <span class="admin-meta">(disamarkan)</span></dd>'
+        '<dl class="admin-rincian">%s<dt>WhatsApp orang tua</dt><dd>%s</dd>'
         '<dt>Halaman orang tua</dt><dd>%s</dd><dt>PIN tirai</dt><dd>%s</dd></dl>'
-        % (e(wa), tautan, _status_pin(data))
+        % (nama, _kontak_wa(data, boleh_aksi), tautan, _status_pin(data))
     )
     if boleh_aksi and form_kontak:
         isi_kontak += lipat_aksi("Ubah kontak…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", form_kontak)
@@ -676,14 +709,15 @@ def render_detail(
 ) -> str:
     """Detail anak bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
     aktif = tab_aktif(tab)
-    isi = {
-        "ringkasan": _peringatan(data) + _ringkasan(data, form_kelas, boleh_aksi),
-        "paket": _paket(data),
-        "belajar": _belajar(data),
-        "riwayat": _riwayat(riwayat),
-        "orang_tua": _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),
-        "login": _login(data, form_login, boleh_aksi),
-    }[aktif]
+    penyusun = {
+        "ringkasan": lambda: _peringatan(data) + _ringkasan(data, form_kelas, boleh_aksi),
+        "paket": lambda: _paket(data),
+        "belajar": lambda: _belajar(data),
+        "riwayat": lambda: _riwayat(riwayat),
+        "orang_tua": lambda: _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),
+        "login": lambda: _login(data, form_login, boleh_aksi),
+    }
+    isi = penyusun[aktif]()
     return (
         '<p class="admin-jejak"><a href="/admin?section=siswa">\u2190 Anak &amp; orang tua</a>'
         ' \u203a %s</p>' % e(data.anak.nama)

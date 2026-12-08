@@ -210,17 +210,33 @@ def test_wa_diambil_dari_akun_murid_bukan_akun_koordinator(data):
     daftar = _halaman(data, RUTE_DAFTAR)
     assert "+62 \u2022\u2022\u2022 0042" in daftar and "+62 \u2022\u2022\u2022 0077" not in daftar
     detail = _halaman(data, "%s&id=%d&tab=orang_tua" % (RUTE_DAFTAR, data.anak["belum"]))
-    assert "+62 \u2022\u2022\u2022 0042" in detail and "+62 \u2022\u2022\u2022 0077" not in detail
+    assert re.search(r"\+62\d*0042", detail) and "0077" not in detail
 
 
-def test_wa_orang_tua_tidak_pernah_tampil_utuh_di_daftar_maupun_detail(data):
+def test_wa_orang_tua_utuh_hanya_di_detail_admin_dan_daftar_tetap_disamarkan(data):
+    """Keputusan 8 Des: nomor lengkap + Salin hanya di detail; daftar tetap 4 digit akhir."""
     daftar = _halaman(data, RUTE_DAFTAR)
     assert "+62 \u2022\u2022\u2022 0003" in daftar
     detail = _halaman(data, "%s&id=%d&tab=orang_tua" % (RUTE_DAFTAR, data.anak["aktif"]))
-    assert "+62 \u2022\u2022\u2022 0003" in detail and "(disamarkan)" in detail
-    for isi in (daftar, detail):
-        for potongan in ("812340", "1234000", "6281234000003"):
-            assert potongan not in isi, potongan
+    assert "+6281234000003" in detail and 'data-salin="+6281234000003"' in detail
+    assert "(disamarkan)" not in detail
+    for potongan in ("812340", "1234000", "6281234000003"):
+        assert potongan not in daftar, potongan
+
+
+NOMOR_UTUH_FIXTURE = ("6281234000003", "6281234000042", "6289999000077")
+RUTE_HARI_INI = "/admin"
+RUTE_ANTREAN_WA = "/admin/kelas/pesan-wa"
+
+
+def test_hari_ini_dan_antrean_wa_tidak_memuat_nomor_lengkap(data):
+    """Keputusan 8 Des: nomor lengkap hanya di detail anak; papan Hari ini dan antrean WA tetap disamarkan."""
+    for jalur in (RUTE_HARI_INI, RUTE_ANTREAN_WA):
+        isi = _halaman(data, jalur)
+        angka = re.sub(r"\D", "", isi)
+        for nomor in NOMOR_UTUH_FIXTURE:
+            assert nomor not in isi, (jalur, nomor)
+            assert nomor[:-4] not in angka, (jalur, nomor)
 
 
 # --- akun lama: hanya guru tanpa lembaga dan bukan daftar sendiri --------------------------------
