@@ -86,6 +86,13 @@ def samar_wa(wa: Optional[str]) -> str:
     return lama.samar_wa(wa)
 
 
+def _wa_guru(wa: Optional[str], boleh_aksi: bool) -> str:
+    """Detail guru (keputusan Pemilik 8 Des "WA lengkap"): nomor lengkap untuk admin yang boleh aksi; selain itu samar."""
+    if wa and boleh_aksi:
+        return "<b>%s</b>" % e("+" + "".join(c for c in str(wa) if c.isdigit()))
+    return '%s <span class="admin-meta">(disamarkan)</span>' % e(samar_wa(wa))
+
+
 def _rp(nilai) -> str:
     if type(nilai) is not int:
         return "\u2014"
@@ -508,10 +515,10 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
         _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
     ))
     kontak = (
-        '<dl class="admin-rincian"><dt>WhatsApp guru</dt><dd>%s <span class="admin-meta">(disamarkan)</span></dd>'
+        '<dl class="admin-rincian"><dt>WhatsApp guru</dt><dd>%s</dd>'
         '<dt>Ruang kelas Private</dt><dd>%s</dd></dl>'
         '<p class="admin-meta">%s</p>'
-        % (e(samar_wa(baris.wa)), e(data.ruang_kelas or COPY_RUANG_BELUM), e(COPY_WA_PETUNJUK))
+        % (_wa_guru(baris.wa, boleh_aksi), e(data.ruang_kelas or COPY_RUANG_BELUM), e(COPY_WA_PETUNJUK))
     )
     if boleh_aksi and kontak_token is not None:
         kontak += ('<details class="admin-lipat-kecil"><summary>Ubah nomor WhatsApp guru\u2026</summary>%s</details>'

@@ -203,7 +203,7 @@ def test_detail_tidak_ada_dan_non_admin_404_identik(siap):
     assert _minta(siap, RUTE, cookie=guru_cookie)[:2] == acuan_guru[:2]
 
 
-def test_wa_guru_disamarkan_di_detail(siap):
+def test_wa_guru_lengkap_di_detail_admin(siap):
     token = _admin(siap)
     _, detail, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
     potongan, _isian = _form(detail, "/admin/guru/kontak")
@@ -215,8 +215,8 @@ def test_wa_guru_disamarkan_di_detail(siap):
     _, detail2, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
     form_kontak, _ = _form(detail2, "/admin/guru/kontak")
     di_luar_form = detail2.replace(form_kontak, "")
-    assert "+62 \u2022\u2022\u2022 7890" in di_luar_form
-    assert "6281234567890" not in di_luar_form and "081234567890" not in di_luar_form
+    assert "<b>+6281234567890</b>" in di_luar_form  # keputusan Pemilik 8 Des: WA lengkap di detail admin
+    assert "(disamarkan)" not in di_luar_form
     # Form sunting tetap terisi nomor tersimpan: Simpan tanpa mengetik ulang tidak boleh menghapus nomor.
     assert re.search(r'name="wa"[^>]*value="6281234567890"', form_kontak)
 
