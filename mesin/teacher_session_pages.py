@@ -1124,7 +1124,7 @@ def halaman_sesi_stitch(
         isi = _isi_tinjau_v2({
             "sesi_id": sesi_id, "info": info, "tanggal": _tanggal_ringkas(info["tanggal"]),
             "jejak": _jejak_profil_v2(profil_v2, info["nama"]), "kabar": kabar, "palang_enter": palang_enter,
-            "tambahan_atas": (hasil_pemetaan + rencana_pemetaan + hasil_diagnostik + aksi_rencana
+            "tambahan_atas": (hasil_pemetaan + rencana_pemetaan + hasil_diagnostik
                               + (__import__('skill_pilot_ui').materi_sesi(kon, sesi_id, int(info['siswa_id']))
                                  if sesi_pilot else '')),
             "kartu_perlu": kartu_perlu_diperiksa, "kartu_lain": kartu_tanyakan_cara + kartu_tercatat,

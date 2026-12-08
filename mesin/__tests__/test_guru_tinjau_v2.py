@@ -174,6 +174,20 @@ def test_guru_mini_jejak_ke_profil_anak(server, dunia, v2_hidup):
     assert 'href="/guru/anak/%d?tab=diagnosis"' % dunia.alfa in isi
 
 
+def test_sesi_terkonfirmasi_v2_tanpa_tombol_rencana_lama(server, dunia, monkeypatch):
+    """Tombol rencana v1 (/anak/<id>?section=rencana) tidak ikut ke shell v2; jejak ke tab diagnosis cukup."""
+    sid = _sesi_berbukti(server, dunia.rumah, 7)
+    _ganti_sakelar(monkeypatch, False)
+    _, isi_v1, _ = _lihat(server, sid)
+    _ganti_sakelar(monkeypatch, True)
+    kode, isi_v2, _ = _lihat(server, sid)
+    assert 'class="panduan-rencana-st"' in isi_v1
+    assert kode == 200 and SHELL_V2 in isi_v2
+    assert 'class="panduan-rencana-st"' not in isi_v2
+    assert "section=rencana" not in isi_v2
+    assert 'href="/guru/anak/%d?tab=diagnosis"' % dunia.rumah in isi_v2
+
+
 def test_form_koreksi_v2_memuat_field_sama_dengan_v1(server, dunia, monkeypatch):
     _ganti_sakelar(monkeypatch, False)
     _, isi_v1, _ = _lihat(server, dunia.sesi_rumah)
