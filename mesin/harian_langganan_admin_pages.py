@@ -98,9 +98,11 @@ def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:
 
 
 def _form_tolak(token: Token, sandi: str = vp.SANDI) -> str:
-    return ('<details class="admin-form-tolak"><summary>%s</summary>'
-            '<form method="post" action="%s" data-konfirmasi="%s">%s%s'
-            '%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
+    """Tombol "Tolak bukti…" membuka form tolak; form mulai tersembunyi (sama dengan halaman Peta)."""
+    return ('<div class="admin-form-tolak"><button class="admin-tombol admin-tombol-sekunder" type="button" '
+            'data-buka-tolak aria-expanded="false">%s</button>'
+            '<form method="post" action="%s" data-konfirmasi="%s" hidden>%s%s'
+            '%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></div>'
             % (e(vp.COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), _hidden(token),
                alasan_tolak.field_html(), sandi))
 

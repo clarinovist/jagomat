@@ -142,6 +142,25 @@ def _baca_detail(order_id: str):
     return {**detail, "akun_nama": nama} if nama else detail
 
 
+def _berkas_rusak(detail, bukti_id: Optional[str]) -> bool:
+    """True bila berkas bukti yang sedang dilihat hilang atau tidak cocok (kartu galat, Setujui disembunyikan).
+
+    Bukti terhapus tidak dihitung rusak (kartu retensi sudah tampil). Galat baca DB tidak menjatuhkan halaman.
+    """
+    pilih = bukti_id or detail.get("bukti_terakhir_id")
+    if pilih is None:
+        return False
+    meta = next((b for b in detail["bukti"] if str(b.get("id")) == str(pilih)), None)
+    if meta is None or meta["keadaan"] == "dihapus":
+        return False
+    try:
+        return _muat_bukti(int(pilih)) is None
+    except bukti_berkas.BuktiBerkasError:
+        return True
+    except _GALAT_BACA:
+        return False
+
+
 def _get_detail(penangan, principal) -> None:
     try:
         order_id, hasil, bukti_id = _order_query(penangan)
@@ -157,6 +176,7 @@ def _get_detail(penangan, principal) -> None:
     if detail is None:
         return h._tidak_ada(penangan)
     kini = alur.waktu_sekarang()
+    rusak = _berkas_rusak(detail, bukti_id)
     kembar = (detail["status"] == ui.STATUS_MENUNGGU
               and nominal_kembar.lain("peta", detail["nominal"], kini))
     nama_anak = bayar_semua.nama_anak((detail.get("siswa_id"),))
@@ -165,7 +185,7 @@ def _get_detail(penangan, principal) -> None:
         detail, forms, baca_saja=principal.metode != "cookie", lanjut=hasil, kembar=kembar,
         sekarang=_sekarang_epoch(kini), nama_anak=nama_anak,
         bukti_id=bukti_id, bukti_berikut=bukti_berikutnya(h._path_admin(), kini, order_id),
-        sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI)),
+        sandi=h._kolom_sandi(penangan, principal, ui.AKSI_SETUJUI), berkas_rusak=rusak),
         jejak=ui.remah_bukti(anak),
         skrip_tambahan=admin_verifikasi_browser.SKRIP_KUNCI_SETUJU)
 

@@ -134,7 +134,7 @@ def test_field_form_setujui_dan_tolak_tidak_berubah():
         assert re.findall(r'name="(\w+)"', setujui) == ["csrf", "tinjauan", "reauth"]
         assert vp._hidden(*FORMS["setujui"]) in setujui and INPUT_SANDI in setujui
         tolak = mod._form_tolak(FORMS["tolak"])
-        assert tolak.startswith('<details class="admin-form-tolak"><summary>')
+        assert tolak.startswith('<div class="admin-form-tolak"><button' if mod is not kelas_ui else '<details class="admin-form-tolak"><summary>')
         assert 'action="%s"' % rute_tolak in tolak
         # alasan_kode = kartu radio: satu input per alasan, nama field tetap sama.
         assert re.findall(r'name="(\w+)"', tolak) == ["csrf", "tinjauan"] + ["alasan_kode"] * 4 + ["catatan", "reauth"]

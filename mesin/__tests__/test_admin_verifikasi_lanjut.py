@@ -156,16 +156,39 @@ def _keputusan(isi: str) -> str:
     return isi[isi.index("<h2>Keputusan</h2>"):]
 
 
-def test_form_tolak_di_dalam_details_dan_hanya_satu_kolom_sandi_di_luar(transfer, admin):
+def test_form_tolak_di_balik_tombol_dan_hanya_satu_kolom_sandi_di_luar(transfer, admin):
     order_id = order_menunggu(transfer)
     isi = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, order_id), admin)[1]
     kartu = _keputusan(isi)
-    details = re.search(r'<details class="admin-form-tolak"><summary>Tolak bukti…</summary>(.*?)</details>', kartu, re.S)
-    assert details and '<details class="admin-form-tolak" open' not in kartu
-    assert 'action="%s"' % TOLAK in details.group(1) and 'name="alasan_kode"' in details.group(1)
-    luar = kartu.replace(details.group(0), "")
+    tolak = re.search(r'<div class="admin-form-tolak">(.*?)</form></div>', kartu, re.S)
+    assert tolak and "data-buka-tolak" in tolak.group(0) and ' hidden>' in tolak.group(0)
+    assert 'action="%s"' % TOLAK in tolak.group(1) and 'name="alasan_kode"' in tolak.group(1)
+    luar = kartu.replace(tolak.group(0), "")
     assert luar.count('type="password"') == 1 and 'action="%s"' % SETUJUI in luar
     assert 'action="%s"' % TOLAK not in luar and 'name="alasan_kode"' not in luar
+
+
+def test_teks_bantu_setujui_dan_skrip_tombol_tolak_ada_di_halaman(transfer, admin):
+    order_id = order_menunggu(transfer)
+    isi = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, order_id), admin)[1]
+    kartu = _keputusan(isi)
+    assert 'data-bantu-setujui' in kartu and "Centang kecocokan nominal dan isi sandi admin untuk menyetujui." in kartu
+    assert "data-buka-tolak" in isi and "[data-bantu-setujui]" in isi  # skrip kecil ikut terkirim
+
+
+def test_berkas_tidak_bisa_dibuka_menampilkan_kartu_dan_tanpa_setujui(transfer, admin, monkeypatch):
+    import admin_verifikasi_http as vh
+    import bukti_berkas
+
+    def berkas_rusak(_bukti_id):
+        raise bukti_berkas.BuktiBerkasError("berkas tidak cocok")
+
+    monkeypatch.setattr(vh, "_muat_bukti", berkas_rusak)
+    order_id = order_menunggu(transfer)
+    kode, isi, _tajuk = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, order_id), admin)
+    kartu = _keputusan(isi)
+    assert kode == 200 and "Berkas bukti tidak bisa dibuka" in isi and 'role="alert"' in isi
+    assert 'action="%s"' % SETUJUI not in kartu and 'action="%s"' % TOLAK in kartu
 
 
 def test_dua_form_tetap_terpisah_dengan_token_tinjauan_berbeda_dan_atribut_keamanan(transfer, admin):
@@ -180,7 +203,7 @@ def test_dua_form_tetap_terpisah_dengan_token_tinjauan_berbeda_dan_atribut_keama
     assert kartu.count('name="csrf"') == 2 and kartu.count('name="tinjauan"') == 2
 
 
-def test_form_tolak_dari_details_bekerja_ujung_ke_ujung_dan_lanjut(transfer, admin, dua_order):
+def test_form_tolak_bekerja_ujung_ke_ujung_dan_lanjut(transfer, admin, dua_order):
     lama, baru = dua_order
     isi = minta_admin(transfer, "%s?order=%s" % (VERIFIKASI, baru), admin)[1]
     data = {**form_detail(isi)[TOLAK], "alasan_kode": "nominal", "catatan": "Nominal kurang", "reauth": SANDI_ADMIN}
@@ -205,4 +228,4 @@ def test_halaman_baca_saja_tanpa_form_tidak_punya_details_tolak(transfer):
     from cek_http_kit import AKUN_ADMIN
     order_id = order_menunggu(transfer)
     isi = minta_mentah(transfer, "%s?order=%s" % (VERIFIKASI, order_id), AKUN_ADMIN)[1]
-    assert '<details class="admin-form-tolak"' not in isi and 'type="password"' not in isi
+    assert 'class="admin-form-tolak"' not in isi and 'type="password"' not in isi

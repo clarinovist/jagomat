@@ -128,19 +128,32 @@ def _sandi_bukti(sandi: str) -> str:
     return sandi.replace(SANDI, SANDI_BUKTI)
 
 
+COPY_BANTU_SETUJUI = "Centang kecocokan nominal dan isi sandi admin untuk menyetujui."
+COPY_BANTU_CEK = "Centang kecocokan nominal untuk menyetujui."
+COPY_BANTU_SANDI = "Isi sandi admin untuk menyetujui."
+
+
+def _bantu_setujui() -> str:
+    """Teks bantu di bawah Setujui; skrip SKRIP_KUNCI_SETUJU menggantinya sesuai centang dan sandi."""
+    return ('<p class="admin-meta" data-bantu-setujui data-cek-sandi="%s" data-cek="%s" data-sandi="%s">%s</p>'
+            % (e(COPY_BANTU_SETUJUI), e(COPY_BANTU_CEK), e(COPY_BANTU_SANDI), e(COPY_BANTU_SETUJUI)))
+
+
 def _form_setujui(token: Tuple[str, str], sandi: str = SANDI) -> str:
     """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
-            '<button class="admin-tombol" type="submit">Setujui transfer</button></form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(*token), _sandi_bukti(sandi), cek_nominal()))
+            '<button class="admin-tombol" type="submit">Setujui transfer</button>%s</form>'
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(*token), _sandi_bukti(sandi), cek_nominal(),
+               _bantu_setujui()))
 
 
 def _form_tolak(token: Tuple[str, str], sandi: str = SANDI) -> str:
-    """Form Tolak dilipat; normalnya hanya satu kolom sandi (form Setujui) yang terlihat."""
-    return ('<details class="admin-form-tolak"><summary>%s</summary>'
-            '<form method="post" action="%s" data-konfirmasi="%s">%s'
+    """Tombol "Tolak bukti…" membuka form tolak. Form mulai tersembunyi; skrip kecil membukanya (tanpa jaringan)."""
+    return ('<div class="admin-form-tolak"><button class="admin-tombol admin-tombol-sekunder" type="button" '
+            'data-buka-tolak aria-expanded="false">%s</button>'
+            '<form method="post" action="%s" data-konfirmasi="%s" hidden>%s'
             '%s%s'
-            '<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></details>'
+            '<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></div>'
             % (e(COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), _hidden(*token),
                alasan_tolak.field_html(), _sandi_bukti(sandi)))
 
@@ -260,8 +273,21 @@ def kartu_hasil(ditolak: Optional[bool]) -> str:
     return '<p class="admin-hasil-bukti admin-hasil-%s" role="status">%s</p>' % (nada, e(teks))
 
 
-def _isi_bukti(bukti: Optional[BuktiTampil], alt: str = "Bukti transfer") -> str:
-    """Gambar bukti (atau catatan PDF/terhapus/tidak tersedia) untuk kolom bukti."""
+COPY_BERKAS_TIDAK_BISA = "Berkas bukti tidak bisa dibuka"
+COPY_BERKAS_TIDAK_BISA_KALIMAT = ('Berkas tidak cocok dengan catatan unggahan. Jangan setujui; tolak dengan alasan '
+                                  '"Bukti tidak terbaca" supaya orang tua mengunggah ulang.')
+
+
+def _kartu_berkas_rusak() -> str:
+    """Kartu galat bila berkas bukti hilang atau tidak cocok (keputusan Setujui disembunyikan pemanggil)."""
+    return ('<section class="admin-kartu admin-galat" role="alert"><h2>%s</h2><p>%s</p></section>'
+            % (e(COPY_BERKAS_TIDAK_BISA), e(COPY_BERKAS_TIDAK_BISA_KALIMAT)))
+
+
+def _isi_bukti(bukti: Optional[BuktiTampil], alt: str = "Bukti transfer", rusak: bool = False) -> str:
+    """Gambar bukti (atau catatan PDF/terhapus/tidak tersedia/berkas rusak) untuk kolom bukti."""
+    if rusak and bukti is not None:
+        return _kartu_berkas_rusak()
     if bukti is None:
         return '<p class="admin-meta">%s</p>' % e(COPY_TANPA_BUKTI_BARU)
     if bukti.keadaan == "dihapus":
@@ -354,7 +380,7 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
                jenis_paket: str = "", terpilih=None, sekarang: Optional[float] = None,
                form_setujui: str = "", form_tolak: str = "", hasil_html: str = "",
                catatan_nominal_html: str = "", alasan_tolak: Optional[Mapping] = None,
-               lanjut: Optional[Tuple[str, int]] = None) -> str:
+               lanjut: Optional[Tuple[str, int]] = None, berkas_rusak: bool = False) -> str:
     """Tata letak bersama halaman verifikasi bukti (Peta, Latihan Harian, Paket Belajar); jejak di atas h1 terpisah.
 
     Urutan: kepala "Periksa bukti · <anak>" + "<jenis> <paket> · menunggu
@@ -384,8 +410,10 @@ def tata_letak(bukti: Sequence[BuktiTampil], *, order_id: str, rute_verifikasi: 
             % ("admin-kartu admin-bukti-utama" if dipilih else "admin-kartu admin-bukti-kosong",
                _tab_bukti(daftar, dipilih, order_id, rute_verifikasi, alasan_tolak is not None),
                _catatan_dihapus(dihapus),
-               _catatan_lama(lihat_lama, alasan_tolak), _isi_bukti(dipilih), _baris_aksi(dipilih)))
-    isian = "" if lihat_lama else (form_setujui + form_tolak)
+               _catatan_lama(lihat_lama, alasan_tolak), _isi_bukti(dipilih, rusak=berkas_rusak),
+               "" if berkas_rusak else _baris_aksi(dipilih)))
+    setujui = "" if berkas_rusak else form_setujui
+    isian = "" if lihat_lama else (setujui + form_tolak)
     kanan = ('<section class="admin-kartu admin-keputusan-bukti" aria-label="Keputusan">'
              '<h2>%s</h2><p class="admin-meta">%s</p><p class="admin-nominal-besar">%s</p>%s%s%s%s'
              '%s</section>'
@@ -523,7 +551,8 @@ def _banner_lanjut(lanjut: Optional[str]) -> str:
 def halaman(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = False,
             lanjut: Optional[str] = None, kembar: bool = False, sekarang: Optional[float] = None,
             nama_anak: Optional[Mapping[int, str]] = None, bukti_id: Optional[str] = None,
-            bukti_berikut: Optional[Tuple[str, int]] = None, sandi: str = SANDI) -> str:
+            bukti_berikut: Optional[Tuple[str, int]] = None, sandi: str = SANDI,
+            berkas_rusak: bool = False) -> str:
     """Isi section detail. `forms` = {'setujui': (csrf, tinjauan), 'tolak': (csrf, tinjauan)} atau None.
 
     `lanjut` = kode hasil keputusan sebelumnya (tampil sebagai banner "transfer berikutnya") atau None.
@@ -548,7 +577,8 @@ def halaman(detail: Mapping, forms: Optional[Mapping], *, baca_saja: bool = Fals
                          form_tolak=_form_tolak(forms["tolak"], sandi) if isian else "",
                          hasil_html=kartu_hasil(_diputuskan(detail["status"])),
                          catatan_nominal_html='<p class="admin-meta">%s</p>' % e(COPY_CATATAN_NOMINAL),
-                         alasan_tolak=tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut)
+                         alasan_tolak=tolak_terakhir(detail["keputusan"]), lanjut=bukti_berikut,
+                         berkas_rusak=berkas_rusak)
             + kembali + sesi
             + _riwayat(detail["keputusan"]))
 
