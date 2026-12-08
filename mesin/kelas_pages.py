@@ -547,6 +547,7 @@ def _sub_lunas(paket: k.PaketBelajar, nama_anak: str) -> str:
 
 
 def _tombol_lunas_paket(paket: k.PaketBelajar, lanjutan: bool) -> tuple:
+    """`lanjutan` juga True untuk paket pertama yang jadwalnya sudah dipilih (tidak mengajak pilih lagi)."""
     if lanjutan:
         return COPY_TOMBOL_ORTU_LANJUT, pesanan_murid_pages.TUJUAN_ORANG_TUA
     if paket.kode == k.KODE_MINI:
@@ -569,7 +570,7 @@ def _info_selesai(tagihan: k.TagihanKelas) -> tuple:
 
 def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str, token_untuk: TokenUntuk,
                       nama_anak: str, kelas_label: str, kode_murid: str,
-                      guru_lanjutan: Optional[str] = None) -> byr.Pembayaran:
+                      guru_lanjutan: Optional[str] = None, terjadwal: bool = False) -> byr.Pembayaran:
     tahap = _TAHAP_KELAS.get(tagihan.status, byr.TAHAP_SELESAI)
     unggah = None
     batas_unggah = tagihan.status in _BOLEH_UNGGAH and tagihan.jumlah_bukti >= h.MAKS_BUKTI
@@ -580,22 +581,23 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
     info = _info_selesai(tagihan) if tahap == byr.TAHAP_SELESAI else _info_bayar(tagihan, nama_anak, lanjutan)
     keterangan = (COPY_KET_LANJUTAN + " · " if lanjutan else "") + _keterangan_paket(paket, nama_anak)
     tautan = () if lanjutan or tahap == byr.TAHAP_LUNAS else (("Ganti pilihan kelas", RUTE),)
-    sub_lunas = "" if lanjutan else _sub_lunas(paket, nama_anak)
+    selesai_pilih = lanjutan or terjadwal  # layar Lunas: tanpa ajakan pilih jadwal/kelompok, ke halaman orang tua
+    sub_lunas = "" if selesai_pilih else _sub_lunas(paket, nama_anak)
     return byr.Pembayaran(
         produk=_nama_bayar(paket), keterangan=keterangan, tahap=tahap, untuk=nama_anak, kelas=kelas_label,
         kode_murid=kode_murid, ikon="kelas", rincian=_rincian_lanjutan(paket, guru_lanjutan),
         baris=_baris_bayar(tagihan, paket), info=info, nominal=tagihan.total, rekening=_rekening_baris(rekening),
         batas=tagihan.kedaluwarsa or "", form_unggah=unggah,
         setelah_lunas=COPY_LALU_LANJUTAN if lanjutan else _setelah_lunas(paket, kelas_label),
-        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas, lanjutan)),
-        tombol_lunas=_tombol_lunas_paket(paket, lanjutan), tautan=tautan,
+        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas, selesai_pilih)),
+        tombol_lunas=_tombol_lunas_paket(paket, selesai_pilih), tautan=tautan,
         label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "", batas_unggah=batas_unggah)
 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,
                     token_untuk: TokenUntuk, galat: str = "", penanda: str = "", kode_murid: str = "",
                     identitas: Optional["Identitas"] = None, guru_lanjutan: Optional[str] = None,
-                    waktu: tuple = byr.WAKTU_KOSONG) -> bytes:
+                    waktu: tuple = byr.WAKTU_KOSONG, terjadwal: bool = False) -> bytes:
     """Halaman Pembayaran satu paket dengan susunan bersama `pembayaran_pages` (mockup Pembayaran 30 Nov 2026).
 
     `rekening` = teks polos (satu baris per bagian, 'Label: nilai'); selalu di-escape, bukan HTML.
@@ -603,12 +605,14 @@ def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: st
     `identitas` (`pembayaran_identitas.baca`) mengisi baris "Untuk"; None = tanpa nama/kelas (kode murid dari `kode_murid`).
     `waktu` (`pembayaran_waktu.kelas`) = jam di daftar tahap; kosong = tanpa jam.
     `guru_lanjutan` None = paket pertama; string = paket lanjutan (nama guru sekarang, "" bila belum berpenempatan).
+    `terjadwal` = paket pertama yang lunas dan jadwal/kelompoknya sudah dipilih: layar Lunas tanpa ajakan pilih lagi.
     Nominal transfer = `tagihan.total` (harga - potongan + kode unik) dari ledger, tidak pernah dari form.
     """
     pesan = _kartu(_p(galat)) if galat else ""
     nama, kelas = (identitas.nama, identitas.kelas) if identitas is not None else ("", "")
     kode = identitas.kode_murid if identitas is not None and identitas.kode_murid else kode_murid
-    data = replace(_pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode, guru_lanjutan), waktu=waktu)
+    data = replace(_pembayaran_kelas(tagihan, paket, rekening, token_untuk, nama, kelas, kode, guru_lanjutan, terjadwal),
+                   waktu=waktu)
     return _bungkus(pesan + penanda + byr.isi(data), byr.COPY_JUDUL, topbar_produk=data.produk)
 
 

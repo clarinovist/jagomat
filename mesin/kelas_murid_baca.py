@@ -13,6 +13,7 @@ import admin_store
 import admin_store_core
 import bukti_berkas
 import jadwal_pilih
+import jadwal_anak_baca
 import jadwal_store
 import kelas_alur_baca as alur_baca
 import kelas_dasar as dasar
@@ -81,6 +82,15 @@ def _lanjutan(principal, siswa_id: int, kode: str, kecuali_order: Optional[str] 
     except _GALAT_BACA_LANJUTAN:
         return None
     return "" if order is None else _nama_guru_order(order["id"])
+
+
+def _berpenempatan(order_id: str) -> bool:
+    """Order sudah punya jadwal/kelompok (jadwal dipilih). Baca-saja, gagal-diam: galat baca = False (layar Lunas biasa)."""
+    try:
+        with jadwal_store.buka(admin_store.BAWAAN) as kon_jadwal:
+            return jadwal_anak_baca.penempatan_order(kon_jadwal, order_id) is not None
+    except _GALAT_BACA_LANJUTAN:
+        return False
 
 
 def _nama_guru_order(order_id: str) -> str:

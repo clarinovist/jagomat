@@ -235,3 +235,18 @@ def test_kartu_guru_private_berkalimat_guru_private():
     isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil(katalog.KODE_PRIVATE), guru="Kak Mutia",
                                       sesi_pertama=None).decode()
     assert "Guru private kamu." in teks(isi) and "Kelas private kamu" not in teks(isi)
+
+
+def test_layar_lunas_setelah_kelompok_dipilih_tidak_mengajak_pilih_lagi(siap):
+    """Keputusan 8 Des 2026: paket pertama yang sudah berpenempatan memakai varian Lunas "aktif sampai" + ke halaman orang tua."""
+    order_id = buat_dan_unggah(siap, siap.a, "mini")
+    lunaskan(order_id)
+    jalur = kelas_murid_http.halaman.RUTE_TAGIHAN + "?kode=mini"
+    sebelum = teks(minta_mentah(siap, jalur, siap.a.akun)[1])
+    assert "Sekarang pilih kelompok" in sebelum
+    tempatkan_mini(order_id, buat_kelompok(buat_guru("kak-lunas")))
+    kode, isi = minta_mentah(siap, jalur, siap.a.akun)[:2]
+    t = teks(isi)
+    assert kode == 200 and "Pembayaran lunas" in t and "Paket aktif sampai" in t
+    assert "Kembali ke halaman orang tua" in t
+    assert "Sekarang pilih kelompok" not in t and "Kelompok penuh?" not in t and "Paket lanjutan" not in t

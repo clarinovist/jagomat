@@ -398,6 +398,13 @@ def test_layar_lunas_dan_tahap_empat_sesuai_jenis_paket():
     assert "Lunas, lanjut pilih jadwal" in _teks(_tagih(_tagihan(status=k.STATUS_MENUNGGU)))
 
 
+def test_layar_lunas_jadwal_sudah_dipilih_tanpa_ajakan_pilih_lagi():
+    html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR), terjadwal=True)
+    assert "Paket aktif sampai 23 Des 2026." in _teks(html) and ">Kembali ke halaman orang tua</a>" in html
+    assert "Sekarang pilih jadwal" not in _teks(html) and ">Pilih jadwal</a>" not in html
+    assert "Paket lanjutan" not in _teks(html)
+
+
 def test_layar_lunas_paket_lanjutan_kembali_ke_halaman_orang_tua():
     html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR), guru_lanjutan="Kak Sintetis")
     assert ">Kembali ke halaman orang tua</a>" in html and 'href="/murid/orang-tua"' in html

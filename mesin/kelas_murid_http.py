@@ -64,7 +64,7 @@ import kelas_berkas as berkas
 import kelas_catatan as cat
 import kelas_dasar as dasar
 import kelas_langkah as langkah
-from kelas_murid_baca import _cocok_peta, _lanjutan, _menunggu_kelompok, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
+from kelas_murid_baca import _berpenempatan, _cocok_peta, _lanjutan, _menunggu_kelompok, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
 from kelas_murid_baca import _materi_awal_aman, _nama_anak_aman, _nama_guru_kelompok
 import kelas_status as ks
 import kelas_pages as halaman
@@ -311,10 +311,13 @@ def _badan_tagihan(principal, siswa_id: int, kode: str, rekening: str, token_unt
         waktu = pembayaran_waktu.KOSONG if tagihan is None else pembayaran_waktu.kelas(kon, tagihan.order_id)
     if tagihan is None:
         raise d.PesananTidakDitemukan()
-    penanda = "" if tagihan.status == dasar.STATUS_AKTIF else langkah.penanda_langkah(langkah.BAYAR)
+    lunas = tagihan.status == dasar.STATUS_AKTIF
+    penanda = "" if lunas else langkah.penanda_langkah(langkah.BAYAR)
+    guru_lanjutan = _lanjutan(principal, siswa_id, kode, tagihan.order_id)
+    terjadwal = lunas and guru_lanjutan is None and _berpenempatan(tagihan.order_id)
     return halaman.halaman_tagihan(tagihan, katalog.ambil(kode), rekening, token_untuk,
                                    penanda=penanda, identitas=pembayaran_identitas.baca(siswa_id),
-                                   guru_lanjutan=_lanjutan(principal, siswa_id, kode, tagihan.order_id), waktu=waktu)
+                                   guru_lanjutan=guru_lanjutan, waktu=waktu, terjadwal=terjadwal)
 
 
 def _badan_hapus(principal, siswa_id: int, kode: str, token_untuk):
