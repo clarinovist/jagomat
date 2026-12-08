@@ -116,14 +116,16 @@ def _kartu(judul: str, isi: str) -> str:
     return '<section class="admin-kartu"><h2>%s</h2>%s</section>' % (e(judul), isi)
 
 
-def _kartu_tabel(judul: str, kepala: Sequence[str], baris: str, kaki: str, keterangan: str) -> str:
+def _kartu_tabel(judul: str, kepala: Sequence[str], baris: str, kaki: str, keterangan: str,
+                 aksi: str = "") -> str:
+    """Kartu tabel; `aksi` = HTML tombol di kepala (sudah di-escape pemanggil), kosong = tanpa tombol."""
     return (
         '<section class="admin-kartu admin-kartu-tabel"><div class="admin-kartu-kepala">'
-        '<h2>%s</h2><span class="admin-meta">%s</span></div>'
+        '<h2>%s</h2><span class="admin-meta">%s</span>%s</div>'
         '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s">'
         '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
         '<div class="admin-kartu-kaki">%s</div></section>'
-        % (e(judul), e(keterangan), e(judul), "".join(kepala), baris, kaki)
+        % (e(judul), e(keterangan), aksi, e(judul), "".join(kepala), baris, kaki)
     )
 
 
@@ -315,8 +317,8 @@ def render_buat(*, form: str, bulk: str, boleh_aksi: bool) -> str:
 
 
 def _chip_kepala(data: B.DetailGuru) -> str:
-    kelas = "Kelas " + _kelas(data.baris.kelas) if data.baris.kelas else B.COPY_SEMUA_KELAS
-    item = [_lembaga(data.baris), _chip(kelas, "netral")]
+    """Chip lembaga di kepala (mockup); kelas dan aktif ada di subjudul (ringkas_kepala)."""
+    item = [_lembaga(data.baris)]
     if data.baris.nonaktif:
         item.append(_chip("Nonaktif", "netral"))
     return '<div class="admin-chip-baris" aria-label="Status guru">%s</div>' % "".join(item)
@@ -335,9 +337,9 @@ def _tabs(id_akun: str, aktif: str, jumlah_murid: int = 0) -> str:
     return admin_pola.tab_baris("Bagian detail guru", butir)
 
 
-def _stat(label: str, nilai: str, keterangan: str) -> str:
-    return ('<div class="admin-stat"><h2>%s</h2><div><strong>%s</strong><span>%s</span></div></div>'
-            % (e(label), e(nilai), e(keterangan)))
+def _stat(label: str, nilai: str, keterangan: str, aksi: str = "") -> str:
+    return ('<div class="admin-stat"><h2>%s</h2><div><strong>%s</strong><span>%s</span></div>%s</div>'
+            % (e(label), e(nilai), e(keterangan), aksi))
 
 
 def _form_lembaga(data: B.DetailGuru, lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
@@ -435,12 +437,12 @@ def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
 
 
 COPY_PEKAN_BELUM = "belum terbaca"
-KETERANGAN_PEKAN = "Senin sampai Minggu, WIB"
 
 
 def _stat_pekan(ringkas: Optional[guru_pekan.RingkasPekan]) -> str:
-    nilai = "%d" % ringkas.pertemuan_pekan_ini if ringkas is not None else COPY_PEKAN_BELUM
-    return _stat("Pertemuan pekan ini", nilai, KETERANGAN_PEKAN)
+    if ringkas is None:
+        return _stat("Pertemuan pekan ini", COPY_PEKAN_BELUM, "—")
+    return _stat("Pertemuan pekan ini", "%d" % ringkas.pertemuan_pekan_ini, "%d izin pekan ini" % ringkas.izin_pekan_ini)
 
 
 def _butir_pekan(ringkas: Optional[guru_pekan.RingkasPekan]) -> list:
@@ -497,7 +499,9 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
         _stat("Anak dipegang", "%d" % data.total_anak, "penempatan dan milik sendiri"),
         _stat("Jadwal tetap", data.jadwal or B.COPY_TANPA_JADWAL,
               ("menunggu putusan" if data.jadwal_menunggu else "berlaku") if data.jadwal
-              else "belum diatur"),
+              else "belum diatur",
+              '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Ubah jam</a>'
+              % e(RUTE_KETERSEDIAAN)),
         _stat_pekan(data.pekan),
         _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
     ))
@@ -519,6 +523,50 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
     )
 
 
+COPY_PEKAN_KOSONG = "Belum ada pertemuan pekan ini."
+LABEL_STATUS_PERTEMUAN = {
+    "mendatang": ("terjadwal", "baik"),
+    "berlangsung": ("berlangsung", "baik"),
+    "selesai": ("selesai", "netral"),
+    "dibatalkan": ("dibatalkan", "netral"),
+    "jadwal_ulang": ("jadwal diulang", "nanti"),
+}
+
+
+def _waktu_pertemuan(wib: datetime) -> str:
+    """"Sen 8 Des, 16.00" (WIB), seperti kolom Waktu di mockup."""
+    return "%s %d %s, %02d.%02d" % (L.HARI[wib.weekday()][:3], wib.day, L.BULAN[wib.month - 1], wib.hour, wib.minute)
+
+
+def _status_pertemuan(p: guru_pekan.PertemuanPekan) -> str:
+    if p.butuh_pengganti:
+        return _chip("izin · cari pengganti", "perhatian")
+    label, nada = LABEL_STATUS_PERTEMUAN.get(p.status, (p.status, "netral"))
+    return _chip(label, nada)
+
+
+def _baris_pertemuan(p: guru_pekan.PertemuanPekan) -> str:
+    judul = p.judul.replace(": ", " · ", 1)
+    return ('<tr><td data-l="Waktu">%s</td><td data-l="Kelas">%s</td><td data-l="Status">%s</td></tr>'
+            % (e(_waktu_pertemuan(p.wib)), e(judul), _status_pertemuan(p)))
+
+
+def _kartu_pekan(data: B.DetailGuru) -> str:
+    """Tabel "Pertemuan pekan ini" (mockup): baca dari ringkasan pekan yang sama dengan Ringkasan; tanpa data = strip."""
+    aksi = '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Buka Ketersediaan guru</a>' % (
+        e(RUTE_KETERSEDIAAN))
+    ringkas = data.pekan
+    if ringkas is not None and ringkas.pertemuan:
+        return _kartu_tabel(
+            "Pertemuan pekan ini",
+            ('<th scope="col">Waktu</th>', '<th scope="col">Kelas</th>', '<th scope="col">Status</th>'),
+            "".join(_baris_pertemuan(p) for p in ringkas.pertemuan), "", "", aksi,
+        )
+    teks = COPY_PEKAN_BELUM if ringkas is None else COPY_PEKAN_KOSONG
+    return ('<section class="admin-kartu"><div class="admin-kartu-kepala"><h2>Pertemuan pekan ini</h2>%s</div>'
+            '<p class="admin-meta">%s</p></section>' % (aksi, e(teks)))
+
+
 def _kelas_jadwal(data: B.DetailGuru, kelas_token) -> str:
     if not data.jadwal_tersedia:
         isi_jadwal = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_JADWAL)
@@ -531,7 +579,8 @@ def _kelas_jadwal(data: B.DetailGuru, kelas_token) -> str:
             % (e(data.jadwal or B.COPY_TANPA_JADWAL), "Ya" if data.jadwal_menunggu else "Tidak",
                e(RUTE_KETERSEDIAAN))
         )
-    return _kartu("Kelas yang diajar", _form_kelas(data, kelas_token)) + _kartu("Jadwal tetap", isi_jadwal)
+    return (_kartu("Kelas yang diajar", _form_kelas(data, kelas_token)) + _kartu_pekan(data)
+            + _kartu("Jadwal tetap", isi_jadwal))
 
 
 def _murid(data: B.DetailGuru) -> str:
@@ -715,10 +764,19 @@ def aksi_kepala(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
     )
 
 
+def _tanggal_aktif(aktivitas: Optional[str]) -> str:
+    """"4 Des 2026" dari awalan tanggal aktivitas terakhir (seperti _aktif_sejak); tanpa data = strip."""
+    try:
+        tanggal = datetime.strptime(aktivitas[:10], "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return COPY_BELUM_AKTIF
+    return "%d %s %d" % (tanggal.day, L.BULAN[tanggal.month - 1], tanggal.year)
+
+
 def ringkas_kepala(data: B.DetailGuru) -> str:
-    """Subjudul kepala detail: lembaga, kelas, dan aktivitas terakhir (teks biasa)."""
-    bagian = [data.baris.lembaga or B.COPY_TANPA_LEMBAGA,
-              "kelas " + _kelas(data.baris.kelas) if data.baris.kelas else "semua kelas"]
+    """Subjudul kepala detail (mockup): kelas dan tanggal aktif terakhir, teks biasa; lembaga ada di chip kepala."""
+    bagian = ["kelas " + _kelas(data.baris.kelas) if data.baris.kelas else "semua kelas",
+              "aktif " + _tanggal_aktif(data.baris.aktivitas_terakhir)]
     if data.baris.nonaktif:
         bagian.append("nonaktif")
-    return " \u00b7 ".join(bagian)
+    return " · ".join(bagian)

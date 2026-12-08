@@ -6,6 +6,7 @@ Data SINTETIS dan waktu baku UTC. Store dipalsukan di tes; bagian murni dihitung
 import sqlite3
 import sys
 from pathlib import Path
+from datetime import datetime
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -33,7 +34,7 @@ KINI_SENIN = "2026-12-07T01:00:00"
 
 def _sesi(id_, mulai, status="mendatang", *, pengganti=False, kelompok_id=KELAS_A, order_id=None, ke=1):
     return {"id": id_, "mulai": mulai, "status": status, "pengganti": pengganti,
-            "kelompok_id": kelompok_id, "order_id": order_id, "ke": ke}
+            "kelompok_id": kelompok_id, "order_id": order_id, "ke": ke, "judul": "Private: Anak %d" % id_}
 
 
 def _izin(guru_id, tanggal):
@@ -119,7 +120,7 @@ def test_baca_menggabungkan_hitungan_pekan_laporan_dan_izin(monkeypatch):
         _sesi(2, "2026-12-05T03:00:00", "selesai", ke=2),
     ]
     monkeypatch.setattr(P, "_ambil_sesi", lambda guru_id, awal, akhir, kini: sesi)
-    monkeypatch.setattr(P, "_izin_setuju_mendatang", lambda guru_id, hari: {})
+    monkeypatch.setattr(P, "_izin_setuju_sejak", lambda guru_id, awal: {})
     monkeypatch.setattr(P, "_pertemuan_terkirim", lambda awal: set())
     monkeypatch.setattr(P.guru_izin, "penanganan", lambda: {})
 
@@ -127,7 +128,45 @@ def test_baca_menggabungkan_hitungan_pekan_laporan_dan_izin(monkeypatch):
     hasil = P.baca("guru-a", KINI_SENIN)
 
     # Assert
-    assert hasil == P.RingkasPekan(pertemuan_pekan_ini=1, laporan_belum_dikirim=1, izin_tanpa_pengganti=0)
+    assert (hasil.pertemuan_pekan_ini, hasil.laporan_belum_dikirim, hasil.izin_tanpa_pengganti) == (1, 1, 0)
+    assert len(hasil.pertemuan) == 1  # sesi 5 Des berada di pekan sebelumnya
+
+
+def test_baca_memuat_baris_pertemuan_dengan_status_dan_tanda_izin(monkeypatch):
+    # Arrange
+    sesi = [_sesi(1, "2026-12-07T01:00:00"), _sesi(2, "2026-12-08T01:00:00", "dibatalkan")]
+    monkeypatch.setattr(P, "_ambil_sesi", lambda guru_id, awal, akhir, kini: sesi)
+    monkeypatch.setattr(P, "_izin_setuju_sejak", lambda guru_id, awal: {"2026-12-08": _izin(guru_id, "2026-12-08")})
+    monkeypatch.setattr(P, "_pertemuan_terkirim", lambda awal: set())
+    monkeypatch.setattr(P.guru_izin, "penanganan", lambda: {})
+
+    # Act
+    hasil = P.baca("guru-a", KINI_SENIN)
+
+    # Assert
+    assert [p.status for p in hasil.pertemuan] == ["mendatang", "dibatalkan"]
+    assert [p.izin for p in hasil.pertemuan] == [False, True]
+    assert hasil.izin_pekan_ini == 1
+    assert hasil.pertemuan[0].wib.hour == 8  # 01.00 UTC = 08.00 WIB
+
+
+def test_kartu_pekan_menampilkan_waktu_kelas_status_dan_tombol_ketersediaan():
+    # Arrange
+    baris = (
+        P.PertemuanPekan(wib=datetime(2026, 12, 7, 8, 0), judul="Private: Anak Uji", status="mendatang",
+                         izin=False, butuh_pengganti=False),
+        P.PertemuanPekan(wib=datetime(2026, 12, 10, 16, 0), judul="Mini Class: Kelas Pagi", status="mendatang",
+                         izin=True, butuh_pengganti=True),
+    )
+    data = SimpleNamespace(pekan=P.RingkasPekan(2, 0, 0, pertemuan=baris, izin_pekan_ini=1))
+
+    # Act
+    isi = rumah._kartu_pekan(data)
+
+    # Assert
+    assert "Sen 7 Des, 08.00" in isi and "Private · Anak Uji" in isi and ">terjadwal<" in isi
+    assert "Kamis 10 Des" not in isi and "Kam 10 Des, 16.00" in isi and "izin · cari pengganti" in isi
+    assert "Buka Ketersediaan guru" in isi
 
 
 def test_stat_pekan_menampilkan_belum_terbaca_saat_ringkasan_tidak_ada():

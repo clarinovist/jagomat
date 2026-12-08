@@ -36,10 +36,22 @@ _SQL_TERKIRIM_TERBARU = (
 
 
 @dataclass(frozen=True)
+class PertemuanPekan:
+    """Satu baris tabel "Pertemuan pekan ini": waktu WIB, judul (Private/Mini), status, dan tanda izin."""
+    wib: datetime
+    judul: str
+    status: str
+    izin: bool
+    butuh_pengganti: bool
+
+
+@dataclass(frozen=True)
 class RingkasPekan:
     pertemuan_pekan_ini: int
     laporan_belum_dikirim: int
     izin_tanpa_pengganti: int
+    pertemuan: Tuple[PertemuanPekan, ...] = ()
+    izin_pekan_ini: int = 0
 
 
 def baca(guru_id: str, kini: str) -> Optional[RingkasPekan]:
@@ -66,15 +78,36 @@ def hitung_izin_tanpa_pengganti(sesi: Iterable[dict], izin_setuju: Mapping[str, 
 def _baca(guru_id: str, kini: str) -> RingkasPekan:
     wib = kalender.ke_wib(kini)
     hari = wib.date()
-    awal_pekan, akhir_pekan = kalender.rentang_minggu(hari - timedelta(days=wib.weekday()))
+    senin = hari - timedelta(days=wib.weekday())
+    awal_pekan, akhir_pekan = kalender.rentang_minggu(senin)
     awal_lapor = _awal_hari_baku(hari - timedelta(days=JENDELA_LAPORAN_HARI))
     akhir_izin = _awal_hari_baku(hari + timedelta(days=JENDELA_IZIN_HARI))
     sesi = _ambil_sesi(guru_id, awal_lapor, akhir_izin, kini)
+    izin_pekan = _izin_setuju_sejak(guru_id, senin)
+    izin_mendatang = {tgl: i for tgl, i in izin_pekan.items() if tgl >= hari.isoformat()}
+    penanganan = guru_izin.penanganan()
+    pekan = _pertemuan_pekan(sesi, awal_pekan, akhir_pekan, izin_pekan, penanganan)
     return RingkasPekan(
         pertemuan_pekan_ini=hitung_pertemuan_pekan(sesi, awal_pekan, akhir_pekan),
         laporan_belum_dikirim=hitung_laporan_belum(sesi, awal_lapor, _pertemuan_terkirim(awal_lapor)),
-        izin_tanpa_pengganti=hitung_izin_tanpa_pengganti(
-            sesi, _izin_setuju_mendatang(guru_id, hari), guru_izin.penanganan()),
+        izin_tanpa_pengganti=hitung_izin_tanpa_pengganti(sesi, izin_mendatang, penanganan),
+        pertemuan=pekan,
+        izin_pekan_ini=sum(1 for p in pekan if p.izin),
+    )
+
+
+def _pertemuan_pekan(sesi: List[dict], awal: str, akhir: str, izin_setuju: Mapping[str, object],
+                     penanganan: Mapping[int, dict]) -> Tuple[PertemuanPekan, ...]:
+    """Pertemuan minggu berjalan (WIB) untuk tabel detail guru; urutan waktu dari pembaca kalender."""
+    return tuple(
+        PertemuanPekan(
+            wib=kalender.ke_wib(s["mulai"]),
+            judul=s["judul"],
+            status=s["status"],
+            izin=kalender.ke_wib(s["mulai"]).date().isoformat() in izin_setuju,
+            butuh_pengganti=_butuh_pengganti(s, izin_setuju, penanganan),
+        )
+        for s in sesi if awal <= s["mulai"] < akhir
     )
 
 
@@ -92,11 +125,11 @@ def _pertemuan_terkirim(awal: str) -> Set[Tuple[str, str]]:
     )
 
 
-def _izin_setuju_mendatang(guru_id: str, hari: date) -> Dict[str, guru_izin.Izin]:
-    """{tanggal: izin} untuk izin DISETUJUI pada hari ini atau sesudahnya."""
-    awal = hari.isoformat()
+def _izin_setuju_sejak(guru_id: str, awal: date) -> Dict[str, guru_izin.Izin]:
+    """{tanggal: izin} untuk izin DISETUJUI pada `awal` atau sesudahnya (termasuk hari minggu ini yang sudah lewat)."""
+    mulai = awal.isoformat()
     return {i.tanggal: i for i in guru_izin.izin_guru(guru_id)
-            if i.status == guru_izin.PUTUSAN_SETUJU and i.tanggal >= awal}
+            if i.status == guru_izin.PUTUSAN_SETUJU and i.tanggal >= mulai}
 
 
 def _laporan_belum(s: dict, awal: str, terkirim: Set[Tuple[str, str]]) -> bool:

@@ -14,6 +14,7 @@ Data sintetis/pure render; tidak ada berkas nyata yang dibaca.
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 
 import pytest
@@ -187,7 +188,7 @@ def test_reset_sandi_dan_keluarkan_perangkat_hanya_sekali():
 
 def test_teks_rusak_kelas_semua_kelas_dan_belum_diisi_berlaku():
     assert "kelas Semua kelas" not in guru_ui.ringkas_kepala(_detail(lembaga="Lembaga Uji"))
-    assert guru_ui.ringkas_kepala(_detail(lembaga="Lembaga Uji")) == "Lembaga Uji \u00b7 semua kelas"
+    assert guru_ui.ringkas_kepala(_detail(lembaga="Lembaga Uji")) == "semua kelas · aktif —"
     isi = guru_ui.render_detail(_detail(lembaga="Lembaga Uji", peran=G.PERAN_KOORDINATOR),
                                 boleh_aksi=False, peta_nama={})
     assert "Belum diisi berlaku" not in isi
@@ -242,3 +243,10 @@ def test_daftar_anak_punya_kolom_pilih_yang_masuk_alur_bulk_yang_sama():
     form = inspect.getsource(anak_ui._form_pilih)
     assert 'action="/admin/bulk/pilih"' in form and 'name="halaman_token"' in form
     assert 'name="mode" value="tambah"' in form
+
+
+def test_kepala_detail_memuat_tanggal_aktif_terakhir():
+    data = _detail(lembaga="Lembaga Uji")
+    baris = dataclasses.replace(data.baris, aktivitas_terakhir="2026-12-04T10:05:00")
+    aktif = dataclasses.replace(data, baris=baris)
+    assert guru_ui.ringkas_kepala(aktif) == "semua kelas · aktif 4 Des 2026"
