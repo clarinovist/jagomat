@@ -156,10 +156,11 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
     return (
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s">%s%s%s'
         '%s%s%s'
+        '<span class="admin-meta">%s</span>'
         '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
         % (RUTE_HARIAN, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), tetap,
-           _kolom_harga("Harga %s" % baris.label, baris.medan, isian.nilai.get(baris.medan, ""), wajib=True),
-           _centang_yakin(), _kunci_sandi())
+           _kolom_harga("Harga baru", baris.medan, isian.nilai.get(baris.medan, ""), wajib=True),
+           _centang_yakin(), _kunci_sandi(), e(_rentang_teks()))
     )
 
 

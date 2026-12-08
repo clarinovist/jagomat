@@ -176,3 +176,19 @@ def test_keterangan_private_dan_mini_ikut_mockup_dengan_angka_deposit_dari_atura
         assert isi.index('class="admin-ubah-baris"') < isi.index(tagihan)
     baca_saja = ui.halaman(_tampilan(), None, None)
     assert "Tagihan setelah potongan deposit: Rp591.000" in baca_saja and "<details" not in baca_saja
+
+
+def test_form_harian_memakai_label_harga_baru_dan_rentang_seperti_mockup():
+    import html as html_lib
+    from types import SimpleNamespace
+
+    import admin_harga_pages as ui
+
+    baris = SimpleNamespace(medan="harga_harian_bulanan", label="Latihan Harian per bulan")
+    isian = SimpleNamespace(nilai={"harga_harian_bulanan": "19000"})
+
+    form = ui._form_harian(baris, isian, ("csrf-x", "tinjauan-x"))
+
+    assert "Harga baru (Rp, tanpa titik)" in form
+    assert html_lib.escape(ui._rentang_teks(), quote=True) in form
+    assert "Latihan Harian per bulan (Rp" not in form
