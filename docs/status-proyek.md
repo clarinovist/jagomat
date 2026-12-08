@@ -5,11 +5,11 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **5384095f**, live 8 Des 2026 dini hari: build ulang dari HEAD, kode aplikasi identik dengan
-  **d729f292** (7 Des 2026 malam), yang membawa: kartu orang tua "Sering salah" dengan contoh soal angka baru
-  dan Latihan Fokus anak di Mode Lomba (sakelar `lomba_fokus_aktif` dinyalakan 7 Des atas izin Pemilik), momen WhatsApp
-  "Guru baru" Private, nama kelompok Mini di pesan WhatsApp, pilihan Honor Mini Class untuk anak izin, dan penyelarasan
-  tampilan admin dengan mockup. Rilis sebelumnya **327e6421** (7 Des pagi, keputusan Panel Guru). Rincian dan bukti
+- **Rilis terakhir:** **3170edc1**, live 8 Des 2026 siang: halaman Pembayaran ikut mockup (satu tampilan bayar paket,
+  satu kolom seukuran HP di laptop), keadaan jarang Peta Kemampuan di sisi orang tua memakai halaman Pembayaran baru,
+  kartu Pilih jadwal Private / Pilih kelompok Mini + bar langkah 4 segmen + layar Terdaftar ikut mockup, halaman
+  sakelar admin ringkas, dan kuota antrean pesanan Peta diatur admin di Aturan les. Rilis sebelumnya **5384095f**
+  (8 Des dini hari, build ulang kode d729f292: Lomba Sering salah + Latihan Fokus). Rincian dan bukti
   tiap rilis ada di [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
