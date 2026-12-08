@@ -12,7 +12,7 @@ admin tidak berubah; modul ini hanya menaruhnya di tempat baru.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, Sequence, Tuple
+from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_guru_akun as G
 import admin_guru_akun_pages as lama
@@ -25,7 +25,7 @@ import nama_akun as nama_akun_mod
 import admin_pola
 import admin_usage_heatmap as heat
 from admin_guru_tab import TAB_AKUN, tab_guru
-from admin_komponen import e
+from admin_komponen import e, lipat_aksi
 from learning_profile import label_kelas_sekolah
 
 RUTE = "/admin?section=guru"
@@ -75,7 +75,6 @@ LABEL_TAB = (
     ("riwayat", "Riwayat"),
 )
 TAB_DIKENAL = frozenset(kode for kode, _label in LABEL_TAB)
-_LABEL_STATUS_HONOR = {"dihitung": "Dihitung", "dibayar": "Sudah dibayar"}
 _LABEL_JURNAL = {"nonaktifkan": "Nonaktifkan", "aktifkan": "Aktifkan kembali"}
 
 
@@ -610,45 +609,85 @@ def _murid(data: B.DetailGuru) -> str:
     )
 
 
+KELAS_TOMBOL_KECIL = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
+
+
+def _label_periode(periode) -> str:
+    """"Desember 2026" dari periode "2026-12"; nilai tak terbaca ditampilkan apa adanya."""
+    try:
+        bulan = datetime.strptime(str(periode), "%Y-%m")
+    except ValueError:
+        return str(periode or "")
+    return "%s %d" % (L.BULAN_PENUH[bulan.month - 1], bulan.year)
+
+
+def _tanggal_bayar(periode, tanggal_bayar) -> str:
+    """Tanggal transfer honor: tanggal_bayar di bulan sesudah periode ("2026-12" + 5 = "5 Jan 2027")."""
+    try:
+        bulan = datetime.strptime(str(periode), "%Y-%m")
+        hari = int(tanggal_bayar)
+    except (TypeError, ValueError):
+        return COPY_BELUM_AKTIF
+    tahun, nomor_bulan = (bulan.year + 1, 1) if bulan.month == 12 else (bulan.year, bulan.month + 1)
+    return "%d %s %d" % (hari, L.BULAN[nomor_bulan - 1], tahun)
+
+
+def _rekening_samar(rek: Optional[Mapping]) -> str:
+    """Empat digit terakhir nomor rekening (sesuai mockup); tanpa nomor = strip."""
+    nomor = (rek or {}).get("nomor_rekening") or ""
+    return ("••••" + nomor[-4:]) if nomor else "—"
+
+
+def _stat_rekening(data: B.DetailGuru, rekening_token) -> str:
+    """Stat Rekening honor: hanya empat digit; "Ubah" membuka form rekening yang sudah ada (sandi tetap)."""
+    nilai = _rekening_samar(data.rekening)
+    if rekening_token is None:
+        return _stat("Rekening honor", nilai, COPY_BACA_SAJA)
+    return _stat("Rekening honor", nilai, "",
+                 lipat_aksi("Ubah", KELAS_TOMBOL_KECIL, _form_rekening(data, rekening_token)))
+
+
+def _stat_honor(rekap: Mapping) -> str:
+    """Stat periode berjalan (dibayar tanggal bayar bulan berikutnya) dan jumlah sesi yang dihitung."""
+    periode = rekap.get("periode")
+    return "".join((
+        _stat("%s (berjalan)" % _label_periode(periode), _rp(rekap.get("total_rupiah")),
+              "dibayar " + _tanggal_bayar(periode, rekap.get("tanggal_bayar"))),
+        _stat("Sesi dihitung", "%d" % int(rekap.get("jumlah_sesi") or 0), "setelah laporan terkirim"),
+    ))
+
+
+def _riwayat_honor(riwayat: Sequence[Mapping]) -> str:
+    """Riwayat pembayaran sebagai garis waktu (sesuai mockup); tanggal transfer dari dibayar_pada."""
+    if not riwayat:
+        return _kartu("Riwayat pembayaran", '<p class="admin-meta">Belum ada pembayaran tercatat.</p>')
+    butir = "".join(
+        '<li><span class="admin-titik"></span><span><strong>%s · %s</strong><br>'
+        '<span class="admin-meta">%d sesi · ditransfer %s</span></span></li>'
+        % (e(_label_periode(item.get("periode"))), e(_rp(item.get("total_rupiah"))),
+           int(item.get("jumlah_sesi") or 0), e(_tanggal_iso(item.get("dibayar_pada"))))
+        for item in riwayat
+    )
+    return _kartu("Riwayat pembayaran", '<ol class="admin-perjalanan">%s</ol>' % butir)
+
+
 def _honor(data: B.DetailGuru, rekening_token) -> str:
     if not data.honor_aktif:
         return (_kartu("Honor", '<p class="admin-meta">%s</p>' % e(COPY_HONOR_MATI))
                 + _kartu("Rekening honor", '<p class="admin-meta">Rekening diisi setelah sakelar honor hidup.</p>'))
     rekap = data.honor
-    if rekap is None:
-        kartu = '<p class="admin-meta">%s</p>' % e(COPY_TANPA_HONOR)
-    else:
-        kartu = '<div class="admin-grid-stat">%s</div>' % "".join((
-            _stat("Sesi dihitung", "%d" % int(rekap.get("jumlah_sesi") or 0), "periode %s" % rekap.get("periode", "")),
-            _stat("Total honor", _rp(rekap.get("total_rupiah")), "aturan honor yang sudah ada"),
-            _stat("Status", _LABEL_STATUS_HONOR.get(rekap.get("status", ""), str(rekap.get("status", ""))),
-                  "tanggal bayar %s" % rekap.get("tanggal_bayar", "")),
-        ))
-    riwayat = "".join(
-        '<tr><td data-l="Periode">%s</td><td data-l="Sesi" data-angka>%d</td>'
-        '<td data-l="Total" data-angka>%s</td><td data-l="Status">%s</td></tr>'
-        % (e(item.get("periode", "")), int(item.get("jumlah_sesi") or 0), e(_rp(item.get("total_rupiah"))),
-           e(_LABEL_STATUS_HONOR.get(item.get("status", ""), str(item.get("status", "")))))
-        for item in data.honor_riwayat
-    )
-    tabel = (_kartu_tabel(
-        "Riwayat pembayaran honor",
-        ('<th scope="col">Periode</th>', '<th scope="col" data-angka>Sesi</th>',
-         '<th scope="col" data-angka>Total</th>', '<th scope="col">Status</th>'),
-        riwayat, "", "Dari halaman Honor yang sudah ada.",
-    ) if riwayat else _kartu("Riwayat pembayaran honor", '<p class="admin-meta">Belum ada pembayaran tercatat.</p>'))
+    stat = _stat_honor(rekap) if rekap is not None else ""
+    catatan = "" if rekap is not None else '<p class="admin-meta">%s</p>' % e(COPY_TANPA_HONOR)
     return (
-        kartu
-        + '<p class="admin-meta"><a class="admin-tautan" href="%s">Buka Honor Guru</a> untuk aturan, rekap semua '
-        'guru, dan CSV.</p>' % e(RUTE_HONOR)
-        + (_form_rekening(data, rekening_token) if rekening_token is not None
-           else _kartu("Rekening honor", '<p class="admin-meta">%s</p>' % e(COPY_BACA_SAJA)))
-        + tabel
+        '<p><a class="%s" href="%s">Buka Honor Guru</a></p>' % (KELAS_TOMBOL_KECIL, e(RUTE_HONOR))
+        + catatan
+        + '<div class="admin-grid-stat">%s%s</div>' % (stat, _stat_rekening(data, rekening_token))
+        + _riwayat_honor(data.honor_riwayat)
     )
 
 
 def _batang_pemakaian(minggu: Sequence[object]) -> str:
-    """Batang sesi dibuat per minggu (WIB). Tinggi dalam persen dari minggu terbanyak; tiap batang punya teks sendiri."""
+    """Batang sesi dibuat per minggu (WIB), tinggi dari minggu terbanyak; angka sesi tampil di bawah tiap batang."""
     maks = max([m.sesi_dibuat for m in minggu] + [1])
     batang = "".join(
         '<li class="admin-batang"><span class="admin-batang-isi" style="height:%d%%"></span>'
@@ -656,22 +695,30 @@ def _batang_pemakaian(minggu: Sequence[object]) -> str:
         % (round(100 * m.sesi_dibuat / maks), m.senin.isoformat(), m.sesi_dibuat)
         for m in minggu
     )
-    return _kartu(
-        "Sesi dibuat per minggu",
-        '<ol class="admin-batang-grafik" aria-label="Sesi dibuat per minggu">%s</ol>'
-        '<p class="admin-meta">Delapan minggu terakhir, WIB. Tinggi batang dihitung dari minggu terbanyak.</p>'
-        % batang,
+    angka = "".join(
+        '<li class="admin-batang" style="align-items:flex-start;justify-content:center">'
+        '<span class="admin-meta">%d</span></li>' % m.sesi_dibuat
+        for m in minggu
     )
+    return (
+        '<ol class="admin-batang-grafik" aria-label="Sesi dibuat per minggu">%s</ol>'
+        '<ol class="admin-batang-grafik" style="height:auto;margin-top:6px" aria-hidden="true">%s</ol>'
+        % (batang, angka)
+    )
+
+
+def _kalimat_sinyal(sinyal: Optional[str]) -> str:
+    """Sinyal pemakaian dengan kalimat perbandingan dua minggu (sesuai mockup) dan tautan ringkasan semua guru."""
+    chip = admin_pola.chip(B.LABEL_SINYAL.get(sinyal or "", "—"), B.NADA_SINYAL.get(sinyal or "", "netral"))
+    return ('<p class="admin-meta">Sinyal: %s · membandingkan 2 minggu terakhir dengan 2 minggu sebelumnya. '
+            '<a class="admin-tautan" href="%s">Ringkasan semua guru</a>.</p>' % (chip, e(RUTE_PEMAKAIAN)))
 
 
 def _pemakaian(data: B.DetailGuru) -> str:
+    judul = "Sesi per minggu · 8 minggu"
     if data.pemakaian is None:
-        return _kartu("Pemakaian", '<p class="admin-meta">%s</p>' % e(COPY_TANPA_PEMAKAIAN))
-    return (
-        _kartu("Pemakaian", '<p class="admin-meta">Sinyal: %s. <a class="admin-tautan" href="%s">Ringkasan '
-              'semua guru</a>.</p>' % (admin_pola.chip(B.LABEL_SINYAL.get(data.sinyal or "", "—"), B.NADA_SINYAL.get(data.sinyal or "", "netral")), e(RUTE_PEMAKAIAN)))
-        + _batang_pemakaian(data.pemakaian.minggu)
-    )
+        return _kartu(judul, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_PEMAKAIAN))
+    return _kartu(judul, _batang_pemakaian(data.pemakaian.minggu) + _kalimat_sinyal(data.sinyal))
 
 
 def _riwayat(data: B.DetailGuru, peta_nama) -> str:
@@ -681,18 +728,17 @@ def _riwayat(data: B.DetailGuru, peta_nama) -> str:
         return admin_pola.kosong("Belum ada riwayat", COPY_TANPA_JURNAL,
                                  '<a class="admin-tautan" href="%s">Buka Riwayat admin</a>'
                                  % e("/admin?section=riwayat&sumber=guru"))
-    baris = "".join(
-        '<dt>%s</dt><dd>%s, oleh %s, revisi %d</dd>'
-        % (e(admin_pola.tanggal_wib(item.pada)), e(_LABEL_JURNAL.get(item.aksi, item.aksi)),
-           nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi)
+    butir = "".join(
+        '<li><span class="admin-titik"></span><span><strong>%s</strong><br>'
+        '<span class="admin-meta">%s, oleh %s</span></span></li>'
+        % (e(_LABEL_JURNAL.get(item.aksi, item.aksi)), e(admin_pola.tanggal_wib(item.pada)),
+           nama_akun_mod.nama_html(item.oleh, peta_nama))
         for item in data.jurnal
     )
     return _kartu(
         "Riwayat status guru",
-        '<dl class="admin-rincian" aria-label="Riwayat status guru">%s</dl>'
-        '<p class="admin-meta">Jejak nonaktifkan dan aktifkan kembali.</p>'
-        '<p class="admin-meta"><a class="admin-tautan" href="%s">Lihat semua riwayat status guru</a></p>'
-        % (baris, e("/admin?section=riwayat&sumber=guru&id=" + data.guru.id_akun)),
+        '<ol class="admin-perjalanan">%s</ol>'
+        '<p class="admin-meta">Jejak nonaktifkan dan aktifkan kembali.</p>' % butir,
     )
 
 
@@ -771,8 +817,8 @@ def aksi_kepala(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
     )
 
 
-def _tanggal_aktif(aktivitas: Optional[str]) -> str:
-    """"4 Des 2026" dari awalan tanggal aktivitas terakhir (seperti _aktif_sejak); tanpa data = strip."""
+def _tanggal_iso(aktivitas: Optional[str]) -> str:
+    """"4 Des 2026" dari awalan tanggal ISO (YYYY-MM-DD); tanpa data = strip."""
     try:
         tanggal = datetime.strptime(aktivitas[:10], "%Y-%m-%d")
     except (TypeError, ValueError):
@@ -783,7 +829,7 @@ def _tanggal_aktif(aktivitas: Optional[str]) -> str:
 def ringkas_kepala(data: B.DetailGuru) -> str:
     """Subjudul kepala detail (mockup): kelas dan tanggal aktif terakhir, teks biasa; lembaga ada di chip kepala."""
     bagian = ["kelas " + _kelas(data.baris.kelas) if data.baris.kelas else "semua kelas",
-              "aktif " + _tanggal_aktif(data.baris.aktivitas_terakhir)]
+              "aktif " + _tanggal_iso(data.baris.aktivitas_terakhir)]
     if data.baris.nonaktif:
         bagian.append("nonaktif")
     return " · ".join(bagian)

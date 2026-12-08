@@ -22,7 +22,7 @@ def test_batang_pemakaian_tinggi_relatif_terhadap_minggu_terbanyak():
     isi = rumah._batang_pemakaian(minggu)
 
     # Assert
-    assert isi.count('class="admin-batang"') == 3
+    assert isi.count('class="admin-batang-isi"') == 3
     assert 'style="height:0%"' in isi and 'style="height:50%"' in isi and 'style="height:100%"' in isi
 
 
