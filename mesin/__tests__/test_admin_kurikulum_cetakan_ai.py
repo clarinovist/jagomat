@@ -119,7 +119,7 @@ def _isi_pengaturan_ai(**ganti):
 
 def test_tombol_tampil_dengan_kunci_dan_kuota_serta_isi_form_persis(tertutup, admin):
     kode, isi, tajuk = minta_admin(tertutup, _alamat_daftar(), admin)
-    assert kode == 200 and tajuk["Cache-Control"] == "no-store" and "<script" not in _badan(isi)
+    assert kode == 200 and tajuk["Cache-Control"] == "no-store" and _badan(isi).count("<script") == 1  # hanya skrip pratinjau
     assert ui_ai.TOMBOL_DRAF_AI in isi and "Sisa kuota hari ini: 20 dari 20." in isi
     field = formulir(isi, ui_ai.RUTE_DRAF_AI)
     assert set(field) == {"csrf", "tinjauan", "reauth"} and field["reauth"] == ""

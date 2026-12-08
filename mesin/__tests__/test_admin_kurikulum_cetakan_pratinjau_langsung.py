@@ -112,7 +112,7 @@ def test_pratinjau_penuh_memuat_wadah_berisi_panel_dan_skrip_berhash(tertutup, a
 def test_halaman_admin_lain_tidak_mendapat_connect_src(tertutup, admin):
     # Arrange
     item = buat_langsung(bab=BAB_ADA)
-    jalur_halaman = ["/admin", "%s?kelas=%d&bab=%d" % (ui.RUTE, *BAB_ADA), ui.url_periksa(item.id)]
+    jalur_halaman = ["/admin", ui.url_periksa(item.id)]
 
     # Act and Assert
     for jalur in jalur_halaman:
@@ -120,6 +120,18 @@ def test_halaman_admin_lain_tidak_mendapat_connect_src(tertutup, admin):
         assert kode == 200, jalur
         assert "connect-src" not in _csp(header), jalur
         assert SKRIP_HASH not in _csp(header), jalur
+
+
+def test_daftar_cetakan_memuat_pratinjau_langsung_dengan_connect_src(tertutup, admin):
+    # Arrange: daftar bab kini satu layar dengan form baru dan pratinjau kanan (mockup)
+    jalur = "%s?kelas=%d&bab=%d" % (ui.RUTE, *BAB_ADA)
+
+    # Act
+    kode, isi, header = daftar_halaman(tertutup, admin, jalur)
+
+    # Assert
+    assert kode == 200 and ui.ID_WADAH_PRATINJAU in isi
+    assert "connect-src" in _csp(header) and SKRIP_HASH in _csp(header)
 
 
 def test_halaman_periksa_400_tidak_mendapat_connect_src(tertutup, admin):

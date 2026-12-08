@@ -43,7 +43,6 @@ FIELD_BUAT = form.FIELD_ISI
 FIELD_UBAH = form.FIELD_ISI
 JUDUL_DAFTAR = "Cetakan soal"
 SUBJUDUL_DAFTAR = "Cetakan berpola per bab: draf diperiksa dulu, baru disetujui. Cetakan aktif ikut tabel dan Buat soal."
-JUDUL_BARU = "Cetakan soal baru"
 JUDUL_PERIKSA = "Periksa cetakan soal"
 SUBJUDUL_PERIKSA = "Pola, 10 contoh soal beserta kunci yang dihitung mesin, dan riwayat. Kunci tidak pernah ditulis tangan."
 
@@ -88,10 +87,6 @@ Tokens = Optional[Dict[str, Token]]
 
 def url_daftar(kelas: int, bab: int) -> str:
     return "%s?%s" % (RUTE, urlencode({"kelas": kelas, "bab": bab}))
-
-
-def url_baru(kelas: int, bab: int) -> str:
-    return "%s?%s" % (RUTE_BARU, urlencode({"kelas": kelas, "bab": bab}))
 
 
 def url_periksa(id_cetakan: int, hasil: Optional[str] = None) -> str:
@@ -226,17 +221,20 @@ def _baris_daftar(item: store.ItemCetakan) -> str:
 
 
 def halaman_daftar(kelas: int, bab: kk.Bab, items: Sequence[store.ItemCetakan], *, atas: str = "",
-                   ai: str = "") -> str:
-    """Daftar semua cetakan (semua status) satu bab, plus tautan buat baru.
+                   ai: str = "", token: Optional[Token] = None, nilai: Optional[Dict[str, str]] = None,
+                   galat: Optional[str] = None, pratinjau: Optional[Sequence[pola.SoalCetakan]] = None) -> str:
+    """Satu layar cetakan per bab (mockup): tab, jejak, kepala bab, daftar cetakan, lalu form kiri dan pratinjau kanan.
 
-    `atas` = ringkasan permintaan draf AI (C3) dan `ai` = kartu tombol draf AI; keduanya HTML jadi dari
-    renderer sendiri (sudah di-escape), kosong bila tak berlaku."""
+    Dipakai daftar (GET), /baru, dan semua render ulang POST, supaya layarnya sama. `atas` = ringkasan permintaan
+    draf AI (C3) dan `ai` = kartu tombol draf AI (HTML dari renderer sendiri, sudah di-escape). `token` None = sesi
+    tanpa kuki (baca-saja, tanpa form)."""
     return (
         tab_kurikulum(TAB_KURIKULUM)
-        + '<p class="admin-jejak"><a href="%s">Kurikulum</a> \u203a Cetakan</p>' % e(RUTE_KURIKULUM) + atas
-        + '<section class="admin-kartu">%s<p><a class="admin-tombol" href="%s">Buat cetakan baru</a></p></section>'
-        % (_kepala_bab(kelas, bab), e(url_baru(kelas, bab.nomor))) + ai
-        + _bagian_daftar(items))
+        + '<p class="admin-jejak"><a href="%s">Kurikulum</a> › Cetakan</p>' % e(RUTE_KURIKULUM) + atas
+        + '<section class="admin-kartu">%s</section>' % _kepala_bab(kelas, bab) + ai
+        + _bagian_daftar(items)
+        + _umpan_balik(None, galat)
+        + _bagian_baru_dan_pratinjau(token, nilai, pratinjau))
 
 
 def _bagian_daftar(items: Sequence[store.ItemCetakan]) -> str:
@@ -256,8 +254,9 @@ def _tombol_pratinjau() -> str:
 def _bagian_baru(token: Optional[Token], nilai: Optional[Dict[str, str]]) -> str:
     if token is None:
         return '<section class="admin-kartu"><p class="admin-meta">%s</p></section>' % e(COPY_TANPA_SESI)
-    return '<section class="admin-kartu"><h2>Cetakan baru</h2>%s</section>' % _form_isi(
-        RUTE_BARU, token, nilai if nilai is not None else form.kosong(), "Simpan sebagai draf", _tombol_pratinjau())
+    return '<section class="admin-kartu"><h2>Cetakan baru</h2><p class="admin-meta">%s</p>%s</section>' % (
+        e(COPY_PETUNJUK), _form_isi(RUTE_BARU, token, nilai if nilai is not None else form.kosong(),
+                                    "Simpan sebagai draf", _tombol_pratinjau()))
 
 
 def _pratinjau_baru(contoh: Sequence[pola.SoalCetakan]) -> str:
@@ -339,18 +338,6 @@ def _bagian_baru_dan_pratinjau(token: Optional[Token], nilai: Optional[Dict[str,
         return _bagian_baru(token, nilai)
     return '<div class="kur-cetakan-dua kur-cetakan-satu">%s%s</div>' % (
         _bagian_baru(token, nilai), _wadah_langsung())
-
-
-def halaman_baru(kelas: int, bab: kk.Bab, token: Optional[Token], nilai: Optional[Dict[str, str]] = None,
-                 galat: Optional[str] = None, pratinjau: Optional[Sequence[pola.SoalCetakan]] = None) -> str:
-    """Form cetakan baru; `nilai` (bila ada) = isian yang diketik sebelumnya (dipertahankan, di-escape).
-    `pratinjau` (bila ada) = contoh soal dari isian itu, tampil di atas form. `token` None = sesi tanpa kuki
-    (baca-saja, tanpa form)."""
-    return (
-        tab_kurikulum(TAB_KURIKULUM) + _balik("Kembali ke daftar cetakan bab", url_daftar(kelas, bab.nomor))
-        + _umpan_balik(None, galat)
-        + '<section class="admin-kartu">%s<p class="admin-meta">%s</p></section>' % (_kepala_bab(kelas, bab), e(COPY_PETUNJUK))
-        + _bagian_baru_dan_pratinjau(token, nilai, pratinjau))
 
 
 def _daftar_pola(c: pola.Cetakan) -> str:

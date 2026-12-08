@@ -304,12 +304,12 @@ def test_renderer_langsung_meng_escape_item_yang_berisi_markup():
     kumpulan = [
         ui.halaman_periksa(item, contoh=(soal,), kelayakan=hasil, riwayat=riwayat, tokens=None, galat="<galat>"),
         ui.halaman_daftar(3, bab, (item,)),
-        ui.halaman_baru(3, bab, ("c<", "t<"), {n: "<x>\"'&" for n in ui.form.FIELD_ISI}, "<galat>"),
+        ui.halaman_daftar(3, bab, (), token=("c<", "t<"), nilai={n: "<x>\"'&" for n in ui.form.FIELD_ISI}, galat="<galat>"),
         buat_ui.halaman(3, bab, buat.HasilBuat((buat.ItemSoalCetakan(1, soal, "<script>j</script>"),), 5, (), True), 5, 1),
         ui.baris_soal(soal),
     ]
     for isi in kumpulan:
-        for mentah in ("<script>", "<img", "<svg", "<u onclick", "<b>", "<i>", "<alasan>", "<waktu>", "<pelaku>",
+        for mentah in ("<script>", "<img onerror", "<svg", "<u onclick", "<b>", "<i>", "<alasan>", "<waktu>", "<pelaku>",
                        "<galat>", "<lama>", "<baru>", "<x>", "<json>"):
             assert mentah not in isi, mentah
     assert "&lt;script&gt;" in kumpulan[0] and "&lt;galat&gt;" in kumpulan[0]

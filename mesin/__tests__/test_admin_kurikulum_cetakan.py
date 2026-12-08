@@ -134,9 +134,9 @@ def test_query_periksa_tak_sah_404_identik(tertutup, admin, query):
 
 def test_daftar_bab_memuat_judul_sub_materi_status_dan_tautan(tertutup, admin):
     kode, kosong, tajuk = minta_admin(tertutup, _alamat_daftar(), admin)
-    assert kode == 200 and tajuk["Cache-Control"] == "no-store" and "<script" not in _badan(kosong)
+    assert kode == 200 and tajuk["Cache-Control"] == "no-store" and _badan(kosong).count("<script") == 1
     assert "Kelas 3 · Bab 1" in kosong and "Belum ada cetakan untuk bab ini." in kosong
-    assert 'href="%s?kelas=3&amp;bab=1"' % ui.RUTE_BARU in kosong and 'href="/admin/kurikulum"' in kosong
+    assert 'action="%s"' % ui.RUTE_BARU in kosong and 'href="/admin/kurikulum"' in kosong  # form baru satu layar
     draf = buat_langsung()
     nonaktif = store.nonaktifkan(
         aktifkan_langsung(buat_langsung(judul="Cetakan kedua")).id, actor_id="a", revisi_diharapkan=2)

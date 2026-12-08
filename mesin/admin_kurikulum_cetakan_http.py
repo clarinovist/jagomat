@@ -138,19 +138,22 @@ def _bagian_ai(penangan, principal, kelas: int, bab: kk.Bab) -> str:
     return ui_ai.bagian_ai(token, sisa, kunci_ada)
 
 
+def _isi_bab(penangan, principal, kelas: int, bab: kk.Bab, query: Dict[str, str], **isian) -> str:
+    items = store.daftar(kelas=kelas, bab=bab.nomor)
+    return ui.halaman_daftar(kelas, bab, items, atas=_ringkasan_ai(query, kelas, bab, items),
+                             ai=_bagian_ai(penangan, principal, kelas, bab),
+                             token=_token_buat(penangan, principal, kelas, bab.nomor), **isian)
+
+
 def _isi_daftar(penangan, principal):
     query = h._query(penangan, diizinkan=KUNCI_QUERY_DAFTAR)
     kelas, bab = _bab_dari_query(query)
-    items = store.daftar(kelas=kelas, bab=bab.nomor)
-    isi = ui.halaman_daftar(kelas, bab, items, atas=_ringkasan_ai(query, kelas, bab, items),
-                            ai=_bagian_ai(penangan, principal, kelas, bab))
-    return isi, ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR
+    return _isi_bab(penangan, principal, kelas, bab, query), ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR
 
 
 def _isi_baru(penangan, principal):
     kelas, bab = _bab_dari_query(h._query(penangan, diizinkan=KUNCI_QUERY_BAB))
-    isi = ui.halaman_baru(kelas, bab, _token_buat(penangan, principal, kelas, bab.nomor))
-    return isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR
+    return _isi_bab(penangan, principal, kelas, bab, {}), ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR
 
 
 def _isi_periksa(penangan, principal, item: store.ItemCetakan, revisi: int, *, hasil=None, galat=None, nilai=None):
@@ -188,7 +191,7 @@ def tangani_get(penangan, jalur) -> bool:
     except ValueError:
         h._tidak_ada(penangan)
         return True
-    _kirim_halaman(penangan, principal, isi, judul, subjudul, langsung=jalur == ui.RUTE_BARU)
+    _kirim_halaman(penangan, principal, isi, judul, subjudul, langsung=jalur in (ui.RUTE, ui.RUTE_BARU))
     return True
 
 
@@ -251,8 +254,8 @@ def _tampilkan(penangan, principal, isi: str, judul: str, subjudul: str, kode: i
 
 
 def _tampilkan_baru(penangan, principal, kelas: int, bab: kk.Bab, nilai: dict, galat: str) -> None:
-    isi = ui.halaman_baru(kelas, bab, _token_buat(penangan, principal, kelas, bab.nomor), nilai, galat)
-    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR, langsung=True)
+    isi = _isi_bab(penangan, principal, kelas, bab, {}, nilai=nilai, galat=galat)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR, langsung=True)
 
 
 def _tampilkan_periksa(penangan, principal, item: store.ItemCetakan, revisi: int, galat: str,
@@ -292,8 +295,8 @@ def _pratinjau(penangan, principal) -> None:
         _tampilkan_baru(penangan, principal, kelas, bab, data, str(galat))
         return
     contoh = pola.contoh(cetakan, n=ui.BANYAK_PRATINJAU)
-    isi = ui.halaman_baru(kelas, bab, _token_buat(penangan, principal, kelas, bab.nomor), data, pratinjau=contoh)
-    _tampilkan(penangan, principal, isi, ui.JUDUL_BARU, ui.SUBJUDUL_DAFTAR, kode=200, langsung=True)
+    isi = _isi_bab(penangan, principal, kelas, bab, {}, nilai=data, pratinjau=contoh)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR, kode=200, langsung=True)
 
 
 def _pratinjau_fragmen(penangan, principal) -> None:
