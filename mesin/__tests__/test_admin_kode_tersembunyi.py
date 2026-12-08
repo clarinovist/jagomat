@@ -24,17 +24,19 @@ def _teks_terlihat(html: str) -> str:
     return re.sub(r'\s(?:href|value|title)="[^"]*"', "", html)
 
 
-def test_kotak_masuk_sel_anak_tanpa_kode_tagihan():
+def test_kotak_masuk_sel_anak_dengan_kode_tagihan_pendek():
     baris = S.BarisBayar(S.JENIS_KELAS, KOR, 300007, S.S_MENUNGGU, "2026-12-06T01:00:00",
                          siswa_id=12, nama_anak="Sinta")
     sel = masuk._sel_anak(baris)
     assert "Sinta" in sel and "#12" in sel
-    assert "kor_" not in sel and "95ea" not in sel
+    assert "kor_95ea" in sel  # kode pendek tampil lagi (keputusan 8 Des)
+    assert KOR not in sel and ("95ea" * 8) not in sel  # kode order 32 karakter tidak mentah
 
 
-def test_jejak_tagihan_tanpa_kode():
-    isi = tagihan.jejak()
-    assert "Tagihan" in isi and "kor_" not in isi and "ord_" not in isi
+def test_jejak_tagihan_dengan_kode_pendek():
+    isi = tagihan.jejak(KOR)
+    assert "Tagihan kor_95ea" in isi and KOR not in isi
+    assert "kor_" not in tagihan.jejak() and "Tagihan" in tagihan.jejak()
 
 
 def _entri(i, oid):

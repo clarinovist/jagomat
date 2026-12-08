@@ -206,7 +206,7 @@ def test_refund_sukses_dicatat_oleh_admin_sesi_tanpa_panggilan_provider(bayar, a
         order["order_id"], id_admin(), "permintaan_pembeli")
     assert baris["operasi_id"].startswith("rfd_")
     assert jumlah_panggilan(bayar) == panggilan
-    assert "Direfund" in minta_admin(bayar, HALAMAN + "?status=dibayar", admin)[1]
+    assert "Dana dikembalikan" in minta_admin(bayar, HALAMAN + "?status=dibayar", admin)[1]
 
 
 def test_refund_idempoten_replay_form_sama(bayar, admin):

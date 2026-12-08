@@ -507,7 +507,7 @@ def test_refund_order_lunas_transfer_tampil_dan_dicatat_ke_transfer_refund(trans
     (baris,) = tabel("transfer_refund")
     assert (baris["order_id"], baris["dicatat_oleh"]) == (order_id, id_admin())
     assert tabel("pesanan_refund") == []
-    assert "Direfund" in minta_admin(transfer, HALAMAN + "?status=dibayar", admin)[1]
+    assert "Dana dikembalikan" in minta_admin(transfer, HALAMAN + "?status=dibayar", admin)[1]
     assert "Pembayaran dikembalikan" in minta_mentah(transfer, STATUS, AKUN_A)[1]
 
 

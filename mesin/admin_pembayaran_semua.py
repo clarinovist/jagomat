@@ -34,6 +34,7 @@ import paket_belajar_katalog as katalog
 import pesanan
 import pesanan_admin
 import pesanan_admin_transfer
+import pesanan_transfer_baca
 import pesanan_dasar as d
 
 JENIS_PETA = "peta"
@@ -122,6 +123,7 @@ class BarisBayar:
     paket: Optional[str] = None      # nama paket yang dibeli ("Bulanan", "Private"); None = produk tanpa paket
     jumlah_bukti: Optional[int] = None  # banyak bukti yang sudah diunggah; None = tidak terbaca/pembaca lama
     diunggah: Optional[str] = None     # waktu bukti terakhir diunggah (UTC naif); None = belum ada bukti
+    mime_bukti: Optional[str] = None   # mime bukti terakhir (image/jpeg, image/png, application/pdf); None = belum ada
 
     @property
     def jalur(self) -> str:
@@ -150,12 +152,25 @@ def _peta(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBay
         ledger = _ledger_peta(kon, ids)
         rupiah = {b[0]: b[1] for b in ledger}
         siswa = {b[0]: b[2] for b in ledger}
+        mime = _mime_bukti_peta(kon, ids)
     return tuple(BarisBayar(JENIS_PETA, i["order_id"],
                             ringkas.get(i["order_id"], {}).get("nominal") or rupiah.get(i["order_id"]),
                             _PETA.get(i["status"], i["status"]), i["dibuat"],
                             siswa_id=siswa.get(i["order_id"]),
                             jumlah_bukti=ringkas.get(i["order_id"], {}).get("jumlah_bukti"),
-                            diunggah=ringkas.get(i["order_id"], {}).get("diunggah")) for i in item)
+                            diunggah=ringkas.get(i["order_id"], {}).get("diunggah"),
+                            mime_bukti=mime.get(i["order_id"])) for i in item)
+
+
+def _mime_bukti_peta(kon, ids) -> dict:
+    """Mime bukti terakhir (urutan tertinggi) per order Peta di `ids`; kosong bila tidak ada id atau transfer belum dipasang."""
+    if not ids or not pesanan_transfer_baca.terpasang(kon):
+        return {}
+    baris = kon.execute(
+        "SELECT b.order_id, b.mime FROM transfer_bukti b WHERE b.order_id IN (%s) AND b.urutan = "
+        "(SELECT MAX(x.urutan) FROM transfer_bukti x WHERE x.order_id = b.order_id)" % ",".join("?" * len(ids)),
+        ids).fetchall()
+    return {b[0]: b[1] for b in baris}
 
 
 def _ledger_peta(kon, ids) -> list:
@@ -171,14 +186,17 @@ def _harian(kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
         baris = kon.execute(
             "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,o.paket,t.nominal_transfer AS nominal,"
             "(SELECT COUNT(*) FROM harian_bukti b WHERE b.order_id=o.id) AS jumlah_bukti,"
-            "(SELECT MAX(b.diunggah) FROM harian_bukti b WHERE b.order_id=o.id) AS diunggah FROM harian_order o "
+            "(SELECT MAX(b.diunggah) FROM harian_bukti b WHERE b.order_id=o.id) AS diunggah,"
+            "(SELECT b.mime FROM harian_bukti b WHERE b.order_id=o.id ORDER BY b.diunggah DESC LIMIT 1) AS mime_bukti "
+            "FROM harian_order o "
             "LEFT JOIN harian_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
             (batas,)).fetchall()
         status = {b["id"]: harian_langganan_store.status_dari(
             b, harian_langganan_store.fakta_order(kon, b["id"]), kini) for b in baris}
     return tuple(BarisBayar(JENIS_HARIAN, b["id"], b["nominal"], _HARIAN.get(status[b["id"]], status[b["id"]]),
                             b["dibuat"], siswa_id=b["siswa_id"], paket=_paket_harian(b["paket"]),
-                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"]) for b in baris)
+                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"], mime_bukti=b["mime_bukti"])
+                 for b in baris)
 
 
 def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
@@ -186,7 +204,9 @@ def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBa
         baris = kon.execute(
             "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,o.paket,t.total_transfer AS nominal,"
             "(SELECT COUNT(*) FROM kelas_bukti b WHERE b.order_id=o.id) AS jumlah_bukti,"
-            "(SELECT MAX(b.diunggah) FROM kelas_bukti b WHERE b.order_id=o.id) AS diunggah FROM kelas_order o "
+            "(SELECT MAX(b.diunggah) FROM kelas_bukti b WHERE b.order_id=o.id) AS diunggah,"
+            "(SELECT b.mime FROM kelas_bukti b WHERE b.order_id=o.id ORDER BY b.diunggah DESC LIMIT 1) AS mime_bukti "
+            "FROM kelas_order o "
             "LEFT JOIN kelas_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
             (batas,)).fetchall()
         status = {b["id"]: kelas_status.status_dari(b, kelas_status.fakta_order(kon, b["id"]), kini) for b in baris}
@@ -195,7 +215,8 @@ def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBa
     return tuple(BarisBayar(JENIS_KELAS, b["id"], b["nominal"],
                             S_DIREFUND if b["id"] in direfund else _KELAS.get(status[b["id"]], status[b["id"]]),
                             b["dibuat"], siswa_id=b["siswa_id"], paket=_paket_kelas(b["paket"]),
-                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"]) for b in baris)
+                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"], mime_bukti=b["mime_bukti"])
+                 for b in baris)
 
 
 def _paket_harian(kode) -> str:

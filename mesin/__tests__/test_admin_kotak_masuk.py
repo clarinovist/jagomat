@@ -153,7 +153,8 @@ def test_tombol_periksa_menuju_verifikasi_jenisnya_dan_detail_ke_tagihan():
                   "/admin/kelas/verifikasi?order=" + KELAS_BELUM):
         assert 'href="%s"' % jalur in isi
     assert 'href="/admin/pesanan/tagihan?kode=kor_' + "e" * 32 + '"' in isi
-    assert 'class="admin-tombol"' in isi and ui.COPY_PERIKSA in isi and ui.COPY_DETAIL in isi
+    assert 'class="admin-tombol admin-tombol-kecil" href="/admin/kelas/verifikasi?order=' + KELAS_BELUM in isi
+    assert ui.COPY_PERIKSA in isi and ui.COPY_DETAIL in isi
 
 
 def test_tabel_kartu_dengan_label_sel_dan_tanpa_nomor_whatsapp():
@@ -163,7 +164,7 @@ def test_tabel_kartu_dengan_label_sel_dan_tanpa_nomor_whatsapp():
     assert 'class="admin-tabel admin-tabel-kartu"' in isi
     for label in ("Anak", "Jenis", "Nominal", "Menunggu", "Status", "Aksi"):
         assert 'data-l="%s"' % label in isi
-    assert "Anak Uji (#7)" in isi and "bukti ke-2" in isi and "lewat 24 jam" in isi
+    assert "Anak Uji (#7)" in isi and "bukti ke-2" in isi and 'class="admin-umur admin-umur-telat"' in isi
     assert re.search(r"(\+62|62|0)8\d{7,}", isi) is None
 
 
@@ -283,7 +284,7 @@ def test_http_503_hanya_bila_ketiga_jenis_tak_terbaca(hidup, monkeypatch):
     monkeypatch.setattr(S, "baca", lambda *_a, **_k: ((), tuple(S.KODE_JENIS)))
     admin = login_admin(hidup)
     kode, isi, _t = minta_admin(hidup, KOTAK, admin)
-    assert kode == 503 and "Belum siap" in isi and "Traceback" not in isi
+    assert kode == 503 and "Daftar pembayaran tidak bisa dimuat" in isi and "Coba lagi" in isi and "Traceback" not in isi
 
 
 def test_http_baris_tanpa_nomor_whatsapp_atau_kolom_akun_login(hidup, monkeypatch):
@@ -377,11 +378,11 @@ def test_kotak_cari_label_di_atas_input_penuh_dengan_tombol_garis_di_kanan():
     assert 'name="q"' in isi and ui.COPY_CARI_CONTOH in isi
 
 
-def test_kepala_kartu_tabel_dihapus_dan_hitungan_tetap_di_kaki():
+def test_kepala_kartu_tabel_dihapus_dan_pager_hanya_bila_lebih_satu_halaman():
     isi = _render((_baris(S.JENIS_PETA, PETA_MENUNGGU, S.S_MENUNGGU, T0),))
     assert "admin-kartu-kepala" not in isi and "tampil</span>" not in isi
     assert 'class="admin-kartu admin-kartu-tabel admin-masuk-tabel"' in isi
-    assert "Halaman 1 dari 1 · 1 pembayaran" in isi
+    assert "Halaman 1 dari 1" not in isi  # pager hanya bila lebih dari satu halaman (ikut mockup)
 
 
 def test_menunggu_lewat_24_jam_ditandai_telat_dan_yang_baru_tidak():
@@ -401,7 +402,7 @@ def test_baris_layanan_hanya_muncul_bila_pembayaran_ditutup_atau_rekening_kosong
     normal = ui.halaman([], gerbang_terbuka=True, rekening_terisi=True, **dasar)
     assert "Sakelar fitur" not in normal and "Pembayaran dibuka" not in normal
     tutup = ui.halaman([], gerbang_terbuka=False, rekening_terisi=True, **dasar)
-    assert '<a class="admin-tautan-teks" href="/admin/sakelar">Sakelar fitur</a>' in tutup
+    assert '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/sakelar">Sakelar fitur</a>' in tutup
     assert "Pembayaran ditutup" in tutup and 'class="admin-tautan"' not in tutup
 
 

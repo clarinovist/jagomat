@@ -45,6 +45,7 @@ KEADAAN_BUKTI = {"menunggu": "Menunggu", "diputuskan": "Sudah diputuskan", "diha
 NADA_KEADAAN = {"menunggu": "perhatian", "diputuskan": "netral", "dihapus": "netral"}
 LABEL_MIME = {"image/jpeg": "JPEG", "image/png": "PNG", "application/pdf": "PDF"}
 BYTE_PER_KB = 1024
+PANJANG_KODE_PENDEK = 8  # `kor_` + 4 karakter, sama dengan contoh cari di mockup
 
 
 def label_anak(nama: Optional[str], siswa_id) -> str:
@@ -68,6 +69,11 @@ def id_tagihan(kode: str) -> str:
     return '<code class="admin-id">%s</code>' % e(kode)
 
 
+def kode_pendek(kode) -> str:
+    """Kode tagihan pendek untuk daftar dan jejak (awalan + awal kode, mis. `kor_95ea`); kode lengkap tetap di Ringkasan."""
+    return str(kode or "")[:PANJANG_KODE_PENDEK]
+
+
 def kode_salin(kode: str) -> str:
     """Kode tagihan (teks tetap bisa diseleksi) + tombol "Salin kode tagihan" + status untuk skrip salin.
 
@@ -80,11 +86,12 @@ def kode_salin(kode: str) -> str:
                tagihan_browser.ID_STATUS))
 
 
-def jejak() -> str:
-    """Jejak ringkas di atas kepala halaman: Kotak masuk › Tagihan (kode lengkap ada di Ringkasan, bisa disalin)."""
+def jejak(kode: Optional[str] = None) -> str:
+    """Jejak di atas kepala halaman: Kotak masuk › Tagihan <kode pendek> (kode lengkap ada di Ringkasan, bisa disalin)."""
+    label = "Tagihan %s" % kode_pendek(kode) if kode else "Tagihan"
     return ('<nav class="admin-remah" aria-label="Jejak halaman"><a class="admin-tautan" href="%s">%s</a>'
-            ' <span aria-hidden="true">›</span> <span>Tagihan</span></nav>'
-            % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK)))
+            ' <span aria-hidden="true">›</span> <span>%s</span></nav>'
+            % (RUTE_KOTAK_MASUK, e(JUDUL_JEJAK), e(label)))
 
 
 def kepala(nama_anak: Optional[str], siswa_id, status: str, label_status: str, aksi_html: str = "") -> str:
@@ -199,6 +206,6 @@ def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label
             tab: str = TAB_RINGKASAN, aksi_html: str = "", bahaya_html: str = "", umpan_html: str = "") -> str:
     """Susun satu halaman detail tagihan: jejak, kepala, banner hasil aksi, tab, lalu isi tab yang dipilih (`tab` nilai asing = Ringkasan)."""
     aktif = tab_dari(tab)
-    return (jejak() + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
+    return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
             + tab_bagian(kode, aktif, len(daftar_bukti))
             + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html))
