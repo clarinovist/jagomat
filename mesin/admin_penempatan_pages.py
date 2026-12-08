@@ -187,22 +187,35 @@ def _label_kosong(menit: int) -> str:
     return "%g jam kosong pekan ini" % (menit / 60)
 
 
+def _baris_calon(c: dict) -> str:
+    """Satu calon guru: nama, kelas yang diajar, dan jam kosong pekan ini (bagian kosong dilewati)."""
+    bagian = [_e(c["nama"])] + [_e(x) for x in (c.get("kelas"), _label_kosong(c["kosong_menit"])) if x]
+    return ('<label class="pen-pilihan"><input type="radio" name="guru_id" value="%s"><span>%s</span></label>'
+            % (_e(c["id"]), " · ".join(bagian)))
+
+
 def _pilih_guru_kunci(calon: List[dict]) -> str:
-    """Pilihan guru urut jam kosong (dihitung server); 'Pilih otomatis' = sistem memilih, dan tidak wajib diisi."""
-    opsi = ['<option value="">Pilih otomatis</option>']
-    opsi += ['<option value="%s">%s · %s</option>' % (_e(c["id"]), _e(c["nama"]), _label_kosong(c["kosong_menit"]))
-             for c in calon]
-    return '<label>Guru<select name="guru_id">%s</select></label>' % "".join(opsi)
+    """Calon guru sebagai radio (urut dari server). 'Pilih otomatis' dipilih secara bawaan dan tidak wajib diubah."""
+    otomatis = ('<label class="pen-pilihan"><input type="radio" name="guru_id" value="" checked>'
+                '<span><b>Pilih otomatis</b> · sistem memilih guru yang cocok</span></label>')
+    return ('<fieldset class="pen-calon"><legend class="admin-meta">Calon guru yang cocok kelasnya</legend>%s%s</fieldset>'
+            % (otomatis, "".join(_baris_calon(c) for c in calon)))
 
 
 COPY_SLOT_PENUH = "Semua jam pilihan sudah penuh; tawarkan jam lain ke orang tua."
 COPY_ANTREAN_KOSONG = "Tidak ada yang perlu admin"
 RUTE_BUAT_KELOMPOK = "/admin/kelas?buat=1"  # layar Buat kelompok Mini (jadwal_admin_pages.RUTE_BUAT)
+GAYA_PANEL = ("<style>.pen-tutup{display:none}.pen-manual[open] .pen-buka{display:none}"
+             ".pen-manual[open] .pen-tutup{display:inline}.pen-pilihan{display:flex;gap:10px;align-items:flex-start;"
+             "margin:6px 0}.pen-calon{border:0;padding:0;margin:0}</style>")
 
 
 def _form_kunci(k: dict) -> str:
+    """Form kunci Private (pil jam dan calon guru). Kasus yang tidak punya token kunci (mis. Mini) tidak punya form."""
     if k["tanpa_jam"]:
         return '<p class="admin-meta">Tidak ada jam guru kosong; isi jadwal tetap guru atau hubungi orang tua.</p>'
+    if k["token_kunci"] is None:
+        return ""
     slot = kontrol_slot.pilih_slot("pilihan", [p for p in k["pilihan"] if not p["penuh"]], legend="Hari & jam")
     if not slot:
         return '<p class="admin-meta">%s</p>' % _e(COPY_SLOT_PENUH)
@@ -232,13 +245,17 @@ def _aksi_kasus(k: dict) -> str:
             + _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True))
     return '<div class="pen-aksi pen-aksi-lain">%s</div>' % isi if isi else ""
 
+def _label_buka(k: dict) -> str:
+    """Label tombol buka panel seperti mockup: Pilih kelompok untuk Mini, Tempatkan manual untuk yang lain."""
+    return "Pilih kelompok" if k["paket"] == NAMA_PAKET["mini"] else "Tempatkan manual"
+
+
 def _manual(k: dict) -> str:
-    """Form penempatan langsung (pil jam dan pilihan guru) di balik "Tempatkan manual", seperti mockup."""
-    isi = _form_kunci(k)
-    if not isi:
-        return ""
-    return ('<details class="pen-manual"><summary>Tempatkan manual</summary>'
-            '<div class="pen-manual-isi">%s</div></details>' % isi)
+    """Satu panel per kasus, tertutup secara bawaan: form kunci Private, tautan kelompok Mini, dan aksi lain.
+    Tombol di kepala berganti label "Tutup" saat terbuka (lewat GAYA_PANEL)."""
+    return ('<details class="pen-manual"><summary><span class="pen-buka">%s</span><span class="pen-tutup">Tutup</span>'
+            '</summary><div class="pen-manual-isi">%s%s</div></details>'
+            % (_e(_label_buka(k)), _form_kunci(k), _aksi_kasus(k)))
 
 
 
@@ -251,13 +268,13 @@ def _kartu_kasus(k: dict) -> str:
     batas = '<p class="admin-meta">Hubungi paling lambat %s</p>' % _e(k["batas"]) if k["batas"] else ""
     info = '<div class="pen-kasus-info">%s%s%s%s%s</div>' % (
         kepala, alasan, _ortu_baris(k.get("ortu", "")), _chip_pilihan(k["pilihan"]), batas)
-    return '<article class="pen-kasus">%s%s%s</article>' % (info, _manual(k), _aksi_kasus(k))
+    return '<article class="pen-kasus">%s%s</article>' % (info, _manual(k))
 
 
 def _bagian_antrean(kasus: List[dict]) -> str:
     isi = "".join(_kartu_kasus(k) for k in kasus) or admin_pola.kosong(
         COPY_ANTREAN_KOSONG, "Semua anak yang lunas sudah ditempatkan otomatis.")
-    return ('<section class="admin-kartu pen-kartu" id="perlu-admin" aria-labelledby="h-antre"><h2 id="h-antre">Perlu admin'
+    return GAYA_PANEL + ('<section class="admin-kartu pen-kartu" id="perlu-admin" aria-labelledby="h-antre"><h2 id="h-antre">Perlu admin'
             '</h2><p class="admin-meta">terlama di atas</p>%s</section>' % isi)
 
 

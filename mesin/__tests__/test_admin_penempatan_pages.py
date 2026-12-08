@@ -271,8 +271,8 @@ _CALON = [{"id": "akun_" + "1" * 32, "nama": "Budi", "kosong_menit": 720},
 
 def test_form_kunci_menawarkan_pilihan_guru_dan_pilih_otomatis_sebagai_default():
     html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=_CALON)]))
-    assert '<select name="guru_id">' in html and "required" not in html.split('name="guru_id"')[1].split("</select>")[0]
-    assert '<option value="">Pilih otomatis</option>' in html
+    assert "<select" not in html and "required" not in html.split('name="guru_id"')[1].split(">")[0]
+    assert '<input type="radio" name="guru_id" value="" checked>' in html
     assert html.index("Pilih otomatis") < html.index("Budi") < html.index("Sari")
     assert "Tempatkan + buat 8 pertemuan" in html and "guru dipilih sistem" not in html
 
@@ -284,7 +284,14 @@ def test_form_kunci_menampilkan_jam_kosong_per_guru():
 
 def test_form_kunci_tanpa_calon_hanya_pilih_otomatis():
     html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=[])]))
-    assert '<option value="">Pilih otomatis</option>' in html and "jam kosong pekan ini" not in html
+    assert '<input type="radio" name="guru_id" value="" checked>' in html and "jam kosong pekan ini" not in html
+
+
+def test_calon_radio_menampilkan_nama_kelas_dan_jam_kosong():
+    calon = [{"id": "akun_" + "4" * 32, "nama": "Budi", "kelas": "Kelas 1–6", "kosong_menit": 720}]
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=calon)]))
+    assert "<b>Pilih otomatis</b>" in html
+    assert "Budi · Kelas 1–6 · 12 jam kosong pekan ini" in html
 
 
 def test_form_kunci_escape_nama_guru():
@@ -312,11 +319,26 @@ def test_tempatkan_manual_membungkus_form_kunci_di_balik_details():
     # Act
     html = pages.halaman(_vm(kasus=[kasus]))
     # Assert: pil jam dan pilihan guru ada di dalam "Tempatkan manual" yang tertutup secara bawaan
-    buka = html.index('<details class="pen-manual"><summary>Tempatkan manual</summary>')
+    buka = html.index('<details class="pen-manual"><summary><span class="pen-buka">Tempatkan manual</span>')
     tutup = html.index("</details>", buka)
     assert buka < html.index('name="pilihan" value="0-2-16:00"') < tutup
     assert buka < html.index('name="guru_id"') < tutup
     assert "Tempatkan + buat 8 pertemuan" in html[buka:tutup]
+
+
+def test_kasus_mini_memakai_panel_pilih_kelompok_tanpa_form_jam():
+    # Arrange: Mini tidak punya token kunci dan tidak punya pilihan jam; tidak boleh ada pesan "jam penuh"
+    kasus = _kasus(paket="Mini Class", href_kelompok=HREF_MINI)
+    # Act
+    html = pages.halaman(_vm(kasus=[kasus]))
+    # Assert
+    assert '<summary><span class="pen-buka">Pilih kelompok</span><span class="pen-tutup">Tutup</span></summary>' in html
+    assert 'name="guru_id"' not in html and "Semua jam pilihan sudah penuh" not in html
+
+
+def test_kasus_private_memakai_label_tempatkan_manual_dan_tutup():
+    html = pages.halaman(_vm(kasus=[_kasus(pilihan=_PILIHAN_BISA, token_kunci=TOKEN, calon=_CALON)]))
+    assert '<span class="pen-buka">Tempatkan manual</span><span class="pen-tutup">Tutup</span>' in html
 
 
 def test_kartu_angka_tiga_dan_ganti_guru_pindah_ke_kaki_log():

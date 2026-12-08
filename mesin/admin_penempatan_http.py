@@ -210,7 +210,8 @@ def _calon_kunci(ctx: dict, item: dict, token_kunci) -> List[dict]:
     """Guru pilihan admin untuk form kunci (urut jam kosong pekan ini); kosong bila form kunci tidak ditampilkan."""
     if token_kunci is None:
         return []
-    return [{"id": g, "nama": ctx["guru"].get(g, "Guru"), "kosong_menit": menit}
+    return [{"id": g, "nama": ctx["guru"].get(g, "Guru"), "kelas": _label_rentang(ctx["rentang"].get(g)),
+             "kosong_menit": menit}
             for g, menit in oto.calon_manual(ctx["kon"], item["order_id"], ctx["kini"])]
 
 
