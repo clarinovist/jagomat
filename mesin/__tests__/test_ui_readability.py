@@ -67,15 +67,22 @@ def test_css_keterbacaan_sampai_ke_halaman_publik():
 
 
 @pytest.mark.parametrize('selector', [
-    '.admin-brand small', '.admin-nav-badge', '.admin-tema > span',
+    '.admin-brand small', '.admin-tema > span',
     '.menu-isi .admin-tema-pilihan button',
     '.admin-meta, .admin-footer, .admin-kartu small', '.admin-bilah-skala',
-    '.admin-tahap-hint', '.admin-cnt', '.admin-badge', '.admin-tabel th',
+    '.admin-tahap-hint', '.admin-tabel th',
     '.admin-stat span', '.admin-alis', '.admin-urgensi', '.admin-ref',
     '.admin-antrean-catatan, .admin-antrean-kosong', '.admin-pil',
 ])
 def test_teks_admin_informatif_minimal_label(selector):
     assert f'font-size: {T.UKURAN_TEKS_LABEL}' in aturan(admin_style.GAYA_ADMIN, selector)[-1]
+
+
+# Keputusan Pemilik 8 Des: ukuran persis mockup admin. Lencana menu, penghitung, dan lencana status
+# memakai 12 px (UKURAN_TEKS_META), bukan gate 14 px di atas.
+@pytest.mark.parametrize('selector', ('.admin-nav-badge', '.admin-cnt', '.admin-badge'))
+def test_lencana_admin_12px_sesuai_mockup(selector):
+    assert f'font-size: {T.UKURAN_TEKS_META}' in aturan(admin_style.GAYA_ADMIN, selector)[-1]
 
 
 @pytest.mark.parametrize('selector', [
