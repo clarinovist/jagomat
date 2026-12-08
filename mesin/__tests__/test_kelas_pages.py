@@ -472,3 +472,19 @@ def test_tagihan_terbuka_melipat_daftar_paket_tanpa_maskot():
 def test_paket_aktif_melipat_daftar_paket():
     isi = _pilih([_kartu(k.KODE_PRIVATE), _kartu(k.KODE_MINI)], ada_paket_aktif=True)
     assert '<details class="lg-lain">' in isi and halaman.COPY_SAPA not in _teks(isi)
+
+
+def test_semua_layar_alur_paket_membawa_penanda_lebar_hp_tepat_sekali():
+    """Laptop: Pilih kelas, Ringkasan, Terdaftar, dan kartu jadwal tetap satu kolom seukuran HP (mockup HP)."""
+    import kelas_pilih_kelas as pilih
+    import kelas_ringkasan as ringkasan
+    import kelas_terdaftar as terdaftar
+    from kelas_alur_kit import kartu
+    layar = [
+        halaman.bungkus_alur("<p>isi</p>", topbar=("Kelas private", "Untuk Raka")).decode(),
+        pilih.halaman_pilih("Raka", [kartu("private")], hemat=False, tautan_peta="/murid/pesanan").decode(),
+        ringkasan.halaman_ringkasan("Raka", kartu("private"), token="tok", tautan_pilih="/murid/paket/pilih").decode(),
+        terdaftar.halaman_terdaftar("Raka", k.ambil("mini"), guru=None, sesi_pertama=None).decode(),
+    ]
+    for isi in layar:
+        assert isi.count(halaman.PENANDA_LEBAR_HP) == 1

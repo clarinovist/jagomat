@@ -793,7 +793,11 @@ def _bungkus(isi: str, judul: str = COPY_JUDUL, topbar_produk: Optional[str] = N
         css_tambahan=css, topbar_kustom=topbar)
 
 
+PENANDA_LEBAR_HP = '<span class="lg-halaman-hp" hidden></span>'  # laptop: satu kolom seukuran HP (pembayaran_style)
+
+
 def bungkus_alur(isi: str, topbar: Optional[Tuple[str, str]] = None) -> bytes:
-    """Kerangka alur pembelian (Pilih, Ringkasan, Terdaftar). `isi` sudah di-escape pemanggil; `topbar` = (baris tebal, baris kedua)."""
+    """Kerangka alur pembelian (Pilih, Ringkasan, Terdaftar, kartu jadwal). `isi` sudah di-escape pemanggil;
+    `topbar` = (baris tebal, baris kedua). Diawali `PENANDA_LEBAR_HP` supaya di laptop tetap selebar HP (mockup)."""
     tebal, kedua = topbar or (None, None)
-    return _bungkus(isi, topbar_produk=kedua, topbar_judul=tebal)
+    return _bungkus(PENANDA_LEBAR_HP + isi, topbar_produk=kedua, topbar_judul=tebal)

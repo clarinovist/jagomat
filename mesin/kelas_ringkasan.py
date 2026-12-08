@@ -38,7 +38,6 @@ BILAH_JUDUL = "Ringkasan"
 TANDA_KURANG = "−"  # U+2212, sama dengan pembayaran_pages
 KELAS_KARTU = "lg-kartu"
 KELAS_KARTU_RINCI = "lg-kartu by-kartu"
-PENANDA_LEBAR = '<span class="lg-halaman-hp" hidden></span>'  # penanda lebar HP (pembayaran_style), tak tampil
 _IKON_CEK = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
              'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
              '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
@@ -132,7 +131,7 @@ def halaman_ringkasan(nama_anak: str, kartu: k.KartuPaket, *, token: Optional[st
     """Halaman ringkasan satu paket: penanda langkah 1, judul, kartu rincian dan tagihan, catatan, lalu aksi."""
     pesan = _kartu(_p(kabar)) if kabar else ""
     judul = f'<h2 class="lg-ringkas-judul">{_e(COPY_CEK)}</h2>'
-    isi = (PENANDA_LEBAR + pesan + langkah.penanda_langkah(langkah.RINGKASAN) + judul
+    isi = (pesan + langkah.penanda_langkah(langkah.RINGKASAN) + judul
            + _kartu_rincian(kartu, kelas_sekolah) + _kartu_tagihan(kartu) + _catatan(kartu, nama_anak)
            + _dorong(kartu, token, tautan_pilih))
     bilah = (BILAH_JUDUL, kelas_bilah.label_produk(kartu.paket.kode, nama_anak))
