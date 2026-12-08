@@ -114,9 +114,9 @@ def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_ak
     if not token:
         return _umpan_balik(hasil) + _kartu_baris(
             keadaan, sakelar_aktif, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI), peta_nama)
-    aksi = ('<details class="admin-rekening-ubah"%s><summary class="admin-tombol admin-tombol-sekunder">%s</summary>'
+    aksi = ('<details class="admin-rekening-ubah"%s><summary class="%s">%s</summary>'
             '<div class="admin-form-tindakan">%s</div></details>'
-            % (" open" if terbuka else "", e(_label_ubah(keadaan)), _form(keadaan, token)))
+            % (" open" if terbuka else "", _kelas_ubah(keadaan), e(_label_ubah(keadaan)), _form(keadaan, token)))
     return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, aksi, peta_nama)
 
 
@@ -137,7 +137,7 @@ def _kartu_baris(keadaan: Mapping, sakelar_aktif: bool, aksi: str,
     return ('<section class="admin-kartu admin-rekening-baris" id="rekening">'
             '<div class="admin-rekening-judul"><h2>%s</h2><p class="admin-meta">%s</p></div>%s%s'
             '<p class="admin-meta admin-rekening-meta">%s</p></section>'
-            % (e(JUDUL), e(subjudul), _chip_transfer(sakelar_aktif), aksi, bawah))
+            % (e(JUDUL), e(subjudul), _chip_transfer(sakelar_aktif and terisi), aksi, bawah))
 
 
 def _chip_transfer(aktif: bool) -> str:
@@ -148,6 +148,13 @@ def _chip_transfer(aktif: bool) -> str:
 
 def _label_ubah(keadaan: Mapping) -> str:
     return "Ubah rekening" if keadaan["status"] == KEADAAN_TERISI else "Isi rekening"
+
+
+def _kelas_ubah(keadaan: Mapping) -> str:
+    """Isi rekening (belum terisi) memakai tombol utama; Ubah rekening tombol sekunder (mockup Harga & rekening)."""
+    if keadaan["status"] == KEADAAN_TERISI:
+        return "admin-tombol admin-tombol-sekunder"
+    return "admin-tombol"
 
 
 def _subjudul(keadaan: Mapping) -> str:

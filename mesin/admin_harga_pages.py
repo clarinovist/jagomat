@@ -53,6 +53,7 @@ COPY_KONFLIK = (
     "lalu coba lagi. Tidak ada yang diubah."
 )
 COPY_ISIAN = "Permintaan ubah harga tidak sah. Tidak ada yang diubah."
+KALIMAT_GALAT_HARGA = "Tagihan baru tetap memakai harga terakhir yang tersimpan."
 COPY_LAYANAN = "Layanan harga belum bisa menyelesaikan tindakan ini. Tidak ada yang diubah; coba lagi nanti."
 COPY_FORMAT = "Harga harus angka bulat tanpa pemisah ribuan, spasi, tanda, atau desimal. Tidak ada yang diubah."
 COPY_SELISIH_BESAR = (
@@ -120,8 +121,11 @@ def _id_ubah(medan: str) -> str:
     return "ubah-%s" % medan
 
 
-def _ubah_tautan(medan: str) -> str:
-    """Tautan Ubah: membuka baris terbuka di bawah produknya (`:target`, tanpa JavaScript)."""
+def _ubah_tautan(medan: str, *, terbuka: bool = False) -> str:
+    """Tautan Ubah: membuka baris terbuka di bawah produknya (`:target`, tanpa JavaScript). Baris yang sudah
+    terbuka dari server (galat selisih besar) memakai Tutup yang memuat ulang halaman tanpa baris itu."""
+    if terbuka:
+        return ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s#produk">Tutup</a>' % RUTE)
     return '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#%s">Ubah</a>' % _id_ubah(medan)
 
 
@@ -129,10 +133,11 @@ def _baris_ubah(medan: str, form: str, *, terbuka: bool = False) -> str:
     """Baris terbuka (colspan) berisi form ubah; tersembunyi sampai tautan Ubah dipilih, kecuali `terbuka`
     (galat selisih besar). Batal kembali ke tabel; baris `terbuka` memuat ulang halaman agar benar-benar tertutup."""
     kelas = "admin-ubah-baris admin-ubah-baris-terbuka" if terbuka else "admin-ubah-baris"
-    batal = (RUTE if terbuka else "") + "#produk"
+    if terbuka:
+        return '<tr id="%s" class="%s"><td colspan="4">%s</td></tr>' % (_id_ubah(medan), kelas, form)
     return ('<tr id="%s" class="%s"><td colspan="4">%s'
-            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">Tutup</a></td></tr>'
-            % (_id_ubah(medan), kelas, form, batal))
+            '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="#produk">Tutup</a></td></tr>'
+            % (_id_ubah(medan), kelas, form))
 
 
 def _form_produk(produk: baca.BarisProduk, token: Token, *, yakin: bool = False) -> str:
@@ -173,7 +178,8 @@ def _sel_produk(produk: baca.BarisProduk, token: Optional[Token], *, terbuka: bo
     if token is None:
         return _baris(produk.label, rupiah(produk.rupiah), _sumber(produk),
                       admin_pola.chip(COPY_BACA_SAJA, "netral"), keterangan)
-    return (_baris(produk.label, rupiah(produk.rupiah), _sumber(produk), _ubah_tautan(produk.kode), keterangan)
+    return (_baris(produk.label, rupiah(produk.rupiah), _sumber(produk),
+                   _ubah_tautan(produk.kode, terbuka=terbuka), keterangan)
             + _baris_ubah(produk.kode, _form_produk(produk, token, yakin=terbuka), terbuka=terbuka))
 
 
@@ -200,7 +206,8 @@ def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optiona
     if token is None:
         return _baris(baris.label, rupiah(baris.rupiah), sumber, admin_pola.chip(COPY_BACA_SAJA, "netral"),
                       _keterangan_harian(baris))
-    return (_baris(baris.label, rupiah(baris.rupiah), sumber, _ubah_tautan(baris.medan), _keterangan_harian(baris))
+    return (_baris(baris.label, rupiah(baris.rupiah), sumber, _ubah_tautan(baris.medan, terbuka=terbuka),
+                   _keterangan_harian(baris))
             + _baris_ubah(baris.medan, _form_harian(baris, isian, token, yakin=terbuka), terbuka=terbuka))
 
 
@@ -320,11 +327,14 @@ def _umpan_balik(hasil: Optional[str]) -> str:
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % e(COPY_HASIL[hasil])
 
 
-def _peringatan_pasang(tampilan: baca.Tampilan) -> str:
-    if tampilan.terpasang:
-        return ""
+def _banner_belum_dipasang() -> str:
+    """Banner amber "Harga belum dipasang." (mockup B2), dipakai halaman normal dan galat 409."""
     return ('<div class="admin-kartu admin-catatan" role="note"><b>Harga belum dipasang.</b> %s</div>'
             % e(COPY_BELUM_DIPASANG))
+
+
+def _peringatan_pasang(tampilan: baca.Tampilan) -> str:
+    return "" if tampilan.terpasang else _banner_belum_dipasang()
 
 
 def halaman(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]], hasil: Optional[str],
@@ -357,15 +367,16 @@ def galat_isian(pesan: str) -> str:
 
 
 def galat_belum_dipasang() -> str:
-    return _galat_kartu("Harga belum dipasang", COPY_BELUM_DIPASANG)
+    """409 (mockup galat Harga): banner amber belum dipasang di atas kartu galat dengan Coba lagi."""
+    return _banner_belum_dipasang() + admin_pola.galat_kartu("Harga tidak bisa dimuat", KALIMAT_GALAT_HARGA)
 
 
 def galat_skema_rusak() -> str:
-    return admin_pola.galat_kartu("Harga tidak bisa dimuat", "Tagihan baru tetap memakai harga terakhir yang tersimpan.")
+    return admin_pola.galat_kartu("Harga tidak bisa dimuat", KALIMAT_GALAT_HARGA)
 
 
 def galat_layanan() -> str:
-    return _galat_kartu("Belum siap", COPY_LAYANAN)
+    return admin_pola.galat_kartu("Belum siap", COPY_LAYANAN)
 
 
 def tautan_pengaturan() -> str:

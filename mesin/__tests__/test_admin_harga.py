@@ -312,8 +312,9 @@ def test_field_asing_tetap_ditolak_walau_ada_konfirmasi(harga_terpasang, admin):
 
 def test_form_memuat_kotak_konfirmasi_selisih(harga_terpasang, admin):
     kode, isi, _ = minta_mentah(harga_terpasang, RUTE, None, None, {"Cookie": "osn_sesi=" + admin})
-    # F6a: centang produk hanya muncul setelah galat selisih besar; form awal hanya memuat dua baris Latihan Harian.
-    assert kode == 200 and isi.count('name="yakin"') == 2
+    # F6a (eedf02df): centang "Saya yakin" tidak ada di form awal, baik produk maupun Latihan Harian; hanya muncul
+    # setelah galat selisih besar.
+    assert kode == 200 and isi.count('name="yakin"') == 0
 
 
 def test_harga_sama_dengan_harga_aktif_ditolak_tanpa_riwayat_palsu(harga_terpasang, admin):
