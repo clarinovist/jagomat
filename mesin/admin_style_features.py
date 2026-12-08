@@ -519,5 +519,13 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-sidebar, .admin-topbar, .admin-form-cari, .admin-pager, .admin-tab-baris, .kur-layar {{ display: none; }}
   .admin-layout {{ display: block; }}
 }}
+/* P6b kelas & jadwal: baris antrean (.antre) dan gelembung pesan ikut mockup. */
+.admin-kartu .antre {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3}; padding: {T.SP_3} {T.SP_2}; border-top: 1px solid {T.ADMIN_BORDER}; }}
+.admin-kartu-kepala + .antre, .admin-kartu .antre:first-child {{ border-top: 0; }}
+.admin-kartu .antre .t {{ flex: 1 1 14rem; min-width: 0; }}
+.admin-kartu .antre-aksi {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
+.admin-kartu .antre-pesan {{ width: 100%; }}
+.admin-kartu .antre-pesan summary {{ cursor: pointer; display: inline-flex; }}
+.admin-kartu .gelembung {{ margin-top: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_TEKS}; white-space: pre-wrap; overflow-wrap: anywhere; font-size: {T.UKURAN_TEKS_LABEL}; }}
 """
     return GAYA_FITUR
