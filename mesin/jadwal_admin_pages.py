@@ -26,6 +26,7 @@ JUDUL_DAFTAR = "Kelompok Mini"
 KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Kursi", "Pertemuan berikut", "Aksi")
 HARI_WIB = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 COPY_JADWAL_KOSONG = "Belum dijadwalkan"
+COPY_KE_BERIKUT = "pertemuan ke-%d"
 COPY_PRATINJAU = "Pratinjau pertemuan"
 # Filter GET daftar kelompok; hanya yang datanya memang sudah dibaca (terisi/kuota dan daftar tunggu).
 FILTER_MINI = (("semua", "Semua"), ("kursi", "Ada kursi"), ("penuh", "Penuh"),
@@ -399,7 +400,14 @@ def kotak_kursi(terisi, kuota) -> str:
             '<span class="admin-kursi-angka">%d/%d</span>' % (kotak, isi, batas))
 
 
-def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping) -> str:
+def _ke_berikut(kelompok: Mapping, berikut_ke: Optional[Mapping[str, int]]) -> str:
+    """Label "pertemuan ke-N" di bawah tanggal pertemuan berikut (mockup L.mini); kosong bila nomornya tak diketahui."""
+    ke = (berikut_ke or {}).get(kelompok["id"])
+    return "<small>%s</small>" % _e(COPY_KE_BERIKUT % ke) if ke else ""
+
+
+def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping,
+                    berikut_ke: Optional[Mapping[str, int]] = None) -> str:
     """Satu baris tabel kelompok dengan `data-l` (jadi kartu di lebar HP lewat `admin-tabel-kartu`)."""
     menunggu = int(tunggu.get(kelompok["id"], 0))
     kursi = kotak_kursi(kelompok["terisi"], kelompok["kuota"])
@@ -413,7 +421,7 @@ def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping)
         _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
         jadwal_ringkas(kelompok),
         kursi,
-        _e(_waktu(kelompok["berikut"])),
+        _e(_waktu(kelompok["berikut"])) + _ke_berikut(kelompok, berikut_ke),
         '<a class="admin-tombol admin-tombol-sekunder" href="%s">Buka</a>' % tautan,
     )
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi)
@@ -454,7 +462,7 @@ def umpan_hasil(pesan: str) -> str:
 
 
 def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, filter: str = "semua",
-                tunggu: Optional[Mapping] = None) -> str:
+                tunggu: Optional[Mapping] = None, berikut_ke: Optional[Mapping[str, int]] = None) -> str:
     """Daftar kelompok (chip filter GET) dan tabelnya; tombol buat kelompok ada di kepala halaman.
 
     `tunggu` = {kelompok_id: jumlah anak menunggu kursi} (`jadwal_tunggu_mini.hitung_per_kelompok`); `None`
@@ -463,7 +471,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, fi
     filter = filter if filter in FILTER_MINI_SAH else "semua"
     peta_tunggu = tunggu or {}
     tampil = [b for b in daftar if _cocok_filter(b, filter, peta_tunggu)]
-    baris = "".join(_baris_kelompok(b, guru, peta_tunggu) for b in tampil)
+    baris = "".join(_baris_kelompok(b, guru, peta_tunggu, berikut_ke) for b in tampil)
     tabel = _tabel_kelompok(baris) if tampil else _kelompok_kosong(guru, filter)
     catatan = "<p class=\"admin-meta\">%s</p>" % _e(COPY_TANPA_GURU) if tampil and not guru else ""
     return "%s%s%s" % (_baris_saring(daftar, peta_tunggu, filter), tabel, catatan)

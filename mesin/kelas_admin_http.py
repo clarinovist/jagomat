@@ -46,6 +46,7 @@ import kelas_putusan as putusan
 import kelas_store as store
 import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
+import jadwal_admin_baca
 import jadwal_mini_aksi
 import jadwal_private_dasar as jadwal_dsr
 import jadwal_store
@@ -116,6 +117,14 @@ def _get_buat(penangan, principal) -> None:
            subjudul=jadwal_ui.SUBJUDUL_BUAT, skrip_tambahan=jadwal_ui.SKRIP_CEK_JADWAL)
 
 
+def _pertemuan_berikut(kon) -> dict:
+    """Nomor pertemuan berikut per kelompok (baca saja); galat baca = tanpa nomor, tabel kelompok tetap tampil."""
+    try:
+        return jadwal_admin_baca.pertemuan_berikut(kon, dasar.ke_baku(alur.waktu_sekarang()))
+    except (sqlite3.Error, ValueError):
+        return {}
+
+
 def _get_antrean(penangan, principal) -> None:
     """Halaman daftar kelompok Mini (chip filter GET) dengan tombol buat di kepala halaman.
 
@@ -149,6 +158,7 @@ def _get_antrean(penangan, principal) -> None:
                 tunggu = jadwal_tunggu.hitung_per_kelompok(kon)
             except (sqlite3.Error, OSError, ValueError, jadwal_dsr.GalatJadwalPrivate):
                 tunggu = {}       # daftar tunggu tak terbaca: chip menghitung 0, tabel kelompok tetap tampil
+            berikut_ke = _pertemuan_berikut(kon)
         # Token dibuat di dalam try: bentuk_token bisa melempar PermissionError (sesi cookie tanpa token) -> 403.
         token_jadwal = jadwal_http.bentuk_token(penangan, principal, jadwal_http.AKSI_BUAT, {"section": ui.SECTION})
     except PermissionError:
@@ -162,7 +172,8 @@ def _get_antrean(penangan, principal) -> None:
     if kelompok is not None and token_jadwal is not None:
         guru = _guru_form()
         aksi_header = jadwal_ui.aksi_kepala(guru)
-        isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu)
+        isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu,
+                                     berikut_ke=berikut_ke)
     _kirim(penangan, principal, jadwal_ui.umpan_hasil(PESAN_HASIL.get(hasil, "")) + isi,
            section=SECTION_DAFTAR, judul=None, subjudul=jadwal_ui.SUBJUDUL_DAFTAR, aksi_header=aksi_header,
            skrip_tambahan=jadwal_ui.SKRIP_CEK_JADWAL)
