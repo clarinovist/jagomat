@@ -78,3 +78,11 @@ def test_detail_tagihan_memuat_subjudul_produk_dan_nominal_di_kepala(bayar, admi
 
     assert kode == 200
     assert '<p class="admin-meta">Peta Kemampuan · —</p>' in isi
+
+
+def test_pasangan_ringkasan_memuat_baris_akun_untuk_harian(monkeypatch):
+    monkeypatch.setattr(bayar_semua, "lengkapi_anak_akun", lambda baris, path_auth: tuple(baris))
+
+    pasangan = ph._pasangan_tagihan(dict(DETAIL_HARIAN), "Anak Contoh")
+
+    assert "Akun" in [label for label, _nilai in pasangan]

@@ -106,7 +106,7 @@ def kepala(nama_anak: Optional[str], siswa_id, status: str, label_status: str, a
            subjudul: str = "") -> str:
     """Kepala "Tagihan · <anak>" + chip status (nada mengikuti status seragam) + aksi tambahan pemanggil."""
     nada = NADA_STATUS.get(status, "netral")
-    return ('<div class="admin-kepala-aksi"><h2>%s</h2>%s<div class="admin-aksi-baca">%s%s</div></div>'
+    return ('<div class="admin-kepala-aksi"><div><h2>%s</h2>%s</div><div class="admin-aksi-baca">%s%s</div></div>'
             % (e(COPY_JUDUL % label_anak(nama_anak, siswa_id)), _subjudul_kepala(subjudul), admin_pola.chip(label_status, nada),
                aksi_html or ""))
 
