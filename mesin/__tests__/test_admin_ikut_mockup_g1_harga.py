@@ -88,5 +88,6 @@ def test_chip_transfer_tertutup_bila_rekening_kosong_walau_sakelar_hidup():
 def test_isi_rekening_kosong_memakai_tombol_utama_dan_ubah_rekening_sekunder():
     kosong = rekening_ui.kartu_ubah(KEADAAN_KOSONG_SINTETIS, TOKEN)
     terisi = rekening_ui.kartu_ubah(KEADAAN_TERISI_SINTETIS, TOKEN)
-    assert '<summary class="admin-tombol">Isi rekening</summary>' in kosong
-    assert '<summary class="admin-tombol admin-tombol-sekunder">Ubah rekening</summary>' in terisi
+    assert '<summary class="admin-tombol"><span class="admin-label-tertutup">Isi rekening</span>' in kosong
+    assert ('<summary class="admin-tombol admin-tombol-sekunder"><span class="admin-label-tertutup">Ubah rekening</span>'
+            in terisi)

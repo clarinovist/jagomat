@@ -116,7 +116,7 @@ def kartu_ubah(keadaan: Mapping, token: Optional[Tuple[str, str]], *, sakelar_ak
             keadaan, sakelar_aktif, '<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI), peta_nama)
     aksi = ('<details class="admin-rekening-ubah"%s><summary class="%s">%s</summary>'
             '<div class="admin-form-tindakan">%s</div></details>'
-            % (" open" if terbuka else "", _kelas_ubah(keadaan), e(_label_ubah(keadaan)), _form(keadaan, token)))
+            % (" open" if terbuka else "", _kelas_ubah(keadaan), _label_ubah_tutup(keadaan), _form(keadaan, token)))
     return _umpan_balik(hasil) + _kartu_baris(keadaan, sakelar_aktif, aksi, peta_nama)
 
 
@@ -144,6 +144,12 @@ def _chip_transfer(aktif: bool) -> str:
     if aktif:
         return admin_pola.chip(COPY_TRANSFER_HIDUP, "baik")
     return admin_pola.chip(COPY_TRANSFER_TERTUTUP, "perhatian")
+
+
+def _label_ubah_tutup(keadaan: Mapping) -> str:
+    """Label tombol lipat: "Ubah/Isi rekening" saat tertutup, "Tutup" saat terbuka (mockup); dipilih CSS lewat [open]."""
+    return ('<span class="admin-label-tertutup">%s</span><span class="admin-label-terbuka">Tutup</span>'
+            % e(_label_ubah(keadaan)))
 
 
 def _label_ubah(keadaan: Mapping) -> str:

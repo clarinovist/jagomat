@@ -44,6 +44,12 @@ def test_umur_satu_hari_atau_lebih_tetap_hitungan_hari():
     assert "2 hari" in H._umur(_item(2, 50), False)
 
 
+def test_bukti_lewat_24_jam_di_bawah_48_jam_ditulis_dalam_jam_seperti_mockup():
+    assert "lewat 24 jam · 26 jam" in H._umur(_item(1, 26), True)
+    isi = H._umur(_item(1, 30), False)
+    assert "30 jam" in isi and "hari" not in isi
+
+
 def test_umur_jam_dihitung_dari_waktu_unggah_utc():
     sekarang = datetime(2026, 12, 8, 13, 30, tzinfo=UTC).timestamp()
     assert A._umur_jam("2026-12-08T10:00:00Z", sekarang) == 3

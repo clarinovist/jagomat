@@ -168,6 +168,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-rekening-judul h2 {{ margin: 0; }}
 .admin-rekening-baris > .admin-rekening-meta {{ flex: 1 1 100%; margin: 0; }}
 .admin-rekening-ubah {{ margin-left: auto; }}
+.admin-rekening-ubah:not([open]) .admin-label-terbuka, .admin-rekening-ubah[open] .admin-label-tertutup {{ display: none; }}
 .admin-rekening-ubah[open] {{ flex: 1 1 100%; margin-left: 0; }}
 .admin-kartu.admin-prioritas {{ padding: 0; background: {T.ADMIN_PERMUKAAN}; overflow: hidden; }}
 .admin-prioritas-kepala, .admin-seksi-kepala {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: {T.SP_2}; }}

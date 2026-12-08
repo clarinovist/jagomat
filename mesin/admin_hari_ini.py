@@ -242,16 +242,22 @@ def _label_prioritas(item) -> Tuple[str, str]:
     return tingkat, LABEL_PRIORITAS[tingkat]
 
 
+BATAS_UMUR_JAM = 48  # di bawah ini umur bukti ditulis dalam jam ("26 jam"), seperti mockup
+JAM_TELAT = 24
+
+
 def _umur(item, telat: bool) -> str:
     """Umur butir: "lewat 24 jam" hanya untuk bukti transfer yang menunggu (mockup), selain itu hitungan hari saja."""
     umur = item.umur_hari
     if umur is None:
         return '<span class="admin-sr">Umur tidak tersedia</span>'
-    if umur <= 0:
-        jam = item.umur_jam
-        if jam:
-            return '<span class="admin-umur">%d jam</span>' % jam
+    jam = item.umur_jam
+    if umur <= 0 and not jam:
         return '<span class="admin-umur">Hari ini</span>'
+    if jam is not None and jam < BATAS_UMUR_JAM:
+        if telat and jam >= JAM_TELAT:
+            return '<span class="admin-umur admin-umur-telat">lewat 24 jam · %d jam</span>' % jam
+        return '<span class="admin-umur">%d jam</span>' % jam
     if telat:
         return '<span class="admin-umur admin-umur-telat">lewat 24 jam · %d hari</span>' % umur
     return '<span class="admin-umur">%d hari</span>' % umur
