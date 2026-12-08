@@ -103,7 +103,7 @@ def _form_buat_slot(guru: Mapping[str, str], token: Mapping) -> str:
     return ('<section class="admin-kartu admin-form-pendek">'
             '<form method="post" action="%s">%s'
             '<label>Guru<select name="guru_id" required>%s</select></label>'
-            '<fieldset><legend>Mulai (WIB)</legend><div class="admin-form-dua">'
+            '<fieldset class="pil-grup"><legend>Mulai (WIB)</legend><div class="admin-form-dua">'
             '<input type="date" name="tanggal" required aria-label="Tanggal mulai">'
             '<input type="time" name="jam" required aria-label="Jam mulai (WIB)"></div></fieldset>'
             '<button class="admin-tombol" type="submit">Buat slot</button></form></section>'
@@ -311,6 +311,12 @@ def _judul_slot(pekan: Optional[Tuple[str, bool]]) -> str:
     return JUDUL_SLOT_PEKAN % pekan[0] if pekan and pekan[1] else JUDUL_DAFTAR
 
 
+def _kartu_slot_kosong(judul: str) -> str:
+    """Kartu slot kosong seperti mockup: judul kartu dan satu kalimat "Belum ada slot.", tanpa keadaan kosong bermaskot."""
+    return ('<section class="admin-kartu"><h2>%s</h2><p class="admin-meta">%s</p></section>'
+            % (_e(judul), _e(COPY_SLOT_KOSONG)))
+
+
 def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
                   luar_jam: frozenset = frozenset(), pekan: Optional[Tuple[str, bool]] = None,
                   anak_slot: Optional[Mapping] = None) -> str:
@@ -320,7 +326,7 @@ def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
     chip = _chip_pekan(*pekan) if pekan else ""
     kosong = COPY_SLOT_KOSONG
     kartu = (vp._tabel(_judul_slot(pekan), ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris, kosong, kartu=True)
-             if baris else admin_pola.kosong(_judul_slot(pekan), kosong))
+             if baris else _kartu_slot_kosong(_judul_slot(pekan)))
     return chip + catatan + kartu
 
 
