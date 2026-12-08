@@ -33,6 +33,13 @@ def _detail(*, honor_aktif=True, honor=REKAP, riwayat=RIWAYAT):
     )
 
 
+def test_tanggal_utc_dibayar_dibaca_sebagai_tanggal_wib():
+    # Act and Assert
+    assert rumah._tanggal_utc_wib("2026-12-04T18:00:00") == "5 Des 2026"
+    assert rumah._tanggal_utc_wib("2026-12-04T16:59:59") == "4 Des 2026"
+    assert rumah._tanggal_utc_wib(None) == "—"
+
+
 def test_tanggal_bayar_jatuh_di_bulan_sesudah_periode():
     # Act and Assert
     assert rumah._tanggal_bayar("2026-12", 5) == "5 Jan 2027"
@@ -47,7 +54,7 @@ def test_label_periode_memakai_nama_bulan_penuh_dan_membiarkan_nilai_aneh():
 
 def test_rekening_hanya_menampilkan_empat_digit_terakhir():
     # Act and Assert
-    assert rumah._rekening_samar(REKENING) == "••••8812"
+    assert rumah._rekening_samar(REKENING) == "****8812"
     assert rumah._rekening_samar({}) == "—"
 
 
@@ -62,7 +69,7 @@ def test_tab_honor_memuat_periode_berjalan_sesi_dan_riwayat_garis_waktu():
     assert "Desember 2026 (berjalan)" in isi
     assert "dibayar 5 Jan 2027" in isi
     assert "setelah laporan terkirim" in isi
-    assert "••••8812" in isi
+    assert "****8812" in isi
     assert '<ol class="admin-perjalanan">' in isi
     assert "November 2026" in isi
     assert "ditransfer 5 Des 2026" in isi

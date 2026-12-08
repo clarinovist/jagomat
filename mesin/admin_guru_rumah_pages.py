@@ -11,10 +11,11 @@ admin tidak berubah; modul ini hanya menaruhnya di tempat baru.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Mapping, Optional, Sequence, Tuple
 
 import admin_guru_akun as G
+import guru_honor_dasar as hd
 import admin_guru_akun_pages as lama
 import admin_guru_baca as B
 import admin_guru_bintang_pages as bintang_ui
@@ -27,6 +28,8 @@ import admin_usage_heatmap as heat
 from admin_guru_tab import TAB_AKUN, tab_guru
 from admin_komponen import e, lipat_aksi
 from learning_profile import label_kelas_sekolah
+
+WIB_SELISIH = timedelta(hours=7)  # dibayar_pada disimpan sebagai waktu UTC naif
 
 RUTE = "/admin?section=guru"
 RUTE_BUAT = RUTE + "&buat=1"
@@ -633,9 +636,18 @@ def _tanggal_bayar(periode, tanggal_bayar) -> str:
 
 
 def _rekening_samar(rek: Optional[Mapping]) -> str:
-    """Empat digit terakhir nomor rekening (sesuai mockup); tanpa nomor = strip."""
+    """Empat digit terakhir lewat helper masking yang sama dengan Panel Guru; tanpa nomor = strip."""
     nomor = (rek or {}).get("nomor_rekening") or ""
-    return ("••••" + nomor[-4:]) if nomor else "—"
+    return hd.masking(nomor) if nomor else COPY_BELUM_AKTIF
+
+
+def _tanggal_utc_wib(nilai) -> str:
+    """"5 Des 2026" dari waktu UTC naif (dibayar_pada) dalam WIB; tak terbaca = strip."""
+    try:
+        waktu = datetime.strptime(str(nilai)[:19], "%Y-%m-%dT%H:%M:%S") + WIB_SELISIH
+    except ValueError:
+        return COPY_BELUM_AKTIF
+    return "%d %s %d" % (waktu.day, L.BULAN[waktu.month - 1], waktu.year)
 
 
 def _stat_rekening(data: B.DetailGuru, rekening_token) -> str:
@@ -665,7 +677,7 @@ def _riwayat_honor(riwayat: Sequence[Mapping]) -> str:
         '<li><span class="admin-titik"></span><span><strong>%s · %s</strong><br>'
         '<span class="admin-meta">%d sesi · ditransfer %s</span></span></li>'
         % (e(_label_periode(item.get("periode"))), e(_rp(item.get("total_rupiah"))),
-           int(item.get("jumlah_sesi") or 0), e(_tanggal_iso(item.get("dibayar_pada"))))
+           int(item.get("jumlah_sesi") or 0), e(_tanggal_utc_wib(item.get("dibayar_pada"))))
         for item in riwayat
     )
     return _kartu("Riwayat pembayaran", '<ol class="admin-perjalanan">%s</ol>' % butir)
