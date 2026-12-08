@@ -256,6 +256,13 @@ def _penghuni_view(tampil, peta, peta_pekan, sesi, senin: date) -> dict:
     return penghuni.penghuni_pekan(peta_pekan, sesi, peta.izin, senin, kelompok, murid)
 
 
+def _peta_pekan_tampil(peta: kapasitas.Peta, senin: date, tampil, kelas: Mapping):
+    """Per jam hanya memuat guru yang boleh mengajar kelas yang disaring; Per guru memuat semua guru, yang tidak cocok dipudarkan."""
+    if tampil.guru:
+        return kapasitas.peta_pekan(peta, senin)
+    return kapasitas.peta_pekan(perguru.saring_peta(peta, tampil.kelas, kelas), senin)
+
+
 def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, tampil=None, cari=None) -> dict:
     tampil = perguru.Tampil() if tampil is None else tampil
     import guru_kelas
@@ -264,7 +271,7 @@ def _view(penangan, principal, senin: date, pilih, hari_ini: date, guru=None, ta
     izin_html, n_izin, n_sesi, keputusan_html = _bagian_izin(penangan, principal, guru_map, hari_ini, ubah)
     perlu = n_izin + len(ubah) + n_sesi
     kelas = guru_kelas.rentang_semua()
-    peta_pekan = kapasitas.peta_pekan(perguru.saring_peta(peta, tampil.kelas, kelas), senin)
+    peta_pekan = _peta_pekan_tampil(peta, senin, tampil, kelas)
     dipilih = _guru_terpilih(guru, guru_map)
     return {"senin": senin, "pilih": pilih, "hari_ini": hari_ini, "peta": peta_pekan, "guru": guru_map,
             "kelas": kelas, "izin": peta.izin, "izin_html": izin_html, "keputusan_html": keputusan_html, "ubah": ubah, "jumlah_tindakan": perlu,

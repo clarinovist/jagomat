@@ -1,9 +1,9 @@
 """Peta kapasitas: mode Per jam / Per guru dan saring kelas (P9-3, S7). Baca-saja lewat GET, tanpa JS, tanpa skema.
 
 Parameter (semua opsional, nilai di luar daftar = ValueError = 404 identik): `mode=guru`, `pk` (kelas wakil: 2 = kelas 1-3, 4,
-5, 6), `hari` (1-7, hari yang ditampilkan di Per guru), `urut` (kosong|nama), `hanya=1`. Saring kelas hanya menyaring guru di PETA
-dan detail sel (lewat `guru_kelas.saring_blok`, aturan cocok kelas yang sama dengan penempatan); kartu stat dan daftar guru
-tidak berubah. Tabel Per guru memakai sel yang sama dengan peta (`kapasitas.peta_pekan`), jadi angka keduanya tidak bisa selisih.
+5, 6), `hari` (1-7, hari yang ditampilkan di Per guru), `urut` (kosong|nama), `hanya=1`. Saring kelas hanya menyaring guru di peta Per jam
+dan detail sel (lewat `guru_kelas.saring_blok`, aturan cocok kelas yang sama dengan penempatan). Per guru tetap memuat semua guru;
+yang tidak mengajar kelas yang disaring dipudarkan. Sel Per guru memakai `kapasitas.peta_pekan` tanpa saringan, rumus yang sama dengan peta.
 """
 from __future__ import annotations
 

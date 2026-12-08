@@ -124,7 +124,7 @@ def test_halaman_per_guru_dan_saring_kelas(skenario):
     guru_kelas.simpan(s["guru_a"], 7, 9, oleh="admin-uji", kini="2026-11-20T09:00:00")
     _k, isi_6, _ = minta_admin(s["siap"], KAPASITAS + "?minggu=2026-11-23&mode=guru&hari=1&pk=6", s["admin"])
     bagian = isi_6[isi_6.index('class="admin-tabel kap-per-guru"'):isi_6.index("</table>", isi_6.index("kap-per-guru"))]
-    assert "guru-b" in bagian and ">guru</th>" not in bagian  # guru A (kelas 7-9) tersaring dari kelas 6
+    assert "guru-b" in bagian and "tidak mengajar kelas 6" in bagian and 'style="opacity:.4"' in bagian  # guru A (kelas 7-9) dipudarkan
     _k, isi_9, _ = minta_admin(s["siap"], KAPASITAS + "?minggu=2026-11-23&mode=guru&hari=1&pk=2", s["admin"])
     assert "guru-b" in isi_9
 

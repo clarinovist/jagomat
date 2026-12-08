@@ -80,7 +80,7 @@ def test_daftar_guru_memuat_lencana_izin_ajukan_ubah_dan_tautan_isi_jadwal():
 
     assert "Izin 17 Des" in isi and "Ajukan ubah" in isi
     assert 'href="/admin/jadwal/kapasitas?guru=%s"' % G_SARI in isi and "Isi jadwal" in isi
-    assert "SD 1–6 · 1 jam kosong · 1 jam terisi" in isi
+    assert "SD 1–6 · 1 jam kosong · 1 terisi" in isi
     assert "<meter" not in isi
 
 
@@ -91,7 +91,7 @@ def test_daftar_guru_tanpa_jam_tetap_tetap_memuat_tautan_isi_jadwal():
     isi = halaman.daftar_guru(baris, {})
 
     assert "Pak Budi" in isi and "Isi jadwal" in isi
-    assert "SD " not in isi and "0 jam kosong · 0 jam terisi" in isi
+    assert "SD " not in isi and "0 jam kosong · 0 terisi" in isi
 
 
 def test_kartu_pengajuan_menggabungkan_izin_dan_usulan_dengan_lencana_dan_tinjau():

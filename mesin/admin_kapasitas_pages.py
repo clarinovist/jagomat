@@ -325,7 +325,7 @@ def _ringkas_guru(baris, rentang) -> str:
     """Satu baris guru di lipatan, seperti mockup: nama, SD a–b, jam kosong dan terisi pekan ini."""
     kosong = max(0, baris["total"] - baris["terisi"])
     sd = ["SD %s" % perguru.rentang_teks(rentang[baris["guru"]])] if baris["guru"] in rentang else []
-    sub = " · ".join(sd + ["%s kosong" % _jam(kosong), "%s terisi" % _jam(baris["terisi"])])
+    sub = " · ".join(sd + ["%s jam kosong" % _angka_jam(kosong), "%s terisi" % _angka_jam(baris["terisi"])])
     ubah_kelas = ('<details class="kap-kelas"><summary>Kelas</summary>%s</details>' % baris["kelas_html"]
                   if baris.get("kelas_html") else "")
     return ('<li><span><strong>%s</strong> %s<small>%s</small></span>'
