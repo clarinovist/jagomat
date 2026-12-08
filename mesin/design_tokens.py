@@ -754,7 +754,9 @@ ADMIN_URGEN_TEKS = "var(--admin-urgen-teks)"
 ADMIN_AKSEN_PERHATIAN = "var(--admin-aksen-perhatian)"
 ADMIN_BAIK_TITIK = "var(--admin-baik-titik)"
 ADMIN_NETRAL_TITIK = "var(--admin-netral-titik)"
-ADMIN_SIDEBAR = "256px"
+ADMIN_SIDEBAR = "264px"  # mockup admin: sidebar 264 px (hanya dipakai panel admin)
+# Kerangka admin ikut mockup (8 Des 2026). Token murid/guru di atas tidak diubah; token ini khusus admin.
+ADMIN_JARAK_JEJAK = "6px"  # mockup .jejak: jarak antar butir
 
 
 # ─────────────────────────────────────────────────────────────────────

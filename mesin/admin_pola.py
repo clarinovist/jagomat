@@ -109,15 +109,15 @@ def tanggal_wib(dt_atau_iso) -> str:
 def jejak(butir) -> str:
     """Jejak halaman (breadcrumb) di atas judul; `butir` = urutan ``(label, alamat)``.
 
-    Alamat ``None``/kosong = butir terakhir (teks biasa, bukan tautan). Semua label dan alamat di-escape;
-    pemisah "›" hanya hiasan (``aria-hidden``) supaya pembaca layar tidak mengejanya.
+    Alamat ``None``/kosong = butir terakhir (teks tebal, bukan tautan) seperti mockup. Semua label dan alamat
+    di-escape; pemisah "›" hanya hiasan (``aria-hidden``) supaya pembaca layar tidak mengejanya.
     """
     bagian = []
     for label, alamat in butir:
         if alamat:
-            bagian.append('<a class="admin-tautan" href="%s">%s</a>' % (_e(alamat), _e(label)))
+            bagian.append('<a href="%s">%s</a>' % (_e(alamat), _e(label)))
         else:
-            bagian.append('<span>%s</span>' % _e(label))
+            bagian.append('<b>%s</b>' % _e(label))
     return ('<nav class="admin-remah" aria-label="Jejak halaman">%s</nav>'
             % ' <span aria-hidden="true">\u203a</span> '.join(bagian))
 

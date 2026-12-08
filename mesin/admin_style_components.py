@@ -8,6 +8,9 @@ Nama lokal `GAYA_KOMPONEN` sengaja diawali GAYA agar tetap ikut pemindaian warna
 
 
 def gaya_komponen(T):
+    # Tautan jejak (teks teal bergaris bawah, bukan tombol berbingkai): menimpa .admin-tautan di dalam jejak.
+    tautan_jejak = (f"display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; "
+                    f"font: inherit; color: {T.ADMIN_AKSEN}; text-decoration: underline; text-underline-offset: .2em;")
     GAYA_KOMPONEN = f"""\
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}
@@ -151,9 +154,10 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-tab {{ display: inline-flex; align-items: center; flex: none; min-height: {T.TINGGI_KONTROL}; padding: 0; border-bottom: 3px solid transparent; color: {T.ADMIN_REDUP}; font-weight: 600; text-decoration: none; }}
 .admin-tab:hover {{ color: {T.ADMIN_AKSEN}; text-decoration: none; }}
 .admin-tab[aria-current="page"] {{ color: {T.ADMIN_AKSEN}; border-bottom-color: {T.ADMIN_AKSEN}; font-weight: 700; }}
-.admin-jejak {{ margin: 0 0 {T.SP_4}; }}
-.admin-jejak a {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; color: {T.ADMIN_AKSEN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; text-decoration: none; }}
-.admin-jejak a:hover {{ text-decoration: underline; }}
+.admin-jejak, .admin-remah {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.ADMIN_JARAK_JEJAK}; margin: 0 0 {T.SP_3}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-jejak a {{ {tautan_jejak} }}
+.admin-remah a {{ {tautan_jejak} }}
+.admin-jejak a:hover, .admin-remah a:hover {{ background: none; color: {T.ADMIN_AKSEN_TEKS}; text-decoration: underline; }}
 .admin-kartu.admin-filter-riwayat {{ padding: {T.SP_5} {T.SP_5}; margin-bottom: {T.SP_4}; }}
 .admin-filter-riwayat {{ margin-bottom: {T.SP_4}; }}
 .admin-filter-riwayat > label {{ margin: 0; flex: 0 1 11rem; }}

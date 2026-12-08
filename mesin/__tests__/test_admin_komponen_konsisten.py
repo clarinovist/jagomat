@@ -118,7 +118,8 @@ def test_tautan_kembali_berupa_jejak_teks_dan_langganan_punya_kembali():
         teks = path.read_text()
         assert not re.search(r'class="admin-tautan"[^>]*>←', teks), path.name
     jejak = _aturan('.admin-jejak a')
-    assert 'min-height: ' + T.TARGET_SENTUH in jejak and 'color: ' + T.ADMIN_AKSEN in jejak
+    assert 'color: ' + T.ADMIN_AKSEN in jejak and 'text-decoration: underline' in jejak
+    assert 'border: 0' in jejak and 'background: none' in jejak
     assert '<p class="admin-jejak"><a href="/admin?section=keluarga">← Kembali ke daftar keluarga</a></p>' \
         in P.form_buat_keluarga('c', 't')
     detail = LP.detail_langganan(dict(alias='Demo', akses=NS(status='aktif', akhir=1792900000),
