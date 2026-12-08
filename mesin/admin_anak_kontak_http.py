@@ -186,6 +186,9 @@ def _simpan_dicatat(penangan, principal) -> None:
 
 
 def tangani_post(penangan, jalur: str) -> bool:
+    import admin_anak_sandi_http  # `/admin/siswa/sandi-sementara`: sandi sementara anak (keputusan 8 Des, K2)
+    if admin_anak_sandi_http.tangani_post(penangan, jalur):
+        return True
     if jalur != RUTE:
         return False
     principal = h._principal_admin(penangan)

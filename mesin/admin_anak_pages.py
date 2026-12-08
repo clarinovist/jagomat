@@ -616,7 +616,7 @@ def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin
     return _kabar_pin(pesan) + _kartu("Kontak orang tua", isi_kontak) + kartu
 
 
-def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool) -> str:
+def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool, form_sandi: str = "") -> str:
     anak = data.anak
     if anak.login_pengguna:
         isi = '<dl class="admin-rincian"><dt>Login anak</dt><dd><code>%s</code></dd></dl>' % e(anak.login_pengguna)
@@ -632,6 +632,8 @@ def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool) -> str:
                     '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">'
                     'Keluarkan perangkat\u2026</a></div>' % (e(anak.login_id), e(anak.login_id))
                 )
+        if boleh_aksi and anak.login_id and form_sandi:
+            isi += lipat_aksi("Setel ulang sandi…", admin_pola.KELAS_TOMBOL_BARIS, form_sandi)
     else:
         isi = '<p class="admin-meta">Anak ini belum punya login. Masuk lewat QR atau tautan dari guru itu normal.</p>'
         if boleh_aksi:
@@ -706,6 +708,7 @@ def render_detail(
     boleh_aksi: bool = False,
     boleh_hapus: bool = False,
     riwayat=None,
+    form_sandi: str = "",
 ) -> str:
     """Detail anak bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
     aktif = tab_aktif(tab)
@@ -715,7 +718,7 @@ def render_detail(
         "belajar": lambda: _belajar(data),
         "riwayat": lambda: _riwayat(riwayat),
         "orang_tua": lambda: _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),
-        "login": lambda: _login(data, form_login, boleh_aksi),
+        "login": lambda: _login(data, form_login, boleh_aksi, form_sandi),
     }
     isi = penyusun[aktif]()
     return (

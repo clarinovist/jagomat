@@ -238,7 +238,8 @@ def test_jurnal_kontak_tak_terbaca_tidak_memunculkan_galat_riwayat_admin(anak, m
     assert "Jurnal admin belum bisa dibaca" not in riwayat
 
 
-def test_detail_setelah_simpan_tidak_menampilkan_nomor_utuh(anak):
+def test_detail_setelah_simpan_menampilkan_nomor_lengkap_untuk_admin_tanpa_isian_asli(anak):
+    """Keputusan 8 Des (K1): detail admin memuat nomor lengkap ter-normalisasi + Salin; isian asli tidak pernah dipantulkan."""
     cookie = _login(anak, "Admin-C", SANDI_ADMIN)
     form = _muat_form(anak, cookie, anak.siswa_c)
     _kirim(anak, cookie, form, anak.siswa_c)
@@ -246,7 +247,8 @@ def test_detail_setelah_simpan_tidak_menampilkan_nomor_utuh(anak):
     kode, isi, _ = _detail(anak, cookie, anak.siswa_c)
 
     assert kode == 200 and "Kontak orang tua" in isi
-    assert NOMOR_NORMAL not in isi and NOMOR not in isi
+    assert "+" + NOMOR_NORMAL in isi and 'data-salin="+%s"' % NOMOR_NORMAL in isi
+    assert NOMOR not in isi
     assert POLA_FORM.search(isi) is not None
 
 
