@@ -79,3 +79,14 @@ def test_riwayat_anak_tampil_sebagai_daftar_rincian_tanpa_tabel():
     assert '<dl class="admin-rincian" aria-label="Riwayat anak">' in isi
     assert "Ganti kelas" in isi and "admin-contoh" in isi
     assert "<table" not in isi
+
+
+# Mockup 8 Des (anak & orang tua): kolom Kelas daftar berupa angka; login murid sebagai tombol; Ubah kontak terlipat.
+def test_kelas_angka_daftar_hanya_angka_dan_login_murid_berbentuk_tombol():
+    from types import SimpleNamespace
+    import admin_anak_pages as P
+    assert P._kelas_angka(4) == "4"
+    anak = SimpleNamespace(login_pengguna=None, login_id=None, id=7)
+    isi = P._login(SimpleNamespace(anak=anak), "", True)
+    assert ('class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" '
+            'href="/admin/tinjau?aksi=student_login_create&amp;id=7">Buat login murid</a>') in isi

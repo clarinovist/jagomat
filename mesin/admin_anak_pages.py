@@ -14,7 +14,7 @@ import admin_anak_baca as B
 import admin_labels as L
 import admin_pola
 from admin_anak_belajar_pages import daftar_terakhir, kartu_belajar
-from admin_komponen import e, hidden_filter, pager
+from admin_komponen import e, hidden_filter, lipat_aksi, pager
 from learning_profile import label_kelas_sekolah
 import kontak_nama
 
@@ -91,6 +91,12 @@ def _kelas(nilai) -> str:
         return label_kelas_sekolah(nilai)
     except ValueError:
         return "Kelas belum diisi"
+
+
+def _kelas_angka(nilai) -> str:
+    """Kolom Kelas daftar (mockup): angka saja; label lengkap "Kelas 4" tetap tampil di detail."""
+    teks = _kelas(nilai)
+    return teks[len("Kelas "):] if teks.startswith("Kelas ") else teks
 
 
 def _tanggal(iso) -> str:
@@ -220,7 +226,7 @@ def _baris_anak(item: B.BarisAnak, akun_murid: Optional[str] = None, gagal_tauta
         % (
             _sel_pilih(item, akun_murid),
             e((item.nama or "?")[:1].upper()), item.id, e(item.nama), e(_kode_kelas(item)),
-            e(_kelas(item.kelas_sekolah)), _paket_sel(item),
+            e(_kelas_angka(item.kelas_sekolah)), _paket_sel(item),
             e(item.guru or "\u2014"), _orang_tua_sel(item, gagal_tautan), item.id, e(item.nama),
         )
     )
@@ -324,7 +330,7 @@ def render_daftar(
     )
     return (
         _form_cari(csrf, section="siswa", cari=data.cari, filter_data={"filter": data.filter},
-                   label="Cari nama, kode murid, atau 4 angka akhir WhatsApp", placeholder="Nama, kode murid, atau 4 digit akhir WA")
+                   label="Cari nama, kode murid, atau 4 angka akhir WhatsApp", placeholder="JM-K7P-4QX")
         + catatan_cari + _chip_filter(data) + catatan_status
         + _catatan(data.gagal_paket, data.gagal_tautan)
         + isi_tabel
@@ -563,7 +569,7 @@ def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin
         % (e(wa), tautan, _status_pin(data))
     )
     if boleh_aksi and form_kontak:
-        isi_kontak += form_kontak
+        isi_kontak += lipat_aksi("Ubah kontak…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", form_kontak)
     if boleh_aksi and data.pin_terpasang and form_pin:
         isi_kontak += form_pin
     if not boleh_aksi:
@@ -592,8 +598,8 @@ def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool) -> str:
     else:
         isi = '<p class="admin-meta">Anak ini belum punya login. Masuk lewat QR atau tautan dari guru itu normal.</p>'
         if boleh_aksi:
-            isi += ('<p><a class="admin-tautan" href="/admin/tinjau?aksi=student_login_create&amp;id=%d">'
-                    'Buat login murid</a></p>' % anak.id)
+            isi += ('<div class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=student_login_create&amp;id=%d">'
+                    'Buat login murid</a></div>' % anak.id)
     return _kartu("Login anak", isi) + (form_login if boleh_aksi else "")
 
 
