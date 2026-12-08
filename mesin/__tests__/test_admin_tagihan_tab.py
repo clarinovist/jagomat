@@ -98,7 +98,7 @@ def test_bukti_berisi_tampil_daftar_butir_dengan_chip_dan_tautan_buka():
     isi = tagihan_ui.bukti([bukti])
     assert '<ul class="kurikulum-daftar" aria-label="Bukti transfer">' in isi
     assert "<table" not in isi and "admin-geser" not in isi and tagihan_ui.COPY_BUKTI_KOSONG not in isi
-    assert '<section class="admin-kartu"><h2>Bukti</h2>' in isi and "admin-kartu-tabel" not in isi
+    assert '<section class="admin-kartu"><ul class="kurikulum-daftar"' in isi and "admin-kartu-tabel" not in isi
     assert 'admin-chip admin-chip-perhatian">Menunggu</span>' in isi and ">Buka</a>" in isi
 
 
@@ -115,5 +115,5 @@ def test_chip_keadaan_bukti_mengikuti_status_bukti(keadaan, teks_chip, nada):
 
 def test_tab_bukti_tanpa_bukti_menampilkan_kalimat_biasa(bayar, admin, lunas):
     isi = _halaman(bayar, admin, lunas, "bukti")
-    assert "<h2>Bukti</h2>" in isi and tagihan_ui.COPY_BUKTI_KOSONG in isi
+    assert tagihan_ui.COPY_BUKTI_KOSONG in isi and "<h2>Bukti</h2>" not in isi
     assert 'aria-label="Bukti transfer"' not in isi

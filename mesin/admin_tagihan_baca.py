@@ -30,6 +30,8 @@ import pesanan
 import pesanan_admin_order
 import pesanan_admin_transfer as pat
 import pesanan_dasar as d
+from admin_tagihan_pages import LABEL_MIME
+from pesanan_transfer_pages import rupiah
 
 AWALAN = ((d.PREFIX_ORDER, semua.JENIS_PETA), (hd.PREFIX_ORDER, semua.JENIS_HARIAN), (kd.PREFIX_ORDER, semua.JENIS_KELAS))
 JALUR_BUKTI = {
@@ -40,7 +42,8 @@ JALUR_BUKTI = {
 LABEL_JUDUL = "Tagihan dibuat"
 LABEL_BUKTI = "Bukti %d diunggah"
 LABEL_SETUJU = "Disetujui admin"
-LABEL_TOLAK = "Bukti ditolak"
+LABEL_TOLAK = "Bukti %d ditolak"
+LABEL_TOLAK_TANPA_NOMOR = "Bukti ditolak"
 LABEL_KEDALUWARSA = "Kedaluwarsa"
 LABEL_REFUND = "Pengembalian dana dicatat"
 LABEL_MENUNGGU_KEPUTUSAN = "Menunggu keputusan admin"
@@ -87,7 +90,7 @@ KEADAAN_DITOLAK = "ditolak"
 def _dengan_putusan(bukti: Mapping, putusan: Mapping) -> dict:
     setuju = putusan.get("keputusan") == "setuju"
     return {**bukti, "keadaan": KEADAAN_DISETUJUI if setuju else KEADAAN_DITOLAK,
-            "alasan": "" if setuju else (putusan.get("alasan") or "")}
+            "alasan": "" if setuju else (putusan.get("alasan") or ""), "berputusan": True}
 
 
 def _pasangkan_putusan(daftar: Sequence[Mapping], keputusan: Sequence[Mapping]) -> list:
@@ -113,7 +116,7 @@ def _bukti(daftar, jenis: str, kode: str, keputusan) -> tuple:
     return tuple({"nomor": nomor, "waktu": b.get("diunggah") or b.get("waktu"),
                   "mime": b.get("mime") or "", "ukuran": b.get("ukuran"),
                   "keadaan": b.get("keadaan") or "menunggu", "alasan": b.get("alasan") or "",
-                  "jalur": "%s?id=%s" % (alamat, b.get("id")),
+                  "berputusan": bool(b.get("berputusan")), "jalur": "%s?id=%s" % (alamat, b.get("id")),
                   "jalur_verifikasi": semua.jalur_verifikasi(jenis, kode)}
                  for nomor, b in enumerate(_pasangkan_putusan(list(daftar or ()), list(keputusan or ())), 1))
 
@@ -136,14 +139,30 @@ def _menunggu(status: str, kedaluwarsa) -> Optional[dict]:
     return None
 
 
-def _langkah(dibuat, bukti, keputusan, kedaluwarsa, status: str, refund: bool = False) -> tuple:
+def _keterangan_dibuat(nominal) -> str:
+    """"Rp… · batas bayar 72 jam" (mockup); nominal belum tercatat = hanya batas bayar."""
+    return "%s · %s" % (rupiah(nominal), KETERANGAN_DIBUAT) if nominal else KETERANGAN_DIBUAT
+
+
+def _langkah_satu_putusan(keputusan: Mapping, nomor: Optional[int]) -> dict:
+    if keputusan.get("keputusan") == "setuju":
+        return _baris(LABEL_SETUJU, keputusan.get("dibuat"), KETERANGAN_SETUJU)
+    judul = LABEL_TOLAK % nomor if nomor else LABEL_TOLAK_TANPA_NOMOR
+    return _baris(judul, keputusan.get("dibuat"), keputusan.get("alasan") or "", NADA_MERAH)
+
+
+def _langkah_putusan(bukti: Sequence[Mapping], keputusan: Sequence[Mapping]) -> list:
+    """Langkah Disetujui dan Bukti N ditolak; nomor bukti hanya bila jumlah bukti berputusan sama dengan riwayat putusan."""
+    berputusan = [b["nomor"] for b in bukti if b.get("berputusan")]
+    bernomor = berputusan if len(berputusan) == len(keputusan or ()) else [None] * len(keputusan or ())
+    return [_langkah_satu_putusan(k, nomor) for k, nomor in zip(keputusan or (), bernomor)]
+
+
+def _langkah(dibuat, bukti, keputusan, kedaluwarsa, status: str, refund: bool = False, nominal=None) -> tuple:
     """Garis waktu "Perjalanan": hanya langkah yang datanya ada, terurut waktu; langkah tanpa waktu di ujung."""
-    langkah = [_baris(LABEL_JUDUL, dibuat, KETERANGAN_DIBUAT)]
-    langkah.extend(_baris(LABEL_BUKTI % b["nomor"], b["waktu"]) for b in bukti)
-    for k in keputusan or ():
-        setuju = k.get("keputusan") == "setuju"
-        langkah.append(_baris(LABEL_SETUJU if setuju else LABEL_TOLAK, k.get("dibuat"),
-                              KETERANGAN_SETUJU if setuju else (k.get("alasan") or ""), "" if setuju else NADA_MERAH))
+    langkah = [_baris(LABEL_JUDUL, dibuat, _keterangan_dibuat(nominal))]
+    langkah.extend(_baris(LABEL_BUKTI % b["nomor"], b["waktu"], LABEL_MIME.get(b.get("mime") or "", "")) for b in bukti)
+    langkah.extend(_langkah_putusan(bukti, keputusan or ()))
     if refund:
         langkah.append(_baris(LABEL_REFUND, None, nada=NADA_MERAH))
     if status == semua.S_KEDALUWARSA:
@@ -171,7 +190,7 @@ def _peta(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
             "dibuat": detail["dibuat"], "kedaluwarsa": detail["kedaluwarsa"], "bukti": bukti,
             "keputusan": keputusan, "purna": detail["purna"],
             "langkah": _langkah(detail["dibuat"], bukti, keputusan, detail["kedaluwarsa"], status,
-                                refund=detail["status"] == d.STATUS_DIREFUND),
+                                refund=detail["status"] == d.STATUS_DIREFUND, nominal=detail["nominal"]),
             "bisa_refund": detail["status"] in d.STATUS_BISA_REFUND}
 
 
@@ -192,7 +211,7 @@ def _harian(kode: str, sekarang_iso: str) -> Optional[dict]:
             "refund_nominal": (refund or {}).get("nominal"),
             "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
-            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status),
+            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, nominal=detail["nominal"]),
             # Refund hanya untuk order lunas yang belum direfund (status mentah = aktif).
             "bisa_refund": detail["status"] == hd.STATUS_AKTIF}
 
@@ -215,7 +234,8 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
             "produk": semua.label_jenis(semua.JENIS_KELAS), "paket": semua._paket_kelas(detail["kode_paket"]),
             "nominal": detail["total"], "status": status, "dibuat": dibuat, "kedaluwarsa": kedaluwarsa,
             "bukti": bukti, "keputusan": detail["keputusan"],
-            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, refund=refund is not None),
+            "langkah": _langkah(dibuat, bukti, detail["keputusan"], kedaluwarsa, status, refund=refund is not None,
+                                nominal=detail["total"]),
             "status_mentah": mentah, "rupiah": tagihan.get("tagihan"),
             "refund_nominal": (refund or {}).get("nominal"),
             # Refund hanya catatan uang: paket tetap aktif sesudahnya, jadi gerbangnya juga "belum ada catatan refund".

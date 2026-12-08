@@ -197,12 +197,12 @@ def _token_detail(penangan, principal, detail, gerbang_terbuka):
 
 
 def _kirim(penangan, principal, isi, kode=200, *, judul=ui.JUDUL, subjudul=ui.SUBJUDUL, skrip=True,
-           skrip_tambahan=""):
+           skrip_tambahan="", jejak=""):
     if _admin(penangan) != principal:
         return h._tidak_ada(penangan)
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "pesanan", isi, penangan=penangan, skrip=skrip, judul=judul, subjudul=subjudul,
-        skrip_tambahan=skrip_tambahan,
+        skrip_tambahan=skrip_tambahan, jejak=jejak,
     ), kode, skrip=skrip, skrip_tambahan=skrip_tambahan)
 
 
@@ -449,14 +449,13 @@ def _get_tagihan(penangan, principal) -> None:
                 _e(bayar_semua.jalur_verifikasi(detail["jenis"], detail["order_id"])), _e(masuk_ui.COPY_PERIKSA)))
     bahaya_html = _zona_tagihan(detail, gerbang, token) if ringkasan else ""
     _kirim(penangan, principal,
-           tagihan_ui.halaman(kode=detail["order_id"], nama_anak=nama, siswa_id=siswa_id,
-                              status=detail["status"], label_status=label,
+           tagihan_ui.halaman(kode=detail["order_id"], status=detail["status"], label_status=label,
                               pasangan_ringkasan=_pasangan_tagihan(detail, nama),
                               daftar_bukti=detail["bukti"], langkah=detail["langkah"],
-                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html, umpan_html=_umpan_tagihan(query.get("hasil")),
-                              subjudul_kepala=tagihan_ui.subjudul(detail["produk"], detail.get("paket") or "",
-                                                                   detail.get("nominal"))),
-           judul=tagihan_ui.JUDUL, subjudul=tagihan_ui.SUBJUDUL,
+                              tab=tab, aksi_html=aksi, bahaya_html=bahaya_html, umpan_html=_umpan_tagihan(query.get("hasil"))),
+           judul=tagihan_ui.judul_halaman(nama, siswa_id),
+           subjudul=tagihan_ui.subjudul(detail["produk"], detail.get("paket") or "", detail.get("nominal")),
+           jejak=tagihan_ui.jejak(detail["order_id"]),
            skrip="data-konfirmasi" in bahaya_html, skrip_tambahan=tagihan_browser.SKRIP_SALIN_KODE)
 
 

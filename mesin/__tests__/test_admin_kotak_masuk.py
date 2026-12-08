@@ -311,7 +311,7 @@ def test_tagihan_peta_ringkasan_bukti_perjalanan_dan_refund_di_zona_bahaya(bayar
     assert tp.COPY_JUDUL % "" in isi
     _kode, bukti, _t = minta_admin(bayar, KOTAK + "/tagihan?kode=" + order["order_id"] + "&tab=bukti", admin)
     # Order tanpa bukti: kalimat kosong, tanpa tabel (tabel bukti dites di test_admin_tagihan_tab.py).
-    assert "<h2>Bukti</h2>" in bukti and tp.COPY_BUKTI_KOSONG in bukti
+    assert tp.COPY_BUKTI_KOSONG in bukti and "<h2>Bukti</h2>" not in bukti
     assert 'class="admin-tabel admin-tabel-kartu"' not in bukti
     assert 'action="/admin/pesanan/refund"' not in bukti  # zona refund hanya di tab Ringkasan
 
@@ -329,7 +329,7 @@ def test_tagihan_langganan_harian_memakai_kerangka_sama_tanpa_form_refund(hidup)
     assert "Latihan Harian" in isi and "Bulanan" in isi
     assert 'action="/admin/pesanan/refund"' not in isi                  # refund Peta saja, tanpa pintu samping
     _kode, bukti, _t = minta_admin(hidup, KOTAK + "/tagihan?kode=" + oid + "&tab=bukti", admin)
-    assert "<h2>Bukti</h2>" in bukti and 'href="/admin/langganan/verifikasi?order=%s"' % oid in bukti  # menunggu: Buka ke verifikasi
+    assert 'href="/admin/langganan/verifikasi?order=%s"' % oid in bukti and "<h2>Bukti</h2>" not in bukti  # menunggu: Buka ke verifikasi
 
 
 def test_tagihan_kode_tak_dikenal_atau_tak_ada_404_identik(hidup):  # noqa: F811

@@ -20,7 +20,7 @@ def _judul(langkah):
 
 
 def _halaman(status, tab=tagihan_ui.TAB_RINGKASAN):
-    return tagihan_ui.halaman(kode=KODE, nama_anak="Anak Sintetis", siswa_id=7, status=status, label_status="Sintetis",
+    return tagihan_ui.halaman(kode=KODE, status=status, label_status="Sintetis",
                               pasangan_ringkasan=(("Produk", "Peta Kemampuan"),), daftar_bukti=(), langkah=(), tab=tab)
 
 

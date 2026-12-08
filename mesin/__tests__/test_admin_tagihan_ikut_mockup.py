@@ -77,7 +77,7 @@ def test_detail_tagihan_memuat_subjudul_produk_dan_nominal_di_kepala(bayar, admi
     kode, isi, _tajuk = minta_admin(bayar, "/admin/pesanan/tagihan?kode=" + order["order_id"], admin)
 
     assert kode == 200
-    assert '<p class="admin-meta">Peta Kemampuan · —</p>' in isi
+    assert '<p class="admin-sub">Peta Kemampuan · —</p>' in isi
 
 
 def test_pasangan_ringkasan_memuat_baris_akun_untuk_harian(monkeypatch):
@@ -86,3 +86,13 @@ def test_pasangan_ringkasan_memuat_baris_akun_untuk_harian(monkeypatch):
     pasangan = ph._pasangan_tagihan(dict(DETAIL_HARIAN), "Anak Contoh")
 
     assert "Akun" in [label for label, _nilai in pasangan]
+
+
+def test_detail_tagihan_satu_h1_judul_anak_tanpa_kerangka_lama(bayar, admin):
+    order, _trx = order_bayar(bayar)
+
+    kode, isi, _tajuk = minta_admin(bayar, "/admin/pesanan/tagihan?kode=" + order["order_id"], admin)
+
+    assert kode == 200
+    assert isi.count("<h1") == 1 and '<h1 id="judul-admin">Tagihan · ' in isi
+    assert "Ringkasan, bukti, dan perjalanan" not in isi and "<h2>Bukti</h2>" not in isi

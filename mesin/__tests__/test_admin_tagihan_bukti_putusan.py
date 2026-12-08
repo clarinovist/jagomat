@@ -64,7 +64,7 @@ def test_buka_bukti_menunggu_menuju_halaman_verifikasi():
     assert 'href="/admin/pesanan/verifikasi?order=x"' in tautan and "target=" not in tautan
 
 
-def test_buka_bukti_diputuskan_menuju_berkas_di_tab_baru():
+def test_buka_bukti_diputuskan_menuju_halaman_verifikasi_seperti_mockup():
     # Arrange
     bukti = {"keadaan": "disetujui", "jalur": "/admin/bukti?id=2", "jalur_verifikasi": "/admin/pesanan/verifikasi?order=x",
              "mime": "image/jpeg"}
@@ -73,7 +73,8 @@ def test_buka_bukti_diputuskan_menuju_berkas_di_tab_baru():
     tautan = pages._tautan_bukti(bukti)
 
     # Assert
-    assert 'href="/admin/bukti?id=2"' in tautan and 'target="_blank"' in tautan
+    assert 'href="/admin/pesanan/verifikasi?order=x"' in tautan and ">Buka</a>" in tautan
+    assert 'target="_blank"' not in tautan and "/admin/bukti?id=2" not in tautan
 
 
 def test_nada_status_memakai_nilai_status_nyata():
