@@ -38,12 +38,19 @@ JALUR_BUKTI = {
     semua.JENIS_KELAS: "/admin/kelas/bukti",
 }
 LABEL_JUDUL = "Tagihan dibuat"
-LABEL_BUKTI = "Bukti ke-%d diunggah"
-LABEL_SETUJU = "Bukti disetujui"
+LABEL_BUKTI = "Bukti %d diunggah"
+LABEL_SETUJU = "Disetujui admin"
 LABEL_TOLAK = "Bukti ditolak"
-LABEL_KEDALUWARSA = "Waktu bayar habis"
-LABEL_REFUND = "Uang kembali dicatat"
+LABEL_KEDALUWARSA = "Kedaluwarsa"
+LABEL_REFUND = "Pengembalian dana dicatat"
+LABEL_MENUNGGU_KEPUTUSAN = "Menunggu keputusan admin"
+LABEL_MENUNGGU_BAYAR = "Menunggu pembayaran"
+KETERANGAN_DIBUAT = "batas bayar %d jam" % d.KEDALUWARSA_JAM
+KETERANGAN_SETUJU = "paket aktif"
+KETERANGAN_KEDALUWARSA = "lewat %d jam tanpa bukti" % d.KEDALUWARSA_JAM
+KETERANGAN_MENUNGGU_BAYAR = "batas bayar"
 NADA_MERAH = "merah"
+NADA_ABU = "abu"
 
 
 def jenis_dari_kode(kode) -> Optional[str]:
@@ -86,21 +93,40 @@ def _bukti(daftar, jenis: str) -> tuple:
                  for nomor, b in enumerate(daftar or (), 1))
 
 
+def _baris(judul: str, waktu, keterangan: str = "", nada: str = "") -> dict:
+    return {"judul": judul, "keterangan": keterangan, "waktu": waktu, "nada": nada}
+
+
+def _kunci_urut(baris: dict) -> tuple:
+    """Langkah tanpa waktu di ujung garis waktu (kosong lebih kecil dari tanggal apa pun, jadi dibalik dulu)."""
+    return (not baris["waktu"], baris["waktu"] or "")
+
+
+def _menunggu(status: str, kedaluwarsa) -> Optional[dict]:
+    """Langkah abu yang sedang ditunggu (mockup): keputusan admin, atau pembayaran sampai batas bayar."""
+    if status == semua.S_MENUNGGU:
+        return _baris(LABEL_MENUNGGU_KEPUTUSAN, None, nada=NADA_ABU)
+    if status == semua.S_BELUM_BAYAR:
+        return _baris(LABEL_MENUNGGU_BAYAR, kedaluwarsa, KETERANGAN_MENUNGGU_BAYAR, NADA_ABU)
+    return None
+
+
 def _langkah(dibuat, bukti, keputusan, kedaluwarsa, status: str, refund: bool = False) -> tuple:
-    """Garis waktu "Perjalanan": hanya langkah yang datanya ada, terurut waktu (tanpa waktu = paling akhir)."""
-    langkah = [{"judul": LABEL_JUDUL, "keterangan": "", "waktu": dibuat, "nada": ""}]
-    for b in bukti:
-        langkah.append({"judul": LABEL_BUKTI % b["nomor"], "keterangan": "", "waktu": b["waktu"], "nada": ""})
+    """Garis waktu "Perjalanan": hanya langkah yang datanya ada, terurut waktu; langkah tanpa waktu di ujung."""
+    langkah = [_baris(LABEL_JUDUL, dibuat, KETERANGAN_DIBUAT)]
+    langkah.extend(_baris(LABEL_BUKTI % b["nomor"], b["waktu"]) for b in bukti)
     for k in keputusan or ():
         setuju = k.get("keputusan") == "setuju"
-        langkah.append({"judul": LABEL_SETUJU if setuju else LABEL_TOLAK,
-                        "keterangan": k.get("alasan") or "", "waktu": k.get("dibuat"),
-                        "nada": "" if setuju else NADA_MERAH})
+        langkah.append(_baris(LABEL_SETUJU if setuju else LABEL_TOLAK, k.get("dibuat"),
+                              KETERANGAN_SETUJU if setuju else (k.get("alasan") or ""), "" if setuju else NADA_MERAH))
     if refund:
-        langkah.append({"judul": LABEL_REFUND, "keterangan": "", "waktu": None, "nada": NADA_MERAH})
+        langkah.append(_baris(LABEL_REFUND, None, nada=NADA_MERAH))
     if status == semua.S_KEDALUWARSA:
-        langkah.append({"judul": LABEL_KEDALUWARSA, "keterangan": "", "waktu": kedaluwarsa, "nada": NADA_MERAH})
-    return tuple(sorted(langkah, key=lambda x: x["waktu"] or ""))
+        langkah.append(_baris(LABEL_KEDALUWARSA, kedaluwarsa, KETERANGAN_KEDALUWARSA, NADA_MERAH))
+    menunggu = _menunggu(status, kedaluwarsa)
+    if menunggu is not None:
+        langkah.append(menunggu)
+    return tuple(sorted(langkah, key=_kunci_urut))
 
 
 def _peta(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:

@@ -14,6 +14,7 @@ from typing import Mapping, Optional, Sequence
 
 import admin_pola
 import admin_tagihan_browser as tagihan_browser
+import pesanan_dasar as dasar
 from admin_komponen import e
 from pesanan_transfer_pages import rupiah
 
@@ -23,7 +24,10 @@ SUBJUDUL = "Ringkasan, bukti, dan perjalanan satu tagihan. Tanpa kontak dan tanp
 JUDUL_JEJAK = "Kotak masuk"
 COPY_JUDUL = "Tagihan · %s"
 COPY_ANAK_KOSONG = "Anak tidak tercatat"
-COPY_BUKTI_KOSONG = "Belum ada bukti transfer yang diunggah."
+COPY_BUKTI_KOSONG = "Belum ada bukti diunggah."
+COPY_KEDALUWARSA = ("Lewat batas bayar %d jam tanpa bukti. Tagihan ini tidak bisa diaktifkan lagi; "
+                   "orang tua membuat tagihan baru dari halaman orang tua." % dasar.KEDALUWARSA_JAM)
+KELAS_AKSI_BUKTI = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
 COPY_PERJALANAN_KOSONG = "Belum ada langkah yang tercatat."
 COPY_BUKA = "Buka"
 COPY_UNDUH_PDF = "Unduh PDF"  # PDF selalu diunduh (lihat admin_verifikasi_http._header_bukti)
@@ -127,13 +131,18 @@ def _sel_bukti(bukti: Mapping) -> tuple:
     keadaan = bukti.get("keadaan") or "menunggu"
     tautan = ""
     if keadaan != "dihapus" and bukti.get("jalur") and bukti.get("mime") == "application/pdf":
-        tautan = '<a class="admin-tautan" href="%s">%s</a>' % (e(bukti["jalur"] + "&unduh=1"), e(COPY_UNDUH_PDF))
+        tautan = _tautan_aksi(bukti["jalur"] + "&unduh=1", COPY_UNDUH_PDF)
     elif keadaan != "dihapus" and bukti.get("jalur"):
-        tautan = '<a class="admin-tautan" href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (
-            e(bukti["jalur"]), e(COPY_BUKA))
+        tautan = _tautan_aksi(bukti["jalur"], COPY_BUKA, baru=True)
     return (e("Bukti %d" % bukti.get("nomor", 0)), tanggal(bukti.get("waktu")),
             e(LABEL_MIME.get(bukti.get("mime") or "", "Berkas")), e(_ukuran(bukti)),
             admin_pola.chip(KEADAAN_BUKTI.get(keadaan, KEADAAN_BUKTI["menunggu"]), NADA_KEADAAN.get(keadaan, "netral")), tautan)
+
+
+def _tautan_aksi(alamat: str, label: str, baru: bool = False) -> str:
+    """Tombol kecil "Buka" atau "Unduh PDF" (mockup); "Buka" membuka tab baru seperti sebelumnya."""
+    sasaran = ' target="_blank" rel="noopener noreferrer"' if baru else ""
+    return '<a class="%s" href="%s"%s>%s</a>' % (KELAS_AKSI_BUKTI, e(alamat), sasaran, e(label))
 
 
 def _bagian_bukti(isi: str) -> str:
@@ -191,14 +200,21 @@ def tab_bagian(kode: str, aktif: str, jumlah_bukti: int) -> str:
     return admin_pola.tab_baris(LABEL_TAB, butir)
 
 
+def catatan_kedaluwarsa(status: str) -> str:
+    """Paragraf catatan untuk tagihan yang sudah kedaluwarsa (mockup); status lain tidak punya catatan ini."""
+    if status != dasar.STATUS_KEDALUWARSA:
+        return ""
+    return '<p class="admin-catatan">%s</p>' % e(COPY_KEDALUWARSA)
+
+
 def _isi_tab(aktif: str, pasangan_ringkasan: Sequence, daftar_bukti: Sequence[Mapping], langkah: Sequence[Mapping],
-             bahaya_html: str) -> str:
-    """Isi satu tab. Zona bahaya (pengembalian dana) hanya menempel di tab Ringkasan."""
+             bahaya_html: str, status: str) -> str:
+    """Isi satu tab. Catatan kedaluwarsa dan zona bahaya (pengembalian dana) hanya menempel di tab Ringkasan."""
     if aktif == TAB_BUKTI:
         return bukti(daftar_bukti)
     if aktif == TAB_PERJALANAN:
         return perjalanan(langkah)
-    return ringkasan(pasangan_ringkasan) + (bahaya_html or "")
+    return ringkasan(pasangan_ringkasan) + catatan_kedaluwarsa(status) + (bahaya_html or "")
 
 
 def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label_status: str,
@@ -208,4 +224,4 @@ def halaman(*, kode: str, nama_anak: Optional[str], siswa_id, status: str, label
     aktif = tab_dari(tab)
     return (jejak(kode) + kepala(nama_anak, siswa_id, status, label_status, aksi_html) + umpan_html
             + tab_bagian(kode, aktif, len(daftar_bukti))
-            + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html))
+            + _isi_tab(aktif, pasangan_ringkasan, daftar_bukti, langkah, bahaya_html, status))
