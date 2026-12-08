@@ -258,13 +258,13 @@ def _item_backup(sekarang: float):
         item = ItemAntrean(
             "penting", "Bukti cadangan tidak valid",
             "Bundle cadangan tidak lolos validasi. " + CATATAN_BACKUP,
-            JALUR_KESIAPAN, "Periksa cadangan",
+            JALUR_KESIAPAN, "Periksa",
         )
     else:
         item = ItemAntrean(
             "penting", "Cadangan belum terverifikasi",
             "Belum ada cutoff cadangan yang tercatat. " + CATATAN_BACKUP,
-            JALUR_KESIAPAN, "Periksa cadangan",
+            JALUR_KESIAPAN, "Periksa",
         )
     return (item,), label, False
 

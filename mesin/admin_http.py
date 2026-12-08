@@ -389,7 +389,7 @@ def _status_layanan_hari_ini(antrean) -> dict:
     except (admin_store.StoreBelumSiap, KeyError, TypeError):
         hasil["QRIS"] = ("QRIS belum siap", "perhatian")
     if antrean is None:
-        hasil["Cadangan"] = ("Cadangan belum terbaca", "perhatian")
+        hasil["Cadangan"] = ("Basis data pembayaran sibuk", "bahaya")
     elif antrean.backup_terverifikasi:
         hasil["Cadangan"] = ("Cadangan terverifikasi", "baik")
     elif antrean.bukti_backup == "Bukti backup tidak valid":

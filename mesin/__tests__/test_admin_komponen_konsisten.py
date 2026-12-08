@@ -154,12 +154,12 @@ def test_cta_backup_spesifik_dan_ringkasan_tanpa_duplikat_buka_pengaturan_layana
     for label in ('Belum terverifikasi', 'Bukti backup tidak valid'):
         monkeypatch.setattr(admin_operations, 'bukti_backup', lambda s, label=label: (label, None))
         (item,), _, _ = admin_antrean._item_backup(0.0)
-        assert item.cta == 'Periksa cadangan'
+        assert item.cta == 'Periksa'
         assert item.jalur == '/admin/sakelar#kesiapan'
     antrean = AP.AntreanAdmin(item=(item,), semua=(item,), total=1)
     isi = P.render_ringkasan(_ringkasan(), antrean=antrean)
     assert isi.count('>Sakelar fitur') == 1
-    assert '>Periksa cadangan<' in isi
+    assert '>Periksa<' in isi
 
 
 def test_field_sandi_konfirmasi_selebar_kolom_baca_yang_sama():

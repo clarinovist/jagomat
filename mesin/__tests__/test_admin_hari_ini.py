@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+import admin_antrean_izin as antrean_izin
 import admin_antrean_pages as AP
 import admin_hari_ini as H
 import admin_pages
@@ -261,7 +262,7 @@ def test_izin_guru_menunggu_dan_tanpa_pengganti_teal_penuh_tawaran_tetap_bergari
     isi = H.render(H.RingkasHariIni(), antrean=antrean)
     assert isi.count('<a class="admin-tombol" href="/admin/jadwal/kapasitas">') == 2
     assert isi.count('<a class="admin-antrean-cta" href="/admin/jadwal/kapasitas">') == 1
-    assert '<a class="admin-antrean-cta" href="/admin/jadwal/pengganti">Lihat tawaran</a>' in isi
+    assert '<a class="admin-antrean-cta" href="/admin/jadwal/pengganti">Lihat</a>' in isi
 
 
 def test_lihat_semua_memakai_jumlah_grup_lengkap_bukan_batas_baris():
@@ -327,6 +328,7 @@ def test_http_galat_antrean_menyembunyikan_lencana_dan_menampilkan_alert(transfe
     assert "Antrean tidak bisa dimuat" in isi and 'role="alert"' in isi
     assert 'href="/admin">Coba lagi' in isi
     assert "supaya tidak tampil nol yang keliru" in isi
+    assert "Basis data pembayaran sibuk" in isi and "Cadangan belum terbaca" not in isi
     assert 'admin-nav-badge">' not in isi
 
 
@@ -424,3 +426,14 @@ def test_grup_guru_menuju_ketersediaan_dan_tombol_buka_grup():
     isi = H.render(H.RingkasHariIni(), antrean=antrean)
     assert '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/jadwal/kapasitas">Lihat semua 5</a>' in isi
     assert '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/jadwal/kapasitas">Buka Guru</a>' in isi
+
+
+def test_cta_izin_dan_tawaran_guru_ikut_mockup(monkeypatch):
+    monkeypatch.setattr(antrean_izin, "jumlah_izin_tanpa_pengganti", lambda _sekarang: 1)
+    monkeypatch.setattr(antrean_izin, "jumlah_tawaran_belum_dijawab", lambda: 1)
+    monkeypatch.setattr(antrean_izin, "jumlah_tawaran_lewat_ingat", lambda _sekarang: 0)
+
+    butir = antrean_izin.butir_guru(SEKARANG, menunggu=1)
+
+    assert [item.cta for item in butir] == ["Tinjau", "Cari pengganti", "Lihat"]
+    assert butir[2].jalur == antrean_izin.JALUR_PENGGANTI
