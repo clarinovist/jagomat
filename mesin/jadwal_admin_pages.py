@@ -92,7 +92,7 @@ KUNCI_LUAR_JAM = "luar_jam"
 STRIP = "—"
 COPY_TANPA_KELOMPOK = "Belum ada kelompok Mini Class. Buat kelompok dulu di halaman antrean."
 COPY_SESI_KOSONG = "Belum ada pertemuan."
-COPY_TANPA_ANGGOTA = "Belum ada anak ditempatkan di kelompok ini."
+COPY_TANPA_ANGGOTA = "Belum ada anggota."
 COPY_BELUM_AKTIF = "Jadwal bisa dibuat setelah bukti transfer disetujui (paket aktif)."
 COPY_LEPAS = ("Lepas penempatan anak ini? Private hanya bisa dilepas sebelum pertemuan pertama; sesinya ikut dihapus. "
               "Mini Class bisa dilepas kapan saja; sesi kelompok tetap milik kelompok. "
@@ -564,8 +564,8 @@ def _baris_sesi(sesi: Sequence[Mapping], token_ubah, token_batal, *, bisa_ubah: 
         if rinci:
             baris.append('<tr><td data-l="Ke">%d</td><td data-l="Waktu (WIB)">%s</td><td data-l="Status">%s</td>'
                          '<td data-l="Hadir">%s</td><td data-l="Aksi">%s</td></tr>'
-                         % (s["ke"], _e(_waktu(s["mulai"])), _e(status), _e(_teks_hadir(kehadiran.get(s["ke"]))),
-                            aksi))
+                         % (s["ke"], _e(_waktu(s["mulai"])), _e(status),
+                            _e(_teks_hadir(kehadiran.get(s["ke"]))), aksi))
         else:
             baris.append("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>"
                          % (s["ke"], _e(_waktu(s["mulai"])), _e(status), aksi))
@@ -689,12 +689,12 @@ def _tab_kelompok(kid: str, tab: str, jumlah_anggota: int, jumlah_tunggu) -> str
         "anggota": COPY_TAB_ANGGOTA % jumlah_anggota,
         "tunggu": (COPY_TAB_TUNGGU_GAGAL if jumlah_tunggu is None else COPY_TAB_TUNGGU % jumlah_tunggu),
     }
-    chip = []
+    tab_html = []
     for nilai in TAB_KELOMPOK:
         alamat = "%s?id=%s" % (RUTE_KELOMPOK, _e(kid)) + ("" if nilai == "pertemuan" else "&amp;tab=" + nilai)
-        chip.append('<a class="admin-chip"%s href="%s">%s</a>' % (
-            ' aria-current="true"' if nilai == tab else "", alamat, _e(label[nilai])))
-    return '<nav class="admin-chip-baris" aria-label="Bagian kelompok">%s</nav>' % "".join(chip)
+        tab_html.append('<a class="admin-tab"%s href="%s">%s</a>' % (
+            ' aria-current="page"' if nilai == tab else "", alamat, _e(label[nilai])))
+    return '<nav class="admin-tab-baris" aria-label="Bagian kelompok">%s</nav>' % "".join(tab_html)
 
 
 def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
