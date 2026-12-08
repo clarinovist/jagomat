@@ -74,7 +74,7 @@ def _item_transfer_satu(transfer, sekarang: float, judul: str = "Transfer menung
         "mendesak", judul,
         "%s · %s. Cocokkan dengan mutasi rekening sebelum menyetujui." % (nominal, unggah),
         "%s?order=%s" % (rute, transfer.order_id),
-        "Periksa bukti", "Order", _ringkas_ref(transfer.order_id), _umur_hari(waktu_unggah, sekarang),
+        "Periksa", "Order", _ringkas_ref(transfer.order_id), _umur_hari(waktu_unggah, sekarang),
     )
 
 
@@ -130,7 +130,7 @@ def _item_belum_ditempatkan(peserta) -> Tuple[ItemAntrean, ...]:
     return tuple(
         ItemAntrean("penting", "%s · %s belum ditempatkan" % (admin_antrean_nama.nama_anak(nama, p.siswa_id),
                                                              p.nama_paket),
-                    KALIMAT_BELUM_DITEMPATKAN, JALUR_BELUM_DITEMPATKAN, "Buka paket belajar")
+                    KALIMAT_BELUM_DITEMPATKAN, JALUR_BELUM_DITEMPATKAN, "Tempatkan")
         for p in peserta)
 
 

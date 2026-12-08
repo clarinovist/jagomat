@@ -104,7 +104,7 @@ def test_pesan_wa_siap_menjadi_satu_baris_per_pesan_dan_menambah_total(monkeypat
     wa = [i for i in hasil.semua if i.jalur == JALUR_WA]
     assert [i.judul for i in wa] == [
         "Anak terdaftar · Anak Satu", "Anak terdaftar · Anak Dua", "Anak terdaftar · Anak Tiga"]
-    assert all(i.tingkat == "tinjau" and i.cta == "Buka Pesan WhatsApp" for i in wa)
+    assert all(i.tingkat == "tinjau" and i.cta == "Kirim" for i in wa)
     assert hasil.total == 3 and hasil.wa_siap == 3
 
 

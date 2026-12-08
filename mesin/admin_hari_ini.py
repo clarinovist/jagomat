@@ -39,6 +39,8 @@ BATAS_HARI_PAKET = 7
 DETIK_PER_HARI = 86_400
 MAKS_BARIS_GRUP = 4
 KARTU_GAGAL = "belum terbaca"
+COPY_PEMASUKAN_KOSONG = "belum ada pembayaran lunas"
+COPY_PAKET_KOSONG = "—"
 JALUR_ANAK = "/admin?section=siswa"
 JALUR_SAKELAR = "/admin/sakelar"
 JALUR_PESANAN = "/admin/pesanan"
@@ -134,6 +136,16 @@ def hitung_paket(daftar: Iterable[Tuple[str, Optional[str]]], sekarang: float) -
     return aktif, privat, mini, habis
 
 
+def keterangan_pemasukan(jumlah: int) -> str:
+    """Keterangan kartu pemasukan: jumlah pembayaran lunas, atau kalimat kosong bila belum ada (mockup)."""
+    return "%d pembayaran lunas" % jumlah if jumlah else COPY_PEMASUKAN_KOSONG
+
+
+def rincian_paket(privat: int, mini: int, aktif: int) -> str:
+    """Keterangan kartu paket aktif: rincian Private dan Mini Class, atau "—" bila tidak ada paket aktif (mockup)."""
+    return "%d Private · %d Mini Class" % (privat, mini) if aktif else COPY_PAKET_KOSONG
+
+
 def _baca_pemasukan(path_admin, sekarang: float):
     """(total, jumlah) lunas bulan WIB berjalan; None bila satu jenis tidak terbaca atau waktunya hilang."""
     hasil_lunas = pemasukan.baca_lunas(path_admin, sekarang)
@@ -168,14 +180,14 @@ def baca(path_admin, sekarang: float) -> RingkasHariIni:
         kartu_pemasukan = Kartu()
     else:
         total, jumlah = hasil_pemasukan
-        kartu_pemasukan = Kartu(total, "%d pembayaran lunas" % jumlah, uang=True)
+        kartu_pemasukan = Kartu(total, keterangan_pemasukan(jumlah), uang=True)
 
     if daftar_paket is None:
         kartu_aktif = Kartu()
         kartu_habis = Kartu()
     else:
         aktif, privat, mini, habis = hitung_paket(daftar_paket, sekarang)
-        kartu_aktif = Kartu(aktif, "%d Private · %d Mini Class" % (privat, mini))
+        kartu_aktif = Kartu(aktif, rincian_paket(privat, mini, aktif))
         kartu_habis = Kartu(habis, tautan=JALUR_ANAK, label_tautan="Lihat anak")
     return RingkasHariIni(kartu_pemasukan, kartu_aktif, kartu_habis)
 
@@ -230,13 +242,16 @@ def _label_prioritas(item) -> Tuple[str, str]:
     return tingkat, LABEL_PRIORITAS[tingkat]
 
 
-def _umur(item) -> str:
+def _umur(item, telat: bool) -> str:
+    """Umur butir: "lewat 24 jam" hanya untuk bukti transfer yang menunggu (mockup), selain itu hitungan hari saja."""
     umur = item.umur_hari
     if umur is None:
         return '<span class="admin-sr">Umur tidak tersedia</span>'
     if umur <= 0:
         return '<span class="admin-umur">Hari ini</span>'
-    return ('<span class="admin-umur admin-umur-telat">lewat 24 jam · %d hari</span>' % umur)
+    if telat:
+        return '<span class="admin-umur admin-umur-telat">lewat 24 jam · %d hari</span>' % umur
+    return '<span class="admin-umur">%d hari</span>' % umur
 
 
 def _kelas_cta(item, tingkat: str) -> str:
@@ -259,7 +274,7 @@ def _baris(item, tandai_guru: Optional[Mapping[str, str]] = None) -> str:
         '<span class="admin-urgensi admin-urgensi-%s"><span aria-hidden="true">●</span> %s</span>'
         '<div class="admin-antrean-isi"><h3>%s</h3><p>%s</p></div>%s'
         '%s<a class="%s" href="%s">%s</a></li>'
-        % (tingkat, _e(label), _e(item.judul), _e(item.deskripsi), _umur(item),
+        % (tingkat, _e(label), _e(item.judul), _e(item.deskripsi), _umur(item, grup_item(item) == "bukti"),
            _tombol_tandai(item, tandai_guru), _kelas_cta(item, tingkat), _e(item.jalur), _e(item.cta))
     )
 
@@ -296,7 +311,7 @@ def _kartu_angka(judul: str, kartu: Kartu) -> str:
         angka = rupiah(kartu.nilai) if kartu.uang else str(kartu.nilai)
         keterangan = ('<span>%s</span>' % _e(kartu.keterangan)) if kartu.keterangan else ""
         rincian = ('<span>%s</span>' % _e(kartu.rincian)) if kartu.rincian else ""
-        tautan = ('<a class="admin-tautan" href="%s">%s</a>' % (_e(kartu.tautan), _e(kartu.label_tautan))
+        tautan = (admin_pola.tombol_baris(kartu.label_tautan, kartu.tautan)
                   if kartu.tautan and kartu.label_tautan else "")
         isi = '<div><strong>%s</strong>%s%s</div>' % (_e(angka), keterangan, rincian)
     return ('<article class="admin-kartu admin-stat"><h2>%s</h2>%s%s</article>'
@@ -335,8 +350,7 @@ def render(ringkas: RingkasHariIni, *, antrean=None, status_layanan=None, galat_
             antrean_html = "".join(_kartu_grup(judul, jalur, isi, tandai_guru) for _kunci, judul, jalur, isi in grup)
     layanan = (
         '<section class="admin-kartu admin-status-baris" aria-label="Kondisi layanan">'
-        '<h2>Kondisi layanan</h2>%s'
-        '<a class="admin-tombol admin-tombol-sekunder" href="%s">Sakelar fitur</a></section>'
-        % (_chip_layanan(status_layanan), _e(JALUR_SAKELAR))
+        '<h2>Kondisi layanan</h2>%s%s</section>'
+        % (_chip_layanan(status_layanan), admin_pola.tombol_baris("Sakelar fitur", JALUR_SAKELAR))
     )
     return '<div class="admin-hari-ini admin-ringkasan">%s%s%s</div>' % (kartu, antrean_html, layanan)

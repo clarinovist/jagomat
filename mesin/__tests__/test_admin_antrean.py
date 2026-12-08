@@ -194,7 +194,7 @@ def test_transfer_menunggu_jadi_item_mendesak_pertama_dengan_nominal_dan_jalur(m
     assert pertama.tingkat == "mendesak" and pertama.judul == "Transfer menunggu verifikasi"
     assert "Rp49.007" in pertama.deskripsi and "18 Nov 2026, 17.00 WIB" in pertama.deskripsi
     assert pertama.jalur == "/admin/pesanan/verifikasi?order=ord_" + "a" * 32
-    assert pertama.cta == "Periksa bukti" and pertama.ref_awalan == "Order"
+    assert pertama.cta == "Periksa" and pertama.ref_awalan == "Order"
     assert pertama.ref == "ord_aaaa…aaaaaa" and pertama.umur_hari == 2
     assert "Rp49.123" in kedua.deskripsi and kedua.umur_hari == 1
     assert hasil.transfer_menunggu == 2 and hasil.mendesak == 2

@@ -50,7 +50,7 @@ def jumlah_siap(sekarang: float) -> int:
 def _baris(item: dict) -> ItemAntrean:
     momen = wa_antrean.LABEL.get(item.get("momen"), LABEL_MOMEN_CADANGAN)
     return ItemAntrean("tinjau", "%s · %s" % (momen, item.get("nama") or "Anak"), KALIMAT_PESAN_WA,
-                       JALUR_PESAN_WA, "Buka Pesan WhatsApp")
+                       JALUR_PESAN_WA, "Kirim")
 
 
 def butir(siap: Iterable[dict]) -> Tuple[ItemAntrean, ...]:

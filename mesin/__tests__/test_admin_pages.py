@@ -155,7 +155,7 @@ def test_ringkasan_hierarki_grup_prioritas_dan_escape_nama():
     assert '<span aria-hidden="true">●</span> Mendesak' in isi
     assert '<span aria-hidden="true">●</span> Penting' in isi
     assert '<span aria-hidden="true">●</span> Ringan' in isi
-    assert "lewat 24 jam · 23 hari" in isi
+    assert '<span class="admin-umur">23 hari</span>' in isi  # "lewat 24 jam" hanya untuk butir bukti transfer
     assert 'Ari &lt;b&gt; belum punya login' in isi and 'Ari <b> belum' not in isi
     assert 'href="/admin?section=siswa&amp;id=7"' in isi
     assert "Kondisi layanan" in isi and "Pendaftaran ditutup" in isi
