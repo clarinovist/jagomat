@@ -163,7 +163,9 @@ def test_lembaga_kosong_menampilkan_langkah_berikutnya(server):
     assert "Belum ada lembaga" in isi
     assert "Buat lembaga supaya guru bisa dikelompokkan" in isi
     assert 'href="/admin/lembaga?baru=1"' in isi
-    assert isi.count("+ Buat lembaga") == 1  # satu pintu: tombol kepala, tanpa tombol ketiga
+    # Mockup: keadaan kosong punya tombol "+ Buat lembaga" sendiri, selain tombol kepala (dua pintu, satu tujuan).
+    assert isi.count("+ Buat lembaga") == 2
+    assert 'href="/admin/lembaga?baru=1">+ Buat lembaga</a>' in isi.split("Belum ada lembaga", 1)[1]
 
 
 # --- Topik Cek: satu-satunya form adalah label --------------------------------------------

@@ -112,7 +112,7 @@ def _form_lepas(token: TokenLembaga, lembaga_id: int, guru: str) -> str:
         '<form class="admin-form-cari admin-lembaga-lepas" method="post" action="%s/lepas" '
         'data-konfirmasi="%s">%s<input type="hidden" name="guru" value="%s">'
         '<p class="admin-meta">%s</p>%s'
-        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Lepas</button></form>'
+        '<button class="admin-tombol admin-tombol-sekunder" type="submit">Lepas dari lembaga</button></form>'
     ) % (
         RUTE,
         e(teks_konfirmasi_lepas(guru, token.anak_guru.get(guru, 0))),
@@ -338,7 +338,7 @@ def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[Toke
             _kartu(b, a, token, calon, jumlah(b), (riwayat or {}).get(int(b["id"]), ()), sejak)
             + _zona_bahaya(token, b) for b, a in lembaga)
     else:
-        isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG)
+        isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG, aksi_kepala(token))
     catatan = '<p class="admin-meta admin-catatan-garis">%s</p>' % e(COPY_CATATAN)
     return _form_buat(token, calon, buka_buat) + isi + catatan
 
