@@ -45,7 +45,9 @@ COPY_TANDAI_GURU = "Tandai terkirim"
 COPY_SUDAH_HUBUNGI = "Sudah saya hubungi"
 KELAS_TOMBOL_HARI_INI = "admin-tombol admin-tombol-kecil"
 _log = logging.getLogger(__name__)
-COPY_BERLAKU_TEMPLAT = "Perubahan berlaku untuk pesan di antrean berikutnya; riwayat disimpan."
+COPY_BERLAKU_TEMPLAT = "Berlaku untuk pesan berikutnya; versi lama tersimpan di riwayat."
+JUDUL_GALAT_TEMPLAT = "Templat tidak bisa dimuat"
+COPY_GALAT_TEMPLAT = "Pesan di antrean tetap memakai templat terakhir."
 COPY_ISIAN_TEMPLAT = ("Templat tidak sah: 20-700 karakter, wajib memuat {nama} dan {url}, penanda lain hanya {ke}. "
                       "Tidak ada yang diubah.")
 SECTION = "pesan_wa"
@@ -71,9 +73,9 @@ COPY_PERBAIKAN_NOMOR = "Perbaiki nomor"
 COPY_BUAT_TAUTAN = "Buat tautan"
 COPY_TERTAHAN = "Tertahan"
 COPY_LIHAT_PESAN = "Lihat pesan"
-CONTOH_NAMA = "Anak Contoh"
-CONTOH_URL = "https://jagomat.id/ortu/contoh-tautan"
-CONTOH_KE = "3"
+CONTOH_NAMA = "Anak Contoh Satu"
+CONTOH_URL = "jagomat.id/ortu/••••••"
+CONTOH_KE = "5"
 COPY_KONFLIK = "Pesan ini sudah tidak ada di antrean. Muat ulang halaman."
 COPY_LAYANAN = "Antrean pesan belum siap. Coba lagi beberapa saat; tidak ada yang diubah."
 _GALAT_LAYANAN = (admin_store_core.StoreBelumSiap, sqlite3.Error, OSError)
@@ -194,7 +196,7 @@ def _penanda() -> str:
 
 def _pratinjau(teks: str) -> str:
     isi = wa_templat.isi(teks, {"nama": CONTOH_NAMA, "url": CONTOH_URL, "ke": CONTOH_KE})
-    return ('<p class="admin-meta">Pratinjau dengan nama anak contoh:</p>'
+    return ('<p class="admin-meta">Pratinjau</p>'
             '<div class="admin-pratinjau" aria-label="Pratinjau pesan">%s</div>' % _e(isi))
 
 
@@ -220,7 +222,7 @@ def _id_ubah_templat(momen: str) -> str:
 
 def _tautan_ubah_templat(momen: str, label: str) -> str:
     """Tautan ke baris terbuka di bawah momennya (`:target`, tanpa JavaScript), seperti tautan Ubah di Harga."""
-    return '<a class="admin-tautan admin-tautan-kecil" href="#%s">%s</a>' % (_id_ubah_templat(momen), _e(label))
+    return admin_pola.tombol_baris(label, "#" + _id_ubah_templat(momen))
 
 
 def _isi_ubah_templat(teks: str, token) -> str:
@@ -513,7 +515,7 @@ def _get_templat(penangan, principal) -> None:
     except PermissionError:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
-        return _kirim_templat(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
+        return _kirim_templat(penangan, principal, admin_pola.galat_kartu(JUDUL_GALAT_TEMPLAT, COPY_GALAT_TEMPLAT), 503)
     _kirim_templat(penangan, principal, bagian_templat(templat, token_templat))
 
 

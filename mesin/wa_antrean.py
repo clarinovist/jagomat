@@ -45,8 +45,8 @@ GURU_BARU = "guru_baru"  # ganti guru permanen admin untuk Private (satu momen p
 KURSI = "kursi"  # tawaran kursi Mini ke urutan daftar tunggu (T4c-2): teks TEMPLAT + keterangan kelompok
 TAWAR_JAM = "tawar_jam"  # tawaran jam Private (F2): teks dibentuk `jadwal_private_tawaran_antrean`, bukan TEMPLAT
 LABEL = {DAFTAR: "Anak terdaftar", CATATAN: "Catatan les baru", TAGIHAN: "Tagihan terbit", PAKET: "Paket selesai",
-         GANTI: "Guru pengganti", ULANG: "Jadwal ulang (guru izin)", TENGGAT: "Tenggat tugas lewat",
-         BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti transfer perlu diunggah ulang",
+         GANTI: "Guru pengganti", ULANG: "Jadwal ulang", TENGGAT: "Tenggat tugas lewat",
+         BUKTI_SETUJU: "Bukti transfer disetujui", BUKTI_TOLAK: "Bukti perlu diunggah ulang",
          TAWAR_JAM: "Tawaran jam", KURSI: "Kursi kosong ditawarkan",
          GURU_BARU: "Guru baru (ganti permanen)"}
 # Templat BAWAAN (draf, bisa diganti admin di /admin/kelas/pesan-wa lewat `wa_templat`).

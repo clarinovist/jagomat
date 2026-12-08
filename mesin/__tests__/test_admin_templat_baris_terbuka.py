@@ -52,7 +52,7 @@ def test_sesi_baca_saja_hanya_pratinjau_tanpa_form_dan_label_lihat():
 
     # Assert
     assert ">Lihat</a>" in isi and 'name="teks"' not in isi
-    assert "Pratinjau dengan nama anak contoh" in isi
+    assert "Pratinjau" in isi and "Anak Contoh Satu" in isi
 
 
 def test_bagian_templat_memberi_satu_baris_terbuka_unik_per_momen():
