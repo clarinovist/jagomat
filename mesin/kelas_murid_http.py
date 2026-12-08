@@ -198,14 +198,19 @@ def _kode_kueri(jalur_penuh: str):
 
 # --- GET ---------------------------------------------------------------------------------
 
-def _kabar_aktif(kon, akun_id: str, siswa_id: int, kini: str) -> str:
-    """Kalimat 'aktif sampai' untuk paket yang sedang aktif (satu per baris), atau ''."""
-    kalimat = []
+def _berakhir_aktif(kon, akun_id: str, siswa_id: int, kini: str) -> dict:
+    """{kode paket: akhir masa aktif} untuk paket yang sedang aktif, urut katalog."""
+    hasil = {}
     for paket in katalog.DAFTAR_PAKET:
         berakhir = store.berakhir_aktif(kon, akun_id, siswa_id, paket.kode, kini)
         if berakhir is not None:
-            kalimat.append(halaman.kalimat_aktif(paket.nama, berakhir))
-    return " ".join(kalimat)
+            hasil[paket.kode] = berakhir
+    return hasil
+
+
+def _kabar_aktif(aktif: dict) -> str:
+    """Kalimat 'aktif sampai' untuk paket yang sedang aktif (satu per baris), atau ''."""
+    return " ".join(halaman.kalimat_aktif(katalog.ambil(kode).nama, berakhir) for kode, berakhir in aktif.items())
 
 
 def _dibatalkan_per_paket(kon, akun_id: str, siswa_id: int, kini: str) -> dict:
@@ -219,12 +224,18 @@ def _dibatalkan_per_paket(kon, akun_id: str, siswa_id: int, kini: str) -> dict:
 
 
 def _bacaan_daftar(kon, akun_id: str, siswa_id: int, kini: str):
-    """Bacaan DB halaman daftar: tagihan terbuka, kartu paket, paket yang baru dihapus, tabel catatan terpasang, dan kabar."""
+    """Bacaan DB halaman daftar: tagihan terbuka, kartu paket, paket yang baru dihapus, tabel catatan terpasang, dan kabar.
+
+    Paket yang sedang aktif tidak ditawarkan lagi di daftar "Lihat paket lain" (8 Des 2026): perpanjangan lewat banner
+    Perpanjang di halaman orang tua (`/pembayaran?produk=lanjut`), bukan dari daftar ini. Server tetap menerima tagihan.
+    """
+    aktif = _berakhir_aktif(kon, akun_id, siswa_id, kini)
+    kartu = [x for x in store.kartu_paket(kon, akun_id, siswa_id, kini) if x.paket.kode not in aktif]
     return (store.tagihan_terbuka_semua(kon, akun_id, siswa_id, kini),
-            store.kartu_paket(kon, akun_id, siswa_id, kini),
+            kartu,
             _dibatalkan_per_paket(kon, akun_id, siswa_id, kini),
             cat.terpasang(kon),
-            _kabar_aktif(kon, akun_id, siswa_id, kini))
+            _kabar_aktif(aktif))
 
 
 def _jadwal_anak(akun_id: str, siswa_id: int, kini: str):

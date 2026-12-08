@@ -411,11 +411,14 @@ def test_ditolak_boleh_unggah_ulang(dua):
     assert "Bukti sudah kami terima" in teks(tagihan_halaman(dua, dua.a, "mini")[1])
 
 
-def test_setuju_halaman_aktif_sampai_tanggal_dan_boleh_perpanjang(dua):
+def test_setuju_halaman_aktif_sampai_tanggal_dan_paket_lain_tetap_ditawarkan(dua):
     oid = buat_dan_unggah(dua, dua.a)
     setujui(oid)
-    t = teks(halaman(dua, dua.a))
+    isi = halaman(dua, dua.a)
+    t = teks(isi)
     assert "aktif sampai 23 Des 2026" in t and "Daftar paket ini" in t
+    # Paket yang sedang aktif (Mini) tidak ditawarkan lagi di "Lihat paket lain"; paket lain (Private) tetap (8 Des 2026)
+    assert "<h3>Mini Class</h3>" not in isi and "<h3>Private</h3>" in isi
     assert baca_admin("SELECT COUNT(*) AS n FROM kelas_akses")[0]["n"] == 1
 
 
