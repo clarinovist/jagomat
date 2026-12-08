@@ -809,3 +809,36 @@ def test_form_buat_keluarga_tanpa_isian_identik_dengan_keluaran_lama():
     assert admin_pages.form_buat_keluarga(
         "CSRF-X", "TOKEN-X", lembaga=[(1, "Lembaga <A>"), (7, 'Bimbel "B"')],
         isian=None, galat="") == isi
+
+
+def _baca_gagal(kon):
+    import sqlite3
+    raise sqlite3.OperationalError("database is locked")
+
+
+# Mockup 8 Des (galatKartu): daftar lembaga yang gagal dibaca menampilkan kartu galat, bukan daftar kosong.
+def test_daftar_lembaga_gagal_baca_tampil_kartu_galat_503(siap, monkeypatch):
+    # Arrange
+    monkeypatch.setattr(L, "daftar_lembaga", _baca_gagal)
+
+    # Act
+    kode, isi, _ = _minta(siap, "/admin/lembaga", cookie=siap.token)
+
+    # Assert
+    assert kode == 503
+    assert "Lembaga tidak bisa dimuat" in isi and 'role="alert"' in isi
+    assert "Belum ada lembaga" not in isi
+
+
+# Mockup 8 Des: copy dan susunan form lembaga (koordinator, tambah guru, bubarkan) ikut mockup; sandi admin tetap ada.
+def test_copy_lembaga_ikut_mockup_dan_sandi_tetap_di_form():
+    import admin_lembaga_pages as P
+    token = P.TokenLembaga(csrf="c", buat="b", tambah={1: "tinjauan"}, bubarkan={1: "tinjauan"})
+    koordinator = P._koordinator({"pemilik": "Guru A", "id": 1}, 1, ())
+    zona = P._form_bubarkan(token, 1, "Les Satu")
+    tambah = P._form_tambah(token, 1, ["guru-a"])
+    assert "melihat ringkasan lembaga, boleh memindahkan anak antar guru</span>" in koordinator
+    assert 'placeholder="Les Satu"' in zona and "Bubarkan…" in zona
+    assert "Ketik nama lembaga untuk memastikan." in zona and "<label>Sandi admin<input" in zona
+    assert tambah.index("Buat akun guru baru") < tambah.index(">Tambah</button>")
+    assert "<label>Sandi admin<input" in tambah

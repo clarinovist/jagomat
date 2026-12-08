@@ -162,8 +162,11 @@ def tangani_get(penangan, jalur) -> bool:
     except ValueError:
         h._tidak_ada(penangan)
         return True
-    except sqlite3.Error:
-        h._galat(penangan, 503, "Layanan admin belum siap.")
+    except sqlite3.Error as galat:
+        _log.warning("Lembaga: daftar tidak terbaca (%s)", type(galat).__name__)
+        h._kirim_privat(penangan, h._halaman_admin(
+            principal, "lembaga", ui.halaman_galat(), penangan=penangan,
+            judul=JUDUL, subjudul=SUBJUDUL, skrip=True), 503, skrip=True)
         return True
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "lembaga",

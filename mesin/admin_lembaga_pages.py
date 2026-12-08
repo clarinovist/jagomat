@@ -79,7 +79,7 @@ def _tersembunyi(csrf: str, tinjauan: str, lembaga_id: Optional[int] = None) -> 
 
 
 def _kolom_sandi() -> str:
-    return ('<label>Sandi admin saat ini<input type="password" name="reauth" required '
+    return ('<label>Sandi admin<input type="password" name="reauth" required '
             'autocomplete="current-password"></label>')
 
 
@@ -95,11 +95,11 @@ def _form_buat(token: Optional[TokenLembaga], calon: Sequence[str], buka: bool =
     return (
         '<section class="admin-kartu admin-lembaga-buat" id="%s"%s><h2>Buat lembaga</h2>'
         '<form class="admin-lembaga-baris-form" method="post" action="%s/buat">%s'
-        '<label>Nama lembaga (maksimal %d huruf)<input name="nama" maxlength="%d" required></label>'
+        '<label>Nama lembaga<input name="nama" maxlength="%d" required></label>'
         '<label>Koordinator (guru)<select name="pemilik" required>%s</select></label>%s'
         '<button class="admin-tombol" type="submit">Buat lembaga</button></form></section>'
     ) % (
-        ID_FORM_BUAT, sembunyi, RUTE, _tersembunyi(token.csrf, token.buat), BATAS_NAMA, BATAS_NAMA,
+        ID_FORM_BUAT, sembunyi, RUTE, _tersembunyi(token.csrf, token.buat), BATAS_NAMA,
         _pilihan(calon), _kolom_sandi(),
     )
 
@@ -158,7 +158,7 @@ def _bagian_anggota(token: TokenLembaga, lembaga_id: int, anggota: Tuple[str, ..
 
 
 # Tombol "Tambah guru" hanya mengikat akun guru yang sudah ada; akun barunya dibuat lewat alur Buat akun guru (butir QA #5).
-_TAUTAN_BUAT_GURU = '<a class="admin-tautan" href="/admin/tinjau?aksi=account_teacher_create&amp;dari=lembaga">Buat akun guru baru</a>'
+_TAUTAN_BUAT_GURU = '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_teacher_create&amp;dari=lembaga">Buat akun guru baru</a>'
 
 
 def _form_tambah(token: TokenLembaga, lembaga_id: int, calon: Sequence[str]) -> str:
@@ -172,8 +172,7 @@ def _form_tambah(token: TokenLembaga, lembaga_id: int, calon: Sequence[str]) -> 
         '<div class="admin-bagian admin-lembaga-bagian">'
         '<form class="admin-lembaga-baris-form" method="post" action="%s/anggota">%s'
         '<label>Tambah guru yang belum bergabung<select name="guru" required>%s</select></label>%s'
-        '<button class="admin-tombol" type="submit">Tambah</button></form>'
-        '<p class="admin-meta">Guru belum ada di daftar? %s</p></div>'
+        '%s<button class="admin-tombol" type="submit">Tambah</button></form></div>'
     ) % (RUTE, _tersembunyi(token.csrf, tinjauan, lembaga_id), _pilihan(calon), _kolom_sandi(),
          _TAUTAN_BUAT_GURU)
 
@@ -185,10 +184,9 @@ def _form_bubarkan(token: TokenLembaga, lembaga_id: int, nama: str) -> str:
     return (
         '<form class="admin-lembaga-baris-form" method="post" action="%s/bubarkan" '
         'data-konfirmasi="%s">%s'
-        '<p class="admin-meta">Keanggotaan dihapus; akun guru tidak ikut terhapus, anak tetap milik gurunya, '
-        'dan jejak pemindahan tetap tersimpan. Ketik nama lembaga persis (<strong>%s</strong>) untuk memastikan.</p>'
-        '<label>Nama lembaga<input name="konfirmasi_nama" autocomplete="off" required></label>%s'
-        '<button class="admin-tombol admin-bahaya" type="submit">Bubarkan lembaga</button></form>'
+        '<p class="admin-meta">Keanggotaan dihapus; anak tetap milik gurunya. Ketik nama lembaga untuk memastikan.</p>'
+        '<input name="konfirmasi_nama" aria-label="Ketik nama lembaga" placeholder="%s" autocomplete="off" required>%s'
+        '<button class="admin-tombol admin-bahaya" type="submit">Bubarkan…</button></form>'
     ) % (
         RUTE,
         e("Bubarkan lembaga %s? Keanggotaan dihapus; anak tetap milik gurunya masing-masing "
@@ -227,8 +225,8 @@ def _koordinator(baris, lembaga_id: int, anggota: Sequence[str]) -> str:
     return (
         '<div class="admin-pihak"><span class="admin-pihak-peran">Koordinator</span>'
         '<div class="admin-pihak-isi"><strong>%s</strong>'
-        '<span class="admin-meta">Pemilik les · melihat ringkasan lembaga dan boleh memindahkan '
-        'anak antar guru lembaganya</span>%s</div></div>' % (
+        '<span class="admin-meta">melihat ringkasan lembaga, boleh memindahkan '
+        'anak antar guru</span>%s</div></div>' % (
             e(baris["pemilik"]), _form_pilih_koordinator(lembaga_id, anggota))
     )
 
@@ -343,6 +341,15 @@ def halaman(lembaga: Sequence[tuple], calon: Sequence[str], token: Optional[Toke
         isi = admin_pola.kosong("Belum ada lembaga", COPY_KOSONG)
     catatan = '<p class="admin-meta admin-catatan-garis">%s</p>' % e(COPY_CATATAN)
     return _form_buat(token, calon, buka_buat) + isi + catatan
+
+
+COPY_GALAT_JUDUL = "Lembaga tidak bisa dimuat"
+COPY_GALAT_KALIMAT = "Coba lagi sebentar lagi."
+
+
+def halaman_galat() -> str:
+    """Kartu galat saat daftar lembaga gagal dibaca (mockup galatKartu): bukan daftar kosong."""
+    return admin_pola.galat_kartu(COPY_GALAT_JUDUL, COPY_GALAT_KALIMAT)
 
 
 def aksi_kepala(token: Optional[TokenLembaga]) -> str:
