@@ -162,7 +162,13 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-nomor b {{ font-size: 1.05rem; line-height: 1.2; }}
 .la-nomor span {{ font: 700 0.68rem {T.FONT_BODY}; }}
 .la-nomor.ragu {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; border-color: {T.AKSEN_MURID_AMBER}; }}
-.la-nomor.kosong {{ background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; border-color: {T.BORDER_VARIAN}; }}
+.la-nomor.kosong {{ background: {T.LATAR_KARTU}; color: {T.ANAK_NETRAL_TEKS}; border-color: {T.ANAK_BORDER_PIL}; border-style: dashed; }}
+/* Mockup Ruang Anak K6: tiap butir catatan guru = kartu kecil; komentar baris kecil di bawahnya. */
+.la-komentar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.la-komentar li {{ padding: {T.SP_3}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU};
+  background: {T.LATAR_KARTU}; line-height: 1.45; }}
+.la-komentar li b {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.la-komentar li small {{ display: block; margin-top: 2px; color: {T.TEKS_SUBTLE}; font-size: {T.UKURAN_TEKS_META}; }}
 .la-info {{ background: {T.ANAK_INFO_LATAR}; color: {T.ANAK_INFO_TEKS}; border-radius: {T.RADIUS_KARTU};
   padding: {T.SP_3}; font-size: {T.UKURAN_TEKS_CATATAN}; display: flex; flex-direction: column; gap: {T.SP_2}; }}
 .la-info.kuning {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}

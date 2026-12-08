@@ -61,6 +61,15 @@ a.ortu-tombol-st {{ display: inline-flex; align-items: center; justify-content: 
 .ortu-banner-st {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0; padding: {T.SP_3} {T.SP_4};
   background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; border: {T.TEBAL_GARIS} solid {T.BORDER_GALAT}; border-radius: {T.RADIUS_KARTU};
   font-size: {T.UKURAN_TEKS_BANTUAN}; }}
+/* Mockup Halaman Orang Tua O9: kartu Peta lunas yang laporannya belum terbit = bingkai amber + kotak amber berikon. */
+.ortu-kartu-st.ortu-pesanan-tunggu-st {{ display: grid; grid-template-columns: 1fr auto; align-items: center; gap: {T.SP_3};
+  border: 2px solid {T.AKSEN_MURID_AMBER}; }}
+.ortu-pesanan-tunggu-st > :not(h2):not(:nth-child(2)) {{ grid-column: 1 / -1; }}
+.ortu-pesanan-tunggu-st > h2 {{ margin: 0; }}
+.ortu-tunggu-laporan-st {{ display: flex; gap: {T.SP_3}; align-items: center; margin: 0; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU};
+  background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; font-weight: 700; line-height: 1.45;
+  font-size: {T.UKURAN_TEKS_LABEL}; }}
+.ortu-tunggu-laporan-st .ortu-ubin-ik {{ background: {T.LATAR_KARTU}; }}
 .ortu-banner-st a {{ color: inherit; font-weight: 700; text-decoration: underline; }}
 /* Banner berikon (mockup O2/O7): tiap baris kartu sendiri dengan ubin ikon putih; wadah <p> jadi tumpukan polos. */
 .ortu-banner-st:has(.ortu-banner-baris) {{ flex-direction: column; align-items: stretch; padding: 0; background: none; border: 0; }}

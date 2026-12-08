@@ -25,6 +25,7 @@ import laporan_perkembangan
 import orang_tua_kartu_les as kartu_les
 import orang_tua_peta_kartu as kartu_peta
 import orang_tua_pintu as pintu
+import ortu_ikon
 import paket_belajar_katalog as katalog
 import riwayat_pembayaran
 import topik_awam
@@ -318,15 +319,18 @@ def _kartu_lunas(purna, laporan_terbit: bool, tautan_paket: bool, harga_kelas: d
     lencana = COPY_PESANAN_LUNAS_TERBIT if terbit else pesanan_pages.COPY_STATUS[pesanan_pages.STATUS_SUDAH_DIBAYAR][0]
     urutan = kartu_peta.fokus(peta)
     fokus = kartu_peta.kalimat_fokus(urutan)
-    isi = C.lencana(lencana, "hijau") + (f'<p class="ortu-fokus-st">{_e(fokus)}</p>' if fokus else
-                                          f'<p>{_e(_teks_lunas(terbit))}</p>')
+    tunggu = not terbit and not fokus   # mockup Halaman Orang Tua O9: kalimat tunggu laporan di kotak amber berikon jam
+    teks_lunas = (f'<p class="ortu-tunggu-laporan-st">{ortu_ikon.ubin("jam", "amber")}<span>{_e(_teks_lunas(terbit))}</span></p>'
+                  if tunggu else f'<p>{_e(_teks_lunas(terbit))}</p>')
+    isi = C.lencana(lencana, "hijau") + (f'<p class="ortu-fokus-st">{_e(fokus)}</p>' if fokus else teks_lunas)
     if purna is not None and not terbit:  # mockup 8 Des: setelah terbit lencana sudah cukup, tanpa tautan Pembayaran
         isi += f'<p>{_e(pesanan_voucher_pages.teks_janji(purna))}</p>'
     if laporan_terbit:
         isi += (f'<a class="ortu-tombol-st ortu-tombol-pinggir-st" href="{_e(href_peta)}">'
                 f'{_e(COPY_BUKA_LAPORAN)} &rarr;</a>')
     judul = COPY_PESANAN_JUDUL + (" " + nama_anak if nama_anak else "")
-    kartu = (f'<section class="ortu-kartu-st ortu-pesanan-st" id="ortu-pesanan"><h2>{_e(judul)}</h2>'
+    kelas_tunggu = " ortu-pesanan-tunggu-st" if tunggu else ""
+    kartu = (f'<section class="ortu-kartu-st ortu-pesanan-st{kelas_tunggu}" id="ortu-pesanan"><h2>{_e(judul)}</h2>'
              f'{isi}</section>')
     ganda = kartu_les_tampil and paket_aktif is not None and "pilih" not in paket_aktif
     if tautan_paket and not ganda:

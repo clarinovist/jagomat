@@ -265,9 +265,9 @@ def _komentar_guru(siswa_id: int, sesi_id: int, sapaan: str) -> str:
         return ""
     baris = "".join(
         f'<li><b>Soal {int(t["nomor"])}</b>: dibahas {_e(sapaan)} di les'
-        + (f'<br>{_e(t["komentar"])}' if t["komentar"] else "") + "</li>" for t in tinjauan)
+        + (f'<small>{_e(t["komentar"])}</small>' if t["komentar"] else "") + "</li>" for t in tinjauan)
     return (f'<section class="la-panel" aria-labelledby="judul-komentar"><h2 id="judul-komentar">Catatan dari {_e(sapaan)}'
-            f'</h2><ul class="la-riwayat">{baris}</ul></section>')
+            f'</h2><ul class="la-komentar">{baris}</ul></section>')
 
 
 def halaman_terkirim(kon, siswa_id: int, sesi_id: int) -> Optional[bytes]:
