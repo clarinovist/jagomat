@@ -99,18 +99,20 @@ def kartu_html(keadaan: Optional[str], kelas: Optional[int] = None) -> str:
         return ""
     lanjut = keadaan == BERJALAN
     label = "Lanjutkan cek kemampuan" if lanjut else "Mulai cek kemampuan"
+    chip = ""
     if lanjut:
         teks = "Lanjutkan dari soal yang tadi, ya."
     else:
         jumlah = jumlah_soal_untuk_kelas(kelas)
         teks = f"{jumlah} soal pilihan ganda. Santai saja, jawab sebisamu."
+        chip = f'<span class="murid-cek-chip-st">{int(jumlah)} soal</span>'
+    kelas_kartu = "murid-cek-st lanjut" if lanjut else "murid-cek-st"
     return (
-        f'{PENANDA_AWAL}<section class="murid-latihan-lain-st" aria-labelledby="judul-cek-murid" '
-        'style="margin-block-end: 1rem">'
-        '<div class="murid-kepala-bagian-st"><h2 id="judul-cek-murid">Cek kemampuan</h2></div>'
-        f'<div class="st-kartu"><p>{html.escape(teks)}</p>'
+        f'{PENANDA_AWAL}<section class="{kelas_kartu}" aria-labelledby="judul-cek-murid">'
+        f'<div class="murid-cek-atas-st"><h2 id="judul-cek-murid">Cek kemampuan</h2>{chip}</div>'
+        f'<p class="murid-cek-teks-st">{html.escape(teks)}</p>'
         f'<form method="post" action="{RUTE_MULAI}">'
-        f'<button type="submit" class="st-tombol-coral">{html.escape(label)}</button></form></div>'
+        f'<button type="submit" class="st-tombol-coral">{html.escape(label)}</button></form>'
         f'</section>{PENANDA_AKHIR}'
     )
 

@@ -36,7 +36,7 @@ BATAS = {
     "guru_v2_style.py": 117,
     "laporan_perkembangan.py": 7,
     "les_anak_style_r6.py": 1,
-    "les_anak_style.py": 15,
+    "les_anak_style.py": 14,
     "orang_tua_style_mockup.py": 6,
     "parent_help.py": 1,
     "pembayaran_style.py": 21,

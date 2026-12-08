@@ -190,9 +190,11 @@ def _form_ganti(sesi: hs.SesiRingkas, token_ganti: str) -> str:
 
 def _kartu_berjalan(sesi: hs.SesiRingkas, token_ganti: str = "") -> str:
     ganti = _form_ganti(sesi, token_ganti) if sesi.terjawab == 0 and token_ganti else ""
-    return (f'<section class="hr-kartu" aria-labelledby="judul-berjalan"><h2 id="judul-berjalan">Latihanmu masih berjalan</h2>'
+    persen = round(100 * sesi.terjawab / sesi.jumlah_soal) if sesi.jumlah_soal else 0
+    return (f'<section class="hr-kartu hr-berjalan" aria-labelledby="judul-berjalan"><h2 id="judul-berjalan">Latihanmu masih berjalan</h2>'
             f'<p>{_e(_judul_tingkat(sesi.tingkat))} · {sesi.terjawab} dari {sesi.jumlah_soal} soal sudah kamu jawab</p>'
-            f'<a class="hr-tombol" href="{alamat_sesi(sesi.id, sesi.nomor_berikut)}">Lanjutkan</a>{ganti}</section>')
+            f'<div class="hr-maju" aria-hidden="true"><i style="width:{persen}%"></i></div>'
+            f'<a class="hr-tombol teal" href="{alamat_sesi(sesi.id, sesi.nomor_berikut)}">Lanjutkan</a>{ganti}</section>')
 
 
 def teks_harga_ortu() -> str:
@@ -393,7 +395,8 @@ def halaman_ringkasan(ringkas: hs.RingkasanSesi, tampil_ajakan_ortu: bool = Fals
 
 
 def halaman_gagal_siapkan() -> bytes:
-    isi = (f'<section class="hr-kartu"><h1>{COPY_TIDAK_BISA_SIAP}</h1><p>Coba lagi nanti, ya.</p>'
+    isi = (f'<section class="hr-kartu hr-gagal"><span class="hr-ikon-gagal" aria-hidden="true">!</span>'
+           f'<h1>{COPY_TIDAK_BISA_SIAP}</h1><p>Coba lagi nanti, ya.</p>'
            f'<a class="hr-tombol" href="{ALAMAT_AWAL}">Kembali</a></section>')
     return dokumen(COPY_TIDAK_BISA_SIAP, isi)
 

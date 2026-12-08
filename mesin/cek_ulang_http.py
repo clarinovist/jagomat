@@ -15,6 +15,7 @@ import sqlite3
 from typing import Optional
 
 import admin_store_core
+import brand
 import cek_gratis
 import cek_ulang
 import cek_ulang_aturan
@@ -81,29 +82,31 @@ def href_untuk(kon, akun_id: Optional[str], siswa_id: int) -> Optional[str]:
 def _meta_ajakan(info: dict) -> str:
     baris = []
     if info.get("jumlah"):
-        baris.append(f"<p class=\"la-redup\">{int(info['jumlah'])} soal · sekitar {int(info['menit'])} menit</p>")
+        baris.append(f"<span class=\"cu-chip\">{int(info['jumlah'])} soal · sekitar {int(info['menit'])} menit</span>")
     if info.get("pertama"):
-        baris.append(f"<p class=\"la-redup\">Cek pertama {html.escape(info['pertama'])}</p>")
-    return "".join(baris)
+        baris.append(f"<span class=\"cu-chip\">Cek pertama {html.escape(info['pertama'])}</span>")
+    return f'<p class="cu-chips">{"".join(baris)}</p>' if baris else ""
 
 
 def _halaman_status(keadaan: str, info: Optional[dict] = None) -> bytes:
     if keadaan == cek_ulang.SELESAI:
-        isi = ('<header class="la-kartu"><h1 id="judul-tugas">Cek ulang selesai!</h1>'
+        isi = (f'<header class="la-kartu cu-rayakan">{brand.maskot("merayakan", 96, kelas="cu-maskot")}'
+               '<h1 id="judul-tugas">Cek ulang selesai!</h1>'
                '<p>Terima kasih, Jagoan. Hasilnya sudah masuk ke Laporan Perkembangan untuk Ayah/Bunda.</p></header>')
     else:
         lanjut = keadaan == cek_ulang.BERJALAN
         teks = "Lanjutkan cek ulang" if lanjut else "Mulai cek ulang"
-        isi = ('<header class="la-kartu"><p class="la-alis"><span>Gratis · satu kali per paket</span></p>'
-               '<h1 id="judul-tugas">Yuk lihat seberapa jauh kamu sudah berkembang!</h1>'
+        isi = ('<section class="la-kartu cu-ajak" aria-labelledby="judul-tugas"><p class="cu-alis">Gratis · satu kali per paket</p>'
+               f'<div class="cu-sapa">{brand.maskot("menyapa", 96, kelas="cu-maskot")}'
+               '<h1 id="judul-tugas">Yuk lihat seberapa jauh kamu sudah berkembang!</h1></div>'
                f'{_meta_ajakan(info or {})}'
-               '<p>Soalnya mirip, angkanya baru.</p></header>'
-               f'<section class="la-panel"><form method="post" action="{RUTE_MULAI}">'
-               f'<button type="submit" class="la-tombol">{html.escape(teks)}</button></form>'
-               '<p class="la-redup">Kerjakan sendiri tanpa bantuan, supaya hasilnya jujur.</p>'
-               f'<p class="la-redup"><a href="{contoh_laporan_perkembangan.JALUR}">'
+               '<p class="cu-teks">Soalnya mirip, angkanya baru.</p>'
+               f'<form method="post" action="{RUTE_MULAI}">'
+               f'<button type="submit" class="la-tombol cu-tombol">{html.escape(teks)}</button></form>'
+               '<p class="cu-pesan">Kerjakan sendiri tanpa bantuan, supaya hasilnya jujur.</p>'
+               f'<p class="cu-tautan"><a href="{contoh_laporan_perkembangan.JALUR}">'
                f'{html.escape(contoh_laporan_perkembangan.COPY_TAUTAN)}</a></p></section>')
-    isi += '<p class="la-aksi"><a class="la-tombol sekunder" href="/murid">Kembali ke beranda</a></p>'
+    isi += '<p class="la-aksi cu-aksi"><a class="la-tombol sekunder" href="/murid">Kembali ke beranda</a></p>'
     return tugas_anak_pages.bungkus_halaman("Cek ulang", isi, kembali="/murid", label_kembali="Beranda")
 
 

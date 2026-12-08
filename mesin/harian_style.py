@@ -40,6 +40,15 @@ GAYA_HARIAN = GAYA_KARTU + f"""
 .hr-isi :focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 .hr-kartu {{ display: flex; flex-direction: column; gap: {T.SP_3}; padding: {T.SP_5}; background: {T.LATAR_KARTU};
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.hr-berjalan {{ border: 2px solid {T.AKSEN_MURID_UTAMA}; }}
+.hr-maju {{ height: .5rem; overflow: hidden; background: {T.ANAK_ABU_HANGAT}; border-radius: {T.RADIUS_PIL}; }}
+.hr-maju i {{ display: block; height: 100%; background: {T.AKSEN_MURID_UTAMA}; border-radius: inherit; }}
+.hr-tombol.teal {{ background: {T.AKSEN_MURID_UTAMA}; box-shadow: none; }}
+.hr-tombol.teal:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
+.hr-gagal {{ align-items: center; text-align: center; }}
+.hr-ikon-gagal {{ display: grid; place-items: center; width: 56px; height: 56px; border-radius: {T.RADIUS_KARTU};
+  background: {T.LATAR_UBIN_KORAL}; color: {T.AKSEN_KORAL_TUA}; font: 800 1.75rem/1 {T.FONT_HEADLINE}; }}
+.hr-gagal .hr-tombol {{ align-self: stretch; }}
 .hr-redup {{ font-size: {T.UKURAN_TEKS_LABEL}; color: {T.ANAK_TEKS_REDUP}; }}
 .hr-daftar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .hr-form-kelas {{ gap: {T.SP_4}; }}

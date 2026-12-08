@@ -149,7 +149,8 @@ def _cara_mengerjakan(sesi_id: int, lampiran: dict, pesan_foto: Optional[str], s
         for i, lid in enumerate(lampiran["foto"], 1)
     )
     isi_daftar = f'<ul class="la-thumb">{daftar}</ul>' if daftar else '<p class="la-redup">Belum ada lampiran.</p>'
-    kabar = f'<p role="status"><b>{_e(pesan_foto)}</b></p>' if pesan_foto else ""
+    kabar = (f'<p class="la-galat-foto" role="status">{ikon_murid("tutup")}<b>{_e(pesan_foto)}</b></p>'
+             if pesan_foto else "")
     form = (f'<form class="la-foto-form" method="post" action="/murid/tugas/{sesi_id}/foto" '
             'enctype="multipart/form-data">'
             f'<label class="la-foto" for="foto-tugas">{ikon_murid("kamera")}'

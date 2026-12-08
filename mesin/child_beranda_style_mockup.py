@@ -54,4 +54,24 @@ a.murid-kabari-st:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN
 }}
 .murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] .murid-judul-sampul-st {{ font: 800 1.5rem/1.25 {T.FONT_HEADLINE}; }}
 .murid-beranda-st:has(.murid-sapa-st) .st-kartu-baris[data-utama] .murid-ilustrasi-st {{ display: none; }}
+
+/* Kartu cek awal (mockup Ruang Anak K2): bingkai teal, label + chip jumlah soal, tombol koral selebar kartu. */
+.murid-cek-st {{ display: grid; gap: {T.SP_2}; margin-block-end: {T.SP_4}; padding: {T.SP_4}; background: {T.LATAR_KARTU};
+  border: 2px solid {T.AKSEN_MURID_UTAMA}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.murid-cek-st.lanjut {{ border-color: {T.AKSEN_MURID_KORAL}; }}
+.murid-cek-atas-st {{ display: flex; align-items: center; justify-content: space-between; gap: {T.SP_2}; }}
+.murid-cek-atas-st h2 {{ margin: 0; font: 800 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; letter-spacing: .06em;
+  text-transform: uppercase; color: {T.AKSEN_TEAL_TUA}; }}
+.murid-cek-st.lanjut .murid-cek-atas-st h2 {{ color: {T.AKSEN_KORAL_TUA}; }}
+.murid-cek-chip-st {{ padding: 2px {T.SP_2}; border-radius: {T.RADIUS_PIL}; background: {T.ANAK_AKSEN_LATAR};
+  color: {T.AKSEN_TEAL_TUA}; font-size: {T.UKURAN_TEKS_META}; font-weight: 800; }}
+.murid-cek-teks-st {{ margin: 0; font: 800 {T.UKURAN_BAGIAN_DEWASA}/1.35 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.murid-cek-st form {{ margin: 0; }}
+.murid-cek-st .st-tombol-coral {{ width: 100%; }}
+
+/* Kartu tugas menunggu pemeriksaan guru (mockup K7): kartu putih ringkas, label jadi chip amber, judul sedang. */
+.murid-menunggu-st {{ background: {T.LATAR_KARTU}; border: 1.5px dashed {T.ANAK_PERHATIAN_BORDER}; padding: {T.SP_4}; }}
+.murid-menunggu-st > h2 {{ display: inline-flex; padding: 2px {T.SP_3}; border-radius: {T.RADIUS_PIL};
+  background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; font-size: {T.UKURAN_TEKS_META}; font-weight: 800; }}
+.murid-menunggu-st h3 {{ font-size: {T.UKURAN_BAGIAN_DEWASA}; margin: {T.SP_3} 0 {T.SP_1}; }}
 """

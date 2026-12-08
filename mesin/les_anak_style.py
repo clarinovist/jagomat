@@ -43,7 +43,8 @@ GAYA_KARTU = f"""
 .la-titik.tidak b {{ background: {T.ANAK_STATUS_PERLU_CEK}; color: {T.TEKS_PUTIH}; }}
 .la-titik.izin b {{ background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS}; }}
 .la-ringkas {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; font-weight: 700; }}
-.la-ajak {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_INFO_LATAR}; color: {T.ANAK_INFO_TEKS}; }}
+.la-ajak {{ padding: {T.SP_2} {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_PERHATIAN_LATAR};
+  color: {T.ANAK_PERHATIAN_TEKS}; font-weight: 700; font-size: {T.UKURAN_TEKS_CATATAN}; text-align: center; }}
 .la-lencana {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
 .la-lencana-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .la-lencana-chip {{ font-weight: 800; color: {T.ANAK_PERHATIAN_TEKS}; background: {T.ANAK_PERHATIAN_LATAR};
@@ -173,6 +174,10 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-thumb li {{ background: {T.ANAK_ABU_HANGAT}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   border-radius: {T.RADIUS_SEDANG}; padding: {T.SP_2} {T.SP_3}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE};
   color: {T.TEKS_JUDUL}; }}
+.la-galat-foto {{ display: flex; gap: {T.SP_2}; align-items: center; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU};
+  background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; }}
+.la-galat-foto b {{ font-size: {T.UKURAN_TEKS_LABEL}; }}
+.la-galat-foto svg {{ flex: none; width: 20px; height: 20px; }}
 .la-foto-form {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; }}
 .la-foto {{ position: relative; display: flex; align-items: center; justify-content: center; gap: {T.SP_2};
   min-height: {T.TINGGI_KONTROL}; border-radius: {T.RADIUS_SEDANG}; border: 1.5px dashed {T.AKSEN_TEAL_TUA};
@@ -234,21 +239,45 @@ GAYA_HALAMAN = GAYA_KARTU + f"""
 .la-angka li {{ display: flex; flex-direction: column; align-items: center; padding: {T.SP_2}; text-align: center;
   border-radius: {T.RADIUS_KARTU}; background: {T.LATAR_KARTU}; border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER};
   color: {T.TEKS_VARIAN}; font-size: {T.UKURAN_TEKS_META}; }}
-.la-angka b {{ display: block; font: 800 1.2rem/1.2 {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
+.la-angka b {{ display: block; font: 800 {T.UKURAN_ANGKA_DEWASA}/1.2 {T.FONT_HEADLINE}; color: {T.AKSEN_AMBER_TUA}; }}
+.la-angka li:first-child b {{ color: {T.AKSEN_TEAL_TUA}; }}
+.la-angka li:nth-child(3) b::after {{ content: " ★"; }}
 .la-isi .la-sub-label, .la-sub-label {{ display: block; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE};
   letter-spacing: .06em; text-transform: uppercase; color: {T.TEKS_VARIAN}; margin: 0 0 {T.SP_2}; }}
-.la-lencana-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
-.la-lencana-grid li {{ display: flex; flex-direction: column; align-items: center; gap: 4px;
-  font: 700 0.75rem/1.25 {T.FONT_HEADLINE}; text-align: center; color: {T.TEKS_JUDUL}; }}
-.la-lencana-ikon {{ width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
-  background: {T.ANAK_AKSEN_LATAR}; border: 2px solid {T.AKSEN_MURID_UTAMA}; color: {T.AKSEN_TEAL_TUA}; }}
-.la-lencana-ikon svg {{ width: 26px; height: 26px; }}
-.la-lencana-grid li.belum .la-lencana-ikon {{ background: {T.ANAK_NETRAL_LATAR}; border-color: {T.ANAK_NETRAL_LATAR};
-  color: {T.TEKS_SUBTLE}; opacity: .75; }}
-.la-lencana-ket {{ font: 400 {T.UKURAN_TEKS_META}/1.25 {T.FONT_BODY}; color: {T.TEKS_SUBTLE}; }}
+/* Mockup Ruang Anak K9: baris amber bermedali bulat; yang belum didapat abu-abu. */
+.la-lencana-grid {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
+.la-lencana-grid li {{ display: grid; grid-template-columns: 48px 1fr; column-gap: {T.SP_3}; align-items: center;
+  padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_PERHATIAN_LATAR}; color: {T.ANAK_PERHATIAN_TEKS};
+  font: 800 1rem/1.25 {T.FONT_HEADLINE}; }}
+.la-lencana-ikon {{ grid-row: span 2; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; }}
+.la-lencana-ikon svg {{ width: 24px; height: 24px; }}
+.la-lencana-grid li.belum {{ background: {T.ANAK_NETRAL_LATAR}; color: {T.ANAK_NETRAL_TEKS}; }}
+.la-lencana-grid li.belum .la-lencana-ikon {{ background: {T.ANAK_BORDER_PIL}; color: {T.ANAK_NETRAL_TEKS}; }}
+.la-lencana-ket {{ font: 400 {T.UKURAN_TEKS_META}/1.25 {T.FONT_BODY}; color: inherit; }}
 .la-lencana-besar {{ display: flex; flex-direction: column; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
 .la-lencana-besar li {{ display: flex; gap: {T.SP_3}; align-items: center; padding: {T.SP_3};
   border: {T.TEBAL_GARIS} solid {T.ANAK_BORDER}; border-radius: {T.RADIUS_KARTU}; }}
 .la-lencana-besar li.belum {{ opacity: .6; }}
 .la-lencana-besar .ikon {{ font-size: {T.UKURAN_JUDUL_STITCH}; }}
+
+/* Mockup Ruang Anak K10: kartu ajakan navy bermaskot, chip info, tombol koral; keadaan akhir = kartu rayakan amber. */
+.cu-ajak {{ padding: {T.SP_5}; background: {T.TEKS_JUDUL}; color: {T.TEKS_PUTIH}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.la-isi .cu-ajak h1 {{ color: {T.TEKS_PUTIH}; font-size: {T.UKURAN_BAGIAN_STITCH}; }}
+.cu-alis {{ font-weight: 800; font-size: {T.UKURAN_TEKS_META}; letter-spacing: .06em; text-transform: uppercase;
+  color: {T.AKSEN_MURID_AMBER}; }}
+.cu-sapa {{ display: grid; grid-template-columns: 64px 1fr; gap: {T.SP_3}; align-items: center; }}
+.cu-maskot {{ width: 64px; height: auto; display: block; }}
+.cu-chips {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
+.cu-chip {{ padding: 2px {T.SP_3}; border-radius: {T.RADIUS_PIL}; background: {T.LATAR_BENING_PUTIH};
+  font-size: {T.UKURAN_TEKS_META}; font-weight: 700; }}
+.cu-teks {{ color: {T.ANAK_AKSEN_LATAR}; }}
+.cu-ajak form {{ margin: 0; }}
+.la-tombol.cu-tombol {{ width: 100%; }}
+.cu-pesan {{ color: {T.AKSEN_MURID_AMBER}; font-weight: 700; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.cu-tautan a {{ color: {T.TEKS_PUTIH}; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.cu-aksi .la-tombol {{ flex: 1; }}
+.cu-rayakan {{ align-items: center; text-align: center; padding: {T.SP_5}; background: {T.ANAK_PERHATIAN_LATAR};
+  border: 2px solid {T.ANAK_PERHATIAN_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
+.cu-rayakan .cu-maskot {{ width: 96px; }}
 """
