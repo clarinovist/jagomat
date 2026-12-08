@@ -195,11 +195,14 @@ def _slot_luar_jam(slot) -> frozenset:
 # --- GET ------------------------------------------------------------------------------------
 
 def _pekan_query(penangan) -> bool:
-    """True bila `?pekan=ini`; nilai lain atau query asing = ValueError (404 identik rute tak dikenal)."""
+    """True (bawaan, ikut mockup) atau `?pekan=ini` = pekan berjalan; `?pekan=semua` = semua slot.
+
+    Nilai lain atau query asing = ValueError (404 identik rute tak dikenal).
+    """
     nilai = h._query(penangan, diizinkan={"pekan"}).get("pekan")
-    if nilai not in (None, ui.PEKAN_INI):
+    if nilai not in (None, ui.PEKAN_INI, ui.PEKAN_SEMUA_NILAI):
         raise ValueError("pekan tidak sah")
-    return nilai == ui.PEKAN_INI
+    return nilai != ui.PEKAN_SEMUA_NILAI
 
 
 def _get(penangan, principal) -> None:

@@ -417,12 +417,13 @@ def test_item_antrean_tanpa_peta_anak_memakai_referensi_order():
 def test_filter_slot_pekan_ini_menyaring_daftar_ke_pekan_berjalan(siap, admin, jam):  # noqa: F811
     _slot_baru(siap, admin, tanggal="2026-11-25", pukul=PUKUL)  # Rabu dalam pekan 23-29 Nov (WIB)
     _slot_baru(siap, admin, tanggal="2026-12-02", pukul=PUKUL)  # Rabu pekan berikutnya
-    semua = minta_admin(siap, RUTE, admin)[1]
+    semua = minta_admin(siap, RUTE + "?pekan=semua", admin)[1]
     assert "25 Nov 2026" in semua and "2 Des 2026" in semua
-    kode, isi, _ = minta_admin(siap, RUTE + "?pekan=ini", admin)
-    assert kode == 200
-    assert "25 Nov 2026" in isi and "2 Des 2026" not in isi
-    assert "Slot pekan ini · 23–29 Nov" in isi
+    for alamat in (RUTE, RUTE + "?pekan=ini"):  # bawaan = pekan ini (ikut mockup)
+        kode, isi, _ = minta_admin(siap, alamat, admin)
+        assert kode == 200
+        assert "25 Nov 2026" in isi and "2 Des 2026" not in isi
+        assert "Slot pekan ini · 23–29 Nov" in isi
     assert minta_admin(siap, RUTE + "?pekan=lain", admin)[0] == 404
 
 

@@ -54,7 +54,8 @@ JUDUL_ANTREAN_KOSONG = "Belum ada pengajuan"
 COPY_SLOT_KOSONG = "Belum ada slot."
 COPY_SLOT_PEKAN_KOSONG = "Tidak ada slot di pekan ini."
 PEKAN_SEMUA = "Semua slot"
-PEKAN_INI = "ini"  # nilai ?pekan= yang diizinkan handler (allow-list)
+PEKAN_INI = "ini"  # nilai ?pekan= yang diizinkan handler (allow-list); tanpa query juga pekan ini (bawaan mockup)
+PEKAN_SEMUA_NILAI = "semua"  # ?pekan=semua = semua slot
 COPY_BATAL = "Batalkan slot ini? Slot yang dibatalkan tidak bisa dipilih orang tua lagi."
 COPY_TOLAK = "Tolak pengajuan ini? Orang tua bisa memilih slot lain."
 GURU_TIDAK_AKTIF = "Guru tidak aktif"
@@ -297,7 +298,7 @@ def _chip_pekan(label: str, aktif: bool) -> str:
     def chip(teks: str, alamat: str, sedang: bool) -> str:
         return '<a class="admin-chip"%s href="%s">%s</a>' % (' aria-current="true"' if sedang else "", _e(alamat), _e(teks))
     return ('<nav class="admin-chip-baris" aria-label="Saring daftar slot"><span class="admin-meta">Daftar slot</span>%s%s</nav>'
-            % (chip(PEKAN_SEMUA, RUTE, not aktif), chip("Slot pekan ini · " + label, RUTE + "?pekan=" + PEKAN_INI, aktif)))
+            % (chip(PEKAN_SEMUA, RUTE + "?pekan=" + PEKAN_SEMUA_NILAI, not aktif), chip("Slot pekan ini · " + label, RUTE, aktif)))
 
 
 def _judul_slot(pekan: Optional[Tuple[str, bool]]) -> str:
