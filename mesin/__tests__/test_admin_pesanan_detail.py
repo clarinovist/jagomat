@@ -445,7 +445,8 @@ def test_daftar_hitungan_chip_dari_data_yang_sama(bayar, admin):
 def test_daftar_strip_rekening_dan_gerbang_satu_baris_dengan_tautan_pengaturan(transfer):
     admin = login_admin(transfer)
     isi = minta_admin(transfer, HALAMAN, admin)[1]
-    assert "Rekening transfer terisi" in isi and "Pembayaran ditutup" in isi
+    # Strip hanya memuat bagian yang gagal (rekening terisi tidak disebut lagi; gerbang ditutup disebut).
+    assert "Pembayaran ditutup" in isi and "Rekening transfer belum diisi" not in isi
     # F3 (catatan evaluator render F2): label tautan "Sakelar fitur" ke halaman sakelar, bukan "Atur di Pengaturan layanan".
     assert 'href="/admin/sakelar"' in isi and "Sakelar fitur" in isi
 
