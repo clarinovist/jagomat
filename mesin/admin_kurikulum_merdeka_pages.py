@@ -241,18 +241,26 @@ def _angka(judul: str, angka: str, catatan: str) -> str:
             % (e(judul), e(angka), e(catatan)))
 
 
-def _kepala(semua: Sequence[hitung.RingkasanBab], pemakaian_terbaca: bool, cetakan_aktif: int,
+JUDUL_GALAT_KATALOG = "Katalog kurikulum tidak bisa dimuat"
+COPY_GALAT_KATALOG = "Data kurikulum belum bisa dibaca dari server ini."
+
+
+def galat_halaman() -> str:
+    """Kartu galat bila katalog tak bisa dibangun (mockup galatKartu), bukan papan kosong."""
+    return admin_pola.galat_kartu(JUDUL_GALAT_KATALOG, COPY_GALAT_KATALOG)
+
+
+def _kepala(semua: Sequence[hitung.RingkasanBab], pemakaian_terbaca: bool,
             celah_sd: Optional[int] = None, total_soal: Optional[int] = None) -> str:
     """Tiga kartu angka lepas di bawah judul (mockup); keterangan dan sumber dipindah ke `_keterangan`.
-    Kartu ketiga = butir CP SD tanpa soal (sumber sama dengan Detail CP); info cetakan tetap sebagai keterangan kecil."""
+    Kartu ketiga = butir CP SD tanpa soal (sumber sama dengan Detail CP)."""
     st = [b.status for b in semua]
     kartu = '<div class="admin-ringkas">%s%s%s%s</div>' % (
         _angka("Bab Kurikulum Merdeka", str(len(st)), "kelas 1–6"),
         _angka("Sudah ada soal", str(st.count(hitung.STATUS_ADA)),
                "%d perlu disempurnakan" % st.count(hitung.STATUS_SEBAGIAN)),
         _angka("Butir CP SD tanpa soal", "—" if celah_sd is None else str(celah_sd),
-               "Fase D (%s) di luar pilot SD · cetakan aktif %d, dipakai tabel dan Pratinjau soal"
-               % (kcp.FASE["D"], cetakan_aktif)),
+               "Fase D (%s) di luar pilot" % kcp.FASE["D"]),
         _angka("Soal sudah dibuat", _teks_dipakai(total_soal), "untuk latihan, semua kelas dan level"),
     )
     catatan = "" if pemakaian_terbaca else (
@@ -288,20 +296,20 @@ def _pengayaan() -> str:
 
 def halaman(per_kelas: Sequence[Tuple[int, Sequence[hitung.RingkasanBab]]], pemakaian_terbaca: bool,
             draf_ai: bool = False, *, kelas_aktif: int = 1, cp: Sequence[object] = (),
-            token_cp: Optional[TokenCP] = None, cetakan_aktif: int = 0, celah_sd: Optional[int] = None,
+            token_cp: Optional[TokenCP] = None, celah_sd: Optional[int] = None,
             total_soal: Optional[int] = None) -> str:
     """Isi halaman; `per_kelas` = ((kelas, ringkasan bab), ...) urut kelas.
 
     `kelas_aktif` menentukan satu-satunya kartu kelas yang dirender. `cp` = ItemCP efektif per grup
     (dari `kurikulum_override.daftar_cp()`), `token_cp` = token form CP per grup (None = baca-saja).
-    `cetakan_aktif` = jumlah cetakan berstatus aktif (dari `cetakan_store.daftar`); `celah_sd` = butir CP SD tanpa soal
+    `celah_sd` = butir CP SD tanpa soal
     (None = belum dihitung, tampil "—"); `total_soal` = jumlah baris tabel soal (None = tak terbaca, tampil "–").
     `draf_ai` (diputuskan pemanggil sekali per render) menambah tautan "Buatkan draf cetakan"."""
     semua = [b for _k, bab in per_kelas for b in bab]
     per_grup = {(i.topik_id, i.grup_kode): i for i in cp}
     bab_aktif = next((bab for k, bab in per_kelas if k == kelas_aktif), ())
     return (
-        _kepala(semua, pemakaian_terbaca, cetakan_aktif, celah_sd, total_soal)
+        _kepala(semua, pemakaian_terbaca, celah_sd, total_soal)
         + _chip_kurikulum() + _tab_kelas(kelas_aktif)
         + _kartu_kelas(kelas_aktif, bab_aktif, draf_ai, per_grup, token_cp)
         + _keterangan(semua) + _pengayaan()

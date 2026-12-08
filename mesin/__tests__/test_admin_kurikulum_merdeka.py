@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import re
+import sqlite3
 import sys
 import tempfile
 import time
@@ -16,6 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import kurikulum_kelas as kk  # noqa: E402
+import kurikulum_kelas_hitung as hitung  # noqa: E402
 from test_admin_http_c import (  # noqa: E402
     SANDI_ADMIN, SANDI_ORANG_TUA, _login, _minta, server,  # noqa: F401
 )
@@ -238,6 +240,22 @@ def test_kartu_angka_lepas_dan_keterangan_dilipat_di_bawah_tabel(server):
     keterangan = isi.index('<details class="kur-keterangan"><summary>Keterangan</summary>')
     assert keterangan > selesai_tabel and kk.SUMBER_BAB in isi[keterangan:]
     assert ('href="%s"' % RUTE_DETAIL) in isi[keterangan:]
+    assert "Fase D (Kelas 7-9) di luar pilot" in isi and "cetakan aktif" not in isi
+
+
+def test_katalog_tak_terbaca_menampilkan_kartu_galat_bukan_papan_kosong(server, monkeypatch):
+    # Arrange
+    def katalog_rusak(*_args, **_kwargs):
+        raise sqlite3.DatabaseError("uji: katalog tak terbaca")
+    monkeypatch.setattr(hitung, "ringkasan_kelas", katalog_rusak)
+
+    # Act
+    kode, isi = _minta(server, RUTE, cookie=_admin(server))[:2]
+
+    # Assert
+    assert kode == 200
+    assert "admin-galat-kartu" in isi and 'role="alert"' in isi and "Katalog kurikulum tidak bisa dimuat" in isi
+    assert 'class="admin-kartu admin-kartu-tabel"' not in isi
 
 
 def test_query_apa_pun_di_papan_404(server):

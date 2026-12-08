@@ -2,12 +2,14 @@
 
 Papan hanya merender bab kelas terpilih (`?kelas=`, bawaan 1) dan menyiapkan token form CP per grup bila
 sesinya berkuki; `Pratinjau soal` (dulu "Buat soal") membangkitkan contoh dari generator tanpa menulis apa pun.
-Semua hanya membaca DB (agregat COUNT tabel `soal`, cetakan aktif, peta CP): DB tak terbaca = kolom "–",
+Semua hanya membaca DB (agregat COUNT tabel `soal`, peta CP): DB tak terbaca = kolom "–",
 halaman tetap 200. Non-admin mendapat 404 identik. Query di luar kunci yang dikenal atau bernilai tak sah = 404.
 """
 from __future__ import annotations
 
+import logging
 import random
+import sqlite3
 from typing import Dict, Optional, Tuple
 
 import admin_http as h
@@ -18,7 +20,6 @@ import admin_kurikulum_merdeka_pages as ui
 import admin_kurikulum_pages as peta_ui
 import cetakan_ai
 import cetakan_ai_store as kuota_ai
-import cetakan_store as cetakan
 import kurikulum_buat_soal as buat
 import kurikulum_kelas as kk
 import kurikulum_kelas_hitung as hitung
@@ -33,6 +34,7 @@ KUNCI_QUERY_PAPAN = frozenset({"kelas"})
 KUNCI_QUERY_BUAT = frozenset({"kelas", "bab", "jumlah", "seed"})
 MAKS_DIGIT = 10
 PESAN_GAGAL_BUAT = "Soal belum dapat dibuat untuk bab ini."
+_LOG = logging.getLogger(__name__)
 
 
 def _angka_ketat(nilai: Optional[str]) -> int:
@@ -90,17 +92,24 @@ def _tokens_cp(penangan, principal, items):
     return hasil
 
 
-def _tabel(penangan, principal, kelas_aktif: int) -> None:
+def _isi_papan(penangan, principal, kelas_aktif: int) -> str:
     pemakaian = hitung.pemakaian_per_template_level()
     # Variasi (enumerasi generator, mahal saat cache dingin) hanya untuk kelas yang dibuka; kelas lain cukup status.
     per_kelas = tuple((k.kelas, hitung.ringkasan_kelas(k, pemakaian, hitung_variasi=k.kelas == kelas_aktif))
                       for k in kk.KELAS)
     peta_cp = override.daftar_cp()
-    aktif = len(cetakan.daftar(status=cetakan.STATUS_AKTIF))
     celah = len(peta_ui.butir_sd_tanpa_soal(peta_cp))
-    isi = ui.halaman(per_kelas, pemakaian is not None, _draf_ai_tersedia(), kelas_aktif=kelas_aktif,
-                     cp=peta_cp, token_cp=_tokens_cp(penangan, principal, peta_cp), cetakan_aktif=aktif,
-                     celah_sd=celah, total_soal=None if pemakaian is None else sum(pemakaian.values()))
+    return ui.halaman(per_kelas, pemakaian is not None, _draf_ai_tersedia(), kelas_aktif=kelas_aktif,
+                      cp=peta_cp, token_cp=_tokens_cp(penangan, principal, peta_cp),
+                      celah_sd=celah, total_soal=None if pemakaian is None else sum(pemakaian.values()))
+
+
+def _tabel(penangan, principal, kelas_aktif: int) -> None:
+    try:
+        isi = _isi_papan(penangan, principal, kelas_aktif)
+    except (sqlite3.Error, OSError) as galat:
+        _LOG.warning("Katalog kurikulum tak terbaca: %s", galat)
+        isi = ui.galat_halaman()
     h._kirim_privat(penangan, h._halaman_admin(
         principal, "kurikulum", isi, penangan=penangan, judul=JUDUL, subjudul=SUBJUDUL))
 
