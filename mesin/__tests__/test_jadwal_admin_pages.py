@@ -326,3 +326,17 @@ def test_daftar_tunggu_sudah_ditempatkan_tanpa_tautan_tawarkan():
     entri = SimpleNamespace(id=1, order_id="kor_" + "c" * 32, urutan=1, dibuat="2026-12-01T10:00:00",
                             sudah_ditempatkan=True)
     assert ui.COPY_TAWARKAN_KURSI not in ui.blok_tunggu([entri], {}, None)
+
+
+def test_daftar_tunggu_menulis_masuk_di_bawah_nama_tanpa_kolom_masuk():
+    # Arrange: masuk 30 Nov 2026 18.00 UTC = 1 Des 2026 01.00 WIB
+    entri = SimpleNamespace(id=1, order_id="kor_" + "1" * 32, dibuat="2026-11-30T18:00:00", urutan=1,
+                            sudah_ditempatkan=False)
+
+    # Act
+    isi = ui.blok_tunggu([entri], {})
+
+    # Assert
+    assert "masuk 1 Des 2026" in isi
+    assert 'data-l="Masuk"' not in isi
+    assert "admin-tombol-kecil" in isi and "Tawarkan kursi lain" in isi

@@ -68,7 +68,7 @@ COPY_TEMPATKAN_KONFIRMASI = ("Tempatkan anak ini ke kelompok terpilih sekarang? 
 COPY_TEMPATKAN_CATATAN = ("Kursi kosong ditawarkan ke urutan pertama secara otomatis lewat antrean WA. Bila tidak dijawab "
                           "dalam 24 jam, tawaran pindah ke urutan berikutnya. Admin tetap bisa menawarkan manual.")
 COPY_TUNGGU_JUDUL = "Daftar tunggu Mini Class"
-KOLOM_TUNGGU = ("Urutan", "Anak", "Masuk", "Keadaan", "Aksi")
+KOLOM_TUNGGU = ("Urutan", "Anak", "Keadaan", "Aksi")
 COPY_LIHAT_TAGIHAN = "Lihat tagihan"
 RUTE_PESAN_WA = "/admin/kelas/pesan-wa"
 COPY_TAWARKAN_KURSI = "Tawarkan kursi lain"
@@ -715,7 +715,8 @@ def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Map
     if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan:
         keadaan += " · " + _teks_tawaran(*tawaran[entri.id])
     nada = "perhatian" if tawaran and entri.id in tawaran and not entri.sudah_ditempatkan else "netral"
-    sel = (_e(urutan), anak or L.referensi_pendek(entri.order_id), _e(_waktu(entri.dibuat)),
+    masuk = '<span class="admin-meta">masuk %s</span>' % _e(_tanggal_ringkas(entri.dibuat))
+    sel = (_e(urutan), (anak or L.referensi_pendek(entri.order_id)) + "<br>" + masuk,
            admin_pola.chip(keadaan, nada), aksi)
     return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (_e(label), isi) for label, isi in zip(
         KOLOM_TUNGGU, sel))
