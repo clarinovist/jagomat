@@ -142,7 +142,7 @@ def test_daftar_bab_memuat_judul_sub_materi_status_dan_tautan(tertutup, admin):
         aktifkan_langsung(buat_langsung(judul="Cetakan kedua")).id, actor_id="a", revisi_diharapkan=2)
     isi = minta_admin(tertutup, _alamat_daftar(), admin)[1]
     assert JUDUL in isi and "Cetakan kedua" in isi
-    assert "Draf · Ditulis manual · revisi 1" in isi and "Nonaktif · Ditulis manual" in isi
+    assert "revisi 1" in isi and ">Draf<" in isi and ">Nonaktif<" in isi
     assert 'href="%s"' % _alamat_periksa(draf.id).replace("&", "&amp;") in isi and nonaktif.status == "nonaktif"
     assert "Belum ada cetakan" not in isi and not minta_admin(tertutup, _alamat_daftar(BAB_BELUM), admin)[1].count(JUDUL)
 

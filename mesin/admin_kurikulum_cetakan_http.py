@@ -148,12 +148,12 @@ def _isi_bab(penangan, principal, kelas: int, bab: kk.Bab, query: Dict[str, str]
 def _isi_daftar(penangan, principal):
     query = h._query(penangan, diizinkan=KUNCI_QUERY_DAFTAR)
     kelas, bab = _bab_dari_query(query)
-    return _isi_bab(penangan, principal, kelas, bab, query), ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR
+    return _isi_bab(penangan, principal, kelas, bab, query), ui.JUDUL_DAFTAR, ui.subjudul_daftar(bab)
 
 
 def _isi_baru(penangan, principal):
     kelas, bab = _bab_dari_query(h._query(penangan, diizinkan=KUNCI_QUERY_BAB))
-    return _isi_bab(penangan, principal, kelas, bab, {}), ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR
+    return _isi_bab(penangan, principal, kelas, bab, {}), ui.JUDUL_DAFTAR, ui.subjudul_daftar(bab)
 
 
 def _isi_periksa(penangan, principal, item: store.ItemCetakan, revisi: int, *, hasil=None, galat=None, nilai=None):
@@ -255,7 +255,7 @@ def _tampilkan(penangan, principal, isi: str, judul: str, subjudul: str, kode: i
 
 def _tampilkan_baru(penangan, principal, kelas: int, bab: kk.Bab, nilai: dict, galat: str) -> None:
     isi = _isi_bab(penangan, principal, kelas, bab, {}, nilai=nilai, galat=galat)
-    _tampilkan(penangan, principal, isi, ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR, langsung=True)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_DAFTAR, ui.subjudul_daftar(bab), langsung=True)
 
 
 def _tampilkan_periksa(penangan, principal, item: store.ItemCetakan, revisi: int, galat: str,
@@ -296,7 +296,7 @@ def _pratinjau(penangan, principal) -> None:
         return
     contoh = pola.contoh(cetakan, n=ui.BANYAK_PRATINJAU)
     isi = _isi_bab(penangan, principal, kelas, bab, {}, nilai=data, pratinjau=contoh)
-    _tampilkan(penangan, principal, isi, ui.JUDUL_DAFTAR, ui.SUBJUDUL_DAFTAR, kode=200, langsung=True)
+    _tampilkan(penangan, principal, isi, ui.JUDUL_DAFTAR, ui.subjudul_daftar(bab), kode=200, langsung=True)
 
 
 def _pratinjau_fragmen(penangan, principal) -> None:

@@ -42,12 +42,15 @@ AKSI_AKTIFKAN = "aktifkan_cetakan_soal"
 FIELD_BUAT = form.FIELD_ISI
 FIELD_UBAH = form.FIELD_ISI
 JUDUL_DAFTAR = "Cetakan soal"
-SUBJUDUL_DAFTAR = "Cetakan berpola per bab: draf diperiksa dulu, baru disetujui. Cetakan aktif ikut tabel dan Buat soal."
+def subjudul_daftar(bab: kk.Bab) -> str:
+    return "%s · cetakan berpola: draf diperiksa dulu, baru disetujui." % bab.judul
 JUDUL_PERIKSA = "Periksa cetakan soal"
 SUBJUDUL_PERIKSA = "Pola, 10 contoh soal beserta kunci yang dihitung mesin, dan riwayat. Kunci tidak pernah ditulis tangan."
 
 LABEL_STATUS = {store.STATUS_DRAF: "Draf", store.STATUS_AKTIF: "Aktif", store.STATUS_NONAKTIF: "Nonaktif"}
 LABEL_SUMBER = {"manual": "Ditulis manual", "ai": "Draf AI"}
+NADA_STATUS = {store.STATUS_DRAF: "perhatian", store.STATUS_AKTIF: "baik", store.STATUS_NONAKTIF: "netral"}
+COPY_DAFTAR_BAB = "Semua status ikut tampil. Cetakan aktif ikut tabel Kurikulum dan Buat soal."
 LABEL_AKSI = {"buat": "dibuat", "ubah": "diubah", "setujui": "disetujui", "nonaktifkan": "dinonaktifkan",
               "aktifkan": "diaktifkan kembali"}
 COPY_HASIL = {
@@ -164,16 +167,19 @@ def _bidang_isi(nilai: Dict[str, str]) -> str:
                               for no in range(tampil_var + 1, form.BANYAK_VARIABEL + 1))
     maks_syarat = _maks_syarat(nilai)
     tampil_syarat = min(maks_syarat + 1, form.BANYAK_SYARAT)
-    syarat = "".join("<li>%s</li>" % _teks("syarat_%d" % no, "Syarat %d" % no, nilai, wajib=False)
-                     for no in range(1, tampil_syarat + 1))
+    baris_syarat = [_teks("syarat_%d" % no, "Syarat %d" % no, nilai, wajib=False)
+                    for no in range(1, tampil_syarat + 1)]
+    syarat_lanjut = "".join("<li>%s</li>" % baris for baris in baris_syarat[1:])
     if maks_syarat < form.BANYAK_SYARAT:
-        syarat += '<li><p class="admin-meta">+ Tambah syarat</p></li>'
+        syarat_lanjut += '<li><p class="admin-meta">+ Tambah syarat</p></li>'
     syarat_hidden = "".join(_syarat_hidden(no) for no in range(tampil_syarat + 1, form.BANYAK_SYARAT + 1))
+    rumus_dan_syarat_1 = '<div class="admin-form-baris">%s%s</div>' % (
+        _teks("kunci", "Rumus kunci jawaban", nilai), baris_syarat[0])
     return (
         _teks("judul", "Judul", nilai) + _area("teks", "Teks soal", nilai) + _pilih_nama(nilai)
         + '<ul class="kurikulum-daftar" aria-label="Variabel">%s</ul>%s' % (variabel, variabel_hidden)
-        + _teks("kunci", "Rumus kunci jawaban", nilai)
-        + '<ul class="kurikulum-daftar" aria-label="Syarat">%s</ul>%s' % (syarat, syarat_hidden)
+        + rumus_dan_syarat_1
+        + '<ul class="kurikulum-daftar" aria-label="Syarat">%s</ul>%s' % (syarat_lanjut, syarat_hidden)
         + _area("pembahasan", "Pembahasan (boleh kosong)", nilai, wajib=False))
 
 
@@ -213,11 +219,14 @@ def _balik(teks: str, href: str) -> str:
 
 
 def _baris_daftar(item: store.ItemCetakan) -> str:
+    """Baris cetakan seperti baris antre (mockup): judul, revisi dan tanggal, chip status, tombol kecil Periksa."""
     return (
-        '<li><p class="kurikulum-kepala"><a href="%s">%s</a></p>'
-        '<p class="admin-meta">%s · %s · revisi %d · diperbarui %s · <a href="%s">Periksa</a></p></li>'
-        % (e(url_periksa(item.id)), e(item.cetakan.judul), e(LABEL_STATUS[item.status]),
-           e(LABEL_SUMBER[item.sumber]), item.revisi, e(admin_labels.tanggal(item.diperbarui)), e(url_periksa(item.id))))
+        '<li class="admin-baris-cetakan"><div><strong>%s</strong>'
+        '<span class="admin-meta">revisi %d · diperbarui %s</span></div>'
+        '<div class="admin-aksi-baca">%s %s</div></li>'
+        % (e(item.cetakan.judul), item.revisi, e(admin_labels.tanggal(item.diperbarui)),
+           admin_pola.chip(LABEL_STATUS[item.status], NADA_STATUS[item.status]),
+           admin_pola.tombol_baris("Periksa", url_periksa(item.id))))
 
 
 def halaman_daftar(kelas: int, bab: kk.Bab, items: Sequence[store.ItemCetakan], *, atas: str = "",
@@ -241,8 +250,8 @@ def _bagian_daftar(items: Sequence[store.ItemCetakan]) -> str:
     """Daftar cetakan satu bab; kosong = keadaan kosong bermaskot (mockup), bukan satu baris teks."""
     if not items:
         return admin_pola.kosong("Belum ada cetakan", "Belum ada cetakan untuk bab ini.")
-    return ('<section class="admin-kartu"><h2>Cetakan bab ini</h2><ul class="kurikulum-daftar" '
-            'aria-label="Cetakan bab ini">%s</ul></section>' % "".join(_baris_daftar(i) for i in items))
+    return ('<section class="admin-kartu"><h2>Cetakan bab ini</h2><p class="admin-meta">%s</p><ul class="kurikulum-daftar" '
+            'aria-label="Cetakan bab ini">%s</ul></section>' % (e(COPY_DAFTAR_BAB), "".join(_baris_daftar(i) for i in items)))
 
 
 def _tombol_pratinjau() -> str:
@@ -264,8 +273,8 @@ def _pratinjau_baru(contoh: Sequence[pola.SoalCetakan]) -> str:
     if not contoh:
         isi = '<p class="admin-meta">Tidak ada contoh soal yang bisa dibuat dari isian ini.</p>'
     else:
-        isi = '<ol class="kur-soal-daftar">%s</ol>' % "".join("<li>%s</li>" % baris_soal(s) for s in contoh)
-    return ('<section class="admin-kartu" %s><h2>Pratinjau %d contoh soal</h2><p class="admin-meta">Dihitung mesin '
+        isi = '<ol class="kur-soal-daftar">%s</ol>' % "".join("<li>%s</li>" % baris_soal(s, "Kunci") for s in contoh)
+    return ('<section class="admin-kartu" %s><h2>Pratinjau %d soal dari cetakan ini</h2><p class="admin-meta">Dihitung mesin '
             'dari isian di bawah dan belum disimpan; kunci tidak ditulis tangan.</p>%s</section>' % (ATRIBUT_CONTOH, len(contoh), isi))
 
 

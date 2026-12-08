@@ -64,9 +64,9 @@ def test_pratinjau_isi_sah_menampilkan_tiga_contoh_dari_isian_tanpa_menyimpan(te
 
     # Assert
     assert kode == 200
-    assert "Pratinjau 3 contoh soal" in isi and "belum disimpan" in isi
+    assert "Pratinjau 3 soal dari cetakan ini" in isi and "belum disimpan" in isi
     assert len(POLA_SOAL.findall(isi)) == 3
-    assert "Kunci jawaban:" in isi
+    assert "<strong>Kunci</strong>" in isi
     assert stempel(_db()) == sebelum
 
 
