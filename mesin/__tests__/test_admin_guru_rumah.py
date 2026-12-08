@@ -416,3 +416,19 @@ def test_rincian_bintang_enam_hal_dan_belum_ada_data():
     assert "<li>Murid lanjut paket 75%</li>" in isi
     kosong = bp._rincian_html(None)
     assert kosong.count("<li>") == 6 and "<li>Keluhan tercatat belum ada data</li>" in kosong
+
+# Mockup 8 Des (guruD): tab Murid memuat jumlah, banner Belum masuk lembaga di Ringkasan, kartu galat detail.
+def test_label_tab_murid_memuat_jumlah_anak():
+    import admin_guru_rumah_pages as rp
+    assert rp._label_tab("murid", "Murid", 3) == "Murid (3)"
+    assert rp._label_tab("honor", "Honor", 3) == "Honor"
+
+
+def test_banner_belum_lembaga_hanya_untuk_guru_tanpa_lembaga():
+    from types import SimpleNamespace
+    import admin_guru_rumah_pages as rp
+    tanpa = SimpleNamespace(baris=SimpleNamespace(lembaga=None))
+    dengan = SimpleNamespace(baris=SimpleNamespace(lembaga="Jagomat"))
+    isi = rp._banner_belum_lembaga(tanpa, boleh_aksi=False, lembaga=())
+    assert "Belum masuk lembaga." in isi and "Guru ini belum bisa menerima murid." in isi
+    assert rp._banner_belum_lembaga(dengan, boleh_aksi=False, lembaga=()) == ""

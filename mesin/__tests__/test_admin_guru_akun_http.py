@@ -172,3 +172,16 @@ def test_daftar_guru_gagal_baca_tampil_kartu_galat_503(isi_guru, monkeypatch):
     assert kode == 503
     assert "Daftar guru tidak bisa dimuat" in isi and 'role="alert"' in isi
     assert "Belum ada guru" not in isi
+
+def test_detail_guru_gagal_baca_tampil_kartu_galat_503(isi_guru, monkeypatch):
+    import sqlite3
+    import admin_guru_baca as bacaan
+
+    def _baca_gagal(*_args, **_kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(bacaan, "baca_detail", _baca_gagal)
+    token = _login(isi_guru, "Admin-C", SANDI_ADMIN)
+    kode, isi, _ = _minta(isi_guru, "/admin?section=guru&id=%s&tab=ringkasan" % _id(GURU_BARU), cookie=token)
+    assert kode == 503
+    assert "Detail guru tidak bisa dimuat" in isi and 'role="alert"' in isi

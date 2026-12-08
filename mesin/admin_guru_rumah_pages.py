@@ -58,7 +58,9 @@ COPY_TANPA_TERAKHIR = "Terakhir mengajar belum bisa dibaca sekarang."
 COPY_BELUM_MENGAJAR = "Belum pernah"
 COPY_TANPA_HONOR = "Honor belum bisa dibaca sekarang."
 COPY_HONOR_MATI = "Sakelar honor sedang mati. Rekap dan rekening diatur di Pengaturan les."
-COPY_BELUM_LEMBAGA = "Guru ini belum masuk lembaga, jadi belum bisa menerima murid."
+COPY_BELUM_LEMBAGA = "Guru ini belum bisa menerima murid."
+COPY_GALAT_DETAIL_JUDUL = "Detail guru tidak bisa dimuat"
+COPY_GALAT_DETAIL_KALIMAT = "Coba lagi sebentar lagi."
 COPY_TANPA_MURID = "Belum ada anak yang dipegang. Anak muncul setelah ditempatkan lewat Penempatan."
 COPY_TANPA_JURNAL = "Belum ada perubahan status untuk guru ini."
 COPY_RUANG_BELUM = "Belum diisi"
@@ -314,9 +316,14 @@ def _chip_kepala(data: B.DetailGuru) -> str:
     return '<div class="admin-chip-baris" aria-label="Status guru">%s</div>' % "".join(item)
 
 
-def _tabs(id_akun: str, aktif: str) -> str:
+def _label_tab(kode: str, label: str, jumlah_murid: int) -> str:
+    """Tab Murid memuat jumlah anak yang dipegang, seperti mockup "Murid (n)"."""
+    return "%s (%d)" % (label, jumlah_murid) if kode == "murid" else label
+
+
+def _tabs(id_akun: str, aktif: str, jumlah_murid: int = 0) -> str:
     butir = [
-        (label, "%s&tab=%s" % (alamat_guru(id_akun), kode), kode == aktif)
+        (_label_tab(kode, label, jumlah_murid), "%s&tab=%s" % (alamat_guru(id_akun), kode), kode == aktif)
         for kode, label in LABEL_TAB
     ]
     return admin_pola.tab_baris("Bagian detail guru", butir)
@@ -395,19 +402,13 @@ def _form_kelas(data: B.DetailGuru, token) -> str:
     )
 
 
-def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool,
-                     lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
+def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
     """Kartu "Perlu perhatian" Ringkasan: hanya peringatan yang datanya SUDAH dibaca ringkasan ini.
 
-    Butir: belum masuk lembaga (form masukkan ke lembaga yang sudah ada tetap di sini), jadwal tetap belum
+    Butir: jadwal tetap belum
     diisi, pemakaian turun, laporan belum dikirim, dan izin tanpa pengganti 28 hari ke depan. Tanpa butir, kartu tidak dirender sama sekali.
     """
     butir = []
-    if data.baris.lembaga is None:
-        isi = "<p>%s</p>" % e(COPY_BELUM_LEMBAGA)
-        if boleh_aksi:
-            isi += _form_lembaga(data, lembaga)
-        butir.append((B.COPY_TANPA_LEMBAGA, isi))
     if data.jadwal_tersedia and not data.jadwal and not data.jadwal_menunggu:
         butir.append(("Jadwal tetap belum diisi",
                       '<p>Belum ada jam tetap, jadi tawaran kelas pengganti tidak bisa memakai jadwal ini. '
@@ -470,17 +471,28 @@ def _tindakan_akun(guru: G.GuruRingkas) -> str:
         % (hapus, lembaga, siswa))
 
 
+def _banner_belum_lembaga(data: B.DetailGuru, *, boleh_aksi: bool,
+                          lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
+    """Banner Ringkasan (mockup): guru tanpa lembaga belum bisa menerima murid; form masuk lembaga tetap ber-sandi admin."""
+    if data.baris.lembaga is not None:
+        return ""
+    form = _form_lembaga(data, lembaga) if boleh_aksi else ""
+    return ('<section class="admin-kartu admin-catatan" role="status"><p><b>%s</b> %s</p>%s</section>'
+            % (e("Belum masuk lembaga."), e(COPY_BELUM_LEMBAGA), form))
+
+
 def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_token,
                lembaga: Sequence[Tuple[int, str, str, str]]) -> str:
     baris = data.baris
-    peringatan = _perlu_perhatian(data, boleh_aksi=boleh_aksi, lembaga=lembaga)
+    banner = _banner_belum_lembaga(data, boleh_aksi=boleh_aksi, lembaga=lembaga)
+    peringatan = _perlu_perhatian(data, boleh_aksi=boleh_aksi)
     stat = '<div class="admin-grid-stat">%s</div>' % "".join((
         _stat("Anak dipegang", "%d" % data.total_anak, "penempatan dan milik sendiri"),
         _stat("Jadwal tetap", data.jadwal or B.COPY_TANPA_JADWAL,
               ("menunggu putusan" if data.jadwal_menunggu else "berlaku") if data.jadwal
               else "belum diatur"),
-        _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
         _stat_pekan(data.pekan),
+        _stat("Pemakaian", B.LABEL_SINYAL.get(data.sinyal or "", "\u2014"), "8 minggu terakhir"),
     ))
     kontak = (
         '<dl class="admin-rincian"><dt>WhatsApp guru</dt><dd>%s <span class="admin-meta">(disamarkan)</span></dd>'
@@ -492,7 +504,7 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
         kontak += ('<details class="admin-lipat-kecil"><summary>Ubah nomor WhatsApp guru\u2026</summary>%s</details>'
                    % _form_wa(data, kontak_token))
     return (
-        peringatan + stat
+        banner + peringatan + stat
         + _kartu("Kontak & ruang kelas", kontak + _form_ruang(data, ruang_token))
         + (_tindakan_akun(data.guru) if boleh_aksi and not baris.nonaktif else "")
         + lama._tautan_jurnal(data.guru)
@@ -620,6 +632,11 @@ def _riwayat(data: B.DetailGuru, peta_nama) -> str:
     )
 
 
+def render_galat_detail() -> str:
+    """Kartu galat detail guru (mockup galatKartu): detail yang gagal dibaca tidak menyamar sebagai halaman kosong."""
+    return admin_pola.galat_kartu(COPY_GALAT_DETAIL_JUDUL, COPY_GALAT_DETAIL_KALIMAT)
+
+
 def _tombol_nonaktifkan(g: G.GuruRingkas) -> str:
     """Tombol Nonaktifkan guru (mockup S3): koordinator ditahan, guru lain menuju alur nonaktif yang sudah ada."""
     if g.peran_lembaga == G.PERAN_KOORDINATOR:
@@ -673,7 +690,7 @@ def render_detail(
     return (
         '<p class="admin-jejak"><a href="%s">\u2190 Guru</a> \u203a %s</p>'
         % (e(RUTE), e(data.baris.pengguna))
-        + banner + _chip_kepala(data) + _tabs(data.guru.id_akun, aktif) + isi
+        + banner + _chip_kepala(data) + _tabs(data.guru.id_akun, aktif, data.total_anak) + isi
         + _zona_bahaya(data, boleh_aksi, peta_nama)
     )
 

@@ -148,8 +148,12 @@ def get(penangan, principal, query) -> None:
             boleh_aksi = principal.metode == "cookie"
             # Redirect setelah menyimpan rekening honor mendarat di tab Honor supaya form dan pesannya satu layar.
             tab = query.get("tab") or ("honor" if query.get("pesan") == "rekening" else "ringkasan")
-            data = B.baca_detail(
-                kon, guru, akun, mentah, path_admin=h._path_admin(), sekarang=alur.waktu_sekarang())
+            try:
+                data = B.baca_detail(
+                    kon, guru, akun, mentah, path_admin=h._path_admin(), sekarang=alur.waktu_sekarang())
+            except sqlite3.Error as galat:
+                _log.warning("Guru: detail tidak terbaca (%s)", type(galat).__name__)
+                return _kirim(penangan, principal, rumah.render_galat_detail(), judul=guru.pengguna, kode=503)
             return _kirim(
                 penangan, principal,
                 rumah.render_detail(
