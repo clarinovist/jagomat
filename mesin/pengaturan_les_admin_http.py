@@ -44,7 +44,7 @@ COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis
 COPY_HONOR_IZIN = ("Ikut dipakai saat menghitung ulang bulan-bulan sebelumnya. Jumlah yang sudah dibayar di Riwayat "
                    "tetap seperti saat dibayar.")
 JUDUL_GALAT = "Aturan tidak bisa dimuat"
-KALIMAT_GALAT = "Angka aturan belum bisa dibaca dari server. Tidak ada yang diubah."
+KALIMAT_GALAT = "Aplikasi tetap memakai nilai terakhir."
 BOBOT_BINTANG_TOTAL = 100
 # Area angka/teks aturan; semua kunci DEFINISI lain hanya dikirim sebagai field tersembunyi.
 ATURAN_AREA = (

@@ -68,6 +68,7 @@ COPY_TIDAK_SIAP = (
     "Database sakelar belum bisa dibaca di server ini. Tidak ada yang diubah. Operator perlu memeriksa berkas sakelar."
 )
 JUDUL_GALAT = "Sakelar tidak bisa dibaca"
+COPY_GALAT_NILAI = "Aplikasi tetap memakai nilai terakhir. Jangan mengubah apa pun sampai halaman ini terbaca lagi."
 COPY_GALAT_KONFLIK = (
     "Sakelar sudah diubah sejak halaman ini dibuka. Buka ulang halaman sakelar, periksa nilai terbaru, "
     "lalu coba lagi. Tidak ada yang diubah."
@@ -728,7 +729,7 @@ def checklist_transfer(*, rekening: Optional[str], qris_tutup: Optional[bool], t
 
 
 def halaman_galat() -> str:
-    return galat_kartu(JUDUL_GALAT, COPY_TIDAK_SIAP, RUTE)
+    return galat_kartu(JUDUL_GALAT, COPY_GALAT_NILAI, RUTE)
 
 
 COPY_PENDAFTARAN_GALAT = (

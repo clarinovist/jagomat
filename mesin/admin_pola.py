@@ -16,14 +16,15 @@ import html
 
 import admin_labels as L
 import brand
+import design_tokens as T
 
 NADA_CHIP = ("netral", "baik", "perhatian", "bahaya", "biru", "teal")
 KELAS_TABEL_KARTU = "admin-tabel-kartu"
 KELAS_TOMBOL_BARIS = "admin-tombol admin-tombol-sekunder admin-tombol-kecil"
 COPY_COBA_LAGI = "Coba lagi"
-_IKON_GALAT = ('<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-               '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>')
+_IKON_GALAT = ('<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="2" '
+               'stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z"/>'
+               '<path d="M12 10v5M12 18h.01"/></svg>' % T.TEKS_GALAT)
 
 
 def _e(nilai) -> str:

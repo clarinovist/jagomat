@@ -21,6 +21,7 @@ COPY_KARTU = "Seperti bintang pengemudi ojek online: dihitung otomatis dari data
 COPY_KOSONG = ("Belum ada guru dengan data cukup bulan ini. Bintang baru tampil bila minimal %d dari 6 hal sudah punya "
                "data." % B.MIN_KOMPONEN)
 COPY_BELUM_CUKUP = B.COPY_BELUM_CUKUP
+COPY_BELUM_ADA = "belum ada"  # sel tanpa data (mockup); "Belum cukup data" tetap dipakai di kartu
 LABEL_SUMBER = {"izin": "izin dan ganti jadwal", "pengganti": "tawaran pengganti", "lanjut": "paket anak"}
 PESAN_PENGHARGAAN = "penghargaan"
 COPY_SUDAH = "Penghargaan sudah diberikan"
@@ -46,13 +47,13 @@ def _dari(hasil: B.Hasil) -> str:
 
 
 def sel_tabel(ringkas: GB.RingkasBintang, id_akun: str) -> str:
-    """Sel kolom Bintang: angka + dasar hitung, "Belum cukup data", atau tanda hubung (guru nonaktif)."""
+    """Sel kolom Bintang seperti mockup: "★ 4.6" tanpa sub, "belum ada" bila data belum cukup, tanda hubung bila guru nonaktif."""
     hasil = ringkas.hasil.get(id_akun)
     if hasil is None:
         return '<span class="admin-redup">%s</span>' % STRIP
     if not hasil.tampil:
-        return '<span class="admin-redup">%s</span>' % e(COPY_BELUM_CUKUP)
-    return '<strong>%s %s</strong><span class="admin-sel-sub">%s</span>' % (BINTANG, e(angka(hasil.nilai)), e(_dari(hasil)))
+        return '<span class="admin-sel-sub">%s</span>' % e(COPY_BELUM_ADA)
+    return '<b class="admin-bintang-angka">%s %s</b>' % (BINTANG, e("%.1f" % hasil.nilai))
 
 
 def _kolom_penghargaan(urutan: int, id_akun: str, penghargaan: Optional[KondisiPenghargaan], form: str) -> str:

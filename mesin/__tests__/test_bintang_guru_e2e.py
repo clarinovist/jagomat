@@ -67,7 +67,7 @@ def test_halaman_guru_menampilkan_bintang_dari_pembaca_asli(kidup, jam, tmp_path
     kartu = isi.split('id="guru-terbaik"', 1)[1].split("</section>", 1)[0]
     assert "Desember 2026 (berjalan)" in kartu and GURU in kartu and "★ 5,0" in kartu
     assert "dihitung dari 3 dari 6 hal" in kartu and "Selalu siap jadi pengganti" in kartu
-    assert "★ 5,0</strong>" in isi.split("Daftar guru", 1)[1]
+    assert "★ 5.0</b>" in isi.split("Daftar guru", 1)[1]
 
 
 def test_tanpa_perpanjangan_lanjut_nol_dan_bintang_turun(kidup, jam, tmp_path, monkeypatch):  # noqa: F811
@@ -80,4 +80,4 @@ def test_tanpa_perpanjangan_lanjut_nol_dan_bintang_turun(kidup, jam, tmp_path, m
 
     assert kode == 200
     # izin 100 (bobot 15), pengganti 100 (10), lanjut 0 dari 1 anak (20): (1500 + 1000 + 0) / 45 / 20 = 2,78 -> 2,8
-    assert "★ 2,8" in isi.split("Daftar guru", 1)[1]
+    assert "★ 2.8" in isi.split("Daftar guru", 1)[1]

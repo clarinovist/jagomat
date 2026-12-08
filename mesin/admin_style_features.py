@@ -502,6 +502,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
     --admin-bahaya-teks: {T.ADMIN_BAHAYA_TEKS_CERAH};
     --admin-bahaya-tombol: {T.ADMIN_BAHAYA_TOMBOL_CERAH};
     --admin-netral-latar: {T.ADMIN_NETRAL_LATAR_CERAH};
+    --admin-gelembung-latar: {T.ADMIN_GELEMBUNG_LATAR_CERAH};
     --admin-netral-teks: {T.ADMIN_NETRAL_TEKS_CERAH};
     --admin-hover: {T.ADMIN_HOVER_CERAH};
     --admin-nav-hover: {T.ADMIN_NAV_HOVER_CERAH};
@@ -521,6 +522,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-kartu .antre-aksi {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
 .admin-kartu .antre-pesan {{ width: 100%; }}
 .admin-kartu .antre-pesan summary {{ cursor: pointer; display: inline-flex; }}
-.admin-kartu .gelembung {{ margin-top: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_TEKS}; white-space: pre-wrap; overflow-wrap: anywhere; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-kartu .gelembung {{ margin-top: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.ADMIN_GELEMBUNG_RADIUS}; background: {T.ADMIN_GELEMBUNG_LATAR}; color: {T.ADMIN_TEKS}; white-space: pre-wrap; overflow-wrap: anywhere; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-bintang-angka {{ color: {T.ADMIN_AKSEN_PERHATIAN_CERAH}; font-weight: 700; }}
 """
     return GAYA_FITUR

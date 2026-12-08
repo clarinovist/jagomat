@@ -83,7 +83,7 @@ def test_tanpa_data_kartu_menjelaskan_dan_kolom_bintang_belum_cukup_data(siap):
     assert "Belum ada guru dengan data cukup bulan ini" in kartu
     assert "Cara menghitung bintang" in kartu and "bukan dari penilaian admin" in kartu
     assert '<th scope="col">Bintang</th>' in isi
-    assert _sel(isi, MANDIRI) == '<span class="admin-redup">Belum cukup data</span>'
+    assert _sel(isi, MANDIRI) == '<span class="admin-sel-sub">belum ada</span>'
 
 
 def test_cara_menghitung_jujur_menyebut_hal_yang_belum_dihitung(siap):
@@ -107,9 +107,9 @@ def test_top_tiga_hanya_yang_bintangnya_tampil_dan_terurut(guru_bintang):
 def test_guru_data_kurang_tidak_masuk_kartu_dan_tabel_menulis_belum_cukup(guru_bintang):
     isi = _halaman(guru_bintang)
     assert "bintang-e" not in _kartu(isi)
-    assert _sel(isi, "bintang-e") == '<span class="admin-redup">Belum cukup data</span>'
-    assert _sel(isi, "bintang-a").startswith("<strong>★ 5,0</strong>")
-    assert "dihitung dari 3 dari 6 hal" in _sel(isi, "bintang-c")
+    assert _sel(isi, "bintang-e") == '<span class="admin-sel-sub">belum ada</span>'
+    assert _sel(isi, "bintang-a") == '<b class="admin-bintang-angka">★ 5.0</b>'
+    assert _sel(isi, "bintang-c") == '<b class="admin-bintang-angka">★ 2.7</b>'
 
 
 def test_guru_nonaktif_tidak_dinilai_dan_tidak_jadi_terbaik(guru_bintang):
@@ -147,8 +147,8 @@ def test_bobot_aturan_les_dipakai_untuk_peringkat_dan_penjelasan(guru_bintang):
     isi = _halaman(guru_bintang)
     kartu = _kartu(isi)
     assert "murid lanjut paket (100%)" in kartu and "hadir sesuai jadwal (0%)" in kartu
-    assert _sel(isi, "bintang-b").startswith("<strong>★ 4,0</strong>")           # 80% lanjut -> 4,0
-    assert _sel(isi, "bintang-c").startswith("<strong>★ 2,5</strong>")           # 50% lanjut -> 2,5
+    assert _sel(isi, "bintang-b") == '<b class="admin-bintang-angka">★ 4.0</b>'           # 80% lanjut -> 4,0
+    assert _sel(isi, "bintang-c") == '<b class="admin-bintang-angka">★ 2.5</b>'           # 50% lanjut -> 2,5
 
 
 def test_nama_guru_di_kartu_di_escape(guru_bintang, monkeypatch):

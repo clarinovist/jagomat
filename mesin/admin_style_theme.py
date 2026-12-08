@@ -38,6 +38,7 @@ def gaya_tema(T):
   --admin-bahaya-teks: {T.ADMIN_BAHAYA_TEKS_CERAH};
   --admin-bahaya-tombol: {T.ADMIN_BAHAYA_TOMBOL_CERAH};
   --admin-netral-latar: {T.ADMIN_NETRAL_LATAR_CERAH};
+  --admin-gelembung-latar: {T.ADMIN_GELEMBUNG_LATAR_CERAH};
   --admin-netral-teks: {T.ADMIN_NETRAL_TEKS_CERAH};
   --admin-hover: {T.ADMIN_HOVER_CERAH};
   --admin-nav-hover: {T.ADMIN_NAV_HOVER_CERAH};
@@ -79,6 +80,7 @@ def gaya_tema(T):
     --admin-bahaya-teks: {T.ADMIN_BAHAYA_TEKS_GELAP};
     --admin-bahaya-tombol: {T.ADMIN_BAHAYA_TOMBOL_GELAP};
     --admin-netral-latar: {T.ADMIN_NETRAL_LATAR_GELAP};
+  --admin-gelembung-latar: {T.ADMIN_GELEMBUNG_LATAR_GELAP};
     --admin-netral-teks: {T.ADMIN_NETRAL_TEKS_GELAP};
     --admin-hover: {T.ADMIN_HOVER_GELAP};
     --admin-nav-hover: {T.ADMIN_NAV_HOVER_GELAP};
@@ -120,6 +122,7 @@ body.admin-readonly[data-tema="terang"] {{
   --admin-bahaya-teks: {T.ADMIN_BAHAYA_TEKS_CERAH};
   --admin-bahaya-tombol: {T.ADMIN_BAHAYA_TOMBOL_CERAH};
   --admin-netral-latar: {T.ADMIN_NETRAL_LATAR_CERAH};
+  --admin-gelembung-latar: {T.ADMIN_GELEMBUNG_LATAR_CERAH};
   --admin-netral-teks: {T.ADMIN_NETRAL_TEKS_CERAH};
   --admin-hover: {T.ADMIN_HOVER_CERAH};
   --admin-nav-hover: {T.ADMIN_NAV_HOVER_CERAH};
@@ -160,6 +163,7 @@ body.admin-readonly[data-tema="gelap"] {{
   --admin-bahaya-teks: {T.ADMIN_BAHAYA_TEKS_GELAP};
   --admin-bahaya-tombol: {T.ADMIN_BAHAYA_TOMBOL_GELAP};
   --admin-netral-latar: {T.ADMIN_NETRAL_LATAR_GELAP};
+  --admin-gelembung-latar: {T.ADMIN_GELEMBUNG_LATAR_GELAP};
   --admin-netral-teks: {T.ADMIN_NETRAL_TEKS_GELAP};
   --admin-hover: {T.ADMIN_HOVER_GELAP};
   --admin-nav-hover: {T.ADMIN_NAV_HOVER_GELAP};
