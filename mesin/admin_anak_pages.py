@@ -700,8 +700,9 @@ def _halaman_ortu(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_
 
 def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin: str = "",
                pesan: str = "", form_kontak: str = "") -> str:
-    return (_kabar_pin(pesan) + _kartu("Kontak orang tua", _kontak_orang_tua(data, boleh_aksi, form_kontak))
-            + _kartu("Halaman orang tua", _halaman_ortu(data, kartu_tautan, boleh_aksi, form_pin)))
+    dua_kartu = (_kartu("Kontak orang tua", _kontak_orang_tua(data, boleh_aksi, form_kontak))
+                 + _kartu("Halaman orang tua", _halaman_ortu(data, kartu_tautan, boleh_aksi, form_pin)))
+    return _kabar_pin(pesan) + '<div class="admin-dua-kolom">%s</div>' % dua_kartu
 
 
 COPY_PERANGKAT_KOSONG = "Tidak ada"
