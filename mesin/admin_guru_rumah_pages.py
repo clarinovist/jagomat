@@ -61,6 +61,7 @@ COPY_HONOR_MATI = "Sakelar honor sedang mati. Rekap dan rekening diatur di Penga
 COPY_BELUM_LEMBAGA = "Guru ini belum bisa menerima murid."
 COPY_GALAT_DETAIL_JUDUL = "Detail guru tidak bisa dimuat"
 COPY_GALAT_DETAIL_KALIMAT = "Coba lagi sebentar lagi."
+COPY_TIDAK_ADA_PERHATIAN = "Tidak ada yang perlu ditangani"
 COPY_TANPA_MURID = "Belum ada anak yang dipegang. Anak muncul setelah ditempatkan lewat Penempatan."
 COPY_TANPA_JURNAL = "Belum ada perubahan status untuk guru ini."
 COPY_RUANG_BELUM = "Belum diisi"
@@ -408,28 +409,29 @@ def _form_kelas(data: B.DetailGuru, token) -> str:
 
 
 def _perlu_perhatian(data: B.DetailGuru, *, boleh_aksi: bool) -> str:
-    """Kartu "Perlu perhatian" Ringkasan: hanya peringatan yang datanya SUDAH dibaca ringkasan ini.
+    """Kartu "Perlu perhatian" (mockup, di sebelah Kontak): hanya butir yang datanya SUDAH dibaca ringkasan ini.
 
-    Butir: jadwal tetap belum
-    diisi, pemakaian turun, laporan belum dikirim, dan izin tanpa pengganti 28 hari ke depan. Tanpa butir, kartu tidak dirender sama sekali.
+    Butir: jadwal tetap belum diisi, pemakaian turun, laporan belum dikirim, dan izin tanpa pengganti 28 hari ke depan.
+    Tanpa butir, kartu tetap tampil dengan satu kalimat keadaan tenang (mockup).
     """
     butir = []
     if data.jadwal_tersedia and not data.jadwal and not data.jadwal_menunggu:
         butir.append(("Jadwal tetap belum diisi",
-                      '<p>Belum ada jam tetap, jadi tawaran kelas pengganti tidak bisa memakai jadwal ini. '
-                      '<a class="admin-tautan" href="%s">Atur ketersediaan guru</a>.</p>' % e(RUTE_KETERSEDIAAN)))
+                      'Belum ada jam tetap, jadi tawaran kelas pengganti tidak bisa memakai jadwal ini. '
+                      '<a class="admin-tautan" href="%s">Atur ketersediaan guru</a>.' % e(RUTE_KETERSEDIAAN)))
     if data.baris.sinyal == heat.SINYAL_TURUN:
         butir.append(("Pemakaian turun",
-                      '<p>Pemakaian delapan minggu terakhir lebih rendah dari periode sebelumnya. '
-                      '<a class="admin-tautan" href="%s">Lihat ringkasan pemakaian</a>.</p>' % e(RUTE_PEMAKAIAN)))
+                      'Pemakaian delapan minggu terakhir lebih rendah dari periode sebelumnya. '
+                      '<a class="admin-tautan" href="%s">Lihat ringkasan pemakaian</a>.' % e(RUTE_PEMAKAIAN)))
     butir.extend(_butir_pekan(data.pekan))
     if not butir:
-        return ""
-    item = "".join(
-        '<div class="admin-catatan-baris">%s%s</div>' % (_chip(judul, "perhatian"), isi)
-        for judul, isi in butir
-    )
-    return '<section class="admin-kartu admin-catatan"><h2>Perlu perhatian</h2>%s</section>' % item
+        isi = '<p class="admin-meta">%s</p>' % e(COPY_TIDAK_ADA_PERHATIAN)
+    else:
+        isi = '<ol class="admin-perjalanan">%s</ol>' % "".join(
+            '<li><span class="admin-titik"></span><span><strong>%s</strong> %s</span></li>' % (e(judul), teks)
+            for judul, teks in butir
+        )
+    return '<section class="admin-kartu"><h2>Perlu perhatian</h2>%s</section>' % isi
 
 
 COPY_PEKAN_BELUM = "belum terbaca"
@@ -447,10 +449,10 @@ def _butir_pekan(ringkas: Optional[guru_pekan.RingkasPekan]) -> list:
         return []
     butir = []
     if ringkas.laporan_belum_dikirim:
-        butir.append(("Laporan belum dikirim", "<p>%d sesi selesai dalam %d hari terakhir belum punya laporan terkirim.</p>"
+        butir.append(("Laporan belum dikirim", "%d sesi selesai dalam %d hari terakhir belum punya laporan terkirim."
                       % (ringkas.laporan_belum_dikirim, guru_pekan.JENDELA_LAPORAN_HARI)))
     if ringkas.izin_tanpa_pengganti:
-        butir.append(("Izin tanpa pengganti", "<p>%d pertemuan dari izin yang disetujui belum punya pengganti.</p>"
+        butir.append(("Izin tanpa pengganti", "%d pertemuan dari izin yang disetujui belum punya pengganti."
                       % ringkas.izin_tanpa_pengganti))
     return butir
 
@@ -508,9 +510,10 @@ def _ringkasan(data: B.DetailGuru, *, boleh_aksi: bool, kontak_token, ruang_toke
     if boleh_aksi and kontak_token is not None:
         kontak += ('<details class="admin-lipat-kecil"><summary>Ubah nomor WhatsApp guru\u2026</summary>%s</details>'
                    % _form_wa(data, kontak_token))
+    dua_kolom = '<div class="admin-dua-kolom">%s%s</div>' % (
+        _kartu("Kontak & ruang kelas", kontak + _form_ruang(data, ruang_token)), peringatan)
     return (
-        banner + peringatan + stat
-        + _kartu("Kontak & ruang kelas", kontak + _form_ruang(data, ruang_token))
+        banner + stat + dua_kolom
         + (_tindakan_akun(data.guru) if boleh_aksi and not baris.nonaktif else "")
         + lama._tautan_jurnal(data.guru)
     )

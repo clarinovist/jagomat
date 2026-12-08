@@ -149,22 +149,27 @@ def _detail(*, lembaga=None, peran=None, jadwal=None, jadwal_menunggu=False, sin
     )
 
 
-def test_perlu_perhatian_kosong_tidak_tampil():
+def test_perlu_perhatian_kosong_tampil_keadaan_tenang():
     isi = guru_ui.render_detail(_detail(lembaga="Lembaga Uji", peran=G.PERAN_KOORDINATOR,
                                         jadwal="Sen 16.00", sinyal="stabil"),
                                 boleh_aksi=False, peta_nama={})
-    assert "Perlu perhatian" not in isi
+    kartu = isi.split("Perlu perhatian", 1)[1].split("</section>", 1)[0]
+    # Mockup: kartu tetap tampil di sebelah Kontak, dengan satu kalimat bila tidak ada butir.
+    assert "Tidak ada yang perlu ditangani" in kartu
+    assert "admin-perjalanan" not in kartu
 
 
 def test_perlu_perhatian_memuat_butir_yang_datanya_sudah_dibaca():
     isi = guru_ui.render_detail(_detail(sinyal=heat.SINYAL_TURUN), boleh_aksi=True,
                                 lembaga=[(1, "Lembaga Uji", "c", "t")], peta_nama={})
-    kartu = isi.split("Perlu perhatian", 1)[1]
-    assert B.COPY_TANPA_LEMBAGA in kartu
+    sebelum, kartu = isi.split("Perlu perhatian", 1)
+    # Mockup: "Belum masuk lembaga" adalah banner di atas Ringkasan, bukan butir Perlu perhatian.
+    assert B.COPY_TANPA_LEMBAGA in sebelum and B.COPY_TANPA_LEMBAGA not in kartu
+    assert 'action="/admin/lembaga/anggota"' in sebelum
+    assert 'name="csrf" value="c"' in sebelum and 'name="tinjauan" value="t"' in sebelum
+    assert 'name="reauth"' in sebelum
     assert "Jadwal tetap belum diisi" in kartu
     assert "Pemakaian turun" in kartu
-    # Form masukkan ke lembaga yang sudah ada tetap punya tempat di dalam kartu ini.
-    assert 'action="/admin/lembaga/anggota"' in kartu
 
 
 def test_reset_sandi_dan_keluarkan_perangkat_hanya_sekali():
