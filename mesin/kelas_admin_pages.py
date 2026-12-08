@@ -161,7 +161,7 @@ def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = N
     kepala = ('<div class="admin-kartu-kepala"><h2 id="h-peserta">%s</h2><span class="admin-meta">%s</span></div>'
               % (e(JUDUL_PESERTA), e(_ringkasan_peserta(daftar, tempat, habis))))
     isi = (_tabel_peserta(daftar, nama_anak, tempat, sesi, habis) if daftar
-           else '<p class="admin-meta">%s</p>' % e(COPY_PESERTA_KOSONG))
+           else '<div class="admin-kartu-kaki"><p class="admin-meta">%s</p></div>' % e(COPY_PESERTA_KOSONG))
     return '<section class="admin-kartu admin-kartu-tabel" aria-labelledby="h-peserta">%s%s</section>' % (kepala, isi)
 
 
