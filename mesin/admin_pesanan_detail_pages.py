@@ -63,7 +63,7 @@ COPY_KEBIJAKAN_REFUND = (
     "Peta Kemampuan tidak ada uang kembali otomatis. Catat hanya untuk pengecualian "
     "yang diputuskan tim. Aplikasi hanya mencatat; dana dikembalikan manual lewat rekening."
 )
-COPY_TOMBOL_REFUND = "Catat uang kembali"
+COPY_TOMBOL_REFUND = "Catat pengembalian"
 # Latihan Harian (5 Des 2026): akses anak berhenti saat refund dicatat, penuh maupun sebagian.
 COPY_KEBIJAKAN_REFUND_HARIAN = (
     "Langganan Latihan Harian tidak ada uang kembali otomatis. Catat hanya untuk pengecualian yang diputuskan tim. "
@@ -176,10 +176,13 @@ def _form_refund(token: Tuple[str, str], tagihan: int, transfer: Optional[int] =
     alasan = kontrol_pil.kartu_radio(
         "catatan_kode", [(k, COPY_ALASAN_REFUND[k], "") for k in URUTAN_ALASAN_REFUND],
         legend="Alasan", required=True, tanpa_pilihan_awal=True)
+    # Batal sebaris dengan submit (mockup): tautan halaman yang sama, bukan tombol, jadi tidak mengirim form.
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s%s%s%s'
-            '<button class="admin-tombol admin-bahaya-garis" type="submit">%s</button></form>'
+            '<div class="admin-aksi-baca"><button class="admin-tombol admin-bahaya" type="submit">%s</button>'
+            '<a class="admin-tombol admin-tombol-sekunder" href="">%s</a></div></form>'
             % (ui.RUTE_REFUND, e(konfirmasi), _hidden(*token), alasan, _alasan_teks(),
-               _isian_nominal(tagihan, transfer), _cek_transfer_balik(), _SANDI, e(COPY_TOMBOL_REFUND)))
+               _isian_nominal(tagihan, transfer), _cek_transfer_balik(), _SANDI, e(COPY_TOMBOL_REFUND),
+               e(COPY_BATAL_REFUND)))
 
 
 def _petunjuk_nominal(tagihan: int, transfer: Optional[int]) -> str:
@@ -405,12 +408,11 @@ COPY_BATAL_REFUND = "Batal"
 def _lipatan_refund(form_html: str) -> str:
     """Form refund terlipat di balik tombol "Catat pengembalian dana…" (tanpa JavaScript).
 
-    Batal = tautan href kosong, yaitu halaman yang sama dimuat ulang dengan lipatan tertutup. Isi form tidak
-    berubah: field kiriman dan centang wajib tetap seperti _form_refund.
+    Batal ada di dalam form (sebaris dengan submit, _form_refund): tautan href kosong memuat ulang halaman dengan
+    lipatan tertutup. Isi form tidak berubah: field kiriman dan centang wajib tetap seperti _form_refund.
     """
     return ('<details class="admin-lipatan-refund"><summary class="admin-tombol admin-bahaya-garis">%s</summary>'
-            '%s<p><a class="admin-tombol admin-tombol-sekunder" href="">%s</a></p></details>'
-            % (e(COPY_BUKA_REFUND), form_html, e(COPY_BATAL_REFUND)))
+            '%s</details>' % (e(COPY_BUKA_REFUND), form_html))
 
 
 def zona_refund(form_html: str = "", *, kebijakan: str = COPY_KEBIJAKAN_REFUND) -> str:

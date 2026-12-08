@@ -237,7 +237,7 @@ def test_refund_ada_dalam_details_tertutup_dengan_copy_keputusan_18_dan_konfirma
     assert "Peta Kemampuan tidak ada uang kembali" in isi and "dana dikembalikan manual lewat rekening" in isi
     form = re.search(r'<form method="post" action="/admin/pesanan/refund" data-konfirmasi="([^"]+)">', isi)
     assert form and "tidak dapat dibatalkan" in form.group(1)
-    assert 'class="admin-tombol admin-bahaya-garis"' in isi and dui.COPY_TOMBOL_REFUND in isi
+    assert '<button class="admin-tombol admin-bahaya" type="submit">%s</button>' % dui.COPY_TOMBOL_REFUND in isi
     assert 'name="reauth"' in markup(isi) and set(form_order(isi)) == {REFUND}
 
 

@@ -90,7 +90,7 @@ def test_langkah_banyak_bukti_menyebut_jumlah_berkas():
 
 def test_tombol_refund_gaya_bahaya_garis_dan_konfirmasi_menyebut_tak_dapat_dibatalkan():
     isi = _render(_detail(status="sudah_dibayar"))
-    assert re.search(r'<button class="admin-tombol admin-bahaya-garis" type="submit">Catat uang kembali</button>', isi)
+    assert re.search(r'<button class="admin-tombol admin-bahaya" type="submit">Catat pengembalian</button>', isi)
     assert "tidak dapat dibatalkan" in isi
 
 
