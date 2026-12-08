@@ -40,7 +40,6 @@ COPY_PRIVATE_LIHAT = "Lihat"
 COPY_PRIVATE_CHIP = "● Private"
 JUDUL_PESERTA = "Peserta paket aktif"
 COPY_PESERTA_KOSONG = "Belum ada paket aktif."
-LABEL_PENEMPATAN = {True: "Sudah ditempatkan", False: "Belum ditempatkan", None: "Tidak diketahui"}
 COPY_KONFIRMASI_SETUJUI = ("Setujui transfer ini? Paket aktif bila semua syaratnya terpenuhi (termasuk deposit Peta). "
                           "Keputusan tidak dapat dibatalkan.")
 COPY_KONFIRMASI_TOLAK = ("Tolak bukti ini? Orang tua akan melihat bahwa bukti ditolak dan dapat mengunggah ulang "
@@ -104,12 +103,16 @@ def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) ->
 
 COPY_HABIS_7_HARI = "habis ≤7 hari"
 CHIP_HABIS = '<span class="admin-chip admin-chip-perhatian">%s</span>' % COPY_HABIS_7_HARI
+COPY_BELUM_TEMPAT = "Belum ditempatkan"
+CHIP_BELUM_TEMPAT = '<span class="admin-chip admin-chip-perhatian">%s</span>' % COPY_BELUM_TEMPAT
+COPY_RINGKAS_PESERTA = "%d anak · %d habis ≤ 7 hari · %d belum ditempatkan"
+KEPALA_PESERTA = ("Anak", "Paket", "Guru / kelompok", "Sesi", "Sampai")
+RUTE_ANAK = "/admin?section=siswa"  # detail anak admin (tab Ringkasan); nama anak di tabel adalah tautan ke sini
 
 
-def _kepala_peserta(tempat: bool, sesi: bool) -> Tuple[str, ...]:
-    """Judul kolom tabel peserta; kolom Guru / kelompok dan Sesi hanya ada bila datanya diberikan pemanggil."""
-    tengah = (("Guru / kelompok",) if tempat else ()) + (("Sesi",) if sesi else ())
-    return ("Anak", "Paket") + tengah + ("Aktif sampai", "Penempatan", "Aksi")
+def _nama_tombol(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
+    """Nama anak untuk tautan ke detail, tanpa "(#id)" (itu hanya di antrean); tanpa nama: "Anak #id"."""
+    return (nama_anak or {}).get(siswa_id) or "Anak #%d" % siswa_id
 
 
 def _sampai(peserta, habis) -> str:
@@ -119,32 +122,47 @@ def _sampai(peserta, habis) -> str:
 
 
 def _sel_peserta(peserta, nama_anak, tempat, sesi, habis) -> List[str]:
-    """Isi sel satu baris, berurutan seperti `_kepala_peserta`; teks kosong (galat baca, belum ada) jadi tanda strip."""
-    tautan = '<a class="admin-tautan" href="%s?order=%s">Buka</a>' % (RUTE_VERIFIKASI, e(peserta.order_id))
-    sel = [e(_label_anak(peserta.siswa_id, nama_anak)), e(_nama_paket(peserta.kode_paket))]
-    if tempat is not None:
-        sel.append(e(tempat.get(peserta.order_id) or "—"))
-    if sesi is not None:
-        sel.append(e(sesi.get(peserta.order_id) or "—"))
-    return sel + [_sampai(peserta, habis), e(LABEL_PENEMPATAN[peserta.ditempatkan]), tautan]
+    """Isi sel satu baris, berurutan seperti `KEPALA_PESERTA`. Belum ada guru/kelompok = chip amber, bukan tanda strip."""
+    tautan = '<a class="admin-tautan" href="%s&amp;id=%d">%s</a>' % (
+        RUTE_ANAK, peserta.siswa_id, e(_nama_tombol(peserta.siswa_id, nama_anak)))
+    guru = (tempat or {}).get(peserta.order_id)
+    kolom_guru = e(guru) if guru else CHIP_BELUM_TEMPAT
+    kolom_sesi = e((sesi or {}).get(peserta.order_id) or "—")
+    return [tautan, e(_nama_paket(peserta.kode_paket)), kolom_guru, kolom_sesi, _sampai(peserta, habis)]
 
 
 def _baris_peserta(peserta, nama_anak: Optional[Mapping[int, str]] = None, tempat: Optional[Mapping[str, str]] = None,
                    sesi: Optional[Mapping[str, str]] = None, habis: AbstractSet[str] = frozenset()) -> str:
-    """Satu baris peserta; `tempat` (order -> guru/kelompok) dan `sesi` (order -> "N/T") menambah kolomnya bila tidak None."""
+    """Satu baris peserta dengan `data-l` (tabel jadi kartu di HP)."""
     sel = _sel_peserta(peserta, nama_anak, tempat, sesi, habis)
-    kepala = _kepala_peserta(tempat is not None, sesi is not None)
-    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi) for label, isi in zip(kepala, sel))
+    return "<tr>%s</tr>" % "".join('<td data-l="%s">%s</td>' % (e(label), isi) for label, isi in zip(KEPALA_PESERTA, sel))
+
+
+def _ringkasan_peserta(daftar: Sequence, tempat: Optional[Mapping[str, str]], habis: AbstractSet[str]) -> str:
+    belum = sum(1 for p in daftar if not (tempat or {}).get(p.order_id))
+    return COPY_RINGKAS_PESERTA % (len(daftar), sum(1 for p in daftar if p.order_id in habis), belum)
+
+
+def _tabel_peserta(daftar: Sequence, nama_anak, tempat, sesi, habis) -> str:
+    kepala = "".join('<th scope="col">%s</th>' % e(k) for k in KEPALA_PESERTA)
+    baris = "".join(_baris_peserta(p, nama_anak, tempat, sesi, habis) for p in daftar)
+    return ('<p class="admin-geser" aria-hidden="true">Geser tabel ke samping untuk melihat kolom lainnya &rarr;</p>'
+            '<div class="admin-tabel-wrap" tabindex="0" role="region" aria-label="%s">'
+            '<table class="admin-tabel admin-tabel-kartu"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
+            % (e(JUDUL_PESERTA), kepala, baris))
 
 
 def blok_peserta(daftar: Sequence, *, nama_anak: Optional[Mapping[int, str]] = None,
                  tempat: Optional[Mapping[str, str]] = None, sesi: Optional[Mapping[str, str]] = None,
                  habis: AbstractSet[str] = frozenset()) -> str:
-    """Paket yang sudah disetujui dan masih aktif, belum ditempatkan dulu. `tempat` = kolom Guru / kelompok dan
-    `sesi` = kolom Sesi "N/T" (opsional; None = kolom tidak tampil); `habis` = order yang berakhir dalam 7 hari."""
-    baris = "".join(_baris_peserta(p, nama_anak, tempat, sesi, habis) for p in daftar)
-    kepala = _kepala_peserta(tempat is not None, sesi is not None)
-    return vp._tabel(JUDUL_PESERTA, kepala, baris, COPY_PESERTA_KOSONG, kartu=True)
+    """Kartu Peserta paket aktif seperti mockup: kepala dengan ringkasan, lalu kolom Anak, Paket, Guru / kelompok,
+    Sesi, dan Sampai. `tempat` (order -> guru/kelompok), `sesi` (order -> "N/T"), `habis` = order yang berakhir
+    dalam 7 hari."""
+    kepala = ('<div class="admin-kartu-kepala"><h2 id="h-peserta">%s</h2><span class="admin-meta">%s</span></div>'
+              % (e(JUDUL_PESERTA), e(_ringkasan_peserta(daftar, tempat, habis))))
+    isi = (_tabel_peserta(daftar, nama_anak, tempat, sesi, habis) if daftar
+           else '<p class="admin-meta">%s</p>' % e(COPY_PESERTA_KOSONG))
+    return '<section class="admin-kartu admin-kartu-tabel" aria-labelledby="h-peserta">%s%s</section>' % (kepala, isi)
 
 
 def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "",

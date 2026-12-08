@@ -85,21 +85,37 @@ def test_galat_baca_menghasilkan_kosong_dan_tabel_tetap_tampil_strip():
 
     # Assert
     assert hasil == {}
-    assert '<td data-l="Sesi">—</td>' in isi and "Aktif sampai" in isi
+    assert '<td data-l="Sesi">—</td>' in isi and "Sampai" in KEPALA_TABEL.findall(isi)
 
 
-def test_kolom_sesi_di_antara_guru_dan_aktif_sampai():
+def test_kolom_sesi_di_antara_guru_dan_sampai():
     isi = kap.blok_peserta([_peserta(ORDER_PRIVATE)], tempat={ORDER_PRIVATE: "Guru Contoh Budi"},
                            sesi={ORDER_PRIVATE: "3/7"})
 
-    assert KEPALA_TABEL.findall(isi) == ["Anak", "Paket", "Guru / kelompok", "Sesi", "Aktif sampai", "Penempatan", "Aksi"]
+    assert KEPALA_TABEL.findall(isi) == ["Anak", "Paket", "Guru / kelompok", "Sesi", "Sampai"]
     assert '<td data-l="Sesi">3/7</td>' in isi
 
 
-def test_tanpa_argumen_sesi_tabel_tetap_tanpa_kolom_sesi():
+def test_tanpa_argumen_sesi_kolom_sesi_tetap_dengan_strip():
     isi = kap.blok_peserta([_peserta(ORDER_PRIVATE)])
 
-    assert "Sesi" not in KEPALA_TABEL.findall(isi) and 'data-l="Sesi"' not in isi
+    assert "Sesi" in KEPALA_TABEL.findall(isi) and '<td data-l="Sesi">—</td>' in isi
+
+
+def test_nama_anak_jadi_tautan_detail_tanpa_id_dan_belum_ditempatkan_jadi_chip():
+    isi = kap.blok_peserta([_peserta(ORDER_PRIVATE)], nama_anak={48: "Anak Contoh"}, tempat={})
+
+    assert '<a class="admin-tautan" href="/admin?section=siswa&amp;id=48">Anak Contoh</a>' in isi
+    assert "(#48)" not in isi
+    assert '<span class="admin-chip admin-chip-perhatian">Belum ditempatkan</span>' in isi
+
+
+def test_ringkasan_kepala_menghitung_anak_habis_dan_belum_ditempatkan():
+    dekat, jauh = _peserta("kor_dekat"), _peserta("kor_jauh")
+
+    isi = kap.blok_peserta([dekat, jauh], tempat={"kor_jauh": "Guru Contoh Budi"}, habis=frozenset({"kor_dekat"}))
+
+    assert "2 anak · 1 habis ≤ 7 hari · 1 belum ditempatkan" in isi
 
 
 def test_habis_7_hari_batas_tepat_tujuh_hari_ikut_dan_delapan_tidak():

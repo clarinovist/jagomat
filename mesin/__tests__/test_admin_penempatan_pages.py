@@ -371,7 +371,7 @@ def test_murid_baru_dan_masukkan_murid_lama_dilipat_dengan_details():
     # Act
     html = pages.halaman(_vm(murid_baru=murid_baru))
     # Assert
-    assert '<details class="admin-kartu pen-kartu pen-lipat"><summary>Murid baru November, sudah bayar kelas</summary>' in html
+    assert '<details class="admin-kartu pen-kartu pen-lipat"><summary>Murid baru November, sudah bayar kelas (1)</summary>' in html
     assert '<details class="admin-kartu pen-kartu pen-lipat"><summary>Masukkan murid lama</summary>' in html
 
 
@@ -386,3 +386,18 @@ def test_css_pil_jam_tersusun_grid_di_kartu_kasus():
     import admin_style
     assert ".pen-kasus .pil-daftar {" in admin_style.GAYA_ADMIN
     assert "repeat(auto-fill, minmax(12rem, 1fr))" in admin_style.GAYA_ADMIN
+
+
+def test_log_oleh_admin_dengan_tombol_serah_terima_bila_notifikasi_aktif(monkeypatch):
+    # Arrange: notifikasi guru hidup, penempatan oleh admin
+    import guru_notifikasi_dasar as nd
+    monkeypatch.setattr(nd, "aktif", lambda: True)
+    baris = [{"waktu": "2026-11-27T06:13:00", "kode": "JM-B4G-8WE", "nama": "Salsa", "kelas": "Kelas 3",
+              "paket": "Private", "jadwal": "Senin & Kamis pukul 15.00 WIB", "guru": "Kak Dimas",
+              "guru_kelas": "Kelas 3–6", "oleh_otomatis": False, "order_id": "kor_satu"}]
+    # Act
+    html = pages.halaman(_vm(log={"asal": "semua", "baris": baris, "tampil": 1, "jumlah": 1}))
+    # Assert
+    assert '<span class="pen-oleh pen-oleh-admin">Oleh admin</span>' in html
+    assert ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" '
+            'href="/admin/kelas/serah-terima?order_id=kor_satu">Serah terima</a>') in html

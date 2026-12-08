@@ -425,7 +425,7 @@ def test_peserta_aktif_belum_ditempatkan_tampil_di_penempatan_setelah_disetujui(
     isi = minta_admin(kidup, PENEMPATAN, admin)[1]
     assert "Peserta paket aktif" in isi and "Belum ditempatkan" in isi
     assert "<th scope=\"col\">Sesi</th>" in isi  # kolom Sesi terhubung dari _muat
-    assert "Anak Alfa (#%d)" % murid.siswa_id in isi and "%s?order=%s" % (DETAIL, oid) in isi
+    assert "Anak Alfa</a>" in isi and 'href="/admin?section=siswa&amp;id=%d"' % murid.siswa_id in isi
     assert "Peserta paket aktif" not in minta_admin(kidup, DAFTAR, admin)[1]
 
 

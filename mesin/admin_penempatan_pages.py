@@ -309,9 +309,9 @@ def _meta_ke(x: dict) -> str:
 def _baris_log(x: dict) -> str:
     import guru_notifikasi_dasar as nd
     oleh = ('<span class="pen-oleh pen-oleh-otomatis">Otomatis</span>' if x["oleh_otomatis"]
-            else '<span class="pen-oleh pen-oleh-admin">Admin</span>')
-    serah = (' <a class="admin-tautan" href="/admin/kelas/serah-terima?order_id=%s">Ringkasan serah terima</a>'
-             % _e(x["order_id"]) if nd.aktif() and x.get("order_id") else "")
+            else '<span class="pen-oleh pen-oleh-admin">Oleh admin</span>')
+    serah = (' <a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/kelas/serah-terima?order_id=%s">'
+             'Serah terima</a>' % _e(x["order_id"]) if nd.aktif() and x.get("order_id") else "")
     anak = ('<b>%s</b><br><span class="pen-kode">%s</span> <span class="admin-meta">%s</span>'
             % (_e(x["nama"]), _e(x["kode"] or "—"), _e(x["kelas"] or "")))
     ke = '%s<br><span class="admin-meta">%s</span>' % (_e(x["guru"]), _e(_meta_ke(x)))
@@ -426,7 +426,7 @@ def _bagian_murid_baru(vm: dict) -> str:
         '<tr><td data-l="Anak">%s</td><td data-l="Kode"><span class="pen-kode">%s</span></td>'
         '<td data-l="Paket">%s</td><td data-l="Jadwal">%s</td></tr>' % (
             _e(x["nama"]), _e(x["kode"]), _e(x["paket"]), _e(x["jadwal"])) for x in vm["baris"])
-    judul = "Murid baru %s, sudah bayar kelas" % vm["bulan"]
+    judul = "Murid baru %s, sudah bayar kelas (%d)" % (vm["bulan"], vm.get("jumlah", len(vm["baris"])))
     return _lipat(judul, _tabel(judul, ("Anak", "Kode", "Paket", "Jadwal"), baris, "admin-tabel admin-tabel-kartu"))
 
 

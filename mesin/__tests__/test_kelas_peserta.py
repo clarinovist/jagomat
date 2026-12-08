@@ -80,7 +80,7 @@ def test_blok_halaman_menampilkan_status_tautan_detail_dan_tanpa_nama(kon):
     tagihan = kelas_kit.lunas(kon, siswa=7)
     isi = ui.blok_peserta(kp.daftar_peserta_aktif(kon, KINI))
     assert "Peserta paket aktif" in isi and "Anak #7" in isi and "Belum ditempatkan" in isi
-    assert '/admin/kelas/verifikasi?order=%s"' % tagihan.order_id in isi
+    assert 'href="/admin?section=siswa&amp;id=7">Anak #7</a>' in isi
 
 
 def test_blok_halaman_kosong_pesan_jujur():
