@@ -659,30 +659,55 @@ def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin
     return _kabar_pin(pesan) + _kartu("Kontak orang tua", isi_kontak) + kartu
 
 
-def _login(data: B.DetailAnak, form_login: str, boleh_aksi: bool, form_sandi: str = "") -> str:
+COPY_PERANGKAT_KOSONG = "Tidak ada"
+
+
+def _perangkat_teks(perangkat) -> str:
+    """Perangkat aktif: jumlah sesi yang belum kedaluarsa; akun tak terbaca = strip."""
+    if perangkat is None:
+        return "—"
+    if perangkat.jumlah <= 0:
+        return COPY_PERANGKAT_KOSONG
+    return "%d perangkat" % perangkat.jumlah
+
+
+def _masuk_terakhir_teks(perangkat) -> str:
+    if perangkat is None or perangkat.masuk_terakhir is None:
+        return "—"
+    return _tanggal_epoch(int(perangkat.masuk_terakhir))
+
+
+def _aksi_login(login_id, form_keluarkan: str) -> str:
+    """Keluarkan perangkat sebagai formulir langsung; tanpa formulir tetap tautan ke halaman tinjau."""
+    if form_keluarkan:
+        return form_keluarkan
+    return (
+        '<div class="admin-aksi-baca">'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">'
+        'Setel ulang sandi…</a>'
+        '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">'
+        'Keluarkan perangkat…</a></div>' % (e(login_id), e(login_id))
+    )
+
+
+def _login(data: B.DetailAnak, form_keluarkan: str, boleh_aksi: bool, form_sandi: str = "") -> str:
     anak = data.anak
-    if anak.login_pengguna:
-        isi = '<dl class="admin-rincian"><dt>Login anak</dt><dd><code>%s</code></dd></dl>' % e(anak.login_pengguna)
-        if boleh_aksi and anak.login_id:
-            if form_login:
-                isi += ('<p class="admin-meta">Reset sandi dan keluarkan perangkat meminta sandi admin. '
-                        'Tindakan permanen tetap di halaman tinjau.</p>')
-            else:
-                isi += (
-                    '<div class="admin-aksi-baca">'
-                    '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_password_reset&amp;id=%s">'
-                    'Setel ulang sandi\u2026</a>'
-                    '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=account_session_revoke&amp;id=%s">'
-                    'Keluarkan perangkat\u2026</a></div>' % (e(anak.login_id), e(anak.login_id))
-                )
-        if boleh_aksi and anak.login_id and form_sandi:
-            isi += lipat_aksi("Setel ulang sandi…", admin_pola.KELAS_TOMBOL_BARIS, form_sandi)
-    else:
+    if not anak.login_pengguna:
         isi = '<p class="admin-meta">Anak ini belum punya login. Masuk lewat QR atau tautan dari guru itu normal.</p>'
         if boleh_aksi:
-            isi += ('<div class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=student_login_create&amp;id=%d">'
-                    'Buat login murid</a></div>' % anak.id)
-    return _kartu("Login anak", isi) + (form_login if boleh_aksi else "")
+            isi += ('<div class="admin-aksi-baca"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/tinjau?aksi=student_login_create&amp;id=%d"'
+                    '>Buat login murid</a></div>' % anak.id)
+        return _kartu("Login anak", isi)
+    isi = (
+        '<dl class="admin-rincian"><dt>Login anak</dt><dd><code>%s</code></dd>'
+        '<dt>Perangkat aktif</dt><dd>%s</dd><dt>Masuk terakhir</dt><dd>%s</dd></dl>'
+        % (e(anak.login_pengguna), e(_perangkat_teks(data.perangkat)), e(_masuk_terakhir_teks(data.perangkat)))
+    )
+    if boleh_aksi and anak.login_id:
+        isi += _aksi_login(anak.login_id, form_keluarkan)
+        if form_sandi:
+            isi += lipat_aksi("Setel ulang sandi…", admin_pola.KELAS_TOMBOL_BARIS, form_sandi)
+    return _kartu("Login anak", isi)
 
 
 COPY_HAPUS_ANAK_TERTAHAN = (
@@ -759,7 +784,7 @@ def render_detail(
     tab: str = "ringkasan",
     form_kelas: str = "",
     kartu_tautan: str = "",
-    form_login: str = "",
+    form_keluarkan: str = "",
     form_pin: str = "",
     form_kontak: str = "",
     pesan: str = "",
@@ -776,7 +801,7 @@ def render_detail(
         "belajar": lambda: _belajar(data),
         "riwayat": lambda: _riwayat(riwayat),
         "orang_tua": lambda: _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),
-        "login": lambda: _login(data, form_login, boleh_aksi, form_sandi),
+        "login": lambda: _login(data, form_keluarkan, boleh_aksi, form_sandi),
     }
     isi = penyusun[aktif]()
     return (

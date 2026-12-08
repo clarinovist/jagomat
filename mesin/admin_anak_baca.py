@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 import admin_anak_belajar as AB
+import admin_anak_perangkat as AP
 import admin_antrean_guru
 import admin_queries as Q
 import admin_store
@@ -159,6 +160,7 @@ class DetailAnak:
     pin_dihapus_terakhir: Optional[str] = None  # `dibuat` (UTC) jejak hapus admin terakhir
     belajar: Optional[AB.RingkasanBelajar] = None  # tab Belajar (P9-4); None = tidak dibaca (tab lain tidak memakainya)
     nama_ortu: Optional[str] = None  # admin saja; None = belum diisi
+    perangkat: Optional[AP.RingkasPerangkat] = None  # tab Login; None = akun murid tidak ada
 
 
 def _bagian(nilai: Iterable) -> Iterable[list]:
@@ -627,6 +629,12 @@ def _status_pin(kon, siswa_id: int) -> Tuple[Optional[bool], Optional[str]]:
         return None, None
 
 
+def _perangkat_akun(akun_mentah: Sequence[Mapping], id_akun: Optional[str]) -> Optional[AP.RingkasPerangkat]:
+    """Perangkat aktif akun murid anak (baca-saja); tanpa akun murid = None."""
+    akun = next((a for a in akun_mentah if id_akun and a.get("id_akun") == id_akun), None)
+    return AP.baca(akun) if akun is not None else None
+
+
 def baca_detail(
     kon,
     konteks: Q.KonteksAdmin,
@@ -655,6 +663,7 @@ def baca_detail(
     tautan_peta, gagal_tautan = _tautan_semua([anak.id])
     tautan_dibuat = tautan_peta.get(anak.id)
     pin_terpasang, pin_dihapus_terakhir = _status_pin(kon, anak.id)
+    perangkat = _perangkat_akun(akun_mentah, akun_murid)
 
     masa: Tuple[km.MasaPaket, ...] = ()
     tagihan: Tuple[TagihanAnak, ...] = ()
@@ -683,6 +692,6 @@ def baca_detail(
         anak, kode, detail.sesi_terbaru, masa, tagihan, guru, wa, tautan_dibuat,
         paket["status"], paket["nama"], paket["berakhir"], paket["sisa"],
         gagal_paket, gagal_tautan, pin_terpasang, pin_dihapus_terakhir, belajar,
-        nama_ortu=nama_ortu,
+        nama_ortu=nama_ortu, perangkat=perangkat,
     )
 

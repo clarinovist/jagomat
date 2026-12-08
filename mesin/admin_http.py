@@ -484,7 +484,7 @@ def _render_get(penangan, principal, query):
                 if detail is None:
                     return _tidak_ada(penangan)
                 csrf = ""
-                form_kelas = kartu_tautan = form_login = form_pin = form_kontak = form_sandi = ""
+                form_kelas = kartu_tautan = form_keluarkan = form_pin = form_kontak = form_sandi = ""
                 boleh_aksi = principal.metode == "cookie"
                 if boleh_aksi:
                     import pin_admin_http
@@ -501,6 +501,7 @@ def _render_get(penangan, principal, query):
                     kartu_tautan = tautan_ortu_admin.kartu_putar(principal, sesi, detail.siswa.id)
                     form_pin = pin_admin_http.form_hapus(principal, sesi, detail.siswa.id)
                     import admin_anak_kontak_http
+                    import admin_anak_perangkat
                     form_kontak = admin_anak_kontak_http.form_ubah(kon, akun_admin, sesi, csrf, detail.siswa.id)
                     import admin_anak_sandi_http
                     form_sandi = admin_anak_sandi_http.form_sandi(kon, akun_admin, sesi, csrf, detail.siswa.id)
@@ -513,14 +514,8 @@ def _render_get(penangan, principal, query):
                                 "target_peran": "murid", "section": "siswa",
                             }
                             # Sandi ulang diganti sandi sementara (form_sandi); tab Login hanya memuat cabut sesi.
-                            tokens = {
-                                nama: admin_security.buat_tinjauan(akun_admin, sesi, nama, isi_token)
-                                for nama in (AKSI_CABUT_SESI,)
-                            }
-                            form_login = admin_pages.form_tindakan_akun(
-                                target["pengguna"], "murid", csrf, tokens,
-                                kembali="/admin?section=siswa&id=%d&tab=login" % detail.siswa.id,
-                            )
+                            tinjauan_cabut = admin_security.buat_tinjauan(akun_admin, sesi, AKSI_CABUT_SESI, isi_token)
+                            form_keluarkan = admin_anak_perangkat.form_keluarkan(csrf, tinjauan_cabut)
                 try:
                     snapshot = admin_students.tinjau_hapus_siswa(
                         database.BAWAAN, auth.BERKAS_SANDI, detail.siswa.id)
@@ -564,7 +559,7 @@ def _render_get(penangan, principal, query):
                     riwayat = admin_anak_riwayat.gabung_jejak_kontak(riwayat, jejak_kontak, nama_akun=nama_akun)
                 isi = admin_anak_pages.render_detail(
                     data_anak, tab=tab, form_kelas=form_kelas,
-                    kartu_tautan=kartu_tautan, form_login=form_login, form_pin=form_pin, form_kontak=form_kontak,
+                    kartu_tautan=kartu_tautan, form_keluarkan=form_keluarkan, form_pin=form_pin, form_kontak=form_kontak,
                     pesan=query.get("pesan", "") if tab == "orang_tua" else "", boleh_aksi=boleh_aksi,
                     boleh_hapus=boleh_aksi and snapshot is not None, riwayat=riwayat,
                     form_sandi=form_sandi,
