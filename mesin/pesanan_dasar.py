@@ -13,7 +13,7 @@ import re
 import sqlite3
 
 RUPIAH_PAKET = 49000
-KUOTA_ORDER = 20
+KUOTA_ORDER = 100
 PREFIX_ORDER = "ord_"
 KEDALUWARSA_JAM = 72
 PROVIDER = "midtrans"

@@ -166,23 +166,23 @@ def test_cek_milik_anak_lain_akun_yang_sama_tidak_dipakai(bayar):
     assert keadaan_ledger() == KOSONG and bayar.provider.panggilan == []
 
 
-def test_kuota_20_habis_teks_jujur_tanpa_order_dan_tanpa_provider(bayar):
+def test_kuota_100_habis_teks_jujur_tanpa_order_dan_tanpa_provider(bayar):
     siap_pesan(bayar)
     with ledger() as kon:
-        for n in range(1, 21):
+        for n in range(1, 101):
             pesanan_kit.buat(kon, n, akun=pesanan_kit.AKUN_B, siswa=1000 + n)
     kode, isi, _t = pesan(bayar)
     assert kode == 409 and pesanan_pages.COPY_KUOTA_HABIS in isi
-    assert keadaan_ledger()["pesanan_order"] == 20 and bayar.provider.panggilan == []
+    assert keadaan_ledger()["pesanan_order"] == 100 and bayar.provider.panggilan == []
 
 
-def test_kuota_19_masih_bisa_memesan_yang_ke_20(bayar):
+def test_kuota_99_masih_bisa_memesan_yang_ke_100(bayar):
     siap_pesan(bayar)
     with ledger() as kon:
-        for n in range(1, 20):
+        for n in range(1, 100):
             pesanan_kit.buat(kon, n, akun=pesanan_kit.AKUN_B, siswa=1000 + n)
     assert pesan(bayar)[0] == 303
-    assert keadaan_ledger()["pesanan_order"] == 20
+    assert keadaan_ledger()["pesanan_order"] == 100
 
 
 # --- create gagal dan coba lagi -------------------------------------------------

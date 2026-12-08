@@ -130,13 +130,13 @@ def test_tanpa_kontak_tidak_ada_baris_apa_pun(kon):
     assert jumlah_semua_pesanan(kon) == dict.fromkeys(jumlah_semua_pesanan(kon), 0)
 
 
-def test_kuota_dua_puluh_ditegakkan_pada_batas_tanpa_menulis(kon):
-    assert pesanan.KUOTA_ORDER == 20
-    for n in range(1, 21):
+def test_kuota_seratus_ditegakkan_pada_batas_tanpa_menulis(kon):
+    assert pesanan.KUOTA_ORDER == 100
+    for n in range(1, 101):
         buat(kon, n)
     with pytest.raises(pesanan.PesananKuotaHabis):
-        buat(kon, 21)
-    assert hitung(kon, "pesanan_order") == 20
+        buat(kon, 101)
+    assert hitung(kon, "pesanan_order") == 100
 
 
 def test_kuota_menghitung_lunas_dan_perlu_diperiksa_tetapi_bukan_kedaluwarsa_tanpa_receipt(kon, monkeypatch):
