@@ -66,7 +66,7 @@ COPY_TEMPATKAN_TUNGGU = "Tempatkan"
 COPY_TEMPATKAN_KONFIRMASI = ("Tempatkan anak ini ke kelompok terpilih sekarang? Penempatan langsung dilakukan admin; "
                              "anak tidak lagi ditawari kursi dari daftar tunggu.")
 COPY_TEMPATKAN_CATATAN = ("Kursi kosong ditawarkan ke urutan pertama secara otomatis lewat antrean WA. Bila tidak dijawab "
-                          "dalam 24 jam, tawaran pindah ke urutan berikutnya. Admin tetap bisa menempatkan manual.")
+                          "dalam 24 jam, tawaran pindah ke urutan berikutnya. Admin tetap bisa menawarkan manual.")
 COPY_TUNGGU_JUDUL = "Daftar tunggu Mini Class"
 KOLOM_TUNGGU = ("Urutan", "Anak", "Masuk", "Keadaan", "Aksi")
 COPY_LIHAT_TAGIHAN = "Lihat tagihan"
@@ -694,7 +694,8 @@ def _sel_anak_tunggu(order_id: str, siswa: Optional[Mapping[str, int]], nama_ana
 
 def _tautan_tawarkan_kursi() -> str:
     """Tawarkan kursi lain: belum ada aksi tawaran manual untuk Mini; tautan ke antrean Pesan WhatsApp tempat tawaran kursi terbit."""
-    return '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (RUTE_PESAN_WA, _e(COPY_TAWARKAN_KURSI))
+    return ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">%s</a>'
+            % (RUTE_PESAN_WA, _e(COPY_TAWARKAN_KURSI)))
 
 
 def _baris_tunggu(entri, token: Optional[Mapping], token_tempatkan: Optional[Mapping] = None,
@@ -773,7 +774,7 @@ def _tab_kelompok(kid: str, tab: str, jumlah_anggota: int, jumlah_tunggu) -> str
 
 def _label_anak(siswa_id: int, nama_anak: Optional[Mapping[int, str]] = None) -> str:
     nama = (nama_anak or {}).get(siswa_id)
-    return "%s (#%d)" % (nama, siswa_id) if nama else "Anak #%d" % siswa_id
+    return nama if nama else "Anak #%d" % siswa_id
 
 
 def _aksi_pindah(anggota: Mapping, asal: Mapping, tokens: Mapping, kelompok_lain: Sequence[Mapping]) -> str:

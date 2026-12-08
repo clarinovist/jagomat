@@ -205,7 +205,7 @@ def test_halaman_kelompok_menampilkan_nama_anak_anggota_dan_fallback():
     }
     tokens = {"ubah": TOKEN, "sesi_ubah": TOKEN, "sesi_batal": TOKEN}
     isi = ui.halaman_kelompok(detail, GURU, tokens, nama_anak={48: "Budi <script>"}, tab="anggota")
-    assert "Budi &lt;script&gt; (#48)" in isi
+    assert "Budi &lt;script&gt;" in isi and "(#48)" not in isi
     assert "<script>" not in isi
     assert "Anak #49" in isi
 
