@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import AbstractSet, List, Mapping, Optional, Sequence, Tuple
 
 from admin_komponen import e
+import admin_pola
 import admin_verifikasi_pages as vp
 import alasan_tolak
 import paket_belajar_katalog as k
@@ -36,6 +37,7 @@ AKSI_TOLAK = "tolak_kelas"
 COPY_ANTREAN_KOSONG = "Tidak ada bukti paket belajar yang menunggu verifikasi."
 COPY_PRIVATE_MENUNGGU = "%d pengajuan jadwal Private menunggu"
 COPY_PRIVATE_LIHAT = "Lihat"
+COPY_PRIVATE_CHIP = "● Private"
 JUDUL_PESERTA = "Peserta paket aktif"
 COPY_PESERTA_KOSONG = "Belum ada paket aktif."
 LABEL_PENEMPATAN = {True: "Sudah ditempatkan", False: "Belum ditempatkan", None: "Tidak diketahui"}
@@ -153,11 +155,12 @@ def halaman_antrean(daftar: Sequence[k.ItemAntrean], pesan: str = "",
 
 
 def tautan_private(menunggu: int) -> str:
-    """Tautan kepala ke antrean pola Jadwal Private bila ada yang menunggu (hanya angka, tanpa nama anak)."""
+    """Banner pengajuan Private menunggu (mockup b3BannerPrivate): chip, jumlah, dan tombol Lihat (hanya angka, tanpa nama anak)."""
     if menunggu < 1:
         return ""
-    return ('<p class="admin-meta">%s &rarr; <a class="admin-tautan" href="%s">%s</a></p>'
-            % (e(COPY_PRIVATE_MENUNGGU % menunggu), RUTE_PRIVATE, e(COPY_PRIVATE_LIHAT)))
+    return ('<section class="admin-kartu"><div class="admin-aksi-baca">%s<span>%s</span>%s</div></section>'
+            % (admin_pola.chip(COPY_PRIVATE_CHIP, "perhatian"), e(COPY_PRIVATE_MENUNGGU % menunggu),
+               admin_pola.tombol_baris(COPY_PRIVATE_LIHAT, RUTE_PRIVATE)))
 
 
 def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:

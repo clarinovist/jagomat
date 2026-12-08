@@ -31,14 +31,13 @@ COPY_PRATINJAU = "Pratinjau pertemuan"
 FILTER_MINI = (("semua", "Semua"), ("kursi", "Ada kursi"), ("penuh", "Penuh"),
                ("tunggu", "Ada daftar tunggu"))
 FILTER_MINI_SAH = frozenset(kode for kode, _label in FILTER_MINI)
-COPY_KOSONG = "Belum ada kelompok Mini Class."
-COPY_KOSONG_SARING = "Tidak ada kelompok Mini Class di filter ini."
+COPY_KOSONG = "Belum ada kelompok Mini"
+COPY_KOSONG_SARING = "Tidak ada kelompok di filter ini"
 COPY_KOSONG_LANGKAH = "Buat kelompok pertama supaya anak Mini Class bisa ditempatkan."
-COPY_GANTI_FILTER = "Ganti filter untuk melihat kelompok lain."
-COPY_TAMPILKAN_SEMUA = "Tampilkan semua"
+COPY_GANTI_FILTER = "Ganti filter."
 COPY_BUAT_TOMBOL = "+ Buat kelompok"
 RUTE_BUAT = RUTE_DAFTAR + "?buat=1"
-JUDUL_BUAT = "Buat kelompok Mini Class"
+JUDUL_BUAT = "Buat kelompok Mini"
 SUBJUDUL_BUAT = "8 pertemuan dibuat otomatis, dua kali seminggu selama empat minggu."
 KUOTA_PILIHAN = (5, 4, 3)
 KUOTA_BAWAAN = 5
@@ -330,8 +329,8 @@ def halaman_buat(token, guru: Mapping[str, str], kini: str = "") -> str:
         'autocomplete="off" placeholder="https://..."></label>'
         '<div class="admin-form-baris"><label>Hari 1<select name="hari1" required>%s</select></label>'
         '<label>Hari 2<select name="hari2" required>%s</select></label>'
-        '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
-        '<label>Tanggal mulai<input type="date" name="tanggal" min="%s" required></label></div>'
+        '<label>Jam (WIB)<input type="time" name="jam" required></label>'
+        '<label>Mulai<input type="date" name="tanggal" min="%s" required></label></div>'
         '<p class="admin-meta" data-ringkas-jadwal></p>'
         '<button class="admin-tombol" type="submit">Buat kelompok + 8 pertemuan</button></div>'
         '<section class="admin-kartu" data-kartu-pratinjau><h3>%s</h3>'
@@ -431,14 +430,13 @@ def _tabel_kelompok(baris: str) -> str:
 
 
 def _kelompok_kosong(guru: Mapping[str, str], filter: str) -> str:
-    """Keadaan kosong dengan langkah berikutnya: ganti filter, tambah akun guru, atau buat kelompok pertama."""
+    """Keadaan kosong (mockup L.mini): filter kosong hanya minta ganti filter; daftar kosong menawarkan buat kelompok."""
     if filter != "semua":
-        tautan = '<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>' % (
-            _e(_alamat_filter("semua")), _e(COPY_TAMPILKAN_SEMUA))
-        return admin_pola.kosong(COPY_KOSONG_SARING, COPY_GANTI_FILTER, tautan)
+        return admin_pola.kosong(COPY_KOSONG_SARING, COPY_GANTI_FILTER)
     if not guru:
         return admin_pola.kosong(COPY_KOSONG, COPY_TANPA_GURU)
-    return admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH)
+    tombol = '<a class="admin-tombol admin-tombol-kecil" href="%s">%s</a>' % (RUTE_BUAT, _e(COPY_BUAT_TOMBOL))
+    return admin_pola.kosong(COPY_KOSONG, COPY_KOSONG_LANGKAH, tombol)
 
 
 def aksi_kepala(guru: Mapping[str, str]) -> str:

@@ -222,7 +222,7 @@ def test_sakelar_paket_mati_admin_jadwal_tetap_terbuka(siap, admin, monkeypatch)
     monkeypatch.delenv("PAKET_BELAJAR", raising=False)
     _buat_kelompok(siap, admin)
     kode, isi, _ = minta_admin(siap, DAFTAR + "?buat=1", admin)
-    assert kode == 200 and "Buat kelompok Mini Class" in isi
+    assert kode == 200 and "Buat kelompok Mini" in isi
 
 
 def test_private_melewati_akses_lewat_http_ditolak_tanpa_tulis(siap, admin):
@@ -435,7 +435,7 @@ def test_guru_map_menyaring_akun_orang_tua_lama(siap):
 def test_layar_buat_kelompok_lewat_get_buat_satu(siap, admin):
     """Mockup 7 Des: layar buat penuh dibuka dengan GET ?buat=1 dan memuat form POST yang sama."""
     kode, isi, _ = minta_admin(siap, DAFTAR + "?buat=1", admin)
-    assert kode == 200 and "Buat kelompok Mini Class" in isi
+    assert kode == 200 and "Buat kelompok Mini" in isi
     assert 'action="%s"' % KELOMPOK in isi and 'name="kuota"' in isi
 
 

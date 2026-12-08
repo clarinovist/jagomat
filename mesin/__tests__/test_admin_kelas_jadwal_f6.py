@@ -107,7 +107,7 @@ def test_chip_filter_menghitung_dan_menyaring_kelompok():
     ada_tunggu = ui.blok_daftar(daftar, {GURU: "guru-satu"}, TOKEN, filter="tunggu", tunggu=tunggu)
     assert "Grup Longgar" in ada_tunggu and "Grup Padat" in ada_tunggu
     tanpa_tunggu = ui.blok_daftar(daftar, {GURU: "guru-satu"}, TOKEN, filter="tunggu")
-    assert "Tidak ada kelompok Mini Class di filter ini." in tanpa_tunggu
+    assert "Tidak ada kelompok di filter ini" in tanpa_tunggu
 
 
 def test_chip_filter_aktif_ditandai_dan_filter_asing_jatuh_ke_semua():
@@ -129,9 +129,9 @@ def test_form_buat_kelompok_ada_di_kepala_halaman_dengan_jejak():
         assert field in buat
     assert "Buat kelompok + 8 pertemuan" in buat and 'name="reauth"' not in buat
     assert 'href="%s"' % ui.RUTE_DAFTAR in buat
-    # daftar dulu: tabel/kosong tidak lagi memuat tombol buat
+    # mockup L.mini: kosong daftar menawarkan "+ Buat kelompok" di dalam kartu kosong
     daftar = ui.blok_daftar([], {GURU: "guru-satu"}, TOKEN)
-    assert "Belum ada kelompok Mini Class" in daftar and "+ Buat kelompok" not in daftar
+    assert "Belum ada kelompok Mini" in daftar and "+ Buat kelompok" in daftar
 
 
 def test_tombol_bertumpuk_lama_tidak_dirender_lagi():
