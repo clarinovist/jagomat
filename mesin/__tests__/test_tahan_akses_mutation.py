@@ -46,6 +46,10 @@ MUTASI = (
     ("cron_cek", ',\n         Path("/etc/cron.d/osn-cek-retensi"))', ")", "test_ketiga_cron_termasuk_cek_retensi_ikut_ditahan_dan_dikembalikan"),
     ("hash_setelah_pulih", 'if sha(p) != state["sebelum"][str(p)]["sha"]:', "if False:",
      "test_hasil_pulih_yang_hash_nya_tidak_cocok_dilaporkan_gagal"),
+    ("hold_galat_mati", "    hold = HOLD_GALAT if PENANDA_GALAT in teks else HOLD", "    hold = HOLD",
+     "test_tahan_dengan_penanda_halaman_galat_memakai_error_503"),
+    ("hold_galat_selalu", "    hold = HOLD_GALAT if PENANDA_GALAT in teks else HOLD", "    hold = HOLD_GALAT",
+     "test_tahan_tanpa_penanda_tetap_memakai_respon_503_lama"),
 )
 
 

@@ -6,6 +6,8 @@ dipulihkan (lihat pulihkan_bundle.py). Isi tahan sama dengan langkah pertama `ho
 mengganti `reverse_proxy 127.0.0.1:8724` dengan respon 503, dua cron writer dikosongkan, Caddy di-reload, koneksi ke
 app dipastikan habis, lalu container aplikasi dihentikan. `buka` mengembalikan Caddy dan cron persis seperti sebelum
 `tahan`. `buka` TIDAK menjalankan container (image yang dijalankan adalah keputusan rollback terpisah).
+Bila Caddyfile memuat PENANDA_GALAT (halaman galat statis, lihat scripts/halaman_galat.py), tahan memakai
+HOLD_GALAT (error 503) bukan respon 503 lama; `buka` tetap memulihkan salinan persis.
 
     python3 -B tahan_akses.py tahan --root <kit>             # dry-run bawaan
     python3 -B tahan_akses.py tahan --root <kit> --terapkan
@@ -39,6 +41,10 @@ CRONS = (Path("/etc/cron.d/osn-pendamping-retensi"), Path("/etc/cron.d/osn-rekon
          Path("/etc/cron.d/osn-cek-retensi"))
 PROXY = "\treverse_proxy 127.0.0.1:8724"
 HOLD = '\trespond "Jagomat sedang diperbarui. Silakan coba beberapa menit lagi." 503'
+# Halaman galat statis disajikan Caddy lewat handle_errors. Bila penandanya ada di Caddyfile, tahan cukup
+# error 503; tanpa penanda tetap HOLD. Penanda harus sama dengan baris pertama snippet yang ditempel.
+PENANDA_GALAT = "# jagomat-halaman-galat v1"
+HOLD_GALAT = "\terror 503"
 CRON_TAHAN = "# Ditahan sementara deployment Jagomat\n"
 DOMAIN = "jagomat.id"
 KONTAINER = "osn-mesin"
@@ -154,7 +160,8 @@ def bangun_tertahan(berkas_caddy, berkas_cron):
     teks = berkas_caddy.read_text()
     if teks.count(PROXY) != 1 or DOMAIN not in teks:
         raise Ditolak("caddy_tidak_sesuai_pola_terbuka")
-    hasil = {berkas_caddy: teks.replace(PROXY, HOLD).encode()}
+    hold = HOLD_GALAT if PENANDA_GALAT in teks else HOLD
+    hasil = {berkas_caddy: teks.replace(PROXY, hold).encode()}
     for cron in berkas_cron:
         hasil[cron] = CRON_TAHAN.encode()
     return hasil

@@ -4,7 +4,7 @@ Mulai dari snapshot terbaru di bawah. Bagian bertanggal berikutnya adalah histor
 SHA/pin/status lama bukan target deploy saat ini. Pin/mode otoritatif source ada di
 `scripts/release-metadata.json` dan workflow; status pekerjaan di [status proyek](status-proyek.md).
 Kontrak [mode](#kontrak-mode-dan-bootstrap) dan [operasi](#deploy-rutin-vs-migrasi)
-tetap berlaku. Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
+tetap berlaku. Pemasangan halaman galat Caddy (sekali, di antara rilis) ada di [halaman galat](#halaman-galat-caddy-503-tertahan-502504). Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
 
 Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py` per commit 21098113..09e7c242**
 (sha256 `87854d90e0593fce…`, dipasang 5 Des 2026 di rilis refund2; cadangan deployer `9e41e9b8…` di `/opt/osn/osn-deploy.bak-20261205T174450`,
@@ -3198,6 +3198,24 @@ Cutover tetap menunggu pasangan exact, backup/rehearsal, dan persetujuan spesifi
 Pada tahap persiapan B sebelumnya, mismatch terhadap recovery historis33e241
 tercatat jujur (`compatible=false`, `pair_verified=false`, `siap_pasang=false`).
 Tidak ada klaim recovery historis cocok dengan schema baru.
+
+## Halaman galat Caddy (503 tertahan, 502/504)
+
+Halaman statis menggantikan respon kosong Caddy: `503.html` saat situs ditahan rilis, dan `502.html` (juga untuk 504) saat app mati di luar tahan. Keduanya dibuat oleh `scripts/halaman_galat.py` ke `scripts/halaman_galat/`; `python3 scripts/halaman_galat.py --periksa` memastikan berkas yang di-commit sama dengan hasil generator. Snippet `scripts/halaman_galat/caddy-handle-errors.caddy` ditempel di dalam blok `jagomat.id`.
+
+Pemasangan adalah langkah satu kali **di antara rilis, bukan di dalam rilis**: `buka` dan reopen membandingkan hash Caddy, jadi mengubah Caddyfile di tengah hold merusak pemulihan. Perlu izin pemilik. Di VPS, sebagai root:
+
+1. Salin `503.html` dan `502.html` ke `/opt/osn/halaman-galat/` (folder `root:root` 0755, berkas `root:root` 0644).
+2. Cadangkan `/etc/caddy/Caddyfile` ke berkas bertanggal.
+3. Tempel isi `caddy-handle-errors.caddy` di dalam blok `jagomat.id` (indentasi tab), lalu `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`.
+4. `systemctl reload caddy`, lalu `curl -sI https://jagomat.id/` harus tetap 200.
+5. Pada hold rilis berikutnya, `curl -sI https://jagomat.id/` harus 503 dengan `Retry-After: 60` dan `Cache-Control: no-store`. Di luar hold, app mati harus memberi halaman 502/504, bukan body kosong.
+
+Asumsi Caddy v2.11.4 yang **belum diverifikasi** (cek saat pemasangan lewat `caddy validate` dan respon `curl`): `handle_errors` dengan daftar status (`503`, lalu `502 504`); `file_server { status ... }` dengan placeholder `{err.status_code}`; `header` di dalam rute error; direktif `error 503` yang dipakai hold. Juga cek bahwa respon 503 dari app sendiri (halaman yang memang mengembalikan 503) tidak tertimpa halaman statis. Caddy tidak terpasang di Mac, jadi validasi hanya bisa dilakukan di VPS.
+
+`scripts/tahan_akses.py` memilih otomatis: bila Caddyfile memuat penanda `# jagomat-halaman-galat v1`, proxy diganti `error 503`; tanpa penanda tetap respon 503 lama. Rollback: pulihkan Caddyfile cadangan, `caddy validate`, `systemctl reload caddy`; hold berikutnya kembali ke respon lama otomatis. Rollback juga hanya di antara rilis.
+
+**Untuk pemilik kit rilis berikutnya:** kit `operations.py` punya `HOLD` sendiri dan menulis `caddy.held` di fungsi tahan. Kit juga membawa salinan `tahan_akses.py` sendiri; salin ulang dari `scripts/`, kalau tidak hold lewat kit tetap memakai respon lama. Kit harus memakai aturan yang sama (penanda → `\terror 503`, selain itu `HOLD` lama), dan `uji_kit` wajib menguji kedua cabang.
 
 ## Kontrak mode dan bootstrap
 

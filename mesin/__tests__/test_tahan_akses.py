@@ -388,3 +388,41 @@ def test_state_dengan_nama_jalur_atau_bentuk_tidak_sah_ditolak(lingkungan, ubah)
     for aksi in ("buka", "tahan"):
         kode, log = _jalan(aksi, lingkungan, Sistem())
         assert kode == 1 and ("state_tidak_sah" in log) and _isi(lingkungan) == sebelum
+
+# ---- halaman galat statis: penanda di Caddyfile memilih HOLD_GALAT (error 503) ----
+
+CADDY_GALAT = CADDY_ASLI.replace("\treverse_proxy", "\t" + ta.PENANDA_GALAT + "\n\treverse_proxy")
+
+
+def test_tahan_dengan_penanda_halaman_galat_memakai_error_503(lingkungan):
+    _, caddy, _ = lingkungan
+    caddy.write_text(CADDY_GALAT)
+    kode, log = _jalan("tahan", lingkungan, Sistem())
+    teks = caddy.read_text()
+    assert kode == 0 and "TERTAHAN" in log
+    assert ta.HOLD_GALAT in teks and ta.HOLD not in teks and "respond" not in teks
+    assert ta.PENANDA_GALAT in teks and "encode gzip" in teks
+
+
+def test_tahan_tanpa_penanda_tetap_memakai_respon_503_lama(lingkungan):
+    _, caddy, _ = lingkungan
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    teks = caddy.read_text()
+    assert ta.HOLD in teks and ta.HOLD_GALAT not in teks and ta.PENANDA_GALAT not in teks
+
+
+@pytest.mark.parametrize("teks_awal", [CADDY_ASLI, CADDY_GALAT])
+def test_tahan_di_kedua_cabang_tidak_menyisakan_proxy_aplikasi(lingkungan, teks_awal):
+    _, caddy, _ = lingkungan
+    caddy.write_text(teks_awal)
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    assert "reverse_proxy 127.0.0.1:8724" not in caddy.read_text()
+
+
+def test_buka_dengan_penanda_halaman_galat_memulihkan_caddy_byte_per_byte(lingkungan):
+    _, caddy, _ = lingkungan
+    caddy.write_text(CADDY_GALAT)
+    asli = caddy.read_bytes()
+    assert _jalan("tahan", lingkungan, Sistem())[0] == 0
+    assert _jalan("buka", lingkungan, Sistem())[0] == 0
+    assert caddy.read_bytes() == asli

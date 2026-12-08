@@ -64,6 +64,7 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   menjaga payload bawaan (satu `checked`), dibuktikan dengan `__tests__/form_serial_kit.serialisasi_form`.
 - Token visual di `design_tokens.py` (`T.*`), kontrak di [design system](design-system.md);
   teks untuk guru mengikuti [glosarium guru](glosarium-guru.md).
+- Halaman galat Caddy: `scripts/halaman_galat.py` membuat 503/502 statis di `scripts/halaman_galat/` (pemasangan satu kali di VPS, lihat [runbook](production-release.md#halaman-galat-caddy-503-tertahan-502504)). `scripts/tahan_akses.py` memakai `error 503` hanya bila penanda snippet ada di Caddyfile; tanpa penanda tetap respon 503 lama.
 
 ## Git, verifikasi dan produksi
 

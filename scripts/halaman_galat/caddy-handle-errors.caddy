@@ -1,0 +1,19 @@
+	# jagomat-halaman-galat v1 (scripts/halaman_galat/caddy-handle-errors.caddy)
+	handle_errors 503 {
+		root * /opt/osn/halaman-galat
+		rewrite * /503.html
+		header Cache-Control "no-store"
+		header Retry-After "60"
+		file_server {
+			status 503
+		}
+	}
+	handle_errors 502 504 {
+		root * /opt/osn/halaman-galat
+		rewrite * /502.html
+		header Cache-Control "no-store"
+		header Retry-After "60"
+		file_server {
+			status {err.status_code}
+		}
+	}
