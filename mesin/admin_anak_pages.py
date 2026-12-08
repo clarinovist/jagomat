@@ -518,6 +518,29 @@ def _terakhir(data: B.DetailAnak) -> str:
     return '<ol class="admin-entri-daftar">%s</ol>' % baris
 
 
+COPY_SESI_BELUM = "—"  # jumlah sesi per paket belum ada di data anak; strip sampai ada sumbernya
+COPY_PERPANJANGAN_PENGINGAT = "Ingatkan orang tua soal perpanjangan."
+COPY_PERPANJANGAN_BELUM = "Belum perlu diperpanjang."
+COPY_PESAN_BELUM = "—"  # pesan WhatsApp terakhir belum punya sumber baca
+
+
+def _perpanjangan_teks(sisa_hari) -> str:
+    """Pengingat perpanjangan hanya untuk paket yang habis dalam batas pengingat; tidak menjanjikan tagihan otomatis."""
+    if type(sisa_hari) is int and sisa_hari <= B.HARI_PENGINGAT:
+        return COPY_PERPANJANGAN_PENGINGAT
+    return COPY_PERPANJANGAN_BELUM
+
+
+def _guru_kelompok(data: B.DetailAnak) -> str:
+    """Guru/kelompok di Ringkasan: nama guru jadi tombol ke detail guru bila akunnya ada; selain itu teks."""
+    if not data.guru:
+        return e("Belum ditempatkan")
+    if not data.guru_id:
+        return e(data.guru)
+    return ('<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin?section=guru&amp;id=%s">%s</a>'
+            % (e(data.guru_id), e(data.guru)))
+
+
 def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
     anak = data.anak
     paket = _chip(_STATUS_PAKET.get(data.status_paket, "Tanpa paket"),
@@ -544,7 +567,7 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
         % (
             _kode_html(data.kode),
             e(_kelas(anak.kelas_sekolah)), tautan_kelas,
-            e(data.guru or "Belum ditempatkan"), paket, e(catatan_paket), e(anak.tingkat),
+            _guru_kelompok(data), paket, e(catatan_paket), e(anak.tingkat),
             anak.jumlah_sesi, anak.id, anak.id,
         )
     )
@@ -554,8 +577,10 @@ def _identitas(data: B.DetailAnak, form_kelas: str, boleh_aksi: bool) -> str:
 def _paket(data: B.DetailAnak) -> str:
     masa = "".join(
         '<dt>Paket</dt><dd>%s</dd><dt>Aktif sampai</dt><dd>%s</dd><dt>Sisa</dt><dd>%s</dd>'
+        '<dt>Sesi</dt><dd>%s</dd><dt>Perpanjangan</dt><dd>%s</dd>'
         % (e(item.nama), e(_tanggal_paket(item.berakhir)),
-           e("%d hari" % item.sisa_hari if item.sisa_hari else "habis"))
+           e("%d hari" % item.sisa_hari if item.sisa_hari else "habis"),
+           e(COPY_SESI_BELUM), e(_perpanjangan_teks(item.sisa_hari)))
         for item in data.masa
     )
     if masa:
@@ -563,7 +588,7 @@ def _paket(data: B.DetailAnak) -> str:
     else:
         isi_masa = '<p class="admin-meta">Belum ada paket berjalan. Paket aktif muncul setelah pembayaran disetujui.</p>'
     tagihan = "".join(
-        '<tr><td data-l="Produk"><a class="admin-tautan" href="/admin/kelas/verifikasi?order=%s">%s</a></td>'
+        '<tr><td data-l="Produk"><a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="/admin/pesanan/tagihan?kode=%s">%s</a></td>'
         '<td data-l="Nominal" data-angka>%s</td><td data-l="Status">%s</td></tr>'
         % (e(item.order_id), e(item.paket_nama),
            e(_rupiah(item.nominal)), e(B.LABEL_STATUS_TAGIHAN.get(item.status, item.status)))
@@ -577,7 +602,7 @@ def _paket(data: B.DetailAnak) -> str:
     ) if tagihan else '<p class="admin-meta">Belum ada tagihan Paket Belajar untuk anak ini.</p>'
     return (
         _kartu("Paket berjalan", isi_masa)
-        + _kartu("Tagihan", '<p class="admin-meta">Tautan membuka halaman periksa bukti Paket Belajar yang sudah ada.</p>'
+        + _kartu("Tagihan", '<p class="admin-meta">Produk membuka detail tagihan. Periksa bukti ada di halaman itu.</p>'
                 + isi_tagihan)
     )
 
@@ -645,9 +670,12 @@ def _orang_tua(data: B.DetailAnak, kartu_tautan: str, boleh_aksi: bool, form_pin
     nama = ('<dt>Nama orang tua</dt><dd>%s</dd>' % e(data.nama_ortu)) if boleh_aksi and data.nama_ortu else ""
     isi_kontak = (
         '<dl class="admin-rincian">%s<dt>WhatsApp orang tua</dt><dd>%s</dd>'
+        '<dt>Pesan terakhir</dt><dd>%s</dd>'
         '<dt>Halaman orang tua</dt><dd>%s</dd><dt>PIN tirai</dt><dd>%s</dd></dl>'
-        % (nama, _kontak_wa(data, boleh_aksi), tautan, _status_pin(data))
+        % (nama, _kontak_wa(data, boleh_aksi), e(COPY_PESAN_BELUM), tautan, _status_pin(data))
     )
+    if boleh_aksi and data.wa:
+        isi_kontak += '<p class="admin-meta">%s</p>' % e(COPY_NOMOR_DAFTAR)
     if boleh_aksi and form_kontak:
         isi_kontak += lipat_aksi("Ubah kontak…", "admin-tombol admin-tombol-sekunder admin-tombol-kecil", form_kontak)
     if boleh_aksi and data.pin_terpasang and form_pin:

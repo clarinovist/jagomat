@@ -325,7 +325,7 @@ def test_tab_tidak_dikenal_jatuh_ke_ringkasan(data):
     assert "Ringkasan anak" not in login and "Login anak" in login
     paket = _halaman(data, "%s&id=%d&tab=paket" % (RUTE_DAFTAR, data.anak["aktif"]))
     assert "Paket berjalan" in paket and "Private" in paket
-    assert 'href="/admin/kelas/verifikasi?order=' in paket
+    assert 'href="/admin/pesanan/tagihan?kode=' in paket
     belajar = _halaman(data, "%s&id=%d&tab=belajar" % (RUTE_DAFTAR, data.anak["aktif"]))
     assert "Aktivitas sesi terbaru" in belajar and "bukan status belajar atau kelulusan" in belajar
 

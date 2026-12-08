@@ -161,6 +161,7 @@ class DetailAnak:
     belajar: Optional[AB.RingkasanBelajar] = None  # tab Belajar (P9-4); None = tidak dibaca (tab lain tidak memakainya)
     nama_ortu: Optional[str] = None  # admin saja; None = belum diisi
     perangkat: Optional[AP.RingkasPerangkat] = None  # tab Login; None = akun murid tidak ada
+    guru_id: Optional[str] = None  # id_akun guru pengampu (tautan ke detail guru); None = bukan akun guru
 
 
 def _bagian(nilai: Iterable) -> Iterable[list]:
@@ -325,8 +326,8 @@ def _ringkas_paket(orders: Sequence[Mapping], kini: str) -> dict:
             "berakhir": terakhir["berakhir"], "sisa": None}
 
 
-def _guru_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[Mapping]) -> Dict[int, str]:
-    """{siswa_id: label guru/kelompok} dari penempatan terakhir; tabel jadwal tidak ada = kosong."""
+def _guru_ref_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[Mapping]) -> Dict[int, Tuple[str, Optional[str]]]:
+    """{siswa_id: (label guru/kelompok, id_akun guru bila akunnya ada)} dari penempatan terakhir; tabel jadwal tidak ada = kosong."""
     ids = sorted({int(i) for i in siswa_ids})
     if not ids:
         return {}
@@ -335,7 +336,7 @@ def _guru_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[Mappi
         for a in akun_mentah
         if a.get("peran", guru_status.PERAN_GURU) == guru_status.PERAN_GURU and a.get("id_akun")
     }
-    hasil: Dict[int, str] = {}
+    hasil: Dict[int, Tuple[str, Optional[str]]] = {}
     try:
         for potong in _bagian(ids):
             for item in kon_admin.execute(
@@ -345,12 +346,18 @@ def _guru_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[Mappi
                 "WHERE o.siswa_id IN (%s) ORDER BY p.dibuat,p.order_id" % _tanda(potong), potong,
             ):
                 if item["kelompok_id"]:
-                    hasil[int(item["siswa_id"])] = "Mini: %s" % (item["nama_kelompok"] or "kelompok")
+                    hasil[int(item["siswa_id"])] = ("Mini: %s" % (item["nama_kelompok"] or "kelompok"), None)
                 else:
-                    hasil[int(item["siswa_id"])] = nama_guru.get(item["guru_id"]) or "Guru tidak aktif"
+                    nama = nama_guru.get(item["guru_id"]) or ""
+                    hasil[int(item["siswa_id"])] = (nama or "Guru tidak aktif", item["guru_id"] if nama else None)
     except sqlite3.Error:
         return {}
     return hasil
+
+
+def _guru_semua(kon_admin, siswa_ids: Sequence[int], akun_mentah: Iterable[Mapping]) -> Dict[int, str]:
+    """{siswa_id: label guru/kelompok} (lihat `_guru_ref_semua`)."""
+    return {sid: label for sid, (label, _guru_id) in _guru_ref_semua(kon_admin, siswa_ids, akun_mentah).items()}
 
 
 def _tautan_semua(siswa_ids: Sequence[int]) -> Tuple[Dict[int, str], bool]:
@@ -668,6 +675,7 @@ def baca_detail(
     masa: Tuple[km.MasaPaket, ...] = ()
     tagihan: Tuple[TagihanAnak, ...] = ()
     guru = None
+    guru_id = None
     belajar = None
     gagal_paket = False
     paket = {"status": PAKET_TANPA, "kode": None, "nama": None, "berakhir": None, "sisa": None}
@@ -675,7 +683,7 @@ def baca_detail(
         with kelas_store.buka(path_admin) as kon_admin:
             orders, gagal_paket = _order_semua(kon_admin, [anak.id], kini)
             paket = _ringkas_paket(orders.get(anak.id, ()), kini)
-            guru = _guru_semua(kon_admin, [anak.id], akun_mentah).get(anak.id)
+            guru, guru_id = _guru_ref_semua(kon_admin, [anak.id], akun_mentah).get(anak.id, (None, None))
             tagihan = _tagihan(kon_admin, anak.id, kini)
             if akun_pembeli:
                 try:
@@ -692,6 +700,6 @@ def baca_detail(
         anak, kode, detail.sesi_terbaru, masa, tagihan, guru, wa, tautan_dibuat,
         paket["status"], paket["nama"], paket["berakhir"], paket["sisa"],
         gagal_paket, gagal_tautan, pin_terpasang, pin_dihapus_terakhir, belajar,
-        nama_ortu=nama_ortu, perangkat=perangkat,
+        nama_ortu=nama_ortu, perangkat=perangkat, guru_id=guru_id,
     )
 
