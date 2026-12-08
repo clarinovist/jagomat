@@ -203,12 +203,13 @@ def test_transfer_menunggu_jadi_item_mendesak_pertama_dengan_nominal_dan_jalur(m
     assert sinyal.transfer_menunggu == 2 and sinyal.mendesak == 2 and sinyal.total == 4
 
 
-def test_transfer_tanpa_nama_anak_atau_kontak_dan_urutan_sebelum_operasi(monkeypatch):
+def test_transfer_tanpa_pembayaran_terbaca_memakai_judul_lama_dan_urutan_sebelum_operasi(monkeypatch):
     baris = ({"sumber": "layanan", "ref": "op1", "akun": "x", "status": "uncertain", "waktu": SEKARANG},)
     monkeypatch.setattr(admin_operations, "antrean", lambda path, **k: (baris, 1))
     monkeypatch.setattr(admin_operations, "bukti_backup", lambda s: ("Belum terverifikasi", None))
     monkeypatch.setattr(TM, "baca", lambda path, sekarang_iso: (_transfer("ord_" + "c" * 32, None, None),))
     hasil = A.kumpulkan(_konteks([]), "/tmp/x", sekarang=SEKARANG)
+    # /tmp/x tidak punya data pembayaran: pengayaan kosong, jadi judul lama (cadangan) yang dipakai.
     assert [i.judul for i in hasil.item][0] == "Transfer menunggu verifikasi"
     assert hasil.item[1].judul.startswith("Operasi layanan") and hasil.item[2].judul == "Cadangan belum terverifikasi"
     assert "nominal belum tercatat" in hasil.item[0].deskripsi and hasil.item[0].umur_hari is None
