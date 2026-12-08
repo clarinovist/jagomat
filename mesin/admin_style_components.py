@@ -100,6 +100,12 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-kartu input:disabled:not([type=hidden]):not([type=checkbox]):not([type=radio]), .admin-kartu select:disabled, .admin-kartu textarea:disabled {{ background-color: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_REDUP}; cursor: not-allowed; }}
 .admin-zona-bahaya {{ padding: {T.SP_4}; border: 1px solid {T.ADMIN_BAHAYA_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_BAHAYA_LATAR}; }}
 .admin-zona-bahaya label {{ color: {T.ADMIN_BAHAYA_TEKS}; }}
+/* Zona bahaya profil satu bar (mockup .zona): judul dan keterangan kiri, sandi dan tombol kanan. */
+.admin-zona-bahaya.admin-zona-bar {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_4}; padding: 22px 28px; border-radius: {T.ADMIN_SUDUT_KARTU}; }}
+.admin-zona-teks {{ flex: 1 1 16rem; min-width: 0; }}
+.admin-zona-teks h2 {{ margin: 0; }}
+.admin-zona-teks .admin-meta {{ margin: {T.SP_2} 0 0; }}
+.admin-zona-bar .admin-form-bagian {{ flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: {T.SP_3}; margin: 0; }}
 .admin-chip-baris, .admin-aksi-baca {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: {T.SP_4} 0; }}
 .admin-chip {{ display: inline-flex; align-items: center; gap: {T.SP_2}; min-height: {T.ADMIN_TINGGI_CHIP}; padding: {T.ADMIN_PADDING_CHIP}; border: 1px solid {T.ADMIN_BORDER_PIL}; border-radius: {T.ADMIN_SUDUT_CHIP}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; text-decoration: none; cursor: pointer; }}
 .admin-chip:hover {{ border-color: {T.ADMIN_AKSEN}; text-decoration: none; }}
@@ -175,6 +181,10 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-daftar-status {{ list-style: none; margin: 0; padding: 0; }}
 .kurikulum-daftar {{ list-style: none; margin: 0 0 {T.SP_4}; padding: 0; }}
 .kurikulum-daftar li {{ padding: {T.SP_3} 0; border-bottom: 1px solid {T.ADMIN_PEMISAH}; overflow-wrap: anywhere; }}
+/* Baris cetakan satu baris seperti .antre (mockup): judul kiri, chip dan Periksa sebaris kanan. */
+.kurikulum-daftar li.admin-baris-cetakan {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_3}; }}
+.kurikulum-daftar li.admin-baris-cetakan > div:first-child {{ flex: 1 1 14rem; min-width: 0; }}
+.kurikulum-daftar li.admin-baris-cetakan .admin-aksi-baca {{ margin: 0; }}
 .kurikulum-kepala {{ margin: 0 0 {T.SP_2}; font-weight: 600; }}
 .admin-baris-status {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: {T.SP_2} {T.SP_4}; padding: {T.SP_4} {T.SP_5}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; font-weight: 600; }}
 .admin-baris-status.perhatian {{ background: {T.ADMIN_BANNER_LATAR}; color: {T.ADMIN_BANNER_TEKS}; }}

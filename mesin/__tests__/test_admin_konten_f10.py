@@ -239,7 +239,7 @@ def test_form_profil_identik_action_field_csrf_dan_sandi(profil_siap):
     _, blok_ubah = _form(isi, PROFIL_UBAH, 'maxlength="80"')  # sakelar juga beraksi ubah; pilih form Ubah
     assert 'name="nama" maxlength="80" value="Guru Contoh F10"' in blok_ubah
     # Hapus (destruktif) ada di zona bahaya, bukan di kartu daftar.
-    zona = isi.split('<section class="admin-kartu admin-zona-bahaya" aria-label="Zona bahaya · Guru Contoh F10">', 1)[1]
+    zona = isi.split('<section class="admin-kartu admin-zona-bahaya admin-zona-bar" aria-label="Zona bahaya · Guru Contoh F10">', 1)[1]
     assert PROFIL_HAPUS in zona and "data-konfirmasi=" in zona
     assert PROFIL_HAPUS not in isi.split('<section class="admin-kartu admin-profil">', 1)[1].split("</section>", 1)[0]
 

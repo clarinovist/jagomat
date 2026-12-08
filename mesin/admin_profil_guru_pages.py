@@ -113,9 +113,11 @@ def _konfirmasi_hapus(profil: pg.ProfilGuru) -> str:
             "tindakan tidak dapat dibatalkan." % (profil.nama, dampak))
 
 
+KALIMAT_HAPUS = "Hapus profil dari halaman publik. Butuh sandi admin."
+
+
 def _form_hapus(profil: pg.ProfilGuru, token: TokenForm) -> str:
     return (
-        '<p class="admin-meta">Hapus profil dari halaman publik. Butuh sandi admin.</p>'
         '<form class="admin-form-bagian admin-form-pendek" method="post" action="%s" data-konfirmasi="%s">'
         '%s%s<button class="admin-tombol admin-bahaya" type="submit">Hapus profil…</button></form>'
     ) % (AKSI_HAPUS, e(_konfirmasi_hapus(profil)), _tersembunyi(token.csrf, token.hapus[profil.id]),
@@ -183,12 +185,20 @@ def _daftar(profil: Sequence[pg.ProfilGuru], token: Optional[TokenForm]) -> str:
         _baris_profil(p, token) for p in profil)
 
 
+def _zona_profil(p: pg.ProfilGuru, token: TokenForm) -> str:
+    """Zona bahaya satu bar (mockup .zona): judul dan keterangan di kiri, sandi dan tombol hapus di kanan."""
+    judul = "Zona bahaya · %s" % p.nama
+    return ('<section class="admin-kartu admin-zona-bahaya admin-zona-bar" aria-label="%s">'
+            '<div class="admin-zona-teks"><h2>%s</h2><p class="admin-meta">%s</p></div>%s</section>'
+            % (e(judul), e(judul), e(KALIMAT_HAPUS), _form_hapus(p, token)))
+
+
 def _zona_bahaya(profil: Sequence[pg.ProfilGuru], token: Optional[TokenForm]) -> str:
     """Satu zona bahaya per profil (mockup): judul "Zona bahaya · <nama>" dengan sandi dan tombol hapus."""
     if token is None or not profil:
         return ""
     return "".join(
-        admin_pola.zona_bahaya("Zona bahaya · %s" % p.nama, _form_hapus(p, token))
+        _zona_profil(p, token)
         for p in profil if p.id in token.hapus
     )
 
