@@ -41,8 +41,9 @@ COPY_BENTROK_SETUJUI = ("Setujui dikunci: pengajuan bentrok dengan jadwal guru i
 COPY_TOLAK_BENTROK = ("Pengajuan tidak bisa disetujui: slotnya bentrok dengan jadwal guru ini. "
                       "Tawarkan jam lain atau tolak pengajuannya. Tidak ada yang diubah.")
 COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum membuat slot."
-COPY_ANTREAN_KOSONG = "Belum ada pengajuan dari orang tua."
-COPY_SLOT_KOSONG = "Belum ada slot Private."
+COPY_ANTREAN_KOSONG = "Pengajuan muncul setelah orang tua memilih jam dari halaman orang tua."
+JUDUL_ANTREAN_KOSONG = "Belum ada pengajuan"
+COPY_SLOT_KOSONG = "Belum ada slot."
 COPY_SLOT_PEKAN_KOSONG = "Tidak ada slot di pekan ini."
 PEKAN_SEMUA = "Semua slot"
 PEKAN_INI = "ini"  # nilai ?pekan= yang diizinkan handler (allow-list)
@@ -166,7 +167,7 @@ def _kartu_antrean(antrean: Sequence, guru: Mapping[str, str], token: Mapping,
                    anak: Optional[Mapping] = None) -> str:
     baris = "".join(_baris_antrean(entri, guru, token, anak) for entri in antrean)
     if not baris:
-        return admin_pola.kosong(JUDUL_ANTREAN, COPY_ANTREAN_KOSONG)
+        return admin_pola.kosong(JUDUL_ANTREAN_KOSONG, COPY_ANTREAN_KOSONG)
     return vp._tabel(_judul_antrean(len(antrean)), ("Anak", "Guru", "Mulai (WIB)", "Diajukan", "Aksi"), baris,
                      COPY_ANTREAN_KOSONG, kartu=True)
 
