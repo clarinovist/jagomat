@@ -24,7 +24,7 @@ def test_daftar_anak_tampil_sepuluh_baris_per_halaman_bawaan():
 
 def test_zona_hapus_anak_tampil_nonaktif_saat_profil_tidak_boleh_dihapus():
     # Arrange
-    data = SimpleNamespace(anak=SimpleNamespace(login_id="akun_a", id=7))
+    data = SimpleNamespace(anak=SimpleNamespace(login_id="akun_a", id=7), tagihan=())
 
     # Act
     isi = P._zona_bahaya(data, True, False)
@@ -37,14 +37,14 @@ def test_zona_hapus_anak_tampil_nonaktif_saat_profil_tidak_boleh_dihapus():
 
 def test_zona_hapus_anak_tautan_tinjau_saat_boleh_dihapus():
     # Arrange
-    data = SimpleNamespace(anak=SimpleNamespace(login_id=None, id=7))
+    data = SimpleNamespace(anak=SimpleNamespace(login_id=None, id=7), tagihan=())
 
     # Act
     isi = P._zona_bahaya(data, True, True)
 
     # Assert
     assert 'href="/admin/tinjau?aksi=student_delete&amp;id=7"' in isi
-    assert "disabled" not in isi
+    assert "disabled>Hapus anak" not in isi
 
 
 def test_zona_bahaya_kosong_untuk_baca_saja():
@@ -76,7 +76,7 @@ def test_riwayat_anak_tampil_sebagai_daftar_rincian_tanpa_tabel():
     isi = P._riwayat(hasil)
 
     # Assert
-    assert '<dl class="admin-rincian" aria-label="Riwayat anak">' in isi
+    assert '<ol class="admin-entri-daftar" aria-label="Riwayat anak">' in isi
     assert "Ganti kelas" in isi and "admin-contoh" in isi
     assert "<table" not in isi
 
@@ -107,3 +107,41 @@ def test_baca_daftar_anak_gagal_ditandai_dan_tidak_kosong_diam_diam(monkeypatch)
     assert hasil.gagal_daftar and hasil.item == ()
     assert "Daftar anak tidak bisa dimuat" in isi and 'role="alert"' in isi
     assert "Belum ada anak" not in isi
+
+
+# Mockup 8 Des (anak): pager selalu menampilkan kedua tombol, yang di ujung nonaktif; kaki memakai satuan "anak".
+def test_pager_anak_selalu_tampilkan_dua_tombol_dengan_ujung_nonaktif():
+    from admin_komponen import pager
+    isi = pager(section="siswa", halaman=1, jumlah_halaman=3, total=25, filter_data={}, via_post=False,
+                selalu_tampil=True, satuan="anak")
+    assert "Halaman 1 dari 3 · 25 anak" in isi
+    assert 'aria-disabled="true">‹ Sebelumnya</span>' in isi
+    assert 'href="/admin?section=siswa&amp;halaman=2">Berikutnya ›</a>' in isi
+
+
+def test_pager_bawaan_tetap_tanpa_tombol_nonaktif():
+    from admin_komponen import pager
+    isi = pager(section="siswa", halaman=1, jumlah_halaman=3, total=25, filter_data={}, via_post=False)
+    assert "aria-disabled" not in isi and "Sebelumnya" not in isi.replace("Halaman", "")
+    assert "Halaman 1 dari 3 · 25 hasil" in isi
+
+
+# Mockup 8 Des (anakD): tab Orang tua diberi penanda "•" bila tautan orang tua belum dibuat.
+def test_tab_orang_tua_diberi_penanda_bila_tautan_belum_dibuat():
+    assert "Orang tua •" in P._tabs(7, "ringkasan", tautan_belum=True)
+    assert "Orang tua •" not in P._tabs(7, "ringkasan", tautan_belum=False)
+
+
+# Mockup 8 Des (anakD): galat detail tampil sebagai kartu galat dengan jejak kembali ke daftar.
+def test_galat_detail_anak_tampil_kartu_galat_dan_jejak():
+    isi = P.render_detail_galat()
+    assert "Detail anak tidak bisa dimuat" in isi and 'role="alert"' in isi
+    assert 'href="/admin?section=siswa"' in isi
+
+
+# Mockup 8 Des (anakD): zona bahaya memakai kalimat mockup; tanpa login, tombol Hapus login tetap ada tetapi nonaktif.
+def test_zona_bahaya_tanpa_login_tetap_tampilkan_hapus_login_nonaktif():
+    data = SimpleNamespace(anak=SimpleNamespace(login_id=None, id=7), tagihan=(SimpleNamespace(),))
+    isi = P._zona_bahaya(data, True, False)
+    assert "disabled>Hapus login" in isi
+    assert "punya tagihan, jadi tidak bisa dihapus" in isi

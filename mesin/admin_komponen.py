@@ -42,6 +42,26 @@ def hidden_filter(filter_data: Mapping[str, str]) -> str:
 
 
 
+def _kontrol_pager(label: str, target: int, *, aktif: bool, section: str, filter_data: Mapping[str, str],
+                  via_post: bool, csrf: str, selalu_tampil: bool) -> str:
+    """Satu tombol pager; di ujung (tidak ada halaman) tampil nonaktif bila `selalu_tampil`, selain itu dilewati."""
+    if not aktif:
+        return ('<span class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" aria-disabled="true">%s</span>'
+                % e(label)) if selalu_tampil else ""
+    if via_post:
+        return (
+            '<form method="post" action="/admin">'
+            '<input type="hidden" name="mode" value="cari"><input type="hidden" name="section" value="%s">%s'
+            '<input type="hidden" name="csrf" value="%s"><input type="hidden" name="halaman" value="%d">'
+            '<button type="submit">%s</button></form>'
+            % (e(section), hidden_filter(filter_data), e(csrf), target, e(label))
+        )
+    query = {"section": section, "halaman": target}
+    query.update({k: v for k, v in filter_data.items() if v})
+    kelas = "admin-tombol admin-tombol-sekunder admin-tombol-kecil" if selalu_tampil else "admin-tautan"
+    return '<a class="%s" href="/admin?%s">%s</a>' % (kelas, e(urlencode(query)), e(label))
+
+
 def pager(
     *,
     section: str,
@@ -51,36 +71,22 @@ def pager(
     filter_data: Mapping[str, str],
     via_post: bool,
     csrf: str = "",
+    selalu_tampil: bool = False,
+    satuan: str = "hasil",
 ) -> str:
+    """Pager daftar. `selalu_tampil` (mockup anak): kedua tombol tampil, yang di ujung nonaktif; `satuan` untuk kaki."""
     if jumlah_halaman <= 1:
-        return '<p class="admin-meta">%d hasil.</p>' % total
-    kontrol = []
-    for target, label in ((halaman - 1, "Sebelumnya"), (halaman + 1, "Berikutnya")):
-        if target < 1 or target > jumlah_halaman:
-            continue
-        if via_post:
-            kontrol.append(
-                '<form method="post" action="/admin">'
-                '<input type="hidden" name="mode" value="cari">'
-                '<input type="hidden" name="section" value="%s">%s'
-                '<input type="hidden" name="csrf" value="%s">'
-                '<input type="hidden" name="halaman" value="%d">'
-                '<button type="submit">%s</button></form>'
-                % (e(section), hidden_filter(filter_data), e(csrf), target, e(label))
-            )
-        else:
-            query = {"section": section, "halaman": target}
-            query.update({k: v for k, v in filter_data.items() if v})
-            kontrol.append(
-                '<a class="admin-tautan" href="/admin?%s">%s</a>'
-                % (e(urlencode(query)), e(label))
-            )
+        return '<p class="admin-meta">%d %s.</p>' % (total, e(satuan))
+    sebelum, sesudah = ("‹ Sebelumnya", "Berikutnya ›") if selalu_tampil else ("Sebelumnya", "Berikutnya")
+    kontrol = [
+        _kontrol_pager(label, target, aktif=1 <= target <= jumlah_halaman, section=section,
+                       filter_data=filter_data, via_post=via_post, csrf=csrf, selalu_tampil=selalu_tampil)
+        for target, label in ((halaman - 1, sebelum), (halaman + 1, sesudah))
+    ]
     return (
-        '<div class="admin-pager"><span>Halaman %d dari %d · %d hasil</span><div class="admin-aksi-baca">%s</div></div>'
-        % (halaman, jumlah_halaman, total, "".join(kontrol))
+        '<div class="admin-pager"><span>Halaman %d dari %d · %d %s</span><div class="admin-aksi-baca">%s</div></div>'
+        % (halaman, jumlah_halaman, total, e(satuan), "".join(kontrol))
     )
-
-
 
 
 def badge_status(status: Sequence[str]) -> str:

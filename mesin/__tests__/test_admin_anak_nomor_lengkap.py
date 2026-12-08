@@ -32,6 +32,8 @@ def _detail(boleh_aksi: bool) -> str:
     data = SimpleNamespace(
         anak=SimpleNamespace(id=7, nama="Anak Uji", login_id=None), wa=WA_SINTETIS, nama_ortu="Ibu Uji",
         tautan_dibuat="2026-11-23T10:00:00", pin_terpasang=False, pin_dihapus_terakhir=None,
+        tagihan=(), sesi=(), masa=(), tagihan_daftar=(), status_paket=B.PAKET_TANPA, paket_nama=None,
+        paket_berakhir=None, sisa_hari=None, kode="JM-K7P-4QX", guru=None, belajar=None,
     )
     return P.render_detail(data, tab="orang_tua", boleh_aksi=boleh_aksi)
 

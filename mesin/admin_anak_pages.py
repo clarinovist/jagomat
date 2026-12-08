@@ -30,7 +30,7 @@ TAB_DIKENAL = frozenset(kode for kode, _label in TAB)
 KOP_DAFTAR = "Setiap anak dengan kontak orang tua, paket, dan gurunya. Orang tua tidak punya akun sendiri."
 KOP_AKUN_LAMA = "Akun orang tua lama yang dulu berperan guru (sebelum 23 Nov 2026)."
 COPY_AKUN_LAMA = ("Akun ini tidak dimigrasi (keputusan 23 Nov). Baca-saja; yang bisa dilakukan hanya reset "
-                  "atau hapus login.")
+                  "atau hapus login. Data dummy: bisa dibersihkan lewat operasi terpisah dengan izin Pemilik.")
 COPY_TAUTAN_BELUM = "Tautan orang tua belum dibuat. Pesan WhatsApp untuk anak ini tertahan sampai tautan ada."
 COPY_TAUTAN_AKTIF = "Tautan orang tua aktif."
 COPY_PIN_ADA = "Terpasang"
@@ -49,7 +49,7 @@ PESAN_KONTAK_ORTU = {
 COPY_GALAT_DAFTAR_JUDUL = "Daftar anak tidak bisa dimuat"
 COPY_GALAT_DAFTAR_KALIMAT = "Basis data belajar sedang sibuk. Tidak ada data yang berubah."
 COPY_KOSONG_ANAK = "Anak muncul setelah orang tua mendaftar lewat Cek Kemampuan."
-COPY_TANPA_AKTIVITAS = "—"  # akun lama tanpa sesi anak sama sekali
+COPY_TANPA_AKTIVITAS = "Belum pernah sejak 23 Nov"  # akun lama tanpa sesi anak sama sekali
 COPY_KOSONG_FILTER = "Ganti filter atau kata kunci."
 COPY_BACA_SAJA = "Tampilan baca-saja. Masuk melalui formulir untuk mencari dan mengelola akun."
 COPY_RIWAYAT_KOSONG = "Belum ada tindakan admin yang tercatat untuk anak ini."
@@ -327,7 +327,7 @@ def _isi_tabel_anak(data: B.HalamanAnak, baris: str, csrf: str, token_pilih: str
         total=data.total,
         filter_data={**{"filter": data.filter, "status": data.status_lama},
                      **({"cari": data.cari} if data.cari else {})},
-        via_post=bool(data.cari), csrf=csrf,
+        via_post=bool(data.cari), csrf=csrf, selalu_tampil=True, satuan="anak",
     )
     return _kartu_tabel(
         "Daftar anak",
@@ -434,9 +434,10 @@ def tab_aktif(tab: str) -> str:
     return tab if tab in TAB_DIKENAL else "ringkasan"
 
 
-def _tabs(anak_id: int, aktif: str) -> str:
+def _tabs(anak_id: int, aktif: str, tautan_belum: bool = False) -> str:
     butir = [
-        (label, "/admin?section=siswa&id=%d&tab=%s" % (anak_id, kode), kode == aktif)
+        (label + (" •" if tautan_belum and kode == "orang_tua" else ""),
+         "/admin?section=siswa&id=%d&tab=%s" % (anak_id, kode), kode == aktif)
         for kode, label in TAB
     ]
     return admin_pola.tab_baris("Bagian detail anak", butir)
@@ -656,25 +657,29 @@ def _tombol_hapus_anak(siswa_id: int, boleh_hapus: bool) -> str:
             'Hapus anak…</a>' % siswa_id)
 
 
+def _tombol_hapus_login(login_id) -> str:
+    """Hapus login selalu tampil (mockup); nonaktif bila anak tidak punya login."""
+    if not login_id:
+        return '<button type="button" class="admin-tombol admin-bahaya admin-tombol-kecil" disabled>Hapus login…</button>'
+    return ('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">'
+            'Hapus login…</a>' % e(login_id))
+
+
 def _zona_bahaya(data: B.DetailAnak, boleh_aksi: bool, boleh_hapus: bool) -> str:
     if not boleh_aksi:
         return ""
-    aksi = []
-    if data.anak.login_id:
-        aksi.append('<a class="admin-tombol admin-bahaya admin-tombol-kecil" href="/admin/tinjau?aksi=account_login_delete&amp;id=%s">'
-                    'Hapus login…</a>' % e(data.anak.login_id))
-    aksi.append(_tombol_hapus_anak(data.anak.id, boleh_hapus))
+    aksi = [_tombol_hapus_login(data.anak.login_id), _tombol_hapus_anak(data.anak.id, boleh_hapus)]
+    tagihan = " (anak ini punya tagihan, jadi tidak bisa dihapus)" if data.tagihan and not boleh_hapus else ""
     tertahan = "" if boleh_hapus else '<p class="admin-meta">%s</p>' % e(COPY_HAPUS_ANAK_TERTAHAN)
     isi = (
-        '<p>Hapus login: data belajar dan tagihan tetap. Hapus anak hanya untuk profil tanpa riwayat atau '
-        'referensi terlindungi; pemeriksaan diulang saat konfirmasi.</p>'
-        '<div class="admin-aksi-baca">%s</div>%s' % ("".join(aksi), tertahan)
+        '<p>Hapus login: data belajar dan tagihan tetap. Hapus anak hanya untuk profil tanpa riwayat%s.</p>'
+        '<div class="admin-aksi-baca">%s</div>%s' % (tagihan, "".join(aksi), tertahan)
     )
     return admin_pola.zona_bahaya("Zona bahaya", isi)
 
 
 def _riwayat(hasil) -> str:
-    """Daftar Waktu (WIB), Tindakan, Oleh; tanpa kontak, sandi, atau token."""
+    """Garis waktu Riwayat (mockup): tindakan terbaru dulu; tanpa kontak, sandi, atau token."""
     if hasil is None or (getattr(hasil, "gagal", True) and not getattr(hasil, "baris", ())):
         return _kartu("Riwayat", '<p class="admin-kartu admin-galat" role="alert">%s</p>'
                       % e(COPY_RIWAYAT_GAGAL))
@@ -683,16 +688,27 @@ def _riwayat(hasil) -> str:
     if not hasil.baris:
         return admin_pola.kosong("Belum ada riwayat", COPY_RIWAYAT_KOSONG)
     baris = "".join(
-        '<dt>%s</dt><dd><b>%s</b> <span class="admin-meta">oleh %s</span></dd>'
-        % (e(admin_pola.tanggal_wib(item.waktu)), e(item.aksi), e(item.oleh))
+        '<li class="admin-entri"><div class="admin-entri-baris"><span class="admin-entri-kalimat">%s</span>'
+        '<span class="admin-meta">%s · oleh %s</span></div></li>'
+        % (e(item.aksi), e(admin_pola.tanggal_wib(item.waktu)), e(item.oleh))
         for item in hasil.baris
     )
     return (
         '<section class="admin-kartu"><div class="admin-kartu-kepala">'
         '<h2>Riwayat</h2><span class="admin-meta">%d tindakan terbaru</span></div>'
-        '<dl class="admin-rincian" aria-label="Riwayat anak">%s</dl></section>'
+        '<ol class="admin-entri-daftar" aria-label="Riwayat anak">%s</ol></section>'
         % (len(hasil.baris), baris)
     ) + galat
+
+
+COPY_GALAT_DETAIL_JUDUL = "Detail anak tidak bisa dimuat"
+COPY_GALAT_DETAIL_KALIMAT = "Coba lagi sebentar lagi. Tidak ada perubahan yang tersimpan setengah jalan."
+
+
+def render_detail_galat() -> str:
+    """Kartu galat detail anak (mockup): jejak kembali ke daftar lalu kartu galat; tanpa data anak."""
+    return ('<p class="admin-jejak"><a href="/admin?section=siswa">← Anak &amp; orang tua</a></p>'
+            + admin_pola.galat_kartu(COPY_GALAT_DETAIL_JUDUL, COPY_GALAT_DETAIL_KALIMAT))
 
 
 def render_detail(
@@ -724,7 +740,7 @@ def render_detail(
     return (
         '<p class="admin-jejak"><a href="/admin?section=siswa">\u2190 Anak &amp; orang tua</a>'
         ' \u203a %s</p>' % e(data.anak.nama)
-        + _tabs(data.anak.id, aktif) + isi
+        + _tabs(data.anak.id, aktif, tautan_belum=not data.tautan_dibuat) + isi
         + _zona_bahaya(data, boleh_aksi, boleh_hapus)
     )
 
