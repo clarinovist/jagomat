@@ -250,3 +250,4 @@ def test_layar_lunas_setelah_kelompok_dipilih_tidak_mengajak_pilih_lagi(siap):
     assert kode == 200 and "Pembayaran lunas" in t and "Paket aktif sampai" in t
     assert "Kembali ke halaman orang tua" in t
     assert "Sekarang pilih kelompok" not in t and "Kelompok penuh?" not in t and "Paket lanjutan" not in t
+    assert "Lunas, kelompok sudah dipilih" in t and "Lunas, lanjut pilih kelompok" not in t

@@ -121,6 +121,8 @@ COPY_LALU_PRIVATE = ("Setelah lunas: pilih jadwal", "Pilih 2 hari dan jam dari g
 COPY_LALU_MINI = ("Setelah lunas: pilih kelompok", "Pilih kelompok %s yang masih ada kursi.")
 COPY_LALU_MINI_TANPA_KELAS = ("Setelah lunas: pilih kelompok", "Pilih kelompok yang masih ada kursi.")
 COPY_TAHAP_LANJUT_PRIVATE = "Lunas, lanjut pilih jadwal"
+COPY_TAHAP_TERJADWAL_PRIVATE = "Lunas, jadwal sudah dipilih"
+COPY_TAHAP_TERJADWAL_MINI = "Lunas, kelompok sudah dipilih"
 COPY_TAHAP_LANJUT_MINI = "Lunas, lanjut pilih kelompok"
 COPY_LALU_LANJUTAN = ("Setelah lunas: kembali ke halaman orang tua", "Jadwal paket lanjutan tampil di halaman orang tua.")
 COPY_TAHAP_LANJUTAN = "Lunas, paket lanjutan aktif"
@@ -535,8 +537,11 @@ def _setelah_lunas(paket: k.PaketBelajar, kelas_label: str) -> tuple:
     return judul, kalimat % kelas_label.lower()
 
 
-def _tahap_akhir(paket: k.PaketBelajar) -> str:
-    return COPY_TAHAP_LANJUT_MINI if paket.kode == k.KODE_MINI else COPY_TAHAP_LANJUT_PRIVATE
+def _tahap_akhir(paket: k.PaketBelajar, terjadwal: bool = False) -> str:
+    mini = paket.kode == k.KODE_MINI
+    if terjadwal:
+        return COPY_TAHAP_TERJADWAL_MINI if mini else COPY_TAHAP_TERJADWAL_PRIVATE
+    return COPY_TAHAP_LANJUT_MINI if mini else COPY_TAHAP_LANJUT_PRIVATE
 
 
 def _sub_lunas(paket: k.PaketBelajar, nama_anak: str) -> str:
@@ -589,7 +594,7 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
         baris=_baris_bayar(tagihan, paket), info=info, nominal=tagihan.total, rekening=_rekening_baris(rekening),
         batas=tagihan.kedaluwarsa or "", form_unggah=unggah,
         setelah_lunas=COPY_LALU_LANJUTAN if lanjutan else _setelah_lunas(paket, kelas_label),
-        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas, selesai_pilih)),
+        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket, terjadwal), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas, selesai_pilih)),
         tombol_lunas=_tombol_lunas_paket(paket, selesai_pilih), tautan=tautan,
         label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "", batas_unggah=batas_unggah)
 

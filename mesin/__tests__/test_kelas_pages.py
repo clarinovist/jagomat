@@ -403,6 +403,9 @@ def test_layar_lunas_jadwal_sudah_dipilih_tanpa_ajakan_pilih_lagi():
     assert "Paket aktif sampai 23 Des 2026." in _teks(html) and ">Kembali ke halaman orang tua</a>" in html
     assert "Sekarang pilih jadwal" not in _teks(html) and ">Pilih jadwal</a>" not in html
     assert "Paket lanjutan" not in _teks(html)
+    assert "Lunas, jadwal sudah dipilih" in _teks(html) and "Lunas, lanjut pilih jadwal" not in _teks(html)
+    mini = _teks(_tagih(_tagihan(k.KODE_MINI, k.STATUS_AKTIF, berakhir=AKHIR), terjadwal=True))
+    assert "Lunas, kelompok sudah dipilih" in mini and "Lunas, lanjut pilih kelompok" not in mini
 
 
 def test_layar_lunas_paket_lanjutan_kembali_ke_halaman_orang_tua():
