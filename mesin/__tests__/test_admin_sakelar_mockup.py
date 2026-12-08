@@ -3,6 +3,7 @@ catatan dialog, cari dengan label, keadaan kosong, penanda belum disimpan per ba
 dan galat dengan Coba lagi. Data sintetis; tanpa DB nyata."""
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -71,6 +72,13 @@ def test_keadaan_tidak_ada_yang_cocok_tersembunyi_dengan_tampilkan_semua():
 def test_penanda_belum_disimpan_hanya_untuk_baris_yang_bisa_diubah():
     assert _tabel().count("data-ubah-baris hidden") == len(SEMUA_BOLEH)
     assert _tabel(token=None, boleh=frozenset()).count("data-ubah-baris") == 0
+
+
+def test_subjudul_tab_layanan_ditukar_lewat_skrip():
+    """Subjudul kepala ikut tab: Layanan memakai kalimat pendek mockup, Sakelar kalimat lengkap."""
+    assert ui.SUB_LAYANAN == 'Mati = fitur tersembunyi, data tidak dihapus.'
+    assert '"subLayanan": ' + json.dumps(ui.SUB_LAYANAN) in ui.SKRIP_KONFIRMASI_SAKELAR
+    assert ".admin-kepala .admin-sub" in ui.SKRIP_KONFIRMASI_SAKELAR
 
 
 def test_bar_simpan_berlatar_navy_dari_token():

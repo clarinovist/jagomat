@@ -460,8 +460,12 @@ def _galat_les(les: Optional[Mapping[str, object]]) -> str:
 
 GAYA_BARIS_TINJAU = "padding:%s %s;border-radius:%s;" % (T.SP_2, T.SP_3, T.RADIUS_SEDANG)
 
+SUB_SAKELAR = "Semua sakelar dalam satu halaman, dikelompokkan per area. Mati = fitur tersembunyi, data tidak dihapus."
+SUB_LAYANAN = "Mati = fitur tersembunyi, data tidak dihapus."  # subjudul tab Pembayaran dan layanan (mockup)
 SKRIP_KONFIRMASI_SAKELAR = ";var KONFIG=" + json.dumps({
     "form": ID_FORM,
+    "subSakelar": SUB_SAKELAR,
+    "subLayanan": SUB_LAYANAN,
     "ubah": "perubahan belum disimpan",
     "pilBerubah": "Belum disimpan",
     "chip": "diubah",
@@ -622,6 +626,8 @@ function tabDariHash(){
 }
 function pilihTab(nama,catatHash){
   var layanan=nama==='layanan';
+  var sub=document.querySelector('.admin-kepala .admin-sub');
+  if(sub){sub.textContent=layanan?KONFIG.subLayanan:KONFIG.subSakelar;}
   PANEL_SAKELAR.hidden=layanan;
   PANEL_LAYANAN.hidden=!layanan;
   kumpul(TABS).forEach(function(t){
