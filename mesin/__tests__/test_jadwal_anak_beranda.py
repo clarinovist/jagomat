@@ -206,12 +206,12 @@ def test_guru_tidak_ada_kartu_tanpa_baris_guru(siap):
 
 
 def test_akun_bukan_guru_tidak_pernah_ditampilkan_namanya(siap, kidup):  # noqa: F811
-    akun_anak_lain = buat_murid(kidup, "murid-c", "Anak Gamma").id_akun
+    akun_anak_lain = buat_murid(kidup, "murid-qz", "Anak Gamma").id_akun
     _tempat_mini(_aktifkan(siap, siap.a, "mini", JPEG), _kelompok(akun_anak_lain))
     isi = _beranda(siap, siap.a)
     t = _teks(_kartu(isi))
     assert "Sesi berikutnya" in t and "Guru:" not in t
-    assert "murid-c" not in isi and akun_anak_lain not in isi
+    assert "murid-qz" not in isi and akun_anak_lain not in isi
 
 
 def test_render_meng_escape_nama_guru_dan_tanpa_baris_guru_bila_kosong():
@@ -295,10 +295,10 @@ def test_les_berikutnya_anak_lain_tidak_melihat_guru_anak_lain(siap, jam, monkey
 def test_les_berikutnya_akun_bukan_guru_tidak_ditampilkan(siap, kidup, monkeypatch):  # noqa: F811
     import guru_tugas_aturan
     monkeypatch.setattr(guru_tugas_aturan, "GURU_TUGAS_AKTIF", True)
-    akun_anak_lain = buat_murid(kidup, "murid-c", "Anak Gamma").id_akun
+    akun_anak_lain = buat_murid(kidup, "murid-qz", "Anak Gamma").id_akun
     _tempat_mini(_aktifkan(siap, siap.a, "mini", JPEG), _kelompok(akun_anak_lain))
     isi = _beranda(siap, siap.a)
-    assert "Les berikutnya" in isi and "murid-c" not in isi and akun_anak_lain not in isi
+    assert "Les berikutnya" in isi and "murid-qz" not in isi and akun_anak_lain not in isi
 
 
 def test_beranda_tanpa_les_pekerjaan_dulu_lalu_harian_lalu_ajakan(siap):

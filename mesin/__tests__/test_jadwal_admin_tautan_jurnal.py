@@ -114,7 +114,7 @@ def _tanpa_sekarang(isi: str) -> str:
 
 def _tanpa_kemajuan(isi: str) -> str:
     """Label kemajuan pertemuan (mockup Mini) juga bergantung pada `kini`; kolom Status dibandingkan tanpa label itu."""
-    return re.sub(r'(<td data-l="Status">)(?:<span class="admin-chip admin-chip-(?:baik|netral)">)?(?:berikutnya|terjadwal|selesai)[^<]*(?:</span>)?(</td>)',
+    return re.sub(r'(<td data-l="Status">)(?:<span class="admin-chip admin-chip-(?:baik|netral|teal)">)?(?:berikutnya|terjadwal|selesai)[^<]*(?:</span>)?(</td>)',
                   r'\1<span class="admin-chip admin-chip-netral">Aktif</span>\2', isi)
 
 

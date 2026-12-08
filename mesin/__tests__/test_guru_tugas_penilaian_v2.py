@@ -74,7 +74,7 @@ def test_mini_class_v2_kartu_target_dan_kolom_kode(server, jadwal, jam, v2_hidup
     k1, isi1, _ = server.minta("/guru/kelas", auth=AKUN_A)
     assert k1 == 200 and "Mini Alfa" in isi1 and "Kursi" in isi1
     k2, isi2, _ = server.minta("/guru/kelas/" + jadwal["kid_a"], auth=AKUN_A)
-    assert k2 == 200 and "Target kelompok:" in isi2 and kode in isi2
+    assert k2 == 200 and "<h3>Target kelompok</h3>" in isi2 and kode in isi2  # judul tanpa titik dua (c7d90be0)
 
 
 def test_buat_tugas_v2_jumlah_30_sah_dan_12_ditolak(server, jadwal, jam, v2_hidup):
