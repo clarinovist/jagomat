@@ -65,7 +65,7 @@ import kelas_catatan as cat
 import kelas_dasar as dasar
 import kelas_langkah as langkah
 from kelas_murid_baca import _cocok_peta, _lanjutan, _menunggu_kelompok, _pilihan_jadwal  # noqa: F401 (dipindah, perilaku sama)
-from kelas_murid_baca import _nama_anak_aman, _nama_guru_kelompok
+from kelas_murid_baca import _materi_awal_aman, _nama_anak_aman, _nama_guru_kelompok
 import kelas_status as ks
 import kelas_pages as halaman
 import kelas_pilih_kelas as pilih
@@ -466,7 +466,7 @@ def _data_terdaftar(principal, siswa_id: int, kode: str):
     if jadwal is None:
         return None
     return {"nama": _nama_anak(siswa_id), "paket": katalog.ambil(kode), "guru": alur_baca.nama_guru(guru_id),
-            "sesi": alur_baca.sesi_pertama(jadwal)}
+            "sesi": alur_baca.sesi_pertama(jadwal), "sesi_semua": jadwal["sesi"]}
 
 
 def _tujuan_belum_terdaftar(principal, siswa_id: int, kode: str) -> str:
@@ -484,8 +484,9 @@ def _isi_terdaftar(principal, siswa_id: int, kode: str):
     data = _data_terdaftar(principal, siswa_id, kode)
     if data is None:
         return None, _tujuan_belum_terdaftar(principal, siswa_id, kode)
-    return terdaftar.halaman_terdaftar(data["nama"], data["paket"], guru=data["guru"],
-                                       sesi_pertama=data["sesi"]), None
+    materi = _materi_awal_aman(siswa_id) if kode == katalog.KODE_PRIVATE else None
+    return terdaftar.halaman_terdaftar(data["nama"], data["paket"], guru=data["guru"], sesi_pertama=data["sesi"],
+                                       sesi_semua=data["sesi_semua"], materi_awal=materi), None
 
 
 def _get_terdaftar(penangan, principal, siswa_id: int, jalur_penuh: str = "") -> None:

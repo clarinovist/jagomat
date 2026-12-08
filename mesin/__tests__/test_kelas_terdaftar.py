@@ -32,6 +32,81 @@ def teks(isi: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", isi))
 
 
+def _sesi(ke: int, mulai: str, dibatalkan: bool = False) -> dict:
+    return {"ke": ke, "mulai": mulai, "menit": 60, "dibatalkan": dibatalkan}
+
+
+def test_kalimat_lunas_memakai_hari_dan_jam_dua_sesi_pertama_yang_tidak_dibatalkan():
+    sesi = [_sesi(1, "2026-12-01T09:00:00"), _sesi(2, "2026-12-05T09:00:00", dibatalkan=True), _sesi(3, "2026-12-03T09:00:00")]
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=sesi[0], sesi_semua=sesi).decode()
+    assert "Pembayaran lunas dan jadwal Selasa &amp; Kamis, 16.00 sudah dikunci." in isi
+    assert "Sabtu" not in isi
+
+
+def test_kalimat_lunas_kembali_ke_nama_paket_bila_semua_sesi_dibatalkan():
+    sesi = [_sesi(1, "2026-12-01T09:00:00", dibatalkan=True)]
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None, sesi_semua=sesi).decode()
+    assert "Pembayaran lunas dan jadwal Mini Class sudah dikunci." in teks(isi)
+
+
+def test_kalimat_lunas_tanpa_sesi_memakai_nama_paket():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None).decode()
+    assert "Pembayaran lunas dan jadwal Mini Class sudah dikunci." in teks(isi)
+
+
+def test_avatar_berisi_inisial_huruf_besar_dan_nama_guru():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru="kak mutia", sesi_pertama=None).decode()
+    assert '<span class="lg-avatar" aria-hidden="true">K</span>' in isi
+    assert "<b>kak mutia</b>" in isi and "Guru Mini Class kamu." in teks(isi)
+
+
+def test_nama_guru_berisi_tag_di_escape_termasuk_avatar():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru="<x>", sesi_pertama=None).decode()
+    assert "<x>" not in isi and "&lt;x&gt;" in isi
+
+
+def test_blok_sesi_pertama_memakai_hari_tanggal_dan_jam_wib():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None,
+                                      sesi_pertama=_sesi(1, "2026-12-01T09:00:00")).decode()
+    assert 'class="lg-sesi"' in isi and "Selasa, 1 Des · 16.00" in teks(isi)
+
+
+def test_materi_awal_hanya_tampil_untuk_private():
+    sesi = _sesi(1, "2026-12-01T09:00:00")
+    private = terdaftar.halaman_terdaftar("Raka", katalog.ambil("private"), guru=None, sesi_pertama=sesi,
+                                          materi_awal="Pecahan").decode()
+    mini = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=sesi,
+                                       materi_awal="Pecahan").decode()
+    assert "Materi: Pecahan" in teks(private) and "Materi:" not in teks(mini)
+
+
+def test_tanpa_sesi_tanpa_blok_sesi_dan_tanpa_kata_sesi_pertama():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None).decode()
+    assert 'class="lg-sesi"' not in isi and "Sesi pertama" not in teks(isi)
+
+
+def test_tanpa_klaim_peta_sudah_dibaca_guru():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("private"), guru="Kak Mutia", sesi_pertama=None).decode()
+    assert "Sudah membaca" not in teks(isi)
+
+
+def test_nama_anak_dan_guru_berisi_script_di_escape_tanpa_escape_ganda():
+    isi = terdaftar.halaman_terdaftar("<script>x</script>", katalog.ambil("mini"), guru="<script>y</script>",
+                                      sesi_pertama=None).decode()
+    assert "<script>" not in isi and "&lt;script&gt;" in isi and "&amp;lt;" not in isi
+
+
+def test_bilah_selesai_dengan_label_produk_dan_nama():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None).decode()
+    assert "<b>Selesai</b><span>Mini Class · Raka</span>" in isi
+
+
+def test_tombol_garis_kalender_tampil_sesudah_tombol_orang_tua():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None).decode()
+    assert 'class="lg-tombol-garis" href="/murid/paket/kalender.ics"' in isi
+    assert isi.index('href="/murid/orang-tua"') < isi.index('class="lg-tombol-garis"')
+
+
 def _terdaftar(server_, murid, kode: str):
     return minta_mentah(server_, TERDAFTAR + "?kode=" + kode, murid.akun)
 
@@ -49,7 +124,7 @@ def test_render_menampilkan_langkah_empat_guru_dan_sesi_pertama():
     isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru="Kak Mutia", sesi_pertama=sesi[0]).decode()
     assert "Raka sudah terdaftar" in teks(isi)
     assert "Langkah 4 dari 4 · Terdaftar" in teks(isi)
-    assert "Guru: Kak Mutia" in teks(isi) and "Sesi pertama" in teks(isi)
+    assert "Kak Mutia" in teks(isi) and "Guru Mini Class kamu." in teks(isi) and "Sesi pertama" in teks(isi)
 
 
 def test_render_tanpa_guru_dan_tanpa_sesi_tanpa_klaim_palsu():
@@ -70,6 +145,7 @@ def test_render_tautan_halaman_orang_tua_dan_kalender():
     import design_tokens as T
     isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil("mini"), guru=None, sesi_pertama=None).decode()
     assert 'class="ceria-tombol by-tombol" href="/murid/orang-tua"' in isi
+    assert ".lg-isi a.lg-tombol-garis {" in isi
     assert 'href="/murid/paket/kalender.ics"' in isi
     assert f".lg-isi a.by-tombol {{" in isi
     assert f"color: {T.TEKS_PUTIH};" in isi
@@ -119,14 +195,14 @@ def test_lunas_dan_terpasang_menampilkan_terdaftar(siap):
     kode, isi, _ = _terdaftar(siap, siap.a, "mini")
     assert kode == 200
     assert "Anak Alfa sudah terdaftar" in teks(isi)
-    assert "Pembayaran lunas dan jadwal " + katalog.ambil("mini").nama + " sudah dikunci." in teks(isi)
+    assert "Pembayaran lunas dan jadwal Selasa &amp; Jumat, 09.00 sudah dikunci." in isi  # hari-jam dua sesi pertama (fixture)
     assert "Sesi pertama" in teks(isi) and "Langkah 4 dari 4 · Terdaftar" in teks(isi)
 
 
 def test_guru_dari_penempatan_tampil_dengan_nama_login(siap):
     _lunas_mini_terpasang(siap, siap.a, nama_guru="pengajar-alfa")
     _, isi, _ = _terdaftar(siap, siap.a, "mini")
-    assert "Guru: pengajar-alfa" in teks(isi)
+    assert "pengajar-alfa" in teks(isi) and "Guru Mini Class kamu." in teks(isi)
 
 
 def test_tautan_orang_tua_dan_kalender_tampil(siap):
@@ -153,3 +229,9 @@ def test_sakelar_mati_sama_dengan_rute_tak_dikenal(kmati):  # noqa: F811
     murid = buat_murid(kmati, "murid-a", "Anak Alfa")
     harap = minta_mentah(kmati, TAK_DIKENAL, murid.akun)[:2]
     assert minta_mentah(kmati, TERDAFTAR + "?kode=mini", murid.akun)[:2] == harap
+
+
+def test_kartu_guru_private_berkalimat_guru_private():
+    isi = terdaftar.halaman_terdaftar("Raka", katalog.ambil(katalog.KODE_PRIVATE), guru="Kak Mutia",
+                                      sesi_pertama=None).decode()
+    assert "Guru private kamu." in teks(isi) and "Kelas private kamu" not in teks(isi)

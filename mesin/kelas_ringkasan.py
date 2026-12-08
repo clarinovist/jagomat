@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 from typing import Optional
 
+import kelas_bilah
 import kelas_langkah as langkah
 import kelas_pages as halaman
 import paket_belajar_katalog as k
@@ -29,6 +30,7 @@ COPY_TOMBOL_BAYAR = "Lanjut ke pembayaran"
 COPY_TAGIHAN_ADA = "Tagihan %s sudah ada. Lanjutkan pembayarannya di sana."
 COPY_TAUTAN_TAGIHAN = "Lanjutkan pembayaran"
 COPY_GANTI = "Ganti pilihan kelas"
+BILAH_JUDUL = "Ringkasan"
 
 
 def _e(teks: object) -> str:
@@ -93,5 +95,6 @@ def halaman_ringkasan(nama_anak: str, kartu: k.KartuPaket, *, token: Optional[st
     ringkasan = _kartu(f"<h2>{_e(COPY_CEK)}</h2><h3>{_e(_judul(kartu, nama_anak))}</h3>"
                        f"{_rincian(kartu)}{_catatan(kartu, nama_anak)}")
     ganti = f'<p class="lg-kembali"><a href="{_e(tautan_pilih)}">{_e(COPY_GANTI)}</a></p>'
+    bilah = (BILAH_JUDUL, kelas_bilah.label_produk(kartu.paket.kode, nama_anak))
     return halaman.bungkus_alur(pesan + langkah.penanda_langkah(langkah.RINGKASAN) + ringkasan
-                                + _aksi(kartu, token) + ganti)
+                                + _aksi(kartu, token) + ganti, topbar=bilah)

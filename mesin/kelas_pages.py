@@ -16,11 +16,12 @@ from __future__ import annotations
 
 import html
 from dataclasses import replace
-from typing import TYPE_CHECKING, Callable, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Callable, Mapping, Optional, Sequence, Tuple
 
 import harian_langganan_dasar as h
 import harian_langganan_style
 import jadwal_tautan as jt
+import kelas_bilah
 import kelas_langkah as langkah
 import kelas_masa as km
 from kelas_pilih_komponen import COPY_INFO_PILIH, SKRIP_PILIH_JADWAL, info_hijau, kotak_admin
@@ -129,7 +130,6 @@ COPY_AKTIF_SAMPAI = "Paket aktif sampai %s."
 COPY_TOMBOL_JADWAL = "Pilih jadwal"
 COPY_TOMBOL_KELOMPOK = "Pilih kelompok"
 COPY_TOMBOL_ORTU_LANJUT = "Kembali ke halaman orang tua"
-_NAMA_BAYAR = {k.KODE_PRIVATE: "Kelas private", k.KODE_MINI: "Mini Class"}
 _LABEL_MODE = {k.MODE_ONLINE: "Belajar online", k.MODE_OFFLINE: "Tatap muka (offline)"}
 _STATUS = {k.STATUS_BELUM_BAYAR: ("kuning", "Menunggu pembayaran"),
            k.STATUS_MENUNGGU: ("kuning", "Menunggu verifikasi"),
@@ -345,7 +345,7 @@ def _kartu_pilih_jadwal(pilihan: Sequence, token_untuk: TokenUntuk, html_tambaha
 
     Kelompok "cocok" naik ke atas; daftar tunggu di luar form; `guru_kelompok` dan `tautan_admin` dari pemanggil.
     """
-    kepala = langkah.penanda_langkah(langkah.JADWAL) + info_hijau(COPY_INFO_PILIH)
+    kepala = langkah.penanda_langkah(langkah.JADWAL, langkah.NAMA_KELOMPOK) + info_hijau(COPY_INFO_PILIH)
     judul = f"<h2>{_e(COPY_JUDUL_PILIH_JADWAL)}</h2>"
     if not pilihan:
         if not menunggu_kelompok:
@@ -432,7 +432,8 @@ def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence
     if sedang_berjalan:
         lipat = (f'<details class="lg-lain"><summary>{_e(COPY_PAKET_LAIN)}</summary>'
                  f'<div class="lg-lain-isi">{daftar}</div></details>') if daftar else ""
-        return _bungkus(pesan + kartu_tagihan + lipat + skrip)
+        bilah = kelas_bilah.bilah_pilih(nama_anak, pilihan_jadwal, menunggu_kelompok, privat)
+        return bungkus_alur(pesan + kartu_tagihan + lipat + skrip, topbar=bilah)
     sapa = C.maskot_bicara("menunjuk", COPY_SAPA)
     judul = f'<div class="lg-pilih-judul"><h2>Pilih paket</h2>{_p(COPY_PENGANTAR)}</div>'
     return _bungkus(pesan + kartu_tagihan + sapa + judul + daftar + skrip)
@@ -474,7 +475,7 @@ _MINGGU_PER_BULAN = 4  # paket 1 bulan: pertemuan dibagi empat minggu untuk kali
 
 def _nama_bayar(paket: k.PaketBelajar) -> str:
     """Nama produk di halaman Pembayaran; katalog (`paket.nama`) dan halaman lain tidak berubah."""
-    return _NAMA_BAYAR.get(paket.kode, paket.nama)
+    return kelas_bilah.LABEL_PRODUK.get(paket.kode, paket.nama)
 
 
 def _keterangan_paket(paket: k.PaketBelajar, nama_anak: str) -> str:
@@ -782,16 +783,17 @@ def halaman_info(judul: str, teks: str) -> bytes:
     return _bungkus(isi)
 
 
-def _bungkus(isi: str, judul: str = COPY_JUDUL, topbar_produk: Optional[str] = None) -> bytes:
+def _bungkus(isi: str, judul: str = COPY_JUDUL, topbar_produk: Optional[str] = None, topbar_judul: Optional[str] = None) -> bytes:
     kelas_h1 = ' class="ceria-sr"' if topbar_produk is not None else ""
     badan = f'<div class="lg-isi"><h1 id="{ID_JUDUL}"{kelas_h1}>{_e(judul)}</h1>{isi}</div>'
     css = GAYA_CERIA + harian_langganan_style.GAYA_LANGGANAN_HARIAN + GAYA_PEMBAYARAN
-    topbar = pesanan_murid_pages.topbar_pembayaran(topbar_produk, judul) if topbar_produk is not None else None
+    topbar = pesanan_murid_pages.topbar_pembayaran(topbar_produk, topbar_judul or judul) if topbar_produk is not None else None
     return pesanan_murid_pages.halaman_murid(
         judul, ID_JUDUL, badan, pesanan_murid_pages.TUJUAN_ORANG_TUA, pesanan_murid_pages.LABEL_ORANG_TUA,
         css_tambahan=css, topbar_kustom=topbar)
 
 
-def bungkus_alur(isi: str) -> bytes:
-    """Kerangka halaman paket untuk layar alur pembelian (Pilih, Ringkasan, Terdaftar). `isi` harus sudah di-escape pemanggil."""
-    return _bungkus(isi)
+def bungkus_alur(isi: str, topbar: Optional[Tuple[str, str]] = None) -> bytes:
+    """Kerangka alur pembelian (Pilih, Ringkasan, Terdaftar). `isi` sudah di-escape pemanggil; `topbar` = (baris tebal, baris kedua)."""
+    tebal, kedua = topbar or (None, None)
+    return _bungkus(isi, topbar_produk=kedua, topbar_judul=tebal)

@@ -40,13 +40,14 @@ def jumlah_penempatan(kon) -> int:
     return kon.execute("SELECT COUNT(*) FROM jadwal_penempatan").fetchone()[0]
 
 
-def test_pilihan_memuat_nama_waktu_dan_sisa_tanpa_guru_atau_lokasi(kon):
+def test_pilihan_memuat_nama_waktu_sisa_dan_guru_id_tanpa_lokasi(kon):
     kelas_kit.lunas(kon, siswa=7)
     kid = kelompok(kon)
     (pilihan,) = jp.pilihan_untuk(kon, AKUN_A, 7, KINI)
     assert (pilihan.kelompok_id, pilihan.nama, pilihan.sisa) == (kid, "Mini A", 5)
     assert pilihan.mulai == "2026-11-26T02:00:00"           # 09.00 WIB
-    assert not hasattr(pilihan, "guru_id") and not hasattr(pilihan, "lokasi")
+    assert pilihan.guru_id == "akun_" + "9" * 32             # id guru kelompok; nama guru dibaca pemanggil
+    assert not hasattr(pilihan, "lokasi")
 
 
 def test_kelompok_penuh_tetap_tampil_bertanda_penuh_dan_tidak_bisa_dipilih(kon):

@@ -11,6 +11,9 @@ import design_tokens as T
 _UKURAN_KISI = "16px"
 _UKURAN_KET = ".95rem"  # naik dari .875rem (UKURAN_TEKS_LABEL); tidak ada token global yang pas
 _MIRING_TULISAN = "-1.5deg"
+_TEBAL_BAR_LANGKAH = "5px"  # bar penanda langkah: tipis, tanpa teks di dalam segmen
+_UKURAN_IKON_SUKSES = "64px"  # lingkaran centang layar Terdaftar
+_UKURAN_AVATAR = "48px"  # avatar inisial guru
 
 GAYA_LANGGANAN_HARIAN = f"""
 .lg-isi {{ display: flex; flex-direction: column; gap: {T.SP_4}; }}
@@ -63,11 +66,36 @@ GAYA_LANGGANAN_HARIAN = f"""
   border: 2px solid {T.AKSEN_KORAL_TUA}; box-shadow: none; }}
 .lg-isi button.ceria-tombol.lg-tombol-kelompok:hover {{ background: {T.AKSEN_KORAL_HOVER}; border-color: {T.AKSEN_KORAL_HOVER};
   color: {T.TEKS_PUTIH}; }}
-.lg-langkah {{ display: flex; gap: {T.SP_2}; margin: 0; padding: 0; list-style: none; }}
-.lg-langkah li {{ flex: 1; min-width: 0; padding: {T.SP_1} {T.SP_2}; text-align: center; border-radius: {T.RADIUS_PIL};
-  background: {T.LATAR_JALUR_BAR}; color: {T.TEKS_VARIAN}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; }}
-.lg-langkah li.lg-selesai {{ background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA}; }}
-.lg-langkah li[aria-current="step"] {{ background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; }}
+.lg-langkah {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: {T.SP_1}; margin: 0; padding: 0; list-style: none; }}
+.lg-langkah li {{ min-width: 0; height: {_TEBAL_BAR_LANGKAH}; border-radius: {T.RADIUS_PIL}; background: {T.LATAR_JALUR_BAR}; }}
+.lg-langkah li.lg-langkah-aktif {{ background: {T.ANAK_AKSEN}; }}
+.lg-langkah-ket {{ margin: {T.SP_1} 0 0; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; letter-spacing: .04em;
+  text-transform: uppercase; color: {T.TEKS_VARIAN}; }}
+.lg-isi a.lg-tombol-garis {{ display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%;
+  min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border: 2px solid {T.AKSEN_TEAL_TUA}; border-radius: {T.RADIUS_KARTU};
+  background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA}; font: 700 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE};
+  text-align: center; text-decoration: none; }}
+.lg-isi a.lg-tombol-garis:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
+.lg-sukses {{ display: flex; flex-direction: column; align-items: center; gap: {T.SP_2}; text-align: center; }}
+.lg-sukses > * {{ margin: 0; }}
+.lg-sukses-ikon {{ display: flex; align-items: center; justify-content: center; width: {_UKURAN_IKON_SUKSES}; height: {_UKURAN_IKON_SUKSES};
+  border-radius: 50%; background: {T.LATAR_TERSIMPAN}; }}
+.lg-sukses-ikon svg {{ width: 32px; height: 32px; fill: none; stroke: {T.TEKS_TERSIMPAN}; stroke-width: 3;
+  stroke-linecap: round; stroke-linejoin: round; }}
+.lg-guru {{ display: flex; align-items: center; gap: {T.SP_3}; }}
+.lg-guru > div {{ display: flex; flex-direction: column; gap: {T.SP_1}; min-width: 0; }}
+.lg-guru small {{ font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
+.lg-avatar {{ display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: {_UKURAN_AVATAR};
+  height: {_UKURAN_AVATAR}; border-radius: 50%; background: {T.ANAK_AKSEN_LATAR}; color: {T.AKSEN_TEAL_TUA};
+  font: 800 {T.UKURAN_BAGIAN_STITCH}/1 {T.FONT_HEADLINE}; }}
+.lg-sesi {{ display: flex; flex-direction: column; gap: {T.SP_1}; padding: {T.SP_4}; border-radius: {T.RADIUS_KARTU_BESAR};
+  background: {T.TEKS_JUDUL}; color: {T.TEKS_DI_NAVY}; }}
+.lg-sesi > * {{ margin: 0; }}
+.lg-sesi-label {{ font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE}; letter-spacing: .08em; text-transform: uppercase;
+  color: {T.AKSEN_MURID_AMBER}; }}
+.lg-sesi b {{ font: 800 {T.UKURAN_BAGIAN_STITCH}/1.25 {T.FONT_HEADLINE}; color: {T.TEKS_PUTIH}; }}
+.lg-aksi {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
+.lg-aksi > * {{ margin: 0; }}
 .lg-kertas {{ background-color: {T.LATAR_KARTU};
   background-image: linear-gradient({T.GARIS_KISI} 1px, transparent 1px), linear-gradient(90deg, {T.GARIS_KISI} 1px, transparent 1px);
   background-size: {_UKURAN_KISI} {_UKURAN_KISI}; }}

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Optional, Sequence, Tuple
 
 import jadwal_dasar as jd
 import jadwal_store as js
@@ -90,20 +90,25 @@ def _kelompok_terbuka(kon, kelompok: dict, order_id: str, kini: str) -> Optional
     return berikut
 
 
+def teks_hari_jam(mulai_list: Sequence[str]) -> str:
+    """'Selasa & Kamis, 16.00' (WIB) dari waktu pertemuan UTC baku; hanya dua yang pertama dipakai, kosong bila tidak ada."""
+    dua = list(mulai_list)[:JUMLAH_PERTEMUAN_HARI_JAM]
+    if not dua:
+        return ""
+    hari = []
+    for mulai in dua:
+        nama = NAMA_HARI[jd.tanggal_wib(mulai).weekday()]
+        if nama not in hari:
+            hari.append(nama)
+    _tanggal, jam = jd.tanggal_jam_wib(dua[0])
+    return " & ".join(hari) + ", " + jam.replace(":", ".")
+
+
 def _hari_jam(kon, kelompok_id: str) -> str:
     """'Selasa & Kamis, 16.00' dari dua pertemuan pertama yang tidak dibatalkan (WIB); kosong bila belum ada pertemuan."""
     baris = kon.execute("SELECT mulai FROM jadwal_pertemuan WHERE kelompok_id=? AND dibatalkan=0 ORDER BY ke LIMIT ?",
                         (kelompok_id, JUMLAH_PERTEMUAN_HARI_JAM)).fetchall()
-    if not baris:
-        return ""
-    hari = []
-    for (mulai,) in baris:
-        nama = NAMA_HARI[jd.tanggal_wib(mulai).weekday()]
-        if nama not in hari:
-            hari.append(nama)
-    _tanggal, jam = jd.tanggal_jam_wib(baris[0][0])
-    gabung = " & ".join(hari)
-    return gabung + ", " + jam.replace(":", ".")
+    return teks_hari_jam([mulai for (mulai,) in baris])
 
 
 def _pilihan(kon, kelompok: dict, berikut: str) -> PilihanKelompok:

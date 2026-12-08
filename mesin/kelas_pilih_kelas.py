@@ -9,6 +9,7 @@ from __future__ import annotations
 import html
 from typing import Sequence
 
+import kelas_bilah
 import kelas_pages as halaman
 import paket_belajar_katalog as k
 from pesanan_transfer_pages import rupiah
@@ -23,6 +24,7 @@ COPY_LIHAT_PETA = "Lihat Peta Kemampuan →"
 COPY_PRIVAT = "1 guru untuk %s saja, jadwal dipilih sendiri"
 COPY_MINI = "Kelas kecil, maksimal %d anak, jadwal kelompok"
 COPY_ANAK_CADANGAN = "anak"
+BILAH_JUDUL = "Daftar kelas"
 
 
 def _e(teks: object) -> str:
@@ -77,4 +79,4 @@ def halaman_pilih(nama_anak: str, kartu: Sequence[k.KartuPaket], *, hemat: bool,
     judul = f'<div class="lg-pilih-judul"><h2>{_e(_judul(nama_anak))}</h2>{_p(COPY_PENGANTAR)}</div>'
     pesan = _kartu(_p(kabar)) if kabar else ""
     tawaran = _kartu_hemat(tautan_peta) if hemat else ""
-    return halaman.bungkus_alur(pesan + judul + form + tawaran)
+    return halaman.bungkus_alur(pesan + judul + form + tawaran, topbar=(BILAH_JUDUL, kelas_bilah.untuk_nama(nama_anak)))
