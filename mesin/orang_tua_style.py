@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import design_tokens as T
+import ortu_ikon
 
 RUTE = "/murid/orang-tua"
 TEKS_TAUTAN_BERANDA = "Untuk Ayah/Bunda"
@@ -41,6 +42,11 @@ GAYA_ORTU = f"""
   background: {T.AKSEN_TEAL_TUA}; color: {T.TEKS_PUTIH}; font: 700 {T.UKURAN_BADAN_LAYAR}/1.2 {T.FONT_HEADLINE}; cursor: pointer; }}
 a.ortu-tombol-st {{ display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }}
 .ortu-tombol-st:hover {{ background: {T.AKSEN_TEAL_HOVER}; }}
+.ortu-tombol-koral-st {{ background: {T.AKSEN_KORAL_TUA}; }}
+.ortu-tombol-koral-st:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
+.ortu-tombol-garis-st {{ background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA}; border: 2px solid {T.AKSEN_TEAL_TUA}; }}
+.ortu-tombol-garis-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
+#ortu-pin-masuk > :is(h2, p) {{ text-align: center; }}
 .ortu-tombol-st:focus-visible {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
 .ortu-konfirmasi-st {{ display: flex; align-items: flex-start; gap: {T.SP_3}; font-size: {T.UKURAN_TEKS_BANTUAN};
   line-height: 1.5; color: {T.TEKS_VARIAN}; }}
@@ -56,6 +62,12 @@ a.ortu-tombol-st {{ display: inline-flex; align-items: center; justify-content: 
   background: {T.LATAR_GALAT}; color: {T.TEKS_GALAT}; border: {T.TEBAL_GARIS} solid {T.BORDER_GALAT}; border-radius: {T.RADIUS_KARTU};
   font-size: {T.UKURAN_TEKS_BANTUAN}; }}
 .ortu-banner-st a {{ color: inherit; font-weight: 700; text-decoration: underline; }}
+/* Banner berikon (mockup O2/O7): tiap baris kartu sendiri dengan ubin ikon putih; wadah <p> jadi tumpukan polos. */
+.ortu-banner-st:has(.ortu-banner-baris) {{ flex-direction: column; align-items: stretch; padding: 0; background: none; border: 0; }}
+.ortu-banner-baris {{ display: flex; gap: {T.SP_3}; align-items: flex-start; padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU};
+  background: {T.LATAR_GALAT}; color: {T.TEKS_JUDUL}; line-height: 1.45; }}
+.ortu-banner-baris.amber {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
+.ortu-banner-baris .ortu-ubin-ik {{ background: {T.LATAR_KARTU}; }}
 .ortu-hasil-st .funnel-pil-hasil-st {{ background: {T.AKSEN_MURID_AMBER}; color: {T.TEKS_JUDUL}; border-radius: {T.RADIUS_KECIL};
   transform: rotate(-2deg); box-shadow: {T.BAYANGAN_TIMBUL_GELAP}; }}
 .ortu-hasil-st .funnel-benar-st {{ text-align: left; }}
@@ -157,4 +169,4 @@ a.ortu-lebar-st {{ width: 100%; box-sizing: border-box; }}
 /* Lebar kolom halaman orang tua = lebar main (T.LEBAR_KONTEN), termasuk pemberitahuan bersarang jalur tautan.
    Berskop ke `.murid-kanvas-st`; funnel_style_alur (halaman publik) tetap 30rem. Dimuat sebelum GAYA_PETA_V3 supaya
    laporan Peta yang terbit tetap melebar (spesifisitas sama, urutan yang menang). */
-.murid-kanvas-st .funnel-alur-st {{ max-width: none; }}"""
+.murid-kanvas-st .funnel-alur-st {{ max-width: none; }}""" + ortu_ikon.GAYA_UBIN

@@ -7,6 +7,7 @@ Status langkah tidak hanya warna: langkah sekarang bertanda `aria-current` dan t
 from __future__ import annotations
 
 import design_tokens as T
+import ortu_ikon
 
 _UKURAN_KISI = "16px"
 _UKURAN_KET = ".95rem"  # naik dari .875rem (UKURAN_TEKS_LABEL); tidak ada token global yang pas
@@ -32,6 +33,10 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-paket {{ position: relative; display: flex; flex-direction: column; gap: {T.SP_3}; padding: {T.SP_4}; background: {T.LATAR_KARTU};
   border: 2px solid {T.ANAK_BORDER_PIL}; border-radius: {T.RADIUS_KARTU_BESAR}; }}
 .lg-paket > * {{ margin: 0; }}
+/* Mockup Halaman Orang Tua O5: kartu bingkai teal + catatan pemulihan di kotak teal muda. */
+.lg-paket:has(.lg-pulih) {{ border-color: {T.AKSEN_TEAL_TUA}; }}
+.lg-pulih {{ padding: {T.SP_3}; border-radius: {T.RADIUS_KARTU}; background: {T.ANAK_AKSEN_LATAR}; color: {T.TEKS_JUDUL};
+  font-size: {T.UKURAN_TEKS_LABEL}; line-height: 1.5; }}
 .lg-paket-hemat {{ margin-top: {T.SP_2}; background: {T.ANAK_AKSEN_LATAR}; border-color: {T.ANAK_AKSEN}; }}
 .lg-paket .ceria-stiker {{ margin-bottom: -{T.SP_1}; }}
 .lg-paket-kepala {{ display: flex; justify-content: space-between; align-items: flex-start; gap: {T.SP_3}; }}
@@ -66,6 +71,10 @@ GAYA_LANGGANAN_HARIAN = f"""
   border: 2px solid {T.AKSEN_KORAL_TUA}; box-shadow: none; }}
 .lg-isi button.ceria-tombol.lg-tombol-kelompok:hover {{ background: {T.AKSEN_KORAL_HOVER}; border-color: {T.AKSEN_KORAL_HOVER};
   color: {T.TEKS_PUTIH}; }}
+/* Mockup Halaman Orang Tua O6: tombol antrean kelompok = garis teal, bukan CTA koral. */
+.lg-isi button.ceria-tombol.lg-tombol-tunggu {{ background: {T.LATAR_KARTU}; color: {T.AKSEN_TEAL_TUA};
+  border: 2px solid {T.AKSEN_TEAL_TUA}; box-shadow: none; }}
+.lg-isi button.ceria-tombol.lg-tombol-tunggu:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 .lg-langkah {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: {T.SP_1}; margin: 0; padding: 0; list-style: none; }}
 .lg-langkah li {{ min-width: 0; height: {_TEBAL_BAR_LANGKAH}; border-radius: {T.RADIUS_PIL}; background: {T.LATAR_JALUR_BAR}; }}
 .lg-langkah li.lg-langkah-aktif {{ background: {T.ANAK_AKSEN}; }}
@@ -153,4 +162,4 @@ GAYA_LANGGANAN_HARIAN = f"""
 .lg-dorong {{ display: flex; flex-direction: column; gap: {T.SP_2}; }}
 .lg-dorong > * {{ margin: 0; }}
 .lg-meta {{ font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; text-align: center; }}
-"""
+""" + ortu_ikon.GAYA_UBIN

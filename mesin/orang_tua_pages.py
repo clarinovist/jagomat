@@ -155,8 +155,10 @@ def _field_pin(id_, label, nama) -> str:
     )
 
 
-def _tombol(teks) -> str:
-    return f'<button type="submit" class="ortu-tombol-st">{_e(teks)}</button>'
+def _tombol(teks, varian: str = "") -> str:
+    """Tombol kirim; `varian` "koral" (CTA utama) atau "garis" (sekunder) mengikuti mockup Halaman Orang Tua O8."""
+    tambahan = f" ortu-tombol-{varian}-st" if varian else ""
+    return f'<button type="submit" class="ortu-tombol-st{tambahan}">{_e(teks)}</button>'
 
 
 def _pesan(kabar: str, galat: str) -> str:
@@ -218,7 +220,7 @@ def halaman_pin(galat: str = "", *, aksi: str = RUTE_PIN, token_form: Optional[s
     tersembunyi = ('<input type="hidden" name="token" value="%s">' % _e(token_form)) if token_form else ""
     form = (
         f'<form method="post" action="{_e(aksi)}">{tersembunyi}{_field_pin("pin", "PIN Ayah/Bunda", "pin")}'
-        f'{_tombol("Buka halaman")}</form>'
+        f'{_tombol("Buka halaman", "koral")}</form>'
     )
     maskot = brand.maskot("gembok", 96, kelas="ortu-pin-maskot-st")
     badan = (
@@ -526,7 +528,7 @@ def _form_atur(ada_pin: bool) -> str:
     return (
         f'<form method="post" action="{RUTE_ATUR}">'
         + _field_pin("pin-baru", "PIN baru (4 angka)", "pin") + _field_pin("pin-ulang", "Ulangi PIN", "pin_ulang")
-        + _tombol("Ganti PIN" if ada_pin else "Pasang PIN") + "</form>"
+        + _tombol("Ganti PIN" if ada_pin else "Pasang PIN", "garis") + "</form>"
     )
 
 

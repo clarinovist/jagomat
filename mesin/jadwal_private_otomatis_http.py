@@ -88,7 +88,7 @@ def post_kunci(penangan, principal, siswa_id: int) -> None:
                             siswa_id=siswa_id)
     except jd.JadwalPenuh:
         _catat_penuh(principal.id_akun, siswa_id, data["pilihan"], kini)
-        jpp._info(penangan, JUDUL_PENUH, COPY_PENUH, jpp.KODE_KONFLIK)
+        jpp._info(penangan, JUDUL_PENUH, COPY_PENUH, jpp.KODE_KONFLIK, ("jam", "amber"))
         return
     except jpp.GALAT_LAYANAN as galat:
         jpp._balas_galat(penangan, galat, jpp.JUDUL_GAGAL_AJUKAN, jpp.COPY_KONFLIK_AJUKAN)

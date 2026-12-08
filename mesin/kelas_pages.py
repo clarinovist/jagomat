@@ -26,6 +26,7 @@ import kelas_langkah as langkah
 import kelas_masa as km
 from kelas_pilih_komponen import COPY_INFO_PILIH, SKRIP_PILIH_JADWAL, info_hijau, kotak_admin
 import orang_tua_pintu as pintu
+import ortu_ikon
 import paket_belajar_katalog as k
 import pesanan_murid_pages
 import pembayaran_pages as byr
@@ -201,7 +202,7 @@ def _aksi_paket(kartu: k.KartuPaket, token_untuk: TokenUntuk, dibatalkan_sampai:
     """Tombol Daftar, atau penanda 'ada di atas' bila paket sudah punya tagihan terbuka; catatan pulih bila dibatalkan."""
     if kartu.ada_tagihan_terbuka:
         return _p(COPY_ADA_TAGIHAN, "lg-kecil")
-    pulih = _p(COPY_PULIH % waktu_wib(dibatalkan_sampai), "lg-kecil") if dibatalkan_sampai else ""
+    pulih = _p(COPY_PULIH % waktu_wib(dibatalkan_sampai), "lg-kecil lg-pulih") if dibatalkan_sampai else ""
     return pulih + _form_daftar(kartu.paket, token_untuk)
 
 
@@ -271,13 +272,13 @@ def _baris_tunggu(pilihan, token_untuk: TokenUntuk, tunggu: Optional["StatusTung
         return (_p(COPY_TUNGGU_SAYA % (pilihan.nama, saya.urutan))
                 + f'<form method="post" action="{RUTE_TUNGGU_KELUAR}">'
                 f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_TUNGGU_KELUAR))}">'
-                f'{_tombol(COPY_TOMBOL_TUNGGU_KELUAR)}</form>')
+                f'{_tombol(COPY_TOMBOL_TUNGGU_KELUAR, "lg-tombol-tunggu")}</form>')
     if not pilihan.penuh:
         return ""
     return (f'<form method="post" action="{RUTE_TUNGGU}">'
             f'<input type="hidden" name="token" value="{_e(token_untuk(AKSI_TUNGGU + pilihan.kelompok_id))}">'
             f'<input type="hidden" name="kelompok" value="{_e(pilihan.kelompok_id)}">'
-            f'{_tombol(COPY_TOMBOL_TUNGGU)}</form>')
+            f'{_tombol(COPY_TOMBOL_TUNGGU, "lg-tombol-tunggu")}</form>')
 
 
 def _rinci_kelompok(pilihan, guru_kelompok: Mapping[str, str]) -> str:
@@ -634,11 +635,11 @@ def _baris_banner(masa: km.MasaPaket, nama_anak: str, *, baca_saja: bool = False
     tautan = pintu.tautan_akun(RUTE, "Perpanjang", baca_saja=baca_saja, nomor_wa=nomor_wa)
     if masa.status == km.STATUS_SEGERA:
         teks = f"Paket {paket} {anak} berakhir {masa.sisa_hari} hari lagi. {tautan}"
-        lencana = "Segera berakhir"
+        lencana, nama_ikon = "Segera berakhir", "jam"
     else:
         teks = f"Paket {paket} {anak} sudah berakhir. {tautan} untuk mendapat jadwal baru."
-        lencana = "Sudah berakhir"
-    return f'{C.lencana(lencana, "koral")} {teks}'
+        lencana, nama_ikon = "Sudah berakhir", "peringatan"
+    return ortu_ikon.baris_banner(nama_ikon, f'{C.lencana(lencana, "koral")} {teks}')
 
 
 def banner_orang_tua(masa: Sequence[km.MasaPaket], nama_anak: str, *, baca_saja: bool = False,
@@ -651,7 +652,7 @@ def banner_orang_tua(masa: Sequence[km.MasaPaket], nama_anak: str, *, baca_saja:
              if m.status in (km.STATUS_SEGERA, km.STATUS_HABIS)]
     if not baris:
         return ""
-    return ('<p class="ortu-banner-st" id="ortu-paket-banner" role="status">' + "<br>".join(baris) + "</p>")
+    return ('<p class="ortu-banner-st" id="ortu-paket-banner" role="status">' + "".join(baris) + "</p>")
 
 
 _NAMA_HARI = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
@@ -777,9 +778,9 @@ def kalimat_aktif(nama_paket: str, berakhir: str) -> str:
     return f"Paket {nama_paket} aktif sampai {_tanggal(berakhir)}."
 
 
-def halaman_info(judul: str, teks: str) -> bytes:
-    """Pesan tetap tanpa form (galat/penutupan), dengan tautan kembali ke halaman pilih paket."""
-    isi = _kartu(f"<h2>{_e(judul)}</h2>{_p(teks)}") + f'<p class="lg-kembali"><a href="{RUTE}">{_e(COPY_KEMBALI)}</a></p>'
+def halaman_info(judul: str, teks: str, ikon: tuple = ("info", "amber")) -> bytes:
+    """Pesan tetap tanpa form (galat/penutupan), dengan tautan kembali ke halaman pilih paket; `ikon` = (nama, nada) ubin."""
+    isi = _kartu(ortu_ikon.info_berikon(f"<h2>{_e(judul)}</h2>", _p(teks), ikon)) + f'<p class="lg-kembali"><a href="{RUTE}">{_e(COPY_KEMBALI)}</a></p>'
     return _bungkus(isi)
 
 

@@ -150,7 +150,7 @@ def test_dua_paket_satu_elemen_dengan_satu_baris_per_paket():
     isi = halaman.banner_orang_tua((_m("private", masa.STATUS_SEGERA, 2),
                                     _m("mini", masa.STATUS_HABIS, 0, "Mini Class")), "Raka")
     assert isi.count('id="ortu-paket-banner"') == 1
-    assert isi.count("<br>") == 1 and isi.count("Perpanjang") == 2
+    assert isi.count('class="ortu-banner-baris') == 2 and isi.count("Perpanjang") == 2
 
 
 # --- kartu tagihan halaman orang tua (mockup 30 Nov 2026: empat keadaan) ---------------------------------

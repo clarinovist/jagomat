@@ -74,8 +74,8 @@ def _rekening():
         return None
 
 
-def _info(penangan, judul: str, teks: str, kode: int) -> None:
-    penangan._kirim_privat(halaman.halaman_info(judul, teks), kode)
+def _info(penangan, judul: str, teks: str, kode: int, ikon: tuple = ("info", "amber")) -> None:
+    penangan._kirim_privat(halaman.halaman_info(judul, teks, ikon), kode)
 
 
 def _token_untuk(penangan, principal):
@@ -135,11 +135,11 @@ def _form_buat(penangan, principal):
 
 def _galat_buat(penangan, galat: Exception) -> None:
     if isinstance(galat, h.KodeUnikHabis):
-        _info(penangan, "Tagihan belum bisa dibuat", halaman.COPY_KODE_HABIS, KODE_BENTROK)
+        _info(penangan, "Tagihan belum bisa dibuat", halaman.COPY_KODE_HABIS, KODE_BENTROK, ("peringatan", "koral"))
     elif isinstance(galat, d.PesananTidakDitemukan):
         _tidak_ada(penangan)
     elif isinstance(galat, h.LanggananKonflik):
-        _info(penangan, "Tagihan belum bisa dibuat", halaman.COPY_GAGAL_BUAT, KODE_BENTROK)
+        _info(penangan, "Tagihan belum bisa dibuat", halaman.COPY_GAGAL_BUAT, KODE_BENTROK, ("struk", "amber"))
     else:
         _info(penangan, "Belum bisa diproses", halaman.COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
 

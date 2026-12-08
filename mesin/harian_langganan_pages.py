@@ -24,6 +24,7 @@ import harian_langganan_ringkas as ringkas
 import harian_langganan_style
 import kelas_pages
 import orang_tua_pintu as pintu
+import ortu_ikon
 import pembayaran_pages as byr
 import pesanan_murid_pages
 from harian_pages import teks_harga_ortu
@@ -361,9 +362,9 @@ def halaman_langganan(r: ringkas.Ringkasan, tampil, rekening, token_untuk: Token
     return _bungkus(_badan(r, rekening, token_untuk) + (kelas_pages.tautan_masuk() if tautan_paket else ""))
 
 
-def halaman_info(judul: str, teks: str) -> bytes:
-    """Pesan tetap tanpa form, dengan tautan kembali ke halaman langganan."""
-    isi = (_kartu(f"<h2>{_e(judul)}</h2>{_p(teks)}")
+def halaman_info(judul: str, teks: str, ikon: tuple = ("info", "amber")) -> bytes:
+    """Pesan tetap tanpa form, dengan tautan kembali ke halaman langganan; `ikon` = (nama, nada) ubin."""
+    isi = (_kartu(ortu_ikon.info_berikon(f"<h2>{_e(judul)}</h2>", _p(teks), ikon))
            + f'<p class="lg-kembali"><a href="{RUTE}">Kembali ke langganan</a></p>')
     return _bungkus(isi)
 
@@ -420,12 +421,14 @@ def banner_tagihan(r: Optional[ringkas.Ringkasan], *, baca_saja: bool = False, n
         return ""
     if r.status_tagihan == h.STATUS_DITOLAK:
         lencana, kalimat = C.lencana(COPY_LENCANA_TAGIHAN_DITOLAK, "koral"), COPY_TAGIHAN_DITOLAK
+        nama_ikon, nada = "peringatan", "koral"
     else:
         lencana, kalimat = C.lencana(COPY_LENCANA_TAGIHAN_BELUM, "kuning"), COPY_TAGIHAN_BELUM
+        nama_ikon, nada = "struk", "amber"
     teks = kalimat % _e(r.nama_paket_tagihan)
     tautan = pintu.tautan_akun(RUTE, COPY_TOMBOL_LANJUT_BAYAR, baca_saja=baca_saja, nomor_wa=nomor_wa)
     return (f'<p class="ortu-banner-st" id="ortu-harian-tagihan-banner" role="status">'
-            f'{lencana} {teks} {tautan}</p>')
+            f'{ortu_ikon.baris_banner(nama_ikon, f"{lencana} {teks} {tautan}", nada)}</p>')
 
 
 def _kartu_navy_belum(*, baca_saja: bool = False, nomor_wa: str = "") -> str:

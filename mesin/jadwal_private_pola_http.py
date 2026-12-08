@@ -65,8 +65,8 @@ def _tidak_ada(penangan) -> None:
     penangan._kirim(halaman_pesan_murid("404", "<h1>Halaman tidak ada</h1>"), 404)
 
 
-def _info(penangan, judul: str, teks: str, kode: int) -> None:
-    penangan._kirim_privat(halaman.halaman_info(judul, teks), kode)
+def _info(penangan, judul: str, teks: str, kode: int, ikon: tuple = ("info", "amber")) -> None:
+    penangan._kirim_privat(halaman.halaman_info(judul, teks, ikon), kode)
 
 
 def _balas_galat(penangan, galat: Exception, judul: str, copy_konflik: str) -> None:
