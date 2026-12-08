@@ -291,8 +291,8 @@ def test_baris_tanpa_tautan_berstatus_tertahan_dengan_tombol_buat_tautan(siap, a
     _siapkan_antrean(monkeypatch, [_item_tanpa_url("catatan:2", "catatan", "Anak Tanpa Tautan")])
     isi = minta_admin(siap, RUTE_WA, admin)[1]
     baris = _baris_tabel(isi, "Anak Tanpa Tautan")
-    assert 'admin-chip-perhatian">Tertahan</span>' in baris
-    assert 'class="admin-tombol admin-tombol-sekunder" %s>Buat tautan</a>' % _href(
+    assert 'class="admin-antre-tertahan">Tertahan: ' in baris
+    assert 'class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" %s>Buat tautan</a>' % _href(
         wa_http.alamat_perbaikan({"siswa_id": 1})) in baris
     assert "Lihat pesan" not in baris and "Buka WhatsApp" not in baris
     assert "Tandai terkirim</button>" not in baris
@@ -302,7 +302,7 @@ def test_baris_tanpa_nomor_dengan_url_tetap_perbaikan_tanpa_buat_tautan(siap, ad
     _siapkan_antrean(monkeypatch, [_item("tagihan:3", "tagihan", "Anak Tanpa Nomor", wa=None, tautan=None, teks=None)])
     isi = minta_admin(siap, RUTE_WA, admin)[1]
     baris = _baris_tabel(isi, "Anak Tanpa Nomor")
-    assert 'admin-chip-perhatian">Tertahan</span>' in baris and wa_http.COPY_TANPA_WA in baris
+    assert 'class="admin-antre-tertahan">Tertahan: ' in baris and wa_http.COPY_TANPA_WA in baris
     assert "Buat tautan" not in baris
     assert "Perbaiki nomor" in baris and "tab=orang_tua" in baris
 

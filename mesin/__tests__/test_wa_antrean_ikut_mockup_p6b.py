@@ -43,3 +43,15 @@ def test_pesan_ke_guru_tanpa_nomor_menawarkan_isi_nomor_guru_ke_detail_guru():
 def test_kartu_pesan_ke_guru_tanpa_butir_menyebut_tidak_ada_yang_menunggu():
     html = wah._bagian_guru([], {})
     assert "Pesan ke guru" in html and "Tidak ada pesan guru yang menunggu." in html
+
+
+def test_terkirim_kosong_jadi_kartu_kosong_bermaskot_seperti_mockup():
+    html = wah._tabel_terkirim([], 14, {})
+    assert 'admin-kosong-kartu' in html and "Belum ada pesan terkirim" in html
+    assert "Pesan yang ditandai terkirim muncul di sini selama 14 hari." in html
+    assert "<table" not in html
+
+
+def test_pratinjau_templat_berbentuk_gelembung_chat():
+    html = wah._pratinjau("Halo {nama}, tagihan sudah terbit.")
+    assert '<div class="admin-pratinjau" aria-label="Pratinjau pesan"><div class="gelembung">' in html

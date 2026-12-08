@@ -522,7 +522,8 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-kartu .antre-aksi {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; }}
 .admin-kartu .antre-pesan {{ width: 100%; }}
 .admin-kartu .antre-pesan summary {{ cursor: pointer; display: inline-flex; }}
-.admin-kartu .gelembung {{ margin-top: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.ADMIN_GELEMBUNG_RADIUS}; background: {T.ADMIN_GELEMBUNG_LATAR}; color: {T.ADMIN_TEKS}; white-space: pre-wrap; overflow-wrap: anywhere; font-size: {T.UKURAN_TEKS_LABEL}; }}
+.admin-kartu .gelembung, .admin-pratinjau .gelembung {{ margin-top: {T.SP_2}; padding: {T.SP_3}; border-radius: {T.ADMIN_GELEMBUNG_RADIUS}; background: {T.ADMIN_GELEMBUNG_LATAR}; color: {T.ADMIN_TEKS}; white-space: pre-wrap; overflow-wrap: anywhere; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-bintang-angka {{ color: {T.ADMIN_AKSEN_PERHATIAN_CERAH}; font-weight: 700; }}
+.admin-antre-tertahan {{ margin: 0; color: {T.ADMIN_AKSEN_PERHATIAN_CERAH}; font-weight: 700; font-size: {T.UKURAN_TEKS_LABEL}; }}
 """
     return GAYA_FITUR

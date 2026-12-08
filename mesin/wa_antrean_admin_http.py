@@ -77,7 +77,6 @@ COPY_TANPA_TAUTAN = "Tautan orang tua belum dibuat."
 COPY_PERBAIKAN = "Buka daftar anak untuk memperbaiki"
 COPY_PERBAIKAN_NOMOR = "Perbaiki nomor"
 COPY_BUAT_TAUTAN = "Buat tautan"
-COPY_TERTAHAN = "Tertahan"
 COPY_LIHAT_PESAN = "Lihat pesan"
 CONTOH_NAMA = "Anak Contoh Satu"
 CONTOH_URL = "jagomat.id/ortu/••••••"
@@ -125,15 +124,13 @@ def _label_perbaikan(item: dict) -> str:
 
 
 def _tautan_perbaikan(item: dict) -> str:
-    """Tautan perbaikan: tombol Buat tautan bila tautan orang tua belum ada; selain itu perbaiki nomor di tab Orang tua."""
-    if item.get("url") is None:
-        return ('<a class="admin-tombol admin-tombol-sekunder" href="%s">%s</a>'
-                % (_e(alamat_perbaikan(item)), _e(COPY_BUAT_TAUTAN)))
-    return '<a class="admin-tautan" href="%s">%s</a>' % (_e(alamat_perbaikan(item)), _e(_label_perbaikan(item)))
+    """Tombol kecil perbaikan (mockup): "Buat tautan" bila tautan orang tua belum ada; selain itu "Perbaiki nomor" di tab Orang tua."""
+    label = COPY_BUAT_TAUTAN if item.get("url") is None else _label_perbaikan(item)
+    return '<a class="%s" href="%s">%s</a>' % (admin_pola.KELAS_TOMBOL_BARIS, _e(alamat_perbaikan(item)), _e(label))
 
 
 def _sebab(item: dict) -> str:
-    """Sebab baris tertahan (tanpa nomor/tautan) + tautan perbaikan ke detail anak (tab Orang tua) atau daftar anak."""
+    """Baris "Tertahan: sebab" (amber, mockup) + tombol perbaikan ke detail anak (tab Orang tua) atau daftar anak."""
     sebab = []
     if item["wa"] is None:
         sebab.append(COPY_TANPA_WA)
@@ -141,7 +138,7 @@ def _sebab(item: dict) -> str:
         sebab.append(COPY_TANPA_TAUTAN)
     if not sebab:
         return ""
-    return '<p class="admin-meta">%s</p>%s' % (_e(" ".join(sebab)), _tautan_perbaikan(item))
+    return '<p class="admin-antre-tertahan">%s</p>%s' % (_e("Tertahan: " + " ".join(sebab)), _tautan_perbaikan(item))
 
 
 def _sel_pesan(teks) -> str:
@@ -153,12 +150,12 @@ def _sel_pesan(teks) -> str:
 
 
 def _sel_kirim(item: dict, token, siap: bool) -> str:
-    """Kolom Kirim: "Buka WhatsApp" + "Tandai terkirim" bila siap; status Tertahan + sebab + perbaikan bila tidak."""
+    """Kolom Kirim: "Buka WhatsApp" + "Tandai terkirim" bila siap; bila tertahan, baris sebab + perbaikan saja (tanpa Tandai)."""
     if siap:
         aksi_html = ('<a class="admin-tombol" href="%s" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>'
                      % _e(item["tautan_wa"]))
     else:
-        aksi_html = admin_pola.chip(COPY_TERTAHAN, "perhatian") + _sebab(item)
+        aksi_html = _sebab(item)
     return aksi_html + _form_tandai(token, siap)
 
 
@@ -203,7 +200,7 @@ def _penanda() -> str:
 def _pratinjau(teks: str) -> str:
     isi = wa_templat.isi(teks, {"nama": CONTOH_NAMA, "url": CONTOH_URL, "ke": CONTOH_KE})
     return ('<p class="admin-meta">Pratinjau</p>'
-            '<div class="admin-pratinjau" aria-label="Pratinjau pesan">%s</div>' % _e(isi))
+            '<div class="admin-pratinjau" aria-label="Pratinjau pesan"><div class="gelembung">%s</div></div>' % _e(isi))
 
 
 def _form_templat(teks: str, token) -> str:
@@ -271,7 +268,8 @@ COPY_ANTREAN_JUDUL = "Antrean pesan"
 COPY_TAB_ANTREAN = "Antrean (%d)"
 COPY_TAB_TERKIRIM = "Terkirim %d hari"
 COPY_CHIP_SEMUA = "Semua"
-COPY_TERKIRIM_KOSONG = "Belum ada pesan terkirim. Pesan yang ditandai terkirim muncul di sini selama %d hari."
+COPY_TERKIRIM_KOSONG_JUDUL = "Belum ada pesan terkirim"
+COPY_TERKIRIM_KOSONG_KALIMAT = "Pesan yang ditandai terkirim muncul di sini selama %d hari."
 COPY_TERKIRIM_JUDUL = "Terkirim %d hari terakhir"
 
 
@@ -319,13 +317,14 @@ def _chip_momen(daftar: List[dict], momen: str) -> str:
 
 
 def _tabel_terkirim(terkirim: List[dict], hari: int, peta_nama: Mapping[str, str]) -> str:
-    """Tabel terkirim seperti mockup: tiga kolom, Ditandai memuat waktu dan nama admin (`waktu · admin`)."""
+    """Tabel terkirim seperti mockup: tiga kolom, Ditandai memuat waktu dan nama admin (`waktu · admin`); kosong = kartu kosong."""
+    if not terkirim:
+        return admin_pola.kosong(COPY_TERKIRIM_KOSONG_JUDUL, COPY_TERKIRIM_KOSONG_KALIMAT % hari)
     baris = "".join(
         '<tr><td data-l="Momen">%s</td><td data-l="Anak">%s</td><td data-l="Ditandai terkirim">%s</td></tr>' % (
             _e(wa_antrean.LABEL.get(i["momen"], i["momen"])), _e(i["nama"] or "—"),
             _e("%s · %s" % (_tanggal(i["ditandai"]), nama_akun.nama(i["oleh"], peta_nama)))) for i in terkirim)
-    return vp._tabel(COPY_TERKIRIM_JUDUL % hari, ("Momen", "Anak", "Ditandai terkirim"), baris,
-                     COPY_TERKIRIM_KOSONG % hari, kartu=True)
+    return vp._tabel(COPY_TERKIRIM_JUDUL % hari, ("Momen", "Anak", "Ditandai terkirim"), baris, "", kartu=True)
 
 
 def halaman(daftar: List[dict], token: Mapping[str, object], *, tab: str = "antrean", momen: str = "",
