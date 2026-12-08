@@ -57,7 +57,7 @@ def spanduk_nominal_kembar(kembar: bool = False) -> str:
     """Peringatan sebelum ACC bila nominal yang sama juga dipegang tagihan produk lain (kosong bila tidak)."""
     if not kembar:
         return ""
-    return ('<section class="admin-kartu admin-galat" role="alert"><h2>Periksa nominal kembar</h2><p>%s</p></section>'
+    return ('<section class="admin-kartu admin-catatan" role="alert"><p><b>Periksa nominal kembar</b> <span>%s</span></p></section>'
             % e(COPY_NOMINAL_KEMBAR))
 COPY_CATATAN_NOMINAL = (
     "Cocokkan nominal di mutasi rekening dengan angka di atas sampai tiga digit terakhir. Hanya bukti yang "
@@ -441,11 +441,22 @@ def _tabel(judul: str, kepala: Tuple[str, ...], baris: str, kosong: str, *, kart
             % (e(judul), e(judul), kelas, th, isi))
 
 
+def _butir_riwayat(keputusan: Mapping) -> str:
+    """Satu butir garis waktu: keputusan tebal, alasan bila ada, lalu waktu (mockup); tolak diberi tanda merah."""
+    nada = "" if keputusan["keputusan"] == "setuju" else "merah"
+    alasan = (" · %s" % e(keputusan["alasan"])) if keputusan.get("alasan") else ""
+    label = _LABEL_KEPUTUSAN.get(keputusan["keputusan"], keputusan["keputusan"])
+    return ('<li%s><span class="admin-titik"></span><span><strong>%s</strong>%s<br><span class="admin-meta">%s</span></span></li>'
+            % (' class="admin-langkah-%s"' % nada if nada else "", e(label), alasan, _waktu(keputusan["dibuat"])))
+
+
 def _riwayat(keputusan) -> str:
-    baris = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        e(_LABEL_KEPUTUSAN.get(k["keputusan"], k["keputusan"])), e(k["alasan"] or "—"), _waktu(k["dibuat"]))
-        for k in keputusan)
-    return _tabel("Riwayat keputusan", ("Keputusan", "Alasan", "Waktu"), baris, COPY_TIDAK_ADA_KEPUTUSAN)
+    """Riwayat keputusan sebagai garis waktu (mockup); kosong = satu kalimat, tanpa tabel."""
+    if not keputusan:
+        isi = '<p class="admin-meta">%s</p>' % e(COPY_TIDAK_ADA_KEPUTUSAN)
+    else:
+        isi = '<ol class="admin-perjalanan">%s</ol>' % "".join(_butir_riwayat(k) for k in keputusan)
+    return '<section class="admin-kartu" aria-label="Riwayat keputusan"><h2>Riwayat keputusan</h2>%s</section>' % isi
 
 
 def _akun_ringkas(detail: Mapping) -> str:

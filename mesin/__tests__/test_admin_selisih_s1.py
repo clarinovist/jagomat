@@ -72,9 +72,9 @@ def test_kartu_lama_paket_belajar_dan_tabel_bukti_dobel_hilang():
     assert vp.COPY_KEMBALI_DAFTAR in html and 'href="/admin/kelas"' in html
 
 
-def test_peta_hanya_satu_tabel_bawah_yaitu_riwayat():
+def test_peta_riwayat_keputusan_garis_waktu_tanpa_tabel():
     html = vp.halaman(_peta([_bukti_map(4), _bukti_map(9)]), None)
-    assert html.count('class="admin-tabel-wrap"') == 1
+    assert 'class="admin-tabel-wrap"' not in html
     assert "Riwayat keputusan" in html and "Bukti transfer</h2>" not in html
     assert "Kembali ke daftar menunggu verifikasi" in html
 

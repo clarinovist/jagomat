@@ -150,7 +150,7 @@ def test_form_setujui_tetap_memakai_aksi_dan_rute_handler_post():
 
 def test_bawaan_bukti_terbaru_dan_tab_bukti_lama_dengan_tautan_get():
     html = vp.halaman(_peta(), FORMS, sekarang=SEKARANG)
-    kartu = html[html.index(KARTU_BUKTI):html.index('class="admin-tabel-wrap"')]
+    kartu = html[html.index(KARTU_BUKTI):html.index('aria-label="Riwayat keputusan"')]
     assert 'src="%s?id=9"' % vp.RUTE_BUKTI in kartu            # bukti terbaru (bukan yang lama)
     assert "bukti=4" in kartu and "Bukti 1 ·" in kartu and "Bukti 2 ·" in kartu
 
@@ -176,7 +176,7 @@ def test_bukti_lama_kelas_menampilkan_alasan_tolak_tanpa_form():
 
 def test_bukti_terhapus_tidak_menjadi_bawaan_dan_tanpa_bukti_tanpa_kartu_bukti():
     html = vp.halaman(_peta(bukti=[_bukti_map(4), _bukti_map(9, keadaan="dihapus")]), FORMS, sekarang=SEKARANG)
-    kartu = html[html.index(KARTU_BUKTI):html.index('class="admin-tabel-wrap"')]
+    kartu = html[html.index(KARTU_BUKTI):html.index('aria-label="Riwayat keputusan"')]
     assert 'src="%s?id=4"' % vp.RUTE_BUKTI in kartu and "id=9" not in kartu
     kosong = vp.halaman(_peta(bukti=[]), FORMS, sekarang=SEKARANG)
     assert KARTU_BUKTI not in kosong and "Belum ada bukti" in _teks(kosong)
