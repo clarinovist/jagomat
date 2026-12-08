@@ -84,7 +84,7 @@ def test_satu_tabel_per_area_di_dalam_satu_form():
 def test_satu_form_berisi_satu_sandi_dan_satu_tombol_simpan():
     tubuh = POLA_FORM.search(_semua(_daftar())).group(1)
     assert tubuh.count('name="reauth"') == 1
-    assert tubuh.count("Simpan perubahan sakelar") == 1
+    assert tubuh.count(">Simpan perubahan</button>") == 1
     assert tubuh.count('name="csrf"') == 1 and tubuh.count('name="tinjauan"') == 1
 
 

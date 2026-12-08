@@ -259,9 +259,9 @@ def test_satu_reauth_dan_satu_tombol_simpan_di_form_termasuk_dialog():
     isi = _bagian().tabel
     tubuh = POLA_FORM.search(isi).group(1)
     assert tubuh.count('name="reauth"') == 1 and isi.count('name="reauth"') == 1
-    assert tubuh.count('type="submit"') == 1 and tubuh.count("Simpan perubahan sakelar") == 1
-    assert tubuh.index('class="admin-kartu admin-sakelar-simpan"') < tubuh.index("<dialog")
-    assert 'id="tinjau-sakelar"' in tubuh and "data-tempat-simpan" in tubuh and "data-daftar-ubah" in tubuh
+    assert tubuh.count('type="submit"') == 1 and tubuh.count(">Simpan perubahan</button>") == 1
+    assert tubuh.index("<dialog") < tubuh.index('class="admin-kartu admin-sakelar-simpan"') < tubuh.index("</dialog>")
+    assert 'id="tinjau-sakelar"' in tubuh and "data-daftar-ubah" in tubuh
 
 
 def test_operasional_dua_panel_sakelar_dan_layanan():

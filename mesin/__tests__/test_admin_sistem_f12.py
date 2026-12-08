@@ -96,7 +96,7 @@ def test_satu_form_sakelar_memuat_semua_centang_dan_satu_sandi(transfer, admin):
     formulir = re.findall(r'<form id="form-sakelar"[^>]*action="([^"]+)"[^>]*>(.*?)</form>', utama, re.S)
     assert [aksi for aksi, _isi in formulir] == [SAKELAR]
     tubuh = formulir[0][1]
-    assert tubuh.count('name="reauth"') == 1 and tubuh.count("Simpan perubahan sakelar") == 1
+    assert tubuh.count('name="reauth"') == 1 and tubuh.count(">Simpan perubahan</button>") == 1
     centang = set(re.findall(r'<input type="checkbox" name="(\w+)"', tubuh))
     les_bool = set(pl.KUNCI_SAKELAR_LES)
     assert les_bool <= centang
@@ -107,7 +107,7 @@ def test_tombol_sakelar_netral_bukan_merah(transfer, admin):
     utama = _utama(minta_admin(transfer, SAKELAR, admin)[1])
     assert "admin-bahaya" not in utama
     assert "admin-tombol admin-bahaya" not in utama
-    assert "Simpan perubahan sakelar" in utama
+    assert ">Simpan perubahan</button>" in utama
 
 
 def test_basic_auth_baca_saja_tanpa_form_sakelar(transfer):

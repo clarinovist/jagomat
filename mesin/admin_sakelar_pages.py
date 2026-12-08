@@ -10,7 +10,7 @@ Kontrak form (satu form untuk semua area):
   (nilai ``1``); tidak dicentang berarti mati. Field tersembunyi ``csrf`` dan ``tinjauan`` (bertanda tangan) membawa
   daftar (nama, revisi, keadaan saat dirender) untuk setiap centang, jadi kiriman hanya bisa memilih nilai di dalam
   daftar yang dilihat admin.
-- Satu sandi (``reauth``) dan satu tombol "Simpan perubahan sakelar" untuk semua perubahan. Handler menulis hanya
+- Satu sandi (``reauth``) dan satu tombol "Simpan perubahan" di dalam dialog Tinjau untuk semua perubahan. Handler menulis hanya
   sakelar yang nilainya berubah, satu baris riwayat per sakelar; kegagalan di tengah dikembalikan (kompensasi).
 - Sakelar yang prasyaratnya belum terpenuhi tidak dirender sebagai centang (tidak bisa dinyalakan dari sini).
 - Sakelar yang sedang hidup dan akan dimatikan memakai atribut ``data-akibat``; skrip kecil membuka dialog Tinjau
@@ -25,6 +25,7 @@ import json
 from dataclasses import dataclass
 from typing import AbstractSet, Mapping, Optional, Sequence, Tuple
 
+import design_tokens as T
 import feature_switch
 import pengaturan_les as pl
 import sakelar_registry
@@ -39,10 +40,9 @@ AKSI_SIMPAN = "simpan_sakelar"
 ID_FORM = "form-sakelar"
 FUNNEL = "FUNNEL_AKTIF"
 TRANSFER = "PESANAN_TRANSFER_AKTIF"
-COPY_SIMPAN = (
-    "Centang fitur yang ingin hidup; yang tidak dicentang akan mati. Semua perubahan disimpan sekaligus dengan "
-    "satu sandi. Jika ada yang gagal, tidak ada yang berubah."
-)
+COPY_SIMPAN = "Semua disimpan sekaligus. Jika ada yang gagal, tidak ada yang berubah."
+JUDUL_TINJAU = "Simpan perubahan?"
+JUDUL_TINJAU_BERUBAH = "Simpan {n} perubahan?"
 COPY_KONFIRMASI_SEMUA = (
     "Simpan dan matikan fitur berikut? Fitur yang dimatikan disembunyikan; datanya tidak dihapus."
 )
@@ -308,12 +308,12 @@ def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],
 
 
 def _kartu_simpan(token: Token) -> str:
-    """Satu sandi dan satu tombol untuk semua centang di atas; penegakannya di server."""
+    """Satu sandi dan satu tombol untuk semua centang; hanya ada di dalam dialog Tinjau (penegakannya di server)."""
     return ('<div class="admin-kartu admin-sakelar-simpan"><p class="admin-meta">%s</p>'
             '<label>Sandi admin saat ini<input type="password" name="reauth" required '
             'autocomplete="current-password"></label>'
             '<div class="admin-sakelar-simpan-aksi"><button class="admin-tombol" type="submit">'
-            'Simpan perubahan sakelar</button><a class="admin-tautan" href="%s">Batal</a></div></div>'
+            'Simpan perubahan</button><a class="admin-tautan" href="%s">Batal</a></div></div>'
             % (e(COPY_SIMPAN), RUTE))
 
 
@@ -383,13 +383,14 @@ def _bar() -> str:
             '<button class="admin-tombol" type="button" data-tinjau>Tinjau dan simpan</button></div></div>')
 
 
-def _tinjau() -> str:
-    """Dialog tinjauan. Skrip memindahkan kartu simpan ke sini, jadi hanya ada satu sandi dan satu tombol simpan."""
+def _tinjau(token: Token) -> str:
+    """Dialog Tinjau: daftar perubahan, lalu satu sandi dan satu tombol simpan. Sandi hanya ada di sini."""
     return ('<dialog class="admin-sakelar-tinjau" id="tinjau-sakelar" aria-labelledby="tinjau-sakelar-judul">'
-            '<h2 id="tinjau-sakelar-judul">Tinjau perubahan sakelar</h2>'
+            '<h2 id="tinjau-sakelar-judul">%s</h2>'
             '<ul class="admin-sakelar-tinjau-daftar" data-daftar-ubah></ul>'
-            '<div data-tempat-simpan></div>'
-            '<button class="admin-tombol admin-tombol-sekunder" type="button" data-kembali>Kembali</button></dialog>')
+            '%s'
+            '<button class="admin-tombol admin-tombol-sekunder" type="button" data-kembali>Kembali</button></dialog>'
+            % (e(JUDUL_TINJAU), _kartu_simpan(token)))
 
 
 def _tabel(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]],
@@ -402,8 +403,8 @@ def _tabel(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, 
     hidup = sum(1 for nama in URUTAN if _hidup(nama, peta_fitur, les))
     dengan_form = bisa_ubah and bool(boleh)
     if dengan_form:
-        area = ('<form id="%s" method="post" action="%s">%s%s%s%s%s</form>'
-                % (ID_FORM, RUTE, _hidden(*token), area, _bar(), _kartu_simpan(token), _tinjau()))
+        area = ('<form id="%s" method="post" action="%s">%s%s%s%s</form>'
+                % (ID_FORM, RUTE, _hidden(*token), area, _bar(), _tinjau(token)))
     return '<div id="sakelar" class="admin-daftar-area">%s%s</div>' % (_filter_sakelar(hidup, dengan_form), area)
 
 
@@ -424,6 +425,8 @@ def _galat_les(les: Optional[Mapping[str, object]]) -> str:
     return ('<p class="admin-kartu admin-galat" role="alert">%s</p>' % e(COPY_LES_TIDAK_TERBACA))
 
 
+GAYA_BARIS_TINJAU = "padding:%s %s;border-radius:%s;" % (T.SP_2, T.SP_3, T.RADIUS_SEDANG)
+
 SKRIP_KONFIRMASI_SAKELAR = ";var KONFIG=" + json.dumps({
     "form": ID_FORM,
     "ubah": "perubahan belum disimpan",
@@ -432,6 +435,9 @@ SKRIP_KONFIRMASI_SAKELAR = ";var KONFIG=" + json.dumps({
     "nyalakan": "Nyalakan ",
     "matikan": "Matikan ",
     "akibat": "Akibat:",
+    "judulBerubah": JUDUL_TINJAU_BERUBAH,
+    "gayaHidup": GAYA_BARIS_TINJAU + "background:%s;" % T.ADMIN_AKSEN_LATAR,
+    "gayaMati": GAYA_BARIS_TINJAU + "background:%s;" % T.ADMIN_BAHAYA_LATAR,
 }, ensure_ascii=False) + ";" + r'''(function(){
 var SAKELAR=document.getElementById('sakelar');
 if(!SAKELAR){return;}
@@ -479,10 +485,8 @@ if(CARI_INPUT){
 }
 var BAR=ambil(FORM,'[data-bar]');
 var BAR_TEKS=ambil(FORM,'[data-bar-teks]');
-var KARTU=ambil(FORM,'.admin-sakelar-simpan');
 var TINJAU=FORM?FORM.querySelector('dialog.admin-sakelar-tinjau'):null;
 var DAFTAR_UBAH=ambil(TINJAU,'[data-daftar-ubah]');
-var TEMPAT=ambil(TINJAU,'[data-tempat-simpan]');
 var PW=ambil(FORM,'input[name=reauth]');
 function segarkan(){
   var n=daftarUbah().length;
@@ -507,10 +511,14 @@ if(FORM){
 }
 function isiTinjau(){
   if(!DAFTAR_UBAH){return;}
+  var judul=ambil(TINJAU,'h2');
+  var perubahan=daftarUbah();
+  if(judul){judul.textContent=KONFIG.judulBerubah.replace('{n}',String(perubahan.length));}
   while(DAFTAR_UBAH.firstChild){DAFTAR_UBAH.removeChild(DAFTAR_UBAH.firstChild);}
-  daftarUbah().forEach(function(c){
+  perubahan.forEach(function(c){
     var label=c.getAttribute('data-label')||c.name;
     var li=document.createElement('li');
+    li.setAttribute('style',c.checked?KONFIG.gayaHidup:KONFIG.gayaMati);
     li.appendChild(document.createTextNode((c.checked?KONFIG.nyalakan:KONFIG.matikan)+label));
     var akibat=c.checked?null:c.getAttribute('data-akibat');
     if(akibat){
@@ -525,13 +533,11 @@ function isiTinjau(){
 }
 function bukaTinjau(){
   isiTinjau();
-  if(TINJAU&&TEMPAT&&KARTU&&typeof TINJAU.showModal==='function'){
-    if(!TINJAU.open){
-      TEMPAT.appendChild(KARTU);
-      TINJAU.showModal();
-    }
-  } else if(KARTU){
-    KARTU.scrollIntoView();
+  if(TINJAU&&typeof TINJAU.showModal==='function'){
+    if(!TINJAU.open){TINJAU.showModal();}
+  } else if(TINJAU){
+    TINJAU.hidden=false;
+    TINJAU.scrollIntoView();
   }
   if(PW){PW.focus();}
 }
@@ -539,11 +545,10 @@ var TOMBOL_TINJAU=ambil(FORM,'[data-tinjau]');
 if(TOMBOL_TINJAU){TOMBOL_TINJAU.addEventListener('click',bukaTinjau);}
 if(TINJAU){
   if(typeof TINJAU.showModal!=='function'){TINJAU.hidden=true;}
-  TINJAU.addEventListener('close',function(){
-    if(KARTU&&KARTU.parentNode!==FORM){FORM.insertBefore(KARTU,TINJAU);}
-  });
   var KEMBALI=ambil(TINJAU,'[data-kembali]');
-  if(KEMBALI){KEMBALI.addEventListener('click',function(){TINJAU.close();});}
+  if(KEMBALI){KEMBALI.addEventListener('click',function(){
+    if(typeof TINJAU.close==='function'){TINJAU.close();}else{TINJAU.hidden=true;}
+  });}
   // Enter di form (misalnya kolom cari) tidak boleh menyimpan tanpa lewat dialog tinjau.
   if(FORM&&typeof TINJAU.showModal==='function'){
     FORM.addEventListener('submit',function(ev){if(!TINJAU.open){ev.preventDefault();bukaTinjau();}});

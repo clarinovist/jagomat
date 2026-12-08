@@ -112,7 +112,7 @@ def test_halaman_memuat_tepat_satu_form_dengan_satu_sandi_dan_satu_tombol(tertut
     assert len(re.findall(r'<form[^>]*action="/admin/sakelar"', isi)) == 1
     tubuh = POLA_FORM.search(isi).group(1)
     assert tubuh.count('name="reauth"') == 1
-    assert tubuh.count("Simpan perubahan sakelar") == 1
+    assert tubuh.count(">Simpan perubahan</button>") == 1
     assert 'name="aksi"' not in tubuh
 
 
