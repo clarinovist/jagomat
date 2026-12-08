@@ -275,7 +275,7 @@ def _galat_domain(penangan, principal, galat: Exception, *, post: bool) -> None:
         _info(penangan, principal, "Lengkapi kontak", halaman.COPY_BUTUH_KONTAK, 409,
               halaman.tautan_kontak(rute))
     elif isinstance(galat, pesanan.PesananKuotaHabis):
-        _info(penangan, principal, "Pendaftaran dihentikan sementara", halaman.COPY_KUOTA_HABIS, 409)
+        _info(penangan, principal, "Antrean pesanan sedang penuh", halaman.COPY_KUOTA_HABIS, 409)
     elif isinstance(galat, pesanan.PesananBatasJendela):
         _info(penangan, principal, "Tidak bisa dibuat ulang", halaman.COPY_BATAS_ULANG, 409)
     elif isinstance(galat, pesanan.PesananTidakDitemukan):

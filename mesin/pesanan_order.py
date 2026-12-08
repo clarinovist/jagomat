@@ -60,7 +60,7 @@ def buat_order(kon, *, akun_id, siswa_id, cek_id, cek_selesai, punya_kontak,
     Urutan, semuanya dalam satu `BEGIN IMMEDIATE`: cek selesai (bukan True ->
     PesananTidakDitemukan, tanpa menyentuh DB) -> order yang sudah ada untuk anak
     ini (idempoten bila milik akun yang sama, selain itu PesananTidakDitemukan)
-    -> kontak (PesananButuhKontak) -> kuota (PesananKuotaHabis) -> tulis order
+    -> kontak (PesananButuhKontak) -> kuota antrean belum bayar (PesananKuotaHabis) -> tulis order
     beserta jendela bayar #1 (`pesanan_jendela`).
     Mengembalikan dict order baru dengan kunci tambahan `baru`.
     """

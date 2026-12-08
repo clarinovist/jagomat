@@ -139,19 +139,21 @@ def test_kuota_seratus_ditegakkan_pada_batas_tanpa_menulis(kon):
     assert hitung(kon, "pesanan_order") == 100
 
 
-def test_kuota_menghitung_lunas_dan_perlu_diperiksa_tetapi_bukan_kedaluwarsa_tanpa_receipt(kon, monkeypatch):
-    monkeypatch.setattr(pesanan_dasar, "KUOTA_ORDER", 3)
-    lunas, salah, kadaluarsa = buat(kon, 1), buat(kon, 2), buat(kon, 3)
+def test_kuota_hanya_antrean_belum_bayar_receipt_melepas_slot_selagi_jendela_terbuka(kon, monkeypatch):
+    """Kuota = antrean bayar: receipt lunas maupun perlu_diperiksa melepas slot, bukan batas jumlah pembeli."""
+    monkeypatch.setattr(pesanan_dasar, "KUOTA_ORDER", 1)
+    lunas = buat(kon, 1)
+    with pytest.raises(pesanan.PesananKuotaHabis):
+        buat(kon, 2)
     terapkan(kon, lunas, 1, transaction_id="trx-1")
+    salah = buat(kon, 2)                                  # jendela order 1 masih terbuka, tetap lepas
     terapkan(kon, salah, 2, transaction_id="trx-2", gross_amount="48000")
+    belum = buat(kon, 3)                                  # perlu_diperiksa juga melepas slot
     with pytest.raises(pesanan.PesananKuotaHabis):
-        buat(kon, 4)
-    # Order ke-3 kedaluwarsa tanpa receipt: slotnya dibebaskan, yang ber-receipt tetap dihitung.
-    buat(kon, 4, sekarang=SESUDAH_KEDALUWARSA)
-    with pytest.raises(pesanan.PesananKuotaHabis):
-        buat(kon, 5, sekarang=SESUDAH_KEDALUWARSA)
+        buat(kon, 4)                                      # order 3 belum bayar memakai satu-satunya slot
+    buat(kon, 4, sekarang=SESUDAH_KEDALUWARSA)            # order 3 kedaluwarsa tanpa receipt: slot lepas
     assert hitung(kon, "pesanan_order") == 4
-    assert kadaluarsa["order_id"]
+    assert belum["order_id"]
 
 
 def test_kuota_tidak_terlampaui_pada_balapan_banyak_koneksi(db, monkeypatch):

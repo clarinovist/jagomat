@@ -56,7 +56,7 @@ COPY_REFUND_RINGKAS = (
     "kelas Jagomat bila daftar dalam 90 hari."
 )
 COPY_KUOTA_HABIS = (
-    "Pendaftaran Peta Kemampuan sedang dihentikan sementara; "
+    "Antrean pembayaran Peta Kemampuan sedang penuh. Silakan coba lagi nanti; "
     "akun dan hasil yang sudah ada tetap bisa dibuka."
 )
 COPY_BUTUH_KONTAK = (

@@ -326,14 +326,18 @@ def test_buka_ulang_berhasil_bila_ada_slot_dan_lalu_dihitung(kon, monkeypatch):
         buat(kon, 3, sekarang=SESUDAH_KEDALUWARSA)
 
 
-def test_order_ber_receipt_tetap_memakai_slot_walau_jendela_lewat(kon, monkeypatch):
+def test_order_ber_receipt_tidak_memakai_slot_walau_jendela_masih_terbuka(kon, monkeypatch):
     monkeypatch.setattr(pesanan_dasar, "KUOTA_ORDER", 2)
     satu, dua = buat(kon, 1), buat(kon, 2)
+    assert pesanan_jendela.jumlah_aktif(kon, SEKARANG) == 2
     terapkan(kon, satu, 1, transaction_id="trx-1")
     terapkan(kon, dua, 2, transaction_id="trx-2", gross_amount="48000")
-    assert pesanan_jendela.jumlah_aktif(kon, JENDELA_BARU) == 2
+    assert pesanan_jendela.jumlah_aktif(kon, SEKARANG) == 0
+    assert pesanan_jendela.jumlah_aktif(kon, JENDELA_BARU) == 0
+    buat(kon, 3, sekarang=JENDELA_BARU)
+    buat(kon, 4, sekarang=JENDELA_BARU)
     with pytest.raises(pesanan.PesananKuotaHabis):
-        buat(kon, 3, sekarang=JENDELA_BARU)
+        buat(kon, 5, sekarang=JENDELA_BARU)
 
 
 def test_order_sendiri_tidak_dihitung_ganda_saat_dibuka_ulang_karena_sinyal_mati(kon, monkeypatch):

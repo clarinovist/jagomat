@@ -68,12 +68,12 @@ def test_fakta_default_pada_db_tanpa_namespace_transfer(tmp_path):
         assert pesanan.daftar_admin(v1, halaman=1, per_halaman=5, sekarang=SEKARANG)["total"] == 1
 
 
-def test_kuota_menghitung_lunas_transfer_dan_bukti_menunggu_walau_jendela_habis(kon):
-    lunas(kon, 1)
+def test_kuota_melepas_lunas_transfer_tetapi_menghitung_bukti_menunggu_walau_jendela_habis(kon):
+    lunas(kon, 1)                                     # lunas transfer: tidak memakai slot, jendela terbuka pun
     menunggu(kon, 2)
     tagihan(kon, 3, akun=AKUN_B)                      # tanpa bukti: lepas dari kuota sesudah jendela
-    assert jd.jumlah_aktif(kon, SEKARANG) == 3
-    assert jd.jumlah_aktif(kon, SESUDAH_KEDALUWARSA) == 2
+    assert jd.jumlah_aktif(kon, SEKARANG) == 2
+    assert jd.jumlah_aktif(kon, SESUDAH_KEDALUWARSA) == 1
 
 
 def test_jendela_ulang_ditolak_untuk_lunas_transfer_dan_menunggu_verifikasi(kon):
@@ -148,7 +148,7 @@ def test_receipt_midtrans_sesudah_lunas_transfer_fail_closed_perlu_diperiksa(kon
 def test_alur_midtrans_tidak_berubah_dengan_namespace_transfer_terpasang(kon):
     order = buat(kon, 1)
     assert terapkan(kon, order, 1)["status"] == "sudah_dibayar"
-    assert jd.jumlah_aktif(kon, SESUDAH_KEDALUWARSA) == 1
+    assert jd.jumlah_aktif(kon, SESUDAH_KEDALUWARSA) == 0
     lain = buat(kon, 2)
     assert pesanan.buka_jendela_ulang(kon, lain["order_id"], AKUN_A, SESUDAH_KEDALUWARSA,
                                       operasi(9))["urutan"] == 2

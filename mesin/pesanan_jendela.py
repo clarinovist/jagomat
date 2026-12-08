@@ -68,17 +68,19 @@ def sisipkan_jendela(kon, *, order_id, urutan, idempotency_key, operasi_id, dibu
 def jumlah_aktif(kon, kini, kecuali=None):
     """Order yang memakai slot kuota, tidak menghitung `kecuali` (order yang sedang dibuka ulang).
 
-    Aktif = ber-receipt (lunas/perlu_diperiksa) ATAU jendela terbaru belum kedaluwarsa.
-    Jalur transfer: order lunas-transfer dan order dengan bukti menunggu verifikasi
-    tetap aktif walau jendelanya sudah lewat (fragmen mundur ke 0 bila belum ada `transfer_*`).
+    Kuota = antrean bayar, bukan batas jumlah pembeli. Aktif = BELUM dibayar (tanpa receipt
+    Midtrans lunas/perlu_diperiksa, bukan lunas-transfer) DAN (bukti transfer menunggu
+    verifikasi ATAU jendela terbaru belum kedaluwarsa). Fragmen transfer mundur ke 0 bila
+    namespace `transfer_*` belum ada.
     """
     fakta = tb.sql_fakta(kon)
     return kon.execute(
         """SELECT COUNT(*) FROM pesanan_order o
            WHERE o.order_id IS NOT ?
-             AND (EXISTS(SELECT 1 FROM pesanan_receipt r WHERE r.order_id=o.order_id)
-                  OR %s OR %s OR %s>?)""" % (fakta["lunas"], fakta["menunggu"],
-                                             st.SQL_KEDALUWARSA_TERBARU),
+             AND NOT EXISTS(SELECT 1 FROM pesanan_receipt r WHERE r.order_id=o.order_id)
+             AND NOT (%s)
+             AND ((%s) OR %s>?)""" % (fakta["lunas"], fakta["menunggu"],
+                                      st.SQL_KEDALUWARSA_TERBARU),
         (kecuali, kini)).fetchone()[0]
 
 
