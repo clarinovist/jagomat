@@ -23,7 +23,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import admin_antrean_guru
 import admin_guru_akun as G
@@ -44,6 +44,7 @@ import guru_status
 import guru_status_jurnal
 import jadwal_store
 import kelas_store
+import lembaga_baca
 import lembaga_store
 import paket_belajar_katalog as katalog
 import ruang_guru
@@ -145,6 +146,7 @@ class DetailGuru:
     gagal_jurnal: bool
     ruang_kelas: Optional[str]
     pekan: Optional[guru_pekan.RingkasPekan] = None
+    riwayat_tambahan: Tuple[Mapping, ...] = ()  # jadwal tetap disetujui dan masuk lembaga (baca saja)
 
 
 def _peta_lembaga(kon) -> Dict[str, Tuple[str, str]]:
@@ -474,6 +476,54 @@ def _ruang_kelas(id_akun: str) -> Optional[str]:
         return None
 
 
+BATAS_RIWAYAT_TETAP = 50  # usulan jadwal tetap terbaru yang dibaca untuk Riwayat guru
+
+
+def _teks_blok(blok: str) -> Optional[str]:
+    try:
+        return tetap_pages.ringkas_blok(blok)
+    except (ValueError, KeyError):
+        return None
+
+
+def _entri_tetap(baris: Mapping) -> Optional[Mapping]:
+    """Satu usulan jadwal tetap sebagai entri Riwayat bila sudah disetujui dan teksnya sah; selain itu None."""
+    if baris.get("putusan") != "setuju" or not baris.get("diputus"):
+        return None
+    teks = _teks_blok(baris.get("blok") or "")
+    if not teks:
+        return None
+    return {"pada": baris["diputus"], "judul": "Jadwal tetap disetujui", "isi": teks,
+            "oleh": baris.get("diputus_oleh") or ""}
+
+
+def _riwayat_tetap(id_akun: str) -> List[Mapping]:
+    """Jadwal tetap yang disetujui (baca saja); galat baca = tanpa entri."""
+    try:
+        rincian = tetap.riwayat(id_akun, batas=BATAS_RIWAYAT_TETAP)
+    except (tetap.GalatTetap,) + _GALAT_BACA:
+        return []
+    return [entri for entri in (_entri_tetap(baris) for baris in rincian) if entri]
+
+
+def _riwayat_lembaga(kon, pengguna: str, peta_lembaga: Mapping) -> List[Mapping]:
+    """Tanggal masuk lembaga sebagai anggota (baca saja); pemilik lembaga tidak punya tanggal anggota."""
+    try:
+        dibuat = lembaga_baca.tanggal_anggota(kon).get(pengguna)
+    except sqlite3.Error:
+        return []
+    if not dibuat:
+        return []
+    nama_lembaga = peta_lembaga.get(pengguna, ("", ""))[0]
+    judul = "Masuk lembaga %s" % nama_lembaga if nama_lembaga else "Masuk lembaga"
+    return [{"pada": dibuat, "judul": judul, "isi": "", "oleh": ""}]
+
+
+def _riwayat_tambahan(kon, guru: G.GuruRingkas, peta_lembaga: Mapping) -> Tuple[Mapping, ...]:
+    """Entri Riwayat di luar jurnal status: jadwal tetap yang disetujui dan tanggal masuk lembaga."""
+    return tuple(_riwayat_tetap(guru.id_akun)) + tuple(_riwayat_lembaga(kon, guru.pengguna, peta_lembaga))
+
+
 def _jurnal(id_akun: str) -> Tuple[Tuple[guru_status_jurnal.EntriJurnal, ...], bool]:
     try:
         return tuple(guru_status_jurnal.daftar(id_akun=id_akun).item), False
@@ -564,4 +614,5 @@ def baca_detail(
         gagal_jurnal=gagal_jurnal,
         ruang_kelas=_ruang_kelas(guru.id_akun),
         pekan=guru_pekan.baca(guru.id_akun, _kini_baku(sekarang)),
+        riwayat_tambahan=_riwayat_tambahan(kon, guru, bahan["peta_lembaga"]),
     )

@@ -64,7 +64,7 @@ def _akun_stub(monkeypatch, akun):
 def test_riwayat_status_guru_menampilkan_nama_pengelola_bukan_id():
     # Arrange
     jurnal = (SimpleNamespace(pada=WAKTU_ISO, aksi="nonaktifkan", oleh=ID_ADMIN, revisi=2),)
-    data = SimpleNamespace(gagal_jurnal=False, jurnal=jurnal, guru=SimpleNamespace(id_akun=ID_GURU))
+    data = SimpleNamespace(gagal_jurnal=False, jurnal=jurnal, riwayat_tambahan=(), guru=SimpleNamespace(id_akun=ID_GURU))
 
     # Act
     isi = guru_rumah._riwayat(data, PETA)
@@ -77,7 +77,7 @@ def test_riwayat_status_guru_menampilkan_nama_pengelola_bukan_id():
 def test_riwayat_status_guru_pengelola_terhapus_tampil_akun_terhapus():
     # Arrange
     jurnal = (SimpleNamespace(pada=WAKTU_ISO, aksi="aktifkan", oleh=ID_HAPUS, revisi=3),)
-    data = SimpleNamespace(gagal_jurnal=False, jurnal=jurnal, guru=SimpleNamespace(id_akun=ID_GURU))
+    data = SimpleNamespace(gagal_jurnal=False, jurnal=jurnal, riwayat_tambahan=(), guru=SimpleNamespace(id_akun=ID_GURU))
 
     # Act
     isi = guru_rumah._riwayat(data, PETA)

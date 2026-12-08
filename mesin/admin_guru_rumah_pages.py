@@ -740,20 +740,39 @@ def _pemakaian(data: B.DetailGuru) -> str:
     return _kartu(judul, _batang_pemakaian(data.pemakaian.minggu) + _kalimat_sinyal(data.sinyal))
 
 
+def _li_jurnal(item, peta_nama) -> str:
+    return ('<li><span class="admin-titik"></span><span><strong>%s</strong><br>'
+            '<span class="admin-meta">%s, oleh %s, revisi %d</span></span></li>'
+            % (e(_LABEL_JURNAL.get(item.aksi, item.aksi)), e(admin_pola.tanggal_wib(item.pada)),
+               nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi))
+
+
+def _li_tambahan(entri: dict, peta_nama) -> str:
+    """Entri jadwal tetap disetujui / masuk lembaga (mockup): judul · isi, lalu tanggal dan pelaku bila ada."""
+    judul = e(entri["judul"]) + (" · " + e(entri["isi"]) if entri["isi"] else "")
+    meta = e(admin_pola.tanggal_wib(entri["pada"]))
+    if entri["oleh"]:
+        meta += ", oleh %s" % nama_akun_mod.nama_html(entri["oleh"], peta_nama)
+    return ('<li><span class="admin-titik"></span><span><strong>%s</strong><br>'
+            '<span class="admin-meta">%s</span></span></li>' % (judul, meta))
+
+
+def _kunci_waktu(pada) -> str:
+    """Urutan Riwayat: waktu ISO terbaru dahulu (spasi dan 'T' disamakan)."""
+    return str(pada or "").replace("T", " ")
+
+
 def _riwayat(data: B.DetailGuru, peta_nama) -> str:
     if data.gagal_jurnal:
         return admin_pola.galat("Jurnal status guru belum terbaca", "Coba lagi beberapa saat.")
-    if not data.jurnal:
+    entri = [(item.pada, _li_jurnal(item, peta_nama)) for item in data.jurnal]
+    entri += [(x["pada"], _li_tambahan(x, peta_nama)) for x in data.riwayat_tambahan]
+    if not entri:
         return admin_pola.kosong("Belum ada riwayat", COPY_TANPA_JURNAL,
                                  '<a class="admin-tautan" href="%s">Buka Riwayat admin</a>'
                                  % e("/admin?section=riwayat&sumber=guru"))
-    butir = "".join(
-        '<li><span class="admin-titik"></span><span><strong>%s</strong><br>'
-        '<span class="admin-meta">%s, oleh %s, revisi %d</span></span></li>'
-        % (e(_LABEL_JURNAL.get(item.aksi, item.aksi)), e(admin_pola.tanggal_wib(item.pada)),
-           nama_akun_mod.nama_html(item.oleh, peta_nama), item.revisi)
-        for item in data.jurnal
-    )
+    urut = sorted(entri, key=lambda pasangan: _kunci_waktu(pasangan[0]), reverse=True)
+    butir = "".join(html for _pada, html in urut)
     return _kartu(
         "Riwayat status guru",
         '<ol class="admin-perjalanan">%s</ol>'
