@@ -84,8 +84,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
   kontak anak/orang tua murid. Satu-satunya kontak terstruktur: nomor WhatsApp per akun
   (`kontak_akun`, kunci `id_akun`, tanpa kunci ke data anak), wajib hanya pada pendaftaran
   jalur funnel (`/daftar?jalur=cek`, di balik `FUNNEL_AKTIF`, bawaan mati) dan dilengkapi akun lama
-  lewat `/akun/kontak` (guru). Tidak tampil ke murid/tautan; di admin nomor lengkap (dengan Salin)
-  hanya di halaman detail anak, daftar memakai nomor samar; retensi 12 bulan sejak aktivitas
+  lewat `/akun/kontak` (guru). Tidak tampil ke murid/tautan; di admin nomor lengkap hanya di halaman
+  detail anak (dengan Salin) dan detail guru, daftar memakai nomor samar; retensi 12 bulan sejak aktivitas
   terakhir akun. Kontak ikut terhapus saat loginnya dihapus (admin hapus login, hapus siswa, hapus akun murid);
   nama orang tua (`kontak_nama`, 2-60 karakter, tanpa kontrol/arah teks, tanpa "@" dan paling banyak lima angka)
   hanya diisi admin di form Orang tua, hanya tampil samar di halaman admin (Anak & orang tua, Penempatan), dan
