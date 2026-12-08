@@ -290,7 +290,7 @@ def test_post_lintas_situs_ditolak_403_tanpa_tulis(s):
 def test_isian_tidak_sah_dijawab_400_generik_tanpa_tulis(s, tubuh):
     kode, _, isi = raw(s, f"/anak/{s.anak}/lomba/pengaturan", tubuh=tubuh)
 
-    assert kode == 400 and b"Form tidak sah" in isi and b"ngawur" not in isi
+    assert kode == 400 and b"Form tidak bisa dikirim" in isi and b"ngawur" not in isi
     assert _tabel(s) == []
 
 
@@ -515,7 +515,7 @@ def test_token_hilang_atau_rusak_403_tanpa_tulis(s, token):
 
     kode, _, isi = _post(s, s.anak, {"aktif": "0", "target": "paket", "token": token})
 
-    assert kode == 403 and b"Form tidak sah" in isi and _tabel(s) == sebelum
+    assert kode == 403 and b"Form tidak bisa dikirim" in isi and _tabel(s) == sebelum
 
 
 def test_tanpa_kolom_token_403_tanpa_tulis(s):

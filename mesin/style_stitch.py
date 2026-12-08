@@ -2337,6 +2337,8 @@ a.tombol-coral:hover {{ background: {T.AKSEN_KORAL_HOVER}; }}
 .pesan-editorial-st a {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; color: {T.AKSEN_TEAL_TUA}; font-weight: 700; text-underline-offset: .2em; }}
 .pesan-editorial-st a:focus-visible {{ outline: 3px solid {T.AKSEN_TEAL_TUA}; outline-offset: 3px; }}
 .pesan-editorial-st .pesan-aksi-st {{ margin-top: {T.SP_4}; }}
+.pesan-editorial-st .pesan-aksi-st a + a {{ margin-left: {T.SP_4}; }}
+.pesan-editorial-st .pesan-aksi-kedua-st {{ color: {T.TEKS_VARIAN}; }}
 @media (max-width: 24rem) {{
   .kerja-editorial-st .kerja-pill-grup-st {{ grid-template-columns: minmax(0, 1fr); }}
   .hasil-editorial-st .hasil-ringkas-st {{ align-items: flex-start; gap: {T.SP_3}; }}

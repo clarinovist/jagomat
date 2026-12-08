@@ -1,5 +1,6 @@
 """Presentasi dukungan, pesan router, dan lembar tetap terpisah dari domain."""
 from pathlib import Path
+import hashlib
 import re
 import sys
 
@@ -14,6 +15,7 @@ import web
 from generator import buat_lembar
 from print_style import GAYA_CETAK
 from screen_style import GAYA_LAYAR
+import support_pages
 from support_pages import halaman_pesan, halaman_pesan_murid
 
 
@@ -111,3 +113,16 @@ def test_halaman_404_memakai_satu_maskot_bingung_dan_tetap_identik(helper):
     assert tak_ada.count('/aset/maskot-') == 1 and tak_ada.count('/aset/maskot-bingung-v4-96.png') == 1
     lain = helper('Pesan', '<h1>Halo</h1>').decode()
     assert '/aset/maskot-' not in lain
+
+
+# Sidik SHA-256 <main> halaman 404 sebelum restyle galat (8 Des 2026). Isi 404 tidak boleh berubah;
+# CSS global boleh bertambah karena hanya markup <main> yang dikunci di sini.
+SIDIK_MAIN_404 = "dfb69792ef270cd0852eec281c1cda00e8e8edf6f4f78d0e849670fa85ed4e91"
+
+
+@pytest.mark.parametrize('helper', [halaman_pesan, halaman_pesan_murid])
+def test_halaman_404_main_tetap_byte_identik_dengan_isi_tidak_ada(helper):
+    isi = helper('404', '<h1>Halaman tidak ada</h1>').decode()
+    main = re.search(r'<main class="pesan-editorial-st">.*</main>', isi, re.S).group(0)
+    assert hashlib.sha256(main.encode()).hexdigest() == SIDIK_MAIN_404
+    assert support_pages.ISI_TIDAK_ADA in main

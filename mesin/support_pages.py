@@ -39,6 +39,51 @@ def isi_kanonis(isi: str) -> str:
     return _ISI_KANONIS.get(isi, isi)
 
 
+# Galat tampilan (500 dan isian ditolak), copy sesuai brief restyle galat 8 Des 2026. Isinya konstan atau hanya bergantung
+# pada peran pengguna; tidak pernah memuat nilai yang dikirim klien atau traceback.
+JUDUL_GALAT_500 = "Ada yang bermasalah"
+ISI_GALAT_500 = (
+    "<h1>Ada yang bermasalah</h1>"
+    "<p>Permintaan ini gagal diproses. Kesalahannya ada di sisi aplikasi, bukan pada yang kamu isi.</p>"
+    "<p>Silakan coba lagi. Kalau masih gagal, catat halaman apa yang kamu buka waktu ini terjadi.</p>"
+)
+TAUTAN_COBA_LAGI = '<a href="">Coba lagi</a>'
+KODE_TERLALU_BESAR = 413
+JUDUL_ISIAN_TERLALU_BESAR = "Isian terlalu besar"
+ISI_ISIAN_TERLALU_BESAR = (
+    "<h1>Isian terlalu besar</h1>"
+    "<p>Isi atau berkas yang kamu kirim melebihi batas. Kecilkan berkasnya atau persingkat isinya, lalu kirim lagi.</p>"
+)
+JUDUL_FORM_TIDAK_BISA = "Form tidak bisa dikirim"
+ISI_FORM_TIDAK_BISA = (
+    "<h1>Form tidak bisa dikirim</h1>"
+    "<p>Biasanya karena halaman form sudah dibuka terlalu lama atau dari tab lain. "
+    "Muat ulang halaman form, lalu kirim lagi.</p>"
+)
+
+
+def aksi_galat(utama_html: str, href_beranda: str) -> str:
+    """Baris aksi galat: aksi utama (markup tepercaya, boleh kosong) lalu tautan kedua ke beranda."""
+    beranda = (f'<a class="pesan-aksi-kedua-st" href="{html.escape(href_beranda, quote=True)}">'
+               "Kembali ke beranda</a>")
+    return f'<p class="pesan-aksi-st">{utama_html}{beranda}</p>'
+
+
+def isi_galat_500(href_beranda: str) -> str:
+    """Isi 500: maskot bingung, kalimat tetap, dan dua aksi. Tidak memuat traceback atau data permintaan."""
+    return (brand.maskot("bingung", 96, kelas="pesan-maskot-st")
+            + ISI_GALAT_500 + aksi_galat(TAUTAN_COBA_LAGI, href_beranda))
+
+
+def isi_isian_ditolak(kode: int, href_beranda: str) -> tuple[str, str]:
+    """Judul dan isi balasan isian tidak sah; hanya bergantung pada kode, bukan pada isi permintaan."""
+    if kode == KODE_TERLALU_BESAR:
+        judul, isi = JUDUL_ISIAN_TERLALU_BESAR, ISI_ISIAN_TERLALU_BESAR
+    else:
+        judul, isi = JUDUL_FORM_TIDAK_BISA, ISI_FORM_TIDAK_BISA
+    return judul, isi + aksi_galat("", href_beranda)
+
+
 def _hiasan(judul: str) -> str:
     """Maskot untuk semua halaman 404. Satu masukan -> satu body, jadi 404 'tak ada' dan 'bukan milikmu' tetap identik."""
     if judul != JUDUL_TIDAK_ADA:

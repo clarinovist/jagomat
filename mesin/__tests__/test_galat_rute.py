@@ -21,17 +21,20 @@ Kontrak yang dikunci di sini:
 from __future__ import annotations
 
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import auth  # noqa: E402
 import database  # noqa: E402
 import profile_history  # noqa: E402
 import session_http  # noqa: E402
 import web  # noqa: E402
-from http_test_kit import SANDI_GURU, ServerUji  # noqa: E402
+from http_test_kit import SANDI_GURU, SANDI_MURID, ServerUji  # noqa: E402
 
 
 @pytest.fixture()
@@ -171,3 +174,98 @@ def test_galat_setelah_header_terkirim_tidak_ditimpa(server, monkeypatch):
         f"respons status ditulis lebih dari sekali: {tercatat} — "
         "penanganan galat menimpa respons yang sudah valid"
     )
+
+
+SANDI_ADMIN_UJI = "sandi-admin-galat-uji-123"
+
+
+def _gagal_di_rute_get(monkeypatch):
+    """Paksa dispatch GET melempar, supaya jalur 500 (`_galat_500`) yang dipakai."""
+
+    def gagal(self):
+        raise RuntimeError("galat-sintetis-500")
+
+    monkeypatch.setattr(web.Penangan, "_rute_get", gagal)
+
+
+def _tanpa_jejak_teknis(isi):
+    for bocor in ("Traceback", "RuntimeError", "galat-sintetis-500", 'File "'):
+        assert bocor not in isi, f"halaman galat membocorkan {bocor!r}"
+
+
+def _post_mentah(server, tubuh: bytes, jalur: str = "/masuk"):
+    """POST tubuh biner apa adanya; kembali (kode, isi) baik respons sukses maupun galat."""
+    req = urllib.request.Request(
+        server.alamat + jalur, data=tubuh, method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+
+@pytest.mark.parametrize(
+    "auth_uji, jalur, beranda",
+    [
+        (None, "/apa-saja", "/"),
+        (("guru", SANDI_GURU), "/guru", "/guru"),
+        (("feby", SANDI_MURID), "/murid", "/murid"),
+        (("pengelola", SANDI_ADMIN_UJI), "/admin", "/admin"),
+    ],
+)
+def test_500_menawarkan_coba_lagi_dan_beranda_sesuai_peran(server, monkeypatch, auth_uji, jalur, beranda):
+    auth.tambah_akun("pengelola", SANDI_ADMIN_UJI, "admin", path=auth.BERKAS_SANDI)
+    _gagal_di_rute_get(monkeypatch)
+
+    kode, isi, _ = server.minta(jalur, auth=auth_uji)
+
+    assert kode == 500
+    assert '<a href="">Coba lagi</a>' in isi
+    assert f'<a class="pesan-aksi-kedua-st" href="{beranda}">Kembali ke beranda</a>' in isi
+    assert isi.count('class="pesan-aksi-kedua-st"') == 1
+    _tanpa_jejak_teknis(isi)
+
+
+def test_500_tetap_terkirim_walau_peran_gagal_dibaca(server, monkeypatch):
+    """Jalur galat tidak boleh ikut melempar: peran yang gagal dibaca jatuh ke beranda publik."""
+    _gagal_di_rute_get(monkeypatch)
+
+    def identitas_rusak(self):
+        raise RuntimeError("identitas-rusak-sintetis")
+
+    monkeypatch.setattr(web.Penangan, "_peran_saya", identitas_rusak)
+    kode, isi, _ = server.minta("/guru", auth=("guru", SANDI_GURU))
+
+    assert kode == 500
+    assert '<a class="pesan-aksi-kedua-st" href="/">Kembali ke beranda</a>' in isi
+    assert "identitas-rusak-sintetis" not in isi
+    _tanpa_jejak_teknis(isi)
+
+
+def test_413_di_masuk_menjelaskan_batas_tanpa_menggemakan_isian(server):
+    sentinel = "SENTINEL-BESAR-SINTETIS"
+    tubuh = ("pengguna=" + sentinel + "&sandi=" + "x" * 9000).encode()
+
+    kode, isi = _post_mentah(server, tubuh)
+
+    assert kode == 413
+    assert "<h1>Isian terlalu besar</h1>" in isi
+    assert "Kecilkan berkasnya atau persingkat isinya, lalu kirim lagi." in isi
+    assert '<a class="pesan-aksi-kedua-st" href="/">Kembali ke beranda</a>' in isi
+    assert "Kembali ke form" not in isi
+    assert sentinel not in isi
+
+
+def test_400_di_masuk_menjelaskan_form_tanpa_menggemakan_isian(server):
+    sentinel = "SENTINEL-KECIL-SINTETIS"
+    tubuh = b"pengguna=" + sentinel.encode() + b"&sandi=\xff\xfe"
+
+    kode, isi = _post_mentah(server, tubuh)
+
+    assert kode == 400
+    assert "<h1>Form tidak bisa dikirim</h1>" in isi
+    assert "Muat ulang halaman form, lalu kirim lagi." in isi
+    assert '<a class="pesan-aksi-kedua-st" href="/">Kembali ke beranda</a>' in isi
+    assert sentinel not in isi

@@ -36,6 +36,7 @@ from account_pages import (
 )
 from reports import halaman_laporan
 from support_pages import halaman_pesan as _halaman
+from support_pages import JUDUL_GALAT_500, isi_galat_500, isi_isian_ditolak
 from teacher_pages import (
     buat_sesi_seed_baru,
     halaman_konfirmasi_hapus,
@@ -340,6 +341,10 @@ def csp_tautan(isi: bytes) -> str:
     )
 
 
+# Tujuan "Kembali ke beranda" per peran (rute nyata di AKSES_RUTE_GET); anonim atau peran tak dikenal ke landing.
+_BERANDA_PER_PERAN = {"murid": "/murid", "guru": "/guru", "admin": "/admin"}
+
+
 class Penangan(BaseHTTPRequestHandler):
     # Batas tunggu socket: klien lambat tidak boleh menahan thread tanpa akhir.
     timeout = 15
@@ -524,6 +529,17 @@ class Penangan(BaseHTTPRequestHandler):
         self._sudah_menjawab = True
         super().end_headers()
 
+    def _beranda_saya(self) -> str:
+        """Tujuan "Kembali ke beranda" menurut peran; dipakai jalur galat, jadi tidak boleh melempar lagi."""
+        import traceback
+
+        try:
+            peran = self._peran_saya()
+        except Exception:
+            traceback.print_exc()
+            peran = None
+        return _BERANDA_PER_PERAN.get(peran, "/")
+
     def _galat_500(self) -> None:
         """Respons 500 yang UTUH untuk exception tak terduga.
 
@@ -544,16 +560,7 @@ class Penangan(BaseHTTPRequestHandler):
         if getattr(self, "_sudah_menjawab", False):
             # Respons sudah keluar: menulis yang kedua merusak yang valid.
             return
-        isi = _halaman(
-            "Ada yang bermasalah",
-            brand.maskot("bingung", 96, kelas="pesan-maskot-st")
-            + "<h1>Ada yang bermasalah</h1>"
-            "<p>Permintaan ini gagal diproses. Kesalahannya ada di sisi "
-            "aplikasi, bukan pada yang kamu isi.</p>"
-            "<p>Silakan coba lagi. Kalau masih gagal, catat halaman apa "
-            "yang kamu buka waktu ini terjadi.</p>"
-            '<p><a href="/">Kembali ke halaman depan</a></p>',
-        )
+        isi = _halaman(JUDUL_GALAT_500, isi_galat_500(self._beranda_saya()))
         try:
             self._kirim(isi, 500)
         except Exception:  # socket sudah putus — tidak ada lagi yang bisa
@@ -597,11 +604,8 @@ class Penangan(BaseHTTPRequestHandler):
 
     def _tolak_isian(self, kode: int = 400) -> None:
         """Balasan generik untuk isian tidak sah; tidak memantulkan nilai klien."""
-        if kode == 413:
-            pesan = "<h1>Isian terlalu besar</h1><p>Coba muat ulang halaman.</p>"
-        else:
-            pesan = "<h1>Form tidak sah</h1><p>Muat ulang form lalu coba lagi.</p>"
-        self._kirim(_halaman("Isian tidak sah", pesan), kode)
+        judul, isi = isi_isian_ditolak(kode, self._beranda_saya())
+        self._kirim(_halaman(judul, isi), kode)
 
     def _jalur_kredensial(self) -> bool:
         """Halaman yang memuat isian sandi: CSP ketat wajib, termasuk anti-frame."""
