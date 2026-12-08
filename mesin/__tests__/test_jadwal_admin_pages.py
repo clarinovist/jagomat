@@ -303,21 +303,21 @@ def test_pertemuan_menampilkan_hadir_dan_kemajuan_sesuai_waktu():
                               kehadiran=KEHADIRAN_UJI)
     assert '<td data-l="Hadir">3/4</td>' in isi and '<td data-l="Hadir">2/2</td>' in isi
     assert '<td data-l="Hadir">—</td>' in isi
-    assert '<td data-l="Status">selesai · laporan terkirim</td>' in isi
-    assert '<td data-l="Status">selesai</td>' in isi
-    assert '<td data-l="Status">berikutnya</td>' in isi and '<td data-l="Status">terjadwal</td>' in isi
-    assert '<td data-l="Status">Dibatalkan</td>' in isi
+    assert '<span class="admin-chip admin-chip-baik">selesai · laporan terkirim</span>' in isi
+    assert '<span class="admin-chip admin-chip-baik">selesai</span>' in isi
+    assert '<span class="admin-chip admin-chip-netral">berikutnya</span>' in isi and '<span class="admin-chip admin-chip-netral">terjadwal</span>' in isi
+    assert '<span class="admin-chip admin-chip-netral">Dibatalkan</span>' in isi
 
 
 def test_pertemuan_tanpa_kehadiran_terbaca_tidak_mengaku_laporan_terkirim():
     isi = ui.halaman_kelompok(_detail_uji(_sesi_kemajuan()), GURU, TOKENS_UJI, kini=KINI_UJI, kehadiran=None)
     assert "laporan terkirim" not in isi
-    assert '<td data-l="Hadir">—</td>' in isi and '<td data-l="Status">selesai</td>' in isi
+    assert '<td data-l="Hadir">—</td>' in isi and '<span class="admin-chip admin-chip-baik">selesai</span>' in isi
 
 
 def test_pertemuan_tanpa_waktu_sekarang_tetap_label_aktif():
     isi = ui.halaman_kelompok(_detail_uji(_sesi_kemajuan()), GURU, TOKENS_UJI, kini=None)
-    assert "berikutnya" not in isi and '<td data-l="Status">Aktif</td>' in isi
+    assert "berikutnya" not in isi and '<span class="admin-chip admin-chip-netral">Aktif</span>' in isi
 
 
 def test_daftar_tunggu_punya_tautan_tawarkan_kursi_lain_ke_antrean_wa():

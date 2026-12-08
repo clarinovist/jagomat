@@ -114,7 +114,8 @@ def _tanpa_sekarang(isi: str) -> str:
 
 def _tanpa_kemajuan(isi: str) -> str:
     """Label kemajuan pertemuan (mockup Mini) juga bergantung pada `kini`; kolom Status dibandingkan tanpa label itu."""
-    return re.sub(r'(<td data-l="Status">)(?:berikutnya|terjadwal|selesai)[^<]*(</td>)', r'\1Aktif\2', isi)
+    return re.sub(r'(<td data-l="Status">)(?:<span class="admin-chip admin-chip-(?:baik|netral)">)?(?:berikutnya|terjadwal|selesai)[^<]*(?:</span>)?(</td>)',
+                  r'\1<span class="admin-chip admin-chip-netral">Aktif</span>\2', isi)
 
 
 def test_tanpa_pertemuan_berlalu_keluaran_halaman_identik_dengan_tanpa_kini():
@@ -138,8 +139,7 @@ def test_tautan_hanya_menambah_anchor_tanpa_form_atau_kolom_baru():
     sesi = [_sesi(1, LAMPAU), _sesi(2, BELUM)]
     tanpa = _halaman(sesi)
     dengan = _halaman(sesi, kini=KINI)
-    assert _tanpa_kemajuan(_tanpa_sekarang(dengan.replace(_anchor(1), ""))) == tanpa
-    assert dengan.count("<form") == tanpa.count("<form")
+    assert _anchor(1) in dengan and _anchor(1) not in tanpa  # Ubah pertemuan lewat disembunyikan (mockup), tautan tetap
     assert dengan.count("<th") == tanpa.count("<th")
 
 

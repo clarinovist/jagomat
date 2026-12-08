@@ -512,6 +512,16 @@ def _tautan_jurnal(sesi: Mapping, kini: Optional[str]) -> str:
     return '<a class="admin-tautan" href="%s">%s</a>' % (RUTE_JURNAL % int(sesi["id"]), _e(COPY_TAUTAN_JURNAL))
 
 
+def _sudah_mulai_aktif(sesi: Mapping, kini: Optional[str]) -> bool:
+    """Pertemuan aktif yang sudah mulai: Ubah disembunyikan di detail kelompok (mockup); tautan jurnal tetap tampil."""
+    return kini is not None and not bool(sesi["dibatalkan"]) and _waktu_baku(sesi["mulai"]) <= _waktu_baku(kini)
+
+
+def _chip_status(status: str) -> str:
+    """Chip status pertemuan (mockup): "selesai" hijau, lainnya netral."""
+    return admin_pola.chip(status, "baik" if status.startswith(COPY_KEMAJUAN_SELESAI) else "netral")
+
+
 def _teks_hadir(info: Optional[Mapping]) -> str:
     """Kolom Hadir: "hadir/jumlah" dari jurnal pertemuan; tanpa catatan atau tak terbaca = strip (tidak mengarang)."""
     if not info or not info.get("jumlah"):
@@ -559,12 +569,13 @@ def _baris_sesi(sesi: Sequence[Mapping], token_ubah, token_batal, *, bisa_ubah: 
             nama_libur = libur.nama_libur(jd.tanggal_jam_wib(s["mulai"])[0])
             if nama_libur:
                 status += " · %s (%s)" % (libur.COPY_LIBUR, nama_libur)
-        aksi = (_aksi_sesi(s, token_ubah, token_batal, rinci=rinci, kini=kini or "")
+        sudah_mulai = rinci and _sudah_mulai_aktif(s, kini)
+        aksi = ("" if sudah_mulai else _aksi_sesi(s, token_ubah, token_batal, rinci=rinci, kini=kini or "")
                 if bisa_ubah else "") + _tautan_jurnal(s, kini)
         if rinci:
             baris.append('<tr><td data-l="Ke">%d</td><td data-l="Waktu (WIB)">%s</td><td data-l="Status">%s</td>'
                          '<td data-l="Hadir">%s</td><td data-l="Aksi">%s</td></tr>'
-                         % (s["ke"], _e(_waktu(s["mulai"])), _e(status),
+                         % (s["ke"], _e(_waktu(s["mulai"])), _chip_status(status),
                             _e(_teks_hadir(kehadiran.get(s["ke"]))), aksi))
         else:
             baris.append("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>"
