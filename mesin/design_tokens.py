@@ -764,6 +764,28 @@ ADMIN_PADDING_BUTIR_MENU = "0 14px"  # mockup .menu button: padding butir menu
 ADMIN_TINGGI_LENCANA = "20px"  # mockup .badge: tinggi lencana menu
 ADMIN_SUDUT_LENCANA = "10px"  # mockup .badge: radius lencana menu
 ADMIN_PADDING_LENCANA = "0 6px"  # mockup .badge: padding lencana menu
+ADMIN_SUDUT_KARTU = "16px"
+ADMIN_ISI_KARTU = "24px 28px"
+ADMIN_ISI_KARTU_HP = "20px"
+ADMIN_JARAK_BLOK = "28px"
+ADMIN_JUDUL_HALAMAN = "28px"
+ADMIN_JUDUL_HALAMAN_HP = "24px"
+ADMIN_LEBAR_ISI = "84rem"
+ADMIN_PADDING_ISI = "32px 48px 64px"
+ADMIN_PADDING_ISI_HP = "20px 16px 40px"
+ADMIN_TINGGI_TOMBOL = "44px"
+ADMIN_PADDING_TOMBOL = "0 16px"
+ADMIN_SUDUT_TOMBOL = "12px"
+ADMIN_TINGGI_TOMBOL_KECIL = "36px"
+ADMIN_PADDING_TOMBOL_KECIL = "0 12px"
+ADMIN_SUDUT_TOMBOL_KECIL = "10px"
+ADMIN_TINGGI_CHIP = "40px"
+ADMIN_PADDING_CHIP = "0 14px"
+ADMIN_SUDUT_CHIP = "20px"
+ADMIN_PADDING_CHIP_STATUS = "2px 10px"
+ADMIN_SUDUT_CHIP_STATUS = "12px"
+ADMIN_PADDING_CACAH = "0 7px"
+ADMIN_SUDUT_CACAH = "10px"
 
 
 # ─────────────────────────────────────────────────────────────────────

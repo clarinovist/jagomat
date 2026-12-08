@@ -36,7 +36,7 @@ button, summary {{ cursor: pointer; }}
 .admin-menu a svg {{ flex: none; color: {T.ADMIN_REDUP}; }}
 .admin-menu a[aria-current="page"] svg {{ color: {T.ADMIN_AKSEN_TEKS}; }}
 .admin-nav-label-menu {{ flex: 1; min-width: 0; }}
-.admin-nav-badge {{ display: inline-flex; align-items: center; justify-content: center; min-width: {T.ADMIN_TINGGI_LENCANA}; height: {T.ADMIN_TINGGI_LENCANA}; margin-left: auto; padding: {T.ADMIN_PADDING_LENCANA}; background: {T.ADMIN_AKSEN_PERHATIAN}; color: {T.ADMIN_PERMUKAAN}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; line-height: 1; border-radius: {T.ADMIN_SUDUT_LENCANA}; }}
+.admin-nav-badge {{ display: inline-flex; align-items: center; justify-content: center; min-width: {T.ADMIN_TINGGI_LENCANA}; height: {T.ADMIN_TINGGI_LENCANA}; margin-left: auto; padding: {T.ADMIN_PADDING_LENCANA}; background: {T.ADMIN_AKSEN_PERHATIAN}; color: {T.ADMIN_PERMUKAAN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; line-height: 1; border-radius: {T.ADMIN_SUDUT_LENCANA}; }}
 .admin-nav-titik {{ width: 8px; height: 8px; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_AKSEN_PERHATIAN}; flex: none; }}
 .admin-nav-tanda {{ flex: none; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 500; }}
 .admin-menu a[aria-current="page"] .admin-nav-tanda {{ color: inherit; }}
@@ -46,7 +46,7 @@ button, summary {{ cursor: pointer; }}
 .admin-sr {{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }}
 .admin-menu a:hover {{ background: {T.ADMIN_NAV_HOVER}; }}
 .admin-menu a[aria-current="page"] {{ color: {T.ADMIN_AKSEN_TEKS}; background: {T.ADMIN_AKSEN_LATAR}; font-weight: 700; }}
-.admin-utama {{ min-width: 0; width: 100%; max-width: 100rem; margin: 0 auto; padding: {T.SP_5} {T.SP_6} {T.SP_7}; }}
+.admin-utama {{ min-width: 0; width: 100%; max-width: {T.ADMIN_LEBAR_ISI}; margin: 0 auto; padding: {T.ADMIN_PADDING_ISI}; }}
 .admin-topbar {{ display: flex; justify-content: flex-end; align-items: center; gap: {T.SP_3}; margin-bottom: {T.SP_4}; }}
 .menu-pengguna {{ position: relative; min-width: 0; }}
 .menu-pengguna summary {{ list-style: none; display: flex; align-items: center; gap: {T.SP_3}; min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; overflow-wrap: anywhere; }}
@@ -75,11 +75,11 @@ button, summary {{ cursor: pointer; }}
 .admin-nav-mobile > nav {{ position: absolute; left: 0; z-index: 10; width: min(28rem, calc(100vw - 32px)); margin-top: {T.SP_2}; padding: {T.SP_5}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); overflow-y: auto; overscroll-behavior: contain; }}
 .admin-kepala {{ margin-bottom: {T.SP_5}; }}
 .admin-utama h1, .admin-utama h2, .admin-utama h3 {{ font-family: {T.FONT_HEADLINE}; line-height: 1.3; color: {T.ADMIN_TEKS}; }}
-.admin-kepala h1 {{ margin: 0 0 {T.SP_1}; line-height: 1.2; font-size: {T.UKURAN_JUDUL_DEWASA}; font-weight: 700; letter-spacing: -.01em; }}
+.admin-kepala h1 {{ margin: 0 0 {T.SP_1}; line-height: 1.2; font-size: {T.ADMIN_JUDUL_HALAMAN}; font-weight: 800; letter-spacing: -.01em; }}
 .admin-sub {{ margin: 0; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_BADAN_LAYAR}; }}
 .admin-utama main {{ min-width: 0; overflow-wrap: anywhere; }}
-.admin-kartu, .admin-stat {{ background: {T.ADMIN_PERMUKAAN}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU_BESAR}; padding: {T.SP_5}; min-width: 0; }}
-.admin-kartu {{ margin-bottom: {T.SP_5}; }}
+.admin-kartu, .admin-stat {{ background: {T.ADMIN_PERMUKAAN}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.ADMIN_SUDUT_KARTU}; padding: {T.ADMIN_ISI_KARTU}; min-width: 0; }}
+.admin-kartu {{ margin-bottom: {T.ADMIN_JARAK_BLOK}; }}
 .admin-kartu h2 {{ font-size: {T.UKURAN_BAGIAN_DEWASA}; margin: 0 0 {T.SP_4}; }}
 .admin-kartu h3 {{ font-size: {T.UKURAN_BADAN_LAYAR}; margin: 0 0 {T.SP_3}; }}
 .admin-meta, .admin-sub, .sub {{ color: {T.ADMIN_REDUP}; }}
@@ -88,7 +88,7 @@ button, summary {{ cursor: pointer; }}
 .admin-catatan, .admin-banner {{ background: {T.ADMIN_BANNER_LATAR}; border-color: {T.ADMIN_BANNER_BORDER}; color: {T.ADMIN_BANNER_TEKS}; }}
 .admin-galat, .pesan.galat {{ background: {T.ADMIN_BAHAYA_LATAR}; border: 1px solid {T.ADMIN_BAHAYA_BORDER}; color: {T.ADMIN_BAHAYA_TEKS}; }}
 .pesan {{ padding: {T.SP_4} {T.SP_5}; border: 1px solid {T.ADMIN_AKSEN_BORDER}; background: {T.ADMIN_AKSEN_LATAR}; border-radius: {T.RADIUS_KARTU}; margin-bottom: {T.SP_5}; }}
-.admin-tombol, .admin-tautan, .admin-chip, .admin-antrean-cta, .admin-pager button {{ min-height: {T.TINGGI_KONTROL}; display: inline-flex; align-items: center; justify-content: center; gap: {T.SP_2}; padding: {T.SP_3} {T.SP_4}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; text-decoration: none; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; cursor: pointer; }}
+.admin-tombol, .admin-tautan, .admin-antrean-cta, .admin-pager button {{ min-height: {T.ADMIN_TINGGI_TOMBOL}; display: inline-flex; align-items: center; justify-content: center; gap: {T.SP_2}; padding: {T.ADMIN_PADDING_TOMBOL}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.ADMIN_SUDUT_TOMBOL}; text-decoration: none; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; cursor: pointer; }}
 .admin-tombol {{ background: {T.ADMIN_AKSEN}; border-color: {T.ADMIN_AKSEN}; color: {T.ADMIN_PERMUKAAN}; }}
 .admin-tombol:hover {{ background: {T.ADMIN_AKSEN_TEKS}; color: {T.ADMIN_PERMUKAAN}; text-decoration: none; }}
 .admin-tautan, .admin-tombol-sekunder, .admin-antrean-cta, .admin-pager button {{ background: {T.ADMIN_PERMUKAAN}; border-color: {T.ADMIN_AKSEN}; color: {T.ADMIN_AKSEN}; }}
@@ -101,9 +101,9 @@ button:disabled, button:disabled:hover {{ background: {T.ADMIN_NETRAL_LATAR}; bo
 .admin-zona-bahaya {{ padding: {T.SP_4}; border: 1px solid {T.ADMIN_BAHAYA_BORDER}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_BAHAYA_LATAR}; }}
 .admin-zona-bahaya label {{ color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-chip-baris, .admin-aksi-baca {{ display: flex; flex-wrap: wrap; gap: {T.SP_2}; margin: {T.SP_4} 0; }}
-.admin-chip {{ min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_4}; border-radius: {T.RADIUS_PIL}; border-color: {T.ADMIN_BORDER_PIL}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_REDUP}; }}
+.admin-chip {{ display: inline-flex; align-items: center; gap: {T.SP_2}; min-height: {T.ADMIN_TINGGI_CHIP}; padding: {T.ADMIN_PADDING_CHIP}; border: 1px solid {T.ADMIN_BORDER_PIL}; border-radius: {T.ADMIN_SUDUT_CHIP}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; text-decoration: none; cursor: pointer; }}
 .admin-chip:hover {{ border-color: {T.ADMIN_AKSEN}; text-decoration: none; }}
-.admin-chip[aria-current="true"] {{ padding: 0 calc({T.SP_4} - 1px); border: 2px solid {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; font-weight: 700; }}
+.admin-chip[aria-current="true"] {{ border: 2px solid {T.ADMIN_AKSEN}; background: {T.ADMIN_AKSEN_LATAR}; color: {T.ADMIN_AKSEN_TEKS}; font-weight: 700; }}
 .admin-kartu.admin-status-baris {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_3} {T.SP_5}; padding: {T.SP_5} {T.SP_5}; }}
 .admin-status-baris h2 {{ display: inline-flex; align-items: center; gap: {T.SP_3}; margin: 0; font-size: {T.UKURAN_BAGIAN_DEWASA}; }}
 .admin-titik-status {{ width: 12px; height: 12px; flex: none; border-radius: {T.RADIUS_BULAT}; background: {T.ADMIN_BAIK_TITIK}; }}
@@ -222,7 +222,7 @@ form[action="/admin/layanan/dukungan"] {{ display: grid; grid-template-columns: 
 form[action="/admin/layanan/dukungan"] > p, form[action="/admin/layanan/dukungan"] > label:has(input[type=checkbox]), form[action="/admin/layanan/dukungan"] > label[for="dukungan-wa"], form[action="/admin/layanan/dukungan"] > label[for="dukungan-reauth"], form[action="/admin/layanan/dukungan"] > button {{ grid-column: 1 / -1; }}
 form[action="/admin/layanan/dukungan"] > button, form[action="/admin/layanan/pembayaran"] > button {{ justify-self: start; }}
 form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"] {{ max-width: {T.LEBAR_KONTEN}; padding-top: {T.SP_4}; border-top: 1px solid {T.ADMIN_PEMISAH}; margin-top: {T.SP_4}; }}
-.admin-cnt {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; line-height: 1.25; background: {T.ADMIN_NAV_HOVER}; color: {T.ADMIN_NETRAL_TEKS}; border-radius: {T.RADIUS_PIL}; padding: 2px {T.SP_2}; }}
+.admin-cnt {{ font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 700; line-height: 1.25; background: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_NETRAL_TEKS}; border-radius: {T.ADMIN_SUDUT_CACAH}; padding: {T.ADMIN_PADDING_CACAH}; }}
 .admin-chip[aria-current="true"] .admin-cnt {{ background: {T.ADMIN_PERMUKAAN}; }}
 .admin-kartu.admin-kartu-tabel {{ padding: 0; overflow: hidden; }}
 .admin-bukti-kosong {{ margin: 0; padding: {T.SP_4} {T.SP_5}; }}
@@ -242,7 +242,7 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .kur-kunci {{ margin: {T.SP_3} 0 0; }}
 .kur-aksi-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_4}; align-items: center; margin: {T.SP_3} 0; }}
 .admin-lembaga-lepas {{ padding-bottom: {T.SP_4}; border-bottom: 1px solid {T.ADMIN_PEMISAH}; }}
-.admin-tombol-kecil {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; }}
+.admin-tombol-kecil {{ min-height: {T.ADMIN_TINGGI_TOMBOL_KECIL}; padding: {T.ADMIN_PADDING_TOMBOL_KECIL}; font-size: {T.UKURAN_TEKS_CATATAN}; font-weight: 700; border-radius: {T.ADMIN_SUDUT_TOMBOL_KECIL}; }}
 .admin-zona-berkas {{ display: grid; justify-items: center; gap: {T.SP_2}; padding: {T.SP_5} {T.SP_4}; border: 2px dashed {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; text-align: center; cursor: pointer; }}
 .admin-zona-berkas input[type="file"] {{ max-width: 100%; font: inherit; }}
 .admin-zona-berkas:focus-within {{ outline: 2px solid {T.ADMIN_AKSEN}; outline-offset: 2px; }}
@@ -278,7 +278,7 @@ form[action="/admin/layanan/pembayaran"], form[action="/admin/layanan/dukungan"]
 .admin-badge.bien {{ color: {T.ADMIN_BAIK_TEKS}; background: {T.ADMIN_BAIK_LATAR}; }}
 .admin-sel-teks {{ display: flex; flex-direction: column; min-width: 0; }}
 .admin-sel-sub {{ display: block; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 400; color: {T.ADMIN_REDUP}; }}
-.admin-tautan-kecil {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_3}; font-weight: 500; }}
+.admin-tautan-kecil {{ min-height: {T.ADMIN_TINGGI_TOMBOL_KECIL}; padding: {T.ADMIN_PADDING_TOMBOL_KECIL}; font-size: {T.UKURAN_TEKS_CATATAN}; font-weight: 700; border-radius: {T.ADMIN_SUDUT_TOMBOL_KECIL}; }}
 .admin-wa-samar {{ white-space: nowrap; }}
 .admin-banner-info {{ margin: 0 0 {T.SP_4}; padding: {T.SP_3} {T.SP_4}; border: 1px solid {T.ADMIN_BORDER}; border-radius: {T.RADIUS_KARTU}; background: {T.ADMIN_NETRAL_LATAR}; color: {T.ADMIN_NETRAL_TEKS}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 .admin-lipat-kecil {{ margin: 0 0 {T.SP_4}; }}

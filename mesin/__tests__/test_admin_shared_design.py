@@ -37,16 +37,16 @@ def test_admin_tidak_memiliki_skala_tipe_radius_sendiri():
     for selector, deklarasi in (
         ('body.admin-readonly', 'font-size: ' + T.UKURAN_BADAN_LAYAR),
         ('body.admin-readonly', 'line-height: ' + T.LINE_HEIGHT),
-        ('.admin-kepala h1', 'font-size: ' + T.UKURAN_JUDUL_DEWASA),
+        ('.admin-kepala h1', 'font-size: ' + T.ADMIN_JUDUL_HALAMAN),
         ('.admin-angka', 'font-size: ' + T.UKURAN_ANGKA_DEWASA),
-        ('.admin-kartu, .admin-stat', 'border-radius: ' + T.RADIUS_KARTU_BESAR),
+        ('.admin-kartu, .admin-stat', 'border-radius: ' + T.ADMIN_SUDUT_KARTU),
         ('.admin-cari input', 'border-radius: ' + T.RADIUS_SEDANG),
         ('.admin-cari input', 'min-height: ' + T.TINGGI_KONTROL),
         ('.admin-layanan-kartu', 'border-radius: ' + T.RADIUS_KARTU),
         (':focus-visible', 'outline: ' + T.TEBAL_FOKUS + ' solid ' + T.ADMIN_AKSEN),
     ):
         assert deklarasi in _aturan(selector)
-    assert 'min-height: ' + T.TINGGI_KONTROL in _aturan('.admin-kartu button:not(.tombol-mata)')
+    assert 'min-height: ' + T.ADMIN_TINGGI_TOMBOL in _aturan('.admin-kartu button:not(.tombol-mata):not(.admin-tombol-kecil)')
     # admin_style dipecah per bagian; semua berkas admin_style*.py ikut diperiksa.
     sumber = ''.join(p.read_text() for p in sorted(ROOT.glob('admin_style*.py')))
     assert not re.search(r'font-size:\s*[\d.]+(?:px|rem)', sumber)

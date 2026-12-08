@@ -73,10 +73,10 @@ def test_tombol_sekunder_mengikuti_acuan_teal_terang_dan_gelap():
 def test_chip_admin_adalah_pil_filter_yang_sama_dengan_keluarga():
     assert T.ADMIN_BORDER_PIL_CERAH == T.ANAK_BORDER_PIL
     pasif = _aturan('.admin-chip')
-    assert 'min-height: ' + T.TARGET_SENTUH in pasif
-    assert 'border-color: ' + T.ADMIN_BORDER_PIL in pasif
+    assert 'min-height: ' + T.ADMIN_TINGGI_CHIP in pasif
+    assert 'border: 1px solid ' + T.ADMIN_BORDER_PIL in pasif
     assert 'color: ' + T.ADMIN_REDUP in pasif
-    assert 'border-radius: ' + T.RADIUS_PIL in pasif
+    assert 'border-radius: ' + T.ADMIN_SUDUT_CHIP in pasif
     aktif = _aturan('.admin-chip[aria-current="true"]')
     assert 'border: 2px solid ' + T.ADMIN_AKSEN in aktif
     assert 'background: ' + T.ADMIN_AKSEN_LATAR in aktif

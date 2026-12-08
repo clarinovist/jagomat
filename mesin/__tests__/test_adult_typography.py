@@ -32,14 +32,14 @@ def test_angka_ringkasan_dan_bagian_dewasa_memakai_token():
         assert T.UKURAN_BAGIAN_DEWASA in _aturan(style_stitch.GAYA_STITCH, selector)
 
 
-def test_skala_admin_scoped_tanpa_override_hp():
-    for selector, token in (
-        ('.admin-kepala h1', T.UKURAN_JUDUL_DEWASA),
-        ('.admin-angka', T.UKURAN_ANGKA_DEWASA),
-    ):
-        aturan = _aturan(admin_style.GAYA_ADMIN, selector)
-        assert 'font-size: ' + token in aturan
-        assert all(nilai.strip() == token for nilai in re.findall(r'font-size:\s*([^;]+);', aturan))
+def test_skala_admin_scoped_hanya_token_admin():
+    angka = _aturan(admin_style.GAYA_ADMIN, '.admin-angka')
+    assert 'font-size: ' + T.UKURAN_ANGKA_DEWASA in angka
+    assert all(nilai.strip() == T.UKURAN_ANGKA_DEWASA for nilai in re.findall(r'font-size:\s*([^;]+);', angka))
+    judul = _aturan(admin_style.GAYA_ADMIN, '.admin-kepala h1')
+    assert 'font-size: ' + T.ADMIN_JUDUL_HALAMAN in judul
+    ukuran = {nilai.strip() for nilai in re.findall(r'font-size:\s*([^;]+);', judul)}
+    assert ukuran == {T.ADMIN_JUDUL_HALAMAN, T.ADMIN_JUDUL_HALAMAN_HP}
 
 
 def test_body_anak_dan_input_tetap_dengan_target_sentuh():

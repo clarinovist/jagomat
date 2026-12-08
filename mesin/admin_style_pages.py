@@ -125,7 +125,7 @@ def gaya_layar(T):
 .admin-topik-tabel td[data-l="Kelas"], .admin-topik-kelas > summary {{ white-space: nowrap; }}
 
 /* Chip status di tabel & angka grup Hari ini ikut mockup */
-.admin-tabel td span.admin-chip {{ min-height: 0; padding: 2px {T.SP_3}; border: 0; font-size: {T.UKURAN_TEKS_LABEL}; white-space: nowrap; }}
+.admin-tabel td span.admin-chip {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border: 0; font-size: {T.UKURAN_TEKS_META}; white-space: nowrap; }}
 .admin-prioritas-jumlah {{ font-weight: 400; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_LABEL}; }}
 
 /* Lembaga, Lomba, Profil ikut mockup (4 Des 2026) */

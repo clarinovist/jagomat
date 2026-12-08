@@ -35,7 +35,7 @@ def gaya_fitur(T):
 .admin-kartu form:has(input[name="catatan_kode"]) .refund-teks {{ display: none; }}
 .admin-kartu form:has(input[name="catatan_kode"][value="lainnya"]:checked) .refund-teks {{ display: block; margin: 0 0 {T.SP_3}; }}
 .admin-kartu .pil-grup label.pil, .admin-kartu .pil-grup label.kartu-radio {{ display: flex; margin: 0; padding: 0; min-height: 0; background: none; font-size: {T.UKURAN_BADAN_LAYAR}; }}
-.admin-kartu button:not(.tombol-mata) {{ min-height: {T.TINGGI_KONTROL}; }}
+.admin-kartu button:not(.tombol-mata):not(.admin-tombol-kecil) {{ min-height: {T.ADMIN_TINGGI_TOMBOL}; }}
 .admin-kartu form + form, .admin-form-tindakan form + form {{ margin-top: {T.SP_5}; }}
 .admin-form-baris, .admin-aksi-sesi-baris {{ display: flex; flex-wrap: wrap; gap: {T.SP_3}; align-items: center; }}
 .admin-form-baris input:not([type=hidden]), .admin-kartu .admin-form-baris input:not([type=hidden]):not([type=checkbox]):not([type=radio]) {{ width: auto; margin-top: 0; }}
@@ -301,7 +301,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-zona-bahaya h2 {{ margin-top: 0; color: {T.ADMIN_BAHAYA_TEKS}; }}
 .admin-kosong-langkah {{ border-style: dashed; }}
 .admin-kosong-langkah h2 {{ margin: 0; }}
-.admin-chip {{ display: inline-flex; align-items: center; padding: 2px {T.SP_3}; border-radius: {T.RADIUS_PIL}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; }}
+.admin-chip-netral, .admin-chip-baik, .admin-chip-perhatian, .admin-chip-bahaya, .admin-chip-nanti {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border-color: transparent; border-radius: {T.ADMIN_SUDUT_CHIP_STATUS}; font-size: {T.UKURAN_TEKS_META}; font-weight: 700; }}
 .admin-chip-netral {{ color: {T.ADMIN_NETRAL_TEKS}; background: {T.ADMIN_NETRAL_LATAR}; }}
 .admin-chip-baik {{ color: {T.ADMIN_BAIK_TEKS}; background: {T.ADMIN_BAIK_LATAR}; }}
 .admin-chip-perhatian {{ color: {T.ADMIN_PERHATIAN_TEKS}; background: {T.ADMIN_PERHATIAN_LATAR}; }}
@@ -458,8 +458,9 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
   .admin-nav-utama, .admin-nav-lainnya {{ grid-column: 1 / -1; }}
 }}
 @media (max-width: 32rem) {{
-  .admin-utama {{ padding: {T.SP_4}; }}
-  .admin-kartu {{ padding: {T.SP_5}; }}
+  .admin-utama {{ padding: {T.ADMIN_PADDING_ISI_HP}; }}
+  .admin-kartu {{ padding: {T.ADMIN_ISI_KARTU_HP}; }}
+  .admin-kepala h1 {{ font-size: {T.ADMIN_JUDUL_HALAMAN_HP}; }}
   .admin-kepala {{ margin: {T.SP_5} 0; }}
   .admin-nav-mobile > summary {{ display: flex; flex-wrap: wrap; }}
   .admin-nav-mobile .admin-nav-daftar, .admin-rincian {{ grid-template-columns: 1fr; }}
