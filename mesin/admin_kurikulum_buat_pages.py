@@ -2,6 +2,7 @@
 
 Dulu bernama "Buat soal"; rute `/admin/kurikulum/buat` tetap sama supaya bookmark lama tidak putus.
 Badan soal memakai renderer lembar cetak yang ada (`render._badan_soal`), bukan renderer baru.
+Jejak, subjudul, dan tombol Buat ulang dibangun di sini untuk kepala halaman (mockup `L.pratinjau`).
 """
 from __future__ import annotations
 
@@ -19,9 +20,11 @@ from template_labels import nama_tipe_soal
 
 RUTE = "/admin/kurikulum/buat"
 RUTE_UTAMA = "/admin/kurikulum"
-CATATAN_BELUM_TERSIMPAN = (
-    "Soal ini belum tersimpan; untuk dipakai anak, buat lewat Latihan guru seperti biasa."
-)
+JUDUL_JEJAK = "Pratinjau soal"
+KALIMAT_SUBJUDUL = "contoh acak, tidak disimpan. Untuk dipakai anak, guru membuatnya lewat Tugas."
+JUDUL_SUB_MATERI = "Sub-materi bab ini"
+LABEL_BUAT_ULANG = "Buat ulang dengan soal lain"
+LABEL_TAUTAN_TETAP = "Tautan tetap soal ini"
 CATATAN_CETAK = "Untuk mencetak halaman ini, gunakan Cetak di browser."
 LABEL_KUNCI = "Kunci:"  # mockup Pratinjau soal; halaman cetakan periksa tetap "Kunci jawaban:"
 PESAN_TANPA_PELATIH = "Bab ini belum punya jenis soal di kelas %d."
@@ -35,8 +38,23 @@ def url_buat(kelas: int, bab: int, jumlah: int, seed: Optional[int] = None) -> s
     return "%s?%s" % (RUTE, urlencode(kueri))
 
 
+def subjudul(bab: kk.Bab) -> str:
+    """Subjudul kepala: nama bab, lalu keterangan bahwa contoh ini acak dan tidak disimpan (mockup)."""
+    return "%s · %s" % (bab.judul, KALIMAT_SUBJUDUL)
+
+
+def jejak() -> str:
+    """Jejak di atas judul: Kurikulum › Pratinjau soal (butir terakhir tebal, tanpa tautan)."""
+    return admin_pola.jejak([("Kurikulum", RUTE_UTAMA), (JUDUL_JEJAK, None)])
+
+
+def aksi_kepala(kelas: int, bab: int, jumlah: int) -> str:
+    """Tombol utama "Buat ulang dengan soal lain" di kepala halaman: seed baru, jumlah yang sama."""
+    return '<a class="admin-tombol" href="%s">%s</a>' % (e(url_buat(kelas, bab, jumlah)), e(LABEL_BUAT_ULANG))
+
+
 def _form(kelas: int, bab: int, jumlah: int, seed: int) -> str:
-    pilihan = "".join(opsi(str(j), "%d soal" % j, str(jumlah)) for j in buat.JUMLAH_PILIHAN)
+    pilihan = "".join(opsi(str(j), str(j), str(jumlah)) for j in buat.JUMLAH_PILIHAN)
     return (
         '<form method="get" action="%s" class="admin-form-cari kur-layar">'
         '<input type="hidden" name="kelas" value="%d"><input type="hidden" name="bab" value="%d">'
@@ -46,21 +64,23 @@ def _form(kelas: int, bab: int, jumlah: int, seed: int) -> str:
     ) % (RUTE, kelas, bab, seed, pilihan)
 
 
+def _pil_nomor(nomor: int) -> str:
+    return admin_pola.chip("Soal %d" % nomor)
+
+
 def _baris_cetakan(item: buat.ItemSoalCetakan) -> str:
-    return '<li><p class="admin-meta">Soal %d · %s</p>%s</li>' % (
-        item.nomor, e("Cetakan: %s" % item.judul), baris_soal(item.soal, LABEL_KUNCI))
+    return "<li>%s<p class=\"admin-meta\">%s</p>%s</li>" % (
+        _pil_nomor(item.nomor), e("Cetakan: %s" % item.judul), baris_soal(item.soal, LABEL_KUNCI))
 
 
 def _baris_item(item: buat.Item) -> str:
     if isinstance(item, buat.ItemSoalCetakan):
         return _baris_cetakan(item)
     s = item.soal
-    jenis = [item.nama_grup, nama_tipe_soal(s.template_id)]
-    return (
-        '<li><p class="admin-meta">Soal %d · %s</p><div class="kur-soal">%s</div>'
-        '<p class="kur-kunci"><strong>%s</strong> %s</p></li>'
-    ) % (item.nomor, e(" · ".join(dict.fromkeys(jenis))),
-         _badan_soal(s, item.paket, "buat-%d" % item.nomor), e(LABEL_KUNCI), e(s.kunci))
+    return ('<li>%s<div class="kur-soal">%s</div>'
+            '<p class="kur-kunci"><strong>%s</strong> %s</p></li>'
+            % (_pil_nomor(item.nomor), _badan_soal(s, item.paket, "buat-%d" % item.nomor),
+               e(LABEL_KUNCI), e(s.kunci)))
 
 
 def _isi_soal(kelas: int, hasil: buat.HasilBuat) -> str:
@@ -76,16 +96,15 @@ def _isi_soal(kelas: int, hasil: buat.HasilBuat) -> str:
     if hasil.template_tertutup:
         tutup = '<p class="admin-meta">Belum dinyalakan, tidak ikut dibuat: %s.</p>' % e(
             ", ".join(nama_tipe_soal(t) for t in hasil.template_tertutup))
-    return '%s%s<ol class="kur-soal-daftar">%s</ol>' % (
-        kurang, tutup, "".join(_baris_item(i) for i in hasil.item))
+    tampil = '<p class="admin-meta">Menampilkan %d soal contoh</p>' % len(hasil.item)
+    return '<section class="admin-kartu">%s%s%s<ol class="kur-soal-daftar">%s</ol></section>' % (
+        tampil, kurang, tutup, "".join(_baris_item(i) for i in hasil.item))
 
 
 def _aksi_kartu(kelas: int, bab: int, jumlah: int, seed: int) -> str:
-    """Seed dan dua aksi kecil di dalam kartu: buat ulang (seed baru) dan tautan tetap soal ini."""
-    return '<div class="kur-aksi-baris kur-layar"><span class="admin-meta">Seed: %d</span>%s%s</div>' % (
-        seed,
-        admin_pola.tombol_baris("Buat ulang dengan soal lain", url_buat(kelas, bab, jumlah)),
-        admin_pola.tombol_baris("Tautan tetap soal ini", url_buat(kelas, bab, jumlah, seed)))
+    """Seed dan tautan tetap soal ini (tombol kecil); Buat ulang ada di kepala halaman."""
+    return '<div class="kur-aksi-baris kur-layar"><span class="admin-meta">Seed %d</span>%s</div>' % (
+        seed, admin_pola.tombol_baris(LABEL_TAUTAN_TETAP, url_buat(kelas, bab, jumlah, seed)))
 
 
 def halaman(kelas: int, bab: kk.Bab, hasil: buat.HasilBuat, jumlah: int, seed: int) -> str:
@@ -93,10 +112,9 @@ def halaman(kelas: int, bab: kk.Bab, hasil: buat.HasilBuat, jumlah: int, seed: i
     sub = "".join("<li>%s</li>" % e(x) for x in bab.sub_materi)
     return (
         tab_kurikulum(TAB_KURIKULUM)
-        + '<p class="admin-jejak"><a href="%s">Kurikulum</a> \u203a Pratinjau soal</p>' % RUTE_UTAMA
-        + '<section class="admin-kartu"><h2>Kelas %d · Bab %d: %s</h2><ul>%s</ul>'
-          '<p class="admin-meta">%s</p><p class="admin-meta kur-layar">%s</p>%s%s</section>' % (
-              kelas, bab.nomor, e(bab.judul), sub, e(CATATAN_BELUM_TERSIMPAN), e(CATATAN_CETAK),
-              _aksi_kartu(kelas, bab.nomor, jumlah, seed), _form(kelas, bab.nomor, jumlah, seed))
+        + ('<section class="admin-kartu kur-pratinjau-sub"><p><strong>%s</strong></p><ul>%s</ul>%s%s'
+           '<p class="admin-meta kur-layar">%s</p></section>' % (
+               JUDUL_SUB_MATERI, sub, _form(kelas, bab.nomor, jumlah, seed),
+               _aksi_kartu(kelas, bab.nomor, jumlah, seed), e(CATATAN_CETAK)))
         + _isi_soal(kelas, hasil)
     )

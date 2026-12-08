@@ -180,7 +180,7 @@ def test_status_dan_variasi_hitung_unit_tanpa_http():
 def test_buat_soal_bab_tanpa_soal_kode_tetapi_punya_cetakan_aktif_menghasilkan_soal_berlabel(tertutup, admin):
     _aktif()
     kode, isi, _t = _buat_soal(tertutup, admin, jumlah=10)
-    assert kode == 200 and len(re.findall(r"Soal \d+ · Cetakan: %s" % JUDUL_PENANDA, isi)) == 10
+    assert kode == 200 and len(re.findall(r'Soal \d+</span><p class="admin-meta">Cetakan: %s</p>' % JUDUL_PENANDA, isi)) == 10
     for teks, kunci in re.findall(r'<div class="kur-soal"><p>(.*?)</p></div><p class="kur-kunci"><strong>Kunci jawaban:'
                                   r'</strong> (\d+)</p>', isi):
         a, b = map(int, re.search(r"punya (\d+) kelereng\. Ia diberi (\d+) kelereng", teks).groups())
@@ -191,10 +191,9 @@ def test_buat_soal_bab_tanpa_soal_kode_tetapi_punya_cetakan_aktif_menghasilkan_s
 def test_buat_soal_campuran_kode_dan_cetakan_bergiliran_dan_deterministik(tertutup, admin):
     _aktif(bab=BAB_ADA)
     isi = _buat_soal(tertutup, admin, bab=BAB_ADA, jumlah=10)[1]
-    label = re.findall(r'<p class="admin-meta">Soal \d+ · ([^<]*)</p>', isi)
-    assert len(label) == 10 and "Cetakan: %s" % JUDUL_PENANDA in label
-    assert any(not x.startswith("Cetakan:") for x in label)  # soal kode tetap ikut
-    assert label[0] != label[1] or len(set(label)) > 1  # bergiliran, bukan blok
+    asal = re.findall(r'admin-chip-netral">Soal \d+</span>(<p class="admin-meta">Cetakan: [^<]*</p>)?', isi)
+    assert len(asal) == 10 and any(asal) and not all(asal)  # campuran: soal kode tetap ikut tanpa baris asal
+    assert asal != sorted(asal)  # bergiliran, bukan blok
     ulang = _buat_soal(tertutup, admin, bab=BAB_ADA, jumlah=10)[1]  # seed sama, hasil sama (token tema beda)
     daftar = lambda h: re.search(r'<ol class="kur-soal-daftar">.*?</ol>', h, re.S).group(0)  # noqa: E731
     assert daftar(ulang) == daftar(isi)
@@ -249,7 +248,7 @@ def test_db_cetakan_rusak_tabel_dan_buat_soal_tetap_200_dengan_soal_kode_saja(te
     sel = _baris(isi, *BAB_ADA)
     assert "Sudah ada soal" in sel.status
     kode, isi, _t = _buat_soal(tertutup, admin, bab=BAB_ADA)
-    assert kode == 200 and "Soal 1 ·" in isi and "Cetakan:" not in isi
+    assert kode == 200 and "Soal 1</span>" in isi and "Cetakan:" not in isi
     assert minta_admin(tertutup, "/admin/kurikulum/cp-detail", admin)[0] == 200
 
 

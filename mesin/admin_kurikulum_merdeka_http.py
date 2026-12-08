@@ -29,7 +29,6 @@ RUTE_BUAT = buat_ui.RUTE
 JUDUL = "Kurikulum"
 SUBJUDUL = "Materi per kurikulum dan kelas, serta jenis soal Jagomat yang melatihnya."
 JUDUL_BUAT = "Pratinjau soal"
-SUBJUDUL_BUAT = "Contoh soal dari satu bab, hanya untuk dilihat. Tidak disimpan."
 KUNCI_QUERY_PAPAN = frozenset({"kelas"})
 KUNCI_QUERY_BUAT = frozenset({"kelas", "bab", "jumlah", "seed"})
 MAKS_DIGIT = 10
@@ -121,7 +120,8 @@ def _halaman_buat(penangan, principal) -> None:
         h._galat(penangan, 500, PESAN_GAGAL_BUAT)
         return
     h._kirim_privat(penangan, h._halaman_admin(
-        principal, "kurikulum", isi, penangan=penangan, judul=JUDUL_BUAT, subjudul=SUBJUDUL_BUAT))
+        principal, "kurikulum", isi, penangan=penangan, judul=JUDUL_BUAT, subjudul=buat_ui.subjudul(bab),
+        aksi_header=buat_ui.aksi_kepala(kelas.kelas, bab.nomor, jumlah), jejak=buat_ui.jejak()))
 
 
 def tangani_get(penangan, jalur) -> bool:

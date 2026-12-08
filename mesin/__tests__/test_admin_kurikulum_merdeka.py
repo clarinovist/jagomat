@@ -287,21 +287,21 @@ def test_halaman_edit_cp_kembali_ke_detail_cp(server):
 
 def _item(isi: str) -> list:
     daftar = isi[isi.index('<ol class="kur-soal-daftar">'):]
-    return re.findall(r"<li><p class=\"admin-meta\">Soal (\d+) · ([^<]*)</p>", daftar)
+    return re.findall(r'<li><span class="admin-chip admin-chip-netral">Soal (\d+)</span>', daftar)
 
 
 def test_buat_soal_sah_menampilkan_jumlah_soal_kunci_dan_seed(server):
     kode, isi, _t = _minta(server, RUTE_BUAT + "?kelas=3&bab=1&jumlah=10&seed=7", cookie=_admin(server))
     assert kode == 200
     assert len(_item(isi)) == 10 and isi.count("Kunci:") == 10 and "Kunci jawaban" not in isi
-    assert "Seed: 7" in isi and "seed=7" in isi
-    assert "Buat ulang dengan soal lain" in isi and "Soal ini belum tersimpan" in isi
+    assert "Seed 7" in isi and "seed=7" in isi
+    assert "Buat ulang dengan soal lain" in isi and "tidak disimpan" in isi
     assert '<select name="jumlah">' in isi and 'name="seed" value="7"' in isi
 
 
 def test_buat_soal_tanpa_seed_mengundi_dan_menampilkannya(server):
     isi = _minta(server, RUTE_BUAT + "?kelas=3&bab=1", cookie=_admin(server))[1]
-    seed = int(re.search(r"Seed: (\d+)", isi).group(1))
+    seed = int(re.search(r"Seed (\d+)", isi).group(1))
     assert 1 <= seed <= 2 ** 31 and len(_item(isi)) == 10
 
 
