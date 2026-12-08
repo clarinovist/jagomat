@@ -130,16 +130,9 @@ def _baris_bukti(bukti: Mapping) -> str:
                                     for label, isi in zip(KEPALA_TABEL_BUKTI, sel))
 
 
-KEPALA_TABEL_RIWAYAT = ("Keputusan", "Alasan", "Waktu")
-
-
 def _riwayat(keputusan) -> str:
-    """Riwayat keputusan sebagai tabel kartu di HP (tanpa tombol atau bukti yang perlu digeser)."""
-    baris = "".join("<tr>%s</tr>" % "".join(
-        '<td data-l="%s">%s</td>' % (e(label), isi) for label, isi in zip(KEPALA_TABEL_RIWAYAT, (
-            e(vp._LABEL_KEPUTUSAN.get(k["keputusan"], k["keputusan"])), e(k["alasan"] or "—"), vp._waktu(k["dibuat"]))))
-        for k in keputusan)
-    return vp._tabel("Riwayat keputusan", KEPALA_TABEL_RIWAYAT, baris, vp.COPY_TIDAK_ADA_KEPUTUSAN, kartu=True)
+    """Riwayat keputusan sebagai garis waktu seperti halaman Peta (keputusan, alasan, waktu)."""
+    return vp._riwayat(keputusan)
 
 
 def _ringkasan(detail: Mapping) -> str:
