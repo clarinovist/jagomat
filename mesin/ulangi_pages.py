@@ -14,9 +14,12 @@ import harian_pages as P
 DASAR = P.DASAR + "/ulangi"
 ALAMAT_MULAI = DASAR + "/mulai"
 COPY_JUDUL = "Ulangi soal salah"
-COPY_PLUS = "Untuk Jagoan Plus"
+COPY_PLUS = "Jagoan Plus"
 COPY_PLUS_ISI = "Ulangi soal salah bisa dipakai setelah Ayah/Bunda berlangganan Latihan Harian."
 COPY_AJAK = "Soal yang dulu belum tepat, dengan angka baru."  # KP-1 (5e): isi Ulangi = angka baru
+COPY_MENUNGGU = "%d soal menunggu"
+COPY_BERJALAN = "Sesi Ulangi belum selesai"
+IKON_ULANGI = "↻"  # ikon putar seperti mockup 2d
 COPY_SISA_ADA = "Masih %d soal menunggu."
 COPY_SISA_HABIS = "Semua soal salah sudah kamu taklukkan!"
 
@@ -45,22 +48,40 @@ def kalimat_sisa(sisa: int) -> str:
     return f'<p class="hr-ulangi-info">{_e(COPY_SISA_ADA % int(sisa) if sisa else COPY_SISA_HABIS)}</p>'
 
 
-def kartu_layar_awal(jumlah: int, berjalan, langganan: bool) -> str:
-    """Kartu "Ulangi soal salah · N soal menunggu" di layar awal Latihan Harian.
+def _isi_baris(judul: str, ket: str) -> str:
+    """Isi satu baris pilihan Ulangi (mockup 2d): ikon putar, judul, keterangan."""
+    return (f'<span class="hr-no" aria-hidden="true">{IKON_ULANGI}</span>'
+            f'<span class="hr-baris-isi"><b>{_e(judul)}</b><span class="hr-ket">{ket}</span></span>')
 
-    Pelanggan: tombol Mulai (POST `mulai`) atau Lanjutkan bila ada sesi berjalan. Anak gratis: hanya keterangan Jagoan Plus.
-    0 soal menunggu dan tanpa sesi berjalan = tanpa kartu.
+
+def _baris_berjalan(jumlah: int, berjalan) -> str:
+    """Sesi Ulangi belum selesai: baris bertautan "Lanjutkan" dengan bar kemajuan."""
+    persen = round(100 * berjalan.terjawab / berjalan.jumlah_soal) if berjalan.jumlah_soal else 0
+    ket = (f'<span class="hr-bar" aria-hidden="true"><i style="width:{max(0, min(100, persen))}%"></i></span>'
+           f'{int(berjalan.terjawab)} dari {int(berjalan.jumlah_soal)} soal sudah kamu jawab')
+    judul = COPY_MENUNGGU % int(jumlah) if jumlah > 0 else COPY_BERJALAN
+    return (f'<a class="hr-baris" href="{alamat_sesi(berjalan.id, berjalan.nomor_berikut)}">'
+            f'{_isi_baris(judul, ket)}<span class="hr-chip teal">Lanjutkan</span></a>')
+
+
+def kartu_layar_awal(jumlah: int, berjalan, langganan: bool) -> str:
+    """Bagian "Ulangi soal salah" di layar awal Latihan Harian: SATU baris pilihan (mockup Ruang Anak 2d).
+
+    Pelanggan: baris = tombol POST `mulai` (chip Ulangi), atau tautan Lanjutkan bila ada sesi berjalan. Anak gratis:
+    baris nonaktif berchip Jagoan Plus + keterangan. 0 soal menunggu dan tanpa sesi berjalan = tanpa bagian.
     """
     if berjalan is not None and langganan:
-        aksi = (f'<p>{berjalan.terjawab} dari {berjalan.jumlah_soal} soal sudah kamu jawab</p>'
-                f'<a class="hr-tombol" href="{alamat_sesi(berjalan.id, berjalan.nomor_berikut)}">Lanjutkan</a>')
+        baris, info = _baris_berjalan(jumlah, berjalan), ""
     elif jumlah <= 0:
         return ""
     elif not langganan:
-        aksi = f'<p class="hr-redup">{_e(COPY_PLUS)}</p><p>{_e(COPY_PLUS_ISI)}</p>'
+        baris = (f'<div class="hr-baris hr-plus" aria-disabled="true">{_isi_baris(COPY_MENUNGGU % int(jumlah), _e(COPY_AJAK))}'
+                 f'<span class="hr-chip plus">{_e(COPY_PLUS)}</span></div>')
+        info = f'<p class="hr-ulangi-plus">{_e(COPY_PLUS_ISI)}</p>'
     else:
-        aksi = (f'<form method="post" action="{ALAMAT_MULAI}"><input type="hidden" name="mulai" value="1">'
-                '<button type="submit" class="hr-tombol">Ulangi</button></form>')
-    menunggu = f'<p class="hr-kelas">{int(jumlah)} soal menunggu</p>' if jumlah > 0 else ""
-    return (f'<section class="hr-kartu" aria-labelledby="judul-ulangi"><h2 id="judul-ulangi">{COPY_JUDUL}</h2>'
-            f'{menunggu}<p class="hr-redup">{_e(COPY_AJAK)}</p>{aksi}</section>')
+        baris = (f'<form method="post" action="{ALAMAT_MULAI}"><input type="hidden" name="mulai" value="1">'
+                 f'<button type="submit" class="hr-baris">{_isi_baris(COPY_MENUNGGU % int(jumlah), _e(COPY_AJAK))}'
+                 '<span class="hr-chip perhatian">Ulangi</span></button></form>')
+        info = ""
+    return (f'<section class="hr-ulangi" aria-labelledby="judul-ulangi"><h2 id="judul-ulangi">{COPY_JUDUL}</h2>'
+            f'<ul class="hr-daftar"><li>{baris}</li></ul>{info}</section>')

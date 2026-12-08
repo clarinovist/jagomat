@@ -76,7 +76,7 @@ def test_sakelar_mati_post_identik_dan_tanpa_tabel(server):
 def test_anak_gratis_melihat_jumlah_dan_ajakan_tetapi_tidak_bisa_mulai(hidup):
     _salah_semua(hidup)
     teks = _hapus_html(_get(hidup, DASAR).isi)       # kartu ada di layar awal Latihan Harian (P5 5b)
-    assert "10 soal menunggu" in teks and "berlangganan" in teks and "Untuk Jagoan Plus" in teks
+    assert "10 soal menunggu" in teks and "berlangganan" in teks and "Jagoan Plus" in teks
     assert 'action="%s/mulai"' % U not in _get(hidup, DASAR).isi
     hasil = _post(hidup, U + "/mulai", {"mulai": "1"})
     assert hasil.kode == 303 and hasil.lokasi == DASAR
