@@ -786,6 +786,9 @@ ADMIN_PADDING_CHIP_STATUS = "2px 10px"
 ADMIN_SUDUT_CHIP_STATUS = "12px"
 ADMIN_PADDING_CACAH = "0 7px"
 ADMIN_SUDUT_CACAH = "10px"
+ADMIN_JARAK_KOSONG = "20px"  # mockup .kosong: jarak ikon dan teks
+ADMIN_PADDING_KOSONG = "36px 32px"  # mockup .kosong: padding keadaan kosong
+ADMIN_PADDING_KOSONG_HP = "24px 18px"  # mockup HP .kosong
 
 
 # ─────────────────────────────────────────────────────────────────────

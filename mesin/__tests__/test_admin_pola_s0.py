@@ -2,6 +2,10 @@
 import admin_pola as P
 
 
+def test_ikon_galat_34_px_ikut_mockup():
+    assert 'width="34" height="34"' in P._IKON_GALAT
+
+
 def test_kosong_bermaskot_teks_dan_aksi_tetap():
     html = P.kosong("Belum ada <x>", "Kalimat & petunjuk", '<a href="/a">Buat</a>')
     assert 'class="admin-kosong-maskot" aria-hidden="true"' in html

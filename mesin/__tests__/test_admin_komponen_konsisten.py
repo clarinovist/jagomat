@@ -84,6 +84,19 @@ def test_chip_admin_adalah_pil_filter_yang_sama_dengan_keluarga():
     assert 'border-color: ' + T.ADMIN_AKSEN in _aturan('.admin-chip:hover')
 
 
+def test_kartu_kosong_dan_galat_ikut_mockup():
+    kosong = _aturan('.admin-kartu.admin-kosong-kartu')
+    assert 'gap: ' + T.ADMIN_JARAK_KOSONG in kosong
+    assert 'padding: ' + T.ADMIN_PADDING_KOSONG in kosong
+    assert re.search(r'@media \(max-width: 32rem\) \{.*?\.admin-kartu\.admin-kosong-kartu \{ padding: '
+                     + re.escape(T.ADMIN_PADDING_KOSONG_HP), admin_style.GAYA_ADMIN, re.S)
+    galat = _aturan('.admin-kartu.admin-galat-kartu')
+    assert 'border-color: ' + T.ADMIN_BAHAYA_BORDER in galat
+    assert 'background: ' + T.ADMIN_BAHAYA_LATAR in galat
+    assert 'background: ' + T.ADMIN_PERMUKAAN in _aturan('.admin-galat-kartu .admin-kosong-maskot')
+    assert 'color: ' + T.ADMIN_BAHAYA_TEKS in _aturan('.admin-galat-kartu h2')
+
+
 def test_tab_admin_bergaris_bawah_dan_navigasi_bagian_bukan_tab():
     tab = _aturan('.admin-tab')
     assert 'border-bottom: 3px solid transparent' in tab

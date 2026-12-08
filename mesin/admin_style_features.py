@@ -460,6 +460,7 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 @media (max-width: 32rem) {{
   .admin-utama {{ padding: {T.ADMIN_PADDING_ISI_HP}; }}
   .admin-kartu {{ padding: {T.ADMIN_ISI_KARTU_HP}; }}
+  .admin-kartu.admin-kosong-kartu {{ padding: {T.ADMIN_PADDING_KOSONG_HP}; }}
   .admin-kepala h1 {{ font-size: {T.ADMIN_JUDUL_HALAMAN_HP}; }}
   .admin-kepala {{ margin: {T.SP_5} 0; }}
   .admin-nav-mobile > summary {{ display: flex; flex-wrap: wrap; }}
