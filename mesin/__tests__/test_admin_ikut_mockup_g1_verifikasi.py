@@ -16,6 +16,7 @@ import harian_langganan_admin_http as harian_http  # noqa: E402
 import harian_langganan_admin_pages as harian_ui  # noqa: E402
 import kelas_admin_http as kelas_http  # noqa: E402
 import kelas_admin_pages as kelas_ui  # noqa: E402
+import admin_verifikasi_pages as vp  # noqa: E402
 import paket_belajar_katalog as k  # noqa: E402
 from admin_pesanan_kit import login_admin, minta_admin  # noqa: E402
 from bukti_kit import JPEG  # noqa: E402
@@ -106,3 +107,17 @@ def test_kelas_berkas_rusak_menampilkan_kartu_tanpa_setujui(kidup, monkeypatch):
     monkeypatch.setattr(kelas_http, "_muat_bukti", _berkas_tak_cocok)
     kode, isi, _t = minta_admin(kidup, "%s?order=%s" % (KELAS_DETAIL, oid), admin)
     assert kode == 200 and COPY_RUSAK in isi and "Setujui transfer" not in isi and COPY_BANTU not in isi
+
+def test_form_setujui_harian_memakai_label_sandi_15_menit_seperti_peta():
+    isi = harian_ui._form_setujui(FORMS["setujui"])
+    assert vp.SANDI_BUKTI in isi
+
+
+def test_form_setujui_kelas_memakai_label_sandi_15_menit_seperti_peta():
+    isi = kelas_ui._form_setujui(FORMS["setujui"])
+    assert vp.SANDI_BUKTI in isi
+
+
+def test_form_tolak_harian_dan_kelas_memakai_label_sandi_15_menit():
+    assert vp.SANDI_BUKTI in harian_ui._form_tolak(FORMS["tolak"])
+    assert vp.SANDI_BUKTI in kelas_ui._form_tolak(FORMS["tolak"])

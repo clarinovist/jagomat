@@ -41,3 +41,16 @@ def test_lipatan_refund_tidak_lagi_memuat_batal_di_luar_form():
     # Assert
     assert isi.count(TOMBOL_BATAL) == 1
     assert isi.index(TOMBOL_BATAL) < isi.index("</form>") < isi.index("</details>")
+
+
+def test_zona_refund_harian_dan_kelas_memuat_batal_sebaris_sekali():
+    # Arrange: form Latihan Harian dan Paket Belajar lewat jalur yang sama dengan admin_pesanan_http
+    import admin_pesanan_http as ph
+
+    # Act
+    zona = [ph._zona_harian({"bisa_refund": True, "rupiah": 49000, "nominal": None}, TOKEN),
+            ph._zona_kelas({"bisa_refund": True, "rupiah": 49000, "nominal": None}, TOKEN)]
+
+    # Assert
+    for isi in zona:
+        assert isi.count(TOMBOL_BATAL) == 1 and isi.index(TOMBOL_BATAL) < isi.index("</form>")

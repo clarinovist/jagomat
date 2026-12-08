@@ -94,7 +94,7 @@ def _form_setujui(token: Token, sandi: str = vp.SANDI) -> str:
     """Form Setujui: field kiriman TIDAK berubah (csrf, tinjauan, reauth); centang wajib hanya di browser."""
     return ('<form method="post" action="%s" data-konfirmasi="%s">%s%s%s'
             '<button class="admin-tombol" type="submit">Setujui transfer</button>%s</form>'
-            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(token), sandi, vp.cek_nominal(),
+            % (RUTE_SETUJUI, e(COPY_KONFIRMASI_SETUJUI), _hidden(token), vp._sandi_bukti(sandi), vp.cek_nominal(),
                vp._bantu_setujui()))
 
 
@@ -105,7 +105,7 @@ def _form_tolak(token: Token, sandi: str = vp.SANDI) -> str:
             '<form method="post" action="%s" data-konfirmasi="%s" hidden>%s%s'
             '%s<button class="admin-tombol admin-bahaya" type="submit">Tolak bukti</button></form></div>'
             % (e(vp.COPY_RINGKAS_TOLAK), RUTE_TOLAK, e(COPY_KONFIRMASI_TOLAK), _hidden(token),
-               alasan_tolak.field_html(), sandi))
+               alasan_tolak.field_html(), vp._sandi_bukti(sandi)))
 
 
 def _pratinjau(bukti: Mapping) -> str:
