@@ -137,9 +137,14 @@ def test_kelas_belum_dipasang_503_bukan_500(dua):
 
 # --- buat tagihan -------------------------------------------------------------------------
 
+def test_buat_tagihan_paket_private_kembali_ke_halaman_tagihan_paket_itu(dua):
+    kode, _, tajuk = buat(dua, dua.a, "private")
+    assert (kode, tajuk["Location"]) == (303, M + "/tagihan?kode=private")
+
+
 def test_buat_tagihan_nominal_dari_server_dan_halaman_tagihan(dua):
     kode, _, tajuk = buat(dua, dua.a, "mini")
-    assert (kode, tajuk["Location"]) == (303, M)
+    assert (kode, tajuk["Location"]) == (303, M + "/tagihan?kode=mini")
     o = order_terakhir()
     assert (o["siswa_id"], o["paket"], o["nominal"]) == (dua.a.siswa_id, "mini", 300_000)
     assert o["total_transfer"] == 300_000 + o["kode_unik"] and 1 <= o["kode_unik"] <= 999
@@ -262,7 +267,9 @@ def test_laju_unggah_dibatasi_429_tanpa_efek(dua):
 def test_unggah_catat_bukti_di_subfolder_kelas_dan_status_menunggu(dua):
     buat(dua, dua.a)
     kode, _, tajuk = unggah(dua, dua.a, JPEG, nama_berkas="rahasia-klien.jpg")
-    assert (kode, tajuk["Location"]) == (303, M)
+    assert (kode, tajuk["Location"]) == (303, M + "/tagihan?kode=mini")
+    halaman_bayar = tagihan_halaman(dua, dua.a, "mini")
+    assert halaman_bayar[0] == 200 and "Bukti diperiksa" in teks(halaman_bayar[1])
     assert hitung()["kelas_bukti"] == 1
     assert len(berkas_kelas(dua)) == 1 and len(semua_berkas(dua)) == 1
     assert semua_berkas(dua)[0].startswith("kelas/")
@@ -464,7 +471,7 @@ def test_tautan_langganan_dan_kartu_orang_tua_ikut_sakelar(dua, monkeypatch):
 def test_tagihan_perpanjangan_ditandai_paket_lanjutan(dua):
     assert buat(dua, dua.a, "mini")[0] == 303
     pertama = teks(tagihan_halaman(dua, dua.a, "mini")[1])
-    assert "Paket lanjutan" not in pertama and "Harga normal" in pertama
+    assert "Paket lanjutan" not in pertama and "harga normal" in pertama
     assert unggah(dua, dua.a)[0] == 303
     setujui(order_terakhir()["id"])
     assert buat(dua, dua.a, "mini")[0] == 303

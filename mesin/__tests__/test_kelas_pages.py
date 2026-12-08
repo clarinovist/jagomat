@@ -1,5 +1,6 @@
 """Halaman pilih dan tagihan Paket Belajar 1 Bulan (murni render, data sintetis)."""
 import re
+from dataclasses import replace
 from html import escape as _escape
 from pathlib import Path
 
@@ -132,7 +133,7 @@ def test_tagihan_polos_memuat_harga_total_kode_unik_dan_jendela():
     html = _tagih(_tagihan())
     teks = _teks(html)
     assert "Rp640.000" in teks and byr.angka_sorot(640427) in html
-    assert "25 November 2026" in teks and byr.COPY_PERSIS in teks and "Pembayaran" in teks
+    assert "Batas waktu 25 Nov 2026, 10.00 WIB." in teks and byr.COPY_PERSIS in teks and "Pembayaran" in teks
 
 
 def test_tagihan_deposit_menunjukkan_potongan_tanpa_diskon():
@@ -144,7 +145,7 @@ def test_tagihan_deposit_menunjukkan_potongan_tanpa_diskon():
     mini = _teks(html_mini)
     assert "−Rp49.000" in mini and byr.angka_sorot(251427) in html_mini and "Diskon" not in mini
     assert "anak kedua" not in mini.lower()
-    assert "Harga normal" in _teks(_tagih(_tagihan()))
+    assert "Belum punya Peta Kemampuan, jadi harga normal." in _teks(_tagih(_tagihan()))
 
 
 def test_form_unggah_bukti_hanya_saat_belum_aktif_dan_bisa_diunggah():
@@ -165,9 +166,9 @@ def test_lencana_status_tagihan():
     assert "Paket aktif sampai 23 Des 2026." in aktif and "Lunas" in aktif
 
 
-def test_tagihan_mini_menyebut_zoom_atau_meet_tanpa_lokasi_fisik():
+def test_tagihan_mini_tanpa_baris_tempat_dan_tanpa_lokasi_fisik():
     teks = _teks(_tagih(_tagihan(k.KODE_MINI)))
-    assert "offline" not in teks.lower() and "Online lewat Zoom atau Google Meet" in teks
+    assert "Kelas kecil, maksimal 5 anak seumuran" in teks and "Tempat" not in teks and "Zoom" not in teks
     assert "Lokasi diumumkan" not in teks
 
 
@@ -335,10 +336,10 @@ def test_tagihan_aktif_lunas_dengan_satu_tombol_ke_halaman_paket():
 
 # --- daftar: kartu tagihan terbuka, pemulihan, dan tautan per kode paket ------------------------------
 
-def test_kartu_tagihan_terbuka_memuat_total_status_teks_dan_tautan_per_kode():
+def test_kartu_tagihan_terbuka_memuat_status_teks_dan_tautan_per_kode_tanpa_nominal():
     html = _pilih(_dua_kartu(terbuka=True), _tagihan(k.KODE_MINI, unik=7))
     teks = _teks(html)
-    assert "Rp300.007" in teks and "Menunggu pembayaran" in teks
+    assert "Rp300.007" not in teks and "Menunggu pembayaran" in teks
     assert 'href="/murid/paket/tagihan?kode=mini"' in html and "Lanjutkan pembayaran" in teks
     assert "Hapus tagihan" not in teks and "/murid/paket/hapus" not in html
 
@@ -350,6 +351,62 @@ def test_kartu_hapus_hanya_bila_belum_bayar_tanpa_bukti_dan_diizinkan():
     assert "/murid/paket/hapus" not in ada_bukti
     tanpa_izin = _pilih(_dua_kartu(terbuka=True), _tagihan(k.KODE_MINI), boleh_hapus=False)
     assert "/murid/paket/hapus" not in tanpa_izin
+
+
+def test_kartu_tagihan_ringkas_tanpa_nominal_transfer_dan_satu_tautan():
+    html = _pilih(_dua_kartu(terbuka=True), _tagihan(k.KODE_MINI, unik=7))
+    teks = _teks(html)
+    assert "Rp300.007" not in teks and "Total transfer" not in teks and "Batas waktu" not in teks
+    assert html.count('href="/murid/paket/tagihan?kode=mini"') == 1 and "Lanjutkan pembayaran" in teks
+
+
+def test_kartu_tagihan_menunggu_dan_ditolak_memakai_teks_aksi_sesuai_status():
+    menunggu = _teks(_pilih(_dua_kartu(terbuka=True), _tagihan(k.KODE_PRIVATE, k.STATUS_MENUNGGU, bukti=1)))
+    ditolak = _teks(_pilih(_dua_kartu(terbuka=True), _tagihan(k.KODE_PRIVATE, k.STATUS_DITOLAK, bukti=1)))
+    assert "Lihat status pembayaran" in menunggu and "Lanjutkan pembayaran" not in menunggu
+    assert "Unggah ulang bukti" in ditolak and "Lanjutkan pembayaran" not in ditolak
+
+
+def test_keterangan_bayar_private_online_offline_dan_mini():
+    private = k.ambil(k.KODE_PRIVATE)
+    assert halaman._keterangan_paket(private, "Raka") == "1 guru untuk Raka, 2× seminggu, online"
+    offline = replace(private, mode=k.MODE_OFFLINE)
+    assert halaman._keterangan_paket(offline, "") == "1 guru untuk anak, 2× seminggu, tatap muka"
+    assert halaman._keterangan_paket(k.ambil(k.KODE_MINI), "Raka") == "Kelas kecil, maksimal 5 anak seumuran"
+
+
+def test_rincian_dan_info_bayar_private_dan_mini():
+    private = _teks(_tagih(_tagihan()))
+    assert "Kelas private, 8 pertemuan" in private and "Guru Dipilihkan sistem sesuai kelas" in private
+    assert "Jadwal Dipilih setelah lunas" in private and "Belum punya Peta Kemampuan, jadi harga normal." in private
+    assert "Setelah lunas: pilih jadwal Pilih 2 hari dan jam dari guru yang masih kosong." in private
+    mini = _teks(_tagih(_tagihan(k.KODE_MINI)))
+    assert "Mini Class, 8 pertemuan" in mini and "Kelompok Dipilih setelah lunas" in mini
+    assert "Jadwal Mengikuti kelompok" in mini
+    assert "Setelah lunas: pilih kelompok Pilih kelompok yang masih ada kursi." in mini
+
+
+def test_layar_lunas_dan_tahap_empat_sesuai_jenis_paket():
+    private_html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR))
+    assert "Sekarang pilih jadwal private anak." in _teks(private_html) and ">Pilih jadwal</a>" in private_html
+    assert "Paket aktif sampai 23 Des 2026." in _teks(private_html)
+    mini_html = _tagih(_tagihan(k.KODE_MINI, k.STATUS_AKTIF, berakhir=AKHIR))
+    assert "Sekarang pilih kelompok Mini Class anak." in _teks(mini_html) and ">Pilih kelompok</a>" in mini_html
+    assert "Lunas, lanjut pilih kelompok" in _teks(_tagih(_tagihan(k.KODE_MINI, k.STATUS_MENUNGGU)))
+    assert "Lunas, lanjut pilih jadwal" in _teks(_tagih(_tagihan(status=k.STATUS_MENUNGGU)))
+
+
+def test_layar_lunas_paket_lanjutan_kembali_ke_halaman_orang_tua():
+    html = _tagih(_tagihan(status=k.STATUS_AKTIF, berakhir=AKHIR), guru_lanjutan="Kak Sintetis")
+    assert ">Kembali ke halaman orang tua</a>" in html and 'href="/murid/orang-tua"' in html
+    assert "Sekarang pilih jadwal" not in _teks(html)
+
+
+def test_paket_lanjutan_setelah_lunas_ke_halaman_orang_tua_bukan_pilih_jadwal():
+    teks = _teks(_tagih(_tagihan(), guru_lanjutan="Kak Sintetis"))
+    assert "Setelah lunas: kembali ke halaman orang tua" in teks and "Setelah lunas: pilih jadwal" not in teks
+    menunggu = _teks(_tagih(_tagihan(status=k.STATUS_MENUNGGU), guru_lanjutan="Kak Sintetis"))
+    assert "Lunas, paket lanjutan aktif" in menunggu and "Lunas, lanjut pilih jadwal" not in menunggu
 
 
 def test_tagihan_terbuka_sebagai_penanda_di_kartu_paket_tanpa_tombol_daftar():
@@ -394,7 +451,7 @@ def test_paket_lanjutan_menyebut_guru_sekarang_tanpa_janji_slot():
     tanpa_guru = _teks(_tagih(_tagihan(), guru_lanjutan=""))
     assert "Paket lanjutan" in tanpa_guru and "Guru sekarang" not in tanpa_guru
     pertama = _teks(_tagih(_tagihan()))
-    assert "Paket lanjutan" not in pertama and "Harga normal" in pertama
+    assert "Paket lanjutan" not in pertama and "harga normal" in pertama
 
 
 # --- maintenance #4 (1 Des 2026): daftar paket dilipat saat ada yang sedang berjalan -------------

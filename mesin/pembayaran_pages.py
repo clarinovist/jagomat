@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import html
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Optional, Tuple
 
 import playful_components as C
-from pesanan_transfer_pages import rupiah, waktu_wib
+from format_tanggal import BULAN_PENDEK
+from pesanan_transfer_pages import WIB_JAM, rupiah
 
 TAHAP_BAYAR = "bayar"
 TAHAP_PERIKSA = "periksa"
@@ -33,6 +35,7 @@ TAHAP = (TAHAP_BAYAR, TAHAP_PERIKSA, TAHAP_TOLAK, TAHAP_LUNAS, TAHAP_SELESAI)
 NADA_INFO = ("hijau", "kuning", "teal", "koral")
 IKON_PRODUK = ("", "peta", "kelas", "lh")
 DIGIT_KODE = 3
+FORMAT_WAKTU_LEDGER = "%Y-%m-%dT%H:%M:%S"  # sama dengan ledger transfer (UTC naif)
 _ACCEPT_BUKTI = "image/jpeg,image/png,application/pdf"
 
 COPY_JUDUL = "Pembayaran"
@@ -277,7 +280,7 @@ def _kartu_bayar(p: Pembayaran, dengan_lalu: bool = True) -> str:
         return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{catatan}{isi}', "lg-kartu lg-kertas by-kertas") + lalu
     if not p.rekening:  # rekening hanya tampil bersama nominal; tanpa rekening tidak ada nominal atau unggah
         return _kartu(f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}', "lg-kartu lg-kertas by-kertas") + lalu
-    batas = " " + _e(COPY_BATAS % waktu_wib(p.batas)) if p.batas else ""
+    batas = " " + _e(COPY_BATAS % tanggal_jam_wib(p.batas)) if p.batas else ""
     isi = (f'<p class="by-label">{_e(COPY_LABEL_TRANSFER)}</p>{_rekening(p)}'
            f'<p class="by-label">{_e(COPY_LABEL_NOMINAL)}</p>'
            f'<p class="lg-nominal"><strong>{angka_sorot(p.nominal)}</strong></p>'
@@ -301,12 +304,28 @@ def _butir_tahap(nomor: int, teks: str, keadaan: str, kecil: str = "") -> str:
             f"<span>{_e(teks)}{sr_html}{small}</span></li>")
 
 
+def _waktu_wib(waktu_utc: str) -> datetime:
+    return datetime.strptime(waktu_utc, FORMAT_WAKTU_LEDGER) + timedelta(hours=WIB_JAM)
+
+
+def tanggal_jam_wib(waktu_utc: str) -> str:
+    """Waktu ledger (UTC naif) sebagai '3 Des 2026, 09.00 WIB' untuk kalimat batas bayar."""
+    waktu = _waktu_wib(waktu_utc)
+    return f"{waktu.day} {BULAN_PENDEK[waktu.month - 1]} {waktu.year}, {waktu:%H.%M} WIB"
+
+
+def jam_pendek_wib(waktu_utc: str) -> str:
+    """Waktu ledger (UTC naif) sebagai '30 Nov, 09.12 WIB' (tanpa tahun) untuk daftar tahap."""
+    waktu = _waktu_wib(waktu_utc)
+    return f"{waktu.day} {BULAN_PENDEK[waktu.month - 1]}, {waktu:%H.%M} WIB"
+
+
 def _gabung(*bagian: str) -> str:
     return " · ".join(b for b in bagian if b)
 
 
 def _jam(baku: str) -> str:
-    return waktu_wib(baku) if baku else ""
+    return jam_pendek_wib(baku) if baku else ""
 
 
 def _ket_putusan(p: Pembayaran) -> str:

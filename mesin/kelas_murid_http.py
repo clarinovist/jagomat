@@ -2,7 +2,8 @@
 
 Titik masuk GET `/murid/paket` (SELALU daftar paket; di atasnya satu kartu per tagihan terbuka), GET `/murid/paket/tagihan?kode=`
 (halaman tagihan satu paket), GET `/murid/paket/hapus?kode=` (konfirmasi hapus), POST `/murid/paket/buat` (buat tagihan, atau
-memulihkan tagihan yang baru dihapus), POST `/murid/paket/bukti?kode=` (unggah bukti), POST `/murid/paket/hapus` (hapus tagihan
+memulihkan tagihan yang baru dihapus; sukses lalu ke halaman tagihan paket itu), POST `/murid/paket/bukti?kode=` (unggah bukti;
+sukses lalu ke halaman tagihan yang sama), POST `/murid/paket/hapus` (hapus tagihan
 belum bayar) dan `/murid/paket/jadwal` (orang tua memilih kelompok Mini sekali saja; aturan di `jadwal_pilih`; sukses lalu ke layar
 Terdaftar bila order sudah lunas dan berpenempatan, selain itu ke daftar paket) dan GET
 `/murid/paket/kalender.ics` (jadwal pertemuan anak sebagai berkas iCalendar; tanpa jadwal = 404 identik). Pola sama dengan
@@ -569,7 +570,7 @@ def _post_buat(penangan, principal, siswa_id: int) -> None:
     except _GALAT_LAYANAN as galat:
         _galat_buat(penangan, galat)
         return
-    _alihkan(penangan, halaman.RUTE)
+    _alihkan(penangan, halaman.RUTE_TAGIHAN + "?kode=" + kode)
 
 
 # --- POST: hapus tagihan ---------------------------------------------------------------------
@@ -720,7 +721,7 @@ def _unggah_sah(penangan, akun_id: str, siswa_id: int, kode: str, form) -> None:
             _tolak_bukti(penangan, KODE_BENTROK, ALASAN_HAMBATAN[hambatan], "Bukti belum bisa diterima", hambatan)
             return
         _simpan_dan_catat(kon, akun_id, siswa_id, kode, form.isi, mime, kini)
-    _alihkan(penangan, halaman.RUTE)
+    _alihkan(penangan, halaman.RUTE_TAGIHAN + "?kode=" + kode)
 
 
 def _post_bukti(penangan, principal, siswa_id: int) -> None:

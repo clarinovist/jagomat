@@ -138,7 +138,7 @@ def test_buat_tagihan_nominal_dari_server_dan_halaman_tagihan(dua):
     assert pembayaran_pages.angka_sorot(order["nominal_transfer"]) in isi
     assert "Bank Contoh" in t and "1234 5678 90" in t and "PT Contoh Sintetis" in t
     assert "Unggah bukti" in t and "Pilih Bulanan" not in t
-    assert "Batas waktu" in t and "26 November 2026 pukul 10.00 WIB" in t
+    assert "Batas waktu 26 Nov 2026, 10.00 WIB." in t
     # Input berkas bukti bergaya (bukan kontrol bawaan browser): batas, tombol "Choose File", dan fokus.
     mentah = halaman(dua, dua.a)
     assert 'type="file"' in mentah

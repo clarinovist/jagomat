@@ -6,9 +6,11 @@ import pytest
 
 import sqlite3
 
+import design_tokens as T
 import pembayaran_pages as byr
 import pembayaran_waktu
 import pesanan_pembayaran
+from pembayaran_style import GAYA_PEMBAYARAN
 from pesanan_dasar import STATUS_BELUM_BAYAR, STATUS_DITOLAK, STATUS_KEDALUWARSA, STATUS_MENUNGGU_VERIFIKASI
 from pesanan_permukaan import RUTE_MURID
 
@@ -43,7 +45,7 @@ def test_bayar_memuat_urutan_mockup_dan_total_dari_baris():
     assert urutan == sorted(urutan)
     teks = _teks(html)
     assert "−Rp49.000" in teks and "Total Rp591.000" in teks and byr.angka_sorot(591017) in html
-    assert "3 Desember 2026 pukul 09.00 WIB" in teks and "JM-AAA-111" in teks and "Kelas 4" in teks
+    assert "Batas waktu 3 Des 2026, 09.00 WIB." in teks and "JM-AAA-111" in teks and "Kelas 4" in teks
     assert 'action="/murid/paket/bukti?kode=private"' in html and 'enctype="multipart/form-data"' in html
     assert 'class="by-tahap"' not in html
 
@@ -131,7 +133,7 @@ def test_peta_belum_ada_tagihan_satu_tombol_tampilkan_rekening():
 def test_peta_tagihan_ada_nominal_dari_ledger_dan_unggah_ke_rute_murid():
     html = byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID, "Anak Sintetis"))
     assert byr.angka_sorot(49123) in html and 'action="/murid/pesanan/bukti"' in html and 'value="tok.bukti"' in html
-    assert "QRIS" not in html and "Laporan Peta Kemampuan langsung terbit" in html
+    assert "QRIS" not in html and "Laporan Peta Kemampuan Anak Sintetis langsung terbit." in html
 
 
 def test_peta_menunggu_dan_ditolak_dipetakan_status_lain_tidak():
@@ -199,14 +201,44 @@ def test_halaman_status_murid_memakai_catatan_refund_ringkas():
 def test_daftar_tahap_memuat_jam_tagihan_bukti_dan_putusan():
     waktu = ("2026-11-30T02:00:00", "2026-11-30T02:12:00", "2026-11-30T04:40:00")
     periksa = _teks(byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None, waktu=waktu)))
-    assert "30 November 2026 pukul 09.00 WIB" in periksa and "30 November 2026 pukul 09.12 WIB" in periksa
+    assert "30 Nov, 09.00 WIB" in periksa and "30 Nov, 09.12 WIB" in periksa
     assert byr.COPY_BIASANYA in periksa
     tolak = _teks(byr.isi(_data(tahap=byr.TAHAP_TOLAK, waktu=waktu)))
-    assert "Ditolak · 30 November 2026 pukul 11.40 WIB" in tolak
+    assert "Ditolak · 30 Nov, 11.40 WIB" in tolak
     lunas = _teks(byr.isi(_data(tahap=byr.TAHAP_LUNAS, waktu=waktu, lunas=("Lunas", ""))))
-    assert "Disetujui · 30 November 2026 pukul 11.40 WIB" in lunas
+    assert "Disetujui · 30 Nov, 11.40 WIB" in lunas
     tanpa = _teks(byr.isi(_data(tahap=byr.TAHAP_PERIKSA, form_unggah=None)))
     assert " WIB" not in tanpa.split("Tagihan dibuat", 1)[1].split("Diperiksa tim", 1)[0]
+
+
+def test_tanggal_jam_dan_jam_pendek_wib_memakai_bulan_singkat():
+    assert byr.tanggal_jam_wib(BATAS) == "3 Des 2026, 09.00 WIB"
+    assert byr.jam_pendek_wib("2026-11-30T02:12:00") == "30 Nov, 09.12 WIB"
+
+
+def _blok_css(css, selektor):
+    awal = css.index(selektor + " {")
+    return css[awal:css.index("}", awal)]
+
+
+def test_logo_bilah_bayar_menang_atas_gaya_shell_dan_ikon_maks_24px():
+    blok = _blok_css(GAYA_PEMBAYARAN, ".murid-topbar-st.by-topbar .murid-brand-st")
+    assert "font: 800 1rem/" in blok and "letter-spacing: normal" in blok and "gap: 6px" in blok
+    assert "min-height: auto" in blok
+    ikon = _blok_css(GAYA_PEMBAYARAN, ".murid-topbar-st.by-topbar .murid-brand-st img")
+    assert "max-width: 24px" in ikon and "max-height: 24px" in ikon
+
+
+def test_unggah_teks_bantuan_tidak_tebal_dan_judul_tetap_tebal():
+    blok = _blok_css(GAYA_PEMBAYARAN, ".lg-isi .by-unggah > span:not(.by-unggah-nama)")
+    assert "font-weight: 400" in blok and "font-size: inherit" in blok and f"color: {T.TEKS_VARIAN}" in blok
+    assert "font-size: .8rem" in _blok_css(GAYA_PEMBAYARAN, ".by-unggah")
+
+
+def test_peta_keterangan_lalu_memakai_nama_anak_atau_anak():
+    html = _teks(byr.isi(pesanan_pembayaran.pembayaran(_tampil(), REK_PETA, _token, RUTE_MURID)))
+    assert "Laporan Peta Kemampuan anak langsung terbit." in html
+    assert "tidak dapat dikembalikan" in html
 
 
 def test_pembaca_waktu_galat_atau_tanpa_baris_kosong():

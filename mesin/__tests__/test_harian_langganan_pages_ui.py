@@ -131,7 +131,7 @@ def test_tagihan_memakai_susunan_pembayaran_bersama_dengan_nominal_sorot():
     assert byr.COPY_PERSIS in html and ">Pembayaran</h1>" in html and "Latihan Harian, 1 bulan" in _teks(html)
     assert 'class="by-tahap"' not in html and "Pilih Bulanan" not in html
     assert "Bank Contoh" in html and "1234 5678 90" in html and "PT Contoh Sintetis" in html
-    assert "25 November 2026 pukul 10.00 WIB" in _teks(html) and "lg-kertas" in html
+    assert "Batas waktu 25 Nov 2026, 10.00 WIB." in _teks(html) and "lg-kertas" in html
 
 
 def test_tagihan_form_unggah_tetap_fungsional():

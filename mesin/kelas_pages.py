@@ -98,23 +98,33 @@ COPY_DIBATALKAN_ISI = "Tagihan ini sudah dihapus. Pilih paket lagi bila masih in
 COPY_TOTAL_TRANSFER = "Total transfer:"
 # Halaman Pembayaran (susunan bersama `pembayaran_pages`, mockup 30 Nov 2026)
 COPY_RINCI_ISI = "Isi paket"
+COPY_RINCI_GURU = "Guru"
+COPY_RINCI_DIPILIH_SISTEM = "Dipilihkan sistem sesuai kelas"
 COPY_RINCI_JADWAL = "Jadwal"
 COPY_RINCI_KELOMPOK = "Kelompok"
-COPY_RINCI_TEMPAT = "Tempat"
-COPY_RINCI_ONLINE = "Online lewat Zoom atau Google Meet"
+COPY_RINCI_MENGIKUTI = "Mengikuti kelompok"
 COPY_RINCI_SETELAH_LUNAS = "Dipilih setelah lunas"
 COPY_POTONGAN_PETA = "Potongan Peta Kemampuan"
 COPY_INFO_POTONGAN = "Potongan terpasang karena Peta Kemampuan %s sudah lunas."
-COPY_INFO_HARGA_NORMAL = "Harga normal, tanpa potongan Peta Kemampuan."
+COPY_INFO_HARGA_NORMAL = "Belum punya Peta Kemampuan, jadi harga normal."
 COPY_INFO_LANJUTAN = "Paket lanjutan. Potongan Peta Kemampuan hanya untuk paket pertama."
 COPY_KET_LANJUTAN = "Paket lanjutan"
 COPY_RINCI_GURU_SEKARANG = "Guru sekarang"
-COPY_AWAL_LALU = "Setelah lunas: "
-COPY_LALU_PRIVATE = (COPY_AWAL_LALU + "atur jadwal", "Pilih hari dan jam belajar di halaman paket.")
-COPY_LALU_MINI = (COPY_AWAL_LALU + "pilih kelompok", "Pilih kelompok Mini Class yang masih ada kursi.")
+COPY_LALU_PRIVATE = ("Setelah lunas: pilih jadwal", "Pilih 2 hari dan jam dari guru yang masih kosong.")
+COPY_LALU_MINI = ("Setelah lunas: pilih kelompok", "Pilih kelompok %s yang masih ada kursi.")
+COPY_LALU_MINI_TANPA_KELAS = ("Setelah lunas: pilih kelompok", "Pilih kelompok yang masih ada kursi.")
+COPY_TAHAP_LANJUT_PRIVATE = "Lunas, lanjut pilih jadwal"
+COPY_TAHAP_LANJUT_MINI = "Lunas, lanjut pilih kelompok"
+COPY_LALU_LANJUTAN = ("Setelah lunas: kembali ke halaman orang tua", "Jadwal paket lanjutan tampil di halaman orang tua.")
+COPY_TAHAP_LANJUTAN = "Lunas, paket lanjutan aktif"
 COPY_LUNAS_JUDUL = "Pembayaran lunas"
+COPY_LUNAS_PRIVATE = "Sekarang pilih jadwal private %s."
+COPY_LUNAS_MINI = "Sekarang pilih kelompok Mini Class %s."
 COPY_AKTIF_SAMPAI = "Paket aktif sampai %s."
-COPY_TOMBOL_LANJUT = "Lanjut ke halaman paket"
+COPY_TOMBOL_JADWAL = "Pilih jadwal"
+COPY_TOMBOL_KELOMPOK = "Pilih kelompok"
+COPY_TOMBOL_ORTU_LANJUT = "Kembali ke halaman orang tua"
+_NAMA_BAYAR = {k.KODE_PRIVATE: "Kelas private", k.KODE_MINI: "Mini Class"}
 _LABEL_MODE = {k.MODE_ONLINE: "Belajar online", k.MODE_OFFLINE: "Tatap muka (offline)"}
 _STATUS = {k.STATUS_BELUM_BAYAR: ("kuning", "Menunggu pembayaran"),
            k.STATUS_MENUNGGU: ("kuning", "Menunggu verifikasi"),
@@ -322,17 +332,25 @@ def _boleh_hapus_tagihan(tagihan: k.TagihanKelas, boleh_hapus: bool) -> bool:
     return boleh_hapus and tagihan.status == k.STATUS_BELUM_BAYAR and not tagihan.jumlah_bukti
 
 
+def _teks_tautan_tagihan(tagihan: k.TagihanKelas) -> str:
+    """Teks tombol utama per keadaan: bayar, lihat status (menunggu), atau unggah ulang (ditolak)."""
+    if tagihan.status == k.STATUS_MENUNGGU:
+        return COPY_TAGIHAN_LIHAT
+    if tagihan.status == k.STATUS_DITOLAK:
+        return COPY_TOMBOL_UNGGAH_ULANG
+    return COPY_TAUTAN_TAGIHAN
+
+
 def _kartu_tagihan(tagihan: k.TagihanKelas, boleh_hapus: bool) -> str:
-    """Kartu satu tagihan terbuka di atas daftar: paket, total transfer, status (teks), batas waktu, dan tautan per kode."""
+    """Kartu satu tagihan terbuka di atas daftar: nama paket, lencana status (teks), satu tombol ke halaman tagihan,
+    dan tautan hapus bila diizinkan. Nominal dan batas waktu ada di halaman Pembayaran, bukan di kartu ini."""
     nada, teks = _label_status(tagihan)
     kode = _e(tagihan.kode_paket)
-    tautan = f'<a href="{RUTE_TAGIHAN}?kode={kode}">{_e(COPY_TAUTAN_TAGIHAN)}</a>'
-    if _boleh_hapus_tagihan(tagihan, boleh_hapus):
-        tautan += f' · <a href="{RUTE_HAPUS}?kode={kode}">{_e(COPY_TAUTAN_HAPUS)}</a>'
-    batas = _baris("Batas waktu", waktu_wib(tagihan.kedaluwarsa)) if tagihan.kedaluwarsa else ""
-    return _kartu(f'<h2>{_e(k.ambil(tagihan.kode_paket).nama)}</h2>{C.lencana(teks, nada)}'
-                  f'<p class="lg-kecil">{_e(COPY_TOTAL_TRANSFER)}</p>'
-                  f'<p class="lg-nominal"><strong>{_e(rupiah(tagihan.total))}</strong></p>{batas}<p>{tautan}</p>')
+    tombol = (f'<a class="ceria-tombol by-tombol" href="{RUTE_TAGIHAN}?kode={kode}">'
+              f'{_e(_teks_tautan_tagihan(tagihan))}</a>')
+    hapus = (f'<p class="lg-kecil"><a href="{RUTE_HAPUS}?kode={kode}">{_e(COPY_TAUTAN_HAPUS)}</a></p>'
+             if _boleh_hapus_tagihan(tagihan, boleh_hapus) else "")
+    return _kartu(f'<h2>{_e(k.ambil(tagihan.kode_paket).nama)}</h2>{C.lencana(teks, nada)}<p>{tombol}</p>{hapus}')
 
 
 def halaman_pilih_paket(kartu: Sequence[k.KartuPaket], tagihan_terbuka: Sequence[k.TagihanKelas],
@@ -408,22 +426,43 @@ def _rekening_baris(rekening: str) -> tuple:
     return tuple(hasil)
 
 
-def _keterangan_paket(paket: k.PaketBelajar) -> str:
-    if paket.kode == k.KODE_MINI and paket.kuota:
-        return f"Kelas kecil, maksimal {paket.kuota} anak · {_LABEL_MODE.get(paket.mode, paket.mode)}"
-    return f"Satu guru untuk satu anak · {_LABEL_MODE.get(paket.mode, paket.mode)}"
+_MINGGU_PER_BULAN = 4  # paket 1 bulan: pertemuan dibagi empat minggu untuk kalimat "N× seminggu"
+
+
+def _nama_bayar(paket: k.PaketBelajar) -> str:
+    """Nama produk di halaman Pembayaran; katalog (`paket.nama`) dan halaman lain tidak berubah."""
+    return _NAMA_BAYAR.get(paket.kode, paket.nama)
+
+
+def _keterangan_paket(paket: k.PaketBelajar, nama_anak: str) -> str:
+    if paket.kode == k.KODE_MINI:
+        if not paket.kuota:
+            return "Kelas kecil"
+        return f"Kelas kecil, maksimal {paket.kuota} anak seumuran"
+    anak = nama_anak or "anak"
+    cara = "online" if paket.mode == k.MODE_ONLINE else "tatap muka"
+    return f"1 guru untuk {anak}, {paket.pertemuan // _MINGGU_PER_BULAN}× seminggu, {cara}"
 
 
 def _rincian_paket(paket: k.PaketBelajar) -> tuple:
     isi = (COPY_RINCI_ISI, f"{paket.pertemuan} pertemuan × {paket.menit} menit")
     if paket.kode == k.KODE_MINI:
-        return (isi, (COPY_RINCI_KELOMPOK, COPY_RINCI_SETELAH_LUNAS), (COPY_RINCI_TEMPAT, COPY_RINCI_ONLINE))
-    return (isi, (COPY_RINCI_JADWAL, COPY_RINCI_SETELAH_LUNAS), (COPY_RINCI_TEMPAT, COPY_RINCI_ONLINE))
+        return (isi, (COPY_RINCI_KELOMPOK, COPY_RINCI_SETELAH_LUNAS), (COPY_RINCI_JADWAL, COPY_RINCI_MENGIKUTI))
+    return (isi, (COPY_RINCI_GURU, COPY_RINCI_DIPILIH_SISTEM), (COPY_RINCI_JADWAL, COPY_RINCI_SETELAH_LUNAS))
+
+
+def _rincian_lanjutan(paket: k.PaketBelajar, guru_lanjutan: Optional[str]) -> tuple:
+    """Paket lanjutan: guru paket sekarang sebagai info (tanpa janji slot ditahan) menggantikan baris Guru."""
+    rincian = _rincian_paket(paket)
+    if not guru_lanjutan:
+        return rincian
+    tanpa_guru = tuple(baris for baris in rincian if baris[0] != COPY_RINCI_GURU)
+    return tanpa_guru + ((COPY_RINCI_GURU_SEKARANG, guru_lanjutan),)
 
 
 def _baris_bayar(tagihan: k.TagihanKelas, paket: k.PaketBelajar) -> tuple:
     r = tagihan.rincian
-    baris = [(f"{paket.nama}, {paket.pertemuan} pertemuan", r.harga_dasar)]
+    baris = [(f"{_nama_bayar(paket)}, {paket.pertemuan} pertemuan", r.harga_dasar)]
     if r.potongan_deposit:
         baris.append((COPY_POTONGAN_PETA, -r.potongan_deposit))
     return tuple(baris)
@@ -437,26 +476,42 @@ def _info_bayar(tagihan: k.TagihanKelas, nama_anak: str, lanjutan: bool) -> tupl
     return "kuning", COPY_INFO_HARGA_NORMAL
 
 
-def _rincian_lanjutan(paket: k.PaketBelajar, guru_lanjutan: Optional[str]) -> tuple:
-    """Paket lanjutan: guru paket sekarang sebagai info (tanpa janji slot ditahan); paket pertama: rincian biasa."""
-    rincian = _rincian_paket(paket)
-    if not guru_lanjutan:
-        return rincian
-    return rincian + ((COPY_RINCI_GURU_SEKARANG, guru_lanjutan),)
-
-
 _TAHAP_KELAS = {k.STATUS_BELUM_BAYAR: byr.TAHAP_BAYAR, k.STATUS_MENUNGGU: byr.TAHAP_PERIKSA,
                 k.STATUS_DITOLAK: byr.TAHAP_TOLAK, k.STATUS_AKTIF: byr.TAHAP_LUNAS}
 
 
-def _setelah_lunas(paket: k.PaketBelajar) -> tuple:
-    return COPY_LALU_MINI if paket.kode == k.KODE_MINI else COPY_LALU_PRIVATE
+def _setelah_lunas(paket: k.PaketBelajar, kelas_label: str) -> tuple:
+    if paket.kode != k.KODE_MINI:
+        return COPY_LALU_PRIVATE
+    if not kelas_label:
+        return COPY_LALU_MINI_TANPA_KELAS
+    judul, kalimat = COPY_LALU_MINI
+    return judul, kalimat % kelas_label.lower()
+
+
+def _tahap_akhir(paket: k.PaketBelajar) -> str:
+    return COPY_TAHAP_LANJUT_MINI if paket.kode == k.KODE_MINI else COPY_TAHAP_LANJUT_PRIVATE
+
+
+def _sub_lunas(paket: k.PaketBelajar, nama_anak: str) -> str:
+    anak = nama_anak or "anak"
+    if paket.kode == k.KODE_MINI:
+        return COPY_LUNAS_MINI % anak
+    return COPY_LUNAS_PRIVATE % anak
+
+
+def _tombol_lunas_paket(paket: k.PaketBelajar, lanjutan: bool) -> tuple:
+    if lanjutan:
+        return COPY_TOMBOL_ORTU_LANJUT, pesanan_murid_pages.TUJUAN_ORANG_TUA
+    if paket.kode == k.KODE_MINI:
+        return COPY_TOMBOL_KELOMPOK, RUTE
+    return COPY_TOMBOL_JADWAL, RUTE
 
 
 def _kalimat_lunas(tagihan: k.TagihanKelas, lanjut: str) -> str:
     if not tagihan.berakhir:
         return lanjut
-    return f"{COPY_AKTIF_SAMPAI % _tanggal(tagihan.berakhir)} {lanjut}"
+    return f"{COPY_AKTIF_SAMPAI % _tanggal(tagihan.berakhir)} {lanjut}".rstrip()
 
 
 def _info_selesai(tagihan: k.TagihanKelas) -> tuple:
@@ -475,17 +530,18 @@ def _pembayaran_kelas(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: 
                               COPY_TOMBOL_UNGGAH_ULANG if tagihan.status == k.STATUS_DITOLAK else COPY_TOMBOL_UNGGAH)
     lanjutan = guru_lanjutan is not None
     info = _info_selesai(tagihan) if tahap == byr.TAHAP_SELESAI else _info_bayar(tagihan, nama_anak, lanjutan)
-    lalu = _setelah_lunas(paket)
-    keterangan = (COPY_KET_LANJUTAN + " · " if lanjutan else "") + _keterangan_paket(paket)
+    keterangan = (COPY_KET_LANJUTAN + " · " if lanjutan else "") + _keterangan_paket(paket, nama_anak)
     tautan = () if lanjutan else (("Ganti pilihan kelas", RUTE),)
+    sub_lunas = "" if lanjutan else _sub_lunas(paket, nama_anak)
     return byr.Pembayaran(
-        produk=paket.nama, keterangan=keterangan, tahap=tahap, untuk=nama_anak, kelas=kelas_label,
+        produk=_nama_bayar(paket), keterangan=keterangan, tahap=tahap, untuk=nama_anak, kelas=kelas_label,
         kode_murid=kode_murid, ikon="kelas", rincian=_rincian_lanjutan(paket, guru_lanjutan),
         baris=_baris_bayar(tagihan, paket), info=info, nominal=tagihan.total, rekening=_rekening_baris(rekening),
-        batas=tagihan.kedaluwarsa or "", form_unggah=unggah, setelah_lunas=lalu,
-        tahap_akhir=lalu[0].replace(COPY_AWAL_LALU, "Lunas, "),
-        lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, lalu[1])), tombol_lunas=(COPY_TOMBOL_LANJUT, RUTE),
-        tautan=tautan, label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "")
+        batas=tagihan.kedaluwarsa or "", form_unggah=unggah,
+        setelah_lunas=COPY_LALU_LANJUTAN if lanjutan else _setelah_lunas(paket, kelas_label),
+        tahap_akhir=COPY_TAHAP_LANJUTAN if lanjutan else _tahap_akhir(paket), lunas=(COPY_LUNAS_JUDUL, _kalimat_lunas(tagihan, sub_lunas)),
+        tombol_lunas=_tombol_lunas_paket(paket, lanjutan), tautan=tautan,
+        label_selesai=_label_status(tagihan)[1] if tahap == byr.TAHAP_SELESAI else "")
 
 
 def halaman_tagihan(tagihan: k.TagihanKelas, paket: k.PaketBelajar, rekening: str,

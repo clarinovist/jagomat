@@ -51,7 +51,7 @@ def dua(kidup):
 def test_daftar_selalu_tampil_dengan_dua_kartu_tagihan_dan_tanpa_id_order(kidup, dua):
     isi = halaman(kidup, dua)
     assert TAUTAN_MINI in isi and TAUTAN_PRIVATE in isi
-    assert _rupiah(_total("mini")) in _teks(isi) and _rupiah(_total("private")) in _teks(isi)
+    assert _rupiah(_total("mini")) not in _teks(isi) and _rupiah(_total("private")) not in _teks(isi)
     assert isi.count(KARTU_DI_ATAS) == 2 and 'action="/murid/paket/buat"' not in isi
     assert "kor_" not in isi
 
@@ -95,7 +95,7 @@ def test_tagihan_tanpa_tagihan_terbuka_404_identik_dan_tanpa_id(kidup, dua):
 
 def test_unggah_masuk_ke_tagihan_paket_yang_dipilih_walau_mini_terbaru(kidup, dua):
     kode, _, tajuk = unggah(kidup, dua, JPEG, kode="private")
-    assert (kode, tajuk["Location"]) == (303, M)
+    assert (kode, tajuk["Location"]) == (303, M + "/tagihan?kode=private")
     assert _paket_bukti() == ["private"]
     assert unggah(kidup, dua, PNG, kode="mini")[0] == 303
     assert _paket_bukti() == ["private", "mini"]

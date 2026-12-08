@@ -34,7 +34,7 @@ COPY_TOMBOL_TAGIHAN = "Tampilkan rekening dan nominal"
 COPY_PENGANTAR_TAGIHAN = "Tekan tombol di bawah untuk melihat rekening dan nominal persis yang harus Anda transfer."
 COPY_TOMBOL_UNGGAH = "Unggah bukti"
 COPY_TOMBOL_UNGGAH_ULANG = "Unggah ulang bukti"
-COPY_LALU = ("Setelah lunas: buka laporan", "Laporan Peta Kemampuan langsung terbit di halaman Ayah/Bunda.")
+COPY_LALU = ("Setelah lunas: buka laporan", "Laporan Peta Kemampuan %s langsung terbit.")
 COPY_TAHAP_AKHIR = "Laporan terbit"
 COPY_KEMBALI_ORTU = "Kembali ke halaman Ayah/Bunda"
 COPY_LUNAS_JUDUL = "Laporan %s sudah terbit"
@@ -93,7 +93,8 @@ def pembayaran(tampil, rekening, token_untuk, rute: Rute, nama_anak: str = "", k
         kelas=kelas, kode_murid=kode_murid, ikon="peta", rincian=COPY_RINCIAN, baris=((COPY_BARIS, RUPIAH_PAKET),),
         info=("hijau", info_teks), nominal=tampil.nominal, rekening=_rekening(rekening), batas=tampil.kedaluwarsa,
         alasan_tolak=tampil.alasan_tolak or "", form_tagihan=form_tagihan, form_unggah=unggah,
-        catatan_bayar=_catatan(tampil, unggah), setelah_lunas=COPY_LALU, tahap_akhir=COPY_TAHAP_AKHIR)
+        catatan_bayar=_catatan(tampil, unggah), setelah_lunas=(COPY_LALU[0], COPY_LALU[1] % anak),
+        tahap_akhir=COPY_TAHAP_AKHIR)
 
 
 def pembayaran_lunas(nama_anak: str = "", kelas: str = "", kode_murid: str = "") -> byr.Pembayaran:

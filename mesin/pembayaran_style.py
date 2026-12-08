@@ -14,7 +14,9 @@ GAYA_PEMBAYARAN = f"""
 @media (max-width: {T.ANAK_BATAS_HP}) {{
   .murid-topbar-st.by-topbar {{ margin: -{T.SP_4} -{T.SP_4} {T.SP_3}; }}
 }}
-.by-topbar .murid-brand-st {{ font-size: 1rem; min-height: auto; }}
+.murid-topbar-st.by-topbar .murid-brand-st {{ font: 800 1rem/1.4 {T.FONT_HEADLINE}; letter-spacing: normal; gap: 6px;
+  min-height: auto; }}
+.murid-topbar-st.by-topbar .murid-brand-st img {{ width: auto; height: auto; max-width: 24px; max-height: 24px; }}
 .by-topbar-kanan {{ margin-left: auto; font-size: .78rem; color: {T.TEKS_VARIAN}; text-align: right; line-height: 1.25; }}
 .by-topbar-kanan b {{ display: block; font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; font-size: .84rem; }}
 .by-topbar-kanan span {{ display: block; }}
@@ -65,6 +67,7 @@ GAYA_PEMBAYARAN = f"""
 .by-unggah:focus-within {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px;
   border-color: {T.AKSEN_TEAL_TUA}; background: {T.ANAK_AKSEN_LATAR}; }}
 .by-unggah b {{ font-family: {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; font-size: .9rem; }}
+.lg-isi .by-unggah > span:not(.by-unggah-nama) {{ font-weight: 400; font-size: inherit; color: {T.TEKS_VARIAN}; }}
 .by-unggah-nama {{ font-weight: 700; color: {T.AKSEN_TEAL_TUA}; word-break: break-word; }}
 .by-input-berkas {{ position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; border: 0; }}
