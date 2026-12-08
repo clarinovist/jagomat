@@ -395,14 +395,25 @@ def _tindakan_gabungan(x) -> str:
         e(admin_pembayaran_semua.jalur_tagihan(kode)), e(x.tindakan))
 
 
-def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
-    """Daftar ringkas lintas jurnal: chip Jenis beserta jumlah, saringan tanggal WIB, dan tabel tanpa kartu judul.
+JUDUL_GALAT_RIWAYAT = "Riwayat tidak bisa dimuat"
+KALIMAT_GALAT_RIWAYAT = "Coba lagi."
 
-    `hasil` berasal dari ``admin_riwayat_gabungan``; modul ini sengaja tidak mengimpor
-    pembacanya supaya pembaca tetap bebas memakai label di sini tanpa impor berputar.
-    Jumlah "N hasil" hanya dari pager di kaki tabel, tidak ganda di kepala.
-    """
-    filter_data = _filter_bersih(filter_data, ("jenis", "mulai", "selesai", "oleh"))
+
+def _galat_total(hasil) -> bool:
+    """Semua sumber gagal dibaca (ada sumber yang dilewati dan tak ada satu baris pun): kartu galat, bukan tabel."""
+    return bool(getattr(hasil, "dilewati", ()) or ()) and not hasil.item
+
+
+def _catatan_sumber(hasil) -> str:
+    """Nama sumber yang tidak terbaca; bila sebagian, sumber lain tetap tampil."""
+    dilewati = getattr(hasil, "dilewati", ()) or ()
+    if not dilewati:
+        return ""
+    akhir = "Sumber lain tetap ditampilkan." if hasil.item else "Tidak ada sumber yang terbaca."
+    return '<p class="admin-meta admin-kartu-catatan">Sumber tidak terbaca: %s. %s</p>' % (e(", ".join(dilewati)), akhir)
+
+
+def _tabel_riwayat(hasil, filter_data) -> str:
     baris = "".join(
         '<tr><td data-l="Waktu">%s</td><td data-l="Jenis">%s</td><td data-l="Tindakan">%s</td>'
         '<td data-l="Oleh">%s</td></tr>' % (
@@ -415,25 +426,34 @@ def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
         % ("".join(_kepala("Waktu", "Jenis", "Tindakan", "Oleh")), baris)
     ) if hasil.item else admin_pola.kosong(
         "Belum ada tindakan", "Tindakan admin tercatat di sini sejak fitur riwayat aktif.")
+    kaki = pager(
+        section="riwayat", halaman=hasil.halaman, jumlah_halaman=hasil.jumlah_halaman,
+        total=hasil.total, filter_data=dict(filter_data, sumber="gabungan"), via_post=False)
+    return '<section class="admin-kartu admin-kartu-tabel">%s<div class="admin-kartu-kaki">%s</div></section>' % (isi, kaki)
+
+
+def render_riwayat_gabungan(hasil, *, filter_data=None) -> str:
+    """Daftar ringkas lintas jurnal: chip Jenis beserta jumlah, saringan tanggal WIB, dan tabel tanpa kartu judul.
+
+    `hasil` berasal dari ``admin_riwayat_gabungan``; modul ini sengaja tidak mengimpor
+    pembacanya supaya pembaca tetap bebas memakai label di sini tanpa impor berputar.
+    Jumlah "N hasil" hanya dari pager di kaki tabel, tidak ganda di kepala. Bila semua sumber gagal, yang tampil
+    hanya kartu galat "Riwayat tidak bisa dimuat" (mockup) beserta nama sumbernya.
+    """
+    filter_data = _filter_bersih(filter_data, ("jenis", "mulai", "selesai", "oleh"))
+    catatan_sumber = _catatan_sumber(hasil)
+    if _galat_total(hasil):
+        return admin_pola.galat_kartu(JUDUL_GALAT_RIWAYAT, KALIMAT_GALAT_RIWAYAT) + catatan_sumber
     form = _form_filter(
         _hidden(section="riwayat", sumber="gabungan"),
-        '<label>Dari (WIB)<input type="date" name="mulai" value="%s"></label>'
-        '<label>Sampai (WIB)<input type="date" name="selesai" value="%s"></label>'
+        '<label>Dari<input type="date" name="mulai" value="%s"></label>'
+        '<label>Sampai<input type="date" name="selesai" value="%s"></label>'
         '<label>Pengelola<input name="oleh" maxlength="80" value="%s"></label>' % (
             e(filter_data.get("mulai", "")), e(filter_data.get("selesai", "")),
             e(filter_data.get("oleh", ""))),
         "Saring", kartu=False,
     )
-    dilewati = getattr(hasil, "dilewati", ()) or ()
-    catatan_galat = (
-        '<p class="admin-meta admin-kartu-catatan">Sumber tidak terbaca: %s. '
-        'Sumber lain tetap ditampilkan.</p>' % e(", ".join(dilewati)) if dilewati else ""
-    )
-    kaki = pager(
-        section="riwayat", halaman=hasil.halaman, jumlah_halaman=hasil.jumlah_halaman,
-        total=hasil.total, filter_data=dict(filter_data, sumber="gabungan"), via_post=False)
     return (
-        _chip_jenis_gabungan(filter_data, hasil.hitung) + form
-        + '<section class="admin-kartu admin-kartu-tabel">%s<div class="admin-kartu-kaki">%s</div></section>' % (isi, kaki)
-        + CATATAN_GABUNGAN + catatan_galat
+        _chip_jenis_gabungan(filter_data, hasil.hitung) + form + _tabel_riwayat(hasil, filter_data)
+        + CATATAN_GABUNGAN + catatan_sumber
     )

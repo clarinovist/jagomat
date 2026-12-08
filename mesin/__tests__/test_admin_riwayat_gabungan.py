@@ -179,6 +179,36 @@ def test_status_guru_yang_jurnalnya_rusak_dilewati_tanpa_menggagalkan_daftar(mon
     assert "detail internal" not in halaman and "Bukti transfer disetujui" in halaman
 
 
+def test_semua_sumber_gagal_tampil_kartu_galat_riwayat_bukan_tabel(monkeypatch):
+    # Arrange
+    def _rusak(*args):
+        raise OSError("jurnal tidak terbaca")
+
+    for nama in ("baca_akun", "baca_sakelar", "baca_harga", "baca_bukti", "baca_guru", "baca_jadwal",
+                 "baca_batch", "baca_ai"):
+        monkeypatch.setattr(G, nama, _rusak)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert "Riwayat tidak bisa dimuat" in halaman and 'role="alert"' in halaman and "Coba lagi." in halaman
+    assert "<table" not in halaman and "Sumber tidak terbaca: Akun" in halaman
+    assert "jurnal tidak terbaca" not in halaman
+
+
+def test_filter_riwayat_memakai_label_dari_dan_sampai(monkeypatch):
+    # Arrange
+    _sintetis(monkeypatch)
+
+    # Act
+    halaman = H.render_riwayat_gabungan(G.saring(G.kumpulkan()), filter_data={})
+
+    # Assert
+    assert '<label>Dari<input type="date" name="mulai"' in halaman
+    assert '<label>Sampai<input type="date" name="selesai"' in halaman
+
+
 def test_daftar_gabungan_memuat_chip_dan_entri_dari_tiap_jenis(monkeypatch):
     # Arrange
     _sintetis(monkeypatch)
