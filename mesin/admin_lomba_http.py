@@ -211,7 +211,8 @@ def _get(penangan, principal, jenis: str, id_event: Optional[str]) -> None:
         if tab == halaman.TAB_BANK:
             _kirim(penangan, principal, _isi_bank(penangan, principal, hasil))
         else:
-            daftar = halaman.halaman_daftar(store.daftar_event(), store.jumlah_penugasan_aktif(), _hari_ini(_kini()))
+            daftar = halaman.halaman_daftar(store.daftar_event(), store.jumlah_penugasan_aktif(),
+                                            _hari_ini(_kini()), ringkasan_bank=BANK.ringkas(BANK.BANK_BAWAAN))
             _kirim(penangan, principal, daftar, aksi_header=halaman.aksi_kepala_daftar())
     elif jenis == JENIS_BARU:
         _kueri_kosong(penangan)

@@ -14,7 +14,7 @@ from test_admin_lomba import (  # noqa: F401
 
 HARI_INI = datetime.date(2026, 12, 2)
 ID_ARSIP = "arsip_uji_lomba"
-KOLOM_TABEL = ["Event", "Tanggal lomba", "Bank soal", "Anak", "Status", "Aksi"]
+KOLOM_TABEL = ["Event", "Tanggal lomba", "Bank soal", "Anak", "Status"]
 POLA_TH = re.compile(r"<th[^>]*>([^<]*)</th>")
 POLA_BARIS = re.compile(r"<tr>.*?</tr>", re.S)
 
@@ -46,7 +46,7 @@ def _tombol_simpan(isi):
 
 # --- E1: tabel daftar (pages) -------------------------------------------------------------------
 
-def test_tabel_memakai_enam_kolom_dalam_satu_tabel():
+def test_tabel_memakai_lima_kolom_dalam_satu_tabel():
     isi = halaman.halaman_daftar([_event("aktif_uji", "Aktif Uji", "aktif", "2026-12-12")], {}, HARI_INI)
 
     assert isi.count("<table") == 1
@@ -108,8 +108,8 @@ def test_aksi_ubah_untuk_aktif_dan_draf_lihat_untuk_arsip():
 
     isi = halaman.halaman_daftar(baris, {}, HARI_INI)
 
-    assert ">Ubah</a>" in _baris_html(isi, "aktif_uji") and ">Ubah</a>" in _baris_html(isi, "draf_uji")
-    assert ">Lihat</a>" in _baris_html(isi, "arsip_uji") and ">Ubah</a>" not in _baris_html(isi, "arsip_uji")
+    assert f'href="{RUTE}/aktif_uji"' in _baris_html(isi, "aktif_uji") and f'href="{RUTE}/draf_uji"' in _baris_html(isi, "draf_uji")
+    assert f'href="{RUTE}/arsip_uji"' in _baris_html(isi, "arsip_uji") and "Aksi" not in _baris_html(isi, "arsip_uji")
 
 
 def test_kalimat_alur_status_tampil_di_bawah_tabel():
@@ -208,7 +208,7 @@ def test_arsip_http_punya_tautan_lihat_dan_halaman_tanpa_form_ubah(server):
     kode_halaman, isi_halaman, _tajuk = _get(server, f"{RUTE}/{ID_ARSIP}", cookie)
 
     # Assert
-    assert kode == 200 and ">Lihat</a>" in _baris_html(isi, ID_ARSIP)
+    assert kode == 200 and f'href="{RUTE}/{ID_ARSIP}"' in _baris_html(isi, ID_ARSIP)
     assert kode_halaman == 200
     assert f'action="{RUTE}/{ID_ARSIP}"' not in isi_halaman
     assert f'action="{RUTE}/{ID_ARSIP}/status"' in isi_halaman

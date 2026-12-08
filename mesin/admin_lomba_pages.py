@@ -56,6 +56,8 @@ COPY_ID_TIDAK_BISA_DIUBAH = "Id tidak bisa diubah setelah event dibuat."
 COPY_DAFTAR_KOSONG = "Belum ada event lomba. Buat event pertama."
 COPY_ALUR_STATUS = ("Status: Draf (belum tampil ke siapa pun) → Aktif (anak bisa berlatih) → "
                     "Arsip (setelah tanggal lomba; riwayat anak tetap tersimpan).")
+COPY_BANK_RINGKAS = ("Bank baru disusun dari contoh soal yang diunggah, lalu Pemilik memilih jenis soal "
+                    "baru yang dibuat.")
 COPY_BARU = ("Simpan sebagai draf membuat event belum tampil ke siapa pun. "
              "Simpan dan aktifkan langsung membuat event aktif.")
 COPY_NAMA_EVENT = "Tampil ke admin, guru, dan orang tua. Tidak tampil ke anak."
@@ -145,20 +147,19 @@ def _baris_kecil(teks: str) -> str:
 
 
 def _baris_event(baris: Mapping, jumlah_anak: int, hari_ini: datetime.date) -> str:
+    """Satu event: nama adalah tautan ke detail (Ubah, atau Lihat bila arsip); tanpa kolom Aksi (mockup)."""
     kini = baris["status"]
-    arsip = kini == st.STATUS_ARSIP
-    sisa = "" if arsip else _hari_lagi(baris["tanggal"], hari_ini)
-    return ('<tr><td data-l="Event"><b>%s</b>%s</td>'
+    sisa = "" if kini == st.STATUS_ARSIP else _hari_lagi(baris["tanggal"], hari_ini)
+    nama = '<a class="admin-tautan" href="%s/%s"><b>%s</b></a>' % (RUTE, e(baris["id"]), e(baris["nama"]))
+    return ('<tr><td data-l="Event">%s%s</td>'
             '<td data-l="Tanggal lomba">%s%s</td>'
             '<td data-l="Bank soal">%s</td>'
             '<td data-l="Anak" data-angka>%d</td>'
-            '<td data-l="Status">%s</td>'
-            '<td data-l="Aksi"><a class="admin-tautan" href="%s/%s">%s</a></td></tr>'
-            % (e(baris["nama"]), _baris_kecil(baris["keterangan"] or ""),
+            '<td data-l="Status">%s</td></tr>'
+            % (nama, _baris_kecil(baris["keterangan"] or ""),
                e(_tanggal_teks(baris["tanggal"])), _baris_kecil(sisa),
                e(_nama_bank(baris["bank_id"])), jumlah_anak,
-               chip(LABEL_STATUS[kini], NADA_STATUS[kini]),
-               RUTE, e(baris["id"]), "Lihat" if arsip else "Ubah"))
+               chip(LABEL_STATUS[kini], NADA_STATUS[kini])))
 
 
 def _tabel_event(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_ini: datetime.date) -> str:
@@ -167,7 +168,7 @@ def _tabel_event(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_
     isi = "".join(_baris_event(b, jumlah_anak.get(b["id"], 0), hari_ini) for b in terurut)
     return ('<div class="admin-tabel-wrap admin-lomba-tabel"><table class="admin-tabel admin-tabel-kartu"><thead><tr>'
             '<th>Event</th><th>Tanggal lomba</th><th>Bank soal</th><th data-angka>Anak</th>'
-            '<th>Status</th><th>Aksi</th></tr></thead><tbody>%s</tbody></table></div>' % isi)
+            '<th>Status</th></tr></thead><tbody>%s</tbody></table></div>' % isi)
 
 
 def _nama_bank(bank_id: Optional[str]) -> str:
@@ -188,12 +189,22 @@ def aksi_kepala_daftar() -> str:
     return '<a class="admin-tombol" href="%s">Buat event</a>' % RUTE_BARU
 
 
-def halaman_daftar(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_ini: datetime.date) -> str:
+def _kartu_bank(ringkas: Mapping) -> str:
+    """Kartu ringkas bank soal di bawah tabel event (mockup): jumlah jenis soal dan sebarannya dari katalog."""
+    sebaran = " · ".join("%s %d" % (BANK.LABEL_TOPIK_BANK[t], n) for t, n in ringkas["sebaran"])
+    return ('<section class="admin-kartu admin-ringkas-bank" id="bank-ringkas"><b>Bank soal</b>'
+            '<span class="admin-meta">%s: %d jenis soal (%s). %s</span></section>'
+            % (e(ringkas["nama"]), ringkas["jenis"], e(sebaran), e(COPY_BANK_RINGKAS)))
+
+
+def halaman_daftar(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_ini: datetime.date,
+                   ringkasan_bank: Optional[Mapping] = None) -> str:
     isi = (_tabel_event(baris, jumlah_anak, hari_ini) if baris
            else '<p class="admin-meta">%s</p>' % e(COPY_DAFTAR_KOSONG))
     kartu = ('<section class="admin-kartu" id="event">%s<p class="admin-meta">%s</p></section>'
              % (isi, e(COPY_ALUR_STATUS)))
-    return tab_lomba(TAB_EVENT) + kartu
+    bank = _kartu_bank(ringkasan_bank) if ringkasan_bank else ""
+    return tab_lomba(TAB_EVENT) + kartu + bank
 
 
 def _baris_bank(ringkas: Mapping, dipakai: int, catatan: str = "") -> str:
