@@ -472,3 +472,16 @@ def test_label_jam_pendek_memakai_tiga_huruf_hari_dan_jam_bertitik():
 
     # Assert
     assert label == "Kam 16.00 & Sab 16.00"
+
+
+def test_baris_calon_meringkas_jam_lebih_dari_dua_dengan_sisa_lainnya():
+    # Arrange
+    calon = {"id": "akun_ani", "nama": "Guru Contoh Ani", "kelas": "", "kosong_menit": 720,
+             "jam": ["Kam 16.00", "Sab 16.00", "Sen 16.00"]}
+
+    # Act
+    html = pages._baris_calon(calon)
+
+    # Assert
+    assert "Kam 16.00, Sab 16.00 +1 lainnya" in html
+    assert "Sen 16.00" not in html

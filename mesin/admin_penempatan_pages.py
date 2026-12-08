@@ -27,6 +27,7 @@ AKSI_KUNCI, AKSI_TUTUP, AKSI_GANTI, AKSI_KODE = "kunci", "tutup", "ganti_guru", 
 CONTOH_CARI = ("k7p4qx", "Tara", "2290", "JM-P2X-7KB")
 KODE_TERTERA = ("Tagihan dan bukti bayar", "Halaman orang tua", "Laporan Perkembangan", "Ruang Anak", "Panel Guru")
 MAKS_CHIP_PILIHAN = 8
+MAKS_JAM_CALON = 2  # jam per calon yang disebut; sisanya "+N lainnya" agar label calon tetap pendek
 SATU_JUTA = 1000000
 BULAN_SINGKAT = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 WIB_JAM = 7
@@ -193,11 +194,17 @@ def _label_kosong(menit: int) -> str:
     return "%g jam kosong pekan ini" % (menit / 60)
 
 
+def _teks_jam_calon(jam: List[str]) -> str:
+    """Jam kosong calon: dua pertama, sisanya diringkas "+N lainnya"."""
+    sisa = len(jam) - MAKS_JAM_CALON
+    return ", ".join(jam[:MAKS_JAM_CALON]) + (" +%d lainnya" % sisa if sisa > 0 else "")
+
+
 def _baris_calon(c: dict) -> str:
     """Satu calon guru: nama, kelas yang diajar, dan jam kosong pekan ini (bagian kosong dilewati)."""
     bagian = [_e(c["nama"])] + [_e(x) for x in (c.get("kelas"), _label_kosong(c["kosong_menit"])) if x]
     if c.get("jam"):
-        bagian.append(_e(", ".join(c["jam"])))
+        bagian.append(_e(_teks_jam_calon(c["jam"])))
     return ('<label class="pen-pilihan"><input type="radio" name="guru_id" value="%s"><span>%s</span></label>'
             % (_e(c["id"]), " · ".join(bagian)))
 
