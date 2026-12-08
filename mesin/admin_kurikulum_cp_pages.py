@@ -82,7 +82,7 @@ def _select_butir(no: int, terpilih: str) -> str:
             '<option value="%s"%s>%s</option>' % (e(cid), " selected" if cid == terpilih else "", e(teks))
             for cid, teks in isi))
         for label, isi in _opsi_butir())
-    return ('<label>Butir CP %d<select name="butir_%d"><option value=""%s>—</option>%s</select></label>'
+    return ('<label>Butir CP %d<select name="butir_%d"><option value=""%s>Pilih butir CP…</option>%s</select></label>'
             % (no, no, " selected" if not terpilih else "", grup))
 
 
@@ -117,7 +117,7 @@ def _form_ubah(item: ItemCP, token: Token) -> str:
         '<ul class="kurikulum-daftar" aria-label="Butir CP grup ini">%s</ul>%s'
         '<label>Sandi admin saat ini<input type="password" name="reauth" required '
         'autocomplete="current-password"></label>'
-        '<button class="admin-tombol" type="submit">Simpan</button></form>' % (RUTE, _hidden(*token), baris, sisa))
+        '<button class="admin-tombol" type="submit">Simpan pemetaan</button></form>' % (RUTE, _hidden(*token), baris, sisa))
 
 
 def _form_kembalikan(token: Token) -> str:
