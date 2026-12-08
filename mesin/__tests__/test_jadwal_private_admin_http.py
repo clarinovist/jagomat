@@ -169,7 +169,7 @@ def test_halaman_private_tetap_terbuka_saat_sakelar_paket_belajar_mati(kmati):
     schema_jadwal.migrasikan(admin_store.BAWAAN)
     admin = login_admin(kmati)
     kode, isi, _ = minta_admin(kmati, RUTE, admin)
-    assert kode == 200 and "Slot Private" in isi
+    assert kode == 200 and "Jadwal Private" in isi
 
 
 def test_halaman_kelas_menautkan_jadwal_private(siap, admin):
@@ -363,8 +363,8 @@ def test_antrean_dan_pola_tampil_nama_anak_dan_tautan_order_tetap(siap, admin):
     assert kode == 200
     assert '<th scope="col">Order</th>' not in isi
     assert 'data-l="Order"' not in isi
-    assert 'title="%s">Aisyah Sintetis (#%d)</a>' % (oid_a, anak_a) in isi
-    assert 'title="%s">Bilal Sintetis (#%d)</a>' % (oid_b, anak_b) in isi
+    assert 'title="%s">Aisyah Sintetis</a>' % oid_a in isi
+    assert 'title="%s">Bilal Sintetis</a>' % oid_b in isi
     assert 'href="%s?order=%s"' % (ui.RUTE_ORDER, oid_a) in isi
     assert 'href="%s?order=%s"' % (ui.RUTE_ORDER, oid_b) in isi
     assert ">%s</code>" % oid_a not in isi and ">%s</code>" % oid_b not in isi
@@ -400,7 +400,7 @@ def test_nama_anak_di_admin_di_escape(siap, admin):
     _ajukan(anak, _buat_slot(siap, admin))
     kode, isi, _ = minta_admin(siap, RUTE, admin)
     assert kode == 200
-    assert "&lt;b&gt;x&lt;/b&gt; (#%d)" % anak in isi
+    assert "&lt;b&gt;x&lt;/b&gt;" in isi and "(#%d)" % anak not in isi
     assert "<b>x</b>" not in isi
 
 

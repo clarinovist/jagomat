@@ -52,7 +52,6 @@ COPY_TANPA_GURU = "Belum ada akun guru aktif. Tambah akun guru dulu sebelum memb
 COPY_ANTREAN_KOSONG = "Pengajuan muncul setelah orang tua memilih jam dari halaman orang tua."
 JUDUL_ANTREAN_KOSONG = "Belum ada pengajuan"
 COPY_SLOT_KOSONG = "Belum ada slot."
-COPY_SLOT_PEKAN_KOSONG = "Tidak ada slot di pekan ini."
 PEKAN_SEMUA = "Semua slot"
 PEKAN_INI = "ini"  # nilai ?pekan= yang diizinkan handler (allow-list); tanpa query juga pekan ini (bawaan mockup)
 PEKAN_SEMUA_NILAI = "semua"  # ?pekan=semua = semua slot
@@ -101,13 +100,14 @@ def _tanggal(nilai) -> str:
 
 def _form_buat_slot(guru: Mapping[str, str], token: Mapping) -> str:
     """Form buat slot (field, action, dan token tetap sama); dibuka dari tombol "+ Buat slot" di kepala halaman."""
-    return ('<section class="admin-kartu admin-form-pendek"><h2>%s</h2>'
+    return ('<section class="admin-kartu admin-form-pendek">'
             '<form method="post" action="%s">%s'
             '<label>Guru<select name="guru_id" required>%s</select></label>'
-            '<label>Tanggal mulai<input type="date" name="tanggal" required></label>'
-            '<label>Jam mulai (WIB)<input type="time" name="jam" required></label>'
+            '<fieldset><legend>Mulai (WIB)</legend><div class="admin-form-dua">'
+            '<input type="date" name="tanggal" required aria-label="Tanggal mulai">'
+            '<input type="time" name="jam" required aria-label="Jam mulai (WIB)"></div></fieldset>'
             '<button class="admin-tombol" type="submit">Buat slot</button></form></section>'
-            % (JUDUL_SLOT, RUTE_SLOT, _hidden(token), _opsi_guru(guru)))
+            % (RUTE_SLOT, _hidden(token), _opsi_guru(guru)))
 
 
 def aksi_kepala(guru: Mapping[str, str], token: Mapping) -> str:
@@ -151,11 +151,16 @@ def _badge_basi(entri) -> str:
     return '<span class="admin-badge">kedaluwarsa: %s</span>' % _e(entri.alasan_basi)
 
 
+def _label_nama(siswa_id: int, nama: Optional[str]) -> str:
+    """Nama anak saja seperti mockup (tanpa "(#id)"); nama tidak terbaca = "Anak #id"."""
+    return nama if nama else "Anak #%d" % siswa_id
+
+
 def _sel_anak(order_id: str, anak: Optional[Mapping]) -> str:
-    """Tautan ke verifikasi order: "Nama (#id)" / "Anak #id" bila siswanya diketahui, referensi order bila tidak."""
+    """Tautan ke verifikasi order: nama anak / "Anak #id" bila siswanya diketahui, referensi order bila tidak."""
     if anak and order_id in anak:
         siswa_id, nama = anak[order_id]
-        teks = _e(vp.label_anak(nama, siswa_id))
+        teks = _e(_label_nama(siswa_id, nama))
     else:
         teks = L.referensi(order_id)
     return ('<a class="admin-tautan" href="%s?order=%s" title="%s">%s</a>'
@@ -282,7 +287,7 @@ def _status_slot(slot, anak_slot: Optional[Mapping], luar_jam: bool) -> str:
 def _nama_anak(nilai) -> str:
     """Label anak dari (siswa_id, nama) hasil `_label_anak`; nama tidak terbaca = "Anak #id"."""
     siswa_id, nama = nilai
-    return vp.label_anak(nama, siswa_id) if nama else "Anak #%d" % siswa_id
+    return _label_nama(siswa_id, nama)
 
 
 def _baris_slot(slot, guru: Mapping[str, str], token: Mapping, *, luar_jam: bool = False,
@@ -313,7 +318,7 @@ def _kartu_daftar(slot: Sequence, guru: Mapping[str, str], token: Mapping, *,
     catatan = ('<p class="admin-catatan" role="note">%s</p>' % _e(COPY_LUAR_JAM_SLOT_PERINGATAN)
                if luar_jam else "")
     chip = _chip_pekan(*pekan) if pekan else ""
-    kosong = COPY_SLOT_PEKAN_KOSONG if pekan and pekan[1] else COPY_SLOT_KOSONG
+    kosong = COPY_SLOT_KOSONG
     kartu = (vp._tabel(_judul_slot(pekan), ("Guru", "Mulai (WIB)", "Status", "Aksi"), baris, kosong, kartu=True)
              if baris else admin_pola.kosong(_judul_slot(pekan), kosong))
     return chip + catatan + kartu
