@@ -32,12 +32,30 @@ SKRIP_KUNCI_SETUJU = """\
     form.addEventListener('change', perbarui);
     perbarui();
   });
+  var setujui = Array.prototype.find.call(document.querySelectorAll('form[data-konfirmasi]'), function(f){
+    return !f.closest('.admin-form-tolak');
+  });
+  var sandiSetujui = setujui ? setujui.querySelector('input[name=reauth]') : null;
   document.querySelectorAll('[data-buka-tolak]').forEach(function(tombol){
+    var form = tombol.parentNode.querySelector('form');
+    var sandiTolak = form.querySelector('input[name=reauth]');
+    function siapSandi() {
+      if (!setujui) { return true; }
+      return !!setujui.querySelector('[data-jendela]') || (!!sandiSetujui && sandiSetujui.value !== '');
+    }
+    function salin() {
+      if (sandiTolak && sandiSetujui) {
+        sandiTolak.value = sandiSetujui.value;
+        sandiTolak.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      tombol.disabled = !siapSandi();
+    }
+    if (sandiSetujui) { sandiSetujui.addEventListener('input', salin); }
     tombol.addEventListener('click', function(){
-      var form = tombol.parentNode.querySelector('form');
       form.hidden = !form.hidden;
       tombol.setAttribute('aria-expanded', String(!form.hidden));
     });
+    salin();
   });
 })();
 """
