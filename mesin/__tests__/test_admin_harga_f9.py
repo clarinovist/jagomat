@@ -191,7 +191,7 @@ def test_form_harian_memakai_handler_pengaturan_les_yang_sama(siap, admin):
     assert len(form) == 2
     # Isian harus persis kunci DEFINISI + token + centang + sandi: handler menolak isian yang kurang/asing.
     for f in form:
-        assert set(_nilai(f)) == set(pl.DEFINISI) | {"csrf", "tinjauan", "yakin", "reauth"}
+        assert set(_nilai(f)) == set(pl.DEFINISI) | {"csrf", "tinjauan", "reauth"}
     assert _kirim_harian(siap, admin, "bulanan", 45_000)[0] == 303
     assert pl.semua()["harga_harian_bulanan"] == 45_000
     assert pl.semua()["harga_harian_tahunan"] == TAHUNAN_AWAL
@@ -368,3 +368,28 @@ def test_centang_yakin_dari_galat_menyimpan_harga_setelah_dikirim_ulang(siap, ad
     data = {**_nilai(form), "harga_baru": "1290000", "yakin": "1", "reauth": SANDI_ADMIN}
     assert minta_mentah(siap, RUTE, None, data, {"Cookie": "osn_sesi=" + admin})[0] == 303
     assert dict((k, r) for k, r, _d in _produk())["private"] == 1_290_000
+
+
+# --- centang "Saya yakin" Latihan Harian: hanya setelah galat selisih besar (mockup) -----------------
+
+def test_centang_yakin_harian_tidak_tampil_sebelum_galat(siap, admin):
+    isi = minta_admin(siap, RUTE, admin)[1]
+    assert all("yakin" not in _nilai(f) for f in _forms(isi) if f["action"] == RUTE_HARIAN)
+
+
+def test_galat_selisih_harian_membuka_form_harian_dengan_centang_tanpa_tulis(siap, admin):
+    sebelum = pl.semua()
+    kode, isi, _tajuk = _kirim_harian(siap, admin, "bulanan", BULANAN_AWAL * 3)
+    assert kode == 400 and "Tidak ada yang diubah" in isi
+    terbuka = [f for f in _forms(isi) if f["action"] == RUTE_HARIAN and "yakin" in _nilai(f)]
+    assert len(terbuka) == 1 and _nilai(terbuka[0])["yakin"] == "1"
+    assert isi.count('class="admin-ubah-baris admin-ubah-baris-terbuka"') == 1
+    assert pl.semua() == sebelum
+
+
+def test_centang_yakin_harian_dari_galat_menyimpan_setelah_dikirim_ulang(siap, admin):
+    _kode, isi_galat, _tajuk = _kirim_harian(siap, admin, "bulanan", 90_000)
+    form = next(f for f in _forms(isi_galat) if f["action"] == RUTE_HARIAN and "yakin" in _nilai(f))
+    data = {**_nilai(form), pl.KUNCI_HARGA_HARIAN["bulanan"]: "90000", "yakin": "1", "reauth": SANDI_ADMIN}
+    assert minta_mentah(siap, RUTE_HARIAN, None, data, {"Cookie": "osn_sesi=" + admin})[0] == 303
+    assert pl.semua()["harga_harian_bulanan"] == 90_000

@@ -150,7 +150,7 @@ def _form_produk(produk: baca.BarisProduk, token: Token, *, yakin: bool = False)
     )
 
 
-def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token) -> str:
+def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token, *, yakin: bool = False) -> str:
     csrf, tinjauan = token
     tetap = "".join(_hidden(kunci, nilai) for kunci, nilai in isian.nilai.items() if kunci != baris.medan)
     return (
@@ -160,7 +160,7 @@ def _form_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Token)
         '<button class="admin-tombol" type="submit">Simpan harga</button></form>'
         % (RUTE_HARIAN, _hidden("csrf", csrf), _hidden("tinjauan", tinjauan), tetap,
            _kolom_harga("Harga baru", baris.medan, isian.nilai.get(baris.medan, ""), wajib=True),
-           _centang_yakin(), _kunci_sandi(), e(_rentang_teks()))
+           _centang_yakin() if yakin else "", _kunci_sandi(), e(_rentang_teks()))
     )
 
 
@@ -193,13 +193,15 @@ def _keterangan_harian(baris: baca.BarisHarian) -> str:
     return '<br><small class="admin-meta">%s</small>' % e(teks)
 
 
-def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optional[Token]) -> str:
+def _sel_harian(baris: baca.BarisHarian, isian: baca.IsianHarian, token: Optional[Token], *,
+                terbuka: bool = False) -> str:
+    """Baris Latihan Harian; centang "Saya yakin" hanya ikut bila `terbuka` (galat selisih besar untuk medan ini)."""
     sumber = _sumber_diubah(baris.diubah)
     if token is None:
         return _baris(baris.label, rupiah(baris.rupiah), sumber, admin_pola.chip(COPY_BACA_SAJA, "netral"),
                       _keterangan_harian(baris))
     return (_baris(baris.label, rupiah(baris.rupiah), sumber, _ubah_tautan(baris.medan), _keterangan_harian(baris))
-            + _baris_ubah(baris.medan, _form_harian(baris, isian, token)))
+            + _baris_ubah(baris.medan, _form_harian(baris, isian, token, yakin=terbuka), terbuka=terbuka))
 
 
 def _baris(label: str, harga_teks: str, sumber: str, aksi: str, keterangan: str) -> str:
@@ -268,7 +270,7 @@ def _tabel(tampilan: baca.Tampilan, tokens: Optional[Mapping[str, Token]],
     if tampilan.harian:
         isian = tampilan.isian_harian
         token_harian = harian if isian is not None else None
-        baris.extend(_sel_harian(b, isian, token_harian) for b in tampilan.harian)
+        baris.extend(_sel_harian(b, isian, token_harian, terbuka=b.medan == terbuka_untuk) for b in tampilan.harian)
     baris.extend(_sel_produk(p, None) for p in tampilan.produk if not p.bisa_diubah)
     return (
         '<section class="admin-kartu" id="produk" aria-label="Harga produk">'

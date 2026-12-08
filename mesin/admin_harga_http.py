@@ -148,16 +148,26 @@ def _get(penangan, principal) -> None:
 
 
 def _kirim_selisih(penangan, principal, galat: _SelisihBesar) -> None:
-    """Galat selisih besar: halaman dibuka lagi dengan form produk itu (centang `yakin`); harga baru tidak dipantulkan."""
+    """Galat selisih besar produk: form produk itu dibuka lagi dengan centang `yakin`; harga baru tidak dipantulkan."""
+    _kirim_galat_selisih(penangan, principal, str(galat), galat.kode)
+
+
+def kirim_selisih_harian(penangan, principal, galat: str, medan: str) -> None:
+    """Galat selisih besar Latihan Harian (dari handler Pengaturan les): form harian itu dibuka dengan centang, 400."""
+    _kirim_galat_selisih(penangan, principal, galat, medan)
+
+
+def _kirim_galat_selisih(penangan, principal, teks: str, kunci: str) -> None:
+    """Halaman Harga dibuka lagi dengan galat `teks` dan form `kunci` terbuka; tidak ada yang ditulis."""
     try:
         tampilan = baca.muat(h._path_admin())
         tokens = _tokens(penangan, principal, tampilan)
         harian = _token_harian(penangan, principal, tampilan)
     except (PermissionError, ValueError, admin_store.StoreBelumSiap, sqlite3.Error, OSError):
-        _kirim_halaman(penangan, principal, ui.galat_isian(str(galat)), 400)
+        _kirim_halaman(penangan, principal, ui.galat_isian(teks), 400)
         return
     isi = _isi_halaman(penangan, principal, tampilan, tokens, harian, None,
-                       galat=str(galat), terbuka_untuk=galat.kode)
+                       galat=teks, terbuka_untuk=kunci)
     _kirim_halaman(penangan, principal, isi, 400)
 
 

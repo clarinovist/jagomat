@@ -118,6 +118,14 @@ class _PesanHarga(ValueError):
     """Harga harian ditolak penjaga; pesannya spesifik dan ditampilkan apa adanya (400, tanpa tulis)."""
 
 
+class _SelisihHarian(_PesanHarga):
+    """Lonjakan harga harian tanpa centang `yakin`; halaman Harga dibuka lagi dengan centang di form medan ini."""
+
+    def __init__(self, medan: str) -> None:
+        super().__init__(COPY_SELISIH_BESAR)
+        self.medan = medan
+
+
 def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
@@ -343,7 +351,7 @@ def _periksa_lonjakan(sekarang: Mapping[str, object], kandidat: Mapping[str, int
     for kode, kunci in pl.KUNCI_HARGA_HARIAN.items():
         lama = int(sekarang[kunci])
         if kandidat[kode] != lama and harga_aturan.selisih_besar(lama, kandidat[kode]):
-            raise _PesanHarga(COPY_SELISIH_BESAR)
+            raise _SelisihHarian(kunci)
 
 
 def _wajib_isian(data) -> None:
@@ -399,8 +407,16 @@ def _jalankan(penangan, principal) -> None:
     """Jalankan simpan; penolakan penjaga harga ditampilkan dengan pesannya sendiri (400, tanpa tulis)."""
     try:
         _simpan(penangan, principal)
+    except _SelisihHarian as galat:
+        _kirim_selisih_harian(penangan, principal, galat)
     except _PesanHarga as galat:
         h._galat(penangan, 400, str(galat))
+
+
+def _kirim_selisih_harian(penangan, principal, galat: _SelisihHarian) -> None:
+    """Galat selisih besar: halaman Harga dibuka lagi dengan centang (impor lokal; admin_harga_http memuat modul ini)."""
+    import admin_harga_http
+    admin_harga_http.kirim_selisih_harian(penangan, principal, str(galat), galat.medan)
 
 
 def tangani_post(penangan, jalur) -> bool:
