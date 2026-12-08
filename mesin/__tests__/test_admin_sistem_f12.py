@@ -86,8 +86,8 @@ def test_semua_sakelar_tampil_sekali_di_tabel_per_area(transfer, admin):
     for _id, judul, _anggota in __import__("admin_sakelar_pages").AREA:
         assert tabel.count(">%s</h2>" % html.escape(judul)) == 1, judul
     assert 'aria-label="Sakelar %s"' % html.escape(_sak.AREA[0][1]) in utama
-    # Kesiapan layanan tampil di atas daftar sakelar per area.
-    assert utama.index('id="kesiapan"') < utama.index('id="sakelar"')
+    # Kesiapan layanan ada di panel kedua (tab), setelah daftar sakelar per area.
+    assert utama.index('id="sakelar"') < utama.index('id="kesiapan"')
     assert "Kesiapan layanan" in utama and "Cadangan" in utama
 
 
@@ -115,8 +115,9 @@ def test_basic_auth_baca_saja_tanpa_form_sakelar(transfer):
     kode, isi, _t = minta_mentah(transfer, SAKELAR, AKUN_ADMIN)
     utama = _utama(isi)
     assert kode == 200 and "Tampilan baca-saja" in utama
-    for terlarang in ("<form", "<button", 'name="reauth"', 'name="tinjauan"'):
+    for terlarang in ("<form", 'name="reauth"', 'name="tinjauan"'):
         assert terlarang not in utama, terlarang
+    assert not re.findall(r'<button(?![^>]*type="button")', utama)  # filter dan tab hanya type=button
 
 
 # --- Aturan les: angka/teks saja ---------------------------------------------------------

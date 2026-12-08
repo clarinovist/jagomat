@@ -94,7 +94,8 @@ def test_tab_admin_bergaris_bawah_dan_navigasi_bagian_bukan_tab():
     assert 'border-bottom: 1px solid ' + T.ADMIN_BORDER in _aturan('.admin-tab-baris')
     operasional = LP.operasional(_ringkas(), _form_pembayaran(), LP.formulir_dukungan('c', 't', _config()))
     assert 'admin-navigasi-bagian' not in operasional and 'Lompat ke' not in operasional
-    assert 'admin-tab' not in operasional
+    # Kelas admin-tab (navigasi bagian) tetap tak dipakai; tab sakelar memakai kelas sendiri admin-tab-sakelar.
+    assert not re.search(r'class="([^"]* )?admin-tab( [^"]*)?"', operasional)
 
 
 def test_menu_akun_admin_berpola_peran_nama_dan_chevron():

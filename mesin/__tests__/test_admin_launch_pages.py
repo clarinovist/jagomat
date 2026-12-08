@@ -218,14 +218,14 @@ def test_operasional_urutan_bagian_dan_id_tetap_ada():
                          pendaftaran='<section id="pendaftaran">P</section>', status_rekening="terisi",
                          pendaftaran_dibuka=True)
 
-    # S2: Kesiapan layanan di atas, lalu satu kartu per area, lalu kartu pendukung. Blok "Yang aktif
+    # S2: panel Sakelar (satu kartu per area), lalu panel Pembayaran dan layanan. Blok "Yang aktif
     # sekarang", langkah buka transfer, dan stepper QRIS dibuang supaya halaman jauh lebih pendek.
-    urutan = [isi.index(t) for t in ('id="kesiapan"', 'id="sakelar"',
+    urutan = [isi.index(t) for t in ('id="sakelar"',
                                      'id="penjualan"', 'id="s-funnel_aktif"', 'id="s-pesanan_transfer_aktif"',
-                                     'id="belajar"', 'id="pembayaran"',
+                                     'id="belajar"', 'id="kesiapan"', 'id="pembayaran"',
                                      'id="pendaftaran"', 'id="dukungan"')]
     assert urutan == sorted(urutan)
-    tabel = isi.split('id="sakelar"', 1)[1].split('id="pembayaran"', 1)[0]
+    tabel = isi.split('id="sakelar"', 1)[1].split('id="kesiapan"', 1)[0]
     assert 'class="admin-sakelar-daftar"' in tabel and "<table" not in tabel
     assert "Penjualan dan pembayaran" in tabel and "Fitur belajar" in tabel
     for sid in ("kesiapan", "sakelar", "pembayaran", "pendaftaran", "dukungan"):
@@ -295,7 +295,8 @@ def test_operasional_baca_saja_tanpa_form_walau_semua_bagian_ada():
     isi = ui.operasional(_ringkas(), "", "", sakelar=bagian, pendaftaran=sak.halaman_pendaftaran_baca(True),
                          status_rekening="terisi", pendaftaran_dibuka=True)
 
-    assert "<form" not in isi and 'name="reauth"' not in isi and "<button" not in isi
+    assert "<form" not in isi and 'name="reauth"' not in isi
+    assert not re.findall(r'<button(?![^>]*type="button")', isi)  # filter dan tab hanya type=button
     assert "Tampilan baca-saja" in isi
 
 

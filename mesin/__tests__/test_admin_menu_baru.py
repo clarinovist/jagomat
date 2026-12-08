@@ -213,8 +213,8 @@ def test_pengaturan_layanan_urutan_bagian_dan_menu_aktif(transfer, admin):
     kode, isi, _t = minta_admin(transfer, PENGATURAN, admin)
     assert kode == 200
     utama = _utama(isi)
-    # F12/S2: kesiapan layanan di atas tabel sakelar; blok ringkasan & checklist buka transfer sudah dibuang.
-    urutan = [utama.index(t) for t in ('id="kesiapan"', 'id="sakelar"', 'id="pembayaran"',
+    # F12/S2: panel Sakelar lalu panel layanan (kesiapan, pembayaran, pendaftaran, dukungan); ringkasan & checklist dibuang.
+    urutan = [utama.index(t) for t in ('id="sakelar"', 'id="kesiapan"', 'id="pembayaran"',
                                        'id="pendaftaran"', 'id="dukungan"')]
     assert urutan == sorted(urutan)
     assert '<h1 id="judul-admin">Sakelar fitur</h1>' in isi
@@ -233,8 +233,10 @@ def test_kendali_pembayaran_dan_sakelar_masing_masing_sekali_dan_tidak_ada_form_
     assert utama.count('action="/admin/layanan/dukungan"') == 1
     # Sakelar transfer tampil satu kali sebagai baris tabel; catatan hanya menautkannya.
     assert utama.count("<strong>Pembayaran transfer rekening</strong>") == 1
-    # Catatan, baris tabel, dan atribut data-akibat konfirmasi (hanya untuk sakelar yang sedang hidup).
-    assert utama.count("Pembayaran transfer rekening") == 3
+    # Nama transfer hanya muncul di barisnya sendiri (label, tombol i, data-label/data-akibat); tidak dobel di luar baris.
+    baris = re.search(r'<li class="admin-sakelar-baris[^"]*" id="s-pesanan_transfer_aktif".*?</div></li>', utama, re.S)
+    assert baris is not None
+    assert utama.count("Pembayaran transfer rekening") == baris.group(0).count("Pembayaran transfer rekening")
     for nama in fs.NAMA_SAKELAR:  # tiap sakelar tepat satu baris (bukan dobel di ringkasan/checklist)
         assert utama.count('id="s-%s"' % nama.lower()) == 1, nama
     assert 'action="/admin/pesanan/rekening"' not in utama  # form berkata sandi tetap hanya di rutenya
@@ -270,7 +272,7 @@ def test_pengaturan_basic_auth_baca_saja_tanpa_form_bagian_lain_tampil(transfer)
     for sid in ("sakelar", "pendaftaran", "kesiapan", "dukungan"):
         assert 'id="%s"' % sid in utama
     assert 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama
-    assert "<form" not in utama and "<button" not in utama
+    assert "<form" not in utama and not re.findall(r'<button(?![^>]*type="button")', utama)  # filter dan tab type=button
 
 
 def test_rekening_belum_dipasang_jadi_baris_penting_kesiapan_tanpa_membuang_bagian_lain(tertutup):

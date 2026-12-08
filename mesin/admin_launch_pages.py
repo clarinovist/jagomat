@@ -296,9 +296,20 @@ def _kartu_pembayaran(r,form_pembayaran):
                        baris_aksi(judul,keterangan,'Ubah status',panel))
 
 
+def _tab_sakelar(jumlah_sakelar):
+    """Dua tab (role=tab). Bar tab disembunyikan sampai skrip berjalan; tanpa JS kedua panel tampil berurutan."""
+    return ('<div class="admin-tab-sakelar" role="tablist" aria-label="Bagian Pengaturan layanan" hidden>'
+            '<button class="admin-tab-sakelar-tombol" type="button" role="tab" id="tab-sakelar" '
+            'aria-controls="panel-sakelar" aria-selected="true" data-tab="sakelar">Sakelar (%d)</button>'
+            '<button class="admin-tab-sakelar-tombol" type="button" role="tab" id="tab-layanan" '
+            'aria-controls="panel-layanan" aria-selected="false" data-tab="layanan">Pembayaran dan layanan</button>'
+            '</div>' % jumlah_sakelar)
+
+
 def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',pendaftaran='',status_rekening=None,pendaftaran_dibuka=None,kesiapan_rekening=None):
-    """Halaman Sakelar fitur (mockup Admin baru). Urutan: Kesiapan layanan, satu kartu per area, Pembayaran QRIS,
-    Pendaftaran mandiri, Dukungan pengguna. Tanpa tautan "Lompat ke" dan tanpa judul kedua di tengah.
+    """Halaman Pengaturan layanan dua tab (mockup Admin baru). Panel "Sakelar": umpan balik sakelar, catatan, tabel
+    sakelar, dan catatan teknis. Panel "Pembayaran dan layanan": status dukungan, umpan pendaftaran, kesiapan layanan,
+    QRIS, tautan pengaturan, pendaftaran mandiri, dan dukungan. Tanpa JS kedua panel tampil berurutan.
 
     `sakelar` = `BagianSakelar` (atau HTML galat), `pendaftaran` sudah dirender modul pemiliknya.
     `kesiapan_rekening` = (penting, subjudul) untuk baris Rekening transfer di Kesiapan layanan; None = tanpa baris.
@@ -306,10 +317,13 @@ def operasional(r,form_pembayaran='',form_dukungan='',feedback='',*,sakelar='',p
     status='<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>'%e(feedback) if feedback else ''
     bagian=sakelar if isinstance(sakelar,sak.BagianSakelar) else None
     umpan=bagian.umpan_balik if bagian else ''
+    umpan_pendaftaran=bagian.umpan_pendaftaran if bagian else ''
     catatan=bagian.catatan if bagian else ''
     teknis=bagian.catatan_teknis if bagian else ''
     tabel=(bagian.galat_les+bagian.tabel) if bagian else sakelar
-    return (umpan+status+_kartu_kesiapan(r,kesiapan_rekening)
-            +catatan+tabel+teknis
-            +_kartu_pembayaran(r,form_pembayaran)+hg.tautan_pengaturan()
-            +pendaftaran+_kartu_dukungan(r,form_dukungan))
+    panel_sakelar=('<div class="admin-tab-panel" id="panel-sakelar" role="tabpanel" aria-labelledby="tab-sakelar">'
+                   +umpan+catatan+tabel+teknis+'</div>')
+    panel_layanan=('<div class="admin-tab-panel" id="panel-layanan" role="tabpanel" aria-labelledby="tab-layanan">'
+                   +status+umpan_pendaftaran+_kartu_kesiapan(r,kesiapan_rekening)+_kartu_pembayaran(r,form_pembayaran)
+                   +hg.tautan_pengaturan()+pendaftaran+_kartu_dukungan(r,form_dukungan)+'</div>')
+    return _tab_sakelar(len(sak.URUTAN))+panel_sakelar+panel_layanan

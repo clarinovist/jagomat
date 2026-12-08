@@ -23,7 +23,7 @@ XSS = '"><script>alert(1)</script>'
 TOKEN = ("csrf-sintetis", "tinjauan-sintetis")
 SEMUA_BOLEH = frozenset(fs.NAMA_SAKELAR) | frozenset(ui.KUNCI_LES)
 POLA_FORM = re.compile(r'<form id="form-sakelar"[^>]*>(.*?)</form>', re.S)
-POLA_CENTANG = re.compile(r'<input type="checkbox" name="(\w+)" value="1"( checked)?( data-akibat="[^"]*")?>')
+POLA_CENTANG = re.compile(r'<input type="checkbox" name="(\w+)" value="1"( checked)?((?: data-\w+="[^"]*")*)>')
 
 
 def _daftar(**ganti):
@@ -47,7 +47,7 @@ def _semua(daftar, token=TOKEN, *, boleh=SEMUA_BOLEH, les=None, prasyarat=None, 
 
 def _baris(isi, id_):
     """Satu baris sakelar berdasarkan id jangkarnya (s-... untuk fitur, s-les-... untuk Pengaturan les)."""
-    cocok = re.search(r'<li class="admin-sakelar-baris" id="%s">.*?</div></li>' % re.escape(id_), isi, re.S)
+    cocok = re.search(r'<li class="admin-sakelar-baris[^"]*" id="%s"[^>]*>.*?</div></li>' % re.escape(id_), isi, re.S)
     assert cocok is not None, "baris %s tidak dirender" % id_
     return cocok.group(0)
 
@@ -102,8 +102,8 @@ def test_centang_hidup_dan_akibat_mati_hanya_untuk_sakelar_yang_sedang_hidup():
     daftar = _daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db"))
     isi = _semua(daftar)
     assert re.search(r'name="OSN_CETAK_RINGKAS" value="1" checked data-akibat="', isi)
-    assert re.search(r'name="FUNNEL_AKTIF" value="1">', isi)  # mati: tanpa checked, tanpa data-akibat
-    assert not re.search(r'name="FUNNEL_AKTIF" value="1" checked', isi)
+    assert re.search(r'name="FUNNEL_AKTIF" value="1" data-label="[^"]*">', isi)  # mati: tanpa checked/data-akibat
+    assert not re.search(r'name="FUNNEL_AKTIF" value="1"[^>]* (checked|data-akibat)', isi)
 
 
 def test_prasyarat_belum_terpenuhi_tanpa_centang_dan_tombol_nonaktif():
@@ -253,11 +253,12 @@ def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
     for nama in fs.NAMA_SAKELAR:
         baris = _baris(isi, ui.id_kartu(nama))
         assert baris.count('type="checkbox"') == 1, nama
-        assert '<details class="admin-sakelar-ket"><summary>Apa yang terjadi saat mati?</summary>' in baris, nama
+        label_info = html.escape("Apa yang terjadi saat mati? (%s)" % reg.info(nama).label, quote=True)
+    assert '<details class="admin-sakelar-ket"><summary class="admin-sakelar-info" aria-label="%s"' % label_info in baris, nama
 
 
 def test_kepala_area_menampilkan_jumlah_hidup_per_area():
     isi = _semua(_daftar(OSN_CETAK_RINGKAS=fs.Sakelar("OSN_CETAK_RINGKAS", True, 2, "db")))
-    assert '<h2>Penjualan dan pembayaran</h2><span class="admin-meta">0/3 hidup</span>' in isi
-    assert '<h2>Kelas dan jadwal</h2><span class="admin-meta">1/4 hidup</span>' in isi
-    assert '<h2>Pesan</h2><span class="admin-meta">1/1 hidup</span>' in isi
+    assert '<h2>Penjualan dan pembayaran</h2><span class="admin-badge">0/3 hidup</span>' in isi
+    assert '<h2>Kelas dan jadwal</h2><span class="admin-badge">1/4 hidup</span>' in isi
+    assert '<h2>Pesan</h2><span class="admin-badge bien">1/1 hidup</span>' in isi

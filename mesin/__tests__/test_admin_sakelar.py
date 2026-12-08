@@ -266,8 +266,8 @@ def test_tabel_sakelar_berkelompok_per_area_dan_kesiapan_di_atas(tertutup, admin
         assert 'id="s-%s"' % nama.lower() in belajar
     # Area "belajar" tidak memuat sakelar penjualan.
     assert 'id="%s"' % ui_name("FUNNEL_AKTIF") not in belajar
-    # Kesiapan layanan tampil sebelum tabel sakelar; checklist buka transfer dibuang di S2.
-    assert utama.index('id="kesiapan"') < utama.index('id="sakelar"') < utama.index('id="pembayaran"')
+    # Tabel sakelar di panel pertama; Kesiapan layanan di panel kedua (tab). Checklist buka transfer dibuang di S2.
+    assert utama.index('id="sakelar"') < utama.index('id="kesiapan"') < utama.index('id="pembayaran"')
     assert 'id="buka-transfer"' not in utama
     # 16 sakelar Pengaturan les ikut di tabel yang sama, sekali masing-masing.
     for kunci in ui_kunci_les():
@@ -300,7 +300,8 @@ def test_baca_saja_tanpa_cookie_tidak_punya_form_tombol_atau_konfirmasi(tertutup
     kode, isi, _t = minta_mentah(tertutup, SAKELAR, AKUN_ADMIN)
     utama = _utama(isi)
     assert kode == 200 and "Tampilan baca-saja" in utama
-    for terlarang in ("<form", "<button", "data-konfirmasi", 'name="reauth"', 'name="tinjauan"'):
+    for terlarang in ("<form", "data-konfirmasi", 'name="reauth"', 'name="tinjauan"'):
         assert terlarang not in utama, terlarang
+    assert not re.findall(r'<button(?![^>]*type="button")', utama)  # filter dan tab hanya type=button
     # Status tetap terbaca lewat tabel sakelar; blok ringkasan/checklist lama sudah dibuang.
     assert 'id="sakelar"' in utama and 'id="ringkasan"' not in utama and 'id="buka-transfer"' not in utama

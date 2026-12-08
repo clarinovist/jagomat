@@ -13,14 +13,15 @@ Kontrak form (satu form untuk semua area):
 - Satu sandi (``reauth``) dan satu tombol "Simpan perubahan sakelar" untuk semua perubahan. Handler menulis hanya
   sakelar yang nilainya berubah, satu baris riwayat per sakelar; kegagalan di tengah dikembalikan (kompensasi).
 - Sakelar yang prasyaratnya belum terpenuhi tidak dirender sebagai centang (tidak bisa dinyalakan dari sini).
-- Sakelar yang sedang hidup dan akan dimatikan memakai atribut ``data-akibat``; skrip kecil meminta konfirmasi
-  yang menyebut akibatnya sebelum form dikirim (penegakan tetap di server).
+- Sakelar yang sedang hidup dan akan dimatikan memakai atribut ``data-akibat``; skrip kecil membuka dialog Tinjau
+  yang menyebut akibatnya sebelum form dikirim. Centang tetap di dalam form walau area tertutup atau tersaring.
 - Sakelar Pengaturan les juga masuk form ini; angka dan teks Aturan les tetap di halamannya sendiri.
 
 Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import AbstractSet, Mapping, Optional, Sequence, Tuple
 
@@ -102,6 +103,25 @@ AREA = (
      ("panel_guru_aktif", "profil_murid_guru_aktif", "notifikasi_guru_aktif")),
 )
 KUNCI_LES = pl.KUNCI_SAKELAR_LES
+KODE_SAKELAR = frozenset(("tersimpan", "tetap"))
+KODE_PENDAFTARAN = "pendaftaran_tersimpan"
+AREA_TERBUKA = frozenset(("penjualan", "pendaftaran-layanan"))
+COPY_INFO = "Apa yang terjadi saat mati?"
+COPY_AKIBAT_LES = "Fiturnya disembunyikan; datanya tidak dihapus."
+COPY_RILIS_MATERI = ("Sakelar bertanda Rilis materi: nyalakan hanya setelah isi materinya disetujui dan cadangan "
+                     "pemulihan sudah mengenali jenis soal barunya.")
+RILIS_MATERI = ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL",
+                "OSN_MATERI_DASAR")
+# Baris turunan (anak -> induk): hanya tampilan menjorok; server tidak bergantung pada urutan ini.
+INDUK = {
+    "PESANAN_TRANSFER_AKTIF": "FUNNEL_AKTIF",
+    "lomba_unggah_aktif": "OSN_LOMBA",
+    "lomba_fokus_aktif": "OSN_LOMBA",
+    "ulangi_soal_aktif": "LATIHAN_HARIAN",
+    "xp_level_aktif": "LATIHAN_HARIAN",
+    "profil_murid_guru_aktif": "panel_guru_aktif",
+    "notifikasi_guru_aktif": "panel_guru_aktif",
+}
 
 
 def _periksa_area() -> Tuple[str, ...]:
@@ -113,7 +133,18 @@ def _periksa_area() -> Tuple[str, ...]:
     return urutan
 
 
+def _periksa_induk(urutan: Tuple[str, ...]) -> None:
+    """Baris turunan sah hanya bila induknya ada, di area yang sama, dan tampil lebih dulu."""
+    posisi = {nama: i for i, nama in enumerate(urutan)}
+    area_nama = {nama: id_area for id_area, _judul, daftar in AREA for nama in daftar}
+    for anak, induk in INDUK.items():
+        if anak not in posisi or induk not in posisi or posisi[induk] >= posisi[anak] \
+                or area_nama[anak] != area_nama[induk]:
+            raise RuntimeError("Induk sakelar tidak sah: %s di bawah %s." % (anak, induk))
+
+
 URUTAN = _periksa_area()
+_periksa_induk(URUTAN)
 
 
 @dataclass(frozen=True)
@@ -126,6 +157,7 @@ class BagianSakelar:
     catatan: str = ""
     catatan_teknis: str = ""
     galat_les: str = ""
+    umpan_pendaftaran: str = ""
 
 
 def id_kartu(nama: str) -> str:
@@ -163,15 +195,20 @@ def _tombol_terkunci(teks: str) -> str:
     return '<button class="admin-tombol" type="button" disabled>%s</button>' % e(teks)
 
 
+def _lipatan_info(label: str, isi: str) -> str:
+    """Tombol "i" 44 px yang membuka penjelasan saat mati (dampak, akibat, sumber, revisi) di kolom aksi baris."""
+    return ('<details class="admin-sakelar-ket"><summary class="admin-sakelar-info" aria-label="%s" title="%s">i</summary>'
+            '<div class="admin-sakelar-ket-isi">%s</div></details>'
+            % (e("%s (%s)" % (COPY_INFO, label)), e(COPY_INFO), isi))
+
+
 def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
-    """Penjelasan dilipat: dampak, akibat mati, lalu sumber dan revisi (bukan jargon di baris tabel)."""
+    """Penjelasan dilipat: dampak, akibat mati (bila hidup), lalu sumber dan revisi (bukan jargon di baris tabel)."""
     info = sakelar_registry.info(sakelar.nama)
     akibat = ('<p class="admin-meta">Bila dimatikan: %s</p>' % e(info.akibat_mati)) if sakelar.aktif else ""
-    return (
-        '<details class="admin-sakelar-ket"><summary>Apa yang terjadi saat mati?</summary>'
-        '<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p></details>'
-        % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi)
-    )
+    return _lipatan_info(info.label, (
+        '<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p>'
+        % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi)))
 
 
 def _status_statis(aktif: bool) -> str:
@@ -184,11 +221,12 @@ def _status_statis(aktif: bool) -> str:
 def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
     """Satu saklar di dalam form tunggal: centang = hidup (nilai "1"). Teks Hidup/Mati ikut centang lewat CSS.
 
-    `akibat` diisi hanya untuk sakelar yang sedang hidup; skrip konfirmasi membacanya saat ada yang akan dimatikan.
-    """
+    `akibat` diisi hanya untuk sakelar yang sedang hidup; skrip tinjau membacanya saat ada yang akan dimatikan.
+    `data-label` dipakai dialog tinjauan untuk menyebut nama sakelar."""
     atribut = " checked" if aktif else ""
     if akibat:
         atribut += ' data-akibat="%s"' % e("%s: %s" % (label, akibat))
+    atribut += ' data-label="%s"' % e(label)
     return ('<label class="admin-saklar-label"><input type="checkbox" name="%s" value="1"%s>'
             '<span class="admin-sakelar-teks admin-sakelar-teks-mati" aria-hidden="true">Mati</span>'
             '<span class="admin-sakelar-teks admin-sakelar-teks-hidup" aria-hidden="true">Hidup</span>'
@@ -196,49 +234,70 @@ def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
             '<span class="admin-sr">%s</span></label>' % (e(nama), atribut, e(label)))
 
 
-def _baris(id_: str, label: str, penjelasan: str, kontrol: str) -> str:
-    """Satu sakelar = satu baris daftar: nama tebal dan penjelasan terlipat di kiri, status dan saklar di kanan."""
-    return ('<li class="admin-sakelar-baris" id="%s"><div class="admin-sakelar-isi"><strong>%s</strong>%s</div>'
-            '<div class="admin-sakelar-aksi">%s</div></li>' % (id_, e(label), penjelasan, kontrol))
+def _baris(id_: str, label: str, penjelasan: str, kontrol: str, *, anak: bool = False, hidup: bool = False,
+           lencana: str = "", tambahan: str = "") -> str:
+    """Satu sakelar = satu baris daftar. Nama tebal di kiri (lencana, prasyarat); "i" dan saklar di kanan.
+
+    `data-cari` dan `data-hidup` dibaca skrip filter; `anak` menjorokkan baris turunan."""
+    kelas = "admin-sakelar-baris admin-sakelar-anak" if anak else "admin-sakelar-baris"
+    tanda = '<span class="admin-sakelar-anak-tanda" aria-hidden="true">↳</span>' if anak else ""
+    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi">%s<strong>%s</strong>%s%s</div>'
+            '<div class="admin-sakelar-aksi">%s%s</div></li>'
+            % (kelas, id_, e(label.lower()), "1" if hidup else "0", tanda, e(label), lencana, tambahan,
+               penjelasan, kontrol))
+
+
+def _lencana_rilis(nama: str) -> str:
+    return '<span class="admin-badge admin-sakelar-rilis">Rilis materi</span>' if nama in RILIS_MATERI else ""
+
+
+def _belum_bisa_dinyalakan(sakelar: feature_switch.Sakelar, boleh: AbstractSet[str],
+                           prasyarat: Mapping[str, Sequence[str]], bisa_ubah: bool) -> Tuple[str, ...]:
+    """Teks prasyarat yang belum terpenuhi untuk sakelar yang terkunci di sini; kosong bila tidak terkunci.
+
+    Satu sumber untuk baris dan untuk pembukaan area, supaya keduanya selalu sepakat."""
+    if not bisa_ubah or sakelar.aktif or sakelar.nama in boleh:
+        return ()
+    return tuple(prasyarat.get(sakelar.nama, ()))
 
 
 def _baris_fitur(sakelar: feature_switch.Sakelar, bisa_ubah: bool, boleh: AbstractSet[str],
                  belum: Sequence[str]) -> str:
     info = sakelar_registry.info(sakelar.nama)
-    penjelasan = _penjelasan_fitur(sakelar)
     if not bisa_ubah:
         kontrol = _status_statis(sakelar.aktif)
     elif sakelar.nama in boleh:
         kontrol = _kontrol(sakelar.nama, info.label, sakelar.aktif, info.akibat_mati if sakelar.aktif else "")
     elif belum:
-        penjelasan = penjelasan + _prasyarat(belum)
         kontrol = _status_statis(sakelar.aktif) + _tombol_terkunci("Hidupkan fitur ini")
     else:
         kontrol = _status_statis(sakelar.aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
-    return _baris(id_kartu(sakelar.nama), info.label, penjelasan, kontrol)
+    return _baris(id_kartu(sakelar.nama), info.label, _penjelasan_fitur(sakelar), kontrol,
+                  anak=sakelar.nama in INDUK, hidup=sakelar.aktif, lencana=_lencana_rilis(sakelar.nama),
+                  tambahan=_prasyarat(belum) if belum else "")
 
 
-def _penjelasan_les() -> str:
-    return (
-        '<details class="admin-sakelar-ket"><summary>Apa yang terjadi saat mati?</summary>'
+def _penjelasan_les(label: str) -> str:
+    return _lipatan_info(label, (
         '<p class="admin-meta">Mati berarti fiturnya tersembunyi; data yang sudah ada tidak dihapus. '
-        'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p></details>'
-        % RUTE_LES
-    )
+        'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p>' % RUTE_LES))
 
 
 def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool, boleh: AbstractSet[str]) -> str:
     _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
+    lencana = _lencana_rilis(kunci)
     if les is None:
-        return _baris(id_baris(kunci), label, _penjelasan_les(), '<span class="admin-badge">Tidak bisa dibaca</span>')
+        return _baris(id_baris(kunci), label, _penjelasan_les(label),
+                      '<span class="admin-badge">Tidak bisa dibaca</span>', anak=kunci in INDUK, lencana=lencana)
     aktif = bool(les[kunci])
     if not bisa_ubah:
         kontrol = _status_statis(aktif)
     elif kunci in boleh:
-        kontrol = _kontrol(kunci, label, aktif)
+        kontrol = _kontrol(kunci, label, aktif, COPY_AKIBAT_LES if aktif else "")
     else:
         kontrol = _status_statis(aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
-    return _baris(id_baris(kunci), label, _penjelasan_les(), kontrol)
+    return _baris(id_baris(kunci), label, _penjelasan_les(label), kontrol, anak=kunci in INDUK, hidup=aktif,
+                  lencana=lencana)
 
 
 def _hidup(nama: str, peta_fitur: Mapping[str, feature_switch.Sakelar],
@@ -258,34 +317,94 @@ def _kartu_simpan(token: Token) -> str:
             % (e(COPY_SIMPAN), RUTE))
 
 
+def _area_terbuka(id_area: str, anggota: Sequence[str], peta_fitur: Mapping[str, feature_switch.Sakelar],
+                  les: Optional[Mapping[str, object]], boleh: AbstractSet[str],
+                  prasyarat: Mapping[str, Sequence[str]], bisa_ubah: bool) -> bool:
+    """Terbuka bawaan: Penjualan dan Pendaftaran, atau area dengan sakelar terkunci prasyarat atau Pengaturan les
+    yang tak terbaca."""
+    if id_area in AREA_TERBUKA:
+        return True
+    for nama in anggota:
+        if nama in peta_fitur:
+            if _belum_bisa_dinyalakan(peta_fitur[nama], boleh, prasyarat, bisa_ubah):
+                return True
+        elif les is None:
+            return True
+    return False
+
+
+def _catatan_rilis(anggota: Sequence[str]) -> str:
+    """Satu catatan per area yang memuat sakelar materi; dipasang sekali di atas daftar."""
+    if not any(nama in RILIS_MATERI for nama in anggota):
+        return ""
+    return '<p class="admin-meta admin-sakelar-catatan">%s</p>' % e(COPY_RILIS_MATERI)
+
+
 def _area_html(id_area: str, judul: str, anggota: Sequence[str], peta_fitur, les, bisa_ubah, boleh,
                prasyarat) -> str:
     baris = []
     for nama in anggota:
         if nama in peta_fitur:
             sakelar = peta_fitur[nama]
-            belum = () if sakelar.aktif else tuple(prasyarat.get(nama, ()))
+            belum = _belum_bisa_dinyalakan(sakelar, boleh, prasyarat, bisa_ubah)
             baris.append(_baris_fitur(sakelar, bisa_ubah, boleh, belum))
         else:
             baris.append(_baris_les(nama, les, bisa_ubah, boleh))
-    hidup_area = sum(1 for n in anggota if _hidup(n, peta_fitur, les))
-    return ('<section class="admin-kartu admin-sakelar-area" id="%s">'
-            '<div class="admin-sakelar-kepala"><h2>%s</h2><span class="admin-meta">%d/%d hidup</span></div>'
-            '<ul class="admin-sakelar-daftar" aria-label="Sakelar %s">%s</ul></section>'
-            % (e(id_area), e(judul), hidup_area, len(anggota), e(judul), "".join(baris)))
+    hidup_area = sum(1 for nama in anggota if _hidup(nama, peta_fitur, les))
+    terbuka = _area_terbuka(id_area, anggota, peta_fitur, les, boleh, prasyarat, bisa_ubah)
+    lencana = " bien" if hidup_area == len(anggota) else ""
+    return ('<details class="admin-kartu admin-sakelar-area" id="%s"%s>'
+            '<summary class="admin-sakelar-kepala"><h2>%s</h2><span class="admin-badge%s">%d/%d hidup</span>'
+            '<span class="admin-sakelar-ubah" data-ubah hidden></span></summary>%s'
+            '<ul class="admin-sakelar-daftar" aria-label="Sakelar %s">%s</ul></details>'
+            % (e(id_area), " open" if terbuka else "", e(judul), lencana, hidup_area, len(anggota),
+               _catatan_rilis(anggota), e(judul), "".join(baris)))
+
+
+def _filter_sakelar(hidup: int, dengan_berubah: bool) -> str:
+    """Pil Semua, Hidup, Mati (+ Belum disimpan bila ada form) dan kotak cari. Tanpa JS hanya tampilan."""
+    total = len(URUTAN)
+    pil = [("semua", "Semua %d" % total, True), ("hidup", "Hidup %d" % hidup, False),
+           ("mati", "Mati %d" % (total - hidup), False)]
+    if dengan_berubah:
+        pil.append(("berubah", "Belum disimpan 0", False))
+    tombol = "".join('<button class="admin-sakelar-pil" type="button" data-filter="%s" aria-pressed="%s">%s</button>'
+                     % (kode, "true" if aktif else "false", teks) for kode, teks, aktif in pil)
+    return ('<div class="admin-sakelar-filter" role="group" aria-label="Tampilkan sakelar">%s'
+            '<input class="admin-sakelar-cari" type="search" aria-label="Cari sakelar" placeholder="Cari sakelar…">'
+            '</div>' % tombol)
+
+
+def _bar() -> str:
+    """Bar lengket: muncul saat ada centang yang berbeda dari keadaan tersimpan (diatur skrip)."""
+    return ('<div class="admin-sakelar-bar" data-bar hidden role="status"><span data-bar-teks></span>'
+            '<div class="admin-sakelar-bar-aksi">'
+            '<button class="admin-tombol admin-tombol-sekunder" type="button" data-batal>Batal</button>'
+            '<button class="admin-tombol" type="button" data-tinjau>Tinjau dan simpan</button></div></div>')
+
+
+def _tinjau() -> str:
+    """Dialog tinjauan. Skrip memindahkan kartu simpan ke sini, jadi hanya ada satu sandi dan satu tombol simpan."""
+    return ('<dialog class="admin-sakelar-tinjau" id="tinjau-sakelar" aria-labelledby="tinjau-sakelar-judul">'
+            '<h2 id="tinjau-sakelar-judul">Tinjau perubahan sakelar</h2>'
+            '<ul class="admin-sakelar-tinjau-daftar" data-daftar-ubah></ul>'
+            '<div data-tempat-simpan></div>'
+            '<button class="admin-tombol admin-tombol-sekunder" type="button" data-kembali>Kembali</button></dialog>')
 
 
 def _tabel(daftar: Sequence[feature_switch.Sakelar], les: Optional[Mapping[str, object]],
            prasyarat: Mapping[str, Sequence[str]], boleh: AbstractSet[str], token: Optional[Token]) -> str:
-    """Satu kartu per area di dalam satu form; `token` None = baca-saja (tanpa form dan tanpa centang)."""
+    """Satu kartu per area di dalam satu form; `token` None = baca-saja (tanpa form, centang, dan bar)."""
     peta_fitur = {s.nama: s for s in daftar}
     bisa_ubah = token is not None
     area = "".join(_area_html(id_area, judul, anggota, peta_fitur, les, bisa_ubah, boleh, prasyarat)
                    for id_area, judul, anggota in AREA)
-    if bisa_ubah and boleh:
-        area = ('<form id="%s" method="post" action="%s">%s%s%s</form>'
-                % (ID_FORM, RUTE, _hidden(*token), area, _kartu_simpan(token)))
-    return '<div id="sakelar" class="admin-daftar-area">%s</div>' % area
+    hidup = sum(1 for nama in URUTAN if _hidup(nama, peta_fitur, les))
+    dengan_form = bisa_ubah and bool(boleh)
+    if dengan_form:
+        area = ('<form id="%s" method="post" action="%s">%s%s%s%s%s</form>'
+                % (ID_FORM, RUTE, _hidden(*token), area, _bar(), _kartu_simpan(token), _tinjau()))
+    return '<div id="sakelar" class="admin-daftar-area">%s%s</div>' % (_filter_sakelar(hidup, dengan_form), area)
 
 
 def _umpan_balik(hasil: Optional[str]) -> str:
@@ -305,31 +424,184 @@ def _galat_les(les: Optional[Mapping[str, object]]) -> str:
     return ('<p class="admin-kartu admin-galat" role="alert">%s</p>' % e(COPY_LES_TIDAK_TERBACA))
 
 
-SKRIP_KONFIRMASI_SAKELAR = (
-    "document.querySelectorAll('form#%s').forEach(function(f){"
-    "f.addEventListener('submit',function(e){"
-    "var mati=[];"
-    "f.querySelectorAll('input[type=checkbox][data-akibat]').forEach(function(c){"
-    "if(!c.checked){mati.push(c.getAttribute('data-akibat'));}});"
-    "if(mati.length&&!window.confirm('%s\\n\\n- '+mati.join('\\n- '))){e.preventDefault();}"
-    "});});" % (ID_FORM, COPY_KONFIRMASI_SEMUA)
-)
+SKRIP_KONFIRMASI_SAKELAR = ";var KONFIG=" + json.dumps({
+    "form": ID_FORM,
+    "ubah": "perubahan belum disimpan",
+    "pilBerubah": "Belum disimpan",
+    "chip": "diubah",
+    "nyalakan": "Nyalakan ",
+    "matikan": "Matikan ",
+    "akibat": "Akibat:",
+}, ensure_ascii=False) + ";" + r'''(function(){
+var SAKELAR=document.getElementById('sakelar');
+if(!SAKELAR){return;}
+var FORM=document.getElementById(KONFIG.form);
+var BARIS=SAKELAR.querySelectorAll('li[data-cari]');
+var AREA=SAKELAR.querySelectorAll('details.admin-sakelar-area');
+var FILTER=SAKELAR.querySelector('.admin-sakelar-filter');
+var PIL=FILTER?FILTER.querySelectorAll('[data-filter]'):[];
+var CARI_INPUT=FILTER?FILTER.querySelector('input[type=search]'):null;
+var BERUBAH_PIL=FILTER?FILTER.querySelector('[data-filter=berubah]'):null;
+var KEADAAN='semua';
+var CARI='';
+function kumpul(daftar){return Array.prototype.slice.call(daftar);}
+function ambil(akar,sel){return akar?akar.querySelector(sel):null;}
+function kotakCentang(li){return ambil(li,'input[type=checkbox]');}
+function hidupBaris(li){var c=kotakCentang(li);return c?c.checked:li.getAttribute('data-hidup')==='1';}
+function berubah(c){return c.checked!==c.defaultChecked;}
+function daftarUbah(){return FORM?kumpul(FORM.querySelectorAll('input[type=checkbox]')).filter(berubah):[];}
+function cocokKeadaan(li){
+  var c=kotakCentang(li);
+  if(KEADAAN==='hidup'){return hidupBaris(li);}
+  if(KEADAAN==='mati'){return !hidupBaris(li);}
+  if(KEADAAN==='berubah'){return !!c&&berubah(c);}
+  return true;
+}
+function cocokCari(li){return CARI===''||li.getAttribute('data-cari').indexOf(CARI)!==-1;}
+function tampilkanPil(){
+  kumpul(PIL).forEach(function(p){p.setAttribute('aria-pressed',String(p.getAttribute('data-filter')===KEADAAN));});
+}
+function terapkanFilter(){
+  var aktif=KEADAAN!=='semua'||CARI!=='';
+  kumpul(BARIS).forEach(function(li){li.hidden=!(cocokKeadaan(li)&&cocokCari(li));});
+  kumpul(AREA).forEach(function(area){
+    var ada=area.querySelectorAll('li[data-cari]:not([hidden])').length;
+    area.hidden=aktif&&ada===0;
+    if(aktif&&ada>0){area.open=true;}
+  });
+  tampilkanPil();
+}
+kumpul(PIL).forEach(function(p){
+  p.addEventListener('click',function(){KEADAAN=p.getAttribute('data-filter');terapkanFilter();});
+});
+if(CARI_INPUT){
+  CARI_INPUT.addEventListener('input',function(){CARI=CARI_INPUT.value.trim().toLowerCase();terapkanFilter();});
+}
+var BAR=ambil(FORM,'[data-bar]');
+var BAR_TEKS=ambil(FORM,'[data-bar-teks]');
+var KARTU=ambil(FORM,'.admin-sakelar-simpan');
+var TINJAU=FORM?FORM.querySelector('dialog.admin-sakelar-tinjau'):null;
+var DAFTAR_UBAH=ambil(TINJAU,'[data-daftar-ubah]');
+var TEMPAT=ambil(TINJAU,'[data-tempat-simpan]');
+var PW=ambil(FORM,'input[name=reauth]');
+function segarkan(){
+  var n=daftarUbah().length;
+  if(BAR){BAR.hidden=n===0;}
+  if(BAR_TEKS){BAR_TEKS.textContent=n+' '+KONFIG.ubah;}
+  if(BERUBAH_PIL){BERUBAH_PIL.textContent=KONFIG.pilBerubah+' '+n;}
+  kumpul(BARIS).forEach(function(li){
+    var c=kotakCentang(li);
+    li.classList.toggle('admin-sakelar-berubah',!!c&&berubah(c));
+  });
+  kumpul(AREA).forEach(function(area){
+    var k=kumpul(area.querySelectorAll('input[type=checkbox]')).filter(berubah).length;
+    var chip=ambil(area,'[data-ubah]');
+    if(chip){chip.hidden=k===0;chip.textContent=k+' '+KONFIG.chip;}
+  });
+  if(KEADAAN==='berubah'){terapkanFilter();}
+}
+if(FORM){
+  FORM.addEventListener('change',segarkan);
+  var BATAL=ambil(FORM,'[data-batal]');
+  if(BATAL){BATAL.addEventListener('click',function(){FORM.reset();segarkan();});}
+}
+function isiTinjau(){
+  if(!DAFTAR_UBAH){return;}
+  while(DAFTAR_UBAH.firstChild){DAFTAR_UBAH.removeChild(DAFTAR_UBAH.firstChild);}
+  daftarUbah().forEach(function(c){
+    var label=c.getAttribute('data-label')||c.name;
+    var li=document.createElement('li');
+    li.appendChild(document.createTextNode((c.checked?KONFIG.nyalakan:KONFIG.matikan)+label));
+    var akibat=c.checked?null:c.getAttribute('data-akibat');
+    if(akibat){
+      var awalan=label+': ';
+      var rincian=document.createElement('span');
+      rincian.className='admin-meta';
+      rincian.textContent=KONFIG.akibat+' '+(akibat.indexOf(awalan)===0?akibat.slice(awalan.length):akibat);
+      li.appendChild(rincian);
+    }
+    DAFTAR_UBAH.appendChild(li);
+  });
+}
+function bukaTinjau(){
+  isiTinjau();
+  if(TINJAU&&TEMPAT&&KARTU&&typeof TINJAU.showModal==='function'){
+    if(!TINJAU.open){
+      TEMPAT.appendChild(KARTU);
+      TINJAU.showModal();
+    }
+  } else if(KARTU){
+    KARTU.scrollIntoView();
+  }
+  if(PW){PW.focus();}
+}
+var TOMBOL_TINJAU=ambil(FORM,'[data-tinjau]');
+if(TOMBOL_TINJAU){TOMBOL_TINJAU.addEventListener('click',bukaTinjau);}
+if(TINJAU){
+  if(typeof TINJAU.showModal!=='function'){TINJAU.hidden=true;}
+  TINJAU.addEventListener('close',function(){
+    if(KARTU&&KARTU.parentNode!==FORM){FORM.insertBefore(KARTU,TINJAU);}
+  });
+  var KEMBALI=ambil(TINJAU,'[data-kembali]');
+  if(KEMBALI){KEMBALI.addEventListener('click',function(){TINJAU.close();});}
+  // Enter di form (misalnya kolom cari) tidak boleh menyimpan tanpa lewat dialog tinjau.
+  if(FORM&&typeof TINJAU.showModal==='function'){
+    FORM.addEventListener('submit',function(ev){if(!TINJAU.open){ev.preventDefault();bukaTinjau();}});
+  }
+}
+var TABLIST=document.querySelector('.admin-tab-sakelar');
+var PANEL_SAKELAR=document.getElementById('panel-sakelar');
+var PANEL_LAYANAN=document.getElementById('panel-layanan');
+function dalamPanel(panel,id){var t=document.getElementById(id);return !!(panel&&t&&panel.contains(t));}
+function tabDariHash(){
+  var id=location.hash.replace('#','');
+  if(id==='layanan'||dalamPanel(PANEL_LAYANAN,id)){return 'layanan';}
+  if(id==='sakelar'||dalamPanel(PANEL_SAKELAR,id)){return 'sakelar';}
+  return null;
+}
+function pilihTab(nama,catatHash){
+  var layanan=nama==='layanan';
+  PANEL_SAKELAR.hidden=layanan;
+  PANEL_LAYANAN.hidden=!layanan;
+  kumpul(TABS).forEach(function(t){t.setAttribute('aria-selected',String(t.getAttribute('data-tab')===nama));});
+  if(catatHash){history.replaceState(null,'','#'+nama);}
+}
+if(TABLIST&&PANEL_SAKELAR&&PANEL_LAYANAN){
+  var TABS=TABLIST.querySelectorAll('[role=tab]');
+  TABLIST.hidden=false;
+  kumpul(TABS).forEach(function(t){
+    t.addEventListener('click',function(){pilihTab(t.getAttribute('data-tab'),true);});
+  });
+  var dariQuery=/[?&](dukungan=|hasil=pendaftaran_tersimpan)/.test(location.search);
+  pilihTab(tabDariHash()||(dariQuery?'layanan':'sakelar'),false);
+  window.addEventListener('hashchange',function(){
+    var nama=tabDariHash();
+    if(!nama){return;}
+    pilihTab(nama,false);
+    var t=document.getElementById(location.hash.replace('#',''));
+    if(t){t.scrollIntoView();}
+  });
+}
+segarkan();
+})();'''
 
 
 def bagian(daftar: Sequence[feature_switch.Sakelar], *, boleh: AbstractSet[str] = frozenset(),
            token: Optional[Token] = None, prasyarat: Optional[Mapping[str, Sequence[str]]] = None,
            hasil: Optional[str] = None, les: Optional[Mapping[str, object]] = None) -> BagianSakelar:
-    """Bagian sakelar. `boleh` = nama sakelar yang dirender sebagai centang (ikut daftar tinjauan); `token` =
-    (csrf, tinjauan) untuk form tunggal, atau None (baca-saja). `les` = nilai berlaku Pengaturan les (None = tak
-    terbaca); `prasyarat` = teks belum terpenuhi per sakelar fitur yang mati."""
+    """Bagian sakelar. `boleh` = nama sakelar yang dirender sebagai centang (ikut daftar tinjauan);
+    `token` = (csrf, tinjauan) untuk form tunggal, atau None (baca-saja). `les` = nilai berlaku
+    Pengaturan les (None = tak terbaca); `prasyarat` = teks belum terpenuhi per sakelar fitur yang mati.
+    Umpan balik pendaftaran dipisah ke `umpan_pendaftaran` agar tampil di panel layanan."""
     sisa = {} if prasyarat is None else prasyarat
     return BagianSakelar(
         tabel=_tabel(daftar, les, sisa, boleh, token),
         status=tuple((s.nama, sakelar_registry.info(s.nama).label, s.aktif) for s in daftar),
-        umpan_balik=_umpan_balik(hasil),
+        umpan_balik=_umpan_balik(hasil) if hasil in KODE_SAKELAR else "",
         catatan='<p class="admin-meta">%s</p>' % e(COPY_TANPA_SESI) if token is None else "",
         catatan_teknis=_catatan_teknis() if token is not None else "",
-        galat_les=_galat_les(les))
+        galat_les=_galat_les(les),
+        umpan_pendaftaran=_umpan_balik(hasil) if hasil == KODE_PENDAFTARAN else "")
 
 
 def _langkah(teks: str, selesai: Optional[bool], keterangan: str) -> str:
