@@ -48,6 +48,7 @@ import kapasitas
 import kapasitas_baca as kb
 import kelas_admin_pages as kelas_ui
 import kelas_dasar as kd
+import lembaga_store as toko
 import kelas_peserta
 import kode_murid
 import kontak_nama
@@ -208,14 +209,42 @@ def _wa_pilihan(nomor: str, nama: str, paket: str, pilihan: List[dict]) -> str:
 
 
 def _calon_kunci(ctx: dict, item: dict, token_kunci) -> List[dict]:
-    """Guru pilihan admin untuk form kunci (urut jam kosong pekan ini) dengan jam spesifiknya; kosong bila form kunci tidak tampil."""
+    """Guru pilihan admin untuk form kunci (urut jam kosong pekan ini) dengan jam spesifiknya; kosong bila form kunci tidak tampil.
+
+    Guru belum masuk lembaga yang tidak ada di calon ditaruh sesudahnya sebagai radio mati (mockup).
+    """
     if token_kunci is None:
         return []
     kon, oid, kini = ctx["kon"], item["order_id"], ctx["kini"]
     jam = calon_jam.jam_per_calon(kon, oid, kini, _pilihan_order(kon, oid, kini))
-    return [{"id": g, "nama": ctx["guru"].get(g, "Guru"), "kelas": _label_rentang(ctx["rentang"].get(g)),
-             "kosong_menit": menit, "jam": jam.get(g, [])}
-            for g, menit in oto.calon_manual(kon, oid, kini)]
+    manual = oto.calon_manual(kon, oid, kini)
+    calon = [{"id": g, "nama": ctx["guru"].get(g, "Guru"), "kelas": _label_rentang(ctx["rentang"].get(g)),
+              "kosong_menit": menit, "jam": jam.get(g, [])}
+             for g, menit in manual]
+    return calon + _belum_lembaga(ctx, frozenset(g for g, _menit in manual))
+
+
+def _belum_lembaga(ctx: dict, sudah_calon: frozenset) -> List[dict]:
+    """Guru aktif yang belum masuk lembaga dan belum ada di calon: radio mati "belum masuk lembaga".
+
+    `terikat` None (baca lembaga gagal) tidak menambah apa pun.
+    """
+    terikat = ctx.get("terikat")
+    if terikat is None:
+        return []
+    return [{"nama": nama, "belum_lembaga": True}
+            for g, nama in sorted(ctx["guru"].items(), key=lambda pasangan: pasangan[1])
+            if nama not in terikat and g not in sudah_calon]
+
+
+def _nama_terikat() -> Optional[frozenset]:
+    """Nama guru yang sudah masuk lembaga (baca saja). None bila tidak terbaca."""
+    try:
+        with database.buka() as kon:
+            return toko.guru_terikat(kon)
+    except (sqlite3.Error, OSError) as galat:
+        _log.warning("daftar guru lembaga tidak terbaca: %s", type(galat).__name__)
+        return None
 
 
 def _tawar_minta(ctx: dict, item: dict, pilihan: list, tanpa_jam: bool):
@@ -248,7 +277,7 @@ def _kasus(ctx: dict, item: dict) -> dict:
                   if tanpa_jam and nomor else "")
     return {
         "jenis_kelas": jenis_kelas, "jenis_label": jenis_label, "nama": info["nama"],
-        "kelas": _label_kelas(info["kelas"]), "kode": info["kode"],
+        "kelas": _label_kelas(info["kelas"]), "kelas_angka": info["kelas"], "kode": info["kode"],
         "paket": NAMA_PAKET.get(item["paket"], item["paket"]), "alasan": item["alasan"],
         "batas": waktu_wib(item["batas"]) if item["batas"] else "", "pilihan": pilihan, "tanpa_jam": tanpa_jam,
         "token_kunci": token_kunci, "calon": _calon_kunci(ctx, item, token_kunci),
@@ -358,6 +387,7 @@ def _habis_7_hari(peserta, kini: str) -> frozenset:
 def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
     kini = _kini()
     guru_map = jah.guru_map()
+    terikat = _nama_terikat()
     with js.buka(admin_store.BAWAAN) as kon:
         orders = pb.order_aktif(kon, kini)
         antrean = pb.perlu_admin(orders, kini)
@@ -366,7 +396,7 @@ def _muat(penangan, principal, q: Optional[str], asal: str) -> dict:
         log = pb.log_bulan(kon, kini, asal)
         ident = pb.identitas(_siswa_terkait(orders, log, cari_ids))
         peserta = kelas_peserta.daftar_peserta_aktif(kon, kini)
-        ctx = {"kon": kon, "kini": kini, "guru": guru_map, "rentang": guru_kelas.rentang_semua(), "ident": ident,
+        ctx = {"kon": kon, "kini": kini, "guru": guru_map, "terikat": terikat, "rentang": guru_kelas.rentang_semua(), "ident": ident,
                "penangan": penangan, "principal": principal, "jadwal": _jadwal_semua(kon, orders, log, kini),
                "kontak_wa": pb.kontak_wa([o["akun_id"] for o in orders]),
                "ortu": pb.nama_ortu([o["akun_id"] for o in orders]),

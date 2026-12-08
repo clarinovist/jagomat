@@ -41,10 +41,12 @@ def _e(nilai) -> str:
     return html.escape(str(nilai), quote=True)
 
 
-def _form(token: Optional[dict], aksi: str, isi: str, tombol: str, sekunder: bool = False) -> str:
+def _form(token: Optional[dict], aksi: str, isi: str, tombol: str, sekunder: bool = False, kecil: bool = False) -> str:
     if token is None:
         return ""
     kelas = "admin-tombol admin-tombol-sekunder" if sekunder else "admin-tombol"
+    if kecil:
+        kelas += " admin-tombol-kecil"
     return ('<form method="post" action="%s?aksi=%s" class="admin-form-pendek">%s%s<button class="%s" type="submit">'
             '%s</button></form>' % (RUTE, aksi, vp._hidden(token["csrf"], token["tinjauan"]), isi, kelas, _e(tombol)))
 
@@ -218,8 +220,11 @@ def _baris_calon(c: dict) -> str:
 def _pilih_guru_kunci(calon: List[dict]) -> str:
     """Calon guru sebagai radio (urut dari server). 'Pilih otomatis' dipilih secara bawaan dan tidak wajib diubah."""
     otomatis = ('<label class="pen-pilihan"><input type="radio" name="guru_id" value="" checked>'
-                '<span><b>Pilih otomatis</b> · sistem memilih guru yang cocok</span></label>')
-    return ('<fieldset class="pen-calon"><legend class="admin-meta">Calon guru yang cocok kelasnya</legend>%s%s</fieldset>'
+                '<span><b>Pilih otomatis</b> · sistem memilih guru yang cocok<br>'
+                '<span class="admin-meta">bila lebih dari satu, guru dengan jam kosong paling sedikit didahulukan</span>'
+                '</span></label>')
+    return ('<fieldset class="pen-calon"><legend class="admin-meta">Calon guru yang cocok kelasnya, '
+            'diurutkan dari jam kosong terbanyak:</legend>%s%s</fieldset>'
             % (otomatis, "".join(_baris_calon(c) for c in calon)))
 
 
@@ -241,6 +246,11 @@ def _form_kunci(k: dict) -> str:
     return _form(k["token_kunci"], AKSI_KUNCI, isi, "Tempatkan + buat 8 pertemuan")
 
 
+def _teks_kelas_kelompok(k: dict) -> str:
+    """'kelas 4' untuk kalimat kelompok penuh (mockup); 'kelas ini' bila kelas anak belum diisi."""
+    return "kelas %s" % _e(k["kelas_angka"]) if k.get("kelas_angka") else "kelas ini"
+
+
 def _aksi_kasus(k: dict) -> str:
     """Aksi di luar form kunci: tawar jam, tautan kelompok, WhatsApp orang tua, dan tandai selesai."""
     isi = ""
@@ -248,11 +258,11 @@ def _aksi_kasus(k: dict) -> str:
         tm = k["tawar_minta"]
         isi += tawar_ui.form_tawar_minta(tm["id"], tm["pilihan"], tm["token"])
     if k["href_kelompok"]:
-        isi += ('<p class="admin-meta">Mini Class ditempatkan ke kelompok, bukan ke guru. Semua kelompok kelas ini penuh: '
+        isi += ('<p class="admin-meta">Mini Class ditempatkan ke kelompok, bukan ke guru. Semua kelompok %s penuh: '
                 'masukkan ke daftar tunggu kelompok atau buat kelompok baru.</p>'
                 '<a class="admin-tombol admin-tombol-kecil" href="%s">Tempatkan ke kelompok</a>'
                 '<a class="admin-tombol admin-tombol-sekunder admin-tombol-kecil" href="%s">+ Buat kelompok</a>'
-                % (_e(k["href_kelompok"]), RUTE_BUAT_KELOMPOK))
+                % (_teks_kelas_kelompok(k), _e(k["href_kelompok"]), RUTE_BUAT_KELOMPOK))
     if k.get("tawar_minta") or k.get("wa_pilihan"):
         isi += ('<p class="admin-meta">Jam pilihan orang tua penuh semua? Tawarkan jam lain, atau kirim pilihan yang ada '
                 'lewat WhatsApp lalu tunggu balasan.</p>')
@@ -260,7 +270,7 @@ def _aksi_kasus(k: dict) -> str:
         isi += ('<a class="admin-tombol admin-tombol-sekunder" href="%s" target="_blank" rel="noopener noreferrer">'
                 'Kirim pilihan ke orang tua lewat WhatsApp</a>' % _e(k["wa_pilihan"]))
     isi += ('<p class="admin-meta">Tandai selesai bila kasus sudah ditangani di luar aplikasi; anak keluar dari antrean ini.</p>'
-            + _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True))
+            + _form(k["token_tutup"], AKSI_TUTUP, "", "Tandai selesai", sekunder=True, kecil=True))
     return '<div class="pen-aksi pen-aksi-lain">%s</div>' % isi if isi else ""
 
 def _label_buka(k: dict) -> str:
