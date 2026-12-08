@@ -51,9 +51,17 @@ CATATAN_TANPA_LOGIN = ("Normal: anak masuk lewat QR atau tautan HP dari guru. "
                        "Buka daftar hanya bila perlu membuat login.")
 
 
+DETIK_PER_JAM = 3600
+
+
 def _umur_hari(waktu, sekarang: float) -> Optional[int]:
     dt = L.waktu(waktu)
     return None if dt is None else max(0, int((sekarang - dt.timestamp()) // 86400))
+
+
+def _umur_jam(waktu, sekarang: float) -> Optional[int]:
+    dt = L.waktu(waktu)
+    return None if dt is None else max(0, int((sekarang - dt.timestamp()) // DETIK_PER_JAM))
 
 
 def _sejak(waktu) -> str:
@@ -105,6 +113,7 @@ def _item_transfer_satu(transfer, sekarang: float, judul: str = "Transfer menung
         "mendesak", judul_tampil, deskripsi,
         "%s?order=%s" % (rute, transfer.order_id),
         "Periksa", "Order", _ringkas_ref(transfer.order_id), _umur_hari(waktu_unggah, sekarang),
+        umur_jam=_umur_jam(waktu_unggah, sekarang),
     )
 
 

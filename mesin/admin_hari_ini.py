@@ -248,6 +248,9 @@ def _umur(item, telat: bool) -> str:
     if umur is None:
         return '<span class="admin-sr">Umur tidak tersedia</span>'
     if umur <= 0:
+        jam = item.umur_jam
+        if jam:
+            return '<span class="admin-umur">%d jam</span>' % jam
         return '<span class="admin-umur">Hari ini</span>'
     if telat:
         return '<span class="admin-umur admin-umur-telat">lewat 24 jam · %d hari</span>' % umur
@@ -329,11 +332,12 @@ def _chip_layanan(status_layanan) -> str:
 def render(ringkas: RingkasHariIni, *, antrean=None, status_layanan=None, galat_antrean: bool = False,
            tandai_guru: Optional[Mapping[str, str]] = None) -> str:
     """HTML papan Hari ini: tiga kartu angka, antrean per grup, lalu baris kondisi layanan."""
+    angka = RingkasHariIni() if galat_antrean else ringkas  # mockup: selama antrean galat angka "—", bukan nilai lama
     kartu = (
         '<section class="admin-hari-angka" aria-label="Angka hari ini">'
-        + _kartu_angka("Pemasukan bulan ini", ringkas.pemasukan)
-        + _kartu_angka("Paket aktif", ringkas.paket_aktif)
-        + _kartu_angka("Paket habis ≤ 7 hari", ringkas.paket_habis)
+        + _kartu_angka("Pemasukan bulan ini", angka.pemasukan)
+        + _kartu_angka("Paket aktif", angka.paket_aktif)
+        + _kartu_angka("Paket habis ≤ 7 hari", angka.paket_habis)
         + '</section>'
     )
     if galat_antrean:
