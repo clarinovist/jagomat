@@ -162,7 +162,8 @@ def test_tombol_i_punya_aria_label_dan_isi_lipatan_lengkap():
     info = reg.info("OSN_CETAK_RINGKAS")
     baris = _baris(isi, ui.id_kartu("OSN_CETAK_RINGKAS"))
     label_info = html.escape("Apa yang terjadi saat mati? (%s)" % info.label, quote=True)
-    assert 'class="admin-sakelar-info" aria-label="%s"' % label_info in baris
+    assert 'class="admin-sakelar-info" data-info' in baris
+    assert 'aria-label="%s"' % label_info in baris
     assert 'title="Apa yang terjadi saat mati?"' in baris
     assert html.escape(info.dampak, quote=True) in baris
     assert "Bila dimatikan: " + html.escape(info.akibat_mati, quote=True) in baris

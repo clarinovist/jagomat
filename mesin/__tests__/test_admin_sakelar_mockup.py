@@ -76,6 +76,13 @@ def test_bar_simpan_berlatar_navy_dari_token():
     assert 'style="background:%s;color:%s"' % (T.TEKS_JUDUL, T.TEKS_DI_NAVY) in _tabel()
 
 
+def test_tombol_i_berpasangan_dengan_panel_yang_mulai_tersembunyi():
+    isi = _tabel()
+    for id_ in [ui.id_kartu(nama) for nama in fs.NAMA_SAKELAR] + [ui.id_baris(kunci) for kunci in ui.KUNCI_LES]:
+        assert 'aria-controls="ket-%s"' % id_ in isi, id_
+        assert '<div id="ket-%s" hidden style="' % id_ in isi, id_
+
+
 def test_galat_sakelar_memakai_kartu_galat_dengan_coba_lagi():
     isi = ui.halaman_galat()
     assert 'role="alert"' in isi and "Sakelar tidak bisa dibaca" in isi
@@ -91,7 +98,7 @@ def test_tab_layanan_memakai_pil_dengan_role_tab_dan_aria_pressed():
 
 
 KAIT_SKRIP = ("data-kosong", "data-tampil-semua", "data-cari-tombol", "data-cari-hapus", "data-ubah-baris",
-                "data-daftar-ubah", "data-bar-teks")
+                "data-daftar-ubah", "data-bar-teks", "data-info")
 
 
 def test_skrip_memakai_kait_yang_dirender_markup():

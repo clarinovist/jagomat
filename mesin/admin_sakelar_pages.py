@@ -208,20 +208,24 @@ def _tombol_terkunci(teks: str) -> str:
     return '<button class="admin-tombol" type="button" disabled>%s</button>' % e(teks)
 
 
-def _lipatan_info(label: str, isi: str) -> str:
-    """Tombol "i" 44 px yang membuka penjelasan saat mati (dampak, akibat, sumber, revisi) di kolom aksi baris."""
-    return ('<details class="admin-sakelar-ket"><summary class="admin-sakelar-info" aria-label="%s" title="%s">i</summary>'
-            '<div class="admin-sakelar-ket-isi">%s</div></details>'
-            % (e("%s (%s)" % (COPY_INFO, label)), e(COPY_INFO), isi))
+def _info(id_: str, label: str, isi: str) -> Tuple[str, str]:
+    """Tombol "i" 44 px di kolom aksi dan panel penjelasan (dampak, akibat, sumber, revisi) di kolom kiri baris.
+
+    Panel tersembunyi sampai tombol ditekan; skrip mengatur `hidden` dan `aria-expanded` (pola mockup B6_barisSakelar)."""
+    id_panel = "ket-" + id_
+    tombol = ('<button type="button" class="admin-sakelar-info" data-info aria-expanded="false" aria-controls="%s" '
+              'aria-label="%s" title="%s">i</button>' % (id_panel, e("%s (%s)" % (COPY_INFO, label)), e(COPY_INFO)))
+    panel = ('<div id="%s" hidden style="margin-top:%s;padding:%s %s;border-radius:%s;background:%s">%s</div>'
+             % (id_panel, T.SP_2, T.SP_2, T.SP_3, T.RADIUS_SEDANG, T.ADMIN_AKSEN_LATAR, isi))
+    return tombol, panel
 
 
 def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
     """Penjelasan dilipat: dampak, akibat mati (bila hidup), lalu sumber dan revisi (bukan jargon di baris tabel)."""
     info = sakelar_registry.info(sakelar.nama)
     akibat = ('<p class="admin-meta">Bila dimatikan: %s</p>' % e(info.akibat_mati)) if sakelar.aktif else ""
-    return _lipatan_info(info.label, (
-        '<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p>'
-        % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi)))
+    return ('<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p>'
+            % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi))
 
 
 def _status_statis(aktif: bool) -> str:
@@ -249,15 +253,16 @@ def _kontrol(nama: str, label: str, aktif: bool, akibat: str = "") -> str:
 
 def _baris(id_: str, label: str, penjelasan: str, kontrol: str, *, anak: bool = False, hidup: bool = False,
            lencana: str = "", tambahan: str = "") -> str:
-    """Satu sakelar = satu baris daftar. Nama tebal di kiri (lencana, prasyarat); "i" dan saklar di kanan.
+    """Satu sakelar = satu baris daftar. Nama tebal, lencana, dan panel "i" di kiri; tombol "i" dan saklar di kanan.
 
     `data-cari` dan `data-hidup` dibaca skrip filter; `anak` menjorokkan baris turunan."""
     kelas = "admin-sakelar-baris admin-sakelar-anak" if anak else "admin-sakelar-baris"
     tanda = '<span class="admin-sakelar-anak-tanda" aria-hidden="true">↳</span>' if anak else ""
-    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi">%s<strong>%s</strong>%s%s</div>'
+    tombol, panel = _info(id_, label, penjelasan)
+    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi">%s<strong>%s</strong>%s%s%s</div>'
             '<div class="admin-sakelar-aksi">%s%s</div></li>'
-            % (kelas, id_, e(label.lower()), "1" if hidup else "0", tanda, e(label), lencana, tambahan,
-               penjelasan, kontrol))
+            % (kelas, id_, e(label.lower()), "1" if hidup else "0", tanda, e(label), lencana, tambahan, panel,
+               tombol, kontrol))
 
 
 def _lencana_rilis(nama: str) -> str:
@@ -291,17 +296,16 @@ def _baris_fitur(sakelar: feature_switch.Sakelar, bisa_ubah: bool, boleh: Abstra
                   tambahan=tambahan)
 
 
-def _penjelasan_les(label: str) -> str:
-    return _lipatan_info(label, (
-        '<p class="admin-meta">Mati berarti fiturnya tersembunyi; data yang sudah ada tidak dihapus. '
-        'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p>' % RUTE_LES))
+def _penjelasan_les() -> str:
+    return ('<p class="admin-meta">Mati berarti fiturnya tersembunyi; data yang sudah ada tidak dihapus. '
+            'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p>' % RUTE_LES)
 
 
 def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool, boleh: AbstractSet[str]) -> str:
     _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
     lencana = _lencana_rilis(kunci)
     if les is None:
-        return _baris(id_baris(kunci), label, _penjelasan_les(label),
+        return _baris(id_baris(kunci), label, _penjelasan_les(),
                       '<span class="admin-badge">Tidak bisa dibaca</span>', anak=kunci in INDUK, lencana=lencana)
     aktif = bool(les[kunci])
     if not bisa_ubah:
@@ -311,7 +315,7 @@ def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool,
     else:
         kontrol = _status_statis(aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
     tambahan = _chip_ubah() if bisa_ubah and kunci in boleh else ""
-    return _baris(id_baris(kunci), label, _penjelasan_les(label), kontrol, anak=kunci in INDUK, hidup=aktif,
+    return _baris(id_baris(kunci), label, _penjelasan_les(), kontrol, anak=kunci in INDUK, hidup=aktif,
                   lencana=lencana, tambahan=tambahan)
 
 
@@ -525,6 +529,14 @@ if(CARI_TOMBOL){CARI_TOMBOL.addEventListener('click',function(){
 });}
 if(CARI_HAPUS){CARI_HAPUS.addEventListener('click',function(){kosongkanCari();terapkanFilter();});}
 if(TAMPIL_SEMUA){TAMPIL_SEMUA.addEventListener('click',function(){KEADAAN='semua';kosongkanCari();terapkanFilter();});}
+kumpul(SAKELAR.querySelectorAll('button[data-info]')).forEach(function(b){
+  b.addEventListener('click',function(){
+    var panel=document.getElementById(b.getAttribute('aria-controls'));
+    if(!panel){return;}
+    panel.hidden=!panel.hidden;
+    b.setAttribute('aria-expanded',String(!panel.hidden));
+  });
+});
 var BAR=ambil(FORM,'[data-bar]');
 var BAR_TEKS=ambil(FORM,'[data-bar-teks]');
 var TINJAU=FORM?FORM.querySelector('dialog.admin-sakelar-tinjau'):null;

@@ -254,7 +254,9 @@ def test_setiap_baris_sakelar_punya_satu_saklar_dan_penjelasan_terlipat():
         baris = _baris(isi, ui.id_kartu(nama))
         assert baris.count('type="checkbox"') == 1, nama
         label_info = html.escape("Apa yang terjadi saat mati? (%s)" % reg.info(nama).label, quote=True)
-    assert '<details class="admin-sakelar-ket"><summary class="admin-sakelar-info" aria-label="%s"' % label_info in baris, nama
+        assert 'class="admin-sakelar-info" data-info aria-expanded="false"' in baris, nama
+        assert 'aria-label="%s"' % label_info in baris, nama
+        assert 'id="ket-%s" hidden' % ui.id_kartu(nama) in baris, nama
 
 
 def test_kepala_area_menampilkan_jumlah_hidup_per_area():
