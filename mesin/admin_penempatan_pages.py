@@ -205,9 +205,6 @@ def _pilih_guru_kunci(calon: List[dict]) -> str:
 COPY_SLOT_PENUH = "Semua jam pilihan sudah penuh; tawarkan jam lain ke orang tua."
 COPY_ANTREAN_KOSONG = "Tidak ada yang perlu admin"
 RUTE_BUAT_KELOMPOK = "/admin/kelas?buat=1"  # layar Buat kelompok Mini (jadwal_admin_pages.RUTE_BUAT)
-GAYA_PANEL = ("<style>.pen-tutup{display:none}.pen-manual[open] .pen-buka{display:none}"
-             ".pen-manual[open] .pen-tutup{display:inline}.pen-pilihan{display:flex;gap:10px;align-items:flex-start;"
-             "margin:6px 0}.pen-calon{border:0;padding:0;margin:0}</style>")
 
 
 def _form_kunci(k: dict) -> str:
@@ -252,7 +249,7 @@ def _label_buka(k: dict) -> str:
 
 def _manual(k: dict) -> str:
     """Satu panel per kasus, tertutup secara bawaan: form kunci Private, tautan kelompok Mini, dan aksi lain.
-    Tombol di kepala berganti label "Tutup" saat terbuka (lewat GAYA_PANEL)."""
+    Tombol di kepala berganti label "Tutup" saat terbuka (lewat gaya admin)."""
     return ('<details class="pen-manual"><summary><span class="pen-buka">%s</span><span class="pen-tutup">Tutup</span>'
             '</summary><div class="pen-manual-isi">%s%s</div></details>'
             % (_e(_label_buka(k)), _form_kunci(k), _aksi_kasus(k)))
@@ -274,7 +271,7 @@ def _kartu_kasus(k: dict) -> str:
 def _bagian_antrean(kasus: List[dict]) -> str:
     isi = "".join(_kartu_kasus(k) for k in kasus) or admin_pola.kosong(
         COPY_ANTREAN_KOSONG, "Semua anak yang lunas sudah ditempatkan otomatis.")
-    return GAYA_PANEL + ('<section class="admin-kartu pen-kartu" id="perlu-admin" aria-labelledby="h-antre"><h2 id="h-antre">Perlu admin'
+    return ('<section class="admin-kartu pen-kartu" id="perlu-admin" aria-labelledby="h-antre"><h2 id="h-antre">Perlu admin'
             '</h2><p class="admin-meta">terlama di atas</p>%s</section>' % isi)
 
 

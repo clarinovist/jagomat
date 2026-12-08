@@ -10,6 +10,11 @@ Nama lokal `GAYA_LAYAR` sengaja diawali GAYA agar tetap ikut pemindaian warna li
 def gaya_layar(T):
     GAYA_LAYAR = f"""\
 /* Penempatan murid (pen-): banner, kartu cari, antrean Perlu admin, log, dan aturan kode. */
+.pen-tutup {{ display: none; }}
+.pen-manual[open] .pen-buka {{ display: none; }}
+.pen-manual[open] .pen-tutup {{ display: inline; }}
+.pen-pilihan {{ display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; }}
+.pen-calon {{ border: 0; padding: 0; margin: 0; }}
 .pen-banner {{ display: flex; gap: {T.SP_3}; padding: {T.SP_4}; margin: 0 0 {T.SP_4}; border: 1px solid var(--admin-banner-border); border-radius: {T.RADIUS_KARTU}; background: var(--admin-banner-latar); color: var(--admin-banner-teks); }}
 .pen-banner p {{ margin: 0; }}
 .pen-banner {{ align-items: flex-start; border-color: {T.TEKS_JUDUL}; background: {T.TEKS_JUDUL}; color: {T.TEKS_DI_NAVY}; }}
