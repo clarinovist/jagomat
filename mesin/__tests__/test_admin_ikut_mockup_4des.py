@@ -107,16 +107,16 @@ def test_blok_peserta_dengan_tempat_menampilkan_kolom_guru_atau_kelompok():
     assert "Guru / kelompok" in isi and "Guru Contoh Budi" in isi and "Mini Kelas 3 Sore" in isi
 
 
-def test_blok_peserta_tanpa_tempat_tetap_tanpa_kolom_guru():
+def test_blok_peserta_tanpa_tempat_tampil_kolom_belum_ditempatkan():
     isi = kap.blok_peserta([_peserta("kor_a")])
 
-    assert "Guru / kelompok" not in isi and "Aktif sampai" in isi
+    assert "Guru / kelompok" in isi and "Belum ditempatkan" in isi
 
 
-def test_blok_peserta_tempat_kosong_tampil_tanda_strip():
+def test_blok_peserta_tempat_kosong_tampil_chip_belum_ditempatkan():
     isi = kap.blok_peserta([_peserta("kor_a")], tempat={})
 
-    assert '<td data-l="Guru / kelompok">—</td>' in isi
+    assert '<td data-l="Guru / kelompok"><span class="admin-chip admin-chip-perhatian">Belum ditempatkan</span></td>' in isi
 
 
 def test_tempat_peserta_utamakan_kelompok_lalu_guru_per_order():
