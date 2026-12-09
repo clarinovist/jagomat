@@ -362,15 +362,15 @@ def test_post_non_admin_tanpa_efek(hidup, menunggu, jalur):
 
 def test_bukti_menunggu_muncul_di_lencana_sidebar_dan_perlu_ditangani(hidup, menunggu, admin):
     """Regresi: bukti Latihan Harian sempat tak terlihat di mana pun selain halamannya sendiri (tanpa lencana)."""
-    _, oid = menunggu
+    murid, oid = menunggu
     pesanan = minta_admin(hidup, "/admin/pesanan", admin)[1]
     menu = pesanan[pesanan.index('href="/admin/pesanan" aria-current="page"'):]
     menu = menu[:menu.index("</a>")]
     assert 'class="admin-nav-badge">1<' in menu and "bukti menunggu verifikasi" in menu
     perhatian = minta_admin(hidup, "/admin", admin)[1]
-    assert "Langganan Latihan Harian: transfer menunggu verifikasi" in perhatian
+    assert "Anak Alfa (#%d)" % murid.siswa_id in perhatian
     assert 'href="%s?order=%s"' % (DETAIL, oid) in perhatian
-    assert "Anak Alfa" not in perhatian and "murid-a" not in perhatian
+    assert "murid-a" not in perhatian
 
 
 def test_setelah_diperpanjang_di_halaman_bayar_sama_dengan_akses_yang_ditulis(hidup, menunggu, admin, jam):

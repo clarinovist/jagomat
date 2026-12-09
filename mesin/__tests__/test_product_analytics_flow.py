@@ -27,7 +27,7 @@ def test_cabut_http_menghapus_mapping_dan_jalur_lama_tidak_ada(server):
     assert _minta(server,'/daftar',data=form)[0]==303
     p=auth.autentikasi('Keluarga-flow','sandi-flow-sintetis')
     token=_login(server,'Keluarga-flow','sandi-flow-sintetis')
-    s.setuju(admin_store.BAWAAN,auth.BERKAS_SANDI,p,sumber='rekomendasi',sekarang=now,saat_daftar=True)
+    s.setuju(admin_store.BAWAAN,auth.BERKAS_SANDI,p,sumber='rekomendasi',sekarang=int(time.time()),saat_daftar=True)
     assert s.status_peserta(admin_store.BAWAAN,auth.BERKAS_SANDI,p) is not None
     body=_minta(server,'/akun?section=akun',cookie=token)[1]
     cf=FormParser(body).forms['/analitik/cabut']
