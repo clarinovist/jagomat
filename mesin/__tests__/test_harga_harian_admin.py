@@ -398,6 +398,12 @@ def test_admin_mengubah_harga_harian_dan_berlaku_tanpa_rilis(siap):
     assert pl.semua()["harga_harian_bulanan"] == 45_000 and h.paket_berlaku()["bulanan"].rupiah == 45_000
 
 
+def test_simpan_dari_aturan_les_tetap_kembali_ke_aturan_les(siap):
+    cookie = login_admin(siap)
+    kode, _isi, tajuk = minta_admin(siap, RUTE, cookie, {**_token(cookie), **_isian(harga_harian_bulanan="45000")})
+    assert (kode, tajuk["Location"]) == (303, RUTE)
+
+
 @pytest.mark.parametrize("ubah", [
     {"harga_harian_tahunan": "251000"},                       # beririsan dengan nominal Mini
     {"harga_harian_bulanan": "300000"},                       # sama dengan Mini

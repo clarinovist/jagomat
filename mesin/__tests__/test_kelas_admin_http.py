@@ -16,6 +16,7 @@ import auth
 import paket_belajar_gate
 import pesanan
 import purna
+import schema_jadwal
 from admin_pesanan_kit import login_admin, minta_admin
 from bukti_kit import JPEG, PDF, PNG
 from cek_http_kit import AKUN_ADMIN, SANDI_ADMIN
@@ -222,6 +223,22 @@ def test_setujui_tulis_verifikasi_dan_akses_tanggal_benar(kidup, menunggu, admin
     akses = baca_admin("SELECT mulai,berakhir,siswa_id FROM kelas_akses")
     assert [tuple(a.values()) for a in akses] == [("2026-11-23T05:00:00", "2026-12-23T05:00:00", murid.siswa_id)]
     assert "disetujui" in minta_admin(kidup, DAFTAR + "?hasil=kelas_setuju", admin)[1]
+
+
+def test_setujui_bukti_private_kembali_ke_jadwal_private(kidup, admin):
+    schema_jadwal.migrasikan(admin_store.BAWAAN)   # halaman Jadwal Private butuh skemanya (sama dengan fixture siap)
+    murid = buat_murid(kidup, "murid-private", "Anak Private")
+    oid = buat_dan_unggah(kidup, murid, "private", JPEG)
+    kode, _, tajuk = putus(kidup, admin, SETUJUI, oid)
+    assert (kode, tajuk["Location"]) == (303, "/admin/kelas/private?hasil=kelas_setuju")
+    assert "Bukti disetujui. Paket langsung aktif." in minta_admin(kidup, tajuk["Location"], admin)[1]
+
+
+def test_tolak_bukti_private_kembali_ke_jadwal_private(kidup, admin):
+    murid = buat_murid(kidup, "murid-private-tolak", "Anak Private Tolak")
+    oid = buat_dan_unggah(kidup, murid, "private", JPEG)
+    kode, _, tajuk = putus(kidup, admin, TOLAK, oid, catatan="Nominal kurang tiga digit")
+    assert (kode, tajuk["Location"]) == (303, "/admin/kelas/private?hasil=kelas_tolak")
 
 
 def test_setujui_dua_kali_idempoten_tanpa_efek_baru_dan_tolak_sesudahnya_konflik(kidup, menunggu, admin):

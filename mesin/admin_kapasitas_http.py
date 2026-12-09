@@ -21,6 +21,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Dict, List, Mapping, Optional, Tuple
 
+import admin_guru_akun_pages as guru_ui
 import admin_http as h
 import admin_jadwal_tetap_http as ajt
 import admin_kapasitas_cari
@@ -459,7 +460,8 @@ def _post_ulang(penangan, principal) -> None:
                                  oleh=principal.id_akun, kini=_kini())
 
 
-def _post_kelas(penangan, principal) -> None:
+def _post_kelas(penangan, principal) -> Optional[str]:
+    """Simpan kelas diajar; mengembalikan id guru bila form berasal dari detail guru (tinjauan `halaman`=guru)."""
     import guru_kelas
     tinjauan, data = jah._terima(penangan, principal, AKSI_KELAS)
     aksi.wajib_field(data, frozenset({"kelas_min", "kelas_maks"}))
@@ -470,6 +472,14 @@ def _post_kelas(penangan, principal) -> None:
     if any(not (type(v) is str and v.isascii() and v.isdigit() and len(v) == 1) for v in nilai):
         raise ValueError("kelas")
     guru_kelas.simpan(guru, int(nilai[0]), int(nilai[1]), oleh=principal.id_akun, kini=_kini())
+    return guru if tinjauan["data"].get("halaman") == "guru" else None
+
+
+def _tujuan_setelah(jenis: Optional[str], guru_asal: Optional[str]) -> str:
+    """PRG: kelas diajar dari detail guru kembali ke tab Kelas guru itu; Ketersediaan tetap ke halamannya."""
+    if jenis == AKSI_KELAS and guru_asal:
+        return guru_ui.alamat_guru(guru_asal) + "&tab=kelas&pesan=kelas"
+    return halaman.RUTE
 
 
 def _post(penangan, principal) -> None:
@@ -481,10 +491,10 @@ def _post(penangan, principal) -> None:
     if fungsi is None or (jenis != AKSI_KELAS and not guru_izin_aturan.aktif()):
         raise LookupError("aksi")
     try:
-        fungsi(penangan, principal)
+        guru_asal = fungsi(penangan, principal)
     except (dsr.GalatJadwalPrivate, tetap.GalatTetap, gpt.GalatTawaran) as galat:
         raise OSError("izin tidak bisa ditulis") from galat
-    h._redirect(penangan, halaman.RUTE)
+    h._redirect(penangan, _tujuan_setelah(jenis, guru_asal))
 
 
 def tangani_get(penangan, jalur) -> bool:

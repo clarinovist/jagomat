@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
+import admin_guru_akun_pages as guru_ui
 import admin_http as h
 import admin_pesanan_aksi as aksi
 import jadwal_admin_http as jah
@@ -18,7 +19,6 @@ import pesanan_alur as alur
 import ruang_guru
 
 RUTE = "/admin/kelas/ruang-guru"
-RUTE_GURU = "/admin?section=guru"
 AKSI_UBAH = "ruang_guru_ubah"
 SECTION = "kelas_belajar"
 JUDUL = "Ruang kelas Private per guru"
@@ -39,7 +39,7 @@ def _simpan(penangan, principal) -> None:
         ruang_guru.simpan(guru_id, data["tautan"], oleh=principal.id_akun, kini=alur.waktu_sekarang())
     except _GALAT_LAYANAN as galat:
         raise OSError("ruang guru tidak bisa ditulis") from galat
-    h._redirect(penangan, RUTE_GURU)
+    h._redirect(penangan, guru_ui.alamat_guru(guru_id) + "&pesan=ruang")
 
 
 def tangani_post(penangan, jalur) -> bool:

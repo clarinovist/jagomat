@@ -5,7 +5,7 @@ Non-admin = 404 identik rute tak dikenal sebelum DB dibaca. POST memakai pola ua
 tinjauan (field `kode` di form harus sama). Nilai harga di-parse ketat, divalidasi di handler (termasuk penjaga
 selisih besar yang butuh centang `yakin=1`), lalu `harga.ubah_harga` memvalidasi ulang di dalam transaksi (harga lama
 berbeda = 409). Sukses = PRG ke `/admin/harga?hasil=tersimpan`. Harga Latihan Harian diedit di halaman ini tetapi
-POST-nya ke handler Pengaturan les yang lama (`/admin/kelas/pengaturan-les`), jadi GET ikut membentuk tokennya.
+POST-nya ke handler Pengaturan les yang lama (`/admin/kelas/pengaturan-les`), jadi GET ikut membentuk tokennya; sukses tetap kembali ke halaman ini (tinjauan `halaman`=harga).
 Skema belum dipasang = 409, rusak = 503, tanpa path atau detail internal.
 """
 from __future__ import annotations
@@ -109,7 +109,8 @@ def _token_harian(penangan, principal, tampilan: baca.Tampilan) -> Optional[Toke
     sesi = h._wajib_cookie(penangan, principal)
     return (h._csrf(akun, sesi),
             admin_security.buat_tinjauan(akun, sesi, pengaturan.AKSI_SIMPAN,
-                                         {"target_id": "pengaturan", "target_revisi": isian.revisi}))
+                                         {"target_id": "pengaturan", "target_revisi": isian.revisi,
+                                          "halaman": pengaturan.HALAMAN_HARGA}))
 
 
 def _isi_halaman(penangan, principal, tampilan: baca.Tampilan, tokens, harian: Optional[Token],

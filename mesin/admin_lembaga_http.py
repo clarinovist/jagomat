@@ -17,6 +17,7 @@ import sqlite3
 from typing import Callable, Optional
 
 import admin_guru_akun
+import admin_guru_akun_pages as guru_ui
 import admin_http as h
 import admin_lembaga_pages as ui
 import admin_security
@@ -346,6 +347,14 @@ def _jalankan(jalur: str, meta: dict, data: dict, oleh: str) -> None:
         _catat_lepas(meta["target_id"], data["guru"], oleh, jejak.jumlah_anak)
 
 
+def _tujuan_sukses(jalur: str, meta: dict) -> str:
+    """Tambah anggota dari detail guru (tinjauan `halaman`=guru) kembali ke detail guru itu; selain itu daftar Lembaga."""
+    akun = meta.get("akun")
+    if jalur.endswith("/anggota") and meta.get("halaman") == "guru" and type(akun) is str:
+        return guru_ui.alamat_guru(akun) + "&pesan=lembaga"
+    return RUTE
+
+
 def tangani_post(penangan, jalur) -> bool:
     aksi = AKSI_POST.get(jalur)
     if aksi is None:
@@ -380,5 +389,5 @@ def tangani_post(penangan, jalur) -> bool:
     except sqlite3.Error:
         h._galat(penangan, 503, "Layanan admin belum dapat menyelesaikan tindakan.")
     else:
-        h._redirect(penangan, RUTE)
+        h._redirect(penangan, _tujuan_sukses(jalur, tinjauan["data"]))
     return True

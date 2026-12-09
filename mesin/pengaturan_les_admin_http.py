@@ -39,6 +39,8 @@ JUDUL = "Aturan les"
 SUBJUDUL = "Angka yang mengatur les, honor, dan laporan. Berlaku di permintaan berikutnya, tanpa rilis."
 RUTE_SAKELAR = "/admin/sakelar"
 RUTE_HONOR = "/admin/honor"  # halaman GET; /admin/honor/aturan hanya POST
+HALAMAN_HARGA = "harga"  # tinjauan dari form harga harian di Harga & rekening: sukses kembali ke sana
+RUTE_HARGA_TERSIMPAN = "/admin/harga?hasil=tersimpan"
 COPY_PETUNJUK = ("Angka aturan di sini dipakai permintaan berikutnya tanpa rilis. Sakelar fitur diatur di halaman "
                  "Sakelar fitur; harga diatur di Harga & rekening.")
 COPY_HONOR_IZIN = ("Ikut dipakai saat menghitung ulang bulan-bulan sebelumnya. Jumlah yang sudah dibayar di Riwayat "
@@ -375,6 +377,11 @@ def _wajib_revisi_sama(revisi_form: int, revisi_kini: int) -> None:
         raise admin_store.KonflikOperasi("pengaturan les berubah sejak form dibuka")
 
 
+def _tujuan_sukses(meta: Mapping[str, object]) -> str:
+    """PRG sukses: form harga harian dari Harga & rekening kembali ke sana; Aturan les tetap ke dirinya sendiri."""
+    return RUTE_HARGA_TERSIMPAN if meta.get("halaman") == HALAMAN_HARGA else RUTE
+
+
 def _simpan(penangan, principal) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, AKSI_SIMPAN, maksimum_field=MAKS_FIELD_SIMPAN)
     meta = tinjauan["data"]
@@ -391,7 +398,7 @@ def _simpan(penangan, principal) -> None:
             pl.simpan(kon, _isian_pengaturan(data), principal.id_akun, alur.waktu_sekarang())
     except _GALAT_LAYANAN as galat:
         raise OSError("pengaturan les tidak bisa ditulis") from galat
-    h._redirect(penangan, RUTE)
+    h._redirect(penangan, _tujuan_sukses(meta))
 
 
 def tangani_get(penangan, jalur) -> bool:

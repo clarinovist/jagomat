@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from typing import Tuple
+from typing import Optional, Tuple
 
 import admin_http as h
 import admin_pembayaran_semua as bayar_semua
@@ -20,6 +20,8 @@ import admin_pesanan_pages as daftar_ui
 import admin_store
 import guru_jadwal_tetap_peringatan as tetap
 import jadwal_admin_http as jah
+import jadwal_admin_pages as jadwal_ui
+import kelas_admin_pages as kap
 import jadwal_private as jp
 import jadwal_private_admin_pages as ui
 import jadwal_private_dasar as dsr
@@ -194,22 +196,26 @@ def _slot_luar_jam(slot) -> frozenset:
 
 # --- GET ------------------------------------------------------------------------------------
 
-def _pekan_query(penangan) -> bool:
-    """True (bawaan, ikut mockup) atau `?pekan=ini` = pekan berjalan; `?pekan=semua` = semua slot.
+def _query_get(penangan) -> Tuple[bool, Optional[str]]:
+    """(pekan_ini, hasil): `?pekan=ini` (bawaan, ikut mockup) atau `?pekan=semua`; `?hasil=` hanya kode PRG Setujui/Tolak.
 
     Nilai lain atau query asing = ValueError (404 identik rute tak dikenal).
     """
-    nilai = h._query(penangan, diizinkan={"pekan"}).get("pekan")
+    kueri = h._query(penangan, diizinkan={"pekan", "hasil"})
+    nilai = kueri.get("pekan")
     if nilai not in (None, ui.PEKAN_INI, ui.PEKAN_SEMUA_NILAI):
         raise ValueError("pekan tidak sah")
-    return nilai != ui.PEKAN_SEMUA_NILAI
+    hasil = kueri.get("hasil")
+    if hasil is not None and hasil not in kap.PESAN_HASIL:
+        raise ValueError("hasil tidak sah")
+    return nilai != ui.PEKAN_SEMUA_NILAI, hasil
 
 
 def _get(penangan, principal) -> None:
     if principal.metode != "cookie":
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     try:
-        pekan_ini = _pekan_query(penangan)
+        pekan_ini, hasil = _query_get(penangan)
     except ValueError:
         return h._tidak_ada(penangan)
     try:
@@ -218,7 +224,7 @@ def _get(penangan, principal) -> None:
         return h._galat(penangan, 403, daftar_ui.COPY_GALAT_FORM)
     except _GALAT_LAYANAN:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503)
-    _kirim(penangan, principal, isi, aksi_header=aksi_header)
+    _kirim(penangan, principal, jadwal_ui.umpan_hasil(kap.PESAN_HASIL.get(hasil, "")) + isi, aksi_header=aksi_header)
 
 
 # --- POST -----------------------------------------------------------------------------------

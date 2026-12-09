@@ -207,6 +207,14 @@ def test_catatan_akhir_paket_belum_selesai_atau_guru_lain_404(siap, monkeypatch)
     assert minta_mentah(siap, "/guru/catatan-akhir/" + oid, AKUN_A)[:2] == acuan_a
 
 
+def test_kelas_dari_ketersediaan_tetap_kembali_ke_ketersediaan(siap, admin):
+    guru = auth.cari_akun("guru-b")["id_akun"]
+    data = _token(admin, "guru_kelas", {"target_id": guru})
+    data.update({"kelas_min": "1", "kelas_maks": "2"})
+    kode, _, tajuk = minta_admin(siap, KAPASITAS + "?aksi=guru_kelas", admin, data)
+    assert (kode, tajuk["Location"]) == (303, KAPASITAS)
+
+
 def test_cocok_kelas_admin_isi_rentang_dan_penempatan_tersaring(siap, admin, monkeypatch):
     import guru_kelas
     import jadwal_private_otomatis as oto

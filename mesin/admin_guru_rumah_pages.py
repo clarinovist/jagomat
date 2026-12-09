@@ -798,6 +798,21 @@ def _zona_bahaya(data: B.DetailGuru, boleh_aksi: bool, peta_nama) -> str:
     return admin_pola.zona_bahaya("Zona bahaya", isi)
 
 
+COPY_PESAN_DETAIL = {
+    "kontak": "Nomor WhatsApp guru tersimpan.",
+    "rekening": "Rekening honor guru diperbarui.",
+    "ruang": "Tautan ruang kelas Private tersimpan.",
+    "kelas": "Kelas yang diajar tersimpan.",
+    "lembaga": "Guru dimasukkan ke lembaga.",
+}
+
+
+def _banner_detail(pesan: str) -> str:
+    """Banner hasil simpan di detail guru; kode yang tidak dikenal tidak menampilkan apa pun."""
+    copy = COPY_PESAN_DETAIL.get(pesan)
+    return '<p class="admin-pesan" role="status">%s</p>' % e(copy) if copy else ""
+
+
 def render_detail(
     data: B.DetailGuru,
     *,
@@ -822,11 +837,7 @@ def render_detail(
         "pemakaian": lambda: _pemakaian(data),
         "riwayat": lambda: _riwayat(data, peta_nama),
     }[aktif]()
-    banner = ""
-    if pesan == "kontak":
-        banner = '<p class="admin-pesan" role="status">Nomor WhatsApp guru tersimpan.</p>'
-    elif pesan == "rekening":
-        banner = '<p class="admin-pesan" role="status">Rekening honor guru diperbarui.</p>'
+    banner = _banner_detail(pesan)
     return (
         '<p class="admin-jejak"><a href="%s">\u2190 Guru</a> \u203a %s</p>'
         % (e(RUTE), e(data.baris.pengguna))

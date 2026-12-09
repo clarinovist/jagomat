@@ -43,12 +43,14 @@ import kelas_admin_pages as ui
 import kelas_berkas as berkas
 import kelas_dasar as dasar
 import kelas_putusan as putusan
+import kelas_status as ks
 import kelas_store as store
 import jadwal_admin_http as jadwal_http
 import jadwal_admin_pages as jadwal_ui
 import jadwal_admin_baca
 import jadwal_admin_sibuk as jadwal_sibuk
 import jadwal_mini_aksi
+import jadwal_private_admin_pages as jadwal_private_ui
 import jadwal_private_dasar as jadwal_dsr
 import jadwal_store
 import jadwal_tunggu_mini as jadwal_tunggu
@@ -59,10 +61,9 @@ import admin_antrean_private
 import pesanan_alur as alur
 from schema_transfer import BATAS_UKURAN_BUKTI, MIME_BUKTI
 
-HASIL_SETUJU = "kelas_setuju"
-HASIL_TOLAK = "kelas_tolak"
-PESAN_HASIL = {HASIL_SETUJU: "Bukti disetujui. Paket langsung aktif.",
-               HASIL_TOLAK: "Bukti ditolak. Pembeli dapat mengunggah ulang selama waktu pembayaran terbuka."}
+HASIL_SETUJU = ui.HASIL_SETUJU
+HASIL_TOLAK = ui.HASIL_TOLAK
+PESAN_HASIL = ui.PESAN_HASIL
 COPY_DEPOSIT_TIDAK_AKTIF = ("Deposit pembeli tidak lagi berlaku; tolak bukti ini dan minta pembeli mendaftar ulang "
                             "(nominal baru). Tidak ada yang disetujui.")
 # Halaman daftar kelompok Mini = butir menu "Kelompok Mini"; verifikasi bukti = bagian "Kotak masuk".
@@ -142,7 +143,7 @@ def _get_antrean(penangan, principal) -> None:
     """Halaman daftar kelompok Mini (chip filter GET) dengan tombol buat di kepala halaman.
 
     Antrean bukti Paket Belajar TIDAK lagi dirender di sini: isinya sudah tampil di Kotak masuk
-    (`admin_pembayaran_semua` membaca ledger kelas). Rute ini tetap tujuan PRG Setujui/Tolak, jadi banner
+    (`admin_pembayaran_semua` membaca ledger kelas). Rute ini tetap tujuan PRG Setujui/Tolak paket Mini (Private kembali ke Jadwal Private), jadi banner
     `?hasil=` tetap dirender.
     """
     try:
@@ -351,6 +352,12 @@ def _order_dari_tinjauan(tinjauan) -> str:
     return dasar.periksa_order_id(tinjauan["data"].get("target_id"))
 
 
+def _tujuan_hasil(paket: str, hasil: str) -> str:
+    """PRG Setujui/Tolak: bukti paket Private kembali ke Jadwal Private, paket lain ke Kelompok Mini."""
+    rute = jadwal_private_ui.RUTE if paket == katalog.KODE_PRIVATE else ui.RUTE
+    return "%s?hasil=%s" % (rute, hasil)
+
+
 def _putuskan(penangan, principal, jalur: str) -> None:
     tinjauan, data = aksi.terima_form(penangan, principal, _AKSI_POST[jalur])
     setuju = jalur == ui.RUTE_SETUJUI
@@ -364,7 +371,8 @@ def _putuskan(penangan, principal, jalur: str) -> None:
         else:
             putusan.tolak(kon, order_id, principal.id_akun, alasan, alur.waktu_sekarang(),
                           bukti_dilihat=dilihat)
-    h._redirect(penangan, "%s?hasil=%s" % (ui.RUTE, HASIL_SETUJU if setuju else HASIL_TOLAK))
+        paket = ks.baris_order(kon, order_id)["paket"]
+    h._redirect(penangan, _tujuan_hasil(paket, HASIL_SETUJU if setuju else HASIL_TOLAK))
 
 
 def _putuskan_dengan_deposit(penangan, principal, jalur: str) -> None:

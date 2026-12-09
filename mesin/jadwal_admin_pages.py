@@ -500,7 +500,7 @@ def aksi_kepala(guru: Mapping[str, str]) -> str:
 
 
 def umpan_hasil(pesan: str) -> str:
-    """Banner hasil PRG Setujui/Tolak; rute ini tetap tujuan 303 walau antrean bukti ada di Kotak masuk."""
+    """Banner hasil PRG Setujui/Tolak (Kelompok Mini dan Jadwal Private); antrean bukti tetap di Kotak masuk."""
     if not pesan:
         return ""
     return '<p class="admin-kartu admin-catatan" role="status" aria-atomic="true">%s</p>' % _e(pesan)

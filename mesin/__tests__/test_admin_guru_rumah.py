@@ -253,6 +253,49 @@ def test_form_ruang_kelas_dan_kelas_dipindah_dengan_field_sama(siap, monkeypatch
     assert "Ketersediaan guru" in kelas
 
 
+def test_simpan_ruang_kelas_dari_detail_guru_kembali_ke_detail_guru(siap):
+    token = _admin(siap)
+    _, ringkasan, _ = _minta(siap, "%s&id=%s" % (RUTE, _id(MANDIRI)), cookie=token)
+    potongan, _ = _form(ringkasan, "/admin/kelas/ruang-guru")
+    kode, _, tajuk = _minta(siap, "/admin/kelas/ruang-guru", cookie=token, data={
+        "csrf": _nilai(potongan, "csrf"), "tinjauan": _nilai(potongan, "tinjauan"),
+        "tautan": "https://meet.google.com/abc-defg-hij",
+    }, headers={"Origin": siap.alamat, **ORIGIN})
+    assert (kode, tajuk["Location"]) == (303, "%s&id=%s&pesan=ruang" % (RUTE, _id(MANDIRI)))
+
+
+def test_simpan_kelas_diajar_dari_detail_guru_kembali_ke_tab_kelas(siap, monkeypatch):
+    import guru_jadwal_tetap_aturan as tetap_aturan
+
+    monkeypatch.setattr(tetap_aturan, "guru_jadwal_tetap_aktif", lambda: True)
+    token = _admin(siap)
+    _, kelas, _ = _minta(siap, "%s&id=%s&tab=kelas" % (RUTE, _id(MANDIRI)), cookie=token)
+    potongan, _ = _form(kelas, "/admin/jadwal/kapasitas?aksi=guru_kelas")
+    kode, _, tajuk = _minta(siap, "/admin/jadwal/kapasitas?aksi=guru_kelas", cookie=token, data={
+        "csrf": _nilai(potongan, "csrf"), "tinjauan": _nilai(potongan, "tinjauan"),
+        "kelas_min": "1", "kelas_maks": "3",
+    }, headers={"Origin": siap.alamat, **ORIGIN})
+    assert (kode, tajuk["Location"]) == (303, "%s&id=%s&tab=kelas&pesan=kelas" % (RUTE, _id(MANDIRI)))
+
+
+@pytest.mark.parametrize("pesan, banner", [
+    ("ruang", "Tautan ruang kelas Private tersimpan."),
+    ("kelas", "Kelas yang diajar tersimpan."),
+    ("lembaga", "Guru dimasukkan ke lembaga."),
+])
+def test_banner_pesan_simpan_tampil_di_detail_guru(siap, pesan, banner):
+    token = _admin(siap)
+    isi = _minta(siap, "%s&id=%s&pesan=%s" % (RUTE, _id(MANDIRI), pesan), cookie=token)[1]
+    assert '<p class="admin-pesan" role="status">%s</p>' % banner in isi
+
+
+def test_pesan_detail_guru_tak_dikenal_tanpa_banner(siap):
+    token = _admin(siap)
+    isi = _minta(siap, "%s&id=%s&pesan=asing" % (RUTE, _id(MANDIRI)), cookie=token)[1]
+    assert not any(b in isi for b in ("Tautan ruang kelas Private tersimpan.", "Kelas yang diajar tersimpan.",
+                                      "Guru dimasukkan ke lembaga."))
+
+
 def test_daftar_guru_ringkas_jadwal_tetap_tanpa_500(siap, monkeypatch):
     """Jadwal tetap aktif mengubah teks di daftar Guru; pemanggilan ringkas_blok tidak boleh menjatuhkan halaman."""
     import guru_jadwal_tetap_aturan as tetap_aturan
@@ -279,7 +322,7 @@ def test_form_tambah_ke_lembaga_dari_detail_memakai_handler_lama(siap):
         "lembaga_id": re.search(r'name="lembaga_id" value="(\d+)"', potongan).group(1),
         "guru": MANDIRI, "reauth": SANDI_ADMIN,
     }, headers={"Origin": siap.alamat, **ORIGIN})
-    assert kode == 303 and tajuk["Location"] == "/admin/lembaga"
+    assert kode == 303 and tajuk["Location"] == "%s&id=%s&pesan=lembaga" % (RUTE, _id(MANDIRI))
     with siap.buka() as kon:
         assert MANDIRI in lembaga_store.guru_terikat(kon)
 

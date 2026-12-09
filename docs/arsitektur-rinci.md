@@ -126,7 +126,8 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   (ringkasan/kelas/murid/honor/pemakaian/riwayat); tab tak dikenal jatuh ke Ringkasan. Form yang dipindah
   memakai token dan handler lama (kontak WA, rekening, `guru_kelas` di `/admin/jadwal/kapasitas`, ruang
   kelas, tambah anggota lembaga, nonaktifkan/aktifkan, `/admin/tinjau` + `/admin/akun`); semua POST tetap
-  di rute lama. Alias `GET /admin/kelas/ruang-guru` dihapus 2 Des 2026 (404; POST tetap dan kembali ke daftar Guru). Halaman tinjau
+  di rute lama. Alias `GET /admin/kelas/ruang-guru` dihapus 2 Des 2026 (404; POST tetap). Sukses ruang kelas, `guru_kelas`,
+  dan tambah lembaga dari detail kembali ke detail guru itu dengan banner `pesan=` (tinjauan `halaman`=guru). Halaman tinjau
   `dari=guru` masih memakai `admin_guru_akun_pages.render_detail` apa adanya.
 - `admin_cek_topik_pages.py` → `admin_cek_topik_http.py` untuk `/admin/cek-topik`: render murni dari
   `cek_gratis_skor.TOPIK_PER_KELAS` dan registri `topics`, tanpa DB.

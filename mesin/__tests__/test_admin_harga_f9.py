@@ -34,6 +34,7 @@ from pesanan_transfer_http_kit import (  # noqa: E402,F401
 
 RUTE = "/admin/harga"
 RUTE_HARIAN = "/admin/kelas/pengaturan-les"
+HARGA_TERSIMPAN = "/admin/harga?hasil=tersimpan"
 RUTE_REKENING = "/admin/pesanan/rekening"
 PRIVATE_AWAL, MINI_AWAL = 640_000, 300_000
 BULANAN_AWAL, TAHUNAN_AWAL = 39_000, 299_000
@@ -285,6 +286,11 @@ def test_harga_harian_tepat_dua_kali_diterima_tanpa_yakin(siap, admin):
     assert pl.semua()["harga_harian_bulanan"] == BULANAN_AWAL * 2
 
 
+def test_simpan_harian_dari_halaman_harga_kembali_ke_halaman_harga(siap, admin):
+    kode, _isi, tajuk = _kirim_harian(siap, admin, "bulanan", BULANAN_AWAL * 2)
+    assert (kode, tajuk["Location"]) == (303, HARGA_TERSIMPAN)
+
+
 @pytest.mark.parametrize("baru", ["45500", "9000"], ids=["bukan-kelipatan-1000", "di-bawah-10000"])
 def test_harga_harian_di_luar_aturan_ditolak_tanpa_tulis(siap, admin, baru):
     assert _kirim_harian(siap, admin, "bulanan", baru)[0] == 400
@@ -391,5 +397,6 @@ def test_centang_yakin_harian_dari_galat_menyimpan_setelah_dikirim_ulang(siap, a
     _kode, isi_galat, _tajuk = _kirim_harian(siap, admin, "bulanan", 90_000)
     form = next(f for f in _forms(isi_galat) if f["action"] == RUTE_HARIAN and "yakin" in _nilai(f))
     data = {**_nilai(form), pl.KUNCI_HARGA_HARIAN["bulanan"]: "90000", "yakin": "1", "reauth": SANDI_ADMIN}
-    assert minta_mentah(siap, RUTE_HARIAN, None, data, {"Cookie": "osn_sesi=" + admin})[0] == 303
+    kode, _isi, tajuk = minta_mentah(siap, RUTE_HARIAN, None, data, {"Cookie": "osn_sesi=" + admin})
+    assert (kode, tajuk["Location"]) == (303, HARGA_TERSIMPAN)
     assert pl.semua()["harga_harian_bulanan"] == 90_000

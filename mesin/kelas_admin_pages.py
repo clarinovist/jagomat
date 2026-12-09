@@ -23,6 +23,11 @@ import alasan_tolak
 import paket_belajar_katalog as k
 from pesanan_transfer_pages import rupiah
 
+HASIL_SETUJU = "kelas_setuju"
+HASIL_TOLAK = "kelas_tolak"
+PESAN_HASIL = {HASIL_SETUJU: "Bukti disetujui. Paket langsung aktif.",
+               HASIL_TOLAK: "Bukti ditolak. Pembeli dapat mengunggah ulang selama waktu pembayaran terbuka."}
+
 RUTE = "/admin/kelas"
 RUTE_VERIFIKASI = RUTE + "/verifikasi"
 RUTE_BUKTI = RUTE + "/bukti"

@@ -225,8 +225,8 @@ def test_admin_mengisi_dan_mengosongkan_ruang_guru(siap):
     assert kode == 200 and GURU_A in isi and "Belum diisi" in isi
     assert 'action="%s"' % RUTE_ADMIN in isi
     kode, _isi, tajuk = minta_admin(siap, RUTE_ADMIN, cookie, {**_token_admin(cookie, guru), "tautan": TAUTAN_PRIVAT})
-    # Setelah simpan, langsung ke daftar Guru (bukan ke alias GET yang sudah dihapus).
-    assert kode == 303 and tajuk["Location"] == "/admin?section=guru"
+    # Setelah simpan, kembali ke detail guru itu (bukan ke daftar Guru, dan bukan ke alias GET yang sudah dihapus).
+    assert kode == 303 and tajuk["Location"] == "/admin?section=guru&id=%s&pesan=ruang" % guru
     assert ruang_guru.tautan_guru(guru) == TAUTAN_PRIVAT
     kode, _isi, _ = minta_admin(siap, RUTE_ADMIN, cookie, {**_token_admin(cookie, guru), "tautan": ""})
     assert kode == 303 and ruang_guru.tautan_guru(guru) is None

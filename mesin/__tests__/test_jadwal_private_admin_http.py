@@ -156,6 +156,25 @@ def test_query_tidak_dikenal_di_halaman_private_404(siap, admin):
     assert minta_admin(siap, RUTE + "?x=1", admin)[0] == 404
 
 
+PESAN_TOLAK_PRIVATE = "Bukti ditolak. Pembeli dapat mengunggah ulang selama waktu pembayaran terbuka."
+
+
+def test_banner_hasil_putusan_bukti_tampil_di_halaman_private(siap, admin):
+    kode, isi, _ = minta_admin(siap, "/admin/kelas/private?hasil=kelas_setuju", admin)
+    assert kode == 200 and "Bukti disetujui. Paket langsung aktif." in isi
+    assert PESAN_TOLAK_PRIVATE in minta_admin(siap, "/admin/kelas/private?hasil=kelas_tolak", admin)[1]
+
+
+def test_banner_hasil_berjalan_bersama_pekan_semua(siap, admin):
+    kode, isi, _ = minta_admin(siap, "/admin/kelas/private?pekan=semua&hasil=kelas_setuju", admin)
+    assert kode == 200 and "Bukti disetujui. Paket langsung aktif." in isi
+
+
+@pytest.mark.parametrize("query", ["?hasil=asing", "?hasil=kelas_setuju&x=1"])
+def test_hasil_tak_dikenal_di_halaman_private_404(siap, admin, query):
+    assert minta_admin(siap, "/admin/kelas/private" + query, admin)[0] == 404
+
+
 def test_halaman_private_tidak_memuat_sandi_atau_hash(siap, admin):
     sid = _buat_slot(siap, admin)
     _aktif(1)

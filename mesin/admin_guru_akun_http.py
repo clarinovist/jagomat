@@ -102,7 +102,7 @@ def _token_ruang(penangan, principal, guru: G.GuruRingkas):
 def _token_kelas(penangan, principal, guru: G.GuruRingkas):
     if not tetap_aturan.guru_jadwal_tetap_aktif():
         return None
-    token = jah.bentuk_token(penangan, principal, "guru_kelas", {"target_id": guru.id_akun})
+    token = jah.bentuk_token(penangan, principal, "guru_kelas", {"target_id": guru.id_akun, "halaman": "guru"})
     return None if token is None else (token["csrf"], token["tinjauan"])
 
 
@@ -131,7 +131,8 @@ def _lembaga_calon(penangan, principal, kon, guru: G.GuruRingkas):
             continue
         hasil.append((
             int(baris["id"]), baris["nama"], csrf,
-            _token(akun, sesi, lembaga_ui.AKSI_TAMBAH, {"target_id": int(baris["id"])}),
+            _token(akun, sesi, lembaga_ui.AKSI_TAMBAH,
+                   {"target_id": int(baris["id"]), "halaman": "guru", "akun": guru.id_akun}),
         ))
     return tuple(hasil)
 
