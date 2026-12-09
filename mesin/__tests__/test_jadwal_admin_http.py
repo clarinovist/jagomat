@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import http.cookies
+import sqlite3
 import json
 import re
 from datetime import datetime, timedelta
@@ -13,6 +14,8 @@ import admin_http
 import admin_security
 import admin_store
 import auth
+import database
+import jadwal_admin_baca
 import jadwal_admin_http as ah
 import jadwal_dasar as jd
 import kelas_kit
@@ -456,3 +459,76 @@ def test_layar_buat_memuat_jam_sibuk_guru_dari_sesi_tersimpan(siap, admin):
     assert kode == 200 and 'data-sibuk="' in isi
     peta = json.loads(html.unescape(re.search(r'data-sibuk="([^"]*)"', isi).group(1)))
     assert tanggal + "T02:00:00" in [mulai for mulai, _selesai in peta[_guru()]]
+
+
+
+def _pasang_kelas_anak(kelas_per_anak) -> list:
+    """Siswa sintetis di DB belajar dengan kelas sekolah masing-masing; mengembalikan id siswa berurutan."""
+    database.siapkan(database.BAWAAN)
+    with database.buka() as kon:
+        ids = [database.tambah_siswa(kon, "Anak Sintetis %d" % kelas, pemilik="guru") for kelas in kelas_per_anak]
+        kon.executemany("INSERT INTO profil_belajar(siswa_id, kelas_sekolah, revisi) VALUES (?, ?, 1)",
+                        list(zip(ids, kelas_per_anak)))
+    return ids
+
+
+def _mini_berdua(server, cookie, kid, siswa_ids) -> None:
+    for n, siswa in enumerate(siswa_ids, start=1):
+        kode, _, _ = _tempat_mini(server, cookie, _aktif(siswa=siswa, n=n), kid)
+        assert kode == 303, kode
+
+
+def _buat_kelompok_ada_anggota(server, cookie, siswa_ids) -> str:
+    kid = _buat_kelompok(server, cookie, kuota=5, nama="Mini A")
+    _mini_berdua(server, cookie, kid, siswa_ids)
+    return kid
+
+
+def test_daftar_menampilkan_rentang_kelas_anggota_di_bawah_nama_kelompok(siap, admin):
+    # Arrange: dua anggota kelas 4 dan 5 di kelompok yang sama
+    siswa = _pasang_kelas_anak([4, 5])
+    kid = _buat_kelompok_ada_anggota(siap, admin, siswa)
+
+    # Act
+    kode, isi, _ = minta_admin(siap, DAFTAR, admin)
+
+    # Assert
+    assert kode == 200
+    assert 'Mini A</a><small class="admin-kelompok-kecil">kelas 4–5</small>' in isi
+    assert kid in isi
+
+
+def test_galat_baca_kelas_anggota_tetap_menampilkan_daftar_tanpa_baris_kelas(siap, admin, tmp_path, monkeypatch, caplog):
+    # Arrange: anggota sudah ditempatkan, lalu DB belajar tidak bisa dibuka saat membaca kelas
+    siswa = _pasang_kelas_anak([4, 5])
+    kid = _buat_kelompok_ada_anggota(siap, admin, siswa)
+    monkeypatch.setattr(database, "BAWAAN", tmp_path / "tidak-ada" / "latihan.db")
+
+    # Act
+    kode, isi, _ = minta_admin(siap, DAFTAR, admin)
+
+    # Assert
+    assert kode == 200
+    assert "Mini A" in isi and kid in isi
+    assert 'admin-kelompok-kecil">kelas' not in isi
+    assert any("tidak terbaca" in r.getMessage() for r in caplog.records)
+
+
+def test_galat_baca_anggota_kelompok_tetap_menampilkan_daftar_tanpa_baris_kelas(siap, admin, monkeypatch, caplog):
+    # Arrange
+    siswa = _pasang_kelas_anak([4, 5])
+    kid = _buat_kelompok_ada_anggota(siap, admin, siswa)
+
+    def anggota_gagal(kon, kelompok_ids):
+        raise sqlite3.OperationalError("uji: penempatan tidak terbaca")
+
+    monkeypatch.setattr(jadwal_admin_baca, "siswa_per_kelompok", anggota_gagal)
+
+    # Act
+    kode, isi, _ = minta_admin(siap, DAFTAR, admin)
+
+    # Assert
+    assert kode == 200
+    assert "Mini A" in isi and kid in isi
+    assert 'admin-kelompok-kecil">kelas' not in isi
+    assert any("tidak terbaca" in r.getMessage() for r in caplog.records)

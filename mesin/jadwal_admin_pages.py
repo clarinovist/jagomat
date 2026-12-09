@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import html
 from datetime import datetime
-from typing import Dict, Mapping, Optional, Sequence
+from typing import Dict, Iterable, Mapping, Optional, Sequence
 
 import admin_labels as L
 import admin_pola
@@ -26,6 +26,7 @@ KEPALA_DAFTAR = ("Kelompok", "Guru", "Jadwal", "Kursi", "Pertemuan berikut", "Ak
 HARI_WIB = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 COPY_JADWAL_KOSONG = "Belum dijadwalkan"
 COPY_KE_BERIKUT = "pertemuan ke-%d"
+COPY_KELAS = "kelas %s"
 COPY_PRATINJAU = "Pratinjau pertemuan"
 # Filter GET daftar kelompok; hanya yang datanya memang sudah dibaca (terisi/kuota dan daftar tunggu).
 FILTER_MINI = (("semua", "Semua"), ("kursi", "Ada kursi"), ("penuh", "Penuh"),
@@ -451,8 +452,24 @@ def _ke_berikut(kelompok: Mapping, berikut_ke: Optional[Mapping[str, int]]) -> s
     return '<small class="admin-kelompok-kecil">%s</small>' % _e(COPY_KE_BERIKUT % ke) if ke else ""
 
 
+def label_kelas(tingkat: Iterable[Optional[int]]) -> str:
+    """Label kelas anggota: satu kelas jadi "kelas 3", beragam jadi "kelas 4–5" (min–maks); kosong bila tak diketahui."""
+    angka = sorted({t for t in tingkat if t is not None})
+    if not angka:
+        return ""
+    rentang = str(angka[0]) if len(angka) == 1 else "%d–%d" % (angka[0], angka[-1])
+    return COPY_KELAS % rentang
+
+
+def _kelas_kecil(kelompok: Mapping, kelas_kelompok: Optional[Mapping[str, str]]) -> str:
+    """Baris "kelas X" di bawah nama kelompok (mockup L.mini); kosong bila kelas anggota tidak diketahui."""
+    label = (kelas_kelompok or {}).get(kelompok["id"])
+    return '<small class="admin-kelompok-kecil">%s</small>' % _e(label) if label else ""
+
+
 def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping,
-                    berikut_ke: Optional[Mapping[str, int]] = None) -> str:
+                    berikut_ke: Optional[Mapping[str, int]] = None,
+                    kelas_kelompok: Optional[Mapping[str, str]] = None) -> str:
     """Satu baris tabel kelompok dengan `data-l` (jadi kartu di lebar HP lewat `admin-tabel-kartu`)."""
     menunggu = int(tunggu.get(kelompok["id"], 0))
     kursi = kotak_kursi(kelompok["terisi"], kelompok["kuota"])
@@ -461,8 +478,8 @@ def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping,
     kursi = '<span class="admin-kursi-sisa">%s</span>' % kursi
     tautan = "%s?id=%s" % (RUTE_KELOMPOK, _e(kelompok["id"]))
     sel = (
-        '<a class="admin-tautan admin-kelompok-nama" href="%s">%s</a>%s'
-        % (tautan, _e(kelompok["nama"]), _peringatan_chip(kelompok)),
+        '<a class="admin-tautan admin-kelompok-nama" href="%s">%s</a>%s%s'
+        % (tautan, _e(kelompok["nama"]), _kelas_kecil(kelompok, kelas_kelompok), _peringatan_chip(kelompok)),
         _e(guru.get(kelompok["guru_id"], "Akun guru tidak aktif")),
         jadwal_ringkas(kelompok),
         kursi,
@@ -507,7 +524,8 @@ def umpan_hasil(pesan: str) -> str:
 
 
 def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, filter: str = "semua",
-                tunggu: Optional[Mapping] = None, berikut_ke: Optional[Mapping[str, int]] = None) -> str:
+                tunggu: Optional[Mapping] = None, berikut_ke: Optional[Mapping[str, int]] = None,
+                kelas_kelompok: Optional[Mapping[str, str]] = None) -> str:
     """Daftar kelompok (chip filter GET) dan tabelnya; tombol buat kelompok ada di kepala halaman.
 
     `tunggu` = {kelompok_id: jumlah anak menunggu kursi} (`jadwal_tunggu_mini.hitung_per_kelompok`); `None`
@@ -516,7 +534,7 @@ def blok_daftar(daftar: Sequence[Mapping], guru: Mapping[str, str], token, *, fi
     filter = filter if filter in FILTER_MINI_SAH else "semua"
     peta_tunggu = tunggu or {}
     tampil = [b for b in daftar if _cocok_filter(b, filter, peta_tunggu)]
-    baris = "".join(_baris_kelompok(b, guru, peta_tunggu, berikut_ke) for b in tampil)
+    baris = "".join(_baris_kelompok(b, guru, peta_tunggu, berikut_ke, kelas_kelompok) for b in tampil)
     tabel = _tabel_kelompok(baris) if tampil else _kelompok_kosong(guru, filter)
     catatan = "<p class=\"admin-meta\">%s</p>" % _e(COPY_TANPA_GURU) if tampil and not guru else ""
     return "%s%s%s" % (_baris_saring(daftar, peta_tunggu, filter), tabel, catatan)

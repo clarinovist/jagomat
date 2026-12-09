@@ -32,6 +32,24 @@ def pertemuan_berikut(kon, kini: str) -> Dict[str, int]:
     return hasil
 
 
+def siswa_per_kelompok(kon, kelompok_ids: Sequence[str]) -> Dict[str, List[int]]:
+    """{kelompok_id: [siswa_id anggota]} untuk kelompok yang diminta, satu kueri batch (tanpa N+1).
+
+    Order tanpa siswa dilewati; daftar id kosong tidak menyentuh DB (`IN ()` tidak sah di SQLite).
+    """
+    ids = tuple(sorted(set(kelompok_ids)))
+    if not ids:
+        return {}
+    baris = kon.execute(
+        "SELECT p.kelompok_id, o.siswa_id FROM jadwal_penempatan p JOIN kelas_order o ON o.id=p.order_id "
+        "WHERE p.kelompok_id IN (%s)" % ",".join("?" * len(ids)), ids).fetchall()
+    hasil: Dict[str, List[int]] = {}
+    for b in baris:
+        if b["siswa_id"] is not None:
+            hasil.setdefault(b["kelompok_id"], []).append(int(b["siswa_id"]))
+    return hasil
+
+
 def _jurnal_pertemuan(kelompok_id: str, sesi: Mapping) -> Optional[Mapping[str, str]]:
     """{order_id: status} jurnal satu pertemuan; galat baca = None (kolom hadir tampil strip, tidak mengarang)."""
     try:

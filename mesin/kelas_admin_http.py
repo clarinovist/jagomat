@@ -23,6 +23,7 @@ yang sama dengan verifikasi transfer dan Latihan Harian):
 """
 from __future__ import annotations
 
+import logging
 import sqlite3
 from typing import Optional
 
@@ -139,6 +140,22 @@ def _pertemuan_berikut(kon) -> dict:
         return {}
 
 
+def _anggota_kelompok(kon, kelompok) -> dict:
+    """{kelompok_id: [siswa_id]} semua anggota (baca saja); galat baca = tanpa anggota, halaman tetap tampil."""
+    try:
+        return jadwal_admin_baca.siswa_per_kelompok(kon, [k["id"] for k in kelompok])
+    except sqlite3.Error as galat:
+        logging.getLogger(__name__).warning("anggota kelompok tidak terbaca: %s", type(galat).__name__)
+        return {}
+
+
+def _kelas_kelompok(anggota) -> dict:
+    """{kelompok_id: "kelas X"} dari kelas sekolah anggota (baca saja); kelompok tanpa kelas yang diketahui tidak ada."""
+    kelas = jadwal_http._kelas_anak_tunggu(s for ids in anggota.values() for s in ids)
+    labels = {kid: jadwal_ui.label_kelas(kelas.get(s) for s in ids) for kid, ids in anggota.items()}
+    return {kid: label for kid, label in labels.items() if label}
+
+
 def _get_antrean(penangan, principal) -> None:
     """Halaman daftar kelompok Mini (chip filter GET) dengan tombol buat di kepala halaman.
 
@@ -173,6 +190,7 @@ def _get_antrean(penangan, principal) -> None:
             except (sqlite3.Error, OSError, ValueError, jadwal_dsr.GalatJadwalPrivate):
                 tunggu = {}       # daftar tunggu tak terbaca: chip menghitung 0, tabel kelompok tetap tampil
             berikut_ke = _pertemuan_berikut(kon)
+            anggota = _anggota_kelompok(kon, kelompok or [])
         # Token dibuat di dalam try: bentuk_token bisa melempar PermissionError (sesi cookie tanpa token) -> 403.
         token_jadwal = jadwal_http.bentuk_token(penangan, principal, jadwal_http.AKSI_BUAT, {"section": ui.SECTION})
     except PermissionError:
@@ -180,6 +198,7 @@ def _get_antrean(penangan, principal) -> None:
     except _GALAT_BACA:
         return _kirim(penangan, principal, daftar_ui.halaman_tidak_siap(), 503, section=SECTION_DAFTAR,
                       judul=None, subjudul=None)
+    kelas_kelompok = _kelas_kelompok(anggota)
     # Satu baris jumlah pengajuan Private menunggu (dengan tautan ke Jadwal Private) tetap ada di sini.
     isi = ui.tautan_private(admin_antrean_private.jumlah(h._path_admin(), alur.waktu_sekarang()))
     aksi_header = ""
@@ -187,7 +206,7 @@ def _get_antrean(penangan, principal) -> None:
         guru = _guru_form()
         aksi_header = jadwal_ui.aksi_kepala(guru)
         isi += jadwal_ui.blok_daftar(kelompok, guru, token_jadwal, filter=mini, tunggu=tunggu,
-                                     berikut_ke=berikut_ke)
+                                     berikut_ke=berikut_ke, kelas_kelompok=kelas_kelompok)
     _kirim(penangan, principal, jadwal_ui.umpan_hasil(PESAN_HASIL.get(hasil, "")) + isi,
            section=SECTION_DAFTAR, judul=None, subjudul=jadwal_ui.SUBJUDUL_DAFTAR, aksi_header=aksi_header,
            skrip_tambahan=jadwal_ui.SKRIP_CEK_JADWAL)
