@@ -14,6 +14,14 @@ mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catata
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
+## Rilis: baris "kelas X" di bawah nama Kelompok Mini — LIVE 9 Desember 2026 sore (4fd844cc)
+
+**Deploy:** controlled `deploy-v2` memasang **4fd844cc** (`4fd844cc1a45c0036d5c8fecdeda5359bed3051f`, digest `sha256:01f2a24c…dda5`) menggantikan **5cb63e13**. Recovery **revisi tetap faeb8f5b**. **Kontrak TETAP `1bc7c03d…`**, tanpa migrasi (`PEMERIKSAAN_SKEMA_OK`). Deployer host tidak diubah. Isi: daftar Kelompok Mini menampilkan kelas sekolah anggota di bawah nama kelompok ("kelas 3" / "kelas 4–5"), ikut mockup admin-baru.
+
+**Gate:** test terarah lokal 4 berkas (155 lolos, `-W error`; implementer 244 lolos di 11 berkas), kompilasi dan `check_repo` bersih. CI dispatch `48271183514` hijau. Full suite tidak dijalankan. `uji_kit.py` tidak diulang (kit identik dengan rilis 5cb63e13 kecuali REV_OLD; atas permintaan Pemilik agar lebih cepat).
+
+**Verifikasi:** id approval dibaca lebih dulu lalu kit jalan satu putaran dengan `--konfirmasi-approval`. Backup, rehearsal C-B-C, `BACKUP_LOCAL_HASH_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`; postcheck lulus penuh (33 rute tanpa 5xx, galat log 0, `config_restored`, `history_hash_preserved`). Smoke publik `https://jagomat.id`: / 200, /akun 401, /murid/ 303. `cleanup.py` VPS dijalankan.
+
 ## Rilis: Kelompok Mini rapi, pilih guru kotak cari, Private terkunci ke Terdaftar — LIVE 9 Desember 2026 sore (5cb63e13)
 
 **Deploy:** controlled `deploy-v2` memasang **5cb63e13** (`5cb63e13cb471ef5b37e4472bca8ca6e1eab8cc7`, digest `sha256:30052524…05d5`) menggantikan **a89d4e43**. Recovery **revisi tetap faeb8f5b**, dibangun ulang CI (digest `sha256:f2227dad…5722`). **Kontrak TETAP `1bc7c03d…`**, tanpa migrasi (`PEMERIKSAAN_SKEMA_OK`). Deployer host tidak diubah (`87854d90…`). Isi: temuan uji "UPDATEAN TEMUAN SEMENTARA2" (keputusan Pemilik 9 Des): daftar Kelompok Mini ikut mockup (label "pertemuan ke-N" di baris sendiri, nama pendek tidak lagi ke tengah); pemilih guru di Ketersediaan guru jadi kotak pilih + kolom cari nama (mockup admin-baru ikut diubah); kunci jadwal Private otomatis mendarat di layar Terdaftar seperti Mini.

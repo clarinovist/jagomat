@@ -5,9 +5,8 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **5cb63e13**, live 9 Des 2026 sore: Kelompok Mini rapi ikut mockup, pemilih guru Ketersediaan jadi
-  kotak pilih + cari, kunci jadwal Private otomatis ke layar Terdaftar (temuan uji "UPDATEAN TEMUAN SEMENTARA2").
-  Sebelumnya **a89d4e43** (9 Des siang: simpan dan putusan bukti admin kembali ke halaman asal). Rincian dan bukti tiap rilis ada di
+- **Rilis terakhir:** **4fd844cc**, live 9 Des 2026 sore: baris "kelas X" di bawah nama Kelompok Mini (ikut mockup).
+  Sebelumnya **5cb63e13** (9 Des sore: Kelompok Mini rapi, pemilih guru kotak cari, Private terkunci ke Terdaftar). Rincian dan bukti tiap rilis ada di
   [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
