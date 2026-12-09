@@ -2,6 +2,7 @@
 
 Nomor diambil dari pertemuan aktif pertama yang belum mulai (baca saja); tanpa nomor, sel hanya memuat tanggal.
 """
+import re
 import sqlite3
 
 import jadwal_admin_baca as baca
@@ -52,3 +53,8 @@ def test_pertemuan_berikut_kosong_bila_kelompok_sudah_selesai():
     kon.execute("INSERT INTO jadwal_pertemuan VALUES (1, ?, NULL, 1, '2026-12-01T09:00:00', 60, 0)", (KELOMPOK_ID,))
     assert baca.pertemuan_berikut(kon, "2026-12-08T10:00:00") == {}
 
+
+def test_pertemuan_ke_berikut_memakai_kelas_kecil_di_bawah_jam():
+    """Label "pertemuan ke-N" memakai kelas kecil (mockup: td small) dan tetap di sel Pertemuan berikut."""
+    isi = ui.blok_daftar([_kelompok()], GURU, TOKEN, berikut_ke={KELOMPOK_ID: 3})
+    assert re.search(r'<td data-l="[^"]*">[^<]*<small class="admin-kelompok-kecil">pertemuan ke-3</small></td>', isi)

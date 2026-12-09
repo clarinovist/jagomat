@@ -9,7 +9,7 @@ menghubungi dalam 24 jam). Baca gagal-diam: kartu hilang, halaman tetap utuh.
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Callable, Optional
 
 import admin_store
 import jadwal_dasar as jd
@@ -64,7 +64,12 @@ def kartu_untuk(akun_id: str, siswa_id: int, kini: str, token_untuk) -> str:
                                materi_awal=murid._materi_awal_aman(siswa_id))
 
 
-def post_kunci(penangan, principal, siswa_id: int) -> None:
+def _ke_daftar_paket() -> str:
+    return halaman.RUTE
+
+
+def post_kunci(penangan, principal, siswa_id: int, tujuan_sesudah: Callable[[], str] = _ke_daftar_paket) -> None:
+    """Kunci jadwal otomatis; `tujuan_sesudah` dipanggil SETELAH transaksi tersimpan (tujuan pengalihan)."""
     if not aktif():
         jpp._tidak_ada(penangan)
         return
@@ -94,7 +99,7 @@ def post_kunci(penangan, principal, siswa_id: int) -> None:
         jpp._balas_galat(penangan, galat, jpp.JUDUL_GAGAL_AJUKAN, jpp.COPY_KONFLIK_AJUKAN)
         return
     _tutup_minta(principal.id_akun, siswa_id, kini)
-    _alihkan(penangan, halaman.RUTE)
+    _alihkan(penangan, tujuan_sesudah())
 
 
 def _order(akun_id: str, siswa_id: int, kini: str) -> Optional[str]:

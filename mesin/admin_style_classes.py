@@ -10,6 +10,8 @@ def gaya_kelas(T) -> str:
     return f"""
 .admin-kelompok-nama {{ border: 0; background: none; color: inherit; font-weight: 700; padding: 0; min-height: {T.TARGET_SENTUH}; }}
 .admin-kelompok-nama:hover {{ background: none; color: inherit; text-decoration: underline; }}
+.admin-tabel .admin-kelompok-nama {{ min-width: 0; justify-content: flex-start; }}
+.admin-tabel td small.admin-kelompok-kecil {{ display: block; margin-top: 2px; color: {T.ADMIN_REDUP}; font-size: {T.UKURAN_TEKS_META}; }}
 .admin-kursi-sisa {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; max-width: 100%; min-width: 0; }}
 .admin-kursi-sisa .admin-chip {{ min-height: 0; padding: 2px {T.SP_3}; }}
 td.kap-g-isi {{ background: {T.ADMIN_AKSEN_LATAR}; font-weight: 700; }}

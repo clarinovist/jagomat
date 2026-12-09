@@ -9,13 +9,18 @@ import datetime
 import html
 import re
 import shutil
+import sqlite3
 import subprocess
 from types import SimpleNamespace
 
 import pytest
 
+import admin_store
+import jadwal_dasar as jd
 import jadwal_private_otomatis as oto
+import jadwal_store as js
 import kapasitas_baca as kb
+import kelas_murid_http
 import kelas_pages as kp
 import kelas_pilih_komponen as kpk
 import kelas_private_pages as priv
@@ -23,7 +28,7 @@ import pengaturan_les
 import web
 from jadwal_private_pola_aturan import NAMA_HARI
 from kelas_alur_kit import lunaskan, siapkan_jadwal
-from kelas_http_kit import M, buat_dan_unggah, halaman, jam, kidup, kmati, minta_mentah, server, token  # noqa: F401
+from kelas_http_kit import JPEG, M, buat_dan_unggah, halaman, jam, kidup, kmati, minta_mentah, server, token  # noqa: F401
 from test_jadwal_pilih_http import _aktifkan, _kelompok, siap, teks  # noqa: F401
 
 JADWAL = M + "/jadwal"
@@ -262,3 +267,60 @@ def test_private_otomatis_hidup_tampil_lalu_kunci_dengan_field_apa_adanya(siap, 
     pilihan = re.search(r'name="pilihan" value="([^"]+)"', form).group(1)
     kode_kunci = minta_mentah(siap, priv.RUTE_OTOMATIS, siap.a.akun, {"token": tok, "pilihan": pilihan})[0]
     assert kode_kunci == 303
+
+
+# --- Private otomatis: sesudah kunci, layar Terdaftar Private (sama dengan Mini) -------------
+
+def _form_kunci(siap, murid):
+    isi = minta_mentah(siap, M, murid.akun)[1]
+    form = isi[isi.index('class="lg-jp"'):]
+    return re.search(r'name="token" value="([^"]+)"', form).group(1), re.search(r'name="pilihan" value="([^"]+)"', form).group(1)
+
+
+def _kunci_private(siap, murid, token, pilihan):
+    return minta_mentah(siap, priv.RUTE_OTOMATIS, murid.akun, {"token": token, "pilihan": pilihan})
+
+
+def _jumlah_penempatan():
+    with js.buka(admin_store.BAWAAN) as kon:
+        return kon.execute("SELECT COUNT(*) FROM jadwal_penempatan").fetchone()[0]
+
+
+def _gagal_baca(*_a):
+    raise sqlite3.OperationalError("baca gagal")
+
+
+def test_kunci_private_otomatis_arahkan_ke_terdaftar_private(siap, otomatis_hidup):
+    siapkan_jadwal()
+    lunaskan(buat_dan_unggah(siap, siap.a, "private"))
+    tok, pilihan = _form_kunci(siap, siap.a)
+    kode, _isi, tajuk = _kunci_private(siap, siap.a, tok, pilihan)
+    assert (kode, tajuk["Location"]) == (303, M + "/terdaftar?kode=private")
+    kode_terdaftar, isi, _ = minta_mentah(siap, M + "/terdaftar?kode=private", siap.a.akun)
+    assert kode_terdaftar == 200 and "sudah dikunci" in teks(isi)
+
+
+@pytest.mark.parametrize("pengganti", [lambda *_a: None, _gagal_baca], ids=["belum-terdaftar", "baca-gagal"])
+def test_kunci_private_tetap_tersimpan_dan_ke_daftar_paket_bila_terdaftar_tak_terbaca(siap, otomatis_hidup, monkeypatch, pengganti):
+    siapkan_jadwal()
+    lunaskan(buat_dan_unggah(siap, siap.a, "private"))
+    tok, pilihan = _form_kunci(siap, siap.a)
+    monkeypatch.setattr(kelas_murid_http, "_data_terdaftar", pengganti)
+    kode, _isi, tajuk = _kunci_private(siap, siap.a, tok, pilihan)
+    assert (kode, tajuk["Location"]) == (303, M)
+    assert _jumlah_penempatan() == 1
+
+
+def _jam_penuh(*_a, **_k):
+    raise jd.JadwalPenuh()
+
+
+def test_kunci_private_jam_penuh_tetap_409_tanpa_pengalihan(siap, otomatis_hidup, monkeypatch):
+    """Jam penuh saat dikunci: 409 berpesan, tanpa pengalihan dan tanpa penempatan (rebutan nyata ada di test_jadwal_private_otomatis)."""
+    siapkan_jadwal()
+    lunaskan(buat_dan_unggah(siap, siap.a, "private"))
+    tok, pilihan = _form_kunci(siap, siap.a)
+    monkeypatch.setattr(oto, "kunci_order", _jam_penuh)
+    kode, isi, tajuk = _kunci_private(siap, siap.a, tok, pilihan)
+    assert kode == 409 and "Location" not in tajuk and "baru saja penuh" in teks(isi)
+    assert _jumlah_penempatan() == 0

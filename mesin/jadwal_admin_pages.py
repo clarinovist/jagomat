@@ -448,7 +448,7 @@ def kotak_kursi(terisi, kuota) -> str:
 def _ke_berikut(kelompok: Mapping, berikut_ke: Optional[Mapping[str, int]]) -> str:
     """Label "pertemuan ke-N" di bawah tanggal pertemuan berikut (mockup L.mini); kosong bila nomornya tak diketahui."""
     ke = (berikut_ke or {}).get(kelompok["id"])
-    return "<small>%s</small>" % _e(COPY_KE_BERIKUT % ke) if ke else ""
+    return '<small class="admin-kelompok-kecil">%s</small>' % _e(COPY_KE_BERIKUT % ke) if ke else ""
 
 
 def _baris_kelompok(kelompok: Mapping, guru: Mapping[str, str], tunggu: Mapping,

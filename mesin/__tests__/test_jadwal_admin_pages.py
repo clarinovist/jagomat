@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import admin_style
+import design_tokens as T
 import jadwal_admin_pages as ui
 import paket_belajar_katalog as katalog
 
@@ -340,3 +341,14 @@ def test_daftar_tunggu_menulis_masuk_di_bawah_nama_tanpa_kolom_masuk():
     assert "masuk 1 Des 2026" in isi
     assert 'data-l="Masuk"' not in isi
     assert "admin-tombol-kecil" in isi and "Tawarkan kursi lain" in isi
+
+
+def test_css_pertemuan_ke_kecil_tampil_di_baris_sendiri_seperti_mockup():
+    badan = _aturan(admin_style.GAYA_ADMIN, ".admin-tabel td small.admin-kelompok-kecil", "display: block")
+    assert "color: %s" % T.ADMIN_REDUP in badan and "font-size: %s" % T.UKURAN_TEKS_META in badan
+
+
+def test_css_nama_kelompok_rata_kiri_walau_tabel_memberi_lebar_minimum_tautan():
+    """`.admin-tabel a` memberi min-width sentuh dan `.admin-tautan` memusatkan teks: tanpa aturan ini nama pendek menjorok."""
+    badan = _aturan(admin_style.GAYA_ADMIN, ".admin-tabel .admin-kelompok-nama", "justify-content: flex-start")
+    assert "min-width: 0" in badan

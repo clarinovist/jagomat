@@ -198,6 +198,11 @@ def gaya_layar(T):
 .kap-aksi > details {{ flex: 1 1 100%; min-width: 0; }}
 .kap-aksi details > summary {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; padding: 0 {T.SP_3}; border: 1px solid {T.ADMIN_AKSEN}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_AKSEN}; color: {T.ADMIN_PERMUKAAN}; font-size: {T.UKURAN_TEKS_LABEL}; font-weight: 600; list-style: none; }}
 .kap-aksi details > summary::-webkit-details-marker {{ display: none; }}
+.kap-pilih-guru-form {{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: {T.SP_2}; }}
+.kap-pilih-guru-form > label {{ align-self: center; font-weight: 700; }}
+.kap-pilih-guru-form input[type=search], .kap-pilih-guru-form select {{ min-height: {T.ADMIN_TINGGI_INPUT}; margin-top: 0; padding: {T.SP_2} {T.SP_3}; border: 1px solid {T.ADMIN_BORDER_KUAT}; border-radius: {T.RADIUS_SEDANG}; background: {T.ADMIN_PERMUKAAN}; color: {T.ADMIN_TEKS}; }}
+.kap-pilih-guru-cari {{ width: 12rem; max-width: 100%; }}
+.kap-pilih-guru-form select {{ min-width: 14rem; max-width: 100%; }}
 .kap-aksi details .admin-form-pendek {{ max-width: none; width: 100%; }}
 .kap-peta th, .kap-peta td {{ padding: {T.SP_1}; }}
 .kap-peta th small {{ font-weight: 400; }}

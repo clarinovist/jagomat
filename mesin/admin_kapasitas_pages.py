@@ -40,6 +40,10 @@ LEGENDA_GRID = (("Tidak", "kap-g-tidak"), ("Bisa mengajar", "kap-g-bisa"), ("Ter
 COPY_GRID_BACA = "Tampilan baca-saja. Masuk melalui formulir pengelola untuk mengubah jadwal."
 COPY_GRID_KOSONG = "Belum ada jadwal tetap"
 COPY_PILIH_GURU = "Pilih guru"
+COPY_CARI_GURU = "Cari nama guru"
+COPY_TAMPILKAN = "Tampilkan"
+ID_PILIH_GURU = "kap-pilih-guru-pilih"
+ID_CARI_GURU = "kap-pilih-guru-cari"
 COPY_KOSONG_GURU = "Belum ada guru aktif"
 COPY_KOSONG_GURU_LANGKAH = "Tambahkan akun guru lebih dulu, lalu isi jadwal tetapnya di sini."
 GRID_AWAL_MENIT = 8 * 60
@@ -154,14 +158,49 @@ def tabel_grid(blok, terkunci: bool = False, terisi=frozenset()) -> str:
             '<tbody>%s</tbody></table></div>' % (kepala, baris))
 
 
+def _opsi_guru(guru_pilih, daftar) -> str:
+    """Pilihan guru; tanpa guru terpilih, "Pilih guru" (tak bisa dipilih) jadi pilihan awal."""
+    ada_terpilih = any(guru == guru_pilih for guru, _nama in daftar)
+    awal = "" if ada_terpilih else '<option value="" disabled selected>%s</option>' % _e(COPY_PILIH_GURU)
+    return awal + "".join('<option value="%s"%s>%s</option>' % (
+        _e(guru), " selected" if guru == guru_pilih else "", _e(nama)) for guru, nama in daftar)
+
+
 def _pilih_guru(guru_pilih, daftar) -> str:
+    """Pilih guru sebagai form GET ke `?guru=<id>`; kolom cari memfilter pilihan lewat skrip, tanpa JS tombol tetap bekerja."""
     if not daftar:
         return ""
-    butir = "".join(
-        '<a class="kap-pilih-guru-butir" href="%s"%s>%s</a>' % (
-            _e(tautan_isi_jadwal(guru)), ' aria-current="true"' if guru == guru_pilih else "", _e(nama))
-        for guru, nama in daftar)
-    return '<nav class="chips kap-pilih-guru kap-pilih-guru-utama" aria-label="%s">%s</nav>' % (_e(COPY_PILIH_GURU), butir)
+    return ('<form method="get" action="%s" class="kap-pilih-guru-form kap-pilih-guru-utama" data-pilih-guru>'
+            '<label for="%s">Guru</label>'
+            '<input type="search" id="%s" placeholder="%s" aria-label="%s" aria-controls="%s" autocomplete="off">'
+            '<select id="%s" name="guru">%s</select>'
+            '<button type="submit" class="admin-tombol">%s</button>'
+            '</form>') % (RUTE, ID_PILIH_GURU, ID_CARI_GURU, _e(COPY_CARI_GURU), _e(COPY_CARI_GURU), ID_PILIH_GURU,
+                          ID_PILIH_GURU, _opsi_guru(guru_pilih, daftar), _e(COPY_TAMPILKAN))
+
+
+# Kolom cari memfilter pilihan guru dan form dikirim saat pilihan berubah (skrip berhash CSP lewat `admin_kapasitas_http`).
+# Tanpa skrip ini kolom cari hanya dekorasi dan tombol Tampilkan tetap bekerja.
+SKRIP_PILIH_GURU = """(function(){
+  var form = document.querySelector('form[data-pilih-guru]');
+  if (!form) { return; }
+  var cari = form.querySelector('input[type=search]');
+  var pilih = form.querySelector('select[name=guru]');
+  if (!cari || !pilih) { return; }
+  var butir = Array.prototype.slice.call(pilih.options);
+  cari.addEventListener('input', function(){
+    var kunci = cari.value.trim().toLowerCase();
+    var terpilih = pilih.value;
+    while (pilih.firstChild) { pilih.removeChild(pilih.firstChild); }
+    butir.forEach(function(o){
+      if (!o.value || o.value === terpilih || o.textContent.toLowerCase().indexOf(kunci) !== -1) { pilih.appendChild(o); }
+    });
+    pilih.value = terpilih;
+  });
+  pilih.addEventListener('change', function(){
+    if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+  });
+})();"""
 
 
 def _legenda_grid() -> str:

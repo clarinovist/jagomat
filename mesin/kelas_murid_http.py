@@ -648,17 +648,17 @@ def _form_jadwal(penangan, principal):
     return kelompok
 
 
-def _tujuan_setelah_pilih(principal, siswa_id: int) -> str:
-    """Layar Terdaftar paket Mini bila order Mini anak sudah lunas dan berpenempatan; selain itu daftar paket.
+def _tujuan_terdaftar(principal, siswa_id: int, kode: str) -> str:
+    """Layar Terdaftar paket `kode` bila order anak sudah lunas dan berpenempatan; selain itu daftar paket.
 
     Pilihan sudah tersimpan saat fungsi ini dipanggil: galat baca hanya membuat tujuan jatuh ke daftar paket,
     tidak pernah mengubah atau membatalkan pilihan.
     """
     try:
-        sudah_terdaftar = _data_terdaftar(principal, siswa_id, katalog.KODE_MINI) is not None
+        sudah_terdaftar = _data_terdaftar(principal, siswa_id, kode) is not None
     except _GALAT_LAYANAN:
         sudah_terdaftar = False
-    return f"{halaman.RUTE_TERDAFTAR}?kode={katalog.KODE_MINI}" if sudah_terdaftar else halaman.RUTE
+    return f"{halaman.RUTE_TERDAFTAR}?kode={kode}" if sudah_terdaftar else halaman.RUTE
 
 
 def _post_jadwal(penangan, principal, siswa_id: int) -> None:
@@ -681,7 +681,15 @@ def _post_jadwal(penangan, principal, siswa_id: int) -> None:
     except _GALAT_LAYANAN:
         _info(penangan, "Belum bisa diproses", COPY_BELUM_SIAP, KODE_TIDAK_SIAP)
         return
-    _alihkan(penangan, _tujuan_setelah_pilih(principal, siswa_id))
+    _alihkan(penangan, _tujuan_terdaftar(principal, siswa_id, katalog.KODE_MINI))
+
+
+# --- POST: kunci Private otomatis ------------------------------------------------------------
+
+def _post_kunci_otomatis(penangan, principal, siswa_id: int) -> None:
+    """Kunci Private otomatis; sesudah tersimpan, layar Terdaftar Private bila sudah terdaftar (sama dengan Mini)."""
+    jpo.post_kunci(penangan, principal, siswa_id,
+                   lambda: _tujuan_terdaftar(principal, siswa_id, katalog.KODE_PRIVATE))
 
 
 # --- POST: unggah bukti ----------------------------------------------------------------------
@@ -782,7 +790,7 @@ def _post_bukti(penangan, principal, siswa_id: int) -> None:
 
 _POST_HALAMAN = {halaman.RUTE_BUAT: _post_buat, halaman.RUTE_BUKTI: _post_bukti, halaman.RUTE_HAPUS: _post_hapus,
                  halaman.RUTE_JADWAL: _post_jadwal, priv.RUTE_AJUKAN: jpm.post_ajukan, priv.RUTE_BATAL: jpm.post_batal,
-                 priv.RUTE_POLA: jpp.post_ajukan, priv.RUTE_POLA_BATAL: jpp.post_batal, priv.RUTE_OTOMATIS: jpo.post_kunci,
+                 priv.RUTE_POLA: jpp.post_ajukan, priv.RUTE_POLA_BATAL: jpp.post_batal, priv.RUTE_OTOMATIS: _post_kunci_otomatis,
                  halaman.RUTE_TUNGGU: jtm.post_masuk, halaman.RUTE_TUNGGU_KELUAR: jtm.post_keluar}
 
 
