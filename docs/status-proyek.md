@@ -5,10 +5,9 @@ tetap pada dokumen domain; aturan kerja di [CLAUDE.md](../CLAUDE.md). Catatan be
 
 ## Keadaan sekarang
 
-- **Rilis terakhir:** **77c7c962**, live 9 Des 2026 dini hari: panel admin ikut mockup admin-baru lanjutan
-  (audit 217/228 = 95,2%; sisa 11 butir menunggu keputusan Pemilik/skema/jalur Kritis) dan perbaikan kartu galat Aturan les.
-  Full suite pada SHA ini tidak lengkap (6/56 batch, dihentikan atas permintaan Pemilik). Sebelumnya **76d57742**
-  (9 Des dini hari: panel admin ikut mockup P1–P7 + K1–K4). Rincian dan bukti tiap rilis ada di
+- **Rilis terakhir:** **6e35eca9**, live 9 Des 2026 pagi: halaman orang tua menampilkan semua paket aktif (dua paket
+  lunas tampil keduanya) dan kartu Urutan belajar tanpa tautan laporan ganda (temuan uji "POINT YANG BELUM BERES").
+  Sebelumnya **77c7c962** (9 Des dini hari: panel admin ikut mockup lanjutan, audit 95,2%; full suite tidak lengkap). Rincian dan bukti tiap rilis ada di
   [production-release.md](production-release.md); daftar rilis lama sengaja tidak disalin ke sini.
 - **Apa yang ada dan di mana:** [peta layar](peta-layar.md) (layar → rute → modul → status) dan
   [katalog sakelar](katalog-sakelar.md) (nilai produksi yang dibaca 3 Des 2026; cek ulang di halaman admin).
