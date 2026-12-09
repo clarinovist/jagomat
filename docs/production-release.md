@@ -14,6 +14,14 @@ mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catata
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
+## Rilis: admin — simpan dan putusan bukti kembali ke halaman asal — LIVE 9 Desember 2026 siang (a89d4e43)
+
+**Deploy:** controlled `deploy-v2` memasang **a89d4e43** (`a89d4e433fd6a4fa6d2d1f0139727a58ca87c99a`, digest `sha256:a30f5389…9f99`) menggantikan **6e35eca9**. Recovery **revisi tetap faeb8f5b**, dibangun ulang CI (digest `sha256:b2d01750…384a`). **Kontrak TETAP `1bc7c03d…`**, tanpa migrasi (`PEMERIKSAAN_SKEMA_OK`). Deployer host tidak diubah (`87854d90…`). Isi: temuan uji "UPDATEAN TEMUAN SEMENTARA" + tiga kasus serupa: harga Latihan Harian dari Harga & rekening kembali ke sana; Setujui/Tolak bukti paket Private kembali ke Jadwal Private (Mini tetap ke Kelompok Mini); ruang kelas Private, kelas yang diajar, dan masuk lembaga dari detail guru kembali ke detail guru itu dengan banner.
+
+**Gate:** test terarah lokal 12 berkas (523 lolos, `-W error`), `test_release_contract_compatibility` lolos, kompilasi dan `check_repo` bersih. CI push `48246399816` dan dispatch `48246493636` hijau. Full suite tidak dijalankan. `uji_kit.py` = baseline (3 test kit usang yang sama).
+
+**Verifikasi:** arsip-approval berhenti meminta konfirmasi lalu dilanjutkan dengan `--konfirmasi-approval` (approval rilis 6e35eca9 yang kedaluwarsa). `DRY_RUN_BUNDLE_OK`, `REHEARSAL_ADMIN_C_B_C_OK`, `BACKUP_LOCAL_HASH_OK`, deploy exit 0, `LIVE_ADMIN_HEALTHY`, `CRON_CEK_TERPASANG`; postcheck lulus penuh (healthy, revisi a89d4e43, smoke internal 33 rute tanpa 5xx, Traceback/OperationalError/IntegrityError 0, `config_restored`, `cron_cek`, `history_hash_preserved`). Smoke publik `https://jagomat.id`: `/` 200, `/akun` 401, `/murid/` 303. `cleanup.py` VPS: 4 folder sementara dihapus, bundle cadangan utuh, tanpa container probe. Situs 503 beberapa menit selama hold.
+
 ## Rilis: halaman orang tua — dua paket lunas tampil keduanya, tautan laporan ganda dibuang — LIVE 9 Desember 2026 pagi (6e35eca9)
 
 **Deploy:** controlled `deploy-v2` memasang **6e35eca9** (`6e35eca9e3e2fd55d84fc072d8c0601ca202ca00`, digest `sha256:458d74f6…6c9f`) menggantikan **77c7c962**. Recovery **revisi tetap faeb8f5b**, dibangun ulang CI (digest `sha256:70badaa3…3878`). **Kontrak TETAP `1bc7c03d…`**, tanpa migrasi (`PEMERIKSAAN_SKEMA_OK`). Deployer host tidak diubah (`87854d90…`). Isi: temuan uji "POINT YANG BELUM BERES": kartu "Kelas sedang diikuti" memuat semua paket aktif (tiap paket belum berpenempatan dengan tombol pilih sendiri, juga saat paket lain sudah punya kartu les), dan kartu Urutan belajar tanpa tautan "Buka laporan Peta Kemampuan" (sudah ada "Buka laporan lengkap" di kartu Peta).
