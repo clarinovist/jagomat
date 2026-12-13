@@ -204,8 +204,7 @@ def _format_sasmo(bank_id: str) -> FormatBank:
             min_topik_isian=4, maks_isian_per_topik=3, maks_pakai_jenis=2, maks_inggris=0,
             batas_per_tingkat=((1, (5, 12)), (2, (7, 14)), (3, (5, 11))),
         ),
-        skor_simulasi=SKOR_SASMO,
-        skor_latihan=SKOR_SASMO,
+        skor_simulasi=SKOR_SASMO,      # Latihan (10 soal) tetap skor biasa, seperti OSN; skor 85 hanya Simulasi
         nama_skor="Skor SASMO",
     )
 

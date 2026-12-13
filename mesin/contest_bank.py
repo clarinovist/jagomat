@@ -114,7 +114,7 @@ def ringkas(bank_id: str) -> dict:
 
 def pemakaian(bank_event: Iterable[Optional[str]]) -> Dict[str, int]:
     """Jumlah event per bank dari daftar nilai `bank_id` event (NULL dihitung ke bank bawaan)."""
-    hasil = {b: 0 for b in BANK_LOMBA}
+    hasil = {b: 0 for b in daftar_bank()}
     for bank_id in bank_event:
         efektif = bank_efektif(bank_id)
         if efektif in hasil:

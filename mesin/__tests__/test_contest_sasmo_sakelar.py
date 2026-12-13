@@ -15,6 +15,8 @@ import contest_event as E
 import contest_format_bank as FB
 import contest_paket as PK
 import database
+from cek_http_kit import server  # noqa: F401
+from test_admin_lomba import ID_CORE, RUTE, _cookie_admin, _get
 
 SASMO = C.BANK_SASMO_KELAS[0]
 
@@ -90,6 +92,7 @@ def test_format_sasmo_per_kelas():
         assert fmt.simulasi.jumlah_soal == 25 and fmt.topik == C.TOPIK_SASMO
         assert FB.isian_nyata(fmt, PK.MODE_SIMULASI, 0) == 10 and FB.isian_nyata(fmt, PK.MODE_LATIHAN, 0) == 3
         assert fmt.latihan.jumlah_soal == 10 and fmt.skor_simulasi is FB.SKOR_SASMO
+        assert fmt.skor_latihan is FB.SKOR_BIASA
 
 
 def _butir(pg_benar=0, pg_salah=0, pg_kosong=0, is_benar=0, is_salah=0, is_kosong=0):
@@ -110,3 +113,21 @@ def test_skor_sasmo_pg_salah_minus_satu_isian_salah_nol():
 
 def test_skor_sasmo_lantai_nol():
     assert FB.nilai_sesi(FB.SKOR_SASMO, _butir(pg_salah=15, is_salah=10))[0] == 0
+
+
+@pytest.mark.parametrize("hidup", [False, True])
+def test_admin_tab_bank_dan_form_event_mengikuti_sakelar(server, monkeypatch, hidup):
+    if hidup:
+        monkeypatch.setenv(B.SAKELAR_SASMO, "1")
+    else:
+        monkeypatch.delenv(B.SAKELAR_SASMO, raising=False)
+    cookie = _cookie_admin(server)
+
+    kode_bank, isi_bank, _ = _get(server, RUTE + "?tab=bank", cookie)
+    kode_form, isi_form, _ = _get(server, "%s/%s" % (RUTE, ID_CORE), cookie)
+
+    assert kode_bank == 200 and kode_form == 200
+    assert ("Simulasi SASMO kelas 3" in isi_bank) is hidup
+    assert ('<option value="%s">' % SASMO in isi_form) is hidup
+    assert set(B.pemakaian([SASMO])) >= ({SASMO} if hidup else set())
+    assert (B.pemakaian([SASMO]).get(SASMO) == 1) is hidup
