@@ -18,6 +18,16 @@ LABEL_JENIS: Dict[str, str] = {
     "bgn_segitiga_diagonal": "Menghitung segitiga pada persegi panjang bergaris",
     "bgn_tempel_persegi": "Keliling setelah persegi ditempel",
     "bgn_titik_sudut": "Mengenali bangun dari titik sudut dan sisinya",
+    # Bangun Level 2 (pengembangan)
+    "bgn_l2_keliling_susun": "L2: Keliling terkecil/terbesar susunan persegi",
+    "bgn_l2_kubus_cat": "L2: Kubus besar dicat lalu dibongkar",
+    "bgn_l2_persegi_panjang": "L2: Menghitung semua persegi panjang di papan",
+    "bgn_l2_persegi_papan": "L2: Menghitung persegi semua ukuran di papan",
+    "bgn_l2_potong_pojok": "L2: Kubus/balok yang pojoknya dipotong",
+    "bgn_l2_prisma_limas": "L2: Titik sudut, rusuk, sisi prisma dan limas",
+    "bgn_l2_segitiga_garis": "L2: Segitiga bergaris dari puncak dan mendatar",
+    "bgn_l2_sisi_balik": "L2: Banyak bangun dari jumlah sisi (kerja mundur)",
+    "bgn_l2_tempel_jajar": "L2: Keliling persegi yang ditempel",
     # Bilangan
     "bil_cacah_syarat": "Menghitung bilangan dengan syarat angka",
     "bil_dua_angka_jumlah": "Bilangan dua angka dengan jumlah angka tertentu",

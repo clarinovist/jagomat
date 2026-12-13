@@ -39,7 +39,7 @@ Rincian per fitur (dengan tanggal keputusan, rute, dan sakelar) ada di
   lembar persiapan sesi. Papan coret per soal (PNG tanpa AI) tersimpan untuk tugas guru dan sesi buatan guru,
   bukan cek gratis/cek ulang; hanya guru tertaut dan admin yang membukanya. HP anak adalah jalur utama sesi les.
 - **Ruang anak:** Beranda → Latihan → Riwayat → Perkembangan dengan satu CTA dari reducer;
-  Latihan Harian, Ulangi soal salah, dan Latihan Lomba di balik sakelarnya masing-masing; Latihan Fokus (soal yang perlu diulang) di balik `lomba_fokus_aktif` (bawaan mati) dan tidak masuk nilai terbaik. Bank soal lomba per event: Level 1 (bawaan) atau Level 2 (pengembangan materi yang sama ke level lomba berikutnya; topik yang belum dikembangkan memakai soal Level 1).
+  Latihan Harian, Ulangi soal salah, dan Latihan Lomba di balik sakelarnya masing-masing; Latihan Fokus (soal yang perlu diulang) di balik `lomba_fokus_aktif` (bawaan mati) dan tidak masuk nilai terbaik. Bank soal lomba per event: Level 1 (bawaan) atau Level 2 (pengembangan materi yang sama ke level lomba berikutnya untuk keempat topik; topik yang belum punya cukup jenis Level 2 memakai soal Level 1).
 - **Akun anak dan orang tua:** pendaftaran publik membuat akun anak, lalu layar Akun siap
   (nama login tanpa sandi/kontak) mengarah ke cek gratis; orang tua melihat hasil
   lewat halaman orang tua di akun anak (bisa dipasangi PIN tirai): cek kemampuan, Peta
