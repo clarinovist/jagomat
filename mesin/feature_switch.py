@@ -41,6 +41,7 @@ NAMA_SAKELAR = (
     "OSN_BILANGAN_SEKOLAH",
     "OSN_MATEMATIKA_AWAL",
     "OSN_MATERI_DASAR",
+    "OSN_LOMBA_SASMO",
 )
 
 BERKAS_BAWAAN = "/data/sakelar.db"

@@ -22,6 +22,7 @@ import matematika_awal_versions
 import materi_dasar_gate
 import paket_belajar_gate
 import pesanan_transfer_gerbang
+import sasmo_gate
 import school_numbers_versions
 import story_frames
 
@@ -158,6 +159,15 @@ _INFO = {
                     "Yang berhenti hanya penawaran dan pembuatan materi ini.",
         kelompok=KELOMPOK_BELAJAR,
         dari_env=materi_dasar_gate.dari_env),
+    "OSN_LOMBA_SASMO": InfoSakelar(
+        label="Simulasi SASMO (kelas 2-6)",
+        dampak="Saat aktif, admin bisa memilih bank Simulasi SASMO kelas 2 sampai 6 (lima pilihan A sampai E) "
+               "saat membuat event lomba. Saat mati, bank ini tidak bisa dipilih untuk event baru. "
+               "Murid baru melihatnya setelah ada event SASMO yang ditugaskan guru.",
+        akibat_mati="Event dan sesi SASMO yang sudah ada tidak berubah dan tetap terbaca. "
+                    "Yang berhenti hanya pilihan bank SASMO untuk event baru.",
+        kelompok=KELOMPOK_BELAJAR,
+        dari_env=sasmo_gate.dari_env),
 }
 
 if tuple(_INFO) != feature_switch.NAMA_SAKELAR:

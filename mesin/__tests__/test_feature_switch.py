@@ -31,6 +31,7 @@ SEED = {
     "OSN_BILANGAN_SEKOLAH": False,
     "OSN_MATEMATIKA_AWAL": False,
     "OSN_MATERI_DASAR": False,
+    "OSN_LOMBA_SASMO": False,
 }
 URUTAN = list(fs.NAMA_SAKELAR)
 
@@ -86,11 +87,12 @@ def _jumlah_baris_sakelar(path):
 
 # --- konstanta dan validasi nama ---
 
-def test_nama_sakelar_tepat_empat_belas_tanpa_pendamping():
+def test_nama_sakelar_tepat_lima_belas_tanpa_pendamping():
     assert fs.NAMA_SAKELAR == ("FUNNEL_AKTIF", "PESANAN_TRANSFER_AKTIF",
                               "OSN_CETAK_RINGKAS", "OSN_BANK_KALIMAT", "OSN_LOMBA",
                               "DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR",
-                              "DAFTAR_GURU", "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")
+                              "DAFTAR_GURU", "OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR",
+                              "OSN_LOMBA_SASMO")
     assert "PENDAMPING_AKTIF" not in fs.NAMA_SAKELAR
 
 
@@ -217,6 +219,7 @@ def test_daftar_dengan_db_sumber_db(tmp_path):
         ("OSN_BILANGAN_SEKOLAH", SEED["OSN_BILANGAN_SEKOLAH"], 1),
         ("OSN_MATEMATIKA_AWAL", SEED["OSN_MATEMATIKA_AWAL"], 1),
         ("OSN_MATERI_DASAR", SEED["OSN_MATERI_DASAR"], 1),
+        ("OSN_LOMBA_SASMO", SEED["OSN_LOMBA_SASMO"], 1),
     ]
 
 
@@ -255,6 +258,7 @@ def test_ubah_menyeed_semua_nama_lalu_menerapkan(tmp_path):
             "OSN_BILANGAN_SEKOLAH": (0, 1),
             "OSN_MATEMATIKA_AWAL": (0, 1),
             "OSN_MATERI_DASAR": (0, 1),
+            "OSN_LOMBA_SASMO": (0, 1),
         }
         assert kon.execute("SELECT nama, lama, baru, revisi, actor_id"
                            " FROM audit_sakelar").fetchall() == [

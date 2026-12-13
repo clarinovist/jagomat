@@ -152,7 +152,7 @@ def test_skema_db_tak_dikenal_mati_tanpa_menyentuh_env(nama, aktif_fn, bawaan, n
 # --- (4) registri: empat belas nama, urutan, dan dari_env terhubung --------------------------
 
 def test_nama_sakelar_sembilan_lama_lalu_lima_gerbang_konten_berurutan():
-    assert fs.NAMA_SAKELAR == NAMA_SEMBILAN + NAMA_GERBANG
+    assert fs.NAMA_SAKELAR == NAMA_SEMBILAN + NAMA_GERBANG + ("OSN_LOMBA_SASMO",)
 
 
 def test_versi_skema_tetap_satu_agar_kode_lama_tetap_bisa_membaca():

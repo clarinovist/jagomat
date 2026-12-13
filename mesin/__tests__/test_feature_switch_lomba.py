@@ -18,7 +18,8 @@ DDL_AUDIT_LAMA = (
     "baru INTEGER NOT NULL, revisi INTEGER NOT NULL, actor_id TEXT NOT NULL, dibuat TEXT NOT NULL)")
 NAMA_TERBARU = ("DAFTAR_AKUN_ANAK", "LATIHAN_HARIAN", "PAKET_BELAJAR", "DAFTAR_GURU")  # sakelar keenam sampai kesembilan; pelebaran dari 4 nama ke atas tetap sama
 NAMA_GERBANG_KONTEN = ("OSN_CEK_BLUEPRINT", "OSN_DASAR_LENGKAP", "OSN_BILANGAN_SEKOLAH", "OSN_MATEMATIKA_AWAL", "OSN_MATERI_DASAR")  # lima gerbang konten, setelah DAFTAR_GURU
-SEED = {nama: False for nama in NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN}
+NAMA_SASMO = ("OSN_LOMBA_SASMO",)  # bank Simulasi SASMO (14 Des 2026), setelah gerbang konten
+SEED = {nama: False for nama in NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN + NAMA_SASMO}
 # keadaan produksi yang masuk akal: funnel hidup (revisi 3), transfer hidup (revisi 2), sisanya mati
 KEADAAN_LAMA = {"FUNNEL_AKTIF": (1, 3), "PESANAN_TRANSFER_AKTIF": (1, 2),
                 "OSN_CETAK_RINGKAS": (0, 1), "OSN_BANK_KALIMAT": (0, 1)}
@@ -58,7 +59,7 @@ def _ubah(path, nama=NAMA_BARU, aktif=True, revisi=1):
 # --- daftar nama --------------------------------------------------------------------------
 
 def test_osn_lomba_ada_di_daftar_nama_sakelar_setelah_empat_yang_lama():
-    assert F.NAMA_SAKELAR == NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN
+    assert F.NAMA_SAKELAR == NAMA_LAMA + (NAMA_BARU,) + NAMA_TERBARU + NAMA_GERBANG_KONTEN + NAMA_SASMO
 
 
 def test_versi_skema_tidak_dinaikkan_agar_kode_lama_tetap_bisa_membaca():

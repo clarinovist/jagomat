@@ -217,13 +217,15 @@ def test_registry_seed_env_memetakan_semua_nama_ke_bool_dan_env_tak_sah_jadi_fal
     monkeypatch.delenv("PAKET_BELAJAR", raising=False)
     monkeypatch.delenv("DAFTAR_GURU", raising=False)
     monkeypatch.delenv("OSN_MATERI_DASAR", raising=False)
+    monkeypatch.delenv("OSN_LOMBA_SASMO", raising=False)
     seed = reg.seed_env()
     assert set(seed) == set(fs.NAMA_SAKELAR) and all(type(v) is bool for v in seed.values())
     assert seed == {"FUNNEL_AKTIF": True, "PESANAN_TRANSFER_AKTIF": False,
                     "OSN_CETAK_RINGKAS": True, "OSN_BANK_KALIMAT": False, "OSN_LOMBA": False,
                     "DAFTAR_AKUN_ANAK": False, "LATIHAN_HARIAN": False, "PAKET_BELAJAR": False,
                     "DAFTAR_GURU": False, "OSN_CEK_BLUEPRINT": True, "OSN_DASAR_LENGKAP": True,
-                    "OSN_BILANGAN_SEKOLAH": False, "OSN_MATEMATIKA_AWAL": False, "OSN_MATERI_DASAR": False}
+                    "OSN_BILANGAN_SEKOLAH": False, "OSN_MATEMATIKA_AWAL": False, "OSN_MATERI_DASAR": False,
+                    "OSN_LOMBA_SASMO": False}
 
 
 def test_navigasi_admin_memuat_sakelar_fitur_di_grup_sistem():

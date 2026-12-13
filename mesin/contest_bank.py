@@ -13,10 +13,10 @@ from __future__ import annotations
 from typing import Dict, Iterable, Optional, Tuple
 
 import dataclasses
-import os
 
 import contest_core as C
 import contest_format_bank as FB
+import sasmo_gate
 
 BANK_BAWAAN = C.BANK_LEVEL_1
 BANK_LEVEL_2 = C.BANK_LEVEL_2
@@ -29,18 +29,18 @@ BANK_PROGRAM: Dict[str, str] = {
 }
 BANK_LOMBA: Dict[str, str] = {BANK_BAWAAN: "Lomba Level 1", BANK_LEVEL_2: "Lomba Level 2 (pengembangan)",
                               **BANK_PROGRAM}
-# Bank kelas SASMO (5 pilihan A-E). Ada di kode tetapi hanya bisa dipilih bila sakelar env hidup (bawaan MATI,
-# keputusan orkestrator 13 Des 2026): image live/recovery sebelum rilis ini crash pada hasil sesi 5 pilihan, jadi
-# sakelar baru boleh dinyalakan setelah pin recovery maju ke rilis yang membawa 5 pilihan.
-SAKELAR_SASMO = "OSN_LOMBA_SASMO"
+# Bank kelas SASMO (5 pilihan A-E). Ada di kode tetapi hanya bisa dipilih bila sakelar admin `OSN_LOMBA_SASMO` hidup
+# (bawaan MATI). Image sebelum rilis 44c1c0e2 crash pada hasil sesi 5 pilihan, jadi sakelar hanya boleh dinyalakan bila
+# pin recovery sudah membawa 5 pilihan (sejak 14 Des 2026 recovery = 44c1c0e2).
+SAKELAR_SASMO = sasmo_gate.NAMA_SAKELAR
 BANK_SASMO_PROGRAM: Dict[str, str] = {
     bank: f"Simulasi SASMO kelas {bank[-1]} (25 soal)" for bank in C.BANK_SASMO_KELAS
 }
 
 
 def sasmo_aktif() -> bool:
-    """Sakelar env `OSN_LOMBA_SASMO` (dibaca saat dipakai): hanya "1" yang menghidupkan."""
-    return os.environ.get(SAKELAR_SASMO, "").strip() == "1"
+    """Sakelar admin `OSN_LOMBA_SASMO` (dibaca saat dipakai; env hanya fallback, lihat `sasmo_gate`)."""
+    return sasmo_gate.aktif()
 
 
 def daftar_bank() -> Dict[str, str]:
