@@ -191,7 +191,7 @@ def aksi_kepala_daftar() -> str:
 
 def _kartu_bank(ringkas: Mapping) -> str:
     """Kartu ringkas bank soal di bawah tabel event (mockup): jumlah jenis soal dan sebarannya dari katalog."""
-    sebaran = " · ".join("%s %d" % (BANK.LABEL_TOPIK_BANK[t], n) for t, n in ringkas["sebaran"])
+    sebaran = " · ".join("%s %d" % (BANK.label_topik(t), n) for t, n in ringkas["sebaran"])
     return ('<section class="admin-kartu admin-ringkas-bank" id="bank-ringkas"><b>Bank soal</b>'
             '<span class="admin-meta">%s: %d jenis soal (%s). %s</span></section>'
             % (e(ringkas["nama"]), ringkas["jenis"], e(sebaran), e(COPY_BANK_RINGKAS)))
@@ -208,7 +208,7 @@ def halaman_daftar(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], har
 
 
 def _baris_bank(ringkas: Mapping, dipakai: int, catatan: str = "") -> str:
-    sebaran = " · ".join("%s %d" % (BANK.LABEL_TOPIK_BANK[t], n) for t, n in ringkas["sebaran"])
+    sebaran = " · ".join("%s %d" % (BANK.label_topik(t), n) for t, n in ringkas["sebaran"])
     keterangan = " · ".join(t for t in ("Bank yang dipakai sekarang" if ringkas["id"] == BANK.BANK_BAWAAN else "",
                                         catatan) if t)
     return ('<tr><td data-l="Bank soal"><b>%s</b><br><small class="admin-meta">%s</small></td>'

@@ -35,15 +35,17 @@ def test_event_corexis_lama_tetap_format_corexis(bank_id):
     assert (paket.jumlah_isian, paket.jumlah_isian_simulasi) == (2, 5)
 
 
-def test_paket_program_menurunkan_jumlah_soal_dan_isian_nyata(monkeypatch):
-    # Bank OSN belum dibuka untuk event (langkah 4); di sini dibuka sementara untuk menguji turunan paket.
+def test_paket_program_menurunkan_jumlah_soal_dan_isian_nyata():
     import contest_bank as B
-    monkeypatch.setattr(B, "bank_sah", lambda b: b in (C.BANK_LEVEL_1, C.BANK_LEVEL_2, B.BANK_OSN_K, B.BANK_OSN_P))
     k = CE.muat(_baris(B.BANK_OSN_K), "ev")
-    assert (k.bank_program, k.jumlah_soal_simulasi, k.jumlah_isian, k.jumlah_isian_simulasi) == ("osn_k", 30, 0, 0)
+    sim_k = k.format_mode(PK.MODE_SIMULASI)
+    assert (k.bank_program, sim_k.jumlah_soal, sim_k.isian_tampil, sim_k.jumlah_pg) == ("osn_k", 30, 0, 30)
     p = CE.muat(_baris(B.BANK_OSN_P), "ev")
-    assert (p.bank_program, p.jumlah_soal_simulasi, p.jumlah_isian, p.jumlah_isian_simulasi) == ("osn_p", 20, 10, 20)
-    assert p.format_mode(PK.MODE_SIMULASI).jumlah_pg == 0
+    sim_p, lat_p = p.format_mode(PK.MODE_SIMULASI), p.format_mode(PK.MODE_LATIHAN)
+    assert (sim_p.jumlah_soal, sim_p.isian_tampil, sim_p.jumlah_pg, lat_p.isian_tampil) == (20, 20, 0, 10)
+    # Nilai mentah event tetap diteruskan ke perakit (store), bukan isian nyata.
+    assert (p.jumlah_isian, p.jumlah_isian_simulasi) == (2, 5)
+    assert (sim_p.jumlah_isian, lat_p.jumlah_isian) == (5, 2)
 
 
 def test_paket_corexis_tetap_menolak_simulasi_selain_35():

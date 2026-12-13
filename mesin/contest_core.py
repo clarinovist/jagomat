@@ -70,9 +70,14 @@ TOPIK_PER_BANK = {BANK_LEVEL_1: TOPIK, BANK_LEVEL_2: TOPIK, BANK_OSN: TOPIK_OSN,
 SEMUA_TOPIK = tuple(dict.fromkeys(TOPIK + TOPIK_OSN + TOPIK_SASMO))   # urutan stabil: Corexis dulu
 # Bank non-Corexis memakai awalan id per bank (bukan per topik) supaya id tidak bertabrakan antarprogram.
 AWALAN_BANK = {BANK_OSN: "osn_", BANK_SASMO: "sasmo_", **{b: b + "_" for b in BANK_SASMO_KELAS}}
+# Rentang nilai angka (kunci isian, nilai, pengecoh angka) per bank template. Bawaan Corexis/OSN: 1..BATAS_NILAI.
+# SASMO: jawaban 0..9999 (bagian B), jadi kunci "0" sah hanya di bank kelas SASMO.
+BATAS_SASMO = 9999
+RENTANG_NILAI_PER_BANK = {b: (0, BATAS_SASMO) for b in BANK_SASMO_KELAS}
 
 _POLA_ID = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 _POLA_BILANGAN_POSITIF = re.compile(r"^[1-9][0-9]{0,5}$")
+_POLA_BILANGAN_CACAH = re.compile(r"^(?:0|[1-9][0-9]{0,5})$")
 _POLA_ISIAN = re.compile(r"^[0-9]{1,6}$")
 _POLA_ARIA = re.compile(r'aria-label="([^"]*)"')
 _POLA_HANDLER = re.compile(r"\son[a-z]+\s*=", re.IGNORECASE)
@@ -189,14 +194,26 @@ def _validasi_gambar_pilihan(soal: SoalLomba) -> None:
         validasi_svg(svg)
 
 
-def _validasi_pengecoh_angka(soal: SoalLomba) -> None:
-    """Soal berkunci angka: pengecoh juga wajib bilangan bulat positif dalam batas wajar."""
+def rentang_nilai(bank: Optional[str]) -> Tuple[int, int]:
+    """(terkecil, terbesar) angka sah untuk bank template; bank tak dikenal/None = bawaan 1..BATAS_NILAI."""
+    return RENTANG_NILAI_PER_BANK.get(bank, (1, BATAS_NILAI))
+
+
+def angka_sah(teks: str, bank: Optional[str] = None) -> bool:
+    """Teks bilangan bulat tanpa nol di depan dalam rentang bank (Corexis/OSN: 1..100000; SASMO: 0..9999)."""
+    terkecil, terbesar = rentang_nilai(bank)
+    pola = _POLA_BILANGAN_CACAH if terkecil == 0 else _POLA_BILANGAN_POSITIF
+    return isinstance(teks, str) and bool(pola.match(teks)) and terkecil <= int(teks) <= terbesar
+
+
+def _validasi_pengecoh_angka(soal: SoalLomba, bank: Optional[str]) -> None:
+    """Soal berkunci angka: pengecoh juga wajib bilangan bulat dalam rentang bank."""
     for pengecoh in soal.pengecoh:
-        if not _POLA_BILANGAN_POSITIF.match(pengecoh.nilai) or int(pengecoh.nilai) > BATAS_NILAI:
+        if not angka_sah(pengecoh.nilai, bank):
             raise ValueError(f"pengecoh angka tidak wajar: {pengecoh.nilai!r}")
 
 
-def _validasi_pengecoh(soal: SoalLomba) -> None:
+def _validasi_pengecoh(soal: SoalLomba, bank: Optional[str] = None) -> None:
     if soal.jenis == JENIS_ISIAN:
         if soal.pengecoh != () or soal.kunci_svg:
             raise ValueError("isian tidak punya pengecoh atau gambar pilihan")
@@ -211,21 +228,22 @@ def _validasi_pengecoh(soal: SoalLomba) -> None:
                 or not pengecoh.kesalahan.strip():
             raise ValueError("pengecoh wajib bernilai dan berlabel kesalahan")
     if soal.nilai is not None:
-        _validasi_pengecoh_angka(soal)
+        _validasi_pengecoh_angka(soal, bank)
     _validasi_gambar_pilihan(soal)
 
 
-def _validasi_kunci(soal: SoalLomba) -> None:
+def _validasi_kunci(soal: SoalLomba, bank: Optional[str] = None) -> None:
     if not isinstance(soal.kunci, str) or not soal.kunci.strip() or len(soal.kunci) > 60:
         raise ValueError("kunci wajib teks tidak kosong")
+    terkecil, terbesar = rentang_nilai(bank)
     if soal.jenis == JENIS_ISIAN:
-        if not _POLA_BILANGAN_POSITIF.match(soal.kunci):
-            raise ValueError("kunci isian wajib bilangan bulat positif")
+        if not angka_sah(soal.kunci, bank):
+            raise ValueError(f"kunci isian wajib bilangan bulat {terkecil}..{terbesar}")
         if soal.nilai != int(soal.kunci):
             raise ValueError("nilai isian wajib sama dengan kunci")
     elif soal.kunci.isdigit() and soal.nilai is None:
         raise ValueError("kunci angka wajib membawa nilai agar pengecoh ikut diperiksa")
-    if soal.nilai is not None and not 1 <= soal.nilai <= BATAS_NILAI:
+    if soal.nilai is not None and not terkecil <= soal.nilai <= terbesar:
         raise ValueError("nilai di luar batas wajar")
     if soal.nilai is not None and soal.kunci != str(soal.nilai):
         raise ValueError("nilai wajib sama dengan kunci")
@@ -240,8 +258,8 @@ def _validasi_parameter(parameter: str) -> None:
         raise ValueError("parameter harus objek JSON kanonik")
 
 
-def validasi_soal(soal: SoalLomba) -> None:
-    """Gerbang tunggal: soal cacat tidak boleh sampai ke anak."""
+def validasi_soal(soal: SoalLomba, bank: Optional[str] = None) -> None:
+    """Gerbang tunggal: soal cacat tidak boleh sampai ke anak. `bank` = bank template (rentang angka per bank)."""
     if soal.topik not in SEMUA_TOPIK:
         raise ValueError(f"topik tidak dikenal: {soal.topik!r}")
     if soal.jenis not in JENIS:
@@ -256,8 +274,8 @@ def validasi_soal(soal: SoalLomba) -> None:
     if not langkah or len(langkah) > MAKS_LANGKAH or any(
             not isinstance(baris, str) or not baris.strip() for baris in langkah):
         raise ValueError("pembahasan wajib 1-8 langkah tidak kosong")
-    _validasi_kunci(soal)
-    _validasi_pengecoh(soal)
+    _validasi_kunci(soal, bank)
+    _validasi_pengecoh(soal, bank)
     _validasi_parameter(soal.parameter)
     if soal.svg:
         validasi_svg(soal.svg)
@@ -319,7 +337,7 @@ def buat_soal(template: Template, rng: random.Random,
         except ParameterTidakSah:
             continue
         _cocok_template(template, soal, parameter)
-        validasi_soal(soal)
+        validasi_soal(soal, template.bank)
         return soal
     raise GagalMembuatSoal(f"template {template.id!r} gagal setelah {maks_percobaan} percobaan")
 
@@ -335,7 +353,7 @@ def susun_pilihan(soal: SoalLomba, posisi_kunci: int, rng: random.Random) -> Tup
     return tuple(lain[:posisi_kunci] + [soal.kunci] + lain[posisi_kunci:])
 
 
-def ambil_pengecoh(kunci: str, kandidat: Sequence[Pengecoh]) -> Tuple[Pengecoh, ...]:
+def ambil_pengecoh(kunci: str, kandidat: Sequence[Pengecoh], bank: Optional[str] = None) -> Tuple[Pengecoh, ...]:
     """Tiga pengecoh pertama yang sah dari `kandidat` (urut prioritas kesalahan paling khas).
 
     Membuang kandidat yang sama dengan kunci atau kembar (setelah normalisasi); bila kunci berupa
@@ -348,8 +366,7 @@ def ambil_pengecoh(kunci: str, kandidat: Sequence[Pengecoh]) -> Tuple[Pengecoh, 
         nilai = _normal(pengecoh.nilai)
         if nilai in terpakai:
             continue
-        if kunci.isdigit() and not (_POLA_BILANGAN_POSITIF.match(pengecoh.nilai)
-                                    and int(pengecoh.nilai) <= BATAS_NILAI):
+        if kunci.isdigit() and not angka_sah(pengecoh.nilai, bank):
             continue
         terpakai.add(nilai)
         hasil.append(pengecoh)

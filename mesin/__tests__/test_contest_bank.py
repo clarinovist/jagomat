@@ -38,7 +38,8 @@ def test_ringkas_bank_asing_ditolak():
 
 
 def test_pemakaian_null_dihitung_ke_bank_bawaan_dan_id_asing_diabaikan():
-    assert BANK.pemakaian([None, BANK.BANK_BAWAAN, "asing"]) == {BANK.BANK_BAWAAN: 2, BANK.BANK_LEVEL_2: 0}
+    assert BANK.pemakaian([None, BANK.BANK_BAWAAN, "asing"]) == {BANK.BANK_BAWAAN: 2, BANK.BANK_LEVEL_2: 0,
+                                                                BANK.BANK_OSN_K: 0, BANK.BANK_OSN_P: 0}
 
 
 def test_bank_sah_hanya_id_konstanta():
@@ -105,7 +106,9 @@ def test_form_ubah_memuat_pilihan_bank_tertutup(server):
 
     assert kode == 200
     assert ('<select name="bank" required><option value="lomba_level_1" selected>Lomba Level 1</option>'
-            '<option value="lomba_level_2">Lomba Level 2 (pengembangan)</option></select>') in isi
+            '<option value="lomba_level_2">Lomba Level 2 (pengembangan)</option>'
+            '<option value="osn_k">Persiapan OSN-K (30 pilihan ganda)</option>'
+            '<option value="osn_p">Persiapan OSN-P (20 isian singkat)</option></select>') in isi
 
 
 def test_ubah_menyimpan_bank_terpilih(server):

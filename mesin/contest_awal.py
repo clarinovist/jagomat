@@ -33,6 +33,15 @@ KETERANGAN_SIMULASI = " · seperti lomba asli"
 CATATAN_SIMULASI = "Simulasi Lomba mirip lomba sungguhan: {pg} pilihan ganda + {isian} isian."
 
 
+def _catatan_simulasi(pg: int, isian: int) -> str:
+    """Bagian yang nol tidak disebut (OSN-K: hanya pilihan ganda; OSN-P: hanya isian)."""
+    if not isian:
+        return f"Simulasi Lomba mirip lomba sungguhan: {pg} pilihan ganda."
+    if not pg:
+        return f"Simulasi Lomba mirip lomba sungguhan: {isian} isian singkat."
+    return CATATAN_SIMULASI.format(pg=pg, isian=isian)
+
+
 def isi_tombol_mode(format_mode, tambahan: str = "") -> str:
     """Dua baris yang disengaja: nama mode, lalu "35 soal · 60 menit" (tidak patah acak di HP)."""
     detail = f"{format_mode.jumlah_soal} soal \u00b7 {format_mode.durasi_menit} menit{tambahan}"
@@ -66,7 +75,7 @@ def _tombol_fokus(paket) -> str:
 
 def _pilih_mode(paket, fokus_tersedia: bool = False) -> str:
     simulasi = paket.format_mode(PK.MODE_SIMULASI)
-    catatan = CATATAN_SIMULASI.format(pg=simulasi.jumlah_pg, isian=simulasi.jumlah_isian)
+    catatan = _catatan_simulasi(simulasi.jumlah_pg, simulasi.isian_tampil)
     fokus = _tombol_fokus(paket) if fokus_tersedia else ""
     return ('<div class="pilih-mode">' + _tombol_mode(paket, PK.MODE_LATIHAN)
             + _tombol_mode(paket, PK.MODE_SIMULASI) + fokus + "</div>"

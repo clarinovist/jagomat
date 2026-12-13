@@ -65,12 +65,20 @@ class PaketLomba:
     # Bank program yang formatnya bukan Corexis (OSN, SASMO): jumlah soal dan isian sudah diturunkan dari format bank
     # oleh `contest_event`; None = format Corexis (batas lama berlaku penuh).
     bank_program: Optional[str] = None
+    # Banyak isian NYATA per mode untuk ditampilkan (OSN-P: 10 dan 20). `jumlah_isian*` tetap nilai mentah kolom event
+    # yang diteruskan store ke perakit; None = sama dengan nilai mentah (Corexis).
+    isian_nyata_latihan: Optional[int] = None
+    isian_nyata_simulasi: Optional[int] = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.nama or not self.nama_pendek:
             raise ValueError("id, nama, dan nama pendek paket wajib diisi")
         if self.jumlah_soal != JUMLAH_SOAL_WAJIB:
             raise ValueError(f"jumlah soal paket harus {JUMLAH_SOAL_WAJIB} (batas skema DB)")
+        if not isian_sah(MODE_LATIHAN, self.jumlah_isian):
+            raise ValueError(f"jumlah isian Latihan harus {ISIAN_LATIHAN_RENTANG[0]} sampai {ISIAN_LATIHAN_RENTANG[1]}")
+        if not isian_sah(MODE_SIMULASI, self.jumlah_isian_simulasi):
+            raise ValueError(f"jumlah isian Simulasi harus {ISIAN_SIMULASI_RENTANG[0]} sampai {ISIAN_SIMULASI_RENTANG[1]}")
         if self.bank_program is None:
             self._periksa_format_corexis()
         else:
@@ -81,20 +89,18 @@ class PaketLomba:
             raise ValueError(f"target harian harus 0 sampai {MAKS_TARGET_HARIAN}")
 
     def _periksa_format_corexis(self) -> None:
-        if not isian_sah(MODE_LATIHAN, self.jumlah_isian):
-            raise ValueError(f"jumlah isian Latihan harus {ISIAN_LATIHAN_RENTANG[0]} sampai {ISIAN_LATIHAN_RENTANG[1]}")
         if self.jumlah_soal_simulasi != JUMLAH_SOAL_SIMULASI_WAJIB:
             raise ValueError(f"jumlah soal simulasi harus {JUMLAH_SOAL_SIMULASI_WAJIB}")
-        if not isian_sah(MODE_SIMULASI, self.jumlah_isian_simulasi):
-            raise ValueError(f"jumlah isian Simulasi harus {ISIAN_SIMULASI_RENTANG[0]} sampai {ISIAN_SIMULASI_RENTANG[1]}")
+        if self.isian_nyata_latihan is not None or self.isian_nyata_simulasi is not None:
+            raise ValueError("isian nyata hanya untuk bank program")
 
     def _periksa_format_program(self) -> None:
         if not 1 <= self.jumlah_soal_simulasi <= MAKS_NOMOR_SOAL:
             raise ValueError(f"jumlah soal simulasi harus 1 sampai {MAKS_NOMOR_SOAL} (batas skema DB)")
-        if not 0 <= self.jumlah_isian <= self.jumlah_soal:
-            raise ValueError("jumlah isian Latihan di luar jumlah soal")
-        if not 0 <= self.jumlah_isian_simulasi <= self.jumlah_soal_simulasi:
-            raise ValueError("jumlah isian Simulasi di luar jumlah soal")
+        for nyata, jumlah in ((self.isian_nyata_latihan, self.jumlah_soal),
+                              (self.isian_nyata_simulasi, self.jumlah_soal_simulasi)):
+            if nyata is not None and not 0 <= nyata <= jumlah:
+                raise ValueError("isian nyata di luar jumlah soal")
 
     @property
     def jumlah_pg(self) -> int:
@@ -107,10 +113,11 @@ class PaketLomba:
     def format_mode(self, mode: str) -> "FormatMode":
         """Ringkasan satu mode sesi (jumlah soal, isian, durasi) dari nilai paket ini."""
         if mode == MODE_LATIHAN:
-            return FormatMode(MODE_LATIHAN, self.jumlah_soal, self.jumlah_isian, self.durasi_detik)
+            return FormatMode(MODE_LATIHAN, self.jumlah_soal, self.jumlah_isian, self.durasi_detik,
+                              self.isian_nyata_latihan)
         if mode == MODE_SIMULASI:
             return FormatMode(MODE_SIMULASI, self.jumlah_soal_simulasi, self.jumlah_isian_simulasi,
-                              self.durasi_simulasi_detik)
+                              self.durasi_simulasi_detik, self.isian_nyata_simulasi)
         raise ValueError(f"mode tidak dikenal: {mode!r}")
 
 
@@ -118,16 +125,22 @@ class PaketLomba:
 class FormatMode:
     mode: str
     jumlah_soal: int
-    jumlah_isian: int
+    jumlah_isian: int                    # nilai mentah kolom event: parameter perakit (store), bukan untuk tampilan
     durasi_detik: int
+    isian_nyata: Optional[int] = None    # banyak isian sebenarnya (bank program); None = sama dengan jumlah_isian
 
     @property
     def label(self) -> str:
         return LABEL_MODE[self.mode]
 
     @property
+    def isian_tampil(self) -> int:
+        """Banyak soal isian yang benar-benar muncul di sesi (untuk layar)."""
+        return self.jumlah_isian if self.isian_nyata is None else self.isian_nyata
+
+    @property
     def jumlah_pg(self) -> int:
-        return self.jumlah_soal - self.jumlah_isian
+        return self.jumlah_soal - self.isian_tampil
 
     @property
     def durasi_menit(self) -> int:

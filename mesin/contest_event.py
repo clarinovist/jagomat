@@ -58,8 +58,8 @@ def _ukuran_program(baris, bank_id: str) -> dict:
     if fmt is None or fmt is FB.FORMAT_COREXIS:
         return {}
     return {"bank_program": bank_id, "jumlah_soal_simulasi": fmt.simulasi.jumlah_soal,
-            "jumlah_isian": FB.isian_nyata(fmt, PK.MODE_LATIHAN, baris["jumlah_isian"]),
-            "jumlah_isian_simulasi": FB.isian_nyata(fmt, PK.MODE_SIMULASI, baris["isian_simulasi"])}
+            "isian_nyata_latihan": FB.isian_nyata(fmt, PK.MODE_LATIHAN, baris["jumlah_isian"]),
+            "isian_nyata_simulasi": FB.isian_nyata(fmt, PK.MODE_SIMULASI, baris["isian_simulasi"])}
 
 
 def _paket_dari_baris(baris, bank_id: Optional[str] = None) -> Optional[PK.PaketLomba]:

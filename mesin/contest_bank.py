@@ -21,14 +21,19 @@ BANK_BAWAAN = C.BANK_LEVEL_1
 BANK_LEVEL_2 = C.BANK_LEVEL_2
 BANK_OSN_K = FB.BANK_OSN_K
 BANK_OSN_P = FB.BANK_OSN_P
-BANK_LOMBA: Dict[str, str] = {BANK_BAWAAN: "Lomba Level 1", BANK_LEVEL_2: "Lomba Level 2 (pengembangan)"}
-# Bank program OSN: pool dan format sudah siap, tetapi BELUM bisa dipilih admin/event (`bank_sah` hanya BANK_LOMBA)
-# sampai tampilan skor berbobot dan event bawaan OSN selesai (plan bank OSN langkah 3-4).
+# Bank program (OSN): bisa dipilih admin untuk event. Format, skor, dan pool diturunkan dari `contest_format_bank`.
 BANK_PROGRAM: Dict[str, str] = {
-    BANK_OSN_K: "OSN SD tahap Kabupaten/Kota (30 pilihan ganda)",
-    BANK_OSN_P: "OSN SD tahap Provinsi (20 isian singkat)",
+    BANK_OSN_K: "Persiapan OSN-K (30 pilihan ganda)",
+    BANK_OSN_P: "Persiapan OSN-P (20 isian singkat)",
 }
+BANK_LOMBA: Dict[str, str] = {BANK_BAWAAN: "Lomba Level 1", BANK_LEVEL_2: "Lomba Level 2 (pengembangan)",
+                              **BANK_PROGRAM}
 LABEL_TOPIK_BANK = {"bilangan": "Bilangan", "operasi": "Operasi", "pengukuran": "Pengukuran", "bangun": "Bangun"}
+
+
+def label_topik(topik: str) -> str:
+    """Label topik untuk ringkasan bank di admin (Corexis dan program)."""
+    return LABEL_TOPIK_BANK.get(topik) or C.LABEL_TOPIK.get(topik, topik)
 # Bank event OSN -> jenis soal template `osn` yang dipakai (OSN-K pilihan ganda, OSN-P isian singkat).
 _JENIS_BANK_OSN = {BANK_OSN_K: C.JENIS_PG, BANK_OSN_P: C.JENIS_ISIAN}
 MIN_JENIS_TOPIK_L2 = 6    # Simulasi: 9 soal per topik, satu jenis paling banyak dua kali, perlu cukup PG dan isian
@@ -39,8 +44,8 @@ def bank_sah(bank_id) -> bool:
 
 
 def bank_dikenal(bank_id) -> bool:
-    """Bank yang punya pool: bank event yang sah ditambah bank program yang belum dibuka (OSN)."""
-    return bank_sah(bank_id) or (type(bank_id) is str and bank_id in BANK_PROGRAM)
+    """Bank yang punya pool (sama dengan bank event yang sah)."""
+    return bank_sah(bank_id)
 
 
 def bank_efektif(bank_id: Optional[str]) -> str:
@@ -78,7 +83,7 @@ def ringkas(bank_id: str) -> dict:
     katalog = pool(bank_id)
     sebaran = tuple((t, sum(1 for x in katalog if x.topik == t)) for t in FB.format_untuk_bank(bank_id).topik)
     return {
-        "id": bank_id, "nama": {**BANK_LOMBA, **BANK_PROGRAM}[bank_id], "jenis": len(katalog),
+        "id": bank_id, "nama": BANK_LOMBA[bank_id], "jenis": len(katalog),
         "pg": sum(1 for x in katalog if x.jenis == C.JENIS_PG),
         "isian": sum(1 for x in katalog if x.jenis == C.JENIS_ISIAN),
         "sebaran": sebaran,
