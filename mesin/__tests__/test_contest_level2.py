@@ -42,8 +42,12 @@ LEVEL2_OPERASI = {
     "ops_l2_aturan_rahasia", "ops_l2_huruf_cerita", "ops_l2_huruf_dua", "ops_l2_huruf_kali", "ops_l2_huruf_satu",
     "ops_l2_huruf_ulang", "ops_l2_mundur", "ops_l2_teka_angka",
 }
-LEVEL2 = LEVEL2_BILANGAN | LEVEL2_OPERASI
-BERKEMBANG = {"bilangan": LEVEL2_BILANGAN, "operasi": LEVEL2_OPERASI}
+LEVEL2_PENGUKURAN = {
+    "ukur_l2_banding_lama", "ukur_l2_hari_jauh", "ukur_l2_jam_tambah", "ukur_l2_jengkal", "ukur_l2_kalender_bulan",
+    "ukur_l2_lama_istirahat", "ukur_l2_mulai_dari", "ukur_l2_timbangan_tiga", "ukur_l2_uang_balik",
+}
+LEVEL2 = LEVEL2_BILANGAN | LEVEL2_OPERASI | LEVEL2_PENGUKURAN
+BERKEMBANG = {"bilangan": LEVEL2_BILANGAN, "operasi": LEVEL2_OPERASI, "pengukuran": LEVEL2_PENGUKURAN}
 
 
 def _id(templates):
@@ -93,6 +97,7 @@ def test_ringkas_level_2_dihitung_dari_pool():
     hasil = B.ringkas(B.BANK_LEVEL_2)
     assert dict(hasil["sebaran"])["bilangan"] == len(LEVEL2_BILANGAN)
     assert dict(hasil["sebaran"])["operasi"] == len(LEVEL2_OPERASI)
+    assert dict(hasil["sebaran"])["pengukuran"] == len(LEVEL2_PENGUKURAN)
     assert hasil["jenis"] == len(B.pool(B.BANK_LEVEL_2)) == hasil["pg"] + hasil["isian"]
 
 
@@ -188,10 +193,11 @@ def _mulai(s, mode):
 
 
 def _bilangan_sesi(s, sesi_id):
-    """Jenis soal topik yang sudah dikembangkan (Bilangan dan Operasi) di sesi itu."""
+    """Jenis soal topik yang sudah dikembangkan (Bilangan, Operasi, Pengukuran) di sesi itu."""
     with s.buka() as kon:
         return {b[0] for b in kon.execute(
-            "SELECT template_id FROM lomba_soal WHERE sesi_id = ? AND topik IN ('bilangan', 'operasi')", (sesi_id,))}
+            "SELECT template_id FROM lomba_soal WHERE sesi_id = ? AND topik IN ('bilangan', 'operasi', 'pengukuran')",
+            (sesi_id,))}
 
 
 def _pasang_bank(s, bank_id):

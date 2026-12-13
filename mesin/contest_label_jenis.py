@@ -70,4 +70,14 @@ LABEL_JENIS: Dict[str, str] = {
     "ukur_panjang_klip": "Mengukur panjang dengan klip",
     "ukur_timbangan_berantai": "Timbangan seimbang berantai",
     "ukur_uang_kembalian": "Uang kembalian",
+    # Pengukuran Level 2 (pengembangan)
+    "ukur_l2_banding_lama": "L2: Membandingkan lama dalam minggu dan hari",
+    "ukur_l2_hari_jauh": "L2: Hari setelah/sebelum ratusan hari",
+    "ukur_l2_jam_tambah": "L2: Jam setelah/sebelum, melewati pergantian jam",
+    "ukur_l2_jengkal": "L2: Perbandingan jengkal (satuan tak baku)",
+    "ukur_l2_kalender_bulan": "L2: Hari pada tanggal di bulan berikutnya",
+    "ukur_l2_lama_istirahat": "L2: Lama belajar dikurangi istirahat",
+    "ukur_l2_mulai_dari": "L2: Jam mulai dari jam selesai (kerja mundur)",
+    "ukur_l2_timbangan_tiga": "L2: Timbangan seimbang tiga benda",
+    "ukur_l2_uang_balik": "L2: Harga satuan dari bayar dan kembalian",
 }
