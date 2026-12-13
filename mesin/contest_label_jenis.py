@@ -51,6 +51,15 @@ LABEL_JENIS: Dict[str, str] = {
     "ops_kaki_hewan": "Menghitung kaki semua hewan",
     "ops_kotak_kosong": "Mencari nilai gambar pada persamaan",
     "ops_umur": "Selisih umur",
+    # Operasi Level 2 (pengembangan; tangga simbol huruf)
+    "ops_l2_aturan_rahasia": "L2: Menebak aturan hitung rahasia dari contoh",
+    "ops_l2_huruf_cerita": "L2: Huruf dalam soal cerita (kerja mundur)",
+    "ops_l2_huruf_dua": "L2: Dua huruf, membandingkan dua persamaan",
+    "ops_l2_huruf_kali": "L2: Huruf dengan perkalian",
+    "ops_l2_huruf_satu": "L2: Satu huruf, operasi kebalikan",
+    "ops_l2_huruf_ulang": "L2: Huruf berulang dan huruf mengganti huruf",
+    "ops_l2_mundur": "L2: Bilangan yang dipikirkan (kerja mundur dua langkah)",
+    "ops_l2_teka_angka": "L2: Teka-teki angka huruf (AB dan BA)",
     # Pengukuran
     "ukur_jam_analog": "Membaca jam analog",
     "ukur_kalender_hari": "Mencari hari dari tanggal di kalender",

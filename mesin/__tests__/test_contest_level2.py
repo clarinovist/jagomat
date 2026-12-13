@@ -38,6 +38,12 @@ LEVEL2_BILANGAN = {
     "bil_l2_pasangan_kartu", "bil_l2_pola_suku", "bil_l2_pola_warna", "bil_l2_selisih_nol", "bil_l2_syarat_genap",
     "bil_l2_tulis_angka",
 }
+LEVEL2_OPERASI = {
+    "ops_l2_aturan_rahasia", "ops_l2_huruf_cerita", "ops_l2_huruf_dua", "ops_l2_huruf_kali", "ops_l2_huruf_satu",
+    "ops_l2_huruf_ulang", "ops_l2_mundur", "ops_l2_teka_angka",
+}
+LEVEL2 = LEVEL2_BILANGAN | LEVEL2_OPERASI
+BERKEMBANG = {"bilangan": LEVEL2_BILANGAN, "operasi": LEVEL2_OPERASI}
 
 
 def _id(templates):
@@ -49,15 +55,15 @@ def _id(templates):
 def test_katalog_bawaan_tetap_level_1_tanpa_template_level_2():
     katalog = contest_templates.katalog()
     assert all(t.bank == C.BANK_LEVEL_1 for t in katalog)
-    assert not _id(katalog) & LEVEL2_BILANGAN
+    assert not _id(katalog) & LEVEL2
     assert _id(katalog) == _id(B.pool(B.BANK_BAWAAN))
 
 
 def test_semua_template_memuat_kedua_bank():
     semua = _id(contest_templates.semua_template())
-    assert LEVEL2_BILANGAN <= semua
+    assert LEVEL2 <= semua
     assert _id(contest_templates.katalog()) <= semua
-    assert _id(contest_templates.katalog(C.BANK_LEVEL_2)) == LEVEL2_BILANGAN
+    assert _id(contest_templates.katalog(C.BANK_LEVEL_2)) == LEVEL2
 
 
 def test_template_bank_asing_ditolak_saat_didaftarkan():
@@ -69,12 +75,13 @@ def test_template_bank_asing_ditolak_saat_didaftarkan():
     assert "bil_bank_palsu" not in C.REGISTRY
 
 
-def test_pool_level_2_bilangan_dari_level_2_topik_lain_dari_level_1():
+def test_pool_level_2_topik_berkembang_dari_level_2_topik_lain_dari_level_1():
     pool = B.pool(B.BANK_LEVEL_2)
-    assert B.topik_berkembang() == ("bilangan",)
-    assert _id(t for t in pool if t.topik == "bilangan") == LEVEL2_BILANGAN
-    lain_l1 = _id(t for t in contest_templates.katalog() if t.topik != "bilangan")
-    assert _id(t for t in pool if t.topik != "bilangan") == lain_l1
+    assert B.topik_berkembang() == tuple(t for t in C.TOPIK if t in BERKEMBANG)
+    for topik, ids in BERKEMBANG.items():
+        assert _id(t for t in pool if t.topik == topik) == ids
+    lain_l1 = _id(t for t in contest_templates.katalog() if t.topik not in BERKEMBANG)
+    assert _id(t for t in pool if t.topik not in BERKEMBANG) == lain_l1
 
 
 def test_pool_bank_asing_keyerror():
@@ -85,17 +92,19 @@ def test_pool_bank_asing_keyerror():
 def test_ringkas_level_2_dihitung_dari_pool():
     hasil = B.ringkas(B.BANK_LEVEL_2)
     assert dict(hasil["sebaran"])["bilangan"] == len(LEVEL2_BILANGAN)
+    assert dict(hasil["sebaran"])["operasi"] == len(LEVEL2_OPERASI)
     assert hasil["jenis"] == len(B.pool(B.BANK_LEVEL_2)) == hasil["pg"] + hasil["isian"]
 
 
 @pytest.mark.parametrize("mode,isian,jumlah", [(S.MODE_LATIHAN, 2, 10), (S.MODE_SIMULASI, 5, 35)])
-def test_empat_puluh_sesi_level_2_terakit_dan_soal_bilangan_semua_level_2(mode, isian, jumlah):
+def test_empat_puluh_sesi_level_2_terakit_dan_topik_berkembang_semua_level_2(mode, isian, jumlah):
     pool = B.pool(B.BANK_LEVEL_2)
     for seed in range(JUMLAH_SESI):
         sesi = S.rakit_sesi(seed, pool, frozenset(), mode=mode, jumlah_isian=isian)
         assert len(sesi.butir) == jumlah
-        bilangan = {b.soal.template_id for b in sesi.butir if b.soal.topik == "bilangan"}
-        assert bilangan and bilangan <= LEVEL2_BILANGAN, (seed, bilangan)
+        for topik, ids in BERKEMBANG.items():
+            dipakai = {b.soal.template_id for b in sesi.butir if b.soal.topik == topik}
+            assert dipakai and dipakai <= ids, (seed, topik, dipakai)
 
 
 @pytest.mark.parametrize("mode,isian", [(S.MODE_LATIHAN, 2), (S.MODE_SIMULASI, 5)])
@@ -179,9 +188,10 @@ def _mulai(s, mode):
 
 
 def _bilangan_sesi(s, sesi_id):
+    """Jenis soal topik yang sudah dikembangkan (Bilangan dan Operasi) di sesi itu."""
     with s.buka() as kon:
         return {b[0] for b in kon.execute(
-            "SELECT template_id FROM lomba_soal WHERE sesi_id = ? AND topik = 'bilangan'", (sesi_id,))}
+            "SELECT template_id FROM lomba_soal WHERE sesi_id = ? AND topik IN ('bilangan', 'operasi')", (sesi_id,))}
 
 
 def _pasang_bank(s, bank_id):
@@ -194,9 +204,9 @@ def _pasang_bank(s, bank_id):
 def test_event_bank_level_2_membuat_simulasi_dengan_bilangan_level_2(s):
     _pasang_bank(s, B.BANK_LEVEL_2)
     bilangan = _bilangan_sesi(s, _mulai(s, "simulasi"))
-    assert bilangan and bilangan <= LEVEL2_BILANGAN
+    assert bilangan and bilangan <= LEVEL2
 
 
 def test_event_bank_bawaan_tidak_pernah_memuat_level_2(s):
     bilangan = _bilangan_sesi(s, _mulai(s, "latihan"))
-    assert bilangan and not bilangan & LEVEL2_BILANGAN
+    assert bilangan and not bilangan & LEVEL2

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contest_templates_arithmetic  # noqa: F401
 import contest_templates_geometry  # noqa: F401
+import contest_templates_l2_arithmetic  # noqa: F401
 import contest_templates_l2_number  # noqa: F401
 import contest_templates_measurement  # noqa: F401
 import contest_templates_number  # noqa: F401
