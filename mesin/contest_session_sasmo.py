@@ -1,0 +1,150 @@
+"""Perakit Simulasi SASMO (bank `sasmo_p3`..`sasmo_p6`): 25 soal seperti paper asli.
+
+Section A nomor 1–15: pilihan ganda 5 opsi (A–E), urut mudah ke sulit; wajib memuat satu soal logika dan satu soal
+spasial (keduanya tingkat sulit, jadi jatuh di nomor akhir Section A seperti paper 2019–2024).
+Section B nomor 16–25: isian 0–9999; nomor 16 soal menghitung bangun (segitiga/persegi panjang), nomor 25
+kriptaritma, sisanya urut mudah ke sulit. Satu jenis soal paling banyak dua kali (angka berbeda), tanda tangan soal
+unik, soal dari sesi-sesi terakhir (`tanda_terlarang`) tidak dipakai ulang. Tiap topik minimal dua soal dan Penalaran
+Non-rutin minimal lima. Posisi kunci 15 PG seimbang: tiga per huruf.
+
+Hook perakit untuk lapisan format per bank (`contest_format_bank`, kontrak sesi OSN): `rakit_simulasi(seed, pool,
+tanda_terlarang, fmt)` -> `contest_session.Sesi`. Murni dan deterministik untuk seed yang sama; tidak menyentuh DB.
+"""
+from __future__ import annotations
+
+import random
+from collections import Counter
+from typing import AbstractSet, List, Optional, Sequence, Tuple
+
+import contest_core as C
+import contest_sasmo_dasar as D
+import contest_session as S
+
+JUMLAH_PG = 15
+JUMLAH_ISIAN = 10
+JUMLAH_SOAL = JUMLAH_PG + JUMLAH_ISIAN
+JUMLAH_PILIHAN = D.JUMLAH_PENGECOH + 1
+MAKS_PAKAI_JENIS = 2
+MIN_PER_TOPIK = 2
+MIN_NONRUTIN = 5
+WAJIB_A = ("logika_jujur", "putar_cermin")
+AWAL_B = ("hitung_segitiga", "hitung_persegi_panjang")
+AKHIR_B = ("kriptaritma",)
+MAKS_PERCOBAAN_RAKIT = 200
+MAKS_PERCOBAAN_VARIAN = 30
+
+
+def jenis(template: C.Template) -> str:
+    """Nama keluarga SASMO dari template (`sasmo_p5_umur_rantai` -> `umur_rantai`)."""
+    return template.id.split("_", 2)[2]
+
+
+def _ambil(rng: random.Random, calon: Sequence[C.Template], banyak: int,
+           wajib: Sequence[str]) -> Optional[List[C.Template]]:
+    """`banyak` template: satu dari tiap jenis wajib, sisanya acak dengan tiap jenis paling banyak dua kali."""
+    per_jenis = {jenis(t): t for t in calon}
+    if any(w not in per_jenis for w in wajib):
+        return None
+    hasil = [per_jenis[w] for w in wajib]
+    sisa = [t for t in calon for _ in range(MAKS_PAKAI_JENIS)]
+    for t in hasil:
+        sisa.remove(t)
+    rng.shuffle(sisa)
+    hasil += sisa[:banyak - len(hasil)]
+    return hasil if len(hasil) == banyak else None
+
+
+def _sebaran_sah(templates: Sequence[C.Template]) -> bool:
+    topik = Counter(t.topik for t in templates)
+    return all(topik[x] >= MIN_PER_TOPIK for x in D.TOPIK) and topik["nonrutin"] >= MIN_NONRUTIN
+
+
+def _bangun_unik(rng: random.Random, templates: Sequence[C.Template],
+                 terlarang: AbstractSet[str]) -> Optional[List[C.SoalLomba]]:
+    dipakai = set(terlarang)
+    hasil = []
+    for template in templates:
+        for _ in range(MAKS_PERCOBAAN_VARIAN):
+            soal = D.buat_soal(template, random.Random(rng.getrandbits(64)))
+            tanda = C.tanda_tangan(soal)
+            if tanda not in dipakai:
+                dipakai.add(tanda)
+                hasil.append(soal)
+                break
+        else:
+            return None
+    return hasil
+
+
+def _urut_a(rng: random.Random, soal: Sequence[C.SoalLomba]) -> List[C.SoalLomba]:
+    diacak = list(soal)
+    rng.shuffle(diacak)
+    return sorted(diacak, key=lambda s: s.tingkat)
+
+
+def _urut_b(rng: random.Random, soal: Sequence[C.SoalLomba]) -> List[C.SoalLomba]:
+    diacak = list(soal)
+    rng.shuffle(diacak)
+    awal = next(s for s in diacak if s.template_id.split("_", 2)[2] in AWAL_B)
+    akhir = next(s for s in diacak if s.template_id.split("_", 2)[2] in AKHIR_B and s is not awal)
+    tengah = sorted((s for s in diacak if s is not awal and s is not akhir), key=lambda s: s.tingkat)
+    return [awal] + tengah + [akhir]
+
+
+def posisi_seimbang(rng: random.Random) -> List[int]:
+    posisi = [i % JUMLAH_PILIHAN for i in range(JUMLAH_PG)]
+    rng.shuffle(posisi)
+    return posisi
+
+
+def susun_pilihan(soal: C.SoalLomba, letak: int, rng: random.Random) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """(pilihan, gambar pilihan) 5 opsi; kunci di `letak` (0–4), pengecoh diacak mengisi sisanya."""
+    if not 0 <= letak < JUMLAH_PILIHAN:
+        raise ValueError("posisi kunci di luar A-E")
+    lain = list(soal.pengecoh)
+    rng.shuffle(lain)
+    urut = lain[:letak] + [C.Pengecoh(soal.kunci, "", soal.kunci_svg)] + lain[letak:]
+    pilihan = tuple(x.nilai for x in urut)
+    gambar = tuple(x.svg for x in urut) if soal.kunci_svg else ("",) * JUMLAH_PILIHAN
+    return pilihan, gambar
+
+
+def _pilih_template(rng: random.Random, pool: Sequence[C.Template]) -> Optional[List[C.Template]]:
+    pg = [t for t in pool if t.jenis == C.JENIS_PG]
+    isian = [t for t in pool if t.jenis == C.JENIS_ISIAN]
+    a = _ambil(rng, pg, JUMLAH_PG, WAJIB_A)
+    b_awal = [t for t in isian if jenis(t) in AWAL_B]
+    if a is None or not b_awal:
+        return None
+    b = _ambil(rng, isian, JUMLAH_ISIAN, (jenis(rng.choice(b_awal)),) + AKHIR_B)
+    if b is None or not _sebaran_sah(a + b):
+        return None
+    return a + b
+
+
+def rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str] = frozenset(),
+                   fmt=None) -> S.Sesi:
+    """Rakit satu Simulasi SASMO dari `pool` satu kelas. `fmt` diterima demi kontrak hook, tidak dibaca."""
+    banks = {t.bank for t in pool}
+    if len(banks) != 1 or not banks <= set(D.BANK_KELAS.values()):
+        raise ValueError("pool Simulasi SASMO wajib satu bank kelas SASMO")
+    rng = random.Random(seed)
+    for _ in range(MAKS_PERCOBAAN_RAKIT):
+        templates = _pilih_template(rng, pool)
+        if templates is None:
+            continue
+        soal = _bangun_unik(rng, templates, tanda_terlarang)
+        if soal is None:
+            continue
+        urut = _urut_a(rng, soal[:JUMLAH_PG]) + _urut_b(rng, soal[JUMLAH_PG:])
+        posisi = iter(posisi_seimbang(rng))
+        butir = []
+        for nomor, s in enumerate(urut, start=1):
+            if s.jenis == C.JENIS_ISIAN:
+                butir.append(S.ButirSesi(nomor, s, (), (), -1))
+                continue
+            letak = next(posisi)
+            pilihan, gambar = susun_pilihan(s, letak, rng)
+            butir.append(S.ButirSesi(nomor, s, pilihan, gambar, letak))
+        return S.Sesi(seed=seed, butir=tuple(butir))
+    raise S.GagalMerakitSesi(f"tidak bisa merakit Simulasi SASMO dari {len(pool)} template")
