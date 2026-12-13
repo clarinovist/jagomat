@@ -149,6 +149,8 @@ JUMLAH_RECOVERY = {
     "8ff6e73291078039048a1633eff1d0182c914ca0": 37294,
     # 37570 nodeid di Python 3.9, 5 Des 2026, koleksi 0 error (0f57404d + K3 tahap 1/2 + lapisan data main; kontrak 1bc7c03d).
     "faeb8f5b3911474e2feddf385df4c0337cd84dea": 37570,
+    # 38904 nodeid di Python 3.9, 13 Des 2026, koleksi 0 error (4fd844cc live + lapisan data lomba 5 pilihan main; kontrak 5bff514b).
+    "29b1f8791eca97720e89e65322a49132c5c43c2b": 38904,
 }
 
 
