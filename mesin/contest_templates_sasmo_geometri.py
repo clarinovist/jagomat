@@ -11,6 +11,10 @@ from typing import Dict, List, Mapping
 import contest_core as C
 import contest_sasmo_dasar as D
 
+_TINGKAT_KALENDER_HARI = {3: 2, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_HITUNG_SEGITIGA = {3: 1, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_HITUNG_PERSEGI_PANJANG = {3: 1, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_LUAS_ARSIR = {3: 1, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 TOPIK = "geometri"
 HARI = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 BULAN = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
@@ -60,7 +64,7 @@ def _bangun_kalender_hari(p: Mapping) -> C.SoalLomba:
         f"{p['selisih']} = 7 × {p['selisih'] // 7} + {p['selisih'] % 7}, jadi sisanya {p['selisih'] % 7} hari.",
         f"{HARI[hari_awal]} maju {p['selisih'] % 7} hari menjadi {HARI[kunci_i]}.",
     ]
-    tingkat = {3: 1, 4: 2, 5: 2, 6: 2}[p["kelas"]]
+    tingkat = _TINGKAT_KALENDER_HARI[p["kelas"]]
     return D.soal("kalender_hari", p, TOPIK, C.JENIS_PG, tingkat, teks, HARI[kunci_i], pengecoh, langkah)
 
 
@@ -127,7 +131,7 @@ def _bangun_jam(p: Mapping) -> C.SoalLomba:
                    f"{_hh(p['jam'] + p['lama_jam'], p['menit'])}.",
                    f"Lalu tambah {p['lama_menit']} menit. Ingat 60 menit = 1 jam.",
                    f"Jadi ia selesai pukul {kunci}."]
-        tingkat = {3: 1, 4: 2}[p["kelas"]]
+        tingkat = _TINGKAT_JAM[p["kelas"]]
         return D.soal("jam", p, TOPIK, C.JENIS_PG, tingkat, teks, kunci, pengecoh, langkah)
     jam, menit = p["jam"], p["menit"]
     kunci_n = _sudut(jam, menit)
@@ -150,7 +154,7 @@ def _bangun_jam(p: Mapping) -> C.SoalLomba:
         f"Selisihnya {abs(jarum_jam / 2 - 6 * menit):g} derajat; sudut terkecil tidak lebih dari 180 derajat.",
         f"Jadi sudut terkecilnya {kunci_n} derajat.",
     ]
-    tingkat = {5: 2, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_JAM[p["kelas"]]
     return D.soal("jam", p, TOPIK, C.JENIS_PG, tingkat, teks, str(kunci_n), pengecoh, langkah)
 
 
@@ -171,10 +175,10 @@ def _verifikator_jam(p: Mapping) -> str:
     return str(min(beda, 720 - beda) // 2)
 
 
-_TINGKAT_JAM = {3: 1, 4: 2, 5: 2, 6: 3}
+_TINGKAT_JAM = {3: 1, 4: 2, 5: 2, 6: 2}
 
 KELUARGA = (
-    D.Keluarga("kalender_hari", TOPIK, C.JENIS_PG, {3: 1, 4: 2, 5: 2, 6: 2}, (3, 4, 5, 6),
+    D.Keluarga("kalender_hari", TOPIK, C.JENIS_PG, _TINGKAT_KALENDER_HARI, (3, 4, 5, 6),
                _sampler_kalender_hari, _bangun_kalender_hari, _verifikator_kalender_hari),
     D.Keluarga("jam", TOPIK, C.JENIS_PG, _TINGKAT_JAM, (3, 4, 5, 6), _sampler_jam, _bangun_jam, _verifikator_jam),
 )
@@ -231,7 +235,7 @@ def _bangun_hitung_segitiga(p: Mapping) -> C.SoalLomba:
     if h:
         langkah.append(f"Ada {h + 1} garis mendatar (termasuk alas), jadi {_comb(sisi, 2)} × {h + 1} = {kunci}.")
     langkah.append(f"Jadi ada {kunci} segitiga.")
-    tingkat = {3: 1, 4: 2, 5: 2, 6: 2}[p["kelas"]]
+    tingkat = _TINGKAT_HITUNG_SEGITIGA[p["kelas"]]
     return D.soal("hitung_segitiga", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, str(kunci), (), langkah,
                   svg=_svg_segitiga(p))
 
@@ -288,7 +292,7 @@ def _bangun_hitung_persegi_panjang(p: Mapping) -> C.SoalLomba:
                    f"Ada {k + 1} garis tegak: pasangannya {k + 1} × {k} : 2 = {_comb(k + 1, 2)}.",
                    f"Ada {b + 1} garis mendatar: pasangannya {b + 1} × {b} : 2 = {_comb(b + 1, 2)}.",
                    f"Banyak persegi panjang: {_comb(k + 1, 2)} × {_comb(b + 1, 2)} = {kunci}."]
-    tingkat = {3: 1, 4: 2, 5: 2, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_HITUNG_PERSEGI_PANJANG[p["kelas"]]
     return D.soal("hitung_persegi_panjang", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, str(kunci), (), langkah,
                   svg=_svg_kisi(p))
 
@@ -387,7 +391,7 @@ def _bangun_luas_arsir(p: Mapping) -> C.SoalLomba:
         langkah.append(f"Luas = ({n} + {h // 2}) × {s * s} = {kunci} cm persegi.")
     if kunci > D.BATAS_ISIAN:
         raise C.ParameterTidakSah("jawaban terlalu besar")
-    tingkat = {3: 1, 4: 2, 5: 2, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_LUAS_ARSIR[p["kelas"]]
     return D.soal("luas_arsir", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, str(kunci), (), langkah, svg=_svg_arsir(p))
 
 
@@ -405,11 +409,11 @@ def _verifikator_luas_arsir(p: Mapping) -> str:
 
 
 KELUARGA = KELUARGA + (
-    D.Keluarga("hitung_segitiga", TOPIK, C.JENIS_ISIAN, {3: 1, 4: 2, 5: 2, 6: 2}, (3, 4, 5, 6),
+    D.Keluarga("hitung_segitiga", TOPIK, C.JENIS_ISIAN, _TINGKAT_HITUNG_SEGITIGA, (3, 4, 5, 6),
                _sampler_hitung_segitiga, _bangun_hitung_segitiga, _verifikator_hitung_segitiga),
-    D.Keluarga("hitung_persegi_panjang", TOPIK, C.JENIS_ISIAN, {3: 1, 4: 2, 5: 2, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("hitung_persegi_panjang", TOPIK, C.JENIS_ISIAN, _TINGKAT_HITUNG_PERSEGI_PANJANG, (3, 4, 5, 6),
                _sampler_hitung_persegi_panjang, _bangun_hitung_persegi_panjang,
                _verifikator_hitung_persegi_panjang),
-    D.Keluarga("luas_arsir", TOPIK, C.JENIS_ISIAN, {3: 1, 4: 2, 5: 2, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("luas_arsir", TOPIK, C.JENIS_ISIAN, _TINGKAT_LUAS_ARSIR, (3, 4, 5, 6),
                _sampler_luas_arsir, _bangun_luas_arsir, _verifikator_luas_arsir),
 )

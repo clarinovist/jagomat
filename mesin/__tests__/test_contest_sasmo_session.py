@@ -91,3 +91,20 @@ def test_rakit_sesi_simulasi_bank_sasmo_memakai_perakit_sasmo(monkeypatch):
         assert all(len(b.pilihan) == 5 for b in sesi.butir[:15])
         assert D.nama_jenis(sesi.butir[-1].soal.template_id) == "kriptaritma"
         assert sesi == contest_session.rakit_sesi(11, pool, frozenset(), mode=contest_paket.MODE_SIMULASI)
+
+
+def test_latihan_bank_sasmo_dapat_dirakit_dari_pool_asli(monkeypatch):
+    """Latihan (perakit generik, 10 soal: 2 per topik, 3 isian, batas per tingkat) harus selalu terakit dari pool SASMO."""
+    import contest_bank
+    import contest_paket
+    import contest_session
+    monkeypatch.setenv(contest_bank.SAKELAR_SASMO, "1")
+    for bank in C.BANK_SASMO_KELAS:
+        pool = contest_bank.pool(bank)
+        terlarang = set()
+        for seed in range(20):
+            sesi = contest_session.rakit_sesi(seed, pool, frozenset(terlarang), mode=contest_paket.MODE_LATIHAN)
+            assert len(sesi.butir) == 10
+            assert sum(b.soal.jenis == C.JENIS_ISIAN for b in sesi.butir) == 3
+            assert all(len(b.pilihan) == 5 for b in sesi.butir if b.soal.jenis == C.JENIS_PG)
+            terlarang |= {C.tanda_tangan(b.soal) for b in sesi.butir}

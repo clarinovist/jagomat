@@ -108,7 +108,7 @@ def _verifikator_digit_hilang(p: Mapping) -> str:
 # --- kelipatan_hitung: banyak bilangan dari a sampai b (termasuk a dan b) yang habis dibagi (PG) ---
 # P3-P4: habis dibagi m. P5: habis dibagi m atau n. P6: habis dibagi m, tetapi tidak habis dibagi n.
 
-_KELIPATAN_TINGKAT = {3: 1, 4: 1, 5: 2, 6: 2}
+_KELIPATAN_TINGKAT = {3: 1, 4: 1, 5: 1, 6: 1}
 _KELIPATAN_A_MAKS = 50
 _KELIPATAN_KUNCI_MIN = 2
 # kelas: (mode, rentang m/n, rentang batas atas b)

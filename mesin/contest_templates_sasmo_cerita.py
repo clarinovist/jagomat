@@ -87,7 +87,7 @@ def _verifikator_umur_rantai(p: Mapping) -> str:
     return str(cocok[0])
 
 
-_UMUR_TINGKAT = {3: 2, 4: 2, 5: 2, 6: 2}
+_UMUR_TINGKAT = {3: 2, 4: 2, 5: 1, 6: 1}
 
 # --- helper bersama keluarga baru ------------------------------------------------------------
 
@@ -343,7 +343,7 @@ def _bangun_ayam_kelinci(p: Mapping) -> C.SoalLomba:
 # --- kerja_mundur: pikirkan sebuah bilangan (rantai operasi) dan uang bertahap (isian) --------
 # P3–P4: rantai 3–4 operasi. P5–P6: rantai 5 operasi atau uang dibelanjakan bertahap.
 
-_KERJA_TINGKAT = {3: 2, 4: 2, 5: 3, 6: 3}
+_KERJA_TINGKAT = {3: 2, 4: 3, 5: 3, 6: 3}
 _BANYAK_OPERASI = {3: 3, 4: 4, 5: 5, 6: 5}
 _MODEL_KERJA = {3: ("rantai",), 4: ("rantai",), 5: ("rantai", "uang"), 6: ("rantai", "uang")}
 _KATA_OPERASI = {"tambah": "tambahkan {}", "kurang": "kurangi {}", "kali": "kalikan dengan {}",

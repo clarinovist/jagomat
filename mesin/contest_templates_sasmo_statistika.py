@@ -14,6 +14,8 @@ import contest_sasmo_dasar as D
 import contest_svg_common as G
 import design_tokens as T
 
+_TINGKAT_DIAGRAM_BATANG = {3: 1, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_DADU = {3: 2, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 TOPIK = "statistika"
 BENDA = ("apel", "jeruk", "mangga", "pisang", "salak")
 BATANG_LEBAR, BATANG_TINGGI = 360, 250
@@ -106,7 +108,7 @@ def _bangun_diagram_batang(p: Mapping) -> C.SoalLomba:
             f"{BENDA[i]} {v}" for i, v in enumerate(nilai) if i != sembunyi) + ".",
                    f"{sum(nilai)} dikurangi jumlah batang lain = {kunci}."]
     langkah.append(f"Jadi jawabannya {kunci}.")
-    tingkat = {3: 1, 4: 1, 5: 2, 6: 2}[p["kelas"]]
+    tingkat = _TINGKAT_DIAGRAM_BATANG[p["kelas"]]
     return D.soal("diagram_batang", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, str(kunci), (), langkah,
                   svg=_svg_batang(p, sembunyi))
 
@@ -210,7 +212,7 @@ def _bangun_dadu(p: Mapping) -> C.SoalLomba:
                f"Ada {len(cocok)} hasil yang cocok."]
     if p["tanya"] == "peluang":
         langkah.append(f"Peluang = {len(cocok)}/{semua} = {kunci}.")
-    tingkat = {3: 2, 4: 2, 5: 2, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_DADU[p["kelas"]]
     return D.soal("dadu", p, TOPIK, C.JENIS_PG, tingkat, teks, kunci, pengecoh, langkah)
 
 
@@ -235,8 +237,8 @@ def _verifikator_dadu(p: Mapping) -> str:
 
 
 KELUARGA = (
-    D.Keluarga("diagram_batang", TOPIK, C.JENIS_ISIAN, {3: 1, 4: 1, 5: 2, 6: 2}, (3, 4, 5, 6),
+    D.Keluarga("diagram_batang", TOPIK, C.JENIS_ISIAN, _TINGKAT_DIAGRAM_BATANG, (3, 4, 5, 6),
                _sampler_diagram_batang, _bangun_diagram_batang, _verifikator_diagram_batang),
-    D.Keluarga("dadu", TOPIK, C.JENIS_PG, {3: 2, 4: 2, 5: 2, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("dadu", TOPIK, C.JENIS_PG, _TINGKAT_DADU, (3, 4, 5, 6),
                _sampler_dadu, _bangun_dadu, _verifikator_dadu),
 )

@@ -14,6 +14,11 @@ import contest_core as C
 import contest_sasmo_dasar as D
 import design_tokens as T
 
+_TINGKAT_LINTASAN_GRID = {3: 3, 4: 3, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_CARA_BAYAR = {3: 2, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_PUTAR_CERMIN = {3: 2, 4: 2, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_KUBUS_CAT = {3: 3, 4: 3, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_KOREK = {3: 2, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 TOPIK = "nonrutin"
 HURUF_KRIPTO = ("A", "B", "C", "D")
 
@@ -173,7 +178,7 @@ def _bangun_lintasan_grid(p: Mapping) -> C.SoalLomba:
         langkah.append("Persimpangan yang ditutup diberi angka 0, jadi jalan lewat situ tidak dihitung.")
     kunci = str(total)
     langkah.append(f"Angka di pojok kanan bawah adalah {kunci}. Jadi ada {kunci} jalan.")
-    tingkat = {3: 2, 4: 2, 5: 3, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_LINTASAN_GRID[p["kelas"]]
     return D.soal("lintasan_grid", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, kunci, (), langkah)
 
 
@@ -241,7 +246,7 @@ def _bangun_cara_bayar(p: Mapping) -> C.SoalLomba:
         f"Jumlahkan semua kemungkinan tanpa ada yang terlewat atau terhitung dua kali.",
         f"Totalnya {kunci} cara.",
     ]
-    tingkat = {3: 2, 4: 2, 5: 2, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_CARA_BAYAR[p["kelas"]]
     return D.soal("cara_bayar", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, kunci, (), langkah)
 
 
@@ -331,9 +336,9 @@ def _verifikator_logika_jujur(p: Mapping) -> str:
 KELUARGA = (
     D.Keluarga("kriptaritma", TOPIK, C.JENIS_ISIAN, 3, (3, 4, 5, 6),
                _sampler_kriptaritma, _bangun_kriptaritma, _verifikator_kriptaritma),
-    D.Keluarga("lintasan_grid", TOPIK, C.JENIS_ISIAN, {3: 2, 4: 2, 5: 3, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("lintasan_grid", TOPIK, C.JENIS_ISIAN, _TINGKAT_LINTASAN_GRID, (3, 4, 5, 6),
                _sampler_lintasan_grid, _bangun_lintasan_grid, _verifikator_lintasan_grid),
-    D.Keluarga("cara_bayar", TOPIK, C.JENIS_ISIAN, {3: 2, 4: 2, 5: 2, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("cara_bayar", TOPIK, C.JENIS_ISIAN, _TINGKAT_CARA_BAYAR, (3, 4, 5, 6),
                _sampler_cara_bayar, _bangun_cara_bayar, _verifikator_cara_bayar),
     D.Keluarga("logika_jujur", TOPIK, C.JENIS_PG, 3, (3, 4, 5, 6),
                _sampler_logika_jujur, _bangun_logika_jujur, _verifikator_logika_jujur),
@@ -427,7 +432,7 @@ def _bangun_putar_cermin(p: Mapping) -> C.SoalLomba:
     langkah = ["Pilih satu kotak berwarna di pojok atau yang mudah dikenali, lalu lacak ke mana kotak itu pindah.",
                f"Pada pola ini, pola {TRANSFORMASI[tanya]}.",
                "Cek kotak lain dengan cara yang sama; gambar yang semua kotaknya cocok adalah jawabannya."]
-    tingkat = {3: 2, 4: 2, 5: 3, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_PUTAR_CERMIN[p["kelas"]]
     s = D.soal("putar_cermin", p, TOPIK, C.JENIS_PG, tingkat, teks, TRANSFORMASI[tanya], pengecoh, langkah,
                svg=_gambar_pola(sel))
     return s.__class__(**{**s.__dict__, "kunci_svg": _gambar_pola(_ubah(sel, tanya))})
@@ -486,7 +491,7 @@ def _bangun_kubus_cat(p: Mapping) -> C.SoalLomba:
     if p["tanpa_alas"]:
         langkah.append("Alas tidak dicat, jadi kubus di lapisan paling bawah kehilangan satu sisi tercat.")
     langkah += ["Hitung tiap lapisan dari bawah ke atas dengan aturan itu.", f"Jawabannya {kunci} kubus."]
-    tingkat = {3: 2, 4: 2, 5: 3, 6: 3}[p["kelas"]]
+    tingkat = _TINGKAT_KUBUS_CAT[p["kelas"]]
     return D.soal("kubus_cat", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, kunci, (), langkah)
 
 
@@ -541,7 +546,7 @@ def _bangun_korek(p: Mapping) -> C.SoalLomba:
         langkah = ["Persegi pertama perlu 4 batang, tiap persegi berikutnya 3 batang, jadi n persegi perlu 3n + 1 batang.",
                    f"3n + 1 tidak boleh lebih dari {b}, jadi 3n tidak lebih dari {b - 1}.",
                    f"n paling besar = {b - 1} : 3 dibulatkan ke bawah = {kunci}."]
-    tingkat = {3: 1, 4: 2, 5: 2, 6: 2}[p["kelas"]]
+    tingkat = _TINGKAT_KOREK[p["kelas"]]
     return D.soal("korek", p, TOPIK, C.JENIS_ISIAN, tingkat, teks, str(kunci), (), langkah)
 
 
@@ -579,10 +584,10 @@ def _verifikator_korek(p: Mapping) -> str:
 
 
 KELUARGA = KELUARGA + (
-    D.Keluarga("putar_cermin", TOPIK, C.JENIS_PG, {3: 2, 4: 2, 5: 3, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("putar_cermin", TOPIK, C.JENIS_PG, _TINGKAT_PUTAR_CERMIN, (3, 4, 5, 6),
                _sampler_putar_cermin, _bangun_putar_cermin, _verifikator_putar_cermin),
-    D.Keluarga("kubus_cat", TOPIK, C.JENIS_ISIAN, {3: 2, 4: 2, 5: 3, 6: 3}, (3, 4, 5, 6),
+    D.Keluarga("kubus_cat", TOPIK, C.JENIS_ISIAN, _TINGKAT_KUBUS_CAT, (3, 4, 5, 6),
                _sampler_kubus_cat, _bangun_kubus_cat, _verifikator_kubus_cat),
-    D.Keluarga("korek", TOPIK, C.JENIS_ISIAN, {3: 1, 4: 2, 5: 2, 6: 2}, (3, 4, 5, 6),
+    D.Keluarga("korek", TOPIK, C.JENIS_ISIAN, _TINGKAT_KOREK, (3, 4, 5, 6),
                _sampler_korek, _bangun_korek, _verifikator_korek),
 )

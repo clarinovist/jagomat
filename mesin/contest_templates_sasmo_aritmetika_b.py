@@ -15,7 +15,7 @@ KOTAK = "□"
 
 
 # --- barisan: suku hilang di kotak, atau suku ke-N (PG, P3-P6) ---------------------------------------
-_BARISAN_TINGKAT = {3: 1, 4: 1, 5: 2, 6: 2}
+_BARISAN_TINGKAT = {3: 1, 4: 1, 5: 1, 6: 1}
 _BARISAN_ATURAN = {3: ("aritmetika", "selang"), 4: ("bertingkat",), 5: ("jumlah_dua", "kali_tambah"),
                    6: ("dua_barisan", "bertingkat")}
 _BARISAN_N = {4: (8, 14), 6: (40, 60)}  # kelas: rentang N untuk suku ke-N
@@ -357,7 +357,7 @@ def _bangun_hitung_trik(p: Mapping) -> C.SoalLomba:
 
 
 # --- digit_halaman: angka penomoran halaman, atau kemunculan angka d (isian, P3-P6) -------------------
-_HALAMAN_TINGKAT = {3: 2, 4: 2, 5: 3, 6: 3}
+_HALAMAN_TINGKAT = {3: 3, 4: 3, 5: 3, 6: 3}
 _HALAMAN_JENIS = {3: ("total",), 4: ("total",), 5: ("cari", "kemunculan"), 6: ("cari", "kemunculan")}
 _HALAMAN_N = {3: (30, 150), 4: (60, 300), 5: (100, 500), 6: (100, 999)}
 _KEMUNCULAN_N = {5: (30, 500), 6: (200, 2100)}
