@@ -62,7 +62,7 @@ def test_tingkat_dan_jenis_sesuai_daftar_tugas(template_id, jenis, tingkat):
 
 
 def test_sembilan_template_bilangan_terdaftar_tepat():
-    terdaftar = {t.id for t in C.semua() if t.id.startswith("bil_")}
+    terdaftar = {t.id for t in C.semua() if t.id.startswith("bil_") and t.bank == C.BANK_LEVEL_1}
     assert terdaftar == set(ID_BILANGAN)
 
 

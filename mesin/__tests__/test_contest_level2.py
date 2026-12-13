@@ -98,6 +98,18 @@ def test_empat_puluh_sesi_level_2_terakit_dan_soal_bilangan_semua_level_2(mode, 
         assert bilangan and bilangan <= LEVEL2_BILANGAN, (seed, bilangan)
 
 
+@pytest.mark.parametrize("mode,isian", [(S.MODE_LATIHAN, 2), (S.MODE_SIMULASI, 5)])
+def test_empat_puluh_sesi_level_2_tanpa_mengulang_soal_lima_sesi_terakhir(mode, isian):
+    pool = B.pool(B.BANK_LEVEL_2)
+    riwayat = []
+    for seed in range(JUMLAH_SESI):
+        terlarang = frozenset().union(*riwayat[-S.RIWAYAT_SESI:]) if riwayat else frozenset()
+        sesi = S.rakit_sesi(seed, pool, terlarang, mode=mode, jumlah_isian=isian)
+        tanda = frozenset(C.tanda_tangan(b.soal) for b in sesi.butir)
+        assert not tanda & terlarang, seed
+        riwayat.append(tanda)
+
+
 # --- contest_event.bank -------------------------------------------------------------------
 
 def _kon_event(bank_id):

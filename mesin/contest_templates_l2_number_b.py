@@ -157,7 +157,7 @@ def _bangun_tulis_angka(p: Mapping) -> C.SoalLomba:
     kunci = str(kunci_nilai)
     nama = ("satuan", "puluhan", "ratusan")
     ada = [b for b in tempat if b]
-    langkah = ["Hitung terpisah di tempat satuan, puluhan, dan ratusan."]
+    langkah = [f"Hitung terpisah di tempat {', '.join(nama[:len(tempat)])}."]
     if 11 * d <= n:
         langkah[0] += f" Bilangan {d}{d} memuat angka {d} dua kali, jadi dihitung dua kali."
     langkah += [f"Di tempat {nama[i]}: angka {d} ditulis {banyak} kali." for i, banyak in enumerate(tempat) if banyak]

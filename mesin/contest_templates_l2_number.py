@@ -29,11 +29,6 @@ def nama_anak(p: Mapping) -> str:
     return C.NAMA_ANAK[p["nama"] % len(C.NAMA_ANAK)]
 
 
-def titik_ribuan(n: int) -> str:
-    """4747 -> "4.747" (penulisan bilangan di soal; kunci dan pilihan tetap tanpa titik)."""
-    return f"{n:,}".replace(",", ".")
-
-
 def soal_l2(template_id: str, jenis: str, tingkat: int, teks: str, kunci: str,
             pengecoh, pembahasan: Sequence[str], p: Mapping) -> C.SoalLomba:
     return C.SoalLomba(template_id=template_id, topik=TOPIK, jenis=jenis, tingkat=tingkat,
@@ -157,7 +152,7 @@ def _bangun_nilai_kembar(p: Mapping) -> C.SoalLomba:
         C.Pengecoh(str(10 ** kiri - 10 ** kanan), "lupa mengalikan dengan angkanya"),
         C.Pengecoh(str(kunci_nilai + d), "salah hitung saat mengurangkan"),
     ])
-    teks = (f"Pada bilangan {titik_ribuan(bilangan)}, angka {d} muncul dua kali. "
+    teks = (f"Pada bilangan {bilangan}, angka {d} muncul dua kali. "
             f"Selisih nilai angka {d} yang di kiri dan angka {d} yang di kanan adalah ...")
     nama = {3: "ribuan", 2: "ratusan", 1: "puluhan", 0: "satuan"}
     langkah = [
@@ -211,7 +206,7 @@ def _bangun_pasangan_kartu(p: Mapping) -> C.SoalLomba:
         raise C.ParameterTidakSah("tidak ada pasangan")
     teks = (f"Ada kartu bernomor {a} sampai {b}, masing-masing satu kartu. {nama_anak(p)} mengambil dua kartu "
             f"sekaligus. Ada berapa cara mengambil dua kartu yang jumlah nomornya {syarat}? "
-            f"(Mengambil 2 dan 5 sama dengan mengambil 5 dan 2.)")
+            f"(Mengambil {a} dan {a + 3} sama dengan mengambil {a + 3} dan {a}.)")
     langkah = ["Pasangan tidak memperhatikan urutan, jadi setiap pasangan dihitung sekali."] + inti
     kunci = str(kunci_nilai)
     return soal_l2("bil_l2_pasangan_kartu", C.JENIS_ISIAN, 2, teks, kunci, (), langkah, p)
