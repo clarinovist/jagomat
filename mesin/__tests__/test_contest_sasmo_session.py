@@ -68,3 +68,10 @@ def test_deterministik_dan_menghindari_soal_terlarang(sesi_kelas):
 def test_pool_campur_kelas_ditolak():
     with pytest.raises(ValueError):
         R.rakit_simulasi(1, S.katalog(3) + S.katalog(4))
+
+
+def test_pool_bank_tidak_cocok_kelas_ditolak():
+    import dataclasses
+    pool = tuple(dataclasses.replace(t, bank="sasmo_p6") for t in S.katalog(5))
+    with pytest.raises(ValueError):
+        R.rakit_simulasi(2, pool)

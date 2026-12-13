@@ -1,7 +1,7 @@
-"""Katalog template Simulasi SASMO (bank `sasmo_p3`..`sasmo_p6`), dikumpulkan dari modul per topik.
+"""Katalog template Simulasi SASMO (bank per kelas `sasmo_p3`..`sasmo_p6`), dikumpulkan dari modul per topik.
 
-Belum didaftarkan ke `contest_core.REGISTRY`: registrasi bank dan topik per format dipegang lapisan format per bank
-(`contest_format_bank`). Setelah kontrak itu ada, `daftarkan_semua()` cukup dipanggil dari satu titik impor.
+Belum didaftarkan ke `contest_core.REGISTRY`: validasi soal di `contest_core` belum menerima PG 5 opsi dan kunci isian 0
+(langkah 1b sesi Bank Soal OSN). Setelah itu cukup satu baris impor di `contest_templates` yang memanggil `daftarkan()`.
 """
 from __future__ import annotations
 
@@ -16,6 +16,39 @@ import contest_templates_sasmo_geometri as _geometri
 import contest_templates_sasmo_nonrutin as _nonrutin
 import contest_templates_sasmo_statistika as _statistika
 
+# Label jenis untuk Guru (halaman "Paling sering salah"), sama untuk semua kelas. Disalin ke `contest_label_jenis`
+# per id terdaftar saat template SASMO didaftarkan (tes di sana mewajibkan label hanya untuk id terdaftar).
+LABEL_JENIS = {
+    "digit_hilang": "Angka hilang agar habis dibagi",
+    "kelipatan_hitung": "Banyak kelipatan dalam rentang",
+    "digit_terakhir": "Angka satuan hasil kali/pangkat",
+    "teleskopik": "Jumlah pecahan teleskopik",
+    "barisan": "Suku hilang atau suku ke-n barisan",
+    "hitung_trik": "Hitung cepat dengan pengelompokan",
+    "digit_halaman": "Banyak angka untuk nomor halaman",
+    "umur_rantai": "Rantai selisih umur",
+    "jumlah_selisih": "Jumlah dan selisih (model batang)",
+    "ayam_kelinci": "Ayam-kelinci / dua harga / skor benar-salah",
+    "kerja_mundur": "Kerja mundur dari hasil akhir",
+    "pecahan_sisa": "Pecahan dari sisa",
+    "rasio_pindah": "Perbandingan sebelum dan sesudah berubah",
+    "kecepatan_kerja": "Kecepatan berpapasan/menyusul atau dua keran",
+    "kalender_hari": "Hari pada tanggal lain",
+    "jam": "Selang waktu atau sudut jarum jam",
+    "hitung_segitiga": "Menghitung segitiga pada gambar",
+    "hitung_persegi_panjang": "Menghitung persegi panjang/persegi di kisi",
+    "luas_arsir": "Luas atau keliling daerah arsiran",
+    "diagram_batang": "Membaca diagram batang",
+    "dadu": "Banyak hasil atau peluang dadu",
+    "kriptaritma": "Kriptaritma (huruf menjadi angka)",
+    "lintasan_grid": "Banyak jalan terpendek di kisi",
+    "cara_bayar": "Banyak cara membayar tepat",
+    "logika_jujur": "Logika jujur-bohong",
+    "putar_cermin": "Pola diputar atau dicerminkan",
+    "kubus_cat": "Kubus kecil dengan sisi tercat",
+    "korek": "Batang korek susunan bangun",
+}
+
 MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika)
 
 
@@ -27,5 +60,10 @@ def katalog(kelas: int = 0) -> Tuple[C.Template, ...]:
     """Semua template SASMO (atau satu kelas bila `kelas` diisi), terurut menurut id."""
     semua = [t for k in keluarga() for t in D.template_keluarga(k)]
     if kelas:
-        semua = [t for t in semua if t.bank == D.BANK_KELAS[kelas]]
+        semua = [t for t in semua if D.kelas_template(t.id) == kelas]
     return tuple(sorted(semua, key=lambda t: t.id))
+
+
+def label_per_id() -> dict:
+    """Label Guru per id template SASMO (awalan "SASMO: "), untuk blok `sasmo_` di `contest_label_jenis`."""
+    return {t.id: f"SASMO: {LABEL_JENIS[D.nama_jenis(t.id)]}" for t in katalog()}

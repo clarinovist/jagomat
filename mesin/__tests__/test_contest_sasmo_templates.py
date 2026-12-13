@@ -21,7 +21,7 @@ def test_katalog_tidak_kosong_dan_id_unik():
     ids = [t.id for t in KATALOG]
     assert len(ids) == len(set(ids))
     for t in KATALOG:
-        assert t.id.startswith(D.AWALAN_ID) and t.bank in D.BANK_KELAS.values()
+        assert t.id.startswith(D.AWALAN_ID) and t.bank == D.BANK_KELAS[D.kelas_template(t.id)]
         assert t.topik in D.TOPIK and t.jenis in C.JENIS and t.tingkat in C.TINGKAT
         assert C._POLA_ID.match(t.id) and C._POLA_ID.match(t.keluarga)
 
@@ -31,7 +31,7 @@ def test_kunci_sama_dengan_verifikator(template):
     for seed in SEED:
         soal = _soal(template, seed)
         p = json.loads(soal.parameter)
-        assert p["kelas"] == int(template.bank[-1])
+        assert p["kelas"] == D.kelas_template(template.id)
         assert template.verifikator(p) == soal.kunci, (seed, soal.teks)
 
 
@@ -71,3 +71,24 @@ def test_isian_di_luar_rentang_ditolak():
     soal = _soal(template, 1)
     with pytest.raises(ValueError):
         D.validasi_soal(soal.__class__(**{**soal.__dict__, "kunci": "10000", "nilai": 10000}))
+
+
+def test_template_lolos_validasi_contest_core():
+    """Siap didaftarkan: bank, topik, dan awalan id sesuai kontrak contest_core (tanpa menyentuh REGISTRY)."""
+    for t in KATALOG:
+        C._validasi_template(t)
+
+
+def test_kelas_per_katalog_dan_id_asing_ditolak():
+    for kelas in D.KELAS:
+        assert S.katalog(kelas) and all(D.kelas_template(t.id) == kelas for t in S.katalog(kelas))
+    for salah in ("osn_ari_x", "sasmo_p9_umur", "sasmo_umur"):
+        with pytest.raises(ValueError):
+            D.kelas_template(salah)
+
+
+def test_setiap_jenis_punya_label_guru():
+    nama = {k.nama for k in S.keluarga()}
+    assert set(S.LABEL_JENIS) == nama
+    label = S.label_per_id()
+    assert set(label) == {t.id for t in KATALOG} and all(v.startswith("SASMO: ") for v in label.values())

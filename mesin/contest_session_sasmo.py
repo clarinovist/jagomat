@@ -36,7 +36,7 @@ MAKS_PERCOBAAN_VARIAN = 30
 
 def jenis(template: C.Template) -> str:
     """Nama keluarga SASMO dari template (`sasmo_p5_umur_rantai` -> `umur_rantai`)."""
-    return template.id.split("_", 2)[2]
+    return D.nama_jenis(template.id)
 
 
 def _ambil(rng: random.Random, calon: Sequence[C.Template], banyak: int,
@@ -85,8 +85,8 @@ def _urut_a(rng: random.Random, soal: Sequence[C.SoalLomba]) -> List[C.SoalLomba
 def _urut_b(rng: random.Random, soal: Sequence[C.SoalLomba]) -> List[C.SoalLomba]:
     diacak = list(soal)
     rng.shuffle(diacak)
-    awal = next(s for s in diacak if s.template_id.split("_", 2)[2] in AWAL_B)
-    akhir = next(s for s in diacak if s.template_id.split("_", 2)[2] in AKHIR_B and s is not awal)
+    awal = next(s for s in diacak if D.nama_jenis(s.template_id) in AWAL_B)
+    akhir = next(s for s in diacak if D.nama_jenis(s.template_id) in AKHIR_B and s is not awal)
     tengah = sorted((s for s in diacak if s is not awal and s is not akhir), key=lambda s: s.tingkat)
     return [awal] + tengah + [akhir]
 
@@ -124,10 +124,14 @@ def _pilih_template(rng: random.Random, pool: Sequence[C.Template]) -> Optional[
 
 def rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str] = frozenset(),
                    fmt=None) -> S.Sesi:
-    """Rakit satu Simulasi SASMO dari `pool` satu kelas. `fmt` diterima demi kontrak hook, tidak dibaca."""
+    """Rakit satu Simulasi SASMO dari `pool` satu kelas. `fmt` diterima demi kontrak hook, tidak dibaca.
+
+    Semua template wajib milik satu bank kelas SASMO (`sasmo_p<kelas>`) dan id-nya dari kelas yang sama.
+    """
     banks = {t.bank for t in pool}
-    if len(banks) != 1 or not banks <= set(D.BANK_KELAS.values()):
-        raise ValueError("pool Simulasi SASMO wajib satu bank kelas SASMO")
+    if (len(banks) != 1 or not banks <= set(D.BANK_KELAS.values())
+            or {D.kelas_template(t.id) for t in pool} != {int(next(iter(banks))[len("sasmo_p"):])}):
+        raise ValueError("pool Simulasi SASMO wajib template SASMO dari satu kelas")
     rng = random.Random(seed)
     for _ in range(MAKS_PERCOBAAN_RAKIT):
         templates = _pilih_template(rng, pool)

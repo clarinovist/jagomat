@@ -3,7 +3,7 @@
 Format SASMO (25 soal, PG 5 opsi A–E, isian 0–9999, skor awal 15 dengan +2/−1 dan +4, maks 85) dan perakitnya
 diatur lapisan format per bank (`contest_format_bank`) dan `contest_session_sasmo`. Modul ini hanya menyiapkan
 soal: satu keluarga = satu generator dengan kenop kelas, dipecah menjadi satu `Template` per kelas
-(bank `sasmo_p3`..`sasmo_p6`, id `sasmo_p<kelas>_<nama>`). Soal orisinal berparameter dari analisis jenis
+(bank template per kelas `sasmo_p3`..`sasmo_p6` milik `contest_core`, id `sasmo_p<kelas>_<nama>`). Soal orisinal berparameter dari analisis jenis
 soal 2019–2024 (riset lokal), bukan salinan soal berhak cipta. Murni: tanpa DB, jaringan, atau LLM.
 """
 from __future__ import annotations
@@ -16,9 +16,9 @@ from typing import Callable, Dict, Mapping, Sequence, Tuple, Union
 import contest_core as C
 
 KELAS = (3, 4, 5, 6)
-BANK_KELAS: Dict[int, str] = {k: f"sasmo_p{k}" for k in KELAS}
-AWALAN_ID = "sasmo_"
-TOPIK = ("aritmetika", "soal_cerita", "geometri", "statistika", "nonrutin")
+BANK_KELAS: Dict[int, str] = {int(b[len("sasmo_p"):]): b for b in C.BANK_SASMO_KELAS}   # bank template per kelas
+AWALAN_ID = C.AWALAN_BANK[C.BANK_SASMO]   # "sasmo_"; per kelas "sasmo_p<kelas>_" (C.AWALAN_BANK)
+TOPIK = C.TOPIK_SASMO
 LABEL_TOPIK = {
     "aritmetika": "Aritmetika & Bilangan",
     "soal_cerita": "Soal Cerita",
@@ -65,6 +65,22 @@ def ambil_pengecoh(kunci: str, kandidat: Sequence[C.Pengecoh]) -> Tuple[C.Pengec
 
 def id_template(kelas: int, nama: str) -> str:
     return f"{AWALAN_ID}p{kelas}_{nama}"
+
+
+def kelas_template(template_id: str) -> int:
+    """Kelas dari id template SASMO (`sasmo_p5_umur_rantai` -> 5); id asing -> ValueError."""
+    if not template_id.startswith(AWALAN_ID + "p"):
+        raise ValueError(f"bukan id template SASMO: {template_id!r}")
+    kelas = int(template_id[len(AWALAN_ID) + 1:].split("_", 1)[0])
+    if kelas not in KELAS:
+        raise ValueError(f"kelas SASMO tidak dikenal: {kelas!r}")
+    return kelas
+
+
+def nama_jenis(template_id: str) -> str:
+    """Nama keluarga dari id template SASMO (`sasmo_p5_umur_rantai` -> `umur_rantai`)."""
+    kelas_template(template_id)
+    return template_id.split("_", 2)[2]
 
 
 def soal(nama: str, p: Mapping, topik: str, jenis: str, tingkat: int, teks: str, kunci: str,
