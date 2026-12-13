@@ -58,15 +58,18 @@ BANK_LEVEL_2 = "lomba_level_2"
 # Bank event (osn_k, osn_p, sasmo_p3..p6) ada di `contest_bank`; template dimiliki bank program di bawah ini.
 BANK_OSN = "osn"
 BANK_SASMO = "sasmo"
-BANK_TEMPLATE = (BANK_LEVEL_1, BANK_LEVEL_2, BANK_OSN, BANK_SASMO)
+# SASMO: soal berbeda per kelas, jadi template langsung dimiliki bank kelasnya (id `sasmo_p<kelas>_...`).
+BANK_SASMO_KELAS = ("sasmo_p3", "sasmo_p4", "sasmo_p5", "sasmo_p6")
+BANK_TEMPLATE = (BANK_LEVEL_1, BANK_LEVEL_2, BANK_OSN, BANK_SASMO) + BANK_SASMO_KELAS
 
 # Topik per program. Corexis memakai `TOPIK`; OSN = lima topik silabus Puspresnas; SASMO = lima kelompok riset SASMO.
 TOPIK_OSN = ("bilangan", "aritmatika", "geometri", "statistika_pengukuran", "kombinatorik")
 TOPIK_SASMO = ("aritmetika", "soal_cerita", "geometri", "statistika", "nonrutin")
-TOPIK_PER_BANK = {BANK_LEVEL_1: TOPIK, BANK_LEVEL_2: TOPIK, BANK_OSN: TOPIK_OSN, BANK_SASMO: TOPIK_SASMO}
+TOPIK_PER_BANK = {BANK_LEVEL_1: TOPIK, BANK_LEVEL_2: TOPIK, BANK_OSN: TOPIK_OSN, BANK_SASMO: TOPIK_SASMO,
+                  **{b: TOPIK_SASMO for b in BANK_SASMO_KELAS}}
 SEMUA_TOPIK = tuple(dict.fromkeys(TOPIK + TOPIK_OSN + TOPIK_SASMO))   # urutan stabil: Corexis dulu
 # Bank non-Corexis memakai awalan id per bank (bukan per topik) supaya id tidak bertabrakan antarprogram.
-AWALAN_BANK = {BANK_OSN: "osn_", BANK_SASMO: "sasmo_"}
+AWALAN_BANK = {BANK_OSN: "osn_", BANK_SASMO: "sasmo_", **{b: b + "_" for b in BANK_SASMO_KELAS}}
 
 _POLA_ID = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 _POLA_BILANGAN_POSITIF = re.compile(r"^[1-9][0-9]{0,5}$")

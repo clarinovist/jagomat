@@ -75,6 +75,13 @@ def test_latihan_osn_sepuluh_soal_dua_per_topik_dan_deterministik(bank_id):
     assert [x.soal for x in a.butir] == [x.soal for x in b.butir]
 
 
+def test_bank_kelas_sasmo_menerima_topik_sasmo_dengan_awalan_kelas():
+    for bank in C.BANK_SASMO_KELAS:
+        assert bank in C.BANK_TEMPLATE
+        assert C.TOPIK_PER_BANK[bank] == C.TOPIK_SASMO
+        assert C.AWALAN_BANK[bank] == bank + "_"
+
+
 def test_skor_osn_berbobot_tingkat_dan_salah_nol():
     pg = C.JENIS_PG
     butir = [(pg, 1, True, False), (pg, 2, True, False), (pg, 3, True, False), (pg, 3, False, False), (pg, 2, True, True)]
