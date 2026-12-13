@@ -94,6 +94,7 @@ class FormatBank:
     skor_simulasi: AturanSkor = SKOR_BIASA
     skor_latihan: AturanSkor = SKOR_BIASA
     label_topik: Tuple[Tuple[str, str], ...] = ()   # label khusus program; kosong = `C.LABEL_TOPIK`
+    nama_skor: str = "Skor"                         # nama skor berbobot di layar hasil (mis. "Skor OSN")
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -161,6 +162,7 @@ FORMAT_OSN_K = FormatBank(
         batas_per_tingkat=((1, (6, 12)), (2, (9, 16)), (3, (6, 12))),
     ),
     skor_simulasi=SKOR_OSN,
+    nama_skor="Skor OSN",
 )
 
 # OSN-P (Panduan 2026): 20 soal isian singkat, 60 menit. Latihan 10 isian (2 per topik).
@@ -177,6 +179,7 @@ FORMAT_OSN_P = FormatBank(
         batas_per_tingkat=((1, (3, 8)), (2, (6, 12)), (3, (4, 9))), jenis_utama=C.JENIS_ISIAN,
     ),
     skor_simulasi=SKOR_OSN,
+    nama_skor="Skor OSN",
 )
 
 FORMAT_PER_BANK = {
@@ -218,3 +221,67 @@ def isian_efektif(rentang: RentangIsian, bawaan: int, jumlah_isian: Optional[int
     if type(jumlah_isian) is not int or not lo <= jumlah_isian <= hi:
         raise ValueError(f"jumlah isian {jumlah_isian!r} di luar rentang {lo} sampai {hi}")
     return jumlah_isian
+
+
+# --- Skor berbobot satu sesi tersimpan --------------------------------------------------------------
+
+# Bank template program -> bank event menurut jenis soal mayoritas (template OSN dipakai OSN-K dan OSN-P).
+_BANK_EVENT_TEMPLATE = {C.BANK_OSN: {C.JENIS_PG: BANK_OSN_K, C.JENIS_ISIAN: BANK_OSN_P}}
+
+
+@dataclass(frozen=True)
+class SkorBobot:
+    nama: str
+    nilai: float
+    maks: float
+
+
+def format_untuk_sesi(butir: Sequence[Tuple[str, str]]) -> Optional[FormatBank]:
+    """Format sesi dari (template_id, jenis) soalnya; None bila template tak dikenal atau campur bank.
+
+    Dibaca dari bank TEMPLATE yang tersimpan per soal, bukan dari bank event saat ini, jadi sesi lama tidak berubah
+    nilainya bila admin mengganti bank event.
+    """
+    bank = set()
+    for template_id, _ in butir:
+        template = C.REGISTRY.get(template_id)
+        if template is None:
+            return None
+        bank.add(template.bank)
+    if len(bank) != 1:
+        return None
+    (pemilik,) = bank
+    if pemilik in _BANK_EVENT_TEMPLATE:
+        jenis = [j for _, j in butir]
+        utama = max(_BANK_EVENT_TEMPLATE[pemilik], key=jenis.count)
+        return FORMAT_PER_BANK[_BANK_EVENT_TEMPLATE[pemilik][utama]]
+    return FORMAT_PER_BANK.get(pemilik)
+
+
+def skor_bobot_sesi(mode: str, butir: Sequence[Tuple[str, str, int, bool, bool]]) -> Optional[SkorBobot]:
+    """Skor berbobot untuk butir (template_id, jenis, tingkat, benar, kosong); None bila format memakai skor biasa."""
+    fmt = format_untuk_sesi([(t, j) for t, j, _, _, _ in butir])
+    if fmt is None:
+        return None
+    aturan = fmt.skor_simulasi if mode == PK.MODE_SIMULASI else fmt.skor_latihan
+    if aturan == SKOR_BIASA:
+        return None
+    nilai, maks = nilai_sesi(aturan, [(j, t, b, k) for _, j, t, b, k in butir])
+    return SkorBobot(fmt.nama_skor, nilai, maks)
+
+
+def isian_nyata(fmt: FormatBank, mode: str, isian_event: int) -> int:
+    """Banyak soal isian yang benar-benar dirakit untuk `mode` (rentang tetap mengabaikan nilai event).
+
+    Untuk format berjenis utama isian (OSN-P), angka isian format = banyak sisipan pilihan ganda, jadi isian nyata =
+    jumlah soal dikurangi sisipan itu.
+    """
+    bagian = fmt.simulasi if mode == PK.MODE_SIMULASI else fmt.latihan
+    sisipan = isian_efektif(bagian.isian_rentang, bagian.isian_bawaan, isian_event)
+    return bagian.jumlah_soal - sisipan if bagian.jenis_utama == C.JENIS_ISIAN else sisipan
+
+
+def angka_skor(nilai: float) -> str:
+    """12.75 -> "12,75"; 30.0 -> "30" (koma desimal Indonesia, tanpa nol di belakang)."""
+    teks = f"{nilai:.2f}".rstrip("0").rstrip(".")
+    return teks.replace(".", ",")

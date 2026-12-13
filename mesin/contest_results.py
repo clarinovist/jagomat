@@ -14,6 +14,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import contest_core as C
 import contest_fokus as CF
+import contest_format_bank as FB
 import contest_store as K
 import contest_templates
 from contest_label_jenis import LABEL_JENIS
@@ -66,6 +67,7 @@ class HasilRinci:
     per_topik: Tuple[NilaiTopik, ...]
     butir: Tuple[ButirRinci, ...]
     fokus: bool = False              # sesi Latihan Fokus (dibaca dari `contest_fokus`)
+    skor_bobot: Optional[FB.SkorBobot] = None   # skor berbobot program (mis. OSN); None = cukup banyak benar
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,8 @@ class Progres:
     rata_awal: Optional[float] = None             # rata-rata 3 sesi sah pertama
     rata_akhir: Optional[float] = None            # rata-rata 3 sesi sah terakhir
     terakhir_jumlah: int = 0                      # banyak soal sesi terakhir (10 Latihan, 35 Simulasi)
-    terbaik_simulasi: Optional[int] = None        # nilai terbaik Simulasi sah (dari 35)
+    terbaik_simulasi: Optional[int] = None        # nilai terbaik Simulasi sah (dari jumlah soal sesinya)
+    terbaik_simulasi_jumlah: int = 0              # banyak soal sesi Simulasi terbaik itu (35 Corexis, 30 OSN-K, ...)
 
 
 @dataclass(frozen=True)
@@ -114,9 +117,9 @@ def label_jenis(template_id: str) -> str:
 
 
 def _asal_kumpul(waktu_terpakai_detik: int, terisi: int, mode: str = MODE_LATIHAN,
-                 durasi_sesi_detik: Optional[int] = None) -> bool:
+                 durasi_sesi_detik: Optional[int] = None, jumlah_soal: Optional[int] = None) -> bool:
     """Sesi dikumpulkan asal; aturan tunggal per mode di `contest_paket.asal_kumpul`."""
-    return _aturan_asal_kumpul(waktu_terpakai_detik, terisi, mode, durasi_sesi_detik)
+    return _aturan_asal_kumpul(waktu_terpakai_detik, terisi, mode, durasi_sesi_detik, jumlah_soal)
 
 
 def _per_topik(pasangan: Sequence[Tuple[str, bool]]) -> Tuple[NilaiTopik, ...]:
@@ -167,11 +170,13 @@ def hasil_rinci(kon, siswa_id: int, sesi_id: int, sekarang: int) -> HasilRinci:
     if sesi.status == K.BERJALAN:
         raise K.SesiBerjalan(sesi_id)
     butir = tuple(_butir(baris) for baris in _ambil_baris(kon, [sesi_id]))
+    skor = FB.skor_bobot_sesi(sesi.mode, [(b.template_id, b.jenis, b.tingkat, b.benar, b.jawaban is None)
+                                          for b in butir])
     return HasilRinci(
         sesi=sesi, nilai=sum(1 for b in butir if b.benar), jumlah_soal=len(butir),
         waktu_terpakai_detik=sesi.selesai_epoch - sesi.mulai_epoch,
         per_topik=_per_topik([(b.topik, b.benar) for b in butir]), butir=butir,
-        fokus=sesi_id in CF.sesi_fokus(kon, [sesi_id]))
+        fokus=sesi_id in CF.sesi_fokus(kon, [sesi_id]), skor_bobot=skor)
 
 
 _SQL_SESI_SELESAI = (
@@ -211,7 +216,8 @@ def _ringkas(sesi, pasangan: Sequence[Tuple[str, bool]], terisi: int, fokus: boo
         sesi_id=sesi["id"], mulai_epoch=sesi["mulai_epoch"], selesai_epoch=sesi["selesai_epoch"],
         status=sesi["status"], nilai=sum(1 for _, benar in pasangan if benar), jumlah_soal=len(pasangan),
         waktu_terpakai_detik=waktu, per_topik=_per_topik(pasangan), terisi=terisi,
-        asal_kumpul=_asal_kumpul(waktu, terisi, sesi["mode"], sesi["batas_epoch"] - sesi["mulai_epoch"]),
+        asal_kumpul=_asal_kumpul(waktu, terisi, sesi["mode"], sesi["batas_epoch"] - sesi["mulai_epoch"],
+                                 len(pasangan)),
         mode=sesi["mode"], fokus=fokus)
 
 
@@ -241,7 +247,7 @@ def progres(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False,
     """Ringkasan anak dari sesi sah (bukan asal kumpul).
 
     Terbaik, rata-rata, dan tren hanya dari sesi Latihan (nilai dari 10) supaya tidak bercampur dengan Simulasi
-    (nilai dari 35); Simulasi punya `terbaik_simulasi` sendiri. Sesi Latihan Fokus tidak ikut nilai itu. Per topik
+    (nilai dari jumlah soal Simulasi format bank); Simulasi punya `terbaik_simulasi` sendiri. Sesi Latihan Fokus tidak ikut nilai itu. Per topik
     menggabungkan semua sesi sah.
     """
     sesi = riwayat_sesi(kon, siswa_id, sekarang, baca_saja=baca_saja, paket_id=paket_id)
@@ -251,6 +257,7 @@ def progres(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False,
     sah = [s for s in sesi if not s.asal_kumpul]
     nilai = [s.nilai for s in sah if s.mode == MODE_LATIHAN and not s.fokus]
     simulasi = [s.nilai for s in sah if s.mode == MODE_SIMULASI]
+    terbaik_sim = max((s for s in sah if s.mode == MODE_SIMULASI), key=lambda s: s.nilai, default=None)
     awal, akhir = _tren(nilai)
     selisih = None if awal is None else round(_rata(nilai[-BANYAK_SESI_TREN:]) - _rata(nilai[:BANYAK_SESI_TREN]), 2)
     return Progres(
@@ -258,7 +265,8 @@ def progres(kon, siswa_id: int, sekarang: int, *, baca_saja: bool = False,
         rata_rata=round(_rata(nilai), 1) if nilai else None, terakhir=sesi[-1].nilai,
         selisih_tren=selisih, per_topik_total=_gabung_topik(sah),
         jumlah_asal_kumpul=len(sesi) - len(sah), rata_awal=awal, rata_akhir=akhir,
-        terakhir_jumlah=sesi[-1].jumlah_soal, terbaik_simulasi=max(simulasi) if simulasi else None)
+        terakhir_jumlah=sesi[-1].jumlah_soal, terbaik_simulasi=max(simulasi) if simulasi else None,
+        terbaik_simulasi_jumlah=0 if terbaik_sim is None else terbaik_sim.jumlah_soal)
 
 
 def _percobaan_per_jenis(kon, sesi_ids: Sequence[int]) -> Dict[str, List[bool]]:

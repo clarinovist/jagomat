@@ -14,6 +14,7 @@ from typing import Optional, Sequence
 import contest_assignment_store as AS
 import contest_chart_svg as G
 import contest_event as CE
+import contest_format_bank as FB
 import contest_pages as P
 import contest_paket as PK
 import contest_results as R
@@ -219,11 +220,12 @@ def _label_sesi_selesai(progres: R.Progres) -> str:
 
 
 def _kartu_ringkas(progres: R.Progres) -> str:
-    """Terbaik/tren dari Latihan (dari 10); Simulasi punya stat terbaik sendiri (dari 35)."""
+    """Terbaik/tren dari Latihan (dari 10); Simulasi punya stat terbaik sendiri (dari jumlah soal sesinya)."""
     total = P.JUMLAH_SOAL
     ada_simulasi = progres.terbaik_simulasi is not None
     terbaik = "&ndash;" if progres.terbaik is None else f"{progres.terbaik}/{total}"
-    stat_simulasi = (_stat(f"{progres.terbaik_simulasi}/{PK.JUMLAH_SOAL_SIMULASI_WAJIB}", "Simulasi terbaik")
+    stat_simulasi = (_stat(f"{progres.terbaik_simulasi}/{progres.terbaik_simulasi_jumlah or PK.JUMLAH_SOAL_SIMULASI_WAJIB}",
+                           "Simulasi terbaik")
                      if ada_simulasi else "")
     return ('<div class="hl-ringkas">'
             + _stat(str(progres.jumlah), _label_sesi_selesai(progres))
@@ -374,12 +376,20 @@ def halaman_progres(siswa, progres: R.Progres, sering: Sequence[R.JenisSering], 
     return _bungkus(f"Latihan lomba — {siswa['nama']}", isi, ident)
 
 
+def _stat_skor_bobot(skor) -> str:
+    """Stat "12,75/36,5 · Skor OSN" untuk sesi berskor berbobot; kosong untuk skor biasa."""
+    if skor is None:
+        return ""
+    return _stat(f"{FB.angka_skor(skor.nilai)}/{FB.angka_skor(skor.maks)}", _e(skor.nama))
+
+
 def halaman_detail(siswa, hasil: R.HasilRinci, ident) -> bytes:
     """Detail satu sesi selesai: ringkasan dan semua soal, termasuk dugaan kesalahan pengecoh."""
     sid = int(siswa["id"])
     status = _LABEL_STATUS.get(hasil.sesi.status, hasil.sesi.status)
     ringkas = ('<div class="hl-ringkas">'
                + _stat(f"{hasil.nilai}/{hasil.jumlah_soal}", "Nilai")
+               + _stat_skor_bobot(hasil.skor_bobot)
                + _stat(_e(_label_hasil(hasil)), "Jenis")
                + _stat(durasi_menit_detik(hasil.waktu_terpakai_detik), "Waktu")
                + _stat(_e(status), "Status")

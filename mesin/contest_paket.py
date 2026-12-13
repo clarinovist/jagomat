@@ -62,22 +62,39 @@ class PaketLomba:
     durasi_simulasi_detik: int = 3600
     jumlah_soal_simulasi: int = JUMLAH_SOAL_SIMULASI_WAJIB
     jumlah_isian_simulasi: int = 5
+    # Bank program yang formatnya bukan Corexis (OSN, SASMO): jumlah soal dan isian sudah diturunkan dari format bank
+    # oleh `contest_event`; None = format Corexis (batas lama berlaku penuh).
+    bank_program: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.nama or not self.nama_pendek:
             raise ValueError("id, nama, dan nama pendek paket wajib diisi")
         if self.jumlah_soal != JUMLAH_SOAL_WAJIB:
             raise ValueError(f"jumlah soal paket harus {JUMLAH_SOAL_WAJIB} (batas skema DB)")
+        if self.bank_program is None:
+            self._periksa_format_corexis()
+        else:
+            self._periksa_format_program()
+        if self.durasi_detik <= 0 or self.durasi_simulasi_detik <= 0:
+            raise ValueError("durasi paket harus lebih dari nol")
+        if not 0 <= self.target_harian <= MAKS_TARGET_HARIAN:
+            raise ValueError(f"target harian harus 0 sampai {MAKS_TARGET_HARIAN}")
+
+    def _periksa_format_corexis(self) -> None:
         if not isian_sah(MODE_LATIHAN, self.jumlah_isian):
             raise ValueError(f"jumlah isian Latihan harus {ISIAN_LATIHAN_RENTANG[0]} sampai {ISIAN_LATIHAN_RENTANG[1]}")
         if self.jumlah_soal_simulasi != JUMLAH_SOAL_SIMULASI_WAJIB:
             raise ValueError(f"jumlah soal simulasi harus {JUMLAH_SOAL_SIMULASI_WAJIB}")
         if not isian_sah(MODE_SIMULASI, self.jumlah_isian_simulasi):
             raise ValueError(f"jumlah isian Simulasi harus {ISIAN_SIMULASI_RENTANG[0]} sampai {ISIAN_SIMULASI_RENTANG[1]}")
-        if self.durasi_detik <= 0 or self.durasi_simulasi_detik <= 0:
-            raise ValueError("durasi paket harus lebih dari nol")
-        if not 0 <= self.target_harian <= MAKS_TARGET_HARIAN:
-            raise ValueError(f"target harian harus 0 sampai {MAKS_TARGET_HARIAN}")
+
+    def _periksa_format_program(self) -> None:
+        if not 1 <= self.jumlah_soal_simulasi <= MAKS_NOMOR_SOAL:
+            raise ValueError(f"jumlah soal simulasi harus 1 sampai {MAKS_NOMOR_SOAL} (batas skema DB)")
+        if not 0 <= self.jumlah_isian <= self.jumlah_soal:
+            raise ValueError("jumlah isian Latihan di luar jumlah soal")
+        if not 0 <= self.jumlah_isian_simulasi <= self.jumlah_soal_simulasi:
+            raise ValueError("jumlah isian Simulasi di luar jumlah soal")
 
     @property
     def jumlah_pg(self) -> int:
@@ -164,18 +181,26 @@ def teks_hitung_mundur(paket: PaketLomba, sekarang: int) -> str:
 
 
 def asal_kumpul(waktu_terpakai_detik: int, terisi: int, mode: str = MODE_LATIHAN,
-                durasi_sesi_detik: Optional[int] = None) -> bool:
+                durasi_sesi_detik: Optional[int] = None, jumlah_soal: Optional[int] = None) -> bool:
     """Sesi selesai yang terlalu singkat atau hampir kosong; tidak ikut nilai terbaik, banding, dan target.
 
     Latihan: < 120 detik ATAU terisi < 3. Simulasi: < 10 menit ATAU terisi < 12; batas menit tidak pernah melebihi
     durasi sesi itu sendiri (`durasi_sesi_detik`), jadi simulasi yang memakai seluruh waktunya tidak dianggap cepat.
+    Batas terisi Simulasi sebanding dengan `jumlah_soal` sesi (12 dari 35; 10 dari 30, 8 dari 25, 6 dari 20).
     """
     if mode == MODE_SIMULASI:
         batas_detik = BATAS_DETIK_ASAL_KUMPUL_SIMULASI
         if durasi_sesi_detik is not None:
             batas_detik = min(batas_detik, durasi_sesi_detik)
-        return waktu_terpakai_detik < batas_detik or terisi < BATAS_TERISI_ASAL_KUMPUL_SIMULASI
+        return waktu_terpakai_detik < batas_detik or terisi < batas_terisi_simulasi(jumlah_soal)
     return waktu_terpakai_detik < BATAS_DETIK_ASAL_KUMPUL or terisi < BATAS_TERISI_ASAL_KUMPUL
+
+
+def batas_terisi_simulasi(jumlah_soal: Optional[int] = None) -> int:
+    """Terisi minimal Simulasi sah: 12 dari 35, dibulatkan ke bawah sebanding untuk sesi yang lebih pendek."""
+    if jumlah_soal is None or jumlah_soal >= JUMLAH_SOAL_SIMULASI_WAJIB:
+        return BATAS_TERISI_ASAL_KUMPUL_SIMULASI
+    return jumlah_soal * BATAS_TERISI_ASAL_KUMPUL_SIMULASI // JUMLAH_SOAL_SIMULASI_WAJIB
 
 
 def menit_sah(menit: int) -> bool:

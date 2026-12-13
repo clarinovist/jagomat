@@ -14,6 +14,7 @@ from typing import Sequence
 
 import contest_chart_svg as G
 import contest_core as C
+import contest_format_bank as FB
 import contest_komponen as KP
 import contest_pages as P
 import contest_paket as PK
@@ -253,6 +254,19 @@ def _baris_waktu(detik: int, terbaik: bool) -> str:
     return f"<p>Waktu {menit_teks(detik)}{tambahan}</p>"
 
 
+def teks_skor_bobot(hasil: R.HasilRinci) -> str:
+    """"Skor OSN 12,75 dari 36,5" untuk sesi berformat skor berbobot; kosong untuk skor biasa (banyak benar)."""
+    skor = hasil.skor_bobot
+    if skor is None:
+        return ""
+    return f"{skor.nama} {FB.angka_skor(skor.nilai)} dari {FB.angka_skor(skor.maks)}"
+
+
+def _baris_skor_bobot(hasil: R.HasilRinci) -> str:
+    teks = teks_skor_bobot(hasil)
+    return f'<p class="hl-sub hl-skor-bobot">{_e(teks)}</p>' if teks else ""
+
+
 def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = False, terbaik: bool = False,
                        fokus: bool = False) -> bytes:
     """Hasil setelah sesi selesai: ringkasan, peta nomor, bar topik, soal yang perlu dilihat lagi, lalu yang benar.
@@ -280,7 +294,7 @@ def halaman_hasil_anak(hasil: R.HasilRinci, banding: str = "", naik: bool = Fals
 <p class="hl-mode">{label_mode}</p>
 {judul}
 <p class="angka-besar"><span class="sr-saja">Nilai: </span>{int(hasil.nilai)}<small>/{int(hasil.jumlah_soal)}</small></p>
-{_baris_waktu(hasil.waktu_terpakai_detik, terbaik and not fokus)}
+{_baris_skor_bobot(hasil)}{_baris_waktu(hasil.waktu_terpakai_detik, terbaik and not fokus)}
 <p class="hl-bintang-besar" role="img" aria-label="{bintang} bintang">{_bintang_tiga(bintang)}</p>{kalimat}{catatan_fokus}
 <p class="hl-semangat">{pesan_semangat(hasil.nilai, hasil.jumlah_soal)}</p>
 </section>

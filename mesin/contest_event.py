@@ -51,17 +51,30 @@ def _isian_sesuai_perakit(baris) -> bool:
             and PK.isian_sah(PK.MODE_SIMULASI, baris["isian_simulasi"]))
 
 
-def _paket_dari_baris(baris) -> Optional[PK.PaketLomba]:
+def _ukuran_program(baris, bank_id: str) -> dict:
+    """Jumlah soal Simulasi dan isian nyata dari format bank program (OSN, SASMO); {} untuk format Corexis."""
+    import contest_format_bank as FB
+    fmt = FB.FORMAT_PER_BANK.get(bank_id)
+    if fmt is None or fmt is FB.FORMAT_COREXIS:
+        return {}
+    return {"bank_program": bank_id, "jumlah_soal_simulasi": fmt.simulasi.jumlah_soal,
+            "jumlah_isian": FB.isian_nyata(fmt, PK.MODE_LATIHAN, baris["jumlah_isian"]),
+            "jumlah_isian_simulasi": FB.isian_nyata(fmt, PK.MODE_SIMULASI, baris["isian_simulasi"])}
+
+
+def _paket_dari_baris(baris, bank_id: Optional[str] = None) -> Optional[PK.PaketLomba]:
     if not _isian_sesuai_perakit(baris):
         _log.warning("event lomba %s dilewati: isian di luar rentang perakit soal", baris["id"])
         return None
+    nilai = dict(
+        jumlah_soal=baris["jumlah_soal"], jumlah_isian=baris["jumlah_isian"],
+        jumlah_isian_simulasi=baris["isian_simulasi"])
+    nilai.update(_ukuran_program(baris, bank_id) if bank_id else {})
     return PK.PaketLomba(
         id=baris["id"], nama=baris["nama"], nama_pendek=baris["nama_pendek"],
         tanggal_lomba=_tanggal_dari_db(baris["tanggal"]), durasi_detik=baris["durasi_latihan_detik"],
-        jumlah_soal=baris["jumlah_soal"], jumlah_isian=baris["jumlah_isian"],
-        jumlah_isian_simulasi=baris["isian_simulasi"],
         target_harian=baris["target_harian"], tampil_hitung_mundur=bool(baris["tampil_hitung_mundur"]),
-        durasi_simulasi_detik=baris["durasi_simulasi_detik"])
+        durasi_simulasi_detik=baris["durasi_simulasi_detik"], **nilai)
 
 
 def baca(kon, event_id: str) -> Optional[EventLomba]:
@@ -74,7 +87,7 @@ def baca(kon, event_id: str) -> Optional[EventLomba]:
         return _fallback(event_id)
     if baris is None:
         return _fallback(event_id)
-    paket = _paket_dari_baris(baris)
+    paket = _paket_dari_baris(baris, bank(kon, event_id))
     return None if paket is None else EventLomba(paket, baris["status"])
 
 
