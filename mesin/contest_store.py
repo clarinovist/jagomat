@@ -292,17 +292,18 @@ def nomor_terjawab(kon, siswa_id: int, sesi_id: int) -> FrozenSet[int]:
         "SELECT nomor FROM lomba_jawaban WHERE sesi_id = ?", (sesi_id,)))
 
 
-def _jenis_soal(kon, siswa_id: int, sesi_id: int, nomor: int) -> str:
+def _jenis_soal(kon, siswa_id: int, sesi_id: int, nomor: int) -> Tuple[str, int]:
+    """(jenis, banyak pilihan) soal milik anak; banyak pilihan 0 untuk isian."""
     baris = kon.execute(
-        "SELECT s.jenis FROM lomba_soal s JOIN lomba_sesi x ON x.id = s.sesi_id "
+        "SELECT s.jenis, s.pilihan_json FROM lomba_soal s JOIN lomba_sesi x ON x.id = s.sesi_id "
         "WHERE s.sesi_id = ? AND s.nomor = ? AND x.siswa_id = ?", (sesi_id, nomor, siswa_id)).fetchone()
     if baris is None:
         raise SesiTidakDitemukan((sesi_id, nomor))
-    return baris["jenis"]
+    return baris["jenis"], len(json.loads(baris["pilihan_json"]))
 
 
-def _normalkan_jawaban(jenis: str, jawaban: str) -> Optional[str]:
-    """Jawaban baku untuk disimpan; None berarti "hapus jawaban"."""
+def _normalkan_jawaban(jenis: str, jawaban: str, banyak_pilihan: int = len(C.HURUF)) -> Optional[str]:
+    """Jawaban baku untuk disimpan; None berarti "hapus jawaban". Huruf PG hanya sampai banyak pilihan soal itu."""
     if not isinstance(jawaban, str):
         raise JawabanTidakSah("jawaban wajib teks")
     bersih = jawaban.strip()
@@ -310,7 +311,7 @@ def _normalkan_jawaban(jenis: str, jawaban: str) -> Optional[str]:
         return None
     if jenis == C.JENIS_PG:
         huruf = bersih.upper()
-        if huruf in C.HURUF:
+        if huruf in C.HURUF_LIMA[:banyak_pilihan]:
             return huruf
     elif _POLA_ISIAN.match(bersih):
         return str(int(bersih))
@@ -319,8 +320,8 @@ def _normalkan_jawaban(jenis: str, jawaban: str) -> Optional[str]:
 
 def simpan_jawaban(kon, siswa_id: int, sesi_id: int, nomor: int, jawaban: str, sekarang: int) -> None:
     """Simpan (atau hapus bila kosong) jawaban; satu pernyataan atomik yang menegakkan batas waktu."""
-    jenis = _jenis_soal(kon, siswa_id, sesi_id, nomor)
-    nilai = _normalkan_jawaban(jenis, jawaban)
+    jenis, banyak_pilihan = _jenis_soal(kon, siswa_id, sesi_id, nomor)
+    nilai = _normalkan_jawaban(jenis, jawaban, banyak_pilihan)
     if nilai is None:
         kursor = kon.execute(
             f"DELETE FROM lomba_jawaban WHERE sesi_id = ? AND nomor = ? AND {_SYARAT_BERJALAN}",
@@ -351,7 +352,8 @@ def benar(jenis: str, kunci: str, pilihan: Sequence[str], jawaban: Optional[str]
         return False
     if jenis == C.JENIS_ISIAN:
         return C.jawaban_benar(kunci, jawaban, C.JENIS_ISIAN)
-    return jawaban in C.HURUF and C.jawaban_benar(kunci, pilihan[C.HURUF.index(jawaban)], C.JENIS_PG)
+    huruf = C.HURUF_LIMA[:len(pilihan)]
+    return jawaban in huruf and C.jawaban_benar(kunci, pilihan[huruf.index(jawaban)], C.JENIS_PG)
 
 
 def hasil_ringkas(kon, siswa_id: int, sesi_id: int, sekarang: int) -> HasilRingkas:

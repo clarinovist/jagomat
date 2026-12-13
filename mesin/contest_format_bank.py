@@ -83,6 +83,10 @@ def nilai_sesi(aturan: AturanSkor, butir: Sequence[Tuple[str, int, bool, bool]])
 SKOR_BIASA = AturanSkor()
 # OSN (Panduan OSN 2026): mudah 1, sedang 1,25, sulit 1,5; salah atau kosong 0, tanpa minus.
 SKOR_OSN = AturanSkor(bobot_tingkat=((1, 1.0), (2, 1.25), (3, 1.5)))
+# SASMO (keputusan Pemilik 13 Des 2026): skor awal 15; bagian A pilihan ganda +2 benar, -1 salah, 0 kosong;
+# bagian B isian +4 benar, 0 salah/kosong; lantai 0. Simulasi 15 PG + 10 isian -> maks 15 + 30 + 40 = 85.
+SKOR_SASMO = AturanSkor(awal=15.0, poin=((C.JENIS_PG, (2.0, -1.0, 0.0)), (C.JENIS_ISIAN, (4.0, 0.0, 0.0))),
+                        lantai=0.0)
 
 
 @dataclass(frozen=True)
@@ -182,9 +186,36 @@ FORMAT_OSN_P = FormatBank(
     nama_skor="Skor OSN",
 )
 
+
+def _format_sasmo(bank_id: str) -> FormatBank:
+    """SASMO per kelas: Simulasi 25 soal (15 PG A-E + 10 isian 0..9999, 5 per topik), Latihan 7 PG + 3 isian.
+
+    Perakit bawaan generik; sesi SASMO memasang perakit khususnya (bagian A/B) di `perakit`.
+    """
+    return FormatBank(
+        id=bank_id,
+        topik=C.TOPIK_SASMO,
+        latihan=FormatLatihan(
+            jumlah_soal=10, isian_bawaan=3, isian_rentang=(3, 3), soal_per_topik_dasar=2,
+            batas_per_tingkat=((1, (2, 4)), (2, (3, 6)), (3, (2, 4))), maks_inggris=0,
+        ),
+        simulasi=FormatSimulasi(
+            jumlah_soal=25, sebaran=_sebaran_rata(C.TOPIK_SASMO, 5), isian_bawaan=10, isian_rentang=(10, 10),
+            min_topik_isian=4, maks_isian_per_topik=3, maks_pakai_jenis=2, maks_inggris=0,
+            batas_per_tingkat=((1, (5, 12)), (2, (7, 14)), (3, (5, 11))),
+        ),
+        skor_simulasi=SKOR_SASMO,
+        skor_latihan=SKOR_SASMO,
+        nama_skor="Skor SASMO",
+    )
+
+
+FORMAT_SASMO = {bank: _format_sasmo(bank) for bank in C.BANK_SASMO_KELAS}
+
 FORMAT_PER_BANK = {
     C.BANK_LEVEL_1: FORMAT_COREXIS, C.BANK_LEVEL_2: FORMAT_COREXIS,
     BANK_OSN_K: FORMAT_OSN_K, BANK_OSN_P: FORMAT_OSN_P,
+    **FORMAT_SASMO,
 }
 
 

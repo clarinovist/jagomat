@@ -173,7 +173,7 @@ def _tabel_event(baris: Sequence[Mapping], jumlah_anak: Mapping[str, int], hari_
 
 def _nama_bank(bank_id: Optional[str]) -> str:
     efektif = BANK.bank_efektif(bank_id)
-    return BANK.BANK_LOMBA.get(efektif, efektif)
+    return BANK.daftar_bank().get(efektif, efektif)
 
 
 def tab_lomba(aktif: str) -> str:
@@ -234,7 +234,7 @@ def halaman_bank(ringkasan: Sequence[Mapping], pemakaian: Mapping[str, int], tam
 
 def _pilih_bank(nilai: Optional[str]) -> str:
     opsi = "".join('<option value="%s"%s>%s</option>' % (e(b), " selected" if b == nilai else "", e(nama))
-                   for b, nama in BANK.BANK_LOMBA.items())
+                   for b, nama in BANK.daftar_bank().items())
     return ('<label>Bank soal<select name="%s" required>%s</select><small class="admin-meta">%s</small></label>'
             % (st.KUNCI_BANK, opsi, e(COPY_BANK_PILIH)))
 

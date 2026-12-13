@@ -148,7 +148,8 @@ def _butir(baris) -> ButirRinci:
     pilihan = tuple(json.loads(baris["pilihan_json"]))
     jawaban = baris["jawaban"]
     pg = baris["jenis"] == C.JENIS_PG
-    jawaban_teks = (pilihan[C.HURUF.index(jawaban)] if pg and jawaban in C.HURUF else jawaban)
+    huruf = C.HURUF_LIMA[:len(pilihan)]
+    jawaban_teks = (pilihan[huruf.index(jawaban)] if pg and jawaban in huruf else jawaban)
     benar = _benar(baris)
     kesalahan = None
     if pg and jawaban is not None and not benar:
@@ -159,7 +160,7 @@ def _butir(baris) -> ButirRinci:
         template_id=baris["template_id"], teks=baris["teks"], svg=baris["svg"], pilihan=pilihan,
         gambar_pilihan=tuple(json.loads(baris["gambar_pilihan_json"])), jawaban=jawaban,
         jawaban_teks=jawaban_teks, kunci=baris["kunci"],
-        kunci_huruf=C.HURUF[pilihan.index(baris["kunci"])] if pg else None, benar=benar,
+        kunci_huruf=huruf[pilihan.index(baris["kunci"])] if pg else None, benar=benar,
         kesalahan=kesalahan, pembahasan=tuple(json.loads(baris["pembahasan_json"])),
         inggris=bool(baris["inggris"]))
 

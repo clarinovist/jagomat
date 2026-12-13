@@ -392,7 +392,7 @@ def _alamat_setelah_simpan(kon, siswa_id: int, sesi_id: int, nomor: int, jumlah:
 def buang_spasi(teks: str) -> str:
     """Bersihkan ketikan di batas HTTP: buang SEMUA spasi putih (spasi, tab, NBSP), "5 9 4" -> "594".
 
-    Sengaja di sini, bukan di `contest_store`: store tetap satu-satunya validator (1-6 digit / huruf A-D)
+    Sengaja di sini, bukan di `contest_store`: store tetap satu-satunya validator (1-6 digit / huruf sebanyak pilihan soal, A-D atau A-E)
     dan bentuk data tersimpan tidak berubah, jadi kontrak persistensi rilis (fingerprint recovery) tetap sama.
     """
     return "".join(teks.split())

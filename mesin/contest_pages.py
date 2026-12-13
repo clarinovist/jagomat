@@ -122,7 +122,7 @@ def _tombol_pilihan(huruf: str, teks: str, gambar: str, dipilih: bool) -> str:
 def _blok_pilihan(soal: K.SoalAnak) -> str:
     gambar = soal.gambar_pilihan or ("",) * len(soal.pilihan)
     tombol = "".join(_tombol_pilihan(huruf, teks, gambar[i], soal.jawaban == huruf)
-                     for i, (huruf, teks) in enumerate(zip(C.HURUF, soal.pilihan)))
+                     for i, (huruf, teks) in enumerate(zip(C.huruf_pilihan(len(soal.pilihan)), soal.pilihan)))
     kelas = "pilihan bergambar" if any(gambar) else "pilihan"
     return f'<div class="{kelas}" role="group" aria-label="Pilihan jawaban">{tombol}</div>'
 

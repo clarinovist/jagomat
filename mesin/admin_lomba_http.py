@@ -113,7 +113,7 @@ def _query_daftar(penangan) -> Tuple[str, Optional[str]]:
 
 def _isi_bank(penangan, principal, hasil: Optional[str]) -> str:
     """Tab Bank soal: ringkasan katalog per bank, jumlah event pemakai (NULL = bank bawaan), lalu kartu unggah."""
-    ringkasan = [BANK.ringkas(b) for b in BANK.BANK_LOMBA]
+    ringkasan = [BANK.ringkas(b) for b in BANK.daftar_bank()]
     pemakaian = BANK.pemakaian(b.get("bank_id") for b in store.daftar_event())
     return contoh.isi_tab_bank(penangan, principal, hasil, ringkasan, pemakaian)
 

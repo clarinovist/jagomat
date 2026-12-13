@@ -60,7 +60,8 @@ def test_angka_sah_batas_bawah_dan_atas_per_bank(teks, bank, sah):
 
 def test_ambil_pengecoh_mengikuti_rentang_bank():
     kandidat = [C.Pengecoh("0", "lupa satu"), C.Pengecoh("3", "a"), C.Pengecoh("4", "b"), C.Pengecoh("5", "c")]
-    assert [p.nilai for p in C.ambil_pengecoh("2", kandidat, SASMO)] == ["0", "3", "4"]
+    # SASMO 5 pilihan -> 4 pengecoh; "0" sah di rentang 0..9999
+    assert [p.nilai for p in C.ambil_pengecoh("2", kandidat, SASMO)] == ["0", "3", "4", "5"]
     assert [p.nilai for p in C.ambil_pengecoh("2", kandidat)] == ["3", "4", "5"]
 
 

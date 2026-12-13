@@ -70,7 +70,7 @@ class ButirSesi:
     soal: C.SoalLomba
     pilihan: Tuple[str, ...]            # () untuk isian
     gambar_pilihan: Tuple[str, ...]     # () untuk isian; ("",)*4 bila pilihan teks
-    posisi_kunci: int                   # 0-3 (A-D); -1 untuk isian
+    posisi_kunci: int                   # 0-3 (A-D) atau 0-4 (A-E, bank 5 pilihan); -1 untuk isian
 
 
 @dataclass(frozen=True)
@@ -244,12 +244,20 @@ def _rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: Abst
         f"tidak bisa merakit simulasi dari {len(pool)} template setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
 
 
+def _banyak_pilihan(soal_semua: Sequence[C.SoalLomba]) -> int:
+    """Banyak pilihan PG sesi (kunci + pengecoh); satu sesi tidak boleh mencampur 4 dan 5 pilihan."""
+    banyak = {len(soal.pengecoh) + 1 for soal in soal_semua if soal.jenis == C.JENIS_PG}
+    if len(banyak) > 1:
+        raise ValueError(f"sesi mencampur banyak pilihan: {sorted(banyak)}")
+    return banyak.pop() if banyak else len(C.HURUF)
+
+
 def _susun_jumlah(seed: int, rng: random.Random, soal_semua: Sequence[C.SoalLomba], jumlah_pg: int) -> Sesi:
     """Acak, urutkan mudah ke sulit, lalu tata pilihan dengan posisi kunci seimbang untuk `jumlah_pg` soal PG."""
     diacak = list(soal_semua)
     rng.shuffle(diacak)
     urut = sorted(diacak, key=lambda soal: soal.tingkat)    # stabil: seri tetap acak
-    posisi = iter(C.posisi_seimbang(jumlah_pg, rng))
+    posisi = iter(C.posisi_seimbang(jumlah_pg, rng, _banyak_pilihan(urut)))
     butir = []
     for nomor, soal in enumerate(urut, start=1):
         if soal.jenis == C.JENIS_ISIAN:
@@ -295,6 +303,18 @@ def _rakit_fokus(seed: int, templates: Sequence[C.Template], terlarang: Abstract
     raise GagalMerakitSesi(f"tidak bisa merakit fokus dari {len(templates)} jenis setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
 
 
+def _satu_banyak_pilihan(templates: Sequence[C.Template]) -> List[C.Template]:
+    """Fokus lintas bank: hanya PG dengan banyak pilihan sama seperti PG prioritas teratas (isian selalu ikut).
+
+    Satu sesi tidak boleh mencampur 4 dan 5 pilihan (`_banyak_pilihan`); jenis yang tersisih menunggu sesi Fokus lain.
+    """
+    pg = [t for t in templates if t.jenis == C.JENIS_PG]
+    if not pg:
+        return list(templates)
+    acuan = C.jumlah_pilihan(pg[0].bank)
+    return [t for t in templates if t.jenis != C.JENIS_PG or C.jumlah_pilihan(t.bank) == acuan]
+
+
 def rakit_fokus(seed: int, templates: Sequence[C.Template], tanda_terlarang: AbstractSet[str],
                 jumlah: int = JUMLAH_SOAL) -> Sesi:
     """Sesi Latihan Fokus: `jumlah` soal bergilir dari `templates` (urut prioritas, paling sering salah dulu).
@@ -304,7 +324,7 @@ def rakit_fokus(seed: int, templates: Sequence[C.Template], tanda_terlarang: Abs
     kunci seimbang. Larangan `tanda_terlarang` dilepas bila gagal; gagal juga tanpa larangan -> GagalMerakitSesi.
     Murni dan deterministik untuk `seed` yang sama; tidak menyentuh DB.
     """
-    pilihan = _unik_keluarga(templates)
+    pilihan = _satu_banyak_pilihan(_unik_keluarga(templates))
     if not pilihan:
         raise GagalMerakitSesi("tidak ada jenis untuk fokus")
     try:

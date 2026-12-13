@@ -105,6 +105,7 @@ def test_bank_lomba_memakai_format_corexis_dan_bank_osn_format_osn():
     assert FB.FORMAT_PER_BANK == {
         C.BANK_LEVEL_1: FB.FORMAT_COREXIS, C.BANK_LEVEL_2: FB.FORMAT_COREXIS,
         FB.BANK_OSN_K: FB.FORMAT_OSN_K, FB.BANK_OSN_P: FB.FORMAT_OSN_P,
+        **{b: FB.FORMAT_SASMO[b] for b in C.BANK_SASMO_KELAS},
     }
 
 

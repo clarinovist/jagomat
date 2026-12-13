@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Dict, Iterable, Optional, Tuple
 
 import dataclasses
+import os
 
 import contest_core as C
 import contest_format_bank as FB
@@ -28,6 +29,25 @@ BANK_PROGRAM: Dict[str, str] = {
 }
 BANK_LOMBA: Dict[str, str] = {BANK_BAWAAN: "Lomba Level 1", BANK_LEVEL_2: "Lomba Level 2 (pengembangan)",
                               **BANK_PROGRAM}
+# Bank kelas SASMO (5 pilihan A-E). Ada di kode tetapi hanya bisa dipilih bila sakelar env hidup (bawaan MATI,
+# keputusan orkestrator 13 Des 2026): image live/recovery sebelum rilis ini crash pada hasil sesi 5 pilihan, jadi
+# sakelar baru boleh dinyalakan setelah pin recovery maju ke rilis yang membawa 5 pilihan.
+SAKELAR_SASMO = "OSN_LOMBA_SASMO"
+BANK_SASMO_PROGRAM: Dict[str, str] = {
+    bank: f"Simulasi SASMO kelas {bank[-1]} (25 soal)" for bank in C.BANK_SASMO_KELAS
+}
+
+
+def sasmo_aktif() -> bool:
+    """Sakelar env `OSN_LOMBA_SASMO` (dibaca saat dipakai): hanya "1" yang menghidupkan."""
+    return os.environ.get(SAKELAR_SASMO, "").strip() == "1"
+
+
+def daftar_bank() -> Dict[str, str]:
+    """Bank yang bisa dipilih admin sekarang: `BANK_LOMBA`, ditambah bank SASMO bila sakelarnya hidup."""
+    return {**BANK_LOMBA, **BANK_SASMO_PROGRAM} if sasmo_aktif() else dict(BANK_LOMBA)
+
+
 LABEL_TOPIK_BANK = {"bilangan": "Bilangan", "operasi": "Operasi", "pengukuran": "Pengukuran", "bangun": "Bangun"}
 
 
@@ -40,7 +60,7 @@ MIN_JENIS_TOPIK_L2 = 6    # Simulasi: 9 soal per topik, satu jenis paling banyak
 
 
 def bank_sah(bank_id) -> bool:
-    return type(bank_id) is str and bank_id in BANK_LOMBA
+    return type(bank_id) is str and bank_id in daftar_bank()
 
 
 def bank_dikenal(bank_id) -> bool:
@@ -69,6 +89,8 @@ def pool(bank_id: str) -> Tuple[C.Template, ...]:
         # Template milik bank `osn` ditandai ulang ke bank event supaya perakit membaca format OSN-K/OSN-P.
         return tuple(dataclasses.replace(t, bank=bank_id) for t in contest_templates.katalog(C.BANK_OSN)
                      if t.jenis == _JENIS_BANK_OSN[bank_id])
+    if bank_id in BANK_SASMO_PROGRAM:
+        return contest_templates.katalog(bank_id)
     level1 = contest_templates.katalog(BANK_BAWAAN)
     if bank_id == BANK_BAWAAN:
         return level1
@@ -83,7 +105,7 @@ def ringkas(bank_id: str) -> dict:
     katalog = pool(bank_id)
     sebaran = tuple((t, sum(1 for x in katalog if x.topik == t)) for t in FB.format_untuk_bank(bank_id).topik)
     return {
-        "id": bank_id, "nama": BANK_LOMBA[bank_id], "jenis": len(katalog),
+        "id": bank_id, "nama": daftar_bank()[bank_id], "jenis": len(katalog),
         "pg": sum(1 for x in katalog if x.jenis == C.JENIS_PG),
         "isian": sum(1 for x in katalog if x.jenis == C.JENIS_ISIAN),
         "sebaran": sebaran,

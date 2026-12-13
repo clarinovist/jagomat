@@ -112,7 +112,7 @@ def _centang(nilai) -> int:
 
 
 def _bank(nilai) -> Optional[str]:
-    """Bank soal dari form: tidak dikirim = NULL (bank bawaan); selain itu harus id di `contest_bank.BANK_LOMBA`."""
+    """Bank soal dari form: tidak dikirim = NULL (bank bawaan); selain itu harus bank sah (`contest_bank.bank_sah`, SASMO hanya bila sakelar hidup)."""
     if nilai is None:
         return None
     if not BANK.bank_sah(nilai):

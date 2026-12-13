@@ -123,7 +123,7 @@ def _teks_huruf(butir: R.ButirRinci, huruf: str) -> str:
     """`B. 5` untuk pilihan bergambar hanya `B` (gambarnya tampil di daftar pilihan)."""
     if any(_gambar_pilihan(butir)):
         return _e(huruf)
-    return f"{_e(huruf)}. {_e(butir.pilihan[C.HURUF.index(huruf)])}"
+    return f"{_e(huruf)}. {_e(butir.pilihan[C.huruf_pilihan(len(butir.pilihan)).index(huruf)])}"
 
 
 def _jawaban_anak(butir: R.ButirRinci) -> str:
@@ -139,7 +139,7 @@ def _jawaban_benar(butir: R.ButirRinci) -> str:
 def _blok_pilihan(butir: R.ButirRinci, sebutan_pilihan: str) -> str:
     gambar = _gambar_pilihan(butir)
     item = []
-    for i, (huruf, teks) in enumerate(zip(C.HURUF, butir.pilihan)):
+    for i, (huruf, teks) in enumerate(zip(C.huruf_pilihan(len(butir.pilihan)), butir.pilihan)):
         dipilih, kunci = butir.jawaban == huruf, butir.kunci_huruf == huruf
         kelas = "hl-pilih" + (" hl-dipilih" if dipilih else "") + (" hl-kunci" if kunci else "")
         tanda = " \u00b7 ".join(t for t, nyala in ((sebutan_pilihan, dipilih), ("Jawaban benar", kunci)) if nyala)

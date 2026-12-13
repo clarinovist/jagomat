@@ -34,8 +34,9 @@ JENIS_PG = "pg"
 JENIS_ISIAN = "isian"
 JENIS = (JENIS_PG, JENIS_ISIAN)
 TINGKAT = (1, 2, 3)
-HURUF = ("A", "B", "C", "D")
+HURUF = ("A", "B", "C", "D")      # bawaan Corexis/OSN: 4 pilihan (urutan RNG golden bergantung pada angka ini)
 JUMLAH_PENGECOH = 3
+HURUF_LIMA = ("A", "B", "C", "D", "E")   # abjad tampilan; selalu dipotong sebanyak pilihan soal (`huruf_pilihan`)
 BATAS_NILAI = 100000
 MAKS_PERCOBAAN = 500
 MAKS_UKURAN_SVG = 40000
@@ -74,6 +75,8 @@ AWALAN_BANK = {BANK_OSN: "osn_", BANK_SASMO: "sasmo_", **{b: b + "_" for b in BA
 # SASMO: jawaban 0..9999 (bagian B), jadi kunci "0" sah hanya di bank kelas SASMO.
 BATAS_SASMO = 9999
 RENTANG_NILAI_PER_BANK = {b: (0, BATAS_SASMO) for b in BANK_SASMO_KELAS}
+# Banyak pilihan PG per bank template (SASMO bagian A: A-E). Bank lain memakai len(HURUF) = 4.
+PILIHAN_PER_BANK = {b: 5 for b in BANK_SASMO_KELAS}
 
 _POLA_ID = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 _POLA_BILANGAN_POSITIF = re.compile(r"^[1-9][0-9]{0,5}$")
@@ -194,6 +197,22 @@ def _validasi_gambar_pilihan(soal: SoalLomba) -> None:
         validasi_svg(svg)
 
 
+def jumlah_pilihan(bank: Optional[str]) -> int:
+    """Banyak pilihan PG untuk bank template; bawaan 4 (A-D)."""
+    return PILIHAN_PER_BANK.get(bank, len(HURUF))
+
+
+def jumlah_pengecoh(bank: Optional[str]) -> int:
+    return jumlah_pilihan(bank) - 1
+
+
+def huruf_pilihan(banyak: int) -> Tuple[str, ...]:
+    """Huruf untuk `banyak` pilihan (4 -> A-D, 5 -> A-E); di luar 1..5 -> ValueError (tidak dipotong diam-diam)."""
+    if not 1 <= banyak <= len(HURUF_LIMA):
+        raise ValueError(f"banyak pilihan tidak didukung: {banyak}")
+    return HURUF_LIMA[:banyak]
+
+
 def rentang_nilai(bank: Optional[str]) -> Tuple[int, int]:
     """(terkecil, terbesar) angka sah untuk bank template; bank tak dikenal/None = bawaan 1..BATAS_NILAI."""
     return RENTANG_NILAI_PER_BANK.get(bank, (1, BATAS_NILAI))
@@ -218,8 +237,8 @@ def _validasi_pengecoh(soal: SoalLomba, bank: Optional[str] = None) -> None:
         if soal.pengecoh != () or soal.kunci_svg:
             raise ValueError("isian tidak punya pengecoh atau gambar pilihan")
         return
-    if len(soal.pengecoh) != JUMLAH_PENGECOH:
-        raise ValueError(f"pilihan ganda wajib {JUMLAH_PENGECOH} pengecoh")
+    if len(soal.pengecoh) != jumlah_pengecoh(bank):
+        raise ValueError(f"pilihan ganda wajib {jumlah_pengecoh(bank)} pengecoh")
     semua = [soal.kunci] + [p.nilai for p in soal.pengecoh]
     if len({_normal(nilai) for nilai in semua}) != len(semua):
         raise ValueError("kunci dan pengecoh harus berbeda semua")
@@ -343,18 +362,18 @@ def buat_soal(template: Template, rng: random.Random,
 
 
 def susun_pilihan(soal: SoalLomba, posisi_kunci: int, rng: random.Random) -> Tuple[str, ...]:
-    """Empat pilihan; kunci di posisi_kunci, pengecoh diacak mengisi sisanya."""
+    """Kunci + pengecoh (4 atau 5 pilihan); kunci di posisi_kunci, pengecoh diacak mengisi sisanya."""
     if soal.jenis != JENIS_PG:
         raise ValueError("hanya pilihan ganda yang punya pilihan")
-    if posisi_kunci not in range(len(HURUF)):
-        raise ValueError("posisi kunci di luar A-D")
+    if posisi_kunci not in range(len(soal.pengecoh) + 1):
+        raise ValueError("posisi kunci di luar pilihan")
     lain = [pengecoh.nilai for pengecoh in soal.pengecoh]
     rng.shuffle(lain)
     return tuple(lain[:posisi_kunci] + [soal.kunci] + lain[posisi_kunci:])
 
 
 def ambil_pengecoh(kunci: str, kandidat: Sequence[Pengecoh], bank: Optional[str] = None) -> Tuple[Pengecoh, ...]:
-    """Tiga pengecoh pertama yang sah dari `kandidat` (urut prioritas kesalahan paling khas).
+    """Pengecoh pertama yang sah dari `kandidat` (3, atau 4 untuk bank 5 pilihan; urut kesalahan paling khas).
 
     Membuang kandidat yang sama dengan kunci atau kembar (setelah normalisasi); bila kunci berupa
     angka, kandidat bukan bilangan bulat positif wajar juga dibuang. Kurang dari tiga ->
@@ -370,9 +389,9 @@ def ambil_pengecoh(kunci: str, kandidat: Sequence[Pengecoh], bank: Optional[str]
             continue
         terpakai.add(nilai)
         hasil.append(pengecoh)
-        if len(hasil) == JUMLAH_PENGECOH:
+        if len(hasil) == jumlah_pengecoh(bank):
             return tuple(hasil)
-    raise ParameterTidakSah(f"pengecoh sah kurang dari {JUMLAH_PENGECOH} untuk kunci {kunci!r}")
+    raise ParameterTidakSah(f"pengecoh sah kurang dari {jumlah_pengecoh(bank)} untuk kunci {kunci!r}")
 
 
 def gambar_pilihan(soal: SoalLomba, pilihan: Tuple[str, ...]) -> Tuple[str, ...]:
@@ -385,9 +404,9 @@ def gambar_pilihan(soal: SoalLomba, pilihan: Tuple[str, ...]) -> Tuple[str, ...]
         raise ValueError(f"pilihan bukan milik soal: {galat.args[0]!r}") from galat
 
 
-def posisi_seimbang(jumlah: int, rng: random.Random) -> Tuple[int, ...]:
-    """Posisi kunci untuk `jumlah` soal PG: selisih hitungan A-D paling banyak satu, urutan diacak."""
-    posisi = [indeks % len(HURUF) for indeks in range(jumlah)]
+def posisi_seimbang(jumlah: int, rng: random.Random, banyak_pilihan: int = len(HURUF)) -> Tuple[int, ...]:
+    """Posisi kunci untuk `jumlah` soal PG: selisih hitungan tiap huruf paling banyak satu, urutan diacak."""
+    posisi = [indeks % banyak_pilihan for indeks in range(jumlah)]
     rng.shuffle(posisi)
     return tuple(posisi)
 
