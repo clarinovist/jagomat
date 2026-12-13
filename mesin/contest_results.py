@@ -125,7 +125,7 @@ def _per_topik(pasangan: Sequence[Tuple[str, bool]]) -> Tuple[NilaiTopik, ...]:
         akun = hitung.setdefault(topik, [0, 0])
         akun[0] += int(benar)
         akun[1] += 1
-    return tuple(NilaiTopik(t, hitung[t][0], hitung[t][1]) for t in C.TOPIK if t in hitung)
+    return tuple(NilaiTopik(t, hitung[t][0], hitung[t][1]) for t in C.SEMUA_TOPIK if t in hitung)
 
 
 def _ambil_baris(kon, sesi_ids: Sequence[int]):
@@ -226,7 +226,7 @@ def _gabung_topik(sesi: Sequence[RingkasSesi]) -> Tuple[NilaiTopik, ...]:
             akun = gabungan.setdefault(n.topik, [0, 0])
             akun[0] += n.benar
             akun[1] += n.total
-    return tuple(NilaiTopik(t, gabungan[t][0], gabungan[t][1]) for t in C.TOPIK if t in gabungan)
+    return tuple(NilaiTopik(t, gabungan[t][0], gabungan[t][1]) for t in C.SEMUA_TOPIK if t in gabungan)
 
 
 def _tren(nilai: Sequence[int]) -> Tuple[Optional[float], Optional[float]]:

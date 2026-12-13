@@ -86,25 +86,35 @@ def _kelompokkan(pool: Sequence[C.Template]) -> Dict[Tuple[str, str], List[C.Tem
     return kelompok
 
 
+def _jenis_utama_sisipan(jenis_utama: str) -> Tuple[str, str]:
+    """(jenis mayoritas, jenis sisipan). Corexis: PG utama, isian sisipan; OSN-P: isian utama, tanpa sisipan."""
+    return (C.JENIS_PG, C.JENIS_ISIAN) if jenis_utama == C.JENIS_PG else (C.JENIS_ISIAN, C.JENIS_PG)
+
+
+def _jumlah_pg(soal_semua: Sequence[C.SoalLomba]) -> int:
+    return sum(1 for soal in soal_semua if soal.jenis == C.JENIS_PG)
+
+
 def _pilih_template(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]],
                     fb: FB.FormatBank, jumlah_isian: int) -> Optional[List[C.Template]]:
     fl = fb.latihan
+    utama, sisipan = _jenis_utama_sisipan(fl.jenis_utama)
     jumlah = {topik: fl.soal_per_topik_dasar for topik in fb.topik}
     for topik in rng.sample(fb.topik, fl.jumlah_soal - fl.soal_per_topik_dasar * len(fb.topik)):
         jumlah[topik] += 1
-    bertopik_isian = [t for t in fb.topik if kelompok.get((t, C.JENIS_ISIAN))]
+    bertopik_isian = [t for t in fb.topik if kelompok.get((t, sisipan))]
     if len(bertopik_isian) < jumlah_isian:
         return None
     topik_isian = rng.sample(bertopik_isian, jumlah_isian)
     terpilih: List[C.Template] = []
     for topik in fb.topik:
         isian = 1 if topik in topik_isian else 0
-        calon_pg = kelompok.get((topik, C.JENIS_PG), [])
+        calon_pg = kelompok.get((topik, utama), [])
         if len(calon_pg) < jumlah[topik] - isian:
             return None
         terpilih += rng.sample(calon_pg, jumlah[topik] - isian)
         if isian:
-            terpilih += rng.sample(kelompok[(topik, C.JENIS_ISIAN)], 1)
+            terpilih += rng.sample(kelompok[(topik, sisipan)], 1)
     keluarga = [template.keluarga or template.id for template in terpilih]
     return terpilih if len(set(keluarga)) == len(keluarga) else None
 
@@ -142,7 +152,7 @@ def _rakit(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[s
         soal_semua = _bangun_semua(rng, templates, tanda_terlarang)
         if soal_semua is None or sum(1 for s in soal_semua if s.inggris) > fl.maks_inggris:
             continue
-        return _susun_jumlah(seed, rng, soal_semua, fl.jumlah_soal - jumlah_isian)
+        return _susun_jumlah(seed, rng, soal_semua, _jumlah_pg(soal_semua))
     raise GagalMerakitSesi(
         f"tidak bisa merakit sesi dari {len(pool)} template setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
 
@@ -163,7 +173,8 @@ def _ambil_berganda(rng: random.Random, calon: Sequence[C.Template], banyak: int
 def _isian_per_topik(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]],
                      fb: FB.FormatBank, jumlah_isian: int) -> Optional[Dict[str, int]]:
     fs = fb.simulasi
-    slot = [topik for topik in fb.topik if kelompok.get((topik, C.JENIS_ISIAN))
+    _, sisipan = _jenis_utama_sisipan(fs.jenis_utama)
+    slot = [topik for topik in fb.topik if kelompok.get((topik, sisipan))
             for _ in range(fs.maks_isian_per_topik)]
     if len(slot) < jumlah_isian:
         return None
@@ -174,6 +185,7 @@ def _isian_per_topik(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.
 def _pilih_template_simulasi(rng: random.Random, kelompok: Dict[Tuple[str, str], List[C.Template]],
                              fb: FB.FormatBank, jumlah_isian: int) -> Optional[List[C.Template]]:
     fs = fb.simulasi
+    utama, sisipan = _jenis_utama_sisipan(fs.jenis_utama)
     isian = _isian_per_topik(rng, kelompok, fb, jumlah_isian)
     if isian is None:
         return None
@@ -181,9 +193,9 @@ def _pilih_template_simulasi(rng: random.Random, kelompok: Dict[Tuple[str, str],
     terpilih: List[C.Template] = []
     for topik in fb.topik:
         banyak_isian = isian.get(topik, 0)
-        pg = _ambil_berganda(rng, kelompok.get((topik, C.JENIS_PG), []), sebaran[topik] - banyak_isian,
+        pg = _ambil_berganda(rng, kelompok.get((topik, utama), []), sebaran[topik] - banyak_isian,
                              fs.maks_pakai_jenis)
-        isi = _ambil_berganda(rng, kelompok.get((topik, C.JENIS_ISIAN), []), banyak_isian, fs.maks_pakai_jenis)
+        isi = _ambil_berganda(rng, kelompok.get((topik, sisipan), []), banyak_isian, fs.maks_pakai_jenis)
         if pg is None or isi is None:
             return None
         terpilih += pg + isi
@@ -227,7 +239,7 @@ def _rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: Abst
         soal_semua = _bangun_unik(rng, templates, tanda_terlarang)
         if soal_semua is None or sum(1 for s in soal_semua if s.inggris) > fs.maks_inggris:
             continue
-        return _susun_jumlah(seed, rng, soal_semua, fs.jumlah_soal - jumlah_isian)
+        return _susun_jumlah(seed, rng, soal_semua, _jumlah_pg(soal_semua))
     raise GagalMerakitSesi(
         f"tidak bisa merakit simulasi dari {len(pool)} template setelah {MAKS_PERCOBAAN_RAKIT} percobaan")
 
@@ -357,6 +369,8 @@ def rakit_sesi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractS
     fb = _format_pool(pool, format_bank)
     isian = _jumlah_isian_mode(mode, jumlah_isian, fb)
     if mode == MODE_SIMULASI:
+        if fb.simulasi.perakit is not None:
+            return fb.simulasi.perakit(seed, pool, tanda_terlarang, fb)
         return _rakit_simulasi(seed, pool, tanda_terlarang, fb, isian)
     if template_dihindari:
         segar = [template for template in pool if template.id not in template_dihindari]

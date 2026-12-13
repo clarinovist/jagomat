@@ -13,6 +13,11 @@ import contest_templates_l2_measurement  # noqa: F401
 import contest_templates_l2_number  # noqa: F401
 import contest_templates_measurement  # noqa: F401
 import contest_templates_number  # noqa: F401
+import contest_templates_osn_aritmatika  # noqa: F401
+import contest_templates_osn_bilangan  # noqa: F401
+import contest_templates_osn_geometri  # noqa: F401
+import contest_templates_osn_kombinatorik  # noqa: F401
+import contest_templates_osn_statistika  # noqa: F401
 from contest_core import BANK_LEVEL_1, Template, semua
 
 

@@ -8,7 +8,7 @@ Murni: tanpa I/O. Hanya mengimpor `contest_core` (topik, nama bank) dan `contest
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Optional, Tuple
+from typing import Callable, Iterable, Optional, Sequence, Tuple
 
 import contest_core as C
 import contest_paket as PK
@@ -16,6 +16,13 @@ import contest_paket as PK
 PasanganBatas = Tuple[Tuple[int, Tuple[int, int]], ...]   # ((tingkat, (minimal, maksimal)), ...), tuple agar beku
 PasanganSebaran = Tuple[Tuple[str, int], ...]              # ((topik, jumlah soal), ...), urut topik bank
 RentangIsian = Tuple[int, int]                             # (minimal, maksimal) isian yang bisa dirakit
+PasanganBobot = Tuple[Tuple[int, float], ...]             # ((tingkat, bobot), ...)
+PasanganPoin = Tuple[Tuple[str, Tuple[float, float, float]], ...]   # ((jenis, (benar, salah, kosong)), ...)
+
+# Bank event program baru (keputusan Pemilik 13 Des 2026). Template OSN dimiliki bank template `C.BANK_OSN`;
+# `contest_bank.pool` menandai ulang template ke bank event supaya format terbaca dari pool.
+BANK_OSN_K = "osn_k"
+BANK_OSN_P = "osn_p"
 
 
 @dataclass(frozen=True)
@@ -26,6 +33,7 @@ class FormatLatihan:
     soal_per_topik_dasar: int          # tiap topik minimal sekian soal; sisanya dibagi ke topik berbeda
     batas_per_tingkat: PasanganBatas   # banyak soal tiap tingkat
     maks_inggris: int
+    jenis_utama: str = C.JENIS_PG      # jenis mayoritas; "isian_*" = banyak soal jenis LAIN (sisipan) per sesi
 
 
 @dataclass(frozen=True)
@@ -39,6 +47,42 @@ class FormatSimulasi:
     maks_pakai_jenis: int              # satu keluarga template paling banyak sekian kali per sesi
     maks_inggris: int
     batas_per_tingkat: PasanganBatas
+    jenis_utama: str = C.JENIS_PG      # jenis mayoritas; "isian_*" = banyak soal jenis LAIN (sisipan) per sesi
+    # Perakit khusus (mis. SASMO: section A/B, kurva tingkat per nomor): fn(seed, pool, tanda_terlarang, format_bank)
+    # -> contest_session.Sesi. None = perakit generik `contest_session`.
+    perakit: Optional[Callable] = None
+
+
+@dataclass(frozen=True)
+class AturanSkor:
+    """Penilaian satu sesi: nilai = awal + jumlah bobot[tingkat] x poin[jenis][hasil], dibatasi lantai.
+
+    Corexis: semua bobot 1 dan poin benar 1 -> nilai = banyak benar, maks = banyak soal (perilaku lama).
+    """
+    awal: float = 0.0
+    bobot_tingkat: PasanganBobot = ((1, 1.0), (2, 1.0), (3, 1.0))
+    poin: PasanganPoin = ((C.JENIS_PG, (1.0, 0.0, 0.0)), (C.JENIS_ISIAN, (1.0, 0.0, 0.0)))
+    lantai: Optional[float] = None
+
+
+def nilai_sesi(aturan: AturanSkor, butir: Sequence[Tuple[str, int, bool, bool]]) -> Tuple[float, float]:
+    """(nilai, maks) untuk `butir` = (jenis, tingkat, benar, kosong). Kosong menang atas benar (tak terjawab)."""
+    bobot = dict(aturan.bobot_tingkat)
+    poin = dict(aturan.poin)
+    nilai = maks = aturan.awal
+    for jenis, tingkat, benar, kosong in butir:
+        b_benar, b_salah, b_kosong = poin[jenis]
+        faktor = bobot[tingkat]
+        maks += faktor * b_benar
+        nilai += faktor * (b_kosong if kosong else b_benar if benar else b_salah)
+    if aturan.lantai is not None:
+        nilai = max(nilai, aturan.lantai)
+    return nilai, maks
+
+
+SKOR_BIASA = AturanSkor()
+# OSN (Panduan OSN 2026): mudah 1, sedang 1,25, sulit 1,5; salah atau kosong 0, tanpa minus.
+SKOR_OSN = AturanSkor(bobot_tingkat=((1, 1.0), (2, 1.25), (3, 1.5)))
 
 
 @dataclass(frozen=True)
@@ -47,6 +91,9 @@ class FormatBank:
     topik: Tuple[str, ...]
     latihan: FormatLatihan
     simulasi: FormatSimulasi
+    skor_simulasi: AturanSkor = SKOR_BIASA
+    skor_latihan: AturanSkor = SKOR_BIASA
+    label_topik: Tuple[Tuple[str, str], ...] = ()   # label khusus program; kosong = `C.LABEL_TOPIK`
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -57,6 +104,13 @@ class FormatBank:
             raise ValueError("topik sebaran Simulasi harus sama dan urut dengan topik bank")
         _periksa_isian_bawaan("Latihan", self.latihan.isian_rentang, self.latihan.isian_bawaan)
         _periksa_isian_bawaan("Simulasi", self.simulasi.isian_rentang, self.simulasi.isian_bawaan)
+        for fm in (self.latihan, self.simulasi):
+            if fm.jenis_utama not in C.JENIS:
+                raise ValueError(f"jenis utama tidak dikenal: {fm.jenis_utama!r}")
+
+    def label(self, topik: str) -> str:
+        """Label topik untuk tampilan: label program bila ada, lalu label umum, lalu id."""
+        return dict(self.label_topik).get(topik) or C.LABEL_TOPIK.get(topik, topik)
 
 
 def _periksa_isian_bawaan(mode: str, rentang: RentangIsian, bawaan: int) -> None:
@@ -89,7 +143,46 @@ FORMAT_COREXIS = FormatBank(
     ),
 )
 
-FORMAT_PER_BANK = {C.BANK_LEVEL_1: FORMAT_COREXIS, C.BANK_LEVEL_2: FORMAT_COREXIS}
+def _sebaran_rata(topik: Tuple[str, ...], per_topik: int) -> PasanganSebaran:
+    return tuple((t, per_topik) for t in topik)
+
+
+# OSN-K (Panduan 2026): 30 soal pilihan ganda, 60 menit, 5 topik silabus. Latihan 10 PG (2 per topik).
+FORMAT_OSN_K = FormatBank(
+    id=BANK_OSN_K,
+    topik=C.TOPIK_OSN,
+    latihan=FormatLatihan(
+        jumlah_soal=10, isian_bawaan=0, isian_rentang=(0, 0), soal_per_topik_dasar=2,
+        batas_per_tingkat=((1, (2, 4)), (2, (3, 6)), (3, (2, 4))), maks_inggris=0,
+    ),
+    simulasi=FormatSimulasi(
+        jumlah_soal=30, sebaran=_sebaran_rata(C.TOPIK_OSN, 6), isian_bawaan=0, isian_rentang=(0, 0),
+        min_topik_isian=0, maks_isian_per_topik=0, maks_pakai_jenis=2, maks_inggris=0,
+        batas_per_tingkat=((1, (6, 12)), (2, (9, 16)), (3, (6, 12))),
+    ),
+    skor_simulasi=SKOR_OSN,
+)
+
+# OSN-P (Panduan 2026): 20 soal isian singkat, 60 menit. Latihan 10 isian (2 per topik).
+FORMAT_OSN_P = FormatBank(
+    id=BANK_OSN_P,
+    topik=C.TOPIK_OSN,
+    latihan=FormatLatihan(
+        jumlah_soal=10, isian_bawaan=0, isian_rentang=(0, 0), soal_per_topik_dasar=2,
+        batas_per_tingkat=((1, (2, 4)), (2, (3, 6)), (3, (2, 4))), maks_inggris=0, jenis_utama=C.JENIS_ISIAN,
+    ),
+    simulasi=FormatSimulasi(
+        jumlah_soal=20, sebaran=_sebaran_rata(C.TOPIK_OSN, 4), isian_bawaan=0, isian_rentang=(0, 0),
+        min_topik_isian=0, maks_isian_per_topik=0, maks_pakai_jenis=2, maks_inggris=0,
+        batas_per_tingkat=((1, (3, 8)), (2, (6, 12)), (3, (4, 9))), jenis_utama=C.JENIS_ISIAN,
+    ),
+    skor_simulasi=SKOR_OSN,
+)
+
+FORMAT_PER_BANK = {
+    C.BANK_LEVEL_1: FORMAT_COREXIS, C.BANK_LEVEL_2: FORMAT_COREXIS,
+    BANK_OSN_K: FORMAT_OSN_K, BANK_OSN_P: FORMAT_OSN_P,
+}
 
 
 def format_untuk_bank(bank_id: str) -> FormatBank:

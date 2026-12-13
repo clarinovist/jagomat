@@ -61,7 +61,7 @@ def _pool_lima_topik() -> list:
 @pytest.fixture
 def lima_topik(monkeypatch):
     """`validasi_soal` hanya menerima topik `C.TOPIK`: tambahkan `x5` (dan sentinel) hanya selama test ini."""
-    monkeypatch.setattr(C, "TOPIK", C.TOPIK + ("x5", TOPIK_SENTINEL))
+    monkeypatch.setattr(C, "SEMUA_TOPIK", C.SEMUA_TOPIK + ("x5", TOPIK_SENTINEL))
     return _pool_lima_topik()
 
 
@@ -101,8 +101,11 @@ def test_alias_konstanta_modul_sesi_tetap_bernilai_corexis():
 
 # --- pemilihan format per bank dan per pool -------------------------------------------------------
 
-def test_setiap_bank_lomba_memakai_format_corexis():
-    assert FB.FORMAT_PER_BANK == {C.BANK_LEVEL_1: FB.FORMAT_COREXIS, C.BANK_LEVEL_2: FB.FORMAT_COREXIS}
+def test_bank_lomba_memakai_format_corexis_dan_bank_osn_format_osn():
+    assert FB.FORMAT_PER_BANK == {
+        C.BANK_LEVEL_1: FB.FORMAT_COREXIS, C.BANK_LEVEL_2: FB.FORMAT_COREXIS,
+        FB.BANK_OSN_K: FB.FORMAT_OSN_K, FB.BANK_OSN_P: FB.FORMAT_OSN_P,
+    }
 
 
 def test_format_untuk_bank_asing_ditolak_dengan_keyerror():

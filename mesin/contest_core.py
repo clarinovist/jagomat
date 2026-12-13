@@ -20,6 +20,15 @@ LABEL_TOPIK = {
     "operasi": "Operasi Hitung",
     "pengukuran": "Pengukuran",
     "bangun": "Bangun Datar/Ruang",
+    # Label umum topik program lain; label per program (mis. SASMO "Geometri & Pengukuran") ada di format bank.
+    "aritmatika": "Aritmatika",
+    "geometri": "Geometri",
+    "statistika_pengukuran": "Statistika Data & Pengukuran",
+    "kombinatorik": "Kombinatorik",
+    "aritmetika": "Aritmetika & Bilangan",
+    "soal_cerita": "Soal Cerita",
+    "statistika": "Data & Peluang",
+    "nonrutin": "Penalaran Non-rutin",
 }
 JENIS_PG = "pg"
 JENIS_ISIAN = "isian"
@@ -45,7 +54,19 @@ AWALAN_ID = {"bilangan": "bil_", "operasi": "ops_", "pengukuran": "ukur_", "bang
 # Bank soal pemilik template. Level 2 = pengembangan materi Level 1 (keputusan Pemilik 13 Des 2026).
 BANK_LEVEL_1 = "lomba_level_1"
 BANK_LEVEL_2 = "lomba_level_2"
-BANK_TEMPLATE = (BANK_LEVEL_1, BANK_LEVEL_2)
+# Bank template program lain (keputusan Pemilik 13 Des 2026): soal buatan Jagomat bergaya OSN / SASMO.
+# Bank event (osn_k, osn_p, sasmo_p3..p6) ada di `contest_bank`; template dimiliki bank program di bawah ini.
+BANK_OSN = "osn"
+BANK_SASMO = "sasmo"
+BANK_TEMPLATE = (BANK_LEVEL_1, BANK_LEVEL_2, BANK_OSN, BANK_SASMO)
+
+# Topik per program. Corexis memakai `TOPIK`; OSN = lima topik silabus Puspresnas; SASMO = lima kelompok riset SASMO.
+TOPIK_OSN = ("bilangan", "aritmatika", "geometri", "statistika_pengukuran", "kombinatorik")
+TOPIK_SASMO = ("aritmetika", "soal_cerita", "geometri", "statistika", "nonrutin")
+TOPIK_PER_BANK = {BANK_LEVEL_1: TOPIK, BANK_LEVEL_2: TOPIK, BANK_OSN: TOPIK_OSN, BANK_SASMO: TOPIK_SASMO}
+SEMUA_TOPIK = tuple(dict.fromkeys(TOPIK + TOPIK_OSN + TOPIK_SASMO))   # urutan stabil: Corexis dulu
+# Bank non-Corexis memakai awalan id per bank (bukan per topik) supaya id tidak bertabrakan antarprogram.
+AWALAN_BANK = {BANK_OSN: "osn_", BANK_SASMO: "sasmo_"}
 
 _POLA_ID = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 _POLA_BILANGAN_POSITIF = re.compile(r"^[1-9][0-9]{0,5}$")
@@ -218,7 +239,7 @@ def _validasi_parameter(parameter: str) -> None:
 
 def validasi_soal(soal: SoalLomba) -> None:
     """Gerbang tunggal: soal cacat tidak boleh sampai ke anak."""
-    if soal.topik not in TOPIK:
+    if soal.topik not in SEMUA_TOPIK:
         raise ValueError(f"topik tidak dikenal: {soal.topik!r}")
     if soal.jenis not in JENIS:
         raise ValueError(f"jenis tidak dikenal: {soal.jenis!r}")
@@ -242,11 +263,14 @@ def validasi_soal(soal: SoalLomba) -> None:
 def _validasi_template(template: Template) -> None:
     if not isinstance(template.id, str) or not _POLA_ID.match(template.id):
         raise ValueError(f"id template tidak sah: {template.id!r}")
-    if template.topik not in TOPIK:
-        raise ValueError(f"topik template tidak dikenal: {template.topik!r}")
-    if not template.id.startswith(AWALAN_ID[template.topik]):
-        raise ValueError(f"id template topik {template.topik!r} wajib berawalan "
-                         f"{AWALAN_ID[template.topik]!r}: {template.id!r}")
+    if template.bank not in BANK_TEMPLATE:
+        raise ValueError(f"bank template tidak dikenal: {template.bank!r}")
+    if template.topik not in TOPIK_PER_BANK[template.bank]:
+        raise ValueError(f"topik template tidak dikenal untuk bank {template.bank!r}: {template.topik!r}")
+    awalan = AWALAN_BANK.get(template.bank) or AWALAN_ID[template.topik]
+    if not template.id.startswith(awalan):
+        raise ValueError(f"id template bank {template.bank!r} topik {template.topik!r} wajib berawalan "
+                         f"{awalan!r}: {template.id!r}")
     if template.jenis not in JENIS:
         raise ValueError(f"jenis template tidak dikenal: {template.jenis!r}")
     if template.tingkat not in TINGKAT:
@@ -256,8 +280,6 @@ def _validasi_template(template: Template) -> None:
             raise ValueError(f"{nama} template wajib fungsi")
     if template.keluarga and not _POLA_ID.match(template.keluarga):
         raise ValueError(f"keluarga template tidak sah: {template.keluarga!r}")
-    if template.bank not in BANK_TEMPLATE:
-        raise ValueError(f"bank template tidak dikenal: {template.bank!r}")
 
 
 def daftarkan(template: Template) -> Template:
