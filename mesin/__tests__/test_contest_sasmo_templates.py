@@ -1,4 +1,5 @@
 """Kontrak template Simulasi SASMO: kunci = verifikator independen lintas seed × kelas, deterministik, sah."""
+import dataclasses
 import json
 import random
 
@@ -92,3 +93,14 @@ def test_setiap_jenis_punya_label_guru():
     assert set(S.LABEL_JENIS) == nama
     label = S.label_per_id()
     assert set(label) == {t.id for t in KATALOG} and all(v.startswith("SASMO: ") for v in label.values())
+
+
+def test_kunci_pg_dan_kunci_panjang_di_luar_batas_ditolak():
+    t = next(x for x in KATALOG if x.jenis == C.JENIS_PG and x.id.endswith("hitung_trik"))
+    s = D.buat_soal(t, random.Random(1))
+    with pytest.raises(ValueError):
+        D.validasi_soal(dataclasses.replace(s, kunci="10000", nilai=10000))
+    with pytest.raises(ValueError):
+        D.validasi_soal(dataclasses.replace(s, kunci="x" * (D.MAKS_KUNCI + 1), nilai=None))
+    with pytest.raises(C.ParameterTidakSah):
+        D.soal("hitung_trik", {"kelas": 5}, "aritmetika", C.JENIS_ISIAN, 1, "Teks.", "10000", (), ["Langkah."])

@@ -353,8 +353,8 @@ TRANSFORMASI = {
     "putar_setengah": "diputar setengah putaran",
     "cermin_kiri_kanan": "dicerminkan terhadap garis tegak (kiri jadi kanan)",
     "cermin_atas_bawah": "dicerminkan terhadap garis mendatar (atas jadi bawah)",
-    "cermin_diagonal": "dicerminkan terhadap garis miring dari kiri atas ke kanan bawah",
-    "cermin_diagonal_lain": "dicerminkan terhadap garis miring dari kanan atas ke kiri bawah",
+    "cermin_diagonal": "dicerminkan terhadap garis miring kiri atas–kanan bawah",
+    "cermin_diagonal_lain": "dicerminkan terhadap garis miring kanan atas–kiri bawah",
     "tetap": "tidak diubah",
 }
 _TANYA_TRANSFORMASI = {3: ("cermin_kiri_kanan", "putar_setengah"), 4: ("putar_seperempat_kanan", "cermin_atas_bawah"),

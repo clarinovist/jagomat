@@ -28,7 +28,8 @@ LABEL_TOPIK = {
 }
 JUMLAH_PENGECOH = 4        # PG SASMO 5 opsi: kunci + 4 pengecoh
 BATAS_ISIAN = 9999         # isian SASMO: bilangan bulat 0000–9999
-BATAS_NILAI_PG = 100000
+MAKS_KUNCI = 60            # sama dengan batas kunci di contest_core._validasi_kunci
+BATAS_NILAI_PG = BATAS_ISIAN   # bank SASMO: semua angka (kunci dan pengecoh PG) 0..9999 (C.rentang_nilai)
 MAKS_TEKS = C.MAKS_TEKS
 MAKS_LANGKAH = C.MAKS_LANGKAH
 
@@ -86,6 +87,8 @@ def nama_jenis(template_id: str) -> str:
 def soal(nama: str, p: Mapping, topik: str, jenis: str, tingkat: int, teks: str, kunci: str,
          pengecoh: Sequence[C.Pengecoh], pembahasan: Sequence[str], svg: str = "") -> C.SoalLomba:
     """SoalLomba SASMO; `p` wajib memuat `kelas`. Kunci bilangan otomatis membawa `nilai`."""
+    if kunci.isdigit() and not _bilangan_wajar(kunci):
+        raise C.ParameterTidakSah(f"kunci {kunci!r} di luar rentang angka SASMO 0-{BATAS_NILAI_PG}")
     nilai = int(kunci) if kunci.isdigit() else None
     return C.SoalLomba(template_id=id_template(p["kelas"], nama), topik=topik, jenis=jenis, tingkat=tingkat,
                        teks=teks, svg=svg, kunci=kunci, pengecoh=tuple(pengecoh), pembahasan=tuple(pembahasan),
@@ -158,6 +161,8 @@ def validasi_soal(s: C.SoalLomba) -> None:
         raise ValueError("teks soal kosong atau terlalu panjang")
     if "<" in s.teks or ">" in s.teks:
         raise ValueError("teks soal tidak boleh memuat markup")
+    if not s.kunci.strip() or len(s.kunci) > MAKS_KUNCI:
+        raise ValueError(f"kunci wajib 1-{MAKS_KUNCI} karakter")
     if not s.pembahasan or len(s.pembahasan) > MAKS_LANGKAH or any(
             not isinstance(b, str) or not b.strip() for b in s.pembahasan):
         raise ValueError("pembahasan wajib 1-8 langkah tidak kosong")
@@ -174,6 +179,8 @@ def validasi_soal(s: C.SoalLomba) -> None:
             raise ValueError("pilihan kembar")
         if any(not x.kesalahan.strip() for x in s.pengecoh):
             raise ValueError("pengecoh wajib punya hipotesis kesalahan")
+        if s.kunci.isdigit() and not _bilangan_wajar(s.kunci):
+            raise ValueError(f"kunci PG di luar rentang angka SASMO: {s.kunci!r}")
         if s.kunci.isdigit() and any(not _bilangan_wajar(x.nilai) for x in s.pengecoh):
             raise ValueError("pengecoh kunci bilangan wajib bilangan bulat wajar")
     if s.kunci.isdigit() and s.nilai != int(s.kunci):
