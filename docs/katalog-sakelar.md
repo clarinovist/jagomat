@@ -34,7 +34,7 @@ atau *bawaan*). Nilai ini basi begitu admin mengubah sakelar: cek ulang di halam
 | `OSN_BILANGAN_SEKOLAH` | Topik Bilangan Sekolah | mati | hidup (env) |
 | `OSN_MATEMATIKA_AWAL` | Topik Matematika Awal | **hidup** (`BAWAAN = "1"`) | hidup (bawaan) |
 | `OSN_MATERI_DASAR` | Materi dasar di latihan dan cek | mati | hidup (env) |
-| `OSN_LOMBA_SASMO` | Bank Simulasi SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event lomba; di bawah Latihan Lomba (keputusan Pemilik 14 Des 2026; env hanya fallback, hanya `"1"`). Aman sejak recovery 44c1c0e2 memahami 5 pilihan | mati | baru 14 Des |
+| `OSN_LOMBA_SASMO` | Bank Simulasi SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event lomba; di bawah Latihan Lomba (keputusan Pemilik 14 Des 2026; env hanya fallback, hanya `"1"`). Aman sejak recovery 44c1c0e2 memahami 5 pilihan | mati | hidup (DB, 14 Des) |
 
 Lima sakelar terbawah belum punya baris di `sakelar.db` karena tabelnya baru diperlebar saat sakelar diubah
 pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md](production-release.md)).
