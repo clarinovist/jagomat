@@ -28,6 +28,17 @@ LABEL_JENIS: Dict[str, str] = {
     "bil_pola_berulang": "Pola berulang",
     "bil_selisih_kartu": "Selisih bilangan terbesar dan terkecil dari kartu",
     "bil_syarat_jumlah_angka": "Bilangan terkecil dengan jumlah angka tertentu",
+    # Bilangan Level 2 (pengembangan)
+    "bil_l2_dua_angka_hitung": "L2: Menghitung bilangan dua angka dengan dua syarat",
+    "bil_l2_kartu_sedikit": "L2: Kartu paling sedikit bila kartu 100 terbatas",
+    "bil_l2_kartu_tukar": "L2: Nilai kartu yang harus ditukar (lebih dari 9 kartu)",
+    "bil_l2_nilai_kembar": "L2: Selisih nilai dua angka kembar",
+    "bil_l2_pasangan_kartu": "L2: Banyak pasangan kartu berjumlah genap/ganjil",
+    "bil_l2_pola_suku": "L2: Suku ke-n pola dan kerja mundur",
+    "bil_l2_pola_warna": "L2: Menghitung warna pada rentang pola berulang",
+    "bil_l2_selisih_nol": "L2: Terbesar dikurangi terkecil dengan kartu 0",
+    "bil_l2_syarat_genap": "L2: Terbesar/terkecil dengan syarat genap/ganjil",
+    "bil_l2_tulis_angka": "L2: Berapa kali sebuah angka ditulis",
     # Operasi hitung
     "ops_ayam_kambing": "Kaki ayam dan kambing (jumlah kepala dan kaki)",
     "ops_berbagi_sisa": "Membagi sisa setelah diambil",

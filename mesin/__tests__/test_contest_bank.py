@@ -38,7 +38,7 @@ def test_ringkas_bank_asing_ditolak():
 
 
 def test_pemakaian_null_dihitung_ke_bank_bawaan_dan_id_asing_diabaikan():
-    assert BANK.pemakaian([None, BANK.BANK_BAWAAN, "asing"]) == {BANK.BANK_BAWAAN: 2}
+    assert BANK.pemakaian([None, BANK.BANK_BAWAAN, "asing"]) == {BANK.BANK_BAWAAN: 2, BANK.BANK_LEVEL_2: 0}
 
 
 def test_bank_sah_hanya_id_konstanta():
@@ -104,7 +104,8 @@ def test_form_ubah_memuat_pilihan_bank_tertutup(server):
     kode, isi, _ = _get(server, "%s/%s" % (RUTE, ID_CORE), cookie)
 
     assert kode == 200
-    assert '<select name="bank" required><option value="lomba_level_1" selected>Lomba Level 1</option></select>' in isi
+    assert ('<select name="bank" required><option value="lomba_level_1" selected>Lomba Level 1</option>'
+            '<option value="lomba_level_2">Lomba Level 2 (pengembangan)</option></select>') in isi
 
 
 def test_ubah_menyimpan_bank_terpilih(server):
@@ -114,6 +115,15 @@ def test_ubah_menyimpan_bank_terpilih(server):
     kode, _, _ = _post(server, "%s/%s" % (RUTE, ID_CORE), cookie, _isian(token=token, bank=BANK.BANK_BAWAAN))
 
     assert kode == 303 and _baris(server, ID_CORE)["bank_id"] == BANK.BANK_BAWAAN
+
+
+def test_ubah_menyimpan_bank_level_2(server):
+    cookie = _cookie_admin(server)
+    token = _token_ubah(server, cookie)
+
+    kode, _, _ = _post(server, "%s/%s" % (RUTE, ID_CORE), cookie, _isian(token=token, bank=BANK.BANK_LEVEL_2))
+
+    assert kode == 303 and _baris(server, ID_CORE)["bank_id"] == BANK.BANK_LEVEL_2
 
 
 @pytest.mark.parametrize("bank", ["bank_asing", "", "LOMBA_LEVEL_1", "../lomba_level_1"])

@@ -42,6 +42,11 @@ NAMA_ANAK = (
 # Awalan id per topik: tiap pekerja punya ruang namanya sendiri, id tidak bisa bertabrakan.
 AWALAN_ID = {"bilangan": "bil_", "operasi": "ops_", "pengukuran": "ukur_", "bangun": "bgn_"}
 
+# Bank soal pemilik template. Level 2 = pengembangan materi Level 1 (keputusan Pemilik 13 Des 2026).
+BANK_LEVEL_1 = "lomba_level_1"
+BANK_LEVEL_2 = "lomba_level_2"
+BANK_TEMPLATE = (BANK_LEVEL_1, BANK_LEVEL_2)
+
 _POLA_ID = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 _POLA_BILANGAN_POSITIF = re.compile(r"^[1-9][0-9]{0,5}$")
 _POLA_ISIAN = re.compile(r"^[0-9]{1,6}$")
@@ -95,6 +100,7 @@ class Template:
     bangun: Callable[[Mapping], SoalLomba]
     verifikator: Callable[[Mapping], str]
     keluarga: str = ""   # template sekeluarga (mis. padanan Inggris) tidak muncul bersama dalam satu sesi
+    bank: str = BANK_LEVEL_1   # bank pemilik; `contest_templates.katalog()` hanya memuat Level 1
 
 
 REGISTRY: Dict[str, Template] = {}
@@ -250,6 +256,8 @@ def _validasi_template(template: Template) -> None:
             raise ValueError(f"{nama} template wajib fungsi")
     if template.keluarga and not _POLA_ID.match(template.keluarga):
         raise ValueError(f"keluarga template tidak sah: {template.keluarga!r}")
+    if template.bank not in BANK_TEMPLATE:
+        raise ValueError(f"bank template tidak dikenal: {template.bank!r}")
 
 
 def daftarkan(template: Template) -> Template:

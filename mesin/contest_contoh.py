@@ -26,7 +26,7 @@ MAKS_PERCOBAAN_CONTOH = 8         # seed bergaram berikutnya bila contoh bertabr
 
 @functools.lru_cache(maxsize=1)
 def _templates() -> Dict[str, C.Template]:
-    return {template.id: template for template in contest_templates.katalog()}
+    return {template.id: template for template in contest_templates.semua_template()}
 
 
 def topik_jenis(template_id: str) -> str:

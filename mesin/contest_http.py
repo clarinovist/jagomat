@@ -24,6 +24,8 @@ from typing import Dict, Optional, Tuple
 
 import contest_anak
 import contest_awal
+import contest_bank
+import contest_event
 import contest_fokus as CF
 import contest_fokus_mulai
 import contest_fokus_pages as FP
@@ -35,6 +37,7 @@ import contest_results_pages as RP
 import contest_paket as PK
 import contest_session
 import contest_store as K
+import contest_templates
 import database
 import lomba_hasil_resmi
 import pengaturan_les
@@ -332,7 +335,9 @@ def _mulai(kon, siswa_id: int, sekarang: int, isian: Dict[str, str]) -> _Respons
         raise _TidakAda(siswa_id)
     durasi = paket.format_mode(mode).durasi_detik
     try:
-        sesi = K.mulai_atau_lanjut(kon, siswa_id, sekarang, mode=mode, durasi_detik=durasi, paket_id=paket.id)
+        pool = contest_bank.pool(contest_event.bank(kon, paket.id))
+        sesi = K.mulai_atau_lanjut(kon, siswa_id, sekarang, mode=mode, durasi_detik=durasi, paket_id=paket.id,
+                                   pool=pool)
     except contest_session.GagalMerakitSesi:
         return _halaman_biasa(P.halaman_gagal_siapkan(), 503)
     return _alihkan(P.alamat_sesi(sesi.id))
@@ -461,7 +466,8 @@ def _mulai_fokus(kon, siswa_id: int, sekarang: int) -> _Respons:
     paket, jenis = _fokus_tersedia(kon, siswa_id, sekarang)
     durasi = paket.format_mode(PK.MODE_LATIHAN).durasi_detik
     try:
-        sesi = contest_fokus_mulai.mulai(kon, siswa_id, sekarang, jenis, durasi_detik=durasi, paket_id=paket.id)
+        sesi = contest_fokus_mulai.mulai(kon, siswa_id, sekarang, jenis, durasi_detik=durasi, paket_id=paket.id,
+                                         pool=contest_templates.semua_template())
     except contest_session.GagalMerakitSesi:
         return _halaman_biasa(P.halaman_gagal_siapkan(), 503)
     return _alihkan(P.alamat_sesi(sesi.id))

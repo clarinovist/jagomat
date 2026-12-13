@@ -1,13 +1,23 @@
-"""Pemuat template Latihan Lomba: satu modul per topik, terdaftar saat diimpor."""
+"""Pemuat template Latihan Lomba: satu modul per topik, terdaftar saat diimpor.
+
+`katalog()` = bank Level 1 (bawaan; golden perakitan dan sesi lama memakai ini). `semua_template()` = semua bank,
+untuk mengenali jenis soal dari sesi bank mana pun (label, Fokus, contoh orang tua). Pool per bank ada di `contest_bank`.
+"""
 from __future__ import annotations
 
 import contest_templates_arithmetic  # noqa: F401
 import contest_templates_geometry  # noqa: F401
+import contest_templates_l2_number  # noqa: F401
 import contest_templates_measurement  # noqa: F401
 import contest_templates_number  # noqa: F401
-from contest_core import Template, semua
+from contest_core import BANK_LEVEL_1, Template, semua
 
 
-def katalog() -> "tuple[Template, ...]":
-    """Seluruh template terdaftar, terurut menurut id."""
+def katalog(bank: str = BANK_LEVEL_1) -> "tuple[Template, ...]":
+    """Template satu bank (bawaan Level 1), terurut menurut id."""
+    return tuple(t for t in semua() if t.bank == bank)
+
+
+def semua_template() -> "tuple[Template, ...]":
+    """Seluruh template terdaftar dari semua bank, terurut menurut id."""
     return semua()

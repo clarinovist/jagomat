@@ -19,7 +19,7 @@ BERKAS_LOMBA = sorted(MESIN.glob("contest_*.py"))
 BERKAS_TEMPLATE = sorted(list(MESIN.glob("contest_templates_*.py")) + list(MESIN.glob("contest_svg_*.py")))
 IMPOR_JARINGAN_TERLARANG = ("socket", "requests", "urllib3", "urllib.request", "http.client", "subprocess", "llm")
 IMPOR_DB_TERLARANG_DI_TEMPLATE = ("sqlite3", "database", "os")     # template dan SVG harus murni (tanpa DB/berkas)
-TEMPLATE = contest_templates.katalog()
+TEMPLATE = contest_templates.semua_template()   # semua bank (Level 1 dan Level 2) wajib memenuhi kontrak
 
 
 def _soal(template, seed):

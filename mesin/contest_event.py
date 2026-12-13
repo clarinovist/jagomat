@@ -110,6 +110,22 @@ def paket_tampilan(kon, event_id: str) -> PK.PaketLomba:
     return paket
 
 
+def bank(kon, event_id: str) -> str:
+    """Bank soal event untuk perakit sesi: `lomba_event.bank_id`; NULL, id tak dikenal, baris/tabel/kolom tak ada -> bawaan."""
+    import contest_bank
+    try:
+        baris = kon.execute("SELECT bank_id FROM lomba_event WHERE id = ?", (event_id,)).fetchone()
+    except sqlite3.OperationalError as galat:
+        if _TANPA_TABEL not in str(galat) and "no such column" not in str(galat):
+            raise
+        return contest_bank.BANK_BAWAAN
+    nilai = None if baris is None else baris[0]
+    if nilai is not None and not contest_bank.bank_sah(nilai):
+        _log.warning("event lomba %s memakai bank tak dikenal; memakai bank bawaan", event_id)
+        return contest_bank.BANK_BAWAAN
+    return contest_bank.bank_efektif(nilai)
+
+
 def tanggal_teks(paket: PK.PaketLomba) -> str:
     """"Sabtu, 12 Des" atau "" bila event tanpa tanggal."""
     return "" if paket.tanggal_lomba is None else tanggal_panjang(paket.tanggal_lomba)

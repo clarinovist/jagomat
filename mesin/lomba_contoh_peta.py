@@ -126,7 +126,7 @@ def waktu_dalam(kon: sqlite3.Connection) -> Dict[str, dict]:
 def katalog_jenis() -> Tuple[Tuple[str, str], ...]:
     """(id, topik) setiap jenis di katalog Jagomat; katalog dibaca, tidak diubah."""
     import contest_templates  # lazy: katalog berat, sama seperti contest_bank
-    return tuple((t.id, t.topik) for t in contest_templates.katalog())
+    return tuple((t.id, t.topik) for t in contest_templates.semua_template())
 
 
 def _id_katalog() -> frozenset:

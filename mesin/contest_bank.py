@@ -1,10 +1,12 @@
 """Bank soal Mode Lomba (P7g-1): bank = konstanta kode di atas katalog template, bukan tabel.
 
-Satu bank sekarang (`lomba_level_1`): seluruh katalog `contest_templates.katalog()`. Angka (jumlah jenis, pilihan ganda
-dan isian, sebaran topik) selalu DIHITUNG dari katalog saat dipanggil, tidak pernah ditulis tangan, jadi tidak bisa
-basi bila template ditambah. `lomba_event.bank_id` NULL berarti bank bawaan (event lama sebelum P7g).
+Dua bank: `lomba_level_1` (seluruh template Level 1) dan `lomba_level_2` (pengembangan, keputusan Pemilik 13 Des 2026).
+Pool Level 2 = template Level 2 untuk topik yang sudah punya minimal `MIN_JENIS_TOPIK_L2` jenis Level 2, ditambah
+template Level 1 untuk topik yang belum dikembangkan, jadi Latihan dan Simulasi tetap bisa dirakit (sebaran 4 topik)
+selama pengembangan berjalan bertahap. Angka (jumlah jenis, pilihan ganda dan isian, sebaran topik) selalu DIHITUNG dari
+pool saat dipanggil, tidak pernah ditulis tangan. `lomba_event.bank_id` NULL berarti bank bawaan (event lama sebelum P7g).
 Bank tidak punya label kelas (keputusan 3 Des 2026): kelas peserta diatur per event (KP-17).
-Murni: tanpa I/O; jumlah event pemakai dihitung pemanggil.
+Murni: tanpa I/O; jumlah event pemakai dihitung pemanggil, bank event dibaca `contest_event.bank`.
 """
 from __future__ import annotations
 
@@ -12,9 +14,11 @@ from typing import Dict, Iterable, Optional, Tuple
 
 import contest_core as C
 
-BANK_BAWAAN = "lomba_level_1"
-BANK_LOMBA: Dict[str, str] = {BANK_BAWAAN: "Lomba Level 1"}
+BANK_BAWAAN = C.BANK_LEVEL_1
+BANK_LEVEL_2 = C.BANK_LEVEL_2
+BANK_LOMBA: Dict[str, str] = {BANK_BAWAAN: "Lomba Level 1", BANK_LEVEL_2: "Lomba Level 2 (pengembangan)"}
 LABEL_TOPIK_BANK = {"bilangan": "Bilangan", "operasi": "Operasi", "pengukuran": "Pengukuran", "bangun": "Bangun"}
+MIN_JENIS_TOPIK_L2 = 6    # Simulasi: 9 soal per topik, satu jenis paling banyak dua kali, perlu cukup PG dan isian
 
 
 def bank_sah(bank_id) -> bool:
@@ -26,16 +30,30 @@ def bank_efektif(bank_id: Optional[str]) -> str:
     return BANK_BAWAAN if bank_id is None else bank_id
 
 
-def _katalog(bank_id: str) -> Tuple[C.Template, ...]:
+def topik_berkembang() -> Tuple[str, ...]:
+    """Topik (urutan `C.TOPIK`) yang di bank Level 2 sudah memakai template Level 2."""
+    import contest_templates
+    level2 = contest_templates.katalog(BANK_LEVEL_2)
+    return tuple(t for t in C.TOPIK if sum(1 for x in level2 if x.topik == t) >= MIN_JENIS_TOPIK_L2)
+
+
+def pool(bank_id: str) -> Tuple[C.Template, ...]:
+    """Template yang dipakai perakit sesi untuk bank ini, terurut menurut id. Bank asing -> KeyError."""
     if not bank_sah(bank_id):
         raise KeyError(bank_id)
     import contest_templates
-    return contest_templates.katalog()
+    level1 = contest_templates.katalog(BANK_BAWAAN)
+    if bank_id == BANK_BAWAAN:
+        return level1
+    maju = topik_berkembang()
+    hasil = [t for t in contest_templates.katalog(BANK_LEVEL_2) if t.topik in maju]
+    hasil += [t for t in level1 if t.topik not in maju]
+    return tuple(sorted(hasil, key=lambda t: t.id))
 
 
 def ringkas(bank_id: str) -> dict:
     """Jenis soal, pilihan ganda, isian, dan sebaran per topik (urutan `C.TOPIK`) untuk satu bank."""
-    katalog = _katalog(bank_id)
+    katalog = pool(bank_id)
     sebaran = tuple((t, sum(1 for x in katalog if x.topik == t)) for t in C.TOPIK)
     return {
         "id": bank_id, "nama": BANK_LOMBA[bank_id], "jenis": len(katalog),

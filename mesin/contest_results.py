@@ -273,7 +273,7 @@ def jenis_untuk_fokus(kon, siswa_id: int, sekarang: int, *, paket_id: Optional[s
                       baca_saja: bool = False) -> Tuple[str, ...]:
     """Id jenis untuk Latihan Fokus (paling sering salah dulu, paling banyak BATAS_JENIS_FOKUS); () bila kurang dari
     `CF.MIN_JENIS_FOKUS` jenis yang masih ada di katalog. Tanpa tulis bila `baca_saja`."""
-    terdaftar = {template.id for template in contest_templates.katalog()}
+    terdaftar = {template.id for template in contest_templates.semua_template()}
     jenis = tuple(j.template_id for j in jenis_sering_salah(kon, siswa_id, sekarang, BATAS_JENIS_FOKUS,
                                                              paket_id=paket_id, baca_saja=baca_saja)
                   if j.template_id in terdaftar)
