@@ -26,6 +26,7 @@ JENIS_ISIAN = "isian"
 JENIS = (JENIS_PG, JENIS_ISIAN)
 TINGKAT = (1, 2, 3)
 HURUF = ("A", "B", "C", "D")
+HURUF_LIMA = ("A", "B", "C", "D", "E")   # huruf soal 5 pilihan (SASMO); store membatasi ke banyak pilihan soal
 JUMLAH_PENGECOH = 3
 BATAS_NILAI = 100000
 MAKS_PERCOBAAN = 500

@@ -30,9 +30,13 @@ Tahap D (4 Des 2026): `lomba_hasil_resmi.hasil` menerima 'tidak_ikut' (catatan g
 dan orang tua) dan `lomba_event.keterangan` (opsional, <= 80, tidak tampil ke anak). Tabel hasil dibangun ulang lewat
 `perlebar_hasil_resmi` (CHECK tidak bisa diubah di tempat); kolom keterangan lewat `schema.MIGRASI`.
 """
+import re
 import sqlite3
 
 _CHECK_NOMOR_LAMA = "BETWEEN 1 AND 10)"
+# CHECK posisi kunci lama (4 pilihan, A-D). Dicocokkan tanpa bergantung spasi; DDL produksi 13 Des 2026:
+# "posisi_kunci         INTEGER NOT NULL CHECK (posisi_kunci BETWEEN -1 AND 3)".
+POLA_POSISI_LAMA = re.compile(r"posisi_kunci\s+BETWEEN\s+-1\s+AND\s+3\s*\)", re.IGNORECASE)
 _KOLOM_SOAL = ("sesi_id, nomor, template_id, topik, jenis, tingkat, tanda_tangan, parameter, inggris, teks, svg, "
                "kunci, pilihan_json, gambar_pilihan_json, posisi_kunci, pengecoh_json, pembahasan_json")
 _KOLOM_PENUGASAN = ("siswa_id, paket_id, aktif, target_harian, tampil_hitung_mundur, diubah_epoch, diubah_oleh, "
@@ -99,7 +103,7 @@ CREATE TABLE IF NOT EXISTS lomba_soal (
     kunci                TEXT    NOT NULL,
     pilihan_json         TEXT    NOT NULL DEFAULT '[]',
     gambar_pilihan_json  TEXT    NOT NULL DEFAULT '[]',
-    posisi_kunci         INTEGER NOT NULL CHECK (posisi_kunci BETWEEN -1 AND 3),
+    posisi_kunci         INTEGER NOT NULL CHECK (posisi_kunci BETWEEN -1 AND 4),
     pengecoh_json        TEXT    NOT NULL DEFAULT '[]',
     pembahasan_json      TEXT    NOT NULL,
     PRIMARY KEY (sesi_id, nomor)
@@ -193,8 +197,15 @@ def _ddl_soal(nama: str) -> str:
     return _ddl_salinan("lomba_soal", nama)
 
 
+def _soal_perlu_diperlebar(sql: str) -> bool:
+    """True bila DDL `lomba_soal` masih CHECK nomor 1..10 ATAU posisi kunci -1..3 (sebelum 5 pilihan SASMO)."""
+    return _CHECK_NOMOR_LAMA in sql or POLA_POSISI_LAMA.search(sql) is not None
+
+
 def perlebar_nomor_soal(kon: sqlite3.Connection) -> bool:
-    """Bangun ulang `lomba_soal` bila CHECK nomor masih 1..10; True bila dibangun ulang. Idempoten.
+    """Bangun ulang `lomba_soal` bila CHECK nomor masih 1..10 atau posisi kunci masih -1..3; True bila dibangun ulang.
+
+    Idempoten. Satu rebuild membawa DDL terbaru (nomor 1..35, posisi -1..4) untuk kedua keadaan lama.
 
     Wajib dipanggil di dalam transaksi migrasi dengan foreign key NONAKTIF (`database.siapkan`): `lomba_jawaban`
     punya FK ON DELETE CASCADE ke tabel ini, jadi DROP dengan FK hidup akan menghapus semua jawaban. Urutan: buat
@@ -203,7 +214,7 @@ def perlebar_nomor_soal(kon: sqlite3.Connection) -> bool:
     diperiksa sebelum kembali; gagal di mana pun -> exception, pemanggil menggulung balik seluruh transaksi.
     """
     baris = kon.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'lomba_soal'").fetchone()
-    if baris is None or _CHECK_NOMOR_LAMA not in baris[0]:
+    if baris is None or not _soal_perlu_diperlebar(baris[0]):
         return False
     if not kon.in_transaction or kon.execute("PRAGMA foreign_keys").fetchone()[0]:
         raise sqlite3.IntegrityError("perlebar lomba_soal membutuhkan transaksi migrasi dengan FK nonaktif")
