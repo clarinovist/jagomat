@@ -17,8 +17,8 @@ BATAS_UMUR_CARI = 120
 
 # --- umur_rantai: rantai selisih umur + jumlah umur beberapa tahun lalu (isian) -------------
 
-_UMUR_ORANG = {3: 3, 4: 3, 5: 4, 6: 4}
-_UMUR_LALU = {3: (0, 0), 4: (2, 5), 5: (3, 8), 6: (4, 10)}
+_UMUR_ORANG = {2: 3, 3: 3, 4: 3, 5: 4, 6: 4}
+_UMUR_LALU = {2: (0, 0), 3: (0, 0), 4: (2, 5), 5: (3, 8), 6: (4, 10)}
 
 
 def _umur_dari_b(p: Mapping, b: int) -> list:
@@ -87,7 +87,7 @@ def _verifikator_umur_rantai(p: Mapping) -> str:
     return str(cocok[0])
 
 
-_UMUR_TINGKAT = {3: 2, 4: 2, 5: 1, 6: 1}
+_UMUR_TINGKAT = {2: 3, 3: 2, 4: 2, 5: 1, 6: 1}
 
 # --- helper bersama keluarga baru ------------------------------------------------------------
 
@@ -133,9 +133,9 @@ def _rp(nilai: int) -> str:
 
 
 # --- jumlah_selisih: jumlah dan selisih kelereng beberapa anak (PG, model batang) ------------
-# P3: dua anak. P4: tiga anak berantai (tiap anak berselisih tetap dengan anak berikutnya).
+# P2-P3: dua anak. P4: tiga anak berantai (tiap anak berselisih tetap dengan anak berikutnya).
 
-_JUMLAH_BANYAK = {3: 2, 4: 3}
+_JUMLAH_BANYAK = {2: 2, 3: 2, 4: 3}
 _JUMLAH_TINGKAT = 1
 
 
@@ -200,8 +200,8 @@ def _bangun_jumlah_selisih(p: Mapping) -> C.SoalLomba:
 
 # --- ayam_kelinci: kepala dan kaki (P3–P4), tiket dua harga atau skor benar-salah (P5–P6) -----
 
-_AYAM_TINGKAT = {3: 2, 4: 2, 5: 2, 6: 2}
-_RENTANG_KEPALA = {3: (2, 10), 4: (5, 25)}
+_AYAM_TINGKAT = {2: 3, 3: 2, 4: 2, 5: 2, 6: 2}
+_RENTANG_KEPALA = {2: (2, 8), 3: (2, 10), 4: (5, 25)}
 _SKOR_BENAR, _SKOR_SALAH = 5, -2
 _PASANGAN_KAKI = (
     {"a": "ayam", "kaki_a": 2, "b": "kambing", "kaki_b": 4, "lokasi": "Di kandang", "satuan": "ekor",
@@ -343,9 +343,9 @@ def _bangun_ayam_kelinci(p: Mapping) -> C.SoalLomba:
 # --- kerja_mundur: pikirkan sebuah bilangan (rantai operasi) dan uang bertahap (isian) --------
 # P3–P4: rantai 3–4 operasi. P5–P6: rantai 5 operasi atau uang dibelanjakan bertahap.
 
-_KERJA_TINGKAT = {3: 2, 4: 3, 5: 3, 6: 3}
-_BANYAK_OPERASI = {3: 3, 4: 4, 5: 5, 6: 5}
-_MODEL_KERJA = {3: ("rantai",), 4: ("rantai",), 5: ("rantai", "uang"), 6: ("rantai", "uang")}
+_KERJA_TINGKAT = {2: 2, 3: 2, 4: 3, 5: 3, 6: 3}
+_BANYAK_OPERASI = {2: 2, 3: 3, 4: 4, 5: 5, 6: 5}
+_MODEL_KERJA = {2: ("rantai",), 3: ("rantai",), 4: ("rantai",), 5: ("rantai", "uang"), 6: ("rantai", "uang")}
 _KATA_OPERASI = {"tambah": "tambahkan {}", "kurang": "kurangi {}", "kali": "kalikan dengan {}",
                  "bagi": "bagi dengan {}"}
 _KEBALIKAN = {"tambah": "kurang", "kurang": "tambah", "kali": "bagi", "bagi": "kali"}
@@ -764,13 +764,13 @@ def _bangun_kecepatan_kerja(p: Mapping) -> C.SoalLomba:
 
 
 KELUARGA = (
-    D.Keluarga("umur_rantai", TOPIK, C.JENIS_ISIAN, _UMUR_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("umur_rantai", TOPIK, C.JENIS_ISIAN, _UMUR_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_umur_rantai, _bangun_umur_rantai, _verifikator_umur_rantai),
-    D.Keluarga("jumlah_selisih", TOPIK, C.JENIS_PG, _JUMLAH_TINGKAT, (3, 4),
+    D.Keluarga("jumlah_selisih", TOPIK, C.JENIS_PG, _JUMLAH_TINGKAT, (2, 3, 4),
                _sampler_jumlah_selisih, _bangun_jumlah_selisih, _verifikator_jumlah_selisih),
-    D.Keluarga("ayam_kelinci", TOPIK, C.JENIS_ISIAN, _AYAM_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("ayam_kelinci", TOPIK, C.JENIS_ISIAN, _AYAM_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_ayam_kelinci, _bangun_ayam_kelinci, _verifikator_ayam_kelinci),
-    D.Keluarga("kerja_mundur", TOPIK, C.JENIS_ISIAN, _KERJA_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("kerja_mundur", TOPIK, C.JENIS_ISIAN, _KERJA_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_kerja_mundur, _bangun_kerja_mundur, _verifikator_kerja_mundur),
     D.Keluarga("pecahan_sisa", TOPIK, C.JENIS_PG, _PECAHAN_TINGKAT, (5, 6),
                _sampler_pecahan_sisa, _bangun_pecahan_sisa, _verifikator_pecahan_sisa),

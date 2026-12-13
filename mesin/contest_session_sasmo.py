@@ -1,7 +1,7 @@
-"""Perakit Simulasi SASMO (bank `sasmo_p3`..`sasmo_p6`): 25 soal seperti paper asli.
+"""Perakit Simulasi SASMO (bank `sasmo_p2`..`sasmo_p6`): 25 soal seperti paper asli.
 
-Section A nomor 1–15: pilihan ganda 5 opsi (A–E), urut mudah ke sulit; wajib memuat satu soal logika dan satu soal
-spasial (keduanya tingkat sulit, jadi jatuh di nomor akhir Section A seperti paper 2019–2024).
+Section A nomor 1–15: pilihan ganda 5 opsi (A–E), urut mudah ke sulit; wajib memuat satu soal logika (kelas 2: urutan
+berbaris; kelas 3–6: jujur-bohong) dan satu soal spasial (keduanya tingkat sulit, jadi jatuh di nomor akhir Section A seperti paper 2019–2024).
 Section B nomor 16–25: isian 0–9999; nomor 16 soal menghitung bangun (segitiga/persegi panjang), nomor 25
 kriptaritma, sisanya urut mudah ke sulit. Satu jenis soal paling banyak dua kali (angka berbeda), tanda tangan soal
 unik, soal dari sesi-sesi terakhir (`tanda_terlarang`) tidak dipakai ulang. Tiap topik minimal dua soal dan Penalaran
@@ -28,6 +28,7 @@ MAKS_PAKAI_JENIS = 2
 MIN_PER_TOPIK = 2
 MIN_NONRUTIN = 5
 WAJIB_A = ("logika_jujur", "putar_cermin")
+WAJIB_A_PER_KELAS = {2: ("urutan_baris", "putar_cermin")}   # kelas 2: logika urutan (jujur-bohong belum di P2)
 AWAL_B = ("hitung_segitiga", "hitung_persegi_panjang")
 AKHIR_B = ("kriptaritma",)
 MAKS_PERCOBAAN_RAKIT = 200
@@ -99,10 +100,15 @@ def susun_pilihan(soal: C.SoalLomba, letak: int, rng: random.Random) -> Tuple[Tu
     return pilihan, C.gambar_pilihan(soal, pilihan)
 
 
-def _pilih_template(rng: random.Random, pool: Sequence[C.Template]) -> Optional[List[C.Template]]:
+def wajib_a(kelas: int) -> Tuple[str, ...]:
+    """Jenis PG yang wajib ada di bagian A untuk kelas ini (satu soal logika dan satu soal spasial)."""
+    return WAJIB_A_PER_KELAS.get(kelas, WAJIB_A)
+
+
+def _pilih_template(rng: random.Random, pool: Sequence[C.Template], kelas: int) -> Optional[List[C.Template]]:
     pg = [t for t in pool if t.jenis == C.JENIS_PG]
     isian = [t for t in pool if t.jenis == C.JENIS_ISIAN]
-    a = _ambil(rng, pg, JUMLAH_PG, WAJIB_A)
+    a = _ambil(rng, pg, JUMLAH_PG, wajib_a(kelas))
     b_awal = [t for t in isian if jenis(t) in AWAL_B]
     if a is None or not b_awal:
         return None
@@ -125,9 +131,10 @@ def rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: Abstr
     if (len(banks) != 1 or not banks <= set(D.BANK_KELAS.values())
             or {D.kelas_template(t.id) for t in pool} != {int(next(iter(banks))[len("sasmo_p"):])}):
         raise ValueError("pool Simulasi SASMO wajib template SASMO dari satu kelas")
+    kelas = D.kelas_template(pool[0].id)
     rng = random.Random(seed)
     for _ in range(MAKS_PERCOBAAN_RAKIT):
-        templates = _pilih_template(rng, pool)
+        templates = _pilih_template(rng, pool, kelas)
         if templates is None:
             continue
         soal = _bangun_unik(rng, templates, tanda_terlarang)

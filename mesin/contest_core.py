@@ -56,11 +56,11 @@ AWALAN_ID = {"bilangan": "bil_", "operasi": "ops_", "pengukuran": "ukur_", "bang
 BANK_LEVEL_1 = "lomba_level_1"
 BANK_LEVEL_2 = "lomba_level_2"
 # Bank template program lain (keputusan Pemilik 13 Des 2026): soal buatan Jagomat bergaya OSN / SASMO.
-# Bank event (osn_k, osn_p, sasmo_p3..p6) ada di `contest_bank`; template dimiliki bank program di bawah ini.
+# Bank event (osn_k, osn_p, sasmo_p2..p6) ada di `contest_bank`; template dimiliki bank program di bawah ini.
 BANK_OSN = "osn"
 BANK_SASMO = "sasmo"
 # SASMO: soal berbeda per kelas, jadi template langsung dimiliki bank kelasnya (id `sasmo_p<kelas>_...`).
-BANK_SASMO_KELAS = ("sasmo_p3", "sasmo_p4", "sasmo_p5", "sasmo_p6")
+BANK_SASMO_KELAS = ("sasmo_p2", "sasmo_p3", "sasmo_p4", "sasmo_p5", "sasmo_p6")
 BANK_TEMPLATE = (BANK_LEVEL_1, BANK_LEVEL_2, BANK_OSN, BANK_SASMO) + BANK_SASMO_KELAS
 
 # Topik per program. Corexis memakai `TOPIK`; OSN = lima topik silabus Puspresnas; SASMO = lima kelompok riset SASMO.

@@ -1,4 +1,4 @@
-"""Katalog template Simulasi SASMO (bank per kelas `sasmo_p3`..`sasmo_p6`), dikumpulkan dari modul per topik.
+"""Katalog template Simulasi SASMO (bank per kelas `sasmo_p2`..`sasmo_p6`), dikumpulkan dari modul per topik.
 
 Didaftarkan ke `contest_core.REGISTRY` sekali saat modul ini diimpor (lewat `contest_templates`), seperti modul template
 lain. Bank `sasmo_p*` baru bisa dipilih admin bila sakelar `OSN_LOMBA_SASMO` hidup (`contest_bank`).
@@ -14,11 +14,18 @@ import contest_templates_sasmo_aritmetika_b as _aritmetika_b
 import contest_templates_sasmo_cerita as _cerita
 import contest_templates_sasmo_geometri as _geometri
 import contest_templates_sasmo_nonrutin as _nonrutin
+import contest_templates_sasmo_p2 as _p2
 import contest_templates_sasmo_statistika as _statistika
 
 # Label jenis untuk Guru (halaman "Paling sering salah"), sama untuk semua kelas. Disalin ke `contest_label_jenis`
 # per id terdaftar saat template SASMO didaftarkan (tes di sana mewajibkan label hanya untuk id terdaftar).
 LABEL_JENIS = {
+    "persamaan_lambang": "Persamaan lambang buah",
+    "pola_berulang": "Bentuk ke-n pola berulang",
+    "jarak_tiang": "Jarak pohon/tiang berjajar",
+    "urutan_baris": "Urutan anak berbaris",
+    "konversi_satuan": "Konversi satuan dan uang",
+    "sarang_merpati": "Ambil tanpa melihat agar pasti",
     "digit_hilang": "Angka hilang agar habis dibagi",
     "kelipatan_hitung": "Banyak kelipatan dalam rentang",
     "digit_terakhir": "Angka satuan hasil kali/pangkat",
@@ -49,7 +56,7 @@ LABEL_JENIS = {
     "korek": "Batang korek susunan bangun",
 }
 
-MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika)
+MODUL = (_aritmetika, _aritmetika_b, _cerita, _geometri, _nonrutin, _statistika, _p2)
 
 
 def keluarga() -> Tuple[D.Keluarga, ...]:

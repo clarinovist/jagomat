@@ -14,19 +14,19 @@ import contest_core as C
 import contest_sasmo_dasar as D
 import design_tokens as T
 
-_TINGKAT_LINTASAN_GRID = {3: 3, 4: 3, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_LINTASAN_GRID = {2: 3, 3: 3, 4: 3, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 _TINGKAT_CARA_BAYAR = {3: 2, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
-_TINGKAT_PUTAR_CERMIN = {3: 2, 4: 2, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
-_TINGKAT_KUBUS_CAT = {3: 3, 4: 3, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
-_TINGKAT_KOREK = {3: 2, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_PUTAR_CERMIN = {2: 2, 3: 2, 4: 2, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_KUBUS_CAT = {2: 3, 3: 3, 4: 3, 5: 3, 6: 3}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_KOREK = {2: 2, 3: 2, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 TOPIK = "nonrutin"
 HURUF_KRIPTO = ("A", "B", "C", "D")
 
 
 # --- kriptaritma: huruf menggantikan angka, tanya nilai ABCD (isian) -------------------------
-# P3: 3 angka + 3 angka. P4: 3 angka + 3 angka + 3 angka. P5: 4 angka + 4 angka. P6: 3 angka × 1 angka.
+# P2: 2 angka + 2 angka + 2 angka. P3: 3 angka + 3 angka. P4: 3 angka + 3 angka + 3 angka. P5: 4 angka + 4 angka. P6: 3 angka × 1 angka.
 
-_KRIPTO_BENTUK = {3: ("tambah", 3, 2), 4: ("tambah", 3, 3), 5: ("tambah", 4, 2), 6: ("kali", 3, 1)}
+_KRIPTO_BENTUK = {2: ("tambah", 2, 3), 3: ("tambah", 3, 2), 4: ("tambah", 3, 3), 5: ("tambah", 4, 2), 6: ("kali", 3, 1)}
 
 
 def _tulis(angka: int, peta: Mapping[int, str]) -> str:
@@ -123,7 +123,7 @@ def _verifikator_kriptaritma(p: Mapping) -> str:
 # Jalan hanya ke kanan atau ke bawah. P3: kecil. P4: sedang. P5: satu persimpangan ditutup. P6: wajib lewat
 # satu persimpangan dan satu lagi ditutup.
 
-_GRID_UKURAN = {3: ((2, 3), (2, 5)), 4: ((3, 4), (3, 5)), 5: ((3, 5), (4, 5)), 6: ((4, 5), (4, 6))}
+_GRID_UKURAN = {2: ((2, 2), (2, 4)), 3: ((2, 3), (2, 5)), 4: ((3, 4), (3, 5)), 5: ((3, 5), (4, 5)), 6: ((4, 5), (4, 6))}
 _GRID_PELUANG_TUTUP_P4 = 2   # P4: satu dari dua soal memakai persimpangan ditutup
 
 
@@ -334,9 +334,9 @@ def _verifikator_logika_jujur(p: Mapping) -> str:
 
 
 KELUARGA = (
-    D.Keluarga("kriptaritma", TOPIK, C.JENIS_ISIAN, 3, (3, 4, 5, 6),
+    D.Keluarga("kriptaritma", TOPIK, C.JENIS_ISIAN, 3, (2, 3, 4, 5, 6),
                _sampler_kriptaritma, _bangun_kriptaritma, _verifikator_kriptaritma),
-    D.Keluarga("lintasan_grid", TOPIK, C.JENIS_ISIAN, _TINGKAT_LINTASAN_GRID, (3, 4, 5, 6),
+    D.Keluarga("lintasan_grid", TOPIK, C.JENIS_ISIAN, _TINGKAT_LINTASAN_GRID, (2, 3, 4, 5, 6),
                _sampler_lintasan_grid, _bangun_lintasan_grid, _verifikator_lintasan_grid),
     D.Keluarga("cara_bayar", TOPIK, C.JENIS_ISIAN, _TINGKAT_CARA_BAYAR, (3, 4, 5, 6),
                _sampler_cara_bayar, _bangun_cara_bayar, _verifikator_cara_bayar),
@@ -362,7 +362,8 @@ TRANSFORMASI = {
     "cermin_diagonal_lain": "dicerminkan terhadap garis miring kanan atas–kiri bawah",
     "tetap": "tidak diubah",
 }
-_TANYA_TRANSFORMASI = {3: ("cermin_kiri_kanan", "cermin_atas_bawah", "putar_setengah"),
+_TANYA_TRANSFORMASI = {2: ("cermin_kiri_kanan", "cermin_atas_bawah", "putar_setengah"),
+                       3: ("cermin_kiri_kanan", "cermin_atas_bawah", "putar_setengah"),
                        4: ("putar_seperempat_kanan", "cermin_atas_bawah", "cermin_kiri_kanan"),
                        5: ("putar_seperempat_kiri", "cermin_atas_bawah", "putar_seperempat_kanan"),
                        6: ("cermin_diagonal", "putar_seperempat_kiri", "cermin_diagonal_lain")}
@@ -456,12 +457,14 @@ def _verifikator_putar_cermin(p: Mapping) -> str:
 # --- kubus_cat: balok dari kubus kecil dicat di luar, hitung kubus dengan k sisi tercat (isian) --
 
 def _sampler_kubus_cat(rng, kelas: int) -> Dict:
-    if kelas == 3:
+    if kelas == 2:
+        a, b, c = sorted((rng.randint(2, 3), rng.randint(2, 5), rng.randint(3, 5)))
+    elif kelas == 3:
         a, b, c = sorted((rng.randint(2, 4), rng.randint(3, 5), rng.randint(3, 5)))
     else:
         a, b, c = sorted((rng.randint(2, 6), rng.randint(3, 6), rng.randint(3, 7)))
     tanpa_alas = kelas >= 5 and rng.randrange(2) == 0
-    k = rng.randint(0, 3)
+    k = rng.randint(2, 3) if kelas == 2 else rng.randint(0, 3)   # P2: pojok (3 sisi) atau rusuk (2 sisi)
     p = {"kelas": kelas, "ukuran": [a, b, c], "tanpa_alas": tanpa_alas, "k": k}
     if int(_verifikator_kubus_cat(p)) == 0:
         raise C.ParameterTidakSah("tidak ada kubus dengan sisi tercat sebanyak itu")
@@ -501,14 +504,14 @@ def _verifikator_kubus_cat(p: Mapping) -> str:
 
 
 # --- korek: batang korek untuk susunan persegi atau segitiga (isian) --------------------------
-# P3: persegi berjajar satu baris. P4: segitiga berjajar atau persegi dua baris. P5: kisi m × n persegi.
+# P2: persegi berjajar satu baris (sedikit). P3: persegi berjajar satu baris. P4: segitiga berjajar atau persegi dua baris. P5: kisi m × n persegi.
 # P6: kebalikannya, dari banyak batang ke banyak persegi berjajar paling banyak.
 
 def _sampler_korek(rng, kelas: int) -> Dict:
-    bentuk = {3: "persegi_baris", 4: rng.choice(("segitiga_baris", "persegi_dua")), 5: "kisi",
+    bentuk = {2: "persegi_baris", 3: "persegi_baris", 4: rng.choice(("segitiga_baris", "persegi_dua")), 5: "kisi",
               6: rng.choice(("kisi", "balik"))}[kelas]
     p = {"kelas": kelas, "bentuk": bentuk, "nama": rng.randrange(len(C.NAMA_ANAK)),
-         "n": rng.randint(5, 30), "m": rng.randint(2, 6) if bentuk == "kisi" else 1}
+         "n": rng.randint(3, 12) if kelas == 2 else rng.randint(5, 30), "m": rng.randint(2, 6) if bentuk == "kisi" else 1}
     if bentuk == "balik":
         p["batang"] = rng.randint(40, 200)
     return p
@@ -584,10 +587,10 @@ def _verifikator_korek(p: Mapping) -> str:
 
 
 KELUARGA = KELUARGA + (
-    D.Keluarga("putar_cermin", TOPIK, C.JENIS_PG, _TINGKAT_PUTAR_CERMIN, (3, 4, 5, 6),
+    D.Keluarga("putar_cermin", TOPIK, C.JENIS_PG, _TINGKAT_PUTAR_CERMIN, (2, 3, 4, 5, 6),
                _sampler_putar_cermin, _bangun_putar_cermin, _verifikator_putar_cermin),
-    D.Keluarga("kubus_cat", TOPIK, C.JENIS_ISIAN, _TINGKAT_KUBUS_CAT, (3, 4, 5, 6),
+    D.Keluarga("kubus_cat", TOPIK, C.JENIS_ISIAN, _TINGKAT_KUBUS_CAT, (2, 3, 4, 5, 6),
                _sampler_kubus_cat, _bangun_kubus_cat, _verifikator_kubus_cat),
-    D.Keluarga("korek", TOPIK, C.JENIS_ISIAN, _TINGKAT_KOREK, (3, 4, 5, 6),
+    D.Keluarga("korek", TOPIK, C.JENIS_ISIAN, _TINGKAT_KOREK, (2, 3, 4, 5, 6),
                _sampler_korek, _bangun_korek, _verifikator_korek),
 )

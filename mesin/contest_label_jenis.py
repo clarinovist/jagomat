@@ -260,7 +260,7 @@ LABEL_JENIS: Dict[str, str] = {
     "osn_sta_takaran_isian": "OSN: Takaran berantai (isian)",
 }
 
-# SASMO (bank kelas sasmo_p3..p6): satu label per jenis untuk semua kelas, disusun dari katalog SASMO.
+# SASMO (bank kelas sasmo_p2..p6): satu label per jenis untuk semua kelas, disusun dari katalog SASMO.
 import contest_templates  # noqa: E402,F401  (registry lengkap dulu; SASMO mendaftar lewat contest_templates)
 import contest_templates_sasmo as _sasmo  # noqa: E402
 

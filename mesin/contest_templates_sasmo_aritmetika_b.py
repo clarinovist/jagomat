@@ -14,9 +14,10 @@ TOPIK = "aritmetika"
 KOTAK = "□"
 
 
-# --- barisan: suku hilang di kotak, atau suku ke-N (PG, P3-P6) ---------------------------------------
-_BARISAN_TINGKAT = {3: 1, 4: 1, 5: 1, 6: 1}
-_BARISAN_ATURAN = {3: ("aritmetika", "selang"), 4: ("bertingkat",), 5: ("jumlah_dua", "kali_tambah"),
+# --- barisan: suku hilang di kotak, atau suku ke-N (PG, P2-P6) ---------------------------------------
+_BARISAN_TINGKAT = {2: 1, 3: 1, 4: 1, 5: 1, 6: 1}
+_BARISAN_ATURAN = {2: ("aritmetika", "selang"), 3: ("aritmetika", "selang"), 4: ("bertingkat",),
+                   5: ("jumlah_dua", "kali_tambah"),
                    6: ("dua_barisan", "bertingkat")}
 _BARISAN_N = {4: (8, 14), 6: (40, 60)}  # kelas: rentang N untuk suku ke-N
 _BARISAN_POSISI = {"aritmetika": (1, 4), "selang": (1, 4), "jumlah_dua": (2, 5),
@@ -210,15 +211,16 @@ def _bangun_barisan(p: Mapping) -> C.SoalLomba:
                   str(kunci), D.ambil_pengecoh(str(kunci), kandidat), _pembahasan_barisan(p, suku, kunci))
 
 
-# --- hitung_trik: hitung cepat dengan pengelompokan (PG, P3-P6, tingkat 1) -----------------------------
+# --- hitung_trik: hitung cepat dengan pengelompokan (PG, P2-P6, tingkat 1) -----------------------------
 _HITUNG_TINGKAT = 1
 # kelas: ((rentang m), (rentang d), (rentang suku terakhir)) untuk pola tanda berulang
-_TANDA_RENTANG = {3: ((5, 10), (2, 5), (1, 9)), 4: ((10, 25), (3, 9), (1, 19)),
+_TANDA_RENTANG = {2: ((3, 6), (1, 3), (1, 9)), 3: ((5, 10), (2, 5), (1, 9)), 4: ((10, 25), (3, 9), (1, 19)),
                   5: ((25, 50), (5, 12), (1, 49)), 6: ((50, 100), (8, 25), (1, 99))}
 _KALI_PASANGAN = {100: ((25, 4), (50, 2), (5, 20)), 1000: ((125, 8), (250, 4), (500, 2))}
 _KALI_PRODUK = {3: 100, 4: 100, 5: 1000, 6: 1000}
+_HITUNG_JENIS = {2: ("tanda", "saling")}   # kelas 2 belum perkalian bersusun; kelas lain semua jenis
 # kelas: (banyak pasangan min, maks, batas nilai bawah, batas nilai atas)
-_SALING_RENTANG = {3: (1, 2, 10, 99), 4: (2, 3, 20, 200), 5: (2, 4, 100, 500), 6: (3, 4, 100, 999)}
+_SALING_RENTANG = {2: (1, 2, 10, 50), 3: (1, 2, 10, 99), 4: (2, 3, 20, 200), 5: (2, 4, 100, 500), 6: (3, 4, 100, 999)}
 
 
 def _sampler_tanda(rng, kelas: int) -> Dict:
@@ -245,7 +247,7 @@ def _sampler_saling(rng, kelas: int) -> Dict:
 
 
 def _sampler_hitung_trik(rng, kelas: int) -> Dict:
-    jenis = rng.choice(("tanda", "kali", "saling"))
+    jenis = rng.choice(_HITUNG_JENIS.get(kelas, ("tanda", "kali", "saling")))
     return {"tanda": _sampler_tanda, "kali": _sampler_kali, "saling": _sampler_saling}[jenis](rng, kelas)
 
 
@@ -356,11 +358,12 @@ def _bangun_hitung_trik(p: Mapping) -> C.SoalLomba:
                   D.ambil_pengecoh(str(kunci), kandidat), langkah)
 
 
-# --- digit_halaman: angka penomoran halaman, atau kemunculan angka d (isian, P3-P6) -------------------
-_HALAMAN_TINGKAT = {3: 3, 4: 3, 5: 3, 6: 3}
-_HALAMAN_JENIS = {3: ("total",), 4: ("total",), 5: ("cari", "kemunculan"), 6: ("cari", "kemunculan")}
-_HALAMAN_N = {3: (30, 150), 4: (60, 300), 5: (100, 500), 6: (100, 999)}
-_KEMUNCULAN_N = {5: (30, 500), 6: (200, 2100)}
+# --- digit_halaman: angka penomoran halaman, atau kemunculan angka d (isian, P2-P6) -------------------
+_HALAMAN_TINGKAT = {2: 3, 3: 3, 4: 3, 5: 3, 6: 3}
+_HALAMAN_JENIS = {2: ("total", "kemunculan"), 3: ("total",), 4: ("total",), 5: ("cari", "kemunculan"),
+                  6: ("cari", "kemunculan")}
+_HALAMAN_N = {2: (12, 60), 3: (30, 150), 4: (60, 300), 5: (100, 500), 6: (100, 999)}
+_KEMUNCULAN_N = {2: (20, 100), 5: (30, 500), 6: (200, 2100)}
 _PANGKAT_TEMPAT = ((1, "satuan"), (10, "puluhan"), (100, "ratusan"), (1000, "ribuan"))
 
 
@@ -476,10 +479,10 @@ def _bangun_digit_halaman(p: Mapping) -> C.SoalLomba:
 
 
 KELUARGA = (
-    D.Keluarga("barisan", TOPIK, C.JENIS_PG, _BARISAN_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("barisan", TOPIK, C.JENIS_PG, _BARISAN_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_barisan, _bangun_barisan, _verifikator_barisan),
-    D.Keluarga("hitung_trik", TOPIK, C.JENIS_PG, _HITUNG_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("hitung_trik", TOPIK, C.JENIS_PG, _HITUNG_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_hitung_trik, _bangun_hitung_trik, _verifikator_hitung_trik),
-    D.Keluarga("digit_halaman", TOPIK, C.JENIS_ISIAN, _HALAMAN_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("digit_halaman", TOPIK, C.JENIS_ISIAN, _HALAMAN_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_digit_halaman, _bangun_digit_halaman, _verifikator_digit_halaman),
 )

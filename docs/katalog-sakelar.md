@@ -85,7 +85,7 @@ Bukan sakelar admin; diatur di konfigurasi server.
 | `OSN_LEMBAGA_ANTREAN` | Lembaga penampung akun anak pendaftar (syarat `DAFTAR_AKUN_ANAK`) | terisi |
 | `PENDAMPING_AKTIF` | Sisa gerbang Pendamping AI (fitur sudah dicabut 3 Des) | `0` |
 | `OSN_PG_TANPA_PETUNJUK_EKSAK` | Sembunyikan petunjuk isian eksak di cetak pilihan ganda | tidak diisi (mati) |
-| `OSN_LOMBA_SASMO` | Bank lomba SASMO kelas 3–6 (5 pilihan) bisa dipilih untuk event; hanya `"1"` yang menyalakan. Jangan dinyalakan sebelum pin recovery memahami 5 pilihan (image lama crash di sesi 5 pilihan) | belum ada (mati) |
+| `OSN_LOMBA_SASMO` | Bank lomba SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event; hanya `"1"` yang menyalakan. Jangan dinyalakan sebelum pin recovery memahami 5 pilihan (image lama crash di sesi 5 pilihan) | belum ada (mati) |
 
 ## Cara mengecek nilai produksi
 

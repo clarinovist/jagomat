@@ -14,25 +14,25 @@ import contest_sasmo_dasar as D
 import contest_svg_common as G
 import design_tokens as T
 
-_TINGKAT_DIAGRAM_BATANG = {3: 1, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
-_TINGKAT_DADU = {3: 2, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_DIAGRAM_BATANG = {2: 1, 3: 1, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_DADU = {2: 2, 3: 2, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 TOPIK = "statistika"
 BENDA = ("apel", "jeruk", "mangga", "pisang", "salak")
 BATANG_LEBAR, BATANG_TINGGI = 360, 250
 BATANG_KIRI, BATANG_ATAS, BATANG_BAWAH = 50, 20, 210
-LANGKAH_SKALA = {3: (1, 2), 4: (2, 5), 5: (5, 10), 6: (10, 20)}
+LANGKAH_SKALA = {2: (1,), 3: (1, 2), 4: (2, 5), 5: (5, 10), 6: (10, 20)}
 BANYAK_KISI = 8
 
 
 # --- diagram_batang: baca diagram lalu hitung (isian) ---------------------------------------
-# P3: jumlah semua / selisih. P4: selisih terbesar-terkecil, skala 2 atau 5. P5: total harga (nilai × harga).
+# P2: jumlah / selisih, skala 1. P3: jumlah semua / selisih. P4: selisih terbesar-terkecil, skala 2 atau 5. P5: total harga (nilai × harga).
 # P6: rata-rata (dibuat bulat) atau batang yang hilang dari total.
 
 def _sampler_diagram_batang(rng, kelas: int) -> Dict:
     banyak = 4 if kelas <= 4 else 5
     skala = rng.choice(LANGKAH_SKALA[kelas])
     nilai = [skala * rng.randint(1, BANYAK_KISI) for _ in range(banyak)]
-    tanya = {3: rng.choice(("jumlah", "selisih")), 4: rng.choice(("selisih_ekstrem", "jumlah")),
+    tanya = {2: rng.choice(("jumlah", "selisih")), 3: rng.choice(("jumlah", "selisih")), 4: rng.choice(("selisih_ekstrem", "jumlah")),
              5: rng.choice(("kantong", "selisih_ekstrem")), 6: rng.choice(("rata", "hilang"))}[kelas]
     p = {"kelas": kelas, "nilai": nilai, "skala": skala, "tanya": tanya, "nama": rng.randrange(len(C.NAMA_ANAK)),
          "a": rng.randrange(banyak), "b": rng.randrange(banyak)}
@@ -131,7 +131,7 @@ def _verifikator_diagram_batang(p: Mapping) -> str:
 
 # --- dadu: dua (atau tiga) dadu, banyak cara atau peluang (PG) -------------------------------
 
-_SYARAT_DADU = {3: ("jumlah", "lebih", "kurang", "selisih"), 4: ("jumlah", "lebih", "kurang", "selisih", "kali"),
+_SYARAT_DADU = {2: ("jumlah", "selisih", "lebih", "kurang"), 3: ("jumlah", "lebih", "kurang", "selisih"), 4: ("jumlah", "lebih", "kurang", "selisih", "kali"),
                 5: ("jumlah", "lebih", "kurang", "selisih", "kali"), 6: ("jumlah", "lebih", "kurang")}
 
 
@@ -237,8 +237,8 @@ def _verifikator_dadu(p: Mapping) -> str:
 
 
 KELUARGA = (
-    D.Keluarga("diagram_batang", TOPIK, C.JENIS_ISIAN, _TINGKAT_DIAGRAM_BATANG, (3, 4, 5, 6),
+    D.Keluarga("diagram_batang", TOPIK, C.JENIS_ISIAN, _TINGKAT_DIAGRAM_BATANG, (2, 3, 4, 5, 6),
                _sampler_diagram_batang, _bangun_diagram_batang, _verifikator_diagram_batang),
-    D.Keluarga("dadu", TOPIK, C.JENIS_PG, _TINGKAT_DADU, (3, 4, 5, 6),
+    D.Keluarga("dadu", TOPIK, C.JENIS_PG, _TINGKAT_DADU, (2, 3, 4, 5, 6),
                _sampler_dadu, _bangun_dadu, _verifikator_dadu),
 )

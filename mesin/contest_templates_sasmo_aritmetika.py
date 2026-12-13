@@ -106,13 +106,14 @@ def _verifikator_digit_hilang(p: Mapping) -> str:
 
 
 # --- kelipatan_hitung: banyak bilangan dari a sampai b (termasuk a dan b) yang habis dibagi (PG) ---
-# P3-P4: habis dibagi m. P5: habis dibagi m atau n. P6: habis dibagi m, tetapi tidak habis dibagi n.
+# P2-P4: habis dibagi m. P5: habis dibagi m atau n. P6: habis dibagi m, tetapi tidak habis dibagi n.
 
-_KELIPATAN_TINGKAT = {3: 1, 4: 1, 5: 1, 6: 1}
+_KELIPATAN_TINGKAT = {2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
 _KELIPATAN_A_MAKS = 50
 _KELIPATAN_KUNCI_MIN = 2
 # kelas: (mode, rentang m/n, rentang batas atas b)
 _KELIPATAN_ATURAN = {
+    2: ("m", (2, 5), (51, 100)),
     3: ("m", (2, 9), (60, 200)),
     4: ("m", (3, 12), (100, 500)),
     5: ("atau", (3, 12), (100, 500)),
@@ -360,7 +361,7 @@ def _verifikator_teleskopik(p: Mapping) -> str:
 KELUARGA = (
     D.Keluarga("digit_hilang", TOPIK, C.JENIS_PG, 2, (3, 4, 5, 6),
                _sampler_digit_hilang, _bangun_digit_hilang, _verifikator_digit_hilang),
-    D.Keluarga("kelipatan_hitung", TOPIK, C.JENIS_PG, _KELIPATAN_TINGKAT, (3, 4, 5, 6),
+    D.Keluarga("kelipatan_hitung", TOPIK, C.JENIS_PG, _KELIPATAN_TINGKAT, (2, 3, 4, 5, 6),
                _sampler_kelipatan_hitung, _bangun_kelipatan_hitung, _verifikator_kelipatan_hitung),
     D.Keluarga("digit_terakhir", TOPIK, C.JENIS_ISIAN, _DIGIT_TERAKHIR_TINGKAT, (5, 6),
                _sampler_digit_terakhir, _bangun_digit_terakhir, _verifikator_digit_terakhir),

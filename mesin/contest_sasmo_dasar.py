@@ -1,9 +1,9 @@
-"""Dasar template Simulasi SASMO (P3–P6): kelas, bank, topik, pengecoh, pembuat soal, dan pendaftar keluarga.
+"""Dasar template Simulasi SASMO (P2–P6): kelas, bank, topik, pengecoh, pembuat soal, dan pendaftar keluarga.
 
 Format SASMO (25 soal, PG 5 opsi A–E, isian 0–9999, skor awal 15 dengan +2/−1 dan +4, maks 85) dan perakitnya
 diatur lapisan format per bank (`contest_format_bank`) dan `contest_session_sasmo`. Modul ini hanya menyiapkan
 soal: satu keluarga = satu generator dengan kenop kelas, dipecah menjadi satu `Template` per kelas
-(bank template per kelas `sasmo_p3`..`sasmo_p6` milik `contest_core`, id `sasmo_p<kelas>_<nama>`). Soal orisinal berparameter dari analisis jenis
+(bank template per kelas `sasmo_p2`..`sasmo_p6` milik `contest_core`, id `sasmo_p<kelas>_<nama>`). Soal orisinal berparameter dari analisis jenis
 soal 2019–2024 (riset lokal), bukan salinan soal berhak cipta. Murni: tanpa DB, jaringan, atau LLM.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Callable, Dict, Mapping, Sequence, Tuple, Union
 
 import contest_core as C
 
-KELAS = (3, 4, 5, 6)
+KELAS = (2, 3, 4, 5, 6)
 BANK_KELAS: Dict[int, str] = {int(b[len("sasmo_p"):]): b for b in C.BANK_SASMO_KELAS}   # bank template per kelas
 AWALAN_ID = C.AWALAN_BANK[C.BANK_SASMO]   # "sasmo_"; per kelas "sasmo_p<kelas>_" (C.AWALAN_BANK)
 TOPIK = C.TOPIK_SASMO

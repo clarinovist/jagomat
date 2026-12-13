@@ -11,9 +11,9 @@ from typing import Dict, List, Mapping
 import contest_core as C
 import contest_sasmo_dasar as D
 
-_TINGKAT_KALENDER_HARI = {3: 2, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
-_TINGKAT_HITUNG_SEGITIGA = {3: 1, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
-_TINGKAT_HITUNG_PERSEGI_PANJANG = {3: 1, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_KALENDER_HARI = {2: 2, 3: 2, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_HITUNG_SEGITIGA = {2: 2, 3: 1, 4: 1, 5: 1, 6: 1}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
+_TINGKAT_HITUNG_PERSEGI_PANJANG = {2: 3, 3: 1, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 _TINGKAT_LUAS_ARSIR = {3: 1, 4: 2, 5: 2, 6: 2}   # relatif terhadap kelas (Latihan butuh tiap tingkat)
 TOPIK = "geometri"
 HARI = ("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
@@ -23,9 +23,9 @@ TAHUN = (2025, 2035)
 
 
 # --- kalender_hari: hari apa pada tanggal lain (PG) -----------------------------------------
-# P3: selisih 8–40 hari. P4: 40–150 hari. P5: 150–400 hari. P6: 400–1500 hari (melewati tahun kabisat).
+# P2: selisih 2–20 hari. P3: selisih 8–40 hari. P4: 40–150 hari. P5: 150–400 hari. P6: 400–1500 hari (melewati tahun kabisat).
 
-_KALENDER_SELISIH = {3: (8, 40), 4: (40, 150), 5: (150, 400), 6: (400, 1500)}
+_KALENDER_SELISIH = {2: (2, 20), 3: (8, 40), 4: (40, 150), 5: (150, 400), 6: (400, 1500)}
 
 
 def _tanggal(teks_iso: str) -> datetime.date:
@@ -87,9 +87,14 @@ def _verifikator_kalender_hari(p: Mapping) -> str:
     return HARI[hari]
 
 
-# --- jam: selang waktu (P3–P4) atau sudut jarum jam (P5–P6) (PG) -----------------------------
+# --- jam: selang waktu (P2–P4) atau sudut jarum jam (P5–P6) (PG) -----------------------------
+# P2: menit kelipatan 15 dan lama paling lama 2 jam 45 menit (jam setengah/seperempat).
 
 def _sampler_jam(rng, kelas: int) -> Dict:
+    if kelas == 2:
+        return {"kelas": kelas, "mode": "selang", "jam": rng.randint(6, 15), "menit": rng.randrange(0, 60, 15),
+                "lama_jam": rng.randint(1, 2), "lama_menit": rng.randrange(15, 60, 15),
+                "nama": rng.randrange(len(C.NAMA_ANAK))}
     if kelas <= 4:
         return {"kelas": kelas, "mode": "selang", "jam": rng.randint(6, 15), "menit": rng.randrange(5, 60, 5),
                 "lama_jam": rng.randint(1, 3), "lama_menit": rng.randrange(15, 60, 5),
@@ -175,12 +180,12 @@ def _verifikator_jam(p: Mapping) -> str:
     return str(min(beda, 720 - beda) // 2)
 
 
-_TINGKAT_JAM = {3: 1, 4: 2, 5: 2, 6: 2}
+_TINGKAT_JAM = {2: 1, 3: 1, 4: 2, 5: 2, 6: 2}
 
 KELUARGA = (
-    D.Keluarga("kalender_hari", TOPIK, C.JENIS_PG, _TINGKAT_KALENDER_HARI, (3, 4, 5, 6),
+    D.Keluarga("kalender_hari", TOPIK, C.JENIS_PG, _TINGKAT_KALENDER_HARI, (2, 3, 4, 5, 6),
                _sampler_kalender_hari, _bangun_kalender_hari, _verifikator_kalender_hari),
-    D.Keluarga("jam", TOPIK, C.JENIS_PG, _TINGKAT_JAM, (3, 4, 5, 6), _sampler_jam, _bangun_jam, _verifikator_jam),
+    D.Keluarga("jam", TOPIK, C.JENIS_PG, _TINGKAT_JAM, (2, 3, 4, 5, 6), _sampler_jam, _bangun_jam, _verifikator_jam),
 )
 
 
@@ -201,7 +206,7 @@ SEG_LEBAR, SEG_TINGGI = 360, 235
 # Garis dari puncak membagi alas; garis mendatar memotong kedua sisi. Banyak segitiga dihitung verifikator
 # dengan memeriksa semua tiga titik yang tiap pasangnya terhubung satu garis tergambar.
 
-_SEG_UKURAN = {3: ((1, 4), (0, 1)), 4: ((2, 4), (1, 2)), 5: ((3, 5), (1, 3)), 6: ((4, 6), (2, 3))}
+_SEG_UKURAN = {2: ((1, 3), (0, 1)), 3: ((1, 4), (0, 1)), 4: ((2, 4), (1, 2)), 5: ((3, 5), (1, 3)), 6: ((4, 6), (2, 3))}
 
 
 def _sampler_hitung_segitiga(rng, kelas: int) -> Dict:
@@ -259,7 +264,7 @@ def _verifikator_hitung_segitiga(p: Mapping) -> str:
 # --- hitung_persegi_panjang: banyak persegi panjang (atau persegi) dalam kisi (isian) ---------
 
 PP_SEL, PP_X0, PP_Y0 = 40, 20, 20
-_PP_UKURAN = {3: ((1, 1), (3, 7)), 4: ((2, 2), (2, 5)), 5: ((2, 3), (3, 5)), 6: ((3, 4), (3, 5))}
+_PP_UKURAN = {2: ((1, 1), (2, 5)), 3: ((1, 1), (3, 7)), 4: ((2, 2), (2, 5)), 5: ((2, 3), (3, 5)), 6: ((3, 4), (3, 5))}
 
 
 def _sampler_hitung_persegi_panjang(rng, kelas: int) -> Dict:
@@ -409,9 +414,9 @@ def _verifikator_luas_arsir(p: Mapping) -> str:
 
 
 KELUARGA = KELUARGA + (
-    D.Keluarga("hitung_segitiga", TOPIK, C.JENIS_ISIAN, _TINGKAT_HITUNG_SEGITIGA, (3, 4, 5, 6),
+    D.Keluarga("hitung_segitiga", TOPIK, C.JENIS_ISIAN, _TINGKAT_HITUNG_SEGITIGA, (2, 3, 4, 5, 6),
                _sampler_hitung_segitiga, _bangun_hitung_segitiga, _verifikator_hitung_segitiga),
-    D.Keluarga("hitung_persegi_panjang", TOPIK, C.JENIS_ISIAN, _TINGKAT_HITUNG_PERSEGI_PANJANG, (3, 4, 5, 6),
+    D.Keluarga("hitung_persegi_panjang", TOPIK, C.JENIS_ISIAN, _TINGKAT_HITUNG_PERSEGI_PANJANG, (2, 3, 4, 5, 6),
                _sampler_hitung_persegi_panjang, _bangun_hitung_persegi_panjang,
                _verifikator_hitung_persegi_panjang),
     D.Keluarga("luas_arsir", TOPIK, C.JENIS_ISIAN, _TINGKAT_LUAS_ARSIR, (3, 4, 5, 6),

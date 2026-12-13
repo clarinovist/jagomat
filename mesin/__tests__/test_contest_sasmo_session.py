@@ -30,7 +30,7 @@ def test_susunan_section(sesi_kelas):
         assert [x.soal.tingkat for x in a] == sorted(x.soal.tingkat for x in a)
         assert [x.soal.tingkat for x in b[1:-1]] == sorted(x.soal.tingkat for x in b[1:-1])
         assert _jenis(b[0]) in R.AWAL_B and _jenis(b[-1]) in R.AKHIR_B
-        assert {"logika_jujur", "putar_cermin"} <= {_jenis(x) for x in a}
+        assert set(R.wajib_a(D.kelas_template(a[0].soal.template_id))) <= {_jenis(x) for x in a}
 
 
 def test_lima_opsi_kunci_dan_posisi_seimbang(sesi_kelas):
