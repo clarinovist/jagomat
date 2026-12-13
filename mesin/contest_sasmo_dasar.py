@@ -26,42 +26,14 @@ LABEL_TOPIK = {
     "statistika": "Data & Peluang",
     "nonrutin": "Penalaran Non-rutin",
 }
-JUMLAH_PENGECOH = 4        # PG SASMO 5 opsi: kunci + 4 pengecoh
-BATAS_ISIAN = 9999         # isian SASMO: bilangan bulat 0000–9999
-MAKS_KUNCI = 60            # sama dengan batas kunci di contest_core._validasi_kunci
-BATAS_NILAI_PG = BATAS_ISIAN   # bank SASMO: semua angka (kunci dan pengecoh PG) 0..9999 (C.rentang_nilai)
-MAKS_TEKS = C.MAKS_TEKS
-MAKS_LANGKAH = C.MAKS_LANGKAH
-
-
-def _normal(teks: str) -> str:
-    return " ".join(str(teks).split()).casefold()
-
-
-def _bilangan_wajar(teks: str) -> bool:
-    return teks.isdigit() and (teks == "0" or not teks.startswith("0")) and int(teks) <= BATAS_NILAI_PG
+JUMLAH_PILIHAN = C.jumlah_pilihan(C.BANK_SASMO_KELAS[0])   # PG SASMO 5 opsi A–E (C.PILIHAN_PER_BANK)
+JUMLAH_PENGECOH = C.jumlah_pengecoh(C.BANK_SASMO_KELAS[0])
+BATAS_ISIAN = C.rentang_nilai(C.BANK_SASMO_KELAS[0])[1]         # isian SASMO: bilangan bulat 0–9999
 
 
 def ambil_pengecoh(kunci: str, kandidat: Sequence[C.Pengecoh]) -> Tuple[C.Pengecoh, ...]:
-    """Empat pengecoh pertama yang sah dari `kandidat` (urut prioritas kesalahan paling khas).
-
-    Membuang kandidat yang sama dengan kunci atau kembar setelah normalisasi; bila kunci bilangan, kandidat yang
-    bukan bilangan bulat wajar juga dibuang. Kurang dari empat -> `C.ParameterTidakSah` (parameter diulang),
-    jadi pengecoh tidak pernah diisi angka sembarang.
-    """
-    terpakai = {_normal(kunci)}
-    hasil = []
-    for pengecoh in kandidat:
-        nilai = _normal(pengecoh.nilai)
-        if not nilai or nilai in terpakai:
-            continue
-        if kunci.isdigit() and not _bilangan_wajar(pengecoh.nilai):
-            continue
-        terpakai.add(nilai)
-        hasil.append(pengecoh)
-        if len(hasil) == JUMLAH_PENGECOH:
-            return tuple(hasil)
-    raise C.ParameterTidakSah(f"pengecoh sah kurang dari {JUMLAH_PENGECOH} untuk kunci {kunci!r}")
+    """Empat pengecoh pertama yang sah (`C.ambil_pengecoh` dengan aturan bank SASMO: 4 pengecoh, angka 0–9999)."""
+    return C.ambil_pengecoh(kunci, kandidat, C.BANK_SASMO_KELAS[0])
 
 
 def id_template(kelas: int, nama: str) -> str:
@@ -87,8 +59,8 @@ def nama_jenis(template_id: str) -> str:
 def soal(nama: str, p: Mapping, topik: str, jenis: str, tingkat: int, teks: str, kunci: str,
          pengecoh: Sequence[C.Pengecoh], pembahasan: Sequence[str], svg: str = "") -> C.SoalLomba:
     """SoalLomba SASMO; `p` wajib memuat `kelas`. Kunci bilangan otomatis membawa `nilai`."""
-    if kunci.isdigit() and not _bilangan_wajar(kunci):
-        raise C.ParameterTidakSah(f"kunci {kunci!r} di luar rentang angka SASMO 0-{BATAS_NILAI_PG}")
+    if kunci.isdigit() and not C.angka_sah(kunci, BANK_KELAS[p["kelas"]]):
+        raise C.ParameterTidakSah(f"kunci {kunci!r} di luar rentang angka SASMO 0-{BATAS_ISIAN}")
     nilai = int(kunci) if kunci.isdigit() else None
     return C.SoalLomba(template_id=id_template(p["kelas"], nama), topik=topik, jenis=jenis, tingkat=tingkat,
                        teks=teks, svg=svg, kunci=kunci, pengecoh=tuple(pengecoh), pembahasan=tuple(pembahasan),
@@ -149,62 +121,23 @@ def template_keluarga(keluarga: Keluarga) -> Tuple[C.Template, ...]:
     return tuple(hasil)
 
 
-def validasi_soal(s: C.SoalLomba) -> None:
-    """Gerbang SASMO untuk satu soal (padanan `C.validasi_soal` dengan topik, isian 0–9999, dan 4 pengecoh)."""
-    if s.topik not in TOPIK:
+def _cek_kelas(s: C.SoalLomba) -> int:
+    kelas = kelas_template(s.template_id)
+    if s.topik not in TOPIK:   # C.validasi_soal menerima semua topik program; topik per bank dicek di sini
         raise ValueError(f"topik SASMO tidak dikenal: {s.topik!r}")
-    if s.jenis not in C.JENIS or s.tingkat not in C.TINGKAT:
-        raise ValueError("jenis atau tingkat tidak dikenal")
-    if not s.template_id.startswith(AWALAN_ID):
-        raise ValueError(f"id template SASMO wajib berawalan {AWALAN_ID!r}")
-    if not isinstance(s.teks, str) or not s.teks.strip() or len(s.teks) > MAKS_TEKS:
-        raise ValueError("teks soal kosong atau terlalu panjang")
-    if "<" in s.teks or ">" in s.teks:
-        raise ValueError("teks soal tidak boleh memuat markup")
-    if not s.kunci.strip() or len(s.kunci) > MAKS_KUNCI:
-        raise ValueError(f"kunci wajib 1-{MAKS_KUNCI} karakter")
-    if not s.pembahasan or len(s.pembahasan) > MAKS_LANGKAH or any(
-            not isinstance(b, str) or not b.strip() for b in s.pembahasan):
-        raise ValueError("pembahasan wajib 1-8 langkah tidak kosong")
-    if s.jenis == C.JENIS_ISIAN:
-        if not (s.kunci.isdigit() and _bilangan_wajar(s.kunci) and int(s.kunci) <= BATAS_ISIAN):
-            raise ValueError(f"kunci isian wajib bilangan bulat 0-{BATAS_ISIAN}: {s.kunci!r}")
-        if s.pengecoh:
-            raise ValueError("isian tidak punya pengecoh")
-    else:
-        if len(s.pengecoh) != JUMLAH_PENGECOH:
-            raise ValueError(f"PG SASMO wajib {JUMLAH_PENGECOH} pengecoh")
-        semua = [_normal(s.kunci)] + [_normal(x.nilai) for x in s.pengecoh]
-        if len(set(semua)) != len(semua):
-            raise ValueError("pilihan kembar")
-        if any(not x.kesalahan.strip() for x in s.pengecoh):
-            raise ValueError("pengecoh wajib punya hipotesis kesalahan")
-        if s.kunci.isdigit() and not _bilangan_wajar(s.kunci):
-            raise ValueError(f"kunci PG di luar rentang angka SASMO: {s.kunci!r}")
-        if s.kunci.isdigit() and any(not _bilangan_wajar(x.nilai) for x in s.pengecoh):
-            raise ValueError("pengecoh kunci bilangan wajib bilangan bulat wajar")
-    if s.kunci.isdigit() and s.nilai != int(s.kunci):
-        raise ValueError("nilai wajib sama dengan kunci")
     data = json.loads(s.parameter)
-    if not isinstance(data, dict) or C.kanonik(data) != s.parameter or data.get("kelas") not in KELAS:
-        raise ValueError("parameter harus objek JSON kanonik yang memuat kelas")
-    if s.svg:
-        C.validasi_svg(s.svg)
+    if not isinstance(data, dict) or data.get("kelas") != kelas:
+        raise ValueError("parameter soal SASMO wajib memuat kelas yang sama dengan id template")
+    return kelas
+
+
+def validasi_soal(s: C.SoalLomba) -> None:
+    """`C.validasi_soal` dengan bank kelas soal ini (5 pilihan, angka 0–9999), ditambah cek kelas di parameter."""
+    C.validasi_soal(s, BANK_KELAS[_cek_kelas(s)])
 
 
 def buat_soal(template: C.Template, rng: random.Random, maks_percobaan: int = C.MAKS_PERCOBAAN) -> C.SoalLomba:
-    """Padanan `C.buat_soal` untuk SASMO: ulang hanya saat ParameterTidakSah, soal cacat tidak ditutupi."""
-    for _ in range(maks_percobaan):
-        try:
-            p = template.sampler(rng)
-            s = template.bangun(p)
-        except C.ParameterTidakSah:
-            continue
-        if (s.template_id, s.topik, s.jenis, s.tingkat) != (template.id, template.topik, template.jenis,
-                                                           template.tingkat):
-            raise ValueError(f"soal tidak cocok dengan metadata template {template.id!r}")
-        if s.parameter != C.kanonik(p):
-            raise ValueError(f"parameter soal bukan hasil sampler {template.id!r}")
-        validasi_soal(s)
-        return s
-    raise C.GagalMembuatSoal(f"template {template.id!r} gagal setelah {maks_percobaan} percobaan")
+    """`C.buat_soal` (validasi per bank) ditambah cek kelas di parameter."""
+    s = C.buat_soal(template, rng, maks_percobaan)
+    _cek_kelas(s)
+    return s

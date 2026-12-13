@@ -157,3 +157,8 @@ LABEL_JENIS: Dict[str, str] = {
     "osn_sta_zona_waktu": "OSN: Selisih waktu dua kota dari jadwal terbang",
     "osn_sta_zona_waktu_isian": "OSN: Selisih waktu dua kota dari jadwal terbang (isian)",
 }
+
+# SASMO (bank kelas sasmo_p3..p6): satu label per jenis untuk semua kelas, disusun dari katalog SASMO.
+import contest_templates_sasmo as _sasmo  # noqa: E402
+
+LABEL_JENIS.update(_sasmo.label_per_id())

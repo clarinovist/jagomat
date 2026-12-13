@@ -75,3 +75,19 @@ def test_pool_bank_tidak_cocok_kelas_ditolak():
     pool = tuple(dataclasses.replace(t, bank="sasmo_p6") for t in S.katalog(5))
     with pytest.raises(ValueError):
         R.rakit_simulasi(2, pool)
+
+
+def test_rakit_sesi_simulasi_bank_sasmo_memakai_perakit_sasmo(monkeypatch):
+    """Jalur aplikasi: pool dari contest_bank + rakit_sesi mode Simulasi -> susunan SASMO 5 pilihan."""
+    import contest_bank
+    import contest_paket
+    import contest_session
+    monkeypatch.setenv(contest_bank.SAKELAR_SASMO, "1")
+    for bank in C.BANK_SASMO_KELAS:
+        pool = contest_bank.pool(bank)
+        sesi = contest_session.rakit_sesi(11, pool, frozenset(), mode=contest_paket.MODE_SIMULASI)
+        assert len(sesi.butir) == 25
+        assert [b.soal.jenis for b in sesi.butir] == [C.JENIS_PG] * 15 + [C.JENIS_ISIAN] * 10
+        assert all(len(b.pilihan) == 5 for b in sesi.butir[:15])
+        assert D.nama_jenis(sesi.butir[-1].soal.template_id) == "kriptaritma"
+        assert sesi == contest_session.rakit_sesi(11, pool, frozenset(), mode=contest_paket.MODE_SIMULASI)

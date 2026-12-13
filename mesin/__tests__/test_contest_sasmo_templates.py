@@ -92,7 +92,8 @@ def test_setiap_jenis_punya_label_guru():
     nama = {k.nama for k in S.keluarga()}
     assert set(S.LABEL_JENIS) == nama
     label = S.label_per_id()
-    assert set(label) == {t.id for t in KATALOG} and all(v.startswith("SASMO: ") for v in label.values())
+    assert set(label) == {t.id for t in KATALOG} and all(v.startswith("SASMO P") and len(v) <= 60 for v in label.values())
+    assert len(set(label.values())) == len(label)
 
 
 def test_kunci_pg_dan_kunci_panjang_di_luar_batas_ditolak():
@@ -101,6 +102,6 @@ def test_kunci_pg_dan_kunci_panjang_di_luar_batas_ditolak():
     with pytest.raises(ValueError):
         D.validasi_soal(dataclasses.replace(s, kunci="10000", nilai=10000))
     with pytest.raises(ValueError):
-        D.validasi_soal(dataclasses.replace(s, kunci="x" * (D.MAKS_KUNCI + 1), nilai=None))
+        D.validasi_soal(dataclasses.replace(s, kunci="x" * 61, nilai=None))
     with pytest.raises(C.ParameterTidakSah):
         D.soal("hitung_trik", {"kelas": 5}, "aritmetika", C.JENIS_ISIAN, 1, "Teks.", "10000", (), ["Langkah."])

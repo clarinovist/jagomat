@@ -187,10 +187,16 @@ FORMAT_OSN_P = FormatBank(
 )
 
 
+def _rakit_sasmo(seed, pool, tanda_terlarang, format_bank):
+    """Perakit Simulasi SASMO (bagian A/B); diimpor saat dipakai supaya tidak melingkar dengan `contest_session`."""
+    import contest_session_sasmo
+    return contest_session_sasmo.rakit_simulasi(seed, pool, tanda_terlarang, format_bank)
+
+
 def _format_sasmo(bank_id: str) -> FormatBank:
     """SASMO per kelas: Simulasi 25 soal (15 PG A-E + 10 isian 0..9999, 5 per topik), Latihan 7 PG + 3 isian.
 
-    Perakit bawaan generik; sesi SASMO memasang perakit khususnya (bagian A/B) di `perakit`.
+    Simulasi dirakit `contest_session_sasmo` (bagian A/B); sebaran 5 per topik di bawah hanya untuk perakit generik.
     """
     return FormatBank(
         id=bank_id,
@@ -202,7 +208,7 @@ def _format_sasmo(bank_id: str) -> FormatBank:
         simulasi=FormatSimulasi(
             jumlah_soal=25, sebaran=_sebaran_rata(C.TOPIK_SASMO, 5), isian_bawaan=10, isian_rentang=(10, 10),
             min_topik_isian=4, maks_isian_per_topik=3, maks_pakai_jenis=2, maks_inggris=0,
-            batas_per_tingkat=((1, (5, 12)), (2, (7, 14)), (3, (5, 11))),
+            batas_per_tingkat=((1, (5, 12)), (2, (7, 14)), (3, (5, 11))), perakit=_rakit_sasmo,
         ),
         skor_simulasi=SKOR_SASMO,      # Latihan (10 soal) tetap skor biasa, seperti OSN; skor 85 hanya Simulasi
         nama_skor="Skor SASMO",

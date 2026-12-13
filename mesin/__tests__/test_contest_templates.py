@@ -91,9 +91,10 @@ def test_pengecoh_pg_berlabel_dan_pilihan_dapat_disusun_di_semua_posisi(template
     if template.jenis != C.JENIS_PG:
         pytest.skip("isian")
     for soal in sapuan[template.id][:50]:
-        for posisi in range(4):
+        banyak = C.jumlah_pilihan(template.bank)   # 4, atau 5 untuk bank SASMO
+        for posisi in range(banyak):
             pilihan = C.susun_pilihan(soal, posisi, random.Random(posisi))
-            assert pilihan[posisi] == soal.kunci and len(set(pilihan)) == 4
+            assert pilihan[posisi] == soal.kunci and len(set(pilihan)) == banyak
 
 
 @pytest.mark.parametrize("berkas", BERKAS_TEMPLATE, ids=lambda p: p.name)

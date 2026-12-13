@@ -23,7 +23,7 @@ import contest_session as S
 JUMLAH_PG = 15
 JUMLAH_ISIAN = 10
 JUMLAH_SOAL = JUMLAH_PG + JUMLAH_ISIAN
-JUMLAH_PILIHAN = D.JUMLAH_PENGECOH + 1
+JUMLAH_PILIHAN = D.JUMLAH_PILIHAN
 MAKS_PAKAI_JENIS = 2
 MIN_PER_TOPIK = 2
 MIN_NONRUTIN = 5
@@ -91,22 +91,12 @@ def _urut_b(rng: random.Random, soal: Sequence[C.SoalLomba]) -> List[C.SoalLomba
     return [awal] + tengah + [akhir]
 
 
-def posisi_seimbang(rng: random.Random) -> List[int]:
-    posisi = [i % JUMLAH_PILIHAN for i in range(JUMLAH_PG)]
-    rng.shuffle(posisi)
-    return posisi
-
-
 def susun_pilihan(soal: C.SoalLomba, letak: int, rng: random.Random) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
-    """(pilihan, gambar pilihan) 5 opsi; kunci di `letak` (0–4), pengecoh diacak mengisi sisanya."""
-    if not 0 <= letak < JUMLAH_PILIHAN:
-        raise ValueError("posisi kunci di luar A-E")
-    lain = list(soal.pengecoh)
-    rng.shuffle(lain)
-    urut = lain[:letak] + [C.Pengecoh(soal.kunci, "", soal.kunci_svg)] + lain[letak:]
-    pilihan = tuple(x.nilai for x in urut)
-    gambar = tuple(x.svg for x in urut) if soal.kunci_svg else ("",) * JUMLAH_PILIHAN
-    return pilihan, gambar
+    """(pilihan, gambar pilihan) 5 opsi lewat `C.susun_pilihan`/`C.gambar_pilihan`; kunci di `letak` (0–4)."""
+    if len(soal.pengecoh) + 1 != JUMLAH_PILIHAN:
+        raise ValueError("PG SASMO wajib 5 pilihan")
+    pilihan = C.susun_pilihan(soal, letak, rng)
+    return pilihan, C.gambar_pilihan(soal, pilihan)
 
 
 def _pilih_template(rng: random.Random, pool: Sequence[C.Template]) -> Optional[List[C.Template]]:
@@ -124,7 +114,10 @@ def _pilih_template(rng: random.Random, pool: Sequence[C.Template]) -> Optional[
 
 def rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: AbstractSet[str] = frozenset(),
                    fmt=None) -> S.Sesi:
-    """Rakit satu Simulasi SASMO dari `pool` satu kelas. `fmt` diterima demi kontrak hook, tidak dibaca.
+    """Rakit satu Simulasi SASMO dari `pool` satu kelas.
+
+    `fmt` diterima demi kontrak hook dan tidak dibaca: susunan bagian A/B dan sebaran topik diatur modul ini
+    (sebaran 5 per topik di `FormatSimulasi` hanya dipakai perakit generik; Data & Peluang baru punya dua jenis).
 
     Semua template wajib milik satu bank kelas SASMO (`sasmo_p<kelas>`) dan id-nya dari kelas yang sama.
     """
@@ -141,7 +134,7 @@ def rakit_simulasi(seed: int, pool: Sequence[C.Template], tanda_terlarang: Abstr
         if soal is None:
             continue
         urut = _urut_a(rng, soal[:JUMLAH_PG]) + _urut_b(rng, soal[JUMLAH_PG:])
-        posisi = iter(posisi_seimbang(rng))
+        posisi = iter(C.posisi_seimbang(JUMLAH_PG, rng, JUMLAH_PILIHAN))
         butir = []
         for nomor, s in enumerate(urut, start=1):
             if s.jenis == C.JENIS_ISIAN:

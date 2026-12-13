@@ -357,7 +357,8 @@ TRANSFORMASI = {
     "cermin_diagonal_lain": "dicerminkan terhadap garis miring kanan atas–kiri bawah",
     "tetap": "tidak diubah",
 }
-_TANYA_TRANSFORMASI = {3: ("cermin_kiri_kanan", "putar_setengah"), 4: ("putar_seperempat_kanan", "cermin_atas_bawah"),
+_TANYA_TRANSFORMASI = {3: ("cermin_kiri_kanan", "cermin_atas_bawah", "putar_setengah"),
+                       4: ("putar_seperempat_kanan", "cermin_atas_bawah", "cermin_kiri_kanan"),
                        5: ("putar_seperempat_kiri", "cermin_atas_bawah", "putar_seperempat_kanan"),
                        6: ("cermin_diagonal", "putar_seperempat_kiri", "cermin_diagonal_lain")}
 _KESALAHAN_TRANSFORMASI = {

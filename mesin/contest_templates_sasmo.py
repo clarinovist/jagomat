@@ -1,7 +1,7 @@
 """Katalog template Simulasi SASMO (bank per kelas `sasmo_p3`..`sasmo_p6`), dikumpulkan dari modul per topik.
 
-Belum didaftarkan ke `contest_core.REGISTRY`: validasi soal di `contest_core` belum menerima PG 5 opsi dan kunci isian 0
-(langkah 1b sesi Bank Soal OSN). Setelah itu cukup satu baris impor di `contest_templates` yang memanggil `daftarkan()`.
+Didaftarkan ke `contest_core.REGISTRY` sekali saat modul ini diimpor (lewat `contest_templates`), seperti modul template
+lain. Bank `sasmo_p*` baru bisa dipilih admin bila sakelar `OSN_LOMBA_SASMO` hidup (`contest_bank`).
 """
 from __future__ import annotations
 
@@ -65,5 +65,8 @@ def katalog(kelas: int = 0) -> Tuple[C.Template, ...]:
 
 
 def label_per_id() -> dict:
-    """Label Guru per id template SASMO (awalan "SASMO: "), untuk blok `sasmo_` di `contest_label_jenis`."""
-    return {t.id: f"SASMO: {LABEL_JENIS[D.nama_jenis(t.id)]}" for t in katalog()}
+    """Label Guru per id template SASMO (awalan "SASMO P<kelas>: ", unik per kelas), untuk `contest_label_jenis`."""
+    return {t.id: f"SASMO P{D.kelas_template(t.id)}: {LABEL_JENIS[D.nama_jenis(t.id)]}" for t in katalog()}
+
+
+TERDAFTAR = tuple(C.daftarkan(t) for t in katalog())
