@@ -165,10 +165,25 @@ def test_skrip_satu_blok_polos_tanpa_jaringan_penyimpanan_atau_navigasi():
     assert [terlarang for terlarang in TERLARANG_SKRIP if terlarang in BODI_SKRIP] == []
 
 
-def test_css_menyembunyikan_tombol_dan_panel_dengan_atribut_hidden():
-    css = orang_tua_style_mockup.GAYA_ORTU_MOCKUP
+def _aturan_css(pemilih):
+    """Isi blok deklarasi aturan pertama yang pemilihnya memuat `pemilih` (tidak terikat spasi atau urutan pemilih)."""
+    cocok = re.search(re.escape(pemilih) + r"[^{}]*\{([^{}]*)\}", orang_tua_style_mockup.GAYA_ORTU_MOCKUP)
+    assert cocok, pemilih
+    return cocok.group(1)
 
-    assert re.search(r"\.ortu-contoh \.ortu-ai-tombol\[hidden\],\s*\.ortu-ai-lanjut\[hidden\]\s*\{\s*display: none;", css)
+
+def test_css_menyembunyikan_tombol_dan_panel_dengan_atribut_hidden():
+    assert "display: none" in _aturan_css(".ortu-contoh .ortu-ai-tombol[hidden]")
+    assert "display: none" in _aturan_css(".ortu-ai-lanjut[hidden]")
+
+
+def test_css_panel_tanpa_kabar_tidak_terlihat_dan_catatannya_tidak_dibacakan():
+    tertutup = _aturan_css(".ortu-ai-lanjut:not([data-buka])")
+
+    assert "position: absolute" in tertutup and "clip: rect(0, 0, 0, 0)" in tertutup
+    assert "display: none" in _aturan_css(".ortu-ai-lanjut:not([data-buka]) .ortu-ai-cat")
+    assert "display: grid" in _aturan_css(".ortu-ai-lanjut[data-buka]")
+    assert "content" in _aturan_css(".ortu-ai-lanjut[data-buka] .ortu-ai-ok::before")
 
 
 # --- Unit: blok contoh -------------------------------------------------------------------------
@@ -292,12 +307,15 @@ def test_galat_baca_sakelar_kartu_tetap_tampil_tanpa_tombol_dan_skrip(ortu, monk
     _nyalakan_bantu_ai(ortu)
     asli = pengaturan_les.semua
 
-    def semua_rusak(kon=None):
-        if sys._getframe(1).f_code.co_name == "_bantu_ai_aktif":
-            raise sqlite3.OperationalError("uji")
-        return asli(kon)
+    class SakelarRusak(dict):
+        """Hanya pembacaan kunci tombol ini yang gagal; pembaca sakelar lain di halaman yang sama tetap jalan."""
 
-    monkeypatch.setattr(pengaturan_les, "semua", semua_rusak)
+        def __getitem__(self, kunci):
+            if kunci == BA.KUNCI_SAKELAR:
+                raise sqlite3.OperationalError("uji")
+            return super().__getitem__(kunci)
+
+    monkeypatch.setattr(pengaturan_les, "semua", lambda kon=None: SakelarRusak(asli(kon)))
 
     isi = _halaman_raka(ortu)
 

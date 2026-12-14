@@ -10,15 +10,18 @@ Invarian: pertanyaan TIDAK PERNAH memuat nama anak, id (siswa, akun, templat), p
 
 Tampil hanya di balik sakelar `ortu_bantu_ai_aktif` (Pengaturan les, bawaan mati) yang dibaca pemanggil
 (`orang_tua_http._kartu_lomba`). Tombol dirender `hidden` dan baru ditampilkan oleh `SKRIP_BANTU_AI`, jadi tanpa
-JavaScript atau bila CSP menolak skrip tidak ada tombol mati. Skrip satu blok `<script>` polos tanpa atribut: di akun
-anak hash-nya diizinkan `web._kirim_privat` hanya bila markup persisnya ada di respons; di jalur tautan
-`web.csp_tautan` meng-hash-nya otomatis.
+JavaScript atau bila CSP menolak skrip tidak ada tombol mati. Panel kabar (`role="status"`) ikut dibuka skrip sejak
+awal tetapi tidak terlihat sampai ada kabar, supaya pembaca layar mengumumkannya. Skrip satu blok `<script>` polos tanpa
+atribut: di akun anak hash-nya diizinkan `web._kirim_privat` hanya bila markup persisnya ada di respons; di jalur
+tautan `web.csp_tautan` meng-hash-nya otomatis.
 """
 from __future__ import annotations
 
 import html
 import json
 from typing import Optional
+
+import design_tokens as T
 
 KUNCI_SAKELAR = "ortu_bantu_ai_aktif"
 COPY_TOMBOL = "Bantu jelaskan dengan AI"
@@ -85,12 +88,23 @@ def tombol(label: str, topik: str, soal, kelas: Optional[int] = None) -> str:
             f'<p class="ortu-kecil-st ortu-ai-cat">{html.escape(COPY_CATATAN)}</p></div>')
 
 
+# Skrip ini tidak punya tes otomatis di repo (CI tanpa peramban). Bila diubah, uji ulang di peramban dengan CSP asli:
+# salin berhasil (Clipboard API), cadangan `execCommand`, keduanya ditolak (kotak teks tampil dan terpilih), berhasil
+# setelah ditolak (kotak teks hilang), dan peramban tanpa `navigator.clipboard`.
 _ISI_SKRIP = """(function () {
 'use strict';
-var TERSALIN = %(tersalin)s, DITOLAK = %(ditolak)s, LABEL_TEKS = %(label)s;
-function tampil(tombol, ok, teks) {
+var TERSALIN = %(tersalin)s, DITOLAK = %(ditolak)s, LABEL_TEKS = %(label)s, UKURAN_BIDANG = %(ukuran)s;
+function panel(tombol) {
   var lanjut = tombol.nextElementSibling;
-  if (!lanjut || !lanjut.classList.contains('ortu-ai-lanjut')) return;
+  return lanjut && lanjut.classList.contains('ortu-ai-lanjut') ? lanjut : null;
+}
+function pilihSemua(bidang) {
+  bidang.select();
+  try { bidang.setSelectionRange(0, bidang.value.length); } catch (galat) { /* select() saja sudah cukup */ }
+}
+function tampil(tombol, ok, teks) {
+  var lanjut = panel(tombol);
+  if (!lanjut) return;
   var kabar = lanjut.querySelector('.ortu-ai-ok'), area = lanjut.querySelector('textarea');
   if (!kabar) return;
   if (ok && area) { area.remove(); area = null; }
@@ -101,15 +115,16 @@ function tampil(tombol, ok, teks) {
   }
   if (area) area.value = teks;
   if (ok) kabar.removeAttribute('data-gagal'); else kabar.setAttribute('data-gagal', '');
-  lanjut.hidden = false;
+  lanjut.setAttribute('data-buka', '');
   kabar.textContent = ok ? TERSALIN : DITOLAK;
-  if (area) { area.focus(); area.select(); }
+  if (area) { area.focus(); pilihSemua(area); }
 }
 function salinLama(teks) {
   var bidang = document.createElement('textarea'), asal = document.activeElement, ok = false;
   bidang.value = teks; bidang.readOnly = true;
   bidang.style.position = 'fixed'; bidang.style.top = '0'; bidang.style.left = '0'; bidang.style.opacity = '0';
-  document.body.appendChild(bidang); bidang.select();
+  bidang.style.fontSize = UKURAN_BIDANG;
+  document.body.appendChild(bidang); pilihSemua(bidang);
   try { ok = document.execCommand('copy'); } catch (galat) { ok = false; }
   bidang.remove();
   if (asal && typeof asal.focus === 'function') asal.focus();
@@ -124,11 +139,14 @@ function salin(tombol) {
   } else { cadangan(); }
 }
 Array.prototype.forEach.call(document.querySelectorAll('button[data-bantu-ai]'), function (tombol) {
+  var lanjut = panel(tombol);
   tombol.hidden = false;
+  if (lanjut) lanjut.hidden = false;
   tombol.addEventListener('click', function () { salin(tombol); });
 });
 })();""" % {"tersalin": json.dumps(COPY_TERSALIN, ensure_ascii=False),
             "ditolak": json.dumps(COPY_DITOLAK, ensure_ascii=False),
-            "label": json.dumps(COPY_LABEL_TEKS, ensure_ascii=False)}
+            "label": json.dumps(COPY_LABEL_TEKS, ensure_ascii=False),
+            "ukuran": json.dumps(T.UKURAN_BADAN_LAYAR)}
 # Satu blok polos tanpa atribut supaya hash CSP-nya sama di `web._kirim_privat` dan `web.csp_tautan`.
 SKRIP_BANTU_AI = "<script>" + _ISI_SKRIP + "</script>"

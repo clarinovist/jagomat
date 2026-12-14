@@ -99,13 +99,18 @@ GAYA_ORTU_MOCKUP = f"""
   margin-top: {T.SP_2}; cursor: pointer; }}
 .ortu-contoh .ortu-ai-tombol[hidden], .ortu-ai-lanjut[hidden] {{ display: none; }}
 .ortu-ai-tombol svg {{ flex: none; }}
-.ortu-ai-lanjut {{ display: grid; gap: {T.SP_2}; margin-top: {T.SP_2}; padding: {T.SP_2} {T.SP_3}; background: {T.LATAR_KARTU};
-  border-radius: {T.RADIUS_SEDANG}; }}
+/* Panel kabar: skrip membuka hidden-nya sejak awal supaya wadah kabar (role=status) sudah dikenal pembaca layar
+   sebelum diisi. Selama belum ada kabar (data-buka belum dipasang) panel tidak terlihat dan tidak memakan tempat. */
+.ortu-ai-lanjut:not([data-buka]) {{ position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); }}
+.ortu-ai-lanjut:not([data-buka]) .ortu-ai-cat {{ display: none; }}
+.ortu-ai-lanjut[data-buka] {{ display: grid; gap: {T.SP_2}; margin-top: {T.SP_2}; padding: {T.SP_2} {T.SP_3};
+  background: {T.LATAR_KARTU}; border-radius: {T.RADIUS_SEDANG}; }}
 .ortu-ai-ok {{ margin: 0; font-weight: 700; color: {T.ANAK_BAIK_TEKS}; }}
-.ortu-ai-ok::before {{ content: "\\2713  "; }}
+.ortu-ai-lanjut[data-buka] .ortu-ai-ok::before {{ content: "\\2713  "; }}
 .ortu-ai-ok[data-gagal] {{ color: {T.ANAK_PERHATIAN_TEKS}; }}
-.ortu-ai-ok[data-gagal]::before {{ content: ""; }}
-.ortu-ai-lanjut textarea {{ width: 100%; min-height: 7rem; resize: vertical; font: inherit; font-size: {T.UKURAN_TEKS_META};
+.ortu-ai-lanjut[data-buka] .ortu-ai-ok[data-gagal]::before {{ content: ""; }}
+.ortu-ai-lanjut textarea {{ width: 100%; min-height: 7rem; resize: vertical; font: inherit; font-size: {T.UKURAN_BADAN_LAYAR};
   padding: {T.SP_2}; border: 1px solid {T.BORDER_CATATAN}; border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU};
   color: inherit; box-sizing: border-box; }}
 .ortu-daftar-st li > span > small {{ display: block; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
