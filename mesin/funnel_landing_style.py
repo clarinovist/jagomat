@@ -176,6 +176,8 @@ GAYA_LANDING_CEK = f"""
 .cek-cek-st {{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }}
 .cek-cek-st li {{ display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; }}
 .cek-kartu-catatan-st {{ margin: auto 0 0; font-size: {T.UKURAN_TEKS_LABEL}; color: {T.TEKS_VARIAN}; }}
+.cek-kartu-kelas-st {{ margin-top: {T.SP_5}; }}
+.cek-kelas-judul-st {{ margin: 0; font-family: {T.FONT_HEADLINE}; font-size: {T.UKURAN_BAGIAN_STITCH}; font-weight: 800; }}
 .cek-tautan-st {{ margin: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }}
 .cek-tautan-st a {{ display: inline-flex; align-items: center; min-height: {T.TARGET_SENTUH}; }}
 .cek-tautan-st a {{ text-underline-offset: 3px; }}

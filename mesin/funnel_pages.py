@@ -234,12 +234,15 @@ def halaman_belum_dibuka(dukungan=None) -> bytes:
 
 
 
-def halaman_cek_kemampuan(dukungan=None) -> bytes:
-    """Halaman cek gratis gaya playful: satu CTA, contoh hasil ilustrasi, ringkasan Peta Kemampuan."""
+def halaman_cek_kemampuan(dukungan=None, *, harga_kelas=None) -> bytes:
+    """Halaman cek gratis gaya playful: satu CTA, contoh hasil ilustrasi, ringkasan Peta Kemampuan.
+
+    `harga_kelas` = harga bulanan aktif admin per kode paket kelas; None = kartu harga kelas tidak tampil.
+    """
     import funnel_landing_pages  # lazy: modul landing mengimpor funnel_pages
 
     og = {"judul": brand.judul(JUDUL_CEK), "deskripsi": COPY_SUB_HERO, "jalur": JALUR_CEK}
-    return _bungkus(JUDUL_CEK, funnel_landing_pages.isi_cek_kemampuan(dukungan), og=og)
+    return _bungkus(JUDUL_CEK, funnel_landing_pages.isi_cek_kemampuan(dukungan, harga_kelas), og=og)
 
 
 def _faq_pembatalan() -> str:

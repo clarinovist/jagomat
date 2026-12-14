@@ -293,3 +293,36 @@ def test_peta_lanjut_menyebut_lembar_ringkasan_dan_konsultasi(halaman):
     assert "lembar ringkasan satu halaman" in lanjut
     assert "ngobrol 20 menit dengan Guru" in lanjut
     assert "Tidak wajib." in lanjut and "Rp49.000" not in lanjut
+
+
+HARGA_KELAS_UJI = {"mini": 320_000, "private": 650_000}
+
+
+def _halaman_dengan_harga(monkeypatch, harga_kelas) -> str:
+    monkeypatch.setenv("FUNNEL_AKTIF", "1")
+    return funnel_pages.halaman_cek_kemampuan(harga_kelas=harga_kelas).decode()
+
+
+def test_tanpa_harga_admin_kartu_kelas_tidak_tampil(halaman):
+    # Harga kelas hanya dari pengaturan admin (Pemilik 14 Des 2026): tanpa harga terbaca, tidak ada angka katalog.
+    utama = _utama(halaman)
+    assert "cek-kartu-kelas-st" not in utama
+    assert "per bulan" not in utama and "Rp300.000" not in utama and "Rp640.000" not in utama
+
+
+def test_harga_kelas_admin_tampil_di_bagian_peta(monkeypatch):
+    utama = _utama(_halaman_dengan_harga(monkeypatch, HARGA_KELAS_UJI))
+    peta = utama.split('id="peta"', 1)[1].split("</section>", 1)[0]
+    assert peta.count("cek-kartu-kelas-st") == 1
+    assert "Mini Class: Rp320.000 per bulan." in peta and "Private: Rp650.000 per bulan." in peta
+    assert "Rp300.000" not in utama and "Rp640.000" not in utama
+    assert "Tidak wajib ikut kelas." in peta
+    assert utama.count('class="tombol-coral"') == 1
+    assert utama.count("Rp49.000") == 2  # harga Peta tetap hanya di FAQ
+
+
+@pytest.mark.parametrize("harga_kelas", [{}, {"mini": 320_000}, {"mini": 320_000, "private": None},
+                                         {"mini": 0, "private": 650_000}, {"mini": "320000", "private": 650_000}])
+def test_harga_kelas_tidak_lengkap_atau_tidak_sah_tidak_tampil(monkeypatch, harga_kelas):
+    utama = _utama(_halaman_dengan_harga(monkeypatch, harga_kelas))
+    assert "cek-kartu-kelas-st" not in utama and "per bulan" not in utama

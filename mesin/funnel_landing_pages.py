@@ -1,7 +1,7 @@
 """Markup landing `/cek-kemampuan` gaya playful (v4, 19 Nov 2026).
 
 Dipanggil `funnel_pages.halaman_cek_kemampuan`. Renderer murni: tanpa data
-keluarga/anak, tanpa form, tanpa atribut `style`; semua tampilan lewat kelas
+keluarga/anak, tanpa DB (harga kelas aktif masuk lewat argumen), tanpa form, tanpa atribut `style`; semua tampilan lewat kelas
 `cek-...-st` (CSS di `funnel_landing_style`). Satu tombol utama (CTA koral di
 hero); bagian lain memakai tautan ke `#mulai`.
 
@@ -13,7 +13,9 @@ Semua contoh bersifat ilustrasi dan berlabel contoh (nama sintetis).
 from __future__ import annotations
 
 import funnel_pages as P
+import paket_belajar_katalog as katalog
 from funnel_landing_browser import SKRIP_LANDING_CEK
+from pesanan_transfer_pages import rupiah
 
 MASKOT_MERAYAKAN = "/aset/maskot-merayakan-v3-240.png"
 JALUR_MULAI = "#mulai"
@@ -115,6 +117,12 @@ COPY_GRATIS_ISI = (
     "Hasil otomatis, keluar begitu anak selesai",
 )
 COPY_GRATIS_CATATAN = 'Hasil gratis berlabel "Gambaran awal · hasil otomatis".'
+# Kartu harga kelas: angka HANYA dari harga aktif admin (Pemilik 14 Des 2026); tanpa harga terbaca, kartu tidak tampil.
+COPY_KELAS_ALIS = "Kalau ingin didampingi"
+COPY_KELAS_JUDUL = "Kelas Jagomat"
+COPY_KELAS_CATATAN = "Tidak wajib ikut kelas. Jadwal diatur bersama tim."
+KODE_KELAS_TAMPIL = (katalog.KODE_MINI, katalog.KODE_PRIVATE)
+_LABEL_MODE = {katalog.MODE_ONLINE: "online", katalog.MODE_OFFLINE: "tatap muka"}
 COPY_FAQ_ALIS = "Tanya jawab"
 COPY_FAQ_JUDUL = "Biar Bunda tenang sebelum mulai."
 COPY_FAQ_BAYAR = (
@@ -403,11 +411,39 @@ def _kartu_gratis() -> str:
     </div>"""
 
 
-def _peta() -> str:
+def _harga_kelas_sah(harga_kelas) -> bool:
+    """True hanya bila setiap paket kelas punya harga bulat positif; sebagian saja = tidak ditampilkan sama sekali."""
+    if not isinstance(harga_kelas, dict):
+        return False
+    return all(type(harga_kelas.get(kode)) is int and harga_kelas[kode] > 0 for kode in KODE_KELAS_TAMPIL)
+
+
+def _baris_kelas(paket) -> str:
+    rinci = f"{paket.pertemuan} pertemuan × {paket.menit} menit, {_LABEL_MODE[paket.mode]}"
+    if paket.kuota:
+        rinci += f", maksimal {paket.kuota} anak"
+    return f"{paket.nama}: {rupiah(paket.harga)} per bulan. {rinci}."
+
+
+def _kartu_kelas(harga_kelas) -> str:
+    if not _harga_kelas_sah(harga_kelas):
+        return ""
+    paket = (katalog.paket_dengan_harga(kode, harga_kelas[kode]) for kode in KODE_KELAS_TAMPIL)
+    butir = tuple(("centang", "teal", _baris_kelas(p)) for p in paket)
+    return f"""
+    <div class="cek-kartu-g-st cek-kartu-kelas-st">
+      <span class="cek-alis-st">{P._e(COPY_KELAS_ALIS)}</span>
+      <p class="cek-kelas-judul-st">{P._e(COPY_KELAS_JUDUL)}</p>
+      <ul class="cek-cek-st">{_centang_li(butir)}</ul>
+      <p class="cek-kartu-catatan-st">{P._e(COPY_KELAS_CATATAN)}</p>
+    </div>"""
+
+
+def _peta(harga_kelas=None) -> str:
     return f"""<section class="cek-blok-st cek-rapat-st" id="peta" aria-labelledby="judul-peta"><div class="cek-w-st">
   {_kepala(COPY_PETA_ALIS, COPY_PETA_JUDUL, "judul-peta", tengah=True)}
   <div class="cek-gratis-w-st">
-    {_kartu_gratis()}
+    {_kartu_gratis()}{_kartu_kelas(harga_kelas)}
   </div>
   <p class="cek-peta-lanjut-st">{P._e(COPY_PETA_LANJUT)}</p>
   <p class="cek-tautan-st cek-tautan-tengah-st">{P._tautan_contoh("cek-tautan-contoh-st")}</p>{P.kartu_profil_guru(judul=P.COPY_JUDUL_PROFIL_GURU_LANDING)}
@@ -447,15 +483,18 @@ def _penutup() -> str:
 </section>"""
 
 
-def isi_cek_kemampuan(dukungan=None) -> str:
-    """Isi halaman (topbar, `<main>`, footer, skrip) yang dibungkus `funnel_pages._bungkus`."""
+def isi_cek_kemampuan(dukungan=None, harga_kelas=None) -> str:
+    """Isi halaman (topbar, `<main>`, footer, skrip) yang dibungkus `funnel_pages._bungkus`.
+
+    `harga_kelas` = {kode paket: harga bulanan aktif admin}; dibaca pemanggil, modul ini tetap tanpa DB.
+    """
     return f"""{P._topbar(tautan_funnel=True)}
 <main class="funnel-halaman-st cek-halaman-st" id="konten" tabindex="-1">
 {_hero()}
 {_cerita()}
 {_demo()}
 {_cara()}
-{_peta()}
+{_peta(harga_kelas)}
 {_faq()}
 {_penutup()}
 </main>

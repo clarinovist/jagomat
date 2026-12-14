@@ -258,3 +258,40 @@ def test_harga_mini_publik_galat_skema_jatuh_ke_katalog_tanpa_500(tmp_path, monk
     _rusakkan_harga(path)
     monkeypatch.setattr(admin_store, "BAWAAN", path)
     assert funnel_http._harga_mini_aktif() is None
+
+
+def test_harga_kelas_publik_membaca_harga_aktif_admin(tmp_path, monkeypatch):
+    import admin_store
+    import funnel_http
+    from harga_kit import siapkan_db_harga
+    path = siapkan_db_harga(tmp_path)
+    harga.ubah_harga(path, "mini", MINI_BARU, 300_000, ADMIN_HARGA, SEKARANG)
+    monkeypatch.setattr(admin_store, "BAWAAN", path)
+    with admin_store.buka_baca(path) as kon:
+        private_aktif = harga.harga_aktif(kon, "private")
+    assert funnel_http._harga_kelas_aktif() == {"mini": MINI_BARU, "private": private_aktif}
+
+
+def test_harga_kelas_publik_galat_baca_none_tanpa_500_dan_tanpa_katalog(tmp_path, monkeypatch):
+    import admin_store
+    import funnel_http
+    from harga_kit import siapkan_db_harga
+    path = siapkan_db_harga(tmp_path)
+    _rusakkan_harga(path)
+    monkeypatch.setattr(admin_store, "BAWAAN", path)
+    monkeypatch.setenv("FUNNEL_AKTIF", "1")
+    assert funnel_http._harga_kelas_aktif() is None
+    isi = funnel_http._halaman("/cek-kemampuan", None).decode("utf-8")
+    assert "cek-kartu-kelas-st" not in isi.split('id="konten"', 1)[1]
+
+
+def test_landing_cek_memakai_harga_kelas_aktif(tmp_path, monkeypatch):
+    import admin_store
+    import funnel_http
+    from harga_kit import siapkan_db_harga
+    path = siapkan_db_harga(tmp_path)
+    harga.ubah_harga(path, "mini", MINI_BARU, 300_000, ADMIN_HARGA, SEKARANG)
+    monkeypatch.setattr(admin_store, "BAWAAN", path)
+    monkeypatch.setenv("FUNNEL_AKTIF", "1")
+    isi = funnel_http._halaman("/cek-kemampuan", None).decode("utf-8")
+    assert "Mini Class: Rp320.000 per bulan." in isi

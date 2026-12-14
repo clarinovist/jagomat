@@ -101,12 +101,32 @@ def _harga_mini_aktif():
         return None
 
 
+KODE_KELAS_PUBLIK = ("mini", "private")
+
+
+def _harga_kelas_aktif():
+    """Harga bulanan aktif admin untuk kartu kelas di landing cek: {kode: rupiah}, atau None bila tidak terbaca.
+
+    Baca-saja (`buka_baca`). Berbeda dari `_harga_mini_aktif`: di sini TIDAK ada cadangan harga katalog
+    (Pemilik 14 Des 2026: harga publik hanya dari pengaturan admin). Galat baca = None, kartu kelas tidak
+    tampil, halaman tetap 200. Tagihan TIDAK memakai fungsi ini.
+    """
+    import admin_store
+    import harga
+
+    try:
+        with admin_store.buka_baca(admin_store.BAWAAN) as kon:
+            return {kode: harga.harga_aktif(kon, kode) for kode in KODE_KELAS_PUBLIK}
+    except (admin_store.StoreBelumSiap, OSError, RuntimeError, ValueError, sqlite3.Error):
+        return None
+
+
 def _halaman(jalur: str, dukungan) -> bytes:
     import funnel_contoh
     import funnel_pages
 
     if jalur == "/cek-kemampuan":
-        return funnel_pages.halaman_cek_kemampuan(dukungan)
+        return funnel_pages.halaman_cek_kemampuan(dukungan, harga_kelas=_harga_kelas_aktif())
     if jalur == "/contoh-peta-kemampuan":
         return funnel_contoh.halaman_contoh_peta(dukungan, _profil_guru(), harga_mini=_harga_mini_aktif())
     if jalur == JALUR_LEMBAR_CONTOH:
