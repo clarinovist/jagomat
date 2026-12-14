@@ -50,6 +50,12 @@ Catatan:
   sering salah (seed SHA-256 per anak, jenis, dan hari WIB), lengkap dengan jawaban dan langkah. Ini satu-satunya
   kunci/pembahasan yang terlihat dari halaman orang tua; soal yang tersimpan di sesi anak tetap tidak ditampilkan,
   dan tanda contoh hari itu dilarang masuk Latihan Fokus.
+- **Tombol "Bantu jelaskan dengan AI"** (keputusan Pemilik 14 Des 2026; sakelar `ortu_bantu_ai_aktif`, bawaan mati)
+  di bawah jawaban contoh itu hanya **menyalin** sebuah pertanyaan ke papan klip perangkat: jenis soal, topik, contoh
+  soal, langkah, jawaban contoh, kelas anak, dan kalimat "Anak sering salah di jenis soal ini". Tanpa nama, id,
+  jawaban anak, angka salah, malrule, atau kode diagnosis; aplikasi tidak memanggil AI dan tidak mengirim apa pun.
+  Tombol tampil sama di akun anak dan di tautan `/ortu/<token>`; di tautan itu ia satu-satunya tombol (tanpa form,
+  tanpa tulis). Tidak ada informasi baru di sisi anak: semua isi pertanyaan sudah tampil di blok contoh.
 - "*sendiri*" untuk guru = anak miliknya (pemilik keluarga) atau penugasan aktif. Guru pengganti hanya memegang sesi
   yang ditetapkan, tanpa profil murid.
 - Admin membaca/menulis data murid semua keluarga lewat permukaan pengelola dan bisa menghapus PIN tirai, tetapi

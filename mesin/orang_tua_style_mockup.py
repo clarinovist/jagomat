@@ -94,6 +94,20 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-contoh > p {{ margin: 0; }}
 .ortu-contoh ol {{ margin: 0; padding-left: 1.4em; }}
 .ortu-contoh ol li {{ display: list-item; border: 0; padding: 2px 0; }}
+/* Tombol "Bantu jelaskan dengan AI" di bawah jawaban contoh; tampil hanya setelah skripnya jalan. */
+.ortu-contoh .ortu-ai-tombol {{ display: flex; align-items: center; justify-content: center; gap: {T.SP_2}; width: 100%;
+  margin-top: {T.SP_2}; cursor: pointer; }}
+.ortu-contoh .ortu-ai-tombol[hidden], .ortu-ai-lanjut[hidden] {{ display: none; }}
+.ortu-ai-tombol svg {{ flex: none; }}
+.ortu-ai-lanjut {{ display: grid; gap: {T.SP_2}; margin-top: {T.SP_2}; padding: {T.SP_2} {T.SP_3}; background: {T.LATAR_KARTU};
+  border-radius: {T.RADIUS_SEDANG}; }}
+.ortu-ai-ok {{ margin: 0; font-weight: 700; color: {T.ANAK_BAIK_TEKS}; }}
+.ortu-ai-ok::before {{ content: "\\2713  "; }}
+.ortu-ai-ok[data-gagal] {{ color: {T.ANAK_PERHATIAN_TEKS}; }}
+.ortu-ai-ok[data-gagal]::before {{ content: ""; }}
+.ortu-ai-lanjut textarea {{ width: 100%; min-height: 7rem; resize: vertical; font: inherit; font-size: {T.UKURAN_TEKS_META};
+  padding: {T.SP_2}; border: 1px solid {T.BORDER_CATATAN}; border-radius: {T.RADIUS_SEDANG}; background: {T.LATAR_KARTU};
+  color: inherit; box-sizing: border-box; }}
 .ortu-daftar-st li > span > small {{ display: block; font-size: {T.UKURAN_TEKS_META}; color: {T.TEKS_VARIAN}; }}
 .ortu-daftar-tugas-st li > p:last-child, .ortu-daftar-hadir-st li > b + p {{ grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: end;
   padding: 3px {T.SP_3}; border-radius: {T.RADIUS_PIL}; font: 700 {T.UKURAN_TEKS_META}/1.3 {T.FONT_HEADLINE};

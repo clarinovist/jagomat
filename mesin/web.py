@@ -407,6 +407,8 @@ class Penangan(BaseHTTPRequestHandler):
         blok Peta versi 2 di halaman orang tua) mengizinkan hash `SKRIP_CETAK` yang sudah disetujui.
         `SKRIP_BERKAS` (formulir unggah bukti Pembayaran, sudah inline di HTML) diizinkan otomatis, tetapi
         hanya bila markup persisnya ada di respons; tanpa itu hash tidak ditambahkan.
+        `SKRIP_BANTU_AI` (tombol salin pertanyaan di halaman orang tua, sudah inline di HTML) diizinkan otomatis
+        hanya bila markup persisnya ada di respons.
         """
         import assistant_browser
         from offline_browser import HASH_OFFLINE
@@ -438,6 +440,10 @@ class Penangan(BaseHTTPRequestHandler):
         if SKRIP_PILIH_JADWAL.encode() in isi:
             izin_skrip = izin_skrip.replace(
                 "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_PILIH_JADWAL)) + " ", 1)
+        from orang_tua_bantu_ai import SKRIP_BANTU_AI
+        if SKRIP_BANTU_AI.encode() in isi:
+            izin_skrip = izin_skrip.replace(
+                "script-src ", "script-src " + _hash_skrip(_isi_skrip(SKRIP_BANTU_AI)) + " ", 1)
         # Halaman privat: tanpa host pihak ketiga; font merek same-origin dari /aset/.
         izin_gaya = "style-src 'unsafe-inline'; font-src 'self'; "
         if beranda_guru:

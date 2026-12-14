@@ -29,6 +29,7 @@ import harga
 import kelas_masa
 import kelas_store
 import laju_masuk
+import orang_tua_bantu_ai as BA
 import orang_tua_data
 import orang_tua_guru
 import orang_tua_kartu_les_baca as kartu_les_baca
@@ -170,7 +171,7 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                sertakan_peta=baca_saja, baca_saja=baca_saja,
                                dibuka_dari_akun=not baca_saja,
                                token_pesan=None if baca_saja else token_pesan,
-                               kartu_lomba_html=_kartu_lomba(kon, ctx, baca_saja))
+                               kartu_lomba_html=_kartu_lomba(kon, ctx, baca_saja, kelas=getattr(data, "kelas", None)))
 
 
 def laporan_lengkap_aktif() -> bool:
@@ -264,14 +265,28 @@ def _catatan_anak(ctx: _Konteks):
     return kartu_les_baca.baca_catatan(ctx.siswa_id)
 
 
-def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool) -> str:
+def _bantu_ai_aktif(kon) -> bool:
+    """Sakelar `ortu_bantu_ai_aktif` (bawaan mati) dibaca dari koneksi yang sama, hanya SELECT. Galat baca = mati."""
+    import pengaturan_les
+    try:
+        return pengaturan_les.semua(kon)[BA.KUNCI_SAKELAR] is True
+    except Exception as galat:  # noqa: BLE001 - tombol tambahan: galat baca tidak boleh menjatuhkan halaman orang tua
+        _log.warning("tombol Bantu jelaskan dilewati: %s", type(galat).__name__)
+        return False
+
+
+def _kartu_lomba(kon, ctx: _Konteks, baca_saja: bool, kelas: Optional[int] = None) -> str:
     """Kartu Persiapan lomba dan bagian Hasil lomba, untuk akun murid dan jalur tautan (`baca_saja`, tanpa tulis).
 
     Pemanggil sudah menjalankan gerbang PIN tirai sebelum isi halaman dibentuk; gerbang sakelar ada di kartu itu sendiri.
+    Tombol salin pertanyaan ikut hanya bila `ortu_bantu_ai_aktif` hidup; skripnya ditambahkan sekali setelah kedua bagian.
+    Sakelar mati: `kartu` dipanggil seperti sebelumnya, tanpa argumen tambahan.
     """
     kini = kartu_lomba.waktu_kini()
-    return (kartu_lomba.kartu(kon, ctx.siswa_id, kini, baca_saja=baca_saja)
-            + kartu_lomba.kartu_hasil(kon, ctx.siswa_id, baca_saja=baca_saja))
+    tambahan = {"kelas": kelas, "bantu_ai": True} if _bantu_ai_aktif(kon) else {}
+    kartu = kartu_lomba.kartu(kon, ctx.siswa_id, kini, baca_saja=baca_saja, **tambahan)
+    skrip = BA.SKRIP_BANTU_AI if BA.AWAL_TOMBOL in kartu else ""
+    return kartu + kartu_lomba.kartu_hasil(kon, ctx.siswa_id, baca_saja=baca_saja) + skrip
 
 
 def _guru_anak(kon, ctx: _Konteks) -> Optional[dict]:

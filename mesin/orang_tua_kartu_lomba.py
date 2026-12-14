@@ -8,6 +8,7 @@ paling perlu dilatih. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
 
 Tidak pernah memuat soal, kunci, jawaban benar, pembahasan, malrule, kode diagnosis, atau kontak. Galat baca
 menghasilkan "" (fail-closed); hanya jenis galatnya yang dicatat.
+Blok contoh bisa memuat tombol salin pertanyaan di balik sakelar `ortu_bantu_ai_aktif` (lihat `orang_tua_bantu_ai`).
 
 Jalur tautan (baca saja, `baca_saja=True`) tidak menulis: `contest_anak.muat_ringkas` dan `contest_results.riwayat_sesi`
 dibaca tanpa UPDATE; sesi berjalan yang batasnya sudah lewat dihitung selesai di memori, sama dengan hasil penulisan.
@@ -37,6 +38,7 @@ import contest_gate
 import contest_paket as PK
 import contest_results as R
 import lomba_hasil_resmi as hasil_resmi
+import orang_tua_bantu_ai as BA
 from contest_format import OFFSET_WIB_DETIK, tanggal_panjang
 from les_anak_teks import sapaan_guru
 
@@ -228,22 +230,22 @@ def _baris_info(data: RingkasLomba) -> str:
     return baris + pemberi
 
 
-def blok(data: RingkasLomba) -> str:
+def blok(data: RingkasLomba, kelas: Optional[int] = None, bantu_ai: bool = False) -> str:
     """HTML kartu memakai kelas kartu orang tua yang sudah ada; semua teks di-escape."""
     isi = "".join(f"<li>{html.escape(teks)}</li>" for teks in _butir(data))
     return (f'<section class="ortu-kartu-st" id="{ID_KARTU}"><div class="ortu-kepala-k-st">'
             f'<h2>{html.escape(JUDUL)}</h2></div>'
             f'<p class="ortu-kecil-st">{html.escape(data.nama_lomba)}</p>{_baris_info(data)}'
-            f'<ul class="ortu-daftar-st">{isi}</ul>{_blok_sering(data.sering_salah)}</section>')
+            f'<ul class="ortu-daftar-st">{isi}</ul>{_blok_sering(data.sering_salah, kelas, bantu_ai)}</section>')
 
 
-def _blok_sering(sering: Tuple[JenisContoh, ...]) -> str:
+def _blok_sering(sering: Tuple[JenisContoh, ...], kelas: Optional[int] = None, bantu_ai: bool = False) -> str:
     """Judul "Sering salah", daftar jenis (label, topik, salah x dari y, contoh), dan satu catatan bila ada contoh."""
     if not sering:
         return ""
     butir = "".join(
         f'<li><span>{html.escape(j.label)}{_topik(j.topik)}</span> <span class="ortu-kecil-st">'
-        f'{html.escape(COPY_SALAH_DARI % (j.salah, j.total))}</span>{_blok_contoh(j)}</li>'
+        f'{html.escape(COPY_SALAH_DARI % (j.salah, j.total))}</span>{_blok_contoh(j, kelas, bantu_ai)}</li>'
         for j in sering)
     catatan = (f'<p class="ortu-kecil-st ortu-contoh-cat">{html.escape(COPY_CATATAN_CONTOH)}</p>'
                if any(j.soal is not None for j in sering) else "")
@@ -255,26 +257,28 @@ def _topik(topik: str) -> str:
     return f'<small>{html.escape(topik)}</small>' if topik else ""
 
 
-def _blok_contoh(jenis: JenisContoh) -> str:
+def _blok_contoh(jenis: JenisContoh, kelas: Optional[int] = None, bantu_ai: bool = False) -> str:
     """"Lihat contoh" ikut mockup: teks, gambar (svg generator, sama seperti halaman hasil), langkah, lalu jawaban."""
     if jenis.soal is None:
         return ""
     soal = jenis.soal
     gambar = f'<div class="hl-gambar">{C.tanpa_atribut_data(soal.svg)}</div>' if soal.svg else ""
     langkah = "".join(f"<li>{html.escape(baris)}</li>" for baris in soal.pembahasan)
+    tombol = BA.tombol(jenis.label, jenis.topik, soal, kelas) if bantu_ai else ""
     return (f'<details class="ortu-contoh"><summary>{html.escape(COPY_LIHAT_CONTOH)}</summary>'
             f'<p>{html.escape(soal.teks)}</p>{gambar}<ol>{langkah}</ol>'
-            f'<p><strong>{html.escape(COPY_JAWABAN_CONTOH % soal.kunci)}</strong></p></details>')
+            f'<p><strong>{html.escape(COPY_JAWABAN_CONTOH % soal.kunci)}</strong></p>{tombol}</details>')
 
 
-def kartu(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> str:
+def kartu(kon, siswa_id: int, kini: int, *, baca_saja: bool = False, kelas: Optional[int] = None,
+          bantu_ai: bool = False) -> str:
     """HTML kartu, atau "" bila anak tidak ditugaskan, sakelar mati, atau galat baca (halaman tetap tampil tanpa kartu)."""
     try:
         data = baca(kon, siswa_id, kini, baca_saja=baca_saja)
     except Exception as galat:  # noqa: BLE001 - kartu tambahan: galat apa pun tidak boleh menjatuhkan halaman orang tua
         _log.warning("kartu persiapan lomba dilewati: %s", type(galat).__name__)
         return ""
-    return "" if data is None else blok(data)
+    return "" if data is None else blok(data, kelas, bantu_ai)
 
 
 # --- Hasil lomba (7f) ---------------------------------------------------------------------------

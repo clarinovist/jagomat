@@ -2,7 +2,9 @@
 
 Murni render (tanpa DB). Satu-satunya token (form pesan Peta) dibuat lapisan HTTP dan hanya diteruskan.
 Pakai ulang blok hasil cek (`cek_pages`), renderer laporan Guru (`parent_report_page.isi_laporan`), dan teks status pesanan (`pesanan_pages.COPY_STATUS`). Tanpa JS baru:
-satu-satunya skrip adalah `SKRIP_MATA_SANDI` yang sudah disetujui (toggle mata untuk PIN).
+satu-satunya skrip modul ini adalah `SKRIP_MATA_SANDI` yang sudah disetujui (toggle mata untuk PIN). Kartu Persiapan lomba
+yang diteruskan lapisan HTTP bisa membawa `SKRIP_BANTU_AI` (tombol salin pertanyaan, hanya bila sakelar
+`ortu_bantu_ai_aktif` hidup; lihat `orang_tua_bantu_ai`).
 
 DILARANG di halaman ini: kunci jawaban, malrule, kode diagnosis, pembahasan soal, dan kontak orang tua
 (nomor WhatsApp tidak pernah dirender; hanya kalimat bahwa perubahan lewat tim). Cek: skor dan kategori boleh.

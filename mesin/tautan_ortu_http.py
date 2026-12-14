@@ -2,7 +2,9 @@
 
 Isi = halaman orang tua yang sama dengan menu Orang tua di akun murid (`orang_tua_http.isi_halaman`), tanpa blok
 PIN dan tanpa form (tombol aksi uang/akun hanya ada di akun murid), dengan pemberitahuan "Halaman ini khusus orang
-tua <nama>". Jalur ini hanya membaca basis data (`baca_saja`), tanpa penulisan apa pun.
+tua <nama>". Jalur ini hanya membaca basis data (`baca_saja`), tanpa penulisan apa pun. Satu-satunya tombol di jalur
+ini adalah tombol salin pertanyaan (`type="button"`, tanpa form dan tanpa tulis) di contoh "Sering salah" bila sakelar
+`ortu_bantu_ai_aktif` hidup.
 
 PIN tirai (plan 2 Des 2026 tahap 2): bila anak punya PIN, GET tanpa tirai terbuka hanya mendapat form PIN tanpa data
 anak. POST ke path yang SAMA (sub-path dihitung token gagal) memeriksa: token tautan (sama dengan GET), asal sama

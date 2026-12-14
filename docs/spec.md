@@ -25,6 +25,9 @@ untuk menentukan satu langkah belajar berikutnya. Rincian (topik, jenjang, lemba
 - **Pengecualian palang (Pemilik 7 Des 2026):** kartu Persiapan lomba di halaman orang tua (yang juga terbuka dari
   akun anak dan tautan) menampilkan "Sering salah" (6 percobaan terakhir per jenis) dan contoh soal BARU berikut
   jawaban serta langkahnya; soal sesi anak tetap tertutup dan contoh hari itu tidak dipakai di Latihan Fokus.
+  Di balik `ortu_bantu_ai_aktif` (bawaan mati; Pemilik 14 Des 2026) contoh itu membawa tombol "Bantu jelaskan dengan
+  AI" yang hanya menyalin pertanyaan (contoh, langkah, jawaban, kelas; tanpa nama dan tanpa jawaban anak) ke papan
+  klip; aplikasi tidak memanggil AI.
 - **Akun guru (K2):** admin membuat akun dari Buat akun guru dengan nama pengguna, WhatsApp, lembaga, kelas, dan sandi admin. Sandi awal dibuat sistem, tampil sekali pada layar hasil (tanpa redirect, `no-store`), dan hanya hash yang disimpan; admin menyerahkannya secara privat. Replay token yang sama tidak membuat akun lagi.
 - Pengembangan memakai data sintetis; pilot dengan data nyata perlu keputusan dan gerbang privasi tersendiri.
 

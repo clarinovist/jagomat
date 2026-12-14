@@ -267,7 +267,7 @@ def halaman_kebijakan(dukungan=None) -> bytes:
 <p class="dukungan-alis-st">CATATAN TENTANG DATAMU</p>
 <div id="judul-privasi"><h1>Kebijakan Privasi</h1></div>
 <p class="publik-sub-st">Ringkas dan jujur, tanpa bahasa hukum.
-Versi jagomat-2026-10-18-v2 · Diperbarui 25 November 2026 (penjelasan nomor WhatsApp orang tua).</p>
+Versi jagomat-2026-10-18-v2 · Diperbarui 14 Desember 2026 (tombol salin pertanyaan untuk AI di halaman orang tua).</p>
 
 <div class="publik-isi-st">
 <h2>Data yang dikumpulkan</h2>
@@ -301,6 +301,14 @@ bisa memuat tulisan tangan anak. Pengiriman terjadi saat guru atau anak
 sengaja mengunggah foto. Pastikan izin orang tua/wali sudah ada sebelum
 memakai fitur ini; aplikasi belum memiliki gerbang persetujuan khusus pada
 setiap upload. Hasil AI hanya berupa usulan dan harus diperiksa guru.</p>
+<p>Tombol <b>Bantu jelaskan dengan AI</b> di halaman orang tua hanya menyalin
+sebuah pertanyaan ke papan klip perangkat; lewat tombol ini Jagomat
+tidak mengirim apa pun ke layanan AI. Pertanyaan itu memuat satu contoh soal
+beserta langkah dan jawabannya, kelas anak bila diisi, dan keterangan bahwa
+anak sering salah di jenis soal itu; nama dan jawaban anak tidak ikut. Jika
+pertanyaan itu ditempel ke aplikasi AI pilihan orang tua, yang berlaku adalah
+kebijakan privasi aplikasi tersebut. Jawaban AI bisa keliru; pegangannya
+tetap langkah yang tertulis di contoh.</p>
 <p>Fitur <b>Pendamping</b>, bila diaktifkan dan setelah persetujuan terpisah,
 mengirim isi chat ke DeepSeek. Jangan menulis email, sandi, token, atau data
 pribadi anak; nomor telepon yang ditulis ikut terkirim ke layanan AI. Bantuan kontekstual hanya memakai sumber belajar
