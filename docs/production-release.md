@@ -16,6 +16,13 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 15 Des 2026 04:53 WIB: eca68276** (`eca682760fdb77d5147ea31374f4d88ed58c33c7`, digest `sha256:72c1d2bd…feb9`): tombol salin
+pertanyaan "Bantu jelaskan dengan AI" di contoh "Sering salah" halaman orang tua (akun anak dan tautan WA) di balik sakelar
+`ortu_bantu_ai_aktif` (bawaan mati; dibaca read-only setelah rilis: tanpa baris DB, jadi mati), barisnya di Admin Sakelar, dan
+paragraf Kebijakan Privasi (versi tetap). Rilis rutin ke-3: CI dispatch 49400979612, recovery rev 44c1c0e2
+`sha256:55591094…0f1d`, backup online `20261215-045151`, deployer exit 0, smoke publik lulus, total 159 dtk. Menggantikan
+f6764cc6 (di bawah).
+
 **Live 14 Des 2026 20:35 WIB: f6764cc6** (`f6764cc6cf3a14d171a1bfab2dbbc81d65dae18f`, digest `sha256:e2c72eed…4d1c`): landing cek
 (kalimat depan resmi, deskripsi bagikan, isi Peta, kartu harga kelas dari harga aktif admin) + dokumen rilis. Rilis rutin ke-2:
 CI dispatch 49297634447, recovery rev 44c1c0e2 `sha256:76b94d84…af1e`, backup online `20261214-203418`, deployer exit 0,

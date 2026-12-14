@@ -57,7 +57,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Jadwal Private otomatis (pilih jam, guru dipilih sistem) | POST `/murid/paket/jadwal-private/otomatis` | `jadwal_private_otomatis_http` | `private_otomatis_aktif` | Live, sakelar mati |
 | Langganan Latihan Harian | `/murid/langganan` | `harian_langganan_murid_http` → `harian_langganan_pages` | `LATIHAN_HARIAN` | Live |
 | Halaman Pembayaran (`pembayaran`) | `/pembayaran?produk=peta\|private\|mini\|lanjut\|langganan` | `pembayaran_http` → `pembayaran_pages` | `DAFTAR_AKUN_ANAK` + sakelar produk | Live |
-| Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh`, `orang_tua_bantu_ai` | `OSN_LOMBA`; tombol "Bantu jelaskan dengan AI": `ortu_bantu_ai_aktif` (bawaan mati) | Live (Sering salah + contoh sejak 7 Des 2026); tombol salin pertanyaan AI belum dirilis (kode 14 Des 2026) |
+| Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh`, `orang_tua_bantu_ai` | `OSN_LOMBA`; tombol "Bantu jelaskan dengan AI": `ortu_bantu_ai_aktif` (bawaan mati) | Live (Sering salah + contoh sejak 7 Des 2026); tombol salin pertanyaan AI live 15 Des 2026 (rilis eca68276), sakelarnya masih mati |
 
 ## Guru (Panel Guru v2, `panel-guru`, `panel-guru-diagnosis`, `lomba`)
 

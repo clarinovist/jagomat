@@ -1,7 +1,7 @@
 # Katalog sakelar fitur
 
 Kolom produksi = pembacaan 3 Des 2026 (rilis 93b21f35), kecuali dicatat lain. Daftar kunci diperbarui 14 Des 2026
-(`ortu_bantu_ai_aktif` ditambahkan di kode, belum dirilis; sebelumnya rilis d729f292, live 7 Des 2026 malam).
+(`ortu_bantu_ai_aktif`, live sejak rilis eca68276 pada 15 Des 2026; sebelumnya rilis d729f292, live 7 Des 2026 malam).
 
 Ada **tiga lapis** yang menentukan apakah sebuah fitur hidup:
 
@@ -59,7 +59,7 @@ pertama kali. Cadangkan `sakelar.db` sebelum mengubahnya ([production-release.md
 | `xp_level_aktif` | XP dan Level anak | — | mati | mati (bawaan) |
 | `lomba_unggah_aktif` | Admin mengunggah contoh soal Lomba | — | mati | **hidup** (DB, dinyalakan 4 Des 2026 atas izin Pemilik) |
 | `lomba_fokus_aktif` | Anak melihat Latihan Fokus (soal yang perlu diulang) di Mode Lomba | — | mati | **hidup** (DB `pengaturan_les`, 7 Des 2026 atas izin Pemilik) |
-| `ortu_bantu_ai_aktif` | Halaman orang tua (akun anak dan tautan WA): tombol "Bantu jelaskan dengan AI" di contoh "Sering salah"; hanya menyalin pertanyaan ke papan klip, aplikasi tidak memanggil AI | — | mati | belum dirilis (kunci baru 14 Des 2026) |
+| `ortu_bantu_ai_aktif` | Halaman orang tua (akun anak dan tautan WA): tombol "Bantu jelaskan dengan AI" di contoh "Sering salah"; hanya menyalin pertanyaan ke papan klip, aplikasi tidak memanggil AI | — | mati | mati (bawaan; tanpa baris DB, dibaca 15 Des 2026 setelah rilis eca68276) |
 | `honor_mini_izin_dihitung` | Bukan sakelar fitur: pilihan Ya/Tidak di kartu Honor Mini Class (Aturan les), anak Mini yang izin tetap dihitung honornya. Tidak tampil di `/admin/sakelar` | — | tidak | live 7 Des 2026 (d729f292), bawaan Tidak |
 
 Angka dan teks yang juga diatur di halaman ini (bukan sakelar): `izin_hari_minimal`, `jam_jawab_pengganti`, `jam_mendadak_pengganti`, `bintang_tiga_persen`,
