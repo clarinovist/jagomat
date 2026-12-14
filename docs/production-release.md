@@ -24,13 +24,20 @@ dengan `PENGAMAN` + `--log-opt max-size=10m/max-file=5`, env-file `/opt/osn/visu
 (`PENDAMPING_AKTIF=0`, `OSN_LEMBAGA_ANTREAN=1`) lalu `ENV_TETAP` (tanpa `DEEPSEEK_API_KEY`), `/opt/osn/midtrans` (kosong; sakelar
 Midtrans semua mati), nginx `jagomat-standby` → 8724. `PROBE_SKEMA` = `OSN_SCHEMA_ADMIN9_AI2_OK`; publik `/` 200, `/akun` 401,
 `/murid/` 303, `/daftar` 200 (sebelumnya 503). Deployer `/usr/local/bin/osn-deploy` dipasang identik `87854d90…`.
-Backup harian + off-site dipasang ulang ([backup](operational-backup.md)). Container `jagomat-standby-lama` (berhenti,
-restart `no`) dan snapshot `/root/osn-pindah-20261214/` disimpan untuk recovery.
+Backup harian + off-site dipasang ulang ([backup](operational-backup.md)); cron aplikasi dipasang ulang byte-sama dengan kit
+rilis: `osn-cek-retensi` 20.43, `osn-pendamping-retensi` 20.17, `osn-pesanan-retensi` 21.17, `osn-surel-tunggakan` 08.30 (tertahan
+exit 2 sampai `SUREL_ADMIN`/`RESEND_API_KEY` ada). `osn-rekonsiliasi-langganan` TIDAK dipasang (sakelar Midtrans mati, argumen
+persis tidak tercatat). `/opt/osn/backup-tool` dipasang dari source `aadc8ff3` (`mesin/*.py` + `scripts/operational_backup.py`).
+Image recovery tag `sha-44c1c0e2…` ditarik (digest `dec75009…`, build kandidat 13 Des; digest pasangan recovery `37afdef2…`
+belum ada di host). Recovery perapian: `/root/osn-pindah-20261214/migrasi.sh` (rollback) + snapshot `pra-perbaikan/` (data
+anak, root 0700; hapus setelah rekonsiliasi host lama selesai, paling lambat 28 Des 2026). Container standby lama sudah dihapus.
 
 **Belum selesai (butuh host lama atau Pemilik):** tulisan host lama setelah 13 Des 21.45 WIB belum direkonsiliasi;
 `lampiran/` (13 baris di tabel `lampiran`, tidak ikut backup harian) dan `bukti-transfer/` hilang; `RESEND_API_KEY`/`SUREL_ADMIN`,
-`TAUTAN_ORTU_KUNCI`, `/opt/osn/data/deepseek.key` (wajib bagi deployer), `/opt/osn/backup-tool`, forced-command SSH deploy dan
+`TAUTAN_ORTU_KUNCI`, `/opt/osn/data/deepseek.key` (wajib bagi deployer), rahasia Midtrans, forced-command SSH deploy dan
 secret GitHub `VPS_*` (masih host lama; tidak dipakai selama `pasang` false); DNS `osn.lesprivate.id` masih ke host lama.
+`tahan_akses.py`, halaman galat, dan langkah hold/preflight runbook masih mengandaikan Caddy; perlu disesuaikan ke nginx sebelum
+rilis berikutnya.
 
 ## Rilis: sakelar admin Simulasi SASMO + recovery 44c1c0e2 — LIVE 14 Desember 2026 pagi (39a6a1b0)
 
