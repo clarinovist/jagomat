@@ -267,7 +267,7 @@ def halaman_kebijakan(dukungan=None) -> bytes:
 <p class="dukungan-alis-st">CATATAN TENTANG DATAMU</p>
 <div id="judul-privasi"><h1>Kebijakan Privasi</h1></div>
 <p class="publik-sub-st">Ringkas dan jujur, tanpa bahasa hukum.
-Versi jagomat-2026-10-18-v2 · Diperbarui 14 Desember 2026 (tombol salin pertanyaan untuk AI di halaman orang tua).</p>
+Versi jagomat-2026-10-18-v2 · Diperbarui 15 Desember 2026 (tombol salin pertanyaan untuk AI di halaman orang tua).</p>
 
 <div class="publik-isi-st">
 <h2>Data yang dikumpulkan</h2>
