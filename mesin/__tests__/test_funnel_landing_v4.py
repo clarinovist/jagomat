@@ -267,3 +267,29 @@ def test_paket_coba_dan_contoh_tidak_memuat_skrip_landing(monkeypatch):
 def test_jumlah_kata_landing_wajar(halaman):
     jumlah = len(_teks_terlihat("<style></style>" + _utama(halaman)).split())
     assert jumlah <= 900, jumlah
+
+
+KALIMAT_DEPAN = (
+    "Jagomat membantu orang tua melihat bagian matematika yang masih sulit bagi anak, "
+    "lalu menentukan satu langkah berikutnya."
+)
+
+
+def test_kalimat_depan_resmi_di_hero_dan_deskripsi_bagikan(halaman):
+    # Kalimat depan resmi (ARAH-AKTIF 16 Nov 2026) ditulis persis: di bawah judul hero dan di og:description.
+    hero = _utama(halaman).split('aria-labelledby="judul-cek"', 1)[1].split("</section>", 1)[0]
+    assert f'<p class="cek-sub-st">{KALIMAT_DEPAN}</p>' in hero
+    assert f'property="og:description" content="{KALIMAT_DEPAN}"' in halaman
+
+
+def test_langkah_menyebut_jumlah_soal_yang_sama_dengan_faq(halaman):
+    cara = _utama(halaman).split('id="cara"', 1)[1].split("</section>", 1)[0]
+    assert "20 soal sesuai kelas" in cara
+    assert "15–20 soal" not in halaman
+
+
+def test_peta_lanjut_menyebut_lembar_ringkasan_dan_konsultasi(halaman):
+    lanjut = funnel_landing_pages.COPY_PETA_LANJUT
+    assert "lembar ringkasan satu halaman" in lanjut
+    assert "ngobrol 20 menit dengan Guru" in lanjut
+    assert "Tidak wajib." in lanjut and "Rp49.000" not in lanjut

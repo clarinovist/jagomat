@@ -19,6 +19,8 @@ import peta_hero
 from playful_style import GAYA_CERIA
 
 JALUR_DAFTAR_CEK = "/daftar?jalur=cek"
+JALUR_CEK = "/cek-kemampuan"
+JUDUL_CEK = "Cek kemampuan gratis"
 MASKOT_MENYAPA = "/aset/maskot-menyapa-v3-240.png"
 
 NAMA_PAKET = "Peta Kemampuan"
@@ -55,9 +57,10 @@ COPY_PAKET_DARI_HASIL = (
 
 # DRAF 5 (24 Nov 2026, deposit; menunggu persetujuan Pemilik di tempat rilis): copy landing dan halaman Peta Kemampuan.
 COPY_PERTANYAAN = "Tes matematika gratis · SD kelas 1–6"
+# Kalimat depan resmi (ARAH-AKTIF 16 Nov 2026), ditulis persis; dipakai juga sebagai deskripsi saat tautan dibagikan.
 COPY_SUB_HERO = (
-    "Yuk, cari tahu dulu di mana level kemampuan matematika anak Bunda sebenarnya: "
-    "materi yang sudah dikuasai, dan bagian yang masih perlu diperkuat."
+    "Jagomat membantu orang tua melihat bagian matematika yang masih sulit bagi anak, "
+    "lalu menentukan satu langkah berikutnya."
 )
 COPY_CTA = "Cek anak saya, gratis"
 COPY_CATATAN_HERO = "Dikerjakan anak di HP, hasil langsung keluar. Daftarnya satu halaman, tanpa email."
@@ -65,7 +68,7 @@ COPY_LANGKAH = (
     ("Daftarkan anak",
      "Isi nama dan kelas anak, buat nama login dan sandi untuk anak, lalu nomor WhatsApp Bunda. "
      "Setujui sebagai orang tua atau wali."),
-    ("Anak mengerjakan", "15–20 soal sesuai kelas di HP, sendiri. Bunda tidak perlu duduk menemani."),
+    ("Anak mengerjakan", "20 soal sesuai kelas di HP, sendiri. Bunda tidak perlu duduk menemani."),
     ("Langsung tahu",
      "Skor, kategori, dan bagian yang perlu dibantu muncul begitu anak selesai."),
 )
@@ -195,9 +198,9 @@ def _centang(butir) -> str:
     return "".join(f"<li>{_ikon(_D_CENTANG, 20, '2.8')}<span>{_e(b)}</span></li>" for b in butir)
 
 
-def _bungkus(judul: str, isi: str, *, css_tambahan: str = "") -> bytes:
+def _bungkus(judul: str, isi: str, *, css_tambahan: str = "", og: dict[str, str] | None = None) -> bytes:
     return landing._halaman_publik_stitch(
-        judul, isi, kelas_badan="landing-halaman-st", css_tambahan=css_tambahan,
+        judul, isi, og, kelas_badan="landing-halaman-st", css_tambahan=css_tambahan,
     )
 
 
@@ -235,7 +238,8 @@ def halaman_cek_kemampuan(dukungan=None) -> bytes:
     """Halaman cek gratis gaya playful: satu CTA, contoh hasil ilustrasi, ringkasan Peta Kemampuan."""
     import funnel_landing_pages  # lazy: modul landing mengimpor funnel_pages
 
-    return _bungkus("Cek kemampuan gratis", funnel_landing_pages.isi_cek_kemampuan(dukungan))
+    og = {"judul": brand.judul(JUDUL_CEK), "deskripsi": COPY_SUB_HERO, "jalur": JALUR_CEK}
+    return _bungkus(JUDUL_CEK, funnel_landing_pages.isi_cek_kemampuan(dukungan), og=og)
 
 
 def _faq_pembatalan() -> str:

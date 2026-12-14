@@ -103,8 +103,9 @@ COPY_CARA_JUDUL = "Tiga langkah, tanpa ribet."
 COPY_PETA_ALIS = "Yang Bunda dapat"
 COPY_PETA_JUDUL = "Hasil gratis, langsung keluar."
 COPY_PETA_LANJUT = (
-    "Mau tahu lebih dalam? Setelah hasil keluar, Bunda bisa membuka laporan "
-    "lengkap yang terbit otomatis setelah pembayaran. Tidak wajib."
+    "Mau tahu lebih dalam? Setelah hasil keluar, Bunda bisa membuka Peta Kemampuan: laporan "
+    "lengkap yang terbit otomatis setelah pembayaran, lembar ringkasan satu halaman, "
+    "dan ngobrol 20 menit dengan Guru. Tidak wajib."
 )
 COPY_GRATIS_NAMA = "Cek Kemampuan"
 COPY_GRATIS_HARGA = ("Gratis", "dengan akun")
