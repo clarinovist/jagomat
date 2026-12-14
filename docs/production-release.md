@@ -16,6 +16,10 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 14 Des 2026 19:19 WIB: 1673bd78** (`1673bd782d6d579e571cdfcae515f2243d906b25`, digest `sha256:bea0c6a4…65f8`), rilis rutin
+pertama lewat `rilis_rutin.py --terapkan` (CI dispatch 49283564418; recovery rev 44c1c0e2 build ulang `sha256:0ca61a55…b34d`;
+backup online `20261214-191658`; deployer exit 0; smoke publik lulus; total 248 dtk, sebagian besar preflight probe image).
+
 Untuk rilis **tanpa perubahan kontrak skema** (kandidat, recovery, dan container live punya fingerprint `PROBE_KONTRAK` sama):
 
 1. Push ke `main` (izin push), lalu dispatch build: `gh workflow run 'CI Hybrid' --repo clarinovist/jagomat --ref main`;
@@ -30,7 +34,7 @@ Deployer (`/usr/local/bin/osn-deploy` = `scripts/deploy.py`, sha256 `e82e98cf…
 `/opt/osn/routine-policy.json` (root 0600: `enabled`, `schema_target` 4, `deployer_sha256`, `contract_sha256` `5bff514b…`,
 `recovery_revision` 44c1c0e2), kontrak ketiga image, health container lama sebelum swap, dan fallback otomatis ke recovery.
 Tanpa Caddy, hold, approval sekali pakai, atau kit per rilis. Container layanan kini `--log-opt max-size=10m/max-file=5` dan
-`--health-start-interval 2s` (selama 60 dtk pertama) sehingga jeda swap diperkirakan ±10–20 dtk (belum diukur; ukur pada swap nyata pertama); selama jeda nginx menyajikan
+`--health-start-interval 2s` (selama 60 dtk pertama) (terukur pada rilis rutin pertama: ±10 dtk 502 saat container ditukar, lalu ±45 dtk respons lambat >2 dtk selama aplikasi baru panas; total gangguan ±1 menit); selama jeda nginx menyajikan
 `/opt/osn/halaman-galat/502.html` (`error_page 502 504`, tanpa `proxy_intercept_errors`, jadi halaman galat aplikasi tetap).
 Preflight deployer (probe kontrak tiga image) memakan ±2–3 menit sambil situs tetap jalan.
 Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate sudah aktif dan sehat; tidak ada swap. Exit 0"; argv `docker run` baru dicoba lewat `docker create` di daemon host (diterima, lalu dihapus). Swap nyata belum pernah dijalankan lewat jalur ini.
