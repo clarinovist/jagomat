@@ -30,10 +30,10 @@ Deployer (`/usr/local/bin/osn-deploy` = `scripts/deploy.py`, sha256 `e82e98cf…
 `/opt/osn/routine-policy.json` (root 0600: `enabled`, `schema_target` 4, `deployer_sha256`, `contract_sha256` `5bff514b…`,
 `recovery_revision` 44c1c0e2), kontrak ketiga image, health container lama sebelum swap, dan fallback otomatis ke recovery.
 Tanpa Caddy, hold, approval sekali pakai, atau kit per rilis. Container layanan kini `--log-opt max-size=10m/max-file=5` dan
-`--health-start-interval 2s` (selama 60 dtk pertama) sehingga jeda swap ±10–20 dtk; selama jeda nginx menyajikan
+`--health-start-interval 2s` (selama 60 dtk pertama) sehingga jeda swap diperkirakan ±10–20 dtk (belum diukur; ukur pada swap nyata pertama); selama jeda nginx menyajikan
 `/opt/osn/halaman-galat/502.html` (`error_page 502 504`, tanpa `proxy_intercept_errors`, jadi halaman galat aplikasi tetap).
 Preflight deployer (probe kontrak tiga image) memakan ±2–3 menit sambil situs tetap jalan.
-Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate sudah aktif dan sehat; tidak ada swap. Exit 0".
+Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate sudah aktif dan sehat; tidak ada swap. Exit 0"; argv `docker run` baru dicoba lewat `docker create` di daemon host (diterima, lalu dihapus). Swap nyata belum pernah dijalankan lewat jalur ini.
 
 **Kapan bukan rutin:** perubahan kontrak skema (CI menolak pasangan, atau deployer menolak di preflight exit 2). Saat itu:
 naikkan pin recovery (`scripts/release-metadata.json` + checkout recovery di workflow), dan pakai kit migrasi (backup,
@@ -52,7 +52,7 @@ Perapian 14 Des 18.22 WIB (jeda ±1,5 menit): data dipindah ke `/opt/osn/data`, 
 dengan `PENGAMAN` + `--log-opt max-size=10m/max-file=5`, env-file `/opt/osn/visual.conf` + `/opt/osn/pendamping.conf`
 (`PENDAMPING_AKTIF=0`, `OSN_LEMBAGA_ANTREAN=1`) lalu `ENV_TETAP` (tanpa `DEEPSEEK_API_KEY`), `/opt/osn/midtrans` (kosong; sakelar
 Midtrans semua mati), nginx `jagomat-standby` → 8724. `PROBE_SKEMA` = `OSN_SCHEMA_ADMIN9_AI2_OK`; publik `/` 200, `/akun` 401,
-`/murid/` 303, `/daftar` 200 (sebelumnya 503). Deployer `/usr/local/bin/osn-deploy` dipasang identik `87854d90…`.
+`/murid/` 303, `/daftar` 200 (sebelumnya 503). Deployer `/usr/local/bin/osn-deploy` dipasang identik `87854d90…` (sore itu diganti `e82e98cf…`, lihat Rilis rutin di atas).
 Backup harian + off-site dipasang ulang ([backup](operational-backup.md)); cron aplikasi dipasang ulang byte-sama dengan kit
 rilis: `osn-cek-retensi` 20.43, `osn-pendamping-retensi` 20.17, `osn-pesanan-retensi` 21.17, `osn-surel-tunggakan` 08.30 (tertahan
 exit 2 sampai `SUREL_ADMIN`/`RESEND_API_KEY` ada). `osn-rekonsiliasi-langganan` TIDAK dipasang (sakelar Midtrans mati, argumen
