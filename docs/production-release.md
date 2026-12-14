@@ -32,9 +32,12 @@ Image recovery tag `sha-44c1c0e2…` ditarik (digest `dec75009…`, build kandid
 belum ada di host). Recovery perapian: `/root/osn-pindah-20261214/migrasi.sh` (rollback) + snapshot `pra-perbaikan/` (data
 anak, root 0700; hapus setelah rekonsiliasi host lama selesai, paling lambat 28 Des 2026). Container standby lama sudah dihapus.
 
-**Belum selesai (butuh host lama atau Pemilik):** tulisan host lama setelah 13 Des 21.45 WIB belum direkonsiliasi;
-`lampiran/` (13 baris di tabel `lampiran`, tidak ikut backup harian) dan `bukti-transfer/` hilang; `RESEND_API_KEY`/`SUREL_ADMIN`,
-`TAUTAN_ORTU_KUNCI`, `/opt/osn/data/deepseek.key` (wajib bagi deployer), rahasia Midtrans, forced-command SSH deploy dan
+**Kunci (14 Des 18.40 WIB):** `/opt/osn/data/deepseek.key` (10001:10002 0640, grup `osn-deploy` gid 10002 dibuat) + env
+`DEEPSEEK_API_KEY` (`llm.aktif()` True); `pendamping.conf` kini memuat `RESEND_API_KEY` (kunci kirim-saja), `SUREL_ADMIN`, dan
+`TAUTAN_ORTU_KUNCI` **baru** (32 byte acak; tautan orang tua lama tidak berlaku). Surel tunggakan manual: exit 0.
+
+**Data:** Pemilik menyatakan data produksi masih dummy (14 Des), jadi tulisan host lama setelah 13 Des 21.45 WIB, `lampiran/`
+(13 baris) dan `bukti-transfer/` tidak direkonsiliasi. **Masih terbuka:** rahasia Midtrans (sakelar mati), forced-command SSH deploy dan
 secret GitHub `VPS_*` (masih host lama; tidak dipakai selama `pasang` false); DNS `osn.lesprivate.id` masih ke host lama.
 `tahan_akses.py`, halaman galat, dan langkah hold/preflight runbook masih mengandaikan Caddy; perlu disesuaikan ke nginx sebelum
 rilis berikutnya.
