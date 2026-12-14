@@ -16,6 +16,11 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 14 Des 2026 20:35 WIB: f6764cc6** (`f6764cc6cf3a14d171a1bfab2dbbc81d65dae18f`, digest `sha256:e2c72eed…4d1c`): landing cek
+(kalimat depan resmi, deskripsi bagikan, isi Peta, kartu harga kelas dari harga aktif admin) + dokumen rilis. Rilis rutin ke-2:
+CI dispatch 49297634447, recovery rev 44c1c0e2 `sha256:76b94d84…af1e`, backup online `20261214-203418`, deployer exit 0,
+smoke publik lulus, total 218 dtk. Menggantikan 1673bd78 (di bawah).
+
 **Live 14 Des 2026 19:19 WIB: 1673bd78** (`1673bd782d6d579e571cdfcae515f2243d906b25`, digest `sha256:bea0c6a4…65f8`), rilis rutin
 pertama lewat `rilis_rutin.py --terapkan` (CI dispatch 49283564418; recovery rev 44c1c0e2 build ulang `sha256:0ca61a55…b34d`;
 backup online `20261214-191658`; deployer exit 0; smoke publik lulus; total 248 dtk, sebagian besar preflight probe image).
