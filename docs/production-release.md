@@ -4,7 +4,7 @@ Mulai dari snapshot terbaru di bawah. Bagian bertanggal berikutnya adalah histor
 SHA/pin/status lama bukan target deploy saat ini. Pin/mode otoritatif source ada di
 `scripts/release-metadata.json` dan workflow; status pekerjaan di [status proyek](status-proyek.md).
 Kontrak [mode](#kontrak-mode-dan-bootstrap) dan [operasi](#deploy-rutin-vs-migrasi)
-tetap berlaku. Pemasangan halaman galat Caddy (sekali, di antara rilis) ada di [halaman galat](#halaman-galat-caddy-503-tertahan-502504). Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
+tetap berlaku. Rilis rutin (bawaan, tanpa Caddy) ada di [rilis rutin](#rilis-rutin-satu-perintah--jalur-bawaan-sejak-14-desember-2026); bagian halaman galat Caddy hanya berlaku untuk host lama/kit migrasi. Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
 
 Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py`** (sejak 14 Des 2026 sha256 `e82e98cf…`, menambah log-opt + health-start-interval; versi sebelumnya `87854d90…` per commit 21098113..09e7c242
 (sha256 `87854d90e0593fce…`, dipasang 5 Des 2026 di rilis refund2; cadangan deployer `9e41e9b8…` di `/opt/osn/osn-deploy.bak-20261205T174450`,
@@ -3371,6 +3371,9 @@ deployer** terhadap anchor B yang sudah terukur.
 | `migrasi` | Wajib identik dan uji lintas image lulus | Literal false | Pasangan teruji, `requires_controlled_migration=true`, belum izin rutin |
 | `rutin` | Wajib identik dan uji lintas image lulus | Memerlukan readiness output **dan** variable exact1 **dan** main | Tetap menjalani preflight policy/current VPS |
 
+Mode CI saat ini tetap `migrasi` (auto-pasang mati). Pemasangan rutin manual lewat `scripts/rilis_rutin.py` memakai manifest
+yang sama dan hanya mensyaratkan `compatible` + `pair_verified`; policy host dan deployer yang menegakkan sisanya.
+
 Mode hilang/tidak dikenal/duplikat ditolak, bukan default ke rutin. Manifest hanya
 terbit setelah identitas revision/digest dan fingerprint kedua image diverifikasi.
 Pada migrasi/rutin, `verify_submission_pair.py` terlebih dahulu menguji kandidat
@@ -3490,8 +3493,9 @@ ditolak. Smoke edge gagal membuat CI gagal, bukan otomatis restore DB.
 
 - **Rutin:** policy tetap root0600, kontrak persistensi current/candidate/recovery
   identik, current sehat dengan schema 4 sebelum swap. Tanpa migrasi baru, tidak
-  membuat backup/writehold palsu, tidak menyentuh cron/Caddy. Ada downtime singkat
-  saat restart. Kedua image siap dahulu; candidate gagal → recovery exact digest
+  membuat backup/writehold palsu, tidak menyentuh cron/proxy. Ada downtime singkat
+  saat restart (terukur ±1 menit, 14 Des 2026). Dijalankan lewat `scripts/rilis_rutin.py`, yang menambah backup
+  online sebelum swap. Kedua image siap dahulu; candidate gagal → recovery exact digest
   terverifikasi, tetap exit 1. Cleanup/recovery gagal → exit 2/intervensi operator.
 - **Migrasi:** protokol `deploy-v2` tetap memerlukan approval sekali pakai dengan
   TTL ≤15 menit, pasangan digest exact, hash deployer, backup pasangan, writehold,

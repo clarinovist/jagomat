@@ -54,7 +54,8 @@ Setiap push ke `main` tetap mendapat palang, kompilasi, test kontrak CI, dan—u
 kode—smoke test inti plus test langsung terdampak. Full suite kandidat berjalan
 terjadwal setiap Senin 03.00 WIB. **Run workflow** manual adalah gate rilis lengkap:
 full kandidat dan recovery, build/probe dua image, serta verifikasi pasangan exact.
-Job deploy otomatis tetap nonaktif pada mode migrasi sekarang. Pantau check
+Job deploy otomatis tetap nonaktif. Pemasangan rilis tanpa perubahan kontrak skema:
+`python3 scripts/rilis_rutin.py --sha <sha> [--terapkan]` (izin deploy). Pantau check
 **Status CI** dan lihat [panduan CI hybrid](docs/ci-selective.md).
 
 ## Batas isi repo

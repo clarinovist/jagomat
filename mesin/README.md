@@ -124,8 +124,9 @@ Peta façade dan alasan boundary: [referensi arsitektur](../docs/architecture-re
 - **Push bukan deploy.** CI push menjalankan palang/tes cepat; dispatch menjalankan
   full kandidat+recovery, build/probe/pair. Job `pasang` tetap literal false.
 - Pemasangan memakai pasangan **digest exact** yang lolos CI, bukan `latest` atau
-  sekadar SHA/tag. Preflight live sebelum maintenance, backup/rehearsal, approval
-  sekali pakai, swap/health dan pemulihan akses mengikuti [runbook](../docs/production-release.md).
+  sekadar SHA/tag. Rilis tanpa perubahan kontrak skema: `python3 scripts/rilis_rutin.py --sha <sha>`
+  lalu `--terapkan` (backup online, swap/health, fallback recovery, smoke). Perubahan kontrak:
+  kit migrasi (preflight, backup/rehearsal, approval sekali pakai), lihat [runbook](../docs/production-release.md).
 - Recovery adalah image pinned kompatibel, **bukan selalu image sebelumnya**.
   Recovery sehat setelah kegagalan kandidat tetap kegagalan rilis; tidak auto-restore DB.
 - Smoke anonim: `/`200, `/akun`401, `/murid/`303 ke `/masuk`. Jangan memakai akun

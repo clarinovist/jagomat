@@ -53,8 +53,13 @@ gh run watch <id-run> --repo clarinovist/jagomat --exit-status
 Di GitHub: **Actions → CI Hybrid → Run workflow → main → Run workflow**. Dispatch
 rilis menjalankan palang privasi/kompilasi, build/probe kedua image, uji pasangan
 exact, dan manifest pada SHA yang sama, tanpa suite test. Job `pasang` tetap
-literal false selama mode migrasi. Aktivasi rutin
-kelak harus mereview gate workflow, metadata, policy host, dan runbook bersama.
+literal false selama mode migrasi; auto-pasang dari CI tetap nonaktif.
+
+**Pemasangan setelah dispatch hijau (sejak 14 Des 2026):** bila kontrak skema tidak berubah, pasang manual dengan
+`python3 scripts/rilis_rutin.py --sha <sha>` (dry-run) lalu `--terapkan` (izin deploy). Skrip memakai manifest dispatch ini
+(`compatible` + `pair_verified`) dan deployer rutin di host; lihat
+[runbook](production-release.md#rilis-rutin-satu-perintah--jalur-bawaan-sejak-14-desember-2026). Mengaktifkan auto-pasang
+dari CI tetap perlu review gate workflow, metadata, policy host, dan runbook bersama.
 
 Image hasil dispatch rilis tidak dibuktikan oleh suite test di CI; bukti test adalah
 test terarah lokal pada scope yang berubah. CI push hijau bukan bukti artefak tersedia
