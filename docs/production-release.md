@@ -23,6 +23,11 @@ paragraf Kebijakan Privasi (versi tetap). Rilis rutin ke-3: CI dispatch 49400979
 `sha256:55591094…0f1d`, backup online `20261215-045151`, deployer exit 0, smoke publik lulus, total 159 dtk. Menggantikan
 f6764cc6 (di bawah).
 
+**Sakelar dinyalakan setelah rilis (izin Pemilik 15 Des, 05:25 WIB):** `ortu_bantu_ai_aktif` = 1 di `pengaturan_les`
+(`/data/latihan.db`, append-only, lewat `pengaturan_les.simpan`, oleh "agen-cc izin Pemilik 15 Des 2026"); backup online
+`20261215-052507` dibuat lebih dulu. Mematikan = tambah baris `0` lewat Admin Sakelar (kartu Fitur belajar, di bawah Latihan
+Lomba), tanpa rollback image.
+
 **Live 14 Des 2026 20:35 WIB: f6764cc6** (`f6764cc6cf3a14d171a1bfab2dbbc81d65dae18f`, digest `sha256:e2c72eed…4d1c`): landing cek
 (kalimat depan resmi, deskripsi bagikan, isi Peta, kartu harga kelas dari harga aktif admin) + dokumen rilis. Rilis rutin ke-2:
 CI dispatch 49297634447, recovery rev 44c1c0e2 `sha256:76b94d84…af1e`, backup online `20261214-203418`, deployer exit 0,
