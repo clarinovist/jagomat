@@ -77,6 +77,7 @@ Push memberi CI cepat; dispatch rilis = palang lalu build/probe/pair (tanpa suit
 full suite kandidat/recovery empat shard mingguan atau dispatch `audit: true`. [CI hybrid](ci-selective.md).
 
 Image tetap `ghcr.io/clarinovist/osn-mesin-latihan`; domain `https://jagomat.id`;
-SSH alias `nugrohopramono` (sejak 14 Des 2026; proxy nginx bersama tenant lain). Tidak build di VPS. Auto-pasang tetap nonaktif;
-preflight sebelum maintenance, backup/rehearsal, exact digest, health dan recovery
-mengikuti [runbook](production-release.md), bukan disimpulkan dari CI hijau.
+SSH alias `nugrohopramono` (sejak 14 Des 2026; proxy nginx bersama tenant lain). Tidak build di VPS. Auto-pasang tetap nonaktif.
+Rilis tanpa perubahan kontrak skema = satu perintah `scripts/rilis_rutin.py --sha <sha> [--terapkan]` (manifest CI,
+backup online, `osn-deploy deploy-rutin-v1`, fallback recovery otomatis, tanpa Caddy/hold); perubahan kontrak tetap
+lewat kit migrasi (backup/rehearsal). Detail di [runbook](production-release.md), bukan disimpulkan dari CI hijau.

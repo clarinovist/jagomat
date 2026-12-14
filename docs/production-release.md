@@ -6,13 +6,42 @@ SHA/pin/status lama bukan target deploy saat ini. Pin/mode otoritatif source ada
 Kontrak [mode](#kontrak-mode-dan-bootstrap) dan [operasi](#deploy-rutin-vs-migrasi)
 tetap berlaku. Pemasangan halaman galat Caddy (sekali, di antara rilis) ada di [halaman galat](#halaman-galat-caddy-503-tertahan-502504). Izin operasi mengikuti workspace/CLAUDE, bukan larangan push/SSH lama.
 
-Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py` per commit 21098113..09e7c242**
+Deployer di host: `/usr/local/bin/osn-deploy` **identik byte-per-byte dengan `scripts/deploy.py`** (sejak 14 Des 2026 sha256 `e82e98cf…`, menambah log-opt + health-start-interval; versi sebelumnya `87854d90…` per commit 21098113..09e7c242
 (sha256 `87854d90e0593fce…`, dipasang 5 Des 2026 di rilis refund2; cadangan deployer `9e41e9b8…` di `/opt/osn/osn-deploy.bak-20261205T174450`,
 cadangan lebih lama `/opt/osn/osn-deploy.bak-20261203T074254`), jadi sumbernya terlacak di Git. Hanya satu fungsi `docker run`
 (`Docker.jalankan`) yang dipakai jalur utama dan rollback, jadi `ENV_TETAP` (tanpa `RISET_BERKAS_DB`, dengan `PENDAMPING_AKTIF=0`),
 mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catatan lama sudah tidak ada. Perubahan deployer tetap
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
+
+## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
+
+Untuk rilis **tanpa perubahan kontrak skema** (kandidat, recovery, dan container live punya fingerprint `PROBE_KONTRAK` sama):
+
+1. Push ke `main` (izin push), lalu dispatch build: `gh workflow run 'CI Hybrid' --repo clarinovist/jagomat --ref main`;
+   tunggu hijau (`gh run watch <id> --repo clarinovist/jagomat --exit-status`).
+2. Periksa: `python3 scripts/rilis_rutin.py --sha <sha40>` (dry-run: unduh manifest CI, cek `compatible`/`pair_verified`,
+   pull dua digest di host).
+3. Pasang (izin deploy): `python3 scripts/rilis_rutin.py --sha <sha40> --terapkan` — backup online `backup_harian.py`,
+   `osn-deploy 'deploy-rutin-v1 <kandidat> <recovery>'`, smoke publik. Exit 0 sukses; 1 kandidat gagal tetapi recovery sehat;
+   2 ditolak/intervensi manual; 3 smoke gagal.
+
+Deployer (`/usr/local/bin/osn-deploy` = `scripts/deploy.py`, sha256 `e82e98cf…`) menegakkan sendiri policy
+`/opt/osn/routine-policy.json` (root 0600: `enabled`, `schema_target` 4, `deployer_sha256`, `contract_sha256` `5bff514b…`,
+`recovery_revision` 44c1c0e2), kontrak ketiga image, health container lama sebelum swap, dan fallback otomatis ke recovery.
+Tanpa Caddy, hold, approval sekali pakai, atau kit per rilis. Container layanan kini `--log-opt max-size=10m/max-file=5` dan
+`--health-start-interval 2s` (selama 60 dtk pertama) sehingga jeda swap ±10–20 dtk; selama jeda nginx menyajikan
+`/opt/osn/halaman-galat/502.html` (`error_page 502 504`, tanpa `proxy_intercept_errors`, jadi halaman galat aplikasi tetap).
+Preflight deployer (probe kontrak tiga image) memakan ±2–3 menit sambil situs tetap jalan.
+Uji 14 Des: `deploy-rutin-v1 <live d0fd5e12> <recovery 37afdef2>` → "Candidate sudah aktif dan sehat; tidak ada swap. Exit 0".
+
+**Kapan bukan rutin:** perubahan kontrak skema (CI menolak pasangan, atau deployer menolak di preflight exit 2). Saat itu:
+naikkan pin recovery (`scripts/release-metadata.json` + checkout recovery di workflow), dan pakai kit migrasi (backup,
+rehearsal). Hold/halaman galat di kit lama (`tahan_akses.py`, `operations.py`) masih menulis Caddyfile dan **harus
+di-port ke nginx** sebelum rilis migrasi berikutnya. Setelah pin recovery atau deployer berubah, perbarui
+`routine-policy.json` (`recovery_revision`, `contract_sha256` dari probe deployer, `deployer_sha256`). CI tetap:
+job `pasang` literal false, `OSN_DEPLOY_RUTIN_SIAP` 0, secret `VPS_*` tidak dipakai. Pencabutan: hapus policy atau
+pulihkan deployer lama `/opt/osn/osn-deploy.bak-87854d90`.
 
 ## Pindah VPS ke `nugrohopramono` — 14 Desember 2026
 
@@ -39,8 +68,7 @@ anak, root 0700; hapus setelah rekonsiliasi host lama selesai, paling lambat 28 
 **Data:** Pemilik menyatakan data produksi masih dummy (14 Des), jadi tulisan host lama setelah 13 Des 21.45 WIB, `lampiran/`
 (13 baris) dan `bukti-transfer/` tidak direkonsiliasi. **Masih terbuka:** rahasia Midtrans (sakelar mati), forced-command SSH deploy dan
 secret GitHub `VPS_*` (masih host lama; tidak dipakai selama `pasang` false); DNS `osn.lesprivate.id` masih ke host lama.
-`tahan_akses.py`, halaman galat, dan langkah hold/preflight runbook masih mengandaikan Caddy; perlu disesuaikan ke nginx sebelum
-rilis berikutnya.
+Rilis rutin kini tanpa Caddy (lihat bagian di atas); hold Caddy di kit migrasi masih perlu di-port ke nginx.
 
 ## Rilis: sakelar admin Simulasi SASMO + recovery 44c1c0e2 — LIVE 14 Desember 2026 pagi (39a6a1b0)
 

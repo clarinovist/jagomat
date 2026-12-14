@@ -60,6 +60,10 @@ FORMAT_STATE = (
 )
 PENGAMAN = ("--user", "10001:10001", "--cap-drop", "ALL", "--security-opt",
             "no-new-privileges", "--memory", "512m", "--cpus", "1", "--pids-limit", "128")
+# Hanya container layanan: log dibatasi, dan health dicek tiap 2 dtk selama 60 dtk pertama
+# (interval image 60 dtk membuat swap menunggu ±1 menit sebelum "healthy").
+LAYANAN = ("--log-opt", "max-size=10m", "--log-opt", "max-file=5",
+           "--health-start-period", "60s", "--health-start-interval", "2s")
 ENV_TETAP = (
     "OSN_BERKAS_SANDI=/data/sandi.json", "OSN_BERKAS_SESI=/data/sesi.json",
     "OSN_BERKAS_DB=/data/latihan.db", "PENDAMPING_BERKAS_DB=/data/pendamping.db",
@@ -1342,7 +1346,7 @@ class Docker:
         paths, lingkungan = konfigurasi
         argv = ["run", "--pull", "never", "--detach", "--name", KONTAINER,
                 "--restart", "unless-stopped",
-                *PENGAMAN, "--publish", "127.0.0.1:8724:8724",
+                *PENGAMAN, *LAYANAN, "--publish", "127.0.0.1:8724:8724",
                 "--mount", "type=bind,src=/opt/osn/data,dst=/data",
                 # Rahasia pembayaran read-only. Jalur utama DAN recovery memakai
                 # fungsi ini, jadi konfigurasi tetap identik saat rollback.

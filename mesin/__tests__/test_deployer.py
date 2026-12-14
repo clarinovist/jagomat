@@ -343,6 +343,10 @@ def test_sukses_ordering_secret_dan_argv_tetap(kasus):
             assert argv[argv.index("--memory") + 1] == "512m"
             assert argv[argv.index("--cpus") + 1] == "1"
             assert argv[argv.index("--user") + 1] == "10001:10001"
+            # Log dibatasi dan health cepat saat start (jeda swap singkat); berlaku utama DAN recovery.
+            assert [argv[i + 1] for i, x in enumerate(argv) if x == "--log-opt"] == ["max-size=10m", "max-file=5"]
+            assert argv[argv.index("--health-start-period") + 1] == "60s"
+            assert argv[argv.index("--health-start-interval") + 1] == "2s"
             assert "DEEPSEEK_MODEL=deepseek-flash" in argv
             assert "DEEPSEEK_VISION_MODEL=deepseek-flash" in argv
             assert not any(x.startswith(("OSN_HTTPS=", "OSN_DIREKTORI_LAMPIRAN=")) for x in argv)
