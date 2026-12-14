@@ -14,6 +14,24 @@ mount, dan pengaman sama di kedua jalur. Jalur `/opt/osn/osn-deploy` pada catata
 perlu persetujuan, dan pasang ulang hanya dengan salinan yang sama dengan commit. Rollback Opsi A ke image sebelum 09e7c242 memakai
 deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-nya).
 
+## Pindah VPS ke `nugrohopramono` — 14 Desember 2026
+
+**Keadaan:** host lama `biznet-sekolahdesain` (103.150.101.11) tidak bisa diakses (SSH timeout di banner). Failover ke
+`nugrohopramono` (173.249.28.105, user root, proxy **nginx** bersama tenant lain, bukan Caddy) memakai bundle backup harian
+`20261213-214501` dan image yang sama dengan rilis terakhir (**39a6a1b0**, digest `sha256:d0fd5e12…a8a6`).
+Perapian 14 Des 18.22 WIB (jeda ±1,5 menit): data dipindah ke `/opt/osn/data`, container `osn-mesin` di `127.0.0.1:8724`
+dengan `PENGAMAN` + `--log-opt max-size=10m/max-file=5`, env-file `/opt/osn/visual.conf` + `/opt/osn/pendamping.conf`
+(`PENDAMPING_AKTIF=0`, `OSN_LEMBAGA_ANTREAN=1`) lalu `ENV_TETAP` (tanpa `DEEPSEEK_API_KEY`), `/opt/osn/midtrans` (kosong; sakelar
+Midtrans semua mati), nginx `jagomat-standby` → 8724. `PROBE_SKEMA` = `OSN_SCHEMA_ADMIN9_AI2_OK`; publik `/` 200, `/akun` 401,
+`/murid/` 303, `/daftar` 200 (sebelumnya 503). Deployer `/usr/local/bin/osn-deploy` dipasang identik `87854d90…`.
+Backup harian + off-site dipasang ulang ([backup](operational-backup.md)). Container `jagomat-standby-lama` (berhenti,
+restart `no`) dan snapshot `/root/osn-pindah-20261214/` disimpan untuk recovery.
+
+**Belum selesai (butuh host lama atau Pemilik):** tulisan host lama setelah 13 Des 21.45 WIB belum direkonsiliasi;
+`lampiran/` (13 baris di tabel `lampiran`, tidak ikut backup harian) dan `bukti-transfer/` hilang; `RESEND_API_KEY`/`SUREL_ADMIN`,
+`TAUTAN_ORTU_KUNCI`, `/opt/osn/data/deepseek.key` (wajib bagi deployer), `/opt/osn/backup-tool`, forced-command SSH deploy dan
+secret GitHub `VPS_*` (masih host lama; tidak dipakai selama `pasang` false); DNS `osn.lesprivate.id` masih ke host lama.
+
 ## Rilis: sakelar admin Simulasi SASMO + recovery 44c1c0e2 — LIVE 14 Desember 2026 pagi (39a6a1b0)
 
 **Deploy:** controlled `deploy-v2` memasang **39a6a1b0** (`39a6a1b06d64f91d308533efc0721c0db3b71498`, digest `sha256:d0fd5e12…a8a6`) menggantikan **44c1c0e2**. Recovery **BARU 44c1c0e2** (rilis gabungan lomba, memahami sesi 5 pilihan; dibangun ulang CI, digest `sha256:37afdef2…2fef`). **Kontrak TETAP `5bff514b…`**, tanpa migrasi (`PEMERIKSAAN_SKEMA_OK`). Deployer host tidak diubah (`87854d90…`). Kit `docs/plan/deploy-rilis-sasmo-20261214` (lokal). Isi: `OSN_LOMBA_SASMO` menjadi sakelar admin `/admin/sakelar` (kelompok Fitur belajar, di bawah Latihan Lomba; env hanya fallback), keputusan Pemilik 14 Des 2026. `visual.conf` tidak disentuh.

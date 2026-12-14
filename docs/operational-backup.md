@@ -109,7 +109,7 @@ Dari akar repo:
 bash mesin/cadangkan.sh <id-bundle-operasional>
 ```
 
-Script memakai interpreter proyek, alias `biznet-sekolahdesain` (override
+Script memakai interpreter proyek, alias `nugrohopramono` (override
 `OSN_HOST_VPS` hanya target yang telah diverifikasi), SSH batch existing. Destination
 mengikuti lokasi repo/alias, bukan cwd/home lama:
 `mesin/cadangan/operasional/<id>`. File privat tidak masuk log/chat atau Git.
@@ -180,7 +180,8 @@ Bukti lokal ignored: `docs/plan/backup-operation-retry-20261025/`.
 
 ## Backup harian otomatis (Tahap 0, mulai 20 Nov 2026)
 
-- **Host `biznet-sekolahdesain`**, cron `/etc/cron.d/osn-backup-harian` pukul 21:45 WIB:
+- **Host `nugrohopramono`** (dipasang ulang 14 Des 2026 setelah pindah dari `biznet-sekolahdesain`),
+  cron `/etc/cron.d/osn-backup-harian` pukul 21:45 WIB:
   `/usr/bin/python3 /opt/osn/backup-harian/backup_harian.py` menulis
   `/opt/osn/backup-harian/<YYYYMMDD-HHMMSS>/`, retensi 14 salinan. Log di
   `/opt/osn/log/backup-harian.log`: tiap run mencetak satu baris JSON
@@ -342,6 +343,11 @@ berjalan sebagai cadangan kedua.
   cron 22:00 yang benar-benar terpicu (dipasang 21 Nov 15:08 WIB, run pertama jatuh
   21 Nov 22:00 WIB).
   Tes memakai server S3 tiruan lokal dan vektor resmi AWS SigV4.
+- **Pindah host 14 Des 2026**: tujuh skrip yang sama (byte-identik `scripts/`) dipasang ulang di
+  `nugrohopramono:/opt/osn/backup-harian/`, `/etc/osn/offsite-publik.pem` (sidik jari sama) dan
+  `/etc/osn/offsite-r2.env` (token VPS yang sama), cron `osn-backup-harian` 21:45 + `osn-offsite-vps` 22:00,
+  `/etc/logrotate.d/osn-log`. Run manual 18.27 WIB: bundle `20261214-182706` ok, off-site VPS keluar 0,
+  jalur Mac (Hermes, host bawaan kini `nugrohopramono`) OK, pantau OK.
 - **Instalasi 21 Nov 2026**: bucket terpisah `jagomat-app-cadangan-vps` dengan token
   Object Read & Write yang dibatasi ke bucket itu (dibuktikan: List ke
   `jagomat-app-cadangan` dan bucket lain ditolak `403 AccessDenied`), jadi kebocoran

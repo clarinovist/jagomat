@@ -21,7 +21,7 @@ tak terjangkau) lalu keluar non-nol. Alert tidak memuat mac/sha256. Batasan: mon
 jalan saat Mac menyala; bila Mac mati pagi itu, pengecekan menyusul pada jadwal berikutnya.
 
 Kode keluar: 0 sehat; 1 ada masalah pada cadangan; 2 pemeriksaan sendiri gagal.
-Env: OSN_PANTAU_HOST (biznet-sekolahdesain), OSN_PANTAU_SSH (ssh), OSN_ALERT
+Env: OSN_PANTAU_HOST (nugrohopramono), OSN_PANTAU_SSH (ssh), OSN_ALERT
 (~/.hermes/scripts/notify-telegram.py), OSN_PANTAU_KUNCI_PUBLIK
 (~/.config/jagomat-backup/offsite-rsa-public.pem), OSN_PANTAU_UMUR_MAKS_JAM (26).
 """
@@ -42,7 +42,7 @@ FORMAT_STEMPEL = "%Y%m%d-%H%M%S"
 TOLERANSI_MASA_DEPAN_DETIK = 3600
 BATAS_WAKTU_SSH_DETIK = 45
 BATAS_WAKTU_ALERT_DETIK = 60
-HOST_BAWAAN = "biznet-sekolahdesain"
+HOST_BAWAAN = "nugrohopramono"
 PENANDA_LAST_OK = "/opt/osn/log/offsite-vps.last-ok"
 PENANDA_RETENSI = "/opt/osn/log/offsite-vps.retention-ok"
 PENANDA_BAGIAN = ("@@last-ok", "@@retention-ok", "@@end")

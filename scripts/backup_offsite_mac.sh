@@ -10,7 +10,7 @@ set -euo pipefail
 # OSN_OFFSITE_PATH_AWAL hanya untuk tes (menyisipkan perintah tiruan di depan PATH).
 export PATH="${OSN_OFFSITE_PATH_AWAL:+$OSN_OFFSITE_PATH_AWAL:}/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
-HOST="${OSN_HOST_VPS:-biznet-sekolahdesain}"
+HOST="${OSN_HOST_VPS:-nugrohopramono}"
 REMOTE="/opt/osn/backup-harian"
 TUJUAN="${OSN_OFFSITE_TUJUAN:-r2:jagomat-app-cadangan/harian}"
 KUNCI="${OSN_OFFSITE_KUNCI:-$HOME/.config/jagomat-backup/offsite.key}"

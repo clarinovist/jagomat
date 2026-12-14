@@ -15,5 +15,5 @@ if [ ! -x "$PYTHON" ]; then
   exit 2
 fi
 exec "$PYTHON" -B "$DIREKTORI_SKRIP/../scripts/operational_backup.py" fetch \
-  --id "$1" --host "${OSN_HOST_VPS:-biznet-sekolahdesain}" \
+  --id "$1" --host "${OSN_HOST_VPS:-nugrohopramono}" \
   --destination "$DIREKTORI_SKRIP/cadangan/operasional"

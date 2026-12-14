@@ -119,7 +119,7 @@ Peta façade dan alasan boundary: [referensi arsitektur](../docs/architecture-re
 
 ## Produksi, CI dan backup
 
-- Domain `https://jagomat.id`, SSH `biznet-sekolahdesain`, container `osn-mesin`,
+- Domain `https://jagomat.id`, SSH `nugrohopramono`, container `osn-mesin`,
   data `/opt/osn/data`, image `ghcr.io/clarinovist/osn-mesin-latihan`.
 - **Push bukan deploy.** CI push menjalankan palang/tes cepat; dispatch menjalankan
   full kandidat+recovery, build/probe/pair. Job `pasang` tetap literal false.

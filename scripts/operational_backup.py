@@ -577,7 +577,7 @@ def main():
     p.add_argument('path', type=Path)
     p = sub.add_parser('fetch')
     p.add_argument('--id', required=True)
-    p.add_argument('--host', default='biznet-sekolahdesain')
+    p.add_argument('--host', default='nugrohopramono')
     p.add_argument('--destination', type=Path, default=ROOT / 'mesin' / 'cadangan' / 'operasional')
     p = sub.add_parser('export')
     p.add_argument('--id', required=True)
