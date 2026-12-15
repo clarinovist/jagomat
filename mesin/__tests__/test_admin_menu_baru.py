@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import admin_pages  # noqa: E402
 import admin_store  # noqa: E402
 import feature_switch as fs  # noqa: E402
+import sakelar_registry  # noqa: E402
 import support_settings as dukungan  # noqa: E402
 from admin_transfer_kit import TAK_ADA, login_admin, minta_admin  # noqa: E402
 from cek_http_kit import AKUN_ADMIN  # noqa: E402
@@ -232,11 +233,12 @@ def test_kendali_pembayaran_dan_sakelar_masing_masing_sekali_dan_tidak_ada_form_
     assert utama.count('action="/admin/layanan/pembayaran"') == 1
     assert utama.count('action="/admin/layanan/dukungan"') == 1
     # Sakelar transfer tampil satu kali sebagai baris tabel; catatan hanya menautkannya.
-    assert utama.count("<strong>Pembayaran transfer rekening</strong>") == 1
+    nama_transfer = sakelar_registry.info("PESANAN_TRANSFER_AKTIF").label
+    assert utama.count("<strong>%s</strong>" % nama_transfer) == 1
     # Nama transfer hanya muncul di barisnya sendiri (label, tombol i, data-label/data-akibat); tidak dobel di luar baris.
     baris = re.search(r'<li class="admin-sakelar-baris[^"]*" id="s-pesanan_transfer_aktif".*?</div></li>', utama, re.S)
     assert baris is not None
-    assert utama.count("Pembayaran transfer rekening") == baris.group(0).count("Pembayaran transfer rekening")
+    assert utama.count(nama_transfer) == baris.group(0).count(nama_transfer)
     for nama in fs.NAMA_SAKELAR:  # tiap sakelar tepat satu baris (bukan dobel di ringkasan/checklist)
         assert utama.count('id="s-%s"' % nama.lower()) == 1, nama
     assert 'action="/admin/pesanan/rekening"' not in utama  # form berkata sandi tetap hanya di rutenya

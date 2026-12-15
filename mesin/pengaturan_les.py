@@ -44,16 +44,14 @@ DIGIT_RUPIAH_MAKS = len(str(_harga.HARGA_MAKS))
 KUNCI_BOBOT_BINTANG = {k: "bobot_bintang_" + k for k in _bintang.KOMPONEN}
 # kunci -> (jenis, bawaan, label, (min, maks) untuk angka / panjang untuk teks)
 DEFINISI: Dict[str, Tuple[str, object, str, Tuple[int, int]]] = {
-    "private_otomatis_aktif": (BOOL, False, "Jadwal Private: orang tua pilih jam kosong, guru dipilih otomatis", (0, 1)),
-    "pengganti_tawar_aktif": (BOOL, False, "Kelas pengganti v2: tawar-terima-konfirmasi + akses terbatas pengganti", (0, 1)),
-    "honor_guru_aktif": (BOOL, False, "Modul honor guru: aturan admin, rekening, dan Riwayat & Honor Panel Guru", (0, 1)),
+    "private_otomatis_aktif": (BOOL, False, "Jadwal Private otomatis", (0, 1)),
+    "pengganti_tawar_aktif": (BOOL, False, "Tawarkan kelas pengganti ke guru lain", (0, 1)),
+    "honor_guru_aktif": (BOOL, False, "Honor guru", (0, 1)),
     KUNCI_HONOR_MINI_IZIN: (BOOL, False, "Anak Mini Class yang izin tetap dihitung honornya", (0, 1)),
-    "notifikasi_guru_aktif": (BOOL, False, "Notifikasi Panel Guru, WA admin ke guru, dan serah terima murid pindahan", (0, 1)),
-    "xp_level_aktif": (BOOL, False, "XP dan Level anak dari jawaban benar Latihan Harian", (0, 1)),
-    "lomba_fokus_aktif": (BOOL, False, "Lomba: Latihan Fokus (soal yang perlu diulang) untuk anak", (0, 1)),
-    "ortu_bantu_ai_aktif": (BOOL, False,
-                            "Halaman orang tua: tombol Bantu jelaskan dengan AI (menyalin pertanyaan, tanpa memanggil AI)",
-                            (0, 1)),
+    "notifikasi_guru_aktif": (BOOL, False, "Notifikasi guru dan serah terima murid", (0, 1)),
+    "xp_level_aktif": (BOOL, False, "XP dan Level anak", (0, 1)),
+    "lomba_fokus_aktif": (BOOL, False, "Latihan Fokus untuk anak", (0, 1)),
+    "ortu_bantu_ai_aktif": (BOOL, False, "Tombol Bantu jelaskan dengan AI", (0, 1)),
     "izin_hari_minimal": (ANGKA, 2, "Izin guru paling lambat H-berapa", (1, 14)),
     "jam_jawab_pengganti": (ANGKA, JAM_JAWAB_BAWAAN, "Batas menjawab tawaran pengganti (jam)", (1, 24)),
     "jam_mendadak_pengganti": (ANGKA, JAM_MENDADAK_BAWAAN,

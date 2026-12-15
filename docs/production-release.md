@@ -1056,7 +1056,7 @@ kemampuan dan pesanan Rp49.000 dari akun anak. Dalam hold yang sama `visual.conf
   lima file + riset, rehearsal C–B–C (tabel baru diizinkan, tabel lama utuh), hash backup lokal cocok, `FLAG_DITULIS_CAS`,
   deploy exit0, `LIVE_ADMIN_HEALTHY` (env + probe gerbang mode anak + tabel baru), postcheck hijau (smoke `/`200 `/akun`401
   `/murid/`303 `/cek-kemampuan`200 `/daftar?jalur=cek`200 berisi form akun anak; galat 0; histori terjaga), cleanup 4 direktori.
-- Matikan cepat: sakelar "Pendaftaran akun anak" di `/admin/sakelar` (baris DB menang atas env). Akun anak yang sudah ada tetap masuk.
+- Matikan cepat: sakelar "Akun anak dan halaman orang tua" (sebelum 15 Des 2026 bernama "Pendaftaran akun anak") di `/admin/sakelar` (baris DB menang atas env). Akun anak yang sudah ada tetap masuk.
 - Backup induk `/opt/osn/cadangan/deploy-akun-anak-20261123/`, salinan lokal `mesin/cadangan/deploy-akun-anak-20261123/`.
   Approval terkonsumsi rilis ini ada di `/opt/osn/rollout-approval.json`; arsipkan sebelum `prepare` berikutnya.
 

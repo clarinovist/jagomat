@@ -375,6 +375,10 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-sakelar-daftar > .admin-sakelar-baris {{ position: relative; }}
 .admin-sakelar-daftar .admin-sakelar-aksi {{ flex: none; }}
 @media (max-width: 32rem) {{ .admin-sakelar-daftar .admin-saklar-label input ~ .admin-sakelar-teks {{ display: none; }} .admin-sakelar-daftar > .admin-sakelar-anak {{ padding-left: {T.SP_6}; }} }}
+/* Kolom kanan dibatasi supaya kalimat syarat di baris terkunci turun ke bawah, bukan menghimpit nama jadi satu huruf per baris. */
+.admin-sakelar-area .admin-sakelar-aksi {{ max-width: 22rem; }}
+/* HP: penjelasan tombol "i" selebar kartu di bawah nama dan saklarnya, tidak terjepit di kolom nama. */
+@media (max-width: 32rem) {{ .admin-sakelar-area .admin-sakelar-aksi {{ max-width: 10rem; }} .admin-sakelar-area .admin-sakelar-baris {{ display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }} .admin-sakelar-area .admin-sakelar-isi {{ display: contents; }} .admin-sakelar-area .admin-sakelar-ket {{ grid-row: 2; grid-column: 1 / -1; }} }}
 .admin-sakelar-anak-tanda {{ margin-right: {T.SP_2}; color: var(--admin-redup); }}
 .admin-sakelar-berubah {{ background: var(--admin-hover); }}
 .admin-sakelar-filter {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2}; margin: 0 0 {T.SP_3}; }}

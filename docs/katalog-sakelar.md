@@ -17,19 +17,25 @@ Ada **tiga lapis** yang menentukan apakah sebuah fitur hidup:
 Kolom **Produksi** dibaca read-only dari container live pada 15 Des 2026 (sumber nilai disebut: *DB*, *env*,
 atau *bawaan*). Nilai ini basi begitu admin mengubah sakelar: cek ulang di halaman admin sebelum mengandalkannya.
 
+Kolom **Nama di halaman** = label yang dilihat admin (ditulis ulang 15 Des 2026 supaya terbaca tanpa istilah teknis;
+menggantikan butir P3 dan P4 keputusan sakelar ringkas 8 Des). Nama, "Saat hidup", dan "Saat mati" ditulis di
+`sakelar_registry.py` (sakelar fitur), `pengaturan_les.DEFINISI` (nama sakelar les), dan `sakelar_les_teks.py`
+(penjelasan sakelar les). Mengubah gerbang di kode = memperbarui teks itu dan tabel
+[akibat saat dimatikan](#akibat-saat-dimatikan).
+
 ## Sakelar fitur (`/admin/sakelar`)
 
-| Sakelar | Membuka | Bawaan tanpa DB/env | Produksi 15 Des |
-| --- | --- | --- | --- |
-| `FUNNEL_AKTIF` | Cek Kemampuan publik, contoh Peta, Paket Coba | mati | hidup (DB) |
-| `PESANAN_TRANSFER_AKTIF` | Bayar lewat transfer rekening (perlu rekening diisi) | mati | hidup (DB) |
-| `PAKET_BELAJAR` | Paket Belajar 1 bulan Private/Mini: pilih, bayar, jadwal | mati | hidup (DB) |
-| `DAFTAR_AKUN_ANAK` | Pendaftaran publik membuat akun anak (perlu env `OSN_LEMBAGA_ANTREAN`); juga halaman orang tua, `/ortu/<token>`, `/pembayaran` | mati | hidup (DB; env lembaga terisi) |
-| `DAFTAR_GURU` | Guru mendaftar sendiri lewat `/daftar?peran=guru` | mati | hidup (DB) |
-| `LATIHAN_HARIAN` | Latihan Harian murid dan langganannya | mati | hidup (DB) |
-| `OSN_LOMBA` | Latihan Lomba murid, Lomba guru dan admin | mati | hidup (DB) |
-| `OSN_BANK_KALIMAT` | Bank kalimat soal terkurasi | mati | hidup (DB) |
-| `OSN_LOMBA_SASMO` | Bank Simulasi SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event lomba; di bawah Latihan Lomba (keputusan Pemilik 14 Des 2026; env hanya fallback, hanya `"1"`). Aman sejak recovery 44c1c0e2 memahami 5 pilihan | mati | hidup (DB; dinyalakan ulang 15 Des 06.36 WIB di host baru) |
+| Sakelar | Nama di halaman | Membuka | Bawaan tanpa DB/env | Produksi 15 Des |
+| --- | --- | --- | --- | --- |
+| `FUNNEL_AKTIF` | Cek Kemampuan dan Peta Kemampuan | Cek Kemampuan, contoh Peta, beli Peta Kemampuan | mati | hidup (DB) |
+| `PESANAN_TRANSFER_AKTIF` | Bayar Peta Kemampuan lewat transfer | Bayar Peta Kemampuan lewat transfer (perlu Cek Kemampuan hidup dan rekening diisi) | mati | hidup (DB) |
+| `PAKET_BELAJAR` | Paket Belajar 1 Bulan | Paket Belajar 1 bulan Private/Mini: pilih, bayar, jadwal | mati | hidup (DB) |
+| `DAFTAR_AKUN_ANAK` | Akun anak dan halaman orang tua | Pendaftaran publik membuat akun anak (perlu env `OSN_LEMBAGA_ANTREAN`); juga halaman orang tua, `/ortu/<token>`, `/pembayaran` | mati | hidup (DB; env lembaga terisi) |
+| `DAFTAR_GURU` | Guru bisa daftar sendiri | Guru mendaftar sendiri lewat `/daftar?peran=guru` | mati | hidup (DB) |
+| `LATIHAN_HARIAN` | Latihan Harian | Latihan Harian murid dan langganannya | mati | hidup (DB) |
+| `OSN_LOMBA` | Latihan Lomba | Latihan Lomba murid, Paket Lomba, Lomba guru dan admin | mati | hidup (DB) |
+| `OSN_BANK_KALIMAT` | Variasi kalimat soal cerita | Bank kalimat soal terkurasi | mati | hidup (DB) |
+| `OSN_LOMBA_SASMO` | Simulasi SASMO (kelas 2-6) | Bank Simulasi SASMO kelas 2–6 (5 pilihan) bisa dipilih untuk event lomba; di bawah Latihan Lomba (keputusan Pemilik 14 Des 2026; env hanya fallback, hanya `"1"`). Aman sejak recovery 44c1c0e2 memahami 5 pilihan | mati | hidup (DB; dinyalakan ulang 15 Des 06.36 WIB di host baru) |
 
 Semua sakelar sudah punya baris di `sakelar.db` produksi. Cadangkan `sakelar.db` sebelum mengubahnya
 ([production-release.md](production-release.md)).
@@ -58,22 +64,46 @@ pemulihan memuat kode pensiun ini.
 
 ## Pengaturan les (`/admin/kelas/pengaturan-les`)
 
-| Kunci | Membuka | Konstanta kode | Bawaan | Produksi 15 Des |
-| --- | --- | --- | --- | --- |
-| `private_otomatis_aktif` | Jadwal Private otomatis (guru dipilih sistem) | `PRIVATE_OTOMATIS_AKTIF = True` | mati | **hidup** (DB, sejak 8 Des) |
-| `pengganti_tawar_aktif` | Tawar-terima-konfirmasi guru pengganti | — | mati | mati (bawaan) |
-| `honor_guru_aktif` | Honor guru: aturan admin, rekening, Riwayat & Honor | — | mati | mati (bawaan) |
-| `notifikasi_guru_aktif` | Lonceng notifikasi guru, WA admin ke guru, serah terima | — | mati | mati (bawaan) |
-| `xp_level_aktif` | XP dan Level anak | — | mati | mati (bawaan) |
-| `lomba_fokus_aktif` | Anak melihat Latihan Fokus (soal yang perlu diulang) di Mode Lomba | — | mati | **hidup** (DB `pengaturan_les`, 7 Des 2026 atas izin Pemilik) |
-| `ortu_bantu_ai_aktif` | Halaman orang tua (akun anak dan tautan WA): tombol "Bantu jelaskan dengan AI" di contoh "Sering salah"; hanya menyalin pertanyaan ke papan klip, aplikasi tidak memanggil AI | — | mati | **hidup** (DB `pengaturan_les`, 15 Des 2026 atas izin Pemilik; rilis eca68276) |
-| `honor_mini_izin_dihitung` | Bukan sakelar fitur: pilihan Ya/Tidak di kartu Honor Mini Class (Aturan les), anak Mini yang izin tetap dihitung honornya. Tidak tampil di `/admin/sakelar` | — | tidak | live 7 Des 2026 (d729f292), bawaan Tidak |
+| Kunci | Nama di halaman | Membuka | Konstanta kode | Bawaan | Produksi 15 Des |
+| --- | --- | --- | --- | --- | --- |
+| `private_otomatis_aktif` | Jadwal Private otomatis | Orang tua pilih jam kosong, guru dipilih sistem, jadwal langsung terkunci | `PRIVATE_OTOMATIS_AKTIF = True` | mati | **hidup** (DB, sejak 8 Des) |
+| `pengganti_tawar_aktif` | Tawarkan kelas pengganti ke guru lain | Tawar-terima-konfirmasi guru pengganti | — | mati | mati (bawaan) |
+| `honor_guru_aktif` | Honor guru | Honor guru: aturan admin, rekening, Riwayat & Honor | — | mati | mati (bawaan) |
+| `notifikasi_guru_aktif` | Notifikasi guru dan serah terima murid | Lonceng notifikasi guru, WA admin ke guru, serah terima | — | mati | mati (bawaan) |
+| `xp_level_aktif` | XP dan Level anak | XP dan Level dari jawaban benar Latihan Harian | — | mati | mati (bawaan) |
+| `lomba_fokus_aktif` | Latihan Fokus untuk anak | Anak melihat Latihan Fokus (soal yang perlu diulang) di Mode Lomba | — | mati | **hidup** (DB `pengaturan_les`, 7 Des 2026 atas izin Pemilik) |
+| `ortu_bantu_ai_aktif` | Tombol Bantu jelaskan dengan AI | Halaman orang tua (akun anak dan tautan WA): tombol "Bantu jelaskan dengan AI" di contoh "Sering salah"; hanya menyalin pertanyaan ke papan klip, aplikasi tidak memanggil AI | — | mati | **hidup** (DB `pengaturan_les`, 15 Des 2026 atas izin Pemilik; rilis eca68276) |
+| `honor_mini_izin_dihitung` | — | Bukan sakelar fitur: pilihan Ya/Tidak di kartu Honor Mini Class (Aturan les), anak Mini yang izin tetap dihitung honornya. Tidak tampil di `/admin/sakelar` | — | tidak | live 7 Des 2026 (d729f292), bawaan Tidak |
 
 Angka dan teks yang juga diatur di halaman ini (bukan sakelar): `izin_hari_minimal`, `jam_jawab_pengganti`, `jam_mendadak_pengganti`, `bintang_tiga_persen`,
 `bintang_dua_persen`, `menit_buka_kelas`, `jendela_wa_hari`, `harga_harian_bulanan`, `harga_harian_tahunan`,
 `bobot_bintang_*`, `nama_lencana_rajin`, `nama_lencana_tepat`, `kuota_antrean_peta` (area Peta Kemampuan: batas order
 Peta yang belum dibayar, 1–999, bawaan `pesanan_dasar.KUOTA_ORDER` = 100; order lunas tidak dihitung; galat baca =
 bawaan). Bawaan dan batasnya ada di `pengaturan_les.DEFINISI`.
+
+### Akibat saat dimatikan
+
+Dicocokkan dengan gerbang di kode 15 Des 2026. Di halaman admin hanya akibat terbesarnya yang ditulis. Data tidak dihapus
+oleh sakelar mana pun, tetapi **masa yang sudah dibayar tetap berjalan** (Paket Belajar, Latihan Harian, Paket Lomba).
+
+| Sakelar | Tertutup | Tetap jalan | Gerbang |
+| --- | --- | --- | --- |
+| `FUNNEL_AKTIF` | Mulai Cek Kemampuan, beli Peta, cek ulang gratis dan Laporan Perkembangan anak les, transfer Peta | Akun dan latihan | `cek_murid`, `funnel_http`, `cek_http`, `pesanan`, `cek_ulang_aturan` |
+| `PESANAN_TRANSFER_AKTIF` | Transfer untuk Peta Kemampuan | Bayar paket les, Latihan Harian, Paket Lomba (jalur sendiri) | `pesanan_transfer_gerbang` |
+| `PAKET_BELAJAR` | Beli paket, pilih jadwal, tagihan; jadwal, Masuk kelas, materi, dan Paket selesai anak les; tugas dan catatan les di halaman orang tua; cek ulang gratis; Latihan Harian tanpa batas untuk anak yang sudah bayar tetapi belum dapat guru | Tanggal akhir paket; Latihan Harian tanpa batas anak yang sudah punya guru | `kelas_murid_http`, `student_http`, `jadwal_anak_kartu`, `les_materi_anak`, `orang_tua_guru`, `cek_ulang_aturan`, `akses_harian` |
+| `DAFTAR_AKUN_ANAK` | Halaman orang tua, tautan `/ortu/<token>`, `/pembayaran`, Cek Kemampuan dan beli Peta dari akun anak; pendaftar baru mendapat akun guru | Masuk dengan akun anak yang sudah ada | `orang_tua_http`, `tautan_ortu_http`, `pembayaran_http`, `cek_murid`, `pesanan_murid_http`, `registration_http` |
+| `DAFTAR_GURU` | `/daftar?peran=guru` | Akun guru yang sudah ada | `guru_daftar_http` |
+| `LATIHAN_HARIAN` | Latihan Harian semua anak termasuk pelanggan, beli langganan | Tanggal akhir langganan; admin memeriksa bukti yang sudah masuk | `harian_http`, `harian_langganan_murid_http` |
+| `OSN_LOMBA` | Latihan Lomba anak (juga yang Paket Lombanya lunas), Lomba di Panel Guru dan halaman orang tua, beli Paket Lomba | Akses tetap berakhir di hari lomba | `contest_gate`, `lomba_paket_murid_http`, `guru_lomba_http`, `orang_tua_kartu_lomba` |
+| `OSN_BANK_KALIMAT` | Variasi kalimat dan nama di soal cerita baru | Soal yang sudah dibuat | `story_frames`, `variasi_kalimat` |
+| `OSN_LOMBA_SASMO` | Pilihan bank SASMO untuk event baru | Event SASMO yang sudah ada | `contest_bank` |
+| `private_otomatis_aktif` | Pilih jam kosong dan kunci otomatis | Pengajuan dua hari dan satu jam yang disetujui admin; jadwal terkunci | `jadwal_private_otomatis_http`, `jadwal_private_pola_http` |
+| `pengganti_tawar_aktif` | Tawaran baru, jawaban guru, kepastian admin (tawaran berjalan tertahan) | Admin menetapkan pengganti langsung | `guru_pengganti_tawar`, `admin_pengganti_http`, `admin_kapasitas_http` |
+| `honor_guru_aktif` | Halaman honor admin, Riwayat & Honor guru | Aturan, rekening, catatan bayar tersimpan | `admin_honor_http`, `guru_honor_http` |
+| `notifikasi_guru_aktif` | Lonceng guru, pesan WhatsApp untuk guru, ringkasan serah terima | — | `guru_notifikasi_baca`, `wa_antrean_admin_http`, `admin_serah_terima_http` |
+| `xp_level_aktif` | Tampilan XP, Level, target harian; bonus target selama mati tidak diberikan | XP dari jawaban benar terhitung lagi saat dinyalakan | `xp_level`, `xp_bonus` |
+| `lomba_fokus_aktif` | Mulai Latihan Fokus | Sesi yang sedang berjalan dan hasil lama | `contest_http` |
+| `ortu_bantu_ai_aktif` | Tombol salin pertanyaan | Contoh soal dan cara mengerjakannya | `orang_tua_bantu_ai` |
 
 **Baris yatim:** produksi masih punya baris `ganti_paket_status_aktif = 1`. Kunci itu sudah dihapus dari kode
 (ganti paket berstatus dipensiunkan 2 Des 2026) dan diabaikan.
@@ -123,6 +153,6 @@ Bukan sakelar admin; diatur di konfigurasi server.
 
 ## Cara mengecek nilai produksi
 
-Paling aman lewat halaman admin `/admin/sakelar` dan `/admin/kelas/pengaturan-les` (kolom sumber "diatur admin"
-vs "nilai bawaan server"). Pembacaan lewat SSH hanya read-only (`mode=ro` + `query_only`), tanpa menampilkan
+Paling aman lewat halaman admin `/admin/sakelar` (sakelar yang belum pernah disimpan di sana diberi keterangan "masih
+memakai setelan awal dari server" di tombol "i") dan `/admin/kelas/pengaturan-les`. Pembacaan lewat SSH hanya read-only (`mode=ro` + `query_only`), tanpa menampilkan
 actor id, sesuai [CLAUDE.md](../CLAUDE.md) §7.

@@ -170,10 +170,10 @@ nilai sakelar di [katalog sakelar](katalog-sakelar.md), ringkasan di [context.md
   bertipe + evaluator sendiri (tanpa `eval`), bangkitan deterministik, `uji_kelayakan`. DB terpisah `/data/cetakan.db` (env `CETAKAN_BERKAS_DB`; draf/aktif/
   nonaktif, revisi + audit, `setujui` wajib lolos kelayakan dalam transaksi); baca rusak = kosong. Di luar penutupan impor `generator`; ikut backup opsional.
 - `admin_sakelar_pages.py` → `admin_sakelar_http.py` untuk `/admin/sakelar`: sakelar di
-  `feature_switch.py` (DB terpisah, fail-closed, env fallback; `VERSI_SKEMA` tetap 1, `ubah()` memperlebar CHECK nama DB lama dalam satu transaksi sehingga kode lama tetap bisa membaca) + `sakelar_registry.py`; guard aksi sama
+  `feature_switch.py` (DB terpisah, fail-closed, env fallback; `VERSI_SKEMA` tetap 1, `ubah()` memperlebar CHECK nama DB lama dalam satu transaksi sehingga kode lama tetap bisa membaca) + `sakelar_registry.py` (teks sakelar fitur) + `sakelar_les_teks.py` (teks sakelar Pengaturan les); guard aksi sama
   dengan panel rekening (tinjauan bertanda tangan, sandi ulang, konflik revisi, audit). Database sakelar
   rusak = 503 jujur. **F12 / KP-36 (P9-5):** `admin_sakelar_pages.AREA`/`URUTAN` menyusun SATU tabel per area
-  (`admin-tabel-kartu`, satu baris per fitur) berisi 14 sakelar fitur + 16 sakelar Pengaturan les (`pengaturan_les.DEFINISI`
+  (`admin-tabel-kartu`, satu baris per fitur) berisi 9 sakelar fitur + 7 sakelar Pengaturan les (`pengaturan_les.DEFINISI`
   bool), semua di DALAM satu form `#form-sakelar`. `admin_sakelar_http._simpan` (POST `/admin/sakelar`) berurutan:
   `h._token_final` (CSRF, tinjauan bertanda tangan `aksi=simpan_sakelar`, sandi ulang); `_perintah` membaca daftar item
   bertanda tangan (`nama:revisi:aktif` untuk setiap sakelar yang dirender); `_perubahan` hanya mengambil centang yang

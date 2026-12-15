@@ -1,8 +1,8 @@
 """Renderer murni halaman admin sakelar fitur (tanpa I/O, tanpa JS baru selain skrip konfirmasi kecil).
 
 Satu kartu per area memuat semua sakelar — sakelar fitur Pengaturan layanan dan sakelar Pengaturan les —
-satu baris per fitur (mockup Admin baru). Penjelasan (dampak, akibat mati, sumber, revisi) dilipat di
-``<details>``.
+satu baris per fitur (mockup Admin baru). Penjelasan "Saat hidup" dan "Saat mati" ada di panel yang dibuka tombol "i",
+selalu keduanya. Teksnya dari ``sakelar_registry`` (sakelar fitur) dan ``sakelar_les_teks`` (Pengaturan les).
 
 Kontrak form (satu form untuk semua area):
 
@@ -28,6 +28,7 @@ from typing import AbstractSet, Mapping, Optional, Sequence, Tuple
 import design_tokens as T
 import feature_switch
 import pengaturan_les as pl
+import sakelar_les_teks
 import sakelar_registry
 from admin_komponen import badge_aktif, baris_aksi, e, kartu_baris, lipat_aksi, teks_meta
 from admin_pola import KELAS_TOMBOL_BARIS, galat_kartu, kosong
@@ -56,17 +57,14 @@ COPY_HASIL = {
 KODE_HASIL = frozenset(COPY_HASIL)
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah pengaturan."
 COPY_CATATAN = (
-    "Saat Anda pertama kali mengubah salah satu fitur, nilai bawaan server untuk semua fitur di halaman ini "
-    "disimpan lebih dulu. Sesudah itu pengaturan di halaman ini yang berlaku, dan mengubah nilai bawaan server "
-    "tidak lagi berpengaruh."
+    "Yang dipakai aplikasi adalah setelan di halaman ini. Setelan awal dari server hanya dipakai sampai Anda "
+    "menyimpan perubahan pertama; sesudah itu tidak berpengaruh lagi."
 )
 COPY_LES_TIDAK_TERBACA = (
-    "Sakelar Pengaturan les belum bisa dibaca di server ini. Sakelar fitur di halaman ini tetap berlaku; "
-    "operator perlu memeriksa penyimpanan pengaturan les."
+    "Sebagian sakelar sedang tidak bisa dibaca, jadi belum bisa diubah dari sini. Sakelar lainnya tetap berlaku. "
+    "Minta operator memeriksa server."
 )
-COPY_TIDAK_SIAP = (
-    "Database sakelar belum bisa dibaca di server ini. Tidak ada yang diubah. Operator perlu memeriksa berkas sakelar."
-)
+COPY_TIDAK_SIAP = "Setelan sakelar sedang tidak bisa dibaca. Tidak ada yang diubah. Minta operator memeriksa server."
 JUDUL_GALAT = "Sakelar tidak bisa dibaca"
 COPY_GALAT_NILAI = "Aplikasi tetap memakai nilai terakhir. Jangan mengubah apa pun sampai halaman ini terbaca lagi."
 COPY_GALAT_KONFLIK = (
@@ -74,13 +72,10 @@ COPY_GALAT_KONFLIK = (
     "lalu coba lagi. Tidak ada yang diubah."
 )
 COPY_GALAT_ISIAN = "Permintaan ubah sakelar tidak sah. Tidak ada yang diubah."
-COPY_PRASYARAT = "Sakelar belum bisa dinyalakan karena prasyarat belum terpenuhi. Tidak ada yang diubah."
-COPY_BELUM_FUNNEL = "Cek Kemampuan dan Paket Coba harus dibuka lebih dulu."
-COPY_BELUM_REKENING = "Rekening transfer harus diisi dulu di halaman Rekening transfer (atau belum bisa diperiksa)."
-LABEL_SUMBER = {
-    "db": "diatur admin di halaman ini",
-    "env": "nilai bawaan server, belum pernah diubah di sini",
-}
+COPY_PRASYARAT = "Sakelar belum bisa dinyalakan karena syaratnya belum lengkap. Tidak ada yang diubah."
+COPY_BELUM_FUNNEL = "Nyalakan dulu Cek Kemampuan dan Peta Kemampuan."
+COPY_BELUM_REKENING = "Rekening tujuan transfer belum diisi atau belum bisa dibaca."
+COPY_SETELAN_AWAL = "Belum pernah diubah di halaman ini, jadi masih memakai setelan awal dari server."
 
 Token = Tuple[str, str]
 
@@ -101,7 +96,6 @@ KODE_SAKELAR = frozenset(("tersimpan", "tetap"))
 KODE_PENDAFTARAN = "pendaftaran_tersimpan"
 AREA_TERBUKA = frozenset(("penjualan", "pendaftaran-layanan"))
 COPY_INFO = "Apa yang terjadi saat mati?"
-COPY_AKIBAT_LES = "Fiturnya disembunyikan; datanya tidak dihapus."
 # Baris turunan (anak -> induk): hanya tampilan menjorok; server tidak bergantung pada urutan ini.
 INDUK = {
     "PESANAN_TRANSFER_AKTIF": "FUNNEL_AKTIF",
@@ -196,23 +190,29 @@ def _tombol_terkunci(teks: str) -> str:
 
 
 def _info(id_: str, label: str, isi: str) -> Tuple[str, str]:
-    """Tombol "i" 44 px di kolom aksi dan panel penjelasan (dampak, akibat, sumber, revisi) di kolom kiri baris.
+    """Tombol "i" 44 px di kolom aksi dan panel penjelasan (saat hidup, saat mati) di kolom kiri baris; di HP selebar kartu.
 
     Panel tersembunyi sampai tombol ditekan; skrip mengatur `hidden` dan `aria-expanded` (pola mockup B6_barisSakelar)."""
     id_panel = "ket-" + id_
     tombol = ('<button type="button" class="admin-sakelar-info" data-info aria-expanded="false" aria-controls="%s" '
               'aria-label="%s" title="%s">i</button>' % (id_panel, e("%s (%s)" % (COPY_INFO, label)), e(COPY_INFO)))
-    panel = ('<div id="%s" hidden style="margin-top:%s;padding:%s %s;border-radius:%s;background:%s">%s</div>'
+    panel = ('<div id="%s" hidden style="margin-top:%s;padding:%s %s;border-radius:%s;background:%s" '
+             'class="admin-sakelar-ket">%s</div>'
              % (id_panel, T.SP_2, T.SP_2, T.SP_3, T.RADIUS_SEDANG, T.ADMIN_AKSEN_LATAR, isi))
     return tombol, panel
 
 
+def _penjelasan(dampak: str, akibat_mati: str, tambahan: str = "") -> str:
+    """Isi panel "i": yang terbuka saat hidup dan yang tertutup saat mati, selalu keduanya. `tambahan` = HTML aman."""
+    return ('<p class="admin-meta"><b>Saat hidup:</b> %s</p><p class="admin-meta"><b>Saat mati:</b> %s</p>%s'
+            % (e(dampak), e(akibat_mati), tambahan))
+
+
 def _penjelasan_fitur(sakelar: feature_switch.Sakelar) -> str:
-    """Penjelasan dilipat: dampak, akibat mati (bila hidup), lalu sumber dan revisi (bukan jargon di baris tabel)."""
+    """Penjelasan sakelar fitur; yang belum pernah disimpan dari halaman ini diberi tahu masih memakai setelan awal."""
     info = sakelar_registry.info(sakelar.nama)
-    akibat = ('<p class="admin-meta">Bila dimatikan: %s</p>' % e(info.akibat_mati)) if sakelar.aktif else ""
-    return ('<p class="admin-meta">%s</p>%s<p class="admin-meta">Nilai ini %s. Revisi %d.</p>'
-            % (e(info.dampak), akibat, e(LABEL_SUMBER.get(sakelar.sumber, sakelar.sumber)), sakelar.revisi))
+    awal = "" if sakelar.sumber == "db" else '<p class="admin-meta">%s</p>' % e(COPY_SETELAN_AWAL)
+    return _penjelasan(info.dampak, info.akibat_mati, awal)
 
 
 def _status_statis(aktif: bool) -> str:
@@ -246,7 +246,7 @@ def _baris(id_: str, label: str, penjelasan: str, kontrol: str, *, anak: bool = 
     kelas = "admin-sakelar-baris admin-sakelar-anak" if anak else "admin-sakelar-baris"
     tanda = '<span class="admin-sakelar-anak-tanda" aria-hidden="true">↳</span>' if anak else ""
     tombol, panel = _info(id_, label, penjelasan)
-    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi">%s<strong>%s</strong>%s%s</div>'
+    return ('<li class="%s" id="%s" data-cari="%s" data-hidup="%s"><div class="admin-sakelar-isi"><div>%s<strong>%s</strong>%s</div>%s</div>'
             '<div class="admin-sakelar-aksi">%s%s</div></li>'
             % (kelas, id_, e(label.lower()), "1" if hidup else "0", tanda, e(label), tambahan, panel,
                tombol, kontrol))
@@ -278,25 +278,29 @@ def _baris_fitur(sakelar: feature_switch.Sakelar, bisa_ubah: bool, boleh: Abstra
                   anak=sakelar.nama in INDUK, hidup=sakelar.aktif, tambahan=tambahan)
 
 
-def _penjelasan_les() -> str:
-    return ('<p class="admin-meta">Mati berarti fiturnya tersembunyi; data yang sudah ada tidak dihapus. '
-            'Angka aturan les diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p>' % RUTE_LES)
+def _penjelasan_les(kunci: str) -> str:
+    """Penjelasan sakelar les; yang angka aturannya bisa diubah diberi tautan ke Aturan les."""
+    isi = sakelar_les_teks.teks(kunci)
+    tautan = ('<p class="admin-meta">Angka aturannya diatur di <a class="admin-tautan-teks" href="%s">Aturan les</a>.</p>'
+              % RUTE_LES) if isi.ada_angka else ""
+    return _penjelasan(isi.dampak, isi.akibat_mati, tautan)
 
 
 def _baris_les(kunci: str, les: Optional[Mapping[str, object]], bisa_ubah: bool, boleh: AbstractSet[str]) -> str:
     _jenis, _bawaan, label, _batas = pl.DEFINISI[kunci]
+    penjelasan = _penjelasan_les(kunci)
     if les is None:
-        return _baris(id_baris(kunci), label, _penjelasan_les(),
+        return _baris(id_baris(kunci), label, penjelasan,
                       '<span class="admin-badge">Tidak bisa dibaca</span>', anak=kunci in INDUK)
     aktif = bool(les[kunci])
     if not bisa_ubah:
         kontrol = _status_statis(aktif)
     elif kunci in boleh:
-        kontrol = _kontrol(kunci, label, aktif, COPY_AKIBAT_LES if aktif else "")
+        kontrol = _kontrol(kunci, label, aktif, sakelar_les_teks.teks(kunci).akibat_mati if aktif else "")
     else:
         kontrol = _status_statis(aktif) + '<span class="admin-meta">Tidak bisa diubah di sini.</span>'
     tambahan = _chip_ubah() if bisa_ubah and kunci in boleh else ""
-    return _baris(id_baris(kunci), label, _penjelasan_les(), kontrol, anak=kunci in INDUK, hidup=aktif,
+    return _baris(id_baris(kunci), label, penjelasan, kontrol, anak=kunci in INDUK, hidup=aktif,
                   tambahan=tambahan)
 
 
@@ -687,7 +691,8 @@ def _langkah_transfer(transfer_aktif: bool) -> str:
     return _langkah("Nyalakan pembayaran transfer rekening", transfer_aktif,
                     ('Sudah menyala.' if transfer_aktif else
                      'Belum menyala. Gunakan tombol Nyalakan di baris '
-                     '<a class="admin-tautan-teks" href="#%s">Pembayaran transfer rekening</a>.' % id_kartu(TRANSFER)))
+                     '<a class="admin-tautan-teks" href="#%s">%s</a>.'
+                     % (id_kartu(TRANSFER), e(sakelar_registry.info(TRANSFER).label))))
 
 
 def checklist_transfer(*, rekening: Optional[str], qris_tutup: Optional[bool], transfer_aktif: bool) -> str:

@@ -250,9 +250,9 @@ Satu guard
   pratinjau sebelum simpan draf; Templat pesan memakai satu editor + pratinjau gelembung.
 - **Sakelar, Aturan les, Riwayat, Laporan** (F12): Riset konsumen (`/admin/riset`) dicabut 5 Des 2026 (Keputusan Pemilik); rutenya kini 404 dan butirnya tidak ada di menu; store dan kodenya dihapus pada K3 tahap 2 (ikut rilis tahap 1).
   Sakelar fitur (`/admin/sakelar`, K3; KP-36 P9-5) memuat SATU tabel per area dalam SATU form `#form-sakelar`:
-  14 sakelar `feature_switch` dan 16 sakelar Pengaturan les, satu sandi ulang, satu tombol simpan. Hanya sakelar
-  yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Penjelasan (dampak, akibat mati, sumber, revisi)
-  dilipat; tombol Hidup/Mati netral, sedangkan konfirmasi mematikan fitur yang sedang hidup tetap menyebut
+  9 sakelar `feature_switch` dan 7 sakelar Pengaturan les, satu sandi ulang, satu tombol simpan. Hanya sakelar
+  yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Tombol "i" membuka penjelasan
+  "Saat hidup" dan "Saat mati" (selalu keduanya); tombol Hidup/Mati netral, sedangkan konfirmasi mematikan fitur yang sedang hidup tetap menyebut
   akibatnya. Kesiapan layanan (pembayaran, cadangan, langkah buka transfer) tampil di atas
   daftar sakelar per area; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
   (`/admin/kelas/pengaturan-les`, section `aturan_les`) hanya memuat angka/teks aturan yang dikelompokkan per

@@ -59,20 +59,21 @@ def _centang(isi):
     return {nama: bool(ada) for nama, ada, _akibat in POLA_CENTANG.findall(cocok.group(1))}
 
 
-def test_setiap_sakelar_punya_label_status_sumber_revisi_dan_dampak():
+def test_setiap_sakelar_punya_label_status_dan_penjelasan_tanpa_jargon():
     daftar = _daftar(OSN_BANK_KALIMAT=fs.Sakelar("OSN_BANK_KALIMAT", True, 3, "db"))
     isi = _semua(daftar, None)
     for nama in fs.NAMA_SAKELAR:
-        assert reg.info(nama).label in isi and reg.info(nama).dampak in isi
+        info = reg.info(nama)
+        assert info.label in isi and info.dampak in isi and info.akibat_mati in isi, nama
     # Sakelar yang tersisa dinyalakan saat Pemilik siap; yang bawaannya hidup sudah dijadikan permanen.
     assert not any(data[1] for data in pl.DEFINISI.values() if data[0] == pl.BOOL)
     assert isi.count('<span class="admin-sakelar-status">Hidup</span>') == 1
     assert isi.count('<span class="admin-sakelar-status">Mati</span>') == len(ui.URUTAN) - 1
-    # Sumber dan revisi hanya di lipatan "Apa yang terjadi saat mati?", bukan di baris status.
-    assert "diatur admin di halaman ini. Revisi 3." in _baris(isi, ui.id_kartu("OSN_BANK_KALIMAT"))
-    assert isi.count("nilai bawaan server, belum pernah diubah di sini. Revisi 0.") == len(fs.NAMA_SAKELAR) - 1
-    for jargon in ("Admin (DB)", "Env (belum diatur admin)", "Sumber:"):
-        assert jargon not in isi
+    # Setelan awal server hanya disebut untuk sakelar yang belum pernah disimpan dari halaman ini.
+    assert ui.COPY_SETELAN_AWAL not in _baris(isi, ui.id_kartu("OSN_BANK_KALIMAT"))
+    assert isi.count(ui.COPY_SETELAN_AWAL) == len(fs.NAMA_SAKELAR) - 1
+    for jargon in ("Admin (DB)", "Env (belum diatur admin)", "Sumber:", "Revisi", "nilai bawaan server"):
+        assert jargon not in isi, jargon
 
 
 def test_satu_tabel_per_area_di_dalam_satu_form():
@@ -113,7 +114,7 @@ def test_prasyarat_belum_terpenuhi_tanpa_centang_dan_tombol_nonaktif():
     assert 'name="PESANAN_TRANSFER_AKTIF"' not in isi
     baris = _baris(isi, ui.id_kartu(ui.TRANSFER))
     assert "disabled" in baris and "Belum bisa dinyalakan:" in baris
-    assert "Cek Kemampuan dan Paket Coba" in baris
+    assert reg.info(ui.FUNNEL).label in baris  # prasyarat menyebut nama sakelar yang benar-benar tampil di halaman
 
 
 def test_tanpa_token_tampilan_baca_saja_tanpa_form_dan_tanpa_centang():
@@ -132,7 +133,7 @@ def test_sakelar_les_centang_mengikuti_nilai_berlaku():
 def test_les_tak_terbaca_jujur_tanpa_menebak_mati():
     b = ui.bagian(_daftar(), boleh=SEMUA_BOLEH, token=TOKEN, les=None)
     assert "Tidak bisa dibaca" in b.tabel
-    assert b.galat_les and "Sakelar Pengaturan les belum bisa dibaca" in b.galat_les
+    assert ui.COPY_LES_TIDAK_TERBACA in b.galat_les and "Sakelar lainnya tetap berlaku" in b.galat_les
     assert "honor_guru_aktif" not in _centang(b.tabel)
 
 
@@ -169,7 +170,7 @@ def test_checklist_transfer_semua_belum():
     assert [s for s, _t in _status_langkah(isi)] == ["belum", "belum", "belum"]
     assert 'href="/admin/pesanan/rekening">Isi di halaman rekening</a>' in isi
     assert 'href="#pembayaran">Pembayaran QRIS</a>' in isi
-    assert 'href="#%s">Pembayaran transfer rekening</a>' % ui.id_kartu(ui.TRANSFER) in isi
+    assert 'href="#%s">%s</a>' % (ui.id_kartu(ui.TRANSFER), reg.info(ui.TRANSFER).label) in isi
     assert "<form" not in isi and "<button" not in isi
 
 

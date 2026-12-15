@@ -22,6 +22,7 @@ import admin_launch_pages as launch  # noqa: E402
 import admin_sakelar_pages as ui  # noqa: E402
 import feature_switch as fs  # noqa: E402
 import pengaturan_les as pl  # noqa: E402
+import sakelar_les_teks  # noqa: E402
 import sakelar_registry as reg  # noqa: E402
 from admin_transfer_kit import login_admin, minta_admin  # noqa: E402
 from pesanan_transfer_http_kit import (  # noqa: E402,F401
@@ -165,17 +166,19 @@ def test_tombol_i_punya_aria_label_dan_isi_lipatan_lengkap():
     assert 'class="admin-sakelar-info" data-info' in baris
     assert 'aria-label="%s"' % label_info in baris
     assert 'title="Apa yang terjadi saat mati?"' in baris
-    assert html.escape(info.dampak, quote=True) in baris
-    assert "Bila dimatikan: " + html.escape(info.akibat_mati, quote=True) in baris
-    assert "Nilai ini diatur admin di halaman ini. Revisi 3." in baris
+    assert "<b>Saat hidup:</b> " + html.escape(info.dampak, quote=True) in baris
+    assert "<b>Saat mati:</b> " + html.escape(info.akibat_mati, quote=True) in baris
+    assert "Revisi" not in baris and "Nilai ini" not in baris
 
 
-def test_tombol_i_sakelar_les_menuju_aturan_les():
+def test_tombol_i_sakelar_les_menuju_aturan_les_hanya_bila_ada_angkanya():
     isi = _bagian().tabel
     baris = _baris(isi, ui.id_baris("honor_guru_aktif"))
     label_info = html.escape("Apa yang terjadi saat mati? (%s)" % pl.DEFINISI["honor_guru_aktif"][2], quote=True)
     assert 'aria-label="%s"' % label_info in baris
-    assert "Angka aturan les diatur di" in baris
+    for kunci in ui.KUNCI_LES:
+        ada_tautan = "Angka aturannya diatur di" in _baris(isi, ui.id_baris(kunci))
+        assert ada_tautan is sakelar_les_teks.teks(kunci).ada_angka, kunci
 
 
 def test_baris_turunan_menjorok_dan_induk_valid():
@@ -213,7 +216,8 @@ def test_data_label_dan_data_akibat_ter_escape_untuk_sakelar_les(monkeypatch):
     escaped = html.escape(XSS, quote=True)
     assert XSS not in isi
     assert 'data-label="%s"' % escaped in isi
-    assert 'data-akibat="%s: %s"' % (escaped, html.escape(ui.COPY_AKIBAT_LES, quote=True)) in isi
+    akibat = html.escape(sakelar_les_teks.teks(kunci).akibat_mati, quote=True)
+    assert 'data-akibat="%s: %s"' % (escaped, akibat) in isi
     assert 'data-cari="%s"' % html.escape(XSS.lower(), quote=True) in isi
 
 

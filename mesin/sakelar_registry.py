@@ -2,7 +2,10 @@
 
 Murni data dan fungsi kecil. Env hanya dipakai sebagai nilai awal (seed) saat admin pertama kali mengubah
 sakelar; env yang tidak sah dibaca sebagai mati (fail-closed) dan tidak merambat ke halaman admin.
-Teks ditulis untuk Pemilik (bukan developer): tanpa istilah teknis, tanpa tanda kutip/ampersand pada `dampak`.
+Teks ditulis untuk Pemilik (bukan developer): singkat, tanpa istilah teknis, tanpa tanda kutip dan ampersand.
+`akibat_mati` menyebut akibat terbesar yang benar-benar terjadi (dicocokkan dengan gerbang di kode 15 Des 2026), terutama
+yang kena ke orang tua yang sudah membayar; rincian lengkapnya di `docs/katalog-sakelar.md`. Teks tujuh sakelar Pengaturan
+les ada di `sakelar_les_teks`.
 """
 from __future__ import annotations
 
@@ -29,7 +32,8 @@ KELOMPOK = (KELOMPOK_PENJUALAN, KELOMPOK_BELAJAR)
 class InfoSakelar:
     """Teks tampilan satu sakelar, kelompok di halaman, dan cara membaca nilai env lamanya.
 
-    `akibat_mati` = kalimat akibat yang dibacakan pada konfirmasi sebelum fitur yang sedang aktif dimatikan."""
+    `dampak` tampil sesudah "Saat hidup:". `akibat_mati` tampil sesudah "Saat mati:" di panel penjelasan dan sesudah
+    "Akibat:" di dialog Tinjau sebelum fitur yang sedang hidup dimatikan."""
 
     label: str
     dampak: str
@@ -40,74 +44,66 @@ class InfoSakelar:
 
 _INFO = {
     "FUNNEL_AKTIF": InfoSakelar(
-        label="Cek Kemampuan dan Paket Coba",
-        dampak="Saat aktif, guru bisa memakai Cek Kemampuan dan Paket Coba. "
-               "Saat mati, halamannya tampil belum dibuka.",
-        akibat_mati="Halaman Cek Kemampuan dan Paket Coba tampil 'belum dibuka' untuk semua pengunjung.",
+        label="Cek Kemampuan dan Peta Kemampuan",
+        dampak="Anak bisa mengerjakan Cek Kemampuan, dan orang tua bisa membeli Peta Kemampuan.",
+        akibat_mati="Cek Kemampuan tidak bisa dimulai dan Peta Kemampuan tidak bisa dibeli. "
+                    "Cek ulang gratis dan Laporan Perkembangan untuk anak les ikut tertutup.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=funnel_flag.dari_env),
     "PESANAN_TRANSFER_AKTIF": InfoSakelar(
-        label="Pembayaran transfer rekening",
-        dampak="Saat aktif, guru melihat pilihan bayar lewat transfer rekening. "
-               "Syaratnya: Cek Kemampuan sudah dibuka dan rekening tujuan sudah diisi.",
-        akibat_mati="Guru tidak lagi melihat pilihan bayar lewat transfer rekening.",
+        label="Bayar Peta Kemampuan lewat transfer",
+        dampak="Orang tua bisa membayar Peta Kemampuan lewat transfer bank.",
+        akibat_mati="Peta Kemampuan tidak bisa dibayar lewat transfer. "
+                    "Bayar paket les, Latihan Harian, dan Paket Lomba tetap bisa.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=pesanan_transfer_gerbang.dari_env),
     "OSN_BANK_KALIMAT": InfoSakelar(
-        label="Bank kalimat soal",
-        dampak="Memakai bank kalimat soal terkurasi untuk soal yang baru dibuat.",
-        akibat_mati="Soal yang dibuat sesudah ini tidak lagi memakai bank kalimat terkurasi. "
-                    "Soal yang sudah ada tidak berubah.",
+        label="Variasi kalimat soal cerita",
+        dampak="Sebagian soal cerita baru memakai kalimat dan nama yang berganti-ganti, supaya tidak terasa sama.",
+        akibat_mati="Soal cerita baru kembali memakai kalimat standar. Soal yang sudah ada tidak berubah.",
         kelompok=KELOMPOK_BELAJAR,
         dari_env=story_frames.dari_env),
     "OSN_LOMBA": InfoSakelar(
-        label="Latihan Lomba (Grand Final)",
-        dampak="Membuka latihan lomba bertimer untuk murid beserta riwayatnya untuk guru. "
-               "Saat mati, halaman lomba tidak bisa dibuka sama sekali.",
-        akibat_mati="Murid dan guru tidak bisa membuka halaman Latihan Lomba; halamannya tampil seperti tidak ada.",
+        label="Latihan Lomba",
+        dampak="Anak yang punya Paket Lomba atau akses gratis bisa berlatih untuk lomba, dan orang tua bisa membeli "
+               "Paket Lomba.",
+        akibat_mati="Latihan Lomba tertutup untuk anak dan guru, termasuk anak yang Paket Lombanya sudah lunas; "
+                    "aksesnya tetap berakhir di hari lomba. Paket Lomba juga tidak bisa dibeli.",
         kelompok=KELOMPOK_BELAJAR,
         dari_env=contest_gate.dari_env),
     "DAFTAR_AKUN_ANAK": InfoSakelar(
-        label="Pendaftaran akun anak",
-        dampak="Saat aktif dan lembaga antrean sudah diatur di server, pendaftaran publik membuat akun anak "
-               "yang dipegang koordinator lembaga, bukan akun guru untuk orang tua. "
-               "Saat aktif tetapi lembaga antrean belum siap, pendaftaran ditolak dengan pesan belum dibuka. "
-               "Saat mati, pendaftaran membuat akun guru seperti biasa.",
-        akibat_mati="Pendaftar baru kembali membuat akun guru untuk orang tua. Akun anak yang sudah dibuat tetap bisa masuk.",
+        label="Akun anak dan halaman orang tua",
+        dampak="Orang tua bisa mendaftarkan anaknya (selama Pendaftaran mandiri dibuka) dan melihat hasilnya di halaman "
+               "orang tua.",
+        akibat_mati="Halaman orang tua tidak bisa dibuka, termasuk tautan yang sudah dikirim lewat WhatsApp, dan "
+                    "pendaftar baru mendapat akun guru. Anak tetap bisa masuk, tetapi tidak bisa mulai Cek Kemampuan "
+                    "atau membeli Peta Kemampuan.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=daftar_anak_gate.dari_env),
     "LATIHAN_HARIAN": InfoSakelar(
         label="Latihan Harian",
-        dampak="Saat aktif, murid bisa berlatih soal harian per tingkat: satu sesi gratis per hari, tanpa batas "
-               "untuk pelanggan dan murid les. Saat mati, fitur ini tidak tampil dan halamannya tampil seperti tidak ada.",
-        akibat_mati="Murid dan orang tua tidak bisa membuka Latihan Harian; halamannya tampil seperti tidak ada.",
+        dampak="Anak bisa berlatih satu sesi gratis per hari, atau tanpa batas untuk pelanggan dan anak les.",
+        akibat_mati="Latihan Harian tertutup untuk semua anak, termasuk pelanggan, padahal masa langganannya tetap "
+                    "berjalan. Orang tua juga tidak bisa membeli langganan.",
         kelompok=KELOMPOK_BELAJAR,
         dari_env=akses_harian.dari_env),
     "PAKET_BELAJAR": InfoSakelar(
         label="Paket Belajar 1 Bulan",
-        dampak="Saat aktif, orang tua bisa memilih paket belajar Private atau Mini Class, membayar lewat transfer "
-               "rekening, dan admin menyetujui bukti bayarnya. Saat mati, halaman paket tampil seperti tidak ada "
-               "dan Latihan Harian tidak berubah.",
-        akibat_mati="Orang tua tidak bisa memilih atau membayar paket belajar baru; halamannya tampil seperti tidak ada. "
-                    "Paket yang sudah disetujui tetap tercatat.",
+        dampak="Orang tua bisa memilih paket les Private atau Mini Class, membayar, dan mengatur jadwalnya.",
+        akibat_mati="Anak yang sedang les tidak bisa melihat jadwal dan masuk kelas dari akunnya, padahal masa paketnya "
+                    "tetap berjalan. Orang tua tidak bisa membeli paket atau melihat tagihan dan catatan les.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=paket_belajar_gate.dari_env),
     "DAFTAR_GURU": InfoSakelar(
-        label="Pendaftaran guru mandiri",
-        dampak="Saat aktif, guru bisa membuat akun sendiri lewat tautan daftar guru, tanpa menunggu admin. "
-               "Akun baru tidak otomatis masuk lembaga; admin memasukkannya lewat Tambah guru di halaman lembaga. "
-               "Saat mati, tautan daftar guru tampil belum dibuka dan tidak ada akun yang dibuat.",
-        akibat_mati="Tautan daftar guru tampil belum dibuka; guru baru hanya bisa dibuat oleh admin. "
-                    "Akun guru yang sudah dibuat tetap bisa masuk.",
+        label="Guru bisa daftar sendiri",
+        dampak="Guru les bisa membuat akun sendiri selama Pendaftaran mandiri dibuka; admin lalu memasukkannya ke lembaga.",
+        akibat_mati="Akun guru baru hanya bisa dibuat admin. Guru yang sudah punya akun tetap bisa masuk.",
         kelompok=KELOMPOK_PENJUALAN,
         dari_env=guru_daftar_gate.dari_env),
     "OSN_LOMBA_SASMO": InfoSakelar(
         label="Simulasi SASMO (kelas 2-6)",
-        dampak="Saat aktif, admin bisa memilih bank Simulasi SASMO kelas 2 sampai 6 (lima pilihan A sampai E) "
-               "saat membuat event lomba. Saat mati, bank ini tidak bisa dipilih untuk event baru. "
-               "Murid baru melihatnya setelah Mode Lombanya aktif untuk event SASMO.",
-        akibat_mati="Event dan sesi SASMO yang sudah ada tidak berubah dan tetap terbaca. "
-                    "Yang berhenti hanya pilihan bank SASMO untuk event baru.",
+        dampak="Admin bisa memilih soal SASMO kelas 2 sampai 6 saat membuat event lomba.",
+        akibat_mati="Soal SASMO tidak bisa dipilih untuk event baru. Event SASMO yang sudah ada tetap berjalan.",
         kelompok=KELOMPOK_BELAJAR,
         dari_env=sasmo_gate.dari_env),
 }

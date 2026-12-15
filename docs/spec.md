@@ -109,8 +109,8 @@ berjeda → checkpoint → maju/eskalasi.** [Kontrak lengkap](siklus-belajar-ter
 
 ## Batas dan keputusan
 
-Cek kemampuan 20 soal memvariasikan kalimat cerita dan nama tokoh saat sesi dibuat (sakelar Bank kalimat
-soal); angka, kunci, pilihan jawaban, dan pembahasan tidak berubah ([detail](story-frames.md)). Soal pembuka
+Cek kemampuan 20 soal memvariasikan kalimat cerita dan nama tokoh saat sesi dibuat (sakelar Variasi
+kalimat soal cerita); angka, kunci, pilihan jawaban, dan pembahasan tidak berubah ([detail](story-frames.md)). Soal pembuka
 cek memakai angka lebih ringan daripada latihan: perkalian nomor 1 kelas 3 (sampai 25 × 6) dan kelas 4 (sampai
 40 × 9), serta pecahan nomor 2 kelas 2 tanpa bentuk dua langkah (`cek_sesi_blueprint.SYARAT_PARAMETER`).
 Cek kelas 6 berbeda dari kelas 5 di 10 dari 20 nomor (FPB, hitung campuran, kali-bagi dan campuran pecahan, satuan

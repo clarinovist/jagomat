@@ -120,7 +120,7 @@ def test_halaman_admin_memuat_semua_sakelar_dengan_form_dan_tanpa_rahasia(tertut
     for nama_field in ("csrf", "tinjauan", "reauth"):
         assert 'name="%s"' % nama_field in isi
     assert len(POLA_FORM.findall(isi)) == 1  # satu form untuk semua area (KP-36)
-    assert "nilai bawaan server, belum pernah diubah di sini" in isi
+    assert sak.COPY_SETELAN_AWAL in isi  # DB sakelar baru: belum ada yang disimpan dari halaman ini
     assert SANDI_ADMIN not in isi and str(tmp_path) not in isi and "sakelar.db" not in isi
     assert 'href="/admin/sakelar" aria-current="page"' in isi
 
