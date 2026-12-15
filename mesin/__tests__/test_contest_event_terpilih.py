@@ -186,7 +186,6 @@ def test_sesi_terbaik_hanya_dibandingkan_dalam_event_sesi_itu(kon, anak):
 # --- kartu Persiapan lomba orang tua: baca (akun) dan baca saja (tautan) -------------------------
 
 def test_kartu_baca_hanya_memakai_sesi_event_penugasan_aktif(kon, anak, monkeypatch):
-    monkeypatch.setattr(kartu_lomba, "nama_guru_pengubah", lambda _pengubah: "")
     _dua_event_dan_isi(kon, anak)
 
     for baca_saja in (False, True):

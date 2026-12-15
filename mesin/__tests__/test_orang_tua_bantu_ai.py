@@ -250,7 +250,6 @@ def test_sakelar_hidup_tautan_tanpa_pernyataan_tulis_dan_kartu_sama_dengan_pintu
     _tugaskan_dan_isi(ortu)
     penangan_mati = _get(tautan.a)
     _nyalakan_bantu_ai(ortu)
-    monkeypatch.setattr(kartu_lomba, "nama_guru_pengubah", lambda *_: None)
     jejak_sql.clear()
 
     penangan = _get(tautan.a)

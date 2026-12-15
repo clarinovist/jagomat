@@ -2,8 +2,7 @@
 
 Tampil hanya bila gerbang `contest_gate.aktif_untuk` hidup (sakelar `OSN_LOMBA`, penugasan aktif, dan event
 berstatus aktif); selain itu `kartu` mengembalikan "" tanpa membaca data Lomba. Isi: nama event, tanggal ("Sabtu,
-12 Des"), chip hitung mundur ("N hari lagi"), "target diatur oleh Kak <guru>" bila nama guru yang mengatur penugasan
-bisa ditentukan dengan aman, latihan minggu ini ("x/y"), nilai terbaik Latihan, simulasi terakhir, dan topik yang
+12 Des"), chip hitung mundur ("N hari lagi"), latihan minggu ini ("x/y"), nilai terbaik Latihan, simulasi terakhir, dan topik yang
 paling perlu dilatih. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
 
 Tidak pernah memuat soal, kunci, jawaban benar, pembahasan, malrule, kode diagnosis, atau kontak. Galat baca
@@ -28,9 +27,7 @@ import time
 from dataclasses import dataclass
 from typing import Optional, Sequence, Tuple
 
-import auth
 import contest_anak
-import contest_assignment_store as AS
 import contest_contoh as CC
 import contest_core as C
 import contest_event as CE
@@ -40,19 +37,16 @@ import contest_results as R
 import lomba_hasil_resmi as hasil_resmi
 import orang_tua_bantu_ai as BA
 from contest_format import OFFSET_WIB_DETIK, tanggal_panjang
-from les_anak_teks import sapaan_guru
 
 _log = logging.getLogger(__name__)
 
 WIB = datetime.timezone(datetime.timedelta(seconds=OFFSET_WIB_DETIK))
 ID_KARTU = "ortu-persiapan-lomba"
 JUDUL = "Persiapan lomba"
-PERAN_GURU = "guru"                 # sama dengan `jadwal_anak_kartu.PERAN_GURU`
 COPY_HARI_H = "Hari ini"
 COPY_HARI_LAGI = "%d hari lagi"
 COPY_LATIHAN_TARGET = "%d/%d latihan minggu ini"
 COPY_LATIHAN_TANPA_TARGET = "%d latihan minggu ini"
-COPY_DITUGASKAN = "target diatur oleh %s"  # guru tidak lagi menugaskan; ia hanya mengatur target dan waktu
 COPY_NILAI_LATIHAN = "Nilai terbaik Latihan: %d/%d"
 COPY_SIMULASI_TERAKHIR = "Simulasi terakhir: %d/%d"
 COPY_PERLU_DILATIH = "Paling perlu dilatih: %s"
@@ -79,7 +73,6 @@ class RingkasLomba:
     nama_lomba: str                      # nama EVENT (`lomba_event.nama`)
     tanggal: str                         # "Sabtu, 12 Des" atau "" bila event tanpa tanggal
     hitung_mundur: str                   # chip: "N hari lagi" / "Hari ini" atau "" bila tidak tampil
-    ditugaskan_oleh: str                 # "Kak <guru>" atau "" bila nama guru tidak bisa ditentukan dengan aman
     sesi_minggu_ini: int
     target_minggu_ini: Optional[int]     # penyebut "x/y"; None bila target harian 0
     nilai_terbaik_latihan: Optional[int]
@@ -143,25 +136,7 @@ def topik_perlu_dilatih(per_topik: Sequence[R.NilaiTopik]) -> Optional[str]:
     return C.LABEL_TOPIK.get(terlemah.topik, terlemah.topik)
 
 
-def nama_guru_pengubah(pengguna: Optional[str]) -> str:
-    """Login guru aktif yang mengatur penugasan ini; "" bila admin, akun hilang/nonaktif, atau auth tak terbaca.
-
-    `diubah_oleh` menyimpan nama login (bukan id akun). Galat dibaca di sini saja: hanya frasa "target diatur oleh"
-    yang hilang, kartu tetap tampil.
-    """
-    if not pengguna:
-        return ""
-    try:
-        akun = auth.muat_akun()
-    except Exception as galat:  # noqa: BLE001 - frasa tambahan saja; galat auth tidak boleh menjatuhkan kartu
-        _log.warning("nama guru pengubah dilewati: %s", type(galat).__name__)
-        return ""
-    cocok = any(isinstance(a, dict) and a.get("pengguna") == pengguna and a.get("peran") == PERAN_GURU
-                and not a.get("dinonaktifkan") for a in akun)
-    return pengguna if cocok else ""
-
-
-def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, pengubah: str,
+def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int,
           sering: Tuple[JenisContoh, ...] = ()) -> RingkasLomba:
     """Gabungkan ringkasan anak dan progres (keduanya baca-saja) menjadi data kartu; tanpa akses DB."""
     paket = ringkas.paket
@@ -169,7 +144,6 @@ def rakit(ringkas: contest_anak.RingkasAnak, progres: R.Progres, kini: int, peng
         nama_lomba=paket.nama,
         tanggal=CE.tanggal_teks(paket),
         hitung_mundur=chip_hari_lagi(paket, kini),
-        ditugaskan_oleh=sapaan_guru(pengubah) if pengubah else "",
         sesi_minggu_ini=sesi_sah_minggu_ini(progres.sesi, kini),
         target_minggu_ini=target_minggu_ini(paket.target_harian, kini),
         nilai_terbaik_latihan=ringkas.nilai_terbaik,
@@ -190,11 +164,9 @@ def baca(kon, siswa_id: int, kini: int, *, baca_saja: bool = False) -> Optional[
     if not contest_gate.aktif_untuk(kon, siswa_id):
         return None
     ringkas = contest_anak.muat_ringkas(kon, siswa_id, kini, baca_saja=baca_saja)
-    penugasan = None if baca_saja else AS.ambil(kon, siswa_id)  # tautan WA: tanpa nama guru (bisa diteruskan)
-    pengubah = nama_guru_pengubah(penugasan.diubah_oleh if penugasan else None)
     progres = R.progres(kon, siswa_id, kini, baca_saja=baca_saja, paket_id=ringkas.paket.id)
     sering = _sering_salah(kon, siswa_id, kini, ringkas.paket.id, baca_saja)
-    return rakit(ringkas, progres, kini, pengubah, sering)
+    return rakit(ringkas, progres, kini, sering)
 
 
 def _sering_salah(kon, siswa_id: int, kini: int, paket_id: str, baca_saja: bool) -> Tuple[JenisContoh, ...]:
@@ -220,14 +192,11 @@ def _butir(data: RingkasLomba) -> list:
 
 
 def _baris_info(data: RingkasLomba) -> str:
-    """Tanggal dan chip hitung mundur dalam satu baris, lalu "target diatur oleh"; kosong bila tak ada isinya."""
+    """Tanggal dan chip hitung mundur dalam satu baris; kosong bila tak ada isinya."""
     tanggal = f"<span>{html.escape(data.tanggal)}</span>" if data.tanggal else ""
     chip = (f'<span class="ceria-lencana ceria-lencana-hijau">{html.escape(data.hitung_mundur)}</span>'
             if data.hitung_mundur else "")
-    baris = f'<p class="ortu-kecil-st">{tanggal} {chip}</p>' if (tanggal or chip) else ""
-    pemberi = (f'<p class="ortu-kecil-st">{html.escape(COPY_DITUGASKAN % data.ditugaskan_oleh)}</p>'
-               if data.ditugaskan_oleh else "")
-    return baris + pemberi
+    return f'<p class="ortu-kecil-st">{tanggal} {chip}</p>' if (tanggal or chip) else ""
 
 
 def blok(data: RingkasLomba, kelas: Optional[int] = None, bantu_ai: bool = False) -> str:

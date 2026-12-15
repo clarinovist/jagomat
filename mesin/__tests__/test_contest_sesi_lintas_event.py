@@ -76,7 +76,6 @@ def test_muat_ringkas_dan_kartu_beranda_tidak_menampilkan_sesi_event_lain(s):
 
 
 def test_kartu_orang_tua_tidak_menutup_sesi_anak(s, monkeypatch):
-    monkeypatch.setattr(kartu_lomba, "nama_guru_pengubah", lambda _pengubah: "")
     x = _x_berjalan_lalu_pindah_ke_y(s)
 
     with s.buka() as kon:
