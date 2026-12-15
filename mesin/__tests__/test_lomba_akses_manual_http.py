@@ -113,6 +113,19 @@ def test_anak_dengan_paket_lunas_tidak_ditawari_akses_atau_cabut(lomba):
     assert "Paket lunas" in isi and kartu.RUTE_BERI not in isi and kartu.RUTE_CABUT not in isi
 
 
+def test_akses_gratis_tetap_bisa_dicabut_saat_paket_juga_lunas(lomba):
+    """Tagihan dibuat dulu, akses gratis diberikan, lalu tagihan disetujui: keduanya berlaku, akses tetap bisa dicabut."""
+    cookie, siswa = login_admin(lomba), lomba.murid.siswa_id
+    with lomba.buka() as kon:
+        order = K.tagih(kon, siswa, lomba.paket)
+    assert _kirim(lomba, cookie, kartu.RUTE_BERI)[0] == 303
+    with lomba.buka() as kon:
+        K.putusan.setujui(kon, order, K.ADMIN, K.BESOK, bukti_dilihat=K.unggah(kon, siswa))
+    assert "Paket lunas" in _halaman(lomba, cookie)
+    assert _kirim(lomba, cookie, kartu.RUTE_CABUT)[0] == 303
+    assert _hidup(lomba) and kartu.RUTE_CABUT not in _halaman(lomba, cookie)  # paketnya tetap berlaku
+
+
 def test_sesudah_hari_h_latihan_tertutup_tetapi_hasil_resmi_tetap_di_halaman_orang_tua(lomba, monkeypatch):
     cookie = login_admin(lomba)
     _kirim(lomba, cookie, kartu.RUTE_BERI)

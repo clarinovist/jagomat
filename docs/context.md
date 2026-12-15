@@ -66,6 +66,8 @@ tabel dan DB di [skema data](skema-data.md); layar → rute → modul di [peta l
   menjaga payload bawaan (satu `checked`), dibuktikan dengan `__tests__/form_serial_kit.serialisasi_form`.
 - Token visual di `design_tokens.py` (`T.*`), kontrak di [design system](design-system.md);
   teks untuk guru mengikuti [glosarium guru](glosarium-guru.md).
+- Hak Lomba dihitung dari ledger Paket Lomba dan akses gratis admin (`lomba_paket_akses`), lalu disalin ke `lomba_penugasan`. `serve.main` mematikan
+  penugasan tanpa dasar tiap startup (hanya mematikan, idempoten), jadi rilis pertama menutup penugasan gratis lama.
 - Halaman galat: `scripts/halaman_galat.py` membuat 503/502 statis di `scripts/halaman_galat/`. Di host nginx (sejak 14 Des 2026) `502.html` dipasang di `/opt/osn/halaman-galat/` lewat `error_page 502 504` (jeda swap rilis rutin). `scripts/tahan_akses.py` (hold kit migrasi) masih menulis Caddyfile dan perlu di-port ke nginx sebelum rilis migrasi berikutnya.
 
 ## Git, verifikasi dan produksi

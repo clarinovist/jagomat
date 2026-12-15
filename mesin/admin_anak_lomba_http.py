@@ -59,16 +59,16 @@ def _form_cabut(csrf: str, tinjauan: str) -> str:
             % (RUTE_CABUT, e(KONFIRMASI_CABUT), vp._hidden(csrf, tinjauan), vp.SANDI))
 
 
-def _baris(catatan: Mapping, nama: Mapping[str, str]) -> str:
+def _baris(catatan: Mapping, nama: Mapping[str, str], cabut: str) -> str:
     oleh = "%s · %s" % (nama.get(catatan["oleh"], "Admin"), admin_pola.tanggal_wib(catatan["dibuat"] + "Z"))
     if catatan["dicabut"]:
         oleh += " · dicabut %s oleh %s" % (admin_pola.tanggal_wib(catatan["dicabut"] + "Z"),
                                            nama.get(catatan["dicabut_oleh"], "Admin"))
-    return '<li><b>%s</b> · %s<br><span class="admin-meta">%s</span></li>' % (e(catatan["event"]), e(catatan["alasan"]), e(oleh))
+    return '<li><b>%s</b> · %s<br><span class="admin-meta">%s</span>%s</li>' % (e(catatan["event"]), e(catatan["alasan"]), e(oleh), cabut)
 
 
 def kartu(kon, akun_admin: dict, sesi: str, csrf: str, siswa_id: int, pesan: str = "") -> str:
-    """Kartu akses Lomba: yang sedang berjalan (dengan Cabut bila gratis), atau form Beri akses; lalu catatannya."""
+    """Kartu akses Lomba: yang sedang berjalan atau form Beri akses; lalu catatannya, dengan Cabut di tiap akses yang belum dicabut."""
     if not contest_gate.aktif():
         return ""
     import nama_akun
@@ -80,15 +80,15 @@ def kartu(kon, akun_admin: dict, sesi: str, csrf: str, siswa_id: int, pesan: str
     if berjalan is None:
         isi = _form_beri(csrf, tinjau(AKSI_BERI, {}), terbuka)
     else:
-        judul, event = "Mode Lomba", next(x for x in terbuka if x["id"] == berjalan.event_id)
+        judul, event = "Mode Lomba", next((x for x in terbuka if x["id"] == berjalan.event_id), {"nama": "Lomba", "tanggal": None})
         gratis = berjalan.oleh.startswith("manual:")
         isi = '<p>%s <b>%s</b> <span class="admin-meta">%s</span></p>' % (
             admin_pola.chip("Akses gratis" if gratis else "Paket lunas", "baik"), e(event["nama"]), e(_sampai(event)))
-        if gratis:
-            isi += _form_cabut(csrf, tinjau(AKSI_CABUT, {"target_id": berjalan.oleh.split(":", 1)[1]}))
     kabar = '<p class="admin-kartu admin-catatan" role="status">%s</p>' % e(PESAN[pesan]) if pesan in PESAN else ""
     nama = nama_akun.peta() if catatan else {}
-    daftar = '<ul class="admin-akses-lomba">%s</ul>' % "".join(_baris(c, nama) for c in catatan) if catatan else ""
+    daftar = '<ul class="admin-akses-lomba">%s</ul>' % "".join(
+        _baris(c, nama, "" if c["dicabut"] else _form_cabut(csrf, tinjau(AKSI_CABUT, {"target_id": str(c["id"])})))
+        for c in catatan) if catatan else ""
     return kabar + '<section class="admin-kartu" id="akses-lomba"><h2>%s</h2>%s%s</section>' % (e(judul), isi, daftar)
 
 
