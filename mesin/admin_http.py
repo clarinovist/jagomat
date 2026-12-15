@@ -486,7 +486,7 @@ def _render_get(penangan, principal, query):
                 if detail is None:
                     return _tidak_ada(penangan)
                 csrf = ""
-                form_kelas = kartu_tautan = form_keluarkan = form_pin = form_kontak = form_sandi = ""
+                form_kelas = kartu_tautan = form_keluarkan = form_pin = form_kontak = form_sandi = kartu_lomba = ""
                 boleh_aksi = principal.metode == "cookie"
                 if boleh_aksi:
                     import pin_admin_http
@@ -505,6 +505,10 @@ def _render_get(penangan, principal, query):
                     import admin_anak_kontak_http
                     import admin_anak_perangkat
                     form_kontak = admin_anak_kontak_http.form_ubah(kon, akun_admin, sesi, csrf, detail.siswa.id)
+                    import admin_anak_lomba_http
+                    kartu_lomba = admin_anak_lomba_http.kartu(
+                        kon, akun_admin, sesi, csrf, detail.siswa.id, query.get("pesan", "")) \
+                        if query.get("tab") == "paket" else ""
                     import admin_anak_sandi_http
                     form_sandi = admin_anak_sandi_http.form_sandi(kon, akun_admin, sesi, csrf, detail.siswa.id)
                     if detail.siswa.login_id:
@@ -564,7 +568,7 @@ def _render_get(penangan, principal, query):
                     kartu_tautan=kartu_tautan, form_keluarkan=form_keluarkan, form_pin=form_pin, form_kontak=form_kontak,
                     pesan=query.get("pesan", "") if tab == "orang_tua" else "", boleh_aksi=boleh_aksi,
                     boleh_hapus=boleh_aksi and snapshot is not None, riwayat=riwayat,
-                    form_sandi=form_sandi,
+                    form_sandi=form_sandi, kartu_lomba=kartu_lomba,
                 )
                 judul = detail.siswa.nama
                 subjudul = admin_anak_pages.judul_detail(data_anak)
@@ -1647,6 +1651,9 @@ def _tangani_post_admin(penangan, jalur):
         return True
     import admin_anak_kontak_http  # `/admin/siswa/kontak`: sunting nomor WA orang tua anak (tinjauan + CSRF + sandi ulang)
     if admin_anak_kontak_http.tangani_post(penangan, jalur):
+        return True
+    import admin_anak_lomba_http  # `/admin/siswa/akses-lomba/...`: akses Mode Lomba gratis (alasan wajib; tinjauan + CSRF + sandi ulang)
+    if admin_anak_lomba_http.tangani_post(penangan, jalur):
         return True
     if admin_kurikulum_cp_http.tangani_post(penangan, jalur):
         return True

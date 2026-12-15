@@ -27,6 +27,7 @@ aditif secara lazy tanpa menaikkan versi.
 | `lombapaket_katalog` | Paket Lomba per event (nama, pertemuan, harga, harga upgrade) | `lomba_paket_katalog` | tidak dihapus, hanya diarsipkan |
 | `lombapaket_order`, `lombapaket_tagihan`, `lombapaket_bukti`, `lombapaket_verifikasi`, `lombapaket_bukti_hapus`, `lombapaket_refund` | Pembelian Paket Lomba | `lomba_paket_beli`, `lomba_paket_putusan`, `lomba_paket_retensi` | ledger append-only |
 | `pengaturan_les` | Pengaturan les dan sakelar `*_aktif` | `pengaturan_les` | ya |
+| `lomba_akses_manual` | Akses Lomba gratis dari admin (alasan, pemberi, pencabutan) | `lomba_akses_manual` | ikut terhapus bersama anak |
 | `lomba_sesi`, `lomba_soal`, `lomba_jawaban` | Sesi Mode Lomba | `contest_*` | — |
 | `cek_ulang`, `catatan_akhir_paket`, `tugas_ragu`, `lomba_ragu`, `lomba_sesi_fokus`, `lembaga_jurnal`, `peta_laporan` | Tabel aditif fitur | modul senama | `catatan_akhir_paket`, `lembaga_jurnal` ya |
 | `lembaga`, `anggota_lembaga`, `pindah_siswa` | Lembaga les | `lembaga_store` | `pindah_siswa` ya |

@@ -47,7 +47,8 @@ KODE_GALAT_DURASI, KODE_GALAT_TANGGAL, KODE_GALAT_NAMA = "durasi", "tanggal", "n
 PESAN_GALAT = {KODE_GALAT_DURASI: GALAT_DURASI, KODE_GALAT_TANGGAL: GALAT_TANGGAL, KODE_GALAT_NAMA: GALAT_NAMA}
 PILIHAN_TARGET = (0, 1, 2, 3, 4, 5)  # target harian yang boleh dipilih Guru (KP-21: 0-5); "ikut event" = NULL
 NILAI_IKUT_PAKET = "paket"
-TEKS_HANYA_ADMIN = "Mode Lomba hanya bisa diaktifkan admin. Target dan waktu latihan bisa kamu atur setelah aktif."
+TEKS_HANYA_ADMIN = "Mode Lomba aktif setelah orang tua membeli Paket Lomba. Target dan waktu latihan bisa kamu atur setelah aktif."
+TEKS_AKSES_ADMIN = "Atur akses Lomba anak ini"
 TEKS_ARSIP = "Event sudah diarsipkan. Pengaturan Mode Lomba hanya bisa diubah saat event aktif."
 CATATAN_DUGAAN = ("Label kesalahan adalah dugaan dari pilihan jawaban yang dipilih anak, bukan diagnosis; "
                   "pakai sebagai bahan bertanya, bukan kesimpulan.")
@@ -152,20 +153,12 @@ def menit_anak(penugasan: Optional[AS.Penugasan], mode: str, paket: PK.PaketLomb
     return (paket.format_mode(mode).durasi_detik if detik is None else detik) // PK.DETIK_PER_MENIT
 
 
-def _pilihan_aktif(aktif: bool) -> str:
-    """Radio Aktif/Belum aktif (admin)."""
-    return (
-        '<fieldset class="pilihan-kartu-st"><legend>Mode Lomba</legend>'
-        f'<label class="pilihan-kartu-opsi-st"><input type="radio" name="aktif" value="1"{" checked" if aktif else ""}> Aktif</label>'
-        f'<label class="pilihan-kartu-opsi-st"><input type="radio" name="aktif" value="0"{"" if aktif else " checked"}> Belum aktif</label></fieldset>')
-
-
 def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
                      tersimpan: bool = False, galat: str = "", boleh_atur: bool = True, token: str = "",
-                     boleh_aktif: bool = False) -> str:
+                     admin: bool = False) -> str:
     """Kartu "Mode Lomba": status, target harian, hitung mundur, dan waktu per mode.
 
-    Pilihan aktif/mati hanya tampil bila `boleh_aktif` (admin). Selain admin: anak yang belum aktif tanpa form."""
+    Tidak ada pilihan aktif/mati di sini. Anak yang belum aktif tampil tanpa form; admin mendapat tautan ke kartu akses."""
     sid = int(siswa["id"])
     nama = _e(siswa["nama"])
     aktif = penugasan is not None and penugasan.aktif
@@ -180,11 +173,12 @@ def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLo
             '<section class="hl-kartu" aria-labelledby="judul-mode-lomba"><h2 id="judul-mode-lomba">Mode Lomba</h2>'
             f"{pesan}{status}{_info_event(paket)}"
             f'<p class="hl-sub">{TEKS_ARSIP}</p></section>')
-    if not aktif and not boleh_aktif:
+    akses = (f'<p><a href="/admin?section=siswa&amp;id={sid}&amp;tab=paket">{TEKS_AKSES_ADMIN}</a></p>' if admin else "")
+    if not aktif:
         return (
             '<section class="hl-kartu" aria-labelledby="judul-mode-lomba"><h2 id="judul-mode-lomba">Mode Lomba</h2>'
             f"{pesan}{status}"
-            f'<p class="hl-sub">{TEKS_HANYA_ADMIN}</p></section>')
+            + (akses or f'<p class="hl-sub">{TEKS_HANYA_ADMIN}</p>') + '</section>')
     return (
         '<section class="hl-kartu" aria-labelledby="judul-mode-lomba"><h2 id="judul-mode-lomba">Mode Lomba</h2>'
         f"{pesan}{status}{_info_event(paket)}"
@@ -193,14 +187,14 @@ def kartu_pengaturan(siswa, penugasan: Optional[AS.Penugasan], paket: PK.PaketLo
         f"({paket.jumlah_soal_simulasi} soal, {menit_anak(penugasan, PK.MODE_SIMULASI, paket)} menit).</p>"
         f'<form class="hl-form" method="post" action="{alamat_pengaturan(sid)}">'
         f'<input type="hidden" name="token" value="{_e(token)}">'
-        + (_pilihan_aktif(aktif) if boleh_aktif else "")
         + '<label class="hl-isian">Target latihan harian'
         f'<select name="target">{_pilihan_target(penugasan, paket)}</select></label>'
         + f'<label><input type="checkbox" name="hitung_mundur" value="1"{centang}> '
         f"{_e(_label_hitung_mundur(paket))}</label>"
         + _isian_durasi(penugasan, PK.MODE_LATIHAN, paket) + _isian_durasi(penugasan, PK.MODE_SIMULASI, paket)
         + f'<p class="hl-sub">{CATATAN_DURASI}</p>'
-        '<button class="btn-st" type="submit">Simpan</button></form></section>')
+        '<button class="btn-st" type="submit">Simpan</button></form>'
+        + akses + '</section>')
 
 
 def _bungkus(judul: str, isi: str, ident) -> bytes:
@@ -377,10 +371,10 @@ def _kartu_riwayat(siswa_id: int, progres: R.Progres) -> str:
 def halaman_progres(siswa, progres: R.Progres, sering: Sequence[R.JenisSering], ident, *,
                     penugasan: Optional[AS.Penugasan], paket: PK.PaketLomba,
                     tersimpan: bool = False, galat: str = "", boleh_atur: bool = True,
-                    token: str = "", boleh_aktif: bool = False) -> bytes:
+                    token: str = "", admin: bool = False) -> bytes:
     """Kartu Mode Lomba (pengaturan), lalu progress satu anak: ringkasan, grafik, bar per topik, sering salah, riwayat."""
     kepala = (_kepala(siswa, "Latihan lomba", f"/anak/{int(siswa['id'])}?section=perkembangan", "Perkembangan")
-              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat, boleh_atur, token, boleh_aktif))
+              + kartu_pengaturan(siswa, penugasan, paket, tersimpan, galat, boleh_atur, token, admin))
     catatan = f'<p class="hl-catatan">{CATATAN_DUGAAN}</p>'
     if progres.jumlah == 0:
         kosong = ('<section class="hl-kartu"><h2>Belum ada sesi latihan yang selesai</h2>'

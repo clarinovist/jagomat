@@ -19,7 +19,7 @@ ADMIN = "admin_sintetis"
 PENUH = les.StatusLes(sk.JENIS_PENUH)
 UPGRADE = les.StatusLes(sk.JENIS_UPGRADE, "kor_" + "1" * 32, "akun_" + "9" * 32, 5)
 MINI = les.StatusLes(les.TUNGGU_MINI)
-TABEL = sk.TABEL + ("lomba_penugasan",)
+TABEL = sk.TABEL + ("lomba_penugasan", "lomba_akses_manual")
 
 
 def siapkan_event(kon, id_event=EVENT, *, tanggal=HARI_H, status="aktif", nama="Persiapan OSN-K"):

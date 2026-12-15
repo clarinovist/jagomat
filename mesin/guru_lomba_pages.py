@@ -52,7 +52,7 @@ _GAYA = f"""<style>
 {_L} .{P}anak-b .{P}av {{ grid-area: av; }}
 {_L} .{P}ab-nama {{ grid-area: nama; min-width: 0; }}
 {_L} .{P}ab-skor {{ grid-area: skor; text-align: right; }}
-{_L} .{P}anak-b .{P}chip {{ grid-area: chip; justify-self: start; }}
+{_L} .{P}ab-chip {{ grid-area: chip; display: flex; flex-wrap: wrap; gap: {T.SP_2}; }}
 {_L} .{P}ab-nama b, {_L} .{P}ab-skor b {{ display: block; font-family: {T.FONT_HEADLINE}; font-weight: 800;
   font-size: {T.UKURAN_TEKS_BANTUAN}; font-variant-numeric: tabular-nums; }}
 {_L} .{P}ab-nama small, {_L} .{P}ab-skor small {{ font-size: {T.UKURAN_TEKS_META}; color: {T.PG_SUBTLE}; }}
@@ -153,14 +153,15 @@ def _chip_status(anak: baca.AnakLomba) -> str:
 
 
 def _isi_baris(anak: baca.AnakLomba) -> str:
-    """Avatar, nama + kelas + latihan, nilai terbaik, dan chip status (urutan mockup `anak-b`)."""
+    """Avatar, nama + kelas + latihan, nilai terbaik, paket lomba, dan chip status (urutan mockup `anak-b`)."""
     avatar = '<span class="%sav%s" aria-hidden="true">%s</span>' % (
         P, " amber" if anak.belum_latihan else "", _e(anak.nama[:1].upper()))
     nama = '<span class="%sab-nama"><b>%s</b><small>%s · %s</small></span>' % (
         P, _e(anak.nama), _e(_label_kelas(anak.kelas)), _e(_latihan_guru(anak.sesi_minggu_ini, anak.target_minggu_ini)))
     skor = ('<span class="%sab-skor"><b>%d/%d</b><small>terbaik</small></span>' % (P, anak.terbaik, PK.JUMLAH_SOAL_WAJIB)
             if anak.terbaik is not None else "")
-    return avatar + nama + skor + _chip_status(anak)
+    chip = (S.chip(anak.paket, "teal") if anak.paket else "") + _chip_status(anak)
+    return avatar + nama + skor + ('<span class="%sab-chip">%s</span>' % (P, chip) if chip else "")
 
 
 def _baris_anak(anak: baca.AnakLomba, event_id: str, terpilih: int) -> str:

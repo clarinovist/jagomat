@@ -357,6 +357,24 @@ def test_bundle_hasil_menghapus_data_latihan_lomba_anak_target_dan_tidak_menyent
         assert _hitung_lomba(kon, [target_sid]) == (1, 10, 1, 1)
 
 
+def test_bundle_hasil_menghapus_akses_lomba_manual_anak_target_dan_tidak_menyentuh_lain(penyimpanan):
+    import lomba_akses_manual
+
+    paths, _bundle, hasil, target_sid, lain_sid, *_ = penyimpanan
+    with database.buka(paths["belajar"]) as kon:
+        kon.execute("UPDATE lomba_event SET tanggal=NULL WHERE id='corexis_l1_matematika'")
+        kon.commit()
+        for sid in (target_sid, lain_sid):
+            lomba_akses_manual.beri(kon, sid, "corexis_l1_matematika", "Alasan sintetis", "admin_uji", "2026-12-01T03:00:00")
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+
+    _jalankan(penyimpanan, _perintah(inv))
+
+    with database.buka(hasil / "bundle" / "latihan.db") as kon:
+        assert [b[0] for b in kon.execute("SELECT siswa_id FROM lomba_akses_manual")] == [lain_sid]
+
+
 def _hitung_hasil_resmi(kon, siswa_ids):
     penampung = ",".join("?" * len(siswa_ids))
     return kon.execute("SELECT COUNT(*) FROM lomba_hasil_resmi WHERE siswa_id IN (%s)" % penampung,

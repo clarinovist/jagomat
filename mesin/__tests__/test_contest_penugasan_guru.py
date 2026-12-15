@@ -82,8 +82,16 @@ def _tabel(s):
 
 
 def _post(s, siswa_id, data, auth=ADMIN, **kw):
-    """Bawaan admin: sejak 15 Des 2026 hanya admin yang bisa menyalakan/mematikan (jalur guru: test_lomba_guru_tanpa_akses_nyala)."""
+    """Bawaan admin. Form ini tidak menyalakan/mematikan apa pun, untuk guru maupun admin (test_lomba_guru_tanpa_akses_nyala)."""
     return raw(s, f"/anak/{siswa_id}/lomba/pengaturan", data=data, auth=auth, **kw)
+
+
+def _nyalakan(s, *siswa_ids):
+    """Hak sudah menyala (paket lunas/akses admin disimulasikan); form lama hanya mengatur yang sudah aktif."""
+    with s.buka() as kon:
+        for siswa_id in siswa_ids:
+            AS.atur(kon, siswa_id, aktif=True, target_harian=None, tampil_hitung_mundur=None, durasi_latihan_detik=None,
+                    durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None, sekarang=1, oleh="sistem")
 
 
 def _404_get(s):
@@ -99,17 +107,27 @@ def _halaman(s, jalur="", auth=ADMIN):
     return isi.decode()
 
 
-def test_kartu_belum_aktif_tampil_di_atas_dengan_form_dan_pilihan_target(s):
+def test_kartu_belum_aktif_tanpa_form_dan_admin_diarahkan_ke_kartu_akses(s):
     isi = _halaman(s)
 
     assert "<h2 id=\"judul-mode-lomba\">Mode Lomba</h2>" in isi and "Belum aktif" in isi
+    assert "/lomba/pengaturan" not in isi and 'name="aktif"' not in isi
+    assert f'href="/admin?section=siswa&amp;id={s.anak}&amp;tab=paket"' in isi
+    assert "/admin?" not in _halaman(s, auth=GURU)
+
+
+def test_kartu_aktif_tampil_di_atas_dengan_form_dan_pilihan_target(s):
+    _nyalakan(s, s.anak)
+
+    isi = _halaman(s)
+
     assert f'action="/anak/{s.anak}/lomba/pengaturan"' in isi and 'method="post"' in isi
-    assert 'name="aktif" value="0" checked' in isi and 'name="aktif" value="1" checked' not in isi
+    assert 'name="aktif"' not in isi
     assert re.findall(r'<option value="([^"]+)"', isi) == ["paket", "0", "1", "2", "3", "4", "5"]
     assert "Ikut event (2)" in isi and "Tanpa target" in isi
     assert 'name="hitung_mundur" value="1" checked' in isi and "Tampilkan hitung mundur ke hari lomba" in isi
     assert isi.index('id="judul-mode-lomba"') < isi.index("Belum ada sesi latihan yang selesai")
-    assert PESAN_TERSIMPAN not in isi and "Aktif untuk" not in isi
+    assert PESAN_TERSIMPAN not in isi and "Belum aktif" not in isi
 
 
 def test_kartu_menampilkan_status_aktif_dengan_nama_anak_di_escape(s):
@@ -120,7 +138,6 @@ def test_kartu_menampilkan_status_aktif_dengan_nama_anak_di_escape(s):
     isi = _halaman(s)
 
     assert "Aktif untuk Anak &lt;b&gt;Sintetis&lt;/b&gt; &amp; Co" in isi and "<b>Sintetis</b>" not in isi
-    assert 'name="aktif" value="1" checked' in isi
     assert '<option value="3" selected>' in isi and '<option value="paket" selected>' not in isi
     assert 'name="hitung_mundur" value="1" checked' not in isi
 
@@ -142,6 +159,7 @@ def test_riwayat_guru_tetap_terbuka_walau_penugasan_mati(s):
 # --- POST sukses -------------------------------------------------------------------------------------
 
 def test_post_sukses_menyimpan_dan_mengalihkan_303_dengan_pesan(s):
+    _nyalakan(s, s.anak)
     kode, header, isi = _post(s, s.anak, {"aktif": "1", "target": "3"})
 
     assert (kode, isi) == (303, b"") and header["location"] == f"/anak/{s.anak}/lomba?tersimpan=1"
@@ -154,6 +172,7 @@ def test_post_sukses_menyimpan_dan_mengalihkan_303_dengan_pesan(s):
 
 
 def test_hitung_mundur_sama_dengan_paket_disimpan_sebagai_ikut_paket_dan_target_paket_sebagai_null(s):
+    _nyalakan(s, s.anak)
     _post(s, s.anak, FORM_SAH)
 
     tersimpan = _pengaturan(s, s.anak)
@@ -163,22 +182,25 @@ def test_hitung_mundur_sama_dengan_paket_disimpan_sebagai_ikut_paket_dan_target_
 
 @pytest.mark.parametrize("nilai,hasil", (("paket", None), ("0", 0), ("1", 1), ("2", 2), ("3", 3)))
 def test_pilihan_target_tersimpan_sesuai(s, nilai, hasil):
+    _nyalakan(s, s.anak)
     _post(s, s.anak, {"aktif": "1", "target": nilai, "hitung_mundur": "1"})
 
     assert _pengaturan(s, s.anak).target_harian == hasil
 
 
-def test_menyimpan_ulang_mengubah_baris_yang_sama_dan_bisa_mematikan(s):
+def test_menyimpan_ulang_mengubah_baris_yang_sama_tanpa_mematikan(s):
+    _nyalakan(s, s.anak)
     _post(s, s.anak, FORM_SAH)
     _post(s, s.anak, {"aktif": "0", "target": "0"})
 
     tersimpan = _pengaturan(s, s.anak)
 
-    assert (tersimpan.aktif, tersimpan.target_harian, tersimpan.tampil_hitung_mundur) == (False, 0, False)
+    assert (tersimpan.aktif, tersimpan.target_harian, tersimpan.tampil_hitung_mundur) == (True, 0, False)
     assert len(_tabel(s)) == 1
 
 
 def test_menyimpan_satu_anak_tidak_mengubah_anak_lain(s):
+    _nyalakan(s, s.anak, s.lain)
     _post(s, s.lain, FORM_SAH)
     sebelum = _pengaturan(s, s.lain)
 
@@ -188,6 +210,7 @@ def test_menyimpan_satu_anak_tidak_mengubah_anak_lain(s):
 
 
 def test_admin_boleh_mengatur_anak_semua_keluarga_dan_tercatat_sebagai_pengubah(s):
+    _nyalakan(s, s.asing)
     kode, header, _ = _post(s, s.asing, FORM_SAH, auth=ADMIN)
 
     assert kode == 303 and header["location"] == f"/anak/{s.asing}/lomba?tersimpan=1"
@@ -273,7 +296,6 @@ def test_post_lintas_situs_ditolak_403_tanpa_tulis(s):
 # --- validasi isian: 400 generik tanpa tulis ---------------------------------------------------------
 
 @pytest.mark.parametrize("tubuh", (
-    "target=paket",                                  # aktif hilang
     "aktif=2&target=paket",
     "aktif=&target=paket",
     "aktif=1",                                       # target hilang
@@ -300,6 +322,7 @@ def test_isian_tidak_sah_dijawab_400_generik_tanpa_tulis(s, tubuh):
 
 
 def test_isian_tidak_sah_pada_update_tidak_mengubah_baris_lama(s):
+    _nyalakan(s, s.anak)
     _post(s, s.anak, {"aktif": "1", "target": "2", "hitung_mundur": "1"})
     sebelum = _tabel(s)
 
@@ -322,8 +345,9 @@ def test_nama_akun_pengubah_dipotong_enam_puluh_empat_karakter(s, monkeypatch):
     panjang = "g" * 80
     monkeypatch.setattr(contest_guru_http, "_pastikan_boleh", lambda *a: None)
     monkeypatch.setattr(contest_guru_http, "_baca_pengaturan",
-                        lambda p, sid: contest_guru_http._Pengaturan(True, None, None))
+                        lambda p, sid: contest_guru_http._Pengaturan(None, None))
     monkeypatch.setattr(contest_guru_http, "_token_sah", lambda *a: True)
+    _nyalakan(s, s.anak)
     penangan = _Penangan(panjang)
     penangan._identitas = lambda: (penangan.nama, "admin")
     with s.buka() as kon:
@@ -346,6 +370,7 @@ def _tabel_lama_dengan(s, **ubah):
 
 
 def test_kartu_tanpa_isian_tanggal_dan_nama_dan_menyebut_event(s):
+    _nyalakan(s, s.anak)
     isi = _halaman(s)
 
     assert 'name="tanggal_lomba"' not in isi and 'name="nama_lomba"' not in isi
@@ -367,6 +392,7 @@ def test_kartu_menampilkan_nama_dan_tanggal_event_yang_diubah_di_db(s):
 
 
 def test_nama_event_di_halaman_guru_di_escape(s):
+    _nyalakan(s, s.anak)
     with s.buka() as kon:        # nama sintetis dengan kurung sudut ditulis langsung lewat SQL
         kon.execute("UPDATE lomba_event SET nama = ? WHERE id = ?", (XSS_NAMA, "corexis_l1_matematika"))
 
@@ -377,6 +403,7 @@ def test_nama_event_di_halaman_guru_di_escape(s):
 
 
 def test_post_menyimpan_tanggal_dan_nama_milik_anak_itu_saja(s):
+    _nyalakan(s, s.anak)
     kode, header, _ = _post(s, s.anak, {**FORM_SAH, "tanggal_lomba": "2026-12-20", "nama_lomba": "  Lomba Kota  "})
 
     assert kode == 303 and header["location"].endswith("?tersimpan=1")
@@ -386,6 +413,7 @@ def test_post_menyimpan_tanggal_dan_nama_milik_anak_itu_saja(s):
 
 
 def test_dua_anak_menyimpan_tanggal_berbeda_dan_tidak_saling_menimpa(s):
+    _nyalakan(s, s.anak, s.lain)
     _post(s, s.anak, {**FORM_SAH, "tanggal_lomba": "2026-12-20", "nama_lomba": ""})
     _post(s, s.lain, {**FORM_SAH, "tanggal_lomba": "2027-01-15", "nama_lomba": ""})
 
@@ -486,7 +514,7 @@ def test_post_guru_mempertahankan_event_penugasan_walau_event_bawaan_lain(s):
     # id bawaan akan terlihat di assert.
     with s.buka() as kon:
         _tambah_event_akhir(kon, "uji_akhir", "2027-01-15")
-        AS.atur(kon, s.anak, aktif=False, target_harian=None, tampil_hitung_mundur=None,
+        AS.atur(kon, s.anak, aktif=True, target_harian=None, tampil_hitung_mundur=None,
                 durasi_latihan_detik=None, durasi_simulasi_detik=None, tanggal_lomba=None, nama_lomba=None,
                 sekarang=SEKARANG_UJI, oleh="guru", paket_id="uji_akhir")
 
@@ -505,6 +533,7 @@ def _token_dari(isi: str) -> str:
 
 
 def test_form_pengaturan_membawa_token_dan_token_halaman_diterima(s):
+    _nyalakan(s, s.anak)
     token = _token_dari(_halaman(s))
 
     kode, header, _ = _post(s, s.anak, dict(FORM_SAH, token=token))
@@ -515,6 +544,7 @@ def test_form_pengaturan_membawa_token_dan_token_halaman_diterima(s):
 
 @pytest.mark.parametrize("token", ["", "tidak-sah", "1.abc", "9999999999." + "0" * 64])
 def test_token_hilang_atau_rusak_403_tanpa_tulis(s, token):
+    _nyalakan(s, s.anak)
     _post(s, s.anak, {"aktif": "1", "target": "2", "hitung_mundur": "1"})
     sebelum = _tabel(s)
 
@@ -530,11 +560,13 @@ def test_tanpa_kolom_token_403_tanpa_tulis(s):
 
 
 def test_token_milik_anak_lain_ditolak_403(s):
+    _nyalakan(s, s.anak, s.lain)
+    sebelum = _tabel(s)
     token_lain = _token_dari(raw(s, f"/anak/{s.lain}/lomba", auth=ADMIN)[2].decode())
 
     kode, _, _ = _post(s, s.anak, dict(FORM_SAH, token=token_lain))
 
-    assert kode == 403 and _tabel(s) == []
+    assert kode == 403 and _tabel(s) == sebelum
 
 
 def test_token_milik_akun_lain_ditolak_403(s):

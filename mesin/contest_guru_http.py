@@ -6,7 +6,7 @@ penangkap `/anak/...`; True bila jalur milik modul ini dan sudah dijawab, False 
 dipasang setelah `_lolos_sandi` dan `_asal_sama_post`.
 
 Rute: ``/anak/<siswa_id>/lomba`` (kartu Mode Lomba + progress), ``/anak/<siswa_id>/lomba/<sesi_id>`` (detail sesi
-selesai), dan POST ``/anak/<siswa_id>/lomba/pengaturan`` (aktifkan/matikan Mode Lomba, target harian, hitung mundur,
+selesai), dan POST ``/anak/<siswa_id>/lomba/pengaturan`` (hanya untuk Mode Lomba yang sudah aktif: target harian, hitung mundur,
 waktu Latihan/Simulasi dalam menit 5-180; kosong = bawaan; tanggal_lomba YYYY-MM-DD kosong = tanpa tanggal; nama_lomba
 <= 60 karakter, kosong = tanpa nama; kolom yang tidak dikirim = nilai tersimpan tetap; durasi/tanggal/nama tidak sah ->
 303 ke `?galat=durasi|tanggal|nama` tanpa tulis; token form hilang/salah -> 403 tanpa tulis).
@@ -48,7 +48,7 @@ _POLA_PENGATURAN = re.compile(r"/anak/([^/]+)/lomba/pengaturan")
 _POLA_ID = re.compile(rf"[0-9]{{1,{MAKS_DIGIT_ID}}}")
 _KOLOM_PENGATURAN = frozenset({"aktif", "target", "hitung_mundur", "durasi_latihan", "durasi_simulasi",
                                "tanggal_lomba", "nama_lomba", "event", "kembali", "token"})
-_NILAI_AKTIF = {"1": True, "0": False}
+_NILAI_AKTIF = frozenset({"1", "0"})          # isian form lama; diterima tetapi tidak menyalakan atau mematikan apa pun
 _NILAI_CENTANG = "1"
 _NILAI_SEMBUNYI = "0"                       # radio Hitung mundur "Sembunyikan" (panel Atur)
 _POLA_MENIT = re.compile(r"[0-9]{1,3}")     # ASCII saja: int()/isdigit() menerima digit non-ASCII
@@ -82,7 +82,6 @@ class _TidakAda(Exception):
 
 @dataclass(frozen=True)
 class _Pengaturan:
-    aktif: Optional[bool]                    # None = tidak dikirim; hanya dipakai untuk admin
     target_harian: Optional[int]
     tampil_hitung_mundur: bool               # dibandingkan dengan hitung mundur event saat disimpan
     durasi_latihan: object = _TETAP          # _TETAP, None (bawaan paket), atau detik
@@ -199,7 +198,7 @@ def _progres(kon, siswa, ident, tersimpan: bool, galat: str = "", token: str = "
         R.jenis_sering_salah(kon, siswa_id, sekarang, paket_id=paket_id), ident,
         penugasan=penugasan, paket=CE.paket_tampilan(kon, paket_id), tersimpan=tersimpan and not galat,
         galat=H.PESAN_GALAT.get(galat, ""), boleh_atur=CE.aktif(kon, paket_id), token=token,
-        boleh_aktif=_peran_admin(ident))
+        admin=_peran_admin(ident))
 
 
 # --- POST pengaturan Mode Lomba -------------------------------------------------------------------
@@ -309,7 +308,7 @@ def _baca_pengaturan(penangan, siswa_id: int) -> Optional[_Pengaturan]:
     except _IsianTidakSah as galat:
         raise _IsianTidakSah(galat.kode, kembali) from None
     return _Pengaturan(
-        aktif=_NILAI_AKTIF.get(isian.get("aktif")), target_harian=target,
+        target_harian=target,
         tampil_hitung_mundur=centang == _NILAI_CENTANG,
         durasi_latihan=durasi_latihan, durasi_simulasi=durasi_simulasi,
         tanggal_lomba=tanggal_lomba, nama_lomba=nama_lomba, event_id=event_id, kembali=kembali,
@@ -332,12 +331,14 @@ def _pastikan_boleh(penangan, kon, siswa_id: int) -> None:
 
 
 def _peran_admin(ident) -> bool:
-    """Hanya admin yang boleh menyalakan atau mematikan Mode Lomba (keputusan Pemilik 15 Des 2026)."""
+    """Admin melihat tautan ke kartu akses Lomba di halaman anak; form ini sendiri tidak menyalakan apa pun."""
     return ident is not None and ident[1] == "admin"
 
 
 def _pastikan_sudah_aktif(penugasan: Optional[AS.Penugasan], siswa_id: int) -> None:
-    """Selain admin hanya mengatur penugasan yang SUDAH aktif; selain itu 404 tanpa tulis."""
+    """Form ini (guru maupun admin) hanya mengatur penugasan yang SUDAH aktif; selain itu 404 tanpa tulis.
+
+    Menyalakan/mematikan hanya lewat paket lunas, refund, atau akses gratis admin (`lomba_paket_akses.selaraskan`)."""
     if penugasan is None or not penugasan.aktif:
         raise _TidakAda(siswa_id)
 
@@ -369,8 +370,7 @@ def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
         pengaturan = _baca_pengaturan(penangan, siswa_id)
     except _IsianTidakSah as galat:
         return _AWALAN_GALAT + galat.kode, galat.kembali
-    admin = _peran_admin(penangan._identitas())
-    if pengaturan is None or (admin and pengaturan.aktif is None):
+    if pengaturan is None:
         penangan._tolak_isian()
         return "ditolak", None
     if not _token_sah(penangan, siswa_id, pengaturan.token):
@@ -380,10 +380,9 @@ def _simpan(penangan, kon, siswa_id: int) -> Tuple[str, Optional[str]]:
     _pastikan_boleh(penangan, kon, siswa_id)
     paket_id = _event_untuk_simpan(kon, siswa_id, pengaturan.event_id)
     lama = AS.ambil_event(kon, siswa_id, paket_id)
-    if not admin:
-        _pastikan_sudah_aktif(lama, siswa_id)
+    _pastikan_sudah_aktif(lama, siswa_id)
     tampil = _tampil_simpan(pengaturan.tampil_hitung_mundur, CE.paket_tampilan(kon, paket_id))
-    AS.atur(kon, siswa_id, aktif=pengaturan.aktif if admin else True, target_harian=pengaturan.target_harian,
+    AS.atur(kon, siswa_id, aktif=True, target_harian=pengaturan.target_harian,
             tampil_hitung_mundur=tampil, paket_id=paket_id,
             durasi_latihan_detik=_pilih(pengaturan.durasi_latihan, lama.durasi_latihan_detik if lama else None),
             durasi_simulasi_detik=_pilih(pengaturan.durasi_simulasi, lama.durasi_simulasi_detik if lama else None),

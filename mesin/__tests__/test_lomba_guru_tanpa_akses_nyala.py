@@ -1,7 +1,8 @@
 """Lomba berbayar F1 (keputusan Pemilik 15 Des 2026): guru tidak bisa menyalakan atau mematikan Mode Lomba.
 
 Tiga jalur tulis guru ditutup: POST `/guru/lomba/tugaskan` (dihapus), aksi `mode_lomba` di `/akun` (dihapus), dan isian `aktif` di
-`/anak/<id>/lomba/pengaturan`. Guru tetap boleh mengatur target dan durasi anak yang SUDAH aktif. Admin tetap bisa semuanya.
+`/anak/<id>/lomba/pengaturan`. Guru tetap boleh mengatur target dan durasi anak yang SUDAH aktif.
+Sejak F4 form ini juga tidak menyalakan/mematikan untuk admin: admin memakai akses gratis beralasan (`lomba_akses_manual`).
 Data sintetis dari fixture `s` test_guru_lomba_v2.
 """
 from __future__ import annotations
@@ -80,9 +81,10 @@ def test_aksi_mode_lomba_dijawab_seperti_aksi_tak_dikenal(s):
 
 # --- 3. pengaturan per anak ------------------------------------------------------------------------
 
+@pytest.mark.parametrize("auth", [GURU, ADMIN])
 @pytest.mark.parametrize("ada_baris_mati", [False, True])
 @pytest.mark.parametrize("dengan_event", [False, True])
-def test_guru_menyalakan_lewat_pengaturan_404_tanpa_tulis(s, ada_baris_mati, dengan_event):
+def test_menyalakan_lewat_pengaturan_404_tanpa_tulis(s, auth, ada_baris_mati, dengan_event):
     if ada_baris_mati:
         _matikan(s, s.a1)
     sebelum = _tabel(s)
@@ -90,57 +92,43 @@ def test_guru_menyalakan_lewat_pengaturan_404_tanpa_tulis(s, ada_baris_mati, den
     if dengan_event:
         data += [("event", EVENT_ID), ("kembali", H.alamat_panel(EVENT_ID, s.a1))]
 
-    kode, _, isi = _atur(s, s.a1, data)
+    kode, _, isi = _atur(s, s.a1, data, auth=auth)
 
-    tidak_ada = raw(s, "/anak/987654/lomba")
+    tidak_ada = raw(s, "/anak/987654/lomba", auth=auth)
     assert (kode, isi) == (404, tidak_ada[2])
     assert _tabel(s) == sebelum
 
 
+@pytest.mark.parametrize("auth", [GURU, ADMIN])
 @pytest.mark.parametrize("aktif", [[("aktif", "0")], [("aktif", "1")], []])
-def test_guru_mengatur_target_tanpa_bisa_mematikan(s, aktif):
+def test_mengatur_target_tanpa_bisa_mematikan(s, auth, aktif):
     _aktifkan(s, s.a1)
 
-    kode, _, _ = _atur(s, s.a1, aktif + [("target", "3"), ("durasi_latihan", "20")])
+    kode, _, _ = _atur(s, s.a1, aktif + [("target", "3"), ("durasi_latihan", "20")], auth=auth)
 
     tersimpan = _ambil(s, s.a1)
     assert kode == 303
     assert (tersimpan.aktif, tersimpan.target_harian, tersimpan.durasi_latihan_detik) == (True, 3, 1200)
 
 
-def test_admin_bisa_menyalakan_dan_mematikan_lewat_pengaturan(s):
-    assert _atur(s, s.a1, [("aktif", "1"), ("target", "2")], auth=ADMIN)[0] == 303
-    assert _ambil(s, s.a1).aktif is True
-    assert _atur(s, s.a1, [("aktif", "0"), ("target", "2")], auth=ADMIN)[0] == 303
-    assert _ambil(s, s.a1).aktif is False
-
-
-def test_admin_tanpa_isian_aktif_400_tanpa_tulis(s):
-    _aktifkan(s, s.a1)
-    sebelum = _tabel(s)
-
-    assert _atur(s, s.a1, [("target", "3")], auth=ADMIN)[0] == 400
-    assert _tabel(s) == sebelum
-
-
-def test_halaman_lama_guru_tanpa_kontrol_aktif_dan_admin_tetap_punya(s):
+def test_halaman_lama_tanpa_kontrol_aktif_dan_admin_diarahkan_ke_kartu_akses(s):
     guru = raw(s, f"/anak/{s.a1}/lomba")[2].decode("utf-8")
     admin = raw(s, f"/anak/{s.a1}/lomba", auth=ADMIN)[2].decode("utf-8")
 
-    assert "Belum aktif" in guru and H.TEKS_HANYA_ADMIN in guru
-    assert 'name="aktif"' not in guru and "/lomba/pengaturan" not in guru
-    assert 'name="aktif" value="1"' in admin and H.TEKS_HANYA_ADMIN not in admin
+    for isi in (guru, admin):
+        assert "Belum aktif" in isi and 'name="aktif"' not in isi and "/lomba/pengaturan" not in isi
+    assert H.TEKS_HANYA_ADMIN in guru and "/admin?section=siswa" not in guru
+    assert f'/admin?section=siswa&amp;id={s.a1}&amp;tab=paket' in admin
 
 
-def test_kartu_pengaturan_anak_aktif_hanya_admin_yang_melihat_pilihan_aktif(s):
-    """Halaman lama untuk anak yang SUDAH aktif: guru dapat form target tanpa pilihan aktif/mati."""
+def test_kartu_pengaturan_anak_aktif_tanpa_pilihan_aktif_untuk_siapa_pun(s):
+    """Halaman lama untuk anak yang SUDAH aktif: form target tanpa pilihan aktif/mati."""
     _aktifkan(s, s.a1)
     siswa = {"id": s.a1, "nama": "Anak Uji"}
     with s.buka() as kon:
         paket = CE.paket_tampilan(kon, EVENT_ID)
 
-    guru = H.kartu_pengaturan(siswa, _ambil(s, s.a1), paket, token="t")
-    admin = H.kartu_pengaturan(siswa, _ambil(s, s.a1), paket, token="t", boleh_aktif=True)
-
-    assert 'name="target"' in guru and 'name="aktif"' not in guru
-    assert 'name="aktif" value="1" checked' in admin
+    for admin in (False, True):
+        isi = H.kartu_pengaturan(siswa, _ambil(s, s.a1), paket, token="t", admin=admin)
+        assert 'name="target"' in isi and 'name="aktif"' not in isi
+        assert ("/admin?section=siswa" in isi) is admin

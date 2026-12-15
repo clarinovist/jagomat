@@ -40,7 +40,7 @@ seperti malrule, probe, checkpoint) diatur terpisah di [glosarium-guru.md](glosa
 | **Serah terima** | Pemindahan murid dan jadwal dari guru yang dinonaktifkan ke guru tujuan, beserta ringkasannya. | `guru_serah_terima`, `admin_guru_serah*` |
 | **Honor guru** | Rekap honor per periode berdasarkan aturan persentase admin. | `guru_honor_*`, sakelar `honor_guru_aktif` |
 | **Bintang guru** | Nilai guru dari 6 komponen berbobot; tampil bila minimal 3 komponen berdata. | `bintang_guru*` |
-| **Lomba / event lomba** | Persiapan lomba umum untuk banyak event: admin membuat event dan bank soal, guru menugaskan, anak berlatih di Mode Lomba. | `contest_*`, `admin_lomba_*`, sakelar `OSN_LOMBA` |
+| **Lomba / event lomba** | Persiapan lomba umum untuk banyak event: admin membuat event dan bank soal, anak berlatih di Mode Lomba setelah Paket Lomba lunas atau diberi akses gratis oleh admin; guru memantau. | `contest_*`, `admin_lomba_*`, sakelar `OSN_LOMBA` |
 | **Diagnosis B/K/H/E/T/N** | Kode jenis kesalahan per jawaban, hanya untuk guru/admin. | `diagnosis`, `catalog_diagnosis` |
 | **Malrule** | Pola kesalahan terdaftar pada soal (istilah guru: "pola kesalahan"). | `catalog_malrules` |
 | **Siklus belajar** | Pemetaan → fokus → intervensi → penguatan → evaluasi berjeda → checkpoint. | `learning_cycle*`; [siklus-belajar-terpandu.md](siklus-belajar-terpandu.md) |

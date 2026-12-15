@@ -838,12 +838,13 @@ def render_detail(
     boleh_hapus: bool = False,
     riwayat=None,
     form_sandi: str = "",
+    kartu_lomba: str = "",
 ) -> str:
     """Detail anak bertab GET tanpa JavaScript; tab tak dikenal jatuh ke Ringkasan."""
     aktif = tab_aktif(tab)
     penyusun = {
         "ringkasan": lambda: _peringatan(data) + _ringkasan(data, form_kelas, boleh_aksi),
-        "paket": lambda: _paket(data),
+        "paket": lambda: _paket(data) + kartu_lomba,
         "belajar": lambda: _belajar(data),
         "riwayat": lambda: _riwayat(riwayat),
         "orang_tua": lambda: _orang_tua(data, kartu_tautan, boleh_aksi, form_pin, pesan, form_kontak),

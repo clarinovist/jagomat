@@ -1,8 +1,8 @@
-"""Kartu "Persiapan lomba" di halaman orang tua: ringkasan Latihan Lomba anak yang ditugaskan Guru.
+"""Kartu "Persiapan lomba" di halaman orang tua: ringkasan Latihan Lomba anak yang Mode Lomba-nya aktif.
 
 Tampil hanya bila gerbang `contest_gate.aktif_untuk` hidup (sakelar `OSN_LOMBA`, penugasan aktif, dan event
 berstatus aktif); selain itu `kartu` mengembalikan "" tanpa membaca data Lomba. Isi: nama event, tanggal ("Sabtu,
-12 Des"), chip hitung mundur ("N hari lagi"), "ditugaskan oleh Kak <guru>" bila nama guru yang mengatur penugasan
+12 Des"), chip hitung mundur ("N hari lagi"), "target diatur oleh Kak <guru>" bila nama guru yang mengatur penugasan
 bisa ditentukan dengan aman, latihan minggu ini ("x/y"), nilai terbaik Latihan, simulasi terakhir, dan topik yang
 paling perlu dilatih. Nilai terbaik Simulasi tidak ditampilkan di kartu ini.
 
@@ -52,7 +52,7 @@ COPY_HARI_H = "Hari ini"
 COPY_HARI_LAGI = "%d hari lagi"
 COPY_LATIHAN_TARGET = "%d/%d latihan minggu ini"
 COPY_LATIHAN_TANPA_TARGET = "%d latihan minggu ini"
-COPY_DITUGASKAN = "ditugaskan oleh %s"
+COPY_DITUGASKAN = "target diatur oleh %s"  # guru tidak lagi menugaskan; ia hanya mengatur target dan waktu
 COPY_NILAI_LATIHAN = "Nilai terbaik Latihan: %d/%d"
 COPY_SIMULASI_TERAKHIR = "Simulasi terakhir: %d/%d"
 COPY_PERLU_DILATIH = "Paling perlu dilatih: %s"
@@ -146,7 +146,7 @@ def topik_perlu_dilatih(per_topik: Sequence[R.NilaiTopik]) -> Optional[str]:
 def nama_guru_pengubah(pengguna: Optional[str]) -> str:
     """Login guru aktif yang mengatur penugasan ini; "" bila admin, akun hilang/nonaktif, atau auth tak terbaca.
 
-    `diubah_oleh` menyimpan nama login (bukan id akun). Galat dibaca di sini saja: hanya frasa "ditugaskan oleh"
+    `diubah_oleh` menyimpan nama login (bukan id akun). Galat dibaca di sini saja: hanya frasa "target diatur oleh"
     yang hilang, kartu tetap tampil.
     """
     if not pengguna:
@@ -220,7 +220,7 @@ def _butir(data: RingkasLomba) -> list:
 
 
 def _baris_info(data: RingkasLomba) -> str:
-    """Tanggal dan chip hitung mundur dalam satu baris, lalu "ditugaskan oleh"; kosong bila tak ada isinya."""
+    """Tanggal dan chip hitung mundur dalam satu baris, lalu "target diatur oleh"; kosong bila tak ada isinya."""
     tanggal = f"<span>{html.escape(data.tanggal)}</span>" if data.tanggal else ""
     chip = (f'<span class="ceria-lencana ceria-lencana-hijau">{html.escape(data.hitung_mundur)}</span>'
             if data.hitung_mundur else "")

@@ -18,7 +18,7 @@ from __future__ import annotations
 import datetime
 import logging
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import admin_store
@@ -35,6 +35,7 @@ import guru_murid_baca
 import jadwal_store as js
 import kelas_dasar
 import lomba_hasil_resmi as hasil_resmi
+import lomba_paket_ringkas
 import orang_tua_kartu_lomba as kartu
 import pesanan_alur
 
@@ -56,6 +57,7 @@ class AnakLomba:
     hasil: Optional[hasil_resmi.HasilResmi] = None   # hasil resmi event ini; None bila belum dicatat
     terbaik: Optional[int] = None                    # nilai terbaik Latihan sah (dari 10); None bila belum ada
     simulasi_minggu_ini: int = 0                     # Simulasi sah minggu ini (bukan asal kumpul)
+    paket: str = ""                                  # "8× · sisa 5" / "Akses gratis"; "" bila tak ada
 
 
 @dataclass(frozen=True)
@@ -315,6 +317,8 @@ def muat_halaman(kon, principal, epoch: int, baku: str, diminta: str = "") -> Op
     nama, kelas = _nama(kon, ids), kelas_anak(kon, ids)
     hasil = hasil_resmi.untuk_event(kon, event_id)
     ditugaskan = _anak_di_event(kon, event_id, ids, pasangan, epoch, nama, kelas, hasil)
+    paket_anak = lomba_paket_ringkas.label(kon, [a.siswa_id for a in ditugaskan], event_id, baku)
+    ditugaskan = tuple(replace(a, paket=paket_anak.get(a.siswa_id, "")) for a in ditugaskan)
     return HalamanLomba(
         paket=pilih.paket, event_id=event_id, pilihan=pilihan, aktif=pilih.aktif,
         bisa_catat=hasil_boleh_dicatat(pilih.paket, epoch),

@@ -1,7 +1,7 @@
 """Mode Lomba di halaman akun Guru (`/akun?section=siswa`): status per anak dan tautan ke target dan riwayat.
 
 Baca saja. Guru tidak bisa menyalakan atau mematikan Mode Lomba (keputusan Pemilik 15 Des 2026, Lomba berbayar); aksi POST
-`mode_lomba` sudah dihapus. Admin mengubahnya di `/anak/<id>/lomba` (`contest_guru_http`).
+`mode_lomba` sudah dihapus. Menyala lewat paket lunas atau akses gratis admin (`lomba_paket_akses`).
 """
 from __future__ import annotations
 

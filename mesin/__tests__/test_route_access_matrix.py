@@ -170,6 +170,7 @@ _PROBE_POST = {
     "/admin/kelas/serah-terima": "/admin/kelas/serah-terima",
     "/admin/tautan-ortu/putar": "/admin/tautan-ortu/putar",
     "/admin/siswa/pin-hapus": "/admin/siswa/pin-hapus",
+    "/admin/siswa/akses-lomba": "/admin/siswa/akses-lomba/beri",
     "/admin/siswa/kontak": "/admin/siswa/kontak",
     "/admin/kelas/pertemuan": "/admin/kelas/pertemuan",
     "/admin/kelas/pertemuan/batal": "/admin/kelas/pertemuan/batal",

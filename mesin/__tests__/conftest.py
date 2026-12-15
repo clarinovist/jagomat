@@ -105,6 +105,16 @@ def contoh_lomba_sintetis(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def jam_gerbang_lomba_tetap(monkeypatch):
+    """Gerbang Lomba menutup sesudah hari H event; event bawaan bertanggal 12 Des 2026, jadi jam sungguhan membuat tes basi.
+
+    Tes hari H menimpa `contest_gate._sekarang` sendiri.
+    """
+    import contest_gate
+    monkeypatch.setattr(contest_gate, "_sekarang", lambda: 1_796_101_200)  # 1 Des 2026 12.00 WIB
+
+
+@pytest.fixture(autouse=True)
 def isolasi_pembatas_laju():
     """Pembatas laju menyimpan state global; test tidak boleh mewarisi hitungan.
 

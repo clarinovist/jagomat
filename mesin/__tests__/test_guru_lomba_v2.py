@@ -231,3 +231,22 @@ def test_target_5_tersimpan_lewat_pengaturan_anak(s):
     assert _ambil(s, s.a1).target_harian == 5
     _, _, isi = raw(s, f"/guru/lomba?event={EVENT_ID}&anak={s.a1}")
     assert b'value="5" selected' in isi
+
+
+def test_daftar_anak_memuat_label_paket_tanpa_harga_atau_alasan(s):
+    import lomba_akses_manual
+    import lomba_paket_kit
+
+    with s.buka() as kon:
+        kon.execute("UPDATE lomba_event SET kelas_min=1, kelas_maks=6, tanggal='2026-12-20' WHERE id=?", (EVENT_ID,))
+        kon.commit()
+        lomba_paket_kit.lunas(kon, s.a1, lomba_paket_kit.paket(kon))
+        lomba_akses_manual.beri(kon, s.a2, EVENT_ID, "AlasanRahasiaSintetis", "admin_uji", lomba_paket_kit.KINI)
+
+    kode, _, isi = raw(s, "/guru/lomba")
+
+    teks = isi.decode("utf-8")
+    assert kode == 200 and ">8×</span>" in teks and ">Akses gratis</span>" in teks
+    # Chip paket dan chip status di satu pembungkus: keduanya di sel grid yang sama, tanpa pembungkus saling menimpa.
+    assert re.search(r'ab-chip"><span [^>]*>8×</span><span [^>]*>3 hari belum latihan</span></span></a>', teks)
+    assert "AlasanRahasiaSintetis" not in teks and "900.000" not in teks and "admin_uji" not in teks

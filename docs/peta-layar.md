@@ -93,6 +93,7 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Pembayaran: order Peta, verifikasi transfer, refund, voucher, rekening | `/admin/pesanan…` | `admin_pesanan_http`, `admin_verifikasi_http`, `admin_rekening_http` | `PESANAN_TRANSFER_AKTIF` | Live |
 | Pembayaran: bukti Paket Belajar | `/admin/kelas`, `…/verifikasi`, `…/bukti` | `kelas_admin_http` → `kelas_admin_pages` | — (tetap terbuka walau `PAKET_BELAJAR` mati) | Live |
 | Pembayaran: bukti Paket Lomba | `/admin/bukti-lomba…` | `lomba_paket_bukti_admin_http` | — | Belum dirilis |
+| Anak: akses Lomba gratis (tab Paket & tagihan) | `/admin/siswa/akses-lomba/…` | `admin_anak_lomba_http` | `OSN_LOMBA` | Belum dirilis |
 | Pembayaran: langganan Latihan Harian | `/admin/langganan…` | `harian_langganan_admin_http` | `LATIHAN_HARIAN` | Live |
 | Pembayaran: semua pembayaran, harga | `/admin/pembayaran`, `/admin/harga` | `admin_pembayaran_http`, `admin_harga_http` | — | Live |
 | Kelas & jadwal: kelompok Mini, penempatan, pertemuan | `/admin/kelas/kelompok…`, `/admin/kelas/penempatan…`, `/admin/kelas/pertemuan…` | `jadwal_admin_http`, `admin_penempatan_http` | — | Live |

@@ -1,7 +1,7 @@
 """Gerbang fitur Latihan Lomba: sakelar admin `OSN_LOMBA` (env hanya fallback).
 
-Sakelar ini saklar INDUK: Mode Lomba baru tampil untuk satu anak bila sakelar hidup DAN Guru sudah
-mengaktifkannya untuk anak itu (`aktif_untuk`, baris `lomba_penugasan` dengan `aktif=1`; tanpa baris = mati).
+Sakelar ini saklar INDUK: Mode Lomba baru tampil untuk satu anak bila sakelar hidup DAN haknya menyala
+(paket lunas atau akses gratis admin, `lomba_paket_akses`; `aktif_untuk`, baris `lomba_penugasan` dengan `aktif=1`).
 Event yang ditugaskan (`lomba_event.status`) juga harus `aktif`; draf, arsip, atau event yang tidak terbaca = mati
 untuk anak itu (404 identik, tanpa efek samping).
 
@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
 from typing import Optional
 
 import contest_assignment_store
 import contest_event
+import contest_paket
 import feature_switch
 
 NAMA_SAKELAR = "OSN_LOMBA"
@@ -27,6 +29,10 @@ ENV_LOMBA = NAMA_SAKELAR
 def dari_env() -> bool:
     """Nilai env saja: fallback sakelar dan nilai awal (seed) halaman admin."""
     return os.environ.get(ENV_LOMBA, "0").strip() == "1"
+
+
+def _sekarang() -> int:
+    return int(time.time())
 
 
 def aktif() -> bool:
@@ -45,16 +51,21 @@ def _event_penugasan_aktif(kon, siswa_id: int) -> Optional[str]:
 
 
 def penugasan_aktif(kon, siswa_id: int) -> bool:
-    """Guru mengaktifkan Mode Lomba untuk anak ini (tidak menilai status event). Fail-closed: tanpa baris -> False."""
+    """Baris penugasan anak ini menyala (tidak menilai status event atau hari H). Fail-closed: tanpa baris -> False."""
     return _event_penugasan_aktif(kon, siswa_id) is not None
 
 
 def aktif_untuk(kon, siswa_id: int) -> bool:
-    """Sakelar induk hidup, penugasan anak aktif, DAN event penugasan berstatus 'aktif'; gerbang tunggal sisi murid.
+    """Sakelar induk hidup, penugasan anak aktif, event penugasan berstatus 'aktif', DAN hari H belum lewat (WIB).
 
-    Event arsip/draf, event yang tidak terbaca, atau galat baca -> False (404 yang sama dengan jalur tak dikenal).
+    Gerbang tunggal sisi murid. Hari H masih terbuka, besoknya tertutup. Event arsip/draf, event yang tidak
+    terbaca, atau galat baca -> False (404 yang sama dengan jalur tak dikenal).
     """
     if not aktif():
         return False
     paket_id = _event_penugasan_aktif(kon, siswa_id)
-    return paket_id is not None and contest_event.aktif(kon, paket_id)
+    event = None if paket_id is None else contest_event.baca(kon, paket_id)
+    if event is None or event.status != contest_event.STATUS_AKTIF:
+        return False
+    hari = contest_paket.hari_menuju_lomba(event.paket, _sekarang())
+    return hari is None or hari >= 0

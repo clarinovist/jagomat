@@ -314,7 +314,7 @@ def test_event_arsip_menyimpan_sesi_lama_tanpa_menghapusnya(server, jam):
 
 
 def test_sesi_baru_menulis_id_event_penugasan_bukan_id_bawaan(server, jam):
-    _tambah_event(server, "uji_lain", "aktif", tanggal="2026-11-28")
+    _tambah_event(server, "uji_lain", "aktif", tanggal="2026-12-28")
     _tugaskan(server, server.anak_satu, target=None, paket_id="uji_lain")
 
     _post(server, "/murid/lomba/mulai")

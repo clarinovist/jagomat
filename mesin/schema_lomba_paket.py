@@ -11,6 +11,7 @@ objek `IF NOT EXISTS`.
 * Ledger pembelian append-only (`lombapaket_order/tagihan/bukti/verifikasi/bukti_hapus/refund`): order menyimpan salinan
   nama, jumlah pertemuan, dan harga katalog saat dibuat (dicocokkan trigger). Lunas = ada verifikasi setuju; tidak ada
   kolom status. Dipertahankan saat keluarga dihapus (FK `siswa` RESTRICT; siswa hanya dianonimkan).
+* `lomba_akses_manual`  akses gratis yang diberikan admin: alasan, pemberi, waktu, dan pencabutan. Terhapus bersama anak.
 """
 import harga_aturan as _harga
 import schema_pesanan as _sp
@@ -198,5 +199,28 @@ def _tetap(tabel):
                           % (tabel, " OR ".join(_KUNCI[tabel])), "ledger paket lomba duplikat")
 
 
-SKEMA_LOMBA_PAKET = (_KATALOG + _LEDGER + "".join(_tetap(t) for t in TABEL)
+# Akses gratis dari admin (P-b). Awalan `lomba_`: ikut terhapus bersama anak (alasan adalah teks bebas). Isi tidak berubah
+# sesudah dicatat; satu-satunya perubahan = dicabut sekali. Satu akses berjalan per anak per event.
+ALASAN_MIN = 3
+ALASAN_MAKS = 200
+_MANUAL = """
+CREATE TABLE IF NOT EXISTS lomba_akses_manual (
+    id           INTEGER PRIMARY KEY,
+    siswa_id     INTEGER NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+    event_id     TEXT    NOT NULL REFERENCES lomba_event(id) ON DELETE RESTRICT,
+    alasan       TEXT    NOT NULL CHECK (length(trim(alasan)) BETWEEN {amin} AND {amaks}),
+    oleh         TEXT    NOT NULL CHECK (length(oleh) BETWEEN 1 AND 64 AND oleh {pelaku}),
+    dibuat       TEXT    NOT NULL CHECK (dibuat GLOB {waktu}),
+    dicabut      TEXT    CHECK (dicabut IS NULL OR dicabut GLOB {waktu}),
+    dicabut_oleh TEXT    CHECK (dicabut_oleh IS NULL OR (length(dicabut_oleh) BETWEEN 1 AND 64 AND dicabut_oleh {pelaku})),
+    CHECK ((dicabut IS NULL) = (dicabut_oleh IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lomba_akses_manual_berjalan ON lomba_akses_manual(siswa_id, event_id) WHERE dicabut IS NULL;
+CREATE TRIGGER IF NOT EXISTS lomba_akses_manual_tetap BEFORE UPDATE ON lomba_akses_manual
+WHEN OLD.dicabut IS NOT NULL OR NEW.dicabut IS NULL OR NEW.id IS NOT OLD.id OR NEW.siswa_id IS NOT OLD.siswa_id
+  OR NEW.event_id IS NOT OLD.event_id OR NEW.alasan IS NOT OLD.alasan OR NEW.oleh IS NOT OLD.oleh OR NEW.dibuat IS NOT OLD.dibuat
+BEGIN SELECT RAISE(ABORT, 'akses lomba manual hanya bisa dicabut sekali'); END;
+""".format(amin=ALASAN_MIN, amaks=ALASAN_MAKS, pelaku=_PELAKU, waktu=_WAKTU)
+
+SKEMA_LOMBA_PAKET = (_KATALOG + _LEDGER + _MANUAL + "".join(_tetap(t) for t in TABEL)
                      + "".join(_trigger(*aturan) for aturan in _ATURAN))

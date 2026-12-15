@@ -131,7 +131,7 @@ def test_blok_memuat_ringkasan_lomba_tanpa_soal_kunci_atau_pembahasan():
     isi = kartu_lomba.blok(CONTOH).lower()
 
     for teks in ("3/6 latihan minggu ini", "nilai terbaik latihan: 9/10", "simulasi terakhir: 12/35",
-                 "paling perlu dilatih: pengukuran", "24 hari lagi", "sabtu, 12 des", "ditugaskan oleh kak bu-ani",
+                 "paling perlu dilatih: pengukuran", "24 hari lagi", "sabtu, 12 des", "target diatur oleh kak bu-ani",
                  "grand final corexis 2026"):
         assert teks in isi
     assert not [kata for kata in KATA_TERLARANG if kata in isi]
