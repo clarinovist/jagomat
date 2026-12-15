@@ -75,8 +75,8 @@ def test_penanda_belum_disimpan_hanya_untuk_baris_yang_bisa_diubah():
 
 
 def test_subjudul_tab_layanan_ditukar_lewat_skrip():
-    """Subjudul kepala ikut tab: Layanan memakai kalimat pendek mockup, Sakelar kalimat lengkap."""
-    assert ui.SUB_LAYANAN == 'Mati = fitur tersembunyi, data tidak dihapus.'
+    """Subjudul kepala ikut tab: Layanan menyebut isi tabnya, Sakelar kalimat lengkap."""
+    assert ui.SUB_LAYANAN == 'Kesiapan pembayaran, pendaftaran mandiri, dan kontak bantuan.'
     assert '"subLayanan": ' + json.dumps(ui.SUB_LAYANAN) in ui.SKRIP_KONFIRMASI_SAKELAR
     assert ".admin-kepala .admin-sub" in ui.SKRIP_KONFIRMASI_SAKELAR
 

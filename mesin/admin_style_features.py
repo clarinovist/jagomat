@@ -411,6 +411,8 @@ summary {{ min-height: {T.TARGET_SENTUH}; padding: {T.SP_3} 0; font-weight: 600;
 .admin-baris-ubah > summary {{ list-style: none; cursor: pointer; }}
 .admin-baris-ubah > summary::-webkit-details-marker {{ display: none; }}
 .admin-baris-ubah[open] {{ flex: 1 1 100%; margin-left: 0; }}
+.admin-sakelar-daftar > .admin-sakelar-baris:has(> .admin-baris-ubah[open]) {{ flex-wrap: wrap; }}
+.pil-stepper .kartu-radio-daftar {{ grid-template-columns: minmax(0, 1fr); max-width: {T.LEBAR_KONTEN}; }}
 .admin-baris-ubah[open] > :not(summary) {{ margin-top: {T.SP_3}; }}
 .admin-baris-ubah[open] > form {{ display: grid; gap: {T.SP_3}; justify-items: start; }}
 .admin-ubah-buka {{ display: none; }}

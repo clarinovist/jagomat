@@ -174,7 +174,7 @@ def _info_revisi(keadaan: Mapping, peta_nama: Optional[Mapping[str, str]]) -> st
         keadaan["revisi"], L.tanggal(keadaan["diperbarui"]), nama_akun.nama(keadaan["actor"], peta_nama or {}))
 
 
-KESIAPAN_GALAT = (True, "Belum siap dibaca di server ini")
+KESIAPAN_GALAT = (True, "Sedang tidak bisa dibaca. Coba muat ulang halaman.")
 
 
 def ringkas_kesiapan(keadaan: Mapping) -> Tuple[bool, str]:

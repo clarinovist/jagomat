@@ -61,6 +61,7 @@ class SinyalNav:
     penempatan_menunggu: int = 0  # badge menu Penempatan & peserta
     wa_siap: int = 0  # badge menu Pesan WA: antrean siap kirim (nomor + tautan ada)
     ketersediaan_menunggu: int = 0  # badge menu Ketersediaan guru: izin guru menunggu keputusan
+    langganan_lama: bool = True  # False = terbukti tidak ada akun langganan lama lagi; menunya disembunyikan (K9)
 
 
 def sinyal_dari(antrean: AntreanAdmin) -> SinyalNav:

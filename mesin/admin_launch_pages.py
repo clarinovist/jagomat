@@ -82,8 +82,12 @@ def _teks_tagihan(r):
     jumlah = int(r.get('tagihan') or 0)
     if not jumlah:
         return '—'
-    terbuka = int(r.get('tagihan_terbuka') or 0)
-    return '%d · belum dibayar' % jumlah if terbuka else '%d · lunas' % jumlah
+    lunas = int(r.get('hak_akses') or 0)
+    if int(r.get('tagihan_terbuka') or 0):
+        return '%d · belum dibayar' % jumlah
+    if not lunas:
+        return '%d · ditutup tanpa dibayar' % jumlah
+    return '%d · lunas' % jumlah if lunas == jumlah else '%d · %d lunas' % (jumlah, lunas)
 
 
 def _teks_hak(r):
@@ -91,35 +95,62 @@ def _teks_hak(r):
     return '%d periode' % jumlah if jumlah else '—'
 
 
-def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None):
-    """Daftar langganan lama (baca-saja): tanggal manusiawi, chip status, dan keadaan kosong berpola admin."""
+def _langganan_kosong(cari):
+    if cari:
+        return admin_pola.kosong('Tidak ada akun yang cocok','Coba cari dengan nama lain.')
+    return admin_pola.kosong('Tidak ada langganan lama','Halaman ini hilang dari menu dengan sendirinya.')
+
+
+def daftar_langganan(rows,total,*,halaman,cari,csrf,kandidat=(),forms=None,terhapus=0):
+    """Daftar langganan lama (baca-saja): tanggal manusiawi, chip status, dan keadaan kosong berpola admin.
+
+    `terhapus` = jumlah akun yang catatannya masih ada tetapi akunnya sudah dihapus; tidak ikut didaftar."""
     baris=''.join('<tr><td data-l="Akun">%s</td><td data-l="Mulai">%s</td><td data-l="Tagihan">%s</td>'
                   '<td data-l="Hak akses">%s</td></tr>'%(
         sel_nama(r['alias'],'/admin?section=langganan&id=%s'%r['akun_id']),_bulan_tahun(r['mulai']),
         e(_teks_tagihan(r)),e(_teks_hak(r))) for r in rows)
     daftar=(_tabel_langganan(baris,'%d tercatat · Halaman %d'%(total,halaman))
-            +_pager_langganan(halaman,total,cari,csrf)) if rows else admin_pola.kosong(
-        'Tidak ada langganan lama','Butir menu ini bisa dihapus (K9).')
+            +_pager_langganan(halaman,total,cari,csrf)) if rows else _langganan_kosong(cari)
     kartu_kandidat=''
     if cari and kandidat:
         baris_k=''.join('<tr><td>%s</td><td>%s</td></tr>'%(e(k['alias']),(forms or {}).get(k['akun_id'],'Tidak ada tindakan')) for k in kandidat)
         kartu_kandidat=('<section class="admin-kartu"><h2>Belum terdaftar di langganan · %d</h2>'%len(kandidat)
                         +tabel(('Keluarga','Tindakan'),baris_k,label='Keluarga calon transisi')
-                        +'<p class="admin-meta">Jalur transisi untuk akun lama sebelum sinkron registrasi publik. Satu aksi melengkapi enrollment dan paket v2 akun; tidak membuat pembayaran dan tidak mengaktifkan paywall.</p></section>')
+                        +'<p class="admin-meta">Akun ini belum punya catatan langganan. Tombolnya hanya membuat catatan itu: tidak menagih dan tidak mengunci apa pun.</p></section>')
     stat='<section class="admin-grid-stat" aria-label="Ringkasan langganan"><div class="admin-stat"><h2>Keluarga tercatat</h2><div><strong>%d</strong></div></div></section>'%total
+    hilang='<p class="admin-meta">%d akun lain sudah dihapus. Catatannya tetap disimpan.</p>'%terhapus if terhapus else ''
     return (_form_cari_langganan(csrf,cari)
             +daftar+stat
             +kartu_kandidat
-            +'<p class="admin-meta">Akun yang belum diikutkan tidak dianggap kedaluwarsa. Panel ini tidak mengaktifkan paywall.</p>')
+            +hilang
+            +'<p class="admin-meta">Akun yang tidak ada di daftar ini tidak terpengaruh. Halaman ini tidak menagih dan tidak mengunci akun siapa pun.</p>')
 
 
 AKSES={'promo':'Promo aktif','trial':'Masa coba','aktif':'Aktif','expired':'Masa aktif habis','kedaluwarsa':'Masa aktif habis','belum_terverifikasi':'Belum terverifikasi','paid':'Berbayar'}
 STATUS={'grant':'Hak akses tercatat','lunas':'Pembayaran tercatat','perlu_diperiksa':'Perlu diperiksa','belum_terverifikasi':'Belum terverifikasi','settlement':'Settlement teramati','ditutup':'Ditutup tanpa pembayaran'}
 
 
+_KEMBALI_LANGGANAN='<p class="admin-jejak"><a href="/admin?section=langganan">← Kembali ke daftar langganan</a></p>'
+
+
+def _detail_paket_baru(r):
+    """Akun yang sudah pindah ke paket baru: catatan lamanya saja, tanpa status akses model lama dan tanpa tindakan."""
+    baris=['<tr><td>%s</td><td>%s</td><td>%s</td></tr>'%(
+        L.referensi(i['invoice_id']),rupiah(i['rupiah']),e(STATUS.get(i['status'],i['status']))) for i in r['invoices']]
+    tagihan=(tabel(('Tagihan','Nominal','Status'),baris,label='Tagihan lama') if baris
+             else '<p class="admin-meta">Tidak ada tagihan lama.</p>')
+    return (_KEMBALI_LANGGANAN+'<section class="admin-kartu"><h2>%s</h2>'
+            '<p>Sudah pindah ke paket baru. Yang tampil di sini hanya catatan lamanya.</p>'
+            '<dl class="admin-rincian"><dt>Mulai</dt><dd>%s</dd></dl></section>'
+            '<section class="admin-kartu"><h2>Tagihan lama</h2>%s</section>')%(
+                e(r['alias']),_bulan_tahun(r['enrollment'].mulai),tagihan)
+
+
 def detail_langganan(r,forms):
+    if r.get('paket_baru'):
+        return _detail_paket_baru(r)
     a=r['akses']
-    isi='<p class="admin-jejak"><a href="/admin?section=langganan">← Kembali ke daftar langganan</a></p><section class="admin-kartu"><h2>%s</h2><dl class="admin-rincian"><dt>Status akses</dt><dd>%s</dd><dt>Batas periode</dt><dd>%s</dd><dt>Cakupan terbaru</dt><dd>%d profil</dd><dt>Promo tersisa</dt><dd>%d periode berbayar</dd></dl></section>'%(e(r['alias']),e(AKSES.get(a.status,a.status)),tanggal(a.akhir),r['jumlah_profil'],r['promo_tersisa'])
+    isi=_KEMBALI_LANGGANAN+'<section class="admin-kartu"><h2>%s</h2><dl class="admin-rincian"><dt>Status akses</dt><dd>%s</dd><dt>Batas periode</dt><dd>%s</dd><dt>Cakupan terbaru</dt><dd>%d profil</dd><dt>Promo tersisa</dt><dd>%d periode berbayar</dd></dl></section>'%(e(r['alias']),e(AKSES.get(a.status,a.status)),tanggal(a.akhir),r['jumlah_profil'],r['promo_tersisa'])
     baris=[]
     for i in r['invoices']:
         g=i['grant']
@@ -145,28 +176,28 @@ def formulir_dukungan(csrf, token, config):
     return ('<form method="post" action="/admin/layanan/dukungan">'
             '<input type="hidden" name="csrf_dukungan" value="%s">'
             '<input type="hidden" name="tinjauan_dukungan" value="%s">'
-            '<label for="dukungan-wa">Nomor WhatsApp Business'
+            '<label for="dukungan-wa">Nomor WhatsApp'
             '<input id="dukungan-wa" name="whatsapp" inputmode="numeric" autocomplete="off" '
             'maxlength="24" value="%s" aria-describedby="dukungan-wa-bantuan" required></label>'
-            '<p id="dukungan-wa-bantuan" class="admin-meta">Contoh: 0821 3711 1988. URL wa.me dibuat oleh aplikasi; jangan masukkan URL atau kode negara.</p>'
+            '<p id="dukungan-wa-bantuan" class="admin-meta">Contoh: 0821 3711 1988. Tulis nomornya saja, mulai dari 08, tanpa +62.</p>'
             '<label for="dukungan-jam">Jam layanan<select id="dukungan-jam" name="jam_layanan">%s</select></label>'
-            '<label for="dukungan-respons">SLA respons awal (hari kerja)'
+            '<label for="dukungan-respons">Balasan pertama paling lambat (hari kerja)'
             '<input id="dukungan-respons" name="sla_respons" type="number" min="1" max="30" value="%d" required></label>'
-            '<label for="dukungan-status">SLA status atau penyelesaian awal (hari kerja)'
+            '<label for="dukungan-status">Kabar perkembangan paling lambat (hari kerja)'
             '<input id="dukungan-status" name="sla_status" type="number" min="1" max="30" value="%d" required></label>'
-            '<label><input type="checkbox" name="konfirmasi" value="1" required> Saya memahami perubahan ini langsung menjadi kontak dan janji layanan pada halaman publik.</label>'
+            '<label><input type="checkbox" name="konfirmasi" value="1" required> Saya paham nomor dan janji ini langsung tampil ke semua orang.</label>'
             '<label for="dukungan-reauth">Sandi admin saat ini<input id="dukungan-reauth" type="password" name="reauth" required autocomplete="current-password"></label>'
-            '<button class="admin-tombol" type="submit">Simpan dukungan</button></form>')%(
+            '<button class="admin-tombol" type="submit">Simpan kontak</button></form>')%(
                 e(csrf),e(token),e(dukungan._kelompok_nomor(config.whatsapp_digits)),opsi,
                 config.sla_respons_hari,config.sla_status_hari)
 
 
-LABEL_TAHAP={'nonaktif':'Tutup','rekonsiliasi':'Tutup untuk pesanan baru (pesanan lama tetap diproses)','checkout':'Buka','penegakan':'Buka + akses berbayar'}
-BADGE_TAHAP={'nonaktif':('Tutup',''),'rekonsiliasi':('Tutup untuk pesanan baru',' perhatian'),'checkout':('Buka',' bien'),'penegakan':('Buka + akses berbayar',' bien')}
-DAMPAK_TAHAP={'nonaktif':'Pembeli tidak bisa membayar lewat QRIS dan tidak ada transaksi QRIS yang diperiksa.',
+LABEL_TAHAP={'nonaktif':'Tutup','rekonsiliasi':'Tutup untuk pesanan baru (pesanan lama tetap diproses)','checkout':'Buka','penegakan':'Buka + batas baca foto'}
+BADGE_TAHAP={'nonaktif':('Tutup',''),'rekonsiliasi':('Tutup untuk pesanan baru',' perhatian'),'checkout':('Buka',' bien'),'penegakan':('Buka + batas baca foto',' bien')}
+DAMPAK_TAHAP={'nonaktif':'Pembeli tidak bisa membayar lewat QRIS. Pembayaran QRIS yang sedang berjalan juga tidak diperiksa.',
               'rekonsiliasi':'Tidak ada pesanan QRIS baru. Pesanan yang sudah berjalan tetap diperiksa sampai selesai.',
               'checkout':'Pembeli bisa membayar lewat QRIS. Pesanan yang berjalan tetap diperiksa.',
-              'penegakan':'Sama seperti Buka, ditambah akses berbayar mulai diberlakukan.'}
+              'penegakan':'Sama seperti Buka, ditambah batas jumlah foto jawaban yang dibaca otomatis sesuai paket. Batas ini baru berlaku kalau juga dinyalakan di server.'}
 TAHAP_PEMBAYARAN=('nonaktif','rekonsiliasi','checkout','penegakan')
 TAHAP_QRIS_TUTUP=('nonaktif','rekonsiliasi')
 
@@ -177,16 +208,26 @@ def stepper_tahap(tahap_kini):
     Hanya tampilan: field `tahap` dan nilainya sama dengan select lama; aturan satu langkah tetap di server."""
     opsi=[(nilai,'%d. %s%s'%(i,LABEL_TAHAP[nilai],' (sekarang)' if nilai==tahap_kini else ''),DAMPAK_TAHAP[nilai])
           for i,nilai in enumerate(TAHAP_PEMBAYARAN,1)]
-    return kontrol_pil.kartu_radio('tahap',opsi,tahap_kini,legend='Status tujuan',kelas='pil-stepper')
-PRASYARAT_QRIS=(('provider_produksi','Kunci Midtrans produksi terpasang di server'),
-                ('callback','Server siap menerima notifikasi pembayaran dari Midtrans'),
-                ('recovery','Pemulihan rilis (rollback) sudah terverifikasi'),
-                ('kebijakan','Kebijakan refund, pajak, dan penghapusan data sudah diputuskan'))
-COPY_ATURAN_QRIS=('Membuka dilakukan bertahap, satu langkah sekali. Menutup boleh langsung saat ada masalah; '
-                  'pilih Tutup untuk pesanan baru supaya pesanan yang sudah berjalan tetap diperiksa. '
-                  'Kunci rahasia hanya dipasang di server dan isinya tidak pernah tampil di panel.')
-COPY_DUKUNGAN_BELUM=('Pengaturan dukungan belum terpasang atau rusak di server ini, jadi kontak publik ditahan. '
-                     'Operator perlu memasangnya dan memeriksa pemulihan sebelum layanan dibuka.')
+    return kontrol_pil.kartu_radio('tahap',opsi,tahap_kini,legend='Ubah menjadi',kelas='pil-stepper')
+
+
+PRASYARAT_QRIS=(('provider_produksi','Kunci Midtrans untuk pembayaran sungguhan'),
+                ('callback','Penerima kabar pembayaran dari Midtrans'),
+                ('recovery','Cara kembali ke versi aplikasi sebelumnya bila pembaruan bermasalah'),
+                ('kebijakan','Aturan pengembalian uang, pajak, dan penghapusan data'))
+COPY_ATURAN_QRIS=('Membuka harus berurutan, satu langkah setiap kali. Menutup boleh langsung. '
+                  'Kalau ada yang sedang membayar, pilih Tutup untuk pesanan baru supaya pembayarannya tetap diperiksa.')
+COPY_KUNCI_QRIS='Kunci Midtrans dipasang langsung di server dan isinya tidak pernah tampil di sini.'
+COPY_SYARAT_MENUNGGU='Syarat lain baru diperiksa setelah kuncinya terpasang.'
+# Label sambungan dari `admin_operations.ringkasan` ditulis ulang di sini; label aslinya dipakai modul lain.
+SAMBUNGAN_QRIS={'Terkonfigurasi':'Tersambung ke Midtrans','Sandbox terkonfigurasi':'Tersambung ke Midtrans mode uji coba'}
+COPY_CADANGAN_BELUM='Belum bisa diperiksa dari halaman ini. Bukan berarti cadangannya tidak ada.'
+COPY_CADANGAN_RUSAK='Berkas cadangannya rusak atau tidak lengkap. Buat cadangan baru di server.'
+COPY_BANTUAN_SANDI=('Chat WhatsApp bukan bukti bahwa pengirimnya pemilik akun. Sebelum mengganti sandi, pastikan orangnya '
+                    'lewat cara lain. Kalau tidak bisa dipastikan, jangan diganti.')
+JUDUL_KONTAK='Kontak bantuan'
+COPY_DUKUNGAN_BELUM=('Kontak bantuan belum bisa dibaca, jadi nomornya tidak ditampilkan di halaman mana pun. '
+                     'Minta pengelola server memperbaikinya.')
 
 
 def _baris_status(nama,nilai,perhatian=False):
@@ -212,22 +253,33 @@ def _baris_rekening(rekening):
                            '<span class="admin-meta">%s</span>'%e(subjudul),aksi)
 
 
+def _syarat_siap(kesiapan):
+    return sum(1 for k,_ in PRASYARAT_QRIS if kesiapan.get(k))
+
+
 def _baris_qris(r):
-    """Pembayaran QRIS: Tutup bila tahap menutup pesanan baru, Siap bila tahap terbuka, Penting bila tahap tak terbaca."""
+    """Pembayaran QRIS: Tutup bila tahap menutup pesanan baru, Siap bila terbuka dan syaratnya lengkap, selain itu Penting."""
     cfg=r.get('pembayaran_config')
-    if cfg is None: pri=PRI_PENTING
-    elif cfg['tahap'] in TAHAP_QRIS_TUTUP: pri=PRI_TUTUP
-    else: pri=PRI_SIAP
-    keterangan='<span class="admin-meta">%s</span>'%e(r['pembayaran'])
-    return _baris_kesiapan(pri,pri==PRI_PENTING,'Pembayaran QRIS (Midtrans)',keterangan,_syarat_qris(r.get('pembayaran_kesiapan',{})))
+    kesiapan=r.get('pembayaran_kesiapan',{})
+    siap=_syarat_siap(kesiapan)
+    if cfg is not None and cfg['tahap'] in TAHAP_QRIS_TUTUP: pri=PRI_TUTUP
+    elif cfg is not None and siap==len(PRASYARAT_QRIS): pri=PRI_SIAP
+    else: pri=PRI_PENTING
+    keterangan='<span class="admin-meta">%s · %d dari %d syarat siap</span>'%(
+        SAMBUNGAN_QRIS.get(r['pembayaran'],'Belum tersambung ke Midtrans'),siap,len(PRASYARAT_QRIS))
+    return _baris_kesiapan(pri,pri==PRI_PENTING,'Pembayaran QRIS (Midtrans)',keterangan,_syarat_qris(kesiapan))
+
+
+def _teks_cadangan(r):
+    if r['backup_cutoff'] is not None:
+        return 'Cadangan lengkap. Isinya data sampai %s.'%tanggal(r['backup_cutoff'])
+    return COPY_CADANGAN_RUSAK if r['backup']=='Bukti backup tidak valid' else COPY_CADANGAN_BELUM
 
 
 def _baris_cadangan(r):
     penting=r['backup_cutoff'] is None
-    cutoff='belum tercatat' if penting else tanggal(r['backup_cutoff'])
-    keterangan=('<span class="admin-meta">%s · Cadangan mencakup data sampai: %s</span>'
-                %(e(r['backup']),e(cutoff)))
-    return _baris_kesiapan(PRI_PENTING if penting else PRI_SIAP,penting,'Cadangan',keterangan)
+    return _baris_kesiapan(PRI_PENTING if penting else PRI_SIAP,penting,'Cadangan data',
+                           '<span class="admin-meta">%s</span>'%e(_teks_cadangan(r)))
 
 
 def _kartu_kesiapan(r,rekening=None):
@@ -246,30 +298,27 @@ def _kartu_kesiapan(r,rekening=None):
 
 
 def _kartu_dukungan(r,form_dukungan):
-    """Dukungan pengguna (dulu bagian dari lipatan Kesehatan sistem); form ubah tetap di rutenya sendiri."""
+    """Kontak bantuan (dulu bagian dari lipatan Kesehatan sistem); form ubah tetap di rutenya sendiri."""
     support=r.get('dukungan_config')
     if not support:
-        return kartu_baris('dukungan','Dukungan pengguna',badge_aktif(False,'Siap','Belum siap'),'',
+        return kartu_baris('dukungan',JUDUL_KONTAK,badge_aktif(False,'Siap','Belum siap'),'',
                            isi_atas=teks_meta(COPY_DUKUNGAN_BELUM))
     publik=dukungan.proyeksi_publik(support)
-    isi=('<dl class="admin-rincian"><dt>WhatsApp Business</dt><dd>%s</dd><dt>Jam layanan</dt><dd>%s</dd>'
-         '<dt>Respons awal</dt><dd>Maksimal %d hari kerja</dd><dt>Status awal</dt><dd>Maksimal %d hari kerja</dd></dl>'
-         '<p class="admin-meta">WhatsApp adalah kanal komunikasi, bukan bukti kepemilikan akun. Reset hanya setelah verifikasi independen; bila tidak tersedia, reset ditahan.</p>'
-         '<details class="admin-detail-teknis"><summary>Detail teknis</summary><p class="admin-meta">Revisi %d.</p></details>')%(
+    isi=('<dl class="admin-rincian"><dt>Nomor WhatsApp</dt><dd>%s</dd><dt>Jam layanan</dt><dd>%s</dd>'
+         '<dt>Balasan pertama</dt><dd>Paling lambat %d hari kerja</dd><dt>Kabar perkembangan</dt><dd>Paling lambat %d hari kerja</dd></dl>%s')%(
              e(publik.whatsapp_label),e(publik.jam_layanan_label),
-             support.sla_respons_hari,support.sla_status_hari,support.revisi)
-    baris=baris_aksi('Kontak dukungan',teks_meta('Nomor yang tampil di halaman bantuan dan pesan otomatis.'),
+             support.sla_respons_hari,support.sla_status_hari,teks_meta(COPY_BANTUAN_SANDI))
+    baris=baris_aksi('Tampil ke semua orang',teks_meta('Di halaman depan, lupa sandi, kebijakan privasi, dan halaman orang tua.'),
                      'Ubah kontak',form_dukungan)
-    return kartu_baris('dukungan','Dukungan pengguna',badge_aktif(True,'Siap','Belum siap'),baris,isi_atas=isi)
+    return kartu_baris('dukungan',JUDUL_KONTAK,badge_aktif(True,'Siap','Belum siap'),baris,isi_atas=isi)
 
 
 def _syarat_qris(kesiapan):
     """Syarat QRIS dilipat di baris QRIS dengan tombol "Lihat syarat"; selalu tertutup, juga saat belum lengkap."""
-    siap=sum(1 for k,_ in PRASYARAT_QRIS if kesiapan.get(k))
     baris=''.join(_baris_status(label,'Siap' if kesiapan.get(k) else 'Belum siap',not kesiapan.get(k)) for k,label in PRASYARAT_QRIS)
+    catatan=COPY_KUNCI_QRIS if kesiapan.get('provider_produksi') else COPY_KUNCI_QRIS+' '+COPY_SYARAT_MENUNGGU
     return ('<details class="admin-kesiapan-syarat"><summary class="admin-antrean-cta">Lihat syarat</summary>'
-            '<p class="admin-meta">Syarat membuka QRIS · %d dari %d siap</p><ul class="admin-daftar-status">%s</ul></details>')%(
-                siap,len(PRASYARAT_QRIS),baris)
+            '<ul class="admin-daftar-status">%s</ul>%s</details>')%(baris,teks_meta(catatan))
 
 
 def _kepala_qris(tahap):
@@ -279,23 +328,17 @@ def _kepala_qris(tahap):
     return '<span class="admin-badge admin-status-besar%s">%s</span>'%(varian,e(teks))
 
 
-def _detail_teknis(teks):
-    return '<details class="admin-detail-teknis"><summary>Detail teknis</summary>%s</details>'%teks_meta(teks)
-
-
 def _kartu_pembayaran(r,form_pembayaran):
     cfg=r.get('pembayaran_config')
     tahap=cfg['tahap'] if cfg else None
-    teknis=('Tahap internal: %s · revisi %d.'%(tahap,cfg['revisi'])) if cfg else ''
     judul='Status sekarang: %s'%(BADGE_TAHAP[tahap][0] if tahap in BADGE_TAHAP else 'tidak bisa dibaca')
-    dampak=teks_meta(DAMPAK_TAHAP.get(tahap,'Status pembayaran QRIS tidak tersedia.'))
-    detail=_detail_teknis(teknis) if teknis else ''
+    dampak=teks_meta(DAMPAK_TAHAP.get(tahap,'Coba muat ulang halaman. Tidak ada yang berubah.'))
     if form_pembayaran:
         keterangan=dampak
-        panel=teks_meta(COPY_ATURAN_QRIS)+form_pembayaran+detail
+        panel=teks_meta(COPY_ATURAN_QRIS)+form_pembayaran
     else:
-        # Baca-saja tanpa blok ubah: aturan tampil sebagai keterangan; teknis tetap terlipat.
-        keterangan=dampak+teks_meta(COPY_ATURAN_QRIS)+detail
+        # Baca-saja tanpa blok ubah: aturan tampil sebagai keterangan.
+        keterangan=dampak+teks_meta(COPY_ATURAN_QRIS)
         panel=''
     return kartu_baris('pembayaran','Pembayaran QRIS (Midtrans)',_kepala_qris(tahap),
                        baris_aksi(judul,keterangan,'Ubah status',panel))

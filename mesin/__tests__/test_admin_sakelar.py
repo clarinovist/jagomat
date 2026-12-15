@@ -273,7 +273,7 @@ def test_tabel_sakelar_berkelompok_per_area_dan_kesiapan_di_atas(tertutup, admin
     # 16 sakelar Pengaturan les ikut di tabel yang sama, sekali masing-masing.
     for kunci in ui_kunci_les():
         assert utama.count('id="s-les-%s"' % kunci) == 1
-    assert "Dukungan pengguna" in utama and utama.index('id="dukungan"') > utama.index('id="pendaftaran"')
+    assert "Kontak bantuan" in utama and utama.index('id="dukungan"') > utama.index('id="pendaftaran"')
 
 
 def ui_name(nama):

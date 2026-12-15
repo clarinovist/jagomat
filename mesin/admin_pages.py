@@ -218,16 +218,22 @@ def _menu_aktif(section: str) -> str:
     return MENU_INDUK.get(section, section)
 
 
+def _menu_tampil(sid: str, aktif: str, sinyal: Optional[SinyalNav]) -> bool:
+    """Langganan lama keluar dari menu begitu tidak ada akunnya lagi (K9); halamannya tetap bisa dibuka lewat tautan."""
+    return sid != "langganan" or sid == aktif or sinyal is None or sinyal.langganan_lama
+
+
 def _nav(section: str, sinyal: Optional[SinyalNav] = None) -> str:
     aktif = _menu_aktif(section)
     section_data = {sid: (label, jalur) for sid, label, jalur in SECTION}
     grup = []
     for label_grup, daftar_section in GRUP_SECTION:
+        tampil = tuple(sid for sid in daftar_section if _menu_tampil(sid, aktif, sinyal))
         tautan = "".join(
             _tautan_nav(sid, section_data[sid][0], section_data[sid][1], sid == aktif, sinyal)
-            for sid in daftar_section
+            for sid in tampil
         )
-        grup.append(_grup_nav(label_grup, tautan, len(daftar_section), aktif in daftar_section))
+        grup.append(_grup_nav(label_grup, tautan, len(tampil), aktif in tampil))
     return '<ul class="admin-nav-daftar">%s</ul>' % "".join(grup)
 
 
@@ -730,7 +736,7 @@ def _form_pendaftaran(status, csrf: str, token: str) -> str:
         '<input type="hidden" name="csrf" value="%s"><input type="hidden" name="tinjauan" value="%s">'
         '<label class="admin-cek"><input type="checkbox" name="dibuka" value="1"%s>'
         '<span><strong>Buka pendaftaran baru</strong>'
-        '<span class="admin-meta">Matikan untuk menutup pendaftaran. Keluarga yang sudah punya akun tetap bisa masuk.</span></span></label>'
+        '<span class="admin-meta">Hilangkan centangnya untuk menutup pendaftaran.</span></span></label>'
         '<div class="admin-bagian">%s</div>'
         '<div class="admin-bagian"><label>Sandi admin saat ini'
         '<input type="password" name="reauth" required autocomplete="current-password"></label>'
@@ -767,7 +773,7 @@ def render_bagian_pendaftaran(status, *, csrf: str, token: str) -> str:
     """Bagian "Pendaftaran mandiri" di halaman Pengaturan layanan (sakelar ke-6); POST tetap ke /admin/pendaftaran."""
     dibuka = bool(status.dibuka)
     baris = _baris_aksi(
-        "Pendaftaran baru", _teks_meta("Perubahan tidak memengaruhi login yang sudah ada."), "Ubah",
+        "Pendaftaran baru", _teks_meta("Keluarga yang sudah punya akun tetap bisa masuk, dibuka atau ditutup."), "Ubah",
         _form_pendaftaran(status, csrf, token),
     ) + _baris_aksi(
         "Pratinjau saat ditutup", _teks_meta(_keterangan_pratinjau(status)),

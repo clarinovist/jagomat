@@ -284,7 +284,7 @@ def test_rekening_belum_dipasang_jadi_baris_penting_kesiapan_tanpa_membuang_bagi
     utama = _utama(isi)
     kesiapan = utama.split('id="kesiapan"', 1)[1].split("</section>", 1)[0]
     assert 'id="rekening"' not in utama and 'id="sakelar"' in utama
-    assert "Rekening transfer" in kesiapan and "Belum siap dibaca di server ini" in kesiapan
+    assert "Rekening transfer" in kesiapan and "Sedang tidak bisa dibaca. Coba muat ulang halaman." in kesiapan
 
 
 def test_tanpa_tautan_rekening_ke_sakelar_dan_kartu_rekening_ada_di_harga(transfer, admin):

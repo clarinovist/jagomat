@@ -42,7 +42,7 @@ def _jumlah_audit():
 def test_admin_operasional_menampilkan_status_dan_form_dukungan(server):
     token = _login(server, "Admin-C", SANDI_ADMIN)
     body, form = _form(server, token)
-    assert "Dukungan pengguna" in body
+    assert "Kontak bantuan" in body
     assert "Siap" in body
     assert "0821 3711 1988" in body
     assert "Senin–Jumat, 09.00–17.00 WIB" in body
@@ -82,6 +82,21 @@ def test_http_dukungan_csrf_signed_reauth_revisi_collision_replay(server):
     assert _minta(server, "/admin/layanan/dukungan", cookie=token,
                   data={**form, "sla_status": "5"})[0] == 409
     assert _jumlah_audit() == 1
+
+
+def test_pesan_gagal_kontak_menyebut_sebab_tanpa_istilah_teknis(server):
+    token = _login(server, "Admin-C", SANDI_ADMIN)
+    _body, form = _form(server, token)
+    _body, form_lama = _form(server, token)
+
+    def pesan(data):
+        isi = _minta(server, "/admin/layanan/dukungan", cookie=token, data=data)[1]
+        return isi.split("Permintaan tidak dapat diproses</h2><p>", 1)[1].split("</p>", 1)[0]
+
+    assert pesan({**form, "reauth": "salah"}).startswith("Sandi admin salah, atau halaman tadi sudah terlalu lama dibuka.")
+    assert pesan({**form, "whatsapp": "+62 821 3711 1988"}).startswith("Kontak bantuan tidak berubah. Nomor WhatsApp ditulis mulai dari 08")
+    assert _minta(server, "/admin/layanan/dukungan", cookie=token, data=form)[0] == 303
+    assert pesan(form_lama).startswith("Datanya sudah berubah sejak halaman tadi dibuka.")
 
 
 def test_http_dukungan_csrf_wajib(server):
@@ -140,12 +155,12 @@ def test_feedback_sukses_diumumkan_dan_config_hilang_fail_closed(server):
     _body, form = _form(server, token)
     assert _minta(server, "/admin/layanan/dukungan", cookie=token, data=form)[0] == 303
     body = _minta(server, "/admin/sakelar?dukungan=tersimpan", cookie=token)[1]
-    assert 'role="status"' in body and "Pengaturan dukungan tersimpan" in body
+    assert 'role="status"' in body and "Kontak bantuan tersimpan" in body
 
     import sqlite3
     with sqlite3.connect(admin_store.BAWAAN) as kon:
         kon.execute("DROP TRIGGER dukungan_config_tolak_delete")
         kon.execute("DELETE FROM dukungan_konfigurasi")
     body = _minta(server, "/admin/sakelar", cookie=token)[1]
-    assert "Dukungan pengguna" in body and "Belum siap" in body
+    assert "Kontak bantuan" in body and "Belum siap" in body
     assert "08xx" not in body and "wa.me" not in body

@@ -151,7 +151,8 @@ Tayang sejak rilis T4 3 Des 2026 (904e654c). Selisih dari mockup yang sengaja di
   - orang tua **tidak** dikabari otomatis soal guru baru; admin mendapat momen "Guru baru (ganti permanen)" di antrean Pesan WhatsApp (Private; Mini belum), lalu mengirim manual (live 7 Des 2026).
 
   Guru nonaktif juga ditolak sebagai tujuan pindah anak lembaga dan serah terima.
-- **Langganan lama** (admin): kolom Akun, Mulai, Tagihan, Hak akses.
+- **Langganan lama** (admin): kolom Akun, Mulai, Tagihan, Hak akses; hanya akun yang masih ada. Menunya hilang sendiri
+  bila sudah tidak ada akun tersisa, jadi tidak perlu dicabut manual seperti catatan di mockup.
 - **Tawarkan kursi Mini** ke daftar tunggu: semi-manual. Pesan masuk antrean WhatsApp admin, tidak terkirim otomatis.
 - **Halaman guru lama** (cari, periksa, pertemuan, detail Mini lama): di HP memakai laci "Lainnya" seperti Panel Guru v2.
 - **Contoh Laporan Perkembangan** publik (data sintetis, tanpa DB) ditautkan dari layar cek ulang anak.

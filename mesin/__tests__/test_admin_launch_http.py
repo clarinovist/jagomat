@@ -61,8 +61,8 @@ def test_sakelar_pembayaran_http_gate_reauth_csrf_dan_tahap(server,monkeypatch):
     kartu_awal=body.split('id="pembayaran"',1)[1].split('</section>',1)[0]
     assert 'Pembayaran QRIS (Midtrans)' in kartu_awal and 'Sakelar pembayaran' not in body
     assert '<span class="admin-badge admin-status-besar">Tutup</span>' in kartu_awal
-    assert 'Pembeli tidak bisa membayar lewat QRIS dan tidak ada transaksi QRIS yang diperiksa.' in body
-    assert 'Status tujuan' in body and 'Terapkan perubahan tahap' in body
+    assert 'Pembeli tidak bisa membayar lewat QRIS.' in body
+    assert 'Ubah menjadi' in body and 'Simpan status QRIS' in body
     assert 'name="tahap" value="nonaktif" checked>' in body and '1. Tutup (sekarang)' in body  # label awam, value tetap
     # Halaman Pengaturan layanan memuat banyak form; ambil token dari kartu pembayaran saja.
     kartu=body.split('id="pembayaran"',1)[1].split('</section>',1)[0]
@@ -70,10 +70,12 @@ def test_sakelar_pembayaran_http_gate_reauth_csrf_dan_tahap(server,monkeypatch):
               reauth=SANDI_ADMIN,tahap='rekonsiliasi',konfirmasi='1')
     awal=dump(admin_store.BAWAAN)
     assert _minta(server,'/admin/layanan/pembayaran',cookie=token,data={**form,'csrf':'rusak'})[0]==403
-    assert _minta(server,'/admin/layanan/pembayaran',cookie=token,data={**form,'reauth':'salah'})[0]==403
+    kode,pesan,_=_minta(server,'/admin/layanan/pembayaran',cookie=token,data={**form,'reauth':'salah'})
+    assert kode==403 and 'Sandi admin salah' in pesan
     assert dump(admin_store.BAWAAN)==awal
     # Default readiness false: panel tidak bisa mengaktifkan hanya lewat UI.
-    assert _minta(server,'/admin/layanan/pembayaran',cookie=token,data=form)[0]==400
+    kode,pesan,_=_minta(server,'/admin/layanan/pembayaran',cookie=token,data=form)
+    assert kode==400 and 'Status QRIS tidak berubah.' in pesan
     with admin_store.buka_baca() as c:
         assert admin_launch_service.konfigurasi_pembayaran(c)['tahap']=='nonaktif'
         assert not c.execute('SELECT 1 FROM pembayaran_audit').fetchone()
@@ -91,8 +93,19 @@ def test_sakelar_pembayaran_http_gate_reauth_csrf_dan_tahap(server,monkeypatch):
     assert '<span class="admin-badge admin-status-besar perhatian">Tutup untuk pesanan baru</span>' in body
     assert 'name="tahap" value="rekonsiliasi" checked>' in body
     assert '2. Tutup untuk pesanan baru (pesanan lama tetap diproses) (sekarang)' in body
-    assert '<span>Kunci Midtrans produksi terpasang di server</span><span class="admin-badge">Siap</span>' in body
+    assert '<span>Kunci Midtrans untuk pembayaran sungguhan</span><span class="admin-badge">Siap</span>' in body
     assert 'kunci-sintetis' not in body and 'Server Key' not in body
+
+
+def test_tab_layanan_nyata_tanpa_istilah_teknis(server):
+    from test_admin_launch_pages import ISTILAH_TEKNIS, _tanpa_tag
+    token=_login(server,'Admin-C',SANDI_ADMIN)
+    body=_minta(server,'/admin/sakelar',cookie=token)[1]
+    tab=body.split('id="panel-layanan"',1)[1].split('>',1)[1].split('</main>',1)[0].split('<script',1)[0]
+    assert 'action="/admin/layanan/pembayaran"' in tab and 'action="/admin/pendaftaran"' in tab
+    teks=_tanpa_tag(tab)
+    for istilah in ISTILAH_TEKNIS:
+        assert istilah.lower() not in teks,istilah
 
 
 def test_periksa_http_meneruskan_clock_selesai(server,monkeypatch):

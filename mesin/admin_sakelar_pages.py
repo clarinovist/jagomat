@@ -439,7 +439,7 @@ def _galat_les(les: Optional[Mapping[str, object]]) -> str:
 GAYA_BARIS_TINJAU = "padding:%s %s;border-radius:%s;" % (T.SP_2, T.SP_3, T.RADIUS_SEDANG)
 
 SUB_SAKELAR = "Semua sakelar dalam satu halaman, dikelompokkan per area. Mati = fitur tersembunyi, data tidak dihapus."
-SUB_LAYANAN = "Mati = fitur tersembunyi, data tidak dihapus."  # subjudul tab Pembayaran dan layanan (mockup)
+SUB_LAYANAN = "Kesiapan pembayaran, pendaftaran mandiri, dan kontak bantuan."  # subjudul tab Pembayaran dan layanan
 SKRIP_KONFIRMASI_SAKELAR = ";var KONFIG=" + json.dumps({
     "form": ID_FORM,
     "subSakelar": SUB_SAKELAR,
@@ -711,8 +711,8 @@ def halaman_galat() -> str:
 
 
 COPY_PENDAFTARAN_GALAT = (
-    "Pengaturan pendaftaran mandiri belum bisa dibaca di server ini. Tidak ada yang diubah. "
-    "Operator perlu memeriksa penyimpanan admin."
+    "Pengaturan pendaftaran mandiri sedang tidak bisa dibaca. Tidak ada yang berubah. "
+    "Coba muat ulang halaman; kalau tetap begini, minta pengelola server memeriksanya."
 )
 
 

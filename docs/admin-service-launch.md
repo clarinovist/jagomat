@@ -31,6 +31,8 @@ tidak menyalin teks/jawaban mentah, dan tidak mengaktifkan cohort secara otomati
   Runtime produksi kini mempunyai adapter/callback dan checkout v1; readiness serta
   tahap tetap fail-closed. Ini bukan UI paket v2 lengkap atau bukti pembayaran berhasil.
   Jangan menafsirkan ledger v1 dengan harga v2; lihat [kontrak pembayaran](pembayaran-produksi.md).
+  Akun yang sudah memakai paket v2 tampil baca-saja: catatan v1 tetap terlihat, status akses v1 tidak dihitung,
+  dan tombol periksa/tutup tagihan tidak ditawarkan.
 - **Perlu ditangani**: halaman antrean berpaginasi untuk journal admin, pemeriksaan
   pembayaran, invoice bermasalah. Tautan menuju sumber. Operasi admin lama yang
   tidak mempunyai perintah/receipt lengkap tetap memerlukan operator teknis;

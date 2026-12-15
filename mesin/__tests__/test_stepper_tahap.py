@@ -21,7 +21,7 @@ def test_payload_bawaan_stepper_sama_dengan_select_lama(kini):
 
 def test_stepper_berurutan_bernomor_menandai_tahap_sekarang_dan_dampak():
     html = ui.stepper_tahap("checkout")
-    assert "<legend>Status tujuan</legend>" in html and "pil-stepper" in html
+    assert "<legend>Ubah menjadi</legend>" in html and "pil-stepper" in html
     posisi = [html.index('value="%s"' % n) for n in ui.TAHAP_PEMBAYARAN]
     assert posisi == sorted(posisi)
     assert "3. Buka (sekarang)" in html and html.count("(sekarang)") == 1

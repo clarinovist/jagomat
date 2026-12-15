@@ -217,7 +217,10 @@ Satu guard
   Ringkasan dibuka. Tab Ringkasan (T4c-6, 3 Des 2026; kode lokal) berkolom dua: identitas di kiri, kartu Terakhir di kanan
   (kehadiran les, tugas guru, Latihan Harian dari pembaca yang sama + tautan tab Belajar + sesi latihan terakhir). Ubah
   kelas sekolah tetap lewat form bersandi admin (KP-30), bukan select inline mockup. Daftar Langganan lama (baca-saja)
-  berkolom Akun / Mulai / Tagihan ("N · M tanpa hak akses" dari invoice tanpa grant) / Hak akses (jumlah periode grant).
+  berkolom Akun / Mulai / Tagihan ("N · belum dibayar", "lunas", atau "ditutup tanpa dibayar") / Hak akses (jumlah periode
+  grant), dan hanya memuat akun yang masih ada; akun terhapus cukup disebut jumlahnya karena catatannya permanen. Detail akun
+  yang sudah memakai paket baru tampil baca-saja tanpa status akses. Menunya hilang sendiri bila terbukti tidak ada akun
+  tersisa (K9); bila catatannya gagal dibaca, menunya tetap tampil.
 - **Guru satu rumah** (F5; `admin_guru_baca.py` → `admin_guru_rumah_pages.py` → rute `section=guru`):
   daftar hanya guru les, yaitu akun berperan guru yang punya lembaga atau mendaftar sendiri
   (`admin_antrean_guru.id_guru_mandiri`); akun orang tua lama tidak tampil di sini. Chip filter Semua ·
@@ -253,8 +256,9 @@ Satu guard
   9 sakelar `feature_switch` dan 7 sakelar Pengaturan les, satu sandi ulang, satu tombol simpan. Hanya sakelar
   yang diubah yang ditulis; kiriman yang sandi, CSRF, tinjauan, atau prasyaratnya tidak lolos tidak mengubah apa pun. Tombol "i" membuka penjelasan
   "Saat hidup" dan "Saat mati" (selalu keduanya); tombol Hidup/Mati netral, sedangkan konfirmasi mematikan fitur yang sedang hidup tetap menyebut
-  akibatnya. Kesiapan layanan (pembayaran, cadangan, langkah buka transfer) tampil di atas
-  daftar sakelar per area; Pendaftaran mandiri tetap bagian `#pendaftaran`. Aturan les
+  akibatnya. Tab kedua "Pembayaran dan layanan" memuat Kesiapan layanan (cadangan, rekening, QRIS), status QRIS,
+  Pendaftaran mandiri (`#pendaftaran`), dan Kontak bantuan, semuanya dengan bahasa sehari-hari. Baris QRIS berlabel Siap
+  hanya bila statusnya terbuka DAN keempat syaratnya siap; terbuka tetapi syarat kurang = Penting. Aturan les
   (`/admin/kelas/pengaturan-les`, section `aturan_les`) hanya memuat angka/teks aturan yang dikelompokkan per
   area (bintang, menit Masuk kelas, izin guru, bobot Bintang guru, jendela WA, nama lencana); sakelar dan harga hanya field
   tersembunyi + tautan ke Sakelar fitur, Harga & rekening, dan Aturan honor guru. **Bintang guru (KP-32, 2 Des 2026; kode

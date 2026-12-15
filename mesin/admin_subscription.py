@@ -78,23 +78,38 @@ def sakelar_runtime(path_admin):
         return d.SAKELAR
 
 
+PER_HALAMAN = 25
+
+
+def _akun_guru(path_auth):
+    return {a['id_akun']:a['pengguna'] for a in auth.muat_akun(path_auth) if a.get('peran')=='guru'}
+
+
 def daftar(path,path_auth,principal,*,halaman=1,cari=''):
+    """Akun yang masih ada di catatan langganan lama, plus jumlah seluruhnya. Yang sudah dihapus: `hitung_akun`."""
     _otorisasi(path_auth,principal)
     if type(halaman) is not int or not 1 <= halaman <= 10000 or len(cari)>80:
         raise ValueError('filter tidak sah')
-    akun={a['id_akun']:a['pengguna'] for a in auth.muat_akun(path_auth) if a.get('peran')=='guru'}
-    cocok=tuple(k for k,v in akun.items() if cari.casefold() in v.casefold()) if cari else ()
+    akun=_akun_guru(path_auth)
+    kunci=cari.casefold()
     with admin_store.buka_baca(path) as kon:
-        if cari and not cocok:
-            return (),0
-        where=' WHERE akun_id IN (%s)' % ','.join('?' for _ in cocok) if cari else ''
-        total=kon.execute('SELECT COUNT(*) FROM langganan_enrollment'+where,cocok).fetchone()[0]
-        rows=kon.execute('SELECT akun_id,mulai,peserta_promo,asal FROM langganan_enrollment'+where+' ORDER BY mulai DESC,akun_id LIMIT 25 OFFSET ?',(*cocok,(halaman-1)*25)).fetchall()
+        cocok=[r for r in kon.execute('SELECT akun_id,mulai,peserta_promo,asal FROM langganan_enrollment ORDER BY mulai DESC,akun_id')
+               if r['akun_id'] in akun and kunci in akun[r['akun_id']].casefold()]
+        rows=cocok[(halaman-1)*PER_HALAMAN:halaman*PER_HALAMAN]
         hitung = _hitung_tagihan(kon, [r['akun_id'] for r in rows])
-        hasil = tuple({**dict(r),'alias':akun.get(r['akun_id'],'Akun tidak tersedia'),
+        hasil = tuple({**dict(r),'alias':akun[r['akun_id']],
                        **hitung.get(r['akun_id'], _HITUNG_KOSONG)} for r in rows)
     _otorisasi(path_auth, principal)
-    return hasil, total
+    return hasil, len(cocok)
+
+
+def hitung_akun(path,path_auth):
+    """(masih ada, sudah dihapus) di catatan langganan lama. Catatannya tidak bisa dihapus, jadi akunnya yang dihitung."""
+    akun=_akun_guru(path_auth)
+    with admin_store.buka_baca(path) as kon:
+        tercatat=[r['akun_id'] for r in kon.execute('SELECT akun_id FROM langganan_enrollment')]
+    hidup=sum(1 for akun_id in tercatat if akun_id in akun)
+    return hidup,len(tercatat)-hidup
 
 
 _HITUNG_KOSONG = {'tagihan': 0, 'tagihan_terbuka': 0, 'hak_akses': 0}
@@ -111,9 +126,11 @@ def _hitung_tagihan(kon, akun_ids):
     tanda = ','.join('?' for _ in akun_ids)
     hasil = {a: dict(_HITUNG_KOSONG) for a in akun_ids}
     if _ada_tabel(kon, 'langganan_invoice') and _ada_tabel(kon, 'langganan_grant'):
-        # Tagihan "terbuka" = belum punya hak akses (grant); status lain diturunkan di halaman detail.
+        # Tagihan "terbuka" = belum punya hak akses (grant) dan belum ditutup; status lain diturunkan di halaman detail.
+        ditutup = ('AND i.invoice_id NOT IN (SELECT invoice_id FROM penutupan_tagihan) '
+                   if _ada_tabel(kon, 'penutupan_tagihan') else '')
         for akun_id, jumlah, terbuka in kon.execute(
-                'SELECT i.akun_id, COUNT(*), SUM(CASE WHEN g.invoice_id IS NULL THEN 1 ELSE 0 END) '
+                'SELECT i.akun_id, COUNT(*), SUM(CASE WHEN g.invoice_id IS NULL ' + ditutup + 'THEN 1 ELSE 0 END) '
                 'FROM langganan_invoice i LEFT JOIN langganan_grant g ON g.invoice_id=i.invoice_id '
                 'WHERE i.akun_id IN (%s) GROUP BY i.akun_id' % tanda, akun_ids):
             hasil[akun_id] = {**hasil[akun_id], 'tagihan': int(jumlah), 'tagihan_terbuka': int(terbuka or 0)}
@@ -158,18 +175,22 @@ def kandidat_transisi(path, path_auth, principal, *, cari):
     return tuple(hasil)
 
 
+def _sudah_paket_baru(kon, akun_id):
+    return bool(store.paket_schema.tersedia(kon) and kon.execute(
+        'SELECT 1 FROM paket_akun WHERE akun_id=?', (akun_id,)).fetchone())
+
+
 def detail(path,path_auth,principal,akun_id,*,sekarang):
+    """Catatan langganan lama satu akun. Akun paket baru: baca-saja, `akses` None karena statusnya dihitung dari paket."""
     _otorisasi(path_auth,principal)
     d.identitas(akun_id,'akun'); d.waktu(sekarang)
     with admin_store.buka_baca(path) as kon:
         kon.execute('BEGIN')
         e=store._enrollment(kon,akun_id)
-        if store.paket_schema.tersedia(kon) and kon.execute(
-                'SELECT 1 FROM paket_akun WHERE akun_id=?', (akun_id,)).fetchone():
-            raise d.FiturNonaktif('permukaan admin paket v2 belum diaktifkan')
+        paket_baru=_sudah_paket_baru(kon,akun_id)
         store.validasi_ledger(kon,akun_id=akun_id)
         grants=store._grants(kon,akun_id)
-        akses=d.akses(e,grants,sekarang=sekarang)
+        akses=None if paket_baru else d.akses(e,grants,sekarang=sekarang)
         penutupan={}
         if skema.tersedia_penutupan(kon):
             penutupan={x['invoice_id']:dict(x) for x in kon.execute(
@@ -187,15 +208,15 @@ def detail(path,path_auth,principal,akun_id,*,sekarang):
                     else 'lunas' if grant else observ['status'] if observ else 'belum_terverifikasi')
             invoices.append({**dict(r),'status':status,'receipt':receipts,'grant':grant,
                              'ditutup':tutup,
-                             'dapat_periksa':bool(intent),
-                             'dapat_ditutup':bool(tutup is None and grant is None and not receipts
-                                                  and sekarang>=r['kedaluwarsa']),
+                             'dapat_periksa':bool(intent) and not paket_baru,
+                             'dapat_ditutup':bool(not paket_baru and tutup is None and grant is None
+                                                  and not receipts and sekarang>=r['kedaluwarsa']),
                              'jumlah_profil':len(json.loads(r['profil_json']))})
         cakupan=kon.execute('SELECT profil_json,urutan,revisi FROM langganan_cakupan WHERE akun_id=? ORDER BY urutan DESC,revisi DESC LIMIT 1',(akun_id,)).fetchone()
     akun=next((a for a in auth.muat_akun(path_auth) if a.get('id_akun')==akun_id and a.get('peran')=='guru'),None)
     _otorisasi(path_auth,principal)
-    return dict(akun_id=akun_id,alias=akun['pengguna'] if akun else 'Akun tidak tersedia',
-                enrollment=e,akses=akses,grants=grants,invoices=tuple(invoices),
+    return dict(akun_id=akun_id,alias=akun['pengguna'] if akun else 'Akun sudah dihapus',
+                enrollment=e,paket_baru=paket_baru,akses=akses,grants=grants,invoices=tuple(invoices),
                 jumlah_profil=len(json.loads(cakupan['profil_json'])) if cakupan else 0,
                 promo_tersisa=max(0,3-sum(g.promo for g in grants)) if e.peserta_promo else 0)
 

@@ -59,7 +59,7 @@ def _kartu(isi, sid):
     return isi[awal:isi.index("</section>", awal) + len("</section>")]
 
 
-def test_kartu_pembayaran_satu_baris_dengan_ubah_status_terlipat_dan_teknis_di_dalamnya():
+def test_kartu_pembayaran_satu_baris_dengan_ubah_status_terlipat():
     kartu = _kartu(launch.operasional(_ringkas(), _form_pembayaran(), ""), "pembayaran")
 
     assert 'class="admin-kartu admin-kartu-baris"' in kartu
@@ -69,17 +69,15 @@ def test_kartu_pembayaran_satu_baris_dengan_ubah_status_terlipat_dan_teknis_di_d
     [ubah] = _baris_ubah(kartu)
     assert '<span class="admin-ubah-tutup">Ubah status</span>' in ubah
     assert 'action="/admin/layanan/pembayaran"' in ubah and 'name="reauth"' in ubah
-    assert ubah.index("<form") < ubah.index('<details class="admin-detail-teknis">')
+    assert kartu.count(launch.COPY_ATURAN_QRIS) == 1 and "admin-detail-teknis" not in kartu
 
 
-def test_kartu_pembayaran_tanpa_form_tanpa_blok_ubah_dan_teknis_tetap_terlipat():
+def test_kartu_pembayaran_tanpa_form_tanpa_blok_ubah_dan_aturan_tetap_tampil():
     kartu = _kartu(launch.operasional(_ringkas(), "", ""), "pembayaran")
 
     assert "admin-baris-ubah" not in kartu and 'name="reauth"' not in kartu
     assert kartu.count('<li class="admin-sakelar-baris">') == 1
-    assert "Kunci rahasia hanya dipasang di server" in kartu
-    assert '<details class="admin-detail-teknis">' in kartu
-    assert "Tahap internal: checkout · revisi 3." in kartu
+    assert launch.COPY_ATURAN_QRIS in kartu and "admin-detail-teknis" not in kartu
 
 
 def test_kartu_pendaftaran_dua_baris_ubah_dan_lihat_pratinjau():
@@ -91,7 +89,7 @@ def test_kartu_pendaftaran_dua_baris_ubah_dan_lihat_pratinjau():
     assert len(ubah) == 2
     assert '<span class="admin-ubah-tutup">Ubah</span>' in ubah[0] and 'action="/admin/pendaftaran"' in ubah[0]
     assert '<span class="admin-ubah-tutup">Lihat pratinjau</span>' in ubah[1] and 'class="admin-pratinjau"' in ubah[1]
-    assert "Perubahan tidak memengaruhi login yang sudah ada." in isi
+    assert "Keluarga yang sudah punya akun tetap bisa masuk, dibuka atau ditutup." in isi
     assert "Yang dilihat calon pengguna jika pendaftaran ditutup." in isi
 
 
@@ -114,9 +112,10 @@ def test_kartu_dukungan_blok_isi_dan_satu_baris_ubah_kontak():
     kartu = _kartu(launch.operasional(_ringkas(), "", launch.formulir_dukungan("c", "t", _config())), "dukungan")
 
     assert 'class="admin-kartu admin-kartu-baris"' in kartu
-    assert "<h2>Dukungan pengguna</h2>" in kartu and ">Siap</span>" in kartu
+    assert "<h2>Kontak bantuan</h2>" in kartu and ">Siap</span>" in kartu
     assert '<div class="admin-kartu-baris-isi"><dl class="admin-rincian">' in kartu
-    assert "Nomor yang tampil di halaman bantuan dan pesan otomatis." in kartu
+    assert "Di halaman depan, lupa sandi, kebijakan privasi, dan halaman orang tua." in kartu
+    assert "Paling lambat 1 hari kerja" in kartu and "Paling lambat 3 hari kerja" in kartu
     [ubah] = _baris_ubah(kartu)
     assert '<span class="admin-ubah-tutup">Ubah kontak</span>' in ubah
     assert 'action="/admin/layanan/dukungan"' in ubah
@@ -125,7 +124,7 @@ def test_kartu_dukungan_blok_isi_dan_satu_baris_ubah_kontak():
 def test_kartu_dukungan_belum_siap_tanpa_baris_dan_tanpa_form():
     kartu = _kartu(launch.operasional(_ringkas(dukungan=False), "", ""), "dukungan")
 
-    assert "<h2>Dukungan pengguna</h2>" in kartu and ">Belum siap</span>" in kartu
+    assert "<h2>Kontak bantuan</h2>" in kartu and ">Belum siap</span>" in kartu
     assert launch.COPY_DUKUNGAN_BELUM in kartu
     assert "<ul" not in kartu and "admin-baris-ubah" not in kartu
 
@@ -151,3 +150,13 @@ def test_gaya_admin_memuat_aturan_kartu_baris_dan_blok_ubah():
     for aturan in (".admin-kartu.admin-kartu-baris {", ".admin-baris-ubah > summary {",
                    ".admin-baris-ubah[open] .admin-ubah-buka {", ".admin-baris-ubah[open] > form {"):
         assert aturan in GAYA_ADMIN, aturan
+
+
+def test_formulir_yang_dibuka_turun_ke_bawah_barisnya_bukan_terjepit_di_samping():
+    satu_baris = ".admin-sakelar-daftar > .admin-sakelar-baris { flex-wrap: nowrap; }"
+    terbuka = ".admin-sakelar-daftar > .admin-sakelar-baris:has(> .admin-baris-ubah[open]) { flex-wrap: wrap; }"
+
+    assert satu_baris in GAYA_ADMIN and terbuka in GAYA_ADMIN
+    assert GAYA_ADMIN.index(satu_baris) < GAYA_ADMIN.index(terbuka)
+    # Langkah QRIS berurutan, jadi pilihannya disusun ke bawah (1, 2, 3, 4), bukan kisi tiga kolom.
+    assert ".pil-stepper .kartu-radio-daftar { grid-template-columns: minmax(0, 1fr);" in GAYA_ADMIN

@@ -1,6 +1,7 @@
 """HTTP terjaga untuk pusat kendali admin."""
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import hashlib
 import html
@@ -33,6 +34,7 @@ import admin_sinyal_cache
 import admin_service
 import admin_store
 import admin_students
+import admin_subscription
 import admin_transfer_menunggu
 import auth
 import database
@@ -316,13 +318,25 @@ def sinyal_nav():
     return admin_sinyal_cache.ambil(_hitung_sinyal_nav)
 
 
+def _ada_langganan_lama() -> bool:
+    """False hanya bila terbukti tidak ada akun langganan lama lagi; tidak terbaca berarti menunya tetap tampil."""
+    try:
+        return admin_subscription.hitung_akun(_path_admin(), auth.BERKAS_SANDI)[0] > 0
+    except (admin_store.StoreBelumSiap, sqlite3.Error, OSError, RuntimeError, ValueError):
+        return True
+
+
+def _sinyal_dari(antrean):
+    return replace(admin_antrean_pages.sinyal_dari(antrean), langganan_lama=_ada_langganan_lama())
+
+
 def _hitung_sinyal_nav():
     try:
         with database.buka() as kon:
             antrean = admin_antrean.kumpulkan(_konteks(kon), _path_admin(), sekarang=time.time())
     except (admin_store.StoreBelumSiap, sqlite3.Error, OSError, RuntimeError, ValueError):
         return None
-    return admin_antrean_pages.sinyal_dari(antrean)
+    return _sinyal_dari(antrean)
 
 
 def _halaman_admin(principal, section, isi, *, penangan=None, skrip=False, judul=None, subjudul=None, sinyal=None, aksi_header="", skrip_tambahan="", jejak="", subjudul_html=None):
@@ -457,7 +471,7 @@ def _render_get(penangan, principal, query):
                 subjudul = admin_hari_ini.subjudul(sekarang, 0, galat=True)
                 antrean_render = None
             else:
-                sinyal = admin_antrean_pages.sinyal_dari(antrean)
+                sinyal = _sinyal_dari(antrean)
                 admin_sinyal_cache.simpan(sinyal, generasi_cache)  # Hari ini selalu segar; badge ikut segar.
                 subjudul = admin_hari_ini.subjudul(sekarang, sinyal.total)
                 antrean_render = antrean

@@ -20,7 +20,16 @@ SECTION = {'langganan','perhatian','operasional','kpi'}
 # 'kpi' tidak lagi memuat KPI (plan matikan-kpi-dan-ai, Fase 4): hanya dasbor sensor yang masih tampil di sini.
 JUDUL = {'langganan':'Langganan lama','perhatian':'Perlu ditangani','operasional':'Sakelar fitur','kpi':'Sensor internal'}
 RUTE_PENGATURAN = '/admin/sakelar'  # halaman kanonis Pengaturan layanan (dulu ?section=operasional)
-FEEDBACK_DUKUNGAN = {'tersimpan': 'Pengaturan dukungan tersimpan dan siap dipakai halaman publik.'}
+FEEDBACK_DUKUNGAN = {'tersimpan': 'Kontak bantuan tersimpan dan sudah dipakai di halaman yang dilihat orang tua.'}
+# Pesan gagal menyebut sebab dan langkah berikutnya; rincian teknis tidak ditampilkan.
+GALAT_SANDI = 'Sandi admin salah, atau halaman tadi sudah terlalu lama dibuka. Buka lagi halamannya, lalu coba sekali lagi.'
+GALAT_BERUBAH = 'Datanya sudah berubah sejak halaman tadi dibuka. Buka lagi halamannya dan periksa dulu sebelum mencoba lagi.'
+GALAT_BELUM_BISA = 'Belum bisa diproses sekarang. Coba lagi nanti, dan jangan membuat pembayaran pengganti.'
+GALAT_ISIAN = 'Ada isian yang belum benar. Buka lagi halamannya dan periksa sebelum mencoba lagi.'
+GALAT_ISIAN_RUTE = {
+    '/admin/layanan/pembayaran': 'Status QRIS tidak berubah. Membuka harus satu langkah setiap kali, dan syarat untuk langkah itu harus sudah siap.',
+    '/admin/layanan/dukungan': 'Kontak bantuan tidak berubah. Nomor WhatsApp ditulis mulai dari 08 tanpa +62, dan hari kerja diisi 1 sampai 30.',
+}
 
 
 def _form(penangan,p,aksi,meta):
@@ -49,8 +58,9 @@ def halaman_pengaturan(penangan,p,*,kode_dukungan='',sakelar='',pendaftaran='',s
     config=ringkas['pembayaran_config']
     if p.metode=='cookie' and config:
         c,t=_form(penangan,p,'atur_pembayaran',{'revisi':config['revisi'],'tahap':config['tahap']})
-        fields='<p><strong>Aturan perubahan:</strong> membuka hanya boleh satu langkah sekali. Menutup boleh langsung saat ada masalah; pilih Tutup untuk pesanan baru agar pesanan yang sudah berjalan tetap bisa diperiksa.</p>%s<label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah meninjau tahap saat ini, tahap tujuan, prasyarat, dan dampaknya pada pembayaran baru serta transaksi berjalan.</label>'%ui.stepper_tahap(config['tahap'])
-        form=ui.formulir('pembayaran',c,t,fields,'Terapkan perubahan tahap')
+        # Aturan berurutan sudah tampil di atas form (`ui.COPY_ATURAN_QRIS`), jadi tidak diulang di sini.
+        fields='%s<label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah membaca akibatnya untuk pembayaran baru dan yang sedang berjalan.</label>'%ui.stepper_tahap(config['tahap'])
+        form=ui.formulir('pembayaran',c,t,fields,'Simpan status QRIS')
     config_dukungan=ringkas['dukungan_config']
     if p.metode=='cookie' and config_dukungan:
         akun=h._akun_principal(p);token_sesi=h._wajib_cookie(penangan,p)
@@ -94,7 +104,8 @@ def get(penangan,p,q):
         else:
             halaman=h._angka(q.get('halaman'),1)
             rows,total=billing.daftar(h._path_admin(),auth.BERKAS_SANDI,p,halaman=halaman)
-            isi=ui.daftar_langganan(rows,total,halaman=halaman,cari='',csrf=csrf)
+            terhapus=billing.hitung_akun(h._path_admin(),auth.BERKAS_SANDI)[1]
+            isi=ui.daftar_langganan(rows,total,halaman=halaman,cari='',csrf=csrf,terhapus=terhapus)
     elif section=='perhatian':
         rows,total=admin_operations.antrean(h._path_admin(),halaman=h._angka(q.get('halaman'),1))
         isi=ui.antrean(rows,total,halaman=h._angka(q.get('halaman'),1))
@@ -135,8 +146,8 @@ def tangani_post(penangan,jalur):
                 for k in kandidat:
                     c,t=_form(penangan,p,'aktifkan_transisi',{'akun':k['akun_id'],'revisi':k['revisi']})
                     forms[k['akun_id']]=ui.formulir('transisi',c,t,
-                        '<p>Aktifkan <strong>%s</strong> (jalur transisi): lengkapi enrollment dan paket v2 tanpa membuat pembayaran.</p>'
-                        '<label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah meninjau akun ini dan dampaknya.</label>'%ui.e(k['alias']),'Aktifkan langganan')
+                        '<p>Buat catatan langganan untuk <strong>%s</strong>. Tidak ada yang ditagih.</p>'
+                        '<label><input type="checkbox" name="konfirmasi" value="1" required> Saya sudah memastikan akunnya benar.</label>'%ui.e(k['alias']),'Aktifkan langganan')
             _kirim(penangan,p,'langganan',ui.daftar_langganan(rows,total,halaman=halaman,cari=cari,csrf=csrf,kandidat=kandidat,forms=forms))
             return True
         aksi={'periksa':'periksa_pembayaran','pembayaran':'atur_pembayaran','dukungan':'atur_dukungan','transisi':'aktifkan_transisi','tutup':'tutup_tagihan'}[jalur.rsplit('/',1)[-1]]
@@ -202,11 +213,11 @@ def tangani_post(penangan,jalur):
     except LookupError:
         h._tidak_ada(penangan)
     except PermissionError:
-        h._galat(penangan,403,'Form atau autentikasi ulang tidak sah.')
+        h._galat(penangan,403,GALAT_SANDI)
     except admin_store.KonflikOperasi:
-        h._galat(penangan,409,'Data berubah. Periksa hasil sebelum mencoba lagi.')
+        h._galat(penangan,409,GALAT_BERUBAH)
     except (ValueError,KeyError,TypeError):
-        h._galat(penangan,400,'Isian layanan tidak sah.')
+        h._galat(penangan,400,GALAT_ISIAN_RUTE.get(jalur,GALAT_ISIAN))
     except (RuntimeError,sqlite3.Error,OSError):
-        h._galat(penangan,503,'Layanan belum tersedia; jangan membuat transaksi pengganti.')
+        h._galat(penangan,503,GALAT_BELUM_BISA)
     return True
