@@ -56,6 +56,7 @@ Cara memperbarui: ubah baris di sini dalam commit yang sama dengan perubahan rut
 | Beli kelas: pilih paket, jadwal, ringkasan, terdaftar (`daftar-kelas`) | `/murid/paket…` | `kelas_murid_http` → `kelas_pages`, `kelas_private_pages`, `jadwal_private_*`, `jadwal_tunggu_mini_http` | `PAKET_BELAJAR` | Live |
 | Jadwal Private otomatis (pilih jam, guru dipilih sistem) | POST `/murid/paket/jadwal-private/otomatis` | `jadwal_private_otomatis_http` | `private_otomatis_aktif` | Live, sakelar mati |
 | Langganan Latihan Harian | `/murid/langganan` | `harian_langganan_murid_http` → `harian_langganan_pages` | `LATIHAN_HARIAN` | Live |
+| Paket Lomba | `/murid/paket-lomba` | `lomba_paket_murid_http` → `lomba_paket_ortu_pages` | `OSN_LOMBA` | Belum dirilis |
 | Halaman Pembayaran (`pembayaran`) | `/pembayaran?produk=peta\|private\|mini\|lanjut\|langganan` | `pembayaran_http` → `pembayaran_pages` | `DAFTAR_AKUN_ANAK` + sakelar produk | Live |
 | Persiapan lomba (kartu orang tua, `lomba`) | bagian `/murid/orang-tua` | `orang_tua_kartu_lomba`, `contest_contoh`, `orang_tua_bantu_ai` | `OSN_LOMBA`; tombol "Bantu jelaskan dengan AI": `ortu_bantu_ai_aktif` (bawaan mati) | Live (Sering salah + contoh sejak 7 Des 2026); tombol salin pertanyaan AI live 15 Des 2026 (rilis eca68276), sakelar hidup sejak 15 Des 2026 |
 
@@ -91,6 +92,7 @@ Semua `/admin…` dijawab `admin_http` (bukan admin = 404 identik). Aksi tulis m
 | Hari ini | `/admin` | `admin_http` → `admin_pages`, `admin_hari_ini`, `admin_antrean*` | — | Live |
 | Pembayaran: order Peta, verifikasi transfer, refund, voucher, rekening | `/admin/pesanan…` | `admin_pesanan_http`, `admin_verifikasi_http`, `admin_rekening_http` | `PESANAN_TRANSFER_AKTIF` | Live |
 | Pembayaran: bukti Paket Belajar | `/admin/kelas`, `…/verifikasi`, `…/bukti` | `kelas_admin_http` → `kelas_admin_pages` | — (tetap terbuka walau `PAKET_BELAJAR` mati) | Live |
+| Pembayaran: bukti Paket Lomba | `/admin/bukti-lomba…` | `lomba_paket_bukti_admin_http` | — | Belum dirilis |
 | Pembayaran: langganan Latihan Harian | `/admin/langganan…` | `harian_langganan_admin_http` | `LATIHAN_HARIAN` | Live |
 | Pembayaran: semua pembayaran, harga | `/admin/pembayaran`, `/admin/harga` | `admin_pembayaran_http`, `admin_harga_http` | — | Live |
 | Kelas & jadwal: kelompok Mini, penempatan, pertemuan | `/admin/kelas/kelompok…`, `/admin/kelas/penempatan…`, `/admin/kelas/pertemuan…` | `jadwal_admin_http`, `admin_penempatan_http` | — | Live |

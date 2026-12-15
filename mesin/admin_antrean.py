@@ -22,6 +22,7 @@ import admin_transfer_menunggu
 import admin_verifikasi_pages
 import harian_langganan_admin_pages
 import kelas_admin_pages
+import lomba_paket_bukti_admin_pages
 import kelas_tunggakan as kt
 from admin_antrean_pages import AntreanAdmin, BATAS_BARIS, ItemAntrean
 from pesanan_transfer_pages import rupiah
@@ -139,9 +140,10 @@ def _item_transfer(path_admin, sekarang: float, pembayaran: dict) -> Tuple[ItemA
 
 
 def _item_bayar_lain(path_admin, sekarang: float, pembayaran: dict):
-    """(item Latihan Harian, item Paket Belajar): bukti menunggu di jalur selain Peta, terlama dulu."""
+    """(item Latihan Harian, item Paket Belajar, item Paket Lomba): bukti menunggu di jalur selain Peta, terlama dulu."""
     harian = admin_antrean_bayar.harian_menunggu(admin_transfer_menunggu.waktu_iso(sekarang))
     kelas = admin_antrean_bayar.kelas_menunggu(path_admin)
+    lomba = admin_antrean_bayar.lomba_menunggu(admin_transfer_menunggu.waktu_iso(sekarang))
     return (
         tuple(_item_transfer_satu(t, sekarang, admin_antrean_bayar.JUDUL_HARIAN,
                                   harian_langganan_admin_pages.RUTE_VERIFIKASI,
@@ -149,6 +151,9 @@ def _item_bayar_lain(path_admin, sekarang: float, pembayaran: dict):
         tuple(_item_transfer_satu(t, sekarang, admin_antrean_bayar.JUDUL_KELAS,
                                   kelas_admin_pages.RUTE_VERIFIKASI,
                                   baris=pembayaran.get(t.order_id)) for t in kelas),
+        tuple(_item_transfer_satu(t, sekarang, admin_antrean_bayar.JUDUL_LOMBA,
+                                  lomba_paket_bukti_admin_pages.RUTE_VERIFIKASI,
+                                  baris=pembayaran.get(t.order_id)) for t in lomba),
     )
 
 
@@ -370,7 +375,7 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     """
     pembayaran = _pengayaan_bukti(path_admin, sekarang)
     transfer = _item_transfer(path_admin, sekarang, pembayaran)
-    harian, kelas = _item_bayar_lain(path_admin, sekarang, pembayaran)
+    harian, kelas, lomba = _item_bayar_lain(path_admin, sekarang, pembayaran)
     operasi, total_operasi, tersedia = _item_operasi_semua(path_admin, sekarang)
     if not tersedia:
         operasi = _fallback_operasi(path_admin)
@@ -394,8 +399,8 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
     wa = admin_antrean_wa.butir(wa_siap, sekarang)
     izin_menunggu = admin_antrean_izin.jumlah_izin_menunggu()
     guru = admin_antrean_izin.butir_guru(sekarang, izin_menunggu) + admin_antrean_murid_baru.butir(sekarang)
-    semua = _urutkan_tingkat(transfer + harian + kelas + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
-    menunggu_semua = len(transfer) + len(harian) + len(kelas)
+    semua = _urutkan_tingkat(transfer + harian + kelas + lomba + operasi + backup + tunggakan + belum_bayar + belum_tempat + peta_belum + guru_baru + privat + lain + jurnal + tunggu_mini + wa + guru)
+    menunggu_semua = len(transfer) + len(harian) + len(kelas) + len(lomba)
     mendesak = total_operasi + menunggu_semua
     penting = sum(1 for i in backup + tunggakan + belum_tempat + peta_belum + lain if i.tingkat == "penting")
     penting += sum(1 for i in guru if i.tingkat == "penting")
@@ -412,6 +417,7 @@ def kumpulkan(konteks: Q.KonteksAdmin, path_admin, *, sekarang: float) -> Antrea
         transfer_menunggu=len(transfer),
         harian_menunggu=len(harian),
         kelas_menunggu=len(kelas),
+        lomba_menunggu=len(lomba),
         private_menunggu=jumlah_privat,
         belum_ditempatkan=belum_tempat_jumlah,
         perlu_keputusan=mendesak + penting,

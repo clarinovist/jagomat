@@ -309,6 +309,7 @@ def _hapus_lomba(kon, siswa_ids) -> None:
 
 
 # Ledger finansial Latihan Harian (harian_order, harian_tagihan, harian_verifikasi, harian_akses, harian_refund)
+# dan Paket Lomba (lombapaket_order, _tagihan, _bukti, _verifikasi, _bukti_hapus, _refund)
 # tidak dihapus di sini; masuk baris matriks "ledger layanan/finansial immutable" (pertahankan).
 def _hapus_harian(kon, siswa_ids) -> None:
     """Hapus seluruh data Latihan Harian anak-anak target (jawaban, soal beku, sesi).

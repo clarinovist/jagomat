@@ -672,6 +672,7 @@ def tangani_get(penangan, jalur):
     import admin_sakelar_http
     import admin_usage_http
     import harian_langganan_admin_http
+    import lomba_paket_bukti_admin_http
     import kelas_admin_http
     import jadwal_admin_http
     import jadwal_private_admin_http
@@ -692,6 +693,8 @@ def tangani_get(penangan, jalur):
     if admin_pembayaran_http.tangani_get(penangan, jalur):
         return True
     if harian_langganan_admin_http.tangani_get(penangan, jalur):
+        return True
+    if lomba_paket_bukti_admin_http.tangani_get(penangan, jalur):
         return True
     if kelas_admin_http.tangani_get(penangan, jalur):
         return True
@@ -1595,6 +1598,7 @@ def _tangani_post_admin(penangan, jalur):
     import admin_guru_penghargaan_http
     import admin_sakelar_http
     import harian_langganan_admin_http
+    import lomba_paket_bukti_admin_http
     import kelas_admin_http
     import jadwal_admin_http
     import jadwal_private_admin_http
@@ -1612,6 +1616,8 @@ def _tangani_post_admin(penangan, jalur):
     if admin_jadwal_tetap_http.tangani_post(penangan, jalur):
         return True
     if harian_langganan_admin_http.tangani_post(penangan, jalur):
+        return True
+    if lomba_paket_bukti_admin_http.tangani_post(penangan, jalur):
         return True
     if kelas_admin_http.tangani_post(penangan, jalur):
         return True

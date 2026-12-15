@@ -1,6 +1,6 @@
 """Satu alamat Pembayaran untuk semua produk dari akun anak (keputusan Pemilik 30 Nov 2026, mockup Ruang Kerja).
 
-`GET /pembayaran?produk=<peta|private|mini|lanjut|langganan>`: satu alamat, isi menyesuaikan produk yang SUDAH dipilih.
+`GET /pembayaran?produk=<peta|private|mini|lanjut|langganan|lomba>`: satu alamat, isi menyesuaikan produk yang SUDAH dipilih.
 Alamat lama tetap hidup supaya tautan yang sudah terkirim tidak rusak (`/murid/pesanan`,
 `/murid/paket/tagihan?kode=`, `/murid/langganan`); rute ini mendelegasikan render yang sama, jadi hasilnya tidak berbeda.
 
@@ -8,7 +8,8 @@ Alamat lama tetap hidup supaya tautan yang sudah terkirim tidak rusak (`/murid/p
 - `private` / `mini`  tagihan paket belajar terbuka paket itu (sama dengan `/murid/paket/tagihan?kode=`);
 - `lanjut`    tagihan terbuka paket kelas yang akun ini PERNAH punya aksesnya (perpanjangan); bila tidak tepat satu
               kandidat, 404 identik (tidak menebak);
-- `langganan` halaman langganan Latihan Harian (sakelar `LATIHAN_HARIAN`).
+- `langganan` halaman langganan Latihan Harian (sakelar `LATIHAN_HARIAN`);
+- `lomba`     tagihan Paket Lomba (sakelar `OSN_LOMBA`).
 
 Produk tak dikenal, tanpa produk, atau lebih dari satu nilai produk = 404 identik. Tidak ada tulis di sini; anak selalu
 dari sesi, bukan dari kueri. Anonim dialihkan ke `/masuk` seperti permukaan murid lain.
@@ -29,6 +30,7 @@ import kelas_murid_http
 import kelas_pages as halaman
 import kelas_lunas_baca
 import kelas_store
+import lomba_paket_murid_http
 import paket_belajar_katalog as katalog
 import pesanan_alur
 import pesanan_http
@@ -36,7 +38,7 @@ import pesanan_permukaan as permukaan
 import support_pages
 
 RUTE = "/pembayaran"
-PRODUK = frozenset({"peta", "private", "mini", "lanjut", "langganan"})
+PRODUK = frozenset({"peta", "private", "mini", "lanjut", "langganan", "lomba"})
 _GALAT_BACA = (admin_store_core.StoreBelumSiap, OSError, ValueError)
 
 
@@ -118,6 +120,11 @@ def _langganan(penangan) -> None:
         _tidak_ada(penangan)
 
 
+def _lomba(penangan) -> None:
+    if not lomba_paket_murid_http.tangani_get(penangan, "/murid/paket-lomba"):
+        _tidak_ada(penangan)
+
+
 def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
     """GET `/pembayaran?produk=`; True bila jalur sudah ditangani (termasuk 404/303)."""
     if jalur != RUTE:
@@ -134,6 +141,8 @@ def tangani_get(penangan, jalur: str, jalur_penuh: str = "") -> bool:
         _peta(penangan, principal)
     elif produk == "langganan":
         _langganan(penangan)
+    elif produk == "lomba":
+        _lomba(penangan)
     elif produk == "lanjut":
         kode = _kode_lanjut(principal, siswa_id)
         if kode is None:

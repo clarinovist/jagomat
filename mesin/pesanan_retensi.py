@@ -7,7 +7,7 @@ lewat CLI
         [--database-belajar <latihan.db>]
 
 Jalur yang sama juga menyapu bukti langganan Latihan Harian (`harian_bukti_retensi`: DB belajar, subfolder `harian/`)
-setelah sapuan transfer; DB belajar tidak ada = dilewati, gagalnya membuat exit 1 seperti sapuan transfer.
+dan bukti Paket Lomba (`lomba_paket_retensi`: DB belajar, subfolder `lomba/`) setelah sapuan transfer; DB belajar tidak ada = dilewati, gagalnya membuat exit 1 seperti sapuan transfer.
 
 Sapuan berkas contoh soal Lomba (`lomba_contoh_retensi`, DB contoh terpisah) dijalankan dari sini juga setelah
 sapuan langganan; DB contoh tidak ada = dilewati, galatnya dihitung gagal tanpa membatalkan sapuan lain.
@@ -203,6 +203,17 @@ def _sapu_langganan(opsi_belajar: Optional[str], path_db: Path, folder: Path, se
     return hasil.gagal
 
 
+def _sapu_paket_lomba(opsi_belajar: Optional[str], path_db: Path, folder: Path, sekarang: str) -> int:
+    """Sapuan bukti Paket Lomba (DB belajar); mengembalikan jumlah gagal. Impor malas seperti sapuan langganan."""
+    import lomba_paket_retensi
+    hasil = lomba_paket_retensi.sapu_dari_jalur(opsi_belajar, path_db, folder, sekarang)
+    if hasil is None:
+        print("Sapu retensi Paket Lomba dilewati: DB belajar tidak ditemukan atau belum punya tabelnya.")
+        return 0
+    print(lomba_paket_retensi.ringkasan(hasil))
+    return hasil.gagal
+
+
 PESAN_CONTOH_GAGAL = "Sapu retensi contoh Lomba gagal karena galat tak terduga; sapuan bukti lain tetap selesai."
 PESAN_CONTOH_PERIKSA = ("Ada berkas contoh yang gagal: periksa izin dan OSN_DIREKTORI_CONTOH_LOMBA. "
                         "Folder hilang atau berupa symlink tidak menandai apa pun.")
@@ -254,7 +265,8 @@ def main(argv=None, *, sekarang: Optional[str] = None) -> int:
         print("Ledger transfer belum siap atau tidak bisa dibuka; tidak ada yang diubah.", file=sys.stderr)
         return 2
     print(_ringkasan(hasil))
-    gagal_langganan = _sapu_langganan(args.database_belajar, path_db, folder, kini)
+    gagal_langganan = (_sapu_langganan(args.database_belajar, path_db, folder, kini)
+                       + _sapu_paket_lomba(args.database_belajar, path_db, folder, kini))
     gagal_contoh = _sapu_contoh_aman(kini)
     if hasil.gagal or gagal_langganan:
         print(COPY_PERIKSA_FOLDER, file=sys.stderr)

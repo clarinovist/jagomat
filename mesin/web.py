@@ -80,6 +80,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/admin/sakelar", "admin"),  # sakelar fitur: empat sakelar admin; sudah tercakup prefix `/admin`
     ("/admin/langganan", "admin"),  # F5: antrean bukti langganan Latihan Harian (+ /verifikasi, /bukti); sakelar mati = 404 rute tak dikenal
     ("/admin/pembayaran", "admin"),  # Semua pembayaran: daftar baca-saja Peta + Latihan Harian + Paket Belajar
+    ("/admin/bukti-lomba", "admin"),  # Paket Lomba: /verifikasi dan /bukti; terbuka walau sakelar Lomba mati
     ("/admin/kelas", "admin"),  # Paket Belajar: antrean bukti (+ /verifikasi, /bukti); admin tetap terbuka walau sakelar mati
     ("/admin/kelas/kelompok", "admin"),  # Jadwal: detail kelompok Mini Class (GET) dan buat/ubah (POST)
     ("/admin/kelas/private", "admin"),  # Jadwal Private: halaman slot dan pengajuan orang tua (GET)
@@ -123,6 +124,7 @@ AKSES_RUTE_GET: tuple[tuple[str, str], ...] = (
     ("/murid/paket/pilih", "murid"),  # Jalur B: pilih jadwal (exact); sakelar mati = jalur murid asing
     ("/murid/paket/ringkasan", "murid"),  # Jalur B: ringkasan sebelum bayar (?kode=); sakelar mati = jalur murid asing
     ("/murid/paket/terdaftar", "murid"),  # Jalur B: halaman sudah terdaftar (?kode=); sakelar mati = jalur murid asing
+    ("/murid/paket-lomba", "murid"),  # Paket Lomba: halaman Pembayaran (exact); sakelar OSN_LOMBA mati = jalur murid asing
     ("/lembaga", "guru"),  # hanya pemilik les; selain itu 404 identik rute tak dikenal
     ("/sesi/", "guru"),
     ("/lampiran/", "guru"),
@@ -175,6 +177,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/admin/lomba", "admin"),  # Event Lomba (7c): POST buat, ubah, dan ubah status; token form terikat aksi
     ("/admin/sakelar", "admin"),  # ubah sakelar fitur; tinjauan bertanda tangan + sandi ulang
     ("/admin/langganan", "admin"),  # F5: POST /setujui dan /tolak langganan; tinjauan bertanda tangan + sandi ulang
+    ("/admin/bukti-lomba", "admin"),  # Paket Lomba: POST /setujui dan /tolak; tinjauan bertanda tangan + sandi ulang
     ("/admin/kelas", "admin"),  # Paket Belajar: POST /setujui, /tolak; tinjauan bertanda tangan + sandi ulang
     ("/admin/kelas/kelompok", "admin"),  # Jadwal: buat kelompok Mini (+ 8 pertemuan)
     ("/admin/kelas/kelompok/ubah", "admin"),  # Jadwal: ubah nama/lokasi/guru/kuota kelompok
@@ -226,6 +229,7 @@ AKSES_RUTE_POST: tuple[tuple[str, str], ...] = (
     ("/murid/orang-tua/kode", "murid"),  # 3b-3B: buat/ganti/cabut kode anak; sakelar, PIN, tirai, token di server; mati = jalur murid asing
     ("/murid/orang-tua/tautan", "murid"),  # 3b-3C: setuju/tolak permintaan guru; sakelar, PIN, tirai, token di server; mati = jalur murid asing
     ("/murid/cek/mulai", "murid"),  # F2b: mulai cek dari sesi anak (exact); DAFTAR_AKUN_ANAK + funnel mati = jalur murid asing
+    ("/murid/paket-lomba", "murid"),  # Paket Lomba: POST /buat dan /bukti; sakelar OSN_LOMBA mati = jalur murid asing
     ("/murid/pesanan", "murid"),  # F2c: POST pesan/periksa/ulang/buat/tagihan/bukti; anonim 401 (palang sandi)
     ("/murid/langganan", "murid"),  # F5: POST buat tagihan / unggah bukti langganan; sakelar mati = jalur murid asing
     ("/murid/latihan-harian", "murid"),  # F4: POST /mulai dan /sesi/<id>/jawab; sakelar LATIHAN_HARIAN mati = identik rute tak dikenal
@@ -919,6 +923,9 @@ class Penangan(BaseHTTPRequestHandler):
             import harian_langganan_murid_http  # F5: langganan Latihan Harian (di balik sakelar LATIHAN_HARIAN)
             if harian_langganan_murid_http.tangani_get(self, jalur, self.path):
                 return
+            import lomba_paket_murid_http  # Paket Lomba (di balik sakelar OSN_LOMBA); mati = False
+            if lomba_paket_murid_http.tangani_get(self, jalur, self.path):
+                return
             import harian_http  # F4: Latihan Harian (di balik sakelar LATIHAN_HARIAN); mati = False
             if harian_http.tangani_get(self, jalur, self.path):
                 return
@@ -1089,6 +1096,9 @@ class Penangan(BaseHTTPRequestHandler):
             return
         import harian_langganan_murid_http  # F5: POST langganan dari akun anak; setelah _asal_sama_post
         if harian_langganan_murid_http.tangani_post(self, jalur):
+            return
+        import lomba_paket_murid_http  # Paket Lomba: POST dari akun anak; setelah _asal_sama_post, mati = False
+        if lomba_paket_murid_http.tangani_post(self, jalur):
             return
         import harian_http  # F4: POST Latihan Harian; setelah _asal_sama_post, mati = False
         if harian_http.tangani_post(self, jalur):

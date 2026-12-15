@@ -67,6 +67,8 @@ import harian_langganan_dasar as hd
 import harian_refund
 import kelas_dasar as kd
 import kelas_store
+import lomba_paket_dasar as ld
+import lomba_paket_putusan
 import nama_akun as nama_akun_mod
 import pengembalian_kelas
 import pesanan
@@ -105,7 +107,7 @@ KUNCI_QUERY_KOTAK = frozenset(("hal", "halaman", "hasil", "status", "jenis", "q"
 KUNCI_POST_KOTAK = frozenset(("q", "jenis", "status", "hal"))
 PANJANG_CARI = 60  # sama dengan maxlength isian cari
 _POLA_ORDER = re.compile(r"ord_[0-9a-f]{32}")
-_POLA_REFUND = re.compile(r"(?:ord|hor|kor)_[0-9a-f]{32}")  # Peta, Latihan Harian, dan Paket Belajar
+_POLA_REFUND = re.compile(r"(?:ord|hor|kor|lor)_[0-9a-f]{32}")  # Peta, Latihan Harian, Paket Belajar, Paket Lomba
 _PANJANG_OPERASI = 32
 _GALAT_BACA = (admin_store.StoreBelumSiap, pesanan.PesananError, sqlite3.Error, OSError)
 # Galat baca kartu data cek (DB belajar): kartu menampilkan "tidak terbaca", halaman tetap utuh. ValueError/LookupError
@@ -402,12 +404,23 @@ def _zona_kelas(detail, token) -> str:
     return dui.zona_refund(form, kebijakan=dui.COPY_KEBIJAKAN_REFUND_KELAS)
 
 
+def _zona_lomba(detail, token) -> str:
+    """Zona "Pengembalian dana" Paket Lomba: konfirmasi menyebut Mode Lomba berhenti."""
+    if not detail.get("bisa_refund"):
+        return ""
+    form = (dui.form_refund(token, detail["rupiah"], detail.get("nominal"), konfirmasi=dui.COPY_KONFIRMASI_REFUND_LOMBA)
+            if token else "")
+    return dui.zona_refund(form, kebijakan=dui.COPY_KEBIJAKAN_REFUND_LOMBA)
+
+
 def _zona_tagihan(detail, gerbang, token) -> str:
     """Zona bahaya pengembalian dana: form Latihan Harian dan Paket Belajar; Peta lewat aturan aksi yang ada."""
     if detail["jenis"] == bayar_semua.JENIS_HARIAN:
         return _zona_harian(detail, token)
     if detail["jenis"] == bayar_semua.JENIS_KELAS:
         return _zona_kelas(detail, token)
+    if detail["jenis"] == bayar_semua.JENIS_LOMBA:
+        return _zona_lomba(detail, token)
     if detail["jenis"] == bayar_semua.JENIS_PETA:
         aksi = ui.aksi_tersedia({"status": detail.get("status_mentah"), "purna": detail.get("purna") or {}},
                                 gerbang)
@@ -708,14 +721,28 @@ def _refund_kelas(principal, order_id: str, catatan: str, keterangan, teks_nomin
     return "refund_dicatat" if hasil["status"] == "dicatat" else "refund_sudah_ada"
 
 
+def _refund_lomba(principal, order_id: str, catatan: str, keterangan, teks_nominal) -> str:
+    """Paket Lomba: ledger `lombapaket_refund` di DB belajar; Mode Lomba berhenti di transaksi yang sama."""
+    with database.buka() as kon:
+        nominal = _angka_nominal(teks_nominal)
+        if nominal is not None and not 0 < nominal <= lomba_paket_putusan.rupiah_order(kon, order_id):
+            raise _NominalTidakSah()
+        hasil = lomba_paket_putusan.catat_refund(
+            kon, order_id, operasi_refund(order_id), principal.id_akun, catatan, alur._sekarang(),
+            keterangan=keterangan, nominal=nominal)
+    return _kode_refund(hasil)
+
+
 def _penulis_refund(order_id: str):
-    """Penulis catatan refund per jenis order (Peta, Latihan Harian, Paket Belajar)."""
+    """Penulis catatan refund per jenis order (Peta, Latihan Harian, Paket Belajar, Paket Lomba)."""
     if order_id.startswith(pd.PREFIX_ORDER):
         return _refund_peta
     if order_id.startswith(hd.PREFIX_ORDER):
         return _refund_harian
     if order_id.startswith(kd.PREFIX_ORDER):
         return _refund_kelas
+    if order_id.startswith(ld.PREFIX_ORDER):
+        return _refund_lomba
     raise LookupError("jenis refund belum didukung")
 
 
@@ -754,8 +781,8 @@ def _kode_hasil(penangan, principal, jalur: str, order_id: str, data: dict) -> s
 
 
 def _tujuan_hasil(order_id: str, kode: str) -> str:
-    """Pengalihan PRG: Latihan Harian dan Paket Belajar kembali ke Detail tagihan (Detail order hanya untuk Peta)."""
-    if order_id.startswith((hd.PREFIX_ORDER, kd.PREFIX_ORDER)):
+    """Pengalihan PRG: Latihan Harian, Paket Belajar, dan Paket Lomba kembali ke Detail tagihan (Detail order hanya untuk Peta)."""
+    if order_id.startswith((hd.PREFIX_ORDER, kd.PREFIX_ORDER, ld.PREFIX_ORDER)):
         return "%s?kode=%s&hasil=%s" % (RUTE_TAGIHAN, order_id, kode)
     return "%s?id=%s&hasil=%s" % (RUTE_ORDER, order_id, kode)
 

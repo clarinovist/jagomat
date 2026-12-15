@@ -1,8 +1,8 @@
 """Pembacaan pemasukan lunas bersama: kartu K6 "Hari ini" dan kartu "Pemasukan per bulan" di Laporan.
 
-Sumber lunas = `admin_pembayaran_semua.baca` (Peta Kemampuan, Latihan Harian, Paket Belajar). Waktu lunas tiap jenis
+Sumber lunas = `admin_pembayaran_semua.baca` (Peta Kemampuan, Latihan Harian, Paket Belajar, Paket Lomba). Waktu lunas tiap jenis
 diambil dari sumber yang paling dekat dengan keputusan pembayaran: `pesanan_receipt`/`transfer_lunas` untuk Peta,
-`harian_akses.dibuat` untuk Latihan Harian, dan `kelas_akses.dibuat` untuk Paket Belajar (ketiganya waktu admin
+`harian_akses.dibuat` untuk Latihan Harian, `kelas_akses.dibuat` untuk Paket Belajar, dan keputusan setuju `lombapaket_verifikasi` untuk Paket Lomba (semuanya waktu admin
 menyetujui bukti, bukan waktu tagihan dibuat).
 
 Modul ini hanya membaca. Bulan dihitung menurut kalender WIB; waktu ledger disimpan UTC naif.
@@ -116,6 +116,7 @@ def _waktu_lunas(path_admin, baris: Sequence[bayar.BarisBayar]) -> dict:
     peta = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_PETA)
     harian = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_HARIAN)
     kelas = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_KELAS)
+    lomba = tuple(b.order_id for b in baris if b.jenis == bayar.JENIS_LOMBA)
     hasil = {}
     if peta:
         with pesanan.buka(path_admin) as kon:
@@ -124,6 +125,11 @@ def _waktu_lunas(path_admin, baris: Sequence[bayar.BarisBayar]) -> dict:
         with database.buka() as kon:
             hasil.update((b["order_id"], b["dibuat"]) for b in kon.execute(
                 "SELECT order_id,dibuat FROM harian_akses WHERE order_id IN (%s)" % _markah(len(harian)), harian))
+    if lomba:
+        with database.buka() as kon:
+            hasil.update((b["order_id"], b["dibuat"]) for b in kon.execute(
+                "SELECT order_id,dibuat FROM lombapaket_verifikasi WHERE keputusan='setuju' AND order_id IN (%s)"
+                % _markah(len(lomba)), lomba))
     if kelas:
         with kelas_store.buka(path_admin) as kon:
             hasil.update((b["order_id"], b["dibuat"]) for b in kon.execute(

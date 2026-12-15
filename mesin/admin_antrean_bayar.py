@@ -1,6 +1,6 @@
-"""Bukti transfer menunggu di jalur Latihan Harian dan Paket Belajar, untuk antrean dan penanda sidebar admin.
+"""Bukti transfer menunggu di jalur Latihan Harian, Paket Belajar, dan Paket Lomba, untuk antrean dan penanda sidebar admin.
 
-Read-only. Kedua jalur punya ledger sendiri (Latihan Harian di DB belajar, Paket Belajar di DB admin) dan halaman ACC
+Read-only. Tiap jalur punya ledger sendiri (Latihan Harian dan Paket Lomba di DB belajar, Paket Belajar di DB admin) dan halaman ACC
 sendiri, jadi tidak muncul di daftar Pesanan (Peta). Modul ini hanya menyatukan angkanya supaya admin melihat
 penandanya di satu tempat. Bentuk hasil sama dengan `admin_transfer_menunggu` (order, nominal, waktu unggah terakhir),
 tanpa nama anak, kontak, atau nama berkas. Galat baca (skema belum dipasang, DB tak terbaca) berarti "tidak ada":
@@ -17,12 +17,14 @@ import database
 import harian_langganan_putusan
 import kelas_peserta
 import kelas_store
+import lomba_paket_putusan
 import pesanan
 import purna
 import kelas_tunggakan as kt
 
 JUDUL_HARIAN = "Langganan Latihan Harian: transfer menunggu verifikasi"
 JUDUL_KELAS = "Paket Belajar: transfer menunggu verifikasi"
+JUDUL_LOMBA = "Paket Lomba: transfer menunggu verifikasi"
 
 
 def harian_menunggu(sekarang_iso: str) -> Tuple[menunggu.TransferMenunggu, ...]:
@@ -45,8 +47,18 @@ def kelas_menunggu(path_admin) -> Tuple[menunggu.TransferMenunggu, ...]:
     return tuple(menunggu.TransferMenunggu(i.order_id, i.total, i.bukti_terakhir) for i in daftar)
 
 
+def lomba_menunggu(sekarang_iso: str) -> Tuple[menunggu.TransferMenunggu, ...]:
+    """Order Paket Lomba dengan bukti belum diputuskan, terlama dulu; galat baca = ()."""
+    try:
+        with database.buka() as kon:
+            baris = lomba_paket_putusan.antrean(kon, sekarang_iso)
+    except menunggu.GALAT_BACA:
+        return ()
+    return tuple(menunggu.TransferMenunggu(b["order_id"], b["nominal"], b["diunggah"]) for b in baris)
+
+
 def belum_bayar(path_admin, sekarang_iso: str) -> int:
-    """Order tiga jalur yang sudah dibuat tetapi belum ada bukti transfer, jendela 72 jam belum lewat; galat baca = 0.
+    """Order semua jalur yang sudah dibuat tetapi belum ada bukti transfer, jendela 72 jam belum lewat; galat baca = 0.
 
     Sumbernya pembaca "Semua pembayaran" (status turunan yang sama, jadi order kedaluwarsa tidak ikut), terbatas pada
     order terbaru per jalur. Hanya angka: tanpa nama anak atau kontak.

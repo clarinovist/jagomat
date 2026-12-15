@@ -1,6 +1,6 @@
 """Deteksi nominal transfer kembar lintas produk untuk spanduk verifikasi admin (baca-saja, gagal-aman).
 
-Tiga alokator kode unik (harian, kelas, Peta) sengaja tidak saling melihat saat mengalokasi, jadi nominal sebuah
+Empat alokator kode unik (harian, kelas, Peta, Paket Lomba) sengaja tidak saling melihat saat mengalokasi, jadi nominal sebuah
 tagihan bisa sama dengan tagihan produk lain yang masih dipegang. Spanduk ini memperingatkan admin SEBELUM menyetujui:
 salah cocok bukti transfer adalah risiko manual, bukan pemindahan dana otomatis.
 
@@ -22,7 +22,7 @@ import admin_store
 import database
 
 _log = logging.getLogger(__name__)
-JENIS = ("harian", "kelas", "peta")
+JENIS = ("harian", "kelas", "peta", "lomba")
 BATAS_DETIK = 2
 
 
@@ -43,6 +43,10 @@ def _dipegang(jenis: str, path_latihan: Path, path_admin: Path, kini: str) -> se
         import kelas_status
         with closing(_buka_baca(path_admin)) as kon:
             return kelas_status.nominal_dipegang(kon, kini)
+    if jenis == "lomba":
+        import lomba_paket_beli
+        with closing(_buka_baca(path_latihan)) as kon:
+            return set(lomba_paket_beli.nominal_dipegang(kon, kini))
     import pesanan_transfer
     with closing(_buka_baca(path_admin)) as kon:
         return pesanan_transfer._nominal_dipegang(kon, kini)
@@ -52,7 +56,7 @@ def lain(jenis: str, nominal, kini: str, *, path_latihan: Optional[Path] = None,
          path_admin: Optional[Path] = None) -> bool:
     """True bila nominal yang sama masih dipegang produk LAIN (selain `jenis`).
 
-    `jenis` = "harian" | "kelas" | "peta". Nominal tak sah atau sumber tak terbaca = False (spanduk hanya petunjuk).
+    `jenis` = "harian" | "kelas" | "peta" | "lomba". Nominal tak sah atau sumber tak terbaca = False (spanduk hanya petunjuk).
     """
     if jenis not in JENIS or type(nominal) is not int or nominal < 1:
         return False

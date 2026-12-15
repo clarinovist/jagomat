@@ -34,7 +34,8 @@ JUDUL = "Kotak masuk"
 SUBJUDUL = "Semua pembayaran dalam satu daftar, terlama di atas. Periksa bukti langsung dari sini."
 _KOLOM = (("Anak", ""), ("Jenis", ""), ("Nominal", ' data-angka'), ("Menunggu", ""), ("Status", ""),
           ("Aksi", ' class="admin-aksi"'))
-COPY_JENIS = {S.JENIS_PETA: "Peta Kemampuan", S.JENIS_HARIAN: "Latihan Harian", S.JENIS_KELAS: "Paket Belajar"}
+COPY_JENIS = {S.JENIS_PETA: "Peta Kemampuan", S.JENIS_HARIAN: "Latihan Harian", S.JENIS_KELAS: "Paket Belajar",
+              S.JENIS_LOMBA: "Paket Lomba"}
 COPY_STATUS = {
     S.S_BELUM_BAYAR: "Menunggu pembayaran",
     S.S_MENUNGGU: "Menunggu verifikasi",

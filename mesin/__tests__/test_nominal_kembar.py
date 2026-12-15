@@ -57,7 +57,7 @@ def test_lain_hanya_memeriksa_sumber_produk_lain(monkeypatch):
 
     monkeypatch.setattr(nk, "_dipegang", palsu)
     assert nk.lain("harian", 39_001, KINI_CEK) is False
-    assert dipanggil == ["kelas", "peta"]
+    assert dipanggil == ["kelas", "peta", "lomba"]
 
 
 def test_lain_true_bila_sumber_lain_memegang_nominal(monkeypatch):

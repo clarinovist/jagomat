@@ -1,4 +1,4 @@
-"""Pembaca baca-saja satu tagihan untuk halaman Detail tagihan (F2, pola layar 48) dari tiga jenis pembayaran.
+"""Pembaca baca-saja satu tagihan untuk halaman Detail tagihan (F2, pola layar 48) dari empat jenis pembayaran.
 
 Halaman daftar Kotak masuk (`admin_pembayaran_semua`) sudah menyatukan ketiga ledger; modul ini melengkapi satu barisnya
 menjadi kerangka yang sama untuk semua jenis: ringkasan, daftar bukti, dan garis waktu "Perjalanan".
@@ -8,8 +8,9 @@ Sumbernya pembaca yang SUDAH ada, tanpa kueri tulis dan tanpa salinan aturan sta
 * Peta Kemampuan — `pesanan_admin_transfer.detail` (+ `pesanan_status.jendela_terbaru` untuk batas bayar).
 * Latihan Harian — `harian_langganan_putusan.detail`.
 * Paket Belajar — `kelas_putusan.detail`.
+* Paket Lomba — `lomba_paket_putusan.detail`.
 
-Jenis ditentukan dari awalan kode order (`ord_`, `hor_`, `kor_`); kode yang tidak sah atau tidak ditemukan = `None`.
+Jenis ditentukan dari awalan kode order (`ord_`, `hor_`, `kor_`, `lor_`); kode yang tidak sah atau tidak ditemukan = `None`.
 Nama anak diisi pemanggil lewat `admin_pembayaran_semua.nama_anak` (modul ini tidak membaca kontak, akun, nama berkas,
 atau sha256). Waktu tetap UTC naif seperti ledger; renderer menampilkannya dalam WIB.
 """
@@ -25,6 +26,8 @@ import harian_refund
 import kelas_dasar as kd
 import kelas_putusan
 import kelas_store
+import lomba_paket_dasar as ld
+import lomba_paket_putusan
 import pengembalian_kelas
 import pesanan
 import pesanan_admin_order
@@ -33,11 +36,13 @@ import pesanan_dasar as d
 from admin_tagihan_pages import LABEL_MIME
 from pesanan_transfer_pages import rupiah
 
-AWALAN = ((d.PREFIX_ORDER, semua.JENIS_PETA), (hd.PREFIX_ORDER, semua.JENIS_HARIAN), (kd.PREFIX_ORDER, semua.JENIS_KELAS))
+AWALAN = ((d.PREFIX_ORDER, semua.JENIS_PETA), (hd.PREFIX_ORDER, semua.JENIS_HARIAN), (kd.PREFIX_ORDER, semua.JENIS_KELAS),
+          (ld.PREFIX_ORDER, semua.JENIS_LOMBA))
 JALUR_BUKTI = {
     semua.JENIS_PETA: "/admin/pesanan/bukti",
     semua.JENIS_HARIAN: "/admin/langganan/bukti",
     semua.JENIS_KELAS: "/admin/kelas/bukti",
+    semua.JENIS_LOMBA: "/admin/bukti-lomba/bukti",
 }
 LABEL_JUDUL = "Tagihan dibuat"
 LABEL_BUKTI = "Bukti %d diunggah"
@@ -57,7 +62,7 @@ NADA_ABU = "abu"
 
 
 def jenis_dari_kode(kode) -> Optional[str]:
-    """Jenis pembayaran dari awalan kode order; None bila kode bukan milik ketiga ledger ini."""
+    """Jenis pembayaran dari awalan kode order; None bila kode bukan milik keempat ledger ini."""
     if type(kode) is not str:
         return None
     for awalan, jenis in AWALAN:
@@ -68,7 +73,8 @@ def jenis_dari_kode(kode) -> Optional[str]:
 
 _PERIKSA_KODE = {semua.JENIS_PETA: d.periksa_order_id,
                  semua.JENIS_HARIAN: hd.periksa_order_id,
-                 semua.JENIS_KELAS: kd.periksa_order_id}
+                 semua.JENIS_KELAS: kd.periksa_order_id,
+                 semua.JENIS_LOMBA: ld.periksa_order_id}
 
 
 def periksa_kode(nilai) -> str:
@@ -242,6 +248,25 @@ def _kelas(path_admin, kode: str, sekarang_iso: str) -> Optional[dict]:
             "bisa_refund": detail["status"] == kd.STATUS_AKTIF and refund is None}
 
 
+def _lomba(kode: str, sekarang_iso: str) -> Optional[dict]:
+    with database.buka() as kon:
+        detail = lomba_paket_putusan.detail(kon, kode, sekarang_iso)
+        if detail is None:
+            return None
+        direfund = detail["status"] == ld.STATUS_DIREFUND
+    status = semua.status_seragam(semua.JENIS_LOMBA, detail["status"])
+    bukti = _bukti(detail["bukti"], semua.JENIS_LOMBA, kode, detail["keputusan"])
+    return {"jenis": semua.JENIS_LOMBA, "order_id": kode, "siswa_id": detail["siswa_id"],
+            "produk": semua.label_jenis(semua.JENIS_LOMBA), "paket": "%s · %s" % (detail["event"], detail["paket"]),
+            "nominal": detail["nominal"], "rupiah": detail["rupiah"], "status": status,
+            "status_mentah": detail["status"], "refund_nominal": detail["refund_nominal"],
+            "dibuat": detail["dibuat"], "kedaluwarsa": detail["kedaluwarsa"],
+            "bukti": bukti, "keputusan": detail["keputusan"],
+            "langkah": _langkah(detail["dibuat"], bukti, detail["keputusan"], detail["kedaluwarsa"], status,
+                                refund=direfund, nominal=detail["nominal"]),
+            "bisa_refund": detail["status"] == ld.STATUS_LUNAS}
+
+
 def baca(path_admin, kode, sekarang_iso: str) -> Optional[dict]:
     """Detail satu tagihan (dict baru) atau None bila kodenya tidak dikenal jenisnya/order tidak ditemukan.
 
@@ -253,4 +278,6 @@ def baca(path_admin, kode, sekarang_iso: str) -> Optional[dict]:
         return _peta(path_admin, kode, sekarang_iso)
     if jenis == semua.JENIS_HARIAN:
         return _harian(kode, sekarang_iso)
+    if jenis == semua.JENIS_LOMBA:
+        return _lomba(kode, sekarang_iso)
     return _kelas(path_admin, kode, sekarang_iso)

@@ -70,6 +70,19 @@ GAYA_ORTU_MOCKUP = f"""
 .ortu-pilihan-st a.ortu-tombol-st::after {{ content: "\\2192"; color: {T.ANAK_HEADER_META}; }}
 .ortu-pilihan-st a.ortu-tombol-st:hover {{ background: {T.ANAK_AKSEN_LATAR}; }}
 
+/* Paket Lomba (mockup U2/U3): satu pil per paket, yang terpilih bergaris teal, satu tombol bayar. */
+.ortu-paket-lomba form {{ display: grid; gap: {T.SP_3}; margin: 0; }}
+.ortu-pilih-lomba {{ display: grid; gap: {T.SP_2}; min-width: 0; margin: 0; padding: 0; border: 0; }}
+.ortu-pil-lomba {{ position: relative; display: flex; align-items: center; justify-content: space-between; gap: {T.SP_3};
+  min-height: {T.TARGET_SENTUH}; padding: {T.SP_2} {T.SP_4}; box-sizing: border-box; cursor: pointer; border: 2px solid {T.ANAK_BORDER};
+  border-radius: {T.RADIUS_KARTU}; background: {T.LATAR_KARTU}; color: {T.TEKS_JUDUL}; font: 700 {T.UKURAN_BADAN_LAYAR}/1.3 {T.FONT_HEADLINE}; }}
+.ortu-pil-lomba input {{ position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }}
+.ortu-pil-lomba span {{ min-width: 0; overflow-wrap: anywhere; }}
+.ortu-pil-lomba small {{ display: block; font: 400 {T.UKURAN_TEKS_META}/1.4 {T.FONT_BODY}; color: {T.TEKS_VARIAN}; }}
+.ortu-pil-lomba b {{ white-space: nowrap; font-variant-numeric: tabular-nums; }}
+.ortu-pil-lomba:has(input:checked) {{ border-color: {T.ANAK_AKSEN}; background: {T.ANAK_AKSEN_LATAR}; }}
+.ortu-pil-lomba:has(input:focus-visible) {{ outline: {T.TEBAL_FOKUS} solid {T.FOKUS_AKSEN}; outline-offset: 2px; }}
+
 /* Catatan les: kutipan bergaris teal; Mini memakai dua kotak. */
 .ortu-catatan-isi-st {{ margin: 0; padding: 2px 0 2px {T.SP_3}; border-left: 3px solid {T.AKSEN_MURID_UTAMA};
   color: {T.TEKS_JUDUL}; overflow-wrap: anywhere; }}

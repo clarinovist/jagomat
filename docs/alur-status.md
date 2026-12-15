@@ -74,7 +74,8 @@ stateDiagram-v2
 
 Setujui menulis verifikasi, pemakaian potongan Peta (bila ada), dan `kelas_akses` dalam satu transaksi
 (`kelas_putusan.setujui`). Langganan Latihan Harian memakai pola ledger yang sama (`harian_order`, `harian_tagihan`,
-`harian_bukti`, `harian_verifikasi`, `harian_akses`).
+`harian_bukti`, `harian_verifikasi`, `harian_akses`), begitu juga Paket Lomba (`lombapaket_*`; tanpa tabel akses, haknya dihitung
+dari verifikasi setuju yang belum direfund, event aktif, dan hari H).
 
 ## 3. Paket kelas berjalan
 

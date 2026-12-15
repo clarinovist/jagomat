@@ -170,7 +170,8 @@ def _badge_nav(sinyal: Optional[SinyalNav], sid: str) -> str:
     pasangan = []
     if sid == "pesanan":
         # Satu angka: semua bukti yang menunggu diperiksa (sumber yang sama dengan daftar Kotak masuk).
-        pasangan.append((sinyal.transfer_menunggu + sinyal.harian_menunggu + sinyal.kelas_menunggu,
+        pasangan.append((sinyal.transfer_menunggu + sinyal.harian_menunggu + sinyal.kelas_menunggu
+                         + sinyal.lomba_menunggu,
                          "bukti menunggu verifikasi"))
     elif sid == "langganan_harian":
         pasangan.append((sinyal.harian_menunggu, "transfer menunggu verifikasi"))

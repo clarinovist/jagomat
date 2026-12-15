@@ -63,6 +63,14 @@ COPY_KEBIJAKAN_REFUND = (
     "Peta Kemampuan tidak ada uang kembali otomatis. Catat hanya untuk pengecualian "
     "yang diputuskan tim. Aplikasi hanya mencatat; dana dikembalikan manual lewat rekening."
 )
+COPY_KEBIJAKAN_REFUND_LOMBA = (
+    "Paket Lomba tidak ada uang kembali otomatis. Catat hanya untuk pengecualian yang diputuskan tim. Mode Lomba anak "
+    "langsung berhenti saat dicatat; riwayat latihannya tetap. Dana dikembalikan manual lewat rekening."
+)
+COPY_KONFIRMASI_REFUND_LOMBA = (
+    "Catat uang kembali untuk Paket Lomba ini? Mode Lomba anak berhenti saat ini juga, riwayat latihannya tetap. "
+    "Aplikasi tidak mengembalikan dana; catatan ini ber-audit dan tidak dapat dibatalkan."
+)
 COPY_TOMBOL_REFUND = "Catat pengembalian"
 # Latihan Harian (5 Des 2026): akses anak berhenti saat refund dicatat, penuh maupun sebagian.
 COPY_KEBIJAKAN_REFUND_HARIAN = (

@@ -133,7 +133,7 @@ def test_peta_belum_bayar_dan_lunas_terbaca_dengan_nominal_dasar(belajar, db_kel
 def test_jenis_tak_terbaca_dilaporkan_bukan_diam_diam_kosong(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "BAWAAN", tmp_path / "kosong.db")
     baris, gagal = S.baca(tmp_path / "tidak-ada.db", T_UNGGAH)
-    assert baris == () and set(gagal) == {S.JENIS_PETA, S.JENIS_HARIAN, S.JENIS_KELAS}
+    assert baris == () and set(gagal) == {S.JENIS_PETA, S.JENIS_HARIAN, S.JENIS_KELAS, S.JENIS_LOMBA}
 
 
 def test_urutan_terbaru_dulu_dan_saring_serta_hitung(belajar, db_kelas, kon_kelas):

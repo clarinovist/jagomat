@@ -1,8 +1,8 @@
 """Riwayat pembayaran di halaman orang tua (mockup Daftar Kelas, langkah 4): pembayaran LUNAS milik (akun, anak) ini.
 
 Hanya SELECT, baca-saja (dipakai juga jalur tautan tanpa login). Sumber: Peta Kemampuan (`pesanan_order`, hanya bila
-status turunan sudah_dibayar), Paket Belajar (`kelas_*` dengan verifikasi setuju), dan Latihan Harian (`harian_*` di DB
-belajar dengan verifikasi setuju). Tiap sumber yang tak terbaca dilewati (bukan galat halaman). Keluaran tanpa id order,
+status turunan sudah_dibayar), Paket Belajar (`kelas_*` dengan verifikasi setuju), Latihan Harian (`harian_*`),
+dan Paket Lomba (`lombapaket_*`), keduanya di DB belajar dengan verifikasi setuju. Tiap sumber yang tak terbaca dilewati (bukan galat halaman). Keluaran tanpa id order,
 kode unik terpisah, rekening, atau bukti: hanya nama produk, tanggal, nominal.
 """
 from __future__ import annotations
@@ -27,6 +27,10 @@ _SQL_PETA = "SELECT rupiah, dibuat AS waktu FROM pesanan_order WHERE akun_id=? A
 _SQL_HARIAN = ("SELECT o.paket, MIN(v.dibuat) AS waktu, t.nominal_transfer AS rupiah FROM harian_order o "
                "JOIN harian_tagihan t ON t.order_id=o.id JOIN harian_verifikasi v ON v.order_id=o.id "
                "AND v.keputusan='setuju' WHERE o.siswa_id=? GROUP BY o.id")
+_SQL_LOMBA = ("SELECT e.nama, v.dibuat AS waktu, t.nominal_transfer AS rupiah FROM lombapaket_order o "
+              "JOIN lombapaket_tagihan t ON t.order_id=o.id JOIN lomba_event e ON e.id=o.event_id "
+              "JOIN lombapaket_verifikasi v ON v.order_id=o.id AND v.keputusan='setuju' WHERE o.siswa_id=? "
+              "AND NOT EXISTS(SELECT 1 FROM lombapaket_refund r WHERE r.order_id=o.id)")
 NAMA_KELAS = {"private": "Paket Belajar Private", "mini": "Paket Belajar Mini Class"}
 NAMA_HARIAN = {"bulanan": "Latihan Harian Bulanan", "tahunan": "Latihan Harian Tahunan"}
 
@@ -60,9 +64,19 @@ def _harian(kon_belajar, siswa_id: int) -> List[dict]:
         return []
 
 
+def _lomba(kon_belajar, siswa_id: int) -> List[dict]:
+    try:
+        return [{"nama": "Paket Lomba %s" % b[0], "waktu": b[1], "rupiah": b[2]}
+                for b in kon_belajar.execute(_SQL_LOMBA, (siswa_id,)).fetchall()]
+    except sqlite3.Error as galat:  # tabel belum ada di DB lama = tanpa baris
+        _log.warning("riwayat Paket Lomba dilewati: %s", type(galat).__name__)
+        return []
+
+
 def kumpulkan(kon_belajar, akun_id: Optional[str], siswa_id: int, peta_lunas: bool) -> List[dict]:
     """Baris lunas terbaru dulu, maksimal MAKS_BARIS."""
-    baris = _harian(kon_belajar, siswa_id) + (_admin(akun_id, siswa_id, peta_lunas) if akun_id else [])
+    baris = (_harian(kon_belajar, siswa_id) + _lomba(kon_belajar, siswa_id)
+             + (_admin(akun_id, siswa_id, peta_lunas) if akun_id else []))
     sah = [b for b in baris if isinstance(b["rupiah"], int) and isinstance(b["waktu"], str)]
     return sorted(sah, key=lambda b: b["waktu"], reverse=True)[:MAKS_BARIS]
 

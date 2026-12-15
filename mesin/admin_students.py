@@ -287,6 +287,7 @@ def _referensi_siswa_ada(kon, siswa_id: int) -> bool:
         ("registrasi_profil_anak", "siswa_id"),
         # Ledger langganan Latihan Harian (uang) dipertahankan: FK RESTRICT, jadi siswa ber-order tidak dihapus.
         ("harian_order", "siswa_id"),
+        ("lombapaket_order", "siswa_id"),
     ):
         if kon.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (nama,)

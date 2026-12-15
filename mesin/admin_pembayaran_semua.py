@@ -1,6 +1,6 @@
-"""Pembaca read-only "Semua pembayaran": order Peta Kemampuan, Latihan Harian, dan Paket Belajar dalam satu daftar.
+"""Pembaca read-only "Semua pembayaran": order Peta Kemampuan, Latihan Harian, Paket Belajar, dan Paket Lomba.
 
-Ketiga jalur punya ledger dan halaman ACC sendiri. Modul ini hanya menyatukan tampilannya (tagihan belum dibayar,
+Keempat jalur punya ledger dan halaman ACC sendiri. Modul ini hanya menyatukan tampilannya (tagihan belum dibayar,
 bukti menunggu, lunas, ditolak, kedaluwarsa) supaya admin melihat riwayat pendaftar di satu tempat. Tanpa tulis, tanpa
 kontak, nama berkas, atau sandi. Nama anak dan akun login murid (keputusan Pemilik 26 Nov 2026) diisi dari siswa_id
 lewat `lengkapi_anak_akun`: baca-saja, satu bacaan siswa dan satu bacaan akun untuk seluruh halaman; kontak akun
@@ -29,6 +29,7 @@ import harian_langganan_store
 import kelas_dasar
 import kelas_status
 import kelas_store
+import lomba_paket_dasar as ld
 import pengembalian_kelas_baca
 import paket_belajar_katalog as katalog
 import pesanan
@@ -40,6 +41,7 @@ import pesanan_dasar as d
 JENIS_PETA = "peta"
 JENIS_HARIAN = "harian"
 JENIS_KELAS = "kelas"
+JENIS_LOMBA = "lomba"
 BATAS_PER_JENIS = pesanan_admin.BATAS_PER_HALAMAN
 BATAS_BARIS = 100
 _log = logging.getLogger(__name__)
@@ -67,12 +69,14 @@ KELOMPOK = {
 
 _PETA = {d.STATUS_SUDAH_DIBAYAR: S_LUNAS}
 _HARIAN = {hd.STATUS_AKTIF: S_LUNAS, hd.STATUS_DIREFUND: S_DIREFUND}
+_LOMBA = {ld.STATUS_LUNAS: S_LUNAS, ld.STATUS_DIREFUND: S_DIREFUND}
 _KELAS = {kelas_dasar.STATUS_MENUNGGU: S_MENUNGGU, kelas_dasar.STATUS_AKTIF: S_LUNAS,
           kelas_dasar.STATUS_DIBATALKAN: S_DIBATALKAN}
 
 RUTE_PETA = "/admin/pesanan"
 RUTE_HARIAN = "/admin/langganan"
 RUTE_KELAS = "/admin/kelas"
+RUTE_LOMBA = "/admin/bukti-lomba"
 RUTE_KOTAK_MASUK = "/admin/pesanan"
 RUTE_TAGIHAN = RUTE_KOTAK_MASUK + "/tagihan"
 
@@ -99,6 +103,7 @@ JENIS_FILTER = (
     (JENIS_KELAS, "Paket Belajar"),
     (JENIS_HARIAN, "Latihan Harian"),
     (JENIS_PETA, "Peta Kemampuan"),
+    (JENIS_LOMBA, "Paket Lomba"),
 )
 KODE_JENIS = frozenset(kode for kode, _label in JENIS_FILTER if kode is not None)
 KODE_STATUS = frozenset(kode for kode, _label in STATUS_FILTER)
@@ -132,6 +137,8 @@ class BarisBayar:
             return "%s/verifikasi?order=%s" % (RUTE_HARIAN, self.order_id)
         if self.jenis == JENIS_KELAS:
             return "%s/verifikasi?order=%s" % (RUTE_KELAS, self.order_id)
+        if self.jenis == JENIS_LOMBA:
+            return "%s/verifikasi?order=%s" % (RUTE_LOMBA, self.order_id)
         if self.status == S_MENUNGGU:
             return "%s/verifikasi?order=%s" % (RUTE_PETA, self.order_id)
         return "%s/order?id=%s" % (RUTE_PETA, self.order_id)
@@ -219,6 +226,23 @@ def _kelas(path_admin, kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBa
                  for b in baris)
 
 
+def _lomba(kini: str, batas: int = BATAS_PER_JENIS) -> Tuple[BarisBayar, ...]:
+    with database.buka() as kon:
+        baris = kon.execute(
+            "SELECT o.id,o.siswa_id,o.dibuat,o.kedaluwarsa,o.nama,e.nama AS event,t.nominal_transfer AS nominal,"
+            "(SELECT COUNT(*) FROM lombapaket_bukti b WHERE b.order_id=o.id) AS jumlah_bukti,"
+            "(SELECT MAX(b.diunggah) FROM lombapaket_bukti b WHERE b.order_id=o.id) AS diunggah,"
+            "(SELECT b.mime FROM lombapaket_bukti b WHERE b.order_id=o.id ORDER BY b.id DESC LIMIT 1) AS mime_bukti "
+            "FROM lombapaket_order o JOIN lomba_event e ON e.id=o.event_id "
+            "LEFT JOIN lombapaket_tagihan t ON t.order_id=o.id ORDER BY o.dibuat DESC,o.id DESC LIMIT ?",
+            (batas,)).fetchall()
+        status = {b["id"]: ld.status_dari(b, ld.fakta_order(kon, b["id"]), kini) for b in baris}
+    return tuple(BarisBayar(JENIS_LOMBA, b["id"], b["nominal"], _LOMBA.get(status[b["id"]], status[b["id"]]),
+                            b["dibuat"], siswa_id=b["siswa_id"], paket="%s · %s" % (b["event"], b["nama"]),
+                            jumlah_bukti=b["jumlah_bukti"], diunggah=b["diunggah"], mime_bukti=b["mime_bukti"])
+                 for b in baris)
+
+
 def _paket_harian(kode) -> str:
     """Nama paket Latihan Harian ("Bulanan"/"Tahunan"); kode asing = kode apa adanya."""
     paket = hd.PAKET.get(kode) if isinstance(kode, str) else None
@@ -242,7 +266,8 @@ def baca(path_admin, sekarang_iso: str, *, batas: int = BATAS_PER_JENIS):
     hasil, gagal = [], []
     for jenis, ambil in ((JENIS_PETA, lambda: _peta(path_admin, sekarang_iso, batas)),
                          (JENIS_HARIAN, lambda: _harian(sekarang_iso, batas)),
-                         (JENIS_KELAS, lambda: _kelas(path_admin, sekarang_iso, batas))):
+                         (JENIS_KELAS, lambda: _kelas(path_admin, sekarang_iso, batas)),
+                         (JENIS_LOMBA, lambda: _lomba(sekarang_iso, batas))):
         try:
             hasil.extend(ambil())
         except menunggu.GALAT_BACA:
@@ -274,7 +299,8 @@ def status_seragam(jenis: str, status: str) -> str:
 
     Dibagi dengan pembaca Kotak masuk supaya halaman detail tagihan dan daftar memakai satu terjemahan.
     """
-    return {JENIS_PETA: _PETA, JENIS_HARIAN: _HARIAN, JENIS_KELAS: _KELAS}.get(jenis, {}).get(status, status)
+    return {JENIS_PETA: _PETA, JENIS_HARIAN: _HARIAN, JENIS_KELAS: _KELAS,
+            JENIS_LOMBA: _LOMBA}.get(jenis, {}).get(status, status)
 
 
 def label_jenis(jenis: str) -> str:
@@ -298,6 +324,8 @@ def jalur_verifikasi(jenis: str, order_id: str) -> str:
         return "%s/verifikasi?order=%s" % (RUTE_HARIAN, order_id)
     if jenis == JENIS_KELAS:
         return "%s/verifikasi?order=%s" % (RUTE_KELAS, order_id)
+    if jenis == JENIS_LOMBA:
+        return "%s/verifikasi?order=%s" % (RUTE_LOMBA, order_id)
     return "%s/verifikasi?order=%s" % (RUTE_PETA, order_id)
 
 

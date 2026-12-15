@@ -33,6 +33,7 @@ import orang_tua_bantu_ai as BA
 import orang_tua_data
 import orang_tua_guru
 import orang_tua_kartu_les_baca as kartu_les_baca
+import lomba_paket_murid_http
 import orang_tua_kartu_lomba as kartu_lomba
 import orang_tua_pages as halaman
 import paket_belajar_gate
@@ -120,8 +121,8 @@ def _tampilkan(penangan, kon, ctx: _Konteks, *, kabar: str = "", galat: str = ""
         _kirim(penangan, halaman.halaman_pin(), kode)
         return
     # Kartu "Kode anak untuk guru" tidak lagi tampil (keputusan Pemilik 1 Des 2026, maintenance #2); kode dibuat admin.
-    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat,
-                      token_pesan=_token_pesan(penangan, ctx))
+    isi = isi_halaman(kon, ctx, ada_pin=ada_pin, kabar=kabar, galat=galat, token_pesan=_token_pesan(penangan, ctx),
+                      kartu_beli_lomba=lomba_paket_murid_http.kartu(kon, penangan, ctx.principal, ctx.siswa_id))
     _kirim(penangan, isi, kode)
 
 
@@ -144,12 +145,13 @@ def konteks_tautan(id_akun: str, siswa_id: int) -> _Konteks:
 
 
 def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: str = "", kartu_kode: str = "",
-                baca_saja: bool = False, token_pesan: Optional[str] = None) -> bytes:
+                baca_saja: bool = False, token_pesan: Optional[str] = None, kartu_beli_lomba: str = "") -> bytes:
     """Isi halaman orang tua untuk satu anak. Dipakai halaman murid (`_tampilkan`) dan halaman tautan tanpa login.
 
     `baca_saja=True` hanya dipakai jalur tautan: tidak ada penulisan di DB utama maupun ledger. "Pilihan lain" di sana
     hanya tautan WhatsApp admin (tanpa rute tulis); penanda "Dibuka dari akun" hanya di akun murid.
     `token_pesan` hanya dari sesi akun murid (`_tampilkan`); jalur tautan tidak mengirimnya, jadi tidak ada form pesan.
+    `kartu_beli_lomba` (pilih Paket Lomba atau tagihannya) juga hanya dari akun murid.
     """
     data = orang_tua_data.kumpulkan(kon, ctx.id_akun, ctx.siswa_id, baca_saja=baca_saja)
     tautan = paket_belajar_gate.aktif()
@@ -171,7 +173,8 @@ def isi_halaman(kon, ctx: _Konteks, *, ada_pin: bool, kabar: str = "", galat: st
                                sertakan_peta=baca_saja, baca_saja=baca_saja,
                                dibuka_dari_akun=not baca_saja,
                                token_pesan=None if baca_saja else token_pesan,
-                               kartu_lomba_html=_kartu_lomba(kon, ctx, baca_saja, kelas=getattr(data, "kelas", None)))
+                               kartu_lomba_html=kartu_beli_lomba + _kartu_lomba(kon, ctx, baca_saja,
+                                                                                kelas=getattr(data, "kelas", None)))
 
 
 def laporan_lengkap_aktif() -> bool:
