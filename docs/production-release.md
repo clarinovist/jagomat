@@ -30,6 +30,29 @@ deployer cadangan `9e41e9b8…` (image lama mengimpor `research_store` di probe-
 
 ## Rilis rutin satu perintah — jalur bawaan sejak 14 Desember 2026
 
+**Live 15 Des 2026 20:37 WIB: 6e29c2b6** (`6e29c2b648829129b069447ba09a4ad4e55a2c89`, digest `sha256:71066205…907d`):
+hapus keluarga kini melepas tanda terima pendaftaran mode anak bersama akunnya. Sebelumnya keluarga yang anaknya mendaftar
+sendiri lewat halaman publik tidak bisa dihapus: login anak dihapus dan profilnya dianonimkan, tetapi intent + receipt publik
+di auth serta baris immutable `registrasi_profil_anak` tetap menunjuk keduanya, sehingga validasi bundle menolak seluruh hasil
+("schema atau intent registrasi profil tidak sah"). Sekarang intent mode anak dan receipt publiknya dilepas dari auth, baris
+`registrasi_profil_anak` dihapus dalam transaksi yang sama dengan trigger dipulihkan dari SQL yang dibaca sendiri, skema akhir
+dibuktikan ulang lewat `admin_registration.validasi_schema_profil`, dan jumlah yang dihapus dicatat di receipt operasi. Rilis
+rutin ke-7: CI dispatch 49551855711 (push 49551854886) hijau, kontrak **tetap `d634fe2d…`**, recovery c38618ff
+`sha256:e3d1afc6…8687`, backup online `20261215-204402`, deployer exit 0, smoke publik lulus. Catatan jujur: container
+sempat 502 sekitar 40 detik saat tukar container (normal pada rilis rutin), dan panggilan CLI pemantau terputus; keadaan
+akhir diverifikasi manual: revisi `6e29c2b6`, sehat, kode baru ada di image, `/` 200, `/akun` 401, `/murid/` 303.
+
+**Operasi data 20:45–20:47 WIB (izin Pemilik, "hapus semua termasuk koordinator"):** 8 akun guru (7 anggota lembaga +
+koordinator-jagomat) dihapus lewat primitive, lalu 2 anak yatim (edi, keluarga-b) lewat jalur admin. Jendela tulis ditahan
+87 detik; percobaan pertama batal sebelum cutover karena penanda path salah dan container dinyalakan lagi (data tidak
+tersentuh), percobaan kedua bersih. Keadaan akhir: akun 70 → **23** (2 admin + 21 tombstone nonaktif, 0 login murid);
+82 profil semuanya dianonimkan; sesi 28, jawaban 0; bukti belajar tetap 8 konfirmasi + 89 snapshot; lembaga 0 (jurnal
+lembaga 8 baris), ledger `paket_akun` 4 / `langganan_invoice` 1 utuh; 6 kelompok jadwal tidak disentuh. Integritas + FK
+bersih di 11 berkas dan `validasi_bundle` pada cadangan pasca-operasi `20261215-205323` lolos. **Konsekuensi yang disetujui
+Pemilik:** gerbang pendaftaran anak kini `belum_siap` (`/daftar` 503) karena `OSN_LEMBAGA_ANTREAN=1` menunjuk lembaga yang
+sudah bubar; memulihkannya perlu akun guru koordinator baru + lembaga baru (id berikutnya 2 karena AUTOINCREMENT) lalu
+setelan antrean diarahkan ke id itu lewat rilis.
+
 **Live 15 Des 2026 19:39 WIB: 57da0396** (`57da03963893001cabb23b58ed3eb2d04b0f6d17`, digest `sha256:494201db…1395`):
 pagar hapus-keluarga tidak lagi menolak hanya karena ada baris tagihan langganan. `family_deletion._penghalang_rekonsiliasi()`
 sekarang menahan eksplisit per pekerjaan belum selesai (operasi admin pending/uncertain, kuota Pendamping, foto, registrasi
