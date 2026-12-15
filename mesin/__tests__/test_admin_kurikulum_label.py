@@ -155,7 +155,7 @@ def test_halaman_edit_memuat_bawaan_efektif_catatan_dan_form_sandi(tertutup, adm
     assert kode == 200 and tajuk["Cache-Control"] == "no-store" and "<script" not in _badan(isi)
     assert "<h2>%s <code>%s</code></h2>" % (topics.ambil(TOPIK).nama, TOPIK) in isi
     assert "<dt>Bawaan kode</dt><dd>%s</dd>" % BAWAAN in isi and "<dt>Efektif sekarang</dt><dd>%s</dd>" % BAWAAN in isi
-    assert "Label baru berlaku untuk hasil cek yang dinilai setelah ini; hasil lama tetap memakai label lama." in isi
+    assert "Cek sekarang memakai nama materi, jadi label ini hanya tampil di cek lama yang dinilai setelah ini." in isi
     assert 'aria-current="page"' in isi and "Detail CP" in isi
     form = _form_ubah(isi)
     assert set(form) == {"csrf", "tinjauan", "label"} and form["label"] == BAWAAN
@@ -199,7 +199,7 @@ def test_ubah_sah_menyimpan_audit_satu_redirect_banner_dan_label_langsung_berlak
     assert audit[0]["actor_id"] == id_admin()
     assert topik_awam.nama(TOPIK) == BARU  # pembaca saat request, tanpa restart
     kode, halaman, _t = minta_admin(tertutup, tajuk["Location"], admin)
-    assert kode == 200 and "langsung berlaku untuk hasil cek berikutnya" in halaman
+    assert kode == 200 and "Label awam tersimpan." in halaman
     assert "diubah admin, revisi 1" in halaman and "Kembalikan ke bawaan" in halaman
     assert "· %s</p>" % AKUN_ADMIN[0] in halaman and id_admin() not in halaman  # riwayat: nama, bukan id
     assert "%s → %s" % (BAWAAN, BARU) in halaman

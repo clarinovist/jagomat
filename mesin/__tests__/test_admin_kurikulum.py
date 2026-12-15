@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import admin_kurikulum_pages as ui  # noqa: E402
+import cek_materi  # noqa: E402
 import kurikulum_cp as cp  # noqa: E402
 import kurikulum_katalog as kat  # noqa: E402
 from admin_komponen import e  # noqa: E402
@@ -68,6 +69,16 @@ def test_menu_menyorot_butir_kurikulum(server):
     menu = POLA_NAV.search(_minta(server, RUTE, cookie=token)[1]).group(1)
     assert '<a href="/admin/kurikulum" aria-current="page">' in menu
     assert '<a href="/admin/cek-topik" aria-current="page">' not in menu
+
+
+def test_kelas_cek_tiap_topik_dari_susunan_cek_yang_dipakai():
+    """Dulu dari susunan cek 15 soal, jadi topik baru di cek 20 soal tertulis "tidak dipakai cek gratis"."""
+    dipakai = {"matematika-awal": "1, 2, 3", "bilangan-sekolah": "5, 6", "pengukuran": "4, 5, 6"}
+    for topik_id, kelas in dipakai.items():
+        assert "dipakai cek gratis kelas %s" % kelas in ui._info_topik(topik_id, ""), topik_id
+    for entri in kat.KATALOG:
+        ada = any(entri.topik_id in cek_materi.pemilik_topik(k) for k in cek_materi.kelas_blueprint())
+        assert ("tidak dipakai cek gratis" in ui._info_topik(entri.topik_id, "")) is not ada, entri.topik_id
 
 
 def test_setiap_grup_katalog_tepat_sekali_di_bagian_topik():

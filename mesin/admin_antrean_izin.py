@@ -13,15 +13,18 @@ from typing import Callable, Optional, Tuple
 
 import guru_izin
 import guru_izin_aturan
+import guru_jadwal_tetap_dasar as tetap
 import guru_pengganti_tawar as gpt
 import jadwal_dasar as jd
+import jadwal_private_dasar as dsr
 import kapasitas_baca as kb
 import pengganti_cek
 from admin_antrean_pages import ItemAntrean
 
 _log = logging.getLogger(__name__)
 WIB = timezone(timedelta(hours=7))
-GALAT_BACA = (sqlite3.Error, ValueError, OSError, RuntimeError, KeyError, TypeError)
+GALAT_BACA = (dsr.GalatJadwalPrivate, tetap.GalatTetap, gpt.GalatTawaran,  # turunan langsung Exception
+              sqlite3.Error, ValueError, OSError, RuntimeError, KeyError, TypeError)
 JALUR_KAPASITAS = "/admin/jadwal/kapasitas"
 JALUR_PERLU_KEPUTUSAN = JALUR_KAPASITAS + "#h-pengajuan"  # kartu "Perlu keputusan" di peta kapasitas
 JALUR_PENGGANTI = "/admin/jadwal/pengganti"

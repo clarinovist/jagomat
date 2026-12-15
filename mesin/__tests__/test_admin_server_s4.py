@@ -223,14 +223,13 @@ def test_jejak_meng_escape_label_dan_alamat():
 # --- 4. Topik Cek Kemampuan satu tabel -----------------------------------------------------
 
 def test_topik_satu_tabel_kartu_tanpa_ringkasan():
-    isi = topik_ui.halaman(boleh_ubah=False)
+    isi = topik_ui.halaman()
     assert "Topik per kelas" in isi and "<script" not in isi
     assert 'class="admin-tabel admin-tabel-kartu"' in isi
-    for kolom in ("Kelas", "Topik", topik_ui.COPY_LABEL_BARIS, "Soal", "Aksi"):
+    for kolom in ("Kelas", "Materi", "Soal"):
         atribut = ' data-angka=""' if kolom == "Soal" else ""
         assert '<th scope="col"%s>%s</th>' % (atribut, html.escape(kolom)) in isi
     assert '<li class="admin-topik-ringkas">' not in isi
-    assert "Ubah label" in isi
 
 
 def test_topik_halaman_http_tetap_200_dan_tanpa_script(siap, admin):

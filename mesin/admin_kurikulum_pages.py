@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlencode
 
+import cek_materi
 import kurikulum_cp as cp
 import kurikulum_katalog as kat
 from kurikulum_override import SUMBER_ADMIN, SUMBER_BAWAAN, ItemCP, ItemLabel
@@ -166,9 +167,7 @@ def _per_fase(peta: Dict[str, Tuple[_Pelatih, ...]]) -> str:
 
 
 def _info_topik(topik_id: str, label: str, item_label: Optional[ItemLabel] = None) -> str:
-    kelas_cek = [k for k, daftar in kat.TOPIK_CEK_PER_KELAS.items() if topik_id in daftar]
-    if topik_id == kat.TOPIK_CEK_DASAR:
-        kelas_cek = [1, 2] + kelas_cek
+    kelas_cek = [k for k in cek_materi.kelas_blueprint() if topik_id in cek_materi.pemilik_topik(k)]
     cek = "dipakai cek gratis kelas %s" % ", ".join(str(k) for k in kelas_cek) if kelas_cek else "tidak dipakai cek gratis"
     if item_label is not None:
         label = item_label.efektif

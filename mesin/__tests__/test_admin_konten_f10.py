@@ -1,8 +1,8 @@
-"""F10 — Lembaga, Topik Cek Kemampuan (label orang tua), dan Profil guru publik.
+"""F10 — Lembaga, Topik Cek Kemampuan (baca-saja), dan Profil guru publik.
 
 Yang dibekukan dan diuji di sini: form aksi tetap identik (action, nama field, CSRF,
-sandi admin) dengan handler lama; Bubarkan/Hapus berada di zona bahaya; satu-satunya
-form di Topik Cek adalah form label; non-admin 404 identik. Data SINTETIS di tmp_path.
+sandi admin) dengan handler lama; Bubarkan/Hapus berada di zona bahaya; Topik Cek tanpa
+form (ubah label hanya di halamannya sendiri); non-admin 404 identik. Data SINTETIS di tmp_path.
 """
 from __future__ import annotations
 
@@ -21,10 +21,8 @@ import auth  # noqa: E402
 import database  # noqa: E402
 import kurikulum_override as override  # noqa: E402
 import lembaga_store as lembaga  # noqa: E402
-import admin_cek_topik_pages as ui_cek  # noqa: E402
 import admin_profil_guru_pages as ui_profil  # noqa: E402
 import profil_guru_settings as pg  # noqa: E402
-import topik_awam  # noqa: E402
 from http_test_kit import SANDI_MURID  # noqa: E402
 from test_admin_http_c import (  # noqa: E402
     SANDI_ADMIN, SANDI_ORANG_TUA, _login, _minta, server,  # noqa: F401
@@ -36,8 +34,6 @@ RUTE_LABEL = "/admin/kurikulum/label"
 RUTE_PROFIL = "/admin/profil-guru"
 TAK_ADA = "/admin/tidak-ada"
 TOPIK = "aritmetika-dasar"
-KELAS_TOPIK = next(k for k in ui_cek.KELAS_CEK if TOPIK in ui_cek.topik_kelas(k))
-PENANDA_TOPIK = 'value="%s"' % html.escape(topik_awam.nama(TOPIK))
 POLA_FORM = re.compile(r'(<form\b[^>]*>)(.*?)</form>', re.S)
 POLA_NAMA = re.compile(r'<(?:input|select|textarea)\b[^>]*\bname="([a-z_]+)"', re.S)
 POLA_HIDDEN = re.compile(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', re.S)
@@ -168,44 +164,21 @@ def test_lembaga_kosong_menampilkan_langkah_berikutnya(server):
     assert 'href="/admin/lembaga?baru=1">+ Buat lembaga</a>' in isi.split("Belum ada lembaga", 1)[1]
 
 
-# --- Topik Cek: satu-satunya form adalah label --------------------------------------------
+# --- Topik Cek: baca-saja ------------------------------------------------------------------
 
-def test_form_label_topik_identik_dengan_halaman_ubah_label(admin):
-    kode, isi = _halaman(admin, "%s?ubah=%d" % (RUTE_TOPIK, KELAS_TOPIK))
-    assert kode == 200
-    semua_form = POLA_FORM.findall(_utama(isi))
-    assert len(semua_form) == len(ui_cek.topik_kelas(KELAS_TOPIK))  # satu form per topik di kelas terbuka
-    assert all(_action(tag) == RUTE_LABEL for tag, _blok in semua_form)
-    _tag, blok = _form(isi, RUTE_LABEL, PENANDA_TOPIK)
-    field = set(POLA_NAMA.findall(blok))
-    assert field == {"csrf", "tinjauan", "label", "reauth"}
-    assert 'type="password" name="reauth" required' in blok
-    # Nilai awal tidak dikosongkan: Simpan tanpa mengetik ulang tidak menghapus label.
-    nilai = re.search(r'<input type="text" name="label" value="([^"]*)"', blok).group(1)
-    assert html.unescape(nilai) == topik_awam.nama(TOPIK)
-    # Baris kelas yang terbuka tidak menampilkan tautan Ubah label miliknya.
-    assert 'href="%s?ubah=%d"' % (RUTE_TOPIK, KELAS_TOPIK) not in isi
-    # Form di halaman ubah label penuh memakai action dan field yang sama.
-    kode_penuh, penuh = _halaman(admin, "%s?topik=%s" % (RUTE_LABEL, TOPIK))
-    assert kode_penuh == 200
-    field_penuh, _blok = _field(RUTE_LABEL, penuh)
-    assert field_penuh == field
-
-
-def test_topik_tanpa_query_tidak_punya_form_dan_query_asing_404(admin):
+def test_halaman_topik_tanpa_form_dan_query_lama_404(admin):
     kode, isi = _halaman(admin, RUTE_TOPIK)
     assert kode == 200 and POLA_FORM.findall(_utama(isi)) == []
-    assert 'href="%s?ubah=%d"' % (RUTE_TOPIK, KELAS_TOPIK) in isi and ">Ubah label</a>" in isi
-    assert _halaman(admin, RUTE_TOPIK + "?ubah=asing")[0] == 404
-    assert _halaman(admin, RUTE_TOPIK + "?x=1")[0] == 404
+    for query in ("?ubah=3", "?ubah=asing", "?x=1"):
+        assert _halaman(admin, RUTE_TOPIK + query)[0] == 404, query
 
 
-def test_label_dari_halaman_topik_tersimpan_lewat_handler_lama(admin):
-    _, isi = _halaman(admin, "%s?ubah=%d" % (RUTE_TOPIK, KELAS_TOPIK))
-    _, blok = _form(isi, RUTE_LABEL, PENANDA_TOPIK)
+def test_label_topik_hanya_diubah_di_halamannya_sendiri(admin):
+    _, isi = _halaman(admin, "%s?topik=%s" % (RUTE_LABEL, TOPIK))
+    field, blok = _field(RUTE_LABEL, isi)
+    assert field == {"csrf", "tinjauan", "label", "reauth"}
     data = {nama: html.unescape(nilai) for nama, nilai in POLA_HIDDEN.findall(blok)}
     data.update(label="Hitung dasar F10", reauth=SANDI_ADMIN)
-    assert set(data) == {"csrf", "tinjauan", "label", "reauth"}
     kode, _isi, tajuk = _post(admin, RUTE_LABEL, data)
     assert kode == 303 and "topik=%s" % TOPIK in tajuk["Location"]
 

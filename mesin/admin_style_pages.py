@@ -122,12 +122,10 @@ def gaya_layar(T):
 .aturan-catatan {{ margin: {T.SP_4} 0 0; }}
 
 /* Topik & Templat ikut mockup */
-.admin-topik-kelas[open], .admin-templat-edit[open] {{ min-width: min(30rem, 85vw); }}
-.admin-topik-blok {{ display: grid; gap: {T.SP_1}; padding: {T.SP_3} 0; border-top: 1px solid {T.ADMIN_PEMISAH}; }}
-.admin-topik-blok > p {{ margin: 0; }}
+.admin-templat-edit[open] {{ min-width: min(30rem, 85vw); }}
 .admin-templat-simpan {{ display: flex; flex-wrap: wrap; align-items: center; gap: {T.SP_2} {T.SP_4}; }}
 .admin-templat-simpan .admin-meta {{ margin: 0; }}
-.admin-topik-tabel td[data-l="Kelas"], .admin-topik-kelas > summary {{ white-space: nowrap; }}
+.admin-topik-tabel td[data-l="Kelas"] {{ white-space: nowrap; }}
 
 /* Chip status di tabel & angka grup Hari ini ikut mockup */
 .admin-tabel td span.admin-chip {{ min-height: 0; padding: {T.ADMIN_PADDING_CHIP_STATUS}; border: 0; font-size: {T.UKURAN_TEKS_META}; white-space: nowrap; }}

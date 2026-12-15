@@ -1,7 +1,7 @@
 # Katalog kurikulum dan resep menambah jenis soal
 
 `mesin/kurikulum_katalog.py` adalah **peta kurikulum** (data beku): label topik untuk
-awam, topik cek gratis per kelas, dan grup mastery per topik. **Mesin soal** (kode:
+awam, topik cek lama (15 soal) per kelas, dan grup mastery per topik. **Mesin soal** (kode:
 `topics.py`, `topic_*.py`, `templates.py`, `generator.py`) tetap pembuat soal.
 Katalog hanya mengimpor stdlib dan tidak boleh diimpor modul inti soal (`generator`
 dan penutupan impornya).
@@ -44,8 +44,9 @@ dan `TOPIK_DASAR`. `TOPIK_LAMA` (riwayat sesi) dan `VERSI_KATALOG` (versi) tetap
 2. Tambah `EntriTopik(topik_id, label_awam, grup)` di `KATALOG`. `label_awam=None`
    bila topik tidak tampil ke awam; bila ada, tambahkan id ke `URUTAN_LABEL_AWAM`
    dan pastikan labelnya unik.
-3. Jadi topik cek? Tambahkan ke `TOPIK_CEK_PER_KELAS` (wajib punya label awam dan
-   bukan `hanya_manual`). Topik baru yang belum siap mastery: pakai `hanya_manual=True`.
+3. Dipakai cek gratis? Susunan cek 20 soal ada di `cek_materi.BLUEPRINT` (per kelas: materi x tingkat berpikir), dan
+   jenis soalnya wajib punya nama di `template_labels.NAMA_TIPE_SOAL` (tes memaksa). `TOPIK_CEK_PER_KELAS` hanya untuk
+   membaca cek lama 15 soal. Topik baru yang belum siap mastery: pakai `hanya_manual=True`.
 4. Jalankan `test_kurikulum_keselarasan.py` dan tes topik/mastery terkait.
 
 ## Materi per kelas (`kurikulum_kelas.py`)

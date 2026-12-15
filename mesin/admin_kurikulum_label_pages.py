@@ -1,8 +1,8 @@
 """Renderer HTML murni halaman admin "Ubah label awam" satu topik (tanpa JS, tanpa DB, tanpa I/O).
 
-Label awam adalah teks topik yang dilihat anak dan orang tua. Form hanya membawa csrf, tinjauan, sandi
-ulang, dan satu field `label`: topik target dan revisi hidup di tinjauan bertanda tangan, bukan di field.
-Semua nilai dinamis di-escape.
+Label awam adalah nama topik di cek lama (15 soal); cek sekarang memakai nama materi (`cek_materi.NAMA_MATERI`).
+Form hanya membawa csrf, tinjauan, sandi ulang, dan satu field `label`: topik target dan revisi hidup di tinjauan
+bertanda tangan, bukan di field. Semua nilai dinamis di-escape.
 """
 from __future__ import annotations
 
@@ -20,18 +20,18 @@ RUTE_DETAIL_CP = "/admin/kurikulum/cp-detail"
 AKSI_UBAH_LABEL = "ubah_label_kurikulum"
 AKSI_KEMBALIKAN_LABEL = "kembalikan_label_kurikulum"
 JUDUL = "Ubah label awam"
-SUBJUDUL = "Nama topik yang dilihat anak dan orang tua. Langsung berlaku, tercatat, dan bisa dikembalikan."
+SUBJUDUL = "Nama topik di hasil cek lama (15 soal). Tercatat dan bisa dikembalikan."
 FIELD_UBAH = frozenset({"label"})
 
 COPY_HASIL = {
-    "tersimpan": "Label awam tersimpan dan langsung berlaku untuk hasil cek berikutnya.",
+    "tersimpan": "Label awam tersimpan.",
     "dikembalikan": "Label awam dikembalikan ke bawaan kode.",
 }
 KODE_HASIL = frozenset(COPY_HASIL)
 COPY_TANPA_SESI = "Tampilan baca-saja. Masuk melalui formulir untuk mengubah label."
 COPY_CATATAN_BERLAKU = (
-    "Label baru berlaku untuk hasil cek yang dinilai setelah ini; hasil lama tetap memakai label lama. "
-    "Layar anak langsung memakai label baru."
+    "Cek sekarang memakai nama materi, jadi label ini hanya tampil di cek lama yang dinilai setelah ini. "
+    "Hasil yang sudah jadi tidak berubah."
 )
 COPY_PETUNJUK = (
     "Tulis label baru, 1-%d karakter. Label tidak boleh sama dengan label topik lain "
