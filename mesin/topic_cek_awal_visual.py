@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from typing import Any, Tuple
 
 import cek_blueprint_p1 as sumber
+import cek_blueprint_p2 as sumber_p2
 from visual_contract import DescriptorVisual
 
 TEMPLATE_SELISIH_GAMBAR = "data_selisih_gambar_awal"
@@ -88,4 +89,57 @@ def proyeksi_turus_baca(parameter: Mapping[str, Any]) -> Tuple[str, DescriptorVi
     return f"{NARASI_TURUS}\n{_pertanyaan_turus_baca(parameter, soal)}", DescriptorVisual("adegan_awal", 1, data)
 
 
-PROYEKTOR = {TEMPLATE_SELISIH_GAMBAR: proyeksi_selisih_gambar, TEMPLATE_TURUS_BACA: proyeksi_turus_baca}
+# ── tabel: data_terbanyak_awal, data_selisih_awal, data_cerita_dua_langkah_awal ──
+
+TEMPLATE_TERBANYAK = "data_terbanyak_awal"
+TEMPLATE_SELISIH_TABEL = "data_selisih_awal"
+TEMPLATE_DUA_LANGKAH = "data_cerita_dua_langkah_awal"
+KEPALA_NILAI = "Banyak"
+
+
+def _tabel(kepala: str, kategori, nilai) -> DescriptorVisual:
+    data = {"adegan": "tabel", "kepala": [kepala, KEPALA_NILAI],
+            "baris": [{"nama": nama.capitalize(), "nilai": n} for nama, n in zip(kategori, nilai)]}
+    return DescriptorVisual("adegan_awal", 1, data)
+
+
+def _sisa_setelah(teks: str, kepala: str) -> str:
+    """Kalimat soal sumber setelah bagian data; tidak boleh lagi memuat angka."""
+    sisa = teks[len(kepala):]
+    if not teks.startswith(kepala) or not sisa.endswith("?") or any(h.isdigit() for h in sisa):
+        raise ValueError("bentuk teks soal sumber berubah; proyeksi perlu disesuaikan")
+    return sisa
+
+
+def _periksa_field(parameter: Mapping[str, Any], field: set, nama: str) -> None:
+    if set(parameter) != field:
+        raise ValueError(f"field parameter {nama} tidak tepat: {sorted(parameter)!r}")
+
+
+def proyeksi_terbanyak(parameter: Mapping[str, Any]) -> Tuple[str, DescriptorVisual]:
+    _periksa_field(parameter, {"data", "nilai", "besar"}, TEMPLATE_TERBANYAK)
+    soal = sumber.data_terbanyak_awal(**dict(parameter))
+    judul, kategori, _satuan = sumber.DATA_PILIH[parameter["data"]]
+    isi = ", ".join(f"{k} {n}" for k, n in zip(kategori, parameter["nilai"]))
+    sisa = _sisa_setelah(soal.teks, f"Tabel {judul}: {isi}. ")
+    return f"Perhatikan tabel {judul}.\n{sisa}", _tabel("Pilihan", kategori, parameter["nilai"])
+
+
+def _proyeksi_tabel_p2(template_id: str) -> Any:
+    def proyeksi(parameter: Mapping[str, Any]) -> Tuple[str, DescriptorVisual]:
+        _periksa_field(parameter, {"data", "nilai", "i", "j", "k"}, template_id)
+        soal = getattr(sumber_p2, template_id)(**dict(parameter))
+        judul, kategori, _satuan = sumber_p2.DATA_TABEL[parameter["data"]]
+        kepala = f"Tabel banyak {judul}: {sumber_p2._baris_tabel(kategori, parameter['nilai'])}. "
+        sisa = _sisa_setelah(soal.teks, kepala)
+        return f"Perhatikan tabel banyak {judul}.\n{sisa}", _tabel("Jenis", kategori, parameter["nilai"])
+    return proyeksi
+
+
+PROYEKTOR = {
+    TEMPLATE_SELISIH_GAMBAR: proyeksi_selisih_gambar,
+    TEMPLATE_TURUS_BACA: proyeksi_turus_baca,
+    TEMPLATE_TERBANYAK: proyeksi_terbanyak,
+    TEMPLATE_SELISIH_TABEL: _proyeksi_tabel_p2(TEMPLATE_SELISIH_TABEL),
+    TEMPLATE_DUA_LANGKAH: _proyeksi_tabel_p2(TEMPLATE_DUA_LANGKAH),
+}

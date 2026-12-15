@@ -28,6 +28,7 @@ from adegan_awal_bentuk_svg import render_bentuk, ringkasan_bentuk
 from adegan_awal_busur_svg import render_busur, ringkasan_busur
 from adegan_awal_data import validasi_adegan_awal
 from adegan_awal_jam_svg import render_jam_analog, ringkasan_jam_analog
+from adegan_awal_tabel_svg import render_tabel, ringkasan_tabel
 from adegan_awal_tumpukan_svg import render_tumpukan, ringkasan_tumpukan
 from adegan_awal_turus_svg import render_turus, ringkasan_turus
 from adegan_awal_ukur_svg import render_pita_ukur, ringkasan_pita_ukur
@@ -120,6 +121,7 @@ _RENDERER = {
     "jam_analog": render_jam_analog,
     "busur": render_busur,
     "tumpukan_kubus": render_tumpukan,
+    "tabel": render_tabel,
 }
 _RINGKASAN = {
     "deret_ikon": _ringkasan_deret_ikon,
@@ -129,6 +131,7 @@ _RINGKASAN = {
     "jam_analog": ringkasan_jam_analog,
     "busur": ringkasan_busur,
     "tumpukan_kubus": ringkasan_tumpukan,
+    "tabel": ringkasan_tabel,
 }
 
 

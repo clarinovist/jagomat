@@ -25,7 +25,7 @@ IKON_DIDUKUNG = (
     "mobil", "payung", "pensil", "permen", "pisang", "pizza", "roti", "sapu",
     "sendok", "stiker", "tongkat", "ubin",
 )
-ADEGAN_DIDUKUNG = ("deret_ikon", "turus", "pita_ukur", "bentuk", "jam_analog", "busur", "tumpukan_kubus")
+ADEGAN_DIDUKUNG = ("deret_ikon", "turus", "pita_ukur", "bentuk", "jam_analog", "busur", "tumpukan_kubus", "tabel")
 BARIS_MIN, BARIS_MAKS = 2, 4
 BARIS_MAKS_DERET = 5  # hanya deret_ikon: piktogram P5 sampai lima kategori; turus tetap BARIS_MAKS
 JUMLAH_MIN, JUMLAH_MAKS = 0, 12
@@ -268,6 +268,12 @@ def _validasi_tumpukan_kubus(data: Mapping[str, Any]) -> None:
     validasi_tumpukan(data)
 
 
+def _validasi_tabel(data: Mapping[str, Any]) -> None:
+    """Impor malas karena alasan yang sama dengan `_validasi_bentuk`."""
+    from adegan_awal_tabel_data import validasi_tabel
+    validasi_tabel(data)
+
+
 _VALIDATOR = {
     "deret_ikon": _validasi_deret_ikon,
     "turus": _validasi_turus,
@@ -276,6 +282,7 @@ _VALIDATOR = {
     "jam_analog": _validasi_jam_analog,
     "busur": _validasi_busur,
     "tumpukan_kubus": _validasi_tumpukan_kubus,
+    "tabel": _validasi_tabel,
 }
 
 

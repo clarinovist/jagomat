@@ -120,6 +120,11 @@ ADEGAN_JEDA_BARIS = 8
 ADEGAN_GARIS = 1
 
 # Adegan awal sub-adegan `turus`: garis tegak per unit, unit kelima = satu coretan miring.
+ADEGAN_TABEL_BARIS = 30  # tinggi satu baris tabel (kepala dan isi)
+ADEGAN_TABEL_KIRI = 60  # tepi kiri tabel
+ADEGAN_TABEL_LEBAR = 240
+ADEGAN_TABEL_KOLOM_NILAI = 160  # jarak garis pemisah kolom nilai dari tepi kiri tabel
+ADEGAN_TABEL_TEBAL = 2
 ADEGAN_TURUS_TINGGI = 34
 ADEGAN_TURUS_JARAK = 12  # antar garis tegak dalam satu kelompok
 ADEGAN_TURUS_LEBIH = 5  # coretan miring menjorok melewati garis tegak pertama dan keempat

@@ -85,10 +85,15 @@ def _tumpukan():
     return {"adegan": "tumpukan_kubus", "tinggi": [[1, 0], [3, 2]]}
 
 
-def test_tujuh_adegan_terdaftar_dan_masing_masing_sah():
+def _tabel():
+    return {"adegan": "tabel", "kepala": ["Jenis", "Banyak"],
+            "baris": [{"nama": "Apel", "nilai": 42}, {"nama": "Jeruk", "nilai": 5}]}
+
+
+def test_delapan_adegan_terdaftar_dan_masing_masing_sah():
     assert data_modul.ADEGAN_DIDUKUNG == ("deret_ikon", "turus", "pita_ukur", "bentuk", "jam_analog", "busur",
-                                          "tumpukan_kubus")
-    for data in (_turus(), _ukur(), _sambung(), _bentuk(), _jam(), _busur(), _tumpukan()):
+                                          "tumpukan_kubus", "tabel")
+    for data in (_turus(), _ukur(), _sambung(), _bentuk(), _jam(), _busur(), _tumpukan(), _tabel()):
         validasi_adegan_awal(data)
         DescriptorVisual("adegan_awal", 1, data)
 
@@ -144,8 +149,8 @@ def test_turus_jumlah_dalam_rentang_diterima(jumlah):
     validasi_adegan_awal(_turus(baris=_dengan(_turus(), "baris", 0, jumlah=jumlah)))
 
 
-@pytest.mark.parametrize("jumlah", (0, -1, 13, 100, 3.0, "3", True, None))
-def test_turus_jumlah_di_luar_satu_sampai_dua_belas_atau_bukan_int_murni_ditolak(jumlah):
+@pytest.mark.parametrize("jumlah", (0, -1, 19, 100, 3.0, "3", True, None))
+def test_turus_jumlah_di_luar_satu_sampai_delapan_belas_atau_bukan_int_murni_ditolak(jumlah):
     _tolak(_turus(baris=_dengan(_turus(), "baris", 0, jumlah=jumlah)))
 
 
