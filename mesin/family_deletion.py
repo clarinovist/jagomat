@@ -543,6 +543,26 @@ def _baca_receipt(bundle_hasil: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _penghalang_rekonsiliasi(ringkasan) -> str:
+    """Alasan penolakan bila bundle menyimpan pekerjaan yang belum selesai; "" = boleh jalan.
+
+    Hanya pekerjaan setengah jadi yang menahan: operasi admin pending/uncertain, kuota Pendamping,
+    foto, dan registrasi profil. ``RingkasanBackup.perlu_rekonsiliasi`` sengaja TIDAK dipakai apa adanya
+    karena ikut menyala hanya karena ada baris tagihan langganan/paket; itu penanda bahwa restore bukan
+    izin membuat tagihan baru, bukan tanda penulisan yang sedang berjalan. Ledger itu sendiri tetap
+    dipertahankan utuh (matriks retensi), jadi menghapus keluarga tidak menyentuhnya.
+    """
+    if ringkasan.operasi_admin_pending or ringkasan.operasi_admin_uncertain:
+        return "operasi admin yang belum selesai"
+    if ringkasan.operasi_kuota_pending or ringkasan.operasi_kuota_unknown:
+        return "operasi kuota Pendamping yang belum selesai"
+    if ringkasan.operasi_foto_pending or ringkasan.operasi_foto_unknown:
+        return "operasi foto yang belum selesai"
+    if ringkasan.operasi_registrasi_profil_pending:
+        return "registrasi profil yang belum selesai"
+    return ""
+
+
 def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
              *, bundle, bundle_hasil, perintah: c.PerintahHapusKeluarga,
              sekarang: int, path_sesi=None) -> HasilPenghapusan:
@@ -553,8 +573,9 @@ def jalankan(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
         raise PenghapusanDitolak("verifikasi independen wajib")
     admin_accounts.validasi_actor(path_auth, perintah)
     ringkasan = admin_backup.validasi_bundle(bundle, bundle_id=perintah.backup_id)
-    if ringkasan.perlu_rekonsiliasi:
-        raise PenghapusanDitolak("backup memiliki operasi yang perlu direkonsiliasi")
+    penghalang = _penghalang_rekonsiliasi(ringkasan)
+    if penghalang:
+        raise PenghapusanDitolak("backup memiliki " + penghalang)
     awal = preview(path_belajar, path_auth, path_admin, path_ai, path_pendamping,
                    target_id=perintah.target_id)
     if awal.target_revisi != perintah.target_revisi or awal.sidik != perintah.inventaris_sidik:

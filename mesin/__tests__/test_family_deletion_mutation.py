@@ -36,7 +36,16 @@ TEST = AKAR / "mesin" / "__tests__" / "test_family_deletion.py"
      "test_bundle_hasil_menghapus_hasil_resmi_lomba_anak_target_dan_tidak_menyentuh_lain"),
     ("akses_lomba_manual", '        kon.execute("DELETE FROM lomba_akses_manual WHERE siswa_id IN (%s)" % q, siswa_ids)', '        pass',
      "test_bundle_hasil_menghapus_akses_lomba_manual_anak_target_dan_tidak_menyentuh_lain"),
-), ids=("verifikasi", "snapshot", "arsip", "kontak_murid", "kontak", "cek", "lomba", "penugasan_lomba", "hasil_resmi_lomba", "akses_lomba_manual"))
+    ("rekonsiliasi_admin", '    if ringkasan.operasi_admin_pending or ringkasan.operasi_admin_uncertain:',
+     '    if False:',
+     "test_bundle_dengan_operasi_admin_menggantung_tetap_ditolak"),
+    ("rekonsiliasi_registrasi", '    if ringkasan.operasi_registrasi_profil_pending:', '    if False:',
+     "test_bundle_dengan_registrasi_profil_menggantung_tetap_ditolak"),
+    ("rekonsiliasi_tagihan", '    penghalang = _penghalang_rekonsiliasi(ringkasan)',
+     '    penghalang = "operasi yang perlu direkonsiliasi" if ringkasan.perlu_rekonsiliasi else ""',
+     "test_bundle_dengan_tagihan_saja_tetap_boleh_dihapus"),
+), ids=("verifikasi", "snapshot", "arsip", "kontak_murid", "kontak", "cek", "lomba", "penugasan_lomba", "hasil_resmi_lomba", "akses_lomba_manual",
+        "rekonsiliasi_admin", "rekonsiliasi_registrasi", "rekonsiliasi_tagihan"))
 def test_guard_penghapusan_menangkap_mutasi(tmp_path, nama, lama, baru, test):
     del nama
     salinan = tmp_path / "repo"

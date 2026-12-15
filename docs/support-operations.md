@@ -58,7 +58,11 @@ Primitive domain `family_deletion` tersedia untuk rehearsal/cutover terkontrol.
 Primitive ini tidak menulis state live: ia memvalidasi preview, actor/revisi target,
 verifikasi independen, serta bundle coherent empat DB + `sandi.json`, lalu mengambil
 snapshot state live di bawah write-hold dan membuat bundle hasil privat baru dengan
-receipt operation ID. Matriksnya:
+receipt operation ID. Yang **menahan** eksekusi adalah pekerjaan yang belum selesai di
+bundle: operasi admin `pending`/`uncertain`, kuota Pendamping, foto, dan registrasi
+profil. Adanya baris tagihan langganan/paket **bukan** penghalang — ledger itu memang
+dipertahankan matriks retensi, dan penanda "perlu rekonsiliasi" untuk billing hanya
+berarti restore bukan izin membuat tagihan baru. Matriksnya:
 
 | Kelompok data | Tindakan |
 | --- | --- |

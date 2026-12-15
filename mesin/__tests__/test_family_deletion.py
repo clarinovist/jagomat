@@ -1,6 +1,7 @@
 """Primitive recourse keluarga: preview, guard, isolasi, dan bundle hasil."""
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import json
 import shutil
@@ -314,6 +315,76 @@ def test_state_berubah_setelah_preview_ditolak_tanpa_bundle(penyimpanan):
                         paths["ai"], paths["pendamping"], target_id=TARGET)
     auth.naikkan_revisi_auth(TARGET, paths["auth"])
     with pytest.raises(hapus.PenghapusanDitolak, match="inventaris berubah"):
+        _jalankan(penyimpanan, _perintah(inv))
+    assert not hasil.exists()
+
+
+def test_penghalang_rekonsiliasi_hanya_pekerjaan_belum_selesai(penyimpanan):
+    """Baris tagihan/ledger tidak menahan; tiap pekerjaan setengah jadi tetap menahan."""
+    paths, bundle, *_ = penyimpanan
+    ringkasan = admin_backup.validasi_bundle(bundle, bundle_id="backup-recourse-001")
+    assert hapus._penghalang_rekonsiliasi(ringkasan) == ""
+    tagihan_saja = dataclasses.replace(ringkasan, perlu_rekonsiliasi=True)
+    assert hapus._penghalang_rekonsiliasi(tagihan_saja) == ""
+    harapan = (
+        ("operasi_admin_pending", 1, "operasi admin yang belum selesai"),
+        ("operasi_admin_uncertain", 1, "operasi admin yang belum selesai"),
+        ("operasi_kuota_pending", 1, "operasi kuota Pendamping yang belum selesai"),
+        ("operasi_kuota_unknown", 1, "operasi kuota Pendamping yang belum selesai"),
+        ("operasi_foto_pending", 1, "operasi foto yang belum selesai"),
+        ("operasi_foto_unknown", 1, "operasi foto yang belum selesai"),
+        ("operasi_registrasi_profil_pending", 1, "registrasi profil yang belum selesai"),
+    )
+    for medan, nilai, pesan in harapan:
+        tersentuh = dataclasses.replace(tagihan_saja, **{medan: nilai})
+        assert hapus._penghalang_rekonsiliasi(tersentuh) == pesan
+
+
+def _palsukan_ringkasan(monkeypatch, **perubahan):
+    """Bundle input dilaporkan dengan flag tertentu; validasi asli tetap dipakai untuk bundle hasil."""
+    asli = admin_backup.validasi_bundle
+    panggilan = []
+
+    def palsu(bundle, *, bundle_id=None):
+        hasil = asli(bundle, bundle_id=bundle_id)
+        panggilan.append(bundle)
+        return dataclasses.replace(hasil, **perubahan) if len(panggilan) == 1 else hasil
+
+    monkeypatch.setattr(admin_backup, "validasi_bundle", palsu)
+
+
+def test_bundle_dengan_tagihan_saja_tetap_boleh_dihapus(penyimpanan, monkeypatch):
+    """Keadaan produksi: perlu_rekonsiliasi true karena baris invoice, bukan operasi menggantung."""
+    paths, _bundle, hasil, *_ = penyimpanan
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+    _palsukan_ringkasan(monkeypatch, perlu_rekonsiliasi=True)
+    keluaran = _jalankan(penyimpanan, _perintah(inv))
+    assert keluaran.status == "succeeded"
+    auth_hasil = hasil / "bundle" / "sandi.json"
+    assert auth_hasil.is_file()
+    # Login lama lepas, tombstone pseudonim tetap ada, akun lain tidak tersentuh.
+    assert auth.cari_akun("keluarga-target", auth_hasil) is None
+    assert next(a for a in auth.muat_akun(auth_hasil) if a["id_akun"] == TARGET)["dinonaktifkan"] is True
+    assert auth.cari_akun("keluarga-lain", auth_hasil) is not None
+
+
+def test_bundle_dengan_operasi_admin_menggantung_tetap_ditolak(penyimpanan, monkeypatch):
+    paths, _bundle, hasil, *_ = penyimpanan
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+    _palsukan_ringkasan(monkeypatch, perlu_rekonsiliasi=True, operasi_admin_pending=1)
+    with pytest.raises(hapus.PenghapusanDitolak, match="operasi admin yang belum selesai"):
+        _jalankan(penyimpanan, _perintah(inv))
+    assert not hasil.exists()
+
+
+def test_bundle_dengan_registrasi_profil_menggantung_tetap_ditolak(penyimpanan, monkeypatch):
+    paths, _bundle, hasil, *_ = penyimpanan
+    inv = hapus.preview(paths["belajar"], paths["auth"], paths["admin"],
+                        paths["ai"], paths["pendamping"], target_id=TARGET)
+    _palsukan_ringkasan(monkeypatch, perlu_rekonsiliasi=True, operasi_registrasi_profil_pending=1)
+    with pytest.raises(hapus.PenghapusanDitolak, match="registrasi profil yang belum selesai"):
         _jalankan(penyimpanan, _perintah(inv))
     assert not hasil.exists()
 
