@@ -279,14 +279,22 @@ def _blok(s: Mapping, data: Mapping) -> str:
         kelas += " selesai"
     if s.get("laporan_belum"):
         kelas += " lapor"
+    # Jenis sudah terbaca dari warna blok; teks blok cukup nama + rentang jam agar tidak terpotong.
     nama = s["judul"].split(": ", 1)[-1]
-    label = "%s · %s" % (nama, "Mini Class" if s.get("jenis") == "mini" else "Private")
-    if s.get("pengganti"):
-        label = "%s · Pengganti" % nama
-    kecil = "Klp %s · Mini Class" % (s.get("nama_kelompok") or "?") if s.get("jenis") == "mini" else "Private"
+    rentang = _rentang_jam(s)
+    jenis = "Pengganti" if s.get("pengganti") else ("Mini Class" if s.get("jenis") == "mini" else "Private")
+    label = " · ".join(x for x in (nama, jenis, rentang) if x)
     href = data["_url_sesi"] % int(s["id"])
     return ('<a class="%s" href="%s" aria-label="%s"><span>%s</span><small>%s</small></a>'
-            % (kelas, _e(href), _e(label), _e(label), _e(kecil)))
+            % (kelas, _e(href), _e(label), _e(nama), _e(rentang)))
+
+
+def _rentang_jam(s: Mapping) -> str:
+    """"16.00–17.00" dari jam mulai WIB + durasi; hanya jam mulai bila durasi tidak tersedia."""
+    w = s["wib"]
+    if s.get("menit") is None:
+        return w.strftime("%H.%M")
+    return "%s–%s" % (w.strftime("%H.%M"), (w + timedelta(minutes=int(s["menit"]))).strftime("%H.%M"))
 
 
 def _kisi(data: Mapping) -> str:
@@ -323,8 +331,7 @@ def _kisi(data: Mapping) -> str:
                 kosong = False
                 sel.append('<div class="%ssel">%s</div>' % (P, "".join(_blok(s, data) for s in sesi)))
             else:
-                luar = " luar" if tgl.weekday() >= 5 else ""
-                sel.append('<div class="%ssel%s"></div>' % (P, luar))
+                sel.append('<div class="%ssel"></div>' % P)
         isi = '<div class="%sjm">%02d.00</div>%s' % (P, jam_v, "".join(sel))
         if kosong:
             jeda.append((jam_v, isi))
@@ -373,8 +380,9 @@ _STATUS_DETAIL = {"selesai": "Sudah lewat", "berlangsung": "Berlangsung", "akan_
 
 
 def _panel_detail(detail: Optional[Mapping]) -> str:
+    """Panel kanan hanya saat satu sesi dipilih; tanpa pilihan kalender memakai lebar penuh."""
     if not detail:
-        return S.kartu('<h3>Detail sesi</h3><p class="%ssub">Pilih satu sesi di kalender untuk melihat detailnya.</p>' % P)
+        return ""
     w = detail["wib"]
     akhir = w + timedelta(minutes=int(detail["menit"]))
     info = [
@@ -451,8 +459,8 @@ def jadwal(data: Mapping, ident) -> bytes:
     isi = (
         S.judul("Jadwal Mengajar", "Jadwal kelas yang sudah terisi. Jam kosong dan izin diatur di Ketersediaan.", mode)
         + '<div class="%skal-atas">%s<div class="%salat">%s</div></div>' % (P, nav, P, chips)
-        + '<div class="%sgrid-kal"><div class="%sk">%s%s</div>%s</div>'
-        % (P, P, _kisi(data) if data["tampil"] == "minggu" else _bulan(data), _agenda(data),
+        + '<div class="%sgrid-kal%s"><div class="%sk">%s%s</div>%s</div>'
+        % (P, "" if data.get("detail") else " " + P + "tunggal", P, _kisi(data) if data["tampil"] == "minggu" else _bulan(data), _agenda(data),
            _panel_detail(data.get("detail")))
     )
     return S.halaman("/guru/jadwal-mengajar", data["menu"], isi, judul="Jadwal Mengajar",

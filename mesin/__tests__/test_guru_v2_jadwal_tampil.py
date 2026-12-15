@@ -62,3 +62,43 @@ def test_kisi_meringkas_jam_kosong_berurutan_sesuai_rentang():
     assert "10.00–16.00 tidak ada jadwal" in isi
     assert ">13.00</div>" not in isi and ">09.00</div>" in isi and ">16.00</div>" in isi
     assert "17.00–21.00 tidak ada jadwal" in isi
+
+
+
+def _sesi_sintetis(**lain):
+    from datetime import datetime
+    dasar = {"id": 7, "judul": "Mini Class: Kelompok Sintetis", "jenis": "mini", "nama_kelompok": "Kelompok Sintetis",
+             "wib": datetime(2026, 11, 24, 16, 0), "menit": 60, "status": "akan_datang"}
+    return {**dasar, **lain}
+
+
+def test_blok_berisi_nama_dan_rentang_jam_tanpa_jenis_berulang():
+    isi = pg._blok(_sesi_sintetis(), {"_url_sesi": "/guru/jadwal-mengajar?sesi=%d"})
+    assert "<span>Kelompok Sintetis</span><small>16.00–17.00</small>" in isi
+    assert 'aria-label="Kelompok Sintetis · Mini Class · 16.00–17.00"' in isi
+    assert "Klp " not in isi and isi.count("Mini Class") == 1
+
+
+def test_blok_tanpa_durasi_hanya_jam_mulai():
+    isi = pg._blok(_sesi_sintetis(menit=None), {"_url_sesi": "/x?sesi=%d"})
+    assert "<small>16.00</small>" in isi
+
+
+def test_kisi_akhir_pekan_tidak_diarsir_seperti_batal():
+    from datetime import date, datetime
+    senin = date(2026, 11, 23)
+    isi = pg._kisi({"senin": senin, "sesi": [_sesi_sintetis(wib=datetime(2026, 11, 28, 16, 0))],
+                    "hari_ini": senin, "_url_sesi": "/x?sesi=%d"})
+    assert " luar" not in isi
+    assert 'class="v2-sel"' in isi
+
+
+def test_legenda_sudah_lewat_punya_kotak_warna():
+    import guru_v2_style as gs
+    css = gs.GAYA
+    assert ".v2-leg-k i.v2-selesai" in css
+    assert ".v2-blok.selesai { opacity" not in css  # opacity memudarkan label "Laporan belum"
+
+
+def test_panel_detail_tidak_tampil_tanpa_sesi_dipilih():
+    assert pg._panel_detail(None) == ""

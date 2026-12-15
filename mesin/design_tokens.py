@@ -921,7 +921,6 @@ LAPORAN_V3_JENIS_TELITI = "#F4C542"
 PG_SUBTLE = "#5b6463"                 # teks sekunder panel guru
 PG_PLACEHOLDER = "#8a9392"            # placeholder kolom cari
 PG_SEL_KALENDER = "#F7F3EA"           # sel jam kosong kisi jadwal
-PG_LUAR_KALENDER = "#FBF9F4"          # sel di luar jadwal tetap
 PG_HIJAU_BORDER = "#BFE3CB"           # tepi kartu pengganti diterima
 PG_BIRU_BORDER = "#9fb2e0"            # tepi blok jadwal ulang
 PG_KERTAS_CORET = "#DDE6F2"           # garis kertas coretan

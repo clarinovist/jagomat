@@ -239,6 +239,7 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
   background: {T.LATAR_KARTU}; cursor: pointer; font: 800 1rem {T.FONT_HEADLINE}; color: {T.TEKS_JUDUL}; }}
 .{P}nav-mg button:disabled {{ opacity: .35; cursor: default; }}
 .{P}grid-kal {{ display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: {T.SP_4}; align-items: start; }}
+.{P}grid-kal.{P}tunggal {{ grid-template-columns: minmax(0, 1fr); }}
 .{P}kal {{ display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: .74rem; }}
 .{P}kal .{P}hd {{ font: 700 .74rem {T.FONT_HEADLINE}; color: {T.ANAK_TEKS_REDUP}; text-align: center;
   padding: {T.SP_1} 2px; border-radius: 8px; }}
@@ -248,13 +249,12 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}kal .{P}jm {{ font: 700 .72rem {T.FONT_HEADLINE}; color: {T.PG_SUBTLE}; text-align: right;
   padding: {T.SP_1} {T.SP_1} 0 0; font-variant-numeric: tabular-nums; }}
 .{P}kal .{P}sel {{ min-height: 44px; border-radius: 8px; background: {T.PG_SEL_KALENDER}; }}
-.{P}kal .{P}sel.luar {{ background: repeating-linear-gradient(135deg, {T.ANAK_ABU_HANGAT} 0 4px, {T.PG_LUAR_KALENDER} 4px 8px); }}
 .{P}kal .{P}putus {{ grid-column: 1/-1; text-align: center; font-size: .7rem; color: {T.PG_SUBTLE};
   padding: 2px 0; border-top: {T.TEBAL_GARIS} dashed {T.ANAK_BORDER};
   border-bottom: {T.TEBAL_GARIS} dashed {T.ANAK_BORDER}; }}
 .{P}blok {{ width: 100%; height: 100%; min-height: 44px; border-radius: 8px; border: 0; padding: {T.SP_1} {T.SP_1};
   text-align: left; font: 700 .72rem/1.2 {T.FONT_HEADLINE}; cursor: pointer; overflow: hidden;
-  display: flex; flex-direction: column; justify-content: center; }}
+  display: flex; flex-direction: column; justify-content: center; text-decoration: none; }}
 .{P}blok small {{ font: 600 .64rem {T.FONT_BODY}; opacity: .85; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; }}
 .{P}blok span {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
@@ -266,7 +266,10 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
   border: 2px solid {T.PG_BIRU_BORDER}; }}
 .{P}b-batal {{ background: repeating-linear-gradient(135deg, {T.ANAK_ABU_HANGAT} 0 5px, {T.LATAR_KARTU} 5px 10px);
   color: {T.PG_SUBTLE}; text-decoration: line-through; }}
-.{P}blok.selesai {{ opacity: .55; }}
+/* Sudah lewat: lapisan terang di atas latar (inset shadow di bawah konten), bukan opacity, agar label
+   "Laporan belum" tetap terang. */
+.{P}blok.selesai {{ box-shadow: inset 0 0 0 100vmax color-mix(in srgb, {T.LATAR_KARTU} 50%, transparent); }}
+.{P}blok.selesai > span, .{P}blok.selesai > small {{ opacity: .8; }}
 .{P}blok.kini {{ box-shadow: 0 0 0 3px {T.AKSEN_MURID_AMBER}; }}
 .{P}blok.lapor::after {{ content: "Laporan belum"; display: block; font: 700 .6rem {T.FONT_HEADLINE};
   color: {T.TEKS_PUTIH}; background: {T.AKSEN_KORAL_TUA}; border-radius: 4px; padding: 0 4px;
@@ -275,6 +278,8 @@ table.{P}tb tr.sorot td {{ background: {T.ANAK_PERHATIAN_LATAR}; }}
 .{P}leg-k {{ display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .76rem; color: {T.TEKS_VARIAN}; margin-top: 10px; }}
 .{P}leg-k span {{ display: inline-flex; align-items: center; gap: {T.SP_1}; }}
 .{P}leg-k i {{ width: 14px; height: 14px; border-radius: 4px; display: inline-block; }}
+.{P}leg-k i.{P}selesai {{ background: {T.TEKS_JUDUL};
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, {T.LATAR_KARTU} 50%, transparent); }}
 .{P}agenda {{ display: none; flex-direction: column; gap: {T.SP_2}; }}
 .{P}hari-pil {{ display: flex; gap: {T.SP_1}; overflow-x: auto; padding-bottom: {T.SP_1}; }}
 .{P}hari-pil button {{ min-width: 46px; min-height: 52px; border-radius: 12px;
